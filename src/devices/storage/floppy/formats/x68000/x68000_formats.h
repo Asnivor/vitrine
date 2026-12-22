@@ -21,8 +21,12 @@ inline constexpr std::size_t kX68000DiskBytes = 77 * 2 * 8 * 1024;
 [[nodiscard]] FluxDisk flux_from_xdf(std::span<const std::uint8_t> image);
 [[nodiscard]] std::vector<std::uint8_t> xdf_from_flux(const FluxDisk& disk);
 
-// The disk with every short track's last gap drawn out to a 360 rpm revolution at 500 kbit/s, for images (D88) whose
-// tracks are built without regard to their length.
+// A revolution at 500 kbit/s and 360 rpm: 166,667 cells of 1 us, in whole bytes.
+inline constexpr int k2HdRevolutionCells = 166'656;
+
+// The disk with every short track's last gap drawn out to a revolution of that many cells, for images (D88) whose tracks
+// are built without regard to their length.
+[[nodiscard]] FluxDisk with_full_tracks(const FluxDisk& disk, int revolution_cells);
 [[nodiscard]] FluxDisk with_full_2hd_tracks(const FluxDisk& disk);
 
 } // namespace vitrine::devices

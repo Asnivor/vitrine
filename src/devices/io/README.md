@@ -14,6 +14,7 @@ Shared input, output and bus-controller devices.
 | `hd63450/` | Hitachi HD63450 (MC68450) DMA controller |
 | `i8042/` | Intel 8042 as the PC AT's keyboard controller, and the keyboard |
 | `i8237/` | Intel 8237A DMA controller |
+| `i8251/` | Intel 8251A serial interface |
 | `i8253/` | Intel 8253 and 8254 programmable interval timers |
 | `i8257/` | Intel 8257 DMA controller |
 | `i8259/` | Intel 8259A interrupt controller |
@@ -25,6 +26,7 @@ Shared input, output and bus-controller devices.
 | `mos6551/` | MOS 6551 ACIA |
 | `ppi8255/` | Intel 8255 programmable peripheral interface |
 | `tube/` | Acorn Tube ULA |
+| `upd4990a/` | NEC uPD4990A serial calendar |
 | `upd7002/` | NEC uPD7002 analogue-to-digital converter |
 | `via6522/` | MOS 6522 versatile interface adapter |
 | `z80ctc/` | Z80 counter/timer channel |

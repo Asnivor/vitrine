@@ -16,8 +16,6 @@ constexpr std::size_t kTrackFlags = 1;
 constexpr std::size_t kSignature = 0xAB;
 constexpr std::string_view kSignatureText = "DIFC HEADER";
 constexpr int kTracksIn2Hd = 170;
-// 500 kbit/s, 360 rpm: 166,667 cells of 1 us, in whole bytes.
-constexpr int kRevolutionCells = 166'656;
 
 struct Layout {
   int type;
@@ -53,15 +51,15 @@ std::uint8_t sector_id(const Layout& layout, int track, int index) {
   return static_cast<std::uint8_t>(index + 1);
 }
 
-std::shared_ptr<const MfmTrack> padded(std::shared_ptr<const MfmTrack> track) {
-  if (track->cell_count() >= kRevolutionCells) {
+std::shared_ptr<const MfmTrack> padded(std::shared_ptr<const MfmTrack> track, int revolution) {
+  if (track->cell_count() >= revolution) {
     return track;
   }
   const int cells = track->cell_count() / 8 * 8;
   std::vector<std::uint8_t> packed(track->packed_cells().begin(), track->packed_cells().begin() + cells / 8);
   std::vector<std::uint8_t> weak = track->weak_mask();
   MfmTrackWriter gap;
-  gap.write_bytes(0x4E, (kRevolutionCells - cells) / 16);
+  gap.write_bytes(0x4E, (revolution - cells) / 16);
   const auto tail = gap.build();
   const auto tail_bytes = static_cast<std::ptrdiff_t>(tail->cell_count() / 8);
   packed.insert(packed.end(), tail->packed_cells().begin(), tail->packed_cells().begin() + tail_bytes);
@@ -84,7 +82,7 @@ std::shared_ptr<const MfmTrack> track_from(const Layout& layout, int track, std:
     const auto bytes = data.subspan(i * size, size);
     sector.data.assign(bytes.begin(), bytes.end());
   }
-  return padded(mfm_format::build_standard_track(sectors, layout.gap3));
+  return padded(mfm_format::build_standard_track(sectors, layout.gap3), k2HdRevolutionCells);
 }
 
 void store_track(const Layout& layout, int track, const FluxDisk& disk, std::span<std::uint8_t> data) {
@@ -192,18 +190,20 @@ std::vector<std::uint8_t> xdf_from_flux(const FluxDisk& disk) {
   return image;
 }
 
-FluxDisk with_full_2hd_tracks(const FluxDisk& disk) {
+FluxDisk with_full_tracks(const FluxDisk& disk, int revolution_cells) {
   FluxDisk result;
   result.write_protected = disk.write_protected;
   result.declare_geometry(disk.cylinders(), disk.sides());
   for (int cylinder = 0; cylinder < disk.cylinders(); ++cylinder) {
     for (int side = 0; side < disk.sides(); ++side) {
       if (const auto track = disk.track(cylinder, side)) {
-        result.set_track(cylinder, side, padded(track));
+        result.set_track(cylinder, side, padded(track, revolution_cells));
       }
     }
   }
   return result;
 }
+
+FluxDisk with_full_2hd_tracks(const FluxDisk& disk) { return with_full_tracks(disk, k2HdRevolutionCells); }
 
 } // namespace vitrine::devices

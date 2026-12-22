@@ -95,6 +95,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/zx81/tests/lambda8300_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/d88/tests/d88_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/tests/x68000_format_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/pc98/tests/pc98_formats_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/z80dma/tests/z80dma_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/sound/sp0256/tests/sp0256_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/video/saa5050/tests/saa5050_tests.cpp
@@ -112,6 +113,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/io/mc68901/tests/mc68901_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/atarist/tests/st_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/atarist/tests/atarist_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/pc98/tests/pc98_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/x68000/tests/x68000_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/atarist/tests/blitter_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/atarist/tests/dma_sound_tests.cpp

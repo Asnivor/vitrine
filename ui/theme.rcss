@@ -2217,6 +2217,15 @@ body .dropdown-sheet {
 .osk.x68000 .osk-key:hover { background-color: #75787d; }
 .osk.x68000 .osk-key.down { background-color: #b3322c; color: #ffffff; }
 
+/* The PC-9801's keyboard: NEC's warm grey case, cream letters and darker function keys. */
+.osk.pc98 { background-color: #cbc6b8; border-color: #8f8b7f; }
+.osk.pc98 .osk-row { height: 42dp; }
+.osk.pc98 .osk-key { background-color: #ebe7db; color: #2b2a27; border-color: #8f8b7f; }
+.osk.pc98 .osk-key.modifier { background-color: #a9a598; color: #23221f; }
+.osk.pc98 .osk-label { color: #2b2a27; }
+.osk.pc98 .osk-key:hover { background-color: #fffdf4; }
+.osk.pc98 .osk-key.down { background-color: #4f86b8; color: #ffffff; }
+
 /* Sinclair QL: black keys on the black case, white legends */
 .osk.ql { background-color: #26272a; border-color: #111214; }
 .osk.ql .osk-row { height: 48dp; }

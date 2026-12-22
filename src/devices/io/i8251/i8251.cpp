@@ -1,0 +1,139 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "devices/io/i8251/i8251.h"
+
+namespace vitrine::devices {
+
+void I8251::reset() {
+  expecting_ = Expecting::Mode;
+  mode_ = 0;
+  command_ = 0;
+  errors_ = 0;
+  sent_ = -1;
+  received_ = false;
+  waiting_ = false;
+  send_end_ = INT64_MAX;
+}
+
+int I8251::character_clocks() const {
+  // A start bit, 5 to 8 of data, a parity bit, and the stop bits in halves.
+  const int data = 5 + (mode_ >> 2 & 3);
+  const int parity = mode_ >> 4 & 1;
+  const int half_stops = (mode_ >> 6 & 3) == 0 ? 2 : (mode_ >> 6 & 3) + 1;
+  const int half_bits = (1 + data + parity) * 2 + half_stops;
+  switch (mode_ & 3) {
+  case 2: return half_bits * 8;
+  case 3: return half_bits * 32;
+  default: return half_bits / 2;
+  }
+}
+
+void I8251::start_sending() {
+  if (waiting_ && send_end_ == INT64_MAX && (command_ & kTransmitEnable) != 0) {
+    sending_ = waiting_data_;
+    waiting_ = false;
+    send_end_ = clock_ + character_clocks();
+  }
+}
+
+void I8251::run_to(std::int64_t clock) {
+  while (send_end_ <= clock) {
+    clock_ = send_end_;
+    send_end_ = INT64_MAX;
+    sent_ = sending_;
+    start_sending();
+  }
+  clock_ = clock;
+}
+
+std::uint8_t I8251::status() const {
+  int value = errors_;
+  if (!waiting_) {
+    value |= kTransmitReady;
+  }
+  if (transmit_empty()) {
+    value |= kTransmitEmpty;
+  }
+  if (received_) {
+    value |= kReceiveReady;
+  }
+  if (data_set_ready_) {
+    value |= kDataSetReady;
+  }
+  return static_cast<std::uint8_t>(value);
+}
+
+std::uint8_t I8251::read_data() {
+  received_ = false;
+  return receive_data_;
+}
+
+void I8251::write_control(std::uint8_t value) {
+  switch (expecting_) {
+  case Expecting::Mode:
+    mode_ = value;
+    if ((value & 3) == 0) {
+      // Synchronous: one sync character or two follow. The machine only has asynchronous lines.
+      expecting_ = (value & 0x80) != 0 ? Expecting::SecondSync : Expecting::FirstSync;
+    } else {
+      expecting_ = Expecting::Command;
+    }
+    return;
+  case Expecting::FirstSync: expecting_ = Expecting::SecondSync; return;
+  case Expecting::SecondSync: expecting_ = Expecting::Command; return;
+  case Expecting::Command: break;
+  }
+  if ((value & kInternalReset) != 0) {
+    reset();
+    return;
+  }
+  command_ = value;
+  if ((value & kErrorReset) != 0) {
+    errors_ = 0;
+  }
+  start_sending();
+}
+
+void I8251::write_data(std::uint8_t value) {
+  waiting_data_ = value;
+  waiting_ = true;
+  start_sending();
+}
+
+void I8251::receive(std::uint8_t value) {
+  if (expecting_ != Expecting::Command || (command_ & kReceiveEnable) == 0) {
+    return;
+  }
+  if (received_) {
+    errors_ |= kOverrun;
+  }
+  receive_data_ = value;
+  received_ = true;
+}
+
+int I8251::take_sent() {
+  const int value = sent_;
+  sent_ = -1;
+  return value;
+}
+
+void I8251::sync_state(emu::StateArchive& archive) {
+  archive.section("i8251", 1, [&] {
+    archive.sync("expecting", expecting_);
+    archive.sync("mode", mode_);
+    archive.sync("command", command_);
+    archive.sync("errors", errors_);
+    archive.sync("receive_data", receive_data_);
+    archive.sync("waiting_data", waiting_data_);
+    archive.sync("sending", sending_);
+    archive.sync("sent", sent_);
+    archive.sync("received", received_);
+    archive.sync("waiting", waiting_);
+    archive.sync("data_set_ready", data_set_ready_);
+    archive.sync("clock", clock_);
+    archive.sync("send_end", send_end_);
+  });
+}
+
+} // namespace vitrine::devices

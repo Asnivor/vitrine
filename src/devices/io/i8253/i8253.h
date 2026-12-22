@@ -24,6 +24,8 @@ public:
   std::uint8_t read(int port);
   void gate(int channel, bool high);
   int clock(int channel, int edges = 1);
+  // The CLK edges until OUT may next change, never too many; INT_MAX if nothing is counting.
+  [[nodiscard]] int clocks_to_change(int channel) const;
   bool output(int channel) const { return counters_[channel].output_; }
   void sync_state(emu::StateArchive& archive);
 
@@ -56,6 +58,8 @@ private:
     void latch_count();
     std::uint8_t status() const;
     std::uint16_t visible() const;
+    int quiet() const;
+    void skip(int clocks);
     void tick();
   };
   void read_back(std::uint8_t value);

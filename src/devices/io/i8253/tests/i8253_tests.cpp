@@ -145,4 +145,36 @@ TEST_CASE("8254 read-back latches several counters at once", "[i8253]") {
     CHECK(timer.read(channel) == 90 - channel);
   }
 }
+
+TEST_CASE("8253 counts the same however many clocks it is given at once", "[i8253]") {
+  for (int mode = 0; mode < 6; ++mode) {
+    for (const int divisor : {1, 2, 3, 7, 10, 200}) {
+      I8253 single;
+      I8253 several;
+      int single_falls = 0;
+      int several_falls = 0;
+      for (I8253* timer : {&single, &several}) {
+        timer->write(3, static_cast<std::uint8_t>(0x30 | (mode << 1)));
+        timer->write(0, static_cast<std::uint8_t>(divisor));
+        timer->write(0, 0);
+        timer->gate(0, true);
+      }
+      for (int step = 1; step < 60; ++step) {
+        for (int i = 0; i < step; ++i) {
+          const bool before = single.output(0);
+          const int quiet = single.clocks_to_change(0);
+          single_falls += single.clock(0);
+          if (single.output(0) != before) {
+            CHECK(quiet == 1);
+          }
+        }
+        several_falls += several.clock(0, step);
+        REQUIRE(single.output(0) == several.output(0));
+        REQUIRE(single.read(0) == several.read(0));
+        REQUIRE(single.read(0) == several.read(0));
+      }
+      CHECK(single_falls == several_falls);
+    }
+  }
+}
 } // namespace

@@ -46,6 +46,10 @@ public:
   // after a reset all four units report ready, its BIOS sends one Sense Interrupt, and the next interrupt it gets has to
   // be its RECALIBRATE's (1501512, INT 13h function 0 and the diskette test in POST).
   bool ready_changes_share_irq = false;
+  // Whether a seek or recalibrate of a drive that isn't ready takes the 150 us that NEC's data sheet gives, rather than
+  // no time. The PC-9801VM's BIOS (1D7Ah) recalibrates all four drives with their interrupt enabled, and only then
+  // clears its flags: an interrupt at once is lost, and it finds no drives.
+  bool not_ready_seeks_take_time = false;
   // Wiring: the TS (two-sided) input reads high whatever the write-protect state, as on the PC-80S31 (disk ROM 07DD
   // waits for it).
   bool two_side_high = false;

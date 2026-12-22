@@ -1,0 +1,347 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "cores/pc98/disks.h"
+
+#include "common/hash.h"
+#include "devices/storage/floppy/analysis/disk_info.h"
+#include "devices/storage/floppy/formats/disk_formats.h"
+
+#include <algorithm>
+#include <stdexcept>
+
+namespace vitrine::cores::pc98 {
+namespace {
+
+constexpr int kControllerHz = 7'987'200;
+constexpr std::int64_t kControllerTicks = kTicksPerSecond / kControllerHz;
+// How finely the controller's time is cut: 2 us in a transfer, whose bytes are 16 us apart, 64 us otherwise.
+constexpr std::int64_t kBusyStep = 16 * kControllerTicks;
+constexpr std::int64_t kIdleStep = 512 * kControllerTicks;
+
+// A hand swapping a disk.
+constexpr std::int64_t kSwapTime = kTicksPerSecond / 2;
+
+// Port BE.
+constexpr int kHighDensity = 0x02;
+constexpr int kMotorsAlways = 0x04;
+// Ports 94 and CC.
+constexpr int kReset = 0x80;
+constexpr int kForceReady = 0x40;
+constexpr int kMotor = 0x08;
+constexpr int kDelayInterrupt = 0x04;
+constexpr int kDelayStart = 0x01;
+constexpr std::int64_t kDelay = 100 * kMillisecond;
+
+// A little under 500 kbit/s: a 1.44 MB disk turning at 360 rpm, 600 kbit/s, must be out of the separator's reach.
+constexpr int kHighRate = 490;
+constexpr int kLowRate = 250;
+
+std::string extension_of(const std::string& name) {
+  const auto dot = name.find_last_of('.');
+  std::string extension = dot == std::string::npos ? std::string{} : name.substr(dot + 1);
+  std::ranges::transform(extension, extension.begin(),
+                         [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c; });
+  return extension;
+}
+
+} // namespace
+
+Disks::Disks(bool three_mode)
+    : three_mode_(three_mode), units_{devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy2Hd),
+                                      devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy2Hd)} {
+  const std::vector<std::string> kTypes{"d88", "88d", "98d", "d98", "fdi", "hdm", "xdf", "tfd", "dup", "2hd",
+                                        "nfd", "dcp", "dcu", "flp", "img", "hfe", "scp"};
+  slots_.push_back({"drive_1", "Drive 1", kTypes});
+  slots_.push_back({"drive_2", "Drive 2", kTypes});
+  controller_.host = this;
+  controller_.clock_8mhz = true;
+  controller_.ready_changes_share_irq = true;
+  controller_.not_ready_seeks_take_time = true;
+  for (std::size_t i = 0; i < units_.size(); ++i) {
+    controller_.drives[i] = &units_[i];
+  }
+  controller_.configure_timing(kControllerHz);
+}
+
+void Disks::reset(std::int64_t time) {
+  time_ = time;
+  next_event_ = time;
+  interface_mode_ = 3;
+  control_ = 0;
+  high_capacity_.fill(false);
+  delay_end_ = INT64_MAX;
+  delay_done_ = false;
+  interrupt_ = false;
+  data_request_ = false;
+  controller_.ready_tied = false;
+  controller_.reset();
+  set_speeds();
+  set_motors();
+}
+
+void Disks::set_speeds() {
+  const bool high = (interface_mode_ & kHighDensity) != 0;
+  for (std::size_t i = 0; i < units_.size(); ++i) {
+    devices::FloppyDriveProfile profile = devices::FloppyDriveProfile::kFloppy2Hd;
+    if (!high || high_capacity_[i]) {
+      profile.rpm = 300;
+    }
+    units_[i].set_profile(profile);
+  }
+  controller_.data_rate_kbps = high || high_capacity_[0] || high_capacity_[1] ? kHighRate : kLowRate;
+}
+
+void Disks::set_motors() {
+  for (devices::FloppyDrive& unit : units_) {
+    unit.motor_on = (interface_mode_ & kMotorsAlways) != 0 || (control_ & kMotor) != 0;
+  }
+}
+
+bool Disks::any_ready() const {
+  return std::ranges::any_of(units_, [](const devices::FloppyDrive& unit) { return unit.ready(); });
+}
+
+void Disks::run_to(std::int64_t time) {
+  const std::int64_t clocks = (time - time_) / kControllerTicks;
+  if (clocks > 0) {
+    controller_.clock(static_cast<int>(clocks));
+    time_ += clocks * kControllerTicks;
+  }
+  for (std::size_t drive = 0; drive < kFloppyDrives; ++drive) {
+    if (time >= arrival_[drive]) {
+      load(drive);
+    }
+  }
+  if (time >= delay_end_) {
+    delay_end_ = INT64_MAX;
+    delay_done_ = (control_ & kDelayInterrupt) != 0;
+  }
+  next_event_ = time_ + (controller_.active() ? kBusyStep : kIdleStep);
+}
+
+bool Disks::read(int port, std::uint8_t& value, std::int64_t time) {
+  if (port == 0xBE) {
+    value = static_cast<std::uint8_t>(0xF8 | (interface_mode_ & 3));
+    return true;
+  }
+  if (port == 0x4BE) {
+    value = static_cast<std::uint8_t>(0xFE | (three_mode_ && high_capacity_[0] ? 1 : 0));
+    return three_mode_;
+  }
+  if (((port & 0xF8) == 0x90) != high_density_ports()) {
+    return false;
+  }
+  run_to(time);
+  switch (port & 6) {
+  case 0: value = controller_.read_status(); break;
+  case 2: value = controller_.read_data(); break;
+  case 4:
+    delay_done_ = false;
+    value = high_density_ports() ? 0x44 : static_cast<std::uint8_t>(0x64 | (any_ready() ? 0x10 : 0));
+    break;
+  default: return false;
+  }
+  return true;
+}
+
+bool Disks::write(int port, std::uint8_t value, std::int64_t time) {
+  run_to(time);
+  if (port == 0xBE) {
+    interface_mode_ = value & 7;
+    set_speeds();
+    set_motors();
+    return true;
+  }
+  if (port == 0x4BE) {
+    const std::size_t drive = value >> 5 & 3;
+    if (three_mode_ && (value & 0x10) != 0 && drive < kFloppyDrives) {
+      high_capacity_[drive] = (value & 1) != 0;
+      set_speeds();
+    }
+    return three_mode_;
+  }
+  if (((port & 0xF8) == 0x90) != high_density_ports()) {
+    return false;
+  }
+  switch (port & 6) {
+  case 2: controller_.write_data(value); break;
+  case 4: write_control(value, high_density_ports(), time); break;
+  default: return false;
+  }
+  run_to(time);
+  return true;
+}
+
+void Disks::write_control(std::uint8_t value, bool high_density, std::int64_t time) {
+  const int rising = value & ~control_;
+  control_ = value;
+  if ((rising & kReset) != 0) {
+    controller_.reset();
+    interrupt_ = false;
+    data_request_ = false;
+  }
+  controller_.ready_tied = (value & kForceReady) != 0;
+  delay_done_ = false;
+  if (!high_density && (rising & kDelayStart) != 0) {
+    // The 2DD interface times the motor's start for the program, and interrupts when it is up to speed.
+    delay_end_ = time + kDelay;
+  }
+  set_motors();
+}
+
+bool Disks::light_on() const {
+  return std::ranges::any_of(units_, [](const devices::FloppyDrive& unit) { return unit.ready(); }) &&
+         controller_.active();
+}
+
+// ---- media ----
+
+std::size_t Disks::add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) {
+  const std::uint64_t hash = fnv1a64(std::as_bytes(std::span(image)));
+  auto floppy = std::make_shared<Floppy>();
+  floppy->extension = extension_of(name);
+  floppy->image = devices::read_pc98_disk(image, floppy->extension);
+  auto& queue = floppies_.at(slot);
+  const auto index = queue.add(std::move(name), hash, std::move(floppy));
+  if (!queue.current()) {
+    select(slot, index);
+  }
+  return index;
+}
+
+void Disks::load(std::size_t drive) {
+  arrival_[drive] = INT64_MAX;
+  const auto* entry = floppies_[drive].current_entry();
+  units_[drive].disk = entry != nullptr ? flux(entry->value) : nullptr;
+}
+
+void Disks::select(std::size_t slot, std::optional<std::size_t> index) {
+  auto& queue = floppies_.at(slot);
+  const bool swap = units_[slot].disk != nullptr && index.has_value();
+  queue.set_current(index);
+  if (swap) {
+    // Out first, so the machine sees the change.
+    units_[slot].disk = nullptr;
+    arrival_[slot] = time_ + kSwapTime;
+  } else {
+    load(slot);
+  }
+}
+
+void Disks::remove(std::size_t slot, std::size_t index) {
+  if (current(slot) == index) {
+    select(slot, std::nullopt);
+  }
+  floppies_.at(slot).remove(index);
+}
+
+std::vector<std::string> Disks::queue(std::size_t slot) const { return floppies_.at(slot).names(); }
+
+std::optional<std::size_t> Disks::current(std::size_t slot) const { return floppies_.at(slot).current(); }
+
+std::optional<bool> Disks::write_protected(std::size_t slot) const {
+  if (slot >= kFloppyDrives || floppies_[slot].current_entry() == nullptr) {
+    return std::nullopt;
+  }
+  return floppies_[slot].current_entry()->value->image.disk.write_protected;
+}
+
+bool Disks::set_write_protected(std::size_t slot, bool on) {
+  if (slot >= kFloppyDrives || floppies_[slot].current_entry() == nullptr) {
+    return false;
+  }
+  floppies_[slot].current_entry()->value->image.disk.write_protected = on;
+  return true;
+}
+
+std::optional<Disks::Written> Disks::written(std::size_t slot, std::size_t index) const {
+  const auto& queue = floppies_.at(slot);
+  if (index >= queue.size() || !queue.entries()[index].value->image.disk.has_writes()) {
+    return std::nullopt;
+  }
+  const Floppy& floppy = *queue.entries()[index].value;
+  const devices::Pc98Disk& image = floppy.image;
+  if (image.format != devices::Pc98Disk::Format::Other) {
+    // These hold only the layout they came with: a disk that has been formatted another way is saved as a D88.
+    auto sectors = devices::pc98_sectors_from_flux(image);
+    if (devices::holds_the_disk(devices::read_pc98_disk(sectors, floppy.extension).disk, image.disk)) {
+      return Written{std::move(sectors), floppy.extension};
+    }
+  }
+  const bool converted = floppy.extension != "d88" && floppy.extension != "88d" && floppy.extension != "98d";
+  auto written = devices::checked_disk(image.disk, devices::pc98_d88_from_flux(image.disk, image.density),
+                                       converted ? "d88" : floppy.extension, [](std::span<const std::uint8_t> bytes) {
+                                         return devices::read_pc98_disk(bytes, "d88").disk;
+                                       });
+  Written result{std::move(written.image), std::move(written.extension), converted || written.converted,
+                 std::move(written.note)};
+  if (converted && result.note.empty()) {
+    result.note = "saved as a D88: Vitrine doesn't write " + floppy.extension + " files with this disk's sectors";
+  }
+  return result;
+}
+
+std::vector<emu::DriveActivity::Drive> Disks::drives() const {
+  std::vector<DriveActivity::Drive> result;
+  for (const devices::FloppyDrive& unit : units_) {
+    result.push_back({"5.25inch", unit.motor_on && unit.disk != nullptr, unit.disk != nullptr, unit.steps_taken, 3});
+  }
+  return result;
+}
+
+emu::DiskInfo::Live Disks::disk_live(int drive) const {
+  const devices::FloppyDrive& unit = units_.at(static_cast<std::size_t>(drive));
+  return {unit.current_cylinder(), unit.motor_on};
+}
+
+std::optional<emu::DiskInfo::Report> Disks::disk_report(int drive) const {
+  const auto index = static_cast<std::size_t>(drive);
+  const devices::FluxDisk* disk = units_.at(index).disk.get();
+  if (disk == nullptr) {
+    return std::nullopt;
+  }
+  Reported& last = reported_[index];
+  if (last.disk != disk || last.changes != disk->changes()) {
+    const auto* entry = floppies_[index].current_entry();
+    last = {disk, disk->changes(),
+            devices::disk_info_report(devices::analyse_disk(*disk), entry != nullptr ? entry->name : std::string{})};
+  }
+  return last.report;
+}
+
+void Disks::sync_state(emu::StateArchive& archive) {
+  archive.section("disks", 1, [&] {
+    archive.sync("time", time_);
+    archive.sync("next_event", next_event_);
+    archive.sync_array("arrival", std::span(arrival_));
+    archive.sync_array("high_capacity", std::span(high_capacity_));
+    archive.sync("interface_mode", interface_mode_);
+    archive.sync("control", control_);
+    archive.sync("delay_end", delay_end_);
+    archive.sync("delay_done", delay_done_);
+    archive.sync("interrupt", interrupt_);
+    archive.sync("data_request", data_request_);
+    if (archive.is_reading()) {
+      set_speeds();
+    }
+    for (std::size_t drive = 0; drive < kFloppyDrives; ++drive) {
+      auto& queue = floppies_[drive];
+      queue.sync_state(archive, slots_[drive].label);
+      for (auto& entry : queue.entries()) {
+        entry.value->image.disk.sync_writes(archive);
+        archive.sync("protected", entry.value->image.disk.write_protected);
+      }
+      if (archive.is_reading()) {
+        const auto* entry = queue.current_entry();
+        const bool in = entry != nullptr && arrival_[drive] == INT64_MAX;
+        units_[drive].disk = in ? flux(entry->value) : nullptr;
+      }
+      units_[drive].sync_state(archive);
+    }
+    archive.sync("ready_tied", controller_.ready_tied);
+    controller_.sync_state(archive);
+  });
+}
+
+} // namespace vitrine::cores::pc98

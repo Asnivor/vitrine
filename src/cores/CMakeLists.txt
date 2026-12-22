@@ -767,6 +767,33 @@ target_link_libraries(vitrine_atarist PUBLIC vitrine::emu PRIVATE vitrine::devic
 vitrine_target_defaults(vitrine_atarist)
 target_link_libraries(vitrine_cores PRIVATE vitrine_atarist)
 
+add_library(vitrine_pc98 STATIC
+  pc98/board.cpp
+  pc98/board.h
+  pc98/clock.h
+  pc98/disks.cpp
+  pc98/disks.h
+  pc98/firmware.cpp
+  pc98/firmware.h
+  pc98/graphics_memory.cpp
+  pc98/graphics_memory.h
+  pc98/keyboard.cpp
+  pc98/keyboard.h
+  pc98/model.h
+  pc98/mouse.cpp
+  pc98/mouse.h
+  pc98/pc98.cpp
+  pc98/pc98.h
+  pc98/processors.cpp
+  pc98/processors.h
+  pc98/sound_boards.cpp
+  pc98/sound_boards.h
+  pc98/video.cpp
+  pc98/video.h)
+target_link_libraries(vitrine_pc98 PUBLIC vitrine::emu PRIVATE vitrine::devices)
+vitrine_target_defaults(vitrine_pc98)
+target_link_libraries(vitrine_cores PRIVATE vitrine_pc98)
+
 vitrine_add_moira(vitrine_moira_x68000 vitrine::cores::x68000
   MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_EMULATE_BUS_ERROR=true MOIRA_PRECISE_TIMING=true)
 add_library(vitrine_x68000 STATIC x68000/x68000.cpp x68000/x68000.h x68000/bus.h x68000/firmware.cpp x68000/firmware.h
