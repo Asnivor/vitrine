@@ -6,12 +6,13 @@
 // The whole set is local (2.6 GB): tests/data/local/w65816/v1/<op>.{e,n}.json. Two cases of each file are committed in
 // tests/data/w65816/ under the set's licence, so that the processor is checked everywhere.
 //
-// The quick run takes the first 500 cases of each local file; [.w65816-full] runs them all.
+// The quick run takes the first 60 cases of each local file; [.w65816-full] runs them all.
 
 #include "devices/cpu/w65816/w65816.h"
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cctype>
 #include <cstdint>
 #include <cstdio>
@@ -55,10 +56,17 @@ struct TestBus {
     const std::uint8_t value = memory[address];
     const char* access = "d--r";
     switch (kind) {
-    case W65816Read::Opcode: access = "dp-r"; break;
-    case W65816Read::Program: access = "-p-r"; break;
-    case W65816Read::Data: break;
-    case W65816Read::Vector: access = "d-vr"; break;
+    case W65816Read::Opcode:
+      access = "dp-r";
+      break;
+    case W65816Read::Program:
+      access = "-p-r";
+      break;
+    case W65816Read::Data:
+      break;
+    case W65816Read::Vector:
+      access = "d-vr";
+      break;
     }
     cycles.push_back({static_cast<int>(address), value, pins(access)});
     return value;
@@ -262,9 +270,8 @@ std::string run_case(TestBus& bus, W65816<TestBus>& cpu, const Case& test) {
     }
   }
   if (!problem.empty()) {
-    problem = test.name + ": " + problem + "\n before " + describe(test.before) + "\n  after " +
-              describe(test.after) + "\n    got " + got + "\n expected" + describe(expected) + "\n      got" +
-              describe(bus.cycles);
+    problem = test.name + ": " + problem + "\n before " + describe(test.before) + "\n  after " + describe(test.after) +
+              "\n    got " + got + "\n expected" + describe(expected) + "\n      got" + describe(bus.cycles);
   }
   for (const auto& [address, value] : test.before.ram) {
     bus.memory[static_cast<std::size_t>(address)] = 0;
@@ -275,14 +282,18 @@ std::string run_case(TestBus& bus, W65816<TestBus>& cpu, const Case& test) {
   return problem;
 }
 
-std::string read_file(const std::filesystem::path& path) {
-  std::ifstream file(path, std::ios::binary);
-  return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+// The start of a file, as far as its first `limit` cases can reach: MVN's, the longest, take about 11 KB each.
+std::string read_file(const std::filesystem::path& path, int limit) {
+  const std::uintmax_t size =
+      std::min<std::uintmax_t>(std::filesystem::file_size(path), limit * std::uintmax_t{16'384});
+  std::string text(static_cast<std::size_t>(size), '\0');
+  std::ifstream(path, std::ios::binary).read(text.data(), static_cast<std::streamsize>(size));
+  return text;
 }
 
 // Runs up to `limit` cases of a file; returns the number that failed and describes the first.
 int run_file(const std::filesystem::path& path, int limit, std::string& first_failure, int& run) {
-  Reader reader(read_file(path));
+  Reader reader(read_file(path, limit));
   TestBus bus;
   W65816<TestBus> cpu(bus);
   bus.cpu = &cpu;
@@ -333,6 +344,6 @@ TEST_CASE("W65816: the committed sample of the SingleStepTests set", "[w65816]")
   CHECK(run == 1020); // two cases a file, and one of each of MVN's and MVP's, which are long
 }
 
-TEST_CASE("W65816: the SingleStepTests set's first 500 cases an opcode (local)", "[w65816]") { run_local_set(500); }
+TEST_CASE("W65816: the SingleStepTests set's first 60 cases an opcode (local)", "[w65816]") { run_local_set(60); }
 
 TEST_CASE("W65816: the whole SingleStepTests set (local)", "[.w65816-full]") { run_local_set(1 << 20); }

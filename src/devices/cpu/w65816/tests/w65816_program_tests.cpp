@@ -87,7 +87,7 @@ TEST_CASE("W65816: reset takes seven cycles into emulation mode", "[w65816]") {
 TEST_CASE("W65816: an IRQ in native mode pushes the program bank and takes eight cycles", "[w65816]") {
   Machine machine;
   machine.program(0x1000, {0x18, 0xFB, 0x58, 0xEA, 0xEA, 0xEA}); // CLC : XCE : CLI : NOP...
-  machine.program(0x3000, {0x40});                             // RTI
+  machine.program(0x3000, {0x40});                               // RTI
   for (int i = 0; i < 3; ++i) {
     machine.run();
   }
@@ -173,7 +173,7 @@ TEST_CASE("W65816: WAI ends on a masked IRQ without taking it, STP only on reset
 TEST_CASE("W65816: ABORT leaves the registers and returns to the aborted instruction", "[w65816]") {
   Machine machine;
   machine.program(0x1000, {0x18, 0xFB, 0xC2, 0x30, 0xAF, 0x00, 0x00, 0x12}); // ... REP #$30 : LDA $120000
-  machine.program(0x3200, {0x40});                                         // RTI
+  machine.program(0x3200, {0x40});                                           // RTI
   machine.memory[0x120000] = 0x34;
   for (int i = 0; i < 4; ++i) {
     machine.run();

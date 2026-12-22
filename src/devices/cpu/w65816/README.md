@@ -35,7 +35,7 @@ and VPB would: an opcode, an operand, data or an interrupt vector.
 ## Tests
 
 `[w65816]` runs the SingleStepTests 65816 set (MIT, github.com/SingleStepTests/65816): each case has the registers and
-memory before and after, and every cycle's address, data and pins. All 5,080,400 cases pass. The quick run takes 500 a
+memory before and after, and every cycle's address, data and pins. All 5,080,400 cases pass. The quick run takes 60 a
 file from `tests/data/local/w65816/v1`; `[.w65816-full]` takes them all. `tests/data/w65816/single_step_sample.json`, two
 cases of each file, is committed. The program tests cover reset, the interrupts' timing, WAI, STP, ABORT and an
 interrupted MVN.
