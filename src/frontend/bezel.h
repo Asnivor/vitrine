@@ -433,6 +433,10 @@ inline constexpr BezelLabel kSc1224Labels[] = {
     {"VITRINE", 0.155f, 0.912f, 0.024f, 0x383A40, BezelLabel::Badge, true},
     {"SC1224", 0.155f, 0.945f, 0.0105f, 0x444440, BezelLabel::Small, true},
 };
+inline constexpr BezelLabel kCz603dLabels[] = {
+    {"VITRINE", 0.155f, 0.912f, 0.024f, 0xD8D8D8, BezelLabel::Badge, true},
+    {"CZ-603D", 0.155f, 0.945f, 0.0105f, 0xA8A8A8, BezelLabel::Small, true},
+};
 inline constexpr BezelLabel kSm124Labels[] = {
     {"VITRINE", 0.155f, 0.912f, 0.024f, 0x383A40, BezelLabel::Badge, true},
     {"SM124", 0.155f, 0.945f, 0.0105f, 0x444440, BezelLabel::Small, true},
@@ -736,6 +740,10 @@ inline constexpr BezelModel kBezelModels[] = {
      {BezelTube::Slot, 555.0f, 0.3f}},  // a 12" colour tube (an estimate)
     {"sm124", "Atari SM124 monochrome monitor", 0.15f, 0.15f, 0.16f, 0.28f, 0.05f, 0.05f, 0.83f, 0.03f, 0.05f,
      0xCFCECA, 0xACACA8, bezel_detail::kCm8833Shapes, bezel_detail::kSm124Labels, -1.0f},
+    // Approximate Sharp's X68000 display with the Philips case, in its near-black.
+    {"cz603d", "Sharp CZ-603D colour display", 0.12f, 0.12f, 0.14f, 0.28f, 0.05f, 0.05f, 0.83f, 0.03f, 0.05f,
+     0x2A2A2C, 0x161617, bezel_detail::kCm8833Shapes, bezel_detail::kCz603dLabels, -1.0f,
+     {BezelTube::Slot, 690.0f, 0.3f}},  // a 15" tube of 0.39 mm pitch (an estimate)
     {"silvertv", "Silver colour TV", 0.147f, 0.147f, 0.158f, 0.254f, 0.029f, 0.063f, 0.873f, 0.008f, 0.06f,
      0x8F9195, 0x101012, bezel_detail::kSilverTvShapes, bezel_detail::kSilverTvLabels, 0.01f,
      {BezelTube::Slot, 360.0f, 0.3f}},  // a 14" TV's in-line tube (an estimate)

@@ -101,6 +101,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/io/mc68901/tests/mc68901_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/atarist/tests/st_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/atarist/tests/atarist_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/x68000/tests/x68000_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/atarist/tests/blitter_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/atarist/tests/dma_sound_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/atarist/tests/hardware_tests.cpp

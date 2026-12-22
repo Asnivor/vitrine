@@ -729,6 +729,15 @@ target_link_libraries(vitrine_atarist PUBLIC vitrine::emu PRIVATE vitrine::devic
 vitrine_target_defaults(vitrine_atarist)
 target_link_libraries(vitrine_cores PRIVATE vitrine_atarist)
 
+vitrine_add_moira(vitrine_moira_x68000 vitrine::cores::x68000
+  MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_EMULATE_BUS_ERROR=true MOIRA_PRECISE_TIMING=true)
+add_library(vitrine_x68000 STATIC x68000/x68000.cpp x68000/x68000.h x68000/bus.h x68000/firmware.cpp x68000/firmware.h
+  x68000/video.cpp x68000/video.h x68000/disks.cpp x68000/disks.h x68000/sasi.cpp x68000/sasi.h
+  x68000/keyboard.cpp x68000/keyboard.h x68000/gamepads.cpp x68000/gamepads.h)
+target_link_libraries(vitrine_x68000 PUBLIC vitrine::emu PRIVATE vitrine::devices vitrine_moira_x68000)
+vitrine_target_defaults(vitrine_x68000)
+target_link_libraries(vitrine_cores PRIVATE vitrine_x68000)
+
 add_library(vitrine_archimedes STATIC
   archimedes/floppy.cpp
   archimedes/floppy.h
