@@ -828,4 +828,4 @@ has the same truncation.
 **Evidence:** `src/devices/storage/tape/tests/tzx_tests.cpp` ("18 CSW RLE data becomes pulses"); the TZX, CSW and
 tape unit tests pass.
 
-**Vitrine commit:** (this change).
+**Vitrine commit:** 6a5df3b.
