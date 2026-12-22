@@ -49,8 +49,9 @@ std::uint8_t TrumpCard::peek(std::uint32_t address) const {
   if (in(address, kController, 4)) {
     return controller_.peek(static_cast<int>(address & 3));
   }
-  if (address >= kHighRom && rom_high_) {
-    return in(address, kHighRom, kRomSize) ? rom_[address - kHighRom] : 0;
+  // Only these 32K give way to the ROM: with 768K, QDOS has its stack above them while it looks for ROMs.
+  if (rom_high_ && in(address, kHighRom, kRomSize)) {
+    return rom_[address - kHighRom];
   }
   return address >= kRam && in(address, kRam, ram_.size()) ? ram_[address - kRam] : 0;
 }
@@ -71,7 +72,7 @@ void TrumpCard::write(std::uint32_t address, std::uint8_t value) {
     for (int i = 0; i < 2; ++i) {
       drives[static_cast<std::size_t>(i)].motor_on = i == drive && (value & kMotor) != 0;
     }
-  } else if (address >= kRam && in(address, kRam, ram_.size()) && (address < kHighRom || !rom_high_)) {
+  } else if (address >= kRam && in(address, kRam, ram_.size()) && !(rom_high_ && in(address, kHighRom, kRomSize))) {
     ram_[address - kRam] = value;
   }
 }

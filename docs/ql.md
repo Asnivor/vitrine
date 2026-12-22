@@ -129,7 +129,9 @@ Checksums are $0F0F plus the sum of the bytes, low byte first.
 - Expansion RAM at $40000.
 - Miracle Systems Trump Card: a WD1772 at $1C000 (8 MHz), drive control at $1E000, a 32K ROM at $10000 that also appears
   at $C0000 from a read of $0C000-$0FFFF until one of $10000-$17FFF, and up to 768K of RAM (MAME
-  `bus/ql/trumpcard.cpp`, BSD-3-Clause, whose PAL logic was read from the card).
+  `bus/ql/trumpcard.cpp`, BSD-3-Clause; the card's PALs have not been dumped). MAME hides all the RAM from $C0000 while
+  the ROM is there. The core hides only the ROM's own 32K: with 768K fitted, QDOS keeps its stack at the top of memory
+  while it looks for ROMs, so a card that hid it could not start.
 - Miracle Systems Gold Card: **left out**. It replaces the processor with a 68000 at 16 MHz behind its own gate array,
   which isn't documented well enough to model; MAME has only its ROM.
 
