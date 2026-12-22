@@ -42,6 +42,7 @@
 #include "cores/mz80b/mz80b.h"
 #include "cores/nascom/nascom.h"
 #include "cores/oric/oric.h"
+#include "cores/orion128/orion128.h"
 #include "cores/osi/osi.h"
 #include "cores/p2000t/p2000t.h"
 #include "cores/pc6001/pc6001.h"
@@ -94,7 +95,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &adam_factory(),       &fm7_factory(),        &tvc_factory(),        &mz2500_factory(),   &kc85_factory(),
       &amiga_factory(),      &pc6001_factory(),     &microtan_factory(),   &osi_factory(),      &hector_factory(),
       &archimedes_factory(), &atarist_factory(),    &z1013_factory(),      &specialist_factory(), &lviv_factory(),
-      &primo_factory(),      &jukebox_factory(),    &testcore_factory(),
+      &primo_factory(),      &orion128_factory(),   &jukebox_factory(),    &testcore_factory(),
   });
   return kCores;
 }

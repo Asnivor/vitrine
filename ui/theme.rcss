@@ -2696,6 +2696,40 @@ body .dropdown-sheet {
 .osk.specialist .lg-top1 { left: 5dp; top: 3dp; font-size: 10dp; color: #5b5b58; }
 .osk.specialist .lg-topright1 { right: 4dp; top: 3dp; font-size: 11dp; color: #8a2b22; }
 
+/* The Orion-128 with the Radio-86RK's keys (cores/orion128/keyboard.cpp): off-white keys in a grey case. */
+.osk.orion { background-color: #8b8a84f2; border-color: #b5b4ad; }
+.osk.orion .osk-row { height: 46dp; }
+.osk.orion .osk-key {
+  height: 42dp; border-radius: 3dp; color: #1d1d1b;
+  background-color: #ece7d6; border: 1dp #faf6e8; border-bottom-color: #a39e8c; border-right-color: #a39e8c;
+}
+.osk.orion .osk-key:hover { background-color: #faf6e8; }
+.osk.orion .osk-key.modifier { background-color: #d2ccb6; }
+.osk.orion .osk-key.shift { background-color: #d2ccb6; }
+.osk.orion .osk-key.accent { background-color: #c9a24a; }
+.osk.orion .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.orion .lg-main1 { left: 5dp; bottom: 3dp; font-size: 14dp; font-weight: 700; }
+.osk.orion .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 9dp; text-align: center; }
+.osk.orion .lg-top1 { left: 5dp; top: 3dp; font-size: 10dp; color: #5b5b58; }
+.osk.orion .lg-topright1 { right: 4dp; top: 3dp; font-size: 11dp; color: #8a2b22; }
+
+/* The Elektronika MS 7007 (cores/orion128/keyboard.cpp): white keys, grey ones round them. */
+.osk.ms7007 { background-color: #6e7072f2; border-color: #9a9c9e; }
+.osk.ms7007 .osk-row { height: 44dp; }
+.osk.ms7007 .osk-key {
+  height: 40dp; border-radius: 3dp; color: #1d1d1b;
+  background-color: #efeee8; border: 1dp #ffffff; border-bottom-color: #a2a19b; border-right-color: #a2a19b;
+}
+.osk.ms7007 .osk-key:hover { background-color: #ffffff; }
+.osk.ms7007 .osk-key.modifier { background-color: #bcbdb9; }
+.osk.ms7007 .osk-key.shift { background-color: #bcbdb9; }
+.osk.ms7007 .osk-key.accent { background-color: #d9dad4; }
+.osk.ms7007 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.ms7007 .lg-main1 { left: 5dp; bottom: 3dp; font-size: 14dp; font-weight: 700; }
+.osk.ms7007 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 14dp; font-size: 9dp; text-align: center; }
+.osk.ms7007 .lg-top1 { left: 5dp; top: 3dp; font-size: 10dp; color: #5b5b58; }
+.osk.ms7007 .lg-topright1 { right: 4dp; top: 3dp; font-size: 11dp; color: #8a2b22; }
+
 /* The PK-01 Lviv (cores/lviv/keyboard.cpp): cream keys, grey-green ones round them, in a black panel. */
 .osk.lviv { background-color: #232326f2; border-color: #d8d3bd; }
 .osk.lviv .osk-row { height: 46dp; }
