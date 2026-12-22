@@ -187,13 +187,12 @@ std::size_t colours(host::Session& s) {
 
 std::size_t slot(host::Session& s, const std::string& id) {
   const auto slots = s.core().service<emu::MediaBay>()->slots();
-  for (std::size_t i = 0; i < slots.size(); ++i) {
-    if (slots[i].id == id) {
-      return i;
-    }
+  std::size_t index = 0;
+  while (index < slots.size() && slots[index].id != id) {
+    ++index;
   }
-  FAIL("no slot " << id);
-  return 0;
+  REQUIRE(index < slots.size());
+  return index;
 }
 
 std::vector<std::uint8_t> read_file(const std::filesystem::path& path) {

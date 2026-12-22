@@ -38,6 +38,9 @@ file can also be chosen by hand for any id.
 | `zx.rompentagon` | Pentagon 128 ROM (for the Pentagon model) | optional | no | `Pentagon 128 ROM`, 32768, `a584272f21dc82c14b7d4f1ed440e23a976e71f0`, ideal |
 | `zx.romtrdos` | TR-DOS ROM (for the Pentagon model and the Beta 128 interface) | optional | no | `TR-DOS ROM`, 16384, `282eb7bc819aad2a12fd954e76f7838a4e1a7929`, ideal |
 | `zx.romscorpion` | Scorpion ZS-256 ROM v2.94 (for the Scorpion model) | optional | no | `Scorpion ZS-256 ROM v2.94`, 65536, `083bb57ad52cc871b92d3e1794fd9790872c3584`, ideal |
+| `zx.romtc2048` | Timex Computer 2048 ROM (for the TC2048 model) | optional | no | `TC2048 ROM`, 16384, `febb2d495b6eda7cdcb4074935d6e9d9f328972d`, ideal |
+| `zx.romts2068home` | Timex 2068 HOME ROM (for the TC2068 and TS2068 models) | optional | no | `TS2068 HOME ROM`, 16384, `1446cb2780a9dedf640404a639fa3ae518b2d8aa`, ideal<br>`Unipolbrit 2086 HOME ROM v1.2`, 16384, `1d525fe5cdc82ab46767f665ad735eb5363f1f51`, acceptable |
+| `zx.romts2068exrom` | Timex 2068 EXROM (for the TC2068 and TS2068 models) | optional | no | `TS2068 EXROM`, 8192, `7e265a2c1f621ed365ea23bdcafdedbc79c1299c`, ideal |
 | `zx.plusd` | MGT +D ROM (for the +D disk interface) | optional | no | `+D ROM 1.A`, 8192, `6b841dc5797ef7eb219ad455cd1e434ca3b9d30d`, ideal |
 | `zx.disciple` | MGT DISCiPLE ROM (for the DISCiPLE disk interface) | optional | no | `DISCiPLE ROM (GDOS)`, 8192, `9a75ed4b293f968985be4c9aa893cd88276d1ced`, ideal |
 | `zx.plusd.unidos` | UNI-DOS ROM for the +D (for the +D with UNI-DOS) | optional | no | `+D UNI-DOS ROM`, 8192, `399c8c7c8335bc59849a2182c32347603fd0288a`, ideal |
