@@ -282,6 +282,27 @@ Effort is relative: S is small, M medium, L large, XL a project of its own.
 Amiga, so it could boot a small headless machine with the image attached and copy files through AmigaDOS. That is
 slower, but it uses the real filing system. It would also serve SFS.
 
+**PFS3, second look (2026-12-22): Vitrine writes its own.** The user asked whether something compatible exists or whether we
+can write one. A licence label is not enough here: what counts is where the code came from.
+
+| Implementation | Label | Origin | Use |
+|---|---|---|---|
+| [pfs3aio](https://github.com/tonioni/pfs3aio) | BSD-4-Clause | The original | No |
+| [libpfs3](https://github.com/metaneutrons/pfs3) (Rust) | LGPL-3.0-or-later | Its formatter says it is ported from pfs3aio's `format.c` | No |
+| [AmigaDiskKit](https://github.com/thomas-luebker/AmigaDiskKit) (Swift) | Apache-2.0 | Its headers say ported from pfs3aio, partly through hst-amiga | No |
+| [Filesystem-PFS3](https://github.com/Infiltrator-Projects/Filesystem-PFS3) | GPL-3.0 | Keeps pfs3aio's source in its tree; not established what its own code owes to it | Not its code. Its technical reference describes the format in prose, field by field |
+| [DiskRepair](https://github.com/ChuckyGang/DiskRepair), [AmiDefrag](https://github.com/ChuckyGang/AmiDefrag) (C) | MIT | Its headers take the *layouts* from pfs3aio; the code reads as its own, about 1,200 lines in DiskRepair | A reference for reading and for rescue; check for copied passages before porting any of it |
+
+The plan: write `docs/` notes of the on-disk format from the prose reference and from what real volumes show, then our own C++ reader
+from those notes. **Nobody working on it reads pfs3aio's source**, or the ports of it. Reading comes first: boot block, root block
+and extension, anodes (split, indexed and superindex), directories, long names, large files, links, the deleted-files directory. Writing
+is a separate, later step, because PFS3 commits by moving its metadata blocks and publishing a new root. The test for both is the
+real filing system, run on Vitrine's own Amiga: files it wrote must read back the same here, and volumes written here must
+be accepted there. The local 14 GB image carries three PFS3 partitions to test reading with.
+
+Asking Michiel Pelt to drop the advertising clause would also free pfs3aio itself, if the later contributors agreed. Nothing depends on it.
+SFS has not had this second look.
+
 ---
 
 ## 3. What conversions lose
@@ -648,7 +669,7 @@ Each stage is useful alone. The order puts trust first and risk later.
 | **1. See, extract, convert, create** | The command line; the workshop screen; files read from CP/M and +3DOS, CBM DOS, OFS/FFS, FAT12, TR-DOS, DFS and ADFS, G+DOS and SAMDOS; loss reports; blank media; "Try it" | Extracted files compared with other tools; round trips; damaged input | Too many filing systems at once: ship with those that are ready |
 | **2. Change disks** | Add, delete, rename and copy between images for D64, OFS/FFS, FAT12, CP/M, TR-DOS and DFS; undo; compare; surface map; "Test it" | **The machine's own DOS** reads, checks and adds to every disk written, headlessly | Data loss |
 | **3. Tapes** | Lossless tape document; block editor; TAP, TZX, CDT and UEF writers; WAV output and clean-up | Untouched files save byte for byte; edited tapes load headlessly | TZX's rarer blocks |
-| **4. Large media** | Partitions, hard disks, ISO 9660, CHD writing; PFS3 through an emulated Amiga; more viewers | Images of tens of GB; stopping a write part-way | Size, time, interrupted writes |
+| **4. Large media** | Partitions, hard disks, ISO 9660, CHD writing; our own PFS3 reader; more viewers | Images of tens of GB; stopping a write part-way | Size, time, interrupted writes |
 | **5. Preservation** | HFE and SCP writers; flux views; repair and dump merging; batch screen; hash lists | Files read by HxC and Greaseweazle; protected titles still load | Subtle timing faults |
 | **6. Hardware, and the rest** | Greaseweazle; Apple, Oric, TI, Thomson, TRS-80, CoCo and new-map ADFS writing; perhaps the separate program | Real disks, by hand | Destructive to real disks |
 
@@ -678,7 +699,7 @@ ST with four engines, two of which exist.
 | Moving parsers breaks cores | Medium | Move one at a time, with the core's own tests |
 | Clashes with work in progress | High now | Settle the interface first; move parsers after the merges |
 | vAmiga code limits | Medium | Refuse variants it marks unsupported; test in a real Workbench |
-| PFS3 remains unreadable for a while | Certain at first | Say so: "PFS3 partition: contents not supported yet" |
+| PFS3 remains unreadable for a while | Certain until stage 4 | Say so: "PFS3 partition: contents not supported yet" |
 | Users expect protected disks to convert | High | Loss report, protection name, and the boot test |
 
 ---
@@ -694,6 +715,11 @@ ST with four engines, two of which exist.
 6. **Timing:** should stage 0 go ahead of the new-machine merges, so that their formats use the registry from the
    start?
 7. **The name:** "Media workshop" is a placeholder.
+
+**Answered (2026-12-22):** the suggested machines first, and in time every one; PFS3 by our own code (see 2.3); Greaseweazle support is
+wanted (the user has none assembled to test with yet); the tool comes after the session timeline and the new-machine merges; and
+**parsers move out of the cores into the shared area**. Saving a copy by default, deciding on a separate program after stage 2 and the
+working name stand as proposed.
 
 ## 12. Not checked
 
