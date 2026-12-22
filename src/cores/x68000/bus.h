@@ -26,6 +26,8 @@ inline constexpr std::uint32_t kSerial = 0xE98000;
 inline constexpr std::uint32_t kPorts = 0xE9A000;
 inline constexpr std::uint32_t kIoController = 0xE9C000;
 inline constexpr std::uint32_t kExpansion = 0xE9E000;
+inline constexpr std::uint32_t kUnusedExpansion = 0xEAE000;
+inline constexpr std::uint32_t kExtraAreaSet = 0xEAFA80; // the X68030's
 inline constexpr std::uint32_t kSprites = 0xEB0000;
 inline constexpr std::uint32_t kUserIo = 0xEC0000;
 inline constexpr std::uint32_t kStaticRam = 0xED0000;
@@ -54,6 +56,32 @@ inline constexpr std::uint32_t kIplRom = 0xFE0000;
   case kHardDisk:
   case kPorts: return 3;
   default: return 0;
+  }
+}
+
+// The X68030's waits for the same chips, in 40 ns clocks beyond a bus cycle's three: X68030 Inside/Out p. 135's averages
+// of repeated accesses, which it says vary with the 10 MHz bus's phase. The devices it doesn't list are given the
+// printer port's.
+[[nodiscard]] constexpr int io_wait_x68030(std::uint32_t address, bool write) {
+  if (address < kCrtc) {
+    return 9;
+  }
+  if (address >= kSprites && address < kUserIo) {
+    return (address & 0x8000) != 0 ? (write ? 18 : 17) : write ? 20 : 17;
+  }
+  switch (address & 0xFFE000) {
+  case kCrtc: return 9;
+  case kVideoController: return write ? 11 : 9;
+  case kDmaController: return write ? 31 : 37;
+  case kMfp: return 24;
+  case kClock: return write ? 38 : 29;
+  case kFmSound: return write ? 53 : 19;
+  case kAdpcm: return write ? 22 : 18;
+  case kFloppyController: return 19;
+  case kHardDisk: return write ? 19 : 18;
+  case kSerial: return write ? 49 : 41;
+  case kPorts: return 19;
+  default: return 7;
   }
 }
 

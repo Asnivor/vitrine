@@ -59,6 +59,21 @@ constexpr std::array<std::uint8_t, 8> kStaticRamSignature{0x82, 0x77, 0x36, 0x38
 constexpr std::size_t kStaticRamDefaults = 92;
 constexpr std::size_t kStaticRamSize = 8;
 
+constexpr std::uint32_t kNoPage = 0xFFFFFFFF;
+
+int clock_rate(Model model, const std::string& switch_setting) {
+  switch (model) {
+  case Model::Xvi: return switch_setting == "10" ? 10'000'000 : 16'666'667;
+  case Model::X68030: return 25'000'000;
+  default: return 10'000'000;
+  }
+}
+
+int ram_megabytes(Model model, const std::string& setting) {
+  const int fitted = std::stoi(setting);
+  return model == Model::X68030 ? std::max(fitted, 4) : fitted;
+}
+
 // The Sharp CZ-600 series' displays take three line rates.
 devices::MonitorScan monitor_scan() {
   devices::MonitorScan scan;
@@ -115,13 +130,16 @@ class Machine final : public emu::Core,
 public:
   explicit Machine(const CoreCreateParams& params)
       : model_(model_from(params.sync_settings.get_string("model"))),
-        cpu_hz_(model_ == Model::Xvi && params.sync_settings.get_string("speed") != "10" ? 16'666'667 : 10'000'000),
-        cpu_ticks_(cpu_hz_ == 10'000'000 ? 20 : 12), roms_(load_roms(model_, params)),
-        ram_(static_cast<std::size_t>(std::stoi(params.sync_settings.get_string("ram"))) << 20),
+        cpu_hz_(clock_rate(model_, params.sync_settings.get_string("speed"))),
+        cpu_ticks_(static_cast<int>((kTicksPerSecond + cpu_hz_ / 2) / cpu_hz_)), roms_(load_roms(model_, params)),
+        ram_(static_cast<std::size_t>(ram_megabytes(model_, params.sync_settings.get_string("ram"))) << 20),
         keyboard_(controller_), mouse_(controller_),
         gamepads_(controller_, pad_kind(params.sync_settings.get_string("port1")),
                   pad_kind(params.sync_settings.get_string("port2"))),
         disks_(model_ != Model::X68000) {
+    if (model_ == Model::X68030) {
+      cpu_.setModel(CPUModel::M68EC030);
+    }
     ram_domain_.rebind(ram_);
     ipl_domain_.rebind(roms_.ipl);
     synth_.set_rates(kSoundClock, kAudioSampleRate);
@@ -137,6 +155,8 @@ public:
 
   void restart() {
     supervisor_area_ = 0x2000;
+    supervisor_blocks_ = 0;
+    ram_page_ = kNoPage;
     system_ports_.fill(0);
     system_ports_[1] = 15;
     io_mask_ = 0;
@@ -395,16 +415,48 @@ public:
   // ---- the bus ----
 
   // The 68000's address strobe is about to fall: the DMA controller goes first, then the device's waits.
-  void begin_access(std::uint32_t address) {
+  void begin_access(std::uint32_t address, bool write) {
     if (dma_.active()) {
       run_dma();
     }
     address &= 0xFFFFFF;
+    if (model_ == Model::X68030) {
+      if (const int clocks = wait_x68030(address, write); clocks != 0) {
+        cpu_.sync(clocks);
+      }
+      return;
+    }
     if (address >= kGraphicsMemory && address < kCharacterRom) {
       if (const int clocks = wait_for(address); clocks != 0) {
         cpu_.sync(clocks);
       }
     }
+  }
+
+  // X68030 Inside/Out pp. 122-135. System port 5 sets the waits of the ROM and RAM. With the RAM's at 0 its rows stay
+  // open: another access to one has no wait, and a new row has four. The row's 4 KB is that of the board's 1M x 4 chips,
+  // eight wide. Refresh isn't modelled.
+  int wait_x68030(std::uint32_t address, bool write) {
+    if (address < kGraphicsMemory) {
+      const int setting = system_ports_[5] & 15;
+      if (setting != 0) {
+        return setting + 2;
+      }
+      const std::uint32_t page = address >> 12;
+      const int clocks = page == ram_page_ ? 0 : 4;
+      ram_page_ = page;
+      return clocks;
+    }
+    if (address >= kCharacterRom) {
+      return (system_ports_[5] >> 4) + 2;
+    }
+    return io_wait_x68030(address, write);
+  }
+
+  // How wide the X68030's bus is there, for the CPU: its RAM and ROM have 32 bits, the X68000's chips 16.
+  [[nodiscard]] bool wide_port(std::uint32_t address) const {
+    address &= 0xFFFFFF;
+    return address < kGraphicsMemory || address >= kCharacterRom;
   }
 
   // In the CPU's own clocks. The I/O waits last as long whatever the CPU's speed.
@@ -440,7 +492,8 @@ public:
     int ticks = 4 * static_cast<int>(kDmaTicks);
     address &= 0xFFFFFF;
     if (address >= kGraphicsMemory && address < kCharacterRom) {
-      ticks += wait_for(address) * cpu_ticks_;
+      // The X68030's controller has a 12.5 MHz clock, but its bus cycles still last 400 ns (X68030 Inside/Out p. 133).
+      ticks += model_ == Model::X68030 ? (address < kCrtc ? 1 : io_wait(address)) * 20 : wait_for(address) * cpu_ticks_;
     }
     dma_debt_ += ticks;
     const int clocks = static_cast<int>(dma_debt_ / cpu_ticks_);
@@ -481,10 +534,20 @@ public:
 
   [[nodiscard]] bool supervisor() const { return (cpu_.getFC() & 4) != 0; }
 
+  [[nodiscard]] bool extra_area_set(std::uint32_t address) const {
+    return model_ == Model::X68030 && address >= kExtraAreaSet && address < kExtraAreaSet + 10;
+  }
+
+  // Whether the area-set registers leave this RAM to supervisor programs.
+  [[nodiscard]] bool protected_area(std::uint32_t address) const {
+    return address < supervisor_area_ ||
+           (supervisor_blocks_ != 0 && address >= 0x200000 && (supervisor_blocks_ >> ((address - 0x200000) >> 18) & 1) != 0);
+  }
+
   // A 16-bit bus cycle, `mask` the byte lanes strobed. False: nothing answers, or the area is the supervisor's.
   bool read_bus(std::uint32_t address, std::uint16_t mask, bool super, std::uint16_t& value) {
     if (address < kGraphicsMemory) {
-      if (address >= ram_.size() || (!super && address < supervisor_area_)) {
+      if (address >= ram_.size() || (!super && protected_area(address))) {
         return false;
       }
       if (ram_hook_) {
@@ -529,7 +592,7 @@ public:
 
   bool write_bus(std::uint32_t address, std::uint16_t value, std::uint16_t mask, bool super) {
     if (address < kGraphicsMemory) {
-      if (address >= ram_.size() || (!super && address < supervisor_area_)) {
+      if (address >= ram_.size() || (!super && protected_area(address))) {
         return false;
       }
       if (ram_hook_) {
@@ -626,7 +689,7 @@ public:
         value = static_cast<std::uint16_t>(static_ram_[offset] << 8 | static_ram_[offset + 1]);
         return true;
       }
-      return false;
+      return extra_area_set(address); // which can only be written
     }
     value = static_cast<std::uint16_t>(0xFF00 | byte);
     update_irq();
@@ -669,13 +732,18 @@ public:
       }
       return true;
     }
-    if (address >= kExpansion) {
+    if (address >= kExpansion && !extra_area_set(address)) {
       return false;
     }
     if (!low) {
       return true;
     }
     switch (address & 0xFFE000) {
+    case kUnusedExpansion:
+      // The X68030's extra area-set registers: a bit for each 256 KB from 200000.
+      supervisor_blocks_ &= ~(std::uint64_t{0xFF} << ((address & 0x0E) * 4));
+      supervisor_blocks_ |= static_cast<std::uint64_t>(byte) << ((address & 0x0E) * 4);
+      break;
     case kAreaSet: supervisor_area_ = static_cast<std::uint32_t>(byte + 1) << 13; break;
     case kMfp:
       catch_up_mfp();
@@ -749,7 +817,8 @@ public:
     case 1: return 0xF0 | (system_ports_[2] & 8);
     // The keyboard is plugged in; HRL reads back, or Baraduke's read-modify-write of the NMI bit would clear it.
     case 3: return 0xF8 | (system_ports_[4] & 2);
-    case 5: return model_ == Model::Xvi ? (cpu_ticks_ == 20 ? 0xFF : 0xFE) : 0xFF;
+    // The processor and its clock: a 68030 at 25 MHz, or a 68000 at 16 or 10 MHz.
+    case 5: return model_ == Model::X68030 ? 0xDC : cpu_hz_ == 16'666'667 ? 0xFE : 0xFF;
     default: return 0xFF;
     }
   }
@@ -805,7 +874,7 @@ public:
   // a byte, or room for one.
   void wait_for_scsi() {
     for (int i = 0; i < kScsiWaits && scsi_.transferring() && !scsi_.data_request(); ++i) {
-      cpu_.sync(cpu_ticks_ == 20 ? 4 : 8);
+      cpu_.sync(cpu_ticks_ == 20 ? 4 : cpu_ticks_ == 12 ? 8 : 10);
     }
   }
 
@@ -1004,6 +1073,8 @@ public:
       archive.sync("irq_level", irq_level_);
       archive.sync("fm_interrupt", fm_interrupt_);
       archive.sync("supervisor_area", supervisor_area_);
+      archive.sync("supervisor_blocks", supervisor_blocks_);
+      archive.sync("ram_page", ram_page_);
       archive.sync_array("system_ports", std::span(system_ports_));
       archive.sync("io_mask", io_mask_);
       archive.sync("io_vector", io_vector_);
@@ -1069,7 +1140,7 @@ public:
 
   std::span<MemoryDomain* const> domains() override { return domains_; }
   MemoryDomain* main_memory() override { return &ram_domain_; }
-  std::string cpu_name() const override { return "68000"; }
+  std::string cpu_name() const override { return model_ == Model::X68030 ? "68EC030" : "68000"; }
   std::string pc_register() const override { return "PC"; }
   std::uint64_t total_cycles() const override { return static_cast<std::uint64_t>(cpu_.getClock()); }
   std::vector<RegisterValue> registers() const override {
@@ -1189,6 +1260,8 @@ private:
   std::uint32_t field_ = 0;
 
   std::uint32_t supervisor_area_ = 0x2000;
+  std::uint64_t supervisor_blocks_ = 0;
+  std::uint32_t ram_page_ = kNoPage;
   std::array<std::uint8_t, 9> system_ports_{};
   int io_mask_ = 0;
   int io_vector_ = 0;
@@ -1237,7 +1310,7 @@ Machine& board(const Moira& cpu) { return static_cast<const Processor&>(cpu).mac
 
 std::uint16_t read_cycle(const Moira& cpu, std::uint32_t address, std::uint16_t mask) {
   Machine& machine = board(cpu);
-  machine.begin_access(address);
+  machine.begin_access(address, false);
   std::uint16_t value = 0;
   if (!machine.read_bus(address & 0xFFFFFE, mask, machine.supervisor(), value)) {
     throw BusError(address);
@@ -1247,7 +1320,7 @@ std::uint16_t read_cycle(const Moira& cpu, std::uint32_t address, std::uint16_t 
 
 void write_cycle(const Moira& cpu, std::uint32_t address, std::uint16_t value, std::uint16_t mask) {
   Machine& machine = board(cpu);
-  machine.begin_access(address);
+  machine.begin_access(address, true);
   if (!machine.write_bus(address & 0xFFFFFE, value, mask, machine.supervisor())) {
     throw BusError(address);
   }
@@ -1264,6 +1337,18 @@ std::uint8_t Moira::read8(std::uint32_t address) const {
 }
 std::uint16_t Moira::read16(std::uint32_t address) const { return read_cycle(*this, address, 0xFFFF); }
 std::uint32_t Moira::read32(std::uint32_t address) const {
+  if (board(*this).wide_port(address)) {
+    // One cycle of the X68030's 32-bit bus.
+    Machine& machine = board(*this);
+    machine.begin_access(address, false);
+    std::uint16_t high = 0;
+    std::uint16_t low = 0;
+    if (!machine.read_bus(address & 0xFFFFFE, 0xFFFF, machine.supervisor(), high) ||
+        !machine.read_bus((address + 2) & 0xFFFFFE, 0xFFFF, machine.supervisor(), low)) {
+      throw BusError(address);
+    }
+    return static_cast<std::uint32_t>(high) << 16 | low;
+  }
   const std::uint32_t high = read16(address);
   return high << 16 | read16(address + 2);
 }
@@ -1272,6 +1357,15 @@ void Moira::write8(std::uint32_t address, std::uint8_t value) const {
 }
 void Moira::write16(std::uint32_t address, std::uint16_t value) const { write_cycle(*this, address, value, 0xFFFF); }
 void Moira::write32(std::uint32_t address, std::uint32_t value) const {
+  if (board(*this).wide_port(address)) {
+    Machine& machine = board(*this);
+    machine.begin_access(address, true);
+    if (!machine.write_bus(address & 0xFFFFFE, static_cast<std::uint16_t>(value >> 16), 0xFFFF, machine.supervisor()) ||
+        !machine.write_bus((address + 2) & 0xFFFFFE, static_cast<std::uint16_t>(value), 0xFFFF, machine.supervisor())) {
+      throw BusError(address);
+    }
+    return;
+  }
   write16(address, static_cast<std::uint16_t>(value >> 16));
   write16(address + 2, static_cast<std::uint16_t>(value));
 }
@@ -1286,7 +1380,13 @@ IrqMode Moira::readIrqVector(std::uint8_t level, std::uint8_t* vector) const {
   return board(*this).acknowledge(level, vector);
 }
 
+std::uint8_t Moira::dsack(std::uint32_t address) const { return board(*this).wide_port(address) ? DSACK_32 : DSACK_16; }
+// The chips' registers and the video memory must not stay in the data cache.
+bool Moira::ciin(std::uint32_t address) const { return !board(*this).wide_port(address); }
+
 #define VITRINE_MOIRA_HOST_SYNC
+#define VITRINE_MOIRA_HOST_DSACK
+#define VITRINE_MOIRA_HOST_CIIN
 #define VITRINE_MOIRA_HOST_READ16_ON_RESET
 #define VITRINE_MOIRA_HOST_READ16_DASM
 #define VITRINE_MOIRA_HOST_READ_IRQ_VECTOR
@@ -1300,7 +1400,7 @@ public:
                                 "X68000",
                                 "Sharp X68000",
                                 "Vitrine contributors",
-                                "The X68000 (and its ACE, EXPERT and PRO), SUPER and XVI, with FM and ADPCM sound and Human68k.",
+                                "The X68000 (and its ACE, EXPERT and PRO), SUPER, XVI and X68030, with FM and ADPCM sound and Human68k.",
                                 "Sharp"};
     return kInfo;
   }
@@ -1308,10 +1408,12 @@ public:
     static const SettingsSchema kSchema = [] {
       SettingsSchema schema;
       schema.add_enum("model", "Model", "Choose the computer.", "x68000",
-                      {{"x68000", "X68000, ACE, EXPERT and PRO"}, {"super", "X68000 SUPER"}, {"xvi", "X68000 XVI"}});
+                      {{"x68000", "X68000, ACE, EXPERT and PRO"}, {"super", "X68000 SUPER"}, {"xvi", "X68000 XVI"},
+                       {"x68030", "X68030"}});
       schema.add_enum("speed", "Speed", "The XVI's clock switch.", "16", {{"16", "16 MHz"}, {"10", "10 MHz"}})
           .for_models({"xvi"});
-      schema.add_enum("ram", "Memory", "The first machine has 1 MB; most software for the later ones wants 2 MB.", "2",
+      schema.add_enum("ram", "Memory", "The first machine has 1 MB; most software for the later ones wants 2 MB. "
+                      "The X68030 has at least 4 MB.", "2",
                       {{"1", "1 MB"}, {"2", "2 MB"}, {"4", "4 MB"}, {"6", "6 MB"}, {"8", "8 MB"}, {"12", "12 MB"}});
       const std::vector<SettingOption> kPads{
           {"joystick", "Joystick"}, {"six-button", "Six-button pad (CPSF-MD)"}, {"none", "Nothing"}};

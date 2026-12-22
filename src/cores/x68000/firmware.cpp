@@ -26,7 +26,7 @@ std::vector<std::uint8_t> load(const emu::CoreCreateParams& params, const char* 
 } // namespace
 
 Model model_from(std::string_view name) {
-  return name == "super" ? Model::Super : name == "xvi" ? Model::Xvi : Model::X68000;
+  return name == "super" ? Model::Super : name == "xvi" ? Model::Xvi : name == "x68030" ? Model::X68030 : Model::X68000;
 }
 
 std::span<const emu::FirmwareRequirement> firmware_files() {
@@ -52,6 +52,16 @@ std::span<const emu::FirmwareRequirement> firmware_files() {
        "XVI's SCSI ROM (scsiinco.bin)",
        false,
        {{"101a9bba8ea4bb90965c144bcfd7182f889ab958", 8192, "scsiinco.bin"}}},
+      {"x68000.ipl-x68030",
+       "X68030's IPL ROM 1.3 (iplrom30.dat)",
+       false,
+       {{"239e9124568c862c31d9ec0605e32373ea74b86a", 131072, "iplrom30.dat"}}},
+      // The lower half of the machine's ROM, read from an X68030 and an X68030 Compact, which agree. MAME's scsiinrom.dat
+      // isn't a dump: an emulator made it.
+      {"x68000.rom-x68030",
+       "X68030's SCSI and Human68k ROM (rom30.dat)",
+       false,
+       {{"80419ca72ff027fab29f0760f38b05905dd2fcae", 131072, "rom30.dat"}}},
   };
   return kFiles;
 }
@@ -59,6 +69,11 @@ std::span<const emu::FirmwareRequirement> firmware_files() {
 RomSet load_roms(Model model, const emu::CoreCreateParams& params) {
   RomSet roms;
   roms.characters = load(params, "x68000.characters", 786432);
+  if (model == Model::X68030) {
+    roms.ipl = load(params, "x68000.ipl-x68030", 131072);
+    roms.scsi = load(params, "x68000.rom-x68030", 131072);
+    return roms;
+  }
   // 1.1 (January 1991) came with the SCSI machines: its default static RAM starts from their SCSI ROM, and 1.0's can't.
   roms.ipl = load(params, model == Model::X68000 ? "x68000.ipl" : "x68000.ipl-scsi", 131072);
   if (model != Model::X68000) {

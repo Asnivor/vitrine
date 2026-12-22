@@ -125,8 +125,8 @@ TEST_CASE("Each X68000 starts and asks for a disk (local)", "[x68000]") {
   for (const std::string& model : models()) {
     CAPTURE(model);
     auto session = make(model);
-    // The XVI's SCSI ROM holds the bus in reset for seconds before it looks for a disk.
-    run(*session, model == "xvi" ? 900 : 400);
+    // The SCSI machines' ROMs hold the SCSI bus in reset for seconds before they look for a disk.
+    run(*session, model == "x68000" ? 400 : 900);
     CHECK(lit_pixels(*session) > 2000);
     CHECK(session->core().refresh_rate().to_double() > 50.0);
     CHECK(session->core().refresh_rate().to_double() < 63.0);
@@ -177,10 +177,10 @@ TEST_CASE("An X68000 boot disk saves a sector and reads the mouse and joystick (
                                     0x33FC, 0x00FE, 0x00E8, 0xE006,         // HRL on
                                     0x33F9, 0x00E8, 0xE006, 0x0000, 0x300A, // reads back to $300A
                                     0x7070, 0x4E4F, 0x7071, 0x4E4F,         // _MS_INIT, _MS_CURON
-                                    0x7074, 0x4E4F, 0x23C0, 0x0000, 0x3004, // _MS_CURGT to $3004
+                                    0x7074, 0x4E4F, 0x23C0, 0x0000, 0x3004, // _MS_GETDT, the movement and buttons, to $3004
                                     0x1039, 0x00E9, 0xA001,                 // joystick 1
                                     0x13C0, 0x0000, 0x3008,                 // to $3008
-                                    0x60E8,                                 // bra.s to _MS_CURGT
+                                    0x60E8,                                 // bra.s to _MS_GETDT
                                 });
   auto session = make("x68000");
   session->insert_media(0, image, "boot.xdf");
@@ -194,19 +194,17 @@ TEST_CASE("An X68000 boot disk saves a sector and reads the mouse and joystick (
   REQUIRE(saved.end() - first >= 9 * 1024);
   CHECK(std::equal(image.begin(), image.begin() + 1024, first + 8 * 1024));
 
-  const std::uint32_t before = peek(*session, 0x3004, 4);
+  CHECK(peek(*session, 0x3004, 4) == 0);
   CHECK(peek(*session, 0x3008, 1) == 0xFF);
   auto input = session->make_input();
   input.set_axis(*session->core().controller().find_axis("Mouse X"), 5);
-  input.set_axis(*session->core().controller().find_axis("Mouse Y"), 3);
+  input.set_axis(*session->core().controller().find_axis("Mouse Y"), -3);
   input.set_pressed(*session->core().controller().find_button("P1 Left"), true);
   input.set_pressed(*session->core().controller().find_button("P1 B"), true);
   for (int i = 0; i < 10; ++i) {
     session->run_frame(input, {});
   }
-  const std::uint32_t after = peek(*session, 0x3004, 4);
-  CHECK((after >> 16) > (before >> 16));
-  CHECK((after & 0xFFFF) > (before & 0xFFFF));
+  CHECK(peek(*session, 0x3004, 4) == 0x05FD0000);
   CHECK(peek(*session, 0x3008, 1) == 0xBB);
 }
 
@@ -244,7 +242,7 @@ TEST_CASE("The X68000s start from SASI and SCSI hard disks and write to them (lo
     std::ranges::copy(kSignature, image.begin());
     image[8] = 2;
     image[11] = 1;
-    for (const char* model : {"super", "xvi"}) {
+    for (const char* model : {"super", "xvi", "x68030"}) {
       CAPTURE(model);
       auto session = make(model);
       session->insert_media(2, image, "disk.hds");
@@ -262,7 +260,8 @@ TEST_CASE("Human68k takes a typed line and makes a folder on its disk (local)", 
   if (!has_firmware() || disk.empty()) {
     SKIP("Local X68000 ROMs or Human68k unavailable");
   }
-  constexpr std::string_view kName = "VITRINE ";
+  // Human68k keeps the case, and typed without a shift key the name is in small letters.
+  constexpr std::string_view kName = "vitrine ";
   for (const std::string& model : models()) {
     CAPTURE(model);
     auto session = make(model);

@@ -1,6 +1,6 @@
 # X68000 progress log
 
-Branch `cl/x68000`. The design is in [x68000.md](x68000.md). Updated 2026-12-22 14:40.
+Branch `cl/x68000`. The design is in [x68000.md](x68000.md). Updated 2026-12-22 14:00.
 
 - [x] Research and `x68000.md` (599688f)
 - [x] `devices/sound/ym2151` (ymfm OPM), `msm6258`, `hd63450`, `z8530`, `mb89352`, with tests (a5f710e)
@@ -35,7 +35,7 @@ Branch `cl/x68000`. The design is in [x68000.md](x68000.md). Updated 2026-12-22 
 
 ## Log
 
-- 14:40 Baraduke fixed: HRL (E8E007 bit 1) reads back; without it the game's read-modify-write gave a 41 kHz line.
+- 13:50 Baraduke fixed: HRL (E8E007 bit 1) reads back; without it the game's read-modify-write gave a 41 kHz line.
   Machine tests for disks, mouse, joystick, pad and Human68k written; first run under way.
 - 13:45 The SUPER's IPL ROM is 1.1: its default SRAM boots the internal SCSI disk, and 1.0's can't. Checked by booting.
   The debugger's bus view shows the DMA controller. Next: Baraduke's contrast and CRTC registers from a saved state.

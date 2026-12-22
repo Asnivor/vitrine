@@ -12,14 +12,14 @@
 
 namespace vitrine::cores::x68000 {
 
-enum class Model { X68000, Super, Xvi };
+enum class Model { X68000, Super, Xvi, X68030 };
 
 [[nodiscard]] Model model_from(std::string_view name);
 
 struct RomSet {
   std::vector<std::uint8_t> characters; // 768 KB
   std::vector<std::uint8_t> ipl;        // 128 KB
-  std::vector<std::uint8_t> scsi;       // 8 KB, or empty
+  std::vector<std::uint8_t> scsi;       // 8 KB; the X68030's 128 KB, most of it Human68k; or empty
 };
 
 [[nodiscard]] std::span<const emu::FirmwareRequirement> firmware_files();
