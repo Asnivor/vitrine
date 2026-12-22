@@ -180,6 +180,32 @@ reference): 2 KB, kept between sessions as `A570-nvram`. None of the CDTV's own 
 the clock). Not modelled: its socket for 2 MB of RAM (the Fast RAM setting stands in) and its SCSI module. Turrican
 boots from its CDTV disc on an A500 with it (`[amigacdtv]`).
 
+### vAmigaTS as a regression suite
+
+vAmigaTS (GPL-3.0, local only: `VITRINE_VAMIGATS`, else `tests/data/local/amiga/vAmigaTS`, else the references beside
+the work trees, section 4) has, for each test, an ADF that boots on Kickstart 1.3, a RetroShell script and vAmiga's
+own picture of the result (`.raw`: 716 x 285 RGB from hires column 4 x 0x31 and the end of vertical blanking, the
+cutout vAmiga's `RegressionTester` dumps; its author checked them against the real machines' photographs, the `.JPG`
+beside them). `vamigats_tests.cpp` follows each script as far as Vitrine can: the machine (`A500_OCS_1MB` is Vitrine's
+A500 with the A501; `A500_ECS_1MB`, vAmiga's A500 with the 1 MB ECS Agnus, is Vitrine's A2000, the same Agnus and
+Denise on the A2000's board, with its clock), DF0 alone, the waits (PAL frames), a script's own cutout; a script with
+anything else (a 68010, NTSC, collision settings, the joystick, the A500 Plus and A1200 schemes) is skipped. The
+picture is compared pixel for pixel with the reference, the colours as a partition (vAmiga's regression palette is its
+adjusted "colour" one, Vitrine's the plain RGB): each reference colour must be one Vitrine colour and the other way
+round.
+
+- `[amigats]`: a sample, run with the Amiga tests.
+- `[amigats][.slow]`, "the whole suite": every script (or a folder of them, `VITRINE_VAMIGATS_ONLY=Agnus/Copper`), the
+  ones that differ listed, the totals given; hours in a debug build.
+
+First run (2026-12-22, a debug build, the scripts that name their own ADF, all of them `A500_ECS_1MB`): **385 the
+same, 31 different** (the shared-ADF `_ocs`/`_ecs` scripts were found only after it). The differences, not yet looked
+into: Denise's BPLCON1 overscan tests (26 or 27 pixels each, an edge of the cutout), BPLCON0 `modes2b/2c/3c` and
+`invplanes1`, `Denise/Misc/Overscan/overscan2`, Copper `copbpl2` and `copbpl2h`, the POTGO tests `potgo0` to `potgo7`
+(what sits in the ports: Vitrine has a mouse in port 1 and a joystick in port 2), `Misc/Init/Registers/showcia2` and
+`showocs` (power-on register contents), Paula's `dmatim2` and `dmatim6`, and the drive's `step4`. Some will be the
+A2000 standing in for the ECS A500, some Vitrine's own vAmiga patches (programmed blanking, the overlay), some real.
+
 ### The Action Replay (not built)
 
 Looked into 2026-12-22 (backlog 18). vAmiga has no freezer cartridge. The ROMs are local (TOSEC: MK I 1.0 and 1.5,
@@ -297,7 +323,7 @@ Open items:
   not the IPF conversion.
 - **Hard disks:** a disk over 128 MB would be left out of vAmiga's snapshot, so a state
   could not restore it; every savestate and rewind point carries the whole disk, which is costly for large disks.
-- **vAmigaTS** as a regression suite (section 3).
+- ~~**vAmigaTS** as a regression suite~~ (2026-12-22: `src/cores/amiga/tests/vamigats_tests.cpp`, below).
 - **WHDLoad:** packs with several slaves start the one their icon names; options are passed on only from that icon. A
   pack's disk is built again whenever it goes in, and a savestate carries it whole like any hard disk.
 - **Peripherals** (research 2026-12-20, decided later): the CD32 pad, the four-player parallel adapter, two- and

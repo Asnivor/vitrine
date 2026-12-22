@@ -50,7 +50,7 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | Core | Where | Headline open items |
 |---|---|---|
 | Coleco Adam | [adam.md](adam.md) §10 | DDP write-back and recording, the printer's mechanics, the SPI serial interface, the larger disk boards, non-MAME `.dsk` sizes |
-| Commodore Amiga | [amiga.md](amiga.md) §7 | The CDTV's remote (the A570 done 2026-12-22), Action Replay (ROMs now local), AROS's Kickstart as bundled firmware (open question), a licence-clean IPF decoder |
+| Commodore Amiga | [amiga.md](amiga.md) §7 | The CDTV's remote (the A570 and the A1000 done 2026-12-22), Action Replay (ROMs now local; MAME's reference does not work), vAmigaTS's differences (the suite runs since 2026-12-22: `[amigats]`, `[amigatsall]`), the picture's cutout (a decision), AROS's Kickstart as bundled firmware (open question), a licence-clean IPF decoder |
 | Apple II | [apple2.md](apple2.md) Open items | Blanking and colour phase checks, IIc ports, Mockingboard, mouse, serial cards, printers, ProDOS clocks |
 | Mattel Aquarius | [aquarius.md](aquarius.md) Open items | Video contention (unknown, none modelled), the printer stub, CP/M untested, the 4K/32K RAM carts and two-sided tapes, the hand controllers' 16 directions from four buttons |
 | Acorn Archimedes | [archimedes.md](archimedes.md) Open items | Hard discs (ST506, IDE, SCSI); the A540's 16 MB, the A4, podules, serial, printer, Econet; IPF untried; timing against the data manual |
