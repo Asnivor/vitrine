@@ -67,7 +67,7 @@ constexpr int kVirtualWidth = 384; // 416 dots at 8 MHz are this many square pix
 // The 64-character mode of Peters's board runs the same lines from 12 MHz.
 constexpr int kWideNumerator = 3;
 constexpr int kWideDenominator = 2;
-// Its text runs to 1.3 us before the line sync, so the monitor's picture is centred anew for it.
+// Its text runs to 1.3 us before the line sync, so the monitor's picture is moved left until all of it shows.
 constexpr int kWideLeftBorder = 88;
 constexpr int kMaxVisibleDots = kVisibleDots * kWideNumerator / kWideDenominator;
 
