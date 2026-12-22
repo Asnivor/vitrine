@@ -152,16 +152,70 @@ TEST_CASE("MC146818: savestate round-trip", "[mc146818]") {
   CHECK(peek(b, 0) == 0x36);
 }
 
-TEST_CASE("MC146818: datasheet update and interrupt flags", "[mc146818][!mayfail]") {
+TEST_CASE("MC146818: update in progress, and the update-ended and alarm interrupts", "[mc146818]") {
   Mc146818 rtc;
-  poke(rtc, 10, 0x06); // divider and 1 Hz
-  poke(rtc, 11, 0x0A); // PIE and AIE
-  poke(rtc, 1, 0x23);
-  poke(rtc, 2, 0x59);
-  poke(rtc, 4, 0x12);
-  seconds(rtc, 1);
-  CHECK((peek(rtc, 10) & 0x80) != 0); // UIP
-  CHECK((peek(rtc, 12) & 0x10) != 0); // PF
-  CHECK((peek(rtc, 12) & 0x20) != 0); // AF
-  CHECK((peek(rtc, 12) & 0x40) != 0); // UF
+  rtc.set_time(86, 1, 1, 4, 12, 59, 58);
+  poke(rtc, 10, 0x20); // the crystal's divider, no periodic rate
+  poke(rtc, 11, 0x32); // AIE, UIE, 24-hour
+  poke(rtc, 1, 0x00);
+  poke(rtc, 3, 0xC0); // any minute
+  poke(rtc, 5, 0x13);
+
+  rtc.advance(997'000);
+  CHECK((peek(rtc, 10) & 0x80) == 0);
+  rtc.advance(1'000); // the update's 1,984 microseconds and 244 before them
+  CHECK((peek(rtc, 10) & 0x80) != 0);
+  CHECK(peek(rtc, 0) == 0x58);
+  CHECK_FALSE(rtc.irq());
+  rtc.advance(2'000);
+  CHECK((peek(rtc, 10) & 0x80) == 0);
+  CHECK(peek(rtc, 0) == 0x59);
+  CHECK(rtc.irq());
+  CHECK(peek(rtc, 12) == 0x90); // IRQF and UF, and reading them clears them
+  CHECK(peek(rtc, 12) == 0);
+  CHECK_FALSE(rtc.irq());
+
+  rtc.advance(1'000'000);
+  CHECK(peek(rtc, 4) == 0x13);
+  CHECK(peek(rtc, 12) == 0xB0); // 13:00:00, the alarm
+}
+
+TEST_CASE("MC146818: the periodic interrupt's rates", "[mc146818]") {
+  Mc146818 rtc;
+  const auto count = [&](std::uint8_t rate) {
+    poke(rtc, 10, static_cast<std::uint8_t>(0x20 | rate));
+    peek(rtc, 12);
+    int interrupts = 0;
+    rtc.set_address(12);
+    for (int i = 0; i < 100'000; ++i) {
+      rtc.advance(10);
+      if (rtc.irq()) {
+        ++interrupts;
+        rtc.read();
+      }
+    }
+    return interrupts;
+  };
+  poke(rtc, 11, 0x42); // PIE
+  CHECK(count(0) == 0);
+  CHECK(count(1) == 256);
+  CHECK(count(2) == 128);
+  CHECK(count(3) == 8192);
+  CHECK(count(6) == 1024);
+  CHECK(count(15) == 2);
+  poke(rtc, 11, 0x02);
+  CHECK(count(6) == 0);
+  CHECK((peek(rtc, 12) & 0x40) != 0); // the flag is set all the same
+}
+
+TEST_CASE("MC146818: the divider's reset stops the clock, and it starts half a second on", "[mc146818]") {
+  Mc146818 rtc;
+  poke(rtc, 10, 0x60);
+  rtc.advance(5'000'000);
+  CHECK(peek(rtc, 0) == 0);
+  poke(rtc, 10, 0x20);
+  rtc.advance(499'000);
+  CHECK(peek(rtc, 0) == 0);
+  rtc.advance(2'000);
+  CHECK(peek(rtc, 0) == 1);
 }

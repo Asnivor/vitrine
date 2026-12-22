@@ -64,6 +64,7 @@
 #include "cores/vic20/vic20.h"
 #include "cores/vtech/vtech.h"
 #include "cores/x1/x1.h"
+#include "cores/x68000/x68000.h"
 #include "cores/zx80/zx80.h"
 #include "cores/zx81/zx81.h"
 #include "cores/zxspectrum/zx_spectrum.h"
@@ -89,7 +90,8 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &cbm2_factory(),       &crvision_factory(),   &x1_factory(),         &mz80b_factory(),    &pc88_factory(),
       &adam_factory(),       &fm7_factory(),        &tvc_factory(),        &mz2500_factory(),   &kc85_factory(),
       &amiga_factory(),      &pc6001_factory(),     &microtan_factory(),   &osi_factory(),      &hector_factory(),
-      &archimedes_factory(), &atarist_factory(),    &jukebox_factory(),    &testcore_factory(),
+      &archimedes_factory(), &atarist_factory(),    &x68000_factory(),     &jukebox_factory(),
+      &testcore_factory(),
   });
   return kCores;
 }

@@ -2194,6 +2194,15 @@ body .dropdown-sheet {
 .osk.atarist .osk-key:hover { background-color: #ecece8; }
 .osk.atarist .osk-key.down { background-color: #75b5cf; }
 
+/* The X68000's own keyboard: a dark grey case and keys (its office grey models are lighter), white legends. */
+.osk.x68000 { background-color: #3a3b3e; border-color: #1d1e20; }
+.osk.x68000 .osk-row { height: 40dp; }
+.osk.x68000 .osk-key { background-color: #57595d; color: #f2f2f0; border-color: #232427; }
+.osk.x68000 .osk-key.modifier { background-color: #45474b; color: #f2f2f0; }
+.osk.x68000 .osk-label { color: #f2f2f0; }
+.osk.x68000 .osk-key:hover { background-color: #75787d; }
+.osk.x68000 .osk-key.down { background-color: #b3322c; color: #ffffff; }
+
 .osk.archimedes { background-color: #d1cfc4; border-color: #8f9089; }
 .osk.archimedes .osk-row { height: 44dp; }
 .osk.archimedes .osk-key { background-color: #edece5; color: #242826; border-color: #a5a69d; }

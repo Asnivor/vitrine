@@ -42,6 +42,10 @@ public:
   // Wiring: whether a drive's ready line changing raises an interrupt. Off on NEC's PC-80S31, whose disk ROM (02B3)
   // issues RECALIBRATE after spin-up and expects the interrupt to report the seek, never a stale ST0 of C0.
   bool ready_change_irq = true;
+  // Whether ready changes found together raise one interrupt between them, rather than one each. The IBM PC needs it:
+  // after a reset all four units report ready, its BIOS sends one Sense Interrupt, and the next interrupt it gets has to
+  // be its RECALIBRATE's (1501512, INT 13h function 0 and the diskette test in POST).
+  bool ready_changes_share_irq = false;
   // Wiring: the TS (two-sided) input reads high whatever the write-protect state, as on the PC-80S31 (disk ROM 07DD
   // waits for it).
   bool two_side_high = false;
@@ -57,6 +61,12 @@ public:
   // mark on any track, FM-formatted or not (Kevin Thacker's fdc_gen and fdc_read on a 6128: "read id fm on
   // fm" ends MA). An FM FORMAT still writes its track. A WD37C65's own separator does both.
   bool fm_reads = true;
+  // Wiring: the chip is clocked at 8 MHz for 500 kbit/s, as the X68000's is: SPECIFY's times are the datasheet's, half
+  // those at 4 MHz, and so is every other time the chip counts itself.
+  bool clock_8mhz = false;
+  // The chip is a uPD72065, a uPD765A with three commands more: 34 (leave standby), 35 (standby) and 36 (software
+  // reset). None has a result.
+  bool upd72065 = false;
   WeakBitRng weak_rng{0};
 
   void configure_timing(std::int64_t cpu_clock_hz);
@@ -111,7 +121,12 @@ private:
   // From the index hole to FORMAT's first ID byte request: gap 4a (80), sync (12), the index mark (4),
   // gap 1 (50), sync (12) and the ID mark (4), 162 MFM bytes of 32 us. The datasheet's track layout;
   // when within the last bytes the request is raised is not measured.
-  [[nodiscard]] std::int64_t format_preamble_cycles() const { return cpu_hz_ * 162 * 32 / 1'000'000; }
+  [[nodiscard]] std::int64_t format_preamble_cycles() const { return chip_time(162 * 32); }
+  // A time given in microseconds at 4 MHz.
+  [[nodiscard]] std::int64_t chip_time(std::int64_t us) const {
+    return cpu_hz_ * us / (clock_8mhz ? 2'000'000 : 1'000'000);
+  }
+  bool continue_on_second_side();
   void begin_search(std::int64_t cycles, std::int64_t hlt, bool then_result);
   void begin_post();
   void write_overrun();
@@ -193,7 +208,7 @@ private:
   std::vector<int> seg_end_;          // where each read sector ends in exec_
   std::vector<std::uint8_t> seg_r_;   // its R
   std::vector<std::uint8_t> seg_crc_; // whether its data CRC failed (0/1)
-  [[nodiscard]] std::int64_t overrun_cycles() const { return cpu_hz_ * 256 / 1'000'000; }
+  [[nodiscard]] std::int64_t overrun_cycles() const { return chip_time(256); }
 
   std::optional<std::vector<TrackSector>> write_list_;
   std::vector<int> write_targets_;
@@ -242,6 +257,7 @@ private:
   int unit_ = 0;
   int side_ = 0;
   bool int_active_ = false;
+  bool second_side_ = false;      // a multi-track command has moved on to side 1 and moved no byte there yet
   bool tc_ = false;               // TC seen during this command's execution phase
   bool drq_ = false;              // DMA mode: a byte is ready to be taken or wanted
   bool dma_byte_pending_ = false; // a write byte was taken: raise DRQ again on the next clock

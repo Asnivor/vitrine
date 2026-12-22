@@ -133,21 +133,19 @@ std::shared_ptr<const MfmTrack> build_track(bool mfm, const std::vector<TrackSec
   return mfm ? mfm_format::build_standard_track(sectors) : fm_format::build_standard_track(sectors);
 }
 
-// One revolution of a 300 rpm drive in 2 us cells (6,250 MFM bytes, 3,125 FM).
-constexpr int kRevolutionCells = 100'000;
-
 // A FORMAT that doesn't fit one revolution. The chip doesn't look at the index hole while it writes a
 // data field, so the write runs on round the track over its own start, and after the last sector's gap
 // it writes gap bytes until the next index. What is left is the last revolution written: an ID at the
 // start is overwritten. Kevin Thacker's suites make their unreadable "formatted unformatted" track this
 // way, one N = 7 sector (16K) per track, and on a 6128 READ ID then finds no ID (fdc_read "read id
 // (formatted unformatted)").
-std::shared_ptr<const MfmTrack> wrap_format(bool mfm, std::shared_ptr<const MfmTrack> track) {
+// `revolution_cells`: 100,000 for a 300 rpm drive in 2 us cells (6,250 MFM bytes, 3,125 FM).
+std::shared_ptr<const MfmTrack> wrap_format(bool mfm, std::shared_ptr<const MfmTrack> track, int revolution_cells) {
   const int n = track->cell_count();
-  if (n <= kRevolutionCells) {
+  if (n <= revolution_cells) {
     return track;
   }
-  const int total = (n + kRevolutionCells - 1) / kRevolutionCells * kRevolutionCells;
+  const int total = (n + revolution_cells - 1) / revolution_cells * revolution_cells;
   std::shared_ptr<const MfmTrack> gap;
   if (mfm) {
     MfmTrackWriter g;
@@ -158,10 +156,10 @@ std::shared_ptr<const MfmTrack> wrap_format(bool mfm, std::shared_ptr<const MfmT
     g.write_bytes(0xFF, (total - n) / FmTrackWriter::kCellsPerByte + 1);
     gap = g.build();
   }
-  std::vector<std::uint8_t> cells(kRevolutionCells / 8 + 1, 0), weak(kRevolutionCells / 8 + 1, 0);
+  std::vector<std::uint8_t> cells(revolution_cells / 8 + 1, 0), weak(revolution_cells / 8 + 1, 0);
   bool any_weak = false;
-  for (int i = 0; i < kRevolutionCells; ++i) {
-    const int from = total - kRevolutionCells + i;
+  for (int i = 0; i < revolution_cells; ++i) {
+    const int from = total - revolution_cells + i;
     const bool bit = from < n ? track->cell(from) : gap->cell(from - n);
     const bool w = from < n && track->weak(from);
     const auto at = static_cast<std::size_t>(i >> 3);
@@ -169,8 +167,25 @@ std::shared_ptr<const MfmTrack> wrap_format(bool mfm, std::shared_ptr<const MfmT
     weak[at] = static_cast<std::uint8_t>(weak[at] | (w ? 1 << (i & 7) : 0));
     any_weak = any_weak || w;
   }
-  return std::make_shared<const MfmTrack>(std::move(cells), kRevolutionCells,
+  return std::make_shared<const MfmTrack>(std::move(cells), revolution_cells,
                                           any_weak ? std::move(weak) : std::vector<std::uint8_t>{});
+}
+
+// A rewritten track kept as long as it was: gap bytes follow its last sector.
+std::shared_ptr<const MfmTrack> keep_length(std::shared_ptr<const MfmTrack> track, int cell_count) {
+  if (track->cell_count() >= cell_count) {
+    return track;
+  }
+  MfmTrackWriter writer;
+  for (int i = 0; i + 8 <= track->cell_count(); i += 8) {
+    std::uint8_t cells = 0;
+    for (int bit = 0; bit < 8; ++bit) {
+      cells = static_cast<std::uint8_t>(cells << 1 | (track->cell(i + bit) ? 1 : 0));
+    }
+    writer.write_raw_cells(std::span(&cells, 1), 8);
+  }
+  writer.write_bytes(0x4E, (cell_count - writer.cell_count()) / 16);
+  return writer.build();
 }
 
 // The cells a byte takes: 16 in MFM, 32 in FM (half the data rate on the same cells).
@@ -217,6 +232,7 @@ std::vector<TrackSector>* Upd765::write_list() {
 void Upd765::reset() {
   phase_ = Phase::Idle;
   tc_ = false;
+  second_side_ = false;
   if (drq_) {
     drq_ = false;
     if (host != nullptr) {
@@ -274,7 +290,9 @@ void Upd765::clock(int cpu_cycles) {
     post_cycles_ -= cpu_cycles;
     if (post_cycles_ <= 0) {
       post_ = false;
-      enter_result();
+      if (!continue_on_second_side()) {
+        enter_result();
+      }
     }
   } else if (phase_ == Phase::Execution && searching_) {
     search_cycles_ -= cpu_cycles;
@@ -426,7 +444,7 @@ void Upd765::begin_search(std::int64_t cycles, std::int64_t hlt, bool then_resul
 void Upd765::begin_post() {
   exec_byte_ready_ = false;
   post_ = true;
-  post_cycles_ = cpu_hz_ * 154 / 1'000'000;
+  post_cycles_ = chip_time(154);
 }
 
 void Upd765::write_overrun() {
@@ -448,7 +466,7 @@ void Upd765::write_overrun() {
 void Upd765::overrun() {
   auto st1 = u8((result_[1] & ~(ST1_EN | ST1_DE)) | ST1_OR);
   auto st2 = u8(result_[2] & ~ST2_DD);
-  if (!non_dma_) {
+  if (!non_dma_ && !upd72065) {
     // A read in DMA mode with the board's /DACK held through a resistor, as on the 6128, ends Data Error
     // in the data field, not Overrun, with no byte moved (Kevin Thacker's fdc_read "read data (msr bit 5)
     // (dma)": ST0 &40, ST1 &20, ST2 &20, R unchanged). With /DACK tied to +5 V it would be Overrun (the
@@ -564,15 +582,21 @@ void Upd765::step_drive(int u, FloppyDrive& drive, bool outward) {
 // Kevin Thacker's fdc_gen, "motor on (wait), sense int, motor off (wait), sense int": with the drive's
 // motor started, Sense Interrupt gives &C0 (and the PCN); stopped, &C8.
 void Upd765::poll_ready() {
+  bool changed = false;
   for (std::size_t u = 0; u < 4; ++u) {
     const bool ready = ready_all_units || line_ready(drives[u]);
     if (ready != polled_ready_[u]) {
       polled_ready_[u] = ready;
       ready_int_pending_[u] = ready_change_irq;
+      changed = true;
     }
   }
-  // the line stays up while a change is unreported (reading a result drops it for that result)
-  if (std::find(ready_int_pending_.begin(), ready_int_pending_.end(), true) != ready_int_pending_.end()) {
+  if (ready_changes_share_irq && !changed) {
+    return;
+  }
+  // the line stays up while a change or a seek is unreported (reading a result drops it for that result)
+  if (std::find(ready_int_pending_.begin(), ready_int_pending_.end(), true) != ready_int_pending_.end() ||
+      std::find(seek_int_pending_.begin(), seek_int_pending_.end(), true) != seek_int_pending_.end()) {
     raise_int();
   }
 }
@@ -617,7 +641,7 @@ std::uint8_t Upd765::read_status() {
     if (searching_) {
       s = search_total_ - search_cycles_ < search_hlt_ ? MSR_CB : u8(MSR_CB | MSR_EXM);
     } else if (post_) {
-      s = post_cycles_ > cpu_hz_ * 22 / 1'000'000 ? u8(MSR_CB | MSR_EXM) : MSR_CB;
+      s = post_cycles_ > chip_time(22) ? u8(MSR_CB | MSR_EXM) : MSR_CB;
     } else {
       s = MSR_CB | MSR_EXM;
       if (!exec_write_) {
@@ -655,6 +679,7 @@ std::uint8_t Upd765::read_data() {
     }
     const auto b = exec_[static_cast<std::size_t>(exec_ptr_++)];
     exec_started_ = true;
+    second_side_ = false;
     exec_idle_cycles_ = 0;
     if (byte_cycles_ > 0) {
       exec_byte_ready_ = false; // the next comes off the disc in its own time
@@ -718,6 +743,7 @@ void Upd765::write_data(std::uint8_t data) {
       return; // wrong direction
     }
     exec_[static_cast<std::size_t>(exec_ptr_++)] = data;
+    second_side_ = false;
     exec_idle_cycles_ = 0;
     std::uint8_t next_r = 0;
     if (exec_ptr_ >= static_cast<int>(exec_.size())) {
@@ -728,7 +754,7 @@ void Upd765::write_data(std::uint8_t data) {
       // 12, ID mark 4, ID 4, CRC 2, GAP2 22, sync 12 and data mark 4, at 32 us a byte.
       exec_byte_ready_ = false;
       write_next_r_ = next_r;
-      write_gap_cycles_ = (2 + write_gpl_ + 62) * cpu_hz_ * 32 / 1'000'000;
+      write_gap_cycles_ = chip_time((2 + write_gpl_ + 62) * 32);
     }
     break;
   }
@@ -777,8 +803,13 @@ void Upd765::begin_command(std::uint8_t cmd) {
   sk_ = (cmd & 0x20) != 0;
   opcode_ = cmd & 0x1F;
   tc_ = false;
+  second_side_ = false;
   param_count_ = 0;
   res_ptr_ = 0;
+  // A seek's or a ready change's interrupt gives way to a command, and comes back when the chip is idle if it has still
+  // not been sensed. (The X68000's ROM sends commands with its interrupts off; an interrupt left over from before would
+  // take the command's result for its own.)
+  lower_int();
   switch (opcode_) {
   case CmdReadData:
   case CmdReadDeleted:
@@ -811,6 +842,13 @@ void Upd765::begin_command(std::uint8_t cmd) {
       (opcode_ == CmdSeek || opcode_ == CmdRecalibrate || opcode_ == CmdSenseDrive || opcode_ == CmdSenseInt)) {
     opcode_ = -1;
     param_needed_ = 0;
+  }
+  if (upd72065 && cmd >= 0x34 && cmd <= 0x36) {
+    if (cmd == 0x36) {
+      reset();
+    }
+    phase_ = Phase::Idle;
+    return;
   }
   phase_ = Phase::Command;
   if (param_needed_ == 0) {
@@ -879,9 +917,10 @@ void Upd765::do_specify() {
   // (16 MHz / 4, as MAME has both) for 250 kbit/s, and the MDOS 2 board's WD37C65B runs at 250 kbit/s too,
   // which doubles them: SRT 2-32 ms, HUT 32-512 ms, HLT 4-508 ms. Kevin Thacker's fdc_seek "specify (step
   // rate time)" on a 6128 confirms it: 20 steps at SRT 0 take 655 ms (32 ms each, 15 ms settle).
-  srt_ms_ = (16 - (params_[0] >> 4)) * 2;
-  hlt_ms_ = (params_[1] & 0xFE) * 2;
-  hut_ms_ = ((params_[0] & 0x0F) == 0 ? 16 : (params_[0] & 0x0F)) * 32;
+  const int scale = clock_8mhz ? 1 : 2;
+  srt_ms_ = (16 - (params_[0] >> 4)) * scale;
+  hlt_ms_ = (params_[1] & 0xFE) * scale;
+  hut_ms_ = ((params_[0] & 0x0F) == 0 ? 16 : (params_[0] & 0x0F)) * 16 * scale;
   non_dma_ = (params_[1] & 0x01) != 0;
   srt_ms_ = std::max(srt_ms_, 1);
   recompute_timing();
@@ -910,7 +949,7 @@ void Upd765::do_seek(bool recalibrate) {
   }
   seek_active_[unit_] = true;
   seek_int_pending_[unit_] = false;
-  cmd_busy_cycles_ = cpu_hz_ * 16 / 1'000'000;
+  cmd_busy_cycles_ = chip_time(16);
   // A drive that is not ready takes no step: the command ends at once with NR.
   auto* d = drives[static_cast<std::size_t>(unit_)];
   if (!line_ready(d)) {
@@ -989,7 +1028,9 @@ void Upd765::do_sense_drive() {
   }
   result_[0] = st3;
   res_len_ = 1;
-  enter_result_prepared();
+  // INT marks the result phase of the commands that move data or read an ID, and only of those (the data sheet's
+  // "Interrupt" list): the X68000's ROM polls for this result with its FDC interrupt enabled.
+  enter_result_prepared(false);
 }
 
 void Upd765::do_read_id() {
@@ -1155,7 +1196,7 @@ void Upd765::do_read_data(bool read_deleted) {
 void Upd765::do_version() {
   result_[0] = 0x80;
   res_len_ = 1;
-  enter_result_prepared();
+  enter_result_prepared(false);
 }
 
 void Upd765::do_write_data(bool deleted) {
@@ -1288,7 +1329,9 @@ void Upd765::finalize_write_exec() {
 
 void Upd765::finalize_write() {
   commit_written_sectors(static_cast<int>(exec_.size()), 0);
-  enter_result();
+  if (!continue_on_second_side()) {
+    enter_result();
+  }
 }
 
 void Upd765::commit_written_sectors(int bytes, std::uint8_t fill) {
@@ -1314,7 +1357,11 @@ void Upd765::commit_written_sectors(int bytes, std::uint8_t fill) {
     offset += ts.size_bytes();
   }
   if (auto* d = active_drive()) {
-    d->write_track(side_, build_track(mf_, *list));
+    auto track = build_track(mf_, *list);
+    if (clock_8mhz && mf_ && d->current_track(side_)) {
+      track = keep_length(std::move(track), d->current_track(side_)->cell_count());
+    }
+    d->write_track(side_, std::move(track));
   }
 }
 
@@ -1361,7 +1408,7 @@ void Upd765::finalize_format() {
     list.push_back(std::move(s));
   }
   if (auto* d = active_drive()) {
-    d->write_track(side_, wrap_format(mf_, build_track(mf_, list)));
+    d->write_track(side_, wrap_format(mf_, build_track(mf_, list), 60'000'000 / std::max(1, d->profile().rpm) / (clock_8mhz ? 1 : 2)));
   }
   result_[3] = last_c;
   result_[4] = last_h;
@@ -1579,7 +1626,7 @@ void Upd765::finish_scan() {
 void Upd765::do_invalid() {
   result_[0] = ST0_IC_INVALID;
   res_len_ = 1;
-  enter_result_prepared();
+  enter_result_prepared(false);
 }
 
 void Upd765::prepare_result_chrn(std::uint8_t st0, std::uint8_t st1, std::uint8_t st2, std::uint8_t c, std::uint8_t h,
@@ -1607,6 +1654,23 @@ void Upd765::terminal_count() {
     return;
   }
   tc_ = true;
+  if (!exec_write_ && exec_ptr_ > 0 && (result_[1] & ST1_ND) != 0) {
+    // The sector that isn't there is one the chip never gets to: a PC asks for up to EOT and stops with TC.
+    result_[1] = u8(result_[1] & ~ST1_ND);
+    result_[2] = u8(result_[2] & ~(ST2_WC | ST2_BC));
+    if (!seg_r_.empty()) {
+      result_[5] = seg_r_.back();
+    }
+  }
+  if (second_side_) {
+    // The last byte of side 0 was the last wanted: the command ends before anything of side 1 moves.
+    searching_ = search_then_result_ = post_ = false;
+    result_ = {u8(ST0_HD | (unit_ & 3)), 0, 0, params_[1], params_[2], 1, params_[4]};
+    res_len_ = 7;
+    tc_ = false;
+    enter_result();
+    return;
+  }
   if (!exec_write_ && !post_ && exec_ptr_ > 0 && exec_ptr_ < static_cast<int>(exec_.size())) {
     // a read stopped part way (in a sector, or in the gap before the next): the sector being read is finished inside
     // the chip, nothing more is transferred
@@ -1641,6 +1705,27 @@ void Upd765::terminal_count() {
   }
 }
 
+// MT: a read or write that passes EOT on side 0 without TC goes on from sector 1 of side 1, whose IDs carry the other H.
+bool Upd765::continue_on_second_side() {
+  const bool read = opcode_ == CmdReadData || opcode_ == CmdReadDeleted;
+  const bool write = opcode_ == CmdWriteData || opcode_ == CmdWriteDeleted;
+  if (!mt_ || side_ != 0 || tc_ || (!read && !write) || result_[1] != ST1_EN || result_[2] != 0) {
+    return false;
+  }
+  params_[0] |= 0x04;
+  params_[2] ^= 1;
+  params_[3] = 1;
+  exec_started_ = false;
+  exec_write_ = false;
+  second_side_ = true;
+  if (read) {
+    do_read_data(opcode_ == CmdReadDeleted);
+  } else {
+    do_write_data(opcode_ == CmdWriteDeleted);
+  }
+  return true;
+}
+
 // The result of a transfer TC ended: a normal termination where the chip would otherwise have stopped at EOT.
 void Upd765::apply_terminal_count() {
   tc_ = false;
@@ -1652,7 +1737,13 @@ void Upd765::apply_terminal_count() {
   result_[0] = u8(result_[0] & 0x3F);
   result_[1] = 0;
   if (at_eot) {
-    result_[3] = u8(result_[3] + 1);
+    // With MT the head changes: from side 0 to 1 on the same cylinder, from 1 to 0 on the next.
+    if (!mt_ || side_ != 0) {
+      result_[3] = u8(result_[3] + 1);
+    }
+    if (mt_) {
+      result_[4] ^= 1;
+    }
     result_[5] = 1;
   } else {
     result_[5] = u8(result_[5] + 1);
@@ -1712,7 +1803,7 @@ void Upd765::lower_int() {
 }
 
 void Upd765::sync_state(emu::StateArchive& ar) {
-  ar.section("Upd765", 4, [&] {
+  ar.section("Upd765", 5, [&] {
     ar.sync("phase", phase_);
     ar.sync("opcode", opcode_);
     ar.sync("mt", mt_);
@@ -1831,6 +1922,11 @@ void Upd765::sync_state(emu::StateArchive& ar) {
     } else {
       drq_ = false;
       dma_byte_pending_ = false;
+    }
+    if (!ar.is_reading() || ar.section_version() >= 5) {
+      ar.sync("second_side", second_side_);
+    } else {
+      second_side_ = false;
     }
     auto weak_state = weak_rng.state();
     ar.sync("weak_rng", weak_state);

@@ -5,7 +5,7 @@ A running log of what Vitrine has found and fixed in behaviour that AIHawk share
 handed to whoever maintains AIHawk. Each entry names the AIHawk file it concerns, what is wrong there,
 what Vitrine changed, and the evidence. Vitrine's commit is filled in once pushed.
 
-**Last updated: 2026-12-16 08:16 +0000**
+**Last updated: 2026-12-22 12:55 +0000**
 
 **For the reader:** entries are newest first, and each one is headed by when it was logged
 (`YYYY-MM-DD HH:MM`, UK time, offset shown). Note the newest timestamp you have dealt with. When
@@ -14,6 +14,28 @@ hash filled in, a correction) keeps its own timestamp and gets an "Amended <time
 also look for amendments newer than your mark.
 
 AIHawk paths are relative to `D:\Repos\AIHawk`. Vitrine's are relative to its repository.
+
+---
+
+## 2026-12-22 12:55 +0000: uPD765: multi-track across the heads, and which results raise INT
+
+**What was wrong:** three points of `src/BizHawk.Emulation.Cores/`'s uPD765 (the one the CPC, +3 and PCW share), from
+which Vitrine's was written:
+- a read or write with MT set ended at EOT on side 0. The chip goes on from sector 1 of side 1, and its result names
+  the next sector by the data sheet's table (H flips, and C steps only after side 1);
+- the results of Sense Drive Status, of Version and of an invalid command raised INT. The data sheet gives INT only to
+  the result phase of the commands that move data or read an ID, to a finished seek and to a change of ready;
+- a pending seek or ready interrupt held INT up through the next command, so the handler could take it for that
+  command's result. The line now falls when a command starts and rises again when the chip is idle and it is unsensed.
+
+**Evidence:** the X68000's IPL ROM. It polls for Sense Drive Status's result with the FDC interrupt enabled, and hung
+at FF89E4 when the interrupt handler took the byte. Its disks are read a cylinder at a time with MT. The CPC and the +3
+don't wire INT, so there only the MT change can show.
+
+**Vitrine commit:** `src/devices/storage/floppy/controllers/upd765/upd765.cpp` (`continue_on_second_side`,
+`enter_result_prepared`, `begin_command`, `poll_ready`), tests in
+`src/devices/storage/floppy/tests/x68000_format_tests.cpp`; the commit "Devices: uPD765: MT, the
+8 MHz clock, the uPD72065, and INT only where the data sheet has it" (27ce38e).
 
 ---
 

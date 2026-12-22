@@ -13,7 +13,7 @@
 namespace vitrine::devices {
 
 // The Motorola MC146818 real-time clock with 50 bytes of battery-backed RAM: the BBC Master's CMOS
-// (its *CONFIGURE settings live there). The clock counts in BCD or binary (register B's DM bit), 12- or
+// (its *CONFIGURE settings live there) and the PC AT's. The clock counts in BCD or binary (register B's DM bit), 12- or
 // 24-hour, a second every million microseconds of the machine's time: deterministic, it starts from a
 // fixed moment, not the host's clock.
 class Mc146818 {
@@ -32,7 +32,11 @@ public:
   void write(std::uint8_t value);
 
   // One microsecond.
-  void tick();
+  void tick() { advance(1); }
+  void advance(int microseconds);
+
+  // The IRQ pin: a flag of register C is set and register B lets it out. Reading C clears them.
+  [[nodiscard]] bool irq() const { return (regs_[kC] & 0x80) != 0; }
 
   // The clock's start (BCD or binary as register B says; 24-hour).
   void set_time(int year, int month, int day_of_month, int day_of_week, int hours, int minutes, int seconds);
@@ -51,10 +55,15 @@ private:
   bool inc(int reg, int max, int reset);  // true: it wrapped
   [[nodiscard]] int hours() const;
   void set_hours(int h);
+  void crystal_tick();
+  void count_second();
+  [[nodiscard]] bool alarm_matches() const;
+  void raise(std::uint8_t flags);
 
   std::array<std::uint8_t, 64> regs_{};
   std::uint8_t reg_ = 0;
-  int counter_ = 0;
+  int crystal_ = 0;  // the 32,768 Hz crystal's cycles since the second began
+  int fraction_ = 0; // of one of its cycles, in 1/1,000,000ths
 };
 
 } // namespace vitrine::devices

@@ -11,6 +11,15 @@ namespace vitrine::devices {
 namespace {
 
 constexpr int kMicrosecondsPerSecond = 1'000'000;
+constexpr int kCrystalHz = 32'768;
+// Register A says 244 microseconds ahead that an update is coming, and the update takes 1,984.
+constexpr int kUpdateTicks = 65;
+constexpr int kUpdateWarningTicks = kUpdateTicks + 8;
+
+constexpr std::uint8_t kPeriodicFlag = 0x40;
+constexpr std::uint8_t kAlarmFlag = 0x20;
+constexpr std::uint8_t kUpdateFlag = 0x10;
+constexpr std::uint8_t kInterruptFlag = 0x80;
 constexpr std::array<int, 12> kDaysNormal = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
 constexpr std::array<int, 12> kDaysLeap = {31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
 
@@ -100,23 +109,82 @@ std::uint8_t Mc146818::read() {
   if (reg_ == kD) {
     regs_[kD] |= 0x80;  // VRT: the battery is good
   }
-  return regs_[reg_];
+  const std::uint8_t value = regs_[reg_];
+  if (reg_ == kC) {
+    regs_[kC] = 0;
+  }
+  return value;
 }
 
 void Mc146818::write(std::uint8_t value) {
   const std::uint8_t ro = read_only_mask(reg_);
-  regs_[reg_] = static_cast<std::uint8_t>((regs_[reg_] & ro) | (value & ~ro));
+  const std::uint8_t old = regs_[reg_];
+  regs_[reg_] = static_cast<std::uint8_t>((old & ro) | (value & ~ro));
+  if (reg_ == kA && (old & 0x60) == 0x60 && (value & 0x60) != 0x60) {
+    crystal_ = kCrystalHz / 2;  // out of the divider's reset, the first update comes after half a second
+  }
+  if (reg_ == kB) {
+    if ((value & 0x80) != 0) {  // SET stops an update and its interrupt
+      regs_[kB] &= 0xEF;
+      regs_[kA] &= 0x7F;
+    }
+    raise(0);
+  }
 }
 
-void Mc146818::tick() {
-  if (counter_ > 0) {
-    --counter_;
+// Sets flags of register C, and its IRQF when register B enables one that is set.
+void Mc146818::raise(std::uint8_t flags) {
+  regs_[kC] |= flags;
+  const bool interrupts = (regs_[kC] & regs_[kB] & (kPeriodicFlag | kAlarmFlag | kUpdateFlag)) != 0;
+  regs_[kC] = static_cast<std::uint8_t>((regs_[kC] & ~kInterruptFlag) | (interrupts ? kInterruptFlag : 0));
+}
+
+// An alarm register from C0h up matches everything.
+bool Mc146818::alarm_matches() const {
+  const auto matches = [this](std::size_t alarm, std::size_t time) {
+    return (regs_[alarm] & 0xC0) == 0xC0 || regs_[alarm] == regs_[time];
+  };
+  return matches(1, kSeconds) && matches(3, kMinutes) && matches(5, kHours);
+}
+
+void Mc146818::advance(int microseconds) {
+  if ((regs_[kA] & 0x60) == 0x60) {
+    return;  // the divider is held in reset
+  }
+  std::int64_t total = fraction_ + static_cast<std::int64_t>(microseconds) * kCrystalHz;
+  while (total >= kMicrosecondsPerSecond) {
+    total -= kMicrosecondsPerSecond;
+    crystal_tick();
+  }
+  fraction_ = static_cast<int>(total);
+}
+
+void Mc146818::crystal_tick() {
+  ++crystal_;
+  const int rate = regs_[kA] & 15;
+  if (rate != 0) {
+    // 122 microseconds and doubling, but the two fastest rates are 3.9 and 7.8 milliseconds.
+    const int period = 1 << (rate < 3 ? rate + 6 : rate - 1);
+    if ((crystal_ & (period - 1)) == 0) {
+      raise(kPeriodicFlag);
+    }
+  }
+  const bool set = (regs_[kB] & 0x80) != 0;
+  if (crystal_ == kCrystalHz - kUpdateWarningTicks && !set) {
+    regs_[kA] |= 0x80;
+  }
+  if (crystal_ < kCrystalHz) {
     return;
   }
-  counter_ = kMicrosecondsPerSecond;
-  if ((regs_[kB] & 0x80) != 0) {
-    return;  // SET: the time is being written
+  crystal_ = 0;
+  regs_[kA] &= 0x7F;
+  if (!set) {
+    count_second();
+    raise(static_cast<std::uint8_t>(kUpdateFlag | (alarm_matches() ? kAlarmFlag : 0)));
   }
+}
+
+void Mc146818::count_second() {
   if (!inc(kSeconds, 59, 0) || !inc(kMinutes, 59, 0)) {
     return;
   }
@@ -137,10 +205,19 @@ void Mc146818::tick() {
 }
 
 void Mc146818::sync_state(emu::StateArchive& ar) {
-  ar.section("MC146818", 1, [&] {
+  ar.section("MC146818", 2, [&] {
     ar.sync_array("regs", std::span(regs_));
     ar.sync("reg", reg_);
-    ar.sync("counter", counter_);
+    if (ar.section_version() >= 2) {
+      ar.sync("crystal", crystal_);
+      ar.sync("fraction", fraction_);
+    } else {
+      int counter = 0;  // the microseconds to the next second
+      ar.sync("counter", counter);
+      const std::int64_t elapsed = std::clamp(kMicrosecondsPerSecond - counter, 0, kMicrosecondsPerSecond - 1);
+      crystal_ = static_cast<int>(elapsed * kCrystalHz / kMicrosecondsPerSecond);
+      fraction_ = static_cast<int>(elapsed * kCrystalHz % kMicrosecondsPerSecond);
+    }
   });
 }
 

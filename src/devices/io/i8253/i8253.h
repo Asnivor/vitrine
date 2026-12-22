@@ -10,11 +10,15 @@
 
 namespace vitrine::devices {
 
-// Intel 8253 programmable interval timer. The Sharp MZ feeds the three CLK pins
+// Intel 8253 programmable interval timer, or its successor the 8254, which adds the read-back command (each counter's
+// status, and several latched at once). The Sharp MZ feeds the three CLK pins
 // independently. clock() takes falling edges and returns the number of falling
 // OUT edges so that machines can wire counters in series.
 class I8253 {
 public:
+  enum class Part : std::uint8_t { k8253, k8254 };
+  explicit I8253(Part part = Part::k8253) : part_(part) {}
+
   void reset() { counters_ = {}; }
   void write(int port, std::uint8_t value);
   std::uint8_t read(int port);
@@ -44,10 +48,19 @@ private:
     std::uint8_t low_ = 0;
     int count_ = 0;
 
+    bool null_ = true;           // the 8254's NULL COUNT: what was written isn't in the counter yet
+    bool status_latched_ = false;
+    std::uint8_t status_ = 0;
+
     int divisor() const;
+    void latch_count();
+    std::uint8_t status() const;
     std::uint16_t visible() const;
     void tick();
   };
+  void read_back(std::uint8_t value);
+
+  Part part_;
   std::array<Counter, 3> counters_{};
 };
 

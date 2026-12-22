@@ -6,6 +6,7 @@
 #include "emu/state_archive.h"
 
 #include <array>
+#include <climits>
 #include <cstdint>
 
 namespace vitrine::devices {
@@ -44,7 +45,12 @@ public:
 
   Mc68901();
   void clock(int ticks);
-  void use_timer_d_for_serial(bool connected) { serial_link_ = connected; }
+  // Ticks until a timer in a delay mode next counts down to zero, or INT_MAX: how far a machine may let time run before
+  // it calls clock().
+  int next_timer_event() const;
+  void use_timer_d_for_serial(bool connected) { serial_timer_ = connected ? 3 : -1; }
+  // The X68000 connects TBO instead.
+  void use_timer_b_for_serial(bool connected) { serial_timer_ = connected ? 1 : -1; }
   void serial_clock(bool input);
   bool serial_output() const { return output_; }
   void set_inputs(std::uint8_t levels);
@@ -54,6 +60,11 @@ public:
   bool irq() const { return source() >= 0; }
   int acknowledge();
   void receive(std::uint8_t data);
+  // RR, active when the receiver is on and its buffer is empty.
+  bool receiver_ready() const { return (registers_[kRsr] & 0x81) == 0x01; }
+  // The last character to start leaving the transmitter, once, or -1: for a machine whose other end of the line takes
+  // whole characters.
+  int take_transmitted();
   void sync_state(emu::StateArchive& archive);
 
 private:
@@ -72,7 +83,8 @@ private:
   std::array<int, 4> phases_{};
   std::uint8_t inputs_ = 0xff;
   std::uint8_t timer_inputs_ = 0;
-  bool serial_link_ = false;
+  int serial_timer_ = -1; // wiring, not state
+  int transmitted_ = -1;
   bool timer_d_high_ = false;
   bool output_ = true;
   std::uint8_t transmit_buffer_ = 0;

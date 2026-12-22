@@ -93,7 +93,8 @@ and the +3 don't). Pulsed in a read or write's execution phase, the transfer sto
 stopped in a sector or the gap after it finishes inside the chip) and the command ends as a normal termination:
 IC 00, no EN, the next sector's R, or C + 1 and R 1 after EOT (the datasheet's table for MT = 0). Pulsed once a
 transfer has ended but before its result is read, the same: this model ends a transfer a little sooner than the chip
-would notice TC. A real error (ND, DE, OR...) stands. The state section is version 3 (it holds the TC seen); version
+would notice TC. A real error (DE, OR...) stands; ND doesn't when the missing sector comes after the ones taken, as
+the chip never looks for it (the PC AT's BIOS reads with EOT 15 whatever the disk). The state section is version 3 (it holds the TC seen); version
 2 states still load.
 
 ## DMA transfers for the Hector Disc II (2026-12-19)

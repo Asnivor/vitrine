@@ -9,7 +9,7 @@
 ## Used by
 
 The analysis code is used by amstradcpc, atom, bbcmicro, c16, c64, cgenie, dragon, einstein, enterprise, electron,
-lynx, msx, mtx, mz, oric, pcw, samcoupe, sorcerer, svi, trs80, vic20, zxspectrum and their disk-information tools/tests.
+lynx, msx, mtx, mz, oric, pcw, samcoupe, sorcerer, svi, trs80, vic20, x68000, zxspectrum and their disk-information tools/tests.
 
 ## Where it comes from
 

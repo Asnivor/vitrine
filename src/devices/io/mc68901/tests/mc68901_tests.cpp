@@ -89,4 +89,24 @@ TEST_CASE("MC68901 reports parity, framing and overrun errors", "[mc68901]") {
   CHECK(chip.read(Mc68901::kUdr) == 0x7f);
   CHECK(chip.read(Mc68901::kRsr) == 1);
 }
+
+TEST_CASE("MC68901 Timer B can clock the serial port", "[mc68901]") {
+  Mc68901 chip;
+  chip.use_timer_b_for_serial(true);
+  chip.write(Mc68901::kUcr, 0x88);
+  chip.write(Mc68901::kTsr, 1);
+  chip.write(Mc68901::kTbdr, 13);
+  chip.write(Mc68901::kTbcr, 1);
+  chip.write(Mc68901::kUdr, 0x47);
+  CHECK(chip.take_transmitted() == -1);
+  chip.clock(2 * 13 * 4);
+  CHECK(chip.take_transmitted() == 0x47);
+  CHECK(chip.take_transmitted() == -1);
+  CHECK_FALSE(chip.receiver_ready());
+  chip.write(Mc68901::kRsr, 1);
+  CHECK(chip.receiver_ready());
+  chip.receive(0x1E);
+  CHECK_FALSE(chip.receiver_ready());
+  CHECK(chip.read(Mc68901::kUdr) == 0x1E);
+}
 } // namespace vitrine::devices

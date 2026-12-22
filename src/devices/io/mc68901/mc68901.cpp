@@ -38,7 +38,6 @@ constexpr int kReceiveFullChannel = 12;
 constexpr int kReceiveErrorChannel = 11;
 constexpr int kTransmitEmptyChannel = 10;
 constexpr int kTransmitErrorChannel = 9;
-constexpr int kTimerD = 3;
 } // namespace
 
 Mc68901::Mc68901() { registers_[kTsr] = kEmpty; }
@@ -119,8 +118,8 @@ void Mc68901::count(int timer, int pulses) {
     request(kTimerChannel[timer]);
     const int data = registers_[kTadr + timer];
     const int period = data == 0 ? 256 : data;
-    if (timer == kTimerD && serial_link_) {
-      // The ST connects the square wave on TDO to both USART clock inputs.
+    if (timer == serial_timer_) {
+      // The ST connects the square wave on TDO to both USART clock inputs, the X68000 the one on TBO.
       const int toggles = 1 + (pulses - remaining) / period;
       for (int i = 0; i < toggles; ++i) {
         timer_d_high_ = !timer_d_high_;
@@ -149,6 +148,20 @@ void Mc68901::clock(int ticks) {
       phases_[timer] %= divisor;
     }
   }
+}
+
+int Mc68901::next_timer_event() const {
+  int result = INT_MAX;
+  for (int timer = 0; timer < 4; ++timer) {
+    const int control = mode(timer);
+    if (control == 0 || control >= kEventCount) {
+      continue;
+    }
+    const int remaining = counters_[timer] == 0 ? 256 : counters_[timer];
+    const int ticks = remaining * kDivisor[control] - phases_[timer];
+    result = ticks < result ? ticks : result;
+  }
+  return result;
 }
 
 int Mc68901::word_bits() const { return 8 - ((registers_[kUcr] >> 5) & 3); }
@@ -205,6 +218,9 @@ void Mc68901::transmit_clock(int divisor) {
     const auto data =
         static_cast<std::uint8_t>((empty ? registers_[kScr] : transmit_buffer_) & ((1 << transmit_bits_) - 1));
     transmit_shift_ = data;
+    if (!empty) {
+      transmitted_ = data;
+    }
     if ((registers_[kUcr] & kParity) != 0) {
       transmit_shift_ |= static_cast<std::uint16_t>(parity(data) << transmit_bits_);
       ++transmit_bits_;
@@ -281,6 +297,12 @@ void Mc68901::receive_clock(bool input, int divisor) {
   }
   status |= errors_;
   receive(receive_shift_);
+}
+
+int Mc68901::take_transmitted() {
+  const int data = transmitted_;
+  transmitted_ = -1;
+  return data;
 }
 
 void Mc68901::receive(std::uint8_t data) {
@@ -360,7 +382,7 @@ void Mc68901::write(int reg, std::uint8_t value) {
 }
 
 void Mc68901::sync_state(emu::StateArchive& archive) {
-  archive.section("MC68901", 2, [&] {
+  archive.section("MC68901", 3, [&] {
     archive.sync_array("Registers", std::span(registers_));
     archive.sync_array("Counters", std::span(counters_));
     archive.sync_array("Prescalers", std::span(phases_));
@@ -376,6 +398,11 @@ void Mc68901::sync_state(emu::StateArchive& archive) {
     archive.sync("ReceiveBits", receive_bits_);
     archive.sync("ReceiveTicks", receive_ticks_);
     archive.sync("Errors", errors_);
+    if (!archive.is_reading() || archive.section_version() >= 3) {
+      archive.sync("Transmitted", transmitted_);
+    } else {
+      transmitted_ = -1;
+    }
   });
 }
 } // namespace vitrine::devices

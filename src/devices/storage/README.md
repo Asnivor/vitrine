@@ -7,6 +7,7 @@ Shared storage devices, media formats and drives.
 | Folder | What |
 |---|---|
 | `ata/` | ATA |
+| `scsi/` | SCSI: a controller and a hard disk |
 | `drives/` | Floppy and diskette drives |
 | `floppy/` | Floppy |
 | `optical/` | Optical discs (CD images) |
