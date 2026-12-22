@@ -9,7 +9,9 @@
 
 #include "cores/trs80/keyboard.h"
 
+#include <algorithm>
 #include <array>
+#include <cstddef>
 #include <string>
 
 namespace vitrine::cores::trs80 {
@@ -65,6 +67,38 @@ KeyCap word(std::string control, std::string text, float width = 1.0f) {
 } // namespace
 
 std::span<const Key> keys() { return kKeys; }
+
+std::span<const Key> model4_keys() {
+  static constexpr Key kModel4Keys[] = {
+      {"Key Right Shift", 7, 1}, {"Key Control", 7, 2}, {"Key Caps", 7, 3},
+      {"Key F1", 7, 4},          {"Key F2", 7, 5},      {"Key F3", 7, 6},
+  };
+  return kModel4Keys;
+}
+
+// From the keyboard map in the Model 4 Technical Reference Manual (Appendix D): the Model III's main keys and keypad,
+// the keypad a row lower with F1 to F3 above it, and CTRL and CAPS either side of the space bar.
+std::vector<KeyboardRow> model4_keyboard_rows() {
+  auto rows = keyboard_rows(true);
+  constexpr std::size_t kPadKeys = 3;
+  std::vector<KeyCap> pad = {word("F1", "F1"), word("F2", "F2"), word("F3", "F3")};
+  for (std::size_t r = 0; r + 1 < rows.size(); ++r) {
+    auto& row = rows[r].keys;
+    const auto first = row.end() - static_cast<std::ptrdiff_t>(kPadKeys);
+    std::swap_ranges(first, row.end(), pad.begin());
+  }
+  for (auto& cap : rows[3].keys) {
+    if (cap.control == "Key Shift" && &cap != &rows[3].keys.front()) {
+      cap.control = "Key Right Shift";
+    }
+  }
+  KeyCap gap;
+  gap.width = 14.0f - 12.0f + 0.6f;
+  rows[4] = {{word("Control", "CTRL", 1.5f), word("Space", "", 7.0f), word("Caps", "CAPS", 1.5f), gap, pad[0], pad[1],
+              pad[2]},
+             2.0f};
+  return rows;
+}
 
 std::vector<KeyboardRow> keyboard_rows(bool model_iii) {
   const std::string up = "\xE2\x86\x91";    // ↑

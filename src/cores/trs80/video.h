@@ -28,6 +28,26 @@ public:
   }
   static constexpr int kHeight = 16 * 12;
 
+  // The Model 4's screen: 64 x 16 (cells of 12 lines) or 80 x 24 (of 10), either with double-width characters (every
+  // other cell), from 2K of video RAM.
+  struct Mode {
+    bool eighty = false;
+    bool wide = false;
+    bool inverse = false;    // bit 7 reverses a character's cell, in place of the block graphics
+    bool alternate = false;  // codes &C0-&FF from the character generator's last quarter (kana), not the one before
+    std::uint16_t start = 0;
+  };
+  struct Shape {
+    int width = 0;
+    int height = 0;
+  };
+  static constexpr int kModel4Width = 80 * 8;
+  static constexpr int kModel4Height = 24 * 10;
+  [[nodiscard]] static constexpr Shape model4_shape(const Mode& mode) {
+    return {(mode.eighty ? 80 : 64) * 8 / (mode.wide ? 2 : 1), mode.eighty ? 24 * 10 : 16 * 12};
+  }
+  void render_model4(const std::uint8_t* video_ram, const Mode& mode, std::uint32_t* out) const;
+
 private:
   Machine machine_;
   std::span<const std::uint8_t> chargen_;

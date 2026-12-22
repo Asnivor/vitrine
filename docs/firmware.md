@@ -460,6 +460,9 @@ file can also be chosen by hand for any id.
 | `cgenie.rom2` | Colour Genie BASIC ROM 2 (4K, &1000: Z2) | optional | no | `cgenie_cg_rom2.z2`, 4096, `343d595b4eeaea627f9c36d5cef3827c79593425`, ideal |
 | `cgenie.rom3` | Colour Genie BASIC ROM 3 (4K, &2000: Z3) | optional | no | `cgenie_cg_rom3.z3`, 4096, `6ba151759fd8fd367806cf2dd5f1dfc33ee9521f`, ideal |
 | `cgenie.rom4` | Colour Genie BASIC ROM 4 (4K, &3000: Z4) | optional | no | `cgenie_cg_rom4.z4`, 4096, `d7d61208a9855ffd09ecb051618f5ed6a8816f3f`, ideal |
+| `trs80.m4` | TRS-80 Model 4 BASIC ROMs (14K, U68, U69 and U70) | optional | no | `trs80m4.rom`, 14336, `752555fdd0ff23abc9f35c6e03d9d9b4c0e9677b`, acceptable |
+| `trs80.m4pboot` | TRS-80 Model 4P boot ROM (4K, U69) | optional | no | `trs80m4p_8075332.u69`, 4096, `6393396eaa10a84b9e9f0cf5930aba73defc5c52`, ideal |
+| `trs80.m4pchargen` | TRS-80 Model 4P character generator (2K, U103) | optional | no | `trs80m4p_8049007.u103`, 2048, `c9426ab2b2aa5380dc97a7b9c048ccd1bbde92ca`, ideal |
 | `cgenie.font` | Colour Genie character ROM (2K) | optional | no | `cgenie_cgenie1.fnt`, 2048, `d53df8212b521892cc56be690db0bb474627d2ff`, ideal<br>`cgenie_cgenieg.fnt (German umlauts)`, 2048, `fb96f608fdb47391145fdcd614a9c7a79756e6a4`, acceptable |
 | `cgenienz.rom1` | Colour Genie New Zealand BASIC version 1 (16K) | optional | no | `cgenienz_cg-basic-rom-v1-pal-en.rom`, 16384, `b7f984bc5cd979c7ad11ff909e8134f694aea7aa`, ideal |
 | `cgenienz.rom2` | Colour Genie New Zealand BASIC version 2 (16K) | optional | no | `cgenienz_cgromv2.rom`, 16384, `e199e4429bab6f9fca2bb05e71324538928a693a`, ideal |
