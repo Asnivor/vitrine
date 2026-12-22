@@ -1,0 +1,36 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# X86Core
+
+One CPU template, `X86Core<Link, X86Model>`, for the 80186, 80188, 80286, 80386SX, 80386DX and 80486. The folders
+`i80186/`, `i80286/` and `i80386/` name its instances and hold their tests. Unlike the 8086 and the V30, which are modelled
+by the clock, it works an instruction at a time.
+
+| File | What |
+|---|---|
+| `x86_core.h` | The class, and what the machine's `Link` gives it |
+| `x86_core_execute.inl` | `step()`, prefixes, and the instructions |
+| `x86_core_alu.inl` | Arithmetic with its flags, the undefined ones included |
+| `x86_core_memory.inl` | Segments, paging and its TLB, the bus, the instruction stream, the stack |
+| `x86_core_system.inl` | Reset, faults, interrupts, descriptors, gates, tasks, control and debug registers, LOADALL, savestates |
+| `x86_core_timing.inl` | Clocks |
+
+## How it works
+
+- **Faults.** `raise()` notes the first fault of an instruction; every later access of that instruction does nothing.
+  `deliver_fault()` then puts the registers back and enters the handler, so any instruction can be restarted. There are no
+  exceptions.
+- **Memory.** `Link::page()` can hand out host pointers to pages of ordinary memory; the TLB keeps them. Everything else goes
+  through `read8` and so on. Call `flush_pages()` when the memory map or the A20 gate changes.
+- **Repeated string instructions** make one turn a `step()`, and as many as fit before `until` in `run()`.
+- **Clocks** are Intel's published ones, plus bus cycles for unaligned or wide operands, wait states, and waiting for the
+  prefetch queue. docs/x86.md has how near that comes to a real 80286 and 80386EX.
+
+## Limits
+
+- The 80486's cache isn't modelled: it always hits.
+- The 80386's undefined flags after products, quotients and BSF/BSR aren't its own.
+- No coprocessor yet: ESC and WAIT raise #NM as CR0 says, and otherwise do nothing.
+
+Written for Vitrine from Intel's manuals and the SingleStepTests recordings. The signed division follows the suite's own
+reference (MIT, see `x86_core_alu.inl` and THIRD-PARTY-NOTICES.md).

@@ -7,8 +7,11 @@ CPU cores used by Vitrine's machines.
 | Folder | What |
 |---|---|
 | `i8086/` | Intel 8086 and 8088, clock-accurate |
+| `i80186/` | Intel 80186 and 80188 |
+| `i80286/` | Intel 80286, with protected mode |
+| `i80386/` | Intel 80386SX, 80386DX and 80486, with protected mode and paging |
 | `v30/` | NEC V20 and V30, clock-accurate, with 8080 mode |
-| `x86/` | What the x86 processors share: flags, disassembler, test reader (docs/x86.md) |
+| `x86/` | What the x86 processors share: flags, disassembler, test reader, and in `core/` the CPU behind the 80186 to 80486 (docs/x86.md) |
 | `i8080/` | Intel 8080-compatible processor |
 | `m6502/` | 6502 family processors |
 | `m6801/` | MC6801/MC6803 family processors |

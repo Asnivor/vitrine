@@ -383,6 +383,15 @@ target_sources(vitrine_devices PRIVATE
   cpu/x86/x86_common.h
   cpu/x86/x86_disassembler.cpp
   cpu/x86/x86_disassembler.h
+  cpu/x86/core/x86_core.h
+  cpu/x86/core/x86_core_alu.inl
+  cpu/x86/core/x86_core_execute.inl
+  cpu/x86/core/x86_core_memory.inl
+  cpu/x86/core/x86_core_system.inl
+  cpu/x86/core/x86_core_timing.inl
+  cpu/i80186/i80186.h
+  cpu/i80286/i80286.h
+  cpu/i80386/i80386.h
   cpu/i8086/i8086.h
   cpu/i8086/i8086_bus.inl
   cpu/i8086/i8086_execute.inl
@@ -499,7 +508,13 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/x86/tests/moo_reader.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/x86/tests/pc_bench.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/x86/tests/pc_post_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/x86/tests/protected_mode_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/x86/tests/x86_disassembler_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/i80186/tests/i80186_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/i80286/tests/i80286_sst_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/i80386/tests/i80386_sst_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/i80386/tests/i80386_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/i80386/tests/test386_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/i8086/tests/i8086_sst_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/i8086/tests/i8086_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/v30/tests/v30_sst_tests.cpp

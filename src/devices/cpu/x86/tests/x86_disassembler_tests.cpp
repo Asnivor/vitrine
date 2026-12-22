@@ -20,7 +20,7 @@ struct Listing {
   int length;
 };
 
-Listing listing(std::initializer_list<int> bytes, X86Model model = X86Model::k8086, bool code32 = false) {
+Listing listing(std::initializer_list<int> bytes, X86Isa model = X86Isa::k8086, bool code32 = false) {
   const std::vector<int> code(bytes);
   const auto result = disassemble_x86(
       0x100,
@@ -32,7 +32,7 @@ Listing listing(std::initializer_list<int> bytes, X86Model model = X86Model::k80
   return {result.text, result.length};
 }
 
-std::string text(std::initializer_list<int> bytes, X86Model model = X86Model::k8086, bool code32 = false) {
+std::string text(std::initializer_list<int> bytes, X86Isa model = X86Isa::k8086, bool code32 = false) {
   const Listing result = listing(bytes, model, code32);
   CHECK(result.length == static_cast<int>(bytes.size()));
   return result.text;
@@ -65,37 +65,37 @@ TEST_CASE("x86 disassembler: 8086 instructions", "[devices][x86]") {
 }
 
 TEST_CASE("x86 disassembler: later processors", "[devices][x86]") {
-  CHECK(text({0x60}, X86Model::k80186) == "PUSHA");
-  CHECK(text({0x6B, 0xC3, 0xFE}, X86Model::k80186) == "IMUL AX, BX, -02h");
-  CHECK(text({0xC1, 0xE0, 0x04}, X86Model::k80186) == "SHL AX, 04h");
-  CHECK(text({0xC8, 0x10, 0x00, 0x01}, X86Model::k80186) == "ENTER 10h, 01h");
-  CHECK(text({0x0F, 0x01, 0x16, 0x00, 0x20}, X86Model::k80286) == "LGDT [2000h]");
-  CHECK(text({0x0F, 0x01, 0xF0}, X86Model::k80286) == "LMSW AX");
-  CHECK(text({0x0F, 0x05}, X86Model::k80286) == "LOADALL");
-  CHECK(text({0x0F, 0x20}, X86Model::kV20) == "ADD4S");
-  CHECK(text({0x0F, 0x1B, 0xC0, 0x05}, X86Model::kV20) == "CLR1 AX, 05h");
-  CHECK(text({0x65, 0xA4}, X86Model::kV20) == "REPC MOVSB");
-  CHECK(text({0x0F, 0x20, 0xC0}, X86Model::k80386) == "MOV EAX, CR0");
-  CHECK(text({0x66, 0x8B, 0x04, 0x8B}, X86Model::k80386, true) == "MOV AX, [EBX+ECX*4]");
-  CHECK(text({0x8B, 0x84, 0x24, 0x00, 0x01, 0x00, 0x00}, X86Model::k80386, true) == "MOV EAX, [ESP+100h]");
-  CHECK(text({0x67, 0x66, 0xC7, 0x05, 1, 0, 0, 0, 2, 0, 0, 0}, X86Model::k80386) == "MOV DWORD [00000001h], 02h");
-  CHECK(text({0x0F, 0xB6, 0x07}, X86Model::k80386) == "MOVZX AX, BYTE [BX]");
-  CHECK(text({0x64, 0xA1, 0x18, 0, 0, 0}, X86Model::k80386, true) == "MOV EAX, [FS:00000018h]");
-  CHECK(text({0x0F, 0xC8}, X86Model::k80486) == "BSWAP EAX");
-  CHECK(listing({0x0F, 0xC8}, X86Model::k80386).text == "DB 0Fh");
+  CHECK(text({0x60}, X86Isa::k80186) == "PUSHA");
+  CHECK(text({0x6B, 0xC3, 0xFE}, X86Isa::k80186) == "IMUL AX, BX, -02h");
+  CHECK(text({0xC1, 0xE0, 0x04}, X86Isa::k80186) == "SHL AX, 04h");
+  CHECK(text({0xC8, 0x10, 0x00, 0x01}, X86Isa::k80186) == "ENTER 10h, 01h");
+  CHECK(text({0x0F, 0x01, 0x16, 0x00, 0x20}, X86Isa::k80286) == "LGDT [2000h]");
+  CHECK(text({0x0F, 0x01, 0xF0}, X86Isa::k80286) == "LMSW AX");
+  CHECK(text({0x0F, 0x05}, X86Isa::k80286) == "LOADALL");
+  CHECK(text({0x0F, 0x20}, X86Isa::kV20) == "ADD4S");
+  CHECK(text({0x0F, 0x1B, 0xC0, 0x05}, X86Isa::kV20) == "CLR1 AX, 05h");
+  CHECK(text({0x65, 0xA4}, X86Isa::kV20) == "REPC MOVSB");
+  CHECK(text({0x0F, 0x20, 0xC0}, X86Isa::k80386) == "MOV EAX, CR0");
+  CHECK(text({0x66, 0x8B, 0x04, 0x8B}, X86Isa::k80386, true) == "MOV AX, [EBX+ECX*4]");
+  CHECK(text({0x8B, 0x84, 0x24, 0x00, 0x01, 0x00, 0x00}, X86Isa::k80386, true) == "MOV EAX, [ESP+100h]");
+  CHECK(text({0x67, 0x66, 0xC7, 0x05, 1, 0, 0, 0, 2, 0, 0, 0}, X86Isa::k80386) == "MOV DWORD [00000001h], 02h");
+  CHECK(text({0x0F, 0xB6, 0x07}, X86Isa::k80386) == "MOVZX AX, BYTE [BX]");
+  CHECK(text({0x64, 0xA1, 0x18, 0, 0, 0}, X86Isa::k80386, true) == "MOV EAX, [FS:00000018h]");
+  CHECK(text({0x0F, 0xC8}, X86Isa::k80486) == "BSWAP EAX");
+  CHECK(listing({0x0F, 0xC8}, X86Isa::k80386).text == "DB 0Fh");
 }
 
 // The suites give every instruction's bytes, so its length can be checked for all of them.
 TEST_CASE("x86 disassembler: the length of every instruction in the suites (local)", "[devices][x86]") {
   struct Suite {
     const char* folder;
-    X86Model model;
+    X86Isa model;
     bool ends_in_halt; // the recording's own HLT follows the instruction
   };
   bool found = false;
-  for (const Suite& suite : {Suite{"8088/v2_binary", X86Model::k8086, false}, Suite{"v20/v1_native_binary", X86Model::kV20, false},
-                             Suite{"80286/v1_real_mode", X86Model::k80286, true},
-                             Suite{"80386/v1_ex_real_mode", X86Model::k80386, true}}) {
+  for (const Suite& suite : {Suite{"8088/v2_binary", X86Isa::k8086, false}, Suite{"v20/v1_native_binary", X86Isa::kV20, false},
+                             Suite{"80286/v1_real_mode", X86Isa::k80286, true},
+                             Suite{"80386/v1_ex_real_mode", X86Isa::k80386, true}}) {
     const auto folder = x86_tests::moo_suite(suite.folder);
     for (const auto& path : x86_tests::moo_files(folder)) {
       found = true;

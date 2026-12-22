@@ -176,21 +176,21 @@ constexpr std::array<Entry, 256> make_primary() {
 constexpr std::array<Entry, 256> kPrimary = make_primary();
 
 // 0F xx of the 286 and later.
-Entry extended(std::uint8_t opcode, X86Model model) {
+Entry extended(std::uint8_t opcode, X86Isa model) {
   if (opcode < 0x07 || opcode == 0x08 || opcode == 0x09) {
     switch (opcode) {
     case 0x00: return {"#6"};
     case 0x01: return {"#7"};
     case 0x02: return {"LAR", "Gv,Ew"};
     case 0x03: return {"LSL", "Gv,Ew"};
-    case 0x05: return {model == X86Model::k80286 ? "LOADALL" : kUndefined};
+    case 0x05: return {model == X86Isa::k80286 ? "LOADALL" : kUndefined};
     case 0x06: return {"CLTS"};
-    case 0x08: return {model == X86Model::k80486 ? "INVD" : kUndefined};
-    case 0x09: return {model == X86Model::k80486 ? "WBINVD" : kUndefined};
+    case 0x08: return {model == X86Isa::k80486 ? "INVD" : kUndefined};
+    case 0x09: return {model == X86Isa::k80486 ? "WBINVD" : kUndefined};
     default: return {kUndefined};
     }
   }
-  if (model < X86Model::k80386) {
+  if (model < X86Isa::k80386) {
     return {kUndefined};
   }
   if ((opcode & 0xF0) == 0x80) {
@@ -199,7 +199,7 @@ Entry extended(std::uint8_t opcode, X86Model model) {
   if ((opcode & 0xF0) == 0x90) {
     return {"SET", "Eb"};
   }
-  if (model == X86Model::k80486) {
+  if (model == X86Isa::k80486) {
     if ((opcode & 0xF8) == 0xC8) {
       return {"BSWAP", "Xd"};
     }
@@ -268,7 +268,7 @@ Entry nec_extended(std::uint8_t opcode) {
   }
 }
 
-const char* group_mnemonic(char group, int reg, X86Model model) {
+const char* group_mnemonic(char group, int reg, X86Isa model) {
   constexpr std::array<const char*, 8> kGroupM = {"TEST", "TEST", "NOT", "NEG", "MUL", "IMUL", "DIV", "IDIV"};
   constexpr std::array<const char*, 8> kGroupI = {"INC", "DEC", "CALL", "CALL FAR", "JMP", "JMP FAR", "PUSH", "PUSH"};
   constexpr std::array<const char*, 8> kGroup6 = {"SLDT", "STR", "LLDT", "LTR", "VERR", "VERW", nullptr, nullptr};
@@ -277,11 +277,11 @@ const char* group_mnemonic(char group, int reg, X86Model model) {
   const auto index = static_cast<std::size_t>(reg);
   switch (group) {
   case 'A': return kArithmetic[index];
-  case 'S': return reg == 6 && model == X86Model::k8086 ? "SETMO" : kShifts[index];
+  case 'S': return reg == 6 && model == X86Isa::k8086 ? "SETMO" : kShifts[index];
   case 'M': return kGroupM[index];
-  case 'I': return reg == 7 && model != X86Model::k8086 && model != X86Model::kV20 ? kUndefined : kGroupI[index];
+  case 'I': return reg == 7 && model != X86Isa::k8086 && model != X86Isa::kV20 ? kUndefined : kGroupI[index];
   case '6': return kGroup6[index];
-  case '7': return reg == 7 && model != X86Model::k80486 ? kUndefined : kGroup7[index];
+  case '7': return reg == 7 && model != X86Isa::k80486 ? kUndefined : kGroup7[index];
   default: return kGroupB[index];
   }
 }
@@ -355,13 +355,13 @@ std::string floating(std::uint8_t opcode, std::uint8_t modrm, const std::string&
 
 class Decoder {
 public:
-  Decoder(std::uint32_t offset, const std::function<std::uint8_t(std::uint32_t)>& read, X86Model model, bool code32)
+  Decoder(std::uint32_t offset, const std::function<std::uint8_t(std::uint32_t)>& read, X86Isa model, bool code32)
       : read_(read), start_(offset), model_(model), code32_(code32), operand32_(code32), address32_(code32) {}
 
   X86Disassembly run();
 
 private:
-  std::uint32_t mask(std::uint32_t offset) const { return model_ >= X86Model::k80386 ? offset : offset & 0xFFFF; }
+  std::uint32_t mask(std::uint32_t offset) const { return model_ >= X86Isa::k80386 ? offset : offset & 0xFFFF; }
   std::uint8_t byte() { return read_(mask(start_ + static_cast<std::uint32_t>(length_++))); }
   std::uint32_t word() {
     const std::uint32_t low = byte();
@@ -399,7 +399,7 @@ private:
 
   const std::function<std::uint8_t(std::uint32_t)>& read_;
   std::uint32_t start_;
-  X86Model model_;
+  X86Isa model_;
   bool code32_;
   bool operand32_, address32_;
   int length_ = 0;
@@ -418,7 +418,7 @@ bool Decoder::prefix(std::uint8_t opcode) {
   case 0x3E: override_ = "DS"; return true;
   case 0xF0: prefixes_ += "LOCK "; return true;
   case 0xF1:
-    if (model_ == X86Model::k8086) {
+    if (model_ == X86Isa::k8086) {
       prefixes_ += "LOCK ";
       return true;
     }
@@ -427,11 +427,11 @@ bool Decoder::prefix(std::uint8_t opcode) {
   case 0xF3: prefixes_ += "REP "; return true;
   default: break;
   }
-  if (model_ == X86Model::kV20 && (opcode == 0x64 || opcode == 0x65)) {
+  if (model_ == X86Isa::kV20 && (opcode == 0x64 || opcode == 0x65)) {
     prefixes_ += opcode == 0x64 ? "REPNC " : "REPC ";
     return true;
   }
-  if (model_ >= X86Model::k80386) {
+  if (model_ >= X86Isa::k80386) {
     switch (opcode) {
     case 0x64: override_ = "FS"; return true;
     case 0x65: override_ = "GS"; return true;
@@ -513,7 +513,7 @@ std::string Decoder::operand(std::string_view code) {
   switch (code[0]) {
   case 'X': return register_name(opcode_ & 7, size);
   case 'G': return register_name(reg(), size);
-  case 'S': return kSegments[static_cast<std::size_t>(model_ < X86Model::k80386 ? reg() & 3 : reg())];
+  case 'S': return kSegments[static_cast<std::size_t>(model_ < X86Isa::k80386 ? reg() & 3 : reg())];
   case 'C': return std::format("CR{}", reg());
   case 'D': return std::format("DR{}", reg());
   case 'T': return std::format("TR{}", reg());
@@ -554,24 +554,24 @@ X86Disassembly Decoder::run() {
     return X86Disassembly{std::format("DB {}", number(read_(mask(start_)))), 1};
   };
 
-  const bool original = model_ == X86Model::k8086;
+  const bool original = model_ == X86Isa::k8086;
   Entry entry = kPrimary[opcode_];
   if (original && (opcode_ & 0xF0) == 0x60) {
     entry = {"J", "Jb"};
   } else if (original && (opcode_ & 0xF6) == 0xC0) {
     entry = kPrimary[opcode_ | 2]; // C0, C1, C8 and C9 are RET and RETF again
-  } else if (model_ == X86Model::kV20 && (opcode_ == 0x63 || opcode_ == 0x66 || opcode_ == 0x67)) {
+  } else if (model_ == X86Isa::kV20 && (opcode_ == 0x63 || opcode_ == 0x66 || opcode_ == 0x67)) {
     entry = {opcode_ == 0x66 || opcode_ == 0x67 ? "FPO2" : "UNDEF", "Ew"}; // 63 takes an operand and does nothing
-  } else if (opcode_ == 0x63 && model_ < X86Model::k80286) {
+  } else if (opcode_ == 0x63 && model_ < X86Isa::k80286) {
     entry = {kUndefined};
   } else if (opcode_ == 0x0F && !original) {
     opcode_ = byte();
-    entry = model_ == X86Model::kV20                                     ? nec_extended(opcode_)
-            : model_ == X86Model::k80186                                 ? Entry{kUndefined}
+    entry = model_ == X86Isa::kV20                                     ? nec_extended(opcode_)
+            : model_ == X86Isa::k80186                                 ? Entry{kUndefined}
                                                                          : extended(opcode_, model_);
-  } else if (opcode_ == 0xD6 && model_ == X86Model::kV20) {
+  } else if (opcode_ == 0xD6 && model_ == X86Isa::kV20) {
     entry = {"XLAT"};
-  } else if (opcode_ == 0xF1 && model_ < X86Model::k80386) {
+  } else if (opcode_ == 0xF1 && model_ < X86Isa::k80386) {
     entry = {kUndefined};
   }
   if (entry.mnemonic == nullptr) {
@@ -629,7 +629,7 @@ X86Disassembly Decoder::run() {
     }
   }
 
-  if (operands.find('M') != std::string_view::npos && memory_.empty() && model_ >= X86Model::k80186) {
+  if (operands.find('M') != std::string_view::npos && memory_.empty() && model_ >= X86Isa::k80186) {
     return undefined(); // LEA, LES, BOUND... of a register; the 8086 and V20 use the last address instead
   }
 
@@ -659,7 +659,7 @@ X86Disassembly Decoder::run() {
 } // namespace
 
 X86Disassembly disassemble_x86(std::uint32_t offset, const std::function<std::uint8_t(std::uint32_t)>& read,
-                               X86Model model, bool code32) {
+                               X86Isa model, bool code32) {
   return Decoder(offset, read, model, code32).run();
 }
 
