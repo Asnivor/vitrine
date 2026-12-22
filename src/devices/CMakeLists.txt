@@ -520,6 +520,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/x86/tests/pc_post_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/x86/tests/protected_mode_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/x86/tests/x86_disassembler_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/x86/tests/x86_speed_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/x86/tests/x86_trace_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/x87/tests/x87_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/i80186/tests/i80186_tests.cpp
