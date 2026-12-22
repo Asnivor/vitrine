@@ -18,6 +18,8 @@ namespace vitrine {
 [[nodiscard]] bool is_gzip(std::span<const std::uint8_t> d);
 // The first gzip member's contents (any size), or nullopt if it isn't gzip or doesn't inflate.
 [[nodiscard]] std::optional<std::vector<std::uint8_t>> gunzip(std::span<const std::uint8_t> d);
+// Only its first `size` bytes (all of them if there are fewer), for a look at the start of a large file.
+[[nodiscard]] std::optional<std::vector<std::uint8_t>> gunzip_start(std::span<const std::uint8_t> d, std::size_t size);
 
 // A zlib stream's contents, or nullopt if it doesn't inflate.
 [[nodiscard]] std::optional<std::vector<std::uint8_t>> zlib_inflate(std::span<const std::uint8_t> d);
