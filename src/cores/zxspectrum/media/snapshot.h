@@ -18,6 +18,11 @@ namespace vitrine::cores::zx {
 struct Snapshot {
   enum class Machine { K48, K128, Plus2, Plus2a, Plus3 };
   Machine machine = Machine::K48;
+  // A Timex machine (with K48, whose memory it has): its ports &F4 and &FF too.
+  enum class Timex { None, TC2048, TC2068, TS2068 };
+  Timex timex = Timex::None;
+  std::uint8_t timex_horizontal_select = 0;
+  std::uint8_t timex_display_control = 0;
 
   std::uint16_t af = 0, bc = 0, de = 0, hl = 0, af_ = 0, bc_ = 0, de_ = 0, hl_ = 0;
   std::uint16_t ix = 0, iy = 0, sp = 0, pc = 0;

@@ -51,6 +51,8 @@ add_library(vitrine_zxspectrum STATIC
   zxspectrum/hardware/multiface.h
   zxspectrum/hardware/currah.cpp
   zxspectrum/hardware/currah.h
+  zxspectrum/hardware/timex_dock.cpp
+  zxspectrum/hardware/timex_dock.h
   zxspectrum/hardware/zx_printer.cpp
   zxspectrum/hardware/zxc_cartridge.cpp
   zxspectrum/hardware/zx_printer.h
@@ -72,6 +74,8 @@ add_library(vitrine_zxspectrum STATIC
   zxspectrum/machine/net_random.h
   zxspectrum/machine/spectrum_base.cpp
   zxspectrum/machine/spectrum_base.h
+  zxspectrum/machine/timex.cpp
+  zxspectrum/machine/timex.h
   zxspectrum/machine/ula.cpp
   zxspectrum/machine/ula.h
   zxspectrum/media/rzx.cpp
@@ -473,6 +477,8 @@ vitrine_target_defaults(vitrine_cgenie)
 add_library(vitrine_trs80 STATIC
   trs80/disk.cpp
   trs80/disk.h
+  trs80/graphics_board.cpp
+  trs80/graphics_board.h
   trs80/keyboard.cpp
   trs80/keyboard.h
   trs80/tape.cpp
@@ -681,7 +687,14 @@ add_library(vitrine_cores STATIC
   registry.cpp
   registry.h)
 add_library(vitrine::cores ALIAS vitrine_cores)
-add_library(vitrine_zx81 STATIC zx81/zx81.cpp zx81/zx81.h zx81/zx81_disk.cpp zx81/zx81_disk.h zx81/zx81_tape.h)
+add_library(vitrine_zx81 STATIC
+  zx81/lambda8300.cpp
+  zx81/lambda8300.h
+  zx81/zx81.cpp
+  zx81/zx81.h
+  zx81/zx81_disk.cpp
+  zx81/zx81_disk.h
+  zx81/zx81_tape.h)
 target_link_libraries(vitrine_zx81 PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_zx81)
 add_library(vitrine_aquarius STATIC

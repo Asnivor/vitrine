@@ -38,6 +38,9 @@ file can also be chosen by hand for any id.
 | `zx.rompentagon` | Pentagon 128 ROM (for the Pentagon model) | optional | no | `Pentagon 128 ROM`, 32768, `a584272f21dc82c14b7d4f1ed440e23a976e71f0`, ideal |
 | `zx.romtrdos` | TR-DOS ROM (for the Pentagon model and the Beta 128 interface) | optional | no | `TR-DOS ROM`, 16384, `282eb7bc819aad2a12fd954e76f7838a4e1a7929`, ideal |
 | `zx.romscorpion` | Scorpion ZS-256 ROM v2.94 (for the Scorpion model) | optional | no | `Scorpion ZS-256 ROM v2.94`, 65536, `083bb57ad52cc871b92d3e1794fd9790872c3584`, ideal |
+| `zx.romtc2048` | Timex Computer 2048 ROM (for the TC2048 model) | optional | no | `TC2048 ROM`, 16384, `febb2d495b6eda7cdcb4074935d6e9d9f328972d`, ideal |
+| `zx.romts2068home` | Timex 2068 HOME ROM (for the TC2068 and TS2068 models) | optional | no | `TS2068 HOME ROM`, 16384, `1446cb2780a9dedf640404a639fa3ae518b2d8aa`, ideal<br>`Unipolbrit 2086 HOME ROM v1.2`, 16384, `1d525fe5cdc82ab46767f665ad735eb5363f1f51`, acceptable |
+| `zx.romts2068exrom` | Timex 2068 EXROM (for the TC2068 and TS2068 models) | optional | no | `TS2068 EXROM`, 8192, `7e265a2c1f621ed365ea23bdcafdedbc79c1299c`, ideal |
 | `zx.plusd` | MGT +D ROM (for the +D disk interface) | optional | no | `+D ROM 1.A`, 8192, `6b841dc5797ef7eb219ad455cd1e434ca3b9d30d`, ideal |
 | `zx.disciple` | MGT DISCiPLE ROM (for the DISCiPLE disk interface) | optional | no | `DISCiPLE ROM (GDOS)`, 8192, `9a75ed4b293f968985be4c9aa893cd88276d1ced`, ideal |
 | `zx.plusd.unidos` | UNI-DOS ROM for the +D (for the +D with UNI-DOS) | optional | no | `+D UNI-DOS ROM`, 8192, `399c8c7c8335bc59849a2182c32347603fd0288a`, ideal |
@@ -296,6 +299,8 @@ file can also be chosen by hand for any id.
 | `zx81.ts1500` | Timex Sinclair 1500 BASIC ROM (required for TS1500) | optional | no | `TS1500 (ts1500_d2364c_649.u2)`, 8192, `3eb437359221b4406d236085ec66fa02278e7495`, ideal |
 | `zx81.rom_larken` | Later Sinclair ZX81 BASIC ROM (second or third edition; required for the Larken disk) | optional | no | `ZX81 second edition (zx81a.rom)`, 8192, `7b143ee964e9ada89d1f9e88f0bd48d919184cfc`, ideal<br>`ZX81 third edition (zx81b.rom)`, 8192, `c6d8e06cb936989f6e1cc7a56d1f092da854a515`, ideal |
 | `zx81.larken` | Larken LDOS 2 KB EPROM (required for the Larken disk system) | optional | no | `Larken LDOS (larken81.rom)`, 2048, `94320d9a265730a74de8f360d2cb66a4c851c45d`, ideal |
+| `zx81.lambda` | Lambda 8300 BASIC ROM (required for the Lambda 8300) | optional | no | `Lambda 8300 (lambda.rom)`, 8192, `9b22daf2f3a991aa6a358ef95b091654c3ca1bdf`, ideal |
+| `zx81.lambdafont` | Lambda 8300 character generator (required for the Lambda 8300) | optional | no | `Lambda 8300 (8300_fnt.bin)`, 512, `34a7a5afee511dc8bba28eccf305c873d80a557a`, ideal |
 
 ## Apple II (`apple2`)
 
@@ -311,6 +316,13 @@ file can also be chosen by hand for any id.
 | `apple2.applesoft_e8` | apple2_apple2jp_341-0014.e8 | optional | no | `apple2_apple2jp_341-0014.e8`, 2048, `37501be96d36d041667c15d63e0c1eff2f7dd4e9`, ideal |
 | `apple2.applesoft_f0` | apple2_apple2jp_341-0015.f0 | optional | no | `apple2_apple2jp_341-0015.f0`, 2048, `e6bf91ed28464f42b807f798fc6422e5948bf581`, ideal |
 | `apple2.autostart` | apple2_341-0020-00.f8 | optional | no | `apple2_341-0020-00.f8`, 2048, `a28852ff997b4790e53d8d0352112c4b1a395098`, ideal |
+| `apple2.pravetz_f0` | apple2_prav82_pravetz82.f0 | optional | no | `apple2_prav82_pravetz82.f0`, 2048, `ce6e42e6c9a6c98e92522af7a6090cd04c56c778`, ideal |
+| `apple2.pravetz82_f8` | apple2_prav82_pravetz82.f8 | optional | no | `apple2_prav82_pravetz82.f8`, 2048, `db30bedec98305e31a14acb9e2a92be1c4853807`, ideal |
+| `apple2.pravetz8m_d8` | apple2_prav8m_pravetz8m.d8 | optional | no | `apple2_prav8m_pravetz8m.d8`, 2048, `f7b1457b48fe6974c4de7e976df3a8fca6b7b661`, ideal |
+| `apple2.pravetz8m_f8` | apple2_prav8m_pravetz8m.f8 | optional | no | `apple2_prav8m_pravetz8m.f8`, 2048, `f6c0817ce37d2e2c43f482c339acaede0a73359b`, ideal |
+| `apple2.pravetz82_character` | pravetz82_chr.bin | optional | no | `pravetz82_chr.bin`, 2048, `b2074675d1890b5d1f0a14ed1758665f190ea3c7`, ideal |
+| `apple2.pravetz8m_character` | pravetz8m_chr.bin | optional | no | `pravetz8m_chr.bin`, 8192, `4db7544e049bc7aeab4b4da2f8ef9fbeb3ceff24`, ideal |
+| `apple2.pravetz8c_character` | apple2e_prav8c_charrom.d20 | optional | no | `apple2e_prav8c_charrom.d20`, 8192, `934603a441c631bd841ea0d2ff39525474461e47`, ideal |
 | `apple2.iie_cd` | apple2e_342-0135-b.64 | optional | no | `apple2e_342-0135-b.64`, 8192, `523838c19c79f481fa02df56856da1ec3816d16e`, ideal |
 | `apple2.iie_ef` | apple2e_342-0134-a.64 | optional | no | `apple2e_342-0134-a.64`, 8192, `8895a4b703f2184b673078f411f4089889b61c54`, ideal |
 | `apple2.enhanced_cd` | apple2e_apple2ee_342-0304-a.e10 | optional | no | `apple2e_apple2ee_342-0304-a.e10`, 8192, `3aecc56a26134df51e65e17f33ae80c1f1ac93e6`, ideal |
@@ -448,6 +460,9 @@ file can also be chosen by hand for any id.
 | `trs80.m3c` | TRS-80 Model III Level II BASIC ROM C (2K, U106) | optional | no | `trs80m3_8040316c.u106 (rev C)`, 2048, `6f395bba822d39d3cd2b73c8ea25aab4c4c26da7`, ideal<br>`trs80m3_8040316b.u106 (rev B)`, 2048, `297dca756a9d3c6fd13e0fa6f93d172ff795b520`, acceptable<br>`trs80m3_276a.u106 (Network III v2)`, 2048, `bef621e5ae2a8c1f9e7f6325b7841f5ab8ab7e6a`, acceptable |
 | `trs80.m3chargen` | TRS-80 Model III character generator (2K, U36) | optional | no | `trs80m3_8044316a.u36`, 2048, `c52ee41439bd5e57c3b113ebfd61c951e2af4446`, ideal |
 | `trs80.m3l1` | TRS-80 Model III Level I BASIC ROM (4K, U104) | optional | no | `trs80m3_8040032.u104`, 4096, `f823ab6ceb102588d27e5f5c751e31175289291c`, ideal |
+| `trs80.m4` | TRS-80 Model 4 BASIC ROMs (14K, U68, U69 and U70) | optional | no | `trs80m4.rom`, 14336, `752555fdd0ff23abc9f35c6e03d9d9b4c0e9677b`, acceptable |
+| `trs80.m4pboot` | TRS-80 Model 4P boot ROM (4K, U69) | optional | no | `trs80m4p_8075332.u69`, 4096, `6393396eaa10a84b9e9f0cf5930aba73defc5c52`, ideal |
+| `trs80.m4pchargen` | TRS-80 Model 4P character generator (2K, U103) | optional | no | `trs80m4p_8049007.u103`, 2048, `c9426ab2b2aa5380dc97a7b9c048ccd1bbde92ca`, ideal |
 
 ## Colour Genie EG2000 (`cgenie`)
 

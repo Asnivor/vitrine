@@ -26,8 +26,13 @@ struct Key {
 // its numeric keypad's keys (which are wired in parallel with the main keyboard's) on row 7.
 [[nodiscard]] std::span<const Key> keys();
 
+// The keys the Model 4 adds, on row 7: its right SHIFT (a contact of its own), CTRL, CAPS and F1 to F3.
+[[nodiscard]] std::span<const Key> model4_keys();
+
 // The on-screen keyboard: the Model I's alphabetical key rows, and for the Model III the numeric
 // keypad beside them. The keys carry the machine's own legends (ENTER, CLEAR, BREAK, the arrows).
 [[nodiscard]] std::vector<emu::KeyboardRow> keyboard_rows(bool model_iii);
+// The Model 4's 70 keys.
+[[nodiscard]] std::vector<emu::KeyboardRow> model4_keyboard_rows();
 
 } // namespace vitrine::cores::trs80

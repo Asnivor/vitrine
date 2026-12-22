@@ -78,7 +78,7 @@ void Datacorder::monitor_read() {
           play();
           machine_.message("Tape playing (auto)");
         }
-        monitor_timeout_ = 50;
+        monitor_timeout_ = monitor_frames();
       }
     } else {
       monitor_count_ = 0;
@@ -88,6 +88,10 @@ void Datacorder::monitor_read() {
   monitor_have_regs_ = true;
   monitor_last_pc_ = cpu.RegPC;
 }
+
+// How many frames without a loader's tight polling stop the tape: a second. LD-BYTES itself waits that long, looking at
+// nothing, once it has seen a first edge, so the TS2068's shorter frames need more of them.
+int Datacorder::monitor_frames() const { return machine_.type() == MachineType::TimexTS2068 ? 62 : 50; }
 
 void Datacorder::auto_stop() {
   if (!playing() || !auto_play_) {
@@ -144,7 +148,7 @@ bool Datacorder::read_port(std::uint16_t, int& result) {
       if (accel_.pending()) {
         // an edge taken: a loader is loading. (Auto-stop counts on its tight polling, which the
         // acceleration has just cut short, so it would stop the tape part way through a block.)
-        monitor_timeout_ = 50;
+        monitor_timeout_ = monitor_frames();
       }
     }
   }

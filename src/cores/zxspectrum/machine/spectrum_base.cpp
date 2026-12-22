@@ -21,7 +21,8 @@ SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(
   for (int i = 0; i < 3; ++i) {
     joysticks_.emplace_back(config.joysticks[static_cast<std::size_t>(i)], i + 1);
   }
-  const bool own_ay = config.type != MachineType::ZX16 && config.type != MachineType::ZX48;
+  const bool own_ay = config.type != MachineType::ZX16 && config.type != MachineType::ZX48 &&
+                      config.type != MachineType::TimexTC2048;
   if (own_ay || config.ay_interface != AyInterface::None) {
     // The AY runs at half the CPU clock (1.7734 MHz on the 128s, 1.792 MHz on the Pentagon, the Melodik's on a 48K
     // 1.75 MHz); the Fuller Box's at 1.6375 MHz (Fuse's).
@@ -393,6 +394,13 @@ int SpectrumBase::io_contention_mask(std::uint16_t port) const {
   case MachineType::ZX128Plus2:
     high_407f = (port & 0xC000) == 0x4000 || ((port & 0xC000) == 0xC000 && contended_bank_paged());
     break;
+  case MachineType::TimexTC2048:
+  case MachineType::TimexTC2068:
+  case MachineType::TimexTS2068:
+    // The SCLD's own ports: &FE, &FF and &F4 (Fuse's tc2048_port_from_ula)
+    high_407f = (port & 0xC000) == 0x4000;
+    low_bit_set = (port & 0xFF) != 0xFE && (port & 0xFF) != 0xFF && (port & 0xFF) != 0xF4;
+    break;
   default:
     // +2A/+3: the ULA contends only while MREQ is active, which it isn't during I/O. Pentagon, Scorpion: none.
     return 0;
@@ -715,13 +723,21 @@ const Joystick* SpectrumBase::kempston() const {
 
 void SpectrumBase::apply_snapshot(const Snapshot& s) {
   const auto t = config_.type;
-  const bool is48 = t == MachineType::ZX16 || t == MachineType::ZX48;
+  const bool is48 = is_48k_layout(t);
   const bool plus2a = t == MachineType::ZX128Plus2a || t == MachineType::ZX128Plus3;
   if (s.is_128() && is48) {
     throw std::runtime_error("this is a 128K snapshot: choose a 128K model");
   }
   if (t == MachineType::ZX16 && (s.banks[2] || s.banks[0])) {
     throw std::runtime_error("this is a 48K snapshot: choose the 48K model");
+  }
+  const bool timex_2068 = t == MachineType::TimexTC2068 || t == MachineType::TimexTS2068;
+  const bool from_2068 = s.timex == Snapshot::Timex::TC2068 || s.timex == Snapshot::Timex::TS2068;
+  // (a cartridge that replaces the HOME ROM makes a 2068 a Spectrum)
+  const bool own_rom = timex_2068 && dock()->chunk(TimexDock::Bank::Home, 0) == nullptr;
+  if (own_rom != from_2068 && !(timex_2068 && from_2068)) {
+    throw std::runtime_error(own_rom ? "this is a Spectrum snapshot: the 2068's ROM is not the Spectrum's"
+                                        : "this is a Timex 2068 snapshot: choose the TC2068 or TS2068");
   }
   hard_reset();
   // memory: on a 48K, banks 5, 2, 0 (the 128's numbering) are its RAM at &4000, &8000, &C000
@@ -759,6 +775,9 @@ void SpectrumBase::apply_snapshot(const Snapshot& s) {
     }
   }
   rebuild_memory_map();
+  if (s.timex != Snapshot::Timex::None) {
+    restore_timex(s.timex_horizontal_select, s.timex_display_control);
+  }
   if (ay_ && s.ay_registers) {
     for (int r = 0; r < 16; ++r) {
       ay_->select_register(r);
@@ -821,6 +840,9 @@ void SpectrumBase::request_capture() {
   switch (t) {
   case MachineType::ZX16:
   case MachineType::ZX48: s.machine = Snapshot::Machine::K48; break;
+  case MachineType::TimexTC2048: s.timex = Snapshot::Timex::TC2048; break;  // (over a 48K's memory)
+  case MachineType::TimexTC2068: s.timex = Snapshot::Timex::TC2068; break;
+  case MachineType::TimexTS2068: s.timex = Snapshot::Timex::TS2068; break;
   case MachineType::ZX128:
   case MachineType::Pentagon128:
   case MachineType::Scorpion256: s.machine = Snapshot::Machine::K128; break;  // (the Scorpion's pages 8-15 are left out)
@@ -1016,11 +1038,11 @@ void SpectrumBase::capture_now(std::uint16_t pc) {
   }
   auto& s = *capture_;
   const auto t = config_.type;
-  const bool is48 = t == MachineType::ZX16 || t == MachineType::ZX48;
+  const bool is48 = is_48k_layout(t);
   if (is48) {
     // a 48K's RAM at &4000, &8000, &C000 is banks 5, 2, 0 in the 128's numbering
     std::ranges::copy(ram[0], s.banks[5]->begin());
-    if (t == MachineType::ZX48) {
+    if (t != MachineType::ZX16) {
       std::ranges::copy(ram[1], s.banks[2]->begin());
       std::ranges::copy(ram[2], s.banks[0]->begin());
     }
@@ -1044,6 +1066,8 @@ void SpectrumBase::capture_now(std::uint16_t pc) {
     s.ay_selected = static_cast<std::uint8_t>(ay_->selected_register());
   }
   s.border = static_cast<std::uint8_t>(ula_->border_color & 0x07);
+  s.timex_horizontal_select = horizontal_select();
+  s.timex_display_control = ula_->display_control;
   if (if1_ != nullptr) {
     s.if1_paged = if1_->paged();
   }
@@ -1160,6 +1184,9 @@ void SpectrumBase::sync_state(emu::StateArchive& ar) {
         ay2_->sync_state(ar);
         ar.sync("active", ay_active_);
       });
+    }
+    if (is_timex(config_.type)) {
+      sync_model_state(ar);
     }
     synth_.sync_state(ar);
     tape_->sync_state(ar);

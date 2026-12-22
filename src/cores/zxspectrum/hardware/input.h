@@ -16,7 +16,7 @@
 
 namespace vitrine::cores::zx {
 
-enum class JoystickType { Null, Kempston, SinclairLeft, SinclairRight, Cursor, Fuller };
+enum class JoystickType { Null, Kempston, SinclairLeft, SinclairRight, Cursor, Fuller, TimexLeft, TimexRight };
 
 // The 40-key matrix in its eight half-rows. Key names are ZXHawk's control names.
 class Keyboard {
@@ -118,11 +118,12 @@ private:
   std::array<int, 8> key_line_{255, 255, 255, 255, 255, 255, 255, 255};
 };
 
-// A joystick: Kempston and Fuller have their own ports; Sinclair and Cursor joysticks press keyboard keys.
+// A joystick: Kempston, Fuller and Timex (the 2068s' two ports) have their own ports; Sinclair and Cursor joysticks
+// press keyboard keys.
 class Joystick {
 public:
   // The Fuller Box's port &7F, as Fuse has it: up, down, left, right, fire on bits 0, 1, 2, 3, 7, active low (in the
-  // keyboard joysticks' button order: left, right, down, up, fire).
+  // keyboard joysticks' button order: left, right, down, up, fire). The Timex 2068s' ports use the same bits.
   static constexpr std::array<int, 5> kFullerMask{0x04, 0x08, 0x02, 0x01, 0x80};
 
   Joystick(JoystickType type, int player) : type_(type) {
@@ -145,6 +146,9 @@ public:
   }
 
   [[nodiscard]] JoystickType type() const { return type_; }
+  [[nodiscard]] bool fuller_bits() const {
+    return type_ == JoystickType::Fuller || type_ == JoystickType::TimexLeft || type_ == JoystickType::TimexRight;
+  }
   [[nodiscard]] const std::vector<std::string>& buttons() const { return buttons_; }
   [[nodiscard]] int line() const { return line_; }
 
@@ -152,7 +156,7 @@ public:
     if (type_ == JoystickType::Kempston) {
       return (line_ & (1 << button)) != 0;
     }
-    if (type_ == JoystickType::Fuller) {
+    if (fuller_bits()) {
       return (line_ & kFullerMask[button]) != 0;
     }
     return kb.key(Keyboard::matrix_index(keys_[button]));
@@ -162,7 +166,7 @@ public:
       line_ = pressed ? (line_ | (1 << button)) : (line_ & ~(1 << button));
       return;
     }
-    if (type_ == JoystickType::Fuller) {
+    if (fuller_bits()) {
       line_ = pressed ? (line_ | kFullerMask[button]) : (line_ & ~kFullerMask[button]);
       return;
     }
@@ -185,7 +189,7 @@ private:
   JoystickType type_;
   std::vector<std::string> buttons_;
   std::vector<std::string> keys_;
-  int line_ = 0;  // Kempston: bits 0-4; Fuller: its bits, set while pressed (the port reads them inverted)
+  int line_ = 0;  // Kempston: bits 0-4; Fuller and Timex: their bits, set while pressed (the port reads them inverted)
 };
 
 } // namespace vitrine::cores::zx

@@ -48,6 +48,7 @@ it is scheduled.
 | 41 | 2026-12-22 | **The game shelf.** Point Vitrine at folders of games and pick a game; the right machine, model and settings start with it. | Start small: folders, recognition for five or six popular machines, asking when unsure, and settings remembered per game. Its way in goes on the start screen ([start-screen.md](start-screen.md)). After 40. |
 | 42 | 2026-12-22 | **CRT-like motion.** Several screen refreshes per emulated frame with the beam simulated, so scrolling is sharp on fast displays; then HDR output. | The Blur Busters beam simulator is reported to be MIT (check before using it). Needs an off switch, a flicker warning and testing on real 120 Hz and faster displays. After 41. |
 | 43 | 2026-12-22 | **Instant response** (run-ahead). The machine works a frame or two ahead, so it answers sooner. | Quick states are there. Movies must record only the real frame; printing, MIDI and disk writes of discarded frames must not happen. The Amiga may be too heavy. After 42. |
+| 44 | 2026-12-22 | **Component metadata per model.** Every model lists its parts (processor, video and sound chips, memory, media), so the start screen's search finds machines by component: "6502" gives every machine with one. | Data in the core's contract beside the model setting, and in `vitrine-cli list-cores`. The search covers it, and the search hint promises 6502 again once it is in (today only what descriptions happen to mention would match). A test that every model of every core has its parts. New cores add theirs from then on. |
 
 ## Core open items (refreshed 2026-12-21, item 26)
 
@@ -109,12 +110,12 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | Super-80 | [super80.md](super80.md) §10 | Disks (the R and V's WD2793 and Z80DMA), the original's frame rate, a loader acceleration for other loaders |
 | Thomson | [thomson.md](thomson.md) Open items | Light-pen games untested, the on-screen keyboards' spacing, the Quick Disk and CD 90-015, the nanoréseau, speech, MIDI and RS-232, raw-track and FM disks, the 2 MiB Goldorak cartridge |
 | TI-99/4A | [ti99.md](ti99.md) Decisions and open items | DIV timing, GROM READY, FD1771 command details, RPK banks, the CorComp card |
-| TRS-80 | [trs80.md](trs80.md) Open items | `crt_monitor`, printer and UART, Model 4, lower-case modification |
+| TRS-80 | [trs80.md](trs80.md) Open items | `crt_monitor`, printer and UART, the Model 4's hard disk, lower-case modification |
 | TRS-80 MC-10 / Alice | [mc10.md](mc10.md) §11 | The MCX-128, printers and the serial port, a TV decode, Alice `.k7` variants, leader acceleration, SCI timing |
 | Videoton TVC | [tvc.md](tvc.md) Status | HBF disks untested (no image), loader acceleration, the joysticks' wiring unverified, the tone generator, the cassette leader's frequency |
 | Philips VG5000 | [vg5000.md](vg5000.md) Open items | Printer service and setting, EF9345 8x80 and 40-column variable modes and KRC commands |
 | VIC-20 | [vic20.md](vic20.md) §10 | VIA CB1 shift modes, Tokra's $9000 test, banked cartridge menus, user port and RS-232, blanking timings |
 | Sharp X1 | [x1.md](x1.md) References and open items | XZR's intro Kanji look doubled and Gandhara's title texture shows "8" characters (both now boot: XZR from the SCP, Gandhara with MAME's Disk B); PCG timing and raster effects, byte-level DMA, the SIO with no peer, CAS playback unverified, D88 FM/HD and joined volumes; the CZ-8BS1 FM board out of scope |
 | ZX80 | [zx80.md](zx80.md) §9 | Loader acceleration, hi-res tricks, ZX Printer, MicroAce, 8K-ROM keyboard, border widths |
-| ZX81 | [zx81.md](zx81.md) Open items | ZXpand (Larken LDOS is built; no original Larken images), hi-res modes, ZX Printer, Chroma 81, QS sound, Lambda and other clones |
+| ZX81 | [zx81.md](zx81.md) Open items | ZXpand (Larken LDOS is built; no original Larken images), hi-res modes, ZX Printer, Chroma 81, QS sound, other clones than the Lambda 8300 |
 | ZX Spectrum | [plusd.md](plusd.md), [interface1.md](interface1.md), [ferranti-ula.md](ferranti-ula.md) and the other ZX docs | Each peripheral's doc has its status. ULA snow, gate traces and Membrain are in [ferranti-ula.md](ferranti-ula.md) |

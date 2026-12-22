@@ -23,7 +23,8 @@ namespace vitrine::cores::trs80 {
 // the emulation is counted in the machine's CPU cycles.
 class Disk final : public devices::FdcHost {
 public:
-  enum class Machine { ModelI, ModelIII };
+  // (the Model 4's is the Model III's controller, its drives double sided as the 4D's were)
+  enum class Machine { ModelI, ModelIII, Model4 };
 
   Disk(Machine machine, std::int64_t cpu_hz);
 

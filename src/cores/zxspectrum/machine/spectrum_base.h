@@ -14,6 +14,7 @@
 #include "cores/zxspectrum/hardware/currah.h"
 #include "cores/zxspectrum/hardware/zx_printer.h"
 #include "cores/zxspectrum/hardware/zxc_cartridge.h"
+#include "cores/zxspectrum/hardware/timex_dock.h"
 #include "cores/zxspectrum/hardware/multiface.h"
 #include "cores/zxspectrum/hardware/mgt_interfaces.h"
 #include "cores/zxspectrum/machine/ula.h"
@@ -218,7 +219,7 @@ public:
   virtual void soft_reset();
   // What the Reset and Power buttons do before ZXHawk's resets: the Z80's /RESET, and the latches
   // and the disk controller wired to the same line. Power-on (construction) does not need it.
-  void reset_line();
+  virtual void reset_line();
 
   // ---- memory (ZXHawk's names in comments) ----
   [[nodiscard]] std::uint8_t read_memory_mapped(std::uint16_t addr) {  // ReadMemoryMapped
@@ -329,11 +330,18 @@ public:
   [[nodiscard]] bool capture_ready() const { return capture_ready_; }
   bool copy_capture(Snapshot& out);
   void capture_now(std::uint16_t pc);
+  // The Timex machines' own (machine/timex.h): the cartridge connector, or nullptr on a machine without one; port &F4;
+  // both ports as a snapshot has them; and what only they have in their state.
+  [[nodiscard]] virtual TimexDock* dock() { return nullptr; }
+  [[nodiscard]] virtual std::uint8_t horizontal_select() const { return 0; }
+  virtual void restore_timex(std::uint8_t /*horizontal_select*/, std::uint8_t /*display_control*/) {}
+  virtual void sync_model_state(emu::StateArchive& /*ar*/) {}
   bool capture_pending_ = false;
   bool capture_anywhere_ = false;  // an RZX recording's start: in ROM too
 
   // ---- flash loading (hardware/flash_load.h) and loader acceleration (hardware/loader_accel.h) ----
   bool flash_load_ = false;
+  std::uint16_t flash_trap_ = 0x056B;  // LD-BYTES's first RET NZ (the 2068s' is in their EXROM)
   bool accel_pending_ = false;  // an edge taken: at the next fetch, the loader's loop is left
   void apply_accel() {
     accel_pending_ = false;
@@ -706,9 +714,9 @@ inline void CpuLink::OnExecFetch(std::uint16_t a) {
     m->apply_accel();
     return;
   }
-  // flash loading: LD-BYTES's first RET NZ (a load moves PC on to the RET at &05E2, fetched next);
+  // flash loading: LD-BYTES's first RET NZ (a load moves PC on to the RET its edge finder ends with, fetched next);
   // not while an RZX recording plays or records, whose fetch counts it would upset
-  if (a == 0x056B && m->flash_load_ && m->rzx_mode == SpectrumBase::RzxMode::Off) [[unlikely]] {
+  if (a == m->flash_trap_ && m->flash_load_ && m->rzx_mode == SpectrumBase::RzxMode::Off) [[unlikely]] {
     flash_load(*m);
     return;
   }

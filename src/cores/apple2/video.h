@@ -66,12 +66,13 @@ public:
   }
 
   void cell(unsigned line, unsigned column, std::uint8_t main, std::uint8_t aux, bool text, bool hires, bool wide,
-            bool alternate, bool later, bool flash, std::span<const std::uint8_t> font) {
+            bool alternate, bool later, bool flash, std::span<const std::uint8_t> font, bool all_codes = false) {
     const auto start = (line + kTop) * kWidth + column * 14 + kLeft;
     if (text) {
       const auto glyph = [&](std::uint8_t code) {
         if (!later) {
-          const auto bits = font[(code & 63) * 8u + (line & 7)];
+          // The Pravetz's generator has a character for every code; the II's repeats its 64.
+          const auto bits = font[(all_codes ? code : code & 63) * 8u + (line & 7)];
           return (code < 0x40 || (code < 0x80 && flash)) ? bits ^ 127 : bits;
         }
         unsigned index = code;

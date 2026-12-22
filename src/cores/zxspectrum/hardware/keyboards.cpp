@@ -275,10 +275,78 @@ std::vector<KeyboardRow> keys58(KeyboardModel k) {
   };
 }
 
+// ---- the Timex machines: 42 typewriter keys, from photographs of a TS2068 and a TC2048 ----
+
+// On the case above a key, the colour (number keys) and the shifted function or extended word; on the key, its
+// character, its keyword and, white on a black strip, its symbol; on the case below it, the other extended word.
+KeyCap timex_key(const Rubber& r, int graphic_index, bool is_2068) {
+  std::vector<KeyLegend> l;
+  if (r.above2 != nullptr && r.above != nullptr) {
+    l.push_back(text(Place::Above, r.above, r.above_color));
+  }
+  l.push_back(text(Place::Above, r.above2 != nullptr ? r.above2 : r.above));
+  l.push_back(text(Place::Main, r.key));
+  if (graphic_index >= 0) {
+    l.push_back(graphic(Place::TopRight, kGraphic[graphic_index]));
+  }
+  if (r.keyword != nullptr) {
+    // (two are shortened to fit)
+    const std::string_view word = r.keyword;
+    l.push_back(text(Place::Middle, word == "RETURN" ? "RETRN" : word == "BORDER" ? "BORDR" : r.keyword));
+  }
+  l.push_back(text(Place::BottomRight, r.symbol));
+  std::string below = r.below;
+  if (is_2068) {
+    // the 2068's own BASIC words, where the Spectrum has characters
+    switch (r.key[0]) {
+    case 'P': below = "RESET"; break;
+    case 'A': below = "FREE"; break;
+    case 'S': below = "STICK"; break;
+    case 'F': below = "ON ERR"; break;
+    case 'G': below = "SOUND"; break;
+    default: break;
+    }
+  }
+  l.push_back(text(Place::Below, std::move(below)));
+  return key(r.key, std::move(l));
+}
+
+std::vector<KeyboardRow> timex(bool is_2068) {
+  const auto word = [](const char* control, const char* label, float width, bool sticky) {
+    return key(control, {text(Place::Main, label)}, width, sticky);
+  };
+  KeyboardRow numbers;
+  for (int i = 0; i < 10; ++i) {
+    numbers.keys.push_back(timex_key(kRubberNumbers[i], i < 8 ? i : -1, is_2068));
+  }
+  KeyboardRow q{{}, 0.5f};
+  KeyboardRow a{{}, 0.75f};
+  KeyboardRow z;
+  z.keys.push_back(word("Caps Shift", "CAPS SHIFT", 1.25f, true));
+  for (const auto& r : kRubberLetters) {
+    const char c = r.key[0];
+    auto& row = std::string_view("QWERTYUIOP").find(c) != std::string_view::npos  ? q
+                : std::string_view("ASDFGHJKL").find(c) != std::string_view::npos ? a
+                                                                                  : z;
+    row.keys.push_back(timex_key(r, -1, is_2068));
+  }
+  a.keys.push_back(word("Return", "ENTER", 1.75f, false));
+  z.keys.push_back(word("Symbol Shift", "SYMBL SHIFT", 1.0f, true));
+  z.keys.push_back(word("Break", "BREAK", 1.0f, false));
+  z.keys.push_back(word("Caps Shift", "CAPS SHIFT", 1.25f, true));
+  KeyboardRow space{{word("Space", "", 7.0f, false)}, 2.25f};
+  return {numbers, q, a, z, space};
+}
+
 } // namespace
 
 std::vector<emu::KeyboardRow> keyboard_rows(KeyboardModel keyboard) {
-  return keyboard == KeyboardModel::Rubber48 ? rubber48() : keys58(keyboard);
+  switch (keyboard) {
+  case KeyboardModel::Rubber48: return rubber48();
+  case KeyboardModel::Timex2068: return timex(true);
+  case KeyboardModel::Timex2048: return timex(false);
+  default: return keys58(keyboard);
+  }
 }
 
 std::string_view keyboard_shape(KeyboardModel keyboard) {
@@ -287,6 +355,8 @@ std::string_view keyboard_shape(KeyboardModel keyboard) {
   case KeyboardModel::Plus: return "zx-plus";
   case KeyboardModel::Plus2: return "zx-plus2";
   case KeyboardModel::Plus3: return "zx-plus3";
+  case KeyboardModel::Timex2068: return "timex-2068";
+  case KeyboardModel::Timex2048: return "timex-2048";
   }
   return {};
 }

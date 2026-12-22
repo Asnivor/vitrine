@@ -37,6 +37,9 @@ constexpr std::uint8_t kMzSync = 0x16;
 constexpr std::uint8_t kMzMark = 0xA5;
 constexpr std::size_t kMzLeadGap = 4'825;
 constexpr std::size_t kMzBlockGap = 2'800;
+// An image of many blocks has shorter gaps so that they all fit. The MZ-1E14's ROM lets 110 ms (1,396 bytes) go by
+// after a block before it hunts for the next one's sync, so they can't be shorter than that.
+constexpr std::size_t kMzShortestGap = 1'500;
 
 std::uint32_t le32(std::span<const std::uint8_t> data, std::size_t at) {
   return static_cast<std::uint32_t>(data[at]) | (static_cast<std::uint32_t>(data[at + 1]) << 8) |
@@ -155,13 +158,13 @@ std::optional<QuickDiskImage> read_qdf(std::span<const std::uint8_t> data) {
 // the others a type byte, a little-endian length and that many bytes. After the last block the file runs on with
 // the unused disk's filler; the last block may also lack its "CRC".
 std::optional<QuickDiskImage> read_mzq(std::span<const std::uint8_t> data) {
-  std::vector<std::uint8_t> window(kMzLeadGap, 0);
+  std::vector<std::vector<std::uint8_t>> recorded;
+  std::size_t recorded_bytes = 0;
   std::size_t at = 0;
   bool first = true;
-  int blocks = 0;
   while (at + 4 <= data.size()) {
     if (data[at] != 0x00 || data[at + 1] != kMzSync || data[at + 2] != kMzSync || data[at + 3] != kMzMark) {
-      if (blocks > 0) {
+      if (!recorded.empty()) {
         break;  // the rest of the file is the unused disk's filler (&55 &AA...)
       }
       return std::nullopt;
@@ -182,26 +185,30 @@ std::optional<QuickDiskImage> read_mzq(std::span<const std::uint8_t> data) {
     // Each block ends in the text "CRC"; the last may not, its file running on with padding instead.
     const bool trailer = start + length + 3 <= data.size() && data[start + length] == 'C' &&
                          data[start + length + 1] == 'R' && data[start + length + 2] == 'C';
-    std::vector<std::uint8_t> block;
-    block.push_back(kMzMark);
+    std::vector<std::uint8_t> block{kMzMark};
     block.insert(block.end(), data.begin() + static_cast<std::ptrdiff_t>(start),
                  data.begin() + static_cast<std::ptrdiff_t>(start + length));
     const std::uint16_t crc = quick_disk_crc(block);
-    window.insert(window.end(), 8, kMzSync);
-    window.insert(window.end(), block.begin(), block.end());
-    window.push_back(static_cast<std::uint8_t>(crc));
-    window.push_back(static_cast<std::uint8_t>(crc >> 8));
-    window.insert(window.end(), 6, kMzSync);
-    window.insert(window.end(), kMzBlockGap, 0);
+    block.insert(block.begin(), 8, kMzSync);
+    block.push_back(static_cast<std::uint8_t>(crc));
+    block.push_back(static_cast<std::uint8_t>(crc >> 8));
+    block.insert(block.end(), 6, kMzSync);
+    recorded_bytes += block.size();
+    recorded.push_back(std::move(block));
     at = start + length + (trailer ? 3 : 0);
     first = false;
-    ++blocks;
     if (!trailer) {
       break;
     }
   }
-  if (blocks == 0 || window.size() > kQdfDataBytes) {
+  if (recorded.empty() || kMzLeadGap + recorded_bytes + kMzShortestGap * recorded.size() > kQdfDataBytes) {
     return std::nullopt;
+  }
+  const std::size_t gap = std::min(kMzBlockGap, (kQdfDataBytes - kMzLeadGap - recorded_bytes) / recorded.size());
+  std::vector<std::uint8_t> window(kMzLeadGap, 0);
+  for (const auto& block : recorded) {
+    window.insert(window.end(), block.begin(), block.end());
+    window.insert(window.end(), gap, 0);
   }
   window.resize(kQdfDataBytes, 0);
   return window_image(window, QuickDiskImage::Format::kMzq);
