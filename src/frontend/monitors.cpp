@@ -83,6 +83,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     const auto& model = sync.get_string("model");
     return find_bezel(model == "se" ? "macse" : model == "plus" ? "macplus" : "macintosh");
   }
+  if (core == "apple2gs") {
+    return find_bezel("applergb"); // the AppleColor RGB Monitor sold with it
+  }
   if (core == "ql") {
     return find_bezel("cub"); // Microvitec made the QL its own version of the Cub, the 1451/DQ3
   }

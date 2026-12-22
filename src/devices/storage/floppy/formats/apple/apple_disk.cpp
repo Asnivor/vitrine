@@ -3,6 +3,9 @@
 
 #include "devices/storage/floppy/formats/apple/apple_disk.h"
 
+#include "devices/storage/floppy/formats/apple/sony_gcr.h"
+#include "devices/storage/floppy/formats/apple/two_img.h"
+
 #include <algorithm>
 #include <stdexcept>
 
@@ -181,108 +184,218 @@ std::uint32_t read_le(std::span<const Byte> data, std::size_t start, unsigned co
   return value;
 }
 
+std::uint32_t read_be(std::span<const Byte> data, std::size_t start) {
+  std::uint32_t value = 0;
+  for (std::size_t i = 0; i < 4; ++i) {
+    value = (value << 8) | data[start + i];
+  }
+  return value;
+}
+
+// DiskCopy 4.2 puts an 84-byte header in front of the sectors: the disk's name, then the lengths of the data and of the
+// tags that follow it, and their checksums.
+constexpr std::size_t kDiskCopyHeader = 84;
+constexpr std::size_t kSonyBlocks = 800;
+
+// Its data checksum adds each big-endian word and rotates the sum right by one. `file` starts at the header.
+void write_disk_copy_checksum(std::span<Byte> file) {
+  const std::size_t length = read_be(file, 64);
+  std::uint32_t sum = 0;
+  for (std::size_t at = kDiskCopyHeader; at < kDiskCopyHeader + length; at += 2) {
+    sum += (static_cast<std::uint32_t>(file[at]) << 8) | file[at + 1];
+    sum = (sum >> 1) | (sum << 31);
+  }
+  for (std::size_t i = 0; i < 4; ++i) {
+    file[72 + i] = static_cast<Byte>(sum >> (24 - 8 * i));
+  }
+}
+
 } // namespace
 
-Image Image::load(std::span<const Byte> data, std::string_view extension) {
+Image Image::load(std::span<const Byte> data, std::string_view extension, Medium medium) {
   Image image;
+  image.medium_ = medium;
   image.extension_ = extension;
+  image.encoding_ = extension;
   image.original_.assign(data.begin(), data.end());
   image.map_.fill(255);
+  auto contents = data;
+  if (extension == "2mg" || extension == "2img") {
+    const auto header = TwoImg::parse(data);
+    if (!header) {
+      throw std::runtime_error("Not a 2MG image");
+    }
+    static constexpr std::array<std::string_view, 3> kOrders{"do", "po", "nib"};
+    image.encoding_ = kOrders[static_cast<std::size_t>(header->order)];
+    image.protected_ = header->write_protected;
+    image.data_start_ = header->start;
+    contents = data.subspan(header->start, header->length);
+  }
   if (extension == "woz") {
-    if (data.size() < 12 ||
-        (std::string_view(reinterpret_cast<const char*>(data.data()), 4) != "WOZ1" &&
-         std::string_view(reinterpret_cast<const char*>(data.data()), 4) != "WOZ2") ||
-        read_le(data, 4, 4) != 0x0a0d0aff) {
-      throw std::runtime_error("Invalid WOZ header");
-    }
-    const auto crc = read_le(data, 8, 4);
-    if (crc != 0 && crc != woz_crc(data.subspan(12)))
-      throw std::runtime_error("WOZ checksum mismatch");
-    const bool version2 = data[3] == '2';
-    std::span<const Byte> info, map, tracks;
-    for (std::size_t offset = 12; offset < data.size();) {
-      const auto size = read_le(data, offset + 4, 4);
-      const auto id = std::string_view(reinterpret_cast<const char*>(data.data() + offset), 4);
-      offset += 8;
-      if (size > data.size() - offset)
-        throw std::runtime_error("Truncated WOZ chunk");
-      if (id == "INFO")
-        info = data.subspan(offset, size);
-      if (id == "TMAP")
-        map = data.subspan(offset, size);
-      if (id == "TRKS")
-        tracks = data.subspan(offset, size);
-      if (id == "FLUX")
-        throw std::runtime_error("WOZ flux timing tracks are unsupported");
-      offset += size;
-    }
-    if (info.size() < 60 || info[1] != 1 || map.size() != image.map_.size() || tracks.empty()) {
-      throw std::runtime_error("WOZ image requires 5.25-inch media and INFO, TMAP and TRKS chunks");
-    }
-    std::copy(map.begin(), map.end(), image.map_.begin());
-    image.protected_ = info[2] != 0;
-    image.bit_time_ = version2 && info[39] != 0 ? info[39] : 32;
-    image.tracks_.resize(160);
-    image.woz_offsets_.resize(160);
-    for (unsigned q = 0; q < map.size(); ++q) {
-      const unsigned index = map[q];
-      if (index == 255)
-        continue;
-      if (index >= image.tracks_.size())
-        throw std::runtime_error("WOZ TMAP index out of range");
-      image.cylinders_ = std::max(image.cylinders_, q / 4 + 1);
-      auto& track = image.tracks_[index];
-      if (track.cells != 0)
-        continue;
-      if (version2) {
-        const auto block = read_le(tracks, index * 8, 2);
-        const auto block_count = read_le(tracks, index * 8 + 2, 2);
-        track.cells = read_le(tracks, index * 8 + 4, 4);
-        const auto first = block * 512;
-        const auto length = block_count * 512;
-        if (block < 3 || first > data.size() || length > data.size() - first || track.cells == 0 ||
-            track.cells > length * 8) {
-          throw std::runtime_error("Invalid WOZ2 track");
-        }
-        const auto part = data.subspan(first, (track.cells + 7) / 8);
-        track.bytes.assign(part.begin(), part.end());
-        image.woz_offsets_[index] = first;
-      } else {
-        const auto first = index * 6656;
-        const auto length = read_le(tracks, first + 6646, 2);
-        track.cells = read_le(tracks, first + 6648, 2);
-        if (length > 6646 || track.cells == 0 || track.cells > length * 8) {
-          throw std::runtime_error("Invalid WOZ1 track");
-        }
-        const auto part = tracks.subspan(first, length);
-        track.bytes.assign(part.begin(), part.end());
-        image.woz_offsets_[index] = static_cast<std::size_t>(part.data() - data.data());
-      }
-    }
+    image.load_woz(data);
+  } else if (medium == Medium::Inch35) {
+    image.load_35(contents);
   } else {
-    const bool nib = extension == "nib";
-    const auto order = sector_order(extension);
-    const auto size = nib ? kNibTrack : static_cast<unsigned>(order.size()) * kSector;
-    if ((!nib && extension != "dsk" && extension != "do" && extension != "po" && extension != "laser2001") ||
-        data.size() % size != 0 ||
-        data.size() / size < 35 || data.size() / size > 40) {
-      throw std::runtime_error("Expected a 35–40 track Apple 16-sector or NIB image");
-    }
-    image.cylinders_ = static_cast<unsigned>(data.size() / size);
-    for (unsigned i = 0; i < image.cylinders_; ++i) {
-      const auto raw = data.subspan(i * size, size);
-      if (nib) {
-        image.tracks_.push_back({{raw.begin(), raw.end()}, size * 8});
-      } else {
-        image.tracks_.push_back(encode_track(raw, i, order));
-      }
-      for (unsigned q = i * 4; q < std::min((i + 1) * 4, 160u); ++q) {
-        image.map_[q] = static_cast<Byte>(q % 4 == 3 && i + 1 < image.cylinders_ ? i + 1 : i);
-      }
-    }
+    image.load_sectors(contents);
   }
   image.dirty_.resize(image.tracks_.size());
   return image;
+}
+
+void Image::load_woz(std::span<const Byte> data) {
+  if (data.size() < 12 ||
+      (std::string_view(reinterpret_cast<const char*>(data.data()), 4) != "WOZ1" &&
+       std::string_view(reinterpret_cast<const char*>(data.data()), 4) != "WOZ2") ||
+      read_le(data, 4, 4) != 0x0a0d0aff) {
+    throw std::runtime_error("Invalid WOZ header");
+  }
+  const auto crc = read_le(data, 8, 4);
+  if (crc != 0 && crc != woz_crc(data.subspan(12)))
+    throw std::runtime_error("WOZ checksum mismatch");
+  const bool version2 = data[3] == '2';
+  std::span<const Byte> info, map, tracks;
+  for (std::size_t offset = 12; offset < data.size();) {
+    const auto size = read_le(data, offset + 4, 4);
+    const auto id = std::string_view(reinterpret_cast<const char*>(data.data() + offset), 4);
+    offset += 8;
+    if (size > data.size() - offset)
+      throw std::runtime_error("Truncated WOZ chunk");
+    if (id == "INFO")
+      info = data.subspan(offset, size);
+    if (id == "TMAP")
+      map = data.subspan(offset, size);
+    if (id == "TRKS")
+      tracks = data.subspan(offset, size);
+    if (id == "FLUX")
+      throw std::runtime_error("WOZ flux timing tracks are unsupported");
+    offset += size;
+  }
+  if (info.size() < 60 || map.size() != map_.size() || tracks.empty()) {
+    throw std::runtime_error("WOZ image requires INFO, TMAP and TRKS chunks");
+  }
+  const bool small = medium_ == Medium::Inch35;
+  if (info[1] != (small ? 2 : 1)) {
+    throw std::runtime_error(small ? "WOZ image requires 3.5-inch media" : "WOZ image requires 5.25-inch media");
+  }
+  sides_ = small && info[37] == 2 ? 2 : 1;
+  std::copy(map.begin(), map.end(), map_.begin());
+  protected_ = info[2] != 0;
+  bit_time_ = version2 && info[39] != 0 ? info[39] : (small ? 16 : 32);
+  tracks_.resize(160);
+  woz_offsets_.resize(160);
+  for (unsigned q = 0; q < map.size(); ++q) {
+    const unsigned index = map[q];
+    if (index == 255)
+      continue;
+    if (index >= tracks_.size())
+      throw std::runtime_error("WOZ TMAP index out of range");
+    cylinders_ = std::max(cylinders_, q / (small ? 2 : 4) + 1);
+    auto& track = tracks_[index];
+    if (track.cells != 0)
+      continue;
+    if (version2) {
+      const auto block = read_le(tracks, index * 8, 2);
+      const auto block_count = read_le(tracks, index * 8 + 2, 2);
+      track.cells = read_le(tracks, index * 8 + 4, 4);
+      const auto first = block * 512;
+      const auto length = block_count * 512;
+      if (block < 3 || first > data.size() || length > data.size() - first || track.cells == 0 ||
+          track.cells > length * 8) {
+        throw std::runtime_error("Invalid WOZ2 track");
+      }
+      const auto part = data.subspan(first, (track.cells + 7) / 8);
+      track.bytes.assign(part.begin(), part.end());
+      woz_offsets_[index] = first;
+    } else {
+      const auto first = index * 6656;
+      const auto length = read_le(tracks, first + 6646, 2);
+      track.cells = read_le(tracks, first + 6648, 2);
+      if (length > 6646 || track.cells == 0 || track.cells > length * 8) {
+        throw std::runtime_error("Invalid WOZ1 track");
+      }
+      const auto part = tracks.subspan(first, length);
+      track.bytes.assign(part.begin(), part.end());
+      woz_offsets_[index] = static_cast<std::size_t>(part.data() - data.data());
+    }
+  }
+}
+
+void Image::load_sectors(std::span<const Byte> data) {
+  const bool nib = encoding_ == "nib";
+  const auto order = sector_order(encoding_);
+  const auto size = nib ? kNibTrack : static_cast<unsigned>(order.size()) * kSector;
+  const bool known = nib || encoding_ == "dsk" || encoding_ == "do" || encoding_ == "po" || encoding_ == "laser2001";
+  if (!known || data.size() % size != 0 || data.size() / size < 35 || data.size() / size > 40) {
+    throw std::runtime_error("Expected a 35–40 track Apple 16-sector or NIB image");
+  }
+  cylinders_ = static_cast<unsigned>(data.size() / size);
+  for (unsigned i = 0; i < cylinders_; ++i) {
+    tracks_.push_back(encode(i));
+    for (unsigned q = i * 4; q < std::min((i + 1) * 4, 160u); ++q) {
+      map_[q] = static_cast<Byte>(q % 4 == 3 && i + 1 < cylinders_ ? i + 1 : i);
+    }
+  }
+}
+
+void Image::load_35(std::span<const Byte> data) {
+  constexpr std::size_t kSide = kSonyBlocks * kSonySectorSize;
+  if (data.size() > kDiskCopyHeader && data[82] == 1 && data[83] == 0 && data[0] < 64) {
+    const std::size_t length = read_be(data, 64);
+    if ((length == kSide || length == kSide * 2) && length <= data.size() - kDiskCopyHeader) {
+      data_start_ += kDiskCopyHeader;
+      data = data.subspan(kDiskCopyHeader, length);
+      disk_copy_ = true;
+    }
+  }
+  if (data.size() != kSide && data.size() != kSide * 2) {
+    throw std::runtime_error("Expected a 400K or 800K image of a 3.5-inch disk");
+  }
+  encoding_ = "sony";
+  bit_time_ = 16;
+  cylinders_ = kSonyCylinders;
+  sides_ = data.size() == kSide ? 1 : 2;
+  for (unsigned index = 0; index < cylinders_ * sides_; ++index) {
+    tracks_.push_back(encode(index));
+    map_[sides_ == 1 ? index * 2 : index] = static_cast<Byte>(index);
+  }
+}
+
+std::span<const Byte> Image::track_data(std::size_t index) const {
+  const auto data = std::span(original_).subspan(data_start_);
+  if (encoding_ == "sony") {
+    const auto cylinder = static_cast<unsigned>(index / sides_);
+    const auto side = static_cast<unsigned>(index % sides_);
+    return data.subspan(std::size_t{sony_first_block(cylinder, side, sides_)} * kSonySectorSize,
+                        std::size_t{sony_sectors(cylinder)} * kSonySectorSize);
+  }
+  const std::size_t size = encoding_ == "nib" ? kNibTrack : sector_order(encoding_).size() * kSector;
+  return data.subspan(index * size, size);
+}
+
+Track Image::encode(std::size_t index) const {
+  const auto data = track_data(index);
+  if (encoding_ == "sony") {
+    return encode_sony_track(data, static_cast<unsigned>(index / sides_), static_cast<unsigned>(index % sides_), sides_);
+  }
+  if (encoding_ == "nib") {
+    return {{data.begin(), data.end()}, static_cast<std::uint32_t>(data.size() * 8)};
+  }
+  return encode_track(data, static_cast<unsigned>(index), sector_order(encoding_));
+}
+
+bool Image::decode(std::size_t index, std::span<Byte> file) const {
+  const auto place = track_data(index);
+  const auto target = file.subspan(static_cast<std::size_t>(place.data() - original_.data()), place.size());
+  if (encoding_ == "sony") {
+    return decode_sony_track(tracks_[index], target, static_cast<unsigned>(index / sides_),
+                             static_cast<unsigned>(index % sides_));
+  }
+  if (encoding_ == "nib") {
+    std::copy(tracks_[index].bytes.begin(), tracks_[index].bytes.end(), target.begin());
+    return true;
+  }
+  const auto order = sector_order(encoding_);
+  return decode_track(tracks_[index], target, static_cast<unsigned>(index), order) == (1u << order.size()) - 1;
 }
 
 std::optional<std::size_t> Image::track_number(unsigned quarter_track) const {
@@ -317,17 +430,13 @@ std::optional<std::vector<Byte>> Image::export_image() const {
       continue;
     if (extension_ == "woz") {
       std::copy(tracks_[i].bytes.begin(), tracks_[i].bytes.end(), result.begin() + woz_offsets_[i]);
-    } else if (extension_ == "nib") {
-      std::copy(tracks_[i].bytes.begin(), tracks_[i].bytes.end(), result.begin() + i * kNibTrack);
-    } else {
-      const auto order = sector_order(extension_);
-      const auto size = order.size() * kSector;
-      const auto dest = std::span(result).subspan(i * size, size);
-      if (decode_track(tracks_[i], dest, i, order) != (1u << order.size()) - 1) {
-        // A sector image cannot represent an incomplete format or a missing sector.
-        return std::nullopt;
-      }
+    } else if (!decode(i, result)) {
+      // A sector image cannot represent an incomplete format or a missing sector.
+      return std::nullopt;
     }
+  }
+  if (disk_copy_) {
+    write_disk_copy_checksum(std::span(result).subspan(data_start_ - kDiskCopyHeader));
   }
   if (extension_ == "woz") {
     const auto crc = woz_crc(std::span(result).subspan(12));
@@ -344,13 +453,10 @@ void Image::sync_state(emu::StateArchive& archive) {
     archive.sync("Dirty", dirty);
     if (archive.is_reading() && dirty_[i] && !dirty) {
       auto& track = tracks_[i];
-      if (extension_ == "woz" || extension_ == "nib") {
-        const auto offset = extension_ == "woz" ? woz_offsets_[i] : i * kNibTrack;
-        std::copy_n(original_.begin() + offset, track.bytes.size(), track.bytes.begin());
+      if (extension_ == "woz") {
+        std::copy_n(original_.begin() + woz_offsets_[i], track.bytes.size(), track.bytes.begin());
       } else {
-        const auto order = sector_order(extension_);
-        const auto size = order.size() * kSector;
-        track = encode_track(std::span(original_).subspan(i * size, size), i, order);
+        track = encode(i);
       }
     }
     dirty_[i] = dirty;

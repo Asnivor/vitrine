@@ -25,6 +25,10 @@ add_library(vitrine_devices STATIC
   cpu/m6502/m6502_disassembler.cpp
   cpu/m6502/m6502_disassembler.h
   cpu/m6502/m6502_nmos.inl
+  cpu/w65816/w65816.h
+  cpu/w65816/w65816.inl
+  cpu/w65816/w65816_disassembler.cpp
+  cpu/w65816/w65816_disassembler.h
   cpu/tms9900/tms9900.cpp
   cpu/tms9900/tms9900.h
   cpu/tms9900/execute.inl
@@ -317,7 +321,33 @@ target_sources(vitrine_devices PRIVATE
   storage/floppy/controllers/disk2/disk2.cpp
   storage/floppy/controllers/disk2/disk2.h
   storage/floppy/formats/apple/apple_disk.cpp
-  storage/floppy/formats/apple/apple_disk.h)
+  storage/floppy/formats/apple/apple_disk.h
+  storage/floppy/formats/apple/sony_gcr.cpp
+  storage/floppy/formats/apple/sony_gcr.h
+  storage/floppy/formats/apple/two_img.cpp
+  storage/floppy/formats/apple/two_img.h)
+
+# The Apple IIGS's own chips: its sound chip, the keyboard's microcontroller, the clock, the serial ports, and the IWM
+# with Apple's drives.
+target_sources(vitrine_devices PRIVATE
+  cpu/m740/m50740.h
+  cpu/m740/m50740.inl
+  cpu/m740/m740.h
+  cpu/m740/m740.inl
+  io/adb_gs/adb_gs_device.cpp
+  io/adb_gs/adb_gs_device.h
+  io/apple_rtc/apple_rtc.cpp
+  io/apple_rtc/apple_rtc.h
+  io/z8530gs/z8530gs.cpp
+  io/z8530gs/z8530gs.h
+  sound/es5503/es5503.cpp
+  sound/es5503/es5503.h
+  storage/floppy/controllers/iwm_gs/iwm_gs.h
+  storage/floppy/controllers/iwm_gs/iwm_gs.inl
+  storage/floppy/drives/apple/apple_drives.cpp
+  storage/floppy/drives/apple/apple_drives.h
+  storage/floppy/drives/apple/cell_head.cpp
+  storage/floppy/drives/apple/cell_head.h)
 
 # The VIC-20's chip: the 6560/6561 VIC (its picture, sound, light pen and pots).
 target_sources(vitrine_devices PRIVATE
@@ -473,6 +503,14 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6502/tests/m6502_program_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6502/tests/m6510_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6502/tests/m6509_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/w65816/tests/w65816_program_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/w65816/tests/w65816_single_step_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m740/tests/m740_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/adb_gs/tests/adb_gs_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/apple_rtc/tests/apple_rtc_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/z8530gs/tests/z8530gs_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/es5503/tests/es5503_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/iwm_gs/tests/iwm_gs_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/mos6525/tests/mos6525_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/via6522/tests/via6522_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/mc6821/tests/mc6821_tests.cpp

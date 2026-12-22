@@ -8,6 +8,8 @@ Shared input, output and bus-controller devices.
 |---|---|
 | `adb/` | The Apple Desktop Bus: mouse, keyboard and the Macintosh's transceiver |
 | `adc0844/` | ADC0844 analogue-to-digital converter |
+| `adb_gs/` | Apple Desktop Bus keyboard and mouse at the level of the wire, as the Apple IIGS uses them (to be joined with `adb/`) |
+| `apple_rtc/` | Apple 343-0042 clock and battery RAM |
 | `cia6526/` | MOS 6526/8521 complex interface adapter |
 | `hd63450/` | Hitachi HD63450 (MC68450) DMA controller |
 | `i8042/` | Intel 8042 as the PC AT's keyboard controller, and the keyboard |
@@ -32,3 +34,4 @@ Shared input, output and bus-controller devices.
 | `z80sio/` | Z80 SIO synchronous serial interface |
 | `z8530/` | Zilog Z8530 serial communications controller |
 | `z8530mac/` | Zilog Z8530 serial controller, as a Macintosh uses it (to be joined with the X68000's) |
+| `z8530gs/` | Zilog Z8530 SCC, asynchronous modes |

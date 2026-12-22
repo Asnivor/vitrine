@@ -1599,6 +1599,20 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
 .osk.apple2 .osk-key.modifier, .osk.apple2e .osk-key.modifier { background-color: #75624c; }
 .osk.apple2 .osk-key.down, .osk.apple2e .osk-key.down { background-color: #355e9a; border-color: #8aa6de; }
 
+/* The Apple IIGS's ADB keyboard (cores/apple2gs/keyboard.cpp): platinum, every key the same colour with small dark
+   legends, the words lower case. */
+.osk.apple2gs { background-color: #c9c5b8f2; border-color: #a5a194; }
+.osk.apple2gs .osk-row { height: 46dp; }
+.osk.apple2gs .osk-key {
+  height: 42dp; color: #3a3a3c; background-color: #dedacd; border: 1dp #efece2; border-bottom-color: #a39f92;
+  border-right-color: #b3afa2; border-radius: 3dp;
+}
+.osk.apple2gs .osk-label, .osk.apple2gs .osk-alt { color: #3a3a3c; }
+.osk.apple2gs .osk-label { font-weight: 400; }
+.osk.apple2gs .osk-key:hover { background-color: #ebe8de; }
+.osk.apple2gs .osk-key.modifier { background-color: #d6d2c5; }
+.osk.apple2gs .osk-key.down { background-color: #9db4d6; border-color: #6f8cba; }
+
 /* The MSX (cores/msx/keyboard.cpp): the black case most makers used (Sony, Philips, Toshiba), dark grey keys with white
    legends, the shifted symbol small above; the editing and control keys a lighter grey, the function keys (F6-F10
    above them, shifted) light grey with dark legends; the words small and centred. */

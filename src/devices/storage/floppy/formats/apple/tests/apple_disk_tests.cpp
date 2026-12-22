@@ -92,3 +92,70 @@ TEST_CASE("Apple WOZ 1 and 2 preserve the quarter-track map, cell count, timing 
     CHECK_FALSE(disk.export_image());
   }
 }
+
+TEST_CASE("Apple 3.5-inch sector images are zoned GCR tracks that decode to the same sectors", "[apple-disk][apple2gs]") {
+  using vitrine::devices::apple_disk::Medium;
+  std::vector<std::uint8_t> sectors(819'200);
+  std::uint32_t seed = 1;
+  for (auto& byte : sectors) {
+    seed = seed * 1'103'515'245u + 12'345u;
+    byte = static_cast<std::uint8_t>(seed >> 16);
+  }
+  auto image = Image::load(sectors, "po", Medium::Inch35);
+  CHECK(image.cylinders() == 80);
+  CHECK(image.sides() == 2);
+  CHECK(image.bit_time() == 16);
+  CHECK(image.track(0)->cells == 76'142);
+  CHECK(image.track(159)->cells == 50'847);
+  CHECK_FALSE(image.export_image().has_value());
+
+  // Swap two whole tracks of the same zone's data by writing their cells, address fields and all: refused, as their
+  // addresses are another cylinder's.
+  const auto* other = image.track(2);
+  const auto copy = *other;
+  for (std::uint32_t cell = 0; cell < copy.cells; ++cell) {
+    image.write(0, cell, copy.bit(cell));
+  }
+  CHECK_FALSE(image.export_image().has_value());
+
+  // A track rewritten with the cells of the same place on another disk comes back as that disk's sectors.
+  auto changed = sectors;
+  for (std::size_t at = 0; at < 12 * 512; ++at) {
+    changed[at] = static_cast<std::uint8_t>(at * 7);
+  }
+  const auto second = Image::load(changed, "po", Medium::Inch35);
+  auto third = Image::load(sectors, "po", Medium::Inch35);
+  for (std::uint32_t cell = 0; cell < second.track(0)->cells; ++cell) {
+    third.write(0, cell, second.track(0)->bit(cell));
+  }
+  const auto result = third.export_image();
+  REQUIRE(result.has_value());
+  CHECK(*result == changed);
+}
+
+TEST_CASE("Apple 2MG images keep their header, order and write protection", "[apple-disk][apple2gs]") {
+  using vitrine::devices::apple_disk::Medium;
+  std::vector<std::uint8_t> file(64 + 819'200 + 7, 0);
+  const auto put = [&](std::size_t at, std::uint32_t value) {
+    for (std::size_t byte = 0; byte < 4; ++byte) {
+      file[at + byte] = static_cast<std::uint8_t>(value >> (8 * byte));
+    }
+  };
+  file[0] = '2', file[1] = 'I', file[2] = 'M', file[3] = 'G';
+  put(12, 1);
+  put(16, 0x80000000u);
+  put(24, 64);
+  put(28, 819'200);
+  file[64] = 0x55;
+  file.back() = 0x77;
+  auto image = Image::load(file, "2mg", Medium::Inch35);
+  CHECK(image.write_protected());
+  image.set_write_protected(false);
+  // The first byte's code is changed and changed back, which marks the track as written.
+  image.write(0, 100, !image.track(0)->bit(100));
+  image.write(0, 100, !image.track(0)->bit(100));
+  CHECK(image.export_image() == file);
+  put(28, 819'200 + 512);
+  CHECK_THROWS(Image::load(file, "2mg", Medium::Inch35));
+  CHECK_THROWS(Image::load(std::span(file).subspan(1), "2mg", Medium::Inch35));
+}

@@ -66,6 +66,7 @@ each is drawn from scratch in `frontend/bezel.h` from a reference photograph (us
 | `applemonitor2c`: Apple Monitor IIc (A2M4090) | Apple IIc on a monochrome setting | "Apple Monitor IIc.jpg" (Wikimedia Commons) | Snow White off-white case with rounded corners, a thin bezel with a deeper lip, the badge at the lower left and the power mark at the right. |
 
 | `applecolor`: AppleColor Composite Monitor IIe (A2M6021) | Apple II family in colour with the "Apple monitor" display setting | "AppleColor Composite Monitor IIe.png" (Wikimedia Commons) | Off-white case, a deep stepped surround, a lighter control strip below with the flap and its catch, the badge beneath. |
+| `applergb`: AppleColor RGB Monitor (A2M6014) | Apple IIGS | "Apple Museum (Prague) Apple IIGS Woz (1986).jpg" (Wikimedia Commons) | Platinum case with rounded corners and an even border, a light stepped surround, the badge (six bands of colour, no logo) at the lower left and the slanting green power lamp at the right. |
 | `cm8833`: Philips colour monitor (CM8833 kind) | MSX with the "Philips monitor" display setting | "Philips MSX2 computer at Play Expo 2013 (1).JPG" (Wikimedia Commons) | Anthracite case, a thin surround, the VITRINE badge and model at the left of the chin, the flap, the power button and lamp. |
 
 The other cores were checked against the rule the user set (the TV stays only where it fits the period and no
