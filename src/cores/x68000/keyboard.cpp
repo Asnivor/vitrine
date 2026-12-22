@@ -6,6 +6,8 @@
 #include "cores/x68000/video.h"
 
 #include <algorithm>
+#include <map>
+#include <string>
 
 namespace vitrine::cores::x68000 {
 namespace {
@@ -160,6 +162,17 @@ constexpr int kLampKeys[] = {0x5A, 0x5B, 0x5C, 0x5D, 0x5E, 0x5F, 0x60};
 
 std::string control_name(const Key& key) { return std::string("Key ") + key.name; }
 
+// What the on-screen key says. A name too long for its cap has a space where it can go on to a second line.
+std::string legend(const std::string& name) {
+  static const std::map<std::string, std::string> kLegends{{"Yen", "\u00A5"},          {"ROMAJI", "ROMA JI"},
+                                                           {"SYMBOL", "SYM BOL"},      {"REGIST", "REG IST"},
+                                                           {"HIRAGANA", "HIRA GANA"}, {"ZENKAKU", "ZEN KAKU"}};
+  if (const auto found = kLegends.find(name); found != kLegends.end()) {
+    return found->second;
+  }
+  return name.starts_with("Keypad ") ? name.substr(7) : name;
+}
+
 } // namespace
 
 Keyboard::Keyboard(emu::ControllerDefinition& controller) {
@@ -267,7 +280,7 @@ std::vector<emu::KeyboardRow> Keyboard::keyboard_layout() const {
     if (key.code != 0) {
       const std::string name = key.name;
       cap.control = control_name(key);
-      cap.label = name.starts_with("Keypad ") ? name.substr(7) : name == "Yen" ? "\u00A5" : name;
+      cap.label = legend(name);
       cap.sticky = key.code == 0x70 || key.code == 0x71;
       cap.modifier = key.row == 0 || key.code >= 0x36 || name == "ESC" || name == "BS" || name == "TAB" ||
                      name == "RETURN";

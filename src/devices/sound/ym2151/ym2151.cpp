@@ -17,6 +17,9 @@ constexpr std::int64_t kStopped = std::numeric_limits<std::int64_t>::max();
 constexpr int kBatch = 64;
 // Two clocks a phi-1 cycle, 32 of those a sample.
 constexpr int kClocksPerSample = 64;
+// How long after a data write BUSY shows. No document found gives it. It is longer than about 4 clocks: Akumajou
+// Dracula's X68030 code writes, reads the status 1 us later, and writes again for as long as that says busy.
+constexpr int kBusyDelay = 8;
 
 } // namespace
 
@@ -26,8 +29,14 @@ struct Ym2151::Engine final : ymfm::ymfm_interface {
   void ymfm_set_timer(std::uint32_t timer, std::int32_t duration) override {
     deadline[timer] = duration < 0 ? kStopped : time + duration;
   }
-  void ymfm_set_busy_end(std::uint32_t clocks) override { busy_end = time + clocks; }
-  bool ymfm_is_busy() override { return time < busy_end; }
+  void ymfm_set_busy_end(std::uint32_t clocks) override {
+    // Written while busy, it stays busy; otherwise the flag takes a moment to rise.
+    if (time >= busy_end) {
+      busy_start = time + kBusyDelay;
+    }
+    busy_end = time + clocks;
+  }
+  bool ymfm_is_busy() override { return time >= busy_start && time < busy_end; }
   void ymfm_update_irq(bool asserted) override { irq = asserted; }
   void ymfm_external_write(ymfm::access_class type, std::uint32_t, std::uint8_t value) override {
     if (type == ymfm::ACCESS_IO) {
@@ -69,6 +78,7 @@ struct Ym2151::Engine final : ymfm::ymfm_interface {
   ymfm::ym2151 chip;
   std::array<std::int64_t, 2> deadline{kStopped, kStopped};
   std::int64_t time = 0;
+  std::int64_t busy_start = 0;
   std::int64_t busy_end = 0;
   std::int64_t sample_at = 0;
   int left = 0;
@@ -86,6 +96,7 @@ void Ym2151::reset() {
   Engine& engine = *engine_;
   engine.deadline.fill(kStopped);
   engine.irq = false;
+  engine.busy_start = 0;
   engine.busy_end = 0;
   engine.pins = 0;
   engine.chip.reset();
@@ -122,6 +133,7 @@ void Ym2151::sync_state(emu::StateArchive& archive) {
     }
     archive.sync_array("deadline", std::span(engine.deadline));
     archive.sync("time", engine.time);
+    archive.sync("busy_start", engine.busy_start);
     archive.sync("busy_end", engine.busy_end);
     archive.sync("sample_at", engine.sample_at);
     archive.sync("left", engine.left);

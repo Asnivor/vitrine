@@ -112,3 +112,16 @@ TEST_CASE("YM2151 plays a note at the chip clock's pitch", "[x68000][ym2151]") {
   CHECK(peak > 7000);
   CHECK(peak < 9000);
 }
+
+TEST_CASE("YM2151 shows BUSY a moment after a data write, until 64 clocks have gone", "[x68000][ym2151]") {
+  Bench bench;
+  const auto busy_at = [&](std::int64_t clock) {
+    bench.chip.run_to(clock, bench.synth, 0);
+    return (bench.chip.status() & 0x80) != 0;
+  };
+  bench.write(0x20, 0xC7);
+  CHECK_FALSE(busy_at(4));
+  CHECK(busy_at(8));
+  CHECK(busy_at(63));
+  CHECK_FALSE(busy_at(64));
+}
