@@ -85,7 +85,7 @@ into that repo and will drift.
 | [disk-m5-progress.md](disk-m5-progress.md) | The Sord M5 FD-5 disk unit work log: the PPI mode 2 bridge, FD-5 Z80 controller, disk media, write-back and boot tests |
 | [zx81.md](zx81.md) | The Sinclair ZX81 and Timex Sinclair 1000/1500 core, with ROM-driven video, FAST and SLOW, keyboard, cassette loading, and the Larken LDOS disk system |
 | [disk-zx81-progress.md](disk-zx81-progress.md) | The ZX81 Larken disk worker's progress log (2026-12-14): every checkpoint, command and result |
-| [apple2.md](apple2.md) | Apple II, II+, IIe, enhanced IIe and IIc, with NTSC video, BASIC, Disk II, cassette, firmware and tests |
+| [apple2.md](apple2.md) | Apple II, II+, IIe, enhanced IIe and IIc and the Pravetz 82 and 8M, with NTSC video, BASIC, Disk II, cassette, firmware and tests |
 | [aquarius-progress.md](aquarius-progress.md) | The Aquarius worker's progress log (2026-12-14): every checkpoint, the commands and results |
 | [disk-ent-svi-progress.md](disk-ent-svi-progress.md) | The disk worker's progress log for the Enterprise (EXDOS/IS-DOS) and Spectravideo (Disk BASIC/CP/M) (2026-12-14): every checkpoint, the commands and results |
 | [disk-fixes-progress.md](disk-fixes-progress.md) | The shared disk fixes work log: VTech flux write-back and TI-99/4A double-density disk support, controller fixes and tests |

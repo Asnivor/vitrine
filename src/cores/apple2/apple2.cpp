@@ -35,6 +35,8 @@ const SettingsSchema& sync_schema_instance() {
     s.add_enum("model", "Model", "The Apple II family member.", "IIe",
                {{"II", "Apple II"},
                 {"II+", "Apple II+"},
+                {"Pravetz82", "Pravetz 82"},
+                {"Pravetz8M", "Pravetz 8M"},
                 {"IIe", "Apple IIe"},
                 {"Enhanced IIe", "Enhanced Apple IIe"},
                 {"IIc", "Apple IIc"}});
@@ -69,7 +71,9 @@ const SettingsSchema& settings_schema_instance() {
 std::size_t ram_size(Model model, const SettingsValues& settings) {
   const auto& choice = settings.get_string("ram");
   if (choice == "Automatic" || model == Model::IIc) {
-    return model >= Model::IIe ? 128 * 1024 : model == Model::Plus ? 64 * 1024 : 48 * 1024;
+    return model >= Model::IIe                                  ? 128 * 1024
+           : model == Model::Plus || model == Model::Pravetz8M ? 64 * 1024
+                                                               : 48 * 1024;
   }
   const auto kb = static_cast<std::size_t>(std::stoi(choice));
   if ((model >= Model::IIe && kb < 64) || (model < Model::IIe && kb > 64)) {
@@ -134,6 +138,7 @@ class Apple2 final : public Core,
 public:
   explicit Apple2(const CoreCreateParams& params)
       : model_(model(params.sync_settings.get_string("model"))), later_(model_ >= Model::IIe),
+        pravetz_(is_pravetz(model_)),
         variant_(model_ >= Model::Enhanced ? devices::M6502Variant::Cmos65C12 : devices::M6502Variant::Nmos6502),
         firmware_(params, model_), ram_bytes_(ram_size(model_, params.sync_settings)), bus_{*this},
         cpu_(bus_, variant_), disk_installed_(model_ == Model::IIc ||
@@ -148,9 +153,17 @@ public:
           controller_.add_button(names.rewind, "Cassette"),     controller_.add_button(names.next_block, "Cassette"),
           controller_.add_button(names.prev_block, "Cassette"), controller_.add_button(names.record, "Cassette")};
     }
-    for (unsigned i = 0; i < std::size(kKeys); ++i) {
-      if (later_ || !kKeys[i].later)
-        keys_[i] = add_key(kKeys[i].name);
+    if (pravetz_) {
+      for (unsigned i = 0; i < std::size(kPravetzKeys); ++i) {
+        if (model_ == Model::Pravetz82 ? kPravetzKeys[i].on_82 : kPravetzKeys[i].on_8m) {
+          keys_[i] = add_key(kPravetzKeys[i].name);
+        }
+      }
+    } else {
+      for (unsigned i = 0; i < std::size(kKeys); ++i) {
+        if (later_ || !kKeys[i].later)
+          keys_[i] = add_key(kKeys[i].name);
+      }
     }
     shift_ = add_key("Shift");
     ctrl_ = add_key("Ctrl");
@@ -160,6 +173,13 @@ public:
       closed_ = add_key("Closed Apple");
       if (model_ == Model::IIc)
         columns_ = add_key("80/40");
+    } else if (pravetz_) {
+      caps_ = add_key("Shift Lock");
+      // Latin letters at power-on, which BASIC needs: the 82's lock down and the 8M's up.
+      caps_lock_ = model_ == Model::Pravetz82;
+      if (model_ == Model::Pravetz82) {
+        repeat_ = add_key("Repeat");
+      }
     } else {
       repeat_ = add_key("Repeat");
     }
@@ -378,7 +398,7 @@ private:
     unsigned newest = kNoKey;
     key_down_ = false;
     for (unsigned i = 0; i < std::size(kKeys); ++i) {
-      const bool down = (later_ || !kKeys[i].later) && input.pressed(keys_[i]);
+      const bool down = pressed(input, keys_[i]);
       if (down && !key_held_[i])
         newest = i;
       key_held_[i] = down;
@@ -387,7 +407,8 @@ private:
     if (newest != kNoKey) {
       repeat_key_ = newest;
       repeat_delay_ = 30;
-    } else if (repeat_key_ != kNoKey && key_held_[repeat_key_] && (later_ || pressed(input, repeat_))) {
+    } else if (repeat_key_ != kNoKey && key_held_[repeat_key_] &&
+               (repeat_ == kNoButton || pressed(input, repeat_))) {
       if (repeat_delay_ > 0)
         --repeat_delay_;
       if (repeat_delay_ == 0 && (key_ & 0x80) == 0) {
@@ -396,7 +417,9 @@ private:
       }
     }
 
-    if (newest != kNoKey) {
+    if (newest != kNoKey && pravetz_) {
+      key_ = pravetz_code(kPravetzKeys[newest], model_ == Model::Pravetz82, shifted, caps_lock_, control) | 0x80;
+    } else if (newest != kNoKey) {
       const auto& k = kKeys[newest];
       auto code = shifted ? k.shifted : k.normal;
       if (!later_ && shifted && k.normal == '2')
@@ -434,7 +457,7 @@ private:
     if (draw && line_ < kVisibleLines && cycle_ >= 25) {
       const bool wide = switches_.col80 && (text || switches_.double_res);
       video_.cell(line_, cycle_ - 25, data, wide ? aux_[aux_address(address)] : 0, text, hires, wide, switches_.altchar,
-                  later_, (flash_count_ & 16) != 0, firmware_.character);
+                  later_, (flash_count_ & 16) != 0, firmware_.character, pravetz_);
     }
   }
 
@@ -894,6 +917,9 @@ private:
   }
 
   std::vector<KeyboardRow> keyboard_layout() const override {
+    if (pravetz_) {
+      return pravetz_keyboard_rows(model_ == Model::Pravetz82);
+    }
     auto rows = keyboard_rows(later_);
     if (model_ == Model::IIc) {
       KeyCap key;
@@ -903,7 +929,12 @@ private:
     }
     return rows;
   }
-  KeyboardStyle keyboard_style() const override { return {later_ ? "apple2e" : "apple2"}; }
+  KeyboardStyle keyboard_style() const override {
+    return {model_ == Model::Pravetz82   ? "pravetz82"
+            : model_ == Model::Pravetz8M ? "pravetz8m"
+            : later_                     ? "apple2e"
+                                         : "apple2"};
+  }
 
   std::vector<RegisterValue> registers() const override {
     return {{"A", cpu_.A, 8}, {"X", cpu_.X, 8}, {"Y", cpu_.Y, 8},
@@ -972,7 +1003,7 @@ private:
   MemoryDomain* main_memory() override { return &main_domain_; }
 
   Model model_;
-  bool later_;
+  bool later_, pravetz_;
   devices::M6502Variant variant_;
   Firmware firmware_;
   std::size_t ram_bytes_;
@@ -1009,7 +1040,11 @@ private:
   std::array<bool, std::size(kKeys)> key_held_{};
   unsigned repeat_key_ = kNoKey, repeat_delay_ = 0;
   ControllerDefinition controller_{"Apple II Keyboard"};
-  std::array<std::size_t, std::size(kKeys)> keys_{};
+  std::array<std::size_t, std::size(kKeys)> keys_ = [] {
+    std::array<std::size_t, std::size(kKeys)> none{};
+    none.fill(kNoButton);
+    return none;
+  }();
   std::size_t shift_ = kNoButton, ctrl_ = kNoButton, caps_ = kNoButton, repeat_ = kNoButton;
   std::size_t open_ = kNoButton, closed_ = kNoButton, columns_ = kNoButton, power_ = 0, reset_ = 0;
   std::array<std::size_t, 4> paddles_{};
@@ -1042,13 +1077,14 @@ public:
   }
 
   const CoreInfo& info() const override {
-    static const CoreInfo info{"apple2",
-                               "AppleII",
-                               "Apple II",
-                               "Apple II",
-                               "Vitrine contributors",
-                               "Apple II, II+, IIe, enhanced IIe and IIc home computers.",
-                               "Apple"};
+    static const CoreInfo info{
+        "apple2",
+        "AppleII",
+        "Apple II",
+        "Apple II",
+        "Vitrine contributors",
+        "Apple II, II+, IIe, enhanced IIe and IIc home computers, and the Bulgarian Pravetz 82 and 8M.",
+        "Apple"};
     return info;
   }
   const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
@@ -1063,6 +1099,9 @@ public:
       };
       add(kInteger);
       add(kApplesoft);
+      add(kPravetz);
+      add(kPravetzCharacter);
+      add(std::span(&kPravetz8cCharacter, 1));
       add(kIIe);
       add(kEnhanced);
       add(kIIc);
@@ -1085,6 +1124,10 @@ public:
     std::map<std::string, std::string> bindings;
     for (const auto& key : kKeys)
       bindings[key_name(key.name)] = key.binding;
+    for (const auto& key : kPravetzKeys) {
+      bindings.try_emplace(key_name(key.name), key.binding);
+    }
+    bindings["Key Shift Lock"] = "CapsLock";
     bindings["Key Shift"] = "Left Shift, Right Shift";
     bindings["Key Ctrl"] = "Left Ctrl, Right Ctrl";
     bindings["Key Caps Lock"] = "CapsLock";

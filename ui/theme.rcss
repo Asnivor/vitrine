@@ -1621,6 +1621,23 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
 .osk.atom .lg-main1 { left: 7dp; bottom: 5dp; font-size: 15dp; }
 .osk.atom .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
 
+.osk.pravetz82 { background-color: #e3bf7df5; border-color: #a5803f; }
+.osk.pravetz8m { background-color: #c4bfb7f5; border-color: #87827a; }
+.osk.pravetz82 .osk-row, .osk.pravetz8m .osk-row { height: 50dp; }
+.osk.pravetz82 .osk-key { background-color: #1d1e24; border: 1dp #4a4b55; border-radius: 3dp; color: #f2f2ee; }
+.osk.pravetz8m .osk-key { background-color: #e2dfd8; border: 1dp #a29d94; border-radius: 3dp; color: #26262a; }
+.osk.pravetz82 .osk-label { color: #f2f2ee; }
+.osk.pravetz8m .osk-label { color: #26262a; }
+.osk.pravetz82 .osk-key.modifier { background-color: #7c7f88; border-color: #a3a6ae; }
+.osk.pravetz8m .osk-key.modifier { background-color: #d2cec5; }
+.osk.pravetz82 .osk-key:hover { background-color: #3b3d49; }
+.osk.pravetz8m .osk-key:hover { background-color: #f5f3ee; }
+.osk.pravetz82 .osk-key.down, .osk.pravetz8m .osk-key.down { background-color: #d8921f; border-color: #f5c674; }
+.osk.pravetz82 .lg-main1, .osk.pravetz8m .lg-main1 { left: 7dp; bottom: 4dp; font-size: 15dp; }
+.osk.pravetz82 .lg-main1.word, .osk.pravetz8m .lg-main1.word {
+  left: 0; right: 0; bottom: 17dp; font-size: 10dp; text-align: center;
+}
+.osk.pravetz82 .lg-top1, .osk.pravetz8m .lg-top1 { left: 7dp; top: 3dp; font-size: 14dp; }
 .osk.apple2, .osk.apple2e { background-color: #a99a76; border-color: #74694e; }
 .osk.apple2 .osk-row, .osk.apple2e .osk-row { height: 48dp; }
 .osk.apple2 .osk-key, .osk.apple2e .osk-key {

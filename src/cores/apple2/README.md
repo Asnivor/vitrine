@@ -1,7 +1,8 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # Apple II
 
-The Apple II core covers the Apple II, II Plus, IIe, enhanced IIe and IIc families. See
+The Apple II core covers the Apple II, II Plus, IIe, enhanced IIe and IIc families, and the
+Pravetz 82 and 8M. See
 [`docs/apple2.md`](../../../docs/apple2.md) for machines, hardware, settings, firmware, media, tests and open
 items.
 
