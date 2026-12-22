@@ -139,10 +139,29 @@ its autoconfig identity, `rtl/cdtv_nvram.v` for the battery RAM, Main_MiSTer's `
   a read command, 500 ms seeks, status-change notices repeated every 250 ms after a disc goes in until a command comes,
   700 ms for a changed disc to settle, play start and end notices (the end one repeated every 60 ms until acknowledged);
   CD audio at single speed, mixed beside Paula at the volume the program set.
-- **No front panel or remote yet:** the CDTV's infrared pad and its front-panel keys (the 6500/1 on the keyboard
-  line) are not modelled; the joystick and mouse ports are.
+- **No front panel or remote yet:** the CDTV's infrared pad and its front-panel keys are not modelled; the joystick
+  and mouse ports are. Looked into 2026-12-22: the remote's infrared is decoded by a MOS 6500/1 (U75, 252609-02) whose
+  program reaches the Amiga only through the keyboard's clock and data lines (MAME's `cdtv_state::rccpu_porta_w`);
+  the final part's ROM is undumped (MAME: NO_DUMP), the only dump is a pre-production player's external EPROM
+  (`cdtv_v1.3-1990-10-01`, local), and MAME leaves the infrared input unconnected. The extended ROM's "CDTV
+  JoyMouse" (inside playerprefs.library) and `cdtv.ihandler` turn what arrives into input events. What the 6500/1
+  sends for each remote key (raw key codes for Play, Stop and the like, the pad's moves in its mouse and joystick
+  modes) is documented nowhere to hand: modelling it means running that pre-production program on a 6502 with the
+  remote's infrared protocol (also undocumented here), or a listing of the codes from a real CDTV. Left open.
 - Turrican, Team Yankee, the Lemmings disc and Barney Bear Goes to School (39 CD audio tracks, played at full volume
   through the DAC and muted between them) boot from Redump's CHDs.
+
+### The A570
+
+The A570 (1992, first called the A690) is the CDTV on an A500's expansion port: the **CD drive** setting (Expansions,
+A500 and A500 Plus; preset "Amiga 500 with the A570") fits it. It is the CDTV's DMAC, TPI and single-speed drive
+(`cores/amiga/cdtv.*`, the same code) with its own ROM, 391298-01, which is the CDTV's extended ROM 2.30 (`amiga.a570`,
+or the CDTV 2.30's two chips `amiga.a570_hi` and `amiga.a570_lo`; cdtv.device 35.14 with the A570's own `a690`
+module), at 0xF00000, where Kickstart 1.3 finds and starts it. Its bookmark memory is two 2 KB EEPROMs at 0xDC8000, one
+on each byte lane, of which the window reaches 1 KB each (MAME's `bus/amiga/cpuslot/a570.cpp`, GPL-2.0-or-later, the
+reference): 2 KB, kept between sessions as `A570-nvram`. None of the CDTV's own parts come with it (the 1 MB Agnus,
+the clock). Not modelled: its socket for 2 MB of RAM (the Fast RAM setting stands in) and its SCSI module. Turrican
+boots from its CDTV disc on an A500 with it (`[amigacdtv]`).
 
 **States replay exactly with sound and the mouse** (found with the CDTV, true of every model): vAmiga's control port
 measured the first mouse movement after a load from where the mouse had gone since, and a load reset the samplers and
@@ -235,7 +254,8 @@ Open items:
 - **WHDLoad:** packs with several slaves start the one their icon names; options are passed on only from that icon. A
   pack's disk is built again whenever it goes in, and a savestate carries it whole like any hard disk.
 - **Peripherals** (research 2026-12-20, decided later): the CD32 pad, the four-player parallel adapter, two- and
-  three-button sticks, more hard disks, the Action Replay, a null-modem link; see the backlog.
+  three-button sticks, more hard disks, the Action Replay, a null-modem link; see the backlog. The A570 done
+  2026-12-22 (above); the CDTV's remote is still open (its section).
 - **Picture:** the 768x574 window is fixed; vAmiga's own overscan centring and viewport tracking are not used.
 
 ## 1. The machines

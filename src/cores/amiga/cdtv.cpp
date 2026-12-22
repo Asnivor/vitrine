@@ -890,7 +890,7 @@ void Cdtv::mix_audio(std::span<std::int16_t> out) {
 
 void Cdtv::set_nvram(std::span<const std::uint8_t> data) {
   nvram_.fill(0);
-  if (data.size() == nvram_.size()) {
+  if (data.size() == nvram_mask_ + 1) {
     std::copy(data.begin(), data.end(), nvram_.begin());
   }
 }

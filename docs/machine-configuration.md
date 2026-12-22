@@ -81,7 +81,8 @@ struct MachinePreset {
   machine starts, never under a running one.
 
 Amiga presets to start with: A500 (512K), A500 + A501 (1 MB), A500 Plus, A600, A2000, "WHDLoad" (A600, 2 MB Fast RAM,
-hard disk), and the A1200/A4000 once AGA is offered.
+hard disk), and the A1200/A4000 once AGA is offered. Since added: the CD32, the CDTV, and (2026-12-22) "Amiga 500 with
+the A570" (the CD drive setting, Expansions, on the A500 and A500 Plus).
 
 ## 5. No silent changes
 

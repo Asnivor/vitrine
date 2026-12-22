@@ -746,11 +746,12 @@ TEST_CASE("Amiga CDTV: Turrican boots from its CHD to the title screen (local)",
   CHECK(session->digest() == expected);
 }
 
-TEST_CASE("Amiga CD32 and CDTV: their NVRAM is kept between sessions as save RAM (local)", "[amiga][amigasaveram]") {
+TEST_CASE("Amiga CD32, CDTV and A570: their NVRAM is kept between sessions as save RAM (local)",
+          "[amiga][amigasaveram]") {
   for (const auto& [model, name, size] : std::vector<std::tuple<std::string, std::string, std::size_t>>{
-           {"cd32", "CD32-nvram", 1024}, {"cdtv", "CDTV-nvram", 16384}}) {
+           {"cd32", "CD32-nvram", 1024}, {"cdtv", "CDTV-nvram", 16384}, {"a570", "A570-nvram", 2048}}) {
     INFO(model);
-    auto session = boot({{"model", model}});
+    auto session = model == "a570" ? boot({{"model", "a500"}, {"cd_drive", "a570"}}) : boot({{"model", model}});
     auto* save_ram = session->core().service<emu::SaveRam>();
     REQUIRE(save_ram != nullptr);
     CHECK(save_ram->save_ram_name() == name);
@@ -989,4 +990,36 @@ TEST_CASE("Amiga 500: a 720 KB PC disk image (.img) goes in; other sizes are ref
     error = refused.what();
   }
   CHECK(error.find("720 KB") != std::string::npos);
+}
+
+TEST_CASE("Amiga 500 with the A570: Turrican boots from its CDTV disc to the title screen (local)",
+          "[amiga][amigacdtv][.slow]") {
+  const auto chd = kLocal / "amiga/cdtv/Turrican (Germany).chd";
+  if (!std::filesystem::exists(chd)) {
+    SKIP("Missing the local CDTV disc");
+  }
+  auto session = boot({{"model", "a500"}, {"cd_drive", "a570"}});
+  auto* bay = session->core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  bay->add(slot(*bay, "cd"), read_file(chd), "Turrican (Germany)");
+  // Kickstart 1.3 finds the A570's ROM at 0xF00000, which boots the disc through the DMAC
+  run(*session, 1200);
+  CHECK(colours(*session).size() > 16);
+  const auto state = session->save_state();
+  run(*session, 60);
+  const auto expected = session->digest();
+  session->load_state(state);
+  run(*session, 60);
+  CHECK(session->digest() == expected);
+}
+
+TEST_CASE("Amiga: the A570 is offered on the A500 and A500 Plus only, and its preset is one", "[amiga]") {
+  const auto& factory = cores::amiga_factory();
+  emu::SettingsValues sync(factory.sync_schema());
+  REQUIRE(host::apply_preset(factory, sync, "a500-a570"));
+  CHECK(sync.get_string("cd_drive") == "a570");
+  CHECK(host::fit_to_model(factory, sync).empty());
+  sync.set_from_string("model", "a600");
+  host::fit_to_model(factory, sync);
+  CHECK(sync.get_string("cd_drive") == "none");
 }

@@ -37,6 +37,10 @@ struct MachineConfig {
   std::vector<std::uint8_t> kickstart; // 256 KB or 512 KB
   // The CDTV: its 256 KB extended ROM at 0xF00000 (Kickstart 1.3 is `kickstart`); the DMAC runs the CD drive.
   std::vector<std::uint8_t> extended_rom;
+  // The A570 CD drive on an A500's expansion port: the CDTV's DMAC and drive with its own ROM (`extended_rom`, the
+  // CDTV's 2.30) at 0xF00000 and its 2 KB of bookmark EEPROM at 0xDC8000; none of the CDTV's own parts (the Fat
+  // Agnus, the clock).
+  bool a570 = false;
   // What the real-time clock (the A2000's and A500 Plus's) shows at power-on, in seconds since 1970 (UTC); it counts
   // emulated time from there, never the computer's.
   std::int64_t rtc_start = 0;

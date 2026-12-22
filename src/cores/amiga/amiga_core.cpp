@@ -139,15 +139,25 @@ constexpr const char* kCdtvHiSha1 = "277a1778924496353ffe56be68063d2a334360e4";
 constexpr const char* kCdtvLoId = "amiga.cdtv_lo";
 constexpr const char* kCdtvLoSha1 = "41b06d1679c6e6933c3378b7626025f7641ebc5c";
 
-std::optional<std::vector<std::uint8_t>> load_cdtv_rom(const FirmwareProvider& firmware) {
+// The A570 CD drive's ROM: the CDTV's extended ROM 2.30 (cdtv.device 35.14, with the A570's own a690 module), the
+// whole image or the CDTV's two 2.30 chips.
+constexpr const char* kA570RomId = "amiga.a570";
+constexpr const char* kA570RomSha1 = "ed7e461d1fff3cda321631ae42b80e3cd4fa5ebb";
+constexpr const char* kA570HiId = "amiga.a570_hi";
+constexpr const char* kA570HiSha1 = "549460542269e41036018402e1f6b855fd89092b";
+constexpr const char* kA570LoId = "amiga.a570_lo";
+constexpr const char* kA570LoSha1 = "03df800f032046fd892f6e7eec08b76d33981e8c";
+
+std::optional<std::vector<std::uint8_t>> load_extended_rom(const FirmwareProvider& firmware, const char* rom_id,
+                                                           const char* hi_id, const char* lo_id) {
   if (!firmware) {
     return std::nullopt;
   }
-  if (auto rom = firmware(kCdtvRomId)) {
+  if (auto rom = firmware(rom_id)) {
     return rom;
   }
-  const auto hi = firmware(kCdtvHiId);
-  const auto lo = firmware(kCdtvLoId);
+  const auto hi = firmware(hi_id);
+  const auto lo = firmware(lo_id);
   if (!hi || !lo) {
     return std::nullopt;
   }
@@ -217,6 +227,12 @@ std::span<const FirmwareRequirement> amiga_firmware() {
                     {{kCdtvRomSha1, 262144, "391008-01, 391009-01"}}});
     list.push_back({kCdtvHiId, "CDTV extended ROM 1.0, even bytes", false, {{kCdtvHiSha1, 131072, "391008-01"}}});
     list.push_back({kCdtvLoId, "CDTV extended ROM 1.0, odd bytes", false, {{kCdtvLoSha1, 131072, "391009-01"}}});
+    list.push_back({kA570RomId,
+                    "A570 CD drive ROM (CDTV extended ROM 2.30)",
+                    false,
+                    {{kA570RomSha1, 262144, "CDTV extended ROM 2.30"}}});
+    list.push_back({kA570HiId, "A570 CD drive ROM 2.30, even bytes", false, {{kA570HiSha1, 131072, "2.30 U34"}}});
+    list.push_back({kA570LoId, "A570 CD drive ROM 2.30, odd bytes", false, {{kA570LoSha1, 131072, "2.30 U35"}}});
     for (const WhdloadFile& file : kWhdloadFiles) {
       list.push_back({file.firmware_id, file.description, false, {{file.sha1, file.size, file.label}}});
     }
@@ -343,12 +359,20 @@ public:
     const int stick_buttons = cd32_pads_ ? 2 : std::stoi(sync.get_string("stick_buttons"));
     config.kickstart = std::move(*rom);
     if (info.model == Model::CDTV) {
-      auto extended = load_cdtv_rom(params.firmware);
+      auto extended = load_extended_rom(params.firmware, kCdtvRomId, kCdtvHiId, kCdtvLoId);
       if (!extended) {
         throw std::runtime_error(std::string("Missing Amiga firmware: the CDTV's extended ROM (") + kCdtvRomId +
                                  ", or " + kCdtvHiId + " and " + kCdtvLoId + ")");
       }
       config.extended_rom = std::move(*extended);
+    } else if (sync.get_string("cd_drive") == "a570" && (info.model == Model::A500 || info.model == Model::A500Plus)) {
+      auto extended = load_extended_rom(params.firmware, kA570RomId, kA570HiId, kA570LoId);
+      if (!extended) {
+        throw std::runtime_error(std::string("Missing Amiga firmware: the A570's ROM (") + kA570RomId + ", or " +
+                                 kA570HiId + " and " + kA570LoId + ")");
+      }
+      config.extended_rom = std::move(*extended);
+      config.a570 = true;
     }
     // The version in the ROM's header (word 6); WHDLoad needs 37 (2.04) or later.
     kickstart_version_ = config.kickstart.size() > 13 ? (config.kickstart[12] << 8) | config.kickstart[13] : 0;
@@ -606,7 +630,9 @@ public:
   }
 
   // ---- SaveRam: the CD32's NVRAM (games' saves, the language), the CDTV's battery RAM (bookmarks) ----
-  [[nodiscard]] std::string save_ram_name() const override { return cd32_ ? "CD32-nvram" : "CDTV-nvram"; }
+  [[nodiscard]] std::string save_ram_name() const override {
+    return cd32_ ? "CD32-nvram" : model_ == Model::CDTV ? "CDTV-nvram" : "A570-nvram";
+  }
   [[nodiscard]] std::vector<std::uint8_t> save_ram() const override { return machine_->cd_nvram(); }
   void load_save_ram(std::span<const std::uint8_t> data) override { machine_->set_cd_nvram(data); }
 
@@ -1068,6 +1094,11 @@ public:
                     "Fast RAM on an expansion (autoconfig at 0x200000), as WHDLoad likes for "
                     "preloading a game.",
                     "0", {{"0", "None"}, {"1024", "1 MB"}, {"2048", "2 MB"}, {"4096", "4 MB"}, {"8192", "8 MB"}});
+      schema.add_enum("cd_drive", "CD drive",
+                      "A CD-ROM drive on the expansion port: the A570, which turns an A500 into a CDTV and plays its "
+                      "discs (the CDTV's DMAC and single-speed drive, its own ROM, the CDTV's 2.30, at 0xF00000).",
+                      "none", {{"none", "None"}, {"a570", "A570"}});
+      schema.for_models({"a500", "a500plus"});
       schema.group("Drives").add_enum(
           "drives", "Floppy drives", "The floppy drives connected (DF0 is built in; the CDTV's is its external 1011).",
           "1", {{"1", "DF0 only"}, {"2", "DF0 and DF1"}, {"3", "DF0 to DF2"}, {"4", "DF0 to DF3"}});
@@ -1186,6 +1217,10 @@ public:
          "The CDTV: an A500's chips with 1 MB of chip RAM, Kickstart 1.3, its extended ROM and the DMAC's single-speed "
          "CD drive.",
          {{"model", SettingValue(std::string("cdtv"))}}},
+        {"a500-a570",
+         "Amiga 500 with the A570",
+         "The A500 with the A501 and the A570 CD drive on its expansion port, for CDTV discs.",
+         {{"model", SettingValue(std::string("a500"))}, {"cd_drive", SettingValue(std::string("a570"))}}},
         {"whdload",
          "WHDLoad machine",
          "An A600 with 2 MB of Fast RAM, for games installed to the hard disk (WHDLoad packs).",

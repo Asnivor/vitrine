@@ -99,6 +99,7 @@ struct Machine::Impl {
   vamiga::Memory::VitrineBusDevice akiko_device{};
   // The CDTV's DMAC (a Zorro board), its battery-backed RAM (nullptr elsewhere).
   std::unique_ptr<Cdtv> cdtv;
+  bool a570 = false; // the DMAC is an A570's
   vamiga::VitrineBoard::Device cdtv_board{};
   vamiga::Memory::VitrineBusDevice cdtv_nvram{};
 
@@ -349,10 +350,13 @@ Machine::Machine(const MachineConfig& config) : impl_(std::make_unique<Impl>()) 
   } else {
     impl_->amiga.mem.loadRom(config.kickstart.data(), static_cast<vamiga::isize>(config.kickstart.size()));
   }
-  if (config.model == Model::CDTV) {
-    emulator.set(vamiga::Opt::AGNUS_REVISION, static_cast<vamiga::i64>(vamiga::AgnusRevision::ECS_1MB));
-    emulator.set(vamiga::Opt::RTC_MODEL, static_cast<vamiga::i64>(vamiga::RTCRevision::OKI));
-    emulator.set(vamiga::Opt::MEM_CHIP_RAM, config.chip_ram_kb);
+  // The CDTV, or an A500 with the A570: the same DMAC, drive and ROM address.
+  if (config.model == Model::CDTV || config.a570) {
+    if (config.model == Model::CDTV) {
+      emulator.set(vamiga::Opt::AGNUS_REVISION, static_cast<vamiga::i64>(vamiga::AgnusRevision::ECS_1MB));
+      emulator.set(vamiga::Opt::RTC_MODEL, static_cast<vamiga::i64>(vamiga::RTCRevision::OKI));
+      emulator.set(vamiga::Opt::MEM_CHIP_RAM, config.chip_ram_kb);
+    }
     if (!config.extended_rom.empty()) {
       impl_->amiga.mem.loadExt(config.extended_rom.data(), static_cast<vamiga::isize>(config.extended_rom.size()));
       emulator.set(vamiga::Opt::MEM_EXT_START, 0xF0);
@@ -361,6 +365,10 @@ Machine::Machine(const MachineConfig& config) : impl_(std::make_unique<Impl>()) 
     impl_->cdtv_board = {impl_.get(),         &Impl::cdtv_read8, &Impl::cdtv_read16, &Impl::cdtv_write8,
                          &Impl::cdtv_write16, Cdtv::kProduct,    Cdtv::kFlags,       Cdtv::kManufacturer};
     impl_->amiga.vitrineBoard.device = &impl_->cdtv_board;
+    impl_->a570 = config.model != Model::CDTV;
+    if (impl_->a570) {
+      impl_->cdtv->set_a570_nvram(); // two 2 KB EEPROMs (AT28C16), one a byte lane, not the CDTV's 16 KB
+    }
     impl_->cdtv_nvram = {impl_.get(), &Impl::nvram_read8, &Impl::nvram_read16, &Impl::nvram_write8,
                          &Impl::nvram_write16};
     impl_->amiga.mem.vitrineDc8 = &impl_->cdtv_nvram;
