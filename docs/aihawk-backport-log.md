@@ -888,7 +888,7 @@ made to compare: this is from reading its source.
 
 **Vitrine commit:** this one ("Video dumps: every writer, format and setting of BizHawk's").
 
-## 2026-12-22 23:30 +0000: a disk's weak sectors survive being written
+## 2026-12-22 21:30 +0000: a disk's weak sectors survive being written
 
 **What:** turning a track back into sectors (`to_track_sectors`) forgot which bytes were weak. Two results: saving a
 disk as an Extended DSK froze a protection's weak sector, though the writer has code for storing copies; and a sector
