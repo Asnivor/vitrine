@@ -27,9 +27,14 @@ struct Track {
   }
 };
 
+// The two sizes of disk. A 5.25" image is indexed by quarter track; a 3.5" one by cylinder * 2 + side, as WOZ does.
+enum class Medium : std::uint8_t { Inch525, Inch35 };
+
 class Image {
 public:
-  static Image load(std::span<const std::uint8_t> data, std::string_view extension);
+  // `extension` is the file's, in lower case without its dot. The 3.5" medium takes 400K and 800K images (.po, .2mg, .dsk,
+  // .dc42, .image) and 3.5" .woz files; the 5.25" one takes .do, .dsk, .po, .nib, .2mg, 5.25" .woz and "laser2001".
+  static Image load(std::span<const std::uint8_t> data, std::string_view extension, Medium medium = Medium::Inch525);
   [[nodiscard]] std::optional<std::vector<std::uint8_t>> export_image() const;
   [[nodiscard]] const std::string& extension() const { return extension_; }
   [[nodiscard]] std::optional<std::size_t> track_number(unsigned quarter_track) const;
@@ -37,12 +42,29 @@ public:
   [[nodiscard]] unsigned bit_time() const { return bit_time_; } // 125 ns units
   [[nodiscard]] bool has_recorded_timing() const { return !woz_offsets_.empty(); }
   [[nodiscard]] unsigned cylinders() const { return cylinders_; }
+  [[nodiscard]] unsigned sides() const { return sides_; }
+  [[nodiscard]] Medium medium() const { return medium_; }
   [[nodiscard]] bool write_protected() const { return protected_; }
   void set_write_protected(bool protect) { protected_ = protect; }
   void write(unsigned quarter_track, std::uint32_t cell, bool value);
   void sync_state(emu::StateArchive& archive);
 
 private:
+  void load_woz(std::span<const std::uint8_t> data);
+  void load_sectors(std::span<const std::uint8_t> data);
+  void load_35(std::span<const std::uint8_t> data);
+  // A sector image's track as its file has it.
+  [[nodiscard]] Track encode(std::size_t index) const;
+  // Writes a sector image's track into its place in `file`; false if a sector of it can't be read.
+  [[nodiscard]] bool decode(std::size_t index, std::span<std::uint8_t> file) const;
+  [[nodiscard]] std::span<const std::uint8_t> track_data(std::size_t index) const;
+
+  Medium medium_ = Medium::Inch525;
+  // How the tracks are stored: "woz", "nib", a sector order ("dsk", "do", "po", "laser2001") or "sony".
+  std::string encoding_;
+  std::size_t data_start_ = 0; // past the container's header
+  unsigned sides_ = 1;
+  bool disk_copy_ = false; // in a DiskCopy 4.2 file, whose checksum goes with its data
   std::string extension_;
   std::vector<std::uint8_t> original_;
   std::vector<Track> tracks_;
