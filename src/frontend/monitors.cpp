@@ -72,6 +72,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "archimedes") {
     return find_bezel("akf12");
   }
+  if (core == "ql") {
+    return find_bezel("cub"); // Microvitec made the QL its own version of the Cub, the 1451/DQ3
+  }
   if (core == "x68000") {
     return find_bezel("cz603d");
   }

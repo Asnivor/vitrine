@@ -1201,6 +1201,37 @@ file can also be chosen by hand for any id.
 | `x68000.ipl-x68030` | X68030's IPL ROM 1.3 (iplrom30.dat) | optional | no | `iplrom30.dat`, 131072, `239e9124568c862c31d9ec0605e32373ea74b86a`, ideal |
 | `x68000.rom-x68030` | X68030's SCSI and Human68k ROM (rom30.dat) | optional | no | `rom30.dat`, 131072, `80419ca72ff027fab29f0760f38b05905dd2fcae`, ideal |
 
+## Sinclair QL (`ql`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `ql.ipc8049.ic24` | Sinclair QL 8049 ROM | **required** | no | `ipc8049.ic24`, 2048, `fcb1c97ee7c66e5b6d8fbb57c06fd2f6509f2e1b`, ideal |
+| `ql.ql.js-0000.ic33` | Sinclair QL JS ROM, ql.js 0000.ic33 | **required** | no | `ql.js 0000.ic33`, 32768, `59fd4372771a630967ee102760f4652904d7d5fa`, ideal |
+| `ql.ql.js-8000.ic34` | Sinclair QL JS ROM, ql.js 8000.ic34 | **required** | no | `ql.js 8000.ic34`, 16384, `b8c9203026a7de6a44bd0942ec9343e8b222cb41`, ideal |
+| `ql.ql.jm-0000.ic33` | Sinclair QL JM ROM, ql.jm 0000.ic33 | optional | no | `ql.jm 0000.ic33`, 32768, `7929e716dfe88318bbe99e34f47d039957fe3cc0`, ideal |
+| `ql.ql.jm-8000.ic34` | Sinclair QL JM ROM, ql.jm 8000.ic34 | optional | no | `ql.jm 8000.ic34`, 16384, `1e7c47a59fc40bd96dfefc2f4d86827c15f0199e`, ideal |
+| `ql.ah.ic33.1` | Sinclair QL AH ROM, ah.ic33.1 | optional | no | `ah.ic33.1`, 16384, `142d6f01a9621aff5e0ad678bd3cbf5cde0db801`, ideal |
+| `ql.ah.ic33.2` | Sinclair QL AH ROM, ah.ic33.2 | optional | no | `ah.ic33.2`, 16384, `ff6f597b30ea03ce480a3d6728fd1d858da34d6a`, ideal |
+| `ql.ah.ic34` | Sinclair QL AH ROM, ah.ic34 | optional | no | `ah.ic34`, 16384, `bdd10d111e7ba488551a27c8d3b2743917ff1307`, ideal |
+| `ql.tb.ic33` | Sinclair QL TB ROM, tb.ic33 | optional | no | `tb.ic33`, 32768, `7df8028e6671afc4ebd5f65bf6c2d6019181f239`, ideal |
+| `ql.tb.ic34` | Sinclair QL TB ROM, tb.ic34 | optional | no | `tb.ic34`, 16384, `9d6bc0b794541a4cec2203256ae92c7e68d1011d`, ideal |
+| `ql.minerva.rom` | Sinclair QL Minerva 1.89 ROM, minerva.rom | optional | no | `minerva.rom`, 49152, `84a99c4df13b97f90baf1ec8cb6c2e52e3e1bb4d`, ideal |
+| `ql.jsu.ic33` | Sinclair QL US (JSU) ROM, jsu.ic33 | optional | no | `jsu.ic33`, 32768, `c06f92eabaf3e6dd298c51cb7f7535d8ef0ef9c5`, ideal |
+| `ql.jsu.ic34` | Sinclair QL US (JSU) ROM, jsu.ic34 | optional | no | `jsu.ic34`, 16384, `9fbc3e42ec463fa42f9c535d63780ff53a9313ec`, ideal |
+| `ql.mf.ic33` | Sinclair QL German (MF) ROM, mf.ic33 | optional | no | `mf.ic33`, 32768, `d3bcd0614cf9b52e9d7fc2832e11463e5030476b`, ideal |
+| `ql.mf.ic34` | Sinclair QL German (MF) ROM, mf.ic34 | optional | no | `mf.ic34`, 16384, `c3603768c08535c25f077eed02fb80128aff13d9`, ideal |
+| `ql.mgg.ic33` | Sinclair QL German (MGG) ROM, mgg.ic33 | optional | no | `mgg.ic33`, 32768, `cd02a3cd79af90d48b65077d0571efc2f12f146e`, ideal |
+| `ql.mgg.ic34` | Sinclair QL German (MGG) ROM, mgg.ic34 | optional | no | `mgg.ic34`, 16384, `ffc0be9649f26019d7be82925c18dc699259877f`, ideal |
+| `ql.mge.ic33` | Sinclair QL Spanish (MGE) ROM, mge.ic33 | optional | no | `mge.ic33`, 32768, `bf5af7e53a472d4e9871f182210787d601db0634`, ideal |
+| `ql.mge.ic34` | Sinclair QL Spanish (MGE) ROM, mge.ic34 | optional | no | `mge.ic34`, 16384, `bd2868656008de85d7c191598588017ae8aa3339`, ideal |
+| `ql.mgi.ic34` | Sinclair QL Italian (MGI) ROM, mgi.ic34 | optional | no | `mgi.ic34`, 16384, `162b1052737500f3c13497cdf0f813ba006bdae9`, ideal |
+| `ql.efp.ic33` | Sinclair QL Greek (EFP) ROM, efp.ic33 | optional | no | `efp.ic33`, 32768, `43c1e0215cf540cbbda240b1048910ff55681059`, ideal |
+| `ql.efp.ic34` | Sinclair QL Greek (EFP) ROM, efp.ic34 | optional | no | `efp.ic34`, 16384, `f9dc571d2d4f68520b306ecc7516acaeea69ec0d`, ideal |
+| `ql.trumpcard131.rom` | Trump Card ROM, trumpcard131.rom | optional | no | `trumpcard131.rom`, 32768, `de0f67408021a3b33b3916514a5f81d9c8edad93`, ideal |
+| `ql.trumpcard128.rom` | Trump Card ROM, trumpcard128.rom | optional | no | `trumpcard128.rom`, 32768, `3ad584ee74b6a7e46685e6b7bece1abe4d6f6937`, ideal |
+| `ql.trumpcard127.rom` | Trump Card ROM, trumpcard127.rom | optional | no | `trumpcard127.rom`, 32768, `69fa132cb73b9391a70e8fd3e5656890dbc0203f`, ideal |
+| `ql.trumpcard125.rom` | Trump Card ROM, trumpcard125.rom | optional | no | `trumpcard125.rom`, 32768, `9b3458cf3a279ed86ba395dc45c8f26939d6c44d`, ideal |
+
 ## Jukebox (`jukebox`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

@@ -82,6 +82,8 @@ add_library(vitrine_devices STATIC
   rtc/ds17887/ds17887.h
   storage/quickdisk/quickdisk.cpp
   storage/quickdisk/quickdisk.h
+  storage/microdrive/microdrive.cpp
+  storage/microdrive/microdrive.h
   storage/ata/ata_device.cpp
   storage/ata/ata_device.h
   sound/ay3891x/ay3891x.cpp

@@ -2203,6 +2203,15 @@ body .dropdown-sheet {
 .osk.x68000 .osk-key:hover { background-color: #75787d; }
 .osk.x68000 .osk-key.down { background-color: #b3322c; color: #ffffff; }
 
+/* Sinclair QL: black keys on the black case, white legends */
+.osk.ql { background-color: #26272a; border-color: #111214; }
+.osk.ql .osk-row { height: 48dp; }
+.osk.ql .osk-key { background-color: #131416; color: #f4f4f2; border-color: #3b3d41; }
+.osk.ql .osk-label { color: #f4f4f2; }
+.osk.ql .osk-alt { color: #f4f4f2; }
+.osk.ql .osk-key:hover { background-color: #3a3d43; }
+.osk.ql .osk-key.down { background-color: #c8322b; }
+
 .osk.archimedes { background-color: #d1cfc4; border-color: #8f9089; }
 .osk.archimedes .osk-row { height: 44dp; }
 .osk.archimedes .osk-key { background-color: #edece5; color: #242826; border-color: #a5a69d; }
