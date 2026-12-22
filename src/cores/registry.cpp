@@ -6,6 +6,7 @@
 #include "cores/adam/adam.h"
 #include "cores/amstradcpc/amstrad_cpc.h"
 #include "cores/apple2/apple2.h"
+#include "cores/apple2gs/apple2gs.h"
 #include "cores/aquarius/aquarius.h"
 #include "cores/atari800/atari800.h"
 #include "cores/atom/atom.h"
@@ -89,7 +90,8 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &cbm2_factory(),       &crvision_factory(),   &x1_factory(),         &mz80b_factory(),    &pc88_factory(),
       &adam_factory(),       &fm7_factory(),        &tvc_factory(),        &mz2500_factory(),   &kc85_factory(),
       &amiga_factory(),      &pc6001_factory(),     &microtan_factory(),   &osi_factory(),      &hector_factory(),
-      &archimedes_factory(), &atarist_factory(),    &jukebox_factory(),    &testcore_factory(),
+      &archimedes_factory(), &atarist_factory(),    &apple2gs_factory(),   &jukebox_factory(),
+      &testcore_factory(),
   });
   return kCores;
 }
