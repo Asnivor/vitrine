@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "cores/x68000/gamepads.h"
 #include "cores/x68000/x68000.h"
+#include "emu/services.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/session.h"
 
@@ -68,6 +70,44 @@ int lit_pixels(host::Session& session) {
   return count;
 }
 
+std::uint32_t peek(host::Session& session, std::uint32_t address, int bytes) {
+  auto* memory = session.core().service<emu::MemoryDomains>()->main_memory();
+  std::uint32_t value = 0;
+  for (int i = 0; i < bytes; ++i) {
+    value = value << 8 | memory->peek(address + static_cast<std::uint32_t>(i));
+  }
+  return value;
+}
+
+// A boot program: the words, at the front of an image of that size.
+std::vector<std::uint8_t> boot_image(std::size_t bytes, std::size_t offset, std::initializer_list<int> words) {
+  std::vector<std::uint8_t> image(bytes, 0);
+  for (const int word : words) {
+    image[offset++] = static_cast<std::uint8_t>(word >> 8);
+    image[offset++] = static_cast<std::uint8_t>(word);
+  }
+  return image;
+}
+
+std::vector<std::uint8_t> written(host::Session& session, std::size_t slot) {
+  const auto result = session.core().service<emu::MediaBay>()->written(slot, 0);
+  return result.has_value() ? result->image : std::vector<std::uint8_t>{};
+}
+
+void type(host::Session& session, std::string_view text) {
+  for (const char letter : text) {
+    const std::string name = letter == ' ' ? "Key SPACE" : letter == '\n' ? "Key RETURN" : std::string("Key ") + letter;
+    const auto button = session.core().controller().find_button(name);
+    REQUIRE(button.has_value());
+    auto input = session.make_input();
+    input.set_pressed(*button, true);
+    for (int i = 0; i < 4; ++i) {
+      session.run_frame(input, {});
+    }
+    run(session, 6);
+  }
+}
+
 std::vector<std::string> models() {
   std::vector<std::string> result;
   for (const auto& option : x68000_factory().sync_schema().find("model")->options) {
@@ -118,6 +158,145 @@ TEST_CASE("The X68000 replays exactly from a state (local)", "[x68000]") {
     session->load_state(state);
     CHECK(play() == first);
   }
+}
+
+// The program writes itself to sector 9 of the disk, then keeps reading the mouse and the joystick.
+TEST_CASE("An X68000 boot disk saves a sector and reads the mouse and joystick (local)", "[x68000]") {
+  if (!has_firmware()) {
+    SKIP("Local X68000 ROMs unavailable");
+  }
+  const auto image = boot_image(77 * 2 * 8 * 1024, 0,
+                                {
+                                    0x6002, 0x4E71,                         // bra.s past the padding
+                                    0x43F9, 0x0000, 0x2000,                 // lea $2000,a1
+                                    0x7045,                                 // _B_WRITE
+                                    0x323C, 0x9070,                         // drive 0, MFM, with retries and a seek
+                                    0x243C, 0x0300, 0x0101,                 // 1024 bytes, cylinder 0, head 1, sector 1
+                                    0x263C, 0x0000, 0x0400,                 // 1024 bytes
+                                    0x4E4F, 0x23C0, 0x0000, 0x3000,         // trap #15; its result to $3000
+                                    0x33FC, 0x00FE, 0x00E8, 0xE006,         // HRL on
+                                    0x33F9, 0x00E8, 0xE006, 0x0000, 0x300A, // reads back to $300A
+                                    0x7070, 0x4E4F, 0x7071, 0x4E4F,         // _MS_INIT, _MS_CURON
+                                    0x7074, 0x4E4F, 0x23C0, 0x0000, 0x3004, // _MS_CURGT to $3004
+                                    0x1039, 0x00E9, 0xA001,                 // joystick 1
+                                    0x13C0, 0x0000, 0x3008,                 // to $3008
+                                    0x60E8,                                 // bra.s to _MS_CURGT
+                                });
+  auto session = make("x68000");
+  session->insert_media(0, image, "boot.xdf");
+  run(*session, 600);
+  REQUIRE((peek(*session, 0x3000, 4) & 0xC0000000) == 0);
+  CHECK((peek(*session, 0x300A, 2) & 0x000A) == 0x000A);
+  const auto saved = written(*session, 0);
+  REQUIRE(saved.size() >= image.size());
+  // Whatever header the format has, the sector is there twice, the second time eight sectors on.
+  const auto first = std::search(saved.begin(), saved.end(), image.begin(), image.begin() + 1024);
+  REQUIRE(saved.end() - first >= 9 * 1024);
+  CHECK(std::equal(image.begin(), image.begin() + 1024, first + 8 * 1024));
+
+  const std::uint32_t before = peek(*session, 0x3004, 4);
+  CHECK(peek(*session, 0x3008, 1) == 0xFF);
+  auto input = session->make_input();
+  input.set_axis(*session->core().controller().find_axis("Mouse X"), 5);
+  input.set_axis(*session->core().controller().find_axis("Mouse Y"), 3);
+  input.set_pressed(*session->core().controller().find_button("P1 Left"), true);
+  input.set_pressed(*session->core().controller().find_button("P1 B"), true);
+  for (int i = 0; i < 10; ++i) {
+    session->run_frame(input, {});
+  }
+  const std::uint32_t after = peek(*session, 0x3004, 4);
+  CHECK((after >> 16) > (before >> 16));
+  CHECK((after & 0xFFFF) > (before & 0xFFFF));
+  CHECK(peek(*session, 0x3008, 1) == 0xBB);
+}
+
+TEST_CASE("The X68000s start from SASI and SCSI hard disks and write to them (local)", "[x68000]") {
+  if (!has_firmware()) {
+    SKIP("Local X68000 ROMs unavailable");
+  }
+  SECTION("SASI") {
+    const auto image = boot_image(10'441'728, 0,
+                                  {
+                                      0x6002, 0x4E71, 0x43F9, 0x0000, 0x2000, // lea $2000,a1
+                                      0x7045, 0x323C, 0x8000,                 // _B_WRITE, SASI unit 0
+                                      0x243C, 0x0000, 0x0010,                 // record 16
+                                      0x263C, 0x0000, 0x0100,                 // 256 bytes
+                                      0x4E4F, 0x23FC, 0x5836, 0x384B, 0x0000, 0x3004, 0x60FE,
+                                  });
+    auto session = make("x68000");
+    session->insert_media(2, image, "disk.hdf");
+    run(*session, 900);
+    REQUIRE(peek(*session, 0x3004, 4) == 0x5836384B);
+    const auto saved = written(*session, 2);
+    REQUIRE(saved.size() == image.size());
+    CHECK(std::equal(image.begin(), image.begin() + 256, saved.begin() + 16 * 256));
+  }
+  SECTION("SCSI") {
+    auto image = boot_image(20 * 1024 * 1024, 1024,
+                            {
+                                0x6002, 0x4E71, 0x43F9, 0x0000, 0x2000, // lea $2000,a1
+                                0x70F5, 0x7222,                         // _SCSIDRV, _S_WRITE
+                                0x243C, 0x0000, 0x0010,                 // block 16
+                                0x263C, 0x0000, 0x0001, 0x7800, 0x7A01, // one block, ID 0, of 512 bytes
+                                0x4E4F, 0x23FC, 0x5836, 0x384B, 0x0000, 0x3004, 0x60FE,
+                            });
+    constexpr std::string_view kSignature = "X68SCSI1";
+    std::ranges::copy(kSignature, image.begin());
+    image[8] = 2;
+    image[11] = 1;
+    for (const char* model : {"super", "xvi"}) {
+      CAPTURE(model);
+      auto session = make(model);
+      session->insert_media(2, image, "disk.hds");
+      run(*session, 1500);
+      REQUIRE(peek(*session, 0x3004, 4) == 0x5836384B);
+      const auto saved = written(*session, 2);
+      REQUIRE(saved.size() == image.size());
+      CHECK(std::equal(image.begin() + 1024, image.begin() + 1536, saved.begin() + 16 * 512));
+    }
+  }
+}
+
+TEST_CASE("Human68k takes a typed line and makes a folder on its disk (local)", "[x68000]") {
+  const auto disk = find_image("os", "3.02");
+  if (!has_firmware() || disk.empty()) {
+    SKIP("Local X68000 ROMs or Human68k unavailable");
+  }
+  constexpr std::string_view kName = "VITRINE ";
+  for (const std::string& model : models()) {
+    CAPTURE(model);
+    auto session = make(model);
+    session->insert_media(0, load(disk), disk.filename().string());
+    run(*session, 3000);
+    type(*session, "MD VITRINE\n");
+    run(*session, 600);
+    const auto saved = written(*session, 0);
+    CHECK(std::search(saved.begin(), saved.end(), kName.begin(), kName.end()) != saved.end());
+  }
+}
+
+TEST_CASE("The X68000's six-button pad gives its extra buttons on the third pulse", "[x68000]") {
+  using x68000::Gamepads;
+  emu::ControllerDefinition controller("X68000");
+  Gamepads pads(controller, Gamepads::Kind::SixButton, Gamepads::Kind::Joystick);
+  emu::InputFrame input(controller);
+  for (const char* name : {"P1 Up", "P1 A", "P1 B", "P1 X", "P1 Mode"}) {
+    input.set_pressed(*controller.find_button(name), true);
+  }
+  pads.update(input);
+  std::int64_t time = 10'000'000;
+  // Low: up, down, two lines tied low, A and Start. High: the directions, B and C.
+  CHECK((pads.read(0, time) & 0x6F) == 0x42);
+  pads.set_common(0, true, time);
+  CHECK((pads.read(0, time) & 0x6F) == 0x4E);
+  for (int pulse = 0; pulse < 3; ++pulse) {
+    pads.set_common(0, false, time += 1000);
+    CHECK((pads.read(0, time) & 0x0F) == (pulse == 2 ? 0x00 : 0x02));
+    pads.set_common(0, true, time += 1000);
+  }
+  CHECK((pads.read(0, time) & 0x0F) == 0x03);
+  // After 1.5 ms the pad has forgotten the pulses.
+  CHECK((pads.read(0, time + 400'000) & 0x0F) == 0x0E);
 }
 
 } // namespace vitrine::cores

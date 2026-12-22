@@ -747,7 +747,8 @@ public:
     switch (index) {
     case 0: return 0xF0 | system_ports_[1];
     case 1: return 0xF0 | (system_ports_[2] & 8);
-    case 3: return 0xF8; // the keyboard is plugged in
+    // The keyboard is plugged in; HRL reads back, or Baraduke's read-modify-write of the NMI bit would clear it.
+    case 3: return 0xF8 | (system_ports_[4] & 2);
     case 5: return model_ == Model::Xvi ? (cpu_ticks_ == 20 ? 0xFF : 0xFE) : 0xFF;
     default: return 0xFF;
     }
