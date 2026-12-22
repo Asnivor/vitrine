@@ -7,6 +7,7 @@ CPU cores used by Vitrine's machines.
 | Folder | What |
 |---|---|
 | `i8086/` | Intel 8086 and 8088, clock-accurate |
+| `v30/` | NEC V20 and V30, clock-accurate, with 8080 mode |
 | `x86/` | What the x86 processors share: flags, disassembler, test reader (docs/x86.md) |
 | `i8080/` | Intel 8080-compatible processor |
 | `m6502/` | 6502 family processors |

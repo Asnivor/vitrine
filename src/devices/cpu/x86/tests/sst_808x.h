@@ -91,7 +91,7 @@ public:
   void tick() {}
 
   // Runs a test; what was wrong, or an empty string.
-  std::string run(const MooTest& test, bool streaming, bool nmi_at_entry);
+  std::string run(const MooTest& test, bool streaming, bool nmi_at_entry, bool clocks = true);
 
   Cpu<Sst808xBench> cpu;
 
@@ -118,7 +118,7 @@ private:
 };
 
 template <template <class> class Cpu, class Clock>
-std::string Sst808xBench<Cpu, Clock>::run(const MooTest& test, bool streaming, bool nmi_at_entry) {
+std::string Sst808xBench<Cpu, Clock>::run(const MooTest& test, bool streaming, bool nmi_at_entry, bool clocks) {
   test_ = nullptr;
   for (const std::uint32_t address : touched_) {
     memory_[address] = 0;
@@ -206,7 +206,7 @@ std::string Sst808xBench<Cpu, Clock>::run(const MooTest& test, bool streaming, b
       break;
     }
   }
-  const std::string trace = compare_trace(test);
+  const std::string trace = clocks ? compare_trace(test) : std::string();
   if (!trace.empty()) {
     report(trace);
   }
@@ -286,9 +286,10 @@ struct SstTotals {
 };
 
 // Runs the first `per_file` tests of each file (0: all of them); the suites' tests are in no order. Every file that
-// fails says so.
+// fails says so. Without `clocks`, only what the instruction did is compared, for a chip with another width of bus.
 template <template <class> class Cpu, class Clock>
-SstTotals run_808x_folder(const std::filesystem::path& folder, std::uint32_t per_file, bool nmi_at_entry = false) {
+SstTotals run_808x_folder(const std::filesystem::path& folder, std::uint32_t per_file, bool nmi_at_entry = false,
+                           bool clocks = true) {
   constexpr std::size_t kLongestTest = 6000; // roughly, in bytes
   static Sst808xBench<Cpu, Clock> bench;
   SstTotals totals;
@@ -300,7 +301,7 @@ SstTotals run_808x_folder(const std::filesystem::path& folder, std::uint32_t per
     std::string first_problem;
     MooTest test;
     for (std::uint32_t i = 0; (per_file == 0 || i < per_file) && file.next(test); ++i) {
-      const std::string problem = bench.run(test, file.version() < 0x0102, nmi_at_entry);
+      const std::string problem = bench.run(test, file.version() < 0x0102, nmi_at_entry, clocks);
       if (problem.empty()) {
         ++passed;
       } else {

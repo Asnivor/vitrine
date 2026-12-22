@@ -386,6 +386,11 @@ target_sources(vitrine_devices PRIVATE
   cpu/i8086/i8086.h
   cpu/i8086/i8086_bus.inl
   cpu/i8086/i8086_execute.inl
+  cpu/v30/v30.h
+  cpu/v30/v30_8080.inl
+  cpu/v30/v30_bus.inl
+  cpu/v30/v30_execute.inl
+  cpu/v30/v30_extended.inl
   io/i8237/i8237.h
   io/i8259/i8259.cpp
   io/i8259/i8259.h)
@@ -492,9 +497,13 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/wavpack_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/i8080/tests/i8080_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/x86/tests/moo_reader.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/x86/tests/pc_bench.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/x86/tests/pc_post_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/x86/tests/x86_disassembler_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/i8086/tests/i8086_sst_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/i8086/tests/i8086_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/v30/tests/v30_sst_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/v30/tests/v30_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8237/tests/i8237_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8259/tests/i8259_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/tms7000/tests/tms7000_tests.cpp

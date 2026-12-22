@@ -564,12 +564,17 @@ void Upd765::step_drive(int u, FloppyDrive& drive, bool outward) {
 // Kevin Thacker's fdc_gen, "motor on (wait), sense int, motor off (wait), sense int": with the drive's
 // motor started, Sense Interrupt gives &C0 (and the PCN); stopped, &C8.
 void Upd765::poll_ready() {
+  bool changed = false;
   for (std::size_t u = 0; u < 4; ++u) {
     const bool ready = ready_all_units || line_ready(drives[u]);
     if (ready != polled_ready_[u]) {
       polled_ready_[u] = ready;
       ready_int_pending_[u] = ready_change_irq;
+      changed = true;
     }
+  }
+  if (ready_changes_share_irq && !changed) {
+    return;
   }
   // the line stays up while a change is unreported (reading a result drops it for that result)
   if (std::find(ready_int_pending_.begin(), ready_int_pending_.end(), true) != ready_int_pending_.end()) {

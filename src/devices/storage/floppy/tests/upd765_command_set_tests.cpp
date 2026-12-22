@@ -212,3 +212,27 @@ TEST_CASE("uPD765 a scan walks on to later sectors and reports where it hit", "[
   CHECK((r[2] & kSt2Sh) != 0);
   CHECK(r[5] == 0x43);
 }
+
+TEST_CASE("uPD765: an IBM PC's reset gives one interrupt for its four ready changes", "[devices][floppy]") {
+  struct Line final : FdcHost {
+    void on_fdc_interrupt(bool level) override { rises += level ? 1 : 0; }
+    int rises = 0;
+  };
+  for (const bool shared : {false, true}) {
+    Rig rig;
+    Line line;
+    rig.fdc.host = &line;
+    rig.fdc.ready_all_units = true;
+    rig.fdc.ready_changes_share_irq = shared;
+    rig.fdc.reset();
+    rig.fdc.clock(8000);
+    CHECK(line.rises == 1);
+    rig.fdc.write_data(0x08); // SENSE INTERRUPT STATUS
+    CHECK(rig.fdc.read_data() == 0xC0);
+    (void)rig.fdc.read_data();
+    rig.fdc.clock(8000);
+    CHECK(line.rises == (shared ? 1 : 2));
+    rig.fdc.write_data(0x08); // the other units' changes are still there to be read
+    CHECK(rig.fdc.read_data() == 0xC1);
+  }
+}

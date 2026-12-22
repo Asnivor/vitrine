@@ -42,6 +42,10 @@ public:
   // Wiring: whether a drive's ready line changing raises an interrupt. Off on NEC's PC-80S31, whose disk ROM (02B3)
   // issues RECALIBRATE after spin-up and expects the interrupt to report the seek, never a stale ST0 of C0.
   bool ready_change_irq = true;
+  // Whether ready changes found together raise one interrupt between them, rather than one each. The IBM PC needs it:
+  // after a reset all four units report ready, its BIOS sends one Sense Interrupt, and the next interrupt it gets has to
+  // be its RECALIBRATE's (1501512, INT 13h function 0 and the diskette test in POST).
+  bool ready_changes_share_irq = false;
   // Wiring: the TS (two-sided) input reads high whatever the write-protect state, as on the PC-80S31 (disk ROM 07DD
   // waits for it).
   bool two_side_high = false;

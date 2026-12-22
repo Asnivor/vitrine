@@ -4,6 +4,7 @@
 // What the SingleStepTests recordings don't cover: wait states, HOLD, reset, whole programs and savestates.
 
 #include "devices/cpu/i8086/i8086.h"
+#include "devices/cpu/x86/tests/board_808x.h"
 #include "emu/state_archive.h"
 
 #include <catch2/catch_template_test_macros.hpp>
@@ -11,71 +12,25 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <initializer_list>
 #include <vector>
 
 namespace vitrine::devices {
 
 namespace {
 
-template <bool kWordBus>
-struct Board {
-  I808x<Board, kWordBus> cpu{*this};
-  std::vector<std::uint8_t> memory = std::vector<std::uint8_t>(1 << 20);
-  std::vector<std::uint8_t> ports = std::vector<std::uint8_t>(1 << 16);
-  int wait_states = 0;
-  int waited = 0;
-  int hold_clocks = 0; // until another bus master gives the bus back
-  std::uint8_t vector = 0x20;
-  int acknowledges = 0;
-  int escapes = 0;
-  int locks = 0;
-
-  void bus_start(x86::BusCycle, std::uint32_t, bool) { waited = 0; }
-  bool ready() { return waited++ >= wait_states; }
-  std::uint16_t bus_read(x86::BusCycle kind, std::uint32_t address, bool word) {
-    if (kind == x86::BusCycle::kInterruptAcknowledge) {
-      ++acknowledges;
-      return vector;
-    }
-    const auto& space = kind == x86::BusCycle::kIoRead ? ports : memory;
-    const std::uint32_t low = space[address];
-    return static_cast<std::uint16_t>(word ? low | (static_cast<std::uint32_t>(space[address + 1]) << 8) : low);
-  }
-  void bus_write(x86::BusCycle kind, std::uint32_t address, std::uint16_t value, bool word) {
-    auto& space = kind == x86::BusCycle::kIoWrite ? ports : memory;
-    space[address] = static_cast<std::uint8_t>(value);
-    if (word) {
-      space[address + 1] = static_cast<std::uint8_t>(value >> 8);
-    }
-  }
-  void tick() {
-    if (hold_clocks > 0 && --hold_clocks == 0) {
-      cpu.set_hold(false);
-    }
-  }
-  void lock(bool active) { locks += active ? 1 : 0; }
-  void escape(std::uint8_t, std::uint8_t, std::uint32_t) { ++escapes; }
-
-  void load(std::uint32_t address, std::initializer_list<int> bytes) {
-    for (const int value : bytes) {
-      memory[address++] = static_cast<std::uint8_t>(value);
-    }
-  }
-  void start(std::uint16_t segment, std::uint16_t offset) {
-    cpu.segments = {0, segment, 0, 0};
-    cpu.regs[cpu.kSp] = 0x1000;
-    cpu.start_at(segment, offset);
-  }
+struct Bus8 {
+  static constexpr bool kWord = false;
+  using Board = x86_tests::Board808x<I8088>;
 };
-
-struct Bus8 { static constexpr bool kWord = false; };
-struct Bus16 { static constexpr bool kWord = true; };
+struct Bus16 {
+  static constexpr bool kWord = true;
+  using Board = x86_tests::Board808x<I8086>;
+};
 
 } // namespace
 
 TEMPLATE_TEST_CASE("8086: reset starts at FFFF:0000", "[devices][x86][i8086]", Bus8, Bus16) {
-  Board<TestType::kWord> board;
+  typename TestType::Board board;
   board.load(0xFFFF0, {0xEA, 0x00, 0x01, 0x00, 0x20}); // JMP 2000:0100
   board.load(0x20100, {0xB8, 0x34, 0x12});             // MOV AX, 1234h
   board.cpu.power_on();
@@ -92,7 +47,7 @@ TEMPLATE_TEST_CASE("8086: reset starts at FFFF:0000", "[devices][x86][i8086]", B
 TEMPLATE_TEST_CASE("8086: every bus cycle takes the wait states READY asks for", "[devices][x86][i8086]", Bus8, Bus16) {
   // MOV AL,[1000h] over and over: one memory read and a three-byte fetch each, with the bus never idle.
   const auto clocks = [](int wait_states) {
-    Board<TestType::kWord> board;
+    typename TestType::Board board;
     for (std::uint32_t i = 0; i < 600; i += 3) {
       board.load(0x10000 + i, {0xA0, 0x00, 0x10});
     }
@@ -117,7 +72,7 @@ TEMPLATE_TEST_CASE("8086: every bus cycle takes the wait states READY asks for",
 }
 
 TEMPLATE_TEST_CASE("8086: HOLD takes the bus between cycles and the EU carries on", "[devices][x86][i8086]", Bus8, Bus16) {
-  Board<TestType::kWord> board;
+  typename TestType::Board board;
   for (std::uint32_t i = 0; i < 64; ++i) {
     board.memory[0x10000 + i] = 0x40; // INC AX
   }
@@ -142,7 +97,7 @@ TEMPLATE_TEST_CASE("8086: HOLD takes the bus between cycles and the EU carries o
 }
 
 TEMPLATE_TEST_CASE("8086: INTR is acknowledged twice and ends HLT", "[devices][x86][i8086]", Bus8, Bus16) {
-  Board<TestType::kWord> board;
+  typename TestType::Board board;
   board.load(0x10000, {0xFB, 0xF4, 0x90});                // STI, HLT, NOP
   board.load(0x20 * 4, {0x00, 0x02, 0x00, 0x30});         // vector 20h: 3000:0200
   board.load(0x30200, {0xCF});                            // IRET
@@ -168,7 +123,7 @@ TEMPLATE_TEST_CASE("8086: INTR is acknowledged twice and ends HLT", "[devices][x
 }
 
 TEMPLATE_TEST_CASE("8086: LOCK and ESC reach the bus", "[devices][x86][i8086]", Bus8, Bus16) {
-  Board<TestType::kWord> board;
+  typename TestType::Board board;
   board.load(0x10000, {0xF0, 0x86, 0x07, 0xD9, 0x07, 0x90, 0x90}); // LOCK XCHG [BX],AL; FLD DWORD [BX]
   board.start(0x1000, 0);
   for (int i = 0; i < 4; ++i) {
@@ -179,7 +134,7 @@ TEMPLATE_TEST_CASE("8086: LOCK and ESC reach the bus", "[devices][x86][i8086]", 
 }
 
 TEMPLATE_TEST_CASE("8086: a state saved between any two steps carries on the same", "[devices][x86][i8086]", Bus8, Bus16) {
-  using TestBoard = Board<TestType::kWord>;
+  using TestBoard = typename TestType::Board;
   // Memory full of arbitrary code: every kind of instruction, prefixes and interrupts included.
   TestBoard first;
   std::uint32_t seed = 0x1234567;
