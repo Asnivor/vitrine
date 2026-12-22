@@ -3,8 +3,9 @@
 
 #include "devices/storage/microdrive/microdrive.h"
 
-#include <algorithm>
 #include <catch2/catch_test_macros.hpp>
+
+#include <algorithm>
 #include <numeric>
 #include <sstream>
 

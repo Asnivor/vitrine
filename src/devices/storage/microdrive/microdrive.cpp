@@ -72,9 +72,7 @@ void put_block_syncs(std::uint8_t* sector) {
   std::fill_n(sector + kDataSync, 2, std::uint8_t{0xff});
 }
 
-void put_filler(std::uint8_t* sector) {
-  std::fill_n(sector + kFiller, kSectorLength - kFiller, std::uint8_t{0x5a});
-}
+void put_filler(std::uint8_t* sector) { std::fill_n(sector + kFiller, kSectorLength - kFiller, std::uint8_t{0x5a}); }
 
 // The PC tools that made many QLAY images never read a checksum, and left old ones behind: a block's from when the
 // sector was unused or held the map's first copy, and every header's from before the cartridge was renamed. A QL can't

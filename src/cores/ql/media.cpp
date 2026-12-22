@@ -32,8 +32,7 @@ std::optional<std::vector<std::uint8_t>> sectors_of(const devices::FluxDisk& dis
     for (const auto& sector : devices::mfm_format::decode_sectors(*flux, rng)) {
       if (sector.r >= 1 && sector.r <= kDisk.sectors_per_track && sector.data.size() == kSectorBytes &&
           sector.has_data && sector.id_crc_ok && sector.data_crc_ok) {
-        std::ranges::copy(sector.data,
-                          image.begin() + (track * kDisk.sectors_per_track + sector.r - 1) * kSectorBytes);
+        std::ranges::copy(sector.data, image.begin() + (track * kDisk.sectors_per_track + sector.r - 1) * kSectorBytes);
         found |= 1 << (sector.r - 1);
       }
     }

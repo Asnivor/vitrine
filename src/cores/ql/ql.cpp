@@ -40,9 +40,9 @@ constexpr std::uint32_t kExpansionRam = 0x40000;
 // The processor samples its interrupt lines for two clocks and acts on them at an instruction's last fetch: a request
 // has to be there nine cycles before that begins, two before Moira looks (docs/ql.md §4).
 constexpr int kInterruptDelay = 11;
-constexpr int kEClock = 10;           // the 68008's E, a tenth of its clock
-constexpr int kEPhase = 8;            // where E is when the frame interrupt comes
-constexpr int kAcknowledgeEnd = 2;    // where in E a VPA cycle ends
+constexpr int kEClock = 10;        // the 68008's E, a tenth of its clock
+constexpr int kEPhase = 8;         // where E is when the frame interrupt comes
+constexpr int kAcknowledgeEnd = 2; // where in E a VPA cycle ends
 constexpr int kShortestAcknowledge = 9;
 
 constexpr std::uint32_t kPrinterBaud = 9600; // SER1's rate when the QL starts
@@ -277,8 +277,8 @@ public:
 
   // ---- the bus ----
 
-  // The board repeats every 256K. A memory expansion turns it off (DSMCL) for everything above, not only for its own RAM:
-  // with 128K fitted, the ROM's sizing would otherwise take the repeat of the first 128K for more of it.
+  // The board repeats every 256K. A memory expansion turns it off (DSMCL) for everything above, not only for its own
+  // RAM: with 128K fitted, the ROM's sizing would otherwise take the repeat of the first 128K for more of it.
   [[nodiscard]] bool off_board(std::uint32_t address) const {
     return address >= kExpansionRam && (card_ || !expansion_.empty());
   }
@@ -730,8 +730,9 @@ public:
                                 .system = "Sinclair QL",
                                 .name = "Sinclair QL",
                                 .authors = "Vitrine contributors",
-                                .description = "Sinclair's 68008 business computer with its microdrives, SuperBASIC and "
-                                               "QDOS: the UK, US and national machines.",
+                                .description =
+                                    "Sinclair's 68008 business computer with its microdrives, SuperBASIC and "
+                                    "QDOS: the UK, US and national machines.",
                                 .maker = "Sinclair",
                                 .year = 1984};
     return kInfo;
@@ -771,8 +772,7 @@ public:
       schema.add_enum("trump_rom", "Trump Card ROM", "Choose the Trump Card's own ROM.", "131",
                       {{"131", "1.31"}, {"128", "1.28"}, {"127", "1.27"}, {"125", "1.25"}});
       schema.add_enum("ser1", "Serial port 1", "Choose what is plugged into SER1.", "none",
-                      {{"none", "Nothing"}, {"printer", "Printer (9600 baud, to a file)"},
-                       {"ser2", "A lead to SER2"}});
+                      {{"none", "Nothing"}, {"printer", "Printer (9600 baud, to a file)"}, {"ser2", "A lead to SER2"}});
       return schema;
     }();
     return kSchema;
@@ -785,10 +785,11 @@ public:
 
   std::vector<MachinePreset> presets() const override {
     auto presets = model_presets(sync_schema(), "model", "Sinclair ");
-    presets.push_back({"ql-trump-card",
-                       "Sinclair QL with a Trump Card",
-                       "Two 720 KB disk drives, 896 KB of RAM and Toolkit II.",
-                       {{"model", SettingValue(std::string("ql"))}, {"expansion", SettingValue(std::string("trump768"))}}});
+    presets.push_back(
+        {"ql-trump-card",
+         "Sinclair QL with a Trump Card",
+         "Two 720 KB disk drives, 896 KB of RAM and Toolkit II.",
+         {{"model", SettingValue(std::string("ql"))}, {"expansion", SettingValue(std::string("trump768"))}}});
     return presets;
   }
 

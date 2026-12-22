@@ -93,13 +93,14 @@ TEST_CASE("QL: every model starts SuperBASIC and obeys a typed line (local)", "[
 }
 
 TEST_CASE("QL: every system ROM starts SuperBASIC (local)", "[ql]") {
-  const auto [model, setting, rom] = GENERATE(table<std::string, std::string, std::string>({{"ql", "rom", "js"},
-                                                                                            {"ql", "rom", "jm"},
-                                                                                            {"ql", "rom", "ah"},
-                                                                                            {"ql", "rom", "tb"},
-                                                                                            {"ql", "rom", "minerva"},
-                                                                                            {"ql_de", "rom_de", "mf"},
-                                                                                            {"ql_de", "rom_de", "minerva"}}));
+  const auto [model, setting, rom] =
+      GENERATE(table<std::string, std::string, std::string>({{"ql", "rom", "js"},
+                                                             {"ql", "rom", "jm"},
+                                                             {"ql", "rom", "ah"},
+                                                             {"ql", "rom", "tb"},
+                                                             {"ql", "rom", "minerva"},
+                                                             {"ql_de", "rom_de", "mf"},
+                                                             {"ql_de", "rom_de", "minerva"}}));
   CAPTURE(model, rom);
   QlMachine ql({{"model", model}, {setting, rom}});
   if (!ql.ready()) {
@@ -140,13 +141,13 @@ TEST_CASE("QL: instructions in expansion RAM take the 68008 data sheet's times (
     int cycles;
   };
   // MC68008 data sheet, instruction execution times. Expansion RAM is never held up, so they are exact.
-  const Instruction instruction = GENERATE(
-      Instruction{"NOP", {0x4e71}, 8}, Instruction{"MOVE.B D1,D2", {0x1401}, 8}, Instruction{"MOVE.L D1,D2", {0x2401}, 8},
-      Instruction{"MOVEQ #0,D1", {0x7200}, 8}, Instruction{"ADD.L D1,D2", {0xd481}, 12},
-      Instruction{"MOVE.B $50000,D1", {0x1239, 0x0005, 0x0000}, 28},
-      Instruction{"MOVE.W $50000,D1", {0x3239, 0x0005, 0x0000}, 32},
-      Instruction{"MOVE.L $50000,D1", {0x2239, 0x0005, 0x0000}, 40},
-      Instruction{"MOVE.L D1,$50000", {0x23c1, 0x0005, 0x0000}, 40}, Instruction{"EXG D1,D2", {0xc342}, 10});
+  const Instruction instruction =
+      GENERATE(Instruction{"NOP", {0x4e71}, 8}, Instruction{"MOVE.B D1,D2", {0x1401}, 8},
+               Instruction{"MOVE.L D1,D2", {0x2401}, 8}, Instruction{"MOVEQ #0,D1", {0x7200}, 8},
+               Instruction{"ADD.L D1,D2", {0xd481}, 12}, Instruction{"MOVE.B $50000,D1", {0x1239, 0x0005, 0x0000}, 28},
+               Instruction{"MOVE.W $50000,D1", {0x3239, 0x0005, 0x0000}, 32},
+               Instruction{"MOVE.L $50000,D1", {0x2239, 0x0005, 0x0000}, 40},
+               Instruction{"MOVE.L D1,$50000", {0x23c1, 0x0005, 0x0000}, 40}, Instruction{"EXG D1,D2", {0xc342}, 10});
   CAPTURE(instruction.name);
   QlMachine ql({{"expansion", "ram256"}});
   if (!ql.ready()) {
@@ -186,8 +187,8 @@ TEST_CASE("QL: a blank cartridge is formatted, saved to and started from (local)
 
 TEST_CASE("QL: a ROM cartridge starts with the machine (local)", "[ql]") {
   // The header QDOS looks for, no SuperBASIC words, and a routine that leaves its mark.
-  std::vector<std::uint8_t> rom{0x4a, 0xfb, 0x00, 0x01, 0x00, 0x00, 0x00, 0x0e, 0x00, 0x04, 'T', 'e', 's', '\n',
-                                0x13, 0xfc, 0x00, 0x42, 0x00, 0x02, 0x80, 0xff, // MOVE.B #$42,$280FF
+  std::vector<std::uint8_t> rom{0x4a, 0xfb, 0x00, 0x01, 0x00, 0x00, 0x00, 0x0e, 0x00, 0x04, 'T',
+                                'e',  's',  '\n', 0x13, 0xfc, 0x00, 0x42, 0x00, 0x02, 0x80, 0xff, // MOVE.B #$42,$280FF
                                 0x4e, 0x75};
   QlMachine ql({});
   if (!ql.ready()) {
@@ -215,7 +216,8 @@ TEST_CASE("QL: QDOS finds all the memory fitted (local)", "[ql]") {
   }
   ql.run(1200);
   constexpr std::uint32_t kRamTop = 0x28020; // SV.RAMT
-  CHECK((ql.peek(kRamTop) << 24 | ql.peek(kRamTop + 1) << 16 | ql.peek(kRamTop + 2) << 8 | ql.peek(kRamTop + 3)) == top);
+  CHECK((ql.peek(kRamTop) << 24 | ql.peek(kRamTop + 1) << 16 | ql.peek(kRamTop + 2) << 8 | ql.peek(kRamTop + 3)) ==
+        top);
 }
 
 TEST_CASE("QL: the Trump Card formats, saves to and starts from a disk (local)", "[ql]") {
@@ -361,14 +363,15 @@ TEST_CASE("QL: BEEP's pitch and length come from the 8049's program (local)", "[
     }
   }
   REQUIRE(rises.size() > 2);
-  const double hertz = static_cast<double>(rises.size() - 1) * emu::kAudioSampleRate /
-                       static_cast<double>(rises.back() - rises.front());
+  const double hertz =
+      static_cast<double>(rises.size() - 1) * emu::kAudioSampleRate / static_cast<double>(rises.back() - rises.front());
   CHECK(length == Catch::Approx(beep.seconds).epsilon(0.03));
   CHECK(hertz == Catch::Approx(beep.hertz).epsilon(0.03));
 }
 
 TEST_CASE("QL: the US machine starts at 60 Hz and goes to 50 Hz for a monitor (local)", "[ql]") {
-  const auto [key, hertz, height] = GENERATE(table<const char*, double, int>({{"Key F1", 50.08, 288}, {"Key F2", 59.64, 240}}));
+  const auto [key, hertz, height] =
+      GENERATE(table<const char*, double, int>({{"Key F1", 50.08, 288}, {"Key F2", 59.64, 240}}));
   CAPTURE(key);
   QlMachine ql({{"model", "ql_us"}});
   if (!ql.ready()) {
@@ -441,13 +444,12 @@ TEST_CASE("QL: software from each kind of medium starts (local)", "[ql]") {
     const char* typed;
     bool eight_colours;
   };
-  const Title title = GENERATE(
-      Title{"dilwyn/vdrive/PACMAN.MDV", "mdv1", "none", nullptr, "", true},
-      Title{"dilwyn/vdrive/PUDGE.MDV", "mdv1", "none", nullptr, "", false},
-      Title{"dilwyn/other/quill163.mdv", "mdv1", "none", nullptr, "", false},
-      Title{"dilwyn/vdrive/Cavern.mdv", "mdv1", "none", "extracted/ql_cart/tk2/tk2_210.bin",
-            "lrun mdv1_cavern_boot\n", true},
-      Title{"extracted/ql_flop/quill/qlquill.img", "flp1", "trump256", nullptr, "", false});
+  const Title title = GENERATE(Title{"dilwyn/vdrive/PACMAN.MDV", "mdv1", "none", nullptr, "", true},
+                               Title{"dilwyn/vdrive/PUDGE.MDV", "mdv1", "none", nullptr, "", false},
+                               Title{"dilwyn/other/quill163.mdv", "mdv1", "none", nullptr, "", false},
+                               Title{"dilwyn/vdrive/Cavern.mdv", "mdv1", "none", "extracted/ql_cart/tk2/tk2_210.bin",
+                                     "lrun mdv1_cavern_boot\n", true},
+                               Title{"extracted/ql_flop/quill/qlquill.img", "flp1", "trump256", nullptr, "", false});
   CAPTURE(title.file);
   const auto image = ql::local_file(title.file);
   const auto rom = title.rom != nullptr ? ql::local_file(title.rom) : std::vector<std::uint8_t>();

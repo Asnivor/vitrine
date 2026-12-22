@@ -33,7 +33,8 @@ public:
     host::SessionOptions options;
     options.firmware = manager.provider(factory.firmware());
     try {
-      session_ = std::make_unique<host::Session>(factory, sync, emu::SettingsValues(factory.settings_schema()), options);
+      session_ =
+          std::make_unique<host::Session>(factory, sync, emu::SettingsValues(factory.settings_schema()), options);
       input_.emplace(session_->make_input());
     } catch (const std::runtime_error& error) {
       if (!std::string_view(error.what()).starts_with("The Sinclair QL needs its ROM")) {
@@ -46,7 +47,10 @@ public:
   [[nodiscard]] bool ready() const { return session_ != nullptr; }
   [[nodiscard]] host::Session& session() { return *session_; }
 
-  template <typename Service> [[nodiscard]] Service* service() { return session_->core().service<Service>(); }
+  template <typename Service>
+  [[nodiscard]] Service* service() {
+    return session_->core().service<Service>();
+  }
   [[nodiscard]] emu::MemoryDomain* memory(std::string_view name) { return service<emu::MemoryDomains>()->find(name); }
   [[nodiscard]] int peek(std::uint32_t address) { return memory("System Bus")->peek(address); }
 
