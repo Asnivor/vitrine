@@ -2255,6 +2255,13 @@ public:
                                 "MGT", 1989};
     return kInfo;
   }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Zilog Z80B, 6 MHz", "MGT ASIC", "Philips SAA1099", "512K", "3.5-inch disk (VL1772), cassette"},
+        {"Coupe256", "", "", "", "256K", ""},
+    };
+    return kParts;
+  }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }
   [[nodiscard]] std::span<const FirmwareRequirement> firmware() const override {

@@ -1123,6 +1123,13 @@ public:
                                 "Sharp", 1982};
     return kInfo;
   }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Zilog Z80A, 4 MHz", "Motorola 6845 CRTC", "General Instrument AY-3-8910", "64K",
+         "cassette, disk (Fujitsu MB8877A, a WD1793)"},
+    };
+    return kParts;
+  }
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSync = [] {
       SettingsSchema schema;

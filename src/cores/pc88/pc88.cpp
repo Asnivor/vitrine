@@ -1321,6 +1321,18 @@ public:
                                 "NEC", 1979};
     return kInfo;
   }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "NEC uPD780C (a Z80), 4 MHz", "NEC uPD3301 CRTC", "Yamaha YM2203 (OPN)", "64K",
+         "5.25-inch disk (NEC uPD765A), cassette"},
+        {"pc8001", "", "", "beeper", "32K", "cassette, 5.25-inch disk (NEC uPD765A)"},
+        {"pc8001mk2|pc8801|pc8801mk2", "", "", "beeper", "", ""},
+        {"pc8801mh|pc8801fa|pc8801ma", "NEC uPD70008AC (a Z80), 4 or 8 MHz", "", "", "", ""},
+        {"pc8801fa|pc8801ma", "", "", "Yamaha YM2608 (OPNA)", "", ""},
+        {"pc8801ma", "", "", "", "", "5.25-inch disk (NEC uPD765A), cassette"},
+    };
+    return kParts;
+  }
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSync = [] {
       SettingsSchema schema;

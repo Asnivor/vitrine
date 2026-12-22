@@ -1585,7 +1585,7 @@ void App::select_machine(const std::string& core_id, const std::string& model, c
     factory = cores::find_core("zxspectrum");  // (a core this build doesn't have, or a test one)
   }
   const auto& info = factory->info();
-  Ui::Machine machine{info.id, info.system, info.maker, info.description, {}, {}};
+  Ui::Machine machine{info.id, info.system, info.maker, info.description, {}, {}, {}};
   if (info.year != 0) {
     machine.made += ", " + std::to_string(info.year);
   }
@@ -1601,6 +1601,7 @@ void App::select_machine(const std::string& core_id, const std::string& model, c
     }
     machine.model = selected_sync_->get_string(field->key);
   }
+  machine.parts = host::parts_text(host::model_parts(*factory, machine.model));
   selected_factory_ = factory;
   selected_model_ = machine.model;
 

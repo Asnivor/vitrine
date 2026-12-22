@@ -1305,6 +1305,15 @@ public:
     return kInfo;
   }
 
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Soviet KR580VM80A (an Intel 8080), 1.78 MHz", "Intel 8275 CRTC and 8257 DMA", "beeper", "32K",
+         "cassette"},
+        {"Radio-86RK 16K", "", "", "", "16K", ""},
+        {"Apogey BK-01", "", "", "Intel 8253 timer", "64K", ""},
+    };
+    return kParts;
+  }
   [[nodiscard]] const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSync = [] {
       SettingsSchema schema;

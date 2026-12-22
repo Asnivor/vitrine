@@ -975,6 +975,12 @@ int cmd_list_cores() {
   for (const auto* f : cores::all_cores()) {
     const auto& info = f->info();
     std::printf("%s  -  %s\n  %s\n", info.id.c_str(), info.system.c_str(), info.description.c_str());
+    if (!f->parts().empty()) {
+      const auto* field = host::model_field(*f);
+      for (const auto& model : field != nullptr ? field->options : std::vector<emu::SettingOption>{{"", ""}}) {
+        std::printf("    parts     %s: %s\n", model.value.c_str(), host::parts_text(host::model_parts(*f, model.value)).c_str());
+      }
+    }
     list_schema("--sync   ", f->sync_schema());
     list_schema("--setting", f->settings_schema());
   }

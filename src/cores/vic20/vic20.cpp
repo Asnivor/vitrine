@@ -1424,6 +1424,13 @@ public:
                                 "Commodore", 1980};
     return kInfo;
   }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "MOS 6502A, 1.108 MHz", "MOS VIC 6561", "MOS VIC 6561", "5K", "cassette, 5.25-inch disk, cartridge"},
+        {"VicNtsc|Vic1001", "MOS 6502A, 1.023 MHz", "MOS VIC 6560", "MOS VIC 6560", "", ""},
+    };
+    return kParts;
+  }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }
   [[nodiscard]] std::span<const FirmwareRequirement> firmware() const override {

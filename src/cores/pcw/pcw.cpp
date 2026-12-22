@@ -1378,6 +1378,15 @@ public:
                                 "Amstrad", 1985};
     return kInfo;
   }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Zilog Z80A, 3.4 MHz", "Amstrad gate array", "beeper", "256K", "3-inch disk (NEC uPD765A)"},
+        {"PCW8512|PCW9512", "", "", "", "512K", ""},
+        {"PCW9256", "", "", "", "256K", "3.5-inch disk (NEC uPD765A)"},
+        {"PCW9512Plus", "", "", "", "512K", "3.5-inch disk (NEC uPD765A)"},
+    };
+    return kParts;
+  }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }
   [[nodiscard]] std::span<const FirmwareRequirement> firmware() const override {

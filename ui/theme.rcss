@@ -173,6 +173,7 @@ body {
 .chosen-name.under { margin-top: 18dp; font-size: 18dp; }
 .chosen-made { margin-top: 4dp; font-size: 14dp; color: #7fc4ff; }
 .chosen-about { margin-top: 8dp; font-size: 14dp; line-height: 21dp; color: #b4bdcc; }
+.chosen-parts { margin-top: 8dp; font-size: 13dp; line-height: 19dp; color: #8b95a7; }
 .chosen-models { display: flex; flex-direction: row; flex-wrap: wrap; margin-top: 14dp; }
 .chosen-model {
   margin: 0 8dp 8dp 0;

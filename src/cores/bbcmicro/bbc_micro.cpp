@@ -1005,6 +1005,17 @@ public:
                                 "The Model B, A and B+, the Master 128 and the Master Compact.", "Acorn", 1981};
     return kInfo;
   }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "MOS 6502A, 2 MHz", "Motorola 6845 CRTC, Acorn video ULA, Mullard SAA5050 teletext",
+         "Texas Instruments SN76489", "32K", "cassette, disk (Intel 8271 or WD1770)"},
+        {"A", "", "", "", "16K", "cassette"},
+        {"BPlus", "MOS 6512A (a 6502), 2 MHz", "", "", "64K", "cassette, disk (WD1770)"},
+        {"Master128", "65SC12 (a CMOS 6502), 2 MHz", "", "", "128K", "cassette, disk (WD1770), cartridge"},
+        {"MasterCompact", "65SC12 (a CMOS 6502), 2 MHz", "", "", "128K", "3.5-inch disk (WD1770)"},
+    };
+    return kParts;
+  }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }
   [[nodiscard]] std::span<const FirmwareRequirement> firmware() const override {

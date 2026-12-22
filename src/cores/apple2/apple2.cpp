@@ -1087,6 +1087,17 @@ public:
         "Apple", 1977};
     return info;
   }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "MOS 6502, 1.02 MHz", "discrete logic", "beeper", "64K", "5.25-inch disk (Disk II), cassette"},
+        {"II", "", "", "", "48K", ""},
+        {"II+|Pravetz82|Pravetz8M", "", "", "", "64K", ""},
+        {"IIe", "", "Apple IOU and MMU", "", "128K", ""},
+        {"Enhanced IIe|IIc", "65C02 (a CMOS 6502), 1.02 MHz", "Apple IOU and MMU", "", "128K", ""},
+        {"IIc", "", "", "", "", "5.25-inch disk (IWM)"},
+    };
+    return kParts;
+  }
   const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }
   std::span<const FirmwareRequirement> firmware() const override {

@@ -1362,6 +1362,18 @@ public:
                                 "Amstrad", 1984};
     return kInfo;
   }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Zilog Z80A, 4 MHz", "Motorola 6845 CRTC, Amstrad gate array", "General Instrument AY-3-8912", "64K",
+         "cassette"},
+        {"CPC664", "", "", "", "", "3-inch disk (NEC uPD765A), cassette"},
+        {"CPC6128", "", "", "", "128K", "3-inch disk (NEC uPD765A), cassette"},
+        {"CPC464Plus", "", "Amstrad ASIC (6845 CRTC)", "", "", "cassette, cartridge"},
+        {"CPC6128Plus", "", "Amstrad ASIC (6845 CRTC)", "", "128K", "3-inch disk (NEC uPD765A), cartridge"},
+        {"GX4000", "", "Amstrad ASIC (6845 CRTC)", "", "", "cartridge"},
+    };
+    return kParts;
+  }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }
   [[nodiscard]] std::span<const FirmwareRequirement> firmware() const override {

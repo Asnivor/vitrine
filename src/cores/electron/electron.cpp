@@ -1142,6 +1142,13 @@ public:
                                 "Acorn", 1983};
     return kInfo;
   }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "MOS 6502A, 2 MHz", "Ferranti ULA", "Ferranti ULA", "32K", "cassette, disk (WD1770), cartridge"},
+        {"Electron64", "", "", "", "64K", ""},
+    };
+    return kParts;
+  }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }
   [[nodiscard]] std::span<const FirmwareRequirement> firmware() const override {

@@ -1136,6 +1136,23 @@ public:
     return kInfo;
   }
 
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Motorola 68000, 7.09 MHz", "Commodore Denise and Agnus (OCS)", "Commodore Paula", "512K",
+         "3.5-inch disk, hard disk"},
+        {"a1000", "", "", "", "256K", ""},
+        {"a500plus|a600", "", "Commodore Super Denise and Agnus (ECS)", "", "1M", ""},
+        {"a600", "", "", "", "", "3.5-inch disk, hard disk (IDE)"},
+        {"a2000", "", "", "", "1M", ""},
+        {"a1200", "Motorola 68EC020, 14.19 MHz", "Commodore Lisa and Alice (AGA)", "", "2M",
+         "3.5-inch disk, hard disk (IDE)"},
+        {"a4000", "Motorola 68040, 25 MHz", "Commodore Lisa and Alice (AGA)", "", "2M",
+         "3.5-inch disk, hard disk (IDE)"},
+        {"cd32", "Motorola 68EC020, 14.19 MHz", "Commodore Lisa and Alice (AGA), Akiko", "", "2M", "CD"},
+        {"cdtv", "", "", "", "1M", "CD"},
+    };
+    return kParts;
+  }
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSchema = [] {
       SettingsSchema schema;

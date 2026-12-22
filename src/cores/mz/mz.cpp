@@ -1805,6 +1805,16 @@ public:
         "Sharp", 1978};
     return kInfo;
   }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Zilog Z80A, 3.5 MHz", "custom LSI", "Intel 8253 timer", "64K", "cassette, Quick Disk"},
+        {"MZ-80K|MZ-80A", "Zilog Z80, 2 MHz", "discrete logic", "Intel 8253 timer", "48K", "cassette"},
+        {"MZ-1500", "", "", "Intel 8253 timer, two Texas Instruments SN76489", "", "Quick Disk, cassette"},
+        {"MZ-800", "", "custom LSI (GDG)", "Intel 8253 timer, Texas Instruments SN76489", "",
+         "cassette, Quick Disk, disk (WD2793)"},
+    };
+    return kParts;
+  }
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSync = [] {
       SettingsSchema schema;

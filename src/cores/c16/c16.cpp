@@ -1268,6 +1268,15 @@ public:
                                 "The C16, C116 and Plus/4: Commodore's TED machines, PAL and NTSC.", "Commodore", 1984};
     return kInfo;
   }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "MOS 7501 (a 6502), 1.77 MHz", "MOS TED 7360", "MOS TED 7360", "16K",
+         "cassette, 5.25-inch disk, cartridge"},
+        {"C16_64K|Plus4|Plus4Ntsc", "", "", "", "64K", ""},
+        {"C232", "", "", "", "32K", ""},
+    };
+    return kParts;
+  }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }
   [[nodiscard]] std::span<const FirmwareRequirement> firmware() const override {

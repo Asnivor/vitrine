@@ -717,6 +717,16 @@ public:
                                 "Thomson", 1982};
     return kInfo;
   }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Motorola 6809E, 1 MHz", "Thomson gate array", "6-bit DAC, beeper", "48K", "cassette, cartridge, disk"},
+        {"TO7", "Motorola 6809, 1 MHz", "discrete logic", "", "8K", ""},
+        {"TO8|TO8D|TO9+", "", "", "", "512K", "3.5-inch disk, cassette, cartridge"},
+        {"TO9", "", "", "", "128K", "3.5-inch disk, cassette, cartridge"},
+        {"MO6|PC 128|MO5 NR", "", "", "", "128K", ""},
+    };
+    return kParts;
+  }
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema schema = [] {
       SettingsSchema settings;

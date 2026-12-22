@@ -614,6 +614,14 @@ public:
         "Tandy", 1983};
     return kInfo;
   }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Motorola 6803, 0.89 MHz", "Motorola MC6847", "beeper", "4K", "cassette"},
+        {"Alice32", "Motorola 6803, 1 MHz", "Thomson EF9345", "", "16K", ""},
+        {"Alice90", "Motorola 6803, 1 MHz", "Thomson EF9345", "", "32K", ""},
+    };
+    return kParts;
+  }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }
   [[nodiscard]] std::span<const FirmwareRequirement> firmware() const override {

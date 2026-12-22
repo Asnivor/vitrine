@@ -214,6 +214,7 @@ struct Ui::Impl {
   std::vector<ModelRow> models;
   Rml::String model;
   Rml::String machine_name, machine_made, machine_about, machine_photo;
+  Rml::String machine_parts;
   Rml::String machine_screen;  // the picture on its screen, or empty
   Rml::String screen_note;     // instead of one, or under it
   std::function<void(const std::string& core, const std::string& model)> select_machine;
@@ -590,6 +591,9 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
         haystack += "\n" + o.label;
       }
     }
+    for (const auto& row : factory->parts()) {
+      haystack += "\n" + host::parts_text(row);
+    }
     // (the list has room for the first name of several: "Commodore PET / CBM")
     const auto name = info.system.substr(0, std::min(info.system.find(" / "), info.system.find(" (")));
     s.machines.push_back({info.id, name, year, false, lower(haystack)});
@@ -625,6 +629,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     ctor.Bind("machine_name", &s.machine_name);
     ctor.Bind("machine_made", &s.machine_made);
     ctor.Bind("machine_about", &s.machine_about);
+    ctor.Bind("machine_parts", &s.machine_parts);
     ctor.Bind("machine_photo", &s.machine_photo);
     ctor.Bind("machine_screen", &s.machine_screen);
     ctor.Bind("screen_note", &s.screen_note);
@@ -1834,12 +1839,13 @@ void Ui::show_machine(const Machine& m) {
   s.machine_name = m.name;
   s.machine_made = m.made;
   s.machine_about = m.about;
+  s.machine_parts = m.parts;
   s.machine_photo = rml_image_path(model_picture(s.ui_dir, m.core, m.model));
   s.models.clear();
   for (const auto& choice : m.models) {
     s.models.push_back({choice.value, choice.label, choice.value == m.model});
   }
-  for (const auto* name : {"machine_name", "machine_made", "machine_about", "machine_photo", "models"}) {
+  for (const auto* name : {"machine_name", "machine_made", "machine_about", "machine_parts", "machine_photo", "models"}) {
     s.launcher_model.DirtyVariable(name);
   }
   if (moved || s.columns.empty()) {

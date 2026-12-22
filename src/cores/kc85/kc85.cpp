@@ -1425,6 +1425,14 @@ public:
                                 "Robotron", 1984};
     return kInfo;
   }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "U880 (a Z80), 1.75 MHz", "discrete logic", "U857 counter (a Z80 CTC)", "16K", "cassette"},
+        {"kc85_4", "", "", "", "64K", ""},
+        {"kc85_5", "", "", "", "256K", ""},
+    };
+    return kParts;
+  }
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSchema = [] {
       SettingsSchema schema;

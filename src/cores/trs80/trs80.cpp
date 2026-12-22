@@ -2162,6 +2162,16 @@ public:
                                 "Tandy", 1977};
     return kInfo;
   }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Zilog Z80, 1.77 MHz", "discrete logic", "", "48K", "cassette, 5.25-inch disk (WD1771)"},
+        {"LevelI", "", "", "", "16K", "cassette"},
+        {"ModelIII", "Zilog Z80, 2.03 MHz", "", "", "48K", "cassette, 5.25-inch disk (WD1793)"},
+        {"Model4|Model4P", "Zilog Z80A, 4 MHz", "Motorola 6845 CRTC", "beeper", "64K or 128K",
+         "5.25-inch disk (WD1793)"},
+    };
+    return kParts;
+  }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }
   [[nodiscard]] std::span<const FirmwareRequirement> firmware() const override {

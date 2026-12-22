@@ -2422,6 +2422,24 @@ public:
         "Sinclair", 1982};
     return kInfo;
   }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Zilog Z80A, 3.5 MHz", "Ferranti ULA", "beeper", "48K", "cassette"},
+        {"ZXSpectrum16", "", "", "", "16K", ""},
+        {"ZXSpectrum128|ZXSpectrum128Plus2", "", "", "beeper, General Instrument AY-3-8912", "128K", ""},
+        {"ZXSpectrum128Plus2a", "", "Amstrad gate array", "beeper, General Instrument AY-3-8912", "128K", ""},
+        {"ZXSpectrum128Plus3", "", "Amstrad gate array", "beeper, General Instrument AY-3-8912", "128K",
+         "cassette, 3-inch disk (NEC uPD765A)"},
+        {"Pentagon128", "", "discrete logic", "beeper, Yamaha YM2149F", "128K",
+         "cassette, disk (Western Digital WD1793, Beta 128)"},
+        {"Scorpion256", "", "discrete logic", "beeper, Yamaha YM2149F", "256K",
+         "cassette, disk (Western Digital WD1793, Beta 128)"},
+        {"TimexTC2048", "", "Timex SCLD", "", "48K", ""},
+        {"TimexTC2068|TimexTS2068", "", "Timex SCLD", "beeper, General Instrument AY-3-8912", "48K",
+         "cassette, cartridge"},
+    };
+    return kParts;
+  }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }
 

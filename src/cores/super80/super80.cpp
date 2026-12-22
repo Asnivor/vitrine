@@ -1627,6 +1627,13 @@ public:
                                 "Dick Smith", 1981};
     return kInfo;
   }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Zilog Z80, 2 MHz", "discrete logic", "beeper", "48K", "cassette"},
+        {"super80r|super80v", "", "Motorola 6845 CRTC", "", "", ""},
+    };
+    return kParts;
+  }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }
   [[nodiscard]] std::span<const FirmwareRequirement> firmware() const override {

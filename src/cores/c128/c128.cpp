@@ -834,6 +834,16 @@ public:
     return info;
   }
 
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "MOS 8502 (a 6502), 1 or 2 MHz, Zilog Z80A", "MOS VIC-IIe 8566, MOS VDC 8563", "MOS SID 6581", "128K",
+         "cassette, 5.25-inch disk (1571), cartridge"},
+        {"C128Ntsc|C128DNtsc", "", "MOS VIC-IIe 8564, MOS VDC 8563", "", "", ""},
+        {"C128DCRPal", "", "MOS VIC-IIe 8566, MOS VDC 8568", "MOS SID 8580", "", ""},
+        {"C128DCRNtsc", "", "MOS VIC-IIe 8564, MOS VDC 8568", "MOS SID 8580", "", ""},
+    };
+    return kParts;
+  }
   [[nodiscard]] const SettingsSchema& sync_schema() const override {
     static const auto schema =
         SettingsSchema{}

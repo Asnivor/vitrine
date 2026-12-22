@@ -22,7 +22,7 @@
       <div class="find">
         <input type="text" id="find" class="find-field" autofocus="" data-value="query"
                data-event-change="search()" data-event-keydown="search_key()"/>
-        <div class="find-hint" data-if="query == '' && !shelf_open">Start typing: spectrum, amiga, sharp, 1984</div>
+        <div class="find-hint" data-if="query == '' && !shelf_open">Start typing: spectrum, amiga, 6502, 1984</div>
         <div class="find-hint" data-if="query == '' && shelf_open">Start typing: a game, publisher or year</div>
         <div class="search-clear" data-if="query != ''" data-event-click="clear_search()">×</div>
       </div>
@@ -86,6 +86,7 @@
           <div class="chosen-model" data-for="m : models" data-class-selected="m.selected"
                data-event-click="pick(m.value)">{{ m.label }}</div>
         </div>
+        <div class="chosen-parts" data-if="machine_parts != ''">{{ machine_parts }}</div>
       </div>
       <div class="chosen-actions">
         <div class="start-button" data-event-click="start()">Start</div>

@@ -1236,6 +1236,12 @@ public:
                                "Ohio Scientific", 1978};
     return info;
   }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "MOS 6502, 1 MHz", "discrete logic", "", "8K", "cassette"},
+    };
+    return kParts;
+  }
   const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }
   std::span<const FirmwareRequirement> firmware() const override {

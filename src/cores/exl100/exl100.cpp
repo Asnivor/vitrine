@@ -404,6 +404,14 @@ public:
     return kSettings;
   }
 
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Texas Instruments TMS7020, 2.46 MHz", "Texas Instruments TMS3556", "Texas Instruments TMS5220 speech",
+         "34K", "cassette, cartridge"},
+        {"Exeltel", "Texas Instruments TMS7040, 2.46 MHz", "", "", "64K", "cartridge"},
+    };
+    return kParts;
+  }
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSync = [] {
       SettingsSchema schema;

@@ -1351,6 +1351,15 @@ public:
                                "Jupiter Cantab", 1982};
     return info;
   }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Zilog Z80A, 3.25 MHz", "discrete logic", "beeper", "3K", "cassette, disk"},
+        {"Ace16K", "", "", "", "19K", ""},
+        {"Ace32K", "", "", "", "35K", ""},
+        {"Ace48K", "", "", "", "51K", ""},
+    };
+    return kParts;
+  }
   const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }
   std::span<const FirmwareRequirement> firmware() const override {

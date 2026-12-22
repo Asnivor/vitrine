@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "cores/registry.h"
 #include "host/core_settings.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <algorithm>
 
 #include <stdexcept>
 
@@ -180,4 +182,43 @@ TEST_CASE("Machine configuration: presets set their values and are recognised, C
   sync.set("expansion", true);
   CHECK_FALSE(host::matching_preset(f, sync));
   CHECK_FALSE(host::apply_preset(f, sync, "nothing"));
+}
+
+TEST_CASE("Every model of every machine says what it is built from", "[core_settings]") {
+  int with_6502 = 0;
+  for (const auto* factory : vitrine::cores::all_cores()) {
+    if (factory->info().year == 0) {
+      continue;  // not a machine
+    }
+    INFO(factory->info().id);
+    std::vector<std::string> models;
+    if (const auto* field = vitrine::host::model_field(*factory)) {
+      for (const auto& o : field->options) {
+        models.push_back(o.value);
+      }
+    } else {
+      models.emplace_back();
+    }
+    bool has_6502 = false;
+    for (const auto& model : models) {
+      INFO(model);
+      const auto parts = vitrine::host::model_parts(*factory, model);
+      CHECK_FALSE(parts.processor.empty());
+      CHECK_FALSE(parts.video.empty());
+      CHECK_FALSE(parts.memory.empty());
+      CHECK_FALSE(parts.media.empty());
+      has_6502 = has_6502 || parts.processor.find("6502") != std::string_view::npos;
+    }
+    with_6502 += has_6502 ? 1 : 0;
+    // and no row is for a model that isn't there
+    for (const auto& row : factory->parts()) {
+      for (auto rest = row.models; !rest.empty();) {
+        const auto bar = rest.find('|');
+        INFO(rest);
+        CHECK(std::ranges::find(models, rest.substr(0, bar)) != models.end());
+        rest = bar == std::string_view::npos ? std::string_view{} : rest.substr(bar + 1);
+      }
+    }
+  }
+  CHECK(with_6502 >= 15);
 }

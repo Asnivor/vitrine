@@ -870,6 +870,15 @@ public:
                                 "Acorn", 1980};
     return kInfo;
   }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "MOS 6502, 1 MHz", "Motorola MC6847", "beeper", "12K", "cassette"},
+        {"Atom5|Atom5NoFP", "", "", "", "5K", ""},
+        {"Atom2|Atom2NoFP", "", "", "", "2K", ""},
+        {"AtomDisk", "", "", "", "", "cassette, 5.25-inch disk (Intel 8271)"},
+    };
+    return kParts;
+  }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }
   [[nodiscard]] std::span<const FirmwareRequirement> firmware() const override {

@@ -108,6 +108,7 @@ public:
     std::string name;
     std::string made;   // "Sinclair, 1982"
     std::string about;
+    std::string parts;  // the model's processor, chips, memory and media
     std::vector<ModelChoice> models;
     std::string model;  // the one chosen
   };

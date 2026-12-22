@@ -807,6 +807,14 @@ public:
                                 "VTech", 1983};
     return kInfo;
   }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Zilog Z80A, 3.58 MHz", "Motorola MC6847", "beeper", "8K", "cassette, 5.25-inch disk"},
+        {"Laser110", "", "", "", "4K", ""},
+        {"Laser310", "", "", "", "18K", ""},
+    };
+    return kParts;
+  }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }
   [[nodiscard]] std::span<const FirmwareRequirement> firmware() const override {

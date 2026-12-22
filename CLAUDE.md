@@ -117,6 +117,10 @@ Movies depend on this.
   in `ui/models/README.md`.
 - Where no free photograph of a model exists, a sibling with the same case stands in, and the README says so.
 
+**Model parts**
+- Every model says what it is built from (`CoreFactory::parts()`: processor, video, sound, memory, media), in the same
+  change that adds the model. The start screen shows and searches them ("6502"), and a test checks that none is missing.
+
 **Movies** use a Vitrine-specific extension, `.vtm`, never `.bk2`.
 
 **Firmware**

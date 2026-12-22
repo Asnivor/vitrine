@@ -1654,6 +1654,13 @@ public:
                                 "Tangerine", 1979};
     return kInfo;
   }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "MOS 6502, 0.75 MHz", "discrete logic", "General Instrument AY-3-8910", "1K to 48K", "cassette"},
+        {"micron", "", "", "", "", ""},
+    };
+    return kParts;
+  }
   const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }
   std::span<const FirmwareRequirement> firmware() const override { return microtan::firmware_requirements(); }

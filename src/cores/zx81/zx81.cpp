@@ -1222,6 +1222,15 @@ public:
                                "Sinclair / Timex / Lambda", 1981};
     return info;
   }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Zilog Z80A, 3.25 MHz", "Ferranti ULA, drawn by the Z80", "", "1K", "cassette"},
+        {"ts1000", "", "", "", "2K", ""},
+        {"ts1500", "", "", "", "16K", ""},
+        {"lambda8300", "", "", "beeper", "2K", ""},
+    };
+    return kParts;
+  }
   const SettingsSchema& sync_schema() const override { return zx81_sync_schema(); }
   const SettingsSchema& settings_schema() const override {
     static const SettingsSchema schema;

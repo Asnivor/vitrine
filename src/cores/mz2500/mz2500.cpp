@@ -1602,6 +1602,14 @@ public:
                                 "Sharp", 1985};
     return kInfo;
   }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Zilog Z80B, 6 MHz", "custom LSI", "Yamaha YM2203 (OPN)", "128K",
+         "3.5-inch disk (Fujitsu MB8876A, a WD1791), cassette"},
+        {"mz2520", "", "", "", "", "3.5-inch disk (Fujitsu MB8876A, a WD1791)"},
+    };
+    return kParts;
+  }
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSync = [] {
       SettingsSchema schema;

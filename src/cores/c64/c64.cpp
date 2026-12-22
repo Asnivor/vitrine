@@ -1666,6 +1666,19 @@ public:
                                 "The C64 and C64C, NTSC and PAL, the SX-64 and the C64GS console.", "Commodore", 1982};
     return kInfo;
   }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "MOS 6510 (a 6502), 0.985 MHz", "MOS VIC-II 6569", "MOS SID 6581", "64K",
+         "cassette, 5.25-inch disk (1541), cartridge"},
+        {"C64Ntsc|C64Sx", "MOS 6510 (a 6502), 1.023 MHz", "MOS VIC-II 6567", "", "", ""},
+        {"C64NtscEarly", "MOS 6510 (a 6502), 1.023 MHz", "MOS VIC-II 6567 R56A", "", "", ""},
+        {"C64cNtsc", "MOS 8500 (a 6502), 1.023 MHz", "MOS VIC-II 8562", "MOS SID 8580", "", ""},
+        {"C64cPal", "MOS 8500 (a 6502), 0.985 MHz", "MOS VIC-II 8565", "MOS SID 8580", "", ""},
+        {"C64Gs", "MOS 8500 (a 6502), 0.985 MHz", "MOS VIC-II 8565", "MOS SID 8580", "", "cartridge"},
+        {"C64PalN", "MOS 6510 (a 6502), 1.023 MHz", "MOS VIC-II 6572", "", "", ""},
+    };
+    return kParts;
+  }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }
   [[nodiscard]] std::span<const FirmwareRequirement> firmware() const override {

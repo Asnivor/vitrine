@@ -1022,6 +1022,15 @@ public:
                                 "Atari", 1985};
     return kInfo;
   }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Motorola 68000, 8 MHz", "Atari Shifter", "Yamaha YM2149F", "1M", "3.5-inch disk (WD1772), hard disk"},
+        {"520stfm|520ste", "", "", "", "512K", ""},
+        {"megast", "", "", "", "2M", ""},
+        {"520ste|1040ste", "", "Atari STE Shifter", "Yamaha YM2149F, DMA sound", "", ""},
+    };
+    return kParts;
+  }
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSchema = [] {
       SettingsSchema schema;

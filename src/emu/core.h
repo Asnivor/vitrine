@@ -139,6 +139,18 @@ model_presets(const SettingsSchema& sync, std::string_view key = "model", std::s
   return presets;
 }
 
+// What a model is built from, for its page on the start screen and the search there ("6502"). A core gives a row for all
+// its models (`models` empty), then rows for those that differ: a row's empty strings leave what came before. A part is
+// named as its maker marked it, with the common part it behaves as in brackets ("MOS 6510 (a 6502), 0.985 MHz").
+struct ModelParts {
+  std::string_view models;  // values of the model setting, separated by "|"
+  std::string_view processor;
+  std::string_view video;
+  std::string_view sound;   // empty for a silent machine
+  std::string_view memory;
+  std::string_view media;
+};
+
 class CoreFactory {
 public:
   virtual ~CoreFactory() = default;
@@ -160,6 +172,9 @@ public:
   [[nodiscard]] virtual std::map<std::string, SettingValue> model_sync_defaults(std::string_view /*model*/) const {
     return {};
   }
+
+  // Every core of a real machine has these.
+  [[nodiscard]] virtual std::span<const ModelParts> parts() const { return {}; }
 
   // Named configurations, in the order they are offered.
   [[nodiscard]] virtual std::vector<MachinePreset> presets() const { return {}; }

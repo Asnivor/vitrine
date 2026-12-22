@@ -973,6 +973,17 @@ public:
                                 "Dragon Data", 1982};
     return kInfo;
   }
+  [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
+    static constexpr vitrine::emu::ModelParts kParts[] = {
+        {"", "Motorola 6809E, 0.89 MHz", "Motorola MC6847", "6-bit DAC", "32K",
+         "cassette, 5.25-inch disk (WD2797), cartridge"},
+        {"Dragon64", "", "", "", "64K", ""},
+        {"CoCo", "", "", "", "64K", "cassette, 5.25-inch disk (WD1793), cartridge"},
+        {"CoCo3|CoCo3PAL", "Motorola 68B09E, 1.79 MHz", "Tandy GIME", "", "128K to 512K",
+         "cassette, 5.25-inch disk (WD1773), cartridge"},
+    };
+    return kParts;
+  }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }
   [[nodiscard]] std::span<const FirmwareRequirement> firmware() const override {
