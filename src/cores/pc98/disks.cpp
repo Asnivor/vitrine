@@ -58,6 +58,8 @@ Disks::Disks(bool three_mode)
   controller_.clock_8mhz = true;
   controller_.ready_changes_share_irq = true;
   controller_.not_ready_seeks_take_time = true;
+  // MS-DOS asks whether the disk has two sides, and reads it as a single-density 8-inch one if it has not.
+  controller_.two_side_high = true;
   for (std::size_t i = 0; i < units_.size(); ++i) {
     controller_.drives[i] = &units_[i];
   }

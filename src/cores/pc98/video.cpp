@@ -110,7 +110,7 @@ CharacterGenerator::CharacterGenerator(std::span<const std::uint8_t> characters,
       const std::uint32_t glyph = (column << 8 | row) << 4;
       for (std::uint32_t line = 0; line < 32; ++line) {
         const std::uint8_t dots = kanji[tile * 32 + line];
-        bytes_[glyph + (line & 15) + (line >= 16 ? kRight : 0)] = mirrored ? reverse(dots) : dots;
+        bytes_[glyph + line / 2 + ((line & 1) != 0 ? kRight : 0)] = mirrored ? reverse(dots) : dots;
       }
     }
   }
