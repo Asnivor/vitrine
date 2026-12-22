@@ -29,6 +29,8 @@ struct FloppyDriveProfile {
   // A 5.25" double-sided 80-track drive (the BBC Micro's: 40-track discs read in it too, as an image's
   // tracks are where the drive steps to).
   static const FloppyDriveProfile kFloppy525;
+  // A Japanese 1.2 MB drive (2HD, 77 to 80 tracks): 500 kbit/s at 360 rpm, 3 ms a step.
+  static const FloppyDriveProfile kFloppy2Hd;
 };
 
 // A floppy drive: motor, head position and rotation, holding a FluxDisk.
