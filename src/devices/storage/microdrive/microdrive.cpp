@@ -6,6 +6,7 @@
 #include "devices/storage/microdrive/microdrive.h"
 
 #include <algorithm>
+#include <array>
 #include <stdexcept>
 #include <string>
 
@@ -46,11 +47,20 @@ std::uint32_t big_endian(Bytes d, std::size_t at, int bytes) {
   return value;
 }
 
-void put_checksum(std::uint8_t* record, std::size_t length) {
+std::uint16_t checksum(const std::uint8_t* record, std::size_t length) {
   std::uint16_t sum = 0x0f0f;
   for (std::size_t i = 0; i < length; ++i) {
     sum = static_cast<std::uint16_t>(sum + record[i]);
   }
+  return sum;
+}
+
+std::uint16_t stored_checksum(const std::uint8_t* record, std::size_t length) {
+  return static_cast<std::uint16_t>(record[length] | record[length + 1] << 8);
+}
+
+void put_checksum(std::uint8_t* record, std::size_t length) {
+  const auto sum = checksum(record, length);
   record[length] = static_cast<std::uint8_t>(sum);
   record[length + 1] = static_cast<std::uint8_t>(sum >> 8);
 }
@@ -64,6 +74,39 @@ void put_block_syncs(std::uint8_t* sector) {
 
 void put_filler(std::uint8_t* sector) {
   std::fill_n(sector + kFiller, kSectorLength - kFiller, std::uint8_t{0x5a});
+}
+
+// The PC tools that made many QLAY images never read a checksum, and left old ones behind: a block's from when the
+// sector was unused or held the map's first copy, and every header's from before the cartridge was renamed. A QL can't
+// read such a sector, so those are put right. Any other wrong checksum is the cartridge's own and stays.
+void repair_stale_checksums(std::vector<std::uint8_t>& image) {
+  constexpr std::array<std::uint8_t, 2> kUnused{0xfd, 0};
+  constexpr std::array<std::uint8_t, 2> kMap{0xf8, 0};
+  const auto stale_block = [&](const std::uint8_t* record) {
+    const auto sum = stored_checksum(record, kBlockHeaderLength - 2);
+    return sum == checksum(kUnused.data(), kUnused.size()) || sum == checksum(kMap.data(), kMap.size());
+  };
+  int headers = 0;
+  int wrong = 0;
+  for (std::size_t at = 0; at < image.size(); at += kSectorLength) {
+    const auto* header = image.data() + at + kHeader;
+    if (header[0] == 0xff) {
+      ++headers;
+      wrong += checksum(header, kHeaderLength - 2) != stored_checksum(header, kHeaderLength - 2) ? 1 : 0;
+    }
+  }
+  for (std::size_t at = 0; at < image.size(); at += kSectorLength) {
+    auto* header = image.data() + at + kHeader;
+    if (header[0] != 0xff) {
+      continue;
+    }
+    if (wrong == headers) {
+      put_checksum(header, kHeaderLength - 2);
+    }
+    if (auto* block = image.data() + at + kBlockHeader; stale_block(block)) {
+      put_checksum(block, kBlockHeaderLength - 2);
+    }
+  }
 }
 
 std::vector<std::uint8_t> qlay_from_mdi(Bytes image) {
@@ -199,6 +242,7 @@ MicrodriveTape::MicrodriveTape() : tape_(kPairs) {}
 MicrodriveTape::MicrodriveTape(std::span<const std::uint8_t> image) : tape_(kPairs) {
   if (image.size() == kImageLength) {
     original_.assign(image.begin(), image.end());
+    repair_stale_checksums(original_);
   } else if (image.size() == kMdiLength) {
     original_ = qlay_from_mdi(image);
   } else if (image.size() > kMdumpHeader && std::equal(kMdumpId.begin(), kMdumpId.end(), image.begin())) {

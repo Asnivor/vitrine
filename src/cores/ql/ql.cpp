@@ -114,11 +114,6 @@ constexpr RomSet kRomSets[] = {
      {{{"efp.ic33", "43c1e0215cf540cbbda240b1048910ff55681059", 0x8000},
        {"efp.ic34", "f9dc571d2d4f68520b306ecc7516acaeea69ec0d", 0x4000},
        kNoPart}}},
-    {"mgd",
-     "ql_dk",
-     {{{"mgd.ic33", "dc57939ffb8741e17967a1d2479c339750ec7ff6", 0x8000},
-       {"mgd.ic34", "0ff3046b5276da6639d3fe79b22ae25cc265d540", 0x4000},
-       kNoPart}}},
 };
 
 constexpr RomPart kIpcRom{"ipc8049.ic24", "fcb1c97ee7c66e5b6d8fbb57c06fd2f6509f2e1b", Ipc::kRomSize};
@@ -753,19 +748,18 @@ public:
                        {"ql_de", "QL (German)"},
                        {"ql_es", "QL (Spanish)"},
                        {"ql_it", "QL (Italian)"},
-                       {"ql_gr", "QL (Greek)"},
-                       {"ql_dk", "QL (Danish)"}});
+                       {"ql_gr", "QL (Greek)"}});
       schema
           .add_enum("rom", "ROM", "Choose the system ROM.", "js",
                     {{"js", "JS (QDOS 1.10)"},
                      {"jm", "JM (QDOS 1.03)"},
                      {"ah", "AH (QDOS 1.02)"},
-                     {"tb", "TB (QDOS 1.02)"},
+                     {"tb", "TB (QDOS 1.03)"},
                      {"minerva", "Minerva 1.89"}})
           .for_models({"ql"});
       schema
           .add_enum("rom_de", "ROM", "Choose the system ROM.", "mgg",
-                    {{"mgg", "MGG (QDOS 1.10)"}, {"mf", "MF (QDOS 1.03)"}, {"minerva", "Minerva 1.89"}})
+                    {{"mgg", "MGG (QDOS 1.13)"}, {"mf", "MF (QDOS 1.14)"}, {"minerva", "Minerva 1.89"}})
           .for_models({"ql_de"});
       schema.group("Expansion");
       schema.add_enum("expansion", "Expansion", "Choose what is in the expansion port.", "none",
