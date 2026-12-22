@@ -54,6 +54,7 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | Apple II | [apple2.md](apple2.md) Open items | Blanking and colour phase checks, IIc ports, Mockingboard, mouse, serial cards, printers, ProDOS clocks |
 | Mattel Aquarius | [aquarius.md](aquarius.md) Open items | Video contention (unknown, none modelled), the printer stub, CP/M untested, the 4K/32K RAM carts and two-sided tapes, the hand controllers' 16 directions from four buttons |
 | Acorn Archimedes | [archimedes.md](archimedes.md) Open items | Hard discs (ST506, IDE, SCSI); the A540's 16 MB, the A4, podules, serial, printer, Econet; IPF untried; timing against the data manual |
+| Atari ST | [atarist.md](atarist.md) Open items | The Mega STE, ACSI hard disks, overscan and Spectrum 512 demos, STX protections past their titles, peripherals |
 | Atari 8-bit | [atari800.md](atari800.md) §10 | 5200 (open question), Acid800's remaining failures, POKEY phantom keys, the 850 |
 | Acorn Atom | [atom.md](atom.md) Open items | Leader-wait acceleration, a full `*DOS` session, the 6522's peripherals, the Colour Card palette |
 | BBC Micro | [bbcmicro.md](bbcmicro.md) Still to do | b2's tests, Music 5000 with Ample, FSD files untried |

@@ -428,6 +428,15 @@ inline constexpr BezelShape kCm8833Shapes[] = {
     {0.845f, 0.900f, 0.905f, 0.950f, BezelShape::Button, 0},        // power
     {0.925f, 0.917f, 0.940f, 0.933f, BezelShape::Light, 0x3FD25A},  // its lamp
 };
+// The Atari monitors: the CM8833's panel shapes stand in for their cases (an approximation).
+inline constexpr BezelLabel kSc1224Labels[] = {
+    {"VITRINE", 0.155f, 0.912f, 0.024f, 0x383A40, BezelLabel::Badge, true},
+    {"SC1224", 0.155f, 0.945f, 0.0105f, 0x444440, BezelLabel::Small, true},
+};
+inline constexpr BezelLabel kSm124Labels[] = {
+    {"VITRINE", 0.155f, 0.912f, 0.024f, 0x383A40, BezelLabel::Badge, true},
+    {"SM124", 0.155f, 0.945f, 0.0105f, 0x444440, BezelLabel::Small, true},
+};
 inline constexpr BezelLabel kAkf12Labels[] = {
     {"VITRINE", 0.155f, 0.912f, 0.024f, 0x274C39, BezelLabel::Badge, true},
     {"AKF 12", 0.155f, 0.945f, 0.0105f, 0x444440, BezelLabel::Small, true},
@@ -722,6 +731,11 @@ inline constexpr BezelModel kBezelModels[] = {
     {"cm8833", "Philips CM8833 colour monitor", 0.12f, 0.12f, 0.14f, 0.28f, 0.05f, 0.05f, 0.83f, 0.03f, 0.05f,
      0x3A3B3E, 0x2A2B2E, bezel_detail::kCm8833Shapes, bezel_detail::kCm8833Labels, -1.0f,
      {BezelTube::Slot, 555.0f, 0.3f}},  // the 1084S's 0.42 mm tube
+    {"sc1224", "Atari SC1224 colour monitor", 0.12f, 0.12f, 0.14f, 0.28f, 0.05f, 0.05f, 0.83f, 0.03f, 0.05f,
+     0xCFCECA, 0xACACA8, bezel_detail::kCm8833Shapes, bezel_detail::kSc1224Labels, -1.0f,
+     {BezelTube::Slot, 555.0f, 0.3f}},  // a 12" colour tube (an estimate)
+    {"sm124", "Atari SM124 monochrome monitor", 0.15f, 0.15f, 0.16f, 0.28f, 0.05f, 0.05f, 0.83f, 0.03f, 0.05f,
+     0xCFCECA, 0xACACA8, bezel_detail::kCm8833Shapes, bezel_detail::kSm124Labels, -1.0f},
     {"silvertv", "Silver colour TV", 0.147f, 0.147f, 0.158f, 0.254f, 0.029f, 0.063f, 0.873f, 0.008f, 0.06f,
      0x8F9195, 0x101012, bezel_detail::kSilverTvShapes, bezel_detail::kSilverTvLabels, 0.01f,
      {BezelTube::Slot, 360.0f, 0.3f}},  // a 14" TV's in-line tube (an estimate)

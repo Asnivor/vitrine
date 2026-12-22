@@ -36,7 +36,7 @@ namespace vitrine::devices {
 //
 // `step()` runs one instruction (an interrupt entry, or one idle cycle in WAI) and returns the CPU cycles it
 // took. The machine advances its clock by that many cycles (each CPU cycle is four E clocks of the crystal).
-template <class Link>
+template <class Link, bool Hd6301 = false>
 class M6801 {
 public:
   static constexpr std::uint16_t kVecSci = 0xFFF0, kVecToi = 0xFFF2, kVecOci = 0xFFF4, kVecIci = 0xFFF6,
@@ -139,6 +139,7 @@ public:
     nmi_level_ = false;
     tin_level_ = false;
     waiting_ = false;
+    sleeping_ = false;
     CC = 0xD0;  // MAME's m6800 reset: 0xC0 then SEI
     link_.interrupt_taken(kVecReset);
     PC = read16(kVecReset);
@@ -172,6 +173,14 @@ public:
 
   // One instruction (or an interrupt entry, or one idle cycle in WAI), returning the cycles it took.
   int step() {
+    if constexpr (Hd6301) {
+      // SLP stops instruction fetch without stacking the registers as WAI does.
+      if (sleeping_ && !irq_ && !nmi_pending_ && irq2_vector() == 0) {
+        advance_cycles(1);
+        return 1;
+      }
+      sleeping_ = false;
+    }
     if (waiting_) {
       if (take_pending_interrupt(true)) {
         advance_cycles(4);
@@ -204,6 +213,9 @@ public:
       ar.sync("s", S);
       ar.sync("pc", PC);
       ar.sync("waiting", waiting_);
+      if constexpr (Hd6301) {
+        ar.sync("Sleeping", sleeping_);
+      }
       ar.sync("irq", irq_);
       ar.sync("nmi_level", nmi_level_);
       ar.sync("nmi_pending", nmi_pending_);
@@ -278,6 +290,16 @@ private:
   static constexpr int kSerialStart = 0, kSerialStop = 9;
 
   // MAME's m6803 cycle table (cycles per opcode, from src/devices/cpu/m6800/m6801.cpp).
+  // MAME m6801.cpp cycles_63701, also used by the HD6301V1.
+  static constexpr std::array<std::uint8_t, 256> kHitachiCycles = {
+      4, 1, 4, 4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 4, 4, 4, 4, 1,  1, 2, 2, 4,  1, 4, 4, 4, 4, 3, 3, 3, 3, 3,
+      3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 1, 1, 3, 3, 1, 1, 4, 4, 4, 5, 1, 10, 5, 7, 9, 12, 1, 4, 4, 1, 1, 4, 1, 1, 1, 1,
+      1, 4, 1, 1, 4, 1, 1, 4, 4, 1, 1, 4, 1, 1, 1, 1, 1, 4, 1, 1, 4, 1, 6,  7, 7, 6, 6,  7, 6, 6, 6, 6, 6, 5, 6, 4, 3,
+      5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 4, 6, 4, 3, 5, 2, 2, 2, 3, 2, 2,  2, 4, 2, 2,  2, 2, 3, 5, 3, 4, 3, 3, 3, 4,
+      3, 3, 3, 3, 3, 3, 3, 3, 4, 5, 4, 4, 4, 4, 4, 5, 4, 4, 4, 4, 4, 4, 4,  4, 5, 5, 5,  5, 4, 4, 4, 5, 4, 4, 4, 4, 4,
+      4, 4, 4, 5, 6, 5, 5, 2, 2, 2, 3, 2, 2, 2, 4, 2, 2, 2, 2, 3, 4, 3, 4,  3, 3, 3, 4,  3, 3, 3, 3, 3, 3, 3, 3, 4, 4,
+      4, 4, 4, 4, 4, 5, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 4, 4, 4, 5, 4,  4, 4, 4, 4,  4, 4, 4, 5, 5, 5, 5};
+
   static constexpr std::array<std::uint8_t, 256> kCycles = {
       /* 0  1  2  3  4  5  6  7  8  9  A  B  C  D  E  F */
       /*0*/ 4, 2, 4, 4, 3, 3, 2, 2, 3, 3, 2, 2, 2, 2, 2, 2,
@@ -1131,7 +1153,39 @@ private:
 
   // ---- the instructions ----
   int execute(std::uint8_t op) {
-    const int cycles = kCycles[op];
+    const int cycles = Hd6301 ? kHitachiCycles[op] : kCycles[op];
+    if constexpr (Hd6301) {
+      if (op == 0x18) { // XGDX
+        const auto previous = X;
+        X = d();
+        set_d(previous);
+        return cycles;
+      }
+      if (op == 0x1a) { // SLP
+        sleeping_ = true;
+        return cycles;
+      }
+      // Hitachi bit operations use a mask before the indexed or direct address.
+      const int operation = op & 15;
+      if ((op & 0xe0) == 0x60 && (operation == 1 || operation == 2 || operation == 5 || operation == 11)) {
+        const auto mask = fetch8();
+        const auto address = op < 0x70 ? ea_indexed() : ea_direct();
+        auto value = read8(address);
+        if (operation == 2) { // OIM
+          value |= mask;
+        } else if (operation == 5) { // EIM
+          value ^= mask;
+        } else { // AIM or TIM
+          value &= mask;
+        }
+        CC &= ~(CC_N | CC_Z | CC_V);
+        set_nz8(value);
+        if (operation != 11) {
+          write8(address, value);
+        }
+        return cycles;
+      }
+    }
     if (op >= 0x80) {
       execute_alu_group(op);
       return cycles;
@@ -1496,6 +1550,7 @@ private:
   Link& link_;
   std::array<std::uint8_t, 128> internal_ram_{};
   bool waiting_ = false;
+  bool sleeping_ = false;
   bool opcode_fetch_ = false;
   bool irq_ = false;
   bool nmi_level_ = false, nmi_pending_ = false;

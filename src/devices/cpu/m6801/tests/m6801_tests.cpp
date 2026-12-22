@@ -66,6 +66,30 @@ struct Bus {
   void io_write(std::uint16_t, std::uint8_t) {}
 };
 
+TEST_CASE("HD6301 bit operations, exchange and sleep", "[m6801][atarist]") {
+  Bus bus;
+  M6801<Bus, true> cpu(bus);
+  cpu.X = 0x2000;
+  cpu.set_d(0x4567);
+  bus.mem[0x2001] = 0xab;
+  const std::uint8_t program[] = {0x61, 0x0f, 1, 0x62, 0x80, 1, 0x65, 8, 1, 0x6b, 4, 1, 0x18, 0x1a};
+  std::copy(std::begin(program), std::end(program), bus.mem.begin() + 0x1000);
+  CHECK(cpu.step() == 7);
+  CHECK(bus.mem[0x2001] == 11);
+  CHECK(cpu.step() == 7);
+  CHECK(bus.mem[0x2001] == 0x8b);
+  CHECK(cpu.step() == 7);
+  CHECK(cpu.step() == 5);
+  CHECK(bus.mem[0x2001] == 0x83);
+  CHECK((cpu.CC & Cpu::CC_Z) != 0);
+  CHECK(cpu.step() == 2);
+  CHECK(cpu.X == 0x4567);
+  CHECK(cpu.d() == 0x2000);
+  CHECK(cpu.step() == 4);
+  CHECK(cpu.step() == 1);
+  CHECK(cpu.PC == 0x100e);
+}
+
 struct Rig {
   Bus bus;
   Cpu cpu{bus};

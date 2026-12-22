@@ -1,0 +1,180 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# Atari ST
+
+**Status, 21 December 2026.** The `atarist` core boots five models to GEM.
+The 520 STFM is the default. Both STFM memory sizes, the Mega ST and both STEs
+have local TOS boot and replay tests. A controller-driven mouse double-click opens
+drive A. Compatibility with protected discs and overscan demos is incomplete.
+See the [progress log](atarist-progress.md) for the individual checks.
+
+| Model | RAM | System ROM | Hardware |
+|---|---|---|---|
+| `520stfm` | 512 KB | 1.04, 1.02 or 1.00 | STFM |
+| `1040stfm` | 1 MB | same | STFM |
+| `megast` | 1, 2 or 4 MB | same | blitter and RP5C15 |
+| `520ste` | 512 KB | 1.62 or 1.06 | blitter, scrolling, extended palette, DMA sound |
+| `1040ste` | 1 MB | same | same |
+
+The Mega STE, its cache and TOS 2.06 are omitted. ACSI hard disks and host
+folder mapping are outstanding. TT, Falcon, ST Book and STacy are outside the scope.
+
+## Running the machine
+
+Select the model and monitor before boot. The SC1224 displays low and medium
+resolution. The SM124 selects 640 by 400 through GPIP7. The standard selects
+the motherboard clock. TOS or a program can change the sync register at runtime.
+Use `rom` on STFM and Mega ST, `ste_rom` on STE and `language` for the region.
+Choose a combination present in the firmware table. Mega RAM is set with `ram`.
+
+Port 0 takes the relative mouse or a second joystick. Port 1 takes the first
+joystick. The keyboard runs the original 4 KB HD6301V1 ROM. Help and Undo
+are mapped to Page Up and Page Down. Use the on-screen keyboard for function
+keys reserved by the host. STE enhanced ports offer directions, three fire
+buttons, Option and Pause. The keypad on an enhanced joypad is not implemented.
+
+Use media slot 0 for A and 1 for B. Both are 3.5-inch drives. ST and MSA can
+be saved back as sectors. The MSA writer emits uncompressed tracks. DIM,
+STX, IPF, SCP and HFE are read-only. Pasti v3 uses the recorded sector positions,
+track lengths, CRC status and individual fuzzy bits. The WD1772 follows recorded
+sector durations and revision 2 timing blocks of 16 bytes. Revision 0 variable
+rates and overlapping fields need more work.
+
+## Hardware and timing
+
+| Address | Device |
+|---|---|
+| $000000–$3fffff | MMU bank selection and RAM. The reset vectors come from TOS. |
+| $e00000–$e3ffff | 256 KB STE TOS |
+| $fa0000–$fbffff | Empty cartridge port |
+| $fc0000–$feffff | 192 KB ST and Mega ST TOS |
+| $ff8001 | RAM configuration |
+| $ff8200–$ff827f | Video base, counter, sync, palette, resolution and STE scroll |
+| $ff8604–$ff860f | DMA and WD1772 |
+| $ff8800 | YM2149, including drive and side select on port A |
+| $ff8900–$ff8925 | STE sample DMA and Microwire |
+| $ff8a00–$ff8a3f | Mega ST and STE blitter |
+| $ff9200–$ff9203 | STE enhanced ports |
+| $fffa00–$fffa2f | MC68901 on the low byte lane |
+| $fffc00–$fffc06 | Keyboard and MIDI MC6850 ACIAs |
+| $fffc20–$fffc3f | Mega ST clock, starting at 1989-04-06 for deterministic replay |
+
+Moira is built privately with precise timing and address and bus errors. Bus
+transfers align to four CPU cycles. GLUE counts 512 clocks by 313 lines for PAL,
+508 by 263 for NTSC and 224 by 501 for monochrome. The display comparators
+use the STF WS1 positions from Hatari video.c. Palette writes can change colour
+during a group of plane words. Timer B sees display enable transitions. The
+monitor timebase checks the signal and the virtual picture stays 4:3.
+
+The MFP prescalers use a fractional 2.4576 MHz clock. Timer D clocks the
+USART transmitter and receiver. Loopback is available internally and the
+external receive line idles high. Timer A receives STE
+sound frame edges. Hatari's measured wiring takes precedence over MAME for
+the enhanced pad selects and looping XSINT. The STE sample rates range from
+6258 to 50066 Hz. Microwire shifts every eight CPU clocks. The LMC1992 uses
+2 dB steps and approximate filters. The YM2149 uses Vitrine's existing DAC.
+The DMA chip currently moves a byte on each WD1772 request. FIFO bus timing,
+the PSG output circuit, USART break detection, MIDI output, the
+blitter's exact bus handover and full border tricks remain open.
+
+GLUE, MMU, Shifter, the two DMA paths and blitter stay in the core because their
+timing depends on the ST bus. The MFP and LMC1992 are separate reusable devices.
+The debugger offers RAM, ROM, System Bus, CPU registers, Moira disassembly,
+instruction and RAM hooks and a trace.
+
+## Firmware
+
+These are the local MAME single-image sets, verified with `sha1sum` and MAME's
+ROM declarations. US English is the default. The host resolves the files by
+hash. No firmware is embedded.
+
+| File | Region | SHA-1 |
+|---|---|---|
+| tos100.bin | us | `7bcc2311d122f451bd03c9763ade5a119b2f90da` |
+| tos100de.bin | de | `663d9c87cfb44ae8ada855fe9ed3cccafaa7a4ce` |
+| tos100fr.bin | fr | `ecb00a2e351a6205089a281b4ce6e08959953704` |
+| tos100uk.bin | uk | `9a6e4c88533a9eaa4d55cdc040e47443e0226eb2` |
+| tos102.bin | us | `735793fdba07fe8d5295caa03484f6ef3de931f5` |
+| tos102de.bin | de | `cad5d2902e875d8bf0a14dc5b5b8080b30254148` |
+| tos102fr.bin | fr | `f5a79aac0a4e812ca77b6ac51d58d98726f331fe` |
+| tos102se.bin | se | `433de547e09576743ae9ffc43d43f2279782e127` |
+| tos102sg.bin | sg | `45acb2fc4b1b13bd806c751aebd66c8304fc79bc` |
+| tos102uk.bin | uk | `87900a40a890fdf03bd08be6c60cc645855cbce5` |
+| tos104.bin | us | `2487f330b0895e5d88d580d4ecb24061125e88ad` |
+| tos104de.bin | de | `5313733f91b083c6265d93674cb9d0b7efd02da8` |
+| tos104es.bin | es | `df63f8ac09125d0877b55d5ba1282779b7f99c16` |
+| tos104fr.bin | fr | `20dba880344b810cf63cec5066797c5a971db870` |
+| tos104nl.bin | nl | `6de7c96b2d2e5c68778f4bce3eaf85a4e121f166` |
+| tos104se.bin | se | `b7ad34d5cdfbe86ea74ae79eca11dce421a7bbfd` |
+| tos104sg.bin | sg | `aa40bf7203f02b2251b9e4850a1a73ff1c7da106` |
+| tos104uk.bin | uk | `9526ef63b9cb1d2a7109e278547ae78a5c1db6c6` |
+| tos106.bin | us | `6a850810a92fdb1e64d005a06ea4079f51c97145` |
+| tos106de.bin | de | `3b8cf5ffa41b252eb67f8824f94608fa4005d6dd` |
+| tos106es.bin | es | `3a18f342c8288c0bc1879b7a209c73d5d57f7e81` |
+| tos106fr.bin | fr | `7d7e3cef435caa2fd7733a3fbc6930cb9ea7bcbc` |
+| tos106it.bin | it | `28dc74e5e0fa56b685bbe15f9837f52684fee9fd` |
+| tos106uk.bin | uk | `06f9ea322e74b682df0396acfaee8cb4d9c90cad` |
+| tos162.bin | us | `42b875f542e5b728905d819c83c31a095a6a1904` |
+| tos162de.bin | de | `10d9f61705048ee3dcbec67df741bed49b922149` |
+| tos162fr.bin | fr | `041e134da613f718fca8bd47cd7733076e8d7588` |
+| tos162se.bin | se | `6e5454e861dbf4c46ce5020fc566c31202087b88` |
+| tos162uk.bin | uk | `70db24a7c252392755849f78940a41bfaebace71` |
+| keyboard.u1 | all | `1102f20d38f333234041c13687d82528b7cde2e1` |
+
+## Checks and known failures
+
+- The local `[atarist]` suite checks reset, RAM detection, desktop pixels,
+  controller input, replay, sector images, HD6301 operations, blitter transfers,
+  sample DMA and the LMC1992. The MFP has its own `[mc68901]` tests.
+- The five local `[atarist-hardware]` tests boot programs from Hatari's
+  test directory. On the 1040 STFM, all 16 cyccheck timings and both
+  buserr address lists match the supplied reports. The Mega ST matches
+  the blitemu report including single-word transfers. At frame 300,
+  flixfull draws aligned bars across all four borders. The test checks
+  the 32-pixel repeat and every row in the visible 768×480 crop. It
+  does not compare the entire uncropped reference image.
+- Loading a PRG creates a read-only FAT12 disc with AUTO/START.PRG.
+  The hardware tests use writable ST copies to collect their reports.
+- A 1040 STFM with `#E 18 12` in DESKTOP.INF reached the medium-resolution
+  GEM desktop by frame 500 with $ff8260 set to 1.
+- TOS 1.04 with both drives empty showed the desktop by frame 3600.
+  Empty-drive verification takes much longer than booting with a formatted
+  disc. TOS 1.62 also waits on the absent ACSI device.
+- Super Sprint reached its title at frame 1800 from ST and from a converted
+  MSA. 9 Lives on DIM reached its title after Space and N in the trainer.
+  Dungeon Master STX reached its title. Later protection checks are unverified.
+  Xenon 2 STX reached the title and request for the other disc by frame 4000
+  on the 1040 STFM. Only the first disc was available.
+- The Cuddly Demos and Mindbomb showed their intros by frame 1800. Syntax
+  Terror stayed black at $02fc0b50 on the 1040 STFM. Full demo overscan
+  and Spectrum 512 remain unverified.
+- Grotesque requires OMEGA_92.PRG in AUTO on the 1 MB STE, as described in
+  OMEGA.TXT. A temporary copy with that layout showed the Omega graphic after
+  the XSINT fix. Its 600-frame WAV lasted 12.003 seconds with nonzero samples.
+
+The launcher's model cards (`ui/models/atarist/`) are credited in `ui/models/README.md`. The SC1224 and
+SM124 bezels approximate the monitors' cases with existing panel shapes.
+
+## Open items
+
+- **The Mega STE** (TOS 2.06, 8/16 MHz with its cache) and **ACSI hard disks** (with a host-folder GEMDOS drive):
+  not built.
+- **Demos:** Syntax Terror stays black; full overscan and Spectrum 512 pictures are unverified.
+- **Protections:** Dungeon Master's later checks and other STX originals past their titles are unverified;
+  Pasti revision 0 variable rates and overlapping fields need more work.
+- **Bezels:** the SC1224 and SM124 are approximations.
+- **Peripherals** (2026-12-22, the user): research the ST's popular peripherals.
+
+## Sources and licences
+
+| Source | Licence | Use |
+|---|---|---|
+| MAME `atarist.cpp`, `atarist_v.*`, `stvideo.*`, `stmmu.*`, `stkbd.*`, `ataristb.*`, `mc68901.*`, `lmc1992.*`, `st_dsk.*`, `dim_dsk.*`, `pasti_dsk.*`, `wd_fdc.*`, `6850acia.cpp`, `rp5c15.cpp` (commit ad5ea3d) | **BSD-3-Clause** (each file's header) | port as `src/cores/pc88/pc88.cpp` does; `licenses/MAME-atarist-BSD-3-Clause.txt` |
+| Hatari 2.6.1 `src/*.c` and `src/includes/*.h` that are kept | **GPL-2.0-or-later** (each file: "version 2 or at your option any later version") | the accuracy reference; port as `src/cores/kc85/` handles GPL-2.0-or-later MAME sources (the original notice in SPDX form, `Derived from: Hatari src/...`, the modifications line); `licenses/Hatari-GPL-2.0-or-later.txt` |
+| Hatari `doc/` and `tests/` (test programs with their expected output) | GPL-2.0-or-later | test programs and their results |
+| Moira | MIT | already in the tree |
+
+**Do not use**: Hatari's `src/cpu/` (WinUAE's CPU, mixed licences: Vitrine has Moira), `cfgopts.c` and `unzip.c` (not
+in the local copy); Steem and Steem SSE, STonX, Atari800-ST, any emulator not listed here, or anything without a
+licence. MAME marks the ST "not working": where MAME and Hatari disagree, Hatari's measured behaviour wins; record
+each such decision.

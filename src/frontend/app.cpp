@@ -1786,6 +1786,9 @@ const BezelModel* App::machine_monitor() const {
     const auto& display = session_->settings().get_string("display");
     return find_bezel(display == "1701" ? "c1701" : display == "1702" ? "c1702" : "tv");
   }
+  if (core == "atarist") {
+    return find_bezel(session_->sync_settings().get_string("monitor") == "mono" ? "sm124" : "sc1224");
+  }
   if (core == "archimedes") {
     return find_bezel("akf12");
   }

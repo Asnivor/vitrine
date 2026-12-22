@@ -124,6 +124,22 @@ std::int64_t Wd1772::cycles_to_cell(int cell) const {
   return std::max<std::int64_t>(1, (delta * cpr + n - 1) / n);
 }
 
+std::int64_t Wd1772::read_data_delay(int size) const {
+  const auto media = track();
+  const auto* timing = media ? media->field_timing(field_cell_) : nullptr;
+  if (timing == nullptr || timing->nanoseconds.size() != static_cast<std::size_t>(size + 1)) {
+    return cycles_to_cell(field_cell_ + (buffer_pos_ < size ? buffer_pos_ + 1 : size + 2) * cpb());
+  }
+  // The angular position gives the start of the field. After that the
+  // controller follows the recorded bit rate until the two CRC bytes.
+  if (buffer_pos_ == size) {
+    return 2 * byte_cycles();
+  }
+  const auto cycles = [&](int index) { return timing->nanoseconds[index] * cpu_hz_ / 1'000'000'000; };
+  const auto delay = std::max<std::int64_t>(1, cycles(buffer_pos_ + 1) - cycles(buffer_pos_));
+  return buffer_pos_ == 0 ? cycles_to_cell(field_cell_) + delay : delay;
+}
+
 std::int64_t Wd1772::cycles_to_index() const {
   auto* d = drive();
   if (d == nullptr || !spinning()) {
@@ -418,7 +434,7 @@ void Wd1772::event() {
       }
       data_ = buffer_[static_cast<std::size_t>(buffer_pos_++)];
       set_drq(true);
-      wait_ = cycles_to_cell(field_cell_ + (buffer_pos_ < size ? buffer_pos_ + 1 : size + 2) * cpb());
+      wait_ = read_data_delay(size);
       break;
     }
     // the CRC has passed the head
@@ -818,7 +834,7 @@ void Wd1772::id_passed() {
   field_cell_ = dm.body_cell;
   buffer_pos_ = 0;
   phase_ = Phase::ReadData;
-  wait_ = cycles_to_cell(field_cell_ + cpb());
+  wait_ = read_data_delay(size);
 }
 
 // ---- Type II ----

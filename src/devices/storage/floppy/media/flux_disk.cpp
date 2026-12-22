@@ -8,6 +8,15 @@
 
 namespace vitrine::devices {
 
+const MfmTrack::FieldTiming* MfmTrack::field_timing(int cell) const {
+  for (const auto& timing : field_timings_) {
+    if (timing.cell == cell) {
+      return &timing;
+    }
+  }
+  return nullptr;
+}
+
 std::uint16_t MfmTrack::window16(int pos) const {
   std::uint16_t v = 0;
   for (int i = 0; i < 16; ++i) {

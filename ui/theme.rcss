@@ -2192,6 +2192,13 @@ body .dropdown-sheet {
 .osk.amiga .osk-key.down { background-color: #e6702e; color: #ffffff; }
 .osk.amiga .osk-label { color: #2c2b28; }  /* dark legends on every key, as the A500's */
 .osk.amiga .osk-key.down .osk-label { color: #ffffff; }
+.osk.atarist { background-color: #d2d1cd; border-color: #94938e; }
+.osk.atarist .osk-row { height: 40dp; }
+.osk.atarist .osk-key { background-color: #acadae; color: #181b1c; border-color: #77797b; }
+.osk.atarist .osk-label { color: #181b1c; }
+.osk.atarist .osk-key:hover { background-color: #ecece8; }
+.osk.atarist .osk-key.down { background-color: #75b5cf; }
+
 .osk.archimedes { background-color: #d1cfc4; border-color: #8f9089; }
 .osk.archimedes .osk-row { height: 44dp; }
 .osk.archimedes .osk-key { background-color: #edece5; color: #242826; border-color: #a5a69d; }
