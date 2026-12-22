@@ -400,9 +400,9 @@ Medium open_held(std::vector<std::uint8_t> data, std::string name, const std::fi
     }
   }
   const auto whole = std::make_shared<MemorySource>(std::move(data));
-  const auto bytes = whole->bytes(0, static_cast<std::size_t>(whole->size()));
-  m.matches = identify(std::span(bytes).first(std::min(bytes.size(), kProbeBytes)), whole->size(), m.name);
-  look_inside(m, whole, &bytes, folder);
+  m.data = std::make_shared<const std::vector<std::uint8_t>>(whole->bytes(0, static_cast<std::size_t>(whole->size())));
+  m.matches = identify(std::span(*m.data).first(std::min(m.data->size(), kProbeBytes)), whole->size(), m.name);
+  look_inside(m, whole, m.data.get(), folder);
   return m;
 }
 

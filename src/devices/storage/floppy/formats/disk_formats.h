@@ -134,6 +134,9 @@ using DiskReader = std::function<FluxDisk(std::span<const std::uint8_t>)>;
 [[nodiscard]] bool is_hfe(std::span<const std::uint8_t> d);
 [[nodiscard]] bool is_hfe_v3(std::span<const std::uint8_t> d);
 [[nodiscard]] FluxDisk flux_from_hfe(std::span<const std::uint8_t> d);
+// The disk as an HFE v1, for a Gotek or another tool: its cells as they are, weak ones as a run with no flux. Measured
+// timing is lost, and two sides of a cylinder whose tracks differ in length have the shorter's gap made longer.
+[[nodiscard]] std::vector<std::uint8_t> hfe_from_flux(const FluxDisk& disk);
 [[nodiscard]] bool is_scp(std::span<const std::uint8_t> d);
 [[nodiscard]] FluxDisk flux_from_scp(std::span<const std::uint8_t> d);
 // One track's stream file each; a whole disk comes as a flux stream set (formats/flux/flux_tools.h).

@@ -135,6 +135,9 @@ constexpr const char* kUsage = R"(usage:
   vitrine-cli media extract <file> [path] --to <folder>
                                                copies its files out: all of them, a folder or one file; files that
                                                exist are never replaced (--json on each: for scripts)
+  vitrine-cli media convert <file> <new file>  the disk in another format (--format where the name doesn't say it),
+                                               after saying what that format can't hold: --plan stops there,
+                                               --allow-loss writes it even so; `media formats` lists them
   vitrine-cli tape-to-disk <tape> [out.dsk]    plan a bootable +3 disk from a Spectrum tape (its files, the
                                                rewritten loader), and write it if the tape loads through the
                                                ROM

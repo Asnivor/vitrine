@@ -10,6 +10,7 @@
 #include "devices/storage/floppy/formats/disk_formats.h"
 
 #include <algorithm>
+#include <array>
 #include <string_view>
 
 namespace vitrine::devices {
@@ -26,31 +27,28 @@ bool matches(std::span<const std::uint8_t> d, std::string_view sig) {
 
 std::size_t le16(std::span<const std::uint8_t> d, std::size_t o) { return static_cast<std::size_t>(d[o] | (d[o + 1] << 8)); }
 
-// One side's cell bytes out of the interleaved blocks (side 0 the first 256 bytes of each block).
+// One side's cell bytes out of the interleaved blocks (side 0 the first 256 bytes of each block). `length` is both
+// sides' together; a last block that isn't full holds as much of each.
 std::vector<std::uint8_t> deinterleave(std::span<const std::uint8_t> d, std::size_t offset, std::size_t length, int side) {
   std::vector<std::uint8_t> out;
-  out.reserve(length / 2 + kSideHalf);
-  std::size_t pos = offset;
-  for (std::size_t remaining = length; remaining > 0;) {
-    const std::size_t block = std::min(kBlockSize, remaining);
-    const std::size_t start = pos + (side == 0 ? 0 : kSideHalf);
-    const std::size_t skip = side == 0 ? 0 : kSideHalf;
-    const std::size_t len = std::min(kSideHalf, block > skip ? block - skip : 0);
-    for (std::size_t i = 0; i < len && start + i < d.size(); ++i) {
-      out.push_back(d[start + i]);
+  const std::size_t each = length / 2;
+  out.reserve(each);
+  for (std::size_t start = offset + static_cast<std::size_t>(side) * kSideHalf; out.size() < each; start += kBlockSize) {
+    if (start >= d.size()) {
+      break;
     }
-    pos += kBlockSize;
-    remaining -= block;
+    const auto part = d.subspan(start, std::min({kSideHalf, each - out.size(), d.size() - start}));
+    out.insert(out.end(), part.begin(), part.end());
   }
   return out;
 }
 
-// MFM never leaves more than three cells without a flux transition. A longer run is a stretch the
-// drive reads as noise: an unwritten patch or a deliberately weak sector (XZR's protection reads one
+// MFM never leaves more than three cells without a flux transition. A drive still holds its level for one or two
+// more (a sync broken on purpose, a splice), but a longer run is a stretch it reads as noise: an unwritten patch or a deliberately weak sector (XZR's protection reads one
 // sector eight times and wants its bytes to differ). Its cells are marked weak, so each read draws
 // new bits. A track with no transitions at all is unformatted and stays as it is.
 std::vector<std::uint8_t> weak_runs(const std::vector<std::uint8_t>& cells, int count) {
-  constexpr int kLongestMfmGap = 3;
+  constexpr int kLongestQuiet = 5;
   const auto cell = [&](int i) { return (cells[static_cast<std::size_t>(i >> 3)] & (1 << (i & 7))) != 0; };
   int first = 0;
   while (first < count && !cell(first)) {
@@ -68,7 +66,7 @@ std::vector<std::uint8_t> weak_runs(const std::vector<std::uint8_t>& cells, int 
       ++run;
       continue;
     }
-    if (run > kLongestMfmGap) {
+    if (run > kLongestQuiet) {
       weak.resize(cells.size());
       for (int k = 1; k <= run; ++k) {
         const int at = (i - k + count) % count;
@@ -118,6 +116,74 @@ FluxDisk flux_from_hfe(std::span<const std::uint8_t> d) {
     }
   }
   return disk;
+}
+
+std::vector<std::uint8_t> hfe_from_flux(const FluxDisk& disk) {
+  const int tracks = std::min(disk.cylinders(), 128), sides = std::clamp(disk.sides(), 1, 2);
+  // Each side's cells, padded to a byte with cells that go on alternating (a gap is there, at the end of a track).
+  const auto cells_of = [&](int cylinder, int side) {
+    const auto track = disk.track(cylinder, side);
+    if (!track) {
+      return std::vector<std::uint8_t>();
+    }
+    auto cells = track->packed_cells();
+    cells.resize(static_cast<std::size_t>((track->cell_count() + 7) / 8));
+    for (std::size_t i = 0; i < track->weak_mask().size() && i < cells.size(); ++i) {
+      cells[i] &= static_cast<std::uint8_t>(~track->weak_mask()[i]); // no flux: read as noise
+    }
+    bool last = track->cell_count() > 0 && track->cell(track->cell_count() - 1);
+    for (int i = track->cell_count(); (i & 7) != 0; ++i) {
+      last = !last;
+      const auto bit = static_cast<std::uint8_t>(1 << (i & 7));
+      auto& b = cells[static_cast<std::size_t>(i >> 3)];
+      b = last ? static_cast<std::uint8_t>(b | bit) : static_cast<std::uint8_t>(b & ~bit);
+    }
+    return cells;
+  };
+  std::vector<std::uint8_t> out(2 * kBlockSize, 0xFF);
+  const auto put16 = [&](std::size_t at, std::size_t value) {
+    out[at] = static_cast<std::uint8_t>(value);
+    out[at + 1] = static_cast<std::uint8_t>(value >> 8);
+  };
+  std::size_t longest = 0;
+  for (int t = 0; t < tracks; ++t) {
+    std::array<std::vector<std::uint8_t>, 2> side;
+    for (int s = 0; s < sides; ++s) {
+      side[static_cast<std::size_t>(s)] = cells_of(t, s);
+    }
+    // the two share a length: the shorter is filled with the pattern of an empty gap
+    const auto each = std::max(side[0].size(), side[1].size());
+    if (each * 2 > 0xFFFF) {
+      throw DiskFormatError("this disk's tracks are too long for an HFE");
+    }
+    longest = std::max(longest, each);
+    for (auto& s : side) {
+      s.resize(each, 0x55);
+    }
+    put16(kBlockSize + static_cast<std::size_t>(t) * 4, each == 0 ? 0 : out.size() / kBlockSize);
+    put16(kBlockSize + static_cast<std::size_t>(t) * 4 + 2, each * 2);
+    for (std::size_t at = 0; at < each; at += kSideHalf) {
+      const auto count = std::min(kSideHalf, each - at);
+      const auto block = out.size();
+      out.resize(block + kBlockSize, 0xFF);
+      for (std::size_t s = 0; s < 2; ++s) {
+        std::copy_n(side[s].begin() + static_cast<std::ptrdiff_t>(at), count,
+                    out.begin() + static_cast<std::ptrdiff_t>(block + s * kSideHalf));
+      }
+    }
+  }
+  std::ranges::copy(std::string_view("HXCPICFE"), out.begin());
+  out[8] = 0; // the format's revision
+  out[9] = static_cast<std::uint8_t>(tracks);
+  out[10] = static_cast<std::uint8_t>(sides);
+  out[11] = 0;                                // IBM's MFM
+  put16(12, longest > 9'000 ? 500 : 250);     // thousands of bits a second
+  put16(14, 0);                               // the speed: not used
+  out[16] = longest > 9'000 ? 0x01 : 0x07;    // a PC's high-density drive, or an ordinary Shugart one
+  out[17] = 1;
+  put16(18, 1);                               // the table of tracks is in the next block
+  out[20] = disk.write_protected ? 0x00 : 0xFF;
+  return out;
 }
 
 } // namespace vitrine::devices

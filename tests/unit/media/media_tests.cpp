@@ -3,6 +3,8 @@
 
 #include "devices/storage/floppy/filesystems/plus3dos/plus3dos.h"
 #include "devices/storage/floppy/formats/atarist/st.h"
+#include "devices/storage/floppy/formats/disk_formats.h"
+#include "media/convert/convert.h"
 #include "media/medium/medium.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -845,6 +847,62 @@ TEST_CASE("Media: a +3 disk's files with their headers", "[media]") {
   const auto data = files.read(list[0]);
   REQUIRE(data.bytes.size() == 2128);
   CHECK(std::equal(code.begin(), code.end(), data.bytes.begin() + 128));
+}
+
+TEST_CASE("Media: a disk goes to another format and back with nothing lost", "[media]") {
+  const auto program = pattern(5000);
+  const auto st = devices::st_program_disc(tos_program(5000));
+  for (const auto* to : {"msa", "hfe", "edsk", "st"}) {
+    INFO(to);
+    const auto there = media::convert(media::open_medium(st, "x.st"), *media::find_target(to));
+    CHECK(there.losses.empty());
+    const auto m = media::open_medium(there.image, std::string("x.") + std::string(media::find_target(to)->extension));
+    const auto back = media::convert(m, *media::find_target("st"));
+    CHECK(back.losses.empty());
+    CHECK(back.image == st);
+  }
+  const auto c64 = d64(pattern(300));
+  for (const auto* to : {"g64", "p64"}) {
+    INFO(to);
+    const auto there = media::convert(media::open_medium(c64, "x.d64"), *media::find_target(to));
+    CHECK(there.losses.empty());
+    const auto m = media::open_medium(there.image, std::string("x.") + to);
+    CHECK(media::convert(m, *media::find_target("d64")).image == c64);
+  }
+  CHECK_THROWS(media::convert(media::open_medium(c64, "x.d64"), *media::find_target("st")));
+  CHECK(media::find_target("wav") == nullptr);
+}
+
+TEST_CASE("Media: what a format can't hold is said", "[media]") {
+  // a track with a deleted sector, one with a wrong checksum and one that reads differently each time
+  std::vector<devices::TrackSector> sectors(9);
+  for (int i = 0; i < 9; ++i) {
+    auto& s = sectors[static_cast<std::size_t>(i)];
+    s.r = static_cast<std::uint8_t>(i + 1);
+    s.n = 2;
+    s.data.assign(512, static_cast<std::uint8_t>(i));
+  }
+  sectors[1].deleted = true;
+  sectors[2].data_crc_error = true;
+  sectors[3].weak_copies = {Bytes(512, 0x11), Bytes(512, 0xE7)};
+  sectors[3].data_crc_error = true;
+  devices::FluxDisk disk;
+  disk.set_track(0, 0, devices::mfm_format::build_standard_track(sectors));
+  const auto m = media::open_medium(devices::edsk_from_flux(disk), "x.dsk");
+  CHECK(media::convert(m, *media::find_target("edsk")).losses.empty());
+  CHECK(media::convert(m, *media::find_target("hfe")).losses.empty());
+  std::string losses;
+  for (const auto& loss : media::convert(m, *media::find_target("mgt")).losses) {
+    losses += loss + "\n";
+  }
+  INFO(losses);
+  CHECK(losses.find("deleted") != std::string::npos);
+  CHECK(losses.find("damaged") != std::string::npos);
+  CHECK(losses.find("differently each time") != std::string::npos);
+  // it refuses rather than making zeros of them
+  const auto st = media::convert(m, *media::find_target("st"));
+  CHECK(st.image.empty());
+  CHECK_FALSE(st.losses.empty());
 }
 
 TEST_CASE("Media: what isn't known isn't guessed at", "[media]") {

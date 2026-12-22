@@ -31,6 +31,7 @@ struct Medium {
   std::uint64_t size = 0;
   std::vector<Match> matches;       // what it could be, the likeliest first; empty: unknown
   std::optional<FluxLayout> layout; // the sectors a dump's tracks hold
+  std::shared_ptr<const std::vector<std::uint8_t>> data; // the image itself, unless it is too large to hold
   std::shared_ptr<const Source> sectors;
   std::vector<Volume> volumes;
   std::string problem; // why it couldn't be opened further, for the user
