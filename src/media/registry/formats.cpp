@@ -1,0 +1,243 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "media/registry/formats.h"
+
+#include "devices/storage/floppy/formats/d81/d81.h"
+#include "devices/storage/floppy/formats/d88/d88.h"
+#include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/jvc_vdk/jvc_vdk.h"
+#include "devices/storage/floppy/formats/oric/oric_formats.h"
+#include "devices/storage/floppy/formats/p64/p64.h"
+#include "devices/storage/floppy/media/gcr_disk.h"
+#include "devices/storage/tape/formats/oric_tap/oric_tap.h"
+#include "devices/storage/tape/formats/tape_formats.h"
+#include "devices/storage/tape/formats/wavpack/wavpack_format.h"
+
+#include <algorithm>
+#include <array>
+
+namespace vitrine::media {
+namespace {
+
+using Data = std::span<const std::uint8_t>;
+
+constexpr int kNo = -1;
+constexpr int kSize = static_cast<int>(Certainty::Size);
+constexpr int kContents = static_cast<int>(Certainty::Contents);
+constexpr int kSignature = static_cast<int>(Certainty::Signature);
+
+template <bool (*Is)(Data), int Sure = kSignature> int probe(Data d, std::uint64_t /*size*/) {
+  return Is(d) ? Sure : kNo;
+}
+// For the headerless ones, whose test is of the whole file's size.
+template <bool (*Is)(Data), int Sure = kSize> int whole(Data d, std::uint64_t size) {
+  return d.size() == size && Is(d) ? Sure : kNo;
+}
+template <std::uint64_t... Sizes> int sized(Data /*d*/, std::uint64_t size) {
+  return ((size == Sizes) || ...) ? kSize : kNo;
+}
+bool starts(Data d, std::string_view text, std::size_t at = 0) {
+  return d.size() >= at + text.size() && std::equal(text.begin(), text.end(), d.begin() + static_cast<std::ptrdiff_t>(at),
+                                                    [](char a, std::uint8_t b) { return static_cast<std::uint8_t>(a) == b; });
+}
+bool extended_dsk(Data d) { return starts(d, "EXTENDED"); }
+bool plain_dsk(Data d) { return devices::is_cpc_dsk(d) && !extended_dsk(d); }
+
+constexpr std::string_view kHeader = "its header says so";
+constexpr std::string_view kBySize = "its size fits";
+
+// In no order of merit: identify() sorts what answers.
+const auto kFormats = std::to_array<Format>({
+    // ---- floppies with a mark of their own
+    Format{"edsk", "Extended DSK", Kind::Disk, "dsk edsk", "", probe<extended_dsk>, kHeader},
+    Format{"dsk", "DSK (CPCEMU)", Kind::Disk, "dsk", "", probe<plain_dsk>, kHeader},
+    Format{"hfe", "HFE (HxC)", Kind::Disk, "hfe", "", [](Data d, std::uint64_t) {
+             return devices::is_hfe(d) || devices::is_hfe_v3(d) ? kSignature : kNo; }, kHeader},
+    Format{"scp", "SuperCard Pro flux", Kind::Disk, "scp", "", probe<devices::is_scp>, kHeader},
+    Format{"ipf", "IPF (SPS)", Kind::Disk, "ipf", "", probe<devices::is_ipf>, kHeader},
+    Format{"ctraw", "CT Raw (SPS)", Kind::Disk, "raw ctr", "", probe<devices::is_ct_raw>, kHeader},
+    Format{"udi", "UDI", Kind::Disk, "udi", "", probe<devices::is_udi>, kHeader},
+    Format{"fdi", "FDI", Kind::Disk, "fdi", "", probe<devices::is_fdi>, kHeader},
+    Format{"td0", "Teledisk", Kind::Disk, "td0", "", probe<devices::is_td0>, kHeader},
+    Format{"d88", "D88", Kind::Disk, "d88 88d d77 d8u", "", probe<devices::is_d88, kContents>,
+           "its header and its table of tracks agree"},
+    Format{"scl", "SCL (TR-DOS files)", Kind::Disk, "scl", "zxspectrum", probe<devices::is_scl>, kHeader},
+    Format{"g64", "G64", Kind::Disk, "g64", "c64 c128 vic20 c16", probe<devices::is_g64>, kHeader},
+    Format{"g71", "G71", Kind::Disk, "g71", "c128", probe<devices::is_g71>, kHeader},
+    Format{"p64", "P64 flux", Kind::Disk, "p64", "c64 c128", [](Data d, std::uint64_t) {
+             return devices::is_p64(d) ? kSignature : kNo; }, kHeader},
+    Format{"vdk", "VDK", Kind::Disk, "vdk", "dragon coco", probe<devices::is_vdk>, kHeader},
+    Format{"oric", "Oric disk", Kind::Disk, "dsk", "oric", probe<devices::is_oric_disk>, kHeader},
+    Format{"stx", "Pasti STX", Kind::Disk, "stx", "atarist", [](Data d, std::uint64_t) {
+             return starts(d, std::string_view("RSY\0", 4)) ? kSignature : kNo; }, kHeader},
+    Format{"msa", "MSA", Kind::Disk, "msa", "atarist", [](Data d, std::uint64_t size) {
+             return d.size() > 10 && d[0] == 0x0E && d[1] == 0x0F && d[2] == 0 && d[5] <= 1 && size < 2'000'000
+                        ? kSignature : kNo; }, kHeader},
+    Format{"adz", "ADZ (a compressed ADF)", Kind::Disk, "adz", "amiga", nullptr, ""},
+    Format{"dms", "DMS", Kind::Disk, "dms", "amiga", [](Data d, std::uint64_t) {
+             return starts(d, "DMS!") ? kSignature : kNo; }, kHeader},
+    Format{"atr", "ATR", Kind::Disk, "atr", "atari800", [](Data d, std::uint64_t) {
+             return d.size() > 16 && d[0] == 0x96 && d[1] == 0x02 ? kSignature : kNo; }, kHeader},
+    Format{"atx", "ATX", Kind::Disk, "atx", "atari800", [](Data d, std::uint64_t) {
+             return starts(d, "AT8X") ? kSignature : kNo; }, kHeader},
+    Format{"imd", "ImageDisk", Kind::Disk, "imd", "", [](Data d, std::uint64_t) {
+             return starts(d, "IMD ") ? kSignature : kNo; }, kHeader},
+    Format{"woz", "WOZ", Kind::Disk, "woz", "apple2", [](Data d, std::uint64_t) {
+             return starts(d, "WOZ1") || starts(d, "WOZ2") ? kSignature : kNo; }, kHeader},
+    // ---- floppies that are only sectors
+    Format{"d64", "D64", Kind::Disk, "d64", "c64 c128 vic20 c16 pet cbm2", whole<devices::is_d64>, kBySize},
+    Format{"d71", "D71", Kind::Disk, "d71", "c128", whole<devices::is_d71>, kBySize},
+    Format{"d81", "D81", Kind::Disk, "d81", "c64 c128", whole<devices::is_d81>, kBySize},
+    Format{"d80", "D80", Kind::Disk, "d80", "pet cbm2", sized<533248>, kBySize},
+    Format{"d82", "D82", Kind::Disk, "d82", "pet cbm2", sized<1066496>, kBySize},
+    Format{"adf", "ADF", Kind::Disk, "adf", "amiga", sized<901120, 1802240>, kBySize},
+    Format{"trd", "TRD (TR-DOS)", Kind::Disk, "trd", "zxspectrum", probe<devices::is_trd, kContents>,
+           "TR-DOS's own sector is where it should be"},
+    Format{"mgt", "MGT", Kind::Disk, "mgt img", "zxspectrum samcoupe", whole<devices::is_mgt_size>, kBySize},
+    Format{"d40", "D40/D80 (MDOS)", Kind::Disk, "d40 d80", "zxspectrum", probe<devices::is_d80_image, kContents>,
+           "its boot sector is MDOS's"},
+    Format{"opd", "OPD (Opus Discovery)", Kind::Disk, "opd opu", "zxspectrum", whole<devices::is_opd_size>, kBySize},
+    Format{"ssd", "SSD (Acorn DFS)", Kind::Disk, "ssd", "bbcmicro electron", sized<102400, 204800>, kBySize},
+    Format{"dsd", "DSD (Acorn DFS)", Kind::Disk, "dsd", "bbcmicro electron", sized<204800, 409600>, kBySize},
+    Format{"adfs", "ADFS", Kind::Disk, "adf adl ads adm", "bbcmicro electron archimedes",
+           sized<163840, 327680, 655360, 819200, 1638400>, kBySize},
+    Format{"sectors", "sectors", Kind::Disk, "dsk img ima st di1 di2 360 720 144 vfd flp do po xfd jvc", "",
+           sized<143360, 163840, 184320, 327680, 368640, 409600, 655360, 737280, 819200, 829440, 839680, 1228800, 1261568,
+                 1310720, 1474560, 2949120>, kBySize},
+    // ---- hard disks
+    Format{"rdb", "hard disk (Amiga partitions)", Kind::HardDisk, "hdf hda img", "amiga", [](Data d, std::uint64_t) {
+             for (std::size_t at = 0; at < 16 * 512; at += 512) {
+               if (starts(d, "RDSK", at)) {
+                 return kSignature;
+               }
+             }
+             return kNo; }, "it has an Amiga partition table"},
+    Format{"mbr", "hard disk (PC partitions)", Kind::HardDisk, "img hda hdd raw ima", "", [](Data d, std::uint64_t size) {
+             if (size < 2'000'000 || d.size() < 512 || d[510] != 0x55 || d[511] != 0xAA) {
+               return kNo;
+             }
+             int used = 0;
+             for (std::size_t p = 0x1BE; p < 0x1FE; p += 16) {
+               if ((d[p] & 0x7F) != 0) {
+                 return kNo;
+               }
+               used += d[p + 4] != 0 ? 1 : 0;
+             }
+             return used > 0 ? kContents : kNo; }, "it has a PC partition table"},
+    Format{"hdf", "hard disk", Kind::HardDisk, "hdf hda hdd img", "", nullptr, ""},
+    Format{"rshdf", "RS-IDE hard disk", Kind::HardDisk, "hdf", "", [](Data d, std::uint64_t) {
+             return starts(d, "RS-IDE") ? kSignature : kNo; }, kHeader},
+    Format{"chd", "CHD", Kind::Cd, "chd", "", [](Data d, std::uint64_t) {
+             return starts(d, "MComprHD") ? kSignature : kNo; }, kHeader},
+    Format{"iso", "ISO 9660 CD", Kind::Cd, "iso", "", [](Data d, std::uint64_t) {
+             return starts(d, "CD001", 0x8001) ? kSignature : kNo; }, "it has an ISO 9660 volume"},
+    // ---- tapes
+    Format{"tzx", "TZX", Kind::Tape, "tzx cdt tsx", "", probe<devices::is_tzx>, kHeader},
+    Format{"pzx", "PZX", Kind::Tape, "pzx", "", probe<devices::is_pzx>, kHeader},
+    Format{"csw", "CSW", Kind::Tape, "csw", "", probe<devices::is_csw>, kHeader},
+    Format{"wav", "WAV sound", Kind::Tape, "wav", "", probe<devices::is_wav>, kHeader},
+    Format{"wv", "WavPack sound", Kind::Tape, "wv", "", probe<devices::is_wavpack>, kHeader},
+    Format{"uef", "UEF", Kind::Tape, "uef", "bbcmicro electron atom", probe<devices::is_uef>, kHeader},
+    Format{"c64tap", "C64 TAP", Kind::Tape, "tap", "c64 c128 vic20 c16 pet", probe<devices::is_c64_tap>, kHeader},
+    Format{"tap", "TAP (ZX Spectrum)", Kind::Tape, "tap", "zxspectrum", [](Data d, std::uint64_t size) {
+             // blocks: a length, then as many bytes, whose exclusive-or is 0
+             std::size_t at = 0;
+             int blocks = 0;
+             while (at + 4 <= d.size() && blocks < 64) {
+               const std::size_t length = d[at] | static_cast<std::size_t>(d[at + 1]) << 8;
+               if (length < 2 || at + 2 + length > d.size()) {
+                 break;
+               }
+               std::uint8_t sum = 0;
+               for (const auto b : d.subspan(at + 2, length)) {
+                 sum ^= b;
+               }
+               if (sum != 0) {
+                 return kNo;
+               }
+               at += 2 + length;
+               ++blocks;
+             }
+             return blocks > 0 && (at == size || blocks >= 2) ? kContents : kNo; }, "its blocks add up"},
+    Format{"orictap", "TAP (Oric)", Kind::Tape, "tap", "oric", probe<devices::is_oric_tap, kContents>,
+           "it starts with an Oric header"},
+    Format{"msxcas", "CAS (MSX)", Kind::Tape, "cas", "msx", probe<devices::is_msx_cas>, "it has the MSX's markers"},
+    Format{"svicas", "CAS (Spectravideo)", Kind::Tape, "cas", "svi", probe<devices::is_svi_cas>,
+           "it has the SVI's markers"},
+    Format{"cas", "CAS (Dragon, Color Computer)", Kind::Tape, "cas", "dragon coco coco3", probe<devices::is_cas, kContents>,
+           "it starts with a leader and a sync byte"},
+    Format{"a8cas", "CAS (Atari)", Kind::Tape, "cas", "atari800", [](Data d, std::uint64_t) {
+             return starts(d, "FUJI") ? kSignature : kNo; }, kHeader},
+});
+
+std::string lower_extension(std::string_view name) {
+  const auto dot = name.rfind('.');
+  std::string e(dot == std::string_view::npos ? std::string_view() : name.substr(dot + 1));
+  std::ranges::transform(e, e.begin(), [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c; });
+  return e;
+}
+
+bool has_word(std::string_view words, std::string_view word) {
+  for (std::size_t at = 0; !word.empty() && at <= words.size();) {
+    const auto end = std::min(words.find(' ', at), words.size());
+    if (words.substr(at, end - at) == word) {
+      return true;
+    }
+    at = end + 1;
+  }
+  return false;
+}
+
+} // namespace
+
+std::string_view kind_name(Kind kind) {
+  switch (kind) {
+  case Kind::Disk: return "disk";
+  case Kind::HardDisk: return "hard disk";
+  case Kind::Cd: return "CD";
+  case Kind::Tape: return "tape";
+  case Kind::QuickDisk: return "Quick Disk";
+  }
+  return "";
+}
+
+std::span<const Format> formats() { return kFormats; }
+
+const Format* find_format(std::string_view id) {
+  const auto it = std::ranges::find(kFormats, id, &Format::id);
+  return it != kFormats.end() ? &*it : nullptr;
+}
+
+std::vector<Match> identify(std::span<const std::uint8_t> data, std::uint64_t size, std::string_view name) {
+  const auto extension = lower_extension(name);
+  struct Scored {
+    Match match;
+    bool named;
+  };
+  std::vector<Scored> found;
+  for (const auto& f : kFormats) {
+    const bool named = has_word(f.extensions, extension);
+    const int sure = f.probe != nullptr ? f.probe(data, size) : named ? static_cast<int>(Certainty::Name) : kNo;
+    if (sure < 0) {
+      continue;
+    }
+    auto certainty = static_cast<Certainty>(sure);
+    std::string reason(certainty == Certainty::Name ? std::string_view("only its name says so") : f.reason);
+    if (certainty == Certainty::Size) {
+      reason += named ? ", and so does its name" : ", but its name doesn't";
+      certainty = named ? Certainty::Size : Certainty::Possible;
+    }
+    found.push_back({{&f, certainty, std::move(reason)}, named});
+  }
+  std::ranges::stable_sort(found, [](const Scored& a, const Scored& b) {
+    return std::pair(a.match.certainty, a.named) > std::pair(b.match.certainty, b.named);
+  });
+  std::vector<Match> out;
+  for (auto& f : found) {
+    out.push_back(std::move(f.match));
+  }
+  return out;
+}
+
+} // namespace vitrine::media

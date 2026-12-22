@@ -1,0 +1,422 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "cli/media_command.h"
+
+#include "host/state/codec.h"
+#include "media/medium/medium.h"
+
+#include <nlohmann/json.hpp>
+
+#include <algorithm>
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <optional>
+#include <stdexcept>
+#include <vector>
+
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+
+#include <shellapi.h> // needs windows.h first
+#endif
+
+namespace vitrine::cli {
+
+namespace {
+
+using nlohmann::json;
+namespace fs = std::filesystem;
+
+struct Options {
+  std::string action, file, path, to;
+  int part = 0; // from 1; 0: all
+  bool json = false, all = false;
+};
+
+Options parse(std::span<const std::string> args) {
+  Options o;
+  for (std::size_t i = 0; i < args.size(); ++i) {
+    const auto& a = args[i];
+    const auto value = [&]() -> const std::string& {
+      if (++i >= args.size()) {
+        throw std::invalid_argument(a + " needs a value");
+      }
+      return args[i];
+    };
+    if (a == "--to") {
+      o.to = value();
+    } else if (a == "--part") {
+      const auto& v = value();
+      o.part = v.size() < 4 && !v.empty() && v.find_first_not_of("0123456789") == std::string::npos ? std::stoi(v) : 0;
+      if (o.part == 0) {
+        throw std::invalid_argument("--part expects a partition's number, from 1");
+      }
+    } else if (a == "--json") {
+      o.json = true;
+    } else if (a == "--all") {
+      o.all = true;
+    } else if (a.starts_with("--")) {
+      throw std::invalid_argument("unknown option " + a);
+    } else if (o.action.empty()) {
+      o.action = a;
+    } else if (o.file.empty()) {
+      o.file = a;
+    } else if (o.path.empty()) {
+      o.path = a;
+    } else {
+      throw std::invalid_argument("too many arguments");
+    }
+  }
+  if (o.file.empty()) {
+    throw std::invalid_argument("media needs an action and a file");
+  }
+  return o;
+}
+
+fs::path to_path(const std::string& utf8) { return fs::path(std::u8string(utf8.begin(), utf8.end())); }
+
+// The same for a file or folder of this computer's: Windows takes a path over 260 characters only when marked as long.
+fs::path to_real_path(const std::string& utf8) {
+  auto path = to_path(utf8);
+#ifdef _WIN32
+  path = fs::absolute(path).lexically_normal().make_preferred();
+  if (const auto& text = path.native(); text.size() > 200 && !text.starts_with(L"\\\\")) {
+    path = L"\\\\?\\" + text;
+  }
+#endif
+  return path;
+}
+
+// The image, or the first one Vitrine knows in a zip.
+media::Medium open(const std::string& file) {
+  const auto path = to_real_path(file);
+  auto medium = media::open_medium_file(path);
+  std::ifstream in(path, std::ios::binary);
+  char start[4] = {};
+  in.read(start, 4);
+  if (std::string_view(start, 4) != std::string_view("PK\3\4", 4)) {
+    return medium;
+  }
+  in.seekg(0);
+  std::vector<char> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  const host::ZipReader zip(std::as_bytes(std::span(bytes)));
+  std::optional<media::Medium> best;
+  for (const auto& name : zip.names()) {
+    const auto entry = zip.read(name);
+    if (!entry) {
+      continue;
+    }
+    const auto* from = reinterpret_cast<const std::uint8_t*>(entry->data());
+    auto m = media::open_medium({from, from + entry->size()}, name);
+    if (!m.matches.empty() && (!best || m.matches.front().certainty > best->matches.front().certainty)) {
+      best = std::move(m);
+    }
+  }
+  return best ? std::move(*best) : std::move(medium);
+}
+
+const char* certainty_name(media::Certainty c) {
+  switch (c) {
+  case media::Certainty::Signature:
+  case media::Certainty::Contents:
+    return "certain";
+  case media::Certainty::Size:
+    return "likely";
+  case media::Certainty::Name:
+    return "by its name only";
+  case media::Certainty::Possible:
+    return "possible";
+  }
+  return "";
+}
+
+json to_json(const media::FileEntry& e) {
+  json j = {{"name", e.name}, {"size", e.size}};
+  const auto put = [&](const char* key, const std::string& value) {
+    if (!value.empty()) {
+      j[key] = value;
+    }
+  };
+  j["folder"] = e.folder;
+  put("kind", e.kind);
+  put("attributes", e.attributes);
+  put("date", e.date);
+  put("comment", e.comment);
+  return j;
+}
+
+json identify_json(const media::Medium& m) {
+  json j = {{"name", m.name}, {"size", m.size}, {"matches", json::array()}, {"volumes", json::array()}};
+  for (const auto& x : m.matches) {
+    j["matches"].push_back({{"format", x.format->id},
+                            {"name", x.format->name},
+                            {"kind", media::kind_name(x.format->kind)},
+                            {"certainty", certainty_name(x.certainty)},
+                            {"reason", x.reason}});
+  }
+  for (const auto& v : m.volumes) {
+    json volume = {{"name", v.name}, {"type", v.type}, {"offset", v.offset}, {"size", v.size}};
+    if (v.files != nullptr) {
+      volume["filing_system"] = v.files->name();
+      volume["label"] = v.files->label();
+      if (const auto free = v.files->free_bytes()) {
+        volume["free"] = *free;
+      }
+    }
+    j["volumes"].push_back(std::move(volume));
+  }
+  if (!m.problem.empty()) {
+    j["problem"] = m.problem;
+  }
+  return j;
+}
+
+int identify(const media::Medium& m, const Options& o) {
+  if (o.json) {
+    std::printf("%s\n", identify_json(m).dump(1, ' ', false, json::error_handler_t::replace).c_str());
+    return m.matches.empty() ? 1 : 0;
+  }
+  std::printf("file        %s, %llu bytes\n", m.name.c_str(), static_cast<unsigned long long>(m.size));
+  for (std::size_t i = 0; i < m.matches.size(); ++i) {
+    const auto& x = m.matches[i];
+    if (i > 3 || (i > 0 && x.certainty != m.matches[0].certainty)) {
+      break;
+    }
+    std::printf("%s %.*s (%.*s): %s, %s\n", i == 0 ? "format     " : "or         ",
+                static_cast<int>(x.format->name.size()), x.format->name.data(),
+                static_cast<int>(media::kind_name(x.format->kind).size()), media::kind_name(x.format->kind).data(),
+                certainty_name(x.certainty), x.reason.c_str());
+    if (i == 0 && x.certainty >= media::Certainty::Contents) {
+      break;
+    }
+  }
+  if (m.layout) {
+    std::printf("sectors     %d cylinders, %d side%s, %d of %d bytes from %d%s\n", m.layout->cylinders, m.layout->sides,
+                m.layout->sides == 1 ? "" : "s", m.layout->sectors, m.layout->sector_size, m.layout->first_sector,
+                m.layout->odd_sectors != 0 ? (", and " + std::to_string(m.layout->odd_sectors) + " odd ones").c_str()
+                                           : "");
+  }
+  for (const auto& v : m.volumes) {
+    if (!v.name.empty()) {
+      std::printf("%-11s %s, %llu KB\n", v.name.c_str(), v.type.c_str(),
+                  static_cast<unsigned long long>(v.size / 1024));
+    }
+    if (v.files == nullptr) {
+      std::printf("files       none that Vitrine can read\n");
+      continue;
+    }
+    std::printf("files       %s", v.files->name().c_str());
+    if (const auto label = v.files->label(); !label.empty()) {
+      std::printf(", \"%s\"", label.c_str());
+    }
+    if (const auto free = v.files->free_bytes()) {
+      std::printf(", %llu bytes free", static_cast<unsigned long long>(*free));
+    }
+    std::printf("\n");
+  }
+  if (!m.problem.empty()) {
+    std::printf("note        %s\n", m.problem.c_str());
+  }
+  return m.matches.empty() ? 1 : 0;
+}
+
+// The volumes the options mean that can be read. With none, says why.
+std::vector<const media::Volume*> chosen(const media::Medium& m, const Options& o) {
+  std::vector<const media::Volume*> out;
+  for (std::size_t i = 0; i < m.volumes.size(); ++i) {
+    if ((o.part == 0 || static_cast<std::size_t>(o.part) == i + 1) && m.volumes[i].files != nullptr) {
+      out.push_back(&m.volumes[i]);
+    }
+  }
+  if (out.empty()) {
+    throw std::runtime_error(m.name + ": " + (m.problem.empty() ? "no files on it that Vitrine can read" : m.problem));
+  }
+  return out;
+}
+
+constexpr int kDeepest = 32; // a damaged folder can hold itself
+
+template <typename F>
+void walk(const media::FilingSystem& files, const media::FileEntry* folder, const std::string& path, bool deep,
+          F&& each, int depth = 0) {
+  for (const auto& e : files.list(folder)) {
+    each(e, path + e.name);
+    if (deep && e.folder && depth < kDeepest) {
+      walk(files, &e, path + e.name + "/", deep, each, depth + 1);
+    }
+  }
+}
+
+int list(const media::Medium& m, const Options& o) {
+  json all = json::array();
+  bool found = false;
+  for (const auto* v : chosen(m, o)) {
+    std::optional<media::FileEntry> folder;
+    if (!o.path.empty()) {
+      folder = media::find_file(*v->files, o.path);
+      if (!folder) {
+        continue;
+      }
+    }
+    found = true;
+    if (!o.json && !v->name.empty()) {
+      std::printf("%s:\n", v->name.c_str());
+    }
+    const auto show = [&](const media::FileEntry& e, const std::string& path) {
+      if (o.json) {
+        auto j = to_json(e);
+        j["path"] = path;
+        if (!v->name.empty()) {
+          j["volume"] = v->name;
+        }
+        all.push_back(std::move(j));
+        return;
+      }
+      std::string line = path + (e.folder ? "/" : "");
+      line.resize(std::max<std::size_t>(line.size(), 34), ' ');
+      line += e.folder ? "          "
+                       : std::string(10 - std::min<std::size_t>(9, std::to_string(e.size).size()), ' ') +
+                             std::to_string(e.size);
+      for (const auto* s : {&e.date, &e.kind, &e.attributes, &e.comment}) {
+        line += s->empty() ? "" : "  " + *s;
+      }
+      std::printf("%s\n", line.c_str());
+    };
+    if (folder && !folder->folder) {
+      show(*folder, o.path);
+    } else {
+      walk(*v->files, folder ? &*folder : nullptr, o.path.empty() ? "" : o.path + "/", o.all, show);
+    }
+  }
+  if (!found) {
+    throw std::runtime_error(o.path + " isn't on it");
+  }
+  if (o.json) {
+    std::printf("%s\n", all.dump(1, ' ', false, json::error_handler_t::replace).c_str());
+  }
+  return 0;
+}
+
+// A name nothing has yet in `folder`.
+fs::path fresh(const fs::path& folder, const std::string& name) {
+  const auto wanted = to_path(media::safe_file_name(name));
+  auto path = folder / wanted;
+  for (int n = 2; fs::exists(fs::symlink_status(path)); ++n) {
+    path = folder / wanted.stem();
+    path += " (" + std::to_string(n) + ")";
+    path += wanted.extension();
+  }
+  return path;
+}
+
+int extract(const media::Medium& m, const Options& o) {
+  if (o.to.empty()) {
+    throw std::invalid_argument("extract needs --to and a folder");
+  }
+  int written = 0, damaged = 0;
+  bool found = false;
+  json report = json::array();
+  const auto save = [&](const media::FilingSystem& files, const media::FileEntry& e, const fs::path& folder) {
+    const auto data = files.read(e);
+    const auto path = fresh(folder, e.name);
+    std::ofstream out(path, std::ios::binary);
+    out.write(reinterpret_cast<const char*>(data.bytes.data()), static_cast<std::streamsize>(data.bytes.size()));
+    if (!out.flush()) {
+      throw std::runtime_error("can't write to " + o.to);
+    }
+    ++written;
+    std::string problem = data.problem;
+    if (problem.empty() && !data.bad.empty()) {
+      problem = "parts of it can't be read";
+    }
+    damaged += problem.empty() ? 0 : 1;
+    const auto text = path.u8string();
+    const std::string shown(text.begin(), text.end());
+    if (o.json) {
+      report.push_back({{"file", shown}, {"size", data.bytes.size()}});
+      if (!problem.empty()) {
+        report.back()["problem"] = problem;
+      }
+    } else {
+      std::printf("%s%s\n", shown.c_str(), problem.empty() ? "" : ("  DAMAGED: " + problem).c_str());
+    }
+  };
+  const auto save_folder = [&](auto&& self, const media::FilingSystem& files, const media::FileEntry* from,
+                               const fs::path& folder, int depth) -> void {
+    fs::create_directories(folder);
+    for (const auto& e : files.list(from)) {
+      if (!e.folder) {
+        save(files, e, folder);
+      } else if (depth < kDeepest) {
+        self(self, files, &e, folder / to_path(media::safe_file_name(e.name)), depth + 1);
+      }
+    }
+  };
+  const auto volumes = chosen(m, o);
+  for (const auto* v : volumes) {
+    auto folder = to_real_path(o.to);
+    if (volumes.size() > 1) {
+      folder /= to_path(media::safe_file_name(v->name));
+    }
+    std::optional<media::FileEntry> one;
+    if (!o.path.empty()) {
+      one = media::find_file(*v->files, o.path);
+      if (!one) {
+        continue;
+      }
+    }
+    found = true;
+    if (one && !one->folder) {
+      fs::create_directories(folder);
+      save(*v->files, *one, folder);
+    } else {
+      save_folder(save_folder, *v->files, one ? &*one : nullptr, folder, 0);
+    }
+  }
+  if (!found) {
+    throw std::runtime_error(o.path + " isn't on it");
+  }
+  if (o.json) {
+    std::printf("%s\n", report.dump(1, ' ', false, json::error_handler_t::replace).c_str());
+  } else {
+    std::printf("%d file%s written%s\n", written, written == 1 ? "" : "s",
+                damaged != 0 ? (", " + std::to_string(damaged) + " of them damaged").c_str() : "");
+  }
+  return damaged != 0 ? 1 : 0;
+}
+
+} // namespace
+
+std::vector<std::string> media_args(int argc, char** argv) {
+#ifdef _WIN32
+  // argv has lost whatever the system's own code page can't hold
+  int count = 0;
+  if (auto* const wide = CommandLineToArgvW(GetCommandLineW(), &count); wide != nullptr) {
+    std::vector<std::string> out;
+    for (int i = 2; i < count; ++i) {
+      const auto text = fs::path(wide[i]).u8string();
+      out.emplace_back(text.begin(), text.end());
+    }
+    LocalFree(wide);
+    return out;
+  }
+#endif
+  return {argv + std::min(argc, 2), argv + argc};
+}
+
+int media_command(std::span<const std::string> args) {
+  const auto o = parse(args);
+  if (o.action != "identify" && o.action != "list" && o.action != "extract") {
+    throw std::invalid_argument("media can identify, list or extract, not '" + o.action + "'");
+  }
+  const auto m = open(o.file);
+  return o.action == "identify" ? identify(m, o) : o.action == "list" ? list(m, o) : extract(m, o);
+}
+
+} // namespace vitrine::cli

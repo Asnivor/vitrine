@@ -1,0 +1,55 @@
+# The media library
+
+What an image file is, and the files on it, for every machine Vitrine has. The research and the full plan are in
+[`research/media-tool.md`](research/media-tool.md); this is what is built.
+
+The library is `src/media` (`vitrine_media`). It depends on `common` and `devices` only, never on a core, the host or the
+frontend, so that it can have a program of its own as well as a place inside Vitrine. For now `vitrine-cli media` uses it.
+
+## Use
+
+```
+vitrine-cli media identify <file>
+vitrine-cli media list <file> [folder] [--all] [--part N]
+vitrine-cli media extract <file> [path] --to <folder> [--part N]
+```
+
+- A zip is looked into, and its surest image used. A gzipped image is unpacked.
+- `--part N` means one partition of a hard disk; without it, all of them.
+- `extract` never replaces a file: a second `GAME` becomes `GAME (2)`. Names a disk could use to leave the folder, and names
+  Windows reserves, are changed.
+- `--json` gives any of them to a script. The exit code is 1 if the file isn't known, or if a file came out damaged.
+- Nothing here changes an image.
+
+## How it works
+
+1. **Registry** (`registry/`): every format, with its extensions, its machines and a test. An answer says how sure it is:
+   *signature* (the format's mark), *contents* (what is inside holds together), *size* (size and name fit), *name* (only the
+   extension says so) or *possible* (only the size fits). A guess is never shown as certain. Files that make sense settle a
+   doubtful answer.
+2. **Medium** (`medium/`): opens the file. Any disk becomes a flat run of bytes, a *source*, whether it was plain sectors, a
+   flux dump, a D64 or a partition of a hard disk.
+3. **Source** (`volume/`): reads bytes, and says if any of them couldn't be read from the disk. A large file is read as
+   needed, so a hard disk of 14 GB opens in under a second.
+4. **Filing systems** (`filesystems/`): list and read files from a source. A file with bad sectors, holes or a broken chain
+   says so.
+
+## What it reads
+
+| Filing system | Disks |
+|---|---|
+| Commodore DOS | 1541 (35, 40 and 42 tracks), 1571, 1581, 8050, 8250 |
+| AmigaDOS | OFS and FFS, floppies and partitions |
+| FAT12, FAT16, FAT32 | with long names; Atari ST, MSX, Enterprise and PC, floppies and partitions |
+| CP/M | the CPC's data and system formats, the +3's and the PCW's; +3DOS and AMSDOS headers are explained |
+
+Partition tables: the Amiga's (RDB) and the PC's (MBR, with logical partitions).
+
+## Not yet
+
+- Filing systems: PFS3 and SFS (Amiga), TR-DOS, +D and SAM DOS, Opus, MDOS, Acorn DFS and ADFS, Apple DOS and ProDOS, HFS, ISO
+  9660, QDOS, Human68k, and the rest of the plan's list.
+- Looking inside MSA, STX, DMS, ATR, ATX, ImageDisk, WOZ and CHD images, and tapes. They are identified only.
+- A CHD is always called a CD, though some are hard disks.
+- An ADF that boots its own way has no filing system, so it stays *likely*.
+- Changing, converting and creating images, and the screens in Vitrine.

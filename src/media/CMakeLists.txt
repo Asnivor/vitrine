@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Vitrine contributors
+
+# The media library (docs/media-library.md): what an image is, and the files on it. It must never need a core, the host or
+# the frontend, so that a program of its own stays possible.
+add_library(vitrine_media STATIC
+  filesystems/amiga_dos/amiga_dos.cpp
+  filesystems/cbm_dos/cbm_dos.cpp
+  filesystems/cpm/cpm.cpp
+  filesystems/fat/fat.cpp
+  filesystems/filing_system.h
+  medium/medium.cpp
+  medium/medium.h
+  registry/formats.cpp
+  registry/formats.h
+  volume/source.cpp
+  volume/source.h)
+add_library(vitrine::media ALIAS vitrine_media)
+target_link_libraries(vitrine_media PUBLIC vitrine::common PRIVATE vitrine::devices)
+vitrine_target_defaults(vitrine_media)

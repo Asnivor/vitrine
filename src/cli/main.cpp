@@ -3,6 +3,7 @@
 
 // vitrine-cli: the headless runner.
 
+#include "cli/media_command.h"
 #include "automation/api.h"
 #include "automation/lua/lua_host.h"
 #include "automation/remote/dispatch.h"
@@ -129,6 +130,11 @@ constexpr const char* kUsage = R"(usage:
                                                cache: userdata/artwork beside the programs)
   vitrine-cli disk-info <file>                 a disk image's tracks and sectors, its catalogue and any
                                                copy protection recognised
+  vitrine-cli media identify <file>            what a disk, hard disk, CD or tape image is, and how surely
+  vitrine-cli media list <file> [folder]       the files on it (--all: in every folder; --part N: one partition)
+  vitrine-cli media extract <file> [path] --to <folder>
+                                               copies its files out: all of them, a folder or one file; files that
+                                               exist are never replaced (--json on each: for scripts)
   vitrine-cli tape-to-disk <tape> [out.dsk]    plan a bootable +3 disk from a Spectrum tape (its files, the
                                                rewritten loader), and write it if the tape loads through the
                                                ROM
@@ -2088,6 +2094,13 @@ int main(int argc, char** argv) {
   }
   g_exe_dir = std::filesystem::absolute(std::filesystem::path(argv[0])).parent_path();
   try {
+    if (argc >= 2 && std::string_view(argv[1]) == "media") {
+      try {
+        return vitrine::cli::media_command(vitrine::cli::media_args(argc, argv));
+      } catch (const std::invalid_argument& e) {
+        throw UsageError{e.what()};
+      }
+    }
     Args args = parse_args(argc, argv);
     choose_game_machine(args);
     if (args.command == "list-cores") {

@@ -39,6 +39,7 @@ add_executable(vitrine_tests
   unit/host/startup_screen_tests.cpp
   unit/host/beam_tests.cpp
   unit/host/shelf_tests.cpp
+  unit/media/media_tests.cpp
   unit/host/timeline_tests.cpp
   unit/host/debugger_tests.cpp
   unit/jukebox/player_tests.cpp
@@ -251,7 +252,7 @@ add_library(vitrine_m68000_sst_tests OBJECT ${PROJECT_SOURCE_DIR}/src/devices/cp
 target_link_libraries(vitrine_m68000_sst_tests PRIVATE vitrine_moira_sst Catch2::Catch2)
 target_compile_definitions(vitrine_m68000_sst_tests PRIVATE VITRINE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 target_link_libraries(vitrine_tests PRIVATE vitrine_m68000_sst_tests $<LINK_ONLY:vitrine_moira_sst>)
-target_link_libraries(vitrine_tests PRIVATE miniz::miniz WavPack::WavPack vitrine::devices vitrine::automation vitrine::cores vitrine::jukebox nlohmann_json::nlohmann_json Catch2::Catch2WithMain)
+target_link_libraries(vitrine_tests PRIVATE miniz::miniz WavPack::WavPack vitrine::devices vitrine::media vitrine::automation vitrine::cores vitrine::jukebox nlohmann_json::nlohmann_json Catch2::Catch2WithMain)
 vitrine_target_defaults(vitrine_tests)
 
 catch_discover_tests(vitrine_tests)

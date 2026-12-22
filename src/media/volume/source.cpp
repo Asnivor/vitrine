@@ -1,0 +1,157 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "media/volume/source.h"
+
+#include "devices/storage/floppy/media/flux_disk.h"
+#include "devices/storage/floppy/media/mfm_format.h"
+
+#include <algorithm>
+#include <map>
+#include <stdexcept>
+#include <tuple>
+
+namespace vitrine::media {
+
+std::vector<std::uint8_t> Source::bytes(std::uint64_t offset, std::size_t count) const {
+  std::vector<std::uint8_t> out(count);
+  (void)read(offset, out);
+  return out;
+}
+
+bool MemorySource::read(std::uint64_t offset, std::span<std::uint8_t> out) const {
+  std::ranges::fill(out, std::uint8_t{0});
+  if (offset > data_.size()) {
+    return false;
+  }
+  const auto have = std::min<std::uint64_t>(out.size(), data_.size() - offset);
+  std::copy_n(data_.begin() + static_cast<std::ptrdiff_t>(offset), have, out.begin());
+  if (have < out.size()) {
+    return false;
+  }
+  return std::ranges::none_of(
+      bad_, [&](const Range& r) { return r.offset < offset + out.size() && offset < r.offset + r.length; });
+}
+
+FileSource::FileSource(const std::filesystem::path& path) : file_(path, std::ios::binary) {
+  std::error_code error;
+  size_ = std::filesystem::file_size(path, error);
+  if (!file_ || error) {
+    throw std::runtime_error("the file can't be read");
+  }
+}
+
+bool FileSource::read(std::uint64_t offset, std::span<std::uint8_t> out) const {
+  std::ranges::fill(out, std::uint8_t{0});
+  if (offset > size_) {
+    return false;
+  }
+  const auto have = std::min<std::uint64_t>(out.size(), size_ - offset);
+  std::uint64_t done = 0;
+  while (done < have) {
+    const std::uint64_t at = offset + done, number = at / kPage, within = at % kPage;
+    auto page = pages_.find(number);
+    if (page == pages_.end()) {
+      if (pages_.size() >= kPages) {
+        pages_.clear();
+      }
+      std::vector<std::uint8_t> fresh(std::min<std::uint64_t>(kPage, size_ - number * kPage));
+      file_.clear();
+      file_.seekg(static_cast<std::streamoff>(number * kPage));
+      file_.read(reinterpret_cast<char*>(fresh.data()), static_cast<std::streamsize>(fresh.size()));
+      if (static_cast<std::size_t>(file_.gcount()) != fresh.size()) {
+        return false;
+      }
+      page = pages_.emplace(number, std::move(fresh)).first;
+    }
+    const auto part = std::min<std::uint64_t>(have - done, page->second.size() - within);
+    std::copy_n(page->second.begin() + static_cast<std::ptrdiff_t>(within), part,
+                out.begin() + static_cast<std::ptrdiff_t>(done));
+    done += part;
+  }
+  return have == out.size();
+}
+
+bool PartSource::read(std::uint64_t offset, std::span<std::uint8_t> out) const {
+  if (offset > size_ || out.size() > size_ - offset) {
+    std::ranges::fill(out, std::uint8_t{0});
+    if (offset < size_) {
+      (void)whole_->read(offset_ + offset, out.first(static_cast<std::size_t>(size_ - offset)));
+    }
+    return false;
+  }
+  return whole_->read(offset_ + offset, out);
+}
+
+FluxImage flat_image(const devices::FluxDisk& disk) {
+  struct Track {
+    int cylinder, side;
+    std::vector<devices::DecodedSector> sectors;
+  };
+  std::vector<Track> tracks;
+  std::map<std::tuple<int, int, int>, int> shapes; // sectors, size, first number: how many tracks are so
+  devices::WeakBitRng rng(1);
+  for (int c = 0; c < disk.cylinders(); ++c) {
+    for (int s = 0; s < disk.sides(); ++s) {
+      const auto track = disk.track(c, s);
+      if (track == nullptr) {
+        continue;
+      }
+      auto sectors = devices::mfm_format::decode_sectors(*track, rng);
+      std::erase_if(sectors, [](const auto& x) { return !x.id_crc_ok; });
+      if (sectors.empty()) {
+        continue;
+      }
+      int first = 255;
+      for (const auto& x : sectors) {
+        first = std::min<int>(first, x.r);
+      }
+      ++shapes[{static_cast<int>(sectors.size()), sectors.front().size_bytes(), first}];
+      tracks.push_back({c, s, std::move(sectors)});
+    }
+  }
+  if (tracks.empty()) {
+    return {};
+  }
+  const auto usual = std::ranges::max_element(shapes, {}, [](const auto& x) { return x.second; })->first;
+  FluxLayout layout;
+  std::tie(layout.sectors, layout.sector_size, layout.first_sector) = usual;
+  for (const auto& t : tracks) {
+    layout.cylinders = std::max(layout.cylinders, t.cylinder + 1);
+    layout.sides = std::max(layout.sides, t.side + 1);
+  }
+  const auto size = static_cast<std::size_t>(layout.sector_size);
+  const auto total = static_cast<std::size_t>(layout.cylinders) * static_cast<std::size_t>(layout.sides) *
+                     static_cast<std::size_t>(layout.sectors);
+  std::vector<std::uint8_t> image(total * size);
+  std::vector<bool> good(total);
+  for (const auto& t : tracks) {
+    for (const auto& x : t.sectors) {
+      const int n = x.r - layout.first_sector;
+      if (n < 0 || n >= layout.sectors || x.size_bytes() != layout.sector_size || !x.has_data) {
+        ++layout.odd_sectors;
+        continue;
+      }
+      const auto at = static_cast<std::size_t>((t.cylinder * layout.sides + t.side) * layout.sectors + n);
+      if (good[at]) {
+        continue; // a second copy: the first good one stands
+      }
+      std::copy_n(x.data.begin(), std::min(size, x.data.size()),
+                  image.begin() + static_cast<std::ptrdiff_t>(at * size));
+      good[at] = x.data_crc_ok && x.data.size() >= size;
+    }
+  }
+  std::vector<Range> bad;
+  for (std::size_t i = 0; i < total; ++i) {
+    if (!good[i]) {
+      if (!bad.empty() && bad.back().offset + bad.back().length == i * size) {
+        bad.back().length += size;
+      } else {
+        bad.push_back({i * size, size});
+      }
+    }
+  }
+  return {std::make_shared<MemorySource>(std::move(image), std::move(bad)), layout};
+}
+
+} // namespace vitrine::media

@@ -241,6 +241,7 @@ vitrine-cli run --core testcore --frames 600 --input-seed 1 [--sync k=v] [--reco
 vitrine-cli verify-determinism --core testcore [--sync k=v] [--frames N]
 vitrine-cli disk-info <image>                          # tracks, sectors, catalogue, protection
 vitrine-cli disassemble --core X --from A --to B [--frames N] [--trace out.txt]  # a listing of the CPU's view (hex addresses)
+vitrine-cli media identify|list|extract <image>        # what an image is and the files on it (docs/media-library.md)
 vitrine-cli tape-to-disk <tape> [out.dsk]              # a bootable +3 disk from a ROM-loading tape
 vitrine-cli snapshot-to-disk <snap> [out.dsk]          # a +3 disk that restores a .z80/.sna/.szx (run ... --save-snapshot f.z80 takes one)
 vitrine-cli run ... --dump f.mkv [--dump-type W --dump-set k=v]  # a video dump; `dump-settings` lists BizHawk's writers, formats and settings (docs/video-dump-parity.md)

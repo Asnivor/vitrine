@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#pragma once
+
+#include "media/volume/source.h"
+
+#include <cstdint>
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace vitrine::media {
+
+// A file or a folder on a disk.
+struct FileEntry {
+  std::string name; // in UTF-8, as the machine shows it; what can't be shown as {C3}
+  bool folder = false;
+  std::uint64_t size = 0;  // in bytes, as far as the filing system knows it
+  std::string kind;        // "PRG", "BASIC", "link"...: what the filing system says of it, or empty
+  std::string attributes;  // "read-only, hidden"
+  std::string date;        // "1987-03-01 12:00:00", or empty
+  std::string comment;     // the Amiga's
+  std::uint64_t where = 0; // the filing system's own: where it starts
+  std::uint64_t more = 0;  // ...and anything else it needs
+};
+
+struct FileData {
+  std::vector<std::uint8_t> bytes;
+  std::vector<Range> bad; // parts of `bytes` that couldn't be read
+  std::string problem;    // for the user, when it isn't whole: "the chain of blocks loops"
+  [[nodiscard]] bool whole() const { return bad.empty() && problem.empty(); }
+};
+
+// The files on a disk, read only. It never throws for what is on the disk: damage shows in FileData and problems().
+class FilingSystem {
+public:
+  FilingSystem() = default;
+  FilingSystem(const FilingSystem&) = delete;
+  FilingSystem& operator=(const FilingSystem&) = delete;
+  virtual ~FilingSystem() = default;
+
+  [[nodiscard]] virtual std::string name() const = 0; // "Commodore DOS (1541)"
+  [[nodiscard]] virtual std::string label() const { return {}; }
+  [[nodiscard]] virtual std::optional<std::uint64_t> free_bytes() const { return std::nullopt; }
+  // The files in `folder`, or at the top.
+  [[nodiscard]] virtual std::vector<FileEntry> list(const FileEntry* folder = nullptr) const = 0;
+  [[nodiscard]] virtual FileData read(const FileEntry& file) const = 0;
+};
+
+// The filing system on `source`, or null if it holds none Vitrine reads. Each is certain of its own: a wrong answer
+// is worse than none.
+[[nodiscard]] std::unique_ptr<FilingSystem> open_cbm_dos(std::shared_ptr<const Source> source);
+[[nodiscard]] std::unique_ptr<FilingSystem> open_fat(std::shared_ptr<const Source> source);
+[[nodiscard]] std::unique_ptr<FilingSystem> open_amiga_dos(std::shared_ptr<const Source> source);
+// `layout`: the disk's sectors, when they are known; the CPC's formats go by their numbers.
+[[nodiscard]] std::unique_ptr<FilingSystem> open_cpm(std::shared_ptr<const Source> source, const FluxLayout& layout);
+
+} // namespace vitrine::media

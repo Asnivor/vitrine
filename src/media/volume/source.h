@@ -1,0 +1,112 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#pragma once
+
+#include <cstdint>
+#include <filesystem>
+#include <fstream>
+#include <map>
+#include <memory>
+#include <span>
+#include <utility>
+#include <vector>
+
+namespace vitrine::devices {
+class FluxDisk;
+}
+
+namespace vitrine::media {
+
+// The bytes of a disk (or of a partition of one) in its own sector order, whatever it was read from: a plain image, a
+// hard disk image too large to hold, or the sectors decoded off a flux dump. A filing system reads only this.
+class Source {
+public:
+  Source() = default;
+  Source(const Source&) = delete;
+  Source& operator=(const Source&) = delete;
+  virtual ~Source() = default;
+
+  [[nodiscard]] virtual std::uint64_t size() const = 0;
+  // Fills `out` from `offset`. False if any of it lies outside, or in a sector that can't be read: those bytes come out
+  // as they were recorded where there is anything, else zero, and are never to be taken for good.
+  virtual bool read(std::uint64_t offset, std::span<std::uint8_t> out) const = 0;
+
+  // Conveniences: `count` bytes, and little- and big-endian numbers (0 where nothing can be read).
+  [[nodiscard]] std::vector<std::uint8_t> bytes(std::uint64_t offset, std::size_t count) const;
+};
+
+struct Range {
+  std::uint64_t offset = 0;
+  std::uint64_t length = 0;
+};
+
+class MemorySource : public Source {
+public:
+  explicit MemorySource(std::vector<std::uint8_t> data, std::vector<Range> bad = {})
+      : data_(std::move(data)), bad_(std::move(bad)) {}
+  [[nodiscard]] std::uint64_t size() const override { return data_.size(); }
+  bool read(std::uint64_t offset, std::span<std::uint8_t> out) const override;
+  [[nodiscard]] const std::vector<Range>& bad() const { return bad_; }
+
+private:
+  std::vector<std::uint8_t> data_;
+  std::vector<Range> bad_;
+};
+
+// A file read as it is needed, a 64 KB page at a time.
+class FileSource : public Source {
+public:
+  explicit FileSource(const std::filesystem::path& path); // throws std::runtime_error
+  [[nodiscard]] std::uint64_t size() const override { return size_; }
+  bool read(std::uint64_t offset, std::span<std::uint8_t> out) const override;
+
+private:
+  static constexpr std::size_t kPage = 65536;
+  static constexpr std::size_t kPages = 256;
+  mutable std::ifstream file_;
+  mutable std::map<std::uint64_t, std::vector<std::uint8_t>> pages_;
+  std::uint64_t size_ = 0;
+};
+
+// A partition of another.
+class PartSource : public Source {
+public:
+  PartSource(std::shared_ptr<const Source> whole, std::uint64_t offset, std::uint64_t size)
+      : whole_(std::move(whole)), offset_(offset), size_(size) {}
+  [[nodiscard]] std::uint64_t size() const override { return size_; }
+  bool read(std::uint64_t offset, std::span<std::uint8_t> out) const override;
+
+private:
+  std::shared_ptr<const Source> whole_;
+  std::uint64_t offset_, size_;
+};
+
+// The sectors of a disk held as flux, laid out as a plain image would have them: cylinder by cylinder, the two sides
+// together, each track's sectors by number. The layout is the one most tracks share.
+struct FluxLayout {
+  int cylinders = 0, sides = 0;
+  int sectors = 0; // a track
+  int sector_size = 0;
+  int first_sector = 0; // the lowest number: &C1 on a CPC data disk
+  int odd_sectors = 0;  // sectors on the disk that this layout has no place for
+};
+struct FluxImage {
+  std::shared_ptr<const MemorySource> source; // null if no track has a sector
+  FluxLayout layout;
+};
+[[nodiscard]] FluxImage flat_image(const devices::FluxDisk& disk);
+
+[[nodiscard]] inline std::uint32_t le16(std::span<const std::uint8_t> d, std::size_t at) {
+  return at + 2 <= d.size() ? d[at] | static_cast<std::uint32_t>(d[at + 1]) << 8 : 0;
+}
+[[nodiscard]] inline std::uint32_t le32(std::span<const std::uint8_t> d, std::size_t at) {
+  return le16(d, at) | le16(d, at + 2) << 16;
+}
+[[nodiscard]] inline std::uint32_t be32(std::span<const std::uint8_t> d, std::size_t at) {
+  return at + 4 <= d.size() ? static_cast<std::uint32_t>(d[at]) << 24 | static_cast<std::uint32_t>(d[at + 1]) << 16 |
+                                  static_cast<std::uint32_t>(d[at + 2]) << 8 | d[at + 3]
+                            : 0;
+}
+
+} // namespace vitrine::media
