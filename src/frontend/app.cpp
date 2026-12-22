@@ -1934,6 +1934,9 @@ const BezelModel* App::machine_monitor() const {
   if (core == "archimedes") {
     return find_bezel("akf12");
   }
+  if (core == "ql") {
+    return find_bezel("cub"); // Microvitec made the QL its own version of the Cub, the 1451/DQ3
+  }
   if (core == "bbcmicro" || core == "electron") {
     // the Microvitec Cub, the school BBC's; through the modulator, a TV (the Electron's on Auto: most were on one)
     const auto& display = session_->settings().get_string("display");

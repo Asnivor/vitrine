@@ -9,6 +9,7 @@ Shared storage devices, media formats and drives.
 | `ata/` | ATA |
 | `drives/` | Floppy and diskette drives |
 | `floppy/` | Floppy |
+| `microdrive/` | Sinclair Microdrive |
 | `optical/` | Optical discs (CD images) |
 | `quickdisk/` | Quick Disk |
 | `tape/` | Tape |

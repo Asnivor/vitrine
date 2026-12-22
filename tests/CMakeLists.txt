@@ -110,6 +110,8 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/atarist/tests/blitter_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/atarist/tests/dma_sound_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/atarist/tests/hardware_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/microdrive/tests/microdrive_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/ql/tests/ql_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/archimedes/tests/vidc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/archimedes/tests/archimedes_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/archimedes/tests/floppy_tests.cpp

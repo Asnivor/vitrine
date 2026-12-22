@@ -742,6 +742,27 @@ target_link_libraries(vitrine_atarist PUBLIC vitrine::emu PRIVATE vitrine::devic
 vitrine_target_defaults(vitrine_atarist)
 target_link_libraries(vitrine_cores PRIVATE vitrine_atarist)
 
+vitrine_add_moira(vitrine_moira_ql vitrine::cores::ql
+  MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_EMULATE_BUS_ERROR=true MOIRA_PRECISE_TIMING=true)
+add_library(vitrine_ql STATIC
+  ql/ipc.cpp
+  ql/ipc.h
+  ql/keyboard.cpp
+  ql/keyboard.h
+  ql/media.cpp
+  ql/media.h
+  ql/ql.cpp
+  ql/ql.h
+  ql/trump_card.cpp
+  ql/trump_card.h
+  ql/zx8301.cpp
+  ql/zx8301.h
+  ql/zx8302.cpp
+  ql/zx8302.h)
+target_link_libraries(vitrine_ql PUBLIC vitrine::emu PRIVATE vitrine::devices vitrine_moira_ql)
+vitrine_target_defaults(vitrine_ql)
+target_link_libraries(vitrine_cores PRIVATE vitrine_ql)
+
 add_library(vitrine_archimedes STATIC
   archimedes/floppy.cpp
   archimedes/floppy.h

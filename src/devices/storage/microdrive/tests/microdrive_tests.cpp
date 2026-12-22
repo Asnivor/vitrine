@@ -1,0 +1,166 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "devices/storage/microdrive/microdrive.h"
+
+#include <algorithm>
+#include <catch2/catch_test_macros.hpp>
+#include <numeric>
+#include <sstream>
+
+using namespace vitrine;
+using devices::MicrodriveChain;
+using devices::MicrodriveTape;
+
+namespace {
+
+constexpr std::size_t kSector = 686;
+
+std::uint16_t checksum(const std::uint8_t* bytes, std::size_t count) {
+  return static_cast<std::uint16_t>(std::accumulate(bytes, bytes + count, 0x0f0f));
+}
+
+// A QLAY image with `count` good sectors, numbered downwards.
+std::vector<std::uint8_t> qlay(int count) {
+  std::vector<std::uint8_t> image(255 * kSector);
+  for (int i = 0; i < 255; ++i) {
+    auto* s = image.data() + static_cast<std::size_t>(i) * kSector;
+    std::fill_n(s + 566, 120, std::uint8_t{0x5a});
+    if (i >= count) {
+      continue;
+    }
+    for (const int sync : {10, 38, 50}) {
+      s[sync] = s[sync + 1] = 0xff;
+    }
+    s[12] = 0xff;
+    s[13] = static_cast<std::uint8_t>((count - i) % count);
+    std::copy_n("TESTTAPE  ", 10, s + 14);
+    s[24] = 0x12;
+    s[25] = 0x34;
+    s[40] = static_cast<std::uint8_t>(i & 3);
+    s[41] = static_cast<std::uint8_t>(i);
+    for (int b = 0; b < 512; ++b) {
+      s[52 + b] = static_cast<std::uint8_t>(b * 7 + i);
+    }
+    const auto put = [&](int at, int length) {
+      const auto sum = checksum(s + at, static_cast<std::size_t>(length));
+      s[at + length] = static_cast<std::uint8_t>(sum);
+      s[at + length + 1] = static_cast<std::uint8_t>(sum >> 8);
+    };
+    put(12, 14);
+    put(40, 2);
+    put(52, 512);
+  }
+  return image;
+}
+
+void select(MicrodriveChain& chain, int drive) {
+  for (int i = 0; i <= drive; ++i) {
+    chain.set_select_data(i == 0);
+    chain.set_select_clock(true);
+    chain.set_select_clock(false);
+  }
+}
+
+} // namespace
+
+TEST_CASE("Microdrive: a QLAY image survives the trip through the tape", "[ql][microdrive]") {
+  const auto image = qlay(200);
+  const MicrodriveTape tape(image);
+  CHECK(tape.image() == image);
+  CHECK(tape.name() == "TESTTAPE");
+  CHECK_FALSE(tape.written());
+}
+
+TEST_CASE("Microdrive: MDI and Mdump images make the same tape", "[ql][microdrive]") {
+  const auto image = qlay(255);
+  const MicrodriveTape tape(image);
+
+  std::vector<std::uint8_t> mdi(255 * 534);
+  std::vector<std::uint8_t> dump(46 + 255 * 528);
+  std::copy_n("Mdv*Dump", 8, dump.begin());
+  dump[11] = 34;
+  dump[15] = 46;
+  dump[16] = 2;
+  dump[17] = 0x10;
+  dump[18] = 255;
+  for (int i = 0; i < 255; ++i) {
+    const auto* s = image.data() + static_cast<std::size_t>(i) * kSector;
+    auto* m = mdi.data() + s[13] * 534;
+    std::copy_n(s + 12, 16, m);
+    std::copy_n(s + 40, 4, m + 16);
+    std::copy_n(s + 52, 514, m + 20);
+    auto* d = dump.data() + 46 + i * 528;
+    std::copy_n(s + 12, 14, d);
+    std::copy_n(s + 40, 2, d + 14);
+    std::copy_n(s + 52, 512, d + 16);
+  }
+  CHECK(MicrodriveTape(mdi).image() == image);
+  CHECK(MicrodriveTape(dump).image() == image);
+
+  dump.resize(dump.size() - 1);
+  CHECK_THROWS_AS(MicrodriveTape(dump), std::runtime_error);
+  CHECK_THROWS_AS(MicrodriveTape(std::vector<std::uint8_t>(1000)), std::runtime_error);
+}
+
+TEST_CASE("Microdrive: only the drive holding the select bit turns", "[ql][microdrive]") {
+  MicrodriveChain chain;
+  chain.tapes[0] = std::make_shared<MicrodriveTape>(qlay(10));
+  chain.tapes[1] = std::make_shared<MicrodriveTape>(qlay(10));
+  select(chain, 1);
+  CHECK_FALSE(chain.running(0));
+  CHECK(chain.running(1));
+  for (int i = 0; i < 80; ++i) {
+    chain.tick(0);
+  }
+  CHECK(chain.position(0) == 0);
+  CHECK(chain.position(1) == 10);
+  // The pair at position 5 is the sync: both tracks read ones for eight bits, then the header.
+  const auto& sync = chain.tapes[1]->at(5);
+  CHECK(sync.left == 0xff);
+  CHECK(sync.right == 0xff);
+  // One turn is 255 sectors of 378 pairs of 80 us.
+  CHECK(MicrodriveTape::kPairs * 8 * 10 / 1000 == 7711);
+}
+
+TEST_CASE("Microdrive: gaps, reading and writing", "[ql][microdrive]") {
+  MicrodriveChain chain;
+  chain.tapes[0] = std::make_shared<MicrodriveTape>(qlay(10));
+  select(chain, 0);
+  int left = 0;
+  for (int i = 0; i < 6 * 8; ++i) {
+    const auto bit = chain.tick(0);
+    REQUIRE_FALSE(bit.gap);
+    left = ((left << 1) | (bit.left ? 1 : 0)) & 0xff;
+  }
+  CHECK(left == 0xff);
+  for (int i = 0; i < 8 * 8; ++i) {
+    chain.tick(0);
+  }
+  CHECK(chain.tick(0).gap); // the gap after the header
+
+  for (int i = 0; i < 7; ++i) {
+    chain.tick(0);
+  }
+  const int at = chain.position(0);
+  chain.set_write(true);
+  chain.set_erase(true);
+  CHECK(chain.wants_pair());
+  for (int i = 0; i < 8; ++i) {
+    chain.tick(0xa55a);
+  }
+  chain.set_write(false);
+  CHECK(chain.tapes[0]->at(at).left == 0xa5);
+  CHECK(chain.tapes[0]->at(at).right == 0x5a);
+  CHECK(chain.tapes[0]->at(at).recorded == 1);
+  CHECK(chain.tapes[0]->written());
+
+  // Without its tab a cartridge can't be written.
+  chain.tapes[0] = std::make_shared<MicrodriveTape>(qlay(10));
+  chain.tapes[0]->write_protected = true;
+  chain.set_write(true);
+  for (int i = 0; i < 80; ++i) {
+    chain.tick(0xa55a);
+  }
+  CHECK_FALSE(chain.tapes[0]->written());
+}
