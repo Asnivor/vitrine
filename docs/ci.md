@@ -70,7 +70,8 @@ don't run `icacls /inheritance:r` with `/T` over the files, which leaves each wi
 **Builds are incremental:** `build/` survives between runs, and vcpkg's packages come from the VM's
 binary cache, so only the first run (or one after `vcpkg.json` changes) builds them. LTO is off in this
 workflow (`-DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF`): the release presets turn it on, and it makes
-every link slow for no difference the tests can see. The dev build keeps it. Builds and tests
+every link slow for no difference the tests can see. The Windows release preset has it off too since 2026-12-22
+(decision 55 in [README.md](README.md)). Builds and tests
 run 4 jobs at a time (`CMAKE_BUILD_PARALLEL_LEVEL`, `CTEST_PARALLEL_LEVEL`), leaving room for the other
 project. The two Linux jobs share one runner and run one after the other. Tests that write temporary
 files name them per process (`tests/support/temp_path.h`), as CTest runs several test processes at once.
