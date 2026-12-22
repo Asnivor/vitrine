@@ -4,6 +4,7 @@
 <head>
   <title>HUD</title>
   <link type="text/rcss" href="theme.rcss"/>
+  <link type="text/rcss" href="bezel.rcss"/>
 </head>
 <body id="hud" data-model="hud">
   <!-- the lettering on the TV or monitor around the picture (bezel.h), under everything else -->

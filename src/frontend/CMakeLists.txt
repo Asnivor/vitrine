@@ -7,6 +7,29 @@ find_package(imgui CONFIG REQUIRED)
 
 include(VitrineShaders)
 
+# The machine's picture on its monitor, drawn to a window or off the screen: the GUI's, and vitrine-cli's for filming a
+# recording again (docs/re-shoot.md).
+add_library(vitrine_picture STATIC
+  bezel.h
+  filmed_picture.cpp
+  filmed_picture.h
+  fit.h
+  monitors.cpp
+  monitors.h
+  presenter.cpp
+  presenter.h)
+add_library(vitrine::picture ALIAS vitrine_picture)
+target_link_libraries(vitrine_picture PUBLIC vitrine::host SDL3::SDL3 PRIVATE vitrine_rmlui_sdl_gpu)
+vitrine_add_shaders(vitrine_picture
+  shaders/quad.vert.hlsl
+  shaders/sharp_bilinear.frag.hlsl
+  shaders/blur.frag.hlsl
+  shaders/crt.frag.hlsl
+  shaders/bezel.frag.hlsl)
+# Development builds read ui/ straight from the source tree (see find_ui_dir()).
+target_compile_definitions(vitrine_picture PRIVATE VITRINE_SOURCE_UI_DIR="${PROJECT_SOURCE_DIR}/ui")
+vitrine_target_defaults(vitrine_picture)
+
 add_executable(vitrine
   $<$<PLATFORM_ID:Windows>:vitrine.rc>
   app.cpp
@@ -14,7 +37,6 @@ add_executable(vitrine
   audio_output.cpp
   audio_output.h
   debug/debug_tools.cpp
-  bezel.h
   drive_sounds.cpp
   emulation_thread.cpp
   drive_sounds.h
@@ -22,7 +44,6 @@ add_executable(vitrine
   file_dialogs.cpp
   file_dialogs.h
   cassette.h
-  fit.h
   host_input_sdl.cpp
   host_input_sdl.h
   hotkeys.cpp
@@ -36,6 +57,7 @@ add_executable(vitrine
   disk_panel.cpp
   disk_panel.h
   app_jukebox.cpp
+  app_reshoot.cpp
   app_timeline.cpp
   music_browser.cpp
   music_browser.h
@@ -55,8 +77,8 @@ add_executable(vitrine
   window_layout.cpp
   window_layout.h
   media_screen.h
-  presenter.cpp
-  presenter.h
+  reshoot_tool.cpp
+  reshoot_tool.h
   settings_screen.cpp
   settings_screen.h
   startup_screens.cpp
@@ -70,6 +92,7 @@ target_link_libraries(vitrine PRIVATE
   vitrine::automation
   vitrine::cores
   vitrine::jukebox
+  vitrine::picture
   vitrine_rmlui_sdl_gpu
   SDL3::SDL3
   SDL3_image::SDL3_image
@@ -78,15 +101,7 @@ if(WIN32)
   target_link_libraries(vitrine PRIVATE dwmapi)  # the title bar's colours (window_chrome.cpp)
 endif()
 
-vitrine_add_shaders(vitrine
-  shaders/quad.vert.hlsl
-  shaders/sharp_bilinear.frag.hlsl
-  shaders/blur.frag.hlsl
-  shaders/crt.frag.hlsl
-  shaders/bezel.frag.hlsl)
-
-# Development builds read ui/ straight from the source tree (see find_ui_dir()).
-target_compile_definitions(vitrine PRIVATE VITRINE_SOURCE_UI_DIR="${PROJECT_SOURCE_DIR}/ui"
-                                           VITRINE_SOURCE_SOUNDS_DIR="${PROJECT_SOURCE_DIR}/sounds")
+# Development builds read sounds/ straight from the source tree.
+target_compile_definitions(vitrine PRIVATE VITRINE_SOURCE_SOUNDS_DIR="${PROJECT_SOURCE_DIR}/sounds")
 
 vitrine_target_defaults(vitrine)

@@ -472,6 +472,7 @@ struct Ui::Impl {
   std::unique_ptr<DiskPanel> disk;
   std::unique_ptr<CartridgePanel> cartridge;
   std::unique_ptr<TapeDiskTool> tape_disk;
+  std::unique_ptr<ReshootTool> reshoot;
   std::unique_ptr<TimelineStrip> timeline;
   std::unique_ptr<MusicBrowser> music;
   std::unique_ptr<NowPlaying> now_playing;
@@ -752,6 +753,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     bind("record_power_on", nullptr, [&s] { s.callbacks.record_movie(true); });
     bind("record_here", nullptr, [&s] { s.callbacks.record_movie(false); });
     bind("play_movie", nullptr, [&s] { s.callbacks.play_movie(); });
+    bind("open_reshoot", nullptr, [&s] { s.callbacks.open_reshoot(); });
     bind("stop_movie", nullptr, [&s] { s.callbacks.stop_movie(); });
     bind("reset", nullptr, [&s] { s.callbacks.reset(); });
     bind("power_cycle", nullptr, [&s] { s.callbacks.power_cycle(); });
@@ -930,6 +932,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
   s.disk = std::make_unique<DiskPanel>(s.context, ui_dir, s.callbacks.disk);
   s.cartridge = std::make_unique<CartridgePanel>(s.context, ui_dir, s.callbacks.cartridge);
   s.tape_disk = std::make_unique<TapeDiskTool>(s.context, ui_dir, s.callbacks.tape_disk);
+  s.reshoot = std::make_unique<ReshootTool>(s.context, ui_dir, s.callbacks.reshoot);
   s.timeline = std::make_unique<TimelineStrip>(s.context, ui_dir, s.callbacks.timeline);
   s.music = std::make_unique<MusicBrowser>(s.context, ui_dir, s.callbacks.music);
   s.now_playing = std::make_unique<NowPlaying>(s.context, ui_dir, s.callbacks.now_playing);
@@ -1051,6 +1054,9 @@ void Ui::update() {
   if (s.tape_disk->is_open()) {
     s.tape_disk->raise();  // a window over the panels
   }
+  if (s.reshoot->is_open()) {
+    s.reshoot->raise();
+  }
   if (const bool bar = s.menubar != nullptr && s.menubar->IsVisible(); bar != s.bar_visible) {
     s.bar_visible = bar;
     s.hud_model.DirtyVariable("bar_visible");
@@ -1115,6 +1121,8 @@ TimelineStrip& Ui::timeline_strip() { return *impl_->timeline; }
 DiskPanel& Ui::disk_panel() { return *impl_->disk; }
 
 CartridgePanel& Ui::cartridge_panel() { return *impl_->cartridge; }
+
+ReshootTool& Ui::reshoot_tool() { return *impl_->reshoot; }
 
 TapeDiskTool& Ui::tape_disk_tool() { return *impl_->tape_disk; }
 

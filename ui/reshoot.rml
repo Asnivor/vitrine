@@ -1,0 +1,62 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Vitrine contributors -->
+<rml>
+<head>
+  <title>Re-shoot</title>
+  <link type="text/rcss" href="theme.rcss"/>
+</head>
+<!-- Film a movie again in other looks (frontend/reshoot_tool), opened from the Movie menu. -->
+<body id="reshoot" data-model="reshoot">
+  <div class="td-backdrop" data-event-click="close()"/>
+  <div class="td-window rs-window">
+    <div class="tape-top">
+      <div class="tape-head">
+        <div class="tape-kicker">Re-shoot</div>
+        <div class="tape-name" data-if="movie != ''">{{ movie }}</div>
+        <div class="tape-name" data-if="movie == ''">Film a recording again, in any look</div>
+        <div class="tape-loader">{{ details }}</div>
+      </div>
+      <div class="button secondary" data-event-click="choose_movie()">Choose a movie…</div>
+      <div class="tape-close" data-event-click="close()">×</div>
+    </div>
+    <div class="rs-body" data-if="movie != ''">
+      <div class="rs-stage">
+        <div class="rs-frame">
+          <img class="rs-picture" data-if="picture != ''" data-class-tall="tall" data-attr-src="picture"/>
+        </div>
+        <div class="rs-time">
+          <div class="button secondary" data-event-click="move(-60)">− 1 min</div>
+          <div class="button secondary" data-event-click="move(-10)">− 10 s</div>
+          <div class="rs-clock" data-class-seeking="seeking">{{ time }}</div>
+          <div class="button secondary" data-event-click="move(10)">+ 10 s</div>
+          <div class="button secondary" data-event-click="move(60)">+ 1 min</div>
+        </div>
+      </div>
+      <div class="rs-looks">
+        <div class="rs-look" data-for="l : looks" data-class-shown="l.shown" data-event-click="show(it_index)">
+          <div class="rs-thumb"><img data-if="l.picture != ''" data-attr-src="l.picture"/></div>
+          <div class="rs-words">
+            <div class="rs-name">{{ l.name }}</div>
+            <div class="rs-size">{{ l.size }}</div>
+            <div class="rs-about">{{ l.description }}</div>
+          </div>
+          <div class="rs-tick" data-class-on="l.chosen" data-event-click="toggle(it_index)">✓</div>
+        </div>
+      </div>
+    </div>
+    <div class="rs-jobs" data-if="jobs.size > 0">
+      <div class="rs-job" data-for="j : jobs">
+        <span class="rs-job-name">{{ j.name }}</span><span class="rs-job-state">{{ j.state }}</span>
+        <div class="tape-progress"><div class="tape-progress-fill" data-style-width="j.width"/></div>
+      </div>
+    </div>
+    <div class="td-note" data-if="note != ''">{{ note }}</div>
+    <div class="td-actions">
+      <div class="button" data-if="can_make" data-event-click="make()">Make the videos</div>
+      <div class="button secondary" data-if="making" data-event-click="cancel()">Stop</div>
+      <div class="button secondary" data-if="jobs.size > 0" data-event-click="open_folder()">Open the folder</div>
+      <div class="button secondary" data-event-click="close()">Close</div>
+    </div>
+  </div>
+</body>
+</rml>

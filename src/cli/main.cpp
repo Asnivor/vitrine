@@ -27,6 +27,10 @@
 #include "host/media/media_files.h"
 #include "host/midi/midi_file.h"
 #include "host/printer/dot_printout.h"
+#ifdef VITRINE_CLI_FILM
+#include "frontend/filmed_picture.h"
+#include "frontend/monitors.h"
+#endif
 #include "host/avdump/av_dump.h"
 #include "host/avdump/dump_settings.h"
 #include "host/avdump/ffmpeg_tool.h"
@@ -186,6 +190,10 @@ options:
   --dump-frames N,N,...   dump only these frames
   --dump-crop WxH+X+Y     dump only that part of the picture (in its own pixels); a dump of a machine
                           whose borders are cropped (--setting borders=crop) ends by printing the area
+  --film LOOK             dump the picture filmed again: clean, monitor, monitor4k, case, sharp4k or vertical
+                          (docs/re-shoot.md; needs a graphics card, no window)
+  --film-set key=value    change something of the look (repeatable): width, height, monitor=machine|none,
+                          fit=picture|chin|case, style=sharp|rounded|crt, tube_mask, integer_scaling
   --dump-format F         auto|ffmpeg|png|wav (default auto: from the extension), without the settings above
   --ffmpeg PATH           the ffmpeg executable (default: get-ffmpeg's, or found on the PATH)
   --video-args "ARGS"     ffmpeg video codec options (default libx264 crf 16)
@@ -228,6 +236,8 @@ struct Args {
   std::string dump;
   std::string dump_format = "auto";
   std::vector<std::string> dump_set;
+  std::string film;
+  std::vector<std::string> film_set;
   std::optional<std::uint64_t> dump_length;
   std::set<std::uint64_t> dump_frames;
   std::optional<emu::VideoView::Area> dump_crop;
@@ -348,6 +358,10 @@ Args parse_args(int argc, char** argv) {
       args.dump_set.push_back("writer=" + std::string(value()));
     } else if (opt == "--dump-set") {
       args.dump_set.emplace_back(value());
+    } else if (opt == "--film") {
+      args.film = value();
+    } else if (opt == "--film-set") {
+      args.film_set.emplace_back(value());
     } else if (opt == "--dump-length") {
       args.dump_length = parse_u64(opt, value());
     } else if (opt == "--dump-frames") {
@@ -1093,8 +1107,40 @@ std::unique_ptr<host::AvDumper> make_dumper(const Args& args, const std::optiona
           (args.audio_args.empty() ? std::string(host::kLosslessSound) : args.audio_args)));
 }
 
+// The machine's picture filmed again, if --film asks for it.
+std::function<emu::VideoView(const emu::VideoView&)> make_film(const Args& args, const host::Session& session) {
+  if (args.film.empty() && args.film_set.empty()) {
+    return {};
+  }
+  const auto* preset = host::find_film_preset(args.film.empty() ? "monitor" : args.film);
+  if (preset == nullptr) {
+    throw UsageError{"--film expects clean, monitor, monitor4k, case, sharp4k or vertical"};
+  }
+  auto values = host::film_values(preset->look);
+  for (const auto& assignment : args.film_set) {
+    values.set_assignment(assignment);
+  }
+  const auto look = host::film_look(values);
+  if (!look.filmed || args.dump.empty()) {
+    return {};
+  }
+#ifdef VITRINE_CLI_FILM
+  struct Film {
+    frontend::FilmDevice device;
+    frontend::FilmedPicture picture{device.get(), frontend::find_ui_dir(), false};
+  };
+  const auto film = std::make_shared<Film>();
+  film->picture.set_look(look, frontend::machine_monitor(session.factory().info().id, session.sync_settings(), session.settings()));
+  return [film](const emu::VideoView& video) { return film->picture.film(video); };
+#else
+  (void)session;
+  throw std::runtime_error("this vitrine-cli was built without the window's drawing: --film isn't in it");
+#endif
+}
+
 // `crop` follows the picture as the window's would (each frame, dumped or not), for finish_dump to report.
-void dump_frame(host::AvDumper* dumper, host::Session& session, const Args& args, host::PictureCrop& crop) {
+void dump_frame(host::AvDumper* dumper, host::Session& session, const Args& args, host::PictureCrop& crop,
+                const std::function<emu::VideoView(const emu::VideoView&)>& film = {}) {
   if (dumper == nullptr) {
     return;
   }
@@ -1104,8 +1150,9 @@ void dump_frame(host::AvDumper* dumper, host::Session& session, const Args& args
       (!args.dump_frames.empty() && !args.dump_frames.contains(number))) {
     return;
   }
-  const auto video = session.core().video();
-  dumper->add(args.dump_crop ? host::crop_view(video, *args.dump_crop) : video, session.core().audio(),
+  const auto whole = session.core().video();
+  const auto video = args.dump_crop ? host::crop_view(whole, *args.dump_crop) : whole;
+  dumper->add(film ? film(video) : video, session.core().audio(),
               session.core().refresh_rate(), number);
 }
 
@@ -1425,6 +1472,7 @@ int cmd_run(const Args& args) {
   const auto trace = make_trace(args, session);
   Watchdog watchdog(args.watchdog_seconds);
   const auto dumper = make_dumper(args);
+  const auto film = make_film(args, session);
   host::PictureCrop crop;
   if (!args.script.empty()) {
     const int code = cmd_run_script(args, session, watchdog, dumper.get(), crop);
@@ -1452,7 +1500,7 @@ int cmd_run(const Args& args) {
       }
       session.run_frame(input);
       if (dumper) {
-        dump_frame(dumper.get(), session, args, crop);
+        dump_frame(dumper.get(), session, args, crop, film);
       }
       if (vgm) {
         vgm->frame_done();
@@ -1523,6 +1571,7 @@ int cmd_play(const Args& args) {
   const auto trace = make_trace(args, session);
   Watchdog watchdog(args.watchdog_seconds);
   const auto dumper = make_dumper(args, details);
+  const auto film = make_film(args, session);
   host::PictureCrop crop;
   const std::uint64_t limit = args.frames_given ? args.frames : ~std::uint64_t{0};
   std::uint64_t frames = 0;
@@ -1530,7 +1579,7 @@ int cmd_play(const Args& args) {
   const auto input = session.make_input();
   while (frames < limit) {
     session.run_frame(input);
-    dump_frame(dumper.get(), session, args, crop);
+    dump_frame(dumper.get(), session, args, crop, film);
     watchdog.tick();
     ++frames;
     if (session.take_movie_ended()) {

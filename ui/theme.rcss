@@ -1784,27 +1784,6 @@ body .dropdown-sheet {
 .viewer-next { right: 18dp; top: 50%; margin-top: -22dp; }
 .viewer-close { right: 18dp; top: 18dp; font-size: 24dp; }
 
-/* ---- the lettering on the TV or monitor around the picture (Ui::set_bezel_text) --------------- */
-
-.bz { position: absolute; white-space: nowrap; pointer-events: none; font-weight: 600; }
-.bz.centred { text-align: center; }
-.bz.logo { font-family: Inter; font-weight: 700; }
-.bz.boxed { border: 1.5px #e8e8e8; padding: 0 0.25em; }
-/* the TV's VITRINE in the logo's typeface and tracking (docs/branding.md): Inter Display Bold, 8dp at
-   54dp in the launcher */
-.bz.tv-logo { font-family: "Inter Display"; font-weight: 700; letter-spacing: 0.15em; }
-/* the tracking follows the last letter too: half of it again on the left keeps the word itself centred */
-.bz.tv-logo.centred { box-sizing: border-box; padding-left: 0.15em; }
-.bz.monitor-logo { font-family: Anton; font-weight: 400; }
-/* a model plate's print: bold and a little tracked, so it reads at a few pixels high */
-.bz.plate { font-family: Inter; font-weight: 700; letter-spacing: 0.06em; }
-.bz.plate.centred { box-sizing: border-box; padding-left: 0.06em; }
-/* a maker's badge: heavy display letters, slightly tight, with a faint shadow as printed on a plate */
-.bz.maker { font-family: "Inter Display"; font-weight: 700; letter-spacing: -0.01em; font-effect: shadow(1px 1px #00000040); }
-/* in outline: the outline effect paints a thickened copy of each letter behind it, so the letters are
-   filled with the badge's own colour (bezel.h) and the white edge reads as an outline */
-.bz.monitor-logo.outline { font-effect: outline(1.5px #f2f2f2); }
-
 /* ---- the tape panel (tape.rml): docked beside the picture or floating over it ---------------- */
 
 /* their documents fill the window: only the panel takes clicks (else a floating panel's document, above the
@@ -2743,3 +2722,36 @@ timelinepicture { display: block; }
 }
 .tl-preview timelinepicture { width: 100%; height: 174dp; }
 .tl-preview-time { text-align: center; font-size: 12dp; color: #ffffff; }
+
+/* ---- Re-shoot (reshoot.rml): a movie filmed again in other looks ------------------------------------ */
+
+.rs-window { width: 940dp; margin-left: -470dp; top: 54dp; margin-top: 0; max-height: 88%; }
+.rs-window .tape-top { align-items: center; }
+.rs-window .tape-top .button { margin-right: 10dp; }
+.rs-body { display: flex; margin-top: 14dp; }
+.rs-stage { width: 560dp; flex: 0 0 560dp; }
+.rs-frame { width: 560dp; height: 315dp; background-color: #05070b; border-radius: 6dp; text-align: center; overflow: hidden; }
+.rs-picture { height: 315dp; max-width: 560dp; }
+.rs-time { display: flex; justify-content: center; align-items: center; margin-top: 10dp; }
+.rs-time .button { margin: 0 3dp; padding: 4dp 9dp; font-size: 12dp; }
+.rs-clock { width: 90dp; text-align: center; font-size: 16dp; font-weight: 600; color: #e8ecf3; }
+.rs-clock.seeking { color: #6f7a90; }
+.rs-looks { flex: 1; margin-left: 16dp; }
+.rs-look { display: flex; align-items: center; padding: 5dp; margin-bottom: 4dp; border-radius: 6dp; border: 1dp #00000000; cursor: pointer; }
+.rs-look:hover { background-color: #1a2030; }
+.rs-look.shown { background-color: #1a2234; border-color: #5b8cff; }
+.rs-thumb { width: 80dp; height: 45dp; flex: 0 0 80dp; text-align: center; background-color: #05070b; border-radius: 3dp; overflow: hidden; }
+.rs-thumb img { height: 45dp; max-width: 80dp; }
+.rs-words { flex: 1; margin-left: 9dp; }
+.rs-name { font-size: 13dp; font-weight: 600; color: #e8ecf3; }
+.rs-size { font-size: 11dp; color: #8b95a7; }
+.rs-about { font-size: 11dp; color: #9aa3b5; }
+.rs-tick {
+  width: 20dp; height: 20dp; flex: 0 0 20dp; margin-left: 8dp; box-sizing: border-box; border: 1dp #3a4358; border-radius: 5dp;
+  text-align: center; font-size: 13dp; line-height: 18dp; color: #00000000;
+}
+.rs-tick:hover { border-color: #5b8cff; }
+.rs-tick.on { background-color: #5b8cff; border-color: #5b8cff; color: #ffffff; }
+.rs-jobs { margin-top: 12dp; }
+.rs-job { margin-bottom: 6dp; font-size: 12dp; color: #c9d1e0; }
+.rs-job-state { margin-left: 10dp; color: #9aa3b5; }

@@ -55,6 +55,7 @@
         <div class="item" data-if="!movie_active" data-event-click="record_power_on()">Record from power-on</div>
         <div class="item" data-if="!movie_active" data-event-click="record_here()">Record from here</div>
         <div class="item" data-event-click="play_movie()">Play movie…</div>
+        <div class="item" data-event-click="open_reshoot()">Re-shoot a movie…</div>
         <div class="item" data-if="movie_active" data-event-click="stop_movie()">Stop movie</div>
       </div>
     </div>

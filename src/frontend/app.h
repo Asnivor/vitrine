@@ -8,6 +8,7 @@
 #include "cores/zxspectrum/tools/multiload.h"
 #include "cores/zxspectrum/tools/snapshot_to_disk.h"
 #include "cores/zxspectrum/tools/tape_to_disk.h"
+#include "frontend/filmed_picture.h"
 #include "frontend/audio_output.h"
 #include "frontend/debug/debug_tools.h"
 #include "frontend/drive_sounds.h"
@@ -24,6 +25,7 @@
 #include "host/avdump/dump_settings.h"
 #include "host/avdump/ffmpeg_tool.h"
 #include "host/avdump/movie_video.h"
+#include "host/video/film_look.h"
 #include "host/config.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/input/input_chain.h"
@@ -171,6 +173,23 @@ private:
   void save_timeline_movie(std::optional<host::Timeline::Position> from, host::Timeline::Position to);
   void save_timeline_video(std::optional<host::Timeline::Position> from, host::Timeline::Position to);
   void update_movie_video();
+  // Re-shoot: a movie filmed again in other looks (app_reshoot.cpp).
+  struct Reshoot;
+  void open_reshoot(const std::filesystem::path& movie = {});  // none: it asks for one
+  void choose_reshoot_movie();
+  void load_reshoot(const std::filesystem::path& path);
+  void restart_reshoot_preview();
+  void move_reshoot_preview(int seconds);
+  [[nodiscard]] std::filesystem::path reshoot_picture(const host::FilmPreset& preset, int width);
+  void make_reshoot_videos();
+  void start_reshoot_job(std::size_t index);
+  void cancel_reshoot();
+  void update_reshoot();
+  void show_reshoot();
+  [[nodiscard]] ReshootTool::Callbacks reshoot_callbacks();
+  [[nodiscard]] FilmedPicture& filmed_picture();
+  std::shared_ptr<Reshoot> reshoot_;
+  std::unique_ptr<FilmedPicture> filmed_picture_;  // goes after ui_: RmlUi must have stopped
   void keep_session();
   [[nodiscard]] std::string movie_author() const;
   std::unique_ptr<host::MovieVideo> movie_video_;  // a stretch being made into a video

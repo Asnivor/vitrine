@@ -1,0 +1,299 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "frontend/monitors.h"
+
+#include <cstring>
+#include <format>
+#include <map>
+#include <utility>
+
+namespace vitrine::frontend {
+
+const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValues& sync, const emu::SettingsValues& settings) {
+  // the machine's own: a CPC's is what its settings say it is plugged into (Monitor or TV); on Auto,
+  // the CTM644, the Plus range's white monitor, or the GX4000's white TV
+  if (core == "amstradcpc") {
+    const auto& model = sync.get_string("machine");
+    const auto& display = settings.get_string("display");
+    if (display == "Auto") {
+      return find_bezel(model == "GX4000" ? "whitetv" : model == "CPC464Plus" || model == "CPC6128Plus" ? "plus" : "ctm644");
+    }
+    return find_bezel(display == "GT65" ? "gt65" : display == "Plus" ? "plus" : display == "TV" ? "tv"
+                      : display == "WhiteTV" ? "whitetv" : "ctm644");
+  }
+  if (core == "c64") {
+    // the period monitors (docs/research/commodore-monitors.md): on Auto, the 1702 for a breadbin, the
+    // 1084S for a C64C
+    const auto& display = settings.get_string("display");
+    if (display == "Auto") {
+      const auto& model = sync.get_string("model");
+      return find_bezel(model == "C64cNtsc" || model == "C64cPal" || model == "C64Gs" ? "c1084s" : "c1702");
+    }
+    return find_bezel(display == "1701" ? "c1701" : display == "1084S" ? "c1084s" : display == "TV" ? "tv" : "c1702");
+  }
+  if (core == "amiga") {
+    // the period monitors (the core's Monitor setting): on Automatic, each model's usual one
+    std::string display = settings.get_string("monitor");
+    if (display == "auto") {
+      const auto& model = sync.get_string("model");
+      display = model == "a500plus" || model == "a600" ? "1084S-D"
+                : model == "a1200"                    ? "1085S"
+                : model == "a4000"                    ? "1942"
+                : model == "a1000"                    ? "1080"
+                : model == "cd32" || model == "cdtv"  ? "TV"
+                                                      : "1084S";
+    }
+    static const std::map<std::string, std::string, std::less<>> kAmigaBezels{
+        {"1080", "c1080"},   {"1081", "c1081"},   {"1084S", "c1084s"}, {"1084S-D", "c1084sd"},
+        {"1083S", "c1083s"}, {"1085S", "c1085s"}, {"1942", "c1942"},   {"1950", "c1950"},
+        {"1960", "c1960"},   {"CM8833", "cm8833"}, {"TV", "tv"}};
+    const auto it = kAmigaBezels.find(display);
+    return find_bezel(it != kAmigaBezels.end() ? it->second : "c1084s");
+  }
+  if (core == "cbm2") {
+    // the 80-column B/CBM machines' green monitor (the CBM case), or a Commodore colour monitor for the P500
+    const auto& model = sync.get_string("model");
+    return find_bezel(model == "P500" || model == "P500P" ? "c1702" : "cbm8032");
+  }
+  if (core == "pet") {
+    // its own screen: the 2001's white hood, or the later CBM hood (with "Model 8032" on the 80-column machines)
+    const auto& model = sync.get_string("model");
+    return find_bezel(model == "2001" ? "pet2001" : model == "8032" || model == "8096" ? "cbm8032" : "cbm");
+  }
+  if (core == "vic20") {
+    // the VIC-20 through its modulator, a TV (on Auto too); or Commodore's monitors
+    const auto& display = settings.get_string("display");
+    return find_bezel(display == "1701" ? "c1701" : display == "1702" ? "c1702" : "tv");
+  }
+  if (core == "atarist") {
+    return find_bezel(sync.get_string("monitor") == "mono" ? "sm124" : "sc1224");
+  }
+  if (core == "archimedes") {
+    return find_bezel("akf12");
+  }
+  if (core == "bbcmicro" || core == "electron") {
+    // the Microvitec Cub, the school BBC's; through the modulator, a TV (the Electron's on Auto: most were on one)
+    const auto& display = settings.get_string("display");
+    return find_bezel(display == "TV" ? "tv" : "cub");
+  }
+  if (core == "c16") {
+    // the C16/Plus/4 on a TV through its modulator, or Commodore's 1702 or 1084S; clean, no case drawn
+    const auto& display = settings.get_string("display");
+    return find_bezel(display == "TV" ? "tv" : display == "1702" ? "c1702" : display == "1084S" ? "c1084s" : "off");
+  }
+  if (core == "apple2") {
+    // Automatic: in colour a TV (as most were), a monochrome screen Apple's own: the Monitor IIc on a IIc, else
+    // the Monitor II. Monitor: Apple's in colour too, the AppleColor Composite Monitor IIe.
+    const auto& display = settings.get_string("display");
+    const bool colour = settings.get_string("colour") == "NTSC";
+    if (display == "TV" || (colour && display != "Monitor")) {
+      return find_bezel("tv");
+    }
+    if (colour) {
+      return find_bezel("applecolor");
+    }
+    return find_bezel(sync.get_string("model") == "IIc" ? "applemonitor2c" : "applemonitor2");
+  }
+  if (core == "tvc") {
+    // the Videoton TV-Computer was sold as a TV computer (its modulator fed the family television);
+    // its RGB socket could drive a monitor as well
+    return find_bezel("tv");
+  }
+  if (core == "pc6001" || core == "pc88" || core == "fm7" || core == "kc85") {
+    return find_bezel("cm8833"); // RGB monitor
+  }
+  if (core == "microtan") {
+    // The Microtan's 256 x 256 monochrome picture sat in a black-and-white monitor or TV.
+    return find_bezel("bwtv");
+  }
+  if (core == "adam") {
+    // the Adam's monitor/TV: a period television (it also has an RGB monitor output)
+    return find_bezel("tv");
+  }
+  if (core == "x1") {
+    return find_bezel("tv"); // Sharp CZ-800D display TV
+  }
+  if (core == "mz80b") {
+    return find_bezel(sync.get_string("model") == "MZ-2200" ? "tv" : "gt65");
+  }
+  if (core == "mz2500") {
+    return find_bezel("cm8833"); // Sharp's colour RGB monitor
+  }
+  if (core == "mz") {
+    const auto model = sync.get_string("model");
+    return find_bezel(model == "MZ-80K" || model == "MZ-80A" ? "gt65" : "tv");
+  }
+  if (core == "exl100") {
+    return find_bezel("tv");  // the EXL 100 and Exeltel drive a television
+  }
+  if (core == "microbee") {
+    // a period monitor or television; the 16K Standard's picture could be fed to either
+    return find_bezel("tv");
+  }
+  if (core == "hector") {
+    // the Interact family computer used the family TV; the later Micronique machines drove a colour RGB monitor
+    return find_bezel(sync.get_string("model") == "interact" ? "tv" : "cm8833");
+  }
+  if (core == "msx") {
+    // a TV, as most were; Philips' MSX computers came with its colour monitor in Europe
+    return find_bezel(settings.get_string("display") == "Monitor" ? "cm8833" : "tv");
+  }
+  if (core == "sc3000" || core == "crvision") {
+    // Sega's computer and consoles, and the CreatiVision family, went through the aerial socket to the family
+    // television
+    return find_bezel("tv");
+  }
+  if (core == "radio86rk") {
+    // The Radio-86RK plugged into a television through its video modulator.
+    return find_bezel("tv");
+  }
+  if (core == "aquarius") {
+    // The Aquarius had no monitor of its own: it plugged into the family television.
+    return find_bezel("tv");
+  }
+  if (core == "cgenie") {
+    // EACA sold no monitor of its own: a period colour TV
+    return find_bezel("tv");
+  }
+  if (core == "svi") {
+    // the SVI computers were sold to plug into a TV; a monitor on its video output too
+    return find_bezel(settings.get_string("display") == "Monitor" ? "cm8833" : "tv");
+  }
+  if (core == "atari800") {
+    // a silver colour TV with a monitor input, as in a photograph of an 800 XL set-up; on the monitor socket the
+    // Commodore 1702, the monitor Atari owners used (Atari never sold one for its 8-bit computers)
+    return find_bezel(settings.get_string("display") == "Monitor" ? "c1702" : "silvertv");
+  }
+  if (core == "zx80" || core == "zx81" || core == "jupace") {
+    // a black-and-white portable TV: the picture was black and white, and so were most of the sets
+    return find_bezel("bwtv");
+  }
+  if (core == "super80") {
+    // Dick Smith's kit computer was usually shown on a monochrome monitor or a portable TV
+    return find_bezel("bwtv");
+  }
+  if (core == "oric") {
+    // the Oric through its modulator, a TV; on its RGB socket or clean, no case drawn
+    return find_bezel(settings.get_string("display") == "TV" ? "tv" : "off");
+  }
+  if (core == "vtech") {
+    // the Laser/VZ through its modulator, on a TV of the period
+    return find_bezel("tv");
+  }
+  if (core == "vg5000") {
+    // a TV through the machine's SCART RGB socket, sharp like a monitor
+    return find_bezel("tv");
+  }
+  if (core == "p2000t") {
+    // the P2000T on a colour TV through its modulator; the P2000M's own monochrome monitor
+    return find_bezel(sync.get_string("model") == "P2000M" ? "bwtv" : "tv");
+  }
+  if (core == "dragon") {
+    // a Dragon or a CoCo 2 through its modulator, on a TV; a CoCo 3 on its own CM-8 (RGB) or a TV (composite)
+    const auto& model = sync.get_string("model");
+    if (model == "CoCo3" || model == "CoCo3PAL") {
+      return find_bezel(settings.get_string("signal") == "Composite" ? "tv" : "cm8");
+    }
+    return find_bezel("tv");
+  }
+  if (core == "c128") {
+    // the 1084S, sold for the C128's 80 columns as well as its 40 (as the 1902, of which no free photograph was found)
+    return find_bezel("c1084s");
+  }
+  if (core == "pcw") {
+    // the monitor unit with the drives beside the tube: one drive (the 8256), two (the 8512), or the paper-white
+    // 9000 series' (one drive)
+    const auto& model = sync.get_string("model");
+    return find_bezel(model == "PCW8256" ? "pcw8256" : model == "PCW8512" ? "pcw8512" : "pcw9512");
+  }
+  if (core == "atom") {
+    return find_bezel("bwtv");  // sold for a black-and-white TV
+  }
+  if (core == "galaksija") {
+    return find_bezel("bwtv");  // a monochrome TV of the period
+  }
+  if (core == "osi") {
+    // the Superboard II and UK101 were shown on a black-and-white TV; the Challenger 1P's 630 board is in colour
+    return find_bezel(sync.get_string("model") == "Challenger 1P" ? "tv" : "bwtv");
+  }
+  if (core == "nascom") {
+    // the Nascoms were usually shown on a monochrome monitor or a portable black-and-white TV
+    return find_bezel("bwtv");
+  }
+  if (core == "sorcerer") {
+    // Exidy's own monochrome monitor; the nearest case drawn is the period black-and-white set
+    return find_bezel("bwtv");
+  }
+  if (core == "einstein") {
+    return find_bezel("tatung");  // Tatung's colour monitor, sold beside it
+  }
+  if (core == "lynx") {
+    // the Lynx had an aerial lead and an RGB socket; most were tuned into a television (the manual's first
+    // chapter is all tuning), and Camputers sold a monitor for the 512-pixel 128K picture
+    return find_bezel(settings.get_string("display") == "Green" ? "off" : "tv");
+  }
+  if (core == "mc10") {
+    // the MC-10 and Alice had an aerial/RF lead and no monitor of their own: a period television
+    return find_bezel("tv");
+  }
+
+  // a TV of the period where the machine had no monitor of its own in common use
+  return find_bezel(core == "thomson" || core == "ti99" || core == "zxspectrum" || core == "mtx" || core == "m5" || core == "enterprise" || core == "pv2000" ? "tv"
+                    : core == "samcoupe"                                                      ? "whitetv"
+                                                                                              : "off");
+}
+
+BezelFit bezel_fit(std::string_view name) {
+  return name == "case" ? BezelFit::Case : name == "chin" ? BezelFit::Chin : BezelFit::Picture;
+}
+
+Presenter::Style picture_style(std::string_view name) {
+  return name == "crt" ? Presenter::Style::Crt : name == "rounded" ? Presenter::Style::Rounded : Presenter::Style::Sharp;
+}
+
+std::vector<BezelText> bezel_lettering(const BezelModel& model, const BezelLayout& layout) {
+  const auto& d = layout.device;
+  const auto dw = static_cast<float>(d.w);
+  const auto dh = static_cast<float>(d.h);
+  std::vector<BezelText> text;
+  for (const auto& l : model.labels) {
+    BezelText t;
+    t.text = l.text;
+    t.font_px = l.size * dh / 0.72f;  // a letter's height is about 0.72 of its font size
+    t.top = static_cast<float>(d.y) + l.y * dh - t.font_px / 2;
+    // centred: about 0.6 of the font size per letter (Inter), so a boxed name's box hugs it
+    // each typeface's letters are about this wide for their size
+    const float per_letter = l.style == BezelLabel::Small                                                 ? 0.62f
+                             : l.style == BezelLabel::TvLogo                                              ? 0.85f
+                             : l.style == BezelLabel::MonitorLogo || l.style == BezelLabel::MonitorLogoOutline ? 0.43f
+                             : l.style == BezelLabel::Plate                                               ? 0.70f
+                                                                                                          : 0.68f;
+    const float estimate = static_cast<float>(std::strlen(l.text)) * t.font_px * per_letter;
+    t.left = static_cast<float>(d.x) + l.x * dw - (l.centred ? estimate / 2 : 0.0f);
+    t.color = l.color;
+    switch (l.style) {
+    case BezelLabel::Small: t.style = "small"; break;
+    case BezelLabel::Logo: t.style = "logo"; break;
+    case BezelLabel::LogoBoxed: t.style = "logo boxed"; break;
+    case BezelLabel::TvLogo: t.style = "tv-logo"; break;
+    case BezelLabel::MonitorLogo: t.style = "monitor-logo"; break;
+    case BezelLabel::MonitorLogoOutline: t.style = "monitor-logo outline"; break;
+    case BezelLabel::Plate: t.style = "plate"; break;
+    case BezelLabel::Badge: t.style = "maker"; break;  // (not "badge": the UI has one)
+    }
+    // centred exactly, not on the estimate: a box twice its width, centred on the point, its text
+    // centred in it (a boxed name keeps the estimate, so its outline hugs it)
+    if (l.centred && l.style != BezelLabel::LogoBoxed) {
+      t.width = estimate * 2;
+      t.left = static_cast<float>(d.x) + l.x * dw - estimate;
+      t.style += " centred";
+    }
+    text.push_back(std::move(t));
+  }
+  return text;
+}
+
+std::string bezel_text_color(std::uint32_t color) { return std::format("#{:06x}", color); }
+
+} // namespace vitrine::frontend

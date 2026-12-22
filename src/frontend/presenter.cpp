@@ -134,7 +134,7 @@ void to_ndc(const Rect& r, std::uint32_t target_w, std::uint32_t target_h, float
 
 } // namespace
 
-Presenter::Presenter(SDL_GPUDevice* device, SDL_Window* window) : device_(device) {
+Presenter::Presenter(SDL_GPUDevice* device, SDL_GPUTextureFormat format) : device_(device) {
   SDL_GPUSamplerCreateInfo sampler{};
   sampler.min_filter = SDL_GPU_FILTER_LINEAR;
   sampler.mag_filter = SDL_GPU_FILTER_LINEAR;
@@ -146,7 +146,7 @@ Presenter::Presenter(SDL_GPUDevice* device, SDL_Window* window) : device_(device
   if (sampler_ == nullptr) {
     throw std::runtime_error(std::string("could not create a sampler: ") + SDL_GetError());
   }
-  create_pipelines(SDL_GetGPUSwapchainTextureFormat(device_, window));
+  create_pipelines(format);
 }
 
 Presenter::~Presenter() {

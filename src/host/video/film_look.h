@@ -1,0 +1,44 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#pragma once
+
+#include "emu/settings.h"
+
+#include <span>
+#include <string>
+#include <string_view>
+
+namespace vitrine::host {
+
+// How a recording is filmed again (docs/re-shoot.md): the size of the video and what the picture is seen on. Drawing it
+// is frontend::FilmedPicture's, which needs a graphics card but no window.
+struct FilmLook {
+  bool filmed = true; // false: the machine's own picture, untouched, as a video dump writes it
+  int width = 1920;
+  int height = 1080;
+  std::string monitor = "machine"; // the machine's own TV or monitor round the picture, or "none"
+  std::string fit = "picture";     // as View > Bezel fit: picture, chin or case
+  std::string style = "crt";       // sharp, rounded or crt
+  bool tube_mask = true;           // the tube's phosphor mask, in the crt style
+  bool integer_scaling = false;
+
+  friend bool operator==(const FilmLook&, const FilmLook&) = default;
+};
+
+[[nodiscard]] const emu::SettingsSchema& film_schema();
+[[nodiscard]] FilmLook film_look(const emu::SettingsValues& values);
+
+// The looks Vitrine comes with.
+struct FilmPreset {
+  std::string_view id;
+  std::string_view name;
+  std::string_view description;
+  FilmLook look;
+};
+[[nodiscard]] std::span<const FilmPreset> film_presets();
+[[nodiscard]] const FilmPreset* find_film_preset(std::string_view id);
+// A preset's look as settings, for changing some of them.
+[[nodiscard]] emu::SettingsValues film_values(const FilmLook& look);
+
+} // namespace vitrine::host

@@ -4,6 +4,7 @@
 #pragma once
 
 #include "emu/services.h"
+#include "frontend/monitors.h"
 #include "frontend/cassette.h"
 #include "frontend/media_screen.h"
 #include "frontend/picture_viewer.h"
@@ -11,6 +12,7 @@
 #include "frontend/disk_panel.h"
 #include "frontend/music_browser.h"
 #include "frontend/now_playing.h"
+#include "frontend/reshoot_tool.h"
 #include "frontend/tape_disk_tool.h"
 #include "frontend/tape_panel.h"
 #include "frontend/timeline_strip.h"
@@ -74,6 +76,8 @@ public:
     CartridgePanel::Callbacks cartridge;
     TapeDiskTool::Callbacks tape_disk;
     TimelineStrip::Callbacks timeline;
+    ReshootTool::Callbacks reshoot;
+    std::function<void()> open_reshoot;
     std::function<void()> toggle_timeline;
     MusicBrowser::Callbacks music;
     NowPlaying::Callbacks now_playing;
@@ -156,6 +160,7 @@ public:
   [[nodiscard]] DiskPanel& disk_panel();
   [[nodiscard]] CartridgePanel& cartridge_panel();
   [[nodiscard]] TapeDiskTool& tape_disk_tool();
+  [[nodiscard]] ReshootTool& reshoot_tool();
   [[nodiscard]] MusicBrowser& music_browser();
   [[nodiscard]] NowPlaying& now_playing();
   // Movie items in the pause menu, and the REC / PLAY badge in the HUD (empty text hides it).
@@ -186,12 +191,6 @@ public:
   // its height, its light lit while `busy`.
   void set_disk(const std::filesystem::path& scan, float aspect, bool busy);
   // The lettering on the TV or monitor drawn around the picture (Presenter's bezel), in window pixels.
-  struct BezelText {
-    std::string text;
-    float left = 0, top = 0, width = 0, font_px = 0;
-    std::uint32_t color = 0;
-    std::string style;  // "small", "logo", "logo boxed"
-  };
   void set_bezel_text(const std::vector<BezelText>& text);
   // Box art over the on-screen keyboard (empty hides it).
   void set_box_art(const std::filesystem::path& image);

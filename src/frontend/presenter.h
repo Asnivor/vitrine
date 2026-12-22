@@ -28,7 +28,8 @@ public:
   // vignette and rounded corners).
   enum class Style { Sharp, Rounded, Crt };
 
-  Presenter(SDL_GPUDevice* device, SDL_Window* window);
+  // `format`: of the targets it will draw into (the swapchain's, for a window).
+  Presenter(SDL_GPUDevice* device, SDL_GPUTextureFormat format);
   ~Presenter();
   Presenter(const Presenter&) = delete;
   Presenter& operator=(const Presenter&) = delete;

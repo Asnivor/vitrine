@@ -84,6 +84,8 @@ add_library(vitrine_host STATIC
   state/savestate_file.h
   trace/trace_logger.cpp
   trace/trace_logger.h
+  video/film_look.cpp
+  video/film_look.h
   video/picture_crop.cpp
   video/picture_crop.h)
 add_library(vitrine::host ALIAS vitrine_host)

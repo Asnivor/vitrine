@@ -7,6 +7,8 @@
 class RenderInterface_SDL_GPU : public Rml::RenderInterface {
 public:
 	RenderInterface_SDL_GPU(SDL_GPUDevice* device, SDL_Window* window);
+	// Vitrine: for targets of a given format, without a window.
+	RenderInterface_SDL_GPU(SDL_GPUDevice* device, SDL_GPUTextureFormat target_format);
 	void Shutdown();
 	void BeginFrame(SDL_GPUCommandBuffer* command_buffer, SDL_GPUTexture* swapchain_texture, uint32_t width, uint32_t height);
 	void EndFrame();
@@ -22,7 +24,7 @@ public:
 
 private:
 	SDL_GPUDevice* device;
-	SDL_Window* window;
+	SDL_GPUTextureFormat target_format;
 	SDL_GPUGraphicsPipeline* texture_pipeline;
 	SDL_GPUGraphicsPipeline* color_pipeline;
 	SDL_GPUSampler* linear_sampler;

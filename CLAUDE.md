@@ -240,6 +240,7 @@ vitrine-cli disassemble --core X --from A --to B [--frames N] [--trace out.txt] 
 vitrine-cli tape-to-disk <tape> [out.dsk]              # a bootable +3 disk from a ROM-loading tape
 vitrine-cli snapshot-to-disk <snap> [out.dsk]          # a +3 disk that restores a .z80/.sna/.szx (run ... --save-snapshot f.z80 takes one)
 vitrine-cli run ... --dump f.mkv [--dump-type W --dump-set k=v]  # a video dump; `dump-settings` lists BizHawk's writers, formats and settings (docs/video-dump-parity.md)
+vitrine-cli run|play ... --dump f.mkv --film monitor|monitor4k|case|sharp4k|vertical|clean  # the picture filmed on its monitor (docs/re-shoot.md)
 vitrine-cli syncless-export|get-ffmpeg                 # a syncless recording into one video; download ffmpeg into userdata
 vitrine-cli jukebox list|render|rip ...                 # .ay music (docs/jukebox.md): list songs, render to WAV/FLAC, rip a game's AY music to .ay (a C64's SID music to .sid)
 ```

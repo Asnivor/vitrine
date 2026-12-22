@@ -96,7 +96,7 @@ void RenderInterface_SDL_GPU::CreatePipelines()
 	SDL_GPUShader* vert_shader = CreateShaderFromMemory(device, ShaderTypeVert);
 
 	SDL_GPUColorTargetDescription target{};
-	target.format = SDL_GetGPUSwapchainTextureFormat(device, window);
+	target.format = target_format;
 	target.blend_state.enable_blend = true;
 	target.blend_state.alpha_blend_op = SDL_GPU_BLENDOP_ADD;
 	target.blend_state.color_blend_op = SDL_GPU_BLENDOP_ADD;
@@ -152,7 +152,11 @@ void RenderInterface_SDL_GPU::CreatePipelines()
 }
 
 RenderInterface_SDL_GPU::RenderInterface_SDL_GPU(SDL_GPUDevice* device, SDL_Window* window) :
-	device(device), window(window), render_pass(nullptr), copy_pass(nullptr)
+	RenderInterface_SDL_GPU(device, SDL_GetGPUSwapchainTextureFormat(device, window))
+{}
+
+RenderInterface_SDL_GPU::RenderInterface_SDL_GPU(SDL_GPUDevice* device, SDL_GPUTextureFormat target_format) :
+	device(device), target_format(target_format), render_pass(nullptr), copy_pass(nullptr)
 {
 	CreatePipelines();
 
