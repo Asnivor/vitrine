@@ -94,8 +94,8 @@ constexpr std::array<std::array<X86Clocks, 256>, 4> make_clock_tables() {
       {0xD5, 0xD5, {{{15, 15}, {14, 14}, {2, 2}, {14, 14}}}},   // AAD, and the multiplier's on the 80386
       {0xD6, 0xD6, {{{3, 3}, {3, 3}, {3, 3}, {2, 2}}}},         // SALC
       {0xD7, 0xD7, {{{11, 11}, {5, 5}, {5, 5}, {4, 4}}}},       // XLAT
-      // ESC. The coprocessor's own time comes on top. The 80286 writes the opcode and the two addresses to ports F8h and
-      // FCh, whether there is a coprocessor or not.
+      // ESC. The coprocessor's own time comes on top. The 80286 writes the opcode and the two addresses to ports F8h
+      // and FCh, whether there is a coprocessor or not.
       {0xD8, 0xDF, {{{6, 6}, {15, 27}, {2, 2}, {1, 1}}}},
       {0xE0, 0xE2, {{{6, 6}, {4, 4}, {12, 12}, {6, 6}}}},       // LOOP, not taken
       {0xE3, 0xE3, {{{6, 6}, {4, 4}, {5, 5}, {5, 5}}}},         // JCXZ
@@ -355,19 +355,39 @@ void X86Core<Link, kModel>::charge_fault(std::uint8_t opcode) {
 // On the 80286 these find their fault before or after the time that the instruction would take. By the recordings.
 template <class Link, X86Model kModel>
 void X86Core<Link, kModel>::charge_early_fault(std::uint8_t opcode) {
-  switch (opcode) {
-  case 0xC4: // LES, LDS
-  case 0xC5:
-    charge(-4);
-    return;
-  case 0xC9: // LEAVE
+  const int group = modrm_reg();
+  if (opcode == 0xC9) { // LEAVE
     charge(11);
     return;
-  case 0xFF: // CALL and JMP through a far pointer
-    charge(modrm_reg() == 3 ? -8 : modrm_reg() == 5 ? -7 : 0);
+  }
+  if (fault_vector_ == kInvalidOpcode) { // forms with a register that want memory
+    if (opcode == 0xC4 || opcode == 0xC5) {
+      charge(-4);
+    } else if (opcode == 0x62) {
+      charge(-10);
+    } else if (opcode == 0xFF && (group == 3 || group == 5)) {
+      charge(group == 3 ? -8 : -7);
+    }
     return;
-  default:
+  }
+  if (fault_vector_ != kProtectionFault && fault_vector_ != kStackFault) {
     return;
+  }
+  // An operand that runs over its segment's end.
+  if ((opcode < 0x40 && (opcode & 7) < 4) || (opcode >= 0x80 && opcode <= 0x85) || opcode == 0xC4 || opcode == 0xC5 ||
+      opcode == 0xD1 || (opcode == 0xF7 && group < 4)) {
+    charge(9);
+  } else if (opcode == 0xF7 && group < 6) { // MUL, IMUL
+    charge(-9);
+  } else if (opcode == 0x69 || opcode == 0x6B) {
+    charge(-6);
+  } else if (opcode == 0x07 || opcode == 0x17 || opcode == 0x1F) { // POP of a segment register
+    charge(11);
+  } else if (opcode == 0xC2 || opcode == 0xC3) { // RET
+    charge(3);
+  } else if (opcode == 0xFF) { // INC, DEC, CALL, CALL far, JMP, JMP far, PUSH
+    constexpr int kClocks[8] = {9, 9, 3, 0, 4, 0, 9, 0};
+    charge(kClocks[group]);
   }
 }
 
