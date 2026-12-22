@@ -61,7 +61,8 @@ TEST_CASE("YM2151 timer A interrupts to the clock and restores", "[x68000][ym215
   bench.write(0x10, 0xFF);
   bench.write(0x11, 0x03);
   bench.write(0x14, 0x05);
-  CHECK((bench.chip.status() & 0x80) != 0);
+  // BUSY hasn't risen yet at the clock of the write.
+  CHECK_FALSE((bench.chip.status() & 0x80) != 0);
   // Timer A: 64 x (1024 - 1023) clocks.
   const std::int64_t expiry = bench.chip.next_event();
   REQUIRE(expiry == 64);
