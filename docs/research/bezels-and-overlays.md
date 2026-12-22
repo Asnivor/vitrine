@@ -94,6 +94,7 @@ previews any of them round a running machine:
 | PET 2001N/3000/4000 (40 columns) | `cbm` | "Cbm-8032-anlage-crop.jpg" (Commons) | The 12" CBM hood: cream, angular, navy surround; the badge strip (vitrine, CBM). Green tube, no mask. |
 | CBM 8032, 8096, 8296 | `cbm8032` | as above | The same with "Model 8032". |
 | Amstrad PCW8256 / 8512 / 9512 | `pcw8256`, `pcw8512`, `pcw9512` | "Amstrad PCW.jpg" (Commons) | The off-white monitor unit with the vertical 3" drive in the right-hand column, the model plate below it (8256, 9512) or the second drive (8512). Green tube (paper-white on the 9512), no mask. |
+| Apple Macintosh, Macintosh Plus | `macintosh`, `macplus` | "Macintosh 128k transparency.png", "Mac-512k-snF6448HFM0001E.jpg", "Apple Macintosh Plus white background (cropped).jpg" (Commons) | The machine's own face: the 9" tube high in a tall case, the drive's slot and thumb cut-out below it, the foot with the keyboard's socket; beige, and the Plus in platinum with its name. |
 | Tatung Einstein | `tatung` | "Tatung RGB monitor.jpg" (Commons) | Tatung's dark colour monitor: deep black surround, VITRINE badge at the right of the chin, "RGB Monitor" in red, flap and power button. (The Einstein in "Tatung Einstein computer at Play Expo 2013.JPG" sits under a Ferguson, not a Tatung.) |
 | Commodore 128 | `c1084s` (Automatic), `c1702` | existing | The 1084S was sold for the C128's 80 columns (as the 1902, of which no free photograph was found); the 1702 for 40 columns. |
 | Acorn Atom | `bwtv` | existing | Sold for a black-and-white TV. |

@@ -657,10 +657,10 @@ public:
     const std::uint32_t field = fields_;
     while (field == fields_) {
       if (exec_) {
-        exec_(cpu_.getPC());
+        exec_(cpu_.getPC() & kAddressMask);
       }
       if (step_) {
-        step_({cpu_.getPC(), cpu_.getA(7), false});
+        step_({cpu_.getPC() & kAddressMask, cpu_.getA(7), false});
       }
       if (trace_) {
         trace_line();
@@ -761,7 +761,7 @@ public:
       values.push_back({std::format("D{}", i), cpu_.getD(i), 32});
       values.push_back({std::format("A{}", i), cpu_.getA(i), 32});
     }
-    values.push_back({"PC", cpu_.getPC(), 32});
+    values.push_back({"PC", cpu_.getPC() & kAddressMask, 24});
     values.push_back({"SR", cpu_.getSR(), 16});
     return values;
   }
@@ -797,7 +797,7 @@ public:
     for (int i = 0; i < 8; ++i) {
       values += std::format("{:08X} ", cpu_.getA(i));
     }
-    trace_({std::format("{:06X}  {}", cpu_.getPC(), disassemble(cpu_.getPC()).text), values});
+    trace_({std::format("{:06X}  {}", cpu_.getPC() & kAddressMask, disassemble(cpu_.getPC()).text), values});
   }
   void set_trace_sink(std::function<void(const TraceLine&)> sink) override { trace_ = std::move(sink); }
   void set_exec_hook(std::function<void(std::uint64_t)> hook) override { exec_ = std::move(hook); }
@@ -811,6 +811,7 @@ public:
   }
 
 private:
+  static constexpr std::uint32_t kAddressMask = 0xffffff;  // the 68000 puts out 24 bits; programs use the rest
   static constexpr std::uint32_t kBlack = 0xff000000;
   static constexpr std::uint32_t kWhite = 0xffffffff;
 
