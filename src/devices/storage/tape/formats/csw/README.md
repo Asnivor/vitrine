@@ -7,3 +7,5 @@ The Spectrum, CPC, SAM Coupé, BBC Micro, Electron and other cassette cores can 
 writer emits CSW recordings too.
 
 Derived from: BizHawk `src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/Media/Tape/CSW/CswConverter.cs`.
+
+Tests are in `src/devices/storage/tape/tests/csw_tests.cpp`.

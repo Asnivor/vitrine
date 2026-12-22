@@ -23,3 +23,4 @@ detection. `gcr_disk_info.h` is Vitrine-owned.
 The analysis is exercised in `src/devices/storage/floppy/tests/disk_protection_tests.cpp` (`[floppy][diskinfo]` and
 `[floppy][protection]`), `floppy_tests.cpp` (`[floppy]`), `sam_format_tests.cpp` (`[floppy][sam][diskinfo]`),
 and `src/cores/c64/tests/c64_disk_tests.cpp` (`[c64][disk]`).
+Direct general and GCR report tests live in `src/devices/storage/floppy/tests/disk_info_tests.cpp` (`[diskinfo]`).

@@ -813,3 +813,19 @@ title needs either.
 run; XZR passes both checks from its SCP.
 
 **Vitrine commit:** 6f98710.
+
+## 2026-12-22 08:00 +0000: TZX: a CSW recording block (ID 18) ran 0.3% slow
+
+**What:** the block's pulses were converted with a whole-number T-states-per-sample ratio, `(69888 * 50) /
+sampleRate`, then multiplied by each pulse's sample count. At 44,100 Hz the ratio is 79.24, truncated to 79, so every
+pulse (and the whole recording) came out about 0.3% short; at 22,050 Hz, 158.48 became 158. A loader timing its
+edges reads a slightly fast tape.
+
+**Vitrine:** `src/devices/storage/tape/formats/tzx/tzx_format.cpp` (`block18`): each pulse is
+`samples * 3,494,400 / sampleRate` in 64-bit arithmetic. BizHawk's TZX converter (ZXHawk's `TzxConverter`, ID 18)
+has the same truncation.
+
+**Evidence:** `src/devices/storage/tape/tests/tzx_tests.cpp` ("18 CSW RLE data becomes pulses"); the TZX, CSW and
+tape unit tests pass.
+
+**Vitrine commit:** (this change).

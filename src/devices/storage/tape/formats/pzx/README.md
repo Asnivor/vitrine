@@ -6,3 +6,5 @@ Reads PZX pulse, data and pause blocks. It is used by Spectrum-family tape loadi
 shared tape reader.
 
 Derived from: BizHawk `src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/Media/Tape/PZX/PzxConverter.cs`.
+
+Tests are in `src/devices/storage/tape/tests/pzx_tests.cpp`.

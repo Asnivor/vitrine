@@ -431,7 +431,9 @@ private:
     if (sample_rate <= 0) {
       throw TapeFormatError("the CSW block has no sample rate");
     }
-    const int rate = (69888 * 50) / sample_rate;
+    // Each pulse's samples in T-states at the tape clock, scaled before dividing: a whole-number ratio
+    // (3,494,400 / 44,100 = 79, not 79.24) made every CSW block run 0.3% slow.
+    constexpr std::int64_t kTapeClock = 69888 * 50;
     std::size_t p = 0;
     for (int decoded = 0; decoded < pulses && p < dest.size(); ++decoded) {
       int samples = dest[p++];
@@ -440,7 +442,7 @@ private:
         p += 4;
       }
       toggle();
-      t_.add_period(samples * rate, signal_);
+      t_.add_period(static_cast<int>(static_cast<std::int64_t>(samples) * kTapeClock / sample_rate), signal_);
     }
     toggle();
     t_.add_period((69888 * 50) / 10, signal_);  // closing period

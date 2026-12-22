@@ -10,3 +10,5 @@ outside the normal +3DOS file system.
 
 Used by the ZX Spectrum core's tape-to-disk tool. It is an original Vitrine implementation
 of the +3DOS catalogue and sector layout; no source project is recorded in the code.
+
+Tests for the public writer and disk analyser are in `tests/plus3dos_tests.cpp`.

@@ -7,3 +7,5 @@ select control flow into the tape deck's pulse list. Used by the ZX Spectrum, Am
 ZX81-compatible tape loaders.
 
 Derived from: BizHawk `src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/Media/Tape/TZX/TzxConverter.cs`.
+
+Its in-memory synthetic block tests are in `storage/tape/tests/tzx_tests.cpp`.

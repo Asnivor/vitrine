@@ -9,4 +9,4 @@ write is the disk's like any drive's. It is in `cpm_volume.{h,cpp}`.
 
 Ported from the CpmVolume class in CPCHawk's `M4Board.cs`, the author's own work, so it carries
 Vitrine's plain GPL header. Used by the CPC's M4 Board (its SD card); tested through
-`cpc_peripheral_tests.cpp`.
+`cpc_peripheral_tests.cpp`. Its in-memory unit tests are in `tests/cpm_volume_tests.cpp`.

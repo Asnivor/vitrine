@@ -437,6 +437,12 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/upd765_fdc_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/c64tap_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/filesystems/cpm/tests/cpm_volume_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/filesystems/plus3dos/tests/plus3dos_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/tzx_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/csw_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/pzx_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/disk_info_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/uef_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/oric_tap_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/tape_protection_tests.cpp
