@@ -12,6 +12,7 @@ Shared input, output and bus-controller devices.
 | `i8253/` | Intel 8253 and 8254 programmable interval timers |
 | `i8257/` | Intel 8257 DMA controller |
 | `i8259/` | Intel 8259A interrupt controller |
+| `ins8250/` | National INS8250, 16450 and 16550A serial ports |
 | `mc6821/` | Motorola MC6821 peripheral interface adapter |
 | `mc6846/` | Motorola MC6846 programmable communications interface |
 | `mc6850/` | Motorola MC6850 asynchronous communications interface adapter |

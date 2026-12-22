@@ -402,7 +402,9 @@ target_sources(vitrine_devices PRIVATE
   cpu/v30/v30_extended.inl
   io/i8237/i8237.h
   io/i8259/i8259.cpp
-  io/i8259/i8259.h)
+  io/i8259/i8259.h
+  io/ins8250/ins8250.cpp
+  io/ins8250/ins8250.h)
 
 # The Texas Instruments TMS7000 family (the Exelvision EXL 100 and Exeltel) and its disassembler.
 target_sources(vitrine_devices PRIVATE
@@ -521,6 +523,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/v30/tests/v30_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8237/tests/i8237_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8259/tests/i8259_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/ins8250/tests/ins8250_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/tms7000/tests/tms7000_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/tms3556/tests/tms3556_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/i8275/tests/i8275_tests.cpp
