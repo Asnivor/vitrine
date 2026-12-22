@@ -7,8 +7,7 @@
 // author checked against real machines' photographs. Vitrine runs the same disk and compares its picture with the .raw
 // pixel for pixel. The colours are compared as a partition (each of the reference's colours is one of Vitrine's and
 // the other way round), since vAmiga's regression palette is its adjusted "colour" one and Vitrine's the plain RGB.
-// Where the suite is: VITRINE_VAMIGATS, else tests/data/local/amiga/vAmigaTS, else the references beside the work
-// trees (docs/amiga.md section 4).
+// Where the suite is: VITRINE_VAMIGATS, else tests/data/local/amiga/vAmigaTS (docs/amiga.md section 4).
 
 #include "cores/amiga/amiga_core.h"
 #include "emu/services.h"
@@ -39,11 +38,8 @@ std::optional<std::filesystem::path> suite_folder() {
   if (const char* env = std::getenv("VITRINE_VAMIGATS"); env != nullptr && *env != '\0') {
     return std::filesystem::path(env);
   }
-  for (const auto& candidate : {kLocal / "amiga/vAmigaTS",
-                                std::filesystem::path(VITRINE_SOURCE_DIR) / "../tools/newcores/ref/amiga/vAmigaTS"}) {
-    if (std::filesystem::exists(candidate / "Agnus")) {
-      return candidate;
-    }
+  if (const auto local = kLocal / "amiga/vAmigaTS"; std::filesystem::exists(local / "Agnus")) {
+    return local;
   }
   return std::nullopt;
 }

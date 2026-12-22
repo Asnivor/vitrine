@@ -125,6 +125,7 @@ The Pentagon 128 has no picture: Commons has no freely licensed photograph of on
 | `amiga/a2000.png` | [Amiga 2000 computer (filtered sharpened).jpg](https://commons.wikimedia.org/wiki/File:Amiga_2000_computer_(filtered_sharpened).jpg). The system unit, without its keyboard | Trafalgarcircle | Public domain |
 | `amiga/a1200.png` | [Amiga 1200 computer.jpg](https://commons.wikimedia.org/wiki/File:Amiga_1200_computer.jpg) | Wojciech Pędzich | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | `amiga/cd32.png` | [Amiga-CD32-wController-L-TRSP.png](https://commons.wikimedia.org/wiki/File:Amiga-CD32-wController-L-TRSP.png). The console with its pad; already cut out on Commons, scaled | Evan-Amos | Public domain |
+| `amiga/a1000.png` | [Amiga1000.jpg](https://commons.wikimedia.org/wiki/File:Amiga1000.jpg). The computer and its keyboard, the monitor on top and the drives beside it cropped off; a small photograph | Snoop | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
 | `fm7/fm7.png`, `fm7/fmnew7.png` | [FM-New7, May 2013.jpg](https://commons.wikimedia.org/wiki/File:FM-New7,_May_2013.jpg). The FM-NEW7; the FM-7 has the same case, so it stands in for both | JCCyC | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
 | `fm7/fm8.png` | [Fujitsu FM-8 computer set.jpg](https://commons.wikimedia.org/wiki/File:Fujitsu_FM-8_computer_set.jpg). The machine alone, cut from the museum display beside its monitor | Darklanlan | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) |
 | `kc85/kc85_2.png`, `kc85/kc85_3.png` | [KC 85-3 (VCFB 2022) 01.jpg](https://commons.wikimedia.org/wiki/File:KC_85-3_(VCFB_2022)_01.jpg). The KC 85/2 has the same case, so the 85/3 stands in for it | Ubahnverleih | [CC0](https://creativecommons.org/publicdomain/zero/1.0) |
@@ -148,8 +149,7 @@ PC-8001 file there is credited to another website, so its CC0 claim is doubtful)
 FM-77AV, the Sharp MZ-2500 and MZ-2520, the Casio PV-2000, the Philips VG5000 (only close-ups), the Exelvision EXL 100
 (only edge-on under its monitor) and Exeltel. Added 2026-12-21: the Archimedes A5000 and A4000 (only close-ups and the case
 opened), the Amiga 4000 (only on cluttered desks, or a later black clone) and the CDTV (only under its monitor, with
-labels or its remote on top). Added 2026-12-22 without a card yet: the Amiga 1000 (the card is to be cut from a
-free photograph; none was fetched in that change). Also searched without a usable result: the SX-64 (only on a wooden floor or a
+labels or its remote on top). Also searched without a usable result: the SX-64 (only on a wooden floor or a
 cloth that GrabCut can't separate cleanly), the TO9 (Commons' "TO9" is a TO9+), the Ohio Scientific Challenger 1P and
 UK101, the CBM P500 and 700 series, the Philips NMS 8245, the Sony HB-F1XD and HB-F1XV, the X1turbo and the MZ-1500
 (cut off by the frame), the Hector HRX and MX models, the Interact and Victor, and the Microtan's Micron. The Coleco Adam has one model and starts without the picker.
