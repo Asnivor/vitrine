@@ -2,14 +2,12 @@
 
 A working log for the branch `cl/east`; it goes away when the cores are finished.
 
-- [ ] Z 1013 (`z1013`)
-- [ ] Specialist (`specialist`)
-- [ ] PK-01 Lviv (`lviv`)
-- [ ] Primo (`primo`)
-- [ ] Orion-128 (`orion128`)
+- [x] Z 1013 (`z1013`)
+- [x] Specialist (`specialist`)
+- [x] PK-01 Lviv (`lviv`)
+- [x] Primo (`primo`)
+- [x] Orion-128 (`orion128`), with the Z80 card and the Orion-Pro
+- [ ] `docs/firmware.md` tables, start screens, on-screen keyboards looked at
+- [ ] Release build with the five cores' tests, then the full suite once
 
-## Z 1013
-
-Boots on all seven monitors and four models, answers typed keys, loads programs from tape (real time and
-accelerated) and straight into memory; games reach play, KC BASIC answers `PRINT 6*7`.
-Left: full build and Catch2 run, launcher cards, `docs/z1013.md`.
+Each core's document has what was checked and what is open.

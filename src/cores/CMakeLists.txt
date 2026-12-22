@@ -396,6 +396,8 @@ add_library(vitrine_cores_shared STATIC
   shared/bus_domain.h
   shared/cassette.cpp
   shared/cassette.h
+  shared/cbm_drive.cpp
+  shared/cbm_drive.h
   shared/disk_station.cpp
   shared/disk_station.h
   shared/i8080_debug.h
@@ -428,6 +430,22 @@ add_library(vitrine_lviv STATIC
   lviv/lvt.h)
 target_link_libraries(vitrine_lviv PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_lviv)
+
+add_library(vitrine_primo STATIC
+  primo/colour_adapter.cpp
+  primo/colour_adapter.h
+  primo/joystick.cpp
+  primo/joystick.h
+  primo/keyboard.cpp
+  primo/keyboard.h
+  primo/primo.cpp
+  primo/primo.h
+  primo/program_files.cpp
+  primo/program_files.h
+  primo/tape_files.cpp
+  primo/tape_files.h)
+target_link_libraries(vitrine_primo PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_primo)
 
 add_library(vitrine_specialist STATIC
   specialist/keyboard.cpp
@@ -846,7 +864,7 @@ add_library(vitrine_hector STATIC
 target_link_libraries(vitrine_hector PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_hector)
 
-target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro vitrine_c64 vitrine_mtx vitrine_msx vitrine_oric vitrine_atari800 vitrine_dragon vitrine_thomson vitrine_c16 vitrine_vic20 vitrine_electron vitrine_zx80 vitrine_zx81 vitrine_apple2 vitrine_pet vitrine_cbm2 vitrine_c128 vitrine_atom vitrine_einstein vitrine_m5 vitrine_enterprise vitrine_pcw vitrine_svi vitrine_sorcerer vitrine_trs80 vitrine_jupace vitrine_vtech vitrine_lynx vitrine_aquarius vitrine_cgenie vitrine_vg5000 vitrine_p2000t vitrine_galaksija vitrine_super80 vitrine_microbee vitrine_sc3000 vitrine_radio86rk vitrine_pv2000 vitrine_nascom vitrine_crvision vitrine_x1 vitrine_pc88 vitrine_fm7 vitrine_mz2500 vitrine_kc85 vitrine_amiga vitrine_osi vitrine_hector vitrine_z1013 vitrine_specialist vitrine_lviv)
+target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_primo vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro vitrine_c64 vitrine_mtx vitrine_msx vitrine_oric vitrine_atari800 vitrine_dragon vitrine_thomson vitrine_c16 vitrine_vic20 vitrine_electron vitrine_zx80 vitrine_zx81 vitrine_apple2 vitrine_pet vitrine_cbm2 vitrine_c128 vitrine_atom vitrine_einstein vitrine_m5 vitrine_enterprise vitrine_pcw vitrine_svi vitrine_sorcerer vitrine_trs80 vitrine_jupace vitrine_vtech vitrine_lynx vitrine_aquarius vitrine_cgenie vitrine_vg5000 vitrine_p2000t vitrine_galaksija vitrine_super80 vitrine_microbee vitrine_sc3000 vitrine_radio86rk vitrine_pv2000 vitrine_nascom vitrine_crvision vitrine_x1 vitrine_pc88 vitrine_fm7 vitrine_mz2500 vitrine_kc85 vitrine_amiga vitrine_osi vitrine_hector vitrine_z1013 vitrine_specialist vitrine_lviv)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)
 add_library(vitrine_mz80b STATIC

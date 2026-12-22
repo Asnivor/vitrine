@@ -49,6 +49,7 @@
 #include "cores/pc88/pc88.h"
 #include "cores/pcw/pcw.h"
 #include "cores/pet/pet.h"
+#include "cores/primo/primo.h"
 #include "cores/pv2000/pv2000.h"
 #include "cores/radio86rk/radio86rk.h"
 #include "cores/samcoupe/sam_coupe.h"
@@ -92,7 +93,8 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &cbm2_factory(),       &crvision_factory(),   &x1_factory(),         &mz80b_factory(),    &pc88_factory(),
       &adam_factory(),       &fm7_factory(),        &tvc_factory(),        &mz2500_factory(),   &kc85_factory(),
       &amiga_factory(),      &pc6001_factory(),     &microtan_factory(),   &osi_factory(),      &hector_factory(),
-      &archimedes_factory(), &atarist_factory(),    &z1013_factory(),      &specialist_factory(),      &lviv_factory(),      &jukebox_factory(),    &testcore_factory(),
+      &archimedes_factory(), &atarist_factory(),    &z1013_factory(),      &specialist_factory(), &lviv_factory(),
+      &primo_factory(),      &jukebox_factory(),    &testcore_factory(),
   });
   return kCores;
 }

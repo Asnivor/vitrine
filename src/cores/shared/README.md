@@ -8,6 +8,7 @@ their own copies of the same code.
 |---|---|
 | `slot_bay.h` | A `MediaBay` made of slot devices, each with its own queue; `ImageSlot` for ROM modules and programs |
 | `cassette.h` | A cassette recorder: slot, deck, transport buttons, optional motor relay, status, recordings kept as CSW |
+| `cbm_drive.h` | A Commodore 1541 as device 8 on a serial bus, with its slot, status and firmware list |
 | `disk_station.h` | A WD1793 with two drives, their slots and status; disks written back in the machine's raw format |
 | `z80_tape_skip.h` | Loader acceleration: whole passes of a loader's waiting loop taken out of the tape |
 | `matrix_keyboard.h` | A keyboard from one table: buttons, matrix, on-screen keyboard and default bindings |

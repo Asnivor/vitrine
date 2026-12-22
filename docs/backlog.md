@@ -105,6 +105,7 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | Robotron Z 1013 | [z1013.md](z1013.md) §9 | KC-ROM-BASIC and disk boards (no dumps), the real rows of three keyboards |
 | Specialist | [specialist.md](specialist.md) §9 | A ROM disk (no dump), the MX's later controllers, the Lik's own keyboard rows, Pango on the Lik |
 | PK-01 Lviv | [lviv.md](lviv.md) §9 | Snapshots (none here), the printer, five programs that stop with a BASIC error, seven whose second part doesn't end |
+| Primo | [primo.md](primo.md) §9 | The A series' add-on disk interface and the port &FD memory (no description), the printer, Hammm's joystick |
 | Radio-86RK / Mikrosha / Apogey | [radio86rk.md](radio86rk.md) §10 | Partner-01.01, the 8276's differences, the Mikrosha's ROM-disk port as a media slot, the CPU's DMA freeze granularity, the 8275 interrupt not wired |
 | SAM Coupé | [samcoupe.md](samcoupe.md) Status | The S6 accuracy pass, light pen, the S7 peripherals not yet built |
 | Sega SC-3000 / SF-7000 | [sc3000.md](sc3000.md) §10 | The SF-7000's USART and printer, Othello Multivision, the katakana legends, the SN76489A's ready line |

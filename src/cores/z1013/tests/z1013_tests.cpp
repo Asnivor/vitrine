@@ -184,7 +184,13 @@ TEST_CASE("Z 1013 tapes load through the monitor, accelerated or not (local)", "
       machine.press({"Play Tape"}, 1, 0);
       machine.press({"Key Enter"}, 6, 6);
       REQUIRE(machine.run_until([&] { return machine.peek(0xF0) == 'T'; }, 1000));
-      machine.run(accelerate ? 1 : std::string(model) == "Z1013.01" ? 8 : 4); // the rest of the header
+      // the rest of the header: the monitor then asks for the next command
+      REQUIRE(machine.run_until(
+          [&] {
+            const auto text = screen(machine);
+            return std::count(text.begin(), text.end(), '#') == 2;
+          },
+          20));
       machine.press({"Stop Tape"}, 1, 1); // the program follows a leader of its own: time to type
       type_membrane(machine, "L 200 457");
       machine.press({"Play Tape"}, 1, 0);

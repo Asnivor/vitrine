@@ -29,9 +29,12 @@ namespace vitrine::cores {
 class I8080TapeSkip {
 public:
   // `window` is how long after a wait for an edge the delay loops still belong to the loader.
-  // `state_length` is a T-state in units of the machine's clock.
-  explicit I8080TapeSkip(std::int64_t window, int state_length = 1)
-      : window_(window), delay_cycles_(std::int64_t{kDelayStates} * state_length) {}
+  // `state_length` is a T-state in units of the machine's clock. `delay_states` is one pass of a delay loop; a Z80
+  // running the same code takes 14.
+  explicit I8080TapeSkip(std::int64_t window, int state_length = 1, int delay_states = kDelayStates)
+      : window_(window), delay_cycles_(std::int64_t{delay_states} * state_length) {}
+
+  static constexpr int kDelayStates = 15; // DCR r; JNZ
 
   // At each read of the tape's level, before it is sampled, with the tape playing. `now` is the machine's clock, which
   // times the deck.
@@ -135,7 +138,6 @@ private:
   static constexpr std::uint8_t kDecrement = 0x05;
   static constexpr std::uint8_t kDecrementMemory = 0x35;
   static constexpr std::uint8_t kJumpNotZero = 0xC2;
-  static constexpr int kDelayStates = 15; // DCR r; JNZ
 
   [[nodiscard]] Moved what_moved(const Registers& registers) const {
     Moved moved;

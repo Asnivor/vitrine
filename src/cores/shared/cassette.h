@@ -79,6 +79,8 @@ private:
 
   Reader reader_;
   const std::int64_t& clock_;
+  std::int64_t run_down_;     // how long the motor takes to stop
+  std::int64_t stops_at_ = 0; // when it will have, during a recording
   devices::TapeDeck deck_;
   std::size_t slot_number_ = 0;
   std::array<std::size_t, kButtonCount> buttons_{};

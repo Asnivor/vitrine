@@ -2,6 +2,7 @@ MAME files for the East European machines:
   src/mame/robotron/z1013.cpp (Miodrag Milanovic, Robbbert)
   src/mame/ussr/special.cpp, special.h, special_m.cpp, special_v.cpp (Miodrag Milanovic)
   src/mame/ussr/lviv.cpp, lviv_m.cpp, lviv_v.cpp, src/lib/formats/lviv_lvt.cpp (Krzysztof Strzecha)
+  src/mame/microkey/primo.cpp, primo.h, primo_m.cpp, src/lib/formats/primoptp.cpp (Krzysztof Strzecha)
 licence: BSD-3-Clause
 copyright-holders: Miodrag Milanovic, Robbbert, Krzysztof Strzecha
 

@@ -8,8 +8,10 @@
 #include "emu/state_archive.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <span>
+#include <type_traits>
 
 namespace vitrine::cores {
 
@@ -22,11 +24,14 @@ namespace vitrine::cores {
 class Z80TapeSkip {
 public:
   // A loop that polls the cassette input: its bytes, from the IN to the jump back, and the T-states and opcode
-  // fetches of one pass.
+  // fetches of one pass. A loop that times the wait counts its passes in a register (`counter`, its index in
+  // Cpu::Regs). One that ends in a JP to its own start leaves the address out of `code` and sets `absolute`.
   struct PollLoop {
     std::span<const std::uint8_t> code;
     int cycles;
     int fetches;
+    int counter = -1;
+    bool absolute = false;
   };
 
   // `window` is how long after a wait for an edge the delay loops still belong to the loader, in ticks of the clock.
@@ -42,12 +47,23 @@ public:
   template <class Cpu, class Peek>
   void at_instruction(Cpu& cpu, devices::TapeDeck& deck, Clock clock, std::uint16_t pc, const Peek& peek) {
     const std::uint8_t opcode = peek(pc);
+    const std::uint16_t previous = previous_;
+    previous_ = pc;
+    looking_ = false;
     for (const PollLoop& loop : loops_) {
       if (loop.code[0] == opcode && matches(loop, pc, peek)) {
         loading_until_ = clock.now + window_;
-        // An edge the loop has not seen yet, because it came after the last look, ends the wait by itself.
-        if (deck.ear_bit(clock.now) == seen_) {
-          skip(cpu, deck, clock, passes_before_edge(deck, clock, loop.cycles), loop.cycles, loop.fetches);
+        looking_ = true;
+        // Only a loop that has just come round is waiting: the first look may already end it. An edge it has not seen
+        // yet, because it came after the last look, ends the wait by itself.
+        const std::size_t jump = loop.code.size() - (loop.absolute ? 1 : 2);
+        if (previous == add(pc, jump) && deck.ear_bit(clock.now) == seen_) {
+          const std::int64_t passes = passes_before_edge(deck, clock, loop.cycles);
+          skip(cpu, deck, clock, passes, loop.cycles, loop.fetches);
+          if (loop.counter >= 0) {
+            auto& counter = cpu.Regs[static_cast<std::size_t>(loop.counter)];
+            counter = static_cast<std::remove_reference_t<decltype(counter)>>((counter + passes) & 0xFF);
+          }
         }
         return;
       }
@@ -65,13 +81,16 @@ public:
     }
   }
 
-  // The level the machine's program just read from the tape.
-  void seen(bool level) { seen_ = level; }
+  // The level the machine's program just read from the tape. Only a loop's own look counts: an interrupt's routine may
+  // read the same port for something else.
+  void seen(bool level) { seen_ = looking_ ? level : seen_; }
 
   void sync_state(emu::StateArchive& archive) {
     archive.section("tape_skip", 1, [&] {
       archive.sync("loading_until", loading_until_);
       archive.sync("seen", seen_);
+      archive.sync("previous", previous_);
+      archive.sync("looking", looking_);
     });
   }
 
@@ -95,7 +114,8 @@ private:
         return false;
       }
     }
-    return true;
+    const std::size_t size = loop.code.size();
+    return !loop.absolute || (peek(add(pc, size)) | (peek(add(pc, size + 1)) << 8)) == pc;
   }
 
   // Whole passes that end before the next edge arrives.
@@ -127,6 +147,8 @@ private:
   std::span<const PollLoop> loops_;
   std::int64_t window_;
   std::int64_t loading_until_ = 0;
+  bool looking_ = false;       // the instruction is a loop's look at the tape
+  std::uint16_t previous_ = 0; // the instruction before it
   bool seen_ = false;
 };
 

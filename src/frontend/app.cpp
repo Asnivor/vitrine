@@ -2084,6 +2084,10 @@ const BezelModel* App::machine_monitor() const {
   if (core == "lviv") {
     return find_bezel("tv"); // its own RGB lead went to a colour television
   }
+  if (core == "primo") {
+    // the A and B series have a black-and-white modulator; the C-64's colour adapter needs a colour television
+    return find_bezel(session_->sync_settings().get_string("model") == "c-64" ? "tv" : "bwtv");
+  }
   if (core == "z1013") {
     return find_bezel("bwtv"); // sold as a board with a modulator, for a black-and-white TV
   }

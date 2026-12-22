@@ -12,6 +12,7 @@ namespace vitrine::cores {
 namespace {
 
 constexpr double kTapeHz = 3'500'000.0; // the tape formats' common clock
+constexpr double kRunDown = 0.1;        // seconds a recorder takes to stop
 
 constexpr const char* kButtonNames[] = {"Play Tape",       "Stop Tape",       "Rewind Tape",
                                         "Next Tape Block", "Prev Tape Block", "Record Tape"};
@@ -26,7 +27,7 @@ emu::MediaSlot tape_slot(std::vector<std::string> extensions) {
 
 Cassette::Cassette(std::vector<std::string> extensions, Reader reader, const std::int64_t& clock, double clock_hz)
     : QueuedSlot(tape_slot(std::move(extensions))), reader_(std::move(reader)), clock_(clock),
-      deck_(*this, clock_hz / kTapeHz) {}
+      run_down_(static_cast<std::int64_t>(clock_hz * kRunDown)), deck_(*this, clock_hz / kTapeHz) {}
 
 void Cassette::add_buttons(emu::ControllerDefinition& controller) {
   for (std::size_t index = 0; index < buttons_.size(); ++index) {
@@ -41,6 +42,9 @@ void Cassette::sample(const emu::InputFrame& input) {
       press(static_cast<Button>(index));
     }
     held_[index] = down;
+  }
+  if (deck_.recording() && has_motor_ && !motor_on_ && clock_ >= stops_at_) {
+    deck_.stop(false);
   }
   if (deck_.playing()) {
     static_cast<void>(ear()); // the tape turns, and runs out, whether the machine listens or not
@@ -91,10 +95,15 @@ void Cassette::motor(bool on) {
   if (!play_down_) {
     return;
   }
-  if (!on) {
+  if (!on && deck_.recording()) {
+    // It slows down for a moment, or the last bit of a recording would be cut off.
+    stops_at_ = clock_ + run_down_;
+  } else if (!on) {
     deck_.stop(false);
   } else if (record_down_) {
-    deck_.record();
+    if (!deck_.recording()) {
+      deck_.record();
+    }
   } else {
     deck_.play();
   }
@@ -178,6 +187,7 @@ void Cassette::sync_state(emu::StateArchive& archive) {
       archive.sync("held", held);
     }
     archive.sync("motor_on", motor_on_);
+    archive.sync("stops_at", stops_at_);
     archive.sync("play_down", play_down_);
     archive.sync("record_down", record_down_);
     sync_queue(archive);
