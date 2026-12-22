@@ -50,6 +50,8 @@ constexpr std::uint32_t kSectorBytes = AtaImage::kSectorSize;
 constexpr std::string_view kVendor = "SEAGATE ";
 constexpr std::string_view kProduct = "          ST225N";
 constexpr std::string_view kRevision = "1.00";
+// The page with which Apple's own drives say they are Apple's (as MAME nscsi/hd.cpp has it).
+constexpr std::string_view kApplePage = "APPLE COMPUTER, INC   ";
 
 std::uint32_t command_length(std::uint8_t opcode) { return opcode < 0x20 ? 6 : 10; }
 
@@ -301,6 +303,7 @@ void ScsiDisk::mode_sense(std::uint64_t now) {
   constexpr int kDisconnect = 0x02;
   constexpr int kFormatPage = 0x03;
   constexpr int kGeometry = 0x04;
+  constexpr int kApple = 0x30;  // the maker's own page: Apple's drives name Apple in it, and its disk setup asks
   const int page = command_[2] & 0x3f;
   const auto wanted = [&](int number) { return page == number || page == kEveryPage; };
   if (wanted(kErrorRecovery)) {
@@ -325,6 +328,11 @@ void ScsiDisk::mode_sense(std::uint64_t now) {
     put(image_->cylinders(), 3);
     put(image_->heads(), 1);
     put(0, 14);
+  }
+  if (wanted(kApple)) {
+    put((kApple << 8) | static_cast<std::uint32_t>(kApplePage.size()), 2);
+    std::ranges::copy(kApplePage, data.begin() + static_cast<std::ptrdiff_t>(size));
+    size += kApplePage.size();
   }
   if (size == 12 && page != 0) {
     fail(kIllegalRequest, kBadField, now);
