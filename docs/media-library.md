@@ -50,17 +50,34 @@ vitrine-cli media extract <file> [path] --to <folder> [--part N]
 | Macintosh MFS and HFS | names in UTF-8; a resource fork is listed beside its file as `name.rsrc` |
 | ISO 9660 | CDs as ISO or CHD, with Joliet's long names |
 
+Tapes are read the same way. Each file the machine's ROM saved is put together from its header and its blocks, and says so if a
+block is missing or its check is wrong. What a game's own loader reads has no header, and is listed as `block 007`.
+
+| Tape | Images |
+|---|---|
+| ZX Spectrum | TAP, TZX, PZX |
+| Amstrad CPC | CDT |
+| BBC Micro, Electron, Atom | UEF, and the Atom's own TAP |
+| MSX, Spectravideo | CAS; an MSX's TZX (TSX) too |
+| Dragon, Color Computer | CAS, whichever bit its bytes start at |
+| Oric | TAP |
+| Commodore | TAP: what the machine's own ROM saved, not a fast loader's data |
+
 Partition tables: the Amiga's (RDB), the Macintosh's and the PC's (MBR, with logical partitions).
 
 ## How well it reads
 
-A sample of 245 real disks that hold a known filing system, from 13 machines, gave about 7,500 files. 22 of them came off damaged,
+A sample of 245 real disks that hold a known filing system, from 13 machines, gave about 7,500 files. 14 of them came off damaged,
 each with its reason. The ones looked into were damaged, protected or cut short on the disk itself.
+
+The same for 345 real tapes of nine machines gave about 3,400 files, 50 of them short of what their headers say. Many are
+Dragon tapes that end without the end mark.
 
 ## Not yet
 
 - Filing systems: SFS (Amiga), Opus, MDOS, ADFS, HFS Plus, QDOS, Human68k, and the rest of the plan's list.
-- Looking inside MSA, STX, DMS, ATR, ATX, ImageDisk, WOZ and cue sheet images, and tapes. They are identified only.
+- Looking inside MSA, STX, DMS, ATR, ATX, ImageDisk, WOZ and cue sheet images. They are identified only.
+- Tapes that are recordings of sound (WAV, CSW, WavPack), and the Atari's, the TRS-80's and other machines' tape images.
 - A CHD of a hard disk: it says so, but can't be looked into. DFS disks with 62 files show the first 31.
 - UNI-DOS's folders on a +D disk are listed but not opened.
 - An ADF that boots its own way has no filing system, so it stays *likely*.

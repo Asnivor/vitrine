@@ -251,6 +251,18 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
     m.problem = "Vitrine doesn't know this kind of file";
     return;
   }
+  if (f->kind == Kind::Tape && data != nullptr) {
+    try {
+      if (auto files = open_tape(f->id, *data)) {
+        auto& v = m.volumes.emplace_back();
+        v.size = whole->size();
+        v.source = whole;
+        v.files = std::move(files);
+      }
+    } catch (const std::exception& e) {
+      m.problem = e.what();
+    }
+  }
   if (f->kind == Kind::Tape || f->kind == Kind::QuickDisk) {
     return;
   }

@@ -3,6 +3,8 @@
 
 #include "media/registry/formats.h"
 
+#include "media/filesystems/filing_system.h"
+
 #include "devices/storage/floppy/formats/d81/d81.h"
 #include "devices/storage/floppy/formats/d88/d88.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
@@ -177,8 +179,10 @@ const auto kFormats = std::to_array<Format>({
     Format{"msxcas", "CAS (MSX)", Kind::Tape, "cas", "msx", probe<devices::is_msx_cas>, "it has the MSX's markers"},
     Format{"svicas", "CAS (Spectravideo)", Kind::Tape, "cas", "svi", probe<devices::is_svi_cas>,
            "it has the SVI's markers"},
-    Format{"cas", "CAS (Dragon, Color Computer)", Kind::Tape, "cas", "dragon coco coco3", probe<devices::is_cas, kContents>,
-           "it starts with a leader and a sync byte"},
+    Format{"cas", "CAS (Dragon, Color Computer)", Kind::Tape, "cas", "dragon coco coco3", [](Data d, std::uint64_t) {
+             return devices::is_cas(d) || is_dragon_tape(d) ? kContents : kNo; }, "it starts as the machine's ROM writes it"},
+    Format{"atomtap", "TAP (Atom)", Kind::Tape, "tap", "atom", probe<is_atom_tap, kContents>,
+           "its files' lengths add up to its size"},
     Format{"a8cas", "CAS (Atari)", Kind::Tape, "cas", "atari800", [](Data d, std::uint64_t) {
              return starts(d, "FUJI") ? kSignature : kNo; }, kHeader},
 });

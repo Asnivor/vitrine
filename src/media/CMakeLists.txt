@@ -19,6 +19,7 @@ add_library(vitrine_media STATIC
   filesystems/mgt/mgt.cpp
   filesystems/pfs3/pfs3.cpp
   filesystems/prodos/prodos.cpp
+  filesystems/tape/tape_files.cpp
   filesystems/trdos/trdos.cpp
   medium/medium.cpp
   medium/medium.h
