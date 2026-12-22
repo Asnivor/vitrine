@@ -929,3 +929,13 @@ file can also be chosen by hand for any id.
 | `c64.chargen` | C64 character ROM | optional | yes | `Character ROM 901225-01`, 4096, `adc7c31e18c7c7413d54802ef2f4193da14711aa`, ideal<br>`MEGA65 Open ROMs character set`, 4096, `466e399a5e994b52f6cef6019b32b9f6b504cd14`, acceptable |
 | `c64.openroms_kernal` | MEGA65 Open ROMs KERNAL | optional | yes | `Open ROMs KERNAL (generic)`, 8192, `2ecf1bf1553bf77ba8a007a18a1a7c291d215b33`, acceptable |
 | `c64.openroms_basic` | MEGA65 Open ROMs BASIC | optional | yes | `Open ROMs BASIC (generic)`, 8192, `4468852d4fde3394ca750f45d1c83914e218dac5`, acceptable |
+
+## X68000 (`x68000`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `x68000.characters` | character generator ROM (cgrom.dat) | **required** | no | `cgrom.dat`, 786432, `8d72c5b4d63bb14c5dbdac495244d659aa1498b6`, ideal |
+| `x68000.ipl` | IPL ROM 1.0 (iplrom.dat) | **required** | no | `iplrom.dat`, 131072, `0ed038ed2133b9f78c6e37256807424e0d927560`, ideal |
+| `x68000.ipl-scsi` | SUPER's and XVI's IPL ROM 1.1 (iplromxv.dat) | optional | no | `iplromxv.dat`, 131072, `e33cdcdb69cd257b0b211ef46e7a8b144637db57`, ideal |
+| `x68000.scsi-super` | SUPER's SCSI ROM (scsiinsu.bin) | optional | no | `scsiinsu.bin`, 8192, `15a17798839a3f7f361119205aebc301c2df5967`, ideal |
+| `x68000.scsi-xvi` | XVI's SCSI ROM (scsiinco.bin) | optional | no | `scsiinco.bin`, 8192, `101a9bba8ea4bb90965c144bcfd7182f889ab958`, ideal |

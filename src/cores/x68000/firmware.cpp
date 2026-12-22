@@ -40,8 +40,8 @@ std::span<const emu::FirmwareRequirement> firmware_files() {
        "IPL ROM 1.0 (iplrom.dat)",
        true,
        {{"0ed038ed2133b9f78c6e37256807424e0d927560", 131072, "iplrom.dat"}}},
-      {"x68000.ipl-xvi",
-       "XVI's IPL ROM 1.1 (iplromxv.dat)",
+      {"x68000.ipl-scsi",
+       "SUPER's and XVI's IPL ROM 1.1 (iplromxv.dat)",
        false,
        {{"e33cdcdb69cd257b0b211ef46e7a8b144637db57", 131072, "iplromxv.dat"}}},
       {"x68000.scsi-super",
@@ -59,7 +59,8 @@ std::span<const emu::FirmwareRequirement> firmware_files() {
 RomSet load_roms(Model model, const emu::CoreCreateParams& params) {
   RomSet roms;
   roms.characters = load(params, "x68000.characters", 786432);
-  roms.ipl = load(params, model == Model::Xvi ? "x68000.ipl-xvi" : "x68000.ipl", 131072);
+  // 1.1 (January 1991) came with the SCSI machines: its default static RAM starts from their SCSI ROM, and 1.0's can't.
+  roms.ipl = load(params, model == Model::X68000 ? "x68000.ipl" : "x68000.ipl-scsi", 131072);
   if (model != Model::X68000) {
     roms.scsi = load(params, model == Model::Xvi ? "x68000.scsi-xvi" : "x68000.scsi-super", 8192);
   }

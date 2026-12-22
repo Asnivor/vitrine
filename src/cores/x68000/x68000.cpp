@@ -1038,7 +1038,7 @@ public:
 
   // ---- debugging ----
 
-  // What the CPU would read, without the effects of reading it: the chips' registers show as FF.
+  // What the CPU would read, without the effects of reading it: the chips whose registers have such effects show as FF.
   [[nodiscard]] std::uint8_t peek(std::uint32_t address) const {
     address &= 0xFFFFFF;
     std::uint16_t word = 0xFFFF;
@@ -1060,6 +1060,8 @@ public:
       word = video_.read_controller(even - kVideoController);
     } else if ((address & 0xFFE000) == kCrtc) {
       word = video_.read_crtc(even - kCrtc);
+    } else if ((address & 0xFFE000) == kDmaController) {
+      return dma_.read(static_cast<int>(address & 0xFF));
     }
     return static_cast<std::uint8_t>((address & 1) != 0 ? word : word >> 8);
   }
