@@ -641,6 +641,7 @@ bool Debugger::poke(std::string_view domain, std::uint64_t address, std::uint8_t
     end_valid_ = false;
   }
   apply_edit(e);
+  session_.machine_changed();
   return true;
 }
 
@@ -655,6 +656,7 @@ bool Debugger::set_register(std::string_view name, std::uint64_t value) {
     journal_.push_back(e);
     end_valid_ = false;
   }
+  session_.machine_changed();
   return dbg->set_register(e.name, e.value);
 }
 

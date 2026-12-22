@@ -159,6 +159,16 @@ const emu::SettingsSchema& host_schema() {
                "scale", {{"scale", "Scale with speed"}, {"every", "Every frame"}, {"pause", "Pause"}});
     s.add_int("rewind_buffer_mb", "Rewind memory (MB)",
               "Memory set aside for rewind. Takes effect when the machine next starts.", 256, 16, 4096);
+    s.add_bool("timeline", "Session timeline",
+               "Remember everything played since the machine started, so that any moment can be gone back to and played on "
+               "from (States > Timeline), or saved as a movie or a video. Takes effect when the machine next starts.",
+               true);
+    s.add_int("timeline_mb", "Timeline memory (MB)",
+              "The most the timeline's states take. With less, going back to an old moment takes longer.", 256, 32, 4096);
+    s.add_bool("timeline_strip", "Timeline while paused", "Show the timeline along the foot of the window while paused.",
+               true);
+    s.add_bool("keep_sessions", "Keep sessions as movies",
+               "Save each session as a movie in the sessions folder when the machine stops. The last 20 are kept.", true);
     s.add_bool("write_back", "Write changed disks back to their files",
                "When the machine writes to a disk (a game saving, a disk formatted), save the change to the disk's "
                "own file: over it when it can be written in the same format (the original kept once as a .bak "
@@ -727,6 +737,14 @@ App::App(Options options)
               },
               [this] { capture_tape_disk_loading(); },
           },
+          TimelineStrip::Callbacks{
+              [this](host::Timeline::Position p) { go_to(p); },
+              [this] { set_state(State::Running); },
+              [this](std::optional<host::Timeline::Position> from, host::Timeline::Position to) { save_timeline_movie(from, to); },
+              [this](std::optional<host::Timeline::Position> from, host::Timeline::Position to) { save_timeline_video(from, to); },
+              [this] { toggle_timeline(); },
+          },
+          [this] { toggle_timeline(); },
           MusicBrowser::Callbacks{
               [this] { stop_music_scan(false); },
               [this](int i) { play_found_tune(i); },
@@ -842,6 +860,7 @@ App::~App() {
   finish_midi();
   save_printout(true);
   save_config();
+  keep_session();
   keep_screen();
   keep_save_ram();
   keep_written_media();
@@ -972,6 +991,8 @@ int App::run() {
     update_cart_panel();
     update_port_swap();
     update_tape_disk_capture();
+    update_timeline();
+    update_movie_video();
     update_music_scan();
     update_now_playing();
     update_tape_racing();
@@ -1687,6 +1708,7 @@ void App::start_core(const std::string& core_id, std::optional<emu::SettingsValu
   finish_vgm();            // (it reads the old machine)
   finish_midi();
   save_printout(true);
+  keep_session();
   keep_screen();
   keep_save_ram();
   keep_written_media();
@@ -1721,6 +1743,7 @@ void App::start_core(const std::string& core_id, std::optional<emu::SettingsValu
     rewind.buffer_bytes = static_cast<std::size_t>(host_settings_.get_int("rewind_buffer_mb")) * 1024 * 1024;
     session_->enable_rewind(rewind);
   }
+  start_timeline();
   input_chain_ = host::InputChain(session_->controller());
   port_swap_media_key_ = "-";  // (the swap looked up again for this session's media)
   auto bindings = factory->default_bindings();
@@ -3881,8 +3904,7 @@ void App::record_movie(bool from_power_on) {
         start_core(session_->factory().info().id);
         session_->replay_media(history, media);
       }
-      const char* user = SDL_getenv("USERNAME") != nullptr ? SDL_getenv("USERNAME") : SDL_getenv("USER");
-      session_->start_recording(config_.get_string("movie/author", user != nullptr ? user : ""));
+      session_->start_recording(movie_author());
       movie_path_ = path;
       save_movie();
       notify("Recording " + path.filename().string());
@@ -3966,6 +3988,10 @@ void App::record_video() {
   if (!session_ || dumper_ || vgm_) {
     return;
   }
+  choose_video_file([this](std::filesystem::path path, const host::DumpSettings& settings) { start_video(std::move(path), settings); });
+}
+
+void App::choose_video_file(std::function<void(std::filesystem::path path, const host::DumpSettings& settings)> chosen) {
   const auto settings = host::dump_settings(dump_settings_);
   if (settings.writer == "ffmpeg" && ffmpeg_path().empty()) {
     notify(host::ffmpeg_download_available()
@@ -3997,12 +4023,12 @@ void App::record_video() {
     filters.push_back({name + " (JPG)", "jpg"});
   }
   filters.push_back({"Any file", "*"});
-  dialogs_->save(std::move(filters), start, [this, settings, extension](std::filesystem::path path) {
+  dialogs_->save(std::move(filters), start, [settings, extension, chosen = std::move(chosen)](std::filesystem::path path) {
     const bool named = path.has_extension() && (settings.writer != "syncless" || path.string().ends_with(extension));
     if (!named && !extension.empty()) {
       path += "." + extension;
     }
-    start_video(std::move(path), settings);
+    chosen(std::move(path), settings);
   });
 }
 
@@ -4354,6 +4380,7 @@ void App::stop_core() {
   finish_midi();
   save_printout(true);
   save_config();
+  keep_session();
   keep_screen();
   keep_save_ram();
   keep_written_media();
@@ -4362,6 +4389,7 @@ void App::stop_core() {
   api_.reset();
   input_chain_ = {};
   debug_->attach(nullptr);
+  ui_->timeline_strip().reset();
   session_.reset();
   frame_ready_ = false;
   update_window_title(nullptr, nullptr);
@@ -4899,7 +4927,7 @@ void App::keep_written_media() {
     std::string from_ext = source.extension().string();
     std::transform(from_ext.begin(), from_ext.end(), from_ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     std::filesystem::path target;
-    if (bar == std::string::npos && from_ext == "." + w.extension) {
+    if (bar == std::string::npos && from_ext == "." + w.extension && !w.converted) {
       target = source;  // over the file it came from
     } else {
       // beside it: an archive's entry, or another format (a NIB's tracks as a G64)
@@ -4911,6 +4939,11 @@ void App::keep_written_media() {
     if (const auto it = written_media_saved_.find(key); it != written_media_saved_.end() && it->second == hash) {
       continue;  // as saved last time
     }
+    if (w.image.empty()) {
+      notify(w.name + ": " + w.note);
+      written_media_saved_[key] = hash;
+      continue;
+    }
     try {
       if (target == source) {
         auto backup = source;
@@ -4919,17 +4952,15 @@ void App::keep_written_media() {
           std::filesystem::copy_file(source, backup);  // the original, once
         }
       }
-      std::ofstream out(target, std::ios::binary | std::ios::trunc);
-      out.write(reinterpret_cast<const char*>(w.image.data()), static_cast<std::streamsize>(w.image.size()));
-      if (!out) {
-        throw std::runtime_error("can't write it");
-      }
+      host::replace_file(target, std::as_bytes(std::span(w.image)));
       if (!written_media_saved_.contains(key)) {
-        notify("Saved the changes to " + to_utf8(target.filename()));
+        notify(w.note.empty() ? "Saved the changes to " + to_utf8(target.filename())
+                              : to_utf8(target.filename()) + ": " + w.note);
       }
       written_media_saved_[key] = hash;
     } catch (const std::exception& e) {
       SDL_Log("Vitrine: writing %s back: %s", key.c_str(), e.what());
+      notify("Could not save the changes to " + to_utf8(target.filename()) + ": " + e.what());
       written_media_saved_[key] = hash;  // (not tried again until it changes)
     }
   }

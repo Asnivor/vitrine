@@ -1,0 +1,51 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Vitrine contributors -->
+<rml>
+<head>
+  <title>Timeline</title>
+  <link type="text/rcss" href="theme.rcss"/>
+</head>
+<!-- The session so far, along the foot of the window while paused (frontend/timeline_strip): its pictures, a bar to
+     drag along, and the takes. Resuming plays on from wherever it was left. -->
+<body id="timeline" data-model="timeline">
+  <div id="timeline-strip">
+    <div class="tl-head">
+      <div class="tl-time">{{ time }}<span class="tl-length"> of {{ length }}</span></div>
+      <div class="tl-takes" data-if="takes.size > 1">
+        <div class="tl-take" data-for="t : takes" data-class-current="t.current" data-attr-title="t.title"
+             data-event-click="take(t.index)">{{ t.label }}</div>
+      </div>
+      <div class="tl-note">{{ note }}</div>
+      <div class="tl-tools">
+        <div class="button secondary small" data-if="!has_start" title="The first moment to save"
+             data-event-click="mark_start()">Start here</div>
+        <div class="button secondary small" data-if="has_start" title="The last moment to save"
+             data-event-click="mark_end()">End here</div>
+        <div class="button secondary small" data-if="has_start" data-event-click="clear_marks()">Clear</div>
+        <div class="button secondary small" data-event-click="save_movie()">{{ has_range ? 'Save part as movie…' : 'Save as movie…' }}</div>
+        <div class="button secondary small" data-event-click="save_video()">{{ has_range ? 'Save part as video…' : 'Save as video…' }}</div>
+        <div class="button small" data-event-click="play()">▶  Play from here</div>
+        <div class="tape-close" title="Hide the timeline" data-event-click="close()">×</div>
+      </div>
+    </div>
+    <div class="tl-pictures" id="tl-pictures">
+      <div class="tl-cell" data-for="p : pictures" data-class-current="p.current" data-event-click="picture(p.index)">
+        <timelinepicture data-attr-key="p.key"/>
+        <div class="tl-cell-time">{{ p.time }}</div>
+      </div>
+    </div>
+    <div class="tl-bar" id="tl-bar" data-event-mousedown="press(ev.mouse_x)" data-event-drag="drag(ev.mouse_x)"
+         data-event-dragend="release()" data-event-mouseup="release()">
+      <div class="tl-track"/>
+      <div class="tl-range" data-if="has_start" data-style-left="range_left" data-style-width="range_width"/>
+      <div class="tl-mark" data-for="m : marks" data-attr-title="m.title" data-style-left="m.left"
+           data-class-branch="m.branch"/>
+      <div class="tl-head-line" data-style-left="head_left"/>
+    </div>
+    <div class="tl-preview" data-if="dragging" data-style-left="preview_left">
+      <timelinepicture data-attr-key="preview_key"/>
+      <div class="tl-preview-time">{{ time }}</div>
+    </div>
+  </div>
+</body>
+</rml>

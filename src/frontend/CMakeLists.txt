@@ -36,6 +36,7 @@ add_executable(vitrine
   disk_panel.cpp
   disk_panel.h
   app_jukebox.cpp
+  app_timeline.cpp
   music_browser.cpp
   music_browser.h
   now_playing.cpp
@@ -44,6 +45,8 @@ add_executable(vitrine
   tape_disk_tool.h
   tape_panel.cpp
   tape_panel.h
+  timeline_strip.cpp
+  timeline_strip.h
   picture_viewer.h
   viewer_frame.cpp
   viewer_frame.h

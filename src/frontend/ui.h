@@ -13,6 +13,7 @@
 #include "frontend/now_playing.h"
 #include "frontend/tape_disk_tool.h"
 #include "frontend/tape_panel.h"
+#include "frontend/timeline_strip.h"
 #include "frontend/settings_screen.h"
 #include "frontend/states_screen.h"
 
@@ -72,6 +73,8 @@ public:
     DiskPanel::Callbacks disk;
     CartridgePanel::Callbacks cartridge;
     TapeDiskTool::Callbacks tape_disk;
+    TimelineStrip::Callbacks timeline;
+    std::function<void()> toggle_timeline;
     MusicBrowser::Callbacks music;
     NowPlaying::Callbacks now_playing;
   };
@@ -149,6 +152,7 @@ public:
   [[nodiscard]] MediaScreen& media();
   [[nodiscard]] PictureViewer& viewer();
   [[nodiscard]] TapePanel& tape_panel();
+  [[nodiscard]] TimelineStrip& timeline_strip();
   [[nodiscard]] DiskPanel& disk_panel();
   [[nodiscard]] CartridgePanel& cartridge_panel();
   [[nodiscard]] TapeDiskTool& tape_disk_tool();

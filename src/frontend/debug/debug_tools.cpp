@@ -157,7 +157,11 @@ void DebugTools::attach(host::Session* session) {
   }
   if (session_ != nullptr) {
     debugger_ = &session_->debugger();
-    session_->set_before_frame([this] { ram_watch_.apply_freezes(session_->core().service<emu::MemoryDomains>()); });
+    session_->set_before_frame([this] {
+      if (ram_watch_.apply_freezes(session_->core().service<emu::MemoryDomains>())) {
+        session_->machine_changed();
+      }
+    });
   }
 }
 
@@ -358,6 +362,7 @@ void DebugTools::cpu_window(bool paused) {
               debugger_->set_register(r.name, value);
             } else {
               dbg->set_register(r.name, value);
+              session_->machine_changed();
             }
           }
           ImGui::PopID();
@@ -592,6 +597,7 @@ void DebugTools::memory_window(bool paused) {
           debugger_->poke(domain.name(), *a, static_cast<std::uint8_t>(*v));
         } else {
           domain.poke(*a, static_cast<std::uint8_t>(*v));
+          session_->machine_changed();
         }
       }
     }
@@ -704,6 +710,7 @@ void DebugTools::memory_window(bool paused) {
             debugger_->poke(domain.name(), hex_cursor_, v);
           } else {
             domain.poke(hex_cursor_, v);
+            session_->machine_changed();
           }
           hex_nibble_ = 0;
           move(1);
@@ -914,7 +921,9 @@ void DebugTools::watch_window(const std::filesystem::path& watch_dir) {
               if (w.frozen) {
                 w.freeze_value = *v;
               }
-              ram_watch_.write(domains, i, *v);
+              if (ram_watch_.write(domains, i, *v) && session_ != nullptr) {
+                session_->machine_changed();
+              }
               watched_frame_ = ~std::uint64_t{0};
             }
             watch_edit_ = -1;

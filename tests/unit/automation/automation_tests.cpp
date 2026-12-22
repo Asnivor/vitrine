@@ -248,3 +248,56 @@ TEST_CASE("Remote debug methods step through the machine mid-frame", "[automatio
   CHECK(bad.contains("error"));
 }
 
+
+TEST_CASE("Remote timeline methods go back, play on and save a movie", "[automation][remote][timeline]") {
+  Rig rig;
+  const automation::RemoteHost host{
+      [&](std::uint64_t n) {
+        for (std::uint64_t i = 0; i < n; ++i) {
+          rig.session.run_frame(rig.input.latch_overrides_only());
+        }
+        return rig.session.digest();
+      },
+      [](int) {},
+  };
+  const auto call = [&](const char* method, const nlohmann::json& params = nlohmann::json::object()) {
+    const nlohmann::json request{{"id", 1}, {"method", method}, {"params", params}};
+    return nlohmann::json::parse(automation::dispatch({request.dump(), {}}, rig.api, host).json);
+  };
+  CHECK_THAT(call("timeline.status")["error"].get<std::string>(), ContainsSubstring("timeline.enable"));
+  call("timeline.enable");
+  call("emu.frame_advance", {{"n", 200}});
+  CHECK_FALSE(call("timeline.go_to", {{"take", 0}, {"frame", 80}}).contains("error"));
+  call("emu.frame_advance", {{"n", 100}});
+  const auto status = call("timeline.status")["result"];
+  CHECK(status["now"] == nlohmann::json{{"take", 1}, {"frame", 180}});
+  REQUIRE(status["takes"].size() == 2);
+  CHECK(status["takes"][0]["end"] == 200);
+  CHECK(status["takes"][1]["parent"] == nlohmann::json{{"take", 0}, {"frame", 80}});
+
+  const auto path = std::filesystem::temp_directory_path() / "vitrine-timeline-test.vtm";
+  const auto saved = call("timeline.save_movie", {{"path", path.string()},
+                                                  {"from", {{"take", 0}, {"frame", 50}}},
+                                                  {"to", {{"take", 1}, {"frame", 180}}}});
+  CHECK_FALSE(saved.contains("error"));
+  CHECK(host::Movie::load(path).frames.size() == 130);
+  std::filesystem::remove(path);
+}
+
+TEST_CASE("Lua goes back along the timeline", "[automation][lua][timeline]") {
+  Rig rig;
+  automation::LuaHost lua(rig.api, [&](std::string_view l) { rig.log.emplace_back(l); });
+  lua.start_source(R"(
+    timeline.enable()
+    for i = 1, 90 do emu.frameadvance() end
+    timeline.go(0, 60)
+    console.log(emu.framecount())
+    for i = 1, 60 do emu.frameadvance() end
+    local take, frame = timeline.now()
+    console.log(take .. ":" .. frame .. " of " .. timeline.takes())
+  )");
+  rig.run_script(lua, 200);
+  REQUIRE(rig.log.size() == 2);
+  CHECK(rig.log[0] == "60");
+  CHECK(rig.log[1] == "1:120 of 2");
+}

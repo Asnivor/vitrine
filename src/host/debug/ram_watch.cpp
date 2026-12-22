@@ -297,12 +297,14 @@ bool RamWatch::write(emu::MemoryDomains* domains, std::size_t index, std::uint32
   return true;
 }
 
-void RamWatch::apply_freezes(emu::MemoryDomains* domains) const {
+bool RamWatch::apply_freezes(emu::MemoryDomains* domains) const {
+  bool any = false;
   for (std::size_t i = 0; i < watches_.size(); ++i) {
     if (watches_[i].frozen && !watches_[i].is_separator()) {
-      write(domains, i, watches_[i].freeze_value);
+      any = write(domains, i, watches_[i].freeze_value) || any;
     }
   }
+  return any;
 }
 
 void RamWatch::clear_change_counts() {

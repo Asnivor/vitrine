@@ -220,6 +220,34 @@ RemoteMessage dispatch(const RemoteMessage& request, Api& api, const RemoteHost&
       api.save_state_file(params.at("path").get<std::string>());
     } else if (method == "state.load_file") {
       api.load_state_file(params.at("path").get<std::string>());
+    } else if (method == "timeline.enable") {
+      api.enable_timeline();
+    } else if (method == "timeline.status") {
+      const auto place = [](host::Timeline::Position p) { return json{{"take", p.take}, {"frame", p.frame}}; };
+      const auto& timeline = api.timeline();
+      json takes = json::array();
+      for (const auto& take : timeline.takes()) {
+        json checkpoints = json::array();
+        for (const auto& c : take.checkpoints) {
+          checkpoints.push_back(c.frame);
+        }
+        takes.push_back({{"start", take.start},
+                         {"end", take.end},
+                         {"parent", take.parent ? place(*take.parent) : json(nullptr)},
+                         {"own_state", take.anchored},
+                         {"exact", take.exact},
+                         {"checkpoints", std::move(checkpoints)}});
+      }
+      result = {{"now", place(timeline.now())}, {"takes", std::move(takes)}};
+    } else if (method == "timeline.go_to") {
+      static_cast<void>(api.timeline());
+      api.go_to({params.at("take").get<std::size_t>(), params.at("frame").get<std::uint64_t>()});
+    } else if (method == "timeline.save_movie") {
+      const auto place = [](const json& p) {
+        return host::Timeline::Position{p.at("take").get<std::size_t>(), p.at("frame").get<std::uint64_t>()};
+      };
+      api.save_timeline_movie(params.at("path").get<std::string>(), place(params.at("to")),
+                              params.contains("from") ? std::optional(place(params.at("from"))) : std::nullopt);
     } else if (method == "media.insert") {
       api.insert_media(params.at("slot").get<std::size_t>(), params.at("path").get<std::string>());
     } else if (method == "media.eject") {

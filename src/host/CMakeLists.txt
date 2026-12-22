@@ -22,6 +22,8 @@ add_library(vitrine_host STATIC
   avdump/gif_writer.cpp
   avdump/image_writers.cpp
   avdump/jmd_writer.cpp
+  avdump/movie_video.cpp
+  avdump/movie_video.h
   avdump/nut_muxer.cpp
   avdump/nut_muxer.h
   avdump/nut_writer.cpp
@@ -66,6 +68,8 @@ add_library(vitrine_host STATIC
   runner.h
   rewind/rewinder.cpp
   rewind/rewinder.h
+  timeline/timeline.cpp
+  timeline/timeline.h
   debug/debugger.cpp
   debug/debugger.h
   debug/ram_search.cpp

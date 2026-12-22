@@ -232,6 +232,20 @@ void LuaHost::Impl::bind() {
     a.load_state(std::as_bytes(std::span(blob.data(), blob.size())));
   };
 
+  // The session's timeline (host/timeline/timeline.h); takes are numbered from 0.
+  auto timeline = lua.create_named_table("timeline");
+  timeline["enable"] = [&a] { a.enable_timeline(); };
+  timeline["now"] = [&a] {
+    const auto now = a.timeline().now();
+    return std::make_tuple(now.take, now.frame);
+  };
+  timeline["go"] = [&a](std::size_t take, std::uint64_t frame) { a.go_to({take, frame}); };
+  timeline["takes"] = [&a] { return a.timeline().takes().size(); };
+  // From the start of what can be replayed, or from a frame of the same take.
+  timeline["savemovie"] = [&a](const std::string& path, std::size_t take, std::uint64_t to, sol::optional<std::uint64_t> from) {
+    a.save_timeline_movie(path, {take, to}, from ? std::optional(host::Timeline::Position{take, *from}) : std::nullopt);
+  };
+
   auto client = lua.create_named_table("client");
   client["screenshot"] = [&a](const std::string& path) { a.screenshot(path); };
   lua["__vitrine_exit"] = [this](int code) { exit_code = code; };

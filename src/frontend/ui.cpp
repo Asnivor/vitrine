@@ -472,6 +472,7 @@ struct Ui::Impl {
   std::unique_ptr<DiskPanel> disk;
   std::unique_ptr<CartridgePanel> cartridge;
   std::unique_ptr<TapeDiskTool> tape_disk;
+  std::unique_ptr<TimelineStrip> timeline;
   std::unique_ptr<MusicBrowser> music;
   std::unique_ptr<NowPlaying> now_playing;
 };
@@ -761,6 +762,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     bind("speed", "speed", [&s] { s.callbacks.open_speed(); });
     bind("save_state", "states", [&s] { s.callbacks.open_states(StatesScreen::Mode::Save); });
     bind("load_state", "states", [&s] { s.callbacks.open_states(StatesScreen::Mode::Load); });
+    bind("toggle_timeline", nullptr, [&s] { s.callbacks.toggle_timeline(); });
     s.overlay_model = ctor.GetModelHandle();
   }
 
@@ -928,6 +930,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
   s.disk = std::make_unique<DiskPanel>(s.context, ui_dir, s.callbacks.disk);
   s.cartridge = std::make_unique<CartridgePanel>(s.context, ui_dir, s.callbacks.cartridge);
   s.tape_disk = std::make_unique<TapeDiskTool>(s.context, ui_dir, s.callbacks.tape_disk);
+  s.timeline = std::make_unique<TimelineStrip>(s.context, ui_dir, s.callbacks.timeline);
   s.music = std::make_unique<MusicBrowser>(s.context, ui_dir, s.callbacks.music);
   s.now_playing = std::make_unique<NowPlaying>(s.context, ui_dir, s.callbacks.now_playing);
   s.viewer = std::make_unique<PictureViewer>(s.context, window, ui_dir, [&s] {
@@ -1033,6 +1036,9 @@ void Ui::update() {
     s.cartridge->raise();
   }
   place_windows();
+  if (s.timeline->visible()) {
+    s.timeline->raise();
+  }
   // the paused screens (the menus' dropdowns and what they open) in front of the panels
   if (s.overlay->IsVisible()) {
     s.overlay->PullToFront();
@@ -1104,6 +1110,7 @@ MediaScreen& Ui::media() { return *impl_->media; }
 PictureViewer& Ui::viewer() { return *impl_->viewer; }
 
 TapePanel& Ui::tape_panel() { return *impl_->tape; }
+TimelineStrip& Ui::timeline_strip() { return *impl_->timeline; }
 
 DiskPanel& Ui::disk_panel() { return *impl_->disk; }
 

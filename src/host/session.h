@@ -9,6 +9,7 @@
 #include "host/media/media_files.h"
 #include "host/movie/movie_session.h"
 #include "host/rewind/rewinder.h"
+#include "host/timeline/timeline.h"
 
 #include <cstdint>
 #include <filesystem>
@@ -132,7 +133,9 @@ public:
     std::string name;        // the file's name, as inserted
     std::string path;        // where it came from (may be "archive.zip|entry", or empty)
     std::string extension;   // the format it is written in, without the dot
-    std::vector<std::uint8_t> image;
+    std::vector<std::uint8_t> image;  // empty: not saved, as `note` says
+    bool converted = false;           // another format than its file's
+    std::string note;                 // for the user
   };
   [[nodiscard]] std::vector<WrittenMedium> written_media() const;
   // ---- changes to large images (images read from their files: add_media_file) ----
@@ -212,6 +215,26 @@ public:
   // rewind. Returns false when there is nothing older to go back to.
   bool rewind_step();
 
+  // ---- the timeline (host/timeline/timeline.h, docs/session-timeline.md) ----
+  // While enabled, everything played is kept: input, media changes, and a state every few seconds.
+  void enable_timeline(const TimelineConfig& config);
+  void disable_timeline() { timeline_.reset(); }
+  [[nodiscard]] Timeline* timeline() { return timeline_ ? &*timeline_ : nullptr; }
+  [[nodiscard]] const Timeline* timeline() const { return timeline_ ? &*timeline_ : nullptr; }
+  // Takes the machine to a moment of the timeline. Playing on from there starts a new take; nothing played is lost.
+  // Not while a movie records or plays. Throws std::runtime_error, leaving the machine as it was.
+  void go_to(Timeline::Position position);
+  // The play from `from` to `to`, which must lie on one path without a break in it (Timeline::anchor_of), as a movie.
+  // Without `from`: as far back as it goes unbroken. The machine itself is left alone: a second one does the work.
+  [[nodiscard]] Movie timeline_movie(Timeline::Position to, std::optional<Timeline::Position> from, std::string author);
+  // Something outside the machine changed its memory or registers (a debugger's or a script's write), so its input alone
+  // no longer explains it.
+  void machine_changed() {
+    if (timeline_) {
+      timeline_->disturbed();
+    }
+  }
+
   // ---- the debugger (host/debug/debugger.h) ----
   // The session's debugger, made on first use and shared by everything that wants one (the GUI's debug tools,
   // Lua's memory callbacks). A Debugger made separately (tests) registers itself instead while it exists.
@@ -225,6 +248,11 @@ private:
   void settle_debugger();
   void sync_with_header(emu::StateArchive& archive);
   void load_state_keep_rewind(std::span<const std::byte> state);
+  [[nodiscard]] std::vector<std::byte> write_state();
+  [[nodiscard]] Timeline::Machine timeline_machine();
+  [[nodiscard]] Movie new_movie(std::string author) const;
+  // Loads a route's state and runs its stretches: on this session, or on another of the same machine.
+  void follow(const Timeline& timeline, const Timeline::Route& route, const std::vector<InsertedMedia>& media);
   void apply_media_event(const MediaEvent& event);
   // The slot's inserted medium if it is one read from its file.
   [[nodiscard]] std::optional<ImageChangesKeeper::Medium> file_medium(std::size_t slot) const;
@@ -247,6 +275,9 @@ private:
   bool last_lagged_ = false;
   std::optional<Rewinder> rewinder_;
   bool rewind_suspended_ = false;
+  std::optional<Timeline> timeline_;
+  bool replaying_ = false;           // following a route: not new play, and nothing outside hears of it
+  bool save_ram_is_default_ = true;  // no battery-backed memory of the user's was put in
   std::vector<std::byte> capture_buffer_;  // reused every capture
   std::vector<InsertedMedia> media_;
   std::vector<MediaEvent> media_history_;

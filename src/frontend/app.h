@@ -23,6 +23,7 @@
 #include "host/avdump/av_dump.h"
 #include "host/avdump/dump_settings.h"
 #include "host/avdump/ffmpeg_tool.h"
+#include "host/avdump/movie_video.h"
 #include "host/config.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/input/input_chain.h"
@@ -42,6 +43,7 @@
 #include <atomic>
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <future>
 #include <map>
 #include <memory>
@@ -161,6 +163,19 @@ private:
   void update_tape_panel();
   void update_disk_panel();
   void toggle_tape_panel();
+  // The session's timeline (app_timeline.cpp).
+  void start_timeline();
+  void update_timeline();
+  void toggle_timeline();
+  void go_to(host::Timeline::Position position);
+  void save_timeline_movie(std::optional<host::Timeline::Position> from, host::Timeline::Position to);
+  void save_timeline_video(std::optional<host::Timeline::Position> from, host::Timeline::Position to);
+  void update_movie_video();
+  void keep_session();
+  [[nodiscard]] std::string movie_author() const;
+  std::unique_ptr<host::MovieVideo> movie_video_;  // a stretch being made into a video
+  std::filesystem::path movie_video_path_;
+  int movie_video_said_ = 0;  // tenths done, last shown
   void toggle_disk_panel();
   // The cartridge panel (backlog 15), for a core with a cartridge port.
   void update_cart_panel();
@@ -287,6 +302,8 @@ private:
   // (category "Mouse") take its movement since the last frame.
   void pointer_axes();
   void record_video();
+  // Asks for a video's file, with the writer chosen in the Recording settings.
+  void choose_video_file(std::function<void(std::filesystem::path path, const host::DumpSettings& settings)> chosen);
   void start_video(std::filesystem::path path, host::DumpSettings settings);
   void open_recording_settings();
   [[nodiscard]] std::string recording_note() const;
