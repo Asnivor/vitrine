@@ -50,7 +50,12 @@ public:
   };
   static constexpr int kRxQueueSize = 256;
 
-  explicit M6801(Link& link) : link_(link) { power_on(); }
+  // The machine calls power_on() once it is ready to be read: the reset vector's fetch goes through the link, which
+  // can't be used while the machine that holds this CPU is still being built.
+  explicit M6801(Link& link) : link_(link) {
+    internal_ram_.fill(0);
+    power_on_registers();
+  }
 
   // ---- the registers ----
   std::uint8_t A = 0, B = 0, CC = 0;

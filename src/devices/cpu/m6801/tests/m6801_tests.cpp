@@ -69,6 +69,7 @@ struct Bus {
 TEST_CASE("HD6301 bit operations, exchange and sleep", "[m6801][atarist]") {
   Bus bus;
   M6801<Bus, true> cpu(bus);
+  cpu.power_on();
   cpu.X = 0x2000;
   cpu.set_d(0x4567);
   bus.mem[0x2001] = 0xab;
