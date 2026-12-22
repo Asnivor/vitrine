@@ -13,4 +13,5 @@ CPU cores used by Vitrine's machines.
 | `mcs48/` | MCS-48 family processors |
 | `tms7000/` | Texas Instruments TMS7000-family processors |
 | `tms9900/` | Texas Instruments TMS9900-family processors |
+| `w65816/` | W65C816S processor (16-bit 6502) |
 | `z80/` | Z80 processor |
