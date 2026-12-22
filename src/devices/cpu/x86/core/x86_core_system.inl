@@ -45,6 +45,7 @@ void X86Core<Link, kModel>::reset() {
   external_ = 0;
   debug_status_ = 0;
   queued_ = 0;
+  coprocessor_ready_ = 0;
   posted_ = 0;
   flush_lead_ = 0;
   restart_prefetch(eip_);
@@ -1477,6 +1478,7 @@ void X86Core<Link, kModel>::sync_state(emu::StateArchive& archive) {
     archive.sync("interrupt_taken", interrupt_taken_);
     archive.sync("cycles", cycles_);
     archive.sync("queued", queued_);
+    archive.sync("coprocessor_ready", coprocessor_ready_);
     if constexpr (k386) {
       archive.sync("bus_time", bus_time_);
       archive.sync("decode_time", decode_time_);

@@ -12,6 +12,7 @@ CPU cores used by Vitrine's machines.
 | `i80386/` | Intel 80386SX, 80386DX and 80486, with protected mode and paging |
 | `v30/` | NEC V20 and V30, clock-accurate, with 8080 mode |
 | `x86/` | What the x86 processors share: flags, disassembler, test reader, and in `core/` the CPU behind the 80186 to 80486 (docs/x86.md) |
+| `x87/` | The 8087, 80287, 80387 and 80486's mathematics coprocessor, without host floating point |
 | `i8080/` | Intel 8080-compatible processor |
 | `m6502/` | 6502 family processors |
 | `m6801/` | MC6801/MC6803 family processors |

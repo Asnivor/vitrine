@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <functional>
 #include <initializer_list>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
@@ -76,6 +77,7 @@ public:
     return acknowledged_vector;
   }
   void shutdown() { ++shutdowns; }
+  devices::X87* coprocessor() { return fpu ? &*fpu : nullptr; }
 
   Cpu cpu;
   std::vector<std::uint8_t> memory;
@@ -86,6 +88,7 @@ public:
   std::uint16_t last_port = 0;
   std::uint32_t last_value = 0;
   int shutdowns = 0;
+  std::optional<devices::X87> fpu; // none, unless a test puts one in
   std::function<void(std::uint16_t, std::uint32_t)> on_out;
 };
 

@@ -4,6 +4,7 @@
 #pragma once
 
 #include "devices/cpu/x86/x86_common.h"
+#include "devices/cpu/x87/x87.h"
 #include "emu/state_archive.h"
 
 #include <array>
@@ -50,7 +51,10 @@ struct X86Page {
 //   X86Page page(std::uint32_t address);           // memory that can be used without asking; see flush_pages()
 //   void instruction_start(std::uint16_t cs, std::uint32_t ip, bool interrupt);
 //   void shutdown();                               // a fault while handling a double fault: the machine resets the CPU
-//   void processor_extension_error();              // an x87 exception with CR0.NE clear: IRQ 13 on an AT
+//   X87* coprocessor();                            // or null; without this function there is none
+//   void processor_extension_error();              // an x87 exception, where the machine turns it into an interrupt of
+//                                                  // its own: IRQ 13 on an AT. Otherwise, and on an 80486 with CR0.NE
+//                                                  // set, it is exception 16 at the next ESC or WAIT.
 //
 // Inside them cycles() is the time the instruction began, plus what the bus has taken since, so a machine can bring its
 // other chips up to it there.
@@ -129,6 +133,8 @@ public:
   [[nodiscard]] bool shut_down() const { return shut_down_; }
 
   [[nodiscard]] std::uint32_t ip() const { return eip_; }
+  // For a coprocessor with a clock of its own: `ours` clocks of the CPU are `its` clocks there.
+  void set_coprocessor_clock(int ours, int its) { coprocessor_ratio_ = ours * 256 / its; }
   void set_ip(std::uint32_t value) {
     eip_ = value;
     queued_ = 0;
@@ -501,6 +507,8 @@ private:
   template <class T>
   void load_far_pointer(int segment);
   void execute_escape(std::uint8_t opcode);
+  [[nodiscard]] X87* find_coprocessor();
+  void transfer_coprocessor_operand(X87::Buffer& buffer, int bytes, bool store);
   void wait_for_fpu();
   template <class T>
   void compare_exchange();
@@ -629,6 +637,8 @@ private:
   std::int32_t data_clocks_ = 0; // of this instruction's own bus cycles
   std::uint64_t instruction_start_ = 0;
   std::uint8_t code_wait_states_ = 0;
+  std::uint64_t coprocessor_ready_ = 0; // when it has done its instruction
+  int coprocessor_ratio_ = 1 << 8;      // its clocks in ours, times 256
   // The 80386's front end (see x86_core_timing.inl). Times are values of cycles_; dwords are linear addresses / 4.
   std::uint64_t bus_time_ = 0;                 // when the prefetcher's last bus cycle ended
   std::uint64_t decode_time_ = 0;              // when the last component was decoded

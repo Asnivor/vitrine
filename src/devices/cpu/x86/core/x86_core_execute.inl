@@ -534,6 +534,12 @@ void X86Core<Link, kModel>::execute(std::uint8_t opcode) {
     return;
   }
   case 0x9B:
+    if constexpr (kProtected) {
+      if ((cr0_ & (kCr0Monitor | kCr0TaskSwitched)) == (kCr0Monitor | kCr0TaskSwitched)) {
+        raise(kNoExtension);
+        return;
+      }
+    }
     wait_for_fpu();
     return;
   case 0x9C:
@@ -1372,16 +1378,63 @@ void X86Core<Link, kModel>::string_instruction(std::uint8_t opcode) {
 // ---- the coprocessor ----
 
 template <class Link, X86Model kModel>
+X87* X86Core<Link, kModel>::find_coprocessor() {
+  if constexpr (requires { link_.coprocessor(); }) {
+    return link_.coprocessor();
+  } else {
+    return nullptr;
+  }
+}
+
+// WAIT, and what every ESC but the "no wait" ones begins with.
+template <class Link, X86Model kModel>
 void X86Core<Link, kModel>::wait_for_fpu() {
+  const X87* coprocessor = find_coprocessor();
+  if (coprocessor == nullptr) {
+    return;
+  }
+  if (coprocessor_ready_ > cycles_) {
+    cycles_ = coprocessor_ready_;
+  }
   if constexpr (kProtected) {
-    if ((cr0_ & (kCr0Monitor | kCr0TaskSwitched)) == (kCr0Monitor | kCr0TaskSwitched)) {
-      raise(kNoExtension);
+    constexpr bool kOwnInterrupt = requires { link_.processor_extension_error(); };
+    if (coprocessor->error() && (k486 ? (cr0_ & kCr0NumericError) != 0 || !kOwnInterrupt : !kOwnInterrupt)) {
+      raise(kExtensionError);
     }
   }
 }
 
+// By dwords or words, as the bus does. Stores nothing once there has been a fault.
 template <class Link, X86Model kModel>
-void X86Core<Link, kModel>::execute_escape(std::uint8_t) {
+void X86Core<Link, kModel>::transfer_coprocessor_operand(X87::Buffer& buffer, int bytes, bool store) {
+  using Unit = std::conditional_t<k32, std::uint32_t, std::uint16_t>;
+  const auto move = [&]<class T>(T, int at) {
+    const std::uint32_t offset = (ea_offset_ + static_cast<std::uint32_t>(at)) & address_mask();
+    const auto first = static_cast<std::size_t>(at);
+    if (store) {
+      T value = 0;
+      for (std::size_t i = 0; i < sizeof(T); ++i) {
+        value = static_cast<T>(value | static_cast<T>(buffer[first + i]) << (8 * i));
+      }
+      write<T>(ea_segment_, offset, value);
+    } else {
+      const T value = read<T>(ea_segment_, offset);
+      for (std::size_t i = 0; i < sizeof(T); ++i) {
+        buffer[first + i] = static_cast<std::uint8_t>(value >> (8 * i));
+      }
+    }
+  };
+  int at = 0;
+  for (; at + static_cast<int>(sizeof(Unit)) <= bytes && !faulted_; at += static_cast<int>(sizeof(Unit))) {
+    move(Unit{}, at);
+  }
+  if (at < bytes && !faulted_) {
+    move(std::uint16_t{}, at);
+  }
+}
+
+template <class Link, X86Model kModel>
+void X86Core<Link, kModel>::execute_escape(std::uint8_t opcode) {
   decode_modrm();
   if constexpr (kProtected) {
     if ((cr0_ & (kCr0Emulate | kCr0TaskSwitched)) != 0) {
@@ -1389,9 +1442,61 @@ void X86Core<Link, kModel>::execute_escape(std::uint8_t) {
       return;
     }
   }
-  // Without a coprocessor nothing answers, but the operand's address is still checked.
+  X87* coprocessor = find_coprocessor();
+  if (coprocessor == nullptr) {
+    // Nothing answers, but the operand's address is still checked.
+    if (!rm_is_register()) {
+      static_cast<void>(read<std::uint16_t>(ea_segment_, ea_offset_));
+    }
+    return;
+  }
+  if (!X87::without_wait(opcode, modrm_)) {
+    wait_for_fpu();
+  }
+  if (faulted_) {
+    return;
+  }
+
+  X87::Buffer buffer{};
+  const X87::Operand operand = X87::operand(opcode, modrm_, operand32_);
+  X87::Pointers pointers;
+  pointers.code_selector = segments_[kCs].selector;
+  pointers.code_offset = saved_ip_;
+  pointers.code_linear = segments_[kCs].base + saved_ip_;
   if (!rm_is_register()) {
-    static_cast<void>(read<std::uint16_t>(ea_segment_, ea_offset_));
+    pointers.data_selector = segments_[ea_segment_].selector;
+    pointers.data_offset = ea_offset_;
+    pointers.data_linear = segments_[ea_segment_].base + ea_offset_;
+  }
+  if (operand.bytes != 0 && !operand.store) {
+    transfer_coprocessor_operand(buffer, operand.bytes, false);
+    if (faulted_) {
+      return;
+    }
+  }
+  const X87 before = *coprocessor;
+  const bool stores = coprocessor->execute(opcode, modrm_, buffer, pointers, {protected_mode(), operand32_});
+  if (stores) {
+    transfer_coprocessor_operand(buffer, operand.bytes, true);
+    if (faulted_) {
+      *coprocessor = before; // to be done again
+      return;
+    }
+  }
+  if (opcode == 0xDF && modrm_ == 0xE0 && !k186) {
+    set_reg<std::uint16_t>(kAx, coprocessor->status_word());
+  }
+  if constexpr (requires { link_.processor_extension_error(); }) {
+    if (coprocessor->error() && !before.error() && !(k486 && (cr0_ & kCr0NumericError) != 0)) {
+      link_.processor_extension_error();
+    }
+  }
+  // The CPU goes on while the coprocessor works, unless it waits for the result.
+  const int clocks = coprocessor->clocks() * coprocessor_ratio_ / 256;
+  if (operand.store) {
+    charge(clocks);
+  } else {
+    coprocessor_ready_ = cycles_ + static_cast<std::uint64_t>(clocks);
   }
 }
 

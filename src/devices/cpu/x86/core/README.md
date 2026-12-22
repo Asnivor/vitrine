@@ -31,7 +31,8 @@ by the clock, it works an instruction at a time.
 
 - The 80486's cache isn't modelled: it always hits.
 - The 80386's undefined flags after products, quotients and BSF/BSR aren't its own.
-- No coprocessor yet: ESC and WAIT raise #NM as CR0 says, and otherwise do nothing.
+- The 80286's exception 9, for a coprocessor operand that runs over its segment's end, is the ordinary #GP or #SS.
+- An 80486 with CR0.NE clear doesn't stop at the next x87 instruction until the machine's interrupt comes.
 
 Written for Vitrine from Intel's manuals and the SingleStepTests recordings. The signed division follows the suite's own
 reference (MIT, see `x86_core_alu.inl` and THIRD-PARTY-NOTICES.md).
