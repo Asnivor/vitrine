@@ -200,6 +200,7 @@ body {
   .machines { padding-left: 20dp; padding-right: 14dp; }
   .chosen { flex-basis: 340dp; }
   .chosen-scroll, .chosen-actions { padding-left: 18dp; padding-right: 18dp; }
+  .find-hint { font-size: 14dp; top: 13dp; }
 }
 
 /* A search box (the firmware page's) */
