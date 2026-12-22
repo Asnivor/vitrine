@@ -32,6 +32,9 @@ public:
   // as they were recorded where there is anything, else zero, and are never to be taken for good.
   virtual bool read(std::uint64_t offset, std::span<std::uint8_t> out) const = 0;
 
+  // Where the byte at `offset` is in the disk this one is a part or another order of. Sectors stay whole: the 128 bytes
+  // from a multiple of 128 are together there too.
+  [[nodiscard]] virtual std::uint64_t where(std::uint64_t offset) const { return offset; }
   // Conveniences: `count` bytes, and little- and big-endian numbers (0 where nothing can be read).
   [[nodiscard]] std::vector<std::uint8_t> bytes(std::uint64_t offset, std::size_t count) const;
 };
@@ -76,6 +79,7 @@ public:
       : whole_(std::move(whole)), side_(side), track_(track_bytes) {}
   [[nodiscard]] std::uint64_t size() const override;
   bool read(std::uint64_t offset, std::span<std::uint8_t> out) const override;
+  [[nodiscard]] std::uint64_t where(std::uint64_t offset) const override;
 
 private:
   std::shared_ptr<const Source> whole_;
@@ -90,6 +94,7 @@ public:
   explicit AppleOrderSource(std::shared_ptr<const Source> whole) : whole_(std::move(whole)) {}
   [[nodiscard]] std::uint64_t size() const override { return whole_->size(); }
   bool read(std::uint64_t offset, std::span<std::uint8_t> out) const override;
+  [[nodiscard]] std::uint64_t where(std::uint64_t offset) const override;
 
 private:
   std::shared_ptr<const Source> whole_;
@@ -102,6 +107,7 @@ public:
       : whole_(std::move(whole)), offset_(offset), size_(size) {}
   [[nodiscard]] std::uint64_t size() const override { return size_; }
   bool read(std::uint64_t offset, std::span<std::uint8_t> out) const override;
+  [[nodiscard]] std::uint64_t where(std::uint64_t offset) const override;
 
 private:
   std::shared_ptr<const Source> whole_;

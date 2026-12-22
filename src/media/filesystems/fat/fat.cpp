@@ -2,11 +2,13 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "media/filesystems/filing_system.h"
+#include "media/volume/edit_source.h"
 
 #include <algorithm>
 #include <array>
 #include <format>
 #include <set>
+#include <stdexcept>
 #include <string_view>
 
 // The FAT filing system, 12, 16 and 32 bits: MS-DOS, the MSX, the Atari ST, the PC-98 and the rest. From Microsoft's
@@ -244,7 +246,281 @@ public:
     return data;
   }
 
+  [[nodiscard]] bool can_change() const override { return true; }
+
+  std::string add(EditSource& disk, const FileEntry* folder, const NewFile& file) const override {
+    const auto name = new_name(folder, file.name);
+    const auto clusters = allocate(disk, (file.bytes.size() + l_.cluster - 1) / l_.cluster);
+    for (std::size_t i = 0; i < clusters.size(); ++i) {
+      std::vector<std::uint8_t> x(l_.cluster);
+      const auto from = i * l_.cluster;
+      std::copy_n(file.bytes.begin() + static_cast<std::ptrdiff_t>(from),
+                  std::min<std::size_t>(l_.cluster, file.bytes.size() - from), x.begin());
+      disk.write(*source_, place(clusters[i]), x);
+    }
+    put_entry(disk, folder, name, 0x20, clusters.empty() ? 0 : clusters[0],
+              static_cast<std::uint32_t>(file.bytes.size()), file.date);
+    return shown(name);
+  }
+
+  std::string make_folder(EditSource& disk, const FileEntry* folder, std::string_view wanted) const override {
+    const auto name = new_name(folder, wanted);
+    const auto cluster = allocate(disk, 1)[0];
+    disk.write(*source_, place(cluster), std::vector<std::uint8_t>(l_.cluster));
+    Name dot{};
+    dot.fill(' ');
+    dot[0] = '.';
+    disk.write(*source_, place(cluster), entry(dot, 0x10, cluster, 0, {}));
+    dot[1] = '.';
+    const auto above = folder != nullptr ? static_cast<std::uint32_t>(folder->where) : 0;
+    disk.write(*source_, place(cluster) + 32, entry(dot, 0x10, above, 0, {}));
+    put_entry(disk, folder, name, 0x10, cluster, 0, {});
+    return shown(name);
+  }
+
+  void remove(EditSource& disk, const FileEntry* folder, const FileEntry& file) const override {
+    const auto slot = find_entry(folder, file);
+    for (auto at = slot.first_long; at <= slot.own; ++at) {
+      disk.write(*source_, slot.places[at], std::array<std::uint8_t, 1>{0xE5});
+    }
+    std::set<std::uint32_t> seen;
+    for (auto c = static_cast<std::uint32_t>(file.where); c >= 2 && c < l_.clusters + 2 && seen.insert(c).second;) {
+      const auto after = next(c);
+      set_next(disk, c, 0);
+      c = after;
+    }
+    forget_free(disk);
+  }
+
+  std::string rename(EditSource& disk, const FileEntry* folder, const FileEntry& file,
+                     std::string_view wanted) const override {
+    const auto slot = find_entry(folder, file);
+    if (wanted == file.name) {
+      return file.name;
+    }
+    const auto name = new_name(folder, wanted);
+    for (auto at = slot.first_long; at < slot.own; ++at) { // the long name goes: it would be wrong
+      disk.write(*source_, slot.places[at], std::array<std::uint8_t, 1>{0xE5});
+    }
+    disk.write(*source_, slot.places[slot.own], name);
+    disk.write(*source_, slot.places[slot.own] + 12, std::array<std::uint8_t, 1>{0}); // not in small letters
+    return shown(name);
+  }
+
 private:
+  using Name = std::array<std::uint8_t, 11>;
+  struct Slot {
+    std::vector<std::uint64_t> places; // of the folder's entries
+    std::size_t first_long = 0, own = 0;
+  };
+
+  [[nodiscard]] std::uint64_t place(std::uint32_t cluster) const { return l_.data + (cluster - 2ull) * l_.cluster; }
+  // Where each entry of a folder is.
+  [[nodiscard]] std::vector<std::uint64_t> places(const FileEntry* folder) const {
+    std::vector<std::uint64_t> out;
+    if (folder == nullptr && l_.bits != 32) {
+      for (std::uint32_t i = 0; i < l_.root_entries; ++i) {
+        out.push_back(l_.root + i * 32ull);
+      }
+      return out;
+    }
+    std::set<std::uint32_t> seen;
+    for (auto c = folder != nullptr ? static_cast<std::uint32_t>(folder->where) : l_.root_cluster;
+         c >= 2 && c < l_.clusters + 2 && seen.insert(c).second; c = next(c)) {
+      for (std::uint32_t i = 0; i < l_.cluster; i += 32) {
+        out.push_back(place(c) + i);
+      }
+    }
+    return out;
+  }
+  // A name in eight letters and three that nothing in the folder has.
+  [[nodiscard]] Name new_name(const FileEntry* folder, std::string_view wanted) const {
+    const auto [stem, extension] = split_name(wanted);
+    constexpr std::string_view kForbidden = ".\"/\\[]:|<>+=;,*?";
+    auto base = upper(plain_letters(stem, kForbidden)), end = upper(plain_letters(extension, kForbidden));
+    if (base.empty()) {
+      throw std::runtime_error("a file needs a name");
+    }
+    end.resize(std::min<std::size_t>(end.size(), 3));
+    const bool cut = base.size() > 8;
+    std::set<std::string> there;
+    const auto pack = [&](const std::string& b) {
+      Name n{};
+      n.fill(' ');
+      std::ranges::copy(b, n.begin());
+      std::ranges::copy(end, n.begin() + 8);
+      return n;
+    };
+    for (const auto at : places(folder)) {
+      const auto e = source_->bytes(at, 32);
+      if (e[0] == 0) {
+        break;
+      }
+      if (e[0] != 0xE5 && (e[11] & 0x3F) != 0x0F) {
+        there.emplace(e.begin(), e.begin() + 11);
+      }
+    }
+    const auto is_there = [&](const Name& n) { return there.contains(std::string(n.begin(), n.end())); };
+    if (!cut) {
+      const auto n = pack(base);
+      if (is_there(n)) {
+        throw std::runtime_error("there is a file called \"" + shown(n) + "\" on it already");
+      }
+      return n;
+    }
+    for (int i = 1; i < 1000; ++i) { // as Windows shortens a name
+      const auto tail = "~" + std::to_string(i);
+      const auto n = pack(base.substr(0, 8 - tail.size()) + tail);
+      if (!is_there(n)) {
+        return n;
+      }
+    }
+    throw std::runtime_error("the folder has too many names like that");
+  }
+  [[nodiscard]] static std::array<std::uint8_t, 32> n_entry(const Name& name) {
+    std::array<std::uint8_t, 32> e{};
+    std::ranges::copy(name, e.begin());
+    return e;
+  }
+  [[nodiscard]] static std::string shown(const Name& name) { return short_name(n_entry(name)); }
+  static void put16(std::span<std::uint8_t> d, std::size_t at, std::uint32_t v) {
+    d[at] = static_cast<std::uint8_t>(v);
+    d[at + 1] = static_cast<std::uint8_t>(v >> 8);
+  }
+  [[nodiscard]] static std::array<std::uint8_t, 32>
+  entry(const Name& name, std::uint8_t attributes, std::uint32_t cluster, std::uint32_t size, std::string_view date) {
+    auto e = n_entry(name);
+    e[11] = attributes;
+    std::uint32_t day = 1 << 5 | 1, time = 0; // the first of 1980
+    if (date.size() >= 19) {
+      const auto n = [&](std::size_t at, std::size_t count) {
+        std::uint32_t v = 0;
+        for (const char c : date.substr(at, count)) {
+          v = v * 10 + static_cast<std::uint32_t>(c >= '0' && c <= '9' ? c - '0' : 0);
+        }
+        return v;
+      };
+      if (n(0, 4) >= 1980 && n(0, 4) < 2108) {
+        day = (n(0, 4) - 1980) << 9 | n(5, 2) << 5 | n(8, 2);
+        time = n(11, 2) << 11 | n(14, 2) << 5 | n(17, 2) / 2;
+      }
+    }
+    put16(e, 22, time);
+    put16(e, 24, day);
+    put16(e, 26, cluster & 0xFFFF);
+    put16(e, 20, cluster >> 16);
+    put16(e, 28, size & 0xFFFF);
+    put16(e, 30, size >> 16);
+    return e;
+  }
+  void put_entry(EditSource& disk, const FileEntry* folder, const Name& name, std::uint8_t attributes,
+                 std::uint32_t cluster, std::uint32_t size, std::string_view date) const {
+    const auto e = entry(name, attributes, cluster, size, date);
+    const auto all = places(folder);
+    for (std::size_t i = 0; i < all.size(); ++i) {
+      const auto first = source_->bytes(all[i], 1)[0];
+      if (first != 0 && first != 0xE5) {
+        continue;
+      }
+      disk.write(*source_, all[i], e);
+      if (first == 0 && i + 1 < all.size()) { // the end moves on, and what is after it may never have been cleared
+        disk.write(*source_, all[i + 1], std::array<std::uint8_t, 1>{0});
+      }
+      return;
+    }
+    if (folder == nullptr && l_.bits != 32) {
+      throw std::runtime_error("the disk's top folder is full");
+    }
+    // another cluster for the folder
+    auto last = folder != nullptr ? static_cast<std::uint32_t>(folder->where) : l_.root_cluster;
+    for (std::set<std::uint32_t> seen; next(last) < l_.clusters + 2 && seen.insert(last).second;) {
+      last = next(last);
+    }
+    const auto more = allocate(disk, 1)[0];
+    disk.write(*source_, place(more), std::vector<std::uint8_t>(l_.cluster));
+    disk.write(*source_, place(more), e);
+    set_next(disk, last, more);
+  }
+  [[nodiscard]] Slot find_entry(const FileEntry* folder, const FileEntry& file) const {
+    Slot slot{places(folder)};
+    std::optional<std::size_t> first_long;
+    std::u16string long_name;
+    for (std::size_t i = 0; i < slot.places.size(); ++i) {
+      const auto e = source_->bytes(slot.places[i], 32);
+      if (e[0] == 0) {
+        break;
+      }
+      if (e[0] == 0xE5) {
+        first_long.reset();
+        continue;
+      }
+      if ((e[11] & 0x3F) == 0x0F) {
+        first_long = first_long && (e[0] & 0x40) == 0 ? *first_long : i;
+        continue;
+      }
+      // the same start and size, and the same name, long or short
+      const bool own = (e[11] & 0x08) == 0 && e[0] != '.' && first_cluster(e) == file.where &&
+                       (file.folder || le32(e, 28) == file.size) && (first_long || short_name(e) == file.name);
+      if (own) {
+        slot.own = i;
+        slot.first_long = first_long.value_or(i);
+        return slot;
+      }
+      first_long.reset();
+    }
+    throw std::runtime_error("\"" + file.name + "\" isn't there");
+  }
+  // Takes free clusters and chains them.
+  [[nodiscard]] std::vector<std::uint32_t> allocate(EditSource& disk, std::size_t count) const {
+    std::vector<std::uint32_t> out;
+    for (std::uint32_t c = 2; c < l_.clusters + 2 && out.size() < count; ++c) {
+      if (next(c) == 0) {
+        out.push_back(c);
+      }
+    }
+    if (out.size() < count) {
+      throw std::runtime_error("there isn't enough room on the disk");
+    }
+    for (std::size_t i = 0; i < out.size(); ++i) {
+      set_next(disk, out[i], i + 1 < out.size() ? out[i + 1] : 0x0FFFFFFF);
+    }
+    forget_free(disk);
+    return out;
+  }
+  // In every copy of the table.
+  void set_next(EditSource& disk, std::uint32_t cluster, std::uint32_t value) const {
+    const auto copies = std::max<std::uint64_t>(1, (l_.root - l_.fat) / l_.fat_bytes);
+    for (std::uint64_t n = 0; n < copies; ++n) {
+      const auto fat = l_.fat + n * l_.fat_bytes;
+      if (l_.bits == 12) {
+        const auto at = fat + cluster + cluster / 2;
+        const auto old = le16(source_->bytes(at, 2), 0);
+        const auto v = (cluster & 1) != 0 ? (old & 0xF) | (value & 0xFFF) << 4 : (old & 0xF000) | (value & 0xFFF);
+        disk.write(*source_, at, std::array{static_cast<std::uint8_t>(v), static_cast<std::uint8_t>(v >> 8)});
+      } else if (l_.bits == 16) {
+        disk.write(*source_, fat + cluster * 2ull,
+                   std::array{static_cast<std::uint8_t>(value), static_cast<std::uint8_t>(value >> 8)});
+      } else {
+        const auto at = fat + cluster * 4ull;
+        const auto v = (le32(source_->bytes(at, 4), 0) & 0xF0000000) | (value & 0x0FFFFFFF);
+        disk.write(*source_, at,
+                   std::array{static_cast<std::uint8_t>(v), static_cast<std::uint8_t>(v >> 8),
+                              static_cast<std::uint8_t>(v >> 16), static_cast<std::uint8_t>(v >> 24)});
+      }
+    }
+  }
+  // FAT32 keeps a count of free clusters aside: "unknown" makes the system count them again.
+  void forget_free(EditSource& disk) const {
+    if (l_.bits != 32) {
+      return;
+    }
+    const auto at = std::uint64_t{le16(source_->bytes(48, 2), 0)} * l_.sector;
+    if (at != 0 && le32(source_->bytes(at, 4), 0) == 0x41615252) {
+      constexpr std::array<std::uint8_t, 8> kUnknown = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+      disk.write(*source_, at + 488, kUnknown);
+    }
+  }
+
   [[nodiscard]] std::uint32_t first_cluster(std::span<const std::uint8_t> e) const {
     return le16(e, 26) | (l_.bits == 32 ? le16(e, 20) << 16 : 0);
   }

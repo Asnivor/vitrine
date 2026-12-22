@@ -5,6 +5,8 @@
 
 #include <chrono>
 #include <format>
+#include <optional>
+#include <stdexcept>
 #include <string_view>
 
 namespace vitrine::media {
@@ -43,6 +45,23 @@ std::string amiga_date(std::uint32_t days, std::uint32_t minutes, std::uint32_t 
   return std::format("{:04}-{:02}-{:02} {:02}:{:02}:{:02}", static_cast<int>(d.year()),
                      static_cast<unsigned>(d.month()), static_cast<unsigned>(d.day()), minutes / 60, minutes % 60,
                      ticks / 50);
+}
+
+std::array<std::uint32_t, 3> amiga_time(std::string_view date) {
+  const auto n = [&](std::size_t at, std::size_t count) {
+    int v = 0;
+    for (const char c : date.substr(at, count)) {
+      v = v * 10 + (c >= '0' && c <= '9' ? c - '0' : 0);
+    }
+    return v;
+  };
+  if (date.size() < 19 || n(0, 4) < 1978) {
+    return {};
+  }
+  const std::chrono::sys_days day{std::chrono::year{n(0, 4)} / n(5, 2) / n(8, 2)};
+  const auto days = (day - std::chrono::sys_days{std::chrono::January / 1 / 1978}).count();
+  return {static_cast<std::uint32_t>(days), static_cast<std::uint32_t>(n(11, 2) * 60 + n(14, 2)),
+          static_cast<std::uint32_t>(n(17, 2) * 50)};
 }
 
 } // namespace vitrine::media

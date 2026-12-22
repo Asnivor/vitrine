@@ -49,7 +49,7 @@ bool natural_less(std::string_view a, std::string_view b) {
     ++i;
     ++j;
   }
-  return a.size() - i < b.size() - j;  // the shorter (a prefix of the other) first
+  return a.size() - i < b.size() - j; // the shorter (a prefix of the other) first
 }
 
 void order_media(std::vector<MediaFile>& files) {
@@ -85,7 +85,7 @@ MediaSetResult load_media_set(Session& session, std::size_t slot, std::span<cons
   }
   order_media(files);
   if (!bay->slots()[slot].queues) {
-    files.resize(1);  // a snapshot is applied, not queued: one is all it can take
+    files.resize(1); // a snapshot is applied, not queued: one is all it can take
   }
 
   // what is queued already, by SHA-1 of the file each entry came from
@@ -94,7 +94,7 @@ MediaSetResult load_media_set(Session& session, std::size_t slot, std::span<cons
     queued.push_back(source < session.media().size() ? session.media()[source].sha1 : std::string());
   }
   std::set<std::string> seen;
-  std::optional<std::size_t> first_index;  // the queue entry of the first medium in order
+  std::optional<std::size_t> first_index; // the queue entry of the first medium in order
   for (std::size_t i = 0; i < files.size(); ++i) {
     auto& f = files[i];
     std::string sha1;
@@ -109,7 +109,7 @@ MediaSetResult load_media_set(Session& session, std::size_t slot, std::span<cons
       sha1 = sha1_hex(std::as_bytes(std::span(f.data)));
     }
     if (!seen.insert(sha1).second) {
-      continue;  // the same medium twice in the set
+      continue; // the same medium twice in the set
     }
     if (const auto it = std::ranges::find(queued, sha1); it != queued.end()) {
       ++result.already;
@@ -134,7 +134,7 @@ MediaSetResult load_media_set(Session& session, std::size_t slot, std::span<cons
     }
     ++result.added;
     const auto now = session.queue_sources(slot);
-    queued.resize(now.size(), sha1);  // the entries this file gave (a double-sided disk gives two)
+    queued.resize(now.size(), sha1); // the entries this file gave (a double-sided disk gives two)
   }
   // the first in order goes in, even if it was queued already
   if (!add_only && first_index && bay->current(slot) != first_index) {

@@ -6,6 +6,8 @@
 add_library(vitrine_media STATIC
   convert/convert.cpp
   create/blank.cpp
+  edit/edit.cpp
+  edit/edit.h
   filesystems/acorn_dfs/acorn_dfs.cpp
   filesystems/amiga_dos/amiga_dos.cpp
   filesystems/amiga_dos/amiga_text.cpp
@@ -28,6 +30,7 @@ add_library(vitrine_media STATIC
   medium/medium.h
   registry/formats.cpp
   registry/formats.h
+  volume/edit_source.h
   volume/source.cpp
   volume/source.h)
 add_library(vitrine::media ALIAS vitrine_media)

@@ -2,10 +2,15 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "media/filesystems/filing_system.h"
+#include "media/volume/edit_source.h"
 
 #include <algorithm>
 #include <array>
+#include <cstdlib>
+#include <map>
+#include <optional>
 #include <set>
+#include <stdexcept>
 #include <string_view>
 
 // Commodore DOS on the 1541's, 1571's, 1581's, 8050's and 8250's disks, from the drives' user's guides: a disk is
@@ -63,6 +68,37 @@ std::string petscii(std::span<const std::uint8_t> text) {
       out += kHex[c & 15];
       out += '}';
     }
+  }
+  return out;
+}
+
+// A name as the drive has it: letters are the unshifted ones, shown as capitals, unless `exact`, when small letters are
+// the shifted ones as petscii() gives them.
+std::vector<std::uint8_t> to_petscii(std::string_view name, bool exact) {
+  std::vector<std::uint8_t> out;
+  for (std::size_t i = 0; i < name.size() && out.size() < 16; ++i) {
+    const auto c = static_cast<std::uint8_t>(name[i]);
+    const auto rest = name.substr(i);
+    const auto hex = [](char x) { return x >= '0' && x <= '9' ? x - '0' : x >= 'A' && x <= 'F' ? x - 'A' + 10 : -1; };
+    if (rest.size() >= 4 && c == '{' && rest[3] == '}' && hex(rest[1]) >= 0 && hex(rest[2]) >= 0) {
+      out.push_back(static_cast<std::uint8_t>(hex(rest[1]) * 16 + hex(rest[2])));
+      i += 3;
+    } else if (rest.starts_with("\xC2\xA3")) {
+      out.push_back(0x5C);
+      ++i;
+    } else if (rest.starts_with("\xE2\x86\x91") || rest.starts_with("\xE2\x86\x90")) {
+      out.push_back(rest[2] == '\x91' ? 0x5E : 0x5F);
+      i += 2;
+    } else if (c >= 'a' && c <= 'z') {
+      out.push_back(static_cast<std::uint8_t>(exact ? c - 'a' + 0xC1 : c - 32));
+    } else if (c >= 0x80 && c < 0xC0) {
+      continue; // the rest of a letter the machine doesn't have
+    } else {
+      out.push_back(c >= 0x20 && c <= 0x5D && c != ',' && c != ':' && c != '"' && c != '*' && c != '?' ? c : '-');
+    }
+  }
+  if (out.empty()) {
+    throw std::runtime_error("a file needs a name");
   }
   return out;
 }
@@ -181,7 +217,281 @@ public:
     return data;
   }
 
+  [[nodiscard]] bool can_change() const override { return true; }
+
+  std::string add(EditSource& disk, const FileEntry* /*folder*/, const NewFile& file) const override {
+    auto wanted = file.name;
+    std::uint8_t type = file.kind == "SEQ" ? 1 : file.kind == "USR" ? 3 : 2;
+    if (file.kind == "REL") {
+      throw std::runtime_error("a relative file can't be added");
+    }
+    if (file.kind.empty()) {
+      const auto [stem, extension] = split_name(wanted);
+      const auto e = upper(extension);
+      if (e == "PRG" || e == "SEQ" || e == "USR") {
+        type = e == "SEQ" ? 1 : e == "USR" ? 3 : 2;
+        wanted = stem;
+      }
+    }
+    const auto name = to_petscii(wanted, !file.kind.empty());
+    require_new(name);
+    auto maps = load_maps();
+    std::vector<std::pair<int, int>> chain;
+    const auto blocks = std::max<std::size_t>(1, (file.bytes.size() + 253) / 254);
+    while (chain.size() < blocks) {
+      chain.push_back(chain.empty() ? take_first(maps) : take_next(maps, chain.back()));
+    }
+    for (std::size_t i = 0; i < blocks; ++i) {
+      std::array<std::uint8_t, kSector> x{};
+      const auto from = i * 254;
+      const auto count = std::min<std::size_t>(254, file.bytes.size() - from);
+      const bool last = i + 1 == blocks;
+      x[0] = static_cast<std::uint8_t>(last ? 0 : chain[i + 1].first);
+      x[1] = static_cast<std::uint8_t>(last ? count + 1 : static_cast<std::size_t>(chain[i + 1].second));
+      std::copy_n(file.bytes.begin() + static_cast<std::ptrdiff_t>(from), count, x.begin() + 2);
+      put(disk, chain[i], 0, x);
+    }
+    const auto slot = free_slot(disk, maps);
+    std::array<std::uint8_t, 30> e{};
+    e[0] = 0x80 | type;
+    e[1] = static_cast<std::uint8_t>(chain[0].first);
+    e[2] = static_cast<std::uint8_t>(chain[0].second);
+    std::fill_n(e.begin() + 3, 16, std::uint8_t{0xA0});
+    std::ranges::copy(name, e.begin() + 3);
+    e[28] = static_cast<std::uint8_t>(blocks & 0xFF);
+    e[29] = static_cast<std::uint8_t>(blocks >> 8);
+    put(disk, slot.first, slot.second + 2, e);
+    save_maps(disk, maps);
+    return petscii(name);
+  }
+
+  void remove(EditSource& disk, const FileEntry* /*folder*/, const FileEntry& file) const override {
+    const auto [at, offset] = find_slot(file);
+    const auto e = source_->bytes(static_cast<std::uint64_t>(index(at.first, at.second)) * kSector + offset, 32);
+    auto maps = load_maps();
+    const auto free = [&](int track, int s) {
+      if (auto it = maps.find(track); it != maps.end() && s < static_cast<int>(it->second.size())) {
+        it->second[static_cast<std::size_t>(s)] = true;
+      }
+    };
+    if (file.kind == "CBM") {
+      auto first = index(e[3], e[4]);
+      for (int t = e[3], s = e[4]; first >= 0 && first < index(e[3], e[4]) + static_cast<std::int64_t>(file.more);
+           ++first) {
+        free(t, s);
+        if (index(t, ++s) < 0) {
+          ++t;
+          s = 0;
+        }
+      }
+    } else {
+      for (const std::size_t start : {3, 21}) { // the file; a relative one's side sectors
+        if (start == 21 && file.kind != "REL") {
+          break;
+        }
+        std::set<std::int64_t> seen;
+        for (int t = e[start], s = e[start + 1]; t != 0 && index(t, s) >= 0 && seen.insert(index(t, s)).second;) {
+          free(t, s);
+          const auto x = sector(t, s);
+          t = x ? (*x)[0] : 0;
+          s = x ? (*x)[1] : 0;
+        }
+      }
+    }
+    put(disk, at, offset + 2, std::array<std::uint8_t, 1>{0});
+    save_maps(disk, maps);
+  }
+
+  std::string rename(EditSource& disk, const FileEntry* /*folder*/, const FileEntry& file,
+                     std::string_view name) const override {
+    const auto wanted = to_petscii(name, false);
+    if (petscii(wanted) == file.name) {
+      return file.name;
+    }
+    require_new(wanted);
+    const auto [at, offset] = find_slot(file);
+    std::array<std::uint8_t, 16> padded{};
+    padded.fill(0xA0);
+    std::ranges::copy(wanted, padded.begin());
+    put(disk, at, offset + 5, padded);
+    return petscii(wanted);
+  }
+
 private:
+  using Place = std::pair<int, int>;             // a track and a sector
+  using Maps = std::map<int, std::vector<bool>>; // by track: which sectors are free; the directory's own among them
+  struct Entry {
+    Place map;            // the sector it is in
+    std::size_t count_at; // the byte with how many are free
+    Place bits;
+    std::size_t bits_at;
+  };
+
+  // Where a track's part of the map of free sectors is.
+  [[nodiscard]] std::optional<Entry> map_of(int track) const {
+    const auto n = static_cast<std::size_t>(track - 1);
+    if (drive_.name == "1581") {
+      const Place at{40, track <= 40 ? 1 : 2};
+      return Entry{at, 16 + n % 40 * 6, at, 17 + n % 40 * 6};
+    }
+    if (drive_.tracks == 77) {
+      const Place at{38, static_cast<int>(n / 50) * 3};
+      return Entry{at, 6 + n % 50 * 5, at, 7 + n % 50 * 5};
+    }
+    if (track <= 35) {
+      return Entry{{18, 0}, 4 * n + 4, {18, 0}, 4 * n + 5};
+    }
+    if (drive_.sides == 2) {
+      return Entry{{18, 0}, 0xDD + n - 35, {53, 0}, 3 * (n - 35)};
+    }
+    return std::nullopt; // the 1541's DOS knows nothing of tracks 36 on
+  }
+  [[nodiscard]] int sectors_on(int track) const {
+    int n = 0;
+    while (index(track, n) >= 0) {
+      ++n;
+    }
+    return n;
+  }
+  [[nodiscard]] Maps load_maps() const {
+    Maps maps;
+    for (int t = 1; t <= drive_.tracks * drive_.sides; ++t) {
+      if (const auto m = map_of(t)) {
+        const auto x = sector(m->bits.first, m->bits.second);
+        auto& free = maps[t];
+        for (int s = 0; s < sectors_on(t); ++s) {
+          const auto n = static_cast<std::size_t>(s);
+          free.push_back(x && ((*x)[m->bits_at + n / 8] >> (n % 8) & 1) != 0);
+        }
+      }
+    }
+    return maps;
+  }
+  void save_maps(EditSource& disk, const Maps& maps) const {
+    for (const auto& [t, free] : maps) {
+      const auto m = *map_of(t);
+      std::vector<std::uint8_t> bits((free.size() + 7) / 8);
+      for (std::size_t s = 0; s < free.size(); ++s) {
+        bits[s / 8] = static_cast<std::uint8_t>(bits[s / 8] | (free[s] ? 1 << (s % 8) : 0));
+      }
+      put(disk, m.bits, m.bits_at, bits);
+      put(disk, m.map, m.count_at, std::array{static_cast<std::uint8_t>(std::ranges::count(free, true))});
+    }
+  }
+  [[nodiscard]] bool reserved(int track) const {
+    return track == drive_.directory_track || (drive_.tracks == 77 && track == 38) ||
+           (drive_.sides == 2 && track == drive_.directory_track + drive_.tracks && drive_.tracks == 35);
+  }
+  [[nodiscard]] int interleave() const { return drive_.name == "1581" ? 1 : drive_.name == "1571" ? 6 : 10; }
+  // As the drive does it: near the directory first, and outwards from there.
+  Place take_first(Maps& maps) const {
+    std::vector<int> order;
+    for (const auto& [t, free] : maps) {
+      if (!reserved(t)) {
+        order.push_back(t);
+      }
+    }
+    std::ranges::stable_sort(order, {}, [&](int t) {
+      const int side = (t - 1) / drive_.tracks, on_side = (t - 1) % drive_.tracks + 1;
+      return side * 1000 + std::abs(on_side - drive_.directory_track);
+    });
+    for (const int t : order) {
+      if (const auto s = std::ranges::find(maps[t], true); s != maps[t].end()) {
+        *s = false;
+        return {t, static_cast<int>(s - maps[t].begin())};
+      }
+    }
+    throw std::runtime_error("there isn't enough room on the disk");
+  }
+  Place take_next(Maps& maps, Place from) const {
+    auto& free = maps[from.first];
+    for (std::size_t i = 0; i < free.size(); ++i) {
+      const auto s = (static_cast<std::size_t>(from.second + interleave()) + i) % free.size();
+      if (free[s]) {
+        free[s] = false;
+        return {from.first, static_cast<int>(s)};
+      }
+    }
+    return take_first(maps);
+  }
+  void put(EditSource& disk, Place at, std::size_t offset, std::span<const std::uint8_t> bytes) const {
+    const auto n = index(at.first, at.second);
+    if (n < 0) {
+      throw std::runtime_error("the disk's directory leads off it");
+    }
+    disk.write(*source_, static_cast<std::uint64_t>(n) * kSector + offset, bytes);
+  }
+  template <typename F>
+  void walk_slots(F&& each) const {
+    Place at{drive_.directory_track, drive_.first_entry_sector};
+    std::set<std::int64_t> seen;
+    while (at.first != 0 && seen.insert(index(at.first, at.second)).second) {
+      const auto x = sector(at.first, at.second);
+      if (!x) {
+        return;
+      }
+      for (std::size_t i = 0; i < 8; ++i) {
+        if (!each(at, i * 32, std::span(*x).subspan(i * 32, 32))) {
+          return;
+        }
+      }
+      at = {(*x)[0], (*x)[1]};
+    }
+  }
+  [[nodiscard]] std::pair<Place, std::size_t> find_slot(const FileEntry& file) const {
+    std::optional<std::pair<Place, std::size_t>> found;
+    walk_slots([&](Place at, std::size_t offset, std::span<const std::uint8_t> e) {
+      if (e[2] != 0 && petscii(e.subspan(5, 16)) == file.name &&
+          (static_cast<std::uint64_t>(e[3]) << 8 | e[4]) == file.where) {
+        found = {at, offset};
+      }
+      return !found;
+    });
+    if (!found) {
+      throw std::runtime_error("\"" + file.name + "\" isn't on it");
+    }
+    return *found;
+  }
+  void require_new(std::span<const std::uint8_t> name) const {
+    const auto shown = petscii(name);
+    walk_slots([&](Place, std::size_t, std::span<const std::uint8_t> e) {
+      if (e[2] != 0 && petscii(e.subspan(5, 16)) == shown) {
+        throw std::runtime_error("there is a file called \"" + shown + "\" on it already");
+      }
+      return true;
+    });
+  }
+  // A place in the directory, which grows by a sector if it is full.
+  std::pair<Place, std::size_t> free_slot(EditSource& disk, Maps& maps) const {
+    std::optional<std::pair<Place, std::size_t>> found;
+    Place last{};
+    walk_slots([&](Place at, std::size_t offset, std::span<const std::uint8_t> e) {
+      last = at;
+      if (e[2] == 0) {
+        found = {at, offset};
+      }
+      return !found;
+    });
+    if (found) {
+      return *found;
+    }
+    auto& free = maps[drive_.directory_track];
+    const int step = drive_.name == "1581" ? 1 : 3;
+    for (std::size_t i = 0; i < free.size(); ++i) {
+      const auto s = (static_cast<std::size_t>(last.second + step) + i) % free.size();
+      if (free[s]) {
+        free[s] = false;
+        const Place fresh{drive_.directory_track, static_cast<int>(s)};
+        std::array<std::uint8_t, kSector> x{};
+        x[1] = 0xFF;
+        put(disk, fresh, 0, x);
+        put(disk, last, 0, std::array{static_cast<std::uint8_t>(fresh.first), static_cast<std::uint8_t>(fresh.second)});
+        return {fresh, 0};
+      }
+    }
+    throw std::runtime_error("the disk's directory is full");
+  }
+
   // A sector's place on the disk, or -1.
   [[nodiscard]] std::int64_t index(int track, int s) const {
     if (track < 1 || track > drive_.tracks * drive_.sides || s < 0) {

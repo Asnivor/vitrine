@@ -6,6 +6,7 @@
 #include "host/state/codec.h"
 
 #include <algorithm>
+#include <chrono>
 #include <format>
 #include <fstream>
 #include <iterator>
@@ -128,6 +129,68 @@ void save_new_file(const fs::path& given, std::span<const std::uint8_t> data) {
   out.write(reinterpret_cast<const char*>(data.data()), static_cast<std::streamsize>(data.size()));
   if (!out.flush()) {
     throw std::runtime_error("can't write " + shown(given));
+  }
+}
+
+int add_from_disk(media::ImageEdit& edit, std::size_t volume, const std::string& folder, const fs::path& given) {
+  const auto path = long_path(given);
+  if (fs::is_directory(path)) {
+    const auto name = edit.make_folder(volume, folder, shown(path.filename()));
+    int count = 0;
+    std::vector<fs::path> inside;
+    for (const auto& e : fs::directory_iterator(path)) {
+      inside.push_back(e.path());
+    }
+    std::ranges::sort(inside);
+    for (const auto& p : inside) {
+      count += add_from_disk(edit, volume, folder.empty() ? name : folder + "/" + name, p);
+    }
+    return count;
+  }
+  constexpr std::uintmax_t kLargest = 64u << 20;
+  std::error_code none;
+  if (fs::file_size(path, none) > kLargest || none) {
+    throw std::runtime_error(none ? "can't read " + shown(given) : shown(path.filename()) + " is too large for a disk");
+  }
+  std::ifstream in(path, std::ios::binary);
+  std::vector<char> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  if (in.bad() || !in.is_open()) {
+    throw std::runtime_error("can't read " + shown(given));
+  }
+  media::NewFile file;
+  file.name = shown(path.filename());
+  file.bytes.assign(bytes.begin(), bytes.end());
+  const auto time = fs::last_write_time(path, none);
+  if (!none) {
+    const auto system = std::chrono::clock_cast<std::chrono::system_clock>(time);
+    file.date = std::format("{:%Y-%m-%d %H:%M:%S}", std::chrono::floor<std::chrono::seconds>(system));
+  }
+  (void)edit.add(volume, folder, file);
+  return 1;
+}
+
+void save_over(const fs::path& given, std::span<const std::uint8_t> before, std::span<const std::uint8_t> after) {
+  const auto path = long_path(given);
+  {
+    std::ifstream in(path, std::ios::binary);
+    std::vector<char> now((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    if (!std::ranges::equal(now, before, {}, [](char c) { return static_cast<std::uint8_t>(c); })) {
+      throw std::runtime_error("the image is in an archive, or has changed since it was opened: save it as a new one");
+    }
+  }
+  auto fresh = path, kept = path;
+  fresh += ".new";
+  kept += ".bak";
+  std::error_code none;
+  fs::remove(fresh, none);
+  save_new_file(fresh, after);
+  if (!fs::exists(fs::symlink_status(kept))) {
+    fs::copy_file(path, kept);
+  }
+  fs::rename(fresh, path, none);
+  if (none) {
+    fs::remove(fresh, none);
+    throw std::runtime_error("can't write " + shown(given) + ": is it open somewhere else?");
   }
 }
 

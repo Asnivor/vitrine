@@ -2,12 +2,15 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "media/filesystems/filing_system.h"
+#include "media/volume/edit_source.h"
 
 #include <algorithm>
 #include <array>
 #include <format>
 #include <map>
 #include <numeric>
+#include <optional>
+#include <stdexcept>
 
 // CP/M's filing system as Amstrad's machines have it: the CPC's data and system formats (told by their sector numbers),
 // and the PCW's and Spectrum +3's, whose first sector describes the disk (the +3 manual's "disk specification"). A disk
@@ -188,7 +191,132 @@ public:
     return data;
   }
 
+  [[nodiscard]] bool can_change() const override { return true; }
+
+  std::string add(EditSource& disk, const FileEntry* /*folder*/, const NewFile& file) const override {
+    const auto name = new_name(file.name);
+    std::vector<bool> used(s_.blocks);
+    std::fill_n(used.begin(), std::min(s_.directory, s_.blocks), true);
+    for (const auto& [key, extents] : files_) {
+      for (const auto& e : extents) {
+        for (const auto b : blocks_of(e)) {
+          used[b] = true;
+        }
+      }
+    }
+    std::vector<std::uint32_t> blocks;
+    const auto need = (file.bytes.size() + s_.block - 1) / s_.block;
+    for (std::uint32_t b = 0; b < s_.blocks && blocks.size() < need; ++b) {
+      if (!used[b]) {
+        blocks.push_back(b);
+      }
+    }
+    if (blocks.size() < need) {
+      throw std::runtime_error("there isn't enough room on the disk");
+    }
+    for (std::size_t i = 0; i < need; ++i) {
+      std::vector<std::uint8_t> x(s_.block, 0x1A); // the end of a text
+      const auto from = i * s_.block;
+      std::copy_n(file.bytes.begin() + static_cast<std::ptrdiff_t>(from),
+                  std::min<std::size_t>(s_.block, file.bytes.size() - from), x.begin());
+      disk.write(*source_, s_.start + std::uint64_t{blocks[i]} * s_.block, x);
+    }
+    const auto records = static_cast<std::uint32_t>((file.bytes.size() + 127) / 128);
+    const std::size_t in_entry = wide_ ? 8 : 16;
+    std::size_t place = 0;
+    for (std::size_t first = 0; first == 0 || first < need; first += in_entry) {
+      Entry e{};
+      std::ranges::copy(name, e.begin() + 1);
+      const auto count = std::min(in_entry, need - first);
+      const auto end =
+          std::min<std::uint32_t>(records, static_cast<std::uint32_t>((first + in_entry) * s_.block / 128));
+      const auto extent = end == 0 ? 0 : (end - 1) / 128; // the last 16K that this entry has any of
+      e[12] = static_cast<std::uint8_t>(extent & 31);
+      e[14] = static_cast<std::uint8_t>(extent >> 5);
+      e[15] = static_cast<std::uint8_t>(end - extent * 128);
+      for (std::size_t i = 0; i < count; ++i) {
+        const auto b = blocks[first + i];
+        e[16 + i * (wide_ ? 2 : 1)] = static_cast<std::uint8_t>(b);
+        if (wide_) {
+          e[17 + i * 2] = static_cast<std::uint8_t>(b >> 8);
+        }
+      }
+      while (place < slots() && source_->bytes(slot(place), 1)[0] != 0xE5) {
+        ++place;
+      }
+      if (place == slots()) {
+        throw std::runtime_error("the disk's directory is full");
+      }
+      disk.write(*source_, slot(place), e);
+    }
+    return shown(name);
+  }
+
+  void remove(EditSource& disk, const FileEntry* /*folder*/, const FileEntry& file) const override {
+    each_entry(file, [&](std::uint64_t at) { disk.write(*source_, at, std::array<std::uint8_t, 1>{0xE5}); });
+  }
+
+  std::string rename(EditSource& disk, const FileEntry* /*folder*/, const FileEntry& file,
+                     std::string_view wanted) const override {
+    if (wanted == file.name) {
+      return file.name;
+    }
+    const auto name = new_name(wanted);
+    each_entry(file, [&](std::uint64_t at) {
+      auto kept = source_->bytes(at + 1, 11);
+      for (std::size_t i = 0; i < 11; ++i) {
+        kept[i] = static_cast<std::uint8_t>((kept[i] & 0x80) | name[i]); // the top bits are its attributes
+      }
+      disk.write(*source_, at + 1, kept);
+    });
+    return shown(name);
+  }
+
 private:
+  using Name = std::array<std::uint8_t, 11>;
+
+  [[nodiscard]] std::size_t slots() const { return std::size_t{s_.directory} * s_.block / 32; }
+  [[nodiscard]] std::uint64_t slot(std::size_t n) const { return s_.start + n * 32; }
+  [[nodiscard]] static std::string shown(const Name& name) {
+    std::string stem(name.begin(), name.begin() + 8), extension(name.begin() + 8, name.end());
+    stem.erase(stem.find_last_not_of(' ') + 1);
+    extension.erase(extension.find_last_not_of(' ') + 1);
+    return extension.empty() ? stem : stem + "." + extension;
+  }
+  [[nodiscard]] Name new_name(std::string_view wanted) const {
+    constexpr std::string_view kForbidden = ".<>,;:=?*[]()/|\\!&%";
+    const auto [stem, extension] = split_name(wanted);
+    const auto base = upper(plain_letters(stem, kForbidden)), end = upper(plain_letters(extension, kForbidden));
+    if (base.empty()) {
+      throw std::runtime_error("a file needs a name");
+    }
+    Name name{};
+    name.fill(' ');
+    std::copy_n(base.begin(), std::min<std::size_t>(base.size(), 8), name.begin());
+    std::copy_n(end.begin(), std::min<std::size_t>(end.size(), 3), name.begin() + 8);
+    if (files_.contains(std::string(1, '\0') + std::string(name.begin(), name.end()))) {
+      throw std::runtime_error("there is a file called \"" + shown(name) + "\" on it already");
+    }
+    return name;
+  }
+  // Where each directory entry of a file is.
+  template <typename F>
+  void each_entry(const FileEntry& file, F&& each) const {
+    if (file.where >= files_.size()) {
+      throw std::runtime_error("\"" + file.name + "\" isn't on it");
+    }
+    const auto& key = std::next(files_.begin(), static_cast<std::ptrdiff_t>(file.where))->first;
+    for (std::size_t n = 0; n < slots(); ++n) {
+      const auto e = source_->bytes(slot(n), 12);
+      bool own = e[0] == static_cast<std::uint8_t>(key[0]);
+      for (std::size_t c = 1; c < 12; ++c) {
+        own = own && (e[c] & 0x7F) == key[c];
+      }
+      if (own) {
+        each(slot(n));
+      }
+    }
+  }
   using Entry = std::array<std::uint8_t, 32>;
 
   // An entry's 16K extent, counting from the file's start.

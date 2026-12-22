@@ -2,11 +2,15 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "media/filesystems/filing_system.h"
+#include "media/volume/edit_source.h"
 
 #include <algorithm>
 #include <array>
+#include <cstdio>
 #include <format>
+#include <optional>
 #include <set>
+#include <stdexcept>
 
 // Apple DOS 3.3: 35 or more tracks of 16 sectors of 256 bytes, a table of contents and the catalogue on track 17, and
 // for each file a list of its sectors. From Beneath Apple DOS (Worth and Lechner).
@@ -141,7 +145,199 @@ public:
     return data;
   }
 
+  [[nodiscard]] bool can_change() const override { return true; }
+
+  std::string add(EditSource& disk, const FileEntry* /*folder*/, const NewFile& file) const override {
+    std::string_view wanted = file.name;
+    const auto extension = upper(split_name(wanted).second);
+    // the types whose length is known to the byte say it before their contents
+    unsigned address = 0x2000;
+    int type = file.kind == "text" || (file.kind.empty() && (extension == "TXT" || extension == "TEXT")) ? 0
+               : file.kind == "Integer BASIC"                                                            ? 1
+               : file.kind == "Applesoft BASIC"                                                          ? 2
+                                                                                                         : 4;
+    if (file.kind.empty() && (extension == "BIN" || type == 0)) {
+      wanted.remove_suffix(extension.size() + 1);
+    }
+    (void)std::sscanf(file.kind.c_str(), "binary A$%X", &address);
+    const auto name = new_name(wanted, {});
+    std::vector<std::uint8_t> bytes;
+    if (type != 0) {
+      if (file.bytes.size() > 65535) {
+        throw std::runtime_error("it is too large for a file of this machine's");
+      }
+      const auto length = static_cast<unsigned>(file.bytes.size());
+      if (type == 4) {
+        bytes = {static_cast<std::uint8_t>(address), static_cast<std::uint8_t>(address >> 8)};
+      }
+      bytes.push_back(static_cast<std::uint8_t>(length));
+      bytes.push_back(static_cast<std::uint8_t>(length >> 8));
+    }
+    bytes.insert(bytes.end(), file.bytes.begin(), file.bytes.end());
+
+    auto vtoc = vtoc_;
+    const auto data = std::max<std::size_t>(1, (bytes.size() + 255) / 256), lists = (data + 121) / 122;
+    std::vector<Place> places, listed;
+    for (std::size_t i = 0; i < lists; ++i) {
+      listed.push_back(take(vtoc));
+    }
+    for (std::size_t i = 0; i < data; ++i) {
+      places.push_back(take(vtoc));
+      std::array<std::uint8_t, 256> s{};
+      std::copy_n(bytes.begin() + static_cast<std::ptrdiff_t>(i * 256),
+                  std::min<std::size_t>(256, bytes.size() - i * 256), s.begin());
+      disk.write(*source_, place(places[i][0], places[i][1]), s);
+    }
+    for (std::size_t i = 0; i < lists; ++i) {
+      std::array<std::uint8_t, 256> s{};
+      if (i + 1 < lists) {
+        s[1] = listed[i + 1][0];
+        s[2] = listed[i + 1][1];
+      }
+      s[5] = static_cast<std::uint8_t>(i * 122);
+      s[6] = static_cast<std::uint8_t>(i * 122 >> 8);
+      for (std::size_t n = 0; n < 122 && i * 122 + n < data; ++n) {
+        s[0x0C + n * 2] = places[i * 122 + n][0];
+        s[0x0D + n * 2] = places[i * 122 + n][1];
+      }
+      disk.write(*source_, place(listed[i][0], listed[i][1]), s);
+    }
+    std::array<std::uint8_t, 35> e{};
+    e[0] = listed[0][0];
+    e[1] = listed[0][1];
+    e[2] = static_cast<std::uint8_t>(type);
+    std::ranges::copy(name, e.begin() + 3);
+    e[33] = static_cast<std::uint8_t>(data + lists);
+    e[34] = static_cast<std::uint8_t>((data + lists) >> 8);
+    bool put = false;
+    each_entry([&](std::uint64_t at, std::span<const std::uint8_t> old) {
+      if (old[0] == 0 || old[0] == 0xFF) {
+        disk.write(*source_, at, e);
+        put = true;
+      }
+      return !put;
+    });
+    if (!put) {
+      throw std::runtime_error("the disk's catalogue is full");
+    }
+    disk.write(*source_, place(17, 0), vtoc);
+    return shown(name);
+  }
+
+  void remove(EditSource& disk, const FileEntry* /*folder*/, const FileEntry& file) const override {
+    auto vtoc = vtoc_;
+    const auto free = [&](std::uint64_t track, std::uint64_t number) {
+      if (track != 0 && valid(track, number)) {
+        auto& b = vtoc[0x38 + 4 * static_cast<std::size_t>(track) + (number < 8 ? 1 : 0)];
+        b = static_cast<std::uint8_t>(b | 1 << (number % 8));
+      }
+    };
+    std::set<std::uint64_t> seen;
+    for (auto t = file.where >> 8, n = file.where & 0xFF; t != 0 && valid(t, n) && seen.insert(t * 16 + n).second;) {
+      const auto list = sector(t, n);
+      free(t, n);
+      for (std::size_t i = 0x0C; i < 256; i += 2) {
+        free(list[i], list[i + 1]);
+      }
+      t = list[1];
+      n = list[2];
+    }
+    const auto at = find(file);
+    // as DOS does, which keeps the track in the name's last letter for those who want it back
+    disk.write(*source_, at + 0x20, std::array{static_cast<std::uint8_t>(file.where >> 8)});
+    disk.write(*source_, at, std::array<std::uint8_t, 1>{0xFF});
+    disk.write(*source_, place(17, 0), vtoc);
+  }
+
+  std::string rename(EditSource& disk, const FileEntry* /*folder*/, const FileEntry& file,
+                     std::string_view wanted) const override {
+    const auto name = new_name(wanted, file.name);
+    disk.write(*source_, find(file) + 3, name);
+    return shown(name);
+  }
+
 private:
+  using Name = std::array<std::uint8_t, 30>;
+  using Place = std::array<std::uint8_t, 2>; // a track and a sector
+
+  [[nodiscard]] static std::string shown(const Name& name) {
+    std::string s;
+    for (const auto c : name) {
+      s += static_cast<char>(c & 0x7F);
+    }
+    s.erase(s.find_last_not_of(' ') + 1);
+    return s;
+  }
+  // It starts with a letter and has no comma.
+  [[nodiscard]] Name new_name(std::string_view wanted, std::string_view but) const {
+    auto plain = upper(plain_letters(wanted, ","));
+    if (plain.empty()) {
+      throw std::runtime_error("a file needs a name");
+    }
+    if (plain[0] < 'A' || plain[0] > 'Z') {
+      plain.insert(0, "F");
+    }
+    Name name{};
+    name.fill(' ' | 0x80);
+    for (std::size_t i = 0; i < std::min<std::size_t>(plain.size(), 30); ++i) {
+      name[i] = static_cast<std::uint8_t>(plain[i] | 0x80);
+    }
+    for (const auto& f : list(nullptr)) {
+      if (f.name == shown(name) && f.name != but) {
+        throw std::runtime_error("there is a file called \"" + f.name + "\" on it already");
+      }
+    }
+    return name;
+  }
+  // A free sector, from the catalogue's track outwards.
+  [[nodiscard]] static Place take(std::vector<std::uint8_t>& vtoc) {
+    for (int away = 1; away < 50; ++away) {
+      for (const int track : {17 - away, 17 + away}) {
+        if (track < 1 || track >= vtoc[0x34]) {
+          continue;
+        }
+        for (int number = 15; number >= 0; --number) {
+          auto& b = vtoc[0x38 + 4 * static_cast<std::size_t>(track) + (number < 8 ? 1u : 0u)];
+          if ((b >> (number % 8) & 1) != 0) {
+            b = static_cast<std::uint8_t>(b & ~(1 << (number % 8)));
+            return {static_cast<std::uint8_t>(track), static_cast<std::uint8_t>(number)};
+          }
+        }
+      }
+    }
+    throw std::runtime_error("there isn't enough room on the disk");
+  }
+  // Each place for a file in the catalogue, until `each` says no more.
+  template <typename F>
+  void each_entry(F&& each) const {
+    std::set<int> seen;
+    for (int track = vtoc_[1], number = vtoc_[2];
+         track != 0 && valid(static_cast<std::uint64_t>(track), static_cast<std::uint64_t>(number)) &&
+         seen.insert(track * 16 + number).second;) {
+      const auto start = place(static_cast<std::uint64_t>(track), static_cast<std::uint64_t>(number));
+      const auto s = source_->bytes(start, 256);
+      for (std::size_t at = 0x0B; at + 35 <= 256; at += 35) {
+        if (!each(start + at, std::span(s).subspan(at, 35))) {
+          return;
+        }
+      }
+      track = s[1];
+      number = s[2];
+    }
+  }
+  [[nodiscard]] std::uint64_t find(const FileEntry& file) const {
+    std::optional<std::uint64_t> found;
+    each_entry([&](std::uint64_t at, std::span<const std::uint8_t> e) {
+      if (e[0] == file.where >> 8 && e[1] == (file.where & 0xFF)) {
+        found = at;
+      }
+      return !found;
+    });
+    if (!found) {
+      throw std::runtime_error("\"" + file.name + "\" isn't on it");
+    }
+    return *found;
+  }
   [[nodiscard]] bool valid(std::uint64_t track, std::uint64_t number) const {
     return track < std::max<std::uint64_t>(vtoc_[0x34], 18) && number < 16;
   }

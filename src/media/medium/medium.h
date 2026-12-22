@@ -42,6 +42,9 @@ struct Medium {
 // Finds out what it is and what is on it. Two formats whose size alone fits are told apart by which has files that make
 // sense. Throws nothing for a damaged file: see `problem`.
 [[nodiscard]] Medium open_medium(std::vector<std::uint8_t> data, std::string name);
+// The same image with its sectors read from another source, which has them in the same order.
+[[nodiscard]] Medium reopen(const Medium& like, std::shared_ptr<const Source> sectors);
+
 // A file on disk, a large one read as it is needed. Throws std::runtime_error if it can't be read.
 [[nodiscard]] Medium open_medium_file(const std::filesystem::path& path);
 

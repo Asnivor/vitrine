@@ -4,6 +4,7 @@
 #include "media/filesystems/filing_system.h"
 
 #include <algorithm>
+#include <stdexcept>
 
 namespace vitrine::media {
 
@@ -26,6 +27,48 @@ FileData read_run(const Source& source, std::uint64_t offset, std::uint64_t size
     }
   }
   return data;
+}
+
+std::string FilingSystem::add(EditSource&, const FileEntry*, const NewFile&) const {
+  throw std::runtime_error("the tool can't put files on this kind of disk yet");
+}
+
+std::string FilingSystem::make_folder(EditSource&, const FileEntry*, std::string_view) const {
+  throw std::runtime_error("this kind of disk has no folders the tool can make");
+}
+
+void FilingSystem::remove(EditSource&, const FileEntry*, const FileEntry&) const {
+  throw std::runtime_error("the tool can't delete files on this kind of disk yet");
+}
+
+std::string FilingSystem::rename(EditSource&, const FileEntry*, const FileEntry&, std::string_view) const {
+  throw std::runtime_error("the tool can't rename files on this kind of disk yet");
+}
+
+std::string upper(std::string_view text) {
+  std::string out(text);
+  std::ranges::transform(out, out.begin(), [](char c) { return c >= 'a' && c <= 'z' ? static_cast<char>(c - 32) : c; });
+  return out;
+}
+
+std::pair<std::string, std::string> split_name(std::string_view name) {
+  const auto dot = name.rfind('.');
+  if (dot == std::string_view::npos || dot == 0) {
+    return {std::string(name), {}};
+  }
+  return {std::string(name.substr(0, dot)), std::string(name.substr(dot + 1))};
+}
+
+std::string plain_letters(std::string_view name, std::string_view forbidden) {
+  std::string out;
+  for (const char c : name) {
+    const auto u = static_cast<unsigned char>(c);
+    if (u >= 0x80 && u < 0xC0) {
+      continue; // the rest of a letter that has already become one
+    }
+    out += u <= 0x20 || u >= 0x7F || forbidden.find(c) != std::string_view::npos ? '_' : c;
+  }
+  return out;
 }
 
 } // namespace vitrine::media

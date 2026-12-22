@@ -1,0 +1,384 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "media/edit/edit.h"
+
+#include "devices/storage/floppy/formats/atarist/st.h"
+
+#include <algorithm>
+#include <array>
+#include <format>
+#include <optional>
+#include <stdexcept>
+
+namespace vitrine::media {
+namespace {
+
+using Bytes = std::vector<std::uint8_t>;
+
+constexpr int kDeepest = 32;
+
+bool is_one_of(std::string_view id, std::initializer_list<std::string_view> ids) {
+  return std::ranges::find(ids, id) != ids.end();
+}
+
+// Puts changed sectors into a DSK or EDSK where they were.
+void patch_dsk(Bytes& image, const EditSource& disk, const FluxLayout& layout) {
+  const bool extended = std::equal(image.begin(), image.begin() + 8, "EXTENDED");
+  const int tracks = image[0x30], sides = image[0x31];
+  const auto size = static_cast<std::size_t>(layout.sector_size);
+  std::vector<bool> done(disk.changed().size());
+  std::size_t at = 0x100;
+  for (int t = 0; t < tracks * sides; ++t) {
+    const std::size_t length =
+        extended ? std::size_t{image.at(0x34 + static_cast<std::size_t>(t))} * 256 : le16(image, 0x32);
+    if (length < 0x100 || at + length > image.size()) {
+      at += length;
+      continue;
+    }
+    const auto track = std::span(image).subspan(at, length);
+    at += length;
+    std::size_t data = 0x100;
+    for (std::size_t s = 0; s < track[0x15] && 0x18 + s * 8 + 8 <= 0x100; ++s) {
+      const auto info = track.subspan(0x18 + s * 8, 8);
+      const std::size_t own = std::size_t{128} << (info[3] & 7);
+      const std::size_t stored = extended ? le16(info, 6) : std::size_t{128} << (track[0x14] & 7);
+      const int n = info[2] - layout.first_sector;
+      const auto place = data;
+      data += stored;
+      if (n < 0 || n >= layout.sectors || own != size || t / sides >= layout.cylinders || t % sides >= layout.sides) {
+        continue;
+      }
+      const auto from = static_cast<std::size_t>((t / sides * layout.sides + t % sides) * layout.sectors + n) * size;
+      bool any = false;
+      for (std::size_t u = from / EditSource::kUnit; u < (from + size) / EditSource::kUnit; ++u) {
+        any = any || (disk.changed()[u] && !done[u]);
+      }
+      if (!any) {
+        continue;
+      }
+      if (stored != size || (info[4] | info[5]) != 0 || place + size > track.size()) {
+        throw std::runtime_error("a sector that has to change is protected or damaged");
+      }
+      std::copy_n(disk.data().begin() + static_cast<std::ptrdiff_t>(from), size,
+                  track.begin() + static_cast<std::ptrdiff_t>(place));
+      std::fill_n(done.begin() + static_cast<std::ptrdiff_t>(from / EditSource::kUnit), size / EditSource::kUnit, true);
+    }
+  }
+  if (disk.changed() != done) {
+    for (std::size_t u = 0; u < done.size(); ++u) {
+      if (disk.changed()[u] && !done[u]) {
+        throw std::runtime_error("the image leaves out a sector that has to change");
+      }
+    }
+  }
+}
+
+} // namespace
+
+bool EditSource::read(std::uint64_t offset, std::span<std::uint8_t> out) const {
+  std::ranges::fill(out, std::uint8_t{0});
+  if (offset > data_.size()) {
+    return false;
+  }
+  const auto count = std::min<std::uint64_t>(out.size(), data_.size() - offset);
+  std::copy_n(data_.begin() + static_cast<std::ptrdiff_t>(offset), count, out.begin());
+  return count == out.size();
+}
+
+std::shared_ptr<EditSource> EditSource::copy() const {
+  auto other = std::make_shared<EditSource>(data_);
+  other->changed_ = changed_;
+  return other;
+}
+
+void EditSource::write(const Source& view, std::uint64_t offset, std::span<const std::uint8_t> bytes) {
+  while (!bytes.empty()) {
+    const auto count = static_cast<std::size_t>(std::min<std::uint64_t>(bytes.size(), kUnit - offset % kUnit));
+    const auto at = view.where(offset);
+    if (offset + count > view.size() || at + count > data_.size()) {
+      throw std::runtime_error("it would go past the end of the disk");
+    }
+    std::ranges::copy(bytes.first(count), data_.begin() + static_cast<std::ptrdiff_t>(at));
+    changed_[static_cast<std::size_t>(at / kUnit)] = true;
+    offset += count;
+    bytes = bytes.subspan(count);
+  }
+}
+
+ImageEdit::ImageEdit(const Medium& medium) {
+  const auto* f = medium.format();
+  if (f == nullptr || f->kind == Kind::Tape || medium.sectors == nullptr || medium.volumes.empty()) {
+    throw std::runtime_error("Vitrine can't change this kind of image yet");
+  }
+  if (medium.data == nullptr) {
+    throw std::runtime_error("it is too large to be changed here");
+  }
+  // those whose sectors can be put back where they were
+  if (is_one_of(f->id, {"hfe", "scp", "ipf", "ctraw", "udi", "fdi", "td0", "d88", "scl", "g64", "g71", "p64", "oric",
+                        "stx", "vdk", "iso", "chd", "cue", "nib"})) {
+    throw std::runtime_error("this format keeps a disk's recording, not its files: convert it to a plain one first");
+  }
+  original_ = Medium{medium.name, medium.size, medium.matches, medium.layout, medium.data, medium.sectors, {}, {}};
+  Bytes all(static_cast<std::size_t>(medium.sectors->size()));
+  if (!medium.sectors->read(0, all)) {
+    throw std::runtime_error("parts of it can't be read, so it can't be changed safely");
+  }
+  disk_ = std::make_shared<EditSource>(std::move(all));
+  medium_ = reopen(original_, disk_);
+}
+
+const FilingSystem& ImageEdit::files(std::size_t volume) const {
+  if (volume >= medium_.volumes.size() || medium_.volumes[volume].files == nullptr) {
+    throw std::runtime_error("Vitrine doesn't know how the files on it are kept");
+  }
+  return *medium_.volumes[volume].files;
+}
+
+bool ImageEdit::can_change(std::size_t volume) const {
+  return volume < medium_.volumes.size() && medium_.volumes[volume].files != nullptr &&
+         medium_.volumes[volume].files->can_change();
+}
+
+void ImageEdit::look(const FilingSystem& files, const FileEntry* folder, const std::string& path, int depth,
+                     Files& out) {
+  for (const auto& e : files.list(folder)) {
+    if (e.folder) {
+      out.emplace(path + e.name + "/", Known{});
+      if (depth < kDeepest) {
+        look(files, &e, path + e.name + "/", depth + 1, out);
+      }
+    } else {
+      out.emplace(path + e.name, Known{files.read(e).bytes});
+    }
+  }
+}
+
+template <typename F>
+void ImageEdit::change(F&& apply) {
+  const auto before = disk_->copy();
+  auto expected = expected_;
+  try {
+    apply();
+    medium_ = reopen(original_, disk_);
+    changed_ = true;
+  } catch (...) {
+    disk_ = before;
+    expected_ = std::move(expected);
+    medium_ = reopen(original_, disk_);
+    throw;
+  }
+}
+
+namespace {
+
+// A file or a folder, and the folder it is in, by the path the disk itself has for it.
+struct Found {
+  std::string path;
+  std::optional<FileEntry> folder;
+  FileEntry entry;
+};
+
+std::optional<Found> find(const FilingSystem& files, std::string_view path) {
+  std::string at;
+  std::optional<FileEntry> folder;
+  for (int depth = 0; depth < kDeepest; ++depth) {
+    std::optional<FileEntry> next;
+    for (const bool exact : {true, false}) { // a disk may tell capitals apart
+      for (const auto& e : files.list(folder ? &*folder : nullptr)) {
+        const auto same = [&](std::string_view a) { return exact ? a == e.name : upper(a) == upper(e.name); };
+        if (same(path)) { // the whole of it first: a name may hold a slash of its own
+          return Found{at + e.name, folder, e};
+        }
+        if (!next && e.folder && path.size() > e.name.size() && path[e.name.size()] == '/' &&
+            same(path.substr(0, e.name.size()))) {
+          next = e;
+        }
+      }
+    }
+    if (!next) {
+      return std::nullopt;
+    }
+    path.remove_prefix(next->name.size() + 1);
+    at += next->name + "/";
+    folder = std::move(next);
+  }
+  return std::nullopt;
+}
+
+// The folder, and its path as the start of a file's.
+std::pair<std::optional<FileEntry>, std::string> folder_at(const FilingSystem& files, std::string_view path) {
+  if (path.empty()) {
+    return {};
+  }
+  auto f = find(files, path);
+  if (!f || !f->entry.folder) {
+    throw std::runtime_error("there is no folder \"" + std::string(path) + "\" on it");
+  }
+  return {std::move(f->entry), f->path + "/"};
+}
+
+Found file_at(const FilingSystem& files, std::string_view path) {
+  auto f = find(files, path);
+  if (!f) {
+    throw std::runtime_error("\"" + std::string(path) + "\" isn't on it");
+  }
+  return std::move(*f);
+}
+
+} // namespace
+
+std::string ImageEdit::add(std::size_t volume, std::string_view folder, const NewFile& file) {
+  std::string name;
+  change([&] {
+    const auto& fs = files(volume);
+    if (!expected_.contains(volume)) {
+      look(fs, nullptr, "", 0, expected_[volume]);
+    }
+    const auto [in, path] = folder_at(fs, folder);
+    name = fs.add(*disk_, in ? &*in : nullptr, file);
+    expected_[volume].emplace(path + name, Known{file.bytes, true});
+  });
+  return name;
+}
+
+std::string ImageEdit::make_folder(std::size_t volume, std::string_view folder, std::string_view wanted) {
+  std::string name;
+  change([&] {
+    const auto& fs = files(volume);
+    if (!expected_.contains(volume)) {
+      look(fs, nullptr, "", 0, expected_[volume]);
+    }
+    const auto [in, path] = folder_at(fs, folder);
+    name = fs.make_folder(*disk_, in ? &*in : nullptr, wanted);
+    expected_[volume].emplace(path + name + "/", Known{});
+  });
+  return name;
+}
+
+void ImageEdit::remove(std::size_t volume, std::string_view path) {
+  change([&] {
+    const auto& fs = files(volume);
+    auto& expected = expected_[volume];
+    if (expected.empty()) {
+      look(fs, nullptr, "", 0, expected);
+    }
+    const auto [own, in, e] = file_at(fs, path);
+    if (e.folder && !fs.list(&e).empty()) {
+      throw std::runtime_error("the folder \"" + e.name + "\" isn't empty");
+    }
+    fs.remove(*disk_, in ? &*in : nullptr, e);
+    if (const auto it = expected.find(own + (e.folder ? "/" : "")); it != expected.end()) {
+      expected.erase(it);
+    }
+  });
+}
+
+std::string ImageEdit::rename(std::size_t volume, std::string_view path, std::string_view wanted) {
+  std::string name;
+  change([&] {
+    const auto& fs = files(volume);
+    auto& expected = expected_[volume];
+    if (expected.empty()) {
+      look(fs, nullptr, "", 0, expected);
+    }
+    const auto [from, in, e] = file_at(fs, path);
+    name = fs.rename(*disk_, in ? &*in : nullptr, e, wanted);
+    const auto to = from.substr(0, from.size() - e.name.size()) + name;
+    Files moved;
+    for (auto it = expected.begin(); it != expected.end();) {
+      const bool own = it->first == from || (e.folder && it->first.starts_with(from + "/"));
+      if (own && (e.folder || moved.empty())) {
+        moved.emplace(to + it->first.substr(from.size()), std::move(it->second));
+        it = expected.erase(it);
+      } else {
+        ++it;
+      }
+    }
+    expected.merge(moved);
+  });
+  return name;
+}
+
+std::vector<std::uint8_t> ImageEdit::put_back() const {
+  const std::string id(original_.format()->id);
+  Bytes out = *original_.data;
+  if (id == "dsk" || id == "edsk") {
+    patch_dsk(out, *disk_, *original_.layout);
+    return out;
+  }
+  if (id == "trd") { // an image may stop after its last used track
+    out.resize(std::max(out.size(), disk_->data().size()));
+    std::ranges::copy(disk_->data(), out.begin());
+    return out;
+  }
+  if (id == "msa") {
+    auto st = devices::load_st(disk_->data());
+    st.extension = "msa";
+    return devices::write_st(st);
+  }
+  const auto& changed = disk_->changed();
+  // an Atari 8-bit's image: a header, and three short sectors at the start
+  const std::size_t header = id == "atr" ? 16 : 0;
+  const bool short_start = (id == "atr" || id == "xfd") && disk_->data().size() != out.size() - header;
+  for (std::size_t u = 0; u < changed.size(); ++u) {
+    if (!changed[u]) {
+      continue;
+    }
+    const auto from = u * EditSource::kUnit;
+    const auto count = std::min(EditSource::kUnit, disk_->data().size() - from);
+    auto to = static_cast<std::size_t>(original_.sectors->where(from)) + header;
+    if (short_start) {
+      if (from < 768 && from % 256 >= 128) {
+        continue; // the half those sectors don't have
+      }
+      to = header + (from < 768 ? from / 2 : from - 384);
+    }
+    if (to + count > out.size()) {
+      throw std::runtime_error("the image is shorter than the disk");
+    }
+    std::copy_n(disk_->data().begin() + static_cast<std::ptrdiff_t>(from), count,
+                out.begin() + static_cast<std::ptrdiff_t>(to));
+  }
+  if (id == "dc42") { // its checksum: each word added, then the sum turned right by a bit
+    std::uint32_t sum = 0;
+    const auto size = be32(out, 64);
+    for (std::size_t i = 84; i + 1 < 84 + size && i + 1 < out.size(); i += 2) {
+      sum += static_cast<std::uint32_t>(out[i] << 8 | out[i + 1]);
+      sum = sum >> 1 | sum << 31;
+    }
+    for (std::size_t i = 0; i < 4; ++i) {
+      out[72 + i] = static_cast<std::uint8_t>(sum >> (24 - 8 * i));
+    }
+  }
+  return out;
+}
+
+std::vector<std::uint8_t> ImageEdit::image() const {
+  if (!changed_) {
+    return *original_.data;
+  }
+  auto out = put_back();
+  const auto again = open_medium(out, original_.name);
+  for (const auto& [volume, expected] : expected_) {
+    Files found;
+    if (volume < again.volumes.size() && again.volumes[volume].files != nullptr) {
+      look(*again.volumes[volume].files, nullptr, "", 0, found);
+    }
+    const auto same = [](const Files::value_type& a, const Files::value_type& b) {
+      // some machines know a file's length only to its last record or sector
+      const auto &x = a.second.bytes, &y = b.second.bytes;
+      return a.first == b.first && (x == y || (b.second.added && x.size() > y.size() && x.size() < y.size() + 256 &&
+                                               std::equal(y.begin(), y.end(), x.begin())));
+    };
+    if (!std::ranges::equal(found, expected, same)) {
+      const auto wrong = std::ranges::mismatch(found, expected, same).in2;
+      throw std::runtime_error(
+          std::format("the changed image didn't read back as it should ({}), so it is not to be used",
+                      wrong != expected.end() ? "\"" + wrong->first + "\"" : std::string("files too many")));
+    }
+  }
+  return out;
+}
+
+} // namespace vitrine::media

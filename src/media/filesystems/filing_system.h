@@ -11,6 +11,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace vitrine::media {
@@ -35,7 +36,17 @@ struct FileData {
   [[nodiscard]] bool whole() const { return bad.empty() && problem.empty(); }
 };
 
-// The files on a disk, read only. It never throws for what is on the disk: damage shows in FileData and problems().
+// A file to be put on a disk.
+struct NewFile {
+  std::string name; // as this computer has it, or as another disk had it
+  std::vector<std::uint8_t> bytes;
+  std::string kind; // as FileEntry's, from a disk of the same sort; empty: by its name
+  std::string date; // as FileEntry's, or empty
+};
+
+class EditSource;
+
+// The files on a disk. It never throws for what is on the disk: damage shows in FileData and problems().
 class FilingSystem {
 public:
   FilingSystem() = default;
@@ -49,7 +60,24 @@ public:
   // The files in `folder`, or at the top.
   [[nodiscard]] virtual std::vector<FileEntry> list(const FileEntry* folder = nullptr) const = 0;
   [[nodiscard]] virtual FileData read(const FileEntry& file) const = 0;
+
+  // Changing what is on it (media/edit): `disk` is the disk this reads, held in memory. Each throws std::runtime_error,
+  // with a reason for the user, for what the disk can't have; the disk may then be half changed, and is to be put back
+  // as it was. After any of them this object is out of date. `folder`: null for the top. The names given back are as
+  // the disk now has them.
+  [[nodiscard]] virtual bool can_change() const { return false; }
+  virtual std::string add(EditSource& disk, const FileEntry* folder, const NewFile& file) const;
+  virtual std::string make_folder(EditSource& disk, const FileEntry* folder, std::string_view name) const;
+  virtual void remove(EditSource& disk, const FileEntry* folder, const FileEntry& file) const;
+  virtual std::string rename(EditSource& disk, const FileEntry* folder, const FileEntry& file,
+                             std::string_view name) const;
 };
+
+// For names on machines with stricter ones: in capitals; in two at the last dot; and with '_' for spaces, for anything
+// that isn't ASCII and for `forbidden`.
+[[nodiscard]] std::string upper(std::string_view text);
+[[nodiscard]] std::pair<std::string, std::string> split_name(std::string_view name);
+[[nodiscard]] std::string plain_letters(std::string_view name, std::string_view forbidden);
 
 // A file that is one piece of the disk.
 [[nodiscard]] FileData read_run(const Source& source, std::uint64_t offset, std::uint64_t size);
@@ -74,7 +102,6 @@ open_apple_dos(std::shared_ptr<const Source> source); // sectors in either order
 [[nodiscard]] std::unique_ptr<FilingSystem> open_atari_dos(std::shared_ptr<const Source> source, std::size_t sector);
 // `layout`: the disk's sectors, when they are known; the CPC's formats go by their numbers.
 [[nodiscard]] std::unique_ptr<FilingSystem> open_cpm(std::shared_ptr<const Source> source, const FluxLayout& layout);
-
 
 // The files on a tape, from an image of the format of that id (registry/); null if it is a recording of sound, or none
 // of it can be read as bytes. May throw what the format's reader throws.

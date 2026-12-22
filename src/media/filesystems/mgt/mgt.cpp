@@ -2,11 +2,15 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "media/filesystems/filing_system.h"
+#include "media/volume/edit_source.h"
 
 #include <algorithm>
 #include <array>
+#include <cstdio>
 #include <format>
+#include <optional>
 #include <set>
+#include <stdexcept>
 
 // The filing system of Miles Gordon's disk interfaces, the DISCiPLE and +D, and of the SAM Coupé's SAMDOS and
 // MasterDOS: ten sectors of 512 bytes a track, a directory of 80 files on the first side's first four tracks, and each
@@ -112,7 +116,7 @@ public:
           f.kind += std::format(" LINE {}", le16(e, 218));
         }
       }
-      if (f.size + f.more > room || f.size == 0) {
+      if (f.size + f.more > room || (f.size == 0 && room > 510)) {
         f.size = room; // it doesn't say, or can't be right: all its sectors, whole
         f.more = 0;
       }
@@ -160,7 +164,140 @@ public:
     return data;
   }
 
+  [[nodiscard]] bool can_change() const override { return true; }
+
+  std::string add(EditSource& disk, const FileEntry* /*folder*/, const NewFile& file) const override {
+    const auto name = new_name(file.name, {});
+    const bool sam = this->name() == "SAM DOS";
+    std::size_t n = 0;
+    while (n < entries_.size() && (entries_[n][0] & 0x3F) != 0) {
+      ++n;
+    }
+    if (n == entries_.size()) {
+      throw std::runtime_error("the disk holds 80 files, and it has them");
+    }
+    if (file.bytes.size() > (sam ? 512u * 1024 : 65535u)) {
+      throw std::runtime_error("it is too large for a file of this machine's");
+    }
+    const auto length = static_cast<unsigned>(file.bytes.size());
+    unsigned start = 32768, line = 0xFFFF;
+    const bool basic = !sam && file.kind.starts_with("BASIC");
+    if (basic) {
+      start = 23755;
+      (void)std::sscanf(file.kind.c_str(), "BASIC LINE %u", &line);
+    } else if (!sam) {
+      (void)std::sscanf(file.kind.c_str(), "CODE %u", &start);
+    }
+    std::array<std::uint8_t, 256> e{};
+    e[0] = sam ? 19 : basic ? 1 : 4;
+    std::ranges::copy(name, e.begin() + 1);
+    std::vector<std::uint8_t> bytes(9); // the header before the contents
+    if (sam) {
+      bytes[0] = 19;
+      put16(bytes, 1, length & 0x3FFF);
+      put16(bytes, 3, 0x8000);
+      bytes[7] = static_cast<std::uint8_t>(length >> 14);
+      bytes[8] = 1; // from page 1: 32768
+      e[236] = 1;
+      put16(e, 237, 0x8000);
+      e[239] = bytes[7];
+      put16(e, 240, length & 0x3FFF);
+      e[242] = 0xFF; // it doesn't run by itself
+      put16(e, 243, 0xFFFF);
+    } else {
+      bytes[0] = basic ? 0 : 3;
+      put16(bytes, 1, length);
+      put16(bytes, 3, start);
+      put16(bytes, 5, basic ? length : 0xFFFF);
+      put16(bytes, 7, basic ? line : 0xFFFF);
+      std::ranges::copy(bytes, e.begin() + 211);
+    }
+    bytes.insert(bytes.end(), file.bytes.begin(), file.bytes.end());
+
+    std::vector<bool> used(1600);
+    for (const auto& other : entries_) {
+      for (std::size_t bit = 0; (other[0] & 0x3F) != 0 && bit < 195 * 8; ++bit) {
+        used[bit] = used[bit] || (other[15 + bit / 8] >> (bit % 8) & 1) != 0;
+      }
+    }
+    // tracks 4 on of the first side, then all of the second
+    const auto place = [&](std::size_t bit) {
+      const int track = static_cast<int>(bit / 10) + 4;
+      return std::pair{track < 80 ? track : track - 80 + 128, static_cast<int>(bit % 10) + 1};
+    };
+    std::vector<std::size_t> chain;
+    const auto need = (bytes.size() + 509) / 510;
+    for (std::size_t bit = 0; bit < 195 * 8 && chain.size() < need; ++bit) {
+      if (!used[bit] && valid(place(bit).first, 1)) {
+        chain.push_back(bit);
+        e[15 + bit / 8] = static_cast<std::uint8_t>(e[15 + bit / 8] | 1 << (bit % 8));
+      }
+    }
+    if (chain.size() < need) {
+      throw std::runtime_error("there isn't enough room on the disk");
+    }
+    e[11] = static_cast<std::uint8_t>(need >> 8);
+    e[12] = static_cast<std::uint8_t>(need);
+    e[13] = static_cast<std::uint8_t>(place(chain[0]).first);
+    e[14] = static_cast<std::uint8_t>(place(chain[0]).second);
+    for (std::size_t i = 0; i < need; ++i) {
+      std::array<std::uint8_t, 512> s{};
+      std::copy_n(bytes.begin() + static_cast<std::ptrdiff_t>(i * 510),
+                  std::min<std::size_t>(510, bytes.size() - i * 510), s.begin());
+      if (i + 1 < need) {
+        const auto [track, sector] = place(chain[i + 1]);
+        s[510] = static_cast<std::uint8_t>(track);
+        s[511] = static_cast<std::uint8_t>(sector);
+      }
+      const auto [track, sector] = place(chain[i]);
+      disk.write(*source_, at(track, sector), s);
+    }
+    disk.write(*source_, entry_at(n), e);
+    return shown(name);
+  }
+
+  void remove(EditSource& disk, const FileEntry* /*folder*/, const FileEntry& file) const override {
+    disk.write(*source_, entry_at(static_cast<std::size_t>(file.where)), std::array<std::uint8_t, 1>{0});
+  }
+
+  std::string rename(EditSource& disk, const FileEntry* /*folder*/, const FileEntry& file,
+                     std::string_view wanted) const override {
+    const auto name = new_name(wanted, file.name);
+    disk.write(*source_, entry_at(static_cast<std::size_t>(file.where)) + 1, name);
+    return shown(name);
+  }
+
 private:
+  using Name = std::array<std::uint8_t, 10>;
+
+  static void put16(std::span<std::uint8_t> d, std::size_t at, unsigned v) {
+    d[at] = static_cast<std::uint8_t>(v);
+    d[at + 1] = static_cast<std::uint8_t>(v >> 8);
+  }
+  [[nodiscard]] std::uint64_t entry_at(std::size_t n) const {
+    const auto i = static_cast<int>(n);
+    return at(i / 20, i / 2 % 10 + 1) + (n % 2) * 256u;
+  }
+  [[nodiscard]] static std::string shown(const Name& name) {
+    std::string s(name.begin(), name.end());
+    s.erase(s.find_last_not_of(' ') + 1);
+    return s;
+  }
+  [[nodiscard]] Name new_name(std::string_view wanted, std::string_view but) const {
+    const auto plain = plain_letters(wanted, "\"");
+    if (plain.empty()) {
+      throw std::runtime_error("a file needs a name");
+    }
+    Name name{};
+    name.fill(' ');
+    std::copy_n(plain.begin(), std::min<std::size_t>(plain.size(), 10), name.begin());
+    for (const auto& f : list(nullptr)) {
+      if (upper(f.name) == upper(shown(name)) && f.name != but) {
+        throw std::runtime_error("there is a file called \"" + f.name + "\" on it already");
+      }
+    }
+    return name;
+  }
   [[nodiscard]] bool valid(int track, int sector) const {
     return (track & 0x7F) < tracks_ && sector >= 1 && sector <= 10 && track != 0;
   }

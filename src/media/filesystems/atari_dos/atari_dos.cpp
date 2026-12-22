@@ -2,10 +2,14 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "media/filesystems/filing_system.h"
+#include "media/volume/edit_source.h"
 
 #include <algorithm>
+#include <array>
 #include <format>
+#include <optional>
 #include <set>
+#include <stdexcept>
 
 // Atari DOS 2, 2.5 and MyDOS, on an Atari 8-bit's disk: a directory of eight sectors from 361, and files whose every
 // sector ends with the number of the next. From the Atari DOS 2.0S source listing in Inside Atari DOS (Wilkinson) and
@@ -47,7 +51,7 @@ public:
         any = true;
       }
     }
-    return any;
+    return any || (map[0] == 2 && le16(map, 1) == le16(map, 3)); // a formatted one, with nothing on it yet
   }
 
   [[nodiscard]] std::string name() const override { return "Atari DOS 2"; }
@@ -112,7 +116,138 @@ public:
     return data;
   }
 
+  // MyDOS's larger maps of free sectors are another matter.
+  [[nodiscard]] bool can_change() const override { return sector(360)[0] <= 2 && le16(sector(360), 1) <= 1010; }
+
+  std::string add(EditSource& disk, const FileEntry* /*folder*/, const NewFile& file) const override {
+    const auto name = new_name(file.name);
+    int n = 0;
+    while (n < 64 && entry(kDirectory, n)[0] != 0 && (entry(kDirectory, n)[0] & 0x80) == 0) {
+      ++n;
+    }
+    if (n == 64) {
+      throw std::runtime_error("the disk holds 64 files, and it has them");
+    }
+    auto map = sector(360);
+    const std::size_t part = sector_ - 3;
+    const auto need = std::max<std::size_t>(1, (file.bytes.size() + part - 1) / part);
+    std::vector<unsigned> chain;
+    for (unsigned s = 1; s < 720 && chain.size() < need; ++s) {
+      if ((map[10 + s / 8] >> (7 - s % 8) & 1) != 0) {
+        map[10 + s / 8] = static_cast<std::uint8_t>(map[10 + s / 8] & ~(0x80 >> (s % 8)));
+        chain.push_back(s);
+      }
+    }
+    if (chain.size() < need) {
+      throw std::runtime_error("there isn't enough room on the disk");
+    }
+    for (std::size_t i = 0; i < need; ++i) {
+      std::vector<std::uint8_t> s(sector_);
+      const auto count = std::min(part, file.bytes.size() - i * part);
+      std::copy_n(file.bytes.begin() + static_cast<std::ptrdiff_t>(i * part), count, s.begin());
+      const auto next = i + 1 < need ? chain[i + 1] : 0;
+      s[sector_ - 3] = static_cast<std::uint8_t>(static_cast<unsigned>(n) << 2 | next >> 8);
+      s[sector_ - 2] = static_cast<std::uint8_t>(next);
+      s[sector_ - 1] = static_cast<std::uint8_t>(count);
+      disk.write(*source_, (chain[i] - 1ull) * sector_, s);
+    }
+    std::array<std::uint8_t, 16> e{};
+    e[0] = 0x42; // in use, and DOS 2's
+    e[1] = static_cast<std::uint8_t>(need);
+    e[2] = static_cast<std::uint8_t>(need >> 8);
+    e[3] = static_cast<std::uint8_t>(chain[0]);
+    e[4] = static_cast<std::uint8_t>(chain[0] >> 8);
+    std::ranges::copy(name, e.begin() + 5);
+    disk.write(*source_, entry_at(n), e);
+    save_map(disk, map, -static_cast<int>(need));
+    return shown(name);
+  }
+
+  void remove(EditSource& disk, const FileEntry* /*folder*/, const FileEntry& file) const override {
+    const auto n = find(file);
+    auto map = sector(360);
+    int freed = 0;
+    std::set<std::uint64_t> seen;
+    for (auto at = file.where; at != 0 && at <= count_ && seen.insert(at).second;) {
+      const auto s = sector(at);
+      const auto last = std::span(s).last(3);
+      if (file.more != kNoNumber && last[0] >> 2 != static_cast<int>(file.more)) {
+        break; // another file's
+      }
+      if (at >= 720) {
+        throw std::runtime_error(
+            "it reaches into the part of the disk only DOS 2.5 knows, which the tool can't change");
+      }
+      map[10 + at / 8] = static_cast<std::uint8_t>(map[10 + at / 8] | 0x80 >> (at % 8));
+      ++freed;
+      at = static_cast<std::uint64_t>(file.more == kNoNumber ? last[0] : last[0] & 3) << 8 | last[1];
+    }
+    disk.write(*source_, entry_at(n), std::array<std::uint8_t, 1>{0x80});
+    save_map(disk, map, freed);
+  }
+
+  std::string rename(EditSource& disk, const FileEntry* /*folder*/, const FileEntry& file,
+                     std::string_view wanted) const override {
+    if (wanted == file.name) {
+      return file.name;
+    }
+    const auto name = new_name(wanted);
+    disk.write(*source_, entry_at(find(file)) + 5, name);
+    return shown(name);
+  }
+
 private:
+  using Name = std::array<std::uint8_t, 11>;
+
+  [[nodiscard]] static std::string shown(const Name& name) {
+    const auto stem = part(std::span(name).first(8)), extension = part(std::span(name).last(3));
+    return extension.empty() ? stem : stem + "." + extension;
+  }
+  // Capitals and digits, a letter first.
+  [[nodiscard]] Name new_name(std::string_view wanted) const {
+    const auto [stem, extension] = split_name(wanted);
+    const auto letters = [](std::string_view s) {
+      auto out = upper(plain_letters(s, ""));
+      std::erase_if(out, [](char c) { return !((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')); });
+      return out;
+    };
+    auto base = letters(stem);
+    const auto end = letters(extension);
+    if (base.empty() || base[0] < 'A') {
+      base.insert(0, "F");
+    }
+    Name name{};
+    name.fill(' ');
+    std::copy_n(base.begin(), std::min<std::size_t>(base.size(), 8), name.begin());
+    std::copy_n(end.begin(), std::min<std::size_t>(end.size(), 3), name.begin() + 8);
+    for (const auto& f : list(nullptr)) {
+      if (f.name == shown(name)) {
+        throw std::runtime_error("there is a file called \"" + f.name + "\" on it already");
+      }
+    }
+    return name;
+  }
+  [[nodiscard]] std::uint64_t entry_at(int n) const {
+    return (kDirectory - 1 + static_cast<std::uint64_t>(n / 8)) * sector_ + static_cast<std::uint64_t>(n % 8) * 16;
+  }
+  [[nodiscard]] int find(const FileEntry& file) const {
+    for (int n = 0; n < 64; ++n) {
+      const auto e = entry(kDirectory, n);
+      if (e[0] == 0) {
+        break;
+      }
+      if ((e[0] & 0x80) == 0 && (e[0] & 0x50) != 0 && le16(e, 3) == file.where) {
+        return n;
+      }
+    }
+    throw std::runtime_error("\"" + file.name + "\" isn't on it");
+  }
+  void save_map(EditSource& disk, std::vector<std::uint8_t>& map, int freed) const {
+    const auto free = static_cast<unsigned>(static_cast<int>(le16(map, 3)) + freed);
+    map[3] = static_cast<std::uint8_t>(free);
+    map[4] = static_cast<std::uint8_t>(free >> 8);
+    disk.write(*source_, 359ull * sector_, map);
+  }
   static constexpr std::uint64_t kNoNumber = 64;
 
   [[nodiscard]] std::vector<std::uint8_t> sector(std::uint64_t number) const {

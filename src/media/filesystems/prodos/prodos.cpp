@@ -2,12 +2,16 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "media/filesystems/filing_system.h"
+#include "media/volume/edit_source.h"
 
 #include <algorithm>
 #include <array>
+#include <cstdio>
 #include <format>
 #include <map>
+#include <optional>
 #include <set>
+#include <stdexcept>
 
 // ProDOS, the Apple II's and IIGS's (and SOS, the Apple III's): blocks of 512 bytes, folders, and files whose blocks
 // are listed in index blocks when there is more than one. From Apple's ProDOS 8 Technical Reference Manual, appendix B,
@@ -114,7 +118,314 @@ public:
     return data;
   }
 
+  [[nodiscard]] bool can_change() const override { return true; }
+
+  std::string add(EditSource& disk, const FileEntry* folder, const NewFile& file) const override {
+    if (file.bytes.size() >= 1u << 24) {
+      throw std::runtime_error("a ProDOS file is less than 16 MB");
+    }
+    const auto name = new_name(folder, file.name, {});
+    auto map = load_map();
+    const auto blocks = std::max<std::size_t>(1, (file.bytes.size() + 511) / 512);
+    const int storage = blocks == 1 ? 1 : blocks <= 256 ? 2 : 3;
+    std::vector<unsigned> indexes;
+    std::size_t used = blocks;
+    const auto key = take(map); // the index of indexes, the index, or the block itself
+    if (storage == 3) {
+      for (std::size_t i = 0; i * 256 < blocks; ++i) {
+        indexes.push_back(take(map));
+      }
+      used += indexes.size() + 1;
+      write_index(disk, key, indexes, 0);
+    } else if (storage == 2) {
+      indexes = {key};
+      ++used;
+    }
+    std::vector<unsigned> data;
+    for (std::size_t i = 0; i < blocks; ++i) {
+      data.push_back(storage == 1 ? key : take(map));
+      std::array<std::uint8_t, 512> b{};
+      std::copy_n(file.bytes.begin() + static_cast<std::ptrdiff_t>(i * 512),
+                  std::min<std::size_t>(512, file.bytes.size() - i * 512), b.begin());
+      disk.write(*source_, data[i] * 512ull, b);
+    }
+    for (std::size_t i = 0; storage > 1 && i < indexes.size(); ++i) {
+      write_index(disk, indexes[i], data, i * 256);
+    }
+    unsigned type = 0x06, extra = 0;
+    const auto extension = upper(split_name(file.name).second);
+    if (file.kind.starts_with("BIN A$")) {
+      (void)std::sscanf(file.kind.c_str(), "BIN A$%X", &extra);
+    } else if (file.kind.starts_with("type $")) {
+      (void)std::sscanf(file.kind.c_str(), "type $%X", &type);
+    } else if (file.kind == "TXT" || (file.kind.empty() && (extension == "TXT" || extension == "TEXT"))) {
+      type = 0x04;
+    } else if (file.kind == "BAS" || (file.kind.empty() && extension == "BAS")) {
+      type = 0xFC;
+      extra = 0x0801;
+    } else if (file.kind == "SYS" || (file.kind.empty() && (extension == "SYS" || extension == "SYSTEM"))) {
+      type = 0xFF;
+    }
+    auto e = make_entry(name, storage, file.date);
+    e[0x10] = static_cast<std::uint8_t>(type);
+    put16(e, 0x11, key);
+    put16(e, 0x13, static_cast<unsigned>(used));
+    put16(e, 0x15, static_cast<unsigned>(file.bytes.size()));
+    e[0x17] = static_cast<std::uint8_t>(file.bytes.size() >> 16);
+    put16(e, 0x1F, extra);
+    (void)put_entry(disk, folder, map, e);
+    save_map(disk, map);
+    return name;
+  }
+
+  std::string make_folder(EditSource& disk, const FileEntry* folder, std::string_view wanted) const override {
+    const auto name = new_name(folder, wanted, {});
+    auto map = load_map();
+    const auto key = take(map);
+    auto e = make_entry(name, 0xD, {});
+    e[0x10] = 0x0F;
+    put16(e, 0x11, key);
+    put16(e, 0x13, 1);
+    put16(e, 0x15, 512);
+    const auto [block, number] = put_entry(disk, folder, map, e);
+    std::array<std::uint8_t, 512> b{};
+    auto h = make_entry(name, 0xE, {});
+    h[0x10] = 0x75; // as ProDOS leaves it
+    h[0x1F] = 0x27;
+    h[0x20] = 0x0D;
+    put16(h, 0x21, 0);
+    put16(h, 0x23, block);
+    h[0x25] = static_cast<std::uint8_t>(number);
+    h[0x26] = 0x27;
+    std::ranges::copy(h, b.begin() + 4);
+    disk.write(*source_, key * 512ull, b);
+    save_map(disk, map);
+    return name;
+  }
+
+  void remove(EditSource& disk, const FileEntry* folder, const FileEntry& file) const override {
+    const auto at = find(folder, file);
+    const auto e = source_->bytes(at, 39);
+    if (e[0] >> 4 == 5) {
+      throw std::runtime_error("it has two forks, which the tool can't delete yet");
+    }
+    auto map = load_map();
+    const auto free = [&](std::uint64_t b) {
+      if (b > 2 && b < map.size()) {
+        map[static_cast<std::size_t>(b)] = true;
+      }
+    };
+    const auto free_listed = [&](std::uint64_t index) {
+      const auto b = block(index);
+      for (std::uint64_t n = 0; n < 256; ++n) {
+        free(entry(b, n));
+      }
+      free(index);
+    };
+    if (file.folder) {
+      std::set<std::uint64_t> seen;
+      for (auto b = file.where; b != 0 && seen.insert(b).second; b = le16(block(b), 2)) {
+        free(b);
+      }
+    } else if (file.more == 3) {
+      const auto master = block(file.where);
+      for (std::uint64_t n = 0; n < 128; ++n) {
+        if (entry(master, n) != 0) {
+          free_listed(entry(master, n));
+        }
+      }
+      free(file.where);
+    } else if (file.more == 2) {
+      free_listed(file.where);
+    } else {
+      free(file.where);
+    }
+    disk.write(*source_, at, std::array<std::uint8_t, 1>{0});
+    count(disk, folder, -1);
+    save_map(disk, map);
+  }
+
+  std::string rename(EditSource& disk, const FileEntry* folder, const FileEntry& file,
+                     std::string_view wanted) const override {
+    const auto at = find(folder, file);
+    const auto name = new_name(folder, wanted, file.name);
+    auto start = source_->bytes(at, 16);
+    if (start[0] >> 4 == 5) {
+      throw std::runtime_error("it has two forks, which the tool can't rename yet");
+    }
+    const auto put = [&](std::uint64_t where) {
+      start = source_->bytes(where, 16);
+      start[0] = static_cast<std::uint8_t>((start[0] & 0xF0) | name.size());
+      std::fill(start.begin() + 1, start.end(), std::uint8_t{0});
+      std::ranges::copy(name, start.begin() + 1);
+      disk.write(*source_, where, start);
+    };
+    put(at);
+    if (file.folder) { // its own block has the name too
+      put(file.where * 512 + 4);
+    }
+    return name;
+  }
+
 private:
+  static void put16(std::span<std::uint8_t> d, std::size_t at, unsigned v) {
+    d[at] = static_cast<std::uint8_t>(v);
+    d[at + 1] = static_cast<std::uint8_t>(v >> 8);
+  }
+  // Letters, digits and dots, a letter first, 15 at most.
+  [[nodiscard]] std::string new_name(const FileEntry* folder, std::string_view wanted, std::string_view but) const {
+    auto name = upper(plain_letters(wanted, "/"));
+    std::ranges::replace_if(name, [](char c) { return !((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')); }, '.');
+    if (name.empty()) {
+      throw std::runtime_error("a file needs a name");
+    }
+    if (name[0] < 'A' || name[0] > 'Z') {
+      name.insert(0, "F");
+    }
+    name.resize(std::min<std::size_t>(name.size(), 15));
+    for (const auto& f : list(folder)) {
+      if (upper(f.name) == name && f.name != but) {
+        throw std::runtime_error("there is a file called \"" + f.name + "\" there already");
+      }
+    }
+    return name;
+  }
+  [[nodiscard]] static std::array<std::uint8_t, 39> make_entry(const std::string& name, int storage,
+                                                               std::string_view date) {
+    std::array<std::uint8_t, 39> e{};
+    e[0] = static_cast<std::uint8_t>(static_cast<std::size_t>(storage) << 4 | name.size());
+    std::ranges::copy(name, e.begin() + 1);
+    if (date.size() >= 16) {
+      const auto n = [&](std::size_t at, std::size_t count) {
+        unsigned v = 0;
+        for (const char c : date.substr(at, count)) {
+          v = v * 10 + static_cast<unsigned>(c >= '0' && c <= '9' ? c - '0' : 0);
+        }
+        return v;
+      };
+      if (const auto year = n(0, 4); year >= 1940 && year < 2040) {
+        for (const std::size_t at : {0x18, 0x21}) { // made, and last changed
+          put16(e, at, year % 100 << 9 | n(5, 2) << 5 | n(8, 2));
+          put16(e, at + 2, n(11, 2) << 8 | n(14, 2));
+        }
+      }
+    }
+    e[0x1E] = 0xE3; // it can be read, written, renamed and deleted
+    return e;
+  }
+  [[nodiscard]] std::vector<bool> load_map() const {
+    std::vector<bool> map(le16(head_, 0x29));
+    const auto bits = source_->bytes(std::uint64_t{le16(head_, 0x27)} * 512, (map.size() + 7) / 8);
+    for (std::size_t b = 0; b < map.size(); ++b) {
+      map[b] = (bits[b / 8] >> (7 - b % 8) & 1) != 0;
+    }
+    return map;
+  }
+  void save_map(EditSource& disk, const std::vector<bool>& map) const {
+    const auto at = std::uint64_t{le16(head_, 0x27)} * 512;
+    auto bits = source_->bytes(at, (map.size() + 7) / 8);
+    for (std::size_t b = 0; b < map.size(); ++b) {
+      const auto bit = 0x80 >> (b % 8);
+      bits[b / 8] = static_cast<std::uint8_t>(map[b] ? bits[b / 8] | bit : bits[b / 8] & ~bit);
+    }
+    disk.write(*source_, at, bits);
+  }
+  static unsigned take(std::vector<bool>& map) {
+    const auto it = std::ranges::find(map, true);
+    if (it == map.end()) {
+      throw std::runtime_error("there isn't enough room on the disk");
+    }
+    *it = false;
+    return static_cast<unsigned>(it - map.begin());
+  }
+  void write_index(EditSource& disk, unsigned at, const std::vector<unsigned>& blocks, std::size_t from) const {
+    std::array<std::uint8_t, 512> b{};
+    for (std::size_t n = 0; n < 256 && from + n < blocks.size(); ++n) {
+      b[n] = static_cast<std::uint8_t>(blocks[from + n]);
+      b[n + 256] = static_cast<std::uint8_t>(blocks[from + n] >> 8);
+    }
+    disk.write(*source_, at * 512ull, b);
+  }
+  // Calls `each` with every place for a file: where it is, its block and its number there, from 1.
+  template <typename F>
+  std::uint64_t each_entry(const FileEntry* folder, F&& each) const {
+    const std::uint64_t first = folder == nullptr ? 2 : folder->where;
+    std::set<std::uint64_t> seen;
+    std::uint64_t at = first, last = first;
+    while (at != 0 && seen.insert(at).second) {
+      for (unsigned i = at == first ? 1 : 0; i < 13; ++i) {
+        if (!each(at * 512 + 4 + i * 39, static_cast<unsigned>(at), i + 1)) {
+          return at;
+        }
+      }
+      last = at;
+      at = le16(block(at), 2);
+    }
+    return last;
+  }
+  // Changes how many files a folder says it has.
+  void count(EditSource& disk, const FileEntry* folder, int by) const {
+    const auto at = (folder == nullptr ? 2 : folder->where) * 512 + 4 + 0x21;
+    std::array<std::uint8_t, 2> n{};
+    put16(n, 0, static_cast<unsigned>(static_cast<int>(le16(source_->bytes(at, 2), 0)) + by));
+    disk.write(*source_, at, n);
+  }
+  std::pair<unsigned, unsigned> put_entry(EditSource& disk, const FileEntry* folder, std::vector<bool>& map,
+                                          std::array<std::uint8_t, 39>& e) const {
+    std::optional<std::pair<unsigned, unsigned>> found;
+    std::uint64_t where = 0;
+    const auto last = each_entry(folder, [&](std::uint64_t at, unsigned b, unsigned number) {
+      if (source_->bytes(at, 1)[0] >> 4 == 0) {
+        where = at;
+        found = {b, number};
+      }
+      return !found;
+    });
+    if (!found) {
+      if (folder == nullptr) {
+        throw std::runtime_error("the disk's top folder is full");
+      }
+      const auto more = take(map); // another block for the folder
+      std::array<std::uint8_t, 512> b{};
+      put16(b, 0, static_cast<unsigned>(last));
+      disk.write(*source_, more * 512ull, b);
+      std::array<std::uint8_t, 2> next{};
+      put16(next, 0, more);
+      disk.write(*source_, last * 512 + 2, next);
+      where = more * 512ull + 4;
+      found = {more, 1};
+      grow(disk, folder->where);
+    }
+    put16(e, 0x25, static_cast<unsigned>(folder == nullptr ? 2 : folder->where));
+    disk.write(*source_, where, e);
+    count(disk, folder, 1);
+    return *found;
+  }
+  // A folder is a block longer: its entry in the folder above says how long it is.
+  void grow(EditSource& disk, std::uint64_t key) const {
+    const auto h = block(key);
+    const auto at = std::uint64_t{le16(h, 4 + 0x23)} * 512 + 4 + (h[4 + 0x25] - 1u) * 39ull;
+    auto e = source_->bytes(at, 39);
+    if (le16(e, 0x11) == key) {
+      put16(e, 0x13, le16(e, 0x13) + 1);
+      put16(e, 0x15, le16(e, 0x15) + 512);
+      disk.write(*source_, at, e);
+    }
+  }
+  [[nodiscard]] std::uint64_t find(const FileEntry* folder, const FileEntry& file) const {
+    std::optional<std::uint64_t> found;
+    each_entry(folder, [&](std::uint64_t at, unsigned, unsigned) {
+      const auto e = source_->bytes(at, 39);
+      if (e[0] >> 4 != 0 && (text(e) == file.name || text(e) + ".rsrc" == file.name)) {
+        found = at;
+      }
+      return !found;
+    });
+    if (!found) {
+      throw std::runtime_error("\"" + file.name + "\" isn't there");
+    }
+    return *found;
+  }
   [[nodiscard]] std::vector<std::uint8_t> block(std::uint64_t n) const { return source_->bytes(n * 512, 512); }
   [[nodiscard]] static std::uint64_t entry(const std::vector<std::uint8_t>& index, std::uint64_t n) {
     return index[static_cast<std::size_t>(n)] | static_cast<std::uint64_t>(index[static_cast<std::size_t>(n) + 256])

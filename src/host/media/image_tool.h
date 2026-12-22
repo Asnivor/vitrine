@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "media/edit/edit.h"
 #include "media/medium/medium.h"
 
 #include <cstdint>
@@ -13,7 +14,8 @@
 #include <vector>
 
 // The media tool's work with this computer's files (docs/media-library.md), for the command line and the screen alike:
-// opening an image, or the one in a zip, and saving what is on it. No file that exists is ever replaced.
+// opening an image, or the one in a zip, saving what is on it, and changing it. No file that exists is ever replaced, but
+// for an image whose changes are saved, and that is kept beside it as it was.
 
 namespace vitrine::host {
 
@@ -37,6 +39,15 @@ void save_files(const media::FilingSystem& files, const media::FileEntry* what, 
 
 // Writes a new file whole. Throws std::runtime_error if it exists or can't be written.
 void save_new_file(const std::filesystem::path& path, std::span<const std::uint8_t> data);
+
+// Puts a file, or a folder and all in it, on an image being changed, into `folder` there. Returns how many files.
+int add_from_disk(media::ImageEdit& edit, std::size_t volume, const std::string& folder,
+                  const std::filesystem::path& path);
+
+// Writes a changed image over the one it was read from, which must still hold `before`; the first time, that is kept as
+// "<name>.bak". The file is replaced whole or not at all. Throws std::runtime_error.
+void save_over(const std::filesystem::path& path, std::span<const std::uint8_t> before,
+               std::span<const std::uint8_t> after);
 
 // Up to `lines` lines of a file for the screen: its text, or its bytes in hexadecimal where it isn't text.
 struct Preview {

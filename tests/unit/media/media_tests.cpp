@@ -6,11 +6,13 @@
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "media/convert/convert.h"
 #include "media/create/blank.h"
+#include "media/edit/edit.h"
 #include "media/medium/medium.h"
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <format>
 #include <string_view>
 
 using namespace vitrine;
@@ -1013,4 +1015,114 @@ TEST_CASE("Media: a name from a disk can't leave the folder it is copied to", "[
   CHECK(media::safe_file_name("con.txt") == "_con.txt");
   CHECK(media::safe_file_name("COM1") == "_COM1");
   CHECK(media::safe_file_name("") == "_");
+}
+
+TEST_CASE("Media: files are added to a disk, renamed and deleted, and all of it reads back", "[media][edit]") {
+  const auto contents = [](std::size_t size, unsigned seed) {
+    std::vector<std::uint8_t> v(size);
+    for (std::size_t i = 0; i < size; ++i) {
+      v[i] = static_cast<std::uint8_t>(i * 7 + i / 251 + seed);
+    }
+    return v;
+  };
+  int kinds = 0;
+  for (const auto& blank : vitrine::media::blanks()) {
+    const auto name = "disk." + std::string(blank.extension);
+    const auto empty = vitrine::media::open_medium(vitrine::media::make_blank(blank, {}), name);
+    if (empty.volumes.empty() || empty.volumes[0].files == nullptr || !empty.volumes[0].files->can_change()) {
+      continue;
+    }
+    ++kinds;
+    INFO(std::string(blank.id));
+    for (std::size_t volume = 0; volume < empty.volumes.size(); ++volume) {
+      vitrine::media::ImageEdit edit(empty);
+      const auto free = [&] { return edit.medium().volumes[volume].files->free_bytes(); };
+      const auto all_free = free();
+      const std::vector<std::size_t> sizes = {0, 1, 128, 254, 255, 256, 508, 512, 513, 5000, 20000};
+      std::vector<std::string> names;
+      for (const auto size : sizes) {
+        names.push_back(edit.add(volume, "", {std::format("file{}", size), contents(size, 1), {}, {}}));
+      }
+      CHECK(names[9].starts_with("FILE50") == !names[9].starts_with("file50"));
+      CHECK(*free() + 26000 < *all_free);
+      // the same name again, and a name that isn't there
+      CHECK_THROWS(edit.add(volume, "", {names[9], {}, {}, {}}));
+      CHECK_THROWS(edit.remove(volume, "nothing"));
+      CHECK_THROWS(edit.rename(volume, names[3], names[4]));
+      CHECK(edit.rename(volume, names[3], "other").size() >= 5);
+      edit.remove(volume, names[9]); // its place is taken by a smaller and a larger one
+      (void)edit.add(volume, "", {"small", contents(300, 2), {}, {}});
+      const auto large_name = edit.add(volume, "", {"large", contents(9000, 3), {}, {}});
+
+      const auto image = edit.image(); // which reads it back and compares
+      const auto again = vitrine::media::open_medium(image, name);
+      const auto& files = *again.volumes[volume].files;
+      CHECK(files.list().size() == sizes.size() + 1);
+      const auto large = vitrine::media::find_file(files, large_name);
+      REQUIRE(large);
+      auto read = files.read(*large);
+      CHECK(read.whole());
+      CHECK(read.bytes.size() >= 9000);
+      read.bytes.resize(9000);
+      CHECK(read.bytes == contents(9000, 3));
+
+      // filled until it takes no more, and nothing on it suffers
+      int more = 0;
+      try {
+        for (; more < 1000; ++more) {
+          (void)edit.add(volume, "", {std::format("m{}", more), contents(30000, 4), {}, {}});
+        }
+      } catch (const std::runtime_error&) {
+      }
+      CHECK(more > 0);
+      CHECK(more < 1000);
+      (void)edit.image();
+      // and emptied, which gives all of it back but what the directory grew by
+      std::vector<std::string> on_it;
+      for (const auto& f : edit.medium().volumes[volume].files->list()) {
+        on_it.push_back(f.name);
+      }
+      for (const auto& f : on_it) {
+        edit.remove(volume, f);
+      }
+      CHECK(edit.medium().volumes[volume].files->list().empty());
+      CHECK(free() == all_free);
+      (void)edit.image();
+    }
+  }
+  CHECK(kinds == 26);
+}
+
+TEST_CASE("Media: folders are made, filled and deleted", "[media][edit]") {
+  for (const auto* id : {"pc-360", "st", "msx", "pc-1440", "amiga", "amiga-ofs", "prodos", "prodos-800"}) {
+    INFO(id);
+    const auto* blank = vitrine::media::find_blank(id);
+    REQUIRE(blank != nullptr);
+    const auto name = "disk." + std::string(blank->extension);
+    vitrine::media::ImageEdit edit(vitrine::media::open_medium(vitrine::media::make_blank(*blank, {}), name));
+    const auto free = edit.medium().volumes[0].files->free_bytes();
+    const auto folder = edit.make_folder(0, "", "tools");
+    const auto deep = edit.make_folder(0, folder, "deep");
+    CHECK_THROWS(edit.make_folder(0, "", "tools"));
+    for (int i = 0; i < 150; ++i) { // more than a cluster's or a block's worth of names
+      (void)edit.add(0, "Tools/deep", {std::format("f{}.txt", i), {1, 2, 3}, {}, "1991-02-03 04:05:06"});
+    }
+    (void)edit.add(0, "tools", {"readme.txt", {4, 5}, {}, {}});
+    (void)edit.rename(0, "tools/deep", "deeper");
+    CHECK_THROWS(edit.remove(0, "tools"));
+    CHECK_THROWS(edit.add(0, "nowhere", {"x", {}, {}, {}}));
+    const auto again = vitrine::media::open_medium(edit.image(), name);
+    const auto f = vitrine::media::find_file(*again.volumes[0].files, "tools/deeper/f149.txt");
+    REQUIRE(f);
+    CHECK(f->date.starts_with("1991-02-03 04:05"));
+    for (int i = 0; i < 150; ++i) {
+      edit.remove(0, std::format("tools/deeper/f{}.txt", i));
+    }
+    edit.remove(0, "tools/deeper");
+    edit.remove(0, "tools/readme.txt");
+    edit.remove(0, "tools");
+    CHECK(edit.medium().volumes[0].files->list().empty());
+    CHECK(edit.medium().volumes[0].files->free_bytes() == free);
+    (void)edit.image();
+  }
 }

@@ -251,6 +251,14 @@ void settle(Medium& m) {
   }
 }
 
+// The size of an Atari 8-bit's sectors; 0 for any other disk.
+std::size_t atari_sector_size(std::string_view id, std::span<const std::uint8_t> data) {
+  return id == "atr" ? (le16(data, 4) == 256 ? 256 : 128) : id == "xfd" ? (data.size() > 133'120 ? 256 : 128) : 0;
+}
+
+// The volumes on the disk's sectors, and the files on each.
+void find_volumes(Medium& m, std::size_t atari);
+
 void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const std::vector<std::uint8_t>* data,
                  const std::filesystem::path& folder = {}) {
   const auto* f = m.format();
@@ -318,10 +326,10 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
         decode(m, *f, *data);
       }
     } else if (f->id == "atr" && data != nullptr) {
-      atari = le16(*data, 4) == 256 ? 256 : 128;
+      atari = atari_sector_size(f->id, *data);
       m.sectors = atari_sectors(std::span(*data).subspan(16), atari);
     } else if (f->id == "xfd" && data != nullptr) {
-      atari = data->size() > 133'120 ? 256 : 128;
+      atari = atari_sector_size(f->id, *data);
       m.sectors = atari_sectors(*data, atari);
     } else if (f->id == "dc42") {
       m.sectors = std::make_shared<PartSource>(whole, 84, be32(whole->bytes(64, 4), 0));
@@ -340,6 +348,11 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
     }
     return;
   }
+  find_volumes(m, atari);
+}
+
+void find_volumes(Medium& m, std::size_t atari) {
+  const auto* f = m.format();
   if (f->id == "rdb") {
     amiga_partitions(m.sectors, m.volumes);
   } else if (f->id == "apm") {
@@ -415,6 +428,14 @@ Medium open_held(std::vector<std::uint8_t> data, std::string name, const std::fi
 }
 
 } // namespace
+
+Medium reopen(const Medium& like, std::shared_ptr<const Source> sectors) {
+  Medium m{like.name, like.size, like.matches, like.layout, like.data, std::move(sectors), {}, {}};
+  if (m.format() != nullptr) {
+    find_volumes(m, m.data != nullptr ? atari_sector_size(m.format()->id, *m.data) : 0);
+  }
+  return m;
+}
 
 Medium open_medium(std::vector<std::uint8_t> data, std::string name) {
   return open_held(std::move(data), std::move(name), {});

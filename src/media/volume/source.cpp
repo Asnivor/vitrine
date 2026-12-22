@@ -115,6 +115,18 @@ bool AppleOrderSource::read(std::uint64_t offset, std::span<std::uint8_t> out) c
   return good;
 }
 
+std::uint64_t PartSource::where(std::uint64_t offset) const { return whole_->where(offset_ + offset); }
+
+std::uint64_t SideSource::where(std::uint64_t offset) const {
+  return whole_->where((offset / track_ * 2 + static_cast<std::uint64_t>(side_)) * track_ + offset % track_);
+}
+
+std::uint64_t AppleOrderSource::where(std::uint64_t offset) const {
+  const auto sector = offset / 256 % 16;
+  const auto from = sector == 0 || sector == 15 ? sector : 15 - sector;
+  return whole_->where((offset / 4096 * 16 + from) * 256 + offset % 256);
+}
+
 FluxImage flat_image(const devices::FluxDisk& disk) {
   struct Track {
     int cylinder, side;

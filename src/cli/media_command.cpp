@@ -38,7 +38,8 @@ namespace fs = std::filesystem;
 struct Options {
   std::string action, file, path, to;
   int part = 0; // from 1; 0: all
-  std::string format, label;
+  std::string format, label, folder;
+  std::vector<std::string> more; // what follows the path
   int megabytes = 20;
   bool json = false, all = false, allow_loss = false, plan = false;
 };
@@ -63,6 +64,8 @@ Options parse(std::span<const std::string> args) {
       }
     } else if (a == "--format") {
       o.format = value();
+    } else if (a == "--folder") {
+      o.folder = value();
     } else if (a == "--label") {
       o.label = value();
     } else if (a == "--size") {
@@ -86,8 +89,11 @@ Options parse(std::span<const std::string> args) {
     } else if (o.path.empty()) {
       o.path = a;
     } else {
-      throw std::invalid_argument("too many arguments");
+      o.more.push_back(a);
     }
+  }
+  if (!o.more.empty() && o.action != "add" && o.action != "delete" && (o.action != "rename" || o.more.size() > 1)) {
+    throw std::invalid_argument("too many arguments");
   }
   if (o.file.empty() && o.action != "formats" && o.action != "create") {
     throw std::invalid_argument("media needs an action and a file");
@@ -384,6 +390,63 @@ int create(const Options& o) {
   return 0;
 }
 
+// `add`, `delete`, `rename` and `make-folder`: the image itself, or a new one with --to.
+int change(const media::Medium& m, const Options& o) {
+  if (o.path.empty() || (o.action == "rename" && o.more.empty())) {
+    throw std::invalid_argument(o.action + (o.action == "rename" ? " needs a file's name and its new one"
+                                            : o.action == "add"  ? " needs a file to put on the image"
+                                                                 : " needs a name"));
+  }
+  media::ImageEdit edit(m);
+  std::size_t volume = o.part != 0 ? static_cast<std::size_t>(o.part) - 1 : 0;
+  while (o.part == 0 && !edit.can_change(volume) && volume + 1 < m.volumes.size()) {
+    ++volume;
+  }
+  if (!edit.can_change(volume)) {
+    throw std::runtime_error("the files on this kind of disk can't be changed yet");
+  }
+  int count = 0;
+  auto all = o.more;
+  all.insert(all.begin(), o.path);
+  if (o.action == "rename") {
+    (void)edit.rename(volume, o.path, o.more[0]);
+    count = 1;
+  } else if (o.action == "make-folder") {
+    (void)edit.make_folder(volume, o.folder, o.path);
+  } else {
+    for (const auto& one : all) {
+      if (o.action == "add") {
+        count += host::add_from_disk(edit, volume, o.folder, to_path(one));
+      } else {
+        edit.remove(volume, one);
+        ++count;
+      }
+    }
+  }
+  const auto image = edit.image();
+  if (o.to.empty()) {
+    host::save_over(to_path(o.file), *m.data, image);
+  } else {
+    host::save_new_file(to_path(o.to), image);
+  }
+  const auto& written = o.to.empty() ? o.file : o.to;
+  const auto free = edit.medium().volumes[volume].files->free_bytes();
+  if (o.json) {
+    json j = {{"file", written}, {"changed", count}};
+    if (free) {
+      j["free"] = *free;
+    }
+    std::printf("%s\n", j.dump(1, ' ', false, json::error_handler_t::replace).c_str());
+  } else {
+    std::printf("written: %s", written.c_str());
+    if (free) {
+      std::printf(", %llu bytes free", static_cast<unsigned long long>(*free));
+    }
+    std::printf("\n");
+  }
+  return 0;
+}
+
 int convert(const media::Medium& m, const Options& o) {
   if (o.path.empty()) {
     throw std::invalid_argument("convert needs the new image's name");
@@ -456,12 +519,18 @@ int media_command(std::span<const std::string> args) {
   if (o.action == "create") {
     return create(o);
   }
-  if (o.action != "identify" && o.action != "list" && o.action != "extract" && o.action != "convert") {
-    throw std::invalid_argument("media can identify, list, extract, convert or create, not '" + o.action + "'");
+  const bool changes = o.action == "add" || o.action == "delete" || o.action == "rename" || o.action == "make-folder";
+  if (!changes && o.action != "identify" && o.action != "list" && o.action != "extract" && o.action != "convert") {
+    throw std::invalid_argument(
+        "media can identify, list, extract, convert, create, add, delete, rename and make-folder, not '" + o.action +
+        "'");
   }
   const auto m = host::open_image(to_path(o.file));
   if (o.action == "convert") {
     return convert(m, o);
+  }
+  if (changes) {
+    return change(m, o);
   }
   return o.action == "identify" ? identify(m, o) : o.action == "list" ? list(m, o) : extract(m, o);
 }
