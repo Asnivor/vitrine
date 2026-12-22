@@ -629,3 +629,45 @@ TEST_CASE("uPD765 on an MFM-only data separator finds nothing in FM (a 6128, fdc
   r = rig.result();
   CHECK((r[1] & kSt1Ma) == kSt1Ma);
 }
+
+TEST_CASE("uPD765 Sense Drive Status and an invalid command raise no interrupt", "[floppy][upd765]") {
+  // NEC's data sheet: neither is among the causes of an interrupt. The PC AT's BIOS waits for a seek's right after.
+  Rig rig;
+  Host host;
+  rig.fdc.host = &host;
+  rig.send({0x04, 0x00});
+  (void)rig.fdc.read_data();
+  CHECK(host.edges == 0);
+  rig.send({0x00});
+  CHECK(rig.fdc.read_data() == 0x80);
+  CHECK(host.edges == 0);
+}
+
+TEST_CASE("uPD765 Read Data stopped by TC before a sector that isn't there ends normally", "[floppy][upd765]") {
+  // The PC AT's BIOS reads one sector with EOT 15 from a disk that has 9.
+  Rig rig;
+  for (const std::uint8_t first : {std::uint8_t{1}, std::uint8_t{2}}) {
+    rig.send({0x46, 0x00, 0, 0, first, 2, 15, 0x2A, 0xFF});
+    (void)rig.read_exec(512);
+    rig.fdc.terminal_count();
+    const auto r = rig.result();
+    CHECK((r[0] & 0xC0) == 0);
+    CHECK(r[1] == 0);
+    CHECK(r[5] == first + 1);
+  }
+  // Without TC the missing sector is an error.
+  rig.send({0x46, 0x00, 0, 0, 2, 2, 15, 0x2A, 0xFF});
+  (void)rig.read_exec(512);
+  CHECK((rig.result()[1] & kSt1Nd) == kSt1Nd);
+}
+
+TEST_CASE("FloppyDrive: the PC's 360K drive has a stop, the others go on", "[floppy]") {
+  FloppyDrive pc(FloppyDriveProfile::kFloppy525Pc360);
+  FloppyDrive other(FloppyDriveProfile::kFloppy525);
+  for (int i = 0; i < 48; ++i) {
+    pc.step(true);
+    other.step(true);
+  }
+  CHECK(pc.current_cylinder() == 41);
+  CHECK(other.current_cylinder() == 48);
+}

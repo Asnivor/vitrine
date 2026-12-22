@@ -31,7 +31,7 @@ std::vector<std::string> text_page(const std::uint8_t* memory, int columns, int 
   return lines;
 }
 
-DisketteAdapter::DisketteAdapter(std::int64_t clock_hz) : drive_(devices::FloppyDriveProfile::kFloppy525) {
+DisketteAdapter::DisketteAdapter(std::int64_t clock_hz) : drive_(devices::FloppyDriveProfile::kFloppy525Pc360) {
   fdc_.host = this;
   fdc_.drives[0] = &drive_;
   fdc_.ready_tied = true;

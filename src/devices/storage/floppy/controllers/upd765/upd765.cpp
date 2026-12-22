@@ -994,7 +994,9 @@ void Upd765::do_sense_drive() {
   }
   result_[0] = st3;
   res_len_ = 1;
-  enter_result_prepared();
+  // INT marks the result phase of the commands that move data or read an ID, and only of those (the data sheet's
+  // "Interrupt" list): the X68000's ROM polls for this result with its FDC interrupt enabled.
+  enter_result_prepared(false);
 }
 
 void Upd765::do_read_id() {
@@ -1160,7 +1162,7 @@ void Upd765::do_read_data(bool read_deleted) {
 void Upd765::do_version() {
   result_[0] = 0x80;
   res_len_ = 1;
-  enter_result_prepared();
+  enter_result_prepared(false);
 }
 
 void Upd765::do_write_data(bool deleted) {
@@ -1584,7 +1586,7 @@ void Upd765::finish_scan() {
 void Upd765::do_invalid() {
   result_[0] = ST0_IC_INVALID;
   res_len_ = 1;
-  enter_result_prepared();
+  enter_result_prepared(false);
 }
 
 void Upd765::prepare_result_chrn(std::uint8_t st0, std::uint8_t st1, std::uint8_t st2, std::uint8_t c, std::uint8_t h,
@@ -1612,6 +1614,14 @@ void Upd765::terminal_count() {
     return;
   }
   tc_ = true;
+  if (!exec_write_ && exec_ptr_ > 0 && (result_[1] & ST1_ND) != 0) {
+    // The sector that isn't there is one the chip never gets to: a PC asks for up to EOT and stops with TC.
+    result_[1] = u8(result_[1] & ~ST1_ND);
+    result_[2] = u8(result_[2] & ~(ST2_WC | ST2_BC));
+    if (!seg_r_.empty()) {
+      result_[5] = seg_r_.back();
+    }
+  }
   if (!exec_write_ && !post_ && exec_ptr_ > 0 && exec_ptr_ < static_cast<int>(exec_.size())) {
     // a read stopped part way (in a sector, or in the gap before the next): the sector being read is finished inside
     // the chip, nothing more is transferred
