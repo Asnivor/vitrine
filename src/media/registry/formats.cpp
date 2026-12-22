@@ -85,6 +85,16 @@ const auto kFormats = std::to_array<Format>({
              return starts(d, "IMD ") ? kSignature : kNo; }, kHeader},
     Format{"woz", "WOZ", Kind::Disk, "woz", "apple2", [](Data d, std::uint64_t) {
              return starts(d, "WOZ1") || starts(d, "WOZ2") ? kSignature : kNo; }, kHeader},
+    Format{"dc42", "DiskCopy 4.2", Kind::Disk, "image img dc42 dsk", "mac apple2gs", [](Data d, std::uint64_t size) {
+             const auto long_at = [&](std::size_t at) {
+               return static_cast<std::uint64_t>(d[at]) << 24 | static_cast<std::uint64_t>(d[at + 1]) << 16 |
+                      static_cast<std::uint64_t>(d[at + 2]) << 8 | d[at + 3];
+             };
+             return d.size() > 84 && d[0] >= 1 && d[0] <= 63 && d[82] == 1 && d[83] == 0 &&
+                            84 + long_at(64) + long_at(68) == size
+                        ? kSignature : kNo; }, "its header and its length agree"},
+    Format{"2mg", "2IMG", Kind::Disk, "2mg 2img", "apple2 apple2gs", [](Data d, std::uint64_t) {
+             return d.size() > 64 && starts(d, "2IMG") ? kSignature : kNo; }, kHeader},
     // ---- floppies that are only sectors
     Format{"d64", "D64", Kind::Disk, "d64", "c64 c128 vic20 c16 pet cbm2", whole<devices::is_d64>, kBySize},
     Format{"d71", "D71", Kind::Disk, "d71", "c128", whole<devices::is_d71>, kBySize},
@@ -113,6 +123,8 @@ const auto kFormats = std::to_array<Format>({
                }
              }
              return kNo; }, "it has an Amiga partition table"},
+    Format{"apm", "hard disk (Macintosh partitions)", Kind::HardDisk, "hda img dsk vhd", "mac", [](Data d, std::uint64_t) {
+             return d.size() > 1024 && starts(d, "PM", 512) ? kSignature : kNo; }, "it has a Macintosh partition map"},
     Format{"mbr", "hard disk (PC partitions)", Kind::HardDisk, "img hda hdd raw ima", "", [](Data d, std::uint64_t size) {
              if (size < 2'000'000 || d.size() < 512 || d[510] != 0x55 || d[511] != 0xAA) {
                return kNo;

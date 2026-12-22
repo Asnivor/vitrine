@@ -102,6 +102,19 @@ bool SideSource::read(std::uint64_t offset, std::span<std::uint8_t> out) const {
   return good;
 }
 
+bool AppleOrderSource::read(std::uint64_t offset, std::span<std::uint8_t> out) const {
+  bool good = true;
+  while (!out.empty()) {
+    const auto within = offset % 256, sector = offset / 256 % 16;
+    const auto count = static_cast<std::size_t>(std::min<std::uint64_t>(out.size(), 256 - within));
+    const auto from = sector == 0 || sector == 15 ? sector : 15 - sector;
+    good = whole_->read((offset / 4096 * 16 + from) * 256 + within, out.first(count)) && good;
+    offset += count;
+    out = out.subspan(count);
+  }
+  return good;
+}
+
 FluxImage flat_image(const devices::FluxDisk& disk) {
   struct Track {
     int cylinder, side;
