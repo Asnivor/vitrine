@@ -2648,6 +2648,37 @@ body .dropdown-sheet {
 .osk.radio86rk .lg-top1 { left: 3dp; top: 2dp; font-size: 7.5dp; color: #a33b22; }
 .osk.radio86rk .lg-topright1 { right: 3dp; top: 2dp; font-size: 8dp; color: #3b4f8a; }
 
+/* The Z 1013 (cores/z1013/keyboard.cpp): the foil keyboard that came with the board, white on dark green fields, and
+   the keyboards with real keys that its owners fitted. */
+.osk.z1013-membrane { background-color: #1d2628f2; border-color: #3c4a4c; }
+.osk.z1013-membrane .osk-row { height: 46dp; }
+.osk.z1013-membrane .osk-key {
+  height: 42dp; border-radius: 2dp; color: #eef6f2;
+  background-color: #0f4f4d; border: 1dp #1b6b67; border-bottom-color: #0a3634; border-right-color: #0a3634;
+}
+.osk.z1013-membrane .osk-key:hover { background-color: #17635f; }
+.osk.z1013-membrane .osk-key.modifier, .osk.z1013-membrane .osk-key.accent { background-color: #133a3a; color: #eef6f2; }
+.osk.z1013-membrane .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.z1013-membrane .lg-main1 { left: 5dp; bottom: 3dp; font-size: 13dp; font-weight: 700; }
+.osk.z1013-membrane .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
+.osk.z1013-membrane .lg-top1 { left: 5dp; top: 3dp; font-size: 10dp; color: #d5e6e0; }
+.osk.z1013-membrane .lg-topright1 { right: 4dp; top: 3dp; font-size: 10dp; color: #d5e6e0; }
+
+/* The Z 1013 with a K7659, K7652, K7669 or S 6009 keyboard: light keys in a dark sheet-metal case. */
+.osk.z1013-keys { background-color: #3a3b3df2; border-color: #66676a; }
+.osk.z1013-keys .osk-row { height: 46dp; }
+.osk.z1013-keys .osk-key {
+  height: 42dp; border-radius: 3dp; color: #1d1d1b;
+  background-color: #dcd8cc; border: 1dp #f0ecdf; border-bottom-color: #8f8b7f; border-right-color: #8f8b7f;
+}
+.osk.z1013-keys .osk-key:hover { background-color: #e8e4d8; }
+.osk.z1013-keys .osk-key.modifier, .osk.z1013-keys .osk-key.accent { background-color: #7f8a90; color: #ffffff; }
+.osk.z1013-keys .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.z1013-keys .lg-main1 { left: 5dp; bottom: 3dp; font-size: 14dp; font-weight: 700; }
+.osk.z1013-keys .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
+.osk.z1013-keys .lg-top1 { left: 5dp; top: 3dp; font-size: 10dp; color: #5b5b58; }
+.osk.z1013-keys .lg-topright1 { right: 4dp; top: 3dp; font-size: 10dp; color: #8a3b22; }
+
 /* The Casio PV-2000 (cores/pv2000/keyboard.cpp): a light cream/white case with dark charcoal keys; the modifiers
    (COLOR, FUNC, SHIFT, KANA) in the machine's orange-brown, the shifted symbols small above or beside the main
    legend. */
