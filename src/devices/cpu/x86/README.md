@@ -9,6 +9,8 @@ says why they are split that way.
 - `x86_disassembler.*`: one disassembler for all of them, from the 8086 to the 80486 and the V20's extra instructions, with
   the 8087's. `disassemble_x86(offset, read, model, code32)` reads through offsets of the code segment, so the caller
   adds the base. Vitrine's own, written from Intel's and NEC's manuals.
+- `x86_trace.h`: trace lines, and the registers by name, for the debugger's services of any core with one of these CPUs. The
+  Link's `instruction_start()` is where trace and execution hooks go.
 - `core/`: the CPU behind the 80186 to 80486, with a [README](core/README.md) of its own.
 - `tests/moo_reader.*`: reads the SingleStepTests suites' file format (MOO), for every CPU's tests.
 - `tests/sst_808x.h`: runs those suites on the CPUs with the 8086's bus, clock by clock.

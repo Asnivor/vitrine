@@ -383,6 +383,7 @@ target_sources(vitrine_devices PRIVATE
   cpu/x86/x86_common.h
   cpu/x86/x86_disassembler.cpp
   cpu/x86/x86_disassembler.h
+  cpu/x86/x86_trace.h
   cpu/x86/core/x86_core.h
   cpu/x86/core/x86_core_alu.inl
   cpu/x86/core/x86_core_execute.inl
@@ -519,6 +520,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/x86/tests/pc_post_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/x86/tests/protected_mode_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/x86/tests/x86_disassembler_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/x86/tests/x86_trace_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/x87/tests/x87_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/i80186/tests/i80186_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/i80286/tests/i80286_sst_tests.cpp
