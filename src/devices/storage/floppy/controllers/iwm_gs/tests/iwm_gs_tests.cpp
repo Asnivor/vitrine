@@ -159,7 +159,8 @@ TEST_CASE("IWM: bytes written with the asynchronous handshake read back", "[iwm]
   board.read(0xD);
   board.write(0xF, 0xFF);
   // Four self-synchronising bytes, ten cells each, in five bytes of eight; twice.
-  const std::uint8_t pattern[] = {0x3F, 0xCF, 0xF3, 0xFC, 0xFF, 0x3F, 0xCF, 0xF3, 0xFC, 0xFF, 0xD5, 0xAA, 0xBB, 0x96, 0xEB, 0xFD, 0xAE, 0xFF, 0xFF};
+  const std::uint8_t pattern[] = {0x3F, 0xCF, 0xF3, 0xFC, 0xFF, 0x3F, 0xCF, 0xF3, 0xFC, 0xFF,
+                                  0xD5, 0xAA, 0xBB, 0x96, 0xEB, 0xFD, 0xAE, 0xFF, 0xFF};
   for (const std::uint8_t value : pattern) {
     int tries = 0;
     while ((board.read(0xC) & 0x80) == 0 && tries < 100) {
@@ -225,4 +226,21 @@ TEST_CASE("IWM: a saved state continues identically", "[iwm][apple2gs]") {
     actual.push_back(board.read(0xC, 98));
   }
   CHECK(actual == expected);
+}
+
+TEST_CASE("Apple 5.25-inch drive: phase 1 raises the write-protect line and stops writing", "[iwm]") {
+  Image image = Image::load(std::vector<std::uint8_t>(143'360), "po");
+  devices::AppleDrive525 drive;
+  drive.set_image(&image, 0);
+  drive.set_enabled(true, 0);
+  CHECK_FALSE(drive.write_protected());
+  const auto before = image.track(0)->bytes;
+  drive.set_phases(0x0A);
+  CHECK(drive.write_protected());
+  for (std::uint64_t bit = 0; bit < 64; ++bit) {
+    drive.write_bit(1000 + bit * 56, true);
+  }
+  CHECK(image.track(0)->bytes == before);
+  drive.set_phases(0x01);
+  CHECK_FALSE(drive.write_protected());
 }

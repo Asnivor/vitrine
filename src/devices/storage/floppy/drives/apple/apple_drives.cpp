@@ -72,7 +72,7 @@ bool AppleDrive525::next_flux(std::uint64_t from, std::uint64_t to, std::uint64_
 }
 
 void AppleDrive525::write_bit(std::uint64_t time, bool transition) {
-  if (image_ != nullptr && enabled_ && !image_->write_protected()) {
+  if (enabled_ && !write_protected()) {
     write_cell(*image_, head_, quarter_track_, writing_, time, transition);
   }
 }

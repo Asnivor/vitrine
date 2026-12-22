@@ -22,7 +22,12 @@ public:
 
   void set_enabled(bool enabled, std::uint64_t time);
   void set_phases(std::uint8_t phases);
-  [[nodiscard]] bool write_protected() const { return image_ == nullptr || image_->write_protected(); }
+  // The write-protect line. It also reads high while phase 1 is on, which is how firmware finds out that a drive is there
+  // (MAME floppy.cpp, wpt_r); ROM 03 waits for it for ever. The drive doesn't write then either: the same phases enable
+  // the SmartPort bus, and the packets the firmware sends on it would otherwise land on the disk.
+  [[nodiscard]] bool write_protected() const {
+    return image_ == nullptr || image_->write_protected() || (phases_ & 2) != 0;
+  }
 
   bool next_flux(std::uint64_t from, std::uint64_t to, std::uint64_t& at);
   void write_bit(std::uint64_t time, bool transition);
