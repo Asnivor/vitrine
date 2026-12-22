@@ -57,9 +57,20 @@ public:
   // cell takes the controller's nominal cell time.
   static constexpr int kTimingStride = 64;
 
+  // A data field's own measured timing (a Pasti STX's variable-rate sector): the field's first cell, then
+  // the time from that cell to the end of each byte, entry 0 the start and entry n the end of byte n.
+  struct FieldTiming {
+    int cell;
+    std::vector<std::int64_t> nanoseconds;
+  };
+
   MfmTrack(std::vector<std::uint8_t> packed_cells, int cell_count, std::vector<std::uint8_t> weak_mask = {},
-           std::vector<std::uint32_t> timing = {})
-      : cells_(std::move(packed_cells)), weak_(std::move(weak_mask)), timing_(std::move(timing)), count_(cell_count) {}
+           std::vector<std::uint32_t> timing = {}, std::vector<FieldTiming> field_timings = {})
+      : cells_(std::move(packed_cells)), weak_(std::move(weak_mask)), timing_(std::move(timing)), count_(cell_count),
+        field_timings_(std::move(field_timings)) {}
+
+  // The measured timing of the data field starting at `cell`, or null.
+  [[nodiscard]] const FieldTiming* field_timing(int cell) const;
 
   [[nodiscard]] int cell_count() const { return count_; }
   [[nodiscard]] bool cell(int i) const { return (cells_[static_cast<std::size_t>(i >> 3)] & (1 << (i & 7))) != 0; }
@@ -82,6 +93,7 @@ private:
   std::vector<std::uint32_t> timing_;                 // see kTimingStride; empty = nominal
   [[nodiscard]] std::int64_t time_at(int cell) const; // from cell 0, 0 <= cell <= count_
   int count_;
+  std::vector<FieldTiming> field_timings_;
 };
 
 // Builds a track cell by cell with the MFM clock rule.

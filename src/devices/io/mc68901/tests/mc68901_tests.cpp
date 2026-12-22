@@ -1,0 +1,92 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "devices/io/mc68901/mc68901.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+namespace vitrine::devices {
+TEST_CASE("MC68901 timer reload and software EOI", "[mc68901]") {
+  Mc68901 chip;
+  chip.write(Mc68901::kVr, 0x48);
+  chip.write(Mc68901::kIerb, 0x21);
+  chip.write(Mc68901::kImrb, 0x21);
+  chip.write(Mc68901::kTcdr, 192);
+  chip.write(Mc68901::kTcdcr, 0x50);
+  chip.clock(12287);
+  CHECK_FALSE(chip.irq());
+  chip.clock(1);
+  CHECK(chip.acknowledge() == 0x45);
+  chip.set_inputs(0xfe);
+  CHECK_FALSE(chip.irq());
+  chip.write(Mc68901::kIsrb, 0xdf);
+  CHECK(chip.acknowledge() == 0x40);
+}
+
+TEST_CASE("MC68901 event edges and gated prescaler", "[mc68901]") {
+  Mc68901 chip;
+  chip.write(Mc68901::kTbdr, 2);
+  chip.write(Mc68901::kTbcr, 8);
+  chip.set_timer_input(1, true);
+  chip.clock(800);
+  CHECK(chip.read(Mc68901::kTbdr) == 2);
+  chip.set_timer_input(1, false);
+  CHECK(chip.read(Mc68901::kTbdr) == 1);
+  chip.write(Mc68901::kTbcr, 9);
+  chip.clock(3);
+  chip.set_timer_input(1, true);
+  chip.clock(4);
+  CHECK(chip.read(Mc68901::kTbdr) == 1);
+  chip.set_timer_input(1, false);
+  chip.clock(1);
+  CHECK(chip.read(Mc68901::kTbdr) == 2);
+}
+TEST_CASE("MC68901 Timer D drives serial loopback", "[mc68901]") {
+  Mc68901 chip;
+  chip.use_timer_d_for_serial(true);
+  chip.write(Mc68901::kIera, 0x1e);
+  chip.write(Mc68901::kImra, 0x1e);
+  chip.write(Mc68901::kUcr, 0x8e); // x16, 8E1
+  chip.write(Mc68901::kRsr, 1);
+  chip.write(Mc68901::kTsr, 7);
+  chip.write(Mc68901::kUdr, 0xa7);
+  chip.write(Mc68901::kTddr, 1);
+  chip.write(Mc68901::kTcdcr, 1);
+  chip.clock(4);
+  CHECK_FALSE(chip.serial_output());
+  CHECK(chip.acknowledge() == 10);
+  chip.write(Mc68901::kUdr, 0x52);
+  constexpr int kBitTicks = 16 * 2 * 4;
+  chip.clock(10 * kBitTicks);
+  CHECK_FALSE(chip.irq());
+  chip.clock(kBitTicks);
+  CHECK(chip.acknowledge() == 12);
+  CHECK(chip.read(Mc68901::kUdr) == 0xa7);
+  CHECK(chip.acknowledge() == 10);
+  chip.clock(11 * kBitTicks);
+  CHECK(chip.acknowledge() == 12);
+  CHECK(chip.read(Mc68901::kUdr) == 0x52);
+  CHECK(chip.acknowledge() == 9);
+}
+
+TEST_CASE("MC68901 reports parity, framing and overrun errors", "[mc68901]") {
+  Mc68901 chip;
+  chip.write(Mc68901::kIera, 8);
+  chip.write(Mc68901::kImra, 8);
+  chip.write(Mc68901::kUcr, 0x2e); // x1, 7E1
+  chip.write(Mc68901::kRsr, 1);
+  chip.serial_clock(false);
+  for (int bit = 0; bit < 7; ++bit) {
+    chip.serial_clock(true);
+  }
+  chip.serial_clock(false);
+  chip.serial_clock(false);
+  CHECK(chip.acknowledge() == 11);
+  CHECK(chip.read(Mc68901::kRsr) == 0xb1);
+  chip.receive(0);
+  CHECK(chip.acknowledge() == 11);
+  CHECK(chip.read(Mc68901::kRsr) == 0xf1);
+  CHECK(chip.read(Mc68901::kUdr) == 0x7f);
+  CHECK(chip.read(Mc68901::kRsr) == 1);
+}
+} // namespace vitrine::devices

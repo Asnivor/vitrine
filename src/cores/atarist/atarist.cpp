@@ -1,0 +1,1097 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "cores/atarist/atarist.h"
+
+#include "Moira.h"
+#include "cores/atarist/blitter.h"
+#include "cores/atarist/dma_sound.h"
+#include "cores/atarist/floppy.h"
+#include "cores/atarist/ikbd.h"
+#include "devices/io/mc6850/mc6850.h"
+#include "devices/io/mc68901/mc68901.h"
+#include "devices/io/rp5c15/rp5c15.h"
+#include "devices/sound/ay3891x/ay3891x.h"
+#include "devices/sound/synth/band_limited_synth.h"
+#include "devices/video/multisync_monitor/multisync_monitor.h"
+
+#include <algorithm>
+#include <format>
+#include <stdexcept>
+
+namespace vitrine::cores {
+namespace atarist {
+using namespace emu;
+
+// The master clocks: 32.0428 MHz (PAL) or 32.0436 MHz (NTSC) crystals divided by four for the 68000 (Hatari
+// clocks_timings.c, ATARI_STF_PAL_MCLK / NTSC). The MFP has its own 2.4576 MHz crystal.
+constexpr int kPalClock = 8010700;
+constexpr int kNtscClock = 8010900;
+constexpr int kMfpClock = 2457600;
+
+// The memory map (Atari ST Hardware Register Listing; Hatari stMemory.c and ioMemTabST/STE.c).
+constexpr std::uint32_t kBankSize = 512 * 1024; // one MMU bank of 256K x 16 DRAM
+constexpr std::uint32_t kRom = 0xfc0000;        // ST and Mega ST TOS 1.0x, 192K
+constexpr std::uint32_t kRomSize = 192 * 1024;
+constexpr std::uint32_t kSteRom = 0xe00000; // STE TOS 1.06 and 1.62, 256K
+constexpr std::uint32_t kSteRomSize = 256 * 1024;
+constexpr std::uint32_t kCartridge = 0xfa0000;     // the 128K cartridge port (empty: reads float high)
+constexpr std::uint32_t kConfiguration = 0xff8001; // MMU memory configuration: two bits a bank
+constexpr std::uint32_t kVideo = 0xff8200;         // Shifter/MMU: screen base high and middle, the video counter
+constexpr std::uint32_t kSync = 0xff820a;          // GLUE sync mode: bit 1 50 Hz, bit 0 external sync
+constexpr std::uint32_t kBaseLow = 0xff820d;       // STE: screen base low byte
+constexpr std::uint32_t kLineWidth = 0xff820f;     // STE: words added at each line's end
+constexpr std::uint32_t kPalette = 0xff8240;       // sixteen colour registers (STE: four bits a gun)
+constexpr std::uint32_t kResolution = 0xff8260;    // Shifter resolution: 0 low, 1 medium, 2 high
+constexpr std::uint32_t kPixelOffset = 0xff8265;   // STE: horizontal fine scroll, 0-15 pixels
+constexpr std::uint32_t kDma = 0xff8604;           // DMA chip: the FDC/ACSI data and mode, the DMA address and count
+constexpr std::uint32_t kPsg = 0xff8800;           // YM2149: register select (even) and write data (+2)
+constexpr std::uint32_t kDmaSound = 0xff8900;      // STE: DMA sound and the Microwire interface
+constexpr std::uint32_t kSteSwitches = 0xff9000;   // STE: the board's DIP switches
+constexpr std::uint32_t kJoy = 0xff9200;           // STE: enhanced joystick ports, fire buttons and directions
+constexpr std::uint32_t kPaddles = 0xff9210;       // STE: analogue paddle positions
+constexpr std::uint32_t kLightPen = 0xff9220;      // STE: light pen position
+constexpr std::uint32_t kBlitter = 0xff8a00;       // Mega ST and STE blitter, 64 bytes of registers
+constexpr std::uint32_t kMfp = 0xfffa00;           // MC68901 MFP on the odd addresses
+constexpr std::uint32_t kAcia = 0xfffc00;          // MC6850 ACIAs: the keyboard at +0, MIDI at +4
+constexpr std::uint32_t kRtc = 0xfffc20;           // Mega ST: RP5C15 clock on the odd addresses
+constexpr std::uint32_t kIoEnd = 0xfffe00;         // the end of the decoded I/O space
+
+// The picture: the whole raster as the monitor shows it, borders included.
+constexpr int kWidth = 768;
+constexpr int kHeight = 480;
+
+devices::MonitorScan monitor_scan(bool mono) {
+  auto scan = devices::MonitorScan::standard();
+  if (mono) {
+    // SM124 fixed frequency, nominal 35.76 kHz at 71.38 Hz.
+    scan.line[0] = {3500000, 3650000};
+    scan.field = {7000, 7300};
+  }
+  return scan;
+}
+
+struct Dump {
+  std::string_view version;
+  std::string_view language;
+  const char* hash;
+  const char* file;
+};
+
+// Local single-image sets checked against MAME atarist.cpp ROM_START(st) and regional sets.
+constexpr Dump kDumps[] = {
+    {"106", "us", "6a850810a92fdb1e64d005a06ea4079f51c97145", "tos106.bin"},
+    {"162", "us", "42b875f542e5b728905d819c83c31a095a6a1904", "tos162.bin"},
+    {"106", "de", "3b8cf5ffa41b252eb67f8824f94608fa4005d6dd", "tos106de.bin"},
+    {"162", "de", "10d9f61705048ee3dcbec67df741bed49b922149", "tos162de.bin"},
+    {"106", "es", "3a18f342c8288c0bc1879b7a209c73d5d57f7e81", "tos106es.bin"},
+    {"106", "fr", "7d7e3cef435caa2fd7733a3fbc6930cb9ea7bcbc", "tos106fr.bin"},
+    {"162", "fr", "041e134da613f718fca8bd47cd7733076e8d7588", "tos162fr.bin"},
+    {"106", "it", "28dc74e5e0fa56b685bbe15f9837f52684fee9fd", "tos106it.bin"},
+    {"162", "se", "6e5454e861dbf4c46ce5020fc566c31202087b88", "tos162se.bin"},
+    {"106", "uk", "06f9ea322e74b682df0396acfaee8cb4d9c90cad", "tos106uk.bin"},
+    {"162", "uk", "70db24a7c252392755849f78940a41bfaebace71", "tos162uk.bin"},
+    {"100", "us", "7bcc2311d122f451bd03c9763ade5a119b2f90da", "tos100.bin"},
+    {"102", "us", "735793fdba07fe8d5295caa03484f6ef3de931f5", "tos102.bin"},
+    {"104", "us", "2487f330b0895e5d88d580d4ecb24061125e88ad", "tos104.bin"},
+    {"102", "de", "cad5d2902e875d8bf0a14dc5b5b8080b30254148", "tos102de.bin"},
+    {"104", "de", "5313733f91b083c6265d93674cb9d0b7efd02da8", "tos104de.bin"},
+    {"102", "fr", "f5a79aac0a4e812ca77b6ac51d58d98726f331fe", "tos102fr.bin"},
+    {"104", "fr", "20dba880344b810cf63cec5066797c5a971db870", "tos104fr.bin"},
+    {"102", "se", "433de547e09576743ae9ffc43d43f2279782e127", "tos102se.bin"},
+    {"104", "se", "b7ad34d5cdfbe86ea74ae79eca11dce421a7bbfd", "tos104se.bin"},
+    {"102", "sg", "45acb2fc4b1b13bd806c751aebd66c8304fc79bc", "tos102sg.bin"},
+    {"104", "sg", "aa40bf7203f02b2251b9e4850a1a73ff1c7da106", "tos104sg.bin"},
+    {"102", "uk", "87900a40a890fdf03bd08be6c60cc645855cbce5", "tos102uk.bin"},
+    {"104", "uk", "9526ef63b9cb1d2a7109e278547ae78a5c1db6c6", "tos104uk.bin"},
+    {"100", "de", "663d9c87cfb44ae8ada855fe9ed3cccafaa7a4ce", "tos100de.bin"},
+    {"104", "es", "df63f8ac09125d0877b55d5ba1282779b7f99c16", "tos104es.bin"},
+    {"100", "fr", "ecb00a2e351a6205089a281b4ce6e08959953704", "tos100fr.bin"},
+    {"104", "nl", "6de7c96b2d2e5c68778f4bce3eaf85a4e121f166", "tos104nl.bin"},
+    {"100", "uk", "9a6e4c88533a9eaa4d55cdc040e47443e0226eb2", "tos100uk.bin"},
+};
+
+class Machine;
+class Processor final : public Moira {
+public:
+  explicit Processor(Machine& machine) : machine_(machine) {}
+  using Moira::sync;
+  void execute_instruction() {
+    try {
+      execute();
+    } catch (const BusError&) {
+      // MC68000 User's Manual, Double Bus Fault. Moira handles the
+      // initial fault internally. A second bus fault fetching the
+      // address-error vector can escape processException.
+      flags |= State::HALTED;
+      setPC(getPC0());
+    }
+  }
+  Machine& machine_;
+};
+
+// Use Moira's portable register and prefetch serializer. The binary archive is ordered.
+struct CpuArchive {
+  StateArchive& archive;
+  template <class T>
+  CpuArchive& operator<<(T& value) {
+    archive.sync("CPU", value);
+    return *this;
+  }
+};
+
+// The Atari ST motherboard: the 520 and 1040 STFM, the Mega ST and the 520 and 1040 STE. The 68000 is Moira (built
+// privately with precise timing and bus and address errors); the GLUE's beam counters, the MMU's DRAM mapping and the
+// Shifter's video are modelled here, with the MC68901 MFP, the YM2149, the two MC6850 ACIAs, the DMA chip and WD1772
+// (floppy.h), the keyboard's HD6301 (ikbd.h), the blitter (blitter.h) and the STE's DMA sound (dma_sound.h) beside
+// them. Written from Hatari 2.6.1 (video.c, stMemory.c, mfp.c: timing facts, cited where used), MAME's atarist.cpp (the
+// wiring) and Atari's hardware documents.
+//
+// Time is the CPU clock (8.0107 MHz PAL). Moira calls advance() at each bus boundary; the GLUE counters, the video
+// fetch and the fractional MFP clock move with it, so a raster effect lands on the cycle the program wrote it. The
+// class lives in this file rather than atarist.h because Moira is built in a private namespace for this core alone.
+class Machine final : public emu::Core,
+                      public MemoryDomains,
+                      public Debuggable,
+                      public Disassembler,
+                      public Tracer,
+                      public ExecHooks {
+public:
+  explicit Machine(const CoreCreateParams& params)
+      : frequency_(params.sync_settings.get_string("standard") == "pal" ? kPalClock : kNtscClock),
+        mono_(params.sync_settings.get_string("monitor") == "mono"),
+        mega_(params.sync_settings.get_string("model") == "megast"),
+        ste_(params.sync_settings.get_string("model").ends_with("ste")),
+        ram_(mega_ ? std::stoi(params.sync_settings.get_string("ram")) * 1024 * 1024
+             : params.sync_settings.get_string("model").starts_with("520") ? kBankSize
+                                                                           : 2 * kBankSize),
+        keyboard_(controller_, params) {
+    const auto version = params.sync_settings.get_string(ste_ ? "ste_rom" : "rom");
+    const auto language = params.sync_settings.get_string("language");
+    for (const auto& dump : kDumps) {
+      if (dump.version == version && dump.language == language && params.firmware) {
+        if (auto bytes = params.firmware(std::string("atarist.") + dump.file)) {
+          rom_ = std::move(*bytes);
+        }
+      }
+    }
+    if (rom_.size() != (ste_ ? kSteRomSize : kRomSize)) {
+      throw std::runtime_error("The selected Atari TOS ROM is unavailable. Check the version and language.");
+    }
+    rom_domain_.rebind(rom_);
+    rtc_.start("1989-04-06 00:00:00");
+    if (ste_) {
+      int index = 0;
+      for (const auto port : {"A", "B"}) {
+        for (const auto button : {"Up", "Down", "Left", "Right", "Fire A", "Fire B", "Fire C", "Option", "Pause"}) {
+          pads_[index++] = controller_.add_button(std::format("Pad {} {}", port, button), "Enhanced joystick");
+        }
+      }
+    }
+    synth_.set_rates(frequency_, kAudioSampleRate);
+    psg_.set_variant(devices::Ay3891x::Variant::YM2149);
+    psg_.init_variable(frequency_ / 4, frequency_);
+    restart();
+  }
+
+  void restart() {
+    io_.fill(0);
+    io_[kSync & 0xffff] = frequency_ == kPalClock ? 2 : 0;
+    io_[kResolution & 0xffff] = mono_ ? 2 : 0;
+    screen_.fill(0xff000000);
+    vertical_ = false;
+    enabled_ = false;
+    sync_delay_ = 0;
+    frame_pal_ = pal();
+    line_pal_ = frame_pal_;
+    bits_left_ = 0;
+    video_address_ = 0;
+    mfp_phase_ = 0;
+    monitor_.reset();
+    line_ = 0;
+    horizontal_ = 0;
+    pending_ = 0;
+    mfp_ = {};
+    mfp_.use_timer_d_for_serial(true);
+    blitter_ = {};
+    dma_sound_.reset();
+    psg_.reset();
+    fdc_.reset();
+    keyboard_.reset();
+    for (auto& port : acia_) {
+      port.power_on();
+    }
+    update_inputs();
+    cpu_.reset();
+  }
+
+  // The STF MMU multiplexes row and column addresses. A 512K bank has
+  // nine pins per dimension. TOS probes with ten, aliasing both high bits
+  // (Hatari stMemory.c STMemory_MMU_Translate_Addr_STF).
+  std::uint32_t physical(std::uint32_t address) const {
+    const int configuration = io_[kConfiguration & 0xffff];
+    const int fitted = ram_.size() >= 4 * kBankSize ? 10 : 9;
+    int pins = 8 + ((configuration >> 2) & 3);
+    const std::uint32_t first = 2u << (2 * pins);
+    std::uint32_t base = 0;
+    if (address >= first) {
+      address -= first;
+      base = 2u << (2 * fitted);
+      pins = 8 + (configuration & 3);
+    }
+    if (address >= (2u << (2 * pins))) {
+      return 8 * kBankSize;
+    }
+    if (ste_) {
+      // STE routes the redundant address pins to the high end of the bank
+      // (Hatari stMemory.c STMemory_MMU_Translate_Addr_STE).
+      return base + (address & (kBankSize - 1));
+    }
+    const std::uint32_t column = (address >> (pins + 1)) & ((1u << fitted) - 1);
+    return base + (column << (fitted + 1)) + (address & ((2u << fitted) - 1));
+  }
+
+  std::uint32_t rom_base() const { return ste_ ? kSteRom : kRom; }
+
+  std::uint8_t peek(std::uint32_t address) const {
+    if (address < 0x400000) {
+      const auto offset = physical(address);
+      return offset < ram_.size() ? ram_[offset] : 0xff;
+    }
+    if (address >= rom_base() && address - rom_base() < rom_.size()) {
+      return rom_[address - rom_base()];
+    }
+    return address >= 0xff0000 ? io_[address & 0xffff] : 0xff;
+  }
+
+  void update_inputs(bool xsint_low = false) {
+    // GPIP7 is pulled low by the SM124. FDC and the wired-OR ACIA IRQs
+    // are active low on GPIP5 and GPIP4 respectively.
+    int pins = mono_ ? 0x7f : 0xff;
+    if (ste_ && dma_sound_.playing() && !xsint_low) {
+      pins ^= 0x80; // XSINT is combined with monochrome detect on GPIP7
+    }
+    if (!blitter_.busy()) {
+      pins &= ~8; // GPIP3 falls when the blitter finishes
+    }
+    if (fdc_.intrq()) {
+      pins &= ~0x20;
+    }
+    if (acia_[0].irq() || acia_[1].irq()) {
+      pins &= ~0x10;
+    }
+    mfp_.set_inputs(static_cast<std::uint8_t>(pins));
+    update_irq();
+  }
+
+  void update_irq() { cpu_.setIPL(mfp_.irq() ? 6 : (pending_ & 4) != 0 ? 4 : pending_ & 2); }
+
+  IrqMode acknowledge(int level, std::uint8_t* vector) {
+    if (level == 6) {
+      const int channel = mfp_.acknowledge();
+      update_irq();
+      if (channel < 0) {
+        return IrqMode::SPURIOUS;
+      }
+      *vector = static_cast<std::uint8_t>(channel);
+      return IrqMode::USER;
+    }
+    pending_ &= ~level;
+    update_irq();
+    return IrqMode::AUTO;
+  }
+
+  void cpu_access() { blitter_.cpu_access(); }
+
+  std::uint8_t access(std::uint32_t address, bool write, std::uint8_t value = 0, bool word = false) {
+    address &= 0xffffff;
+    if (address < 0x400000) {
+      const auto offset = physical(address);
+      if (offset >= ram_.size()) {
+        return 0xff;
+      }
+      if (ram_hook_ && (cpu_.getFC() & 3) == 1) {
+        ram_hook_(address, write);
+      }
+      if (write) {
+        ram_[offset] = value;
+      }
+      return ram_[offset];
+    }
+    if (!write &&
+        ((address >= kCartridge && address < kRom) || (address >= rom_base() && address - rom_base() < rom_.size()))) {
+      return peek(address);
+    }
+    auto& latch = io_[address & 0xffff];
+    // Hatari tests/buserror/results/{st,mst4,ste}_{b,w}.txt. Some
+    // byte-wide registers acknowledge a word but fault on the unused
+    // lane alone. The IMP and Ricoh chipsets differ in their mirrors.
+    const bool ricoh = !mega_ && !ste_;
+    if (!word &&
+        ((address >= kMfp && address < kMfp + 64 && (address & 1) == 0) || (address >= kDma && address < kDma + 4) ||
+         (ricoh && (address & 1) == 0 &&
+          (address == kConfiguration - 1 || (address >= kVideo && address < kVideo + 16 && address != kSync) ||
+           (address >= kDma + 4 && address < kDma + 12))) ||
+         (ste_ && (address == kJoy || (address >= kLightPen && address < kLightPen + 4))))) {
+      throw BusError(address);
+    }
+    if (address >= kConfiguration - 1 &&
+        address < kConfiguration + (ste_    ? 15
+                                    : mega_ ? 13
+                                            : 1) &&
+        address != kConfiguration) {
+      return 0xff;
+    }
+    if (ste_ && ((address >= kSteSwitches && address < kSteSwitches + 2) ||
+                 (address >= kPaddles && address < kPaddles + 8 && (word || (address & 1) != 0)) ||
+                 (address >= kLightPen && address < kLightPen + 4) ||
+                 (address >= kDmaSound + 0x26 && address < kDmaSound + 0x40))) {
+      return 0xff;
+    }
+    if (ste_ && address >= kDmaSound && address < kDmaSound + 0x26) {
+      const auto result = dma_sound_.access(address - kDmaSound, write, value);
+      mfp_.set_timer_input(0, dma_sound_.playing());
+      update_inputs();
+      return result;
+    }
+    if (ste_ && address >= kJoy && address < kJoy + 4) {
+      if (write) {
+        latch = value;
+        return 0;
+      }
+      polled_ = true;
+      // Hatari joy.c Joy_StePadMulti_ReadWord and Joy_StePadButtons_DIPSwitches_ReadWord.
+      // The low byte strobes active-low rows on the two DE-15 ports.
+      const int select = io_[(kJoy + 3) & 0xffff];
+      int directions = 0xff;
+      int buttons = 0xff;
+      for (int port = 0; port < 2; ++port) {
+        for (int row = 0; row < 4; ++row) {
+          if ((select & (1 << (port * 4 + row))) != 0) {
+            continue;
+          }
+          if (row == 0) {
+            directions &= ~((pad_state_[port] & 15) << (port * 4));
+            if ((pad_state_[port] & 0x100) != 0) {
+              buttons &= ~(1 << (port * 2));
+            }
+          }
+          if ((pad_state_[port] & (16 << row)) != 0) {
+            buttons &= ~(2 << (port * 2));
+          }
+          break;
+        }
+      }
+      if (address == kJoy + 1 || address == kJoy + 2) {
+        return static_cast<std::uint8_t>(address == kJoy + 1 ? buttons : directions);
+      }
+      return 0xff;
+    }
+    if ((mega_ || ste_) && address >= kBlitter && address < kBlitter + 64) {
+      const int reg = address - kBlitter;
+      if (write) {
+        blitter_.write(reg, value);
+        update_inputs();
+      }
+      return blitter_.read(reg);
+    }
+    if (mega_ && address >= kRtc && address < kRtc + 32) {
+      if ((address & 1) == 0) {
+        return 0xff;
+      }
+      const int reg = (address - kRtc) / 2;
+      if (write) {
+        rtc_.write(reg, value);
+      }
+      return rtc_.read(reg);
+    }
+    if (address == kConfiguration || (address >= kVideo && address < kVideo + (mega_ ? 14 : 16)) ||
+        (address >= kPalette && address < kVideo + 128)) {
+      if (write) {
+        if (address == kSync) {
+          // Moira calls us before the GLUE samples the transfer. In
+          // flixfull.s the write at 368 must miss the 372 compare but
+          // reach 376 (Hatari video.c, BORDERMASK_RIGHT_OFF).
+          previous_pal_ = pal();
+          sync_delay_ = 4;
+        }
+        latch = value;
+        if (ste_ && (address == kVideo + 1 || address == kVideo + 3)) {
+          io_[kBaseLow & 0xffff] = 0;
+        }
+        if (ste_ && address >= kVideo + 5 && address <= kVideo + 9 && (address & 1) != 0) {
+          const int shift = (kVideo + 9 - address) * 4;
+          video_address_ =
+              ((video_address_ & ~(0xffu << shift)) | (static_cast<std::uint32_t>(value) << shift)) & 0x3ffffe;
+        }
+      }
+      if (!write && address >= kVideo + 5 && address <= kVideo + 9 && (address & 1) != 0) {
+        // The MMU increments after each word fetch. The renderer holds
+        // all planes of a group, so subtract the words not yet due.
+        const int planes = mono_ ? 1 : (io_[kResolution & 0xffff] & 1) != 0 ? 2 : 4;
+        const int outstanding = enabled_ ? (bits_left_ * planes / 16) * 2 : 0;
+        return static_cast<std::uint8_t>((video_address_ - outstanding) >> (kVideo + 9 - address) * 4);
+      }
+      return latch;
+    }
+    if (address >= kMfp && address < kMfp + 64) {
+      if ((address & 1) == 0 || address >= kMfp + 48) {
+        return 0xff;
+      }
+      const int reg = (address - kMfp) / 2;
+      if (write) {
+        mfp_.write(reg, value);
+        update_irq();
+        return 0;
+      }
+      return mfp_.read(reg);
+    }
+    if (address >= kAcia + 8 && address < kIoEnd) {
+      return 0xff;
+    }
+    if (address >= kAcia && address < kAcia + 8) {
+      if ((address & 1) != 0) {
+        return 0xff;
+      }
+      auto& port = acia_[(address - kAcia) / 4];
+      const int reg = (address >> 1) & 1;
+      if (write) {
+        port.write(reg, value);
+        if (address >= kAcia + 4 && port.transmit_ready()) {
+          port.transmit();
+        }
+      } else {
+        value = port.read(reg);
+        polled_ |= address == kAcia + 2;
+      }
+      update_inputs();
+      return value;
+    }
+    if (address >= kPsg && address < kPsg + 256) {
+      if ((address & 1) != 0) {
+        return 0xff;
+      }
+      // The YM2149 takes an extra bus slot (Hatari tests/cycles,
+      // move ff8800 compared with move ff820a).
+      cpu_.sync(4);
+      if (!write) {
+        return static_cast<std::uint8_t>(psg_.read());
+      }
+      if ((address & 2) == 0) {
+        io_[kPsg & 0xffff] = value;
+        psg_.select_register(value & 15);
+      } else {
+        psg_.update(synth_, static_cast<int>(cpu_.getClock() - start_));
+        psg_.write(value);
+        if (io_[kPsg & 0xffff] == 14) {
+          fdc_.select_lines(value);
+        }
+      }
+      return 0;
+    }
+    if (address >= kDma && address < kDma + (mega_ ? 10 : 12)) {
+      value = fdc_.access(address - kDma, write, value);
+      update_inputs();
+      return value;
+    }
+    throw BusError(address);
+  }
+
+  bool pal() const { return sync_delay_ > 0 ? previous_pal_ : (io_[kSync & 0xffff] & 2) != 0; }
+  int line_length() const { return mono_ ? 224 : pal() ? 512 : 508; }
+  int lines() const { return mono_ ? 501 : pal() ? 313 : 263; }
+
+  std::uint32_t colour(int index) const {
+    const int offset = (kPalette & 0xffff) + index * 2;
+    const int word = io_[offset] * 256 + io_[offset + 1];
+    if (mono_) {
+      return ((io_[(kPalette & 0xffff) + 1] ^ index) & 1) == 0 ? 0xff000000 : 0xffffffff;
+    }
+    const auto channel = [this](int value) {
+      // The STE adds each component's low bit above the three STF bits.
+      return ste_ ? ((value & 7) * 2 + ((value >> 3) & 1)) * 17 : ((value & 7) * 255 + 3) / 7;
+    };
+    return 0xff000000 | (channel(word >> 8) << 16) | (channel(word >> 4) << 8) | channel(word);
+  }
+
+  // Hatari video.c Video_InitTimings, STF WS1. Compare the current mode
+  // at each edge. Changing mode between compares can skip a closing edge.
+  static constexpr int kHighStart = 4;
+  static constexpr int kNtscStart = 52;
+  static constexpr int kPalLatch = 54;
+  static constexpr int kPalStart = 56;
+  static constexpr int kHighEnd = 164;
+  static constexpr int kNtscEnd = 372;
+  static constexpr int kPalEnd = 376;
+  static constexpr int kHsyncLead = 50;
+  static constexpr int kVerticalCompare = 502;
+  static constexpr int kVblankInterrupt = 60;
+
+  int output_row() const {
+    const int first = mono_ || !frame_pal_ ? 34 : 63;
+    return (line_ - first) * (mono_ ? 1 : 2) + 40;
+  }
+
+  void display_enable(bool horizontal) {
+    if (enabled_ && !horizontal && !ste_) {
+      // A border can end partway through a group. Keep only the
+      // transfers actually started, as for reads of the MMU counter.
+      const int planes = mono_ ? 1 : (io_[kResolution & 0xffff] & 1) != 0 ? 2 : 4;
+      video_address_ = (video_address_ - (bits_left_ * planes / 16) * 2) & 0x3fffff;
+    }
+    if (ste_ && enabled_ && !horizontal) {
+      video_address_ = (video_address_ + 2 * io_[kLineWidth & 0xffff]) & 0x3fffff;
+    }
+    enabled_ = horizontal && vertical_;
+    if (ste_ && enabled_) {
+      skip_ = io_[kPixelOffset & 0xffff] & 15;
+    }
+    mfp_.set_timer_input(1, enabled_);
+  }
+
+  void shift_pixels(int end) {
+    const int row = output_row();
+    const int samples = mono_ ? 4 : 2;
+    const int origin = mono_ ? kHighStart : frame_pal_ ? kPalStart : kNtscStart;
+    const int planes = mono_ ? 1 : (io_[kResolution & 0xffff] & 1) != 0 ? 2 : 4;
+    const int scale = planes == 4 ? 2 : 1;
+    const bool visible = row >= 0 && row < kHeight;
+    if (!enabled_ && !visible) {
+      return;
+    }
+    const int start = 64 + (horizontal_ - origin) * samples;
+    const int stop = start + (end - horizontal_) * samples;
+    if (!enabled_) {
+      if (visible && !mono_) {
+        auto* pixels = screen_.data() + row * kWidth;
+        std::fill(pixels + std::clamp(start, 0, kWidth), pixels + std::clamp(stop, 0, kWidth), colour(0));
+      }
+      return;
+    }
+    for (int x = start; x < stop; x += scale) {
+      // Load one set of interleaved plane words. Palette writes take effect
+      // on the next emitted pixel even when the words are already loaded.
+      if (bits_left_ == 0) {
+        for (int plane = 0; plane < planes; ++plane) {
+          words_[plane] = peek(video_address_) * 256 + peek(video_address_ + 1);
+          video_address_ = (video_address_ + 2) & 0x3fffff;
+        }
+        bits_left_ = 16 - skip_;
+        skip_ = 0;
+      }
+      --bits_left_;
+      if (visible && x >= 0 && x < kWidth) {
+        int index = 0;
+        for (int plane = 0; plane < planes; ++plane) {
+          index |= ((words_[plane] >> bits_left_) & 1) << plane;
+        }
+        const auto pixel = colour(index);
+        screen_[row * kWidth + x] = pixel;
+        if (scale == 2) {
+          screen_[row * kWidth + x + 1] = pixel;
+        }
+      }
+    }
+  }
+
+  void vertical_compare() {
+    // The GLUE samples frequency near HSYNC, independently of the line
+    // length latch. A 60 Hz compare on line 33 opens the PAL top border.
+    if (line_ == (mono_ || !pal() ? 33 : 62)) {
+      vertical_ = true;
+    }
+    if (line_ == (mono_ ? 433 : pal() ? 262 : 233) || (!mono_ && line_ == 309)) {
+      vertical_ = false;
+    }
+  }
+
+  void beam(int cycles) {
+    while (cycles > 0) {
+      const int period = mono_ ? 224 : line_pal_ ? 512 : 508;
+      int next = std::min(horizontal_ + cycles, period);
+      if (sync_delay_ > 0) {
+        next = std::min(next, horizontal_ + sync_delay_);
+      }
+      for (const int edge : {kHighStart, kNtscStart, kPalLatch, kPalStart, kVblankInterrupt, kHighEnd, kNtscEnd,
+                             kPalEnd, period - kHsyncLead, kVerticalCompare, period - 4}) {
+        if (horizontal_ < edge && edge < next) {
+          next = edge;
+        }
+      }
+      shift_pixels(next);
+      const int elapsed = next - horizontal_;
+      cycles -= next - horizontal_;
+      horizontal_ = next;
+      const bool high = (io_[kResolution & 0xffff] & 3) == 2;
+      if (next == kPalLatch) {
+        line_pal_ = pal();
+      }
+      if (next == (high ? kHighStart : pal() ? kPalStart : kNtscStart)) {
+        display_enable(true);
+      }
+      // With both low-resolution closing compares missed, HSYNC
+      // terminates DE (Hatari video.c HSync_On_Offset_Low).
+      if (next == (high ? kHighEnd : pal() ? kPalEnd : kNtscEnd) || next == period - kHsyncLead) {
+        display_enable(false);
+      }
+      if (next == kVblankInterrupt && line_ == 0) {
+        pending_ |= 4;
+      }
+      if (next == kVerticalCompare || (mono_ && next == period - 4)) {
+        vertical_compare();
+      }
+      if (sync_delay_ > 0) {
+        sync_delay_ -= elapsed;
+      }
+      if (next == period - 4) {
+        pending_ |= 2;
+      }
+      if (next == period) {
+        const int row = output_row();
+        if (row >= 0 && row < kHeight && !mono_) {
+          auto* pixels = screen_.data() + row * kWidth;
+          std::copy_n(pixels, kWidth, pixels + kWidth);
+        }
+        display_enable(false);
+        bits_left_ = 0;
+        horizontal_ = 0;
+        if (++line_ == (mono_ ? 501 : frame_pal_ ? 313 : 263)) {
+          line_ = 0;
+          vertical_ = false;
+          frame_pal_ = pal();
+          ++fields_;
+          video_address_ = (io_[(kVideo + 1) & 0xffff] & 63) * 65536 + io_[(kVideo + 3) & 0xffff] * 256;
+          if (ste_) {
+            video_address_ |= io_[kBaseLow & 0xffff] & 0xfe;
+          }
+        }
+      }
+    }
+  }
+
+  void advance(int cycles) {
+    mfp_phase_ += cycles * kMfpClock;
+    if (mfp_phase_ >= frequency_) {
+      mfp_.clock(mfp_phase_ / frequency_);
+      mfp_phase_ %= frequency_;
+    }
+    const bool previous = fdc_.intrq();
+    const bool previous_acia = acia_[0].irq();
+    keyboard_.advance(cycles, frequency_, acia_[0]);
+    fdc_.advance(cycles, ram_);
+    if (ste_) {
+      if (dma_sound_.advance(cycles, static_cast<int>(cpu_.getClock() - start_), ram_, mfp_)) {
+        // Hatari dmaSnd.c DmaSnd_Update_XSINT_Line. Grotesque uses GPIP7
+        // (vector $13c) to sequence pictures at each sample loop.
+        update_inputs(true);
+        if (dma_sound_.playing()) {
+          update_inputs();
+        }
+      }
+    }
+    if (previous != fdc_.intrq() || previous_acia != acia_[0].irq()) {
+      update_inputs();
+    }
+    beam(cycles);
+    update_irq();
+  }
+
+  FrameResult run_frame(const InputFrame& input, RunFlags) override {
+    if (input.pressed(power_)) {
+      std::ranges::fill(ram_, std::uint8_t{0});
+    }
+    if (input.pressed(power_) || input.pressed(reset_)) {
+      restart();
+    }
+    start_ = cpu_.getClock();
+    keyboard_.update(input);
+    if (ste_) {
+      pad_state_.fill(0);
+      for (int i = 0; i < 18; ++i) {
+        if (input.pressed(pads_[i])) {
+          pad_state_[i / 9] |= 1 << (i % 9);
+        }
+      }
+    }
+    polled_ = false;
+    const auto field = fields_;
+    while (field == fields_) {
+      if (blitter_.owns_bus()) {
+        blitter_.transfer(ram_, rom_, rom_base());
+        cpu_.sync(4);
+        if (!blitter_.busy()) {
+          update_inputs();
+        }
+        continue;
+      }
+      if (exec_) {
+        exec_(cpu_.getPC());
+      }
+      if (step_) {
+        step_({cpu_.getPC(), cpu_.getA(7), false});
+      }
+      if (trace_) {
+        trace_({std::format("{:06X}  {}", cpu_.getPC(), disassemble(cpu_.getPC()).text),
+                std::format("SR={:04X} SP={:08X}", cpu_.getSR(), cpu_.getA(7))});
+      }
+      cpu_.execute_instruction();
+    }
+    const int cycles = static_cast<int>(cpu_.getClock() - start_);
+    rtc_.advance(cycles, frequency_);
+    monitor_.frame(100LL * frequency_ * lines() / cycles, 100LL * frequency_ / cycles,
+                   1000000000LL * cycles / frequency_);
+    if (!monitor_.showing()) {
+      screen_.fill(0xff000000);
+    }
+    psg_.end_frame(synth_, cycles);
+    audio_.samples = synth_.end_frame(cycles);
+    if (ste_) {
+      audio_ = dma_sound_.finish(cycles, audio_);
+    }
+    ++counters_.frame;
+    counters_.is_lag = !polled_;
+    if (!polled_) {
+      ++counters_.lag_count;
+    }
+    return {!polled_, static_cast<std::uint64_t>(cycles)};
+  }
+
+  const ControllerDefinition& controller() const override { return controller_; }
+  VideoView video() const override { return {screen_.data(), kWidth, kHeight, kWidth, kWidth, 576, mono_ ? 1 : 2}; }
+  AudioView audio() const override { return audio_; }
+  Rational refresh_rate() const override {
+    return {static_cast<unsigned>(frequency_), static_cast<unsigned>(lines() * line_length())};
+  }
+  FrameCounters counters() const override { return counters_; }
+  void reset_counters() override { counters_ = {}; }
+  void put_settings(const SettingsValues&) override {}
+
+  void sync_state(StateArchive& archive) override {
+    archive.section("AtariST", 1, [&] {
+      CpuArchive adapter{archive};
+      cpu_.serialize(adapter);
+      archive.sync("Frame", counters_.frame);
+      archive.sync("Lag", counters_.lag_count);
+      archive.sync("IsLag", counters_.is_lag);
+      archive.sync("Fields", fields_);
+      archive.sync("Line", line_);
+      archive.sync("Horizontal", horizontal_);
+      archive.sync("Pending", pending_);
+      archive.sync("VideoAddress", video_address_);
+      archive.sync("FramePal", frame_pal_);
+      archive.sync("LinePal", line_pal_);
+      archive.sync("SyncDelay", sync_delay_);
+      archive.sync("PreviousPal", previous_pal_);
+      archive.sync("Vertical", vertical_);
+      archive.sync("Enabled", enabled_);
+      archive.sync("Bits", bits_left_);
+      archive.sync("Skip", skip_);
+      if (ste_) {
+        dma_sound_.sync_state(archive);
+      }
+      archive.sync_array("Words", std::span(words_));
+      monitor_.sync_state(archive);
+      archive.sync("MfpPhase", mfp_phase_);
+      archive.sync_array("RAM", std::span(ram_));
+      archive.sync_array("IO", std::span(io_));
+      mfp_.sync_state(archive);
+      blitter_.sync_state(archive);
+      rtc_.sync_state(archive);
+      for (auto& port : acia_) {
+        port.sync_state(archive);
+      }
+      fdc_.sync_state(archive);
+      keyboard_.sync_state(archive);
+      psg_.sync_state(archive);
+      synth_.sync_state(archive);
+    });
+  }
+
+  std::span<MemoryDomain* const> domains() override { return domains_; }
+  MemoryDomain* main_memory() override { return &ram_domain_; }
+  std::string cpu_name() const override { return "68000"; }
+  std::string pc_register() const override { return "PC"; }
+  std::uint64_t total_cycles() const override { return cpu_.getClock(); }
+  std::vector<RegisterValue> registers() const override {
+    std::vector<RegisterValue> values;
+    for (int i = 0; i < 8; ++i) {
+      values.push_back({std::format("D{}", i), cpu_.getD(i), 32});
+      values.push_back({std::format("A{}", i), cpu_.getA(i), 32});
+    }
+    values.push_back({"PC", cpu_.getPC(), 32});
+    values.push_back({"SR", cpu_.getSR(), 16});
+    return values;
+  }
+  bool set_register(std::string_view name, std::uint64_t value) override {
+    if (name == "PC") {
+      cpu_.jump(static_cast<std::uint32_t>(value));
+      return true;
+    }
+    for (int i = 0; i < 8; ++i) {
+      if (name == std::format("D{}", i)) {
+        cpu_.setD(i, static_cast<std::uint32_t>(value));
+        return true;
+      }
+      if (name == std::format("A{}", i)) {
+        cpu_.setA(i, static_cast<std::uint32_t>(value));
+        return true;
+      }
+    }
+    return false;
+  }
+  Disassembly disassemble(std::uint64_t address) const override {
+    int length = 0;
+    auto text = cpu_.disassemble("%i", static_cast<std::uint32_t>(address), &length);
+    return {text, length};
+  }
+  std::string trace_header() const override { return "PC      Instruction    SR SP"; }
+  void set_trace_sink(std::function<void(const TraceLine&)> sink) override { trace_ = std::move(sink); }
+  void set_exec_hook(std::function<void(std::uint64_t)> hook) override { exec_ = std::move(hook); }
+  bool set_step_hook(std::function<void(const Step&)> hook) override {
+    step_ = std::move(hook);
+    return true;
+  }
+  bool set_ram_access_hook(std::function<void(std::uint64_t, bool)> hook) override {
+    ram_hook_ = std::move(hook);
+    return true;
+  }
+
+private:
+  void* query_service(ServiceId id) override {
+    switch (id) {
+    case ServiceId::OnScreenKeyboard:
+      return static_cast<OnScreenKeyboard*>(&keyboard_);
+    case ServiceId::MediaBay:
+      return static_cast<MediaBay*>(&fdc_);
+    case ServiceId::DriveActivity:
+      return static_cast<DriveActivity*>(&fdc_);
+    case ServiceId::DriveLight:
+      return static_cast<DriveLight*>(&fdc_);
+    case ServiceId::MemoryDomains:
+      return static_cast<MemoryDomains*>(this);
+    case ServiceId::Debuggable:
+      return static_cast<Debuggable*>(this);
+    case ServiceId::Disassembler:
+      return static_cast<Disassembler*>(this);
+    case ServiceId::Tracer:
+      return static_cast<Tracer*>(this);
+    case ServiceId::ExecHooks:
+      return static_cast<ExecHooks*>(this);
+    default:
+      return nullptr;
+    }
+  }
+  class BusDomain final : public MemoryDomain {
+  public:
+    explicit BusDomain(Machine& machine) : machine_(machine) {}
+    std::string_view name() const override { return "System Bus"; }
+    std::uint64_t size() const override { return 1u << 24; }
+    int word_size() const override { return 2; }
+    std::uint8_t peek(std::uint64_t address) const override {
+      return machine_.peek(static_cast<std::uint32_t>(address));
+    }
+    void poke(std::uint64_t address, std::uint8_t value) override {
+      if (address < 0x400000) {
+        machine_.access(static_cast<std::uint32_t>(address), true, value);
+      }
+    }
+
+  private:
+    Machine& machine_;
+  };
+
+  int frequency_;
+  bool mono_;
+  bool mega_;
+  bool ste_;
+  std::vector<std::uint8_t> ram_;
+  std::vector<std::uint8_t> rom_;
+  std::array<std::uint8_t, 65536> io_{};
+  std::array<std::uint32_t, kWidth * kHeight> screen_{};
+  ControllerDefinition controller_{"Atari ST"};
+  Ikbd keyboard_;
+  std::array<std::size_t, 18> pads_{};
+  std::array<int, 2> pad_state_{};
+  std::size_t reset_ = controller_.add_button("Reset", "Power");
+  std::size_t power_ = controller_.add_button("Power", "Power");
+  FrameCounters counters_{};
+  bool polled_ = false;
+  int line_ = 0;
+  int horizontal_ = 0;
+  bool line_pal_ = false;
+  bool previous_pal_ = false;
+  int sync_delay_ = 0;
+  bool frame_pal_ = false;
+  bool vertical_ = false;
+  bool enabled_ = false;
+  int bits_left_ = 0;
+  int skip_ = 0;
+  std::array<int, 4> words_{};
+  devices::MultisyncTimebase monitor_{monitor_scan(mono_)};
+  int pending_ = 0;
+  int mfp_phase_ = 0;
+  std::uint32_t fields_ = 0;
+  std::uint32_t video_address_ = 0;
+  std::int64_t start_ = 0;
+  Processor cpu_{*this};
+  devices::Mc68901 mfp_;
+  devices::Rp5c15 rtc_;
+  Blitter blitter_;
+  DmaSound dma_sound_{frequency_};
+  devices::Mc6850 acia_[2];
+  Floppy fdc_{frequency_};
+  devices::Ay3891x psg_;
+  devices::StereoSynth synth_;
+  AudioView audio_{};
+  BusDomain bus_{*this};
+  ByteSpanDomain ram_domain_{"RAM", ram_};
+  ByteSpanDomain rom_domain_{"ROM", rom_, false};
+  std::array<MemoryDomain*, 3> domains_{&bus_, &ram_domain_, &rom_domain_};
+  std::function<void(std::uint64_t)> exec_;
+  std::function<void(const Step&)> step_;
+  std::function<void(std::uint64_t, bool)> ram_hook_;
+  std::function<void(const TraceLine&)> trace_;
+};
+
+Machine& board(const Moira& cpu) { return static_cast<const Processor&>(cpu).machine_; }
+
+// Align each transfer once, including both byte lanes of a word.
+void align_bus(const Moira& cpu) {
+  board(cpu).cpu_access();
+  const auto wait = static_cast<int>((-cpu.getClock()) & 3);
+  if (wait != 0) {
+    static_cast<Processor&>(const_cast<Moira&>(cpu)).sync(wait);
+  }
+}
+
+void Moira::sync(int cycles) {
+  clock += cycles;
+  board(*this).advance(cycles);
+}
+std::uint8_t Moira::read8(std::uint32_t address) const {
+  align_bus(*this);
+  return board(*this).access(address, false);
+}
+std::uint16_t Moira::read16(std::uint32_t address) const {
+  align_bus(*this);
+  const int high = board(*this).access(address, false, 0, true);
+  return static_cast<std::uint16_t>(high * 256 + board(*this).access(address + 1, false, 0, true));
+}
+std::uint32_t Moira::read32(std::uint32_t address) const {
+  const std::uint32_t high = read16(address);
+  return (high << 16) | read16(address + 2);
+}
+void Moira::write8(std::uint32_t address, std::uint8_t value) const {
+  align_bus(*this);
+  board(*this).access(address, true, value);
+}
+void Moira::write16(std::uint32_t address, std::uint16_t value) const {
+  align_bus(*this);
+  board(*this).access(address, true, static_cast<std::uint8_t>(value >> 8), true);
+  board(*this).access(address + 1, true, static_cast<std::uint8_t>(value), true);
+}
+void Moira::write32(std::uint32_t address, std::uint32_t value) const {
+  write16(address, static_cast<std::uint16_t>(value >> 16));
+  write16(address + 2, static_cast<std::uint16_t>(value));
+}
+std::uint16_t Moira::read16OnReset(std::uint32_t address) const {
+  return read16(address < 8 ? board(*this).rom_base() + address : address);
+}
+std::uint16_t Moira::read16Dasm(std::uint32_t address) const {
+  return static_cast<std::uint16_t>(board(*this).peek(address) * 256 + board(*this).peek(address + 1));
+}
+IrqMode Moira::readIrqVector(std::uint8_t level, std::uint8_t* vector) const {
+  return board(*this).acknowledge(level, vector);
+}
+
+#define VITRINE_MOIRA_HOST_SYNC
+#define VITRINE_MOIRA_HOST_READ16_ON_RESET
+#define VITRINE_MOIRA_HOST_READ16_DASM
+#define VITRINE_MOIRA_HOST_READ_IRQ_VECTOR
+#include "moira_hooks.h"
+
+class Factory final : public CoreFactory {
+public:
+  const CoreInfo& info() const override {
+    static const CoreInfo kInfo{"atarist",
+                                "AtariST",
+                                "Atari ST",
+                                "Atari ST",
+                                "Vitrine contributors",
+                                "The 520 and 1040 STFM, Mega ST, 520 STE and 1040 STE with TOS and GEM.",
+                                "Atari"};
+    return kInfo;
+  }
+  const SettingsSchema& sync_schema() const override {
+    static const SettingsSchema kSchema = [] {
+      SettingsSchema schema;
+      schema.add_enum("port0", "Port 0", "Choose the device beside the joystick port.", "mouse",
+                      {{"mouse", "Mouse"}, {"joystick", "Second joystick"}});
+      schema.add_enum("model", "Model", "Choose the computer and its fitted RAM.", "520stfm",
+                      {{"520stfm", "520 STFM (512 KB)"},
+                       {"1040stfm", "1040 STFM (1 MB)"},
+                       {"megast", "Mega ST"},
+                       {"520ste", "520 STE (512 KB)"},
+                       {"1040ste", "1040 STE (1 MB)"}});
+      schema
+          .add_enum("ram", "Memory", "Choose the RAM fitted to the Mega ST.", "2",
+                    {{"1", "1 MB"}, {"2", "2 MB"}, {"4", "4 MB"}})
+          .for_models({"megast"});
+      schema
+          .add_enum("rom", "TOS", "Choose the system ROM.", "104", {{"104", "1.04"}, {"102", "1.02"}, {"100", "1.00"}})
+          .for_models({"520stfm", "1040stfm", "megast"});
+      schema.add_enum("ste_rom", "STE TOS", "Choose the system ROM.", "162", {{"162", "1.62"}, {"106", "1.06"}})
+          .for_models({"520ste", "1040ste"});
+      schema.add_enum("language", "Language", "Choose a regional TOS image.", "us",
+                      {{"us", "English (US)"},
+                       {"uk", "English (UK)"},
+                       {"de", "German"},
+                       {"fr", "French"},
+                       {"se", "Swedish"},
+                       {"sg", "Swiss German"},
+                       {"es", "Spanish"},
+                       {"nl", "Dutch"},
+                       {"it", "Italian"}});
+      schema.add_enum("standard", "Video standard", "Choose the motherboard clock.", "pal",
+                      {{"pal", "PAL"}, {"ntsc", "NTSC"}});
+      schema.add_enum("monitor", "Monitor", "The SM124 selects high resolution.", "colour",
+                      {{"colour", "SC1224 colour"}, {"mono", "SM124 monochrome"}});
+      return schema;
+    }();
+    return kSchema;
+  }
+  std::vector<MachinePreset> presets() const override { return model_presets(sync_schema(), "model", "Atari "); }
+  std::map<std::string, std::string> default_bindings() const override { return Ikbd::bindings(); }
+  const SettingsSchema& settings_schema() const override {
+    static const SettingsSchema kSettings;
+    return kSettings;
+  }
+  std::span<const FirmwareRequirement> firmware() const override {
+    static const auto kFiles = [] {
+      std::vector<FirmwareRequirement> files;
+      files.push_back({"atarist.keyboard",
+                       "Atari ST keyboard",
+                       true,
+                       {{"1102f20d38f333234041c13687d82528b7cde2e1", 4096, "keyboard.u1"}}});
+      for (const auto& dump : kDumps) {
+        const auto size = dump.version >= "106" ? kSteRomSize : kRomSize;
+        files.push_back({std::string("atarist.") + dump.file,
+                         dump.file,
+                         dump.version == "104" && dump.language == "us",
+                         {{dump.hash, size, dump.file}}});
+      }
+      return files;
+    }();
+    return kFiles;
+  }
+  std::unique_ptr<emu::Core> create(const CoreCreateParams& params) const override {
+    return std::make_unique<Machine>(params);
+  }
+};
+} // namespace atarist
+
+const emu::CoreFactory& atarist_factory() {
+  static const atarist::Factory kFactory;
+  return kFactory;
+}
+} // namespace vitrine::cores

@@ -1,0 +1,10 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# Atari ST floppy images
+
+ST holds 512-byte sectors in cylinder, head and sector order. FastCopy DIM adds
+a 32-byte header. Magic Shadow Archiver stores each side of a cylinder separately,
+either verbatim or with E5 run coding. The writer emits uncompressed MSA tracks.
+Only full, ordinary sector images can be written. The read-only STX v3 reader uses the
+recorded position of each sector, track lengths, data marks and individual fuzzy bits.
+Per-block speed variations and exact overlap reconstruction remain open.

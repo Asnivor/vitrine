@@ -1,6 +1,11 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
-# MC6801 family (the MC6803)
+# MC6801 family (MC6803 and HD6301)
+
+The Atari ST keyboard uses `M6801<Link, true>` for the Hitachi HD6301V1.
+This variant adds AIM, OIM, EIM, TIM, XGDX and SLP, with MAME's
+`m6801.cpp` cycles_63701 table. The original template default retains
+MC6803 timing. The keyboard supplies the ROM and port wiring.
 
 Motorola's MC6801 family as the **MC6803**, `M6801<Link>`: the CPU of the Tandy TRS-80 MC-10 and the Matra
 Alice (`cores/mc10`). The MC6803 is an MC6801 without its internal ROM: the 6800 instruction set, the 6801's

@@ -10,6 +10,7 @@
 #include "cores/atari800/atari800.h"
 #include "cores/atom/atom.h"
 #include "cores/archimedes/archimedes.h"
+#include "cores/atarist/atarist.h"
 #include "cores/bbcmicro/bbc_micro.h"
 #include "cores/c128/c128.h"
 #include "cores/c16/c16.h"
@@ -88,7 +89,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &cbm2_factory(),       &crvision_factory(),   &x1_factory(),         &mz80b_factory(),    &pc88_factory(),
       &adam_factory(),       &fm7_factory(),        &tvc_factory(),        &mz2500_factory(),   &kc85_factory(),
       &amiga_factory(),      &pc6001_factory(),     &microtan_factory(),   &osi_factory(),      &hector_factory(),
-      &archimedes_factory(), &jukebox_factory(),    &testcore_factory(),
+      &archimedes_factory(), &atarist_factory(),    &jukebox_factory(),    &testcore_factory(),
   });
   return kCores;
 }

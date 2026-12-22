@@ -35,6 +35,10 @@ add_library(vitrine_devices STATIC
   io/cia6526/cia6526.h
   io/mc6850/mc6850.cpp
   io/mc6850/mc6850.h
+  sound/lmc1992/lmc1992.cpp
+  sound/lmc1992/lmc1992.h
+  io/mc68901/mc68901.cpp
+  io/mc68901/mc68901.h
   io/mos6525/tpi6525.cpp
   io/mos6525/tpi6525.h
   io/mc6846/mc6846.cpp
@@ -145,6 +149,10 @@ add_library(vitrine_devices STATIC
   storage/floppy/controllers/wd1772/wd1772.h
   storage/floppy/drives/floppy_drive.cpp
   storage/floppy/drives/floppy_drive.h
+  storage/floppy/formats/atarist/st.cpp
+  storage/floppy/formats/atarist/st.h
+  storage/floppy/formats/atarist/stx.cpp
+  storage/floppy/formats/atarist/stx.h
   storage/floppy/formats/acorn/archimedes_formats.cpp
   storage/floppy/formats/acorn/archimedes_formats.h
   storage/floppy/formats/acorn/acorn_formats.cpp

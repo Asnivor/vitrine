@@ -95,6 +95,13 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/amiga/tests/akiko_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/amiga/tests/cdtv_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/acorn/tests/archimedes_format_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/sound/lmc1992/tests/lmc1992_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/io/mc68901/tests/mc68901_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/atarist/tests/st_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/atarist/tests/atarist_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/atarist/tests/blitter_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/atarist/tests/dma_sound_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/atarist/tests/hardware_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/archimedes/tests/vidc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/archimedes/tests/archimedes_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/archimedes/tests/floppy_tests.cpp
