@@ -2679,6 +2679,39 @@ body .dropdown-sheet {
 .osk.z1013-keys .lg-top1 { left: 5dp; top: 3dp; font-size: 10dp; color: #5b5b58; }
 .osk.z1013-keys .lg-topright1 { right: 4dp; top: 3dp; font-size: 10dp; color: #8a3b22; }
 
+/* The Specialist (cores/specialist/keyboard.cpp): grey computer-shop keys on a home-made dark panel, Latin and
+   Cyrillic together. */
+.osk.specialist { background-color: #26282bf2; border-color: #54585c; }
+.osk.specialist .osk-row { height: 46dp; }
+.osk.specialist .osk-key {
+  height: 42dp; border-radius: 3dp; color: #1d1d1b;
+  background-color: #d5d2c6; border: 1dp #ece8dc; border-bottom-color: #8b877b; border-right-color: #8b877b;
+}
+.osk.specialist .osk-key:hover { background-color: #e4e0d4; }
+.osk.specialist .osk-key.modifier { background-color: #74797d; color: #ffffff; }
+.osk.specialist .osk-key.accent { background-color: #a8563a; color: #ffffff; }
+.osk.specialist .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.specialist .lg-main1 { left: 5dp; bottom: 3dp; font-size: 14dp; font-weight: 700; }
+.osk.specialist .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
+.osk.specialist .lg-top1 { left: 5dp; top: 3dp; font-size: 10dp; color: #5b5b58; }
+.osk.specialist .lg-topright1 { right: 4dp; top: 3dp; font-size: 11dp; color: #8a2b22; }
+
+/* The PK-01 Lviv (cores/lviv/keyboard.cpp): cream keys, grey-green ones round them, in a black panel. */
+.osk.lviv { background-color: #232326f2; border-color: #d8d3bd; }
+.osk.lviv .osk-row { height: 46dp; }
+.osk.lviv .osk-key {
+  height: 42dp; border-radius: 3dp; color: #1b1b1b;
+  background-color: #efece0; border: 1dp #fbf9f0; border-bottom-color: #a9a693; border-right-color: #a9a693;
+}
+.osk.lviv .osk-key:hover { background-color: #fbf8ee; }
+.osk.lviv .osk-key.modifier { background-color: #9a9a88; color: #1b1b1b; border-color: #b4b4a2; border-bottom-color: #66665a; border-right-color: #66665a; }
+.osk.lviv .osk-key.accent { background-color: #ece0a0; }
+.osk.lviv .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.lviv .lg-main1 { left: 5dp; bottom: 3dp; font-size: 14dp; font-weight: 700; }
+.osk.lviv .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
+.osk.lviv .lg-top1 { left: 5dp; top: 3dp; font-size: 9dp; color: #55554c; }
+.osk.lviv .lg-topright1 { right: 4dp; top: 3dp; font-size: 11dp; color: #303030; }
+
 /* The Casio PV-2000 (cores/pv2000/keyboard.cpp): a light cream/white case with dark charcoal keys; the modifiers
    (COLOR, FUNC, SHIFT, KANA) in the machine's orange-brown, the shifted symbols small above or beside the main
    legend. */

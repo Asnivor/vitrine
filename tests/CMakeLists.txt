@@ -132,6 +132,8 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/storage/tape/formats/t77/tests/t77_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/x1/tests/x1_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/z1013/tests/z1013_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/specialist/tests/specialist_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/lviv/tests/lviv_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/msx/tests/msx_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/crvision/tests/crvision_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/sc3000/tests/sc3000_tests.cpp

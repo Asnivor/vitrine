@@ -2075,6 +2075,15 @@ const BezelModel* App::machine_monitor() const {
   if (core == "galaksija") {
     return find_bezel("bwtv");  // a monochrome TV of the period
   }
+  if (core == "specialist") {
+    // built for a black-and-white TV; the colour boards and the MX need a colour one
+    const auto& sync = session_->sync_settings();
+    const bool colour = sync.get_string("model") == "specialist-mx" || sync.get_string("colour") != "none";
+    return find_bezel(colour ? "tv" : "bwtv");
+  }
+  if (core == "lviv") {
+    return find_bezel("tv"); // its own RGB lead went to a colour television
+  }
   if (core == "z1013") {
     return find_bezel("bwtv"); // sold as a board with a modulator, for a black-and-white TV
   }

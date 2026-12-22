@@ -29,6 +29,7 @@
 #include "cores/jupace/jupace.h"
 #include "cores/kc85/kc85.h"
 #include "cores/amiga/amiga_core.h"
+#include "cores/lviv/lviv.h"
 #include "cores/lynx/lynx.h"
 #include "cores/m5/m5.h"
 #include "cores/mc10/mc10.h"
@@ -53,6 +54,7 @@
 #include "cores/samcoupe/sam_coupe.h"
 #include "cores/sc3000/sc3000.h"
 #include "cores/sorcerer/sorcerer.h"
+#include "cores/specialist/specialist.h"
 #include "cores/super80/super80.h"
 #include "cores/svi/svi.h"
 #include "cores/testcore/testcore.h"
@@ -90,7 +92,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &cbm2_factory(),       &crvision_factory(),   &x1_factory(),         &mz80b_factory(),    &pc88_factory(),
       &adam_factory(),       &fm7_factory(),        &tvc_factory(),        &mz2500_factory(),   &kc85_factory(),
       &amiga_factory(),      &pc6001_factory(),     &microtan_factory(),   &osi_factory(),      &hector_factory(),
-      &archimedes_factory(), &atarist_factory(),    &z1013_factory(),      &jukebox_factory(),    &testcore_factory(),
+      &archimedes_factory(), &atarist_factory(),    &z1013_factory(),      &specialist_factory(),      &lviv_factory(),      &jukebox_factory(),    &testcore_factory(),
   });
   return kCores;
 }
