@@ -33,7 +33,8 @@ at FF89E4 when the interrupt handler took the byte. Its disks are read a cylinde
 don't wire INT, so there only the MT change can show.
 
 **Vitrine commit:** `src/devices/storage/floppy/controllers/upd765/upd765.cpp` (`continue_on_second_side`,
-`enter_result_prepared`, `begin_command`, `poll_ready`), with tests beside it; the commit "Devices: uPD765: MT, the
+`enter_result_prepared`, `begin_command`, `poll_ready`), tests in
+`src/devices/storage/floppy/tests/x68000_format_tests.cpp`; the commit "Devices: uPD765: MT, the
 8 MHz clock, the uPD72065, and INT only where the data sheet has it".
 
 ---

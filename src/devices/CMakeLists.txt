@@ -37,6 +37,16 @@ add_library(vitrine_devices STATIC
   io/mc6850/mc6850.h
   sound/lmc1992/lmc1992.cpp
   sound/lmc1992/lmc1992.h
+  sound/msm6258/msm6258.cpp
+  sound/msm6258/msm6258.h
+  io/hd63450/hd63450.cpp
+  storage/scsi/controllers/mb89352/mb89352.cpp
+  storage/scsi/controllers/mb89352/mb89352.h
+  storage/scsi/disk/scsi_disk.cpp
+  storage/scsi/disk/scsi_disk.h
+  io/hd63450/hd63450.h
+  io/z8530/z8530.cpp
+  io/z8530/z8530.h
   io/mc68901/mc68901.cpp
   io/mc68901/mc68901.h
   io/mos6525/tpi6525.cpp
@@ -157,6 +167,8 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/acorn/archimedes_formats.h
   storage/floppy/formats/acorn/acorn_formats.cpp
   storage/floppy/formats/acorn/acorn_formats.h
+  storage/floppy/formats/x68000/x68000_formats.cpp
+  storage/floppy/formats/x68000/x68000_formats.h
   storage/floppy/formats/d88/d88.cpp
   storage/floppy/formats/d88/d88.h
   storage/floppy/formats/disk_formats.h
@@ -494,6 +506,11 @@ add_library(vitrine_ymopn STATIC sound/ymopn/ymopn.cpp sound/ymopn/ymopn.h)
 target_link_libraries(vitrine_ymopn PUBLIC vitrine::emu PRIVATE ymfm)
 vitrine_target_defaults(vitrine_ymopn)
 target_link_libraries(vitrine_devices PUBLIC vitrine_ymopn)
+
+add_library(vitrine_ym2151 STATIC sound/ym2151/ym2151.cpp sound/ym2151/ym2151.h)
+target_link_libraries(vitrine_ym2151 PUBLIC vitrine::emu PRIVATE ymfm)
+vitrine_target_defaults(vitrine_ym2151)
+target_link_libraries(vitrine_devices PUBLIC vitrine_ym2151)
 
 add_library(vitrine_pc80s31 STATIC storage/drives/pc80s31/pc80s31.cpp storage/drives/pc80s31/pc80s31.h)
 target_link_libraries(vitrine_pc80s31 PUBLIC vitrine::devices)

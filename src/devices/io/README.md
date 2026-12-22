@@ -8,6 +8,7 @@ Shared input, output and bus-controller devices.
 |---|---|
 | `adc0844/` | ADC0844 analogue-to-digital converter |
 | `cia6526/` | MOS 6526/8521 complex interface adapter |
+| `hd63450/` | Hitachi HD63450 (MC68450) DMA controller |
 | `i8253/` | Intel 8253 programmable interval timer |
 | `i8257/` | Intel 8257 DMA controller |
 | `mc6821/` | Motorola MC6821 peripheral interface adapter |
@@ -24,3 +25,4 @@ Shared input, output and bus-controller devices.
 | `z80dma/` | Zilog Z80 DMA |
 | `z80pio/` | Zilog Z80 PIO |
 | `z80sio/` | Z80 SIO synchronous serial interface |
+| `z8530/` | Zilog Z8530 serial communications controller |
