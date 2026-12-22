@@ -110,6 +110,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/atarist/tests/blitter_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/atarist/tests/dma_sound_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/atarist/tests/hardware_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/mac/tests/mac_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/archimedes/tests/vidc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/archimedes/tests/archimedes_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/archimedes/tests/floppy_tests.cpp
@@ -172,6 +173,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/rtc/rp5c01/tests/rp5c01_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/rtc/macrtc/tests/macrtc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/z8530mac/tests/z8530mac_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/io/adb/tests/adb_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/scsi/ncr5380/tests/ncr5380_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/mac/tests/mac_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/drives/sony35/tests/sony35_tests.cpp

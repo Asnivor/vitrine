@@ -1933,7 +1933,8 @@ const BezelModel* App::machine_monitor() const {
   }
   if (core == "mac") {
     // the screen is built into the machine: its own face
-    return find_bezel(session_->sync_settings().get_string("model") == "plus" ? "macplus" : "macintosh");
+    const auto& model = session_->sync_settings().get_string("model");
+    return find_bezel(model == "se" ? "macse" : model == "plus" ? "macplus" : "macintosh");
   }
   if (core == "archimedes") {
     return find_bezel("akf12");

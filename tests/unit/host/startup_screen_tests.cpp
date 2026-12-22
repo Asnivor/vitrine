@@ -40,6 +40,17 @@ TEST_CASE("A start-up screen needs more than a border round nothing", "[host][st
   CHECK(host::has_detail(view_of(pixels, w)));
 }
 
+TEST_CASE("A start-up screen needs more than an even grey of dots", "[host][startup]") {
+  constexpr int w = 40;
+  std::vector<std::uint32_t> pixels(w * 40, 0xFF000000);
+  for (std::size_t i = 0; i < pixels.size(); i += 3) {
+    pixels[i] = 0xFFFFFFFF;
+  }
+  CHECK_FALSE(host::has_detail(view_of(pixels, w)));
+  std::fill_n(pixels.begin() + 20 * w + 10, 8, 0xFFFFFFFF);  // something on it
+  CHECK(host::has_detail(view_of(pixels, w)));
+}
+
 TEST_CASE("The start-up screen is taken as a PNG, and can be cancelled", "[host][startup]") {
   const auto& factory = *cores::find_core("testcore");
   const emu::SettingsValues sync(factory.sync_schema());

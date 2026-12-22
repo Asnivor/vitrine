@@ -569,6 +569,24 @@ inline constexpr BezelShape kMacintoshShapes[] = {
 };
 inline constexpr BezelShape kMacintoshPlusShapes[] = {VITRINE_MACINTOSH_FACE};
 #undef VITRINE_MACINTOSH_FACE
+// The SE, from "Macintosh SE cropped.jpg" (Wikimedia Commons): its two drives' slots at the right, each in one of the
+// raised bars that run across the face, the badge and the name below them, and the ribbed foot.
+inline constexpr BezelShape kMacintoshSeShapes[] = {
+    {0.045f, 0.640f, 0.955f, 0.644f, BezelShape::Groove, 0},
+    {0.045f, 0.675f, 0.955f, 0.679f, BezelShape::Groove, 0},
+    {0.045f, 0.710f, 0.955f, 0.714f, BezelShape::Groove, 0},
+    {0.045f, 0.745f, 0.955f, 0.749f, BezelShape::Groove, 0},
+    {0.045f, 0.780f, 0.955f, 0.784f, BezelShape::Groove, 0},
+    {0.460f, 0.620f, 0.870f, 0.634f, BezelShape::Plate, 0x1C1B19},  // the upper drive
+    {0.460f, 0.758f, 0.870f, 0.772f, BezelShape::Plate, 0x1C1B19},  // the lower drive
+    {0.905f, 0.624f, 0.913f, 0.630f, BezelShape::Socket, 0},        // their emergency eject holes
+    {0.905f, 0.762f, 0.913f, 0.768f, BezelShape::Socket, 0},
+    {0.020f, 0.880f, 0.980f, 0.884f, BezelShape::Groove, 0},        // the foot
+};
+inline constexpr BezelLabel kMacintoshSeLabels[] = {
+    {"VITRINE", 0.110f, 0.830f, 0.014f, 0x4A4843, BezelLabel::Plate, true},
+    {"Macintosh SE", 0.860f, 0.830f, 0.013f, 0x4A4843, BezelLabel::Small, true},
+};
 inline constexpr BezelLabel kMacintoshLabels[] = {
     {"VITRINE", 0.210f, 0.765f, 0.014f, 0x55503F, BezelLabel::Plate, true},
 };
@@ -779,6 +797,8 @@ inline constexpr BezelModel kBezelModels[] = {
      0xD8CDAE, 0x1D1C1A, bezel_detail::kMacintoshShapes, bezel_detail::kMacintoshLabels, 0.07f},
     {"macplus", "Apple Macintosh Plus", 0.19f, 0.19f, 0.43f, 1.36f, 0.110f, 0.110f, 0.540f, 0.012f, 0.05f,
      0xD2CEC4, 0x1D1C1A, bezel_detail::kMacintoshPlusShapes, bezel_detail::kMacintoshPlusLabels, 0.07f},
+    {"macse", "Apple Macintosh SE", 0.19f, 0.19f, 0.43f, 1.36f, 0.110f, 0.110f, 0.540f, 0.012f, 0.05f,
+     0xD2CEC4, 0x1D1C1A, bezel_detail::kMacintoshSeShapes, bezel_detail::kMacintoshSeLabels, 0.07f},
     {"cm8", "Tandy CM-8 colour monitor", 0.145f, 0.155f, 0.185f, 0.21f, 0.030f, 0.048f, 0.905f, 0.02f, 0.06f,
      0xD5D1C6, 0x232326, bezel_detail::kCubShapes, bezel_detail::kCm8Labels, -1.0f,
      {BezelTube::Slot, 385.0f, 0.3f}},  // a 14" colour monitor's tube, as the Cub's (an estimate)

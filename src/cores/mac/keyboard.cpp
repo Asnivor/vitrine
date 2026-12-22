@@ -180,7 +180,103 @@ const std::vector<Row>& m0110a_rows() {
   return kKeys;
 }
 
+// The Apple Keyboard of the Desktop Bus: the contact is the key's code on the bus.
+const std::vector<Row>& m0116_rows() {
+  static const std::vector<Row> kKeys = {
+      {{"Esc", "", "Escape", 0x35, 1},
+       {"1", "!", "1", 0x12, 1},
+       {"2", "@", "2", 0x13, 1},
+       {"3", "#", "3", 0x14, 1},
+       {"4", "$", "4", 0x15, 1},
+       {"5", "%", "5", 0x17, 1},
+       {"6", "^", "6", 0x16, 1},
+       {"7", "&", "7", 0x1a, 1},
+       {"8", "*", "8", 0x1c, 1},
+       {"9", "(", "9", 0x19, 1},
+       {"0", ")", "0", 0x1d, 1},
+       {"-", "_", "-", 0x1b, 1},
+       {"=", "+", "=", 0x18, 1},
+       {"Backspace", "", "Backspace", 0x33, 1.5F},
+       {"", "", "", kNone, 0.5F},
+       {"Clear", "", "Num Lock", 0x47, 1},
+       {"Keypad =", "", "", 0x51, 1},
+       {"Keypad /", "", "Keypad /", 0x4b, 1},
+       {"Keypad *", "", "Keypad *", 0x43, 1}},
+      {{"Tab", "", "Tab", 0x30, 1.5F},
+       {"Q", "", "Q", 0x0c, 1},
+       {"W", "", "W", 0x0d, 1},
+       {"E", "", "E", 0x0e, 1},
+       {"R", "", "R", 0x0f, 1},
+       {"T", "", "T", 0x11, 1},
+       {"Y", "", "Y", 0x10, 1},
+       {"U", "", "U", 0x20, 1},
+       {"I", "", "I", 0x22, 1},
+       {"O", "", "O", 0x1f, 1},
+       {"P", "", "P", 0x23, 1},
+       {"[", "{", "[", 0x21, 1},
+       {"]", "}", "]", 0x1e, 1},
+       {"", "", "", kNone, 1.0F},
+       {"", "", "", kNone, 0.5F},
+       {"Keypad 7", "", "Keypad 7", 0x59, 1},
+       {"Keypad 8", "", "Keypad 8", 0x5b, 1},
+       {"Keypad 9", "", "Keypad 9", 0x5c, 1},
+       {"Keypad +", "", "Keypad +", 0x45, 1}},
+      {{"Control", "", "Right Ctrl", 0x36, 1.75F},
+       {"A", "", "A", 0x00, 1},
+       {"S", "", "S", 0x01, 1},
+       {"D", "", "D", 0x02, 1},
+       {"F", "", "F", 0x03, 1},
+       {"G", "", "G", 0x05, 1},
+       {"H", "", "H", 0x04, 1},
+       {"J", "", "J", 0x26, 1},
+       {"K", "", "K", 0x28, 1},
+       {"L", "", "L", 0x25, 1},
+       {";", ":", ";", 0x29, 1},
+       {"'", "\"", "'", 0x27, 1},
+       {"Return", "", "Return", 0x24, 1.75F},
+       {"", "", "", kNone, 0.5F},
+       {"Keypad 4", "", "Keypad 4", 0x56, 1},
+       {"Keypad 5", "", "Keypad 5", 0x57, 1},
+       {"Keypad 6", "", "Keypad 6", 0x58, 1},
+       {"Keypad -", "", "Keypad -", 0x4e, 1}},
+      {{"Shift", "", "Left Shift", 0x38, 2.25F},
+       {"Z", "", "Z", 0x06, 1},
+       {"X", "", "X", 0x07, 1},
+       {"C", "", "C", 0x08, 1},
+       {"V", "", "V", 0x09, 1},
+       {"B", "", "B", 0x0b, 1},
+       {"N", "", "N", 0x2d, 1},
+       {"M", "", "M", 0x2e, 1},
+       {",", "<", ",", 0x2b, 1},
+       {".", ">", ".", 0x2f, 1},
+       {"/", "?", "/", 0x2c, 1},
+       {"Right Shift", "", "Right Shift", 0x38, 2.25F},
+       {"", "", "", kNone, 0.5F},
+       {"Keypad 1", "", "Keypad 1", 0x53, 1},
+       {"Keypad 2", "", "Keypad 2", 0x54, 1},
+       {"Keypad 3", "", "Keypad 3", 0x55, 1},
+       {"Enter", "", "Keypad Enter", 0x4c, 1}},
+      {{"Caps Lock", "", "Caps Lock", 0x39, 1},
+       {"Option", "", "Left Alt", 0x3a, 1},
+       {"Command", "", "Left Ctrl", 0x37, 1.25F},
+       {"`", "~", "`", 0x32, 1},
+       {"Space", "", "Space", 0x31, 6.0F},
+       {"\\", "|", "\\", 0x2a, 1},
+       {"Left", "", "Left", 0x3b, 1},
+       {"Right", "", "Right", 0x3c, 1},
+       {"Down", "", "Down", 0x3d, 1},
+       {"Up", "", "Up", 0x3e, 1},
+       {"", "", "", kNone, 0.75F},
+       {"Keypad 0", "", "Keypad 0", 0x52, 2.0F},
+       {"Keypad .", "", "Keypad .", 0x41, 1}},
+  };
+  return kKeys;
+}
+
 const std::vector<Row>& rows(Keyboard::Model model) {
+  if (model == Keyboard::Model::kM0116) {
+    return m0116_rows();
+  }
   return model == Keyboard::Model::kM0110A ? m0110a_rows() : m0110_rows();
 }
 
@@ -197,7 +293,9 @@ constexpr std::size_t kRomSize = 1024;
 Keyboard::Keyboard(Model model, emu::ControllerDefinition& controller, const emu::CoreCreateParams& params)
     : model_(model), cpu_(Link{this}, {}, 64) {
   const bool plus = model == Model::kM0110A;
-  if (auto bytes = params.firmware ? params.firmware(plus ? "mac.m0110a" : "mac.m0110") : std::nullopt) {
+  if (model == Model::kM0116) {
+    rom_.resize(kRomSize);  // its microcontroller is not run
+  } else if (auto bytes = params.firmware ? params.firmware(plus ? "mac.m0110a" : "mac.m0110") : std::nullopt) {
     rom_ = std::move(*bytes);
   }
   if (rom_.size() != kRomSize) {
@@ -228,6 +326,7 @@ void Keyboard::power_on() {
 
 void Keyboard::update(const emu::InputFrame& input) {
   matrix_.fill(0);
+  bus_keys_.fill(false);
   shift_ = false;
   caps_ = false;
   option_ = false;
@@ -237,6 +336,10 @@ void Keyboard::update(const emu::InputFrame& input) {
     for (const Key& key : row) {
       const std::size_t button = buttons_[index++];
       if (key.contact == kNone || !input.pressed(button)) {
+        continue;
+      }
+      if (model_ == Model::kM0116) {
+        bus_keys_[static_cast<std::size_t>(key.contact)] = true;
         continue;
       }
       switch (key.contact) {
@@ -354,7 +457,9 @@ std::vector<emu::KeyboardRow> Keyboard::keyboard_layout() const {
         }
         cap.label = label == "Command" ? "\xE2\x8C\x98" : label == "Space" ? "" : label;
         cap.alt = key.alt;
-        cap.sticky = key.contact >= kShift;
+        cap.sticky = model_ == Model::kM0116
+                         ? key.contact >= devices::AdbKeyboard::kControl && key.contact <= devices::AdbKeyboard::kOption
+                         : key.contact >= kShift;
       }
       out.keys.push_back(std::move(cap));
     }
@@ -364,7 +469,7 @@ std::vector<emu::KeyboardRow> Keyboard::keyboard_layout() const {
 
 std::map<std::string, std::string> Keyboard::bindings() {
   std::map<std::string, std::string> result;
-  for (const Model model : {Model::kM0110, Model::kM0110A}) {
+  for (const Model model : {Model::kM0116, Model::kM0110, Model::kM0110A}) {
     for (const Row& row : rows(model)) {
       for (const Key& key : row) {
         if (key.host[0] != 0) {

@@ -2193,6 +2193,11 @@ body .dropdown-sheet {
 .osk.mac-m0110a .osk-label { color: #ffffff; }
 .osk.mac-m0110a .osk-key:hover { background-color: #aaa599; }
 .osk.mac-m0110a .osk-key.down { background-color: #3f8fae; }
+.osk.mac-m0116 { background-color: #d8d4ca; border-color: #9b978d; }
+.osk.mac-m0116 .osk-key { background-color: #c9c5ba; color: #2b2a27; border-color: #8d897e; }
+.osk.mac-m0116 .osk-label { color: #2b2a27; }
+.osk.mac-m0116 .osk-key:hover { background-color: #e6e2d8; }
+.osk.mac-m0116 .osk-key.down { background-color: #75b5cf; }
 
 .osk.archimedes { background-color: #d1cfc4; border-color: #8f9089; }
 .osk.archimedes .osk-row { height: 44dp; }

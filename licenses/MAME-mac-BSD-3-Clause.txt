@@ -22,6 +22,14 @@ MAME src/lib/formats/as_dsk.cpp and flopimg.cpp
 license:BSD-3-Clause
 copyright-holders:Olivier Galibert
 
+MAME src/devices/bus/adb/adbhle.cpp and adbhlemouse.cpp
+license:BSD-3-Clause
+copyright-holders:R. Belmont, Olivier Galibert
+
+MAME src/mame/machine/macadb.cpp (MAME 0.200)
+license:BSD-3-Clause
+copyright-holders:R. Belmont
+
 MAME src/devices/machine/macrtc.cpp
 license:BSD-3-Clause
 copyright-holders:R. Belmont

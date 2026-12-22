@@ -104,6 +104,22 @@ TEST_CASE("IWM: the phase and enable lines reach the drive selected", "[iwm]") {
   CHECK_FALSE(second.enabled);
 }
 
+TEST_CASE("IWM: a drive that isn't enabled still follows the phase lines", "[iwm]") {
+  // They run to both connectors. The Macintosh Plus sets them, then selects and enables the second drive and asks its
+  // first question at once: with old lines it gets the wrong answer, and ejects the disk.
+  Bench bench;
+  TapeDrive second;
+  bench.iwm.connect(1, &second, bench.now);
+  bench.iwm.read(1, bench.now);
+  bench.iwm.read(3, bench.now);
+  bench.iwm.read(5, bench.now);
+  CHECK(second.lines == 7);
+  bench.iwm.read(kDrive2, bench.now);
+  bench.iwm.read(kMotorOn, bench.now);
+  CHECK(second.enabled);
+  CHECK(second.lines == 7);
+}
+
 TEST_CASE("IWM: with its timer the motor stays on a second after it is let go", "[iwm]") {
   Bench bench;
   bench.iwm.read(kQ6High, bench.now);

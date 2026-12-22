@@ -4,6 +4,7 @@
 #pragma once
 
 #include "devices/cpu/mcs48/mcs48.h"
+#include "devices/io/adb/adb_device.h"
 #include "emu/core.h"
 
 #include <array>
@@ -16,10 +17,11 @@ namespace vitrine::cores::mac {
 
 // The keyboards of the Macintoshes before the Desktop Bus, each run by its own microcontroller and ROM: the M0110 (an
 // Intel 8021) and the Macintosh Plus's M0110A (an 8048, with a keypad and arrows). Two wires join one to the VIA: a
-// clock that the keyboard always drives, and a data line that either side pulls low.
+// clock that the keyboard always drives, and a data line that either side pulls low. The Macintosh SE's M0116 is on the
+// Desktop Bus instead: here it is only its keys, which the machine passes to the bus's keyboard.
 class Keyboard final : public emu::OnScreenKeyboard {
 public:
-  enum class Model : std::uint8_t { kM0110, kM0110A };
+  enum class Model : std::uint8_t { kM0110, kM0110A, kM0116 };
 
   Keyboard(Model model, emu::ControllerDefinition& controller, const emu::CoreCreateParams& params);
 
@@ -30,10 +32,13 @@ public:
   [[nodiscard]] bool clock_line() const { return clock_out_; }
   [[nodiscard]] bool data_line() const { return data_out_; }
 
+  // The keys held, by their codes on the Desktop Bus (the M0116's).
+  [[nodiscard]] const devices::AdbKeyboard::Keys& bus_keys() const { return bus_keys_; }
+
   [[nodiscard]] static std::map<std::string, std::string> bindings();
   [[nodiscard]] std::vector<emu::KeyboardRow> keyboard_layout() const override;
   [[nodiscard]] emu::KeyboardStyle keyboard_style() const override {
-    return {model_ == Model::kM0110A ? "mac-m0110a" : "mac-m0110"};
+    return {model_ == Model::kM0116 ? "mac-m0116" : model_ == Model::kM0110A ? "mac-m0110a" : "mac-m0110"};
   }
 
   void sync_state(emu::StateArchive& archive);
@@ -64,6 +69,7 @@ private:
   devices::Mcs48<Link> cpu_;
   std::vector<std::size_t> buttons_;       // in the key table's order
   std::array<std::uint8_t, kRows> matrix_{};  // a pressed key is a set bit
+  devices::AdbKeyboard::Keys bus_keys_{};     // this frame's; not state
   bool shift_ = false;
   bool caps_ = false;
   bool option_ = false;

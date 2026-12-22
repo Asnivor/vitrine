@@ -15,19 +15,19 @@ constexpr int kLightLines = 1500;  // about a fifteenth of a second
 
 } // namespace
 
-Storage::Storage(int clock, int iwm_scale, devices::Sony35Drive::Model drives, bool second_drive, bool scsi)
-    : scale_(static_cast<std::uint64_t>(iwm_scale)),
-      drive_count_(second_drive ? 2 : 1),
-      has_scsi_(scsi),
-      drives_{devices::Sony35Drive(drives, static_cast<std::uint32_t>(clock * iwm_scale)),
-              devices::Sony35Drive(drives, static_cast<std::uint32_t>(clock * iwm_scale))},
+Storage::Storage(int clock, const Fittings& fittings)
+    : scale_(static_cast<std::uint64_t>(fittings.iwm_scale)),
+      drive_count_(fittings.second_drive ? 2 : 1),
+      has_scsi_(fittings.scsi),
+      drives_{devices::Sony35Drive(fittings.drives, static_cast<std::uint32_t>(clock * fittings.iwm_scale)),
+              devices::Sony35Drive(fittings.drives, static_cast<std::uint32_t>(clock * fittings.iwm_scale))},
       hard_disk_(kHardDiskId, static_cast<std::uint32_t>(clock)) {
   const std::vector<std::string> floppies = {"dc42", "image", "moof", "dsk", "img"};
   slots_.push_back({"drive_a", "Internal drive", floppies});
-  if (second_drive) {
-    slots_.push_back({"drive_b", "External drive", floppies});
+  if (fittings.second_drive) {
+    slots_.push_back({"drive_b", fittings.both_inside ? "Second internal drive" : "External drive", floppies});
   }
-  if (scsi) {
+  if (fittings.scsi) {
     slots_.push_back({"hard_disk", "Hard disk", {"hda", "img"}});
     scsi_.connect(kHardDiskId, &hard_disk_);
   }
@@ -73,6 +73,13 @@ void Storage::set_head_select(bool high, std::uint64_t now) {
   }
 }
 
+void Storage::set_inside(bool inside, std::uint64_t now) {
+  iwm_.sync(now * scale_);
+  for (std::size_t i = 0; i < drive_count_; ++i) {
+    iwm_.connect(static_cast<int>(i), inside ? &drives_[i] : nullptr, now * scale_);
+  }
+}
+
 void Storage::set_speed(std::uint32_t milli_rpm, std::uint64_t now) {
   iwm_.sync(now * scale_);
   for (auto& drive : drives_) {
@@ -103,7 +110,8 @@ std::size_t Storage::add(std::size_t slot, std::vector<std::uint8_t> image, std:
   }
   auto disk = std::make_shared<devices::MacDisk>(devices::load_mac_disk(image));
   if (disk->disk.double_sided && drives_[0].model() == devices::Sony35Drive::Model::k400K) {
-    throw std::runtime_error("This is an 800K disk, and this Macintosh has 400K drives. Choose the 512Ke or the Plus.");
+    throw std::runtime_error(
+        "This is an 800K disk, and this Macintosh has 400K drives. Choose the 512Ke, the Plus or the SE.");
   }
   const auto index = queues_.at(slot).add(std::move(name), hash, std::move(disk));
   if (!queues_[slot].current()) {

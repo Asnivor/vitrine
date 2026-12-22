@@ -166,6 +166,19 @@ TEST_CASE("NCR 5380: the disk's name and size", "[scsi]") {
   CHECK(bench.complete() == 0);
 }
 
+TEST_CASE("NCR 5380: the disk's own mode page names Apple, as Apple's disk setup requires", "[scsi]") {
+  Bench bench = make_bench();
+  REQUIRE(bench.select(kId));
+  bench.send_by_hand(kCommandPhase, {0x1a, 0, 0x30, 0, 36, 0});
+  constexpr std::size_t kHeader = 12;  // the header and its block descriptor
+  const auto page = bench.receive(36);
+  CHECK(page[0] == 35);
+  CHECK(page[kHeader] == 0x30);
+  CHECK(page[kHeader + 1] == 22);
+  CHECK(std::string(page.begin() + kHeader + 2, page.end()) == "APPLE COMPUTER, INC   ");
+  CHECK(bench.complete() == 0);
+}
+
 TEST_CASE("NCR 5380: sectors are written and read back", "[scsi]") {
   Bench bench = make_bench();
   REQUIRE(bench.select(kId));

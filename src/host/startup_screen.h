@@ -31,7 +31,8 @@ struct StartupScreenLimits {
   double seconds = 0.0;         // of real time, as `frames`; 0: no limit
 };
 
-// True if the picture has something to show: more than one colour, and more than a border round an empty screen.
+// True if the picture has something to show: more than one colour, and more than a border round an empty screen,
+// or than one even pattern of dots.
 [[nodiscard]] bool has_detail(const emu::VideoView& video);
 
 // Runs the machine until its picture settles. Throws as host::Session does (missing firmware). `cancel` may be set

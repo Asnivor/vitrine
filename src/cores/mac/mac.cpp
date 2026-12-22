@@ -10,6 +10,7 @@
 #include "cores/mac/keyboard.h"
 #include "cores/mac/sound.h"
 #include "cores/mac/storage.h"
+#include "devices/io/adb/adb_transceiver.h"
 #include "devices/io/via6522/via6522.h"
 #include "devices/io/z8530mac/z8530mac.h"
 #include "devices/rtc/macrtc/macrtc.h"
@@ -54,6 +55,11 @@ constexpr std::uint32_t kIwm = 0xc00000;
 constexpr std::uint32_t kViaGap = 0xe00000;
 constexpr std::uint32_t kVia = 0xe80000;
 constexpr std::uint32_t kEnd = 0xf00000;
+// Where the SE has them (the rest as before).
+constexpr std::uint32_t kSeSccRead = 0x900000;
+constexpr std::uint32_t kSeSccWrite = 0xb00000;
+constexpr std::uint32_t kSeIwm = 0xd00000;
+constexpr std::uint32_t kMegabyte = 0x100000;
 
 // Port A of the VIA.
 constexpr int kVolumeMask = 0x07;
@@ -71,6 +77,11 @@ constexpr int kMouseXBit = 0x10;
 constexpr int kMouseYBit = 0x20;
 constexpr int kBlankBit = 0x40;
 constexpr int kSoundOffBit = 0x80;
+// The SE's own use of the ports: the drives outside its case, the Desktop Bus and the SCSI chip's interrupt.
+constexpr int kOutsideBit = 0x10;
+constexpr int kAdbInterruptBit = 0x08;
+constexpr int kAdbStateShift = 4;
+constexpr int kScsiMaskBit = 0x40;
 
 // The VIA runs from the 68000's E clock: six CPU clocks low, four high.
 constexpr int kEClock = 10;
@@ -106,14 +117,21 @@ constexpr RomSet kRomPlus[] = {
     {"v1", "342-0341-a.u6d", "be780580033d914b5035d60b5ebbd66bd1d28a9b", "342-0342-a.u8d",
      "679f529fbfc05f9cc98924c53457d2996dfcb1a7", kLargeHalf},
 };
+constexpr const char* kRomSeFile = "macse.rom";
+constexpr const char* kRomSeHash = "58532b7d0d49659fd5228ac334a1b094f0241968";
+constexpr std::size_t kRomSeSize = 256 * 1024;
 constexpr const char* kM0110Hash = "32a3b58afb445a8675b12a4de3aec2fa00c99222";
 constexpr const char* kM0110AHash = "a80404a122d74721cda13b285c412057c2c78bd7";
 
-enum class Model : std::uint8_t { k128K, k512K, k512Ke, kPlus };
+enum class Model : std::uint8_t { k128K, k512K, k512Ke, kPlus, kSe };
 
 Model model_of(const SettingsValues& sync) {
   const auto name = sync.get_string("model");
-  return name == "128k" ? Model::k128K : name == "512k" ? Model::k512K : name == "512ke" ? Model::k512Ke : Model::kPlus;
+  return name == "128k"    ? Model::k128K
+         : name == "512k"  ? Model::k512K
+         : name == "512ke" ? Model::k512Ke
+         : name == "se"    ? Model::kSe
+                           : Model::kPlus;
 }
 
 std::size_t ram_size(Model model, const SettingsValues& sync) {
@@ -121,7 +139,7 @@ std::size_t ram_size(Model model, const SettingsValues& sync) {
   if (model == Model::k128K) {
     return 128 * kKilobyte;
   }
-  if (model == Model::kPlus) {
+  if (model >= Model::kPlus) {
     return static_cast<std::size_t>(std::stoi(sync.get_string("ram"))) * kKilobyte;
   }
   return 512 * kKilobyte;
@@ -141,6 +159,13 @@ const RomSet& rom_set(Model model, const SettingsValues& sync) {
     }
   }
   return kRomPlus[0];
+}
+
+Keyboard::Model keyboard_model(Model model, const SettingsValues& sync) {
+  if (model == Model::kSe) {
+    return Keyboard::Model::kM0116;
+  }
+  return sync.get_string("keyboard") == "m0110a" ? Keyboard::Model::kM0110A : Keyboard::Model::kM0110;
 }
 
 class Machine;
@@ -185,28 +210,35 @@ public:
       : model_(model_of(params.sync_settings)),
         model_name_(params.sync_settings.get_string("model")),
         ram_(ram_size(model_, params.sync_settings)),
-        keyboard_(params.sync_settings.get_string("keyboard") == "m0110a" ? Keyboard::Model::kM0110A
-                                                                         : Keyboard::Model::kM0110,
-                  controller_, params),
-        storage_(kClock, 1, model_ < Model::k512Ke ? devices::Sony35Drive::Model::k400K
-                                                   : devices::Sony35Drive::Model::k800K,
-                 params.sync_settings.get_bool("external_drive"), model_ == Model::kPlus),
-        rtc_(model_ == Model::kPlus ? devices::MacRtc::Model::k3430042 : devices::MacRtc::Model::k3430040),
+        keyboard_(keyboard_model(model_, params.sync_settings), controller_, params),
+        storage_(kClock, {.drives = model_ < Model::k512Ke ? devices::Sony35Drive::Model::k400K
+                                                           : devices::Sony35Drive::Model::k800K,
+                          .second_drive = params.sync_settings.get_bool("external_drive"),
+                          .scsi = model_ >= Model::kPlus,
+                          .both_inside = model_ == Model::kSe,
+                          .iwm_scale = model_ == Model::kSe ? 2 : 1}),
+        rtc_(model_ >= Model::kPlus ? devices::MacRtc::Model::k3430042 : devices::MacRtc::Model::k3430040),
         rtc_start_(params.sync_settings.get_string("rtc_start")) {
-    const RomSet& set = rom_set(model_, params.sync_settings);
-    const auto load = [&](const char* file) {
+    const auto load = [&](const char* file, std::size_t size) {
       auto bytes = params.firmware ? params.firmware(std::string("mac.") + file) : std::nullopt;
-      if (!bytes || bytes->size() != set.half) {
+      if (!bytes || bytes->size() != size) {
         throw std::runtime_error(std::format("This Macintosh needs its system ROM, {}.", file));
       }
       return std::move(*bytes);
     };
-    const auto high = load(set.high_file);
-    const auto low = load(set.low_file);
-    rom_.resize(2 * set.half);
-    for (std::size_t i = 0; i < set.half; ++i) {
-      rom_[2 * i] = high[i];
-      rom_[2 * i + 1] = low[i];
+    if (model_ == Model::kSe) {
+      rom_ = load(kRomSeFile, kRomSeSize);
+      adb_.connect(0, &adb_keyboard_);
+      adb_.connect(1, &adb_mouse_);
+    } else {
+      const RomSet& set = rom_set(model_, params.sync_settings);
+      const auto high = load(set.high_file, set.half);
+      const auto low = load(set.low_file, set.half);
+      rom_.resize(2 * set.half);
+      for (std::size_t i = 0; i < set.half; ++i) {
+        rom_[2 * i] = high[i];
+        rom_[2 * i + 1] = low[i];
+      }
     }
     if (!rtc_.start(rtc_start_)) {
       throw std::runtime_error("The clock's start must be a date and time from 1904 on, such as 1984-01-24 10:00:00.");
@@ -219,7 +251,12 @@ public:
 
   void power_on() {
     std::ranges::fill(ram_, std::uint8_t{0});
-    keyboard_.power_on();
+    if (model_ == Model::kSe) {
+      adb_keyboard_.reset();
+      adb_mouse_.reset();
+    } else {
+      keyboard_.power_on();
+    }
     restart();
   }
 
@@ -238,6 +275,10 @@ public:
     speed_total_ = 0;
     speed_count_ = 0;
     speed_index_ = {-1, -1};
+    if (model_ == Model::kSe) {
+      overlay_ = true;
+      adb_.reset();
+    }
     apply_ports(now);
     update_interrupts();
   }
@@ -262,7 +303,7 @@ public:
     if (address < kRomStart) {
       return !overlay_;
     }
-    return address >= kHighRam && address < kSccRead;
+    return model_ != Model::kSe && address >= kHighRam && address < kSccRead;
   }
   // The ROM also shows at 0 while the overlay is on. On the Plus, A17 high turns it off, by which the ROM's own
   // program tells a board with SCSI.
@@ -274,6 +315,13 @@ public:
   }
   [[nodiscard]] std::uint8_t rom_byte(std::uint32_t address) const { return rom_[address & (rom_.size() - 1)]; }
 
+  // The SE's overlay ends at the first access to the ROM's own addresses, or a write to the RAM's.
+  void end_overlay() {
+    if (model_ == Model::kSe) {
+      overlay_ = false;
+    }
+  }
+
   // Waits until the processor may start a bus cycle to RAM. Moira calls in the middle of the four clocks.
   void wait_for_ram() {
     constexpr int kIntoCycle = 2;
@@ -283,7 +331,17 @@ public:
       return;  // (it began before the line did)
     }
     if (position < kVisibleClocks && line_ >= kBlankLines) {
-      wait = -position & (kWordClocks - 1);
+      if (model_ == Model::kSe) {
+        // its memory gives the picture two words at a time, in one of every four cycles
+        constexpr int kLongClocks = 16;
+        constexpr int kCycle = 4;
+        wait = -position & (kCycle - 1);
+        if (((position + wait) & (kLongClocks - 1)) == kLongClocks - kCycle) {
+          wait += kCycle;
+        }
+      } else {
+        wait = -position & (kWordClocks - 1);
+      }
     } else if (position > kSoundFetch - 4 && position < kLineClocks) {
       wait = kLineClocks - position;
     }
@@ -308,10 +366,38 @@ public:
     if (address >= kVia && address < kEnd) {
       return via_.peek(static_cast<int>(address >> 9) & 15);
     }
-    if (address >= kIwm && address < kViaGap) {
+    if (in_iwm(address)) {
       return storage_.iwm_peek(static_cast<int>(address >> 9) & 15);
     }
     return 0xff;
+  }
+
+  [[nodiscard]] bool in_iwm(std::uint32_t address) const {
+    return address >= (model_ == Model::kSe ? kSeIwm : kIwm) && address < kViaGap;
+  }
+  [[nodiscard]] bool in_scc_read(std::uint32_t address) const {
+    const std::uint32_t start = model_ == Model::kSe ? kSeSccRead : kSccRead;
+    return address >= start && address < start + (model_ == Model::kSe ? kMegabyte : 2 * kMegabyte);
+  }
+  [[nodiscard]] bool in_scc_write(std::uint32_t address) const {
+    const std::uint32_t start = model_ == Model::kSe ? kSeSccWrite : kSccWrite;
+    return address >= start && address < start + (model_ == Model::kSe ? kMegabyte : 2 * kMegabyte);
+  }
+  [[nodiscard]] bool in_scsi(std::uint32_t address) const {
+    return model_ >= Model::kPlus && address >= kScsiStart && address < kHighRam;
+  }
+  // An access by the SE's pseudo-DMA addresses is held up until the 5380 has or wants a byte. If it is held too long,
+  // a bus error ends it.
+  void wait_for_scsi(std::uint32_t address) {
+    constexpr int kStep = 4;
+    constexpr int kLongest = kClock / 4;
+    for (int waited = 0; !storage_.scsi().data_request(); waited += kStep) {
+      if (waited > kLongest) {
+        throw BusError(address);
+      }
+      cpu_.sync(kStep);
+      storage_.scsi().advance(time());
+    }
   }
 
   // One bus cycle: `lanes` has a bit for each byte strobed (2 the even, high one; 1 the odd).
@@ -324,6 +410,9 @@ public:
       return static_cast<std::uint16_t>((ram_[at] << 8) | ram_[at + 1]);
     }
     if (in_rom(address)) {
+      if (address >= kRomStart) {
+        end_overlay();
+      }
       return static_cast<std::uint16_t>((rom_byte(address & ~1u) << 8) | rom_byte(address | 1));
     }
     if (address >= kVia && address < kEnd) {
@@ -337,10 +426,10 @@ public:
       update_interrupts();
       return both(value);
     }
-    if (address >= kIwm && address < kViaGap) {
+    if (in_iwm(address)) {
       return both(storage_.iwm_read(static_cast<int>(address >> 9) & 15, time()));
     }
-    if (address >= kSccRead && address < kSccWrite) {
+    if (in_scc_read(address)) {
       if ((lanes & 2) == 0) {
         return 0xffff;
       }
@@ -350,18 +439,26 @@ public:
       update_interrupts();
       return both(value);
     }
-    if (model_ == Model::kPlus && address >= kScsiStart && address < kHighRam) {
+    if (in_scsi(address)) {
       const int reg = static_cast<int>(address >> 4) & 7;
+      storage_.scsi().advance(time());
+      if (model_ == Model::kSe && (address & 0x200) != 0) {
+        wait_for_scsi(address);
+      }
       const std::uint64_t now = time();
-      storage_.scsi().advance(now);
       const bool transfer = (address & 0x200) != 0 && storage_.scsi().data_request();
-      return both(transfer ? storage_.scsi().dma_read(now) : storage_.scsi().read(reg, now));
+      const std::uint8_t value = transfer ? storage_.scsi().dma_read(now) : storage_.scsi().read(reg, now);
+      update_interrupts();
+      return both(value);
     }
     return 0xffff;
   }
 
   void bus_write(std::uint32_t address, std::uint16_t value, int lanes) {
     address &= 0xffffff;
+    if (address < kRomStart) {
+      end_overlay();
+    }
     if (in_ram(address)) {
       wait_for_ram();
       note_ram_access(address, true);
@@ -382,11 +479,11 @@ public:
       update_interrupts();
       return;
     }
-    if (address >= kIwm && address < kViaGap) {
+    if (in_iwm(address)) {
       storage_.iwm_write(static_cast<int>(address >> 9) & 15, static_cast<std::uint8_t>(value), time());
       return;
     }
-    if (address >= kSccWrite && address < kIwm) {
+    if (in_scc_write(address)) {
       if ((lanes & 1) == 0) {
         return;
       }
@@ -399,15 +496,19 @@ public:
       update_interrupts();
       return;
     }
-    if (model_ == Model::kPlus && address >= kScsiStart && address < kHighRam) {
+    if (in_scsi(address)) {
       const int reg = static_cast<int>(address >> 4) & 7;
+      storage_.scsi().advance(time());
+      if (model_ == Model::kSe && (address & 0x200) != 0) {
+        wait_for_scsi(address);
+      }
       const std::uint64_t now = time();
-      storage_.scsi().advance(now);
       if ((address & 0x200) != 0 && storage_.scsi().data_request()) {
         storage_.scsi().dma_write(static_cast<std::uint8_t>(value), now);
       } else {
         storage_.scsi().write(reg, static_cast<std::uint8_t>(value), now);
       }
+      update_interrupts();
     }
   }
 
@@ -417,6 +518,10 @@ public:
   [[nodiscard]] std::uint8_t port_b_inputs() const {
     int pins = 0xff;
     pins &= rtc_.sending() && !rtc_.data_out() ? ~kRtcDataBit : 0xff;
+    if (model_ == Model::kSe) {
+      pins &= adb_.interrupt() ? ~kAdbInterruptBit : 0xff;
+      return static_cast<std::uint8_t>(pins);
+    }
     pins &= mouse_button_ ? ~kMouseButtonBit : 0xff;
     pins &= mouse_quadrature_[0] ? 0xff : ~kMouseXBit;
     pins &= mouse_quadrature_[1] ? 0xff : ~kMouseYBit;
@@ -433,8 +538,12 @@ public:
   // The outputs' effects, after a write to the VIA or when T1 turns PB7 over.
   void apply_ports(std::uint64_t now) {
     const auto port_a = static_cast<std::uint8_t>(~via_.a.ddr | (via_.a.or_ & via_.a.ddr));
-    overlay_ = (port_a & kOverlayBit) != 0;
-    main_sound_ = (port_a & kMainSoundBit) != 0;
+    if (model_ == Model::kSe) {
+      storage_.set_inside((port_a & kOutsideBit) == 0, now);
+    } else {
+      overlay_ = (port_a & kOverlayBit) != 0;
+      main_sound_ = (port_a & kMainSoundBit) != 0;
+    }
     main_screen_ = (port_a & kMainScreenBit) != 0;
     const bool head = (port_a & kHeadBit) != 0;
     if (head != head_select_) {
@@ -444,6 +553,10 @@ public:
     sound_.set_volume(port_a & kVolumeMask, now);
     const auto port_b = static_cast<std::uint8_t>(~via_.b.ddr | (via_.b.or_ & via_.b.ddr));
     rtc_.set_lines((port_b & kRtcEnableBit) != 0, (port_b & kRtcClockBit) != 0, (port_b & kRtcDataBit) != 0);
+    if (model_ == Model::kSe) {
+      adb_.set_state(static_cast<std::uint8_t>((port_b >> kAdbStateShift) & 3));
+      scsi_masked_ = (port_b & kScsiMaskBit) != 0;
+    }
     apply_sound_gate(now);
   }
   void apply_sound_gate(std::uint64_t now) {
@@ -464,7 +577,11 @@ public:
     } else {
       refresh_via_inputs();
       via_.phi2_trailing();
-      keyboard_.advance(kEClock, kClock, via_.b.c2 != 0);
+      if (model_ == Model::kSe) {
+        adb_.advance(kEClock, kClock, via_.b.c2 != 0);
+      } else {
+        keyboard_.advance(kEClock, kClock, via_.b.c2 != 0);
+      }
       via_time_ += kERise;
     }
     via_rising_ = !via_rising_;
@@ -477,8 +594,9 @@ public:
     } else {
       via_.a.c2 = 0;
     }
-    via_.b.c1 = keyboard_.clock_line() ? 1 : 0;
-    if (!keyboard_.data_line()) {
+    const bool bus = model_ == Model::kSe;
+    via_.b.c1 = (bus ? adb_.clock_line() : keyboard_.clock_line()) ? 1 : 0;
+    if (!(bus ? adb_.data_line() : keyboard_.data_line())) {
       via_.b.c2 = 0;
     }
     if (scc_.request()) {
@@ -493,7 +611,7 @@ public:
       level = 4;
     } else if (scc_.interrupt()) {
       level = 2;
-    } else if (via_.irq()) {
+    } else if (via_.irq() || (model_ == Model::kSe && !scsi_masked_ && storage_.scsi().interrupt())) {
       level = 1;
     }
     if (level != level_) {
@@ -606,9 +724,16 @@ public:
       ++fields_;
     }
     storage_.tick(line_start_);
+    if (model_ == Model::kSe) {
+      update_interrupts();
+      return tick_clock();
+    }
     if (line_ % kMouseLines == 0) {
       move_mouse();
     }
+    tick_clock();
+  }
+  void tick_clock() {
     clock_phase_ += kLineClocks;
     second_high_ = clock_phase_ < kClock / 2;
     if (clock_phase_ >= kClock) {
@@ -650,6 +775,11 @@ public:
     update_interrupts();
     keyboard_.update(input);
     mouse_button_ = input.pressed(mouse_left_);
+    if (model_ == Model::kSe) {
+      adb_keyboard_.set_keys(keyboard_.bus_keys());
+      adb_mouse_.set_button(mouse_button_);
+      adb_mouse_.move(input.axis(mouse_x_), input.axis(mouse_y_));
+    }
     mouse_count_[0] = std::clamp(mouse_count_[0] + input.axis(mouse_x_), -kMouseLimit, kMouseLimit);
     mouse_count_[1] = std::clamp(mouse_count_[1] + input.axis(mouse_y_), -kMouseLimit, kMouseLimit);
     polled_ = false;
@@ -726,7 +856,12 @@ public:
       via_.sync_state(archive);
       scc_.sync_state(archive);
       rtc_.sync_state(archive);
-      keyboard_.sync_state(archive);
+      if (model_ == Model::kSe) {
+        archive.sync("ScsiMasked", scsi_masked_);
+        adb_.sync_state(archive);
+      } else {
+        keyboard_.sync_state(archive);
+      }
       storage_.sync_state(archive);
       sound_.sync_state(archive);
     });
@@ -811,6 +946,11 @@ public:
   }
 
 private:
+public:
+  // Whether TAS may write its byte back: only the SE's board has the read-modify-write cycle that it needs.
+  [[nodiscard]] bool writes_after_test() const { return model_ == Model::kSe; }
+
+private:
   static constexpr std::uint32_t kAddressMask = 0xffffff;  // the 68000 puts out 24 bits; programs use the rest
   static constexpr std::uint32_t kBlack = 0xff000000;
   static constexpr std::uint32_t kWhite = 0xffffffff;
@@ -874,6 +1014,10 @@ private:
 
   Processor cpu_{*this};
   devices::Via6522 via_;
+  devices::AdbKeyboard adb_keyboard_;  // these three the SE's
+  devices::AdbMouse adb_mouse_;
+  devices::AdbTransceiver adb_;
+  bool scsi_masked_ = true;
   devices::Z8530Mac scc_{kClock, kSccClock, kSccClock};
   Storage storage_;
   devices::MacRtc rtc_;
@@ -949,8 +1093,7 @@ void Moira::write32(std::uint32_t address, std::uint32_t value) const {
 std::uint16_t Moira::read16Dasm(std::uint32_t address) const {
   return static_cast<std::uint16_t>((board(*this).peek(address) << 8) | board(*this).peek(address + 1));
 }
-// The board has no read-modify-write cycle: TAS reads its byte and never writes it back.
-bool Moira::acceptsTasWrite(std::uint32_t) const { return false; }
+bool Moira::acceptsTasWrite(std::uint32_t) const { return board(*this).writes_after_test(); }
 
 #define VITRINE_MOIRA_HOST_SYNC
 #define VITRINE_MOIRA_HOST_READ16_DASM
@@ -967,7 +1110,7 @@ public:
                                 "Macintosh",
                                 "Macintosh",
                                 "Vitrine contributors",
-                                "The first Macintoshes: the 128K, 512K, 512Ke and Plus.",
+                                "The first Macintoshes: the 128K, 512K, 512Ke, Plus and SE.",
                                 "Apple",
                                 1984};
     return kInfo;
@@ -979,18 +1122,21 @@ public:
                       {{"128k", "Macintosh 128K"},
                        {"512k", "Macintosh 512K"},
                        {"512ke", "Macintosh 512K enhanced"},
-                       {"plus", "Macintosh Plus"}});
+                       {"plus", "Macintosh Plus"},
+                       {"se", "Macintosh SE"}});
       schema
-          .add_enum("ram", "Memory", "Choose the memory fitted to a Macintosh Plus.", "1024",
+          .add_enum("ram", "Memory", "Choose the memory fitted.", "1024",
                     {{"1024", "1 MB"}, {"2048", "2 MB"}, {"2560", "2.5 MB"}, {"4096", "4 MB"}})
-          .for_models({"plus"});
+          .for_models({"plus", "se"});
       schema
           .add_enum("rom", "System ROM", "Choose the revision of the 128 KB ROM.", "v3",
                     {{"v3", "Third (1986)"}, {"v2", "Second (1986)"}, {"v1", "First (1986)"}})
           .for_models({"512ke", "plus"});
-      schema.add_enum("keyboard", "Keyboard", "Choose the keyboard plugged in.", "m0110a",
-                      {{"m0110", "M0110 (no keypad or arrows)"}, {"m0110a", "M0110A (keypad and arrows)"}});
-      schema.add_bool("external_drive", "External drive", "Fit a second disk drive.", true);
+      schema
+          .add_enum("keyboard", "Keyboard", "Choose the keyboard plugged in.", "m0110a",
+                    {{"m0110", "M0110 (no keypad or arrows)"}, {"m0110a", "M0110A (keypad and arrows)"}})
+          .for_models({"128k", "512k", "512ke", "plus"});
+      schema.add_bool("external_drive", "Second drive", "Fit a second disk drive (on the SE, inside its case).", true);
       schema.add_string("rtc_start", "Clock start", "The date and time when the power comes on (YYYY-MM-DD HH:MM:SS).",
                         "1986-01-16 10:00:00");
       return schema;
@@ -1031,10 +1177,13 @@ public:
         add_half(set.low_file, set.low_hash, "low");
       };
       add(kRomPlus[0], "Macintosh Plus and 512Ke (third)", true);
-      files.push_back({"mac.m0110a", "Macintosh Plus keyboard (M0110A)", true, {{kM0110AHash, 1024, "341-0332-a.bin"}}});
+      files.push_back({"mac.m0110a", "Macintosh Plus keyboard (M0110A)", true, {{kM0110AHash, 1024,
+                       "341-0332-a.bin"}}});
       add(kRom128, "Macintosh 128K", false);
       add(kRom512, "Macintosh 512K", false);
       files.push_back({"mac.m0110", "Macintosh keyboard (M0110)", false, {{kM0110Hash, 1024, "ip8021h_2173.bin"}}});
+      files.push_back({std::string("mac.") + kRomSeFile, "Macintosh SE ROM", false, {{kRomSeHash, kRomSeSize,
+                       kRomSeFile}}});
       add(kRomPlus[1], "Macintosh Plus and 512Ke (second)", false);
       add(kRomPlus[2], "Macintosh Plus and 512Ke (first)", false);
       return files;

@@ -28,9 +28,9 @@ void Iwm::connect(int select, IwmDrive* drive, std::uint64_t now) {
     }
   }
   drives_[select] = drive;
-  if (current && drive != nullptr) {
+  if (drive != nullptr) {
     drive->set_phases(now, phases_);
-    if (enabled()) {
+    if (current && enabled()) {
       drive->set_enabled(now, true);
     }
   }
@@ -45,8 +45,10 @@ void Iwm::reset(std::uint64_t now) {
   phases_ = lines_ = mode_ = data_ = 0;
   handshake_ = 0xbf;
   read_shift_ = write_shift_ = write_bits_ = 0;
-  if (IwmDrive* drive = selected(); drive != nullptr) {
-    drive->set_phases(now, 0);
+  for (IwmDrive* drive : drives_) {
+    if (drive != nullptr) {
+      drive->set_phases(now, 0);
+    }
   }
 }
 
@@ -106,8 +108,11 @@ void Iwm::access(int address, std::uint8_t value, std::uint64_t now) {
   const auto line = static_cast<std::uint8_t>(1 << (address >> 1));
   if (address < kLineAddresses) {
     phases_ = static_cast<std::uint8_t>(on ? (phases_ | line) : (phases_ & ~line));
-    if (IwmDrive* drive = selected(); drive != nullptr) {
-      drive->set_phases(now, phases_);
+    // the four lines run to both connectors: a drive that isn't enabled follows them too, and only doesn't act
+    for (IwmDrive* drive : drives_) {
+      if (drive != nullptr) {
+        drive->set_phases(now, phases_);
+      }
     }
   } else {
     IwmDrive* const before = selected();
@@ -121,7 +126,6 @@ void Iwm::access(int address, std::uint8_t value, std::uint64_t now) {
         before->set_enabled(now, false);
       }
       if (selected() != nullptr) {
-        selected()->set_phases(now, phases_);
         selected()->set_enabled(now, true);
       }
     }

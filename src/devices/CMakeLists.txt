@@ -50,6 +50,10 @@ add_library(vitrine_devices STATIC
   io/ppi8255/ppi8255.h
   io/upd7002/upd7002.h
   io/adc0844/adc0844.h
+  io/adb/adb_device.cpp
+  io/adb/adb_device.h
+  io/adb/adb_transceiver.cpp
+  io/adb/adb_transceiver.h
   io/via6522/via6522.cpp
   io/via6522/via6522.h
   logic/pal16l8/pal16l8.h

@@ -21,8 +21,14 @@ namespace vitrine::cores::mac {
 // slots they appear as. Times are counts of the CPU's clock.
 class Storage final : public emu::MediaBay, public emu::DriveActivity, public emu::DriveLight {
 public:
-  // `iwm_scale`: the IWM's clock over the CPU's.
-  Storage(int clock, int iwm_scale, devices::Sony35Drive::Model drives, bool second_drive, bool scsi);
+  struct Fittings {
+    devices::Sony35Drive::Model drives;
+    bool second_drive;
+    bool scsi;
+    bool both_inside;  // the SE's two drives, one above the other in its case
+    int iwm_scale;     // the IWM's clock over the CPU's
+  };
+  Storage(int clock, const Fittings& fittings);
 
   void reset(std::uint64_t now);
   // The time, which the host's changes (a disk put in between frames) take effect at.
@@ -34,6 +40,8 @@ public:
   void iwm_write(int address, std::uint8_t value, std::uint64_t now);
   [[nodiscard]] std::uint8_t iwm_peek(int address) const { return iwm_.peek(address); }
   void set_head_select(bool high, std::uint64_t now);
+  // The SE's switch between the drives in its case and the socket for one outside, which has none here.
+  void set_inside(bool inside, std::uint64_t now);
   void set_speed(std::uint32_t milli_rpm, std::uint64_t now);
   [[nodiscard]] const devices::Sony35Drive& drive(int index) const { return drives_[static_cast<std::size_t>(index)]; }
 
