@@ -9,6 +9,7 @@ add_library(vitrine_media STATIC
   filesystems/amiga_dos/amiga_text.cpp
   filesystems/amiga_dos/amiga_text.h
   filesystems/apple_dos/apple_dos.cpp
+  filesystems/atari_dos/atari_dos.cpp
   filesystems/cbm_dos/cbm_dos.cpp
   filesystems/cpm/cpm.cpp
   filesystems/fat/fat.cpp
@@ -19,6 +20,7 @@ add_library(vitrine_media STATIC
   filesystems/mgt/mgt.cpp
   filesystems/pfs3/pfs3.cpp
   filesystems/prodos/prodos.cpp
+  filesystems/tape/tape_files.cpp
   filesystems/trdos/trdos.cpp
   medium/medium.cpp
   medium/medium.h

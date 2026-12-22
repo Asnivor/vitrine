@@ -20,11 +20,12 @@ public:
 
   [[nodiscard]] bool plausible() const {
     return vtoc_[1] == 17 && vtoc_[2] < 16 && vtoc_[0x27] == 122 && vtoc_[0x35] == 16 && le16(vtoc_, 0x36) == 256 &&
-           vtoc_[0x34] >= 35 && vtoc_[0x34] <= 50 && !catalogue().empty();
+           vtoc_[0x34] >= 35 && vtoc_[0x34] <= 50 && score() > 0;
   }
 
   // How well it hangs together. The table of contents and the first catalogue sector are in the same place in both
   // orders of sectors; the rest of the catalogue and the files' lists are only where they should be in the right one.
+  // Below 1, it is a game that has put something else where the catalogue was.
   [[nodiscard]] int score() const {
     int score = static_cast<int>(catalogue().size());
     for (const auto& f : list(nullptr)) {

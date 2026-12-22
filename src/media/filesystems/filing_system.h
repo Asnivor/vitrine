@@ -8,7 +8,9 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace vitrine::media {
@@ -66,7 +68,18 @@ open_apple_dos(std::shared_ptr<const Source> source); // sectors in either order
 [[nodiscard]] std::unique_ptr<FilingSystem> open_prodos(std::shared_ptr<const Source> source);  // the same
 [[nodiscard]] std::unique_ptr<FilingSystem> open_mac(std::shared_ptr<const Source> source);     // MFS and HFS
 [[nodiscard]] std::unique_ptr<FilingSystem> open_iso9660(std::shared_ptr<const Source> source); // from the disc's start
+// An Atari 8-bit's disk, all of its sectors of one size (the first three padded).
+[[nodiscard]] std::unique_ptr<FilingSystem> open_atari_dos(std::shared_ptr<const Source> source, std::size_t sector);
 // `layout`: the disk's sectors, when they are known; the CPC's formats go by their numbers.
 [[nodiscard]] std::unique_ptr<FilingSystem> open_cpm(std::shared_ptr<const Source> source, const FluxLayout& layout);
+
+
+// The files on a tape, from an image of the format of that id (registry/); null if it is a recording of sound, or none
+// of it can be read as bytes. May throw what the format's reader throws.
+[[nodiscard]] std::unique_ptr<FilingSystem> open_tape(std::string_view format, std::span<const std::uint8_t> data);
+// A Dragon's or a Color Computer's tape, by the first name on it, whichever bit its bytes start at.
+[[nodiscard]] bool is_dragon_tape(std::span<const std::uint8_t> data);
+// The Atom's .TAP, which has no mark: its files' lengths add up to the image's.
+[[nodiscard]] bool is_atom_tap(std::span<const std::uint8_t> data);
 
 } // namespace vitrine::media

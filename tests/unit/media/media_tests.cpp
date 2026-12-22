@@ -541,6 +541,238 @@ TEST_CASE("Media: Macintosh disks, flat and with folders, and both forks", "[med
   }
 }
 
+TEST_CASE("Media: the files on tapes", "[media]") {
+  const auto file = pattern(700);
+  const auto word = [](Bytes& d, std::size_t v) {
+    d.push_back(static_cast<std::uint8_t>(v));
+    d.push_back(static_cast<std::uint8_t>(v >> 8));
+  };
+  const auto say = [](Bytes& d, std::string_view s) { d.insert(d.end(), s.begin(), s.end()); };
+  const auto add = [](Bytes& d, const Bytes& more) { d.insert(d.end(), more.begin(), more.end()); };
+  const auto first = [](const Bytes& image, const char* name) {
+    const auto m = media::open_medium(image, name);
+    const auto& files = files_of(m);
+    const auto list = files.list();
+    REQUIRE(!list.empty());
+    return std::pair{list[0], files.read(list[0])};
+  };
+  const auto crc = [](const std::uint8_t* d, std::size_t n, unsigned c) {
+    for (std::size_t i = 0; i < n; ++i) {
+      c ^= static_cast<unsigned>(d[i]) << 8;
+      for (int b = 0; b < 8; ++b) {
+        c = (c & 0x8000) != 0 ? (c << 1 ^ 0x1021) & 0xFFFF : c << 1 & 0xFFFF;
+      }
+    }
+    return c;
+  };
+  SECTION("a Spectrum's, and a block with no header") {
+    Bytes d;
+    const auto block = [&](Bytes b) {
+      std::uint8_t sum = 0;
+      for (const auto v : b) {
+        sum = static_cast<std::uint8_t>(sum ^ v);
+      }
+      b.push_back(sum);
+      word(d, b.size());
+      add(d, b);
+    };
+    Bytes h = {0, 3};
+    say(h, "\x11\x05"
+           "Loader  "); // on cyan paper
+    word(h, 700);
+    word(h, 32768);
+    word(h, 0);
+    block(h);
+    Bytes b = {0xFF};
+    add(b, file);
+    block(b);
+    block({0xFF, 1, 2, 3});
+    const auto m = media::open_medium(d, "x.tap");
+    const auto& files = files_of(m);
+    CHECK(files.name() == "ZX Spectrum tape");
+    const auto list = files.list();
+    REQUIRE(list.size() == 2);
+    CHECK(list[0].name == "Loader");
+    CHECK(list[0].kind == "CODE 32768,700");
+    CHECK(files.read(list[0]).bytes == file);
+    CHECK(files.read(list[0]).whole());
+    CHECK(list[1].name == "block 003");
+    CHECK(files.read(list[1]).bytes == Bytes{1, 2, 3});
+  }
+  SECTION("an Electron's, and one with its second block missing") {
+    Bytes data;
+    for (std::size_t n = 0; n < 3; ++n) {
+      const auto size = std::min<std::size_t>(256, 700 - n * 256);
+      Bytes h;
+      say(h, "GAME");
+      h.push_back(0);
+      word(h, 0x1900);
+      word(h, 0);
+      word(h, 0x8023);
+      word(h, 0);
+      word(h, n);
+      word(h, size);
+      h.push_back(n == 2 ? 0x80 : 0);
+      word(h, 0);
+      word(h, 0);
+      const auto hc = crc(h.data(), h.size(), 0), dc = crc(file.data() + n * 256, size, 0);
+      data.push_back(0x2A);
+      add(data, h);
+      data.push_back(static_cast<std::uint8_t>(hc >> 8));
+      data.push_back(static_cast<std::uint8_t>(hc));
+      data.insert(data.end(), file.begin() + static_cast<std::ptrdiff_t>(n * 256),
+                  file.begin() + static_cast<std::ptrdiff_t>(n * 256 + size));
+      data.push_back(static_cast<std::uint8_t>(dc >> 8));
+      data.push_back(static_cast<std::uint8_t>(dc));
+    }
+    const auto uef = [&](const Bytes& bytes) {
+      Bytes d;
+      say(d, "UEF File!");
+      d.push_back(0);
+      word(d, 0x0A);
+      word(d, 0x100);
+      word(d, bytes.size());
+      word(d, bytes.size() >> 16);
+      add(d, bytes);
+      return d;
+    };
+    const auto [e, read] = first(uef(data), "x.uef");
+    CHECK(e.name == "GAME");
+    CHECK(e.kind == "load &001900, run &008023");
+    CHECK(read.whole());
+    CHECK(read.bytes == file);
+    Bytes cut = data;
+    cut.erase(cut.begin() + 282, cut.begin() + 564);
+    const auto [part, short_read] = first(uef(cut), "x.uef");
+    CHECK(part.name == "GAME");
+    CHECK(short_read.problem == "its last blocks are missing");
+  }
+  SECTION("a Dragon's, whose bytes start in the middle of an image's") {
+    Bytes plain(32, 0x55);
+    const auto block = [&](std::uint8_t type, const Bytes& body) {
+      unsigned sum = type + static_cast<unsigned>(body.size());
+      for (const auto v : body) {
+        sum += v;
+      }
+      add(plain, {0x55, 0x3C, type, static_cast<std::uint8_t>(body.size())});
+      add(plain, body);
+      add(plain, {static_cast<std::uint8_t>(sum), 0x55});
+    };
+    Bytes h;
+    say(h, "MAZE    ");
+    add(h, {2, 0, 0, 0x30, 0x10, 0x30, 0x00});
+    block(0, h);
+    for (std::size_t at = 0; at < 700; at += 255) {
+      block(1, Bytes(file.begin() + static_cast<std::ptrdiff_t>(at),
+                     file.begin() + static_cast<std::ptrdiff_t>(std::min<std::size_t>(700, at + 255))));
+    }
+    block(0xFF, {});
+    Bytes moved(plain.size() + 1);
+    for (std::size_t i = 0; i < plain.size(); ++i) {
+      moved[i] = static_cast<std::uint8_t>(moved[i] | plain[i] << 3);
+      moved[i + 1] = static_cast<std::uint8_t>(plain[i] >> 5);
+    }
+    for (const auto& image : {plain, moved}) {
+      const auto [e, read] = first(image, "x.cas");
+      CHECK(e.name == "MAZE");
+      CHECK(e.kind == "machine code &H3000, run &H3010");
+      CHECK(read.whole());
+      CHECK(read.bytes == file);
+    }
+  }
+  SECTION("a CPC's, in blocks of 2K") {
+    const auto large = pattern(3000);
+    Bytes d;
+    say(d, "ZXTape!\x1A\x01\x14");
+    const auto block = [&](std::uint8_t mark, const Bytes& bytes) {
+      Bytes b = {mark};
+      for (std::size_t at = 0; at < bytes.size(); at += 256) {
+        Bytes part(256);
+        std::copy_n(bytes.begin() + static_cast<std::ptrdiff_t>(at), std::min<std::size_t>(256, bytes.size() - at),
+                    part.begin());
+        const auto c = crc(part.data(), 256, 0xFFFF) ^ 0xFFFF;
+        add(b, part);
+        b.push_back(static_cast<std::uint8_t>(c >> 8));
+        b.push_back(static_cast<std::uint8_t>(c));
+      }
+      add(b, {0xFF, 0xFF, 0xFF, 0xFF});
+      d.push_back(0x11);
+      for (const auto v : {2168, 667, 735, 855, 1710, 4096}) {
+        word(d, static_cast<std::size_t>(v));
+      }
+      d.push_back(8);
+      word(d, 1000);
+      word(d, b.size());
+      d.push_back(0);
+      add(d, b);
+    };
+    for (std::size_t n = 0; n < 2; ++n) {
+      const auto size = n == 0 ? 2048u : 952u;
+      Bytes h(64);
+      put(h, 0, "GAME");
+      h[16] = static_cast<std::uint8_t>(n + 1);
+      h[17] = n == 1 ? 0xFF : 0;
+      h[18] = 2;
+      h[19] = static_cast<std::uint8_t>(size);
+      h[20] = static_cast<std::uint8_t>(size >> 8);
+      h[22] = 0x40;
+      h[23] = n == 0 ? 0xFF : 0;
+      block(0x2C, h);
+      block(0x16, Bytes(large.begin() + (n == 0 ? 0 : 2048), n == 0 ? large.begin() + 2048 : large.end()));
+    }
+    const auto [e, read] = first(d, "x.cdt");
+    CHECK(e.name == "GAME");
+    CHECK(e.kind == "binary &4000, entry &0000");
+    CHECK(read.whole());
+    CHECK(read.bytes == large);
+  }
+}
+
+TEST_CASE("Media: an Atari 8-bit's disk, in single and double density", "[media]") {
+  const auto file = pattern(300);
+  for (const std::size_t size : {std::size_t{128}, std::size_t{256}}) {
+    const auto place = [&](std::size_t sector) {
+      return 16 + (size == 128 || sector <= 3 ? (sector - 1) * 128 : 384 + (sector - 4) * 256);
+    };
+    Bytes d(place(721));
+    d[0] = 0x96;
+    d[1] = 0x02;
+    d[4] = static_cast<std::uint8_t>(size);
+    d[5] = static_cast<std::uint8_t>(size >> 8);
+    const auto map = place(360);
+    d[map] = 2;
+    d[map + 1] = 0xC3; // 707 sectors, 700 of them free
+    d[map + 2] = 0x02;
+    d[map + 3] = 0xBC;
+    d[map + 4] = 0x02;
+    const auto e = place(361) + 16; // the second entry, after a deleted one
+    d[place(361)] = 0x80;
+    d[e] = 0x62;
+    d[e + 1] = static_cast<std::uint8_t>(size == 128 ? 3 : 2);
+    d[e + 3] = 10;
+    put(d, e + 5, "GAME    BAS");
+    const std::size_t each = size - 3;
+    for (std::size_t n = 0; n * each < 300; ++n) {
+      const auto at = place(10 + n * 7), used = std::min<std::size_t>(each, 300 - n * each);
+      std::copy_n(file.begin() + static_cast<std::ptrdiff_t>(n * each), used,
+                  d.begin() + static_cast<std::ptrdiff_t>(at));
+      d[at + size - 3] = 1 << 2;
+      d[at + size - 2] = static_cast<std::uint8_t>((n + 1) * each < 300 ? 17 + n * 7 : 0);
+      d[at + size - 1] = static_cast<std::uint8_t>(used);
+    }
+    const auto m = media::open_medium(d, "x.atr");
+    const auto& files = files_of(m);
+    CHECK(files.name() == "Atari DOS 2");
+    CHECK(files.free_bytes() == 700 * each);
+    const auto list = files.list();
+    REQUIRE(list.size() == 1);
+    CHECK(list[0].name == "GAME.BAS");
+    CHECK(list[0].attributes == "locked");
+    CHECK(list[0].size == 300);
+    CHECK(files.read(list[0]).bytes == file);
+  }
+}
+
 TEST_CASE("Media: a CD's files", "[media]") {
   const auto file = pattern(3000);
   Bytes d(24 * 2048);

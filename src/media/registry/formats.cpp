@@ -3,6 +3,8 @@
 
 #include "media/registry/formats.h"
 
+#include "media/filesystems/filing_system.h"
+
 #include "devices/storage/floppy/formats/d81/d81.h"
 #include "devices/storage/floppy/formats/d88/d88.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
@@ -101,6 +103,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"d81", "D81", Kind::Disk, "d81", "c64 c128", whole<devices::is_d81>, kBySize},
     Format{"d80", "D80", Kind::Disk, "d80", "pet cbm2", sized<533248>, kBySize},
     Format{"d82", "D82", Kind::Disk, "d82", "pet cbm2", sized<1066496>, kBySize},
+    Format{"xfd", "XFD", Kind::Disk, "xfd", "atari800", sized<92160, 133120, 183936, 184320>, kBySize},
     Format{"adf", "ADF", Kind::Disk, "adf", "amiga", sized<901120, 1802240>, kBySize},
     Format{"trd", "TRD (TR-DOS)", Kind::Disk, "trd", "zxspectrum", probe<devices::is_trd, kContents>,
            "TR-DOS's own sector is where it should be"},
@@ -142,6 +145,10 @@ const auto kFormats = std::to_array<Format>({
              return starts(d, "RS-IDE") ? kSignature : kNo; }, kHeader},
     Format{"chd", "CHD", Kind::Cd, "chd", "", [](Data d, std::uint64_t) {
              return starts(d, "MComprHD") ? kSignature : kNo; }, kHeader},
+    Format{"cue", "CD cue sheet", Kind::Cd, "cue", "", [](Data d, std::uint64_t size) {
+             const std::string_view text(reinterpret_cast<const char*>(d.data()), std::min<std::size_t>(d.size(), 4096));
+             return size < 262'144 && text.find("FILE ") != text.npos && text.find("TRACK ") != text.npos ? kSignature : kNo; },
+           "it lists a CD's tracks"},
     Format{"iso", "ISO 9660 CD", Kind::Cd, "iso", "", [](Data d, std::uint64_t) {
              return starts(d, "CD001", 0x8001) ? kSignature : kNo; }, "it has an ISO 9660 volume"},
     // ---- tapes
@@ -177,8 +184,10 @@ const auto kFormats = std::to_array<Format>({
     Format{"msxcas", "CAS (MSX)", Kind::Tape, "cas", "msx", probe<devices::is_msx_cas>, "it has the MSX's markers"},
     Format{"svicas", "CAS (Spectravideo)", Kind::Tape, "cas", "svi", probe<devices::is_svi_cas>,
            "it has the SVI's markers"},
-    Format{"cas", "CAS (Dragon, Color Computer)", Kind::Tape, "cas", "dragon coco coco3", probe<devices::is_cas, kContents>,
-           "it starts with a leader and a sync byte"},
+    Format{"cas", "CAS (Dragon, Color Computer)", Kind::Tape, "cas", "dragon coco coco3", [](Data d, std::uint64_t) {
+             return devices::is_cas(d) || is_dragon_tape(d) ? kContents : kNo; }, "it starts as the machine's ROM writes it"},
+    Format{"atomtap", "TAP (Atom)", Kind::Tape, "tap", "atom", probe<is_atom_tap, kContents>,
+           "its files' lengths add up to its size"},
     Format{"a8cas", "CAS (Atari)", Kind::Tape, "cas", "atari800", [](Data d, std::uint64_t) {
              return starts(d, "FUJI") ? kSignature : kNo; }, kHeader},
 });
