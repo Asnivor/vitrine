@@ -701,7 +701,10 @@ public:
     const int reg = static_cast<int>(address >> 1 & 0xFFF);
     const auto byte = static_cast<std::uint8_t>(value);
     switch (address & 0xFFE000) {
-    case kCrtc: video_.write_crtc(address - kCrtc, value, mask, now_); return true;
+    case kCrtc:
+      video_.write_crtc(address - kCrtc, value, mask, now_);
+      update_mfp_inputs();
+      return true;
     case kVideoController: video_.write_controller(address - kVideoController, value, mask, now_); return true;
     case kDmaController: {
       const int offset = static_cast<int>(address & 0xFF);
@@ -1199,6 +1202,7 @@ private:
     case ServiceId::OnScreenKeyboard: return static_cast<OnScreenKeyboard*>(&keyboard_);
     case ServiceId::MediaBay: return static_cast<MediaBay*>(&disks_);
     case ServiceId::DriveActivity: return static_cast<DriveActivity*>(&disks_);
+    case ServiceId::DiskInfo: return static_cast<DiskInfo*>(&disks_);
     case ServiceId::DriveLight: return static_cast<DriveLight*>(&disks_);
     case ServiceId::SaveRam: return static_cast<SaveRam*>(this);
     case ServiceId::MemoryDomains: return static_cast<MemoryDomains*>(this);

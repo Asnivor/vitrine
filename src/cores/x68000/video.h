@@ -77,7 +77,7 @@ public:
 
 private:
   enum SpriteRegister { kBg0X, kBg0Y, kBg1X, kBg1Y, kBgControl, kBgHTotal, kBgHStart, kBgVStart, kBgMode };
-  enum class Phase : std::uint8_t { LineStart, SyncEnd, DisplayStart, DisplayEnd };
+  enum class Phase : std::uint8_t { LineStart, SyncEnd, DisplayStart, DisplayEnd, Count };
   static constexpr int kMaxDots = 1024;
   static constexpr int kSpritesPerLine = 32;
 
@@ -97,6 +97,7 @@ private:
   void end_sync();
   void start_display();
   void end_display();
+  void count_raster();
   void end_field();
   void copy_rasters();
   void clear_line();

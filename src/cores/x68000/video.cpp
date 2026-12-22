@@ -32,6 +32,8 @@ constexpr int kTextAccess = 21;
 constexpr int kRasterCopy = 22;
 constexpr int kTextMask = 23;
 constexpr std::uint32_t kOperationPort = 0x480;
+// How long before H-sync the raster counter steps, in dots: 3.5 characters, measured.
+constexpr int kCountLead = 28;
 // The operation port.
 constexpr int kCapture = 0x01;
 constexpr int kFastClear = 0x02;
@@ -143,6 +145,7 @@ void Video::run_to(std::int64_t time) {
     case Phase::SyncEnd: end_sync(); break;
     case Phase::DisplayStart: start_display(); break;
     case Phase::DisplayEnd: end_display(); break;
+    case Phase::Count: count_raster(); break;
     }
   }
 }
@@ -168,7 +171,6 @@ void Video::start_line() {
     }
   }
   vertical_display_ = display;
-  raster_match_ = raster_ == (registers_[kRasterCompare] & 0x3FF);
   if ((operation_ & kCopyRasters) != 0) {
     copy_rasters();
   }
@@ -190,7 +192,6 @@ void Video::end_sync() {
 
 void Video::start_display() {
   drawn_ = 0;
-  std::copy_n(registers_.begin() + kTextX, scroll_.size(), scroll_.begin());
   std::copy_n(sprite_registers_.begin() + 0x400, background_.size(), background_.begin());
   phase_ = Phase::DisplayEnd;
   next_event_ = line_time_ + dots_to_ticks(display_end_);
@@ -205,6 +206,14 @@ void Video::end_display() {
       clear_line();
     }
   }
+  phase_ = Phase::Count;
+  next_event_ = line_time_ + dots_to_ticks(std::max(display_end_, line_dots_ - kCountLead));
+}
+
+// The raster counter steps just before H-sync falls, and the comparison with it. The CRTC has by then taken the next
+// line's scroll, so what a raster interrupt's handler writes shows on the line after that one (X68030 Inside/Out
+// pp. 58-60).
+void Video::count_raster() {
   const std::int64_t numerator = line_dots_ * divider_ * kTicksPerSecond + line_fraction_;
   next_event_ = line_time_ + numerator / oscillator();
   line_fraction_ = numerator % oscillator();
@@ -213,6 +222,8 @@ void Video::end_display() {
   if (raster_ > (registers_[kVTotal] & 0x3FF)) {
     end_field();
   }
+  raster_match_ = raster_ == (registers_[kRasterCompare] & 0x3FF);
+  std::copy_n(registers_.begin() + kTextX, scroll_.size(), scroll_.begin());
 }
 
 void Video::end_field() {
@@ -369,6 +380,11 @@ void Video::write_crtc(std::uint32_t address, std::uint16_t value, std::uint16_t
     draw_partial(time);
   }
   merge(registers_[index], value, mask);
+  if (index == kRasterCompare) {
+    // The comparison is continuous: a handler that asks for the next raster ends this one's match, so that the next
+    // one's is an edge of its own.
+    raster_match_ = raster_ == (registers_[kRasterCompare] & 0x3FF);
+  }
 }
 
 std::uint16_t Video::read_controller(std::uint32_t address) const {
@@ -449,6 +465,10 @@ void Video::find_sprites(int raster) {
   if (wrapped <= (registers_[kVStart] & 0x3FF) || wrapped > (registers_[kVEnd] & 0x3FF)) {
     return;
   }
+  // The sprite controller's own vertical display position: it shows nothing above that.
+  if (background_line(wrapped) < 0) {
+    return;
+  }
   const int line = background_line(wrapped) + 16;
   for (std::size_t i = 0; i < 128 && hit_count_ < kSpritesPerLine; ++i) {
     const std::uint16_t* sprite = &sprite_registers_[i * 4];
@@ -507,6 +527,9 @@ void Video::draw_background(int plane, int x0, int x1) {
   // Text area 0 is at EBC000, 1 at EBE000.
   const std::size_t map = (control >> (shift + 1) & 3) == 0 ? 0x2000 : 0x3000;
   const int tile_shift = large ? 4 : 3;
+  if (background_line(raster_) < 0) {
+    return;
+  }
   const int y = background_line(raster_) + background_[static_cast<std::size_t>(kBg0Y + plane * 2)];
   const int scroll = background_[static_cast<std::size_t>(kBg0X + plane * 2)] - object_offset(background_[kBgHStart]);
   const std::size_t map_row = map + static_cast<std::size_t>(y >> tile_shift & 63) * 64;

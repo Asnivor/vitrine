@@ -5,6 +5,7 @@
 
 #include "common/hash.h"
 #include "cores/x68000/video.h"
+#include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/d88/d88.h"
 #include "devices/storage/floppy/formats/x68000/x68000_formats.h"
 
@@ -298,12 +299,32 @@ std::optional<Disks::Written> Disks::written(std::size_t slot, std::size_t index
   return Written{devices::xdf_from_flux(floppy.disk), floppy.extension};
 }
 
-std::vector<Disks::Drive> Disks::drives() const {
-  std::vector<Drive> result;
+std::vector<emu::DriveActivity::Drive> Disks::drives() const {
+  std::vector<DriveActivity::Drive> result;
   for (const devices::FloppyDrive& unit : units_) {
     result.push_back({"5.25inch", unit.motor_on && unit.disk != nullptr, unit.disk != nullptr, unit.steps_taken, 3});
   }
   return result;
+}
+
+emu::DiskInfo::Live Disks::disk_live(int drive) const {
+  const devices::FloppyDrive& unit = units_.at(static_cast<std::size_t>(drive));
+  return {unit.current_cylinder(), unit.motor_on};
+}
+
+std::optional<emu::DiskInfo::Report> Disks::disk_report(int drive) const {
+  const auto index = static_cast<std::size_t>(drive);
+  const devices::FluxDisk* disk = units_.at(index).disk.get();
+  if (disk == nullptr) {
+    return std::nullopt;
+  }
+  Reported& last = reported_[index];
+  if (last.disk != disk || last.changes != disk->changes()) {
+    const auto* entry = floppies_[index].current_entry();
+    last = {disk, disk->changes(),
+            devices::disk_info_report(devices::analyse_disk(*disk), entry != nullptr ? entry->name : std::string{})};
+  }
+  return last.report;
 }
 
 void Disks::sync_state(emu::StateArchive& archive) {

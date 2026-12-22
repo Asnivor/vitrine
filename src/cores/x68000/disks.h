@@ -42,7 +42,7 @@ private:
 
 // The two built-in floppy drives with their uPD72065, and what is in the hard disk. The drives eject by command, lock
 // their buttons, and say when a disk has come or gone (Inside X68000's floppy chapter). Time is 200 MHz ticks.
-class Disks final : public emu::MediaBay, public emu::DriveActivity, public emu::DriveLight {
+class Disks final : public emu::MediaBay, public emu::DriveActivity, public emu::DriveLight, public emu::DiskInfo {
 public:
   static constexpr std::size_t kFloppyDrives = 2;
   static constexpr std::size_t kHardDiskSlot = kFloppyDrives;
@@ -79,7 +79,13 @@ public:
   [[nodiscard]] std::optional<bool> write_protected(std::size_t slot) const override;
   bool set_write_protected(std::size_t slot, bool on) override;
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override;
-  [[nodiscard]] std::vector<Drive> drives() const override;
+  [[nodiscard]] std::vector<DriveActivity::Drive> drives() const override;
+  [[nodiscard]] int disk_drives() const override { return static_cast<int>(kFloppyDrives); }
+  [[nodiscard]] Live disk_live(int drive) const override;
+  [[nodiscard]] std::optional<Report> disk_report(int drive) const override;
+  [[nodiscard]] std::string drive_slot_id(int drive) const override {
+    return slots_[static_cast<std::size_t>(drive)].id;
+  }
 
 private:
   enum class Format { Dim, Xdf, D88 };
@@ -106,6 +112,14 @@ private:
   std::uint8_t control_ = 0;
   std::uint8_t select_ = 0;
   bool changed_ = false;
+
+  // The disk panel's last report on each drive, and the disk and its count of writes that it was made from.
+  struct Reported {
+    const devices::FluxDisk* disk = nullptr;
+    std::uint64_t changes = 0;
+    std::optional<Report> report;
+  };
+  mutable std::array<Reported, kFloppyDrives> reported_;
 };
 
 } // namespace vitrine::cores::x68000

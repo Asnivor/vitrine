@@ -939,3 +939,5 @@ file can also be chosen by hand for any id.
 | `x68000.ipl-scsi` | SUPER's and XVI's IPL ROM 1.1 (iplromxv.dat) | optional | no | `iplromxv.dat`, 131072, `e33cdcdb69cd257b0b211ef46e7a8b144637db57`, ideal |
 | `x68000.scsi-super` | SUPER's SCSI ROM (scsiinsu.bin) | optional | no | `scsiinsu.bin`, 8192, `15a17798839a3f7f361119205aebc301c2df5967`, ideal |
 | `x68000.scsi-xvi` | XVI's SCSI ROM (scsiinco.bin) | optional | no | `scsiinco.bin`, 8192, `101a9bba8ea4bb90965c144bcfd7182f889ab958`, ideal |
+| `x68000.ipl-x68030` | X68030's IPL ROM 1.3 (iplrom30.dat) | optional | no | `iplrom30.dat`, 131072, `239e9124568c862c31d9ec0605e32373ea74b86a`, ideal |
+| `x68000.rom-x68030` | X68030's SCSI and Human68k ROM (rom30.dat) | optional | no | `rom30.dat`, 131072, `80419ca72ff027fab29f0760f38b05905dd2fcae`, ideal |

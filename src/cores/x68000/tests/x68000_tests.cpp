@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "cores/x68000/gamepads.h"
+#include "cores/x68000/video.h"
 #include "cores/x68000/x68000.h"
 #include "emu/services.h"
 #include "host/firmware/firmware_manager.h"
@@ -126,7 +127,7 @@ TEST_CASE("Each X68000 starts and asks for a disk (local)", "[x68000]") {
     CAPTURE(model);
     auto session = make(model);
     // The SCSI machines' ROMs hold the SCSI bus in reset for seconds before they look for a disk.
-    run(*session, model == "x68000" ? 400 : 900);
+    run(*session, model == "x68000" ? 400 : model == "x68030" ? 1700 : 1200);
     CHECK(lit_pixels(*session) > 2000);
     CHECK(session->core().refresh_rate().to_double() > 50.0);
     CHECK(session->core().refresh_rate().to_double() < 63.0);
@@ -189,6 +190,10 @@ TEST_CASE("An X68000 boot disk saves a sector and reads the mouse and joystick (
   CHECK((peek(*session, 0x300A, 2) & 0x000A) == 0x000A);
   const auto saved = written(*session, 0);
   REQUIRE(saved.size() >= image.size());
+  const auto report = session->core().service<emu::DiskInfo>()->disk_report(0);
+  REQUIRE(report.has_value());
+  CHECK(report->cylinders == 77);
+  CHECK(report->sides == 2);
   // Whatever header the format has, the sector is there twice, the second time eight sectors on.
   const auto first = std::search(saved.begin(), saved.end(), image.begin(), image.begin() + 1024);
   REQUIRE(saved.end() - first >= 9 * 1024);
@@ -204,7 +209,9 @@ TEST_CASE("An X68000 boot disk saves a sector and reads the mouse and joystick (
   for (int i = 0; i < 10; ++i) {
     session->run_frame(input, {});
   }
-  CHECK(peek(*session, 0x3004, 4) == 0x05FD0000);
+  // The ROM asks the mouse on a timer of its own, so a report holds the movement of one frame or two.
+  const std::uint64_t moved = peek(*session, 0x3004, 4);
+  CHECK((moved == 0x05FD0000 || moved == 0x0AFA0000));
   CHECK(peek(*session, 0x3008, 1) == 0xBB);
 }
 
@@ -272,6 +279,35 @@ TEST_CASE("Human68k takes a typed line and makes a folder on its disk (local)", 
     const auto saved = written(*session, 0);
     CHECK(std::search(saved.begin(), saved.end(), kName.begin(), kName.end()) != saved.end());
   }
+}
+
+TEST_CASE("The X68000's raster interrupt comes on each of two rasters in a row", "[x68000]") {
+  x68000::Video video;
+  constexpr std::uint32_t kRasterCompare = 0x12;
+  // Falling edges seen by the MFP, with a handler that asks for the next raster in the middle of each.
+  const auto matches = [&](int first, int count) {
+    video.write_crtc(kRasterCompare, static_cast<std::uint16_t>(first), 0xFFFF, video.next_event() - 1);
+    int next = first + 1;
+    int edges = 0;
+    bool last = false;
+    const std::uint32_t field = video.fields();
+    while (video.fields() < field + 2) {
+      video.run_to(video.next_event());
+      if (video.raster_match() && !last) {
+        ++edges;
+        if (edges < count) {
+          video.write_crtc(kRasterCompare, static_cast<std::uint16_t>(next++), 0xFFFF, video.next_event() - 1);
+          CHECK_FALSE(video.raster_match());
+        } else {
+          video.write_crtc(kRasterCompare, 0x3FF, 0xFFFF, video.next_event() - 1);
+        }
+      }
+      last = video.raster_match();
+    }
+    return edges;
+  };
+  CHECK(matches(100, 1) == 1);
+  CHECK(matches(100, 5) == 5);
 }
 
 TEST_CASE("The X68000's six-button pad gives its extra buttons on the third pulse", "[x68000]") {

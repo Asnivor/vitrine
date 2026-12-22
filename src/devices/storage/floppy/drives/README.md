@@ -8,7 +8,7 @@
 ## Used by
 
 The drive is used by amstradcpc, atom, bbcmicro, cgenie, dragon, einstein, electron, enterprise, msx, mtx, mz, oric,
-sorcerer, svi, samcoupe, trs80, ti99, lynx and zxspectrum disk configurations.
+sorcerer, svi, samcoupe, trs80, ti99, lynx, x68000 and zxspectrum disk configurations.
 
 ## Where it comes from
 
