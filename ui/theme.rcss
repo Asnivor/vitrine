@@ -1574,6 +1574,8 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
   height: 42dp; color: #3a3a3c; background-color: #dedacd; border: 1dp #efece2; border-bottom-color: #a39f92;
   border-right-color: #b3afa2; border-radius: 3dp;
 }
+.osk.apple2gs .osk-label, .osk.apple2gs .osk-alt { color: #3a3a3c; }
+.osk.apple2gs .osk-label { font-weight: 400; }
 .osk.apple2gs .osk-key:hover { background-color: #ebe8de; }
 .osk.apple2gs .osk-key.modifier { background-color: #d6d2c5; }
 .osk.apple2gs .osk-key.down { background-color: #9db4d6; border-color: #6f8cba; }

@@ -44,7 +44,7 @@ const SettingsSchema& sync_schema_instance() {
   static const auto schema = [] {
     SettingsSchema s;
     s.add_enum("model", "Model", "The machine's ROM, which tells its three versions apart.", "rom01",
-               {{"rom00", "Apple IIGS (ROM 00)"}, {"rom01", "Apple IIGS (ROM 01)"}, {"rom03", "Apple IIGS (ROM 03)"}});
+               {{"rom00", "Apple IIGS ROM 00"}, {"rom01", "Apple IIGS ROM 01"}, {"rom03", "Apple IIGS ROM 03"}});
     s.add_enum(
         "ram", "Memory card",
         "RAM on a card in the memory expansion slot, on top of the board's 256K (ROM 00 and 01) or 1 MB (ROM 03).", "4",
