@@ -118,6 +118,8 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/atarist/tests/hardware_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/microdrive/tests/microdrive_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/ql/tests/ql_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/hard_disk/tests/hard_disk_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/pc/tests/pc_formats_tests.cpp
 
   ${PROJECT_SOURCE_DIR}/src/cores/mac/tests/mac_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/archimedes/tests/vidc_tests.cpp

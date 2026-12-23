@@ -16,6 +16,7 @@ This folder groups the disk-image format implementations and dispatch code.
 - [`mac/`](mac/README.md): Macintosh GCR disks: DiskCopy 4.2, raw sectors and MOOF.
 - [`nib/`](nib/README.md): Commodore NIB images.
 - [`oric/`](oric/README.md): Oric disk formats.
+- [`pc/`](pc/README.md): the IBM PC's sector images, IMD and MFM bit streams.
 - [`p64/`](p64/README.md): P64 pulse and Commodore disk formats.
 - [`sam/`](sam/README.md): SAM Coupe disk formats.
 - [`scp/`](scp/): SuperCard Pro SCP flux container.
@@ -25,7 +26,7 @@ This folder groups the disk-image format implementations and dispatch code.
 
 The top-level `disk_formats.h` and `sector_formats.cpp` provide the common sector layouts, image detection and conversion
 dispatch used by disk-owning cores, including amstradcpc, atom, bbcmicro, c64, cgenie, c16, dragon, enterprise, electron,
-einstein, lynx, msx, mtx, mz, oric, pcw, samcoupe, sorcerer, svi, trs80, vic20, x68000 and
+einstein, ibmpc, lynx, msx, mtx, mz, oric, pcw, samcoupe, sorcerer, svi, trs80, vic20, x68000 and
 zxspectrum.
 
 Tests live in `src/devices/storage/floppy/tests/`, format-specific subfolders, and their core test folders. The common

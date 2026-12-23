@@ -1,0 +1,18 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# PC floppy formats
+
+`pc_formats.h` reads the disks of the IBM PC and its compatibles, and writes the plain ones back.
+
+| Format | What it is |
+|---|---|
+| IMG, IMA, DSK, 360, VFD | Sectors one after the other. The shape comes from the boot sector's parameter block when it is sound, else from the size: 160K, 180K, 320K, 360K, 400K, 640K, 720K, 800K, 1.2M, 1.44M, 1.6M, 1.68M, 1.72M and 2.88M. |
+| IMD | Dave Dunfield's ImageDisk: each track's sectors with their numbers, deleted marks and errors, in FM or MFM. |
+| MFM | HxC's raw cells of each track, which MAME's software lists use for copy-protected disks. |
+
+TD0, HFE, SCP, IPF, KryoFlux and the rest go to their own readers through `load_disk_image()`.
+
+Tracks are drawn out to a whole turn at their density: 250 kbit/s at 300 rpm, 500 kbit/s at 360 rpm (1.2M) and at 300
+(1.44M), 1 Mbit/s at 300 rpm (2.88M).
+
+Written for Vitrine from the ImageDisk manual and HxC's description of its format; nothing is ported.

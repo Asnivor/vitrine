@@ -10,6 +10,8 @@ add_library(vitrine_devices STATIC
   cpu/arm/arm_disasm.cpp
   cpu/mcs48/mcs48_disasm.cpp
   storage/optical/cd_image/cd_image.cpp
+  storage/hard_disk/disk_image.cpp
+  storage/hard_disk/xt_fixed_disk/xt_fixed_disk.cpp
   storage/tape/formats/pc88_tape/pc88_tape.cpp
   storage/tape/formats/kc_cas/kc_cas_format.cpp
   sound/upd7752/upd7752.cpp
@@ -203,6 +205,7 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/flux/flux_tools.cpp
   storage/floppy/formats/flux/flux_tools.h
   storage/floppy/formats/hfe/hfe_format.cpp
+  storage/floppy/formats/pc/pc_formats.cpp
   storage/floppy/formats/hxc_stream/hxc_stream_format.cpp
   storage/floppy/formats/ipf/ipf_format.cpp
   storage/floppy/formats/kryoflux/kryoflux_format.cpp
