@@ -34,7 +34,7 @@ inline constexpr std::array<std::array<const char*, 8>, 11> kMatrix = {{
 enum class Layout { International, Japanese };
 
 // The keyboard as it looks (the function keys over the main block, the cursor keys to the right), for the on-screen
-// keyboard.
-[[nodiscard]] std::vector<emu::KeyboardRow> keyboard_rows(Layout layout);
+// keyboard. pause: with the MSX turbo R's PAUSE key.
+[[nodiscard]] std::vector<emu::KeyboardRow> keyboard_rows(Layout layout, bool pause = false);
 
 } // namespace vitrine::cores::msx

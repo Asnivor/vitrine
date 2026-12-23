@@ -1276,9 +1276,9 @@ public:
     };
     for (char c = '0'; c <= '9'; ++c) b[std::string("Key ") + c] = std::string(1, c);
     for (char c = 'A'; c <= 'Z'; ++c) b[std::string("Key ") + c] = std::string(1, c);
-    b["Key Backslash"] = "\\"; b["Key Minus"] = "-"; b["Key Semicolon"] = ";"; b["Key Colon"] = ":";
-    b["Key Comma"] = ","; b["Key Period"] = "."; b["Key Slash"] = "/"; b["Key At"] = "@";
-    b["Key Left Bracket"] = "["; b["Key Right Bracket"] = "]"; b["Key Caret"] = "^";
+    b["Key Backslash"] = "\\"; b["Key Minus"] = "-"; b["Key Semicolon"] = ";"; b["Key Colon"] = "'";
+    b["Key Comma"] = ","; b["Key Period"] = "."; b["Key Slash"] = "/"; b["Key At"] = "`";
+    b["Key Left Bracket"] = "["; b["Key Right Bracket"] = "]"; b["Key Caret"] = "=";
     return b;
   }
 };

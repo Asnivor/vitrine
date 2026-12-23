@@ -64,3 +64,20 @@ TEST_CASE("The 8251 receives, and says when it was too late", "[devices][i8251]"
   serial.receive(3);
   CHECK_FALSE(serial.receive_ready());
 }
+
+TEST_CASE("The 8251's line has the character's bits, the lowest first", "[devices][i8251]") {
+  I8251 serial;
+  serial.reset();
+  serial.write_control(0xFD); // 8 bits, even parity, two stop bits, a clock of 1
+  serial.write_control(0x01);
+  CHECK(serial.transmit_line());
+  serial.write_data(0xC4);
+  constexpr bool kLine[] = {false, false, false, true, false, false, false, true, true, true, true, true, true};
+  for (int clock = 0; clock < 13; ++clock) {
+    INFO("clock " << clock);
+    serial.run_to(clock);
+    CHECK(serial.transmit_line() == kLine[clock]);
+  }
+  serial.write_control(0x09);
+  CHECK_FALSE(serial.transmit_line()); // a break
+}

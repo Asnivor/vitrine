@@ -191,12 +191,15 @@ void Z80Ctc::set_trigger_clock(int channel, int period, std::int64_t phase) {
 
 std::int64_t Z80Ctc::next_event() const {
   std::int64_t next = kNever;
-  for (const auto& c : ch_) {
-    if (c.state == State::Running && c.grid) {
-      next = std::min(next, zero_at(c));
-    }
+  for (int channel = 0; channel < 4; ++channel) {
+    next = std::min(next, next_event(channel));
   }
   return next;
+}
+
+std::int64_t Z80Ctc::next_event(int channel) const {
+  const auto& c = ch_[ch(channel)];
+  return c.state == State::Running && c.grid ? zero_at(c) : kNever;
 }
 
 void Z80Ctc::run_to(std::int64_t cycle) {

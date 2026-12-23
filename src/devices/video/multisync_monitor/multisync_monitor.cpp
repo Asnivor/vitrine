@@ -48,10 +48,12 @@ MonitorScan MonitorScan::c1942() {
   return scan;
 }
 
-MonitorScan MonitorScan::c1950() { return one_band(15'000, 35'000, 50, 80, 500); }
+// Both give 50 Hz as their lowest field rate, which is a PAL Amiga's nominal one: it runs at 49.92 Hz (3.546895 MHz /
+// 227 / 313), so the edge is taken as 49 Hz.
+MonitorScan MonitorScan::c1950() { return one_band(15'000, 35'000, 49, 80, 500); }
 // The 1960's service manual gives 15.75 kHz as its lowest line rate, but it was sold for PAL A4000s and shows their
 // 15.625 kHz modes; other listings give 15 kHz.
-MonitorScan MonitorScan::c1960() { return one_band(15'000, 38'000, 50, 87, 500); }
+MonitorScan MonitorScan::c1960() { return one_band(15'000, 38'000, 49, 87, 500); }
 MonitorScan MonitorScan::akf18() { return one_band(15'000, 38'000, 47, 90, 500); }
 MonitorScan MonitorScan::x1_dual() {
   MonitorScan scan = one_band(15'000, 16'500, 55, 65, 800);
