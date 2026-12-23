@@ -2,7 +2,9 @@
 // Copyright (c) BizHawk team
 // Derived from: BizHawk src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/Machine/ULA.cs and the per-model
 //               Screen classes; Fuse display.c, peripherals/scld.c and libspectrum timings.c (the Timex machines),
-//               GPL-2.0-or-later, Copyright (c) 1999-2016 Philip Kendall, Thomas Harte, Witold Filipczyk, Fredrick Meunier, Stuart Brady
+//               GPL-2.0-or-later, Copyright (c) 1999-2016 Philip Kendall, Thomas Harte, Witold Filipczyk, Fredrick Meunier, Stuart Brady;
+//               ZEsarUX ula.c and cores/core_spectrum.c (the TK90X's, TK95's and Inves's timings), GPL-3.0-or-later,
+//               Copyright (C) 2013 Cesar Hernandez Bano
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #include "cores/zxspectrum/machine/ula.h"
@@ -39,10 +41,12 @@ std::uint16_t attribute_address(int x, int y) {
 
 } // namespace
 
-Ula::Ula(SpectrumBase& machine, MachineType type, BorderType border) : machine_(machine), type_(type), border_(border) {
+Ula::Ula(SpectrumBase& machine, MachineType type, BorderType border, bool sixty_hertz)
+    : machine_(machine), type_(type), border_(border) {
   switch (type) {
   case MachineType::ZX16:
   case MachineType::ZX48:
+  case MachineType::DidaktikGama: // (Sinclair's own ULA)
     interrupt_start_time = 3;
     interrupt_length = 32;
     render_table_offset = 56;
@@ -158,6 +162,44 @@ Ula::Ula(SpectrumBase& machine, MachineType type, BorderType border) : machine_(
     border_top_ = 24;
     border_bottom_ = 24;
     break;
+  case MachineType::TK90X:
+  case MachineType::TK95:
+    // Microdigital's ULA (ZEsarUX's timings): 228 T-states a line at the published 3.58 MHz, 312 lines for the 50 Hz
+    // countries and 262 for Brazil's PAL-M. The picture begins 95 T-states into line 64 or 38, and the contention with
+    // it, a T-state later against the picture than Sinclair's.
+    interrupt_start_time = 3;
+    interrupt_length = 32;
+    render_table_offset = -39;
+    contention_offset = 5;
+    floating_bus_offset = 1;
+    clock_speed = 3'579'545;
+    scanline_time = 228;
+    frame_cycle_length = scanline_time * (sixty_hertz ? 262 : 312);
+    first_paper_line = sixty_hertz ? 38 : 64;
+    first_paper_tstate = 64;
+    border_4t = true;
+    border_4t_stage = 3;
+    if (sixty_hertz) {
+      border_top_ = 24;
+      border_bottom_ = 24;
+    }
+    break;
+  case MachineType::InvesPlus:
+    // 228 T-states a line, and an interrupt where the picture begins, not in the blanking above it (ZEsarUX): the
+    // frame here starts at the first of the 192 lines, and the border over them is drawn at its end.
+    interrupt_start_time = 3;
+    interrupt_length = 32;
+    render_table_offset = 14648;
+    contention_offset = 6;
+    floating_bus_offset = 1;
+    clock_speed = 3'546'900;
+    frame_cycle_length = 71136;
+    scanline_time = 228;
+    first_paper_line = 64;
+    first_paper_tstate = 64;
+    border_4t = true;
+    border_4t_stage = 0;
+    break;
   }
   border_left_time = 24;
   border_right_time = 24;
@@ -270,11 +312,15 @@ void Ula::create_contention() {
   case MachineType::ZX128Plus2:
   case MachineType::TimexTC2048:
   case MachineType::TimexTC2068:
-  case MachineType::TimexTS2068: pattern = {6, 5, 4, 3, 2, 1, 0, 0}; break;
+  case MachineType::TimexTS2068:
+  case MachineType::TK90X:
+  case MachineType::TK95:
+  case MachineType::DidaktikGama: pattern = {6, 5, 4, 3, 2, 1, 0, 0}; break;
   case MachineType::ZX128Plus2a:
   case MachineType::ZX128Plus3: pattern = {1, 0, 7, 6, 5, 4, 3, 2}; break;
   case MachineType::Pentagon128:
-  case MachineType::Scorpion256: break;  // none
+  case MachineType::Scorpion256:
+  case MachineType::InvesPlus: break;  // none
   }
   for (int t = 0; t < frame_cycle_length; ++t) {
     int shifted = t + render_table_offset + contention_offset;
@@ -299,7 +345,8 @@ void Ula::create_contention() {
 
 int Ula::fetch_phase(int t) const {
   if (type_ == MachineType::Pentagon128 || type_ == MachineType::Scorpion256 || type_ == MachineType::ZX128Plus2a ||
-      type_ == MachineType::ZX128Plus3 || is_timex(type_)) {
+      type_ == MachineType::ZX128Plus3 || is_timex(type_) || is_microdigital(type_) ||
+      type_ == MachineType::InvesPlus) {
     return -1;
   }
   int shifted = (t + render_table_offset + contention_offset) % frame_cycle_length;
@@ -571,7 +618,15 @@ void Ula::render_screen(int to_cycle) {
   int border_for = fetch_border_;
   std::uint32_t border = border_of(border_for);
   for (int t = last_tstate; t < to_cycle; ++t) {
-    if (!border_4t || (t & 3) == border_4t_stage) {
+    if (border_flash_ != kNoFlash) [[unlikely]] {
+      if (border_flash_ == kFlashShown) {
+        fetch_border_ = border_color;
+        border_flash_ = kNoFlash;
+      } else if ((t & 3) == border_4t_stage) {
+        fetch_border_ = border_flash_;
+        border_flash_ = kFlashShown;
+      }
+    } else if (!border_4t || (t & 3) == border_4t_stage) {
       fetch_border_ = border_color;
     }
     const auto& item = renderer_[static_cast<std::size_t>(t)];
@@ -671,6 +726,9 @@ void Ula::read_floating_bus(int tstate, int& result, std::uint16_t port) const {
   case MachineType::ZX48:
   case MachineType::ZX128:
   case MachineType::ZX128Plus2:
+  case MachineType::TK90X:
+  case MachineType::TK95:
+  case MachineType::DidaktikGama:
     if (is_byte) {
       result = machine_.fetch_screen_memory(item.byte_address);
     } else if (is_attr) {
@@ -700,6 +758,7 @@ void Ula::read_floating_bus(int tstate, int& result, std::uint16_t port) const {
   case MachineType::TimexTC2048:
   case MachineType::TimexTC2068:
   case MachineType::TimexTS2068: break;  // none
+  case MachineType::InvesPlus: break;  // nor here: the bus floats high
   case MachineType::Pentagon128:
   case MachineType::Scorpion256: break;  // ZXHawk gives none: the port reads &FF
   }
@@ -769,6 +828,9 @@ void Ula::sync_state(emu::StateArchive& ar) {
       ar.sync("snow_until", snow_until_);
       ar.sync("last_b1", last_b1_);
       ar.sync("last_a1", last_a1_);
+    }
+    if (type_ == MachineType::InvesPlus) {
+      ar.sync("border_flash", border_flash_);
     }
   });
   if (ar.is_reading()) {

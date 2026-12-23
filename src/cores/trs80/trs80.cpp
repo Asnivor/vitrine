@@ -13,6 +13,12 @@
 // &37EC-&37EF, the printer at &37E8, 32K more RAM); the Model III's ports
 // (E0 the interrupt mask and status, E4 the NMI mask and status, EC the hardware latch, F0-F4 the
 // FD1793 and its drive select, F8 the printer) and its 30 Hz interrupt and 1500-baud cassette.
+// EACA's Video Genie family (Dick Smith's System 80, the PMC-80, Hungary's HT-1080Z) is a Model I with a ROM of its
+// own at &3000, a second cassette (port &FE bit 4), the printer at port &FD, a hardware switch for 32 columns and a
+// reset key that is an NMI; the HT-1080Z adds an AY-3-8910 at ports &1E and &1F (EACA's Video Genie service manual,
+// the EG3014 expander's manual and MAME's drivers).
+// The LNW80 is LNW Research's: a Model I with its interface built in, a Z80A at 4 MHz or 1.77 MHz, 480 x 192 graphics and
+// colour at port &FE, and a second disk controller for double density (its technical and operations manuals).
 
 #include "cores/trs80/trs80.h"
 
@@ -20,14 +26,17 @@
 #include "cores/trs80/disk.h"
 #include "cores/trs80/graphics_board.h"
 #include "cores/trs80/keyboard.h"
+#include "cores/trs80/lnw80_video.h"
 #include "cores/trs80/tape.h"
 #include "cores/trs80/video.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/cpu/z80/z80_trace.h"
+#include "devices/sound/ay3891x/ay3891x.h"
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/trs80/trs80_formats.h"
+#include "devices/storage/program/trs80_cmd/trs80_cmd.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "emu/media_queue.h"
@@ -57,6 +66,10 @@ using trs80::Video;
 constexpr double kModelICpuHzExact = 10'644'500.0 / 6.0;
 constexpr int kModelICpuHz = 1'774'083;
 constexpr int kModelIFrameCycles = 29'568;  // the 672-dot line, 264 lines, / 6
+// The Video Genie for 50 Hz televisions: a slower crystal and 312 lines (MAME's trs80.cpp).
+constexpr double kGeniePalCpuHzExact = 10'480'000.0 / 6.0;
+constexpr int kGeniePalCpuHz = 1'746'667;
+constexpr int kGeniePalFrameCycles = 34'944;
 constexpr int kModelIIICpuHz = 2'027'520;
 constexpr int kModelIIIFrameCycles = 33'792;  // 60 Hz exactly
 constexpr int kModelIRtcHz = 40;              // the Expansion Interface's 25 ms timer
@@ -65,9 +78,18 @@ constexpr int kModelIIIRtcHz = 30;            // the Model III's 1/33 second tim
 constexpr int kModel4FastHz = 4'055'040;
 constexpr int kModel4FrameTicks = 67'584;  // 60 Hz exactly
 constexpr int kModel4WaitTicks = 4'152;    // WAITIMOUT: the disk's /WAIT lets go after 1024 us
+// The LNW80's time is counted in its 16 MHz crystal, whose CPU clock is that / 4 (HIGH) or / 9 (LOW). Its picture has a
+// clock of its own, 3 x 3.579545 MHz, for 682 dots by 264 lines.
+constexpr int kLnw80Hz = 16'000'000;
+constexpr int kLnw80FrameTicks = 268'263;
+constexpr int kLnw80HighTicks = 4;
+constexpr int kLnw80LowTicks = 9;
+// AUTO: a disk access drops the clock to LOW for the length of a one-shot. The manual doesn't give it; a second covers
+// a track's reads and the steps between them.
+constexpr std::int64_t kLnw80AutoLowTicks = kLnw80Hz;
 constexpr std::int64_t kNever = std::numeric_limits<std::int64_t>::max();
 
-enum class Machine { LevelI, LevelII, ModelIII, Model4, Model4P };
+enum class Machine { LevelI, LevelII, ModelIII, Model4, Model4P, VideoGenie, GenieI, GenieII, HT1080Z, HT1080Z2, LNW80 };
 
 Machine machine_of(const std::string& value) {
   if (value == "LevelI") {
@@ -82,6 +104,24 @@ Machine machine_of(const std::string& value) {
   if (value == "Model4P") {
     return Machine::Model4P;
   }
+  if (value == "VideoGenie") {
+    return Machine::VideoGenie;
+  }
+  if (value == "GenieI") {
+    return Machine::GenieI;
+  }
+  if (value == "GenieII") {
+    return Machine::GenieII;
+  }
+  if (value == "HT1080Z") {
+    return Machine::HT1080Z;
+  }
+  if (value == "HT1080Z2") {
+    return Machine::HT1080Z2;
+  }
+  if (value == "LNW80") {
+    return Machine::LNW80;
+  }
   return Machine::LevelII;
 }
 
@@ -92,16 +132,26 @@ const SettingsSchema& sync_schema_instance() {
                "The machine: the Model I with Level I BASIC (4K) or Level II BASIC (16K), the Model III "
                "(48K, its Level II BASIC and built-in disk controller), the Model 4 (a Model III with a 4 MHz clock, "
                "an 80 x 24 screen and all its memory RAM for TRSDOS 6) or the portable Model 4P (which starts from a "
-               "disk: it has no BASIC and no cassette port).",
+               "disk: it has no BASIC and no cassette port). The others are EACA's Model I compatibles: the Video Genie "
+               "with its built-in cassette deck (sold as the System 80 and the PMC-80), the later Genie I with lower "
+               "case and a machine code monitor, the Genie II with a numeric keypad in place of the deck, and the "
+               "HT-1080Z of Hungary's schools with an AY-3-8910 sound chip. The LNW80 is LNW Research's: 48K and the disk "
+               "interface built in, a 4 MHz clock, and 480 x 192 graphics with eight colours.",
                "LevelII", {{"LevelI", "Model I (Level I BASIC, 4K)"},
                            {"LevelII", "Model I (Level II BASIC, 16K)"},
                            {"ModelIII", "Model III (48K)"},
                            {"Model4", "Model 4"},
-                           {"Model4P", "Model 4P (portable)"}});
+                           {"Model4P", "Model 4P (portable)"},
+                           {"VideoGenie", "EACA Video Genie (System 80, PMC-80)"},
+                           {"GenieI", "EACA Genie I (System 80 blue label)"},
+                           {"GenieII", "EACA Genie II (System 80 Mark II, PMC-81)"},
+                           {"HT1080Z", "HT-1080Z Series I"},
+                           {"HT1080Z2", "HT-1080Z Series II"},
+                           {"LNW80", "LNW Research LNW80"}});
     s.add_bool("expansion_interface", "Expansion Interface",
                "The Model I's Expansion Interface: 32K more RAM (48K in all), the 25 ms interrupt, the "
                "FD1771 disk controller and the printer port. Without it the Model I has 16K, no disks and "
-               "no timer interrupt.",
+               "no timer interrupt. On a Video Genie it is EACA's EG3014 Expander, which adds the same.",
                false);
     s.add_enum("model4_memory", "Model 4 memory",
                "The Model 4's and 4P's RAM: 64K as sold, or 128K with the second bank fitted, which TRSDOS 6 uses as a "
@@ -129,6 +179,16 @@ const SettingsSchema& sync_schema_instance() {
                "A printer on the printer port, printing to a file (the GUI keeps each job in userdata/printer). "
                "Without one the status reads busy.",
                false);
+    s.add_enum("television", "Television",
+               "The Video Genie's picture: 50 Hz as sold in Europe and Australia, or 60 Hz as in North America. Its "
+               "clock differs a little with it.",
+               "50", {{"50", "50 Hz"}, {"60", "60 Hz"}})
+        .for_models({"VideoGenie", "GenieI", "GenieII"});
+    s.add_enum("lnw80_speed", "LNW80 speed",
+               "Where the LNW80's HIGH/LOW key stands when it is switched on: LOW, the Model I's 1.77 MHz, for the Model "
+               "I's games and tapes; or HIGH, 4 MHz, with tapes at 1000 baud. The key changes it while it runs.",
+               "low", {{"low", "LOW (1.77 MHz)"}, {"high", "HIGH (4 MHz)"}})
+        .for_models({"LNW80"});
     return s;
   }();
   return schema;
@@ -137,7 +197,7 @@ const SettingsSchema& sync_schema_instance() {
 const SettingsSchema& settings_schema_instance() {
   static const SettingsSchema schema = [] {
     SettingsSchema s;
-    s.add_int("volume", "Volume", "The speaker fed from the cassette port's output.", 70, 0, 100);
+    s.add_int("volume", "Volume", "The speaker fed from the cassette port's output, and the HT-1080Z's sound chip.", 70, 0, 100);
     return s;
   }();
   return schema;
@@ -149,20 +209,37 @@ struct Setup {
   bool expansion = false;
   int drive_count = 0;
   int cpu_hz = kModelICpuHz;
+  double cpu_hz_exact = kModelICpuHzExact;
   int frame_cycles = kModelIFrameCycles;
   int ram_kb = 16;
   bool graphics_board = false;
   std::vector<std::uint8_t> rom;      // 0x3800 bytes, &FF where the machine has none
-  std::vector<std::uint8_t> chargen;  // 1K (Model I) or 2K (Model III)
+  std::vector<std::uint8_t> chargen;  // 1K (Model I) or 2K (Model III, HT-1080Z)
+  bool pal = false;                   // a Video Genie with a 50 Hz picture
 
   // The Model III and its successors, whose ports, keyboard and interrupts are the Model III's.
   [[nodiscard]] bool model_iii() const { return machine == Machine::ModelIII || model_4(); }
   // The Model 4 and the 4P: the options register, 80 columns, the fast clock and the sound port.
   [[nodiscard]] bool model_4() const { return machine == Machine::Model4 || model_4p(); }
   [[nodiscard]] bool model_4p() const { return machine == Machine::Model4P; }
-  [[nodiscard]] bool seven_bit() const { return machine == Machine::LevelII; }
+  // EACA's Model I compatibles and, among them, Hungary's HT-1080Z.
+  [[nodiscard]] bool genie() const {
+    return machine == Machine::VideoGenie || machine == Machine::GenieI || machine == Machine::GenieII || hungarian();
+  }
+  [[nodiscard]] bool hungarian() const { return machine == Machine::HT1080Z || machine == Machine::HT1080Z2; }
+  // The Genie II has a numeric keypad where the others have their cassette deck, and one cassette socket.
+  [[nodiscard]] bool second_cassette() const { return genie() && machine != Machine::GenieII; }
+  [[nodiscard]] bool lnw80() const { return machine == Machine::LNW80; }
+  // A CPU clock that a program or a key changes: time is counted in ticks of a faster one.
+  [[nodiscard]] bool variable_clock() const { return model_4() || lnw80(); }
+  [[nodiscard]] bool takes_expansion() const { return machine == Machine::LevelII || genie(); }
+  [[nodiscard]] bool seven_bit() const { return machine == Machine::LevelII || genie(); }
+  // The Video Genie of 1980 has seven video RAMs: bit 6 is not stored, and there is no lower case.
+  [[nodiscard]] bool capitals_only() const { return machine == Machine::VideoGenie; }
   [[nodiscard]] Rational refresh_rate() const {
-    return model_iii() ? Rational{60, 1} : Rational{10'644'500, 177'408};
+    return model_iii() ? Rational{60, 1}
+           : lnw80()   ? Rational{kLnw80Hz, kLnw80FrameTicks}
+           : pal ? Rational{10'480'000, 209'664} : Rational{10'644'500, 177'408};
   }
 };
 
@@ -179,14 +256,49 @@ Setup make_setup(const CoreCreateParams& params) {
   const auto& sync = params.sync_settings;
   Setup s;
   s.machine = machine_of(sync.get_string("model"));
-  s.expansion = !s.model_iii() && sync.get_bool("expansion_interface");
+  s.expansion = s.takes_expansion() && sync.get_bool("expansion_interface");
   s.rom.assign(0x3800, 0xFF);
   if (s.machine == Machine::LevelI) {
     const auto rom = require_firmware(params, "trs80.level1", 0x1000);
     std::copy(rom.begin(), rom.end(), s.rom.begin());
     s.chargen = require_firmware(params, "trs80.chargen", 0x400);
     s.ram_kb = 4;
-    s.expansion = false;
+  } else if (s.lnw80()) {
+    constexpr std::size_t kRomBytes = 0x800;
+    std::size_t at = 0;
+    for (const char* id : {"trs80.lnw_a", "trs80.lnw_a1", "trs80.lnw_b", "trs80.lnw_b1", "trs80.lnw_c", "trs80.lnw_c1"}) {
+      const auto part = require_firmware(params, id, kRomBytes);
+      std::copy(part.begin(), part.end(), s.rom.begin() + static_cast<std::ptrdiff_t>(at));
+      at += kRomBytes;
+    }
+    s.chargen = require_firmware(params, "trs80.lnw_chargen", kRomBytes);
+    s.ram_kb = 48;
+    s.expansion = true;  // its interface is on the board
+    s.cpu_hz = kLnw80Hz;
+    s.cpu_hz_exact = kLnw80Hz;
+    s.frame_cycles = kLnw80FrameTicks;
+  } else if (s.genie()) {
+    const auto a = require_firmware(params, "trs80.genie_a", 0x1000);
+    const auto b = require_firmware(params, "trs80.genie_b", 0x1000);
+    const auto c = require_firmware(params, "trs80.l2c", 0x1000);
+    std::copy(a.begin(), a.end(), s.rom.begin());
+    std::copy(b.begin(), b.end(), s.rom.begin() + 0x1000);
+    std::copy(c.begin(), c.end(), s.rom.begin() + 0x2000);
+    if (s.machine != Machine::VideoGenie) {
+      const char* id = s.machine == Machine::HT1080Z2 ? "trs80.ht1080z2_ext" : "trs80.genie_ext";
+      const auto extension = require_firmware(params, id, 0x800);
+      std::copy(extension.begin(), extension.end(), s.rom.begin() + 0x3000);
+    }
+    s.chargen = s.machine == Machine::HT1080Z    ? require_firmware(params, "trs80.ht1080z_chargen", 0x800)
+                : s.machine == Machine::HT1080Z2 ? require_firmware(params, "trs80.ht1080z2_chargen", 0x800)
+                                                 : require_firmware(params, "trs80.chargen", 0x400);
+    s.ram_kb = s.expansion ? 48 : 16;
+    s.pal = s.hungarian() || sync.get_string("television") == "50";
+    if (s.pal) {
+      s.cpu_hz = kGeniePalCpuHz;
+      s.cpu_hz_exact = kGeniePalCpuHzExact;
+      s.frame_cycles = kGeniePalFrameCycles;
+    }
   } else if (s.machine == Machine::LevelII) {
     auto a = require_firmware(params, "trs80.l2a", 0x1000);
     auto b = require_firmware(params, "trs80.l2b", 0x1000);
@@ -206,6 +318,7 @@ Setup make_setup(const CoreCreateParams& params) {
       s.chargen = require_firmware(params, "trs80.m3chargen", 0x800);
     }
     s.cpu_hz = kModel4FastHz;
+    s.cpu_hz_exact = kModel4FastHz;
     s.frame_cycles = kModel4FrameTicks;
     s.ram_kb = sync.get_string("model4_memory") == "128" ? 128 : 64;
     s.graphics_board = sync.get_bool("graphics_board");
@@ -218,12 +331,13 @@ Setup make_setup(const CoreCreateParams& params) {
     std::copy(c.begin(), c.end(), s.rom.begin() + 0x3000);
     s.chargen = require_firmware(params, "trs80.m3chargen", 0x800);
     s.cpu_hz = kModelIIICpuHz;
+    s.cpu_hz_exact = kModelIIICpuHz;
     s.frame_cycles = kModelIIIFrameCycles;
     s.ram_kb = 48;
   }
   const auto& drives = sync.get_string("disk_drives");
   s.drive_count = drives == "None" ? 0 : drives == "1" ? 1 : 2;
-  if (s.machine == Machine::LevelI || (s.machine == Machine::LevelII && !s.expansion)) {
+  if (s.machine == Machine::LevelI || (s.takes_expansion() && !s.expansion)) {
     s.drive_count = 0;
   }
   return s;
@@ -265,7 +379,7 @@ public:
   explicit Trs80(const CoreCreateParams& params)
       : setup_(make_setup(params)), cpu_(Link{this}),
         video_(setup_.model_iii() ? Video::Machine::ModelIII : Video::Machine::ModelI, setup_.chargen),
-        controller_def_("TRS-80 Controller"), synth_(4096) {
+        lnw80_video_(setup_.chargen), controller_def_("TRS-80 Controller"), synth_(4096) {
     const auto& sync = params.sync_settings;
     ram_.assign(static_cast<std::size_t>(setup_.ram_kb) * 1024, 0);
     accelerate_ = sync.get_bool("accelerate_loaders");
@@ -276,7 +390,9 @@ public:
     rtc_interval_ = setup_.model_4() ? kModel4FrameTicks
                                      : setup_.cpu_hz / (setup_.model_iii() ? kModelIIIRtcHz : kModelIRtcHz);
 
-    for (const auto& k : trs80::keys()) {
+    for (const auto& k : setup_.genie()   ? trs80::genie_keys(setup_.machine == Machine::GenieII)
+                         : setup_.lnw80() ? trs80::lnw80_keys()
+                                          : trs80::keys()) {
       Contact c;
       c.index = controller_def_.add_button(k.control, "Keyboard");
       c.row = k.row;
@@ -300,6 +416,20 @@ public:
         tape_buttons_.push_back(controller_def_.add_button(t, "Tape"));
       }
     }
+    if (setup_.second_cassette()) {
+      for (const char* t : {"Play Tape 2", "Stop Tape 2", "RTZ Tape 2", "Record Tape 2"}) {
+        tape_buttons_.push_back(controller_def_.add_button(t, "Tape"));
+      }
+    }
+    if (setup_.genie()) {
+      btn_page_ = controller_def_.add_button("Key Page", "Keyboard");
+      btn_video_cut_ = controller_def_.add_button("Video Cut", "Switches");
+    }
+    if (setup_.lnw80()) {
+      btn_speed_ = controller_def_.add_button("Key High Low", "Keyboard");
+      high_speed_ = sync.get_string("lnw80_speed") == "high";
+      graphics_ram_.assign(trs80::Lnw80Video::kGraphicsBytes, 0);
+    }
     btn_reset_ = controller_def_.add_button("Reset", "Power");
     btn_power_ = controller_def_.add_button("Power", "Power");
 
@@ -309,12 +439,18 @@ public:
       media_slots_.push_back({"tape", "Tape", {"cas", "wav", "csw"}});
       tape_slot_ = 0;
     }
+    if (setup_.second_cassette()) {
+      tape2_slot_ = media_slots_.size();
+      media_slots_.push_back({"tape2", "Tape 2", {"cas", "wav", "csw"}});
+    }
     program_slot_ = media_slots_.size();
     media_slots_.push_back({"program", "Program", {"cmd"}, false});
     if (setup_.drive_count > 0) {
       disk_ = std::make_unique<Disk>(
           setup_.model_4()     ? Disk::Machine::Model4
           : setup_.model_iii() ? Disk::Machine::ModelIII
+          : setup_.lnw80()     ? Disk::Machine::Lnw80
+          : setup_.genie()     ? Disk::Machine::Genie
                                : Disk::Machine::ModelI,
           setup_.cpu_hz);
       disk_->set_drive_count(setup_.drive_count);
@@ -327,9 +463,17 @@ public:
       }
     }
     find_tape_loops();
-    synth_.set_rates(setup_.model_iii() ? static_cast<double>(setup_.cpu_hz) : kModelICpuHzExact,
-                     kAudioSampleRate);
-    if (setup_.model_4()) {
+    synth_.set_rates(setup_.cpu_hz_exact, kAudioSampleRate);
+    if (setup_.hungarian()) {
+      ay_.set_variant(devices::Ay3891x::Variant::AY_3_8910);
+      ay_.set_pan(devices::Ay3891x::Pan::Mono);
+      // No source found gives the chip's clock. The CPU's is the one on the board within the chip's 1 to 2 MHz.
+      ay_.init(setup_.cpu_hz, setup_.cpu_hz, setup_.frame_cycles);
+    }
+    if (setup_.lnw80()) {
+      screen_.assign(static_cast<std::size_t>(trs80::Lnw80Video::kWidth) * trs80::Lnw80Video::kHeight, 0);
+      picture_.assign(static_cast<std::size_t>(kLnw80FramedWidth) * kFramedHeight, 0xFF000000u);
+    } else if (setup_.model_4()) {
       screen_.assign(static_cast<std::size_t>(Video::kModel4Width) * Video::kModel4Height, 0);
       picture_.assign(static_cast<std::size_t>(Video::kModel4Width * 5 / 4) * kModel4FramedHeight, 0xFF000000u);
     } else {
@@ -354,6 +498,11 @@ public:
       const auto shape = model4_shape();
       return {picture_.data(), shape.width * 5 / 4, kModel4FramedHeight, shape.width * 5 / 4, 800, 576, 1};
     }
+    if (setup_.lnw80()) {
+      // the frame is 56 of the line's 63.5 us and 240 of its 264 lines: a tube's 4:3
+      return {picture_.data(), kLnw80FramedWidth, kFramedHeight, kLnw80FramedWidth, kLnw80FramedWidth,
+              kLnw80FramedWidth * 3 / 4, 1};
+    }
     // the screen in its black border, the aspect as the screen alone had it (366 or 436 virtual lines for its
     // 192), scaled to the framed picture
     const int width = framed_width(wide_);
@@ -366,6 +515,16 @@ public:
   // width either side and 24 lines above and below (the TRS-80 draws no border colour; its tube is black there).
   static constexpr int kBorderLines = 24;
   static constexpr int kFramedHeight = Video::kHeight + 2 * kBorderLines;
+  static constexpr int kLnw80Border = trs80::Lnw80Video::kWidth / 8;
+  static constexpr int kLnw80FramedWidth = trs80::Lnw80Video::kWidth + 2 * kLnw80Border;
+  void frame_lnw80_screen() {
+    // (all of the frame but the screen stays black)
+    constexpr int kWidth = trs80::Lnw80Video::kWidth;
+    for (int y = 0; y < trs80::Lnw80Video::kHeight; ++y) {
+      std::copy_n(screen_.data() + static_cast<std::size_t>(y) * kWidth, kWidth,
+                  picture_.data() + static_cast<std::size_t>(y + kBorderLines) * kLnw80FramedWidth + kLnw80Border);
+    }
+  }
   [[nodiscard]] int border_dots(bool wide) const { return video_.width(wide) / 8; }
   [[nodiscard]] int framed_width(bool wide) const { return video_.width(wide) + 2 * border_dots(wide); }
   static constexpr int kModel4FramedHeight = Video::kModel4Height + 2 * kBorderLines;
@@ -396,6 +555,7 @@ public:
 
   void put_settings(const SettingsValues& s) override {
     volume_ = static_cast<int>(s.get_int("volume")) * 60;
+    ay_.set_volume(static_cast<int>(s.get_int("volume")));
   }
 
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
@@ -403,6 +563,10 @@ public:
     const bool power = input.pressed(btn_power_), reset = input.pressed(btn_reset_);
     if (power && !power_held_) {
       power_on();
+    } else if (setup_.genie() || setup_.lnw80()) {
+      if (reset && !reset_held_) {
+        reset_key();
+      }
     } else if (!reset && reset_held_) {
       reset_machine();
     }
@@ -414,6 +578,22 @@ public:
         tape_button(static_cast<int>(b));
       }
       tape_held_[b] = down;
+    }
+    if (setup_.genie()) {
+      const bool cut = input.pressed(btn_video_cut_);
+      if (cut && !video_cut_held_) {
+        video_cut_ = !video_cut_;
+      }
+      video_cut_held_ = cut;
+      page_ = input.pressed(btn_page_);
+    }
+    if (setup_.lnw80()) {
+      const bool speed = input.pressed(btn_speed_);
+      if (speed && !speed_held_) {
+        high_speed_ = !high_speed_;
+        update_lnw80_clock();
+      }
+      speed_held_ = speed;
     }
     read_controls(input);
     polled_ = false;
@@ -428,7 +608,11 @@ public:
       if (tape_next_ != kNever && tape_next_ <= t) {
         service_tape(t);
       }
-      if (reset_held_) {
+      if (auto_low_ && t >= auto_low_until_) {
+        auto_low_ = false;
+        update_lnw80_clock();
+      }
+      if (reset_held_ && !setup_.genie() && !setup_.lnw80()) {
         set_frame_time(frame_end);  // the reset button holds the CPU; the rest of the machine runs
         break;
       }
@@ -441,7 +625,7 @@ public:
       }
     }
     service_tape(now());
-    if (setup_.model_4()) {
+    if (setup_.variable_clock()) {
       set_frame_time(frame_time() - frame_end);
     } else {
       cpu_.TotalExecutedCycles -= frame_end;
@@ -466,9 +650,19 @@ public:
         graphics_.render(shape.width / 8, shape.height, wide_, screen_.data());
       }
       frame_model4_screen();
+    } else if (flags.render_video && setup_.lnw80()) {
+      lnw80_video_.render(std::span(video_ram_).first(0x400), graphics_ram_, port_fe_, wide_, screen_.data());
+      frame_lnw80_screen();
+    } else if (flags.render_video && setup_.genie()) {
+      wide_ = video_cut_;
+      video_.render_genie(video_ram_.data(), {video_cut_, page_, setup_.capitals_only()}, screen_.data());
+      frame_screen();
     } else if (flags.render_video) {
       video_.render(video_ram_.data(), wide_, setup_.seven_bit(), screen_.data());
       frame_screen();
+    }
+    if (setup_.hungarian()) {
+      ay_.end_frame(synth_);
     }
     const auto cycles = static_cast<std::uint32_t>(frame_end);
     audio_ = synth_.end_frame(cycles);
@@ -620,16 +814,63 @@ public:
     }
   }
 
+  // The Video Genie of 1980 makes bit 6 from the two beside it, as the Model I did: set for the codes &00-&1F.
+  [[nodiscard]] std::uint8_t video_read(std::uint16_t a) const {
+    const auto v = video_ram_[a - 0x3C00];
+    if (!setup_.capitals_only()) {
+      return v;
+    }
+    return static_cast<std::uint8_t>((v & 0xBF) | ((v & 0xA0) == 0 ? 0x40 : 0));
+  }
+  // The LNW80's graphics RAM, six bits wide, in place of everything below &4000 (port &FE bit 3).
+  [[nodiscard]] bool graphics_ram_at(std::uint16_t a) const {
+    return a < 0x4000 && (port_fe_ & trs80::Lnw80Video::kGraphicsRamIn) != 0;
+  }
+  static constexpr std::uint8_t kGraphicsBits = 0x3F;
+  // Its waits at 4 MHz (technical manual, "Z80A CPU"): one state for a read of the ROM, and one or two, by where the
+  // access falls in the video's own, for the video memories. One is taken.
+  void wait_lnw80(int reads) {
+    if (ticks_per_cycle_ == kLnw80HighTicks) {
+      clock_base_ += static_cast<std::int64_t>(reads) * kLnw80HighTicks;
+    }
+  }
+  [[nodiscard]] std::int64_t loop_ticks(int cycles, int rom_reads) const {
+    const bool waits = setup_.lnw80() && ticks_per_cycle_ == kLnw80HighTicks;
+    return static_cast<std::int64_t>(cycles + (waits ? rom_reads : 0)) * ticks_per_cycle_;
+  }
+  void update_lnw80_clock() {
+    const auto at = frame_time();
+    ticks_per_cycle_ = high_speed_ && !auto_low_ ? kLnw80HighTicks : kLnw80LowTicks;
+    set_frame_time(at);
+  }
+  void disk_accessed() {
+    if (setup_.lnw80() && high_speed_) {
+      auto_low_until_ = now() + kLnw80AutoLowTicks;
+      if (!auto_low_) {
+        auto_low_ = true;
+        update_lnw80_clock();
+      }
+    }
+  }
+
   [[nodiscard]] std::uint8_t read(std::uint16_t a) {
     if (setup_.model_4()) {
       return read_model4(a);
+    }
+    if (setup_.lnw80() && a < 0x4000) {
+      if (a < 0x3000 || a >= 0x3C00 || graphics_ram_at(a)) {
+        wait_lnw80(1);
+      }
+      if (graphics_ram_at(a)) {
+        return graphics_ram_[a];
+      }
     }
     if (a >= 0x4000) {
       const auto offset = static_cast<std::size_t>(a - 0x4000);
       return offset < ram_.size() ? ram_[offset] : 0xFF;
     }
     if (a >= 0x3C00) {
-      return video_ram_[a - 0x3C00];
+      return video_read(a);
     }
     if (a >= 0x3800) {
       return keyboard_read(static_cast<std::uint8_t>(a));
@@ -645,6 +886,10 @@ public:
         return printer_status();
       }
       if (a >= 0x37EC) {
+        if (!disk_) {
+          return 0xFF;
+        }
+        disk_accessed();
         return disk_->read(now(), a - 0x37EC);
       }
     }
@@ -656,12 +901,15 @@ public:
     if (setup_.model_4()) {
       return peek_model4(a);
     }
+    if (graphics_ram_at(a)) {
+      return graphics_ram_[a];
+    }
     if (a >= 0x4000) {
       const auto offset = static_cast<std::size_t>(a - 0x4000);
       return offset < ram_.size() ? ram_[offset] : 0xFF;
     }
     if (a >= 0x3C00) {
-      return video_ram_[a - 0x3C00];
+      return video_read(a);
     }
     if (a >= 0x3800) {
       return keyboard_peek(a);
@@ -677,7 +925,7 @@ public:
         return printer_status();
       }
       if (a >= 0x37EC) {
-        return disk_->peek(a - 0x37EC);
+        return disk_ ? disk_->peek(a - 0x37EC) : 0xFF;
       }
     }
     return setup_.rom[a];
@@ -687,6 +935,15 @@ public:
     if (setup_.model_4()) {
       write_model4(a, v);
       return;
+    }
+    if (setup_.lnw80() && a < 0x4000) {
+      if (a >= 0x3C00 || graphics_ram_at(a)) {
+        wait_lnw80(1);
+      }
+      if (graphics_ram_at(a)) {
+        graphics_ram_[a] = v & kGraphicsBits;
+        return;
+      }
     }
     if (a >= 0x4000) {
       const auto offset = static_cast<std::size_t>(a - 0x4000);
@@ -704,10 +961,15 @@ public:
     }
     if (!setup_.model_iii() && setup_.expansion && a >= 0x37E0 && a <= 0x37EF) {
       if (a <= 0x37E3) {
-        disk_->select_model1(now(), v);
+        if (disk_) {
+          disk_->select_model1(now(), v);
+        }
       } else if (a <= 0x37EB) {
-        printer_write(v);
-      } else {
+        if (!setup_.lnw80() || a >= 0x37E8) {  // (its &37E4 is the cassette's relay latch)
+          printer_write(v);
+        }
+      } else if (disk_) {
+        disk_accessed();
         disk_->write(now(), a - 0x37EC, v);
       }
     } else if (setup_.model_iii() && (a == 0x37E8 || a == 0x37E9)) {
@@ -729,7 +991,10 @@ public:
       }
     }
     if (!setup_.model_iii()) {
-      return p == 0xFF ? port_ff_read_model1() : 0xFF;
+      if (setup_.lnw80() && p == 0xFE) {
+        return port_fe_;
+      }
+      return p == 0xFF ? port_ff_read_model1() : setup_.genie() ? in_genie(p) : 0xFF;
     }
     switch (p) {
     case 0xE0:
@@ -781,6 +1046,10 @@ public:
     if (!setup_.model_iii()) {
       if (p == 0xFF) {
         port_ff_write_model1(v);
+      } else if (setup_.genie()) {
+        out_genie(p, v);
+      } else if (setup_.lnw80() && p == 0xFE) {
+        port_fe_ = v;
       }
       return;
     }
@@ -832,6 +1101,40 @@ public:
     }
   }
 
+  // The Video Genie's own ports: FD the printer, FE bit 4 the cassette (0 the built-in deck, 1 the socket for a
+  // second), and on the HT-1080Z 1F the AY-3-8910's register number and 1E its data. F8 and F9, the RS-232 board's,
+  // have nothing on them.
+  [[nodiscard]] std::uint8_t in_genie(std::uint8_t p) const {
+    if (p == 0xFD) {
+      return printer_status();
+    }
+    if (p == 0x1E && setup_.hungarian()) {
+      return static_cast<std::uint8_t>(ay_.read());
+    }
+    return 0xFF;
+  }
+  void out_genie(std::uint8_t p, std::uint8_t v) {
+    if (p == 0xFD) {
+      printer_write(v);
+    } else if (p == 0xFE) {
+      select_cassette((v & 0x10) != 0);
+    } else if (p == 0x1F && setup_.hungarian()) {
+      ay_.select_register(v & 0x0F);
+    } else if (p == 0x1E && setup_.hungarian()) {
+      ay_.update(synth_, static_cast<int>(std::clamp<std::int64_t>(frame_time(), 0, setup_.frame_cycles)));
+      ay_.write(v);
+    }
+  }
+  // The reset key is an NMI on the Genie and the LNW80: the ROM's own routine at &0066 starts BASIC again, or the disk.
+  void reset_key() {
+    if (disk_) {
+      disk_->reset(now());
+    }
+    port_fe_ = 0;
+    cpu_.SetNonMaskableInterrupt(false);
+    cpu_.SetNonMaskableInterrupt(true);
+  }
+
   void out_model4(std::uint8_t p, std::uint8_t v) {
     if ((p >= 0x80 && p <= 0x83) || (p >= 0x8C && p <= 0x8F)) {
       if (setup_.graphics_board) {
@@ -870,7 +1173,7 @@ public:
   // The time in the frame: the CPU's cycles, which on the Model 4 last one tick of the fast clock or two.
   [[nodiscard]] std::int64_t frame_time() const { return clock_base_ + cpu_.TotalExecutedCycles * ticks_per_cycle_; }
   void set_frame_time(std::int64_t ticks) {
-    if (setup_.model_4()) {
+    if (setup_.variable_clock()) {
       clock_base_ += ticks - frame_time();
     } else {
       cpu_.TotalExecutedCycles = static_cast<decltype(cpu_.TotalExecutedCycles)>(ticks);
@@ -970,22 +1273,22 @@ public:
   void service_tape(std::int64_t t) {
     while (tape_next_ != kNever && tape_next_ <= t) {
       const auto at = tape_next_;
-      const bool level = deck_.ear_bit(at);
+      const bool level = deck().ear_bit(at);
       tape_edge(level);
-      if (!deck_.playing()) {
+      if (!deck().playing()) {
         tape_next_ = kNever;
         return;
       }
-      const auto next = deck_.cycles_to_next_edge(at);
+      const auto next = deck().cycles_to_next_edge(at);
       tape_next_ = next < 0 ? kNever : at + std::max<std::int64_t>(1, next);
     }
   }
   void schedule_tape() {
-    if (!deck_.playing()) {
+    if (!deck().playing()) {
       tape_next_ = kNever;
       return;
     }
-    const auto next = deck_.cycles_to_next_edge(now());
+    const auto next = deck().cycles_to_next_edge(now());
     tape_next_ = next < 0 ? kNever : now() + std::max<std::int64_t>(1, next);
   }
   void tape_edge(bool level) {
@@ -1000,7 +1303,7 @@ public:
       // equal phases of 01D9's high and low run, and the recorded signal keeps the high one. The pulse is
       // measured in tape T-states, so accelerated loading sees the same hold.
       tape_latch_ = true;
-      const auto at = deck_.elapsed_tstates();
+      const auto at = deck().elapsed_tstates();
       const auto width = tape_pulse_start_ > 0 && at > tape_pulse_start_ ? at - tape_pulse_start_ : 0;
       tape_latch_until_ = at + 2 * width;
       if (setup_.model_iii()) {
@@ -1008,7 +1311,7 @@ public:
         raise_irq(0x02);
       }
     } else {
-      tape_pulse_start_ = deck_.elapsed_tstates();
+      tape_pulse_start_ = deck().elapsed_tstates();
       if (setup_.model_iii()) {
         cass_data_ = 0x01;
         raise_irq(0x01);
@@ -1021,11 +1324,11 @@ public:
       return;
     }
     motor_ = on;
-    if (auto_tape_ && deck_.loaded()) {
-      if (on && !deck_.playing() && !deck_.recording()) {
-        deck_.play();
-      } else if (!on && deck_.playing()) {
-        deck_.stop(false);
+    if (auto_tape_ && deck().loaded()) {
+      if (on && !deck().playing() && !deck().recording()) {
+        deck().play();
+      } else if (!on && deck().playing()) {
+        deck().stop(false);
       }
     }
     schedule_tape();
@@ -1047,16 +1350,18 @@ public:
   void port_ff_write_model1(std::uint8_t v) {
     port_ff_ = v;
     // While the detector's pulse is still on the input its set holds the latch (see tape_edge).
-    if (!deck_.playing() || deck_.elapsed_tstates() >= tape_latch_until_) {
+    if (!deck().playing() || deck().elapsed_tstates() >= tape_latch_until_) {
       tape_latch_ = false;
     }
     tape_motor((v & 0x04) != 0);
-    wide_ = (v & 0x08) != 0;
+    if (!setup_.genie()) {
+      wide_ = (v & 0x08) != 0;  // (a Genie's 32 columns are its Video Cut switch's)
+    }
     if (!motor_) {
       set_speaker(static_cast<int>(v & 0x03));
     }
-    if (deck_.recording()) {
-      deck_.record_level((v & 0x03) == 0x01, now());
+    if (deck().recording()) {
+      deck().record_level((v & 0x03) == 0x01, now());
     }
   }
   std::uint8_t port_ff_read_model3() {
@@ -1071,8 +1376,8 @@ public:
     if (!motor_) {
       set_speaker(static_cast<int>(v & 0x03));
     }
-    if (deck_.recording()) {
-      deck_.record_level((v & 0x03) == 0x01, now());
+    if (deck().recording()) {
+      deck().record_level((v & 0x03) == 0x01, now());
     }
   }
   void port_ec_write(std::uint8_t v) {
@@ -1097,7 +1402,8 @@ public:
 
   // ---- the printer ----
 
-  std::uint8_t printer_status() const { return printer_fitted_ ? 0x7F : 0xFF; }
+  // Bit 7 busy, 6 out of paper, 5 selected, 4 no fault: every Level II ROM prints when it finds &3x (&05D1).
+  std::uint8_t printer_status() const { return printer_fitted_ ? 0x3F : 0xFF; }
   void printer_write(std::uint8_t v) {
     printer_data_ = v;
     if (printer_fitted_ && printed_.size() < kPrintedRoom) {
@@ -1143,23 +1449,23 @@ public:
   void warp_tape(std::int64_t cycles) {
     const auto t = now();
     while (cycles > 0) {
-      const auto to_edge = deck_.cycles_to_next_edge(t);
+      const auto to_edge = deck().cycles_to_next_edge(t);
       if (to_edge < 0) {
-        deck_.advance(t, cycles);
+        deck().advance(t, cycles);
         return;
       }
       if (to_edge > cycles) {
-        deck_.advance(t, cycles);
+        deck().advance(t, cycles);
         return;
       }
-      deck_.advance(t, to_edge);
-      const bool level = deck_.ear_bit(t);
+      deck().advance(t, to_edge);
+      const bool level = deck().ear_bit(t);
       tape_edge(level);
       cycles -= to_edge;
     }
   }
   void accelerate_delay(std::uint16_t a) {
-    if (!accelerate_ || !deck_.playing()) {
+    if (!accelerate_ || !deck().playing()) {
       return;
     }
     if (std::find(delay_loops_.begin(), delay_loops_.end(), static_cast<int>(a)) == delay_loops_.end()) {
@@ -1173,7 +1479,7 @@ public:
       return;
     }
     const int passes = b - 1;
-    warp_tape(static_cast<std::int64_t>(passes) * 13 * ticks_per_cycle_);
+    warp_tape(passes * loop_ticks(13, 2));
     step_r(passes);
     cpu_.Regs[Cpu::B] = 1;
     schedule_tape();
@@ -1183,12 +1489,12 @@ public:
     r = static_cast<std::uint16_t>((r & 0x80) | ((r + m1s) & 0x7F));
   }
   void accelerate(std::uint16_t a) {
-    if (!accelerate_ || !deck_.playing()) {
+    if (!accelerate_ || !deck().playing()) {
       return;
     }
     service_tape(now());
     const auto t = now();
-    const auto to_edge = deck_.cycles_to_next_edge(t);
+    const auto to_edge = deck().cycles_to_next_edge(t);
     if (to_edge < 0) {
       return;
     }
@@ -1196,14 +1502,14 @@ public:
       if (tape_latch_) {
         return;  // the loop's next read sees the edge and leaves
       }
-      const int pass = kSlowPass * ticks_per_cycle_;
+      const auto pass = loop_ticks(kSlowPass, 5);
       auto passes = to_edge / pass - kSlowMargin;
       passes = std::min<std::int64_t>(passes, 200'000);
       if (passes <= 0) {
         return;
       }
       step_r(static_cast<int>(passes) * 3);
-      deck_.advance(t, passes * pass);
+      deck().advance(t, passes * pass);
       ++accelerated_;
     } else if (a == fast_loop_ && setup_.model_iii()) {
       if ((cass_data_ & 0x80) != 0) {
@@ -1216,7 +1522,7 @@ public:
         return;
       }
       step_r(static_cast<int>(passes) * 7);
-      deck_.advance(t, passes * pass);
+      deck().advance(t, passes * pass);
       ++accelerated_;
     } else {
       return;
@@ -1224,8 +1530,8 @@ public:
     schedule_tape();
   }
   void on_exec_fetch(std::uint16_t a) {
-    if (!accelerate_ || (options_ & kOptionMap) != 0) {
-      return;  // (in the Model 4's other maps the ROM is not there)
+    if (!accelerate_ || (options_ & kOptionMap) != 0 || graphics_ram_at(a)) {
+      return;  // (in the Model 4's other maps, or under the LNW80's graphics RAM, the ROM is not there)
     }
     if (a == slow_loop_ || (setup_.model_iii() && a == fast_loop_)) {
       accelerate(a);
@@ -1270,6 +1576,7 @@ public:
     }
     video_ram_.fill(0);
     graphics_.power_on();
+    std::fill(graphics_ram_.begin(), graphics_ram_.end(), std::uint8_t{0});
     const auto cycles = cpu_.TotalExecutedCycles;
     cpu_.Reset();
     cpu_.TotalExecutedCycles = cycles;
@@ -1302,14 +1609,22 @@ public:
     sound_level_ = 0;
     rtc_half_ = false;
     graphics_.reset();
+    second_selected_ = false;
+    ay_.reset();
     if (setup_.model_4()) {
       set_fast_clock(false);
+    }
+    port_fe_ = 0;
+    auto_low_ = false;
+    if (setup_.lnw80()) {
+      update_lnw80_clock();
     }
     rtc_next_ = now() + rtc_interval_;
     if (disk_) {
       disk_->reset(now());
     }
     deck_.stop(false);
+    deck2_.stop(false);
     tape_next_ = kNever;
     update_irq();
   }
@@ -1327,9 +1642,29 @@ public:
     l.m = this;
     return l;
   }();
-  devices::TapeDeck deck_{tape_link_, setup_.model_iii()
-                                          ? static_cast<double>(setup_.cpu_hz) / 3'500'000.0
-                                          : kModelICpuHzExact / 3'500'000.0};
+  devices::TapeDeck deck_{tape_link_, setup_.cpu_hz_exact / 3'500'000.0};
+  devices::TapeDeck deck2_{tape_link_, setup_.cpu_hz_exact / 3'500'000.0};  // the Video Genie's second cassette
+  bool second_selected_ = false;
+  // The deck the cassette port is switched to: its motor line, its signal and its recording.
+  [[nodiscard]] devices::TapeDeck& deck() { return second_selected_ ? deck2_ : deck_; }
+
+  void select_cassette(bool second) {
+    if (second == second_selected_ || !setup_.second_cassette()) {
+      return;
+    }
+    service_tape(now());
+    if (auto_tape_ && deck().playing()) {
+      deck().stop(false);
+    }
+    second_selected_ = second;
+    if (auto_tape_ && motor_ && deck().loaded()) {
+      deck().play();
+    }
+    tape_level_ = deck().ear_bit(now());
+    tape_pulse_start_ = 0;
+    tape_latch_until_ = 0;
+    schedule_tape();
+  }
 
   void tape_button(int b) {
     switch (b) {
@@ -1351,22 +1686,38 @@ public:
     case 5:
       deck_.record();
       break;
+    case 6:
+      deck2_.play();
+      break;
+    case 7:
+      deck2_.stop(false);
+      break;
+    case 8:
+      deck2_.rewind();
+      break;
+    case 9:
+      deck2_.record();
+      break;
     default:
       break;
     }
     schedule_tape();
   }
-  void load_tape() {
-    in_deck_ = tapes_.current();
-    const auto* e = tapes_.current_entry();
-    deck_.eject();
+  void load_tape(std::size_t d) {
+    in_deck_[d] = tapes_[d].current();
+    const auto* e = tapes_[d].current_entry();
+    auto& into = d == 0 ? deck_ : deck2_;
+    into.eject();
     if (e != nullptr) {
-      deck_.load(e->value);
+      into.load(e->value);
     }
-    if (motor_ && auto_tape_ && deck_.loaded()) {
-      deck_.play();
+    if (&into != &deck()) {
+      return;
     }
-    tape_level_ = deck_.ear_bit(now());
+    if (motor_ && auto_tape_ && into.loaded()) {
+      into.play();
+    }
+    tape_level_ = into.ear_bit(now());
     schedule_tape();
   }
 
@@ -1377,6 +1728,10 @@ public:
   [[nodiscard]] bool disk_slot(std::size_t slot) const {
     return disk_ && slot >= disk_slot_ && slot < media_slots_.size();
   }
+  [[nodiscard]] bool cassette_slot(std::size_t slot) const {
+    return slot != kNoSlot && (slot == tape_slot_ || slot == tape2_slot_);
+  }
+  [[nodiscard]] std::size_t cassette_of(std::size_t slot) const { return slot == tape2_slot_ ? 1 : 0; }
   void load_drive(int d) {
     in_drive_[static_cast<std::size_t>(d)] = disks_[static_cast<std::size_t>(d)].current();
     const auto* e = disks_[static_cast<std::size_t>(d)].current_entry();
@@ -1400,7 +1755,7 @@ public:
       return index;
     }
     if (slot == program_slot_) {
-      if (!valid_cmd(image)) {
+      if (!devices::read_trs80_cmd(image)) {
         throw std::runtime_error(name + " is not a TRS-80 /CMD program");
       }
       const auto index = programs_.add(std::move(name), hash, std::move(image));
@@ -1409,7 +1764,7 @@ public:
       }
       return index;
     }
-    if (slot != tape_slot_) {
+    if (!cassette_slot(slot)) {
       throw std::out_of_range("no such slot on this TRS-80");
     }
     std::vector<devices::TapeBlock> blocks;
@@ -1421,8 +1776,9 @@ public:
     } catch (const devices::TapeFormatError& e) {
       throw std::runtime_error(e.what());
     }
-    const auto index = tapes_.add(std::move(name), hash, std::move(blocks));
-    if (!tapes_.current()) {
+    auto& tapes = tapes_[cassette_of(slot)];
+    const auto index = tapes.add(std::move(name), hash, std::move(blocks));
+    if (!tapes.current()) {
       select(slot, index);
     }
     return index;
@@ -1441,9 +1797,10 @@ public:
       load_program();
       return;
     }
-    if (slot == tape_slot_) {
-      tapes_.set_current(index);
-      load_tape();
+    if (cassette_slot(slot)) {
+      const auto d = cassette_of(slot);
+      tapes_[d].set_current(index);
+      load_tape(d);
     }
   }
 
@@ -1464,12 +1821,13 @@ public:
       programs_.remove(index);
       return;
     }
-    if (slot == tape_slot_) {
-      if (tapes_.current() == index) {
+    if (cassette_slot(slot)) {
+      const auto d = cassette_of(slot);
+      if (tapes_[d].current() == index) {
         select(slot, std::nullopt);
       }
-      tapes_.remove(index);
-      in_deck_ = tapes_.current();
+      tapes_[d].remove(index);
+      in_deck_[d] = tapes_[d].current();
     }
   }
 
@@ -1480,7 +1838,7 @@ public:
     if (slot == program_slot_) {
       return programs_.names();
     }
-    return slot == tape_slot_ ? tapes_.names() : std::vector<std::string>{};
+    return cassette_slot(slot) ? tapes_[cassette_of(slot)].names() : std::vector<std::string>{};
   }
   [[nodiscard]] std::optional<std::size_t> current(std::size_t slot) const override {
     if (disk_slot(slot)) {
@@ -1489,21 +1847,30 @@ public:
     if (slot == program_slot_) {
       return programs_.current();
     }
-    return slot == tape_slot_ ? tapes_.current() : std::nullopt;
+    return cassette_slot(slot) ? tapes_[cassette_of(slot)].current() : std::nullopt;
   }
   bool seek(std::size_t slot, std::size_t position) override {
-    if (slot != tape_slot_ || position >= deck_.blocks().size()) {
+    if (!cassette_slot(slot)) {
       return false;
     }
-    deck_.set_current_block(static_cast<int>(position));
-    tape_level_ = deck_.ear_bit(now());
-    schedule_tape();
+    auto& moved = cassette_of(slot) == 0 ? deck_ : deck2_;
+    if (position >= moved.blocks().size()) {
+      return false;
+    }
+    moved.set_current_block(static_cast<int>(position));
+    if (&moved == &deck()) {
+      tape_level_ = moved.ear_bit(now());
+      schedule_tape();
+    }
     return true;
   }
   [[nodiscard]] std::optional<std::size_t> position(std::size_t slot) const override {
-    return slot == tape_slot_ && deck_.loaded()
-               ? std::optional<std::size_t>(static_cast<std::size_t>(deck_.current_block()))
-               : std::nullopt;
+    if (!cassette_slot(slot)) {
+      return std::nullopt;
+    }
+    const auto& in_slot = cassette_of(slot) == 0 ? deck_ : deck2_;
+    return in_slot.loaded() ? std::optional<std::size_t>(static_cast<std::size_t>(in_slot.current_block()))
+                            : std::nullopt;
   }
   [[nodiscard]] std::optional<bool> write_protected(std::size_t slot) const override {
     const auto* e = disk_slot(slot) ? disks_[slot - disk_slot_].current_entry() : nullptr;
@@ -1529,104 +1896,69 @@ public:
       }
       return Written{std::move(out.image), std::move(out.extension)};
     }
-    if (slot != tape_slot_ || tapes_.current() != index || !deck_.has_recordings()) {
+    if (!cassette_slot(slot)) {
       return std::nullopt;
     }
-    return Written{devices::write_csw(deck_.blocks()), "csw"};
+    const auto d = cassette_of(slot);
+    const auto& recorded = d == 0 ? deck_ : deck2_;
+    if (tapes_[d].current() != index || !recorded.has_recordings()) {
+      return std::nullopt;
+    }
+    return Written{devices::write_csw(recorded.blocks()), "csw"};
   }
 
   // ---- the /CMD quickload ----
 
-  // A /CMD file's loader records: 01 loads a block (its length includes the address; a length of
-  // two is a full 256 bytes), 02 sets the transfer address, and every other code is a comment the
-  // loader skips (the Model 4 technical reference, "File Loader").
-  static bool valid_cmd(std::span<const std::uint8_t> data) {
-    std::size_t pos = 0;
-    bool loads = false;
-    while (pos + 2 <= data.size()) {
-      const int type = data[pos];
-      const int length = data[pos + 1];
-      pos += 2;
-      if (pos + static_cast<std::size_t>(length) > data.size()) {
-        return false;
-      }
-      if (type == 0x02) {
-        return loads && pos + 2 <= data.size();
-      }
-      if (type == 0x01) {
-        if (length < 2 || pos + 2 > data.size()) {
+  bool apply_cmd(std::span<const std::uint8_t> data) {
+    const auto program = devices::read_trs80_cmd(data);
+    if (!program) {
+      return false;
+    }
+    for (const auto& block : program->blocks) {
+      const int address = block.address;
+      if (setup_.model_4()) {
+        // through the map the machine has: TRSDOS 6 programs load from &3000, where it has RAM
+        if ((options_ & kOptionMap) == 0 && address < 0x4000) {
           return false;
         }
-        const int block = length == 2 ? 256 : length - 2;
-        if (pos + 2 + static_cast<std::size_t>(block) > data.size()) {
-          return false;
+        for (std::size_t i = 0; i < block.data.size(); ++i) {
+          const auto place = model4_place(static_cast<std::uint16_t>(block.address + i));
+          if (place.region == Region::Ram) {
+            ram_[place.offset] = block.data[i];
+          } else if (place.region == Region::Video) {
+            video_ram_[place.offset] = block.data[i];
+          }
         }
-        loads = true;
-        pos += 2 + static_cast<std::size_t>(block);
         continue;
       }
-      pos += static_cast<std::size_t>(length);
-    }
-    return loads && pos == data.size();
-  }
-  bool apply_cmd(std::span<const std::uint8_t> data) {
-    std::size_t pos = 0;
-    while (pos + 2 <= data.size()) {
-      const int type = data[pos];
-      int length = data[pos + 1];
-      pos += 2;
-      if (pos + static_cast<std::size_t>(length) > data.size()) {
+      if (address < 0x4000 || static_cast<std::size_t>(address - 0x4000) + block.data.size() > ram_.size()) {
         return false;
       }
-      if (type == 0x01) {
-        if (length < 2) {
-          return false;
-        }
-        const int address = data[pos] | (data[pos + 1] << 8);
-        length -= 2;
-        pos += 2;
-        const int block = length == 0 ? 256 : length;
-        if (setup_.model_4()) {
-          // through the map the machine has: TRSDOS 6 programs load from &3000, where it has RAM
-          if (pos + static_cast<std::size_t>(block) > data.size() ||
-              ((options_ & kOptionMap) == 0 && address < 0x4000)) {
-            return false;
-          }
-          for (int i = 0; i < block; ++i) {
-            const auto place = model4_place(static_cast<std::uint16_t>(address + i));
-            if (place.region == Region::Ram) {
-              ram_[place.offset] = data[pos + static_cast<std::size_t>(i)];
-            } else if (place.region == Region::Video) {
-              video_ram_[place.offset] = data[pos + static_cast<std::size_t>(i)];
-            }
-          }
-          pos += static_cast<std::size_t>(block);
-          continue;
-        }
-        if (pos + static_cast<std::size_t>(block) > data.size() || address < 0x4000 ||
-            static_cast<std::size_t>(address - 0x4000) + static_cast<std::size_t>(block) > ram_.size()) {
-          return false;
-        }
-        for (int i = 0; i < block; ++i) {
-          ram_[static_cast<std::size_t>(address - 0x4000) + static_cast<std::size_t>(i)] =
-              data[pos + static_cast<std::size_t>(i)];
-        }
-        pos += static_cast<std::size_t>(block);
-      } else if (type == 0x02) {
-        if (length < 2 || pos + 2 > data.size()) {
-          return false;
-        }
-        const auto address = static_cast<std::uint16_t>(data[pos] | (data[pos + 1] << 8));
-        cpu_.set_reg16(Cpu::PCl, Cpu::PCh, address);
-        return true;
-      } else {
-        pos += static_cast<std::size_t>(length);  // a comment record
-      }
+      std::ranges::copy(block.data, ram_.begin() + (address - 0x4000));
+    }
+    if (program->start) {
+      start_program(*program->start);
     }
     return true;
   }
+  // A program is put in between two frames, where the processor may be part way through an instruction, which would
+  // go on to move the program counter. It is abandoned; the interrupt state is kept.
+  void start_program(std::uint16_t address) {
+    const bool iff1 = cpu_.IFF1();
+    const bool iff2 = cpu_.IFF2();
+    const int interrupt_mode = cpu_.InterruptMode();
+    const auto interrupt_page = cpu_.Regs[Cpu::I];
+    const auto refresh = cpu_.Regs[Cpu::R];
+    cpu_.ResetLine();
+    cpu_.SetIFF1(iff1);
+    cpu_.SetIFF2(iff2);
+    cpu_.SetInterruptMode(interrupt_mode);
+    cpu_.Regs[Cpu::I] = interrupt_page;
+    cpu_.Regs[Cpu::R] = refresh;
+    cpu_.set_reg16(Cpu::PCl, Cpu::PCh, address);
+    update_irq();
+  }
   void load_program() {
-    in_program_ = programs_.current();
     if (const auto* e = programs_.current_entry()) {
       if (!apply_cmd(e->value)) {
         throw std::runtime_error(e->name + " is not a /CMD this machine can load");
@@ -1669,7 +2001,7 @@ public:
 
   // ---- DriveLight, DriveActivity, DiskInfo ----
 
-  [[nodiscard]] bool light_on() const override { return deck_.playing() || (disk_ && disk_->busy()); }
+  [[nodiscard]] bool light_on() const override { return deck_.playing() || deck2_.playing() || (disk_ && disk_->busy()); }
   [[nodiscard]] std::string light_label() const override { return disk_ && disk_->busy() ? "Disk" : "Tape"; }
   [[nodiscard]] std::vector<DriveActivity::Drive> drives() const override {
     std::vector<DriveActivity::Drive> out;
@@ -1719,6 +2051,14 @@ public:
 
   // ---- OnScreenKeyboard ----
   [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override {
+    if (setup_.genie()) {
+      return trs80::genie_keyboard_rows(setup_.machine == Machine::VideoGenie ? trs80::GenieKeyboard::VideoGenie
+                                        : setup_.machine == Machine::GenieII  ? trs80::GenieKeyboard::GenieII
+                                                                              : trs80::GenieKeyboard::GenieI);
+    }
+    if (setup_.lnw80()) {
+      return trs80::lnw80_keyboard_rows();
+    }
     return setup_.model_4() ? trs80::model4_keyboard_rows() : trs80::keyboard_rows(setup_.model_iii());
   }
   [[nodiscard]] KeyboardStyle keyboard_style() const override { return {"trs80"}; }
@@ -1860,6 +2200,10 @@ public:
         }
         return;
       }
+      if (m->graphics_ram_at(address)) {
+        m->graphics_ram_[address] = v & kGraphicsBits;
+        return;
+      }
       if (address >= 0x4000) {
         const auto offset = static_cast<std::size_t>(address - 0x4000);
         if (offset < m->ram_.size()) {
@@ -1881,6 +2225,10 @@ public:
       domain_ptrs_ = {&ram_domain_, &bus_domain_, &video_domain_, &rom_domain_, &chargen_domain_};
       if (setup_.graphics_board) {
         graphics_domain_.rebind(graphics_.memory());
+        domain_ptrs_.push_back(&graphics_domain_);
+      }
+      if (setup_.lnw80()) {
+        graphics_domain_.rebind(graphics_ram_);
         domain_ptrs_.push_back(&graphics_domain_);
       }
     }
@@ -1923,7 +2271,7 @@ public:
         ar.sync("speaker_level", speaker_level_);
         ar.sync("power_held", power_held_);
         ar.sync("reset_held", reset_held_);
-        ar.sync_array("tape_held", std::span(tape_held_));
+        ar.sync_array("tape_held", std::span(tape_held_).first(kFirstDeckButtons));
         ar.sync_array("video_ram", fitted_video_ram());
         ar.sync_array("ram", std::span(ram_));
       });
@@ -1945,19 +2293,48 @@ public:
           graphics_.sync_state(ar);
         }
       }
+      if (setup_.lnw80()) {
+        ar.section("lnw80", 1, [&] {
+          ar.sync("clock_base", clock_base_);
+          ar.sync("ticks_per_cycle", ticks_per_cycle_);
+          ar.sync("high_speed", high_speed_);
+          ar.sync("speed_held", speed_held_);
+          ar.sync("auto_low", auto_low_);
+          ar.sync("auto_low_until", auto_low_until_);
+          ar.sync("port_fe", port_fe_);
+          ar.sync_array("graphics_ram", std::span(graphics_ram_));
+        });
+      }
+      if (setup_.genie()) {
+        ar.section("genie", 1, [&] {
+          ar.sync("video_cut", video_cut_);
+          ar.sync("video_cut_held", video_cut_held_);
+          ar.sync("page", page_);
+          if (setup_.second_cassette()) {
+            ar.sync("second_selected", second_selected_);
+            ar.sync_array("tape2_held", std::span(tape_held_).subspan(kFirstDeckButtons));
+            tapes_[1].sync_state(ar, "trs80/tape2");
+            if (ar.is_reading() && tapes_[1].current() != in_deck_[1]) {
+              load_tape(1);
+            }
+            ar.section("deck2", 1, [&] { deck2_.sync_state(ar); });
+          }
+          if (setup_.hungarian()) {
+            ar.section("ay", 1, [&] { ay_.sync_state(ar); });
+          }
+        });
+      }
       ar.section("cpu", 1, [&] { cpu_.sync_state(ar); });
       ar.section("tape", 1, [&] {
-        tapes_.sync_state(ar, "trs80/tape");
-        if (ar.is_reading() && tapes_.current() != in_deck_) {
-          load_tape();
+        tapes_[0].sync_state(ar, "trs80/tape");
+        if (ar.is_reading() && tapes_[0].current() != in_deck_[0]) {
+          load_tape(0);
         }
         deck_.sync_state(ar);
       });
       ar.section("programs", 1, [&] {
+        // (the state's memory and registers already hold the program as far as it had run)
         programs_.sync_state(ar, "trs80/program");
-        if (ar.is_reading() && programs_.current() != in_program_) {
-          load_program();
-        }
       });
       if (disk_) {
         ar.section("disks", 1, [&] {
@@ -1985,6 +2362,7 @@ public:
 
   Cpu cpu_;
   Video video_;
+  trs80::Lnw80Video lnw80_video_;
   std::vector<std::uint8_t> ram_;
   std::array<std::uint8_t, 0x800> video_ram_{};  // 2K on the Model 4, 1K on the others
   [[nodiscard]] std::span<std::uint8_t> fitted_video_ram() {
@@ -1994,8 +2372,23 @@ public:
   std::vector<Contact> contacts_;
   ControllerDefinition controller_def_;
   std::vector<std::size_t> tape_buttons_;
-  std::array<bool, 6> tape_held_{};
-  std::size_t btn_reset_ = 0, btn_power_ = 0;
+  static constexpr std::size_t kFirstDeckButtons = 6;
+  std::array<bool, 10> tape_held_{};  // the first deck's buttons, then the second's
+  std::size_t btn_reset_ = 0, btn_power_ = 0, btn_page_ = 0, btn_video_cut_ = 0, btn_speed_ = 0;
+
+  // the LNW80
+  std::vector<std::uint8_t> graphics_ram_;
+  std::uint8_t port_fe_ = 0;  // the video mode, and the graphics RAM in the CPU's map
+  bool high_speed_ = false;   // the HIGH/LOW key
+  bool speed_held_ = false;
+  bool auto_low_ = false;  // held at LOW since a disk access
+  std::int64_t auto_low_until_ = 0;
+
+  // the Video Genie family
+  bool video_cut_ = false;  // 32 columns, enlarged: the left half of the screen, or the right while PAGE is down
+  bool video_cut_held_ = false;
+  bool page_ = false;
+  devices::Ay3891x ay_;  // the HT-1080Z's
 
   devices::StereoSynth synth_;
   std::span<const std::int16_t> audio_;
@@ -2006,8 +2399,8 @@ public:
   bool wide_ = false;
 
   // the Model 4 (on the others these stay as they are here)
-  std::int64_t clock_base_ = 0;       // the frame's time that is not in the CPU's cycle count
-  std::int32_t ticks_per_cycle_ = 1;  // 1 or, for the 2 MHz clock, 2
+  std::int64_t clock_base_ = 0;       // the frame's time that is not in the CPU's cycle count (the LNW80's too)
+  std::int32_t ticks_per_cycle_ = 1;  // 1 or, for the 2 MHz clock, 2 (the LNW80: 4 or 9)
   std::uint8_t options_ = 0;          // port &84
   std::uint8_t crtc_register_ = 0;
   std::uint16_t crtc_start_ = 0;
@@ -2045,13 +2438,13 @@ public:
 
   // media
   static constexpr std::size_t kNoSlot = static_cast<std::size_t>(-1);  // the 4P's tape
-  std::size_t tape_slot_ = 0, program_slot_ = 1, disk_slot_ = 2;
+  std::size_t tape_slot_ = 0, tape2_slot_ = kNoSlot, program_slot_ = 1, disk_slot_ = 2;
   std::vector<MediaSlot> media_slots_;
-  MediaQueue<std::vector<devices::TapeBlock>> tapes_;
+  std::array<MediaQueue<std::vector<devices::TapeBlock>>, 2> tapes_;
   MediaQueue<std::vector<std::uint8_t>> programs_;
   std::array<MediaQueue<std::shared_ptr<devices::FluxDisk>>, 2> disks_;
   std::array<std::optional<std::size_t>, 2> in_drive_;
-  std::optional<std::size_t> in_deck_, in_program_;
+  std::array<std::optional<std::size_t>, 2> in_deck_;
   std::unique_ptr<Disk> disk_;
   mutable std::array<const devices::FluxDisk*, 2> report_disk_{};
   mutable std::array<std::uint64_t, 2> report_changes_{};
@@ -2137,11 +2530,24 @@ public:
   // The machine's presets (docs/machine-configuration.md): each model, then its common expansions.
   [[nodiscard]] std::vector<emu::MachinePreset> presets() const override {
     auto presets = emu::model_presets(sync_schema(), "model", "TRS-80 ");
+    for (auto& preset : presets) {
+      // the compatibles go by their own makers' names
+      constexpr std::string_view kMaker = "TRS-80 ";
+      const auto name = preset.label.substr(kMaker.size());
+      if (name.starts_with("EACA") || name.starts_with("HT-") || name.starts_with("LNW")) {
+        preset.label = name;
+      }
+    }
     presets.push_back(
         {"model1-ei",
          "TRS-80 Model I with the Expansion Interface",
          "The Level II Model I with the Expansion Interface and its disk drives.",
          {{"model", emu::SettingValue(std::string("LevelII"))}, {"expansion_interface", emu::SettingValue(true)}}});
+    presets.push_back({"genie1-expander",
+                       "EACA Genie I with the EG3014 Expander",
+                       "The Genie I with EACA's expansion box: 48K and disk drives.",
+                       {{"model", emu::SettingValue(std::string("GenieI"))},
+                        {"expansion_interface", emu::SettingValue(true)}}});
     presets.push_back({"model4-graphics",
                        "TRS-80 Model 4 with 128K and graphics",
                        "The Model 4 with its second 64K and the high-resolution graphics board.",
@@ -2158,7 +2564,9 @@ public:
                                 "TRS-80",
                                 "Vitrine contributors",
                                 "The TRS-80 Model I (Level I and Level II, with or without the Expansion "
-                                "Interface), Model III, Model 4 and Model 4P: BASIC, cassette and disks.",
+                                "Interface), Model III, Model 4 and Model 4P: BASIC, cassette and disks. With them "
+                                "EACA's compatibles: the Video Genie, sold as Dick Smith's System 80 and the PMC-80, "
+                                "the Genie I and II, and Hungary's HT-1080Z; and LNW Research's LNW80.",
                                 "Tandy", 1977};
     return kInfo;
   }
@@ -2169,6 +2577,9 @@ public:
         {"ModelIII", "Zilog Z80, 2.03 MHz", "", "", "48K", "cassette, 5.25-inch disk (WD1793)"},
         {"Model4|Model4P", "Zilog Z80A, 4 MHz", "Motorola 6845 CRTC", "beeper", "64K or 128K",
          "5.25-inch disk (WD1793)"},
+        {"VideoGenie|GenieI|GenieII", "Zilog Z80, 1.75 MHz", "", "", "16K or 48K", ""},
+        {"LNW80", "Zilog Z80A, 4 MHz", "", "", "48K", "cassette, 5.25-inch disk (WD1771 and WD1791)"},
+        {"HT1080Z|HT1080Z2", "Zilog Z80, 1.75 MHz", "", "AY-3-8910", "16K or 48K", ""},
     };
     return kParts;
   }
@@ -2235,6 +2646,59 @@ public:
          "TRS-80 Model 4P character generator (2K, U103)",
          false,
          {{"c9426ab2b2aa5380dc97a7b9c048ccd1bbde92ca", 2048, "trs80m4p_8049007.u103", S::Ideal}}},
+        {"trs80.genie_a",
+         "Video Genie BASIC ROM A (4K, Z10)",
+         false,
+         {{"d8c052be5a2d0ec74433043684791d0554bf203b", 4096, "eg3003 3001.z10", S::Ideal}}},
+        {"trs80.genie_b",
+         "Video Genie BASIC ROM B (4K, Z11)",
+         false,
+         {{"a3ca32757f269e09316e1e91ba1502774e2f5155", 4096, "eg3003 3002.z11", S::Ideal}}},
+        {"trs80.genie_ext",
+         "Genie I and II extension ROM (2K, Z13)",
+         false,
+         {{"dad21ec60973eb66e499fe0ecbd469118826a715", 2048, "sys80.z13", S::Ideal},
+          {"be0c2a5fb9cb01173c4da6dc8c71ca5975f441bb", 2048, "tcs-ext.z13 (TCS, Germany)", S::Acceptable}}},
+        {"trs80.ht1080z_chargen",
+         "HT-1080Z Series I character generator (2K, Z25)",
+         false,
+         {{"a15f30a543e53d3e30927a2e5b766fcf80f0ae31", 2048, "ht1080z.z25", S::Ideal}}},
+        {"trs80.ht1080z2_ext",
+         "HT-1080Z Series II extension ROM (2K, Z13)",
+         false,
+         {{"b08746b187946e78c4971295c0aefc4e3de97115", 2048, "ht1080z2.z13", S::Ideal}}},
+        {"trs80.ht1080z2_chargen",
+         "HT-1080Z Series II character generator (2K, Z25)",
+         false,
+         {{"1ba949f8596f1976546f99a3fdcd3beb7aded2c5", 2048, "ht1080z2.z25", S::Ideal}}},
+        {"trs80.lnw_a",
+         "LNW80 BASIC ROM A (2K, U78)",
+         false,
+         {{"cd28e72efcfebde6cf1c7dbec4a4880a69e683da", 2048, "lnw_a.u78", S::Ideal}}},
+        {"trs80.lnw_a1",
+         "LNW80 BASIC ROM A1 (2K, U75)",
+         false,
+         {{"ccf31d3f9d02c3b68a0ee3be4984424df0e83ab0", 2048, "lnw_a1.u75", S::Ideal}}},
+        {"trs80.lnw_b",
+         "LNW80 BASIC ROM B (2K, U79)",
+         false,
+         {{"13e3d81c6f0de0e93956fa58c465b5368ea51682", 2048, "lnw_b.u79", S::Ideal}}},
+        {"trs80.lnw_b1",
+         "LNW80 BASIC ROM B1 (2K, U76)",
+         false,
+         {{"8c489670977892d7f2bfb098f5df0b4dfa8fbba6", 2048, "lnw_b1.u76", S::Ideal}}},
+        {"trs80.lnw_c",
+         "LNW80 BASIC ROM C (2K, U80)",
+         false,
+         {{"232efbe23c3f5c2c6655466ebc0a51cf3697be9b", 2048, "lnw_c.u80", S::Ideal}}},
+        {"trs80.lnw_c1",
+         "LNW80 BASIC ROM C1 (2K, U77)",
+         false,
+         {{"20102de89a3ee4a65366bc2d62be94da984a156b", 2048, "lnw_c1.u77", S::Ideal}}},
+        {"trs80.lnw_chargen",
+         "LNW80 character generator (2K, U100)",
+         false,
+         {{"be2a009a07e4378d070002a558705e9a0de59389", 2048, "lnw_chr.u100", S::Ideal}}},
     };
     return kFirmware;
   }
@@ -2265,6 +2729,9 @@ public:
         {"Key F1", "Page Up"},
         {"Key F2", "Page Down"},
         {"Key F3", "Insert"},
+        {"Key F4", "Delete"},
+        {"Key Page", "Tab"},
+        {"Key High Low", "Tab"},
     };
     for (char c = '0'; c <= '9'; ++c) {
       b[std::string("Key ") + c] = std::string(1, c);

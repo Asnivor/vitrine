@@ -93,7 +93,7 @@ const std::vector<MatrixRow>& rows() {
         gap(0.5f),
         {"Key Pad 0", "0", "", "", 0, 1, "Keypad 0"},
         {"Key Pad .", ".", "", "", 0, 2, "Keypad ."},
-        {"Key Pad =", "=", "", "", 0, 3, "Keypad +"}},
+        {"Key Pad =", "=", "", "", 0, 3, "Keypad Plus"}},
        0.0f},
       {{{"Key Left Shift", "↕", "", "", kNoLine, 0, "Left Shift", 1.7f, kShift},
         {"Key Repeat", "ПВТ", "", "", kNoLine, 0, "Right Alt", 1.0f, kModifier | MatrixKey::kSticky},

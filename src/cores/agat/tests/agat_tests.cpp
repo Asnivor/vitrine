@@ -124,7 +124,7 @@ TEST_CASE("Agat disks start (local)", "[agat][local]") {
     const char* file;
   };
   for (const Disk& disk : {Disk{"agat7", "both", "arc/x_systems/IKP/7/800/IKP_7A.DSK"},
-                           Disk{"agat7", "small", "arc/x_systems/IKP/7/140_B/M033V2.DSK"},
+                           Disk{"agat7", "small", "arc/x_systems/SHKOLNIC.7/08_03_88.DSK"},
                            Disk{"agat9", "both", "arc/x_systems/IKP/9/800_88a/IKP_9.DSK"},
                            Disk{"agat9", "small", "arc/x_systems/DOSS/9/SYS9_140.DS1"}}) {
     DYNAMIC_SECTION(disk.model << " " << disk.file) {

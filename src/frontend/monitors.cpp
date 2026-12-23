@@ -114,7 +114,7 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "x68000") {
     return find_bezel("cz603d");
   }
-  if (core == "pc98") {
+  if (core == "pc98" || core == "pc88va") {
     return find_bezel("pckd854");
   }
   if (core == "fmtowns") {
@@ -263,6 +263,12 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     // built for a black-and-white TV; the colour boards and the MX need a colour one
     const bool colour = sync.get_string("model") == "specialist-mx" || sync.get_string("colour") != "none";
     return find_bezel(colour ? "tv" : "bwtv");
+  }
+  if (core == "bk") {
+    return find_bezel("tv"); // its colour output went to a television with an RGB input
+  }
+  if (core == "newbrain") {
+    return find_bezel("bwtv"); // no colour at all: a black-and-white television or a monitor
   }
   if (core == "lviv") {
     return find_bezel("tv"); // its own RGB lead went to a colour television

@@ -306,7 +306,7 @@ so the pictures were reviewed with the duplicate rows removed; see the open item
 10. **The Deep Thought disk is its own device, not a shared floppy controller.** The board has no FDC: it is an
     MC6821 PIA and an MC6850 ACIA driving a 5.25" drive, and its `.dti` image holds the ACIA's decoded UART
     bytes rather than sectors or MFM. The core reuses the shared MC6821 and MC6850 and keeps the drive and
-    medium in `deep_thought.cpp`/`dti.cpp`. A track is 25,000 8 us NRZ bit slots (one 300 rpm revolution at
+    medium in `deep_thought.cpp` and `devices/storage/floppy/formats/dti`. A track is 25,000 8 us NRZ bit slots (one 300 rpm revolution at
     3.25 MHz) plus a mask of where the read separator is clocked; the 4 us FM flux cells are not modelled
     because neither the DOS nor `.dti` can observe them.
 11. **Port decode follows the schematic, including A5 as R/W.** The board does not use the Z80's /RD and /WR:

@@ -6,7 +6,6 @@
 #include "cores/x1/x1.h"
 
 #include "common/hash.h"
-#include "cores/x1/cassette.h"
 #include "cores/x1/sub_cpu.h"
 #include "cores/x1/video.h"
 #include "devices/cpu/z80/z80.h"
@@ -25,6 +24,7 @@
 #include "devices/storage/floppy/media/flux_disk.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/tape_formats.h"
+#include "devices/storage/tape/formats/x1_tape/x1_tape.h"
 #include "devices/video/crt_monitor/crt_monitor.h"
 #include "emu/media_queue.h"
 
@@ -680,7 +680,7 @@ private:
     if (slot != kTapeSlot) {
       throw std::out_of_range("No such media slot");
     }
-    auto blocks = x1::read_cassette(image, name);
+    auto blocks = devices::read_x1_tape(image, name);
     const auto index = tapes_.add(std::move(name), hash, std::move(blocks));
     if (!tapes_.current()) {
       select(slot, index);

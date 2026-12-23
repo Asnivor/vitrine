@@ -25,6 +25,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/frontend/emulation_thread.cpp
   ${PROJECT_SOURCE_DIR}/src/frontend/viewer_frame.cpp
   unit/frontend/fit_tests.cpp
+  unit/frontend/host_name_tests.cpp
   unit/frontend/key_presser_tests.cpp
   unit/emu/controller_tests.cpp
   unit/emu/settings_tests.cpp
@@ -41,6 +42,14 @@ add_executable(vitrine_tests
   unit/host/shelf_tests.cpp
   unit/host/typing_tests.cpp
   unit/media/adfs_tests.cpp
+  unit/media/archive_tests.cpp
+  unit/media/rom_tests.cpp
+  unit/media/small_tape_tests.cpp
+  unit/media/music_tests.cpp
+  unit/media/odd_disk_tests.cpp
+  unit/media/slot_tests.cpp
+  unit/media/program_tests.cpp
+  unit/media/snapshot_tests.cpp
   unit/media/cartridge_tests.cpp
   unit/media/machine_tapes_tests.cpp
   unit/media/tape_convert_tests.cpp
@@ -72,6 +81,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/currah_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/zx_printer_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/zxc_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/clones_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/timex_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/multiload_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/rzx_tests.cpp
@@ -124,6 +134,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/atarist/tests/atarist_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pc98/tests/pc98_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pc98/tests/pegc_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/pc88va/tests/pc88va_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/fmtowns/tests/fmtowns_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/x68000/tests/x68000_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/atarist/tests/blitter_tests.cpp
@@ -167,6 +178,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/io/hd63450/tests/hd63450_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/scsi/controllers/mb89352/tests/mb89352_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/z8530/tests/z8530_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/io/z8536/tests/z8536_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/cpu/arm/tests/arm_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/cpu/mcs48/tests/mcs48_disasm_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/optical/cd_image/tests/cd_image_tests.cpp
@@ -180,6 +192,9 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/agat/tests/agat_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/korvet/tests/korvet_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/specialist/tests/specialist_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/bk/tests/bk_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/newbrain/tests/newbrain_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/shared/tests/cassette_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/lviv/tests/lviv_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/primo/tests/primo_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/msx/tests/msx_tests.cpp
@@ -191,6 +206,8 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/svi/tests/svi_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/trs80/tests/trs80_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/trs80/tests/model4_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/trs80/tests/genie_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/trs80/tests/lnw80_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/cgenie/tests/cgenie_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/tests/trs80_format_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/tests/wd1771_tests.cpp
@@ -211,6 +228,9 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/io/z80ctc/tests/z80ctc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/z80dart/tests/z80dart_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/z80sio/tests/z80sio_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/archive/lha/tests/lha_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/program/trs80_cmd/tests/trs80_cmd_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/tape/formats/sorcerer_tape/tests/sorcerer_tape_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/quickdisk/tests/quickdisk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/mc6850/tests/mc6850_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/mos6551/tests/mos6551_tests.cpp
@@ -267,6 +287,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/c64/tests/c64_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/c64/tests/c64_cart_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/c64/tests/c64_expansion_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/c64/tests/c64_max_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/c64/tests/c64_testprogs_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/amstradcpc/tests/cpc_asic_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/amstradcpc/tests/cpc_ppi_tests.cpp
@@ -283,6 +304,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/amstradcpc/tests/cpc_drive_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/amstradcpc/tests/cpc_disc_read_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/amstradcpc/tests/cpc_misc_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/amstradcpc/tests/cpc_kc_compact_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/snapshot_to_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/tape_to_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/ear_feedback_tests.cpp
@@ -307,7 +329,8 @@ add_library(vitrine_m68000_sst_tests OBJECT ${PROJECT_SOURCE_DIR}/src/devices/cp
 target_link_libraries(vitrine_m68000_sst_tests PRIVATE vitrine_moira_sst Catch2::Catch2)
 target_compile_definitions(vitrine_m68000_sst_tests PRIVATE VITRINE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 target_link_libraries(vitrine_tests PRIVATE vitrine_m68000_sst_tests $<LINK_ONLY:vitrine_moira_sst>)
-target_link_libraries(vitrine_tests PRIVATE miniz::miniz WavPack::WavPack vitrine::devices vitrine::media vitrine::automation vitrine::cores vitrine::jukebox nlohmann_json::nlohmann_json Catch2::Catch2WithMain)
+find_package(SDL3 CONFIG REQUIRED)  # the names of the keys (unit/frontend/host_name_tests.cpp)
+target_link_libraries(vitrine_tests PRIVATE SDL3::SDL3 miniz::miniz WavPack::WavPack vitrine::devices vitrine::media vitrine::automation vitrine::cores vitrine::jukebox nlohmann_json::nlohmann_json Catch2::Catch2WithMain)
 vitrine_target_defaults(vitrine_tests)
 
 catch_discover_tests(vitrine_tests)

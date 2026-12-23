@@ -20,11 +20,11 @@
 
 #include "common/hash.h"
 #include "cores/super80/keyboard.h"
-#include "cores/super80/quickload.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/cpu/z80/z80_trace.h"
 #include "devices/io/z80pio/z80pio.h"
 #include "devices/sound/synth/band_limited_synth.h"
+#include "devices/storage/program/super80_ql/super80_ql.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "devices/video/crtc6845/crtc6845.h"
@@ -1119,9 +1119,9 @@ public:
       return index;
     }
     if (slot == quickload_slot_) {
-      super80::QuickloadImage img;
+      devices::QuickloadImage img;
       try {
-        img = super80::read_super80_quickload(image);
+        img = devices::read_super80_quickload(image);
       } catch (const std::runtime_error& e) {
         throw std::runtime_error(e.what());
       }
@@ -1511,7 +1511,7 @@ private:
 
   // media
   MediaQueue<std::vector<devices::TapeBlock>> tapes_;
-  MediaQueue<super80::QuickloadImage> quickloads_;
+  MediaQueue<devices::QuickloadImage> quickloads_;
   std::optional<std::size_t> in_deck_;
   bool quickload_pending_ = false;
   std::int64_t quickload_apply_at_ = -1;

@@ -14,6 +14,7 @@
 #include "cores/vtech/tape.h"
 #include "devices/cpu/z80/z80_disassembler.h"
 #include "devices/cpu/z80/z80_trace.h"
+#include "devices/storage/program/vz/vz.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "emu/media_queue.h"
 
@@ -477,23 +478,13 @@ private:
 
   // ---- a .vz snapshot (MAME's quickload) ----
   void load_snapshot(std::span<const std::uint8_t> image, const std::string& name) {
-    constexpr std::size_t kHeader = 24;
-    if (image.size() < kHeader) {
-      throw std::runtime_error(name + " is not a .vz snapshot (shorter than its 24-byte header)");
-    }
-    const std::uint8_t type = image[21];
-    if (type != 0xF0 && type != 0xF1) {
-      throw std::runtime_error(name + " is not a .vz snapshot (unknown type " + hex(type, 2) + ")");
-    }
-    const std::uint16_t start = static_cast<std::uint16_t>(image[22] | (image[23] << 8));
-    const std::size_t size = image.size() - kHeader;
-    if (static_cast<std::size_t>(start) + size > 0x10000) {
-      throw std::runtime_error(name + " runs past the end of memory");
-    }
+    const auto program = devices::read_vz(image, name);
+    const auto start = program.start;
+    const auto size = program.data.size();
     for (std::size_t i = 0; i < size; ++i) {
       const auto address = static_cast<std::uint16_t>(start + i);
-      machine_->poke_ram(address, image[kHeader + i]);
-      if (machine_->peek(address) != image[kHeader + i]) {
+      machine_->poke_ram(address, program.data[i]);
+      if (machine_->peek(address) != program.data[i]) {
         throw std::runtime_error(name + " needs more RAM at &" + hex(address, 4) +
                                  ": fit a memory expansion for this machine");
       }
@@ -503,7 +494,7 @@ private:
       machine_->poke_ram(address, static_cast<std::uint8_t>(value & 0xFF));
       machine_->poke_ram(static_cast<std::uint16_t>(address + 1), static_cast<std::uint8_t>(value >> 8));
     };
-    if (type == 0xF0) {
+    if (program.basic) {
       // BASIC: point the program and variable tables at the snapshot's program.
       poke_word(0x78A4, start);
       poke_word(0x78F9, end);

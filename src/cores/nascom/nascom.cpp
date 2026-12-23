@@ -20,6 +20,7 @@
 #include "devices/cpu/z80/z80_trace.h"
 #include "devices/io/z80pio/z80pio.h"
 #include "devices/sound/synth/band_limited_synth.h"
+#include "devices/storage/snapshot/nascom/nas.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "devices/video/crt_monitor/crt_monitor.h"
@@ -404,7 +405,7 @@ public:
       if (devices::is_wav(image) || devices::is_csw(image)) {
         blocks = devices::read_tape(image);
       } else {
-        blocks = nascom::cas_to_tape(nascom::read_cas(image), nascom2_, baud1200_);
+        blocks = nascom::cas_to_tape(devices::read_nascom_cas(image), nascom2_, baud1200_);
       }
     } catch (const devices::TapeFormatError& e) {
       throw std::runtime_error(e.what());
@@ -990,69 +991,14 @@ private:
   // ---- snapshots (.nas, MAME's textual memory dump) ----
 
   void load_snapshot(std::span<const std::uint8_t> image, const std::string& name) {
-    bool any = false;
-    std::size_t pos = 0;
-    while (pos < image.size()) {
-      std::size_t end = pos;
-      while (end < image.size() && image[end] != '\n') {
-        ++end;
-      }
-      const auto line = image.subspan(pos, end - pos);
-      pos = end < image.size() ? end + 1 : image.size();
-      std::vector<std::string> tokens;
-      std::string token;
-      for (const std::uint8_t c : line) {
-        if (c == ' ' || c == '\t' || c == '\r' || c == '\x08' || c == '\x1f') {
-          if (!token.empty()) {
-            tokens.push_back(std::move(token));
-            token.clear();
-          }
-        } else {
-          token.push_back(static_cast<char>(c));
-        }
-      }
-      if (!token.empty()) {
-        tokens.push_back(std::move(token));
-      }
-      if (tokens.empty()) {
-        continue;
-      }
-      const auto parse_hex = [](const std::string& text, std::size_t max_digits) -> std::optional<std::uint32_t> {
-        if (text.empty() || text.size() > max_digits) {
-          return std::nullopt;
-        }
-        std::uint32_t value = 0;
-        for (const char c : text) {
-          std::uint32_t digit;
-          if (c >= '0' && c <= '9') {
-            digit = static_cast<std::uint32_t>(c - '0');
-          } else if (c >= 'A' && c <= 'F') {
-            digit = static_cast<std::uint32_t>(c - 'A' + 10);
-          } else if (c >= 'a' && c <= 'f') {
-            digit = static_cast<std::uint32_t>(c - 'a' + 10);
-          } else {
-            return std::nullopt;
-          }
-          value = (value << 4) | digit;
-        }
-        return value;
-      };
-      const auto address = parse_hex(tokens[0], 4);
-      if (!address || tokens.size() < 2) {
-        continue;  // a trailing "." or other non-record line in TOSEC's dumps
-      }
-      const std::size_t count = std::min<std::size_t>(8, tokens.size() - 1);
-      for (std::size_t index = 0; index < count; ++index) {
-        const auto byte = parse_hex(tokens[index + 1], 2);
-        if (!byte) {
-          throw std::runtime_error("Not a Nascom .nas snapshot: " + name);
-        }
-        write(static_cast<std::uint16_t>(address.value() + index), static_cast<std::uint8_t>(*byte));
-      }
-      any = true;
-    }
-    if (!any) {
+    const auto lines = devices::read_nas(image);
+    if (!lines) {
       throw std::runtime_error("Not a Nascom .nas snapshot: " + name);
+    }
+    for (const auto& line : *lines) {
+      for (std::size_t i = 0; i < line.bytes.size(); ++i) {
+        write(static_cast<std::uint16_t>(line.address + i), line.bytes[i]);
+      }
     }
   }
 

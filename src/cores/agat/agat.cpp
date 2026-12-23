@@ -921,7 +921,7 @@ public:
       const std::string pad = "Pad" + std::to_string(player) + " ";
       const std::string control = "P" + std::to_string(player) + " ";
       for (const char* direction : {"Up", "Down", "Left", "Right"}) {
-        bindings[control + direction] = pad + "DPad " + direction;
+        bindings[control + direction] = pad + direction;
       }
     }
     bindings["Button 0"] = "Pad1 A, Pad2 A";
