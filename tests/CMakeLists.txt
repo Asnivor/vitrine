@@ -168,6 +168,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/specialist/tests/specialist_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/lviv/tests/lviv_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/vector06/tests/vector06_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/pasopia/tests/pasopia_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pmd85/tests/pmd85_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/primo/tests/primo_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/msx/tests/msx_tests.cpp

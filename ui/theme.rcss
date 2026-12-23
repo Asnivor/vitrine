@@ -2860,6 +2860,25 @@ body .dropdown-sheet {
 .osk.vector06 .osk-key.modifier .osk-label { color: #ffffff; font-size: 9dp; line-height: 11dp; }
 .osk.vector06 .osk-key.down .osk-label { color: #ffffff; }
 
+/* The Pasopias (cores/pasopia/keyboard.cpp): off-white keys, grey ones round them, in an ivory case. */
+.osk.pasopia { background-color: #c9c5b8f2; border-color: #dedacd; }
+.osk.pasopia .osk-row { height: 46dp; }
+.osk.pasopia .osk-key {
+  height: 42dp; border-radius: 3dp; color: #22221f;
+  background-color: #f1efe6; border: 1dp #ffffff; border-bottom-color: #9b978a; border-right-color: #9b978a;
+}
+.osk.pasopia .osk-key:hover { background-color: #ffffff; }
+.osk.pasopia .osk-key.modifier { background-color: #85847e; color: #ffffff; border-color: #a5a49d; border-bottom-color: #55544f; border-right-color: #55544f; }
+.osk.pasopia .osk-key.accent { background-color: #d9d6ca; color: #22221f; border-color: #efede4; border-bottom-color: #8f8b7f; border-right-color: #8f8b7f; }
+.osk.pasopia .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.pasopia .lg-main1 { left: 5dp; bottom: 3dp; font-size: 14dp; font-weight: 700; }
+.osk.pasopia .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
+.osk.pasopia .lg-top1 { left: 5dp; top: 3dp; font-size: 9dp; color: #4a4a45; }
+.osk.pasopia .lg-topright1 { right: 4dp; top: 3dp; font-size: 11dp; color: #4a4a45; }
+.osk.pasopia .osk-label { color: #22221f; font-size: 12dp; line-height: 14dp; }
+.osk.pasopia .osk-key.modifier .osk-label { color: #ffffff; font-size: 9dp; line-height: 11dp; }
+.osk.pasopia .osk-key.down .osk-label { color: #ffffff; }
+
 /* The PMD 85 (cores/pmd85/keyboard.cpp): dark brown keys, blue ones for functions and red round them. */
 .osk.pmd85 { background-color: #4b4a45f2; border-color: #6b6a63; }
 .osk.pmd85 .osk-row { height: 46dp; }

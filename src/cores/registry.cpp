@@ -54,6 +54,7 @@
 #include "cores/pc98/pc98.h"
 #include "cores/pcw/pcw.h"
 #include "cores/pet/pet.h"
+#include "cores/pasopia/pasopia.h"
 #include "cores/pmd85/pmd85.h"
 #include "cores/primo/primo.h"
 #include "cores/pv2000/pv2000.h"
@@ -105,7 +106,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &archimedes_factory(), &atarist_factory(),    &x68000_factory(),     &ql_factory(),       &mac_factory(),
       &apple2gs_factory(),   &z1013_factory(),      &specialist_factory(), &lviv_factory(),     &primo_factory(),
       &orion128_factory(),   &pc98_factory(),       &fmtowns_factory(),    &vector06_factory(), &pmd85_factory(),
-      &jukebox_factory(),    &testcore_factory(),
+      &pasopia_factory(),    &jukebox_factory(),    &testcore_factory(),
   });
   return kCores;
 }
