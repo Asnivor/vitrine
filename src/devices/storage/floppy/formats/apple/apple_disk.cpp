@@ -446,6 +446,31 @@ std::optional<std::vector<Byte>> Image::export_image() const {
   return result;
 }
 
+Image::Sectors Image::sectors() const {
+  Sectors out;
+  if (medium_ == Medium::Inch35) {
+    out.bytes.resize(kSonyBlocks * kSonySectorSize * sides_);
+    for (unsigned cylinder = 0; cylinder < kSonyCylinders; ++cylinder) {
+      for (unsigned side = 0; side < sides_; ++side) {
+        const auto place = std::span(out.bytes)
+                               .subspan(std::size_t{sony_first_block(cylinder, side, sides_)} * kSonySectorSize,
+                                        std::size_t{sony_sectors(cylinder)} * kSonySectorSize);
+        const auto* t = track(cylinder * 2 + side);
+        out.whole = t != nullptr && decode_sony_track(*t, place, cylinder, side) && out.whole;
+      }
+    }
+    return out;
+  }
+  const unsigned cylinders = std::clamp(cylinders_, 35u, 40u);
+  out.bytes.resize(std::size_t{cylinders} * kDos.size() * kSector);
+  for (unsigned cylinder = 0; cylinder < cylinders; ++cylinder) {
+    const auto place = std::span(out.bytes).subspan(std::size_t{cylinder} * kDos.size() * kSector, kDos.size() * kSector);
+    const auto* t = track(cylinder * 4);
+    out.whole = t != nullptr && decode_track(*t, place, cylinder, kDos) == 0xFFFF && out.whole;
+  }
+  return out;
+}
+
 void Image::sync_state(emu::StateArchive& archive) {
   archive.sync("WriteProtected", protected_);
   for (unsigned i = 0; i < tracks_.size(); ++i) {

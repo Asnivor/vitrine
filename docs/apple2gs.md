@@ -133,7 +133,7 @@ In `tests/data/local/firmware/apple2gs/`, or the firmware manager. Not distribut
 - Apple's *IIGS Hardware Reference* and *Firmware Reference*, for the SmartPort protocol and the registers.
 - Not read: KEGS, GSplus and GSport (GPL-2.0), and Clemens.
 
-The IWM and the Z8530 are classes of their own (`iwm_gs`, `z8530gs`), to be joined with the Macintosh core's at the merge.
+The IWM and the Z8530 are shared with the Macintosh core.
 
 ## Software tried
 

@@ -44,7 +44,7 @@ Machine::Machine(Model model, std::size_t expansion_ram, Roms roms)
     : model_(model), rom3_(model == Model::Rom03), roms_(std::move(roms)),
       board_ram_(rom3_ ? kBoardRam03 : kBoardRam01), slow_(0x20000), cpu_(*this), video_(slow_, roms_.characters),
       keys_(rom3_, roms_.keyboard),
-      serial_(devices::Z8530Gs::Clocks{kMasterNumerator, kMasterDenominator, 3'579'545, 3'686'400}) {
+      serial_(devices::Z8530::Clocks{kMasterNumerator, kMasterDenominator, 3'579'545, 3'686'400}) {
   const std::size_t most = 0x800000 - board_ram_; // banks $00-$7F
   const std::size_t card = std::min(expansion_ram, most);
   fast_.resize(board_ram_ + card);
@@ -75,9 +75,9 @@ void Machine::power_on() {
   sound_at_ = 0;
   video_.power_on();
   sound_.power_on();
-  serial_.reset();
-  serial_.set_cts(devices::Z8530Gs::kChannelA, true);
-  serial_.set_dcd(devices::Z8530Gs::kChannelA, true);
+  serial_.reset(access_);
+  serial_.set_cts(devices::Z8530::kChannelA, true, access_);
+  serial_.set_dcd(devices::Z8530::kChannelA, true, access_);
   clock_.set_enabled(false);
   soft_reset();
   video_.switches.new_video = 0x01;
@@ -144,7 +144,7 @@ void Machine::run_events(std::uint64_t time) {
     } else if (at >= sound_at_) {
       run_sound(at);
     } else if (at >= serial_.next_event()) {
-      serial_.run_to(at);
+      serial_.advance(at);
       set_irq(kIrqSerial, serial_.irq());
     } else {
       start_line();
@@ -633,7 +633,7 @@ std::uint8_t Machine::read_io(std::uint16_t address) {
       slot_motor(port);
     }
     if (slot == 6 && ((slots_ >> 6) & 1) == 0) {
-      return Effects ? disks_.read(port & 15, access_) : disks_.peek(access_);
+      return Effects ? disks_.read(port & 15, access_) : disks_.peek(port & 15);
     }
     return bus;
   }
@@ -856,10 +856,9 @@ std::uint8_t Machine::read_switch(std::uint8_t port) {
   case 0x39:
   case 0x3A:
   case 0x3B: {
-    const int channel = (port & 1) != 0 ? devices::Z8530Gs::kChannelA : devices::Z8530Gs::kChannelB;
+    const int channel = (port & 1) != 0 ? devices::Z8530::kChannelA : devices::Z8530::kChannelB;
     if constexpr (Effects) {
-      serial_.run_to(access_);
-      const std::uint8_t value = port < 0x3A ? serial_.read_control(channel) : serial_.read_data(channel);
+      const std::uint8_t value = port < 0x3A ? serial_.read_control(channel, access_) : serial_.read_data(channel, access_);
       set_irq(kIrqSerial, serial_.irq());
       schedule();
       return value;
@@ -1064,12 +1063,11 @@ void Machine::write_switch(std::uint8_t port, std::uint8_t value) {
   case 0x39:
   case 0x3A:
   case 0x3B: {
-    const int channel = on ? devices::Z8530Gs::kChannelA : devices::Z8530Gs::kChannelB;
-    serial_.run_to(access_);
+    const int channel = on ? devices::Z8530::kChannelA : devices::Z8530::kChannelB;
     if (port < 0x3A) {
-      serial_.write_control(channel, value);
+      serial_.write_control(channel, value, access_);
     } else {
-      serial_.write_data(channel, value);
+      serial_.write_data(channel, value, access_);
     }
     set_irq(kIrqSerial, serial_.irq());
     schedule();

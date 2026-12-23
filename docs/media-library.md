@@ -91,10 +91,14 @@ Atari DOS writers have only been checked by reading back.
 | AmigaDOS | OFS and FFS, floppies and partitions | yes, but not with a directory cache |
 | PFS3 | Amiga partitions, with superindexes, links and large files ([pfs3.md](pfs3.md)) | no |
 | FAT12, FAT16, FAT32 | with long names; Atari ST, MSX, Enterprise and PC, floppies and partitions | yes |
+| Human68k | the X68000's disks (DIM, XDF), with their longer names; kana as they are, a kanji by its number | yes |
 | CP/M | the CPC's data and system formats, the +3's and the PCW's; +3DOS and AMSDOS headers are explained | yes |
 | TR-DOS | TRD and SCL, and any dump of one | yes |
 | +D, DISCiPLE, SAM DOS | sides by turns or one after the other; files come off without their nine-byte headers | yes |
 | Acorn DFS | BBC Micro, Electron and Atom; each side of a DSD is a volume | yes |
+| Acorn ADFS | S, M, L, D, E and F disks and hard disks, old map and new, long names too; BBC Master, Electron and Archimedes, with RISC OS's file types and dates | no |
+| QDOS, SMSQ/E | the QL's 720K and high-density floppies and its microdrive cartridges (MDV, MDI, Mdump) | no |
+| ZX Microdrive | the Spectrum's cartridges (MDR), with what SAVE says of each file | no |
 | Apple DOS 3.3, ProDOS | 5.25-inch images in either sector order; ProDOS on any disk, with resource forks | yes |
 | Atari DOS 2 | and MyDOS with its folders; ATR and XFD | yes, but not with MyDOS's larger maps |
 | Macintosh MFS and HFS | names in UTF-8; a resource fork is listed beside its file as `name.rsrc` | no |
@@ -113,9 +117,15 @@ block is missing or its check is wrong. What a game's own loader reads has no he
 | Oric | TAP |
 | Commodore | TAP: what the machine's own ROM saved, not a fast loader's data |
 
+Images of a disk's magnetic cells or of a protected disk are read back to sectors first: WOZ and NIB (Apple), ATX and DCM (Atari 8-bit),
+ImageDisk, and the flux formats. A protected disk may then have sectors that can't be read; the tool says so.
+
 Partition tables: the Amiga's (RDB), the Macintosh's and the PC's (MBR, with logical partitions).
 
 ## How well it reads
+
+On 23 December 2026 the newer readers were run over what is here: 993 ADFS disks gave 38,900 files, 97 of 104 X68000 disks 5,300, and all
+48 of the QL's disks and cartridges 320. What didn't read is a game's own format, or damaged or cut short on the disk.
 
 A sample of 245 real disks that hold a known filing system, from 13 machines, gave about 7,500 files. 14 of them came off damaged,
 each with its reason. The ones looked into were damaged, protected or cut short on the disk itself.
@@ -125,8 +135,8 @@ Dragon tapes that end without the end mark.
 
 ## Not yet
 
-- Filing systems: SFS (Amiga), SpartaDOS, Opus, MDOS, ADFS, HFS Plus, QDOS, Human68k, and the rest of the plan's list.
-- Looking inside DMS, ATX, ImageDisk and WOZ images. They are identified only.
+- Filing systems: SFS (Amiga), SpartaDOS, Opus, MDOS, HFS Plus, and the rest of the plan's list.
+- Looking inside DMS images. They are identified only.
 - Tapes that are recordings of sound (WAV, CSW, WavPack), and the Atari's, the TRS-80's and other machines' tape images.
 - A CHD of a hard disk: it says so, but can't be looked into. DFS disks with 62 files show the first 31.
 - UNI-DOS's folders on a +D disk are listed but not opened.

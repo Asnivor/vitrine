@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-namespace vitrine::cores::atari800 {
+namespace vitrine::devices::atari8 {
 
 // An Atari disk as the SIO drive sees it (docs/atari800.md, Disks): numbered sectors (from 1), each with its data
 // and, for a copy-protected disk's image (ATX), where it sits on its track and what the drive's controller reports
@@ -79,4 +79,4 @@ private:
 // the files of an Atari DOS 2 directory (sectors 361-368).
 [[nodiscard]] emu::DiskInfo::Report disk_report(const DiskImage& disk, const std::string& name);
 
-}  // namespace vitrine::cores::atari800
+}  // namespace vitrine::devices::atari8

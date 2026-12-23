@@ -484,7 +484,7 @@ public:
               }
               ar.sync_vector("atr", atr);
               if (ar.is_reading()) {
-                *e.value = atari800::DiskImage::load(atr, "state.atr");
+                *e.value = devices::atari8::DiskImage::load(atr, "state.atr");
                 load_drive(static_cast<int>(d));
               }
             }
@@ -704,7 +704,7 @@ private:
   std::size_t add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) override {
     const auto hash = fnv1a64(std::as_bytes(std::span(image)));
     if (const int d = disk_of_slot(slot); d >= 0) {
-      auto disk = std::make_shared<atari800::DiskImage>(atari800::DiskImage::load(image, name));
+      auto disk = std::make_shared<devices::atari8::DiskImage>(devices::atari8::DiskImage::load(image, name));
       auto& q = disks_[static_cast<std::size_t>(d)];
       const auto index = q.add(std::move(name), hash, std::move(disk));
       if (!q.current()) {
@@ -772,7 +772,7 @@ private:
       programs_.set_current(index);
       if (const auto* e = programs_.current_entry(); e != nullptr && machine_->sio().drive_count() > 0) {
         // the program boots from a disk made for it (its loader and the file), in drive 1
-        auto disk = std::make_shared<atari800::DiskImage>(atari800::DiskImage::load(*e->value, "program.atr"));
+        auto disk = std::make_shared<devices::atari8::DiskImage>(devices::atari8::DiskImage::load(*e->value, "program.atr"));
         machine_->sio().drive(0).disk = std::move(disk);
         in_drive_[0] = std::nullopt;
         start_power_on(true);
@@ -968,7 +968,7 @@ private:
       return std::nullopt;
     }
     const auto* e = disks_[static_cast<std::size_t>(drive)].current_entry();
-    return atari800::disk_report(*disk, e != nullptr ? e->name : std::string("Program"));
+    return devices::atari8::disk_report(*disk, e != nullptr ? e->name : std::string("Program"));
   }
 
   // ---- CartridgeInfo ----
@@ -1182,7 +1182,7 @@ private:
 
   std::vector<MediaSlot> media_slots_;
   std::array<std::size_t, 4> disk_slot_{~std::size_t{0}, ~std::size_t{0}, ~std::size_t{0}, ~std::size_t{0}};
-  std::array<emu::MediaQueue<std::shared_ptr<atari800::DiskImage>>, 4> disks_;
+  std::array<emu::MediaQueue<std::shared_ptr<devices::atari8::DiskImage>>, 4> disks_;
   std::array<std::optional<std::size_t>, 4> in_drive_{};
   std::size_t tape_slot_ = ~std::size_t{0}, cart_slot_ = ~std::size_t{0}, program_slot_ = ~std::size_t{0};
   emu::MediaQueue<std::vector<devices::TapeBlock>> tapes_;

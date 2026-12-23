@@ -12,7 +12,7 @@
 #include "cores/apple2gs/video.h"
 #include "devices/cpu/w65816/w65816.h"
 #include "devices/io/apple_rtc/apple_rtc.h"
-#include "devices/io/z8530gs/z8530gs.h"
+#include "devices/io/z8530/z8530.h"
 #include "devices/sound/synth/band_limited_synth.h"
 #include "emu/state_archive.h"
 
@@ -179,7 +179,7 @@ private:
   KeyGlu keys_;
   SoundGlu sound_;
   DiskPort disks_;
-  devices::Z8530Gs serial_;
+  devices::Z8530 serial_;
   devices::AppleRtc clock_;
   devices::StereoSynth synth_;
 

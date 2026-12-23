@@ -3,356 +3,580 @@
 
 #include "devices/io/z8530/z8530.h"
 
+#include <algorithm>
+#include <bit>
+#include <utility>
+
 namespace vitrine::devices {
 namespace {
 
 // RR0
 constexpr std::uint8_t kReceiveAvailable = 0x01;
+constexpr std::uint8_t kZeroCount = 0x02;
 constexpr std::uint8_t kTransmitEmpty = 0x04;
 constexpr std::uint8_t kDcd = 0x08;
+constexpr std::uint8_t kSyncHunt = 0x10;
 constexpr std::uint8_t kCts = 0x20;
-constexpr std::uint8_t kModemBits = kDcd | kCts;
+constexpr std::uint8_t kUnderrun = 0x40;
+constexpr std::uint8_t kExternalBits = kZeroCount | kDcd | kSyncHunt | kCts | kUnderrun;
+
 // RR1
 constexpr std::uint8_t kAllSent = 0x01;
-constexpr std::uint8_t kReceiveOverrun = 0x20;
+constexpr std::uint8_t kResidue = 0x06;
+constexpr std::uint8_t kOverrun = 0x20;
+
 // WR1
 constexpr std::uint8_t kExternalEnable = 0x01;
 constexpr std::uint8_t kTransmitEnable = 0x02;
+constexpr std::uint8_t kReceiveOnReady = 0x20;
+constexpr std::uint8_t kRequestFunction = 0x40;
+constexpr std::uint8_t kRequestEnable = 0x80;
+
+// WR3, WR5
+constexpr std::uint8_t kReceiverOn = 0x01;
+constexpr std::uint8_t kEnterHunt = 0x10;
+constexpr std::uint8_t kTransmitterOn = 0x08;
+
 // WR9
-constexpr std::uint8_t kVectorIncludesStatus = 0x01;
+constexpr std::uint8_t kStatusInVector = 0x01;
 constexpr std::uint8_t kNoVector = 0x02;
 constexpr std::uint8_t kMasterEnable = 0x08;
 constexpr std::uint8_t kStatusHigh = 0x10;
 
+// WR14
+constexpr std::uint8_t kGeneratorOn = 0x01;
+constexpr std::uint8_t kGeneratorFromPclk = 0x02;
+constexpr std::uint8_t kAutoEcho = 0x08;
+constexpr std::uint8_t kLoopback = 0x10;
+
+constexpr int kClosingBytes = 3; // SDLC's two CRC bytes and a flag
+
+// What an interrupt adds to a byte laid out as RR3: channel A's in bits 5-3 and B's in 2-0.
+constexpr unsigned kReceivePending = 4;
+constexpr unsigned kTransmitPending = 2;
+constexpr unsigned kExternalPending = 1;
+
+// A character's bits by the registers' two-bit code.
+constexpr std::array<int, 4> kCharacterBits{5, 7, 6, 8};
+
+std::uint8_t trim(std::uint8_t value, int code) {
+  return static_cast<std::uint8_t>(value & ((1 << kCharacterBits[static_cast<std::size_t>(code & 3)]) - 1));
+}
+
+bool synchronous(std::uint8_t wr4) { return (wr4 & 0x0c) == 0; }
+
 } // namespace
 
-void Z8530::reset() {
-  reset_channel(kChannelA);
-  reset_channel(kChannelB);
-  vector_base_ = 0;
-  master_control_ = 0;
-  pending_ = 0;
-  in_service_ = 0;
+Z8530::Z8530(const Clocks& clocks) : clocks_(clocks) { reset(0); }
+
+void Z8530::reset(std::uint64_t now) {
+  pointer_ = 0;
+  vector_ = 0;
+  master_ = 0;
+  reset_channel(kChannelA, true, now);
+  reset_channel(kChannelB, true, now);
+  update();
 }
 
-void Z8530::reset_channel(int index) {
-  Channel& channel = channels_[static_cast<std::size_t>(index)];
-  const auto modem = static_cast<std::uint8_t>(channel.status & kModemBits);
-  channel = Channel{};
-  channel.status = static_cast<std::uint8_t>(0x44 | modem);
+void Z8530::reset_channel(int which, bool hardware, std::uint64_t now) {
+  Channel& channel = at(which);
+  const Channel old = channel;
+  channel = {};
+  channel.dcd = old.dcd;
+  channel.cts = old.cts;
+  channel.sent = old.sent;
+  channel.last_sent = old.last_sent;
+  // The manual's table of the registers after a reset: the clock selection and the constant live through one of a
+  // channel.
   channel.wr[4] = 0x04;
-  channel.wr[11] = 0x08;
-  channel.wr[15] = 0xF8;
-  channel.errors = kAllSent | 0x06;
-  const int shift = index == kChannelA ? 0 : 3;
-  pending_ &= static_cast<std::uint8_t>(~(7 << shift));
-  in_service_ &= static_cast<std::uint8_t>(~(7 << shift));
+  channel.wr[11] = hardware ? std::uint8_t{0x08} : old.wr[11];
+  channel.wr[12] = old.wr[12];
+  channel.wr[13] = old.wr[13];
+  channel.wr[14] = hardware ? std::uint8_t{0x30} : static_cast<std::uint8_t>((old.wr[14] & 0x03) | 0x20);
+  channel.wr[15] = 0xf8;
+  in_service_ &= which == kChannelA ? std::uint8_t{0x07} : std::uint8_t{0x38};
+  restart_zero_count(channel, now);
 }
 
-int Z8530::character_clocks(const Channel& channel) const {
-  static constexpr std::array<int, 4> kMultiplier{1, 16, 32, 64};
-  static constexpr std::array<int, 4> kBits{5, 7, 6, 8};
-  const int divisor = (channel.wr[13] << 8 | channel.wr[12]) + 2;
-  const int stop_halves = (channel.wr[4] >> 2 & 3) + 1;
-  const int bits = 1 + kBits[static_cast<std::size_t>(channel.wr[5] >> 5 & 3)] + (channel.wr[4] & 1);
-  const int bit_clocks = 2 * divisor * kMultiplier[static_cast<std::size_t>(channel.wr[4] >> 6)];
-  return bits * bit_clocks + stop_halves * bit_clocks / 2;
+// ---- timing ----
+
+std::uint64_t Z8530::zero_period(const Channel& channel) const {
+  const std::uint64_t source = (channel.wr[14] & kGeneratorFromPclk) != 0 ? clocks_.pclk : clocks_.rtxc;
+  const std::uint64_t constant = channel.wr[12] | (std::uint64_t{channel.wr[13]} << 8);
+  return std::max<std::uint64_t>(1, (constant + 2) * clocks_.machine / (clocks_.scale * source));
 }
 
-void Z8530::advance(int clocks) {
-  for (int index = 0; index < 2; ++index) {
-    Channel& channel = channels_[static_cast<std::size_t>(index)];
-    if (channel.transmit_clocks == 0) {
-      continue;
-    }
-    channel.transmit_clocks -= clocks;
-    if (channel.transmit_clocks > 0) {
-      continue;
-    }
-    if (channel.transmit_waiting) {
-      channel.transmit_waiting = false;
-      channel.status |= kTransmitEmpty;
-      channel.transmit_clocks += character_clocks(channel);
-      if (channel.transmit_clocks < 1) {
-        channel.transmit_clocks = 1;
-      }
-      if ((channel.wr[1] & kTransmitEnable) != 0) {
-        pending_ |= static_cast<std::uint8_t>(1 << (index == kChannelA ? kTransmitA : kTransmitB));
-      }
-    } else {
-      channel.transmit_clocks = 0;
-      channel.errors |= kAllSent;
-    }
+// How long a character is on the line; 0 while the transmitter has no clock.
+std::uint64_t Z8530::byte_time(const Channel& channel) const {
+  constexpr int kFromGenerator = 2; // WR11 D4-3: the transmitter's clock
+  constexpr int kFromLoop = 3;
+  constexpr std::array<int, 4> kMultiplier{1, 16, 32, 64}; // WR4 D7-6
+  constexpr std::array<int, 4> kStopHalves{0, 2, 3, 4};    // WR4 D3-2
+  const int source = (channel.wr[11] >> 3) & 3;
+  int half_bits = kCharacterBits[(channel.wr[5] >> 5) & 3] * 2;
+  std::uint64_t divider = 1;
+  if (!synchronous(channel.wr[4])) {
+    half_bits += 2 + kStopHalves[(channel.wr[4] >> 2) & 3] + ((channel.wr[4] & 1) != 0 ? 2 : 0);
+    divider = static_cast<std::uint64_t>(kMultiplier[channel.wr[4] >> 6]);
   }
-}
-
-int Z8530::next_event() const {
-  int result = INT_MAX;
-  for (const Channel& channel : channels_) {
-    if (channel.transmit_clocks > 0 && channel.transmit_clocks < result) {
-      result = channel.transmit_clocks;
-    }
-  }
-  return result;
-}
-
-std::uint8_t Z8530::vector(int source) const {
-  if ((master_control_ & kVectorIncludesStatus) == 0) {
-    return vector_base_;
-  }
-  // V3-V1: the channel, then transmit, external, receive, special receive.
-  static constexpr std::array<std::uint8_t, kSources> kCodes{6, 4, 5, 2, 0, 1};
-  int code = source < 0 ? 3 : kCodes[static_cast<std::size_t>(source)];
-  if ((source == kReceiveA || source == kReceiveB) &&
-      (channels_[source == kReceiveA ? 0 : 1].errors & kReceiveOverrun) != 0) {
-    ++code;
-  }
-  if ((master_control_ & kStatusHigh) != 0) {
-    const int reversed = (code & 1) << 2 | (code & 2) | (code & 4) >> 2;
-    return static_cast<std::uint8_t>((vector_base_ & 0x8F) | reversed << 4);
-  }
-  return static_cast<std::uint8_t>((vector_base_ & 0xF1) | code << 1);
-}
-
-std::uint8_t Z8530::read_control(int index) {
-  Channel& channel = channels_[static_cast<std::size_t>(index)];
-  const int reg = channel.pointer;
-  channel.pointer = 0;
-  switch (reg) {
-  case 0:
-  case 4: {
-    const std::uint8_t status = channel.latched ? channel.latched_status : channel.status;
-    const std::uint8_t live = channel.status & kTransmitEmpty;
-    return static_cast<std::uint8_t>((status & ~(kTransmitEmpty | kReceiveAvailable)) | live |
-                                     (channel.fifo_count != 0 ? kReceiveAvailable : 0));
-  }
-  case 1:
-  case 5: return channel.errors;
-  case 2:
-  case 6: return index == kChannelA ? vector_base_ : vector(highest_pending());
-  case 3:
-  case 7: {
-    if (index != kChannelA) {
+  std::uint64_t rate = clocks_.rtxc; // TRxC counts as RTxC
+  if (source == kFromGenerator) {
+    if ((channel.wr[14] & kGeneratorOn) == 0) {
       return 0;
     }
-    // Bits 5-0: receive, transmit and external of A, then of B.
-    std::uint8_t result = 0;
-    for (int source = 0; source < kSources; ++source) {
-      if ((pending_ & (1 << source)) != 0) {
-        result |= static_cast<std::uint8_t>(0x20 >> source);
-      }
-    }
-    return result;
+    // The generator's output is half its zero counts.
+    const std::uint64_t constant = channel.wr[12] | (std::uint64_t{channel.wr[13]} << 8);
+    divider *= 2 * (constant + 2);
+    rate = (channel.wr[14] & kGeneratorFromPclk) != 0 ? clocks_.pclk : clocks_.rtxc;
+  } else if (source == kFromLoop) {
+    // The digital phase-locked loop has an idle line to follow here: it runs at a sixteenth of its source.
+    divider *= 16;
   }
-  case 8: return read_data(index);
-  case 12: return channel.wr[12];
-  case 9:
-  case 13: return channel.wr[13];
-  case 11:
-  case 15: return channel.wr[15] & 0xFA;
-  default: return 0;
-  }
+  return std::max<std::uint64_t>(1, clocks_.machine * static_cast<std::uint64_t>(half_bits) * divider /
+                                        (2 * clocks_.scale * rate));
 }
 
-void Z8530::write_control(int index, std::uint8_t value) {
-  Channel& channel = channels_[static_cast<std::size_t>(index)];
-  const int reg = channel.pointer;
-  const int shift = index == kChannelA ? 0 : 3;
-  channel.pointer = 0;
-  if (reg == 0) {
-    channel.pointer = value & 7;
-    switch (value >> 3 & 7) {
-    case 1: channel.pointer |= 8; break;
-    case 2:
-      channel.latched = false;
-      pending_ &= static_cast<std::uint8_t>(~(1 << (kExternalA + shift)));
-      break;
-    case 4: channel.first_armed = true; break;
-    case 5: pending_ &= static_cast<std::uint8_t>(~(1 << (kTransmitA + shift))); break;
-    case 6:
-      channel.errors &= static_cast<std::uint8_t>(~kReceiveOverrun);
-      update_receive(index);
-      break;
-    case 7:
-      // The highest source in service.
-      in_service_ &= static_cast<std::uint8_t>(in_service_ - 1);
-      break;
-    default: break;
-    }
+void Z8530::restart_zero_count(Channel& channel, std::uint64_t now) {
+  const bool wanted = (channel.wr[14] & kGeneratorOn) != 0 && (channel.wr[15] & kZeroCount) != 0;
+  channel.zero_time = wanted ? now + zero_period(channel) : kNever;
+}
+
+void Z8530::advance(std::uint64_t now) {
+  if (now < next_event_) {
     return;
   }
-  channel.wr[static_cast<std::size_t>(reg)] = value;
-  switch (reg) {
-  case 1:
-    if ((value & kTransmitEnable) == 0) {
-      pending_ &= static_cast<std::uint8_t>(~(1 << (kTransmitA + shift)));
+  for (Channel& channel : channels_) {
+    while (channel.shift_done <= now) {
+      finish_byte(channel, channel.shift_done);
     }
-    if ((value & kExternalEnable) == 0) {
-      pending_ &= static_cast<std::uint8_t>(~(1 << (kExternalA + shift)));
+    if (channel.zero_time <= now) {
+      const std::uint8_t before = external_bits(channel);
+      channel.zero_count = true;
+      external_change(channel, before);
+      channel.zero_count = false;
+      const std::uint64_t period = zero_period(channel);
+      channel.zero_time += ((now - channel.zero_time) / period + 1) * period;
     }
-    channel.first_armed = true;
-    update_receive(index);
-    break;
-  case 2: vector_base_ = value; break;
-  case 3:
-    if ((value & 1) == 0) {
-      channel.fifo_count = 0;
-      update_receive(index);
-    }
-    break;
-  case 8: write_data(index, value); break;
-  case 9:
-    master_control_ = value & 0x3F;
-    if ((value & 0xC0) == 0xC0) {
-      reset();
-      master_control_ = value & 0x1C;
-    } else if ((value & 0x80) != 0) {
-      reset_channel(kChannelA);
-    } else if ((value & 0x40) != 0) {
-      reset_channel(kChannelB);
-    }
-    break;
-  default: break;
+  }
+  update();
+}
+
+void Z8530::update() {
+  irq_ = (master_ & kMasterEnable) != 0 && requesting() != 0;
+  next_event_ = kNever;
+  for (const Channel& channel : channels_) {
+    next_event_ = std::min({next_event_, channel.shift_done, channel.zero_time});
   }
 }
 
-std::uint8_t Z8530::read_data(int index) {
-  Channel& channel = channels_[static_cast<std::size_t>(index)];
-  const std::uint8_t value = channel.fifo[0];
-  if (channel.fifo_count != 0) {
+// ---- the transmitter ----
+
+// The buffer's byte moves on, if there is one, the shifter is free and the transmitter is on with a clock.
+void Z8530::load_shifter(Channel& channel, std::uint64_t now) {
+  if (!channel.buffer_full || channel.shift_done != kNever || (channel.wr[5] & kTransmitterOn) == 0) {
+    return;
+  }
+  const std::uint64_t length = byte_time(channel);
+  if (length == 0) {
+    return;
+  }
+  channel.shifter = trim(channel.buffer, channel.wr[5] >> 5);
+  channel.buffer_full = false;
+  channel.shift_done = now + length;
+  channel.transmit_pending = (channel.wr[1] & kTransmitEnable) != 0;
+}
+
+void Z8530::finish_byte(Channel& channel, std::uint64_t now) {
+  channel.shift_done = kNever;
+  if (channel.closing > 0) {
+    --channel.closing;
+  } else {
+    ++channel.sent;
+    channel.last_sent = channel.shifter;
+    if ((channel.wr[14] & kLoopback) != 0) {
+      accept(channel, channel.shifter);
+    }
+  }
+  if (channel.closing == 0) {
+    load_shifter(channel, now);
+    if (channel.shift_done != kNever) {
+      return;
+    }
+    if (synchronous(channel.wr[4]) && !channel.underrun) {
+      // out of data in a frame: its CRC and closing flag go out by themselves
+      const std::uint8_t before = external_bits(channel);
+      channel.underrun = true;
+      external_change(channel, before);
+      channel.closing = kClosingBytes;
+    }
+  }
+  if (channel.closing > 0) {
+    channel.shift_done = now + std::max<std::uint64_t>(1, byte_time(channel));
+  }
+}
+
+void Z8530::write_data(int which, std::uint8_t value, std::uint64_t now) {
+  advance(now);
+  Channel& channel = at(which);
+  channel.buffer = value;
+  channel.buffer_full = true;
+  channel.transmit_pending = false;
+  load_shifter(channel, now);
+  update();
+}
+
+// ---- the receiver ----
+
+bool Z8530::overran(const Channel& channel) {
+  return channel.overrun || (channel.fifo_count > 0 && channel.fifo[0].overrun);
+}
+
+void Z8530::accept(Channel& channel, std::uint8_t value) {
+  if ((channel.wr[3] & kReceiverOn) == 0) {
+    return;
+  }
+  const std::uint8_t trimmed = trim(value, channel.wr[3] >> 6);
+  if (channel.fifo_count == kFifoDepth) {
+    channel.fifo[kFifoDepth - 1] = {trimmed, true};
+  } else {
+    channel.fifo[channel.fifo_count] = {trimmed, false};
+    ++channel.fifo_count;
+  }
+  if (((channel.wr[1] >> 3) & 3) == 1 && channel.first_character) {
+    channel.receive_pending = true;
+    channel.first_character = false;
+  }
+  update_receive(channel);
+}
+
+// The receive interrupt by WR1's mode: off, the first byte, every byte, or an overrun only (which the first two have
+// as well).
+void Z8530::update_receive(Channel& channel) {
+  const int mode = (channel.wr[1] >> 3) & 3;
+  const bool waiting = channel.fifo_count > 0;
+  channel.receive_pending =
+      mode != 0 && (overran(channel) || (mode == 2 && waiting) || (mode == 1 && waiting && channel.receive_pending));
+}
+
+void Z8530::receive(int which, std::uint8_t value, std::uint64_t now) {
+  advance(now);
+  Channel& channel = at(which);
+  if ((channel.wr[14] & kLoopback) == 0) {
+    accept(channel, value);
+    if ((channel.wr[14] & kAutoEcho) != 0) {
+      ++channel.sent;
+      channel.last_sent = value;
+    }
+  }
+  update();
+}
+
+std::uint8_t Z8530::read_data(int which, std::uint64_t now) {
+  advance(now);
+  Channel& channel = at(which);
+  const std::uint8_t value = channel.fifo[0].value;
+  if (channel.fifo_count > 0) {
+    channel.overrun = overran(channel);
     channel.fifo[0] = channel.fifo[1];
     channel.fifo[1] = channel.fifo[2];
     --channel.fifo_count;
   }
-  update_receive(index);
+  update_receive(channel);
+  update();
   return value;
 }
 
-void Z8530::write_data(int index, std::uint8_t) {
-  Channel& channel = channels_[static_cast<std::size_t>(index)];
-  pending_ &= static_cast<std::uint8_t>(~(1 << (index == kChannelA ? kTransmitA : kTransmitB)));
-  channel.errors &= static_cast<std::uint8_t>(~kAllSent);
-  channel.status &= static_cast<std::uint8_t>(~kTransmitEmpty);
-  if ((channel.wr[5] & 0x08) == 0) {
+// ---- the external and status interrupts ----
+
+std::uint8_t Z8530::external_bits(const Channel& channel) {
+  return static_cast<std::uint8_t>((channel.zero_count ? kZeroCount : 0) | (channel.dcd ? kDcd : 0) |
+                                   (channel.hunting ? kSyncHunt : 0) | (channel.cts ? kCts : 0) |
+                                   (channel.underrun ? kUnderrun : 0));
+}
+
+// A change of an enabled bit interrupts, and holds RR0's external bits as they then are until the interrupt is reset.
+// With the interrupt itself off they simply follow their lines.
+void Z8530::external_change(Channel& channel, std::uint8_t before) {
+  const std::uint8_t after = external_bits(channel);
+  if (channel.held || (channel.wr[1] & kExternalEnable) == 0 ||
+      ((before ^ after) & channel.wr[15] & kExternalBits) == 0) {
     return;
   }
-  channel.transmit_waiting = true;
-  if (channel.transmit_clocks == 0) {
-    // The byte moves on to the empty shift register within a bit or so.
-    channel.transmit_clocks = 1;
-  }
+  channel.latched = after;
+  channel.held = true;
+  channel.external_pending = true;
 }
 
-void Z8530::receive(int index, std::uint8_t value) {
-  Channel& channel = channels_[static_cast<std::size_t>(index)];
-  if ((channel.wr[3] & 1) == 0) {
+void Z8530::set_dcd(int which, bool active, std::uint64_t now) {
+  Channel& channel = at(which);
+  if (channel.dcd == active) {
     return;
   }
-  if (channel.fifo_count == channel.fifo.size()) {
-    channel.fifo[2] = value;
-    channel.errors |= kReceiveOverrun;
-  } else {
-    channel.fifo[channel.fifo_count] = value;
-    ++channel.fifo_count;
-  }
-  update_receive(index);
+  advance(now);
+  const std::uint8_t before = external_bits(channel);
+  channel.dcd = active;
+  external_change(channel, before);
+  update();
 }
 
-void Z8530::update_receive(int index) {
-  Channel& channel = channels_[static_cast<std::size_t>(index)];
-  const auto mask = static_cast<std::uint8_t>(1 << (index == kChannelA ? kReceiveA : kReceiveB));
-  const int mode = channel.wr[1] >> 3 & 3;
-  const bool special = (channel.errors & kReceiveOverrun) != 0;
-  const bool available = channel.fifo_count != 0;
-  bool request = false;
-  if (mode == 1) {
-    request = (available && channel.first_armed) || special;
-    if (available) {
-      channel.first_armed = false;
-    }
-    request = request || ((pending_ & mask) != 0 && available);
-  } else if (mode == 2) {
-    request = available || special;
-  } else if (mode == 3) {
-    request = special;
-  }
-  pending_ = static_cast<std::uint8_t>(request ? pending_ | mask : pending_ & ~mask);
-}
-
-void Z8530::external_change(int index, std::uint8_t mask) {
-  Channel& channel = channels_[static_cast<std::size_t>(index)];
-  if ((channel.wr[1] & kExternalEnable) == 0 || (channel.wr[15] & mask) == 0) {
+void Z8530::set_cts(int which, bool active, std::uint64_t now) {
+  Channel& channel = at(which);
+  if (channel.cts == active) {
     return;
   }
-  if (!channel.latched) {
-    channel.latched = true;
-    channel.latched_status = channel.status;
-  }
-  pending_ |= static_cast<std::uint8_t>(1 << (index == kChannelA ? kExternalA : kExternalB));
+  advance(now);
+  const std::uint8_t before = external_bits(channel);
+  channel.cts = active;
+  external_change(channel, before);
+  update();
 }
 
-void Z8530::set_modem(int index, std::uint8_t bit, bool asserted) {
-  Channel& channel = channels_[static_cast<std::size_t>(index)];
-  if (((channel.status & bit) != 0) == asserted) {
-    return;
-  }
-  channel.status ^= bit;
-  external_change(index, bit);
+std::uint8_t Z8530::status(const Channel& channel) {
+  const std::uint8_t external = channel.held ? channel.latched : external_bits(channel);
+  return static_cast<std::uint8_t>((channel.fifo_count > 0 ? kReceiveAvailable : 0) |
+                                   (channel.buffer_full ? 0 : kTransmitEmpty) | external);
 }
 
-void Z8530::set_cts(int channel, bool asserted) { set_modem(channel, kCts, asserted); }
-
-void Z8530::set_dcd(int channel, bool asserted) { set_modem(channel, kDcd, asserted); }
-
-bool Z8530::rts(int channel) const { return (channels_[static_cast<std::size_t>(channel)].wr[5] & 0x02) != 0; }
-
-bool Z8530::dtr(int channel) const { return (channels_[static_cast<std::size_t>(channel)].wr[5] & 0x80) != 0; }
-
-int Z8530::highest_pending() const {
-  for (int source = 0; source < kSources; ++source) {
-    // A source in service holds off itself and everything below it.
-    if ((in_service_ & (1 << source)) != 0) {
-      return -1;
-    }
-    if ((pending_ & (1 << source)) != 0) {
-      return source;
-    }
-  }
-  return -1;
+// RR1
+std::uint8_t Z8530::special_status(const Channel& channel) {
+  const bool all_sent = synchronous(channel.wr[4]) || (channel.shift_done == kNever && !channel.buffer_full);
+  return static_cast<std::uint8_t>((all_sent ? kAllSent : 0) | kResidue | (overran(channel) ? kOverrun : 0));
 }
 
-bool Z8530::irq() const { return (master_control_ & kMasterEnable) != 0 && highest_pending() >= 0; }
+// RR3: the interrupts waiting, channel A's in bits 5-3 and B's in 2-0, each as receive, transmit, external.
+std::uint8_t Z8530::pending() const {
+  unsigned bits = 0;
+  for (const Channel& channel : channels_) {
+    bits = (bits << 3) | (channel.receive_pending ? kReceivePending : 0) |
+           (channel.transmit_pending ? kTransmitPending : 0) | (channel.external_pending ? kExternalPending : 0);
+  }
+  return static_cast<std::uint8_t>(bits);
+}
+
+// Those of them that ask for the processor: one in service holds off itself and everything below it.
+std::uint8_t Z8530::requesting() const {
+  if (in_service_ == 0) {
+    return pending();
+  }
+  return static_cast<std::uint8_t>(pending() & ~((1u << std::bit_width(in_service_)) - 1));
+}
+
+// RR2 of channel B: the vector with the highest interrupt's code in it.
+std::uint8_t Z8530::vector() const {
+  constexpr std::array<unsigned, 7> kCodes{3, 1, 0, 2, 5, 4, 6}; // nothing, then RR3's bits from the lowest
+  const auto highest = static_cast<std::size_t>(std::bit_width(requesting()));
+  unsigned code = kCodes[highest];
+  if ((highest == 6 && overran(channels_[0])) || (highest == 3 && overran(channels_[1]))) {
+    ++code; // the special receive condition
+  }
+  if ((master_ & kStatusHigh) != 0) {
+    const unsigned reversed = ((code & 1) << 2) | (code & 2) | (code >> 2);
+    return static_cast<std::uint8_t>((vector_ & 0x8f) | (reversed << 4));
+  }
+  return static_cast<std::uint8_t>((vector_ & 0xf1) | (code << 1));
+}
 
 int Z8530::acknowledge() {
-  if (!irq()) {
+  if (!irq_) {
     return -1;
   }
-  const int source = highest_pending();
-  const int result = (master_control_ & kNoVector) != 0 ? -1 : vector(source);
-  in_service_ |= static_cast<std::uint8_t>(1 << source);
-  return result;
+  const int given = (master_ & kStatusInVector) != 0 ? vector() : vector_;
+  in_service_ |= std::bit_floor(requesting());
+  update();
+  return (master_ & kNoVector) != 0 ? -1 : given;
+}
+
+bool Z8530::request() const {
+  constexpr std::uint8_t kReceiveRequest = kRequestEnable | kRequestFunction | kReceiveOnReady;
+  return std::ranges::any_of(channels_, [](const Channel& channel) {
+    return (channel.wr[1] & kReceiveRequest) == kReceiveRequest && channel.fifo_count > 0;
+  });
+}
+
+// ---- the registers ----
+
+std::uint8_t Z8530::read_control(int which, std::uint64_t now) {
+  advance(now);
+  const Channel& channel = at(which);
+  switch (const int reg = std::exchange(pointer_, std::uint8_t{0}); reg) {
+  case 1:
+  case 5:
+    return special_status(channel);
+  case 2:
+  case 6:
+    // B's copy has the status in it
+    return which == kChannelA ? vector_ : vector();
+  case 3:
+  case 7:
+    return which == kChannelA ? pending() : std::uint8_t{0};
+  case 8:
+    return read_data(which, now);
+  case 10:
+  case 14:
+    return 0;
+  case 12:
+    return channel.wr[12];
+  case 9:
+  case 13:
+    return channel.wr[13];
+  case 11:
+  case 15:
+    return static_cast<std::uint8_t>(channel.wr[15] & 0xfa);
+  default:
+    return status(channel);
+  }
+}
+
+void Z8530::write_control(int which, std::uint8_t value, std::uint64_t now) {
+  advance(now);
+  Channel& channel = at(which);
+  const int reg = std::exchange(pointer_, std::uint8_t{0});
+  if (reg == 0) {
+    constexpr int kPointHigh = 1;
+    const int code = (value >> 3) & 7;
+    pointer_ = static_cast<std::uint8_t>((value & 7) | (code == kPointHigh ? 8 : 0));
+    command(channel, value);
+  } else if (reg == 8) {
+    write_data(which, value, now);
+  } else {
+    write_register(channel, reg, value, now);
+  }
+  update();
+}
+
+void Z8530::command(Channel& channel, std::uint8_t value) {
+  switch ((value >> 3) & 7) {
+  case 2: { // reset the external and status interrupts: the bits follow their lines again
+    const std::uint8_t held = channel.latched;
+    const bool was_held = channel.held;
+    channel.held = false;
+    channel.external_pending = false;
+    if (was_held) {
+      // a line that has moved on since is a change of its own (but a zero count is over at once)
+      external_change(channel, static_cast<std::uint8_t>(held & ~kZeroCount));
+    }
+    break;
+  }
+  case 4: // interrupt on the next byte received
+    channel.first_character = true;
+    break;
+  case 5:
+    channel.transmit_pending = false;
+    break;
+  case 6: // error reset
+    channel.overrun = false;
+    channel.fifo[0].overrun = false;
+    update_receive(channel);
+    break;
+  case 7: // the highest interrupt in service is done with
+    in_service_ ^= std::bit_floor(in_service_);
+    break;
+  default: // nothing, point high, and send abort
+    break;
+  }
+  if ((value >> 6) == 3) {
+    channel.underrun = false; // the transmit underrun latch
+  }
+}
+
+void Z8530::write_register(Channel& channel, int reg, std::uint8_t value, std::uint64_t now) {
+  if (reg == 2) {
+    vector_ = value;
+    return;
+  }
+  if (reg == 9) {
+    write_master(value, now);
+    return;
+  }
+  const std::uint8_t before = external_bits(channel);
+  channel.wr[static_cast<std::size_t>(reg)] = value;
+  switch (reg) {
+  case 1:
+    if ((value & kExternalEnable) == 0) {
+      channel.external_pending = false;
+      channel.held = false;
+    }
+    if ((value & kTransmitEnable) == 0) {
+      channel.transmit_pending = false;
+    }
+    update_receive(channel);
+    break;
+  case 3:
+    if ((value & kEnterHunt) != 0 && synchronous(channel.wr[4])) {
+      channel.hunting = true; // and stays so: no flag ever comes down the line
+    }
+    if ((value & kReceiverOn) == 0) {
+      channel.fifo_count = 0;
+      update_receive(channel);
+    }
+    break;
+  case 5:
+    load_shifter(channel, now);
+    break;
+  case 12:
+  case 13:
+  case 14:
+  case 15:
+    restart_zero_count(channel, now);
+    load_shifter(channel, now); // the transmitter's clock may just have come on
+    break;
+  default:
+    break;
+  }
+  external_change(channel, before);
+}
+
+// WR9 is both channels'. A reset by it leaves the interrupt bits as they are written with it.
+void Z8530::write_master(std::uint8_t value, std::uint64_t now) {
+  const int resets = value >> 6;
+  if (resets == 3) {
+    reset(now);
+  } else if (resets != 0) {
+    reset_channel(resets == 2 ? kChannelA : kChannelB, false, now);
+  }
+  master_ = static_cast<std::uint8_t>(value & 0x3f);
 }
 
 void Z8530::sync_state(emu::StateArchive& archive) {
-  archive.section("z8530", 1, [&] {
+  archive.section("Z8530", 2, [&] {
     for (Channel& channel : channels_) {
-      archive.sync_array("wr", std::span(channel.wr));
-      archive.sync_array("fifo", std::span(channel.fifo));
-      archive.sync("fifo_count", channel.fifo_count);
-      archive.sync("status", channel.status);
-      archive.sync("latched_status", channel.latched_status);
-      archive.sync("errors", channel.errors);
-      archive.sync("pointer", channel.pointer);
-      archive.sync("latched", channel.latched);
-      archive.sync("first_armed", channel.first_armed);
-      archive.sync("transmit_clocks", channel.transmit_clocks);
-      archive.sync("transmit_waiting", channel.transmit_waiting);
+      archive.sync_array("Registers", std::span(channel.wr));
+      for (Received& received : channel.fifo) {
+        archive.sync("Received", received.value);
+        archive.sync("ReceivedOverrun", received.overrun);
+      }
+      archive.sync("FifoCount", channel.fifo_count);
+      archive.sync("Overrun", channel.overrun);
+      archive.sync("FirstCharacter", channel.first_character);
+      archive.sync("Buffer", channel.buffer);
+      archive.sync("Shifter", channel.shifter);
+      archive.sync("BufferFull", channel.buffer_full);
+      archive.sync("Closing", channel.closing);
+      archive.sync("ShiftDone", channel.shift_done);
+      archive.sync("Sent", channel.sent);
+      archive.sync("LastSent", channel.last_sent);
+      archive.sync("Dcd", channel.dcd);
+      archive.sync("Cts", channel.cts);
+      archive.sync("Hunting", channel.hunting);
+      archive.sync("Underrun", channel.underrun);
+      archive.sync("ZeroTime", channel.zero_time);
+      archive.sync("Latched", channel.latched);
+      archive.sync("Held", channel.held);
+      archive.sync("ReceivePending", channel.receive_pending);
+      archive.sync("TransmitPending", channel.transmit_pending);
+      archive.sync("ExternalPending", channel.external_pending);
+      if (archive.is_reading() && channel.fifo_count > kFifoDepth) {
+        throw emu::StateError("Z8530 receive FIFO out of range");
+      }
     }
-    archive.sync("vector_base", vector_base_);
-    archive.sync("master_control", master_control_);
-    archive.sync("pending", pending_);
-    archive.sync("in_service", in_service_);
+    archive.sync("Pointer", pointer_);
+    archive.sync("Vector", vector_);
+    archive.sync("Master", master_);
+    archive.sync("InService", in_service_);
   });
+  if (archive.is_reading()) {
+    update();
+  }
 }
 
 } // namespace vitrine::devices

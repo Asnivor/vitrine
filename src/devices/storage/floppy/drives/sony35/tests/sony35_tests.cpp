@@ -2,7 +2,6 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "devices/storage/floppy/drives/sony35/sony35.h"
-
 #include "devices/storage/floppy/formats/mac/mac_disk.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -51,9 +50,9 @@ TEST_CASE("Sony 3.5\" drive: its registers say what it is", "[sony35]") {
   for (const auto model : {Sony35Drive::Model::k400K, Sony35Drive::Model::k800K}) {
     const bool big = model == Sony35Drive::Model::k800K;
     Sony35Drive drive(model, kClock);
-    CHECK(sense(drive, 7, 0));  // nothing answers a drive that is not enabled
+    CHECK(sense(drive, 7, 0)); // nothing answers a drive that is not enabled
     drive.set_enabled(0, true);
-    CHECK_FALSE(sense(drive, 7, 0));  // it is there
+    CHECK_FALSE(sense(drive, 7, 0)); // it is there
     CHECK(sense(drive, 6, 0) == big);
     CHECK(sense(drive, kNewInterface, 0) == big);
     CHECK(sense(drive, kNoDisk, 0));
@@ -129,7 +128,8 @@ TEST_CASE("Sony 3.5\" drive: a 400K drive turns at the speed it is told", "[sony
   CHECK(std::abs(edges - 1200) <= 2);
 }
 
-TEST_CASE("Sony 3.5\" drive: the flux comes once a revolution where the cells are, two microseconds apart", "[sony35]") {
+TEST_CASE("Sony 3.5\" drive: the flux comes once a revolution where the cells are, two microseconds apart",
+          "[sony35]") {
   Sony35Drive drive(Sony35Drive::Model::k800K, kClock);
   drive.set_enabled(0, true);
   drive.insert(filled_disk(true), 0);
@@ -144,7 +144,8 @@ TEST_CASE("Sony 3.5\" drive: the flux comes once a revolution where the cells ar
   std::uint32_t counted = 0;
   std::uint64_t last = 0;
   std::uint64_t shortest = revolution;
-  for (std::uint64_t time = drive.next_flux(0); time < revolution; time = drive.next_flux(time + 1)) {
+  for (std::uint64_t time = drive.next_flux(0, Sony35Drive::kNever); time < revolution;
+       time = drive.next_flux(time + 1, Sony35Drive::kNever)) {
     if (last != 0) {
       shortest = std::min(shortest, time - last);
     }
@@ -155,9 +156,9 @@ TEST_CASE("Sony 3.5\" drive: the flux comes once a revolution where the cells ar
   // whichever clock it is asked from, a reversal is never missed: the last clock before it, or its own
   std::uint64_t asked = 1000;
   for (int i = 0; i < 20000; ++i) {
-    const std::uint64_t next = drive.next_flux(asked);
-    REQUIRE(drive.next_flux(next - 1) == next);
-    REQUIRE(drive.next_flux(next) == next);
+    const std::uint64_t next = drive.next_flux(asked, Sony35Drive::kNever);
+    REQUIRE(drive.next_flux(next - 1, Sony35Drive::kNever) == next);
+    REQUIRE(drive.next_flux(next, Sony35Drive::kNever) == next);
     asked = next + 1;
   }
   CHECK(shortest >= 15);
@@ -179,8 +180,8 @@ TEST_CASE("Sony 3.5\" drive: what is written is read back from the same place", 
   CHECK(drive.disk()->has_writes());
   const std::uint64_t revolution = std::uint64_t{kClock} * 60 / 394;
   int seen = 0;
-  for (std::uint64_t time = drive.next_flux(kStart + revolution); time < kStart + revolution + kCells * kCell;
-       time = drive.next_flux(time + 1)) {
+  for (std::uint64_t time = drive.next_flux(kStart + revolution, Sony35Drive::kNever);
+       time < kStart + revolution + kCells * kCell; time = drive.next_flux(time + 1, Sony35Drive::kNever)) {
     ++seen;
   }
   CHECK(std::abs(seen - kCells * 2 / 3) <= 3);

@@ -35,7 +35,7 @@ using namespace emu;
 constexpr std::int64_t kMfpTicks = kTicksPerSecond / 4'000'000;
 constexpr std::int64_t kSoundTicks = kTicksPerSecond / 4'000'000;
 constexpr std::int64_t kDmaTicks = kTicksPerSecond / 10'000'000;
-constexpr std::int64_t kSerialTicks = kTicksPerSecond / 5'000'000;
+constexpr std::uint32_t kSerialClock = 5'000'000;
 constexpr std::int64_t kScsiTicks = kTicksPerSecond / 5'000'000;
 constexpr int kSoundClock = 4'000'000;
 // The least and most a host frame lasts: a field, unless the CRTC is set to something no monitor would show.
@@ -168,8 +168,7 @@ public:
     mfp_.use_timer_b_for_serial(true);
     mfp_time_ = now_;
     dma_.reset();
-    serial_.reset();
-    serial_time_ = now_;
+    serial_.reset(serial_now());
     video_.reset();
     disks_.reset(now_);
     sasi_.reset();
@@ -237,12 +236,10 @@ public:
       }
       if (mouse_.next_event() <= now_) {
         if (const int value = mouse_.send(now_); value >= 0) {
-          serial_.receive(devices::Z8530::kChannelB, static_cast<std::uint8_t>(value));
+          serial_.receive(devices::Z8530::kChannelB, static_cast<std::uint8_t>(value), serial_now());
         }
       }
-      if (serial_event_ <= now_) {
-        catch_up_serial();
-      }
+      serial_.advance(serial_now());
       schedule();
     }
     now_ = target;
@@ -257,11 +254,10 @@ public:
     const std::int64_t adpcm = adpcm_.next_event();
     const std::int64_t scsi = scsi_.next_event();
     scsi_event_ = scsi == INT64_MAX ? INT64_MAX : scsi * kScsiTicks;
-    const int serial = serial_.next_event();
-    serial_event_ = serial == INT_MAX ? INT64_MAX : serial_time_ + serial * kSerialTicks;
+    const auto serial = static_cast<std::int64_t>(std::min<std::uint64_t>(serial_.next_event(), INT64_MAX));
     next_event_ = std::min({video_.next_event(), mfp_event_, disks_.next_event(), sasi_.next_event(),
                             adpcm == INT64_MAX ? INT64_MAX : adpcm * kSoundTicks, fm_event_, scsi_event_, keyboard_.next_event(),
-                            mouse_.next_event(), serial_event_});
+                            mouse_.next_event(), serial});
   }
 
   void catch_up_mfp() {
@@ -276,13 +272,7 @@ public:
     }
   }
 
-  void catch_up_serial() {
-    const std::int64_t clocks = (now_ - serial_time_) / kSerialTicks;
-    if (clocks > 0) {
-      serial_time_ += clocks * kSerialTicks;
-      serial_.advance(static_cast<int>(clocks));
-    }
-  }
+  [[nodiscard]] std::uint64_t serial_now() const { return static_cast<std::uint64_t>(now_); }
 
   void catch_up_fm() {
     opm_.run_to(now_ / kSoundTicks, synth_, sound_start_);
@@ -672,9 +662,8 @@ public:
     case kHardDisk: return read_hard_disk(address, low, value);
     case kSerial:
       if (low) {
-        catch_up_serial();
         const int channel = (reg & 2) != 0 ? devices::Z8530::kChannelA : devices::Z8530::kChannelB;
-        byte = (reg & 1) != 0 ? serial_.read_data(channel) : serial_.read_control(channel);
+        byte = (reg & 1) != 0 ? serial_.read_data(channel, serial_now()) : serial_.read_control(channel, serial_now());
       }
       break;
     case kPorts: byte = low ? ports_.read(reg & 3) : 0xFF; break;
@@ -788,12 +777,11 @@ public:
       }
       break;
     case kSerial: {
-      catch_up_serial();
       const int channel = (reg & 2) != 0 ? devices::Z8530::kChannelA : devices::Z8530::kChannelB;
       if ((reg & 1) != 0) {
-        serial_.write_data(channel, byte);
+        serial_.write_data(channel, byte, serial_now());
       } else {
-        serial_.write_control(channel, byte);
+        serial_.write_control(channel, byte, serial_now());
         update_mouse_control();
       }
       break;
@@ -1069,7 +1057,6 @@ public:
       archive.sync("now", now_);
       archive.sync("field", field_);
       archive.sync("mfp_time", mfp_time_);
-      archive.sync("serial_time", serial_time_);
       archive.sync("sound_start", sound_start_);
       archive.sync("dma_debt", dma_debt_);
       archive.sync("mfp_pins", mfp_pins_);
@@ -1255,8 +1242,6 @@ private:
   std::int64_t next_event_ = 0;
   std::int64_t mfp_time_ = 0;
   std::int64_t mfp_event_ = 0;
-  std::int64_t serial_time_ = 0;
-  std::int64_t serial_event_ = 0;
   std::int64_t fm_event_ = 0;
   std::int64_t scsi_event_ = INT64_MAX;
   std::int64_t sound_start_ = 0; // in 4 MHz clocks
@@ -1284,7 +1269,7 @@ private:
   Video video_;
   devices::Mc68901 mfp_;
   devices::Hd63450 dma_;
-  devices::Z8530 serial_;
+  devices::Z8530 serial_{{static_cast<std::uint64_t>(kTicksPerSecond), 1, kSerialClock, kSerialClock}};
   devices::Rp5c15 clock_;
   devices::Ppi8255<Machine> ports_{*this};
   Disks disks_;

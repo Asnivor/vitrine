@@ -66,7 +66,7 @@ is the Desktop Bus transceiver's /INT, PB4 and PB5 its state, PB6 the mask of th
 |---|---|---|
 | 68000 | Moira | Precise timing, address and bus errors. TAS writes back only on the SE: the others' boards have no such cycle |
 | 6522 VIA | `devices/io/via6522` | With its shift register clocked by the keyboard on CB1 |
-| Z8530 SCC | `devices/io/z8530mac` | The mouse's X1 and Y1 are its DCD inputs |
+| Z8530 SCC | `devices/io/z8530` | The mouse's X1 and Y1 are its DCD inputs |
 | IWM | `devices/storage/floppy/controllers/iwm` | |
 | Sony drives | `devices/storage/floppy/drives/sony35` | |
 | 343-0040, 343-0042 clock | `devices/rtc/macrtc` | Parameter RAM is save data. The clock starts at `rtc_start`, never the host's time |
@@ -177,7 +177,7 @@ MacPaint and MacWrite are not in the local sets, so they are untried. So are the
 `src/cores/mac/tests/mac_tests.cpp`, tag `[mac]`: every model started, typed at through its own buttons (the name typed is
 then on the disk written back) and replayed from a state; a frame's length and the sound's; two protected originals; a
 program from the second drive; starting from a hard disk. The devices have their own: `[iwm]`, `[sony35]`, `[macrtc]`,
-`[z8530mac]`, `[scsi]`, `[adb]` and the disk formats.
+`[z8530]`, `[scsi]`, `[adb]` and the disk formats.
 
 ## Decisions
 

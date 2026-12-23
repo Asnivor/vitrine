@@ -9,6 +9,7 @@
 #include <array>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 namespace vitrine::devices {
 namespace {
@@ -172,13 +173,18 @@ public:
       if (at >= data.size()) {
         return;
       }
+      if (data.size() <= std::size_t{2} * MicrodriveTape::kHeaderPairs && data[at] != 0xff) {
+        // A sector's header that isn't one: the sector was never formatted, and its block isn't the last header's.
+        stray_ = true;
+        return;
+      }
       at = data[at] == 0xff ? header(data, at) : block(data, at);
     }
   }
 
   std::vector<std::uint8_t> finish() {
     // The loop can begin inside a sector: its block belongs to the last header.
-    if (!orphan_.empty() && slot_ >= 0) {
+    if (!orphan_.empty() && slot_ >= 0 && !stray_) {
       put_block(orphan_, slot_);
     }
     return std::move(image_);
@@ -191,6 +197,7 @@ private:
     if (at + kHeaderLength > data.size() || slot_ + 1 >= MicrodriveTape::kSectors) {
       return data.size();
     }
+    stray_ = false;
     auto* out = sector(++slot_);
     put_header_sync(out);
     std::copy_n(data.data() + at, kHeaderLength, out + kHeader);
@@ -213,6 +220,9 @@ private:
                                      data.begin() + static_cast<std::ptrdiff_t>(at + kBlockHeaderLength));
     record.insert(record.end(), data.begin() + static_cast<std::ptrdiff_t>(body),
                   data.begin() + static_cast<std::ptrdiff_t>(body + kDataLength));
+    if (std::exchange(stray_, false)) {
+      return body + kDataLength;
+    }
     if (slot_ >= 0) {
       put_block(record, slot_);
     } else if (orphan_.empty()) {
@@ -231,6 +241,7 @@ private:
   std::vector<std::uint8_t> image_;
   std::vector<std::uint8_t> orphan_;
   int slot_ = -1;
+  bool stray_ = false;
 };
 
 } // namespace

@@ -4,6 +4,7 @@
 #include "cores/svi/disk.h"
 
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/imd/imd.h"
 #include "devices/storage/floppy/media/mfm_format.h"
 
 #include <algorithm>
@@ -185,80 +186,13 @@ devices::FluxDisk load_svi_disk(std::span<const std::uint8_t> data) {
 }
 
 std::vector<std::uint8_t> svi_dsk_from_imd(std::span<const std::uint8_t> data) {
-  if (data.size() < 16 || std::string_view(reinterpret_cast<const char*>(data.data()), 4) != "IMD ") {
-    throw devices::DiskFormatError("Not an ImageDisk .imd file");
-  }
-  const std::string_view text(reinterpret_cast<const char*>(data.data()), data.size());
-  const auto header_end = text.find(static_cast<char>(0x1A));
-  if (header_end == std::string_view::npos) {
-    throw devices::DiskFormatError("the .imd header has no end marker");
-  }
-  constexpr std::array<int, 7> kSizes = {128, 256, 512, 1024, 4096, 8192, 16384};
   std::array<std::array<std::map<std::uint8_t, std::vector<std::uint8_t>>, 2>, kTracks> tracks;
-  bool any = false;
-  std::size_t p = header_end + 1;
-  while (p + 5 <= data.size()) {
-    const int mode = data[p];
-    const int cyl = data[p + 1];
-    const int head = data[p + 2];
-    const int count = data[p + 3];
-    const int size_code = data[p + 4];
-    p += 5;
-    if (count == 0) {
-      break;
-    }
-    if (size_code < 0 || size_code >= static_cast<int>(kSizes.size())) {
-      throw devices::DiskFormatError("an .imd track has an unknown sector size");
-    }
-    const int size = kSizes[static_cast<std::size_t>(size_code)];
-    if (p + static_cast<std::size_t>(count) > data.size()) {
-      throw devices::DiskFormatError("the .imd file is cut short");
-    }
-    const auto* ids = data.data() + p;
-    p += static_cast<std::size_t>(count);
-    const bool kept = mode >= 0 && cyl >= 0 && cyl < kTracks && head >= 0 && head < 2;
-    for (int i = 0; i < count; ++i) {
-      if (p >= data.size()) {
-        throw devices::DiskFormatError("the .imd file is cut short");
-      }
-      const int type = data[p++];
-      std::vector<std::uint8_t> bytes;
-      if (type == 1) {
-        if (p + static_cast<std::size_t>(size) > data.size()) {
-          throw devices::DiskFormatError("the .imd file is cut short");
-        }
-        bytes.assign(data.data() + p, data.data() + p + size);
-        p += static_cast<std::size_t>(size);
-      } else if (type == 2) {
-        if (p >= data.size()) {
-          throw devices::DiskFormatError("the .imd file is cut short");
-        }
-        bytes.assign(static_cast<std::size_t>(size), data[p++]);
-      } else if (type >= 3 && type <= 8) {
-        // (deleted/error flags on the sector: the data is still the normal field)
-        if (type <= 4) {
-          if (p + static_cast<std::size_t>(size) > data.size()) {
-            throw devices::DiskFormatError("the .imd file is cut short");
-          }
-          bytes.assign(data.data() + p, data.data() + p + size);
-          p += static_cast<std::size_t>(size);
-        } else {
-          if (p >= data.size()) {
-            throw devices::DiskFormatError("the .imd file is cut short");
-          }
-          bytes.assign(static_cast<std::size_t>(size), data[p++]);
-        }
-      } else {
-        throw devices::DiskFormatError("an .imd sector has an unknown type");
-      }
-      if (kept) {
-        tracks[static_cast<std::size_t>(cyl)][static_cast<std::size_t>(head)][ids[i]] = std::move(bytes);
-        any = true;
+  for (auto& t : devices::parse_imd(data)) {
+    if (t.cylinder < kTracks) {
+      for (auto& s : t.sectors) {
+        tracks[static_cast<std::size_t>(t.cylinder)][static_cast<std::size_t>(t.side)][s.r] = std::move(s.data);
       }
     }
-  }
-  if (!any) {
-    throw devices::DiskFormatError("the .imd file has no tracks");
   }
   bool two_sides = false;
   for (int cyl = 0; cyl < kTracks; ++cyl) {

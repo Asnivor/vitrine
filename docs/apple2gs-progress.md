@@ -18,7 +18,7 @@ state of the work.
 
 ## At the merge
 
-- The IWM (`iwm_gs`) and the Z8530 (`z8530gs`) are to be joined with the Macintosh core's.
+- The IWM and the Z8530 are the Macintosh core's as well (joined 2026-12-22).
 - `CoreFactory::parts()` came to main after this branch was cut: the core needs its rows.
 
 ## Open

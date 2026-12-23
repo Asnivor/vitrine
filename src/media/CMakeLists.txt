@@ -9,6 +9,7 @@ add_library(vitrine_media STATIC
   edit/edit.cpp
   edit/edit.h
   filesystems/acorn_dfs/acorn_dfs.cpp
+  filesystems/adfs/adfs.cpp
   filesystems/amiga_dos/amiga_dos.cpp
   filesystems/amiga_dos/amiga_text.cpp
   filesystems/amiga_dos/amiga_text.h
@@ -17,6 +18,8 @@ add_library(vitrine_media STATIC
   filesystems/cbm_dos/cbm_dos.cpp
   filesystems/cpm/cpm.cpp
   filesystems/fat/fat.cpp
+  filesystems/microdrive/zx_microdrive.cpp
+  filesystems/qdos/qdos.cpp
   filesystems/filing_system.cpp
   filesystems/filing_system.h
   filesystems/iso9660/iso9660.cpp

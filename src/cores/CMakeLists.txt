@@ -162,8 +162,6 @@ add_library(vitrine_atari800 STATIC
   atari800/atari800.h
   atari800/cartridge.cpp
   atari800/cartridge.h
-  atari800/disk_image.cpp
-  atari800/disk_image.h
   atari800/keyboard.h
   atari800/machine.cpp
   atari800/machine.h

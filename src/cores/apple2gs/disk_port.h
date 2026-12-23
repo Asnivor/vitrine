@@ -5,7 +5,7 @@
 
 #include "cores/apple2gs/smartport.h"
 #include "cores/apple2gs/timing.h"
-#include "devices/storage/floppy/controllers/iwm_gs/iwm_gs.h"
+#include "devices/storage/floppy/controllers/iwm/iwm.h"
 #include "devices/storage/floppy/drives/apple/apple_drives.h"
 #include "emu/state_archive.h"
 
@@ -18,12 +18,17 @@ namespace vitrine::cores::apple2gs {
 // otherwise the lines go through to the SmartPort hard disks and the two 5.25" drives.
 class DiskPort {
 public:
-  DiskPort() : iwm_(*this) {}
+  DiskPort() {
+    iwm_.connect(0, &connectors_[0], 0);
+    iwm_.connect(1, &connectors_[1], 0);
+  }
+  DiskPort(const DiskPort&) = delete; // the IWM's connections point into it
+  DiskPort& operator=(const DiskPort&) = delete;
 
   void reset(std::uint64_t time);
   std::uint8_t read(int address, std::uint64_t time) { return iwm_.read(address, time); }
   void write(int address, std::uint8_t value, std::uint64_t time) { iwm_.write(address, value, time); }
-  [[nodiscard]] std::uint8_t peek(std::uint64_t time) { return iwm_.peek(time); }
+  [[nodiscard]] std::uint8_t peek(int address) const { return iwm_.peek(address); }
   void run_to(std::uint64_t time) { iwm_.sync(time); }
 
   // $C031: bit 7 the 3.5" drives' head select, bit 6 the 3.5" drives themselves.
@@ -47,17 +52,37 @@ public:
 
   void sync_state(emu::StateArchive& archive);
 
-  // ---- IwmGs's Host ----
-  bool iwm_next_flux(std::uint64_t from, std::uint64_t to, std::uint64_t& at);
-  void iwm_write_bit(std::uint64_t time, bool transition);
-  void iwm_write_end(std::uint64_t time);
-  bool iwm_sense(std::uint64_t time);
-  void iwm_phases(std::uint8_t phases, std::uint64_t time);
-  void iwm_enable(int drive, std::uint64_t time);
-  std::uint64_t iwm_q3_count(std::uint64_t time) { return q3_count(time); }
-  std::uint64_t iwm_q3_time(std::uint64_t count) { return q3_time(count); }
-
 private:
+  // What the IWM sees behind each of its two enable lines: whatever $C031 has put there.
+  class Connector final : public devices::IwmDrive {
+  public:
+    Connector(DiskPort& port, int drive) : port_(port), drive_(drive) {}
+    std::uint64_t next_flux(std::uint64_t time, std::uint64_t limit) override { return port_.next_flux(time, limit); }
+    void begin_write(std::uint64_t /*time*/) override {}
+    void write_cell(std::uint64_t time, bool flux) override { port_.write_cell(time, flux); }
+    void end_write(std::uint64_t /*time*/) override { port_.end_write(); }
+    bool sense(std::uint64_t time) override { return port_.sense(time); }
+    void set_phases(std::uint64_t time, std::uint8_t phases) override { port_.set_phases(phases, time); }
+    void set_enabled(std::uint64_t time, bool enabled) override { port_.enable(enabled ? drive_ : 0, time); }
+
+  private:
+    DiskPort& port_;
+    int drive_;
+  };
+
+  class Q3 final : public devices::IwmBusClock {
+  public:
+    std::uint64_t after(std::uint64_t time, unsigned count) override { return q3_time(q3_count(time) + count); }
+  };
+
+  static constexpr unsigned kClocksPerFclk = 2; // the machine's 14.318 MHz over the IWM's 7.159
+  std::uint64_t next_flux(std::uint64_t time, std::uint64_t limit);
+  void write_cell(std::uint64_t time, bool flux);
+  void end_write();
+  bool sense(std::uint64_t time);
+  void set_phases(std::uint8_t phases, std::uint64_t time);
+  void enable(int drive, std::uint64_t time);
+
   static constexpr std::uint8_t kHeadSelect = 0x80, kSelect35 = 0x40;
 
   [[nodiscard]] bool selects_35() const { return (register_ & kSelect35) != 0; }
@@ -66,7 +91,9 @@ private:
   [[nodiscard]] devices::AppleDrive525* current_525();
   void route(std::uint64_t time);
 
-  devices::IwmGs<DiskPort> iwm_;
+  std::array<Connector, 2> connectors_{Connector(*this, 1), Connector(*this, 2)};
+  Q3 q3_;
+  devices::Iwm iwm_{kClocksPerFclk, &q3_};
   std::array<devices::AppleDrive525, 2> drives525_;
   std::array<devices::AppleDrive35, 2> drives35_;
   SmartPortDisks hard_disks_;

@@ -4,13 +4,17 @@
 #include "media/medium/medium.h"
 
 #include "common/compress.h"
+#include "devices/storage/floppy/formats/apple/apple_disk.h"
+#include "devices/storage/floppy/formats/atari8/disk_image.h"
 #include "devices/storage/floppy/formats/atarist/st.h"
 #include "devices/storage/floppy/formats/atarist/stx.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/jvc_vdk/jvc_vdk.h"
 #include "devices/storage/floppy/formats/oric/oric_formats.h"
 #include "devices/storage/floppy/formats/p64/p64.h"
+#include "devices/storage/floppy/formats/x68000/x68000_formats.h"
 #include "devices/storage/floppy/media/gcr_disk.h"
+#include "devices/storage/microdrive/microdrive.h"
 #include "devices/storage/optical/cd_image/cd_image.h"
 
 #include <algorithm>
@@ -62,9 +66,10 @@ std::unique_ptr<FilingSystem> filing_system(const std::shared_ptr<const Source>&
     }
   }
   // the surest marks first; DFS has the least of one
-  for (const auto open : {open_iso9660, open_mac, open_amiga_dos, open_pfs3, open_prodos, open_apple_dos, open_trdos,
-                          +[](std::shared_ptr<const Source> s) { return open_mgt(std::move(s)); }, open_cbm_dos,
-                          open_fat, +[](std::shared_ptr<const Source> s) { return open_acorn_dfs(std::move(s)); }}) {
+  for (const auto open :
+       {open_iso9660, open_mac, open_amiga_dos, open_pfs3, open_adfs, open_qdos, open_prodos, open_apple_dos,
+        open_trdos, +[](std::shared_ptr<const Source> s) { return open_mgt(std::move(s)); }, open_cbm_dos, open_fat,
+        +[](std::shared_ptr<const Source> s) { return open_acorn_dfs(std::move(s)); }}) {
     if (auto files = open(source)) {
       return files;
     }
@@ -181,13 +186,26 @@ void pc_partitions(const std::shared_ptr<const Source>& disk, std::vector<Volume
   }
 }
 
+constexpr std::string_view kUnread =
+    "some of its sectors can't be read (a protected or damaged disk); they are shown as zeros";
+
 // The disk's sectors as a plain image, from any format that isn't one already.
 void decode(Medium& m, const Format& f, const std::vector<std::uint8_t>& data) {
   if (is_one_of(f.id, {"g64", "g71", "p64"})) {
     const auto disk = f.id == "p64" ? devices::load_p64(data) : devices::load_gcr_disk(data);
     m.sectors = std::make_shared<MemorySource>(f.id == "g71" ? devices::to_d71(disk) : devices::to_d64(disk));
     if (!devices::sectors_all_read(disk)) {
-      m.problem = "some of its sectors can't be read (a protected or damaged disk); they are shown as zeros";
+      m.problem = kUnread;
+    }
+    return;
+  }
+  if (is_one_of(f.id, {"woz", "nib"})) {
+    namespace apple = devices::apple_disk;
+    const bool small = f.id == "woz" && data.size() > 21 && data[21] == 2; // a 3.5" disk
+    auto read = apple::Image::load(data, f.id, small ? apple::Medium::Inch35 : apple::Medium::Inch525).sectors();
+    m.sectors = std::make_shared<MemorySource>(std::move(read.bytes));
+    if (!read.whole) {
+      m.problem = kUnread;
     }
     return;
   }
@@ -195,6 +213,7 @@ void decode(Medium& m, const Format& f, const std::vector<std::uint8_t>& data) {
                          : f.id == "msa" ? devices::load_st(data).disk
                          : f.id == "stx" ? devices::load_stx(data)
                          : f.id == "vdk" ? devices::flux_from_vdk(data)
+                         : f.id == "dim" ? devices::flux_from_dim(data)
                                          : devices::load_disk_image(data));
   if (flux.source == nullptr) {
     m.problem = "no sector on it can be read";
@@ -226,7 +245,7 @@ void settle(Medium& m) {
   }
   const auto files = m.volumes.front().files->name();
   const auto fits = [&](const Format& f) {
-    static constexpr std::array<std::pair<std::string_view, std::string_view>, 10> kUsual = {
+    static constexpr std::array<std::pair<std::string_view, std::string_view>, 11> kUsual = {
         {{"Commodore", "d64 d71 d81 d80 d82"},
          {"AmigaDOS", "adf hdf"},
          {"PFS3", "hdf"},
@@ -235,6 +254,7 @@ void settle(Medium& m) {
          {"+D", "mgt"},
          {"SAM DOS", "mgt"},
          {"Acorn DFS", "ssd dsd"},
+         {"ADFS", "adfs hdf"},
          {"ISO 9660", "iso"},
          {"", "sectors hdf"}}};
     const auto usual = std::ranges::find_if(kUsual, [&](const auto& u) { return files.starts_with(u.first); });
@@ -271,7 +291,7 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
       m.volumes.back().source = whole;
       m.volumes.back().files = std::move(files);
       const auto name = m.volumes.back().files->name();
-      const auto* own = find_format(name == "Acorn DFS" ? "ssd" : "sectors");
+      const auto* own = find_format(name == "Acorn DFS" ? "ssd" : name.starts_with("ADFS") ? "adfs" : "sectors");
       if (std::ranges::none_of(m.matches, [&](const Match& x) { return x.format == own; })) {
         m.matches.push_back({own, Certainty::Possible, ""}); // the files say it is
       }
@@ -320,14 +340,26 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
             const FileSource track(file);
             return track.bytes(0, static_cast<std::size_t>(track.size()));
           }));
-    } else if (is_one_of(f->id, {"edsk", "dsk", "hfe", "scp", "ipf", "ctraw", "udi", "fdi", "td0", "d88", "scl", "trd",
-                                 "g64", "g71", "p64", "oric", "msa", "stx", "vdk"})) {
+    } else if (is_one_of(f->id, {"edsk", "dsk", "hfe", "scp",  "ipf", "ctraw", "udi", "fdi", "td0", "d88", "scl", "trd",
+                                 "g64",  "g71", "p64", "oric", "msa", "stx",   "vdk", "imd", "woz", "nib", "dim"})) {
       if (data != nullptr) {
         decode(m, *f, *data);
       }
     } else if (f->id == "atr" && data != nullptr) {
       atari = atari_sector_size(f->id, *data);
       m.sectors = atari_sectors(std::span(*data).subspan(16), atari);
+    } else if (f->id == "mdv" && data != nullptr) { // whatever the image, as QLAY has it
+      m.sectors = std::make_shared<MemorySource>(devices::MicrodriveTape(*data).image());
+    } else if (is_one_of(f->id, {"atx", "dcm"}) && data != nullptr) {
+      const auto disk = devices::atari8::DiskImage::load(*data, "disk." + std::string(f->id));
+      atari = static_cast<std::size_t>(disk.sector_size());
+      std::vector<std::uint8_t> sectors(atari * static_cast<std::size_t>(disk.sector_count()));
+      for (int n = 1; n <= disk.sector_count(); ++n) {
+        const auto sector = disk.sector_data(n);
+        std::copy_n(sector.begin(), std::min(sector.size(), atari),
+                    sectors.begin() + static_cast<std::ptrdiff_t>(static_cast<std::size_t>(n - 1) * atari));
+      }
+      m.sectors = std::make_shared<MemorySource>(std::move(sectors));
     } else if (f->id == "xfd" && data != nullptr) {
       atari = atari_sector_size(f->id, *data);
       m.sectors = atari_sectors(*data, atari);
@@ -336,7 +368,7 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
     } else if (f->id == "2mg") {
       const auto h = whole->bytes(0, 64);
       m.sectors = std::make_shared<PartSource>(whole, le32(h, 24), le32(h, 28));
-    } else if (!is_one_of(f->id, {"dms", "atx", "imd", "woz", "adz", "cue"})) {
+    } else if (!is_one_of(f->id, {"dms", "adz", "cue"})) {
       m.sectors = whole;
     }
   } catch (const std::exception& e) {
@@ -377,7 +409,10 @@ void find_volumes(Medium& m, std::size_t atari) {
     }
     v.source = v.offset == 0 && v.size == m.sectors->size() ? m.sectors
                                                             : std::make_shared<PartSource>(m.sectors, v.offset, v.size);
-    v.files = atari != 0 ? open_atari_dos(v.source, atari) : filing_system(v.source, m.layout);
+    v.files = atari != 0       ? open_atari_dos(v.source, atari)
+              : f->id == "mdv" ? open_ql_cartridge(v.source)
+              : f->id == "mdr" ? open_zx_cartridge(v.source)
+                               : filing_system(v.source, m.layout);
     if (v.files == nullptr && m.layout && m.layout->sides == 2 && m.volumes.size() == 1) {
       // files on one side only, with something of the game's own on the other
       auto side = std::make_shared<SideSource>(m.sectors, 0,

@@ -36,6 +36,13 @@ public:
   // .dc42, .image) and 3.5" .woz files; the 5.25" one takes .do, .dsk, .po, .nib, .2mg, 5.25" .woz and "laser2001".
   static Image load(std::span<const std::uint8_t> data, std::string_view extension, Medium medium = Medium::Inch525);
   [[nodiscard]] std::optional<std::vector<std::uint8_t>> export_image() const;
+  // The disk's sectors read back off its tracks: in DOS 3.3's order, or a 3.5" disk's blocks. Not whole if a sector is
+  // missing, or damaged, or of another kind (it is zeros then), as a protected disk's are.
+  struct Sectors {
+    std::vector<std::uint8_t> bytes;
+    bool whole = true;
+  };
+  [[nodiscard]] Sectors sectors() const;
   [[nodiscard]] const std::string& extension() const { return extension_; }
   [[nodiscard]] std::optional<std::size_t> track_number(unsigned quarter_track) const;
   [[nodiscard]] const Track* track(unsigned quarter_track) const;

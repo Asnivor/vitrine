@@ -112,7 +112,7 @@ bool Sony35Drive::noise(std::uint32_t cell, std::uint64_t revolution) const {
   return (value ^ (value >> 31)) % 3 == 0;
 }
 
-std::uint64_t Sony35Drive::next_flux(std::uint64_t time) {
+std::uint64_t Sony35Drive::next_flux(std::uint64_t time, std::uint64_t /*limit*/) {
   if (!enabled_ || !motor_ || !disk_ || writing_) {
     return kNever;
   }

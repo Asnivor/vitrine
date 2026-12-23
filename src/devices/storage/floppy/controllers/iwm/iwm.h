@@ -11,16 +11,16 @@
 
 namespace vitrine::devices {
 
-// What the IWM needs of the drive on its connector. Every time is the count of the IWM's own clock (FCLK) since the
-// machine started. The calls come once a flux change, a register access or a cell written, never once a clock.
+// What the IWM needs of the drive on its connector. Every time is a count since the machine started, in the unit the
+// IWM was given. The calls come once a flux change, a register access or a cell written, never once a clock.
 class IwmDrive {
 public:
   static constexpr std::uint64_t kNever = ~std::uint64_t{0};
 
   virtual ~IwmDrive() = default;
 
-  // The first flux change at or after `time`, or kNever.
-  virtual std::uint64_t next_flux(std::uint64_t time) = 0;
+  // The first flux change at or after `time`. One after `limit` isn't needed: it may be given or be kNever.
+  virtual std::uint64_t next_flux(std::uint64_t time, std::uint64_t limit) = 0;
   // The write gate opening, each cell while it is open (`flux`: with a reversal), and its closing.
   virtual void begin_write(std::uint64_t time) = 0;
   virtual void write_cell(std::uint64_t time, bool flux) = 0;
@@ -33,12 +33,25 @@ public:
   virtual void set_enabled(std::uint64_t time, bool enabled) = 0;
 };
 
+// The bus clock that times what is written in synchronous mode on an Apple II. It isn't steady there (every line has
+// one long cycle), so the machine counts it.
+class IwmBusClock {
+public:
+  virtual ~IwmBusClock() = default;
+  // The time at which `count` more clocks of Q3 have gone by after `time`.
+  virtual std::uint64_t after(std::uint64_t time, unsigned count) = 0;
+};
+
 // Apple's Integrated Woz Machine (343-0041): the disk controller of the Macintosh, the Apple IIc and the IIGS. See
 // README.md. It holds no knowledge of the machine or of the drive.
 //
 // It is run lazily: a register access brings it up to the time given, reading the flux since the last.
 class Iwm {
 public:
+  // `clocks` of the times given to it make one of the chip's own clock (FCLK, 7.16 or 7.83 MHz). Without a bus clock,
+  // FCLK times the synchronous writes too, as on a Macintosh.
+  explicit Iwm(unsigned clocks = 1, IwmBusClock* bus = nullptr) : clocks_(clocks), bus_(bus) {}
+
   // The drives on /ENBL1 and /ENBL2; null for none. A machine that switches one line between drives changes the
   // connection as it does so.
   void connect(int select, IwmDrive* drive, std::uint64_t now);
@@ -61,6 +74,7 @@ public:
   [[nodiscard]] std::uint8_t phases() const { return phases_; }
   // Whether /ENBL1 or /ENBL2 is low.
   [[nodiscard]] bool enabled() const { return activity_ != Activity::kIdle; }
+  [[nodiscard]] bool fast() const { return (mode_ & kFast) != 0; } // 2 us cells
   [[nodiscard]] bool writing() const { return direction_ == Direction::kWrite; }
 
   void sync_state(emu::StateArchive& archive);
@@ -70,12 +84,12 @@ private:
   enum class Direction : std::uint8_t { kNone, kRead, kWrite };
   enum class Step : std::uint8_t {
     kIdle,
-    kReadNoEdge,    // no flux change yet in this window
-    kReadEdge,      // one has come: the window ends half a window after it
-    kWriteLoad,     // take the next byte
-    kWriteMiddle,   // the middle of a cell, where a reversal goes
-    kWriteEnd,      // its end
-    kWriteUnderrun  // no byte came in time
+    kReadNoEdge,   // no flux change yet in this window
+    kReadEdge,     // one has come: the window ends half a window after it
+    kWriteLoad,    // take the next byte
+    kWriteMiddle,  // the middle of a cell, where a reversal goes
+    kWriteEnd,     // its end
+    kWriteUnderrun // no byte came in time
   };
 
   // The state lines, by their address bits; the low four addresses' lines are the phases.
@@ -103,17 +117,20 @@ private:
   [[nodiscard]] bool synchronous() const { return (mode_ & kAsynchronous) == 0; }
   [[nodiscard]] unsigned window() const;
   [[nodiscard]] unsigned half_window() const;
+  [[nodiscard]] std::uint64_t after_half_cell(std::uint64_t time);
 
+  unsigned clocks_;
+  IwmBusClock* bus_;
   IwmDrive* drives_[2] = {nullptr, nullptr};
 
   Activity activity_ = Activity::kIdle;
   Direction direction_ = Direction::kNone;
   Step step_ = Step::kIdle;
-  std::uint64_t time_ = 0;         // how far it has run
-  std::uint64_t next_step_ = 0;    // when the step under way ends
-  std::uint64_t sync_update_ = 0;  // when the data register takes the shift register (0: not due)
-  std::uint64_t clear_due_ = 0;    // when a byte that was read clears (0: not due)
-  std::uint64_t motor_off_ = 0;    // when the off-timer runs out
+  std::uint64_t time_ = 0;        // how far it has run
+  std::uint64_t next_step_ = 0;   // when the step under way ends
+  std::uint64_t sync_update_ = 0; // when the data register takes the shift register (0: not due)
+  std::uint64_t clear_due_ = 0;   // when a byte that was read clears (0: not due)
+  std::uint64_t motor_off_ = 0;   // when the off-timer runs out
   std::uint8_t phases_ = 0;
   std::uint8_t lines_ = 0;
   std::uint8_t mode_ = 0;

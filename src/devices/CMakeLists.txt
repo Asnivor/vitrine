@@ -108,8 +108,6 @@ add_library(vitrine_devices STATIC
   storage/floppy/controllers/iwm/iwm.h
   rtc/macrtc/macrtc.cpp
   rtc/macrtc/macrtc.h
-  io/z8530mac/z8530mac.cpp
-  io/z8530mac/z8530mac.h
   sound/ay3891x/ay3891x.cpp
   sound/ay3891x/ay3891x.h
   sound/dave/dave.cpp
@@ -221,6 +219,10 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/nib/nib.h
   storage/floppy/formats/p64/p64.cpp
   storage/floppy/formats/p64/p64.h
+  storage/floppy/formats/atari8/disk_image.cpp
+  storage/floppy/formats/atari8/disk_image.h
+  storage/floppy/formats/imd/imd.cpp
+  storage/floppy/formats/imd/imd.h
   storage/floppy/formats/td0/td0_format.cpp
   storage/floppy/media/flux_disk.cpp
   storage/floppy/media/flux_disk.h
@@ -338,12 +340,8 @@ target_sources(vitrine_devices PRIVATE
   io/adb_gs/adb_gs_device.h
   io/apple_rtc/apple_rtc.cpp
   io/apple_rtc/apple_rtc.h
-  io/z8530gs/z8530gs.cpp
-  io/z8530gs/z8530gs.h
   sound/es5503/es5503.cpp
   sound/es5503/es5503.h
-  storage/floppy/controllers/iwm_gs/iwm_gs.h
-  storage/floppy/controllers/iwm_gs/iwm_gs.inl
   storage/floppy/drives/apple/apple_drives.cpp
   storage/floppy/drives/apple/apple_drives.h
   storage/floppy/drives/apple/cell_head.cpp
@@ -508,9 +506,8 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m740/tests/m740_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/adb_gs/tests/adb_gs_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/apple_rtc/tests/apple_rtc_tests.cpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/io/z8530gs/tests/z8530gs_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/es5503/tests/es5503_tests.cpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/iwm_gs/tests/iwm_gs_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/iwm/tests/iwm_disk_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/mos6525/tests/mos6525_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/via6522/tests/via6522_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/mc6821/tests/mc6821_tests.cpp

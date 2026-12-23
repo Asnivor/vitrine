@@ -92,7 +92,12 @@ void apply_speedlock_weak_synthesis(ParsedDsk& disk);
 // Back as a D40/D80, with the geometry its boot sector gives (sectors that can't be read are zero).
 [[nodiscard]] std::vector<std::uint8_t> d80_from_flux(const FluxDisk& disk);
 
-// Teledisk (.td0): plain ("TD") or with its "advanced" LZHUF compression ("td"); MFM tracks only.
+// A track from a dump that has only its sectors, with a gap between them that lets it fit a revolution: of an MFM or an
+// FM track, at 250 kbit/s or (high density) 500.
+[[nodiscard]] std::shared_ptr<const MfmTrack> build_fitting_track(const std::vector<TrackSector>& sectors, bool fm = false,
+                                                                  bool high_density = false);
+
+// Teledisk (.td0): plain ("TD") or with its "advanced" LZHUF compression ("td").
 [[nodiscard]] bool is_td0(std::span<const std::uint8_t> d);
 [[nodiscard]] FluxDisk flux_from_td0(std::span<const std::uint8_t> d);
 

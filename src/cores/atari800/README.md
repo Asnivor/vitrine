@@ -16,7 +16,6 @@ GPL-2.0-or-later for the ported code, with Vitrine modifications under GPL-3.0-o
 |---|---|
 | `atari800.cpp/.h` | Core factory, settings, model selection, controllers and services. |
 | `cartridge.cpp/.h` | Cartridge banking schemes and CAR-format cartridge identities. |
-| `disk_image.cpp/.h` | ATR/XFD/DCM/ATX disk-image handling. |
 | `keyboard.h`, `osk.cpp/.h` | Keyboard and on-screen keyboard controls. |
 | `machine.cpp/.h` | CPU/bus, memory, PIA, ANTIC/GTIA and frame wiring. |
 | `palette.cpp/.h` | GTIA/atari800 palette generation and NTSC/PAL colour choices. |

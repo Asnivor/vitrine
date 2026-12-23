@@ -28,6 +28,7 @@ struct Layout {
   std::uint64_t data = 0;         // cluster 2
   std::uint32_t clusters = 0;
   int bits = 12;
+  bool human = false; // Human68k's: a name goes on in the ten bytes DOS leaves spare
 };
 
 // The layout from a boot sector's parameters, if they make sense for a disk this size.
@@ -76,6 +77,20 @@ std::optional<Layout> from_media_byte(const Source& source) {
     std::uint64_t size;
     std::uint32_t per_cluster, fat_sectors, root_entries;
   };
+  constexpr std::uint64_t kX68000 = 77 * 2 * 8 * 1024; // its boot sector has no parameters DOS would know
+  if (const auto fat = source.bytes(1024, 3);
+      source.size() == kX68000 && fat[0] >= 0xF8 && fat[1] == 0xFF && fat[2] == 0xFF) {
+    Layout l;
+    l.sector = l.cluster = 1024;
+    l.fat = 1024;
+    l.fat_bytes = 2 * 1024;
+    l.root = l.fat + 2 * l.fat_bytes;
+    l.root_entries = 192;
+    l.data = l.root + l.root_entries * 32ull;
+    l.clusters = static_cast<std::uint32_t>((kX68000 - l.data) / l.cluster);
+    l.human = true;
+    return l;
+  }
   static constexpr std::array kKnown = {Known{0xFE, 163840, 1, 1, 64},   Known{0xFF, 327680, 2, 1, 112},
                                         Known{0xFC, 184320, 1, 2, 64},   Known{0xFD, 368640, 2, 2, 112},
                                         Known{0xF8, 368640, 2, 2, 112},  Known{0xF9, 737280, 2, 3, 112},
@@ -96,6 +111,43 @@ std::optional<Layout> from_media_byte(const Source& source) {
     }
   }
   return std::nullopt;
+}
+
+// A Human68k name: eight letters, ten more, and the extension. Its kana are given as they are; a character of two bytes
+// by its number, "{834F}".
+std::string human_name(std::span<const std::uint8_t> e) {
+  std::vector<std::uint8_t> bytes(e.begin(), e.begin() + 8);
+  if (e[12] != 0) {
+    bytes.insert(bytes.end(), e.begin() + 12, e.begin() + 22);
+    bytes.erase(std::ranges::find(bytes, 0), bytes.end());
+  }
+  const auto trim = [&] {
+    while (!bytes.empty() && bytes.back() == ' ') {
+      bytes.pop_back();
+    }
+  };
+  trim();
+  if (e[8] != ' ' || e[9] != ' ' || e[10] != ' ') {
+    bytes.push_back('.');
+    bytes.insert(bytes.end(), e.begin() + 8, e.begin() + 11);
+    trim();
+  }
+  std::string s;
+  for (std::size_t i = 0; i < bytes.size(); ++i) {
+    const auto c = bytes[i];
+    if (c >= 0x20 && c < 0x7F) {
+      s += static_cast<char>(c);
+    } else if (c > 0xA0 && c < 0xE0) {
+      const unsigned kana = 0xFF61 + (c - 0xA1u);
+      s += {static_cast<char>(0xE0 | kana >> 12), static_cast<char>(0x80 | (kana >> 6 & 0x3F)),
+            static_cast<char>(0x80 | (kana & 0x3F))};
+    } else if (c >= 0x80 && i + 1 < bytes.size()) {
+      s += std::format("{{{:02X}{:02X}}}", c, bytes[++i]);
+    } else {
+      s += std::format("{{{:02X}}}", c);
+    }
+  }
+  return s;
 }
 
 std::string short_name(std::span<const std::uint8_t> e) {
@@ -154,7 +206,9 @@ class Fat : public FilingSystem {
 public:
   Fat(std::shared_ptr<const Source> source, const Layout& layout) : source_(std::move(source)), l_(layout) {}
 
-  [[nodiscard]] std::string name() const override { return std::format("FAT{}", l_.bits); }
+  [[nodiscard]] std::string name() const override {
+    return l_.human ? "FAT12 (Human68k)" : std::format("FAT{}", l_.bits);
+  }
 
   // The FAT must begin as one and the root folder hold only entries DOS makes.
   [[nodiscard]] bool plausible() const {
@@ -211,7 +265,7 @@ public:
         return; // the disk's name; "." and ".."
       }
       FileEntry f;
-      f.name = long_name.empty() ? short_name(e) : long_name;
+      f.name = l_.human ? human_name(e) : long_name.empty() ? short_name(e) : long_name;
       f.folder = (e[11] & 0x10) != 0;
       f.size = f.folder ? 0 : le32(e, 28);
       f.where = first_cluster(e);
@@ -303,7 +357,8 @@ public:
       disk.write(*source_, slot.places[at], std::array<std::uint8_t, 1>{0xE5});
     }
     disk.write(*source_, slot.places[slot.own], name);
-    disk.write(*source_, slot.places[slot.own] + 12, std::array<std::uint8_t, 1>{0}); // not in small letters
+    // not in small letters; nor with the rest of a Human68k name
+    disk.write(*source_, slot.places[slot.own] + 12, std::vector<std::uint8_t>(l_.human ? 10 : 1));
     return shown(name);
   }
 
@@ -460,7 +515,7 @@ private:
       }
       // the same start and size, and the same name, long or short
       const bool own = (e[11] & 0x08) == 0 && e[0] != '.' && first_cluster(e) == file.where &&
-                       (file.folder || le32(e, 28) == file.size) && (first_long || short_name(e) == file.name);
+                       (file.folder || le32(e, 28) == file.size) && (first_long || (l_.human ? human_name(e) : short_name(e)) == file.name);
       if (own) {
         slot.own = i;
         slot.first_long = first_long.value_or(i);

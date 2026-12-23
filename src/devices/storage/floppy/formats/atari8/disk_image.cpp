@@ -3,14 +3,14 @@
 // Derived from: Altirra src/ATIO/source/diskimage.cpp (the DCM decoder and the ATX layout), GPL-2.0-or-later,
 //   Copyright (C) 2008-2016 Avery Lee
 
-#include "cores/atari800/disk_image.h"
+#include "devices/storage/floppy/formats/atari8/disk_image.h"
 
 #include <algorithm>
 #include <array>
 #include <cctype>
 #include <stdexcept>
 
-namespace vitrine::cores::atari800 {
+namespace vitrine::devices::atari8 {
 
 namespace {
 
@@ -484,4 +484,4 @@ emu::DiskInfo::Report disk_report(const DiskImage& disk, const std::string& name
   return r;
 }
 
-}  // namespace vitrine::cores::atari800
+}  // namespace vitrine::devices::atari8

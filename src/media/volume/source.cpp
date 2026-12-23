@@ -4,6 +4,7 @@
 #include "media/volume/source.h"
 
 #include "devices/storage/floppy/media/flux_disk.h"
+#include "devices/storage/floppy/media/fm_format.h"
 #include "devices/storage/floppy/media/mfm_format.h"
 
 #include <algorithm>
@@ -142,6 +143,11 @@ FluxImage flat_image(const devices::FluxDisk& disk) {
         continue;
       }
       auto sectors = devices::mfm_format::decode_sectors(*track, rng);
+      if (sectors.empty()) { // single density
+        for (auto& found : devices::fm_format::decode_sector_locations(*track, rng)) {
+          sectors.push_back(std::move(found.sector));
+        }
+      }
       std::erase_if(sectors, [](const auto& x) { return !x.id_crc_ok; });
       if (sectors.empty()) {
         continue;

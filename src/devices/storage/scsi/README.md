@@ -6,5 +6,5 @@
 |---|---|
 | `controllers/mb89352/` | Fujitsu MB89352 SCSI protocol controller (the X68000 SUPER and XVI) |
 | `disk/` | A SCSI hard disk as a bus target |
-| `bus_disk/` | A SCSI-1 hard disk at the level of the bus's lines (the Macintosh's; to be joined with `disk/`) |
+| `bus_disk/` | A SCSI-1 hard disk at the level of the bus's lines (the Macintosh's) |
 | `ncr5380/` | NCR 5380 controller |

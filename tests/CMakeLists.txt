@@ -39,6 +39,8 @@ add_executable(vitrine_tests
   unit/host/startup_screen_tests.cpp
   unit/host/beam_tests.cpp
   unit/host/shelf_tests.cpp
+  unit/media/adfs_tests.cpp
+  unit/media/cartridge_tests.cpp
   unit/media/media_tests.cpp
   unit/host/timeline_tests.cpp
   unit/host/debugger_tests.cpp
@@ -94,6 +96,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/zx81/tests/zx81_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zx81/tests/lambda8300_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/d88/tests/d88_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/imd/tests/imd_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/tests/x68000_format_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/z80dma/tests/z80dma_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/sound/sp0256/tests/sp0256_tests.cpp
@@ -187,7 +190,6 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/video/v9938/tests/v9938_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/rtc/rp5c01/tests/rp5c01_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/rtc/macrtc/tests/macrtc_tests.cpp
-  ${PROJECT_SOURCE_DIR}/src/devices/io/z8530mac/tests/z8530mac_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/adb/tests/adb_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/scsi/ncr5380/tests/ncr5380_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/mac/tests/mac_disk_tests.cpp

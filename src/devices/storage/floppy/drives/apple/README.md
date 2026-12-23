@@ -17,4 +17,4 @@ addresses. The rest is new.
 
 **Left out:** the SuperDrive (1.44 MB MFM) and the 400K drive's external speed control.
 
-**Tests:** `controllers/iwm_gs/tests`.
+**Tests:** `controllers/iwm/tests/iwm_disk_tests.cpp`.

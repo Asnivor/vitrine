@@ -43,7 +43,7 @@ public:
   [[nodiscard]] std::uint64_t steps_taken() const { return steps_taken_; }
 
   // ---- IwmDrive ----
-  std::uint64_t next_flux(std::uint64_t time) override;
+  std::uint64_t next_flux(std::uint64_t time, std::uint64_t limit) override;
   void begin_write(std::uint64_t time) override;
   void write_cell(std::uint64_t time, bool flux) override;
   void end_write(std::uint64_t time) override;

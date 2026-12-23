@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "cores/atari800/disk_image.h"
+#include "devices/storage/floppy/formats/atari8/disk_image.h"
 #include "emu/state_archive.h"
 
 #include <array>
@@ -14,6 +14,10 @@
 #include <vector>
 
 namespace vitrine::cores::atari800 {
+
+using devices::atari8::DiskImage;
+using devices::atari8::DiskSector;
+using devices::atari8::DiskTrack;
 
 // The drive a disk is in (docs/atari800.md, Disks): the 810 (single density, its own byte and step timing) or the
 // 1050 (enhanced density as well, slower steps).

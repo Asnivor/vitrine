@@ -5,11 +5,14 @@
 
 #include "devices/storage/floppy/controllers/iwm/iwm.h"
 
+#include <algorithm>
+
 namespace vitrine::devices {
 namespace {
-constexpr std::uint64_t kMotorOffClocks = 8388608;  // 2^23: about a second
-constexpr unsigned kDataClearClocks = 14;           // a byte read stays this long (asynchronous mode)
+constexpr std::uint64_t kMotorOffClocks = 8388608; // 2^23: about a second
+constexpr unsigned kDataClearClocks = 14;          // a byte read stays this long (asynchronous mode)
 constexpr unsigned kWriteLoadClocks = 7;
+constexpr std::uint64_t kNotDue = ~std::uint64_t{0};
 constexpr int kLineAddresses = 8;
 constexpr int kCellsPerByte = 8;
 constexpr std::uint8_t kStatusEnabled = 0x20;
@@ -53,19 +56,27 @@ void Iwm::reset(std::uint64_t now) {
 }
 
 // The state machine's timing (IWM specification, "Mode register"): the window in which a flux change makes a one, and
-// half of it, in FCLK.
+// half of it.
 unsigned Iwm::window() const {
   if ((mode_ & kEightMegahertz) != 0) {
-    return (mode_ & kFast) != 0 ? 16 : 36;
+    return (fast() ? 16 : 36) * clocks_;
   }
-  return (mode_ & kFast) != 0 ? 14 : 28;
+  return (fast() ? 14 : 28) * clocks_;
 }
 
 unsigned Iwm::half_window() const {
   if ((mode_ & kEightMegahertz) != 0) {
-    return (mode_ & kFast) != 0 ? 8 : 16;
+    return (fast() ? 8 : 16) * clocks_;
   }
-  return (mode_ & kFast) != 0 ? 7 : 14;
+  return (fast() ? 7 : 14) * clocks_;
+}
+
+// The end of the half cell that starts at `time`, when writing.
+std::uint64_t Iwm::after_half_cell(std::uint64_t time) {
+  if (synchronous() && bus_ != nullptr) {
+    return bus_->after(time, fast() ? 2 : 4);
+  }
+  return time + half_window();
 }
 
 std::uint8_t Iwm::selected_register(bool sense) const {
@@ -83,7 +94,7 @@ std::uint8_t Iwm::selected_register(bool sense) const {
 
 std::uint8_t Iwm::read(int address, std::uint64_t now) {
   access(address, 0, now);
-  bool sense = true;  // pulled up when no drive answers
+  bool sense = true; // pulled up when no drive answers
   if ((lines_ & (kQ6 | kQ7)) == kQ6 && selected() != nullptr) {
     sense = selected()->sense(now);
   }
@@ -138,7 +149,7 @@ void Iwm::access(int address, std::uint8_t value, std::uint64_t now) {
   }
   // A byte that has been read goes away, so that the program can tell the next from it.
   if (enabled() && (lines_ & kQ7) == 0 && !synchronous() && (data_ & 0x80) != 0) {
-    clear_due_ = time_ + kDataClearClocks;
+    clear_due_ = time_ + std::uint64_t{kDataClearClocks} * clocks_;
   }
   if ((lines_ & (kQ6 | kQ7)) == (kQ6 | kQ7) && on) {
     if (enabled()) {
@@ -188,7 +199,7 @@ void Iwm::update_lines(std::uint64_t now) {
       stop(now);
     } else {
       activity_ = Activity::kDelay;
-      motor_off_ = now + kMotorOffClocks;
+      motor_off_ = now + kMotorOffClocks * clocks_;
     }
   }
 }
@@ -212,6 +223,12 @@ void Iwm::stop(std::uint64_t now) {
 }
 
 void Iwm::sync(std::uint64_t now) {
+  if (activity_ == Activity::kDelay && now >= motor_off_) {
+    const std::uint64_t off = motor_off_;
+    motor_off_ = kNotDue;
+    sync(off);
+    stop(off);
+  }
   if (enabled() && now > time_) {
     if (direction_ == Direction::kRead) {
       run_read(now);
@@ -220,9 +237,6 @@ void Iwm::sync(std::uint64_t now) {
     }
   }
   time_ = now;
-  if (activity_ == Activity::kDelay && now >= motor_off_) {
-    stop(now);
-  }
 }
 
 void Iwm::run_read(std::uint64_t now) {
@@ -230,7 +244,7 @@ void Iwm::run_read(std::uint64_t now) {
   std::uint64_t flux = 0;
   while (now > time_) {
     if (flux <= time_) {
-      flux = drive != nullptr ? drive->next_flux(time_ + 1) : IwmDrive::kNever;
+      flux = drive != nullptr ? drive->next_flux(time_ + 1, now) : IwmDrive::kNever;
     }
     if (now < next_step_) {
       time_ = now;
@@ -248,7 +262,7 @@ void Iwm::run_read(std::uint64_t now) {
     }
     const std::uint64_t end = next_step_ + (step_ == Step::kReadNoEdge ? window() : half_window());
     if (step_ == Step::kReadNoEdge && end >= flux && now >= flux) {
-      time_ = next_step_ = flux;
+      time_ = next_step_ = std::max(flux, next_step_);
       step_ = Step::kReadEdge;
       continue;
     }
@@ -267,7 +281,7 @@ void Iwm::run_read(std::uint64_t now) {
         data_ = read_shift_;
         sync_update_ = 0;
       } else if (read_shift_ >= 0x02) {
-        sync_update_ = time_ + ((mode_ & kFast) != 0 ? 4 : 8);
+        sync_update_ = time_ + std::uint64_t{fast() ? 4u : 8u} * clocks_;
       }
     } else if (read_shift_ >= 0x80) {
       data_ = read_shift_;
@@ -304,10 +318,10 @@ void Iwm::run_write(std::uint64_t now) {
       if (synchronous()) {
         write_shift_ = data_;
         step_ = Step::kWriteMiddle;
-        next_step_ = time_ + half_window();
+        next_step_ = after_half_cell(time_);
       } else {
         step_ = Step::kWriteLoad;
-        next_step_ = time_ + kWriteLoadClocks;
+        next_step_ = time_ + std::uint64_t{kWriteLoadClocks} * clocks_;
       }
       break;
     case Step::kWriteLoad:
@@ -321,7 +335,7 @@ void Iwm::run_write(std::uint64_t now) {
         write_bits_ = kCellsPerByte;
         step_ = Step::kWriteMiddle;
         handshake_ |= kBufferEmpty;
-        next_step_ = time_ + half_window() - kWriteLoadClocks;
+        next_step_ = time_ + half_window() - std::uint64_t{kWriteLoadClocks} * clocks_;
       }
       break;
     case Step::kWriteMiddle:
@@ -330,16 +344,16 @@ void Iwm::run_write(std::uint64_t now) {
       }
       write_shift_ = static_cast<std::uint8_t>(write_shift_ << 1);
       step_ = Step::kWriteEnd;
-      next_step_ = time_ + half_window();
+      next_step_ = after_half_cell(time_);
       break;
     case Step::kWriteEnd:
       step_ = Step::kWriteMiddle;
-      next_step_ = time_ + half_window();
+      next_step_ = after_half_cell(time_);
       if (!synchronous()) {
         --write_bits_;
         if (write_bits_ == 0) {
           step_ = Step::kWriteLoad;
-          next_step_ = time_ + kWriteLoadClocks;
+          next_step_ = time_ + std::uint64_t{kWriteLoadClocks} * clocks_;
         }
       }
       break;
@@ -351,7 +365,7 @@ void Iwm::run_write(std::uint64_t now) {
 }
 
 void Iwm::sync_state(emu::StateArchive& archive) {
-  archive.section("Iwm", 1, [&] {
+  archive.section("Iwm", 2, [&] {
     archive.sync("Activity", activity_);
     archive.sync("Direction", direction_);
     archive.sync("Step", step_);

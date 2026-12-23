@@ -26,6 +26,7 @@
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/imd/imd.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "devices/video/tms9918/tms9918.h"
@@ -980,8 +981,7 @@ private:
     if (disk_slot(slot)) {
       devices::FluxDisk flux;
       try {
-        const bool imd = image.size() >= 4 && std::string_view(reinterpret_cast<const char*>(image.data()), 4) == "IMD ";
-        flux = svi::load_svi_disk(imd ? svi::svi_dsk_from_imd(image) : std::span<const std::uint8_t>(image));
+        flux = svi::load_svi_disk(devices::is_imd(image) ? svi::svi_dsk_from_imd(image) : std::span<const std::uint8_t>(image));
       } catch (const devices::DiskFormatError& e) {
         throw std::runtime_error(e.what());
       }

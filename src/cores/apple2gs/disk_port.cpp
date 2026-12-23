@@ -52,20 +52,21 @@ bool DiskPort::take_ejected(int drive) {
   return was;
 }
 
-bool DiskPort::iwm_next_flux(std::uint64_t from, std::uint64_t to, std::uint64_t& at) {
+std::uint64_t DiskPort::next_flux(std::uint64_t time, std::uint64_t limit) {
+  const std::uint64_t from = time - 1; // the drives look from after it
+  std::uint64_t at = 0;
+  bool found = false;
   if (auto* drive = current_35()) {
-    return drive->next_flux(from, to, at);
+    found = drive->next_flux(from, limit, at);
+  } else if (!selects_35() && hard_disks_.selected()) {
+    found = hard_disks_.next_flux(from, limit, iwm_.fast() ? 28 : 56, at);
+  } else if (auto* drive525 = current_525()) {
+    found = drive525->next_flux(from, limit, at);
   }
-  if (!selects_35() && hard_disks_.selected()) {
-    return hard_disks_.next_flux(from, to, iwm_.fast() ? 28 : 56, at);
-  }
-  if (auto* drive = current_525()) {
-    return drive->next_flux(from, to, at);
-  }
-  return false;
+  return found ? at : devices::IwmDrive::kNever;
 }
 
-void DiskPort::iwm_write_bit(std::uint64_t time, bool transition) {
+void DiskPort::write_cell(std::uint64_t time, bool transition) {
   if (auto* drive = current_35()) {
     drive->write_bit(time, transition);
   } else if (!selects_35() && hard_disks_.selected()) {
@@ -75,7 +76,7 @@ void DiskPort::iwm_write_bit(std::uint64_t time, bool transition) {
   }
 }
 
-void DiskPort::iwm_write_end(std::uint64_t /*time*/) {
+void DiskPort::end_write() {
   for (auto& drive : drives525_) {
     drive.end_write();
   }
@@ -84,7 +85,7 @@ void DiskPort::iwm_write_end(std::uint64_t /*time*/) {
   }
 }
 
-bool DiskPort::iwm_sense(std::uint64_t time) {
+bool DiskPort::sense(std::uint64_t time) {
   if (auto* drive = current_35()) {
     return drive->sense(time);
   }
@@ -97,7 +98,10 @@ bool DiskPort::iwm_sense(std::uint64_t time) {
   return true; // pulled up
 }
 
-void DiskPort::iwm_phases(std::uint8_t phases, std::uint64_t time) {
+void DiskPort::set_phases(std::uint8_t phases, std::uint64_t time) {
+  if (phases == phases_) { // both connectors have the lines
+    return;
+  }
   phases_ = phases;
   if (auto* drive = current_35()) {
     if (drive->set_phases(phases, time)) {
@@ -108,7 +112,7 @@ void DiskPort::iwm_phases(std::uint8_t phases, std::uint64_t time) {
   route(time);
 }
 
-void DiskPort::iwm_enable(int drive, std::uint64_t time) {
+void DiskPort::enable(int drive, std::uint64_t time) {
   drive_ = drive;
   route(time);
 }

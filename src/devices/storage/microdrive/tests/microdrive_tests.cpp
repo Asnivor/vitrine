@@ -188,3 +188,22 @@ TEST_CASE("Microdrive: checksums left behind by PC tools are put right, others a
   damaged[5 * kSector + 564] ^= 0x40;
   CHECK(MicrodriveTape(damaged).image() == damaged);
 }
+
+TEST_CASE("Microdrive: a sector that was never formatted doesn't take the place of the one before it",
+          "[ql][microdrive]") {
+  // Real cartridges' images have them: syncs, and a header and a block of zeros. The last good sector was overwritten
+  // by the empty block when the tape was written back.
+  auto image = qlay(200);
+  const auto good = std::vector(image.begin() + 99 * kSector, image.begin() + 100 * kSector);
+  for (std::size_t i = 100; i < 104; ++i) {
+    auto* s = image.data() + i * kSector;
+    std::fill_n(s, 566, std::uint8_t{0});
+    for (const int sync : {10, 38, 50}) {
+      s[sync] = s[sync + 1] = 0xff;
+    }
+  }
+  const auto back = MicrodriveTape(image).image();
+  CHECK(std::equal(good.begin(), good.end(), back.begin() + 99 * kSector));
+  // the next good one follows
+  CHECK(std::equal(image.begin() + 104 * kSector, image.begin() + 105 * kSector, back.begin() + 100 * kSector));
+}

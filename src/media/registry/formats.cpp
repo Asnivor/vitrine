@@ -11,6 +11,7 @@
 #include "devices/storage/floppy/formats/jvc_vdk/jvc_vdk.h"
 #include "devices/storage/floppy/formats/oric/oric_formats.h"
 #include "devices/storage/floppy/formats/p64/p64.h"
+#include "devices/storage/floppy/formats/x68000/x68000_formats.h"
 #include "devices/storage/floppy/media/gcr_disk.h"
 #include "devices/storage/tape/formats/oric_tap/oric_tap.h"
 #include "devices/storage/tape/formats/tape_formats.h"
@@ -87,6 +88,11 @@ const auto kFormats = std::to_array<Format>({
              return starts(d, "IMD ") ? kSignature : kNo; }, kHeader},
     Format{"woz", "WOZ", Kind::Disk, "woz", "apple2", [](Data d, std::uint64_t) {
              return starts(d, "WOZ1") || starts(d, "WOZ2") ? kSignature : kNo; }, kHeader},
+    Format{"dim", "DIM (DIFC.X)", Kind::Disk, "dim", "x68000", probe<devices::is_dim>, kHeader},
+    Format{"nib", "NIB (Apple II)", Kind::Disk, "nib", "apple2", sized<232960>, kBySize},
+    Format{"dcm", "DCM (a compressed ATR)", Kind::Disk, "dcm", "atari800", [](Data d, std::uint64_t) {
+             return d.size() > 5 && (d[0] == 0xF9 || d[0] == 0xFA) && (d[1] & 0x1F) == 1 ? kContents : kNo; },
+           "it starts as a DCM does"},
     Format{"dc42", "DiskCopy 4.2", Kind::Disk, "image img dc42 dsk", "mac apple2gs", [](Data d, std::uint64_t size) {
              const auto long_at = [&](std::size_t at) {
                return static_cast<std::uint64_t>(d[at]) << 24 | static_cast<std::uint64_t>(d[at + 1]) << 16 |
@@ -115,9 +121,16 @@ const auto kFormats = std::to_array<Format>({
     Format{"dsd", "DSD (Acorn DFS)", Kind::Disk, "dsd", "bbcmicro electron", sized<204800, 409600>, kBySize},
     Format{"adfs", "ADFS", Kind::Disk, "adf adl ads adm", "bbcmicro electron archimedes",
            sized<163840, 327680, 655360, 819200, 1638400>, kBySize},
-    Format{"sectors", "sectors", Kind::Disk, "dsk img ima st di1 di2 360 720 144 vfd flp do po xfd jvc", "",
+    Format{"sectors", "sectors", Kind::Disk, "dsk img ima st di1 di2 360 720 144 vfd flp do po xfd jvc xdf hdm 2hd", "",
            sized<143360, 163840, 184320, 327680, 368640, 409600, 655360, 737280, 819200, 829440, 839680, 1228800, 1261568,
                  1310720, 1474560, 2949120>, kBySize},
+    // ---- microdrive cartridges
+    Format{"mdv", "MDV (QL microdrive)", Kind::Disk, "mdv mdi mdump", "ql", [](Data d, std::uint64_t size) {
+             return starts(d, "Mdv") && starts(d, "Dump", 4) ? kSignature
+                    : size == 174930 || size == 136170      ? kSize
+                                                             : kNo; }, "its size or its header fits"},
+    Format{"mdr", "MDR (ZX Microdrive)", Kind::Disk, "mdr", "zxspectrum", [](Data /*d*/, std::uint64_t size) {
+             return size >= 543 * 10 && size <= 543 * 254 + 1 && size % 543 <= 1 ? kSize : kNo; }, "its size fits"},
     // ---- hard disks
     Format{"rdb", "hard disk (Amiga partitions)", Kind::HardDisk, "hdf hda img", "amiga", [](Data d, std::uint64_t) {
              for (std::size_t at = 0; at < 16 * 512; at += 512) {

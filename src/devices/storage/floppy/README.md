@@ -9,7 +9,6 @@ Floppy disks as the drive head sees them, the drives, and the controllers of the
 | `media/fm_format.*` | FM (single density) on the same 2 µs cells: each bit a clock cell and a data cell, the marks' missing clocks (&C7), building and decoding tracks (the BBC's DFS discs) | new |
 | `drives/` | `FloppyDrive` and profiles: EME-150/156 (the 3" drives), a 3.5" drive, a 5.25" drive (the BBC's) | ported from the author's C# |
 | `drives/apple/` | Apple's 5.25" and 800K 3.5" drives, and the turning track of flux cells they read | the 3.5" drive's registers from MAME (BSD-3): its README |
-| `controllers/iwm_gs/` | Apple's IWM (the Apple IIGS) | MAME `iwm.cpp` (BSD-3): its README |
 | `controllers/upd765/` | the uPD765A | ported from the author's C# |
 | `controllers/wd1793/` | the WD1793 | ported from the author's C# |
 | `controllers/i8271/` | the Intel 8271 (the BBC Model B's), from its decapped microcode | beebjit (Chris Evans), GPL-3.0: its README |

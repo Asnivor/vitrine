@@ -19,7 +19,7 @@ constexpr int kQ6High = 13;
 constexpr int kQ7Low = 14;
 constexpr int kQ7High = 15;
 
-constexpr std::uint8_t kMacMode = 0x1f;  // 8 MHz, fast, no timer, asynchronous, latched
+constexpr std::uint8_t kMacMode = 0x1f; // 8 MHz, fast, no timer, asynchronous, latched
 constexpr unsigned kCell = 16;
 
 // A drive with a list of flux changes, that remembers what is asked of it.
@@ -40,7 +40,7 @@ public:
       }
     }
   }
-  std::uint64_t next_flux(std::uint64_t time) override {
+  std::uint64_t next_flux(std::uint64_t time, std::uint64_t) override {
     for (const std::uint64_t change : flux) {
       if (change >= time) {
         return change;
@@ -152,7 +152,7 @@ TEST_CASE("IWM: bytes are framed by their top bit, and each is read once", "[iwm
 }
 
 TEST_CASE("IWM: a cell a tenth too long or too short still reads", "[iwm]") {
-  for (const int cell : {144, 160, 176}) {  // tenths of a clock
+  for (const int cell : {144, 160, 176}) { // tenths of a clock
     Bench bench;
     bench.iwm.read(kMotorOn, bench.now);
     const std::uint64_t start = bench.now + 200;
@@ -180,7 +180,7 @@ TEST_CASE("IWM: bytes written come out a cell at a time, and running dry ends th
   const std::vector<std::uint8_t> bytes = {0xd5, 0xaa, 0xad};
   bench.iwm.read(kMotorOn, bench.now);
   bench.iwm.read(kQ6High, bench.now);
-  bench.iwm.write(kQ7High, bytes[0], bench.now);  // the first byte, and into write mode
+  bench.iwm.write(kQ7High, bytes[0], bench.now); // the first byte, and into write mode
   CHECK(bench.drive.gate);
   for (std::size_t i = 1; i < bytes.size(); ++i) {
     // the handshake: bit 7 when the buffer can take another
@@ -194,7 +194,7 @@ TEST_CASE("IWM: bytes written come out a cell at a time, and running dry ends th
     bench.iwm.write(kQ6High, bytes[i], bench.now);
   }
   bench.now += 1000;
-  CHECK((bench.iwm.read(kQ6Low, bench.now) & 0x40) == 0);  // it ran dry
+  CHECK((bench.iwm.read(kQ6Low, bench.now) & 0x40) == 0); // it ran dry
   CHECK_FALSE(bench.drive.gate);
   REQUIRE(bench.drive.written.size() == bytes.size() * 8);
   for (std::size_t bit = 0; bit < bench.drive.written.size(); ++bit) {

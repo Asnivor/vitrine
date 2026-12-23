@@ -12,7 +12,7 @@
 #include "cores/mac/storage.h"
 #include "devices/io/adb/adb_transceiver.h"
 #include "devices/io/via6522/via6522.h"
-#include "devices/io/z8530mac/z8530mac.h"
+#include "devices/io/z8530/z8530.h"
 #include "devices/rtc/macrtc/macrtc.h"
 
 #include <algorithm>
@@ -433,7 +433,7 @@ public:
       if ((lanes & 2) == 0) {
         return 0xffff;
       }
-      const int channel = (address & 2) != 0 ? devices::Z8530Mac::kA : devices::Z8530Mac::kB;
+      const int channel = (address & 2) != 0 ? devices::Z8530::kChannelA : devices::Z8530::kChannelB;
       const std::uint8_t value =
           (address & 4) != 0 ? scc_.read_data(channel, time()) : scc_.read_control(channel, time());
       update_interrupts();
@@ -487,7 +487,7 @@ public:
       if ((lanes & 1) == 0) {
         return;
       }
-      const int channel = (address & 2) != 0 ? devices::Z8530Mac::kA : devices::Z8530Mac::kB;
+      const int channel = (address & 2) != 0 ? devices::Z8530::kChannelA : devices::Z8530::kChannelB;
       if ((address & 4) != 0) {
         scc_.write_data(channel, static_cast<std::uint8_t>(value), time());
       } else {
@@ -609,7 +609,7 @@ public:
     int level = 0;
     if (nmi_) {
       level = 4;
-    } else if (scc_.interrupt()) {
+    } else if (scc_.irq()) {
       level = 2;
     } else if (via_.irq() || (model_ == Model::kSe && !scsi_masked_ && storage_.scsi().interrupt())) {
       level = 1;
@@ -757,7 +757,7 @@ public:
       // up the screen is the wheel's forward turn
       const bool same = axis == 0 ? forward : !forward;
       mouse_quadrature_[static_cast<std::size_t>(axis)] = (last == same) ? 1 : 0;
-      scc_.set_dcd(axis == 0 ? devices::Z8530Mac::kA : devices::Z8530Mac::kB, !last, line_start_);
+      scc_.set_dcd(axis == 0 ? devices::Z8530::kChannelA : devices::Z8530::kChannelB, !last, line_start_);
       mouse_edge_[static_cast<std::size_t>(axis)] = last ? 0 : 1;
     }
     update_interrupts();
@@ -1018,7 +1018,7 @@ private:
   devices::AdbMouse adb_mouse_;
   devices::AdbTransceiver adb_;
   bool scsi_masked_ = true;
-  devices::Z8530Mac scc_{kClock, kSccClock, kSccClock};
+  devices::Z8530 scc_{{kClock, 1, kSccClock, kSccClock}};
   Storage storage_;
   devices::MacRtc rtc_;
   std::string rtc_start_;

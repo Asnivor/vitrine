@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-#include "devices/storage/floppy/controllers/iwm_gs/iwm_gs.h"
+#include "devices/storage/floppy/controllers/iwm/iwm.h"
 #include "devices/storage/floppy/drives/apple/apple_drives.h"
 #include "devices/storage/floppy/formats/apple/apple_disk.h"
 
@@ -16,14 +16,14 @@ using devices::apple_disk::Medium;
 namespace {
 
 // The IWM with one drive of each size, and a processor that polls it.
-struct Board {
+struct Board final : devices::IwmDrive, devices::IwmBusClock {
   std::vector<std::uint8_t> sectors35 = std::vector<std::uint8_t>(819'200);
   std::vector<std::uint8_t> sectors525 = std::vector<std::uint8_t>(143'360);
   Image image35, image525;
   devices::AppleDrive35 drive35;
   devices::AppleDrive525 drive525;
-  devices::IwmGs<Board> iwm{*this};
-  bool small = false; // the 3.5" drive is selected
+  devices::Iwm iwm{2, this}; // times are in half clocks of FCLK
+  bool small = false;        // the 3.5" drive is selected
   std::uint64_t now = 1000;
 
   explicit Board(bool use_small) : small(use_small) {
@@ -37,28 +37,31 @@ struct Board {
     image525 = Image::load(sectors525, "po");
     drive35.set_image(&image35, now);
     drive525.set_image(&image525, now);
+    iwm.connect(0, this, now);
     iwm.reset(now);
   }
 
-  bool iwm_next_flux(std::uint64_t from, std::uint64_t to, std::uint64_t& at) {
-    return small ? drive35.next_flux(from, to, at) : drive525.next_flux(from, to, at);
+  std::uint64_t next_flux(std::uint64_t time, std::uint64_t limit) override {
+    std::uint64_t at = 0;
+    const bool found = small ? drive35.next_flux(time - 1, limit, at) : drive525.next_flux(time - 1, limit, at);
+    return found ? at : kNever;
   }
-  void iwm_write_bit(std::uint64_t time, bool transition) {
-    small ? drive35.write_bit(time, transition) : drive525.write_bit(time, transition);
+  void begin_write(std::uint64_t) override {}
+  void write_cell(std::uint64_t time, bool flux) override {
+    small ? drive35.write_bit(time, flux) : drive525.write_bit(time, flux);
   }
-  void iwm_write_end(std::uint64_t) { small ? drive35.end_write() : drive525.end_write(); }
-  bool iwm_sense(std::uint64_t time) { return small ? drive35.sense(time) : drive525.write_protected(); }
-  void iwm_phases(std::uint8_t phases, std::uint64_t time) {
+  void end_write(std::uint64_t) override { small ? drive35.end_write() : drive525.end_write(); }
+  bool sense(std::uint64_t time) override { return small ? drive35.sense(time) : drive525.write_protected(); }
+  void set_phases(std::uint64_t time, std::uint8_t phases) override {
     if (small) {
       drive35.set_phases(phases, time);
     } else {
       drive525.set_phases(phases);
     }
   }
-  void iwm_enable(int drive, std::uint64_t time) { drive525.set_enabled(drive == 1 && !small, time); }
+  void set_enabled(std::uint64_t time, bool enabled) override { drive525.set_enabled(enabled && !small, time); }
   // A steady Q3 at a seventh of the clock.
-  std::uint64_t iwm_q3_count(std::uint64_t time) { return time / 7; }
-  std::uint64_t iwm_q3_time(std::uint64_t count) { return count * 7; }
+  std::uint64_t after(std::uint64_t time, unsigned count) override { return (time / 7 + count) * 7; }
 
   std::uint8_t read(int address, int clocks = 28) {
     now += static_cast<std::uint64_t>(clocks);

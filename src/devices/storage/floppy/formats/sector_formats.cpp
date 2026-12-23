@@ -11,6 +11,8 @@
 #include "devices/storage/floppy/formats/flux/flux_tools.h"
 
 #include "devices/storage/floppy/formats/d88/d88.h"
+#include "devices/storage/floppy/formats/imd/imd.h"
+#include "devices/storage/floppy/media/fm_format.h"
 
 #include <algorithm>
 #include <cctype>
@@ -479,8 +481,25 @@ FluxDisk flux_from_fdi(std::span<const std::uint8_t> d) {
 
 bool is_known_disk_image(std::span<const std::uint8_t> d) {
   return d.size() >= 8 && (is_ipf(d) || is_ct_raw(d) || is_hfe(d) || is_hfe_v3(d) || is_scp(d) || is_udi(d) || is_fdi(d) ||
-                           is_cpc_dsk(d) || is_td0(d) || is_d88(d) || is_flux_stream_set(d) || is_scl(d) || is_trd(d) ||
+                           is_cpc_dsk(d) || is_td0(d) || is_imd(d) || is_d88(d) || is_flux_stream_set(d) || is_scl(d) || is_trd(d) ||
                            is_sorcerer_disk(d));
+}
+
+std::shared_ptr<const MfmTrack> build_fitting_track(const std::vector<TrackSector>& sectors, bool fm,
+                                                    bool high_density) {
+  if (sectors.empty()) {
+    return fm ? fm_format::build_standard_track(sectors) : mfm_format::build_standard_track(sectors);
+  }
+  int used = 0;
+  for (const auto& s : sectors) {
+    used += (s.data_size_override > 0 ? s.data_size_override : s.size_bytes()) + (fm ? 33 : 62);
+  }
+  const int count = static_cast<int>(sectors.size());
+  if (fm) { // a revolution's bytes, less what comes before the first sector
+    return fm_format::build_standard_track(sectors, std::clamp(((high_density ? 5208 : 3125) - 16 - used) / count, 1, 21));
+  }
+  return mfm_format::build_standard_track(sectors,
+                                          std::clamp(((high_density ? 10416 : 6250) - 146 - used) / count, 1, 78));
 }
 
 FluxDisk load_disk_image(std::span<const std::uint8_t> d, const DiskGeometry* raw_fallback) {
@@ -513,6 +532,9 @@ FluxDisk load_disk_image(std::span<const std::uint8_t> d, const DiskGeometry* ra
   }
   if (is_td0(d)) {
     return flux_from_td0(d);
+  }
+  if (is_imd(d)) {
+    return flux_from_imd(d);
   }
   if (is_flux_stream_set(d)) {
     return flux_from_stream_set(d);

@@ -272,10 +272,6 @@ std::vector<std::uint8_t> unpack_sector(std::span<const std::uint8_t> d, std::si
   return out;
 }
 
-int fitting_gap3(int count, int size) {
-  return count <= 0 ? 78 : std::clamp((6250 - 146 - count * (62 + size)) / count, 1, 78);
-}
-
 } // namespace
 
 bool is_td0(std::span<const std::uint8_t> d) {
@@ -320,11 +316,8 @@ FluxDisk flux_from_td0(std::span<const std::uint8_t> file) {
     }
     const int cyl = d[at + 1], head = d[at + 2];
     at += 4;
-    if ((head & 0x80) != 0) {
-      throw DiskFormatError("this TD0 image has FM (single-density) tracks, which aren't supported");
-    }
+    const bool fm = ((head | file[5]) & 0x80) != 0; // this track's, or the whole disk's
     std::vector<TrackSector> track;
-    int largest = 128;
     for (int i = 0; i < sectors; ++i) {
       if (at + 6 > d.size()) {
         throw DiskFormatError("a TD0 image ends inside a sector header");
@@ -346,14 +339,13 @@ FluxDisk flux_from_td0(std::span<const std::uint8_t> file) {
         sec.data = (flags & 0x10) != 0 ? std::vector<std::uint8_t>(bytes, 0xE5) : unpack_sector(d, at, bytes);
         sec.deleted = (flags & 0x04) != 0;
         sec.data_crc_error = (flags & 0x02) != 0;
-        largest = std::max(largest, sec.size_bytes());
       }
       if ((flags & 0x40) != 0) {
         continue;  // a data field with no ID: nothing a controller could find it by
       }
       track.push_back(std::move(sec));
     }
-    disk.set_track(cyl, head & 1, mfm_format::build_standard_track(track, fitting_gap3(static_cast<int>(track.size()), largest)));
+    disk.set_track(cyl, head & 1, build_fitting_track(track, fm));
   }
   return disk;
 }
