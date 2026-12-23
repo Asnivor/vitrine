@@ -79,7 +79,20 @@ it runs: put it in then, or join the two into one file, the `.bas` first.
 
 ## 8. Checked with
 
-RESULTS
+- **Both models** start and calculate, and so do all five versions of the ROM. Versions `series2` and `2.0` look for the
+  power at another input of the status port than the others and wait for ever without it, so the core has it there for
+  them. Issue 1 starts with 80 columns, black on white.
+- **A benchmark** that NewBrain users have timed on their machines at 6.98 to 7.3 seconds, in the core within that.
+- **Cassettes.** Programs load in real time and accelerated with the same memory, from both recorders, and the
+  machine's own `SAVE` is read back. Cross Chase (TOSEC, `.bas` with `.dat`) loads its second part and plays. 2048,
+  Tetris, Zot and Hat (`.nbb`, from newbrainemu.eu) load and start; they show the graphics modes.
+- **The printer** prints what `open#1,8` and `print#1,"hello"` send.
+- **The expansion** starts the paged system's menu, and BASIC from it with 40881 bytes free.
+- **Speed.** About 6 times real time in a release build. The sound is as long as the picture.
+
+To load and start a tape: wait for `READY`, about 9 seconds; `load`, New Line, Play; when the cursor is back, `run`, New
+Line. With the expansion, New Line first. A program that runs past its last line without an `END` stops with `ERROR 3`,
+on the real machine too as far as can be told.
 
 ## 9. Not done
 
