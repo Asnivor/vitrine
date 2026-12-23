@@ -52,5 +52,5 @@ BASIC 1.1; CP/M 2.2 with BIOS 2.0 (`DIR`, `PIP`); Cross Chase of 2020 and of 202
 
 ## 5. Sources
 
-MAME's `src/mame/homebrew/excali64.cpp` (BSD-3-Clause, Robbbert); the machine's ROM and CP/M; a photograph of the machine
+MAME's `src/mame/ausnz/excali64.cpp` (BSD-3-Clause, Robbbert); the machine's ROM and CP/M; a photograph of the machine
 for the keyboard.

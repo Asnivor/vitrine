@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/homebrew/excali64.cpp (BSD-3-Clause, copyright-holder Robbbert)
+// Derived from: MAME src/mame/ausnz/excali64.cpp (BSD-3-Clause, copyright-holder Robbbert)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later.
 
 // The matrix is MAME's, checked with the ROM; the rows are a photograph's of the machine. The four keys marked 1 to 4

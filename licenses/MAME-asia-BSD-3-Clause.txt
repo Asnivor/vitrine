@@ -2,7 +2,7 @@ MAME files that describe the Samsung, CCE and Excalibur machines, read as descri
   src/mame/samsung/spc1000.cpp (Miodrag Milanovic, Robbbert)
   src/mame/samsung/spc1500.cpp (Miso Kim)
   src/mame/cce/mc1000.cpp (Curt Coder)
-  src/mame/excalibur/excali64.cpp (Robbbert)
+  src/mame/ausnz/excali64.cpp (Robbbert)
 licence: BSD-3-Clause
 copyright-holders: Miodrag Milanovic, Robbbert, Miso Kim, Curt Coder
 
