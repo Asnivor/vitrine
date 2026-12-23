@@ -1,11 +1,19 @@
-MAME files for the East European machines:
+MAME files for the East European machines and the Toshiba Pasopias:
   src/mame/robotron/z1013.cpp (Miodrag Milanovic, Robbbert)
   src/mame/ussr/special.cpp, special.h, special_m.cpp, special_v.cpp (Miodrag Milanovic)
   src/mame/ussr/lviv.cpp, lviv_m.cpp, lviv_v.cpp, src/lib/formats/lviv_lvt.cpp (Krzysztof Strzecha)
   src/mame/microkey/primo.cpp, primo.h, primo_m.cpp, src/lib/formats/primoptp.cpp (Krzysztof Strzecha)
   src/mame/ussr/orion.cpp, orion.h, orion_m.cpp, orion_v.cpp, radio86.cpp (Miodrag Milanovic)
+  src/mame/ussr/pk8020.cpp, pk8020.h, pk8020_m.cpp, pk8020_v.cpp (Miodrag Milanovic, AJR)
+  src/mame/ussr/agat.cpp, agat7.cpp, agat9.cpp, agatkeyb.cpp, src/devices/bus/a2bus/agat7langcard.cpp,
+  agat7ram.cpp, agat7ports.cpp, agat_fdc.cpp, agat840k_hle.cpp, src/lib/formats/aim_dsk.cpp, ds9_dsk.cpp
+  (R. Belmont, Sergey Svishchev)
+  src/mame/tesla/pmd85.cpp, pmd85.h, pmd85_m.cpp (Krzysztof Strzecha)
+  src/mame/ussr/vector06.cpp (Miodrag Milanovic, MetalliC)
+  src/mame/toshiba/pasopia.cpp, pasopia7.cpp, src/devices/bus/pasopia/* (Angelo Salese, AJR)
 licence: BSD-3-Clause
-copyright-holders: Miodrag Milanovic, Robbbert, Krzysztof Strzecha
+copyright-holders: Miodrag Milanovic, Robbbert, Krzysztof Strzecha, MetalliC, Angelo Salese, AJR, R. Belmont,
+Sergey Svishchev
 
 Redistribution and use in source and binary forms, with or without modification, are permitted
 provided that the following conditions are met:

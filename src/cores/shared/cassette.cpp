@@ -17,21 +17,31 @@ constexpr double kRunDown = 0.1;        // seconds a recorder takes to stop
 constexpr const char* kButtonNames[] = {"Play Tape",       "Stop Tape",       "Rewind Tape",
                                         "Next Tape Block", "Prev Tape Block", "Record Tape"};
 
-emu::MediaSlot tape_slot(std::vector<std::string> extensions) {
+emu::MediaSlot tape_slot(std::vector<std::string> extensions, int number) {
   extensions.push_back("wav");
   extensions.push_back("csw");
-  return {"tape", "Cassette", std::move(extensions), true};
+  if (number == 1) {
+    return {"tape", "Cassette", std::move(extensions), true};
+  }
+  const std::string suffix = std::to_string(number);
+  return {"tape" + suffix, "Cassette " + suffix, std::move(extensions), true};
 }
 
 } // namespace
 
-Cassette::Cassette(std::vector<std::string> extensions, Reader reader, const std::int64_t& clock, double clock_hz)
-    : QueuedSlot(tape_slot(std::move(extensions))), reader_(std::move(reader)), clock_(clock),
+Cassette::Cassette(std::vector<std::string> extensions, Reader reader, const std::int64_t& clock, double clock_hz,
+                   int number)
+    : QueuedSlot(tape_slot(std::move(extensions), number)), reader_(std::move(reader)), number_(number), clock_(clock),
       run_down_(static_cast<std::int64_t>(clock_hz * kRunDown)), deck_(*this, clock_hz / kTapeHz) {}
+
+std::string Cassette::button_name(Button button) const {
+  const std::string name = kButtonNames[button];
+  return number_ == 1 ? name : name + " " + std::to_string(number_);
+}
 
 void Cassette::add_buttons(emu::ControllerDefinition& controller) {
   for (std::size_t index = 0; index < buttons_.size(); ++index) {
-    buttons_[index] = controller.add_button(kButtonNames[index], "Tape");
+    buttons_[index] = controller.add_button(button_name(static_cast<Button>(index)), "Tape");
   }
 }
 
@@ -180,8 +190,8 @@ double Cassette::position_seconds() const { return static_cast<double>(deck_.ela
 double Cassette::length_seconds() const { return static_cast<double>(deck_.length_tstates()) / kTapeHz; }
 
 emu::TapeDeckStatus::Controls Cassette::controls() const {
-  return {kButtonNames[kPlay], kButtonNames[kStop],     kButtonNames[kRewind],
-          kButtonNames[kNext], kButtonNames[kPrevious], kButtonNames[kRecord]};
+  return {button_name(kPlay), button_name(kStop),     button_name(kRewind),
+          button_name(kNext), button_name(kPrevious), button_name(kRecord)};
 }
 
 void Cassette::sync_state(emu::StateArchive& archive) {

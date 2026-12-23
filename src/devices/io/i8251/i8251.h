@@ -49,6 +49,8 @@ public:
   // The TxRDY pin, which the transmitter must be enabled for.
   [[nodiscard]] bool transmit_ready() const { return !waiting_ && (command_ & kTransmitEnable) != 0; }
   [[nodiscard]] bool transmit_empty() const { return !waiting_ && send_end_ == INT64_MAX; }
+  // The TxD pin in the clock that is running: high unless a character's 0 or a break is on it.
+  [[nodiscard]] bool transmit_line() const;
   [[nodiscard]] int command() const { return command_; }
   void set_data_set_ready(bool on) { data_set_ready_ = on; }
 
@@ -58,7 +60,10 @@ private:
   enum class Expecting : std::uint8_t { Mode, FirstSync, SecondSync, Command };
 
   void start_sending();
-  [[nodiscard]] int character_clocks() const;
+  // The stop bits may be one and a half.
+  [[nodiscard]] int character_half_bits() const;
+  [[nodiscard]] int clocks_per_bit() const;
+  [[nodiscard]] int character_clocks() const { return character_half_bits() * clocks_per_bit() / 2; }
 
   Expecting expecting_ = Expecting::Mode;
   int mode_ = 0;

@@ -3,6 +3,9 @@
 
 #include "media/filesystems/tape/tape_list.h"
 
+#include "devices/storage/tape/formats/pmd85_tape/pmd85_tape.h"
+#include "devices/storage/tape/formats/tape_formats.h"
+
 #include <algorithm>
 #include <array>
 #include <optional>
@@ -535,6 +538,36 @@ void phc25(View d, TapeFiles& out) {
   out.add(std::move(entry), take(contents, 0, contents.size() - (contents.back() == 0xFF ? 1 : 0)));
 }
 
+// A PMD 85's: a heading with the number the program is loaded by, its type, its start, its length less one and its name,
+// then its bytes and their sum.
+void pmd85(View d, TapeFiles& out) {
+  std::vector<devices::Pmd85TapeBlock> blocks;
+  try {
+    blocks = devices::read_pmd85_tape(d);
+  } catch (const devices::TapeFormatError&) {
+    return;
+  }
+  for (std::size_t i = 0; i < blocks.size(); ++i) {
+    FileEntry entry;
+    if (!blocks[i].header) {
+      entry.name = std::format("part {}", i + 1);
+      entry.kind = "read by the program itself";
+      out.add(std::move(entry), {blocks[i].data, {}, {}});
+      continue;
+    }
+    const View header = blocks[i].data;
+    const auto type = header[49];
+    entry.name = tape_text(header.subspan(54, 8));
+    entry.kind = type == '?'   ? at_address("code", word(header, 50), word(header, 50))
+                 : type == '>' ? std::string("BASIC")
+                               : std::string("data");
+    entry.kind += std::format(", number {:02X}", header[48]);
+    const bool body = i + 1 < blocks.size() && !blocks[i + 1].header;
+    out.add(std::move(entry), take(body ? View(blocks[i + 1].data) : View{}, 0, std::size_t{word(header, 52)} + 1));
+    i += body ? 1 : 0;
+  }
+}
+
 void memotech(View d, TapeFiles& out) {
   FileEntry entry;
   entry.name = tape_text(d.subspan(1, 15));
@@ -581,6 +614,9 @@ bool is_machine_tape(std::string_view format, View d) {
     const auto basic = size >= 128 && d[0] >= 0xD3 && d[0] <= 0xD5 && d[1] == d[0] && d[2] == d[0];
     return basic || (size > 128 && d[16] >= 1 && d[16] <= 10 && word(d, 19) > word(d, 17) &&
                      near(128 + std::size_t{word(d, 19)} - word(d, 17), 256));
+  }
+  if (format == "pmdtape") {
+    return devices::is_pmd85_tape(d);
   }
   if (format == "sss") {
     return size > 16 && word(d, 0) > 8 && near(2 + std::size_t{word(d, 0)}, 256);
@@ -733,6 +769,8 @@ std::unique_ptr<TapeFiles> open_machine_tape(std::string_view format, View d) {
     lviv(d, make("PK-01 Lviv tape"));
   } else if (format == "phc") {
     phc25(d, make("PHC-25 tape"));
+  } else if (format == "pmdtape") {
+    pmd85(d, make("PMD 85 tape"));
   } else if (format == "mtx") {
     memotech(d, make("MTX tape"));
   } else if (format == "zx81p") {

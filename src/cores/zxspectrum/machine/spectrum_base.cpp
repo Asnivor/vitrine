@@ -12,7 +12,7 @@
 namespace vitrine::cores::zx {
 
 SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(CpuLink{this}) {
-  ula_ = std::make_unique<Ula>(*this, config.type, config.border);
+  ula_ = std::make_unique<Ula>(*this, config.type, config.border, config.sixty_hertz);
   ula_->ulaplus = config.ulaplus;
   printed_.reserve(kPrintedRoom);
   flash_load_ = config.flash_load;
@@ -22,7 +22,7 @@ SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(
     joysticks_.emplace_back(config.joysticks[static_cast<std::size_t>(i)], i + 1);
   }
   const bool own_ay = config.type != MachineType::ZX16 && config.type != MachineType::ZX48 &&
-                      config.type != MachineType::TimexTC2048;
+                      config.type != MachineType::TimexTC2048 && !is_clone48(config.type);
   if (own_ay || config.ay_interface != AyInterface::None) {
     // The AY runs at half the CPU clock (1.7734 MHz on the 128s, 1.792 MHz on the Pentagon, the Melodik's on a 48K
     // 1.75 MHz); the Fuller Box's at 1.6375 MHz (Fuse's).
@@ -306,6 +306,7 @@ void SpectrumBase::refresh_at(std::int64_t t4, std::uint8_t r) {
   switch (config_.type) {
   case MachineType::ZX16:
   case MachineType::ZX48:
+  case MachineType::DidaktikGama:
     if ((i & 0xC0) != 0x40) {
       return;
     }
@@ -322,7 +323,7 @@ void SpectrumBase::refresh_at(std::int64_t t4, std::uint8_t r) {
     page = static_cast<int>(snow_bank_for_c000());
     break;
   default:
-    return;  // the +2A/+3, Pentagon and Scorpion don't snow
+    return;  // the +2A/+3, Pentagon and Scorpion don't snow (nor, as far as is known, do the clones' own ULAs)
   }
   ula_->refresh_cycle(static_cast<int>(t4), r, page);
 }
@@ -383,6 +384,9 @@ int SpectrumBase::io_contention_mask(std::uint16_t port) const {
   switch (config_.type) {
   case MachineType::ZX16:
   case MachineType::ZX48:
+  case MachineType::TK90X:
+  case MachineType::TK95:
+  case MachineType::DidaktikGama:
     high_407f = (port & 0xC000) == 0x4000;
     // The ULA's clock-stopping gate has no A0 term (the 6C001 drawing); on Issue 3 and later boards
     // TR6 holds the ULA's /IORQ high when A0 is high. Without it, an odd port stalls as an even one.
@@ -402,7 +406,7 @@ int SpectrumBase::io_contention_mask(std::uint16_t port) const {
     low_bit_set = (port & 0xFF) != 0xFE && (port & 0xFF) != 0xFF && (port & 0xFF) != 0xF4;
     break;
   default:
-    // +2A/+3: the ULA contends only while MREQ is active, which it isn't during I/O. Pentagon, Scorpion: none.
+    // +2A/+3: the ULA contends only while MREQ is active, which it isn't during I/O. Pentagon, Scorpion, Inves: none.
     return 0;
   }
   if (high_407f) {
@@ -839,7 +843,11 @@ void SpectrumBase::request_capture() {
   Snapshot s;
   switch (t) {
   case MachineType::ZX16:
-  case MachineType::ZX48: s.machine = Snapshot::Machine::K48; break;
+  case MachineType::ZX48:
+  case MachineType::TK90X:
+  case MachineType::TK95:
+  case MachineType::InvesPlus:
+  case MachineType::DidaktikGama: s.machine = Snapshot::Machine::K48; break;  // (a Gama's: the 48K it had paged in)
   case MachineType::TimexTC2048: s.timex = Snapshot::Timex::TC2048; break;  // (over a 48K's memory)
   case MachineType::TimexTC2068: s.timex = Snapshot::Timex::TC2068; break;
   case MachineType::TimexTS2068: s.timex = Snapshot::Timex::TS2068; break;
@@ -1043,8 +1051,8 @@ void SpectrumBase::capture_now(std::uint16_t pc) {
     // a 48K's RAM at &4000, &8000, &C000 is banks 5, 2, 0 in the 128's numbering
     std::ranges::copy(ram[0], s.banks[5]->begin());
     if (t != MachineType::ZX16) {
-      std::ranges::copy(ram[1], s.banks[2]->begin());
-      std::ranges::copy(ram[2], s.banks[0]->begin());
+      std::ranges::copy(ram[upper_banks_at], s.banks[2]->begin());
+      std::ranges::copy(ram[upper_banks_at + 1], s.banks[0]->begin());
     }
   } else {
     for (std::size_t b = 0; b < 8; ++b) {
@@ -1185,7 +1193,7 @@ void SpectrumBase::sync_state(emu::StateArchive& ar) {
         ar.sync("active", ay_active_);
       });
     }
-    if (is_timex(config_.type)) {
+    if (is_timex(config_.type) || is_clone48(config_.type)) {
       sync_model_state(ar);
     }
     synth_.sync_state(ar);

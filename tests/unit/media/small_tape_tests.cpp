@@ -148,9 +148,14 @@ TEST_CASE("Media: Colour Genie tapes of both kinds are read", "[media][tape]") {
   check_only(system.data(), "runner.cas", "cgeniecas", {"RUNNER", "code &5800, entry &5900", body, ""});
 
   Tape lines;
-  lines.words({0x5810, 10}).text("A").bytes({0}).words({0x5820, 20}).text("BC").bytes({0}).words({0});
+  lines.words({0x5810, 10}).text("A").bytes({0}).words({0x5817, 20}).text("BC").bytes({0}).words({0});
   Tape basic;
   basic.bytes({0x66}).text("P").add(lines.data());
+  // where no line begins where the one before says, it is something else
+  Tape other;
+  other.bytes({0x66}).text("or").words({0x7265, 10}).text("A").bytes({0}).words({0x6566, 20}).text("BC").bytes({0}).words({0});
+  const auto m = vitrine::media::open_medium(other.data(), "c.jcl");
+  CHECK((m.format() == nullptr || m.format()->id != "cgeniecas"));
   check_only(basic.data(), "p.cas", "cgeniecas", {"P", "BASIC", lines.data(), ""});
 }
 
