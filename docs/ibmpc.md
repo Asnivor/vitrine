@@ -1,6 +1,6 @@
 # IBM PC and compatibles
 
-**Status, 22 December 2026.** Core `ibmpc`. Ten machines: the PC, the XT, the PCjr, two Tandy 1000s, the
+**Status, 23 December 2026.** Core `ibmpc`. Ten machines: the PC, the XT, the PCjr, two Tandy 1000s, the
 Amstrad PC1512, the AT, and clones with an 80286, an 80386 and an 80486. Section 9 says what has been seen working and
 section 11 what is open.
 
@@ -15,9 +15,9 @@ section 11 what is open.
 | `1000hx` | Tandy 1000 HX (1987) | 8088-2, 7.16 or 4.77 MHz | 256 to 640 KB | a 720 KB drive and a second drive | BIOS 02.00.00, with MS-DOS 2.11 |
 | `pc1512` | Amstrad PC1512 (1986) | 8086, 8 MHz | 512 or 640 KB | two diskette drives, a hard disk | Amstrad's of 1986 or 1987 |
 | `5170` | IBM PC AT (1984) | 80286, 6 MHz | 512 KB to 3 MB | a 1.2 MB drive and a second drive, one or two hard disks | BIOS of 10 January 1984 or 10 June 1985, with BASIC C1.10 |
-| `at286` | A clone with AMI's D286-6061 BIOS | 80286, 10 or 12 MHz | 1 to 16 MB | the same, IDE | AMI, 9 April 1990 |
-| `at386` | A clone with AMI's BIOS of 1992 | 80386SX, 16 MHz, or DX, 25 or 33 MHz | 1 to 16 MB | the same | AMI, 6 June 1992 |
-| `at486` | A clone with AMI's BIOS of 1991 | 80486DX, 25 or 33 MHz | 4 to 16 MB | the same | AMI, 7 July 1991 |
+| `at286` | A clone with AMI's D286-6061 BIOS | 80286, 10 or 12 MHz | 1 to 16 MB | as the AT, with IDE disks and CD-ROM | AMI, 9 April 1990 |
+| `at386` | A clone with AMI's BIOS of 1992 | 80386SX, 16 MHz, or DX, 25 or 33 MHz | 1 to 16 MB | a 1.44 MB drive and a second drive, one or two IDE disks, CD-ROM | AMI, 6 June 1992 |
+| `at486` | A clone with AMI's BIOS of 1991 | 80486DX, 25 or 33 MHz | 4 to 16 MB | a 1.44 MB drive and a second drive, one or two IDE disks, CD-ROM | AMI, 7 July 1991 |
 
 Settings: the BIOS, memory, the display (CGA on an RGB monitor or a composite one, of the first or the later revision;
 MDA; Hercules; on the AT and after it also the EGA, the VGA, and the Tseng ET4000 with 1 MB), each diskette drive, the hard disk adapter, the 8087, what is on COM1, the
@@ -244,36 +244,86 @@ its chips' names here hold a diagnostics program instead. So the AT is the one o
 
 ## 9. What has been seen working
 
-All in the release build, on the RGB monitor unless said. "In play" means that the game itself was seen running.
+All in the release build, on the RGB monitor or the VGA's unless said. "In play" means that the game itself was seen running.
 
-- **Demos**: *8088 MPH* (composite, first card) and *Area 5150*, every part of both, on an XT. *8088 MPH* takes the machine for a
-  real PC in its own check of the processor's speed in five starts of six; in the sixth it counts 1665 clocks where it
-  expects 1678, because the timer's interrupt lands inside the stretch it measures and moves the refreshes. That depends on
-  the moment it is started.
+- **Demos**: *8088 MPH* (composite, first card) and *Area 5150*, every part of both, on an XT.
+- **PC and XT**: BASIC C1.0 and C1.1 with every BIOS; PC DOS 3.30 and MS-DOS 3.30A from diskette and from a hard disk. In play:
+  Battlezone, BurgerTime (RGB and composite), Championship Lode Runner, Commando, Dig Dug, Earthly Delights, Frogger, Gremlins,
+  Jumpman, Pac-Man at Thunder Mountain. To the title, a menu or a question: Archon, Boulder Dash, Bruce Lee, Centipede, Changes,
+  Cutthroats, Defender, Destroyer, Dunzhin, F-15 Strike Eagle, Gauntlet, Ghostbusters, Ikari Warriors, Mini-Putt, Ms. Pac-Man,
+  M.U.L.E., One-on-One, Operation Wolf, Paperboy, Super Boulder Dash, Tag Team Wrestling, The Hobbit, Zaxxon.
 - **PCjr**: BASIC C1.20 and cartridge BASIC J1.00; PC DOS 2.10; *Exploring the IBM PCjr* and the *Sampler*. In play:
   King's Quest, Crossfire, Demon Attack, Mouser, Pitfall II, ScubaVenture, Fraction Fever. To the title or menu: River Raid, Mine Shaft,
   Microsurgeon, Touchdown Football.
-- **Tandy**: MS-DOS 3.30 (SX), MS-DOS 3.20 and the DOS in the ROM (HX); King's Quest in play; Transylvania to its
-  first question.
-- **PC1512**: the self-test, which looks at the display's timing, the clock, the mouse's counters and the serial and printer ports; MS-DOS
-  3.20 with Amstrad's mouse driver; DOS Plus 1.2 and GEM's desktop in 16 colours. In play: Psi-5 Trading Company. To the title or
-  a question: Alley Cat, Tag Team Wrestling, Dig Dug.
-- **Systems**: BASIC C1.0 and C1.1 with every BIOS; PC DOS 3.30 and MS-DOS 3.30A from diskette and from a hard disk.
-- **In play**: Battlezone, BurgerTime (RGB and composite), Championship Lode Runner, Commando, Dig Dug, Earthly Delights,
-  Frogger, Gremlins, Jumpman, Pac-Man at Thunder Mountain.
-- **To the title, a menu or a question**: Archon, Boulder Dash, Bruce Lee, Centipede, Changes, Cutthroats, Defender,
-  Destroyer, Dunzhin, F-15 Strike Eagle, Gauntlet, Ghostbusters, Ikari Warriors, Mini-Putt, Ms. Pac-Man, M.U.L.E., One-on-One,
-  Paperboy, Super Boulder Dash, Tag Team Wrestling, The Hobbit, Zaxxon.
+- **Tandy**: MS-DOS 3.30 (SX), MS-DOS 3.20 and the DOS in the ROM (HX); King's Quest in play; Operation Wolf to its title in 16
+  colours; Transylvania to its first question.
+- **PC1512**: the self-test, which looks at the display's timing, the clock, the mouse's counters and the serial and printer ports;
+  MS-DOS 3.20 with Amstrad's mouse driver; DOS Plus 1.2 and GEM's desktop in 16 colours. In play: Psi-5 Trading Company, Commando.
+  To the title or a question: Alley Cat, Tag Team Wrestling, Dig Dug.
+- **AT**: BASIC C1.10 with both BIOSes and every display; PC DOS 2.10.
+- **286 clone**: MS-DOS 6.22 from an IDE disk. In play: Prehistorik (CGA pictures). To its menu: Renegade.
+- **386 and 486 clones**: MS-DOS 6.22; Windows 3.1, whose About box says "386 Enhanced Mode", with Solitaire in play; Doom and Heretic
+  (DOS/4GW), Wolfenstein 3D, Lemmings (the VGA's split screen), The Blues Brothers, Les Aventures de Moktar, Gods, Rick Dangerous,
+  Blockout, Xenon 2, Xargon, Commander Keen 1, 6 and Dreams, Epic Pinball, Cosmo's Cosmic Adventure, Prince of Persia, Zeliard, Operation Wolf,
+  Skweek and Space Harrier in play, and Indianapolis 500's demo. To a level's or a match's first screen: Rick Dangerous 2, Speedball. To a menu, a
+  question from the manual or an installer: Lotus 3, Golden Axe, Monkey Island, Loom, Stunts, Double Dragon, Castlevania, Silpheed, King's
+  Quest V, Wing Commander, Syndicate, Dune II, Indiana Jones and the Fate of Atlantis, Mega Man, Space Quest III, Out Run, Pit-Fighter.
 - **From original tracks with their protection**: Championship Lode Runner (sectors inside others' data), One-on-One and Super
   Boulder Dash (Electronic Arts), BurgerTime (a damaged sector), Dunzhin (Softlock), Mini-Putt (a missing address on track 39),
-  Destroyer, Gauntlet, Gremlins, Ikari Warriors, Tag Team Wrestling, Ghostbusters, Cutthroats.
+  Lemmings (an area without flux), Rick Dangerous 2, Destroyer, Gauntlet, Gremlins, Ikari Warriors, Tag Team
+  Wrestling, Ghostbusters, Cutthroats, The Blues Brothers, Moktar, Prehistorik.
+- **Sound**: the AdLib, Sound Blaster 2.0 and Pro, Disney Sound Source and MPU-401 (904 messages of its introduction) in Prince of Persia; the
+  Sound Blaster 16 in Epic Pinball, in stereo; the Game Blaster in Operation Wolf, which finds it, on the Tandy and the XT; a CD's own track, a tone made for the
+  purpose, at its pitch and levels. The Covox has played only a sawtooth from a small program.
+- **ET4000**: 640 by 480, 800 by 600 and 1024 by 768 in 256 colours, set by its BIOS and filled through its banks.
 
-Archon's disk has ten sectors a track and needs the 1982 BIOS or an older one: the 1986 XT BIOS tells the controller that a
-track ends at sector 9.
+What a title needs that isn't obvious:
+
+- Archon's disk has ten sectors a track and needs the 1982 BIOS or an older one: the 1986 XT BIOS tells the controller that a
+  track ends at sector 9.
+- Rick Dangerous 2 looks where DOS reads its key file from, so MS-DOS's SMARTDRV must not cache drive A (`smartdrv a-`).
+- The ATAPI driver used here (ATAPICD.SYS, 1998) has 386 instructions and hangs on the 286 clone. Its CD-ROM needs an older driver.
+- Xargon hangs if it is started while the low byte of the BIOS's tick count is about 7Bh to 7Fh. That is in the program.
+
+## 10. Timing tests and speed
+
+| Test | Here | A real machine |
+|---|---|---|
+| *8088 MPH*'s own check of the processor, on an XT | 1678 clocks in five starts of six, 1665 in the sixth | 1678 |
+| *Area 5150*'s last part, which has to stay within a few clocks of the beam for a whole picture | in step to its end | in step |
+| BASIC's `SOUND`, from the timer's third counter | at its pitch | - |
+
+In the sixth start the timer's interrupt lands inside the stretch that *8088 MPH* measures and moves the refreshes. That depends on
+the moment it is started. TOPBENCH, Landmark and CheckIt have not been run: there is no copy of them here. The 286, 386 and 486 clones therefore have
+their speeds from Intel's tables and assumed wait states only.
+
+**Speed**, in frames a second of `vitrine-cli run` in the release build, from power-on (the slowest stretch seen on the 486: Wolfenstein 3D
+in play ran at 267). These were taken with other builds and tests running, so they are low; they are to be measured again on
+a quiet machine. A model needs one and a half times its own picture rate.
+
+| Model | Frames a second | Needed |
+|---|---|---|
+| 5150 | 148 | 90 |
+| 5160 | 147 | 90 |
+| PCjr | 134 | 90 |
+| Tandy 1000 SX | 108 | 90 |
+| Tandy 1000 HX | 119 | 90 |
+| PC1512 | 147 | 90 |
+| 5170 | 203 | 90 |
+| 286 clone | 169 | 105 |
+| 386 clone | 123 | 105 |
+| 486 clone | 76 (103 by processor time) | 105 |
 
 ## 11. Open
 
-- *Crossfire* passes its protection and then shows a blank screen. Not explained.
+- *Crossfire* (the PC's) passes its protection and then shows a blank screen, and *Defender of the Crown* shows one too. Not explained.
+- *Arkanoid* and *Bubble Bobble* (Taito) say that their key disk isn't there. They read 8192 bytes across the index and look at how the
+  track's end joins its beginning; in the `.mfm` images every track has been cut to the same 99904 cells, so the join is lost.
+- An area without flux reads as mostly ones (fifteen bits of sixteen), in both kinds of drive. *Lemmings* shows that most must be; the share is ours.
+- *Gauntlet* stays at the prompt on the PC1512; it starts on the PC.
+- The 386's BIOS calls every 386 an "80386SX".
+- There is no PS/2 mouse, Gravis Ultrasound, Tandy 1000 TX or Amstrad PC1640 (whose EGA BIOS, 40100, is missing). An XT takes no EGA or VGA.
+- The MPU-401 has only its UART mode, not its own sequencer.
 - *Rampage* and *Super Sunday* go to BASIC when started as they are; their disks may not be bootable.
 - IBM's own hard disk ROMs are missing, so the adapter is Western Digital's.
 - The PCjr's and Tandy's waits for shared memory are worked out, not measured (section 3).
