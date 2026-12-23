@@ -1,0 +1,15 @@
+MAME's ACT Apricot PC and Xi
+============================
+
+  src/mame/act/apricot.cpp
+  src/devices/bus/apricot/keyboard/hle.cpp
+      license:GPL-2.0+
+      copyright-holders:Dirk Best
+
+MAME is distributed under the GNU General Public License version 2 or later. Vitrine uses these files under
+GPL-3.0-or-later; the full licence text is the repository's `LICENSE` (GNU GPL version 3).
+
+What was taken: the memory map, the ports, the interrupts and the wiring; the display's cells and attributes; the
+keyboard's key numbers and commands.
+
+Modified for Vitrine: written again as a Vitrine core.

@@ -2833,6 +2833,26 @@ body .dropdown-sheet {
 .osk.apricot .osk-key.modifier .osk-label, .osk.apricot .osk-key.shift .osk-label { font-size: 8dp; line-height: 10dp; }
 .osk.apricot .osk-key.down .osk-label { color: #ffffff; }
 
+/* The Victor 9000's (cores/victor9000/keyboard.cpp): white keys, and grey-brown ones round them. */
+.osk.victor9000 { background-color: #b5ada0f2; border-color: #d8d2c6; }
+.osk.victor9000 .osk-row { height: 36dp; }
+.osk.victor9000 .osk-key {
+  height: 32dp; border-radius: 3dp; color: #1f1e1b;
+  background-color: #f0ece2; border: 1dp #fffdf6; border-bottom-color: #a8a294; border-right-color: #a8a294;
+}
+.osk.victor9000 .osk-key:hover { background-color: #fffdf6; }
+.osk.victor9000 .osk-key.modifier { background-color: #a39a8b; }
+.osk.victor9000 .osk-key.shift { background-color: #a39a8b; }
+.osk.victor9000 .osk-key.accent { background-color: #c9bfae; }
+.osk.victor9000 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.victor9000 .lg-main1 { left: 5dp; bottom: 3dp; font-size: 12dp; font-weight: 700; }
+.osk.victor9000 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 9dp; font-size: 9dp; text-align: center; }
+.osk.victor9000 .lg-top1 { left: 5dp; top: 3dp; font-size: 10dp; color: #5b574e; }
+.osk.victor9000 .lg-topright1 { right: 4dp; top: 3dp; font-size: 11dp; color: #5b574e; }
+.osk.victor9000 .osk-label { color: #1f1e1b; font-size: 12dp; line-height: 14dp; }
+.osk.victor9000 .osk-key.modifier .osk-label, .osk.victor9000 .osk-key.shift .osk-label { font-size: 8dp; line-height: 10dp; }
+.osk.victor9000 .osk-key.down .osk-label { color: #ffffff; }
+
 /* The Elektronika MS 7007 (cores/orion128/keyboard.cpp): white keys, grey ones round them. */
 .osk.ms7007 { background-color: #6e7072f2; border-color: #9a9c9e; }
 .osk.ms7007 .osk-row { height: 44dp; }

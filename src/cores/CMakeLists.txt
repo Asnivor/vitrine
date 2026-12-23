@@ -388,6 +388,8 @@ add_library(vitrine_cores_shared STATIC
   shared/cassette.h
   shared/cbm_drive.cpp
   shared/cbm_drive.h
+  shared/cell_video.cpp
+  shared/cell_video.h
   shared/disk_station.cpp
   shared/disk_station.h
   shared/i8080_debug.h
@@ -1050,12 +1052,23 @@ add_library(vitrine_apricot STATIC
   apricot/apricot.cpp
   apricot/apricot.h
   apricot/keyboard.cpp
-  apricot/keyboard.h
-  apricot/video.cpp
-  apricot/video.h)
+  apricot/keyboard.h)
 target_link_libraries(vitrine_apricot PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_apricot)
 target_link_libraries(vitrine_cores PRIVATE vitrine_apricot)
+
+add_library(vitrine_victor9000 STATIC
+  victor9000/drive_slot.cpp
+  victor9000/drive_slot.h
+  victor9000/floppy.cpp
+  victor9000/floppy.h
+  victor9000/keyboard.cpp
+  victor9000/keyboard.h
+  victor9000/victor9000.cpp
+  victor9000/victor9000.h)
+target_link_libraries(vitrine_victor9000 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_victor9000)
+target_link_libraries(vitrine_cores PRIVATE vitrine_victor9000)
 
 add_library(vitrine_mz80b STATIC
   mz80b/keyboard.cpp

@@ -1,9 +1,9 @@
-// SPDX-License-Identifier: GPL-2.0-or-later
-// copyright-holders:Dirk Best
-// Derived from: MAME src/mame/act/apricot.cpp (the display's cells and attributes)
+// SPDX-License-Identifier: GPL-2.0-or-later AND BSD-3-Clause
+// copyright-holders:Dirk Best (the Apricot), Curt Coder (the Victor 9000)
+// Derived from: MAME src/mame/act/apricot.cpp and src/mame/act/victor9k.cpp (the displays' cells and attributes)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
-#include "cores/apricot/video.h"
+#include "cores/shared/cell_video.h"
 
 #include "devices/video/crtc6845/crtc6845.inl"
 
@@ -11,7 +11,7 @@
 #include <cstddef>
 #include <string_view>
 
-namespace vitrine::cores::apricot {
+namespace vitrine::cores {
 namespace {
 
 // A picture in a savestate: four dots a byte.
@@ -31,40 +31,41 @@ void sync_dots(emu::StateArchive& archive, std::string_view name, std::vector<st
 
 } // namespace
 
-Video::Video(std::span<const std::uint8_t> memory)
-    : memory_(memory), crtc_(devices::Crtc6845<Video>::Type::Type0, *this),
+CellVideo::CellVideo(Wiring wiring, std::span<const std::uint8_t> memory)
+    : wiring_(wiring), memory_(memory), crtc_(devices::Crtc6845<CellVideo>::Type::Type0, *this),
+      shown_(wiring == Wiring::kVictor),
       screen_(static_cast<std::size_t>(kWidth) * kHeight), shown_screen_(screen_.size()),
       pixels_(static_cast<std::size_t>(kWidth) * kHeight, colours_[0]) {
   crtc_.hard_reset();
 }
 
-void Video::power_on() {
+void CellVideo::power_on() {
   std::ranges::fill(cells_, std::uint8_t{0});
   std::ranges::fill(screen_, std::uint8_t{0});
   publish();
   crtc_.hard_reset();
 }
 
-void Video::set_reset(bool active) {
+void CellVideo::set_reset(bool active) {
   if (active && !reset_) {
     crtc_.reset();
   }
   reset_ = active;
 }
 
-void Video::set_colours(std::uint32_t normal, std::uint32_t bright) {
+void CellVideo::set_colours(std::uint32_t normal, std::uint32_t bright) {
   colours_ = {0xFF000000, normal, bright};
   colour_picture();
 }
 
-void Video::run_to(std::int64_t clock) {
+void CellVideo::run_to(std::int64_t clock) {
   const std::int64_t dot = clock * kDotsPerClock;
   while (cell_start_ + cell_dots_ <= dot) {
     next_cell();
   }
 }
 
-void Video::next_cell() {
+void CellVideo::next_cell() {
   if (crtc_.disptmg()) {
     draw_cell();
   }
@@ -72,7 +73,7 @@ void Video::next_cell() {
   if (!reset_) {
     crtc_.clock();
   }
-  cell_dots_ = text_ ? kTextDots : kGraphicsDots;
+  cell_dots_ = wide_cells() ? kGraphicsDots : kTextDots;
   if (crtc_.hsync() && !hsync_) {
     end_line();
   }
@@ -83,7 +84,51 @@ void Video::next_cell() {
   vsync_ = crtc_.vsync();
 }
 
-void Video::draw_cell() {
+bool CellVideo::wide_cells() const {
+  constexpr int kWideAddress = 0x2000;
+  return wiring_ == Wiring::kVictor ? (crtc_.vma() & kWideAddress) != 0 : !text_;
+}
+
+CellVideo::Row CellVideo::victor_row(int cell) const {
+  constexpr int kUpperFontAddress = 0x1000;
+  constexpr int kSecret = 0x1000;
+  constexpr int kUnderlineAllowed = 0x2000;
+  constexpr int kDim = 0x4000;
+  constexpr int kReverse = 0x8000;
+  const auto address = static_cast<std::size_t>(((crtc_.vma() & kUpperFontAddress) != 0 ? 0x10000 : 0) |
+                                                (cell & 0x7FF) << 5 | (crtc_.ra() & 15) << 1);
+  int dots = memory_[address] | memory_[address + 1] << 8;
+  // The character's own row says whether the underline is here.
+  if ((cell & kUnderlineAllowed) != 0 && (dots & 0x8000) != 0) {
+    dots = 0xFFFF;
+  } else if ((cell & kSecret) != 0) {
+    dots = 0;
+  }
+  if (((cell & kReverse) != 0) != crtc_.cudisp()) {
+    dots = ~dots;
+  }
+  return {dots, (cell & kDim) != 0 ? 1 : 2};
+}
+
+CellVideo::Row CellVideo::apricot_row(int cell) const {
+  const auto address = static_cast<std::size_t>((cell & 0x7FF) << 5 | (crtc_.ra() & 15) << 1);
+  int dots = memory_[address] | memory_[address + 1] << 8;
+  if (!text_) {
+    return {dots, 1};
+  }
+  constexpr int kStrikeAllowed = 0x1000;
+  constexpr int kUnderlineAllowed = 0x2000;
+  constexpr int kBright = 0x4000;
+  constexpr int kReverse = 0x8000;
+  // The character's own row says whether a line may be drawn through it here.
+  const bool line = crtc_.cudisp() || ((cell & kStrikeAllowed) != 0 && (dots & 0x4000) != 0) ||
+                    ((cell & kUnderlineAllowed) != 0 && (dots & 0x8000) != 0);
+  dots = line ? 0xFFFF : dots;
+  dots = (cell & kReverse) != 0 ? ~dots : dots;
+  return {dots, (cell & kBright) != 0 ? 2 : 1};
+}
+
+void CellVideo::draw_cell() {
   if (!drawn_) {
     drawn_ = true;
     raster_ = crtc_.ra();
@@ -96,23 +141,9 @@ void Video::draw_cell() {
     return;
   }
 
-  constexpr int kUnderlineAllowed = 0x2000;
-  constexpr int kStrikeAllowed = 0x1000;
-  constexpr int kBright = 0x4000;
-  constexpr int kReverse = 0x8000;
   const auto at = static_cast<std::size_t>(crtc_.vma() & static_cast<int>(kCells - 1)) * 2;
   const int cell = cells_[at] | cells_[at + 1] << 8;
-  const auto row = static_cast<std::size_t>((cell & 0x7FF) << 5 | (crtc_.ra() & 15) << 1);
-  int dots = memory_[row] | memory_[row + 1] << 8;
-  int colour = 1;
-  if (text_) {
-    // The character's own row says whether a line may be drawn through it here.
-    const bool line = crtc_.cudisp() || ((cell & kStrikeAllowed) != 0 && (dots & 0x4000) != 0) ||
-                      ((cell & kUnderlineAllowed) != 0 && (dots & 0x8000) != 0);
-    dots = line ? 0xFFFF : dots;
-    dots = (cell & kReverse) != 0 ? ~dots : dots;
-    colour = (cell & kBright) != 0 ? 2 : 1;
-  }
+  auto [dots, colour] = wiring_ == Wiring::kVictor ? victor_row(cell) : apricot_row(cell);
   if (!shown_) {
     dots = 0;
   }
@@ -127,7 +158,7 @@ void Video::draw_cell() {
   x_ += cell_dots_;
 }
 
-void Video::end_line() {
+void CellVideo::end_line() {
   if (drawn_) {
     ++line_;
   }
@@ -135,25 +166,25 @@ void Video::end_line() {
   x_ = 0;
 }
 
-void Video::end_field() {
+void CellVideo::end_field() {
   const int first = std::min(line_ * 2, kHeight);
   std::fill(screen_.begin() + static_cast<std::ptrdiff_t>(first) * kWidth, screen_.end(), std::uint8_t{0});
   publish();
   line_ = 0;
 }
 
-void Video::publish() {
+void CellVideo::publish() {
   shown_screen_ = screen_;
   colour_picture();
 }
 
-void Video::colour_picture() {
+void CellVideo::colour_picture() {
   for (std::size_t dot = 0; dot < shown_screen_.size(); ++dot) {
     pixels_[dot] = colours_[shown_screen_[dot]];
   }
 }
 
-void Video::sync_state(emu::StateArchive& archive) {
+void CellVideo::sync_state(emu::StateArchive& archive) {
   archive.section("video", 1, [&] {
     archive.sync_array("cells", std::span(cells_));
     crtc_.sync_state(archive);
@@ -176,4 +207,4 @@ void Video::sync_state(emu::StateArchive& archive) {
   });
 }
 
-} // namespace vitrine::cores::apricot
+} // namespace vitrine::cores

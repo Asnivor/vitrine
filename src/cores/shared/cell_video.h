@@ -1,6 +1,6 @@
-// SPDX-License-Identifier: GPL-2.0-or-later
-// copyright-holders:Dirk Best
-// Derived from: MAME src/mame/act/apricot.cpp (the display's cells and attributes)
+// SPDX-License-Identifier: GPL-2.0-or-later AND BSD-3-Clause
+// copyright-holders:Dirk Best (the Apricot), Curt Coder (the Victor 9000)
+// Derived from: MAME src/mame/act/apricot.cpp and src/mame/act/victor9k.cpp (the displays' cells and attributes)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #pragma once
@@ -14,29 +14,36 @@
 #include <span>
 #include <vector>
 
-namespace vitrine::cores::apricot {
+namespace vitrine::cores {
 
-// The Apricot PC's display: an HD6845S that reads a word for each cell from a memory of its own, whose low bits say
-// where in the main memory the cell's 16 rows of dots are. So a character set is just memory, and a picture is 2000
-// cells that each show their own. Text has cells of 10 dots and graphics of 16; both are 400 lines, interlaced.
-class Video {
+// The display of two machines by the same designer, the Victor 9000 (Sirius 1) and the Apricot PC: an HD6845S that
+// reads a word for each cell from a memory of its own, whose low bits say where in the main memory the cell's 16 rows
+// of dots are. So a character set is just memory, and a picture is 2000 cells that each show their own. Text has cells
+// of 10 dots and graphics of 16; both are 400 lines, interlaced. The word's top bits are the cell's attributes, which
+// the two machines wire differently.
+class CellVideo {
 public:
+  enum class Wiring : std::uint8_t {
+    kVictor,  // the CRTC's own address chooses the dots of a cell (MA13) and the font's half of 128K (MA12)
+    kApricot, // a port chooses the dots of a cell, and may blank the display
+  };
   static constexpr int kWidth = 800;
   static constexpr int kHeight = 400;
   static constexpr std::size_t kCells = 0x800;
   static constexpr int kDotsPerClock = 3; // of the 15 MHz crystal, for each of the processor's
 
   // `memory`: the main memory, from 0.
-  explicit Video(std::span<const std::uint8_t> memory);
+  CellVideo(Wiring wiring, std::span<const std::uint8_t> memory);
 
   void power_on();
-  // Port B of the 8255.
+  // The Apricot's port.
   void set_text(bool text) { text_ = text; }
   void set_shown(bool shown) { shown_ = shown; }
   void set_reset(bool active);
 
   void run_to(std::int64_t clock);
   [[nodiscard]] bool display_enabled() const { return crtc_.disptmg(); }
+  [[nodiscard]] bool vertical_sync() const { return crtc_.vsync(); }
 
   void write_index(std::uint8_t value) { crtc_.write_index(value); }
   void write_data(std::uint8_t value) { crtc_.write_data(value); }
@@ -64,7 +71,16 @@ private:
   static constexpr int kTextDots = 10;
   static constexpr int kGraphicsDots = 16;
 
+  // One row of a cell: its dots, the first in the lowest bit, and their colour number.
+  struct Row {
+    int dots = 0;
+    int colour = 1;
+  };
+
   void next_cell();
+  [[nodiscard]] bool wide_cells() const;
+  [[nodiscard]] Row victor_row(int cell) const;
+  [[nodiscard]] Row apricot_row(int cell) const;
   void draw_cell();
   void end_line();
   void end_field();
@@ -72,9 +88,10 @@ private:
   void colour_picture();
   [[nodiscard]] bool interlaced() const { return (crtc_.reg(8) & 3) == 3; }
 
+  Wiring wiring_;
   std::span<const std::uint8_t> memory_;
   std::vector<std::uint8_t> cells_ = std::vector<std::uint8_t>(kCells * 2);
-  devices::Crtc6845<Video> crtc_;
+  devices::Crtc6845<CellVideo> crtc_;
   bool text_ = true;
   bool shown_ = false;
   bool reset_ = false;
@@ -93,4 +110,4 @@ private:
   std::vector<std::uint32_t> pixels_;
 };
 
-} // namespace vitrine::cores::apricot
+} // namespace vitrine::cores

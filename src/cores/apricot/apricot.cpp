@@ -17,7 +17,7 @@
 #include "cores/apricot/apricot.h"
 
 #include "cores/apricot/keyboard.h"
-#include "cores/apricot/video.h"
+#include "cores/shared/cell_video.h"
 #include "cores/shared/i8086_unit.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/pc_drives.h"
@@ -51,7 +51,7 @@ using namespace vitrine::emu;
 
 constexpr int kClockHz = 5'000'000;
 // A field of the display as the ROM sets it: 213 lines of 950 dots at 15 MHz.
-constexpr int kFrameClocks = 950 * 213 / apricot::Video::kDotsPerClock;
+constexpr int kFrameClocks = 950 * 213 / CellVideo::kDotsPerClock;
 constexpr std::size_t kKilobyte = 1024;
 constexpr std::size_t kRomBytes = 0x4000;
 constexpr std::uint32_t kCellsStart = 0xF0000;
@@ -111,7 +111,8 @@ class Apricot final : public MachineBase, private OnScreenKeyboard, private Prin
 public:
   explicit Apricot(const CoreCreateParams& params)
       : MachineBase("Apricot Controller", kClockHz, kFrameClocks), ram_(ram_bytes(params)), rom_(load_rom(params)),
-        video_(ram_), keyboard_(controller_), drives_{make_drive("drive_a", "Drive A"), make_drive("drive_b", "Drive B")},
+        video_(CellVideo::Wiring::kApricot, ram_), keyboard_(controller_),
+        drives_{make_drive("drive_a", "Drive A"), make_drive("drive_b", "Drive B")},
         unit_(*this) {
     add_power_buttons();
     for (std::size_t index = 0; index < drives_.size(); ++index) {
@@ -162,7 +163,7 @@ public:
   [[nodiscard]] VideoView video() const override {
     constexpr int kVirtualWidth = 800;
     constexpr int kVirtualHeight = 600;
-    return {video_.picture().data(), apricot::Video::kWidth, apricot::Video::kHeight, apricot::Video::kWidth,
+    return {video_.picture().data(), CellVideo::kWidth, CellVideo::kHeight, CellVideo::kWidth,
             kVirtualWidth,           kVirtualHeight};
   }
 
@@ -338,7 +339,7 @@ public:
   }
 
 private:
-  static constexpr std::size_t kCellBytes = apricot::Video::kCells * 2;
+  static constexpr std::size_t kCellBytes = CellVideo::kCells * 2;
   static constexpr int kSerialChannel = 0;
   static constexpr int kKeyboardChannel = 1;
 
@@ -512,7 +513,7 @@ private:
   std::vector<std::uint8_t> ram_;
   std::vector<std::uint8_t> rom_;
 
-  apricot::Video video_;
+  CellVideo video_;
   apricot::Keyboard keyboard_;
   devices::I8259 interrupts_;
   devices::I8253 timers_;

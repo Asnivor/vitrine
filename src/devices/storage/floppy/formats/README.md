@@ -4,6 +4,7 @@ This folder groups the disk-image format implementations and dispatch code.
 
 - [`acorn/`](acorn/README.md): Acorn DFS and FSD disk formats.
 - [`apple/`](apple/README.md): Apple sector and WOZ disk formats.
+- [`apridisk/`](apridisk/README.md): the ACT Apricot's disks.
 - [`atari8/`](atari8/README.md): the Atari 8-bit's ATR, XFD, DCM and ATX.
 - [`cgd/`](cgd/README.md): the Colour Genie's CGD.
 - [`ct_raw/`](ct_raw/): SPS CT Raw flux format.
@@ -29,6 +30,7 @@ This folder groups the disk-image format implementations and dispatch code.
 - [`sorcerer/`](sorcerer/README.md): Sorcerer disk formats.
 - [`td0/`](td0/): Teledisk TD0 format support.
 - [`trs80/`](trs80/README.md): JV1, JV3 and DMK images of the TRS-80s' disks.
+- [`victor9000/`](victor9000/README.md): the Victor 9000's variable-speed GCR disks.
 - [`vtech/`](vtech/README.md): the VTech Laser's and VZ's disks.
 - [`x68000/`](x68000/README.md): DIM, XDF, HDM and 2HD images of the X68000's disks.
 

@@ -200,6 +200,9 @@ constexpr FolderWord kFolders[] = {
     {"orion 128", "orion128"},
     {"specialist", "specialist"},
     {"apricot", "apricot"},
+    {"victor 9000", "victor9000"},
+    {"victor9000", "victor9000"},
+    {"sirius 1", "victor9000"},
     {"radio-86rk", "radio86rk"},
     {"radio 86rk", "radio86rk"},
     // MAME's names for its software lists
@@ -328,6 +331,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   // Machines that run MS-DOS without being a PC, by what is in their disks' first sector.
   if (starts(d, "ACT Apricot disk image")) {
     return {"apricot"};
+  }
+  if (ext == "img" && (size == 626'688 || size == 1'224'192) && d.size() > 27 && d[26] == 0 && d[27] == 2) {
+    return {"victor9000"}; // the label's sector size, on a disk of a size that only its zones give
   }
   // A PC's boot sector: a jump, and what DOS says of the disk where it says it. An MSX's has the same layout, but its
   // jump goes to itself.

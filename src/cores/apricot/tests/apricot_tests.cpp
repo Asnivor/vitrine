@@ -19,20 +19,20 @@ const std::filesystem::path kDisks = kLocalData / "apricot/mame-sl";
 
 } // namespace
 
-TEST_CASE("Apricot: the ROM starts and asks for a disk", "[cores][apricot]") {
+TEST_CASE("Apricot: the ROM starts and asks for a disk", "[apricot][local]") {
   TestMachine machine("apricot", "pc");
   machine.run(600);
   CHECK(machine.lit_pixels() > 2000);
   check_controls(machine);
 }
 
-TEST_CASE("Apricot: the older ROM starts", "[cores][apricot]") {
+TEST_CASE("Apricot: the older ROM starts", "[apricot][local]") {
   TestMachine machine("apricot", "pc", {{"rom", std::string("ve007")}});
   machine.run(600);
   CHECK(machine.lit_pixels() > 2000);
 }
 
-TEST_CASE("Apricot: a disk starts, moved by the 8089", "[cores][apricot]") {
+TEST_CASE("Apricot: a disk starts, moved by the 8089", "[apricot][local]") {
   TestMachine machine("apricot", "pc");
   machine.insert_file("drive_a", kDisks / "quest/quest.dsk");
   machine.run(400);
@@ -42,7 +42,7 @@ TEST_CASE("Apricot: a disk starts, moved by the 8089", "[cores][apricot]") {
   CHECK(machine.lit_pixels() > 5000);
 }
 
-TEST_CASE("Apricot: a run goes on from a savestate as it went", "[cores][apricot][determinism]") {
+TEST_CASE("Apricot: a run goes on from a savestate as it went", "[apricot][local]") {
   TestMachine machine("apricot", "pc");
   machine.insert_file("drive_a", kDisks / "quest/quest.dsk");
   check_replay(machine, 1200, [](int frame) -> std::vector<std::string> {
