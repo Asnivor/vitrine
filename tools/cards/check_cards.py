@@ -9,7 +9,7 @@ With no names it checks every card. It prints the cards with a fault, or every c
 wrong. It needs Pillow, numpy and OpenCV. The numbers only say where to look: a card is right when it looks right.
 
   holes   transparent pixels closed in by the machine (eaten keys and labels)
-  veil    half-transparent pixels away from the edge
+  veil    half-transparent pixels away from the edge (a soft black shadow doesn't count)
   stray   loose pieces far smaller than the machine
   rough   how much longer the outline is than the same outline smoothed, in per cent
   halo    per cent of the outline that is much paler than the case just inside it
@@ -39,7 +39,6 @@ def measure(path):
     outside = labels == labels[0, 0]
     inner = [stats[i, 4] for i in range(1, count) if i != labels[0, 0]]
     depth = cv2.distanceTransform((~outside).astype(np.uint8), cv2.DIST_L2, 5)
-    veil = int(((alpha > 8) & (alpha < 245) & (depth > 4)).sum())
     pieces = cv2.connectedComponentsWithStats((alpha > 40).astype(np.uint8))[2][1:, 4]
     stray = int(sum(p for p in pieces if p < 0.004 * pieces.max()))
 
@@ -49,6 +48,7 @@ def measure(path):
               for m in ((whole > 127).astype(np.uint8), smooth)]
 
     grey = cv2.copyMakeBorder(rgba[..., :3].max(axis=2), 8, 8, 8, 8, cv2.BORDER_REPLICATE).astype(np.float32)
+    veil = int(((alpha > 8) & (alpha < 245) & (depth > 4) & (grey > 60)).sum())
     core = (depth > 4).astype(np.float32)
     weight = cv2.GaussianBlur(core, (0, 0), 3)
     inside = cv2.GaussianBlur(grey * core, (0, 0), 3) / np.maximum(weight, 1e-3)
