@@ -445,7 +445,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"g64", {"c64", "c128", "vic20", "c16"}},
       {"nib", {"c64", "apple2"}},
       {"t64", {"c64"}},
-      {"prg", {"c64", "vic20", "c16", "c128"}},
+      {"prg", {"c64", "vic20", "c16", "c128", "astrocade"}},
       {"crt", {"c64"}},
       {"d81", {"c64", "c128"}},
       {"d71", {"c128", "c64"}},

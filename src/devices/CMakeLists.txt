@@ -14,6 +14,8 @@ add_library(vitrine_devices STATIC
   io/ins8154/ins8154.h
   storage/tape/formats/apf_tape/apf_tape.cpp
   storage/tape/formats/apf_tape/apf_tape.h
+  storage/tape/formats/bally_prg/bally_prg.cpp
+  storage/tape/formats/bally_prg/bally_prg.h
   storage/floppy/formats/apf/apf_disk.cpp
   storage/floppy/formats/apf/apf_disk.h
   storage/floppy/formats/ccvf/ccvf.cpp
@@ -774,6 +776,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/astrocade_io/tests/astrocade_sound_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/ins8154/tests/ins8154_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/apf_tape/tests/apf_tape_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/bally_prg/tests/bally_prg_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/apf/tests/apf_disk_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/ccvf/tests/ccvf_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/tms5501/tests/tms5501_tests.cpp

@@ -26,7 +26,7 @@
 #include "cores/shared/z80_debug.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/sound/astrocade_io/astrocade_sound.h"
-#include "devices/storage/tape/formats/tape_formats.h"
+#include "devices/storage/tape/formats/bally_prg/bally_prg.h"
 #include "devices/video/astrocade/astrocade_video.h"
 
 #include <algorithm>
@@ -90,10 +90,6 @@ const ModelInfo& find_model(const std::string& id) {
   throw std::runtime_error("Astrocade: no such model: " + id);
 }
 
-std::vector<devices::TapeBlock> no_tape_image(std::span<const std::uint8_t>, std::string_view) {
-  throw devices::TapeFormatError("An Astrocade tape is a recording: a WAV or CSW file.");
-}
-
 class Astrocade;
 
 struct Link {
@@ -118,7 +114,7 @@ public:
   explicit Astrocade(const CoreCreateParams& params)
       : MachineBase("Bally Astrocade", kClockHz, kFrameClocks), cpu_(Link{this}), video_(std::span(ram_)),
         controls_(controller_), expansion_(params.sync_settings.get_string("ram")),
-        cassette_({}, no_tape_image, clock_, kClockHz),
+        cassette_({"prg"}, devices::read_bally_prg, clock_, kClockHz),
         cartridge_slot_(
             {"cartridge", "Cartridge", {"bin", "rom"}, false},
             [](std::span<const std::uint8_t> image, const std::string&) { astrocade::Cartridge::check(image); },
