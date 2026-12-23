@@ -199,6 +199,8 @@ constexpr FolderWord kFolders[] = {
     {"orion-128", "orion128"},
     {"orion 128", "orion128"},
     {"specialist", "specialist"},
+    {"korvet", "korvet"},
+    {"pk8020", "korvet"},
     {"radio-86rk", "radio86rk"},
     {"radio 86rk", "radio86rk"},
     // MAME's names for its software lists
@@ -523,6 +525,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"lvt", {"lviv"}},
       {"ptp", {"primo"}},
       {"ord", {"orion128"}},
+      {"kdi", {"korvet"}},
       {"rks", {"specialist"}},
       {"rk", {"radio86rk", "specialist"}},
       {"rka", {"radio86rk"}},

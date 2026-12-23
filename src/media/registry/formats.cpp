@@ -156,6 +156,13 @@ const auto kFormats = std::to_array<Format>({
     Format{"ldf", "LDF (Lynx)", Kind::Disk, "ldf", "lynx", [](Data d, std::uint64_t size) {
              return size != 204800 && size != 819200 ? kNo : starts(d, "Lynx disks", 20) ? kSignature : kSize; },
            "its size fits a Lynx disk"},
+    Format{"kdi", "KDI (Korvet)", Kind::Disk, "kdi", "korvet", [](Data d, std::uint64_t size) {
+             // the boot sector describes the disk: 40 records a track, blocks of 2K. Some images lack their last sectors.
+             constexpr std::uint64_t kWhole = 819'200;
+             const bool fits = size <= kWhole && size > kWhole - 5120;
+             return !fits || d.size() < 32 ? kNo
+                    : d[0] == 0x80 && d[16] == 40 && d[17] == 0 && d[18] == 4 && d[19] == 15 ? kContents : kNo; },
+           "its boot sector describes a Korvet's disk"},
     Format{"sectors", "sectors", Kind::Disk, "dsk img ima st di1 di2 360 720 144 vfd flp do po xfd jvc xdf hdm 2hd sf7", "",
            sized<143360, 163840, 184320, 327680, 368640, 409600, 655360, 737280, 819200, 829440, 839680, 1228800, 1261568,
                  1310720, 1474560, 2949120>, kBySize},
