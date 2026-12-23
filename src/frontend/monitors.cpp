@@ -279,6 +279,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "agat") {
     return find_bezel("cm8833"); // its own monitors were an Elektronika 32 VTC colour set or a monochrome one
   }
+  if (core == "uknc") {
+    return find_bezel("cm8833"); // it was sold with a colour or a monochrome monitor of its own
+  }
   if (core == "korvet") {
     return find_bezel("cm8833"); // it was sold with a colour or monochrome monitor of its own
   }

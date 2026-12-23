@@ -2938,6 +2938,28 @@ body .dropdown-sheet {
 .osk.agat9 .osk-key.accent .osk-label { color: #ffffff; font-size: 10dp; line-height: 11dp; }
 .osk.agat9 .osk-key.down .osk-label { color: #ffffff; }
 
+/* The UKNC (cores/uknc/keyboard.cpp): cream keys, grey ones round them and a red СТОП, in a grey case. */
+.osk.uknc { background-color: #75757cf2; border-color: #94949c; }
+.osk.uknc .osk-row { height: 40dp; }
+.osk.uknc .osk-key {
+  height: 36dp; border-radius: 3dp; color: #1d1c18;
+  background-color: #e6ddbd; border: 1dp #f6f0da; border-bottom-color: #a89e7c; border-right-color: #a89e7c;
+}
+.osk.uknc .osk-key:hover { background-color: #f4edd3; }
+.osk.uknc .osk-key.modifier, .osk.uknc .osk-key.shift {
+  background-color: #8f8d86; border-color: #a9a7a0; border-bottom-color: #5d5b56; border-right-color: #5d5b56;
+}
+.osk.uknc .osk-key.accent { background-color: #c0152c; border-color: #8a1020; }
+.osk.uknc .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.uknc .lg-main1 { left: 5dp; bottom: 2dp; font-size: 13dp; font-weight: 700; }
+.osk.uknc .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 12dp; font-size: 9dp; text-align: center; }
+.osk.uknc .lg-top1 { left: 5dp; top: 2dp; font-size: 9dp; color: #3b382e; }
+.osk.uknc .lg-topright1 { right: 4dp; top: 2dp; font-size: 11dp; color: #5a4a20; }
+.osk.uknc .osk-label { color: #1d1c18; font-size: 13dp; line-height: 13dp; }
+.osk.uknc .osk-key.modifier .osk-label, .osk.uknc .osk-key.shift .osk-label { color: #17171a; font-size: 9dp; line-height: 11dp; }
+.osk.uknc .osk-key.accent .osk-label { color: #ffffff; font-size: 9dp; line-height: 11dp; }
+.osk.uknc .osk-key.down .osk-label { color: #ffffff; }
+
 /* The Korvet (cores/korvet/keyboard.cpp): dark brown keys inside a ring of cream ones, a red STOP, in a black case. */
 .osk.korvet { background-color: #26211ef2; border-color: #4a423c; }
 .osk.korvet .osk-row { height: 40dp; }

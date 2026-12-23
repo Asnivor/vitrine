@@ -7,6 +7,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -34,7 +35,7 @@ struct Machine {
     }
     const DiskGeometry geometry{80, 2, 10, 512, 1, 36};
     first.disk = std::make_shared<FluxDisk>(load_disk_image(image, &geometry));
-    chip.connect({&first, &second}, kHz);
+    chip.connect(std::array{&first, &second}, kHz);
     chip.write_control(kOn, now);
     now += kHz;
   }
@@ -150,4 +151,34 @@ TEST_CASE("1801VP1-128 writes a sector", "[k1801vp128]") {
       }
     }
   }
+}
+
+TEST_CASE("1801VP1-128 decodes four drives on the UKNC's board", "[k1801vp128]") {
+  std::vector<FloppyDrive> drives(K1801Vp128::kMostDrives, FloppyDrive(FloppyDriveProfile::kFloppy525));
+  std::array<FloppyDrive*, K1801Vp128::kMostDrives> list{};
+  for (std::size_t index = 0; index < list.size(); ++index) {
+    list[index] = &drives[index];
+  }
+  K1801Vp128 chip;
+  chip.connect(list, kHz, K1801Vp128::Wiring::Decoded);
+  std::int64_t now = 0;
+  const auto steps = [&] {
+    std::vector<int> out;
+    for (const FloppyDrive& drive : drives) {
+      out.push_back(drive.current_cylinder());
+    }
+    return out;
+  };
+  constexpr std::uint16_t kStepIn = K1801Vp128::kMotor | K1801Vp128::kInward | K1801Vp128::kStep;
+  for (int number = 0; number < 4; ++number) {
+    for (int count = 0; count <= number; ++count) {
+      now += kHz / 50;
+      chip.write_control(static_cast<std::uint16_t>(kStepIn | K1801Vp128::kSelectDrive | (3 - number)), now);
+    }
+  }
+  CHECK(steps() == std::vector<int>{1, 2, 3, 4});
+  // without bit 10 the number doesn't count: the last drive stays
+  now += kHz / 50;
+  chip.write_control(kStepIn | 3, now);
+  CHECK(steps() == std::vector<int>{1, 2, 3, 5});
 }

@@ -575,6 +575,10 @@ target_sources(vitrine_devices PRIVATE
   cpu/k1801vm1/pdp11_disassembler.cpp
   cpu/k1801vm1/pdp11_disassembler.h)
 
+# The 1801VM2, the UKNC's two processors.
+target_sources(vitrine_devices PRIVATE
+  cpu/k1801vm2/k1801vm2.h)
+
 # The rest of the Elektronika BK: its keyboard, video and floppy controllers and its cassette and .bin files.
 target_sources(vitrine_devices PRIVATE
   io/k1801vp014/k1801vp014.cpp
@@ -755,6 +759,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/cop400/tests/cop420_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/k1801vm1/tests/k1801vm1_factory_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/k1801vm1/tests/k1801vm1_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/k1801vm2/tests/k1801vm2_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/k1801vp014/tests/k1801vp014_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/k1801vp128/tests/k1801vp128_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/bk_tape/tests/bk_tape_tests.cpp

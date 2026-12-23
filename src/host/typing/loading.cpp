@@ -338,6 +338,8 @@ constexpr Loading kLoading[] = {
     {"msx", "", "dsk", "~600\n"}, // to "Enter date", which a disk without AUTOEXEC asks
     {"tvc", "", kTapes, "~500 ~100 LOAD\n"}, // the title waits for a key; a space before a command does no harm
     {"primo", "", "ptp pri wav csw", "~150LOAD\n"},
+    {"uknc", "", "dsk img", "~250{1}\n"}, // the start menu's disk
+    {"uknc", "", "bin rom", "~250{2}\n"}, // and its cartridge
     {"bk", "bk-0010 bk-0010-01", "bkd img", "~250S160000\n"}, // the monitor's "go" to the disk ROM; a BK-0011M goes itself
 };
 
