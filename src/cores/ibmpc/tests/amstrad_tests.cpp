@@ -220,7 +220,8 @@ TEST_CASE("The Amstrad PC1640 passes its self-test on every display and starts D
     const bool asked = run_until(*session, "Insert a SYSTEM disk", 3000);
     INFO(screen(*session, 80));
     REQUIRE(asked);
-    CHECK(screen(*session, 80).find("640k") != std::string::npos);
+    const std::string text = screen(*session, 80); // (the 8809 BIOS writes "640k", the others "640K")
+    CHECK((text.find("640k") != std::string::npos || text.find("640K") != std::string::npos));
     if (insert(*session, 0, "ibm5150/pcdos33.zip", "startup")) {
       run(*session, 60);
       type(*session, "\n");

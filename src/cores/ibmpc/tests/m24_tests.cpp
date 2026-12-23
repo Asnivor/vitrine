@@ -108,7 +108,7 @@ TEST_CASE("The Olivetti M24 passes its self-test, takes its keyboard's keys and 
   if (!insert(*session, 0, "ibm5150/pcdos33.zip", "startup")) {
     SKIP("Local DOS unavailable");
   }
-  const bool tested = run_until(*session, "Keyboard", 3000);
+  const bool tested = run_until(*session, "RT Clock     Pass", 3000);
   INFO(screen(*session, 80));
   REQUIRE(tested);
   const bool started = run_until(*session, "Enter new date", 4000);

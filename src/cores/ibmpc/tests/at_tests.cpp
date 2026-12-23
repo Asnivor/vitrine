@@ -133,8 +133,8 @@ TEST_CASE("The UltraSound is at 240h beside the Sound Blaster (local)", "[ibmpc]
   REQUIRE(run_until(*session, "SMARTDRV", 7000));
   run(*session, 200);
   // A byte in its memory, as every program looks for it.
-  type(*session, "CLS\nDEBUG\nO 243 4C\nO 245 1\nO 243 43\nO 244 12\nO 245 0\nO 243 44\nO 245 0\nO 247 5A\nI 247\n");
-  const bool found = run_until(*session, "-i 247\n5A", 400);
+  type(*session, "CLS\nDEBUG\nO 343 4C\nO 345 1\nO 343 43\nO 344 12\nO 345 0\nO 343 44\nO 345 0\nO 347 5A\nI 347\n");
+  const bool found = run_until(*session, "-i 347\n5A", 400);
   INFO(screen(*session, 80));
   CHECK(found);
 }
