@@ -3,6 +3,8 @@
 
 #include "media/medium/medium.h"
 
+#include "media/medium/recorded.h"
+
 #include "media/medium/odd_disks.h"
 
 #include "common/compress.h"
@@ -349,12 +351,32 @@ void thomson_sides(const std::shared_ptr<const Source>& disk, std::vector<Volume
   }
 }
 
+} // namespace
+
+devices::GcrDisk recorded_gcr(const Format& f, const std::vector<std::uint8_t>& data) {
+  return f.id == "p64"                       ? devices::load_p64(data)
+         : f.id == "c64nib" || f.id == "nbz" ? devices::load_nib(data)
+                                             : devices::load_gcr_disk(data);
+}
+
+devices::FluxDisk recorded_disk(const Format& f, const std::vector<std::uint8_t>& data) {
+  return f.id == "oric"                           ? devices::load_oric_disk(data)
+         : f.id == "msa"                          ? devices::load_st(data).disk
+         : f.id == "stx"                          ? devices::load_stx(data)
+         : f.id == "vdk"                          ? devices::flux_from_vdk(data)
+         : f.id == "dim"                          ? devices::flux_from_dim(data)
+         : f.id == "apd" || f.id == "jfd"         ? devices::load_archimedes_disc(data)
+         : is_one_of(f.id, {"dmk", "jv3", "jv1"}) ? devices::load_trs80_disk(data, f.id)
+         : is_one_of(f.id, {"sad", "sdf", "sbt"}) ? devices::load_sam_disk(data, "disk." + std::string(f.id))
+                                                  : devices::load_disk_image(data);
+}
+
+namespace {
+
 // The disk's sectors as a plain image, from any format that isn't one already.
 void decode(Medium& m, const Format& f, const std::vector<std::uint8_t>& data) {
   if (is_one_of(f.id, {"g64", "g71", "p64", "c64nib", "nbz"})) {
-    const auto disk = f.id == "p64"                       ? devices::load_p64(data)
-                      : f.id == "c64nib" || f.id == "nbz" ? devices::load_nib(data)
-                                                          : devices::load_gcr_disk(data);
+    const auto disk = recorded_gcr(f, data);
     m.sectors = std::make_shared<MemorySource>(f.id == "g71" ? devices::to_d71(disk) : devices::to_d64(disk));
     if (!devices::sectors_all_read(disk)) {
       m.problem = kUnread;
@@ -371,16 +393,7 @@ void decode(Medium& m, const Format& f, const std::vector<std::uint8_t>& data) {
     }
     return;
   }
-  auto flux =
-      flat_image(f.id == "oric"                           ? devices::load_oric_disk(data)
-                 : f.id == "msa"                          ? devices::load_st(data).disk
-                 : f.id == "stx"                          ? devices::load_stx(data)
-                 : f.id == "vdk"                          ? devices::flux_from_vdk(data)
-                 : f.id == "dim"                          ? devices::flux_from_dim(data)
-                 : f.id == "apd" || f.id == "jfd"         ? devices::load_archimedes_disc(data)
-                 : is_one_of(f.id, {"dmk", "jv3", "jv1"}) ? devices::load_trs80_disk(data, f.id)
-                 : is_one_of(f.id, {"sad", "sdf", "sbt"}) ? devices::load_sam_disk(data, "disk." + std::string(f.id))
-                                                          : devices::load_disk_image(data));
+  auto flux = flat_image(recorded_disk(f, data));
   if (flux.source == nullptr) {
     m.problem = "no sector on it can be read";
     return;

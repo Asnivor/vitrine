@@ -9,8 +9,14 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
+#include <array>
+#include <cstdint>
+#include <iterator>
+#include <numeric>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace vitrine::host {
@@ -183,6 +189,33 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("bk", "a.bkd", {}) == "~250S160000\n");
   CHECK(loading("bk", "a.bin", {}).empty());
   CHECK(loading("bk", "a.img", {}, {{"model", "bk-0011m"}}).empty());
+  // a Pasopia asks its questions first, the 7 one more
+  CHECK(loading("pasopia", "a.wav", {}) == "~300\n~100\n~150CLOAD\n{Play}{Tape}RUN\n");
+  CHECK(loading("pasopia", "a.wav", {}, {{"model", "pasopia"}}) == "~300\n~150CLOAD\n{Play}{Tape}RUN\n");
+  CHECK(loading("pasopia", "a.pac", {}).empty());
+  // a Vector's boot ROM reads its disk and waits; a program in memory runs
+  CHECK(loading("vector06", "a.fdd", {}) == "~100{Lock+Load}~200{Lock+Reset}");
+  CHECK(loading("vector06", "a.rom", {}).empty());
+  // a PMD 85's tape gives its number, and its type says whether BASIC or the monitor loads it
+  const auto pmd85 = [](char type) {
+    std::vector<std::uint8_t> d{63, 0};
+    d.insert(d.end(), 16, 0xFF);
+    d.insert(d.end(), 16, 0x00);
+    d.insert(d.end(), 16, 0x55);
+    const std::array<std::uint8_t, 6> fields{0x03, static_cast<std::uint8_t>(type), 0x00, 0x01, 0x03, 0x00};
+    d.insert(d.end(), fields.begin(), fields.end());
+    std::ranges::copy(std::string_view("GAME    "), std::back_inserter(d));
+    d.push_back(static_cast<std::uint8_t>(std::accumulate(d.begin() + 50, d.end(), 0)));
+    d.insert(d.end(), {5, 0, 1, 2, 3, 4, 10});
+    return d;
+  };
+  const std::vector<std::pair<std::string, std::string>> monitor{{"basic_module", "false"}};
+  CHECK(loading("pmd85", "a.ptp", pmd85('?'), monitor) == "~150MGLD 03\n{Play}");
+  CHECK(loading("pmd85", "a.ptp", pmd85('?'), {{"model", "pmd85-1"}}) == "~150MGLD 03\n{Play}");
+  CHECK(loading("pmd85", "a.ptp", pmd85('?'), {{"model", "didaktik-alfa"}}) == "~300MGLD 03\n{Play}");
+  CHECK(loading("pmd85", "a.ptp", pmd85('?')).empty());
+  CHECK(loading("pmd85", "a.ptp", pmd85('>')).starts_with("~150LOAD 03\n{Play}~"));
+  CHECK(loading("pmd85", "a.ptp", pmd85('>')).ends_with("RUN\n"));
   // a Lynx's its name and type
   CHECK(loading("lynx", "a.tap", bytes("\"PENGO\"M..")).find("MLOAD\"PENGO\"") != std::string::npos);
   // the model decides on a Spectrum

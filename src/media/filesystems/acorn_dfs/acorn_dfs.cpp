@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "media/check/faults.h"
 #include "media/filesystems/filing_system.h"
 #include "media/volume/edit_source.h"
 
@@ -44,13 +45,13 @@ public:
     if (!std::ranges::all_of(title, [](std::uint8_t c) { return c == 0 || (c & 0x7F) >= 0x20; })) {
       return false;
     }
-    std::uint64_t above = sectors; // the catalogue is in order of place, the last first
+    if (!known && !orderly()) { // a disc that is known to be one may be damaged
+      return false;
+    }
     for (std::size_t i = 8; i <= c_[261]; i += 8) {
-      const auto start = place(i), length = (size(i) + 255) / 256;
-      if (start < 2 || start + length > above) {
+      if (place(i) < 2) {
         return false;
       }
-      above = length == 0 ? above : start;
       for (std::size_t n = 0; n < 8; ++n) {
         if ((c_[i + n] & 0x7F) < 0x20 || (c_[i + n] & 0x7F) == 0x7F) {
           return false;
@@ -114,7 +115,7 @@ public:
     return read_run(*source_, file.where * 256, file.size);
   }
 
-  [[nodiscard]] bool can_change() const override { return second_ == nullptr; }
+  [[nodiscard]] bool can_change() const override { return second_ == nullptr && orderly(); }
 
   std::string add(EditSource& disk, const FileEntry* /*folder*/, const NewFile& file) const override {
     const auto name = new_name(file.name, {});
@@ -189,7 +190,93 @@ public:
     return shown(name);
   }
 
+  [[nodiscard]] bool can_check() const override { return true; }
+
+  void check(Faults& faults) const override {
+    BlockUse use(total(), "sector");
+    use.reserve(0, second_ != nullptr ? 4 : 2);
+    check_half(faults, use, second_ == nullptr);
+    if (second_ != nullptr) {
+      second_->check_half(faults, use, false);
+    }
+    use.note_shared(faults, second_ == nullptr);
+  }
+
 private:
+  // The catalogue is in order of place, the last first; each file ends before the next, and on the disc.
+  [[nodiscard]] bool orderly() const {
+    std::uint64_t above = total();
+    for (std::size_t i = 8; i <= c_[261]; i += 8) {
+      const auto start = place(i), length = (size(i) + 255) / 256;
+      if (start + length > above) {
+        return false;
+      }
+      above = length == 0 ? above : start;
+    }
+    return true;
+  }
+  [[nodiscard]] std::string name_at(std::size_t i) const {
+    Name name{};
+    std::transform(c_.begin() + static_cast<std::ptrdiff_t>(i), c_.begin() + static_cast<std::ptrdiff_t>(i + 8),
+                   name.begin(), [](std::uint8_t c) { return static_cast<std::uint8_t>(c & 0x7F); });
+    return shown(name);
+  }
+  // `mend`: whether it can be put right; Watford's two catalogues are only looked at.
+  void check_half(Faults& faults, BlockUse& use, bool mend) const {
+    struct Row {
+      std::uint64_t start;
+      std::array<std::uint8_t, 16> bytes; // from both sectors
+    };
+    std::vector<Row> rows;
+    bool write = false;
+    for (std::size_t i = 8; i <= c_[261]; i += 8) {
+      const auto path = name_at(i);
+      const auto start = place(i), length = (size(i) + 255) / 256;
+      Row row{start, {}};
+      std::copy_n(c_.begin() + static_cast<std::ptrdiff_t>(i), 8, row.bytes.begin());
+      std::copy_n(c_.begin() + static_cast<std::ptrdiff_t>(256 + i), 8, row.bytes.begin() + 8);
+      if (start + length > total()) {
+        const auto left = start < total() ? (total() - start) * 256 : 0;
+        if (faults.add(path, "it goes on past the end of the disc",
+                       !mend       ? ""
+                       : left != 0 ? "its length is put right"
+                                   : "it is deleted, as there is nothing of it")) {
+          write = true;
+          if (left == 0) {
+            continue;
+          }
+          row.bytes[12] = static_cast<std::uint8_t>(left);
+          row.bytes[13] = static_cast<std::uint8_t>(left >> 8);
+          row.bytes[14] = static_cast<std::uint8_t>((row.bytes[14] & 0xCF) | (left >> 16 & 3) << 4);
+        }
+      }
+      for (std::uint64_t n = 0; n < length; ++n) {
+        (void)use.claim(start + n, path);
+      }
+      rows.push_back(row);
+    }
+    if (!std::ranges::is_sorted(rows, std::ranges::greater{}, &Row::start)) {
+      write = faults.add(
+                  {}, "its catalogue isn't in the order of the files on the disc: a new file could be saved over one",
+                  mend ? "it is put in order" : "") ||
+              write;
+      std::ranges::stable_sort(rows, std::ranges::greater{}, &Row::start);
+    }
+    if (!write) {
+      return;
+    }
+    auto c = c_;
+    std::fill(c.begin() + 8, c.begin() + 256, std::uint8_t{0});
+    std::fill(c.begin() + 264, c.end(), std::uint8_t{0});
+    for (std::size_t n = 0; n < rows.size(); ++n) {
+      const auto at = static_cast<std::ptrdiff_t>(8 + n * 8);
+      std::copy_n(rows[n].bytes.begin(), 8, c.begin() + at);
+      std::copy_n(rows[n].bytes.begin() + 8, 8, c.begin() + 256 + at);
+    }
+    c[261] = static_cast<std::uint8_t>(rows.size() * 8);
+    save(faults.disk(), c);
+  }
+
   AcornDfs(std::shared_ptr<const Source> source, std::uint64_t catalogue)
       : source_(std::move(source)), c_(source_->bytes(catalogue, 512)) {}
   [[nodiscard]] std::uint64_t files_sectors() const {

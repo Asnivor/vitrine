@@ -45,6 +45,15 @@ Ramsey::_dump(Category category, std::ostream &os) const
     }
 }
 
+/* Vitrine: at power-on the A3000's control register shows its jumper for the RAM chips' size (RAMSIZE: 1M x 4 chips
+ * for more than 4 MB) and RAMWIDTH set.
+ */
+void
+Ramsey::_didReset(bool hard)
+{
+    if (hard && cpu.vitrineHz) control = mem.moboRamSize() > MB(4) ? 0x18 : 0x10;
+}
+
 bool
 Ramsey::isPresent() const
 {

@@ -22,8 +22,9 @@ constexpr int kKanjiBank = 8;
 constexpr int kCharacterBank = 9;
 constexpr int kDictionaryBank = 12;
 
-// Bank 1 has 64 KB of text memory, and BASIC looks for more behind it (MAME).
-constexpr std::size_t kTextBankBytes = 0x40000;
+// Bank 1 has 64 KB of text memory, and nothing may answer behind it: N88 BASIC 3.0 looks for the end of memory by writing
+// at 9FFF0, BFFF0 and DFFF0, and would put its stack in the window.
+constexpr std::size_t kTextBankBytes = Video::kTextBytes;
 constexpr std::size_t kUserCharacterBytes = 0x4000;
 constexpr std::size_t kSwitches = 0x1FC0;
 constexpr std::uint32_t kUserCharacters = 0x10000; // in bank 9
@@ -359,7 +360,7 @@ const std::uint8_t* Board::high_byte(std::uint32_t address) const {
   const std::uint32_t offset = address - kWindow;
   switch (window_bank()) {
   case kTextBank:
-    return &text_[offset];
+    return offset < kTextBankBytes ? &text_[offset] : nullptr;
   case kKanjiBank:
     return &roms_.font[offset];
   case kCharacterBank:
@@ -390,7 +391,9 @@ void Board::write_high(std::uint32_t address, std::uint8_t value) {
   const std::uint32_t offset = address - kWindow;
   switch (window_bank()) {
   case kTextBank:
-    text_[offset] = value;
+    if (offset < kTextBankBytes) {
+      text_[offset] = value;
+    }
     break;
   case kGraphicsBank:
     graphics_.write(offset, value);

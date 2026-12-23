@@ -68,6 +68,12 @@ add_library(vitrine_devices STATIC
   io/upd71071/upd71071.h
   sound/rf5c68/rf5c68.cpp
   sound/rf5c68/rf5c68.h
+  storage/scsi/cdrom/scsi_cdrom.cpp
+  storage/scsi/cdrom/scsi_cdrom.h
+  storage/scsi/chain/scsi_chain.cpp
+  storage/scsi/chain/scsi_chain.h
+  storage/scsi/controllers/wd33c93/wd33c93.cpp
+  storage/scsi/controllers/wd33c93/wd33c93.h
   storage/scsi/disk/scsi_disk.cpp
   storage/scsi/disk/scsi_disk.h
   io/hd63450/hd63450.h
@@ -530,6 +536,16 @@ target_link_libraries(vitrine_devices PUBLIC vitrine_sid)
 target_sources(vitrine_devices PRIVATE
   storage/tape/formats/rk_cas/rk_cas_format.cpp)
 
+# The Vector-06C's cassette recordings.
+target_sources(vitrine_devices PRIVATE
+  storage/tape/formats/vector_tape/vector_tape.cpp
+  storage/tape/formats/vector_tape/vector_tape.h)
+
+# The PMD 85's and the MATO's.
+target_sources(vitrine_devices PRIVATE
+  storage/tape/formats/pmd85_tape/pmd85_tape.cpp
+  storage/tape/formats/pmd85_tape/pmd85_tape.h)
+
 # The Micronique Hector's cassette format (.k7/.cin/.for) and the TI SN76477 sound generator.
 target_sources(vitrine_devices PRIVATE
   storage/tape/formats/hector_tape/hector_tape.cpp
@@ -793,6 +809,8 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8257/tests/i8257_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/rp5c15/tests/rp5c15_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/rk_cas/tests/rk_cas_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/vector_tape/tests/vector_tape_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/pmd85_tape/tests/pmd85_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/kc_cas/tests/kc_cas_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/hector_tape/tests/hector_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/sn76477/tests/sn76477_tests.cpp
