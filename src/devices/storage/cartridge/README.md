@@ -10,6 +10,7 @@ in the file: the core makes the cartridge of it, and the media library shows it 
 | `cbm_crt/` | the Commodores' `.crt` (C64, C128, VIC-20, C16 and Plus/4, CBM-II) | Vitrine's own, from VICE's documentation; was in the three cores |
 | `atari_car/` | the Atari 8-bit's `.car` and its board numbers | atari800's `cartridge.c` (GPL-2.0-or-later); was in the core |
 | `cpc/` | the Amstrad Plus's `.cpr`, plain 16K banks, and the CPC's expansion ROMs | was `src/cores/amstradcpc/media.cpp` |
+| `ibm_pcjr/` | the IBM PCjr's `.jrc`, and its ROMs alone | Vitrine's own; was `src/cores/ibmpc/jr_cartridge.cpp` |
 | `timex_dck/` | the Timex 2068's `.dck` | Vitrine's own; was `src/cores/zxspectrum/hardware/timex_dock.cpp` |
 | `ti99_rpk/` | the TI-99/4A's `.rpk` | Vitrine's own; was `src/cores/ti99/cartridge.cpp` |
 

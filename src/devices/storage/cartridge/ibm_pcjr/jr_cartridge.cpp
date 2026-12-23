@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-#include "cores/ibmpc/jr_cartridge.h"
+#include "devices/storage/cartridge/ibm_pcjr/jr_cartridge.h"
 
 #include <algorithm>
 #include <stdexcept>
 #include <string_view>
 
-namespace vitrine::cores::ibmpc {
+namespace vitrine::devices {
 namespace {
 
 constexpr std::string_view kTitle = "PCjr Cartridge image file";
@@ -37,8 +37,12 @@ std::vector<std::uint8_t> repeat(std::span<const std::uint8_t> rom, std::size_t 
 
 } // namespace
 
+bool is_jr_cartridge(std::span<const std::uint8_t> image) {
+  return image.size() > kHeaderBytes && std::equal(kTitle.begin(), kTitle.end(), image.begin());
+}
+
 JrCartridge load_jr_cartridge(std::span<const std::uint8_t> image) {
-  const bool titled = image.size() > kHeaderBytes && std::equal(kTitle.begin(), kTitle.end(), image.begin());
+  const bool titled = is_jr_cartridge(image);
   std::uint32_t address = 0;
   if (titled) {
     address = static_cast<std::uint32_t>(image[kSegment] | image[kSegment + 1] << 8) << 4;
@@ -69,4 +73,4 @@ JrCartridge load_jr_cartridge(std::span<const std::uint8_t> image) {
   return {address, repeat(image, bytes)};
 }
 
-} // namespace vitrine::cores::ibmpc
+} // namespace vitrine::devices

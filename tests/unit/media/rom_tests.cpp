@@ -105,6 +105,16 @@ TEST_CASE("Media: a Timex's DCK shows what is where", "[media][cartridge]") {
   CHECK(fact(m, "empty RAM") == "8K");
 }
 
+TEST_CASE("Media: a PCjr's JRC shows its ROM and where it goes", "[media][cartridge]") {
+  Bytes image(512);
+  std::ranges::copy(std::string_view("PCjr Cartridge image file"), image.begin());
+  image[0x1CF] = 0xD0;
+  image.insert(image.end(), 0x8000, 7);
+  const auto m = open(image, "game.jrc", "jrc");
+  CHECK(part(m, "rom.bin") == Bytes(0x8000, 7));
+  CHECK(fact(m, "address") == "&D0000");
+}
+
 TEST_CASE("Media: a TI-99's RPK is a cartridge, not a zip", "[media][cartridge]") {
   const std::string_view layout =
       R"(<romset><resources><rom id="g" file="game.g"/><rom id="c" file="game.c"/></resources>

@@ -237,6 +237,7 @@ Files that are no disk or tape show their parts as files, and what they say of t
 | Atari 8-bit: CAR | the board, whether its sum is right, and the ROM |
 | Amstrad Plus and GX4000: CPR | each 16K bank |
 | Timex 2068: DCK | each 8K of the dock, and whether it is ROM or RAM |
+| IBM PCjr: JRC | the ROM, and the address it goes to |
 | TI-99/4A: RPK, and the G, C and D files | the board, and the ROM for each socket |
 | Atari ST: STC | the ROM without its heading |
 | ROMs that their machine looks for a mark in: MSX, ColecoVision, C64, C128 and VIC-20, Acorn, QL, Amstrad CPC | the title, version and copyright, or where it starts, as far as the ROM says |
@@ -295,6 +296,14 @@ hard disks may be HDI, NHD, SLH, THD or Virtual98's HDD.
 
 ## How well it reads
 
+**The whole of it, 23 December 2026:** up to 60 files of every type in each of 98 folders of real files, 22,308 in all. None
+crashed it. 15,905 were known: 8,652 for certain, 1,405 likely, the others possible or by their name only. Of the 6,403 it didn't know, 52 have a type
+that their machine takes, 23 of them BASIC listings on a CPC; the rest are the other parts of games and archives. 13,435 had contents to take out and gave 104,552 files; with 253 of them something was missing
+or damaged. A few were taken for something they are not, as *certain*: some of the TRS-80's loose files for MZF, CMD or Colour Genie tapes, the EXL 100's `.bkp`
+for a Super-80 program, a TVC file for a DMK disk.
+
+Before that, by kind:
+
 On 23 December 2026 the newer readers were run over what is here: 993 ADFS disks gave 38,900 files, 97 of 104 X68000 disks 5,300, and all
 48 of the QL's disks and cartridges 320. All 23 of the Atari ST disks here that have files give them, after some that say they have no
 reserved sectors were let in, as TOS does. What didn't read is a game's own format, or damaged or cut short on the disk.
@@ -344,6 +353,7 @@ lost) or a cue sheet with one BIN beside it that holds every track. The subcode 
 
 ## Not yet
 
+- *Possible* says too little for a loose TRS-80 program (CMD): it is given to many files that are none. The wrong *certain* ones above need stricter tests too.
 - Filing systems: SFS (Amiga), HFS Plus, and the rest of the plan's list.
 - Sound recordings of other machines' tapes, and the files on an EXL 100's tape.
 - The files on the disks above whose sectors alone are shown: VZ DOS, the Colour Genie's, the Hector's, the Adam's EOS and others.

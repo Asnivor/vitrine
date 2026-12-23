@@ -4,6 +4,7 @@
 #include "devices/storage/cartridge/atari_car/atari_car.h"
 #include "devices/storage/cartridge/cbm_crt/cbm_crt.h"
 #include "devices/storage/cartridge/cpc/cpc_cartridge.h"
+#include "devices/storage/cartridge/ibm_pcjr/jr_cartridge.h"
 #include "devices/storage/cartridge/ti99_rpk/rpk.h"
 #include "devices/storage/cartridge/timex_dck/dck.h"
 #include "media/contents/contents.h"
@@ -107,6 +108,16 @@ Contents dck(View data) {
   return c;
 }
 
+Contents jrc(View data) {
+  const auto cart = devices::load_jr_cartridge(data);
+  Contents c;
+  c.facts.push_back({"address", address(cart.address)});
+  auto files = std::make_unique<TapeFiles>("cartridge");
+  add_part(*files, "rom.bin", std::format("{}K at {}", cart.bytes.size() / 1024, address(cart.address)), cart.bytes);
+  c.files = std::move(files);
+  return c;
+}
+
 Contents rpk(View data) {
   const auto cart = devices::read_rpk(data);
   Contents c;
@@ -128,6 +139,7 @@ Contents open_cartridge(const Format& format, View data, std::string_view name) 
          : id == "car" ? car(data)
          : id == "cpr" ? cpr(data)
          : id == "dck" ? dck(data)
+         : id == "jrc" ? jrc(data)
          : id == "rpk" ? rpk(data)
          : id == "stc" ? open_rom(format, data.subspan(4), name) // after its empty heading
                        : open_rom(format, data, name);
