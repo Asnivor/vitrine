@@ -121,6 +121,9 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/sound/lmc1992/tests/lmc1992_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/mc68901/tests/mc68901_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/atarist/tests/st_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/atari030/tests/atari030_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/atari030/tests/tt_scsi_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/atari030/tests/tt_video_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/atarist/tests/atarist_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pc98/tests/pc98_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pc98/tests/pegc_tests.cpp

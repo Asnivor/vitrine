@@ -34,6 +34,8 @@ public:
   // An access to one of the registers that hold the processor up.
   bool waits(unsigned offset, bool write) const;
   std::uint8_t access(unsigned offset, bool write, std::uint8_t value);
+  // A command to the hard disk port is under way: its bytes come one to a call of advance().
+  bool hard_disk_busy() const { return acsi_.busy(); }
   bool intrq() const { return controller_.intrq() || acsi_.irq(); }
   // What the cartridge port gives at an offset: it floats high where nothing is.
   std::uint8_t cartridge(std::size_t offset) const {

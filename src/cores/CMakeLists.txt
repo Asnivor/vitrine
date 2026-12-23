@@ -839,6 +839,28 @@ target_link_libraries(vitrine_atarist PUBLIC vitrine::emu PRIVATE vitrine::devic
 vitrine_target_defaults(vitrine_atarist)
 target_link_libraries(vitrine_cores PRIVATE vitrine_atarist)
 
+# The TT030 and the Falcon030: a core of their own over the ST's parts, with their own copy of the processor, a 68030.
+vitrine_add_moira(vitrine_moira_atari030 vitrine::cores::atari030
+  MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_EMULATE_BUS_ERROR=true MOIRA_PRECISE_TIMING=true)
+add_library(vitrine_atari030 STATIC
+  atari030/atari030.cpp
+  atari030/atari030.h
+  atari030/clocks.h
+  atari030/firmware.cpp
+  atari030/firmware.h
+  atari030/nvram.cpp
+  atari030/nvram.h
+  atari030/storage.cpp
+  atari030/storage.h
+  atari030/tt_scsi.cpp
+  atari030/tt_scsi.h
+  atari030/tt_video.cpp
+  atari030/tt_video.h)
+target_link_libraries(vitrine_atari030 PUBLIC vitrine::emu PRIVATE vitrine_atarist vitrine::devices
+                                                                   vitrine_moira_atari030)
+vitrine_target_defaults(vitrine_atari030)
+target_link_libraries(vitrine_cores PRIVATE vitrine_atari030)
+
 add_library(vitrine_pc98 STATIC
   pc98/board.cpp
   pc98/board.h
