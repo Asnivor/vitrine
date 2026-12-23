@@ -1738,6 +1738,10 @@ public:
     }
     bindings["Key SHIFT"] = "Left Shift, Right Shift";
     bindings["Key ESC"] = "Escape";
+    bindings["Key UP"] = "Up";
+    bindings["Key DOWN"] = "Down";
+    bindings["Key LEFT"] = "Left";
+    bindings["Key RIGHT"] = "Right";
     bindings["Key CAPS"] = "CapsLock";
     bindings["Key KANA"] = "Right Alt";
     bindings["Key GRAPH"] = "Left Alt";
