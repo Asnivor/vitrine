@@ -1,0 +1,102 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# Apple Lisa and Macintosh XL
+
+The `lisa` core: the Lisa 2/5, the Lisa 2/10 and the Macintosh XL, which is a 2/10 sold as a Macintosh.
+
+**Status:** being written; see `lisa-progress.md`.
+
+| Model | Boot ROM | Disk drive | Hard disk | VIAs' clock | Picture |
+|---|---|---|---|---|---|
+| `2-5` | H or F | 400K, on the Lisa 1's controller with an adapter (Lisa Lite) | ProFile on the parallel port | 0.51 MHz (E) | 720 x 364 |
+| `2-10` | H or F | 400K, on an IWM | 10 MB, inside | 1.27 MHz | 720 x 364 |
+| `xl` | 3A (341-0346/0347) | 400K, or 800K with Sun Remarketing's controller ROM | 10 MB, inside | 1.27 MHz | 608 x 431, square dots |
+
+All have 512 KB, 1 MB or 2 MB of memory.
+
+## Processors
+
+| Chip | Where | What it does | In Vitrine |
+|---|---|---|---|
+| 68000, 5.09376 MHz | processor board | the computer | Moira (`devices/cpu/m68000`) |
+| COP421, 245,760 cycles a second | I/O board | keyboard line, mouse, clock, power switch, NMI key | its ROM, on `devices/cpu/cop400` |
+| 8049, 400,000 cycles a second | keyboard | the keys | its ROM, on `devices/cpu/mcs48` |
+| 6504, 2 MHz | I/O board | the disk drive | its ROM, on `devices/cpu/m6502`, in `devices/storage/floppy/controllers/lisa_fdc` |
+
+The ProFile's own processor (a Z8) is not run: `devices/storage/hard_disk/profile` answers as it does.
+
+## Memory management
+
+Bits 17 to 23 of an address choose one of 128 segments. Each has an origin (in pages of 512 bytes), a length and a kind:
+
+| Kind | Segment |
+|---|---|
+| 4, 6 | a stack, read only or read and write: good from its limit up |
+| 5, 7 | memory, read only or read and write: good below its limit |
+| 9 | the I/O space |
+| 15 | the special space: the boot ROM and these registers |
+| others | a bus error |
+
+There are four sets (contexts) of them. The supervisor always has the first; two switches choose the user's. A reset
+turns on setup mode, in which every address is in the special space unless line 14 is high.
+
+In the special space: 0000-3FFF the boot ROM, 8000 a segment's kind and limit, 8008 its origin. Bit 15 of either
+register is the serial number, a bit at a time from the video PROM as the picture is drawn.
+
+## I/O space
+
+| Address | What |
+|---|---|
+| 0000-BFFF | the three expansion slots, empty |
+| C001-C7FF, odd | the 6504's memory. C181-C1FF is the parameter memory that a battery keeps |
+| D241, D243 | SCC control, channels B and A |
+| D245, D247 | SCC data |
+| D901 + 8n | the parallel port's VIA |
+| DD81 + 2n | the VIA beside the COP421 |
+| E000-E01F | sixteen switches, thrown by any access: parity tests, context, setup, retrace interrupt, parity interrupt |
+| E800 | where the picture is, in 32 KB steps |
+| F000 | the address of a parity error, over 32 |
+| F801 | status: parity error, retrace, the picture's and the sync's level now |
+
+Interrupts are autovectored: 7 parity error or the NMI key, 6 SCC, 2 the COP421's VIA, 1 the parallel VIA, the disk
+controller and the vertical retrace.
+
+## Timing
+
+- A crystal of 20.37504 MHz gives the dots; the 68000 has a quarter of it. Every four clocks are one video fetch and
+  one place for a memory cycle to start, so an instruction that would start one between waits.
+- The raster is a walk through a PROM, a state for each sixteen dots. The Lisa's frame is 20,776 states (61.29 Hz), the
+  XL's 20,976 (60.71 Hz). The boot ROM and MacWorks read the sync back, so the PROM is played and not summarised.
+- On the 2/5 an access to a VIA waits for the 68000's E clock.
+
+## The disk controller
+
+The 68000 leaves an order in the shared memory, and the 6504's ROM does it and interrupts. Everything about the drive
+is its program's: finding the disk, seeking, the motor's speed, which it measures and corrects by the drive's
+tachometer. See `src/devices/storage/floppy/controllers/lisa_fdc/README.md`.
+
+## The hard disk
+
+The 2/10 and the XL have Apple's Widget inside, on the same connector as the ProFile. Vitrine answers as a ProFile of
+the image's size in every model, which all the software takes. A blank one is `media create profile-10`.
+
+## Power, clock and controls
+
+The front button only asks the COP421, which turns the machine on; the system turns it off again when it is pressed
+once more, after putting its files away. Vitrine presses it when a machine starts.
+
+| Control | What |
+|---|---|
+| Power Switch | the button at the front |
+| Reset | the button at the back |
+| Power | the plug pulled out and put back |
+
+The COP421's clock starts from the setting *Clock start*. It counts sixteen years from 1980.
+
+## Sources
+
+- Apple, *Lisa Hardware Manual* (1982 and 1983), the *Boot ROM Manual* and the boot ROM's listing (revision H), the
+  schematics 050-4033-C and 050-4008-L, the ProFile and Widget manuals (bitsavers.org).
+- The I/O board's 6504 source (revision 88) and the disassemblies of the COP421 and the keyboard's ROM by Patrick
+  Schäfer.
+- MAME's Lisa driver (`THIRD-PARTY-NOTICES.md`).
