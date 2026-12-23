@@ -20,8 +20,9 @@ if(VITRINE_BUILD_GUI)
   target_link_libraries(vitrine_rmlui_sdl_gpu PUBLIC RmlUi::RmlUi SDL3::SDL3 PRIVATE SDL3_image::SDL3_image)
 endif()
 
-# Aaron Giles' OPN and OPM families, built with upstream sources unchanged.
-add_library(ymfm STATIC ymfm/ymfm_opn.cpp ymfm/ymfm_opm.cpp ymfm/ymfm_adpcm.cpp ymfm/ymfm_ssg.cpp)
+# Aaron Giles' OPN, OPM and OPL families, built with upstream sources unchanged.
+add_library(ymfm STATIC ymfm/ymfm_opn.cpp ymfm/ymfm_opm.cpp ymfm/ymfm_opl.cpp ymfm/ymfm_pcm.cpp
+  ymfm/ymfm_adpcm.cpp ymfm/ymfm_ssg.cpp)
 target_include_directories(ymfm SYSTEM PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/ymfm")
 
 # Simon Howard's lhasa 0.4.0 LHA/LZH decompressor (lib/ only), built with upstream sources unchanged. The Amiga core

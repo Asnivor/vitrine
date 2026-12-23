@@ -9,6 +9,9 @@ add_library(vitrine_devices STATIC
   cpu/arm/arm.cpp
   cpu/arm/arm_disasm.cpp
   cpu/mcs48/mcs48_disasm.cpp
+  sound/sound_blaster/sound_blaster.cpp
+  storage/optical/atapi_drive/atapi_drive.cpp
+  storage/optical/cd_image/cd_bundle.cpp
   storage/optical/cd_image/cd_image.cpp
   nvram/nmc93c46/nmc93c46.cpp
   storage/hard_disk/disk_image.cpp
@@ -644,6 +647,11 @@ add_library(vitrine_ym2151 STATIC sound/ym2151/ym2151.cpp sound/ym2151/ym2151.h)
 target_link_libraries(vitrine_ym2151 PUBLIC vitrine::emu PRIVATE ymfm)
 vitrine_target_defaults(vitrine_ym2151)
 target_link_libraries(vitrine_devices PUBLIC vitrine_ym2151)
+
+add_library(vitrine_ymopl STATIC sound/ymopl/ymopl.cpp sound/ymopl/ymopl.h)
+target_link_libraries(vitrine_ymopl PUBLIC vitrine::emu PRIVATE ymfm)
+vitrine_target_defaults(vitrine_ymopl)
+target_link_libraries(vitrine_devices PUBLIC vitrine_ymopl)
 
 add_library(vitrine_pc80s31 STATIC storage/drives/pc80s31/pc80s31.cpp storage/drives/pc80s31/pc80s31.h)
 target_link_libraries(vitrine_pc80s31 PUBLIC vitrine::devices)

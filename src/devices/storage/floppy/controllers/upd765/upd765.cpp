@@ -1683,6 +1683,15 @@ void Upd765::terminal_count() {
     return;
   }
   if (phase_ == Phase::Result && res_ptr_ == 0) {
+    const bool write = opcode_ == CmdWriteData || opcode_ == CmdWriteDeleted;
+    if (write && !write_targets_.empty() && exec_ptr_ == static_cast<int>(exec_.size()) && (result_[1] & ST1_ND) != 0) {
+      // As for a read below: the last byte was the last wanted, so the chip never looks for the sector that isn't there.
+      if (const auto* list = write_list()) {
+        result_[1] = u8(result_[1] & ~ST1_ND);
+        result_[2] = u8(result_[2] & ~(ST2_WC | ST2_BC));
+        result_[5] = (*list)[static_cast<std::size_t>(write_targets_.back())].r;
+      }
+    }
     apply_terminal_count();
     return;
   }

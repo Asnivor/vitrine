@@ -23,6 +23,8 @@ blip_buf: a flat response to about 17 kHz, without blip_buf's built-in treble ro
 | `tms5220/` | `Tms5220`: the TI TMS5220 speech processor (the BBC Micro's speech system) | MAME `tms5220.cpp` (BSD-3); see its README |
 | `tms6100/` | `Tms6100`: the TI TMS6100 speech ROM's serial interface (the BBC's PHROM) | MAME `tms6100.cpp` (BSD-3); see its README |
 | `reverb/` | `Freeverb`: a listening reverb for the jukebox, never in a state | Freeverb by Jezar (public domain), rewritten |
+| `sound_blaster/` | `SoundBlaster`: the DSP, converters and mixer of Creative's 1.5, 2.0, Pro and 16 | Vitrine's own, from Creative's programming guide |
+| `ymopl/` | `YmOpl`: the Yamaha YM3812 (OPL2) and YMF262 (OPL3) FM synthesisers (sound cards for the PC) | ymfm (BSD-3); see its README |
 | `ym2151/` | `Ym2151`: the Yamaha YM2151 (OPM) FM synthesiser (the X68000) | ymfm (BSD-3); see its README |
 | `msm6258/` | `Msm6258`: the OKI MSM6258 ADPCM voice chip (the X68000) | MAME `okim6258.cpp` (BSD-3); see its README |
 
