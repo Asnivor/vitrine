@@ -30,8 +30,8 @@ namespace vitrine::devices {
 //   - Send Break (WR5 bit 4) holding the transmit line at spacing (0);
 //   - the modem lines: DTR and RTS outputs (WR5 bits 7 and 1) the machine reads, DCD and CTS inputs it sets.
 //
-// The Quick Disk interfaces poll the SIO with interrupts off (WR1 = 0), so the interrupt logic isn't built: WR1 and
-// WR2 are stored, RR0's latched external/status bits follow the inputs directly, and no interrupt is raised.
+// The receive and transmit interrupts are there with their vectors, for a Z80 daisy chain (the ABC 800's cassette
+// interrupts for each character). External/status interrupts aren't: RR0's bits follow the inputs directly.
 class Z80Sio {
 public:
   Z80Sio() { reset(); }
@@ -56,12 +56,24 @@ public:
   [[nodiscard]] bool dtr(int channel) const { return (ch_[index(channel)].wr[5] & kWr5Dtr) != 0; }
   [[nodiscard]] bool rts(int channel) const { return (ch_[index(channel)].wr[5] & kWr5Rts) != 0; }
 
+  // ---- the interrupts and the daisy chain ----
+  [[nodiscard]] bool interrupt_request() const { return !in_service_ && highest() != kNothing; }
+  [[nodiscard]] bool ieo(bool iei) const { return iei && !in_service_; }
+  std::uint8_t acknowledge();
+  void reti() { in_service_ = false; }
+  [[nodiscard]] std::uint8_t vector_peek() const;
+
   // For debuggers and tests.
   [[nodiscard]] std::uint8_t wr(int channel, int reg) const { return ch_[index(channel)].wr[static_cast<std::size_t>(reg & 7)]; }
   [[nodiscard]] bool hunting(int channel) const { return ch_[index(channel)].hunting; }
 
   void sync_state(emu::StateArchive& archive);
 
+  // WR1: the interrupts.
+  static constexpr std::uint8_t kWr1TxInterrupt = 0x02;
+  static constexpr std::uint8_t kWr1StatusAffectsVector = 0x04; // channel B's
+  static constexpr std::uint8_t kWr1RxInterruptMask = 0x18;     // 00 none, 01 the first character, else every one
+  static constexpr std::uint8_t kWr1RxFirstOnly = 0x08;
   // WR3: the receiver.
   static constexpr std::uint8_t kWr3RxEnable = 0x01;
   static constexpr std::uint8_t kWr3SyncLoadInhibit = 0x02;
@@ -110,6 +122,13 @@ private:
 
   static constexpr int kRxFifoSize = 3;
 
+  // What interrupts, as the codes channel A's vector carries in bits 3 to 1; channel B's are 4 less.
+  static constexpr int kNothing = -1;
+  static constexpr int kTxEmpty = 4;
+  static constexpr int kRxCharacter = 6;
+  static constexpr int kRxSpecial = 7;
+  static constexpr int kChannelB = 4;
+
   struct Channel {
     std::array<std::uint8_t, 8> wr{};
     std::uint8_t pointer = 0;  // the register the next control write or read goes to
@@ -138,6 +157,10 @@ private:
     std::uint16_t tx_crc = 0;
     bool tx_underrun = true;  // RR0 bit 6: set at reset and on an underrun; WR0's code 11 clears it
     bool all_sent = true;
+    // interrupts asked for
+    bool rx_interrupt = false;
+    bool rx_first = true; // the next character interrupts in the first-character mode
+    bool tx_interrupt = false;
     // modem inputs
     bool dcd = false;
     bool cts = false;
@@ -150,10 +173,12 @@ private:
   void channel_reset(Channel& c);
   void receive_character(Channel& c, std::uint8_t value);
   void load_tx(Channel& c);
+  [[nodiscard]] int highest() const;
   [[nodiscard]] static std::uint16_t crc_step(std::uint16_t crc, std::uint8_t value, bool crc16);
   [[nodiscard]] static bool bisync(const Channel& c) { return (c.wr[4] & kWr4SyncModeMask) == kWr4Bisync; }
 
   std::array<Channel, 2> ch_{};
+  bool in_service_ = false;
 };
 
 } // namespace vitrine::devices

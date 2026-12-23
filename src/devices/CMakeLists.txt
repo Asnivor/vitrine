@@ -61,6 +61,8 @@ add_library(vitrine_devices STATIC
   storage/harddisk/image/hard_disk_image.h
   storage/harddisk/image/image_store.cpp
   storage/harddisk/image/image_store.h
+  io/e0516/e0516.cpp
+  io/e0516/e0516.h
   io/msm58321/msm58321.cpp
   io/msm58321/msm58321.h
   io/upd71071/upd71071.cpp
@@ -738,6 +740,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/v30/tests/v30_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8042/tests/i8042_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8237/tests/i8237_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/e0516/tests/e0516_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/msm58321/tests/msm58321_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/upd71071/tests/upd71071_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/rf5c68/tests/rf5c68_tests.cpp

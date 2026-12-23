@@ -138,4 +138,19 @@ TEST_CASE("SAA5050 savestate round trip resumes output", "[saa5050]") {
   CHECK(source.emit(false).bg == restored.emit(false).bg);
 }
 
+TEST_CASE("SAA5050 draws another chip's characters from its own generator", "[saa5050]") {
+  std::vector<std::uint8_t> characters(Saa5050::kCharacterBytes, 0);
+  constexpr std::size_t kLetterA = ('A' - 0x20) * 10;
+  characters[kLetterA + 3] = 0x10; // the leftmost dot of the fourth row
+  Saa5050 chip(characters);
+  at_raster(chip, 6);
+  feed(chip, 'A');
+  int lit = 0;
+  for (int half = 0; half < 8; ++half) {
+    const auto dots = chip.emit(false);
+    lit |= dots.bits;
+  }
+  CHECK(lit == 0x0C); // the second of six dots, each two half-dots wide
+}
+
 } // namespace vitrine::devices

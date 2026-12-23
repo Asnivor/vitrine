@@ -20,11 +20,11 @@ struct Codes {
 };
 
 enum Address : int {
-  kDigits = 0,                // 1 to 9, then 0
+  kDigits = 0, // 1 to 9, then 0
   kPlus = 10,
   kEAcute,
   kLess,
-  kLetters = kKeysPerLine,    // A to Z
+  kLetters = kKeysPerLine, // A to Z
   kARing = kLetters + 26,
   kUUmlaut,
   kOUmlaut,
@@ -95,8 +95,7 @@ std::vector<MatrixRow> rows() {
         key(kDigits + 4, "Key 5", "5", "%", "5"), key(kDigits + 5, "Key 6", "6", "&", "6"),
         key(kDigits + 6, "Key 7", "7", "/", "7"), key(kDigits + 7, "Key 8", "8", "(", "8"),
         key(kDigits + 8, "Key 9", "9", ")", "9"), key(kDigits + 9, "Key 0", "0", "=", "0"),
-        key(kPlus, "Key +", "+", "?", "="), key(kEAcute, "Key É", "É", "", "`"),
-        key(kLess, "Key <", "<", ">", "\\")},
+        key(kPlus, "Key +", "+", "?", "="), key(kEAcute, "Key É", "É", "", "`"), key(kLess, "Key <", "<", ">", "\\")},
        1.0f},
       {{own_line("Key Upper Case", "UPPER CASE", "CapsLock", 1.5f, kModifier), letter('Q', "Key Q", "Q"),
         letter('W', "Key W", "W"), letter('E', "Key E", "E"), letter('R', "Key R", "R"), letter('T', "Key T", "T"),

@@ -154,3 +154,44 @@ TEST_CASE("MCS-48: the UPI-41's host interface: DBB, IBF, OBF, F1 and STS", "[mc
   run(cpu, 20);
   CHECK((cpu.host_read(true) & 0xF8) == 0xA8);
 }
+
+TEST_CASE("MCS-48: MOVD puts its code, then its data on P2 with PROG low", "[mcs48]") {
+  // MOV A,#35; MOVD P5,A; MOVD A,P6
+  const auto rom = program({{0x000, {0x23, 0x35, 0x3D, 0x0E}}});
+  struct Expander {
+    std::vector<int> seen; // P2's low half and PROG at each change
+    std::uint8_t port_2 = 0xFF;
+    bool level = true;
+  };
+  struct ExpanderLink {
+    Expander* expander;
+    std::uint8_t port_in(int /*port*/) { return 0xF9; }
+    void port_out(int port, std::uint8_t value) {
+      if (port == 2) {
+        expander->port_2 = value;
+        note();
+      }
+    }
+    void prog(bool level) {
+      expander->level = level;
+      note();
+    }
+    void note() { expander->seen.push_back((expander->level ? 0x100 : 0) | (expander->port_2 & 0x0F)); }
+    std::uint8_t bus_in() { return 0xFF; }
+    void bus_out(std::uint8_t) {}
+    bool t0() { return false; }
+    bool t1() { return false; }
+    bool irq() { return false; }
+  };
+  Expander expander;
+  Mcs48<ExpanderLink> cpu(ExpanderLink{&expander}, rom);
+  cpu.reset();
+  expander.seen.clear();
+  cpu.step();
+  CHECK(cpu.step() == 2);
+  CHECK(expander.seen == std::vector<int>{0x105, 0x005, 0x005, 0x105});
+  expander.seen.clear();
+  cpu.step();
+  CHECK(expander.seen == std::vector<int>{0x102, 0x002, 0x00F, 0x10F});
+  CHECK(cpu.a() == 0x09);
+}

@@ -16,7 +16,7 @@ constexpr std::uint8_t kLineEnd = 0x04;
 constexpr std::uint8_t kRowStart = 0x08; // the column counter's clock
 // The vertical PROM (K2)
 constexpr std::uint8_t kDataRow = 0x02;
-constexpr std::uint8_t kRowEnd = 0x04;     // the row counter's clock
+constexpr std::uint8_t kRowEnd = 0x04;      // the row counter's clock
 constexpr std::uint8_t kFrameActive = 0x08; // low: the row counter is held at 0
 // The attribute PROM (J3)
 constexpr std::uint8_t kShown = 0x01;

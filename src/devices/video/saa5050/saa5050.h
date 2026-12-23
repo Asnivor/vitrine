@@ -8,7 +8,10 @@
 #include "emu/state_archive.h"
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
+#include <memory>
+#include <span>
 
 namespace vitrine::devices {
 
@@ -29,11 +32,23 @@ public:
   };
 
   Saa5050();
+  // Another chip of the family (the SAA5052 and the rest have other nations' letters), by its character generator:
+  // 96 characters of ten rows, the five dots of each in bits 4 to 0, the leftmost first.
+  explicit Saa5050(std::span<const std::uint8_t> characters);
+  static constexpr std::size_t kCharacterBytes = 960;
 
   // One character, a microsecond: the byte the CRTC fetched, and whether the display was enabled.
   void byte(std::uint8_t value, bool dispen);
   // Half a microsecond of output, the row CRS selects.
   Dots emit(bool odd_row);
+  // The same, both rows at once: what a tube shows of the two fields.
+  struct BothRows {
+    std::uint8_t fg = 0;
+    std::uint8_t bg = 0;
+    std::uint8_t even = 0;
+    std::uint8_t odd = 0;
+  };
+  BothRows emit_both();
 
   void start_of_line();
   void end_of_line();
@@ -42,11 +57,16 @@ public:
   void sync_state(emu::StateArchive& ar);
 
 private:
+  struct Font;
   struct Output {
     std::uint8_t fg = 0, bg = 0, data0 = 0, data1 = 0;
   };
   enum Charset : std::uint8_t { kAlpha = 0, kContiguous = 1, kSeparated = 2 };
 
+  static const Font& standard_font();
+
+  std::shared_ptr<const Font> own_font_; // of another chip
+  const Font* font_;
   std::uint8_t raster_ = 0, frame_ = 0;
   std::array<Output, 8> output_{};
   std::uint8_t write_index_ = 4, read_index_ = 0;

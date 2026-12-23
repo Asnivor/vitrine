@@ -123,7 +123,8 @@ std::vector<std::uint8_t> need_firmware(const CoreCreateParams& params, const st
 abc80::Video::Roms video_roms(const CoreCreateParams& params) {
   using abc80::Video;
   return {need_firmware(params, "abc80.hsync", Video::kHorizontalProm),
-          need_firmware(params, "abc80.vsync", Video::kVerticalProm), need_firmware(params, "abc80.line", Video::kLineProm),
+          need_firmware(params, "abc80.vsync", Video::kVerticalProm),
+          need_firmware(params, "abc80.line", Video::kLineProm),
           need_firmware(params, "abc80.attribute", Video::kAttributeProm),
           need_firmware(params, "abc80.characters", Video::kCharacterRom)};
 }
@@ -157,19 +158,20 @@ class Abc80 final : public MachineBase, private OnScreenKeyboard {
 public:
   explicit Abc80(const CoreCreateParams& params)
       : MachineBase("Luxor ABC 80", kClockHz, kFrameCycles), cpu_(Link{this}), keyboard_(controller_),
-        cassette_({}, no_other_tapes, clock_, kClockHz), drives_(make_drives(params)),
-        light_(cassette_, *drives_), program_slot_(
-                                         {"program", "Program (straight into memory)", {"bac"}, false},
-                                         [](std::span<const std::uint8_t> image, const std::string&) {
-                                           if (image.size() < 2) {
-                                             throw std::runtime_error("Not an ABC 80 program");
-                                           }
-                                         },
-                                         [this](std::span<const std::uint8_t> image, const std::string&, bool restored) {
-                                           set_program(image, restored);
-                                         }),
+        cassette_({}, no_other_tapes, clock_, kClockHz), drives_(make_drives(params)), light_(cassette_, *drives_),
+        program_slot_(
+            {"program", "Program (straight into memory)", {"bac"}, false},
+            [](std::span<const std::uint8_t> image, const std::string&) {
+              if (image.size() < 2) {
+                throw std::runtime_error("Not an ABC 80 program");
+              }
+            },
+            [this](std::span<const std::uint8_t> image, const std::string&, bool restored) {
+              set_program(image, restored);
+            }),
         picture_memory_(params.sync_settings.get_bool("tkn80") ? kCardMemorySize : kPictureSize, 0),
-        video_(video_roms(params), picture_memory_), debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
+        video_(video_roms(params), picture_memory_),
+        debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
         bus_([this](std::uint16_t address) { return peek(address); },
              [this](std::uint16_t address, std::uint8_t value) { poke(address, value); }) {
     const auto& sync = params.sync_settings;
@@ -274,8 +276,8 @@ private:
     const std::string version = sync.get_string("rom");
     // The second version changed one ROM only.
     const std::string base = version == "11273" ? "11273" : "9913";
-    for (const std::string& id : {"abc80.basic0_" + base, "abc80.basic1_" + base, "abc80.basic2_" + base,
-                                  "abc80.basic3_" + version}) {
+    for (const std::string& id :
+         {"abc80.basic0_" + base, "abc80.basic1_" + base, "abc80.basic2_" + base, "abc80.basic3_" + version}) {
       const auto part = need_firmware(params, id, kRomPart);
       rom_.insert(rom_.end(), part.begin(), part.end());
     }
@@ -567,8 +569,9 @@ private:
   void set_program(std::span<const std::uint8_t> image, bool restored) {
     program_.assign(image.begin(), image.end());
     if (!restored) {
-      program_wait_ =
-          program_.empty() ? 0 : static_cast<int>(std::max<std::int64_t>(1, kProgramWaitFrames - clock_ / kFrameCycles));
+      program_wait_ = program_.empty()
+                          ? 0
+                          : static_cast<int>(std::max<std::int64_t>(1, kProgramWaitFrames - clock_ / kFrameCycles));
     }
   }
 
@@ -631,7 +634,7 @@ private:
   std::vector<std::uint8_t> program_;
   int program_wait_ = 0; // frames until it goes into memory
 
-  bool card_ = false;         // the TKN80
+  bool card_ = false; // the TKN80
   bool memory_card_ = false;
   bool accelerate_ = true;
   std::size_t card_view_ = 0; // which of its two pairs of ROM quarters
@@ -677,8 +680,10 @@ public:
       const std::string name = LuxorDrives::unit_name(unit);
       presets.push_back({"abc80-" + name, label, description, {{"model", std::string("abc80")}, {"disk", name}}});
     };
-    with_drives(LuxorDrives::Unit::Abc830, "Luxor ABC 80 with ABC 830 drives", "Two 5.25-inch drives of 160K, with DOS");
-    with_drives(LuxorDrives::Unit::Abc832, "Luxor ABC 80 with ABC 832 drives", "Two 5.25-inch drives of 640K, with DOS");
+    with_drives(LuxorDrives::Unit::Abc830, "Luxor ABC 80 with ABC 830 drives",
+                "Two 5.25-inch drives of 160K, with DOS");
+    with_drives(LuxorDrives::Unit::Abc832, "Luxor ABC 80 with ABC 832 drives",
+                "Two 5.25-inch drives of 640K, with DOS");
     with_drives(LuxorDrives::Unit::Abc838, "Luxor ABC 80 with ABC 838 drives", "Two 8-inch drives of 1 MB, with DOS");
     presets.push_back({"abc80-tkn80",
                        "Luxor ABC 80 with the TKN80 card",
@@ -773,8 +778,8 @@ public:
            false},
           {"abc80.hsync", "ABC 80 horizontal PROM (K5)", Video::kHorizontalProm,
            "63e718a39537f37286ea183e6469808c271dbfa5", true},
-          {"abc80.vsync", "ABC 80 vertical PROM (K2)", Video::kVerticalProm,
-           "bcc1c4fafe68b3500b03de785ca32abd63cea252", true},
+          {"abc80.vsync", "ABC 80 vertical PROM (K2)", Video::kVerticalProm, "bcc1c4fafe68b3500b03de785ca32abd63cea252",
+           true},
           {"abc80.attribute", "ABC 80 attribute PROM (J3)", Video::kAttributeProm,
            "2d3bdf2d3a2a88ddb1c0c637967e1b2b9541a928", true},
           {"abc80.line", "ABC 80 line PROM (K1)", Video::kLineProm, "96f37b0ca65aa8af4242bad38124f410b7f657fe", true},
@@ -789,10 +794,11 @@ public:
       for (const File& file : kFiles) {
         list.push_back({file.id, file.label, file.required, {{file.sha1, file.size, file.label}}});
       }
-      list.push_back({"abc80.abc80l",
-                      "ABC 80 L extended BASIC",
-                      false,
-                      {{"07ffbc1e9374e232f0dd9ff7ca49dd87aef6e915", kExtendedBasicSize, "ABC 80 L extended BASIC 3.0"}}});
+      list.push_back(
+          {"abc80.abc80l",
+           "ABC 80 L extended BASIC",
+           false,
+           {{"07ffbc1e9374e232f0dd9ff7ca49dd87aef6e915", kExtendedBasicSize, "ABC 80 L extended BASIC 3.0"}}});
       list.push_back(LuxorDrives::firmware("abc80", false));
       return list;
     }();

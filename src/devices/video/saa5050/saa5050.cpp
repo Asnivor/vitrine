@@ -11,7 +11,8 @@ namespace {
 #define _ 0
 #define X 1
 #define ROW(A, B, C, D, E, F) ((A) << 0 | (B) << 1 | (C) << 2 | (D) << 3 | (E) << 4 | (F) << 5)
-constexpr std::uint8_t kAlphaFont[96][10] = {
+using AlphaFont = std::uint8_t[96][10];
+constexpr AlphaFont kAlphaFont = {
 #include "devices/video/saa5050/saa5050_font.inl"
 };
 #undef _
@@ -46,21 +47,21 @@ std::uint8_t graphics_byte(std::uint8_t ch, unsigned y, std::uint8_t blank_colum
   return static_cast<std::uint8_t>(byte & ~blank_columns);
 }
 
-std::uint8_t font_byte(int charset, std::uint8_t ch, unsigned y) {
+std::uint8_t font_byte(const AlphaFont& alpha, int charset, std::uint8_t ch, unsigned y) {
   if (charset == 2 && (ch & 0x20) != 0) {  // separated
     return graphics_byte(ch, y, 1 << 0 | 1 << 3, 1 << 2 | 1 << 6 | 1 << 9);
   }
   if (charset == 1 && (ch & 0x20) != 0) {  // contiguous
     return graphics_byte(ch, y, 0, 0);
   }
-  return kAlphaFont[ch - 32][y];
+  return alpha[ch - 32][y];
 }
 
 // A glyph row (0-19) as twelve half-dots: every dot doubled
-std::uint16_t wide_row(int charset, std::uint8_t ch, int y) {
+std::uint16_t wide_row(const AlphaFont& alpha, int charset, std::uint8_t ch, int y) {
   std::uint16_t w = 0;
   if (y >= 0 && y < 20) {
-    const std::uint8_t byte = font_byte(charset, ch, static_cast<unsigned>(y / 2));
+    const std::uint8_t byte = font_byte(alpha, charset, ch, static_cast<unsigned>(y / 2));
     for (int i = 0; i < 6; ++i) {
       if ((byte & (1 << i)) != 0) {
         w |= static_cast<std::uint16_t>(3 << (i * 2));
@@ -72,38 +73,53 @@ std::uint16_t wide_row(int charset, std::uint8_t ch, int y) {
 
 // Character rounding: a half-dot filled where a diagonal joins this row to the next (or the one before),
 // as the chip does; the graphics characters aren't rounded
-std::uint16_t rounded_row(int charset, std::uint8_t ch, int y) {
-  const std::uint16_t a = wide_row(charset, ch, y);
+std::uint16_t rounded_row(const AlphaFont& alpha, int charset, std::uint8_t ch, int y) {
+  const std::uint16_t a = wide_row(alpha, charset, ch, y);
   if (charset != 0 && (ch & 0x20) != 0) {
     return a;
   }
-  const std::uint16_t b = wide_row(charset, ch, y - 1 + (y % 2) * 2);
+  const std::uint16_t b = wide_row(alpha, charset, ch, y - 1 + (y % 2) * 2);
   return static_cast<std::uint16_t>(a | ((a >> 1) & b & ~(b >> 1)) | ((a << 1) & b & ~(b << 1)));
 }
 
-struct Font {
+} // namespace
+
+struct Saa5050::Font {
   std::uint16_t rows[3][96][20];
-  Font() {
+  explicit Font(const AlphaFont& alpha) {
     for (int cs = 0; cs < 3; ++cs) {
       for (int ch = 32; ch < 128; ++ch) {
         for (int y = 0; y < 20; ++y) {
-          rows[cs][ch - 32][y] = rounded_row(cs, static_cast<std::uint8_t>(ch), y);
+          rows[cs][ch - 32][y] = rounded_row(alpha, cs, static_cast<std::uint8_t>(ch), y);
         }
       }
     }
   }
 };
 
-const Font& font() {
-  static const Font f;
-  return f;
+const Saa5050::Font& Saa5050::standard_font() {
+  static const Font kFont(kAlphaFont);
+  return kFont;
 }
 
-} // namespace
-
-Saa5050::Saa5050() {
+Saa5050::Saa5050() : font_(&standard_font()) {
   end_of_line();
   raster_ = 0;
+}
+
+Saa5050::Saa5050(std::span<const std::uint8_t> characters) : Saa5050() {
+  AlphaFont alpha = {};
+  for (std::size_t index = 0; index < characters.size() && index < kCharacterBytes; ++index) {
+    std::uint8_t dots = 0;
+    for (int dot = 0; dot < 5; ++dot) {
+      if (((characters[index] >> (4 - dot)) & 1) != 0) {
+        dots = static_cast<std::uint8_t>(dots | (2 << dot)); // after the blank column on the left
+      }
+    }
+    alpha[index / 10][index % 10] = dots;
+  }
+  own_font_ = std::make_shared<const Font>(alpha);
+  font_ = own_font_.get();
 }
 
 void Saa5050::byte(std::uint8_t value, bool dispen) {
@@ -181,7 +197,7 @@ void Saa5050::byte(std::uint8_t value, bool dispen) {
     const auto glyph_raster = static_cast<std::uint8_t>((raster_ + raster_offset_) >> raster_shift_);
     data0 = data1 = 0;
     if (glyph_raster < 20 && !conceal_ && text_visible_) {
-      const auto& rows = font().rows[charset_][value - 32];
+      const auto& rows = font_->rows[charset_][value - 32];
       data0 = rows[glyph_raster];
       const int next = glyph_raster + (1 >> raster_shift_);
       data1 = next < 20 ? rows[next] : 0;
@@ -204,9 +220,14 @@ void Saa5050::byte(std::uint8_t value, bool dispen) {
 }
 
 Saa5050::Dots Saa5050::emit(bool odd_row) {
+  const BothRows rows = emit_both();
+  return {rows.fg, rows.bg, odd_row ? rows.odd : rows.even};
+}
+
+Saa5050::BothRows Saa5050::emit_both() {
   const Output& o = output_[read_index_];
   read_index_ = static_cast<std::uint8_t>((read_index_ + 1) & 7);
-  return {o.fg, o.bg, odd_row ? o.data1 : o.data0};
+  return {o.fg, o.bg, o.data0, o.data1};
 }
 
 void Saa5050::start_of_line() {

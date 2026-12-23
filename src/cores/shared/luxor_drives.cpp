@@ -87,7 +87,8 @@ void LuxorDrives::check_unit(const devices::FluxDisk& disk) const {
     return;
   }
   const char* name = needed == Unit::Abc830 ? "ABC 830" : needed == Unit::Abc832 ? "ABC 832" : "ABC 838";
-  throw emu::MediaNeedsConfig(std::string("This disk is for the ") + name + " disk drives, which the machine doesn't have.",
+  throw emu::MediaNeedsConfig(std::string("This disk is for the ") + name +
+                                  " disk drives, which the machine doesn't have.",
                               preset_prefix_ + unit_name(needed));
 }
 

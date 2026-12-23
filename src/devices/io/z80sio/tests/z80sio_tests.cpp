@@ -118,3 +118,40 @@ TEST_CASE("Z80 SIO: the modem lines", "[z80sio]") {
   sio.set_cts(0, false);
   CHECK((sio.read(0, true) & Z80Sio::kRr0Cts) == 0);
 }
+
+TEST_CASE("Z80 SIO: each character received interrupts, with channel B's vector", "[z80sio]") {
+  constexpr int kB = 1;
+  Z80Sio sio;
+  const auto set = [&](int reg, std::uint8_t value) {
+    sio.write(kB, true, static_cast<std::uint8_t>(reg));
+    sio.write(kB, true, value);
+  };
+  const auto send = [&](std::uint8_t value) {
+    for (int bit = 0; bit < 8; ++bit) {
+      sio.receive_bit(kB, ((value >> bit) & 1) != 0);
+    }
+  };
+  set(2, 0xC0);
+  set(4, Z80Sio::kWr4Bisync);
+  set(6, 0x16);
+  set(7, 0x02);
+  set(3, 0xD1); // 8 bits, hunt, receiver on
+  set(1, 0x14); // every character, the status in the vector
+  send(0x16);
+  send(0x16);
+  send(0x02);
+  CHECK_FALSE(sio.interrupt_request());
+  send(0x41);
+  REQUIRE(sio.interrupt_request());
+  CHECK(sio.ieo(true));
+  CHECK(sio.acknowledge() == 0xC4);
+  CHECK_FALSE(sio.interrupt_request());
+  CHECK_FALSE(sio.ieo(true));
+  CHECK(sio.read(kB, false) == 0x41);
+  sio.reti();
+  CHECK_FALSE(sio.interrupt_request());
+  for (int character = 0; character < 4; ++character) {
+    send(0x55); // one more than the buffer holds
+  }
+  CHECK(sio.vector_peek() == 0xC6); // a special condition
+}
