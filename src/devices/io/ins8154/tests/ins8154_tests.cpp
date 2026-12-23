@@ -5,41 +5,42 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-#include <cstddef>
-#include <vector>
-
 using vitrine::devices::Ins8154;
 
-TEST_CASE("INS8154 ports", "[ins8154]") {
+TEST_CASE("INS8154: a port reads its latch on the outputs and the pins on the inputs", "[ins8154]") {
   Ins8154 chip;
-  // all inputs at reset
-  CHECK(chip.read(0x20, 0x5A, 0xA5) == 0x5A);
-  CHECK(chip.read(0x21, 0x5A, 0xA5) == 0xA5);
-  CHECK(chip.output(Ins8154::Port::B) == 0xFF);
-
-  chip.write(0x23, 0x0F); // B0-B3 out
-  chip.write(0x21, 0x36);
-  CHECK(chip.output(Ins8154::Port::B) == 0xF6);
-  CHECK(chip.read(0x21, 0x00, 0xA0) == 0xA6);
-  CHECK(chip.read(0x09, 0x00, 0x00) == 0x80);
-  CHECK(chip.read(0x08, 0x00, 0x00) == 0x00);
-  CHECK(chip.read(0x0F, 0x00, 0x80) == 0x80);
-
-  chip.write(0x18, 0); // set B0
-  CHECK(chip.output(Ins8154::Port::B) == 0xF7);
-  chip.write(0x0A, 0); // clear B2
-  CHECK(chip.output(Ins8154::Port::B) == 0xF3);
+  chip.reset();
+  chip.port_a_in = 0xA5;
+  CHECK(chip.read(0x20) == 0xA5);  // all inputs after a reset
+  chip.write(0x22, 0x0F);
+  chip.write(0x20, 0x03);
+  CHECK(chip.read(0x20) == 0xA3);
+  CHECK(chip.port_a() == 0xA3);
+  chip.reset();
+  CHECK(chip.read(0x20) == 0xA5);
 }
 
-TEST_CASE("INS8154 state", "[ins8154]") {
+TEST_CASE("INS8154: single bits are set, cleared and read on data bit 7", "[ins8154]") {
   Ins8154 chip;
-  chip.write(0x22, 0xF0);
-  chip.write(0x20, 0x90);
-  std::vector<std::byte> saved;
-  auto writer = vitrine::emu::StateArchive::writer(saved);
-  chip.sync_state(writer);
   chip.reset();
-  auto reader = vitrine::emu::StateArchive::reader(saved);
-  chip.sync_state(reader);
-  CHECK(chip.output(Ins8154::Port::A) == 0x9F);
+  chip.write(0x23, 0xFF);
+  chip.write(0x18 + 5, 0x00);  // set B5, whatever the data
+  CHECK(chip.port_b() == 0x20);
+  CHECK(chip.read(0x08 + 5) == 0x80);
+  CHECK(chip.read(0x18 + 5) == 0x80);
+  CHECK(chip.read(0x08 + 4) == 0x00);
+  chip.write(0x08 + 5, 0xFF);  // clear it
+  CHECK(chip.port_b() == 0x00);
+  chip.port_a_in = 0x80;
+  CHECK(chip.read(0x07) == 0x80);
+}
+
+TEST_CASE("INS8154: the RAM is apart from the ports and lives through a reset", "[ins8154]") {
+  Ins8154 chip;
+  chip.fill_ram(0);
+  chip.write_ram(0x20, 0x42);
+  chip.write(0x20, 0x99);
+  chip.reset();
+  CHECK(chip.read_ram(0x20) == 0x42);
+  CHECK(chip.read_ram(0x7F) == 0x00);
 }

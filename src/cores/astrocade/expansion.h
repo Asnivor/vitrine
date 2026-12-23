@@ -31,9 +31,9 @@ public:
   void poke(std::uint16_t address, std::uint8_t value); // past the switch
 
   [[nodiscard]] bool has_ports() const { return has_ports_; }
-  [[nodiscard]] std::uint8_t read_port(std::uint8_t port, bool tape) const;
+  [[nodiscard]] std::uint8_t read_port(std::uint8_t port, bool tape);
   void write_port(std::uint8_t port, std::uint8_t value);
-  [[nodiscard]] bool tape_output() const { return (ports_.output(devices::Ins8154::Port::B) & 1) != 0; }
+  [[nodiscard]] bool tape_output() const { return (ports_.port_b() & 1) != 0; }
 
   [[nodiscard]] std::span<std::uint8_t> ram() { return ram_; }
   void sync_state(emu::StateArchive& archive);

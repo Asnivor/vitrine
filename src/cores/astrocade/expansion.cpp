@@ -46,6 +46,7 @@ Expansion::Expansion(std::string_view id) {
 
 void Expansion::power_on() {
   std::fill(ram_.begin(), ram_.end(), std::uint8_t{0});
+  ports_.fill_ram(0);
   reset();
 }
 
@@ -78,11 +79,13 @@ void Expansion::poke(std::uint16_t address, std::uint8_t value) {
   }
 }
 
-std::uint8_t Expansion::read_port(std::uint8_t port, bool tape) const {
-  return ports_.read(port & 0x7F, 0, tape ? 1 : 0);
+std::uint8_t Expansion::read_port(std::uint8_t port, bool tape) {
+  ports_.port_a_in = 0;
+  ports_.port_b_in = tape ? 1 : 0;
+  return ports_.read(port);
 }
 
-void Expansion::write_port(std::uint8_t port, std::uint8_t value) { ports_.write(port & 0x7F, value); }
+void Expansion::write_port(std::uint8_t port, std::uint8_t value) { ports_.write(port, value); }
 
 void Expansion::sync_state(emu::StateArchive& archive) {
   archive.section("astrocade_expansion", 1, [&] {
