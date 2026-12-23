@@ -217,6 +217,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/io/mos6551/tests/mos6551_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/rtc/mc146818/tests/mc146818_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/cpu/tms9900/tests/tms9900_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/cpu/dsp56001/tests/dsp56001_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/video/tms9918/tests/tms9918_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/video/ef9345/tests/ef9345_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/vg5000/tests/vg5000_tests.cpp

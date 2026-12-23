@@ -41,6 +41,10 @@ add_library(vitrine_devices STATIC
   cpu/tms9900/tms9900.cpp
   cpu/tms9900/tms9900.h
   cpu/tms9900/execute.inl
+  cpu/dsp56001/dsp56001.cpp
+  cpu/dsp56001/dsp56001.h
+  cpu/dsp56001/dsp56001_disassembler.cpp
+  cpu/dsp56001/dsp56001_rom.cpp
   cpu/z80/z80.h
   cpu/z80/z80_disassembler.cpp
   cpu/z80/z80_disassembler.h
