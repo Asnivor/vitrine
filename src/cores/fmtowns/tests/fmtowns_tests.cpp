@@ -311,6 +311,17 @@ TEST_CASE("The FM Towns' CD drive answers its commands", "[fmtowns]") {
     CHECK(drive.interrupt());
     CHECK((drive.read(0x4C0, time) & 0x01) != 0);
   }
+  SECTION("a seek to where the head is takes time too") {
+    send(0xA0, {});
+    pass(kMillisecond);
+    CHECK(answer() == std::array{0x21, 8, 0, 0});
+    send(0x60, {0x00, 0x02, 0x00}); // sector 0
+    pass(5 * kMillisecond);
+    CHECK(answer() == std::array{0, 0, 0, 0});
+    CHECK((drive.read(0x4C0, time) & 0x02) == 0); // its end isn't there for the next command to find
+    pass(20 * kMillisecond);
+    CHECK(answer() == std::array{4, 0, 0, 0});
+  }
   SECTION("sectors are read to the end that was asked for") {
     send(0xA0, {});
     pass(kMillisecond);

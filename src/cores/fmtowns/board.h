@@ -24,7 +24,6 @@
 #include "devices/sound/ym2612/ym2612.h"
 
 #include <array>
-#include <functional>
 #include <string>
 #include <vector>
 
@@ -109,9 +108,6 @@ public:
   [[nodiscard]] Disks& disks() { return disks_; }
   [[nodiscard]] Keyboard& keyboard() { return keyboard_; }
   [[nodiscard]] std::span<std::uint8_t> wave_memory() { return pcm_.memory(); }
-
-  // Every port access, for a developer's log.
-  std::function<void(int port, int value, bool write)> port_log;
 
   void sync_state(emu::StateArchive& archive);
 

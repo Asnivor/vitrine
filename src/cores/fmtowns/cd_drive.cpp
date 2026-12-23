@@ -31,6 +31,9 @@ constexpr std::int64_t kCommandTime = 50 * kMicrosecond;
 constexpr std::int64_t kSeekCommandTime = 3 * kMillisecond;
 constexpr std::int64_t kNotifyTime = kMillisecond;
 constexpr std::int64_t kTransferTime = 2 * kMillisecond;
+// The least a seek command takes, even to where the head is: it has to find the place again. Lemmings 2 seeks there over
+// and over while its buffer is full, and mustn't find an old seek's end when it goes on to read.
+constexpr std::int64_t kShortestSeekCommand = kTicksPerSecond / 75;
 constexpr std::int64_t kLostDataTime = 100 * kMillisecond;
 constexpr std::int64_t kRetryTime = kMillisecond;
 constexpr std::int64_t kStopTime = kMillisecond;
@@ -301,7 +304,7 @@ void CdDrive::execute(std::int64_t time) {
       raise_if_asked();
     }
     // Ready for another command while the head moves: Lemmings 2 waits for that inside its interrupt.
-    schedule(Event::SeekDone, time + seek_time(next_));
+    schedule(Event::SeekDone, time + std::max(seek_time(next_), kShortestSeekCommand));
     busy_until_ = event_time_;
     position_ = next_;
     break;

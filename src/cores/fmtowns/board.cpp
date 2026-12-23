@@ -684,9 +684,6 @@ void Board::write_compatible_port(int reg, std::uint8_t value) {
 
 std::uint8_t Board::in8(int port) {
   const std::uint8_t value = read_port(port);
-  if (port_log) {
-    port_log(port, value, false);
-  }
   update_requests();
   schedule();
   return value;
@@ -701,9 +698,6 @@ std::uint16_t Board::in16(int port) {
 }
 
 void Board::out8(int port, std::uint8_t value) {
-  if (port_log) {
-    port_log(port, value, true);
-  }
   write_port(port, value);
   run_dma(); // a channel may have been let go
   update_requests();
@@ -712,9 +706,6 @@ void Board::out8(int port, std::uint8_t value) {
 
 void Board::out16(int port, std::uint16_t value) {
   if (port == 0x442) {
-    if (port_log) {
-      port_log(port, value, true);
-    }
     video_.write_crtc(value, 0xFFFF, now_);
     schedule();
     return;
