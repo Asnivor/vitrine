@@ -157,7 +157,7 @@ TEST_CASE("KC 87: BASIC in ROM calculates (local)", "[kc87][local]") {
       type(machine, "BASIC\n");
       machine.run(60);
       type(machine, "\n");
-      machine.run(60);
+      machine.run(200); // it counts its memory
       INFO(screen(machine));
       type(machine, "PRINT 6*7\n");
       machine.run(20);
