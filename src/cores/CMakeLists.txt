@@ -1052,7 +1052,9 @@ add_library(vitrine_apricot STATIC
   apricot/apricot.cpp
   apricot/apricot.h
   apricot/keyboard.cpp
-  apricot/keyboard.h)
+  apricot/keyboard.h
+  apricot/winchester.cpp
+  apricot/winchester.h)
 target_link_libraries(vitrine_apricot PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_apricot)
 target_link_libraries(vitrine_cores PRIVATE vitrine_apricot)

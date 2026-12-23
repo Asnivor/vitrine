@@ -49,3 +49,12 @@ TEST_CASE("Apricot: a run goes on from a savestate as it went", "[apricot][local
     return frame % 60 < 5 ? std::vector<std::string>{"Key A"} : std::vector<std::string>{};
   });
 }
+
+TEST_CASE("Apricot Xi: it starts a floppy disk with an unformatted hard disk in", "[apricot][local]") {
+  TestMachine machine("apricot", "xi");
+  constexpr std::size_t kTenMegabytes = std::size_t{306} * 4 * 16 * 512;
+  machine.insert("hard_disk", std::vector<std::uint8_t>(kTenMegabytes), "blank.img");
+  machine.insert_file("drive_a", kDisks / "quest/quest.dsk");
+  machine.run(3000);
+  CHECK(machine.lit_pixels() > 5000);
+}

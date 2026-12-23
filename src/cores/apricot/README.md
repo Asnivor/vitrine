@@ -7,6 +7,7 @@ checked and what is open is in [`docs/apricot.md`](../../../docs/apricot.md).
 |---|---|
 | `apricot.h/.cpp` | The machine: memory, ports, interrupts, sound, disks, settings and the factory |
 | `keyboard.h/.cpp` | The keyboard, which is a serial device with the clock and the mouse in it |
+| `winchester.h/.cpp` | The Xi's hard disk board |
 | `tests/` | `[apricot]`; they need the firmware and local disks |
 
 The display is `cores/shared/cell_video.h`, the 8089 `devices/cpu/i8089`. Ported from MAME's driver by Dirk Best

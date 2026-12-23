@@ -11,12 +11,14 @@
 //   40  WD2797: floppy disks        60  Z80 SIO: the serial port (A), the keyboard (B)
 //   48  8255: printer, display      68  HD6845S
 //   50  SN76489                     70  the 8089's attention lines
+//   E0, 1E0  the Xi's hard disk
 //
 // See docs/apricot.md.
 
 #include "cores/apricot/apricot.h"
 
 #include "cores/apricot/keyboard.h"
+#include "cores/apricot/winchester.h"
 #include "cores/shared/cell_video.h"
 #include "cores/shared/i8086_unit.h"
 #include "cores/shared/machine_base.h"
@@ -112,13 +114,22 @@ public:
   explicit Apricot(const CoreCreateParams& params)
       : MachineBase("Apricot Controller", kClockHz, kFrameClocks), ram_(ram_bytes(params)), rom_(load_rom(params)),
         video_(CellVideo::Wiring::kApricot, ram_), keyboard_(controller_),
+        has_hard_disk_(params.sync_settings.get_string("model") == "xi"),
         drives_{make_drive("drive_a", "Drive A"), make_drive("drive_b", "Drive B")},
         unit_(*this) {
     add_power_buttons();
+    // The Xi's hard disk has the second floppy disk's place.
+    const std::size_t floppy_drives = has_hard_disk_ ? 1 : 2;
     for (std::size_t index = 0; index < drives_.size(); ++index) {
       floppy_.drives[index] = &drives_[index].drive();
+      if (index >= floppy_drives) {
+        continue;
+      }
       reports_.attach(drives_[index]);
       media_.attach(drives_[index]);
+    }
+    if (has_hard_disk_) {
+      media_.attach(hard_disk_);
     }
     floppy_.paced_reads = true;
     floppy_.configure_timing(kClockHz);
@@ -204,6 +215,11 @@ public:
         drive.sync_state(archive);
       }
       floppy_.sync_state(archive);
+      if (has_hard_disk_) {
+        hard_disk_.sync_state(archive);
+        connect_hard_disk(true);
+        winchester_.sync_state(archive);
+      }
       coprocessor_.sync_state(archive);
       unit_.sync_state(archive);
     });
@@ -270,6 +286,11 @@ public:
     }
     floppy_.clock(static_cast<int>(now - floppy_time_));
     floppy_time_ = now;
+    if (has_hard_disk_) {
+      connect_hard_disk(false);
+      winchester_.run_to(now);
+      reports_.set_hard_disk_busy(winchester_.busy());
+    }
     run_keyboard(now);
     serial_.set_cts(kKeyboardChannel, now < acknowledge_until_);
     update_lines();
@@ -369,6 +390,7 @@ private:
     serial_.set_cts(kKeyboardChannel, false);
     sound_.reset(false);
     floppy_.reset();
+    winchester_.reset();
     coprocessor_.reset();
     update_lines();
     unit_.reset();
@@ -376,6 +398,9 @@ private:
 
   // ---- ports ----
   [[nodiscard]] int read_port(int port) {
+    if (has_hard_disk_ && apricot::Winchester::decodes(port)) {
+      return winchester_.read(port);
+    }
     switch (port >> 3) {
     case 0x00: return interrupts_.read(port >> 1 & 1);
     case 0x08: return read_floppy(port >> 1 & 3);
@@ -393,6 +418,10 @@ private:
   }
 
   void write_port(int port, std::uint8_t value) {
+    if (has_hard_disk_ && apricot::Winchester::decodes(port)) {
+      winchester_.write(port, value);
+      return;
+    }
     switch (port >> 3) {
     case 0x00: interrupts_.write(port >> 1 & 1, value); break;
     case 0x08: write_floppy(port >> 1 & 3, value); break;
@@ -453,15 +482,31 @@ private:
   }
 
   void update_lines() {
+    constexpr int kHardDiskInput = 2;
     constexpr int kFloppyInput = 4;
     constexpr int kSerialInput = 5;
     constexpr int kTimerInput = 6;
+    interrupts_.set_request(kHardDiskInput, winchester_.interrupt());
     interrupts_.set_request(kFloppyInput, floppy_.int_request());
     interrupts_.set_request(kSerialInput, serial_.interrupt_request());
     interrupts_.set_request(kTimerInput, timers_.output(0));
     coprocessor_.set_request(0, floppy_.data_request());
     coprocessor_.set_terminate(0, floppy_.int_request());
     unit_.cpu().set_intr(interrupts_.interrupt());
+  }
+
+  // The disk in the slot, once it is another.
+  void connect_hard_disk(bool restored) {
+    devices::DiskImage* const disk = hard_disk_.disk();
+    if (disk == connected_disk_) {
+      return;
+    }
+    connected_disk_ = disk;
+    if (restored) {
+      winchester_.reattach(disk);
+    } else {
+      winchester_.attach(disk);
+    }
   }
 
   // ---- clocks ----
@@ -523,10 +568,14 @@ private:
   devices::I8089<Apricot> coprocessor_{*this};
   int coprocessor_clocks_ = 0; // left of what it is doing
 
+  const bool has_hard_disk_;
   SlotBay media_;
   std::array<PcDriveSlot, 2> drives_;
   PcDriveReports reports_;
   devices::Wd1793 floppy_;
+  HardDiskSlot hard_disk_{{"hard_disk", "Hard Disk", HardDiskSlot::extensions()}};
+  devices::DiskImage* connected_disk_ = nullptr;
+  apricot::Winchester winchester_;
   int side_ = 0;
   std::int64_t floppy_time_ = 0;
 
@@ -570,6 +619,8 @@ public:
     static constexpr ModelParts kParts[] = {
         {"pc", "Intel 8086, 5 MHz; Intel 8089", "HD6845S, 800x400 in one colour", "TI SN76489",
          "256K to 768K, 4K video", "3.5\" floppy disk (WD2797)"},
+        {"xi", "Intel 8086, 5 MHz; Intel 8089", "HD6845S, 800x400 in one colour", "TI SN76489",
+         "256K to 768K, 4K video", "3.5\" floppy disk (WD2797), hard disk (WD1010)"},
     };
     return kParts;
   }
@@ -577,7 +628,8 @@ public:
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSync = [] {
       SettingsSchema schema;
-      schema.add_enum("model", "Model", "The Apricot PC of 1983.", "pc", {{"pc", "Apricot PC"}});
+      schema.add_enum("model", "Model", "The Apricot PC of 1983, or the Xi of 1984 with its hard disk.", "pc",
+                      {{"pc", "Apricot PC"}, {"xi", "Apricot Xi"}});
       std::vector<SettingOption> versions;
       for (const RomVersion& version : kVersions) {
         versions.push_back({version.id, version.label});
