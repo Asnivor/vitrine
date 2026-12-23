@@ -104,6 +104,13 @@ constexpr FolderWord kFolders[] = {
     {"lynx", "lynx"},
     {"jupiter ace", "jupace"},
     {"enterprise", "enterprise"},
+    {"apple iii", "apple3"},
+    {"apple 3", "apple3"},
+    {"apple3", "apple3"},
+    {"apple i", "apple1"},
+    {"apple 1", "apple1"},
+    {"apple1", "apple1"},
+    {"apple-1", "apple1"},
     {"apple ii gs", "apple2gs"},
     {"apple iigs", "apple2gs"},
     {"apple 2gs", "apple2gs"},
@@ -297,6 +304,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (starts(d, "GCR-1541") || starts(d, "GCR-1571") || starts(d, "P64-1541")) {
     return {"c64", "c128", "vic20", "c16"};
   }
+  if (ext == "snp" && starts(d, "LOAD:")) {
+    return {"apple1"};
+  }
   if (starts(d, "MV - SNA")) {
     return {"amstradcpc"};
   }
@@ -337,7 +347,8 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
     return {"atarist"};
   }
   if ((ext == "po" || ext == "do" || ext == "dsk") && size == 143'360) {
-    return {"apple2"};
+    // SOS's first block says so after its jump; ProDOS's has the words too, but elsewhere
+    return {starts(d, "SOS BOOT", 3) ? "apple3" : "apple2"};
   }
   if (ext == "dsk" && !starts(d, "MV - CPC") && !starts(d, "EXTENDED CPC DSK")) { // plain sectors: no CPC's or +3's
     if (size == 819'200) {
@@ -540,7 +551,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"mtx", {"mtx"}},
       {"run", {"mtx"}},
       {"mfloppy", {"mtx"}},
-      {"snp", {"sorcerer"}},
+      {"snp", {"sorcerer", "apple1"}},
       {"nas", {"nascom"}},
       {"m65", {"microtan"}},
       {"jv1", {"trs80"}},

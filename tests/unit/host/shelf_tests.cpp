@@ -135,6 +135,14 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   woz[21] = 2;
   CHECK(first("g/x.woz", woz) == "apple2gs?");
   CHECK(first("Apple II/x.woz", woz) == "apple2");
+  // SOS's first block, which an Apple II's disks haven't
+  auto sos = bytes("\x4C\x6E\xA0SOS BOOT  1.1", 143'360);
+  CHECK(first("g/x.dsk", sos) == "apple3");
+  CHECK(first("g/x.dsk", bytes("\x01", 143'360)) == "apple2");
+  CHECK(first("Apple/Apple III/x.dsk", bytes("\x01", 143'360)) == "apple3");
+  CHECK(first("Apple/Apple II/x.dsk", bytes("\x01", 143'360)) == "apple2");
+  CHECK(first("Apple/Apple I/x.wav", bytes("")).empty()); // a recording is no game by itself
+  CHECK(first("g/x.snp", bytes("LOAD:\x02\x80")) == "apple1");
   // a TRS-80 program, and a Windows script of the same extension
   CHECK(first("g/x.cmd", bytes("\x05\x06")) == "trs80");
   CHECK(first("g/x.cmd", bytes("@echo off")).empty());

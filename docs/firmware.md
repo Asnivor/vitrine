@@ -340,6 +340,24 @@ file can also be chosen by hand for any id.
 | `apple2.disk2` | a2diskii_341-0027-a.p5 | optional | no | `a2diskii_341-0027-a.p5`, 256, `d4181c9f046aafc3fb326b381baac809d9e38d16`, ideal |
 | `apple2.disk2_sequencer` | a2diskii_341-0028-a.rom | optional | no | `a2diskii_341-0028-a.rom`, 256, `e5c38009b679757b410809bc09a85008ab83212b`, ideal |
 
+## Apple 1 (`apple1`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `apple1.a1` | Apple 1 monitor PROM A1 (low halves) | **required** | no | `apple-a1.a1`, 256, `9deee2d39903209b20c3fc6b58e16372f8efece1`, ideal |
+| `apple1.a2` | Apple 1 monitor PROM A2 (high halves) | **required** | no | `apple-a2.a2`, 256, `b6468b72295b7d8ac288d104d252f24de1f1d611`, ideal |
+| `apple1.s2513` | Apple 1 character generator (Signetics 2513) | **required** | no | `s2513.d2`, 512, `b18aae0a2d4f92f5a7e22640719bbc4652f3f4ee`, ideal |
+| `apple1.a3` | Apple 1 cassette interface PROM A3 (high halves) | **required** | no | `apple-a3.3`, 256, `71906932727ef70952ef6afe6b08708df15cd67d`, ideal |
+| `apple1.a4` | Apple 1 cassette interface PROM A4 (low halves) | **required** | no | `apple-a4.4`, 256, `851f3bd6863859a1a6909179a5e5bf744b3d807e`, ideal |
+| `apple1.basic` | Apple 1 BASIC, as its cassette A1T001X leaves it at E000 | optional | no | `basic.bin`, 4096, `04269c1c66e7d5b4aa5035462c6e612bf2ae9b91`, ideal |
+
+## Apple III (`apple3`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `apple3.rom` | Apple III ROM | **required** | no | `apple3.rom`, 4096, `579ee4cd2b208d62915a0aa482ddc2744ff5e967`, ideal<br>`apple3.rom`, 4096, `8043f914ebdcdab9838dbb78f8a2ee3867d210d2`, ideal |
+| `apple3.sequencer` | Disk II sequencer PROM (341-0028) | optional | no | `341-0028-a.rom`, 256, `e5c38009b679757b410809bc09a85008ab83212b`, ideal |
+
 ## Commodore PET / CBM (`pet`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

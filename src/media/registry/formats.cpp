@@ -36,6 +36,7 @@
 #include "devices/storage/floppy/formats/x68000/x68000_formats.h"
 #include "devices/storage/floppy/media/gcr_disk.h"
 #include "devices/storage/program/amsdos/amsdos.h"
+#include "devices/storage/program/apple1/apple1_program.h"
 #include "devices/storage/program/atari_dos/atari_program.h"
 #include "devices/storage/program/atom_atm/atm.h"
 #include "devices/storage/program/headersave/headersave.h"
@@ -59,6 +60,7 @@
 
 #include <algorithm>
 #include <array>
+#include <exception>
 #include <stdexcept>
 
 namespace vitrine::media {
@@ -103,6 +105,23 @@ bool nascom_text(Data d) {
     bytes += line.bytes.size();
   }
   return bytes >= 16 && bytes * 8 > d.size();
+}
+// What an Apple 1's monitor is typed: mostly bytes, with an address now and then.
+bool apple1_text(Data d) {
+  constexpr std::size_t kLeastBytes = 8;
+  constexpr std::size_t kMostCharacters = 8; // a byte's share of the text
+  if (d.size() > 1u << 20 || devices::is_apple1_snapshot(d)) {
+    return false;
+  }
+  try {
+    std::size_t bytes = 0;
+    for (const auto& block : devices::read_apple1_program(d).blocks) {
+      bytes += block.data.size();
+    }
+    return bytes >= kLeastBytes && bytes * kMostCharacters > d.size();
+  } catch (const std::exception&) {
+    return false;
+  }
 }
 // The Zillion emulator's hexadecimal: what isn't between braces is remarks. Or Intel's.
 bool microtan_text(Data d) {
@@ -291,7 +310,7 @@ const auto kFormats = std::to_array<Format>({
              return starts(d, "AT8X") ? kSignature : kNo; }, kHeader},
     Format{"imd", "ImageDisk", Kind::Disk, "imd", "", [](Data d, std::uint64_t) {
              return starts(d, "IMD ") ? kSignature : kNo; }, kHeader},
-    Format{"woz", "WOZ", Kind::Disk, "woz", "apple2 apple2gs", [](Data d, std::uint64_t) {
+    Format{"woz", "WOZ", Kind::Disk, "woz", "apple2 apple2gs apple3", [](Data d, std::uint64_t) {
              return starts(d, "WOZ1") || starts(d, "WOZ2") ? kSignature : kNo; }, kHeader},
     Format{"sad", "SAD", Kind::Disk, "sad", "samcoupe", probe<devices::is_sad>, kHeader},
     Format{"sdf", "SDF (SAM Coupé)", Kind::Disk, "sdf", "samcoupe", whole<devices::is_sdf_size>, kBySize},
@@ -307,7 +326,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"c64nib", "NIB (Commodore)", Kind::Disk, "nib", "c64", probe<devices::is_nib>, kHeader},
     Format{"nbz", "NBZ (Commodore)", Kind::Disk, "nbz", "c64", probe<devices::is_nbz>, kHeader},
     Format{"dim", "DIM (DIFC.X)", Kind::Disk, "dim", "x68000", probe<devices::is_dim>, kHeader},
-    Format{"nib", "NIB (Apple II)", Kind::Disk, "nib", "apple2", sized<232960>, kBySize},
+    Format{"nib", "NIB (Apple II)", Kind::Disk, "nib", "apple2 apple3", sized<232960>, kBySize},
     Format{"dcm", "DCM (a compressed ATR)", Kind::Disk, "dcm", "atari800", [](Data d, std::uint64_t) {
              return d.size() > 5 && (d[0] == 0xF9 || d[0] == 0xFA) && (d[1] & 0x1F) == 1 ? kContents : kNo; },
            "it starts as a DCM does"},
@@ -633,6 +652,9 @@ const auto kFormats = std::to_array<Format>({
              return d.size() == size && devices::is_vz(d) &&
                             (starts(d, "VZF") || starts(d, std::string_view("  \0\0", 4))) ? kSignature : kNo; }, kHeader},
     Format{"pp", "PP program (Primo)", Kind::Program, "pp", "primo", nullptr, ""},
+    Format{"apple1snp", "SNP memory (Apple 1)", Kind::Program, "snp", "apple1", probe<devices::is_apple1_snapshot>, kHeader},
+    Format{"apple1hex", "Monitor text (Apple 1)", Kind::Program, "txt mon hex", "apple1", whole<apple1_text, kContents>,
+           "it is what the monitor is given: addresses and bytes"},
     Format{"microtanhex", "HEX program (Microtan 65)", Kind::Program, "hex", "microtan", whole<microtan_text, kContents>,
            "it is addresses and bytes as text"},
     Format{"xex", "Atari 8-bit program", Kind::Program, "xex com exe obx", "atari800", whole<atari_program, kContents>,

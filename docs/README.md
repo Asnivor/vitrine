@@ -103,6 +103,9 @@ into that repo and will drift.
 | [apple2.md](apple2.md) | Apple II, II+, IIe, enhanced IIe and IIc and the Pravetz 82 and 8M, with NTSC video, BASIC, Disk II, cassette, firmware and tests |
 | [apple2gs.md](apple2gs.md) | The Apple IIGS with ROM 00, 01 and 03: clocks, memory map, video, sound, disks and hard disks, firmware, the software tried, what is left out |
 | [apple2gs-progress.md](apple2gs-progress.md) | The Apple IIGS worker's progress log (2026-12-22) |
+| [apple1.md](apple1.md) | The Apple 1 core (status first): the board, its terminal and refresh, the monitor, BASIC, the cassette interface and its accelerated loading, programs as monitor text, settings, tests |
+| [apple3.md](apple3.md) | The Apple III and III Plus core (status first): the clock's cells, banks and X bytes, the video modes, SOS and Business BASIC from disk, the Apple II emulation, the clock chip, settings, tests, what is open |
+| [apple3-progress.md](apple3-progress.md) | The Apple 1 and Apple III worker's progress log (2026-12-23) |
 | [aquarius-progress.md](aquarius-progress.md) | The Aquarius worker's progress log (2026-12-14): every checkpoint, the commands and results |
 | [disk-ent-svi-progress.md](disk-ent-svi-progress.md) | The disk worker's progress log for the Enterprise (EXDOS/IS-DOS) and Spectravideo (Disk BASIC/CP/M) (2026-12-14): every checkpoint, the commands and results |
 | [disk-fixes-progress.md](disk-fixes-progress.md) | The shared disk fixes work log: VTech flux write-back and TI-99/4A double-density disk support, controller fixes and tests |

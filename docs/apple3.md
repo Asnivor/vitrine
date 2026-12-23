@@ -1,0 +1,99 @@
+# Apple III
+
+Core id `apple3`: Apple's business machine of 1980 and the III Plus of 1983.
+
+## 1. Status
+
+Written (2026-12-23). **Not yet built or tested**: the first build is asked for. See
+[apple3-progress.md](apple3-progress.md).
+
+- **Models.** Apple III and III Plus, with 128K, 256K or 512K.
+- **Picture.** 40 columns in colour, 80 columns, four graphics modes, characters in RAM, smooth scrolling.
+- **Disk.** The controller on the board and up to four drives: DSK, DO, PO, NIB and WOZ, read and written.
+- **Clock chip, two joysticks, bell, speaker and 6-bit converter.**
+- **Apple II emulation**, from Apple's own disk.
+- **Services.** Memory domains, registers, disassembler, tracer and hooks, on-screen keyboard, disk panel and lights.
+
+## 2. The hardware as emulated
+
+- **Clock.** Time is counted in cells of the 1 MHz clock: 65 a line, 262 lines, 59.92 Hz. A cell is fourteen of the
+  14.318 MHz crystal's clocks, the last of a line sixteen.
+- **The 6502's speed.** Two cycles a cell. One cycle a cell:
+  - while the picture's 40 cells of a line are read, unless the picture is off;
+  - in the nine cells that refresh the memory;
+  - when a device is accessed: that takes a whole cell, and waits for the next if it would begin in the middle;
+  - always, when the environment register says 1 MHz.
+- **Memory.** Banks of 32K. The last is always there at `0000` to `1FFF` and `A000` to `FFFF`; one of the others is at
+  `2000` to `9FFF`.
+  - The zero page can be any page, and the stack the one beside it.
+  - A pointer in the pages `18` to `1F` has a third byte, the X byte, 0C00 away. With its top bit set, the access through
+    the pointer sees two whole banks and no devices.
+- **Environment register** (`FFDF`): speed, devices, picture, RESET key, write protection of `C000` to `FFFF`, the
+  stack's place, the ROM.
+- **Characters** are loaded in the vertical blank, eight at a time, from the unused bytes of the text pages.
+- **Keyboard.** Alone, RESET is an interrupt; with CONTROL it resets. ALPHA LOCK starts pressed. A held key repeats ten
+  times a second, thirty with the solid Apple key.
+- **Joysticks.** The converter charges and then runs down at a steady rate; the program counts how long.
+- **Bell.** Any access to `C040`: 1 kHz for a tenth of a second.
+- **Serial port.** The 6551 is there with nothing plugged in. The four slots are empty.
+- **Apple II emulation.** The disk's program clears bit 6 of the bank register, and the VIAs are gone until a reset. The
+  picture is then the Apple II core's, with the Apple III's characters.
+
+## 3. Loading software by hand
+
+Put the disk in **Disk drive (built in)** and switch on. If the machine already says `RETRY`, press a key or RESET with
+CONTROL. SOS disks start by themselves. For Apple II disks, start the Apple II emulation disk first, choose the slots'
+settings, then change the disk and press Return.
+
+## 4. Settings
+
+| Setting | Values | Meaning |
+|---|---|---|
+| `model` | **apple3**, apple3plus | The Plus has an Apple IIe's keys, with DELETE |
+| `ram` | 128, **256**, 512 | |
+| `drives` | 1, **2**, 3, 4 | One is built in |
+| `clock` | **on**, off | The MM58167, which Apple left out of most Apple IIIs |
+| `rtc_start` | 1984-01-24 10:00:00 | The date and time at power-on |
+| `monitor` | **colour**, green, white, amber | One phosphor shows the colours as sixteen shades |
+
+The preset `apple3-1980` is the machine as first sold: 128K, one drive, no clock.
+
+## 5. Controls
+
+`Key ...` and `Keypad ...` carry the keyboard's legends. On the host: Left Alt is the open Apple, Right Alt the solid one,
+End RESET, CapsLock ALPHA LOCK. `P1` and `P2` have two axes, four directions and two buttons each.
+
+## 6. Firmware
+
+In [firmware.md](firmware.md); local only. `apple3.rom` is needed. Without the sequencer PROM the disk controller uses an
+approximation; the PROM is the one the Apple II core uses.
+
+## 7. References
+
+- MAME `src/mame/apple/apple3.cpp`, `apple3_m.cpp`, `apple3_v.cpp` (Nathan Woods, R. Belmont) and
+  `src/devices/machine/mm58167.cpp` (R. Belmont), BSD-3-Clause: ported, see `THIRD-PARTY-NOTICES.md`.
+- *Apple III Service Reference Manual* and *SOS Reference Manual*: the registers and the X byte.
+- Photographs on Wikimedia Commons: the keyboards' rows and legends.
+
+## 8. Tests
+
+`[apple3]`, in `src/cores/apple3/tests`, `src/devices/rtc/mm58167/tests` and the Disk II's: banks, X bytes, keyboard codes,
+the converter, the ROM's own tests at each memory size, Business BASIC with a typed line and a catalogue, six disks that
+start, a program saved to a disk, and states.
+
+## 9. Decisions
+
+- **MAME's code for Control and 6** is a slip in its table, and isn't followed.
+- **DELETE** on the III Plus gives `7F`.
+- **80 columns** are white on the colour monitor; MAME has them green.
+- **One phosphor** shows the sixteen colours as shades in the order of their numbers, as the machine's own grey scale
+  does.
+- **Smooth scrolling** moves the graphics only, as in MAME.
+- **The clock chip** is fitted by default, because the software shows dates with it.
+
+## 10. Open
+
+- **Hard disk.** A ProFile and its card. `soshdboot.bin` and three disk images are in the local files, but nothing in the
+  core uses them.
+- **Joysticks in the Apple II emulation**, which reads them at `C064` and `C070`.
+- **Slot cards**, a printer, and anything on the serial port.

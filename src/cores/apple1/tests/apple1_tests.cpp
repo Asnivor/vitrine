@@ -292,12 +292,15 @@ TEST_CASE("Apple 1 records a tape and reads it back (local)", "[apple1][local]")
     machine.run(30);
     saved = machine.memory(0xFF00, 0x100);
     type(machine, "C100R\n");
+    const auto blank = machine.session().core().service<emu::TapeDeckStatus>()->blank_tape();
+    REQUIRE(blank.has_value());
+    machine.insert("tape", blank->image, "blank.csw");
     machine.press({"Record Tape"}, 2, 2);
     type(machine, "FF00.FFFFW\n");
     REQUIRE(machine.run_until([&] { return screen(machine).rfind("\n\\") != std::string::npos; }, 60 * 20));
     machine.press({"Stop Tape"}, 2, 2);
     auto* bay = machine.session().core().service<emu::MediaBay>();
-    const auto current = bay->current(machine.slot("tape")); // the host put a blank tape in
+    const auto current = bay->current(machine.slot("tape"));
     REQUIRE(current.has_value());
     const auto written = bay->written(machine.slot("tape"), *current);
     REQUIRE(written.has_value());

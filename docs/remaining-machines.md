@@ -15,7 +15,7 @@ the list to choose from. Consoles are left out. The IBM PC and its compatibles a
 | Yugoslavia | PEL Galeb and Orao; Pecom 32 and 64; Ivel Ultra |
 | Romania, Poland, Estonia | CoBra; ComPAN 8; Juku E5101 |
 | USSR | Elektronika BK-0010 and BK-0011M; UKNC and DVK; Vector-06C; Korvet; Agat; UT-88 and Micro-80; Irisha; Partner 01.01 |
-| USA | Apple I, Apple III, Lisa; Osborne 1; Kaypro II; TRS-80 Model II and Model 100; Compucolor II; Interact; Altair 8800, IMSAI 8080, Sol-20; Heathkit H8; Bally Astrocade; APF Imagination Machine; VideoBrain; KIM-1, SYM-1, AIM-65; COSMAC VIP and ELF; Zenith Z-100; Mindset |
+| USA | Lisa; Osborne 1; Kaypro II; TRS-80 Model II and Model 100; Compucolor II; Interact; Altair 8800, IMSAI 8080, Sol-20; Heathkit H8; Bally Astrocade; APF Imagination Machine; VideoBrain; KIM-1, SYM-1, AIM-65; COSMAC VIP and ELF; Zenith Z-100; Mindset |
 | Japan | Hitachi Basic Master, Level 3 and S1; Toshiba Pasopia and Pasopia 7; Panasonic JR-100 and JR-200; Sanyo PHC-25; Sony SMC-70 and SMC-777; Casio FP-1100; Bandai RX-78; Mitsubishi Multi 8; Tomy Tutor; NEC PC-100; Epson HX-20 and QX-10; Sega AI Computer |
 | Korea, Hong Kong, Brazil | Samsung SPC-1000 and SPC-1500; COMX-35; CCE MC-1000 (and the Rabbit RX83) |
 | Australia, New Zealand | Aamber Pegasus; Poly-1; Applix 1616; TEC-1; Baby 2650 |
