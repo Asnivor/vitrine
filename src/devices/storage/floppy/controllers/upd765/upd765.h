@@ -46,6 +46,9 @@ public:
   // after a reset all four units report ready, its BIOS sends one Sense Interrupt, and the next interrupt it gets has to
   // be its RECALIBRATE's (1501512, INT 13h function 0 and the diskette test in POST).
   bool ready_changes_share_irq = false;
+  // Wiring, with READY tied high: a command that reads or writes looks for index pulses, so with no disk turning it goes
+  // on for as long as that lasts, and the computer has to give up and reset the chip. Without this it ends with NR.
+  bool waits_for_disk = false;
   // Wiring: the TS (two-sided) input reads high whatever the write-protect state, as on the PC-80S31 (disk ROM 07DD
   // waits for it).
   bool two_side_high = false;
@@ -143,6 +146,7 @@ private:
 
   void begin_command(std::uint8_t cmd);
   void execute();
+  [[nodiscard]] bool must_wait_for_disk() const;
   void do_specify();
   void do_seek(bool recalibrate);
   void do_sense_interrupt();
@@ -262,6 +266,7 @@ private:
   bool int_active_ = false;
   bool second_side_ = false;      // a multi-track command has moved on to side 1 and moved no byte there yet
   bool tc_ = false;               // TC seen during this command's execution phase
+  bool waiting_for_disk_ = false; // see waits_for_disk
   bool drq_ = false;              // DMA mode: a byte is ready to be taken or wanted
   bool dma_byte_pending_ = false; // a write byte was taken: raise DRQ again on the next clock
 };

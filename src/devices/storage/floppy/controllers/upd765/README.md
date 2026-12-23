@@ -116,3 +116,6 @@ and receive no DRQ callbacks. Tests: the Hector disk tests in `src/cores/hector/
 - **READ A TRACK ended by TC** ends normally (IC 00, no EN) and keeps DE and ND, as a normal end by TC does elsewhere.
 - **READ DATA stopped by TC** no longer reports an error of a later sector that this model had already collected but whose bytes
   the host never took. *BurgerTime* has a damaged sector after the one it reads.
+- **`waits_for_disk`** (off unless a machine sets it): on a PC READY is tied high, so with no disk, or the motor off, a
+  command that reads or writes finds no index pulses and never ends. The BIOS gives up by its own clock and resets the
+  chip ("drive not ready", 80h). The Tandy 1000 SX's BIOS takes the NR this model gave before for success.

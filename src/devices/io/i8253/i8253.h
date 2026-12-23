@@ -26,6 +26,10 @@ public:
   std::uint8_t read(int port);
   void gate(int channel, bool high);
   int clock(int channel, int edges = 1);
+  // How many of the clocks to come are sure to leave the channel's output as it is, and those clocks all at once: for a
+  // machine that only wants to hear of a change. The count is exact after them.
+  int quiet_clocks(int channel) const;
+  void skip(int channel, int clocks);
   bool output(int channel) const { return counters_[channel].output_; }
   void sync_state(emu::StateArchive& archive);
 
@@ -59,6 +63,7 @@ private:
     void latch_count();
     std::uint8_t status() const;
     std::uint16_t visible() const;
+    bool counting() const;
     void tick();
   };
   void read_back(std::uint8_t value);

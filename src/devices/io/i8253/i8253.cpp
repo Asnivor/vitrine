@@ -3,6 +3,8 @@
 
 #include "devices/io/i8253/i8253.h"
 
+#include <algorithm>
+
 namespace vitrine::devices {
 namespace {
 constexpr int kControl = 3;
@@ -84,9 +86,12 @@ void I8253::write(int port, std::uint8_t value, bool clock_high) {
       counter.latch_count();
       return;
     }
+    // The counter stops where it is, and that can still be read: the Tandy 1000's BIOS tests the chip so.
     const bool gate = counter.gate_;
+    const int count = counter.count_;
     counter = {};
     counter.gate_ = gate;
+    counter.count_ = count;
     counter.access_ = access;
     const int mode = (value >> kModeShift) & 7;
     counter.mode_ = static_cast<Mode>(mode >= 6 ? mode - 4 : mode); // x10 and x11
@@ -224,6 +229,34 @@ int I8253::clock(int channel, int edges) {
     }
   }
   return falling;
+}
+
+bool I8253::Counter::counting() const { return running_ && (gate_ || mode_ == kOneShot || mode_ == kHardwareStrobe); }
+
+int I8253::quiet_clocks(int channel) const {
+  const Counter& counter = counters_[channel];
+  const bool strobing = (counter.mode_ == kSoftwareStrobe || counter.mode_ == kHardwareStrobe) && !counter.output_;
+  if (counter.load_ || strobing) {
+    return 0;
+  }
+  if (!counter.counting()) {
+    return kBinaryRange;
+  }
+  switch (counter.mode_) {
+  case kSquare:
+    return (counter.count_ & 1) != 0 ? 0 : std::max(counter.count_ / 2 - 1, 0);
+  case kRate:
+    return counter.output_ ? std::max(counter.count_ - 2, 0) : 0;
+  default:
+    return std::max(counter.count_ - 1, 0);
+  }
+}
+
+void I8253::skip(int channel, int clocks) {
+  Counter& counter = counters_[channel];
+  if (counter.counting()) {
+    counter.count_ -= counter.mode_ == kSquare ? clocks * 2 : clocks;
+  }
 }
 
 void I8253::sync_state(emu::StateArchive& archive) {

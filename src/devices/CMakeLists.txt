@@ -10,7 +10,10 @@ add_library(vitrine_devices STATIC
   cpu/arm/arm_disasm.cpp
   cpu/mcs48/mcs48_disasm.cpp
   storage/optical/cd_image/cd_image.cpp
+  nvram/nmc93c46/nmc93c46.cpp
   storage/hard_disk/disk_image.cpp
+  storage/hard_disk/at_fixed_disk/at_fixed_disk.cpp
+  storage/hard_disk/at_fixed_disk/at_fixed_disk.h
   storage/hard_disk/xt_fixed_disk/xt_fixed_disk.cpp
   storage/tape/formats/pc88_tape/pc88_tape.cpp
   storage/tape/formats/kc_cas/kc_cas_format.cpp
@@ -268,6 +271,8 @@ add_library(vitrine_devices STATIC
   video/crt_monitor/crt_monitor.h
   video/multisync_monitor/multisync_monitor.cpp
   video/multisync_monitor/multisync_monitor.h
+  video/ega_vga/ega_vga.cpp
+  video/ega_vga/ega_vga.h
   video/crtc6845/crtc6845.h
   video/crtc6845/crtc6845.inl
   video/saa5050/saa5050.cpp
@@ -575,6 +580,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/uef_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/oric_tap_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/tape_protection_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/ega_vga/tests/ega_vga_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/crtc6845/tests/crtc6845_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/crtc6845/tests/crtc6845_counting_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/crt_monitor/tests/crt_monitor_tests.cpp

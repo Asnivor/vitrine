@@ -192,6 +192,9 @@ private:
   static constexpr std::uint32_t kCr0WriteProtect = 0x00010000;  // 80486
   static constexpr std::uint32_t kCr0AlignmentMask = 0x00040000; // 80486
   static constexpr std::uint32_t kCr0Paging = 0x80000000;
+  // The bits that aren't there read as ones on the 80286 and the 80386 (the latter's are the hardware recordings'), and
+  // BIOSes tell an 80486 by it.
+  static constexpr std::uint32_t kCr0ReadAsOnes = k286 ? 0xFFF0 : k32 && !k486 ? 0x7FFEFFF0 : 0;
 
   enum Vector : std::uint8_t {
     kDivideError = 0,

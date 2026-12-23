@@ -247,7 +247,7 @@ void Upd765::reset() {
   write_gap_cycles_ = 0;
   exec_byte_ready_ = exec_write_ = format_mode_ = exec_started_ = false;
   exec_idle_cycles_ = 0;
-  searching_ = search_then_result_ = post_ = false;
+  searching_ = search_then_result_ = post_ = waiting_for_disk_ = false;
   search_cycles_ = search_total_ = search_hlt_ = post_cycles_ = head_loaded_cycles_ = 0;
   write_targets_.clear();
   write_list_.reset();
@@ -287,6 +287,14 @@ void Upd765::clock(int cpu_cycles) {
   }
   if (head_loaded_cycles_ > 0 && head_loaded_cycles_ != INT64_MAX) {
     head_loaded_cycles_ = std::max<std::int64_t>(0, head_loaded_cycles_ - cpu_cycles);
+  }
+  if (waiting_for_disk_) {
+    if (!must_wait_for_disk()) {
+      searching_ = false;
+      execute();
+    }
+    update_drq();
+    return;
   }
   std::uint8_t next_r = 0;
   if (phase_ == Phase::Execution && post_) {
@@ -859,7 +867,32 @@ void Upd765::begin_command(std::uint8_t cmd) {
   }
 }
 
+bool Upd765::must_wait_for_disk() const {
+  switch (opcode_) {
+  case CmdReadId:
+  case CmdReadData:
+  case CmdReadDeleted:
+  case CmdWriteData:
+  case CmdWriteDeleted:
+  case CmdFormat:
+  case CmdReadDiagnostic:
+  case CmdScanEqual:
+  case CmdScanLow:
+  case CmdScanHigh: {
+    const FloppyDrive* drive = drives[static_cast<std::size_t>(params_[0] & 3)];
+    return waits_for_disk && (drive == nullptr || !drive->ready());
+  }
+  default:
+    return false;
+  }
+}
+
 void Upd765::execute() {
+  waiting_for_disk_ = must_wait_for_disk();
+  if (waiting_for_disk_) {
+    begin_search(INT64_MAX / 2, 0, false);
+    return;
+  }
   switch (opcode_) {
   case CmdSpecify:
     do_specify();
@@ -1815,6 +1848,9 @@ void Upd765::lower_int() {
 
 void Upd765::sync_state(emu::StateArchive& ar) {
   ar.section("Upd765", 5, [&] {
+    if (waits_for_disk) {
+      ar.sync("waiting_for_disk", waiting_for_disk_);
+    }
     ar.sync("phase", phase_);
     ar.sync("opcode", opcode_);
     ar.sync("mt", mt_);

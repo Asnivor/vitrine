@@ -8,7 +8,6 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
-#include <initializer_list>
 #include <vector>
 
 namespace vitrine::devices {
@@ -29,7 +28,7 @@ class Computer {
 public:
   explicit Computer(std::shared_ptr<DiskImage> disk) : disk_(std::move(disk)) { adapter.attach(0, disk_.get()); }
 
-  void command(std::initializer_list<int> bytes) {
+  void command(const std::vector<int>& bytes) {
     adapter.write(2, 0, time);
     for (const int value : bytes) {
       REQUIRE((adapter.read(1, time) & 0x0D) == 0x0D); // busy, command, request
@@ -129,9 +128,13 @@ TEST_CASE("The XT's fixed disk adapter reads, writes and reports errors", "[hard
 
   // There is no second drive, no cylinder 400, and no command FFh.
   computer.adapter.write(3, 0, computer.time);
-  for (const auto& [command, error] : {std::pair{std::initializer_list<int>{0x00, 0x20, 0, 0, 0, 0}, 0x04},
-                                       std::pair{std::initializer_list<int>{0x08, 0, 0x40, 0x90, 1, 5}, 0x94},
-                                       std::pair{std::initializer_list<int>{0xFF, 0, 0, 0, 0, 0}, 0x20}}) {
+  struct Refusal {
+    std::vector<int> command;
+    int error;
+  };
+  const std::vector<Refusal> refusals{
+      {{0x00, 0x20, 0, 0, 0, 0}, 0x04}, {{0x08, 0, 0x40, 0x90, 1, 5}, 0x94}, {{0xFF, 0, 0, 0, 0, 0}, 0x20}};
+  for (const auto& [command, error] : refusals) {
     computer.command(command);
     CHECK((computer.status() & 2) != 0);
     computer.command({0x03, 0, 0, 0, 0, 0});

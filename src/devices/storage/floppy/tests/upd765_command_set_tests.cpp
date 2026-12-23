@@ -309,6 +309,28 @@ TEST_CASE("uPD765 a scan walks on to later sectors and reports where it hit", "[
   CHECK(r[5] == 0x43);
 }
 
+TEST_CASE("uPD765: with READY tied and no disk a read waits for one", "[floppy][upd765]") {
+  Rig rig;
+  rig.fdc.ready_tied = true;
+  rig.fdc.waits_for_disk = true;
+  const auto disk = rig.drive.disk;
+  rig.drive.disk = nullptr;
+  rig.send({0x46, 0x00, 0, 0, 0x41, 2, 0x41, 0x2A, 0xFF});
+  for (int i = 0; i < 4000; ++i) {
+    rig.fdc.clock(4000); // four seconds
+  }
+  CHECK((rig.fdc.read_status() & 0x90) == 0x10); // still at it
+  SECTION("a reset ends it") {
+    rig.fdc.reset();
+    CHECK((rig.fdc.read_status() & 0x90) == 0x80);
+  }
+  SECTION("or a disk, and then the sector is read") {
+    rig.drive.disk = disk;
+    CHECK(rig.read_exec(512) == fill(512, 0x10));
+    CHECK((rig.result()[2] & 0x7F) == 0);
+  }
+}
+
 TEST_CASE("uPD765: an IBM PC's reset gives one interrupt for its four ready changes", "[devices][floppy]") {
   struct Line final : FdcHost {
     void on_fdc_interrupt(bool level) override { rises += level ? 1 : 0; }

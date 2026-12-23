@@ -5,6 +5,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <string>
 
 namespace {
@@ -175,4 +176,60 @@ TEST_CASE("8254 read-back latches several counters at once", "[i8253]") {
     CHECK(timer.read(channel) == 90 - channel);
   }
 }
+TEST_CASE("A counter's value can be read after its mode is set again", "[i8253]") {
+  I8253 timer;
+  timer.gate(2, false);
+  timer.write(3, 0xB0);
+  timer.write(2, 0xFF);
+  timer.write(2, 0x5A);
+  timer.clock(2, 3);
+  timer.write(3, 0x80); // latch
+  timer.write(3, 0xB0);
+  timer.clock(2, 3);
+  CHECK(timer.read(2) == 0xFF);
+  CHECK(timer.read(2) == 0x5A);
+}
+
+TEST_CASE("I8253: the clocks skipped leave what counting them one by one does", "[i8253]") {
+  for (int mode = 0; mode < 6; ++mode) {
+    for (const int count : {1, 2, 3, 7, 18, 255, 1000, 0}) {
+      CAPTURE(mode, count);
+      I8253 counted;
+      I8253 skipping;
+      for (I8253* timer : {&counted, &skipping}) {
+        timer->gate(0, true);
+        timer->write(3, static_cast<std::uint8_t>(0x30 | mode << 1));
+        timer->write(0, static_cast<std::uint8_t>(count));
+        timer->write(0, static_cast<std::uint8_t>(count >> 8));
+        timer->gate(0, false);
+        timer->gate(0, mode != 0); // starts the modes that wait for it
+      }
+      bool same = true;
+      int elapsed = 0;
+      while (elapsed < 5000) {
+        if (elapsed > 3000) {
+          counted.gate(0, true);
+          skipping.gate(0, true);
+        }
+        const int quiet = std::min(skipping.quiet_clocks(0), 700);
+        const bool level = counted.output(0);
+        for (int clock = 0; clock < quiet; ++clock) {
+          counted.clock(0);
+          same = same && counted.output(0) == level;
+        }
+        skipping.skip(0, quiet);
+        counted.clock(0);
+        skipping.clock(0);
+        elapsed += quiet + 1;
+        same = same && counted.output(0) == skipping.output(0);
+        for (I8253* timer : {&counted, &skipping}) {
+          timer->write(3, 0);
+        }
+        same = same && counted.read(0) == skipping.read(0) && counted.read(0) == skipping.read(0);
+      }
+      CHECK(same);
+    }
+  }
+}
+
 } // namespace
