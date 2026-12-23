@@ -163,6 +163,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/sound/ymopn/tests/ymopn_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/sound/ym2151/tests/ym2151_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/sound/ymopl/tests/ymopl_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/sound/gf1/tests/gravis_ultrasound_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/sound/pssj/tests/pssj_dac_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/sound/sound_blaster/tests/sound_blaster_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/optical/atapi_drive/tests/atapi_drive_tests.cpp

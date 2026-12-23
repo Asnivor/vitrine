@@ -58,7 +58,7 @@ std::vector<Part> system_roms(Model model, const emu::SettingsValues& settings) 
   case Model::kAt386:
     return {{0xF0000, "ibmpc.at386-bios"}};
   case Model::kAt486:
-    return {{0xF0000, "ibmpc.at486-bios"}};
+    return {{0xF0000, settings.get_string("bios_at486") == "award" ? "ibmpc.at486-award-bios" : "ibmpc.at486-bios"}};
   case Model::kPc1640: {
     const std::string& week = settings.get_string("bios_pc1640");
     const char* even = week == "8738"   ? "ibmpc.pc1640-bios-8738-even"
@@ -334,6 +334,13 @@ std::span<const emu::FirmwareRequirement> firmware_files() {
        "AMI 486 BIOS of 7 July 1991",
        false,
        {{"51b41fa44d92151025fc9ad06e518e906935e689", 65536, "at486.bin"}}},
+      {"ibmpc.at486-award-bios",
+       "Award 486 BIOS 4.50G, which has a PS/2 mouse",
+       false,
+       {{"d5c4ee484941bbb8ca756c5f6e53382748bbcfd6", 65536, "486-sis_486sl.bin"},
+        {"f15a7e9311cc17afe86da0b369607768b030ddec", 65536, "giovp315.rom"},
+        {"ee93a2f1ec84a3d67e267d0a490029f9165f1533", 65536, "3073.bin"},
+        {"999d4b58204e0b0f33262d0613c855b528bf9597", 65536, "306gcd00.awd"}}},
       {"ibmpc.ega-bios",
        "Enhanced Graphics Adapter BIOS (6277356)",
        false,

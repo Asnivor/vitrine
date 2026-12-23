@@ -95,13 +95,50 @@ TEST_CASE("The clones start DOS from an IDE disk and answer a typed line (local)
   }
 }
 
+TEST_CASE("The 486 with Award's BIOS has a PS/2 mouse (local)", "[ibmpc][at]") {
+  if (!options().firmware("ibmpc.at486-award-bios") || !has_at_firmware() || !std::filesystem::exists(kHardDisk)) {
+    SKIP("Local AT ROMs or hard disk unavailable");
+  }
+  auto session = make({{"model", "at486"}, {"bios_at486", "award"}});
+  insert_hard_disk(*session, 1);
+  const bool started = run_until(*session, "SMARTDRV", 6000);
+  INFO(screen(*session, 80));
+  REQUIRE(started);
+  run(*session, 200);
+  // The BIOS's own calls: start the mouse with packets of three bytes, and turn it on.
+  type(*session, "CLS\nDEBUG\nA\nMOV AX,C205\nMOV BH,3\nINT 15\nMOV AX,C200\nMOV BH,1\nINT 15\nINT 3\n\nG\n");
+  const bool answered = run_until(*session, "INT     3", 600);
+  INFO(screen(*session, 80));
+  REQUIRE(answered);
+  CHECK(screen(*session, 80).find("AX=00") != std::string::npos);
+  CHECK(screen(*session, 80).find(" NC ") != std::string::npos);
+}
+
+TEST_CASE("The UltraSound is at 240h beside the Sound Blaster (local)", "[ibmpc][at]") {
+  if (!has_at_firmware() || !std::filesystem::exists(kHardDisk)) {
+    SKIP("Local AT ROMs or hard disk unavailable");
+  }
+  auto session = make({{"model", "at486"}, {"ultrasound", "true"}});
+  insert_hard_disk(*session, 1);
+  REQUIRE(run_until(*session, "SMARTDRV", 7000));
+  run(*session, 200);
+  // A byte in its memory, as every program looks for it.
+  type(*session, "CLS\nDEBUG\nO 243 4C\nO 245 1\nO 243 43\nO 244 12\nO 245 0\nO 243 44\nO 245 0\nO 247 5A\nI 247\n");
+  const bool found = run_until(*session, "-i 247\n5A", 400);
+  INFO(screen(*session, 80));
+  CHECK(found);
+}
+
 TEST_CASE("The AT and the clones replay exactly from a state (local)", "[ibmpc][at]") {
   if (!has_at_firmware() || !std::filesystem::exists(kHardDisk)) {
     SKIP("Local AT ROMs or hard disk unavailable");
   }
   for (const std::string_view model : {"5170", "at286", "at386", "at486"}) {
     CAPTURE(model);
-    auto session = make({{"model", model.data()}, {"coprocessor_at", "fitted"}, {"serial", "mouse"}});
+    auto session = make({{"model", model.data()},
+                         {"coprocessor_at", "fitted"},
+                         {"serial", "mouse"},
+                         {"ultrasound", model == "at386" ? "true" : "false"}});
     insert_hard_disk(*session, 1);
     run(*session, 1500);
     const auto state = session->save_state();

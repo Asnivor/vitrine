@@ -43,9 +43,26 @@ constexpr std::int64_t kSoundPerTimer = 3;
 constexpr int kSpeakerLevel = 9000;
 
 // Interrupt requests: the second controller's are 8 and up.
-enum Request { kTimer = 0, kKeyboard = 1, kSecond = 2, kSerial = 4, kDiskette = 6, kPrinter = 7 };
-enum SecondRequest { kClock = 0, kVertical = 1, kFree10 = 2, kMouse = 4, kCoprocessor = 5, kFixedDisk = 6, kDisc = 7 };
-constexpr int kBlasterRequest5 = 5; // what the second printer port would have
+enum Request {
+  kTimer = 0,
+  kKeyboard = 1,
+  kSecond = 2,
+  kSerial2 = 3,
+  kSerial = 4,
+  kPrinter2 = 5,
+  kDiskette = 6,
+  kPrinter = 7
+};
+enum SecondRequest {
+  kClock = 0,
+  kVertical = 1,
+  kFree10 = 2,
+  kFree11 = 3,
+  kMouse = 4,
+  kCoprocessor = 5,
+  kFixedDisk = 6,
+  kDisc = 7
+};
 constexpr int kDisketteChannel = 2;
 constexpr int kFirstWideChannel = 4;
 
@@ -146,6 +163,7 @@ AtBoard::AtBoard(const AtConfig& config, RomSet roms, emu::ControllerDefinition&
       keys_(controller, config.model == Model::kAt5170 ? KeyboardKind::kAt84 : KeyboardKind::kEnhanced101),
       game_port_(controller, config.joysticks), disks_(disks_config(config)),
       fixed_disk_(config.ide ? devices::AtFixedDisk::Kind::kIde : devices::AtFixedDisk::Kind::kWd1003),
+      controller_(config.ps2_mouse ? devices::I8042::Kind::kPs2 : devices::I8042::Kind::kAt),
       cards_(config.sound, synth_) {
   if (config.cdrom) {
     disc_drive_.emplace();
@@ -154,6 +172,13 @@ AtBoard::AtBoard(const AtConfig& config, RomSet roms, emu::ControllerDefinition&
                                                               : devices::AtKeyboard::Model::kEnhanced);
   if (config.mouse) {
     serial_.plug_mouse(controller);
+  } else if (config.ps2_mouse) {
+    constexpr int kMost = 127;
+    pointer_.emplace();
+    pointer_->left = controller.add_button("Mouse Left", "Mouse");
+    pointer_->right = controller.add_button("Mouse Right", "Mouse");
+    pointer_->axis_x = controller.add_axis("Mouse X", {-kMost, kMost, 0}, "Mouse");
+    pointer_->axis_y = controller.add_axis("Mouse Y", {-kMost, kMost, 0}, "Mouse");
   }
   if (config.coprocessor) {
     x87_.emplace(config.model == Model::kAt5170 || config.model == Model::kAt286 ? devices::X87Model::k80287
@@ -231,6 +256,9 @@ void AtBoard::reset(std::int64_t time, bool cold) {
       std::ranges::fill(video_memory(), std::uint8_t{0});
     }
     controller_.keyboard().power_on();
+    if (pointer_) {
+      pointer_->mouse.power_on();
+    }
   }
   controller_.reset();
   keys_.reset();
@@ -331,7 +359,7 @@ void AtBoard::write_configuration() {
   }
   put_cmos(kFixedDiskTypes, types);
 
-  const bool ami = config_.model == Model::kAt386 || config_.model == Model::kAt486;
+  const bool ami = config_.model == Model::kAt386 || (config_.model == Model::kAt486 && !config_.award);
   if (ami && clock_.ram()[kAmiColors - 14] == 0) {
     // Never set up. By the BIOS's own table of its options: the memory test ticks, the way into the setup program is
     // shown and errors wait for a key; the diskette drives are sought and tried before C, at full speed with the caches
@@ -376,6 +404,12 @@ void AtBoard::set_display(Mda::Phosphor phosphor, bool text_color) {
 
 void AtBoard::update_input(const emu::InputFrame& input) {
   keys_.update(input, controller_.keyboard());
+  if (pointer_) {
+    const int buttons = (input.pressed(pointer_->left) ? devices::Ps2Mouse::kLeft : 0) |
+                        (input.pressed(pointer_->right) ? devices::Ps2Mouse::kRight : 0);
+    pointer_->mouse.move(input.axis(pointer_->axis_x), input.axis(pointer_->axis_y),
+                         static_cast<std::uint8_t>(buttons));
+  }
   game_port_.update(input);
   serial_.update(input);
   schedule();
@@ -512,6 +546,16 @@ void AtBoard::run_slow_chips() {
   if (microseconds > 0) {
     clock_.advance(static_cast<int>(microseconds));
     controller_.advance(static_cast<int>(microseconds));
+    if (pointer_) {
+      devices::Ps2Mouse& mouse = pointer_->mouse;
+      if (std::uint8_t value = 0; controller_.take_auxiliary(value)) {
+        mouse.receive(value);
+      }
+      mouse.advance(static_cast<int>(microseconds));
+      if (mouse.has_byte() && controller_.auxiliary_ready()) {
+        controller_.send_auxiliary(mouse.take_byte());
+      }
+    }
     slow_time_ += microseconds * kMicrosecond;
   }
   update_a20();
@@ -536,6 +580,17 @@ void AtBoard::run_sound_cards() {
     dma_.set_dreq(cards_.byte_channel(), blaster->byte_request());
     if (cards_.word_channel() >= kFirstWideChannel) {
       wide_dma_.set_dreq(cards_.word_channel() - kFirstWideChannel, blaster->word_request());
+    }
+  }
+  if (const devices::GravisUltrasound* card = cards_.ultrasound(); card != nullptr) {
+    const int channel = card->dma_channel();
+    const bool shared = channel == cards_.byte_channel() || channel == cards_.word_channel();
+    if (card->data_request() || !shared) {
+      if (channel >= kFirstWideChannel) {
+        wide_dma_.set_dreq(channel - kFirstWideChannel, card->data_request());
+      } else if (channel >= 0) {
+        dma_.set_dreq(channel, card->data_request());
+      }
     }
   }
 }
@@ -606,9 +661,9 @@ struct WideBus {
     board.poke(place, static_cast<std::uint8_t>(value));
     board.poke(place + 1, static_cast<std::uint8_t>(value >> 8));
   }
-  std::uint16_t dma_device_read(int) { return board.wide_dma_read(); }
-  void dma_device_write(int, std::uint16_t value) { board.wide_dma_write(value); }
-  void dma_end(int) {}
+  std::uint16_t dma_device_read(int channel) { return board.wide_dma_read(channel); }
+  void dma_device_write(int channel, std::uint16_t value) { board.wide_dma_write(channel, value); }
+  void dma_end(int channel) { board.wide_dma_end(channel); }
 };
 
 } // namespace
@@ -643,17 +698,18 @@ void AtBoard::update_requests() {
   pic_.set_request(kKeyboard, controller_.keyboard_interrupt());
   pic_.set_request(kSerial, serial_.requests() && serial_.connected());
   pic_.set_request(kDiskette, disks_.interrupt());
-  const int line = cards_.interrupt() ? cards_.interrupt_line() : -1;
-  pic_.set_request(kPrinter, parallel_.interrupt() || line == kPrinter);
-  pic_.set_request(kBlasterRequest5, line == kBlasterRequest5);
+  pic_.set_request(kSerial2, cards_.requests(kSerial2));
+  pic_.set_request(kPrinter, parallel_.interrupt() || cards_.requests(kPrinter));
+  pic_.set_request(kPrinter2, cards_.requests(kPrinter2));
   slave_pic_.set_request(kClock, clock_.irq());
-  slave_pic_.set_request(kVertical,
-                         (graphics_ && graphics_->interrupt()) || cards_.midi_interrupt() || line == kVertical + 8);
-  slave_pic_.set_request(kFree10, line == kFree10 + 8);
-  slave_pic_.set_request(kMouse, controller_.mouse_interrupt());
+  slave_pic_.set_request(kVertical, (graphics_ && graphics_->interrupt()) || cards_.midi_interrupt() ||
+                                        cards_.requests(kVertical + 8));
+  slave_pic_.set_request(kFree10, cards_.requests(kFree10 + 8));
+  slave_pic_.set_request(kFree11, cards_.requests(kFree11 + 8));
+  slave_pic_.set_request(kMouse, controller_.mouse_interrupt() || cards_.requests(kMouse + 8));
   slave_pic_.set_request(kCoprocessor, coprocessor_failed_);
   slave_pic_.set_request(kFixedDisk, fixed_disk_.interrupt());
-  slave_pic_.set_request(kDisc, disc_drive_ && disc_drive_->interrupt());
+  slave_pic_.set_request(kDisc, (disc_drive_ && disc_drive_->interrupt()) || cards_.requests(kDisc + 8));
   pic_.set_request(kSecond, slave_pic_.interrupt());
 }
 
@@ -820,11 +876,20 @@ void AtBoard::dma_memory_write(int channel, std::uint16_t address, std::uint8_t 
   write_memory(page << 16 | address, value, now_);
 }
 
+// The two cards can be set to one channel, and then the one that asks has it.
+bool AtBoard::is_ultrasound_channel(int channel) {
+  const devices::GravisUltrasound* card = cards_.ultrasound();
+  return card != nullptr && card->dma_channel() == channel && card->data_request();
+}
+
 std::uint8_t AtBoard::dma_device_read(int channel) {
   std::uint8_t value = kOpenBus;
   if (channel == kDisketteChannel) {
     value = disks_.dma_read();
     dma_.set_dreq(kDisketteChannel, disks_.data_request());
+  } else if (is_ultrasound_channel(channel)) {
+    value = cards_.ultrasound()->dma_read(now_);
+    dma_.set_dreq(channel, cards_.ultrasound()->data_request());
   } else if (channel == cards_.byte_channel()) {
     value = cards_.blaster()->dma_read();
     dma_.set_dreq(channel, cards_.blaster()->byte_request());
@@ -838,13 +903,33 @@ std::uint32_t AtBoard::wide_dma_address(int channel, std::uint16_t address) cons
   return (page & 0xFE) << 16 | static_cast<std::uint32_t>(address) << 1;
 }
 
-std::uint16_t AtBoard::wide_dma_read() {
+std::uint16_t AtBoard::wide_dma_read(int channel) {
+  if (is_ultrasound_channel(channel + kFirstWideChannel)) {
+    devices::GravisUltrasound& card = *cards_.ultrasound();
+    const int low = card.dma_read(now_);
+    const int high = card.dma_read(now_);
+    wide_dma_.set_dreq(channel, card.data_request());
+    return static_cast<std::uint16_t>(low | high << 8);
+  }
+  if (channel + kFirstWideChannel != cards_.word_channel()) {
+    return 0xFFFF;
+  }
   const std::uint16_t value = cards_.blaster()->dma_read_word();
   wide_dma_.set_dreq(cards_.word_channel() - kFirstWideChannel, cards_.blaster()->word_request());
   return value;
 }
 
-void AtBoard::wide_dma_write(std::uint16_t value) {
+void AtBoard::wide_dma_write(int channel, std::uint16_t value) {
+  if (is_ultrasound_channel(channel + kFirstWideChannel)) {
+    devices::GravisUltrasound& card = *cards_.ultrasound();
+    card.dma_write(static_cast<std::uint8_t>(value), now_);
+    card.dma_write(static_cast<std::uint8_t>(value >> 8), now_);
+    wide_dma_.set_dreq(channel, card.data_request());
+    return;
+  }
+  if (channel + kFirstWideChannel != cards_.word_channel()) {
+    return;
+  }
   cards_.blaster()->dma_write_word(value);
   wide_dma_.set_dreq(cards_.word_channel() - kFirstWideChannel, cards_.blaster()->word_request());
 }
@@ -853,6 +938,9 @@ void AtBoard::dma_device_write(int channel, std::uint8_t value) {
   if (channel == kDisketteChannel) {
     disks_.dma_write(value);
     dma_.set_dreq(kDisketteChannel, disks_.data_request());
+  } else if (is_ultrasound_channel(channel)) {
+    cards_.ultrasound()->dma_write(value, now_);
+    dma_.set_dreq(channel, cards_.ultrasound()->data_request());
   } else if (channel == cards_.byte_channel()) {
     cards_.blaster()->dma_write(value);
     dma_.set_dreq(channel, cards_.blaster()->byte_request());
@@ -862,6 +950,17 @@ void AtBoard::dma_device_write(int channel, std::uint8_t value) {
 void AtBoard::dma_end(int channel) {
   if (channel == kDisketteChannel) {
     disks_.terminal_count();
+  } else if (devices::GravisUltrasound* card = cards_.ultrasound(); card != nullptr && card->dma_channel() == channel) {
+    card->terminal_count();
+    dma_.set_dreq(channel, false);
+  }
+}
+
+void AtBoard::wide_dma_end(int channel) {
+  devices::GravisUltrasound* card = cards_.ultrasound();
+  if (card != nullptr && card->dma_channel() == channel + kFirstWideChannel) {
+    card->terminal_count();
+    wide_dma_.set_dreq(channel, false);
   }
 }
 
@@ -1196,6 +1295,9 @@ void AtBoard::sync_state(emu::StateArchive& archive) {
       monochrome_->sync_state(archive);
     }
     controller_.sync_state(archive);
+    if (pointer_) {
+      pointer_->mouse.sync_state(archive);
+    }
     clock_.sync_state(archive);
     archive.sync_array("high_cmos", std::span(high_cmos_));
     dma_.sync_state(archive);

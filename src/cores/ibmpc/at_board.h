@@ -18,6 +18,7 @@
 #include "devices/io/i8237/i8237.h"
 #include "devices/io/i8253/i8253.h"
 #include "devices/io/i8259/i8259.h"
+#include "devices/io/ps2_mouse/ps2_mouse.h"
 #include "devices/rtc/mc146818/mc146818.h"
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/hard_disk/at_fixed_disk/at_fixed_disk.h"
@@ -50,7 +51,9 @@ struct AtConfig {
   bool cdrom = false;
   SoundCards::Config sound;
   bool coprocessor = false;
-  bool mouse = false;
+  bool award = false;     // the 486 with Award's BIOS instead of AMI's
+  bool mouse = false;     // on the serial port
+  bool ps2_mouse = false; // on the keyboard controller's second port
   int joysticks = 0;
   int clock_year = 1987;
 };
@@ -115,8 +118,10 @@ public:
   void dma_device_write(int channel, std::uint8_t value);
   // The second controller's, whose bus is 16 bits wide.
   [[nodiscard]] std::uint32_t wide_dma_address(int channel, std::uint16_t address) const;
-  std::uint16_t wide_dma_read();
-  void wide_dma_write(std::uint16_t value);
+  std::uint16_t wide_dma_read(int channel);
+  void wide_dma_write(int channel, std::uint16_t value);
+  void wide_dma_end(int channel);
+  [[nodiscard]] bool is_ultrasound_channel(int channel);
   void dma_device_verify(int channel) { static_cast<void>(dma_device_read(channel)); }
   void dma_end(int channel);
 
@@ -201,6 +206,14 @@ private:
   std::optional<Mda> monochrome_;
   std::optional<devices::EgaVga> graphics_;
   devices::I8042 controller_;
+  struct Pointer {
+    devices::Ps2Mouse mouse;
+    std::size_t left = 0;
+    std::size_t right = 0;
+    std::size_t axis_x = 0;
+    std::size_t axis_y = 0;
+  };
+  std::optional<Pointer> pointer_;
   devices::Mc146818 clock_;
   std::array<std::uint8_t, kHighCmos> high_cmos_{};
   devices::I8237A<> dma_;

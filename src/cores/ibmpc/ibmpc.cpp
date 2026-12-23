@@ -555,6 +555,10 @@ public:
                     {{"88xx", "1988, version 3.1"}, {"8809", "Week 9 of 1988"}, {"8738", "Week 38 of 1987"}})
           .for_models({"pc1640"});
       schema
+          .add_enum("bios_at486", "BIOS", "The later one has a mouse on the keyboard controller, as a PS/2 has.", "ami",
+                    {{"ami", "AMI, 7 July 1991"}, {"award", "Award 4.50G, with a PS/2 mouse"}})
+          .for_models({"at486"});
+      schema
           .add_enum("bios_5170", "BIOS", "The later one knows 3.5-inch drives of 720 KB and larger hard disks.", "1985",
                     {{"1984", "10 January 1984"}, {"1985", "10 June 1985"}})
           .for_models({"5170"});
@@ -722,6 +726,13 @@ public:
                     {{"printer", "A printer"}, {"covox", "Covox Speech Thing"}, {"disney", "Disney Sound Source"}})
           .for_models({"5150", "5160", "1000sx", "1000tx", "1000tl", "1000sl2", "pc1512", "pc1640", "m24", "5170",
                        "at286", "at386", "at486"});
+      schema
+          .add_bool(
+              "ultrasound", "Gravis UltraSound",
+              "With 1 MB, at 240h beside the sound card. A program chooses its interrupt and its DMA channel: SET "
+              "ULTRASND=240,3,3,11,12.",
+              false)
+          .for_models({"at286", "at386", "at486"});
       schema
           .add_bool("mpu401", "MIDI interface", "Roland's MPU-401 at 330h. What is sent to it is kept as a MIDI file.",
                     false)

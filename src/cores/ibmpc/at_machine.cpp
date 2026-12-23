@@ -84,6 +84,8 @@ AtConfig at_config(const SettingsValues& settings) {
   config.sound = SoundCards::config(settings, config.ide);
   config.coprocessor = config.model == Model::kAt486 || settings.get_string("coprocessor_at") == "fitted";
   config.mouse = settings.get_string("serial") == "mouse";
+  config.award = config.model == Model::kAt486 && settings.get_string("bios_at486") == "award";
+  config.ps2_mouse = config.award && !config.mouse;
   config.joysticks = std::stoi(settings.get_string("joysticks"));
   config.clock_year = std::stoi(settings.get_string("clock_year"));
   return config;
