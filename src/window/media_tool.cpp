@@ -7,6 +7,9 @@
 
 #include <RmlUi/Core.h>
 
+#include <algorithm>
+#include <array>
+#include <cmath>
 #include <stdexcept>
 #include <utility>
 
@@ -44,6 +47,69 @@ struct CopyView {
   bool refused = false;
 };
 
+struct TrackView {
+  int index = 0;
+  Rml::String name, sectors; // the sectors as RML, each in its place
+  bool selected = false;
+};
+struct ByteRowView {
+  int at = 0;
+  Rml::String place, hex, text;
+};
+struct CompareRowView {
+  int index = 0;
+  Rml::String name, about, first, second, result;
+  bool opens = false;
+};
+
+// A track's sectors, each a box where it is; one that goes round the end is in two pieces.
+Rml::String sectors_rml(const media::MapTrack& track, int selected) {
+  Rml::String out;
+  for (std::size_t i = 0; i < track.sectors.size(); ++i) {
+    const auto& s = track.sectors[i];
+    const auto* const kind = !s.id_ok || !s.data_ok ? "bad"
+                             : !s.has_data          ? "none"
+                             : s.weak               ? "weak"
+                             : s.deleted            ? "deleted"
+                                                    : "good";
+    const auto box = [&](double from, double length) {
+      out += Rml::CreateString("<div class=\"mt-sector %s%s\" style=\"left: %.2f%%; width: %.2f%%;\"/>", kind,
+                               static_cast<int>(i) == selected ? " picked" : "", from * 100, length * 100);
+    };
+    const double length = std::max(s.length, 0.004); // an ID alone is still to be seen
+    box(s.start, std::min(length, 1 - s.start));
+    if (s.start + length > 1) {
+      box(0, s.start + length - 1);
+    }
+  }
+  return out;
+}
+
+// A row's bytes, those that stand out in a span of their own.
+void byte_row(ByteRowView& to, const host::BytePage::Row& row) {
+  using Mark = host::BytePage::Mark;
+  static constexpr std::array<const char*, 5> kClass = {"", "picked", "cursor", "changed", "changed cursor"};
+  for (std::size_t i = 0; i < static_cast<std::size_t>(row.count); ++i) {
+    const auto mark = row.marks[i];
+    const auto c = static_cast<char>(row.bytes[i]);
+    const auto text = row.bytes[i] < 0x20 || row.bytes[i] >= 0x7F ? Rml::String("·")
+                                                                  : Rml::StringUtilities::EncodeRml(Rml::String(1, c));
+    const auto hex = Rml::CreateString("%02X", static_cast<unsigned>(row.bytes[i]));
+    const auto* const gap = i == 7 ? "  " : " ";
+    if (mark == Mark::None) {
+      to.hex += hex + gap;
+      to.text += text;
+    } else {
+      const auto open = Rml::String("<span class=\"") + kClass[static_cast<std::size_t>(mark)] + "\">";
+      to.hex += open + hex + "</span>" + gap;
+      to.text += open + text + "</span>";
+    }
+  }
+  for (auto i = static_cast<std::size_t>(row.count); i < host::BytePage::kWide; ++i) {
+    to.hex += i == 7 ? "    " : "   ";
+  }
+}
+
 void choices(Rml::Vector<ChoiceView>& to, const std::vector<host::MediaDesk::Choice>& from) {
   to.clear();
   for (const auto& c : from) {
@@ -76,6 +142,20 @@ struct MediaTool::Impl {
   bool has_settings = false;
   Rml::Vector<CopyView> copy;
   Rml::Vector<Rml::String> preview, losses;
+  // the closer look
+  bool can_map = false, can_compare = false, map_sides = false, map_has_bytes = false, compare_inside = false;
+  Rml::String map_about, map_legend, map_selected, bytes_title, bytes_where, bytes_problem, looked_for, compare_first,
+      compare_second, compare_about;
+  Rml::Vector<TrackView> tracks, tracks_back; // the second side's
+  Rml::Vector<Rml::String> map_facts, byte_facts;
+  Rml::Vector<ByteRowView> byte_rows;
+  Rml::Vector<ChoiceView> found;
+  Rml::Vector<CompareRowView> compared;
+  float byte_place = 0;
+  int waiting = 0, compare_more = 0;
+  int rows_said = 0;
+  void show_closer(const View& v);
+  void count_rows();
 
   void register_types(Rml::DataModelConstructor& ctor);
   void bind(Rml::DataModelConstructor& ctor);
@@ -136,6 +216,30 @@ void MediaTool::Impl::register_types(Rml::DataModelConstructor& ctor) {
     c.RegisterMember("refused", &CopyView::refused);
   }
   ctor.RegisterArray<Rml::Vector<CopyView>>();
+  if (auto t = ctor.RegisterStruct<TrackView>()) {
+    t.RegisterMember("index", &TrackView::index);
+    t.RegisterMember("name", &TrackView::name);
+    t.RegisterMember("sectors", &TrackView::sectors);
+    t.RegisterMember("selected", &TrackView::selected);
+  }
+  ctor.RegisterArray<Rml::Vector<TrackView>>();
+  if (auto r = ctor.RegisterStruct<ByteRowView>()) {
+    r.RegisterMember("at", &ByteRowView::at);
+    r.RegisterMember("place", &ByteRowView::place);
+    r.RegisterMember("hex", &ByteRowView::hex);
+    r.RegisterMember("text", &ByteRowView::text);
+  }
+  ctor.RegisterArray<Rml::Vector<ByteRowView>>();
+  if (auto r = ctor.RegisterStruct<CompareRowView>()) {
+    r.RegisterMember("index", &CompareRowView::index);
+    r.RegisterMember("name", &CompareRowView::name);
+    r.RegisterMember("about", &CompareRowView::about);
+    r.RegisterMember("first", &CompareRowView::first);
+    r.RegisterMember("second", &CompareRowView::second);
+    r.RegisterMember("result", &CompareRowView::result);
+    r.RegisterMember("opens", &CompareRowView::opens);
+  }
+  ctor.RegisterArray<Rml::Vector<CompareRowView>>();
   ctor.RegisterArray<Rml::Vector<Rml::String>>();
 }
 
@@ -177,6 +281,92 @@ void MediaTool::Impl::bind(Rml::DataModelConstructor& ctor) {
   ctor.Bind("folders", &folders);
   ctor.Bind("any_rows", &any_rows);
   ctor.Bind("picked", &picked);
+  ctor.Bind("can_map", &can_map);
+  ctor.Bind("can_compare", &can_compare);
+  ctor.Bind("map_sides", &map_sides);
+  ctor.Bind("map_has_bytes", &map_has_bytes);
+  ctor.Bind("map_about", &map_about);
+  ctor.Bind("map_legend", &map_legend);
+  ctor.Bind("map_selected", &map_selected);
+  ctor.Bind("map_facts", &map_facts);
+  ctor.Bind("tracks", &tracks);
+  ctor.Bind("tracks_back", &tracks_back);
+  ctor.Bind("bytes_title", &bytes_title);
+  ctor.Bind("bytes_where", &bytes_where);
+  ctor.Bind("bytes_problem", &bytes_problem);
+  ctor.Bind("byte_facts", &byte_facts);
+  ctor.Bind("byte_rows", &byte_rows);
+  ctor.Bind("byte_place", &byte_place);
+  ctor.Bind("waiting", &waiting);
+  ctor.Bind("looked_for", &looked_for);
+  ctor.Bind("found", &found);
+  ctor.Bind("compare_first", &compare_first);
+  ctor.Bind("compare_second", &compare_second);
+  ctor.Bind("compare_about", &compare_about);
+  ctor.Bind("compare_inside", &compare_inside);
+  ctor.Bind("compare_more", &compare_more);
+  ctor.Bind("compared", &compared);
+}
+
+void MediaTool::Impl::show_closer(const View& v) {
+  can_map = v.can_map;
+  can_compare = v.can_compare;
+  map_about = v.map.about;
+  map_legend = v.map.legend;
+  map_selected = v.map.selected;
+  map_has_bytes = v.map.has_bytes;
+  map_facts.assign(v.map.facts.begin(), v.map.facts.end());
+  tracks.clear();
+  tracks_back.clear();
+  map_sides = false;
+  for (std::size_t i = 0; i < v.map.tracks.size(); ++i) {
+    const auto& t = v.map.tracks[i];
+    const bool picked_track = static_cast<int>(i) == v.map.track;
+    auto& to = t.side == 0 ? tracks : tracks_back;
+    map_sides = map_sides || t.side != 0;
+    const bool half = t.number != static_cast<int>(t.number);
+    to.push_back({static_cast<int>(i), Rml::CreateString(half ? "%.1f" : "%.0f", t.number),
+                  sectors_rml(t, picked_track ? v.map.sector : -1), picked_track});
+  }
+  bytes_title = v.bytes.title;
+  bytes_where = v.bytes.where;
+  bytes_problem = v.bytes.problem;
+  byte_facts.assign(v.bytes.facts.begin(), v.bytes.facts.end());
+  byte_rows.clear();
+  for (const auto& r : v.bytes.rows) {
+    ByteRowView row;
+    row.at = static_cast<int>(byte_rows.size());
+    row.place = Rml::CreateString("%08llX", static_cast<unsigned long long>(r.at));
+    byte_row(row, r);
+    byte_rows.push_back(std::move(row));
+  }
+  byte_place = static_cast<float>(v.bytes.place * 100);
+  waiting = v.bytes.waiting;
+  looked_for = v.bytes.looked_for;
+  choices(found, v.bytes.found);
+  compare_first = v.compare.first;
+  compare_second = v.compare.second;
+  compare_about = v.compare.about;
+  compare_inside = v.compare.inside;
+  compare_more = v.compare.more;
+  compared.clear();
+  for (const auto& c : v.compare.lines) {
+    compared.push_back({static_cast<int>(compared.size()), c.name, c.about, c.first, c.second, c.result, c.opens});
+  }
+}
+
+// As many rows of bytes as there is room for.
+void MediaTool::Impl::count_rows() {
+  auto* area = document->GetElementById("bytes-area");
+  auto* row = document->QuerySelector(".mt-byte-row");
+  if (page != "bytes" || area == nullptr || row == nullptr || row->GetOffsetHeight() <= 0) {
+    return;
+  }
+  const auto rows = static_cast<int>(area->GetClientHeight() / row->GetOffsetHeight());
+  if (rows > 0 && rows != rows_said) {
+    rows_said = rows;
+    desk.act("byte_rows", rows);
+  }
 }
 
 MediaTool::MediaTool(Rml::Context* context, const std::filesystem::path& ui_dir, host::MediaDesk& desk, Place place)
@@ -224,6 +414,64 @@ MediaTool::MediaTool(Rml::Context* context, const std::filesystem::path& ui_dir,
       event.GetCurrentElement()->SetClass("drop", args[0].Get<bool>());
     }
   });
+  // a place on a track clicked: map_at(track). The sector there, or the nearest before it.
+  ctor.BindEventCallback("map_at", [&s, number](Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList& args) {
+    event.StopPropagation();
+    auto* strip = event.GetCurrentElement();
+    const auto width = strip->GetClientWidth();
+    const auto track = static_cast<std::size_t>(number(args, 0, 0));
+    const auto& all = s.desk.view().map.tracks;
+    if (width <= 0 || track >= all.size()) {
+      return;
+    }
+    const double at = (event.GetParameter<float>("mouse_x", 0) - strip->GetAbsoluteLeft()) / width;
+    int best = -1;
+    double nearest = 2;
+    for (std::size_t i = 0; i < all[track].sectors.size(); ++i) {
+      double before = at - all[track].sectors[i].start;
+      before += before < 0 ? 1 : 0; // the track is round
+      if (before < nearest) {
+        nearest = before;
+        best = static_cast<int>(i);
+      }
+    }
+    s.desk.act("map_track", static_cast<int>(track));
+    if (best >= 0) {
+      s.desk.act("map_sector", best);
+    }
+  });
+  // a byte clicked: byte_at(row, whether in the text). With Shift all from the last one.
+  ctor.BindEventCallback(
+      "byte_at", [&s, number](Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList& args) {
+        const auto row = static_cast<std::size_t>(number(args, 0, 0));
+        const auto& rows = s.desk.view().bytes.rows;
+        auto* cell = event.GetCurrentElement();
+        const auto width = cell->GetClientWidth();
+        if (width <= 0 || row >= rows.size()) {
+          return;
+        }
+        const bool text = number(args, 1, 0) != 0;
+        const double part = (event.GetParameter<float>("mouse_x", 0) - cell->GetAbsoluteLeft()) / width;
+        constexpr double kHexWide = 3 * 16 + 1; // characters, with the gap in the middle
+        double letter = part * (text ? 16 : kHexWide);
+        letter = text ? letter : (letter >= 24.5 ? letter - 1 : letter) / 3;
+        const int column = std::clamp(static_cast<int>(letter), 0, std::max(0, rows[row].count - 1));
+        const bool to = event.GetParameter<int>("shift_key", 0) != 0;
+        s.desk.act(to ? "byte_to" : "byte", static_cast<int>(row * host::BytePage::kWide) + column);
+      });
+  ctor.BindEventCallback("byte_wheel", [&s](Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList&) {
+    const auto by = event.GetParameter<float>("wheel_delta_y", 0);
+    const int rows = std::max(1, static_cast<int>(std::abs(by) * 3));
+    s.desk.act(by < 0 ? "byte_up" : "byte_down", rows);
+    event.StopPropagation();
+  });
+  ctor.BindEventCallback("byte_place", [&s](Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList&) {
+    auto* bar = event.GetCurrentElement();
+    if (bar->GetClientHeight() > 0) {
+      const auto part = (event.GetParameter<float>("mouse_y", 0) - bar->GetAbsoluteTop()) / bar->GetClientHeight();
+      s.desk.act("byte_place", static_cast<int>(part * 1000));
+    }
+  });
   ctor.BindEventCallback("close", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
     if (!impl_->alone) {
       close();
@@ -245,7 +493,11 @@ void MediaTool::Impl::show(const View& v) {
   page = v.page == Page::Files     ? "files"
          : v.page == Page::Convert ? "convert"
          : v.page == Page::Create  ? "create"
+         : v.page == Page::Map     ? "map"
+         : v.page == Page::Bytes   ? "bytes"
+         : v.page == Page::Compare ? "compare"
                                    : "settings";
+  show_closer(v);
   selected = v.selected;
   selected_about = v.selected_about;
   note = v.note;
@@ -347,12 +599,16 @@ void MediaTool::update() {
       s.follow = 2; // the name's field takes the keyboard once it shows
     }
   }
+  if (is_open()) {
+    s.count_rows();
+  }
   if (s.follow > 0 && --s.follow == 0) {
     if (!s.naming.empty()) {
       if (auto* field = s.document->GetElementById("name-field")) {
         field->Focus();
       }
-    } else if (auto* row = s.document->QuerySelector(".mt-pane.active .mt-row.cursor")) {
+    } else if (auto* row = s.document->QuerySelector(s.page == "map" ? ".mt-track.selected"
+                                                                     : ".mt-pane.active .mt-row.cursor")) {
       row->ScrollIntoView(Rml::ScrollIntoViewOptions(Rml::ScrollAlignment::Nearest));
     }
   }

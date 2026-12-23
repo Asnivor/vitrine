@@ -22,6 +22,11 @@ vitrine-cli media copy <tape> <n>... --blocks --to <tape>
 vitrine-cli media blocks <tape>
 vitrine-cli media delete-blocks <tape> <n>... | move-blocks <tape> <n>... <before> | fix-blocks <tape> <n>...
 vitrine-cli media pause-block <tape> <n> <ms> | name-block <tape> <n> <name>       (each with [--to <new file>])
+vitrine-cli media map <image>                               # tracks and sectors, and what is wrong with them
+vitrine-cli media bytes <image> [path] [--at N] [--count N] # a disk's bytes, or a file's; --blocks: a tape block's
+vitrine-cli media write-bytes <image> [path] <bytes> --at N # text, or "A9 00"
+vitrine-cli media find <image> <text or bytes>
+vitrine-cli media compare <image> <image> [path [path]]     # exit 1 if they aren't the same
 vitrine-cli media create [<kind> <new file>] [--label NAME] [--size MB]
 ```
 
@@ -60,6 +65,13 @@ vitrine-cli media create [<kind> <new file>] [--label NAME] [--size MB]
   anything is saved.
 - **Add files, New folder, Rename, Delete**: they change the disk in memory only, so the list shows how it will be. **Save
   changes** writes them to the image, **Save as a new image** leaves it alone, and **Discard them** goes back.
+- **Tracks** (F4): each track of a floppy with its sectors where they lie, coloured by what is wrong with them. Picking one
+  shows its ID, size, checks and the gap after it, and **Show its bytes** opens it.
+- **Bytes** (F3): the bytes of the picked file or tape block, or of the whole disk with nothing picked. Hex digits change them;
+  **Write** and **Fill** do more at once. They wait, in yellow, until **Make these changes**, which is one step to undo, and
+  the image changes on Save. **Find** (Ctrl+F) takes text or bytes, `A9 00 ?? 8D`; **In every file** lists each place.
+- **Compare** (F9), side by side: the two disks, with every file that differs, or the file picked on each. A file that differs
+  opens to where.
 - **New blank**: every kind `create` has.
 
 | Key | |
@@ -114,6 +126,16 @@ same whichever way it is made.
   the rest.
 - **On a tape** a file gets the header and blocks the machine's ROM saves: TAP, TZX, PZX, UEF, an MSX's CAS and MZF.
 - **Blocks** go from one Spectrum tape format to another. One with its own speed becomes the ROM's on a TAP, which is said.
+
+## A closer look
+
+- **The map** (`media/look/disk_map`) reads a recording's own tracks: MFM, FM, a Commodore's GCR and an Apple's 5.25-inch
+  GCR. A plain image has only its sectors' order, so theirs are drawn as the machine divides a track, and it says so. A sector
+  that reads differently twice is weak. Hard disks and CDs have no map.
+- **Search** (`media/look/byte_search`) finds text in any case, with the top bit set or not, and from four letters on in a
+  Commodore's and an Atari's screen codes and a ZX81's characters. `"48 65"` in quotes is text.
+- **Changing bytes**: a disk's go into its sectors; a file's are written as the file again, with its type and date. Only
+  images whose files can be changed take either. The disks that can only be read are shown all the same.
 
 ## How it works
 

@@ -4,6 +4,7 @@
 #include "cli/media_command.h"
 
 #include "cli/media_edit_command.h"
+#include "cli/media_look_command.h"
 
 #include "host/media/image_tool.h"
 #include "media/convert/convert.h"
@@ -42,6 +43,7 @@ struct Options {
   int part = 0, from_part = 0; // from 1; 0: all
   std::string format, label, folder;
   std::vector<std::string> more; // what follows the path
+  std::string at, count;         // where in the bytes, and how many
   int megabytes = 20;
   bool json = false, all = false, allow_loss = false, plan = false, blocks = false;
 };
@@ -50,6 +52,11 @@ struct Options {
 bool is_edit(const std::string& action) {
   return action == "copy" || action == "blocks" || action == "delete-blocks" || action == "move-blocks" ||
          action == "fix-blocks" || action == "pause-block" || action == "name-block";
+}
+
+// Those of media_look_command.h.
+bool is_look(const std::string& action) {
+  return action == "map" || action == "bytes" || action == "write-bytes" || action == "find" || action == "compare";
 }
 
 Options parse(std::span<const std::string> args) {
@@ -64,6 +71,10 @@ Options parse(std::span<const std::string> args) {
     };
     if (a == "--to") {
       o.to = value();
+    } else if (a == "--at") {
+      o.at = value();
+    } else if (a == "--count") {
+      o.count = value();
     } else if (a == "--blocks") {
       o.blocks = true;
     } else if (a == "--part" || a == "--from-part") {
@@ -103,7 +114,8 @@ Options parse(std::span<const std::string> args) {
       o.more.push_back(a);
     }
   }
-  if (!o.more.empty() && o.action != "add" && o.action != "delete" && !is_edit(o.action) && (o.action != "rename" || o.more.size() > 1)) {
+  if (!o.more.empty() && o.action != "add" && o.action != "delete" && !is_edit(o.action) &&
+      !is_look(o.action) && (o.action != "rename" || o.more.size() > 1)) {
     throw std::invalid_argument("too many arguments");
   }
   if (o.file.empty() && o.action != "formats" && o.action != "create") {
@@ -560,11 +572,25 @@ int media_command(std::span<const std::string> args) {
     edit.json = o.json;
     return o.action == "copy" ? copy_media(edit) : tape_blocks(o.action, edit);
   }
+  if (is_look(o.action)) {
+    MediaLookOptions look;
+    look.file = o.file;
+    look.what = o.more;
+    if (!o.path.empty()) {
+      look.what.insert(look.what.begin(), o.path);
+    }
+    look.at = o.at;
+    look.count = o.count;
+    look.part = o.part;
+    look.block = o.blocks;
+    look.json = o.json;
+    return look_at_media(o.action, look);
+  }
   const bool changes = o.action == "add" || o.action == "delete" || o.action == "rename" || o.action == "make-folder";
   if (!changes && o.action != "identify" && o.action != "list" && o.action != "extract" && o.action != "convert") {
     throw std::invalid_argument(
         "media can identify, list, extract, convert, create, add, delete, rename, make-folder, copy, blocks, delete-blocks, "
-        "move-blocks, fix-blocks, pause-block and name-block, not '" +
+        "move-blocks, fix-blocks, pause-block, name-block, map, bytes, write-bytes, find and compare, not '" +
         o.action + "'");
   }
   const auto m = host::open_image(to_path(o.file));

@@ -48,8 +48,11 @@ add_library(vitrine_host STATIC
   movie/movie.h
   movie/movie_session.cpp
   movie/movie_session.h
+  media/desk/byte_page.cpp
+  media/desk/byte_page.h
   media/desk/media_desk.cpp
   media/desk/media_desk.h
+  media/desk/media_desk_look.cpp
   media/desk/media_desk_view.cpp
   media/desk/open_medium.cpp
   media/desk/open_medium.h

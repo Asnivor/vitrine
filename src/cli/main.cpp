@@ -150,6 +150,13 @@ constexpr const char* kUsage = R"(usage:
   vitrine-cli media blocks <tape>              a tape's blocks; `media delete-blocks <tape> <n>...`, `move-blocks <tape>
                                                <n>... <before>`, `fix-blocks`, `pause-block <tape> <n> <ms>` and
                                                `name-block <tape> <n> <name>` change them (--to: a new file)
+  vitrine-cli media map <image>                a floppy disk's tracks and sectors, with what is wrong with each
+  vitrine-cli media bytes <image> [path] [--at N] [--count N]
+                                               the bytes of a disk or of a file on it (--blocks: a tape's block, by its
+                                               number); `media write-bytes <image> [path] <bytes> --at N` changes them
+  vitrine-cli media find <image> <what>        text, or bytes such as "A9 00 ?? 8D", in its files and on the disk
+  vitrine-cli media compare <image> <image> [path [path]]
+                                               two images and their files, or a file on each; 1 if they aren't the same
   vitrine-cli media create <kind> <new file>   a blank disk or tape, formatted for its machine (--label NAME; --size MB
                                                for a hard disk); without the rest, `media create` lists the kinds
   vitrine-cli tape-to-disk <tape> [out.dsk]    plan a bootable +3 disk from a Spectrum tape (its files, the

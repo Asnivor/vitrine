@@ -4,11 +4,14 @@
 #pragma once
 
 #include "host/config.h"
+#include "host/media/desk/byte_page.h"
 #include "host/media/desk/open_medium.h"
 #include "host/program/file_associations.h"
 #include "media/convert/convert.h"
 #include "media/create/blank.h"
 #include "media/edit/transfer.h"
+#include "media/look/compare.h"
+#include "media/look/disk_map.h"
 #include "media/registry/formats.h"
 
 #include <array>
@@ -53,7 +56,7 @@ public:
     std::shared_ptr<FileAssociations> associations; // with these it has a page of settings
   };
 
-  enum class Page : std::uint8_t { Files, Convert, Create, Settings };
+  enum class Page : std::uint8_t { Files, Convert, Create, Settings, Map, Bytes, Compare };
   struct Row {
     std::string name, size, about, date;
     bool folder = false, selected = false, cursor = false, wrong = false;
@@ -90,8 +93,43 @@ public:
     std::string name, becomes, lost;
     bool refused = false;
   };
+  // The disk's tracks. A sector is told by its track's place in the list and its own in that.
+  struct MapView {
+    std::string about, legend;
+    std::vector<media::MapTrack> tracks;
+    int track = -1, sector = -1; // the picked one
+    std::string selected;
+    std::vector<std::string> facts; // about it
+    bool has_bytes = false;         // they can be shown
+  };
+  struct BytesView {
+    std::string title, where; // "Track 3, side 0, sector 5"
+    std::string problem;      // why it can't be changed
+    std::vector<BytePage::Row> rows;
+    std::vector<std::string> facts;
+    double place = 0; // how far down the rows are, from 0 to 1
+    int waiting = 0;  // bytes typed
+    std::string looked_for;
+    std::vector<Choice> found; // in every file
+  };
+  struct CompareLine {
+    std::string name, about, first, second; // the bytes there, of each
+    std::string result;                     // "same", "different", "first" or "second"
+    bool opens = false;                     // for a closer look
+  };
+  struct CompareView {
+    std::string first, second; // what is compared
+    std::string about;         // how it comes out
+    std::vector<CompareLine> lines;
+    int more = 0;        // that aren't shown
+    bool inside = false; // two files of the two disks
+  };
   struct View {
     Page page = Page::Files;
+    MapView map;
+    BytesView bytes;
+    CompareView compare;
+    bool can_map = false, can_compare = false;
     std::vector<Tab> tabs;
     std::vector<Pane> panes;    // one, or two side by side
     std::vector<Choice> recent; // while nothing is open
@@ -214,6 +252,23 @@ private:
   void choose_format(std::size_t n);
   void remember(const std::filesystem::path& file);
   void switch_setting(std::size_t n);
+  // a closer look (media_desk_look.cpp)
+  bool act_closer(std::string_view action, std::size_t i);
+  bool key_closer(std::string_view name);
+  void show_closer(View& view);
+  void show_map();
+  void show_bytes(BytePage page);
+  bool leave_bytes();                         // what was typed becomes a change; false: it can't, and the page stays
+  void named_closer(const std::string& what); // the text that was asked for is there
+  void find_everywhere();
+  void compare_panes();
+  void compare_two_files(const std::string& first, const std::string& second);
+  void show_ranges();
+  [[nodiscard]] std::string sector_at(std::uint64_t place);
+  // Work on another thread, or here and now if there is little of it. What it gives is done with the result: here, with
+  // nothing else going on, and says how it went.
+  using Finish = std::function<std::string()>;
+  void run_job(bool small, std::string doing, std::function<Finish()> work);
   void associate_all(bool on);
   [[nodiscard]] std::filesystem::path folder_for(const char* key) const;
   void keep_folder(const char* key, const std::filesystem::path& folder);
@@ -237,6 +292,27 @@ private:
   std::size_t dragged_from_ = 0;
   std::optional<Waiting> waiting_;
   std::vector<std::function<void()>> answers_;
+  // the closer look: the map and the bytes are of `closer_`, the medium the pane shows
+  std::shared_ptr<OpenMedium> closer_;
+  std::optional<media::DiskMap> map_;
+  int map_track_ = -1, map_sector_ = -1;
+  std::optional<BytePage> bytes_;
+  bool from_map_ = false;
+  int byte_rows_ = 24;
+  std::string looked_for_;
+  std::vector<media::FileHit> found_;
+  struct Compared {
+    std::shared_ptr<OpenMedium> open;
+    std::size_t volume = 0;
+    std::string path; // of the file; empty: the whole
+  };
+  std::array<Compared, 2> compared_;
+  struct Differences {
+    std::array<std::shared_ptr<const media::Source>, 2> bytes;
+    media::BytesCompared where;
+  };
+  std::vector<media::FileCompared> compared_files_;
+  std::optional<Differences> whole_, inside_; // of the two disks; of two files, on top of that while there is one
   const media::Target* target_ = nullptr;
   media::Conversion conversion_;
   const media::Blank* blank_ = nullptr;
@@ -245,6 +321,8 @@ private:
   std::atomic<int> saved_{0};
   std::atomic<bool> stop_{false};
   int said_ = -1;
+  Finish finish_;     // left by run_job()'s thread, once job_ is ready
+  std::string doing_; // said while it runs; empty: how many files are saved
 };
 
 } // namespace vitrine::host

@@ -3097,6 +3097,44 @@ body.alone .mt-window { left: 0; right: 0; top: 0; bottom: 0; border-radius: 0; 
 .mt-card-buttons { display: flex; margin-top: 12dp; }
 .mt-card-buttons .button { margin: 0 8dp 0 0; }
 .mt-changes { display: flex; align-items: center; margin-top: 8dp; }
+.mt-window .mt-look.mt-narrow { flex: 0 0 270dp; width: 270dp; }
+.mt-fact { margin-top: 5dp; font-size: 12dp; color: #c9d1e0; }
+.mt-map { display: flex; padding: 6dp 8dp; }
+.mt-side { flex: 1 1 0; min-width: 0; margin-right: 8dp; }
+.mt-track { display: flex; align-items: center; height: 11dp; }
+.mt-track-name { flex: 0 0 30dp; width: 30dp; padding-right: 6dp; box-sizing: border-box; text-align: right; font-size: 9dp; color: #8b95a7; }
+.mt-track.selected .mt-track-name { color: #ffffff; }
+.mt-strip { position: relative; flex: 1 1 0; height: 9dp; background-color: #171c28; cursor: pointer; }
+.mt-sector { position: absolute; top: 1dp; height: 7dp; border-right: 1dp #0d1017; box-sizing: border-box; background-color: #3f66c4; }
+.mt-sector.bad, .mt-key-box.bad { background-color: #e0604f; }
+.mt-sector.weak, .mt-key-box.weak { background-color: #e6b04a; }
+.mt-sector.deleted, .mt-key-box.deleted { background-color: #9a6fe0; }
+.mt-sector.none, .mt-key-box.none { background-color: #4a5468; }
+.mt-sector.picked { top: 0; height: 9dp; background-color: #ffffff; }
+.mt-key { display: flex; align-items: center; margin-top: 5dp; font-size: 11dp; color: #8b95a7; }
+.mt-card-buttons + .mt-key, .mt-nothing + .mt-key { margin-top: 18dp; }
+.mt-key-box { width: 14dp; height: 8dp; margin-right: 8dp; background-color: #3f66c4; }
+.mt-pane > .mt-files.mt-bytes { position: relative; overflow: hidden; padding: 6dp 20dp 6dp 10dp; }
+.mt-byte-row { display: flex; height: 17dp; line-height: 17dp; font-family: "JetBrains Mono"; font-size: 12dp; white-space: pre; }
+.mt-place { flex: 0 0 auto; margin-right: 14dp; color: #6d7890; }
+.mt-hex { flex: 0 0 auto; margin-right: 10dp; color: #c9d1e0; cursor: pointer; }
+.mt-text { flex: 0 0 auto; color: #8fb0ff; cursor: pointer; }
+.mt-byte-row span.picked { background-color: #22335a; color: #ffffff; }
+.mt-byte-row span.cursor { background-color: #5b8cff; color: #ffffff; }
+.mt-byte-row span.changed { color: #ffc56b; }
+.mt-byte-row span.changed.cursor { background-color: #ffc56b; color: #0d1017; }
+.mt-bar { position: absolute; right: 4dp; top: 4dp; bottom: 4dp; width: 9dp; border-radius: 4dp; background-color: #171c28; cursor: pointer; }
+.mt-bar-knob { position: absolute; left: 1dp; width: 7dp; height: 8%; border-radius: 3dp; background-color: #4a5a80; }
+.mt-found-name { margin-top: 16dp; }
+.mt-window .mt-found-buttons { margin: 8dp 0; }
+.mt-compare { cursor: default; }
+.mt-compare.opens { cursor: pointer; }
+.mt-compare.same .mt-name { color: #8b95a7; }
+.mt-compare.different .mt-name { color: #ffc56b; }
+.mt-compare.first .mt-name { color: #8fb0ff; }
+.mt-compare.second .mt-name { color: #c59bff; }
+.mt-compare-bytes { flex: 0 0 210dp; width: 210dp; font-family: "JetBrains Mono"; font-size: 11dp; color: #c9d1e0; }
+.mt-compare-about { margin-left: 10dp; font-size: 11dp; color: #9aa3b5; white-space: nowrap; }
 .mt-chosen { flex: 1; margin-left: 6dp; font-size: 12dp; color: #9aa3b5; white-space: nowrap; overflow: hidden; }
 .mt-over { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: #05070bb0; }
 .mt-card { width: 440dp; margin: 150dp auto 0 auto; padding: 18dp 20dp 16dp 20dp; border-radius: 12dp; background-color: #171d2a; border: 1dp #39445a; }

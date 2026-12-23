@@ -15,7 +15,9 @@ Working notes for backlog item 49, on branch `cl/mediatool`. Removed when it is 
    - `src/mediaapp`: its window and loop. `src/window` has what it shares with Vitrine. `host/program/`: one running copy,
      and file associations. `vitrine --game <file>` starts a game from outside.
    - Tests: `program_tests`, and the desk's. Its own page: [vitrine-media.md](vitrine-media.md).
-3. A closer look: maps, bytes, search, comparison.
+3. **A closer look**: written; not yet built.
+   - `media/look/*`, `media/medium/recorded.h`; the desk's `byte_page.*` and `media_desk_look.cpp`; `cli/media_look_command.*`.
+   - Tests: `look_tests`, and the desk's.
 4. Tapes: a recording's waveform, a block's sound.
 5. Previews.
 6. Checking and repair.

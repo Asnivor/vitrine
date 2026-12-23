@@ -17,6 +17,9 @@
         <div class="tape-name" data-if="page == 'create'">Make a blank disk or tape</div>
         <div class="tape-name" data-if="page == 'settings'">Settings</div>
         <div class="tape-name" data-if="page == 'convert'">Convert it to another format</div>
+        <div class="tape-name" data-if="page == 'map'">Tracks and sectors</div>
+        <div class="tape-name" data-if="page == 'bytes'">{{ bytes_title }}</div>
+        <div class="tape-name" data-if="page == 'compare'">{{ compare_first }}  and  {{ compare_second }}</div>
         <div class="tape-name" data-if="page == 'files' &amp;&amp; tabs.size == 0">Look inside a disk, tape, cartridge, snapshot or archive</div>
       </div>
       <div class="button small secondary" data-if="!busy" data-event-click="act('open')">Open…</div>
@@ -95,6 +98,9 @@
       <div class="button small secondary" data-if="can_change &amp;&amp; picked > 0 &amp;&amp; (blocks || !tape)" data-event-click="act('delete')">Delete</div>
       <div class="button small secondary" data-if="blocks &amp;&amp; picked > 0" data-event-click="act('earlier')">Move up</div>
       <div class="button small secondary" data-if="blocks &amp;&amp; picked > 0" data-event-click="act('later')">Move down</div>
+      <div class="button small secondary" data-if="can_map" data-event-click="act('map')">Tracks</div>
+      <div class="button small secondary" data-event-click="act('bytes')">Bytes</div>
+      <div class="button small secondary" data-if="can_compare" data-event-click="act('compare')">Compare</div>
       <div class="button small secondary" data-if="undo != ''" data-event-click="act('undo')">Undo</div>
       <div class="button small secondary" data-if="redo != ''" data-event-click="act('redo')">Redo</div>
       <div class="mt-chosen" data-if="split &amp;&amp; selected != ''">{{ selected }}  ·  {{ selected_about }}</div>
@@ -155,6 +161,93 @@
       </div>
     </div>
 
+    <div class="mt-body" data-if="page == 'map'">
+      <div class="mt-pane active">
+        <div class="mt-what">{{ map_about }}</div>
+        <div class="mt-files mt-map">
+          <div class="mt-side">
+            <div class="mt-track" data-for="t : tracks" data-class-selected="t.selected">
+              <div class="mt-track-name">{{ t.name }}</div>
+              <div class="mt-strip" data-event-click="map_at(t.index)" data-event-dblclick="act('map_bytes')" data-rml="t.sectors"/>
+            </div>
+          </div>
+          <div class="mt-side" data-if="map_sides">
+            <div class="mt-track" data-for="t : tracks_back" data-class-selected="t.selected">
+              <div class="mt-track-name">{{ t.name }}</div>
+              <div class="mt-strip" data-event-click="map_at(t.index)" data-event-dblclick="act('map_bytes')" data-rml="t.sectors"/>
+            </div>
+          </div>
+        </div>
+        <div class="mt-status">{{ map_legend }}</div>
+      </div>
+      <div class="mt-look mt-narrow">
+        <div class="mt-look-name" data-if="map_selected != ''">{{ map_selected }}</div>
+        <div class="mt-fact" data-for="f : map_facts">{{ f }}</div>
+        <div class="mt-nothing" data-if="map_selected == ''">Pick a sector to see what is known about it. Double-click it to see its bytes.</div>
+        <div class="mt-card-buttons" data-if="map_has_bytes"><div class="button small" data-event-click="act('map_bytes')">Show its bytes</div></div>
+        <div class="mt-key"><div class="mt-key-box good"/>Sector</div>
+        <div class="mt-key"><div class="mt-key-box bad"/>Its check is wrong</div>
+        <div class="mt-key"><div class="mt-key-box weak"/>Weak: reads differently each time</div>
+        <div class="mt-key"><div class="mt-key-box deleted"/>Marked deleted</div>
+        <div class="mt-key"><div class="mt-key-box none"/>No data</div>
+      </div>
+    </div>
+
+    <div class="mt-body" data-if="page == 'bytes'">
+      <div class="mt-pane active mt-bytes-pane">
+        <div class="mt-problem" data-if="bytes_problem != ''">{{ bytes_problem }}</div>
+        <div class="mt-files mt-bytes" id="bytes-area" data-event-mousescroll="byte_wheel()">
+          <div class="mt-byte-row" data-for="r : byte_rows">
+            <div class="mt-place">{{ r.place }}</div>
+            <div class="mt-hex" data-event-click="byte_at(r.at, 0)" data-rml="r.hex"/>
+            <div class="mt-text" data-event-click="byte_at(r.at, 1)" data-rml="r.text"/>
+          </div>
+          <div class="mt-bar" data-event-click="byte_place()"><div class="mt-bar-knob" data-style-top="(byte_place * 0.92) + '%'"/></div>
+        </div>
+      </div>
+      <div class="mt-look mt-narrow">
+        <div class="mt-look-name" data-if="bytes_where != ''">{{ bytes_where }}</div>
+        <div class="mt-fact" data-for="f : byte_facts">{{ f }}</div>
+        <div class="mt-card-buttons">
+          <div class="button small secondary" data-event-click="act('find')">Find…</div>
+          <div class="button small secondary" data-event-click="act('goto')">Go to…</div>
+        </div>
+        <div class="mt-card-buttons" data-if="bytes_problem == ''">
+          <div class="button small secondary" data-event-click="act('type_bytes')">Write…</div>
+          <div class="button small secondary" data-event-click="act('fill')">Fill…</div>
+        </div>
+        <div class="mt-nothing" data-if="bytes_problem == '' &amp;&amp; looked_for == ''">Type hex digits to change the byte that is picked. Shift with a click or an arrow picks more.</div>
+        <div data-if="looked_for != ''">
+          <div class="mt-look-name mt-found-name">“{{ looked_for }}”</div>
+          <div class="mt-card-buttons mt-found-buttons">
+            <div class="button small secondary" data-event-click="act('previous')">Previous</div>
+            <div class="button small secondary" data-event-click="act('next')">Next</div>
+            <div class="button small secondary" data-event-click="act('find_all')">In every file</div>
+          </div>
+          <div class="mt-row" data-for="f : found" data-class-selected="f.selected" data-event-click="act('found', f.index)">
+            <div class="mt-name">{{ f.label }}</div>
+            <div class="mt-about">{{ f.note }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-body" data-if="page == 'compare'">
+      <div class="mt-pane active">
+        <div class="mt-what">{{ compare_about }}</div>
+        <div class="mt-files">
+          <div class="mt-row mt-compare" data-for="c : compared" data-class-same="c.result == 'same'" data-class-different="c.result == 'different'"
+               data-class-first="c.result == 'first'" data-class-second="c.result == 'second'" data-class-opens="c.opens" data-event-click="act('compare_line', c.index)">
+            <div class="mt-name">{{ c.name }}</div>
+            <div class="mt-compare-bytes" data-if="c.first != ''">{{ c.first }}</div>
+            <div class="mt-compare-bytes" data-if="c.first != ''">{{ c.second }}</div>
+            <div class="mt-compare-about">{{ c.about }}</div>
+          </div>
+          <div class="mt-nothing mt-none" data-if="compare_more > 0">{{ compare_more }} more aren't listed.</div>
+        </div>
+      </div>
+    </div>
+
     <div class="mt-note" data-if="note != ''">{{ note }}</div>
     <div class="td-actions">
       <div class="button" data-if="page == 'files' &amp;&amp; changed &amp;&amp; !busy" data-event-click="act('save_changes')">Save changes</div>
@@ -168,7 +261,14 @@
       <div class="button" data-if="page == 'convert' &amp;&amp; converted &amp;&amp; losses.size == 0" data-event-click="act('save_converted')">Save as this…</div>
       <div class="button secondary" data-if="page == 'convert' &amp;&amp; converted &amp;&amp; losses.size > 0" data-event-click="act('save_converted')">Save it even so…</div>
       <div class="button" data-if="page == 'create'" data-event-click="act('save_blank')">Make it…</div>
-      <div class="button secondary" data-if="page != 'files'" data-event-click="act('files')">Back</div>
+      <div class="button" data-if="page == 'bytes' &amp;&amp; waiting > 0" data-event-click="act('apply')">Make these changes</div>
+      <div class="button secondary" data-if="page == 'bytes' &amp;&amp; waiting > 0" data-event-click="act('forget')">Forget them</div>
+      <div class="button" data-if="page == 'bytes' &amp;&amp; waiting == 0 &amp;&amp; changed" data-event-click="act('save_changes')">Save changes</div>
+      <div class="button secondary" data-if="page == 'bytes' &amp;&amp; waiting == 0 &amp;&amp; undo != ''" data-event-click="act('undo')">Undo</div>
+      <div class="button secondary" data-if="page == 'bytes' &amp;&amp; waiting == 0 &amp;&amp; redo != ''" data-event-click="act('redo')">Redo</div>
+      <div class="button secondary" data-if="page == 'bytes'" data-event-click="act('bytes_back')">Back</div>
+      <div class="button secondary" data-if="page == 'compare'" data-event-click="act('compare_up')">Back</div>
+      <div class="button secondary" data-if="page != 'files' &amp;&amp; page != 'bytes' &amp;&amp; page != 'compare'" data-event-click="act('files')">Back</div>
       <div class="button secondary" data-if="busy" data-event-click="act('stop')">Stop</div>
       <div class="button secondary" data-if="!alone" data-event-click="close()">Close</div>
     </div>
@@ -177,7 +277,11 @@
   <div class="mt-over" data-if="naming != '' || copy_title != '' || question != ''">
     <div class="mt-card" data-if="naming != ''">
       <div class="mt-card-title" data-if="naming == 'folder'">The new folder's name</div>
-      <div class="mt-card-title" data-if="naming != 'folder'">Its new name</div>
+      <div class="mt-card-title" data-if="naming == 'file' || naming == 'block'">Its new name</div>
+      <div class="mt-card-title" data-if="naming == 'find'">Find text, or bytes such as A9 00 ?? 8D</div>
+      <div class="mt-card-title" data-if="naming == 'goto'">Go to a place: 1234, or &amp;4D2 in hex</div>
+      <div class="mt-card-title" data-if="naming == 'bytes'">Write text, or bytes such as A9 00, from here on</div>
+      <div class="mt-card-title" data-if="naming == 'fill'">Fill what is picked with a byte, such as &amp;E5</div>
       <input id="name-field" type="text" class="mt-label" maxlength="60" data-value="label"/>
       <div class="td-actions">
         <div class="button" data-event-click="act('name')">OK</div>

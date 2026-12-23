@@ -28,6 +28,13 @@ add_library(vitrine_media STATIC
   edit/tape_edit.h
   edit/transfer.cpp
   edit/transfer.h
+  look/byte_search.cpp
+  look/byte_search.h
+  look/compare.cpp
+  look/compare.h
+  look/disk_map.cpp
+  look/disk_map.h
+  medium/recorded.h
   filesystems/acorn_dfs/acorn_dfs.cpp
   filesystems/adfs/adfs.cpp
   filesystems/amiga_dos/amiga_dos.cpp

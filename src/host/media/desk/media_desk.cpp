@@ -253,6 +253,16 @@ void MediaDesk::list_all(int id) {
     }
   }
   look();
+  if (bytes_ && closer_ != nullptr && held(id) != nullptr && held(id)->open == closer_) {
+    try {
+      bytes_->read_again();
+    } catch (const std::exception&) { // the file it showed isn't there now
+      bytes_.reset();
+      if (view_.page == Page::Bytes) {
+        view_.page = Page::Files;
+      }
+    }
+  }
 }
 
 std::string MediaDesk::folder_path(const Place& place) const {
@@ -1044,6 +1054,21 @@ void MediaDesk::act(std::string_view action, int index, int pane) {
   if (!v.copy_title.empty()) {
     return;
   }
+  if (action == "byte_rows") { // the window has room for so many
+    byte_rows_ = index;
+    if (bytes_) {
+      bytes_->set_rows(byte_rows_);
+    }
+    return;
+  }
+  // what goes on elsewhere is to have what was typed
+  if (v.page == Page::Bytes &&
+      (action == "tab" || action == "close_tab" || action == "files" || action == "create" || action == "settings" ||
+       action == "save_changes" || action == "save_copy" || action == "undo" || action == "redo" || action == "map" ||
+       action == "split") &&
+      !leave_bytes()) {
+    return;
+  }
   v.note.clear();
   if (action != "name" && action != "drag") {
     v.naming.clear();
@@ -1210,7 +1235,9 @@ void MediaDesk::act(std::string_view action, int index, int pane) {
     }
   } else if (action == "name" && !v.naming.empty()) {
     const auto naming = std::exchange(v.naming, {});
-    if (naming == "folder") {
+    if (naming == "find" || naming == "goto" || naming == "bytes" || naming == "fill") {
+      named_closer(naming);
+    } else if (naming == "folder") {
       change([&](OpenMedium& open) {
         if (open.disk() == nullptr) {
           throw std::runtime_error("a tape has no folders");
@@ -1307,6 +1334,8 @@ void MediaDesk::act(std::string_view action, int index, int pane) {
     } catch (const std::exception& e) {
       v.note = std::string("Not made: ") + e.what() + ".";
     }
+  } else {
+    (void)act_closer(action, i);
   }
 }
 
@@ -1356,6 +1385,10 @@ bool MediaDesk::key(std::string_view name) {
                                                        {"Backspace", "up"},
                                                        {"Ctrl+A", "select_all"},
                                                        {"Insert", "add"},
+                                                       {"F3", "bytes"},
+                                                       {"F4", "map"},
+                                                       {"F9", "compare"},
+                                                       {"Ctrl+F", "find"},
                                                        {"Alt+Up", "earlier"},
                                                        {"Alt+Down", "later"}});
   const auto find = [&](const auto& keys) {
@@ -1374,6 +1407,10 @@ bool MediaDesk::key(std::string_view name) {
       act(name == "Ctrl+W" ? "close_tab" : "tab",
           static_cast<int>(name == "Ctrl+W" ? at : (at + (name == "Ctrl+Tab" ? 1 : count - 1)) % count));
     }
+    return true;
+  }
+  if (key_closer(name)) {
+    stale_ = true;
     return true;
   }
   if (view_.page != Page::Files) {
@@ -1421,8 +1458,12 @@ bool MediaDesk::update() {
   if (job_.valid()) {
     if (job_.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
       view_.note = job_.get();
+      if (const auto finish = std::exchange(finish_, nullptr)) {
+        view_.note = finish();
+      }
+      doing_.clear();
       stale_ = true;
-    } else if (const int n = saved_; n / 10 != said_) {
+    } else if (const int n = saved_; doing_.empty() && n / 10 != said_) {
       said_ = n / 10;
       view_.note = std::format("Saving… {} files", n);
       stale_ = true;

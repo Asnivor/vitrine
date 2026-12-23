@@ -308,3 +308,91 @@ TEST_CASE("Media desk: files are saved to a folder, and a blank disk is made and
   CHECK(t.view().tabs.size() == 2);
   CHECK(t.view().panes[0].title == "new.d64");
 }
+
+TEST_CASE("Media desk: bytes of a file and of the disk are typed over, applied, undone and saved", "[media][desk]") {
+  const Folder folder;
+  const auto a = disk(folder, "a.img", "pc-720", {{"HELLO.TXT", {'h', 'e', 'l', 'l', 'o'}, {}, {}}});
+  Bench t;
+  t.desk.open({a});
+  t.desk.act_all("row:0,bytes");
+  REQUIRE(t.view().page == MediaDesk::Page::Bytes);
+  CHECK(t.view().bytes.title == "HELLO.TXT");
+  REQUIRE(t.view().bytes.rows.size() == 1);
+  CHECK(t.view().bytes.rows[0].count == 5);
+  t.desk.act_all("key:4,key:A");
+  CHECK(t.view().bytes.waiting == 1);
+  CHECK(t.view().bytes.rows[0].bytes[0] == 'J');
+  CHECK_FALSE(t.view().changed); // it waits
+  t.desk.act_all("type_bytes,type:EL,name");
+  CHECK(t.view().bytes.waiting == 3);
+  t.desk.act("bytes_back");
+  CHECK(t.view().page == MediaDesk::Page::Files);
+  CHECK(t.view().changed);
+  const auto file = [&] {
+    const auto& files = *t.desk.medium(0).files(0);
+    return files.read(files.list()[0]).bytes;
+  };
+  CHECK(file() == std::vector<std::uint8_t>{'J', 'E', 'L', 'l', 'o'});
+  t.desk.act("undo");
+  CHECK(file()[0] == 'h');
+  // the disk: searching finds the same bytes in their sector
+  t.desk.act_all("disk_bytes,find,type:hello,name");
+  CHECK_FALSE(t.view().bytes.where.empty());
+  const auto text = t.view().bytes.where;
+  CHECK(text.starts_with("Track 0, side "));
+  t.desk.act_all("find_all");
+  REQUIRE(t.view().bytes.found.size() == 1);
+  CHECK(t.view().bytes.found[0].label == "HELLO.TXT");
+  t.desk.act_all("key:5,key:9,save_changes");
+  CHECK(t.view().note.starts_with("Saved"));
+  CHECK(file() == std::vector<std::uint8_t>{'Y', 'e', 'l', 'l', 'o'});
+  // past the end nothing is written
+  t.desk.act_all("row:0,bytes,type_bytes,type:much too long,name");
+  CHECK(t.view().bytes.waiting == 0);
+  CHECK_FALSE(t.view().note.empty());
+}
+
+TEST_CASE("Media desk: a disk's tracks lead to a sector's bytes", "[media][desk]") {
+  const Folder folder;
+  const auto a = disk(folder, "a.d64", "c64");
+  Bench t;
+  t.desk.open({a});
+  t.desk.act("map");
+  REQUIRE(t.view().page == MediaDesk::Page::Map);
+  CHECK(t.view().map.tracks.size() == 35);
+  t.desk.act_all("map_track:17,map_sector:0");
+  CHECK(t.view().map.selected == "Track 18, sector 0");
+  t.desk.act("map_bytes");
+  REQUIRE(t.view().page == MediaDesk::Page::Bytes);
+  CHECK(t.view().bytes.where == "Track 18, sector 0");
+  t.desk.act("bytes_back");
+  CHECK(t.view().page == MediaDesk::Page::Map);
+  t.desk.act_all("key:Right,key:Down");
+  CHECK(t.view().map.track == 18);
+  CHECK(t.view().map.sector == 1);
+  t.desk.act("close_tab");
+  CHECK(t.view().page == MediaDesk::Page::Files);
+}
+
+TEST_CASE("Media desk: two disks compared, then two of their files", "[media][desk]") {
+  const Folder folder;
+  const auto a = disk(folder, "a.img", "pc-720", {{"ONE", {1, 2, 3}, {}, {}}, {"TWO", {5}, {}, {}}});
+  const auto b = disk(folder, "b.st", "st", {{"ONE", {1, 9, 3}, {}, {}}, {"TWO", {5}, {}, {}}});
+  Bench t;
+  t.desk.open({a, b});
+  t.desk.act("compare");
+  CHECK_FALSE(t.view().note.empty()); // there is only one side
+  t.desk.act_all("split,compare");
+  REQUIRE(t.view().page == MediaDesk::Page::Compare);
+  REQUIRE(t.view().compare.lines.size() == 2);
+  CHECK(t.view().compare.lines[0].name == "ONE");
+  CHECK(t.view().compare.lines[1].result == "same");
+  t.desk.act("compare_line", 0);
+  CHECK(t.view().compare.inside);
+  REQUIRE(t.view().compare.lines.size() == 1);
+  CHECK(t.view().compare.lines[0].name == "&1");
+  t.desk.act("compare_up");
+  CHECK(t.view().compare.lines.size() == 2);
+  t.desk.act("compare_up");
+  CHECK(t.view().page == MediaDesk::Page::Files);
+}
