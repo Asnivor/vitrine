@@ -206,7 +206,14 @@ TEST_CASE("Spectrum clones: each starts and answers a typed line (local)", "[zx]
     }
     run(*session, 20);
     INFO("at the start:\n" << banner << "\nthen:\n" << screen_text(*session));
-    CHECK(screen_text(*session).starts_with("42\n"));
+    // The TK ROMs keep their title on the first line; the others clear it, as Sinclair's does.
+    auto answered = screen_text(*session);
+    if (std::string_view(expected.model).starts_with("MicrodigitalTK")) {
+      const auto title_end = answered.find('\n');
+      CHECK(answered.substr(0, title_end).find("Color Computer") != std::string::npos);
+      answered.erase(0, title_end + 1);
+    }
+    CHECK(answered.starts_with("42\n"));
   }
 }
 

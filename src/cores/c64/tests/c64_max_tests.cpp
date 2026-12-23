@@ -126,6 +126,19 @@ std::size_t colours(host::Session& session) {
   return found.size();
 }
 
+// The dots that differ from the picture's first one, the border's colour.
+int lit_dots(host::Session& session) {
+  const auto view = session.core().video();
+  const auto border = view.row(0)[0];
+  int lit = 0;
+  for (int y = 0; y < view.height; ++y) {
+    for (const auto dot : view.row(y)) {
+      lit += dot != border ? 1 : 0;
+    }
+  }
+  return lit;
+}
+
 } // namespace
 
 TEST_CASE("C64 MAX Machine: its memory map", "[c64][max]") {
@@ -221,7 +234,14 @@ TEST_CASE("C64 MAX Machine: cartridges start (local)", "[c64][max][local]") {
     auto session = boot();
     session->insert_media(cartridge_slot(*session), image, name);
     run(*session, 300);
-    CHECK(colours(*session) >= 3);
+    if (std::string_view(name).starts_with("omegrace")) {
+      // Omega Race opens on its menu, seven lines of blue text on white in a character set of its own
+      CHECK(colours(*session) == 2);
+      CHECK(lit_dots(*session) > 3000);
+      CHECK(lit_dots(*session) < 5000);
+    } else {
+      CHECK(colours(*session) >= 3);
+    }
     ++started;
   }
   if (started == 0) {

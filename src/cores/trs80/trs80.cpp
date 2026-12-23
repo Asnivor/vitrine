@@ -1105,7 +1105,7 @@ public:
   // have nothing on them.
   [[nodiscard]] std::uint8_t in_genie(std::uint8_t p) const {
     if (p == 0xFD) {
-      return genie_printer_status();
+      return printer_status();
     }
     if (p == 0x1E && setup_.hungarian()) {
       return static_cast<std::uint8_t>(ay_.read());
@@ -1401,14 +1401,8 @@ public:
 
   // ---- the printer ----
 
-  std::uint8_t printer_status() const {
-    if (setup_.genie() || setup_.lnw80()) {
-      return genie_printer_status();
-    }
-    return printer_fitted_ ? 0x7F : 0xFF;
-  }
-  // Bit 7 busy, 6 out of paper, 5 selected, 4 no fault: the ROM prints when it finds &3x (&05D1).
-  std::uint8_t genie_printer_status() const { return printer_fitted_ ? 0x3F : 0xFF; }
+  // Bit 7 busy, 6 out of paper, 5 selected, 4 no fault: every Level II ROM prints when it finds &3x (&05D1).
+  std::uint8_t printer_status() const { return printer_fitted_ ? 0x3F : 0xFF; }
   void printer_write(std::uint8_t v) {
     printer_data_ = v;
     if (printer_fitted_ && printed_.size() < kPrintedRoom) {
