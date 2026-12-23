@@ -1025,6 +1025,9 @@ TEST_CASE("Media: a blank disk reads back empty, with its machine's free space",
       {"plusd", 1560 * 510, ""},
       {"bbc", 798 * 256, "MY DISK"},
       {"bbc-ds", 798 * 256, "MY DISK"},
+      {"dragon", 684 * 256, ""},
+      {"dragon-ds", 2844 * 256, ""},
+      {"os9", 1414 * 256, "My disk"},
       {"prodos", 273 * 512, "MY.DISK"},
       {"prodos-800", 1593 * 512, "MY.DISK"},
   };
@@ -1235,7 +1238,7 @@ TEST_CASE("Media: files are added to a disk, renamed and deleted, and all of it 
       (void)edit.image();
     }
   }
-  CHECK(kinds == 27);
+  CHECK(kinds == 30);
 }
 
 TEST_CASE("Media: a BBC disc's image that stops after its last file grows when one is added", "[media][edit]") {
@@ -1257,7 +1260,7 @@ TEST_CASE("Media: a BBC disc's image that stops after its last file grows when o
 }
 
 TEST_CASE("Media: folders are made, filled and deleted", "[media][edit]") {
-  for (const auto* id : {"pc-360", "st", "msx", "pc-1440", "amiga", "amiga-ofs", "prodos", "prodos-800"}) {
+  for (const auto* id : {"pc-360", "st", "msx", "pc-1440", "amiga", "amiga-ofs", "prodos", "prodos-800", "os9"}) {
     INFO(id);
     const auto* blank = vitrine::media::find_blank(id);
     REQUIRE(blank != nullptr);

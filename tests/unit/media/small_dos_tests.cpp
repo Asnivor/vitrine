@@ -11,7 +11,7 @@
 #include <string_view>
 #include <vector>
 
-// Disks of the Opus Discovery, the Didaktik, SpartaDOS, TRSDOS, the SF-7000 and the Lynx, built by hand.
+// Disks of the Opus Discovery, the Didaktik, SpartaDOS, TRSDOS, the SF-7000, the Lynx and the Dragon, built by hand.
 
 namespace vitrine {
 namespace {
@@ -345,6 +345,49 @@ TEST_CASE("Media: a Didaktik disk follows its files' chains", "[media]") {
   const auto broken = media::open_medium(d, "a.d80");
   REQUIRE(broken.volumes[0].files);
   CHECK_FALSE(broken.volumes[0].files->read(list[0]).whole());
+}
+
+TEST_CASE("Media: a DragonDOS file in five pieces goes on in a second entry", "[media]") {
+  Bytes d(40 * 18 * 256, 0);
+  const std::size_t directory = 20 * 18 * 256;
+  put(d, directory, {0xFF}); // sectors 0 to 7 are free
+  put(d, directory + 0xFC, {40, 18, 0xFF - 40, 0xFF - 18});
+  for (std::size_t n = 0; n < 160; ++n) {
+    d[directory + 512 + n / 10 * 256 + n % 10 * 25] = 0x89;
+  }
+  const auto entry = [&](std::size_t n) { return directory + 512 + n * 25; };
+  put(d, entry(0), {0x20, 'P', 'A', 'R', 'T', 'S', 0, 0, 0, 'B', 'I', 'N', 0, 40, 1, 0, 50, 1, 1, 0, 1, 1, 10, 2, 1});
+  put(d, entry(1), Bytes(25)); // seven runs from its second byte
+  put(d, entry(1), {0x01, 0, 60, 1});
+  put(d, entry(1) + 24, {100});
+  const auto data = numbers(5 * 256 + 100);
+  const std::vector<std::size_t> sectors = {40, 50, 256, 266, 267, 60};
+  for (std::size_t i = 0; i < sectors.size(); ++i) {
+    const auto from = data.begin() + static_cast<std::ptrdiff_t>(i * 256);
+    put(d, sectors[i] * 256, Bytes(from, from + (i == 5 ? 100 : 256)));
+  }
+  const auto check = [&](const Bytes& image, const char* name) {
+    const auto m = media::open_medium(image, name);
+    REQUIRE(m.volumes.size() == 1);
+    REQUIRE(m.volumes[0].files);
+    const auto& files = *m.volumes[0].files;
+    CHECK(files.name() == "Dragon DOS");
+    CHECK(files.free_bytes() == 8 * 256);
+    const auto list = files.list();
+    REQUIRE(list.size() == 1);
+    CHECK(list[0].name == "PARTS.BIN");
+    CHECK(list[0].size == data.size());
+    CHECK(files.read(list[0]).whole());
+    CHECK(files.read(list[0]).bytes == data);
+  };
+  check(d, "a.dsk");
+  Bytes jvc = {18, 1}; // a JVC's own bytes before the sectors
+  jvc.insert(jvc.end(), d.begin(), d.end());
+  check(jvc, "a.dsk");
+  put(d, entry(1), {0x21}); // the second leads back to the first
+  put(d, entry(1) + 24, {0});
+  const auto broken = media::open_medium(d, "a.dsk");
+  CHECK((broken.volumes.empty() || !broken.volumes[0].files || broken.volumes[0].files->name() != "Dragon DOS"));
 }
 
 TEST_CASE("Media: a SpartaDOS disk has folders, dates and files with gaps", "[media]") {

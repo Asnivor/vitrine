@@ -6,5 +6,5 @@
   Micro-SEP (`src/cores/dragon`), with firmware, presets, keyboards, cards, shelf, loading and tests
 - [ ] First build and test; look at pictures; OS-9 on the Professional; tapes and disks on the clones
 - [ ] Dragon Beta (`src/cores/dragonbeta`)
-- [ ] Filing systems: Dragon DOS, OS-9 RBF (`src/media/filesystems`)
+- [x] Filing systems written: Dragon DOS, OS-9 RBF (`src/media/filesystems`), blanks, loading, tests; not built yet
 - [ ] Debug build, full suite, report
