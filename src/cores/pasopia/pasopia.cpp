@@ -875,7 +875,8 @@ public:
                                                {"ram64", "64K RAM PAC"},
                                                {"kanji", "Kanji ROM PAC"}};
       schema.add_enum("pac1", "PAC socket 1",
-                      "What is in the socket when no PAC's image is. BASIC keeps files on a RAM PAC, blank at the start.",
+                      "What is in the socket when no PAC's image is. BASIC keeps files on a RAM PAC, which starts "
+                      "blank.",
                       "none", pacs);
       schema.add_enum("pac2", "PAC socket 2", "The same for the first Pasopia's other socket.", "none", pacs);
       schema.add_bool("disk_unit", "Disk unit",

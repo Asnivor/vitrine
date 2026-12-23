@@ -20,7 +20,6 @@ namespace {
 using namespace vitrine;
 using cores::testing::TestMachine;
 
-const std::filesystem::path kLocal = cores::testing::kLocalData / "pasopia";
 constexpr const char* kModels[] = {"pasopia7", "pasopia"};
 constexpr int kBootFrames = 300;
 
