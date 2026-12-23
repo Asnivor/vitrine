@@ -71,3 +71,11 @@ the states and movies; the folders are in `config.json` (`shelf/folders`).
 Against the test collections, which hold about 50,000 games of 60 machines: each machine's folder gives its own machine
 for all but a few dozen files, which lie in the wrong folder or none. Up to three files of each type were then started on
 each machine, 628 in all: 68 needed something fitted, and got it.
+
+## Games that don't start by themselves yet
+
+- **Enterprise:** TOSEC's zips hold bare program files, which the machine reads from an EXDOS disk; Vitrine has no slot
+  for them. They need a disk made of them.
+- **TR-DOS disks** start on the Pentagon 128 only: the other machines with a Beta 128 have other menus.
+- **CPC tapes** whose program loads its next part with a prompt ("Press PLAY then any key") wait for that key.
+- *Goody* (Opera Soft, the protected tape) goes back to BASIC after its picture, on a 464 and a 6128. Not looked into.

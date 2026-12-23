@@ -122,6 +122,30 @@ TEST_CASE("A BBC disk's program is found in its catalogue", "[typing]") {
   CHECK(loading("bbcmicro", "a.ssd", disk("ALIEN-I", 0x1900, 0, code)) == "~100*RUN ALIEN-I\n");
 }
 
+TEST_CASE("A TR-DOS disk starts from the Pentagon's menu", "[typing]") {
+  // 80 tracks, two sides: the catalogue in the first eight sectors, the disk's own data in the ninth
+  const auto disk = [](std::string_view file, char type) {
+    std::vector<std::uint8_t> d(655360);
+    std::ranges::copy(file, d.begin());
+    d[8] = static_cast<std::uint8_t>(type);
+    d[9] = d[11] = 10; // its length, as BASIC counts it
+    d[13] = 1;         // sectors
+    d[15] = 1;         // from track 1
+    d[0x8E1] = 1;
+    d[0x8E2] = 1;
+    d[0x8E3] = 0x16;
+    d[0x8E4] = 1; // one file
+    d[0x8E5] = 0xEF;
+    d[0x8E6] = 0x09;
+    d[0x8E7] = 0x10;
+    return d;
+  };
+  const std::vector<std::pair<std::string, std::string>> pentagon{{"machine", "Pentagon128"}};
+  CHECK(loading("zxspectrum", "a.trd", disk("boot    ", 'B'), pentagon).ends_with("\n~150R\n"));
+  CHECK(loading("zxspectrum", "a.trd", disk("Ab.1    ", 'B'), pentagon).ends_with("\n~150R\"{Caps Shift+A}b.1\"\n"));
+  CHECK(loading("zxspectrum", "a.trd", disk("screen  ", 'C'), pentagon).empty());
+}
+
 TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   // a Dragon's machine code and BASIC
   const auto code = bytes(std::string_view("\x55\x3C\x00\x0FGAME    \x02\x00\x00\x00\x00\x00\x00", 19));

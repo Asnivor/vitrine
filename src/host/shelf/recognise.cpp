@@ -613,6 +613,9 @@ Recognised recognise(const std::filesystem::path& path, std::string_view name, s
   }
   const auto folder = folder_core(path);
   auto cores = cores_by_contents(ext, start, size);
+  if (ext == "dsk" && !cores.empty() && cores.front() == "amstradcpc" && name.find("(+3") != std::string_view::npos) {
+    cores = {"zxspectrum", "amstradcpc"}; // some of the +3's own disks have a CPC's sector numbers
+  }
   // One machine's own format. Not so sure: a cartridge's "AB", two bytes that another machine's may begin with too; a
   // C64's TAP, which some programs also wrote for a VIC-20's tape; and a DSK's sectors.
   const bool certain = cores.size() == 1 && ext != "rom" && ext != "tap" && ext != "dsk";

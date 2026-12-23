@@ -65,6 +65,7 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   dsk[0x11A] = 0xC2;
   dsk[0x122] = 0xC1;
   CHECK(first("g/x.dsk", dsk) == "amstradcpc");
+  CHECK(first("g/x (1988)(Erbe)(+3)(ES).dsk", dsk) == "zxspectrum?");
   dsk[0x11A] = 1;
   dsk[0x122] = 2;
   CHECK(first("g/x.dsk", dsk) == "zxspectrum?");

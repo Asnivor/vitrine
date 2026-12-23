@@ -229,6 +229,35 @@ std::string acorn_disk(Bytes data, std::string_view name) {
 }
 
 // A Commodore disk's first program: the first of its files, or by its name where a file that is no program comes first.
+// The Pentagon's menu ends with TR-DOS, whose RUN alone starts the file "boot". Capitals count in its names.
+std::string trdos_disk(Bytes data, std::string_view name) {
+  std::string script = "~350";
+  for (int line = 0; line < 4; ++line) {
+    script += "{Caps Shift+6}~10";
+  }
+  script += "\n~150R";
+  std::string first;
+  for (const auto& file : disk_files(data, name)) {
+    if (file.extension != "b") {
+      continue; // not a BASIC program
+    }
+    if (file.name == "boot") {
+      return script + "\n";
+    }
+    if (first.empty()) {
+      first = file.name;
+    }
+  }
+  if (first.empty()) {
+    return {};
+  }
+  script += '"';
+  for (const char c : first) {
+    script += c >= 'A' && c <= 'Z' ? std::string("{Caps Shift+") + c + "}" : std::string(1, c);
+  }
+  return script + "\"\n";
+}
+
 std::string pet_disk(Bytes data, std::string_view name) {
   try {
     const auto medium = media::open_medium({data.begin(), data.end()}, std::string(name));
@@ -290,7 +319,7 @@ constexpr Loading kLoading[] = {
     {"pc88", "", kTapes, "~200CLOAD\n"},
     {"fm7", "", kTapes, "~200RUN\"\"\n"},
     {"msx", "", "dsk", "~600\n"}, // to "Enter date", which a disk without AUTOEXEC asks
-    {"tvc", "", kTapes, "~200 ~300LOAD\n"},
+    {"tvc", "", kTapes, "~500 ~100 LOAD\n"}, // the title waits for a key; a space before a command does no harm
     {"primo", "", "ptp pri wav csw", "~150LOAD\n"},
 };
 
@@ -307,6 +336,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
 
   if (core == "amstradcpc" && one_of(ext, "dsk edsk ipf hfe")) {
     return amstrad_disk(data, name);
+  }
+  if (core == "zxspectrum" && model == "Pentagon128" && one_of(ext, "trd scl")) {
+    return trdos_disk(data, name);
   }
   if (core == "pet" && one_of(ext, "d64 d80 d82")) {
     return pet_disk(data, name);
