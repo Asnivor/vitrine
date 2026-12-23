@@ -5,7 +5,7 @@
 #include "devices/storage/tape/formats/c64tap/cbm_tape.h"
 #include "devices/storage/tape/formats/oric_tap/oric_tap.h"
 #include "devices/storage/tape/formats/tape_formats.h"
-#include "media/filesystems/filing_system.h"
+#include "media/filesystems/tape/tape_list.h"
 #include "media/filesystems/tape/tape_signal.h"
 
 #include <algorithm>
@@ -25,48 +25,7 @@ using devices::TapeBlock;
 using Bytes = std::vector<std::uint8_t>;
 using View = std::span<const std::uint8_t>;
 
-class TapeFiles final : public FilingSystem {
-public:
-  explicit TapeFiles(std::string name) : name_(std::move(name)) {}
-
-  void add(FileEntry entry, FileData data) {
-    if (entry.name.empty()) {
-      entry.name = "(no name)";
-    }
-    entry.size = data.bytes.size();
-    entry.where = data_.size();
-    list_.push_back(std::move(entry));
-    data_.push_back(std::move(data));
-  }
-  void set_name(std::string name) { name_ = std::move(name); }
-  [[nodiscard]] bool empty() const { return list_.empty(); }
-
-  [[nodiscard]] std::string name() const override { return name_; }
-  [[nodiscard]] std::vector<FileEntry> list(const FileEntry* /*folder*/) const override { return list_; }
-  [[nodiscard]] FileData read(const FileEntry& file) const override {
-    return file.where < data_.size() ? data_[static_cast<std::size_t>(file.where)] : FileData{};
-  }
-
-private:
-  std::string name_;
-  std::vector<FileEntry> list_;
-  std::vector<FileData> data_;
-};
-
-// A name in the machine's own characters, the padding after it gone.
-std::string text(View name) {
-  std::string s;
-  for (const auto c : name) {
-    s += c >= 0x20 && c < 0x7F ? std::string(1, static_cast<char>(c)) : std::format("{{{:02X}}}", c);
-  }
-  while (!s.empty() && s.back() == ' ') {
-    s.pop_back();
-  }
-  while (s.ends_with("{00}")) {
-    s.resize(s.size() - 4);
-  }
-  return s;
-}
+std::string text(View name) { return tape_text(name); }
 
 unsigned word(View d, std::size_t at) { return d[at] | static_cast<unsigned>(d[at + 1]) << 8; }
 unsigned big_word(View d, std::size_t at) { return static_cast<unsigned>(d[at]) << 8 | d[at + 1]; }
@@ -905,6 +864,8 @@ std::unique_ptr<FilingSystem> open_tape(std::string_view format, View data) {
     files = atom(data);
   } else if (format == "c64tap") {
     files = commodore(data);
+  } else {
+    files = open_machine_tape(format, data);
   }
   return files != nullptr && !files->empty() ? std::move(files) : nullptr;
 }

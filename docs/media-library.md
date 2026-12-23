@@ -121,10 +121,20 @@ block is missing or its check is wrong. What a game's own loader reads has no he
 | Atari 8-bit | CAS |
 | TRS-80 | CAS, at 500 baud |
 | ZX Spectrum, Amstrad CPC, Commodore | sound recordings: WAV, CSW, WavPack |
-| Commodore | TAP: what the machine's own ROM saved, not a fast loader's data |
+| Commodore | TAP: what the machine's own ROM saved, not a fast loader's data; T64 and P00 |
+| KC 85 | KCC, SSS, and TAP and TP2 with several files |
+| Thomson MO and TO | K7 |
+| Sharp MZ | MZF, MZT, M12 |
+| Primo | PTP, PRI |
+| Galaksija | GTP |
+| PC-8801, PC-6001 | CMT, T88, P6 and CAS |
+| Radio-86RK and its relatives, Specialist, Orion-128 | RK, RKR, RKA, GAM, RKS, RKO and the like |
+| PK-01 Lviv | LVT, LVR, LV0 to LV5 |
+| Memotech MTX | MTX |
+| ZX81, ZX80 | P, P81, O |
 
 Images of a disk's magnetic cells or of a protected disk are read back to sectors first: WOZ and NIB (Apple), ATX and DCM (Atari 8-bit),
-ImageDisk, and the flux formats. The Amiga's packed disks (DMS, ADZ) are unpacked first. A protected disk may then have sectors that can't be read; the tool says so.
+ImageDisk, the Commodore's NIB and NBZ, the SAM Coupé's SAD, SDF and SBT, the TRS-80's DMK, JV1 and JV3, the Archimedes' APD and JFD, and the flux formats. The Amiga's packed disks (DMS, ADZ) are unpacked first. A protected disk may then have sectors that can't be read; the tool says so.
 
 Partition tables: the Atari ST's (with extended partitions), the Amiga's (RDB), the Macintosh's and the PC's (MBR, with logical partitions).
 
@@ -139,6 +149,10 @@ each with its reason. The ones looked into were damaged, protected or cut short 
 
 The same for 345 real tapes of nine machines gave about 3,400 files, 50 of them short of what their headers say. Many are
 Dragon tapes that end without the end mark.
+
+The smaller machines' tapes were run over up to 80 real files of each type: 1,615 files, of which 29 weren't recognised
+(nine of them MZT files). Those haven't been looked into. No block's sum was wrong where a format has them. A TRS-80, Lynx or SF-7000 disk is
+recognised, but the files on it can't be read yet.
 
 ## Converting a tape
 

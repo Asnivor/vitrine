@@ -4,14 +4,18 @@
 #include "media/registry/formats.h"
 
 #include "media/filesystems/filing_system.h"
+#include "media/filesystems/tape/tape_list.h"
 
 #include "devices/storage/harddisk/chd/chd_disk.h"
 #include "devices/storage/floppy/formats/d81/d81.h"
 #include "devices/storage/floppy/formats/d88/d88.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/jvc_vdk/jvc_vdk.h"
+#include "devices/storage/floppy/formats/nib/nib.h"
 #include "devices/storage/floppy/formats/oric/oric_formats.h"
 #include "devices/storage/floppy/formats/p64/p64.h"
+#include "devices/storage/floppy/formats/sam/sam_formats.h"
+#include "devices/storage/floppy/formats/trs80/trs80_formats.h"
 #include "devices/storage/floppy/formats/x68000/x68000_formats.h"
 #include "devices/storage/floppy/media/gcr_disk.h"
 #include "devices/storage/tape/formats/oric_tap/oric_tap.h"
@@ -93,6 +97,19 @@ const auto kFormats = std::to_array<Format>({
              return starts(d, "IMD ") ? kSignature : kNo; }, kHeader},
     Format{"woz", "WOZ", Kind::Disk, "woz", "apple2", [](Data d, std::uint64_t) {
              return starts(d, "WOZ1") || starts(d, "WOZ2") ? kSignature : kNo; }, kHeader},
+    Format{"sad", "SAD", Kind::Disk, "sad", "samcoupe", probe<devices::is_sad>, kHeader},
+    Format{"sdf", "SDF (SAM Coupé)", Kind::Disk, "sdf", "samcoupe", whole<devices::is_sdf_size>, kBySize},
+    Format{"sbt", "SBT (SAM Coupé boot file)", Kind::Disk, "sbt", "samcoupe", nullptr, ""},
+    Format{"dmk", "DMK", Kind::Disk, "dmk dsk", "trs80", probe<devices::is_dmk, kContents>, "its header fits its size"},
+    Format{"jv3", "JV3", Kind::Disk, "jv3 dsk", "trs80", [](Data d, std::uint64_t) {
+             return d.size() > 8704 && devices::is_jv3(d) ? kSize : kNo; }, "it starts with a table of sectors"},
+    Format{"jv1", "JV1", Kind::Disk, "jv1", "trs80", sized<89600, 102400, 204800>, kBySize},
+    Format{"apd", "APD (Archimedes)", Kind::Disk, "apd", "archimedes", [](Data d, std::uint64_t) {
+             return starts(d, "APDX0001") ? kSignature : kNo; }, kHeader},
+    Format{"jfd", "JFD (Archimedes)", Kind::Disk, "jfd", "archimedes", [](Data d, std::uint64_t) {
+             return starts(d, "JFDI") ? kSignature : kNo; }, kHeader},
+    Format{"c64nib", "NIB (Commodore)", Kind::Disk, "nib", "c64", probe<devices::is_nib>, kHeader},
+    Format{"nbz", "NBZ (Commodore)", Kind::Disk, "nbz", "c64", probe<devices::is_nbz>, kHeader},
     Format{"dim", "DIM (DIFC.X)", Kind::Disk, "dim", "x68000", probe<devices::is_dim>, kHeader},
     Format{"nib", "NIB (Apple II)", Kind::Disk, "nib", "apple2", sized<232960>, kBySize},
     Format{"dcm", "DCM (a compressed ATR)", Kind::Disk, "dcm", "atari800", [](Data d, std::uint64_t) {
@@ -126,7 +143,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"dsd", "DSD (Acorn DFS)", Kind::Disk, "dsd", "bbcmicro electron", sized<204800, 409600>, kBySize},
     Format{"adfs", "ADFS", Kind::Disk, "adf adl ads adm", "bbcmicro electron archimedes",
            sized<163840, 327680, 655360, 819200, 1638400>, kBySize},
-    Format{"sectors", "sectors", Kind::Disk, "dsk img ima st di1 di2 360 720 144 vfd flp do po xfd jvc xdf hdm 2hd", "",
+    Format{"sectors", "sectors", Kind::Disk, "dsk img ima st di1 di2 360 720 144 vfd flp do po xfd jvc xdf hdm 2hd ldf sf7", "",
            sized<143360, 163840, 184320, 327680, 368640, 409600, 655360, 737280, 819200, 829440, 839680, 1228800, 1261568,
                  1310720, 1474560, 2949120>, kBySize},
     // ---- microdrive cartridges
@@ -220,7 +237,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"msxcas", "CAS (MSX)", Kind::Tape, "cas", "msx", probe<devices::is_msx_cas>, "it has the MSX's markers"},
     Format{"svicas", "CAS (Spectravideo)", Kind::Tape, "cas", "svi", probe<devices::is_svi_cas>,
            "it has the SVI's markers"},
-    Format{"cas", "CAS (Dragon, Color Computer)", Kind::Tape, "cas", "dragon coco coco3", [](Data d, std::uint64_t) {
+    Format{"cas", "CAS (Dragon, Color Computer)", Kind::Tape, "cas c10 k7", "dragon coco coco3 mc10", [](Data d, std::uint64_t) {
              return devices::is_cas(d) || is_dragon_tape(d) ? kContents : kNo; }, "it starts as the machine's ROM writes it"},
     Format{"atomtap", "TAP (Atom)", Kind::Tape, "tap", "atom", probe<is_atom_tap, kContents>,
            "its files' lengths add up to its size"},
@@ -235,6 +252,48 @@ const auto kFormats = std::to_array<Format>({
              return at >= 16 && at + 4 <= d.size() && d[at] == 0xA5 &&
                             (d[at + 1] == 0x55 || (d[at + 1] == 0xD3 && d[at + 2] == 0xD3)) ? kContents : kNo; },
            "it starts as the machine's ROM writes it"},
+    Format{"t64", "T64", Kind::Tape, "t64", "c64 c128 vic20 c16 pet", [](Data d, std::uint64_t) {
+             return (starts(d, "C64S") || starts(d, "C64 tape")) && d.size() >= 128 ? kSignature : kNo; }, kHeader},
+    Format{"p00", "P00", Kind::Tape, "p00 p01 p02", "c64 c128 vic20 c16", [](Data d, std::uint64_t) {
+             return starts(d, std::string_view("C64File\0", 8)) && d.size() > 26 ? kSignature : kNo; }, kHeader},
+    Format{"t88", "T88", Kind::Tape, "t88", "pc88", [](Data d, std::uint64_t) {
+             return starts(d, "PC-8801 Tape Image(T88)") ? kSignature : kNo; }, kHeader},
+    Format{"lvt", "LVT (PK-01 Lviv)", Kind::Tape, "lvt lvr lv0 lv1 lv2 lv3 lv4 lv5", "lviv", [](Data d, std::uint64_t) {
+             return starts(d, "LVOV/2.0/") && d.size() > 16 ? kSignature : kNo; }, kHeader},
+    Format{"t77", "T77", Kind::Tape, "t77", "fm7", [](Data d, std::uint64_t) {
+             return starts(d, "XM7 TAPE IMAGE 0") ? kSignature : kNo; }, kHeader},
+    Format{"kctap", "TAP (KC 85)", Kind::Tape, "tap tp2 853 854 855", "kc85", [](Data d, std::uint64_t size) {
+             return d.size() == size && is_machine_tape("kctap", d) ? kContents : kNo; }, "its files add up to its size"},
+    Format{"kcc", "KCC", Kind::Tape, "kcc kcb", "kc85", [](Data d, std::uint64_t size) {
+             return d.size() == size && is_machine_tape("kcc", d) ? kContents : kNo; }, "its files add up to its size"},
+    Format{"sss", "SSS (KC 85 BASIC)", Kind::Tape, "sss", "kc85", [](Data d, std::uint64_t size) {
+             return d.size() == size && is_machine_tape("sss", d) ? kSize : kNo; }, "its addresses fit its size"},
+    Format{"k7", "K7 (Thomson)", Kind::Tape, "k7 k5", "thomson", [](Data d, std::uint64_t size) {
+             return d.size() == size && is_machine_tape("k7", d) ? kContents : kNo; }, "its files add up to its size"},
+    Format{"mzf", "MZF, MZT", Kind::Tape, "mzf mzt m12 mtw", "mz mz80b mz2500", [](Data d, std::uint64_t size) {
+             return d.size() == size && is_machine_tape("mzf", d) ? kContents : kNo; }, "its files add up to its size"},
+    Format{"ptp", "PTP (Primo)", Kind::Tape, "ptp", "primo", [](Data d, std::uint64_t size) {
+             return d.size() == size && is_machine_tape("ptp", d) ? kContents : kNo; }, "its files add up to its size"},
+    Format{"pri", "PRI (Primo)", Kind::Tape, "pri", "primo", [](Data d, std::uint64_t size) {
+             return d.size() == size && is_machine_tape("pri", d) ? kContents : kNo; }, "its files add up to its size"},
+    Format{"gtp", "GTP (Galaksija)", Kind::Tape, "gtp", "galaksija", [](Data d, std::uint64_t size) {
+             return d.size() == size && is_machine_tape("gtp", d) ? kContents : kNo; }, "its files add up to its size"},
+    Format{"cmt", "CMT (PC-8801)", Kind::Tape, "cmt", "pc88", [](Data d, std::uint64_t size) {
+             return d.size() == size && is_machine_tape("cmt", d) ? kContents : kNo; }, "its files add up to its size"},
+    Format{"p6", "P6 (PC-6001)", Kind::Tape, "p6 cas", "pc6001", [](Data d, std::uint64_t size) {
+             return d.size() == size && is_machine_tape("p6", d) ? kContents : kNo; }, "its files add up to its size"},
+    Format{"rko", "RKO (Orion-128)", Kind::Tape, "rko", "orion128", [](Data d, std::uint64_t size) {
+             return d.size() == size && is_machine_tape("rko", d) ? kContents : kNo; }, "its files add up to its size"},
+    Format{"rk", "RK (Radio-86RK and its kin)", Kind::Tape, "rk rkr rka rku rks rkp rkm rk8 gam g16 pki", "radio86rk specialist", [](Data d, std::uint64_t size) {
+             return d.size() == size && is_machine_tape("rk", d) ? kSize : kNo; }, "its addresses fit its size"},
+    Format{"mtx", "MTX", Kind::Tape, "mtx", "mtx", [](Data d, std::uint64_t size) {
+             return d.size() == size && is_machine_tape("mtx", d) ? kSize : kNo; }, "its addresses fit its size"},
+    Format{"zx81p", "P (ZX81)", Kind::Tape, "p", "zx81 zx80", [](Data d, std::uint64_t size) {
+             return d.size() == size && is_machine_tape("zx81p", d) ? kContents : kNo; }, "its files add up to its size"},
+    Format{"zx81n", "P81 (ZX81)", Kind::Tape, "p81 81", "zx81", [](Data d, std::uint64_t size) {
+             return d.size() == size && is_machine_tape("zx81n", d) ? kContents : kNo; }, "its files add up to its size"},
+    Format{"zx80o", "O (ZX80)", Kind::Tape, "o 80", "zx80", [](Data d, std::uint64_t size) {
+             return d.size() == size && is_machine_tape("zx80o", d) ? kContents : kNo; }, "its files add up to its size"},
 });
 
 std::string lower_extension(std::string_view name) {

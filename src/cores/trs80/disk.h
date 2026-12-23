@@ -72,12 +72,4 @@ private:
   std::int64_t last_ = 0;
 };
 
-// A TRS-80 disk image: JV1 (raw single-density sectors, Model I), JV3 (the descriptor table), or DMK
-// (a track dump; single and double density). Throws devices::DiskFormatError.
-[[nodiscard]] devices::FluxDisk load_trs80_disk(std::span<const std::uint8_t> data, std::string_view name);
-// A disk the machine wrote to: as a JV1 image when its tracks are the single-density 10 x 256-byte
-// layout every TRS-80 emulator reads, else as a DMK. Empty when it can be neither.
-using DiskWritten = emu::MediaBay::Written;
-[[nodiscard]] DiskWritten disk_from_flux(const devices::FluxDisk& disk, std::string_view name);
-
 } // namespace vitrine::cores::trs80

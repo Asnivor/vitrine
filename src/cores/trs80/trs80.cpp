@@ -27,6 +27,7 @@
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/trs80/trs80_formats.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "emu/media_queue.h"
@@ -51,7 +52,6 @@ namespace {
 
 using namespace vitrine::emu;
 using trs80::Disk;
-using trs80::DiskWritten;
 using trs80::Video;
 
 constexpr double kModelICpuHzExact = 10'644'500.0 / 6.0;
@@ -1387,7 +1387,7 @@ public:
     if (disk_slot(slot)) {
       devices::FluxDisk flux;
       try {
-        flux = trs80::load_trs80_disk(image, name);
+        flux = devices::load_trs80_disk(image, name);
       } catch (const devices::DiskFormatError& e) {
         throw std::runtime_error(e.what());
       }
@@ -1523,7 +1523,7 @@ public:
       if (index >= q.entries().size() || !q.entries()[index].value->has_writes()) {
         return std::nullopt;
       }
-      auto out = trs80::disk_from_flux(*q.entries()[index].value, q.entries()[index].name);
+      auto out = devices::trs80_disk_from_flux(*q.entries()[index].value, q.entries()[index].name);
       if (out.image.empty()) {
         return std::nullopt;
       }

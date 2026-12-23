@@ -34,7 +34,9 @@ add_library(vitrine_media STATIC
   filesystems/pfs3/pfs3.cpp
   filesystems/prodos/prodos.cpp
   filesystems/sparta_dos/sparta_dos.cpp
+  filesystems/tape/machine_tapes.cpp
   filesystems/tape/tape_files.cpp
+  filesystems/tape/tape_list.h
   filesystems/tape/tape_signal.cpp
   filesystems/tape/tape_signal.h
   filesystems/trdos/trdos.cpp

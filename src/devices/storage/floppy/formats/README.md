@@ -23,6 +23,7 @@ This folder groups the disk-image format implementations and dispatch code.
 - [`scp/`](scp/): SuperCard Pro SCP flux container.
 - [`sorcerer/`](sorcerer/README.md): Sorcerer disk formats.
 - [`td0/`](td0/): Teledisk TD0 format support.
+- [`trs80/`](trs80/README.md): JV1, JV3 and DMK images of the TRS-80s' disks.
 - [`x68000/`](x68000/README.md): DIM, XDF, HDM and 2HD images of the X68000's disks.
 
 The top-level `disk_formats.h` and `sector_formats.cpp` provide the common sector layouts, image detection and conversion

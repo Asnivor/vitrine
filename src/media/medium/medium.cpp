@@ -10,8 +10,12 @@
 #include "devices/storage/floppy/formats/atarist/stx.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/jvc_vdk/jvc_vdk.h"
+#include "devices/storage/floppy/formats/acorn/archimedes_formats.h"
+#include "devices/storage/floppy/formats/nib/nib.h"
 #include "devices/storage/floppy/formats/oric/oric_formats.h"
 #include "devices/storage/floppy/formats/p64/p64.h"
+#include "devices/storage/floppy/formats/sam/sam_formats.h"
+#include "devices/storage/floppy/formats/trs80/trs80_formats.h"
 #include "devices/storage/floppy/formats/x68000/x68000_formats.h"
 #include "devices/storage/floppy/media/gcr_disk.h"
 #include "devices/storage/harddisk/chd/chd_disk.h"
@@ -284,8 +288,10 @@ constexpr std::string_view kUnread =
 
 // The disk's sectors as a plain image, from any format that isn't one already.
 void decode(Medium& m, const Format& f, const std::vector<std::uint8_t>& data) {
-  if (is_one_of(f.id, {"g64", "g71", "p64"})) {
-    const auto disk = f.id == "p64" ? devices::load_p64(data) : devices::load_gcr_disk(data);
+  if (is_one_of(f.id, {"g64", "g71", "p64", "c64nib", "nbz"})) {
+    const auto disk = f.id == "p64" ? devices::load_p64(data)
+                      : f.id == "c64nib" || f.id == "nbz" ? devices::load_nib(data)
+                                                          : devices::load_gcr_disk(data);
     m.sectors = std::make_shared<MemorySource>(f.id == "g71" ? devices::to_d71(disk) : devices::to_d64(disk));
     if (!devices::sectors_all_read(disk)) {
       m.problem = kUnread;
@@ -307,6 +313,9 @@ void decode(Medium& m, const Format& f, const std::vector<std::uint8_t>& data) {
                          : f.id == "stx" ? devices::load_stx(data)
                          : f.id == "vdk" ? devices::flux_from_vdk(data)
                          : f.id == "dim" ? devices::flux_from_dim(data)
+                         : f.id == "apd" || f.id == "jfd" ? devices::load_archimedes_disc(data)
+                         : is_one_of(f.id, {"dmk", "jv3", "jv1"}) ? devices::load_trs80_disk(data, f.id)
+                         : is_one_of(f.id, {"sad", "sdf", "sbt"}) ? devices::load_sam_disk(data, "disk." + std::string(f.id))
                                          : devices::load_disk_image(data));
   if (flux.source == nullptr) {
     m.problem = "no sector on it can be read";
@@ -441,7 +450,8 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
             return track.bytes(0, static_cast<std::size_t>(track.size()));
           }));
     } else if (is_one_of(f->id, {"edsk", "dsk", "hfe", "scp",  "ipf", "ctraw", "udi", "fdi", "td0", "d88", "scl", "trd",
-                                 "g64",  "g71", "p64", "oric", "msa", "stx",   "vdk", "imd", "woz", "nib", "dim"})) {
+                                 "g64",  "g71", "p64", "oric", "msa", "stx",   "vdk", "imd", "woz", "nib", "dim", "apd", "jfd", "dmk", "jv3",
+                                 "jv1", "sad", "sdf", "sbt", "c64nib", "nbz"})) {
       if (data != nullptr) {
         decode(m, *f, *data);
       }
