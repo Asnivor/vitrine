@@ -26,9 +26,17 @@ struct Key {
 // The CoCo's row for a key at a Dragon's row: rows 0-5 move down two (wrapping), row 6 stays.
 [[nodiscard]] inline int coco_row(int dragon_row) { return dragon_row == 6 ? 6 : (dragon_row + 4) % 6; }
 
-// The keyboard as it looks, for the on-screen keyboard: the Dragon's and CoCo's, or the CoCo 3's (its Ctrl, Alt,
-// F1 and F2 on the bottom row).
-[[nodiscard]] std::vector<emu::KeyboardRow> keyboard_rows(bool coco3 = false);
+// The CP 400 Color II's: Ctrl, PA1, PA2 and PA3 at the same crosspoints (MAME's cp400c2 key matrix).
+[[nodiscard]] std::span<const Key> cp400ii_keys();
+
+// The keyboard as it looks, for the on-screen keyboard.
+enum class KeyboardLook : int {
+  Dragon,   // the Dragon 32's and 64's, and the CoCo's (the same keys)
+  CoCo3,    // with its Ctrl, Alt, F1 and F2 on the bottom row
+  Spanish,  // the Dragon 200-E's
+  CP400II,  // with Ctrl and PA1 to PA3
+};
+[[nodiscard]] std::vector<emu::KeyboardRow> keyboard_rows(KeyboardLook look = KeyboardLook::Dragon);
 
 // The keys held, as the matrix's columns: bit r clear in column[c] when the key at (r, c) is down; and as rows.
 struct Matrix {

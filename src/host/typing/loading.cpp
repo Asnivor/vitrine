@@ -347,6 +347,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     return acorn_disk(data, name);
   }
   if (core == "dragon" && one_of(ext, "dsk vdk jvc")) {
+    if (model == "DragonPro") {
+      return "~100D~60\n"; // the boot ROM's menu: D for a system disk, then Enter once it is in
+    }
     return dragon_disk(data, name);
   }
   if ((core == "dragon" || core == "mc10") && tape) {
