@@ -343,7 +343,7 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "cas" && d.size() >= 8 && d[0] == 0x1F && d[1] == 0xA6 && d[2] == 0xDE && d[3] == 0xBA) {
     return {"msx"};
   }
-  if ((ext == "adf" || ext == "adz") && starts(d, "DOS")) {
+  if ((ext == "adf" || ext == "adz") && (starts(d, "DOS") || starts(d, "KICK"))) { // or a Kickstart disk
     return {"amiga"};
   }
   // The PC-98's FDI: a type byte of 10h to 90h, a header of 4096 bytes, sectors of 128 to 1024 and one or two sides.
@@ -553,6 +553,12 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     const auto folder = lower(path.parent_path().filename().string());
     if (ext == "lha") {
       return "whdload";
+    }
+    if (ext == "adf" && starts(start, "KICKSUP")) { // a SuperKickstart disk, for the A3000's boot ROM
+      return "a3000-superkickstart";
+    }
+    if (has("(a3000)") || folder == "a3000") {
+      return "a3000";
     }
     return has("(aga)") || has("[aga]") || folder.find("aga") != std::string::npos ? "a1200" : "";
   }
