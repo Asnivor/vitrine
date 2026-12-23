@@ -115,11 +115,14 @@ std::unique_ptr<FilingSystem> filing_system(const std::shared_ptr<const Source>&
     if (auto cpm = open_cpm(source, *layout)) {
       return cpm;
     }
+    if (auto trs = open_trs_dos(source, *layout)) {
+      return trs;
+    }
   }
   // the surest marks first; DFS has the least of one
   for (const auto open :
        {open_iso9660, open_mac, open_amiga_dos, open_pfs3, open_adfs, open_qdos, open_prodos, open_apple_dos, open_mdos,
-        open_opus_dos, open_trdos, +[](std::shared_ptr<const Source> s) { return open_mgt(std::move(s)); },
+        open_opus_dos, open_lynx_dos, open_sega_dos, open_trdos, +[](std::shared_ptr<const Source> s) { return open_mgt(std::move(s)); },
         open_cbm_dos, open_fat, +[](std::shared_ptr<const Source> s) { return open_acorn_dfs(std::move(s)); }}) {
     if (auto files = open(source)) {
       return files;
@@ -497,6 +500,10 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
       m.sectors = std::make_shared<MemorySource>(std::move(*disk));
     } else if (!is_one_of(f->id, {"dms", "adz", "cue"})) {
       m.sectors = whole;
+      if (f->id == "ldf") {
+        const bool large = whole->size() == 819200;
+        m.layout = FluxLayout{large ? 80 : 40, large ? 2 : 1, 10, 512, 1, 0};
+      }
     }
   } catch (const std::exception& e) {
     m.problem = e.what();

@@ -8,6 +8,7 @@
 #include "devices/storage/floppy/media/mfm_format.h"
 
 #include <algorithm>
+#include <iterator>
 #include <map>
 #include <stdexcept>
 #include <tuple>
@@ -143,11 +144,15 @@ FluxImage flat_image(const devices::FluxDisk& disk) {
         continue;
       }
       auto sectors = devices::mfm_format::decode_sectors(*track, rng);
-      if (sectors.empty()) { // single density
-        for (auto& found : devices::fm_format::decode_sector_locations(*track, rng)) {
-          sectors.push_back(std::move(found.sector));
-        }
+      // A track may have both densities. The fewer are often what is left of an older format: they come second.
+      std::vector<devices::DecodedSector> single;
+      for (auto& found : devices::fm_format::decode_sector_locations(*track, rng)) {
+        single.push_back(std::move(found.sector));
       }
+      if (single.size() > sectors.size()) {
+        std::swap(single, sectors);
+      }
+      sectors.insert(sectors.end(), std::make_move_iterator(single.begin()), std::make_move_iterator(single.end()));
       std::erase_if(sectors, [](const auto& x) { return !x.id_crc_ok; });
       if (sectors.empty()) {
         continue;

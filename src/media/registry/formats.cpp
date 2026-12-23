@@ -143,7 +143,10 @@ const auto kFormats = std::to_array<Format>({
     Format{"dsd", "DSD (Acorn DFS)", Kind::Disk, "dsd", "bbcmicro electron", sized<204800, 409600>, kBySize},
     Format{"adfs", "ADFS", Kind::Disk, "adf adl ads adm", "bbcmicro electron archimedes",
            sized<163840, 327680, 655360, 819200, 1638400>, kBySize},
-    Format{"sectors", "sectors", Kind::Disk, "dsk img ima st di1 di2 360 720 144 vfd flp do po xfd jvc xdf hdm 2hd ldf sf7", "",
+    Format{"ldf", "LDF (Lynx)", Kind::Disk, "ldf", "lynx", [](Data d, std::uint64_t size) {
+             return size != 204800 && size != 819200 ? kNo : starts(d, "Lynx disks", 20) ? kSignature : kSize; },
+           "its size fits a Lynx disk"},
+    Format{"sectors", "sectors", Kind::Disk, "dsk img ima st di1 di2 360 720 144 vfd flp do po xfd jvc xdf hdm 2hd sf7", "",
            sized<143360, 163840, 184320, 327680, 368640, 409600, 655360, 737280, 819200, 829440, 839680, 1228800, 1261568,
                  1310720, 1474560, 2949120>, kBySize},
     // ---- microdrive cartridges

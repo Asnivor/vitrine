@@ -43,6 +43,17 @@ std::optional<Shape> shape_of(const Source& source, const FluxLayout& layout) {
   } else if (layout.first_sector == 1) {
     const auto d = source.bytes(0, 512);
     // type, sidedness, tracks, sectors, sector size, reserved tracks, block size, directory blocks
+    // the Lynx's: two reserved tracks, the maker's name in the first sector (MAME's software list has 15)
+    static constexpr std::string_view kLynx = "Lynx disks, Copyright";
+    if (layout.sectors == 10 && layout.sides == 1 && layout.cylinders == 40 &&
+        !std::ranges::search(std::span(d).first(64), kLynx, {}, [](std::uint8_t c) {
+           return static_cast<char>(c);
+         }).empty()) {
+      s.name = "CP/M (Lynx)";
+      s.start = 2 * track;
+      s.blocks = static_cast<std::uint32_t>((size - s.start) / s.block);
+      return s;
+    }
     const bool described = d[0] <= 3 && (d[1] & 0x7F) <= 2 && d[2] >= 35 && d[2] <= 85 && d[3] == layout.sectors &&
                            d[4] == 2 && d[5] <= 8 && d[6] >= 3 && d[6] <= 6 && d[7] >= 1 && d[7] <= 16;
     // the +3's own format may be left undescribed: its first ten bytes are then all the same
