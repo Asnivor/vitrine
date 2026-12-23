@@ -19,11 +19,11 @@ struct BeamEvents {
   bool display = false; // the display enable line has changed
 };
 
-// The TT's shifter with the beam that drives it: the ST's three modes doubled onto a VGA raster, TT medium (640 x 480 in
-// 16 colours), TT low (320 x 480 in 256) and TT high (1280 x 960, monochrome only), from a palette of 4096 colours.
+// The TT's shifter with the beam that drives it: the ST's three modes doubled onto a VGA raster, TT medium (640 x 480
+// in 16 colours), TT low (320 x 480 in 256) and TT high (1280 x 960, monochrome only), from a palette of 4096 colours.
 //
-// Written from Hatari 2.6.1 src/video.c, src/screen.c and src/ioMemTabTT.c (registers and conversions; GPL-2.0-or-later)
-// and Atari's TT030 Hardware Reference Manual. A line is drawn as its display ends, with the registers as they are then.
+// Written from Hatari 2.6.1 src/video.c, src/screen.c and src/ioMemTabTT.c (registers and conversions;
+// GPL-2.0-or-later) and Atari's TT030 Hardware Reference Manual. A line is drawn as its display ends, with the registers as they are then.
 class TtVideo {
 public:
   static constexpr int kWidth = 704; // the VGA modes with a border of black

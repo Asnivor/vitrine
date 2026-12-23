@@ -13,8 +13,8 @@
 
 namespace vitrine::cores::atari030 {
 
-// The battery-backed clock and its 50 bytes of settings, which the TT and the Falcon keep in an MC146818A: the language,
-// the keyboard, the Falcon's video mode and what to boot from.
+// The battery-backed clock and its 50 bytes of settings, which the TT and the Falcon keep in an MC146818A: the
+// language, the keyboard, the Falcon's video mode and what to boot from.
 class Nvram {
 public:
   // How the settings start: the language's number in TOS's list, and the Falcon's video mode.

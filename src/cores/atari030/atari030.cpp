@@ -81,8 +81,8 @@ constexpr int kAcia = 0xfc00;
 constexpr int kAciaEnd = 0xfc08;
 constexpr int kAciaSpace = 0xfc10;
 
-// Waits, in the 68030's clocks beyond the two that Moira's tables have for a bus cycle. The ST RAM gives the processor a
-// turn every 250 ns, between the shifter's; the TT RAM is page-mode memory of its own on the 32 MHz bus, and quick for
+// Waits, in the 68030's clocks beyond the two that Moira's tables have for a bus cycle. The ST RAM gives the processor
+// a turn every 250 ns, between the shifter's; the TT RAM is page-mode memory of its own on the 32 MHz bus, and quick for
 // the rest of a burst (Atari's TT030 Hardware Reference Manual describes both; the counts are estimates from it).
 constexpr int kRamTurn = 8;
 constexpr int kRamWait = 2;
@@ -146,13 +146,13 @@ struct CpuArchive {
 
 // The Atari TT030's board: a 68030 with its caches and MMU and a 68882, both at 32 MHz (Moira, built privately with bus
 // errors), over the ST family's parts, which are the atarist core's own and shared devices. This folder has what is the
-// TT's: its shifter and beam (tt_video.h), the SCSI port (tt_scsi.h), the clock with its settings (nvram.h) and what the
-// drives hold (storage.h). Sources are in docs/atari030.md.
+// TT's: its shifter and beam (tt_video.h), the SCSI port (tt_scsi.h), the clock with its settings (nvram.h) and what
+// the drives hold (storage.h). Sources are in docs/atari030.md.
 //
 // Time is in clocks of the 32 MHz crystal. Moira gives an instruction's time at its end and calls advance(), which runs
 // whatever has something to do by then; a program that touches the I/O space brings everything up to the moment first.
 // The class lives in this file rather than a header because Moira is built in a private namespace for this core alone.
-class Machine final : public Core,
+class Machine final : public emu::Core,
                       public MemoryDomains,
                       public Debuggable,
                       public Disassembler,
@@ -1117,8 +1117,8 @@ public:
   }
   [[nodiscard]] std::span<const ModelParts> parts() const override {
     static constexpr ModelParts kParts[] = {
-        {"", "Motorola 68030 and 68882, 32 MHz", "Atari TT Shifter", "Yamaha YM2149F, DMA sound", "2M ST RAM, 4M TT RAM",
-         "3.5-inch disk (WD1772), SCSI hard disk"},
+        {"", "Motorola 68030 and 68882, 32 MHz", "Atari TT Shifter", "Yamaha YM2149F, DMA sound",
+         "4M ST RAM, 4M TT RAM", "3.5-inch disk (WD1772), SCSI hard disk"},
     };
     return kParts;
   }
@@ -1166,7 +1166,7 @@ public:
     return kSettings;
   }
   std::span<const FirmwareRequirement> firmware() const override { return firmware_files(); }
-  std::unique_ptr<Core> create(const CoreCreateParams& params) const override {
+  std::unique_ptr<emu::Core> create(const CoreCreateParams& params) const override {
     return std::make_unique<Machine>(params);
   }
 };

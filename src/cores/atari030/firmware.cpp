@@ -64,39 +64,60 @@ std::optional<std::vector<std::uint8_t>> find(const emu::CoreCreateParams& param
 }
 } // namespace
 
+void add_shared_files(std::vector<emu::FirmwareRequirement>& files) {
+  // the ST's own: these keyboards have the same processor and program
+  files.push_back({"atarist.keyboard",
+                   "Atari ST keyboard",
+                   false,
+                   {{"1102f20d38f333234041c13687d82528b7cde2e1", 4096, "keyboard.u1"}}});
+  for (const auto& dump : kDumps) {
+    if (dump.version == kEmuTos) {
+      files.push_back({std::string("atari030.") + dump.file, dump.file, false, {{dump.hash, kRomSize, dump.file}}});
+    }
+  }
+}
+
 std::span<const emu::FirmwareRequirement> firmware_files() {
   static const auto kFiles = [] {
     std::vector<emu::FirmwareRequirement> files;
-    // the ST's own: the TT's keyboard has the same processor and program
-    files.push_back({"atarist.keyboard",
-                     "Atari ST keyboard",
-                     false,
-                     {{"1102f20d38f333234041c13687d82528b7cde2e1", 4096, "keyboard.u1"}}});
+    add_shared_files(files);
     for (const auto& dump : kDumps) {
-      files.push_back({std::string("atari030.") + dump.file, dump.file, false, {{dump.hash, kRomSize, dump.file}}});
+      if (dump.version != kEmuTos) {
+        files.push_back({std::string("atari030.") + dump.file, dump.file, false, {{dump.hash, kRomSize, dump.file}}});
+      }
     }
     return files;
   }();
   return kFiles;
 }
 
+std::vector<std::uint8_t> load_emutos(const emu::CoreCreateParams& params) {
+  if (!params.firmware) {
+    return {};
+  }
+  auto rom = find(params, kEmuTos, params.sync_settings.get_string("language"));
+  if (!rom) {
+    rom = find(params, kEmuTos, "us");
+    if (rom && params.message) {
+      params.message("EmuTOS has no version in this language: the English one runs.");
+    }
+  }
+  return std::move(rom).value_or(std::vector<std::uint8_t>{});
+}
+
 std::vector<std::uint8_t> load_rom(const emu::CoreCreateParams& params) {
   if (params.firmware) {
     const auto& version = params.sync_settings.get_string("rom");
-    const auto& language = params.sync_settings.get_string("language");
-    if (auto rom = find(params, version, language)) {
-      return std::move(*rom);
-    }
-    auto rom = find(params, kEmuTos, language);
-    if (!rom) {
-      rom = find(params, kEmuTos, "us");
-    }
-    if (rom) {
-      if (params.message) {
-        params.message(version == kEmuTos ? "EmuTOS has no version in this language: the English one runs."
-                                          : "Atari's TOS isn't here in this language: EmuTOS runs in its place.");
+    if (version != kEmuTos) {
+      if (auto rom = find(params, version, params.sync_settings.get_string("language"))) {
+        return std::move(*rom);
       }
-      return std::move(*rom);
+    }
+    if (auto rom = load_emutos(params); !rom.empty()) {
+      if (version != kEmuTos && params.message) {
+        params.message("Atari's TOS isn't here in this language: EmuTOS runs in its place.");
+      }
+      return rom;
     }
   }
   throw std::runtime_error("The selected Atari TOS ROM is unavailable. Check the version and language.");

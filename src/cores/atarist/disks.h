@@ -37,6 +37,12 @@ public:
   // A command to the hard disk port is under way: its bytes come one to a call of advance().
   bool hard_disk_busy() const { return acsi_.busy(); }
   bool intrq() const { return controller_.intrq() || acsi_.irq(); }
+  // The DMA chip's registers, for a board with a controller of its own where the hard disk port would be (the Falcon's
+  // SCSI): the mode's low byte, the direction and the address.
+  std::uint8_t mode() const { return mode_; }
+  bool to_disk() const { return writing_; }
+  std::uint32_t dma_address() const { return address_; }
+  void set_dma_address(std::uint32_t address) { address_ = address & 0xffffff; }
   // What the cartridge port gives at an offset: it floats high where nothing is.
   std::uint8_t cartridge(std::size_t offset) const {
     const auto* entry = cartridges_.current_entry();
