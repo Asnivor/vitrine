@@ -52,6 +52,16 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   CHECK(first("Tangerine Oric/x.tap", bytes("\x16\x16\x16\x24")) == "oric");
   CHECK(first("g/x.sna", std::vector<std::uint8_t>(49179)) == "zxspectrum");
   CHECK(first("g/x.sna", bytes("MV - SNA", 0x10100)) == "amstradcpc");
+  // a PC's disk by its boot sector; an MSX's is laid out alike
+  auto boot = bytes("\xEB\x34\x90PCDOS3.3", 368640);
+  boot[12] = 2;
+  boot[21] = 0xFD;
+  CHECK(first("g/x.img", boot) == "ibmpc");
+  CHECK(first("g/x.dsk", boot) == "ibmpc");
+  boot[1] = 0xFE;
+  CHECK(first("g/x.dsk", boot) == "amstradcpc?");
+  CHECK(first("MSX/x.dsk", boot) == "msx");
+  CHECK(first("IBM PC/x.img", bytes("")) == "ibmpc");
   // the nearest folder that names a machine; not a word inside another
   CHECK(first("Amstrad CPC/Commodore C64/x.d64", bytes("")) == "c64");
   CHECK(first("ABCPC/x.dsk", bytes("")) == "amstradcpc?");

@@ -66,6 +66,12 @@ constexpr FolderWord kFolders[] = {
     {"apple ii", "apple2"},
     {"apple 2", "apple2"},
     {"x68000", "x68000"},
+    {"ibm pc", "ibmpc"},
+    {"ibm-pc", "ibmpc"},
+    {"ibmpc", "ibmpc"},
+    {"pc compatible", "ibmpc"},
+    {"ms-dos", "ibmpc"},
+    {"msdos", "ibmpc"},
 };
 
 bool has_word(std::string_view text, std::string_view word) {
@@ -160,6 +166,15 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (starts(d, "AT8X") || starts(d, "CART") || starts(d, "FUJI")) {
     return {"atari800"};
   }
+  // A PC's boot sector: a jump, and what DOS says of the disk where it says it. An MSX's has the same layout, but its
+  // jump goes to itself.
+  const bool plain = ext == "img" || ext == "ima" || ext == "360" || ext == "dsk";
+  const bool jump = d.size() >= 24 && ((d[0] == 0xEB && d[1] != 0xFE) || d[0] == 0xE9);
+  if (plain && jump && d[11] == 0 && d[12] == 2 && d[21] >= 0xF0 &&
+      (size == 163840 || size == 184320 || size == 327680 || size == 368640 || size == 737280 || size == 1228800 ||
+       size == 1474560)) {
+    return {"ibmpc"};
+  }
   if (ext == "msa" && d.size() >= 2 && d[0] == 0x0E && d[1] == 0x0F) {
     return {"atarist"};
   }
@@ -249,6 +264,11 @@ const std::vector<ExtensionCores>& extensions() {
       {"scp", {}},
       {"d88", {}},
       {"xdf", {"x68000"}},
+      {"img", {}},
+      {"ima", {"ibmpc"}},
+      {"360", {"ibmpc"}},
+      {"imd", {}},
+      {"mfm", {}},
       {"dim", {"x68000", "atarist"}},
       {"lha", {"amiga"}},
   };
