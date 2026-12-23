@@ -14,9 +14,9 @@
 namespace vitrine::media {
 
 struct VolumeCheck {
-  std::string name;     // the volume's: "Side 1", or its label
-  std::string system;   // "FAT12"; empty: none that Vitrine knows
-  bool looked = false;  // its structure was looked at too; else its files were only read
+  std::string name;    // the volume's: "Side 1", or its label
+  std::string system;  // "FAT12"; empty: none that Vitrine knows
+  bool looked = false; // its structure was looked at too; else its files were only read
   std::uint64_t files = 0, folders = 0;
   std::vector<Fault> faults;
 };

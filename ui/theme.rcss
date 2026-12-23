@@ -3075,7 +3075,7 @@ body.alone .mt-window { left: 0; right: 0; top: 0; bottom: 0; border-radius: 0; 
 .mt-date { margin-left: 10dp; font-size: 11dp; color: #8b95a7; white-space: nowrap; }
 .mt-size { width: 76dp; flex: 0 0 76dp; text-align: right; font-size: 12dp; color: #a3adbf; }
 .mt-choice .mt-name { flex: 0 0 190dp; width: 190dp; }
-.mt-blanks .mt-choice .mt-name { flex: 0 0 210dp; width: 210dp; }
+.mt-blanks .mt-choice .mt-name { flex: 0 0 226dp; width: 226dp; }
 .mt-choice-note { flex: 1; font-size: 11dp; color: #8b95a7; }
 .mt-look { flex: 1 1 0; min-width: 0; overflow-y: auto; margin-left: 14dp; }
 .mt-look-name { font-size: 14dp; font-weight: 600; color: #e8ecf3; word-break: break-word; }

@@ -32,7 +32,8 @@ constexpr const char* kFiles = "paths/media_tool";         // where files are sa
 constexpr const char* kReopen = "media_tool/reopen";
 constexpr const char* kLastOpen = "media_tool/open";
 
-// Every extension a disk, tape or the like goes by, except those that belong to other programs as much as to machines.
+// Every extension a disk, tape or the like goes by, except those that belong to other programs as much as to machines,
+// and mere numbers, which can be anything.
 std::vector<std::string> associable_extensions() {
   constexpr auto kOthers =
       std::to_array<std::string_view>({"bin",  "txt", "zip", "gz",  "7z",  "rar", "lha", "lzh", "arc", "wav", "wv",
@@ -44,7 +45,8 @@ std::vector<std::string> associable_extensions() {
     while (!rest.empty()) {
       const auto one = rest.substr(0, rest.find(' '));
       rest.remove_prefix(std::min(rest.size(), one.size() + 1));
-      if (!one.empty() && std::ranges::find(kOthers, one) == kOthers.end()) {
+      const bool number = std::ranges::all_of(one, [](char c) { return c >= '0' && c <= '9'; });
+      if (!number && std::ranges::find(kOthers, one) == kOthers.end()) {
         all.emplace(one);
       }
     }

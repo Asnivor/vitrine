@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "media/check/faults.h"
 #include "media/filesystems/filing_system.h"
 #include "media/volume/edit_source.h"
 
@@ -317,6 +318,26 @@ public:
     return petscii(wanted);
   }
 
+  [[nodiscard]] bool can_check() const override { return true; }
+
+  // As the drive's own VALIDATE, but nothing is thrown away that can be read.
+  void check(Faults& faults) const override {
+    BlockUse use(drive_.sectors, "sector");
+    reserve_own(use);
+    for (const bool closed : {true, false}) { // one that was never closed gets what the others leave
+      walk_slots([&](Place at, std::size_t offset, std::span<const std::uint8_t> e) {
+        if (e[2] != 0 && ((e[2] & 0x80) != 0) == closed) {
+          check_file(faults, use, at, offset, e);
+        }
+        return true;
+      });
+    }
+    use.note_shared(faults, true);
+    if (!faults.mended()) {
+      check_map(faults, use);
+    }
+  }
+
 private:
   using Place = std::pair<int, int>;             // a track and a sector
   using Maps = std::map<int, std::vector<bool>>; // by track: which sectors are free; the directory's own among them
@@ -414,6 +435,154 @@ private:
     }
     return take_first(maps);
   }
+
+  // ---- checking ----
+
+  void reserve_own(BlockUse& use) const {
+    const auto reserve = [&](int track, int s) {
+      if (const auto at = index(track, s); at >= 0) {
+        use.reserve(static_cast<std::uint64_t>(at));
+      }
+    };
+    reserve(drive_.directory_track, 0);
+    for (int t = 1; t <= drive_.tracks * drive_.sides; ++t) {
+      if (const auto m = map_of(t)) {
+        reserve(m->map.first, m->map.second);
+        reserve(m->bits.first, m->bits.second);
+      }
+    }
+    if (drive_.name == "1571") { // the DOS keeps the whole track to itself
+      for (int s = 0; s < sectors_on(53); ++s) {
+        reserve(53, s);
+      }
+    }
+    Place last{};
+    walk_slots([&](Place at, std::size_t, std::span<const std::uint8_t>) {
+      if (at != last) {
+        reserve(at.first, at.second);
+        last = at;
+      }
+      return true;
+    });
+    const auto header = sector(drive_.directory_track, 0);
+    constexpr std::string_view kGeos = "GEOS format";
+    if (header && std::equal(kGeos.begin(), kGeos.end(), header->begin() + 0xAD)) { // its icons that are off the disk
+      reserve((*header)[0xAB], (*header)[0xAC]);
+    }
+  }
+
+  struct Chain {
+    std::vector<Place> sectors;
+    std::string problem; // why it stops, if that isn't its end
+  };
+  [[nodiscard]] Chain follow(Place at) const {
+    Chain out;
+    std::set<Place> seen;
+    while (at.first != 0) {
+      const auto n = index(at.first, at.second);
+      if (n < 0) {
+        out.problem = "its chain of sectors leads off the disk";
+        break;
+      }
+      if (!seen.insert(at).second) {
+        out.problem = "its chain of sectors loops";
+        break;
+      }
+      out.sectors.push_back(at);
+      const auto link = source_->bytes(static_cast<std::uint64_t>(n) * kSector, 2);
+      at = {link[0], link[1]};
+    }
+    return out;
+  }
+
+  void check_file(Faults& faults, BlockUse& use, Place slot, std::size_t offset,
+                  std::span<const std::uint8_t> e) const {
+    const auto path = petscii(e.subspan(5, 16));
+    const int type = e[2] & 0x0F;
+    const Place start{e[3], e[4]};
+    const auto forget = [&] { put(faults.disk(), slot, offset + 2, std::array<std::uint8_t, 1>{0}); };
+    const auto claim = [&](Place at) {
+      return use.claim(static_cast<std::uint64_t>(index(at.first, at.second)), path);
+    };
+    if (type == 0 && index(start.first, start.second) < 0) {
+      return; // a line drawn in the directory, not a file
+    }
+    if (index(start.first, start.second) < 0) {
+      if (faults.add(path, "it starts outside the disk", "it is deleted, as there is nothing of it")) {
+        forget();
+      }
+      return;
+    }
+    if (type == 5) { // a 1581 partition: sectors in a row
+      const auto first = static_cast<std::uint64_t>(index(start.first, start.second));
+      for (std::uint64_t n = 0; n < le16(e, 30); ++n) {
+        (void)use.claim(first + n, path);
+      }
+      return;
+    }
+    const auto chain = follow(start);
+    if ((e[2] & 0x80) == 0) {
+      const bool good = chain.problem.empty() && std::ranges::none_of(chain.sectors, [&](Place at) {
+                          return use.taken(static_cast<std::uint64_t>(index(at.first, at.second)));
+                        });
+      if (faults.add(path, "it was never closed: the drive stopped while it was being saved",
+                     good ? "it is closed, as all of it can be read" : "it is deleted, as VALIDATE does")) {
+        good ? put(faults.disk(), slot, offset + 2, std::array{static_cast<std::uint8_t>(e[2] | 0x80)}) : forget();
+      }
+      if (!good) {
+        return;
+      }
+    }
+    std::ranges::for_each(chain.sectors, claim);
+    if (!chain.problem.empty() && faults.add(path, chain.problem, "it ends there")) {
+      put(faults.disk(), chain.sectors.back(), 0, std::array<std::uint8_t, 2>{0, 0xFF});
+    }
+    if (type == 4) { // a relative file's list of its sectors
+      std::ranges::for_each(follow({e[21], e[22]}).sectors, claim);
+    } else if (e[24] != 0) { // GEOS's: a sector about the file, and one with the starts of its parts
+      if (index(e[21], e[22]) >= 0 && e[21] != 0) {
+        claim({e[21], e[22]});
+      }
+      const auto parts = e[23] == 1 ? sector(start.first, start.second) : std::nullopt;
+      for (std::size_t i = 2; parts && i + 1 < kSector; i += 2) {
+        if ((*parts)[i] != 0) {
+          std::ranges::for_each(follow({(*parts)[i], (*parts)[i + 1]}).sectors, claim);
+        }
+      }
+    }
+  }
+
+  void check_map(Faults& faults, const BlockUse& use) const {
+    const auto old = load_maps();
+    std::vector<bool> free(static_cast<std::size_t>(drive_.sectors));
+    bool counts = true;
+    std::uint64_t last = 0; // the DOS knows nothing of what is after its map
+    for (const auto& [t, map] : old) {
+      const auto first = static_cast<std::size_t>(index(t, 0));
+      std::ranges::copy(map, free.begin() + static_cast<std::ptrdiff_t>(first));
+      last = first + map.size();
+      const auto m = *map_of(t);
+      const auto x = sector(m.map.first, m.map.second);
+      counts = counts && x && (*x)[m.count_at] == std::ranges::count(map, true);
+    }
+    const auto is_free = [&](std::uint64_t n) { return free[static_cast<std::size_t>(n)]; };
+    bool write = use.compare_map(faults, 0, last, is_free);
+    if (!counts) {
+      write =
+          faults.add({}, "its counts of free sectors don't go with its map of them", "they are counted again") || write;
+    }
+    if (!write) {
+      return;
+    }
+    auto fresh = old;
+    for (auto& [t, map] : fresh) {
+      for (std::size_t s = 0; s < map.size(); ++s) {
+        map[s] = !use.taken(static_cast<std::uint64_t>(index(t, static_cast<int>(s))));
+      }
+    }
+    save_maps(faults.disk(), fresh);
+  }
+
   void put(EditSource& disk, Place at, std::size_t offset, std::span<const std::uint8_t> bytes) const {
     const auto n = index(at.first, at.second);
     if (n < 0) {

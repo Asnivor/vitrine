@@ -74,9 +74,9 @@ private:
   static constexpr std::uint32_t kOwn = 1; // the disk's
 
   std::string unit_;
-  std::vector<std::uint32_t> owner_;                                              // by piece: 0 nobody's, or in names_
-  std::vector<std::string> names_;                                                // from kOwn + 1 on
-  std::map<std::pair<std::uint32_t, std::uint32_t>, std::uint64_t> shared_{};      // the later and the earlier owner
+  std::vector<std::uint32_t> owner_;                                          // by piece: 0 nobody's, or in names_
+  std::vector<std::string> names_;                                            // from kOwn + 1 on
+  std::map<std::pair<std::uint32_t, std::uint32_t>, std::uint64_t> shared_{}; // the later and the earlier owner
 };
 
 } // namespace vitrine::media

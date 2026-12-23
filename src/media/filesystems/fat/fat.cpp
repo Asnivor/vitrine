@@ -398,9 +398,8 @@ public:
         use.reserve(c);
       }
     }
-    if (use.compare_map(faults, 2, l_.clusters + 2ull, [&](std::uint64_t c) {
-          return next(static_cast<std::uint32_t>(c)) == 0;
-        })) {
+    if (use.compare_map(faults, 2, l_.clusters + 2ull,
+                        [&](std::uint64_t c) { return next(static_cast<std::uint32_t>(c)) == 0; })) {
       for (std::uint32_t c = 2; c < l_.clusters + 2; ++c) {
         if (!use.taken(c) && next(c) != 0) {
           set_next(faults.disk(), c, 0);
@@ -530,7 +529,8 @@ private:
           continue; // an empty file
         }
         if (faults.add(path, first == 0 ? "it has no clusters" : "it starts outside the disk",
-                       entry.folder ? "it is deleted, as nothing of it can be found" : "it is kept, as an empty file")) {
+                       entry.folder ? "it is deleted, as nothing of it can be found"
+                                    : "it is kept, as an empty file")) {
           entry.folder ? forget() : empty();
         }
         continue;
@@ -593,7 +593,6 @@ private:
       }
     }
   }
-
 
   struct Slot {
     std::vector<std::uint64_t> places; // of the folder's entries

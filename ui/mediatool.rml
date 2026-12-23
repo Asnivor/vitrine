@@ -358,7 +358,8 @@
       </div>
       <div class="td-actions">
         <div class="button" data-if="can_copy" data-event-click="act('copy_yes')">Copy them even so</div>
-        <div class="button secondary" data-event-click="act('copy_no')">Don't copy</div>
+        <div class="button secondary" data-if="can_copy" data-event-click="act('copy_no')">Don't copy</div>
+        <div class="button secondary" data-if="!can_copy" data-event-click="act('copy_no')">Close</div>
       </div>
     </div>
     <div class="mt-card" data-if="question != ''">

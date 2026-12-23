@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "media/check/faults.h"
 #include "media/filesystems/filing_system.h"
 #include "media/volume/edit_source.h"
 
@@ -267,7 +268,66 @@ public:
     return shown(name);
   }
 
+  [[nodiscard]] bool can_check() const override { return true; }
+
+  // Each file has a map of its own sectors; what is free is what no file's map has.
+  void check(Faults& faults) const override {
+    BlockUse use(source_->size() / 512, "sector");
+    for (int track = 0; track < 4; ++track) {
+      use.reserve(at(track, 1) / 512, 10);
+    }
+    for (std::size_t n = 0; n < entries_.size(); ++n) {
+      const auto& e = entries_[n];
+      const int type = e[0] & 0x3F;
+      constexpr int kUniDosFolder = 12, kLastKnown = 20;
+      if (type == 0 || type == kUniDosFolder || type > kLastKnown) {
+        continue;
+      }
+      std::string path(e.begin() + 1, e.begin() + 11);
+      path.erase(path.find_last_not_of(' ') + 1);
+      check_file(faults, use, n, e, path);
+    }
+    use.note_shared(faults, true);
+  }
+
 private:
+  static constexpr std::size_t kMap = 15, kMapBytes = 195; // in an entry: a bit for each sector from track 4 on
+
+  void check_file(Faults& faults, BlockUse& use, std::size_t n, const std::vector<std::uint8_t>& e,
+                  const std::string& path) const {
+    const std::size_t said = static_cast<std::size_t>(e[11]) << 8 | e[12];
+    int track = e[13], sector = e[14];
+    std::set<int> seen;
+    std::array<std::uint8_t, kMapBytes> map{};
+    while ((track != 0 || sector != 0) && seen.size() < said) {
+      if (!valid(track, sector) || !seen.insert(track * 16 + sector).second) {
+        faults.add(path, valid(track, sector) ? "its chain of sectors loops" : "its chain of sectors is broken");
+        return;
+      }
+      const auto place = at(track, sector);
+      (void)use.claim(place / 512, path);
+      const int bit = ((track & 0x7F) + (track > 127 ? 80 : 0) - 4) * 10 + sector - 1;
+      if (bit >= 0 && static_cast<std::size_t>(bit) < kMapBytes * 8) {
+        auto& b = map[static_cast<std::size_t>(bit) / 8];
+        b = static_cast<std::uint8_t>(b | 1 << (bit % 8));
+      }
+      const auto link = source_->bytes(place + 510, 2);
+      track = link[0];
+      sector = link[1];
+    }
+    if (seen.size() != said &&
+        faults.add(path, std::format("it says it has {} but has {}", use.count(said), use.count(seen.size())),
+                   "the number is put right")) {
+      faults.disk().write(
+          *source_, entry_at(n) + 11,
+          std::array{static_cast<std::uint8_t>(seen.size() >> 8), static_cast<std::uint8_t>(seen.size())});
+    }
+    if (!std::equal(map.begin(), map.end(), e.begin() + kMap) &&
+        faults.add(path, "its map of its sectors isn't right: a new file could be saved over it", "it is made anew")) {
+      faults.disk().write(*source_, entry_at(n) + kMap, map);
+    }
+  }
+
   using Name = std::array<std::uint8_t, 10>;
 
   static void put16(std::span<std::uint8_t> d, std::size_t at, unsigned v) {

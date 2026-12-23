@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "media/check/faults.h"
 #include "media/filesystems/filing_system.h"
 #include "media/volume/edit_source.h"
 
@@ -268,7 +269,138 @@ public:
     return name;
   }
 
+  [[nodiscard]] bool can_check() const override { return true; }
+
+  void check(Faults& faults) const override {
+    const std::uint64_t blocks = le16(head_, 0x29);
+    BlockUse use(blocks, "block");
+    use.reserve(0, 2);
+    use.reserve(le16(head_, 0x27), (blocks + 4095) / 4096); // the map
+    std::set<std::uint64_t> seen;
+    for (std::uint64_t at = 2; at != 0 && seen.insert(at).second; at = le16(block(at), 2)) {
+      use.reserve(at);
+    }
+    check_folder(faults, use, nullptr, "", 0);
+    use.note_shared(faults, true);
+    if (faults.mended()) {
+      return;
+    }
+    auto map = load_map();
+    if (use.compare_map(faults, 0, blocks, [&](std::uint64_t b) { return map[static_cast<std::size_t>(b)]; })) {
+      for (std::size_t b = 0; b < map.size(); ++b) {
+        map[b] = !use.taken(b);
+      }
+      save_map(faults.disk(), map);
+    }
+  }
+
 private:
+  void check_folder(Faults& faults, BlockUse& use, const FileEntry* folder, const std::string& above, int depth) const {
+    unsigned files = 0;
+    each_entry(folder, [&](std::uint64_t at, unsigned, unsigned) {
+      const auto e = source_->bytes(at, 39);
+      if (e[0] >> 4 != 0) {
+        ++files;
+        check_file(faults, use, at, e, above, depth);
+      }
+      return true;
+    });
+    const auto count_at = (folder == nullptr ? 2 : folder->where) * 512 + 4 + 0x21;
+    const auto said = le16(source_->bytes(count_at, 2), 0);
+    if (said != files && !faults.mended() &&
+        faults.add(above.empty() ? "" : above.substr(0, above.size() - 1),
+                   std::format("it says it has {} files, but has {}", said, files), "they are counted again")) {
+      std::array<std::uint8_t, 2> n{};
+      put16(n, 0, files);
+      faults.disk().write(*source_, count_at, n);
+    }
+  }
+
+  void check_file(Faults& faults, BlockUse& use, std::uint64_t at, const std::vector<std::uint8_t>& e,
+                  const std::string& above, int depth) const {
+    const auto path = above + text(e);
+    const int storage = e[0] >> 4;
+    const std::uint64_t key = le16(e, 0x11), blocks = le16(head_, 0x29);
+    if (key < 2 || key >= blocks) {
+      if (faults.add(path, "it starts outside the disk", "it is deleted, as there is nothing of it")) {
+        faults.disk().write(*source_, at, std::array<std::uint8_t, 1>{0});
+      }
+      return;
+    }
+    if (storage == 0xD) {
+      FileEntry own;
+      own.folder = true;
+      own.where = key;
+      std::set<std::uint64_t> seen;
+      bool fresh = true;
+      for (auto b = key; b != 0 && b < blocks && seen.insert(b).second; b = le16(block(b), 2)) {
+        fresh = use.claim(b, path) && fresh;
+      }
+      if (fresh && depth < 32) {
+        check_folder(faults, use, &own, path + "/", depth + 1);
+      }
+      return;
+    }
+    std::uint64_t used = 0;
+    if (storage == 5) { // two forks, each with a kind and a start of its own
+      (void)use.claim(key, path);
+      ++used;
+      const auto forks = block(key);
+      for (const std::size_t fork : {0, 256}) {
+        used += claim_fork(faults, use, path, forks[fork], le16(forks, fork + 1));
+      }
+    } else if (storage <= 3) {
+      used = claim_fork(faults, use, path, storage, key);
+    } else { // an area of Pascal's, in one piece
+      for (; used < le16(e, 0x13); ++used) {
+        (void)use.claim(key + used, path);
+      }
+    }
+    if (used != le16(e, 0x13) && !faults.mended() &&
+        faults.add_minor(path, std::format("it says it has {}, but has {}", use.count(le16(e, 0x13)), used),
+                         "the number is put right")) {
+      std::array<std::uint8_t, 2> n{};
+      put16(n, 0, static_cast<unsigned>(used));
+      faults.disk().write(*source_, at + 0x13, n);
+    }
+  }
+
+  // Claims a fork's blocks and its lists of them, and gives how many there are.
+  std::uint64_t claim_fork(Faults& faults, BlockUse& use, const std::string& path, int storage,
+                           std::uint64_t key) const {
+    if (storage < 1 || storage > 3 || key == 0) {
+      return 0;
+    }
+    (void)use.claim(key, path);
+    std::uint64_t used = 1;
+    if (storage == 1) {
+      return used;
+    }
+    const auto list = block(key);
+    const std::uint64_t most = storage == 3 ? 128 : 256; // half of a list of lists is unused
+    for (std::uint64_t n = 0; n < most; ++n) {
+      const auto b = entry(list, n);
+      if (b == 0) {
+        continue;
+      }
+      if (b >= le16(head_, 0x29)) {
+        if (faults.add(path, "its list has a block that is off the disk", "that part is left empty")) {
+          for (const std::uint64_t half : {0, 256}) {
+            faults.disk().write(*source_, key * 512 + n + half, std::array<std::uint8_t, 1>{0});
+          }
+        }
+        continue;
+      }
+      if (storage == 3) {
+        used += claim_fork(faults, use, path, 2, b);
+      } else {
+        (void)use.claim(b, path);
+        ++used;
+      }
+    }
+    return used;
+  }
+
   static void put16(std::span<std::uint8_t> d, std::size_t at, unsigned v) {
     d[at] = static_cast<std::uint8_t>(v);
     d[at + 1] = static_cast<std::uint8_t>(v >> 8);

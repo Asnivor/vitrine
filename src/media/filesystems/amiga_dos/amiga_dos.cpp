@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "media/check/faults.h"
 #include "media/filesystems/amiga_dos/amiga_text.h"
 #include "media/filesystems/filing_system.h"
 #include "media/volume/edit_source.h"
@@ -292,9 +293,22 @@ public:
     return amiga_text(name);
   }
 
+  [[nodiscard]] bool can_check() const override { return true; }
+
+  void check(Faults& faults) const override {
+    BlockUse use(blocks_, "block");
+    use.reserve(0, 2);
+    use.reserve(root_);
+    check_folder(faults, use, root_, "", 0);
+    if (!faults.mended()) {
+      check_map(faults, use);
+    }
+  }
+
 private:
   using Name = std::vector<std::uint8_t>; // in Latin-1
   using Map = std::vector<bool>;          // by block: whether it is free
+  using Block = std::vector<std::uint8_t>;
 
   static void put32(std::span<std::uint8_t> b, std::size_t at, std::uint32_t v) {
     for (std::size_t i = 0; i < 4; ++i) {
@@ -422,10 +436,11 @@ private:
     throw std::runtime_error("\"" + file.name + "\" isn't there");
   }
   // The blocks the map of free ones is in.
-  [[nodiscard]] std::vector<std::uint32_t> map_pages() const {
+  // `any`: even when the disk says that the map isn't right.
+  [[nodiscard]] std::vector<std::uint32_t> map_pages(bool any = false) const {
     std::vector<std::uint32_t> pages;
     const auto r = header(root_);
-    if (!r || word(*r, 200) == 0) {
+    if (!r || (!any && word(*r, 200) == 0)) {
       throw std::runtime_error("the disk's map of free blocks isn't right: its Amiga must put that right first");
     }
     for (std::size_t i = 0; i < 25; ++i) {
@@ -443,10 +458,10 @@ private:
     pages.erase(end, pages.end());
     return pages;
   }
-  [[nodiscard]] Map load_map() const {
+  [[nodiscard]] Map load_map(bool any = false) const {
     Map map(static_cast<std::size_t>(blocks_));
     std::size_t n = 2;
-    for (const auto page : map_pages()) {
+    for (const auto page : map_pages(any)) {
       const auto x = source_->bytes(std::uint64_t{page} * block_, block_);
       for (std::size_t i = 4; i < block_; i += 4) {
         for (int b = 0; b < 32 && n < map.size(); ++b, ++n) {
@@ -456,9 +471,9 @@ private:
     }
     return map;
   }
-  void save_map(EditSource& disk, const Map& map) const {
+  void save_map(EditSource& disk, const Map& map, bool any = false) const {
     std::size_t n = 2;
-    for (const auto page : map_pages()) {
+    for (const auto page : map_pages(any)) {
       auto x = source_->bytes(std::uint64_t{page} * block_, block_);
       const auto before = x;
       for (std::size_t i = 4; i < block_; i += 4) {
@@ -468,12 +483,238 @@ private:
         }
         put32(x, i, bits);
       }
-      if (x != before) {
+      if (x != before || !sums_to_zero(x)) {
         sum(x, 0);
         disk.write(*source_, std::uint64_t{page} * block_, x);
       }
     }
   }
+
+  // ---- checking ----
+
+  // A directory cache would have to be put right too: the disks that have one are only looked at.
+  [[nodiscard]] std::string mend(const char* how) const { return type_ < 4 ? how : ""; }
+
+  [[nodiscard]] static Name name_of(const Block& b) {
+    const auto own = std::span(b).last(kName);
+    return {own.begin() + 1, own.begin() + 1 + std::min<std::ptrdiff_t>(own[0], 30)};
+  }
+
+  void write_header(EditSource& disk, std::uint64_t at, Block b) const {
+    sum(b);
+    disk.write(*source_, at * block_, b);
+  }
+
+  // `above`: its path with a slash after it, or empty for the root.
+  void check_folder(Faults& faults, BlockUse& use, std::uint64_t own, const std::string& above, int depth) const {
+    const auto h = header(own);
+    if (!h) {
+      return;
+    }
+    const auto folder = above.empty() ? std::string{} : above.substr(0, above.size() - 1);
+    if (type_ >= 4) { // the folder's cache: a chain of blocks
+      std::set<std::uint64_t> seen;
+      for (std::uint64_t at = word(*h, kExtension); at != 0 && at < blocks_ && seen.insert(at).second;) {
+        (void)use.claim(at, folder);
+        at = be32(source_->bytes(at * block_, block_), 16);
+      }
+    }
+    for (std::size_t slot = 24; slot <= block_ - kLastPointer; slot += 4) {
+      std::uint64_t before = own; // the block with the link that is being followed, and where in it
+      std::size_t link = slot;
+      std::set<std::uint64_t> seen;
+      for (std::uint64_t at = be32(*h, slot); at != 0;) {
+        const auto e = header(at);
+        const bool again = !seen.insert(at).second;
+        if (!e || again) {
+          if (faults.add(folder,
+                         again ? std::string("its list of names loops")
+                               : std::format("a name in it leads to block {}, which isn't a file's or a folder's", at),
+                         mend("the list ends there; files that came after it are looked for and put back"))) {
+            auto b = *header(before);
+            put32(b, link, 0);
+            write_header(faults.disk(), before, std::move(b));
+          }
+          break;
+        }
+        const auto name = name_of(*e);
+        const auto path = above + amiga_text(name);
+        if (slot_of(name) != slot &&
+            faults.add(path, "it is in the wrong place in its folder: the Amiga lists it, but can't open it",
+                       mend("it is moved to where it belongs"))) {
+          auto& disk = faults.disk();
+          auto b = *header(before);
+          put32(b, link, word(*e, kHashChain));
+          write_header(disk, before, std::move(b));
+          auto moved = *e;
+          set(moved, kHashChain, 0);
+          write_header(disk, at, std::move(moved));
+          hang(disk, own, at, name);
+          return; // the lists aren't what they were
+        }
+        check_entry(faults, use, at, *e, own, path, depth);
+        before = at;
+        link = block_ - kHashChain;
+        at = word(*e, kHashChain);
+      }
+    }
+  }
+
+  void check_entry(Faults& faults, BlockUse& use, std::uint64_t at, const Block& e, std::uint64_t folder,
+                   const std::string& path, int depth) const {
+    const auto type = static_cast<std::int32_t>(word(e, kSecondaryType));
+    const bool first = use.claim(at, path);
+    const bool own_wrong = be32(e, 4) != at;
+    if ((own_wrong || word(e, 12) != folder) &&
+        faults.add(path,
+                   own_wrong ? "its header says that it is another block" : "it says that it is in another folder",
+                   mend("that is put right"))) {
+      auto b = *header(at);
+      put32(b, 4, static_cast<std::uint32_t>(at));
+      set(b, 12, static_cast<std::uint32_t>(folder));
+      write_header(faults.disk(), at, std::move(b));
+    }
+    if (type == 2) {
+      if (first && depth < 32) {
+        check_folder(faults, use, at, path + "/", depth + 1);
+      }
+    } else if (type == -3 && first) {
+      check_file(faults, use, at, path);
+    }
+  }
+
+  void check_file(Faults& faults, BlockUse& use, std::uint64_t own, const std::string& path) const {
+    auto h = header(own);
+    if (!h) {
+      return;
+    }
+    const std::uint64_t size = word(*h, kSize), part = fast() ? block_ : block_ - 24;
+    std::uint64_t held = 0;
+    std::set<std::uint64_t> seen{own};
+    auto at = own; // the header, and then each block that goes on with the list
+    std::size_t listed = 0, from_end = kLastPointer;
+    for (;;) {
+      listed = 0;
+      for (from_end = kLastPointer; from_end <= block_ - 24; from_end += 4) {
+        const std::uint64_t data = word(*h, from_end);
+        if (data < 2 || data >= blocks_) {
+          break;
+        }
+        (void)use.claim(data, path);
+        held += part;
+        ++listed;
+      }
+      const std::uint64_t more = word(*h, kExtension);
+      const bool full = from_end > block_ - 24;
+      auto next = full && more != 0 && seen.insert(more).second ? header(more, kList) : std::nullopt;
+      if (!next) {
+        break;
+      }
+      (void)use.claim(more, path);
+      h = std::move(next);
+      at = more;
+    }
+    if (held >= size ||
+        !faults.add(path,
+                    std::format("only {} of its {} bytes can be found: its list of blocks is damaged", held, size),
+                    mend("its length is put right"))) {
+      return;
+    }
+    auto& disk = faults.disk();
+    for (; from_end <= block_ - 24; from_end += 4) {
+      set(*h, from_end, 0);
+    }
+    set(*h, kExtension, 0);
+    put32(*h, 8, static_cast<std::uint32_t>(listed));
+    write_header(disk, at, *h);
+    auto head = *header(own);
+    set(head, kSize, static_cast<std::uint32_t>(held));
+    write_header(disk, own, std::move(head));
+  }
+
+  void check_map(Faults& faults, BlockUse& use) const {
+    const auto r = header(root_);
+    if (!r) {
+      return;
+    }
+    const auto pages = map_pages(true);
+    for (const auto page : pages) {
+      use.reserve(page);
+    }
+    std::set<std::uint32_t> seen;
+    for (auto more = word(*r, 96); more != 0 && more < blocks_ && seen.insert(more).second;) {
+      use.reserve(more);
+      more = be32(source_->bytes(std::uint64_t{more} * block_, block_), block_ - 4);
+    }
+    if (pages.size() * (block_ / 4 - 1) * 32 < blocks_ - 2) {
+      use.note_shared(faults, false);
+      faults.add({}, "its map of free blocks isn't all there: nothing can be saved on it");
+      return;
+    }
+    const bool unfinished = word(*r, 200) == 0;
+    const bool damaged = std::ranges::any_of(
+        pages, [&](std::uint32_t p) { return !sums_to_zero(source_->bytes(std::uint64_t{p} * block_, block_)); });
+    const auto map = load_map(true);
+    if (!unfinished && !damaged) {
+      find_lost(faults, use, map);
+    }
+    use.note_shared(faults, type_ < 4);
+    if (faults.mended()) {
+      return; // what is in the files that came back isn't known yet
+    }
+    const auto* how = "it is made anew from the files";
+    bool write = false;
+    if (unfinished) {
+      write = faults.add({}, "its map of free blocks was never finished: the Amiga stopped while it was writing", how);
+    } else if (damaged) {
+      write = faults.add({}, "its map of free blocks is damaged", how);
+    } else {
+      write = use.compare_map(faults, 2, blocks_, [&](std::uint64_t b) { return map[static_cast<std::size_t>(b)]; });
+    }
+    if (!write) {
+      return;
+    }
+    Map fresh(map.size());
+    for (std::size_t b = 2; b < fresh.size(); ++b) {
+      fresh[b] = !use.taken(b);
+    }
+    save_map(faults.disk(), fresh, true);
+    auto root = *header(root_);
+    set(root, 200, 0xFFFFFFFF);
+    write_header(faults.disk(), root_, std::move(root));
+  }
+
+  // A file in no folder, on blocks the map has as used, wasn't deleted: its folder has lost it.
+  void find_lost(Faults& faults, BlockUse& use, const Map& map) const {
+    const auto lost = [&](std::uint64_t b) {
+      if (map[static_cast<std::size_t>(b)] || use.taken(b)) {
+        return false;
+      }
+      const auto e = header(b);
+      const auto type = e ? static_cast<std::int32_t>(word(*e, kSecondaryType)) : 0;
+      return e && be32(*e, 4) == b && (type == 2 || type == -3) && is_folder(word(*e, 12)) && use.taken(word(*e, 12));
+    };
+    for (std::uint64_t b = 2; b < blocks_; ++b) {
+      if (!lost(b)) {
+        continue;
+      }
+      auto e = *header(b);
+      const auto name = name_of(e);
+      const auto parent = std::uint64_t{word(e, 12)};
+      Faults inside; // what is wrong in it is said once it is back
+      check_entry(inside, use, b, e, parent, amiga_text(name), 0);
+      if (faults.add(amiga_text(name), "it is on the disk, but its folder has lost it", mend("it is put back"))) {
+        set(e, kHashChain, 0);
+        write_header(faults.disk(), b, std::move(e));
+        hang(faults.disk(), parent, b, name);
+      }
+    }
+  }
+  [[nodiscard]] bool is_folder(std::uint64_t at) const {
+    const auto h = header(at);
+    return h && (word(*h, kSecondaryType) == 1 || word(*h, kSecondaryType) == 2);
+  }
+
   // A free block: from the root on, then from the start.
   std::uint64_t take(Map& map) const {
     for (std::size_t i = 0; i < map.size(); ++i) {
@@ -485,7 +726,6 @@ private:
     }
     throw std::runtime_error("there isn't enough room on the disk");
   }
-  using Block = std::vector<std::uint8_t>;
   [[nodiscard]] bool fast() const { return (type_ & 1) != 0; }
   [[nodiscard]] static std::uint32_t word(const Block& b, std::size_t from_end) { return be32(b, b.size() - from_end); }
   [[nodiscard]] static bool sums_to_zero(const Block& b) {

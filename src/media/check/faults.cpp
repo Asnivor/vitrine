@@ -78,15 +78,18 @@ bool BlockUse::compare_map(Faults& faults, std::uint64_t from, std::uint64_t to,
   }
   bool write = false;
   if (in_danger != 0) {
-    write = faults.add({}, std::format("{} with files in are marked as free: the next file saved would overwrite them",
-                                       count(in_danger)),
-                       "they are marked as used");
+    write = faults.add(
+        {},
+        std::format("{} with files in are marked as free: the next file saved would overwrite them", count(in_danger)),
+        "they are marked as used");
   }
   if (lost != 0) {
-    write = faults.add_minor(
-                {}, std::format("{} are marked as used, but no file has them (a game may keep something there)", count(lost)),
-                "they are marked as free; what is in them stays until something is saved there") ||
-            write;
+    write =
+        faults.add_minor(
+            {},
+            std::format("{} are marked as used, but no file has them (a game may keep something there)", count(lost)),
+            "they are marked as free; what is in them stays until something is saved there") ||
+        write;
   }
   return write;
 }

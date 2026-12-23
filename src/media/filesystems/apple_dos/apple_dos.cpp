@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "media/check/faults.h"
 #include "media/filesystems/filing_system.h"
 #include "media/volume/edit_source.h"
 
@@ -256,7 +257,89 @@ public:
     return shown(name);
   }
 
+  [[nodiscard]] bool can_check() const override { return true; }
+
+  void check(Faults& faults) const override {
+    const std::uint64_t tracks = vtoc_[0x34];
+    BlockUse use(tracks * 16, "sector");
+    use.reserve(17 * 16);
+    std::set<int> seen;
+    for (int track = vtoc_[1], number = vtoc_[2]; track != 0;) {
+      const auto t = static_cast<std::uint64_t>(track), n = static_cast<std::uint64_t>(number);
+      if (!valid(t, n) || !seen.insert(track * 16 + number).second) {
+        faults.add({}, "its catalogue isn't all there: files may be missing");
+        break;
+      }
+      use.reserve(t * 16 + n);
+      const auto s = sector(t, n);
+      track = s[1];
+      number = s[2];
+    }
+    each_entry([&](std::uint64_t, std::span<const std::uint8_t> e) {
+      if (e[0] != 0 && e[0] != 0xFF) {
+        Name name{};
+        std::copy_n(e.begin() + 3, name.size(), name.begin());
+        check_file(faults, use, e[0], e[1], shown(name));
+      }
+      return true;
+    });
+    use.note_shared(faults, true);
+    if (faults.mended()) {
+      return;
+    }
+    auto vtoc = vtoc_;
+    const auto bit_of = [](std::uint64_t n) {
+      return std::pair{static_cast<std::size_t>(0x38 + 4 * (n / 16) + (n % 16 < 8 ? 1 : 0)), 1 << (n % 8)};
+    };
+    // DOS itself is on the first three tracks and keeps the catalogue's: they are used, whatever has them
+    const auto own = [&](std::uint64_t n) { return !use.taken(n) && (n / 16 < 3 || n / 16 == 17); };
+    if (use.compare_map(faults, 0, tracks * 16, [&](std::uint64_t n) {
+          const auto [at, bit] = bit_of(n);
+          return own(n) || (vtoc_[at] & bit) != 0;
+        })) {
+      for (std::uint64_t n = 0; n < tracks * 16; ++n) {
+        if (own(n)) {
+          continue;
+        }
+        const auto [at, bit] = bit_of(n);
+        vtoc[at] = static_cast<std::uint8_t>(use.taken(n) ? vtoc[at] & ~bit : vtoc[at] | bit);
+      }
+      faults.disk().write(*source_, place(17, 0), vtoc);
+    }
+  }
+
 private:
+  void check_file(Faults& faults, BlockUse& use, std::uint64_t track, std::uint64_t number,
+                  const std::string& path) const {
+    std::set<std::uint64_t> seen;
+    std::uint64_t before = 0; // the list that led here
+    while (track != 0) {
+      if (!valid(track, number) || !seen.insert(track * 16 + number).second) {
+        if (faults.add(path,
+                       valid(track, number) ? "its list of sectors loops" : "its list of sectors leads off the disk",
+                       before != 0 ? "the list ends there" : "")) {
+          faults.disk().write(*source_, before + 1, std::array<std::uint8_t, 2>{});
+        }
+        return;
+      }
+      (void)use.claim(track * 16 + number, path);
+      before = place(track, number);
+      const auto list = sector(track, number);
+      for (std::size_t i = 0x0C; i < 256; i += 2) {
+        if (list[i] == 0 && list[i + 1] == 0) {
+          continue;
+        }
+        if (valid(list[i], list[i + 1])) {
+          (void)use.claim(list[i] * 16ull + list[i + 1], path);
+        } else if (faults.add(path, "its list has a sector that is off the disk", "that part is left empty")) {
+          faults.disk().write(*source_, before + i, std::array<std::uint8_t, 2>{});
+        }
+      }
+      track = list[1];
+      number = list[2];
+    }
+  }
+
   using Name = std::array<std::uint8_t, 30>;
   using Place = std::array<std::uint8_t, 2>; // a track and a sector
 

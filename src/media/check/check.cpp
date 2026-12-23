@@ -57,7 +57,8 @@ VolumeCheck check_volume(const FilingSystem& files) {
       bad += r.length;
     }
     if (bad != 0) {
-      out.faults.push_back({path, std::format("{} of its {} bytes can't be read as they were written", bad, e.size), {}});
+      out.faults.push_back(
+          {path, std::format("{} of its {} bytes can't be read as they were written", bad, e.size), {}});
     }
   });
   return out;
@@ -65,7 +66,7 @@ VolumeCheck check_volume(const FilingSystem& files) {
 
 // Every file that has nothing wrong, with what is in it.
 std::multiset<std::pair<std::string, std::vector<std::uint8_t>>> whole_files(const FilingSystem& files,
-                                                                              const std::vector<Fault>& faults) {
+                                                                             const std::vector<Fault>& faults) {
   std::multiset<std::pair<std::string, std::vector<std::uint8_t>>> out;
   walk(files, [&](const std::string& path, const FileEntry& e) {
     const auto touched = [&](const Fault& f) {
