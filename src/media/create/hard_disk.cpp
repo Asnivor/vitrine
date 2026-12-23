@@ -370,7 +370,7 @@ std::vector<NewPartition> parse_partitions(std::string_view text) {
     if (colon != std::string_view::npos) {
       auto name = word.substr(colon + 1);
       if (const auto second = name.find(':'); second != std::string_view::npos) {
-        const auto* const system =
+        const auto system =
             std::ranges::find(kSystems, name.substr(second + 1), &std::pair<std::string_view, DiskSystem>::first);
         if (system == kSystems.end()) {
           throw std::invalid_argument("a partition can be fat, fat12, fat16, fat32, ofs or ffs");

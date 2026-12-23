@@ -5,6 +5,7 @@
 
 #include "common/compress.h"
 #include "media/preview/picture_files.h"
+#include "media/volume/source.h"
 
 #include <algorithm>
 #include <array>

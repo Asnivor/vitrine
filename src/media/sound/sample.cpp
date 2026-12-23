@@ -126,7 +126,7 @@ std::optional<Sample> sun(Data d) {
     for (std::size_t c = 0; c < channels; ++c) {
       const auto i = at + c * each;
       if (kind == 1) { // mu-law
-        const int b = ~d[i] & 0xFF, value = (((b & 15) << 3) + 132 << (b >> 4 & 7)) - 132;
+        const int b = ~d[i] & 0xFF, value = ((((b & 15) << 3) + 132) << (b >> 4 & 7)) - 132;
         sum += (b & 0x80) != 0 ? -value : value;
       } else {
         sum += kind == 2 ? from_8(static_cast<std::int8_t>(d[i])) : static_cast<std::int16_t>(d[i] << 8 | d[i + 1]);
