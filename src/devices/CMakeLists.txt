@@ -473,10 +473,12 @@ target_sources(vitrine_devices PRIVATE
   cpu/k1801vm1/pdp11_disassembler.cpp
   cpu/k1801vm1/pdp11_disassembler.h)
 
-# The rest of the Elektronika BK: its keyboard and video controllers and its cassette and .bin files.
+# The rest of the Elektronika BK: its keyboard, video and floppy controllers and its cassette and .bin files.
 target_sources(vitrine_devices PRIVATE
   io/k1801vp014/k1801vp014.cpp
   io/k1801vp014/k1801vp014.h
+  storage/floppy/controllers/k1801vp128/k1801vp128.cpp
+  storage/floppy/controllers/k1801vp128/k1801vp128.h
   storage/tape/formats/bk_tape/bk_tape.cpp
   storage/tape/formats/bk_tape/bk_tape.h
   video/k1801vp037/k1801vp037.cpp
@@ -645,6 +647,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/i8080/tests/i8080_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/k1801vm1/tests/k1801vm1_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/k1801vp014/tests/k1801vp014_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/k1801vp128/tests/k1801vp128_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/bk_tape/tests/bk_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/k1801vp037/tests/k1801vp037_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/x86/tests/at_post_tests.cpp

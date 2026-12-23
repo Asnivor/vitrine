@@ -424,6 +424,8 @@ vitrine_target_defaults(vitrine_z1013)
 add_library(vitrine_bk STATIC
   bk/bk.cpp
   bk/bk.h
+  bk/disks.cpp
+  bk/disks.h
   bk/keyboard.cpp
   bk/keyboard.h)
 target_link_libraries(vitrine_bk PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)

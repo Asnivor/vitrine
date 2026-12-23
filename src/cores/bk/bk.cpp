@@ -16,6 +16,7 @@
 
 #include "cores/bk/bk.h"
 
+#include "cores/bk/disks.h"
 #include "cores/bk/keyboard.h"
 #include "cores/shared/bus_domain.h"
 #include "cores/shared/cassette.h"
@@ -77,10 +78,14 @@ constexpr std::size_t kBlocks = 8;
 constexpr std::size_t kPageSize = 0x4000; // the BK-0011M's
 constexpr std::size_t kSmallRam = 0x8000;
 constexpr std::size_t kLargeRam = 0x20000;
+constexpr std::size_t kDiskRam = 0x4000; // that the disk controller brings to a BK-0010, at 120000
 constexpr std::size_t kRomPages = 2; // of the four that the BK-0011M can put at 100000
 constexpr std::uint16_t kDeviceBase = 0177600;
+constexpr std::uint16_t kDiskRomEnd = 0170000;
 
 // The device registers.
+constexpr std::uint16_t kDiskControl = 0177130;
+constexpr std::uint16_t kDiskData = 0177132;
 constexpr std::uint16_t kKeyboardStatus = 0177660;
 constexpr std::uint16_t kKeyboardData = 0177662; // and the BK-0011M's palette, when written
 constexpr std::uint16_t kScroll = 0177664;
@@ -160,6 +165,7 @@ struct RomPart {
   const char* sha1;
 };
 constexpr std::size_t kSmallRom = 0x2000;
+constexpr std::size_t kDiskRom = 0x1000;
 constexpr std::size_t kTopRom = 0x1F80; // what is left below the device registers
 constexpr RomPart kMonitor{"bk.monitor", "BK-0010 monitor", kSmallRom, "4e83a94ae5155bbea14d7331a5a8db82457bd5ae"};
 constexpr RomPart kFocal{"bk.focal", "BK-0010 FOCAL", kSmallRom, "75df26f81ebd281bcb5c55ba81a7d97f31e388b2"};
@@ -169,6 +175,7 @@ constexpr std::array<RomPart, 3> kBasic = {{
     {"bk.basic2", "BK-0010-01 BASIC, ROM 2", kSmallRom, "acf068925e4052989b05dd5cf736a1dab5438011"},
     {"bk.basic3", "BK-0010-01 BASIC, ROM 3", kTopRom, "b5463f08e7c5f9f5aa31a2e7b6c1ed94fe029d65"},
 }};
+constexpr RomPart kDisk{"bk.disk327", "BK disk controller, 327", kDiskRom, "28eefbb63047b26e4aec104aeeca74e2f9d0276c"};
 constexpr RomPart kBos{"bk.bos", "BK-0011M system ROM", kSmallRom, "7e9a30e38d7b78981999821640a68a201bb6df01"};
 constexpr std::array<RomPart, 3> kBasic11 = {{
     {"bk.basic11m0", "BK-0011M BASIC, ROM 1", 2 * kSmallRom, "9d76f3eefd64e032c763fa1ebf9cd3d9bd22317a"},
@@ -188,7 +195,7 @@ public:
   explicit Bk(const CoreCreateParams& params)
       : MachineBase("Elektronika BK", is_fast(params) ? kFastHz : kSlowHz,
                     half_clocks_per_frame(is_fast(params) ? kFastHz : kSlowHz)),
-        fast_(is_fast(params)), membrane_(params.sync_settings.get_string("model") == k0010Model), cpu_(*this),
+        fast_(is_fast(params)), membrane_(params.sync_settings.get_string("model") == k0010Model), cpu_(*this), disks_(clock_hz_),
         keyboard_(controller_, membrane_ ? KeyboardKind::Membrane : KeyboardKind::Mechanical),
         cassette_({"bin"}, read_tape, clock_, clock_hz_),
         program_slot_(
@@ -203,8 +210,9 @@ public:
         bus_([this](std::uint16_t address) { return peek(address); },
              [this](std::uint16_t address, std::uint8_t value) { poke(address, value); }) {
     const auto& sync = params.sync_settings;
+    disk_fitted_ = sync.get_bool("disk");
+    ram_.resize(fast_ ? kLargeRam : disk_fitted_ ? kSmallRam + kDiskRam : kSmallRam);
     load_rom(params);
-    ram_.resize(fast_ ? kLargeRam : kSmallRam);
     accelerate_ = sync.get_bool("accelerate");
     const std::string sound = sync.get_string("sound");
     ay_fitted_ = sound == "ay";
@@ -223,6 +231,9 @@ public:
     if (!fast_) {
       bay_.attach(program_slot_);
     }
+    if (disk_fitted_) {
+      disks_.attach(bay_);
+    }
     cassette_.set_slot_number(bay_.attach(cassette_));
 
     ram_domain_.rebind(std::span<std::uint8_t>(ram_));
@@ -233,7 +244,11 @@ public:
     offer<MediaBay>(bay_);
     offer<OnScreenKeyboard>(*this);
     offer<TapeDeckStatus>(cassette_);
-    offer<DriveLight>(cassette_);
+    if (disk_fitted_) {
+      offer<DriveActivity>(disks_);
+      offer<DiskInfo>(disks_);
+    }
+    offer<DriveLight>(light_);
     offer_debugger(debug_);
     put_settings(params.settings);
     power_on();
@@ -265,6 +280,7 @@ public:
       catch_up(cpu_.time());
     }
     draw_until(K1801Vp037::kFrameClocks);
+    disks_.controller().catch_up(clock_);
     if (ay_fitted_) {
       ay_.end_frame(synth_);
     }
@@ -305,6 +321,9 @@ public:
       ay_.sync_state(archive);
       cassette_.sync_state(archive);
       tape_skip_.sync_state(archive);
+      if (disk_fitted_) {
+        disks_.sync_state(archive);
+      }
       if (!fast_) {
         program_slot_.sync_state(archive);
       }
@@ -324,6 +343,20 @@ private:
   struct Block {
     Store store = Store::Nothing;
     std::size_t offset = 0;
+    bool waits = true; // RAM behind the video controller
+  };
+
+  class Light final : public DriveLight {
+  public:
+    Light(const DriveLight& tape, const DriveLight& disks) : tape_(tape), disks_(disks) {}
+    [[nodiscard]] bool light_on() const override { return disks_.light_on() || tape_.light_on(); }
+    [[nodiscard]] std::string light_label() const override {
+      return disks_.light_on() ? disks_.light_label() : tape_.light_label();
+    }
+
+  private:
+    const DriveLight& tape_;
+    const DriveLight& disks_;
   };
 
   [[nodiscard]] static bool is_fast(const CoreCreateParams& params) {
@@ -345,6 +378,9 @@ private:
   }
 
   void load_rom(const CoreCreateParams& params) {
+    if (disk_fitted_) {
+      blocks_[7] = {Store::Rom, add_rom(params, kDisk)};
+    }
     if (fast_) {
       for (const RomPart& part : kBasic11) {
         add_rom(params, part);
@@ -353,6 +389,12 @@ private:
       return;
     }
     blocks_[4] = {Store::Rom, add_rom(params, kMonitor)};
+    if (disk_fitted_) {
+      // the board's ROM and RAM take the place of the language
+      blocks_[5] = {Store::Ram, kSmallRam, false};
+      blocks_[6] = {Store::Ram, kSmallRam + kBlockSize, false};
+      return;
+    }
     if (params.sync_settings.get_string("rom") == "focal") {
       blocks_[5] = {Store::Rom, add_rom(params, kFocal)};
       blocks_[7] = {Store::Rom, add_rom(params, kTests)};
@@ -430,10 +472,14 @@ private:
     blocks_[block] = {store, page * kPageSize};
     blocks_[block + 1] = {store, page * kPageSize + kBlockSize};
   }
+  // The device registers begin at 177600, and at 170000 beside the disk controller's ROM.
+  [[nodiscard]] bool is_device(std::uint16_t address) const {
+    return address >= (disk_fitted_ ? kDiskRomEnd : kDeviceBase);
+  }
   [[nodiscard]] const Block& block_of(std::uint16_t address) const { return blocks_[address / kBlockSize]; }
 
   [[nodiscard]] std::uint8_t peek(std::uint16_t address) const {
-    if (address >= kDeviceBase) {
+    if (is_device(address)) {
       const std::uint16_t word = peek_device(address & 0xFFFE);
       return static_cast<std::uint8_t>((address & 1) != 0 ? word >> 8 : word & 0xFF);
     }
@@ -465,7 +511,7 @@ private:
     }
   }
   void poke(std::uint16_t address, std::uint8_t value) {
-    if (address < kDeviceBase && block_of(address).store == Store::Ram) {
+    if (!is_device(address) && block_of(address).store == Store::Ram) {
       ram_[block_of(address).offset + address % kBlockSize] = value;
     }
   }
@@ -475,18 +521,22 @@ private:
   }
 
   // ---- the processor's bus ----
+  [[nodiscard]] bool has_register(std::uint16_t address) const {
+    return address == kKeyboardStatus || address == kScroll ||
+           (disk_fitted_ && (address == kDiskControl || address == kDiskData));
+  }
   [[nodiscard]] std::int64_t ram_reply(std::int64_t strobe) const {
     return fast_ ? K1801Vp037::reply_at_4_mhz(strobe) : K1801Vp037::reply_at_3_mhz(strobe);
   }
   [[nodiscard]] std::int64_t read_reply(std::uint16_t address, std::int64_t strobe) {
     const auto even = static_cast<std::uint16_t>(address & 0xFFFE);
-    if (address >= kDeviceBase) {
-      const bool answers = even == kKeyboardStatus || even == kKeyboardData || even == kScroll;
+    if (is_device(address)) {
+      const bool answers = has_register(even) || even == kKeyboardData;
       return answers ? strobe + Cpu::kReadAtOnce : devices::kK1801NoReply;
     }
     switch (block_of(address).store) {
     case Store::Ram:
-      return ram_reply(strobe);
+      return block_of(address).waits ? ram_reply(strobe) : strobe + Cpu::kReadAtOnce;
     case Store::Rom:
       return strobe + Cpu::kReadAtOnce;
     default:
@@ -495,18 +545,22 @@ private:
   }
   [[nodiscard]] std::int64_t write_reply(std::uint16_t address, std::int64_t strobe) {
     const auto even = static_cast<std::uint16_t>(address & 0xFFFE);
-    if (address >= kDeviceBase) {
+    if (is_device(address)) {
       // On the BK-0010 a write to 177662 is an error; that is how programs tell the machines apart.
-      const bool answers = even == kKeyboardStatus || even == kScroll || (fast_ && even == kKeyboardData);
+      const bool answers = has_register(even) || (fast_ && even == kKeyboardData);
       return answers ? strobe + Cpu::kWriteAtOnce : devices::kK1801NoReply;
     }
-    return block_of(address).store == Store::Ram ? ram_reply(strobe) : devices::kK1801NoReply;
+    const Block& block = block_of(address);
+    if (block.store != Store::Ram) {
+      return devices::kK1801NoReply;
+    }
+    return block.waits ? ram_reply(strobe) : strobe + Cpu::kWriteAtOnce;
   }
 
   [[nodiscard]] std::uint16_t read_word(std::uint16_t address, std::int64_t time) {
     catch_up(time);
     const auto even = static_cast<std::uint16_t>(address & 0xFFFE);
-    if (address < kDeviceBase) {
+    if (!is_device(address)) {
       const Block& block = block_of(even);
       const std::uint8_t* bytes = (block.store == Store::Ram ? ram_.data() : rom_.data()) + block.offset +
                                   even % kBlockSize;
@@ -516,6 +570,10 @@ private:
       return static_cast<std::uint16_t>(bytes[0] | (bytes[1] << 8));
     }
     switch (even) {
+    case kDiskControl:
+      return disks_.controller().read_status(clock_);
+    case kDiskData:
+      return disks_.controller().read_data(clock_);
     case kKeyboardStatus:
       polled_ = true;
       return keyboard_chip_.status(clock_);
@@ -538,7 +596,7 @@ private:
     catch_up(time);
     tape_skip_.wrote(address, value);
     const auto even = static_cast<std::uint16_t>(address & 0xFFFE);
-    if (address < kDeviceBase) {
+    if (!is_device(address)) {
       std::uint8_t* bytes = start_ram_write(even, time);
       bytes[0] = static_cast<std::uint8_t>(value & 0xFF);
       bytes[1] = static_cast<std::uint8_t>(value >> 8);
@@ -552,7 +610,7 @@ private:
   void write_byte(std::uint16_t address, std::uint8_t value, std::int64_t time) {
     catch_up(time);
     tape_skip_.wrote(address, value);
-    if (address < kDeviceBase) {
+    if (!is_device(address)) {
       *start_ram_write(address, time) = value;
       return;
     }
@@ -576,6 +634,12 @@ private:
 
   void write_device(std::uint16_t address, std::uint16_t value, bool word) {
     switch (address) {
+    case kDiskControl:
+      disks_.controller().write_control(value, clock_);
+      break;
+    case kDiskData:
+      disks_.controller().write_data(value, clock_);
+      break;
     case kKeyboardStatus:
       keyboard_chip_.write_status(value);
       break;
@@ -642,6 +706,7 @@ private:
   void bus_reset(std::int64_t time) {
     catch_up(time);
     keyboard_chip_.bus_reset(clock_);
+    disks_.controller().bus_reset(clock_);
   }
 
   void instruction(std::uint16_t pc) {
@@ -784,11 +849,13 @@ private:
   const bool fast_; // the BK-0011M
   const bool membrane_;
   Cpu cpu_;
+  bk::Disks disks_;
   K1801Vp037 video_;
   K1801Vp014 keyboard_chip_;
   bk::Keyboard keyboard_;
   Cassette cassette_;
   ImageSlot program_slot_;
+  Light light_{cassette_, disks_};
   SlotBay bay_;
   devices::OneBitBeeper beeper_{"beeper"};
   devices::OneBitBeeper tape_sound_{"tape_out"};
@@ -802,6 +869,7 @@ private:
   bool colour_ = true;
 
   bool accelerate_ = true;
+  bool disk_fitted_ = false;
   bool ay_fitted_ = false;
   bool covox_fitted_ = false;
   int covox_volume_ = 0;
@@ -850,7 +918,7 @@ public:
   [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
     static constexpr emu::ModelParts kParts[] = {
         {"", "Soviet 1801VM1 (a DEC PDP-11), 3 MHz", "1801VP1-037 gate array, 256x256 or 512x256 bitmap",
-         "beeper and General Instrument AY-3-8910", "32K", "cassette"},
+         "beeper and General Instrument AY-3-8910", "32K", "cassette, floppy disk (1801VP1-128)"},
         {"bk-0011m", "Soviet 1801VM1 (a DEC PDP-11), 4 MHz", "", "", "128K", ""},
     };
     return kParts;
@@ -868,6 +936,10 @@ public:
                       "The language of the BK-0010 and the BK-0010-01. Either could be plugged into either. The "
                       "BK-0011M has its own BASIC.",
                       "basic", {{"focal", "FOCAL and the tests"}, {"basic", "BASIC"}});
+      schema.add_bool("disk", "Disk controller",
+                      "The floppy controller with two drives. On a BK-0010 its ROM and 16K of RAM take the place of the "
+                      "language: S160000 in the monitor starts a disk.",
+                      false);
       schema.add_enum("sound", "Sound board",
                       "What is plugged into the user's port beside the joystick: an AY sound chip or a Covox.", "none",
                       {{"none", "None"}, {"ay", "AY-3-8910"}, {"covox", "Covox"}});
@@ -907,6 +979,7 @@ public:
       }
       add(kFocal, false);
       add(kTests, false);
+      add(kDisk, false);
       add(kBos, false);
       for (const RomPart& part : kBasic11) {
         add(part, false);
@@ -916,9 +989,10 @@ public:
     return kFirmware;
   }
 
-  std::vector<std::string> per_model_sync_keys() const override { return {"rom", "sound"}; }
+  std::vector<std::string> per_model_sync_keys() const override { return {"rom", "disk", "sound"}; }
   std::map<std::string, SettingValue> model_sync_defaults(std::string_view model) const override {
     return {{"rom", std::string(model == k0010Model ? "focal" : "basic")},
+            {"disk", model == k0011Model},
             {"sound", std::string(model == k0011Model ? "ay" : "none")}};
   }
 
