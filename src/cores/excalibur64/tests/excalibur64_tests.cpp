@@ -9,6 +9,7 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -102,6 +103,21 @@ TEST_CASE("Excalibur 64 keys give their characters (local)", "[excalibur64][loca
   machine.press({"Key Caps Lock"});
   type(machine, "small");
   CHECK(shows(machine, "CAPSsmall"));
+}
+
+TEST_CASE("Excalibur 64 speaker (local)", "[excalibur64][local]") {
+  TestMachine machine("excalibur64", "excalibur-64");
+  start_basic(machine);
+  type(machine, "OUT 35,54:OUT 32,232:OUT 32,3\n"); // counter 0 as a square wave of 1 kHz
+  machine.run(10);
+  machine.session().run_frame(machine.session().make_input());
+  int highest = -32768;
+  int lowest = 32767;
+  for (const int sample : machine.session().core().audio().samples) {
+    highest = std::max(highest, sample);
+    lowest = std::min(lowest, sample);
+  }
+  CHECK(highest - lowest > 1000);
 }
 
 TEST_CASE("Excalibur 64 saves a program and loads it back (local)", "[excalibur64][local]") {

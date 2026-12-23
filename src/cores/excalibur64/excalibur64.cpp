@@ -292,6 +292,9 @@ private:
     defined_.assign(defined_.size(), 0);
     crtc_.hard_reset();
     timer_.reset();
+    for (int channel = 0; channel < 3; ++channel) {
+      timer_.gate(channel, true);
+    }
     caps_lock_ = false;
     motor_until_ = clock_;
     reset_line();
