@@ -267,6 +267,8 @@ block is missing or its check is wrong. What a game's own loader reads has no he
 | PK-01 Lviv | LVT, LVR, LV0 to LV5 |
 | Vector-06C | ROM, R0M, VEC; CAS and BAS |
 | PMD 85 | PTP, PMD, 02B |
+| National JR-100 | PRG |
+| Hitachi Basic Master Jr, Level 3 | BIN and S-records (S); L3 |
 | Memotech MTX | MTX |
 | ZX81, ZX80 | P, P81, O |
 | Exidy Sorcerer | TAPE, TAP: the monitor's own files, with their addresses |

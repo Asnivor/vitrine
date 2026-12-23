@@ -20,3 +20,10 @@ Machines: Hitachi Basic Master Jr (`basicmaster`), Level 3 and S1; National JR-1
   ended with SPACE: RETURN gives up.
 - JR-100: a tape bit is 8 half bits of the VIA's shift register under timer 2 (190 cycles each). MLOAD then
   `A=USR($300)` starts a machine code program.
+
+## 2026-12-23, evening
+
+- merge/night merged; the media tool lists the files of the JR-100, Basic Master Jr and Level 3 tapes.
+- JR-200: a Python model of the machine boots its BASIC, types, saves and loads `.cjr` files; the core is next. Facts: a tape's
+  first header is always at 600 baud, its byte 17 gives the speed of the rest (0: 2400); C807 bit 6 high runs the motor;
+  bytes go out lowest bit first; each access to the main RAM costs the CPU a cycle more (kameli.net).

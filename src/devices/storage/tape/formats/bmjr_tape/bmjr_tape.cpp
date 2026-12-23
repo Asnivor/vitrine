@@ -100,6 +100,14 @@ std::string name_of(std::span<const std::uint8_t> header) {
   return name;
 }
 
+BmjrFile file_of(std::span<const std::uint8_t> header) {
+  BmjrFile file;
+  file.name = name_of(header);
+  file.type = static_cast<char>(header[kTypeAt]);
+  file.address = static_cast<std::uint16_t>((header[kAddressAt] << 8) | header[kAddressAt + 1]);
+  return file;
+}
+
 int hex_digit(std::uint8_t character) {
   if (character >= '0' && character <= '9') {
     return character - '0';
@@ -186,11 +194,44 @@ std::optional<BmjrFile> bmjr_tape_file(std::span<const std::uint8_t> image) {
   if (!record) {
     return std::nullopt;
   }
-  BmjrFile file;
-  file.name = name_of(record->header);
-  file.type = static_cast<char>(record->header[kTypeAt]);
-  file.address = static_cast<std::uint16_t>((record->header[kAddressAt] << 8) | record->header[kAddressAt + 1]);
-  return file;
+  return file_of(record->header);
+}
+
+std::vector<BmjrTapeFile> bmjr_tape_files(std::span<const std::uint8_t> image) {
+  std::vector<BmjrTapeFile> files;
+  bool open = false;
+  std::size_t at = 0;
+  while (at < image.size()) {
+    const auto record = record_at(image, at);
+    if (!record) {
+      if (open) {
+        files.back().problem = "a record is damaged";
+      }
+      return files;
+    }
+    const BmjrFile said = file_of(record->header);
+    if (!open) {
+      files.push_back({said, said.address, {}, {}});
+      open = true;
+    }
+    BmjrTapeFile& file = files.back();
+    if (record->header[kMoreAt] == 0) {
+      file.start = said.address;
+      open = false;
+    } else {
+      const std::size_t length = record->header[kLengthAt] == 0 ? kRecordData : record->header[kLengthAt];
+      const auto data = image.subspan(record->end - 1 - length, length);
+      file.data.insert(file.data.end(), data.begin(), data.end());
+      if (image[record->end - 1] != sum_of(data)) {
+        file.problem = "a record's sum is wrong";
+      }
+    }
+    at = record->end;
+  }
+  if (open) {
+    files.back().problem = "its last record is missing";
+  }
+  return files;
 }
 
 bool is_s_record_program(std::span<const std::uint8_t> image) {

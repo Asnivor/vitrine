@@ -28,4 +28,13 @@ struct L3File {
 };
 [[nodiscard]] std::optional<L3File> l3_tape_file(std::span<const std::uint8_t> image);
 
+// A file of the tape: the bytes of its data records together.
+struct L3TapeFile {
+  std::string name;
+  std::uint8_t kind = 0; // an L3File::Kind, or a number the BASIC doesn't use
+  std::vector<std::uint8_t> data;
+  std::string problem; // what is wrong with it, if anything
+};
+[[nodiscard]] std::vector<L3TapeFile> l3_tape_files(std::span<const std::uint8_t> image);
+
 } // namespace vitrine::devices

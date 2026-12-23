@@ -28,6 +28,7 @@ constexpr std::size_t kNameSize = 8;
 constexpr std::size_t kKindAt = kNameAt + kNameSize;
 constexpr std::size_t kSumAt = kNameAt + kHeaderLength;
 constexpr std::size_t kHeaderSize = kSumAt + 1;
+constexpr std::uint8_t kEndType = 0xFF; // of a file's last record
 
 constexpr int kTicksPerSecond = 3'500'000;
 constexpr FskWriter::Tone kOne{kTicksPerSecond / 4800, 8};
@@ -116,6 +117,55 @@ std::optional<L3File> l3_tape_file(std::span<const std::uint8_t> image) {
     return std::nullopt;
   }
   return L3File{name_of(*header), static_cast<L3File::Kind>((*header)[kKindAt])};
+}
+
+std::vector<L3TapeFile> l3_tape_files(std::span<const std::uint8_t> image) {
+  std::vector<L3TapeFile> files;
+  std::size_t at = 0;
+  while (at < image.size()) {
+    const auto header = header_at(image, at);
+    if (!header) {
+      break;
+    }
+    const std::size_t end = next_file(image, at + 1);
+    L3TapeFile file;
+    file.name = name_of(*header);
+    file.kind = (*header)[kKindAt];
+    at = static_cast<std::size_t>(header->data() - image.data()) + kHeaderSize;
+    bool ended = false;
+    while (!ended && file.problem.empty()) {
+      while (at < end && image[at] != kHeaderMarks[0]) { // the zeros and the leader between the records
+        ++at;
+      }
+      if (end - at < kNameAt + 1) {
+        file.problem = "its last record is missing";
+      } else if (image[at + 1] != kHeaderMarks[1]) {
+        file.problem = "a record is damaged";
+      } else if (image[at + kTypeAt] == kEndType) {
+        ended = true;
+      } else {
+        const std::size_t length = image[at + kTypeAt + 1];
+        const std::size_t data = at + kNameAt;
+        if (end - data < length + 1) {
+          file.problem = "its last record is missing";
+          break;
+        }
+        int sum = 0;
+        for (std::size_t index = at + kTypeAt; index < data + length; ++index) {
+          sum += image[index];
+        }
+        file.data.insert(file.data.end(), image.begin() + static_cast<std::ptrdiff_t>(data),
+                         image.begin() + static_cast<std::ptrdiff_t>(data + length));
+        if (image[data + length] != (sum & 0xFF)) {
+          file.problem = "a record's sum is wrong";
+        }
+        at = data + length + 1;
+      }
+    }
+    files.push_back(std::move(file));
+    at = end;
+  }
+  return files;
 }
 
 } // namespace vitrine::devices

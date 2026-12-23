@@ -28,6 +28,15 @@ struct BmjrFile {
 };
 [[nodiscard]] std::optional<BmjrFile> bmjr_tape_file(std::span<const std::uint8_t> image);
 
+// A file of the tape, put together from its records.
+struct BmjrTapeFile {
+  BmjrFile file;
+  std::uint16_t start = 0; // what the last record says of machine code
+  std::vector<std::uint8_t> data;
+  std::string problem; // what is wrong with it, if anything
+};
+[[nodiscard]] std::vector<BmjrTapeFile> bmjr_tape_files(std::span<const std::uint8_t> image);
+
 // A program for the machine as Motorola's S-records, a .s file: its S1 lines' bytes and its S9 line's address.
 struct SRecordProgram {
   std::uint16_t address = 0; // of the lowest byte
