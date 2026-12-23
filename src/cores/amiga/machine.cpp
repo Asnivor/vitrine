@@ -110,6 +110,14 @@ struct Machine::Impl {
   std::unique_ptr<Sdmac> sdmac;
   vamiga::Memory::VitrineBusDevice sdmac_device{};
 
+  // vAmiga powers off as it is destroyed, after the devices above, and that resets the machine: the reset must not
+  // reach them any more.
+  ~Impl() {
+    amiga.mem.vitrineSdmacReset = nullptr;
+    amiga.mem.vitrineSdmac = nullptr;
+    amiga.agnus.vitrineLineHook = nullptr;
+  }
+
   // The Super DMAC's time: half the master clock's cycles.
   [[nodiscard]] std::int64_t scsi_clock() const { return amiga.agnus.clock / 2; }
   // The byte of RAM at an address, or null where there is none.
