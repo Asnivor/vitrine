@@ -2477,15 +2477,15 @@ body .dropdown-sheet {
 .osk.dragonpro .osk-key.modifier { background-color: #53504b; }
 .osk.dragonpro .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
 
-/* Prologica's CP 400: the Color Computer's keys, dark in a black case. */
-.osk.cp400 { background-color: #1b1c1ef2; border-color: #4a4c50; }
+/* Prologica's CP 400s: white keys on a grey case, the others (blue on the first of them) a pale blue. */
+.osk.cp400 { background-color: #8d8b84f2; border-color: #6f6d67; }
 .osk.cp400 .osk-row { height: 48dp; }
 .osk.cp400 .osk-key {
-  height: 44dp; border-radius: 4dp; color: #f1eee6;
-  background-color: #3a3c40; border: 1dp #595c61; border-bottom-color: #17181a; border-right-color: #26282b;
+  height: 44dp; border-radius: 4dp; color: #26272a;
+  background-color: #e9e7e0; border: 1dp #f6f5f0; border-bottom-color: #a9a69c; border-right-color: #c2bfb5;
 }
-.osk.cp400 .osk-key:hover { background-color: #484b50; }
-.osk.cp400 .osk-key.modifier { background-color: #55585e; }
+.osk.cp400 .osk-key:hover { background-color: #ffffff; }
+.osk.cp400 .osk-key.modifier { background-color: #a9cfe0; }
 .osk.cp400 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
 
 /* The Tandy Color Computer 3: grey keys with white legends on its light grey case, the four function keys darker. */
