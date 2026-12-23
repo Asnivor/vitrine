@@ -935,3 +935,22 @@ address mark that passes, so the search has to go on from just after the data ma
 
 **Evidence:** `[floppy]` "A sector whose ID lies in another's data is found"; the FM Towns original of Cameltry, whose
 sector 1 of cylinder 1 lies inside sector F7h.
+
+## 2026-12-23 21:55 +0000: the A3000 and A4000 clock starts as its battery keeps it
+
+vAmiga powers the RP5C01 on in 12-hour mode with the leap-year counter at 0, which Kickstart takes for a clock that has
+lost its battery, and it sets the date back to 1978. The mode and leap-year registers now start as the battery keeps them,
+the day of the week is the day of the week, and the 12/24-hour bit is read from the alarm bank, where it is.
+
+**Vitrine:** `src/cores/amiga/vamiga/Components/RTC/RTC.cpp` (`vitrineBatteryKept`), set in `src/cores/amiga/machine.cpp`.
+
+**Evidence:** `[amiga3000]` "Amiga 3000 and 4000: Kickstart leaves the battery-backed clock as it was set".
+
+## 2026-12-23 21:55 +0000: an extended DSK sector with no address mark and nothing stored has no data field
+
+An extended DSK sector whose ST1 has MA set and whose stored length is 0 was given 512 bytes of zeros and a good data
+mark. It now has an ID with no data field, so a read finds no data mark, as the disk's own controller did.
+
+**Vitrine:** `src/devices/storage/floppy/formats/dsk/dsk_format.cpp`.
+
+**Evidence:** the media tool's `[media]` tests of a DSK's sectors.

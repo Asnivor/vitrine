@@ -45,6 +45,7 @@ struct NewFile {
 };
 
 class EditSource;
+class Faults;
 
 // The files on a disk. It never throws for what is on the disk: damage shows in FileData and problems().
 class FilingSystem {
@@ -66,11 +67,16 @@ public:
   // as it was. After any of them this object is out of date. `folder`: null for the top. The names given back are as
   // the disk now has them.
   [[nodiscard]] virtual bool can_change() const { return false; }
+  [[nodiscard]] virtual bool has_folders() const { return false; } // whether make_folder() can be
   virtual std::string add(EditSource& disk, const FileEntry* folder, const NewFile& file) const;
   virtual std::string make_folder(EditSource& disk, const FileEntry* folder, std::string_view name) const;
   virtual void remove(EditSource& disk, const FileEntry* folder, const FileEntry& file) const;
   virtual std::string rename(EditSource& disk, const FileEntry* folder, const FileEntry& file,
                              std::string_view name) const;
+
+  // Looks over how the files are kept, and puts right what it can if it is given the disk (media/check).
+  [[nodiscard]] virtual bool can_check() const { return false; }
+  virtual void check(Faults& /*faults*/) const {}
 };
 
 // For names on machines with stricter ones: in capitals; in two at the last dot; and with '_' for spaces, for anything
@@ -107,6 +113,7 @@ open_apple_dos(std::shared_ptr<const Source> source); // sectors in either order
 [[nodiscard]] std::unique_ptr<FilingSystem> open_mdos(std::shared_ptr<const Source> source);     // the Didaktik's
 [[nodiscard]] std::unique_ptr<FilingSystem> open_lynx_dos(std::shared_ptr<const Source> source); // Camputers'
 [[nodiscard]] std::unique_ptr<FilingSystem> open_sega_dos(std::shared_ptr<const Source> source); // the SF-7000's
+[[nodiscard]] std::unique_ptr<FilingSystem> open_rt11(std::shared_ptr<const Source> source);     // the PDP-11s'
 // An Atari 8-bit's disk, all of its sectors of one size (the first three padded).
 [[nodiscard]] std::unique_ptr<FilingSystem> open_atari_dos(std::shared_ptr<const Source> source, std::size_t sector);
 [[nodiscard]] std::unique_ptr<FilingSystem> open_sparta_dos(std::shared_ptr<const Source> source, std::size_t sector);

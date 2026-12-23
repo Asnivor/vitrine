@@ -6,6 +6,7 @@
 #include "emu/types.h"
 #include "frontend/bezel.h"
 #include "host/video/film_look.h"
+#include "window/program_files.h"
 
 #include <SDL3/SDL.h>
 
@@ -47,9 +48,5 @@ public:
 private:
   SDL_GPUDevice* device_ = nullptr;
 };
-
-// The ui/ folder: beside the program, in an installed tree's share/vitrine, or the source tree's. Throws if there is
-// none.
-[[nodiscard]] std::filesystem::path find_ui_dir();
 
 } // namespace vitrine::frontend

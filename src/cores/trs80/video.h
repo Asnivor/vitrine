@@ -23,6 +23,16 @@ public:
   // Draws the screen; `wide` is the 32-character mode, `seven_bit` the Model I Level II's decoding.
   void render(const std::uint8_t* video_ram, bool wide, bool seven_bit, std::uint32_t* out) const;
 
+  // The Video Genie's screen, in the Model I's cells. Its 32 columns are half of the screen, contiguous cells drawn
+  // twice as wide by the Video Cut switch (the PAGE key shows the other half), not every other cell. The HT-1080Z's
+  // 2K character generator has sixteen lines to a character, five dots of each from bit 7 down.
+  struct GenieView {
+    bool cut = false;
+    bool right_half = false;
+    bool capitals_only = false;  // bit 6 of the video RAM is not there
+  };
+  void render_genie(const std::uint8_t* video_ram, const GenieView& view, std::uint32_t* out) const;
+
   [[nodiscard]] int width(bool wide) const {
     return wide ? (machine_ == Machine::ModelI ? 32 * 6 : 32 * 8) : (machine_ == Machine::ModelI ? 64 * 6 : 64 * 8);
   }

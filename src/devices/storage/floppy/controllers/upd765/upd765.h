@@ -100,6 +100,8 @@ public:
   std::uint8_t dma_read();
   void dma_write(std::uint8_t value);
   [[nodiscard]] bool data_request() const { return drq_; }
+  // Which way that byte goes: true to the disk. (The status register doesn't say in DMA mode.)
+  [[nodiscard]] bool data_request_is_write() const { return exec_write_; }
   // The TC input, for a machine that wires it (the Amstrad PCW's gate array; the CPC and the +3 don't): asserted
   // during a read or write's execution phase, the transfer stops after the bytes taken so far and the command ends
   // as a normal termination (IC = 00, no EN) with the next sector's R, or C + 1 and R = 1 after EOT (the datasheet's

@@ -4,6 +4,7 @@
 //               ZXSpectrum128K, ZXSpectrum128KPlus2, ZXSpectrum128KPlus2a, ZXSpectrum128KPlus3, Pentagon128K)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
+#include "cores/zxspectrum/machine/clones.h"
 #include "cores/zxspectrum/machine/net_random.h"
 #include "cores/zxspectrum/machine/spectrum_base.h"
 #include "cores/zxspectrum/machine/timex.h"
@@ -660,6 +661,10 @@ std::unique_ptr<SpectrumBase> make_machine(const MachineConfig& config) {
   case MachineType::TimexTC2048:
   case MachineType::TimexTC2068:
   case MachineType::TimexTS2068: return make_timex_machine(config);
+  case MachineType::TK90X:
+  case MachineType::TK95:
+  case MachineType::InvesPlus:
+  case MachineType::DidaktikGama: return make_clone_machine(config);
   }
   throw std::invalid_argument("unknown Spectrum model");
 }
