@@ -902,7 +902,7 @@ public:
         {"Key BREAK", "Insert"},        {"Key Minus", "-"},            {"Key SemiColon", ";"},
         {"Key Colon", "'"},             {"Key Comma", ","},            {"Key Period", "."},
         {"Key Slash", "/"},             {"Key RightBracket", "]"},     {"Key LeftBracket", "["},
-        {"Key Backslash", "\\"},        {"Key At", "@"},               {"Key Caret", "Backquote"},
+        {"Key Backslash", "\\"},        {"Key At", "="},               {"Key Caret", "Backquote"},
         {"Key CursorUpDown", "Up, Down"}, {"Key CursorLeftRight", "Left, Right"},
     };
     for (char c = '0'; c <= '9'; ++c) {

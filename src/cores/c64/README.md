@@ -2,7 +2,8 @@
 
 # Commodore 64
 
-The C64 and C64C, NTSC and PAL. The design, decisions and status are in [docs/c64.md](../../../docs/c64.md).
+The C64 and C64C, NTSC and PAL, and the MAX Machine. The design, decisions and status are in
+[docs/c64.md](../../../docs/c64.md).
 
 - `machine.*`: the board.
   - The 6510 (`devices/cpu/m6502` with its I/O port);
@@ -34,6 +35,8 @@ The C64 and C64C, NTSC and PAL. The design, decisions and status are in [docs/c6
     SID's sound; the tape slot and the tape panel.
 - `tests/c64_cart_tests.cpp`: built cartridges: autostart, Ocean banking, Ultimax, a state; the Action Replay and
   Final Cartridge III from local images (skipped without them).
+- `tests/c64_max_tests.cpp`: the MAX Machine: its map, a cartridge's RAM, the MultiMAX's banks, a state; MAX BASIC and
+  games from local images (skipped without them).
 - `tests/c64_expansion_tests.cpp`: the GeoRAM's window and the REU's transfers on a bus of their own.
 - `tests/c64_testprogs_tests.cpp`: VICE's test programs (hidden: `[.testprogs]`, `[.c64-record]`).
 - `tests/c64_tape_tests.cpp`: a PRG and a TAP LOAD through the KERNAL (the Open ROMs' and Commodore's) and RUN.
