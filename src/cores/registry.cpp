@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-#include "cores/compucolor/compucolor.h"
 #include "cores/registry.h"
 
 #include "cores/adam/adam.h"
@@ -22,6 +21,7 @@
 #include "cores/c64/c64.h"
 #include "cores/cbm2/cbm2.h"
 #include "cores/cgenie/cgenie.h"
+#include "cores/compucolor/compucolor.h"
 #include "cores/crvision/crvision.h"
 #include "cores/dragon/dragon.h"
 #include "cores/einstein/einstein.h"
@@ -75,6 +75,7 @@
 #include "cores/tvc/tvc.h"
 #include "cores/vg5000/vg5000.h"
 #include "cores/vic20/vic20.h"
+#include "cores/videobrain/videobrain.h"
 #include "cores/vtech/vtech.h"
 #include "cores/x1/x1.h"
 #include "cores/x68000/x68000.h"
@@ -106,7 +107,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &amiga_factory(),      &pc6001_factory(),     &microtan_factory(),   &osi_factory(),      &hector_factory(),
       &archimedes_factory(), &atarist_factory(),    &x68000_factory(),     &ql_factory(),       &mac_factory(),
       &apple2gs_factory(),   &z1013_factory(),      &specialist_factory(), &lviv_factory(),     &primo_factory(),
-      &astrocade_factory(),  &apf_factory(),        &compucolor_factory(),
+      &astrocade_factory(),  &apf_factory(),        &compucolor_factory(), &videobrain_factory(),
       &orion128_factory(),   &pc98_factory(),       &fmtowns_factory(),    &ibmpc_factory(),    &jukebox_factory(),
       &testcore_factory(),
   });

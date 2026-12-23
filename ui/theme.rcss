@@ -2833,6 +2833,23 @@ body .dropdown-sheet {
 .osk.ms7007 .osk-key.modifier .osk-label, .osk.ms7007 .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
 .osk.ms7007 .osk-key.down .osk-label { color: #ffffff; }
 
+/* The VideoBrain: brown keys on a cream case, the numbers and signs above the letters, Master Control in red. */
+.osk.videobrain { background-color: #d9d2bff2; border-color: #7a6a52; }
+.osk.videobrain .osk-row { height: 46dp; }
+.osk.videobrain .osk-key {
+  height: 40dp; border-radius: 4dp; color: #f6efdf;
+  background-color: #4a3a2c; border: 1dp #7a6650; border-bottom-color: #21180f; border-right-color: #21180f;
+}
+.osk.videobrain .osk-key:hover { background-color: #5d4a39; }
+.osk.videobrain .osk-key.modifier { background-color: #8a5a2c; border-color: #b98650; }
+.osk.videobrain .osk-key.accent { background-color: #b23a2a; border-color: #dd6a58; }
+.osk.videobrain .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.videobrain .lg-main1 { left: 5dp; bottom: 5dp; font-size: 14dp; font-weight: 700; }
+.osk.videobrain .lg-main1.word { left: 4dp; bottom: 18dp; font-size: 8dp; }
+.osk.videobrain .lg-top1 { left: 5dp; top: 3dp; font-size: 11dp; }
+.osk.videobrain .lg-topright1 { left: 4dp; bottom: 5dp; font-size: 7dp; color: #ffd27a; }
+.osk.videobrain .osk-label { color: #f6efdf; font-size: 9dp; line-height: 10dp; }
+
 /* The Compucolor II's deluxe keyboard: black, with grey keys round the letters and coloured function keys. */
 .osk.compucolor { background-color: #1c1c1ff2; border-color: #7b7f86; }
 .osk.compucolor .osk-row { height: 40dp; }

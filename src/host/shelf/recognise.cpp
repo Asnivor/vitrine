@@ -202,6 +202,8 @@ constexpr FolderWord kFolders[] = {
     {"apf m-1000", "apf", "m1000"},
     {"apfm1000", "apf", "m1000"},
     {"astrocade", "astrocade"},
+    {"videobrain", "videobrain"},
+    {"vidbrain", "videobrain"},
     {"compucolor", "compucolor"},
     {"compclr2", "compucolor"},
     {"astrocde", "astrocade"},

@@ -10,4 +10,5 @@ VideoBrain. The brief is `BRIEF-cl-usgames.md` beside the worktrees.
 - Local software: tests/data/local/usgames (MAME's lists) and usgames/tosec (zips).
 - Compucolor II: io/tms5501, video/crt5027, floppy/formats/ccvf, cores/compucolor and tests; not yet run. To check:
   the plot blocks' bit order and the blink bit (from memory, not in MAME).
-- VideoBrain: to do. Interact: model card, shelf word, more titles to run.
+- VideoBrain: cpu/f8, io/f3853, video/uv201, cores/videobrain and tests; not yet run. To do: how SHIFT is typed.
+- Interact: model card, shelf word, more titles to run.

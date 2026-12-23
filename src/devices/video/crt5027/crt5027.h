@@ -30,7 +30,7 @@ public:
   void write(int address, std::uint8_t value) {
     switch (address & 0x0F) {
     case 0x06:
-      last_row_ = value & kRowMask;
+      last_row_ = static_cast<std::uint8_t>(value & kRowMask);
       break;
     case 0x0A:
       running_ = false;

@@ -15,6 +15,7 @@ their own copies of the same code.
 | `z80_debug.h` | Registers, disassembly, tracing and execution hooks over a machine's Z80 |
 | `i8080_debug.h` | The same over a machine's 8080 |
 | `m6800_debug.h` | The same over a machine's MC6800 |
+| `f8_debug.h` | The same over a machine's F8 |
 | `i8080_tape_skip.h` | Loader acceleration on the 8080, for any loader: a loop whose tape reads find nothing changed |
 | `machine_base.h` | What every core has: Reset and Power, frame and lag counters, sound, domains, services |
 | `bus_domain.h` | The "System Bus" memory domain |

@@ -264,6 +264,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     const bool colour = sync.get_string("model") == "specialist-mx" || sync.get_string("colour") != "none";
     return find_bezel(colour ? "tv" : "bwtv");
   }
+  if (core == "videobrain") {
+    return find_bezel("tv"); // an aerial lead
+  }
   if (core == "compucolor") {
     return find_bezel("tv"); // built into a 13-inch colour television
   }
