@@ -1396,6 +1396,21 @@ The COP420's only dump has lost a bit in two bytes: the core mends them, as MAME
 | `newbrain.e416` | NewBrain expansion ROM E416, issue 3 | optional | no | `NewBrain expansion ROM E416, issue 3`, 8192, `19b0cfce4c8b220eb1648b467f94113bafcb14e0`, ideal |
 | `newbrain.e417` | NewBrain expansion ROM E417, issue 2 | optional | no | `NewBrain expansion ROM E417, issue 2`, 8192, `f90db4f8318777313a862b3d5bab83c2fd260010`, ideal |
 
+## UT-88 and Micro-80 (`ut88`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `ut88.font` | UT-88 character generator | **required** | no | `UT-88 character generator`, 2048, `357efbb295cd9e47fa97d4d03f4f1859a915b5c3`, ideal |
+| `ut88.monitor_f` | UT-88 monitor: Monitor F | **required** | no | `UT-88 monitor: Monitor F`, 2048, `a5808a4f68fb10eb7f17f2a05c3b8479fec0e05d`, ideal |
+| `ut88.monitor_0` | UT-88 first module monitor: Monitor 0 | optional | no | `UT-88 first module monitor: Monitor 0`, 1024, `16b71b3051a800386d664dbcc5983b783475d0c6`, ideal |
+| `ut88.monitor_micro80` | Micro-80 monitor: As published (1983) | optional | no | `Micro-80 monitor: As published (1983)`, 2048, `6bd3e396539a15e2ccffa7486cae06ef6ddd1d03`, ideal |
+| `ut88.monitor_micro80rk` | Micro-80 monitor: The Radio-86RK's, adapted | optional | no | `Micro-80 monitor: The Radio-86RK's, adapted`, 2048, `4c866e7463691b36e3f807620505f5602b154856`, ideal |
+| `ut88.monitor_radio99` | Radio-99DM monitor: Radio-99DM | optional | no | `Radio-99DM monitor: Radio-99DM`, 2048, `c8233c72548bc79846b9d998766a10df349c5bda`, ideal |
+| `ut88.monitor_kristall2` | Kristall-2 monitor: Kristall-2 | optional | no | `Kristall-2 monitor: Kristall-2`, 2048, `8ce5158def7fca91ec7e11efbb10aa5d70b7c36d`, ideal |
+| `ut88.calculator` | UT-88 first module: calculator ROM | optional | no | `UT-88 first module: calculator ROM`, 2048, `36254ad0dae6324c7031a77d094cd8554e0fbee7`, ideal |
+| `ut88.font_micro80` | Micro-80 character generator | optional | no | `Micro-80 character generator`, 2048, `761319cc6747661b33e84aa449cec83800543b5b`, ideal |
+| `ut88.font_kristall2` | Kristall-2 character generator | optional | no | `Kristall-2 character generator`, 2048, `830c38735dcb1c8a271fa0027f94b4e034848fc8`, ideal |
+
 ## PK-01 Lviv (`lviv`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

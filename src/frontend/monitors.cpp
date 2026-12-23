@@ -274,6 +274,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "lviv") {
     return find_bezel("tv"); // its own RGB lead went to a colour television
   }
+  if (core == "ut88") {
+    return find_bezel("bwtv"); // their builders' own black-and-white televisions
+  }
   if (core == "vector06") {
     return find_bezel("tv"); // its RGB lead went to a colour television, as the Lviv's
   }

@@ -13,6 +13,7 @@
 #include <cctype>
 #include <charconv>
 #include <exception>
+#include <format>
 #include <optional>
 #include <vector>
 
@@ -143,6 +144,13 @@ std::string pmd85_command(Bytes d, bool monitor, const std::string& wait) {
 bool zx81_starts_itself(Bytes d) {
   const auto word = [&](std::size_t address) { return d[address - 0x4009] | d[address - 0x4008] << 8; };
   return d.size() < 0x80 || word(0x4029) != word(0x400C);
+}
+
+// A UT-88's or Micro-80's tape: the monitor's command to run what it loaded, which starts at its first address.
+std::string rk_command(Bytes d) {
+  constexpr std::uint8_t kSync = 0xE6; // some files keep the end of the leader
+  const std::size_t at = !d.empty() && d[0] == kSync ? 1 : 0;
+  return d.size() < at + 2 ? std::string("G\n") : std::format("G{:X}\n", d[at] << 8 | d[at + 1]);
 }
 
 // ---- what a disk holds ----
@@ -410,6 +418,12 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     // the power settles for 9 seconds; the tape stands still while each block is compiled
     const std::string menu = sync.get_bool("expansion") ? "~450\n~150" : "~450";
     return menu + "LOAD\n{Play}{Tape*400}RUN\n";
+  }
+  if (core == "ut88" && (tape || one_of(ext, "rku rk8 rk pki gam"))) {
+    if (model == "ut-88-board") {
+      return "~60A0000{Play}"; // the keypad: its command A and an offset of 0000
+    }
+    return tape ? "~60I\n{Play}" : "~60I\n{Play}{Tape}" + rk_command(data);
   }
   if (core == "pmd85" && one_of(ext, "ptp pmd 02b")) {
     if (model == "mato") {

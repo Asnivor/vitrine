@@ -114,6 +114,7 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | Robotron Z 1013 | [z1013.md](z1013.md) §9 | KC-ROM-BASIC and disk boards (no dumps), the real rows of three keyboards |
 | Specialist | [specialist.md](specialist.md) §9 | A ROM disk (no dump), the MX's later controllers, the Lik's own keyboard rows, Pango on the Lik |
 | PK-01 Lviv | [lviv.md](lviv.md) §9 | Snapshots (none here), the printer, five programs that stop with a BASIC error, seven whose second part doesn't end |
+| UT-88, Micro-80 | [ut88.md](ut88.md) §9 | The Micro-80's vertical blanking, the UT-88's cursor on a real one, the PROM programmer |
 | Orion-128 | [orion128.md](orion128.md) §9 | The IDE monitors and clock, Orion-Pro software, CP/M disks that DOS¤ doesn't start |
 | Vector-06C | [vector06.md](vector06.md) §9 | A hard disk, the Vector-06C.02, software for the Covox |
 | PMD 85 | [pmd85.md](pmd85.md) §9 | The PMD 32 disk unit (no images), the ROM disk, IMS-2, MIF 85, four of the Alfa's keys |
