@@ -449,6 +449,7 @@ public:
           setup_.model_4()     ? Disk::Machine::Model4
           : setup_.model_iii() ? Disk::Machine::ModelIII
           : setup_.lnw80()     ? Disk::Machine::Lnw80
+          : setup_.genie()     ? Disk::Machine::Genie
                                : Disk::Machine::ModelI,
           setup_.cpu_hz);
       disk_->set_drive_count(setup_.drive_count);

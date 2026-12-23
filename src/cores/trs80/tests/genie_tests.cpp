@@ -127,13 +127,13 @@ bool wait_for(host::Session& s, std::string_view text, int frames) {
   return false;
 }
 
-// The Genie asks "READY?" where the Model I asks "MEMORY SIZE?"; NEW LINE goes on to BASIC's READY and its prompt.
+// The Genie asks "READY ?" where the Model I asks "MEMORY SIZE?"; NEW LINE goes on to BASIC's prompt, >.
 void to_basic(host::Session& s) {
-  REQUIRE(wait_for(s, "READY?", 400));
+  REQUIRE(wait_for(s, "READY ?", 400));
   run(s, 10);
   press(s, {"Key Enter"});
   INFO(screen(s));
-  REQUIRE(wait_for(s, "READY ", 200));
+  REQUIRE(wait_for(s, ">", 200));
   run(s, 20);
 }
 

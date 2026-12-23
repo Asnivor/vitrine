@@ -18,6 +18,11 @@ devices::FloppyDriveProfile drive_profile(Disk::Machine machine) {
   if (machine == Disk::Machine::Model4) {
     return {40, 2, 299, 500, 12, 15};
   }
+  // The compatibles' 25 ms interrupt is locked to a turn at exactly 300 in the same way, eight to a turn: the LNW80
+  // lost the start of TRSDOS 2.1's directory sector in all ten of its retries.
+  if (machine == Disk::Machine::Genie || machine == Disk::Machine::Lnw80) {
+    return {40, 1, 299, 500, 12, 15};
+  }
   return {40, 1, 300, 500, 12, 15};
 }
 
