@@ -74,7 +74,8 @@ AtConfig at_config(const SettingsValues& settings) {
   // A clone puts the megabyte's upper 384 KB above it, or loses them.
   config.extended_bytes = kilobytes > 1024 ? static_cast<std::uint32_t>(kilobytes - 1024) << 10 : 0;
   config.video = video_from(settings.get_string(at_video_setting(config.model)));
-  config.drives = {Disks::drive_type(settings.get_string("drive_a_at")),
+  const bool later = config.model == Model::kAt386 || config.model == Model::kAt486;
+  config.drives = {Disks::drive_type(settings.get_string(later ? "drive_a_386" : "drive_a_at")),
                    Disks::drive_type(settings.get_string("drive_b_at"))};
   config.hard_disks = std::stoi(settings.get_string("hard_disks_at"));
   config.ide = config.model != Model::kAt5170;
@@ -194,7 +195,7 @@ public:
     cpu_.set_intr(board_.interrupt());
     return vector;
   }
-  void shutdown() { shut_down_ = true; }
+  void shutdown() { shut_down_ = reset_due_ = true; }
   devices::X87* coprocessor() { return board_.coprocessor(); }
   void processor_extension_error() {
     board_.coprocessor_error();
@@ -319,6 +320,7 @@ private:
     return now();
   }
   void after_access() {
+    reset_due_ = true;
     if (board_.take_map_change()) {
       cpu_.flush_pages();
     }
@@ -350,7 +352,9 @@ private:
           break;
         }
         cpu_.step();
-        check_reset();
+        if (reset_due_) [[unlikely]] {
+          check_reset();
+        }
       }
     }
     board_.run_events(now());
@@ -364,6 +368,7 @@ private:
   // The keyboard controller resets the processor alone, for programs that want to leave protected mode; so does a
   // fault that it can't get out of.
   void check_reset() {
+    reset_due_ = false;
     if (shut_down_ || board_.take_processor_reset()) {
       shut_down_ = false;
       cpu_.reset();
@@ -441,6 +446,7 @@ private:
   std::size_t power_;
   FrameCounters counters_{};
   bool shut_down_ = false;
+  bool reset_due_ = false; // to be looked at after this instruction, which has used a port or shut the processor down
   std::uint32_t field_ = 0;
   AudioView audio_{};
   std::function<void(std::uint64_t)> exec_;

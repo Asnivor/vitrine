@@ -504,6 +504,14 @@ void EgaVga::fetch_bytes(int x) {
       ++counter_;
     }
     const std::uint8_t* bytes = &memory_[(display_address(counter_) & group_mask_) * 4];
+    if (pan == 0 && repeat == 2 && column_ < columns_ && x + 8 <= drawn_width_) {
+      std::uint32_t* out = drawing_.data() + static_cast<std::ptrdiff_t>(y_) * kMostWidth + x;
+      for (std::size_t dot = 0; dot < 8; ++dot) {
+        out[dot] = colors_[bytes[dot / 2] & dac_mask_];
+      }
+      last_color_ = bytes[3];
+      continue;
+    }
     for (int dot = 0; dot < 4; ++dot) {
       last_color_ = bytes[dot];
       plot(x + (part * 4 + dot - pan) * repeat, repeat, last_color_);

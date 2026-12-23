@@ -58,6 +58,15 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   boot[21] = 0xFD;
   CHECK(first("g/x.img", boot) == "ibmpc");
   CHECK(first("g/x.dsk", boot) == "ibmpc");
+  // and its model by the drive that reads it
+  const auto model = [&](std::size_t size) {
+    boot.resize(size);
+    return recognise("g/x.img", "x.img", boot, size).machines.front().preset;
+  };
+  CHECK(model(737280) == "at486");
+  CHECK(model(1228800) == "at286");
+  CHECK(model(1474560) == "at486");
+  CHECK(model(368640).empty());
   boot[1] = 0xFE;
   CHECK(first("g/x.dsk", boot) == "amstradcpc?");
   CHECK(first("MSX/x.dsk", boot) == "msx");

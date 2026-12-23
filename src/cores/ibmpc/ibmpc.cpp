@@ -615,7 +615,14 @@ public:
                      {"1440", "3.5-inch, 1.44 MB"},
                      {"360", "5.25-inch, 360 KB"},
                      {"720", "3.5-inch, 720 KB"}})
-          .for_models({"5170", "at286", "at386", "at486"});
+          .for_models({"5170", "at286"});
+      schema
+          .add_enum("drive_a_386", "Drive A", "The first diskette drive.", "1440",
+                    {{"1440", "3.5-inch, 1.44 MB"},
+                     {"1200", "5.25-inch, 1.2 MB"},
+                     {"720", "3.5-inch, 720 KB"},
+                     {"360", "5.25-inch, 360 KB"}})
+          .for_models({"at386", "at486"});
       schema
           .add_enum("drive_b_at", "Drive B", "The second diskette drive.", "none",
                     {{"none", "None"},

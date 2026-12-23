@@ -656,8 +656,10 @@ void SoundBlaster::write_mixer(std::uint8_t value) {
 }
 
 SoundBlaster::Gain SoundBlaster::gain(Input input) const {
+  // Of 256: room for music and a voice at the same time, both at their loudest.
+  constexpr int kFull = 192;
   if (config_.model < Model::kPro) {
-    return {};
+    return {kFull, kFull};
   }
   const std::size_t index = 0x30 + static_cast<std::size_t>(input) * 2;
   const auto side = [&](std::size_t place) {
@@ -667,9 +669,10 @@ SoundBlaster::Gain SoundBlaster::gain(Input input) const {
     if (config_.model == Model::kPro && (own == 0 || master == 0)) {
       return 0;
     }
-    return static_cast<int>(static_cast<std::int64_t>(kLevels[static_cast<std::size_t>(own)]) *
-                                kLevels[static_cast<std::size_t>(master)] >>
-                            24);
+    return static_cast<int>((static_cast<std::int64_t>(kLevels[static_cast<std::size_t>(own)]) *
+                                 kLevels[static_cast<std::size_t>(master)] >>
+                             24) *
+                            kFull / 256);
   };
   return {side(0), side(1)};
 }

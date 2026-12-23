@@ -401,8 +401,10 @@ void AtBoard::load_save_ram(std::span<const std::uint8_t> data) {
 // ---- time ----
 
 void AtBoard::schedule() {
-  next_event_ = std::min({timer_event_, video_event_, slow_time_ + kSlowStep, disks_.next_event(), serial_.next_event(),
-                          parallel_.next_event()});
+  // One by one: with so few, the library's own search of a list takes longer.
+  next_event_ = std::min(std::min(timer_event_, video_event_), slow_time_ + kSlowStep);
+  next_event_ = std::min(std::min(next_event_, disks_.next_event()), serial_.next_event());
+  next_event_ = std::min(next_event_, parallel_.next_event());
   if (fixed_disk_.next_event() != devices::AtFixedDisk::kNever) {
     next_event_ = std::min(next_event_, fixed_disk_.next_event() * kMicrosecond);
   }
@@ -419,7 +421,7 @@ void AtBoard::run_events(std::int64_t time) {
     const bool timer_alone = next_event_ == timer_event_;
     run_timer();
     if (timer_alone && !dma_.active()) {
-      const std::int64_t others = std::min({video_event_, slow_time_ + kSlowStep, disks_.next_event()});
+      const std::int64_t others = std::min(std::min(video_event_, slow_time_ + kSlowStep), disks_.next_event());
       if (others > timer_event_ && serial_.next_event() > timer_event_ && parallel_.next_event() == kNever &&
           fixed_disk_.next_event() == devices::AtFixedDisk::kNever && cards_.next_event() > timer_event_ &&
           (!disc_drive_ || disc_drive_->next_event() == devices::AtapiDrive::kNever)) {
@@ -489,7 +491,7 @@ void AtBoard::run_timer() {
 }
 
 int AtBoard::quiet_timer_clocks() const {
-  return std::min({timer_.quiet_clocks(0), timer_.quiet_clocks(1), timer_.quiet_clocks(2)});
+  return std::min(std::min(timer_.quiet_clocks(0), timer_.quiet_clocks(1)), timer_.quiet_clocks(2));
 }
 
 void AtBoard::run_video() {

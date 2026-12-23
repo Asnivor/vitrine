@@ -278,7 +278,7 @@ const std::vector<ExtensionCores>& extensions() {
 // ---- the models ----
 
 std::string preset_for(std::string_view core, std::string_view name, std::string_view ext,
-                       const std::filesystem::path& path) {
+                       const std::filesystem::path& path, std::uint64_t size) {
   const auto n = lower(name);
   const auto has = [&](std::string_view tag) { return n.find(tag) != std::string::npos; };
   if (core == "zxspectrum") {
@@ -302,6 +302,16 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   }
   if (core == "amstradcpc" && ext == "cpr") {
     return "gx4000";
+  }
+  if (core == "ibmpc") {
+    // By the drive that reads the disk: a 3.5-inch one came with the later machines, and high density with the AT.
+    constexpr std::uint64_t kThreeInch = 737280;
+    constexpr std::uint64_t kHighDensityThreeInch = 1474560;
+    constexpr std::uint64_t kHighDensityFiveInch = 1228800;
+    if (size == kThreeInch || size == kHighDensityThreeInch || has("[3.5hd]") || has("[3.5dd]")) {
+      return "at486";
+    }
+    return size == kHighDensityFiveInch || has("[5.25hd]") ? "at286" : "";
   }
   return {};
 }
@@ -338,7 +348,7 @@ Recognised recognise(const std::filesystem::path& path, std::string_view name, s
     told = entry->cores.size() != 1;
   }
   for (const auto& core : cores) {
-    result.machines.push_back({core, preset_for(core, name, ext, path)});
+    result.machines.push_back({core, preset_for(core, name, ext, path, size)});
   }
   result.sure = !cores.empty() && (cores.size() == 1 || told);
   return result;

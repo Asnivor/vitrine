@@ -20,8 +20,9 @@ A game's machine is told by, in this order (`host/shelf/recognise.cpp`):
 
 Where these leave more than one, the first is marked as a guess ("?"), and the panel on the right offers the others.
 
-The model comes from the name's tags: "(128K)" starts a 128, "(AGA)" an Amiga 1200, a Spectrum `.dsk` a +3, `.trd` and `.scl` a
-Pentagon, `.lha` the WHDLoad set-up, `.cpr` a GX4000. Without one, the Spectrum is a 48K, and others are as last used.
+The model comes from the name's tags: "(128K)" starts a 128, "(AGA)" an Amiga 1200, a Spectrum `.dsk` a +3, `.trd` and
+`.scl` a Pentagon, `.lha` the WHDLoad set-up, `.cpr` a GX4000. A PC's disk of 720 KB or 1.44 MB starts a 486 and one of
+1.2 MB a 286, which have the drives for them. Without one, the Spectrum is a 48K, and others are as last used.
 
 ## What is kept for a game
 
