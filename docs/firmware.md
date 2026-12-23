@@ -1276,6 +1276,18 @@ file can also be chosen by hand for any id.
 | `mac.342-0341-b.u6d` | Macintosh Plus and 512Ke (second) ROM, high byte | optional | no | `342-0341-b.u6d`, 65536, `bf43fa4f5a3dcbbac20f1fe1deedee0895454379`, ideal |
 | `mac.342-0342-a.u8d` | Macintosh Plus and 512Ke (second) ROM, low byte | optional | no | `342-0342-a.u8d`, 65536, `679f529fbfc05f9cc98924c53457d2996dfcb1a7`, ideal |
 | `mac.342-0341-a.u6d` | Macintosh Plus and 512Ke (first) ROM, high byte | optional | no | `342-0341-a.u6d`, 65536, `be780580033d914b5035d60b5ebbd66bd1d28a9b`, ideal |
+| `mac.9779d2c4.rom` | Macintosh II ROM (second) | optional | no | `9779d2c4.rom`, 262144, `db6b504744281369794e26ba71a6e385cf6227fa`, ideal |
+| `mac.97851db6.rom` | Macintosh II ROM (first) | optional | no | `97851db6.rom`, 262144, `5c264fe976f1e8495d364947c932a5e8309b4300`, ideal |
+| `mac.97221136.rom` | Macintosh IIx, IIcx and SE/30 ROM | optional | no | `97221136.rom`, 262144, `753b94351d94c369616c2c87b19d568dc5e2764e`, ideal |
+| `mac.se30vrom.uk6` | Macintosh SE/30 video ROM | optional | no | `se30vrom.uk6`, 8192, `584201cc67d9452b2488f7aaaf91619ed8ce8f03`, ideal |
+| `mac.342-0008-a.bin` | Macintosh II Video Card ROM | optional | no | `342-0008-a.bin`, 4096, `abe85d8a882bb2b8187a28bd6707fc2f5d77eedd`, ideal |
+| `mac.3410868.bin` | Macintosh Display Card 8*24 ROM | optional | no | `3410868.bin`, 32768, `4d3c0632711b7b31c8e0c5cfdd7ec1904f178336`, ideal |
+| `mac.350eacf0.rom` | Macintosh LC ROM | optional | no | `350eacf0.rom`, 524288, `6bef5853ae736f3f06c2b4e79772f65910c3b7d4`, ideal |
+| `mac.341s0850.bin` | Macintosh LC and LC II Egret | optional | no | `341s0850.bin`, 4352, `95e08ba0c5d4b242f115f104aba9905dbd3fd87c`, ideal |
+| `mac.341-0476_ue2-hh.bin` | Macintosh LC II ROM, first byte | optional | no | `341-0476_ue2-hh.bin`, 131072, `e4e8c883d7f2e002a3f7b7aefaa3840991e57025`, ideal |
+| `mac.341-0475_ud2-mh.bin` | Macintosh LC II ROM, second byte | optional | no | `341-0475_ud2-mh.bin`, 131072, `0b82d8fac570270db9774f6254017d28611ae756`, ideal |
+| `mac.341-0474_uc2-ml.bin` | Macintosh LC II ROM, third byte | optional | no | `341-0474_uc2-ml.bin`, 131072, `876850df61d0233c1dd3c00d48d8d6690186b164`, ideal |
+| `mac.341-0473_ub2-ll.bin` | Macintosh LC II ROM, fourth byte | optional | no | `341-0473_ub2-ll.bin`, 131072, `bb5104110507ca543d106f11c6061245fd90c1a7`, ideal |
 
 ## Apple IIGS (`apple2gs`)
 

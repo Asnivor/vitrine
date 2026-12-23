@@ -112,7 +112,16 @@ constexpr FolderWord kFolders[] = {
     {"apple ii", "apple2"},
     {"apple 2", "apple2"},
     {"apple2", "apple2"},
+    {"macintosh lc ii", "mac", "lc2"},
+    {"macintosh lc", "mac", "lc"},
+    {"macintosh iicx", "mac", "iicx"},
+    {"macintosh iix", "mac", "iix"},
+    {"macintosh ii", "mac", "ii"},
+    {"macintosh se/30", "mac", "se30"},
+    {"macintosh se 30", "mac", "se30"},
     {"macintosh", "mac"},
+    {"mac_hdflop", "mac"},
+    {"mac_flop", "mac"},
     {"x68000", "x68000"},
     {"x68k", "x68000"},
     {"pc-98", "pc98"},
@@ -277,6 +286,17 @@ std::optional<int> dsk_first_sector(std::span<const std::uint8_t> d) {
   return first;
 }
 
+// A Macintosh's disk: its file system's mark in the third sector (HFS or MFS), after a DiskCopy 4.2 header if it has one.
+bool is_macintosh_disk(std::span<const std::uint8_t> d) {
+  constexpr std::size_t kHeader = 0x54;
+  const auto volume = [&](std::size_t start) {
+    const std::size_t mark = start + 0x400;
+    return d.size() > mark + 1 && ((d[mark] == 0x42 && d[mark + 1] == 0x44) || (d[mark] == 0xD2 && d[mark + 1] == 0xD7));
+  };
+  const bool disk_copy = d.size() > kHeader && d[0] < 64 && d[0x52] == 0x01 && d[0x53] == 0x00;
+  return volume(0) || (disk_copy && volume(kHeader));
+}
+
 // The contents' machines, or nothing where they don't tell.
 std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const std::uint8_t> d, std::uint64_t size) {
   if (starts(d, "C64-TAPE-RAW") && d.size() > 13) {
@@ -323,6 +343,12 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   }
   if (starts(d, "AT8X") || starts(d, "CART") || starts(d, "FUJI")) {
     return {"atari800"};
+  }
+  if (starts(d, "MOOF") || (starts(d, "ER") && (ext == "hda" || ext == "img"))) { // ER: a hard disk's driver map
+    return {"mac"};
+  }
+  if ((ext == "img" || ext == "dsk" || ext == "image" || ext == "dc42") && is_macintosh_disk(d)) {
+    return {"mac"};
   }
   // A PC's boot sector: a jump, and what DOS says of the disk where it says it. An MSX's has the same layout, but its
   // jump goes to itself.
@@ -553,6 +579,11 @@ const std::vector<ExtensionCores>& extensions() {
       {"jfd", {"archimedes"}},
       {"cv", {"crvision"}},
       {"hdv", {"apple2gs"}},
+      {"moof", {"mac"}},
+      {"dc42", {"mac"}},
+      {"image", {"mac"}},
+      {"hda", {"mac"}},
+      {"a2r", {}},
       {"img", {}},
       {"imd", {}},
       {"td0", {}},
@@ -609,6 +640,13 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     const std::size_t at = ext == "hdi" ? 0x10 : 0x11C;
     const bool sasi = start.size() > at + 1 && start[at] == 0 && start[at + 1] == 1;
     return sasi ? "fs" : "us";
+  }
+  if (core == "mac") {
+    // The 1.44 MB disks need a SuperDrive. The IIcx runs every system that came on them.
+    constexpr std::uint64_t kHighDensity = 1474560;
+    constexpr std::uint8_t kMoofHighDensity = 3;
+    const bool moof = starts(start, "MOOF") && start.size() > 21 && start[21] == kMoofHighDensity;
+    return size == kHighDensity || moof ? "iicx" : "";
   }
   if (core == "ibmpc") {
     // By the drive that reads the disk: a 3.5-inch one came with the later machines, and high density with the AT.

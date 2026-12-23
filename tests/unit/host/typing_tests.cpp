@@ -178,6 +178,9 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   // and those that start by themselves are left alone
   CHECK(loading("amiga", "a.adf", {}).empty());
   CHECK(loading("c64", "a.d64", {}).empty());
+  for (const char* model : {"plus", "se30", "ii", "lc"}) { // a startup disk starts, and its programs are clicked
+    CHECK(loading("mac", "a.img", {}, {{"model", model}}).empty());
+  }
 }
 
 } // namespace vitrine::host

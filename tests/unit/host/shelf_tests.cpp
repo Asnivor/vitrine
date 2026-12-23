@@ -130,6 +130,19 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("g/x.rom", bytes("AB")) == "msx");
   CHECK(first("g/x.rom", bytes("\xF3")).empty());
   CHECK(first("Coleco Adam/x.rom", bytes("\xF3")) == "adam");
+  // a Macintosh's disks, by their file systems
+  auto hfs = bytes("LK", 819200);
+  hfs[0x400] = 0x42;
+  hfs[0x401] = 0x44;
+  CHECK(first("g/x.img", hfs) == "mac");
+  CHECK(first("g/x.dsk", hfs) == "mac");
+  CHECK(first("Apple Macintosh/x.dsk", hfs) == "mac");
+  hfs.resize(1474560);
+  const auto high_density = recognise("g/x.img", "x.img", hfs, hfs.size());
+  REQUIRE(high_density.machines.size() == 1);
+  CHECK(high_density.machines.front().preset == "iicx");
+  CHECK(first("g/x.moof", bytes("MOOF", 100)) == "mac");
+  CHECK(first("g/x.hda", bytes("ER", 512)) == "mac");
   // a WOZ disk of 3.5 inches
   auto woz = bytes("WOZ2", 100);
   woz[21] = 2;
