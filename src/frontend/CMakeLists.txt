@@ -42,8 +42,6 @@ add_executable(vitrine
   emulation_thread.cpp
   drive_sounds.h
   debug/debug_tools.h
-  file_dialogs.cpp
-  file_dialogs.h
   cassette.h
   host_input_sdl.cpp
   host_input_sdl.h
@@ -80,8 +78,6 @@ add_executable(vitrine
   window_layout.cpp
   window_layout.h
   media_screen.h
-  media_tool.cpp
-  media_tool.h
   reshoot_tool.cpp
   reshoot_tool.h
   settings_screen.cpp
@@ -97,6 +93,7 @@ target_link_libraries(vitrine PRIVATE
   vitrine::automation
   vitrine::cores
   vitrine::jukebox
+  vitrine::mediaui
   vitrine::picture
   vitrine_rmlui_sdl_gpu
   SDL3::SDL3

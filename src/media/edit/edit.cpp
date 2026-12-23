@@ -10,6 +10,7 @@
 #include <format>
 #include <optional>
 #include <stdexcept>
+#include <utility>
 
 namespace vitrine::media {
 namespace {
@@ -86,10 +87,25 @@ bool EditSource::read(std::uint64_t offset, std::span<std::uint8_t> out) const {
   return count == out.size();
 }
 
-std::shared_ptr<EditSource> EditSource::copy() const {
-  auto other = std::make_shared<EditSource>(data_);
-  other->changed_ = changed_;
-  return other;
+EditSource::Units* EditSource::keep(Units* journal) { return std::exchange(journal_, journal); }
+
+void EditSource::restore(const Units& units) {
+  for (const auto& [n, unit] : units) {
+    const auto count = std::min(kUnit, data_.size() - n * kUnit);
+    std::copy_n(unit.bytes.begin(), count, data_.begin() + static_cast<std::ptrdiff_t>(n * kUnit));
+    changed_[n] = unit.changed;
+  }
+}
+
+EditSource::Units EditSource::now(const Units& like) const {
+  Units out;
+  for (const auto& [n, unused] : like) {
+    auto& unit = out[n];
+    const auto count = std::min(kUnit, data_.size() - n * kUnit);
+    std::copy_n(data_.begin() + static_cast<std::ptrdiff_t>(n * kUnit), count, unit.bytes.begin());
+    unit.changed = changed_[n];
+  }
+  return out;
 }
 
 void EditSource::write(const Source& view, std::uint64_t offset, std::span<const std::uint8_t> bytes) {
@@ -99,8 +115,12 @@ void EditSource::write(const Source& view, std::uint64_t offset, std::span<const
     if (offset + count > view.size() || at + count > data_.size()) {
       throw std::runtime_error("it would go past the end of the disk");
     }
+    const auto unit = static_cast<std::size_t>(at / kUnit);
+    if (journal_ != nullptr && !journal_->contains(unit)) {
+      journal_->merge(now(Units{{unit, Unit{}}}));
+    }
     std::ranges::copy(bytes.first(count), data_.begin() + static_cast<std::ptrdiff_t>(at));
-    changed_[static_cast<std::size_t>(at / kUnit)] = true;
+    changed_[unit] = true;
     offset += count;
     bytes = bytes.subspan(count);
   }
@@ -122,7 +142,8 @@ ImageEdit::ImageEdit(const Medium& medium) {
   }
   original_ =
       Medium{medium.name, medium.size,   medium.matches,      medium.layout,         medium.data, medium.sectors,
-             {},          medium.inside, medium.sector_bytes, medium.cylinder_bytes, {},          {},             {}};
+             {},          medium.inside, medium.sector_bytes, medium.cylinder_bytes, {},          {},
+             {}};
   Bytes all(static_cast<std::size_t>(medium.sectors->size()));
   if (!medium.sectors->read(0, all)) {
     throw std::runtime_error("parts of it can't be read, so it can't be changed safely");
@@ -156,25 +177,89 @@ void ImageEdit::look(const FilingSystem& files, const FileEntry* folder, const s
         look(files, &e, path + e.name + "/", depth + 1, out);
       }
     } else {
-      out.emplace(path + e.name, Known{files.read(e).bytes});
+      out.emplace(path + e.name, Known{std::make_shared<const Bytes>(files.read(e).bytes)});
     }
   }
 }
 
+// One change, all of it or nothing. Within a step it is part of that; by itself it is a step of its own.
 template <typename F>
-void ImageEdit::change(F&& apply) {
-  const auto before = disk_->copy();
+void ImageEdit::change(std::string name, F&& apply) {
+  EditSource::Units before;
+  auto* const outer = disk_->keep(&before);
   auto expected = expected_;
   try {
     apply();
     medium_ = reopen(original_, disk_);
-    changed_ = true;
   } catch (...) {
-    disk_ = before;
+    disk_->keep(outer);
+    disk_->restore(before);
     expected_ = std::move(expected);
     medium_ = reopen(original_, disk_);
     throw;
   }
+  disk_->keep(outer);
+  if (outer != nullptr) {
+    outer->merge(before); // what the step had before is the older
+    return;
+  }
+  if (before.empty()) {
+    return; // nothing came of it, so there is nothing to undo
+  }
+  auto after = disk_->now(before);
+  steps_.resize(at_);
+  states_.resize(at_ + 1);
+  steps_.push_back({std::move(name), std::move(before), std::move(after), std::move(expected), expected_});
+  states_.push_back(++last_);
+  done_ = last_;
+  ++at_;
+}
+
+void ImageEdit::step(std::string name, const std::function<void()>& work) { change(std::move(name), work); }
+
+void ImageEdit::trial(const std::function<void()>& work) {
+  EditSource::Units before;
+  auto* const outer = disk_->keep(&before);
+  auto expected = expected_;
+  const auto back = [&] {
+    disk_->keep(outer);
+    disk_->restore(before);
+    expected_ = std::move(expected);
+    medium_ = reopen(original_, disk_);
+  };
+  try {
+    work();
+  } catch (...) {
+    back();
+    throw;
+  }
+  back();
+}
+
+std::string ImageEdit::undo_name() const { return at_ > 0 ? steps_[at_ - 1].name : std::string{}; }
+
+std::string ImageEdit::redo_name() const { return at_ < steps_.size() ? steps_[at_].name : std::string{}; }
+
+void ImageEdit::undo() {
+  if (at_ == 0) {
+    return;
+  }
+  --at_;
+  disk_->restore(steps_[at_].before);
+  expected_ = steps_[at_].files_before;
+  done_ = states_[at_];
+  medium_ = reopen(original_, disk_);
+}
+
+void ImageEdit::redo() {
+  if (at_ == steps_.size()) {
+    return;
+  }
+  disk_->restore(steps_[at_].after);
+  expected_ = steps_[at_].files_after;
+  ++at_;
+  done_ = states_[at_];
+  medium_ = reopen(original_, disk_);
 }
 
 namespace {
@@ -237,21 +322,21 @@ Found file_at(const FilingSystem& files, std::string_view path) {
 
 std::string ImageEdit::add(std::size_t volume, std::string_view folder, const NewFile& file) {
   std::string name;
-  change([&] {
+  change("Add " + file.name, [&] {
     const auto& fs = files(volume);
     if (!expected_.contains(volume)) {
       look(fs, nullptr, "", 0, expected_[volume]);
     }
     const auto [in, path] = folder_at(fs, folder);
     name = fs.add(*disk_, in ? &*in : nullptr, file);
-    expected_[volume].emplace(path + name, Known{file.bytes, true});
+    expected_[volume].emplace(path + name, Known{std::make_shared<const Bytes>(file.bytes), true});
   });
   return name;
 }
 
 std::string ImageEdit::make_folder(std::size_t volume, std::string_view folder, std::string_view wanted) {
   std::string name;
-  change([&] {
+  change("New folder " + std::string(wanted), [&] {
     const auto& fs = files(volume);
     if (!expected_.contains(volume)) {
       look(fs, nullptr, "", 0, expected_[volume]);
@@ -264,7 +349,7 @@ std::string ImageEdit::make_folder(std::size_t volume, std::string_view folder, 
 }
 
 void ImageEdit::remove(std::size_t volume, std::string_view path) {
-  change([&] {
+  change("Delete " + std::string(path), [&] {
     const auto& fs = files(volume);
     auto& expected = expected_[volume];
     if (expected.empty()) {
@@ -283,7 +368,7 @@ void ImageEdit::remove(std::size_t volume, std::string_view path) {
 
 std::string ImageEdit::rename(std::size_t volume, std::string_view path, std::string_view wanted) {
   std::string name;
-  change([&] {
+  change("Rename " + std::string(path), [&] {
     const auto& fs = files(volume);
     auto& expected = expected_[volume];
     if (expected.empty()) {
@@ -305,6 +390,35 @@ std::string ImageEdit::rename(std::size_t volume, std::string_view path, std::st
     expected.merge(moved);
   });
   return name;
+}
+
+void ImageEdit::replace(std::size_t volume, std::string_view path, std::vector<std::uint8_t> bytes) {
+  change("Change " + std::string(path), [&] {
+    const auto found = file_at(files(volume), path);
+    if (found.entry.folder) {
+      throw std::runtime_error("\"" + found.entry.name + "\" is a folder");
+    }
+    const auto folder = found.path.substr(0, found.path.size() - found.entry.name.size());
+    const std::string_view in =
+        folder.empty() ? std::string_view{} : std::string_view(folder).substr(0, folder.size() - 1);
+    remove(volume, found.path);
+    const auto name = add(volume, in, {found.entry.name, std::move(bytes), found.entry.kind, found.entry.date});
+    if (name != found.entry.name) {
+      (void)rename(volume, folder + name, found.entry.name);
+    }
+    // what a file is, without the numbers that go with its length
+    const auto sort = [](const std::string& kind) { return kind.substr(0, kind.find_first_of(" ,&$0123456789")); };
+    if (sort(file_at(files(volume), found.path).entry.kind) != sort(found.entry.kind)) {
+      throw std::runtime_error("a file of the type \"" + found.entry.kind + "\" can't be written again as it was");
+    }
+  });
+}
+
+void ImageEdit::write(std::uint64_t offset, std::span<const std::uint8_t> bytes) {
+  change(std::format("Change bytes at &{:X}", offset), [&] {
+    disk_->write(*disk_, offset, bytes);
+    expected_.clear(); // the files are whatever these make them
+  });
 }
 
 std::vector<std::uint8_t> ImageEdit::put_back() const {
@@ -365,11 +479,18 @@ std::vector<std::uint8_t> ImageEdit::put_back() const {
 }
 
 std::vector<std::uint8_t> ImageEdit::image() const {
-  if (!changed_) {
+  if (at_ == 0) {
     return *original_.data;
   }
   auto out = put_back();
   const auto again = open_medium(out, original_.name);
+  if (again.sectors != nullptr) { // every sector, whoever's it is
+    const auto size = std::min<std::uint64_t>(again.sectors->size(), disk_->size());
+    const auto held = again.sectors->bytes(0, static_cast<std::size_t>(size));
+    if (!std::equal(held.begin(), held.end(), disk_->data().begin())) {
+      throw std::runtime_error("the changed image didn't read back as it should, so it is not to be used");
+    }
+  }
   for (const auto& [volume, expected] : expected_) {
     Files found;
     if (volume < again.volumes.size() && again.volumes[volume].files != nullptr) {
@@ -377,7 +498,10 @@ std::vector<std::uint8_t> ImageEdit::image() const {
     }
     const auto same = [](const Files::value_type& a, const Files::value_type& b) {
       // some machines know a file's length only to its last record or sector
-      const auto &x = a.second.bytes, &y = b.second.bytes;
+      if (a.second.bytes == nullptr || b.second.bytes == nullptr) { // folders
+        return a.first == b.first && a.second.bytes == b.second.bytes;
+      }
+      const auto &x = *a.second.bytes, &y = *b.second.bytes;
       return a.first == b.first && (x == y || (b.second.added && x.size() > y.size() && x.size() < y.size() + 256 &&
                                                std::equal(y.begin(), y.end(), x.begin())));
     };

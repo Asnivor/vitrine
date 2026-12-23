@@ -13,7 +13,6 @@
 #include "frontend/debug/debug_tools.h"
 #include "frontend/drive_sounds.h"
 #include "frontend/emulation_thread.h"
-#include "frontend/file_dialogs.h"
 #include "frontend/host_input_sdl.h"
 #include "frontend/hotkeys.h"
 #include "frontend/key_presser.h"
@@ -42,6 +41,8 @@
 #include "jukebox/rip/sid_ripper.h"
 #include "jukebox/rip/vgm_recorder.h"
 #include "jukebox/track.h"
+#include "mediaui/desk_dialogs.h"
+#include "mediaui/file_dialogs.h"
 
 #include <SDL3/SDL.h>
 
@@ -57,10 +58,6 @@
 #include <string>
 #include <thread>
 #include <vector>
-
-namespace vitrine::media {
-class ImageEdit;
-}
 
 namespace vitrine::frontend {
 
@@ -79,7 +76,8 @@ public:
     double beam = 0;                        // CRT-like motion as if the display made this many refreshes a frame
     std::vector<std::filesystem::path> shelf_folders;  // these folders on the shelf, looked through at once
     std::string find_music;                 // scan this tape, disk or snapshot for music at start
-    std::optional<std::filesystem::path> media_tool;  // open the media tool at start, with this image if one is given
+    bool media_tool = false;                            // open the media tool at start...
+    std::vector<std::filesystem::path> media_tool_files; // ...with these
     std::string media_tool_do;              // and do these there: "row:3,convert,format:1"
     bool show_firmware = false;             // open the launcher's firmware page
     bool firmware_end = false;              // capture the last machine and ROM
@@ -204,22 +202,11 @@ private:
   [[nodiscard]] FilmedPicture& filmed_picture();
   std::shared_ptr<Reshoot> reshoot_;
   // The media tool: looking into images, converting and making them (app_media_tool.cpp).
-  struct MediaWork;
-  [[nodiscard]] MediaWork& media_work();
-  void open_media_tool(const std::filesystem::path& image = {});
-  void list_media_folder(bool from_top);
-  void look_at_media_file(int row);
-  void show_media_tool();
-  void save_media_files(bool all);
-  void media_tool_action(const std::string& action, int index);
-  [[nodiscard]] bool files_can_change();
-  [[nodiscard]] std::string chosen_media_path();
-  void change_media(const std::function<std::string(media::ImageEdit&)>& apply);
+  void open_media_tool(const std::vector<std::filesystem::path>& files = {});
   void update_media_tool();
-  void stop_media_tool();
-  [[nodiscard]] MediaTool::Callbacks media_tool_callbacks();
-  std::shared_ptr<MediaWork> media_work_;
-  Uint64 media_note_due_ = 0;
+  [[nodiscard]] bool media_tool_may_close();
+  std::unique_ptr<host::MediaDesk> media_desk_;
+  bool media_tool_busy_ = false; // it was saving when it was last looked at
   std::unique_ptr<FilmedPicture> filmed_picture_;  // goes after ui_: RmlUi must have stopped
   void keep_session();
   [[nodiscard]] std::string movie_author() const;

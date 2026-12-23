@@ -143,6 +143,13 @@ constexpr const char* kUsage = R"(usage:
                                                puts files on it; also `media delete <file> <path>...`,
                                                `media rename <file> <path> <name>` and `media make-folder <file> <name>`.
                                                The image as it was stays beside it as .bak; --to makes a new image
+  vitrine-cli media copy <file> [path]... --to <image> [--folder F] [--from-part N] [--part N]
+                                               files and folders onto another image, their types and addresses in its
+                                               words; says what it can't hold: --plan stops there, --allow-loss
+                                               copies even so. --blocks: a tape's blocks, by number
+  vitrine-cli media blocks <tape>              a tape's blocks; `media delete-blocks <tape> <n>...`, `move-blocks <tape>
+                                               <n>... <before>`, `fix-blocks`, `pause-block <tape> <n> <ms>` and
+                                               `name-block <tape> <n> <name>` change them (--to: a new file)
   vitrine-cli media create <kind> <new file>   a blank disk or tape, formatted for its machine (--label NAME; --size MB
                                                for a hard disk); without the rest, `media create` lists the kinds
   vitrine-cli tape-to-disk <tape> [out.dsk]    plan a bootable +3 disk from a Spectrum tape (its files, the

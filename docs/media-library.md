@@ -17,6 +17,11 @@ vitrine-cli media convert <file> <new file> [--format F] [--plan] [--allow-loss]
 vitrine-cli media formats
 vitrine-cli media add <file> <files or folders>... [--folder F] [--part N] [--to <new file>]
 vitrine-cli media delete <file> <path>... | rename <file> <path> <name> | make-folder <file> <name>
+vitrine-cli media copy <file> [path]... --to <image> [--folder F] [--from-part N] [--part N] [--plan] [--allow-loss]
+vitrine-cli media copy <tape> <n>... --blocks --to <tape>
+vitrine-cli media blocks <tape>
+vitrine-cli media delete-blocks <tape> <n>... | move-blocks <tape> <n>... <before> | fix-blocks <tape> <n>...
+vitrine-cli media pause-block <tape> <n> <ms> | name-block <tape> <n> <name>       (each with [--to <new file>])
 vitrine-cli media create [<kind> <new file>] [--label NAME] [--size MB]
 ```
 
@@ -34,11 +39,21 @@ vitrine-cli media create [<kind> <new file>] [--label NAME] [--size MB]
   or Atari disk is for files: it has no system on it, and a PC one says so if a computer is started from it.
 - `--json` gives any of them to a script. The exit code is 1 if the file isn't known, or if a file came out damaged.
 - `add`, `delete`, `rename` and `make-folder` change what is on an image: see below.
+- `copy` puts files and folders of one image on another, disk or tape. What the other can't hold is listed, and then nothing
+  is written without `--allow-loss`. A file whose name is there already is left out, and the exit code is 1.
 
 ## In Vitrine
 
 **Media tool** at the foot of the start screen, or in the Machine menu. Open an image there, or drop one on the window.
 
+- **Several at once**: each image opens in a tab of its own, with its own unsaved changes, undo and redo. **Side by side**
+  shows two. Drop any number of files on the window: images are opened, others are put on the disk that is shown. With
+  nothing open, the last twelve files are listed. Closing one with changes that aren't saved asks first, and so does
+  closing Vitrine.
+- **Copying**: pick files (Ctrl for more, Shift for a range) and drag them to the other side, onto a folder there or onto
+  another image's tab; or **Copy to the other side**, or F5. What the other can't hold is said before anything is copied.
+- **A tape's blocks**: **Blocks** shows them instead of its files. They are moved by dragging or with the buttons, deleted,
+  renamed and copied to another tape.
 - **Files**: what the image is and how sure that is, its partitions as tabs, its folders and files. Picking a file shows
   its text, or its bytes. Save one file, or all of them into a folder with the image's name.
 - **Convert**: pick a format and Vitrine converts the disk, reads it back and lists what the format can't hold, before
@@ -47,9 +62,23 @@ vitrine-cli media create [<kind> <new file>] [--label NAME] [--size MB]
   changes** writes them to the image, **Save as a new image** leaves it alone, and **Discard them** goes back.
 - **New blank**: every kind `create` has.
 
+| Key | |
+|---|---|
+| Ctrl+O, Ctrl+N, Ctrl+W | open, new blank, close this one |
+| Ctrl+S, Ctrl+Shift+S | save the changes, save as a new image |
+| Ctrl+Z, Ctrl+Y | undo, redo |
+| Ctrl+D, Tab | two side by side; the other side |
+| Ctrl+Tab | the next image |
+| arrows, with Shift; Ctrl+A | pick files |
+| Enter, Backspace | into a folder, out of it |
+| F5, F2, F7, Insert, Delete | copy to the other side, rename, new folder, add files, delete |
+| Alt+Up, Alt+Down | move a tape's blocks |
+
 For screenshots, `vitrine --media-tool <image> [--media-tool-do "row:3,convert,format:1"]` opens it with an image and clicks
-through it: `volume:N`, `row:N`, `up`, `files`, `convert`, `format:N`, `create`, `blank:N`, `folder`,
-`rename`, `delete`.
+through it (`--media-tool` can be given several times): `tab:N`, `close_tab:N`, `split`, `volume:N`, `row:N`, `row_add:N`,
+`row_to:N`, `enter:N`, `up`, `blocks`, `file_list`, `copy`, `copy_yes`, `copy_no`, `drag:N`, `drop:N` (from 1; 0 is the pane
+itself), `undo`, `redo`, `files`, `convert`, `format:N`, `create`, `blank:N`, `folder`, `rename`, `type:TEXT`, `name`,
+`delete`, `answer:N`, `key:NAME`. `row@1:2` means the second side.
 
 ## Changing an image
 
@@ -70,6 +99,21 @@ that name already, nothing is done.
 Tried on the machines themselves: files put on new disks load on the C64, CPC, BBC Micro, MSX, Spectrum +3, Pentagon (TR-DOS)
 and Apple II, and AmigaOS 1.3 and 3.0 start from Workbench disks whose startup file was replaced. The +D, ProDOS and
 Atari DOS writers have only been checked by reading back.
+
+## From one machine to another
+
+One table (`media/edit/carry`) says what a file's type and addresses are in another filing system's words, so a copy does the
+same whichever way it is made.
+
+- **Where it loads and starts** goes between Acorn's, Apple's, TR-DOS, +D, SAM, Spectrum and MSX files as their own. The +3 and
+  the CPC get +3DOS's or AMSDOS's heading, which is taken off again for the others. A Commodore's program has its address in
+  its first two bytes.
+- **A BASIC program** keeps its type and its starting line between disks of the same machine. On another machine's it is only
+  bytes, and the tool says so.
+- **Dates** are kept by FAT, AmigaDOS and ProDOS. **Folders** go where there are folders; elsewhere what is in them goes in with
+  the rest.
+- **On a tape** a file gets the header and blocks the machine's ROM saves: TAP, TZX, PZX, UEF, an MSX's CAS and MZF.
+- **Blocks** go from one Spectrum tape format to another. One with its own speed becomes the ROM's on a TAP, which is said.
 
 ## How it works
 

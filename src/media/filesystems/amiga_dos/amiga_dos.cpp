@@ -164,6 +164,7 @@ public:
     return data;
   }
 
+  [[nodiscard]] bool has_folders() const override { return true; }
   [[nodiscard]] bool can_change() const override { return type_ < 4 && free_bytes().has_value(); }
 
   std::string add(EditSource& disk, const FileEntry* folder, const NewFile& file) const override {

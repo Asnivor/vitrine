@@ -20,8 +20,14 @@ add_library(vitrine_media STATIC
   convert/tape_convert.cpp
   convert/tape_convert.h
   create/blank.cpp
+  edit/carry.cpp
+  edit/carry.h
   edit/edit.cpp
   edit/edit.h
+  edit/tape_edit.cpp
+  edit/tape_edit.h
+  edit/transfer.cpp
+  edit/transfer.h
   filesystems/acorn_dfs/acorn_dfs.cpp
   filesystems/adfs/adfs.cpp
   filesystems/amiga_dos/amiga_dos.cpp

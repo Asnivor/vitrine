@@ -1054,7 +1054,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
   s.cartridge = std::make_unique<CartridgePanel>(s.context, ui_dir, s.callbacks.cartridge);
   s.tape_disk = std::make_unique<TapeDiskTool>(s.context, ui_dir, s.callbacks.tape_disk);
   s.reshoot = std::make_unique<ReshootTool>(s.context, ui_dir, s.callbacks.reshoot);
-  s.media_tool = std::make_unique<MediaTool>(s.context, ui_dir, s.callbacks.media_tool);
+  s.media_tool = std::make_unique<MediaTool>(s.context, ui_dir, *s.callbacks.media_desk, MediaTool::Place::Over);
   s.timeline = std::make_unique<TimelineStrip>(s.context, ui_dir, s.callbacks.timeline);
   s.music = std::make_unique<MusicBrowser>(s.context, ui_dir, s.callbacks.music);
   s.now_playing = std::make_unique<NowPlaying>(s.context, ui_dir, s.callbacks.now_playing);

@@ -5,106 +5,131 @@
   <title>Media tool</title>
   <link type="text/rcss" href="theme.rcss"/>
 </head>
-<!-- The media tool (frontend/media_tool), opened from the start screen's foot and the Machine menu: what an image is, the
-     files on it, the image in another format, and blank media. -->
+<!-- The media tool (mediaui/media_tool), opened from Vitrine's start screen and Machine menu, and the whole of
+     vitrine-media: what disks, tapes and hard disks are, the files on them, copying those between two, an image in another
+     format, and blank media. -->
 <body id="mediatool" data-model="mediatool">
   <div class="td-backdrop" data-event-click="close()"/>
-  <div class="td-window mt-window">
+  <div class="mt-window" data-class-split="split">
     <div class="tape-top">
       <div class="tape-head">
         <div class="tape-kicker">Media tool</div>
-        <div class="tape-name" data-if="page != 'create' &amp;&amp; title != ''">{{ title }}</div>
-        <div class="tape-name" data-if="page != 'create' &amp;&amp; title == ''">Look inside a disk, tape, cartridge, snapshot or archive</div>
         <div class="tape-name" data-if="page == 'create'">Make a blank disk or tape</div>
-        <div class="td-note" data-if="page != 'create' &amp;&amp; what != ''">{{ what }}</div>
+        <div class="tape-name" data-if="page == 'convert'">Convert it to another format</div>
+        <div class="tape-name" data-if="page == 'files' &amp;&amp; tabs.size == 0">Look inside a disk, tape, cartridge, snapshot or archive</div>
       </div>
-      <div class="button small secondary" data-if="!busy" data-event-click="act('open')">Open an image…</div>
-      <div class="button small secondary" data-if="page != 'create' &amp;&amp; !busy" data-event-click="act('create')">New blank…</div>
-      <div class="tape-close" data-event-click="close()">×</div>
+      <div class="button small secondary" data-if="!busy" data-event-click="act('open')">Open…</div>
+      <div class="button small secondary" data-if="!busy" data-event-click="act('create')">New blank…</div>
+      <div class="button small secondary" data-if="!busy &amp;&amp; tabs.size > 0 &amp;&amp; page == 'files'" data-class-on="split" data-event-click="act('split')">Side by side</div>
+      <div class="tape-close" data-if="!alone" data-event-click="close()">×</div>
     </div>
 
-    <div class="mt-main" data-if="page == 'files'">
-      <div class="mt-empty" data-if="title == ''">
-        Open an image, or drop one here. The file itself changes only when you save changes to it.
+    <div class="mt-open" data-if="tabs.size > 0 &amp;&amp; page == 'files'">
+      <div class="mt-file-tab" data-for="t : tabs" data-class-selected="t.selected" data-class-other="t.other" data-event-click="act('tab', t.index)" data-event-dragdrop="act('drop_tab', t.index)"
+           data-event-dragover="over(true)" data-event-dragout="over(false)">
+        <span class="mt-dot" data-if="t.changed">•</span>{{ t.label }}<span class="mt-file-close" data-event-click="act('close_tab', t.index)">×</span>
       </div>
-      <div class="mt-tabs" data-if="volumes.size > 1">
-        <div class="mt-tab" data-for="v : volumes" data-class-selected="v.selected" data-event-click="act('volume', v.index)">{{ v.label }}<span class="mt-tab-note">{{ v.note }}</span></div>
+    </div>
+
+    <div class="mt-main" data-if="page == 'files' &amp;&amp; tabs.size == 0">
+      <div class="mt-empty">Open images, or drop them here. A file itself changes only when you save changes to it.</div>
+      <div class="mt-recent" data-if="recent.size > 0">
+        <div class="mt-recent-title">Opened before</div>
+        <div class="mt-row" data-for="r : recent" data-event-click="act('recent', r.index)">
+          <div class="mt-name">{{ r.label }}</div>
+          <div class="mt-about">{{ r.note }}</div>
+        </div>
       </div>
-      <div class="mt-facts" data-if="facts != ''">{{ facts }}</div>
-      <div class="mt-problem" data-if="problem != ''">{{ problem }}</div>
-      <div class="mt-body" data-if="files.size > 0 || folder != '' || can_change">
+    </div>
+
+    <div class="mt-body" data-if="page == 'files' &amp;&amp; tabs.size > 0">
+      <div class="mt-pane" data-for="p : panes" data-class-active="p.active" data-event-mousedown="act('pane', 0, p.index)"
+           data-event-dragdrop="act('drop', 0, p.index)">
+        <div class="mt-pane-title" data-if="split">{{ p.title }}</div>
+        <div class="mt-what" data-if="p.what != ''">{{ p.what }}</div>
+        <div class="mt-tabs" data-if="p.volumes.size > 1">
+          <div class="mt-tab" data-for="v : p.volumes" data-class-selected="v.selected" data-event-click="act('volume', v.index, p.index)">{{ v.label }}<span class="mt-tab-note">{{ v.note }}</span></div>
+        </div>
+        <div class="mt-tabs" data-if="p.tape">
+          <div class="mt-tab" data-class-selected="!p.blocks" data-event-click="act('file_list', 0, p.index)">Files</div>
+          <div class="mt-tab" data-class-selected="p.blocks" data-event-click="act('blocks', 0, p.index)">Blocks</div>
+        </div>
+        <div class="mt-facts" data-if="p.facts != '' &amp;&amp; !split">{{ p.facts }}</div>
+        <div class="mt-problem" data-if="p.problem != ''">{{ p.problem }}</div>
         <div class="mt-files">
-          <div class="mt-row mt-up" data-if="folder != ''" data-event-click="act('up')">
-            <div class="mt-name">‹  {{ folder }}</div>
+          <div class="mt-row mt-up" data-if="p.folder != ''" data-event-click="act('up', 0, p.index)">
+            <div class="mt-name">‹  {{ p.folder }}</div>
           </div>
-          <div class="mt-nothing mt-none" data-if="files.size == 0">Nothing here yet.</div>
-          <div class="mt-row" data-for="f : files" data-class-selected="f.selected" data-class-folder="f.folder"
-               data-event-click="act('row', f.index)">
+          <div class="mt-nothing mt-none" data-if="p.rows.size == 0 &amp;&amp; p.can_change">Nothing here yet.</div>
+          <div class="mt-row mt-item" data-for="f : p.rows" data-class-selected="f.selected" data-class-cursor="f.cursor"
+               data-class-folder="f.folder" data-class-wrong="f.wrong" data-event-click="pick(f.index, p.index)"
+               data-event-dblclick="act('enter', f.index, p.index)" data-event-dragstart="act('drag', f.index, p.index)"
+               data-event-dragdrop="act('drop', f.index + 1, p.index)"
+               data-event-dragover="over(true)" data-event-dragout="over(false)">
             <div class="mt-name">{{ f.name }}</div>
             <div class="mt-about">{{ f.about }}</div>
+            <div class="mt-date" data-if="f.date != '' &amp;&amp; !split">{{ f.date }}</div>
             <div class="mt-size">{{ f.size }}</div>
           </div>
-        </div>
-        <div class="mt-look">
-          <div class="mt-look-name" data-if="selected != ''">{{ selected }}</div>
-          <div class="td-note" data-if="selected != ''">{{ selected_about }}</div>
-          <div class="mt-field" data-if="naming != ''">
-            <div class="mt-field-name" data-if="naming == 'folder'">The new folder's name</div>
-            <div class="mt-field-name" data-if="naming == 'file'">Its new name</div>
-            <input type="text" class="mt-label" maxlength="60" data-value="label"/>
-            <div class="mt-field-buttons">
-              <div class="button small" data-event-click="act('name')">OK</div>
-              <div class="button small secondary" data-event-click="act('no_name')">Cancel</div>
-            </div>
+          <div class="mt-row mt-up" data-if="p.more > 0" data-event-click="act('more', 0, p.index)">
+            <div class="mt-name">Show more: {{ p.more }} aren't listed</div>
           </div>
-          <div class="mt-nothing" data-if="selected == '' &amp;&amp; naming == ''">Pick a file to look at it.</div>
-          <div class="mt-preview" data-if="preview.size > 0"><div class="mt-line" data-for="line : preview">{{ line }}</div></div>
         </div>
+        <div class="mt-status">{{ p.status }}</div>
+      </div>
+      <div class="mt-look" data-if="!split">
+        <div class="mt-look-name" data-if="selected != ''">{{ selected }}</div>
+        <div class="td-note" data-if="selected != ''">{{ selected_about }}</div>
+        <div class="mt-nothing" data-if="selected == '' &amp;&amp; any_rows">Pick a file to look at it. Double-click a folder to open it.</div>
+        <div class="mt-preview" data-if="preview.size > 0"><div class="mt-line" data-for="line : preview">{{ line }}</div></div>
       </div>
     </div>
 
-    <div class="mt-changes" data-if="page == 'files' &amp;&amp; can_change &amp;&amp; !busy">
-      <div class="button small secondary" data-event-click="act('add')">Add files…</div>
-      <div class="button small secondary" data-event-click="act('folder')">New folder…</div>
-      <div class="button small secondary" data-if="selected != '' || folder != ''" data-event-click="act('rename')">Rename…</div>
-      <div class="button small secondary" data-if="selected != '' || folder != ''" data-event-click="act('delete')">Delete</div>
+    <div class="mt-changes" data-if="page == 'files' &amp;&amp; tabs.size > 0 &amp;&amp; !busy">
+      <div class="button small" data-if="split &amp;&amp; picked > 0" data-event-click="act('copy')">Copy to the other side</div>
+      <div class="button small secondary" data-if="can_change" data-event-click="act('add')">Add files…</div>
+      <div class="button small secondary" data-if="can_change &amp;&amp; folders" data-event-click="act('folder')">New folder…</div>
+      <div class="button small secondary" data-if="can_change &amp;&amp; picked == 1 &amp;&amp; (blocks || !tape)" data-event-click="act('rename')">Rename…</div>
+      <div class="button small secondary" data-if="can_change &amp;&amp; picked > 0 &amp;&amp; (blocks || !tape)" data-event-click="act('delete')">Delete</div>
+      <div class="button small secondary" data-if="blocks &amp;&amp; picked > 0" data-event-click="act('earlier')">Move up</div>
+      <div class="button small secondary" data-if="blocks &amp;&amp; picked > 0" data-event-click="act('later')">Move down</div>
+      <div class="button small secondary" data-if="undo != ''" data-event-click="act('undo')">Undo</div>
+      <div class="button small secondary" data-if="redo != ''" data-event-click="act('redo')">Redo</div>
+      <div class="mt-chosen" data-if="split &amp;&amp; selected != ''">{{ selected }}  ·  {{ selected_about }}</div>
     </div>
 
-    <div class="mt-main" data-if="page == 'convert'">
-      <div class="mt-body">
+    <div class="mt-body" data-if="page == 'convert'">
+      <div class="mt-pane active">
         <div class="mt-files">
           <div class="mt-row mt-choice" data-for="f : formats" data-class-selected="f.selected" data-event-click="act('format', f.index)">
             <div class="mt-name">{{ f.label }}</div>
             <div class="mt-choice-note">{{ f.note }}</div>
           </div>
         </div>
-        <div class="mt-look">
-          <div class="mt-nothing" data-if="selected == ''">Pick a format. Vitrine converts the disk, reads it back and says here what that format can't hold.</div>
-          <div class="mt-look-name" data-if="selected != ''">{{ selected }}</div>
-          <div class="mt-good" data-if="selected != '' &amp;&amp; losses.size == 0">It holds everything on this disk.</div>
-          <div class="mt-problem" data-if="losses.size > 0">It can't hold:</div>
-          <div class="mt-loss" data-for="l : losses">{{ l }}</div>
-        </div>
+      </div>
+      <div class="mt-look">
+        <div class="mt-nothing" data-if="!converted">Pick a format. Vitrine converts the disk, reads it back and says here what that format can't hold.</div>
+        <div class="mt-good" data-if="converted &amp;&amp; losses.size == 0">It holds everything on this disk.</div>
+        <div class="mt-problem" data-if="losses.size > 0">It can't hold:</div>
+        <div class="mt-loss" data-for="l : losses">{{ l }}</div>
       </div>
     </div>
 
-    <div class="mt-main" data-if="page == 'create'">
-      <div class="mt-body">
+    <div class="mt-body" data-if="page == 'create'">
+      <div class="mt-pane active">
         <div class="mt-files mt-blanks">
           <div class="mt-row mt-choice" data-for="b : blanks" data-class-selected="b.selected" data-event-click="act('blank', b.index)">
             <div class="mt-name">{{ b.label }}</div>
             <div class="mt-choice-note">{{ b.note }}</div>
           </div>
         </div>
-        <div class="mt-look">
-          <div class="mt-look-name" data-if="selected != ''">{{ selected }}</div>
-          <div class="td-note" data-if="selected != ''">{{ selected_about }}</div>
-          <div class="mt-field" data-if="labelled">
-            <div class="mt-field-name">The disk's name</div>
-            <input type="text" class="mt-label" maxlength="30" data-value="label"/>
-          </div>
-          <div class="mt-nothing" data-if="selected == ''">Pick a kind of disk or tape. A disk comes formatted, as its machine does it.</div>
+      </div>
+      <div class="mt-look">
+        <div class="mt-field" data-if="labelled">
+          <div class="mt-field-name">The disk's name</div>
+          <input type="text" class="mt-label" maxlength="30" data-value="label"/>
         </div>
+        <div class="mt-nothing">Pick a kind of disk or tape. A disk comes formatted, as its machine does it.</div>
       </div>
     </div>
 
@@ -113,15 +138,47 @@
       <div class="button" data-if="page == 'files' &amp;&amp; changed &amp;&amp; !busy" data-event-click="act('save_changes')">Save changes</div>
       <div class="button secondary" data-if="page == 'files' &amp;&amp; changed &amp;&amp; !busy" data-event-click="act('save_copy')">Save as a new image…</div>
       <div class="button secondary" data-if="page == 'files' &amp;&amp; changed &amp;&amp; !busy" data-event-click="act('discard')">Discard them</div>
-      <div class="button" data-if="page == 'files' &amp;&amp; selected != '' &amp;&amp; !busy &amp;&amp; !changed" data-event-click="act('save_file')">Save this file…</div>
-      <div class="button secondary" data-if="page == 'files' &amp;&amp; files.size > 0 &amp;&amp; !busy &amp;&amp; !changed" data-event-click="act('save_all')">Save all of them…</div>
+      <div class="button" data-if="page == 'files' &amp;&amp; picked > 0 &amp;&amp; !blocks &amp;&amp; !busy &amp;&amp; !changed" data-event-click="act('save_file')">Save what is picked…</div>
+      <div class="button secondary" data-if="page == 'files' &amp;&amp; any_rows &amp;&amp; !blocks &amp;&amp; !busy &amp;&amp; !changed" data-event-click="act('save_all')">Save all of them…</div>
       <div class="button secondary" data-if="page == 'files' &amp;&amp; can_convert &amp;&amp; !busy &amp;&amp; !changed" data-event-click="act('convert')">Convert…</div>
       <div class="button" data-if="page == 'convert' &amp;&amp; converted &amp;&amp; losses.size == 0" data-event-click="act('save_converted')">Save as this…</div>
       <div class="button secondary" data-if="page == 'convert' &amp;&amp; converted &amp;&amp; losses.size > 0" data-event-click="act('save_converted')">Save it even so…</div>
-      <div class="button" data-if="page == 'create' &amp;&amp; selected != ''" data-event-click="act('save_blank')">Make it…</div>
+      <div class="button" data-if="page == 'create'" data-event-click="act('save_blank')">Make it…</div>
       <div class="button secondary" data-if="page != 'files'" data-event-click="act('files')">Back</div>
       <div class="button secondary" data-if="busy" data-event-click="act('stop')">Stop</div>
-      <div class="button secondary" data-event-click="close()">Close</div>
+      <div class="button secondary" data-if="!alone" data-event-click="close()">Close</div>
+    </div>
+  </div>
+
+  <div class="mt-over" data-if="naming != '' || copy_title != '' || question != ''">
+    <div class="mt-card" data-if="naming != ''">
+      <div class="mt-card-title" data-if="naming == 'folder'">The new folder's name</div>
+      <div class="mt-card-title" data-if="naming != 'folder'">Its new name</div>
+      <input id="name-field" type="text" class="mt-label" maxlength="60" data-value="label"/>
+      <div class="td-actions">
+        <div class="button" data-event-click="act('name')">OK</div>
+        <div class="button secondary" data-event-click="act('no_name')">Cancel</div>
+      </div>
+    </div>
+    <div class="mt-card mt-card-wide" data-if="copy_title != '' &amp;&amp; question == ''">
+      <div class="mt-card-title">{{ copy_title }}</div>
+      <div class="mt-copy">
+        <div class="mt-copy-row" data-for="c : copy" data-class-refused="c.refused">
+          <div class="mt-copy-name">{{ c.name }}</div>
+          <div class="mt-copy-as">{{ c.becomes }}</div>
+          <div class="mt-copy-lost">{{ c.lost }}</div>
+        </div>
+      </div>
+      <div class="td-actions">
+        <div class="button" data-if="can_copy" data-event-click="act('copy_yes')">Copy them even so</div>
+        <div class="button secondary" data-event-click="act('copy_no')">Don't copy</div>
+      </div>
+    </div>
+    <div class="mt-card" data-if="question != ''">
+      <div class="mt-card-title">{{ question }}</div>
+      <div class="mt-answers">
+        <div class="button" data-for="a : answers" data-class-secondary="!a.selected" data-event-click="act('answer', a.index)">{{ a.label }}</div>
+      </div>
     </div>
   </div>
 </body>

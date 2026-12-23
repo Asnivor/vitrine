@@ -3017,7 +3017,26 @@ timelinepicture { display: block; }
 
 /* ---- the media tool (mediatool.rml) ---------------------------------------------------------------- */
 
-.mt-window { width: 960dp; max-width: 94%; margin-left: -480dp; top: 40dp; margin-top: 0; max-height: 92%; }
+.mt-window {
+  position: absolute; left: 3%; right: 3%; top: 4%; bottom: 4%; box-sizing: border-box; padding: 16dp 18dp 14dp 18dp;
+  display: flex; flex-direction: column; border-radius: 12dp; background-color: #121620; border: 1dp #283044;
+}
+/* a window of its own: vitrine-media */
+body.alone .td-backdrop { display: none; }
+body.alone .mt-window { left: 0; right: 0; top: 0; bottom: 0; border-radius: 0; border-width: 0; }
+.mt-window > div { flex: 0 0 auto; }
+.mt-window .tape-top .button.on { background-color: #2c4273; }
+.mt-open { display: flex; flex-wrap: wrap; margin-top: 10dp; border-bottom: 1dp #232a3a; }
+.mt-file-tab { padding: 6dp 6dp 6dp 12dp; margin-right: 4dp; border-radius: 6dp 6dp 0 0; font-size: 13dp; color: #9aa3b5; background-color: #171c28; cursor: pointer; }
+.mt-file-tab:hover { background-color: #1f2636; }
+.mt-file-tab.other { color: #dfe5ef; background-color: #1f2636; }
+.mt-file-tab.selected { color: #ffffff; background-color: #2c4273; }
+.mt-file-tab.drop { background-color: #3d5a9c; }
+.mt-dot { color: #ffc56b; margin-right: 5dp; }
+.mt-file-close { margin-left: 8dp; padding: 0 5dp; border-radius: 4dp; color: #8b95a7; }
+.mt-file-close:hover { color: #ffffff; background-color: #3a4560; }
+.mt-recent { max-width: 760dp; margin: 0 auto; }
+.mt-recent-title { padding: 0 10dp 6dp 10dp; font-size: 12dp; font-weight: 600; color: #9aa3b5; }
 .mt-window .tape-top .button { margin-right: 8dp; }
 .mt-main { margin-top: 12dp; }
 .mt-empty { padding: 60dp 0; text-align: center; font-size: 14dp; color: #9aa3b5; }
@@ -3030,20 +3049,35 @@ timelinepicture { display: block; }
 .mt-problem { margin: 4dp 0 8dp 0; font-size: 13dp; color: #ffc56b; }
 .mt-good { margin-top: 8dp; font-size: 13dp; color: #5fdf7f; }
 .mt-loss { margin: 0 0 6dp 10dp; font-size: 12dp; color: #dfe5ef; }
-.mt-body { display: flex; }
-.mt-files { flex: 0 0 440dp; width: 440dp; height: 400dp; overflow-y: auto; border: 1dp #232a3a; border-radius: 6dp; background-color: #0d1017; }
+.mt-window > .mt-body { display: flex; flex: 1 1 0; min-height: 0; margin-top: 10dp; }
+.mt-pane { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; }
+.mt-window.split .mt-pane { margin-right: 12dp; }
+.mt-pane > div { flex: 0 0 auto; }
+.mt-pane-title { font-size: 14dp; font-weight: 600; color: #8b95a7; white-space: nowrap; overflow: hidden; }
+.mt-pane.active .mt-pane-title { color: #ffffff; }
+.mt-what { margin: 2dp 0 8dp 0; font-size: 12dp; color: #9aa3b5; }
+.mt-status { margin-top: 5dp; font-size: 11dp; color: #8b95a7; }
+.mt-pane > .mt-files { flex: 1 1 0; min-height: 0; overflow-y: auto; border: 1dp #232a3a; border-radius: 6dp; background-color: #0d1017; }
 .mt-row { display: flex; align-items: center; padding: 4dp 10dp; font-size: 13dp; color: #dfe5ef; cursor: pointer; }
 .mt-row:hover { background-color: #1a2030; }
 .mt-row.selected { background-color: #22335a; }
+.mt-window.split .mt-row.selected { background-color: #1c2438; }
+.mt-window.split .mt-pane.active .mt-row.selected { background-color: #22335a; }
+.mt-window.split .mt-pane.active .mt-files { border-color: #39527f; }
+.mt-item { drag: clone; border: 1dp transparent; padding: 3dp 9dp; }
+.mt-item.cursor { border-color: #5b8cff; }
+.mt-item.drop { background-color: #2c4273; }
+.mt-row.wrong .mt-name { color: #ff8a7a; }
 .mt-row.folder .mt-name { color: #8fb0ff; }
 .mt-name { flex: 1; white-space: nowrap; overflow: hidden; }
 .mt-up { color: #8fb0ff; border-bottom: 1dp #232a3a; }
 .mt-about { margin-left: 10dp; font-size: 11dp; color: #8b95a7; white-space: nowrap; }
+.mt-date { margin-left: 10dp; font-size: 11dp; color: #8b95a7; white-space: nowrap; }
 .mt-size { width: 76dp; flex: 0 0 76dp; text-align: right; font-size: 12dp; color: #a3adbf; }
 .mt-choice .mt-name { flex: 0 0 190dp; width: 190dp; }
 .mt-blanks .mt-choice .mt-name { flex: 0 0 210dp; width: 210dp; }
 .mt-choice-note { flex: 1; font-size: 11dp; color: #8b95a7; }
-.mt-look { flex: 1; height: 400dp; overflow-y: auto; margin-left: 14dp; }
+.mt-look { flex: 1 1 0; min-width: 0; overflow-y: auto; margin-left: 14dp; }
 .mt-look-name { font-size: 14dp; font-weight: 600; color: #e8ecf3; word-break: break-word; }
 .mt-nothing { margin-top: 6dp; font-size: 13dp; color: #8b95a7; }
 .mt-preview { margin-top: 10dp; padding: 8dp; border-radius: 4dp; background-color: #0b0e14; border: 1dp #232a3a; }
@@ -3054,7 +3088,21 @@ timelinepicture { display: block; }
 .mt-label:focus { border-color: #5b8cff; }
 .mt-field-buttons { display: flex; margin-top: 8dp; }
 .mt-field-buttons .button { margin-right: 8dp; }
-.mt-changes { display: flex; margin-top: 8dp; }
+.mt-changes { display: flex; align-items: center; margin-top: 8dp; }
+.mt-chosen { flex: 1; margin-left: 6dp; font-size: 12dp; color: #9aa3b5; white-space: nowrap; overflow: hidden; }
+.mt-over { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: #05070bb0; }
+.mt-card { width: 440dp; margin: 150dp auto 0 auto; padding: 18dp 20dp 16dp 20dp; border-radius: 12dp; background-color: #171d2a; border: 1dp #39445a; }
+.mt-card-wide { width: 760dp; margin-top: 70dp; }
+.mt-card-title { margin-bottom: 12dp; font-size: 15dp; font-weight: 600; color: #ffffff; }
+.mt-card .mt-label { width: 100%; box-sizing: border-box; }
+.mt-answers { display: flex; flex-wrap: wrap; }
+.mt-answers .button { margin: 0 8dp 6dp 0; font-size: 13dp; }
+.mt-copy { max-height: 340dp; overflow-y: auto; border: 1dp #232a3a; border-radius: 6dp; background-color: #0d1017; }
+.mt-copy-row { display: flex; padding: 5dp 10dp; font-size: 12dp; color: #dfe5ef; }
+.mt-copy-name { flex: 0 0 210dp; width: 210dp; word-break: break-word; }
+.mt-copy-as { flex: 0 0 150dp; width: 150dp; color: #8fb0ff; word-break: break-word; }
+.mt-copy-lost { flex: 1; color: #ffc56b; }
+.mt-copy-row.refused .mt-copy-lost { color: #ff8a7a; }
 .mt-changes .button { margin-right: 8dp; }
 .mt-none { padding: 6dp 10dp; }
 .mt-note { margin-top: 10dp; font-size: 12dp; color: #c9d1e0; word-break: break-word; }

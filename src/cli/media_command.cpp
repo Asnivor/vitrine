@@ -3,6 +3,8 @@
 
 #include "cli/media_command.h"
 
+#include "cli/media_edit_command.h"
+
 #include "host/media/image_tool.h"
 #include "media/convert/convert.h"
 #include "media/create/blank.h"
@@ -37,12 +39,18 @@ namespace fs = std::filesystem;
 
 struct Options {
   std::string action, file, path, to;
-  int part = 0; // from 1; 0: all
+  int part = 0, from_part = 0; // from 1; 0: all
   std::string format, label, folder;
   std::vector<std::string> more; // what follows the path
   int megabytes = 20;
-  bool json = false, all = false, allow_loss = false, plan = false;
+  bool json = false, all = false, allow_loss = false, plan = false, blocks = false;
 };
+
+// The actions that take any number of names or blocks (media_edit_command.h).
+bool is_edit(const std::string& action) {
+  return action == "copy" || action == "blocks" || action == "delete-blocks" || action == "move-blocks" ||
+         action == "fix-blocks" || action == "pause-block" || action == "name-block";
+}
 
 Options parse(std::span<const std::string> args) {
   Options o;
@@ -56,11 +64,14 @@ Options parse(std::span<const std::string> args) {
     };
     if (a == "--to") {
       o.to = value();
-    } else if (a == "--part") {
+    } else if (a == "--blocks") {
+      o.blocks = true;
+    } else if (a == "--part" || a == "--from-part") {
       const auto& v = value();
-      o.part = v.size() < 4 && !v.empty() && v.find_first_not_of("0123456789") == std::string::npos ? std::stoi(v) : 0;
-      if (o.part == 0) {
-        throw std::invalid_argument("--part expects a partition's number, from 1");
+      auto& part = a == "--part" ? o.part : o.from_part;
+      part = v.size() < 4 && !v.empty() && v.find_first_not_of("0123456789") == std::string::npos ? std::stoi(v) : 0;
+      if (part == 0) {
+        throw std::invalid_argument(a + " expects a partition's number, from 1");
       }
     } else if (a == "--format") {
       o.format = value();
@@ -92,7 +103,7 @@ Options parse(std::span<const std::string> args) {
       o.more.push_back(a);
     }
   }
-  if (!o.more.empty() && o.action != "add" && o.action != "delete" && (o.action != "rename" || o.more.size() > 1)) {
+  if (!o.more.empty() && o.action != "add" && o.action != "delete" && !is_edit(o.action) && (o.action != "rename" || o.more.size() > 1)) {
     throw std::invalid_argument("too many arguments");
   }
   if (o.file.empty() && o.action != "formats" && o.action != "create") {
@@ -532,11 +543,29 @@ int media_command(std::span<const std::string> args) {
   if (o.action == "create") {
     return create(o);
   }
+  if (is_edit(o.action)) {
+    MediaEditOptions edit;
+    edit.file = o.file;
+    edit.which = o.more;
+    if (!o.path.empty()) {
+      edit.which.insert(edit.which.begin(), o.path);
+    }
+    edit.to = o.to;
+    edit.folder = o.folder;
+    edit.from_part = o.from_part;
+    edit.part = o.part;
+    edit.blocks = o.blocks;
+    edit.plan = o.plan;
+    edit.allow_loss = o.allow_loss;
+    edit.json = o.json;
+    return o.action == "copy" ? copy_media(edit) : tape_blocks(o.action, edit);
+  }
   const bool changes = o.action == "add" || o.action == "delete" || o.action == "rename" || o.action == "make-folder";
   if (!changes && o.action != "identify" && o.action != "list" && o.action != "extract" && o.action != "convert") {
     throw std::invalid_argument(
-        "media can identify, list, extract, convert, create, add, delete, rename and make-folder, not '" + o.action +
-        "'");
+        "media can identify, list, extract, convert, create, add, delete, rename, make-folder, copy, blocks, delete-blocks, "
+        "move-blocks, fix-blocks, pause-block and name-block, not '" +
+        o.action + "'");
   }
   const auto m = host::open_image(to_path(o.file));
   if (o.action == "convert") {

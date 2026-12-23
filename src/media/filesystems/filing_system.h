@@ -66,6 +66,7 @@ public:
   // as it was. After any of them this object is out of date. `folder`: null for the top. The names given back are as
   // the disk now has them.
   [[nodiscard]] virtual bool can_change() const { return false; }
+  [[nodiscard]] virtual bool has_folders() const { return false; } // whether make_folder() can be
   virtual std::string add(EditSource& disk, const FileEntry* folder, const NewFile& file) const;
   virtual std::string make_folder(EditSource& disk, const FileEntry* folder, std::string_view name) const;
   virtual void remove(EditSource& disk, const FileEntry* folder, const FileEntry& file) const;
