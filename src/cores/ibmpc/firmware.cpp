@@ -59,6 +59,16 @@ std::vector<Part> system_roms(Model model, const emu::SettingsValues& settings) 
     return {{0xF0000, "ibmpc.at386-bios"}};
   case Model::kAt486:
     return {{0xF0000, "ibmpc.at486-bios"}};
+  case Model::kPc1640: {
+    const std::string& week = settings.get_string("bios_pc1640");
+    const char* even = week == "8738"   ? "ibmpc.pc1640-bios-8738-even"
+                       : week == "88xx" ? "ibmpc.pc1640-bios-88xx-even"
+                                        : "ibmpc.pc1640-bios-8809-even";
+    const char* odd = week == "8738"   ? "ibmpc.pc1640-bios-8738-odd"
+                      : week == "88xx" ? "ibmpc.pc1640-bios-88xx-odd"
+                                       : "ibmpc.pc1640-bios-8809-odd";
+    return {{0xFC000, even, odd}, {0xC0000, "ibmpc.pc1640-iga-bios"}};
+  }
   case Model::kPc1512:
     if (settings.get_string("bios_pc1512") == "1986") {
       return {{0xFC000, "ibmpc.pc1512-bios-1986-even", "ibmpc.pc1512-bios-1986-odd"}};
@@ -102,6 +112,7 @@ Model model_from(std::string_view name) {
          : name == "1000tl"  ? Model::kTandy1000Tl
          : name == "1000sl2" ? Model::kTandy1000Sl2
          : name == "pc1512"  ? Model::kPc1512
+         : name == "pc1640"  ? Model::kPc1640
          : name == "5170"    ? Model::kAt5170
          : name == "at286"   ? Model::kAt286
          : name == "at386"   ? Model::kAt386
@@ -240,6 +251,34 @@ std::span<const emu::FirmwareRequirement> firmware_files() {
        "Amstrad PC1512 character generator (40078)",
        false,
        {{"bc8dc4dcedeea5bc1c04986b1f105ad93cb2ebcd", 8192, "40078.ic127"}}},
+      {"ibmpc.pc1640-bios-8809-even",
+       "Amstrad PC1640 BIOS of week 9 of 1988, even addresses (40044-1)",
+       false,
+       {{"a055ea7e933d137623c22fe24004e870653c7952", 8192, "40044-1 8809.ic132"}}},
+      {"ibmpc.pc1640-bios-8809-odd",
+       "Amstrad PC1640 BIOS of week 9 of 1988, odd addresses (40043-1)",
+       false,
+       {{"447eff2057e682e51b1c7593cb6fad0e53879fa8", 8192, "40043-1 8809.ic129"}}},
+      {"ibmpc.pc1640-bios-88xx-even",
+       "Amstrad PC1640 BIOS of 1988, version 3.1, even addresses (40044)",
+       false,
+       {{"e21ae524d5b4d00696d293dbd4fe4d7bca22e277", 8192, "40044 88xx.ic132"}}},
+      {"ibmpc.pc1640-bios-88xx-odd",
+       "Amstrad PC1640 BIOS of 1988, version 3.1, odd addresses (40043)",
+       false,
+       {{"dde1a46c8f83e413d7070f1356fc91b9f595a8b6", 8192, "40043 88xx.ic129"}}},
+      {"ibmpc.pc1640-bios-8738-even",
+       "Amstrad PC1640 BIOS of week 38 of 1987, even addresses (40044)",
+       false,
+       {{"eea4a8836f966940a88c88de6c5cc14852545f7d", 8192, "40044 8738.ic132"}}},
+      {"ibmpc.pc1640-bios-8738-odd",
+       "Amstrad PC1640 BIOS of week 38 of 1987, odd addresses (40043)",
+       false,
+       {{"ac48cb892417d7998d604f3b79756140c554f476", 8192, "40043 8738.ic129"}}},
+      {"ibmpc.pc1640-iga-bios",
+       "Amstrad PC1640 Internal Graphics Adapter BIOS (40100)",
+       false,
+       {{"98302006ee38a17c09bd75504cc18c0649174e33", 32768, "40100.ic913"}}},
       {"ibmpc.5170-bios-1985-even",
        "AT BIOS of 10 June 1985, even addresses (6480090)",
        false,
@@ -286,10 +325,11 @@ std::span<const emu::FirmwareRequirement> firmware_files() {
 
 RomSet load_roms(Model model, const emu::CoreCreateParams& params) {
   RomSet roms;
-  roms.characters = load(params, model == Model::kPcjr ? "ibmpc.pcjr-characters"
-                                 : is_tandy(model)     ? "ibmpc.tandy-characters"
-                                 : is_amstrad(model)   ? "ibmpc.pc1512-characters"
-                                                       : "ibmpc.characters");
+  roms.characters = load(params, model == Model::kPcjr     ? "ibmpc.pcjr-characters"
+                                 : is_tandy(model)         ? "ibmpc.tandy-characters"
+                                 : model == Model::kPc1512 ? "ibmpc.pc1512-characters"
+                                 : model == Model::kPc1640 ? "ibmpc.pc1640-iga-bios" // which has its own
+                                                           : "ibmpc.characters");
   for (const Part& part : system_roms(model, params.sync_settings)) {
     std::vector<std::uint8_t> bytes = load(params, part.id);
     if (part.odd != nullptr) {
@@ -317,7 +357,7 @@ RomSet load_roms(Model model, const emu::CoreCreateParams& params) {
     }
     roms.images.front() = {0xF0000, {roms.paged.end() - kFixedBytes, roms.paged.end()}};
   }
-  if (is_amstrad(model)) {
+  if (model == Model::kPc1512) {
     // Four sets of characters, which the links for the language choose from; English is the last.
     constexpr std::ptrdiff_t kCharacterSet = 0x800;
     roms.characters.erase(roms.characters.begin(), roms.characters.end() - kCharacterSet);

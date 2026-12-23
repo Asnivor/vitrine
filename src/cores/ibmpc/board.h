@@ -9,6 +9,7 @@
 #include "cores/ibmpc/disks.h"
 #include "cores/ibmpc/firmware.h"
 #include "cores/ibmpc/game_port.h"
+#include "cores/ibmpc/iga.h"
 #include "cores/ibmpc/jr_keyboard_line.h"
 #include "cores/ibmpc/jr_video.h"
 #include "cores/ibmpc/keyboard.h"
@@ -51,6 +52,8 @@ struct BoardConfig {
   int joysticks = 0;
   bool digital_joystick = false; // the Amstrads', in the keyboard
   int clock_year = 1987;
+  Iga::Monitor iga_monitor = Iga::Monitor::kEnhanced; // the PC1640's
+  bool iga_emulating = false;
   bool start_from_rom = false; // the later Tandys: DeskMate and not a diskette
   SoundCards::Config sound;
 };
@@ -141,12 +144,14 @@ public:
   [[nodiscard]] bool polled() const { return polled_; }
   [[nodiscard]] std::uint32_t fields() const {
     return amstrad_video_ ? amstrad_video_->fields()
+           : iga_         ? iga_->fields()
            : jr_          ? jr_->fields()
            : monochrome_  ? monochrome_->fields()
                           : color_->fields();
   }
   [[nodiscard]] emu::VideoView video() const {
     return amstrad_video_ ? amstrad_video_->video()
+           : iga_         ? iga_->video()
            : jr_          ? jr_->video()
            : monochrome_  ? monochrome_->video()
                           : color_->video();
@@ -171,6 +176,7 @@ public:
   [[nodiscard]] std::span<std::uint8_t> ram() { return ram_; }
   [[nodiscard]] std::span<std::uint8_t> video_memory() {
     return amstrad_video_ ? amstrad_video_->memory()
+           : iga_         ? iga_->memory()
            : jr_          ? std::span(ram_).subspan(video_base_)
            : monochrome_  ? monochrome_->memory()
                           : color_->memory();
@@ -215,6 +221,7 @@ protected:
   void run_amstrad_clock();
   [[nodiscard]] std::uint8_t read_amstrad_port(int port);
   void write_amstrad_port(int port, std::uint8_t value);
+  void note_read(int port);
   void write_tandy_port(int port, std::uint8_t value);
   void write_jr_port_b(std::uint8_t value);
   [[nodiscard]] std::uint8_t read_tandy_port(int port);
@@ -261,6 +268,7 @@ protected:
   std::optional<Mda> monochrome_;
   std::optional<JrVideo> jr_;
   std::optional<AmstradVideo> amstrad_video_;
+  std::optional<Iga> iga_;
   std::optional<AmstradSystem> amstrad_system_;
   JrKeyboardLine jr_keyboard_;
   std::optional<devices::Sn76489> tone_;
@@ -283,6 +291,7 @@ protected:
   bool keyboard_latch_ = false;   // the PCjr: a code has begun
   bool watchdog_expired_ = false; // the PCjr's diskette timer
   std::uint8_t jr_diskette_ = 0;  // and its register
+  bool option_ = true;            // the PC1640's printer port: one of two switches, or that this isn't a PC1512
   std::uint8_t tandy_port_c_ = 0;
   // Where its video memory is among the rest, and in bit 0 that it is off: A0h, or on the later ones FFE8h.
   std::uint8_t tandy_control_ = 0;

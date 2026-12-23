@@ -77,6 +77,8 @@ constexpr std::int64_t kWatchdogTime = 3 * kTicksPerSecond;
 constexpr std::uint32_t kSharedBytes = 0x20000;
 constexpr std::uint32_t kConventionalEnd = 0xA0000;
 constexpr std::uint32_t kAmstradRom = 0xFC000;
+constexpr std::uint32_t kAmstradMirror = 0xF0000; // the PC1640's answers from here on
+constexpr std::ptrdiff_t kAmstradRomBytes = 0x4000;
 // What the PC1512's 8-bit bus adds to a cycle of the processor's, for memory and for ports, and to one for a word,
 // which goes over it in two (the PC1512 Technical Reference Manual, 1.1).
 constexpr int kNarrowMemoryWaits = 4;
@@ -192,7 +194,11 @@ Board::Board(const BoardConfig& config, RomSet roms, emu::ControllerDefinition& 
       system_roms_ = std::move(roms.paged);
     }
   } else if (is_amstrad(config.model)) {
-    amstrad_video_.emplace(roms.characters);
+    if (config.model == Model::kPc1640) {
+      iga_.emplace(config.iga_monitor, config.iga_emulating, roms.characters);
+    } else {
+      amstrad_video_.emplace(roms.characters);
+    }
     amstrad_system_.emplace(controller, config.clock_year);
   } else if (config.monochrome) {
     monochrome_.emplace(config.hercules, roms.characters);
@@ -208,6 +214,13 @@ Board::Board(const BoardConfig& config, RomSet roms, emu::ControllerDefinition& 
   for (const RomImage& image : roms.images) {
     std::copy(image.bytes.begin(), image.bytes.end(),
               rom_.begin() + static_cast<std::ptrdiff_t>(image.address - kRomStart));
+  }
+  if (iga_) {
+    // The BIOS answers four times in the last 64 KB.
+    const auto last = rom_.end() - kAmstradRomBytes;
+    for (int copy = 2; copy <= 4; ++copy) {
+      std::copy(last, rom_.end(), rom_.end() - copy * kAmstradRomBytes);
+    }
   }
   if (pcjr()) {
     system_roms_ = rom_;
@@ -229,7 +242,8 @@ void Board::map_memory() {
   for (std::size_t page = 0; page < kPages; ++page) {
     const auto address = static_cast<std::uint32_t>(page) << kPageBits;
     // The slots of a 16-bit machine are 8 bits wide.
-    const bool in_slots = amstrad_system_ && address >= kConventionalEnd && address < kAmstradRom;
+    const std::uint32_t own_rom = iga_ ? kAmstradMirror : kAmstradRom;
+    const bool in_slots = amstrad_system_ && address >= kConventionalEnd && address < own_rom;
     // What an SL's slots add is programmed.
     const bool programmed = config_.model == Model::kTandy1000Sl2;
     if (address >= kRomStart) {
@@ -302,12 +316,16 @@ void Board::set_display(Mda::Phosphor phosphor, bool text_color) {
     color_->set_text_burst(text_color);
   } else if (monochrome_) {
     monochrome_->set_phosphor(phosphor);
+  } else if (iga_) {
+    iga_->set_phosphor(phosphor);
   }
 }
 
 void Board::clear_memory() {
   std::ranges::fill(ram_, std::uint8_t{0});
-  if (!jr_) {
+  if (iga_) {
+    iga_->clear_memory();
+  } else if (!jr_) {
     std::ranges::fill(video_memory(), std::uint8_t{0});
   }
 }
@@ -387,6 +405,10 @@ void Board::reset(std::int64_t time) {
   } else if (amstrad_video_) {
     amstrad_video_->reset();
     amstrad_system_->reset();
+  } else if (iga_) {
+    iga_->reset(time);
+    amstrad_system_->reset();
+    option_ = true;
   } else if (color_) {
     color_->reset();
   } else {
@@ -550,6 +572,10 @@ void Board::run_video() {
   } else if (amstrad_video_) {
     amstrad_video_->run_to(now_);
     video_event_ = now_ + kColorLine;
+  } else if (iga_) {
+    iga_->run_to(now_);
+    video_event_ = iga_->next_event();
+    update_shared_requests();
   } else if (color_) {
     color_->run_to(now_);
     video_event_ = now_ + kColorLine;
@@ -598,7 +624,8 @@ void Board::update_shared_requests() {
     pic_.set_request(kFixedDisk, (fixed_disk_ && fixed_disk_->interrupt()) || line == kFixedDisk);
   }
   if (cards_.has_midi() || amstrad_system_) {
-    pic_.set_request(kClock, cards_.midi_interrupt() || (amstrad_system_ && amstrad_system_->clock_interrupt()));
+    pic_.set_request(kClock, cards_.midi_interrupt() || (amstrad_system_ && amstrad_system_->clock_interrupt()) ||
+                                 (iga_ && iga_->interrupt()));
   }
 }
 
@@ -686,6 +713,9 @@ std::uint8_t Board::read_memory(std::uint32_t address, std::int64_t time) {
   if (color_ && address >= kColorMemory && address < kVideoEnd) {
     return color_->read_memory(address, time);
   }
+  if (iga_ && address >= kConventionalEnd && address < kVideoEnd) {
+    return iga_->read_memory(address, time);
+  }
   return peek(address);
 }
 
@@ -702,6 +732,10 @@ void Board::write_memory(std::uint32_t address, std::uint8_t value, std::int64_t
     if (address >= kColorMemory && address < kColorMemory + AmstradVideo::kWindowBytes) {
       amstrad_video_->run_to(time);
       amstrad_video_->write_memory(address, value);
+    }
+  } else if (iga_) {
+    if (address >= kConventionalEnd && address < kVideoEnd) {
+      iga_->write_memory(address, value, time);
     }
   } else if (address >= kColorMemory && address < kVideoEnd && color_) {
     color_->write_memory(address, value, time);
@@ -729,6 +763,9 @@ std::uint8_t Board::peek(std::uint32_t address) const {
     const bool window = address >= kColorMemory && address < kColorMemory + AmstradVideo::kWindowBytes;
     return window ? amstrad_video_->read_memory(address) : kOpenBus;
   }
+  if (iga_) {
+    return address >= kConventionalEnd ? iga_->peek_memory(address) : kOpenBus;
+  }
   if (color_) {
     return address >= kColorMemory ? color_->peek_memory(address) : kOpenBus;
   }
@@ -740,8 +777,8 @@ void Board::poke(std::uint32_t address, std::uint8_t value) {
 }
 
 int Board::shared_wait(std::uint32_t address, std::int64_t cycle_start, bool word) const {
-  if (amstrad_video_) {
-    if (address < kColorMemory || address >= kColorMemory + AmstradVideo::kWindowBytes) {
+  if (amstrad_system_) {
+    if (iga_ || address < kColorMemory || address >= kColorMemory + AmstradVideo::kWindowBytes) {
       return word ? kNarrowMemoryWordWaits : kNarrowMemoryWaits;
     }
     const int first = amstrad_video_->wait(cycle_start, processor_ticks_);
@@ -1167,6 +1204,10 @@ std::uint8_t Board::read_parallel(int port) {
     return kPrinterReady;
   case 2:
     // The PC1512 has nothing to say in the top two bits.
+    // On the PC1640 those are switches 6 and 7, for characters of other languages.
+    if (iga_) {
+      return static_cast<std::uint8_t>(printer_control_ | (option_ ? 0x20 : 0));
+    }
     return static_cast<std::uint8_t>(printer_control_ | (amstrad_system_ ? 0x20 : 0xE0));
   default:
     return kOpenBus;
@@ -1208,11 +1249,29 @@ bool Board::planar_answers(int port) const {
   return part == 0 || (planar_control_ & part) != 0;
 }
 
+// The PC1640's Technical Reference Manual, by MAME: the option bit of the printer's control port says 0 after a read of
+// one of the board's own ports with address line 7 high. After one of a port that it hasn't got, with line 7 low, it is
+// switch 9, other languages' characters, which is off, or with line 14 high switch 10, the internal display adapter.
+void Board::note_read(int port) {
+  constexpr int kLine7 = 0x80;
+  constexpr int kLine14 = 0x4000;
+  const int place = port & 0x3FF;
+  const bool own = place < 0x10 || (place & ~1) == 0x20 || (place & ~3) == 0x40 || (place & ~15) == 0x60 ||
+                   place == 0x71 || place == 0x73 || (place & ~7) == 0x78 || (place & ~3) == 0x378 ||
+                   (place >= 0x3B0 && place < 0x3E0) || (place & ~1) == 0x3F4 || place >= 0x3F8;
+  if (own == ((port & kLine7) != 0)) {
+    option_ = !own && (port & kLine14) != 0;
+  }
+}
+
 // The cards and the system board look at ten lines of the address.
 std::uint8_t Board::read_port(std::uint16_t port, std::int64_t time) {
   now_ = time;
   if (later_tandy() && (port & ~3) == kControlPorts) {
     return read_control_port(port & 3);
+  }
+  if (iga_) {
+    note_read(port);
   }
   port &= 0x3FF;
   if (later_tandy() && !planar_answers(port)) {
@@ -1260,6 +1319,10 @@ std::uint8_t Board::read_port(std::uint16_t port, std::int64_t time) {
   } else if (port >= 0x3D0 && port < 0x3E0 && amstrad_video_) {
     amstrad_video_->run_to(time);
     value = amstrad_video_->read_port(port & 15);
+  } else if (port >= 0x3B0 && port < 0x3E0 && iga_) {
+    iga_->run_to(time);
+    value = iga_->read_port(port);
+    update_shared_requests();
   } else if (port >= 0x3D0 && port < 0x3E0 && color_) {
     color_->run_to(time);
     value = color_->read_port(port & 15);
@@ -1358,6 +1421,11 @@ void Board::write_port(std::uint16_t port, std::uint8_t value, std::int64_t time
   } else if (port >= 0x3D0 && port < 0x3E0 && amstrad_video_) {
     amstrad_video_->run_to(time);
     amstrad_video_->write_port(port & 15, value);
+  } else if (port >= 0x3B0 && port < 0x3E0 && iga_) {
+    iga_->run_to(time);
+    iga_->write_port(port, value);
+    video_event_ = iga_->next_event();
+    update_shared_requests();
   } else if (port >= 0x3D0 && port < 0x3E0 && color_) {
     color_->run_to(time);
     color_->write_port(port & 15, value);
@@ -1410,6 +1478,9 @@ void Board::end_frame(std::int64_t time) {
 Rational Board::refresh_rate() const {
   if (monochrome_) {
     return {16'257'000, 882 * 370};
+  }
+  if (iga_) {
+    return iga_->refresh_rate();
   }
   return {157'500'000, 11 * 912 * 262};
 }
@@ -1485,6 +1556,10 @@ void Board::sync_state(emu::StateArchive& archive) {
       jr_->sync_state(archive);
     } else if (amstrad_video_) {
       amstrad_video_->sync_state(archive);
+      amstrad_system_->sync_state(archive);
+    } else if (iga_) {
+      iga_->sync_state(archive);
+      archive.sync("option", option_);
       amstrad_system_->sync_state(archive);
     } else if (color_) {
       color_->sync_state(archive);

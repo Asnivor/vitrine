@@ -46,6 +46,13 @@ BoardConfig board_config(const SettingsValues& settings) {
   config.fixed_disk = !own_video && settings.get_string("hard_disk") != "none";
   config.coprocessor = is_tandy_286(config.model) ? settings.get_string("coprocessor_at") == "fitted"
                                                   : !pcjr && settings.get_string("coprocessor") == "8087";
+  if (config.model == Model::kPc1640) {
+    const std::string& display = settings.get_string("video_pc1640");
+    config.iga_emulating = display == "cga" || display == "hercules";
+    config.iga_monitor = display == "hercules" ? Iga::Monitor::kMonochrome
+                         : display == "ecd"    ? Iga::Monitor::kEnhanced
+                                               : Iga::Monitor::kColor;
+  }
   config.start_from_rom = settings.get_string("start_1000") == "rom";
   config.mouse = !is_amstrad(config.model) && settings.get_string("serial") == "mouse";
   if (is_amstrad(config.model)) {
@@ -459,7 +466,7 @@ public:
                                 "IBM PC",
                                 "Vitrine contributors",
                                 "The IBM Personal Computer, PC XT and PCjr, Tandy's 1000 SX, HX, TX, TL and SL/2, and "
-                                "Amstrad's PC1512.",
+                                "Amstrad's PC1512 and PC1640.",
                                 "IBM",
                                 1981};
     return kInfo;
@@ -497,6 +504,8 @@ public:
         {"1000sl2", "Intel 8086, 8 MHz", "Tandy video array (Motorola 6845)", "Tandy PSSJ (NCR 8496, DAC), speaker", "",
          "3.5-inch disk, 5.25-inch disk"},
         {"pc1512", "Intel 8086, 8 MHz", "Amstrad 40041", "Speaker", "", "5.25-inch disk, hard disk"},
+        {"pc1640", "Intel 8086, 8 MHz", "Paradise PEGA1A (EGA, CGA, Hercules)", "Speaker", "",
+         "5.25-inch disk, hard disk"},
         {"5170", "Intel 80286, 6 MHz", "IBM EGA", "Speaker", "3 MB", "5.25-inch HD disk, hard disk"},
         {"at286", "Intel 80286, 12 MHz", "IBM VGA", "Sound Blaster 16 (Yamaha YMF262), speaker", "16 MB",
          "5.25-inch HD disk, 3.5-inch HD disk, hard disk, CD-ROM"},
@@ -520,6 +529,7 @@ public:
                        {"1000tl", "Tandy 1000 TL"},
                        {"1000sl2", "Tandy 1000 SL/2"},
                        {"pc1512", "Amstrad PC1512"},
+                       {"pc1640", "Amstrad PC1640"},
                        {"5170", "IBM PC AT (5170)"},
                        {"at286", "286 clone"},
                        {"at386", "386 clone"},
@@ -536,6 +546,10 @@ public:
           .add_enum("bios_pc1512", "BIOS", "Amstrad's own.", "1987",
                     {{"1987", "1987, version 2"}, {"1986", "1986, version 1"}})
           .for_models({"pc1512"});
+      schema
+          .add_enum("bios_pc1640", "BIOS", "Amstrad's own, by the week it was made.", "8809",
+                    {{"88xx", "1988, version 3.1"}, {"8809", "Week 9 of 1988"}, {"8738", "Week 38 of 1987"}})
+          .for_models({"pc1640"});
       schema
           .add_enum("bios_5170", "BIOS", "The later one knows 3.5-inch drives of 720 KB and larger hard disks.", "1985",
                     {{"1984", "10 January 1984"}, {"1985", "10 June 1985"}})
@@ -596,7 +610,7 @@ public:
       schema
           .add_enum("ram_amstrad", "Memory", "The last 128 KB were an upgrade.", "640",
                     {{"512", "512 KB"}, {"640", "640 KB"}})
-          .for_models({"pc1512"});
+          .for_models({"pc1512", "pc1640"});
       schema
           .add_enum("video", "Display",
                     "The display adapter and how its monitor is connected. Many games made for a television or "
@@ -608,6 +622,14 @@ public:
                      {"mda", "Monochrome Display Adapter"},
                      {"hercules", "Hercules Graphics Card"}})
           .for_models({"5150", "5160"});
+      schema
+          .add_enum("video_pc1640", "Display",
+                    "The monitor, and what the switches on the back make of the internal adapter.", "ecd",
+                    {{"ecd", "Enhanced colour monitor (PC-ECD), EGA"},
+                     {"cd", "Colour monitor (PC-CD), EGA"},
+                     {"cga", "Colour monitor (PC-CD), CGA"},
+                     {"hercules", "Monochrome monitor (PC-MD), Hercules"}})
+          .for_models({"pc1640"});
       schema
           .add_enum("video_5170", "Display", "The display adapter, with the monitor that goes with it.", "ega",
                     {{"ega", "Enhanced Graphics Adapter"},
@@ -630,11 +652,11 @@ public:
       schema
           .add_enum("drive_a", "Drive A", "The first diskette drive.", "360",
                     {{"360", "5.25-inch, 360 KB"}, {"720", "3.5-inch, 720 KB"}})
-          .for_models({"5150", "5160", "pcjr", "1000sx", "pc1512"});
+          .for_models({"5150", "5160", "pcjr", "1000sx", "pc1512", "pc1640"});
       schema
           .add_enum("drive_b", "Drive B", "The second diskette drive.", "360",
                     {{"360", "5.25-inch, 360 KB"}, {"720", "3.5-inch, 720 KB"}, {"none", "None"}})
-          .for_models({"5150", "5160", "1000sx", "1000hx", "1000tx", "1000tl", "1000sl2", "pc1512"});
+          .for_models({"5150", "5160", "1000sx", "1000hx", "1000tx", "1000tl", "1000sl2", "pc1512", "pc1640"});
       schema
           .add_enum("drive_a_at", "Drive A", "The first diskette drive.", "1200",
                     {{"1200", "5.25-inch, 1.2 MB"},
@@ -665,7 +687,7 @@ public:
       schema
           .add_enum("hard_disk", "Hard disk", "The adapter in the machine, with one drive on it.", "none",
                     {{"none", "None"}, {"wd1002", "Western Digital WD1002A-WX1"}})
-          .for_models({"5150", "5160", "pc1512"});
+          .for_models({"5150", "5160", "pc1512", "pc1640"});
       schema.add_bool("cdrom", "CD-ROM drive", "An IDE drive on a cable of its own. DOS needs its driver.", true)
           .for_models({"at286", "at386", "at486"});
       schema
@@ -675,7 +697,7 @@ public:
                      {"game-blaster", "Creative Game Blaster"},
                      {"sb-1.5", "Sound Blaster 1.5"},
                      {"sb-2.0", "Sound Blaster 2.0"}})
-          .for_models({"5150", "5160", "1000sx", "1000tx", "1000tl", "1000sl2", "pc1512", "5170"});
+          .for_models({"5150", "5160", "1000sx", "1000tx", "1000tl", "1000sl2", "pc1512", "pc1640", "5170"});
       schema
           .add_enum("sound_at", "Sound card",
                     "Beside the machine's own speaker. The Sound Blasters are at 220h with DMA channel 1 (and 5), on "
@@ -690,17 +712,17 @@ public:
       schema
           .add_enum("printer_port", "Printer port", "What is plugged into it.", "printer",
                     {{"printer", "A printer"}, {"covox", "Covox Speech Thing"}, {"disney", "Disney Sound Source"}})
-          .for_models(
-              {"5150", "5160", "1000sx", "1000tx", "1000tl", "1000sl2", "pc1512", "5170", "at286", "at386", "at486"});
+          .for_models({"5150", "5160", "1000sx", "1000tx", "1000tl", "1000sl2", "pc1512", "pc1640", "5170", "at286",
+                       "at386", "at486"});
       schema
           .add_bool("mpu401", "MIDI interface", "Roland's MPU-401 at 330h. What is sent to it is kept as a MIDI file.",
                     false)
-          .for_models(
-              {"5150", "5160", "1000sx", "1000tx", "1000tl", "1000sl2", "pc1512", "5170", "at286", "at386", "at486"});
+          .for_models({"5150", "5160", "1000sx", "1000tx", "1000tl", "1000sl2", "pc1512", "pc1640", "5170", "at286",
+                       "at386", "at486"});
       schema
           .add_enum("coprocessor", "Maths coprocessor", "The empty socket beside the processor.", "none",
                     {{"none", "None"}, {"8087", "Intel 8087"}})
-          .for_models({"5150", "5160", "1000sx", "1000sl2", "pc1512"});
+          .for_models({"5150", "5160", "1000sx", "1000sl2", "pc1512", "pc1640"});
       schema
           .add_enum("coprocessor_at", "Maths coprocessor", "The empty socket beside the processor. A 486 has its own.",
                     "none", {{"none", "None"}, {"fitted", "Intel 80287 or 80387"}})
@@ -721,7 +743,7 @@ public:
               "Amstrad's own plugs into the keyboard, and most programs see its movements as the arrow keys. Games "
               "that ask for a PC's joystick need the card.",
               "keyboard", {{"none", "None"}, {"keyboard", "Amstrad joystick"}, {"card", "PC joystick on a game card"}})
-          .for_models({"pc1512"});
+          .for_models({"pc1512", "pc1640"});
       schema
           .add_enum("clock_year", "Clock starts in", "The year that the clock has when the machine is first turned on.",
                     "1987",
@@ -731,7 +753,7 @@ public:
                      {"1991", "1991"},
                      {"1993", "1993"},
                      {"1995", "1995"}})
-          .for_models({"pc1512", "5170", "at286", "at386", "at486"});
+          .for_models({"pc1512", "pc1640", "5170", "at286", "at386", "at486"});
       return schema;
     }();
     return kSchema;

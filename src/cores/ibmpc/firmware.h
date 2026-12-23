@@ -23,6 +23,7 @@ enum class Model : std::uint8_t {
   kTandy1000Tl,
   kTandy1000Sl2,
   kPc1512,
+  kPc1640,
   kAt5170,
   kAt286,
   kAt386,
@@ -42,7 +43,7 @@ enum class Model : std::uint8_t {
   return model == Model::kTandy1000Tl || model == Model::kTandy1000Sl2;
 }
 
-[[nodiscard]] constexpr bool is_amstrad(Model model) { return model == Model::kPc1512; }
+[[nodiscard]] constexpr bool is_amstrad(Model model) { return model == Model::kPc1512 || model == Model::kPc1640; }
 
 // The PC AT and what is built like it.
 [[nodiscard]] constexpr bool is_at(Model model) { return model >= Model::kAt5170; }

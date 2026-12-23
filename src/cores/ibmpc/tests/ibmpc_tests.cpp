@@ -344,17 +344,20 @@ TEST_CASE("The Amstrad PC1512 passes its self-test and starts DOS (local)", "[ib
 
 TEST_CASE("The PCjr, the Tandys and the Amstrad replay exactly from a state (local)", "[ibmpc][pcjr][tandy][amstrad]") {
   if (!options().firmware("ibmpc.pcjr-bios") || !options().firmware("ibmpc.1000hx-bios") ||
-      !options().firmware("ibmpc.pc1512-bios-1987-even")) {
+      !options().firmware("ibmpc.pc1512-bios-1987-even") || !options().firmware("ibmpc.pc1640-iga-bios") ||
+      !options().firmware("ibmpc.1000tx-bios") || !options().firmware("ibmpc.1000tl-rom-even") ||
+      !options().firmware("ibmpc.1000sl2-rom-even")) {
     SKIP("Local ROMs unavailable");
   }
-  for (const std::string_view model : {"pcjr", "1000hx", "pc1512"}) {
+  for (const std::string_view model : {"pcjr", "1000hx", "1000tx", "1000tl", "1000sl2", "pc1512", "pc1640"}) {
     CAPTURE(model);
     auto session = make({{"model", model.data()}});
     (void)insert(*session, 0,
-                 model == "pcjr"     ? "ibmpcjr_flop/kingqst.zip"
-                 : model == "1000hx" ? "t1000/kingqst.zip"
-                                     : "ibm5150/alleycat.zip",
-                 "");
+                 model == "pcjr"             ? "ibmpcjr_flop/kingqst.zip"
+                 : model == "1000hx"         ? "t1000/kingqst.zip"
+                 : model.starts_with("1000") ? "t1000/msdos32tx.zip"
+                                             : "ibm5150/alleycat.zip",
+                 model.starts_with("1000") && model != "1000hx" ? "tandy_1000" : "");
     run(*session, 1500);
     const auto state = session->save_state();
     const std::uint64_t first = replay_hash(*session);

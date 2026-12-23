@@ -941,6 +941,8 @@ add_library(vitrine_ibmpc STATIC
   ibmpc/game_port.h
   ibmpc/ibmpc.cpp
   ibmpc/ibmpc.h
+  ibmpc/iga.cpp
+  ibmpc/iga.h
   ibmpc/jr_cartridge.cpp
   ibmpc/jr_cartridge.h
   ibmpc/jr_keyboard_line.cpp
