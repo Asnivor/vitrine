@@ -195,7 +195,11 @@ takes little room where this computer's disk can leave gaps.
 | `prodos-hard-disk` | one volume | ProDOS | 1 to 32 MB |
 
 They have no system on them: a PC's needs `SYS`, an Amiga's its Workbench. `media format` empties one partition of an image of up
-to 64 MB. None has been tried in its machine yet; they were checked by reading them back.
+to 64 MB. They have been tried so:
+
+- MS-DOS 6.22's `SYS C:` works on a disk of two FAT16 partitions, and the 386 then starts from it.
+- An A1200 starts from an FFS disk with the files of Workbench 3.1 copied on, and lists them.
+- FAT32, the ST's and ProDOS's were only checked by reading them back.
 
 ## How it works
 
