@@ -60,5 +60,9 @@ The VM1A never asks for its interrupt.
 `tests/k1801vm1_tests.cpp`: the sixteen programs, Zaltsman's table, the hidden carry, traps, interrupts, WAIT, RESET, the
 timer, a state round trip and the disassembler.
 
-Free PDP-11 test programs: cpu11 has `t401`, `t404` and `tve1` for these chips in source (CC-BY 3.0). DEC's and the
-factory's (791401, 791404) aren't free. The BK-0010's own test ROM can be run in the core.
+`tests/k1801vm1_factory_tests.cpp`: the Elektronika-60's factory test of the instructions, ROM 791401, all its parts and
+the time they take. cpu11 has the ROM, which isn't free, so it is a local file.
+
+Free PDP-11 test programs: cpu11 has `t401` and `t404`, the author's versions of 791401 and 791404, and `tve1` for the
+timer, in source (CC-BY 3.0). They need MACRO-11 to assemble and haven't been run. 791404 needs the interrupts of
+another computer's board.
