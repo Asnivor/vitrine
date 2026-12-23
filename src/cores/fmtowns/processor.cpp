@@ -40,6 +40,14 @@ public:
     }
     return value;
   }
+  // For the page tables that a debugger looks through: no time passes.
+  [[nodiscard]] std::uint32_t peek32(std::uint32_t address) const {
+    std::uint32_t value = 0;
+    for (std::uint32_t i = 0; i < 4; ++i) {
+      value |= static_cast<std::uint32_t>(board_.peek(address + i)) << (i * 8);
+    }
+    return value;
+  }
   void write8(std::uint32_t address, std::uint8_t value) {
     begin_access(address);
     board_.write8(address, value);
@@ -87,7 +95,7 @@ public:
 
   // ---- ProcessorUnit ----
   void set_interrupt(bool level) override { cpu_.set_intr(level); }
-  void flush_pages() override { cpu_.flush_pages(); }
+  void refresh_pages() override { cpu_.refresh_pages(); }
   void stall(std::int64_t ticks) override { cpu_.stall(static_cast<int>((ticks + ticks_ - 1) / ticks_)); }
 
   void power_on() override {
@@ -113,9 +121,6 @@ public:
   void sync_state(emu::StateArchive& archive) override {
     cpu_.sync_state(archive);
     archive.sync("start", start_);
-    if (archive.is_reading()) {
-      cpu_.flush_pages();
-    }
   }
 
   [[nodiscard]] std::string name() const override { return name_; }

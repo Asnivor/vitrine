@@ -36,7 +36,7 @@ public:
   virtual ~ProcessorHost() = default;
   virtual void set_interrupt(bool level) = 0;
   // The memory behind read_page() and write_page() has moved, or its wait states have changed.
-  virtual void flush_pages() = 0;
+  virtual void refresh_pages() = 0;
   // Someone else has the bus for this long.
   virtual void stall(std::int64_t ticks) = 0;
 };
@@ -198,6 +198,7 @@ private:
   // The maps.
   bool planes_mapped_ = true;     // the FM-R's video memory at C0000h, not RAM: port 404h
   bool boot_rom_mapped_ = true;   // at F8000h: port 480h
+  std::uint8_t nmi_mask_ = 0; // port 28h; nothing here raises an NMI
   bool dictionary_mapped_ = false; // at D0000h
   bool ank_font_mapped_ = false;  // at CA000h: FF99h
   bool text_written_ = false;     // port 5C8h

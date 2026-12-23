@@ -109,6 +109,7 @@ void Board::power_on() {
 void Board::reset() {
   planes_mapped_ = true;
   boot_rom_mapped_ = true;
+  nmi_mask_ = 0;
   dictionary_mapped_ = false;
   ank_font_mapped_ = false;
   text_written_ = false;
@@ -613,7 +614,7 @@ void Board::remap() {
   }
   video_.write_mask_address(selected);
   if (processor_ != nullptr) {
-    processor_->flush_pages();
+    processor_->refresh_pages();
   }
 }
 
@@ -748,6 +749,7 @@ std::uint8_t Board::read_port(int port) {
   case 0x22: return 0;
   case 0x26: return static_cast<std::uint8_t>(now_ / kMicrosecond);
   case 0x27: return static_cast<std::uint8_t>(now_ / kMicrosecond >> 8);
+  case 0x28: return nmi_mask_;
   case 0x30: return static_cast<std::uint8_t>(options_.model.machine_id);
   case 0x31: return static_cast<std::uint8_t>(options_.model.machine_id >> 8);
   case 0x32: return read_serial_rom();
@@ -861,6 +863,7 @@ void Board::write_port(int port, std::uint8_t value) {
   case 0x02: master_.write(port >> 1 & 1, value); break;
   case 0x10:
   case 0x12: slave_.write(port >> 1 & 1, value); break;
+  case 0x28: nmi_mask_ = value & 1; break;
   case 0x20:
     if ((value & 1) != 0) {
       reset_reason_ |= 1;
@@ -1106,6 +1109,7 @@ void Board::sync_state(emu::StateArchive& archive) {
     archive.sync("interrupt_level", interrupt_level_);
     archive.sync("planes_mapped", planes_mapped_);
     archive.sync("boot_rom_mapped", boot_rom_mapped_);
+    archive.sync("nmi_mask", nmi_mask_);
     archive.sync("dictionary_mapped", dictionary_mapped_);
     archive.sync("ank_font_mapped", ank_font_mapped_);
     archive.sync("text_written", text_written_);

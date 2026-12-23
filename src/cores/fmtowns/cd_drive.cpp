@@ -26,6 +26,9 @@ constexpr int kSamplesPerSector = 588;
 
 // The controller's own times. Tsugaru found by trying what the software needs; the machine's haven't been measured.
 constexpr std::int64_t kCommandTime = 50 * kMicrosecond;
+// With its buffer full Lemmings 2 seeks again at each interrupt that a seek gives. If they come much faster than this its
+// interrupts nest until the stack is full.
+constexpr std::int64_t kSeekCommandTime = 3 * kMillisecond;
 constexpr std::int64_t kNotifyTime = kMillisecond;
 constexpr std::int64_t kTransferTime = 2 * kMillisecond;
 constexpr std::int64_t kLostDataTime = 100 * kMillisecond;
@@ -195,7 +198,7 @@ void CdDrive::write(int port, std::uint8_t value, std::int64_t time) {
     sector_waiting_ = false;
     dma_transfer_ = false;
     port_transfer_ = false;
-    schedule(Event::Execute, time + kCommandTime);
+    schedule(Event::Execute, time + (function() == kSeek ? kSeekCommandTime : kCommandTime));
   }
 }
 
@@ -297,6 +300,7 @@ void CdDrive::execute(std::int64_t time) {
       push_state();
       raise_if_asked();
     }
+    // Ready for another command while the head moves: Lemmings 2 waits for that inside its interrupt.
     schedule(Event::SeekDone, time + seek_time(next_));
     busy_until_ = event_time_;
     position_ = next_;

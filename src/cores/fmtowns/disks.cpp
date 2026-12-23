@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <bit>
 #include <stdexcept>
+#include <string_view>
 
 namespace vitrine::cores::fmtowns {
 namespace {
@@ -213,7 +214,15 @@ std::size_t Disks::add(std::size_t slot, std::vector<std::uint8_t> image, std::s
   } else if (const std::size_t drive = floppy_of(slot); drive != kNone) {
     auto floppy = std::make_shared<Floppy>();
     floppy->extension = extension_of(name);
-    floppy->image = devices::read_pc98_disk(image, floppy->extension);
+    try {
+      floppy->image = devices::read_pc98_disk(image, floppy->extension); // the PC-98's formats are the FM Towns's
+    } catch (const std::runtime_error& error) {
+      if (std::string_view(error.what()).find("PC-98") == std::string_view::npos) {
+        throw;
+      }
+      throw std::runtime_error("This isn't an FM Towns disk image that Vitrine knows (D88, D77, HDM, XDF and other "
+                               "sector images, FDI, flux).");
+    }
     index = floppies_[drive].add(std::move(name), hash, std::move(floppy));
   } else {
     index = hard_disks_.add(std::move(name), hash, std::make_shared<HardDiskImage>(std::move(image)));
