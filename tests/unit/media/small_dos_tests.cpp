@@ -11,9 +11,8 @@
 #include <string_view>
 #include <vector>
 
-// Disks of the Opus Discovery, the Didaktik, SpartaDOS, TRSDOS, the SF-7000, the Lynx and the Dragon, built by hand.
-// Disks of the Opus Discovery, the Didaktik, SpartaDOS, TRSDOS, the SF-7000, the Korvet, the Lynx, the Agat and the
-// PDP-11, built by hand.
+// Disks of the Opus Discovery, the Didaktik, SpartaDOS, TRSDOS, the SF-7000, the Korvet, the Lynx, the Agat, the
+// PDP-11 and the Dragon, built by hand.
 
 namespace vitrine {
 namespace {
