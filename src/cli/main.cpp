@@ -135,7 +135,8 @@ constexpr const char* kUsage = R"(usage:
   vitrine-cli media extract <file> [path] --to <folder>
                                                copies its files out: all of them, a folder or one file; files that
                                                exist are never replaced (--json on each: for scripts)
-  vitrine-cli media convert <file> <new file>  the disk in another format (--format where the name doesn't say it),
+  vitrine-cli media convert <file> <new file>  the disk, tape, hard disk or CD in another format (--format where the
+                                               name doesn't say it; a CD's .cue brings its .bin files),
                                                after saying what that format can't hold: --plan stops there,
                                                --allow-loss writes it even so; `media formats` lists them
   vitrine-cli media add <file> <files or folders>... [--folder F]

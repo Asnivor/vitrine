@@ -5,6 +5,7 @@
 
 #include "media/filesystems/filing_system.h"
 
+#include "devices/storage/harddisk/chd/chd_disk.h"
 #include "devices/storage/floppy/formats/d81/d81.h"
 #include "devices/storage/floppy/formats/d88/d88.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
@@ -178,7 +179,8 @@ const auto kFormats = std::to_array<Format>({
     Format{"rshdf", "RS-IDE hard disk", Kind::HardDisk, "hdf", "", [](Data d, std::uint64_t) {
              return starts(d, "RS-IDE") ? kSignature : kNo; }, kHeader},
     Format{"chd", "CHD", Kind::Cd, "chd", "", [](Data d, std::uint64_t) {
-             return starts(d, "MComprHD") ? kSignature : kNo; }, kHeader},
+             return starts(d, "MComprHD") && !devices::ChdDisk::is_disk(d) ? kSignature : kNo; }, kHeader},
+    Format{"chdhd", "CHD hard disk", Kind::HardDisk, "chd", "", probe<devices::ChdDisk::is_disk>, kHeader},
     Format{"cue", "CD cue sheet", Kind::Cd, "cue", "", [](Data d, std::uint64_t size) {
              const std::string_view text(reinterpret_cast<const char*>(d.data()), std::min<std::size_t>(d.size(), 4096));
              return size < 262'144 && text.find("FILE ") != text.npos && text.find("TRACK ") != text.npos ? kSignature : kNo; },

@@ -15,6 +15,7 @@
 #include "devices/storage/floppy/media/fm_format.h"
 #include "devices/storage/floppy/media/gcr_disk.h"
 #include "devices/storage/floppy/media/mfm_format.h"
+#include "media/convert/disk_convert.h"
 #include "media/convert/tape_convert.h"
 
 #include <algorithm>
@@ -283,11 +284,28 @@ Conversion convert_commodore(const Medium& medium, View data, std::string_view i
 
 std::span<const Target> targets() { return kTargets; }
 
+std::vector<const Target*> all_targets() {
+  std::vector<const Target*> all;
+  for (const auto list : {targets(), tape_targets(), hard_disk_targets(), cd_targets()}) {
+    for (const auto& t : list) {
+      all.push_back(&t);
+    }
+  }
+  return all;
+}
+
 std::vector<const Target*> targets_for(const Medium& medium) {
   std::vector<const Target*> out;
   const auto* f = medium.format();
   if (f != nullptr && f->kind == Kind::Tape && medium.data != nullptr) {
     return tape_targets_for(f->id);
+  }
+  if (f != nullptr && (f->kind == Kind::HardDisk || f->kind == Kind::Cd) && medium.sectors != nullptr) {
+    for (const auto& t : f->kind == Kind::Cd ? cd_targets() : hard_disk_targets()) {
+      if (t.id != f->id) {
+        out.push_back(&t);
+      }
+    }
   }
   if (f != nullptr && f->kind == Kind::Disk && medium.data != nullptr) {
     for (const auto& t : kTargets) {
@@ -304,13 +322,32 @@ const Target* find_target(std::string_view name) {
     name = "tzx"; // the CPC's name for it
   }
   for (const auto by : {&Target::id, &Target::extension}) {
-    for (const auto list : {targets(), tape_targets()}) {
+    for (const auto list : {targets(), tape_targets(), hard_disk_targets(), cd_targets()}) {
       if (const auto it = std::ranges::find(list, name, by); it != list.end()) {
         return &*it;
       }
     }
   }
   return nullptr;
+}
+
+std::string Conversion::sheet(std::string_view file) const {
+  return std::format("FILE \"{}\" BINARY\r\n{}", file, cue_tracks);
+}
+
+std::vector<OutputFile> output_files(Conversion conversion, const std::filesystem::path& path) {
+  std::vector<OutputFile> out;
+  if (conversion.cue_tracks.empty()) {
+    out.push_back({path, std::move(conversion.image)});
+    return out;
+  }
+  auto bin = path;
+  bin.replace_extension(".bin");
+  const auto name = bin.filename().u8string();
+  const auto sheet = conversion.sheet(std::string(name.begin(), name.end()));
+  out.push_back({std::move(bin), std::move(conversion.image)});
+  out.push_back({path, {sheet.begin(), sheet.end()}});
+  return out;
 }
 
 Conversion convert(const Medium& medium, const Target& target) {
@@ -324,8 +361,14 @@ Conversion convert(const Medium& medium, const Target& target) {
     }
     return convert_tape(f->id, *medium.data, target.id);
   }
+  if (f->kind == Kind::HardDisk) {
+    return convert_hard_disk(medium, target.id);
+  }
+  if (f->kind == Kind::Cd) {
+    return convert_cd(medium, target.id);
+  }
   if (f->kind != Kind::Disk) {
-    throw std::runtime_error("only floppy disks and tapes can be converted so far");
+    throw std::runtime_error("this kind can't be converted yet");
   }
   if (medium.data == nullptr) {
     throw std::runtime_error("it is too large to be a floppy disk");

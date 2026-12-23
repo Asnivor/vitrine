@@ -116,10 +116,10 @@ ImageEdit::ImageEdit(const Medium& medium) {
   }
   // those whose sectors can be put back where they were
   if (is_one_of(f->id, {"hfe", "scp", "ipf", "ctraw", "udi", "fdi", "td0", "d88", "scl", "g64", "g71", "p64", "oric",
-                        "stx", "vdk", "iso", "chd", "cue", "nib"})) {
+                        "stx", "vdk", "iso", "chd", "chdhd", "rshdf", "cue", "nib"})) {
     throw std::runtime_error("this format keeps a disk's recording, not its files: convert it to a plain one first");
   }
-  original_ = Medium{medium.name, medium.size, medium.matches, medium.layout, medium.data, medium.sectors, {}, {}};
+  original_ = Medium{medium.name, medium.size, medium.matches, medium.layout, medium.data, medium.sectors, {}, medium.inside, {}, {}};
   Bytes all(static_cast<std::size_t>(medium.sectors->size()));
   if (!medium.sectors->read(0, all)) {
     throw std::runtime_error("parts of it can't be read, so it can't be changed safely");

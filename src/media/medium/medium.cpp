@@ -14,6 +14,7 @@
 #include "devices/storage/floppy/formats/p64/p64.h"
 #include "devices/storage/floppy/formats/x68000/x68000_formats.h"
 #include "devices/storage/floppy/media/gcr_disk.h"
+#include "devices/storage/harddisk/chd/chd_disk.h"
 #include "devices/storage/microdrive/microdrive.h"
 #include "devices/storage/optical/cd_image/cd_image.h"
 
@@ -67,8 +68,8 @@ std::vector<std::uint8_t> unpack_dms(std::span<const std::uint8_t> packed, std::
 // A CD's data sectors, each at its own address; silence reads as unreadable.
 class CdSource : public Source {
 public:
-  explicit CdSource(devices::optical::CdImage disc) : disc_(std::move(disc)) {}
-  [[nodiscard]] std::uint64_t size() const override { return static_cast<std::uint64_t>(disc_.leadout()) * kSector; }
+  explicit CdSource(std::shared_ptr<const devices::optical::CdImage> disc) : disc_(std::move(disc)) {}
+  [[nodiscard]] std::uint64_t size() const override { return static_cast<std::uint64_t>(disc_->leadout()) * kSector; }
   bool read(std::uint64_t offset, std::span<std::uint8_t> out) const override {
     std::array<std::uint8_t, kSector> s = {};
     bool good = true;
@@ -76,7 +77,7 @@ public:
       const auto within = static_cast<std::size_t>(offset % kSector);
       const auto count = std::min(out.size(), kSector - within);
       const auto lba = static_cast<std::int32_t>(std::min<std::uint64_t>(offset / kSector, 0x7FFFFFFF));
-      if (!disc_.read_data(lba, s)) {
+      if (!disc_->read_data(lba, s)) {
         s.fill(0);
         good = false;
       }
@@ -89,7 +90,19 @@ public:
 
 private:
   static constexpr std::size_t kSector = devices::optical::kDataSectorBytes;
-  devices::optical::CdImage disc_;
+  std::shared_ptr<const devices::optical::CdImage> disc_;
+};
+
+// A hard disk in a CHD.
+class ChdSource : public Source {
+public:
+  explicit ChdSource(std::shared_ptr<const Source> file)
+      : disk_(file->size(), [file](std::uint64_t at, std::span<std::uint8_t> out) { return file->read(at, out); }) {}
+  [[nodiscard]] std::uint64_t size() const override { return disk_.size(); }
+  bool read(std::uint64_t offset, std::span<std::uint8_t> out) const override { return disk_.read(offset, out); }
+
+private:
+  mutable devices::ChdDisk disk_;
 };
 
 std::unique_ptr<FilingSystem> filing_system(const std::shared_ptr<const Source>& source,
@@ -101,9 +114,9 @@ std::unique_ptr<FilingSystem> filing_system(const std::shared_ptr<const Source>&
   }
   // the surest marks first; DFS has the least of one
   for (const auto open :
-       {open_iso9660, open_mac, open_amiga_dos, open_pfs3, open_adfs, open_qdos, open_prodos, open_apple_dos,
-        open_trdos, +[](std::shared_ptr<const Source> s) { return open_mgt(std::move(s)); }, open_cbm_dos, open_fat,
-        +[](std::shared_ptr<const Source> s) { return open_acorn_dfs(std::move(s)); }}) {
+       {open_iso9660, open_mac, open_amiga_dos, open_pfs3, open_adfs, open_qdos, open_prodos, open_apple_dos, open_mdos,
+        open_opus_dos, open_trdos, +[](std::shared_ptr<const Source> s) { return open_mgt(std::move(s)); },
+        open_cbm_dos, open_fat, +[](std::shared_ptr<const Source> s) { return open_acorn_dfs(std::move(s)); }}) {
     if (auto files = open(source)) {
       return files;
     }
@@ -325,11 +338,14 @@ void settle(Medium& m) {
   }
   const auto files = m.volumes.front().files->name();
   const auto fits = [&](const Format& f) {
-    static constexpr std::array<std::pair<std::string_view, std::string_view>, 11> kUsual = {
+    static constexpr std::array<std::pair<std::string_view, std::string_view>, 14> kUsual = {
         {{"Commodore", "d64 d71 d81 d80 d82"},
          {"AmigaDOS", "adf hdf"},
          {"PFS3", "hdf"},
          {"Atari DOS", "xfd"},
+         {"SpartaDOS", "xfd"},
+         {"Opus", "opd"},
+         {"MDOS", "d40"},
          {"TR-DOS", "trd"},
          {"+D", "mgt"},
          {"SAM DOS", "mgt"},
@@ -346,7 +362,9 @@ void settle(Medium& m) {
   }
   if (it != m.matches.end()) {
     it->certainty = Certainty::Contents;
-    it->reason = "it holds a " + files + " disk";
+    it->reason = std::string(std::string_view("AEIO").find(files.front()) != std::string_view::npos ? "it holds an "
+                                                                                                    : "it holds a ") +
+                 files + " disk";
     std::rotate(m.matches.begin(), it, it + 1);
   }
 }
@@ -371,7 +389,9 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
       m.volumes.back().source = whole;
       m.volumes.back().files = std::move(files);
       const auto name = m.volumes.back().files->name();
-      const auto* own = find_format(name == "Acorn DFS" ? "ssd" : name.starts_with("ADFS") ? "adfs" : "sectors");
+      const auto* own = find_format(name.starts_with("Acorn DFS") ? "ssd"
+                                    : name.starts_with("ADFS")    ? "adfs"
+                                                                  : "sectors");
       if (std::ranges::none_of(m.matches, [&](const Match& x) { return x.format == own; })) {
         m.matches.push_back({own, Certainty::Possible, ""}); // the files say it is
       }
@@ -405,10 +425,10 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
       if (data == nullptr && whole->size() > kLargest) {
         throw std::runtime_error("it is too large to look inside");
       }
-      m.sectors = std::make_shared<CdSource>(devices::optical::CdImage::from_chd(
+      m.disc = std::make_shared<const devices::optical::CdImage>(devices::optical::CdImage::from_chd(
           data != nullptr ? *data : whole->bytes(0, static_cast<std::size_t>(whole->size()))));
     } else if (f->id == "cue" && data != nullptr && !folder.empty()) {
-      m.sectors = std::make_shared<CdSource>(devices::optical::CdImage::from_cue(
+      m.disc = std::make_shared<const devices::optical::CdImage>(devices::optical::CdImage::from_cue(
           std::string_view(reinterpret_cast<const char*>(data->data()), data->size()),
           [&](std::string_view name) -> std::optional<std::vector<std::uint8_t>> {
             // only the name: a cue sheet from elsewhere may give a whole path
@@ -425,6 +445,15 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
       if (data != nullptr) {
         decode(m, *f, *data);
       }
+    } else if (f->id == "chdhd") {
+      m.sectors = std::make_shared<ChdSource>(whole);
+    } else if (f->id == "rshdf") {
+      const auto h = whole->bytes(0, 16);
+      if ((h[8] & 1) != 0) {
+        throw std::runtime_error("this image keeps only half of each sector, which Vitrine doesn't read");
+      }
+      const std::uint64_t start = le16(h, 9);
+      m.sectors = std::make_shared<PartSource>(whole, start, whole->size() - std::min(start, whole->size()));
     } else if (f->id == "atr" && data != nullptr) {
       atari = atari_sector_size(f->id, *data);
       m.sectors = atari_sectors(std::span(*data).subspan(16), atari);
@@ -462,6 +491,13 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
   } catch (const std::exception& e) {
     m.problem = e.what();
   }
+  if (m.disc != nullptr) {
+    m.sectors = std::make_shared<CdSource>(m.disc);
+  }
+  if (m.sectors != nullptr && is_one_of(f->id, {"chdhd", "rshdf"})) {
+    const auto inside = identify(m.sectors->bytes(0, kProbeBytes), m.sectors->size(), "disk.hdf");
+    m.inside = inside.empty() ? nullptr : inside.front().format;
+  }
   if (m.sectors == nullptr) {
     if (m.problem.empty()) {
       m.problem = "the tool can't look inside this kind yet";
@@ -472,7 +508,7 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
 }
 
 void find_volumes(Medium& m, std::size_t atari) {
-  const auto* f = m.format();
+  const auto* f = m.inside != nullptr ? m.inside : m.format();
   if (f->id == "rdb") {
     amiga_partitions(m.sectors, m.volumes);
   } else if (f->id == "apm") {
@@ -499,8 +535,14 @@ void find_volumes(Medium& m, std::size_t atari) {
     }
     v.source = v.offset == 0 && v.size == m.sectors->size() ? m.sectors
                                                             : std::make_shared<PartSource>(m.sectors, v.offset, v.size);
-    v.files = atari != 0       ? open_atari_dos(v.source, atari)
-              : f->id == "mdv" ? open_ql_cartridge(v.source)
+    if (atari != 0) {
+      v.files = open_sparta_dos(v.source, atari);
+      if (v.files == nullptr) {
+        v.files = open_atari_dos(v.source, atari);
+      }
+      continue;
+    }
+    v.files = f->id == "mdv"   ? open_ql_cartridge(v.source)
               : f->id == "mdr" ? open_zx_cartridge(v.source)
                                : filing_system(v.source, m.layout);
     if (v.files == nullptr && m.layout && m.layout->sides == 2 && m.volumes.size() == 1) {
@@ -555,7 +597,7 @@ Medium open_held(std::vector<std::uint8_t> data, std::string name, const std::fi
 } // namespace
 
 Medium reopen(const Medium& like, std::shared_ptr<const Source> sectors) {
-  Medium m{like.name, like.size, like.matches, like.layout, like.data, std::move(sectors), {}, {}};
+  Medium m{like.name, like.size, like.matches, like.layout, like.data, std::move(sectors), {}, like.inside, {}, {}};
   if (m.format() != nullptr) {
     find_volumes(m, m.data != nullptr ? atari_sector_size(m.format()->id, *m.data) : 0);
   }

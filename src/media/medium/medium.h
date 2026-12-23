@@ -14,6 +14,10 @@
 #include <string_view>
 #include <vector>
 
+namespace vitrine::devices::optical {
+class CdImage;
+}
+
 namespace vitrine::media {
 
 // A disk, or a partition of a hard disk, with what is on it.
@@ -29,10 +33,12 @@ struct Volume {
 struct Medium {
   std::string name;
   std::uint64_t size = 0;
-  std::vector<Match> matches;       // what it could be, the likeliest first; empty: unknown
-  std::optional<FluxLayout> layout; // the sectors a dump's tracks hold
+  std::vector<Match> matches;                            // what it could be, the likeliest first; empty: unknown
+  std::optional<FluxLayout> layout;                      // the sectors a dump's tracks hold
   std::shared_ptr<const std::vector<std::uint8_t>> data; // the image itself, unless it is too large to hold
   std::shared_ptr<const Source> sectors;
+  std::shared_ptr<const devices::optical::CdImage> disc; // a CD's, with its music
+  const Format* inside = nullptr;                        // a hard disk's own kind, when the file wraps it in another
   std::vector<Volume> volumes;
   std::string problem; // why it couldn't be opened further, for the user
 

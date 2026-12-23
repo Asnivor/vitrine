@@ -86,11 +86,11 @@ struct App::MediaWork {
   [[nodiscard]] const media::Medium& now() const { return edit ? edit->medium() : *medium; }
   // The open folder as a path for host::add_from_disk, and what is in it.
   [[nodiscard]] std::string folder_path() const {
-    std::string path;
+    std::string joined;
     for (const auto& f : folders) {
-      path += (path.empty() ? "" : "/") + f.name;
+      joined += (joined.empty() ? "" : "/") + f.name;
     }
-    return path;
+    return joined;
   }
   [[nodiscard]] const media::FilingSystem* filing() const {
     const auto& m = now();
@@ -385,17 +385,19 @@ void App::media_tool_action(const std::string& action, int index) {
     return; // the image is being read
   }
   const auto save_as = [this](std::string_view extension, std::string_view kind, const std::string& stem,
-                              std::vector<std::uint8_t> image) {
+                              media::Conversion made) {
     const auto name = path_from_utf8((stem + "." + std::string(extension)).c_str());
     dialogs_->save({{std::string(kind), std::string(extension)}},
                    path_from_utf8(config_.get_string("paths/media_tool", "").c_str()) / name,
-                   [this, image = std::move(image), extension](std::filesystem::path to) {
+                   [this, made = std::move(made), extension](std::filesystem::path to) {
                      if (to.extension().empty()) {
                        to += "." + std::string(extension);
                      }
                      auto& work = media_work();
                      try {
-                       host::save_new_file(to, image);
+                       for (const auto& file : media::output_files(made, to)) {
+                         host::save_new_file(file.path, file.bytes);
+                       }
                        config_.set_string("paths/media_tool", utf8(to.parent_path()));
                        save_config();
                        work.view.note = "Saved " + utf8(to);
@@ -420,7 +422,7 @@ void App::media_tool_action(const std::string& action, int index) {
   }
   if (action == "save_converted") {
     if (w.target != nullptr) {
-      save_as(w.target->extension, w.target->name, utf8(w.path.stem()), w.conversion.image);
+      save_as(w.target->extension, w.target->name, utf8(w.path.stem()), w.conversion);
     }
     return;
   }
@@ -431,7 +433,7 @@ void App::media_tool_action(const std::string& action, int index) {
       options.label = w.blank->labelled ? label : "";
       options.serial = static_cast<std::uint32_t>(std::random_device{}()) & 0xFFFFFF; // no two disks alike
       const auto stem = options.label.empty() ? "blank" : media::safe_file_name(label);
-      save_as(w.blank->extension, w.blank->name, stem, media::make_blank(*w.blank, options));
+      save_as(w.blank->extension, w.blank->name, stem, {.image = media::make_blank(*w.blank, options)});
     }
     return;
   }
@@ -440,7 +442,7 @@ void App::media_tool_action(const std::string& action, int index) {
       try {
         const auto dot = w.medium->name.rfind('.');
         const auto own = dot != std::string::npos ? w.medium->name.substr(dot + 1) : std::string("img");
-        save_as(own, w.medium->format()->name, utf8(w.path.stem()) + " (changed)", w.edit->image());
+        save_as(own, w.medium->format()->name, utf8(w.path.stem()) + " (changed)", {.image = w.edit->image()});
       } catch (const std::exception& e) {
         v.note = std::string("Not saved: ") + e.what();
         show_media_tool();

@@ -24,7 +24,7 @@ vitrine-cli media create [<kind> <new file>] [--label NAME] [--size MB]
 - `--part N` means one partition of a hard disk; without it, all of them.
 - `extract` never replaces a file: a second `GAME` becomes `GAME (2)`. Names a disk could use to leave the folder, and names
   Windows reserves, are changed.
-- `convert` writes a floppy disk or a tape in another format (`formats` lists them), taken from the new file's name or `--format`.
+- `convert` writes a disk, a tape, a hard disk or a CD in another format (`formats` lists them), taken from the new file's name or `--format`.
   It reads back what it made and compares it with the disk, sector by sector. Anything that isn't there is listed, and
   then nothing is written without `--allow-loss`. `--plan` only says what would be lost. A file that exists is never
   replaced.
@@ -101,6 +101,9 @@ Atari DOS writers have only been checked by reading back.
 | ZX Microdrive | the Spectrum's cartridges (MDR), with what SAVE says of each file | no |
 | Apple DOS 3.3, ProDOS | 5.25-inch images in either sector order; ProDOS on any disk, with resource forks | yes |
 | Atari DOS 2 | and MyDOS with its folders; ATR and XFD | yes, but not with MyDOS's larger maps |
+| SpartaDOS | and BW-DOS, with folders, dates and files with gaps; ATR and XFD | no |
+| Opus Discovery | OPD | no |
+| MDOS | the Didaktik 40 and 80's D40 and D80 | no |
 | Macintosh MFS and HFS | names in UTF-8; a resource fork is listed beside its file as `name.rsrc` | no |
 | ISO 9660 | CDs as ISO, CHD, or a cue sheet with its tracks beside it, with Joliet's long names | no |
 
@@ -154,13 +157,19 @@ On 23 December 2026 twelve Spectrum and CPC tapes went to a WAV and back to a TZ
 with nothing different, and Speedlock's with every block at its own speed and at most 0.03% of their pulses otherwise. A
 recording of more than 64 MB (about 25 minutes) is too long to convert.
 
+## Converting a hard disk or a CD
+
+A hard disk in a CHD or an RS-IDE file (HDF) is looked into like a plain one, and can be written as a plain one: every
+sector in its order. A CD, from a CHD, a cue sheet or an ISO, becomes an ISO (its first data track; the music is listed as
+lost) or a cue sheet with one BIN beside it that holds every track. The subcode a few discs keep graphics in isn't kept.
+
 ## Not yet
 
-- Filing systems: SFS (Amiga), SpartaDOS, Opus, MDOS, HFS Plus, and the rest of the plan's list.
+- Filing systems: SFS (Amiga), HFS Plus, and the rest of the plan's list.
 - Sound recordings of other machines' tapes, and the tape images of the rest of the machines.
-- A CHD of a hard disk: it says so, but can't be looked into. DFS disks with 62 files show the first 31.
+- A Watford DFS disk with 62 files is read, but the reader has never met a real one.
 - UNI-DOS's folders on a +D disk are listed but not opened.
 - An ADF that boots its own way has no filing system, so it stays *likely*.
-- Changing the disks not marked *yes* above, links, files with two forks, and images over 64 MB; converting hard
-  disks and CDs.
+- Changing the disks not marked *yes* above, links, files with two forks, and images over 64 MB.
+- Writing CHD files, and converting hard disks of more than 2 GB.
 - Partitioned and formatted hard disks: `create` makes an empty one, for the machine's own tools.

@@ -6,6 +6,7 @@
 #include "media/medium/medium.h"
 
 #include <cstdint>
+#include <filesystem>
 #include <span>
 #include <string>
 #include <string_view>
@@ -25,6 +26,8 @@ struct Target {
 };
 
 [[nodiscard]] std::span<const Target> targets();
+// Every format anything can be written in: disks, tapes, hard disks, then CDs.
+[[nodiscard]] std::vector<const Target*> all_targets();
 // By its id or its extension; null if disks aren't written in it.
 [[nodiscard]] const Target* find_target(std::string_view name);
 
@@ -34,10 +37,18 @@ struct Target {
 struct Conversion {
   std::vector<std::uint8_t> image; // empty if the format can't hold this disk at all
   std::vector<std::string> losses; // what it leaves out, for the user; empty: everything is there
+  std::string cue_tracks;          // a CD's: what its cue sheet says after the file's name; `image` is that file
+  [[nodiscard]] std::string sheet(std::string_view file) const;
 };
 
-// Throws std::runtime_error, with a message for
-// the user, if the disk isn't of a kind this format is for.
+// The files to write for the user's choice of `path`: that one, and a cue sheet's .bin beside it.
+struct OutputFile {
+  std::filesystem::path path;
+  std::vector<std::uint8_t> bytes;
+};
+[[nodiscard]] std::vector<OutputFile> output_files(Conversion conversion, const std::filesystem::path& path);
+
+// Throws std::runtime_error, with a message for the user, if the disk isn't of a kind this format is for.
 [[nodiscard]] Conversion convert(const Medium& medium, const Target& target);
 
 } // namespace vitrine::media

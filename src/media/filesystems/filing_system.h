@@ -98,13 +98,16 @@ open_apple_dos(std::shared_ptr<const Source> source); // sectors in either order
 [[nodiscard]] std::unique_ptr<FilingSystem> open_prodos(std::shared_ptr<const Source> source);  // the same
 [[nodiscard]] std::unique_ptr<FilingSystem> open_mac(std::shared_ptr<const Source> source);     // MFS and HFS
 [[nodiscard]] std::unique_ptr<FilingSystem> open_iso9660(std::shared_ptr<const Source> source); // from the disc's start
-[[nodiscard]] std::unique_ptr<FilingSystem> open_qdos(std::shared_ptr<const Source> source); // the QL's floppies
+[[nodiscard]] std::unique_ptr<FilingSystem> open_qdos(std::shared_ptr<const Source> source);    // the QL's floppies
 // Microdrive cartridges: the QL's, in QLAY's layout, and the ZX Spectrum's .mdr.
 [[nodiscard]] std::unique_ptr<FilingSystem> open_ql_cartridge(std::shared_ptr<const Source> source);
 [[nodiscard]] std::unique_ptr<FilingSystem> open_zx_cartridge(const std::shared_ptr<const Source>& source);
-[[nodiscard]] std::unique_ptr<FilingSystem> open_adfs(std::shared_ptr<const Source> source);    // Acorn's, any size
+[[nodiscard]] std::unique_ptr<FilingSystem> open_adfs(std::shared_ptr<const Source> source);     // Acorn's, any size
+[[nodiscard]] std::unique_ptr<FilingSystem> open_opus_dos(std::shared_ptr<const Source> source); // Opus Discovery
+[[nodiscard]] std::unique_ptr<FilingSystem> open_mdos(std::shared_ptr<const Source> source);     // the Didaktik's
 // An Atari 8-bit's disk, all of its sectors of one size (the first three padded).
 [[nodiscard]] std::unique_ptr<FilingSystem> open_atari_dos(std::shared_ptr<const Source> source, std::size_t sector);
+[[nodiscard]] std::unique_ptr<FilingSystem> open_sparta_dos(std::shared_ptr<const Source> source, std::size_t sector);
 // `layout`: the disk's sectors, when they are known; the CPC's formats go by their numbers.
 [[nodiscard]] std::unique_ptr<FilingSystem> open_cpm(std::shared_ptr<const Source> source, const FluxLayout& layout);
 

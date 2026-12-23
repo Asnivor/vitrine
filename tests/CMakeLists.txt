@@ -43,6 +43,8 @@ add_executable(vitrine_tests
   unit/media/cartridge_tests.cpp
   unit/media/tape_convert_tests.cpp
   unit/media/media_tests.cpp
+  unit/media/local_media_tests.cpp
+  unit/media/small_dos_tests.cpp
   unit/host/timeline_tests.cpp
   unit/host/debugger_tests.cpp
   unit/jukebox/player_tests.cpp
@@ -123,6 +125,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/atarist/tests/hard_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/atarist/tests/ikbd_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/atarist/tests/ports_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/harddisk/chd/tests/chd_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/microdrive/tests/microdrive_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/ql/tests/ql_tests.cpp
 

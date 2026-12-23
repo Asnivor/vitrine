@@ -8,17 +8,30 @@
 #include <array>
 #include <cstdio>
 #include <format>
+#include <iterator>
+#include <memory>
 #include <stdexcept>
 
 // Acorn's Disc Filing System, one side of a BBC Micro's, Electron's or Atom's disk: sectors of 256 bytes, the first two
-// the catalogue of up to 31 files, each in one piece. From Acorn's Disc Filing System User Guide.
+// the catalogue of up to 31 files, each in one piece. From Acorn's Disc Filing System User Guide. Watford Electronics'
+// DFS takes 62: sectors 2 and 3 are a second catalogue, with eight bytes of AA where the title would be.
 
 namespace vitrine::media {
 namespace {
 
 class AcornDfs : public FilingSystem {
 public:
-  explicit AcornDfs(std::shared_ptr<const Source> source) : source_(std::move(source)), c_(source_->bytes(0, 512)) {}
+  explicit AcornDfs(std::shared_ptr<const Source> source) : AcornDfs(std::move(source), 0) {
+    const auto mark = source_->bytes(512, 8);
+    if (source_->size() >= 1024 && std::ranges::all_of(mark, [](std::uint8_t c) { return c == 0xAA; })) {
+      auto second = std::unique_ptr<AcornDfs>(new AcornDfs(source_, 512));
+      second->c_[262] = c_[262]; // the disc's size
+      second->c_[263] = c_[263];
+      if (second->plausible(true)) {
+        second_ = std::move(second);
+      }
+    }
+  }
 
   [[nodiscard]] bool plausible(bool known) const {
     const std::uint64_t sectors = total();
@@ -47,7 +60,9 @@ public:
     return true;
   }
 
-  [[nodiscard]] std::string name() const override { return "Acorn DFS"; }
+  [[nodiscard]] std::string name() const override {
+    return second_ != nullptr ? "Acorn DFS (Watford, 62 files)" : "Acorn DFS";
+  }
   [[nodiscard]] std::string label() const override {
     std::string s;
     for (std::size_t i = 0; i < 12; ++i) {
@@ -61,10 +76,7 @@ public:
     return s;
   }
   [[nodiscard]] std::optional<std::uint64_t> free_bytes() const override {
-    std::uint64_t used = 2;
-    for (std::size_t i = 8; i <= c_[261]; i += 8) {
-      used += (size(i) + 255) / 256;
-    }
+    const auto used = 2 + files_sectors() + (second_ != nullptr ? 2 + second_->files_sectors() : 0);
     return (total() - std::min(used, total())) * 256;
   }
 
@@ -91,6 +103,10 @@ public:
       out.push_back(std::move(f));
     }
     std::ranges::reverse(out); // as they were saved
+    if (second_ != nullptr) {
+      auto more = second_->list(nullptr);
+      std::ranges::move(more, std::back_inserter(out));
+    }
     return out;
   }
 
@@ -98,7 +114,7 @@ public:
     return read_run(*source_, file.where * 256, file.size);
   }
 
-  [[nodiscard]] bool can_change() const override { return true; }
+  [[nodiscard]] bool can_change() const override { return second_ == nullptr; }
 
   std::string add(EditSource& disk, const FileEntry* /*folder*/, const NewFile& file) const override {
     const auto name = new_name(file.name, {});
@@ -174,6 +190,16 @@ public:
   }
 
 private:
+  AcornDfs(std::shared_ptr<const Source> source, std::uint64_t catalogue)
+      : source_(std::move(source)), c_(source_->bytes(catalogue, 512)) {}
+  [[nodiscard]] std::uint64_t files_sectors() const {
+    std::uint64_t used = 0;
+    for (std::size_t i = 8; i <= c_[261]; i += 8) {
+      used += (size(i) + 255) / 256;
+    }
+    return used;
+  }
+
   using Name = std::array<std::uint8_t, 8>; // seven letters, and the directory's one
 
   [[nodiscard]] static std::string shown(const Name& name) {
@@ -228,7 +254,8 @@ private:
   [[nodiscard]] std::uint64_t place(std::size_t i) const { return (c_[256 + i + 6] & 3u) << 8 | c_[256 + i + 7]; }
 
   std::shared_ptr<const Source> source_;
-  std::vector<std::uint8_t> c_; // the catalogue
+  std::vector<std::uint8_t> c_;      // the catalogue
+  std::unique_ptr<AcornDfs> second_; // Watford's other one
 };
 
 } // namespace

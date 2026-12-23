@@ -5,6 +5,8 @@
 # the frontend, so that a program of its own stays possible.
 add_library(vitrine_media STATIC
   convert/convert.cpp
+  convert/disk_convert.cpp
+  convert/disk_convert.h
   convert/tape_convert.cpp
   convert/tape_convert.h
   create/blank.cpp
@@ -20,7 +22,9 @@ add_library(vitrine_media STATIC
   filesystems/cbm_dos/cbm_dos.cpp
   filesystems/cpm/cpm.cpp
   filesystems/fat/fat.cpp
+  filesystems/mdos/mdos.cpp
   filesystems/microdrive/zx_microdrive.cpp
+  filesystems/opus_dos/opus_dos.cpp
   filesystems/qdos/qdos.cpp
   filesystems/filing_system.cpp
   filesystems/filing_system.h
@@ -29,6 +33,7 @@ add_library(vitrine_media STATIC
   filesystems/mgt/mgt.cpp
   filesystems/pfs3/pfs3.cpp
   filesystems/prodos/prodos.cpp
+  filesystems/sparta_dos/sparta_dos.cpp
   filesystems/tape/tape_files.cpp
   filesystems/tape/tape_signal.cpp
   filesystems/tape/tape_signal.h

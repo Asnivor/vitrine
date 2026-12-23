@@ -337,12 +337,12 @@ int extract(const media::Medium& m, const Options& o) {
 
 int formats(const Options& o) {
   json all = json::array();
-  for (const auto& t : media::targets()) {
+  for (const auto* t : media::all_targets()) {
     if (o.json) {
-      all.push_back({{"id", t.id}, {"extension", t.extension}, {"name", t.name}, {"note", t.note}});
+      all.push_back({{"id", t->id}, {"extension", t->extension}, {"name", t->name}, {"note", t->note}});
     } else {
-      std::printf("%-6s %-20s %s\n", std::string(t.id).c_str(), std::string(t.name).c_str(),
-                  std::string(t.note).c_str());
+      std::printf("%-6s %-20s %s\n", std::string(t->id).c_str(), std::string(t->name).c_str(),
+                  std::string(t->note).c_str());
     }
   }
   if (o.json) {
@@ -466,26 +466,30 @@ int convert(const media::Medium& m, const Options& o) {
   if (!o.plan && fs::exists(fs::symlink_status(host::long_path(out)))) {
     throw std::runtime_error(o.path + " is there already");
   }
-  const auto result = media::convert(m, *target);
-  const bool write = !o.plan && !result.image.empty() && (result.losses.empty() || o.allow_loss);
+  auto result = media::convert(m, *target);
+  const auto size = result.image.size();
+  const auto losses = result.losses;
+  const bool write = !o.plan && size != 0 && (losses.empty() || o.allow_loss);
   if (write) {
-    host::save_new_file(out, result.image);
+    for (const auto& file : media::output_files(std::move(result), out)) {
+      host::save_new_file(file.path, file.bytes);
+    }
   }
   if (o.json) {
-    std::printf("%s\n", json({{"format", target->id}, {"written", write}, {"losses", result.losses}}).dump(1).c_str());
+    std::printf("%s\n", json({{"format", target->id}, {"written", write}, {"losses", losses}}).dump(1).c_str());
   } else {
     const std::string name(target->name);
-    if (result.losses.empty()) {
+    if (losses.empty()) {
       std::printf("%s holds everything on it\n", name.c_str());
     } else {
       std::printf("%s can't hold:\n", name.c_str());
-      for (const auto& loss : result.losses) {
+      for (const auto& loss : losses) {
         std::printf("  %s\n", loss.c_str());
       }
     }
     if (write) {
-      std::printf("written: %s, %zu bytes\n", o.path.c_str(), result.image.size());
-    } else if (!o.plan && !result.image.empty()) {
+      std::printf("written: %s, %zu bytes\n", o.path.c_str(), size);
+    } else if (!o.plan && size != 0) {
       std::printf("not written; --allow-loss writes it all the same\n");
     }
   }
