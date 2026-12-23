@@ -23,7 +23,9 @@
 #include "cores/dragon/dragon.h"
 #include "cores/einstein/einstein.h"
 #include "cores/electron/electron.h"
+#include "cores/comx35/comx35.h"
 #include "cores/elf2/elf2.h"
+#include "cores/pecom/pecom.h"
 #include "cores/enterprise/enterprise.h"
 #include "cores/exl100/exl100.h"
 #include "cores/fm7/fm7.h"
@@ -68,6 +70,7 @@
 #include "cores/svi/svi.h"
 #include "cores/testcore/testcore.h"
 #include "cores/telmac/telmac.h"
+#include "cores/tmc600/tmc600.h"
 #include "cores/thomson/thomson.h"
 #include "cores/ti99/ti99.h"
 #include "cores/trs80/trs80.h"
@@ -107,7 +110,8 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &archimedes_factory(), &atarist_factory(),    &x68000_factory(),     &ql_factory(),       &mac_factory(),
       &apple2gs_factory(),   &z1013_factory(),      &specialist_factory(), &lviv_factory(),     &primo_factory(),
       &orion128_factory(),   &pc98_factory(),       &fmtowns_factory(),    &ibmpc_factory(),    &vip_factory(),
-      &elf2_factory(),       &telmac_factory(),     &jukebox_factory(),    &testcore_factory(),
+      &elf2_factory(),       &telmac_factory(),     &comx35_factory(),     &pecom_factory(),    &tmc600_factory(),
+      &jukebox_factory(),    &testcore_factory(),
   });
   return kCores;
 }

@@ -555,11 +555,18 @@ target_sources(vitrine_devices PRIVATE
   cpu/cdp1802/cdp1802.h
   cpu/cdp1802/cdp1802_disassembler.cpp
   cpu/cdp1802/cdp1802_disassembler.h
+  io/cdp1871/cdp1871.h
   sound/cdp1863/cdp1863.h
+  storage/floppy/formats/comx/comx_disk.cpp
+  storage/floppy/formats/comx/comx_disk.h
+  storage/program/comx/comx_program.cpp
+  storage/program/comx/comx_program.h
   storage/program/cosmac/cosmac_program.cpp
   storage/program/cosmac/cosmac_program.h
   video/cdp1861/cdp1861.h
-  video/cdp1861/cdp1862.h)
+  video/cdp1861/cdp1862.h
+  video/cdp1869/cdp1869.h
+  video/cdp1869/cdp1869_sound.h)
 
 # The x86 family (docs/x86.md): what all of them share, then each processor.
 target_sources(vitrine_devices PRIVATE
@@ -727,6 +734,10 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/cdp1863/tests/cdp1863_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/program/cosmac/tests/cosmac_program_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/cdp1861/tests/cdp1861_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/cdp1869/tests/cdp1869_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/cdp1871/tests/cdp1871_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/program/comx/tests/comx_program_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/comx/tests/comx_disk_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/x86/tests/at_post_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/x86/tests/moo_reader.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/x86/tests/pc_bench.cpp
