@@ -98,7 +98,12 @@ StartupScreen capture_startup_screen(const emu::CoreFactory& factory, const emu:
   const auto stop = Clock::now() + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(limits.seconds));
   SessionOptions options;
   options.firmware = std::move(firmware);
-  Session session(factory, sync, emu::SettingsValues(factory.settings_schema()), std::move(options));
+  const emu::StartupHint hint = factory.startup_hint(sync);
+  emu::SettingsValues quick = sync;
+  for (const auto& [name, value] : hint.sync) {
+    quick.set(name, value);
+  }
+  Session session(factory, quick, emu::SettingsValues(factory.settings_schema()), std::move(options));
   const auto input = session.make_input();
 
   StartupScreen screen;
@@ -112,7 +117,7 @@ StartupScreen capture_startup_screen(const emu::CoreFactory& factory, const emu:
     }
     session.run_frame(input);
     const auto video = session.core().video();
-    if (!has_detail(video)) {
+    if (frame < hint.frames || !has_detail(video)) {
       since = 0;
     } else if (since == 0 || !steady.same(video)) {
       steady.take(video);

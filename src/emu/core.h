@@ -151,6 +151,13 @@ struct ModelParts {
   std::string_view media;
 };
 
+// How to take a machine's start-up screen: settings that get it there sooner (a PC with little memory to test), and
+// the frames to let pass first, for one whose picture keeps still during a long test.
+struct StartupHint {
+  std::map<std::string, SettingValue> sync;
+  std::uint64_t frames = 0;
+};
+
 class CoreFactory {
 public:
   virtual ~CoreFactory() = default;
@@ -172,6 +179,8 @@ public:
   [[nodiscard]] virtual std::map<std::string, SettingValue> model_sync_defaults(std::string_view /*model*/) const {
     return {};
   }
+
+  [[nodiscard]] virtual StartupHint startup_hint(const SettingsValues& /*sync*/) const { return {}; }
 
   // Every core of a real machine has these.
   [[nodiscard]] virtual std::span<const ModelParts> parts() const { return {}; }

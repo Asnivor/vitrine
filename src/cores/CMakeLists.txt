@@ -914,6 +914,57 @@ target_link_libraries(vitrine_fmtowns PUBLIC vitrine::emu PRIVATE vitrine::devic
 vitrine_target_defaults(vitrine_fmtowns)
 target_link_libraries(vitrine_cores PRIVATE vitrine_fmtowns)
 
+add_library(vitrine_ibmpc STATIC
+  ibmpc/amstrad_system.cpp
+  ibmpc/amstrad_video.cpp
+  ibmpc/at_board.cpp
+  ibmpc/at_board.h
+  ibmpc/at_keys.cpp
+  ibmpc/at_keys.h
+  ibmpc/at_machine.cpp
+  ibmpc/at_machine.h
+  ibmpc/board.cpp
+  ibmpc/board.h
+  ibmpc/cassette.cpp
+  ibmpc/cassette.h
+  ibmpc/cga.cpp
+  ibmpc/cga.h
+  ibmpc/color_monitor.cpp
+  ibmpc/color_monitor.h
+  ibmpc/composite.cpp
+  ibmpc/composite.h
+  ibmpc/disks.cpp
+  ibmpc/disks.h
+  ibmpc/firmware.cpp
+  ibmpc/firmware.h
+  ibmpc/game_port.cpp
+  ibmpc/game_port.h
+  ibmpc/ibmpc.cpp
+  ibmpc/ibmpc.h
+  ibmpc/jr_cartridge.cpp
+  ibmpc/jr_cartridge.h
+  ibmpc/jr_keyboard_line.cpp
+  ibmpc/jr_keyboard_line.h
+  ibmpc/jr_video.cpp
+  ibmpc/jr_video.h
+  ibmpc/keyboard.cpp
+  ibmpc/keyboard.h
+  ibmpc/keyboard_layouts.cpp
+  ibmpc/keyboard_layouts.h
+  ibmpc/mda.cpp
+  ibmpc/mda.h
+  ibmpc/parallel_port.cpp
+  ibmpc/parallel_port.h
+  ibmpc/serial_mouse.cpp
+  ibmpc/serial_mouse.h
+  ibmpc/serial_port.cpp
+  ibmpc/sound_cards.cpp
+  ibmpc/serial_port.h
+  ibmpc/time.h)
+target_link_libraries(vitrine_ibmpc PUBLIC vitrine::emu PRIVATE vitrine::devices)
+vitrine_target_defaults(vitrine_ibmpc)
+target_link_libraries(vitrine_cores PRIVATE vitrine_ibmpc)
+
 vitrine_add_moira(vitrine_moira_ql vitrine::cores::ql
   MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_EMULATE_BUS_ERROR=true MOIRA_PRECISE_TIMING=true)
 add_library(vitrine_ql STATIC

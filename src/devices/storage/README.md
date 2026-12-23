@@ -11,6 +11,7 @@ Shared storage devices, media formats and drives.
 | `drives/` | Floppy and diskette drives |
 | `floppy/` | Floppy |
 | `ide/` | IDE hard disks and ATAPI CD-ROM drives |
+| `hard_disk/` | Hard disk images (raw and CHD), and the hard disk interfaces of the PC/XT and of the AT |
 | `microdrive/` | Sinclair Microdrive |
 | `optical/` | Optical discs (CD images) |
 | `quickdisk/` | Quick Disk |

@@ -11,7 +11,14 @@ add_library(vitrine_devices STATIC
   cpu/mcs48/mcs48_disasm.cpp
   storage/optical/cd_image/cd_bundle.cpp
   storage/optical/cd_image/cd_bundle.h
+  sound/sound_blaster/sound_blaster.cpp
+  storage/optical/atapi_drive/atapi_drive.cpp
   storage/optical/cd_image/cd_image.cpp
+  nvram/nmc93c46/nmc93c46.cpp
+  storage/hard_disk/disk_image.cpp
+  storage/hard_disk/at_fixed_disk/at_fixed_disk.cpp
+  storage/hard_disk/at_fixed_disk/at_fixed_disk.h
+  storage/hard_disk/xt_fixed_disk/xt_fixed_disk.cpp
   storage/tape/formats/pc88_tape/pc88_tape.cpp
   storage/tape/formats/kc_cas/kc_cas_format.cpp
   sound/upd7752/upd7752.cpp
@@ -221,6 +228,7 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/flux/flux_tools.cpp
   storage/floppy/formats/flux/flux_tools.h
   storage/floppy/formats/hfe/hfe_format.cpp
+  storage/floppy/formats/pc/pc_formats.cpp
   storage/floppy/formats/hxc_stream/hxc_stream_format.cpp
   storage/floppy/formats/ipf/ipf_format.cpp
   storage/floppy/formats/kryoflux/kryoflux_format.cpp
@@ -291,6 +299,8 @@ add_library(vitrine_devices STATIC
   video/crt_monitor/crt_monitor.h
   video/multisync_monitor/multisync_monitor.cpp
   video/multisync_monitor/multisync_monitor.h
+  video/ega_vga/ega_vga.cpp
+  video/ega_vga/ega_vga.h
   video/crtc6845/crtc6845.h
   video/crtc6845/crtc6845.inl
   video/saa5050/saa5050.cpp
@@ -605,6 +615,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/uef_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/oric_tap_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/tape_protection_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/ega_vga/tests/ega_vga_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/crtc6845/tests/crtc6845_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/crtc6845/tests/crtc6845_counting_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/crt_monitor/tests/crt_monitor_tests.cpp
@@ -682,6 +693,11 @@ add_library(vitrine_ym2612 STATIC sound/ym2612/ym2612.cpp sound/ym2612/ym2612.h)
 target_link_libraries(vitrine_ym2612 PUBLIC vitrine::emu PRIVATE ymfm)
 vitrine_target_defaults(vitrine_ym2612)
 target_link_libraries(vitrine_devices PUBLIC vitrine_ym2612)
+
+add_library(vitrine_ymopl STATIC sound/ymopl/ymopl.cpp sound/ymopl/ymopl.h)
+target_link_libraries(vitrine_ymopl PUBLIC vitrine::emu PRIVATE ymfm)
+vitrine_target_defaults(vitrine_ymopl)
+target_link_libraries(vitrine_devices PUBLIC vitrine_ymopl)
 
 add_library(vitrine_pc80s31 STATIC storage/drives/pc80s31/pc80s31.cpp storage/drives/pc80s31/pc80s31.h)
 target_link_libraries(vitrine_pc80s31 PUBLIC vitrine::devices)

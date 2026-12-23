@@ -217,6 +217,12 @@ constexpr FolderWord kFolders[] = {
     {"mz700", "mz"},
     {"mz2500", "mz2500"},
     {"exl100", "exl100"},
+    {"ibm pc", "ibmpc"},
+    {"ibm-pc", "ibmpc"},
+    {"ibmpc", "ibmpc"},
+    {"pc compatible", "ibmpc"},
+    {"ms-dos", "ibmpc"},
+    {"msdos", "ibmpc"},
 };
 
 bool has_word(std::string_view text, std::string_view word) {
@@ -317,6 +323,15 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   }
   if (starts(d, "AT8X") || starts(d, "CART") || starts(d, "FUJI")) {
     return {"atari800"};
+  }
+  // A PC's boot sector: a jump, and what DOS says of the disk where it says it. An MSX's has the same layout, but its
+  // jump goes to itself.
+  const bool plain = ext == "img" || ext == "ima" || ext == "360" || ext == "dsk";
+  const bool jump = d.size() >= 24 && ((d[0] == 0xEB && d[1] != 0xFE) || d[0] == 0xE9);
+  if (plain && jump && d[11] == 0 && d[12] == 2 && d[21] >= 0xF0 &&
+      (size == 163840 || size == 184320 || size == 327680 || size == 368640 || size == 737280 || size == 1228800 ||
+       size == 1474560)) {
+    return {"ibmpc"};
   }
   if (ext == "msa" && d.size() >= 2 && d[0] == 0x0E && d[1] == 0x0F) {
     return {"atarist"};
@@ -444,6 +459,8 @@ const std::vector<ExtensionCores>& extensions() {
       {"hdi", {"pc98"}},
       {"nhd", {"pc98"}},
       {"fdi", {"zxspectrum"}}, // UKV's; the PC-98's format of the same name is told by its contents
+      {"ima", {"ibmpc"}},
+      {"360", {"ibmpc"}},
       {"dim", {"x68000", "atarist"}},
       {"lha", {"amiga"}},
       // Those with no machine need a folder that names one.
@@ -541,7 +558,7 @@ const std::vector<ExtensionCores>& extensions() {
 // ---- the models ----
 
 std::string preset_for(std::string_view core, std::string_view name, std::string_view ext,
-                       const std::filesystem::path& path, std::span<const std::uint8_t> start) {
+                       const std::filesystem::path& path, std::span<const std::uint8_t> start, std::uint64_t size) {
   const auto n = lower(name);
   const auto has = [&](const auto& tag) { return n.find(tag) != std::string::npos; };
   if (core == "zxspectrum") {
@@ -585,6 +602,16 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     const bool sasi = start.size() > at + 1 && start[at] == 0 && start[at + 1] == 1;
     return sasi ? "fs" : "us";
   }
+  if (core == "ibmpc") {
+    // By the drive that reads the disk: a 3.5-inch one came with the later machines, and high density with the AT.
+    constexpr std::uint64_t kThreeInch = 737280;
+    constexpr std::uint64_t kHighDensityThreeInch = 1474560;
+    constexpr std::uint64_t kHighDensityFiveInch = 1228800;
+    if (size == kThreeInch || size == kHighDensityThreeInch || has("[3.5hd]") || has("[3.5dd]")) {
+      return "at486";
+    }
+    return size == kHighDensityFiveInch || has("[5.25hd]") ? "at286" : "";
+  }
   return {};
 }
 
@@ -623,7 +650,7 @@ Recognised recognise(const std::filesystem::path& path, std::string_view name, s
     cores.insert(cores.begin(), std::string(folder.core));
   }
   for (const auto& core : cores) {
-    auto preset = preset_for(core, name, ext, path, start);
+    auto preset = preset_for(core, name, ext, path, start, size);
     if (preset.empty() && core == folder.core) {
       preset = folder.preset;
     }

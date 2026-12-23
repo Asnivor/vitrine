@@ -136,6 +136,14 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/storage/harddisk/chd/tests/chd_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/microdrive/tests/microdrive_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/ql/tests/ql_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/ibmpc/tests/amstrad_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/ibmpc/tests/at_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/ibmpc/tests/ibmpc_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/ibmpc/tests/jr_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/nvram/nmc93c46/tests/nmc93c46_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/hard_disk/tests/hard_disk_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/hard_disk/tests/at_fixed_disk_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/pc/tests/pc_formats_tests.cpp
 
   ${PROJECT_SOURCE_DIR}/src/cores/mac/tests/mac_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/archimedes/tests/vidc_tests.cpp
@@ -152,6 +160,9 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/storage/drives/pc80s31/tests/pc80s31_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/sound/ymopn/tests/ymopn_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/sound/ym2151/tests/ym2151_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/sound/ymopl/tests/ymopl_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/sound/sound_blaster/tests/sound_blaster_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/optical/atapi_drive/tests/atapi_drive_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/sound/msm6258/tests/msm6258_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/hd63450/tests/hd63450_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/scsi/controllers/mb89352/tests/mb89352_tests.cpp

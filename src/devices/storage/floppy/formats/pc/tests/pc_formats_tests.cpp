@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "devices/storage/floppy/formats/pc/pc_formats.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <vector>
+
+namespace vitrine::devices {
+
+TEST_CASE("Plain PC diskette images of every size go to tracks and back", "[floppy][pc]") {
+  struct Size {
+    std::size_t kilobytes;
+    int cylinders;
+    int heads;
+    int sectors;
+  };
+  for (const Size size : {Size{160, 40, 1, 8}, Size{180, 40, 1, 9}, Size{200, 40, 1, 10}, Size{320, 40, 2, 8},
+                          Size{360, 40, 2, 9}, Size{720, 80, 2, 9}, Size{1200, 80, 2, 15}, Size{1440, 80, 2, 18}}) {
+    CAPTURE(size.kilobytes);
+    std::vector<std::uint8_t> image(size.kilobytes * 1024);
+    for (std::size_t i = 0; i < image.size(); ++i) {
+      image[i] = static_cast<std::uint8_t>(i * 7 + i / 512);
+    }
+    const auto geometry = pc_disk_geometry(image);
+    REQUIRE(geometry.has_value());
+    CHECK(geometry->cylinders == size.cylinders);
+    CHECK(geometry->heads == size.heads);
+    CHECK(geometry->sectors_per_track == size.sectors);
+    const PcDisk disk = load_pc_disk(image);
+    REQUIRE(disk.geometry.has_value());
+    CHECK(pc_sectors_from_flux(disk.disk, *disk.geometry) == image);
+  }
+}
+
+TEST_CASE("An IMD's tracks keep their sectors' numbers and data", "[floppy][pc]") {
+  std::vector<std::uint8_t> image;
+  for (const char letter : std::string("IMD 1.18: 01/01/2026 00:00:00\r\nTest\x1A")) {
+    image.push_back(static_cast<std::uint8_t>(letter));
+  }
+  // 250 kbit/s MFM, cylinder 0, head 0, nine sectors of 512 bytes, each one byte repeated.
+  for (const int value : {5, 0, 0, 9, 2, 1, 2, 3, 4, 5, 6, 7, 8, 9}) {
+    image.push_back(static_cast<std::uint8_t>(value));
+  }
+  for (int sector = 1; sector <= 9; ++sector) {
+    image.push_back(2);
+    image.push_back(static_cast<std::uint8_t>(0x10 * sector));
+  }
+  REQUIRE(is_imd(image));
+  const FluxDisk disk = flux_from_imd(image);
+  DiskGeometry geometry = *pc_disk_geometry(std::vector<std::uint8_t>(368640));
+  const auto sectors = pc_sectors_from_flux(disk, geometry);
+  for (std::size_t sector = 0; sector < 9; ++sector) {
+    CHECK(sectors[sector * 512] == 0x10 * (sector + 1));
+    CHECK(sectors[sector * 512 + 511] == 0x10 * (sector + 1));
+  }
+}
+
+} // namespace vitrine::devices
