@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (C) Nathan Woods, Raphael Nabet, R. Belmont, O. Galibert
-// Derived from: MAME src/mame/apple/macii.cpp (the wiring and the memory map) and src/devices/cpu/m68000/m68kmmu.h
+// Derived from: MAME src/mame/apple/macii.cpp and maciici.cpp (the wiring and the memory maps), rbv.cpp and src/devices/cpu/m68000/m68kmmu.h
 //               (the address translation unit), BSD-3-Clause
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
@@ -11,9 +11,11 @@
 #include "cores/mac/colour_roms.h"
 #include "cores/mac/display.h"
 #include "devices/io/adb/adb_transceiver.h"
+#include "devices/io/pseudovia/pseudovia.h"
 #include "devices/io/via6522/via6522.h"
 #include "devices/rtc/macrtc/macrtc.h"
 #include "devices/sound/asc/asc.h"
+#include "devices/video/ariel/ariel.h"
 
 #include <algorithm>
 #include <array>
@@ -50,6 +52,8 @@ constexpr std::uint32_t kScsi = 0x8;
 constexpr std::uint32_t kScsiHandshake2 = 0x9;
 constexpr std::uint32_t kSound = 0xa;
 constexpr std::uint32_t kIwm = 0xb;
+constexpr std::uint32_t kPalette = 0x12;   // the IIci's
+constexpr std::uint32_t kPseudoVia = 0x13; // and its second VIA
 
 // VIA1's port A.
 constexpr int kOverlayBit = 0x10;
@@ -77,12 +81,21 @@ constexpr int kPortB2InputsIix = 0x87; // PB3 low on the IIx and SE/30
 constexpr std::uint16_t kResetInstruction = 0x4e70;
 constexpr std::uint16_t kSupervisor = 0x2000;
 
-constexpr std::size_t kRomSize = 256 * 1024;
+// The IIci's banks of memory are 64 MB apart, and its board makes the 60.15 Hz tick: this is half of it.
+constexpr std::uint32_t kIiciBankShare = 64 * kMegabyte;
+constexpr std::uint64_t kIiciHalfTick = 130240;
+constexpr int kPortAIici = 0xc7;
+constexpr int kRgb13Sense = 6;
+constexpr int kRgb12Sense = 2;
 
-enum class Model : std::uint8_t { kIi, kIix, kIicx, kSe30 };
+enum class Model : std::uint8_t { kIi, kIix, kIicx, kIici, kSe30 };
 
 Model model_of(std::string_view name) {
-  return name == "iix" ? Model::kIix : name == "iicx" ? Model::kIicx : name == "se30" ? Model::kSe30 : Model::kIi;
+  return name == "iix"    ? Model::kIix
+         : name == "iicx" ? Model::kIicx
+         : name == "iici" ? Model::kIici
+         : name == "se30" ? Model::kSe30
+                          : Model::kIi;
 }
 
 std::size_t ram_size(Model model, const SettingsValues& sync) {
@@ -98,17 +111,24 @@ devices::Mdc824Card::Monitor monitor_of(const std::string& name) {
                               : Monitor::kRgb13;
 }
 
-const char* system_rom(Model model, const SettingsValues& sync) {
-  if (model != Model::kIi) {
-    return mac::kRom030;
+std::vector<std::uint8_t> system_rom(Model model, const CoreCreateParams& params) {
+  if (model == Model::kIici) {
+    return mac::load_colour_rom(params, mac::kRomIici);
   }
-  return sync.get_string("rom_ii") == "a" ? mac::kRomIiA : mac::kRomIiB;
+  if (model != Model::kIi) {
+    return mac::load_colour_rom(params, mac::kRom030);
+  }
+  return mac::load_colour_rom(params, params.sync_settings.get_string("rom_ii") == "a" ? mac::kRomIiA : mac::kRomIiB);
 }
+bool has_small_monitor(const SettingsValues& sync) { return sync.get_string("monitor_lc") == "rgb12"; }
 
 Display make_display(Model model, const CoreCreateParams& params) {
   using Monitor = devices::Mdc824Card::Monitor;
   if (model == Model::kSe30) {
     return Display(Display::Kind::kSe30, mac::load_colour_rom(params, mac::kRomSe30Video), Monitor::kRgb13);
+  }
+  if (model == Model::kIici) {
+    return Display(Display::Kind::kIici, {}, has_small_monitor(params.sync_settings) ? Monitor::kRgb12 : Monitor::kRgb13);
   }
   if (params.sync_settings.get_string("display_card") == "toby") {
     return Display(Display::Kind::kToby, mac::load_colour_rom(params, mac::kRomToby), Monitor::kRgb13);
@@ -136,7 +156,7 @@ public:
   Machine& machine_;
 };
 
-// The logic board of the Macintosh II, IIx, IIcx and SE/30: a 68020 or 68030 with its floating point chip, the GLUE's
+// The logic board of the Macintosh II, IIx, IIcx, IIci and SE/30: a 68020 or 68030 with its floating point chip, the GLUE's
 // decoding, two VIAs, and the Macintosh SE's disks, Desktop Bus, SCSI and serial chips behind it. The processor's clock
 // is the time everything counts by. Moira runs these processors an instruction at a time, so what a program does to the
 // chips happens at its instruction's start, plus the waits. See docs/mac.md.
@@ -148,8 +168,7 @@ private:
   Machine(const CoreCreateParams& params, Model model)
       : Machine(params, model, make_display(model, params)) {}
   Machine(const CoreCreateParams& params, Model model, Display display)
-      : Board(params, ram_size(model, params.sync_settings), mac::load_colour_rom(params, system_rom(model, params.sync_settings)),
-              display.raster(),
+      : Board(params, ram_size(model, params.sync_settings), system_rom(model, params), display.raster(),
               {.drives = model == Model::kIi ? devices::Sony35Drive::Model::k800K
                                              : devices::Sony35Drive::Model::kSuperDrive,
                .second_drive = params.sync_settings.get_bool("external_drive"),
@@ -168,6 +187,11 @@ private:
       bank_a_ *= 4;
     }
     bank_b_ = static_cast<std::uint32_t>(ram_.size()) - bank_a_;
+    if (model_ == Model::kIici) {
+      set_fast_processor();
+      bank_share_ = kIiciBankShare;
+      pseudo_via_.set_monitor(has_small_monitor(params.sync_settings) ? kRgb12Sense : kRgb13Sense);
+    }
     adb_.connect(0, &adb_keyboard_);
     adb_.connect(1, &adb_mouse_);
     for (devices::Via6522* via : {&via1_, &via2_}) {
@@ -199,6 +223,9 @@ public:
     storage_.reset(now);
     adb_.reset();
     display_.reset();
+    pseudo_via_.reset();
+    palette_.reset();
+    overlay_ = true;
     apply_ports(now);
     refresh_via_inputs();
     update_interrupts();
@@ -262,6 +289,8 @@ public:
   std::uint32_t read_memory(std::uint32_t address) {
     if (address < kRomStart) {
       note_ram_access(address, false);
+    } else if (model_ == Model::kIici) {
+      overlay_ = false; // the first access to the ROM in its own place ends it
     }
     if ((address & (kBytes - 1)) != 0) {
       std::uint32_t value = 0;
@@ -271,7 +300,7 @@ public:
       return value;
     }
     if (address >= kRomStart || overlay_) {
-      return load<kBytes>(rom_.data() + (address & (kRomSize - 1)));
+      return load<kBytes>(rom_.data() + (address & (rom_.size() - 1)));
     }
     const std::uint32_t place = ram_place(address);
     return place == kNoMemory ? ~std::uint32_t{0} : load<kBytes>(ram_.data() + place);
@@ -315,7 +344,7 @@ public:
 
   [[nodiscard]] std::uint8_t memory_byte(std::uint32_t address) const {
     if (address >= kRomStart || overlay_) {
-      return rom_[address & (kRomSize - 1)];
+      return rom_[address & (rom_.size() - 1)];
     }
     const std::uint32_t place = ram_place(address);
     return place == kNoMemory ? std::uint8_t{0xff} : ram_[place];
@@ -330,7 +359,7 @@ public:
   // An access to a VIA ends with its clock's cycle.
   void wait_for_via() {
     const int phase = static_cast<int>((time() + kViaShortestWait) % kViaClocks);
-    cpu_.sync(kViaShortestWait + (kViaAccess - phase + kViaClocks) % kViaClocks);
+    hold(kViaShortestWait + (kViaAccess - phase + kViaClocks) % kViaClocks);
   }
   // Whether an access to the SCSI chip is one of data under its handshake, for which it waits at two of the addresses.
   bool scsi_transfers(std::uint32_t device, std::uint32_t address) {
@@ -344,8 +373,19 @@ public:
     return (address & 0x200) != 0 && storage_.scsi().data_request();
   }
 
+  // Which device: the IIci has the RBV's two after the rest, where the others' boards only repeat.
+  [[nodiscard]] std::uint32_t device_at(std::uint32_t address) const {
+    const std::uint32_t device = (address >> 13) & 0x1f;
+    return model_ == Model::kIici && (device == kPalette || device == kPseudoVia) ? device : device & 0x0f;
+  }
+  // The palette chip's third address is for reading.
+  static int palette_register(std::uint32_t address) {
+    const int reg = static_cast<int>(address >> 2) & 3;
+    return reg == 3 ? 0 : reg;
+  }
+
   std::uint8_t io_read(std::uint32_t address) {
-    const std::uint32_t device = (address >> 13) & 0x0f;
+    const std::uint32_t device = device_at(address);
     std::uint8_t value = 0xff;
     switch (device) {
     case kVia1:
@@ -371,6 +411,13 @@ public:
       cpu_.add_wait(kIwmWait);
       value = storage_.iwm_read(via_register(address), time());
       break;
+    case kPalette:
+      value = (address & 3) == 0 ? palette_.read(palette_register(address)) : std::uint8_t{0xff};
+      break;
+    case kPseudoVia:
+      refresh_pseudo_via();
+      value = pseudo_via_.read(static_cast<int>(address & 0x1f));
+      break;
     default:
       break;
     }
@@ -379,7 +426,7 @@ public:
   }
 
   void io_write(std::uint32_t address, std::uint8_t value) {
-    const std::uint32_t device = (address >> 13) & 0x0f;
+    const std::uint32_t device = device_at(address);
     switch (device) {
     case kVia1:
     case kVia2:
@@ -406,6 +453,14 @@ public:
       cpu_.add_wait(kIwmWait);
       storage_.iwm_write(via_register(address), value, time());
       break;
+    case kPalette:
+      if ((address & 3) == 0) {
+        palette_.write(palette_register(address), value);
+      }
+      break;
+    case kPseudoVia:
+      pseudo_via_.write(static_cast<int>(address & 0x1f), value);
+      break;
     default:
       break;
     }
@@ -422,7 +477,7 @@ public:
       return memory_byte(address);
     }
     if (address < kIoEnd) {
-      switch ((address >> 13) & 0x0f) {
+      switch (device_at(address)) {
       case kVia1:
         return via1_.peek(via_register(address));
       case kVia2:
@@ -431,6 +486,10 @@ public:
         return sound_.peek(static_cast<int>(address & 0xfff));
       case kIwm:
         return storage_.iwm_peek(via_register(address));
+      case kPalette:
+        return palette_.peek(palette_register(address));
+      case kPseudoVia:
+        return pseudo_via_.read(static_cast<int>(address & 0x1f));
       default:
         return 0xff;
       }
@@ -453,7 +512,7 @@ public:
 
   void refresh_ports() {
     const bool later_board = model_ == Model::kIicx || model_ == Model::kSe30;
-    int a1 = kPortA1Inputs | (later_board ? kLaterBoardBit : 0);
+    int a1 = model_ == Model::kIici ? kPortAIici : kPortA1Inputs | (later_board ? kLaterBoardBit : 0);
     a1 &= scc_.request() ? ~kSccRequestBit : 0xff;
     set_pins(via1_.a, a1);
     int b1 = kRtcDataBit | kAdbInterruptBit;
@@ -468,7 +527,9 @@ public:
 
   void refresh_via_inputs() {
     refresh_ports();
-    via1_.a.c1 = via2_.pb7() ? 1 : 0; // VIA2's timer gives the 60.15 Hz tick
+    // VIA2's timer gives the 60.15 Hz tick, but on the IIci
+    const bool tick = model_ == Model::kIici ? (via_time_ / kIiciHalfTick) % 2 == 0 : via2_.pb7();
+    via1_.a.c1 = tick ? 1 : 0;
     via1_.a.c2 = second_high_ ? 1 : 0;
     via1_.b.c1 = adb_.clock_line() ? 1 : 0;
     if (!adb_.data_line()) {
@@ -482,10 +543,14 @@ public:
     }
   }
 
+  void refresh_pseudo_via() {
+    pseudo_via_.set_sound(sound_.interrupt());
+    pseudo_via_.set_scsi(storage_.scsi().interrupt(), storage_.scsi().data_request());
+  }
+
   // The outputs' effects, after a write to a VIA.
   void apply_ports(std::uint64_t now) {
     const int a1 = driven(via1_.a);
-    overlay_ = (a1 & kOverlayBit) != 0;
     const bool head = (a1 & kHeadBit) != 0;
     if (head != head_select_) {
       head_select_ = head;
@@ -498,6 +563,10 @@ public:
       display_.set_main_picture((a1 & kMainScreenBit) != 0);
       display_.set_interrupts((b1 & kVideoInterruptOffBit) == 0);
     }
+    if (model_ == Model::kIici) {
+      return;
+    }
+    overlay_ = (a1 & kOverlayBit) != 0;
     bank_share_ = kMegabyte << (2 * (driven(via2_.a) >> kRamSizeShift));
     short_addresses_ = model_ == Model::kIi && (driven(via2_.b) & kLongAddressBit) == 0;
   }
@@ -521,7 +590,12 @@ public:
   void update_interrupts() {
     constexpr int kSwitchLevel = 7;
     constexpr int kSerialLevel = 4;
-    const int level = nmi_ ? kSwitchLevel : scc_.irq() ? kSerialLevel : via2_.irq() ? 2 : via1_.irq() ? 1 : 0;
+    bool second = via2_.irq();
+    if (model_ == Model::kIici) {
+      refresh_pseudo_via();
+      second = pseudo_via_.irq();
+    }
+    const int level = nmi_ ? kSwitchLevel : scc_.irq() ? kSerialLevel : second ? 2 : via1_.irq() ? 1 : 0;
     if (level != level_) {
       level_ = level;
       cpu_.setIPL(static_cast<std::uint8_t>(level));
@@ -548,9 +622,42 @@ public:
   }
   void schedule() { next_event_ = std::min({via_time_, raster_time_, sample_time_, scc_.next_event()}); }
 
-  void draw_line(int row, std::span<std::uint32_t> pixels) { display_.draw(row, pixels); }
-  void picture_ended() { display_.start_blanking(); }
-  void picture_started() {}
+  void draw_line(int row, std::span<std::uint32_t> pixels) {
+    if (model_ == Model::kIici) {
+      draw_from_memory(row, pixels);
+    } else {
+      display_.draw(row, pixels);
+    }
+  }
+  // The IIci's RBV shows the start of the first bank of memory. The palette is looked up with ones above the pixel's
+  // bits.
+  void draw_from_memory(int row, std::span<std::uint32_t> pixels) const {
+    constexpr int kOff = 0x40;
+    if ((pseudo_via_.video() & kOff) != 0) {
+      std::ranges::fill(pixels, kBlack);
+      return;
+    }
+    const int bits = 1 << (pseudo_via_.video() & 3);
+    const int ones = 0xff & (0xff << bits);
+    const std::uint8_t* from = ram_.data() + static_cast<std::size_t>(row) * pixels.size() *
+                                                 static_cast<std::size_t>(bits) / 8;
+    int left = 0;
+    int byte = 0;
+    for (std::uint32_t& pixel : pixels) {
+      if (left == 0) {
+        byte = *from++;
+        left = 8;
+      }
+      left -= bits;
+      pixel = palette_.colour(ones | ((byte >> left) & ~ones));
+    }
+  }
+  void picture_ended() {
+    display_.start_blanking();
+    pseudo_via_.set_slot(devices::PseudoVia::kVideoLine, true);
+    update_interrupts();
+  }
+  void picture_started() { pseudo_via_.set_slot(devices::PseudoVia::kVideoLine, false); }
 
   // A sound sample; and the slow things are counted by it.
   void next_sample() {
@@ -610,6 +717,8 @@ public:
       adb_.sync_state(archive);
       sound_.sync_state(archive);
       display_.sync_state(archive);
+      pseudo_via_.sync_state(archive);
+      palette_.sync_state(archive);
     });
   }
 
@@ -642,6 +751,8 @@ private:
   Display display_;
   devices::Via6522 via1_;
   devices::Via6522 via2_;
+  devices::PseudoVia pseudo_via_{devices::PseudoVia::Model::kRbv}; // the IIci's, with the palette
+  devices::Ariel palette_;
   devices::AdbKeyboard adb_keyboard_;
   devices::AdbMouse adb_mouse_;
   devices::AdbTransceiver adb_;
@@ -697,7 +808,7 @@ bool Moira::ciin(std::uint32_t address) const { return !board(*this).is_memory(a
 #include "moira_hooks.h"
 
 bool has_model(std::string_view model) {
-  return model == "ii" || model == "iix" || model == "iicx" || model == "se30";
+  return model == "ii" || model == "iix" || model == "iicx" || model == "iici" || model == "se30";
 }
 
 std::unique_ptr<emu::Core> create(const emu::CoreCreateParams& params) { return std::make_unique<Machine>(params); }

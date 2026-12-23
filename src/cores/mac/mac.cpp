@@ -1113,7 +1113,7 @@ public:
                                 "Macintosh",
                                 "Macintosh",
                                 "Vitrine contributors",
-                                "The first Macintoshes, from the 128K to the SE, and the first in colour: the II, IIx, IIcx, LC and LC II, with the SE/30.",
+                                "The first Macintoshes, from the 128K to the SE, and the first in colour: the II, IIx, IIcx, IIci, LC and LC II, with the SE/30.",
                                 "Apple",
                                 1984};
     return kInfo;
@@ -1130,6 +1130,8 @@ public:
         {"iix|iicx", "Motorola 68030 with a 68882, 15.7 MHz", "Colour, 640 x 480, on a NuBus card", "Apple Sound Chip",
          "1 MB to 128 MB", "Two 3.5-inch disk drives, SCSI hard disk (NCR 5380)"},
         {"se30", "Motorola 68030 with a 68882, 15.7 MHz", "Black and white, 512 x 342, from its own memory",
+         "Apple Sound Chip", "1 MB to 128 MB", "Two 3.5-inch disk drives, SCSI hard disk (NCR 5380)"},
+        {"iici", "Motorola 68030 with a 68882, 25 MHz", "Colour, 640 x 480 or 512 x 384, from RAM (Apple RBV)",
          "Apple Sound Chip", "1 MB to 128 MB", "Two 3.5-inch disk drives, SCSI hard disk (NCR 5380)"},
         {"lc", "Motorola 68020, 15.7 MHz", "Colour, 640 x 480 or 512 x 384 (Apple V8, Ariel)",
          "Apple Sound Chip, in the V8", "2 MB to 10 MB", "Two 3.5-inch disk drives, SCSI hard disk (NCR 5380)"},
@@ -1151,6 +1153,7 @@ public:
                        {"ii", "Macintosh II"},
                        {"iix", "Macintosh IIx"},
                        {"iicx", "Macintosh IIcx"},
+                       {"iici", "Macintosh IIci"},
                        {"lc", "Macintosh LC"},
                        {"lc2", "Macintosh LC II"}});
       schema
@@ -1177,7 +1180,7 @@ public:
                      {"68", "68 MB"},
                      {"80", "80 MB"},
                      {"128", "128 MB"}})
-          .for_models({"iix", "iicx", "se30"});
+          .for_models({"iix", "iicx", "iici", "se30"});
       schema
           .add_enum("display_card", "Display card", "Choose the video card in the first NuBus slot.", "mdc824",
                     {{"mdc824", "Macintosh Display Card 8*24 (millions of colours)"},
@@ -1203,7 +1206,7 @@ public:
       schema
           .add_enum("monitor_lc", "Monitor", "Choose the monitor plugged in.", "rgb13",
                     {{"rgb13", "13-inch, 640 x 480"}, {"rgb12", "12-inch, 512 x 384"}})
-          .for_models({"lc", "lc2"});
+          .for_models({"lc", "lc2", "iici"});
       schema
           .add_enum("rom_ii", "System ROM", "Choose the revision of the ROM. The first supports fewer NuBus cards.",
                     "b", {{"b", "Second (1987)"}, {"a", "First (1987)"}})

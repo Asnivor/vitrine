@@ -30,6 +30,8 @@ inline constexpr const char* kRomMdc824 = "3410868.bin";
 inline constexpr const char* kRomLc = "350eacf0.rom";
 inline constexpr const char* kRomEgret = "341s0850.bin";
 // Four chips side by side on the bus, the highest byte's first.
+inline constexpr std::array<const char*, 4> kRomIici = {"341-0736.um12", "341-0735.um11", "342-0734.um10",
+                                                        "342-0733.um9"};
 inline constexpr std::array<const char*, 4> kRomLc2 = {"341-0476_ue2-hh.bin", "341-0475_ud2-mh.bin",
                                                        "341-0474_uc2-ml.bin", "341-0473_ub2-ll.bin"};
 

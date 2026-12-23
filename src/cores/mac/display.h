@@ -18,14 +18,14 @@
 namespace vitrine::cores::mac2 {
 
 // What a NuBus Macintosh shows its picture with: one of Apple's cards in slot $9, or the SE/30's own circuit, which the
-// computer sees as a card in slot $E.
+// computer sees as a card in slot $E. The IIci's comes from its main memory, so the board draws it: here is its raster.
 class Display {
 public:
-  enum class Kind : std::uint8_t { kToby, kMdc824, kSe30 };
+  enum class Kind : std::uint8_t { kToby, kMdc824, kSe30, kIici };
 
   Display(Kind kind, std::span<const std::uint8_t> rom, devices::Mdc824Card::Monitor monitor);
 
-  [[nodiscard]] std::uint32_t slot() const { return kind_ == Kind::kSe30 ? 0xeu : 0x9u; }
+  [[nodiscard]] std::uint32_t slot() const { return kind_ == Kind::kIici ? kNoSlot : kind_ == Kind::kSe30 ? 0xeu : 0x9u; }
   [[nodiscard]] const devices::NubusRaster& raster() const;
   void reset();
 
@@ -45,9 +45,11 @@ public:
   void sync_state(emu::StateArchive& archive);
 
 private:
+  static constexpr std::uint32_t kNoSlot = 0x10;
   static constexpr std::uint32_t kSe30Memory = 0x10000;
 
   Kind kind_;
+  bool small_monitor_ = false; // the IIci's
   std::optional<devices::TobyCard> toby_;
   std::optional<devices::Mdc824Card> mdc_;
   // the SE/30's

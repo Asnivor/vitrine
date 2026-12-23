@@ -71,7 +71,11 @@ public:
     schedule_line();
   }
 
-  [[nodiscard]] std::uint64_t time() const { return static_cast<std::uint64_t>(cpu_.getClock()); }
+  // The time, in the board's clocks, whatever the processor's.
+  [[nodiscard]] std::uint64_t time() const {
+    const auto clocks = static_cast<std::uint64_t>(cpu_.getClock());
+    return fast_ ? clocks * kFastBoardPart / kFastCpuPart : clocks;
+  }
 
   // ---- Core ----
 
@@ -181,6 +185,17 @@ protected:
   static constexpr std::uint32_t kBlack = 0xff000000;
   static constexpr int kSampleClocks = 704; // a sound sample
 
+  // A 25 MHz processor's clocks to the board's.
+  static constexpr std::uint64_t kFastCpuPart = 15625;
+  static constexpr std::uint64_t kFastBoardPart = 9792;
+  void set_fast_processor() { fast_ = true; }
+  // Holds the processor for so many of the board's clocks.
+  void hold(int clocks) {
+    constexpr int kCpuPart = static_cast<int>(kFastCpuPart);
+    constexpr int kBoardPart = static_cast<int>(kFastBoardPart);
+    cpu_.sync(fast_ ? (clocks * kCpuPart + kBoardPart - 1) / kBoardPart : clocks);
+  }
+
   Machine& machine() { return static_cast<Machine&>(*this); }
 
   template <int kBytes>
@@ -200,7 +215,7 @@ protected:
       if (waited > kLongest) {
         return false;
       }
-      cpu_.sync(kStep);
+      hold(kStep);
       storage_.scsi().advance(time());
     }
     return true;
@@ -356,6 +371,7 @@ protected:
   devices::Z8530 scc_{{kBoardClock, 1, kBoardSccClock, kBoardSccClock}};
   devices::StereoSynth synth_;
   bool polled_ = false;
+  bool fast_ = false;
 
   std::uint32_t fields_ = 0;
   int line_ = 0; // from the picture's first

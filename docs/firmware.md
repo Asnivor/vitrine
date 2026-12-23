@@ -1282,6 +1282,10 @@ file can also be chosen by hand for any id.
 | `mac.se30vrom.uk6` | Macintosh SE/30 video ROM | optional | no | `se30vrom.uk6`, 8192, `584201cc67d9452b2488f7aaaf91619ed8ce8f03`, ideal |
 | `mac.342-0008-a.bin` | Macintosh II Video Card ROM | optional | no | `342-0008-a.bin`, 4096, `abe85d8a882bb2b8187a28bd6707fc2f5d77eedd`, ideal |
 | `mac.3410868.bin` | Macintosh Display Card 8*24 ROM | optional | no | `3410868.bin`, 32768, `4d3c0632711b7b31c8e0c5cfdd7ec1904f178336`, ideal |
+| `mac.341-0736.um12` | Macintosh IIci ROM, first byte | optional | no | `341-0736.um12`, 131072, `3e39c80b52f40798502fcbdfc97b315545c4c4d3`, ideal |
+| `mac.341-0735.um11` | Macintosh IIci ROM, second byte | optional | no | `341-0735.um11`, 131072, `be9f653cab04c304d7ee8d4ec312c23ff5d47efc`, ideal |
+| `mac.342-0734.um10` | Macintosh IIci ROM, third byte | optional | no | `342-0734.um10`, 131072, `e11ca97181faf26cd0d05bd639d65998805c7822`, ideal |
+| `mac.342-0733.um9` | Macintosh IIci ROM, fourth byte | optional | no | `342-0733.um9`, 131072, `fecf849c9ac9717c18c13184e24a471888028e46`, ideal |
 | `mac.350eacf0.rom` | Macintosh LC ROM | optional | no | `350eacf0.rom`, 524288, `6bef5853ae736f3f06c2b4e79772f65910c3b7d4`, ideal |
 | `mac.341s0850.bin` | Macintosh LC and LC II Egret | optional | no | `341s0850.bin`, 4352, `95e08ba0c5d4b242f115f104aba9905dbd3fd87c`, ideal |
 | `mac.341-0476_ue2-hh.bin` | Macintosh LC II ROM, first byte | optional | no | `341-0476_ue2-hh.bin`, 131072, `e4e8c883d7f2e002a3f7b7aefaa3840991e57025`, ideal |

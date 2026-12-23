@@ -19,7 +19,8 @@ constexpr std::uint32_t kHighMemoryEnd = 0xf00000;
 
 } // namespace
 
-Display::Display(Kind kind, std::span<const std::uint8_t> rom, devices::Mdc824Card::Monitor monitor) : kind_(kind) {
+Display::Display(Kind kind, std::span<const std::uint8_t> rom, devices::Mdc824Card::Monitor monitor)
+    : kind_(kind), small_monitor_(monitor == devices::Mdc824Card::Monitor::kRgb12) {
   if (kind == Kind::kToby) {
     toby_.emplace(rom);
   } else if (kind == Kind::kMdc824) {
@@ -31,6 +32,11 @@ Display::Display(Kind kind, std::span<const std::uint8_t> rom, devices::Mdc824Ca
 }
 
 const devices::NubusRaster& Display::raster() const {
+  static constexpr devices::NubusRaster kIiciRgb13{30240000, 640, 480, 864, 525};
+  static constexpr devices::NubusRaster kIiciRgb12{15667200, 512, 384, 640, 407};
+  if (kind_ == Kind::kIici) {
+    return small_monitor_ ? kIiciRgb12 : kIiciRgb13;
+  }
   return toby_ ? devices::TobyCard::kRaster : mdc_ ? mdc_->raster() : kSe30Raster;
 }
 

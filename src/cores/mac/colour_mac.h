@@ -10,7 +10,7 @@
 
 namespace vitrine::cores::mac2 {
 
-// Whether the `model` setting names one of these: the Macintosh II, IIx, IIcx and SE/30.
+// Whether the `model` setting names one of these: the Macintosh II, IIx, IIcx, IIci and SE/30.
 [[nodiscard]] bool has_model(std::string_view model);
 [[nodiscard]] std::unique_ptr<emu::Core> create(const emu::CoreCreateParams& params);
 

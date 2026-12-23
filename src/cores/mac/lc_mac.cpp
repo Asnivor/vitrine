@@ -290,7 +290,7 @@ public:
   // An access to the VIA ends with its clock's cycle.
   void wait_for_via() {
     const int phase = static_cast<int>((time() + kViaShortestWait) % kViaClocks);
-    cpu_.sync(kViaShortestWait + (kViaAccess - phase + kViaClocks) % kViaClocks);
+    hold(kViaShortestWait + (kViaAccess - phase + kViaClocks) % kViaClocks);
   }
   // Nothing answers in the empty expansion slot, and the bus gives up: the Slot Manager finds a card by it.
   static void check_slot(std::uint32_t address) {

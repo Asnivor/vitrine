@@ -38,7 +38,7 @@ std::size_t colours(const host::Session& session) {
 } // namespace
 
 TEST_CASE("Macintosh II family: every model starts to the Finder and repeats itself from a state (local)", "[mac]") {
-  const std::string model = GENERATE("ii", "se30", "iix", "iicx");
+  const std::string model = GENERATE("ii", "se30", "iix", "iicx", "iici");
   CAPTURE(model);
   auto session = make_session(model);
   session->insert_media(kDriveA, local_file(system_disk()), "system.img");
@@ -106,7 +106,7 @@ TEST_CASE("Macintosh II family: the Finder finds the memory fitted (local)", "[m
     std::uint32_t size;
   };
   const Case machine = GENERATE(Case{"ii", "ram_ii", "1", 1}, Case{"ii", "ram_ii", "5", 5}, Case{"se30", "ram_030", "2", 2},
-                                Case{"iicx", "ram_030", "8", 8});
+                                Case{"iicx", "ram_030", "8", 8}, Case{"iici", "ram_030", "5", 5});
   CAPTURE(machine.model, machine.megabytes);
   auto session = make_session(machine.model, {{machine.key, machine.megabytes}});
   session->insert_media(kDriveA, local_file(system_disk()), "system.img");
@@ -133,7 +133,7 @@ TEST_CASE("Macintosh SE/30, IIx, IIcx and LC: the SuperDrive starts them from 1.
     const char* model;
     const char* disk;
   };
-  const Case machine = GENERATE(Case{"se30", kSystem608}, Case{"iicx", kSystem7}, Case{"lc", kSystem608},
+  const Case machine = GENERATE(Case{"se30", kSystem608}, Case{"iicx", kSystem7}, Case{"iici", kSystem7}, Case{"lc", kSystem608},
                                 Case{"lc", kSystem7}, Case{"lc2", kSystem7});
   CAPTURE(machine.model, machine.disk);
   auto session = make_session(machine.model);
