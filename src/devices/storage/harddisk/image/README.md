@@ -6,4 +6,10 @@
 state holds only those pieces, and `contents()` gives the whole file for writing back. It is a `ScsiMedium`, so any SCSI disk
 can use it, and the X68000's SASI port reads its 256-byte blocks from it.
 
-Used by the X68000 and the Atari ST. Ours; not ported.
+Used by the X68000 and the Atari ST.
+
+`ImageStore` is for larger ones: the bytes in memory or read from the file as they are needed, and the 4 KB pages the machine
+has written. It knows nothing of blocks or headers, so a core puts its own shape round it. Used by the PC-98 and the FM
+Towns.
+
+Ours; not ported.

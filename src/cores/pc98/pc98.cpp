@@ -233,6 +233,9 @@ public:
       archive.sync("is_lag", counters_.is_lag);
       processor_->sync_state(archive);
       board_.sync_state(archive);
+      if (archive.is_reading()) {
+        processor_->refresh_pages(); // the memory map is only now the state's
+      }
       monitor_.sync_state(archive);
     });
   }

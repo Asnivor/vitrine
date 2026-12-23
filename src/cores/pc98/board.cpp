@@ -347,7 +347,7 @@ void Board::set_a20(bool on) {
     mirror_ = (address_mask_ & 0xFFF00000) + kText;
   }
   if (processor_ != nullptr) {
-    processor_->flush_pages();
+    processor_->refresh_pages();
   }
 }
 
@@ -456,7 +456,7 @@ void Board::write_pegc(std::uint32_t address, std::uint16_t value, bool word) {
       moved = pegc.write_register(offset + 1, static_cast<std::uint8_t>(value >> 8)) || moved;
     }
     if (moved) {
-      processor_->flush_pages();
+      processor_->refresh_pages();
     }
   } else if (word) {
     pegc.write16(address - kGraphics, value);
@@ -669,7 +669,7 @@ bool Board::write_late_port(int port, std::uint8_t value) {
     run_cd_audio();
     ide->write(port, value, now_);
     if (port == 0x1E8E) {
-      processor_->flush_pages();
+      processor_->refresh_pages();
     }
     update_requests();
     schedule();
@@ -719,13 +719,13 @@ bool Board::write_late_port(int port, std::uint8_t value) {
   }
   if (port == 0x43F && (value & 0xF0) == 0x20 && !window_.empty()) {
     window_shown_ = (value & 2) != 0;
-    processor_->flush_pages();
+    processor_->refresh_pages();
     return true;
   }
   if (options_.machine.rom_overlay && port == 0x43F && (value & 0xF0) == 0xE0) {
     const int overlay = value & 7;
     overlay_ = (value & 8) == 0 && !roms_.overlays[static_cast<std::size_t>(overlay)].empty() ? overlay : -1;
-    processor_->flush_pages();
+    processor_->refresh_pages();
     return true;
   }
   return false;
@@ -977,7 +977,7 @@ void Board::out8(int port, std::uint8_t value) {
       const bool colours_256 = video_.colours_256();
       video_.write_port(port, value, now_);
       if (video_.colours_256() != colours_256) {
-        processor_->flush_pages();
+        processor_->refresh_pages();
       }
     } else if (port >= 0x71 && port <= 0x77) {
       catch_up_timer();
@@ -1068,7 +1068,7 @@ void Board::out8(int port, std::uint8_t value) {
     if (!roms_.itf.empty() && (value == 0x10 || value == 0x12 || value == 0x00 || value == 0x02 || value == 0x18)) {
       itf_shown_ = value == 0x10 || value == 0x00;
       overlay_ = -1;
-      processor_->flush_pages();
+      processor_->refresh_pages();
     }
     break;
   case 0x7FD9:

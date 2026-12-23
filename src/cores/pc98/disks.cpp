@@ -367,24 +367,24 @@ std::optional<std::size_t> Disks::add_file(std::size_t slot, const std::filesyst
 const HardDiskImage* Disks::streamed(std::size_t slot) const {
   const std::size_t disk = hard_disk_of(slot);
   const auto* entry = disk != kNone ? hard_disks_[disk].current_entry() : nullptr;
-  return entry != nullptr && entry->value->from_file() ? entry->value.get() : nullptr;
+  return entry != nullptr && entry->value->store().from_file() ? entry->value.get() : nullptr;
 }
 
 std::optional<std::uint64_t> Disks::file_writes(std::size_t slot) const {
   const HardDiskImage* image = streamed(slot);
-  return image != nullptr ? std::optional(image->writes()) : std::nullopt;
+  return image != nullptr ? std::optional(image->store().writes()) : std::nullopt;
 }
 
 void Disks::file_parts(std::size_t slot,
                        const std::function<void(std::uint64_t, std::span<const std::uint8_t>)>& take) const {
   if (const HardDiskImage* image = streamed(slot)) {
-    image->each_written(take);
+    image->store().each_written(take);
   }
 }
 
 void Disks::write_file_part(std::size_t slot, std::uint64_t offset, std::span<const std::uint8_t> bytes) {
   if (streamed(slot) != nullptr) {
-    hard_disks_[hard_disk_of(slot)].current_entry()->value->put_back(offset, bytes);
+    hard_disks_[hard_disk_of(slot)].current_entry()->value->store().write(offset, bytes);
   }
 }
 
@@ -396,11 +396,11 @@ std::optional<std::vector<std::uint8_t>> Disks::merge_files(std::size_t slot,
 std::optional<Disks::Written> Disks::written(std::size_t slot, std::size_t index) const {
   if (const std::size_t disk = hard_disk_of(slot); disk != kNone) {
     const auto& queue = hard_disks_[disk];
-    if (index >= queue.size() || queue.entries()[index].value->from_file() ||
-        !queue.entries()[index].value->has_writes()) {
+    if (index >= queue.size() || queue.entries()[index].value->store().from_file() ||
+        !queue.entries()[index].value->store().has_writes()) {
       return std::nullopt;
     }
-    return Written{queue.entries()[index].value->contents(), extension_of(queue.entries()[index].name)};
+    return Written{queue.entries()[index].value->store().contents(), extension_of(queue.entries()[index].name)};
   }
   return slot < kFloppyDrives ? written_floppy(slot, index) : std::nullopt;
 }
@@ -493,7 +493,7 @@ void Disks::sync_state(emu::StateArchive& archive) {
       for (std::size_t disk = 0; disk < kHardDisks; ++disk) {
         hard_disks_[disk].sync_state(archive, slots_[kFloppyDrives + disk].label);
         for (auto& entry : hard_disks_[disk].entries()) {
-          entry.value->sync_writes(archive);
+          entry.value->store().sync_writes(archive);
         }
         if (archive.is_reading()) {
           connect_hard_disk(disk);

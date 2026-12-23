@@ -154,7 +154,7 @@ public:
 
   // ---- ProcessorUnit ----
   void set_interrupt(bool level) override { cpu_.set_intr(level); }
-  void flush_pages() override {}
+  void refresh_pages() override {}
   void stall(std::int64_t) override {}
 
   void power_on() override {
@@ -295,7 +295,7 @@ public:
 
   // ---- ProcessorUnit ----
   void set_interrupt(bool level) override { cpu_.set_intr(level); }
-  void flush_pages() override { cpu_.flush_pages(); }
+  void refresh_pages() override { cpu_.refresh_pages(); }
   void stall(std::int64_t ticks) override { cpu_.stall(clocks(ticks)); }
 
   void power_on() override {
@@ -339,9 +339,6 @@ public:
     archive.sync("reset", reset_);
     if (coprocessor_) {
       coprocessor_->sync_state(archive);
-    }
-    if (archive.is_reading()) {
-      cpu_.flush_pages();
     }
   }
 

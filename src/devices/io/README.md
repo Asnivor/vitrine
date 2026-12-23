@@ -25,9 +25,11 @@ Shared input, output and bus-controller devices.
 | `mc6850/` | Motorola MC6850 asynchronous communications interface adapter |
 | `mos6525/` | MOS 6525 tri-port interface |
 | `mos6551/` | MOS 6551 ACIA |
+| `msm58321/` | OKI MSM58321 real-time clock |
 | `ppi8255/` | Intel 8255 programmable peripheral interface |
 | `tube/` | Acorn Tube ULA |
 | `upd4990a/` | NEC uPD4990A serial calendar |
+| `upd71071/` | NEC uPD71071 DMA controller |
 | `upd7002/` | NEC uPD7002 analogue-to-digital converter |
 | `via6522/` | MOS 6522 versatile interface adapter |
 | `z80ctc/` | Z80 counter/timer channel |

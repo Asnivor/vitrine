@@ -1420,6 +1420,22 @@ file can also be chosen by hand for any id.
 | `pc98.speakboard-odd` | Speak Board's sound BIOS, odd half (spb lh5764 ic21_pink.bin) | optional | no | `spb lh5764 ic21_pink.bin`, 8192, `ae88e45d411bf5de1cb42689b12b6fca0146c586`, acceptable |
 | `pc98.rhythm` | YM2608's rhythm ROM (ym2608_ym2608_adpcm_rom.bin) | optional | no | `ym2608_ym2608_adpcm_rom.bin`, 8192, `50b6c3e288eaa12ad275d4f323267bb72b0445df`, ideal |
 
+## Fujitsu FM Towns (`fmtowns`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `fmtowns.system` | model 1 and 2 system ROM (fmt_sys.rom) | **required** | no | `fmt_sys.rom`, 262144, `15d9cc705f3534fe97a2386e4d4848a1602cc534`, ideal |
+| `fmtowns.dos` | model 1, 2 and HR DOS ROM (fmt_dos.rom) | **required** | no | `fmt_dos.rom`, 524288, `57fd146478226f7f215caf63154c763a6d52165e`, ideal |
+| `fmtowns.dictionary` | model 1 and 2 dictionary ROM (fmt_dic.rom) | **required** | no | `fmt_dic.rom`, 524288, `3959c4c6be540252cabea06847bcd408f1911cfb`, ideal |
+| `fmtowns.font` | model 1 and 2 font ROM (fmt_fnt.rom) | **required** | no | `fmt_fnt.rom`, 262144, `fa5f7a18060afa35678dcbdc3589a1455aba26dc`, ideal |
+| `fmtowns.system-ux` | UX system ROM (fmt_sys_a.rom) | optional | no | `fmt_sys_a.rom`, 262144, `be21404098b23465d24c4201a81c96ac01aff7ab`, ideal |
+| `fmtowns.dos-ux` | UX DOS ROM (fmt_dos_a.rom) | optional | no | `fmt_dos_a.rom`, 524288, `a7e97b25ff72b14121146137db8b45d6c66af2ae`, ideal |
+| `fmtowns.dictionary-2` | UX and HR dictionary ROM (fmt_dic.rom) | optional | no | `fmt_dic.rom`, 524288, `7564020dba71deee27184824b84dbbbb7c72aa4e`, ideal |
+| `fmtowns.font-2` | UX and HR font ROM (fmt_fnt.rom) | optional | no | `fmt_fnt.rom`, 262144, `a216482ea3162f348fcf77fea78e0b2e4288091a`, ideal |
+| `fmtowns.system-hr` | HR system ROM (fmthr_sys.rom) | optional | no | `fmthr_sys.rom`, 262144, `a4ebf2e247a8e15a5f1ff003b657bbe3a67203d8`, ideal |
+| `fmtowns.marty-1` | Marty ROM 1 (mrom.m36) | optional | no | `mrom.m36`, 2097152, `5721c5f9657c570638352fa9acac57fa8d0b94bd`, ideal |
+| `fmtowns.marty-2` | Marty ROM 2 (mrom.m37) | optional | no | `mrom.m37`, 2097152, `e273b5fa618373bdf7536495cd53c8aac1cce9a5`, ideal |
+
 ## Jukebox (`jukebox`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

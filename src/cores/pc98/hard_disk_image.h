@@ -5,29 +5,21 @@
 
 #pragma once
 
+#include "devices/storage/harddisk/image/image_store.h"
 #include "devices/storage/ide/ide_channel.h"
-#include "emu/state_archive.h"
 
-#include <array>
 #include <cstdint>
 #include <filesystem>
-#include <fstream>
-#include <functional>
-#include <map>
-#include <memory>
 #include <span>
 #include <string_view>
 #include <vector>
 
 namespace vitrine::cores::pc98 {
 
-// A hard disk image, in memory or read from its file as the machine uses it, and the 4 KB pages that the machine has
-// written, which are what a state holds. HDI (Anex86), NHD (T98-Next), HDD (Virtual98), THD (T98) and SLH (SL9821) say
+// A hard disk image. HDI (Anex86), NHD (T98-Next), HDD (Virtual98), THD (T98) and SLH (SL9821) say
 // what shape they are; anything else is sectors alone, whose size tells.
 class HardDiskImage final : public devices::IdeDisk {
 public:
-  static constexpr std::size_t kPage = 4096;
-
   // Both throw std::runtime_error. `extension` is in lower case.
   HardDiskImage(std::vector<std::uint8_t> image, std::string_view extension);
   HardDiskImage(const std::filesystem::path& path, std::string_view extension);
@@ -48,34 +40,22 @@ public:
     write_block(block, data);
   }
 
-  [[nodiscard]] bool from_file() const { return !path_.empty(); }
-  [[nodiscard]] std::uint64_t writes() const { return writes_; }
-  [[nodiscard]] bool has_writes() const { return !pages_.empty(); }
-  // The whole image as it is now; only of one in memory.
-  [[nodiscard]] std::vector<std::uint8_t> contents() const;
-  void each_written(const std::function<void(std::uint64_t, std::span<const std::uint8_t>)>& take) const;
-  void put_back(std::uint64_t offset, std::span<const std::uint8_t> bytes);
-
-  void sync_writes(emu::StateArchive& archive);
+  // The bytes of the whole image, its header among them.
+  [[nodiscard]] devices::ImageStore& store() { return store_; }
+  [[nodiscard]] const devices::ImageStore& store() const { return store_; }
 
 private:
-  using Page = std::array<std::uint8_t, kPage>;
+  void read_header(std::string_view extension);
+  [[nodiscard]] std::uint64_t offset(std::uint32_t block) const {
+    return data_start_ + std::uint64_t{block} * static_cast<std::uint64_t>(sector_bytes_);
+  }
 
-  void read_header(std::span<const std::uint8_t> head, std::string_view extension);
-  void read_original(std::uint64_t offset, std::span<std::uint8_t> data);
-  Page& written_page(std::uint64_t number);
-
-  std::vector<std::uint8_t> image_;
-  std::filesystem::path path_;
-  std::ifstream file_;
-  std::uint64_t size_ = 0;
+  devices::ImageStore store_;
   std::uint64_t data_start_ = 0;
   int cylinders_ = 0;
   int heads_ = 0;
   int sectors_ = 0;
   int sector_bytes_ = 0;
-  std::map<std::uint64_t, Page> pages_;
-  std::uint64_t writes_ = 0;
 };
 
 } // namespace vitrine::cores::pc98

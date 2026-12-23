@@ -429,7 +429,8 @@ void X86Core<Link, kModel>::charge_string(std::uint8_t opcode) {
     return;  // CMPS
   case 0xAA: // STOS
     // The 80286 goes on while its last write is still on the bus, which hides a clock of an odd word's two cycles.
-    posted_ = 0; // finished long before the next one
+    // Of the write that is still on the bus, the turn's own 5 clocks hide all but what wait states add.
+    posted_ = static_cast<std::uint8_t>(std::max(posted_ + 2 - 5, 0));
     charge_by_model(9, (opcode & 1) != 0 && (regs[kDi] & 1) != 0 ? 2 : 3, 5, 4);
     return;
   case 0xAC:

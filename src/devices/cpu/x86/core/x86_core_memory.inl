@@ -262,11 +262,18 @@ bool X86Core<Link, kModel>::peek_translate(std::uint32_t linear, std::uint32_t& 
     return true;
   }
   if constexpr (k32) {
-    const std::uint32_t directory = link_.read32(((cr3_ & 0xFFFFF000) | ((linear >> 20) & 0xFFC)) & kAddressMask);
+    const auto read = [this](std::uint32_t address) -> std::uint32_t {
+      if constexpr (requires { link_.peek32(address); }) {
+        return link_.peek32(address);
+      } else {
+        return link_.read32(address);
+      }
+    };
+    const std::uint32_t directory = read(((cr3_ & 0xFFFFF000) | ((linear >> 20) & 0xFFC)) & kAddressMask);
     if ((directory & 1) == 0) {
       return false;
     }
-    const std::uint32_t table = link_.read32(((directory & 0xFFFFF000) | ((linear >> 10) & 0xFFC)) & kAddressMask);
+    const std::uint32_t table = read(((directory & 0xFFFFF000) | ((linear >> 10) & 0xFFC)) & kAddressMask);
     if ((table & 1) == 0) {
       return false;
     }

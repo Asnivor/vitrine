@@ -122,6 +122,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/atarist/tests/atarist_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pc98/tests/pc98_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pc98/tests/pegc_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/fmtowns/tests/fmtowns_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/x68000/tests/x68000_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/atarist/tests/blitter_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/atarist/tests/dma_sound_tests.cpp

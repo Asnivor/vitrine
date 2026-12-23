@@ -52,6 +52,14 @@ add_library(vitrine_devices STATIC
   storage/harddisk/chd/chd_disk.h
   storage/harddisk/image/hard_disk_image.cpp
   storage/harddisk/image/hard_disk_image.h
+  storage/harddisk/image/image_store.cpp
+  storage/harddisk/image/image_store.h
+  io/msm58321/msm58321.cpp
+  io/msm58321/msm58321.h
+  io/upd71071/upd71071.cpp
+  io/upd71071/upd71071.h
+  sound/rf5c68/rf5c68.cpp
+  sound/rf5c68/rf5c68.h
   storage/scsi/disk/scsi_disk.cpp
   storage/scsi/disk/scsi_disk.h
   io/hd63450/hd63450.h
@@ -636,8 +644,13 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/v30/tests/v30_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8042/tests/i8042_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8237/tests/i8237_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/msm58321/tests/msm58321_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/upd71071/tests/upd71071_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/rf5c68/tests/rf5c68_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/ym2612/tests/ym2612_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8259/tests/i8259_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/ins8250/tests/ins8250_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/harddisk/image/tests/image_store_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8251/tests/i8251_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/mpu401/tests/mpu401_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/upd4990a/tests/upd4990a_tests.cpp
@@ -662,6 +675,11 @@ add_library(vitrine_ym2151 STATIC sound/ym2151/ym2151.cpp sound/ym2151/ym2151.h)
 target_link_libraries(vitrine_ym2151 PUBLIC vitrine::emu PRIVATE ymfm)
 vitrine_target_defaults(vitrine_ym2151)
 target_link_libraries(vitrine_devices PUBLIC vitrine_ym2151)
+
+add_library(vitrine_ym2612 STATIC sound/ym2612/ym2612.cpp sound/ym2612/ym2612.h)
+target_link_libraries(vitrine_ym2612 PUBLIC vitrine::emu PRIVATE ymfm)
+vitrine_target_defaults(vitrine_ym2612)
+target_link_libraries(vitrine_devices PUBLIC vitrine_ym2612)
 
 add_library(vitrine_pc80s31 STATIC storage/drives/pc80s31/pc80s31.cpp storage/drives/pc80s31/pc80s31.h)
 target_link_libraries(vitrine_pc80s31 PUBLIC vitrine::devices)

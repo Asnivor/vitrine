@@ -95,6 +95,10 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "pc98") {
     return find_bezel("pckd854");
   }
+  if (core == "fmtowns") {
+    // an RGB display; the Marty is a console for the television
+    return find_bezel(sync.get_string("model") == "marty" ? "tv" : "cm8833");
+  }
   if (core == "bbcmicro" || core == "electron") {
     // the Microvitec Cub, the school BBC's; through the modulator, a TV (the Electron's on Auto: most were on one)
     const auto& display = settings.get_string("display");

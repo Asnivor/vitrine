@@ -6,6 +6,7 @@
 #include "cores/pc98/hard_disk_image.h"
 
 #include <algorithm>
+#include <array>
 #include <stdexcept>
 
 namespace vitrine::cores::pc98 {
@@ -42,25 +43,21 @@ bool starts_with(std::span<const std::uint8_t> bytes, std::string_view text) {
 
 } // namespace
 
-HardDiskImage::HardDiskImage(std::vector<std::uint8_t> image, std::string_view extension)
-    : image_(std::move(image)), size_(image_.size()) {
-  read_header(std::span(image_).first(std::min(image_.size(), kHeadBytes)), extension);
+HardDiskImage::HardDiskImage(std::vector<std::uint8_t> image, std::string_view extension) : store_(std::move(image)) {
+  read_header(extension);
 }
 
-HardDiskImage::HardDiskImage(const std::filesystem::path& path, std::string_view extension)
-    : path_(path), file_(path, std::ios::binary), size_(std::filesystem::file_size(path)) {
-  std::array<std::uint8_t, kHeadBytes> head{};
-  file_.read(reinterpret_cast<char*>(head.data()), head.size());
-  if (!file_) {
-    throw std::runtime_error("The hard disk image can't be read.");
-  }
-  read_header(head, extension);
+HardDiskImage::HardDiskImage(const std::filesystem::path& path, std::string_view extension) : store_(path) {
+  read_header(extension);
 }
 
-void HardDiskImage::read_header(std::span<const std::uint8_t> head, std::string_view extension) {
-  if (head.size() < kHeadBytes) {
+void HardDiskImage::read_header(std::string_view extension) {
+  const std::uint64_t size = store_.size();
+  if (size < kHeadBytes) {
     throw std::runtime_error("The hard disk image is too small.");
   }
+  std::array<std::uint8_t, kHeadBytes> head{};
+  store_.read(0, head);
   if (starts_with(head, "T98HDDIMAGE.R0")) {
     data_start_ = little(head, 0x110, 4);
     cylinders_ = static_cast<int>(little(head, 0x114, 4));
@@ -93,7 +90,7 @@ void HardDiskImage::read_header(std::span<const std::uint8_t> head, std::string_
     sector_bytes_ = kSasiSectorBytes;
   } else {
     for (const SasiDrive& drive : kSasiDrives) {
-      if (size_ == static_cast<std::uint64_t>(drive.heads * drive.cylinders) * kSasiSectors * kSasiSectorBytes) {
+      if (size == static_cast<std::uint64_t>(drive.heads * drive.cylinders) * kSasiSectors * kSasiSectorBytes) {
         heads_ = drive.heads;
         cylinders_ = drive.cylinders;
         sectors_ = kSasiSectors;
@@ -105,19 +102,19 @@ void HardDiskImage::read_header(std::span<const std::uint8_t> head, std::string_
       sectors_ = kIdeSectors;
       sector_bytes_ = static_cast<int>(kSector);
       // An IDE drive gives at most 65,535 cylinders.
-      while (size_ / (static_cast<std::uint64_t>(heads_ * sectors_) * kSector) > 65'535) {
+      while (size / (static_cast<std::uint64_t>(heads_ * sectors_) * kSector) > 65'535) {
         if (heads_ < 16) {
           heads_ = 16;
         } else {
           sectors_ = sectors_ < 63 ? 63 : 255;
         }
       }
-      cylinders_ = static_cast<int>(size_ / (static_cast<std::uint64_t>(heads_ * sectors_) * kSector));
+      cylinders_ = static_cast<int>(size / (static_cast<std::uint64_t>(heads_ * sectors_) * kSector));
     }
   }
   const bool good = cylinders_ > 0 && cylinders_ < 65'536 && heads_ > 0 && heads_ < 256 && sectors_ > 0 &&
                     sectors_ < 256 && (sector_bytes_ == 256 || sector_bytes_ == 512 || sector_bytes_ == 1024);
-  if (!good || size_ < data_start_ + std::uint64_t{blocks()} * static_cast<std::uint64_t>(sector_bytes_)) {
+  if (!good || size < data_start_ + std::uint64_t{blocks()} * static_cast<std::uint64_t>(sector_bytes_)) {
     throw std::runtime_error("This isn't a hard disk image that the PC-98 can use, or it is cut short.");
   }
 }
@@ -133,94 +130,10 @@ int HardDiskImage::sasi_type() const {
   return -1;
 }
 
-// ---- the bytes ----
-
-void HardDiskImage::read_original(std::uint64_t offset, std::span<std::uint8_t> data) {
-  std::ranges::fill(data, std::uint8_t{0});
-  if (offset >= size_) {
-    return;
-  }
-  const auto count = static_cast<std::size_t>(std::min<std::uint64_t>(data.size(), size_ - offset));
-  if (path_.empty()) {
-    std::copy_n(image_.begin() + static_cast<std::ptrdiff_t>(offset), count, data.begin());
-    return;
-  }
-  file_.clear();
-  file_.seekg(static_cast<std::streamoff>(offset));
-  file_.read(reinterpret_cast<char*>(data.data()), static_cast<std::streamsize>(count));
-}
-
-HardDiskImage::Page& HardDiskImage::written_page(std::uint64_t number) {
-  const auto [page, added] = pages_.try_emplace(number);
-  if (added) {
-    read_original(number * kPage, page->second);
-  }
-  return page->second;
-}
-
-void HardDiskImage::read_block(std::uint32_t block, std::span<std::uint8_t> data) {
-  std::uint64_t offset = data_start_ + std::uint64_t{block} * static_cast<std::uint64_t>(sector_bytes_);
-  while (!data.empty()) {
-    const auto within = static_cast<std::size_t>(offset % kPage);
-    const std::size_t count = std::min(data.size(), kPage - within);
-    if (const auto page = pages_.find(offset / kPage); page != pages_.end()) {
-      std::copy_n(page->second.begin() + static_cast<std::ptrdiff_t>(within), count, data.begin());
-    } else {
-      read_original(offset, data.first(count));
-    }
-    offset += count;
-    data = data.subspan(count);
-  }
-}
+void HardDiskImage::read_block(std::uint32_t block, std::span<std::uint8_t> data) { store_.read(offset(block), data); }
 
 void HardDiskImage::write_block(std::uint32_t block, std::span<const std::uint8_t> data) {
-  put_back(data_start_ + std::uint64_t{block} * static_cast<std::uint64_t>(sector_bytes_), data);
-}
-
-void HardDiskImage::put_back(std::uint64_t offset, std::span<const std::uint8_t> bytes) {
-  ++writes_;
-  while (!bytes.empty()) {
-    const auto within = static_cast<std::size_t>(offset % kPage);
-    const std::size_t count = std::min(bytes.size(), kPage - within);
-    std::ranges::copy(bytes.first(count), written_page(offset / kPage).begin() + static_cast<std::ptrdiff_t>(within));
-    offset += count;
-    bytes = bytes.subspan(count);
-  }
-}
-
-std::vector<std::uint8_t> HardDiskImage::contents() const {
-  std::vector<std::uint8_t> result = image_;
-  each_written([&](std::uint64_t offset, std::span<const std::uint8_t> bytes) {
-    std::ranges::copy(bytes, result.begin() + static_cast<std::ptrdiff_t>(offset));
-  });
-  return result;
-}
-
-void HardDiskImage::each_written(const std::function<void(std::uint64_t, std::span<const std::uint8_t>)>& take) const {
-  for (const auto& [number, page] : pages_) {
-    const std::uint64_t offset = number * kPage;
-    take(offset, std::span(page).first(static_cast<std::size_t>(std::min<std::uint64_t>(kPage, size_ - offset))));
-  }
-}
-
-void HardDiskImage::sync_writes(emu::StateArchive& archive) {
-  auto count = static_cast<std::uint32_t>(pages_.size());
-  archive.sync("written_pages", count);
-  if (archive.is_reading()) {
-    pages_.clear();
-    ++writes_;
-    for (std::uint32_t i = 0; i < count; ++i) {
-      std::uint64_t number = 0;
-      archive.sync("page", number);
-      archive.sync_array("bytes", std::span(pages_[number]));
-    }
-    return;
-  }
-  for (auto& [number, page] : pages_) {
-    std::uint64_t at = number;
-    archive.sync("page", at);
-    archive.sync_array("bytes", std::span(page));
-  }
+  store_.write(offset(block), data);
 }
 
 } // namespace vitrine::cores::pc98

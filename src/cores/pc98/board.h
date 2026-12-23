@@ -37,7 +37,7 @@ public:
   virtual ~ProcessorHost() = default;
   virtual void set_interrupt(bool level) = 0;
   // What is behind some addresses has changed.
-  virtual void flush_pages() = 0;
+  virtual void refresh_pages() = 0;
   // The bus is somebody else's for that long.
   virtual void stall(std::int64_t ticks) = 0;
 };
