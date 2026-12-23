@@ -229,7 +229,8 @@ TEST_CASE("Media: a Sharp tape whose name fills its place, and one with zeros af
 
 TEST_CASE("Media: a small machine's tape cut anywhere is never read past its end", "[media][tape]") {
   for (const std::string_view format : {"t64", "p00", "kcc", "kctap", "sss", "k7",  "mzf",   "ptp",   "pri",   "gtp",
-                                        "cmt", "t88", "p6",  "rk",    "rko", "mtx", "zx81p", "zx81n", "zx80o", "lvt"}) {
+                                        "cmt", "t88", "p6",  "rk",    "rko", "mtx", "zx81p", "zx81n", "zx80o", "lvt",
+                                        "phc"}) {
     for (const int fill : {0x00, 0x01, 0x10, 0x3A, 0x80, 0xD1, 0xD3, 0xFF}) {
       for (std::size_t size = 0; size < 200; ++size) {
         const Bytes image(size, static_cast<std::uint8_t>(fill));

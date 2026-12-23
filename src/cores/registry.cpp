@@ -57,6 +57,7 @@
 #include "cores/pet/pet.h"
 #include "cores/phc25/phc25.h"
 #include "cores/primo/primo.h"
+#include "cores/rx78/rx78.h"
 #include "cores/pv2000/pv2000.h"
 #include "cores/ql/ql.h"
 #include "cores/radio86rk/radio86rk.h"
@@ -105,7 +106,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &archimedes_factory(), &atarist_factory(),    &x68000_factory(),     &ql_factory(),       &mac_factory(),
       &apple2gs_factory(),   &z1013_factory(),      &specialist_factory(), &lviv_factory(),     &primo_factory(),
       &orion128_factory(),   &pc98_factory(),       &fmtowns_factory(),    &ibmpc_factory(),    &phc25_factory(),
-      &jukebox_factory(),    &testcore_factory(),
+      &rx78_factory(),     &jukebox_factory(),    &testcore_factory(),
   });
   return kCores;
 }

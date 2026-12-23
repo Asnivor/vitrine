@@ -648,6 +648,10 @@ bool is_machine_tape(std::string_view format, View d) {
            (std::ranges::count(d.first(10), 0xD3) >= 9 || (format == "p6" && is_pc6001_code(d)) ||
             (format == "cmt" && d[0] == 0x3A && d[4] == 0x3A && static_cast<std::uint8_t>(d[1] + d[2] + d[3]) == 0));
   }
+  if (format == "phc") {
+    return size > 16 && (d[0] == 0xA5 || d[0] == 0xEA || d[0] == 0xD3) &&
+           std::ranges::all_of(d.first(10), [&](auto b) { return b == d[0]; });
+  }
   if (format == "rk") {
     return size > 8 && (rk_fits(big_word(d, 0), big_word(d, 2), size) || rk_fits(word(d, 0), word(d, 2), size));
   }
