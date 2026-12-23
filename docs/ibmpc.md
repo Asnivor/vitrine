@@ -317,7 +317,8 @@ What a title needs that isn't obvious:
 - Archon's disk has ten sectors a track and needs the 1982 BIOS or an older one: the 1986 XT BIOS tells the controller that a
   track ends at sector 9.
 - A disk without DOS on it doesn't start by itself. The `.mfm` of *Defender of the Crown* has none ("Non-System disk"); *Gauntlet*'s and *Rampage*'s
-  have an IBMBIO.COM of a few bytes in place of DOS's. Start DOS, change disks at its prompt, and type `DOC`, `GAUNTLET` or `RAMPAGE`.
+  only keep the place of IBMBIO.COM and IBMDOS.COM, with zeros or rubbish in them. Start DOS, change disks at its prompt, and type `DOC`, `GAUNTLET` or `RAMPAGE`.
+  The Tandy HX has a DOS of its own, which Escape in its menu leads to.
 - *Rampage* is a 3.5-inch disk of 720 KB: drive A must be one. On an XT it seems to stop once the display is chosen (nothing for three
   minutes). It slows the timer's channel 1 forty times, by which IBM's BIOS of 1986 counts its waits for the drive's motor. It runs on the Tandy HX.
 - *Crossfire*'s disk is the PCjr's edition. It asks the BIOS for mode 9 without looking which machine it is on. A PC's BIOS has no mode 9 and

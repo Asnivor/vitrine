@@ -327,9 +327,11 @@ void AtBoard::write_configuration() {
   put_cmos(kEquipment, (drives > 0 ? (drives - 1) << 6 | 1 : 0) | display | (x87_ ? 0x02 : 0));
   put_cmos(kBaseLow, static_cast<int>(config_.base_bytes >> 10 & 0xFF));
   put_cmos(kBaseLow + 1, static_cast<int>(config_.base_bytes >> 18));
+  // With 16 MB the last of it is behind the BIOS's second place, where no program can reach it.
+  const std::uint32_t extended = std::min(config_.extended_bytes, kHighRom - kExtendedStart);
   for (const std::size_t place : {std::size_t{kExtendedLow}, std::size_t{kExtendedFound}}) {
-    put_cmos(place, static_cast<int>(config_.extended_bytes >> 10 & 0xFF));
-    put_cmos(place + 1, static_cast<int>(config_.extended_bytes >> 18));
+    put_cmos(place, static_cast<int>(extended >> 10 & 0xFF));
+    put_cmos(place + 1, static_cast<int>(extended >> 18));
   }
   put_cmos(kCentury, 0x19);
 

@@ -277,6 +277,122 @@ std::string pet_disk(Bytes data, std::string_view name) {
   return "~200LOAD\"*\",8\n~300RUN\n";
 }
 
+// ---- an IBM PC's disks ----
+
+// How many frames a PC takes from power-on until DOS, on the diskette in drive A, asks for the date. The memory test
+// takes the most of it. Each is somewhat more than was seen with vitrine-cli, since what is typed too early is lost.
+int pc_frames_to_dos(const emu::SettingsValues& sync, std::string_view model) {
+  const auto number = [&](const char* key) { return std::stoi(sync.get_string(key)); };
+  const bool searches_disk = one_of(model, "5150 5160 pc1512 pc1640 m24") && sync.get_string("hard_disk") != "none";
+  const int disk_adapter = searches_disk ? 2000 : 0;
+  if (model == "5150") {
+    return 4500 + disk_adapter;
+  }
+  if (model == "5160") {
+    return (sync.get_string("bios_5160") == "1986" ? 3000 : 4500) + disk_adapter;
+  }
+  if (model == "pcjr") {
+    return 1200 + number("ram_pcjr") * 5 / 2;
+  }
+  if (model == "1000sx") {
+    return 2300;
+  }
+  if (model == "pc1512") {
+    return 2400 + disk_adapter;
+  }
+  if (model == "5170") {
+    return 1300 + number("ram_5170") * 4 / 5;
+  }
+  if (model == "at286") {
+    return 400 + number("ram_at") * 5 / 8;
+  }
+  if (model == "at386" || model == "at486") {
+    return 1500;
+  }
+  return 4500 + disk_adapter; // the slowest of them
+}
+
+// Whether a disk has DOS on it. Some games only keep its two files' places, with zeros in them or what starts with the
+// INT 20h that ends a program.
+bool has_dos(const media::FilingSystem& disk, const std::vector<media::FileEntry>& files) {
+  bool command = false;
+  bool bios = false;
+  for (const auto& file : files) {
+    const std::string name = lower(file.name);
+    command = command || name == "command.com";
+    if (name == "ibmbio.com" || name == "io.sys" || name == "ibmio.com" || name == "msbio.com") {
+      const auto start = disk.read(file).bytes;
+      bios = start.size() > 1 && start[0] != 0 && !(start[0] == 0xCD && start[1] == 0x20);
+    }
+  }
+  return command && bios;
+}
+
+// What one would type at DOS's prompt: the program that the image is named for, or the only one there is. Nothing if
+// that doesn't settle it: the prompt is there for the user.
+std::string pc_program(const std::vector<media::FileEntry>& files, std::string_view image) {
+  constexpr std::string_view kNotTheGame = "command ibmbio ibmdos ibmio msbio msdos install uninstal setup config";
+  const auto letters = [](std::string_view text) {
+    std::string out;
+    for (const char c : lower(text)) {
+      if (std::isalnum(static_cast<unsigned char>(c)) != 0) {
+        out += c;
+      }
+    }
+    return out;
+  };
+  const std::string title = letters(image);
+  std::string named;
+  std::string only;
+  int programs = 0;
+  for (const auto& file : files) {
+    const auto dot = file.name.rfind('.');
+    if (file.folder || dot == std::string::npos || !one_of(lower(file.name.substr(dot + 1)), "bat com exe")) {
+      continue;
+    }
+    const std::string program = file.name.substr(0, dot);
+    if (one_of(lower(program), kNotTheGame)) {
+      continue;
+    }
+    if (program != only) { // a batch file beside the program of its name is the same one to DOS
+      ++programs;
+      only = program;
+    }
+    constexpr std::size_t kTelling = 3; // letters
+    if (program.size() >= kTelling && program.size() > named.size() && title.starts_with(letters(program))) {
+      named = program;
+    }
+  }
+  return !named.empty() ? named : programs == 1 ? only : std::string{};
+}
+
+// DOS starts by itself from a disk that has it, and asks for the date and the time where no AUTOEXEC.BAT is there to be
+// done instead. The Tandy 1000 HX has a DOS in its ROM, so there any disk will do.
+std::string pc_disk(Bytes data, std::string_view name, const emu::SettingsValues& sync, std::string_view model) {
+  try {
+    const auto medium = media::open_medium({data.begin(), data.end()}, std::string(name));
+    if (medium.volumes.empty() || !medium.volumes.front().files ||
+        !medium.volumes.front().files->name().starts_with("FAT")) {
+      return {}; // one that starts in its own way
+    }
+    const auto& disk = *medium.volumes.front().files;
+    const auto files = disk.list();
+    const std::string program = pc_program(files, name);
+    const std::string run = program.empty() ? std::string{} : program + "\n";
+    if (model == "1000hx") {
+      return "~1700{Esc}~100 " + run; // a menu, which Escape leaves for the prompt; a space there does no harm
+    }
+    const bool automatic =
+        std::ranges::any_of(files, [](const media::FileEntry& f) { return lower(f.name) == "autoexec.bat"; });
+    if (automatic || !has_dos(disk, files)) {
+      return {};
+    }
+    return "~" + std::to_string(pc_frames_to_dos(sync, model)) + "\n~60\n~60 " + run;
+  } catch (const std::exception&) {
+    return {}; // no disk that can be read: nothing to go by
+  }
+}
+
 // ---- the plain cases ----
 
 struct Loading {
@@ -339,6 +455,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "zxspectrum" && model == "Pentagon128" && one_of(ext, "trd scl")) {
     return trdos_disk(data, name);
+  }
+  if (core == "ibmpc" && one_of(ext, "img ima dsk 360 vfd flp imd td0 hfe mfm scp ipf fdi")) {
+    return pc_disk(data, name, sync, model);
   }
   if (core == "pet" && one_of(ext, "d64 d80 d82")) {
     return pet_disk(data, name);

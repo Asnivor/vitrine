@@ -95,6 +95,16 @@ TEST_CASE("The clones start DOS from an IDE disk and answer a typed line (local)
   }
 }
 
+TEST_CASE("The clones start with 16 MB, the last of it under the BIOS (local)", "[ibmpc][at]") {
+  auto session = has_at_firmware() ? make({{"model", "at486"}, {"ram_486", "16384"}, {"drive_a_386", "360"}}) : nullptr;
+  if (session == nullptr || !insert(*session, 0, "ibm5150/pcdos21.zip", "")) {
+    SKIP("Local AT ROMs or diskettes unavailable");
+  }
+  const bool started = run_until(*session, "Enter new date", 4000);
+  INFO(screen(*session, 80));
+  CHECK(started);
+}
+
 TEST_CASE("The 486 with Award's BIOS has a PS/2 mouse (local)", "[ibmpc][at]") {
   if (!options().firmware("ibmpc.at486-award-bios") || !has_at_firmware() || !std::filesystem::exists(kHardDisk)) {
     SKIP("Local AT ROMs or hard disk unavailable");
