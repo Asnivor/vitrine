@@ -86,7 +86,8 @@ TEST_CASE("Elektronika BK models boot (local)", "[bk][local]") {
   for (const char* model : {"bk-0010", "bk-0010-01", "bk-0011m"}) {
     DYNAMIC_SECTION(model) {
       TestMachine machine("bk", model);
-      machine.run(kStartFrames);
+      // a BK-0011M looks for a disk for nine seconds before it starts BASIC
+      machine.run(std::string_view(model) == "bk-0011m" ? 1200 : kStartFrames);
       const int greeting = machine.lit_pixels();
       CHECK(greeting > 500);
       type(machine, "ABC");
@@ -176,11 +177,10 @@ TEST_CASE("BK programs load from recordings of real tapes (local)", "[bk][local]
       machine.press({"Play Tape"}, 1, 0);
       machine.press({"Key Enter"}, 5, 5);
       REQUIRE(machine.run_until([&] { return !tape_playing(machine); }, 4000));
-      machine.run(60);
-      const int before = machine.lit_pixels();
-      type(machine, "S\n");
-      machine.run(200);
-      CHECK(machine.lit_pixels() > before + 5000);
+      machine.run(300);
+      // It starts itself. Its title: a frame and large letters, 13648 pixels; the greeting has about 2000.
+      CHECK(machine.lit_pixels() > 10000);
+      CHECK(machine.lit_pixels() < 20000);
     }
   }
 }
@@ -194,7 +194,7 @@ TEST_CASE("BK disks start their systems (local)", "[bk][local]") {
     machine.run(kStartFrames);
     type(machine, "S160000\n");
     machine.run(400);
-    CHECK(machine.lit_pixels() > 20000);
+    CHECK(machine.lit_pixels() > 15000); // its picture of 19860; the greeting has about 2000
   }
   SECTION("MKDOS's own format") {
     TestMachine machine("bk", "bk-0010-01", {{"disk", true}});
@@ -205,6 +205,16 @@ TEST_CASE("BK disks start their systems (local)", "[bk][local]") {
     machine.run(400);
     CHECK(machine.lit_pixels() > 5000);
   }
+}
+
+TEST_CASE("BK-0011M starts from a disk (local)", "[bk][local]") {
+  TestMachine machine("bk", "bk-0011m");
+  machine.insert_file("disk1", cores::testing::kLocalData /
+                                   "bk0010/tosec/Elektronika BK-0010-0011M - Demos - [IMG] (TOSEC-v2024-01-15)" /
+                                   "Insult Gigademo (19xx)(-)" / "Insult Gigademo (19xx)(-).img");
+  machine.run(800);
+  // a picture over the whole screen
+  CHECK(machine.lit_pixels() > 60000);
 }
 
 TEST_CASE("BK-0011M palettes and black and white (local)", "[bk][local]") {

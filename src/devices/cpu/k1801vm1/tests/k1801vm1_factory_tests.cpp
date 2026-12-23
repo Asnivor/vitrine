@@ -117,10 +117,6 @@ TEST_CASE("1801VM1 passes the factory's test of its instructions (local)", "[k18
   CHECK(board.output == line);
 
   // the gate-level model's time between the first instruction's fetch and the first character
-  constexpr std::int64_t kHalfClocks = 112'027;
-  constexpr std::int64_t kStrobe = 4; // where in the bus cycle the time is taken
-  const std::int64_t taken = board.finished - board.started;
-  INFO(taken);
-  CHECK(taken >= kHalfClocks - kStrobe);
-  CHECK(taken <= kHalfClocks + kStrobe);
+  constexpr std::int64_t kHalfClocks = 101'709;
+  CHECK(board.finished - board.started == kHalfClocks);
 }

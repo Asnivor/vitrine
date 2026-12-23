@@ -547,6 +547,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"z13", {"z1013"}},
       {"lvt", {"lviv"}},
       {"bkd", {"bk"}},
+      {"nbb", {"newbrain"}},
       {"bin", {}}, // these two are known by their contents, or not at all
       {"bas", {}},
       {"ptp", {"primo"}},

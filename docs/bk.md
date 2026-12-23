@@ -85,7 +85,28 @@ What to type is in §8.
 
 ## 8. Checked with
 
-RESULTS
+- **The processor.** Random programs give the same bus cycles, at the same half clocks, as the gate-level model made from
+  the chip's die, and so does the Elektronika-60's factory test of the instructions, which passes: 101,709 half clocks
+  from its start to its message on both.
+- **All three models** start and answer their keys. A BK-0011M looks for a disk for about nine seconds and then starts
+  BASIC.
+- **Programs.** All 32 `.bin` files of the TOSEC's set for the BK-0011-411 start on a BK-0010-01 and show their pictures.
+- **Tapes.** Recordings of Arkanoid and Digger load through the monitor and start; Arkanoid's is about 3.4 times faster
+  with the acceleration, and the memory is the same.
+- **Disks.** All 45 images here were tried on a BK-0011M. 28 start: ANDOS, CSIDOS, MKDOS, OS BK-11 and what runs under
+  them, among it the Insult and CSI demos and Samara. The other 17, "AO-DOS Best" and most of "AO-DOS Collection", are
+  disks without a system: the first have no program in their first sector, and the program of the others looks for a file
+  `B11-LOADER` that isn't on them. ANDOS and MKDOS also start on a BK-0010-01 with the controller.
+- **Speed.** 19 times real time or more in a release build. The sound is as long as the picture.
+
+### What to type
+
+- **A `.bin` program** starts by itself. The BK-0011M has no slot for one.
+- **A disk** starts by itself on a BK-0011M. On the others, with the controller: `S160000`, Enter.
+- **A tape** is loaded by the monitor, since BASIC's `BLOAD` finds only names of six letters and `.BIN`. In BASIC type
+  `MO`, in FOCAL `P M`, and Enter; then `M`, Enter, the name as it is on the tape, small letters too (the key СТР), Enter,
+  and Play. If the program doesn't start itself, `S` and Enter start it. A `.bin` file in the tape slot has its file's
+  name in capitals.
 
 ## 9. Not done
 
@@ -95,6 +116,9 @@ RESULTS
 - **Files taken out of a disk** without their address (`.cod`, `.ovl` and others in the TOSEC's sets): they can't be
   placed in memory without the system they belong to.
 - **The mouse, the printer and the serial line.**
+- **MKDOS's panels** open on drives C and D, which aren't there, and show an error; how to turn them to drive A hasn't
+  been found, so its reading of a directory is untested.
+- **The AY and the Covox** have only been tried by the tests, not with software, and so has the joystick.
 - **RESET** doesn't restart the picture's counters as it does on the real machine.
 
 ## 10. References
