@@ -512,6 +512,8 @@ target_sources(vitrine_devices PRIVATE
   io/i8042/i8042.cpp
   io/i8042/i8042.h
   io/i8042/scan_codes.h
+  io/ins8154/ins8154.cpp
+  io/ins8154/ins8154.h
   io/ps2_mouse/ps2_mouse.cpp
   io/ps2_mouse/ps2_mouse.h
   io/i8237/i8237.h

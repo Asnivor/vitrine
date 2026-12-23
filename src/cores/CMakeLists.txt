@@ -1041,6 +1041,19 @@ target_link_libraries(vitrine_riscpc PUBLIC vitrine::emu PRIVATE vitrine::device
 vitrine_target_defaults(vitrine_riscpc)
 target_link_libraries(vitrine_cores PRIVATE vitrine_riscpc)
 
+add_library(vitrine_acornsys STATIC
+  acornsys/acornsys.cpp
+  acornsys/acornsys.h
+  acornsys/front_panel.cpp
+  acornsys/front_panel.h
+  acornsys/keyboard.cpp
+  acornsys/keyboard.h
+  acornsys/machine.cpp
+  acornsys/machine.h)
+target_link_libraries(vitrine_acornsys PUBLIC vitrine::emu PRIVATE vitrine::devices)
+vitrine_target_defaults(vitrine_acornsys)
+target_link_libraries(vitrine_cores PRIVATE vitrine_acornsys)
+
 add_library(vitrine_pc6001 STATIC pc6001/cassette.cpp pc6001/cassette.h pc6001/pc6001.cpp pc6001/pc6001.h pc6001/firmware.inc)
 target_link_libraries(vitrine_pc6001 PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_pc6001)
