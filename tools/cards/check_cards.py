@@ -25,7 +25,52 @@ from PIL import Image, ImageDraw
 MODELS = pathlib.Path(__file__).resolve().parents[2] / "ui" / "models"
 LIMITS = {"holes": 12, "veil": 60, "stray": 8, "rough": 12.0, "halo": 12.0}
 # Seen by eye and right as they are: what the numbers would complain about, and why.
-ACCEPTED = {}
+ACCEPTED = {
+    "acornsys/system2.png": "holes veil: the gap round the ribbon cable",
+    "acornsys/system3.png": "holes veil: the gap round the ribbon cable",
+    "acornsys/system4.png": "holes veil: the gap round the ribbon cable",
+    "acornsys/system5.png": "holes veil: the gap round the ribbon cable",
+    "amiga/cd32.png": "holes veil: the pad's lead",
+    "apf/imagination.png": "rough: the controller's lead",
+    "apf/m1000.png": "rough: the controller's lead",
+    "apple2gs/rom00.png": "rough: the gaps between the monitor, drives and keyboard",
+    "apple2gs/rom01.png": "veil: a soft shadow",
+    "apple2gs/rom03.png": "veil: a soft shadow",
+    "atari800/1200XL.png": "halo: a pale case round black keys",
+    "c16/C116.png": "rough: the ribs at the back",
+    "c64/C64Gs.png": "rough: the joystick's lead",
+    "cgenie/cgenie.png": "veil: a soft shadow",
+    "cgenie/cgenienz.png": "veil: a soft shadow",
+    "dragon/CP400II.png": "halo: a grainy photograph",
+    "einstein/TC-01.png": "holes veil: the leads and a soft shadow",
+    "fmtowns/marty.png": "holes veil: the pad's lead",
+    "ibmpc/1000sx.png": "halo: a pale case round a dark screen",
+    "ibmpc/5160.png": "holes veil: the keyboard's coiled lead",
+    "ibmpc/pc1512.png": "veil: a soft shadow",
+    "lynx/48K.png": "rough: the vents at the back",
+    "lynx/96K.png": "rough: the vents at the back",
+    "lynx/128K.png": "rough: the vents at the back",
+    "microtan/mt65.png": "holes veil halo: the gap round the ribbon cable",
+    "msx/USA.png": "halo: a pale case with bright edges",
+    "nimbus/pc-186.png": "holes veil: through the rack's handle",
+    "orion128/z80-card-2.png": "halo: a board with bright parts at its edge",
+    "specialist/specialist.png": "halo: a board with bright parts at its edge",
+    "pc88/pc8801.png": "halo: a pale case round dark keys",
+    "telmac/telmac1800.png": "holes: through the case's handle",
+    "telmac/telmac2000.png": "holes: through the case's handle",
+    "trs80/GenieI.png": "veil: a soft shadow",
+    "trs80/GenieII.png": "veil: a soft shadow",
+    "trs80/HT1080Z.png": "veil: a soft shadow",
+    "trs80/HT1080Z2.png": "veil: a soft shadow",
+    "trs80/LNW80.png": "veil: a soft shadow",
+    "trs80/VideoGenie.png": "veil: a soft shadow",
+    "trs80/ModelIII.png": "halo: a pale case round a dark front",
+    "trs80/Model4P.png": "halo: a pale case round a dark front",
+    "zx81/lambda8300.png": "halo: a pale case round dark keys",
+    "zx81/ts1500.png": "veil halo: a soft shadow and a bright rim",
+    "zxspectrum/MicrodigitalTK95.png": "rough: the ribs at the back",
+    "zxspectrum/ZXSpectrum128Plus3.png": "rough: the ribs at the back",
+}
 
 
 def measure(path):
