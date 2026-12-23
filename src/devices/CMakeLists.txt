@@ -6,6 +6,12 @@
 # naming where it came from.
 
 add_library(vitrine_devices STATIC
+  video/astrocade/astrocade_video.cpp
+  video/astrocade/astrocade_video.h
+  sound/astrocade_io/astrocade_sound.cpp
+  sound/astrocade_io/astrocade_sound.h
+  io/ins8154/ins8154.cpp
+  io/ins8154/ins8154.h
   cpu/arm/arm.cpp
   cpu/arm/arm_disasm.cpp
   cpu/mcs48/mcs48_disasm.cpp
@@ -751,6 +757,9 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/rk_cas/tests/rk_cas_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/kc_cas/tests/kc_cas_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/hector_tape/tests/hector_tape_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/astrocade/tests/astrocade_video_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/astrocade_io/tests/astrocade_sound_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/ins8154/tests/ins8154_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/sn76477/tests/sn76477_tests.cpp
   PARENT_SCOPE)
 

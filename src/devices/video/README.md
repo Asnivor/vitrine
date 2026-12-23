@@ -7,6 +7,7 @@ Shared video chips, timing devices and CRT presentation.
 | Folder | What |
 |---|---|
 | `antic/` | ANTIC (C012296) |
+| `astrocade/` | The Bally Astrocade's Data and Address chips |
 | `crt_monitor/` | CRT monitor |
 | `crtc6845/` | 6845 CRTC |
 | `ega_vga/` | IBM's EGA and VGA, and the Tseng ET4000 |

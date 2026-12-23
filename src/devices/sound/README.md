@@ -19,6 +19,7 @@ blip_buf: a flat response to about 17 kHz, without blip_buf's built-in treble ro
 | `sn76489/` | `Sn76489`: the TI SN76489AN (the BBC Micro) | see its README |
 | `sp0256/` | `Sp0256`: the SP0256-AL2 speech chip | see its README |
 | `sn76477/` | `Sn76477`: the TI SN76477 complex sound generator (the Micronique Hector) | MAME `sn76477.cpp` (BSD-3); see its README |
+| `astrocade_io/` | `AstrocadeSound`: the Bally Astrocade's I/O chip | MAME `astrocde.cpp` (BSD-3); see its README |
 | `htmusic/` | `HtMusic`: Hybrid's Music 500/5000 synthesiser DSP (the BBC Micro) | MAME `m5000.cpp` (BSD-3); see its README |
 | `tms5220/` | `Tms5220`: the TI TMS5220 speech processor (the BBC Micro's speech system) | MAME `tms5220.cpp` (BSD-3); see its README |
 | `tms6100/` | `Tms6100`: the TI TMS6100 speech ROM's serial interface (the BBC's PHROM) | MAME `tms6100.cpp` (BSD-3); see its README |

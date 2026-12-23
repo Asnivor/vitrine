@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cctype>
 #include <charconv>
+#include <iterator>
 #include <utility>
 
 namespace vitrine::host {
@@ -74,6 +75,31 @@ constexpr Shifted kShifted[] = {
     {"", '!', "Shift+1"},
     {"", '(', "Shift+8"},
     {"", ')', "Shift+9"},
+};
+
+// The Astrocade's 24 keys type a character of BASIC's overlay each, and three more after a green, red or blue one.
+struct AfterKey {
+  char c;
+  std::string_view first; // empty: none
+  std::string_view key;
+};
+constexpr std::string_view kGreen = "CE";
+constexpr std::string_view kRed = "0";
+constexpr std::string_view kBlue = ".";
+constexpr AfterKey kAstrocade[] = {
+    {'\n', "", "C"},     {' ', "", "1"},      {'0', "", "2"},      {'1', "", "4"},      {'2', "", "5"},
+    {'3', "", "6"},      {'4', "", "7"},      {'5', "", "8"},      {'6', "", "9"},      {'7', "", "MR"},
+    {'8', "", "MS"},     {'9', "", "CH"},     {'-', "", "*"},      {'+', "", "-"},      {'=', "", "+"},
+    {'A', kGreen, "MR"}, {'B', kRed, "MR"},   {'C', kBlue, "MR"},  {'D', kGreen, "MS"}, {'E', kRed, "MS"},
+    {'F', kBlue, "MS"},  {'G', kGreen, "CH"}, {'H', kRed, "CH"},   {'I', kBlue, "CH"},  {'J', kGreen, "/"},
+    {'K', kRed, "/"},    {'L', kBlue, "/"},   {'M', kGreen, "7"},  {'N', kRed, "7"},    {'O', kBlue, "7"},
+    {'P', kGreen, "8"},  {'Q', kRed, "8"},    {'R', kBlue, "8"},   {'S', kGreen, "9"},  {'T', kRed, "9"},
+    {'U', kBlue, "9"},   {'V', kGreen, "*"},  {'W', kRed, "*"},    {'X', kBlue, "*"},   {'Y', kGreen, "4"},
+    {'Z', kRed, "4"},    {'!', kBlue, "4"},   {'\'', kRed, "5"},   {'.', kRed, "6"},    {'&', kGreen, "-"},
+    {'@', kRed, "-"},    {'*', kBlue, "-"},   {'$', kGreen, "1"},  {',', kRed, "1"},    {'?', kBlue, "1"},
+    {'<', kGreen, "2"},  {'"', kRed, "2"},    {'>', kBlue, "2"},   {'(', kGreen, "3"},  {';', kRed, "3"},
+    {')', kBlue, "3"},   {'#', kGreen, "+"},  {'%', kRed, "+"},    {':', kBlue, "+"},   {'/', kGreen, "Up"},
+    {'[', kGreen, "%"},  {']', kBlue, "%"},
 };
 
 constexpr std::string_view kReturns[] = {"Return", "Enter", "RET", "CR", "NewLine"};
@@ -210,6 +236,13 @@ void Typist::type(std::string_view script) {
         names.remove_suffix(1);
       }
       press(chord(names), keep);
+    } else if (system_ == "astrocade") {
+      const auto entry =
+          std::ranges::find(kAstrocade, static_cast<char>(std::toupper(static_cast<unsigned char>(c))), &AfterKey::c);
+      if (entry != std::end(kAstrocade)) {
+        press(chord(entry->first));
+        press(chord(entry->key));
+      }
     } else {
       press(keys_for(c));
     }

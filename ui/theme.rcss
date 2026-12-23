@@ -2833,6 +2833,24 @@ body .dropdown-sheet {
 .osk.ms7007 .osk-key.modifier .osk-label, .osk.ms7007 .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
 .osk.ms7007 .osk-key.down .osk-label { color: #ffffff; }
 
+/* The Astrocade's keypad (cores/astrocade/controls.cpp): the calculator's caps, with BASIC's overlay in its colours. */
+.osk.astrocade { background-color: #1d1815f2; border-color: #8c6a45; }
+.osk.astrocade .osk-row { height: 46dp; }
+.osk.astrocade .osk-key {
+  height: 42dp; border-radius: 4dp; color: #2a211b;
+  background-color: #e9dfcb; border: 1dp #fbf5e6; border-bottom-color: #a39880; border-right-color: #a39880;
+}
+.osk.astrocade .osk-key:hover { background-color: #fbf5e6; }
+.osk.astrocade .osk-key.modifier { background-color: #c98a4b; border-color: #e0a769; border-bottom-color: #83562a; border-right-color: #83562a; }
+.osk.astrocade .osk-key.accent { background-color: #d8bf6a; }
+.osk.astrocade .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.astrocade .lg-main1 { left: 5dp; bottom: 3dp; font-size: 14dp; font-weight: 700; }
+.osk.astrocade .lg-main1.word { left: 5dp; bottom: 3dp; font-size: 12dp; }
+.osk.astrocade .lg-top1 { left: 5dp; top: 3dp; font-size: 9dp; color: #6b2a16; }
+.osk.astrocade .lg-topright1 { right: 4dp; bottom: 4dp; font-size: 9dp; color: #3b332b; }
+.osk.astrocade .osk-label { color: #2a211b; font-size: 14dp; line-height: 14dp; }
+.osk.astrocade .osk-key.down .osk-label { color: #ffffff; }
+
 /* The PK-01 Lviv (cores/lviv/keyboard.cpp): cream keys, grey-green ones round them, in a black panel. */
 .osk.lviv { background-color: #232326f2; border-color: #d8d3bd; }
 .osk.lviv .osk-row { height: 46dp; }
