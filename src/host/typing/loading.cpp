@@ -188,7 +188,7 @@ std::string acorn_disk(Bytes data, std::string_view name) {
   struct Entry {
     std::string name;
     unsigned run = 0;
-    [[nodiscard]] bool basic() const { return (run & 0xFFFF) == 0x8023 || (run & 0xFFFF) == 0x801F; }
+    bool basic = false;
   };
   std::vector<Entry> files;
   try {
@@ -202,6 +202,10 @@ std::string acorn_disk(Bytes data, std::string_view name) {
       if (const auto run = file.kind.find("run &"); run != std::string::npos) {
         std::from_chars(file.kind.data() + run + 5, file.kind.data() + file.kind.size(), entry.run, 16);
       }
+      // BASIC's by its address, or by its first line: 0D, its number, its length, and 0D again after it
+      const auto start = medium.volumes.front().files->read(file).bytes;
+      entry.basic = (entry.run & 0xFFFF) == 0x8023 || (entry.run & 0xFFFF) == 0x801F ||
+                    (start.size() > 4 && start[0] == 0x0D && start[3] > 3 && start[3] < start.size() && start[start[3]] == 0x0D);
       files.push_back(std::move(entry));
     }
   } catch (const std::exception&) {
@@ -221,7 +225,56 @@ std::string acorn_disk(Bytes data, std::string_view name) {
   if (it == files.end()) {
     return boot;
   }
-  return it->basic() ? "~100CHAIN\"" + it->name + "\"\n" : "~100*RUN " + it->name + "\n";
+  return it->basic ? "~100CHAIN\"" + it->name + "\"\n" : "~100*RUN " + it->name + "\n";
+}
+
+// A Commodore disk's first program: the first of its files, or by its name where a file that is no program comes first.
+// The Pentagon's menu ends with TR-DOS, whose RUN alone starts the file "boot". Capitals count in its names.
+std::string trdos_disk(Bytes data, std::string_view name) {
+  std::string script = "~350";
+  for (int line = 0; line < 4; ++line) {
+    script += "{Caps Shift+6}~10";
+  }
+  script += "\n~150R";
+  std::string first;
+  for (const auto& file : disk_files(data, name)) {
+    if (file.extension != "b") {
+      continue; // not a BASIC program
+    }
+    if (file.name == "boot") {
+      return script + "\n";
+    }
+    if (first.empty()) {
+      first = file.name;
+    }
+  }
+  if (first.empty()) {
+    return {};
+  }
+  script += '"';
+  for (const char c : first) {
+    script += c >= 'A' && c <= 'Z' ? std::string("{Caps Shift+") + c + "}" : std::string(1, c);
+  }
+  return script + "\"\n";
+}
+
+std::string pet_disk(Bytes data, std::string_view name) {
+  try {
+    const auto medium = media::open_medium({data.begin(), data.end()}, std::string(name));
+    if (!medium.volumes.empty() && medium.volumes.front().files) {
+      const auto files = medium.volumes.front().files->list();
+      const auto first = std::ranges::find(files, "PRG", &media::FileEntry::kind);
+      if (first == files.end()) {
+        return {};
+      }
+      if (first != files.begin() && first->name.find('{') == std::string::npos) {
+        return "~200LOAD\"" + first->name + "\",8\n~300RUN\n";
+      }
+    }
+  } catch (const std::exception&) {
+    return {};
+  }
+  return "~200LOAD\"*\",8\n~300RUN\n";
 }
 
 // ---- the plain cases ----
@@ -239,7 +292,8 @@ constexpr Loading kLoading[] = {
     {"zxspectrum", "ZXSpectrum128Plus3", "dsk ipf hfe scp fdi", "~160\n"},
     {"samcoupe", "", "dsk mgt sad sdf td0 img", "~150{F9}"},
     {"samcoupe", "", kTapes, "~150{F7}"},
-    {"amstradcpc", "", kTapes, "~150RUN\"\n~30 "},
+    {"amstradcpc", "CPC464 CPC464Plus", kTapes, "~150RUN\"\n~30 "},
+    {"amstradcpc", "", kTapes, "~150|TAPE\nRUN\"\n~30 "}, // away from its disk drive
     {"bbcmicro", "", "adf adl adm fsd", "~60{Shift+Break+}"},
     {"bbcmicro", "", kTapes, "~100*TAPE\nCHAIN\"\"\n"},
     {"electron", "", "adf adl adm", "~60{Shift+Break+}"},
@@ -253,7 +307,6 @@ constexpr Loading kLoading[] = {
     {"enterprise", "", kTapes, "~500 ~150{F1}"},
     {"enterprise", "", "dsk img", "~500 ~150{F1}"},
     {"pet", "", kTapes, "~200{Left Shift+Run Stop}"},
-    {"pet", "", "d64 d80 d82", "~200LOAD\"*\",8\n~300RUN\n"},
     {"pet", "", "prg", "~250RUN\n"}, // the core puts it in memory
     {"vtech", "", kTapes, "~120CRUN\n"},
     {"mz", "", kTapes, "~200L\n"},
@@ -266,7 +319,7 @@ constexpr Loading kLoading[] = {
     {"pc88", "", kTapes, "~200CLOAD\n"},
     {"fm7", "", kTapes, "~200RUN\"\"\n"},
     {"msx", "", "dsk", "~600\n"}, // to "Enter date", which a disk without AUTOEXEC asks
-    {"tvc", "", kTapes, "~200 ~300LOAD\n"},
+    {"tvc", "", kTapes, "~500 ~100 LOAD\n"}, // the title waits for a key; a space before a command does no harm
     {"primo", "", "ptp pri wav csw", "~150LOAD\n"},
 };
 
@@ -283,6 +336,12 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
 
   if (core == "amstradcpc" && one_of(ext, "dsk edsk ipf hfe")) {
     return amstrad_disk(data, name);
+  }
+  if (core == "zxspectrum" && model == "Pentagon128" && one_of(ext, "trd scl")) {
+    return trdos_disk(data, name);
+  }
+  if (core == "pet" && one_of(ext, "d64 d80 d82")) {
+    return pet_disk(data, name);
   }
   if ((core == "bbcmicro" || core == "electron") && one_of(ext, "ssd dsd img")) {
     return acorn_disk(data, name);

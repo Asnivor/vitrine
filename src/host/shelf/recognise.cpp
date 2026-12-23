@@ -339,6 +339,14 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if ((ext == "po" || ext == "do" || ext == "dsk") && size == 143'360) {
     return {"apple2"};
   }
+  if (ext == "dsk" && !starts(d, "MV - CPC") && !starts(d, "EXTENDED CPC DSK")) { // plain sectors: no CPC's or +3's
+    if (size == 819'200) {
+      return {"samcoupe", "zxspectrum"}; // MGT's 800 KB
+    }
+    if (size == 737'280 || size == 368'640) {
+      return {"msx"};
+    }
+  }
   if (ext == "d80") { // a Commodore 8050's 2083 sectors, with or without their error bytes; else a Didaktik's
     return size == 533'248 || size == 535'331 ? std::vector<std::string>{"pet", "cbm2"}
                                               : std::vector<std::string>{"zxspectrum"};
@@ -632,6 +640,9 @@ Recognised recognise(const std::filesystem::path& path, std::string_view name, s
   }
   const auto folder = folder_core(path);
   auto cores = cores_by_contents(ext, start, size);
+  if (ext == "dsk" && !cores.empty() && cores.front() == "amstradcpc" && name.find("(+3") != std::string_view::npos) {
+    cores = {"zxspectrum", "amstradcpc"}; // some of the +3's own disks have a CPC's sector numbers
+  }
   // One machine's own format. Not so sure: a cartridge's "AB", two bytes that another machine's may begin with too; a
   // C64's TAP, which some programs also wrote for a VIC-20's tape; and a DSK's sectors.
   const bool certain = cores.size() == 1 && ext != "rom" && ext != "tap" && ext != "dsk";
