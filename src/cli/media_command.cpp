@@ -57,7 +57,7 @@ bool is_edit(const std::string& action) {
 // Those of media_look_command.h.
 bool is_look(const std::string& action) {
   return action == "map" || action == "bytes" || action == "write-bytes" || action == "find" || action == "compare" ||
-         action == "sound";
+         action == "sound" || action == "view";
 }
 
 Options parse(std::span<const std::string> args) {
@@ -592,7 +592,7 @@ int media_command(std::span<const std::string> args) {
   if (!changes && o.action != "identify" && o.action != "list" && o.action != "extract" && o.action != "convert") {
     throw std::invalid_argument(
         "media can identify, list, extract, convert, create, add, delete, rename, make-folder, copy, blocks, delete-blocks, "
-        "move-blocks, fix-blocks, pause-block, name-block, map, bytes, write-bytes, find, compare and sound, not '" +
+        "move-blocks, fix-blocks, pause-block, name-block, map, bytes, write-bytes, find, compare, sound and view, not '" +
         o.action + "'");
   }
   const auto m = host::open_image(to_path(o.file));

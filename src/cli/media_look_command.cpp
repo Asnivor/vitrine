@@ -4,9 +4,11 @@
 #include "cli/media_look_command.h"
 
 #include "host/media/desk/byte_page.h"
+#include "host/media/desk/file_view.h"
 #include "host/media/image_tool.h"
 #include "media/look/compare.h"
 #include "media/look/disk_map.h"
+#include "media/sound/sample.h"
 #include "media/sound/tape_sound.h"
 
 #include <nlohmann/json.hpp>
@@ -209,33 +211,50 @@ int find(const MediaLookOptions& o) {
   return count != 0 ? 0 : 1;
 }
 
-// A sound of one channel as a WAV file.
-std::vector<std::uint8_t> wav_file(const std::vector<std::int16_t>& samples, int rate) {
-  std::vector<std::uint8_t> out;
-  const auto text = [&](std::string_view s) { out.insert(out.end(), s.begin(), s.end()); };
-  const auto put = [&](std::uint32_t value, int bytes) {
-    for (int i = 0; i < bytes; ++i) {
-      out.push_back(static_cast<std::uint8_t>(value >> (8 * i)));
-    }
-  };
-  const auto size = static_cast<std::uint32_t>(samples.size() * 2);
-  const auto hertz = static_cast<std::uint32_t>(rate);
-  text("RIFF");
-  put(36 + size, 4);
-  text("WAVEfmt ");
-  put(16, 4);
-  put(1, 2);
-  put(1, 2);
-  put(hertz, 4);
-  put(hertz * 2, 4);
-  put(2, 2);
-  put(16, 2);
-  text("data");
-  put(size, 4);
-  for (const auto s : samples) {
-    put(static_cast<std::uint16_t>(s), 2);
+// A file as what it is: its listing or its text here, a picture or a sound with --to.
+int view(const MediaLookOptions& o) {
+  if (o.what.empty() || o.what.size() > 2) {
+    throw std::invalid_argument("view needs a file on the image, and may have a way to see it");
   }
-  return out;
+  const auto m = host::open_image(host::to_path(o.file));
+  const auto part = static_cast<std::size_t>(std::max(0, o.part));
+  const auto* files = part < m.volumes.size() ? m.volumes[part].files.get() : nullptr;
+  const auto entry = files != nullptr ? media::find_file(*files, o.what[0]) : std::nullopt;
+  if (!entry || entry->folder) {
+    throw std::runtime_error("there is no file " + o.what[0] + " on it");
+  }
+  media::FileAbout about{entry->name, entry->kind, files->name(), m.format() != nullptr ? m.format()->machines : ""};
+  const host::FileView shown(files->read(*entry).bytes, std::move(about));
+  std::size_t way = 0;
+  if (o.what.size() == 2) {
+    const auto it = std::ranges::find(shown.ways(), o.what[1], &host::FileView::Way::name);
+    if (it == shown.ways().end()) {
+      std::string ways;
+      for (const auto& w : shown.ways()) {
+        ways += (ways.empty() ? "" : ", ") + w.name;
+      }
+      throw std::runtime_error("it can be seen as " + ways);
+    }
+    way = static_cast<std::size_t>(it - shown.ways().begin());
+  }
+  if (!o.to.empty()) {
+    host::save_new_file(host::to_path(o.to), shown.saved(way).bytes);
+  }
+  if (o.json) {
+    json ways = json::array();
+    for (std::size_t i = 0; i < shown.ways().size(); ++i) {
+      ways.push_back({{"way", shown.ways()[i].name}, {"about", shown.about(i)}});
+    }
+    print({{"known", shown.known()}, {"ways", std::move(ways)}, {"lines", shown.lines(way, 100'000)}});
+    return 0;
+  }
+  std::printf("%s\n", shown.about(way).c_str());
+  if (o.to.empty()) {
+    for (const auto& line : shown.lines(way, 100'000)) {
+      std::printf("%s\n", line.c_str());
+    }
+  }
+  return 0;
 }
 
 int sound(const MediaLookOptions& o) {
@@ -255,7 +274,7 @@ int sound(const MediaLookOptions& o) {
     heard = std::make_unique<media::TapeSound>(open.tape()->piece(at).format, open.tape()->tape_of(at));
   }
   if (!o.to.empty()) {
-    host::save_new_file(host::to_path(o.to), wav_file(heard->samples(0, heard->seconds()), heard->rate()));
+    host::save_new_file(host::to_path(o.to), media::wav_file(heard->samples(0, heard->seconds()), heard->rate()));
   }
   if (o.json) {
     json parts = json::array();
@@ -369,6 +388,9 @@ int look_at_media(const std::string& action, const MediaLookOptions& o) {
   }
   if (action == "sound") {
     return sound(o);
+  }
+  if (action == "view") {
+    return view(o);
   }
   return action == "find" ? find(o) : compare(o);
 }

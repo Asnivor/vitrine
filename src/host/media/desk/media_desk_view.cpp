@@ -87,6 +87,7 @@ const MediaDesk::View& MediaDesk::view() {
 
   show_closer(v);
   show_sound(v);
+  show_shown(v);
   v.formats.clear();
   v.settings.clear();
   v.blanks.clear();

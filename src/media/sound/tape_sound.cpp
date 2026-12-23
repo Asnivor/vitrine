@@ -5,9 +5,9 @@
 
 #include "devices/storage/tape/formats/wavpack/wavpack_format.h"
 #include "media/filesystems/tape/tape_signal.h"
+#include "media/sound/sample.h"
 
 #include <algorithm>
-#include <bit>
 #include <cmath>
 #include <stdexcept>
 
@@ -19,23 +19,6 @@ constexpr std::size_t kCoarse = 256;
 constexpr double kLongest = 600;   // seconds played at once
 constexpr double kLoudness = 0.35; // of a made wave: a square one at full height hurts
 constexpr std::size_t kMostParts = 5000;
-
-double sample_at(std::span<const std::uint8_t> d, std::size_t i, int bits, bool real) {
-  if (real) {
-    const float value = std::bit_cast<float>(le32(d, i));
-    return std::isfinite(value) ? std::clamp<double>(value, -1, 1) : 0;
-  }
-  switch (bits) {
-  case 8:
-    return (d[i] - 128) / 128.0;
-  case 16:
-    return static_cast<std::int16_t>(le16(d, i)) / 32768.0;
-  case 24:
-    return static_cast<std::int32_t>(le16(d, i) << 8 | std::uint32_t{d[i + 2]} << 24) / 2147483648.0;
-  default:
-    return static_cast<std::int32_t>(le32(d, i)) / 2147483648.0;
-  }
-}
 
 // A Spectrum header's name, or "Data": the ROM's blocks start with what they are and end with a check.
 TapeSound::Part named(const SignalPart& part) {
@@ -108,44 +91,16 @@ void TapeSound::load(std::string_view format, std::span<const std::uint8_t> imag
   find_parts_of(runs, !is_sound(format));
 }
 
-void TapeSound::read_wave(std::span<const std::uint8_t> d) {
-  std::size_t at = 12, data = 0, size = 0;
-  std::uint32_t kind = 0, channels = 0, rate = 0, bits = 0;
-  while (at + 8 <= d.size() && data == 0) {
-    const std::size_t length = le32(d, at + 4), body = at + 8;
-    const std::string_view id(reinterpret_cast<const char*>(d.data()) + at, 4);
-    if (id == "fmt " && length >= 16 && body + 16 <= d.size()) {
-      kind = le16(d, body);
-      channels = le16(d, body + 2);
-      rate = le32(d, body + 4);
-      bits = le16(d, body + 14);
-      if (kind == 0xFFFE && length >= 26 && body + 26 <= d.size()) {
-        kind = le16(d, body + 24);
-      }
-    } else if (id == "data") {
-      data = body;
-      size = std::min(length, d.size() - body);
-    }
-    at = body + length + length % 2;
-  }
-  const bool real = kind == 3;
-  const bool known = real ? bits == 32 : kind == 1 && (bits == 8 || bits == 16 || bits == 24 || bits == 32);
-  if (data == 0 || !known || channels == 0 || rate < 1000 || rate > 400'000) {
+void TapeSound::read_wave(std::span<const std::uint8_t> wav) {
+  auto read = read_sample(wav);
+  if (!read) {
     return; // then it is shown as its pulses
   }
-  const std::size_t each = bits / 8, frame = each * channels;
-  const auto frames = size / frame;
-  rate_ = static_cast<int>(rate);
-  samples_.reserve(frames);
-  coarse_.reserve(frames / kCoarse + 1);
-  for (std::size_t f = 0; f < frames; ++f) {
-    double sum = 0;
-    for (std::size_t c = 0; c < channels; ++c) {
-      sum += sample_at(d, data + f * frame + c * each, static_cast<int>(bits), real);
-    }
-    const auto value = static_cast<std::int16_t>(std::lround(std::clamp(sum / channels, -1.0, 1.0) * 32767));
-    samples_.push_back(value);
-    if (f % kCoarse == 0) {
+  rate_ = read->rate;
+  samples_ = std::move(read->samples);
+  for (std::size_t i = 0; i < samples_.size(); ++i) {
+    const auto value = samples_[i];
+    if (i % kCoarse == 0) {
       coarse_.emplace_back(value, value);
     } else {
       auto& [low, high] = coarse_.back();

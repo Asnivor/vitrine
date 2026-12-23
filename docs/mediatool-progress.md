@@ -20,6 +20,7 @@ Working notes for backlog item 49, on branch `cl/mediatool`. Removed when it is 
    - Tests: `look_tests`, and the desk's.
 4. **Tapes**: written; not yet built. `media/sound/tape_sound.*`, `media_desk_sound.cpp`, `window/sound_player.*`,
    `media sound`. Tests: `tape_sound_tests`, and the desk's.
-5. Previews.
+5. **Previews**: written; not yet built. `media/preview/*`, `media/sound/sample.*`, `host/media/desk/file_view.*`,
+   `media_desk_show.cpp`, `media view`. Tests: `preview_tests`.
 6. Checking and repair.
 7. Bigger jobs.

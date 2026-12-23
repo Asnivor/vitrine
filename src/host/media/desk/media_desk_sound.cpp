@@ -173,7 +173,7 @@ void MediaDesk::show_sound(View& v) {
     v.page = Page::Files;
   }
   if (v.page != Page::Wave || wave_ == nullptr) {
-    if (playing_ && v.page != Page::Wave) {
+    if (playing_ && v.page != Page::Wave && v.page != Page::Show) {
       stop_sound(); // what is heard is what is shown
     }
     v.wave = {};

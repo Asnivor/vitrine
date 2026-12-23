@@ -157,6 +157,8 @@ constexpr const char* kUsage = R"(usage:
   vitrine-cli media find <image> <what>        text, or bytes such as "A9 00 ?? 8D", in its files and on the disk
   vitrine-cli media compare <image> <image> [path [path]]
                                                two images and their files, or a file on each; 1 if they aren't the same
+  vitrine-cli media view <image> <file> [way] [--to F]
+                                               a file as a listing, text, a picture (PNG) or a sound (WAV)
   vitrine-cli media sound <tape> [n] [--to F.wav]
                                                what a tape's pulses say, or one block's; --to saves its sound
   vitrine-cli media create <kind> <new file>   a blank disk or tape, formatted for its machine (--label NAME; --size MB

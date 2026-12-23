@@ -22,8 +22,7 @@ namespace {
 
 namespace fs = std::filesystem;
 
-constexpr std::size_t kRows = 1000; // drawn at a time
-constexpr std::size_t kPreviewLines = 128;
+constexpr std::size_t kRows = 1000;               // drawn at a time
 constexpr std::uint64_t kPreviewBytes = 4u << 20; // a larger file isn't read just to be looked at
 constexpr std::size_t kRecent = 12;
 constexpr std::string_view kRecentKey = "media_tool/recent";
@@ -291,6 +290,7 @@ void MediaDesk::enter(std::size_t pane, std::size_t row) {
   }
   if (!p.files[row].folder) {
     pick(pane, row, ' ');
+    show_file(row);
     return;
   }
   p.folders.push_back(p.files[row].name);
@@ -358,6 +358,7 @@ void MediaDesk::look() {
   view_.selected.clear();
   view_.selected_about.clear();
   view_.preview.clear();
+  view_.thumbnail.reset();
   stale_ = true;
   auto& p = place();
   auto* open = open_in(p);
@@ -376,7 +377,7 @@ void MediaDesk::look() {
     if (info.checked) {
       view_.selected_about += info.good ? "  ·  its check is right" : "  ·  its check is wrong";
     }
-    view_.preview = preview(std::span(piece.raw).subspan(info.at, info.size), kPreviewLines).lines;
+    look_at(p, n);
     return;
   }
   const auto& e = p.files.at(n);
@@ -390,7 +391,7 @@ void MediaDesk::look() {
     try {
       const auto data = open->files(p.volume)->read(e);
       problem = data.problem.empty() && !data.bad.empty() ? "parts of it can't be read" : data.problem;
-      view_.preview = preview(data.bytes, kPreviewLines).lines;
+      look_at(p, n);
     } catch (const std::exception& x) {
       problem = x.what();
     }
@@ -1334,7 +1335,7 @@ void MediaDesk::act(std::string_view action, int index, int pane) {
     } catch (const std::exception& e) {
       v.note = std::string("Not made: ") + e.what() + ".";
     }
-  } else if (!act_sound(action, i)) {
+  } else if (!act_show(action, i) && !act_sound(action, i)) {
     (void)act_closer(action, i);
   }
 }
@@ -1409,7 +1410,7 @@ bool MediaDesk::key(std::string_view name) {
     }
     return true;
   }
-  if (key_sound(name) || key_closer(name)) {
+  if (key_show(name) || key_sound(name) || key_closer(name)) {
     stale_ = true;
     return true;
   }

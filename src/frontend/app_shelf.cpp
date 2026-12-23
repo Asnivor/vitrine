@@ -8,6 +8,7 @@
 #include "frontend/app.h"
 #include "host/core_settings.h"
 #include "host/shelf/start_game.h"
+#include "jukebox/track.h"
 
 #include <algorithm>
 #include <chrono>
@@ -226,6 +227,16 @@ void App::play_game() {
 }
 
 void App::play_files(const std::vector<std::filesystem::path>& files) {
+  if (jukebox::is_music_file(files.front())) { // a tune, and not a game: the jukebox has it
+    if (!session_ || session_->factory().info().id != "jukebox") {
+      start_core("jukebox");
+    }
+    if (session_ && session_->factory().info().id == "jukebox") {
+      insert_media_files(0, files);
+      set_state(State::Running);
+    }
+    return;
+  }
   host::ShelfGame game;
   const emu::CoreFactory* factory = nullptr;
   try {

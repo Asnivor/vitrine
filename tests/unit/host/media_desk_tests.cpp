@@ -437,3 +437,38 @@ TEST_CASE("Media desk: a tape's sound is shown, gone into and played", "[media][
   CHECK(desk.view().wave.title.starts_with("Block 2"));
   CHECK(desk.view().wave.list.size() == 1);
 }
+
+TEST_CASE("Media desk: a file is shown as what it is, and saved so", "[media][desk][preview]") {
+  const Folder folder;
+  using vitrine::media::NewFile;
+  auto disk =
+      vitrine::media::open_medium(vitrine::media::make_blank(*vitrine::media::find_blank("pc-720"), {}), "a.img");
+  vitrine::media::ImageEdit edit(disk);
+  std::vector<std::uint8_t> screen(6912, 0);
+  (void)edit.add(0, "", NewFile{"NOTES.TXT", {'H', 'i', '\r', '\n', 'y', 'o'}, "", ""});
+  (void)edit.add(0, "", NewFile{"PIC.SCR", screen, "", ""});
+  vitrine::host::save_new_file(folder.path / "a.img", edit.image());
+  Config config;
+  MediaDesk::Dialogs dialogs;
+  dialogs.save = [&](const std::string&, const std::string& extension, const std::filesystem::path&,
+                     std::function<void(std::filesystem::path)> chosen) { chosen(folder.path / ("out." + extension)); };
+  MediaDesk desk(config, dialogs);
+  desk.open({folder.path / "a.img"});
+  desk.act("row", 0);
+  CHECK(desk.view().preview == std::vector<std::string>{"Hi", "yo"});
+  desk.act("show");
+  REQUIRE(desk.view().page == MediaDesk::Page::Show);
+  CHECK(desk.view().show.lines == std::vector<std::string>{"Hi", "yo"});
+  desk.act("save_shown");
+  CHECK(std::filesystem::file_size(folder.path / "out.txt") == 6);
+  CHECK(desk.key("Right"));
+  CHECK(desk.view().show.title == "PIC.SCR");
+  REQUIRE(desk.view().show.picture != nullptr);
+  CHECK(desk.view().show.picture->width == 256);
+  desk.act("save_shown");
+  CHECK(std::filesystem::exists(folder.path / "out.png"));
+  desk.act("files");
+  CHECK(desk.view().page == MediaDesk::Page::Files);
+  CHECK(desk.view().thumbnail != nullptr);
+  CHECK(desk.view().preview.empty());
+}

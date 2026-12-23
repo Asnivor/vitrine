@@ -24,6 +24,7 @@ struct MediaLookOptions {
 // write-bytes <image> [file on it] <bytes> --at place
 // find <image> <text or bytes>
 // sound <tape> [a block's number] [--to new.wav]
+// view <image> <file on it> [a way to see it] [--to new file]
 // compare <image> <image> [a file on both, or one on each]
 int look_at_media(const std::string& action, const MediaLookOptions& options);
 

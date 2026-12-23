@@ -5,6 +5,7 @@
 
 #include "host/config.h"
 #include "host/media/desk/byte_page.h"
+#include "host/media/desk/file_view.h"
 #include "host/media/desk/open_medium.h"
 #include "host/program/file_associations.h"
 #include "media/convert/convert.h"
@@ -61,7 +62,7 @@ public:
     std::function<double()> played;
   };
 
-  enum class Page : std::uint8_t { Files, Convert, Create, Settings, Map, Bytes, Compare, Wave };
+  enum class Page : std::uint8_t { Files, Convert, Create, Settings, Map, Bytes, Compare, Wave, Show };
   struct Row {
     std::string name, size, about, date;
     bool folder = false, selected = false, cursor = false, wrong = false;
@@ -144,10 +145,23 @@ public:
     double cursor = -1, played = -1; // where on the window's; -1: out of sight
     bool playing = false, can_play = false, zoomed = false;
   };
+  // A file as what it is.
+  struct ShowView {
+    std::string title, about, problem;
+    std::vector<Choice> ways; // to see it
+    std::shared_ptr<const media::Picture> picture;
+    std::vector<std::string> lines;
+    std::string more;   // what isn't shown of them
+    bool sound = false; // it can be played here...
+    bool tune = false;  // ...or by the jukebox
+    bool playing = false;
+  };
   struct View {
     Page page = Page::Files;
     WaveView wave;
-    bool can_hear = false; // the tape has a sound
+    ShowView show;
+    std::shared_ptr<const media::Picture> thumbnail; // of the picked file; then `preview` is empty
+    bool can_hear = false;                           // the tape has a sound
     MapView map;
     BytesView bytes;
     CompareView compare;
@@ -282,6 +296,14 @@ private:
   void zoom_wave(double times, double around);
   void play_wave(double from, double to);
   void stop_sound();
+  // a file as what it is (media_desk_show.cpp)
+  [[nodiscard]] std::shared_ptr<FileView> view_of(const Place& place, std::size_t row); // throws for what can't be read
+  void show_file(std::size_t row);
+  void choose_way(std::size_t way);
+  bool act_show(std::string_view action, std::size_t i);
+  bool key_show(std::string_view name);
+  void look_at(const Place& place, std::size_t row); // the preview beside the files
+  void show_shown(View& view);
   // a closer look (media_desk_look.cpp)
   bool act_closer(std::string_view action, std::size_t i);
   bool key_closer(std::string_view name);
@@ -343,6 +365,8 @@ private:
   };
   std::vector<media::FileCompared> compared_files_;
   std::optional<Differences> whole_, inside_; // of the two disks; of two files, on top of that while there is one
+  std::shared_ptr<FileView> shown_;           // of the medium `closer_`
+  std::size_t shown_row_ = 0;
   // the sound shown: `wave_of_` says of what
   std::shared_ptr<const media::TapeSound> wave_;
   std::string wave_of_;

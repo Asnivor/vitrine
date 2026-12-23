@@ -54,6 +54,9 @@ add_library(vitrine_host STATIC
   media/desk/media_desk.h
   media/desk/media_desk_look.cpp
   media/desk/media_desk_view.cpp
+  media/desk/file_view.cpp
+  media/desk/file_view.h
+  media/desk/media_desk_show.cpp
   media/desk/media_desk_sound.cpp
   media/desk/open_medium.cpp
   media/desk/open_medium.h

@@ -26,6 +26,7 @@ vitrine-cli media map <image>                               # tracks and sectors
 vitrine-cli media bytes <image> [path] [--at N] [--count N] # a disk's bytes, or a file's; --blocks: a tape block's
 vitrine-cli media write-bytes <image> [path] <bytes> --at N # text, or "A9 00"
 vitrine-cli media find <image> <text or bytes>
+vitrine-cli media view <image> <file> [way] [--to <new file>]   # as a listing, text, a picture or a sound
 vitrine-cli media sound <tape> [n] [--to <new .wav>]        # what the pulses say, of the tape or of block n
 vitrine-cli media compare <image> <image> [path [path]]     # exit 1 if they aren't the same
 vitrine-cli media create [<kind> <new file>] [--label NAME] [--size MB]
@@ -71,6 +72,8 @@ vitrine-cli media create [<kind> <new file>] [--label NAME] [--size MB]
 - **Bytes** (F3): the bytes of the picked file or tape block, or of the whole disk with nothing picked. Hex digits change them;
   **Write** and **Fill** do more at once. They wait, in yellow, until **Make these changes**, which is one step to undo, and
   the image changes on Save. **Find** (Ctrl+F) takes text or bytes, `A9 00 ?? 8D`; **In every file** lists each place.
+- **View** (Return, or a double click): the picked file as what it is, see "Files as what they are" below. Page Up and
+  Page Down go through the files, Tab through the ways to see one; **Save it** writes a PNG, text or a WAV.
 - **Sound** (F8): a tape's wave, a recording's own or what the image stands for, or the picked block's. Under it is what the
   pulses say, block by block. The wheel or Up and Down go closer; Play (Space) plays the picked part, or from the line on.
   A block whose check is wrong is red, and **Put checks right** mends that in the list of blocks.
@@ -95,7 +98,8 @@ through it (`--media-tool` can be given several times): `tab:N`, `close_tab:N`, 
 `row_to:N`, `enter:N`, `up`, `blocks`, `file_list`, `copy`, `copy_yes`, `copy_no`, `drag:N`, `drop:N` (from 1; 0 is the pane
 itself), `undo`, `redo`, `files`, `convert`, `format:N`, `create`, `blank:N`, `folder`, `rename`, `type:TEXT`, `name`,
 `delete`, `answer:N`, `key:NAME`; for the closer look `map`, `map_track:N`, `map_sector:N`, `map_bytes`, `bytes`, `find`,
-`goto`, `type_bytes`, `apply`, `next`, `find_all`, `compare`, `compare_line:N`, `wave`, `wave_part:N`, `wave_in`, `play`. `row@1:2` means the second side.
+`goto`, `type_bytes`, `apply`, `next`, `find_all`, `compare`, `compare_line:N`, `wave`, `wave_part:N`, `wave_in`, `play`, `show`, `way:N`,
+`next_file`. `row@1:2` means the second side.
 
 ## Changing an image
 
@@ -349,3 +353,22 @@ lost) or a cue sheet with one BIN beside it that holds every track. The subcode 
 - Changing the disks not marked *yes* above, links, files with two forks, and images over 64 MB.
 - Writing CHD files, and converting hard disks of more than 2 GB.
 - Partitioned and formatted hard disks: `create` makes an empty one, for the machine's own tools.
+
+## Files as what they are
+
+`src/media/preview` turns a file's bytes into something to look at, from what the filing system says of it (its name,
+its type, the disk's machine) and from what the bytes themselves say. `host::FileView` puts the ways together for the
+window and for `media view`.
+
+- **BASIC listings** (`basic_listing`): the Spectrum's, SAM's, the ZX81's, Commodore's (2, 3.5, 4 and 7), Applesoft and
+  Integer BASIC, the BBC's (V's words too), Locomotive's, MSX's, GW-BASIC, the Dragon's and the Color Computer's, the
+  Oric's, Atari's, the TRS-80's and Thomson's. The words are in `basic_words`. A program is one only if its whole
+  structure agrees, unless its disk says that it is; protected ones aren't listed. A bare number such as `{93}` is a
+  code that can't be shown. Not listed yet: NEC's, Fujitsu's, Sharp's and the KC 85's.
+- **Pictures** (`picture`): PNG, GIF, BMP, PCX, TGA, ILBM (with HAM and half-brite), JPEG and MacPaint; the screens of
+  the Spectrum, the Timex, SAM, the CPC, the C64 (Koala, Art Studio, Doodle), the Apple II, the Atari ST (Degas,
+  NEOchrome) and 8-bit, the MSX, the BBC, the Oric and the PC's CGA. A screen that was saved without its mode or its
+  colours is shown in the machine's first ones, and the other modes can be picked.
+- **Text** (`machine_text`) in the machine's own characters: PETSCII, ATASCII, the Apple II's, code page 437 and others.
+- **Sounds** (`media/sound/sample`): WAV, 8SVX, AU and VOC are played here. A tune (.ay, .sid, .vgm, a tracker's) is
+  given to Vitrine's jukebox: its players are parts of the cores, which `vitrine-media` doesn't have.

@@ -10,6 +10,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <map>
+#include <memory>
 #include <stdexcept>
 #include <utility>
 
@@ -110,6 +112,92 @@ void byte_row(ByteRowView& to, const host::BytePage::Row& row) {
   }
 }
 
+// The pictures the window's elements may show, by their key.
+std::map<Rml::String, std::shared_ptr<const media::Picture>>& shown_pictures() {
+  static std::map<Rml::String, std::shared_ptr<const media::Picture>> shared;
+  return shared;
+}
+
+// <mediapicture key="...">: a picture as large as fits, in the machine's proportions. The pixels stay sharp: it is
+// enlarged by whole numbers first, and only what is left is smoothed.
+class PictureElement final : public Rml::Element {
+public:
+  explicit PictureElement(const Rml::String& tag) : Rml::Element(tag) {}
+
+private:
+  void OnAttributeChange(const Rml::ElementAttributes& changed) override {
+    Rml::Element::OnAttributeChange(changed);
+    if (changed.find("key") != changed.end()) {
+      const auto it = shown_pictures().find(GetAttribute<Rml::String>("key", ""));
+      picture_ = it == shown_pictures().end() ? nullptr : it->second;
+      texture_.Release();
+      geometry_.Release();
+    }
+  }
+  void OnResize() override { geometry_.Release(); }
+
+  void OnRender() override {
+    auto* manager = GetRenderManager();
+    if (picture_ == nullptr || manager == nullptr) {
+      return;
+    }
+    if (!texture_) {
+      texture_ = manager->MakeCallbackTexture([picture = picture_](const Rml::CallbackTextureInterface& out) {
+        const int width = picture->width, height = picture->height;
+        const int times = std::clamp(2048 / std::max({width, height, 1}), 1, 4),
+                  down = std::max({width, height}) / 4096 + 1;
+        const Rml::Vector2i size(std::max(1, width / down) * times, std::max(1, height / down) * times);
+        std::vector<Rml::byte> rgba(static_cast<std::size_t>(size.x) * static_cast<std::size_t>(size.y) * 4);
+        std::size_t at = 0;
+        for (int y = 0; y < size.y; ++y) {
+          for (int x = 0; x < size.x; ++x) {
+            const auto from = static_cast<std::size_t>(y / times * down) * static_cast<std::size_t>(width) +
+                              static_cast<std::size_t>(x / times * down);
+            const auto c = picture->rgba[from];
+            const auto alpha = c >> 24;
+            for (int shift = 0; shift < 24; shift += 8) { // premultiplied
+              rgba[at++] = static_cast<Rml::byte>((c >> shift & 0xFF) * alpha / 255);
+            }
+            rgba[at++] = static_cast<Rml::byte>(alpha);
+          }
+        }
+        return out.GenerateTexture(rgba, size);
+      });
+    }
+    if (!geometry_) {
+      const auto room = GetBox().GetSize(Rml::BoxArea::Content);
+      const float width = static_cast<float>(picture_->width) * static_cast<float>(picture_->shape);
+      const auto height = static_cast<float>(picture_->height);
+      const float scale = std::min(room.x / width, room.y / height);
+      const Rml::Vector2f size(width * scale, height * scale);
+      Rml::Mesh mesh;
+      Rml::MeshUtilities::GenerateQuad(mesh, (room - size) * 0.5F, size, Rml::ColourbPremultiplied(255, 255), {0, 0},
+                                       {1, 1});
+      geometry_ = manager->MakeGeometry(std::move(mesh));
+    }
+    geometry_.Render(GetAbsoluteOffset(Rml::BoxArea::Content), texture_);
+  }
+
+  std::shared_ptr<const media::Picture> picture_;
+  Rml::CallbackTexture texture_;
+  Rml::Geometry geometry_;
+};
+
+// The key an element asks for a picture by: a new one for each picture, as an element looks only when it changes.
+Rml::String picture_key(Rml::String& key, std::shared_ptr<const media::Picture>& held,
+                        const std::shared_ptr<const media::Picture>& picture) {
+  if (picture != held) {
+    static int last = 0;
+    shown_pictures().erase(key);
+    held = picture;
+    key = picture == nullptr ? Rml::String() : "p" + std::to_string(++last);
+    if (picture != nullptr) {
+      shown_pictures()[key] = picture;
+    }
+  }
+  return key;
+}
+
 void choices(Rml::Vector<ChoiceView>& to, const std::vector<host::MediaDesk::Choice>& from) {
   to.clear();
   for (const auto& c : from) {
@@ -163,6 +251,12 @@ struct MediaTool::Impl {
   float wave_cursor = -1, wave_played = -1;
   int wave_more = 0;
   void show_wave(const View& v);
+  // a file as what it is
+  Rml::String show_title, show_about, show_problem, show_more, show_text, show_key, thumb_key;
+  std::shared_ptr<const media::Picture> show_picture, thumbnail;
+  Rml::Vector<ChoiceView> show_ways;
+  bool show_sound = false, show_tune = false, show_playing = false;
+  void show_file(const View& v);
 
   void register_types(Rml::DataModelConstructor& ctor);
   void bind(Rml::DataModelConstructor& ctor);
@@ -288,6 +382,17 @@ void MediaTool::Impl::bind(Rml::DataModelConstructor& ctor) {
   ctor.Bind("folders", &folders);
   ctor.Bind("any_rows", &any_rows);
   ctor.Bind("picked", &picked);
+  ctor.Bind("show_title", &show_title);
+  ctor.Bind("show_about", &show_about);
+  ctor.Bind("show_problem", &show_problem);
+  ctor.Bind("show_more", &show_more);
+  ctor.Bind("show_text", &show_text);
+  ctor.Bind("show_key", &show_key);
+  ctor.Bind("thumb_key", &thumb_key);
+  ctor.Bind("show_ways", &show_ways);
+  ctor.Bind("show_sound", &show_sound);
+  ctor.Bind("show_tune", &show_tune);
+  ctor.Bind("show_playing", &show_playing);
   ctor.Bind("can_hear", &can_hear);
   ctor.Bind("playing", &playing);
   ctor.Bind("can_play", &can_play);
@@ -326,6 +431,24 @@ void MediaTool::Impl::bind(Rml::DataModelConstructor& ctor) {
   ctor.Bind("compare_inside", &compare_inside);
   ctor.Bind("compare_more", &compare_more);
   ctor.Bind("compared", &compared);
+}
+
+void MediaTool::Impl::show_file(const View& v) {
+  const auto& s = v.show;
+  show_title = s.title;
+  show_about = s.about;
+  show_problem = s.problem;
+  show_more = s.more;
+  show_sound = s.sound;
+  show_tune = s.tune;
+  show_playing = s.playing;
+  choices(show_ways, s.ways);
+  show_text.clear();
+  for (const auto& line : s.lines) {
+    show_text += "<div class=\"mt-line\">" + Rml::StringUtilities::EncodeRml(line) + "</div>";
+  }
+  show_key = picture_key(show_key, show_picture, s.picture);
+  thumb_key = picture_key(thumb_key, thumbnail, v.thumbnail);
 }
 
 void MediaTool::Impl::show_wave(const View& v) {
@@ -424,6 +547,8 @@ MediaTool::MediaTool(Rml::Context* context, const std::filesystem::path& ui_dir,
   auto& s = *impl_;
   s.context = context;
   s.alone = place == Place::Alone;
+  static Rml::ElementInstancerGeneric<PictureElement> pictures;
+  Rml::Factory::RegisterElementInstancer("mediapicture", &pictures);
   auto ctor = context->CreateDataModel("mediatool");
   if (!ctor) {
     throw std::runtime_error("could not create the media tool's data model");
@@ -558,9 +683,11 @@ void MediaTool::Impl::show(const View& v) {
          : v.page == Page::Bytes   ? "bytes"
          : v.page == Page::Compare ? "compare"
          : v.page == Page::Wave    ? "wave"
+         : v.page == Page::Show    ? "show"
                                    : "settings";
   show_closer(v);
   show_wave(v);
+  show_file(v);
   selected = v.selected;
   selected_about = v.selected_about;
   note = v.note;

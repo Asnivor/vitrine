@@ -19,6 +19,7 @@
         <div class="tape-name" data-if="page == 'convert'">Convert it to another format</div>
         <div class="tape-name" data-if="page == 'map'">Tracks and sectors</div>
         <div class="tape-name" data-if="page == 'bytes'">{{ bytes_title }}</div>
+        <div class="tape-name" data-if="page == 'show'">{{ show_title }}</div>
         <div class="tape-name" data-if="page == 'wave'">{{ wave_title }}</div>
         <div class="tape-name" data-if="page == 'compare'">{{ compare_first }}  and  {{ compare_second }}</div>
         <div class="tape-name" data-if="page == 'files' &amp;&amp; tabs.size == 0">Look inside a disk, tape, cartridge, snapshot or archive</div>
@@ -87,6 +88,7 @@
         <div class="mt-look-name" data-if="selected != ''">{{ selected }}</div>
         <div class="td-note" data-if="selected != ''">{{ selected_about }}</div>
         <div class="mt-nothing" data-if="selected == '' &amp;&amp; any_rows">Pick a file to look at it. Double-click a folder to open it.</div>
+        <div class="mt-preview mt-thumb" data-if="thumb_key != ''" data-event-click="act('show')"><mediapicture data-attr-key="thumb_key"/></div>
         <div class="mt-preview" data-if="preview.size > 0"><div class="mt-line" data-for="line : preview">{{ line }}</div></div>
       </div>
     </div>
@@ -99,6 +101,7 @@
       <div class="button small secondary" data-if="can_change &amp;&amp; picked > 0 &amp;&amp; (blocks || !tape)" data-event-click="act('delete')">Delete</div>
       <div class="button small secondary" data-if="blocks &amp;&amp; picked > 0" data-event-click="act('earlier')">Move up</div>
       <div class="button small secondary" data-if="blocks &amp;&amp; picked > 0" data-event-click="act('later')">Move down</div>
+      <div class="button small secondary" data-if="picked == 1" data-event-click="act('show')">View</div>
       <div class="button small secondary" data-if="can_map" data-event-click="act('map')">Tracks</div>
       <div class="button small secondary" data-event-click="act('bytes')">Bytes</div>
       <div class="button small secondary" data-if="can_hear" data-event-click="act('wave')">Sound</div>
@@ -232,6 +235,28 @@
             <div class="mt-about">{{ f.note }}</div>
           </div>
         </div>
+      </div>
+    </div>
+
+    <div class="mt-body mt-wave-page" data-if="page == 'show'">
+      <div class="mt-what">{{ show_about }}</div>
+      <div class="mt-tabs" data-if="show_ways.size > 1">
+        <div class="mt-tab" data-for="w : show_ways" data-class-selected="w.selected" data-event-click="act('way', w.index)">{{ w.label }}</div>
+      </div>
+      <div class="mt-problem" data-if="show_problem != ''">{{ show_problem }}</div>
+      <div class="mt-shown mt-shown-picture" data-if="show_key != ''"><mediapicture data-attr-key="show_key"/></div>
+      <div class="mt-shown mt-shown-text" data-if="show_text != ''">
+        <div data-rml="show_text"/>
+        <div class="mt-nothing" data-if="show_more != ''">{{ show_more }}</div>
+      </div>
+      <div class="mt-shown" data-if="show_key == '' &amp;&amp; show_text == ''"/>
+      <div class="mt-changes">
+        <div class="button small" data-if="show_sound &amp;&amp; !show_playing" data-event-click="act('play_shown')">Play</div>
+        <div class="button small" data-if="show_playing" data-event-click="act('stop_sound')">Stop</div>
+        <div class="button small" data-if="show_tune" data-event-click="act('tune')">Play in the jukebox</div>
+        <div class="button small secondary" data-event-click="act('previous_file')">Previous</div>
+        <div class="button small secondary" data-event-click="act('next_file')">Next</div>
+        <div class="button small secondary" data-event-click="act('save_shown')">Save it…</div>
       </div>
     </div>
 

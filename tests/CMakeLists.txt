@@ -55,6 +55,7 @@ add_executable(vitrine_tests
   unit/media/media_tests.cpp
   unit/media/edit_steps_tests.cpp
   unit/media/look_tests.cpp
+  unit/media/preview_tests.cpp
   unit/media/tape_sound_tests.cpp
   unit/media/transfer_tests.cpp
   unit/media/tape_edit_tests.cpp
