@@ -59,6 +59,8 @@ add_library(vitrine_media STATIC
   filesystems/trdos/trdos.cpp
   medium/medium.cpp
   medium/medium.h
+  medium/odd_disks.cpp
+  medium/odd_disks.h
   registry/formats.cpp
   registry/formats.h
   volume/edit_source.h

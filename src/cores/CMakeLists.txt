@@ -702,7 +702,6 @@ vitrine_target_defaults(vitrine_super80)
 add_library(vitrine_jupace STATIC
   jupace/deep_thought.cpp
   jupace/deep_thought.h
-  jupace/dti.cpp
   jupace/dti.h
   jupace/jupace.cpp
   jupace/jupace.h

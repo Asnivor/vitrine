@@ -274,6 +274,14 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/pc98/pc98_formats.h
   storage/floppy/formats/x68000/x68000_formats.cpp
   storage/floppy/formats/x68000/x68000_formats.h
+  storage/floppy/formats/cgd/cgd.cpp
+  storage/floppy/formats/cgd/cgd.h
+  storage/floppy/formats/dti/dti.cpp
+  storage/floppy/formats/dti/dti.h
+  storage/floppy/formats/larken/larken.cpp
+  storage/floppy/formats/larken/larken.h
+  storage/floppy/formats/vtech/vtech_disk.cpp
+  storage/floppy/formats/vtech/vtech_disk.h
   storage/floppy/formats/d88/d88.cpp
   storage/floppy/formats/d88/d88.h
   storage/floppy/formats/disk_formats.h

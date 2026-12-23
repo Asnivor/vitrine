@@ -3,13 +3,13 @@
 
 // Written from the facts in Simon Owen's deepthought/dti.txt; no code from its extract.py was used.
 
-#include "cores/jupace/dti.h"
+#include "devices/storage/floppy/formats/dti/dti.h"
 
 #include <algorithm>
 #include <stdexcept>
 #include <string>
 
-namespace vitrine::cores::jupace {
+namespace vitrine::devices {
 
 namespace {
 
@@ -210,4 +210,4 @@ std::optional<DtiCatalogue> dti_catalogue(const DtiImage& image) {
   return std::nullopt;
 }
 
-} // namespace vitrine::cores::jupace
+} // namespace vitrine::devices

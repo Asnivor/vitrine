@@ -3,6 +3,8 @@
 
 #include "media/medium/medium.h"
 
+#include "media/medium/odd_disks.h"
+
 #include "common/compress.h"
 #include "devices/storage/floppy/formats/acorn/archimedes_formats.h"
 #include "devices/storage/floppy/formats/apple/apple_disk.h"
@@ -509,7 +511,7 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
       m.problem = e.what();
     }
   }
-  if (f->kind == Kind::Tape || f->kind == Kind::QuickDisk) {
+  if (f->kind == Kind::Tape) {
     return;
   }
   if (f->kind >= Kind::Cartridge) { // neither sectors nor a signal
@@ -518,7 +520,20 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
   }
   std::size_t atari = 0; // an Atari 8-bit's disk: its sectors' size
   try {
-    if (f->id == "chd") {
+    if (is_odd_disk(f->id) && data != nullptr) {
+      auto disk = open_odd_disk(f->id, *data, m.name);
+      m.facts = std::move(disk.facts);
+      m.problem = std::move(disk.problem);
+      if (disk.sectors == nullptr) {
+        auto& v = m.volumes.emplace_back();
+        v.size = whole->size();
+        v.source = whole;
+        v.files = std::move(disk.files);
+        return;
+      }
+      m.sectors = std::move(disk.sectors);
+      m.layout = disk.layout;
+    } else if (f->id == "chd") {
       constexpr std::uint64_t kLargest = 2ull << 30;
       if (data == nullptr && whole->size() > kLargest) {
         throw std::runtime_error("it is too large to look inside");
@@ -607,6 +622,15 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
                                                : std::uint64_t{le16(h, 0x11A)} * le16(h, 0x118));
       m.sectors =
           std::make_shared<PartSource>(whole, start, whole->size() - std::min<std::uint64_t>(start, whole->size()));
+    } else if (f->id == "vhd98" || f->id == "slh" || f->id == "thd") { // the PC-98's, with its shape in front
+      const auto h = whole->bytes(0, 512);
+      const bool virtual98 = f->id == "vhd98", slh = f->id == "slh";
+      const std::uint64_t start = virtual98 ? 0xDC : slh ? 512 : 256;
+      m.sector_bytes = virtual98 ? le16(h, 0x8E) : slh ? le32(h, 0x0C) : 256;
+      m.cylinder_bytes = m.sector_bytes * (virtual98 ? std::uint64_t{h[0x90]} * h[0x91]
+                                           : slh     ? std::uint64_t{le32(h, 0x14)} * le32(h, 0x18)
+                                                     : std::uint64_t{8} * 33);
+      m.sectors = std::make_shared<PartSource>(whole, start, whole->size() - std::min(start, whole->size()));
     } else if (f->id == "2mg") {
       const auto h = whole->bytes(0, 64);
       m.sectors = std::make_shared<PartSource>(whole, le32(h, 24), le32(h, 28));
@@ -654,7 +678,7 @@ void find_volumes(Medium& m, std::size_t atari) {
     atari_partitions(m.sectors, m.volumes);
   } else if (f->id == "mbr") {
     pc_partitions(m.sectors, m.volumes);
-  } else if (is_one_of(f->id, {"hdi", "nhd"})) {
+  } else if (is_one_of(f->id, {"hdi", "nhd", "vhd98", "slh", "thd"})) {
     pc98_partitions(m.sectors, m.sector_bytes, m.cylinder_bytes, m.volumes);
   } else if (f->id == "dsd") {
     for (int side = 0; side < 2; ++side) {
@@ -669,7 +693,7 @@ void find_volumes(Medium& m, std::size_t atari) {
     m.volumes.emplace_back();
     m.volumes.back().size = m.sectors->size();
   }
-  if (m.volumes.empty() && is_one_of(f->id, {"hdi", "nhd"})) { // no partitions: the whole disk
+  if (m.volumes.empty() && is_one_of(f->id, {"hdi", "nhd", "vhd98", "slh", "thd"})) { // no partitions: the whole disk
     m.volumes.emplace_back();
     m.volumes.back().size = m.sectors->size();
   }

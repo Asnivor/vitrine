@@ -15,18 +15,23 @@
 #include "devices/storage/cartridge/cpc/cpc_cartridge.h"
 #include "devices/storage/cartridge/ti99_rpk/rpk.h"
 #include "devices/storage/cartridge/timex_dck/dck.h"
+#include "devices/storage/floppy/formats/cgd/cgd.h"
 #include "devices/storage/harddisk/chd/chd_disk.h"
 #include "devices/storage/floppy/formats/d81/d81.h"
 #include "devices/storage/floppy/formats/d88/d88.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/dti/dti.h"
 #include "devices/storage/floppy/formats/jvc_vdk/jvc_vdk.h"
+#include "devices/storage/floppy/formats/larken/larken.h"
 #include "devices/storage/floppy/formats/nib/nib.h"
 #include "devices/storage/floppy/formats/oric/oric_formats.h"
 #include "devices/storage/floppy/formats/p64/p64.h"
 #include "devices/storage/floppy/formats/pc98/pc98_formats.h"
 #include "devices/storage/floppy/formats/sam/sam_formats.h"
+#include "devices/storage/floppy/formats/sorcerer/sorcerer_formats.h"
 #include "devices/storage/floppy/formats/thomson/sap.h"
 #include "devices/storage/floppy/formats/trs80/trs80_formats.h"
+#include "devices/storage/floppy/formats/vtech/vtech_disk.h"
 #include "devices/storage/floppy/formats/x68000/x68000_formats.h"
 #include "devices/storage/floppy/media/gcr_disk.h"
 #include "devices/storage/program/amsdos/amsdos.h"
@@ -194,7 +199,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"udi", "UDI", Kind::Disk, "udi", "", probe<devices::is_udi>, kHeader},
     Format{"fdi", "FDI", Kind::Disk, "fdi", "", probe<devices::is_fdi>, kHeader},
     Format{"td0", "Teledisk", Kind::Disk, "td0", "", probe<devices::is_td0>, kHeader},
-    Format{"d88", "D88", Kind::Disk, "d88 88d d77 d8u", "", [](Data d, std::uint64_t) {
+    Format{"d88", "D88", Kind::Disk, "d88 88d d77 d8u d98 98d", "", [](Data d, std::uint64_t) {
              return devices::is_d88(d) || !devices::joined_d88(d).empty() ? kContents : kNo; },
            "its header and its table of tracks agree"},
     Format{"pc98fdi", "FDI (Anex86)", Kind::Disk, "fdi", "pc98", [](Data d, std::uint64_t size) {
@@ -274,6 +279,29 @@ const auto kFormats = std::to_array<Format>({
     Format{"ldf", "LDF (Lynx)", Kind::Disk, "ldf", "lynx", [](Data d, std::uint64_t size) {
              return size != 204800 && size != 819200 ? kNo : starts(d, "Lynx disks", 20) ? kSignature : kSize; },
            "its size fits a Lynx disk"},
+    Format{"fsd", "FSD (Acorn DFS)", Kind::Disk, "fsd", "bbcmicro electron", [](Data d, std::uint64_t) {
+             return starts(d, "FSD") && d.size() > 9 ? kContents : kNo; }, kHeader},
+    Format{"moof", "MOOF (Macintosh)", Kind::Disk, "moof", "mac", [](Data d, std::uint64_t) {
+             return starts(d, "MOOF") ? kSignature : kNo; }, kHeader},
+    Format{"cgd", "CGD (Colour Genie)", Kind::Disk, "cgd", "cgenie", probe<devices::is_cgd>, kHeader},
+    Format{"vtechdsk", "DSK (VTech Laser and VZ)", Kind::Disk, "dsk dvz", "vtech", probe<devices::is_vtech_disk>,
+           "it starts with a sector as the machine's DOS writes it"},
+    Format{"sorcererdsk", "DSK (Exidy Sorcerer)", Kind::Disk, "dsk", "sorcerer", whole<devices::is_sorcerer_disk, kContents>,
+           "its sectors are numbered as the machine's controller does"},
+    Format{"dti", "DTI (Jupiter Ace, Deep Thought)", Kind::Disk, "dti", "jupace", probe<devices::is_dti>, kHeader},
+    Format{"lark", "LARK (ZX81, Larken LDOS)", Kind::Disk, "lark", "zx81", whole<devices::is_larken_image>, kBySize},
+    Format{"hxcstream", "HxC flux stream (one track)", Kind::Disk, "hxcstream", "amstradcpc oric zxspectrum",
+           probe<devices::is_hxc_stream>, kHeader},
+    Format{"kfstream", "KryoFlux stream (one track)", Kind::Disk, "raw", "amstradcpc oric zxspectrum",
+           probe<devices::is_kryoflux_stream, kContents>, kHeader},
+    Format{"microbeedisk", "sectors (Microbee)", Kind::Disk, "ss80 ds40 ds80", "microbee", nullptr, ""},
+    Format{"hectordisk", "sectors (Hector)", Kind::Disk, "he2 he7 he8 hmd", "hector", nullptr, ""},
+    Format{"mtxdisk", "sectors (Memotech MTX)", Kind::Disk, "mfloppy mfl", "mtx", nullptr, ""},
+    Format{"x12d", "2D (Sharp X1)", Kind::Disk, "2d", "x1", nullptr, ""},
+    Format{"odi", "ODI (Orion-128, Specialist)", Kind::Disk, "odi", "orion128 specialist", nullptr, ""},
+    Format{"thomsonqd", "QD (Thomson)", Kind::Disk, "qd", "thomson", sized<51200>, kBySize},
+    Format{"ddp", "DDP (Adam's digital data pack)", Kind::Disk, "ddp", "adam", sized<262144>, kBySize},
+    Format{"pc98disk", "PC-98 disk (DCP, DCU and others)", Kind::Disk, "dcp dcu d98 98d tfd dup flp", "pc98", nullptr, ""},
     Format{"sectors", "sectors", Kind::Disk, "dsk img ima bin st di1 di2 360 720 144 vfd flp do po xfd jvc xdf hdm 2hd sf7", "",
            sized<143360, 163840, 184320, 327680, 368640, 409600, 655360, 737280, 819200, 829440, 839680, 1228800, 1261568,
                  1310720, 1474560, 2949120>, kBySize},
@@ -284,7 +312,20 @@ const auto kFormats = std::to_array<Format>({
                                                              : kNo; }, "its size or its header fits"},
     Format{"mdr", "MDR (ZX Microdrive)", Kind::Disk, "mdr", "zxspectrum", [](Data /*d*/, std::uint64_t size) {
              return size >= 543 * 10 && size <= 543 * 254 + 1 && size % 543 <= 1 ? kSize : kNo; }, "its size fits"},
+    // ---- the 2.8" Quick Disk
+    Format{"quickdisk", "Quick Disk", Kind::QuickDisk, "qd qdf mzq", "mz aquarius", [](Data d, std::uint64_t) {
+             return starts(d, "-QD format-") || starts(d, "QD", 3)                    ? kSignature
+                    : starts(d, std::string_view("\0\x16\x16\xA5", 4)) ? kContents
+                                                                          : kNo; }, kHeader},
     // ---- hard disks
+    Format{"vhd98", "HDD hard disk (Virtual98)", Kind::HardDisk, "hdd", "pc98", [](Data d, std::uint64_t) {
+             return starts(d, "VHD1.0") && d.size() >= 512 ? kSignature : kNo; }, kHeader},
+    Format{"slh", "SLH hard disk (SL9821)", Kind::HardDisk, "slh", "pc98", [](Data d, std::uint64_t) {
+             return starts(d, "HDIM") && d.size() >= 512 ? kSignature : kNo; }, kHeader},
+    Format{"thd", "THD hard disk (T98)", Kind::HardDisk, "thd", "pc98", [](Data d, std::uint64_t size) {
+             const auto cylinders = d.size() < 512 ? 0u : static_cast<unsigned>(d[0] | d[1] << 8);
+             return cylinders != 0 && size == 256 + std::uint64_t{cylinders} * 8 * 33 * 256 ? kSize : kNo; },
+           "its header and its length agree"},
     Format{"nhd", "NHD hard disk (T98-Next)", Kind::HardDisk, "nhd", "pc98", [](Data d, std::uint64_t) {
              return starts(d, "T98HDDIMAGE.R") ? kSignature : kNo; }, kHeader},
     Format{"hdi", "HDI hard disk (Anex86)", Kind::HardDisk, "hdi", "pc98", [](Data d, std::uint64_t size) {
@@ -339,7 +380,7 @@ const auto kFormats = std::to_array<Format>({
                used += start != 0 && start < size ? 1 : 0;
              }
              return used > 0 ? kContents : kNo; }, "it has an Atari partition table"},
-    Format{"hdf", "hard disk", Kind::HardDisk, "hdf hda hdd img", "", nullptr, ""},
+    Format{"hdf", "hard disk", Kind::HardDisk, "hdf hda hdd img hdv hds h0 raw cf", "", nullptr, ""},
     Format{"hdz", "HDZ (a compressed HDF)", Kind::HardDisk, "hdz", "amiga", nullptr, ""},
     Format{"rshdf", "RS-IDE hard disk", Kind::HardDisk, "hdf", "", [](Data d, std::uint64_t) {
              return starts(d, "RS-IDE") ? kSignature : kNo; }, kHeader},

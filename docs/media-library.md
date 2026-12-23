@@ -204,7 +204,19 @@ A PT2 or a Sound Tracker STC has no mark, so it is known by its name; the Atari 
 Images of a disk's magnetic cells or of a protected disk are read back to sectors first: WOZ and NIB (Apple), ATX and DCM (Atari 8-bit),
 ImageDisk, the Commodore's NIB and NBZ, the SAM Coupé's SAD, SDF and SBT, the TRS-80's DMK, JV1 and JV3, the Archimedes' APD and JFD, and the flux formats. The Amiga's packed disks (DMS, ADZ) and hard disks (HDZ) are unpacked first. A protected disk may then have sectors that can't be read; the tool says so.
 
-Partition tables: the Atari ST's (with extended partitions), the Amiga's (RDB), the Macintosh's and the PC's (MBR, with logical partitions).
+| Disks of one machine or two | What is shown |
+|---|---|
+| Jupiter Ace: DTI (Deep Thought); ZX81: LARK (Larken LDOS) | their files, by the DOS's own catalogue |
+| Sharp MZ: QD, QDF, MZQ (Quick Disk) | the files with their addresses, each block's sum checked |
+| Acorn DFS: FSD; PC-98: DCP, DCU, FLP, TFD, DUP and D98 | the sectors, and the filing system where it is one above |
+| Macintosh: MOOF | the sectors of a 400K or 800K disk, and its files |
+| VTech: DSK, DVZ; Exidy Sorcerer: DSK; Colour Genie: CGD | the sectors without what the format puts round them |
+| Microbee: SS80, DS40, DS80; Hector: HE2, HE7, HE8, HMD; Memotech: MFLOPPY, MFL; Sharp X1: 2D; Orion-128 and Specialist: ODI; Thomson: QD | the sectors, laid out by the name and the size |
+| Adam: DDP | the tape's blocks in their order |
+| HxC's and KryoFlux's streams: HXCSTREAM, RAW | the sectors of the one track that the file has |
+
+Partition tables: the Atari ST's (with extended partitions), the Amiga's (RDB), the Macintosh's, the PC-98's and the PC's (MBR, with logical partitions). The PC-98's
+hard disks may be HDI, NHD, SLH, THD or Virtual98's HDD.
 
 ## How well it reads
 
@@ -259,6 +271,7 @@ lost) or a cue sheet with one BIN beside it that holds every track. The subcode 
 
 - Filing systems: SFS (Amiga), HFS Plus, and the rest of the plan's list.
 - Sound recordings of other machines' tapes, and the files on an EXL 100's tape.
+- The files on the disks above whose sectors alone are shown: VZ DOS, the Colour Genie's, the Hector's, the Adam's EOS and others.
 - A Watford DFS disk with 62 files is read, but the reader has never met a real one.
 - UNI-DOS's folders on a +D disk are listed but not opened.
 - An ADF that boots its own way has no filing system, so it stays *likely*.
