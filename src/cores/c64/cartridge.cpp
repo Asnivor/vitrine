@@ -42,9 +42,11 @@ bool Cartridge::is_crt(std::span<const std::uint8_t> image) {
   return image.size() >= 0x40 && std::memcmp(image.data(), "C64 CARTRIDGE   ", 16) == 0;
 }
 
-Cartridge Cartridge::from_image(std::span<const std::uint8_t> image) {
+Cartridge Cartridge::from_image(std::span<const std::uint8_t> image, bool for_max) {
   Cartridge c;
-  if (!is_crt(image)) {
+  if (!is_crt(image) && for_max) {
+    c.load_max_rom(image);
+  } else if (!is_crt(image)) {
     // a raw ROM: 8K at $8000, or 16K across ROML and ROMH
     if (image.size() != 0x2000 && image.size() != 0x4000 && image.size() != 0x2002 && image.size() != 0x4002) {
       throw std::runtime_error("Not a C64 cartridge (a CRT file, or an 8K or 16K ROM image)");
@@ -94,6 +96,8 @@ Cartridge Cartridge::from_image(std::span<const std::uint8_t> image) {
       case Type::Dinamic:
       case Type::MagicDesk:
       case Type::EasyFlash:
+      case Type::MaxBasic:
+      case Type::MultiMax:
       case Type::RetroReplay: break;
       default:
         throw std::runtime_error("This CRT's cartridge type (" + std::to_string(static_cast<int>(c.type_)) +
@@ -102,6 +106,19 @@ Cartridge Cartridge::from_image(std::span<const std::uint8_t> image) {
   }
   if (c.chips_.empty()) {
     throw std::runtime_error("The cartridge has no ROM in it");
+  }
+  for (auto& chip : c.chips_) {
+    // a 4K ROM shows twice in its 8K
+    if (chip.data.size() == 0x1000) {
+      chip.data.resize(0x2000);
+      std::copy_n(chip.data.begin(), 0x1000, chip.data.begin() + 0x1000);
+      chip.address &= 0xE000;
+    }
+  }
+  if (for_max && std::none_of(c.chips_.begin(), c.chips_.end(), [](const Chip& chip) {
+        return chip.address == 0xE000 || chip.data.size() >= 0x4000;
+      })) {
+    throw std::runtime_error("This cartridge is a C64's: it has no ROM at $E000, where the MAX Machine starts");
   }
   if (c.type_ == Type::EasyFlash) {
     // its two 512K flash chips, the CRT's banks in them (the rest erased)
@@ -124,6 +141,52 @@ Cartridge Cartridge::from_image(std::span<const std::uint8_t> image) {
   return c;
 }
 
+// A MAX Machine cartridge's ROM without a CRT's header: 4K or 8K at the top of memory, 12K or 16K with the lower part
+// at $8000, or the MultiMAX's 64 banks of 16K.
+void Cartridge::load_max_rom(std::span<const std::uint8_t> image) {
+  constexpr std::size_t kHalf = 0x2000;
+  constexpr std::size_t kMultiMaxBank = 0x4000;
+  constexpr std::size_t kMultiMaxBytes = 0x100000;
+  const auto part = [&image](std::size_t at, std::size_t size) {
+    const auto bytes = image.subspan(at, size);
+    return std::vector<std::uint8_t>(bytes.begin(), bytes.end());
+  };
+  name_ = "Cartridge";
+  header_exrom_ = false;
+  header_game_ = true;
+  switch (image.size()) {
+    case 0x1000:
+    case kHalf: chips_.push_back({0, 0xE000, part(0, image.size())}); break;
+    case 0x3000:
+    case kMultiMaxBank:
+      chips_.push_back({0, 0x8000, part(0, image.size() - kHalf)});
+      chips_.push_back({0, 0xE000, part(image.size() - kHalf, kHalf)});
+      // MAX BASIC (its ROM is marked, as the C64's is) has RAM with it
+      if (std::memcmp(image.data() + 4, "CBMBASIC", 8) == 0) {
+        type_ = Type::MaxBasic;
+        name_ = "MAX BASIC";
+      }
+      break;
+    case kMultiMaxBytes:
+      type_ = Type::MultiMax;
+      name_ = "MultiMAX";
+      for (std::size_t bank = 0; bank < kMultiMaxBytes / kMultiMaxBank; ++bank) {
+        chips_.push_back({static_cast<std::uint16_t>(bank), 0x8000, part(bank * kMultiMaxBank, kMultiMaxBank)});
+      }
+      break;
+    default:
+      throw std::runtime_error("Not a MAX Machine cartridge (a CRT file, a ROM image of 4K, 8K, 12K or 16K, or the "
+                               "MultiMAX's 1 MB)");
+  }
+}
+
+void Cartridge::max_write(std::uint8_t value) {
+  if (type_ == Type::MultiMax) {
+    control_ = value;
+    select(value & 0x3F);
+  }
+}
+
 std::string Cartridge::type_name() const {
   switch (type_) {
     case Type::Normal: return "Normal";
@@ -141,6 +204,8 @@ std::string Cartridge::type_name() const {
     case Type::Dinamic: return "Dinamic";
     case Type::MagicDesk: return "Magic Desk / Domark / HES Australia";
     case Type::EasyFlash: return "EasyFlash";
+    case Type::MaxBasic: return "MAX BASIC";
+    case Type::MultiMax: return "MultiMAX";
   }
   return "?";
 }
@@ -214,6 +279,8 @@ void Cartridge::reset() {
   fastload_cycles_ = 0;
   select(0);
   switch (type_) {
+    case Type::MaxBasic:
+    case Type::MultiMax: set_lines(false, true); break;  // Ultimax
     case Type::EasyFlash:
       // the boot jumper: GAME low, EXROM high: Ultimax, from ROMH's reset vector
       set_lines(false, true);
@@ -286,6 +353,12 @@ void Cartridge::write_io1(std::uint16_t address, std::uint8_t value) {
     case Type::SuperSnapshot5: freezer_write_io1(address, value); break;
     case Type::RetroReplay: rr_write_io(address, value); break;
     case Type::Ocean: select(value & 0x3F); break;
+    case Type::MultiMax:
+      if ((control_ & 0x80) == 0) {  // (bit 7 shuts the register until a reset)
+        control_ = value;
+        select(value & 0x3F);
+      }
+      break;
     case Type::MagicDesk:
       select(value & 0x7F);
       set_lines((value & 0x80) == 0, false);  // bit 7: the cartridge off

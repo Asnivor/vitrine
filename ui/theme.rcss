@@ -1442,6 +1442,22 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
   right: 4dp; bottom: 5dp; font-size: 8.5dp; line-height: 9dp; white-space: normal; text-align: left;
 }
 
+/* The MAX Machine: pale keys printed on a black membrane, each edged in red */
+.osk.cmax { background-color: #17181af2; border-color: #a9abae; }
+.osk.cmax .osk-row { height: 50dp; }
+.osk.cmax .osk-key {
+  height: 42dp; margin-right: 6dp; border-radius: 6dp; color: #1a1a1c;
+  background-color: #e4e2e0; border: 1dp #b8453f;
+}
+.osk.cmax .osk-key:hover { background-color: #f2f0ee; }
+.osk.cmax .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.cmax .lg-top1 { left: 6dp; top: 3dp; font-size: 9dp; }
+.osk.cmax .lg-main1 { left: 6dp; bottom: 4dp; font-size: 14dp; }
+.osk.cmax .lg-main1.word {
+  right: 3dp; bottom: 8dp; font-size: 8dp; line-height: 9dp; white-space: normal; text-align: left;
+}
+.osk.cmax .lg-topright1 { right: 3dp; top: 5dp; font-size: 6.5dp; }
+
 /* The TK95: the Plus/4's case with charcoal keys, the words at the sides on blue ones */
 .osk.tk95 { background-color: #1d1b1af2; border-color: #34302e; }
 .osk.tk95 .osk-row { height: 58dp; }
