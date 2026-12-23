@@ -10,8 +10,8 @@ within what the monitor takes, and the blank while a multisync locks to a new mo
   |---|---|---|---|
   | `standard()` | 15-16.5 kHz | 45-65 Hz | a broadcast-standard monitor (estimate) |
   | `c1942()` | 15.6-15.8 and 27-31.5 kHz | 47-75 Hz | the 1940/1942 reference (A4000 guide: 27.3 kHz, taken from 27 so DblPAL's 27.28 shows) |
-  | `c1950()` | 15-35 kHz | 50-80 Hz | the 1950 reference (A4000 guide), CRT Database |
-  | `c1960()` | 15-38 kHz | 50-87 Hz | the 1960 service manual (its 15.75 kHz floor would refuse PAL; others give 15) |
+  | `c1950()` | 15-35 kHz | 50-80 Hz (from 49, for PAL's 49.92) | the 1950 reference (A4000 guide), CRT Database |
+  | `c1960()` | 15-38 kHz | 50-87 Hz (from 49) | the 1960 service manual (its 15.75 kHz floor would refuse PAL; others give 15) |
   | `akf18()` | 15-38 kHz | 47-90 Hz | the AKF18's manual |
   | `vga()` | 31-32 kHz | 50-75 Hz | VGA's 31.47 kHz (estimate of the band) |
 | `x1_dual()` | 15-16.5 and 24-25.5 kHz | 55-65 Hz | the X1 turbo's 15.72 and 24.96 kHz (bands estimated) |

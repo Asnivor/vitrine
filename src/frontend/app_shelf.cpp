@@ -8,6 +8,7 @@
 #include "frontend/app.h"
 #include "host/core_settings.h"
 #include "host/shelf/start_game.h"
+#include "jukebox/track.h"
 
 #include <algorithm>
 #include <chrono>
@@ -222,13 +223,60 @@ void App::play_game() {
     return;
   }
   const auto game = *selected;
-  auto sync = *selected_sync_;
-  const auto core = selected_factory_->info().id;
+  start_game(game, *selected_factory_, *selected_sync_);
+}
+
+void App::play_files(const std::vector<std::filesystem::path>& files) {
+  if (jukebox::is_music_file(files.front())) { // a tune, and not a game: the jukebox has it
+    if (!session_ || session_->factory().info().id != "jukebox") {
+      start_core("jukebox");
+    }
+    if (session_ && session_->factory().info().id == "jukebox") {
+      insert_media_files(0, files);
+      set_state(State::Running);
+    }
+    return;
+  }
+  host::ShelfGame game;
+  const emu::CoreFactory* factory = nullptr;
+  try {
+    if (const auto known = host::recognise_file(files.front())) {
+      game.machines = known->machines;
+      game.sure = known->sure;
+    }
+  } catch (const std::exception& e) {
+    notify(std::string("Could not open it: ") + e.what());
+    return;
+  }
+  const auto name = host::game_name(utf8(files.front().filename()));
+  game.title = name.title;
+  game.year = name.year;
+  game.publisher = name.publisher;
+  game.version = name.version;
+  game.files = files;
+  const auto choice = shelf().choice(game);
+  const host::Recognised::Machine* machine = nullptr;
+  for (const auto& m : game.machines) {
+    const auto* its = cores::find_core(m.core);
+    if (its != nullptr && (factory == nullptr || (choice && choice->core == m.core))) {
+      factory = its;
+      machine = &m;
+    }
+  }
+  if (factory == nullptr) {
+    notify("Vitrine can't tell which machine " + utf8(files.front().filename()) + " is for");
+    return;
+  }
+  start_game(game, *factory, host::game_settings(config_, *factory, *machine, choice));
+}
+
+void App::start_game(const host::ShelfGame& game, const emu::CoreFactory& factory, emu::SettingsValues sync) {
+  const auto core = factory.info().id;
   std::string fitted; // what the machine was given for this game
   if (!shelf().choice(game)) { // (as the user set it up for this game, it stays)
     host::SessionOptions options;
-    options.firmware = firmware().provider(selected_factory_->firmware());
-    if (auto fit = host::fit_game(*selected_factory_, sync, options, game.files)) {
+    options.firmware = firmware().provider(factory.firmware());
+    if (auto fit = host::fit_game(factory, sync, options, game.files)) {
       sync = std::move(fit->sync);
       fitted = std::move(fit->what);
     }
@@ -248,6 +296,9 @@ void App::play_game() {
       text += "  ·  fitted for it: " + fitted;
     }
     notify(text);
+    if (host_settings_.get_bool("type_loading")) {
+      type_script(host::game_loading(*session_, game.files));
+    }
   } catch (const emu::MediaNeedsConfig& need) {
     if (const auto slot = host::media_slot_for(game.files.front(), *session_->core().service<emu::MediaBay>())) {
       offer_preset_for_media(*slot, game.files, need);

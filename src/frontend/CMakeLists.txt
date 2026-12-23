@@ -19,7 +19,7 @@ add_library(vitrine_picture STATIC
   presenter.cpp
   presenter.h)
 add_library(vitrine::picture ALIAS vitrine_picture)
-target_link_libraries(vitrine_picture PUBLIC vitrine::host SDL3::SDL3 PRIVATE vitrine_rmlui_sdl_gpu)
+target_link_libraries(vitrine_picture PUBLIC vitrine::host vitrine::window SDL3::SDL3 PRIVATE vitrine_rmlui_sdl_gpu)
 vitrine_add_shaders(vitrine_picture
   shaders/quad.vert.hlsl
   shaders/sharp_bilinear.frag.hlsl
@@ -27,8 +27,6 @@ vitrine_add_shaders(vitrine_picture
   shaders/beam.frag.hlsl
   shaders/crt.frag.hlsl
   shaders/bezel.frag.hlsl)
-# Development builds read ui/ straight from the source tree (see find_ui_dir()).
-target_compile_definitions(vitrine_picture PRIVATE VITRINE_SOURCE_UI_DIR="${PROJECT_SOURCE_DIR}/ui")
 vitrine_target_defaults(vitrine_picture)
 
 add_executable(vitrine
@@ -42,8 +40,6 @@ add_executable(vitrine
   emulation_thread.cpp
   drive_sounds.h
   debug/debug_tools.h
-  file_dialogs.cpp
-  file_dialogs.h
   cassette.h
   host_input_sdl.cpp
   host_input_sdl.h
@@ -75,13 +71,9 @@ add_executable(vitrine
   picture_viewer.h
   viewer_frame.cpp
   viewer_frame.h
-  window_chrome.cpp
-  window_chrome.h
   window_layout.cpp
   window_layout.h
   media_screen.h
-  media_tool.cpp
-  media_tool.h
   reshoot_tool.cpp
   reshoot_tool.h
   settings_screen.cpp
@@ -97,14 +89,12 @@ target_link_libraries(vitrine PRIVATE
   vitrine::automation
   vitrine::cores
   vitrine::jukebox
+  vitrine::window
   vitrine::picture
   vitrine_rmlui_sdl_gpu
   SDL3::SDL3
   SDL3_image::SDL3_image
   imgui::imgui)
-if(WIN32)
-  target_link_libraries(vitrine PRIVATE dwmapi)  # the title bar's colours (window_chrome.cpp)
-endif()
 
 # Development builds read sounds/ straight from the source tree.
 target_compile_definitions(vitrine PRIVATE VITRINE_SOURCE_SOUNDS_DIR="${PROJECT_SOURCE_DIR}/sounds")

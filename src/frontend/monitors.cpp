@@ -46,6 +46,7 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
       display = model == "a500plus" || model == "a600" ? "1084S-D"
                 : model == "a1200"                     ? "1085S"
                 : model == "a4000"                     ? "1942"
+                : model == "a3000" || model == "a3000t" ? "1950"
                 : model == "a1000"                     ? "1080"
                 : model == "cd32" || model == "cdtv"   ? "TV"
                                                        : "1084S";
@@ -89,10 +90,32 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "ql") {
     return find_bezel("cub"); // Microvitec made the QL its own version of the Cub, the 1451/DQ3
   }
+  if (core == "ibmpc") {
+    const auto& model = sync.get_string("model");
+    if (model == "pcjr" || model == "1000sx" || model == "1000hx") {
+      // IBM's 4863 and Tandy's CM-5 were 5153s in other cases.
+      return find_bezel(sync.get_string("video_jr") == "cga" ? "ibm5153" : "c1702");
+    }
+    if (model == "pc1512") {
+      return find_bezel("ibm5153"); // the nearest there is to Amstrad's own PC-CM
+    }
+    const bool clone = model == "at286" || model == "at386" || model == "at486";
+    const auto& video = sync.get_string(clone ? "video_at" : model == "5170" ? "video_5170" : "video");
+    if (video == "vga" || video == "et4000") {
+      return find_bezel("vga14");
+    }
+    if (video == "ega") {
+      return find_bezel("ibm5154");
+    }
+    if (video == "mda" || video == "hercules") {
+      return find_bezel("ibm5151");
+    }
+    return find_bezel(video == "cga" ? "ibm5153" : "c1702"); // a composite monitor of the time
+  }
   if (core == "x68000") {
     return find_bezel("cz603d");
   }
-  if (core == "pc98") {
+  if (core == "pc98" || core == "pc88va") {
     return find_bezel("pckd854");
   }
   if (core == "fmtowns") {
@@ -242,11 +265,35 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     const bool colour = sync.get_string("model") == "specialist-mx" || sync.get_string("colour") != "none";
     return find_bezel(colour ? "tv" : "bwtv");
   }
+  if (core == "bk") {
+    return find_bezel("tv"); // its colour output went to a television with an RGB input
+  }
+  if (core == "newbrain") {
+    return find_bezel("bwtv"); // no colour at all: a black-and-white television or a monitor
+  }
   if (core == "lviv") {
     return find_bezel("tv"); // its own RGB lead went to a colour television
   }
+  if (core == "vector06") {
+    return find_bezel("tv"); // its RGB lead went to a colour television, as the Lviv's
+  }
+  if (core == "pmd85") {
+    return find_bezel("tv"); // a television, or a colour one with the RGB socket's lead
+  }
+  if (core == "pasopia") {
+    return find_bezel("tv"); // Toshiba's own RGB monitor isn't drawn: a colour television of the period stands in
+  }
   if (core == "orion128") {
     return find_bezel("tv"); // colour needs an RGB lead into a television, as its builders fitted
+  }
+  if (core == "agat") {
+    return find_bezel("cm8833"); // its own monitors were an Elektronika 32 VTC colour set or a monochrome one
+  }
+  if (core == "uknc") {
+    return find_bezel("cm8833"); // it was sold with a colour or a monochrome monitor of its own
+  }
+  if (core == "korvet") {
+    return find_bezel("cm8833"); // it was sold with a colour or monochrome monitor of its own
   }
   if (core == "primo") {
     // the A and B series have a black-and-white modulator; the C-64's colour adapter needs a colour television

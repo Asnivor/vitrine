@@ -4,6 +4,7 @@
 #include "cores/atom/machine.h"
 
 #include "cores/atom/keyboard.h"
+#include "devices/storage/program/atom_atm/atm.h"
 
 #include <algorithm>
 #include <span>
@@ -718,19 +719,17 @@ void Machine::insert_disk(int d, std::shared_ptr<devices::FluxDisk> disk) {
 // ---- the quickload ----
 
 bool Machine::quick_load(std::span<const std::uint8_t> image) {
-  if (image.size() < 0x16) {
+  const auto program = devices::read_atm(image);
+  if (!program) {
     return false;
   }
-  const int start = image[0x10] | (image[0x11] << 8);
-  const int run = image[0x12] | (image[0x13] << 8);
-  const int size = image[0x14] | (image[0x15] << 8);
-  if (static_cast<std::size_t>(0x16) + static_cast<std::size_t>(size) > image.size()) {
-    return false;
-  }
+  const int start = program->load;
+  const int run = program->run;
+  const int size = static_cast<int>(program->data.size());
   for (int i = 0; i < size; ++i) {
-    poke_ram(static_cast<std::uint16_t>(start + i), image[static_cast<std::size_t>(0x16 + i)]);
+    poke_ram(static_cast<std::uint16_t>(start + i), program->data[static_cast<std::size_t>(i)]);
   }
-  if (run == 0xC2B2) {
+  if (run == devices::AtmProgram::kBasic) {
     // a BASIC program: its end pointer, as the ROM's LOAD leaves it; RUN then works
     const int end = start + size;
     poke_ram(0x0C, static_cast<std::uint8_t>(end & 0xFF));

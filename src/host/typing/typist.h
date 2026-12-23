@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#pragma once
+
+#include "emu/controller.h"
+
+#include <cstddef>
+#include <deque>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace vitrine::emu {
+class Core;
+class TapeDeckStatus;
+} // namespace vitrine::emu
+
+namespace vitrine::host {
+
+// Types on the machine's own keyboard, a key every few frames, as its user would: a movie records it as ordinary input.
+//
+// What to type is a script: characters stand for themselves, with these besides:
+//   \n            the machine's Return
+//   ~120          120 frames of nothing
+//   {F1}          a control by its name, with or without "Key ": {Play Tape}
+//   {Shift+P}     several together, the last pressed after the others
+//   {Shift+Break+}  the same, but all except the last held for another second (a BBC's boot)
+//   {Shift*200}   a control held for 200 frames
+//   {Play}        the tape deck's Play, unless it is playing already
+//   {Tape}        nothing until the tape has run and then stood still for a second: the program is in
+//   {Tape*400}    the same for 400 frames, for a machine that stops its tape for longer between two blocks
+class Typist {
+public:
+  // `system` is the core's id, for the characters that aren't on the same key everywhere. The core must outlive this.
+  Typist(emu::Core& core, std::string_view system);
+
+  // Adds to what is still to be typed. A character that the keyboard lacks is left out.
+  void type(std::string_view script);
+  void clear() { steps_.clear(); }
+  [[nodiscard]] bool busy() const { return !steps_.empty(); }
+
+  // The buttons to hold in the next frame. Call it once a frame.
+  [[nodiscard]] std::vector<std::size_t> next_frame();
+  // ...and them pressed in a frame's input; what it pressed in the frame before is let go.
+  void fill(emu::InputFrame& input);
+
+private:
+  enum class Kind { Keys, Play, Tape };
+  struct Step {
+    int frames = 1;
+    std::vector<std::size_t> held;
+    Kind kind = Kind::Keys;
+    int still = 0; // for how many frames the tape must have stood
+  };
+
+  [[nodiscard]] std::size_t find(std::string_view control) const; // npos: there is none
+  [[nodiscard]] std::vector<std::size_t> keys_for(char c) const;
+  [[nodiscard]] std::vector<std::size_t> chord(std::string_view names) const;
+  [[nodiscard]] bool tape_done(int still);
+  void press(const std::vector<std::size_t>& keys, bool keep_modifiers = false);
+
+  std::vector<std::string> names_;
+  std::string system_;
+  const emu::TapeDeckStatus* deck_ = nullptr;
+  double tape_at_ = -1;    // where the tape was in the frame before
+  bool tape_ran_ = false;
+  int tape_still_ = 0;     // frames
+  std::deque<Step> steps_;
+  std::vector<std::size_t> pressed_; // by fill()
+};
+
+} // namespace vitrine::host

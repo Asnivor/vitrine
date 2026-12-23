@@ -5,7 +5,6 @@
 
 #include "frontend/filmed_picture.h"
 #include "frontend/monitors.h"
-#include "frontend/window_chrome.h"
 #include "cores/jukebox/vgm.h"
 #include "common/compress.h"
 #include "common/hash.h"
@@ -16,7 +15,8 @@
 #include "cores/registry.h"
 #include "cores/zxspectrum/media/rzx.h"
 #include "cores/zxspectrum/tools/tape_to_disk.h"
-#include "frontend/window_chrome.h"
+#include "window/program_files.h"
+#include "window/window_chrome.h"
 #include "host/avdump/avi_codec.h"
 #include "host/core_settings.h"
 #include "jukebox/rip/rip.h"
@@ -49,10 +49,6 @@
 #include <string_view>
 #include <vector>
 
-#ifndef VITRINE_SOURCE_UI_DIR
-#define VITRINE_SOURCE_UI_DIR ""
-#endif
-
 namespace vitrine::frontend {
 
 namespace {
@@ -77,41 +73,6 @@ std::filesystem::path find_sounds_dir() {
     }
   }
   return VITRINE_SOURCE_SOUNDS_DIR;
-}
-
-// UI assets live next to the executable in a packaged build; during development fall back to the
-// source tree so edits to .rml/.rcss need no copy step.
-// Vitrine is portable: its config and everything else it keeps (states, movies, videos, the user
-// firmware folder, the artwork cache - all beside the config) live in "userdata" next to the program.
-// Only where that folder cannot be written (an installed copy under Program Files or /usr/bin) does it
-// fall back to the per-user data folder (%APPDATA%\Vitrine\Vitrine, ~/.local/share/Vitrine/Vitrine).
-// VITRINE_CONFIG names the file outright (tests, side-by-side setups).
-std::filesystem::path find_config_path() {
-  if (const char* explicit_path = SDL_getenv("VITRINE_CONFIG"); explicit_path != nullptr && *explicit_path != 0) {
-    return explicit_path;
-  }
-  std::filesystem::path per_user;
-  if (char* pref = SDL_GetPrefPath("Vitrine", "Vitrine")) {
-    per_user = std::filesystem::path(pref) / "config.json";
-    SDL_free(pref);
-  }
-  if (const char* base = SDL_GetBasePath()) {
-    const auto dir = std::filesystem::path(base) / "userdata";
-    std::error_code ec;
-    std::filesystem::create_directories(dir, ec);
-    const auto probe = dir / ".write-test";
-    const bool writable = !ec && std::ofstream(probe).good();
-    std::filesystem::remove(probe, ec);
-    if (writable) {
-      const auto config = dir / "config.json";
-      // The first portable run takes over the settings of an earlier per-user install.
-      if (!std::filesystem::exists(config, ec) && !per_user.empty() && std::filesystem::exists(per_user, ec)) {
-        std::filesystem::copy_file(per_user, config, ec);
-      }
-      return config;
-    }
-  }
-  return per_user.empty() ? std::filesystem::path("config.json") : per_user;
 }
 
 std::string core_path(const std::string& core_id, std::string_view leaf) {
@@ -153,6 +114,10 @@ const emu::SettingsSchema& host_schema() {
                true);
     s.add_bool("keep_sessions", "Keep sessions as movies",
                "Save each session as a movie in the sessions folder when the machine stops. The last 20 are kept.", true);
+    s.add_bool("type_loading", "Start a shelf game by itself",
+               "Type what loads the game when one is picked on the start screen (LOAD \"\", RUN and the like, on the machine's own "
+               "keyboard), and press Play on its tape deck. Pressing any key of the machine's stops it.",
+               true);
     s.add_bool("write_back", "Write changed disks back to their files",
                "When the machine writes to a disk (a game saving, a disk formatted), save the change to the disk's "
                "own file: over it when it can be written in the same format (the original kept once as a .bak "
@@ -467,10 +432,7 @@ App::App(Options options)
   }
   SDL_SetWindowMinimumSize(window_, 640, 400);
   style_window_chrome(window_);
-  if (SDL_Surface* icon = IMG_Load((find_ui_dir() / "vitrine-icon.png").string().c_str())) {
-    SDL_SetWindowIcon(window_, icon);  // the title bar, the taskbar and Alt+Tab
-    SDL_DestroySurface(icon);
-  }
+  set_window_icon(window_, find_ui_dir() / "vitrine-icon.png");
   if (config_.get_bool("window/fullscreen", false)) {
     SDL_SetWindowFullscreen(window_, true);
   }
@@ -500,6 +462,8 @@ App::App(Options options)
   apply_host_settings();
   host_input_ = std::make_unique<SdlHostInput>();
   dialogs_ = std::make_unique<FileDialogs>(window_);
+  media_desk_ = std::make_unique<host::MediaDesk>(
+      config_, desk_dialogs(*dialogs_, [this] { save_config(); }, [this] { running_ = false; }), media_tool_around());
   drive_sounds_ = std::make_unique<DriveSounds>(find_sounds_dir());
   debug_ = std::make_unique<DebugTools>(window_, device_,
                                         DebugTools::Callbacks{
@@ -538,7 +502,7 @@ App::App(Options options)
           [this] { reset_machine(false); },
           [this] { reset_machine(true); },
           [this] { stop_core(); },
-          [this] { running_ = false; },
+          [this] { running_ = !media_tool_may_close(); },
           [this] { open_settings(); },
           [this] {
             if (state_ == State::Running || state_ == State::Halted) {
@@ -742,7 +706,7 @@ App::App(Options options)
           },
           reshoot_callbacks(),
           [this] { open_reshoot(); },
-          media_tool_callbacks(),
+          media_desk_.get(),
           [this] { open_media_tool(); },
           [this] { toggle_timeline(); },
           MusicBrowser::Callbacks{
@@ -815,6 +779,9 @@ App::App(Options options)
     }
     start_core(options_.core);
   }
+  if (!options_.games.empty()) {
+    play_files(options_.games);
+  }
   ui_->on_select_machine([this](const std::string& core, const std::string& model) {
     if (selected_game() != nullptr) {
       pick_game_model(core, model);  // (the machines' own list is hidden: a model of the game's)
@@ -843,15 +810,8 @@ App::App(Options options)
     start_music_scan(std::vector<std::filesystem::path>{path_from_utf8(options_.find_music.c_str())});
   }
   if (options_.media_tool) {
-    open_media_tool(*options_.media_tool);
-    std::string_view rest = options_.media_tool_do;
-    while (!rest.empty()) {
-      const auto one = rest.substr(0, rest.find(','));
-      rest.remove_prefix(std::min(rest.size(), one.size() + 1));
-      const auto colon = one.find(':');
-      media_tool_action(std::string(one.substr(0, colon)),
-                        colon == std::string_view::npos ? 0 : std::atoi(std::string(one.substr(colon + 1)).c_str()));
-    }
+    open_media_tool(options_.media_tool_files);
+    media_desk_->act_all(options_.media_tool_do);
   }
   debug_->set_visible(options_.show_debug_tools);
   ui_->on_keyboard_click([this](const std::string& control) { keyboard_click(control); });
@@ -897,13 +857,15 @@ App::~App() {
   keep_written_media();
   keep_image_changes(true);
   debug_->attach(nullptr); // before the machine it may be tracing goes
+  typist_.reset();
   session_.reset();
   host_input_.reset();
   audio_.reset();
   debug_.reset();
   reshoot_.reset();
-  stop_media_tool();
   ui_.reset();
+  media_desk_.reset(); // stops what it is saving
+  media_sound_.reset();
   filmed_picture_.reset();
   presenter_.reset();
   if (device_ != nullptr) {
@@ -1071,7 +1033,7 @@ std::int64_t App::emulation_step() {
 
 void App::handle_event(SDL_Event& event) {
   if (event.type == SDL_EVENT_QUIT) {
-    running_ = false;
+    running_ = !media_tool_may_close();
     return;
   }
   if (debug_->process_event(event)) {
@@ -1105,6 +1067,17 @@ void App::handle_event(SDL_Event& event) {
       set_mouse_captured(true);
     }
   }
+  // the media tool's keys, while it is open over everything; Escape closes it once it has no use for it
+  if (event.type == SDL_EVENT_KEY_DOWN && ui_->media_tool().is_open() && !capture_ && state_ != State::Running &&
+      state_ != State::Halted) {
+    if (ui_->media_tool().key(event.key)) {
+      return;
+    }
+    if (event.key.key == SDLK_ESCAPE) {
+      ui_->media_tool().close();
+      return;
+    }
+  }
   // Escape is the machine's while it runs (CPC ESC, Spectrum BREAK mappings). In menus it backs out.
   if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_ESCAPE && !event.key.repeat && !capture_) {
     if (state_ == State::Launcher && ui_->firmware_open()) {
@@ -1117,10 +1090,6 @@ void App::handle_event(SDL_Event& event) {
     }
     if (ui_->reshoot_tool().is_open()) {
       ui_->reshoot_tool().close();
-      return;
-    }
-    if (ui_->media_tool().is_open()) {
-      ui_->media_tool().close();
       return;
     }
     if (ui_->sub_screen_open()) {
@@ -1149,7 +1118,7 @@ void App::handle_event(SDL_Event& event) {
     auto dropped = std::move(pending_drops_);
     pending_drops_.clear();
     if (!dropped.empty() && ui_->media_tool().is_open()) {
-      open_media_tool(dropped.front());
+      media_desk_->take(dropped);
     } else if (!dropped.empty()) {
       handle_dropped_files(dropped);
     }
@@ -1767,6 +1736,7 @@ void App::start_core(const std::string& core_id, std::optional<emu::SettingsValu
   keep_written_media();
   keep_image_changes(false);
   try {
+    typist_.reset();
     session_ = std::make_unique<host::Session>(*factory, sync, settings, std::move(session_options));
     crop_.reset();
     drive_sounds_->reset();
@@ -2606,14 +2576,8 @@ void App::capture_tape_disk_loading() {
   exporter->arm_load_capture(true);
   tape_disk_armed_ = true;
   const auto& machine = session_->sync_settings().get_string("machine");
-  typing_.clear();
-  if (machine == "ZXSpectrum16" || machine == "ZXSpectrum48") {
-    typing_ = {{120, {"Key J"}}, {10, {"Key Symbol Shift", "Key P"}}, {10, {"Key Symbol Shift", "Key P"}},
-               {10, {"Key Return"}}};
-  } else {
-    typing_ = {{150, {"Key Return"}}};  // the menu's first item: Tape Loader, or the +3's Loader
-  }
-  typing_wait_ = typing_.front().wait;
+  const bool is_48k = machine == "ZXSpectrum16" || machine == "ZXSpectrum48";
+  type_script(is_48k ? "~120J\"\"\n" : "~150\n"); // the menu's first item: Tape Loader, or the +3's Loader
   if (state_ != State::Running) {
     set_state(State::Running);
   }
@@ -3134,14 +3098,28 @@ void App::keyboard_click(const std::string& control) {
   }
 }
 
+void App::type_script(std::string_view script) {
+  typist_.reset();
+  if (session_ && !script.empty()) {
+    typist_ = std::make_unique<host::Typist>(session_->core(), session_->factory().info().id);
+    typist_->type(script);
+  }
+}
+
 const emu::InputFrame& App::latch_input() {
-  if (!typing_.empty() && keyboard_keys_.idle() && --typing_wait_ <= 0) {
-    const auto step = typing_.front();
-    typing_.erase(typing_.begin());
-    for (std::size_t i = 0; i < step.keys.size(); ++i) {
-      keyboard_keys_.click(step.keys[i], i + 1 < step.keys.size());  // the shifts held for the last key
+  if (typist_ != nullptr) {
+    const auto& pressed = input_chain_.latch(host_state_);
+    bool own = !keyboard_keys_.idle();
+    for (std::size_t i = 0; i < pressed.button_count() && !own; ++i) {
+      own = pressed.pressed(i);
     }
-    typing_wait_ = typing_.empty() ? 0 : typing_.front().wait;
+    if (own || !typist_->busy()) {
+      typist_.reset();
+    } else {
+      for (const auto i : typist_->next_frame()) {
+        input_chain_.override_button(i, true);
+      }
+    }
   }
   if (!keyboard_keys_.idle()) {
     const auto buttons = session_->controller().buttons();
@@ -4170,6 +4148,7 @@ void App::stop_core() {
   input_chain_ = {};
   debug_->attach(nullptr);
   ui_->timeline_strip().reset();
+  typist_.reset();
   session_.reset();
   playing_.reset();
   frame_ready_ = false;

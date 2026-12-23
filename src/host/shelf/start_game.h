@@ -42,4 +42,7 @@ struct FittedGame {
 // std::runtime_error when the machine has no slot for them.
 MediaSetResult insert_game(Session& session, std::span<const std::filesystem::path> files);
 
+// What is typed to load the game once the machine is on, for a Typist (host/typing/loading.h). Empty: nothing.
+[[nodiscard]] std::string game_loading(Session& session, std::span<const std::filesystem::path> files);
+
 } // namespace vitrine::host

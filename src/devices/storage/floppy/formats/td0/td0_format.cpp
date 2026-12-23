@@ -6,6 +6,7 @@
 // (1988), written here from the algorithm. Read for the format, not ported.
 
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/media/fm_format.h"
 
 #include <algorithm>
 #include <array>

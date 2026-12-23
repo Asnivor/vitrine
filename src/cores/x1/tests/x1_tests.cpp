@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-#include "cores/x1/cassette.h"
 #include "cores/x1/x1.h"
 #include "devices/storage/floppy/formats/d88/d88.h"
+#include "devices/storage/tape/formats/x1_tape/x1_tape.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/session.h"
 
@@ -378,12 +378,12 @@ TEST_CASE("X1 packed tapes use the header rate, MSB first", "[x1][x1format]") {
   tape[0x1D] = 0x3E; // 16000 Hz
   tape[0x20] = 8;
   tape[0x28] = 0xF0;
-  const auto blocks = cores::x1::read_cassette(tape, "sample.tap");
+  const auto blocks = devices::read_x1_tape(tape, "sample.tap");
   REQUIRE(blocks.size() == 1);
   CHECK(blocks[0].periods == std::vector<int>{875, 875});
   CHECK(blocks[0].levels == std::vector<std::uint8_t>{1, 0});
   tape[0x1D] = 0;
-  CHECK_THROWS(cores::x1::read_cassette(tape, "sample.tap"));
+  CHECK_THROWS(devices::read_x1_tape(tape, "sample.tap"));
 }
 
 TEST_CASE("X1: CAPS and KANA lamps follow the keyboard locks", "[x1]") {

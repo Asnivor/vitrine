@@ -10,7 +10,7 @@ and what is open is in [`docs/primo.md`](../../../docs/primo.md).
 | `joystick.h/.cpp` | The B series' adapter for two joysticks |
 | `colour_adapter.h/.cpp` | The colour adapter of the C-64, at the level of its description |
 | `tape_files.h/.cpp` | `.ptp` and `.pri` recordings, and the signal the ROM writes for them |
-| `program_files.h/.cpp` | `.pss` snapshots and `.pp` programs |
+| `devices/storage/snapshot/primo` | `.pss` snapshots and `.pp` programs |
 | `tests/` | `[primo]`; most need the firmware |
 
 Written from the manufacturer's own hardware description and schematic, the colour adapter's description and the ROMs'

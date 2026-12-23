@@ -6,4 +6,5 @@ Optical disc images and, in time, the drives that read them.
 
 | Folder | What |
 |---|---|
-| `cd_image/` | A CD as an image: cue sheets with BINARY or WAVE files, ISO |
+| `atapi_drive/` | A CD-ROM drive on an IDE cable (the PC clones) |
+| `cd_image/` | A CD as an image: cue sheets with BINARY or WAVE files, ISO, and a cue sheet with its files as one medium |

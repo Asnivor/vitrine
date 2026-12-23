@@ -230,6 +230,24 @@ TEST_CASE("Weak sectors read differently each time", "[floppy]") {
   CHECK(r1[0].data != r2[0].data);
 }
 
+TEST_CASE("Weak cells read evenly unless the drive's noise is set to favour ones", "[floppy]") {
+  constexpr int kDraws = 16000;
+  const auto ones = [](WeakBitRng rng) {
+    int count = 0;
+    for (int i = 0; i < kDraws; ++i) {
+      count += rng.noise_bit() ? 1 : 0;
+    }
+    return count;
+  };
+  WeakBitRng even(42);
+  CHECK(ones(even) > 7600);
+  CHECK(ones(even) < 8400);
+  WeakBitRng noisy(42);
+  noisy.set_ones_of_16(15);
+  CHECK(ones(noisy) > 14700);
+  CHECK(ones(noisy) < 15300);
+}
+
 TEST_CASE("A DSK image becomes a readable flux disk", "[floppy]") {
   const auto disk = flux_from_cpc_dsk(make_dsk(3));
   CHECK(disk.cylinders() == 3);
@@ -486,6 +504,35 @@ TEST_CASE("Disk writers: a DSK and a TRD come back from their flux as written (d
   }
   trd[8 * 256 + 0xE3] = 0x16;  // the disk type: 80 tracks, double-sided
   CHECK(trd_from_flux(flux_from_trd(trd)) == trd);
+}
+
+TEST_CASE("Disk writers: an EDSK keeps the sectors with no data after their ID", "[floppy]") {
+  std::vector<TrackSector> sectors;
+  for (int n = 0; n < 9; ++n) {
+    TrackSector s;
+    s.r = static_cast<std::uint8_t>(n + 1);
+    s.n = 2;
+    s.data = pattern(512, n);
+    s.no_data = n == 0 || n == 4 || n == 5 || n == 8; // the first, two together and the last
+    s.id_crc_error = n == 5;
+    sectors.push_back(std::move(s));
+  }
+  FluxDisk disk;
+  disk.set_track(0, 0, mfm_format::build_standard_track(sectors, 54));
+  disk.declare_geometry(1, 1);
+  const auto edsk = edsk_from_flux(disk);
+  const auto parsed = parse_cpc_dsk(edsk);
+  REQUIRE(parsed.tracks.size() == 1);
+  const auto& read = parsed.tracks[0].sectors;
+  REQUIRE(read.size() == 9);
+  for (std::size_t n = 0; n < 9; ++n) {
+    INFO(n);
+    CHECK(read[n].r == n + 1);
+    CHECK(read[n].no_data == sectors[n].no_data);
+    CHECK(read[n].id_crc_error == sectors[n].id_crc_error);
+    CHECK((read[n].no_data || read[n].data == sectors[n].data));
+  }
+  CHECK(edsk_from_flux(flux_from_cpc_dsk(edsk)) == edsk); // and so again
 }
 
 TEST_CASE("Disk writers: a written disk goes back in its own format, else the machine's", "[floppy]") {

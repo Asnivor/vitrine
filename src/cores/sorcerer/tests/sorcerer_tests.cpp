@@ -10,6 +10,7 @@
 #include "host/firmware/firmware_manager.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/tape/formats/sorcerer_tape/sorcerer_tape.h"
 #include "host/media/media_files.h"
 #include "host/session.h"
 
@@ -682,6 +683,41 @@ TEST_CASE("Sorcerer: monitor SAVE writes CSW and LOAD restores memory (local)", 
   for (std::uint64_t i = 0; i < 0x100; ++i) {
     CHECK(readback_memory->peek(0x0100 + i) == static_cast<std::uint8_t>((i * 37u + 11u) & 0xFFu));
   }
+}
+
+// A .tape image: the bytes SAVE sends, which the slot turns into the signal the monitor reads.
+TEST_CASE("Sorcerer: the monitor loads a .tape image (local)", "[sorcerer][tape][local]") {
+  if (!have_firmware()) {
+    SKIP("the Sorcerer ROMs are not in tests/data/local/firmware");
+  }
+  std::vector<std::uint8_t> header{'T', 'E', 'S', 'T', ' ', 0x55, 0, 0x2C, 1, 0, 1, 0, 0, 0, 0, 0}; // 300 bytes, to &0100
+  std::vector<std::uint8_t> tape(100);
+  tape.push_back(1);
+  tape.insert(tape.end(), header.begin(), header.end());
+  tape.push_back(devices::sorcerer_tape_check(header));
+  tape.insert(tape.end(), 100, 0);
+  tape.push_back(1);
+  std::vector<std::uint8_t> data;
+  for (unsigned i = 0; i < 300; ++i) {
+    data.push_back(static_cast<std::uint8_t>(i * 37 + 11));
+  }
+  for (const auto& block : {std::span(data).first(256), std::span(data).subspan(256)}) {
+    tape.insert(tape.end(), block.begin(), block.end());
+    tape.push_back(devices::sorcerer_tape_check(block));
+  }
+  auto s = boot();
+  REQUIRE(frames_to_prompt(*s, 300) >= 0);
+  s->insert_media(0, tape, "test.tape"); // LOAD's motor starts it
+  type(*s, "LOAD TEST\n");
+  run(*s, 900);
+  INFO(screen_text(*s));
+  const auto* memory = s->core().service<emu::MemoryDomains>()->main_memory();
+  REQUIRE(memory != nullptr);
+  std::size_t wrong = 0;
+  for (std::size_t i = 0; i < data.size(); ++i) {
+    wrong += memory->peek(0x0100 + i) != data[i] ? 1 : 0;
+  }
+  CHECK(wrong == 0);
 }
 
 TEST_CASE("Sorcerer: monitor SAVE and LOAD at 300 baud (SET T=1) (local)", "[sorcerer][tape][record][local]") {

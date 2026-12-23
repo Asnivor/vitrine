@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "common/zip_reader.h"
 #include "emu/types.h"
 
 #include <cstddef>
@@ -44,22 +45,7 @@ private:
   std::unique_ptr<Impl> impl_;
 };
 
-class ZipReader {
-public:
-  // Copies `data`, so a temporary is fine. Throws std::runtime_error if it is not a zip archive.
-  explicit ZipReader(std::span<const std::byte> data);
-  ~ZipReader();
-  ZipReader(const ZipReader&) = delete;
-  ZipReader& operator=(const ZipReader&) = delete;
-
-  [[nodiscard]] std::vector<std::string> names() const;
-  // Exact name. nullopt if absent; throws on a corrupt entry.
-  [[nodiscard]] std::optional<std::vector<std::byte>> read(std::string_view name) const;
-
-private:
-  struct Impl;
-  std::unique_ptr<Impl> impl_;
-};
+using vitrine::ZipReader;
 
 [[nodiscard]] inline std::span<const std::byte> as_bytes(std::string_view s) {
   return std::as_bytes(std::span(s.data(), s.size()));

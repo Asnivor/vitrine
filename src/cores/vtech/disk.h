@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "devices/storage/floppy/formats/vtech/vtech_disk.h"
 #include "emu/state_archive.h"
 
 #include <array>
@@ -19,9 +20,9 @@ namespace vitrine::cores::vtech {
 // physical track order is the DOS's own (0, 11, 6, 1, ...).
 class DiskImage {
 public:
-  static constexpr int kTracks = 40;
-  static constexpr int kSectors = 16;
-  static constexpr int kSectorBytes = 128;
+  static constexpr int kTracks = devices::kVtechTracks;
+  static constexpr int kSectors = devices::kVtechSectors;
+  static constexpr int kSectorBytes = devices::kVtechSectorBytes;
   // The image's layout: per sector a gap of six &80, the ID field, a gap, the data mark, 128 bytes and a checksum.
   static constexpr int kBytesPerSector = 154;
 

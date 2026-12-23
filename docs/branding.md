@@ -37,6 +37,7 @@ history.
 |---|---|
 | `branding/vitrine-logomark.png` | the source: the logomark as supplied, 3774 x 1076 |
 | `branding/vitrine-icon.png` | the icon (the tile alone), 1024 px, transparent corners |
+| `branding/vitrine-media-icon.png`, `.ico` | vitrine-media's icon: the same tile with a glass floppy disk on the shelf, drawn by the script |
 | `branding/vitrine-logo.png` | the logo: the whole logomark, 538 px tall, on black |
 | `branding/vitrine.ico` | the Windows icon, 16 to 256 px, each resampled from the full-size tile |
 | `ui/vitrine-icon.png` | the icon, 256 px: the window's icon, and the launcher's logo |

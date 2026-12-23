@@ -81,6 +81,7 @@ private:
   std::uint8_t status_ = 0;
   std::uint8_t sense_key_ = 0;
   std::uint8_t sense_code_ = 0;
+  std::uint8_t identified_unit_ = 0; // the logical unit of the initiator's IDENTIFY message
 };
 
 } // namespace vitrine::devices

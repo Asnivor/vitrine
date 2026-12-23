@@ -26,7 +26,7 @@ std::string text(std::span<const std::uint8_t> bytes) {
   s.erase(s.find_last_not_of(' ') + 1);
   return s;
 }
-std::uint8_t check(std::span<const std::uint8_t> bytes) { // the sum, modulo 255
+std::uint8_t sum_of(std::span<const std::uint8_t> bytes) { // the sum, modulo 255
   unsigned sum = 0;
   for (const auto b : bytes) {
     sum = (sum + b) % 255;
@@ -46,7 +46,7 @@ public:
     std::size_t good = 0;
     for (std::size_t n = 0; n < sectors; ++n) {
       const auto s = sector(n);
-      if ((s[0] & 1) == 0 || check(s.first(14)) != s[14]) {
+      if ((s[0] & 1) == 0 || sum_of(s.first(14)) != s[14]) {
         continue;
       }
       ++good;
@@ -56,7 +56,7 @@ public:
       const auto d = s.subspan(kDescriptor, 15);
       const bool last = (d[0] & 2) != 0;
       const std::size_t length = le16(d, 2);
-      if ((length == 0 && !last) || length > kRecord || check(d.first(14)) != d[14]) {
+      if ((length == 0 && !last) || length > kRecord || sum_of(d.first(14)) != d[14]) {
         ++free_;
         continue;
       }
@@ -134,7 +134,7 @@ private:
         out.bytes.resize(out.bytes.size() + (number - expected) * kRecord);
       }
       const auto data = sector(n).subspan(kData, kRecord);
-      if (check(data) != sector(n)[kData + kRecord]) {
+      if (sum_of(data) != sector(n)[kData + kRecord]) {
         out.bad.push_back({out.bytes.size(), kRecord});
       }
       const auto length = std::min<std::size_t>(le16(sector(n), kDescriptor + 2), kRecord);

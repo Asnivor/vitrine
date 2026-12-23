@@ -38,6 +38,9 @@ public:
   // and every time passed in, is counted in.
   void init(int chip_clock_hz, int host_clock_hz, int frame_length);
 
+  // The length of the frame that is about to end, on a machine whose frames aren't all as long.
+  void set_frame_length(int frame_length) { frame_length_ = frame_length; }
+
   void set_volume(int volume);  // 0-100
   [[nodiscard]] int volume() const { return volume_; }
   // One channel's level in the mix, as a percentage (100 as the chip; 0 mutes it). What is heard

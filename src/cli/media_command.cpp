@@ -3,7 +3,12 @@
 
 #include "cli/media_command.h"
 
+#include "cli/media_edit_command.h"
+#include "cli/media_job_command.h"
+#include "cli/media_look_command.h"
+
 #include "host/media/image_tool.h"
+#include "host/media/sparse_file.h"
 #include "media/convert/convert.h"
 #include "media/create/blank.h"
 #include "media/medium/medium.h"
@@ -37,12 +42,26 @@ namespace fs = std::filesystem;
 
 struct Options {
   std::string action, file, path, to;
-  int part = 0; // from 1; 0: all
+  int part = 0, from_part = 0; // from 1; 0: all
   std::string format, label, folder;
   std::vector<std::string> more; // what follows the path
+  std::string at, count;         // where in the bytes, and how many
   int megabytes = 20;
-  bool json = false, all = false, allow_loss = false, plan = false;
+  std::string partitions;        // of a new hard disk, as parse_partitions() reads them
+  bool json = false, all = false, allow_loss = false, plan = false, blocks = false;
 };
+
+// The actions that take any number of names or blocks (media_edit_command.h).
+bool is_edit(const std::string& action) {
+  return action == "copy" || action == "blocks" || action == "delete-blocks" || action == "move-blocks" ||
+         action == "fix-blocks" || action == "pause-block" || action == "name-block";
+}
+
+// Those of media_look_command.h.
+bool is_look(const std::string& action) {
+  return action == "map" || action == "bytes" || action == "write-bytes" || action == "find" || action == "compare" ||
+         action == "sound" || action == "view";
+}
 
 Options parse(std::span<const std::string> args) {
   Options o;
@@ -56,11 +75,18 @@ Options parse(std::span<const std::string> args) {
     };
     if (a == "--to") {
       o.to = value();
-    } else if (a == "--part") {
+    } else if (a == "--at") {
+      o.at = value();
+    } else if (a == "--count") {
+      o.count = value();
+    } else if (a == "--blocks") {
+      o.blocks = true;
+    } else if (a == "--part" || a == "--from-part") {
       const auto& v = value();
-      o.part = v.size() < 4 && !v.empty() && v.find_first_not_of("0123456789") == std::string::npos ? std::stoi(v) : 0;
-      if (o.part == 0) {
-        throw std::invalid_argument("--part expects a partition's number, from 1");
+      auto& part = a == "--part" ? o.part : o.from_part;
+      part = v.size() < 4 && !v.empty() && v.find_first_not_of("0123456789") == std::string::npos ? std::stoi(v) : 0;
+      if (part == 0) {
+        throw std::invalid_argument(a + " expects a partition's number, from 1");
       }
     } else if (a == "--format") {
       o.format = value();
@@ -71,7 +97,9 @@ Options parse(std::span<const std::string> args) {
     } else if (a == "--size") {
       const auto& v = value();
       o.megabytes =
-          !v.empty() && v.size() < 5 && v.find_first_not_of("0123456789") == std::string::npos ? std::stoi(v) : 0;
+          !v.empty() && v.size() < 7 && v.find_first_not_of("0123456789") == std::string::npos ? std::stoi(v) : 0;
+    } else if (a == "--partition") {
+      o.partitions += value() + " ";
     } else if (a == "--allow-loss") {
       o.allow_loss = true;
     } else if (a == "--plan") {
@@ -92,7 +120,8 @@ Options parse(std::span<const std::string> args) {
       o.more.push_back(a);
     }
   }
-  if (!o.more.empty() && o.action != "add" && o.action != "delete" && (o.action != "rename" || o.more.size() > 1)) {
+  if (!o.more.empty() && o.action != "add" && o.action != "delete" && !is_edit(o.action) &&
+      !is_look(o.action) && (o.action != "rename" || o.more.size() > 1)) {
     throw std::invalid_argument("too many arguments");
   }
   if (o.file.empty() && o.action != "formats" && o.action != "create") {
@@ -153,6 +182,12 @@ json identify_json(const media::Medium& m) {
     }
     j["volumes"].push_back(std::move(volume));
   }
+  if (!m.facts.empty()) {
+    j["facts"] = json::array();
+    for (const auto& fact : m.facts) {
+      j["facts"].push_back({{"name", fact.name}, {"value", fact.value}});
+    }
+  }
   if (!m.problem.empty()) {
     j["problem"] = m.problem;
   }
@@ -183,6 +218,9 @@ int identify(const media::Medium& m, const Options& o) {
                 m.layout->sides == 1 ? "" : "s", m.layout->sectors, m.layout->sector_size, m.layout->first_sector,
                 m.layout->odd_sectors != 0 ? (", and " + std::to_string(m.layout->odd_sectors) + " odd ones").c_str()
                                            : "");
+  }
+  for (const auto& fact : m.facts) {
+    std::printf("%-11s %s\n", fact.name.c_str(), fact.value.c_str());
   }
   for (const auto& v : m.volumes) {
     if (!v.name.empty()) {
@@ -380,12 +418,17 @@ int create(const Options& o) {
   options.megabytes = static_cast<std::uint32_t>(o.megabytes);
   // no two disks alike, for the machines that tell a changed disk by its number
   options.serial = static_cast<std::uint32_t>(std::random_device{}()) & 0xFFFFFF;
-  const auto image = media::make_blank(*blank, options);
-  host::save_new_file(to_path(o.path), image);
+  const auto partitions = media::parse_partitions(o.partitions);
+  if (!partitions.empty() && blank->partitions == 0) {
+    throw std::invalid_argument("that isn't divided into partitions");
+  }
+  options.partitions = partitions;
+  const auto image = media::blank_image(*blank, options);
+  host::save_new_image(to_path(o.path), image);
   if (o.json) {
-    std::printf("%s\n", json({{"file", o.path}, {"size", image.size()}}).dump(1).c_str());
+    std::printf("%s\n", json({{"file", o.path}, {"size", image.size}}).dump(1).c_str());
   } else {
-    std::printf("written: %s, %zu bytes\n", o.path.c_str(), image.size());
+    std::printf("written: %s, %llu bytes\n", o.path.c_str(), static_cast<unsigned long long>(image.size));
   }
   return 0;
 }
@@ -523,11 +566,61 @@ int media_command(std::span<const std::string> args) {
   if (o.action == "create") {
     return create(o);
   }
+  if (is_edit(o.action)) {
+    MediaEditOptions edit;
+    edit.file = o.file;
+    edit.which = o.more;
+    if (!o.path.empty()) {
+      edit.which.insert(edit.which.begin(), o.path);
+    }
+    edit.to = o.to;
+    edit.folder = o.folder;
+    edit.from_part = o.from_part;
+    edit.part = o.part;
+    edit.blocks = o.blocks;
+    edit.plan = o.plan;
+    edit.allow_loss = o.allow_loss;
+    edit.json = o.json;
+    return o.action == "copy" ? copy_media(edit) : tape_blocks(o.action, edit);
+  }
+  if (is_look(o.action)) {
+    MediaLookOptions look;
+    look.file = o.file;
+    look.what = o.more;
+    if (!o.path.empty()) {
+      look.what.insert(look.what.begin(), o.path);
+    }
+    look.at = o.at;
+    look.count = o.count;
+    look.to = o.to;
+    look.part = o.part;
+    look.block = o.blocks;
+    look.json = o.json;
+    return look_at_media(o.action, look);
+  }
+  MediaJobOptions job{o.file, o.to, o.format, o.label, o.part, o.allow_loss, o.json};
+  if (job.to.empty()) {
+    job.to = o.path;
+  }
+  const bool whole = o.action == "check" || o.action == "extract" || o.action == "convert";
+  if (whole && is_folder(o.file)) {
+    return folder_job(o.action, job);
+  }
+  if (o.action == "check") {
+    return check_image(job);
+  }
+  if (o.action == "repair") {
+    return repair_image(job);
+  }
+  if (o.action == "format") {
+    return format_partition(job);
+  }
   const bool changes = o.action == "add" || o.action == "delete" || o.action == "rename" || o.action == "make-folder";
   if (!changes && o.action != "identify" && o.action != "list" && o.action != "extract" && o.action != "convert") {
     throw std::invalid_argument(
-        "media can identify, list, extract, convert, create, add, delete, rename and make-folder, not '" + o.action +
-        "'");
+        "media can identify, list, extract, convert, create, add, delete, rename, make-folder, copy, blocks, delete-blocks, "
+        "move-blocks, fix-blocks, pause-block, name-block, map, bytes, write-bytes, find, compare, sound, view, check, repair and format, not '" +
+        o.action + "'");
   }
   const auto m = host::open_image(to_path(o.file));
   if (o.action == "convert") {
