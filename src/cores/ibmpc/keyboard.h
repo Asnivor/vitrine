@@ -11,6 +11,7 @@
 #include <array>
 #include <cstdint>
 #include <map>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -35,6 +36,8 @@ public:
   // A code that has arrived by now, or -1. Call it at next_event().
   int receive(std::int64_t time);
   [[nodiscard]] std::int64_t next_event() const { return next_event_; }
+  // The keys that are down, by scan code, for a keyboard whose own controller is run (the M24's).
+  [[nodiscard]] std::span<const bool> held() const { return down_; }
 
   void sync_state(emu::StateArchive& archive);
 

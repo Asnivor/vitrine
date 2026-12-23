@@ -78,6 +78,7 @@ constexpr std::uint32_t kSharedBytes = 0x20000;
 constexpr std::uint32_t kConventionalEnd = 0xA0000;
 constexpr std::uint32_t kAmstradRom = 0xFC000;
 constexpr std::uint32_t kAmstradMirror = 0xF0000; // the PC1640's answers from here on
+constexpr std::uint32_t kM24Rom = 0xF8000;
 constexpr std::ptrdiff_t kAmstradRomBytes = 0x4000;
 // What the PC1512's 8-bit bus adds to a cycle of the processor's, for memory and for ports, and to one for a word,
 // which goes over it in two (the PC1512 Technical Reference Manual, 1.1).
@@ -150,6 +151,7 @@ KeyboardKind keyboard_kind(Model model) {
          : is_later_tandy(model) ? KeyboardKind::kEnhanced101
          : is_tandy(model)       ? KeyboardKind::kTandy90
          : is_amstrad(model)     ? KeyboardKind::kAmstrad85
+         : model == Model::kM24  ? KeyboardKind::kM24
                                  : KeyboardKind::kPc83;
 }
 
@@ -200,6 +202,16 @@ Board::Board(const BoardConfig& config, RomSet roms, emu::ControllerDefinition& 
       amstrad_video_.emplace(roms.characters);
     }
     amstrad_system_.emplace(controller, config.clock_year);
+  } else if (config.model == Model::kM24) {
+    timer_period_ = kM24TimerTicks;
+    m24_video_.emplace(roms.characters);
+    M24System::Config system;
+    system.ram_bytes = config.ram_bytes;
+    system.coprocessor = config.coprocessor;
+    system.large_drives = config.drives[0] == Disks::DriveType::k720K;
+    system.drives = config.drives[1] == Disks::DriveType::kNone ? 1 : 2;
+    system.year = config.clock_year;
+    m24_.emplace(controller, system, roms.controllers);
   } else if (config.monochrome) {
     monochrome_.emplace(config.hercules, roms.characters);
   } else {
@@ -242,8 +254,8 @@ void Board::map_memory() {
   for (std::size_t page = 0; page < kPages; ++page) {
     const auto address = static_cast<std::uint32_t>(page) << kPageBits;
     // The slots of a 16-bit machine are 8 bits wide.
-    const std::uint32_t own_rom = iga_ ? kAmstradMirror : kAmstradRom;
-    const bool in_slots = amstrad_system_ && address >= kConventionalEnd && address < own_rom;
+    const std::uint32_t own_rom = iga_ ? kAmstradMirror : m24_ ? kM24Rom : kAmstradRom;
+    const bool in_slots = is_fast_8086(config_.model) && address >= kConventionalEnd && address < own_rom;
     // What an SL's slots add is programmed.
     const bool programmed = config_.model == Model::kTandy1000Sl2;
     if (address >= kRomStart) {
@@ -349,14 +361,14 @@ void Board::reset(std::int64_t time) {
   system_controls_ = {tandy_control_, 0x80, 0, 0x06};
   processor_control_ = {};
   coprocessor_failed_ = false;
-  processor_ticks_ = amstrad_system_ ? kProcessor8 : kProcessor477;
+  processor_ticks_ = is_fast_8086(config_.model) ? kProcessor8 : kProcessor477;
   if (tandy()) {
     const bool fast = config_.model != Model::kTandy1000Sl2;
     tandy_port_c_ = fast ? kTandyFast : 0;
     set_tandy_speed(fast);
   }
   reset_requested_ = false;
-  sound_start_ = time - kTimerTicks; // the timer's first period from here ends at once
+  sound_start_ = time - timer_period_; // the timer's first period from here ends at once
   tone_event_ = std::max(tone_event_, time);
   if (tone_) {
     tone_->reset(false);
@@ -409,6 +421,9 @@ void Board::reset(std::int64_t time) {
     iga_->reset(time);
     amstrad_system_->reset();
     option_ = true;
+  } else if (m24_) {
+    m24_video_->reset();
+    m24_->reset(time);
   } else if (color_) {
     color_->reset();
   } else {
@@ -438,6 +453,9 @@ void Board::update_input(const emu::InputFrame& input) {
   if (amstrad_system_) {
     amstrad_system_->update(input);
   }
+  if (m24_) {
+    m24_->update(input, keyboard_.held());
+  }
   schedule();
 }
 
@@ -454,6 +472,9 @@ void Board::schedule() {
   }
   if (amstrad_system_) {
     next_event_ = std::min(next_event_, amstrad_system_->next_event());
+  }
+  if (m24_) {
+    next_event_ = std::min(next_event_, m24_->next_event());
   }
   if (converter_ && converter_->next_event() != devices::PssjDac::kNever) {
     next_event_ = std::min(next_event_, converter_->next_event() * kSoundTicks);
@@ -512,13 +533,15 @@ void Board::run_events(std::int64_t time) {
   if (amstrad_system_) {
     run_amstrad_clock();
   }
+  if (m24_ && m24_->next_event() <= time) {
+    run_m24();
+  }
   schedule();
 }
 
 void Board::run_timer() {
   while (timer_event_ <= now_) {
-    timer_event_ += kTimerTicks;
-    ++timer_ticks_;
+    timer_event_ += timer_period_;
     const bool interrupts = timer_.output(0);
     const bool refreshes = timer_.output(1);
     (void)timer_.clock(0);
@@ -552,7 +575,9 @@ void Board::update_speaker() {
   if (level != speaker_) {
     speaker_ = level;
     const int step = level ? kSpeakerLevel : -kSpeakerLevel;
-    synth_.add_delta(static_cast<std::uint32_t>(timer_ticks_ * kSoundPerTimer), step, step);
+    // It changes when the timer does.
+    const std::int64_t at = (timer_event_ - timer_period_ - sound_start_) / kSoundTicks;
+    synth_.add_delta(static_cast<std::uint32_t>(std::max<std::int64_t>(at, 0)), step, step);
   }
 }
 
@@ -576,6 +601,9 @@ void Board::run_video() {
     iga_->run_to(now_);
     video_event_ = iga_->next_event();
     update_shared_requests();
+  } else if (m24_video_) {
+    m24_video_->run_to(now_);
+    video_event_ = now_ + M24Video::line_ticks();
   } else if (color_) {
     color_->run_to(now_);
     video_event_ = now_ + kColorLine;
@@ -737,6 +765,11 @@ void Board::write_memory(std::uint32_t address, std::uint8_t value, std::int64_t
     if (address >= kConventionalEnd && address < kVideoEnd) {
       iga_->write_memory(address, value, time);
     }
+  } else if (m24_video_) {
+    if (address >= kColorMemory && address < kVideoEnd) {
+      m24_video_->run_to(time);
+      m24_video_->write_memory(address, value);
+    }
   } else if (address >= kColorMemory && address < kVideoEnd && color_) {
     color_->write_memory(address, value, time);
   } else if (address >= kMonochromeMemory && address < kVideoEnd && monochrome_ && monochrome_->answers(address)) {
@@ -766,6 +799,9 @@ std::uint8_t Board::peek(std::uint32_t address) const {
   if (iga_) {
     return address >= kConventionalEnd ? iga_->peek_memory(address) : kOpenBus;
   }
+  if (m24_video_) {
+    return address >= kColorMemory ? m24_video_->read_memory(address) : kOpenBus;
+  }
   if (color_) {
     return address >= kColorMemory ? color_->peek_memory(address) : kOpenBus;
   }
@@ -777,8 +813,8 @@ void Board::poke(std::uint32_t address, std::uint8_t value) {
 }
 
 int Board::shared_wait(std::uint32_t address, std::int64_t cycle_start, bool word) const {
-  if (amstrad_system_) {
-    if (iga_ || address < kColorMemory || address >= kColorMemory + AmstradVideo::kWindowBytes) {
+  if (is_fast_8086(config_.model)) {
+    if (!amstrad_video_ || address < kColorMemory || address >= kColorMemory + AmstradVideo::kWindowBytes) {
       return word ? kNarrowMemoryWordWaits : kNarrowMemoryWaits;
     }
     const int first = amstrad_video_->wait(cycle_start, processor_ticks_);
@@ -813,7 +849,7 @@ int Board::shared_wait(std::uint32_t address, std::int64_t cycle_start, bool wor
 }
 
 int Board::port_wait(std::uint32_t port, bool write, bool word) const {
-  if (amstrad_system_) {
+  if (is_fast_8086(config_.model)) {
     return word ? kNarrowPortWordWaits : kNarrowPortWaits;
   }
   // The system board adds one, and the Tandy another at its higher speed to keep the slots' timing.
@@ -1158,6 +1194,43 @@ void Board::write_amstrad_port(int port, std::uint8_t value) {
   }
 }
 
+// ---- the M24's system ports ----
+
+void Board::run_m24() {
+  m24_->run_to(now_);
+  pic_.set_request(kKeyboard, m24_->keyboard_interrupt());
+}
+
+std::uint8_t Board::read_m24_port(int port) {
+  if (port == 1) {
+    return port_b_;
+  }
+  if (port == 2) {
+    const bool timer = timer_.output(2);
+    const bool sounding = timer && (port_b_ & kSpeakerData) != 0;
+    return static_cast<std::uint8_t>((m24_->coprocessor() ? 0x02 : 0) | (sounding ? 0 : 0x10) | (timer ? 0x20 : 0));
+  }
+  run_m24();
+  const std::uint8_t value = m24_->read_port(port);
+  if (port == 0) {
+    polled_ = true;
+    pic_.set_request(kKeyboard, false);
+  }
+  return value;
+}
+
+void Board::write_m24_port(int port, std::uint8_t value) {
+  run_m24();
+  if (port != 1) {
+    m24_->write_port(port, value);
+    return;
+  }
+  port_b_ = value;
+  timer_.gate(2, (value & kSpeakerGate) != 0);
+  update_speaker();
+  m24_->set_keyboard_clock((value & kKeyboardClock) != 0);
+}
+
 std::vector<std::uint8_t> Board::save_ram() const {
   if (amstrad_system_) {
     const auto kept = amstrad_system_->clock().ram();
@@ -1203,8 +1276,8 @@ std::uint8_t Board::read_parallel(int port) {
   case 1:
     return kPrinterReady;
   case 2:
-    // The PC1512 has nothing to say in the top two bits.
-    // On the PC1640 those are switches 6 and 7, for characters of other languages.
+    // The PC1512 has nothing to say in the top two bits. On the PC1640 they are switches 6 and 7, for characters of
+    // other languages.
     if (iga_) {
       return static_cast<std::uint8_t>(printer_control_ | (option_ ? 0x20 : 0));
     }
@@ -1287,6 +1360,8 @@ std::uint8_t Board::read_port(std::uint16_t port, std::int64_t time) {
     value = timer_.read(port & 3);
   } else if (port >= 0x60 && port < 0x80 && amstrad_system_) {
     value = read_amstrad_port(port & 0x1F);
+  } else if (port >= 0x60 && port < 0x80 && m24_) {
+    value = read_m24_port(port & 0x1F);
   } else if (port >= 0x60 && port < 0x80 && tandy()) {
     value = read_tandy_port(port & 0x1F);
   } else if (port >= 0xA0 && port < 0xA8 && pcjr()) {
@@ -1323,6 +1398,9 @@ std::uint8_t Board::read_port(std::uint16_t port, std::int64_t time) {
     iga_->run_to(time);
     value = iga_->read_port(port);
     update_shared_requests();
+  } else if (port >= 0x3D0 && port < 0x3E0 && m24_video_) {
+    m24_video_->run_to(time);
+    value = m24_video_->read_port(port & 15);
   } else if (port >= 0x3D0 && port < 0x3E0 && color_) {
     color_->run_to(time);
     value = color_->read_port(port & 15);
@@ -1369,6 +1447,8 @@ void Board::write_port(std::uint16_t port, std::uint8_t value, std::int64_t time
     update_speaker();
   } else if (port >= 0x60 && port < 0x80 && amstrad_system_) {
     write_amstrad_port(port & 0x1F, value);
+  } else if (port >= 0x60 && port < 0x80 && m24_) {
+    write_m24_port(port & 0x1F, value);
   } else if (port >= 0x60 && port < 0x80 && tandy()) {
     write_tandy_port(port & 0x1F, value);
   } else if (port >= 0x60 && port < 0x80) {
@@ -1426,6 +1506,9 @@ void Board::write_port(std::uint16_t port, std::uint8_t value, std::int64_t time
     iga_->write_port(port, value);
     video_event_ = iga_->next_event();
     update_shared_requests();
+  } else if (port >= 0x3D0 && port < 0x3E0 && m24_video_) {
+    m24_video_->run_to(time);
+    m24_video_->write_port(port & 15, value);
   } else if (port >= 0x3D0 && port < 0x3E0 && color_) {
     color_->run_to(time);
     color_->write_port(port & 15, value);
@@ -1459,7 +1542,9 @@ void Board::begin_frame() {
 
 void Board::end_frame(std::int64_t time) {
   now_ = time;
-  const std::int64_t end = sound_start_ + timer_ticks_ * kTimerTicks;
+  // As far as the timer has come, in whole steps of the sound's.
+  const std::int64_t steps = std::max<std::int64_t>((timer_event_ - timer_period_ - sound_start_) / kSoundTicks, 0);
+  const std::int64_t end = sound_start_ + steps * kSoundTicks;
   if (tone_) {
     run_tone(end);
   }
@@ -1469,9 +1554,8 @@ void Board::end_frame(std::int64_t time) {
   run_sound_cards();
   schedule();
   cards_.end_frame(end);
-  samples_ = synth_.end_frame(static_cast<std::uint32_t>(timer_ticks_ * kSoundPerTimer));
+  samples_ = synth_.end_frame(static_cast<std::uint32_t>(steps));
   sound_start_ = end;
-  timer_ticks_ = 0;
   cards_.begin_frame(end);
 }
 
@@ -1481,6 +1565,9 @@ Rational Board::refresh_rate() const {
   }
   if (iga_) {
     return iga_->refresh_rate();
+  }
+  if (m24_video_) {
+    return {24'000'000, 928 * 432};
   }
   return {157'500'000, 11 * 912 * 262};
 }
@@ -1516,7 +1603,6 @@ void Board::sync_state(emu::StateArchive& archive) {
     archive.sync("printer_data", printer_data_);
     archive.sync("printer_control", printer_control_);
     archive.sync("printer_request", printer_request_);
-    archive.sync("timer_ticks", timer_ticks_);
     archive.sync("speaker", speaker_);
     archive.sync("reset_requested", reset_requested_);
     dma_.sync_state(archive);
@@ -1561,6 +1647,9 @@ void Board::sync_state(emu::StateArchive& archive) {
       iga_->sync_state(archive);
       archive.sync("option", option_);
       amstrad_system_->sync_state(archive);
+    } else if (m24_) {
+      m24_video_->sync_state(archive);
+      m24_->sync_state(archive);
     } else if (color_) {
       color_->sync_state(archive);
     } else {

@@ -98,6 +98,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     if (model == "pc1512") {
       return find_bezel("ibm5153"); // the nearest there is to Amstrad's own PC-CM
     }
+    if (model == "m24") {
+      return find_bezel("ibm5153"); // a colour monitor of 400 lines, whose case is not modelled
+    }
     if (model == "pc1640") {
       // The same goes for its PC-ECD, PC-MD and PC-CD.
       const auto& display = sync.get_string("video_pc1640");

@@ -13,6 +13,8 @@
 #include "cores/ibmpc/jr_keyboard_line.h"
 #include "cores/ibmpc/jr_video.h"
 #include "cores/ibmpc/keyboard.h"
+#include "cores/ibmpc/m24_system.h"
+#include "cores/ibmpc/m24_video.h"
 #include "cores/ibmpc/mda.h"
 #include "cores/ibmpc/serial_mouse.h"
 #include "cores/ibmpc/sound_cards.h"
@@ -145,6 +147,7 @@ public:
   [[nodiscard]] std::uint32_t fields() const {
     return amstrad_video_ ? amstrad_video_->fields()
            : iga_         ? iga_->fields()
+           : m24_video_   ? m24_video_->fields()
            : jr_          ? jr_->fields()
            : monochrome_  ? monochrome_->fields()
                           : color_->fields();
@@ -152,6 +155,7 @@ public:
   [[nodiscard]] emu::VideoView video() const {
     return amstrad_video_ ? amstrad_video_->video()
            : iga_         ? iga_->video()
+           : m24_video_   ? m24_video_->video()
            : jr_          ? jr_->video()
            : monochrome_  ? monochrome_->video()
                           : color_->video();
@@ -177,6 +181,7 @@ public:
   [[nodiscard]] std::span<std::uint8_t> video_memory() {
     return amstrad_video_ ? amstrad_video_->memory()
            : iga_         ? iga_->memory()
+           : m24_video_   ? m24_video_->memory()
            : jr_          ? std::span(ram_).subspan(video_base_)
            : monochrome_  ? monochrome_->memory()
                           : color_->memory();
@@ -222,6 +227,9 @@ protected:
   [[nodiscard]] std::uint8_t read_amstrad_port(int port);
   void write_amstrad_port(int port, std::uint8_t value);
   void note_read(int port);
+  void run_m24();
+  [[nodiscard]] std::uint8_t read_m24_port(int port);
+  void write_m24_port(int port, std::uint8_t value);
   void write_tandy_port(int port, std::uint8_t value);
   void write_jr_port_b(std::uint8_t value);
   [[nodiscard]] std::uint8_t read_tandy_port(int port);
@@ -247,6 +255,7 @@ protected:
   std::int64_t now_ = 0;
   std::int64_t next_event_ = 0;
   std::int64_t timer_event_ = 0;
+  std::int64_t timer_period_ = kTimerTicks;  // not state
   std::int64_t timer_output_event_ = kNever; // a change of the timer's outputs reaches the other chips
   std::int64_t video_event_ = 0;
   std::int64_t serial_event_ = kNever;
@@ -269,6 +278,8 @@ protected:
   std::optional<JrVideo> jr_;
   std::optional<AmstradVideo> amstrad_video_;
   std::optional<Iga> iga_;
+  std::optional<M24Video> m24_video_;
+  std::optional<M24System> m24_;
   std::optional<AmstradSystem> amstrad_system_;
   JrKeyboardLine jr_keyboard_;
   std::optional<devices::Sn76489> tone_;
@@ -306,8 +317,7 @@ protected:
   bool polled_ = false;
   bool reset_requested_ = false;
 
-  std::int64_t timer_ticks_ = 0; // since the frame began, for the sound
-  std::int64_t sound_start_ = 0; // when that was
+  std::int64_t sound_start_ = 0; // when the frame's sound began
   std::int64_t tone_event_ = 0;  // the sound chip has run to here
   bool speaker_ = false;
   devices::StereoSynth synth_{8192};

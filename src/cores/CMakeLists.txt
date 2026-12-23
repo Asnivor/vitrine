@@ -953,6 +953,10 @@ add_library(vitrine_ibmpc STATIC
   ibmpc/keyboard.h
   ibmpc/keyboard_layouts.cpp
   ibmpc/keyboard_layouts.h
+  ibmpc/m24_system.cpp
+  ibmpc/m24_system.h
+  ibmpc/m24_video.cpp
+  ibmpc/m24_video.h
   ibmpc/mda.cpp
   ibmpc/mda.h
   ibmpc/parallel_port.cpp

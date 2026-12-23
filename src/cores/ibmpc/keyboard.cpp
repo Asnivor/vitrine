@@ -131,6 +131,9 @@ void Keyboard::update(const emu::InputFrame& input) {
       continue;
     }
     down_[code] = down;
+    if (kind_ == KeyboardKind::kM24) {
+      continue;
+    }
     if (reset_time_ != kNever || clock_low_since_ != kNever) {
       continue; // it isn't scanning
     }

@@ -69,6 +69,8 @@ std::vector<Part> system_roms(Model model, const emu::SettingsValues& settings) 
                                        : "ibmpc.pc1640-bios-8809-odd";
     return {{0xFC000, even, odd}, {0xC0000, "ibmpc.pc1640-iga-bios"}};
   }
+  case Model::kM24:
+    return {{0xFC000, "ibmpc.m24-bios-even", "ibmpc.m24-bios-odd"}};
   case Model::kPc1512:
     if (settings.get_string("bios_pc1512") == "1986") {
       return {{0xFC000, "ibmpc.pc1512-bios-1986-even", "ibmpc.pc1512-bios-1986-odd"}};
@@ -113,6 +115,7 @@ Model model_from(std::string_view name) {
          : name == "1000sl2" ? Model::kTandy1000Sl2
          : name == "pc1512"  ? Model::kPc1512
          : name == "pc1640"  ? Model::kPc1640
+         : name == "m24"     ? Model::kM24
          : name == "5170"    ? Model::kAt5170
          : name == "at286"   ? Model::kAt286
          : name == "at386"   ? Model::kAt386
@@ -279,6 +282,30 @@ std::span<const emu::FirmwareRequirement> firmware_files() {
        "Amstrad PC1640 Internal Graphics Adapter BIOS (40100)",
        false,
        {{"98302006ee38a17c09bd75504cc18c0649174e33", 32768, "40100.ic913"}}},
+      {"ibmpc.m24-bios-even",
+       "Olivetti M24 BIOS 1.43, even addresses",
+       false,
+       {{"13423011a9bae3f3193e8c199f98a496cab48c0f", 8192, "olivetti_m24_version_1.43_low.bin"}}},
+      {"ibmpc.m24-bios-odd",
+       "Olivetti M24 BIOS 1.43, odd addresses",
+       false,
+       {{"1066dcc849e6289b5ac6372c84a590e456d497a6", 8192, "olivetti_m24_version_1.43_high.bin"}}},
+      {"ibmpc.m24-characters",
+       "Olivetti M24 character generator (GO380 258)",
+       false,
+       {{"ea34ee527c5632d049ec11a7ae0fde9e6dee545f", 4096, "m24 graphics board go380 258 pqbq.bin"}}},
+      {"ibmpc.m24-display-prom",
+       "Olivetti M24 display timing PROM (GI 9433-0088)",
+       false,
+       {{"634c2d165d401883a955e144a0abfa2078a47013", 4096, "m24 graphics board go380 gi 9433-0088.bin"}}},
+      {"ibmpc.m24-keyboard-controller",
+       "Olivetti M24 keyboard controller (TMS7000)",
+       false,
+       {{"25b4c24e19ff91924c53557c66513ab242d926c6", 2048, "pdbd.tms2516.kbdmcu_replacement_board.10u"}}},
+      {"ibmpc.m24-keyboard",
+       "Olivetti M24 keyboard (8049)",
+       false,
+       {{"b5076d40c255e17dc93478e2254ea19aff4918b3", 2048, "m24_8049_int.bin"}}},
       {"ibmpc.5170-bios-1985-even",
        "AT BIOS of 10 June 1985, even addresses (6480090)",
        false,
@@ -329,6 +356,7 @@ RomSet load_roms(Model model, const emu::CoreCreateParams& params) {
                                  : is_tandy(model)         ? "ibmpc.tandy-characters"
                                  : model == Model::kPc1512 ? "ibmpc.pc1512-characters"
                                  : model == Model::kPc1640 ? "ibmpc.pc1640-iga-bios" // which has its own
+                                 : model == Model::kM24    ? "ibmpc.m24-characters"
                                                            : "ibmpc.characters");
   for (const Part& part : system_roms(model, params.sync_settings)) {
     std::vector<std::uint8_t> bytes = load(params, part.id);
@@ -362,6 +390,13 @@ RomSet load_roms(Model model, const emu::CoreCreateParams& params) {
     constexpr std::ptrdiff_t kCharacterSet = 0x800;
     roms.characters.erase(roms.characters.begin(), roms.characters.end() - kCharacterSet);
   }
+  if (model == Model::kM24) {
+    const std::vector<std::uint8_t> prom = load(params, "ibmpc.m24-display-prom");
+    roms.characters.insert(roms.characters.end(), prom.begin(), prom.end());
+    roms.controllers = load(params, "ibmpc.m24-keyboard-controller");
+    const std::vector<std::uint8_t> keyboard = load(params, "ibmpc.m24-keyboard");
+    roms.controllers.insert(roms.controllers.end(), keyboard.begin(), keyboard.end());
+  }
   if (is_at(model)) {
     const std::string& video = params.sync_settings.get_string(at_video_setting(model));
     if (video == "ega" || video == "vga" || video == "et4000") {
@@ -371,7 +406,7 @@ RomSet load_roms(Model model, const emu::CoreCreateParams& params) {
       }
     }
   }
-  const bool has_slots = model == Model::kPc5150 || model == Model::kXt5160 || is_amstrad(model);
+  const bool has_slots = model == Model::kPc5150 || model == Model::kXt5160 || is_fast_8086(model);
   if (has_slots && params.sync_settings.get_string("hard_disk") == "wd1002") {
     roms.images.push_back({0xC8000, load(params, "ibmpc.fixed-disk-wd")});
   }
