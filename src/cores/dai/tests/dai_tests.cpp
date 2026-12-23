@@ -141,6 +141,26 @@ TEST_CASE("DAI picture: a character comes one place late", "[dai]") {
   CHECK(line[kBorder + 18] == 0xFF000000u);
 }
 
+TEST_CASE("DAI picture: 22 characters take 23 places", "[dai]") {
+  Picture picture;
+  picture.skip_hidden_lines();
+  picture.add(0x50); // 22 characters, a line high
+  picture.add(0x40);
+  for (int place = 0; place < 23; ++place) {
+    picture.add(0x20);
+    picture.add(0x00);
+  }
+  picture.add(0x00); // then graphics
+  picture.add(0xDF);
+  picture.add(0x00);
+  picture.add(0x80);
+  Video video(picture.ram, picture.characters, 0xBFFF);
+  video.begin_field();
+  video.run_to(Video::kLines * Video::kLineClocks);
+  constexpr int kBorder = (Video::kVisibleWidth - 1056) / 2;
+  CHECK(video.pixels()[Video::kVisibleWidth + kBorder] == 0xFFFFFFFFu);
+}
+
 TEST_CASE("DAI: BASIC starts and answers the keyboard (local)", "[dai]") {
   for (const char* memory : {"48", "36", "32", "12", "8"}) {
     CAPTURE(memory);

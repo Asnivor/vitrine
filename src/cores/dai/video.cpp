@@ -94,6 +94,13 @@ void Video::begin_line() {
 }
 
 void Video::end_line() {
+  // A line of the two coarse widths takes a word more than it shows, except graphics with a word for each place: the
+  // ROM's title counts on it. As MAME's driver has it.
+  const bool coarse = ((mode_ >> 4) & 3) < 2;
+  if (coarse && ((mode_ & kCharacters) != 0 || one_word_)) {
+    static_cast<void>(fetch());
+    static_cast<void>(fetch());
+  }
   ++strip_line_;
   ++line_;
   column_ = 0;
