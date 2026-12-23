@@ -36,7 +36,9 @@ std::optional<Layout> from_boot_sector(const Source& source) {
   const auto b = source.bytes(0, 512);
   Layout l;
   l.sector = le16(b, 11);
-  const std::uint32_t per_cluster = b[13], reserved = le16(b, 14), fats = b[16];
+  const std::uint32_t per_cluster = b[13], fats = b[16];
+  // TOS takes a floppy's FAT to follow its boot sector whatever this says, and many ST disks say 0
+  const std::uint32_t reserved = std::max<std::uint32_t>(le16(b, 14), 1);
   l.root_entries = le16(b, 17);
   std::uint64_t total = le16(b, 19), fat_sectors = le16(b, 22);
   if (total == 0) {
@@ -47,8 +49,8 @@ std::optional<Layout> from_boot_sector(const Source& source) {
     l.root_cluster = le32(b, 44);
   }
   const auto power = [](std::uint32_t x) { return x != 0 && (x & (x - 1)) == 0; };
-  if (!power(l.sector) || l.sector < 128 || l.sector > 4096 || !power(per_cluster) || reserved == 0 || fats == 0 ||
-      fats > 4 || fat_sectors == 0 || total == 0 || (l.root_entries == 0 && l.root_cluster < 2)) {
+  if (!power(l.sector) || l.sector < 128 || l.sector > 16384 || !power(per_cluster) || fats == 0 || fats > 4 ||
+      fat_sectors == 0 || total == 0 || (l.root_entries == 0 && l.root_cluster < 2)) {
     return std::nullopt;
   }
   l.cluster = per_cluster * l.sector;
@@ -63,6 +65,12 @@ std::optional<Layout> from_boot_sector(const Source& source) {
   }
   const std::uint64_t clusters = (whole - l.data) / l.cluster;
   l.bits = l.root_entries == 0 ? 32 : clusters < 4085 ? 12 : 16;
+  // An Atari ST's partition has 16 bits however small it is: it shows in the first two entries and the table's length.
+  if (const auto start = source.bytes(l.fat, 4);
+      l.bits == 12 && source.size() > 4'000'000 && start[1] == 0xFF && start[2] == 0xFF && start[3] == 0xFF &&
+      (clusters + 2) * 2 <= l.fat_bytes && l.fat_bytes > (clusters + 2) * 3 / 2 + 2 * l.sector) {
+    l.bits = 16;
+  }
   if (clusters > 0x0FFFFFF0 || (clusters + 2) * static_cast<std::uint64_t>(l.bits) / 8 > l.fat_bytes + l.sector) {
     return std::nullopt;
   }
@@ -155,6 +163,9 @@ std::string short_name(std::span<const std::uint8_t> e) {
     std::string s;
     for (std::size_t i = from; i < from + count; ++i) {
       std::uint8_t c = i == 0 && e[0] == 0x05 ? 0xE5 : e[i];
+      if (c == 0) {
+        break; // filled up with zeros
+      }
       if (lower && c >= 'A' && c <= 'Z') {
         c = static_cast<std::uint8_t>(c + 32);
       }
@@ -214,10 +225,12 @@ public:
   [[nodiscard]] bool plausible() const {
     const auto fat = source_->bytes(l_.fat, 4);
     // the first byte is the media's, F0 or F8 to FF, and the rest of the two entries is ones; the ST's own formatter
-    // leaves them 0, and FTL's games all but the first
+    // leaves them 0, and FTL's games all but the first. TOS never looks: some games' disks have F7 or a cluster's
+    // number
     const bool begins = (fat[0] >= 0xF8 || fat[0] == 0xF0) && fat[1] == 0xFF;
+    const bool odd = fat[1] == 0xFF && fat[2] == 0xFF;
     const bool zero = (fat[0] == 0 || fat[0] == 0xFF) && fat[1] == 0 && fat[2] == 0;
-    if (!begins && !zero) {
+    if (!begins && !zero && !odd) {
       return false;
     }
     int entries = 0, wrong = 0;
@@ -229,7 +242,9 @@ public:
         continue;
       }
       ++entries;
-      const bool letters = std::ranges::all_of(e.first(11), [](std::uint8_t c) { return c >= 0x20 || c == 0x05; });
+      // (a name may be filled up with zeros instead of spaces)
+      const bool letters =
+          std::ranges::all_of(e.first(11), [](std::uint8_t c) { return c >= 0x20 || c == 0x05 || c == 0; });
       const auto first = first_cluster(e);
       if (!letters || (e[11] & 0xC0) != 0 || first == 1 || first >= l_.clusters + 2) {
         ++wrong;
@@ -515,7 +530,8 @@ private:
       }
       // the same start and size, and the same name, long or short
       const bool own = (e[11] & 0x08) == 0 && e[0] != '.' && first_cluster(e) == file.where &&
-                       (file.folder || le32(e, 28) == file.size) && (first_long || (l_.human ? human_name(e) : short_name(e)) == file.name);
+                       (file.folder || le32(e, 28) == file.size) &&
+                       (first_long || (l_.human ? human_name(e) : short_name(e)) == file.name);
       if (own) {
         slot.own = i;
         slot.first_long = first_long.value_or(i);

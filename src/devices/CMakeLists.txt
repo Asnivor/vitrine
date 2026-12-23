@@ -46,6 +46,8 @@ add_library(vitrine_devices STATIC
   io/hd63450/hd63450.cpp
   storage/scsi/controllers/mb89352/mb89352.cpp
   storage/scsi/controllers/mb89352/mb89352.h
+  storage/harddisk/image/hard_disk_image.cpp
+  storage/harddisk/image/hard_disk_image.h
   storage/scsi/disk/scsi_disk.cpp
   storage/scsi/disk/scsi_disk.h
   io/hd63450/hd63450.h

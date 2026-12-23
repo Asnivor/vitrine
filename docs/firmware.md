@@ -1188,6 +1188,24 @@ file can also be chosen by hand for any id.
 | `atarist.tos100fr.bin` | tos100fr.bin | optional | no | `tos100fr.bin`, 196608, `ecb00a2e351a6205089a281b4ce6e08959953704`, ideal |
 | `atarist.tos104nl.bin` | tos104nl.bin | optional | no | `tos104nl.bin`, 196608, `6de7c96b2d2e5c68778f4bce3eaf85a4e121f166`, ideal |
 | `atarist.tos100uk.bin` | tos100uk.bin | optional | no | `tos100uk.bin`, 196608, `9a6e4c88533a9eaa4d55cdc040e47443e0226eb2`, ideal |
+| `atarist.etos192us.img` | etos192us.img | optional | yes | `etos192us.img`, 196608, `c03ae6379c88b31303dd6ebe63087054f716cba0`, ideal |
+| `atarist.etos256us.img` | etos256us.img | optional | yes | `etos256us.img`, 262144, `2e0a0160d14e5340913b330aa7fe817adcf62365`, ideal |
+| `atarist.etos192uk.img` | etos192uk.img | optional | yes | `etos192uk.img`, 196608, `904ea9dc09ff8286f6e0272c12255dfe85beb17a`, ideal |
+| `atarist.etos256uk.img` | etos256uk.img | optional | yes | `etos256uk.img`, 262144, `b9dba5346cdd237fe4ba8d89d04bc4d82e4eec72`, ideal |
+| `atarist.etos192de.img` | etos192de.img | optional | yes | `etos192de.img`, 196608, `8bd958c6e90b6735694491eba402d15110e5273e`, ideal |
+| `atarist.etos256de.img` | etos256de.img | optional | yes | `etos256de.img`, 262144, `d513f9fe9e0012023f6721cf41218b092d8fa67d`, ideal |
+| `atarist.etos192fr.img` | etos192fr.img | optional | yes | `etos192fr.img`, 196608, `c4241b0e55c02e9171d407615b6e1d5bd76cdcb4`, ideal |
+| `atarist.etos256fr.img` | etos256fr.img | optional | yes | `etos256fr.img`, 262144, `cb1d3b98074c7edbf0fb0c86be9813ff3caa5ab6`, ideal |
+| `atarist.etos192se.img` | etos192se.img | optional | yes | `etos192se.img`, 196608, `13f32055ff5afaa73b8cec1add8a2b010733ac6c`, ideal |
+| `atarist.etos256se.img` | etos256se.img | optional | yes | `etos256se.img`, 262144, `2564c15eda04d022df46117031c511b5f95aad26`, ideal |
+| `atarist.etos192sg.img` | etos192sg.img | optional | yes | `etos192sg.img`, 196608, `bb9d0bf384cc8688534d05e17172da42a0eec9ab`, ideal |
+| `atarist.etos256sg.img` | etos256sg.img | optional | yes | `etos256sg.img`, 262144, `582e68bf488a13085bbdea486b105a46689f447e`, ideal |
+| `atarist.etos192es.img` | etos192es.img | optional | yes | `etos192es.img`, 196608, `7baea8bec86732a273f52e5a12608fb968df97db`, ideal |
+| `atarist.etos256es.img` | etos256es.img | optional | yes | `etos256es.img`, 262144, `d6598355a67c53151835c754f3535a855e2f3248`, ideal |
+| `atarist.etos192nl.img` | etos192nl.img | optional | yes | `etos192nl.img`, 196608, `4a6e7a317af741a0d660faeccbd07b86d42c6f66`, ideal |
+| `atarist.etos256nl.img` | etos256nl.img | optional | yes | `etos256nl.img`, 262144, `404fb67e66b74028e13891b58d1bfe287e500b41`, ideal |
+| `atarist.etos192it.img` | etos192it.img | optional | yes | `etos192it.img`, 196608, `12baec95912dc949d8d5f2093c69d8592f40f008`, ideal |
+| `atarist.etos256it.img` | etos256it.img | optional | yes | `etos256it.img`, 262144, `7f73d4f984735175ecdbe0c67cb20c3c88bb615c`, ideal |
 
 ## Sharp X68000 (`x68000`)
 

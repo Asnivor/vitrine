@@ -16,8 +16,8 @@ See the [progress log](atarist-progress.md) for the individual checks.
 | `520ste` | 512 KB | 1.62 or 1.06 | blitter, scrolling, extended palette, DMA sound |
 | `1040ste` | 1 MB | same | same |
 
-The Mega STE, its cache and TOS 2.06 are omitted. ACSI hard disks and host
-folder mapping are outstanding. TT, Falcon, ST Book and STacy are outside the scope.
+The Mega STE, its cache and TOS 2.06 are omitted, as is a host
+folder as a drive. TT, Falcon, ST Book and STacy are outside the scope.
 
 ## Running the machine
 
@@ -39,6 +39,27 @@ STX, IPF, SCP and HFE are read-only. Pasti v3 uses the recorded sector positions
 track lengths, CRC status and individual fuzzy bits. The WD1772 follows recorded
 sector durations and revision 2 timing blocks of 16 bytes. Revision 0 variable
 rates and overlapping fields need more work.
+
+### Hard disks and EmuTOS
+
+The hard disk port (ACSI) takes two disks, in media slots 2 and 3, as raw images (`.hd`, `.ahd`, `.img`). `acsi.cpp` is the
+port: the command's bytes, each answered on GPIP5, the DMA in bursts of sixteen bytes, the status byte, and ICD's prefix for
+long commands. Behind it are the shared SCSI disk and hard disk image. A command takes 8 ms to its first block and the data
+comes at 1 MB a second, faster than a Megafile's disk.
+
+TOS has no hard disk driver of its own: it loads one from the disk. So:
+
+- an image with a driver on it (AHDI, HDDRIVER, ICD's) starts as it would on the machine;
+- **EmuTOS** (the TOS setting, "EmuTOS 1.4 (free)", shipped in `firmware/atarist/`) has a driver built in and reads any image
+  with Atari's or a PC's partitions;
+- Atari's TOS with an image that has no driver sees no drive C. Vitrine has none to offer.
+
+On 23 December 2026 EmuTOS showed drive C on the 1040 STFM and the 1040 STE, and Llamatron and Stunt Car Racer, copied from
+their floppies into drive C's AUTO folder with `vitrine-cli media`, started from it.
+
+The media tool makes such disks ("Atari ST hard disk", 5 to 1024 MB) and puts files on them.
+
+**Memory** is as the model was sold, or an upgrade to 1, 2 or 4 MB.
 
 ## Hardware and timing
 
@@ -157,8 +178,9 @@ SM124 bezels approximate the monitors' cases with existing panel shapes.
 
 ## Open items
 
-- **The Mega STE** (TOS 2.06, 8/16 MHz with its cache) and **ACSI hard disks** (with a host-folder GEMDOS drive):
-  not built.
+- **The Mega STE** (TOS 2.06, 8/16 MHz with its cache): not built.
+- **Hard disks:** no driver of ours for Atari's TOS, and no host folder as a drive.
+- **The keyboard's ROM** is all that keeps the ST from running with only free firmware.
 - **Demos:** Syntax Terror stays black; full overscan and Spectrum 512 pictures are unverified.
 - **Protections:** Dungeon Master's later checks and other STX originals past their titles are unverified;
   Pasti revision 0 variable rates and overlapping fields need more work.

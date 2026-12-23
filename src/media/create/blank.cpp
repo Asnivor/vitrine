@@ -47,6 +47,8 @@ constexpr auto kBlanks = std::to_array<Blank>({
     {"cdt", "cdt", "Amstrad CPC tape", "CDT"},
     {"uef", "uef", "BBC Micro or Electron tape", "UEF"},
     {"c64-tape", "tap", "Commodore 64 tape", "TAP"},
+    {"st-hard-disk", "hd", "Atari ST hard disk", "partitioned and formatted; Atari's TOS needs a driver put on it",
+     true, true},
     {"hard-disk", "img", "Hard disk", "raw and not partitioned: the machine's own tools do that", false, true},
 });
 
@@ -290,6 +292,59 @@ Bytes fat(const Fat& f, const BlankOptions& o) {
   return d;
 }
 
+// An ST's hard disk: Atari's root sector, and partitions of up to 256 MB, which TOS 1.04 can use. TOS wants two sectors
+// to a cluster and counts at most 32,766 clusters, so a large partition has large sectors.
+Bytes atari_hard_disk(const BlankOptions& o) {
+  constexpr std::uint32_t kBlock = 512;
+  constexpr std::uint32_t kLargest = (256u << 20) / kBlock;
+  constexpr std::uint32_t kSmallest = 9216; // fewer blocks would be fewer clusters than sixteen bits are for
+  if (o.megabytes < 5 || o.megabytes > 1024) {
+    throw std::runtime_error("an Atari ST hard disk can be 5 to 1024 MB");
+  }
+  const std::uint32_t blocks = o.megabytes << 11;
+  Bytes d(std::size_t{blocks} * kBlock);
+  be32(d, 0x1C2, blocks);
+  std::uint32_t at = 2;
+  for (std::size_t entry = 0x1C6; entry < 0x1F6 && blocks - at >= kSmallest; entry += 12) {
+    const auto size = std::min(blocks - at, kLargest - 2);
+    d[entry] = entry == 0x1C6 ? 0x81 : 0x01; // there, and the first one starts the machine
+    text(d, entry + 1, size < 0x8000 ? "GEM" : "BGM", 3, ' ');
+    be32(d, entry + 4, at);
+    be32(d, entry + 8, size);
+    std::uint32_t sector = kBlock;
+    while (size / (sector / kBlock) / 2 > 32766) {
+      sector *= 2;
+    }
+    const auto sectors = size / (sector / kBlock);
+    const auto table = (sectors / 2 + 2) * 2 / sector + 1;
+    const auto boot = std::size_t{at} * kBlock;
+    const auto serial = o.serial + static_cast<std::uint32_t>(entry);
+    for (std::size_t i = 0; i < 3; ++i) {
+      d[boot + 8 + i] = static_cast<std::uint8_t>(serial >> (8 * i));
+    }
+    le16(d, boot + 11, sector);
+    d[boot + 13] = 2;
+    le16(d, boot + 14, 1);
+    d[boot + 16] = 2;
+    le16(d, boot + 17, 512);
+    le16(d, boot + 19, sectors);
+    d[boot + 21] = 0xF8;
+    le16(d, boot + 22, table);
+    for (std::uint32_t copy = 0; copy < 2; ++copy) {
+      const auto fat = boot + std::size_t{1 + copy * table} * sector;
+      d[fat] = 0xF8;
+      std::fill_n(d.begin() + static_cast<std::ptrdiff_t>(fat) + 1, 3, std::uint8_t{0xFF});
+    }
+    if (const auto label = plain(o.label, 11); !label.empty() && entry == 0x1C6) {
+      const auto place = boot + std::size_t{1 + 2 * table} * sector;
+      text(d, place, label, 11, ' ');
+      d[place + 11] = 0x08;
+    }
+    at += size;
+  }
+  return d;
+}
+
 // ---- the Spectrum's, the CPC's, the SAM's, the BBC's ----
 
 Bytes trdos(const BlankOptions& o) {
@@ -456,6 +511,9 @@ std::vector<std::uint8_t> make_blank(const Blank& blank, const BlankOptions& o) 
   }
   if (id == "c64-tape") {
     return bytes("C64-TAPE-RAW\x01\0\0\0\0\0\0\0"sv);
+  }
+  if (id == "st-hard-disk") {
+    return atari_hard_disk(o);
   }
   if (id == "hard-disk") {
     if (o.megabytes < 1 || o.megabytes > 2048) {

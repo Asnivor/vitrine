@@ -37,5 +37,5 @@ add_library(vitrine_media STATIC
   volume/source.cpp
   volume/source.h)
 add_library(vitrine::media ALIAS vitrine_media)
-target_link_libraries(vitrine_media PUBLIC vitrine::common PRIVATE vitrine::devices)
+target_link_libraries(vitrine_media PUBLIC vitrine::common PRIVATE vitrine::devices xdms)
 vitrine_target_defaults(vitrine_media)

@@ -40,6 +40,10 @@ template <bool (*Is)(Data), int Sure = kSize> int whole(Data d, std::uint64_t si
 template <std::uint64_t... Sizes> int sized(Data /*d*/, std::uint64_t size) {
   return ((size == Sizes) || ...) ? kSize : kNo;
 }
+std::uint32_t be32(Data d, std::size_t at) {
+  return std::uint32_t{d[at]} << 24 | std::uint32_t{d[at + 1]} << 16 | std::uint32_t{d[at + 2]} << 8 | d[at + 3];
+}
+
 bool starts(Data d, std::string_view text, std::size_t at = 0) {
   return d.size() >= at + text.size() && std::equal(text.begin(), text.end(), d.begin() + static_cast<std::ptrdiff_t>(at),
                                                     [](char a, std::uint8_t b) { return static_cast<std::uint8_t>(a) == b; });
@@ -153,6 +157,23 @@ const auto kFormats = std::to_array<Format>({
                used += d[p + 4] != 0 ? 1 : 0;
              }
              return used > 0 ? kContents : kNo; }, "it has a PC partition table"},
+    Format{"ahdi", "hard disk (Atari ST partitions)", Kind::HardDisk, "hd ahd img hda raw", "atarist",
+           [](Data d, std::uint64_t size) {
+             // each of the four is off, or has one of Atari's names and lies on the disk
+             int used = 0;
+             for (std::size_t p = 0x1C6; d.size() >= 512 && size >= 2'000'000 && p < 0x1F6; p += 12) {
+               if ((d[p] & 1) == 0) {
+                 continue;
+               }
+               const std::string_view name(reinterpret_cast<const char*>(d.data()) + p + 1, 3);
+               const auto start = std::uint64_t{be32(d, p + 4)} * 512;
+               if (name != "GEM" && name != "BGM" && name != "XGM" && name != "RAW" && name != "LNX" && name != "SWP" &&
+                   name != "MIX" && name != "UNX" && name != "F32") {
+                 return kNo;
+               }
+               used += start != 0 && start < size ? 1 : 0;
+             }
+             return used > 0 ? kContents : kNo; }, "it has an Atari partition table"},
     Format{"hdf", "hard disk", Kind::HardDisk, "hdf hda hdd img", "", nullptr, ""},
     Format{"rshdf", "RS-IDE hard disk", Kind::HardDisk, "hdf", "", [](Data d, std::uint64_t) {
              return starts(d, "RS-IDE") ? kSignature : kNo; }, kHeader},

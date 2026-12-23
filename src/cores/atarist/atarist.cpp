@@ -5,8 +5,8 @@
 
 #include "Moira.h"
 #include "cores/atarist/blitter.h"
+#include "cores/atarist/disks.h"
 #include "cores/atarist/dma_sound.h"
-#include "cores/atarist/floppy.h"
 #include "cores/atarist/ikbd.h"
 #include "devices/io/mc6850/mc6850.h"
 #include "devices/io/mc68901/mc68901.h"
@@ -109,7 +109,33 @@ constexpr Dump kDumps[] = {
     {"100", "fr", "ecb00a2e351a6205089a281b4ce6e08959953704", "tos100fr.bin"},
     {"104", "nl", "6de7c96b2d2e5c68778f4bce3eaf85a4e121f166", "tos104nl.bin"},
     {"100", "uk", "9a6e4c88533a9eaa4d55cdc040e47443e0226eb2", "tos100uk.bin"},
+    // EmuTOS 1.4, free and with Vitrine: 192K for the ST, 256K for the STE
+    {"emutos", "us", "c03ae6379c88b31303dd6ebe63087054f716cba0", "etos192us.img"},
+    {"emutos", "us", "2e0a0160d14e5340913b330aa7fe817adcf62365", "etos256us.img"},
+    {"emutos", "uk", "904ea9dc09ff8286f6e0272c12255dfe85beb17a", "etos192uk.img"},
+    {"emutos", "uk", "b9dba5346cdd237fe4ba8d89d04bc4d82e4eec72", "etos256uk.img"},
+    {"emutos", "de", "8bd958c6e90b6735694491eba402d15110e5273e", "etos192de.img"},
+    {"emutos", "de", "d513f9fe9e0012023f6721cf41218b092d8fa67d", "etos256de.img"},
+    {"emutos", "fr", "c4241b0e55c02e9171d407615b6e1d5bd76cdcb4", "etos192fr.img"},
+    {"emutos", "fr", "cb1d3b98074c7edbf0fb0c86be9813ff3caa5ab6", "etos256fr.img"},
+    {"emutos", "se", "13f32055ff5afaa73b8cec1add8a2b010733ac6c", "etos192se.img"},
+    {"emutos", "se", "2564c15eda04d022df46117031c511b5f95aad26", "etos256se.img"},
+    {"emutos", "sg", "bb9d0bf384cc8688534d05e17172da42a0eec9ab", "etos192sg.img"},
+    {"emutos", "sg", "582e68bf488a13085bbdea486b105a46689f447e", "etos256sg.img"},
+    {"emutos", "es", "7baea8bec86732a273f52e5a12608fb968df97db", "etos192es.img"},
+    {"emutos", "es", "d6598355a67c53151835c754f3535a855e2f3248", "etos256es.img"},
+    {"emutos", "nl", "4a6e7a317af741a0d660faeccbd07b86d42c6f66", "etos192nl.img"},
+    {"emutos", "nl", "404fb67e66b74028e13891b58d1bfe287e500b41", "etos256nl.img"},
+    {"emutos", "it", "12baec95912dc949d8d5f2093c69d8592f40f008", "etos192it.img"},
+    {"emutos", "it", "7f73d4f984735175ecdbe0c67cb20c3c88bb615c", "etos256it.img"},
 };
+
+// The STE's ROMs are 256K at E00000.
+std::uint32_t rom_size(const Dump& dump) {
+  const bool large =
+      dump.version == "emutos" ? std::string_view(dump.file).starts_with("etos256") : dump.version >= "106";
+  return large ? kSteRomSize : kRomSize;
+}
 
 class Machine;
 class Processor final : public Moira {
@@ -143,9 +169,9 @@ struct CpuArchive {
 // The Atari ST motherboard: the 520 and 1040 STFM, the Mega ST and the 520 and 1040 STE. The 68000 is Moira (built
 // privately with precise timing and bus and address errors); the GLUE's beam counters, the MMU's DRAM mapping and the
 // Shifter's video are modelled here, with the MC68901 MFP, the YM2149, the two MC6850 ACIAs, the DMA chip and WD1772
-// (floppy.h), the keyboard's HD6301 (ikbd.h), the blitter (blitter.h) and the STE's DMA sound (dma_sound.h) beside
-// them. Written from Hatari 2.6.1 (video.c, stMemory.c, mfp.c: timing facts, cited where used), MAME's atarist.cpp (the
-// wiring) and Atari's hardware documents.
+// (disks.h, with the hard disk port in acsi.h), the keyboard's HD6301 (ikbd.h), the blitter (blitter.h) and the STE's
+// DMA sound (dma_sound.h) beside them. Written from Hatari 2.6.1 (video.c, stMemory.c, mfp.c: timing facts, cited where
+// used), MAME's atarist.cpp (the wiring) and Atari's hardware documents.
 //
 // Time is the CPU clock (8.0107 MHz PAL). Moira calls advance() at each bus boundary; the GLUE counters, the video
 // fetch and the fractional MFP clock move with it, so a raster effect lands on the cycle the program wrote it. The
@@ -161,15 +187,13 @@ public:
       : frequency_(params.sync_settings.get_string("standard") == "pal" ? kPalClock : kNtscClock),
         mono_(params.sync_settings.get_string("monitor") == "mono"),
         mega_(params.sync_settings.get_string("model") == "megast"),
-        ste_(params.sync_settings.get_string("model").ends_with("ste")),
-        ram_(mega_ ? std::stoi(params.sync_settings.get_string("ram")) * 1024 * 1024
-             : params.sync_settings.get_string("model").starts_with("520") ? kBankSize
-                                                                           : 2 * kBankSize),
+        ste_(params.sync_settings.get_string("model").ends_with("ste")), ram_(fitted_ram(params.sync_settings)),
         keyboard_(controller_, params) {
     const auto version = params.sync_settings.get_string(ste_ ? "ste_rom" : "rom");
     const auto language = params.sync_settings.get_string("language");
     for (const auto& dump : kDumps) {
-      if (dump.version == version && dump.language == language && params.firmware) {
+      if (dump.version == version && dump.language == language && rom_size(dump) == (ste_ ? kSteRomSize : kRomSize) &&
+          params.firmware) {
         if (auto bytes = params.firmware(std::string("atarist.") + dump.file)) {
           rom_ = std::move(*bytes);
         }
@@ -192,6 +216,15 @@ public:
     psg_.set_variant(devices::Ay3891x::Variant::YM2149);
     psg_.init_variable(frequency_ / 4, frequency_);
     restart();
+  }
+
+  static std::size_t fitted_ram(const SettingsValues& sync) {
+    const auto& ram = sync.get_string("ram");
+    if (ram != "sold") {
+      return ram == "512" ? kBankSize : std::stoul(ram) * 2 * kBankSize;
+    }
+    const auto& model = sync.get_string("model");
+    return model == "megast" ? 4 * kBankSize : model.starts_with("520") ? kBankSize : 2 * kBankSize;
   }
 
   void restart() {
@@ -767,7 +800,7 @@ public:
   void put_settings(const SettingsValues&) override {}
 
   void sync_state(StateArchive& archive) override {
-    archive.section("AtariST", 1, [&] {
+    archive.section("AtariST", 2, [&] {
       CpuArchive adapter{archive};
       cpu_.serialize(adapter);
       archive.sync("Frame", counters_.frame);
@@ -939,7 +972,7 @@ private:
   Blitter blitter_;
   DmaSound dma_sound_{frequency_};
   devices::Mc6850 acia_[2];
-  Floppy fdc_{frequency_};
+  Disks fdc_{frequency_};
   devices::Ay3891x psg_;
   devices::StereoSynth synth_;
   AudioView audio_{};
@@ -1019,7 +1052,8 @@ public:
                                 "Atari ST",
                                 "Vitrine contributors",
                                 "The 520 and 1040 STFM, Mega ST, 520 STE and 1040 STE with TOS and GEM.",
-                                "Atari", 1985};
+                                "Atari",
+                                1985};
     return kInfo;
   }
   [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
@@ -1042,14 +1076,15 @@ public:
                        {"megast", "Mega ST"},
                        {"520ste", "520 STE (512 KB)"},
                        {"1040ste", "1040 STE (1 MB)"}});
+      schema.add_enum("ram", "Memory", "The RAM fitted: as the model was sold, or an upgrade.", "sold",
+                      {{"sold", "As sold"}, {"512", "512 KB"}, {"1", "1 MB"}, {"2", "2 MB"}, {"4", "4 MB"}});
       schema
-          .add_enum("ram", "Memory", "Choose the RAM fitted to the Mega ST.", "2",
-                    {{"1", "1 MB"}, {"2", "2 MB"}, {"4", "4 MB"}})
-          .for_models({"megast"});
-      schema
-          .add_enum("rom", "TOS", "Choose the system ROM.", "104", {{"104", "1.04"}, {"102", "1.02"}, {"100", "1.00"}})
+          .add_enum("rom", "TOS", "Choose the system ROM.", "104",
+                    {{"104", "1.04"}, {"102", "1.02"}, {"100", "1.00"}, {"emutos", "EmuTOS 1.4 (free)"}})
           .for_models({"520stfm", "1040stfm", "megast"});
-      schema.add_enum("ste_rom", "STE TOS", "Choose the system ROM.", "162", {{"162", "1.62"}, {"106", "1.06"}})
+      schema
+          .add_enum("ste_rom", "STE TOS", "Choose the system ROM.", "162",
+                    {{"162", "1.62"}, {"106", "1.06"}, {"emutos", "EmuTOS 1.4 (free)"}})
           .for_models({"520ste", "1040ste"});
       schema.add_enum("language", "Language", "Choose a regional TOS image.", "us",
                       {{"us", "English (US)"},
@@ -1083,11 +1118,10 @@ public:
                        true,
                        {{"1102f20d38f333234041c13687d82528b7cde2e1", 4096, "keyboard.u1"}}});
       for (const auto& dump : kDumps) {
-        const auto size = dump.version >= "106" ? kSteRomSize : kRomSize;
         files.push_back({std::string("atarist.") + dump.file,
                          dump.file,
                          dump.version == "104" && dump.language == "us",
-                         {{dump.hash, size, dump.file}}});
+                         {{dump.hash, rom_size(dump), dump.file}}});
       }
       return files;
     }();

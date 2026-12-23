@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "cores/atarist/acsi.h"
 #include "devices/storage/floppy/controllers/wd1772/wd1772.h"
 #include "devices/storage/floppy/formats/atarist/st.h"
 #include "emu/media_queue.h"
@@ -10,19 +11,21 @@
 
 namespace vitrine::cores::atarist {
 
-// ST floppy subsystem. The PSG selects a drive and side. The DMA chip
-// services WD1772 byte requests on the motherboard's 8 MHz clock.
-class Floppy final : public emu::MediaBay, public emu::DriveActivity, public emu::DriveLight {
+// The ST's disks: the DMA chip, with the WD1772 and its two floppy drives (the PSG selects a drive and side) and the
+// hard disk port behind it, on the motherboard's 8 MHz clock.
+class Disks final : public emu::MediaBay, public emu::DriveActivity, public emu::DriveLight {
 public:
-  explicit Floppy(int frequency);
+  static constexpr std::size_t kFloppyDrives = 2;
+
+  explicit Disks(int frequency);
   void reset();
   void advance(int cycles, std::span<std::uint8_t> ram);
   void select_lines(std::uint8_t value);
   std::uint8_t access(unsigned offset, bool write, std::uint8_t value);
-  bool intrq() const { return controller_.intrq(); }
+  bool intrq() const { return controller_.intrq() || acsi_.irq(); }
   void sync_state(emu::StateArchive& archive);
 
-  bool light_on() const override { return units_[0].motor_on || units_[1].motor_on; }
+  bool light_on() const override { return units_[0].motor_on || units_[1].motor_on || acsi_.busy(); }
   std::string light_label() const override { return "Disk"; }
   std::span<const emu::MediaSlot> slots() const override;
   std::size_t add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) override;
@@ -37,11 +40,13 @@ public:
 
 private:
   using Disc = std::shared_ptr<devices::StImage>;
-  std::array<emu::MediaQueue<Disc>, 2> queues_;
+  std::array<emu::MediaQueue<Disc>, kFloppyDrives> queues_;
+  std::array<emu::MediaQueue<std::shared_ptr<devices::HardDiskImage>>, Acsi::kDisks> hard_disks_;
   devices::FloppyDrive units_[2]{devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy35),
                                  devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy35)};
   devices::Wd1772 controller_;
-  unsigned address_ = 0;
+  Acsi acsi_;
+  std::uint32_t address_ = 0;
   unsigned remaining_ = 0;
   std::uint8_t mode_ = 0;
   bool writing_ = false;

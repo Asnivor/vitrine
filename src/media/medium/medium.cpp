@@ -19,15 +19,49 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdlib>
 #include <format>
+#include <memory>
+#include <mutex>
 #include <set>
 #include <stdexcept>
+
+// xDMS's one function, as vAmiga has it (src/cores/amiga/vamiga/rvlib/ThirdParty/xdms/pfile.c).
+extern "C" unsigned short extractDMS(const unsigned char* in, std::size_t in_size, unsigned char** out,
+                                     std::size_t* out_size, int verbose);
 
 namespace vitrine::media {
 namespace {
 
 bool is_one_of(std::string_view id, std::initializer_list<std::string_view> ids) {
   return std::ranges::find(ids, id) != ids.end();
+}
+
+// An Amiga disk out of its DMS archive; one that stops early gives the tracks before that, and `problem` says so.
+std::vector<std::uint8_t> unpack_dms(std::span<const std::uint8_t> packed, std::string& problem) {
+  static std::mutex mutex; // it works in globals
+  const std::scoped_lock lock(mutex);
+  unsigned char* bytes = nullptr;
+  std::size_t size = 0;
+  const int error = extractDMS(packed.data(), packed.size(), &bytes, &size, 0);
+  const std::unique_ptr<unsigned char, decltype(&std::free)> owner(bytes, &std::free);
+  constexpr int kPassword = 16, kFiles = 18;
+  constexpr std::size_t kDisk = 901120;
+  if (error == kPassword) {
+    throw std::runtime_error("this DMS needs a password");
+  }
+  if (error == kFiles) {
+    throw std::runtime_error("this DMS holds files, not a disk");
+  }
+  if (size == 0) {
+    throw std::runtime_error("this DMS is damaged");
+  }
+  std::vector<std::uint8_t> disk(bytes, bytes + size);
+  if (error != 0) {
+    problem = std::format("this DMS is damaged or cut short: only its first {} KB came out", size / 1024);
+    disk.resize(std::max(size, kDisk));
+  }
+  return disk;
 }
 
 // A CD's data sectors, each at its own address; silence reads as unreadable.
@@ -136,6 +170,52 @@ void mac_partitions(const std::shared_ptr<const Source>& disk, std::vector<Volum
     }
     if (v.type != "Apple_partition_map" && v.type != "Apple_Free" && v.size != 0) {
       out.push_back(std::move(v));
+    }
+  }
+}
+
+// Volumes from an Atari ST's root sector, and those in its extended partitions (XGM), each table of which has one and
+// the place of the next.
+void atari_partitions(const std::shared_ptr<const Source>& disk, std::vector<Volume>& out) {
+  struct Entry {
+    bool there;
+    std::string type;
+    std::uint64_t start, size;
+  };
+  const auto entry = [](std::span<const std::uint8_t> t, std::size_t n) {
+    const auto p = 0x1C6 + n * 12;
+    return Entry{
+        (t[p] & 1) != 0,
+        std::string(t.begin() + static_cast<std::ptrdiff_t>(p) + 1, t.begin() + static_cast<std::ptrdiff_t>(p) + 4),
+        be32(t, p + 4), be32(t, p + 8)};
+  };
+  const auto add = [&](const Entry& e, std::uint64_t base) {
+    const auto at = (base + e.start) * 512;
+    if (e.start == 0 || e.size == 0 || at >= disk->size()) {
+      return;
+    }
+    Volume v;
+    v.name =
+        std::string(1, static_cast<char>('C' + std::min<std::size_t>(out.size(), 'Z' - 'C'))); // the drive TOS makes it
+    v.type = e.type;
+    v.offset = at;
+    v.size = std::min(e.size * 512, disk->size() - at);
+    out.push_back(std::move(v));
+  };
+  const auto root = disk->bytes(0, 512);
+  for (std::size_t n = 0; n < 4; ++n) {
+    const auto e = entry(root, n);
+    if (e.there && e.type != "XGM") {
+      add(e, 0);
+    }
+    std::uint64_t at = e.there && e.type == "XGM" ? e.start : 0;
+    for (int i = 0; at != 0 && at * 512 < disk->size() && i < 64; ++i) {
+      const auto table = disk->bytes(at * 512, 512);
+      const auto here = entry(table, 0), next = entry(table, 1);
+      if (here.there) {
+        add(here, at);
+      }
+      at = next.there && next.type == "XGM" ? e.start + next.start : 0;
     }
   }
 }
@@ -368,6 +448,14 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
     } else if (f->id == "2mg") {
       const auto h = whole->bytes(0, 64);
       m.sectors = std::make_shared<PartSource>(whole, le32(h, 24), le32(h, 28));
+    } else if (f->id == "dms" && data != nullptr) {
+      m.sectors = std::make_shared<MemorySource>(unpack_dms(*data, m.problem));
+    } else if (f->id == "adz" && data != nullptr) {
+      auto disk = gunzip(*data);
+      if (!disk) {
+        throw std::runtime_error("this ADZ is damaged");
+      }
+      m.sectors = std::make_shared<MemorySource>(std::move(*disk));
     } else if (!is_one_of(f->id, {"dms", "adz", "cue"})) {
       m.sectors = whole;
     }
@@ -389,6 +477,8 @@ void find_volumes(Medium& m, std::size_t atari) {
     amiga_partitions(m.sectors, m.volumes);
   } else if (f->id == "apm") {
     mac_partitions(m.sectors, m.volumes);
+  } else if (f->id == "ahdi") {
+    atari_partitions(m.sectors, m.volumes);
   } else if (f->id == "mbr") {
     pc_partitions(m.sectors, m.volumes);
   } else if (f->id == "dsd") {

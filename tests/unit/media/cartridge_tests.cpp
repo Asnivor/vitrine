@@ -200,3 +200,24 @@ TEST_CASE("Apple: a disk's sectors read back off its cells", "[media][apple-disk
   CHECK(large.whole);
   CHECK(large.bytes == small);
 }
+
+TEST_CASE("FAT: an Atari ST disk with what only TOS overlooks", "[media]") {
+  // no reserved sectors given, a FAT that starts with neither the disk's kind nor ones, a name filled up with zeros
+  Bytes d(737280);
+  constexpr std::array<std::uint8_t, 17> kBoot{0, 2, 2, 0, 0, 2, 112, 0, 0xA0, 5, 0, 5, 0, 9, 0, 2, 0};
+  std::ranges::copy(kBoot, d.begin() + 11);
+  for (const std::size_t fat : {512, 3072}) {
+    put(d, fat, "\xF7\xFF\xFF\xFF\xFF\xFF");
+  }
+  const std::size_t root = 11 * 512;
+  put(d, root, "SUPER");
+  d[root + 26] = 2;
+  d[root + 28] = 4;
+  put(d, 18 * 512, "text");
+  const auto m = media::open_medium(d, "game.st");
+  REQUIRE(m.volumes.at(0).files);
+  const auto list = m.volumes[0].files->list();
+  REQUIRE(list.size() == 1);
+  CHECK(list[0].name == "SUPER");
+  CHECK(file(m, "SUPER") == Bytes{'t', 'e', 'x', 't'});
+}

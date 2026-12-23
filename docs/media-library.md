@@ -118,14 +118,15 @@ block is missing or its check is wrong. What a game's own loader reads has no he
 | Commodore | TAP: what the machine's own ROM saved, not a fast loader's data |
 
 Images of a disk's magnetic cells or of a protected disk are read back to sectors first: WOZ and NIB (Apple), ATX and DCM (Atari 8-bit),
-ImageDisk, and the flux formats. A protected disk may then have sectors that can't be read; the tool says so.
+ImageDisk, and the flux formats. The Amiga's packed disks (DMS, ADZ) are unpacked first. A protected disk may then have sectors that can't be read; the tool says so.
 
-Partition tables: the Amiga's (RDB), the Macintosh's and the PC's (MBR, with logical partitions).
+Partition tables: the Atari ST's (with extended partitions), the Amiga's (RDB), the Macintosh's and the PC's (MBR, with logical partitions).
 
 ## How well it reads
 
 On 23 December 2026 the newer readers were run over what is here: 993 ADFS disks gave 38,900 files, 97 of 104 X68000 disks 5,300, and all
-48 of the QL's disks and cartridges 320. What didn't read is a game's own format, or damaged or cut short on the disk.
+48 of the QL's disks and cartridges 320. All 25 of the Atari ST disks here that have files give them, after some that say they have no
+reserved sectors were let in, as TOS does. What didn't read is a game's own format, or damaged or cut short on the disk.
 
 A sample of 245 real disks that hold a known filing system, from 13 machines, gave about 7,500 files. 14 of them came off damaged,
 each with its reason. The ones looked into were damaged, protected or cut short on the disk itself.
@@ -136,7 +137,6 @@ Dragon tapes that end without the end mark.
 ## Not yet
 
 - Filing systems: SFS (Amiga), SpartaDOS, Opus, MDOS, HFS Plus, and the rest of the plan's list.
-- Looking inside DMS images. They are identified only.
 - Tapes that are recordings of sound (WAV, CSW, WavPack), and the Atari's, the TRS-80's and other machines' tape images.
 - A CHD of a hard disk: it says so, but can't be looked into. DFS disks with 62 files show the first 31.
 - UNI-DOS's folders on a +D disk are listed but not opened.

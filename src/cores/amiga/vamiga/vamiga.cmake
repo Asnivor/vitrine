@@ -6,6 +6,26 @@
 # tools/vamiga/vendor_vamiga.py; included from src/cores/CMakeLists.txt.
 
 set(VAMIGA_DIR ${CMAKE_CURRENT_LIST_DIR})
+# xDMS, a library of its own: the media library unpacks DMS disks with it too.
+add_library(xdms STATIC
+  ${VAMIGA_DIR}/rvlib/ThirdParty/xdms/crc_csum.c
+  ${VAMIGA_DIR}/rvlib/ThirdParty/xdms/getbits.c
+  ${VAMIGA_DIR}/rvlib/ThirdParty/xdms/maketbl.c
+  ${VAMIGA_DIR}/rvlib/ThirdParty/xdms/pfile.c
+  ${VAMIGA_DIR}/rvlib/ThirdParty/xdms/tables.c
+  ${VAMIGA_DIR}/rvlib/ThirdParty/xdms/u_deep.c
+  ${VAMIGA_DIR}/rvlib/ThirdParty/xdms/u_heavy.c
+  ${VAMIGA_DIR}/rvlib/ThirdParty/xdms/u_init.c
+  ${VAMIGA_DIR}/rvlib/ThirdParty/xdms/u_medium.c
+  ${VAMIGA_DIR}/rvlib/ThirdParty/xdms/u_quick.c
+  ${VAMIGA_DIR}/rvlib/ThirdParty/xdms/u_rle.c
+)
+if(MSVC)
+  target_compile_options(xdms PRIVATE /w)
+  target_compile_definitions(xdms PRIVATE _CRT_SECURE_NO_WARNINGS)
+else()
+  target_compile_options(xdms PRIVATE -w)
+endif()
 add_library(vitrine_vamiga STATIC
   ${VAMIGA_DIR}/Components/Agnus/Agnus.cpp
   ${VAMIGA_DIR}/Components/Agnus/AgnusDebugger.cpp
@@ -199,17 +219,6 @@ add_library(vitrine_vamiga STATIC
   ${VAMIGA_DIR}/rvlib/Roms/RomManager.cpp
   ${VAMIGA_DIR}/rvlib/Roms/RomsAmiga.cpp
   ${VAMIGA_DIR}/rvlib/Roms/RomsC64.cpp
-  ${VAMIGA_DIR}/rvlib/ThirdParty/xdms/crc_csum.c
-  ${VAMIGA_DIR}/rvlib/ThirdParty/xdms/getbits.c
-  ${VAMIGA_DIR}/rvlib/ThirdParty/xdms/maketbl.c
-  ${VAMIGA_DIR}/rvlib/ThirdParty/xdms/pfile.c
-  ${VAMIGA_DIR}/rvlib/ThirdParty/xdms/tables.c
-  ${VAMIGA_DIR}/rvlib/ThirdParty/xdms/u_deep.c
-  ${VAMIGA_DIR}/rvlib/ThirdParty/xdms/u_heavy.c
-  ${VAMIGA_DIR}/rvlib/ThirdParty/xdms/u_init.c
-  ${VAMIGA_DIR}/rvlib/ThirdParty/xdms/u_medium.c
-  ${VAMIGA_DIR}/rvlib/ThirdParty/xdms/u_quick.c
-  ${VAMIGA_DIR}/rvlib/ThirdParty/xdms/u_rle.c
   ${VAMIGA_DIR}/rvlib/rvdebug.cpp
   ${VAMIGA_DIR}/utlib/src/abilities/Compressible.cpp
   ${VAMIGA_DIR}/utlib/src/abilities/Dumpable.cpp
@@ -302,6 +311,7 @@ target_include_directories(vitrine_vamiga SYSTEM PUBLIC
   ${VAMIGA_DIR}/rvlib/ThirdParty
   ${VAMIGA_DIR}/rvlib/ThirdParty/xdms
 )
+target_link_libraries(vitrine_vamiga PRIVATE xdms)
 target_compile_features(vitrine_vamiga PUBLIC cxx_std_20)
 target_compile_definitions(vitrine_vamiga PUBLIC _USE_MATH_DEFINES)
 if(MSVC)

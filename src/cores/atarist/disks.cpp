@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-#include "cores/atarist/floppy.h"
+#include "cores/atarist/disks.h"
 
 #include "common/hash.h"
+
+#include <stdexcept>
 
 namespace vitrine::cores::atarist {
 namespace {
@@ -15,31 +17,36 @@ constexpr unsigned kAddressLow = 9;
 constexpr int kSectorCount = 0x10;
 constexpr int kAcsi = 0x08;
 constexpr int kSectorBytes = 512;
+constexpr int kNotFirst = 0x02; // the hard disk port's A1: not a command's first byte
+constexpr int kNoDma = 0x40;
+constexpr int kFloppyDma = 0x80; // the DMA chip serves the WD1772, not the hard disk port
 } // namespace
 
-Floppy::Floppy(int frequency) {
+Disks::Disks(int frequency) {
   controller_.drives = {&units_[0], &units_[1]};
   controller_.configure_timing(frequency);
 }
 
-void Floppy::reset() {
+void Disks::reset() {
   controller_.reset();
   controller_.select(-1, 0);
+  acsi_.reset();
   remaining_ = 0;
   writing_ = false;
   mode_ = 0;
   address_ = 0;
 }
 
-void Floppy::select_lines(std::uint8_t value) {
+void Disks::select_lines(std::uint8_t value) {
   // Atari ST schematic, YM2149 PA1/PA2 are active-low selects. PA0 is SIDE0.
   controller_.select((value & 2) == 0 ? 0 : (value & 4) == 0 ? 1 : -1, (~value) & 1);
 }
 
-std::uint8_t Floppy::access(unsigned offset, bool write, std::uint8_t value) {
+std::uint8_t Disks::access(unsigned offset, bool write, std::uint8_t value) {
   if (offset == kDirection && write && writing_ != ((value & 1) != 0)) {
     writing_ = !writing_;
     remaining_ = 0; // changing direction resets the DMA FIFO and count
+    acsi_.clear_fifo();
   }
   if (offset == kMode) {
     if (write) {
@@ -55,7 +62,11 @@ std::uint8_t Floppy::access(unsigned offset, bool write, std::uint8_t value) {
       return static_cast<std::uint8_t>((remaining_ + kSectorBytes - 1) / kSectorBytes);
     }
     if ((mode_ & kAcsi) != 0) {
-      return 0xff;
+      if (write) {
+        acsi_.write((mode_ & kNotFirst) == 0, value);
+        return 0;
+      }
+      return acsi_.read_status();
     }
     const int reg = (mode_ >> 1) & 3;
     if (!write) {
@@ -83,8 +94,9 @@ std::uint8_t Floppy::access(unsigned offset, bool write, std::uint8_t value) {
   return 0;
 }
 
-void Floppy::advance(int cycles, std::span<std::uint8_t> ram) {
+void Disks::advance(int cycles, std::span<std::uint8_t> ram) {
   controller_.clock(cycles);
+  acsi_.advance(cycles, (mode_ & (kNoDma | kFloppyDma)) == 0, writing_, address_, remaining_, ram);
   if (!controller_.drq() || remaining_ == 0) {
     return;
   }
@@ -100,14 +112,28 @@ void Floppy::advance(int cycles, std::span<std::uint8_t> ram) {
   --remaining_;
 }
 
-std::span<const emu::MediaSlot> Floppy::slots() const {
+std::span<const emu::MediaSlot> Disks::slots() const {
   static const emu::MediaSlot kSlots[] = {
       {"drive_a", "Drive A", {"st", "msa", "dim", "stx", "ipf", "scp", "hfe", "prg"}},
-      {"drive_b", "Drive B", {"st", "msa", "dim", "stx", "ipf", "scp", "hfe"}}};
+      {"drive_b", "Drive B", {"st", "msa", "dim", "stx", "ipf", "scp", "hfe"}},
+      {"hard_disk", "Hard disk", {"hd", "ahd", "img"}},
+      {"hard_disk_2", "Second hard disk", {"hd", "ahd", "img"}}};
   return kSlots;
 }
 
-std::size_t Floppy::add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) {
+std::size_t Disks::add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) {
+  if (slot >= kFloppyDrives) {
+    auto& disks = hard_disks_.at(slot - kFloppyDrives);
+    if (image.empty() || image.size() % devices::HardDiskImage::kBlock != 0) {
+      throw std::runtime_error("A hard disk image is a whole number of 512-byte blocks.");
+    }
+    const auto hash = fnv1a64(std::as_bytes(std::span(image)));
+    const auto index = disks.add(std::move(name), hash, std::make_shared<devices::HardDiskImage>(std::move(image)));
+    if (!disks.current()) {
+      select(slot, index);
+    }
+    return index;
+  }
   auto& queue = queues_.at(slot);
   const bool program = name.ends_with(".prg") || name.ends_with(".PRG");
   if (program) {
@@ -126,31 +152,49 @@ std::size_t Floppy::add(std::size_t slot, std::vector<std::uint8_t> image, std::
   return index;
 }
 
-void Floppy::select(std::size_t slot, std::optional<std::size_t> index) {
+void Disks::select(std::size_t slot, std::optional<std::size_t> index) {
+  if (slot >= kFloppyDrives) {
+    auto& disks = hard_disks_.at(slot - kFloppyDrives);
+    disks.set_current(index);
+    const auto* entry = disks.current_entry();
+    acsi_.media[slot - kFloppyDrives] = entry != nullptr ? entry->value.get() : nullptr;
+    return;
+  }
   auto& queue = queues_.at(slot);
   queue.set_current(index);
   const auto* entry = queue.current_entry();
   units_[slot].disk = entry ? std::shared_ptr<devices::FluxDisk>(entry->value, &entry->value->disk) : nullptr;
 }
 
-void Floppy::remove(std::size_t slot, std::size_t index) {
+void Disks::remove(std::size_t slot, std::size_t index) {
   if (current(slot) == index) {
     select(slot, std::nullopt);
+  }
+  if (slot >= kFloppyDrives) {
+    hard_disks_.at(slot - kFloppyDrives).remove(index);
+    return;
   }
   queues_.at(slot).remove(index);
 }
 
-std::vector<std::string> Floppy::queue(std::size_t slot) const { return queues_.at(slot).names(); }
-std::optional<std::size_t> Floppy::current(std::size_t slot) const { return queues_.at(slot).current(); }
+std::vector<std::string> Disks::queue(std::size_t slot) const {
+  return slot >= kFloppyDrives ? hard_disks_.at(slot - kFloppyDrives).names() : queues_.at(slot).names();
+}
+std::optional<std::size_t> Disks::current(std::size_t slot) const {
+  return slot >= kFloppyDrives ? hard_disks_.at(slot - kFloppyDrives).current() : queues_.at(slot).current();
+}
 
-std::optional<bool> Floppy::write_protected(std::size_t slot) const {
+std::optional<bool> Disks::write_protected(std::size_t slot) const {
   if (slot < queues_.size() && units_[slot].disk) {
     return units_[slot].write_protected();
   }
   return std::nullopt;
 }
 
-bool Floppy::set_write_protected(std::size_t slot, bool on) {
+bool Disks::set_write_protected(std::size_t slot, bool on) {
+  if (slot >= kFloppyDrives) {
+    return false;
+  }
   const auto* entry = queues_.at(slot).current_entry();
   if (entry == nullptr || (!on && entry->value->extension.empty())) {
     return false;
@@ -159,7 +203,16 @@ bool Floppy::set_write_protected(std::size_t slot, bool on) {
   return true;
 }
 
-std::optional<Floppy::Written> Floppy::written(std::size_t slot, std::size_t index) const {
+std::optional<Disks::Written> Disks::written(std::size_t slot, std::size_t index) const {
+  if (slot >= kFloppyDrives) {
+    const auto& disks = hard_disks_.at(slot - kFloppyDrives);
+    if (index < disks.size() && disks.entries()[index].value->has_writes()) {
+      const auto& name = disks.entries()[index].name;
+      const auto dot = name.rfind('.');
+      return Written{disks.entries()[index].value->contents(), dot == std::string::npos ? "img" : name.substr(dot + 1)};
+    }
+    return std::nullopt;
+  }
   const auto& queue = queues_.at(slot);
   if (index < queue.size()) {
     const auto& disc = *queue.entries()[index].value;
@@ -170,7 +223,7 @@ std::optional<Floppy::Written> Floppy::written(std::size_t slot, std::size_t ind
   return std::nullopt;
 }
 
-std::vector<Floppy::Drive> Floppy::drives() const {
+std::vector<Disks::Drive> Disks::drives() const {
   std::vector<Drive> result;
   for (const auto& unit : units_) {
     result.push_back({"3.5inch", unit.motor_on, unit.disk != nullptr, unit.steps_taken, 3});
@@ -178,7 +231,7 @@ std::vector<Floppy::Drive> Floppy::drives() const {
   return result;
 }
 
-void Floppy::sync_state(emu::StateArchive& archive) {
+void Disks::sync_state(emu::StateArchive& archive) {
   archive.sync("Address", address_);
   archive.sync("Remaining", remaining_);
   archive.sync("Direction", writing_);
@@ -195,5 +248,15 @@ void Floppy::sync_state(emu::StateArchive& archive) {
     units_[i].sync_state(archive);
   }
   controller_.sync_state(archive);
+  for (std::size_t i = 0; i < hard_disks_.size(); ++i) {
+    hard_disks_[i].sync_state(archive, i == 0 ? "Hard disk" : "Second hard disk");
+    if (archive.is_reading()) {
+      select(kFloppyDrives + i, hard_disks_[i].current());
+    }
+    for (auto& entry : hard_disks_[i].entries()) {
+      entry.value->sync_writes(archive);
+    }
+  }
+  acsi_.sync_state(archive);
 }
 } // namespace vitrine::cores::atarist

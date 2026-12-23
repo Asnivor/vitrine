@@ -313,16 +313,24 @@ def main():
 def cmake_text(files):
     sources = sorted(n for n in files if n.endswith((".cpp", ".c")))
     sources = [s for s in sources if s not in UNBUILT_SOURCES and not s.startswith(("RemoteServers/", "RetroShell/"))]
+    dms = [s for s in sources if s.startswith("rvlib/ThirdParty/xdms/")]
+    sources = [s for s in sources if s not in dms]
     includes = INCLUDE_DIRS
     lines = ["# SPDX-License-Identifier: GPL-3.0-or-later", "# Copyright (C) 2026 Vitrine contributors", "#",
              "# vAmiga's emulation (vendored, MPL-2.0: README.md here), built as vitrine_vamiga at the compiler's default",
              "# warning level: it keeps upstream's style; vitrine_target_defaults is for Vitrine's own code. Written by",
              "# tools/vamiga/vendor_vamiga.py; included from src/cores/CMakeLists.txt.", "",
-             "set(VAMIGA_DIR ${CMAKE_CURRENT_LIST_DIR})", "add_library(vitrine_vamiga STATIC"]
+             "set(VAMIGA_DIR ${CMAKE_CURRENT_LIST_DIR})",
+             "# xDMS, a library of its own: the media library unpacks DMS disks with it too.", "add_library(xdms STATIC"]
+    lines += [f"  ${{VAMIGA_DIR}}/{s}" for s in dms]
+    lines += [")", "if(MSVC)", "  target_compile_options(xdms PRIVATE /w)",
+              "  target_compile_definitions(xdms PRIVATE _CRT_SECURE_NO_WARNINGS)", "else()",
+              "  target_compile_options(xdms PRIVATE -w)", "endif()", "add_library(vitrine_vamiga STATIC"]
     lines += [f"  ${{VAMIGA_DIR}}/{s}" for s in sources]
     lines += [")", "# SYSTEM: Vitrine code that includes these headers (machine.cpp) is not warned about vAmiga's own code.", "target_include_directories(vitrine_vamiga SYSTEM PUBLIC"]
     lines += ["  ${VAMIGA_DIR}" + ("" if i == "." else "/" + i) for i in includes]
     lines += [")",
+              "target_link_libraries(vitrine_vamiga PRIVATE xdms)",
               "target_compile_features(vitrine_vamiga PUBLIC cxx_std_20)",
               "target_compile_definitions(vitrine_vamiga PUBLIC _USE_MATH_DEFINES)",
               "if(MSVC)",

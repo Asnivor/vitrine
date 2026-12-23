@@ -1090,7 +1090,7 @@ TEST_CASE("Media: files are added to a disk, renamed and deleted, and all of it 
       (void)edit.image();
     }
   }
-  CHECK(kinds == 26);
+  CHECK(kinds == 27);
 }
 
 TEST_CASE("Media: a BBC disc's image that stops after its last file grows when one is added", "[media][edit]") {

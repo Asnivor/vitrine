@@ -830,7 +830,8 @@ vitrine_target_defaults(vitrine_radio86rk)
 
 vitrine_add_moira(vitrine_moira_st vitrine::cores::atarist
   MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_EMULATE_BUS_ERROR=true MOIRA_PRECISE_TIMING=true)
-add_library(vitrine_atarist STATIC atarist/atarist.cpp atarist/atarist.h atarist/floppy.cpp atarist/floppy.h
+add_library(vitrine_atarist STATIC atarist/atarist.cpp atarist/atarist.h atarist/disks.cpp atarist/disks.h
+  atarist/acsi.cpp atarist/acsi.h
   atarist/ikbd.cpp atarist/ikbd.h atarist/blitter.cpp atarist/blitter.h
   atarist/dma_sound.cpp atarist/dma_sound.h)
 target_link_libraries(vitrine_atarist PUBLIC vitrine::emu PRIVATE vitrine::devices vitrine_moira_st)
