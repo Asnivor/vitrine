@@ -7,6 +7,7 @@
 
 #include "devices/storage/tape/formats/tape_formats.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <optional>
 #include <string>
@@ -25,6 +26,13 @@ constexpr int kSumStart = 0x3B;
 constexpr std::uint8_t kNameBlock = 0x80;
 constexpr std::uint8_t kLastBlock = 0x40;
 constexpr std::uint8_t kNumberMask = 0x3F;
+
+// A program's text: a new line and a number before every line, and an end mark in place of the last number.
+constexpr std::uint8_t kNewLine = 0x0D;
+constexpr std::uint8_t kTextEnd = 0x04;
+constexpr std::size_t kDiskRecord = 128;
+constexpr std::size_t kDataBlock = 1024; // as the machine writes them
+constexpr std::size_t kLongestName = 32;
 
 // Half waves in the tape formats' clock of 3.5 MHz, of which one of the COP420's cycles has 14.
 constexpr int cycles(int count) { return count * 14; }
@@ -134,6 +142,34 @@ TapeBlock signal_of(const Block& block) {
   return out;
 }
 
+// The length of a program's text up to its end mark, or 0 if this isn't one.
+std::size_t program_length(std::span<const std::uint8_t> image) {
+  if (image.size() < kDiskRecord || image.size() % kDiskRecord != 0 || image[0] != kNewLine || image[1] < '0' ||
+      image[1] > '9') {
+    return 0;
+  }
+  std::size_t end = image.size();
+  while (end > 2 && image[end - 1] == 0) {
+    --end;
+  }
+  return image[end - 1] == kNewLine && image[end - 2] == kTextEnd ? end : 0;
+}
+
+void append_block(std::vector<std::uint8_t>& tape, std::span<const std::uint8_t> data, int type) {
+  std::vector<std::uint8_t> block = {0, static_cast<std::uint8_t>(data.size() & 0xFF),
+                                     static_cast<std::uint8_t>(data.size() >> 8)};
+  block.insert(block.end(), data.begin(), data.end());
+  block.push_back(static_cast<std::uint8_t>(type));
+  int sum = kSumStart;
+  for (const std::uint8_t value : block) {
+    sum += value;
+  }
+  block.push_back(static_cast<std::uint8_t>(sum & 0xFF));
+  block.push_back(static_cast<std::uint8_t>((sum >> 8) & 0xFF));
+  block.insert(block.end(), kZerosAfter, std::uint8_t{0});
+  tape.insert(tape.end(), block.begin(), block.end());
+}
+
 } // namespace
 
 bool is_newbrain_tape(std::span<const std::uint8_t> image) { return block_at(image, 0).has_value(); }
@@ -161,6 +197,28 @@ std::vector<TapeBlock> read_newbrain_tape(std::span<const std::uint8_t> image) {
     }
   }
   return blocks;
+}
+
+bool is_newbrain_program(std::span<const std::uint8_t> image) { return program_length(image) != 0; }
+
+std::vector<TapeBlock> read_newbrain_program(std::span<const std::uint8_t> image, std::string_view name) {
+  const std::size_t length = program_length(image);
+  if (length == 0) {
+    throw TapeFormatError("Not a NewBrain program: its lines or its end mark are missing");
+  }
+  const std::string title(name.substr(0, std::min(name.rfind('.'), kLongestName)));
+  std::vector<std::uint8_t> tape;
+  append_block(tape, std::vector<std::uint8_t>(title.begin(), title.end()), kNameBlock | 1);
+  int number = 1;
+  for (std::size_t at = 0; at < length; at += kDataBlock) {
+    const auto part = image.subspan(at, std::min(kDataBlock, length - at));
+    // a tape has every block from its last byte to its first
+    const std::vector<std::uint8_t> data(part.rbegin(), part.rend());
+    const bool last = at + part.size() == length;
+    append_block(tape, data, (number & kNumberMask) | (last ? kLastBlock : 0));
+    ++number;
+  }
+  return read_newbrain_tape(tape);
 }
 
 } // namespace vitrine::devices

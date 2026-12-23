@@ -414,6 +414,7 @@ target_link_libraries(vitrine_z1013 PUBLIC vitrine::emu PRIVATE vitrine_cores_sh
 vitrine_target_defaults(vitrine_z1013)
 
 add_library(vitrine_newbrain STATIC
+  newbrain/expansion.h
   newbrain/keyboard.cpp
   newbrain/keyboard.h
   newbrain/line_display.cpp

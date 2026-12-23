@@ -8,6 +8,7 @@ The British home and business computer of 1982, models A and AD. What it does, h
 | `newbrain.h/.cpp` | The machine: memory, ports, interrupts, the COP420's wiring, cassettes, settings and the factory |
 | `picture.h/.cpp` | The picture's counter and logic: rows that a zero ends, and the graphics after them |
 | `line_display.h/.cpp` | The model AD's sixteen characters of fourteen segments |
+| `expansion.h` | The expansion interface's memory and its page registers |
 | `serial_printer.h` | What a printer on the serial socket hears |
 | `keyboard.h/.cpp` | The matrix, the rows and the legends |
 | `tests/` | `[newbrain]`; most need the firmware |

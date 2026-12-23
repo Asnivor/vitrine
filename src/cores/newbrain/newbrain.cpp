@@ -6,7 +6,7 @@
 // bus from the processor. The model AD has a line of sixteen characters in its own case beside; the model A is without.
 //
 //   &0000  RAM, 32K
-//   &8000  nothing, for the expansion
+//   &8000  nothing; with the expansion interface its ROM, which can put any of its pages anywhere
 //   &A000  ROM, 24K; until the power has settled &E000 is seen everywhere
 //
 // The hardware is described by MAME's NewBrain driver (src/mame/newbury/newbrain.cpp, BSD-3-Clause, Curt Coder) and by
@@ -14,6 +14,7 @@
 
 #include "cores/newbrain/newbrain.h"
 
+#include "cores/newbrain/expansion.h"
 #include "cores/newbrain/keyboard.h"
 #include "cores/newbrain/line_display.h"
 #include "cores/newbrain/picture.h"
@@ -47,6 +48,7 @@ namespace vitrine::cores {
 namespace {
 
 using namespace vitrine::emu;
+using newbrain::Expansion;
 using newbrain::LineDisplay;
 using newbrain::Picture;
 
@@ -139,6 +141,12 @@ constexpr RomPart kCd{"newbrain.cd1", "NewBrain ROM CD, issue 1", kBlockSize,
 constexpr RomPart kEf{"newbrain.ef1", "NewBrain ROM EF, issue 1", kBlockSize,
                       "74b517ca223cefb588e9f49e72ff2d4f1627efc6"};
 
+constexpr std::array<RomPart, 3> kExpansionRoms = {{
+    {"newbrain.e415", "NewBrain expansion ROM E415, issue 3", kBlockSize, "04e03f230f4b368027442a7c2084dae877f53713"},
+    {"newbrain.e416", "NewBrain expansion ROM E416, issue 3", kBlockSize, "19b0cfce4c8b220eb1648b467f94113bafcb14e0"},
+    {"newbrain.e417", "NewBrain expansion ROM E417, issue 2", kBlockSize, "f90db4f8318777313a862b3d5bab83c2fd260010"},
+}};
+
 struct RomSet {
   const char* id;
   const char* label;
@@ -205,7 +213,10 @@ std::vector<std::uint8_t> read_controller_rom(const CoreCreateParams& params) {
   return rom;
 }
 
-std::vector<devices::TapeBlock> read_tape(std::span<const std::uint8_t> image, std::string_view /*name*/) {
+std::vector<devices::TapeBlock> read_tape(std::span<const std::uint8_t> image, std::string_view name) {
+  if (devices::is_newbrain_program(image)) {
+    return devices::read_newbrain_program(image, name);
+  }
   return devices::read_newbrain_tape(image);
 }
 
@@ -250,8 +261,8 @@ public:
         cpu_(ProcessorLink{this}), controller_link_{this},
         cop_(controller_link_, std::span<const std::uint8_t, Controller::kRomSize>(controller_rom_)),
         picture_(character_rom_), keyboard_(controller_, newbrain::keyboard_rows()),
-        cassettes_{{Cassette({"bas", "dat"}, read_tape, clock_, kClockHz, 1),
-                    Cassette({"bas", "dat"}, read_tape, clock_, kClockHz, 2)}},
+        cassettes_{{Cassette({"bas", "dat", "nbb"}, read_tape, clock_, kClockHz, 1),
+                    Cassette({"bas", "dat", "nbb"}, read_tape, clock_, kClockHz, 2)}},
         debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
         bus_([this](std::uint16_t address) { return peek(address); },
              [this](std::uint16_t address, std::uint8_t value) { poke(address, value); }) {
@@ -261,6 +272,13 @@ public:
     for (const RomPart& part : rom_set(rom).parts) {
       const auto data = read_rom(params, part);
       rom_.insert(rom_.end(), data.begin(), data.end());
+    }
+    if (sync.get_bool("expansion")) {
+      expansion_ = std::make_unique<Expansion>();
+      for (const RomPart& part : kExpansionRoms) {
+        const auto data = read_rom(params, part);
+        expansion_rom_.insert(expansion_rom_.end(), data.begin(), data.end());
+      }
     }
     accelerate_ = sync.get_bool("accelerate");
     printer_fitted_ = sync.get_bool("printer");
@@ -279,6 +297,12 @@ public:
     add_domain(bus_);
     add_domain(rom_domain_);
     add_domain(cop_domain_);
+    if (expansion_) {
+      expansion_ram_domain_.rebind(expansion_->ram());
+      expansion_rom_domain_.rebind(std::span<std::uint8_t>(expansion_rom_));
+      add_domain(expansion_ram_domain_);
+      add_domain(expansion_rom_domain_);
+    }
     offer<MediaBay>(bay_);
     offer<OnScreenKeyboard>(*this);
     offer<TapeDeckStatus>(cassettes_[0]);
@@ -346,6 +370,9 @@ public:
       cop_.sync_state(archive);
       picture_.sync_state(archive);
       display_.sync_state(archive);
+      if (expansion_) {
+        expansion_->sync_state(archive);
+      }
       for (Cassette& cassette : cassettes_) {
         cassette.sync_state(archive);
       }
@@ -374,6 +401,9 @@ private:
     reset_left_ = kResetClocks;
     power_left_ = kPowerClocks;
     display_.power_on();
+    if (expansion_) {
+      expansion_->power_on();
+    }
     cpu_.Reset();
     restart();
     cop_.power_on();
@@ -382,6 +412,9 @@ private:
   void reset_line() override {
     reset_left_ = kLineClocks;
     cpu_.ResetLine();
+    if (expansion_) {
+      expansion_->reset();
+    }
     restart();
     cop_.reset();
   }
@@ -468,13 +501,41 @@ private:
 
   // ---- memory ----
   [[nodiscard]] std::uint8_t peek(std::uint16_t address) const {
+    if (expansion_ && power_left_ == 0) {
+      return peek_paged(address);
+    }
     const int block = power_left_ > 0 ? kStartBlock : address / static_cast<int>(kBlockSize);
     if (block >= kFirstRomBlock) {
       return rom_[static_cast<std::size_t>(block - kFirstRomBlock) * kBlockSize + address % kBlockSize];
     }
     return address < kRamSize && power_left_ == 0 ? ram_[address] : std::uint8_t{0xFF};
   }
+  [[nodiscard]] std::uint8_t peek_paged(std::uint16_t address) const {
+    const Expansion::Place place = expansion_->find(address);
+    switch (place.memory) {
+    case Expansion::Memory::MachineRam:
+      return ram_[place.at];
+    case Expansion::Memory::MachineRom:
+      return rom_[place.at];
+    case Expansion::Memory::Ram:
+      return expansion_->ram()[place.at];
+    case Expansion::Memory::Rom:
+      return expansion_rom_[place.at];
+    case Expansion::Memory::Nothing:
+      break;
+    }
+    return 0xFF;
+  }
   void poke(std::uint16_t address, std::uint8_t value) {
+    if (expansion_) {
+      const Expansion::Place place = expansion_->find(address);
+      if (place.memory == Expansion::Memory::MachineRam) {
+        ram_[place.at] = value;
+      } else if (place.memory == Expansion::Memory::Ram) {
+        expansion_->ram()[place.at] = value;
+      }
+      return;
+    }
     if (address < kRamSize) {
       ram_[address] = value;
     }
@@ -487,6 +548,11 @@ private:
 
   // ---- ports: A4 to A2 choose one, A1 and A0 or A6 what it does ----
   std::uint8_t read_port(std::uint16_t port) {
+    if (expansion_) {
+      if (const auto value = read_expansion_port(port & 0xFF)) {
+        return *value;
+      }
+    }
     switch ((port >> 2) & 7) {
     case 1:
       if ((port & 3) == 0) {
@@ -503,6 +569,9 @@ private:
   }
   void write_port(std::uint16_t port, std::uint8_t value) {
     debug_.port_write(port, value);
+    if (expansion_ && write_expansion_port(port, value)) {
+      return;
+    }
     switch ((port >> 2) & 7) {
     case 1:
       if ((port & 3) == 0) {
@@ -525,6 +594,35 @@ private:
     default:
       break;
     }
+  }
+  // The expansion interface decodes the whole of the port's low byte and answers for its own ports: nothing if this is
+  // one of the machine's. Its serial chip has nobody at the other end, and its analogue inputs are open.
+  [[nodiscard]] static std::optional<std::uint8_t> read_expansion_port(int port) {
+    constexpr std::uint8_t kSwitches = 0xFF; // a normal picture of 40 columns, power from the mains
+    constexpr std::uint8_t kTransmitterReady = 0x02;
+    if (port == 0x15) {
+      return kSwitches;
+    }
+    if (port == kSerialStatus) {
+      return kTransmitterReady;
+    }
+    if (port < 0x04 || port == 0x17 || port >= kEndOfPorts) {
+      return std::uint8_t{0xFF};
+    }
+    if ((port >= 0x10 && port < 0x14) || port > kSerialStatus) {
+      return std::uint8_t{0};
+    }
+    return std::nullopt;
+  }
+  bool write_expansion_port(std::uint16_t port, std::uint8_t value) {
+    constexpr std::uint16_t kControlSelect = 0x0100; // A8
+    const int number = port & 0xFF;
+    if (number == 0xFF && (port & kControlSelect) != 0) {
+      expansion_->write_control(value);
+    } else if (number == 0x02) {
+      expansion_->write_page(port, value);
+    }
+    return number < 0x04 || number == 0x05 || number >= 0x10;
   }
   void clear_clock_interrupt() {
     clock_interrupt_ = false;
@@ -652,11 +750,15 @@ private:
   [[nodiscard]] std::span<const std::uint8_t> printed() const override { return printer_.printed(); }
 
   static constexpr int kRows = 16;
+  static constexpr int kSerialStatus = 0x18;
+  static constexpr int kEndOfPorts = 0x20;
 
   const bool has_display_;
   std::vector<std::uint8_t> character_rom_;
   std::vector<std::uint8_t> controller_rom_;
   std::vector<std::uint8_t> rom_;
+  std::unique_ptr<Expansion> expansion_; // if it is there
+  std::vector<std::uint8_t> expansion_rom_;
   std::vector<std::uint8_t> ram_ = std::vector<std::uint8_t>(kRamSize);
   Cpu cpu_;
   ControllerLink controller_link_;
@@ -699,6 +801,8 @@ private:
   ByteSpanDomain ram_domain_{"RAM", std::span<std::uint8_t>{}};
   ByteSpanDomain rom_domain_{"ROM", std::span<std::uint8_t>{}, false};
   ByteSpanDomain cop_domain_{"COP420 RAM", cop_.ram()};
+  ByteSpanDomain expansion_ram_domain_{"Expansion RAM", std::span<std::uint8_t>{}};
+  ByteSpanDomain expansion_rom_domain_{"Expansion ROM", std::span<std::uint8_t>{}, false};
 };
 
 std::uint8_t ProcessorLink::FetchMemory(std::uint16_t address) { return machine_->peek(address); }
@@ -761,6 +865,10 @@ public:
         sets.push_back({set.id, set.label});
       }
       schema.add_enum("rom", "ROM", "The version of the operating system and of BASIC.", "1.91", std::move(sets));
+      schema.add_bool("expansion", "Expansion interface",
+                      "64K more memory and the paged system in ROM. The machine starts with a menu: New Line there "
+                      "starts BASIC.",
+                      false);
       schema.add_bool("printer", "Printer",
                       "A printer on the serial socket. Without one, programs wait for it for ever.", true);
       schema.add_bool("accelerate", "Accelerate cassette loading",
@@ -801,6 +909,9 @@ public:
         for (const RomPart& part : set.parts) {
           add(part, &set == &rom_sets().front());
         }
+      }
+      for (const RomPart& part : kExpansionRoms) {
+        add(part, false);
       }
       return list;
     }();

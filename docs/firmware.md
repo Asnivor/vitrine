@@ -1362,6 +1362,9 @@ The COP420's only dump has lost a bit in two bytes: the core mends them, as MAME
 | `newbrain.efs2` | NewBrain ROM EF, series 2 | optional | no | `NewBrain ROM EF, series 2`, 8192, `c0c816b4d4135b762f2c5f1b24209d0096f22e56`, ideal |
 | `newbrain.ab20` | NewBrain ROM AB 2.0 | optional | no | `NewBrain ROM AB 2.0`, 8192, `753b4530a518ad832e4b81c4e5430355ba3f62e0`, ideal |
 | `newbrain.cdef20` | NewBrain ROM CDEF 2.0 | optional | no | `NewBrain ROM CDEF 2.0`, 16384, `1ada7fbf207809537ec1ffb69808524300622ada`, ideal |
+| `newbrain.e415` | NewBrain expansion ROM E415, issue 3 | optional | no | `NewBrain expansion ROM E415, issue 3`, 8192, `04e03f230f4b368027442a7c2084dae877f53713`, ideal |
+| `newbrain.e416` | NewBrain expansion ROM E416, issue 3 | optional | no | `NewBrain expansion ROM E416, issue 3`, 8192, `19b0cfce4c8b220eb1648b467f94113bafcb14e0`, ideal |
+| `newbrain.e417` | NewBrain expansion ROM E417, issue 2 | optional | no | `NewBrain expansion ROM E417, issue 2`, 8192, `f90db4f8318777313a862b3d5bab83c2fd260010`, ideal |
 
 ## PK-01 Lviv (`lviv`)
 

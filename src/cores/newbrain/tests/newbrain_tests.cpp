@@ -4,6 +4,7 @@
 // The Grundy NewBrain: its two processors' ROMs boot together and answer the keyboard, tapes load in real time and
 // accelerated and are written, the benchmark takes as long as on the real machine, and states replay.
 
+#include "cores/newbrain/expansion.h"
 #include "cores/newbrain/line_display.h"
 #include "cores/newbrain/picture.h"
 #include "cores/newbrain/serial_printer.h"
@@ -50,12 +51,13 @@ void type(TestMachine& machine, std::string_view text) {
 }
 
 // The text on the screen that the ROM opens, of 24 lines of 40 characters.
-std::string screen(TestMachine& machine) {
-  constexpr int kFirst = 0x0282;
+constexpr int kScreen = 0x0282;
+constexpr int kPagedScreen = 0x0002; // the paged system's
+std::string screen(TestMachine& machine, int first = kScreen) {
   std::string text;
   for (int row = 0; row < 24; ++row) {
     for (int column = 0; column < 40; ++column) {
-      const int value = machine.peek(static_cast<std::uint16_t>(kFirst + row * 64 + column)) & 0x7F;
+      const int value = machine.peek(static_cast<std::uint16_t>(first + row * 64 + column), "RAM") & 0x7F;
       if (value == 0) {
         break;
       }
@@ -68,7 +70,9 @@ std::string screen(TestMachine& machine) {
   }
   return text;
 }
-bool shows(TestMachine& machine, std::string_view text) { return screen(machine).find(text) != std::string::npos; }
+bool shows(TestMachine& machine, std::string_view text, int first = kScreen) {
+  return screen(machine, first).find(text) != std::string::npos;
+}
 
 std::vector<std::uint8_t> block(const std::vector<std::uint8_t>& data, std::uint8_t kind) {
   std::vector<std::uint8_t> out = {0, static_cast<std::uint8_t>(data.size()), 0};
@@ -335,6 +339,67 @@ TEST_CASE("Cross Chase loads and plays on the NewBrain (local)", "[newbrain][loc
   machine.run(200);
   type(machine, "run\n");
   REQUIRE(machine.run_until([&] { return shows(machine, "Press key") || shows(machine, "PRESS KEY"); }, 3000));
+}
+
+TEST_CASE("NewBrain programs from a disk's files load and run (local)", "[newbrain][local]") {
+  const auto file = cores::testing::kLocalData / "newbrain/newbrainemu/hat-tetris-zot/TETRIS.NBB";
+  if (!std::filesystem::exists(file)) {
+    SKIP("Local software is missing: " << file.string());
+  }
+  TestMachine machine("newbrain", "ad");
+  machine.insert_file("tape", file);
+  machine.run(kStartFrames);
+  machine.press({"Play Tape"}, 1, 0);
+  type(machine, "load\n");
+  machine.run(1900);
+  CHECK(shows(machine, "TETRIS"));
+  type(machine, "run\n");
+  machine.run(600);
+  // the title is drawn large; the display's window alone is 36608
+  CHECK(machine.lit_pixels() > 50'000);
+}
+
+TEST_CASE("NewBrain's expansion maps its pages", "[newbrain]") {
+  using cores::newbrain::Expansion;
+  Expansion expansion;
+  expansion.power_on();
+  CHECK(expansion.find(0x2001).memory == Expansion::Memory::MachineRam);
+  CHECK(expansion.find(0x2001).at == 0x2001);
+  CHECK(expansion.find(0x8000).memory == Expansion::Memory::Rom);
+  CHECK(expansion.find(0x8000).at == 0x4000);
+  CHECK(expansion.find(0xE003).memory == Expansion::Memory::MachineRom);
+  CHECK(expansion.find(0xE003).at == 0x4003);
+  // the RAM's page 3 at &4000 in the second set: registers are chosen by A15 to A12
+  expansion.write_control(0x05);
+  CHECK(expansion.find(0x4010).memory == Expansion::Memory::Nothing);
+  expansion.write_page(0x5002, 0x64); // &1B inverted
+  CHECK(expansion.find(0x4010).memory == Expansion::Memory::Ram);
+  CHECK(expansion.find(0x4010).at == 0x6010);
+  expansion.write_control(0x01);
+  CHECK(expansion.find(0x4010).memory == Expansion::Memory::Nothing);
+  expansion.reset();
+  CHECK(expansion.find(0x4010).memory == Expansion::Memory::MachineRam);
+}
+
+TEST_CASE("NewBrain's expansion starts the paged system and gives BASIC its memory (local)", "[newbrain][local]") {
+  const auto rom = cores::testing::kLocalData / "firmware/newbrain/e417-2.rom";
+  if (!std::filesystem::exists(rom)) {
+    SKIP("The expansion's ROMs are missing: " << rom.string());
+  }
+  TestMachine machine("newbrain", "ad", {{"expansion", true}});
+  machine.run(kStartFrames);
+  INFO(screen(machine, kPagedScreen));
+  CHECK(shows(machine, "NewBrain paged system main menu", kPagedScreen));
+  type(machine, "\n");
+  machine.run(200);
+  CHECK(shows(machine, "NEWBRAIN BASIC", kPagedScreen));
+  type(machine, "print free\n");
+  machine.run(100);
+  INFO(screen(machine, kPagedScreen));
+  CHECK(shows(machine, "40881", kPagedScreen)); // without the expansion it is under 30000
+  cores::testing::check_replay(machine, 60, [](int frame) -> std::vector<std::string> {
+    return frame % 12 < 6 ? std::vector<std::string>{"Key A"} : std::vector<std::string>{};
+  });
 }
 
 TEST_CASE("NewBrain states round-trip and replay (local)", "[newbrain][local]") {

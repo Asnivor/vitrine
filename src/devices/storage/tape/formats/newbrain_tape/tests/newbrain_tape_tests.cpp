@@ -81,6 +81,27 @@ TEST_CASE("NewBrain tape files become the machine's signal", "[newbrain_tape]") 
   CHECK(read == block("0123456789", 0x41));
 }
 
+TEST_CASE("A NewBrain program from a disk becomes the tape of its SAVE", "[newbrain_tape]") {
+  constexpr std::size_t kTextLength = 1100;
+  std::vector<std::uint8_t> program = {0x0D, '1', '0', ' '};
+  program.resize(kTextLength - 2, 'x');
+  program.push_back(0x04);
+  program.push_back(0x0D);
+  CHECK_FALSE(is_newbrain_program(program));
+  program.resize(9 * 128);
+  REQUIRE(is_newbrain_program(program));
+  const auto blocks = read_newbrain_program(program, "game.nbb");
+  REQUIRE(blocks.size() == 3);
+  CHECK(blocks[0].info.front().second == "File: game");
+  CHECK(blocks[1].data.size() == 1024);
+  CHECK(blocks[1].data.back() == 0x0D);
+  REQUIRE(blocks[2].data.size() == kTextLength - 1024);
+  CHECK(blocks[2].data[1] == 0x04);
+  program[1] = 'x';
+  CHECK_FALSE(is_newbrain_program(program));
+  CHECK_THROWS_AS(read_newbrain_program(program, "game.nbb"), TapeFormatError);
+}
+
 TEST_CASE("NewBrain tape files are known by their first block's sum", "[newbrain_tape]") {
   auto image = file();
   image[4] ^= 1;

@@ -13,9 +13,10 @@ Built (2026-12-23):
   50.08 Hz, with the border.
 - **Display.** The AD's sixteen characters of fourteen segments, drawn below the picture.
 - **Keyboard.** All its keys in the machine's rows.
-- **Cassettes.** Two recorders with their motors: `.bas` and `.dat` files as the machine's own signal, WAV, CSW, and
+- **Cassettes.** Two recorders with their motors: `.bas`, `.dat` and `.nbb` files as the machine's own signal, WAV, CSW, and
   recording. While a tape plays the machine runs eight times as fast by default, with the memory the same.
 - **Printer.** On the serial socket.
+- **Expansion interface.** Its 64K, its paging and the paged system in its ROMs, as an option; not the disk controller.
 - **Services.** Memory domains (the COP420's too), registers, Z80 disassembler, tracer and hooks, on-screen keyboard,
   tape and printer panels.
 
@@ -33,6 +34,8 @@ Both have 32K of RAM and 24K of ROM. `rom` chooses among five: `1.91`, `1.9`, `1
 - **Clock.** 16 MHz: the dots, a quarter for the Z80A and a sixty-fourth for the COP420's instructions.
 - **Memory.** RAM to &7FFF, nothing at &8000, ROM from &A000. Until the power has settled, 5.6 seconds after switching
   on, the ROM at &E000 is seen everywhere.
+- **Expansion.** A register for each 8K of addresses, in two sets, says which 8K of the machine's or the interface's
+  memory is seen there. The picture is always read from the machine's own RAM.
 - **Interrupts.** The frame's, and the COP420's, 78 times a second.
 - **COP420.** On the Z80A's bus by its MICROBUS. It scans the keyboard, lights the display one character at a time, and
   makes and measures the signal of the cassettes.
@@ -59,6 +62,7 @@ for five frames when a program types.
 |---|---|---|---|
 | `model` | sync | `ad` | |
 | `rom` | sync | `1.91` | |
+| `expansion` | sync | off | The expansion interface's 64K and its paged system: New Line in its menu starts BASIC |
 | `printer` | sync | on | |
 | `accelerate` | sync | on | Eight frames for one while a tape plays |
 | `line_display` | cosmetic | on | |
@@ -68,7 +72,7 @@ for five frames when a program types.
 
 | Slot | Files |
 |---|---|
-| Tape 1 and 2 | `.bas`, `.dat`, `.wav`, `.csw` |
+| Tape 1 and 2 | `.bas`, `.dat`, `.nbb` (a BASIC program from a disk, played as the tape of its `SAVE`), `.wav`, `.csw` |
 
 `load`, New Line and Play; when the machine is ready again, `run`. A program with a `.dat` beside its `.bas` reads it as
 it runs: put it in then, or join the two into one file, the `.bas` first.
@@ -79,8 +83,17 @@ RESULTS
 
 ## 9. Not done
 
-- **The expansion interface and the disk controller with CP/M.** Their ROMs aren't here: `e415-2`, `e415-3`, `e416-3`,
-  `e417-2`, `d413-2`, `d417-1` and `d417-2` of MAME's `newbrain_eim` and `newbrain_fdc`.
+- **The disk controller with CP/M.** Two things are missing and were not to be found:
+  - its ROM in the computer's memory, `d413-2.rom`: 8192 bytes, CRC 29cab1e7, SHA-1
+    9b994db05e79b70e283bb379972778ce39b3c2e1. The file of that name in MAME's sets has the CRC 097591f1 and holds a
+    table of rising numbers, no program. The controller's own ROMs, `d417-1` and `d417-2`, are right;
+  - a CP/M disk. MAME's list `newbrain_flop` names them, all `.imd`: `dsdd400k` (CRC 3452cf64, SHA-1
+    06c740bcf67bda74039ec1cfe9c9a0e9b618341a), `dsdd4002` (f04476d6, d08f07ff66dca64af87de71e04b204337827deb3),
+    `ssdd200k` (9d2d2d91, 845d00bd91f8602dbed8f238c832d70c58a2522d), `ssdd2002` (03024c20,
+    cf6d16d7ce17b986f70db7a1126ad552797e461d), `dsdd800k` (8a690f56, e16fe355dfa6a5acd8264f1e04044a1485b84665) and
+    `dsdd8002` (2711075e, 95e4b7ec769f355a9144b927b513f335d342ac5d). newbrainemu.eu has boot disks for its members.
+- **The rest of the expansion interface**: its serial chip has nobody at the other end, and its timer, analogue inputs
+  and output, sound and parallel port do nothing. No program that uses them is known here.
 - **The serial line** as anything but a printer.
 - **The model A's keyboard.** One source has it with other chips than the AD's; it has the AD's here.
 

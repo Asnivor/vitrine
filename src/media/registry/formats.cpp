@@ -540,6 +540,8 @@ const auto kFormats = std::to_array<Format>({
              return d.size() == size && is_machine_tape("pri", d) ? kContents : kNo; }, "its files add up to its size"},
     Format{"newbraintape", "BAS, DAT (NewBrain)", Kind::Tape, "bas dat", "newbrain", probe<devices::is_newbrain_tape, kContents>,
            "its first block's sum is right"},
+    Format{"nbb", "NBB (NewBrain)", Kind::Tape, "nbb", "newbrain", whole<devices::is_newbrain_program, kContents>,
+           "it is a BASIC program's lines with their end mark"},
     Format{"gtp", "GTP (Galaksija)", Kind::Tape, "gtp", "galaksija", [](Data d, std::uint64_t size) {
              return d.size() == size && is_machine_tape("gtp", d) ? kContents : kNo; }, "its files add up to its size"},
     Format{"cmt", "CMT (PC-8801)", Kind::Tape, "cmt", "pc88", [](Data d, std::uint64_t size) {
