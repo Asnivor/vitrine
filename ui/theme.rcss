@@ -2235,6 +2235,15 @@ body .dropdown-sheet {
 .osk.pc98 .osk-key:hover { background-color: #fffdf4; }
 .osk.pc98 .osk-key.down { background-color: #4f86b8; color: #ffffff; }
 
+/* The PC-88VA's keyboard: the PC-9801's arrangement in the PC-8801's lighter grey. */
+.osk.pc88va { background-color: #d2cfc4; border-color: #8f8b7f; }
+.osk.pc88va .osk-row { height: 42dp; }
+.osk.pc88va .osk-key { background-color: #efede4; color: #2b2a27; border-color: #8f8b7f; }
+.osk.pc88va .osk-key.modifier { background-color: #b4b1a6; color: #23221f; }
+.osk.pc88va .osk-label { color: #2b2a27; }
+.osk.pc88va .osk-key:hover { background-color: #fffdf4; }
+.osk.pc88va .osk-key.down { background-color: #4f86b8; color: #ffffff; }
+
 /* Sinclair QL: black keys on the black case, white legends */
 .osk.ql { background-color: #26272a; border-color: #111214; }
 .osk.ql .osk-row { height: 48dp; }
