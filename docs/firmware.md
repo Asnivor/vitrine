@@ -1348,6 +1348,17 @@ The model's own ROM is needed.
 | `m100.rom102` | Tandy 102: the ROM | optional | no | `Tandy 102 (m102rom.m12)`, 32768, `b6ede7735a361c80419f4c9c0e36e7d480c36d11`, ideal |
 | `m100.rom200` | Tandy 200: the ROM | optional | no | `Tandy 200 (t200rom.bin)`, 73728, `35d4e6a5fb8fc584419f57ec12b423f6021c0991`, ideal |
 
+## Tomy Tutor (`tutor`)
+
+The model's own ROM is needed; the Tutor's BASIC is a second one.
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `tutor.rom` | Tomy Tutor: the system ROM | optional | no | `Tutor system (tutor1.bin)`, 32768, `ce60607c3038895e31915d41bb5cf71cb8522d7a`, ideal |
+| `tutor.pyuuta` | Tomy Pyuuta: the system ROM | optional | no | `Pyuuta system (tomy29.7)`, 32768, `fa41c45cb6d3daf7435f2a82f77dfa286003255e`, ideal |
+| `tutor.pyuutajr` | Tomy Pyuuta Jr: the system ROM | optional | no | `Pyuuta Jr system (ipl.rom)`, 16384, `eebdc5c37d3b532edd5e5ca65eb785269ebd1ac0`, ideal |
+| `tutor.basic` | Tomy Tutor: the BASIC ROM | optional | no | `Tutor BASIC (tutor2.bin)`, 16384, `46a14a45f6f9e2c30663a2b87ce60c42768a78d0`, ideal |
+
 ## Specialist (`specialist`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

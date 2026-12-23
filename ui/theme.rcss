@@ -2788,6 +2788,21 @@ body .dropdown-sheet {
 .osk.z88 .osk-label { color: #f2f2f0; font-size: 14dp; line-height: 14dp; }
 .osk.z88 .osk-key.modifier .osk-label, .osk.z88 .osk-key.shift .osk-label { font-size: 10dp; line-height: 11dp; }
 
+/* The Tomy Tutor and the Pyuuta (cores/tutor/keyboard.cpp): white rubber keys on a blue panel, red words. */
+.osk.tutor { background-color: #547bb0f2; border-color: #efefec; }
+.osk.tutor .osk-row { height: 48dp; }
+.osk.tutor .osk-key {
+  height: 40dp; border-radius: 4dp; color: #34567f;
+  background-color: #f1f1ee; border: 1dp #ffffff; border-bottom-color: #a9aaa8; border-right-color: #a9aaa8;
+}
+.osk.tutor .osk-key:hover { background-color: #ffffff; }
+.osk.tutor .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; }
+.osk.tutor .lg-main1 { left: 7dp; bottom: 4dp; font-size: 14dp; color: #34567f; }
+.osk.tutor .lg-top1 { left: auto; right: 7dp; top: 4dp; font-size: 12dp; color: #34567f; }
+.osk.tutor .osk-label { color: #34567f; font-size: 14dp; line-height: 14dp; }
+.osk.tutor .osk-key.modifier .osk-label, .osk.tutor .osk-key.shift .osk-label { font-size: 10dp; line-height: 11dp; color: #a8508c; }
+.osk.tutor .osk-key.accent .osk-label { color: #a8508c; }
+
 /* The TRS-80 Model 100 and its relatives (cores/m100/keyboard.cpp): black keys in a beige case. */
 .osk.m100 { background-color: #d3d0c4f2; border-color: #efece1; }
 .osk.m100 .osk-row { height: 46dp; }

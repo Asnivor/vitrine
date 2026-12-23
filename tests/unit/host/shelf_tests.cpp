@@ -153,6 +153,8 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("Tandy Radio Shack TRS-80 Model 100 - Games/x.do", bytes("10 REM")) == "m100");
   CHECK(recognise("Tandy 200/x.co", "x.co", {}, 0).machines.front().preset == "t200");
   CHECK(first("Tandy TRS-80 Model III/x.cas", bytes("")) == "trs80");
+  CHECK(first("Tomy Tutor & Pyuuta - Games/x.bin", bytes("")) == "tutor");
+  CHECK(recognise("Tomy Pyuuta/x.bin", "x.bin", {}, 0).machines.front().preset == "pyuuta");
   // a Z88's cards
   CHECK(first("g/x.epr", bytes("")) == "z88");
   CHECK(first("Cambridge Z88/x.bin", bytes("")) == "z88");

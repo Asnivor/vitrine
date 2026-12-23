@@ -179,6 +179,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/kc87/tests/kc87_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/z88/tests/z88_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/m100/tests/m100_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/tutor/tests/tutor_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/orion128/tests/orion128_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/specialist/tests/specialist_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/lviv/tests/lviv_tests.cpp
