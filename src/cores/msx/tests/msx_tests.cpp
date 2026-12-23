@@ -1012,6 +1012,8 @@ TEST_CASE("MSX turbo R BASIC, processors and sound (local)", "[msx][turbor][loca
       const int frame = frames_to_ready(*s, 1500);
       INFO(screen_text(*s));
       REQUIRE(frame > 0);
+      // &F347: the drives the disk ROM made room for: the one there is and the second it pretends to have
+      CHECK(domain(*s, "System Bus")->peek(0xF347) == 2);
       // &002D: the generation, 3 for the turbo R
       type_jis(*s, "CLS\nPRINT 6*7\nPRINT PEEK(45)\n");
       run(*s, 15);

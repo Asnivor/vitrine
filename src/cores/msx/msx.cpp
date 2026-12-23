@@ -872,7 +872,7 @@ public:
   // The disk ROM's slot: its ROM, its registers at &7FF8-&7FFF.
   [[nodiscard]] std::uint8_t disk_read(std::uint16_t a) const {
     std::uint8_t v = 0xFF;
-    if (disk_->read(a, now(), v)) {
+    if (disk_->read(a, now(), v) || (turbo_ && a >= 0x8000)) {
       return v;
     }
     return disk_rom_[disk_->rom_bank() * 0x4000 + (static_cast<std::size_t>(a - 0x4000) & 0x3FFF)];
@@ -1693,7 +1693,12 @@ private:
         break;
       }
       case Dev::DiskRom:
-        if (p == 2 || p == 4) {
+        // A turbo R shows the controller's registers alone at &8000-&BFFF, where MSX-DOS 1's driver polls them (&F0D3
+        // reading &BFF4). With the ROM there too, the BIOS starts it twice, and the memory for four drives is taken
+        // from under Seed of Dragon, Fray and Illusion City.
+        if (turbo_ && p == 4) {
+          read_[p] = empty_.data();
+        } else if (p == 2 || p == 4) {
           read_[p] = disk_rom_.data() + disk_->rom_bank() * 0x4000; // (&4000-&5FFF: the ROM alone)
         } else {
           cart_of_[p] = kDiskPage; // (&6000-&7FFF: the registers at its top)
