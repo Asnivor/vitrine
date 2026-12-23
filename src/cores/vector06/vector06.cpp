@@ -943,16 +943,16 @@ public:
 
   std::map<std::string, std::string> default_bindings() const override {
     auto bindings = vector06::Keyboard::bindings();
-    bindings.insert({{"P1 Up", "Pad1 DPad Up"},
-                     {"P1 Down", "Pad1 DPad Down"},
-                     {"P1 Left", "Pad1 DPad Left"},
-                     {"P1 Right", "Pad1 DPad Right"},
+    bindings.insert({{"P1 Up", "Pad1 Up"},
+                     {"P1 Down", "Pad1 Down"},
+                     {"P1 Left", "Pad1 Left"},
+                     {"P1 Right", "Pad1 Right"},
                      {"P1 Fire", "Pad1 A"},
                      {"P1 Fire 2", "Pad1 B"},
-                     {"P2 Up", "Pad2 DPad Up"},
-                     {"P2 Down", "Pad2 DPad Down"},
-                     {"P2 Left", "Pad2 DPad Left"},
-                     {"P2 Right", "Pad2 DPad Right"},
+                     {"P2 Up", "Pad2 Up"},
+                     {"P2 Down", "Pad2 Down"},
+                     {"P2 Left", "Pad2 Left"},
+                     {"P2 Right", "Pad2 Right"},
                      {"P2 Fire", "Pad2 A"},
                      {"P2 Fire 2", "Pad2 B"}});
     return bindings;
