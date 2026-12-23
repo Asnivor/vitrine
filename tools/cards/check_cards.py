@@ -54,6 +54,8 @@ ACCEPTED = {
     "msx/USA.png": "halo: a pale case with bright edges",
     "nimbus/pc-186.png": "holes veil: through the rack's handle",
     "orion128/z80-card-2.png": "halo: a board with bright parts at its edge",
+    "rm380z/cos34.png": "holes veil: through the rack's handle, and beside the keyboard's lead",
+    "rm380z/cos40.png": "holes veil: through the rack's handle, and beside the keyboard's lead",
     "specialist/specialist.png": "halo: a board with bright parts at its edge",
     "pc88/pc8801.png": "halo: a pale case round dark keys",
     "telmac/telmac1800.png": "holes: through the case's handle",

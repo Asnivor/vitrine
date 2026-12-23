@@ -118,6 +118,8 @@ open_apple_dos(std::shared_ptr<const Source> source); // sectors in either order
 [[nodiscard]] std::unique_ptr<FilingSystem> open_sparta_dos(std::shared_ptr<const Source> source, std::size_t sector);
 // `layout`: the disk's sectors, when they are known; the CPC's formats go by their numbers.
 [[nodiscard]] std::unique_ptr<FilingSystem> open_cpm(std::shared_ptr<const Source> source, const FluxLayout& layout);
+// The disks of cpm_disk_formats(), such as the Osborne's and the Tiki 100's, whose directories tell them.
+[[nodiscard]] std::unique_ptr<FilingSystem> open_portable_cpm(std::shared_ptr<const Source> source);
 // The TRS-80's, by the same.
 [[nodiscard]] std::unique_ptr<FilingSystem> open_trs_dos(std::shared_ptr<const Source> source,
                                                          const FluxLayout& layout);
