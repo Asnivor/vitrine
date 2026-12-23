@@ -39,7 +39,7 @@ constexpr std::uint8_t kVsync = 0x20;
 
 // A cell's attribute in colour
 constexpr std::uint8_t kReverseOrGraphics = 0x08;
-constexpr std::uint8_t kAllPlanes = 0x0F;
+constexpr std::uint8_t kGreenPlane = 0x08; // with a colour besides, a bitmap in that colour in the text's place
 // and in monochrome
 constexpr std::uint8_t kHidden = 0x01;
 constexpr std::uint8_t kReverse = 0x02;
@@ -147,10 +147,10 @@ void Video7::paint(const Display::Character& character, std::span<std::uint32_t>
   } else if (!graphics) {
     reverse = (attribute & kReverseOrGraphics) != 0;
   }
-  if (graphics && attribute == kAllPlanes) {
+  if (graphics && attribute == kGreenPlane) {
     green = code;
   } else if (graphics && (attribute & kReverseOrGraphics) != 0) {
-    dots = code; // a bitmap in the text's place
+    dots = code;
   } else {
     const int half = reverse != character.cursor ? kReversedFont : 0;
     dots = font_[static_cast<std::size_t>(half | (code << 3) | raster)];

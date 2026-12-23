@@ -4,7 +4,14 @@ Core id `pasopia`: Toshiba's home computers of 1982 (PA7010) and 1983 (PA7007).
 
 ## 1. Status
 
-Written (2026-12-23), not yet built or run. Section 8 is to be filled in.
+Built (2026-12-23):
+- **Models.** The Pasopia 7 and the first Pasopia.
+- **Picture.** 720 x 448 with the border, two rows to a line, 59.92 Hz, drawn as the beam goes.
+- **Sound.** The beeper, and the 7's two SN76489s.
+- **Tape.** WAV and CSW, recording, with the ROM's waits cut short.
+- **PACs.** RAM of 16, 32 and 64K, blank or from an image, and the kanji ROM.
+- **Disks.** Two drives, reading and writing.
+- **Services.** Memory domains, registers, disassembler, tracer and hooks, on-screen keyboard, media slots, drive lights.
 
 ## 2. The machines
 
@@ -24,7 +31,8 @@ The Pasopia 7 is from its circuit diagrams and ROMs, the first Pasopia from MAME
 - **Memory.** Port &3C puts the ROMs, the 7's BIOS and its picture (&8000 to &BFFF) in place of RAM; writes go to the RAM
   under a ROM. With its bit 3 set, the next `IN` or `OUT` goes to memory.
 - **The picture's memory on the 7.** One write reaches any of the three planes; a plane that is chosen but not connected
-  gets &FF. Each byte of the green plane has an attribute. The CPU waits for the next character, which is an estimate.
+  gets &FF. Each byte of the green plane has an attribute: in the graphics mode 0 to 7 make it a character in that colour,
+  8 dots of the green plane, and 9 to 15 dots in the colour of the lowest three bits. The CPU waits for the next character, which is an estimate.
 - **Interrupts.** The CTC first in the chain, then the PIO, in mode 2.
 - **Keyboard.** The PIO's port A chooses a column in each of three groups, port B reads it.
 - **Beeper.** The CTC's channel 1 toggles a flip-flop, held clear while the PIO's bit A7 is low.
@@ -57,18 +65,32 @@ and the keypad's fourth column are guesses, and so is the whole arrangement of t
 
 | Slot | Files | |
 |---|---|---|
-| Tape | `.wav`, `.csw` | `CLOAD` or `CLOAD"NAME"`, then Play |
-| PAC socket 1, 2 | `.bin`, `.pac` | The contents of a RAM PAC |
-| Disk 1, 2 | `.dsk`, `.d88` and others, with `disk_unit` on | In before switching on |
+| Tape | `.wav`, `.csw` | `CLOAD` or `CLOAD"NAME"`, Play, then `RUN` |
+| PAC socket 1, 2 | `.bin`, `.pac` | The contents of a RAM PAC. `FILES` lists it, `RUN "NAME"` starts a program |
+| Disk 1, 2 | `.dsk`, `.d88` and others, with `disk_unit` on | In before switching on: it starts by itself |
+
+BASIC first asks for a number of files, and the 7 for a number of disk drives before that: Enter answers both. Names must
+have the case they were saved with, mostly capitals: press CAPS first.
 
 ## 8. Checked with
 
-Nothing yet.
+On the Pasopia 7:
+
+| Program | From | Result |
+|---|---|---|
+| Cross Chase, 2021 | disk | Starts by itself; plays |
+| Ascend, Ruptus (both tapes of each joined) | tape, `CLOAD`, `RUN` | The loader and the game load; the first level |
+| Pasopia Derby | tape | Its whole BASIC program loads and lists |
+| Sample Program: NEON, DRAW3 | PAC | Draw |
+| Pasopia Derby | PAC | Its title |
+| The Golf, Blackjack | PAC | Stop with an error in their lines 30 and 190: written for the first Pasopia |
+
+@ORIG@
 
 ## 9. Not done
 
 - The version with the liquid crystal display, the printer, the PA7234 PAC expander and the 4K PAC.
-- Joysticks, which need a PAC of their own.
+- Joysticks, which T-BASIC7 reads from a PAC of their own (its ROM knows the name `STICK`).
 - A photograph for the model cards: none is freely licensed.
 
 ## 10. References
