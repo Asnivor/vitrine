@@ -5,8 +5,22 @@ The launcher's model picker shows `models/<core id>/<model value>.png` beside ea
 file exists (`Ui::show_models`). A model without a file shows its name alone.
 
 Each picture is a photograph from Wikimedia Commons. Vitrine cut the machine out of its background
-(OpenCV GrabCut, with transparency) and scaled it to 480 pixels wide. Those changes are Vitrine's,
-and each derivative keeps the original's licence.
+and scaled it to 480 pixels wide. Those changes are Vitrine's, and each derivative keeps the original's licence.
+
+## Cutting a card out
+
+1. Start from the photograph, about 2000 pixels wide, never from an existing small card.
+2. Cut along the case's real edges with polygons placed by hand and rounded at the corners. GrabCut and flood fills
+   take pale cases for background: use them only where the outline is complicated, with the sure parts marked by hand.
+3. Cut a little inside the edge, soften it by about a pixel at the final size, and take the edge's colour from
+   inside the machine, so that no background shows. Leave holes only where one really sees through.
+4. Scale to 480 pixels wide. Draw and invent nothing: if part of the machine is hidden, say so in its row.
+5. Look at the card at full size on the start screen's dark (`#141824`) **and** on magenta.
+6. Run `python tools/cards/check_cards.py [--sheet out.png] [core or file...]`. It reports holes, see-through areas,
+   stray pieces, rough edges and pale rims (`--all` lists every card's figures). What it reports is put right, or, when
+   it is the machine's own shape, entered in the tool's `ACCEPTED` list. A clean report doesn't replace looking.
+
+## Sources
 
 | File | Photograph | Author | Licence |
 |---|---|---|---|
@@ -53,8 +67,8 @@ and each derivative keeps the original's licence.
 | `apple2gs/rom00.png` | [Apple Museum (Prague) Apple IIGS Woz (1986).jpg](https://commons.wikimedia.org/wiki/File:Apple_Museum_(Prague)_Apple_IIGS_Woz_(1986).jpg). A Woz Limited Edition, from the machine's first year, with its monitor and keyboard and a Kensington System Saver between them; the drive and the mouse left out. Cut out along its edges | Benoît Prieur | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `apple2gs/rom01.png`, `apple2gs/rom03.png` | [Apple IIgs 001 (transparent background).png](https://commons.wikimedia.org/wiki/File:Apple_IIgs_001_(transparent_background).png). The case did not change with the ROM, so it stands in for both | Cbmeeks | Public domain |
 | `apple2/IIc.png` | [AppleIIc.jpg](https://commons.wikimedia.org/wiki/File:AppleIIc.jpg). Cut out from its white background by a flood fill | NaSH (French Wikipedia) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
-| `apple2/Pravetz82.png` | [Pravetz-8-82.jpg](https://commons.wikimedia.org/wiki/File:Pravetz-8-82.jpg). Cut out along its edges; a strut of the museum's glass case painted out | Scroch | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
-| `apple2/Pravetz8M.png` | [Pravetz-8M.jpg](https://commons.wikimedia.org/wiki/File:Pravetz-8M.jpg). The keyboard unit alone, cut out along its edges | Scroch | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `apple2/Pravetz82.png` | [Pravetz-8-82.jpg](https://commons.wikimedia.org/wiki/File:Pravetz-8-82.jpg). A strut of the museum's glass case crosses its right end | Scroch | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `apple2/Pravetz8M.png` | [Pravetz-8M.jpg](https://commons.wikimedia.org/wiki/File:Pravetz-8M.jpg). The keyboard unit with its monitor; a machine in front hides its front edge | Scroch | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | `zx81/zx81.png` | [Sinclair-ZX81.png](https://commons.wikimedia.org/wiki/File:Sinclair-ZX81.png). Already cut out on Commons; scaled | Evan-Amos | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
 | `zx81/ts1000.png` | [Timex Sinclair 1000 FL.jpg](https://commons.wikimedia.org/wiki/File:Timex_Sinclair_1000_FL.jpg). Cut out from its white background by a flood fill | MarcoTangerino | Public domain |
 | `zx81/ts1500.png` | [Timex-Sinclair-1500-Transparent.png](https://commons.wikimedia.org/wiki/File:Timex-Sinclair-1500-Transparent.png). Already cut out on Commons; scaled | Lee Azzarello (Timex_Sinclair_1500.jpg); cut-out by its Commons uploader | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |
@@ -63,7 +77,7 @@ and each derivative keeps the original's licence.
 | `oric/Atmos.png` | [Oric Atmos-CnAM 43734-IMG 5382-white.jpg](https://commons.wikimedia.org/wiki/File:Oric_Atmos-CnAM_43734-IMG_5382-white.jpg). The Atmos 48K of the Musée des Arts et Métiers, cut out from its white background by a flood fill | Rama | [CC BY-SA 3.0 fr](https://creativecommons.org/licenses/by-sa/3.0/fr/deed.en) |
 | `oric/Oric1.png`, `oric/Oric1_16K.png` | [Oric I-CnAM PR001-IMG 5376-white.jpg](https://commons.wikimedia.org/wiki/File:Oric_I-CnAM_PR001-IMG_5376-white.jpg). The 16K and 48K share the case; cut out the same way | Rama | [CC BY-SA 3.0 fr](https://creativecommons.org/licenses/by-sa/3.0/fr/deed.en) |
 
-| `oric/Pravetz8D.png` | [Pravetz 8d with manual.png](https://commons.wikimedia.org/wiki/File:Pravetz_8d_with_manual.png). The machine alone, cropped from beside its manual and cut out from the wooden table by a flood fill, the cable above it masked off | DefenceForce | [CC0](https://creativecommons.org/publicdomain/zero/1.0) |
+| `oric/Pravetz8D.png` | [Pravetz 8d with manual.png](https://commons.wikimedia.org/wiki/File:Pravetz_8d_with_manual.png). The machine alone, without its manual and its cable | DefenceForce | [CC0](https://creativecommons.org/publicdomain/zero/1.0) |
 | `atari800/400.png` | [Atari-400-Comp.jpg](https://commons.wikimedia.org/wiki/File:Atari-400-Comp.jpg). Cut out from the white background by a flood fill (also the 800XL's, 600XL's, 130XE's, 1200XL's and XEGS's) | Evan-Amos | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
 | `atari800/800.png` | [Atari-800-Computer-FL.jpg](https://commons.wikimedia.org/wiki/File:Atari-800-Computer-FL.jpg) | Evan-Amos | Public domain |
 | `atari800/1200XL.png` | [Atari 1200XL.jpg](https://commons.wikimedia.org/wiki/File:Atari_1200XL.jpg) | Daniel Schwen (a crop of TCMI Atari1200XL.jpg) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
@@ -108,7 +122,7 @@ The Pentagon 128 has no picture: Commons has no freely licensed photograph of on
 | `thomson/TO7.png` | [Thomson TO7 Thomas Conté no background.png](https://commons.wikimedia.org/wiki/File:Thomson_TO7_Thomas_Cont%C3%A9_no_background.png). Already cut out by its author | 4throck, after Thomas Conté | [CC0](https://creativecommons.org/publicdomain/zero/1.0) |
 | `thomson/TO7/70.png` (the model's value is `TO7/70`) | [Thomson TO7-70.jpg](https://commons.wikimedia.org/wiki/File:Thomson_TO7-70.jpg) | Superandi73 | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
 | `thomson/MO5.png` | [Thomson MO5-CnAM 437370-IMG 5380-black.jpg](https://commons.wikimedia.org/wiki/File:Thomson_MO5-CnAM_437370-IMG_5380-black.jpg). Cut out from the black background by a flood fill. No free photograph of the MO5E (a different case) was found | Rama | [CC BY-SA 3.0 FR](https://creativecommons.org/licenses/by-sa/3.0/fr) |
-| `mc10/MC10.png` | [TRS-80 MC-10 02 (cropped).jpg](https://commons.wikimedia.org/wiki/File:TRS-80_MC-10_02_%28cropped%29.jpg). With its 16K RAM pack | Miguel Durán | [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5) |
+| `mc10/MC10.png` | [TRS-80 MC-10 02 (cropped).jpg](https://commons.wikimedia.org/wiki/File:TRS-80_MC-10_02_%28cropped%29.jpg). Its 16K RAM pack left out | Miguel Durán | [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5) |
 | `mc10/Alice.png` | [Matra Alice (1983) (38333631592).jpg](https://commons.wikimedia.org/wiki/File:Matra_Alice_%281983%29_%2838333631592%29.jpg) | Wolfgang Stief | [CC0](https://creativecommons.org/publicdomain/zero/1.0) |
 | `mc10/Alice32.png` | [Matra Alice all.jpg](https://commons.wikimedia.org/wiki/File:Matra_Alice_all.jpg). The Alice 32 cropped from the photograph of all three Alices in their cases, and cut out by GrabCut | OnlySoft | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | `x1/x1.png` | [Sharp X1 computer set.jpg](https://commons.wikimedia.org/wiki/File:Sharp_X1_computer_set.jpg). The X1 with its CZ-800D television, cut out along a traced outline | Darklanlan | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) |
@@ -134,7 +148,7 @@ The Pentagon 128 has no picture: Commons has no freely licensed photograph of on
 | `newbrain/a.png` | [New Brain IMG 4241.jpg](https://commons.wikimedia.org/wiki/File:New_Brain_IMG_4241.jpg). The model A has the same case with a plain panel where the AD has its display: an AD (a French one) stands in for it, as no free photograph of an A was found. Cut out along its outline | Rama & Musée Bolo | [CC BY-SA 2.0 FR](https://creativecommons.org/licenses/by-sa/2.0/fr/) |
 | `lviv/pk-01.png` | [Серійний персональний комп'ютер ПК-01 «Львів».jpg](https://commons.wikimedia.org/wiki/File:%D0%A1%D0%B5%D1%80%D1%96%D0%B9%D0%BD%D0%B8%D0%B9_%D0%BF%D0%B5%D1%80%D1%81%D0%BE%D0%BD%D0%B0%D0%BB%D1%8C%D0%BD%D0%B8%D0%B9_%D0%BA%D0%BE%D0%BC%D0%BF%27%D1%8E%D1%82%D0%B5%D1%80_%D0%9F%D0%9A-01_%C2%AB%D0%9B%D1%8C%D0%B2%D1%96%D0%B2%C2%BB.jpg). Cut out along its outline | Пуйда Володимир Якович | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | `lviv/prototype.png` | [Перший екземпляр ПК-01 «Львів» виготовлений в ОКБ ЛПІ 1986р.jpg](https://commons.wikimedia.org/wiki/File:%D0%9F%D0%B5%D1%80%D1%88%D0%B8%D0%B9_%D0%B5%D0%BA%D0%B7%D0%B5%D0%BC%D0%BF%D0%BB%D1%8F%D1%80_%D0%9F%D0%9A-01_%C2%AB%D0%9B%D1%8C%D0%B2%D1%96%D0%B2%C2%BB_%D0%B2%D0%B8%D0%B3%D0%BE%D1%82%D0%BE%D0%B2%D0%BB%D0%B5%D0%BD%D0%B8%D0%B9_%D0%B2_%D0%9E%D0%9A%D0%91_%D0%9B%D0%9F%D0%86_1986%D1%80.jpg): the first one made. Cut out along its outline | Пуйда Володимир Якович | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
-| `primo/a-64.png` and the other `primo/*.png` | [Microkey Primo A64.jpg](https://commons.wikimedia.org/wiki/File:Microkey_Primo_A64.jpg): an A-64 at an exhibition. The A-32 and A-48 have the same case. No free photograph of the B series or the C-64, which have moving keys, was found: the A-64 stands in. Cut out along its outline, the exhibition's paper label painted out | Christo | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `primo/a-64.png` and the other `primo/*.png` | [Microkey Primo A64.jpg](https://commons.wikimedia.org/wiki/File:Microkey_Primo_A64.jpg): an A-64 at an exhibition. The A-32 and A-48 have the same case. No free photograph of the B series or the C-64, which have moving keys, was found: the A-64 stands in. Cut out along its outline. The paper label is the exhibition's | Christo | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | `radio86rk/Radio-86RK.png`, `radio86rk/Radio-86RK 16K.png` | [Radio86RK.png](https://commons.wikimedia.org/wiki/File:Radio86RK.png). The board: Radio-86RK was a home-built design, cased by its builder | Audriusa | Public domain |
 | `radio86rk/Mikrosha.png` | [Microsha 0698.jpg](https://commons.wikimedia.org/wiki/File:Microsha_0698.jpg). Cut out from the background by a flood fill. No free photograph of the Apogey BK-01 was found | Nzeemin | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | `nascom/Nascom 2.png` | [Nascom 2 Computer 1981.jpg](https://commons.wikimedia.org/wiki/File:Nascom_2_Computer_1981.jpg). A Nascom 2 in a period case with its monitor. No free photograph of a Nascom 1 was found | Michael Holley (Swtpc6800) | Public domain |
@@ -155,9 +169,9 @@ The Pentagon 128 has no picture: Commons has no freely licensed photograph of on
 | `amiga/a2000.png` | [Amiga 2000 computer (filtered sharpened).jpg](https://commons.wikimedia.org/wiki/File:Amiga_2000_computer_(filtered_sharpened).jpg). The system unit, without its keyboard | Trafalgarcircle | Public domain |
 | `amiga/a1200.png` | [Amiga 1200 computer.jpg](https://commons.wikimedia.org/wiki/File:Amiga_1200_computer.jpg) | Wojciech Pędzich | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | `amiga/cd32.png` | [Amiga-CD32-wController-L-TRSP.png](https://commons.wikimedia.org/wiki/File:Amiga-CD32-wController-L-TRSP.png). The console with its pad; already cut out on Commons, scaled | Evan-Amos | Public domain |
-| `amiga/a1000.png` | [Amiga1000.jpg](https://commons.wikimedia.org/wiki/File:Amiga1000.jpg). The computer and its keyboard, the monitor on top and the drives beside it cropped off; a small photograph | Snoop | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+| `amiga/a1000.png` | [Amiga1000.jpg](https://commons.wikimedia.org/wiki/File:Amiga1000.jpg). The computer with its monitor and keyboard, the drives beside it left out, brightened; a small photograph | Snoop | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
 | `atarist/520stfm.png`, `atarist/1040stfm.png` | [Atari 1040STf.jpg](https://commons.wikimedia.org/wiki/File:Atari_1040STf.jpg). The computer alone, its SC1224 monitor and mouse cropped off, cut out from the white background by a flood fill; the 520 STFM has the same case | Bill Bertram | [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5) |
-| `atarist/megast.png` | [Atari Mega ST 1.jpg](https://commons.wikimedia.org/wiki/File:Atari_Mega_ST_1.jpg). The Mega ST with its keyboard, a Megafile hard disk beneath it; the monitor above and the drives beside it cropped off | Adam Podstawczyński | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) |
+| `atarist/megast.png` | [Atari Mega ST 1.jpg](https://commons.wikimedia.org/wiki/File:Atari_Mega_ST_1.jpg). The Mega ST with its keyboard, a Megafile hard disk beneath it and its monitor above; the drives beside it left out | Adam Podstawczyński | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) |
 | `atarist/megaste.png` | [Atari-mega-ste.jpg](https://commons.wikimedia.org/wiki/File:Atari-mega-ste.jpg). With its monitor and keyboard; the mouse and cable left out, and brightened a little | Francisco Rodrigo Escobedo Robles | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
 | `atarist/520ste.png`, `atarist/1040ste.png` | [Atari 1040 STE.jpg](https://commons.wikimedia.org/wiki/File:Atari_1040_STE.jpg). The 520 STE has the same case | Stefan Didam | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
 | `pc98/vm.png` | [NEC PC-9801VM Front.jpg](https://commons.wikimedia.org/wiki/File:NEC_PC-9801VM_Front.jpg). Cut out along the case's edges | htomari | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |

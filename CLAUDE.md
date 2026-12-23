@@ -116,6 +116,9 @@ Movies depend on this.
 - Each card is a freely licensed photograph (Wikimedia Commons), cut out and scaled to 480 pixels wide, credited
   in `ui/models/README.md`.
 - Where no free photograph of a model exists, a sibling with the same case stands in, and the README says so.
+- Cut cards out from the full-size photograph along the case's edges by hand-placed polygons, not by GrabCut or a flood
+  fill alone, which eat pale cases. Look at each on dark and on magenta, and run `python tools/cards/check_cards.py`
+  before committing (steps in `ui/models/README.md`).
 
 **Model parts**
 - Every model says what it is built from (`CoreFactory::parts()`: processor, video, sound, memory, media), in the same
