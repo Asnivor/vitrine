@@ -1,0 +1,281 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "host/typing/typist.h"
+
+#include "emu/core.h"
+#include "emu/services.h"
+
+#include <algorithm>
+#include <cctype>
+#include <charconv>
+#include <utility>
+
+namespace vitrine::host {
+
+namespace {
+
+constexpr std::size_t kNone = std::string::npos;
+constexpr int kHold = 4; // frames: a keyboard read once a frame, and debounced over two or three
+constexpr int kGap = 4;
+constexpr int kKeepModifiers = 50;
+constexpr int kTapeStill = 60;
+constexpr int kTapeLongest = 60 * 60 * 25; // a tape that never stops isn't waited for beyond this
+constexpr int kTapeStart = 60 * 20;        // nor one that never starts
+
+// A character's key by its name: the cores spell most punctuation out, some show it.
+struct Named {
+  char c;
+  std::string_view name;
+};
+constexpr Named kNamed[] = {
+    {' ', "Space"}, {',', "Comma"},    {'.', "Period"},    {':', "Colon"}, {';', "Semicolon"}, {'/', "Slash"},
+    {'-', "Minus"}, {'*', "Asterisk"}, {'+', "Plus"},      {'@', "At"},    {'=', "Equals"},    {'=', "Equal"},
+    {'^', "Caret"}, {'[', "Left Bracket"}, {']', "Right Bracket"}, {'-', "Dash"}, {'/', "ForwardSlash"},
+};
+
+// Characters typed with others, for a core; "" for the layout most of them share.
+struct Shifted {
+  std::string_view core;
+  char c;
+  std::string_view keys;
+};
+constexpr Shifted kShifted[] = {
+    {"zxspectrum", '"', "Symbol Shift+P"},
+    {"jupace", '"', "Symbol Shift+P"},
+    {"zx81", '"', "Shift+P"},
+    {"zx80", '"', "Shift+Y"},
+    {"samcoupe", '"', "Quote"},
+    {"msx", '"', "Shift+Quote"},
+    {"msx", ':', "Shift+Semicolon"},
+    {"svi", '"', "Shift+Quote"},
+    {"apple2", '"', "Shift+Quote"},
+    {"apple2gs", '"', "Shift+Quote"},
+    {"ti99", '"', "FCTN+P"},
+    {"ti99", ':', "Shift+;"},
+    {"atari800", ':', "Shift+;"},
+    {"amstradcpc", '|', "Shift+@"},
+    {"cbm2", '"', "Shift+Apostrophe"},
+    {"ibmpc", '"', "Shift+'"},
+    {"ibmpc", ':', "Shift+;"},
+    {"ibmpc", '*', "Shift+8"},
+    {"ibmpc", '(', "Shift+9"},
+    {"ibmpc", ')', "Shift+0"},
+    {"ibmpc", '+', "Shift+="},
+    {"ibmpc", '?', "Shift+/"},
+    {"ibmpc", '_', "Shift+-"},
+    {"ibmpc", '>', "Shift+."},
+    {"ibmpc", '<', "Shift+,"},
+    {"ibmpc", '|', "Shift+\\"},
+    {"oric", '"', "Left Shift+Quote"},
+    {"", '"', "Shift+2"},
+    {"", '*', "Shift+Colon"},
+    {"", '*', "Shift+:"},
+    {"", '!', "Shift+1"},
+    {"", '(', "Shift+8"},
+    {"", ')', "Shift+9"},
+};
+
+constexpr std::string_view kReturns[] = {"Return", "Enter", "RET", "CR", "NewLine", "New Line"};
+constexpr std::string_view kShifts[] = {"Shift", "Left Shift", "SHIFT (L)"};
+
+bool same(std::string_view a, std::string_view b) {
+  return std::ranges::equal(a, b, [](unsigned char x, unsigned char y) { return std::tolower(x) == std::tolower(y); });
+}
+
+} // namespace
+
+Typist::Typist(emu::Core& core, std::string_view system)
+    : system_(system), deck_(core.service<emu::TapeDeckStatus>()) {
+  for (const auto& button : core.controller().buttons()) {
+    names_.push_back(button.name);
+  }
+}
+
+std::size_t Typist::find(std::string_view control) const {
+  const auto key = "Key " + std::string(control);
+  for (std::size_t i = 0; i < names_.size(); ++i) {
+    if (same(names_[i], key)) {
+      return i;
+    }
+  }
+  for (std::size_t i = 0; i < names_.size(); ++i) {
+    if (same(names_[i], control)) {
+      return i;
+    }
+  }
+  if (same(control, "Shift")) { // a keyboard with two
+    for (const auto& name : kShifts) {
+      if (const auto i = same(name, "Shift") ? kNone : find(name); i != kNone) {
+        return i;
+      }
+    }
+  }
+  return kNone;
+}
+
+std::vector<std::size_t> Typist::chord(std::string_view names) const {
+  std::vector<std::size_t> keys;
+  while (!names.empty()) {
+    const auto plus = names.find('+', 1);
+    const auto i = find(names.substr(0, plus));
+    if (i == kNone) {
+      return {};
+    }
+    keys.push_back(i);
+    names.remove_prefix(plus == std::string_view::npos ? names.size() : plus + 1);
+  }
+  return keys;
+}
+
+std::vector<std::size_t> Typist::keys_for(char c) const {
+  if (c == '\n') {
+    for (const auto& name : kReturns) {
+      if (const auto i = find(name); i != kNone) {
+        return {i};
+      }
+    }
+    return {};
+  }
+  for (const auto& s : kShifted) {
+    if (s.c == c && s.core == system_) {
+      return chord(s.keys);
+    }
+  }
+  if (const auto i = find(std::string_view(&c, 1)); i != kNone) {
+    return {i};
+  }
+  for (const auto& n : kNamed) {
+    if (n.c == c) {
+      if (const auto i = find(n.name); i != kNone) {
+        return {i};
+      }
+    }
+  }
+  for (const auto& s : kShifted) {
+    if (s.c == c && s.core.empty()) {
+      if (auto keys = chord(s.keys); !keys.empty()) {
+        return keys;
+      }
+    }
+  }
+  return {};
+}
+
+void Typist::press(const std::vector<std::size_t>& keys, bool keep_modifiers) {
+  if (keys.empty()) {
+    return;
+  }
+  const std::vector<std::size_t> modifiers(keys.begin(), keys.end() - 1);
+  if (!modifiers.empty()) {
+    steps_.push_back({2, modifiers});
+  }
+  steps_.push_back({kHold, keys});
+  if (!modifiers.empty()) {
+    steps_.push_back({keep_modifiers ? kKeepModifiers : 1, modifiers});
+  }
+  steps_.push_back({kGap, {}});
+}
+
+void Typist::type(std::string_view script) {
+  for (std::size_t i = 0; i < script.size(); ++i) {
+    const char c = script[i];
+    if (c == '~') {
+      int frames = 0;
+      const auto* end = script.data() + script.size();
+      const auto r = std::from_chars(script.data() + i + 1, end, frames);
+      if (r.ec == std::errc{} && frames > 0) {
+        steps_.push_back({frames, {}});
+        i = static_cast<std::size_t>(r.ptr - script.data()) - 1;
+      }
+    } else if (const auto close = c == '{' ? script.find('}', i) : std::string_view::npos;
+               close != std::string_view::npos) {
+      auto names = script.substr(i + 1, close - i - 1);
+      i = close;
+      if (names == "Play") {
+        steps_.push_back({1, {}, Kind::Play});
+        continue;
+      }
+      if (names == "Tape" || names.starts_with("Tape*")) {
+        int still = kTapeStill;
+        if (const auto star = names.find('*'); star != std::string_view::npos) {
+          std::from_chars(names.data() + star + 1, names.data() + names.size(), still);
+        }
+        steps_.push_back({kTapeLongest, {}, Kind::Tape, still});
+        continue;
+      }
+      if (const auto star = names.find('*', 1); star != std::string_view::npos) {
+        int frames = 0;
+        std::from_chars(names.data() + star + 1, names.data() + names.size(), frames);
+        if (const auto key = find(names.substr(0, star)); key != kNone && frames > 0) {
+          steps_.push_back({frames, {key}});
+          steps_.push_back({kGap, {}});
+        }
+        continue;
+      }
+      const bool keep = names.size() > 1 && names.ends_with('+');
+      if (keep) {
+        names.remove_suffix(1);
+      }
+      press(chord(names), keep);
+    } else {
+      press(keys_for(c));
+    }
+  }
+}
+
+std::vector<std::size_t> Typist::next_frame() {
+  if (steps_.empty()) {
+    return {};
+  }
+  if (steps_.front().kind == Kind::Play) {
+    steps_.pop_front();
+    if (deck_ != nullptr && !deck_->playing()) {
+      if (const auto play = find(deck_->controls().play); play != kNone) {
+        steps_.push_front({kGap, {}});
+        steps_.push_front({kHold, {play}});
+      }
+    }
+    return next_frame();
+  }
+  if (steps_.front().kind == Kind::Tape && tape_done(steps_.front().still)) {
+    steps_.pop_front();
+    return next_frame();
+  }
+  auto& step = steps_.front();
+  auto held = step.held;
+  if (--step.frames <= 0) {
+    steps_.pop_front();
+  }
+  return held;
+}
+
+bool Typist::tape_done(int still) {
+  if (deck_ == nullptr || !deck_->loaded()) {
+    return true;
+  }
+  const double at = deck_->position_seconds();
+  const bool moved = tape_at_ >= 0 && at != tape_at_;
+  tape_at_ = at;
+  tape_ran_ = tape_ran_ || moved;
+  tape_still_ = moved ? 0 : tape_still_ + 1;
+  if (tape_still_ < (tape_ran_ ? still : kTapeStart)) {
+    return false;
+  }
+  tape_at_ = -1;
+  tape_ran_ = false;
+  tape_still_ = 0;
+  return true;
+}
+
+void Typist::fill(emu::InputFrame& input) {
+  for (const auto i : pressed_) {
+    input.set_pressed(i, false);
+  }
+  pressed_ = next_frame();
+  for (const auto i : pressed_) {
+    input.set_pressed(i, true);
+  }
+}
+
+} // namespace vitrine::host

@@ -30,6 +30,14 @@ using ModelTag = std::integral_constant<X86Model, kModel>;
 
 } // namespace
 
+TEMPLATE_TEST_CASE("Machine status word: the bits that aren't there are ones before the 80486", "[x86][protected]",
+                   VITRINE_PROTECTED_MODELS) {
+  ProtectedBench<TestType::value> bench;
+  bench.run0({0x0F, 0x01, 0xE0, 0xF4}); // SMSW AX
+  CHECK((bench.ax() & 0xFFF0) == (TestType::value == X86Model::k80486 ? 0x0010 : 0xFFF0));
+  CHECK((bench.ax() & 1) == 1);
+}
+
 TEMPLATE_TEST_CASE("Protected mode: segments keep their base, limit and rights", "[x86][protected]",
                    VITRINE_PROTECTED_MODELS) {
   ProtectedBench<TestType::value> bench;

@@ -6,9 +6,24 @@
 #include "devices/storage/floppy/media/gcr_disk.h"
 #include "emu/services.h"
 
+#include <cstdint>
 #include <string>
+#include <vector>
 
 namespace vitrine::devices {
+
+// A block as it lies on a GCR track: its header, and the data after it.
+struct GcrBlock {
+  int header_track = 0, sector = 0;
+  std::uint8_t id1 = 0, id2 = 0;
+  bool header_ok = true;
+  bool has_data = false;
+  bool data_ok = true;
+  std::uint32_t start = 0; // the first bit of its header, after the sync; its place on the track
+  std::uint32_t end = 0;   // the bit after its data, or after its header if it has none
+};
+// The blocks on a track, in the order they pass the head.
+[[nodiscard]] std::vector<GcrBlock> gcr_track_blocks(const GcrDisk::Track& track);
 
 // What a Commodore GCR disk (a D64 or G64, as the 1541 sees it) holds, read off its tracks as the drive's DOS
 // would, for the disk information panel: each track's sectors from their headers and data blocks (the

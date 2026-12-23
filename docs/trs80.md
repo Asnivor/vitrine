@@ -285,7 +285,12 @@ The `[allcores]` debugger test, `[testcore]` and the `[floppy]` device suite (11
   tested); the earlier failure was the tapes tried, not the loader.
 - **`crt_monitor`**: the picture is drawn straight from the video RAM (white on black, 366/436 virtual height for the
   right aspect) rather than through the shared beam; its signal would be the next step.
-- **The Model III's parallel printer and UART** are stubs; the UART reads as empty and its registers are ignored.
+- **The printer** (`printer`) keeps what it is sent and is always ready: status &3F, which every Level II ROM's LPRINT
+  waits for (&05D1 wants the top four bits to be 3). Until 2026-12-23 the Radio Shack models gave &7F, out of paper, and
+  LPRINT hung.
+- **The Model III's UART** is a stub: it reads as empty and its registers are ignored.
+- **The Model I's drives** turn at exactly 300 rpm, eight of its 25 ms interrupts to a turn, so a disk could lose the same
+  bytes in every retry. The Genies' and the LNW80's turn at 299 rpm for that reason, as the Model 4's do.
 - **The Model III's 1500-baud cassette** (resolved 2026-12-13): CLOAD at high speed loads fast `.cas` tapes (tested).
   The signal builder had put a cell of silence after the 7F sync, as the slow format needs after its A5; on a fast
   tape that broke the bits' run. The fast loader is not accelerated.
@@ -309,7 +314,8 @@ The `[allcores]` debugger test, `[testcore]` and the `[floppy]` device suite (11
 5. **The .cas signal is one tape block** (the raw byte stream in MAME's encoding); the loader's acceleration moves
    the tape through its edge waits and fixed delays while the bits are still sampled from the signal.
 6. **The `/CMD` parser follows the loader's own rule** (any record but 01/02 is a comment), not MAME's stricter
-   table; most of TOSEC's 6,700 CMD files then load.
+   table. A block's length of 0 or 1 is 256 or 257 (2 is 258), as TRSDOS counts it, and a transfer address may have a length of
+   0, as 47 of the files do. Of the 5,383 different files here 4,207 read before that, and 5,331 since.
 7. **No bezel**: the TRS-80's monitor is part of the machine and the project has no TRS-80 bezel model; the picture
    is drawn white on black, the correct aspect.
 8. **The cassette input latch holds through the detector's pulse.** The Level II ROM's `CLOAD"name"` parses the name

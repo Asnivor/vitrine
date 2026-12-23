@@ -48,6 +48,21 @@ add_library(vitrine_host STATIC
   movie/movie.h
   movie/movie_session.cpp
   movie/movie_session.h
+  media/desk/byte_page.cpp
+  media/desk/byte_page.h
+  media/desk/media_desk.cpp
+  media/desk/media_desk.h
+  media/desk/media_desk_jobs.cpp
+  media/desk/media_desk_look.cpp
+  media/desk/media_desk_view.cpp
+  media/desk/file_view.cpp
+  media/desk/file_view.h
+  media/desk/media_desk_show.cpp
+  media/desk/media_desk_sound.cpp
+  media/desk/open_medium.cpp
+  media/desk/open_medium.h
+  media/folder_job.cpp
+  media/folder_job.h
   media/image_changes.cpp
   media/image_changes.h
   media/image_tool.cpp
@@ -58,6 +73,8 @@ add_library(vitrine_host STATIC
   media/media_set.h
   media/recent_media.cpp
   media/recent_media.h
+  media/sparse_file.cpp
+  media/sparse_file.h
   midi/midi_file.cpp
   midi/midi_file.h
   printer/dot_printout.cpp
@@ -86,12 +103,20 @@ add_library(vitrine_host STATIC
   state/savestate_file.h
   trace/trace_logger.cpp
   trace/trace_logger.h
+  program/file_associations.cpp
+  program/file_associations.h
+  program/single_instance.cpp
+  program/single_instance.h
   shelf/game_shelf.cpp
   shelf/game_shelf.h
   shelf/recognise.cpp
   shelf/recognise.h
   shelf/start_game.cpp
   shelf/start_game.h
+  typing/loading.cpp
+  typing/loading.h
+  typing/typist.cpp
+  typing/typist.h
   video/beam.cpp
   video/beam.h
   video/film_look.cpp

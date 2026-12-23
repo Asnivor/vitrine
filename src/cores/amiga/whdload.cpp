@@ -3,6 +3,7 @@
 
 #include "cores/amiga/whdload.h"
 
+#include "devices/storage/archive/lha/lha.h"
 #include "rvlib/Devices/Volume.h"
 #include "rvlib/FileSystems/Amiga/FileSystem.h"
 #include "rvlib/Images/HDF/HDFFile.h"
@@ -11,8 +12,6 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
-#include <cstring>
-#include <lhasa.h>
 #include <map>
 #include <stdexcept>
 #include <string_view>
@@ -20,6 +19,8 @@
 namespace vitrine::cores::amiga {
 
 namespace {
+
+using devices::archive_path;
 
 std::uint32_t be32(std::span<const std::uint8_t> d, std::size_t at) {
   return at + 4 > d.size() ? 0
@@ -53,26 +54,6 @@ bool ends_with_nocase(std::string_view s, std::string_view suffix) {
   return s.size() >= suffix.size() && lower(s.substr(s.size() - suffix.size())) == lower(suffix);
 }
 
-// '/' between folders, no leading "./" or '/', no "." or ".." parts; empty if nothing is left.
-std::string clean_path(std::string_view raw) {
-  std::string path(raw);
-  std::ranges::replace(path, '\\', '/');
-  std::string out;
-  std::size_t start = 0;
-  while (start <= path.size()) {
-    const std::size_t end = std::min(path.find('/', start), path.size());
-    const std::string_view part = std::string_view(path).substr(start, end - start);
-    if (!part.empty() && part != "." && part != "..") {
-      if (!out.empty()) {
-        out += '/';
-      }
-      out += part;
-    }
-    start = end + 1;
-  }
-  return out;
-}
-
 std::string folder_of(std::string_view path) {
   const auto slash = path.rfind('/');
   return slash == std::string_view::npos ? std::string() : std::string(path.substr(0, slash));
@@ -82,32 +63,6 @@ std::string name_of(std::string_view path) {
   const auto slash = path.rfind('/');
   return std::string(slash == std::string_view::npos ? path : path.substr(slash + 1));
 }
-
-// ---- LHA, read from memory through lhasa ----
-
-struct MemoryStream {
-  std::span<const std::uint8_t> data;
-  std::size_t at = 0;
-};
-
-int stream_read(void* handle, void* buf, size_t len) {
-  auto& s = *static_cast<MemoryStream*>(handle);
-  const std::size_t n = std::min(len, s.data.size() - s.at);
-  std::memcpy(buf, s.data.data() + s.at, n);
-  s.at += n;
-  return static_cast<int>(n);
-}
-
-int stream_skip(void* handle, size_t len) {
-  auto& s = *static_cast<MemoryStream*>(handle);
-  if (len > s.data.size() - s.at) {
-    return 0;
-  }
-  s.at += len;
-  return 1;
-}
-
-void stream_close(void*) {}
 
 // ---- WHDLoad's options (its documentation, "Options"), the only tool types passed on ----
 
@@ -151,65 +106,11 @@ std::string in_quotes(std::string_view s) { return "\"" + std::string(s) + "\"";
 
 } // namespace
 
-bool is_lha(std::span<const std::uint8_t> data) {
-  return data.size() >= 21 && data[2] == '-' && data[6] == '-' &&
-         ((data[3] == 'l' && (data[4] == 'h' || data[4] == 'z')) || (data[3] == 'p' && data[4] == 'm'));
-}
+bool is_lha(std::span<const std::uint8_t> data) { return devices::is_lha(data); }
 
 std::optional<std::vector<PackEntry>> unpack_lha(std::span<const std::uint8_t> data) {
-  MemoryStream memory{data};
-  static const LHAInputStreamType kType{stream_read, stream_skip, stream_close};
-  LHAInputStream* stream = lha_input_stream_new(&kType, &memory);
-  if (stream == nullptr) {
-    return std::nullopt;
-  }
-  LHAReader* reader = lha_reader_new(stream);
-  if (reader == nullptr) {
-    lha_input_stream_free(stream);
-    return std::nullopt;
-  }
-  std::vector<PackEntry> entries;
-  bool ok = true;
-  while (LHAFileHeader* header = lha_reader_next_file(reader)) {
-    if (std::strcmp(header->compress_method, LHA_COMPRESS_TYPE_DIR) == 0) {
-      // a folder, kept even when empty
-      std::string folder = header->path != nullptr ? std::string(header->path) : std::string();
-      if (header->filename != nullptr) {
-        folder += std::string("/") + header->filename;
-      }
-      if (const std::string path = clean_path(folder); !path.empty()) {
-        entries.push_back({path, {}, true});
-      }
-      continue;
-    }
-    if (header->filename == nullptr) {
-      continue;
-    }
-    std::string path = header->path != nullptr ? std::string(header->path) : std::string();
-    if (!path.empty() && path.back() != '/') {
-      path += '/';
-    }
-    path = clean_path(path + header->filename);
-    PackEntry entry{path, std::vector<std::uint8_t>(header->length)};
-    std::size_t got = 0;
-    while (got < entry.data.size()) {
-      const std::size_t n = lha_reader_read(reader, entry.data.data() + got, entry.data.size() - got);
-      if (n == 0) {
-        break;
-      }
-      got += n;
-    }
-    if (got != entry.data.size()) {
-      ok = false;
-      break;
-    }
-    if (!path.empty()) {
-      entries.push_back(std::move(entry));
-    }
-  }
-  lha_reader_free(reader);
-  lha_input_stream_free(stream);
-  if (!ok || entries.empty()) {
+  auto entries = devices::read_lha(data);
+  if (entries.empty() || std::ranges::any_of(entries, &PackEntry::cut_short)) {
     return std::nullopt;
   }
   return entries;
@@ -234,14 +135,14 @@ std::optional<std::vector<std::uint8_t>> pack_from_files(std::span<const emu::Na
   std::vector<std::uint8_t> out(kPackMagic.begin(), kPackMagic.end());
   std::vector<const emu::NamedFile*> kept;
   for (const emu::NamedFile& file : files) {
-    if (!clean_path(file.name).empty()) {
+    if (!archive_path(file.name).empty()) {
       kept.push_back(&file);
     }
   }
   put_le32(out, static_cast<std::uint32_t>(kept.size()));
   for (const emu::NamedFile* file : kept) {
     const bool folder = file->name.back() == '/' || file->name.back() == '\\';
-    const std::string path = clean_path(file->name) + (folder ? "/" : "");
+    const std::string path = archive_path(file->name) + (folder ? "/" : "");
     put_le32(out, static_cast<std::uint32_t>(path.size()));
     out.insert(out.end(), path.begin(), path.end());
     put_le32(out, static_cast<std::uint32_t>(file->data.size()));
@@ -272,7 +173,7 @@ std::optional<std::vector<PackEntry>> unpack_pack(std::span<const std::uint8_t> 
       return std::nullopt;
     }
     const bool folder = !path.empty() && path.back() == '/';
-    entries.push_back({clean_path(path),
+    entries.push_back({archive_path(path),
                        std::vector<std::uint8_t>(data.begin() + static_cast<std::ptrdiff_t>(at),
                                                  data.begin() + static_cast<std::ptrdiff_t>(at + size)),
                        folder});
@@ -394,7 +295,7 @@ WhdloadDisk whdload_disk(std::span<const PackEntry> pack, const WhdloadKit& kit)
       if (lower(tool_type.substr(0, 6)) != "slave=") {
         continue;
       }
-      const std::string named = clean_path(folder_of(path) + "/" + tool_type.substr(6));
+      const std::string named = archive_path(folder_of(path) + "/" + tool_type.substr(6));
       const auto match = std::ranges::find_if(slaves, [&](const std::string& s) { return lower(s) == lower(named); });
       if (match != slaves.end() && !from_icon) {
         slave = *match;

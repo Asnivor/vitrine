@@ -10,6 +10,7 @@
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/sam/sam_formats.h"
+#include "devices/storage/floppy/media/fm_format.h"
 #include "devices/storage/floppy/media/mfm_format.h"
 
 #include "common/compress.h"
@@ -269,6 +270,24 @@ TEST_CASE("TD0: a plain Teledisk image's sectors unpack by each storage method",
   CHECK(found[3].data[0] == 0xE5);
   d[10] ^= 1;
   CHECK_FALSE(is_td0(d));  // a damaged header
+}
+
+TEST_CASE("TD0: a single-density track is laid out in FM", "[floppy][td0]") {
+  std::vector<std::uint8_t> image = {'T', 'D', 0, 0, 0x15, 0, 1, 0, 0, 1, 0, 0};
+  const auto crc = td0_crc(image, 10);
+  image[10] = static_cast<std::uint8_t>(crc);
+  image[11] = static_cast<std::uint8_t>(crc >> 8);
+  constexpr std::uint8_t kFmHead0 = 0x80;
+  // One track of one 128-byte sector, all A5h.
+  image.insert(image.end(), {1, 0, kFmHead0, 0, 0, 0, 1, 0, 0, 0});
+  image.insert(image.end(), {5, 0, 1, 64, 0, 0xA5, 0xA5, 0xFF});
+  const auto disk = load_disk_image(image);
+  WeakBitRng rng;
+  CHECK(mfm_format::decode_sectors(*disk.track(0, 0), rng).empty());
+  const auto found = fm_format::decode_sectors(*disk.track(0, 0), rng);
+  REQUIRE(found.size() == 1);
+  CHECK(found[0].data_crc_ok);
+  CHECK(found[0].data == std::vector<std::uint8_t>(128, 0xA5));
 }
 
 TEST_CASE("TD0: TOSEC's SAM Teledisk images read as SAM disks (local)", "[floppy][td0][local]") {

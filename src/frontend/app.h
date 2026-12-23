@@ -13,7 +13,6 @@
 #include "frontend/debug/debug_tools.h"
 #include "frontend/drive_sounds.h"
 #include "frontend/emulation_thread.h"
-#include "frontend/file_dialogs.h"
 #include "frontend/host_input_sdl.h"
 #include "frontend/hotkeys.h"
 #include "frontend/key_presser.h"
@@ -29,6 +28,7 @@
 #include "host/video/beam.h"
 #include "host/config.h"
 #include "host/firmware/firmware_manager.h"
+#include "host/typing/typist.h"
 #include "host/input/input_chain.h"
 #include "host/media/recent_media.h"
 #include "host/midi/midi_file.h"
@@ -41,6 +41,8 @@
 #include "jukebox/rip/sid_ripper.h"
 #include "jukebox/rip/vgm_recorder.h"
 #include "jukebox/track.h"
+#include "window/desk_dialogs.h"
+#include "window/file_dialogs.h"
 
 #include <SDL3/SDL.h>
 
@@ -56,10 +58,6 @@
 #include <string>
 #include <thread>
 #include <vector>
-
-namespace vitrine::media {
-class ImageEdit;
-}
 
 namespace vitrine::frontend {
 
@@ -78,7 +76,9 @@ public:
     double beam = 0;                        // CRT-like motion as if the display made this many refreshes a frame
     std::vector<std::filesystem::path> shelf_folders;  // these folders on the shelf, looked through at once
     std::string find_music;                 // scan this tape, disk or snapshot for music at start
-    std::optional<std::filesystem::path> media_tool;  // open the media tool at start, with this image if one is given
+    bool media_tool = false;                            // open the media tool at start...
+    std::vector<std::filesystem::path> media_tool_files; // ...with these
+    std::vector<std::filesystem::path> games;            // start this game, on the machine it is for
     std::string media_tool_do;              // and do these there: "row:3,convert,format:1"
     bool show_firmware = false;             // open the launcher's firmware page
     bool firmware_end = false;              // capture the last machine and ROM
@@ -203,22 +203,13 @@ private:
   [[nodiscard]] FilmedPicture& filmed_picture();
   std::shared_ptr<Reshoot> reshoot_;
   // The media tool: looking into images, converting and making them (app_media_tool.cpp).
-  struct MediaWork;
-  [[nodiscard]] MediaWork& media_work();
-  void open_media_tool(const std::filesystem::path& image = {});
-  void list_media_folder(bool from_top);
-  void look_at_media_file(int row);
-  void show_media_tool();
-  void save_media_files(bool all);
-  void media_tool_action(const std::string& action, int index);
-  [[nodiscard]] bool files_can_change();
-  [[nodiscard]] std::string chosen_media_path();
-  void change_media(const std::function<std::string(media::ImageEdit&)>& apply);
+  void open_media_tool(const std::vector<std::filesystem::path>& files = {});
   void update_media_tool();
-  void stop_media_tool();
-  [[nodiscard]] MediaTool::Callbacks media_tool_callbacks();
-  std::shared_ptr<MediaWork> media_work_;
-  Uint64 media_note_due_ = 0;
+  [[nodiscard]] bool media_tool_may_close();
+  [[nodiscard]] host::MediaDesk::Around media_tool_around();
+  std::unique_ptr<SoundPlayer> media_sound_; // the media tool's
+  std::unique_ptr<host::MediaDesk> media_desk_;
+  bool media_tool_busy_ = false; // it was saving when it was last looked at
   std::unique_ptr<FilmedPicture> filmed_picture_;  // goes after ui_: RmlUi must have stopped
   void keep_session();
   [[nodiscard]] std::string movie_author() const;
@@ -330,13 +321,9 @@ private:
   void render_found_tunes(const std::string& format);
   [[nodiscard]] std::filesystem::path jukebox_dir();
   std::unique_ptr<MusicScan> music_scan_;
-  // keys typed for the machine, a step at a time (the load command after a power cycle)
-  struct TypedKey {
-    int wait = 0;  // frames before it
-    std::vector<std::string> keys;  // a shift first, then the key
-  };
-  std::vector<TypedKey> typing_;
-  int typing_wait_ = 0;
+  // Types what loads a game, once the machine is on. A key of the user's own stops it.
+  void type_script(std::string_view script);
+  std::unique_ptr<host::Typist> typist_; // null: nothing to type
   bool tape_disk_armed_ = false;
   bool tape_racing_ = false;  // tape_racing() when last looked at (the status and present mode follow it)
   std::vector<std::uint8_t> tape_disk_loading_screen_;  // the disk's SCREEN (empty: the capture's own)
@@ -376,6 +363,9 @@ private:
   void select_game(int row);
   void pick_game_model(const std::string& core, const std::string& model);
   void play_game();
+  void start_game(const host::ShelfGame& game, const emu::CoreFactory& factory, emu::SettingsValues sync);
+  // A game's file, or the disks of one, on the machine they are for, as the shelf would start them.
+  void play_files(const std::vector<std::filesystem::path>& files);
   [[nodiscard]] emu::SettingsValues machine_sync(const emu::CoreFactory& factory) const;
   void keep_machine_sync(const emu::CoreFactory& factory, const emu::SettingsValues& sync);
   [[nodiscard]] std::filesystem::path screen_path(const std::string& core_id, const std::string& model, bool startup) const;

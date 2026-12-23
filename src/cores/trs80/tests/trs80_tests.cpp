@@ -470,6 +470,27 @@ TEST_CASE("TRS-80: a /CMD put into a running machine starts at its first instruc
   }
 }
 
+TEST_CASE("TRS-80: LPRINT finds the printer ready and prints (local)", "[trs80][local]") {
+  for (const char* model : {"LevelII", "ModelIII"}) {
+    INFO(model);
+    auto s = boot(model, {{"expansion_interface", "true"}, {"disk_drives", "None"}, {"printer", "true"}});
+    to_basic(*s, std::string(model) == "ModelIII");
+    type(*s, "LPRINT 6*7");
+    auto* printer = s->core().service<emu::Printer>();
+    REQUIRE(printer != nullptr);
+    auto enter = s->make_input();
+    enter.set_pressed(*s->controller().find_button("Key Enter"), true);
+    std::string text;
+    for (int frame = 0; frame < 40; ++frame) {
+      s->run_frame(frame < 6 ? enter : s->make_input());
+      for (const auto c : printer->printed()) {
+        text += static_cast<char>(c);
+      }
+    }
+    CHECK(text.find("42") != std::string::npos);
+  }
+}
+
 TEST_CASE("TRS-80: a /CMD program quickloads (local)", "[trs80][local]") {
   const auto read_file = [](const std::filesystem::path& p) {
     std::ifstream in(p, std::ios::binary);

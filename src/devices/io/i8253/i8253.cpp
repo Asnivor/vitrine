@@ -15,6 +15,14 @@ constexpr int kModeShift = 1;
 constexpr int kBcd = 1;
 constexpr int kDecimalRange = 10000;
 constexpr int kBinaryRange = 65536;
+
+int from_packed(int packed) {
+  int decimal = 0;
+  for (int shift = 12; shift >= 0; shift -= 4) {
+    decimal = decimal * 10 + ((packed >> shift) & 15);
+  }
+  return decimal;
+}
 } // namespace
 
 int I8253::Counter::divisor() const {
@@ -27,10 +35,7 @@ int I8253::Counter::divisor() const {
   if (!bcd_) {
     return reload_ == 0 ? kBinaryRange : reload_;
   }
-  int decimal = 0;
-  for (int shift = 12; shift >= 0; shift -= 4) {
-    decimal = decimal * 10 + ((reload_ >> shift) & 15);
-  }
+  const int decimal = from_packed(reload_);
   return decimal == 0 ? kDecimalRange : decimal;
 }
 
@@ -77,7 +82,7 @@ void I8253::read_back(std::uint8_t value) {
   }
 }
 
-void I8253::write(int port, std::uint8_t value) {
+void I8253::write(int port, std::uint8_t value, bool clock_high) {
   if (port == kControl) {
     const int channel = value >> kSelectShift;
     if (channel == kControl) {
@@ -92,20 +97,30 @@ void I8253::write(int port, std::uint8_t value) {
       counter.latch_count();
       return;
     }
+    // The counter stops where it is, and that can still be read: the Tandy 1000's BIOS tests the chip so.
     const bool gate = counter.gate_;
+    const int count = counter.count_;
+    const int held = counter.visible();
     counter = {};
     counter.gate_ = gate;
+    counter.count_ = count;
     counter.access_ = access;
     const int mode = (value >> kModeShift) & 7;
     counter.mode_ = static_cast<Mode>(mode >= 6 ? mode - 4 : mode); // x10 and x11
     counter.bcd_ = (value & kBcd) != 0;
     counter.output_ = counter.mode_ != kTerminal;
+    if (part_ == Part::kKr580Vi53) {
+      counter.count_ = counter.bcd_ ? from_packed(held) % kDecimalRange : held;
+    }
     return;
   }
 
   auto& counter = counters_[port];
   if (counter.access_ == kPair && !counter.write_high_) {
+    // The count register is two bytes written one by one (CRL and CRM): a periodic counter that reloads between the two
+    // writes takes the new low byte with the old high one.
     counter.low_ = value;
+    counter.reload_ = static_cast<std::uint16_t>((counter.reload_ & 0xFF00) | value);
     counter.write_high_ = true;
     if (counter.mode_ == kTerminal) {
       counter.running_ = false; // Intel mode 0, first byte inhibits counting.
@@ -136,6 +151,15 @@ void I8253::write(int port, std::uint8_t value) {
   case kHardwareStrobe:
     break; // Only a GATE edge starts these.
   }
+  if (part_ == Part::kKr580Vi53 && !counter.running_) {
+    if (counter.load_) {
+      counter.delay_ = 1;
+    } else if (!counter.coasting_) {
+      counter.coasting_ = true;
+      counter.delay_ = 2;
+    }
+  }
+  counter.load_late_ = counter.load_ && clock_high;
 }
 
 std::uint8_t I8253::read(int port) {
@@ -172,12 +196,23 @@ void I8253::gate(int channel, bool high) {
 void I8253::Counter::tick() {
   // Intel 8253 mode timing diagrams. The first CLK transfers CR into CE,
   // without subtracting. Hardware triggers are sampled at the same boundary.
-  if (load_) {
+  if (delay_ > 0) {
+    --delay_;
+    return;
+  }
+  if (load_ && load_late_) {
+    load_late_ = false;
+  } else if (load_) {
     load_ = false;
+    coasting_ = false;
     running_ = true;
     count_ = divisor();
     null_ = false;
     output_ = mode_ != kTerminal && mode_ != kOneShot;
+    return;
+  }
+  if (coasting_) {
+    skip(1);
     return;
   }
   if (!running_) {
@@ -217,7 +252,7 @@ void I8253::Counter::tick() {
 
 // The ticks from here that only count down: OUT stays as it is and nothing is loaded.
 int I8253::Counter::quiet() const {
-  if (load_) {
+  if (load_ || delay_ > 0) {
     return 0;
   }
   if (!running_) {
@@ -241,6 +276,11 @@ int I8253::Counter::quiet() const {
 }
 
 void I8253::Counter::skip(int clocks) {
+  if (coasting_) {
+    const int range = bcd_ ? kDecimalRange : kBinaryRange;
+    count_ = (count_ + range - clocks % range) % range;
+    return;
+  }
   if (running_ && (gate_ || mode_ == kOneShot || mode_ == kHardwareStrobe)) {
     count_ -= mode_ == kSquare ? clocks * 2 : clocks;
   }
@@ -270,6 +310,10 @@ int I8253::clock(int channel, int edges) {
   return falling;
 }
 
+int I8253::quiet_clocks(int channel) const { return std::min(counters_[channel].quiet(), kBinaryRange); }
+
+void I8253::skip(int channel, int clocks) { counters_[channel].skip(clocks); }
+
 void I8253::sync_state(emu::StateArchive& archive) {
   constexpr const char* names[] = {"counter0", "counter1", "counter2"};
   for (int channel = 0; channel < 3; ++channel) {
@@ -282,6 +326,7 @@ void I8253::sync_state(emu::StateArchive& archive) {
       archive.sync("output", counter.output_);
       archive.sync("programmed", counter.programmed_);
       archive.sync("load", counter.load_);
+      archive.sync("load_late", counter.load_late_);
       archive.sync("running", counter.running_);
       archive.sync("latched", counter.latched_);
       archive.sync("read_high", counter.read_high_);
@@ -294,6 +339,10 @@ void I8253::sync_state(emu::StateArchive& archive) {
         archive.sync("null", counter.null_);
         archive.sync("status_latched", counter.status_latched_);
         archive.sync("status", counter.status_);
+      }
+      if (part_ == Part::kKr580Vi53) {
+        archive.sync("delay", counter.delay_);
+        archive.sync("coasting", counter.coasting_);
       }
     });
   }

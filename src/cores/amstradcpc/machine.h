@@ -19,6 +19,7 @@
 #include "cores/amstradcpc/aleste.h"
 #include "cores/amstradcpc/kc_compact.h"
 #include "cores/amstradcpc/loader_accel.h"
+#include "devices/storage/snapshot/cpc/cpc_snapshot.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/video/crt_monitor/crt_monitor.h"
 #include "devices/video/crtc6845/crtc6845.h"
@@ -398,7 +399,7 @@ public:
   [[nodiscard]] bool has_drive_b() const { return drive_b_ != nullptr; }
 
   // a CPC .sna, after a reset
-  struct Snapshot;
+  using Snapshot = devices::CpcSnapshot;
   void apply_snapshot(const Snapshot& s);
 
   // ---- the tape ----
@@ -563,28 +564,5 @@ private:
   std::int64_t frame_start_ = 0;
   int last_frame_cycles_ = 79872;
 };
-
-// A CPC .sna snapshot (versions 1-3; v3's MEMn chunks unpacked).
-struct Machine::Snapshot {
-  int version = 0;
-  std::uint8_t a = 0, f = 0, b = 0, c = 0, d = 0, e = 0, h = 0, l = 0, r = 0, i = 0;
-  bool iff1 = false, iff2 = false;
-  std::uint16_t ix = 0, iy = 0, sp = 0, pc = 0;
-  int interrupt_mode = 0;
-  std::uint16_t af2 = 0, bc2 = 0, de2 = 0, hl2 = 0;
-  std::uint8_t selected_pen = 0;
-  std::array<std::uint8_t, 17> inks{};
-  std::uint8_t rmr = 0, ram_config = 0, rom_select = 0;
-  std::uint8_t crtc_selected = 0;
-  std::array<std::uint8_t, 18> crtc_registers{};
-  std::uint8_t ppi_a = 0, ppi_b = 0, ppi_c = 0, ppi_control = 0;
-  std::uint8_t psg_selected = 0;
-  std::array<std::uint8_t, 16> psg_registers{};
-  std::vector<std::vector<std::uint8_t>> pages;  // 64K each
-};
-
-[[nodiscard]] bool is_sna(std::span<const std::uint8_t> data);
-// Throws std::runtime_error on a malformed file.
-[[nodiscard]] Machine::Snapshot read_sna(std::span<const std::uint8_t> data);
 
 } // namespace vitrine::cores::cpc

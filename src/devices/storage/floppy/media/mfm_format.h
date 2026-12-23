@@ -45,11 +45,22 @@ struct SectorLocation {
 // The IBM System-34 MFM track layout: building standard tracks and decoding any track's sectors.
 namespace mfm_format {
 
-[[nodiscard]] std::shared_ptr<const MfmTrack> build_standard_track(const std::vector<TrackSector>& sectors, int gap3 = 78);
+// `index_gap`: no index mark, and this many bytes before the first sector.
+[[nodiscard]] std::shared_ptr<const MfmTrack> build_standard_track(const std::vector<TrackSector>& sectors, int gap3 = 78,
+                                                                   int index_gap = 0);
 // Every sector on the track once, in the order they pass the head from cell 0.
-[[nodiscard]] std::vector<SectorLocation> decode_sector_locations(const MfmTrack& track, WeakBitRng& rng);
+// `nested` also finds the sectors whose marks lie inside another sector's data field, as a controller searching for one
+// does (Broderbund's protected PC disks).
+[[nodiscard]] std::vector<SectorLocation> decode_sector_locations(const MfmTrack& track, WeakBitRng& rng,
+                                                                  bool nested = false);
 [[nodiscard]] std::vector<DecodedSector> decode_sectors(const MfmTrack& track, WeakBitRng& rng);
 [[nodiscard]] std::vector<TrackSector> to_track_sectors(const MfmTrack& track, WeakBitRng& rng);
+// An ID field that no data field follows, and how many of the track's sectors with data come before it.
+struct LoneId {
+  DecodedSector sector; // without data
+  std::size_t before = 0;
+};
+[[nodiscard]] std::vector<LoneId> lone_ids(const MfmTrack& track, WeakBitRng& rng);
 [[nodiscard]] std::uint16_t id_field_crc(std::uint8_t c, std::uint8_t h, std::uint8_t r, std::uint8_t n);
 
 } // namespace mfm_format

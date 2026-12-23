@@ -3,6 +3,9 @@
 
 #include "host/shelf/recognise.h"
 
+#include "devices/storage/tape/formats/newbrain_tape/newbrain_tape.h"
+#include "devices/storage/tape/formats/pmd85_tape/pmd85_tape.h"
+
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -92,6 +95,8 @@ constexpr FolderWord kFolders[] = {
     {"acorn atom", "atom"},
     {"atom", "atom"},
     {"archimedes", "archimedes"},
+    {"msx turbo r", "msx", "fsa1st"},
+    {"msx turbo-r", "msx", "fsa1st"},
     {"msx2", "msx", "nms8245"},
     {"msx 2", "msx", "nms8245"},
     {"msx", "msx"},
@@ -119,6 +124,8 @@ constexpr FolderWord kFolders[] = {
     {"lnw80", "trs80", "lnw80"},
     {"lnw-80", "trs80", "lnw80"},
     {"trs 80", "trs80"},
+    {"alice 32", "mc10", "alice32"},
+    {"alice 90", "mc10", "alice90"},
     {"alice", "mc10"},
     {"trs-80", "trs80"},
     {"trs80", "trs80"},
@@ -148,22 +155,28 @@ constexpr FolderWord kFolders[] = {
     {"fmtowns", "fmtowns"},
     {"fm-7", "fm7"},
     {"fm7", "fm7"},
+    {"fm77-av", "fm7", "fm77av"},
+    {"fm77av", "fm7", "fm77av"},
+    {"fm-77av", "fm7", "fm77av"},
     {"fm-77", "fm7"},
-    {"fm-77av", "fm7"},
+    {"pc-88va", "pc88va"},
+    {"pc-88 va", "pc88va"},
+    {"pc88va", "pc88va"},
     {"pc-88", "pc88"},
     {"pc88", "pc88"},
     {"pc-8801", "pc88"},
-    {"pc-8001", "pc88"},
+    {"pc-8001", "pc88", "pc8001"},
     {"pc-6001", "pc6001"},
+    {"pc-6601", "pc6001"},
     {"sharp x1", "x1"},
     {"x1", "x1"},
     {"mz-2500", "mz2500"},
-    {"mz-80b", "mz80b"},
-    {"mz-2000", "mz80b"},
-    {"mz-700", "mz"},
-    {"mz-800", "mz"},
-    {"mz-1500", "mz"},
-    {"mz-80k", "mz"},
+    {"mz-80b", "mz80b", "mz-80b"},
+    {"mz-2000", "mz80b", "mz-2000"},
+    {"mz-700", "mz", "mz-700"},
+    {"mz-800", "mz", "mz-800"},
+    {"mz-1500", "mz", "mz-1500"},
+    {"mz-80k", "mz", "mz-80k"},
     {"sord m5", "m5"},
     {"pv-2000", "pv2000"},
     {"sc-3000", "sc3000"},
@@ -196,10 +209,13 @@ constexpr FolderWord kFolders[] = {
     {"p2000t", "p2000t"},
     {"exl 100", "exl100"},
     {"exelvision", "exl100"},
+    {"2hr", "hector", "hec2hr"},
     {"hector", "hector"},
     {"vz-200", "vtech"},
     {"vz200", "vtech"},
     {"laser 2001", "crvision"},
+    {"laser 310", "vtech", "laser310"},
+    {"laser 110", "vtech", "laser110"},
     {"laser 200", "vtech"},
     {"vtech laser", "vtech"},
     {"super-80", "super80"},
@@ -216,9 +232,43 @@ constexpr FolderWord kFolders[] = {
     {"tvc", "tvc"},
     {"primo", "primo"},
     {"lviv", "lviv"},
+    {"vector-06c", "vector06"},
+    {"vector 06c", "vector06"},
+    {"vector06c", "vector06"},
+    {"vector-06", "vector06"},
+    {"vector 06", "vector06"},
+    {"vector06", "vector06"},
+    {"pasopia 7", "pasopia", "pasopia7"},
+    {"pasopia7", "pasopia", "pasopia7"},
+    {"pasopia", "pasopia", "pasopia"},
+    {"pmd 85", "pmd85"},
+    {"pmd-85", "pmd85"},
+    {"pmd85", "pmd85"},
+    {"didaktik alfa", "pmd85", "didaktik-alfa"},
+    {"bk-0010", "bk"},
+    {"bk-0011", "bk"},
+    {"bk 0010", "bk"},
+    {"bk 0011", "bk"},
+    {"bk0010", "bk"},
+    {"bk0011", "bk"},
+    {"bk-0011m", "bk"},
+    {"bk 0011m", "bk"},
+    {"bk0011m", "bk"},
+    {"newbrain", "newbrain"},
     {"orion-128", "orion128"},
     {"orion 128", "orion128"},
     {"specialist", "specialist"},
+    {"agat-7", "agat", "agat7"},
+    {"agat7", "agat", "agat7"},
+    {"agat-9", "agat", "agat9"},
+    {"agat9", "agat", "agat9"},
+    {"agat", "agat"},
+    {"korvet", "korvet"},
+    {"pk8020", "korvet"},
+    {"uknc", "uknc"},
+    {"ms-0511", "uknc"},
+    {"ms 0511", "uknc"},
+    {"ms0511", "uknc"},
     {"radio-86rk", "radio86rk"},
     {"radio 86rk", "radio86rk"},
     // MAME's names for its software lists
@@ -237,6 +287,12 @@ constexpr FolderWord kFolders[] = {
     {"mz700", "mz"},
     {"mz2500", "mz2500"},
     {"exl100", "exl100"},
+    {"ibm pc", "ibmpc"},
+    {"ibm-pc", "ibmpc"},
+    {"ibmpc", "ibmpc"},
+    {"pc compatible", "ibmpc"},
+    {"ms-dos", "ibmpc"},
+    {"msdos", "ibmpc"},
 };
 
 bool has_word(std::string_view text, std::string_view word) {
@@ -320,6 +376,19 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (starts(d, "ZXST") || starts(d, "SINCLAIR")) {
     return {"zxspectrum"};
   }
+  if (ext == "bas" && devices::is_newbrain_tape(d)) {
+    return {"newbrain"};
+  }
+  if (ext == "bin" && d.size() >= 4) {
+    // A BK's program: its address and length come first, and little or nothing follows it.
+    constexpr std::uint64_t kLongestTail = 512;
+    const int address = d[0] | (d[1] << 8);
+    const std::uint64_t length = d[2] | (d[3] << 8);
+    if (address >= 0200 && address <= 01000 && address % 2 == 0 && length != 0 && size >= length + 4 &&
+        size - length - 4 < kLongestTail) {
+      return {"bk"};
+    }
+  }
   if (ext == "sna" && (size == 49179 || size == 131103 || size == 147487)) {
     return {"zxspectrum"};
   }
@@ -328,6 +397,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   }
   if (ext == "z80" && starts(d, "\xD3\xD3\xD3", 13)) { // Headersave, the Z 1013's own
     return {"z1013"};
+  }
+  if (ext == "ptp" && devices::is_pmd85_tape(d)) { // else a Primo's
+    return {"pmd85"};
   }
   if (starts(d, "RSY")) {
     return {"atarist"};
@@ -338,11 +410,39 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (starts(d, "AT8X") || starts(d, "CART") || starts(d, "FUJI")) {
     return {"atari800"};
   }
+  // A PC's boot sector: a jump, and what DOS says of the disk where it says it. An MSX's has the same layout, but its
+  // jump goes to itself.
+  const bool plain = ext == "img" || ext == "ima" || ext == "360" || ext == "dsk";
+  const bool jump = d.size() >= 24 && ((d[0] == 0xEB && d[1] != 0xFE) || d[0] == 0xE9);
+  if (plain && jump && d[11] == 0 && d[12] == 2 && d[21] >= 0xF0 &&
+      (size == 163840 || size == 184320 || size == 327680 || size == 368640 || size == 737280 || size == 1228800 ||
+       size == 1474560)) {
+    return {"ibmpc"};
+  }
   if (ext == "msa" && d.size() >= 2 && d[0] == 0x0E && d[1] == 0x0F) {
     return {"atarist"};
   }
+  // A UKNC's system disk: ten sectors of 512 bytes a track, and a boot block that begins with NOP and BR .+34.
+  constexpr std::uint64_t kUkncSide = 80 * 10 * 512;
+  if ((ext == "dsk" || ext == "img") && size >= kUkncSide && size <= 3 * kUkncSide &&
+      starts(d, std::string_view("\xA0\x00\x0D\x01", 4))) {
+    return {"uknc"};
+  }
+  // An Agat's 840K disk: 160 tracks of 21 sectors, perhaps with a comment after them, or the same as nibbles.
+  constexpr std::uint64_t kAgatDisk = 160 * 21 * 256;
+  if ((ext == "dsk" && size >= kAgatDisk && size <= kAgatDisk + 256) || (ext == "nib" && size == 947'520)) {
+    return {"agat"};
+  }
   if ((ext == "po" || ext == "do" || ext == "dsk") && size == 143'360) {
     return {"apple2"};
+  }
+  if (ext == "dsk" && !starts(d, "MV - CPC") && !starts(d, "EXTENDED CPC DSK")) { // plain sectors: no CPC's or +3's
+    if (size == 819'200) {
+      return {"samcoupe", "zxspectrum"}; // MGT's 800 KB
+    }
+    if (size == 737'280 || size == 368'640) {
+      return {"msx"};
+    }
   }
   if (ext == "d80") { // a Commodore 8050's 2083 sectors, with or without their error bytes; else a Didaktik's
     return size == 533'248 || size == 535'331 ? std::vector<std::string>{"pet", "cbm2"}
@@ -370,7 +470,7 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "cas" && d.size() >= 8 && d[0] == 0x1F && d[1] == 0xA6 && d[2] == 0xDE && d[3] == 0xBA) {
     return {"msx"};
   }
-  if ((ext == "adf" || ext == "adz") && starts(d, "DOS")) {
+  if ((ext == "adf" || ext == "adz") && (starts(d, "DOS") || starts(d, "KICK"))) { // or a Kickstart disk
     return {"amiga"};
   }
   // The PC-98's FDI: a type byte of 10h to 90h, a header of 4096 bytes, sectors of 128 to 1024 and one or two sides.
@@ -464,6 +564,8 @@ const std::vector<ExtensionCores>& extensions() {
       {"hdi", {"pc98"}},
       {"nhd", {"pc98"}},
       {"fdi", {"zxspectrum"}}, // UKV's; the PC-98's format of the same name is told by its contents
+      {"ima", {"ibmpc"}},
+      {"360", {"ibmpc"}},
       {"dim", {"x68000", "atarist"}},
       {"lha", {"amiga"}},
       // Those with no machine need a folder that names one.
@@ -516,8 +618,23 @@ const std::vector<ExtensionCores>& extensions() {
       {"po", {}},
       {"z13", {"z1013"}},
       {"lvt", {"lviv"}},
-      {"ptp", {"primo"}},
+      {"r0m", {"vector06"}},
+      {"fdd", {"vector06"}},
+      {"edd", {"vector06"}},
+      {"vec", {"vector06"}},
+      {"ptp", {"primo", "pmd85"}},
+      {"pmd", {"pmd85"}},
+      {"02b", {"pmd85"}},
+      {"rmm", {"pmd85"}},
+      {"pac", {"pasopia"}},
+      {"bkd", {"bk"}},
+      {"nbb", {"newbrain"}},
+      {"bin", {}}, // these two are known by their contents, or not at all
+      {"bas", {}},
       {"ord", {"orion128"}},
+      {"kdi", {"korvet"}},
+      {"aim", {"agat"}},
+      {"im", {"agat"}},
       {"rks", {"specialist"}},
       {"rk", {"radio86rk", "specialist"}},
       {"rka", {"radio86rk"}},
@@ -561,7 +678,7 @@ const std::vector<ExtensionCores>& extensions() {
 // ---- the models ----
 
 std::string preset_for(std::string_view core, std::string_view name, std::string_view ext,
-                       const std::filesystem::path& path, std::span<const std::uint8_t> start) {
+                       const std::filesystem::path& path, std::span<const std::uint8_t> start, std::uint64_t size) {
   const auto n = lower(name);
   const auto has = [&](const auto& tag) { return n.find(tag) != std::string::npos; };
   if (core == "zxspectrum") {
@@ -581,10 +698,23 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     if (ext == "lha") {
       return "whdload";
     }
+    if (ext == "adf" && starts(start, "KICKSUP")) { // a SuperKickstart disk, for the A3000's boot ROM
+      return "a3000-superkickstart";
+    }
+    if (has("(a3000)") || folder == "a3000") {
+      return "a3000";
+    }
     return has("(aga)") || has("[aga]") || folder.find("aga") != std::string::npos ? "a1200" : "";
+  }
+  if (core == "pet") { // the first PETs' BASIC can't load from a disk
+    return ext == "d64" || ext == "d80" || ext == "d82" ? "4032" : "";
   }
   if (core == "amstradcpc" && ext == "cpr") {
     return "gx4000";
+  }
+  if (core == "bk") {
+    // The programs of the TOSEC's lists start on the BK-0010; the disks are the BK-0011M's.
+    return ext == "bkd" || ext == "img" || ext == "dsk" ? "bk-0011m" : "bk-0010-01";
   }
   if (core == "dragon" && ext == "ccc") {
     return "coco";
@@ -601,6 +731,19 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     const std::size_t at = ext == "hdi" ? 0x10 : 0x11C;
     const bool sasi = start.size() > at + 1 && start[at] == 0 && start[at + 1] == 1;
     return sasi ? "fs" : "us";
+  }
+  if (core == "agat") { // collections mark their files "[a7]" and "[a9]"
+    return has("[a7]") ? "agat7" : has("[a9]") ? "agat9" : "";
+  }
+  if (core == "ibmpc") {
+    // By the drive that reads the disk: a 3.5-inch one came with the later machines, and high density with the AT.
+    constexpr std::uint64_t kThreeInch = 737280;
+    constexpr std::uint64_t kHighDensityThreeInch = 1474560;
+    constexpr std::uint64_t kHighDensityFiveInch = 1228800;
+    if (size == kThreeInch || size == kHighDensityThreeInch || has("[3.5hd]") || has("[3.5dd]")) {
+      return "at486";
+    }
+    return size == kHighDensityFiveInch || has("[5.25hd]") ? "at286" : "";
   }
   return {};
 }
@@ -622,10 +765,20 @@ Recognised recognise(const std::filesystem::path& path, std::string_view name, s
   }
   const auto folder = folder_core(path);
   auto cores = cores_by_contents(ext, start, size);
+  // The PC-88VA has the PC-98's disks, and its images are in the same formats: only a folder can tell them apart.
+  if (folder.core == "pc88va" && cores == std::vector<std::string>{"pc98"}) {
+    cores.push_back("pc88va");
+  }
+  if (ext == "dsk" && !cores.empty() && cores.front() == "amstradcpc" && name.find("(+3") != std::string_view::npos) {
+    cores = {"zxspectrum", "amstradcpc"}; // some of the +3's own disks have a CPC's sector numbers
+  }
   // One machine's own format. Not so sure: a cartridge's "AB", two bytes that another machine's may begin with too; a
   // C64's TAP, which some programs also wrote for a VIC-20's tape; and a DSK's sectors.
   const bool certain = cores.size() == 1 && ext != "rom" && ext != "tap" && ext != "dsk";
   const bool by_contents = !cores.empty();
+  if (!by_contents && (ext == "bin" || ext == "bas")) {
+    return result;
+  }
   if (!by_contents) {
     cores = entry->cores;
   }
@@ -640,7 +793,7 @@ Recognised recognise(const std::filesystem::path& path, std::string_view name, s
     cores.insert(cores.begin(), std::string(folder.core));
   }
   for (const auto& core : cores) {
-    auto preset = preset_for(core, name, ext, path, start);
+    auto preset = preset_for(core, name, ext, path, start, size);
     if (preset.empty() && core == folder.core) {
       preset = folder.preset;
     }
