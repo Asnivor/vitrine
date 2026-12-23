@@ -565,6 +565,17 @@ file can also be chosen by hand for any id.
 | `mz.80kfd` | MZ-80K floppy interface ROM (MZ-80FD) | optional | no | `MZ-80K floppy interface ROM (MZ-80FD)`, 1024, `1f60027e8739313962a37edbf98172df7062df49`, ideal |
 | `mz.1e05` | MZ-700 floppy interface ROM (MZ-1E05) | optional | no | `MZ-700 floppy interface ROM (MZ-1E05)`, 4096, `8e9ba9ae25b1e527857862656f626fcf2d015401`, ideal |
 
+## TRS-80 Model II and 12 (`trs80m2`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `trs80m2.rom5` | TRS-80 Model II boot ROM: Version 5 (July 1983) | **required** | no | `u54.u11`, 2048, `aee0625bcbd8620b28ab705e15ad9bea804c8476`, ideal |
+| `trs80m2.rom3b` | TRS-80 Model II boot ROM: Version 3, another (May 1982) | optional | no | `cpu_11be.u11`, 2048, `3d797acedd8a71a82c695129ca764f85aa9022b2`, ideal |
+| `trs80m2.rom3` | TRS-80 Model II boot ROM: Version 3 (May 1982) | optional | no | `cpu_2119.u11`, 2048, `f308439ce266df717bfe79adcdad6024b4faa141`, ideal |
+| `trs80m2.rom2` | TRS-80 Model II boot ROM: Version 2 (July 1981) | optional | no | `8047316.u11`, 2048, `7107e2cbbe769851a4460680c2deff8e76a101b5`, ideal |
+| `trs80m2.rom1` | TRS-80 Model II boot ROM: Version 1, from floppy disks only | optional | no | `8043216.u11`, 2048, `1c7127fcc99fc351a40d3a3199ba478e783c452e`, ideal |
+| `trs80m2.characters` | TRS-80 Model II characters | **required** | no | `8043316.u9`, 2048, `32a29dc202b7fcf21838289cc3bffc51ef943dab`, ideal |
+
 ## TRS-80 MC-10 & Matra Alice (`mc10`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

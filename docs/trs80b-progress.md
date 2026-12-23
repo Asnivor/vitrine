@@ -2,3 +2,4 @@
 
 - 2026-12-23: the CT-80 written, a model of the `trs80` core, with its tests; not yet built.
 - 2026-12-23: the MAX-80 written on new shared parts (`TextCrtc`, `FluxStation`, `Msm5832`), not yet built.
+- 2026-12-23: the Model II and Model 12 written, a core of their own (`trs80m2`), not yet built.

@@ -115,6 +115,13 @@ constexpr FolderWord kFolders[] = {
     {"ct-80", "trs80", "ct80"},
     {"max-80", "trs80", "max80"},
     {"lobo max80", "trs80", "max80"},
+    {"trs-80 model iii", "trs80", "modeliii"},
+    {"trs-80 model ii", "trs80m2", "model2"},
+    {"trs-80 model 2", "trs80m2", "model2"},
+    {"trs-80 model 12", "trs80m2", "model12"},
+    {"trs-80 model 16", "trs80m2", "model12"},
+    {"trs80m2", "trs80m2", "model2"},
+    {"trs80m12", "trs80m2", "model12"},
     {"trs 80", "trs80"},
     {"alice", "mc10"},
     {"trs-80", "trs80"},
@@ -348,6 +355,12 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "cmd") { // a TRS-80 program: a name (05h) or a block to load (01h); not a Windows script
     return !d.empty() && (d[0] == 0x05 || d[0] == 0x01) ? std::vector<std::string>{"trs80"} : std::vector<std::string>{};
   }
+  if (ext == "imd") { // the two words a TRS-80 Model II's boot ROM looks for on track 0
+    const std::string_view text(reinterpret_cast<const char*>(d.data()), std::min<std::size_t>(d.size(), 4096));
+    if (text.find("BOOT") != std::string_view::npos && text.find("DIAG") != std::string_view::npos) {
+      return {"trs80m2"};
+    }
+  }
   if (starts(d, "SYSTEME D'ARCHIVAGE PUKALL", 1)) { // SAP
     return {"thomson"};
   }
@@ -537,7 +550,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"m65", {"microtan"}},
       {"jv1", {"trs80"}},
       {"jv3", {"trs80"}},
-      {"dmk", {"trs80"}},
+      {"dmk", {"trs80", "trs80m2"}},
       {"cmd", {}},
       {"sbt", {"samcoupe"}},
       {"sdf", {"samcoupe"}},

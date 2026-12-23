@@ -43,6 +43,7 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   CHECK(first("g/x.adf", bytes("DOS")) == "amiga");
   CHECK(first("g/x.st", bytes("")) == "atarist");
   CHECK(first("g/x.txt", bytes("")).empty());
+  CHECK(first("g/x.imd", bytes("IMD 1.18: BOOT and then DIAG")) == "trs80m2");
   // one extension, several machines
   std::vector<std::uint8_t> tap = bytes("C64-TAPE-RAW", 20);
   CHECK(first("g/x.tap", tap) == "c64");
