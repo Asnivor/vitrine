@@ -16,8 +16,8 @@
 
 namespace vitrine::cores {
 
-// The debugger's services (registers, disassembly, tracing and the execution hooks) over a machine's one PDP-11
-// processor (K1801Vm1). The machine owns one, hands it out from query_service(), and reports its instructions, data
+// The debugger's services (registers, disassembly, tracing and the execution hooks) over a machine's PDP-11 processor
+// (K1801Vm1 or K1801Vm2). The machine owns one, hands it out from query_service(), and reports its instructions, data
 // accesses and writes to device registers. Everything it shows is in octal, as the machines' own documents have it.
 template <class Cpu>
 class Pdp11Debug final : public emu::Debuggable, public emu::Disassembler, public emu::Tracer, public emu::ExecHooks {
@@ -92,7 +92,7 @@ public:
   [[nodiscard]] std::string cpu_name() const override { return cpu_name_; }
   [[nodiscard]] std::string pc_register() const override { return "PC"; }
   [[nodiscard]] emu::Disassembly disassemble(std::uint64_t address) const override {
-    auto instruction = devices::disassemble_pdp11(static_cast<std::uint16_t>(address & 0xFFFE), peek_);
+    auto instruction = devices::disassemble_pdp11(static_cast<std::uint16_t>(address & 0xFFFE), peek_, kCodes);
     return {std::move(instruction.text), instruction.length};
   }
 
@@ -126,6 +126,7 @@ public:
 
 private:
   static constexpr int kGeneralRegisters = 6;
+  static constexpr devices::Pdp11Codes kCodes = Cpu::kCodes;
 
   static std::string octal(std::uint16_t value) {
     constexpr std::size_t kDigits = 6;
@@ -146,7 +147,7 @@ private:
       trace_sink_({"====IRQ====", {}});
     }
     constexpr std::size_t kTextColumn = 30;
-    const auto instruction = devices::disassemble_pdp11(pc, peek_);
+    const auto instruction = devices::disassemble_pdp11(pc, peek_, kCodes);
     std::string line = octal(pc) + " ";
     for (int index = 0; index < instruction.length; index += 2) {
       const auto address = static_cast<std::uint16_t>(pc + index);
