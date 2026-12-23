@@ -514,7 +514,8 @@ private:
     case 1:
       return static_cast<std::uint8_t>(extension_ppi_.read(reg));
     case 2:
-      run_timer(now());
+      // a read takes the count one clock before a latch command given at the same moment would (CHKVI53's figures)
+      run_timer(now() - kTimerDivider);
       return timer_.read(reg);
     case 3:
       return read_s_stick(port);
@@ -773,7 +774,7 @@ private:
   ExtensionLines extension_lines_{*this};
   devices::Ppi8255<SystemLines> system_ppi_;
   devices::Ppi8255<ExtensionLines> extension_ppi_;
-  devices::I8253 timer_;
+  devices::I8253 timer_{devices::I8253::Part::kKr580Vi53};
   devices::OneBitBeeper beeper_{"beeper"};
   std::array<devices::OneBitBeeper, kTimerVoices> timer_voices_ = {
       devices::OneBitBeeper("timer0"), devices::OneBitBeeper("timer1"), devices::OneBitBeeper("timer2")};

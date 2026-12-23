@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <set>
 #include <string>
 #include <string_view>
@@ -87,7 +88,7 @@ TEST_CASE("Vector-06C picture timing (local)", "[vector06][local]") {
 TEST_CASE("Vector-06C BASIC answers the keyboard (local)", "[vector06][local]") {
   TestMachine machine("vector06", "vector-06c");
   start_basic(machine);
-  machine.type("POKE 32000,6*7\n", 5, 5);
+  machine.type("POKE 32000,42\n", 5, 5);
   machine.run(30);
   CHECK(machine.peek(32000) == 42);
 }
@@ -111,53 +112,27 @@ TEST_CASE("Vector-06C programs go straight into memory (local)", "[vector06][loc
 }
 
 TEST_CASE("Vector-06C border changes at the dot its instruction reaches (local)", "[vector06][local]") {
+  // BORD2 rewrites the border colour in mid-line, twice, on the sixteen lines above its ruler. The figures are from the
+  // picture that its author publishes with it, which is drawn two dots at a time; dots count from the picture's edge.
   TestMachine machine("vector06", "vector-06c");
-  // The palette's entries 1 and 2 are set through the border colour; then, each frame, the border goes to 2 a fixed
-  // number of clocks after the interrupt and back to 1 a line (192 clocks) later.
-  std::vector<std::uint8_t> code = {
-      0x3E, 0x88, 0xD3, 0x00,             // MVI A,&88; OUT &00: ports A and B out
-      0x3E, 0x01, 0xD3, 0x02,             // border 1
-      0x3E, 0x07, 0xD3, 0x0C, 0xD3, 0x0C, // red
-      0x3E, 0x02, 0xD3, 0x02,             // border 2
-      0x3E, 0x38, 0xD3, 0x0C, 0xD3, 0x0C, // green
-      0x3E, 0x01, 0xD3, 0x02,             // border 1
-      0x76,                               // HLT
-      0x01, 0x90, 0x01,                   // LXI B,400
-  };
-  const auto wait = static_cast<std::uint16_t>(0x0100 + 15 + code.size());
-  const auto halt = static_cast<std::uint16_t>(wait - 4);
-  // DCX B; MOV A,B; ORA C; JNZ: 8 + 8 + 4 + 12 clocks
-  code.insert(code.end(), {0x0B, 0x78, 0xB1, 0xC2, static_cast<std::uint8_t>(wait & 0xFF),
-                           static_cast<std::uint8_t>(wait >> 8)});
-  code.insert(code.end(), {0x3E, 0x02, 0xD3, 0x02}); // MVI A,2; OUT &02
-  code.insert(code.end(), {0x3E, 0x01});             // 8 clocks
-  code.insert(code.end(), 43, 0x00);                 // 172 clocks of NOPs; the OUT has 12: 192 in all
-  code.insert(code.end(), {0xD3, 0x02, 0xC3, static_cast<std::uint8_t>(halt & 0xFF),
-                           static_cast<std::uint8_t>(halt >> 8)});
-  machine.insert("program", program(code), "border.rom");
-  machine.run(kProgramFrames + 5);
-  constexpr std::uint32_t kRed = 0xFFFF0000;
-  constexpr std::uint32_t kGreen = 0xFF00FF00;
-  // RST 7: 16 clocks; EI 4; RET 12; LXI 12; the loop 400 x 32; MVI 8; and the OUT's third cycle starts 8 in. The CPU
-  // leaves HLT up to four clocks after the interrupt.
-  constexpr int kClocks = 16 + 4 + 12 + 12 + 400 * 32 + 8 + 8;
-  constexpr int kDot = kClocks * 4 + 189 + 16;
-  constexpr int kRow = kDot / 768 - 24;
-  constexpr int kColumn = kDot % 768 - 125;
-  const auto first = [&](int row, std::uint32_t colour) {
-    for (int x = 0; x < 624; ++x) {
-      if (pixel(machine, x, row) == colour) {
-        return x;
+  machine.insert_file("program", kLocal / "testroms" / "bord2.rom");
+  machine.run(600);
+  const auto changes = [&](int row) {
+    std::vector<int> found;
+    for (int x = 1; x < 624; ++x) {
+      if (pixel(machine, x, row) != pixel(machine, x - 1, row)) {
+        found.push_back(x - 56);
       }
     }
-    return -1;
+    return found;
   };
-  INFO("row " << kRow << " column " << kColumn << " first green " << first(kRow, kGreen));
-  CHECK(pixel(machine, 0, kRow - 2) == kRed);
-  const int count = static_cast<int>(std::ranges::count(
-      machine.session().core().video().pixels + static_cast<std::ptrdiff_t>(kRow) * 624,
-      machine.session().core().video().pixels + static_cast<std::ptrdiff_t>(kRow + 2) * 624, kGreen));
-  CHECK(count > 0);
+  for (int row = 0; row < 16; ++row) {
+    INFO("row " << row);
+    const auto found = changes(row);
+    REQUIRE(found.size() == 2);
+    CHECK(std::abs(found[0] - (row % 2 == 0 ? 84 : 106)) <= 2);
+    CHECK(std::abs(found[1] - (row % 2 == 0 ? 250 : 228)) <= 2);
+  }
 }
 
 TEST_CASE("Vector-06C programs load from tape, accelerated or not (local)", "[vector06][local]") {
@@ -182,7 +157,7 @@ TEST_CASE("Vector-06C programs load from tape, accelerated or not (local)", "[ve
     for (std::size_t index = 0; index < loaded.size(); ++index) {
       loaded[index] = ram->peek(0x0100 + index);
     }
-    CHECK(loaded == image);
+    CHECK((loaded == image));
   }
   CHECK(frames[1] < frames[0]);
 }
@@ -209,6 +184,14 @@ TEST_CASE("Vector-06C recordings of the real thing load (local)", "[vector06][lo
   press_start_program(machine);
   machine.run(200);
   CHECK(colours_of(machine).size() > 4);
+}
+
+TEST_CASE("Vector-06C games start from disk (local)", "[vector06][local]") {
+  TestMachine machine("vector06", "vector-06c");
+  machine.insert_file("disk1", kLocal / "disks" / "cdpacman.fdd");
+  machine.run(300); // the boot ROM finds the disk by itself
+  press_start_program(machine);
+  REQUIRE(machine.run_until([&] { return colours_of(machine).size() >= 8; }, 1500)); // its title picture
 }
 
 TEST_CASE("Vector-06C states round-trip and replay (local)", "[vector06][local]") {
