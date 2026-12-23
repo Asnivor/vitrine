@@ -9,6 +9,8 @@ add_library(vitrine_devices STATIC
   cpu/arm/arm.cpp
   cpu/arm/arm_disasm.cpp
   cpu/mcs48/mcs48_disasm.cpp
+  storage/optical/cd_image/cd_bundle.cpp
+  storage/optical/cd_image/cd_bundle.h
   storage/optical/cd_image/cd_image.cpp
   storage/tape/formats/pc88_tape/pc88_tape.cpp
   storage/tape/formats/kc_cas/kc_cas_format.cpp
@@ -46,6 +48,12 @@ add_library(vitrine_devices STATIC
   io/hd63450/hd63450.cpp
   storage/scsi/controllers/mb89352/mb89352.cpp
   storage/scsi/controllers/mb89352/mb89352.h
+  io/msm58321/msm58321.cpp
+  io/msm58321/msm58321.h
+  io/upd71071/upd71071.cpp
+  io/upd71071/upd71071.h
+  sound/rf5c68/rf5c68.cpp
+  sound/rf5c68/rf5c68.h
   storage/scsi/disk/scsi_disk.cpp
   storage/scsi/disk/scsi_disk.h
   io/hd63450/hd63450.h
@@ -193,6 +201,8 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/acorn/archimedes_formats.h
   storage/floppy/formats/acorn/acorn_formats.cpp
   storage/floppy/formats/acorn/acorn_formats.h
+  storage/floppy/formats/pc98/pc98_formats.cpp
+  storage/floppy/formats/pc98/pc98_formats.h
   storage/floppy/formats/x68000/x68000_formats.cpp
   storage/floppy/formats/x68000/x68000_formats.h
   storage/floppy/formats/d88/d88.cpp
@@ -484,6 +494,11 @@ target_sources(vitrine_devices PRIVATE
   io/ins8250/ins8250.cpp
   io/ins8250/ins8250.h)
 
+# The serial chip of the PC-98 and the FM Towns.
+target_sources(vitrine_devices PRIVATE
+  io/i8251/i8251.cpp
+  io/i8251/i8251.h)
+
 # The Texas Instruments TMS7000 family (the Exelvision EXL 100 and Exeltel) and its disassembler.
 target_sources(vitrine_devices PRIVATE
   cpu/tms7000/tms7000.h
@@ -613,8 +628,13 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/v30/tests/v30_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8042/tests/i8042_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8237/tests/i8237_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/msm58321/tests/msm58321_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/upd71071/tests/upd71071_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/rf5c68/tests/rf5c68_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/ym2612/tests/ym2612_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8259/tests/i8259_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/ins8250/tests/ins8250_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/i8251/tests/i8251_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/tms7000/tests/tms7000_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/tms3556/tests/tms3556_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/i8275/tests/i8275_tests.cpp
@@ -635,6 +655,11 @@ add_library(vitrine_ym2151 STATIC sound/ym2151/ym2151.cpp sound/ym2151/ym2151.h)
 target_link_libraries(vitrine_ym2151 PUBLIC vitrine::emu PRIVATE ymfm)
 vitrine_target_defaults(vitrine_ym2151)
 target_link_libraries(vitrine_devices PUBLIC vitrine_ym2151)
+
+add_library(vitrine_ym2612 STATIC sound/ym2612/ym2612.cpp sound/ym2612/ym2612.h)
+target_link_libraries(vitrine_ym2612 PUBLIC vitrine::emu PRIVATE ymfm)
+vitrine_target_defaults(vitrine_ym2612)
+target_link_libraries(vitrine_devices PUBLIC vitrine_ym2612)
 
 add_library(vitrine_pc80s31 STATIC storage/drives/pc80s31/pc80s31.cpp storage/drives/pc80s31/pc80s31.h)
 target_link_libraries(vitrine_pc80s31 PUBLIC vitrine::devices)

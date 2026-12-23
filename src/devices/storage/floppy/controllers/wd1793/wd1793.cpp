@@ -78,10 +78,19 @@ void Wd1793::configure_timing(std::int64_t cpu_clock_hz) {
 
 void Wd1793::recompute_timing() {
   // The E-flag settle is 15 ms; the Type I verify settle doubles to 30 ms at a 1 MHz FDC clock.
-  settle_cycles_ = static_cast<int>(cpu_hz_ * 15 / 1000);
-  verify_settle_cycles_ = static_cast<int>(cpu_hz_ * 30 / 1000);
+  const std::int64_t clock_khz = clock_2mhz_ ? 2000 : 1000;
+  settle_cycles_ = static_cast<int>(cpu_hz_ * 15 / clock_khz);
+  verify_settle_cycles_ = static_cast<int>(cpu_hz_ * 30 / clock_khz);
   // Record Not Found after ~5 revolutions: about a second at 300 rpm.
   rnf_timeout_ = std::max(1, static_cast<int>(cpu_hz_));
+}
+
+void Wd1793::set_rates(bool clock_2mhz, bool high_density) {
+  high_density_ = high_density;
+  if (clock_2mhz_ != clock_2mhz) {
+    clock_2mhz_ = clock_2mhz;
+    recompute_timing();
+  }
 }
 
 void Wd1793::reset() {
@@ -172,8 +181,11 @@ void Wd1793::write_data(std::uint8_t value) {
   }
   if (format_mode_) {
     format_buf_.push_back(value);
-    // A DD track is ~6250 bytes (250 kbit/s at 300 rpm): the index-to-index write window.
-    if (format_buf_.size() >= 6250) {
+    // A DD track is ~6250 bytes (250 kbit/s at 300 rpm): the index-to-index write window. A high-density one has twice
+    // the bytes a second, and its drive may turn at 360 rpm.
+    const auto* drive = active_drive();
+    const std::size_t rpm = high_density_ && drive != nullptr ? static_cast<std::size_t>(drive->profile().rpm) : 300;
+    if (format_buf_.size() >= (high_density_ ? std::size_t{12500} * 300 / rpm : std::size_t{6250})) {
       drq_ = false;
       raise_drq(false);
       finish_write_track();
@@ -192,7 +204,7 @@ void Wd1793::begin_type1(std::uint8_t cmd) {
   type1_status_ = true;
   status_ = ST_BUSY;
   raise_intrq(false);
-  cycles_per_step_ = std::max(1, static_cast<int>(cpu_hz_ * kStepRatesMs[cmd & 0x03] / 1000));
+  cycles_per_step_ = std::max(1, static_cast<int>(cpu_hz_ * kStepRatesMs[cmd & 0x03] / (clock_2mhz_ ? 2000 : 1000)));
   verify_after_seek_ = (cmd & 0x04) != 0;
   auto* d = active_drive();
   const int cur = d != nullptr ? d->current_cylinder() : 0;
@@ -343,7 +355,7 @@ void Wd1793::tick_seek(int cpu_cycles) {
 
 void Wd1793::do_verify() {
   auto* d = active_drive();
-  const auto track = d != nullptr ? d->current_track(side_) : nullptr;
+  const auto track = readable_track(d);
   bool ok = false;
   if (track) {
     for (const auto& s : mfm_format::decode_sectors(*track, weak_rng)) {
@@ -371,7 +383,7 @@ void Wd1793::do_read_search() {
     finish_type2_error(ST_NOTREADY);
     return;
   }
-  const auto track = d->current_track(side_);
+  const auto track = readable_track(d);
   std::vector<SectorLocation> sectors;
   if (track) {
     sectors = mfm_format::decode_sector_locations(*track, weak_rng);
@@ -416,7 +428,7 @@ void Wd1793::plan_paced_read(const MfmTrack& track, int data_start_cell, std::si
   // From the ID field's sync to the first data byte: the ID (3 x A1, FE, C H R N, CRC), gap 2's 22
   // bytes, 12 sync bytes and the data mark (3 x A1, FB): the head must pass the ID first.
   constexpr int kIdToDataCells = 44 * kCellsPerByte;
-  const std::int64_t nominal_cell_ns = dden_ ? 2'000 : 4'000;
+  const std::int64_t nominal_cell_ns = (dden_ ? 2'000 : 4'000) / (high_density_ ? 2 : 1);
   const int count = track.cell_count();
   const auto cell_ns = [&](int from, int to) {
     return track.has_timing() ? track.span_ns(from, to) : nominal_cell_ns * (to - from);
@@ -505,7 +517,7 @@ void Wd1793::start_read_address() {
     finish_type2_error(ST_NOTREADY);
     return;
   }
-  const auto track = d->current_track(side_);
+  const auto track = readable_track(d);
   std::vector<DecodedSector> sectors;
   if (track) {
     sectors = mfm_format::decode_sectors(*track, weak_rng);
@@ -542,7 +554,7 @@ void Wd1793::start_write_sector() {
     finish_type2_error(ST_WRITEPROT);
     return;
   }
-  const auto track = d->current_track(side_);
+  const auto track = readable_track(d);
   write_sectors_ = track ? mfm_format::to_track_sectors(*track, weak_rng) : std::vector<TrackSector>{};
   write_index_ = -1;
   for (std::size_t i = 0; i < write_sectors_.size(); ++i) {
@@ -590,7 +602,7 @@ void Wd1793::start_read_track() {
     finish_type2_error(ST_NOTREADY);
     return;
   }
-  const auto track = d->current_track(side_);
+  const auto track = readable_track(d);
   std::vector<DecodedSector> sectors;
   if (track) {
     sectors = mfm_format::decode_sectors(*track, weak_rng);
@@ -691,7 +703,7 @@ void Wd1793::raise_drq(bool asserted) {
 }
 
 void Wd1793::sync_state(emu::StateArchive& ar) {
-  ar.section("Wd1793", 3, [&] {
+  ar.section("Wd1793", 4, [&] {
     ar.sync("status", status_);
     ar.sync("command", command_);
     ar.sync("track_reg", track_reg_);
@@ -766,6 +778,10 @@ void Wd1793::sync_state(emu::StateArchive& ar) {
       for (std::uint32_t k = 0; k < copies; ++k) {
         ar.sync_vector("ws_weak" + std::to_string(i) + "_" + std::to_string(k), weak[k]);
       }
+    }
+    if (ar.section_version() >= 4) {
+      ar.sync("clock_2mhz", clock_2mhz_);
+      ar.sync("high_density", high_density_);
     }
     auto weak_state = weak_rng.state();
     ar.sync("weak_rng", weak_state);

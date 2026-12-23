@@ -22,3 +22,7 @@ have passed, at the track's own timing when a flux image recorded one (`MfmTrack
 double density. A byte the host hasn't read when the next arrives sets Lost Data, and the command ends two byte times
 after the last, once the CRC has passed. Without it, bytes move as fast as the host reads them, which the other
 cores' timing was written against; each can turn it on once its tests pass with it.
+
+`set_rates` is for machines that change the chip's clock (1 or 2 MHz) and the data rate for high-density disks, as the FM
+Towns does, and `unreadable` for a disk that was recorded at another density than the machine has set: the drive is ready,
+but no sector is found.

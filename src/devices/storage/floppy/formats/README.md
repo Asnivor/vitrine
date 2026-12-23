@@ -17,6 +17,7 @@ This folder groups the disk-image format implementations and dispatch code.
 - [`nib/`](nib/README.md): Commodore NIB images.
 - [`oric/`](oric/README.md): Oric disk formats.
 - [`p64/`](p64/README.md): P64 pulse and Commodore disk formats.
+- [`pc98/`](pc98/README.md): FDI, NFD, DCP and raw images of the PC-98.
 - [`sam/`](sam/README.md): SAM Coupe disk formats.
 - [`scp/`](scp/): SuperCard Pro SCP flux container.
 - [`sorcerer/`](sorcerer/README.md): Sorcerer disk formats.

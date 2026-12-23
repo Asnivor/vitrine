@@ -5,6 +5,8 @@
 
 #include "devices/storage/floppy/formats/d88/d88.h"
 
+#include "devices/storage/floppy/media/fm_format.h"
+
 #include <algorithm>
 
 namespace vitrine::devices {
@@ -18,6 +20,8 @@ constexpr int kLength = 0x1C;
 constexpr int kDirectory = 0x20;
 constexpr int kSectorHeader = 16;
 constexpr int kCount = 4;
+constexpr int kDensity = 6;
+constexpr int kSingleDensity = 0x40;
 constexpr int kDeleted = 7;
 constexpr int kStatus = 8;
 constexpr int kSize = 14;
@@ -70,6 +74,7 @@ FluxDisk flux_from_d88(std::span<const std::uint8_t> image) {
       throw DiskFormatError("Too many sectors on a D88 track.");
     }
     std::vector<TrackSector> sectors;
+    bool fm = true;
     for (std::size_t i = 0; i < count; ++i) {
       if (offset > image.size() || kSectorHeader > image.size() - offset) {
         break;
@@ -87,6 +92,7 @@ FluxDisk flux_from_d88(std::span<const std::uint8_t> image) {
       sector.h = header[1];
       sector.r = header[2];
       sector.n = header[3];
+      fm = fm && header[kDensity] == kSingleDensity;
       sector.deleted = header[kDeleted] != 0;
       sector.id_crc_error = header[kStatus] == 0xA0;
       sector.data_crc_error = header[kStatus] == 0xB0;
@@ -98,7 +104,9 @@ FluxDisk flux_from_d88(std::span<const std::uint8_t> image) {
     }
     if (!sectors.empty()) {
       const int face = (entry - kDirectory) / 4;
-      disk.set_track(face / heads, face % heads, mfm_format::build_standard_track(sectors, kSharp2D.gap3));
+      disk.set_track(face / heads, face % heads,
+                     fm ? fm_format::build_standard_track(sectors)
+                        : mfm_format::build_standard_track(sectors, kSharp2D.gap3));
     }
   }
   return disk;
@@ -136,7 +144,11 @@ std::vector<std::uint8_t> d88_from_flux(const FluxDisk& disk) {
     if (!track) {
       continue;
     }
-    const auto sectors = mfm_format::decode_sectors(*track, rng);
+    auto sectors = mfm_format::decode_sectors(*track, rng);
+    const bool fm = sectors.empty();
+    if (fm) {
+      sectors = fm_format::decode_sectors(*track, rng);
+    }
     if (!sectors.empty()) {
       store(image, kDirectory + face * 4, image.size(), 4);
     }
@@ -148,6 +160,7 @@ std::vector<std::uint8_t> d88_from_flux(const FluxDisk& disk) {
       image[offset + 2] = sector.r;
       image[offset + 3] = sector.n;
       store(image, offset + kCount, sectors.size(), 2);
+      image[offset + kDensity] = fm ? kSingleDensity : 0;
       image[offset + kDeleted] = sector.deleted ? 0x10 : 0;
       image[offset + kStatus] = !sector.id_crc_ok ? 0xA0 : !sector.has_data ? 0xF0 : !sector.data_crc_ok ? 0xB0 : 0;
       store(image, offset + kSize, sector.data.size(), 2);

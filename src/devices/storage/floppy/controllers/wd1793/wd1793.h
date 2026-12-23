@@ -35,11 +35,16 @@ public:
   // the command ends two byte times after the last, once the CRC has passed. Off, they move as fast
   // as the host reads them. The X1 turns it on: XZR times its reads of a sector written slow.
   bool paced_reads = false;
+  // The disk was recorded at another density than the machine has set, so nothing on it can be made out.
+  bool unreadable = false;
 
   void configure_timing(std::int64_t cpu_clock_hz);
   // The Microbee's BIOS reads only a Read Address command's four ID bytes (C, H, R, N) and then
   // waits for BUSY to clear; on its WD2793 the command ends there, with no CRC bytes to read.
   void set_read_address_four_bytes(bool on) { read_address_four_bytes_ = on; }
+  // The chip's clock at 2 MHz rather than 1, which halves the step and settling times; and bits at twice the rate, for
+  // high-density disks. The FM Towns sets the two apart: it reads a high-density disk with both.
+  void set_rates(bool clock_2mhz, bool high_density);
   [[nodiscard]] bool int_request() const { return intrq_; }
   [[nodiscard]] bool data_request() const { return drq_; }
   [[nodiscard]] bool active() const { return state_ != State::Idle; }
@@ -76,6 +81,9 @@ private:
     RnfWait,       // not found: the search runs out before Record Not Found
   };
 
+  [[nodiscard]] FluxDisk::Track readable_track(const FloppyDrive* drive) const {
+    return drive == nullptr || unreadable ? nullptr : drive->current_track(side_);
+  }
   FloppyDrive* active_drive() const { return drives[static_cast<std::size_t>(unit_ & 3)]; }
   [[nodiscard]] bool drive_ready(const FloppyDrive* d) const { return d != nullptr && (ready_tied || d->ready()); }
   void recompute_timing();
@@ -119,6 +127,8 @@ private:
   int settle_cycles_ = 0;         // Type II/III E flag: 15 ms
   int rnf_timeout_ = 1;           // ~5 revolutions
   int verify_settle_cycles_ = 0;  // Type I verify: 30 ms at the Beta's 1 MHz FDC clock
+  bool clock_2mhz_ = false;
+  bool high_density_ = false;
   int timer_ = 0;
   std::vector<std::uint8_t> xfer_;
   int xfer_ptr_ = 0;

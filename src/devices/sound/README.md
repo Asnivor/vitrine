@@ -24,6 +24,8 @@ blip_buf: a flat response to about 17 kHz, without blip_buf's built-in treble ro
 | `tms6100/` | `Tms6100`: the TI TMS6100 speech ROM's serial interface (the BBC's PHROM) | MAME `tms6100.cpp` (BSD-3); see its README |
 | `reverb/` | `Freeverb`: a listening reverb for the jukebox, never in a state | Freeverb by Jezar (public domain), rewritten |
 | `ym2151/` | `Ym2151`: the Yamaha YM2151 (OPM) FM synthesiser (the X68000) | ymfm (BSD-3); see its README |
+| `ym2612/` | `Ym2612`: the Yamaha YM2612 (OPN2) and YM3438 FM synthesisers (the FM Towns) | ymfm (BSD-3); see its README |
+| `rf5c68/` | `Rf5c68`: the Ricoh RF5C68 PCM sound source (the FM Towns) | MAME `rf5c68.cpp` (BSD-3); see its README |
 | `msm6258/` | `Msm6258`: the OKI MSM6258 ADPCM voice chip (the X68000) | MAME `okim6258.cpp` (BSD-3); see its README |
 
 The synth's kernel is a precomputed table (`synth/band_limited_synth_kernel.inc`, from

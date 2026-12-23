@@ -81,6 +81,8 @@ Apache-2.0 and GPL-3.0-only code, which a GPLv2 project cannot.
 | MAME | GPL-2.0-or-later (project); many files BSD-3 | Usable; check the file header. |
 | Caprice32 | GPL-2.0 — **check each file for "or later"** | Check before use. |
 | SDL3, Dear ImGui, Lua, zstd, miniz/zlib | zlib / MIT / MIT / BSD / zlib | Usable (planned dependencies). |
+| Tsugaru (Soji Yamakawa, CaptainYS) | BSD-3-Clause | **Usable.** The FM Towns' reference. |
+| Neko Project II kai | BSD-3-Clause for the files used; check each header | Usable; the PC-98's disk images. |
 | vAmiga `Core/` (Dirk W. Hoffmann) | MPL-2.0 (the app outside `Core/` is GPL-3.0-or-later) | **Usable.** The Amiga core's source. |
 | Moira (Dirk W. Hoffmann) | MIT | **Usable.** The 68000 (`src/devices/cpu/m68000/`). |
 | WinUAE / UAE, FS-UAE, libretro-uae; Hatari's `cpu/` (from WinUAE) | GPL-2.0: the files name no version, the repositories ship GPL v2 | **Not usable** for porting. A binary may be run as a behavioural reference. |
