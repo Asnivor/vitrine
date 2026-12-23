@@ -341,7 +341,7 @@ public:
       return ram_[address - kRamStart];
     }
     if (address >= kPageStart) {
-      return memories_.page_ram[vis_.page_access(address & kPageOffset) % kPageRamSize];
+      return memories_.page_ram[page_index(address)];
     }
     return address >= kCharacterStart ? memories_.character_ram[character_index(address)] : 0xFF;
   }
@@ -349,7 +349,7 @@ public:
     if (address >= kRamStart && address < kCardStart) {
       ram_[address - kRamStart] = value;
     } else if (address >= kPageStart) {
-      memories_.page_ram[vis_.page_access(address & kPageOffset) % kPageRamSize] = value;
+      memories_.page_ram[page_index(address)] = value;
     } else if (address >= kCharacterStart) {
       memories_.character_ram[character_index(address)] = value;
     } else if (ram_card_at(address)) {
@@ -516,6 +516,9 @@ private:
   }
 
   // ---- memory ----
+  [[nodiscard]] std::size_t page_index(std::uint16_t address) const {
+    return vis_.page_access(static_cast<std::uint16_t>(address & kPageOffset)) % kPageRamSize;
+  }
   [[nodiscard]] std::size_t character_index(std::uint16_t address) const {
     const auto offset = static_cast<std::uint16_t>(address & kCharacterOffset);
     const std::uint8_t code = memories_.page(vis_.character_access(offset));
