@@ -92,6 +92,8 @@ constexpr FolderWord kFolders[] = {
     {"matra alice", "mc10"},
     {"colour genie", "cgenie"},
     {"trs 80", "trs80"},
+    {"alice 32", "mc10", "alice32"},
+    {"alice 90", "mc10", "alice90"},
     {"alice", "mc10"},
     {"trs-80", "trs80"},
     {"trs80", "trs80"},
@@ -121,22 +123,24 @@ constexpr FolderWord kFolders[] = {
     {"fmtowns", "fmtowns"},
     {"fm-7", "fm7"},
     {"fm7", "fm7"},
+    {"fm77-av", "fm7", "fm77av"},
+    {"fm77av", "fm7", "fm77av"},
+    {"fm-77av", "fm7", "fm77av"},
     {"fm-77", "fm7"},
-    {"fm-77av", "fm7"},
     {"pc-88", "pc88"},
     {"pc88", "pc88"},
     {"pc-8801", "pc88"},
-    {"pc-8001", "pc88"},
+    {"pc-8001", "pc88", "pc8001"},
     {"pc-6001", "pc6001"},
     {"sharp x1", "x1"},
     {"x1", "x1"},
     {"mz-2500", "mz2500"},
-    {"mz-80b", "mz80b"},
-    {"mz-2000", "mz80b"},
-    {"mz-700", "mz"},
-    {"mz-800", "mz"},
-    {"mz-1500", "mz"},
-    {"mz-80k", "mz"},
+    {"mz-80b", "mz80b", "mz-80b"},
+    {"mz-2000", "mz80b", "mz-2000"},
+    {"mz-700", "mz", "mz-700"},
+    {"mz-800", "mz", "mz-800"},
+    {"mz-1500", "mz", "mz-1500"},
+    {"mz-80k", "mz", "mz-80k"},
     {"sord m5", "m5"},
     {"pv-2000", "pv2000"},
     {"sc-3000", "sc3000"},
@@ -169,10 +173,13 @@ constexpr FolderWord kFolders[] = {
     {"p2000t", "p2000t"},
     {"exl 100", "exl100"},
     {"exelvision", "exl100"},
+    {"2hr", "hector", "hec2hr"},
     {"hector", "hector"},
     {"vz-200", "vtech"},
     {"vz200", "vtech"},
     {"laser 2001", "crvision"},
+    {"laser 310", "vtech", "laser310"},
+    {"laser 110", "vtech", "laser110"},
     {"laser 200", "vtech"},
     {"vtech laser", "vtech"},
     {"super-80", "super80"},
@@ -555,6 +562,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
       return "whdload";
     }
     return has("(aga)") || has("[aga]") || folder.find("aga") != std::string::npos ? "a1200" : "";
+  }
+  if (core == "pet") { // the first PETs' BASIC can't load from a disk
+    return ext == "d64" || ext == "d80" || ext == "d82" ? "4032" : "";
   }
   if (core == "amstradcpc" && ext == "cpr") {
     return "gx4000";

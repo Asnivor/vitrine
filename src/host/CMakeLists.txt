@@ -92,6 +92,10 @@ add_library(vitrine_host STATIC
   shelf/recognise.h
   shelf/start_game.cpp
   shelf/start_game.h
+  typing/loading.cpp
+  typing/loading.h
+  typing/typist.cpp
+  typing/typist.h
   video/beam.cpp
   video/beam.h
   video/film_look.cpp

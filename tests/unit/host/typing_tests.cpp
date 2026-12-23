@@ -1,0 +1,128 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "cores/registry.h"
+#include "emu/core.h"
+#include "host/session.h"
+#include "host/typing/loading.h"
+#include "host/typing/typist.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace vitrine::host {
+namespace {
+
+// A keyboard and nothing else.
+class Keyboard final : public emu::Core {
+public:
+  Keyboard(std::initializer_list<const char*> names) : controls_("keys") {
+    for (const auto* name : names) {
+      controls_.add_button(name);
+    }
+  }
+  [[nodiscard]] const emu::ControllerDefinition& controller() const override { return controls_; }
+  emu::FrameResult run_frame(const emu::InputFrame& /*input*/, emu::RunFlags /*flags*/) override { return {}; }
+  [[nodiscard]] emu::VideoView video() const override { return {}; }
+  [[nodiscard]] emu::AudioView audio() const override { return {}; }
+  [[nodiscard]] Rational refresh_rate() const override { return {50, 1}; }
+  [[nodiscard]] emu::FrameCounters counters() const override { return {}; }
+  void reset_counters() override {}
+  void sync_state(emu::StateArchive& /*archive*/) override {}
+  void put_settings(const emu::SettingsValues& /*settings*/) override {}
+
+private:
+  emu::ControllerDefinition controls_;
+};
+
+// What is held, each change of it: "2:Shift 4:Shift,2 1:Shift 4:" for a shifted 2.
+std::string typed(Keyboard& keys, std::string_view system, std::string_view script) {
+  Typist typist(keys, system);
+  typist.type(script);
+  std::string out, last;
+  int frames = 0;
+  const auto flush = [&] {
+    if (frames > 0) {
+      out += (out.empty() ? "" : " ") + std::to_string(frames) + ":" + last;
+    }
+  };
+  while (typist.busy()) {
+    std::string now;
+    for (const auto i : typist.next_frame()) {
+      now += (now.empty() ? "" : ",") + keys.controller().buttons()[i].name;
+    }
+    if (now != last) {
+      flush();
+      last = now;
+      frames = 0;
+    }
+    ++frames;
+  }
+  flush();
+  return out;
+}
+
+std::vector<std::uint8_t> bytes(std::string_view text) { return {text.begin(), text.end()}; }
+
+std::string loading(const char* core, std::string_view name, const std::vector<std::uint8_t>& data,
+                    std::vector<std::pair<std::string, std::string>> settings = {}) {
+  const auto* factory = cores::find_core(core);
+  REQUIRE(factory != nullptr);
+  emu::SettingsValues sync(factory->sync_schema());
+  for (const auto& [key, value] : settings) {
+    sync.set_from_string(key, value);
+  }
+  return loading_script(*factory, sync, name, data);
+}
+
+} // namespace
+
+TEST_CASE("The typist presses the machine's own keys", "[typing]") {
+  Keyboard keys{"Key A", "Key 2", "Key Left SHIFT", "Key RETURN", "Key Colon", "Play Tape", "Key Quote"};
+  CHECK(typed(keys, "", "a") == "4:Key A 4:");
+  CHECK(typed(keys, "", "~10\n") == "10: 4:Key RETURN 4:");
+  CHECK(typed(keys, "", "\"") == "2:Key Left SHIFT 4:Key Left SHIFT,Key 2 1:Key Left SHIFT 4:");
+  CHECK(typed(keys, "oric", "\"") == "2:Key Left SHIFT 4:Key Left SHIFT,Key Quote 1:Key Left SHIFT 4:");
+  CHECK(typed(keys, "", "{Play Tape}") == "4:Play Tape 4:");
+  CHECK(typed(keys, "", "{A+2+}") == "2:Key A 4:Key A,Key 2 50:Key A 4:");
+  CHECK(typed(keys, "", "{Shift*30}") == "30:Key Left SHIFT 4:");
+  // what the keyboard hasn't got is left out, and with no tape deck there is nothing to play or wait for
+  CHECK(typed(keys, "", "%{F1}") == "");
+  CHECK(typed(keys, "", "{Play}{Tape}a") == "4:Key A 4:");
+}
+
+TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
+  // a Dragon's machine code and BASIC
+  const auto code = bytes(std::string_view("\x55\x3C\x00\x0FGAME    \x02\x00\x00\x00\x00\x00\x00", 19));
+  auto basic = code;
+  basic[12] = 0;
+  CHECK(loading("dragon", "a.cas", code).starts_with("~150CLOADM:EXEC\n"));
+  CHECK(loading("dragon", "a.cas", basic).ends_with("{Tape}RUN\n"));
+  // an MSX's: binary, BASIC, text
+  auto msx = bytes("\x1F\xA6\xDE\xBA\xCC\x13\x7D\x74");
+  for (const auto& [type, command] :
+       std::vector<std::pair<int, std::string>>{{0xD0, "BLOAD\"CAS:\",R"}, {0xD3, "CLOAD\n"}, {0xEA, "RUN\"CAS:\""}}) {
+    auto tape = msx;
+    tape.resize(32, static_cast<std::uint8_t>(type));
+    CHECK(loading("msx", "a.cas", tape).find(command) != std::string::npos);
+  }
+  // a TRS-80's SYSTEM tape gives its name
+  auto system = std::vector<std::uint8_t>(32);
+  for (const auto b : bytes("\xA5\x55GALAXY<")) {
+    system.push_back(b);
+  }
+  CHECK(loading("trs80", "a.cas", system).find("SYSTEM\n~20GALAXY\n") != std::string::npos);
+  // a Lynx's its name and type
+  CHECK(loading("lynx", "a.tap", bytes("\"PENGO\"M..")).find("MLOAD\"PENGO\"") != std::string::npos);
+  // the model decides on a Spectrum
+  CHECK(loading("zxspectrum", "a.tzx", {}, {{"machine", "ZXSpectrum48"}}).find("J\"\"\n") != std::string::npos);
+  CHECK(loading("zxspectrum", "a.tzx", {}, {{"machine", "ZXSpectrum128"}}) == "~160\n{Play}");
+  // and those that start by themselves are left alone
+  CHECK(loading("amiga", "a.adf", {}).empty());
+  CHECK(loading("c64", "a.d64", {}).empty());
+}
+
+} // namespace vitrine::host

@@ -39,6 +39,7 @@ add_executable(vitrine_tests
   unit/host/startup_screen_tests.cpp
   unit/host/beam_tests.cpp
   unit/host/shelf_tests.cpp
+  unit/host/typing_tests.cpp
   unit/media/adfs_tests.cpp
   unit/media/cartridge_tests.cpp
   unit/media/machine_tapes_tests.cpp
