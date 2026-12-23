@@ -8,7 +8,7 @@ VIDC20.
 
 | Model | Year | Processor | Memory | Video memory | RISC OS |
 |---|---|---|---|---|---|
-| Risc PC 600 (`rpc600`) | 1994 | ARM610, 30 MHz | 4 MB | 1 MB | 3.50 |
+| Risc PC 600 (`rpc600`) | 1994 | ARM610, 30 MHz | 8 MB | 1 MB | 3.50 |
 | Risc PC 700 (`rpc700`) | 1995 | ARM710, 40 MHz | 8 MB | 1 MB | 3.60 |
 | A7000 (`a7000`) | 1995 | ARM7500, 32 MHz | 4 MB | none | 3.60 |
 | A7000+ (`a7000p`) | 1997 | ARM7500FE, 48 MHz | 8 MB | none | 3.71 |
