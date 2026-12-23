@@ -93,8 +93,8 @@ Each drive takes D88, FDI, XDF, HDM and raw images. Two owners share the drives:
 at port 1B8, and the disk unit's own Z80, as on a PC-8801. The unit's ROM is the PC-8801MA's, because the VA's own
 (`vasubsys.rom`) hasn't been found.
 
-The MA's ROM knows commands below 25h only. At power-on the VA's main ROM sends the unit command 25h and waits, without a
-limit, for two bytes: the drives' density bits, laid out as in port 1B2, and whether the motors are turning (the caller
-is at E000:60CD in the VA2's ROM). `Disks` therefore adds the command to its copy of the MA's ROM, in the free space at
-1FC0, and answers two zeros. What the real unit answers is not known, but zeros only make the main ROM start the motors and set
-the density itself.
+The MA's ROM knows commands below 25h only, and the VA's main ROM uses two more. At power-on it sends 25h and waits,
+without a limit, for two bytes: the drives' density bits, laid out as in port 1B2, and whether the motors are turning
+(E000:60CD in the VA2's ROM). When it gives the drives back it sends 26h and the same two bytes (E000:708F). `Disks`
+adds both to its copy of the MA's ROM, in the free space at 1FC0. It answers 25h with two zeros, after which the main ROM
+starts the motors and sets the density itself. What the real unit answers is not known.

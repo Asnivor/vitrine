@@ -53,6 +53,10 @@ void run(host::Session& session, int frames) {
   }
 }
 
+std::uint32_t peek(host::Session& session, std::uint32_t address) {
+  return session.core().service<emu::MemoryDomains>()->find("RAM")->peek(address);
+}
+
 // The graphics processor with memory of its own to work in.
 struct SgpRig {
   std::vector<std::uint8_t> ram = std::vector<std::uint8_t>(0x80000);
@@ -194,6 +198,29 @@ TEST_CASE("The PC-88VA replays exactly from a state (local)", "[pc88va]") {
   session->load_state(state);
   run(*session, 200);
   CHECK(session->save_state() == expected);
+}
+
+TEST_CASE("The PC-88VA starts a disk in either model (local)", "[pc88va]") {
+  if (!has_firmware()) {
+    SKIP("Local PC-88VA ROMs unavailable");
+  }
+  constexpr std::uint32_t kLoadedAt = 0x30000;
+  constexpr std::uint32_t kMark = 0x200;
+  // 77 cylinders of 8 sectors of 1024 bytes a side. The first is loaded at 3000:0000 and run.
+  std::vector<std::uint8_t> image(77 * 2 * 8 * 1024);
+  const std::vector<std::uint8_t> code{
+      0x2E, 0xC7, 0x06, 0x00, 0x02, 0xA5, 0x5A, // mov word [cs:0200h],5AA5h
+      0xEB, 0xFE,                               // jmp $
+  };
+  std::ranges::copy(code, image.begin());
+  for (const char* model : {"va2", "va"}) {
+    CAPTURE(model);
+    auto session = make({{"model", model}});
+    session->insert_media(0, image, "boot.hdm");
+    run(*session, 900);
+    CHECK(peek(*session, kLoadedAt + kMark) == 0xA5);
+    CHECK(peek(*session, kLoadedAt + kMark + 1) == 0x5A);
+  }
 }
 
 } // namespace vitrine::cores
