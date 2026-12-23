@@ -22,7 +22,7 @@ Each frame is the count of opcode fetches before its interrupt (R's steps, prefi
 interrupt's own excluded), the count of port reads (`0xFFFF`: the last frame's again), and the
 values. A file can hold several segments, each a snapshot and the frames after it.
 
-Vitrine reads all of this (`cores/zxspectrum/media/rzx.{h,cpp}`) except external snapshots and
+Vitrine reads all of this (`devices/storage/snapshot/zx_spectrum/rzx.{h,cpp}`) except external snapshots and
 protected (encrypted) input. It writes a creator block (`Vitrine 0.1`) and each segment's `.z80` and
 input block, compressed, with repeated frames written as repeats.
 

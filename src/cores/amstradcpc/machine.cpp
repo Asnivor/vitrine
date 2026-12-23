@@ -35,11 +35,18 @@ GateArrayType gate_array_for(Model m) {
   case Model::Cpc464:
   case Model::Cpc664: return GateArrayType::Amstrad40008;
   case Model::Cpc6128: return GateArrayType::Amstrad40010;
+  case Model::KcCompact: return GateArrayType::KcCompactLogic;
   default: return GateArrayType::Amstrad40489;
   }
 }
 
 Crtc::Type crtc_type_of(int t) { return static_cast<Crtc::Type>(t); }
+
+// The KC compact's CIO, selected by A12 low: its A1 pin is A9, its A0 pin A8 inverted, which puts port A, the printer's,
+// at the CPC's &EFxx (then control &EExx, port C &EDxx and port B &ECxx).
+devices::Z8536::Address kc_cio_address(std::uint16_t port) {
+  return static_cast<devices::Z8536::Address>(((port >> 8) & 2) | ((~port >> 8) & 1));
+}
 
 } // namespace
 
@@ -138,11 +145,19 @@ Machine::Machine(Config config)
     speech_ = std::make_unique<SpeechUnit>(config_.speech, config_.sp0256_rom);
   }
 
-  if (has_disk(config_.model)) {
+  if (config_.kc_compact()) {
+    kc_ = std::make_unique<KcCompactInterrupts>();
+    ga.set_colour_rom(config_.colour_rom);
+    // the floppy unit's drives are 5.25-inch ones, of 80 tracks and two sides
+    drive_a_.set_profile(devices::FloppyDriveProfile::kFloppy525);
+  }
+  if (config_.disk_fitted()) {
     fdc_.drives[0] = &drive_a_;
     fdc_.drives[2] = &drive_a_;  // only US0 is wired: unit 2 is drive A again (Kevin Thacker's fdc_gen)
     if (config_.second_drive) {
-      drive_b_ = std::make_unique<devices::FloppyDrive>(devices::FloppyDriveProfile::kEme150);
+      drive_b_ = std::make_unique<devices::FloppyDrive>(config_.kc_compact()
+                                                            ? devices::FloppyDriveProfile::kFloppy525
+                                                            : devices::FloppyDriveProfile::kEme150);
       fdc_.drives[1] = drive_b_.get();
       fdc_.drives[3] = drive_b_.get();
     }
@@ -230,7 +245,7 @@ void Machine::select_ram_bank() {
 // The CPU's view: the 6128's eight RAM configurations (CPCWiki, "Gate Array: RAM configuration"), the
 // ROMs over the top for reads, and the Plus's register page at &4000.
 void Machine::repage() {
-  const int c = has_pal(config_.model) ? pal.ram_config() : 0;
+  const int c = config_.ram_banking() ? pal.ram_config() : 0;
   const auto page = [&](int p) { return ram_.data() + static_cast<std::size_t>(p) * kPage; };
   const auto x = [&](int n) { return page(x_pages_[static_cast<std::size_t>(n - 4)]); };
   const int lower_slot = asic_ ? asic_->lower_rom_slot : 0;
@@ -312,7 +327,11 @@ std::uint8_t Machine::read_port(std::uint16_t port) {
     result |= ppi.read((port >> 8) & 3);
     response = true;
   }
-  if ((port & 0x0400) == 0 && (port & 0x80) == 0 && has_disk(config_.model)) {
+  if (kc_ && (port & 0x1000) == 0) {
+    result |= kc_->cio.read(kc_cio_address(port));
+    response = true;
+  }
+  if ((port & 0x0400) == 0 && (port & 0x80) == 0 && config_.disk_fitted()) {
     // the FDC: A8 high with A0 the register (status, data); A8 low is the motor latch, which reads nothing
     if ((port & 0x100) != 0) {
       fdc_catch_up();
@@ -353,7 +372,7 @@ void Machine::write_port(std::uint16_t port, std::uint8_t value) {
   if ((port & 0x8000) == 0 && (port & 0x4000) != 0) {
     ga.write_port(port, value);
   }
-  if ((port & 0x8000) == 0 && has_pal(config_.model) && pal.write(value)) {
+  if ((port & 0x8000) == 0 && config_.ram_banking() && pal.write(value)) {
     select_ram_bank();
   }
   if ((port & 0x4000) == 0 && !defer_crtc_write(port, value)) {
@@ -366,12 +385,16 @@ void Machine::write_port(std::uint16_t port, std::uint8_t value) {
     refresh_paged_roms();
   }
   if ((port & 0x1000) == 0) {
-    printer_write(value);
+    if (kc_) {
+      kc_cio_write(port, value);
+    } else {
+      printer_write(value);
+    }
   }
   if ((port & 0x0800) == 0) {
     ppi.write((port >> 8) & 3, value);
   }
-  if ((port & 0x0400) == 0 && (port & 0x80) == 0 && has_disk(config_.model)) {
+  if ((port & 0x0400) == 0 && (port & 0x80) == 0 && config_.disk_fitted()) {
     fdc_catch_up();
     if ((port & 0x100) != 0) {
       fdc_.write_data(value);
@@ -440,6 +463,18 @@ void Machine::read_writes_the_crtc(std::uint16_t port, std::uint8_t bus) {
   crtc.write_port(port, bus);
 }
 
+// The KC compact's CIO, whose port A is the printer port, bit 7 its /STROBE. Told as a CPC's port, which inverts bit 7
+// itself, whatever the program made of the CIO's own polarity. An input's pin is high, with nothing to drive it.
+void Machine::kc_cio_write(std::uint16_t port, std::uint8_t value) {
+  kc_->cio.write(kc_cio_address(port), value);
+  kc_->watch_counter();
+  ga.refresh_interrupt();
+  const auto printer = static_cast<std::uint8_t>(kc_->cio.pins(devices::Z8536::Port::A) ^ 0x80);
+  if (printer != printer_port_) {
+    printer_write(printer);
+  }
+}
+
 // The Magnum Light Phaser: software reads the trigger by writing &7F then &80 to &FBFE. On that rising
 // edge of D7 a gun whose trigger is released pulses the light pen input at once; one whose trigger is
 // held pulses only on light (muckypaws.com, "Amstrad CPC Magnum Light Gun"; cpcwiki.eu).
@@ -467,7 +502,9 @@ void Machine::printer_write(std::uint8_t value) {
   // a printer takes bits 0-6 as bit 7 (the strobe, inverted to the port's /STROBE) rises: the firmware's MC PRINT
   // CHAR (6128 OS &0845) writes the byte with bit 7 clear, then set, then clear
   if (config_.printer && (~printer_port_ & value & 0x80) != 0 && printed.size() < kPrintedRoom) {
-    printed.push_back(static_cast<std::uint8_t>(value & 0x7F));
+    // (the KC compact's eighth data line is the cassette output's: handbook, table 2.8)
+    const int eighth = kc_ && (ppi.port_c_latch() & 0x20) != 0 ? 0x80 : 0;
+    printed.push_back(static_cast<std::uint8_t>((value & 0x7F) | eighth));
   }
   printer_port_ = value;
   const int level = printer_dac_volume_ == 0
@@ -518,6 +555,10 @@ void Machine::log_psg(int reg, int value) {
 // PPI port B: VSYNC, the distributor ID (7, Amstrad), 50 Hz, /EXP, the printer's BUSY and the cassette.
 int Machine::ppi_port_b_input() {
   int v = 0x0E | 0x10 | (config_.printer ? 0 : 0x40);  // (BUSY: high with no printer plugged in)
+  if (kc_) {
+    // the KC compact's straps (circuit diagram, sheet 1): bits 4 and 3 high, 2 low, 1 /TEST and 5 /EXP, both pulled up
+    v = 0x3A | (config_.printer ? 0 : 0x40);
+  }
   if (crtc.vsync()) {
     v |= 0x01;
   }
@@ -666,10 +707,14 @@ void Machine::fdc_catch_up() {
 // goes in a 3.5" one whatever is fitted, as BizHawk's CPCHawk does.
 bool Machine::insert_disk(int drive, std::shared_ptr<devices::FluxDisk> disk) {
   devices::FloppyDrive* d = drive == 0 ? &drive_a_ : drive_b_.get();
-  if (d == nullptr || !has_disk(config_.model)) {
+  if (d == nullptr || !config_.disk_fitted()) {
     return false;
   }
   fdc_catch_up();
+  if (config_.kc_compact()) {
+    d->disk = std::move(disk);
+    return false;  // the one kind of drive takes every disc
+  }
   const bool wide = drive_35(drive) || (disk && disk->cylinders() > 42);
   d->set_profile(wide ? devices::FloppyDriveProfile::kFloppy35 : devices::FloppyDriveProfile::kEme150);
   d->configure_timing(kCpuHz);
@@ -791,6 +836,9 @@ void Machine::fill_power_on_ram() {
 // A power cycle: everything a reset does, and the CRTC's registers and RAM lost.
 void Machine::hard_reset() {
   soft_reset();
+  if (kc_) {
+    *kc_ = KcCompactInterrupts{};
+  }
   crtc.hard_reset();
   fill_power_on_ram();
 }
@@ -805,6 +853,9 @@ void Machine::soft_reset() {
   crtc.reset();
   ppi.reset();
   pal.reset();
+  if (kc_) {
+    kc_->reset();
+  }
   select_ram_bank();
   monitor.reset();
   if (asic_) {
@@ -819,7 +870,7 @@ void Machine::soft_reset() {
   deck.reset();
   tape_motor_ = false;
   coast_until_ = -1;
-  if (has_disk(config_.model)) {
+  if (config_.disk_fitted()) {
     fdc_catch_up();
     fdc_.reset();
     fdc_motor_ = false;
@@ -836,112 +887,6 @@ void Machine::soft_reset() {
 }
 
 // ---- snapshots ----
-
-bool is_sna(std::span<const std::uint8_t> d) {
-  return d.size() >= 0x100 && std::memcmp(d.data(), "MV - SNA", 8) == 0;
-}
-
-Machine::Snapshot read_sna(std::span<const std::uint8_t> d) {
-  if (!is_sna(d)) {
-    throw std::runtime_error("not a CPC snapshot (no \"MV - SNA\" signature)");
-  }
-  Machine::Snapshot s;
-  const auto word = [&](std::size_t at) { return static_cast<std::uint16_t>(d[at] | (d[at + 1] << 8)); };
-  s.version = d[0x10];
-  s.f = d[0x11];
-  s.a = d[0x12];
-  s.c = d[0x13];
-  s.b = d[0x14];
-  s.e = d[0x15];
-  s.d = d[0x16];
-  s.l = d[0x17];
-  s.h = d[0x18];
-  s.r = d[0x19];
-  s.i = d[0x1A];
-  s.iff1 = d[0x1B] != 0;
-  s.iff2 = d[0x1C] != 0;
-  s.ix = word(0x1D);
-  s.iy = word(0x1F);
-  s.sp = word(0x21);
-  s.pc = word(0x23);
-  s.interrupt_mode = d[0x25] & 3;
-  s.af2 = word(0x26);
-  s.bc2 = word(0x28);
-  s.de2 = word(0x2A);
-  s.hl2 = word(0x2C);
-  s.selected_pen = d[0x2E];
-  for (std::size_t i = 0; i < 17; ++i) {
-    s.inks[i] = static_cast<std::uint8_t>(d[0x2F + i] & 0x1F);
-  }
-  s.rmr = d[0x40];
-  s.ram_config = d[0x41];
-  s.crtc_selected = d[0x42];
-  for (std::size_t i = 0; i < 18; ++i) {
-    s.crtc_registers[i] = d[0x43 + i];
-  }
-  s.rom_select = d[0x55];
-  s.ppi_a = d[0x56];
-  s.ppi_b = d[0x57];
-  s.ppi_c = d[0x58];
-  s.ppi_control = d[0x59];
-  s.psg_selected = d[0x5A];
-  for (std::size_t i = 0; i < 16; ++i) {
-    s.psg_registers[i] = d[0x5B + i];
-  }
-  const int dump_kb = word(0x6B);
-  if (dump_kb > 0) {
-    for (int page = 0; page * 64 < dump_kb; ++page) {
-      std::vector<std::uint8_t> bytes(0x10000, 0);
-      const std::size_t from = 0x100 + static_cast<std::size_t>(page) * 0x10000;
-      if (from < d.size()) {
-        std::copy_n(d.begin() + static_cast<std::ptrdiff_t>(from), std::min<std::size_t>(0x10000, d.size() - from), bytes.begin());
-      }
-      s.pages.push_back(std::move(bytes));
-    }
-    return s;
-  }
-  // version 3 with no plain dump: MEMn chunks after the header, packed with &E5 runs
-  std::size_t pos = 0x100;
-  while (pos + 8 <= d.size()) {
-    const std::string id(reinterpret_cast<const char*>(d.data() + pos), 4);
-    const std::size_t length = d[pos + 4] | (d[pos + 5] << 8) | (d[pos + 6] << 16) | (static_cast<std::size_t>(d[pos + 7]) << 24);
-    const std::size_t body = pos + 8;
-    if (body + length > d.size()) {
-      break;
-    }
-    if (id.starts_with("MEM") && id[3] >= '0' && id[3] <= '8') {
-      const auto page = static_cast<std::size_t>(id[3] - '0');
-      while (s.pages.size() <= page) {
-        s.pages.emplace_back(0x10000, std::uint8_t{0});
-      }
-      auto& b = s.pages[page];
-      if (length == 0x10000) {
-        std::copy_n(d.begin() + static_cast<std::ptrdiff_t>(body), length, b.begin());
-      } else {
-        std::size_t o = 0;
-        const std::size_t end = body + length;
-        for (std::size_t i = body; i < end && o < b.size();) {
-          const std::uint8_t v = d[i++];
-          if (v != 0xE5 || i >= end) {
-            b[o++] = v;
-            continue;
-          }
-          const int n = d[i++];
-          if (n == 0) {
-            b[o++] = 0xE5;
-            continue;
-          }
-          const std::uint8_t fill = i < end ? d[i++] : 0;
-          for (int k = 0; k < n && o < b.size(); ++k) {
-            b[o++] = fill;
-          }
-        }
-      }
-    }
-    pos = body + length;
-  }
-  return s;
-}
 
 // The snapshot's state, through the machine's own ports where it has them, after a reset.
 void Machine::apply_snapshot(const Snapshot& s) {
@@ -1037,6 +982,9 @@ void Machine::sync_state(emu::StateArchive& ar) {
     ga.sync_state(ar);
     ppi.sync_state(ar);
     pal.sync_state(ar);
+    if (kc_) {
+      kc_->sync_state(ar);
+    }
     // the sideways ROMs fitted (the M4's ROM is RAM on the card): before repaging, so the pointers land
     // on what was loaded
     for (std::size_t r = 0; r < expansion_roms_.size(); ++r) {
@@ -1064,7 +1012,7 @@ void Machine::sync_state(emu::StateArchive& ar) {
       bus_writes = 0;
       loader_accel.reset();
     }
-    if (has_disk(config_.model)) {
+    if (config_.disk_fitted()) {
       fdc_.sync_state(ar);
       drive_a_.sync_state(ar);
       if (drive_b_) {

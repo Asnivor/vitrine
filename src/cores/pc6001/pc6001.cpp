@@ -9,11 +9,13 @@
 
 #include "common/hash.h"
 #include "cores/pc6001/cassette.h"
+#include "cores/pc6001/internal_disk.h"
 #include "devices/cpu/mcs48/mcs48.h"
 #include "devices/cpu/mcs48/mcs48_disasm.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/cpu/z80/z80_trace.h"
 #include "devices/io/ppi8255/ppi8255.h"
+#include "devices/io/upd1990a/upd1990a.h"
 #include "devices/sound/ay3891x/ay3891x.h"
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/sound/upd7752/upd7752.h"
@@ -44,6 +46,7 @@ enum Port {
   kBank = 0x60,
   kRevision = 0xB2,
   kVectors = 0xB8,
+  kVoiceVector = 0xBB,
   kVrtc = 0xBC,
   kMode = 0xC8,
   kPage = 0xC9,
@@ -52,6 +55,7 @@ enum Port {
   kBitmapY = 0xCE,
   kBitmapX = 0xCF,
   kDriveSelect = 0xB1,
+  kInterruptGate = 0xB3,
   kDisk = 0xD0,
   kColour = 0xC0,
   kVideo = 0xC1,
@@ -62,8 +66,11 @@ enum Port {
   kWrite = 0xF2,
   kMask = 0xF3,
   kDivider = 0xF6,
-  kTimer = 0xF7
+  kTimer = 0xF7,
+  kNativeMask = 0xFA,    // the SR's interrupts, a bit each: low for on
+  kNativeVectors = 0xFB, // and whether each gives its vector from B8 to BF
 };
+constexpr int kVoiceInterrupt = 8; // the speech chip's bit of FA and FB
 constexpr int kSrClock = 3'579'545, kOpnClock = 4'000'000;
 constexpr int kClock = 3'993'600;
 constexpr int kCrystal = 28'636'363;
@@ -74,6 +81,9 @@ constexpr int kPpi = 0x90, kSound = 0xA0, kSystem = 0xB0;
 constexpr int kTimerVector = 6, kKeyVector = 2, kFunctionVector = 0x14;
 constexpr int kReadStick = 6, kStickVector = 0x16;
 constexpr int kEncoder = 0x782;
+// The PC-6601SR's calendar, behind the sub-CPU (systemrom1.68 9A06 asks for it and waits for the vector's routine at
+// 99CA to read five bytes; 99E2 sets it).
+constexpr int kReadCalendar = 0x32, kSetCalendar = 0x33, kCalendarVector = 0x1A, kCalendarBytes = 5;
 constexpr int kWidth = 320, kHeight = 240;
 constexpr const char* kMatrix[10][8] = {{"", "CTRL", "SHIFT", "GRAPH", "", "", "", ""},
                                         {"1", "Q", "A", "Z", "K", "I", "8", ","},
@@ -137,8 +147,9 @@ class Pc6001 final : public Core,
 public:
   explicit Pc6001(const CoreCreateParams& params)
       : expanded_(params.sync_settings.get_bool("expanded")),
-        sr_(params.sync_settings.get_string("model") == "pc6001mk2sr"), clock_(sr_ ? kSrClock : kClock),
-        mk2_(sr_ || params.sync_settings.get_string("model") == "pc6001mk2"), monitor_(profile(mk2_)) {
+        internal_(params.sync_settings.get_string("model").starts_with("pc6601")),
+        sr_(params.sync_settings.get_string("model").ends_with("sr")), clock_(sr_ ? kSrClock : kClock),
+        mk2_(sr_ || internal_ || params.sync_settings.get_string("model") == "pc6001mk2"), monitor_(profile(mk2_)) {
     const bool trek = params.sync_settings.get_string("model") == "pc6001a";
     const auto load = [&](const char* id, std::span<std::uint8_t> target) {
       const auto data = params.firmware ? params.firmware(std::string("pc6001.") + id) : std::nullopt;
@@ -149,9 +160,9 @@ public:
     };
 
     if (sr_) {
-      load("pc6001mk2sr_systemrom1.64", system1_);
-      load("pc6001mk2sr_systemrom2.64", system2_);
-      load("pc6001mk2sr_cgrom68.64", sr_font_);
+      load(internal_ ? "pc6601sr_systemrom1.68" : "pc6001mk2sr_systemrom1.64", system1_);
+      load(internal_ ? "pc6601sr_systemrom2.68" : "pc6001mk2sr_systemrom2.64", system2_);
+      load(internal_ ? "pc6601sr_cgrom68.68" : "pc6001mk2sr_cgrom68.64", sr_font_);
       // MAME ROM_START(pc6001mk2sr) borrows the 6601SR compatibility ROMs.
       load("pc6601sr_basicrom.68", basic_);
       load("pc6601sr_cgrom60.68", std::span(characters_).first(8192));
@@ -159,12 +170,18 @@ public:
       load("pc6601sr_voicerom.68", voice_);
       std::copy_n(system2_.begin() + 32768, kanji_.size(), kanji_.begin());
       opn_.emplace();
-      if (const auto disk = params.firmware("pc6001.disk")) {
+      if (const auto disk = internal_ ? std::nullopt : params.firmware("pc6001.disk")) {
         unit_.install(*disk);
         slots_.push_back({"drive_0", "Drive 0", {"d88", "88d"}});
         slots_.push_back({"drive_1", "Drive 1", {"d88", "88d"}});
         disk_present_ = true;
       }
+    } else if (internal_) {
+      load("pc6601_basicrom.66", basic_);
+      load("pc6601_cgrom60.66", std::span(characters_).first(8192));
+      load("pc6601_cgrom66.66", std::span(characters_).subspan(8192));
+      load("pc6601_kanjirom.66", kanji_);
+      load("pc6601_voicerom.66", voice_);
     } else if (mk2_) {
       load("pc6001mk2_basicrom.62", basic_);
       load("pc6001mk2_cgrom60.62", std::span(characters_).first(8192));
@@ -175,6 +192,16 @@ public:
       load(trek ? "pc6001a_basicrom.60a" : "pc6001_basicrom.60", std::span(basic_).first(kCart));
       load(trek ? "pc6001a_cgrom60.60a" : "pc6001_cgrom60.60", std::span(characters_).first(4096));
     }
+    if (internal_) {
+      drive_count_ = params.sync_settings.get_bool("second_drive") ? 2 : 1;
+      for (std::size_t d = 0; d < drive_count_; ++d) {
+        const auto number = std::to_string(d + 1);
+        slots_.push_back({"drive_" + std::to_string(d), "Drive " + number, {"d88", "88d", "dsk", "img"}});
+      }
+      internal_disk_.configure(clock_, sr_, drive_count_ == 2);
+      disk_present_ = true;
+    }
+    speech_.set_clock(sr_ ? kOpnClock : kClock);
     // The original IC17 dump is marked BAD_DUMP (1238 address bytes).
     // Retain it for ROM inspection, with the intact transmitter as default.
     load(params.sync_settings.get_bool("bad_dump") ? "pc6001_upd8049.ic17" : "pc6601sr_d8049hc-016.bin", keyboard_rom_);
@@ -222,7 +249,10 @@ public:
     ppi_.reset();
     cassette_.reset();
     unit_.reset();
+    internal_disk_.reset();
     speech_.reset();
+    voice_pending_ = false;
+    calendar_delay_ = calendar_left_ = calendar_set_ = 0;
     ports_.fill(0);
     mux_ = sound_register_ = 0;
     ports_[kReadLow] = 0x71;  // BASIC below cartridge
@@ -291,7 +321,7 @@ public:
     if (!disk_present_) {
       return -1;
     }
-    for (int d = 0; d < 2; ++d) {
+    for (int d = 0; d < static_cast<int>(drive_count_); ++d) {
       if (slot == disk_slot_[static_cast<std::size_t>(d)]) {
         return d;
       }
@@ -303,7 +333,13 @@ public:
     report_disk_[d] = nullptr;
     in_drive_[d] = disks_[d].current();
     const auto* entry = disks_[d].current_entry();
-    unit_.drives_[d].disk = entry != nullptr ? entry->value : nullptr;
+    floppy(d).disk = entry != nullptr ? entry->value : nullptr;
+  }
+  [[nodiscard]] devices::FloppyDrive& floppy(std::size_t drive) {
+    return internal_ ? internal_disk_.drive(drive) : unit_.drives_[drive];
+  }
+  [[nodiscard]] const devices::FloppyDrive& floppy(std::size_t drive) const {
+    return internal_ ? internal_disk_.drive(drive) : unit_.drives_[drive];
   }
   [[nodiscard]] std::optional<bool> write_protected(std::size_t slot) const override {
     const int drive = disk_of(slot);
@@ -326,18 +362,22 @@ public:
     return true;
   }
   [[nodiscard]] bool floppy_active() const {
+    if (internal_) {
+      return internal_disk_.active(); // the ROM leaves the motors on
+    }
     return unit_.active() || unit_.drives_[0].motor_on || unit_.drives_[1].motor_on;
   }
   bool light_on() const override { return deck_.playing() || deck_.recording() || floppy_active(); }
   std::string light_label() const override { return floppy_active() ? "Disk" : "Tape"; }
 
-  // ---- DriveActivity and DiskInfo: the 5.25" minifloppy drives ----
+  // ---- DriveActivity and DiskInfo: the 5.25" minifloppy drives, or the PC-6601's own 3.5" ones ----
 
   [[nodiscard]] std::vector<DriveActivity::Drive> drives() const override {
     std::vector<DriveActivity::Drive> out;
-    for (const auto& drive : unit_.drives_) {
+    for (std::size_t d = 0; d < drive_count_; ++d) {
+      const auto& drive = floppy(d);
       DriveActivity::Drive activity;
-      activity.kind = "5.25inch";
+      activity.kind = internal_ ? "3.5inch" : "5.25inch";
       activity.motor = drive.motor_on;
       activity.disk = drive.disk != nullptr;
       activity.steps = drive.steps_taken;
@@ -347,14 +387,14 @@ public:
     return out;
   }
 
-  [[nodiscard]] int disk_drives() const override { return 2; }
+  [[nodiscard]] int disk_drives() const override { return static_cast<int>(drive_count_); }
   [[nodiscard]] DiskInfo::Live disk_live(int drive) const override {
-    const auto& d = unit_.drives_[static_cast<std::size_t>(drive & 1)];
+    const auto& d = floppy(static_cast<std::size_t>(drive & 1));
     return DiskInfo::Live{d.current_cylinder(), d.motor_on};
   }
   [[nodiscard]] std::optional<DiskInfo::Report> disk_report(int drive) const override {
     const auto d = static_cast<std::size_t>(drive & 1);
-    const devices::FluxDisk* disk = unit_.drives_[d].disk.get();
+    const devices::FluxDisk* disk = floppy(d).disk.get();
     if (disk == nullptr) {
       return std::nullopt;
     }
@@ -434,7 +474,12 @@ public:
   std::size_t add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) override {
     const auto hash = fnv1a64(std::as_bytes(std::span(image)));
     if (const int drive = disk_of(slot); drive >= 0) {
-      auto disk = std::make_shared<devices::Pc80s31::Disk>(unit_.decode(std::move(image)));
+      auto disk = std::make_shared<devices::Pc80s31::Disk>();
+      if (internal_) {
+        static_cast<devices::FluxDisk&>(*disk) = pc6001::InternalDisk::decode(image, sr_);
+      } else {
+        *disk = unit_.decode(std::move(image));
+      }
       auto& queue = disks_[static_cast<std::size_t>(drive)];
       const auto index = queue.add(std::move(name), hash, std::move(disk));
       if (!queue.current()) {
@@ -602,7 +647,9 @@ public:
           timer_ = 0;
           timer_pending_ = true;
         }
-        if (disk_present_) {
+        if (internal_) {
+          internal_disk_.clock();
+        } else if (disk_present_) {
           disk_phase_ += kClock;
           while (disk_phase_ >= clock_) {
             disk_phase_ -= clock_;
@@ -612,16 +659,26 @@ public:
         // The keyboard crystal stays at 7.9872 MHz on the SR.
         sub_phase_ += 2 * kClock;
         if (sub_phase_ >= 15 * clock_) {
-          if (keyboard_.pc() == kEncoder && keyboard_.reg(7) != 2 && vector_ == 0) {
-            // 6601SR keyboard ROM 0782 sends three type bits then eight data bits.
-            receive_key(keyboard_.reg(7), keyboard_.reg(6));
+          // 6601SR keyboard ROM 0782 sends three type bits then eight data bits.
+          const bool sends = keyboard_.pc() == kEncoder && keyboard_.reg(7) != 2;
+          if (sends && !can_send()) {
+            sub_phase_ -= 15 * clock_;
+          } else {
+            if (sends) {
+              receive_key(keyboard_.reg(7), keyboard_.reg(6));
+            }
+            sub_phase_ -= 15 * clock_ * keyboard_.step();
           }
-          sub_phase_ -= 15 * clock_ * keyboard_.step();
         }
-        if (joy_delay_ > 0 && vector_ == 0 && --joy_delay_ == 0) {
+        if (joy_delay_ > 0 && can_send() && --joy_delay_ == 0) {
           // BASIC 106D waits for FECA, written by the vector 16h handler.
           vector_ = kStickVector;
           ppi_.strobe_input((~matrix_[5] & 0x80) | (~matrix_[8] & 0x3E) | ((~matrix_[0] & 4) >> 2));
+        }
+        if (calendar_delay_ > 0 && can_send() && --calendar_delay_ == 0) {
+          vector_ = kCalendarVector;
+          calendar_left_ = kCalendarBytes;
+          send_calendar_byte();
         }
         if (cassette_.motor()) {
           const bool busy = cassette_.busy();
@@ -629,13 +686,13 @@ public:
           if (busy && !cassette_.busy()) {
             ppi_.ack_output();
           }
-          if (cassette_.ready() && vector_ == 0) {
+          if (cassette_.ready() && can_send()) {
             constexpr int kTapeVector = 8;
             vector_ = kTapeVector;
             ppi_.strobe_input(cassette_.receive());
           }
         }
-        cpu_.FlagI = vector_ != 0 || timer_pending_ || vertical_;
+        cpu_.FlagI = vector_ != 0 || timer_pending_ || voice_pending_ || vertical_;
         const bool bus_request = active && column_ >= first && column_ < last && (ppi_.port_c_latch() & 2) != 0;
         if (bus_request) {
           ++cpu_.TotalExecutedCycles;
@@ -647,6 +704,9 @@ public:
         }
       }
       scanline(flags.render_video);
+      if (mk2_) {
+        run_speech();
+      }
     }
     monitor_.end_frame();
     const auto cycles = static_cast<std::uint32_t>(now() - start_);
@@ -654,11 +714,18 @@ public:
       const int ticks = sound_time();
       opn_->run_to(ticks, synth_);
       opn_->end_frame();
+      speech_.end_frame(ticks, synth_);
       sound_phase_ = (sound_phase_ + static_cast<std::int64_t>(cycles) * kOpnClock) % clock_;
       audio_ = synth_.end_frame(ticks);
     } else {
       psg_.end_frame(synth_, cycles);
+      if (mk2_) {
+        speech_.end_frame(static_cast<int>(cycles), synth_);
+      }
       audio_ = synth_.end_frame(cycles);
+    }
+    if (internal_ && sr_) {
+      calendar_.advance(static_cast<int>(cycles), clock_);
     }
     if (!flags.render_audio) {
       audio_ = {};
@@ -682,8 +749,32 @@ public:
       timer_pending_ = false;
       return ports_[kTimer];
     }
+    if (voice_pending_) {
+      voice_pending_ = false;
+      constexpr std::uint8_t kFixedVoiceVector = 0x20;
+      return (ports_[kNativeVectors] & kVoiceInterrupt) != 0 ? ports_[kVoiceVector] : kFixedVoiceVector;
+    }
     vertical_ = false;
     return ports_[kVrtc];
+  }
+
+  // The speech chip up to now. On the SR in its own mode it interrupts for each byte it wants.
+  void run_speech() {
+    speech_.run_to(opn_ ? sound_time() : static_cast<int>(now() - start_), synth_);
+    if (speech_.take_request() && native() && (ports_[kNativeMask] & kVoiceInterrupt) == 0) {
+      voice_pending_ = true;
+    }
+  }
+
+  // The sub-CPU has one byte at a time for the Z80, and waits until the last has been read. An interrupt that has been
+  // taken is not enough: its routine (BASIC's 0E78) reads the byte some 20 instructions later, and waits for one that
+  // is overwritten until then.
+  bool can_send() const { return vector_ == 0 && !ppi_.input_full() && calendar_left_ == 0; }
+
+  // The calendar's month and weekday, day, hour, minute and second, in that order.
+  void send_calendar_byte() {
+    --calendar_left_;
+    ppi_.strobe_input(static_cast<int>((calendar_.calendar() >> (calendar_left_ * 8)) & 0xFF));
   }
 
   void receive_key(int type, std::uint8_t code) {
@@ -769,6 +860,22 @@ public:
   void ppi_port_c_output(int, bool, bool) {}
   // MAME pc6001_kbd.cpp joy_cmd_w delays the cursor report by about 3.33 ms.
   void ppi_port_a_output(int command) {
+    if (internal_ && sr_) {
+      if (calendar_set_ > 0) {
+        --calendar_set_;
+        calendar_.set_calendar(((calendar_.calendar() << 8) | static_cast<std::uint64_t>(command & 0xFF)) &
+                               0xFFFFFFFFFF);
+        return;
+      }
+      if (command == kSetCalendar) {
+        calendar_set_ = kCalendarBytes;
+        return;
+      }
+      if (command == kReadCalendar) {
+        calendar_delay_ = kClock / 300;
+        return;
+      }
+    }
     // The ROM selects PLAY at 1A67 before turning the motor on at 1A6A.
     if (command == kReadStick && !cassette_.motor()) {
       joy_delay_ = kClock / 300;
@@ -883,8 +990,18 @@ public:
       ram_[address] = value;
     }
   }
+  [[nodiscard]] bool internal_selected() const { return internal_ && (ports_[kDriveSelect] & 4) == 0; }
   std::uint8_t in(int port) {
+    const auto full_port = static_cast<std::uint16_t>(port);
     port &= 0xFF;
+    if (internal_ && pc6001::InternalDisk::owns(port)) {
+      return internal_selected() ? internal_disk_.read(full_port) : 0xFF;
+    }
+    if (internal_ && port == kRevision) {
+      // Bit 0 is the disk controller's interrupt. Bit 1 tells the SR's ROM that this is a PC-6601SR.
+      const int interrupt = (ports_[kInterruptGate] & 1) == 0 && internal_disk_.interrupt() ? 1 : 0;
+      return static_cast<std::uint8_t>((sr_ ? 0x02 : 0x0E) | interrupt);
+    }
     if (disk_present_ && (port & 0xF8) == kDisk && (ports_[kDriveSelect] & 4) != 0) {
       return unit_.read(port & 3);
     }
@@ -898,7 +1015,12 @@ public:
     if (mk2_ && port >= kReadLow && port <= kWrite) {
       return ports_[port];
     }
+    // The BIOS changes a bit of the interrupt mask by reading it, and puts it back (system ROM 1, 9C5A and 9CD6).
+    if (sr_ && (port == kNativeMask || port == kNativeVectors)) {
+      return ports_[port];
+    }
     if (mk2_ && (port & 0xF0) == kSpeech) {
+      run_speech();
       return speech_.read(port);
     }
     if ((port & 0xF0) == kPpi) {
@@ -908,6 +1030,9 @@ public:
         return 0xFF;
       }
       const int value = ppi_.read(port);
+      if ((port & 3) == 0 && calendar_left_ > 0) {
+        send_calendar_byte();
+      }
       // PC3 INTR accompanies either completed mode 2 transfer (MAME pc6001.cpp).
       return static_cast<std::uint8_t>(value | ((port & 3) == 2 && (value & 0xA0) != 0 ? 8 : 0));
     }
@@ -936,7 +1061,18 @@ public:
     return static_cast<std::uint8_t>((value & 8) | ((value & 1) << 2) | ((value & 6) >> 1));
   }
   void out(int port, std::uint8_t value) {
+    const auto full_port = static_cast<std::uint16_t>(port);
     port &= 0xFF;
+    if (internal_ && (port & 0xF8) == kSystem && port != kSystem) {
+      ports_[port] = value; // B1 selects these drives or an external unit, B3 gates the controller's interrupt
+      return;
+    }
+    if (internal_ && pc6001::InternalDisk::owns(port)) {
+      if (internal_selected()) {
+        internal_disk_.write(full_port, value);
+      }
+      return;
+    }
     // B1 bit 2 selects the external PPI (MAME pc6601_fdc_io).
     if (sr_ && (port & 0xFB) == kDriveSelect) {
       ports_[kDriveSelect] = value;
@@ -961,7 +1097,9 @@ public:
     if (mk2_ && port >= kColour) {
       ports_[port] = value;
       if ((port & 0xF0) == kSpeech) {
+        run_speech();
         speech_.write(port, value);
+        run_speech();
       }
       return;
     }
@@ -1148,7 +1286,7 @@ public:
   }
 
   void sync_state(StateArchive& archive) override {
-    archive.section("pc6001", 1, [&] {
+    archive.section("pc6001", 2, [&] {
       archive.sync_array("ram", std::span(ram_));
       archive.sync("caps", caps_);
       archive.sync("kana", kana_);
@@ -1206,6 +1344,16 @@ public:
         }
       }
       synth_.sync_state(archive);
+      if (internal_) {
+        internal_disk_.sync_state(archive);
+        calendar_.sync_state(archive);
+        archive.sync("calendar_delay", calendar_delay_);
+        archive.sync("calendar_left", calendar_left_);
+        archive.sync("calendar_set", calendar_set_);
+      }
+      if (sr_ && !(archive.is_reading() && archive.section_version() < 2)) {
+        archive.sync("voice_pending", voice_pending_);
+      }
     });
   }
 
@@ -1396,6 +1544,7 @@ public:
 
   bool kana_ = false, caps_ = false;
   bool expanded_;
+  bool internal_; // a PC-6601 or PC-6601SR, with drives of its own
   bool sr_;
   int clock_;
   bool mk2_ = false, vertical_ = false;
@@ -1407,6 +1556,12 @@ public:
   std::array<std::uint8_t, 16> clut_{};
   devices::CrtMonitor monitor_;
   devices::Upd7752 speech_;
+  bool voice_pending_ = false;
+  pc6001::InternalDisk internal_disk_;
+  devices::Upd1990a calendar_;
+  int calendar_delay_ = 0; // T-states until the sub-CPU answers
+  int calendar_left_ = 0;  // bytes of its answer still to send
+  int calendar_set_ = 0;   // bytes of a new date still to come
   std::array<std::uint8_t, 256> ports_{};
   std::array<std::uint8_t, 32768> kanji_{};
   std::array<std::uint8_t, 16384> voice_{};
@@ -1436,6 +1591,7 @@ public:
   bool disk_present_ = false;
   devices::Pc80s31 unit_;
   std::array<std::size_t, 2> disk_slot_{2, 3};
+  std::size_t drive_count_ = 2;
   std::array<MediaQueue<std::shared_ptr<devices::Pc80s31::Disk>>, 2> disks_;
   std::array<std::optional<std::size_t>, 2> in_drive_{};
   mutable std::array<const devices::FluxDisk*, 2> report_disk_{};
@@ -1512,7 +1668,8 @@ public:
                                 "NEC PC-6001",
                                 "PC-6001",
                                 "Vitrine contributors",
-                                "NEC PC-6001, American PC-6001A Trek, PC-6001mkII and mkIISR.",
+                                "NEC PC-6001, American PC-6001A Trek, PC-6001mkII and mkIISR, and the PC-6601 and "
+                                "PC-6601SR with their own 3.5-inch drives.",
                                 "NEC", 1981};
     return kInfo;
   }
@@ -1523,6 +1680,10 @@ public:
         {"pc6001mk2", "", "NEC gate array", "General Instrument AY-3-8910, NEC uPD7752 speech", "64K", ""},
         {"pc6001mk2sr", "", "NEC gate array", "Yamaha YM2203 (OPN), NEC uPD7752 speech", "64K",
          "cassette, cartridge, 5.25-inch disk"},
+        {"pc6601", "", "NEC gate array", "General Instrument AY-3-8910, NEC uPD7752 speech", "64K",
+         "3.5-inch disk, cassette, cartridge"},
+        {"pc6601sr", "", "NEC gate array", "Yamaha YM2203 (OPN), NEC uPD7752 speech", "64K",
+         "3.5-inch disk, cassette, cartridge"},
     };
     return kParts;
   }
@@ -1533,7 +1694,11 @@ public:
                       {{"pc6001", "PC-6001"},
                        {"pc6001a", "PC-6001A Trek"},
                        {"pc6001mk2", "PC-6001mkII"},
-                       {"pc6001mk2sr", "PC-6001mkIISR"}});
+                       {"pc6001mk2sr", "PC-6001mkIISR"},
+                       {"pc6601", "PC-6601"},
+                       {"pc6601sr", "PC-6601SR"}});
+      schema.add_bool("second_drive", "Second drive", "Fit the second 3.5-inch drive inside the case.", true)
+          .for_models({"pc6601", "pc6601sr"});
       schema.add_bool("expanded", "32 KB RAM", "Add 16 KB of expansion RAM.", false);
       schema.add_bool("bad_dump", "Run damaged IC17 ROM",
                       "For debugging only. The original keyboard ROM dump is corrupt and prevents typing.", false);
@@ -1573,6 +1738,10 @@ public:
     }
     bindings["Key SHIFT"] = "Left Shift, Right Shift";
     bindings["Key ESC"] = "Escape";
+    bindings["Key UP"] = "Up";
+    bindings["Key DOWN"] = "Down";
+    bindings["Key LEFT"] = "Left";
+    bindings["Key RIGHT"] = "Right";
     bindings["Key CAPS"] = "CapsLock";
     bindings["Key KANA"] = "Right Alt";
     bindings["Key GRAPH"] = "Left Alt";

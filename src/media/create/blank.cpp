@@ -52,8 +52,12 @@ constexpr auto kBlanks = std::to_array<Blank>({
     {"uef", "uef", "BBC Micro or Electron tape", "UEF"},
     {"c64-tape", "tap", "Commodore 64 tape", "TAP"},
     {"st-hard-disk", "hd", "Atari ST hard disk", "partitioned and formatted; Atari's TOS needs a driver put on it",
-     true, true},
-    {"hard-disk", "img", "Hard disk", "raw and not partitioned: the machine's own tools do that", false, true},
+     true, true, 5, 1024},
+    {"pc-hard-disk", "img", "PC hard disk", "partitioned and formatted for DOS or Windows; SYS makes it start", true, true, 5,
+     131072, 4},
+    {"amiga-hard-disk", "hdf", "Amiga hard disk", "partitioned and formatted (FFS), for Kickstart 2 on", true, true, 5, 4095, 10},
+    {"prodos-hard-disk", "hdv", "Apple II hard disk, ProDOS", "one volume of up to 32 MB", true, true, 1, 32},
+    {"hard-disk", "img", "Hard disk", "raw and not partitioned: the machine's own tools do that", false, true, 1, 2048},
 });
 
 void text(Bytes& d, std::size_t at, std::string_view s, std::size_t size, char pad) {
@@ -328,20 +332,7 @@ Bytes fat(const Fat& f, const BlankOptions& o) {
     d[1] = 0x3C;
     d[2] = 0x90;
     text(d, 3, "VITRINE", 8, ' ');
-    // print the message below, wait for a key and try again
-    constexpr std::string_view kMessage = "This disk doesn't start a computer. Change it and press a key.\r\n";
-    constexpr auto kCode = std::to_array<std::uint8_t>({
-        0xFA, 0x31, 0xC0, 0x8E, 0xD0, 0xBC, 0x00, 0x7C, 0xFB, // cli; xor ax,ax; mov ss,ax; mov sp,7C00; sti
-        0x8E, 0xD8, 0xBE, 0x63, 0x7C, 0xFC,                   // mov ds,ax; mov si,7C63; cld
-        0xAC, 0x08, 0xC0, 0x74, 0x09,                         // next: lodsb; or al,al; jz done
-        0xB4, 0x0E, 0xBB, 0x07, 0x00, 0xCD, 0x10, 0xEB, 0xF2, // mov ah,0E; mov bx,7; int 10; jmp next
-        0x31, 0xC0, 0xCD, 0x16, 0xCD, 0x19,                   // done: xor ax,ax; int 16; int 19
-    });
-    static_assert(0x3E + kCode.size() <= 0x63);
-    std::ranges::copy(kCode, d.begin() + 0x3E);
-    std::ranges::copy(kMessage, d.begin() + 0x63);
-    d[510] = 0x55;
-    d[511] = 0xAA;
+    put_boot_message(std::span(d).first(kSector), 0x3E, 0x63);
   } else if (f.id.starts_with("msx")) {
     d[0] = 0xEB;
     d[1] = 0xFE;
@@ -513,7 +504,8 @@ Bytes prodos(const BlankOptions& o, unsigned blocks) {
   d[header + 32] = 0x0D;
   le16(d, header + 35, 6);
   le16(d, header + 37, blocks);
-  for (unsigned b = 7; b < blocks; ++b) {
+  const unsigned first = 6 + (blocks + 4095) / 4096; // after the map
+  for (unsigned b = first; b < blocks; ++b) {
     d[6 * 512 + b / 8] |= static_cast<std::uint8_t>(0x80 >> (b % 8));
   }
   return d;
@@ -546,6 +538,28 @@ std::span<const Blank> blanks() { return kBlanks; }
 const Blank* find_blank(std::string_view id) {
   const auto it = std::ranges::find(kBlanks, id, &Blank::id);
   return it != kBlanks.end() ? &*it : nullptr;
+}
+
+SparseImage blank_image(const Blank& blank, const BlankOptions& o) {
+  if (blank.partitions == 0) {
+    SparseImage out;
+    if (blank.id == "hard-disk" && o.megabytes >= 1 && o.megabytes <= 2048) {
+      out.size = std::uint64_t{o.megabytes} << 20;
+      return out;
+    }
+    auto image = make_blank(blank, o);
+    out.size = image.size();
+    out.pieces.emplace_back(0, std::move(image));
+    return out;
+  }
+  NewHardDisk disk{o.megabytes, {o.partitions.begin(), o.partitions.end()}, o.serial};
+  if (disk.partitions.empty()) {
+    disk.partitions.emplace_back();
+  }
+  if (disk.partitions.front().name.empty()) {
+    disk.partitions.front().name = o.label;
+  }
+  return blank.id == "amiga-hard-disk" ? amiga_hard_disk(disk) : pc_hard_disk(disk);
 }
 
 std::vector<std::uint8_t> make_blank(const Blank& blank, const BlankOptions& o) {
@@ -604,6 +618,19 @@ std::vector<std::uint8_t> make_blank(const Blank& blank, const BlankOptions& o) 
   }
   if (id == "c64-tape") {
     return bytes("C64-TAPE-RAW\x01\0\0\0\0\0\0\0"sv);
+  }
+  if (id == "prodos-hard-disk") {
+    if (o.megabytes < 1 || o.megabytes > 32) {
+      throw std::runtime_error("a ProDOS volume can be 1 to 32 MB");
+    }
+    constexpr unsigned kMost = 65535;
+    return prodos(o, std::min(o.megabytes << 11, kMost));
+  }
+  if (blank.partitions != 0) {
+    if (o.megabytes > 2048) {
+      throw std::runtime_error("that is too large to be held in memory");
+    }
+    return blank_image(blank, o).whole();
   }
   if (id == "st-hard-disk") {
     return atari_hard_disk(o);

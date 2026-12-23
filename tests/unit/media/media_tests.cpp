@@ -1109,7 +1109,11 @@ TEST_CASE("Media: what a format can't hold is said", "[media]") {
 }
 
 TEST_CASE("Media: what isn't known isn't guessed at", "[media]") {
-  CHECK(media::open_medium(pattern(1000), "x.bin").matches.empty());
+  CHECK(media::open_medium(pattern(1000), "x.xyz").matches.empty());
+  const auto bin = media::open_medium(pattern(1000), "x.bin"); // a ROM goes by that name, and nothing more is said
+  REQUIRE(bin.matches.size() == 1);
+  CHECK(bin.matches[0].format->id == "rom");
+  CHECK(bin.matches[0].certainty == Certainty::Name);
   // the right size for several disks, with nothing on it: likely, never certain
   const auto m = media::open_medium(Bytes(819200, 0x55), "x.img");
   REQUIRE_FALSE(m.matches.empty());

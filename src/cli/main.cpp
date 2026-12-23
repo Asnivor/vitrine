@@ -143,8 +143,35 @@ constexpr const char* kUsage = R"(usage:
                                                puts files on it; also `media delete <file> <path>...`,
                                                `media rename <file> <path> <name>` and `media make-folder <file> <name>`.
                                                The image as it was stays beside it as .bak; --to makes a new image
+  vitrine-cli media copy <file> [path]... --to <image> [--folder F] [--from-part N] [--part N]
+                                               files and folders onto another image, their types and addresses in its
+                                               words; says what it can't hold: --plan stops there, --allow-loss
+                                               copies even so. --blocks: a tape's blocks, by number
+  vitrine-cli media blocks <tape>              a tape's blocks; `media delete-blocks <tape> <n>...`, `move-blocks <tape>
+                                               <n>... <before>`, `fix-blocks`, `pause-block <tape> <n> <ms>` and
+                                               `name-block <tape> <n> <name>` change them (--to: a new file)
+  vitrine-cli media map <image>                a floppy disk's tracks and sectors, with what is wrong with each
+  vitrine-cli media bytes <image> [path] [--at N] [--count N]
+                                               the bytes of a disk or of a file on it (--blocks: a tape's block, by its
+                                               number); `media write-bytes <image> [path] <bytes> --at N` changes them
+  vitrine-cli media find <image> <what>        text, or bytes such as "A9 00 ?? 8D", in its files and on the disk
+  vitrine-cli media compare <image> <image> [path [path]]
+                                               two images and their files, or a file on each; 1 if they aren't the same
+  vitrine-cli media view <image> <file> [way] [--to F]
+                                               a file as a listing, text, a picture (PNG) or a sound (WAV)
+  vitrine-cli media sound <tape> [n] [--to F.wav]
+                                               what a tape's pulses say, or one block's; --to saves its sound
+  vitrine-cli media check <image or folder>    whether its files are kept as they should be: every list, chain and map
+                                               followed; 1 if not. `media repair <image> <new image>` makes a copy
+                                               with what can be put right put right
+  vitrine-cli media extract|convert <folder> <new folder>
+                                               every image in a folder, and in those within it; Report.txt says how
+                                               each went (convert: --format F, --allow-loss)
   vitrine-cli media create <kind> <new file>   a blank disk or tape, formatted for its machine (--label NAME; --size MB
-                                               for a hard disk); without the rest, `media create` lists the kinds
+                                               for a hard disk, and --partition MB|rest[:NAME[:fat16|fat32|ofs|ffs]]
+                                               for each part of a PC's or an Amiga's); without the rest,
+                                               `media create` lists the kinds
+  vitrine-cli media format <image> --part N    a hard disk's partition formatted anew (--label NAME; --to: a new image)
   vitrine-cli tape-to-disk <tape> [out.dsk]    plan a bootable +3 disk from a Spectrum tape (its files, the
                                                rewritten loader), and write it if the tape loads through the
                                                ROM

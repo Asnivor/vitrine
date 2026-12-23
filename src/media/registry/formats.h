@@ -11,7 +11,7 @@
 
 namespace vitrine::media {
 
-enum class Kind : std::uint8_t { Disk, HardDisk, Cd, Tape, QuickDisk };
+enum class Kind : std::uint8_t { Disk, HardDisk, Cd, Tape, QuickDisk, Cartridge, Snapshot, Program, Music, Archive };
 [[nodiscard]] std::string_view kind_name(Kind kind); // "disk"
 
 // How sure an answer is, and so what may be done with it: only Signature and Contents are certain.
