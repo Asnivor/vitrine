@@ -15,6 +15,7 @@
 #include <set>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -124,6 +125,58 @@ TEST_CASE("BK programs go straight into memory (local)", "[bk][local]") {
     machine.insert("program", bin_file(0760, words), "test.bin");
     machine.run(kStartFrames);
     CHECK(word_at(machine, 02000) == 0123456);
+  }
+}
+
+TEST_CASE("BK user port: a joystick, an AY and a Covox (local)", "[bk][local]") {
+  constexpr std::uint16_t kPort = 0177714;
+  constexpr std::uint16_t kSeen = 02000;
+  // how often a second of sound rises through its middle
+  const auto rises = [](TestMachine& machine) {
+    int count = 0;
+    int before = 0;
+    for (int frame = 0; frame < 49; ++frame) {
+      machine.run(1);
+      const auto samples = machine.session().core().audio().samples;
+      for (std::size_t at = 0; at < samples.size(); at += 2) {
+        count += before < 0 && samples[at] >= 0 ? 1 : 0;
+        before = samples[at];
+      }
+    }
+    return count;
+  };
+  SECTION("the joystick's lines, and a tone on the AY") {
+    std::vector<std::uint16_t> program = {0005037, kSeen}; // CLR @#2000
+    for (const auto& [number, value] : std::vector<std::pair<int, int>>{{0, 100}, {1, 0}, {7, 0x3E}, {8, 15}}) {
+      // MOV and MOVB to the port: the register's number and its value, both inverted
+      const std::vector<std::uint16_t> write = {0012737, static_cast<std::uint16_t>(~number),       kPort,
+                                                0112737, static_cast<std::uint16_t>(~value & 0xFF), kPort};
+      program.insert(program.end(), write.begin(), write.end());
+    }
+    program.insert(program.end(), {0053737, kPort, kSeen, 0000774}); // BIS @#177714,@#2000 and again
+    TestMachine machine("bk", "bk-0010-01", {{"sound", std::string("ay")}});
+    machine.insert("program", bin_file(01000, program), "test.bin");
+    machine.run(kStartFrames);
+    CHECK(word_at(machine, kSeen) == 0);
+    int expected = 0;
+    int line = 1;
+    for (const char* name : {"P1 Up", "P1 Right", "P1 Down", "P1 Left", "P1 Fire", "P1 Fire 2"}) {
+      machine.press({name}, 2, 2);
+      expected |= line;
+      line *= 2;
+      CHECK(word_at(machine, kSeen) == expected);
+    }
+    // 12 MHz / 7 / 16 / 100 is 1071 Hz
+    const int rate = rises(machine);
+    CHECK(rate > 1050);
+    CHECK(rate < 1100);
+  }
+  SECTION("the Covox") {
+    TestMachine machine("bk", "bk-0010-01", {{"sound", std::string("covox")}});
+    // INC R0; MOV R0,@#177714; and again: a sawtooth
+    machine.insert("program", bin_file(01000, {0005200, 0010037, kPort, 0000774}), "test.bin");
+    machine.run(kStartFrames);
+    CHECK(rises(machine) > 100);
   }
 }
 

@@ -118,7 +118,8 @@ What to type is in §8.
 - **The mouse, the printer and the serial line.**
 - **MKDOS's panels** open on drives C and D, which aren't there, and show an error; how to turn them to drive A hasn't
   been found, so its reading of a directory is untested.
-- **The AY and the Covox** have only been tried by the tests, not with software, and so has the joystick.
+- **The AY, the Covox and the joystick** have been tried with small programs of our own (the tone has the right pitch, and
+  each of the joystick's lines its bit), not yet with a game.
 - **RESET** doesn't restart the picture's counters as it does on the real machine.
 
 ## 10. References
