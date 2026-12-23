@@ -41,6 +41,10 @@ file can also be chosen by hand for any id.
 | `zx.romtc2048` | Timex Computer 2048 ROM (for the TC2048 model) | optional | no | `TC2048 ROM`, 16384, `febb2d495b6eda7cdcb4074935d6e9d9f328972d`, ideal |
 | `zx.romts2068home` | Timex 2068 HOME ROM (for the TC2068 and TS2068 models) | optional | no | `TS2068 HOME ROM`, 16384, `1446cb2780a9dedf640404a639fa3ae518b2d8aa`, ideal<br>`Unipolbrit 2086 HOME ROM v1.2`, 16384, `1d525fe5cdc82ab46767f665ad735eb5363f1f51`, acceptable |
 | `zx.romts2068exrom` | Timex 2068 EXROM (for the TC2068 and TS2068 models) | optional | no | `TS2068 EXROM`, 8192, `7e265a2c1f621ed365ea23bdcafdedbc79c1299c`, ideal |
+| `zx.romtk90x` | Microdigital TK90X ROM (for the TK90X model) | optional | no | `TK90X ROM`, 16384, `9a943a008be13194fb006bddffa7d22d2277813f`, ideal |
+| `zx.romtk95` | Microdigital TK95 ROM (for the TK95 model) | optional | no | `TK95 ROM`, 16384, `94edc401d43b0e9a9cdc1d35de4b6462dc414ab3`, ideal |
+| `zx.rominves` | Inves Spectrum+ ROM (for the Inves Spectrum+ model) | optional | no | `Inves Spectrum+ ROM`, 16384, `d020440638aff4d39467128413ef795677be9c23`, ideal |
+| `zx.romdidaktikgama` | Didaktik Gama ROM (for the Didaktik Gama model) | optional | no | `Didaktik Gama 1989 ROM`, 16384, `8466a9da0169666210ccff5d43376d70bae0ae9b`, ideal<br>`Didaktik Gama 1988 ROM`, 16384, `09a91f85e82efa7f974d1b88c69636a02063d563`, acceptable<br>`Didaktik Gama 1987 ROM`, 16384, `f62d1f3f35fda467cae468e890995614f6ec2357`, acceptable |
 | `zx.plusd` | MGT +D ROM (for the +D disk interface) | optional | no | `+D ROM 1.A`, 8192, `6b841dc5797ef7eb219ad455cd1e434ca3b9d30d`, ideal |
 | `zx.disciple` | MGT DISCiPLE ROM (for the DISCiPLE disk interface) | optional | no | `DISCiPLE ROM (GDOS)`, 8192, `9a75ed4b293f968985be4c9aa893cd88276d1ced`, ideal |
 | `zx.plusd.unidos` | UNI-DOS ROM for the +D (for the +D with UNI-DOS) | optional | no | `+D UNI-DOS ROM`, 8192, `399c8c7c8335bc59849a2182c32347603fd0288a`, ideal |
@@ -75,6 +79,8 @@ file can also be chosen by hand for any id.
 | `cpc.os6128` | CPC 6128 OS ROM | **required** | yes | `OS 6128`, 16384, `732ac62865052d7526a0a1a93f5beb66fa18f67d`, ideal |
 | `cpc.basic11` | Locomotive BASIC 1.1 ROM | **required** | yes | `BASIC 1.1`, 16384, `d7d03755099d0aff501fa5fffc9c0b14c0825448`, ideal |
 | `cpc.amsdos` | AMSDOS ROM | **required** | yes | `AMSDOS 0.5`, 16384, `39102c8e9cb55fcc0b9b62098780ed4a3cb6a4bb`, ideal |
+| `cpc.kccompact_os` | KC compact operating system ROM (`kccos.rom`) | for the KC compact | no | `KC compact OS`, 16384, `f828045e98e767f737fd93df0af03917f936ad08`, ideal |
+| `cpc.kccompact_colour` | KC compact colour ROM (`farben.rom`) | for the KC compact | no | `KC compact colours`, 2048, `2f229ac9f62d56973139dad9992c208421bc0f51`, ideal |
 | `cpc.m4rom` | M4 Board ROM | optional | no | `M4ROM 2.0.6`, 16384, `05f9447d307ab17eae9e2100f91c36b0c9560d4b`, ideal |
 | `cpc.sp0256al2` | SP0256-AL2 speech ROM | optional | no | `SP0256-AL2`, 2048, `e60fcb5fa16ff3f3b69d36c7a6e955744d3feafc`, ideal |
 
@@ -463,6 +469,19 @@ file can also be chosen by hand for any id.
 | `trs80.m4` | TRS-80 Model 4 BASIC ROMs (14K, U68, U69 and U70) | optional | no | `trs80m4.rom`, 14336, `752555fdd0ff23abc9f35c6e03d9d9b4c0e9677b`, acceptable |
 | `trs80.m4pboot` | TRS-80 Model 4P boot ROM (4K, U69) | optional | no | `trs80m4p_8075332.u69`, 4096, `6393396eaa10a84b9e9f0cf5930aba73defc5c52`, ideal |
 | `trs80.m4pchargen` | TRS-80 Model 4P character generator (2K, U103) | optional | no | `trs80m4p_8049007.u103`, 2048, `c9426ab2b2aa5380dc97a7b9c048ccd1bbde92ca`, ideal |
+| `trs80.genie_a` | Video Genie BASIC ROM A (4K, Z10) | optional | no | `eg3003 3001.z10`, 4096, `d8c052be5a2d0ec74433043684791d0554bf203b`, ideal |
+| `trs80.genie_b` | Video Genie BASIC ROM B (4K, Z11) | optional | no | `eg3003 3002.z11`, 4096, `a3ca32757f269e09316e1e91ba1502774e2f5155`, ideal |
+| `trs80.genie_ext` | Genie I and II extension ROM (2K, Z13) | optional | no | `sys80.z13`, 2048, `dad21ec60973eb66e499fe0ecbd469118826a715`, ideal<br>`tcs-ext.z13 (TCS, Germany)`, 2048, `be0c2a5fb9cb01173c4da6dc8c71ca5975f441bb`, acceptable |
+| `trs80.ht1080z_chargen` | HT-1080Z Series I character generator (2K, Z25) | optional | no | `ht1080z.z25`, 2048, `a15f30a543e53d3e30927a2e5b766fcf80f0ae31`, ideal |
+| `trs80.ht1080z2_ext` | HT-1080Z Series II extension ROM (2K, Z13) | optional | no | `ht1080z2.z13`, 2048, `b08746b187946e78c4971295c0aefc4e3de97115`, ideal |
+| `trs80.ht1080z2_chargen` | HT-1080Z Series II character generator (2K, Z25) | optional | no | `ht1080z2.z25`, 2048, `1ba949f8596f1976546f99a3fdcd3beb7aded2c5`, ideal |
+| `trs80.lnw_a` | LNW80 BASIC ROM A (2K, U78) | optional | no | `lnw_a.u78`, 2048, `cd28e72efcfebde6cf1c7dbec4a4880a69e683da`, ideal |
+| `trs80.lnw_a1` | LNW80 BASIC ROM A1 (2K, U75) | optional | no | `lnw_a1.u75`, 2048, `ccf31d3f9d02c3b68a0ee3be4984424df0e83ab0`, ideal |
+| `trs80.lnw_b` | LNW80 BASIC ROM B (2K, U79) | optional | no | `lnw_b.u79`, 2048, `13e3d81c6f0de0e93956fa58c465b5368ea51682`, ideal |
+| `trs80.lnw_b1` | LNW80 BASIC ROM B1 (2K, U76) | optional | no | `lnw_b1.u76`, 2048, `8c489670977892d7f2bfb098f5df0b4dfa8fbba6`, ideal |
+| `trs80.lnw_c` | LNW80 BASIC ROM C (2K, U80) | optional | no | `lnw_c.u80`, 2048, `232efbe23c3f5c2c6655466ebc0a51cf3697be9b`, ideal |
+| `trs80.lnw_c1` | LNW80 BASIC ROM C1 (2K, U77) | optional | no | `lnw_c1.u77`, 2048, `20102de89a3ee4a65366bc2d62be94da984a156b`, ideal |
+| `trs80.lnw_chargen` | LNW80 character generator (2K, U100) | optional | no | `lnw_chr.u100`, 2048, `be2a009a07e4378d070002a558705e9a0de59389`, ideal |
 
 ## Colour Genie EG2000 (`cgenie`)
 

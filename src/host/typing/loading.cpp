@@ -288,6 +288,8 @@ struct Loading {
 constexpr std::string_view kTapes = "c10 mtx run tap tzx pzx csw wav cas cdt uef tsx k7 k5 t77 p6 p6t t88 cmt mzf mzt m12 mtw";
 constexpr Loading kLoading[] = {
     {"zxspectrum", "ZXSpectrum16 ZXSpectrum48", kTapes, "~110J\"\"\n"},
+    // the clones' ROMs keep Sinclair's keywords, and take up to four seconds to test their memory
+    {"zxspectrum", "MicrodigitalTK90X MicrodigitalTK95 InvesSpectrumPlus DidaktikGama", kTapes, "~250J\"\"\n"},
     {"zxspectrum", "", kTapes, "~160\n"}, // the menu's first line: Tape Loader
     {"zxspectrum", "ZXSpectrum128Plus3", "dsk ipf hfe scp fdi", "~160\n"},
     {"samcoupe", "", "dsk mgt sad sdf td0 img", "~150{F9}"},
@@ -370,8 +372,10 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if ((core == "trs80" || core == "cgenie") && tape) {
     const auto found = trs80_program(data);
-    return found.program == Program::Code ? "~150\n~60SYSTEM\n~20" + found.name + "\n{Play}{Tape}/\n"
-                                          : "~150\n~60CLOAD\n{Play}{Tape}RUN\n";
+    // the LNW80 spells its name out, letter by letter, before BASIC is ready
+    const std::string start = model == "LNW80" ? "~150\n~200" : "~150\n~60";
+    return start + (found.program == Program::Code ? "SYSTEM\n~20" + found.name + "\n{Play}{Tape}/\n"
+                                                   : "CLOAD\n{Play}{Tape}RUN\n");
   }
   for (const auto& row : kLoading) {
     if (row.core == core && (row.models.empty() || one_of(model, row.models)) && one_of(ext, row.extensions)) {

@@ -172,11 +172,13 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
     system.push_back(b);
   }
   CHECK(loading("trs80", "a.cas", system).find("SYSTEM\n~20GALAXY\n") != std::string::npos);
+  CHECK(loading("trs80", "a.cas", system, {{"model", "LNW80"}}).starts_with("~150\n~200SYSTEM\n"));
   // a Lynx's its name and type
   CHECK(loading("lynx", "a.tap", bytes("\"PENGO\"M..")).find("MLOAD\"PENGO\"") != std::string::npos);
   // the model decides on a Spectrum
   CHECK(loading("zxspectrum", "a.tzx", {}, {{"machine", "ZXSpectrum48"}}).find("J\"\"\n") != std::string::npos);
   CHECK(loading("zxspectrum", "a.tzx", {}, {{"machine", "ZXSpectrum128"}}) == "~160\n{Play}");
+  CHECK(loading("zxspectrum", "a.tzx", {}, {{"machine", "DidaktikGama"}}) == "~250J\"\"\n{Play}");
   // a CPC with a drive is sent to its tape first
   CHECK(loading("amstradcpc", "a.cdt", {}, {{"machine", "CPC6128"}}).starts_with("~150|TAPE\nRUN\"\n"));
   CHECK(loading("amstradcpc", "a.cdt", {}, {{"machine", "CPC464"}}).starts_with("~150RUN\"\n"));

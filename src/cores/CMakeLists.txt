@@ -68,6 +68,8 @@ add_library(vitrine_zxspectrum STATIC
   zxspectrum/machine/net_random.h
   zxspectrum/machine/spectrum_base.cpp
   zxspectrum/machine/spectrum_base.h
+  zxspectrum/machine/clones.cpp
+  zxspectrum/machine/clones.h
   zxspectrum/machine/timex.cpp
   zxspectrum/machine/timex.h
   zxspectrum/machine/ula.cpp
@@ -99,6 +101,7 @@ add_library(vitrine_amstradcpc STATIC
   amstradcpc/amstrad_cpc.h
   amstradcpc/asic.cpp
   amstradcpc/gate_array.cpp
+  amstradcpc/kc_compact.h
   amstradcpc/keyboard.cpp
   amstradcpc/loader_accel.cpp
   amstradcpc/loader_accel.h
@@ -536,6 +539,7 @@ add_library(vitrine_trs80 STATIC
   trs80/disk.cpp
   trs80/disk.h
   trs80/graphics_board.cpp
+  trs80/lnw80_video.cpp
   trs80/graphics_board.h
   trs80/keyboard.cpp
   trs80/keyboard.h
