@@ -3,7 +3,7 @@
 # Copyright (C) 2026 Vitrine contributors
 #
 # Build a Release, install it into dist/<package name>/ and package that as a .tar.gz
-# (build/<preset>/packages/): bin/vitrine, bin/vitrine-cli, share/vitrine/{ui,sounds,firmware} and
+# (build/<preset>/packages/): bin/vitrine, bin/vitrine-media, bin/vitrine-cli, share/vitrine/{ui,sounds,firmware} and
 # share/doc/vitrine. Copy the folder or unpack the archive anywhere and run bin/vitrine; the same tree
 # serves as an AppDir's usr/. The build folder itself is not portable: it reads ui/ from the sources.
 #

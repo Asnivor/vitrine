@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "media/check/faults.h"
 #include "media/filesystems/filing_system.h"
 #include "media/volume/edit_source.h"
 
@@ -165,6 +166,65 @@ public:
     const auto name = new_name(wanted, type, file.name);
     disk.write(*source_, at, name);
     return text(name);
+  }
+
+  [[nodiscard]] bool can_check() const override { return true; }
+
+  void check(Faults& faults) const override {
+    const auto sectors = source_->size() / 256;
+    BlockUse use(sectors, "sector");
+    use.reserve(0, 16);
+    unsigned entries = 0, deleted = 0;
+    std::uint64_t end = 16; // where the next file goes
+    for (std::size_t at = 0; at < 2048 && t_[at] != 0; at += 16) {
+      ++entries;
+      deleted += t_[at] == 1 ? 1 : 0;
+      const auto path = text(at, 8) + "." + text(at + 8, 1);
+      const std::uint64_t start = std::uint64_t{t_[at + 15]} * 16 + t_[at + 14], length = t_[at + 13];
+      if (start + length > sectors) {
+        const auto left = start < sectors ? sectors - start : 0;
+        if (faults.add(path, "it goes on past the end of the disk", "its length is put right")) {
+          faults.disk().write(*source_, at + 13, std::array{static_cast<std::uint8_t>(left)});
+        }
+        continue;
+      }
+      end = std::max(end, start + length);
+      for (std::uint64_t n = 0; t_[at] != 1 && n < length; ++n) {
+        (void)use.claim(start + n, path);
+      }
+    }
+    use.note_shared(faults, false); // to delete one of the two would move every file after it
+    if (faults.mended()) {
+      return;
+    }
+    // The disk's own sector: what is in the catalogue, and where the next file goes. Its type says how many tracks
+    // there are, but many disks have a few more.
+    const auto next = std::uint64_t{t_[kInfo + 0xE2]} * 16 + t_[kInfo + 0xE1],
+               free = std::uint64_t{le16(t_, kInfo + 0xE5)};
+    const std::uint64_t usual = t_[kInfo + 0xE3] == 0x16 ? 2560 : t_[kInfo + 0xE3] == 0x19 ? 640 : 1280;
+    auto t = t_;
+    bool write = false;
+    if (t_[kInfo + 0xE4] != entries || t_[kInfo + 0xF4] != deleted) {
+      write = faults.add({},
+                         std::format("it says it has {} files, {} of them deleted, but has {} and {}", t_[kInfo + 0xE4],
+                                     t_[kInfo + 0xF4], entries, deleted),
+                         "they are counted again");
+      t[kInfo + 0xE4] = static_cast<std::uint8_t>(entries);
+      t[kInfo + 0xF4] = static_cast<std::uint8_t>(deleted);
+    }
+    if (next < end) {
+      write = faults.add({}, "the next file saved would go over one that is there", "it goes after the last") || write;
+      t[kInfo + 0xE1] = static_cast<std::uint8_t>(end % 16);
+      t[kInfo + 0xE2] = static_cast<std::uint8_t>(end / 16);
+    }
+    const auto from = std::max(next, end);
+    if (from + free > std::max(usual, sectors)) {
+      write = faults.add({}, "it says it has more room than there is", "the room is counted again") || write;
+      put16(t, kInfo + 0xE5, static_cast<unsigned>(usual > from ? usual - from : 0));
+    }
+    if (write) {
+      faults.disk().write(*source_, 0, t);
+    }
   }
 
 private:

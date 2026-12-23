@@ -1016,6 +1016,15 @@ file can also be chosen by hand for any id.
 | `amiga.kick31_a4000` | Kickstart 3.1 (40.68), A4000 | optional | no | `kick40068.A4000`, 524288, `5fe04842d04a489720f0f4bb0e46948199406f49`, ideal |
 | `amiga.kick31_a4000_hi` | Kickstart 3.1 (40.68), A4000, high chip | optional | no | `kick40068 (U175, U176)`, 262144, `24e52b5efc02049517387ab7b1a1475fc540350e`, ideal |
 | `amiga.kick31_a4000_lo` | Kickstart 3.1 (40.68), A4000, low chip | optional | no | `kick40068 (U175, U176)`, 262144, `313c7cbda5779e56f19a41d34e760f517626d882`, ideal |
+| `amiga.kick14_a3000` | Boot ROM 1.4 (36.16), A3000: Kickstart from a disk | optional | no | `390629-02, 390630-02`, 524288, `f76316bf36dff14b20fa349ed02e4b11dd932b07`, ideal |
+| `amiga.kick14_a3000_hi` | Boot ROM 1.4 (36.16), A3000: Kickstart from a disk, high chip | optional | no | `390629-02 (U182), 390630-02 (U183)`, 262144, `d1713d7f31474a5948e6d488e33686061cf3d1e2`, ideal |
+| `amiga.kick14_a3000_lo` | Boot ROM 1.4 (36.16), A3000: Kickstart from a disk, low chip | optional | no | `390629-02 (U182), 390630-02 (U183)`, 262144, `c05c9c52d014c66f9019152b3f2a2adc2c678794`, ideal |
+| `amiga.kick204_a3000` | Kickstart 2.04 (37.175), A3000 | optional | no | `390629-03, 390630-03`, 524288, `d82ebb59afc53540ddf2d7187ecf239b7ea91590`, ideal |
+| `amiga.kick204_a3000_hi` | Kickstart 2.04 (37.175), A3000, high chip | optional | no | `390629-03 (U182), 390630-03 (U183)`, 262144, `83bab8e95d378b55b0c6ae6561385a96f638598f`, ideal |
+| `amiga.kick204_a3000_lo` | Kickstart 2.04 (37.175), A3000, low chip | optional | no | `390629-03 (U182), 390630-03 (U183)`, 262144, `48f14b31279da6757848df6feb5318818f8f576c`, ideal |
+| `amiga.kick31_a3000` | Kickstart 3.1 (40.68), A3000 | optional | no | `kick40068.A3000`, 524288, `f8e210d72b4c4853e0c9b85d223ba20e3d1b36ee`, ideal |
+| `amiga.kick31_a3000_hi` | Kickstart 3.1 (40.68), A3000, high chip | optional | no | `kick31 (U182, U183)`, 262144, `6763a2258ec493f7408cf663110dae9a17803ad1`, ideal |
+| `amiga.kick31_a3000_lo` | Kickstart 3.1 (40.68), A3000, low chip | optional | no | `kick31 (U182, U183)`, 262144, `5f02e97b48ebbba87d516a56b0400c6fc3434d8d`, ideal |
 | `amiga.cd32` | Kickstart 3.1 (40.60) and the CD32 ROM | optional | no | `391640-03`, 1048576, `06807db3181637455f4d46582d9972afec8956d9`, ideal |
 | `amiga.cdtv` | CDTV extended ROM 1.0 (cdtv.device 35.9) | optional | no | `391008-01, 391009-01`, 262144, `7ba40ffa17e500ed9fed041f3424bd81d9c907be`, ideal |
 | `amiga.cdtv_hi` | CDTV extended ROM 1.0, even bytes | optional | no | `391008-01`, 131072, `277a1778924496353ffe56be68063d2a334360e4`, ideal |
@@ -1394,6 +1403,51 @@ The COP420's only dump has lost a bit in two bytes: the core mends them, as MAME
 | `lviv.rom` | PK-01 Lviv BASIC: Production, first version | **required** | no | `PK-01 Lviv BASIC: Production, first version`, 16384, `74e067493b2b7d9ab17333202009a1a4f5e460fd`, ideal |
 | `lviv.rom2` | PK-01 Lviv BASIC: Production, second version | optional | no | `PK-01 Lviv BASIC: Production, second version`, 16384, `b225f3542b029d767b7db9dce562e8a3f77f92a2`, ideal |
 | `lviv.prototype` | PK-01 Lviv BASIC: Prototype | optional | no | `PK-01 Lviv BASIC: Prototype`, 16384, `c7dc2bdb02400e6b5cdcc50040eb06f506a7ed84`, ideal |
+
+## Vector-06C (`vector06`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `vector06.unboot32k` | Vector-06C: Universal boot, 32K, with BASIC and the Monitor | **required** | no | `Vector-06C: Universal boot, 32K, with BASIC and the Monitor`, 32768, `8cd7fb658896a7066ae93b10eaafa0f12139ad81`, ideal |
+| `vector06.unboot2k` | Vector-06C: Universal boot, 2K | optional | no | `Vector-06C: Universal boot, 2K`, 2048, `7e5e3acfdbea2e52b0d64c5868821deaec383815`, ideal |
+| `vector06.coman` | Vector-06C: Coman's boot, 2K | optional | no | `Vector-06C: Coman's boot, 2K`, 2048, `47fa8b02f09a1d06aa63a2b90b2597b1d93d976f`, ideal |
+| `vector06.bootbyte` | Vector-06C: Byte's boot, 2K | optional | no | `Vector-06C: Byte's boot, 2K`, 2048, `a112f4fe519bc3dbee85b09040d4804a17c9eda2`, ideal |
+| `vector06.bootos` | Vector-06C: OS boot, 512 bytes | optional | no | `Vector-06C: OS boot, 512 bytes`, 512, `6732f4a360cd38112c53c458842d31f5b035cf59`, ideal |
+| `vector06.boot512` | Vector-06C: The first machines' tape loader, 512 bytes | optional | no | `Vector-06C: The first machines' tape loader, 512 bytes`, 512, `f6fe15cb0974aed30f9b7aa72133324a66d1ed3f`, ideal |
+
+## Toshiba Pasopia (`pasopia`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `pasopia.bios7` | Pasopia 7 BIOS | **required** | no | `Pasopia 7 BIOS`, 16384, `ac93ae62db4c67de815f45de98c79cfa1313857d`, ideal |
+| `pasopia.basic7` | Pasopia 7 T-BASIC7 | **required** | no | `Pasopia 7 T-BASIC7`, 32768, `5e1a91dfb293bca5cf145b0a0c63217f04003ed1`, ideal |
+| `pasopia.font7` | Pasopia 7 character ROM | **required** | no | `Pasopia 7 character ROM`, 4096, `1ff5c2c35f07d7481c4c22a453192d9458590eb0`, ideal |
+| `pasopia.tbasic` | Pasopia T-BASIC | optional | no | `Pasopia T-BASIC`, 32768, `bbec45a3bad8d184505cc6fe1f6e2e60a7fb53f2`, ideal |
+| `pasopia.font` | Pasopia character ROM | optional | no | `Pasopia character ROM`, 2048, `d25327dfaa40b0f4144698e3bad43125fd8e46d0`, ideal |
+| `pasopia.kanji` | Kanji ROM PAC (PA7246) | optional | no | `Kanji ROM PAC (PA7246)`, 131072, `5c21cf1f241ef1fa0b41009ea41e81771729785f`, ideal<br>`Kanji ROM PAC, TOSEC's dump`, 131072, `f5d849a55abf64a360a6277f47ebfe3f16d257ad`, acceptable |
+
+## Tesla PMD 85 (`pmd85`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `pmd85.pmd85-2a` | PMD 85-2A monitor | **required** | no | `PMD 85-2A monitor`, 4096, `7363341596367d08b9a98767c6585ce18dfd03af`, ideal<br>`PMD 85-2A monitor, another dump`, 4096, `d0fd481ae4a9475c50408bb8a190c423984f56b0`, acceptable |
+| `pmd85.basic2a` | PMD 85-2A BASIC-G module | **required** | no | `PMD 85-2A BASIC-G module`, 9216, `edcaf2420cac9771596ead5c86c41116b228eca3`, ideal |
+| `pmd85.pmd85-1` | PMD 85-1 monitor | optional | no | `PMD 85-1 monitor`, 4096, `afa3ec0d03228adc5287a4cba905ce7ad0497dff`, ideal |
+| `pmd85.basic1` | PMD 85-1 BASIC-G module | optional | no | `PMD 85-1 BASIC-G module`, 9216, `3bd0f92f37a3f2ee539916dc75508bda37433a72`, ideal |
+| `pmd85.pmd85-2` | PMD 85-2 monitor | optional | no | `PMD 85-2 monitor`, 4096, `6facdf37bb012714244b012a0c4bd715a956e42b`, ideal |
+| `pmd85.basic2` | PMD 85-2 BASIC-G module | optional | no | `PMD 85-2 BASIC-G module`, 9216, `3bfc0e9a5cd5187da573b5d539d7246358125a88`, ideal |
+| `pmd85.pmd85-3` | PMD 85-3 monitor | optional | no | `PMD 85-3 monitor`, 8192, `5f131e27ae3ec8907adbe5cd228c67d131066084`, ideal |
+| `pmd85.basic3` | PMD 85-3 BASIC-G module | optional | no | `PMD 85-3 BASIC-G module`, 10240, `d086040abf4c0a7e5da8cf4db7d1668a1d9309a4`, ideal |
+| `pmd85.alfa` | Didaktik Alfa monitor | optional | no | `Didaktik Alfa monitor`, 4096, `db93b5de1e16b5ae71be08feb083a2ac15759495`, ideal |
+| `pmd85.alfa_basic` | Didaktik Alfa BASIC | optional | no | `Didaktik Alfa BASIC`, 9216, `74314d989846f64e715f64deb84cb177fa62f4a9`, ideal |
+| `pmd85.alfa2` | Didaktik Alfa 2 ROM | optional | no | `Didaktik Alfa 2 ROM`, 16384, `fe4b5d22da4a33adcd110b3b78eeb89573933df0`, ideal |
+| `pmd85.mato` | MAŤO ROM: Monitor and BASIC | optional | no | `MAŤO ROM: Monitor and BASIC`, 16384, `4ff2cd4b07a1a700c55f92e5b381c04f758fb461`, ideal |
+| `pmd85.mato_ru` | MAŤO ROM: Monitor and BASIC, Russian | optional | no | `MAŤO ROM: Monitor and BASIC, Russian`, 16384, `0d9ea9a9380e2af011a2f0b64c534dd0eb0a1fac`, ideal |
+| `pmd85.mato_lan` | MAŤO ROM: Monitor and BASIC with a network | optional | no | `MAŤO ROM: Monitor and BASIC with a network`, 16384, `2a3dacf8e3e7637109c9d267f589a00881e9a5f4`, ideal |
+| `pmd85.mato_games` | MAŤO ROM: Games | optional | no | `MAŤO ROM: Games`, 16384, `38ce0b6a26d48a09fdf96863c3eaf3705aca2590`, ideal |
+| `pmd85.mato_games2_en` | MAŤO ROM: Games, second set, English | optional | no | `MAŤO ROM: Games, second set, English`, 16384, `6cc73a6b58921b33691d2751dee28428456eb222`, ideal |
+| `pmd85.mato_games2_sk` | MAŤO ROM: Games, second set, Slovak | optional | no | `MAŤO ROM: Games, second set, Slovak`, 16384, `9e7289d971a957bf161c317e5fa76db3289ee23c`, ideal |
+| `pmd85.mato_games3` | MAŤO ROM: Games, third set | optional | no | `MAŤO ROM: Games, third set`, 16384, `b3e45c56d2800c69a0bb02febda6fa715f1afbc3`, ideal |
 
 ## Microkey Primo (`primo`)
 
