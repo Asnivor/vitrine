@@ -118,6 +118,15 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   // a TRS-80 program, and a Windows script of the same extension
   CHECK(first("g/x.cmd", bytes("\x05\x06")) == "trs80");
   CHECK(first("g/x.cmd", bytes("@echo off")).empty());
+  // a BK's program, by the address and the length it begins with; any other .bin is no game of the shelf's
+  auto program = bytes("", 0x204);
+  program[1] = 0x02;
+  program[3] = 0x02;
+  CHECK(first("g/x.bin", program) == "bk");
+  program[1] = 0x90;
+  CHECK(first("Elektronika BK-0010/x.bin", program).empty());
+  CHECK(first("g/x.bkd", bytes("")) == "bk");
+  CHECK(first("Elektronika BK-0011M/x.img", bytes("")) == "bk");
   // a folder may name the model
   const auto coco = recognise("Tandy TRS 80 Color Computer/x.cas", "x.cas", {}, 0);
   CHECK(coco.machines.front().core == "dragon");
@@ -137,6 +146,8 @@ TEST_CASE("The presets the shelf asks for exist", "[shelf]") {
       {"g/a.cpr", "a.cpr"},
       {"g/a.hdi", "a.hdi"},
       {"g/a.ccc", "a.ccc"},
+      {"g/a.bkd", "a.bkd"},
+      {"Elektronika BK-0010/a.wav", "a.wav"},
       {"CoCo 3/a.dsk", "a.dsk"},
       {"Color Computer/a.dsk", "a.dsk"},
       {"MSX2/a.dsk", "a.dsk"},

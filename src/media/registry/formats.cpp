@@ -156,6 +156,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"ldf", "LDF (Lynx)", Kind::Disk, "ldf", "lynx", [](Data d, std::uint64_t size) {
              return size != 204800 && size != 819200 ? kNo : starts(d, "Lynx disks", 20) ? kSignature : kSize; },
            "its size fits a Lynx disk"},
+    Format{"bkd", "BKD (Elektronika BK)", Kind::Disk, "bkd", "bk", sized<409600, 719872, 778240, 819200>, kBySize},
     Format{"sectors", "sectors", Kind::Disk, "dsk img ima st di1 di2 360 720 144 vfd flp do po xfd jvc xdf hdm 2hd sf7", "",
            sized<143360, 163840, 184320, 327680, 368640, 409600, 655360, 737280, 819200, 829440, 839680, 1228800, 1261568,
                  1310720, 1474560, 2949120>, kBySize},

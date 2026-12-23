@@ -465,6 +465,12 @@ target_sources(vitrine_devices PRIVATE
   cpu/i8080/i8080_disassembler.cpp
   cpu/i8080/i8080_disassembler.h)
 
+# National Semiconductor's COP420 (the Grundy NewBrain's keyboard, tape and display) and its disassembler.
+target_sources(vitrine_devices PRIVATE
+  cpu/cop400/cop400_disassembler.cpp
+  cpu/cop400/cop400_disassembler.h
+  cpu/cop400/cop420.h)
+
 # The 1801VM1, the PDP-11 on a chip of the Elektronika BK, and the PDP-11 disassembler.
 target_sources(vitrine_devices PRIVATE
   cpu/k1801vm1/k1801vm1.h
@@ -645,6 +651,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/io/z80pio/tests/z80pio_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/wavpack_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/i8080/tests/i8080_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/cop400/tests/cop420_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/k1801vm1/tests/k1801vm1_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/k1801vp014/tests/k1801vp014_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/k1801vp128/tests/k1801vp128_tests.cpp
