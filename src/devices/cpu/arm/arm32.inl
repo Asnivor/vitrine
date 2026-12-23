@@ -163,12 +163,13 @@ std::uint32_t Arm32<Link>::fetch(std::uint32_t address) {
       time_ += clock_;
     } else if (page->cacheable) {
       wait_for_writes();
-      time_ += clock_ + page->first + 3 * page->next;
+      time_ += clock_;
+      use_bus(page->first + 3 * page->next);
       cache_.install(address);
       sequential_ = false;
     } else {
       wait_for_writes();
-      time_ += sequential_ ? page->next : page->first;
+      use_bus(sequential_ ? page->next : page->first);
       sequential_ = true;
       return arm32_detail::load_word(page->memory + (address & 0xFFC));
     }
@@ -177,7 +178,7 @@ std::uint32_t Arm32<Link>::fetch(std::uint32_t address) {
     return arm32_detail::load_word(page->memory + (address & 0xFFC));
   }
   wait_for_writes();
-  time_ += sequential_ ? page->next : page->first;
+  use_bus(sequential_ ? page->next : page->first);
   sequential_ = true;
   if (page->memory == nullptr) {
     return link_.read_device(page->physical | (address & 0xFFC), false);
@@ -209,7 +210,7 @@ template <class Link>
 std::uint32_t Arm32<Link>::read_table(std::uint32_t physical) {
   const auto memory = link_.memory(physical & ~0xFFFu);
   wait_for_writes();
-  time_ += memory.first;
+  use_bus(memory.first);
   sequential_ = false;
   return memory.bytes == nullptr ? 0 : arm32_detail::load_word(memory.bytes + (physical & 0xFFC));
 }
@@ -341,7 +342,7 @@ bool Arm32<Link>::read(std::uint32_t address, bool byte, bool as_user, bool lock
   }
   if (page->memory == nullptr) {
     wait_for_writes();
-    time_ += page->first;
+    use_bus(page->first);
     sequential_ = false;
     value = link_.read_device(page->physical | (address & 0xFFF), byte);
     if (byte) {
@@ -353,14 +354,15 @@ bool Arm32<Link>::read(std::uint32_t address, bool byte, bool as_user, bool lock
     time_ += clock_;
   } else if ((control_ & kCacheOn) != 0 && !locked && page->cacheable) {
     wait_for_writes();
-    time_ += clock_ + page->first + 3 * page->next;
+    time_ += clock_;
+    use_bus(page->first + 3 * page->next);
     if (cache_.install(address) == line_) {
       line_ = kNoLine;
     }
     sequential_ = false;
   } else {
     wait_for_writes();
-    time_ += sequential_ ? page->next : page->first;
+    use_bus(sequential_ ? page->next : page->first);
   }
   value = byte ? page->memory[address & 0xFFF] : arm32_detail::load_word(page->memory + (address & 0xFFC));
   return true;
@@ -381,6 +383,7 @@ void Arm32<Link>::buffer_write(const Page& page) {
       time_ += clock_;
     }
     bus_free_ = (bus_free_ > time_ ? bus_free_ : time_) + page.next;
+    bus_time_ += page.next;
     last.done = bus_free_;
     ++last.words;
     return;
@@ -402,6 +405,7 @@ void Arm32<Link>::buffer_write(const Page& page) {
   }
   time_ += clock_;
   bus_free_ = (bus_free_ > time_ ? bus_free_ : time_) + page.first;
+  bus_time_ += page.first;
   slot.done = bus_free_;
   slot.words = 1;
   pending_next_ = (pending_next_ + 1) % kWriteSlots;
@@ -424,7 +428,7 @@ bool Arm32<Link>::write(std::uint32_t address, std::uint32_t value, bool byte, b
     buffer_write(*page);
   } else {
     wait_for_writes();
-    time_ += sequential_ ? page->next : page->first;
+    use_bus(sequential_ ? page->next : page->first);
   }
   if (page->memory == nullptr) {
     // A byte is on all four lanes.

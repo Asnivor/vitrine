@@ -78,6 +78,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "archimedes") {
     return find_bezel("akf12");
   }
+  if (core == "riscpc") {
+    return find_bezel("vga14"); // the later AKF monitors were other makers' VGA ones
+  }
   if (core == "mac") {
     // the screen is built into the machine: its own face
     const auto& model = sync.get_string("model");

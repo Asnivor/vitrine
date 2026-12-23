@@ -156,6 +156,7 @@ void Arm32State::sync_registers(emu::StateArchive& archive) {
   }
   archive.sync("PendingNext", pending_next_);
   archive.sync("BusFree", bus_free_);
+  archive.sync("BusTime", bus_time_);
   archive.sync_array("Pipeline", std::span(pipeline_));
   archive.sync("PipelineCount", pipeline_count_);
   archive.sync("Sequential", sequential_);

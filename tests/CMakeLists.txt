@@ -169,6 +169,10 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/io/z8530/tests/z8530_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/cpu/arm/tests/arm_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/cpu/arm/tests/arm32_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/io/ps2_mouse/tests/ps2_mouse_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/riscpc/tests/iomd_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/riscpc/tests/vidc20_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/riscpc/tests/riscpc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/cpu/mcs48/tests/mcs48_disasm_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/optical/cd_image/tests/cd_image_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/tape/formats/pc88_tape/tests/pc88_tape_tests.cpp

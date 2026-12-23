@@ -2278,6 +2278,12 @@ body .dropdown-sheet {
 .osk.archimedes .osk-key.accent { background-color: #b52c26; color: #ffffff; }
 .osk.archimedes .osk-key:hover { background-color: #82af9e; }
 .osk.archimedes .osk-key.down { background-color: #205d46; color: #ffffff; }
+.osk.riscpc { background-color: #dcdacf; border-color: #97978e; }
+.osk.riscpc .osk-row { height: 44dp; }
+.osk.riscpc .osk-key { background-color: #f0efe8; color: #262829; border-color: #abaca3; }
+.osk.riscpc .osk-key.modifier { background-color: #c3c4bd; color: #262829; }
+.osk.riscpc .osk-key:hover { background-color: #9dbfae; }
+.osk.riscpc .osk-key.down { background-color: #205d46; color: #ffffff; }
 
 .osk.pc6001 { background-color: #c44432; border-color: #898579; }
 .osk.pc6001 .osk-row { height: 48dp; }

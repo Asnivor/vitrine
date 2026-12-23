@@ -59,6 +59,7 @@
 #include "cores/pv2000/pv2000.h"
 #include "cores/ql/ql.h"
 #include "cores/radio86rk/radio86rk.h"
+#include "cores/riscpc/riscpc.h"
 #include "cores/samcoupe/sam_coupe.h"
 #include "cores/sc3000/sc3000.h"
 #include "cores/sorcerer/sorcerer.h"
@@ -103,8 +104,8 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &amiga_factory(),      &pc6001_factory(),     &microtan_factory(),   &osi_factory(),      &hector_factory(),
       &archimedes_factory(), &atarist_factory(),    &x68000_factory(),     &ql_factory(),       &mac_factory(),
       &apple2gs_factory(),   &z1013_factory(),      &specialist_factory(), &lviv_factory(),     &primo_factory(),
-      &orion128_factory(),   &pc98_factory(),       &fmtowns_factory(),    &ibmpc_factory(),    &jukebox_factory(),
-      &testcore_factory(),
+      &orion128_factory(),   &pc98_factory(),       &fmtowns_factory(),    &ibmpc_factory(),    &riscpc_factory(),
+      &jukebox_factory(),    &testcore_factory(),
   });
   return kCores;
 }

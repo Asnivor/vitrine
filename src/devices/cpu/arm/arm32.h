@@ -179,6 +179,7 @@ protected:
   std::array<PendingWrite, kWriteSlots> pending_{};
   unsigned pending_next_ = 0; // the oldest
   std::int64_t bus_free_ = 0;
+  std::int64_t bus_time_ = 0;
 
   // Instructions already in the pipeline when the memory management was turned on or off.
   std::array<std::uint32_t, 2> pipeline_{};
@@ -205,6 +206,8 @@ public:
 
   [[nodiscard]] std::int64_t time() const { return time_; }
   void delay(std::int64_t time) { time_ += time; }
+  // How long its accesses have had the memory for, in all: what a machine needs to work out what DMA costs it.
+  [[nodiscard]] std::int64_t bus_time() const { return bus_time_; }
   void set_clock(int clock) { clock_ = clock; }
   void set_interrupts(bool irq, bool fiq) {
     irq_ = irq;
@@ -282,6 +285,10 @@ private:
   void data_fault(std::uint8_t status, std::uint32_t address);
   [[nodiscard]] bool check_data(std::uint32_t address, bool byte, bool write);
 
+  void use_bus(std::int64_t time) {
+    time_ += time;
+    bus_time_ += time;
+  }
   void wait_for_writes() {
     if (time_ < bus_free_) {
       time_ = bus_free_;
