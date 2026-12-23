@@ -8,7 +8,7 @@ the list to choose from. Consoles are left out. The IBM PC and its compatibles a
 
 | Where | Machines |
 |---|---|
-| UK | Grundy NewBrain; Research Machines 380Z, Link 480Z and Nimbus PC-186; Cambridge Z88; Apricot F1 and kin; Acorn System 1 to 5; Science of Cambridge MK14; Transam Triton; Powertran Cortex and PSI Comp 80; Interak |
+| UK | Grundy NewBrain; Research Machines 380Z, Link 480Z and Nimbus PC-186; Cambridge Z88; Acorn System 1 to 5; Science of Cambridge MK14; Transam Triton; Powertran Cortex and PSI Comp 80; Interak |
 | Scandinavia, Benelux, Germany | Luxor ABC 80 and ABC 800; Tiki 100; Compis; DAI; Philips :YES; GEM 1000; Triumph-Adler alphaTronic PC; MUPID |
 | Czechoslovakia | Tesla PMD 85 (and the MATO, Didaktik Alpha and Beta); IQ 151; Ondra; PMI-80 |
 | East Germany | Robotron KC 87 (Z 9001) and A 5105; LC 80 |

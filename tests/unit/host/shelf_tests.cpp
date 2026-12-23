@@ -72,6 +72,11 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   CHECK(first("g/x.dsk", boot) == "msx"); // the jump to itself
   CHECK(first("MSX/x.dsk", boot) == "msx");
   CHECK(first("IBM PC/x.img", bytes("")) == "ibmpc");
+  // MS-DOS machines that aren't PCs: by their images' header or size, or by the folder
+  CHECK(first("g/x.dsk", bytes("ACT Apricot disk image\x1A\x04")) == "apricot");
+  auto victor = bytes("", 626688);
+  victor[27] = 2;
+  CHECK(first("g/x.img", victor) == "victor9000");
   // the nearest folder that names a machine; not a word inside another
   CHECK(first("Amstrad CPC/Commodore C64/x.d64", bytes("")) == "c64");
   CHECK(first("ABCPC/x.dsk", bytes("")) == "amstradcpc?");

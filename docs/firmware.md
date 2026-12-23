@@ -1478,6 +1478,17 @@ file can also be chosen by hand for any id.
 | `ibmpc.vga-bios` | PS/2 Display Adapter BIOS, a VGA for the AT (90X8941) | optional | no | `ibm-vga.bin`, 32768, `dce6491424f1726203776dfae9a967a98a4ba7b5`, ideal |
 | `ibmpc.et4000-bios` | Tseng ET4000AX BIOS | optional | no | `et4000.bin`, 32768, `945d405b0fb4b8f26830d495881f8587d90e5ef9`, ideal |
 
+## ACT Apricot (`apricot`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `apricot.ve009.low` | Apricot PC: ROM Ve009 (October 1984), low bytes | **required** | no | `Apricot PC: ROM Ve009 (October 1984), low bytes`, 8192, `0d7a2b61e17966462b555115f962a175fadcf72a`, ideal |
+| `apricot.ve009.high` | Apricot PC: ROM Ve009 (October 1984), high bytes | **required** | no | `Apricot PC: ROM Ve009 (October 1984), high bytes`, 8192, `c801bbf904815f76ec6463e948f57e0118a26292`, ideal |
+| `apricot.ve007.low` | Apricot PC: ROM Ve007 (April 1984), low bytes | optional | no | `Apricot PC: ROM Ve007 (April 1984), low bytes`, 8192, `569133b0266ce3563b21ae36fa5727308797deee`, ideal |
+| `apricot.ve007.high` | Apricot PC: ROM Ve007 (April 1984), high bytes | optional | no | `Apricot PC: ROM Ve007 (April 1984), high bytes`, 8192, `cc2b2392f1b4c04bb6ec8ee26f8122242c02e572`, ideal |
+| `apricot.f1.low` | Apricot F1 and F2: ROM 1.6 (November 1984), low bytes | optional | no | `Apricot F1 and F2: ROM 1.6 (November 1984), low bytes`, 16384, `80b97f5b2111daf112c69b3f58d1541a4ba69da0`, ideal |
+| `apricot.f1.high` | Apricot F1 and F2: ROM 1.6 (November 1984), high bytes | optional | no | `Apricot F1 and F2: ROM 1.6 (November 1984), high bytes`, 16384, `e62bed409eb3198f4848f85fccd171cd0745c7c0`, ideal |
+
 ## Jukebox (`jukebox`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
