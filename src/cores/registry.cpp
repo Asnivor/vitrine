@@ -109,8 +109,8 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &archimedes_factory(), &atarist_factory(),    &x68000_factory(),     &ql_factory(),       &mac_factory(),
       &apple2gs_factory(),   &z1013_factory(),      &specialist_factory(), &lviv_factory(),     &primo_factory(),
       &orion128_factory(),   &pc98_factory(),       &pc88va_factory(),     &fmtowns_factory(),  &ibmpc_factory(),
-      &bk_factory(),         &newbrain_factory(),   &tiki100_factory(),
-      &alphatronic_factory(), &jukebox_factory(),    &testcore_factory(),
+      &bk_factory(),         &newbrain_factory(),   &tiki100_factory(),    &alphatronic_factory(),
+      &jukebox_factory(),    &testcore_factory(),
   });
   return kCores;
 }
