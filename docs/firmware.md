@@ -1304,6 +1304,20 @@ file can also be chosen by hand for any id.
 | `z1013.font` | Z 1013 character ROM | **required** | no | `Z 1013 character ROM`, 2048, `8b197a51c070efeba173d10be197bd41e764358c`, ideal |
 | `z1013.font2` | Z 1013 second character ROM (the 64-character board) | optional | no | `Z 1013 second character ROM`, 2048, `d0b9b0751cc1e91be731547f6442c649b6dd6979`, ideal |
 
+## Robotron Z 9001, KC 85/1 and KC 87 (`kc87`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `kc87.os11` | KC 87: OS 1.1 | optional | no | `OS 1.1`, 4096, `181403b4b374828e6a087dc88b68f08d4552fb61`, ideal |
+| `kc87.os12` | KC 87: OS 1.2 | optional | no | `OS 1.2`, 4096, `553609631f5eaa7d6758a73f56c613e280a5b310`, ideal |
+| `kc87.os13` | KC 87: OS 1.3 | optional | no | `OS 1.3`, 4096, `b1df6b499517c8366a0795030ee800e8a258e938`, ideal |
+| `kc87.basic85` | KC 87: BASIC (KC 87.10) | optional | no | `BASIC (KC 87.10)`, 10240, `ea85b53e21429c4cb85cdb81b92f278a8f4eb574`, ideal |
+| `kc87.basic86` | KC 87: Plotter-BASIC (KC 87.20) | optional | no | `Plotter-BASIC (KC 87.20)`, 10240, `8ffecc64ba35c953c93738f8568c83dc6af1ae72`, ideal |
+| `kc87.font` | Z 9001 and KC 85/1 character ROM | optional | no | `Z 9001 character ROM`, 2048, `2e4928ba7161f5cce7173b7d2ded3d6596ae2aa2`, ideal |
+| `kc87.font87` | KC 87 character ROM | optional | no | `KC 87 character ROM`, 2048, `b378d321a62f43234ed1667a37169035edd64365`, ideal |
+| `kc87.font_umlaut` | Z 9001 character ROM with a second, German set | optional | no | `Z 9001 character ROM, two sets`, 4096, `6f834e70966580e30ef7e315db1ab30d6dc3bd51`, ideal |
+| `kc87.boot` | KC 87 boot module (for the floppy module) | optional | no | `KC 87 boot module`, 1280, `19278338b99c45bd0545bf6cb484a1d9b06f2dba`, ideal |
+
 ## Specialist (`specialist`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

@@ -3,6 +3,7 @@
 
 #include "host/typing/loading.h"
 
+#include "devices/storage/tape/formats/kc_cas/kc_cas_format.h"
 #include "emu/core.h"
 #include "host/core_settings.h"
 #include "media/medium/medium.h"
@@ -112,6 +113,29 @@ std::string lynx_command(Bytes d) {
 bool zx81_starts_itself(Bytes d) {
   const auto word = [&](std::size_t address) { return d[address - 0x4009] | d[address - 0x4008] << 8; };
   return d.size() < 0x80 || word(0x4029) != word(0x400C);
+}
+
+// A Z 9001's: BASIC's file (three equal bytes from D3 to D9, then its name) or one for the operating system, which is
+// loaded and started by typing its name. Either then asks for the tape to be started, and waits for Enter.
+std::string kc87_tape(Bytes data, std::string_view name) {
+  std::vector<std::uint8_t> contents;
+  try {
+    contents = devices::kc_cas_contents(data, name);
+  } catch (const std::exception&) {
+    return {}; // inserting it said why
+  }
+  if (contents.size() < 16) {
+    return {};
+  }
+  const bool basic = contents[0] >= 0xD3 && contents[0] <= 0xD9 && contents[1] == contents[0];
+  std::string file;
+  for (std::size_t i = basic ? 3 : 0; file.size() < 8 && contents[i] > ' ' && contents[i] < 0x7F; ++i) {
+    file += static_cast<char>(contents[i]);
+  }
+  if (basic) {
+    return "~120BASIC\n~60\n~60CLOAD\"" + file + "\"\n~20{Play}\n{Tape}~30RUN\n";
+  }
+  return "~120" + (file.empty() ? "PROGRAM" : file) + "\n~20{Play}\n";
 }
 
 // ---- what a disk holds ----
@@ -355,6 +379,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "thomson" && tape) {
     const std::string menu = one_of(model, "TO8 TO8D TO9 TO9+") ? "~300C~150" : model.starts_with("TO7") ? "~200{1}~150" : "~200";
     return menu + (thomson_program(data) == Program::Code ? "LOADM\"\",,R\n{Play}" : "RUN\"\n{Play}");
+  }
+  if (core == "kc87" && one_of(ext, "tap kcc kcb sss com tp2 kcm 853")) {
+    return kc87_tape(data, name);
   }
   if (core == "lynx" && tape) {
     const auto command = lynx_command(data);

@@ -186,6 +186,12 @@ constexpr FolderWord kFolders[] = {
     {"super 80", "super80"},
     {"microbee", "microbee"},
     {"galaksija", "galaksija"},
+    {"z9001", "kc87"},
+    {"z 9001", "kc87"},
+    {"kc87", "kc87"},
+    {"kc 87", "kc87"},
+    {"kc85-1", "kc87"},
+    {"kc 85-1", "kc87"},
     {"kc85", "kc85"},
     {"kc 85", "kc85"},
     {"robotron kc", "kc85"},
@@ -314,6 +320,14 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   }
   if (ext == "z80" && starts(d, "\xD3\xD3\xD3", 13)) { // Headersave, the Z 1013's own
     return {"z1013"};
+  }
+  // A Z 9001's program counts its records from 0, a KC 85/2's from 1; BASIC's files do on both.
+  if (starts(d, "KC-TAPE by AF", 1) && d.size() > 16) {
+    return d[16] == 0 ? std::vector<std::string>{"kc87"} : std::vector<std::string>{"kc85", "kc87"};
+  }
+  if (ext == "com") { // a Z 9001's by its header record or an emulator plug-in's; else a PC's or CP/M's program
+    const bool header = starts(d, "COM", 8) && d.size() > 16 && d[16] >= 2 && d[16] <= 4;
+    return starts(d, "\xCD\x20" "B:") || header ? std::vector<std::string>{"kc87"} : std::vector<std::string>{};
   }
   if (starts(d, "RSY")) {
     return {"atarist"};
@@ -509,7 +523,9 @@ const std::vector<ExtensionCores>& extensions() {
       {"c10", {"mc10"}},
       {"ddp", {"adam"}},
       {"col", {"adam", "pv2000"}},
-      {"kcc", {"kc85"}},
+      {"kcc", {"kc85", "kc87"}},
+      {"sss", {"kc85", "kc87"}},
+      {"com", {}},
       {"tp2", {"kc85"}},
       {"853", {"kc85"}},
       {"rpk", {"ti99"}},

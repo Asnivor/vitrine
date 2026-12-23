@@ -138,6 +138,16 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   // a TRS-80 program, and a Windows script of the same extension
   CHECK(first("g/x.cmd", bytes("\x05\x06")) == "trs80");
   CHECK(first("g/x.cmd", bytes("@echo off")).empty());
+  // the two East German families share their tape files; a program's first record tells them apart
+  auto tape = bytes("\xC3KC-TAPE by AF. ", 145);
+  CHECK(first("g/x.tap", tape) == "kc87");
+  tape[16] = 1;
+  CHECK(first("g/x.tap", tape) == "kc85?");
+  CHECK(first("Robotron/KC 87/x.tap", tape) == "kc87");
+  CHECK(first("Robotron KC 85-3/x.kcc", bytes("")) == "kc85");
+  CHECK(first("VEB Robotron Z9001/x.sss", bytes("")) == "kc87");
+  CHECK(first("g/x.com", bytes("\xCD\x20" "B:")) == "kc87");
+  CHECK(first("g/x.com", bytes("\xE9\x10\x01")).empty());
   // a folder may name the model
   const auto coco = recognise("Tandy TRS 80 Color Computer/x.cas", "x.cas", {}, 0);
   CHECK(coco.machines.front().core == "dragon");

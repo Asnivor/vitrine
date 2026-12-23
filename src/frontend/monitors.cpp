@@ -274,6 +274,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     // the A and B series have a black-and-white modulator; the C-64's colour adapter needs a colour television
     return find_bezel(sync.get_string("model") == "c-64" ? "tv" : "bwtv");
   }
+  if (core == "kc87") {
+    return find_bezel(sync.get_bool("colour") ? "tv" : "bwtv"); // on a television, through its modulator or RGB
+  }
   if (core == "z1013") {
     return find_bezel("bwtv"); // sold as a board with a modulator, for a black-and-white TV
   }

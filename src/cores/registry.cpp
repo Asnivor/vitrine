@@ -76,6 +76,7 @@
 #include "cores/x1/x1.h"
 #include "cores/x68000/x68000.h"
 #include "cores/z1013/z1013.h"
+#include "cores/kc87/kc87.h"
 #include "cores/zx80/zx80.h"
 #include "cores/zx81/zx81.h"
 #include "cores/zxspectrum/zx_spectrum.h"
@@ -102,7 +103,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &adam_factory(),       &fm7_factory(),        &tvc_factory(),        &mz2500_factory(),   &kc85_factory(),
       &amiga_factory(),      &pc6001_factory(),     &microtan_factory(),   &osi_factory(),      &hector_factory(),
       &archimedes_factory(), &atarist_factory(),    &x68000_factory(),     &ql_factory(),       &mac_factory(),
-      &apple2gs_factory(),   &z1013_factory(),      &specialist_factory(), &lviv_factory(),     &primo_factory(),
+      &apple2gs_factory(),   &z1013_factory(),      &kc87_factory(),      &specialist_factory(), &lviv_factory(),     &primo_factory(),
       &orion128_factory(),   &pc98_factory(),       &fmtowns_factory(),    &ibmpc_factory(),    &jukebox_factory(),
       &testcore_factory(),
   });

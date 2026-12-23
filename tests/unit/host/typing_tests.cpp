@@ -169,6 +169,12 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("trs80", "a.cas", system).find("SYSTEM\n~20GALAXY\n") != std::string::npos);
   // a Lynx's its name and type
   CHECK(loading("lynx", "a.tap", bytes("\"PENGO\"M..")).find("MLOAD\"PENGO\"") != std::string::npos);
+  // a Z 9001's BASIC, which has no name of its own in an SSS, and a program for the operating system
+  CHECK(loading("kc87", "a.sss", bytes("\x10\x04")).find("CLOAD\"A\"\n") != std::string::npos);
+  auto program = bytes(std::string_view("GO\0\0\0\0\0\0COM", 11));
+  program.resize(256);
+  CHECK(loading("kc87", "a.kcc", program) == "~120GO\n~20{Play}\n");
+  CHECK(loading("kc87", "a.rom", program).empty());
   // the model decides on a Spectrum
   CHECK(loading("zxspectrum", "a.tzx", {}, {{"machine", "ZXSpectrum48"}}).find("J\"\"\n") != std::string::npos);
   CHECK(loading("zxspectrum", "a.tzx", {}, {{"machine", "ZXSpectrum128"}}) == "~160\n{Play}");
