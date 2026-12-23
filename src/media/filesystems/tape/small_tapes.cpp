@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "devices/storage/tape/formats/nascom_cas/nascom_cas.h"
+#include "devices/storage/tape/formats/spc1000_tape/spc1000_tape.h"
 #include "devices/storage/tape/formats/x1_tape/x1_tape.h"
 #include "media/filesystems/tape/tape_list.h"
 
@@ -687,6 +688,26 @@ bool exelvision(View d, TapeFiles& out) {
   return true;
 }
 
+// Samsung SPC-1000: the tape's bits, as text or packed, or one program with the ROM's heading.
+bool spc1000(View d, devices::Spc1000TapeForm form, TapeFiles& out) {
+  if (devices::spc1000_tape_form(d) != form) {
+    return false;
+  }
+  for (auto& found : devices::spc1000_tape_files(devices::spc1000_tape_bits(d))) {
+    File file;
+    file.name = tape_text(View(reinterpret_cast<const std::uint8_t*>(found.name.data()), found.name.size()));
+    file.kind = found.type == devices::Spc1000TapeFile::kBasic ? "BASIC" : at_address("code", found.load, found.start);
+    file.expected = found.size;
+    file.bad_sum = !found.sum_right;
+    file.append(found.data);
+    add(out, std::move(file));
+  }
+  return true;
+}
+bool spc1000_tap(View d, TapeFiles& out) { return spc1000(d, devices::Spc1000TapeForm::Text, out); }
+bool spc1000_cas(View d, TapeFiles& out) { return spc1000(d, devices::Spc1000TapeForm::Packed, out); }
+bool spc1000_spc(View d, TapeFiles& out) { return spc1000(d, devices::Spc1000TapeForm::Program, out); }
+
 struct Reader {
   std::string_view format;
   const char* name;
@@ -710,6 +731,9 @@ constexpr auto kReaders = std::to_array<Reader>({
     {"x1cas", "Sharp X1 tape", x1_cas},
     {"sc3000bit", "SC-3000 tape", sc3000_bits},
     {"exl100k7", "EXL 100 tape", exelvision},
+    {"spc1000tap", "SPC-1000 tape", spc1000_tap},
+    {"spc1000cas", "SPC-1000 tape", spc1000_cas},
+    {"spc", "SPC-1000 program", spc1000_spc},
 });
 
 const Reader* reader_for(std::string_view format) {

@@ -25,22 +25,30 @@ class Z80TapeSkip {
 public:
   // A loop that polls the cassette input: its bytes, from the IN to the jump back, and the T-states and opcode
   // fetches of one pass. A loop that times the wait counts its passes in a register (`counter`, its index in
-  // Cpu::Regs). One that ends in a JP to its own start leaves the address out of `code` and sets `absolute`.
+  // Cpu::Regs). One that ends in a JP to its own start leaves the address out of `code` and sets `absolute`. One that
+  // does something else before it looks at the tape says where in `code` the IN is (`read_at`).
   struct PollLoop {
     std::span<const std::uint8_t> code;
     int cycles;
     int fetches;
     int counter = -1;
     bool absolute = false;
+    int read_at = 0;
   };
 
   // `window` is how long after a wait for an edge the delay loops still belong to the loader, in ticks of the clock.
-  Z80TapeSkip(std::span<const PollLoop> loops, std::int64_t window) : loops_(loops), window_(window) {}
+  // `absolute_delays`: the loader's delays are DEC A and a JP back to it.
+  Z80TapeSkip(std::span<const PollLoop> loops, std::int64_t window, bool absolute_delays = false)
+      : loops_(loops), window_(window), absolute_delays_(absolute_delays) {}
 
-  // The machine's clock, which times the deck: now, and how many of its ticks a T-state is.
+  // The machine's clock, which times the deck: now, and how many of its ticks a T-state is (where the CPU's clock
+  // doesn't divide it, `ticks_per_cycle` for every `cycles`).
   struct Clock {
     std::int64_t now;
     int ticks_per_cycle = 1;
+    int cycles = 1;
+
+    [[nodiscard]] std::int64_t ticks(std::int64_t t_states) const { return t_states * ticks_per_cycle / cycles; }
   };
 
   // At the start of each instruction at `pc`, with the tape playing. `peek` reads memory without side effects.
@@ -51,9 +59,14 @@ public:
     previous_ = pc;
     looking_ = false;
     for (const PollLoop& loop : loops_) {
+      if (loop.read_at != 0 && loop.code[static_cast<std::size_t>(loop.read_at)] == opcode &&
+          matches(loop, static_cast<std::uint16_t>(pc - loop.read_at), peek)) {
+        looking_ = true;
+        return;
+      }
       if (loop.code[0] == opcode && matches(loop, pc, peek)) {
         loading_until_ = clock.now + window_;
-        looking_ = true;
+        looking_ = loop.read_at == 0;
         // Only a loop that has just come round is waiting: the first look may already end it. An edge it has not seen
         // yet, because it came after the last look, ends the wait by itself.
         const std::size_t jump = loop.code.size() - (loop.absolute ? 1 : 2);
@@ -73,6 +86,11 @@ public:
     }
     if (opcode == kDecrementA && peek(add(pc, 1)) == kJumpNotZero && peek(add(pc, 2)) == kBackThree) {
       run_down(cpu, deck, clock, cpu.Regs[Cpu::A], kDelayACycles, 2);
+      return;
+    }
+    if (absolute_delays_ && opcode == kDecrementA && peek(add(pc, 1)) == kJumpAbsoluteNotZero &&
+        (peek(add(pc, 2)) | (peek(add(pc, 3)) << 8)) == pc) {
+      run_down(cpu, deck, clock, cpu.Regs[Cpu::A], kDelayAbsoluteCycles, 2);
       return;
     }
     if (opcode == kDjnz && peek(add(pc, 1)) == kBackTwo) {
@@ -98,9 +116,11 @@ private:
   static constexpr std::uint8_t kDecrementA = 0x3D;
   static constexpr std::uint8_t kJumpNotZero = 0x20;
   static constexpr std::uint8_t kBackThree = 0xFD;
+  static constexpr std::uint8_t kJumpAbsoluteNotZero = 0xC2;
   static constexpr std::uint8_t kDjnz = 0x10;
   static constexpr std::uint8_t kBackTwo = 0xFE;
   static constexpr int kDelayACycles = 16; // DEC A; JR NZ,$-1
+  static constexpr int kDelayAbsoluteCycles = 14; // DEC A; JP NZ,$-1
   static constexpr int kDelayBCycles = 13; // DJNZ $
 
   static std::uint16_t add(std::uint16_t address, std::size_t offset) {
@@ -109,7 +129,7 @@ private:
 
   template <class Peek>
   static bool matches(const PollLoop& loop, std::uint16_t pc, const Peek& peek) {
-    for (std::size_t index = 1; index < loop.code.size(); ++index) {
+    for (std::size_t index = 0; index < loop.code.size(); ++index) {
       if (peek(add(pc, index)) != loop.code[index]) {
         return false;
       }
@@ -121,7 +141,10 @@ private:
   // Whole passes that end before the next edge arrives.
   static std::int64_t passes_before_edge(devices::TapeDeck& deck, Clock clock, int cycles) {
     const std::int64_t edge = deck.cycles_to_next_edge(clock.now);
-    return edge > 0 ? (edge - 1) / (cycles * clock.ticks_per_cycle) : 0;
+    if (edge <= 0) {
+      return 0;
+    }
+    return (edge - 1) * clock.cycles / (static_cast<std::int64_t>(cycles) * clock.ticks_per_cycle);
   }
 
   template <class Cpu, class Register>
@@ -139,13 +162,14 @@ private:
     if (passes <= 0) {
       return;
     }
-    deck.advance(clock.now, passes * cycles * clock.ticks_per_cycle);
+    deck.advance(clock.now, clock.ticks(passes * cycles));
     auto& refresh = cpu.Regs[Cpu::R];
     refresh = static_cast<std::uint8_t>((refresh & 0x80) | ((refresh + passes * fetches) & 0x7F));
   }
 
   std::span<const PollLoop> loops_;
   std::int64_t window_;
+  bool absolute_delays_;
   std::int64_t loading_until_ = 0;
   bool looking_ = false;       // the instruction is a loop's look at the tape
   std::uint16_t previous_ = 0; // the instruction before it

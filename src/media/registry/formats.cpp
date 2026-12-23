@@ -54,6 +54,7 @@
 #include "devices/storage/snapshot/zx_spectrum/zx_snapshot.h"
 #include "devices/storage/tape/formats/oric_tap/oric_tap.h"
 #include "devices/storage/tape/formats/sorcerer_tape/sorcerer_tape.h"
+#include "devices/storage/tape/formats/spc1000_tape/spc1000_tape.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "devices/storage/tape/formats/wavpack/wavpack_format.h"
 
@@ -589,6 +590,13 @@ const auto kFormats = std::to_array<Format>({
              return d.size() == size && is_small_tape("sc3000bit", d) ? kContents : kNo; }, "it is the tape's bits as text"},
     Format{"exl100k7", "K7 (EXL 100)", Kind::Tape, "k7", "exl100", [](Data d, std::uint64_t size) {
              return d.size() == size && is_small_tape("exl100k7", d) ? kSize : kNo; }, "it starts with the tape's leader"},
+    Format{"spc1000tap", "TAP (SPC-1000)", Kind::Tape, "tap", "spc1000", [](Data d, std::uint64_t) {
+             return devices::spc1000_tape_form(d) == devices::Spc1000TapeForm::Text ? kContents : kNo; }, "it is the tape's bits as text"},
+    Format{"spc1000cas", "CAS (SPC-1000)", Kind::Tape, "cas", "spc1000", [](Data d, std::uint64_t) {
+             return devices::spc1000_tape_form(d) == devices::Spc1000TapeForm::Packed ? kSignature : kNo; }, kHeader},
+    Format{"spc", "SPC (SPC-1000)", Kind::Tape, "spc", "spc1000", [](Data d, std::uint64_t size) {
+             return d.size() == size && devices::spc1000_tape_form(d) == devices::Spc1000TapeForm::Program ? kSize : kNo; },
+           "it has the machine's heading and its length"},
     // ---- cartridges
     Format{"crt", "CRT cartridge (Commodore)", Kind::Cartridge, "crt", "c64 c128 vic20 c16", probe<crt>, kHeader},
     Format{"car", "CAR cartridge (Atari 8-bit)", Kind::Cartridge, "car", "atari800", probe<devices::is_car>, kHeader},

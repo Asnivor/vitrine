@@ -126,7 +126,7 @@ constexpr KeySize kKeySizes[] = {
     {"amiga", 36.0f, 4.0f},      {"microtan", 40.0f, 4.0f},    {"osi", 44.0f, 4.0f},        {"hector", 44.0f, 4.0f},
     {"z1013-membrane", 48.0f, 4.0f}, {"z1013-keys", 42.0f, 4.0f},
     {"specialist", 44.0f, 4.0f},     {"lviv", 42.0f, 4.0f},
-    {"primo-a", 44.0f, 4.0f},        {"primo-b", 44.0f, 4.0f},
+    {"primo-a", 44.0f, 4.0f},        {"primo-b", 44.0f, 4.0f},     {"spc1000", 44.0f, 4.0f},
     {"orion", 44.0f, 4.0f},          {"ms7007", 42.0f, 4.0f}};
 
 KeySize key_size(std::string_view shape) {

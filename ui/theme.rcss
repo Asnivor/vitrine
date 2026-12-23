@@ -2887,6 +2887,25 @@ body .dropdown-sheet {
 .osk.primo-b .osk-key.modifier .osk-label, .osk.primo-b .osk-key.shift .osk-label,
 .osk.primo-b .osk-key.down .osk-label { color: #ffffff; }
 
+/* The Samsung SPC-1000 (cores/spc1000/keyboard.cpp): cream keys, grey ones round them, a red IPL key. */
+.osk.spc1000 { background-color: #3a3835f2; border-color: #d8d3c4; }
+.osk.spc1000 .osk-row { height: 48dp; }
+.osk.spc1000 .osk-key {
+  height: 44dp; border-radius: 4dp; color: #1b1b1b;
+  background-color: #ece7d9; border: 1dp #f8f4e8; border-bottom-color: #a7a292; border-right-color: #a7a292;
+}
+.osk.spc1000 .osk-key:hover { background-color: #f8f4e8; }
+.osk.spc1000 .osk-key.modifier { background-color: #8a8780; color: #f6f3ea; border-color: #9f9c94; border-bottom-color: #5d5b55; border-right-color: #5d5b55; }
+.osk.spc1000 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.spc1000 .lg-main1 { left: 0; right: 0; bottom: 5dp; font-size: 16dp; font-weight: 700; text-align: center; }
+.osk.spc1000 .lg-main1.word { top: 0; bottom: 0; padding-top: 16dp; font-size: 9dp; }
+.osk.spc1000 .lg-top1 { left: 0; right: 0; top: 4dp; font-size: 12dp; text-align: center; }
+.osk.spc1000 .osk-label { color: #1b1b1b; font-size: 15dp; line-height: 14dp; }
+.osk.spc1000 .osk-key.modifier .osk-label, .osk.spc1000 .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; color: #f6f3ea; }
+.osk.spc1000 .osk-key.down .osk-label { color: #ffffff; }
+
+.osk.spc1000 .osk-key.accent { background-color: #b8402f; border-color: #d3604f; }
+
 /* The Casio PV-2000 (cores/pv2000/keyboard.cpp): a light cream/white case with dark charcoal keys; the modifiers
    (COLOR, FUNC, SHIFT, KANA) in the machine's orange-brown, the shifted symbols small above or beside the main
    legend. */
