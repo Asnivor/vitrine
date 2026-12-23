@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Vitrine contributors
 
 // The Hitachi Basic Master Jr (MB-6885, 1982), the last of the line that began in 1978 with Japan's first home
-// computer: an HD46800 at 0.75 MHz, a screen of 32x24 characters or 256x192 dots, a five-bit converter for sound and, in ROM, a
-// BASIC and a machine code monitor. RAM lies under the ROMs, and a program can switch to it.
+// computer: an HD46800 at 0.75 MHz, a screen of 32x24 characters or 256x192 dots, a five-bit converter for sound and,
+// in ROM, a BASIC and a machine code monitor. RAM lies under the ROMs, and a program can switch to it.
 //
 //   0000  RAM; the screen's characters at 0100 and its dots wherever EFE0 says
 //   B000  BASIC
