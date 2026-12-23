@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "emu/core_factory.h"
+#include "emu/core.h"
 
 namespace vitrine::cores {
 

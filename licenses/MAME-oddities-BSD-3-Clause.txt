@@ -1,8 +1,10 @@
-MAME files for the DAI, the Aamber Pegasus, the Applix 1616, the Transam Triton and the Powertran Cortex:
+MAME files for the DAI, the Aamber Pegasus, the Applix 1616, the Transam Triton, the Powertran Cortex and
+the Polycorp Poly:
   src/mame/dai/dai.cpp, dai_m.cpp, dai_v.cpp, dai_snd.cpp (Krzysztof Strzecha, Nathan Woods)
   src/devices/machine/tms5501.cpp (Curt Coder)
-  src/mame/skeleton/cortex.cpp, src/mame/applix/applix.cpp, and the Pegasus driver pegasus.cpp (Robbbert)
+  src/mame/skeleton/cortex.cpp, src/mame/applix/applix.cpp, and src/mame/tab.nz/pegasus.cpp (Robbbert)
   src/mame/transam/triton.cpp (Nigel Barnes)
+  src/mame/skeleton/poly.cpp, poly_m.cpp (Robbbert, Nigel Barnes)
   src/devices/machine/kr2376.cpp (Roberto Lavarone)
   src/devices/video/ef9364.cpp (Jean-Francois DEL NERO)
 licence: BSD-3-Clause

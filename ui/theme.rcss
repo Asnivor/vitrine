@@ -2852,6 +2852,25 @@ body .dropdown-sheet {
 .osk.lviv .osk-key.modifier .osk-label, .osk.lviv .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
 .osk.lviv .osk-key.down .osk-label { color: #ffffff; }
 
+/* The Polycorp Poly's: brown and cream keys in a moulded cream case */
+.osk.poly1 { background-color: #d8cdb4; border-color: #94886c; }
+.osk.poly1 .osk-row { height: 46dp; }
+.osk.poly1 .osk-key {
+  height: 42dp; border-radius: 3dp; color: #f4ecdc;
+  background-color: #5a4636; border: 1dp #755d49; border-bottom-color: #2f241b; border-right-color: #2f241b;
+}
+.osk.poly1 .osk-key:hover { background-color: #755d49; }
+.osk.poly1 .osk-key.modifier { background-color: #c9b893; color: #33291f; }
+.osk.poly1 .osk-key.accent { background-color: #c4622d; color: #ffffff; }
+.osk.poly1 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.poly1 .lg-main1 { left: 5dp; bottom: 3dp; font-size: 14dp; font-weight: 700; }
+.osk.poly1 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
+.osk.poly1 .lg-top1 { left: 5dp; top: 3dp; font-size: 10dp; }
+.osk.poly1 .osk-label { color: #f4ecdc; font-size: 13dp; line-height: 15dp; }
+.osk.poly1 .osk-key.modifier .osk-label, .osk.poly1 .osk-key.shift .osk-label { color: #33291f; font-size: 9dp; line-height: 11dp; }
+.osk.poly1 .osk-key.accent .osk-label { color: #ffffff; }
+.osk.poly1 .osk-key.down .osk-label { color: #ffffff; }
+
 /* The Powertran Cortex's: black and grey keys on a cream case */
 .osk.cortex { background-color: #d9d3c3; border-color: #8f897a; }
 .osk.cortex .osk-row { height: 46dp; }

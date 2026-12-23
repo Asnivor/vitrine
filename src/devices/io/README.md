@@ -30,6 +30,8 @@ Shared input, output and bus-controller devices.
 | `kr2376/` | `Kr2376`: the SMC KR2376-12 keyboard encoder (the Transam Triton) | MAME `kr2376.cpp` (BSD-3); see its README |
 | `tms9902/` | TI TMS9902 UART and timer on the TMS9900's serial I/O bus (the Powertran Cortex) |
 | `tms9911/` | TI TMS9911 DMA controller (the Powertran Cortex) |
+| `mc6840/` | Motorola MC6840 programmable timer (the Polycorp Poly and Proteus) |
+| `mc6854/` | Motorola MC6854 data-link controller: HDLC frames, and its loop mode (the Poly's network) |
 | `tms5501/` | TI TMS5501 multifunction I/O controller: serial port, timers and interrupts |
 | `tube/` | Acorn Tube ULA |
 | `upd4990a/` | NEC uPD4990A serial calendar |

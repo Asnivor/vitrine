@@ -23,6 +23,7 @@
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/dti/dti.h"
 #include "devices/storage/floppy/formats/cortex_dsk/cortex_dsk.h"
+#include "devices/storage/floppy/formats/flex_dsk/flex_dsk.h"
 #include "devices/storage/floppy/formats/jvc_vdk/jvc_vdk.h"
 #include "devices/storage/floppy/formats/larken/larken.h"
 #include "devices/storage/floppy/formats/nib/nib.h"
@@ -363,6 +364,8 @@ const auto kFormats = std::to_array<Format>({
            probe<devices::is_kryoflux_stream, kContents>, kHeader},
     Format{"cortexdisk", "DSK (Powertran Cortex)", Kind::Disk, "dsk", "cortex",
            whole<devices::has_cortex_trailer, kSignature>, "it ends as the machine's images do"},
+    Format{"flexdisk", "DSK (FLEX, Polycorp Poly)", Kind::Disk, "dsk", "poly1", whole<devices::is_flex_disk, kContents>,
+           "its size is the one it says"},
     Format{"applixdisk", "sectors (Applix 1616)", Kind::Disk, "raw", "applix", nullptr, ""},
     Format{"microbeedisk", "sectors (Microbee)", Kind::Disk, "ss80 ds40 ds80", "microbee", nullptr, ""},
     Format{"hectordisk", "sectors (Hector)", Kind::Disk, "he2 he7 he8 hmd", "hector", nullptr, ""},

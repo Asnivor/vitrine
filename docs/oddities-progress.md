@@ -13,4 +13,7 @@ DAI, Aamber Pegasus, Applix 1616, Transam Triton, Powertran Cortex, Poly-1, in t
 - Cortex: `src/cores/cortex/`, TMS9902, TMS9909, TMS9911, TMS9995 (from cl/smallmix, with the Tutor's debugger header, both
   unchanged). The ROM's source, CDOS and MDEX disks and TI's data manuals came from powertrancortex.com. Written, not yet
   built. To check: the images' side order. Later: the V9938 board for CDOS80 and MDEX80.
+- Poly: `src/cores/poly1/` with its server, the Proteus; MC6840, MC6854, FLEX disks. Written, not yet built. Manuals, ROM
+  listings and disks from the Poly Preservation Project (GitHub: andrewtrotman). To check: whether the network loads
+  POLYSYS, which model goes with which disk. Later: the Proteus's Z80, for CP/M.
 - Software: `tests/data/local/oddities/software/`; firmware in `tests/data/local/firmware/<core>/`.

@@ -5,6 +5,7 @@
 #include "cores/cortex/cortex.h"
 #include "cores/dai/dai.h"
 #include "cores/pegasus/pegasus.h"
+#include "cores/poly1/poly1.h"
 #include "cores/registry.h"
 
 #include "cores/adam/adam.h"
@@ -108,7 +109,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &amiga_factory(),      &pc6001_factory(),     &microtan_factory(),   &osi_factory(),      &hector_factory(),
       &archimedes_factory(), &atarist_factory(),    &x68000_factory(),     &ql_factory(),       &mac_factory(),
       &apple2gs_factory(),   &z1013_factory(),      &specialist_factory(), &lviv_factory(),     &primo_factory(),
-      &orion128_factory(),   &pc98_factory(),       &fmtowns_factory(),    &ibmpc_factory(),    &dai_factory(), &pegasus_factory(), &applix_factory(), &triton_factory(), &cortex_factory(), &jukebox_factory(),
+      &orion128_factory(),   &pc98_factory(),       &fmtowns_factory(),    &ibmpc_factory(),    &dai_factory(), &pegasus_factory(), &applix_factory(), &triton_factory(), &cortex_factory(), &poly1_factory(), &jukebox_factory(),
       &testcore_factory(),
   });
   return kCores;

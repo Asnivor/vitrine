@@ -90,6 +90,10 @@ add_library(vitrine_devices STATIC
   io/tms9902/tms9902.h
   io/tms9911/tms9911.cpp
   io/tms9911/tms9911.h
+  io/mc6840/mc6840.cpp
+  io/mc6840/mc6840.h
+  io/mc6854/mc6854.cpp
+  io/mc6854/mc6854.h
   io/tms5501/tms5501.h
   io/i8253/i8253.cpp
   io/i8253/i8253.h
@@ -431,6 +435,8 @@ target_sources(vitrine_devices PRIVATE
   logic/mc6883/mc6883.h
   storage/floppy/formats/cortex_dsk/cortex_dsk.cpp
   storage/floppy/formats/cortex_dsk/cortex_dsk.h
+  storage/floppy/formats/flex_dsk/flex_dsk.cpp
+  storage/floppy/formats/flex_dsk/flex_dsk.h
   storage/floppy/formats/jvc_vdk/jvc_vdk.cpp
   storage/floppy/formats/jvc_vdk/jvc_vdk.h
   storage/tape/formats/cas/cas_format.cpp
