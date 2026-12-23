@@ -10,4 +10,7 @@ DAI, Aamber Pegasus, Applix 1616, Transam Triton, Powertran Cortex, Poly-1, in t
 - Applix: `src/cores/applix/`. Written, not yet built. To check: the tape's polarity by a round trip.
 - Triton: `src/cores/triton/`, SF.F96364, KR2376. Written, not yet built. No tapes of software were found, only ROMs.
   To check: whether the 4.1 and 5.1 monitors want capitals typed with the shift.
+- Cortex: `src/cores/cortex/`, TMS9902, TMS9909, TMS9911, TMS9995 (from cl/smallmix, with the Tutor's debugger header, both
+  unchanged). The ROM's source, CDOS and MDEX disks and TI's data manuals came from powertrancortex.com. Written, not yet
+  built. To check: the images' side order. Later: the V9938 board for CDOS80 and MDEX80.
 - Software: `tests/data/local/oddities/software/`; firmware in `tests/data/local/firmware/<core>/`.

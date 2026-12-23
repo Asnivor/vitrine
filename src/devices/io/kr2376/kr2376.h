@@ -12,13 +12,17 @@
 
 namespace vitrine::devices {
 
-// The SMC KR2376-12 keyboard encoder: 88 keys on eight lines of eleven contacts, and the ASCII code of the last one
+// The SMC KR2376 (General Instrument's AY-5-2376) keyboard encoder, the standard one or the -12: 88 keys on eight lines of eleven contacts, and the ASCII code of the last one
 // pressed, with a strobe that is high while it is held. A second key takes over from the first, after a gap in the
 // strobe.
 class Kr2376 {
 public:
+  enum class Variant : std::uint8_t { Standard, Twelve };
+
   static constexpr int kLines = 8;
   static constexpr int kContacts = 11;
+
+  explicit Kr2376(Variant variant) : variant_(variant) {}
 
   void reset();
   // The contacts closed on each line, sampled at `now` in any clock; `gap` is how long the strobe is low before a new
@@ -33,6 +37,7 @@ public:
 private:
   static constexpr int kNone = -1;
 
+  Variant variant_;
   std::array<std::uint32_t, kLines> held_{};
   int key_ = kNone;
   std::uint8_t code_ = 0;

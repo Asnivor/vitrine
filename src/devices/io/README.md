@@ -28,6 +28,8 @@ Shared input, output and bus-controller devices.
 | `msm58321/` | OKI MSM58321 real-time clock |
 | `ppi8255/` | Intel 8255 programmable peripheral interface |
 | `kr2376/` | `Kr2376`: the SMC KR2376-12 keyboard encoder (the Transam Triton) | MAME `kr2376.cpp` (BSD-3); see its README |
+| `tms9902/` | TI TMS9902 UART and timer on the TMS9900's serial I/O bus (the Powertran Cortex) |
+| `tms9911/` | TI TMS9911 DMA controller (the Powertran Cortex) |
 | `tms5501/` | TI TMS5501 multifunction I/O controller: serial port, timers and interrupts |
 | `tube/` | Acorn Tube ULA |
 | `upd4990a/` | NEC uPD4990A serial calendar |

@@ -41,6 +41,8 @@ add_library(vitrine_devices STATIC
   cpu/tms9900/tms9900.cpp
   cpu/tms9900/tms9900.h
   cpu/tms9900/execute.inl
+  cpu/tms9900/tms9995.cpp
+  cpu/tms9900/tms9995.h
   cpu/z80/z80.h
   cpu/z80/z80_disassembler.cpp
   cpu/z80/z80_disassembler.h
@@ -84,6 +86,10 @@ add_library(vitrine_devices STATIC
   io/kr2376/kr2376.h
   video/sff96364/sff96364.cpp
   video/sff96364/sff96364.h
+  io/tms9902/tms9902.cpp
+  io/tms9902/tms9902.h
+  io/tms9911/tms9911.cpp
+  io/tms9911/tms9911.h
   io/tms5501/tms5501.h
   io/i8253/i8253.cpp
   io/i8253/i8253.h
@@ -274,6 +280,8 @@ add_library(vitrine_devices STATIC
   storage/floppy/controllers/wd1793/wd1793.h
   storage/floppy/controllers/i8271/i8271.cpp
   storage/floppy/controllers/i8271/i8271.h
+  storage/floppy/controllers/tms9909/tms9909.cpp
+  storage/floppy/controllers/tms9909/tms9909.h
   storage/floppy/controllers/wd1772/wd1772.cpp
   storage/floppy/controllers/wd1772/wd1772.h
   storage/floppy/drives/floppy_drive.cpp
@@ -421,6 +429,8 @@ target_sources(vitrine_devices PRIVATE
   io/mos6551/mos6551.h
   logic/mc6883/mc6883.cpp
   logic/mc6883/mc6883.h
+  storage/floppy/formats/cortex_dsk/cortex_dsk.cpp
+  storage/floppy/formats/cortex_dsk/cortex_dsk.h
   storage/floppy/formats/jvc_vdk/jvc_vdk.cpp
   storage/floppy/formats/jvc_vdk/jvc_vdk.h
   storage/tape/formats/cas/cas_format.cpp

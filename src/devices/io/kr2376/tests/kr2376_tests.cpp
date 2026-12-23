@@ -12,7 +12,7 @@ using vitrine::devices::Kr2376;
 
 TEST_CASE("KR2376: the last key's code, and a strobe that falls between keys", "[kr2376]") {
   constexpr std::int64_t kGap = 100;
-  Kr2376 encoder;
+  Kr2376 encoder{Kr2376::Variant::Twelve};
   std::array<std::uint32_t, Kr2376::kLines> lines{};
   encoder.scan(lines, false, false, 0, kGap);
   CHECK_FALSE(encoder.strobe(1000));

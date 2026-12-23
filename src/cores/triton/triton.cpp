@@ -569,7 +569,7 @@ private:
   Link link_;
   Cpu cpu_;
   MatrixKeyboard keyboard_;
-  devices::Kr2376 encoder_;
+  devices::Kr2376 encoder_{devices::Kr2376::Variant::Twelve};
   Cassette cassette_;
   triton::TapePort tape_port_;
   devices::SerialPrinter printer_;

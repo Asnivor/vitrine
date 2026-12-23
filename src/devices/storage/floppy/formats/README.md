@@ -15,6 +15,7 @@ This folder groups the disk-image format implementations and dispatch code.
 - [`hxc_stream/`](hxc_stream/): HXC stream decoder.
 - [`imd/`](imd/README.md): ImageDisk IMD images.
 - [`ipf/`](ipf/): SPS IPF container.
+- [`cortex_dsk/`](cortex_dsk/README.md): the Powertran Cortex's sector images.
 - [`jvc_vdk/`](jvc_vdk/README.md): JVC and VDK sector formats.
 - [`kryoflux/`](kryoflux/): KryoFlux stream decoder.
 - [`larken/`](larken/README.md): the ZX81's Larken LDOS disks.

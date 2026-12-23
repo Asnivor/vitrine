@@ -188,6 +188,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/orion128/tests/orion128_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/specialist/tests/specialist_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/lviv/tests/lviv_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/cortex/tests/cortex_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/triton/tests/triton_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/applix/tests/applix_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pegasus/tests/pegasus_tests.cpp
@@ -227,6 +228,11 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/storage/tape/formats/sorcerer_tape/tests/sorcerer_tape_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/tape/formats/dai_tape/tests/dai_tape_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/tms5501/tests/tms5501_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/cpu/tms9900/tests/tms9995_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/io/tms9902/tests/tms9902_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/io/tms9911/tests/tms9911_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/controllers/tms9909/tests/tms9909_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/tests/cortex_dsk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/kr2376/tests/kr2376_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/video/sff96364/tests/sff96364_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/quickdisk/tests/quickdisk_tests.cpp
