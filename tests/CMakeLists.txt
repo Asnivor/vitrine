@@ -25,6 +25,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/frontend/emulation_thread.cpp
   ${PROJECT_SOURCE_DIR}/src/frontend/viewer_frame.cpp
   unit/frontend/fit_tests.cpp
+  unit/frontend/host_name_tests.cpp
   unit/frontend/key_presser_tests.cpp
   unit/emu/controller_tests.cpp
   unit/emu/settings_tests.cpp
@@ -319,7 +320,8 @@ add_library(vitrine_m68000_sst_tests OBJECT ${PROJECT_SOURCE_DIR}/src/devices/cp
 target_link_libraries(vitrine_m68000_sst_tests PRIVATE vitrine_moira_sst Catch2::Catch2)
 target_compile_definitions(vitrine_m68000_sst_tests PRIVATE VITRINE_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 target_link_libraries(vitrine_tests PRIVATE vitrine_m68000_sst_tests $<LINK_ONLY:vitrine_moira_sst>)
-target_link_libraries(vitrine_tests PRIVATE miniz::miniz WavPack::WavPack vitrine::devices vitrine::media vitrine::automation vitrine::cores vitrine::jukebox nlohmann_json::nlohmann_json Catch2::Catch2WithMain)
+find_package(SDL3 CONFIG REQUIRED)  # the names of the keys (unit/frontend/host_name_tests.cpp)
+target_link_libraries(vitrine_tests PRIVATE SDL3::SDL3 miniz::miniz WavPack::WavPack vitrine::devices vitrine::media vitrine::automation vitrine::cores vitrine::jukebox nlohmann_json::nlohmann_json Catch2::Catch2WithMain)
 vitrine_target_defaults(vitrine_tests)
 
 catch_discover_tests(vitrine_tests)
