@@ -916,7 +916,7 @@ public:
     return bindings;
   }
 
-  std::unique_ptr<Core> create(const CoreCreateParams& params) const override {
+  std::unique_ptr<emu::Core> create(const CoreCreateParams& params) const override {
     return std::make_unique<Machine>(params);
   }
 };
