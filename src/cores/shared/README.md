@@ -13,6 +13,8 @@ their own copies of the same code.
 | `z80_tape_skip.h` | Loader acceleration: whole passes of a loader's waiting loop taken out of the tape |
 | `matrix_keyboard.h` | A keyboard from one table: buttons, matrix, on-screen keyboard and default bindings |
 | `z80_debug.h` | Registers, disassembly, tracing and execution hooks over a machine's Z80 |
+| `i8086_unit.h` | An 8086 or 8088 and the debug services over it; the board gives memory, ports and interrupts, and may take the bus |
+| `pc_drives.h` | Drives for PC disk images, and hard disk images, with their slots and status |
 | `i8080_debug.h` | The same over a machine's 8080 |
 | `i8080_tape_skip.h` | Loader acceleration on the 8080, for any loader: a loop whose tape reads find nothing changed |
 | `machine_base.h` | What every core has: Reset and Power, frame and lag counters, sound, domains, services |

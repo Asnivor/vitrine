@@ -199,6 +199,7 @@ constexpr FolderWord kFolders[] = {
     {"orion-128", "orion128"},
     {"orion 128", "orion128"},
     {"specialist", "specialist"},
+    {"apricot", "apricot"},
     {"radio-86rk", "radio86rk"},
     {"radio 86rk", "radio86rk"},
     // MAME's names for its software lists
@@ -323,6 +324,10 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   }
   if (starts(d, "AT8X") || starts(d, "CART") || starts(d, "FUJI")) {
     return {"atari800"};
+  }
+  // Machines that run MS-DOS without being a PC, by what is in their disks' first sector.
+  if (starts(d, "ACT Apricot disk image")) {
+    return {"apricot"};
   }
   // A PC's boot sector: a jump, and what DOS says of the disk where it says it. An MSX's has the same layout, but its
   // jump goes to itself.
@@ -630,6 +635,13 @@ bool may_be_game(std::string_view name) {
   return std::ranges::any_of(extensions(), [&](const auto& e) { return e.extension == ext; });
 }
 
+namespace {
+
+// Machines that run MS-DOS without being a PC. Nothing on many of their disks says so, but the folder may.
+bool runs_dos_alone(std::string_view core) { return core == "apricot"; }
+
+} // namespace
+
 Recognised recognise(const std::filesystem::path& path, std::string_view name, std::span<const std::uint8_t> start,
                      std::uint64_t size) {
   Recognised result;
@@ -645,7 +657,8 @@ Recognised recognise(const std::filesystem::path& path, std::string_view name, s
   }
   // One machine's own format. Not so sure: a cartridge's "AB", two bytes that another machine's may begin with too; a
   // C64's TAP, which some programs also wrote for a VIC-20's tape; and a DSK's sectors.
-  const bool certain = cores.size() == 1 && ext != "rom" && ext != "tap" && ext != "dsk";
+  const bool certain = cores.size() == 1 && ext != "rom" && ext != "tap" && ext != "dsk" &&
+                       !(runs_dos_alone(folder.core) && cores.front() == "ibmpc");
   const bool by_contents = !cores.empty();
   if (!by_contents) {
     cores = entry->cores;

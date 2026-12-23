@@ -259,6 +259,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "atom") {
     return find_bezel("bwtv"); // sold for a black-and-white TV
   }
+  if (core == "apricot") {
+    return find_bezel("ibm5151"); // its own monitor was a green one too
+  }
   if (core == "specialist") {
     // built for a black-and-white TV; the colour boards and the MX need a colour one
     const bool colour = sync.get_string("model") == "specialist-mx" || sync.get_string("colour") != "none";

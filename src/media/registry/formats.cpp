@@ -16,6 +16,7 @@
 #include "devices/storage/cartridge/ibm_pcjr/jr_cartridge.h"
 #include "devices/storage/cartridge/ti99_rpk/rpk.h"
 #include "devices/storage/cartridge/timex_dck/dck.h"
+#include "devices/storage/floppy/formats/apridisk/apridisk.h"
 #include "devices/storage/floppy/formats/cgd/cgd.h"
 #include "devices/storage/harddisk/chd/chd_disk.h"
 #include "devices/storage/floppy/formats/d81/d81.h"
@@ -269,6 +270,7 @@ const auto kFormats = std::to_array<Format>({
            "its header and its table of tracks agree"},
     Format{"pc98fdi", "FDI (Anex86)", Kind::Disk, "fdi", "pc98", [](Data d, std::uint64_t size) {
              return devices::is_pc98_fdi(d, size) ? kSignature : kNo; }, "its header and its length agree"},
+    Format{"apridisk", "Apridisk (ACT Apricot)", Kind::Disk, "dsk", "apricot", probe<devices::is_apridisk>, kHeader},
     Format{"nfd", "NFD (T98-Next)", Kind::Disk, "nfd", "pc98", probe<devices::is_nfd>, kHeader},
     Format{"scl", "SCL (TR-DOS files)", Kind::Disk, "scl", "zxspectrum", probe<devices::is_scl>, kHeader},
     Format{"g64", "G64", Kind::Disk, "g64", "c64 c128 vic20 c16", probe<devices::is_g64>, kHeader},

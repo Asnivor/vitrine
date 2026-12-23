@@ -324,6 +324,8 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/p64/p64.h
   storage/floppy/formats/atari8/disk_image.cpp
   storage/floppy/formats/atari8/disk_image.h
+  storage/floppy/formats/apridisk/apridisk.cpp
+  storage/floppy/formats/apridisk/apridisk.h
   storage/floppy/formats/imd/imd.cpp
   storage/floppy/formats/imd/imd.h
   storage/floppy/formats/td0/td0_format.cpp
@@ -575,6 +577,7 @@ target_sources(vitrine_devices PRIVATE
   cpu/i8086/i8086.h
   cpu/i8086/i8086_bus.inl
   cpu/i8086/i8086_execute.inl
+  cpu/i8089/i8089.h
   cpu/v30/v30.h
   cpu/v30/v30_8080.inl
   cpu/v30/v30_bus.inl
@@ -728,6 +731,8 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/i80386/tests/test386_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/i8086/tests/i8086_sst_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/i8086/tests/i8086_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/i8089/tests/i8089_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/apridisk/tests/apridisk_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/v30/tests/v30_sst_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/v30/tests/v30_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8042/tests/i8042_tests.cpp

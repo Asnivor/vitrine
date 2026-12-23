@@ -3,6 +3,7 @@
 
 #include "devices/storage/floppy/formats/pc/pc_formats.h"
 
+#include "devices/storage/floppy/formats/apridisk/apridisk.h"
 #include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/floppy/formats/imd/imd.h"
 #include "devices/storage/floppy/media/fm_format.h"
@@ -35,6 +36,7 @@ constexpr DiskGeometry kGeometries[] = {
     {80, 2, 18, 512, 1, 108},                          // 1.44M
     {80, 2, 20, 512, 1, 40},  {80, 2, 21, 512, 1, 12}, // 1.68M, Microsoft's
     {82, 2, 21, 512, 1, 12},  {80, 2, 36, 512, 1, 83}, // 2.88M
+    {70, 1, 9, 512, 1, 80},                            // 315K: ACT's Apricot, on 3.5-inch disks of one side
 };
 
 int word(std::span<const std::uint8_t> data, std::size_t at) { return data[at] | data[at + 1] << 8; }
@@ -215,6 +217,10 @@ PcDisk load_pc_disk(std::span<const std::uint8_t> image) {
   }
   if (is_hxc_mfm(image)) {
     return {flux_from_hxc_mfm(image), std::nullopt, "mfm"};
+  }
+  if (is_apridisk(image)) {
+    const ApridiskImage apricot = parse_apridisk(image);
+    return {flux_from_pc_sectors(apricot.sectors, apricot.geometry), apricot.geometry, "img"};
   }
   if (is_td0(image)) {
     return {with_whole_turns(load_disk_image(image)), std::nullopt, {}};

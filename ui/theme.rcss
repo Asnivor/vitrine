@@ -2813,6 +2813,26 @@ body .dropdown-sheet {
 .osk.orion .osk-key.modifier .osk-label, .osk.orion .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
 .osk.orion .osk-key.down .osk-label { color: #ffffff; }
 
+/* The Apricot's (cores/apricot/keyboard.cpp): cream keys and grey ones, and the six under its display. */
+.osk.apricot { background-color: #8e8778f2; border-color: #d9d2c1; }
+.osk.apricot .osk-row { height: 38dp; }
+.osk.apricot .osk-key {
+  height: 34dp; border-radius: 3dp; color: #1f1e1b;
+  background-color: #ece6d6; border: 1dp #fbf7ec; border-bottom-color: #a29b8a; border-right-color: #a29b8a;
+}
+.osk.apricot .osk-key:hover { background-color: #fbf7ec; }
+.osk.apricot .osk-key.modifier { background-color: #b3ada0; }
+.osk.apricot .osk-key.shift { background-color: #b3ada0; }
+.osk.apricot .osk-key.accent { background-color: #d9b27a; }
+.osk.apricot .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.apricot .lg-main1 { left: 5dp; bottom: 3dp; font-size: 12dp; font-weight: 700; }
+.osk.apricot .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 10dp; font-size: 9dp; text-align: center; }
+.osk.apricot .lg-top1 { left: 5dp; top: 3dp; font-size: 10dp; color: #5b574e; }
+.osk.apricot .lg-topright1 { right: 4dp; top: 3dp; font-size: 11dp; color: #5b574e; }
+.osk.apricot .osk-label { color: #1f1e1b; font-size: 12dp; line-height: 14dp; }
+.osk.apricot .osk-key.modifier .osk-label, .osk.apricot .osk-key.shift .osk-label { font-size: 8dp; line-height: 10dp; }
+.osk.apricot .osk-key.down .osk-label { color: #ffffff; }
+
 /* The Elektronika MS 7007 (cores/orion128/keyboard.cpp): white keys, grey ones round them. */
 .osk.ms7007 { background-color: #6e7072f2; border-color: #9a9c9e; }
 .osk.ms7007 .osk-row { height: 44dp; }

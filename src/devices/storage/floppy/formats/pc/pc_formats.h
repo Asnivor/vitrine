@@ -19,7 +19,7 @@ struct PcDisk {
 };
 
 [[nodiscard]] std::optional<DiskGeometry> pc_disk_geometry(std::span<const std::uint8_t> image);
-// Any image a PC's drive takes: those above, IMD, HxC's MFM, and everything load_disk_image() knows.
+// Any image a PC's drive takes: those above, IMD, HxC's MFM, Apridisk, and everything load_disk_image() knows.
 [[nodiscard]] PcDisk load_pc_disk(std::span<const std::uint8_t> image);
 [[nodiscard]] FluxDisk flux_from_pc_sectors(std::span<const std::uint8_t> image, const DiskGeometry& geometry);
 [[nodiscard]] std::vector<std::uint8_t> pc_sectors_from_flux(const FluxDisk& disk, const DiskGeometry& geometry);
