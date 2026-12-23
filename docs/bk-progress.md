@@ -4,8 +4,8 @@
 
 For whoever takes this over. Removed when the work is done.
 
-- Done: the 1801VM1, 1801VP1-014 and 1801VP1-037 devices, the BK's tape and .bin format, the `bk` core with three models
-  (written; the first build is the next step).
-- Next: the 1801VP1-128 floppy controller with .bkd and .img, shelf recognition, model cards, `docs/bk.md`, firmware
-  and audit rows, real software from every medium.
-- Then: the Grundy NewBrain (`newbrain`) with a COP400 device.
+- Written, waiting for the first build: the `bk` core with its devices (1801VM1, 1801VP1-014, -037, -128), tapes, `.bin`,
+  disks, cards, shelf; the `newbrain` core with the COP420, its tape files, cards, shelf; the firmware, index and audit
+  rows; both cores' READMEs.
+- Next: `docs/bk.md` and `docs/newbrain.md` with what the tests and the software show; the BK's tests with real tapes,
+  `.bin` files and disks.

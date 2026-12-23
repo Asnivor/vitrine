@@ -1329,6 +1329,40 @@ file can also be chosen by hand for any id.
 | `specialist.bios440` | Specialist: Specialist MX: BIOS 4.40 and NC | optional | no | `Specialist: Specialist MX: BIOS 4.40 and NC`, 12288, `20e5e53eb45729a24c1c7c63e114dbd14e3c4184`, ideal |
 | `specialist.nc` | Specialist: Specialist MX: BIOS 4.40 and NC, 64K image | optional | no | `Specialist: Specialist MX: BIOS 4.40 and NC, 64K image`, 65536, `d7daa7fe14cd8e0c6f87fd6453ec3e94ea2c259f`, ideal |
 
+## Elektronika BK (`bk`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `bk.monitor` | BK-0010 monitor | **required** | no | `BK-0010 monitor`, 8192, `4e83a94ae5155bbea14d7331a5a8db82457bd5ae`, ideal |
+| `bk.focal` | BK-0010 FOCAL | optional | no | `BK-0010 FOCAL`, 8192, `75df26f81ebd281bcb5c55ba81a7d97f31e388b2`, ideal |
+| `bk.tests` | BK-0010 tests | optional | no | `BK-0010 tests`, 8064, `6b14d552045194a3004bb6b795a2538110921519`, ideal |
+| `bk.basic1` | BK-0010-01 BASIC, ROM 1 | **required** | no | `BK-0010-01 BASIC, ROM 1`, 8192, `5ea4db1eaac87bd0ac96e52a608bc783709f5042`, ideal |
+| `bk.basic2` | BK-0010-01 BASIC, ROM 2 | **required** | no | `BK-0010-01 BASIC, ROM 2`, 8192, `acf068925e4052989b05dd5cf736a1dab5438011`, ideal |
+| `bk.basic3` | BK-0010-01 BASIC, ROM 3 | **required** | no | `BK-0010-01 BASIC, ROM 3`, 8064, `b5463f08e7c5f9f5aa31a2e7b6c1ed94fe029d65`, ideal |
+| `bk.disk327` | BK disk controller, 327 | optional | no | `BK disk controller, 327`, 4096, `28eefbb63047b26e4aec104aeeca74e2f9d0276c`, ideal |
+| `bk.bos` | BK-0011M system ROM | optional | no | `BK-0011M system ROM`, 8192, `7e9a30e38d7b78981999821640a68a201bb6df01`, ideal |
+| `bk.basic11m0` | BK-0011M BASIC, ROM 1 | optional | no | `BK-0011M BASIC, ROM 1`, 16384, `9d76f3eefd64e032c763fa1ebf9cd3d9bd22317a`, ideal |
+| `bk.basic11m1` | BK-0011M BASIC, ROM 2 | optional | no | `BK-0011M BASIC, ROM 2`, 8192, `34fa37599f2f9eb607390ef2458a3c22d87f09a9`, ideal |
+| `bk.bosext` | BK-0011M system ROM's extension | optional | no | `BK-0011M system ROM's extension`, 8192, `f087af69044432a1ef2431a72ac06946e32f2dd3`, ideal |
+
+## Grundy NewBrain (`newbrain`)
+
+The COP420's only dump has lost a bit in two bytes: the core mends them, as MAME does.
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `newbrain.characters` | NewBrain character ROM | **required** | no | `NewBrain character ROM`, 4096, `29f3e672fc41792ac2f2b405e571d79235193561`, ideal |
+| `newbrain.cop420` | NewBrain COP420 controller | **required** | no | `NewBrain COP420 controller`, 1024, `5822e16aa794545600bf7a9dbee2ef467ca2a3e0`, bad |
+| `newbrain.cd1` | NewBrain ROM CD, issue 1 | **required** | no | `NewBrain ROM CD, issue 1`, 8192, `ef688be4e75aced61f487c928258c8932a0ae00a`, ideal |
+| `newbrain.ef1` | NewBrain ROM EF, issue 1 | **required** | no | `NewBrain ROM EF, issue 1`, 8192, `74b517ca223cefb588e9f49e72ff2d4f1627efc6`, ideal |
+| `newbrain.ab191` | NewBrain ROM AB 1.91 | **required** | no | `NewBrain ROM AB 1.91`, 8192, `cce8d0ae7aa40245907ea38b7956c62d039d45b7`, ideal |
+| `newbrain.ab19` | NewBrain ROM AB 1.9 | optional | no | `NewBrain ROM AB 1.9`, 8192, `351d248e69a77fa552c2584049006911fb381ff0`, ideal |
+| `newbrain.ab1` | NewBrain ROM AB, issue 1 | optional | no | `NewBrain ROM AB, issue 1`, 8192, `a6fd9945a3dca47636887da2125fde3f9b1d4e25`, ideal |
+| `newbrain.abs2` | NewBrain ROM AB, series 2 | optional | no | `NewBrain ROM AB, series 2`, 8192, `80d83a2ea3089504aa68b6cf978d80d296cd9bda`, ideal |
+| `newbrain.efs2` | NewBrain ROM EF, series 2 | optional | no | `NewBrain ROM EF, series 2`, 8192, `c0c816b4d4135b762f2c5f1b24209d0096f22e56`, ideal |
+| `newbrain.ab20` | NewBrain ROM AB 2.0 | optional | no | `NewBrain ROM AB 2.0`, 8192, `753b4530a518ad832e4b81c4e5430355ba3f62e0`, ideal |
+| `newbrain.cdef20` | NewBrain ROM CDEF 2.0 | optional | no | `NewBrain ROM CDEF 2.0`, 16384, `1ada7fbf207809537ec1ffb69808524300622ada`, ideal |
+
 ## PK-01 Lviv (`lviv`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

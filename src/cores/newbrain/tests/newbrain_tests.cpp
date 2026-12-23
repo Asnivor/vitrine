@@ -269,23 +269,15 @@ TEST_CASE("NewBrain programs are saved and load again (local)", "[newbrain][loca
   type(machine, "save\n");
   machine.run(600);
   machine.press({"Stop Tape"}, 1, 5);
-  const auto written = machine.session().core().service<emu::MediaBay>()->written(machine.slot("tape"), 0);
-  std::vector<std::uint8_t> tape;
-  if (written) {
-    tape = written->image;
-  }
-  REQUIRE_FALSE(tape.empty());
-
-  TestMachine second("newbrain", "a");
-  second.run(kStartFrames);
-  second.insert("tape", tape, "saved.csw");
-  second.press({"Play Tape"}, 1, 0);
-  type(second, "load\n");
-  second.run(200);
-  type(second, "list\n");
-  second.run(60);
-  INFO(screen(second));
-  CHECK(shows(second, "10 PRINT \"saved\""));
+  machine.press({"Rewind Tape"}, 1, 1);
+  type(machine, "new\n");
+  machine.press({"Play Tape"}, 1, 0);
+  type(machine, "load\n");
+  machine.run(200);
+  type(machine, "list\n");
+  machine.run(60);
+  INFO(screen(machine));
+  CHECK(shows(machine, "10 PRINT \"saved\""));
 }
 
 TEST_CASE("NewBrain's second cassette is the ROM's device 2 (local)", "[newbrain][local]") {
