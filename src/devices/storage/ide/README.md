@@ -11,7 +11,8 @@ the registers a word at a time and wait for the drives' interrupt. `AtapiCd` is 
   hardware reset restores them.
 - **CD-ROM**: data in 2,048 or 2,352-byte sectors, the contents table, the position, audio tracks (`next_sample()` gives
   them at 44,100 Hz), volumes, and the sense data.
-- **Time**: every command keeps the drive busy for about what a drive of 1993 took (12 ms for a seek, a double-speed CD).
+- **Time**: every command keeps the drive busy for about what a drive of 1993 took (12 ms for a seek; a double-speed CD, which passes a few sectors or takes
+  60 to 300 ms by the distance).
 
 Written from the ATA (X3.221-1994) and ATAPI (SFF-8020i) documents; no code was ported. The CD's mode page 0F, which
 NEC's MS-DOS driver needs, and what it does to times are known from Neko Project II's `cbus/atapicmd.c`.

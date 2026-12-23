@@ -41,6 +41,28 @@ Machine machine_from(const SettingsValues& settings) {
     }
     return machine;
   }
+  if (model == "as" || model == "ce2") {
+    const bool as = model == "as";
+    machine.model = as ? "as" : "ce2";
+    machine.processor = Processor::I80486;
+    machine.cpu_ticks = as ? 39 : 52;
+    machine.family = ClockFamily::k5MHz;
+    machine.address_mask = 0xFFFFFFFF;
+    machine.egc = true;
+    machine.has_itf = true;
+    machine.keyboard_commands = true;
+    machine.three_mode = true;
+    machine.three_half_inch = true;
+    machine.hard_disks = HardDiskBus::Ide;
+    machine.soft_switches = !as;
+    machine.hidden_switches = as;
+    machine.rom_overlay = true;
+    machine.scan_31khz = true;
+    machine.pegc = true;
+    machine.cd = !as;
+    machine.coprocessor = as;
+    return machine;
+  }
   if (model == "us" || model == "fs" || model == "bx2") {
     machine.egc = true;
     machine.has_itf = true;
@@ -98,12 +120,12 @@ Board::Options board_options(const SettingsValues& settings) {
   options.machine = machine_from(settings);
   options.ram_bytes = kConventional;
   if (options.machine.address_mask != 0xFFFFF) {
-    // The BX2 has the 3 MB that it was sold with: its start-up code asks a SIMM how big it is, in a way not known here.
-    constexpr int kBx2Megabytes = 3;
-    const int megabytes = options.machine.rom_overlay ? kBx2Megabytes : std::stoi(settings.get_string("extended_ram"));
+    const int megabytes =
+        std::stoi(settings.get_string(options.machine.rom_overlay ? "extended_ram_486" : "extended_ram"));
     options.ram_bytes += static_cast<std::uint32_t>(megabytes) << 20;
   }
-  options.sound = sound_from(settings.get_string("sound"));
+  // The PC-9821s have the -86 built in.
+  options.sound = options.machine.pegc ? SoundKind::k86 : sound_from(settings.get_string("sound"));
   options.midi = settings.get_bool("midi");
   options.scan = settings.get_string("monitor") == "15" ? Video::Scan::k15kHz : Video::Scan::k24kHz;
   options.gdc_5mhz = settings.get_string("gdc_clock") == "5";
@@ -360,8 +382,7 @@ public:
         "NEC PC-98",
         "NEC PC-98",
         "Vitrine contributors",
-        "Five PC-9801s, from the V30 to the 80486, with FM sound boards, hard disks and Japanese "
-        "text.",
+        "NEC's PC-9801s and PC-9821s, from the V30 to the 80486, with FM sound, hard disks, CDs and Japanese text.",
         "NEC",
         1982};
     return kInfo;
@@ -377,8 +398,12 @@ public:
          "3.5-inch 1.44 MB disk, IDE hard disk"},
         {"fs", "Intel 80386SX, 20 MHz", "Two NEC uPD7220s, EGC, 16 of 4096 colours", "", "640K",
          "3.5-inch 1.44 MB disk, SASI hard disk"},
-        {"bx2", "Intel 80486SX, 25 MHz", "Two NEC uPD7220s, EGC, 16 of 4096 colours", "", "3.6M",
+        {"bx2", "Intel 80486SX, 25 MHz", "Two NEC uPD7220s, EGC, 16 of 4096 colours", "", "7.6M",
          "3.5-inch 1.44 MB disk, IDE hard disk"},
+        {"as", "Intel 80486DX, 33 MHz", "Two NEC uPD7220s, EGC, PEGC, 256 of 16.7 million colours",
+         "Yamaha YM2608, 16-bit PCM, beeper", "7.6M", "3.5-inch 1.44 MB disk, IDE hard disk"},
+        {"ce2", "Intel 80486SX, 25 MHz", "Two NEC uPD7220s, EGC, PEGC, 256 of 16.7 million colours",
+         "Yamaha YM2608, 16-bit PCM, beeper", "7.6M", "3.5-inch 1.44 MB disk, IDE hard disk, CD-ROM"},
     };
     return kParts;
   }
@@ -386,9 +411,14 @@ public:
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSchema = [] {
       SettingsSchema schema;
-      schema.add_enum(
-          "model", "Model", "Choose the computer.", "vm",
-          {{"vm", "PC-9801VM"}, {"ux", "PC-9801UX"}, {"us", "PC-9801US"}, {"fs", "PC-9801FS"}, {"bx2", "PC-9801BX2"}});
+      schema.add_enum("model", "Model", "Choose the computer.", "vm",
+                      {{"vm", "PC-9801VM"},
+                       {"ux", "PC-9801UX"},
+                       {"us", "PC-9801US"},
+                       {"fs", "PC-9801FS"},
+                       {"bx2", "PC-9801BX2"},
+                       {"as", "PC-9821As"},
+                       {"ce2", "PC-9821Ce2"}});
       schema
           .add_enum("speed", "Speed", "The VM's clock switch. Games made for the first machines expect 8 MHz or less.",
                     "10", {{"10", "10 MHz"}, {"8", "8 MHz"}})
@@ -403,15 +433,21 @@ public:
                     "Memory above the first 640 KB, for the 80286 and later processors.", "1",
                     {{"0", "None"}, {"1", "1 MB"}, {"2", "2 MB"}, {"4", "4 MB"}, {"8", "8 MB"}})
           .for_models({"ux", "us", "fs"});
-      schema.add_enum(
-          "sound", "Sound board",
-          "The PC-9801-26K has FM and three square waves; the -86 adds stereo, drums and sampled sound; the "
-          "Speak Board plays samples from its own memory.",
-          "26k",
-          {{"26k", "PC-9801-26K (YM2203)"},
-           {"86", "PC-9801-86 (YM2608)"},
-           {"speakboard", "Speak Board (YM2608)"},
-           {"none", "None"}});
+      schema
+          .add_enum("extended_ram_486", "Extended memory",
+                    "Memory above the first 640 KB. The picture's memory can be put at 15 MB, so 14 MB is the most.",
+                    "7", {{"3", "3 MB"}, {"7", "7 MB"}, {"14", "14 MB"}})
+          .for_models({"bx2", "as", "ce2"});
+      schema
+          .add_enum("sound", "Sound board",
+                    "The PC-9801-26K has FM and three square waves; the -86 adds stereo, drums and sampled sound; the "
+                    "Speak Board plays samples from its own memory.",
+                    "26k",
+                    {{"26k", "PC-9801-26K (YM2203)"},
+                     {"86", "PC-9801-86 (YM2608)"},
+                     {"speakboard", "Speak Board (YM2608)"},
+                     {"none", "None"}})
+          .for_models({"vm", "ux", "us", "fs", "bx2"});
       schema.add_bool(
           "midi", "MIDI interface",
           "Roland's MPU-PC98, for games with music for an MT-32 or a Sound Canvas. What it sends is kept as a "
@@ -429,11 +465,12 @@ public:
           "DIP switch 1-8. A few of the first games go wrong unless the computer says that it has 8 colours.", "16",
           {{"16", "16 of 4096"}, {"8", "8"}});
       schema
-          .add_bool("rom_basic", "ROM BASIC",
-                    "Go to BASIC when no disk is found, instead of asking for one: a choice of the BX2's own set-up "
-                    "menu, off when it was new. Hold HELP at switch-on for that menu.",
-                    false)
-          .for_models({"bx2"});
+          .add_bool(
+              "rom_basic", "ROM BASIC",
+              "Go to BASIC when no disk is found, instead of asking for one: a choice of the machine's own set-up "
+              "menu, off when it was new. Hold HELP at switch-on for that menu.",
+              false)
+          .for_models({"bx2", "as", "ce2"});
       schema.add_string("clock_start", "Clock start",
                         "The calendar's date and time when the computer is switched on, as YYYY-MM-DD HH:MM:SS. It "
                         "never reads the real time, so that recordings play back the same.",

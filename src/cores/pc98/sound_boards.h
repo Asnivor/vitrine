@@ -9,6 +9,7 @@
 #include "cores/pc98/model.h"
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/sound/ymopn/ymopn.h"
+#include "devices/storage/ide/atapi_cd.h"
 #include "emu/core.h"
 
 #include <array>
@@ -58,7 +59,7 @@ private:
   std::array<int, 2> output_{};
 };
 
-// All that makes a sound: the beeper, and the board in the expansion slot with the joysticks on its connectors.
+// All that makes a sound: the beeper, the CD, and the board in the expansion slot with the joysticks on its connectors.
 class Sound {
 public:
   static constexpr int kClock = 3'993'600;
@@ -73,6 +74,8 @@ public:
   std::span<const std::int16_t> end_frame(std::int64_t time);
 
   void set_beeper(bool high, std::int64_t time);
+  // The CD drive whose audio tracks are heard. Call run_to() before anything that may start or stop one.
+  void connect_cd(devices::AtapiCd& drive) { cd_ = &drive; }
 
   // False when the board has nothing at the port.
   bool read(int port, std::uint8_t& value, std::int64_t time);
@@ -88,6 +91,7 @@ public:
 
 private:
   std::uint8_t read_joystick();
+  void run_cd(std::int64_t time);
 
   SoundKind kind_;
   std::array<std::array<std::size_t, 6>, 2> buttons_{};
@@ -98,6 +102,10 @@ private:
   int extension_ = 0; // of the -86: whether the YM2608's second half answers
   bool polled_ = false;
   bool beeper_ = false;
+  devices::AtapiCd* cd_ = nullptr;
+  std::int64_t cd_time_ = 0; // of the CD's next sample
+  int cd_remainder_ = 0;     // in 1/44,100 of a tick
+  std::array<int, 2> cd_output_{};
   std::int64_t start_ = 0; // of the frame
   // Room for the longest frame.
   devices::StereoSynth synth_{8192};

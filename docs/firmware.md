@@ -1287,6 +1287,10 @@ file can also be chosen by hand for any id.
 | `pc98.bx2.bank5` | PC-9801BX2's ROM, bank 5 (pc98bank5.bin) | optional | no | `pc98bank5.bin`, 32768, `e23571273b7cad01aa116cb7414c5115a1093f85`, acceptable |
 | `pc98.bx2.bank6` | PC-9801BX2's ROM, bank 6 (pc98bank6.bin) | optional | no | `pc98bank6.bin`, 32768, `cad47f09075ffe4f7b51bb937c9f716c709d4596`, acceptable |
 | `pc98.bx2.bank7` | PC-9801BX2's ROM, bank 7 (pc98bank7.bin) | optional | no | `pc98bank7.bin`, 32768, `ff9ee1c976a12b87851635ce8991ac4ad607675b`, acceptable |
+| `pc98.as.rom` | PC-9821As's ROM (mvs0100-1.bin) | optional | no | `mvs0100-1.bin`, 524288, `8c481dd0608d6c27235bc88bd77e345628dc28a1`, ideal |
+| `pc98.ce2.itf` | PC-9821Ce2's start-up ROM (itf_ce2.rom) | optional | no | `itf_ce2.rom`, 32768, `9bca7d5116788776ed0f297bccb4dfc485379b41`, acceptable |
+| `pc98.ce2.bios` | PC-9821Ce2's BIOS (bios_ce2.rom) | optional | no | `bios_ce2.rom`, 98304, `910fae6763c0cd59b3957b6cde479c72e21f33c1`, acceptable |
+| `pc98.ce2.ide` | PC-9821's IDE BIOS (d8000.rom) | optional | no | `d8000.rom`, 32768, `d0dead41c5b763008a4d777aedddce651eb6dcbb`, acceptable |
 | `pc98.sound26` | PC-9801-26's sound BIOS (sound.rom) | optional | no | `sound.rom`, 16384, `e09c54152c8093e1724842c711aed6417169db23`, ideal |
 | `pc98.sound26k-even` | PC-9801-26K's sound BIOS, even half (26k_wyka01_00.bin) | optional | no | `26k_wyka01_00.bin`, 8192, `f3cdef94e9fee116cf4a9b54881e77c6cd903815`, ideal |
 | `pc98.sound26k-odd` | PC-9801-26K's sound BIOS, odd half (26k_wyka02_00.bin) | optional | no | `26k_wyka02_00.bin`, 8192, `5d47edae49aad591f139d5599fe04b61aefd5ecd`, ideal |

@@ -9,6 +9,7 @@
 
 #include "cores/pc98/clock.h"
 #include "cores/pc98/graphics_memory.h"
+#include "cores/pc98/pegc.h"
 #include "devices/video/upd7220/upd7220.h"
 #include "emu/state_archive.h"
 
@@ -67,6 +68,7 @@ public:
     bool egc = false;
     bool gdc_5mhz = false;
     Scan scan = Scan::k24kHz;
+    bool pegc = false;
   };
 
   Video(const Options& options, CharacterGenerator& characters);
@@ -90,6 +92,13 @@ public:
 
   [[nodiscard]] GraphicsMemory& graphics() { return graphics_; }
   [[nodiscard]] const GraphicsMemory& graphics() const { return graphics_; }
+  [[nodiscard]] Pegc& pegc() { return pegc_; }
+  [[nodiscard]] const Pegc& pegc() const { return pegc_; }
+  // Whether the PEGC has the graphics memory's addresses.
+  [[nodiscard]] bool colours_256() const { return flag(k256Colours); }
+  // Port 9A0: which mode is asked about, and how it is.
+  void ask_mode(std::uint8_t which) { asked_mode_ = which; }
+  [[nodiscard]] std::uint8_t asked_mode() const;
   // Lets the graphics GDC catch up before the CPU looks at what it draws.
   void catch_up_drawing(std::int64_t time) {
     if (graphics_gdc_.drawing()) {
@@ -152,6 +161,11 @@ private:
     int rows = 0;
   };
 
+  // The PC-9821's flip-flops behind port 6A, by the even value that clears each.
+  static constexpr int k256Colours = 0x20;
+  static constexpr int kPagesJoined = 0x68;
+  [[nodiscard]] bool flag(int value) const { return mode_flags_[static_cast<std::size_t>(value / 2)] != 0; }
+
   void start_line();
   void start_field();
   void measure();
@@ -161,6 +175,7 @@ private:
   void fetch_row();
   void draw_text_line();
   void draw_line(int y);
+  void draw_256_colours(std::uint32_t first_dot, std::uint32_t* out) const;
   void update_palette();
   void write_mode2(std::uint8_t value, std::int64_t time);
   void write_palette(int port, std::uint8_t value);
@@ -193,6 +208,11 @@ private:
   std::array<std::array<std::uint8_t, 3>, 16> analogue_palette_{}; // green, red, blue
   int palette_index_ = 0;
   std::array<std::uint32_t, 16> colours_{};
+  Pegc pegc_;
+  std::array<std::uint8_t, 128> mode_flags_{};
+  std::uint8_t asked_mode_ = 0;
+  std::array<std::array<std::uint8_t, 3>, 256> palette_256_{}; // green, red, blue
+  std::array<std::uint32_t, 256> colours_256_{};
   bool vsync_armed_ = false;
   bool vsync_interrupt_ = false;
   bool scan_15khz_ = false;

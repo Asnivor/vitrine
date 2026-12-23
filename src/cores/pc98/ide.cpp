@@ -57,8 +57,10 @@ void Ide::write(int port, std::uint8_t value, std::int64_t time) {
   switch (port) {
   case 0x430:
   case 0x432:
-    if ((value & 0x80) == 0) {
-      banks_[static_cast<std::size_t>(port >> 1 & 1)] = value & 0x71;
+    // Bits 4 to 6 set something else up, and leave the cable alone: the PC-9821Ce2 writes 11 and 21 once as it starts,
+    // and then looks for a drive on the first cable.
+    if ((value & 0xF0) == 0) {
+      banks_[static_cast<std::size_t>(port >> 1 & 1)] = value & 1;
     }
     return;
   case 0x433:

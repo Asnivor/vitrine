@@ -7,8 +7,10 @@
 #include "devices/cpu/i80386/i80386.h"
 #include "devices/cpu/v30/v30.h"
 #include "devices/cpu/x86/x86_trace.h"
+#include "devices/cpu/x87/x87.h"
 
 #include <format>
+#include <optional>
 
 namespace vitrine::cores::pc98 {
 namespace {
@@ -37,8 +39,33 @@ std::uint32_t stack_address(const Cpu& cpu) {
   }
 }
 
+// A byte through the page tables, or FF where there is no page.
+std::uint8_t peek_paged(const Board& board, std::uint32_t directory, std::uint32_t linear) {
+  const auto entry = [&](std::uint32_t address) {
+    std::uint32_t value = 0;
+    for (std::uint32_t i = 0; i < 4; ++i) {
+      value |= static_cast<std::uint32_t>(board.peek(address + i)) << (i * 8);
+    }
+    return value;
+  };
+  const std::uint32_t table = entry(directory | (linear >> 20 & 0xFFC));
+  if ((table & 1) == 0) {
+    return 0xFF;
+  }
+  const std::uint32_t page = entry((table & 0xFFFFF000) | (linear >> 10 & 0xFFC));
+  return (page & 1) != 0 ? board.peek((page & 0xFFFFF000) | (linear & 0xFFF)) : std::uint8_t{0xFF};
+}
+
 template <class Cpu>
 std::function<std::uint8_t(std::uint32_t)> code_reader(const Cpu& cpu, const Board& board) {
+  if constexpr (requires { cpu.cr3(); }) {
+    constexpr std::uint32_t kPaging = 0x80000000;
+    if ((cpu.cr0() & kPaging) != 0) {
+      return [&board, base = code_base(cpu), directory = cpu.cr3() & 0xFFFFF000](std::uint32_t offset) {
+        return peek_paged(board, directory, base + offset);
+      };
+    }
+  }
   return [&board, base = code_base(cpu)](std::uint32_t offset) { return board.peek(base + offset); };
 }
 
@@ -200,7 +227,14 @@ template <template <class> class Cpu>
 class X86Unit final : public ProcessorUnit {
 public:
   X86Unit(Board& board, X86Isa isa, std::string name)
-      : board_(board), ticks_(board.machine().cpu_ticks), isa_(isa), name_(std::move(name)) {}
+      : board_(board), ticks_(board.machine().cpu_ticks), isa_(isa), name_(std::move(name)) {
+    if (board.machine().coprocessor) {
+      coprocessor_.emplace(devices::X87Model::k80486);
+    }
+  }
+
+  devices::X87* coprocessor() { return coprocessor_ ? &*coprocessor_ : nullptr; }
+  void processor_extension_error() { board_.coprocessor_error(); }
 
   // ---- the processor's bus ----
   devices::X86Page page(std::uint32_t address) { return {board_.read_page(address), board_.write_page(address), 0}; }
@@ -303,6 +337,9 @@ public:
     cpu_.sync_state(archive);
     archive.sync("start", start_);
     archive.sync("reset", reset_);
+    if (coprocessor_) {
+      coprocessor_->sync_state(archive);
+    }
     if (archive.is_reading()) {
       cpu_.flush_pages();
     }
@@ -350,6 +387,7 @@ private:
   std::string name_;
   std::int64_t start_ = 0; // when the processor's clock was 0
   bool reset_ = false;
+  std::optional<devices::X87> coprocessor_;
   Cpu<X86Unit> cpu_{*this};
 };
 

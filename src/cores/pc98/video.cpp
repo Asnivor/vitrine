@@ -172,6 +172,10 @@ void Video::reset(std::int64_t time) {
     analogue_palette_[colour] = {on(4), on(2), on(1)};
   }
   palette_index_ = 0;
+  pegc_.reset();
+  mode_flags_.fill(0);
+  asked_mode_ = 0;
+  palette_256_.fill({});
   vsync_armed_ = false;
   vsync_interrupt_ = false;
   scan_15khz_ = options_.scan == Scan::k15kHz;
@@ -479,13 +483,18 @@ void Video::draw_line(int y) {
   }
   bool graphics = false;
   std::uint32_t address = 0;
+  std::uint32_t first_dot = 0;
   if (y >= graphics_start_ && y < graphics_start_ + graphics_gdc_.timing().active_lines) {
     const auto line = graphics_gdc_.next_line();
     address = line.address & 0x3FFF;
+    // At 5 MHz the GDC gives an address for every eight dots, unless its image bit makes each one do for two.
+    first_dot = graphics_5mhz_ && !line.image ? line.address * 8 : line.address * 16;
     const bool hidden = (mode1_ & kHideOddLines) != 0 && (y & 1) != 0 && !scan_15khz_ && !fill_gaps_;
     graphics = display && graphics_gdc_.display_enabled() && !hidden;
   }
-  if (graphics) {
+  if (graphics && colours_256()) {
+    draw_256_colours(first_dot, out);
+  } else if (graphics) {
     const bool sixteen = sixteen_colours();
     const bool monochrome = (mode1_ & kMonochrome) != 0;
     const int columns = (mode1_ & kFortyColumns) != 0 ? 16 : 8;
@@ -525,6 +534,18 @@ void Video::draw_line(int y) {
   }
   if (scan_15khz_) {
     std::copy_n(out, kWidth, out + kWidth);
+  }
+}
+
+// A line of the PEGC's memory, a byte to a dot.
+void Video::draw_256_colours(std::uint32_t first_dot, std::uint32_t* out) const {
+  constexpr std::uint32_t kPage = Pegc::kBytes / 2;
+  const std::uint32_t page = flag(kPagesJoined) || displayed_bank_ == 0 ? 0 : kPage;
+  const std::uint8_t* memory = pegc_.data();
+  const std::uint32_t start = page + first_dot;
+  for (std::uint32_t x = 0; x < static_cast<std::uint32_t>(kWidth); ++x) {
+    const int text = text_line_[x];
+    out[x] = text != 0 ? digital_colour(text & 7) : colours_256_[memory[(start + x) & (Pegc::kBytes - 1)]];
   }
 }
 
@@ -649,6 +670,18 @@ std::uint8_t Video::read_port(int port, std::int64_t time) {
     return static_cast<std::uint8_t>(0xFE | graphics_.access_bank());
   case 0xA9:
     return read_pattern();
+  case 0xA8:
+    return options_.pegc ? static_cast<std::uint8_t>(palette_index_) : std::uint8_t{0xFF};
+  case 0xAA:
+  case 0xAC:
+  case 0xAE: {
+    const auto part = static_cast<std::size_t>((port - 0xAA) / 2);
+    const auto index = static_cast<std::size_t>(palette_index_);
+    if (!options_.pegc || (!colours_256() && !sixteen_colours())) {
+      return 0xFF;
+    }
+    return colours_256() ? palette_256_[index][part] : analogue_palette_[index & 15][part];
+  }
   default:
     return 0xFF;
   }
@@ -737,7 +770,51 @@ void Video::write_port(int port, std::uint8_t value, std::int64_t time) {
   }
 }
 
+std::uint8_t Video::asked_mode() const {
+  // Bit 1 is always whether the graphics GDC has its fast clock.
+  bool on = false;
+  switch (asked_mode_) {
+  case 0x01:
+    on = (mode1_ & kMonochrome) != 0;
+    break;
+  case 0x02:
+    on = (mode1_ & kHideOddLines) != 0;
+    break;
+  case 0x03:
+    on = (mode1_ & kDisplay) != 0;
+    break;
+  case 0x04:
+    on = sixteen_colours();
+    break;
+  case 0x07:
+    on = (mode2_ & kExtended) != 0;
+    break;
+  case 0x08:
+    on = (mode2_ & kUnprotected) != 0;
+    break;
+  case 0x09:
+    on = flag(0x82);
+    break;
+  case 0x0A:
+    on = flag(k256Colours);
+    break;
+  case 0x0B:
+    on = flag(0x62);
+    break;
+  case 0x0D:
+    on = flag(kPagesJoined);
+    break;
+  default:
+    break;
+  }
+  return static_cast<std::uint8_t>((flag(0x84) ? 2 : 0) | (on ? 1 : 0));
+}
+
 void Video::write_mode2(std::uint8_t value, std::int64_t time) {
+  if (options_.pegc && (value == k256Colours || value == k256Colours + 1) && (mode2_ & kUnprotected) == 0) {
+    return;
+  }
+  mode_flags_[value / 2] = value & 1;
   if ((value & 0xF8) == 0) {
     const int bit = 1 << (value >> 1);
     // The EGC's flip-flop is protected.
@@ -767,11 +844,22 @@ void Video::set_graphics_clock(bool fast, std::int64_t time) {
 }
 
 void Video::write_palette(int port, std::uint8_t value) {
+  if (colours_256()) {
+    if (port == 0xA8) {
+      palette_index_ = value;
+      return;
+    }
+    const auto index = static_cast<std::size_t>(palette_index_);
+    palette_256_[index][static_cast<std::size_t>((port - 0xAA) / 2)] = value;
+    const auto& [green, red, blue] = palette_256_[index];
+    colours_256_[index] = rgb(red, green, blue);
+    return;
+  }
   if (sixteen_colours()) {
     if (port == 0xA8) {
       palette_index_ = value & 15;
     } else {
-      analogue_palette_[static_cast<std::size_t>(palette_index_)][static_cast<std::size_t>((port - 0xAA) / 2)] =
+      analogue_palette_[static_cast<std::size_t>(palette_index_ & 15)][static_cast<std::size_t>((port - 0xAA) / 2)] =
           value & 15;
     }
   } else {
@@ -783,6 +871,10 @@ void Video::write_palette(int port, std::uint8_t value) {
 }
 
 void Video::update_palette() {
+  for (std::size_t colour = 0; colour < colours_256_.size(); ++colour) {
+    const auto& [green, red, blue] = palette_256_[colour];
+    colours_256_[colour] = rgb(red, green, blue);
+  }
   for (std::size_t colour = 0; colour < colours_.size(); ++colour) {
     if (sixteen_colours()) {
       const auto& [green, red, blue] = analogue_palette_[colour];
@@ -811,6 +903,14 @@ void Video::sync_state(emu::StateArchive& archive) {
       archive.sync_array("colour", std::span(colour));
     }
     archive.sync("palette_index", palette_index_);
+    if (options_.pegc) {
+      pegc_.sync_state(archive);
+      archive.sync_array("mode_flags", std::span(mode_flags_));
+      archive.sync("asked_mode", asked_mode_);
+      for (auto& colour : palette_256_) {
+        archive.sync_array("colour_256", std::span(colour));
+      }
+    }
     archive.sync("vsync_armed", vsync_armed_);
     archive.sync("vsync_interrupt", vsync_interrupt_);
     archive.sync("scan_15khz", scan_15khz_);

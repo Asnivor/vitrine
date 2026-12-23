@@ -263,6 +263,28 @@ TEST_CASE("An ATAPI drive says what it is and reads its disc", "[devices][ide]")
   CHECK(toc[19] == 25);
 }
 
+TEST_CASE("An ATAPI drive takes longer to reach a sector further off", "[devices][ide]") {
+  const auto disc = test_disc();
+  Bench bench;
+  bench.ide.connect_cd(0, true);
+  bench.start();
+  bench.ide.set_disc(0, &disc);
+  bench.packet({0x00});
+  const auto read = [&](int block) {
+    const std::int64_t start = bench.clock;
+    bench.packet({0x28, 0, 0, 0, 0, block, 0, 0, 1});
+    const std::int64_t taken = bench.clock - start;
+    CHECK(bench.take(optical::kDataSectorBytes)[0] == block);
+    return static_cast<double>(taken) / static_cast<double>(kHz);
+  };
+  read(10);
+  CHECK(read(12) < 0.03);
+  const double back = read(2);
+  const double across = read(99);
+  CHECK(back > 0.06);
+  CHECK(across > back);
+}
+
 TEST_CASE("An ATAPI drive plays audio and says where it is", "[devices][ide]") {
   std::vector<std::uint8_t> audio(10 * optical::kRawSectorBytes);
   for (std::size_t i = 0; i < audio.size(); i += 4) {

@@ -40,6 +40,7 @@ constexpr int kVsyncInterrupt = 2;
 constexpr int kSerialInterrupt = 4;
 constexpr int kMidiInterrupt = 6;
 constexpr int kSlave = 7;
+constexpr int kCoprocessorInterrupt = 8 - 8;
 constexpr int kLowDensityInterrupt = 10 - 8;
 constexpr int kHighDensityInterrupt = 11 - 8;
 constexpr int kSoundInterrupt = 12 - 8;
@@ -85,16 +86,20 @@ Board::Board(const Options& options, RomSet roms, emu::ControllerDefinition& con
       // SW2: BASIC's 80 columns and 25 lines, the memory switches kept, and the graphics GDC's clock.
       switches2_(static_cast<std::uint8_t>(0x63 | (options.gdc_5mhz ? 0 : 0x80))),
       ram_(options.ram_bytes + (options.ram_bytes > 0xA0000 ? 0x60000 : 0)), characters_(roms_.characters, roms_.kanji),
-      video_({options.machine.egc, options.gdc_5mhz, options.scan}, characters_),
+      video_({options.machine.egc, options.gdc_5mhz, options.scan, options.machine.pegc}, characters_),
       keyboard_(controller, options.machine.keyboard_commands),
       mouse_(controller, 0x40 | (options.machine.family == ClockFamily::k8MHz ? 2 : 0),
              0x08 | (options.machine.processor == Processor::V30 ? 4 : 0)),
       sound_(options.sound, roms_.rhythm, controller),
-      disks_({options.machine.three_mode, options.machine.three_half_inch, options.machine.hard_disks, false}) {
+      disks_({options.machine.three_mode, options.machine.three_half_inch, options.machine.hard_disks,
+              options.machine.cd}) {
   calendar_.set(options.clock_start);
   set_default_soft_switches();
-  if (options.machine.soft_switches) {
+  if (options.machine.soft_switches || options.machine.pegc) {
     window_.resize(kWindowBytes);
+  }
+  if (options.machine.cd) {
+    sound_.connect_cd(disks_.ide()->cable(1).cd(0));
   }
 }
 
@@ -112,6 +117,8 @@ void Board::reset() {
   overlay_ = -1;
   window_shown_ = false;
   soft_switch_bank_ = 0;
+  hidden_switch_row_ = 0;
+  hidden_switch_column_ = 0;
   dma_access_ = 0;
   nmi_enabled_ = false;
   beeper_off_ = true;
@@ -264,6 +271,12 @@ void Board::catch_up_serial() {
   (void)serial_.take_sent(); // nothing is connected
 }
 
+void Board::run_cd_audio() {
+  if (options_.machine.cd && disks_.ide()->cable(1).cd(0).playing()) {
+    sound_.run_to(now_);
+  }
+}
+
 void Board::update_beeper() { sound_.set_beeper(!beeper_off_ && timer_.output(1), now_); }
 
 void Board::update_requests() {
@@ -295,6 +308,12 @@ void Board::update_dma_requests() {
   dma_.set_dreq(kHighDensityDma, !(high_density && disks_.data_request()));
   dma_.set_dreq(kSasiDma, disks_.sasi() == nullptr || !disks_.sasi()->data_request());
   dma_.set_dreq(kLowDensityDma, !(!high_density && disks_.data_request()));
+}
+
+void Board::coprocessor_error() {
+  slave_pic_.set_request(kCoprocessorInterrupt, false);
+  slave_pic_.set_request(kCoprocessorInterrupt, true);
+  update_interrupt();
 }
 
 void Board::update_interrupt() {
@@ -363,7 +382,10 @@ const std::uint8_t* Board::read_page(std::uint32_t address) const {
     return &ram_[address];
   }
   if (address >= kExtended) {
-    return address < ram_.size() ? &ram_[address] : nullptr;
+    return address < ram_.size() ? &ram_[address] : linear_graphics(address);
+  }
+  if (address >= kGraphics && address < kOptionRoms && video_.colours_256()) {
+    return const_cast<Board*>(this)->write_page(address);
   }
   return rom_at(address);
 }
@@ -375,6 +397,12 @@ std::uint8_t* Board::write_page(std::uint32_t address) {
   }
   if (address < kText || (address >= kExtended && address < ram_.size())) {
     return &ram_[address];
+  }
+  if (address >= kExtended) {
+    return linear_graphics(address);
+  }
+  if (address >= kGraphics && address < kOptionRoms && video_.colours_256()) {
+    return video_.pegc().window(address - kGraphics);
   }
   Ide* ide = disks_.ide();
   if (ide != nullptr && ide->ram_connected() && address >= kIdeRam && address < kIdeRam + Ide::kRamBytes) {
@@ -388,12 +416,16 @@ std::uint8_t Board::read_high8(std::uint32_t address) {
     return window_[address - kWindow];
   }
   if (address >= kExtended) {
-    return address < ram_.size() ? ram_[address] : 0xFF;
+    const std::uint8_t* graphics = linear_graphics(address);
+    return address < ram_.size() ? ram_[address] : graphics != nullptr ? *graphics : 0xFF;
   }
   if (address < kGraphics) {
     return address < kText + 0x5000 ? video_.read_text(address - kText) : 0xFF;
   }
   if (address < kOptionRoms || (address >= kFourthPlane && address < kBios)) {
+    if (video_.colours_256()) {
+      return static_cast<std::uint8_t>(read_pegc(address, false));
+    }
     const PlaneAddress at = plane_at(address);
     if (at.plane == 3 && !video_.sixteen_colours()) {
       return 0xFF;
@@ -405,11 +437,42 @@ std::uint8_t Board::read_high8(std::uint32_t address) {
   return rom != nullptr ? *rom : 0xFF;
 }
 
+std::uint16_t Board::read_pegc(std::uint32_t address, bool word) {
+  Pegc& pegc = video_.pegc();
+  if (address >= kFourthPlane) {
+    const std::uint32_t offset = address - kFourthPlane;
+    const int low = pegc.read_register(offset);
+    return static_cast<std::uint16_t>(word ? low | pegc.read_register(offset + 1) << 8 : low);
+  }
+  return word ? pegc.read16(address - kGraphics) : pegc.read8(address - kGraphics);
+}
+
+void Board::write_pegc(std::uint32_t address, std::uint16_t value, bool word) {
+  Pegc& pegc = video_.pegc();
+  if (address >= kFourthPlane) {
+    const std::uint32_t offset = address - kFourthPlane;
+    bool moved = pegc.write_register(offset, static_cast<std::uint8_t>(value));
+    if (word) {
+      moved = pegc.write_register(offset + 1, static_cast<std::uint8_t>(value >> 8)) || moved;
+    }
+    if (moved) {
+      processor_->flush_pages();
+    }
+  } else if (word) {
+    pegc.write16(address - kGraphics, value);
+  } else {
+    pegc.write8(address - kGraphics, static_cast<std::uint8_t>(value));
+  }
+}
+
 std::uint16_t Board::read_high16(std::uint32_t address) {
   const std::uint32_t target = decode(address);
   const bool graphics = !in_window(target) &&
                         ((target >= kGraphics && target < kOptionRoms) || (target >= kFourthPlane && target < kBios));
   if (graphics && (target & 1) == 0) {
+    if (video_.colours_256()) {
+      return read_pegc(target, true);
+    }
     const PlaneAddress at = plane_at(target);
     if (at.plane == 3 && !video_.sixteen_colours()) {
       return 0xFFFF;
@@ -427,8 +490,8 @@ void Board::write_high8(std::uint32_t address, std::uint8_t value) {
     return;
   }
   if (address >= kExtended) {
-    if (address < ram_.size()) {
-      ram_[address] = value;
+    if (std::uint8_t* memory = write_page(address)) {
+      *memory = value;
     }
     return;
   }
@@ -439,6 +502,10 @@ void Board::write_high8(std::uint32_t address, std::uint8_t value) {
     return;
   }
   if (address < kOptionRoms || (address >= kFourthPlane && address < kBios)) {
+    if (video_.colours_256()) {
+      write_pegc(address, value, false);
+      return;
+    }
     const PlaneAddress at = plane_at(address);
     if (at.plane == 3 && !video_.sixteen_colours()) {
       return;
@@ -455,6 +522,10 @@ void Board::write_high16(std::uint32_t address, std::uint16_t value) {
   const bool graphics = !in_window(target) &&
                         ((target >= kGraphics && target < kOptionRoms) || (target >= kFourthPlane && target < kBios));
   if (graphics && (target & 1) == 0) {
+    if (video_.colours_256()) {
+      write_pegc(target, value, true);
+      return;
+    }
     const PlaneAddress at = plane_at(target);
     if (at.plane == 3 && !video_.sixteen_colours()) {
       return;
@@ -481,7 +552,7 @@ std::int64_t Board::memory_wait(std::uint32_t address) const {
   if (address < kOptionRoms || (address >= kFourthPlane && address < kBios)) {
     // Neko Project II's figures: about six 10 MHz clocks while the picture is drawn, eight through the GRCG, and one
     // otherwise.
-    if (!video_.displaying()) {
+    if (!video_.displaying() || video_.colours_256()) {
       return kMicrosecond / 10;
     }
     return kMicrosecond * (video_.graphics().grcg_enabled() ? 8 : 6) / 10;
@@ -502,7 +573,8 @@ std::uint8_t Board::peek(std::uint32_t address) const {
     return window_[address - kWindow];
   }
   if (address < kText || address >= kExtended) {
-    return address < ram_.size() ? ram_[address] : 0xFF;
+    const std::uint8_t* graphics = linear_graphics(address);
+    return address < ram_.size() ? ram_[address] : graphics != nullptr ? *graphics : 0xFF;
   }
   if (address < kGraphics) {
     return address < kText + 0x5000 ? video_.read_text(address - kText) : 0xFF;
@@ -553,6 +625,7 @@ void Board::write_dma_page(int port, std::uint8_t value) {
 // port, 841E to 8F1E), the ROM's other banks and the line rate.
 bool Board::read_late_port(int port, std::uint8_t& value) {
   if (Ide* ide = disks_.ide(); ide != nullptr && Ide::has_port(port)) {
+    run_cd_audio();
     value = ide->read(port, now_);
     update_requests();
     schedule();
@@ -572,6 +645,14 @@ bool Board::read_late_port(int port, std::uint8_t& value) {
     value = dma_access_;
     return true;
   }
+  if (options_.machine.pegc && port == 0x9A0) {
+    value = video_.asked_mode();
+    return true;
+  }
+  if (options_.machine.hidden_switches && port == 0x468) {
+    value = hidden_switches_[hidden_switch_row_ * kSwitchRow + hidden_switch_column_++];
+    return true;
+  }
   if (options_.machine.scan_31khz && port == 0x9A8) {
     value = video_.selected_31khz() ? 1 : 0;
     return true;
@@ -585,6 +666,7 @@ bool Board::read_late_port(int port, std::uint8_t& value) {
 
 bool Board::write_late_port(int port, std::uint8_t value) {
   if (Ide* ide = disks_.ide(); ide != nullptr && Ide::has_port(port)) {
+    run_cd_audio();
     ide->write(port, value, now_);
     if (port == 0x1E8E) {
       processor_->flush_pages();
@@ -618,11 +700,24 @@ bool Board::write_late_port(int port, std::uint8_t value) {
     dma_access_ = value;
     return true;
   }
+  if (options_.machine.pegc && port == 0x9A0) {
+    video_.ask_mode(value);
+    return true;
+  }
+  if (options_.machine.hidden_switches && (port == 0x468 || port == 0x46C)) {
+    if (port == 0x468) {
+      hidden_switches_[hidden_switch_row_ * kSwitchRow + hidden_switch_column_++] = value;
+    } else {
+      hidden_switch_row_ = value & 0x1F;
+      hidden_switch_column_ = 0;
+    }
+    return true;
+  }
   if (options_.machine.scan_31khz && port == 0x9A8) {
     video_.select_31khz((value & 3) == 1);
     return true;
   }
-  if (port == 0x43F && (value & 0xF0) == 0x20 && options_.machine.soft_switches) {
+  if (port == 0x43F && (value & 0xF0) == 0x20 && !window_.empty()) {
     window_shown_ = (value & 2) != 0;
     processor_->flush_pages();
     return true;
@@ -704,6 +799,18 @@ void Board::set_default_soft_switches() {
   const int switches = switches2_ & ~kParity;
   soft_switches_[1] = static_cast<std::uint8_t>(
       (std::popcount(static_cast<unsigned>(switches)) & 1) != 0 ? switches : switches | kParity);
+  if (options_.machine.hidden_switches) {
+    // What the PC-9821As's start-up code writes when it finds none, before it asks for them to be set. The second is
+    // what it puts into port 31, upside down; bit 7 of the fourth leaves ROM BASIC out; and the tenth brings the ten to
+    // nothing.
+    const int port_31 = 0xFF ^ soft_switches_[1];
+    const int basic = options_.rom_basic ? 0x04 : 0x84;
+    const int sum = 0xC1 + port_31 + 0x80 + basic + 0xAA + 0x55;
+    const std::array<int, 12> set{0xC1, port_31, 0x80, basic, 0, 0, 0, 0xAA, 0x55, -sum, 0x86, 0x82};
+    std::ranges::transform(set, hidden_switches_.begin() + 2 * kSwitchRow + 1,
+                           [](int value) { return static_cast<std::uint8_t>(value); });
+    hidden_switches_[3 * kSwitchRow] = 0x20;
+  }
 }
 
 std::uint8_t Board::in8(int port) {
@@ -867,7 +974,11 @@ void Board::out8(int port, std::uint8_t value) {
         master_pic_.set_request(kVsyncInterrupt, false);
         update_interrupt();
       }
+      const bool colours_256 = video_.colours_256();
       video_.write_port(port, value, now_);
+      if (video_.colours_256() != colours_256) {
+        processor_->flush_pages();
+      }
     } else if (port >= 0x71 && port <= 0x77) {
       catch_up_timer();
       timer_.write(port >> 1 & 3, value);
@@ -989,6 +1100,7 @@ void Board::out8(int port, std::uint8_t value) {
 
 void Board::out16(int port, std::uint16_t value) {
   if (Ide* ide = disks_.ide(); ide != nullptr && port == 0x640) {
+    run_cd_audio();
     ide->write_data(value, now_);
     schedule();
     return;
@@ -1064,6 +1176,11 @@ void Board::sync_state(emu::StateArchive& archive) {
     archive.sync_vector("window", window_);
     archive.sync_array("soft_switches", std::span(soft_switches_));
     archive.sync("soft_switch_bank", soft_switch_bank_);
+    if (options_.machine.hidden_switches) {
+      archive.sync_array("hidden_switches", std::span(hidden_switches_));
+      archive.sync("hidden_switch_row", hidden_switch_row_);
+      archive.sync("hidden_switch_column", hidden_switch_column_);
+    }
     archive.sync("dma_access", dma_access_);
     archive.sync("nmi_enabled", nmi_enabled_);
     archive.sync("interrupt_level", interrupt_level_);

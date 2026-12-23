@@ -261,6 +261,30 @@ void Sound::run_to(std::int64_t time) {
   if (kind_ == SoundKind::k86) {
     pcm_.run_to(time, start_, synth_);
   }
+  if (cd_ != nullptr) {
+    run_cd(time);
+  }
+}
+
+void Sound::run_cd(std::int64_t time) {
+  constexpr int kCdRate = 44'100;
+  if (!cd_->playing() && cd_output_ == std::array<int, 2>{}) {
+    cd_time_ = time;
+    return;
+  }
+  while (cd_time_ <= time) {
+    const auto at = static_cast<std::uint32_t>(std::max<std::int64_t>(cd_time_ - start_, 0) / kClockTicks);
+    const std::array<std::int16_t, 2> sample = cd_->next_sample();
+    const std::array<int, 2> output{sample[0] / 2, sample[1] / 2};
+    synth_.add_delta(at, output[0] - cd_output_[0], output[1] - cd_output_[1]);
+    cd_output_ = output;
+    cd_time_ += kTicksPerSecond / kCdRate;
+    cd_remainder_ += static_cast<int>(kTicksPerSecond % kCdRate);
+    if (cd_remainder_ >= kCdRate) {
+      cd_remainder_ -= kCdRate;
+      ++cd_time_;
+    }
+  }
 }
 
 std::int64_t Sound::next_event() const {
@@ -358,7 +382,7 @@ std::map<std::string, std::string> Sound::bindings() {
 }
 
 void Sound::sync_state(emu::StateArchive& archive) {
-  archive.section("sound", 1, [&] {
+  archive.section("sound", 2, [&] {
     if (chip_) {
       chip_->sync_state(archive);
     }
@@ -367,6 +391,9 @@ void Sound::sync_state(emu::StateArchive& archive) {
     archive.sync("select", select_);
     archive.sync("extension", extension_);
     archive.sync("beeper", beeper_);
+    archive.sync("cd_time", cd_time_);
+    archive.sync("cd_remainder", cd_remainder_);
+    archive.sync_array("cd_output", std::span(cd_output_));
     archive.sync("start", start_);
     synth_.sync_state(archive);
   });

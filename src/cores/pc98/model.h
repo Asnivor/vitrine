@@ -30,9 +30,13 @@ struct Machine {
   bool three_mode; // drives that take 1.44 MB disks
   bool three_half_inch;
   HardDiskBus hard_disks;
-  bool soft_switches; // battery-backed switches in place of the DIP switches
-  bool rom_overlay;   // port 43F puts other parts of the ROM over its top 32 KB
-  bool scan_31khz;    // port 9A8 chooses the line rate
+  bool soft_switches;   // battery-backed switches in place of the DIP switches
+  bool rom_overlay;     // port 43F puts other parts of the ROM over its top 32 KB
+  bool scan_31khz;      // port 9A8 chooses the line rate
+  bool pegc;            // the PC-9821's 256 colours
+  bool cd;              // a CD-ROM drive on the second IDE cable
+  bool coprocessor;     // the 80486DX's own x87
+  bool hidden_switches; // the PC-9821As's, behind ports 468 to 46C
 };
 
 } // namespace vitrine::cores::pc98

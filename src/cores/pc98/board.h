@@ -139,6 +139,9 @@ public:
   void dma_memory_write(int channel, std::uint16_t address, std::uint8_t value) {
     write8(dma_address(channel, address), value);
   }
+  // The 80486DX's coprocessor has an error to report: interrupt 8.
+  void coprocessor_error();
+
   std::uint8_t dma_device_read(int channel);
   void dma_device_write(int channel, std::uint8_t value);
   void dma_device_verify(int channel);
@@ -197,6 +200,18 @@ private:
   [[nodiscard]] bool in_window(std::uint32_t address) const {
     return window_shown_ && address - kWindow < kWindowBytes;
   }
+  // The PC-9821's 256-colour memory where all of it is seen at once, or null.
+  [[nodiscard]] std::uint8_t* linear_graphics(std::uint32_t address) {
+    const std::uint32_t block = address & 0xFFF80000;
+    const bool there = options_.machine.pegc && (block == 0x00F00000 || block == 0xFFF00000) && video_.pegc().linear();
+    return there ? video_.pegc().data() + (address & (Pegc::kBytes - 1)) : nullptr;
+  }
+  [[nodiscard]] const std::uint8_t* linear_graphics(std::uint32_t address) const {
+    return const_cast<Board*>(this)->linear_graphics(address);
+  }
+  // The dots at A8000 and the registers at E0000, in 256-colour mode.
+  std::uint16_t read_pegc(std::uint32_t address, bool word);
+  void write_pegc(std::uint32_t address, std::uint16_t value, bool word);
   void set_a20(bool on);
   void set_default_soft_switches();
   void show_battery_memory();
@@ -209,6 +224,8 @@ private:
   void catch_up_timer();
   void catch_up_serial();
   void update_beeper();
+  // Before a command may change what the CD plays, or its position is asked for.
+  void run_cd_audio();
   void update_requests();
   void update_dma_requests();
   void update_interrupt();
@@ -248,6 +265,12 @@ private:
   int overlay_ = -1; // which of the ROM's, if any
   std::array<std::uint8_t, 24> soft_switches_{};
   int soft_switch_bank_ = 0;
+  // The PC-9821As's switches, a byte at a time through port 468 with an address that counts up.
+  // 32 rows of 256: port 46C chooses the row, and port 468 goes along it. Seen from what the As's start-up code does.
+  static constexpr std::size_t kSwitchRow = 256;
+  std::array<std::uint8_t, 32 * kSwitchRow> hidden_switches_{};
+  std::uint8_t hidden_switch_row_ = 0;
+  std::uint8_t hidden_switch_column_ = 0;
   std::uint8_t dma_access_ = 0; // port 439; the start-up code takes 0 for a cold start
   bool nmi_enabled_ = false;
   bool interrupt_level_ = false;

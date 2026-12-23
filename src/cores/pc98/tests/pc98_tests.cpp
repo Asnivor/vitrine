@@ -15,6 +15,7 @@
 #include <iterator>
 #include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 
 namespace vitrine::cores {
@@ -97,7 +98,9 @@ std::vector<Settings> machines() {
           {{"model", "ux"}, {"processor", "v30"}},
           {{"model", "us"}},
           {{"model", "fs"}},
-          {{"model", "bx2"}, {"rom_basic", "true"}}};
+          {{"model", "bx2"}, {"rom_basic", "true"}},
+          {{"model", "as"}, {"rom_basic", "true"}},
+          {{"model", "ce2"}, {"rom_basic", "true"}}};
 }
 
 // A 1.2 MB disk that copies its first sector to the second, then puts each key typed on the screen. The BIOS loads the
@@ -212,6 +215,36 @@ std::vector<std::uint8_t> sound_test_disk(std::span<const PortWrite> writes, boo
   return image;
 }
 
+// A disk that waits for a key and then has the PC-9821Ce2's CD-ROM drive, the first on the second cable, play the
+// disc's first six seconds.
+std::vector<std::uint8_t> cd_audio_disk() {
+  constexpr std::uint8_t kProgram[] = {
+      0x8C, 0xC8, 0x8E, 0xD8,       // mov ax,cs; mov ds,ax
+      0xB4, 0x00, 0xCD, 0x18, 0xFA, // wait for a key; cli
+      0xBA, 0x32, 0x04, 0xB0, 0x01, // mov dx,432h; mov al,1
+      0xEE,                         // out dx,al: the second cable
+      0xBA, 0x4C, 0x06, 0xB0, 0xA0, // mov dx,64Ch; mov al,A0h
+      0xEE,                         // out dx,al: the first drive
+      0xBE, 0x00, 0x01,             // mov si,100h
+      0xBB, 0x02, 0x00,             // mov bx,2 packets
+      0xBA, 0x4E, 0x06,             // next: mov dx,64Eh
+      0xEC, 0xA8, 0x80, 0x75, 0xFB, // busy: in al,dx; test al,80h; jnz busy
+      0xB0, 0xA0, 0xEE,             // mov al,A0h; out dx,al: a packet comes
+      0xEC, 0x24, 0x88, 0x3C, 0x08, // wait: in al,dx; and al,88h; cmp al,8
+      0x75, 0xF9,                   // jne wait
+      0xBA, 0x40, 0x06,             // mov dx,640h
+      0xB9, 0x06, 0x00, 0xF3, 0x6F, // mov cx,6; rep outsw
+      0x4B, 0x75, 0xE3,             // dec bx; jnz next
+      0xEB, 0xFE,                   // stay here
+  };
+  // TEST UNIT READY, to be told of the new disc; PLAY AUDIO MSF from 00:02:00 to 00:08:00.
+  constexpr std::uint8_t kPackets[24] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x47, 0, 0, 0, 2, 0, 0, 8, 0};
+  std::vector<std::uint8_t> image(77 * 2 * kTrackBytes);
+  std::ranges::copy(kProgram, image.begin());
+  std::ranges::copy(kPackets, image.begin() + 0x100);
+  return image;
+}
+
 // The pitch of what the left channel plays for `frames`, from its rising edges.
 double pitch(host::Session& session, int frames) {
   std::vector<double> left;
@@ -310,7 +343,8 @@ TEST_CASE("The later PC-98s write, read and verify their hard disks (local)", "[
     int sectors;
   };
   const auto program = hard_disk_test_disk();
-  for (const Fitted& fitted : {Fitted{"us", 512, 17}, Fitted{"fs", 256, 33}, Fitted{"bx2", 512, 17}}) {
+  for (const Fitted& fitted : {Fitted{"us", 512, 17}, Fitted{"fs", 256, 33}, Fitted{"bx2", 512, 17},
+                               Fitted{"as", 512, 17}, Fitted{"ce2", 512, 17}}) {
     CAPTURE(fitted.model);
     auto session = make({{"model", fitted.model}});
     session->insert_media(0, program, "test.hdm");
@@ -401,6 +435,66 @@ TEST_CASE("The PC-98's sound boards play the notes they are given (local)", "[pc
   // The -86's samples: 8-bit stereo at 44.1 kHz.
   constexpr PortWrite kQueue[] = {{0xA468, 0x08}, {0xA468, 0}, {0xA466, 0xA0}, {0xA46A, 0x70}};
   CHECK_THAT(measure("us", "86", kQueue, true), Catch::Matchers::WithinRel(25'400'000.0 / 16 / 36 / 128, 0.002));
+}
+
+TEST_CASE("The PC-9821s show 480 lines at 31.5 kHz (local)", "[pc98]") {
+  if (!has_firmware()) {
+    SKIP("Local PC-98 ROMs unavailable");
+  }
+  constexpr std::uint8_t kProgram[] = {
+      0xB8, 0x0C, 0x30, 0xBB, 0x00, 0x32, // mov ax,300Ch; mov bx,3200h: 640 by 480 at 31.5 kHz
+      0xCD, 0x18,                         // int 18h
+      0xEB, 0xFE,                         // stay here
+  };
+  std::vector<std::uint8_t> image(77 * 2 * kTrackBytes);
+  std::ranges::copy(kProgram, image.begin());
+  for (const char* model : {"as", "ce2"}) {
+    CAPTURE(model);
+    auto session = make({{"model", model}});
+    session->insert_media(0, image, "480.hdm");
+    run(*session, 1200);
+    CHECK(session->core().video().height == 480);
+    CHECK_THAT(session->core().refresh_rate().to_double(), Catch::Matchers::WithinAbs(59.94, 0.1));
+  }
+}
+
+TEST_CASE("The PC-9821Ce2 plays a CD's music (local)", "[pc98]") {
+  if (!has_firmware()) {
+    SKIP("Local PC-98 ROMs unavailable");
+  }
+  // A square wave of a hundred samples.
+  constexpr std::size_t kSectorBytes = 2352;
+  std::vector<std::uint8_t> audio(500 * kSectorBytes);
+  for (std::size_t i = 0; i < audio.size(); i += 2) {
+    const int level = i / 4 % 100 < 50 ? 8000 : -8000;
+    audio[i] = static_cast<std::uint8_t>(level);
+    audio[i + 1] = static_cast<std::uint8_t>(level >> 8);
+  }
+  constexpr std::string_view kCue = "FILE \"a.bin\" BINARY\n  TRACK 01 AUDIO\n    INDEX 01 00:00:00\n";
+  const std::vector<std::uint8_t> cue(kCue.begin(), kCue.end());
+  const std::vector<emu::NamedFile> files{{"disc.cue", cue}, {"a.bin", audio}};
+  constexpr std::size_t kCd = 4;
+
+  auto session = make({{"model", "ce2"}});
+  auto bundle = session->core().service<emu::MediaBay>()->merge_files(kCd, files);
+  REQUIRE(bundle.has_value());
+  session->insert_media(0, cd_audio_disk(), "play.hdm");
+  session->insert_media(kCd, std::move(*bundle), "disc");
+  run(*session, 1200);
+  CHECK(pitch(*session, 12) == 0);
+  type(*session, "A");
+  run(*session, 60);
+  CHECK_THAT(pitch(*session, 12), Catch::Matchers::WithinRel(441.0, 0.002));
+  // Again from the middle of it.
+  const auto state = session->save_state();
+  run(*session, 60);
+  const auto first = session->digest();
+  session->load_state(state);
+  run(*session, 60);
+  CHECK(session->digest() == first);
+  // It stops at the end.
+  run(*session, 360);
+  CHECK(pitch(*session, 12) == 0);
 }
 
 TEST_CASE("Each PC-98 replays exactly from a state (local)", "[pc98]") {

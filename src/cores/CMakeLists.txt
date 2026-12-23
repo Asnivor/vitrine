@@ -788,6 +788,8 @@ add_library(vitrine_pc98 STATIC
   pc98/mouse.h
   pc98/pc98.cpp
   pc98/pc98.h
+  pc98/pegc.cpp
+  pc98/pegc.h
   pc98/processors.cpp
   pc98/processors.h
   pc98/sasi.cpp

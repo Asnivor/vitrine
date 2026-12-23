@@ -152,9 +152,8 @@ constexpr Key kKeys[] = {
 std::string control_name(const Key& key) { return std::string("Key ") + key.name; }
 
 std::string legend(const std::string& name) {
-  static const std::map<std::string, std::string> kLegends{{"Yen", "\u00A5"}, {"KANA", "\u30AB\u30CA"}};
-  if (const auto found = kLegends.find(name); found != kLegends.end()) {
-    return found->second;
+  if (name == "Yen") {
+    return "\u00A5";
   }
   return name.starts_with("Keypad ") ? name.substr(7) : name;
 }

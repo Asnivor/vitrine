@@ -36,6 +36,20 @@ constexpr std::int64_t kCdSeekTime = 200'000;
 constexpr std::int64_t kCdSectorTime = 6'667;
 constexpr std::int64_t kResetTime = 2'000;
 
+// From where the CD's head is to a block: a little way forward it only waits for the disc to turn; further off it
+// moves, for 60 ms next door and 300 ms across the whole disc, which makes the 200 ms average of a drive of 1994.
+std::int64_t cd_seek_time(std::uint32_t from, std::uint32_t to) {
+  constexpr std::uint32_t kReadsPast = 8;
+  constexpr std::int64_t kShortest = 60'000;
+  constexpr std::int64_t kAcross = 240'000;
+  constexpr std::int64_t kDiscBlocks = 333'000;
+  if (to >= from && to - from < kReadsPast) {
+    return kCdSectorTime * (to - from + 1);
+  }
+  const std::int64_t distance = to > from ? to - from : from - to;
+  return kShortest + kAcross * std::min(distance, kDiscBlocks) / kDiscBlocks;
+}
+
 void put_text(std::span<std::uint8_t> words, std::string_view text) {
   // Text has the first character of each pair in the word's high byte.
   for (std::size_t i = 0; i < words.size(); ++i) {
@@ -561,7 +575,7 @@ void IdeChannel::run_packet(Unit& unit, std::int64_t clock) {
     // The rest of a read that goes on from the last one is only the disc's turning.
     const auto packet = std::span(std::as_const(buffer_));
     const auto block = static_cast<std::uint32_t>(packet[2] << 24 | packet[3] << 16 | packet[4] << 8 | packet[5]);
-    delay = block == unit.last_block ? kCdSectorTime : kCdSeekTime;
+    delay = cd_seek_time(unit.last_block, block);
     unit.last_block = block + static_cast<std::uint32_t>(result.sectors);
   }
   after(delay, unit.cd.data().empty() ? Next::EndPacket : Next::SendPacketData, clock);

@@ -65,6 +65,9 @@ std::vector<std::uint8_t> whole_rom(const Machine& machine, const emu::CoreCreat
   if (machine.model == "us") {
     return load(params, "pc98.us.rom", 0x80000);
   }
+  if (machine.model == "as") {
+    return load(params, "pc98.as.rom", 0x80000);
+  }
   if (machine.model == "fs") {
     return interleave(load(params, "pc98.fs.even", 0x20000), load(params, "pc98.fs.odd", 0x20000));
   }
@@ -95,7 +98,7 @@ void take_whole_rom(RomSet& roms, const std::vector<std::uint8_t>& rom, const Ma
   }
   if (machine.rom_overlay) {
     // The start-up code adds bank 4 up and carries on in it: it is the start-up code's own.
-    roms.overlays[4] = roms.itf;
+    roms.overlays[4] = machine.hidden_switches ? part(2 * kBank, kBank) : roms.itf;
     roms.overlays[6] = part(3 * kBank, kBank);
   }
 }
@@ -193,6 +196,22 @@ std::span<const emu::FirmwareRequirement> firmware_files() {
        "PC-9801BX2's ROM, bank 7 (pc98bank7.bin)",
        false,
        {{"ff9ee1c976a12b87851635ce8991ac4ad607675b", 32768, "pc98bank7.bin", kFromMachine}}},
+      {"pc98.as.rom",
+       "PC-9821As's ROM (mvs0100-1.bin)",
+       false,
+       {{"8c481dd0608d6c27235bc88bd77e345628dc28a1", 524288, "mvs0100-1.bin"}}},
+      {"pc98.ce2.itf",
+       "PC-9821Ce2's start-up ROM (itf_ce2.rom)",
+       false,
+       {{"9bca7d5116788776ed0f297bccb4dfc485379b41", 32768, "itf_ce2.rom", kFromMachine}}},
+      {"pc98.ce2.bios",
+       "PC-9821Ce2's BIOS (bios_ce2.rom)",
+       false,
+       {{"910fae6763c0cd59b3957b6cde479c72e21f33c1", 98304, "bios_ce2.rom", kFromMachine}}},
+      {"pc98.ce2.ide",
+       "PC-9821's IDE BIOS (d8000.rom)",
+       false,
+       {{"d0dead41c5b763008a4d777aedddce651eb6dcbb", 32768, "d8000.rom", kFromMachine}}},
       {"pc98.sound26",
        "PC-9801-26's sound BIOS (sound.rom)",
        false,
@@ -235,7 +254,14 @@ RomSet load_roms(const Machine& machine, SoundKind sound, const emu::CoreCreateP
   const auto rest = interleave(std::span(extra).first(0x4000), std::span(extra).last(0x4000));
   roms.kanji.insert(roms.kanji.end(), rest.begin(), rest.end());
 
-  if (machine.hard_disks != HardDiskBus::None) {
+  if (machine.model == "ce2") {
+    roms.itf = load(params, "pc98.ce2.itf", 0x8000);
+    roms.bios = load(params, "pc98.ce2.bios", 0x18000);
+    // The rest of the file is other machines' set-up and what was behind it.
+    roms.disk = load(params, "pc98.ce2.ide", 0x8000);
+    roms.disk.resize(0x2000);
+    roms.disk_at = 0xD8000;
+  } else if (machine.hard_disks != HardDiskBus::None) {
     take_whole_rom(roms, whole_rom(machine, params), machine);
   } else if (machine.has_itf) {
     roms.itf = load(params, "pc98.ux.itf", 0x8000);
