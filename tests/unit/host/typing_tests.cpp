@@ -146,6 +146,15 @@ TEST_CASE("A TR-DOS disk starts from the Pentagon's menu", "[typing]") {
   CHECK(loading("zxspectrum", "a.trd", disk("screen  ", 'C'), pentagon).empty());
 }
 
+TEST_CASE("An Agat starts a 140K disk from its monitor", "[typing]") {
+  const std::vector<std::uint8_t> small(143360);
+  const std::vector<std::uint8_t> large(860160);
+  CHECK(loading("agat", "a.dsk", small, {{"model", "agat7"}}).ends_with("C300G\n"));
+  CHECK(loading("agat", "a.dsk", small, {{"model", "agat9"}}).ends_with("C600G\n"));
+  CHECK(loading("agat", "a.dsk", small, {{"model", "agat9"}, {"drives", "small"}}).empty());
+  CHECK(loading("agat", "a.dsk", large, {{"model", "agat9"}}).empty());
+}
+
 TEST_CASE("A Korvet's disk names its one program", "[typing]") {
   // two system tracks, then a directory of 32 bytes to a file
   constexpr std::size_t kDirectory = 2 * 5120;

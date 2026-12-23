@@ -270,6 +270,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "orion128") {
     return find_bezel("tv"); // colour needs an RGB lead into a television, as its builders fitted
   }
+  if (core == "agat") {
+    return find_bezel("cm8833"); // its own monitors were an Elektronika 32 VTC colour set or a monochrome one
+  }
   if (core == "korvet") {
     return find_bezel("cm8833"); // it was sold with a colour or monochrome monitor of its own
   }

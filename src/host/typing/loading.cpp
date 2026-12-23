@@ -375,6 +375,15 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     const auto command = lynx_command(data);
     return "~150" + command + "\n{Play}" + (command.starts_with("LOAD") ? "{Tape}RUN\n" : "");
   }
+  if (core == "agat") {
+    // A machine with both controllers waits for a disk in the 840K drive. A 140K disk is started from the monitor.
+    constexpr std::size_t kLongestSmallDisk = 250'000;
+    const bool small = one_of(ext, "dsk do po nib woz") && data.size() < kLongestSmallDisk;
+    if (!small || sync.get_string("drives") != "both") {
+      return {};
+    }
+    return model == "agat9" ? "~100{Reset}~50C600G\n" : "~100{Reset}~50C300G\n";
+  }
   if (core == "korvet" && ext == "kdi") {
     return korvet_disk(data, name);
   }

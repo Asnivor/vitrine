@@ -3,6 +3,7 @@
 This folder groups the disk-image format implementations and dispatch code.
 
 - [`acorn/`](acorn/README.md): Acorn DFS and FSD disk formats.
+- [`agat/`](agat/README.md): the Agat's 840K disks, `.dsk`, `.aim` and `.nib`.
 - [`apple/`](apple/README.md): Apple sector and WOZ disk formats.
 - [`atari8/`](atari8/README.md): the Atari 8-bit's ATR, XFD, DCM and ATX.
 - [`ct_raw/`](ct_raw/): SPS CT Raw flux format.

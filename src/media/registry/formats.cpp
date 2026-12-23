@@ -163,6 +163,10 @@ const auto kFormats = std::to_array<Format>({
              return !fits || d.size() < 32 ? kNo
                     : d[0] == 0x80 && d[16] == 40 && d[17] == 0 && d[18] == 4 && d[19] == 15 ? kContents : kNo; },
            "its boot sector describes a Korvet's disk"},
+    Format{"agat", "Agat 840K disk", Kind::Disk, "dsk nib im", "agat", [](Data /*d*/, std::uint64_t size) {
+             constexpr std::uint64_t kWhole = 860'160; // and perhaps a comment
+             return (size >= kWhole && size <= kWhole + 256) || size == 947'520 ? kSize : kNo; }, kBySize},
+    Format{"aim", "AIM (Agat)", Kind::Disk, "aim", "agat", sized<2068480>, kBySize},
     Format{"sectors", "sectors", Kind::Disk, "dsk img ima st di1 di2 360 720 144 vfd flp do po xfd jvc xdf hdm 2hd sf7", "",
            sized<143360, 163840, 184320, 327680, 368640, 409600, 655360, 737280, 819200, 829440, 839680, 1228800, 1261568,
                  1310720, 1474560, 2949120>, kBySize},

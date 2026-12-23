@@ -199,6 +199,11 @@ constexpr FolderWord kFolders[] = {
     {"orion-128", "orion128"},
     {"orion 128", "orion128"},
     {"specialist", "specialist"},
+    {"agat-7", "agat", "agat7"},
+    {"agat7", "agat", "agat7"},
+    {"agat-9", "agat", "agat9"},
+    {"agat9", "agat", "agat9"},
+    {"agat", "agat"},
     {"korvet", "korvet"},
     {"pk8020", "korvet"},
     {"radio-86rk", "radio86rk"},
@@ -337,6 +342,11 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   }
   if (ext == "msa" && d.size() >= 2 && d[0] == 0x0E && d[1] == 0x0F) {
     return {"atarist"};
+  }
+  // An Agat's 840K disk: 160 tracks of 21 sectors, perhaps with a comment after them, or the same as nibbles.
+  constexpr std::uint64_t kAgatDisk = 160 * 21 * 256;
+  if ((ext == "dsk" && size >= kAgatDisk && size <= kAgatDisk + 256) || (ext == "nib" && size == 947'520)) {
+    return {"agat"};
   }
   if ((ext == "po" || ext == "do" || ext == "dsk") && size == 143'360) {
     return {"apple2"};
@@ -526,6 +536,8 @@ const std::vector<ExtensionCores>& extensions() {
       {"ptp", {"primo"}},
       {"ord", {"orion128"}},
       {"kdi", {"korvet"}},
+      {"aim", {"agat"}},
+      {"im", {"agat"}},
       {"rks", {"specialist"}},
       {"rk", {"radio86rk", "specialist"}},
       {"rka", {"radio86rk"}},
@@ -612,6 +624,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     const std::size_t at = ext == "hdi" ? 0x10 : 0x11C;
     const bool sasi = start.size() > at + 1 && start[at] == 0 && start[at + 1] == 1;
     return sasi ? "fs" : "us";
+  }
+  if (core == "agat") { // collections mark their files "[a7]" and "[a9]"
+    return has("[a7]") ? "agat7" : has("[a9]") ? "agat9" : "";
   }
   if (core == "ibmpc") {
     // By the drive that reads the disk: a 3.5-inch one came with the later machines, and high density with the AT.

@@ -354,8 +354,12 @@ target_sources(vitrine_devices PRIVATE
 
 # The Apple II's Disk II controller and its disk image formats (DOS/ProDOS order, NIB, WOZ).
 target_sources(vitrine_devices PRIVATE
+  storage/floppy/controllers/agat840/agat840.cpp
+  storage/floppy/controllers/agat840/agat840.h
   storage/floppy/controllers/disk2/disk2.cpp
   storage/floppy/controllers/disk2/disk2.h
+  storage/floppy/formats/agat/agat_disk.cpp
+  storage/floppy/formats/agat/agat_disk.h
   storage/floppy/formats/apple/apple_disk.cpp
   storage/floppy/formats/apple/apple_disk.h
   storage/floppy/formats/apple/sony_gcr.cpp
@@ -573,6 +577,8 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/htmusic/tests/htmusic_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/tms5220/tests/tms5220_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/sid/tests/sid_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/agat840/tests/agat840_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/agat/tests/agat_disk_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/disk_protection_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/floppy_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/nib_tests.cpp
