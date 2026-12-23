@@ -85,8 +85,8 @@ void Video::draw_to(int cycle) {
 }
 
 void Video::draw_cell(int line, int cell) {
-  std::uint32_t* out = pixels_.data() + static_cast<std::size_t>(line) * kWidth +
-                       static_cast<std::size_t>(cell) * kCellDots;
+  std::uint32_t* out =
+      pixels_.data() + static_cast<std::size_t>(line) * kWidth + static_cast<std::size_t>(cell) * kCellDots;
   if (line < kTopBorder || line >= kPictureEnd || cell == 0 || cell == kCells - 1) {
     std::fill_n(out, kCellDots, colours_[0]);
     return;

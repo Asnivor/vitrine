@@ -86,7 +86,7 @@ private:
   std::int64_t busy_until_ = 0;
   std::uint8_t function_ = 0; // the function key asked about
   std::uint8_t level_ = 0;
-  int repeat_start_ = 0;      // in milliseconds
+  int repeat_start_ = 0; // in milliseconds
   int repeat_interval_ = 0;
   std::array<std::array<std::uint8_t, kLevels>, kFunctionKeys> functions_{};
 };

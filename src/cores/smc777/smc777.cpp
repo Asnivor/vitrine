@@ -113,8 +113,7 @@ struct Link {
 using Cpu = devices::Z80<Link>;
 
 // The system's wait for the tape's next change, which also looks for ESC. It counts down in E.
-constexpr std::array<std::uint8_t, 11> kWaitChange = {0x1D, 0xDB, 0x1A, 0xFE, 0x1B, 0x28,
-                                                      0x0F, 0xDB, 0x1D, 0xAA, 0xF2};
+constexpr std::array<std::uint8_t, 11> kWaitChange = {0x1D, 0xDB, 0x1A, 0xFE, 0x1B, 0x28, 0x0F, 0xDB, 0x1D, 0xAA, 0xF2};
 constexpr std::array<Z80TapeSkip::PollLoop, 1> kPollLoops = {
     {{kWaitChange, 4 + 11 + 7 + 7 + 11 + 4 + 10, 7, Cpu::E, true, -1, 7}}};
 
@@ -533,9 +532,7 @@ private:
 
   // ---- emu::OnScreenKeyboard ----
   [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override { return keyboard_.layout(); }
-  [[nodiscard]] KeyboardStyle keyboard_style() const override {
-    return {palette_board_ ? "smc777c" : "smc777"};
-  }
+  [[nodiscard]] KeyboardStyle keyboard_style() const override { return {palette_board_ ? "smc777c" : "smc777"}; }
   [[nodiscard]] std::vector<std::string> lit_keys() const override { return keyboard_.lit_keys(); }
 
   const bool palette_board_;
@@ -640,7 +637,8 @@ public:
     static const SettingsSchema kSettings = [] {
       SettingsSchema schema;
       schema.add_int("volume", "Sound volume", "The SN76489AN.", 75, 0, 100);
-      schema.add_int("speaker_volume", "Speaker volume", "The one-bit output: the key clicks and the bell.", 50, 0, 100);
+      schema.add_int("speaker_volume", "Speaker volume", "The one-bit output: the key clicks and the bell.", 50, 0,
+                     100);
       return schema;
     }();
     return kSettings;

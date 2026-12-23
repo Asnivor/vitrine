@@ -129,6 +129,9 @@ std::size_t Cassette::add(std::vector<std::uint8_t> image, std::string name) {
   } catch (const devices::TapeFormatError& error) {
     throw std::runtime_error(error.what());
   }
+  if (amend_) {
+    amend_(blocks);
+  }
   const std::uint64_t hash = fnv1a64(std::as_bytes(std::span(image)));
   return enqueue(std::move(name), hash, std::move(blocks));
 }

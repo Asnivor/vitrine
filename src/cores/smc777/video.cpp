@@ -10,7 +10,7 @@ namespace vitrine::cores::smc777 {
 namespace {
 
 // Port &20.
-constexpr std::uint8_t kWideText = 0x80;     // 40 columns, a page at the even addresses and one at the odd
+constexpr std::uint8_t kWideText = 0x80; // 40 columns, a page at the even addresses and one at the odd
 constexpr std::uint8_t kTextPage = 0x40;
 constexpr std::uint8_t kWhiteForBlue = 0x20; // the last of the four colours
 constexpr std::uint8_t kFineGraphics = 0x08; // 640 x 200 in 4 colours, else 320 x 200 in 16
@@ -206,8 +206,8 @@ void Video::end_frame() {
 }
 
 emu::VideoView Video::view() const {
-  return {monitor_.picture().data(),   monitor_.width(), monitor_.height(), monitor_.width(), monitor_.width(),
-          monitor_.virtual_height(), kRowsPerLine};
+  return {monitor_.picture().data(), monitor_.width(),          monitor_.height(), monitor_.width(),
+          monitor_.width(),          monitor_.virtual_height(), kRowsPerLine};
 }
 
 void Video::sync_state(emu::StateArchive& archive) {

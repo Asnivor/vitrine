@@ -26,6 +26,7 @@
 #include "cores/enterprise/enterprise.h"
 #include "cores/exl100/exl100.h"
 #include "cores/fm7/fm7.h"
+#include "cores/fp1100/fp1100.h"
 #include "cores/fmtowns/fmtowns.h"
 #include "cores/galaksija/galaksija.h"
 #include "cores/hector/hector.h"
@@ -107,7 +108,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &archimedes_factory(), &atarist_factory(),    &x68000_factory(),     &ql_factory(),       &mac_factory(),
       &apple2gs_factory(),   &z1013_factory(),      &specialist_factory(), &lviv_factory(),     &primo_factory(),
       &orion128_factory(),   &pc98_factory(),       &fmtowns_factory(),    &ibmpc_factory(),    &phc25_factory(),
-      &rx78_factory(),       &smc777_factory(),     &jukebox_factory(),    &testcore_factory(),
+      &rx78_factory(),       &smc777_factory(),     &fp1100_factory(),     &jukebox_factory(),    &testcore_factory(),
   });
   return kCores;
 }

@@ -108,10 +108,10 @@ struct Link {
 };
 using Cpu = devices::Z80<Link>;
 
-constexpr std::array<Z80TapeSkip::PollLoop, 3> kPollLoops = {{{kWaitRise, 11 + 8 + 12, 4},
-                                                              {kTimeWave, 4 + 4 + 11 + 4 + 4 + 8 + 7 + 4 + 4 + 12, 11,
-                                                               Cpu::C},
-                                                              {kTimeWaveLook, 62, 11, Cpu::C}}};
+constexpr std::array<Z80TapeSkip::PollLoop, 3> kPollLoops = {
+    {{kWaitRise, 11 + 8 + 12, 4},
+     {kTimeWave, 4 + 4 + 11 + 4 + 4 + 8 + 7 + 4 + 4 + 12, 11, Cpu::C},
+     {kTimeWaveLook, 62, 11, Cpu::C}}};
 
 struct ModelInfo {
   std::string_view id;
@@ -157,8 +157,8 @@ public:
   [[nodiscard]] VideoView video() const override {
     // the width of this much of a line on a television of 4:3, beside two of its lines for each of the picture's
     const int width = model_.japanese ? 617 : 743;
-    return {video_.pixels(), phc25::Video::kWidth, video_.height(), phc25::Video::kWidth, width,
-            2 * video_.height(), 1};
+    return {
+        video_.pixels(), phc25::Video::kWidth, video_.height(), phc25::Video::kWidth, width, 2 * video_.height(), 1};
   }
 
   void put_settings(const SettingsValues& settings) override {
@@ -418,7 +418,9 @@ void Link::IRQACKCallback() { machine_->cpu_.FlagI = false; }
 
 class Phc25Factory final : public CoreFactory {
 public:
-  [[nodiscard]] std::vector<MachinePreset> presets() const override { return model_presets(sync_schema(), "model", ""); }
+  [[nodiscard]] std::vector<MachinePreset> presets() const override {
+    return model_presets(sync_schema(), "model", "");
+  }
 
   const CoreInfo& info() const override {
     static const CoreInfo kInfo{"phc25",
@@ -444,10 +446,11 @@ public:
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSync = [] {
       SettingsSchema schema;
-      schema.add_enum("model", "Model",
-                      "The two differ in BASIC, in the characters (the Japanese one has kana) and in the picture: 50 Hz "
-                      "in Europe, 60 Hz in Japan.",
-                      kEuropean, {{kEuropean, "PHC-25 (Europe)"}, {kJapanese, "PHC-25 (Japan)"}});
+      schema.add_enum(
+          "model", "Model",
+          "The two differ in BASIC, in the characters (the Japanese one has kana) and in the picture: 50 Hz "
+          "in Europe, 60 Hz in Japan.",
+          kEuropean, {{kEuropean, "PHC-25 (Europe)"}, {kJapanese, "PHC-25 (Japan)"}});
       schema.add_bool("psg", "PSG-01 synthesiser", "The add-on with the sound chip and two joystick sockets.", true);
       schema.add_bool("accelerate", "Accelerate cassette loading",
                       "The loader's waiting loops are cut short while a tape plays; the memory loaded is identical. "

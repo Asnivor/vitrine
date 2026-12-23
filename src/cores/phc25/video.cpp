@@ -79,9 +79,8 @@ void VdgLink::vdg_fetch(int count, std::uint16_t* destination) {
 void VdgLink::vdg_render_line(unsigned /*burst*/, const std::uint8_t* colours) { video_->draw_line(colours); }
 
 Video::Video(std::span<const std::uint8_t> memory, std::span<const std::uint8_t> characters, bool fifty_hertz)
-    : memory_(memory), characters_(characters), fifty_hertz_(fifty_hertz),
-      height_(fifty_hertz ? kHeight50 : kHeight60), link_{this}, vdg_(link_),
-      pixels_(static_cast<std::size_t>(kWidth) * static_cast<std::size_t>(height_), kBlack) {}
+    : memory_(memory), characters_(characters), fifty_hertz_(fifty_hertz), height_(fifty_hertz ? kHeight50 : kHeight60),
+      link_{this}, vdg_(link_), pixels_(static_cast<std::size_t>(kWidth) * static_cast<std::size_t>(height_), kBlack) {}
 
 void Video::power_on(std::int64_t now) {
   vdg_.reset(now);

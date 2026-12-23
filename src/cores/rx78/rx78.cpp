@@ -212,8 +212,13 @@ public:
 
   [[nodiscard]] VideoView video() const override {
     // A dot is as long as a cycle of the CPU: one and a half times as wide as a line is high.
-    return {video_.pixels(), rx78::Video::kWidth, rx78::Video::kHeight, rx78::Video::kWidth,
-            rx78::Video::kWidth * 3, rx78::Video::kHeight * 2, 1};
+    return {video_.pixels(),
+            rx78::Video::kWidth,
+            rx78::Video::kHeight,
+            rx78::Video::kWidth,
+            rx78::Video::kWidth * 3,
+            rx78::Video::kHeight * 2,
+            1};
   }
 
   void put_settings(const SettingsValues& settings) override {

@@ -323,6 +323,7 @@ constexpr Loading kLoading[] = {
     {"primo", "", "ptp pri wav csw", "~150LOAD\n"},
     {"rx78", "", "wav csw", "~130MON\n~20L\n~20\n"}, // the monitor's load, for the first file on the tape
     {"phc25", "", "phc wav csw", "~100{1}\n~100CLOAD\n"}, // to "Screen ?" first
+    {"fp1100", "", "wav csw", "~250RUN \"CAS0:(F)\"\n"}, // a BASIC program at 1200 baud; machine code needs LOADM
 };
 
 } // namespace
