@@ -12,8 +12,9 @@ layouts).
 - `keyboard.cpp`, `keyboard.h`: the 8 x 7 keyboard matrix, the printed rows
   and the PC default bindings.
 - `uart.cpp`, `uart.h`: the AY-3-1015 / HD-6402 UART as the Nascoms strap it.
-- `cassette.cpp`, `cassette.h`: TOSEC's `.cas` blocks and the Nascom 1/2
-  cassette waveform (Kansas City FSK and the Nascom 1 pulse modulation).
+- `cassette.cpp`, `cassette.h`: the Nascom 1/2 cassette waveform (Kansas City
+  FSK and the Nascom 1 pulse modulation) of a `.cas` file's blocks, which
+  `devices/storage/tape/formats/nascom_cas` reads.
 - `tests/nascom_tests.cpp`: the core's Catch2 tests (`[nascom]`).
 
 The full documentation is in `docs/nascom.md`.

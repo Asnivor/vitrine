@@ -185,10 +185,10 @@ inline void check_replay(TestMachine& machine, int frames,
   const auto digest = session.digest();
   const auto end = session.save_state();
   session.load_state(middle);
-  CHECK(session.save_state() == middle);
+  CHECK((session.save_state() == middle)); // in brackets: not to print two states
   run_from(frames / 2, frames);
   CHECK(session.digest() == digest);
-  CHECK(session.save_state() == end);
+  CHECK((session.save_state() == end));
 }
 
 // Every default binding parses, and every key of the on-screen keyboard names a button that has one.

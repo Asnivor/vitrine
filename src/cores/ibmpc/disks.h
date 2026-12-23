@@ -4,8 +4,8 @@
 #pragma once
 
 #include "cores/ibmpc/cassette.h"
-#include "cores/ibmpc/jr_cartridge.h"
 #include "cores/ibmpc/time.h"
+#include "devices/storage/cartridge/ibm_pcjr/jr_cartridge.h"
 #include "devices/storage/floppy/controllers/upd765/upd765.h"
 #include "devices/storage/floppy/formats/pc/pc_formats.h"
 #include "devices/storage/hard_disk/disk_image.h"
@@ -73,7 +73,7 @@ public:
   // What is in the CD-ROM drive, and whether it has changed since this was last called.
   [[nodiscard]] const devices::optical::CdImage* disc() const;
   bool take_disc_change();
-  [[nodiscard]] const JrCartridge* cartridge(std::size_t index) const;
+  [[nodiscard]] const devices::JrCartridge* cartridge(std::size_t index) const;
   // A cartridge has come or gone since this was last called.
   bool take_cartridge_change();
   // The hard disks' lights and noises are their controller's to know.
@@ -142,7 +142,7 @@ private:
   std::array<DriveType, kFloppyDrives> types_;
   std::array<emu::MediaQueue<std::shared_ptr<devices::PcDisk>>, kFloppyDrives> floppies_;
   std::array<emu::MediaQueue<std::shared_ptr<devices::DiskImage>>, kHardDisks> hard_disks_;
-  std::array<emu::MediaQueue<std::shared_ptr<JrCartridge>>, kCartridges> cartridges_;
+  std::array<emu::MediaQueue<std::shared_ptr<devices::JrCartridge>>, kCartridges> cartridges_;
   emu::MediaQueue<std::shared_ptr<const devices::optical::CdImage>> discs_;
   std::array<devices::FloppyDrive, kFloppyDrives> units_;
   devices::Upd765 controller_;

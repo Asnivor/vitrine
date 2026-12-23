@@ -2,7 +2,7 @@
 
 Status (2026-12-20): **working core** (core id `amiga`). The Amiga 500, 500 Plus, 600 and 2000 boot Kickstart 1.2,
 1.3, 2.04, 2.05 and 3.1; the AGA Amiga 1200 and 4000 (vAmiga's Alice and Lisa, a 68EC020 and 68EC030) boot their
-Kickstart 3.0 and 3.1, from the whole ROM or MAME's two chips (each byte-swapped, combined by the core), and run AGA
+Kickstart 3.0 and 3.1 (the ECS A3000, a real 68030, has its own section below), from the whole ROM or MAME's two chips (each byte-swapped, combined by the core), and run AGA
 games (Pinball Fantasies AGA from its WHDLoad pack); Workbench 1.3 boots from an ADF in DF0 to the AmigaDOS prompt, and from an HDF in DH0 to the
 Workbench; IPF originals load (Insanity Fight, the Shadow of the Beast rolling demo). The
 emulation is **vAmiga's own, vendored** (`src/cores/amiga/vamiga/`, MPL-2.0, the user's choice on 2026-12-19 over a
@@ -105,6 +105,51 @@ writable control store (WOM) only for a ROM that small. Two ways to start, the *
 512 KB of chip RAM by default (the front expansion most had; 256 KB as sold), two drives (the external 1010), the 1080
 monitor's bezel on Automatic. The WOM is in vAmiga's snapshot with the ROMs. No card for the launcher yet
 (ui/models/README.md).
+
+### The Amiga 3000
+
+The A3000 and A3000T (2026-12-23; models `a3000`, `a3000t`: the same board in a desktop case and a tower) are vAmiga's
+A3000 preset (ECS, Fat Gary, Ramsey, the RP5C01 clock) with what it lacked added by `A3000_PATCHES` in
+`tools/vamiga/vendor_vamiga.py` and by `src/cores/amiga/sdmac.*`:
+
+- **Processor:** the 68030 and 68882 at 25 MHz, or the first model's 16 ("Processor speed"), on a clock of their own
+  beside the chips'. Moira has the caches, bursts and MMU; the patches add the wait states (Ramsey's fast RAM with its
+  bursts, the ROM, the 32-bit chip bus), the 68882's time (the tables of Motorola's user's manual, with the overlap of
+  one instruction's tail and the next one's head) and the data cache's rule for writes that miss: with write allocation
+  on, a byte or word write clears the entry's valid bit. Exec depends on that, as `Wait()` writes the task's state in
+  user mode and an interrupt reads it in supervisor mode: without it Kickstart 3.1 hung at 16 MHz with a SCSI disk.
+- **Memory:** 2 MB chip, 1 to 16 MB on the motherboard (Ramsey; 4 by default) and Zorro III RAM. An address nothing
+  answers ends in Fat Gary's timeout, or a bus error when Kickstart has asked for one; an empty Zorro II space is ended by
+  Buster and never gives a bus error (Kickstart looks for a cartridge at $F00000 with bus errors on).
+- **SCSI:** the Super DMAC and WD33C93A at $DD0000 with up to four hard disks at IDs 0, 1, 3 and 4 and, by the "SCSI CD
+  drive" setting, a CD-ROM drive at ID 2. The slots take what the other models' take: a whole disk with its RDB, or a
+  bare partition (an ADF is one), which gets a rigid disk block of its own; from 256 MB up the file is read as it is
+  needed and its changes are kept as above. The shared parts are in `src/devices/storage/scsi/`.
+- **Reading CDs:** Workbench 3.1's own CD0 driver does it. Copy `CD0` from the Storage disk's DOSDrivers to
+  Devs:DOSDrivers and `CDFileSystem` from the Extras disk's L to L:; its icon's Unit is 2 already. CD32 and CDTV titles
+  want those machines' cd.device and don't start here.
+- **Display enhancer** (Amber): the picture at 31 kHz, each line twice and an interlaced frame without flicker, on a
+  1950 (Automatic's choice), 1942 or 1960. The cosmetic "Display enhancer" setting is the switch at the back: off, the
+  VGA socket has the 15 kHz picture and these monitors show nothing. A 15 kHz monitor is on the RGB socket.
+- **Clock:** the RP5C01 as its battery keeps it, in 24-hour mode. (vAmiga powers it on in 12-hour mode, at which
+  Kickstart sets it back to 1978: `vitrineBatteryKept` is set for the A3000 and the A4000, the two with this chip.)
+- **Kickstart**, three choices: 3.1 (the default) and 2.04 in ROM, or the first machines' 1.4 boot ROM, which loads
+  Kickstart into fast RAM and maps it in with the MMU:
+  - from the **SuperKickstart disk** in DF0 (preset "A3000 with SuperKickstart"): in the Kickstart Menu, click "Floppy"
+    under "Kickstart 2.x" (or 1.3), then put a Workbench disk in when the insert-disk picture shows;
+  - from a **hard disk** with a partition named `WB_2.x` (or `WB_1.3`) that holds `devs/kickstart`: it starts by itself.
+
+- **Loading:** a floppy image, or a WHDLoad pack or hard disk image in the hard disk slot, starts by itself when the
+  machine is switched on. A CD needs the `CD0` driver above; then `Dir CD0:` in a Shell.
+- **Checked** (looked at, and tests `[amiga3000]`): the three Kickstarts; Workbench 2.04 and 3.1 from a floppy disk and
+  from a SCSI disk, at 25 and 16 MHz; SuperKickstart from its floppy and from a hard disk; two hard disks written and
+  read back, and a 700 MB image; files copied from a CD; Pinball Dreams and Datastorm by WHDLoad; Shadow of the Beast's
+  rolling demo and BugMine 2 from floppy. CD audio has unit tests only. Datastorm's and Boulder Dash Professional's
+  floppies don't run here, nor on the A1200 and A4000.
+- **Speed:** SysInfo 4.4 gives 4584 Dhrystones and 4.78 MIPS, 1.00 times its own A3000/25, and 2.35 times an A600's
+  chip RAM. It gives 0.30 MFLOPS; the only published range found for a 25 MHz 68882 is 0.33 to 0.50, method unstated,
+  so that figure isn't confirmed. (Its loop is moves and additions with an FNOP after each.) The disassembler
+  shows 68882 instructions as `dc.w`.
 
 ### Programmed beams: productivity and the multisyncs
 
@@ -360,7 +405,7 @@ Open items:
 
 ## 1. The machines
 
-(The A500, A500 Plus, A600, A2000, A1000, A1200, A4000, CD32 and CDTV are built; the A3000 is not.)
+(All of these are built, and the CDTV.)
 
 | Model | Year | CPU | Chipset | Kickstart | Notes |
 |---|---|---|---|---|---|
@@ -369,7 +414,7 @@ Open items:
 | A2000 | 1987 | 68000 | OCS, later ECS | 1.2, 1.3, 2.04 | Zorro II slots, the CPU slot |
 | A500+ | 1991 | 68000 | ECS (8375 Agnus, 8373 Denise) | 2.04 | 1 MB chip; the RTC |
 | A600 | 1992 | 68000 | ECS | 2.05 | Gayle (IDE, PCMCIA) |
-| A3000 | 1990 | 68030, 25 MHz | ECS | 2.04 / 3.1 | later |
+| A3000, A3000T | 1990-91 | 68030 and 68882, 25 MHz (16 MHz at first) | ECS | 1.4 boot ROM with SuperKickstart, 2.04, 3.1 | Fat Gary, Ramsey, SCSI, Amber |
 | A1200, A4000, CD32 | 1992-93 | 68EC020 / 68030 / 68040 | AGA (Alice, Lisa) | 3.0 / 3.1 | later; AGA is not in vAmiga |
 
 **Order:** the A500 (OCS, Kickstart 1.3) first, as almost every game and demo targets it; then the A1000, A2000,

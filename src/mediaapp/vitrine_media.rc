@@ -1,0 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+// The program's icon on Windows (branding/, made by tools/branding/make_branding.py).
+IDI_VITRINE_MEDIA ICON "../../branding/vitrine-media.ico"

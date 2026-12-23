@@ -225,7 +225,7 @@ std::optional<std::vector<std::uint8_t>> Disks::merge_files(std::size_t slot,
   return is_disc(slot) ? devices::optical::cd_bundle_from_files(files) : std::nullopt;
 }
 
-const JrCartridge* Disks::cartridge(std::size_t index) const {
+const devices::JrCartridge* Disks::cartridge(std::size_t index) const {
   const auto* entry = cartridges_[index].current_entry();
   return entry != nullptr ? entry->value.get() : nullptr;
 }
@@ -253,7 +253,7 @@ std::size_t Disks::add(std::size_t slot, std::vector<std::uint8_t> image, std::s
     empty = !discs_.current();
   } else if (is_cartridge(slot)) {
     auto& queue = cartridges_[slot - first_cartridge_];
-    index = queue.add(std::move(name), hash, std::make_shared<JrCartridge>(load_jr_cartridge(image)));
+    index = queue.add(std::move(name), hash, std::make_shared<devices::JrCartridge>(devices::load_jr_cartridge(image)));
     empty = !queue.current();
   } else if (is_floppy(slot)) {
     auto disk = std::make_shared<devices::PcDisk>(devices::load_pc_disk(image));

@@ -3,11 +3,14 @@
 This folder groups the disk-image format implementations and dispatch code.
 
 - [`acorn/`](acorn/README.md): Acorn DFS and FSD disk formats.
+- [`agat/`](agat/README.md): the Agat's 840K disks, `.dsk`, `.aim` and `.nib`.
 - [`apple/`](apple/README.md): Apple sector and WOZ disk formats.
 - [`atari8/`](atari8/README.md): the Atari 8-bit's ATR, XFD, DCM and ATX.
+- [`cgd/`](cgd/README.md): the Colour Genie's CGD.
 - [`ct_raw/`](ct_raw/): SPS CT Raw flux format.
 - [`d81/`](d81/README.md): Commodore D81 disk images.
 - [`dsk/`](dsk/README.md): CPC DSK and extended DSK images.
+- [`dti/`](dti/README.md): the Jupiter Ace's Deep Thought disks.
 - [`flux/`](flux/): KryoFlux/HXC flux stream helpers.
 - [`hfe/`](hfe/): HFE flux container.
 - [`hxc_stream/`](hxc_stream/): HXC stream decoder.
@@ -17,6 +20,8 @@ This folder groups the disk-image format implementations and dispatch code.
 - [`kryoflux/`](kryoflux/): KryoFlux stream decoder.
 - [`mac/`](mac/README.md): Macintosh disks: DiskCopy 4.2, raw sectors, MOOF, and Applesauce's A2R through `a2r/`.
 - [`a2r/`](a2r/README.md): Applesauce's flux captures.
+- [`larken/`](larken/README.md): the ZX81's Larken LDOS disks.
+- [`mac/`](mac/README.md): Macintosh GCR disks: DiskCopy 4.2, raw sectors and MOOF.
 - [`nib/`](nib/README.md): Commodore NIB images.
 - [`oric/`](oric/README.md): Oric disk formats.
 - [`pc/`](pc/README.md): the IBM PC's sector images, IMD and MFM bit streams.
@@ -27,6 +32,7 @@ This folder groups the disk-image format implementations and dispatch code.
 - [`sorcerer/`](sorcerer/README.md): Sorcerer disk formats.
 - [`td0/`](td0/): Teledisk TD0 format support.
 - [`trs80/`](trs80/README.md): JV1, JV3 and DMK images of the TRS-80s' disks.
+- [`vtech/`](vtech/README.md): the VTech Laser's and VZ's disks.
 - [`x68000/`](x68000/README.md): DIM, XDF, HDM and 2HD images of the X68000's disks.
 
 The top-level `disk_formats.h` and `sector_formats.cpp` provide the common sector layouts, image detection and conversion

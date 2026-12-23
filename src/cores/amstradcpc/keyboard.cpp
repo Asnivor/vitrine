@@ -40,9 +40,9 @@ KeyCap word(std::string control, std::string text, float width, bool sticky = fa
   return k;
 }
 
-KeyCap gap() {
+KeyCap gap(float width = kGap) {
   KeyCap k;
-  k.width = kGap;
+  k.width = width;
   return k;
 }
 
@@ -88,6 +88,38 @@ std::vector<KeyboardRow> keyboard_rows(const std::string& shape) {
     }
   }
   return rows;
+}
+
+// Read from a photograph of the machine: F0 to F4 down the left, the cursor keys as a diamond at the right between
+// DEL and RETURN, the keypad's full stop beside the left SHIFT, ENTER at the left of the space bar.
+std::vector<KeyboardRow> kc_compact_keyboard_rows() {
+  constexpr float kBlockGap = 0.4f;
+  return {
+      row({key("F0", "F0"), gap(kBlockGap), word("ESC", "ESC", 1.0f), key("1", "1", "!"), key("2", "2", "\""),
+           key("3", "3", "#"), key("4", "4", "$"), key("5", "5", "%"), key("6", "6", "&"), key("7", "7", "'"),
+           key("8", "8", "("), key("9", "9", ")"), key("0", "0", "_"), key("Dash", "-", "="),
+           key("Hat", "\xE2\x86\x91", "\xC2\xA3"), word("CLR", "CLR", 1.0f), gap(kBlockGap + 0.2f),
+           word("DEL", "DEL", 1.6f)}),
+      row({key("F1", "F1"), gap(kBlockGap + 0.5f), word("TAB", "TAB", 1.0f), key("Q", "Q"), key("W", "W"),
+           key("E", "E"), key("R", "R"), key("T", "T"), key("Y", "Y"), key("U", "U"), key("I", "I"), key("O", "O"),
+           key("P", "P"), key("@", "@", "|"), key("LeftBracket", "[", "{"), gap(kBlockGap + 1.0f),
+           key("CURUP", "\xE2\x86\x91")}),
+      row({key("F2", "F2"), gap(kBlockGap + 0.5f), word("CAPSLOCK", "CAPS LOCK", 1.25f), key("A", "A"), key("S", "S"),
+           key("D", "D"), key("F", "F"), key("G", "G"), key("H", "H"), key("J", "J"), key("K", "K"), key("L", "L"),
+           key("Colon", ":", "*"), key("SemiColon", ";", "+"), key("RightBracket", "]", "}"),
+           gap(kBlockGap + 0.25f), key("CURLEFT", "\xE2\x86\x90"), key("CURRIGHT", "\xE2\x86\x92")}),
+      row({key("F3", "F3"), gap(kBlockGap), key("FDOT", "."), word("SHIFT", "SHIFT", 1.25f, true), key("Z", "Z"),
+           key("X", "X"), key("C", "C"), key("V", "V"), key("B", "B"), key("N", "N"), key("M", "M"),
+           key("Comma", ",", "<"), key("Period", ".", ">"), key("ForwardSlash", "/", "?"),
+           word("SHIFT", "SHIFT", 1.5f, true), gap(kBlockGap + 0.75f), key("CURDOWN", "\xE2\x86\x93")}),
+      row({key("F4", "F4"), gap(kBlockGap + 0.75f), word("ENTER", "ENTER", 1.0f), word("CONTROL", "CTRL", 1.0f, true),
+           key("SPACE", "", {}, 8.0f), word("COPY", "COPY", 1.0f), key("BackSlash", "\\", "`"),
+           gap(kBlockGap + 1.45f), word("RETURN", "RETURN", 1.6f)}),
+  };
+}
+
+bool kc_compact_has_key(std::string_view control) {
+  return !(control.size() == 6 && control.starts_with("Key F") && control[5] >= '5' && control[5] <= '9');
 }
 
 } // namespace vitrine::cores::cpc

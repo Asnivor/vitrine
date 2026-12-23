@@ -69,7 +69,8 @@ const SettingsSchema& sync_schema_instance() {
                 {"C64cPal", "C64C (PAL)"},
                 {"C64Gs", "C64GS (PAL console)"},
                 {"C64PalN", "C64 Drean (PAL-N, Argentina)"},
-                {"C64Sx", "SX-64 (PAL portable)"}});
+                {"C64Sx", "SX-64 (PAL portable)"},
+                {"MaxMachine", "Commodore MAX Machine (Ultimax)"}});
     s.add_enum("rom_set", "ROMs",
                "Commodore's own KERNAL and BASIC, or MEGA65's Open ROMs, a free replacement (shipped with "
                "Vitrine). Automatic uses Commodore's when they are found.",
@@ -243,6 +244,7 @@ Model model_of(const std::string& v) {
   if (v == "C64Gs") return Model::C64Gs;
   if (v == "C64PalN") return Model::C64PalN;
   if (v == "C64Sx") return Model::C64Sx;
+  if (v == "MaxMachine") return Model::Max;
   return Model::C64Ntsc;
 }
 
@@ -310,6 +312,7 @@ public:
     const auto get = [&](std::string_view id) {
       return params.firmware ? params.firmware(id) : std::nullopt;
     };
+    const bool max_machine = config.model == Model::Max;
     const auto& set = sync.get_string("rom_set");
     // the C64GS and the SX-64 have KERNALs of their own (cartridge games check the GS's: Myth reads $F72C; the SX-64's
     // loads from disk by default and starts in its own colours); BASIC is the C64's
@@ -318,7 +321,11 @@ public:
                                                   : get("c64.kernal");
     auto basic = get("c64.basic");
     const bool originals = kernal && basic && sha1_of(*kernal) != kOpenKernal && sha1_of(*basic) != kOpenBasic;
-    if (set == "Commodore" || (set == "Auto" && originals)) {
+    if (max_machine) {
+      // (no ROM of its own: BASIC, the KERNAL and the characters are in its cartridges)
+      kernal.emplace();
+      basic.emplace();
+    } else if (set == "Commodore" || (set == "Auto" && originals)) {
       if (!originals) {
         throw std::runtime_error(config.model == Model::C64Gs
                                      ? "The C64GS's KERNAL (c64.kernal.gs) or Commodore's BASIC (c64.basic) is missing: see "
@@ -338,27 +345,29 @@ public:
       }
     }
     auto chargen = get("c64.chargen");
-    if (!chargen) {
+    if (max_machine) {
+      chargen.emplace();
+    } else if (!chargen) {
       throw std::runtime_error("The character ROM is missing (c64.chargen): see the firmware manager.");
     }
     config.kernal = std::move(*kernal);
     config.basic = std::move(*basic);
     config.chargen = std::move(*chargen);
     config.sid = sid_config(sync, config.model);
-    if (const auto& sid2 = sync.get_string("sid2"); sid2 != "None") {
+    if (const auto& sid2 = sync.get_string("sid2"); sid2 != "None" && !max_machine) {
       config.extra_sid_base[0] = static_cast<std::uint16_t>(std::stoi(sid2, nullptr, 16));
       config.extra_sid_chip[0] = config.sid.chip;
     }
     config.debug_register = sync.get_bool("debug_register");
-    config.printer = sync.get_bool("printer");
-    if (const auto& reu = sync.get_string("reu"); reu != "None") {
+    config.printer = sync.get_bool("printer") && !max_machine;  // (the MAX Machine has no serial bus)
+    if (const auto& reu = sync.get_string("reu"); reu != "None" && !max_machine) {
       config.reu_kb = std::stoi(reu);
     }
-    if (const auto& georam = sync.get_string("georam"); georam != "None") {
+    if (const auto& georam = sync.get_string("georam"); georam != "None" && !max_machine) {
       config.georam_kb = std::stoi(georam);
     }
     // the 1581's or 1571's DOS (32K); else the 1541's: the first 1541's two halves or the 1541-II's 16K ROM
-    const auto drive = sync.get_string("drive");
+    const auto drive = max_machine ? std::string("None") : sync.get_string("drive");
     const auto first_1541 = [&]() -> std::optional<std::vector<std::uint8_t>> {
       auto lo = get("c64.1541.c000"), hi = get("c64.1541.e000");
       if (!lo || !hi) {
@@ -412,8 +421,16 @@ public:
     palette_ = devices::vic2_rgb_palette(c64::vic_revision(machine_->config().model));
     window_ = visible_window(c64::vic_revision(machine_->config().model));
     build_controller();
-    ram_domain_ = std::make_unique<ByteSpanDomain>("Main RAM", std::span(machine_->ram()));
-    domains_ = {ram_domain_.get()};
+    if (max_machine) {
+      constexpr std::size_t kMaxRam = 0x800;
+      const auto ram = std::span(machine_->ram());
+      ram_domain_ = std::make_unique<ByteSpanDomain>("Main RAM", ram.first(kMaxRam));
+      cart_ram_domain_ = std::make_unique<ByteSpanDomain>("Cartridge RAM", ram.subspan(kMaxRam, kMaxRam));
+      domains_ = {ram_domain_.get(), cart_ram_domain_.get()};
+    } else {
+      ram_domain_ = std::make_unique<ByteSpanDomain>("Main RAM", std::span(machine_->ram()));
+      domains_ = {ram_domain_.get()};
+    }
     if (machine_->config().debug_register) {
       debug_domain_ = std::make_unique<ByteSpanDomain>("Debug", machine_->debug_register());
       domains_.push_back(debug_domain_.get());
@@ -441,6 +458,9 @@ public:
     }
     cart_slot_ = media_slots_.size();
     media_slots_.push_back({"cartridge", "Cartridge", {"crt", "bin", "rom"}});
+    if (max_machine) {
+      media_slots_.back().extensions.push_back("e0");  // (TOSEC's name for a ROM at $E000)
+    }
     put_settings(params.settings);
   }
 
@@ -806,7 +826,7 @@ protected:
   // ---- OnScreenKeyboard: the breadbin's brown keys, or the C64C's light ones ----
   [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override { return c64::keyboard_rows(); }
   [[nodiscard]] KeyboardStyle keyboard_style() const override {
-    return {c64::is_c64c(machine_->config().model) ? "c64c" : "c64"};
+    return {is_max() ? "cmax" : c64::is_c64c(machine_->config().model) ? "c64c" : "c64"};
   }
 
 private:
@@ -916,7 +936,7 @@ private:
 
   std::size_t add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) override {
     if (slot == cart_slot_) {
-      (void)c64::Cartridge::from_image(image);  // (throws for an image that isn't one)
+      (void)c64::Cartridge::from_image(image, is_max());  // (throws for an image that isn't one)
       const auto hash = fnv1a64(std::as_bytes(std::span(image)));
       const auto index = carts_.add(std::move(name), hash, std::make_shared<std::vector<std::uint8_t>>(std::move(image)));
       if (!carts_.current()) {
@@ -973,6 +993,14 @@ private:
     const auto hz = machine_->cpu_hz();
     auto blocks = devices::c64_tape_blocks(c64::tape_pulses(image, name, hz), hz);
     // a program file loads as the "Program files" setting says (decision 21); on the tape it stays either way
+    if (is_max() && c64::is_program_file(image, name)) {
+      constexpr std::size_t kMaxRamWithBasic = 0x1000;
+      for (const auto& file : c64::program_files(image, name)) {
+        if (file.load + file.data.size() > kMaxRamWithBasic) {
+          throw std::runtime_error(name + " is too big for the MAX Machine, which has 4K of RAM with MAX BASIC in");
+        }
+      }
+    }
     if (c64::is_program_file(image, name) && program_load_ != "Tape") {
       autoload_ = {};
       autoload_.files = c64::program_files(image, name);
@@ -1109,11 +1137,12 @@ private:
     }
     return true;
   }
+  [[nodiscard]] bool is_max() const { return machine_->config().model == Model::Max; }
   // A cartridge goes in or out with the power off: the machine powers on.
   void load_cartridge() {
     in_port_ = carts_.current();
     if (const auto* e = carts_.current_entry()) {
-      machine_->insert_cartridge(c64::Cartridge::from_image(*e->value));
+      machine_->insert_cartridge(c64::Cartridge::from_image(*e->value, is_max()));
     } else if (machine_->cartridge()) {
       machine_->eject_cartridge();
     }
@@ -1627,7 +1656,7 @@ private:
   std::size_t cart_slot_ = ~std::size_t{0};
   emu::MediaQueue<std::shared_ptr<std::vector<std::uint8_t>>> carts_;
   std::optional<std::size_t> in_port_;  // the drive's head moves, for its sounds
-  std::unique_ptr<ByteSpanDomain> ram_domain_, debug_domain_, reu_domain_, georam_domain_;
+  std::unique_ptr<ByteSpanDomain> ram_domain_, cart_ram_domain_, debug_domain_, reu_domain_, georam_domain_;
   std::vector<MemoryDomain*> domains_;
 };
 
@@ -1658,12 +1687,17 @@ public:
          {{"model", s("C64Pal")}, {"sid2", s("D420")}}},
         {"sx64", "SX-64", "Commodore's portable C64 with its built-in 1541 and monitor.", {{"model", s("C64Sx")}}},
         {"c64gs", "C64GS", "Commodore's cartridge console on the C64's board.", {{"model", s("C64Gs")}}},
+        {"max",
+         "Commodore MAX Machine",
+         "Japan's cut-down C64 of 1982, the Ultimax elsewhere: 2K of RAM and its software on cartridge.",
+         {{"model", s("MaxMachine")}}},
     };
   }
 
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"c64", "C64", "Commodore 64", "Commodore 64", "Vitrine contributors",
-                                "The C64 and C64C, NTSC and PAL, the SX-64 and the C64GS console.", "Commodore", 1982};
+                                "The C64 and C64C, NTSC and PAL, the SX-64, the C64GS console and the MAX Machine.",
+                                "Commodore", 1982};
     return kInfo;
   }
   [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
@@ -1676,6 +1710,7 @@ public:
         {"C64cPal", "MOS 8500 (a 6502), 0.985 MHz", "MOS VIC-II 8565", "MOS SID 8580", "", ""},
         {"C64Gs", "MOS 8500 (a 6502), 0.985 MHz", "MOS VIC-II 8565", "MOS SID 8580", "", "cartridge"},
         {"C64PalN", "MOS 6510 (a 6502), 1.023 MHz", "MOS VIC-II 6572", "", "", ""},
+        {"MaxMachine", "MOS 6510 (a 6502), 1.023 MHz", "MOS VIC-II 6566", "", "2K", "cartridge, cassette"},
     };
     return kParts;
   }

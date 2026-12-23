@@ -32,6 +32,7 @@
 #include "devices/sound/ay3891x/ay3891x.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
 #include "devices/sound/synth/band_limited_synth.h"
+#include "devices/storage/snapshot/microtan/microtan_snapshot.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "emu/media_queue.h"
@@ -84,7 +85,6 @@ constexpr std::uint16_t kSoundBase = 0xBC00;
 constexpr std::uint16_t kVia0Base = 0xBFC0;
 constexpr std::uint16_t kAciaBase = 0xBFD0;
 constexpr std::uint16_t kVia1Base = 0xBFE0;
-constexpr int kSnapshotSize = 8263; // 8192 RAM + 64 chunky bits + 7 registers
 
 enum class Model : int { Mt65, Micron };
 
@@ -175,186 +175,6 @@ std::vector<std::uint8_t> need_firmware(const CoreCreateParams& params, const ch
     throw std::runtime_error(std::string("The Microtan requires ") + what + " (" + id + ") in the firmware manager.");
   }
   return std::move(*data);
-}
-
-bool valid_snapshot_size(std::span<const std::uint8_t> data) {
-  if (data.size() == kSnapshotSize) {
-    return true;
-  }
-  if (data.size() < 4 || data.size() >= 66000) {
-    return false;
-  }
-  const std::uint32_t ramend = data[2] | (static_cast<std::uint32_t>(data[3]) << 8);
-  const std::uint64_t expected = 4 + (static_cast<std::uint64_t>(ramend) + 1) + 16 + 16 + 16 + 1 + 1 + 16 + 16 + 64 + 7;
-  return data.size() == expected;
-}
-
-// ---- snapshot and .hex helpers (MAME microtan_m.cpp) ----
-
-bool is_hex_digit(char c) { return std::isxdigit(static_cast<unsigned char>(c)) != 0; }
-
-// A token that is a Zillion byte: one or two hex digits.
-bool parse_byte_token(std::string_view token, std::uint8_t& value) {
-  if (token.empty() || token.size() > 2) {
-    return false;
-  }
-  int result = 0;
-  for (const char c : token) {
-    if (!is_hex_digit(c)) {
-      return false;
-    }
-    result = result * 16 + (std::isdigit(static_cast<unsigned char>(c)) != 0
-                                ? c - '0'
-                                : (std::tolower(static_cast<unsigned char>(c)) - 'a' + 10));
-  }
-  value = static_cast<std::uint8_t>(result);
-  return true;
-}
-
-bool parse_hex_number(std::string_view token, std::uint32_t& value, std::size_t max_digits = 8) {
-  if (token.empty() || token.size() > max_digits) {
-    return false;
-  }
-  std::uint32_t result = 0;
-  for (const char c : token) {
-    if (!is_hex_digit(c)) {
-      return false;
-    }
-    result = result * 16 + (std::isdigit(static_cast<unsigned char>(c)) != 0
-                                ? c - '0'
-                                : (std::tolower(static_cast<unsigned char>(c)) - 'a' + 10));
-  }
-  value = result;
-  return true;
-}
-
-std::string_view trim(std::string_view text) {
-  while (!text.empty() && (text.front() == ' ' || text.front() == '\t')) {
-    text.remove_prefix(1);
-  }
-  while (!text.empty() && (text.back() == ' ' || text.back() == '\t' || text.back() == '\r')) {
-    text.remove_suffix(1);
-  }
-  return text;
-}
-
-// The Intel HEX reader: standard data records (type 0); a seven-byte record is taken as the CPU
-// registers, as MAME's quickload_cb treats it.
-void parse_intel_hex(std::array<std::uint8_t, kSnapshotSize>& buffer, std::string_view text) {
-  std::size_t start = 0;
-  std::uint32_t last_address = 0;
-  std::size_t last_size = 0;
-  while (start <= text.size()) {
-    const auto end = text.find('\n', start);
-    const auto line = trim(text.substr(start, end == std::string_view::npos ? text.size() - start : end - start));
-    if (!line.empty() && line.front() == ':') {
-      std::uint32_t count = 0, address = 0, type = 0;
-      if (line.size() >= 11 && parse_hex_number(line.substr(1, 2), count) &&
-          parse_hex_number(line.substr(3, 4), address) && parse_hex_number(line.substr(7, 2), type) &&
-          line.size() >= 9 + count * 2 + 2) {
-        std::array<std::uint8_t, 256> bytes{};
-        bool ok = true;
-        for (std::uint32_t i = 0; i < count; ++i) {
-          std::uint8_t b = 0;
-          if (!parse_byte_token(line.substr(9 + i * 2, 2), b)) {
-            ok = false;
-            break;
-          }
-          bytes[i] = b;
-        }
-        if (ok && type == 0) {
-          last_address = address;
-          last_size = count;
-          for (std::uint32_t i = 0; i < count && address + i < buffer.size(); ++i) {
-            buffer[address + i] = bytes[i];
-          }
-        }
-      }
-    }
-    if (end == std::string_view::npos) {
-      break;
-    }
-    start = end + 1;
-  }
-  if (last_size == 7 && last_address + 7 <= buffer.size() && last_address != 0) {
-    for (std::size_t i = 0; i < 7; ++i) {
-      buffer[8192 + 64 + i] = buffer[last_address + i];
-    }
-  }
-}
-
-// The Zillion hex format: lines "G<hex>" give the go address; between { } each line begins with an
-// address then up to eight hex bytes (a label or mnemonic may follow).
-void parse_zillion_hex(std::array<std::uint8_t, kSnapshotSize>& buffer, std::string_view text) {
-  bool parsing = false;
-  std::size_t start = 0;
-  while (start <= text.size()) {
-    const auto end = text.find('\n', start);
-    std::string_view line = text.substr(start, end == std::string_view::npos ? text.size() - start : end - start);
-    if (!line.empty() && line.back() == '\r') {
-      line.remove_suffix(1);
-    }
-    if (!parsing) {
-      const auto brace = line.find('{');
-      if (brace != std::string_view::npos) {
-        parsing = true;
-        line = line.substr(0, brace);
-      }
-      const auto t = trim(line);
-      if (t.size() >= 2 && t.front() == 'G') {
-        std::size_t length = 0;
-        std::uint32_t address = 0;
-        while (length + 1 < t.size() && is_hex_digit(t[length + 1])) {
-          ++length;
-        }
-        if (length > 0 && length <= 4 && parse_hex_number(t.substr(1, length), address, 4)) {
-          if (buffer[8192 + 64] == 0 && buffer[8192 + 64 + 1] == 0) {
-            buffer[8192 + 64] = static_cast<std::uint8_t>(address & 0xFF);
-            buffer[8192 + 64 + 1] = static_cast<std::uint8_t>((address >> 8) & 0xFF);
-          }
-        }
-      }
-    } else {
-      const auto close = line.find('}');
-      if (close != std::string_view::npos) {
-        parsing = false;
-        line = line.substr(0, close);
-      }
-      std::vector<std::string_view> tokens;
-      std::size_t pos = 0;
-      while (pos < line.size()) {
-        while (pos < line.size() && (line[pos] == ' ' || line[pos] == '\t')) {
-          ++pos;
-        }
-        const std::size_t begin = pos;
-        while (pos < line.size() && line[pos] != ' ' && line[pos] != '\t') {
-          ++pos;
-        }
-        if (pos > begin) {
-          tokens.push_back(line.substr(begin, pos - begin));
-        }
-      }
-      if (tokens.size() >= 2) {
-        std::uint32_t address = 0;
-        if (parse_hex_number(tokens[0], address, 4)) {
-          for (std::size_t i = 1; i < tokens.size(); ++i) {
-            std::uint8_t byte = 0;
-            if (!parse_byte_token(tokens[i], byte)) {
-              break;
-            }
-            if (address < 8192) {
-              buffer[address] = byte;
-            }
-            ++address;
-          }
-        }
-      }
-    }
-    if (end == std::string_view::npos) {
-      break;
-    }
-    start = end + 1;
-  }
 }
 
 // The machine. The 6502's Link calls the machine directly.
@@ -1191,85 +1011,50 @@ private:
 
   // ---- snapshots and .hex quickloads ----
 
-  void set_cpu_registers(const std::uint8_t* regs) {
-    const auto pc = static_cast<std::uint16_t>(regs[0] | (regs[1] << 8));
-    cpu_.P = regs[2];
-    cpu_.A = regs[3];
-    cpu_.X = regs[4];
-    cpu_.Y = regs[5];
-    cpu_.S = regs[6];
+  void apply_snapshot(const devices::MicrotanSnapshot& s) {
+    for (std::size_t i = 0; i < s.memory.size(); ++i) {
+      write(static_cast<std::uint16_t>(i), s.memory[i]);
+    }
+    if (s.whole) {
+      for (std::size_t i = 0; i < 16; ++i) {
+        write(static_cast<std::uint16_t>(kVia0Base + i), s.via0[i]);
+      }
+      for (std::size_t i = 0; i < 16; ++i) {
+        write(static_cast<std::uint16_t>(kVia1Base + i), s.via1[i]);
+      }
+      for (std::size_t i = 0; i < 4; ++i) {
+        bffx_write(static_cast<int>(i), s.latches[i]);
+      }
+      write(kSoundBase + 4, s.sound_control);
+      chunky_on_ = s.chunky_on;
+      for (std::size_t i = 0; i < 16; ++i) {
+        write(kSoundBase + 0, static_cast<std::uint8_t>(i));
+        write(kSoundBase + 1, s.sound0[i]);
+      }
+      for (std::size_t i = 0; i < 16; ++i) {
+        write(kSoundBase + 2, static_cast<std::uint8_t>(i));
+        write(kSoundBase + 3, s.sound1[i]);
+      }
+    }
+    for (std::size_t i = 0; i < 512; ++i) {
+      chunky_buffer_[i] = static_cast<std::uint8_t>(s.chunky[i / 8] >> (i & 7) & 1);
+    }
+    const auto r = s.registers;
+    const auto pc = static_cast<std::uint16_t>(r[0] | r[1] << 8);
+    cpu_.P = r[2];
+    cpu_.A = r[3];
+    cpu_.X = r[4];
+    cpu_.Y = r[5];
+    cpu_.S = r[6];
     cpu_.jump(pc, read_peek(pc));
   }
 
-  void apply_snapshot_buffer(const std::uint8_t* data) {
-    for (int i = 0; i < 0x2000; ++i) {
-      write(static_cast<std::uint16_t>(i), data[i]);
-    }
-    for (int i = 0; i < 512; ++i) {
-      chunky_buffer_[static_cast<std::size_t>(i)] = static_cast<std::uint8_t>((data[8192 + i / 8] >> (i & 7)) & 1);
-    }
-    set_cpu_registers(data + 8256);
-  }
-
-  void apply_m65_snapshot(std::span<const std::uint8_t> data) {
-    const std::uint32_t ramend = data[2] | (static_cast<std::uint32_t>(data[3]) << 8);
-    std::size_t base = 4;
-    for (std::uint32_t i = 0; i <= ramend && i < 0x10000; ++i) {
-      write(static_cast<std::uint16_t>(i), data[base + i]);
-    }
-    base += static_cast<std::size_t>(ramend) + 1;
-    for (int i = 0; i < 16; ++i) {
-      write(static_cast<std::uint16_t>(kVia0Base + i), data[base + static_cast<std::size_t>(i)]);
-    }
-    base += 16;
-    for (int i = 0; i < 16; ++i) {
-      write(static_cast<std::uint16_t>(kVia1Base + i), data[base + static_cast<std::size_t>(i)]);
-    }
-    base += 16;
-    for (int i = 0; i < 4; ++i) {
-      bffx_write(i, data[base + static_cast<std::size_t>(i)]);
-    }
-    base += 16;
-    write(kSoundBase + 4, data[base++]);
-    chunky_on_ = data[base++] != 0;
-    for (int i = 0; i < 16; ++i) {
-      write(kSoundBase + 0, static_cast<std::uint8_t>(i));
-      write(kSoundBase + 1, data[base + static_cast<std::size_t>(i)]);
-    }
-    base += 16;
-    for (int i = 0; i < 16; ++i) {
-      write(kSoundBase + 2, static_cast<std::uint8_t>(i));
-      write(kSoundBase + 3, data[base + static_cast<std::size_t>(i)]);
-    }
-    base += 16;
-    for (int i = 0; i < 512; ++i) {
-      chunky_buffer_[static_cast<std::size_t>(i)] =
-          static_cast<std::uint8_t>((data[base + static_cast<std::size_t>(i / 8)] >> (i & 7)) & 1);
-    }
-    base += 64;
-    const std::uint8_t regs[7] = {data[base + 0], data[base + 1], data[base + 2], data[base + 3],
-                                  data[base + 4], data[base + 5], data[base + 6]};
-    set_cpu_registers(regs);
-  }
-
   void apply_hex_program(std::span<const std::uint8_t> image) {
-    std::array<std::uint8_t, kSnapshotSize> buffer{};
-    const auto text = std::string_view(reinterpret_cast<const char*>(image.data()), image.size());
-    if (!text.empty() && text.front() == ':') {
-      parse_intel_hex(buffer, text);
-    } else {
-      parse_zillion_hex(buffer, text);
-    }
-    apply_snapshot_buffer(buffer.data());
+    const auto dump = devices::read_microtan_hex(image);
+    apply_snapshot(devices::read_microtan_snapshot(dump));
   }
 
-  void apply_snapshot_image(std::span<const std::uint8_t> image) {
-    if (image.size() == kSnapshotSize) {
-      apply_snapshot_buffer(image.data());
-    } else {
-      apply_m65_snapshot(image);
-    }
-  }
+  void apply_snapshot_image(std::span<const std::uint8_t> image) { apply_snapshot(devices::read_microtan_snapshot(image)); }
 
   // ---- the tape ----
 
@@ -1323,7 +1108,7 @@ private:
   std::size_t add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) override {
     const auto hash = fnv1a64(std::as_bytes(std::span(image)));
     if (slot == kSnapshotSlot) {
-      if (!valid_snapshot_size(image)) {
+      if (!devices::is_microtan_snapshot(image)) {
         throw std::runtime_error(name + " is not a Microtan snapshot (.m65 or .dmp).");
       }
       const auto index = snapshots_.add(std::move(name), hash, std::move(image));

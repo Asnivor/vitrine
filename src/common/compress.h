@@ -12,7 +12,7 @@
 namespace vitrine {
 
 // Compressed streams, in one place (miniz underneath): gzip files (.vgz, SAD version 2...) and zlib
-// streams (RZX, CSW's Z-RLE). Zip archives are a container, not a stream: host/state/codec has them.
+// streams (RZX, CSW's Z-RLE). Zip archives are a container, not a stream: zip_reader has them.
 
 // A gzip member's header ("\x1F\x8B", deflate).
 [[nodiscard]] bool is_gzip(std::span<const std::uint8_t> d);
