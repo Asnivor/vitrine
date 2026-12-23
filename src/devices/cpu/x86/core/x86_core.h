@@ -49,6 +49,7 @@ struct X86Page {
 // that isn't aligned to its size, or is wider than the bus, comes in the pieces the bus makes of it. Optional:
 //
 //   X86Page page(std::uint32_t address);           // memory that can be used without asking; see flush_pages()
+//   std::uint32_t peek32(std::uint32_t address);   // for peek_translate(): read32() without time or side effects
 //   void instruction_start(std::uint16_t cs, std::uint32_t ip, bool interrupt);
 //   void shutdown();                               // a fault while handling a double fault: the machine resets the CPU
 //   X87* coprocessor();                            // or null; without this function there is none
@@ -126,8 +127,11 @@ public:
     nmi_pin_ = level;
   }
 
-  // After the memory behind Link::page() has moved, and after the machine's A20 gate.
+  // Forgets the TLB: after the machine's A20 gate, or a reset.
   void flush_pages();
+  // Asks Link::page() again for the pages in the TLB, which keeps its entries, as the processor doesn't know that the
+  // machine has put other memory there. sync_state() does it too, so a machine syncs its memory map first.
+  void refresh_pages();
 
   [[nodiscard]] bool halted() const { return halted_; }
   [[nodiscard]] bool shut_down() const { return shut_down_; }
@@ -320,7 +324,6 @@ private:
   template <class T, bool kPort>
   void transfer_out(std::uint32_t address, T value);
   void bus_cycles(std::uint32_t address, int bytes, int wait_states, x86::BusCycle kind);
-  void refresh_pages();
   void check_data_breakpoints(std::uint32_t linear, int bytes, bool write);
   [[nodiscard]] bool user_mode() const { return cpl_ == 3; }
 
