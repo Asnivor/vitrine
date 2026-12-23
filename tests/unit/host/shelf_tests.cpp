@@ -98,8 +98,6 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   fdi[24] = 2;
   fdi[28] = 77;
   CHECK(first("g/x.fdi", fdi) == "pc98");
-  CHECK(first("NEC/PC-88VA/x.fdi", fdi) == "pc88va");
-  CHECK(first("NEC/PC-88VA/x.d88", bytes("")) == "pc88va");
   CHECK(first("g/x.fdi", bytes("FDI")) == "zxspectrum");
   CHECK(first("g/x.nfd", bytes("T98FDDIMAGE.R0")) == "pc98");
   // and its hard disks, whose sectors tell the model

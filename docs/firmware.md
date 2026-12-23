@@ -1422,26 +1422,6 @@ file can also be chosen by hand for any id.
 | `pc98.speakboard-odd` | Speak Board's sound BIOS, odd half (spb lh5764 ic21_pink.bin) | optional | no | `spb lh5764 ic21_pink.bin`, 8192, `ae88e45d411bf5de1cb42689b12b6fca0146c586`, acceptable |
 | `pc98.rhythm` | YM2608's rhythm ROM (ym2608_ym2608_adpcm_rom.bin) | optional | no | `ym2608_ym2608_adpcm_rom.bin`, 8192, `50b6c3e288eaa12ad275d4f323267bb72b0445df`, ideal |
 
-## NEC PC-88VA (`pc88va`)
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
-|---|---|---|---|---|
-| `pc88va.va2.rom00` | PC-88VA2's ROM 0 (varom00_va2.rom) | **required** | no | `varom00_va2.rom`, 524288, `bcaea28c58816602ca1e8290f534360f1ca03fe8`, ideal |
-| `pc88va.va2.rom08` | PC-88VA2's ROM 0, upper banks (varom08_va2.rom) | **required** | no | `varom08_va2.rom`, 131072, `47e5f89f8b0ce18ff8d5d7b7aef8ca0a2a8e3345`, ideal |
-| `pc88va.va2.rom1` | PC-88VA2's ROM 1 (varom1_va2.rom) | **required** | no | `varom1_va2.rom`, 131072, `dd4f4521bfbb068f15ab3bcdb8d47c7d82b9d1d4`, ideal |
-| `pc88va.va2.font` | PC-88VA2's characters (vafont_va2.rom) | **required** | no | `vafont_va2.rom`, 327680, `a0227d1fbc2da5db4b46d8d2c7e7a9ac2d91379f`, ideal |
-| `pc88va.va2.dictionary` | PC-88VA2's dictionary (vadic_va2.rom) | **required** | no | `vadic_va2.rom`, 524288, `3665db538598abb45d9dfe636423e6728a812b12`, ideal |
-| `pc88va.va.rom00` | PC-88VA's ROM 0 (varom00.rom) | optional | no | `varom00.rom`, 524288, `1266ba969959ff25433ecc900a2caced26ef1a9e`, ideal |
-| `pc88va.va.rom08` | PC-88VA's ROM 0, upper banks (varom08.rom) | optional | no | `varom08.rom`, 131072, `7e6591cd465cbb35d6d3446c5a83b46d30fafe95`, ideal |
-| `pc88va.va.rom1` | PC-88VA's ROM 1 (varom1.rom) | optional | no | `varom1.rom`, 131072, `54536dc03238b4668c8bb76337efade001ec7826`, ideal |
-| `pc88va.va.font` | PC-88VA's characters (vafont.rom) | optional | no | `vafont.rom`, 327680, `196b3d5b7407cb4f286ffe5c1e34ebb1f6905a8c`, ideal |
-| `pc88va.va.dictionary` | PC-88VA's dictionary (vadic.rom) | optional | no | `vadic.rom`, 524288, `5ba1f3578d0aaacdaf7194a80e6d520c81ae55fb`, ideal |
-| `pc88va.disk_unit` | Disk unit ROM (vasubsys.rom, or the PC-8801MA's pc80s31k_ma_disk.rom) | **required** | no | `vasubsys.rom`, 8192, `a9375aa480f85e1422a0e1385acb0ea170c5c2e0`, ideal<br>`pc80s31k_ma_disk.rom`, 8192, `79e9c0786a14142f7a83690bf41fb4f60c5c1004`, ideal |
-| `pc88va.rhythm` | YM2608's rhythm ROM (ym2608_ym2608_adpcm_rom.bin) | optional | no | `ym2608_ym2608_adpcm_rom.bin`, 8192, `50b6c3e288eaa12ad275d4f323267bb72b0445df`, ideal |
-
-The VA's five are needed for that model only. The machine's own disk unit ROM (`vasubsys.rom`)
-has not been found; the PC-8801MA's stands in, with one command added in memory ([pc88va.md](pc88va.md)).
-
 ## Fujitsu FM Towns (`fmtowns`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
