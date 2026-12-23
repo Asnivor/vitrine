@@ -74,6 +74,8 @@ constexpr FolderWord kFolders[] = {
     {"acorn atom", "atom"},
     {"atom", "atom"},
     {"archimedes", "archimedes"},
+    {"msx turbo r", "msx", "fsa1st"},
+    {"msx turbo-r", "msx", "fsa1st"},
     {"msx2", "msx", "nms8245"},
     {"msx 2", "msx", "nms8245"},
     {"msx", "msx"},

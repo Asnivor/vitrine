@@ -1,6 +1,7 @@
 # MSX
 
-Core id `msx` supports MSX1, MSX2 and MSX2+. See section 12 for MSX2 models, results and limitations.
+Core id `msx` supports MSX1, MSX2, MSX2+ and MSX turbo R. See section 12 for the MSX2 models, results and limitations,
+and section 13 for the turbo R.
 
 MSX1 overview. Vitrine's own core, with two new shared pieces: the **SCC** (`src/devices/sound/scc`) and
 the **MSX CAS** tape format (`src/devices/storage/tape/formats/msx_cas`). The TZX reader also learned block &4B
@@ -264,7 +265,6 @@ holds &3F in SCC mode, the SCC+ at &B800 while bank 3 has bit 7 set in SCC+ mode
 cartridge's range maps nothing.
 
 - ~~A tape the MSX records loads back with a byte wrong~~ (fixed 2026-12-21: CSW files played 0.46% fast; backlog 34).
-- MSX turbo R remains out of scope.
 - **More mappers:** Game Master 2, Zemina's, Panasoft, the Konami
   synthesiser's DAC.
 - **Cartridges still failing** (good dumps): Harry Fox MSX Special, Ski Command [a2] and Soukoban (no header), Scope
@@ -357,7 +357,8 @@ for commands, diagnosis and individual results.
 - Raster changes are line-granular. CPU VRAM wait lengths are estimates. Video standard is fixed at startup.
   Sprite collision timing, mixed modes and command edge cases need hardware comparison.
   Light pen, mouse, expansion VRAM and external video are absent.
-- RTC alarm and 12-hour operation, bundled productivity suites, MSX-MUSIC and FM-PAC remain open.
+- RTC alarm and 12-hour operation, bundled productivity suites, the MSX2+ machines' MSX-MUSIC (the turbo R has it) and FM-PAC
+  remain open.
 - Aleste's DSK loader on FS-A1WX reaches the game but its stack overlaps the disk timer workspace.
   F-1 Spirit 3D Special's opening disk stalled on both MSX2+ models. Further TOSEC testing is needed.
 
@@ -387,3 +388,29 @@ Local systemroms dumps from Philips, Panasonic and Sony. C-BIOS 0.29a files ship
 | msx.cbsub | cbios_sub.rom | 2fcb40413e7d373f0f2dbdc815ce18746ddf3684 |
 | msx.cb2logo | cbios_logo_msx2.rom | d4e5b98ce23573669fb44447582d656e390791c0 |
 | msx.cbpluslogo | cbios_logo_msx2+.rom | db2635ef7e3f8589518dca65f2e3b515edc5372d |
+
+## 13. MSX turbo R
+
+Panasonic's FS-A1ST (1990) and FS-A1GT (1991), models `FSA1ST` and `FSA1GT`. Their code is in `msx.cpp` and `turbor.cpp`,
+the processor in `src/devices/cpu/r800`, the FM chip in `src/devices/sound/ym2413`.
+
+- **Two processors, one at a time.** The S1990's register 6 (&E4, &E5) picks the Z80 or the R800, and whether the BIOS,
+  sub-ROM and first half of Kanji BASIC come from their ROMs or from copies in the top 64K of the memory (DRAM mode). The
+  one that stops keeps its place. The machine starts on the Z80 and its BIOS starts the R800; holding 1 while it starts
+  stays on the Z80. The R800's clock is 7.16 MHz; memory on its own bus costs a clock a byte and one more for a new page,
+  the ROMs three more, the cartridge slots run at the old bus's pace. Its accesses to the VDP are 8 us apart.
+- **Slots.** 0-0 BIOS, 0-2 the FM (and MIDI) BASIC, 0-3 the option ROM, 3-0 the memory mapper (256K or 512K), 3-1 the
+  sub-ROM and Kanji BASIC, 3-2 the 64K disk ROM (MSX-DOS 2) in banks at &7FF0, 3-3 Panasonic's mapper over the whole 4 MB
+  ROM, its battery-backed RAM (16K or 32K, kept with the cartridges') and the memory. Everything but the kanji font is a
+  part of that one ROM, so a model needs `msx.st` or `msx.gt`, and `msx.wxfont`.
+- **The disk controller** is the TC8566AF with its registers at &7FF1-&7FF5 (the disk-change lines, the output register,
+  control register 1, status, FIFO).
+- **Sound.** The PSG, the YM2413 (&7C, &7D) and the 8-bit PCM converter (&A4, &A5: buffered to the 15.75 kHz counter or at
+  once; the port's mute silences the whole machine). Nothing is plugged into the microphone.
+- **The rest.** The system timer (&E6, &E7) at 255,682 Hz, the PAUSE key (a key that locks) with its light, the switch for
+  the built-in programs (a setting), and the FS-A1GT's MIDI interface (&E8-&EF: an 8251 and an 8254; what it sends goes to
+  the host's MIDI file).
+- There is no cassette port.
+
+Sources: the MSX Assembly Page's R800 manual, instruction timings and port list, the machines' BIOS, and MAME's
+`msx_s1990.cpp`, `panasonic08r.cpp`, `disk.cpp` and `music.cpp` (BSD-3-Clause) for the registers.

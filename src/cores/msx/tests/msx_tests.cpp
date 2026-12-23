@@ -954,6 +954,100 @@ TEST_CASE("MSX2+ Twinkle Star (local)", "[msx][msx2][local][disk]") {
   CHECK(non_backdrop(*s) > 5000);
 }
 
+namespace {
+
+// The same for a Japanese (JIS) keyboard, with the symbols BASIC's CALL statements want.
+void type_jis(host::Session& s, const std::string& text) {
+  for (const char c : text) {
+    switch (c) {
+    case '(':
+      press(s, {"Key Shift", "Key 8"});
+      break;
+    case ')':
+      press(s, {"Key Shift", "Key 9"});
+      break;
+    case '"':
+      press(s, {"Key Shift", "Key 2"});
+      break;
+    case '#':
+      press(s, {"Key Shift", "Key 3"});
+      break;
+    case '@':
+      press(s, {"Key Left Bracket"});
+      break;
+    case '*':
+      press(s, {"Key Shift", "Key Quote"});
+      break;
+    default:
+      type(s, std::string(1, c));
+      break;
+    }
+  }
+}
+
+int loudest(host::Session& s, int frames) {
+  const auto idle = s.make_input();
+  int peak = 0;
+  for (int i = 0; i < frames; ++i) {
+    s.run_frame(idle);
+    for (const auto sample : s.core().audio().samples) {
+      peak = std::max(peak, std::abs(static_cast<int>(sample)));
+    }
+  }
+  return peak;
+}
+
+} // namespace
+
+// The MSX turbo R: its own BIOS starts the R800, whose BASIC answers; the FM chip and the PCM converter are heard; the
+// state replays.
+TEST_CASE("MSX turbo R BASIC, processors and sound (local)", "[msx][turbor][local]") {
+  for (const char* model : {"FSA1ST", "FSA1GT"}) {
+    DYNAMIC_SECTION(model) {
+      auto s = boot(model);
+      REQUIRE(domain(*s, "RAM")->size() == (std::string(model) == "FSA1GT" ? 0x80000 : 0x40000));
+      const int frame = frames_to_ready(*s, 1500);
+      INFO(screen_text(*s));
+      REQUIRE(frame > 0);
+      // &002D: the generation, 3 for the turbo R
+      type_jis(*s, "CLS\nPRINT 6*7\nPRINT PEEK(45)\n");
+      run(*s, 15);
+      INFO(screen_text(*s));
+      CHECK(screen_text(*s).find(" 42 ") != std::string::npos);
+      CHECK(screen_text(*s).find(" 3 ") != std::string::npos);
+
+      const auto state = s->save_state();
+      run(*s, 120);
+      const auto expected = s->digest();
+      s->load_state(state);
+      run(*s, 120);
+      CHECK(expected == s->digest());
+
+      type_jis(*s, "SCREEN0:CALL MUSIC\n");
+      run(*s, 60);
+      CHECK(loudest(*s, 10) < 50);
+      type_jis(*s, "PLAY#2,\"CDEFG\"\n");
+      INFO(screen_text(*s));
+      CHECK(loudest(*s, 60) > 500);
+      run(*s, 300);
+      CHECK(loudest(*s, 10) < 50);
+      type_jis(*s, "CALL PCMPLAY(@0,20000,0)\n");
+      CHECK(loudest(*s, 40) > 2000);
+      INFO(screen_text(*s));
+    }
+  }
+}
+
+// The turbo R's own drive: MSX-DOS 1 from a disk without MSX-DOS 2, which it runs on the Z80.
+TEST_CASE("MSX turbo R boots MSX-DOS 1 (local)", "[msx][turbor][local][disk]") {
+  const auto disk = read_tosec(kMsx2Applications / "Driver Loader v1.00 (1994)(Erix Maas).zip");
+  auto s = boot("FSA1ST");
+  s->insert_media(2, disk, "driver.dsk");
+  run(*s, 1100);
+  INFO(screen_text(*s));
+  CHECK(screen_text(*s).find("A>") != std::string::npos);
+}
+
 TEST_CASE("MSX: the CAPS lamp follows PPI port C", "[msx]") {
   auto s = boot("Europe");
   auto* keyboard = s->core().service<emu::OnScreenKeyboard>();

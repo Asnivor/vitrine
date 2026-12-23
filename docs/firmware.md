@@ -265,6 +265,8 @@ file can also be chosen by hand for any id.
 | `msx.xvdisk` | Sony HB-F1XV disk ROM (WD2793) | optional | no | `f1xvdisk.rom`, 16384, `5a4e7dbbfb759109c7d2a3b38bda9c60bf6ffef5`, ideal |
 | `msx.xvfont` | Sony HB-F1XV kanji font (JIS levels 1 and 2) | optional | no | `f1xvkfn.rom`, 262144, `218d91eb6df2823c924d3774a9f455492a10aecb`, ideal |
 | `msx.xvkanji` | Sony HB-F1XV Kanji BASIC | optional | no | `f1xvkdr.rom`, 32768, `dcc3a67732aa01c4f2ee8d1ad886444a4dbafe06`, ideal |
+| `msx.st` | Panasonic FS-A1ST firmware: every ROM but the kanji font (MSX turbo R, 4 MB) | optional | no | `a1stfirm.rom`, 4194304, `c212b11fda13f83dafed688c54d098e7e47ab225`, ideal |
+| `msx.gt` | Panasonic FS-A1GT firmware: every ROM but the kanji font (MSX turbo R, 4 MB) | optional | no | `a1gtfirm.rom`, 4194304, `e779c338eb91a7dea3ff75f3fde76b8af22c4a3a`, ideal |
 | `msx.cb2eu` | C-BIOS 0.29a, MSX2 European (free; shipped in firmware/msx) | optional | yes | `cbios_main_msx2_eu.rom`, 32768, `d6aad8b5f84fe1dcd3f9018b81aa0ff3e30e4886`, ideal |
 | `msx.cb2jp` | C-BIOS 0.29a, MSX2 Japanese (free; shipped in firmware/msx) | optional | yes | `cbios_main_msx2_jp.rom`, 32768, `47cc280f0d8b0611fdb1069e6fd7b854cae93546`, ideal |
 | `msx.cbplus` | C-BIOS 0.29a, MSX2+ (free; shipped in firmware/msx) | optional | yes | `cbios_main_msx2+.rom`, 32768, `eedb8e7fa7a3add746b76a87077b3af8c2fc07aa`, ideal |

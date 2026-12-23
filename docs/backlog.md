@@ -95,7 +95,7 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | Memotech MTX | [mtx.md](mtx.md) §10 | Type 07 FDX boot, DMA writes, 8" drives, RS128 serial, Silicon Disc's other drives, CFX/MFX, TMS9918 remap |
 | Microbee | [microbee.md](microbee.md) §10 | The 256TC, Teleterm, PC85, 128K Premium and Premium Plus models, the PAK/NET sockets, `.bin` quickloads, tape recording, the 128K's RTC interrupt, the printer, disk step rates |
 | Tangerine Microtan 65 / Micron | [microtan.md](microtan.md) Open items | ETI Space Invasion model, MPVDU/TANBUG V3B, HRG card, XBUG `.A` tape files, ACIA/keypad interaction |
-| MSX | [msx.md](msx.md) §10 | More mappers, cartridges and disks that fail, other disk interfaces and DMK, turbo R out of scope |
+| MSX | [msx.md](msx.md) §10 | More mappers, cartridges and disks that fail, other disk interfaces and DMK |
 | Sharp MZ | [mz.md](mz.md) Checks and limits | MZ-1E05/MZ-80FD built; no MZ-700/MZ-80K disk software local (MZ-800 BASIC needs MZ-800 hardware), MZ-1E14 Quick Disk and MZ-800 unbuilt, MZ-1E05/80FD hardware timing inferred from their ROMs, MZ-1X03 joystick signalling, Japanese video timing, exact blanking, WAV/CSW captures against real recordings |
 | Sharp MZ-2500 | [mz2500.md](mz2500.md) Open items | MZ-2000/80B compatibility mode, cassette recording, the mouse and Z80 SIO, the printer, the RTC's alarm, FM sound and video edge cases |
 | Sharp MZ-80B / MZ-2000 | [mz80b.md](mz80b.md) Tests and limits | The 80B's disk controller and colour expansion, transport winding, APSS, mechanical delays, exact raster timing, MTW games |

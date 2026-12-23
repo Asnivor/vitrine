@@ -482,7 +482,9 @@ add_library(vitrine_msx STATIC
   msx/keyboard.cpp
   msx/keyboard.h
   msx/msx.cpp
-  msx/msx.h)
+  msx/msx.h
+  msx/turbor.cpp
+  msx/turbor.h)
 target_link_libraries(vitrine_msx PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_msx)
 

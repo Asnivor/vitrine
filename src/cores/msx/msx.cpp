@@ -19,12 +19,15 @@
 #include "cores/msx/cartridge.h"
 #include "cores/msx/disk.h"
 #include "cores/msx/keyboard.h"
+#include "cores/msx/turbor.h"
+#include "devices/cpu/r800/r800.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/cpu/z80/z80_trace.h"
 #include "devices/io/ppi8255/ppi8255.h"
 #include "devices/rtc/rp5c01/rp5c01.h"
 #include "devices/sound/ay3891x/ay3891x.h"
 #include "devices/sound/synth/band_limited_synth.h"
+#include "devices/sound/ym2413/ym2413.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/tape/deck/tape_deck.h"
@@ -42,6 +45,7 @@
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -66,7 +70,7 @@ constexpr std::size_t kPage = 0x2000; // the memory map's granule: 8K
 enum class Region { Europe, Usa, Japan };
 
 // What sits in a slot's page.
-enum class Dev : std::uint8_t { Empty, Bios, Logo, SubRom, Kanji, Ram, Cart0, Cart1, DiskRom };
+enum class Dev : std::uint8_t { Empty, Bios, Logo, SubRom, Kanji, Ram, Cart0, Cart1, DiskRom, Music, Option, Firmware };
 
 const SettingsSchema& sync_schema_instance() {
   static const SettingsSchema schema = [] {
@@ -77,7 +81,9 @@ const SettingsSchema& sync_schema_instance() {
                "Hz, the JIS keyboard with kana; National's CF-2700 and its siblings). An MSX2 (the V9938, a memory "
                "mapper and a clock; Philips's NMS 8245 and Sony's HB-F1XD with a disk drive, Panasonic's FS-A1 "
                "without) or an MSX2+ (the V9958 and kanji; Panasonic's FS-A1WX and Sony's HB-F1XV, both with a disk "
-               "drive), each with its own ROMs from the firmware manager, or C-BIOS's free MSX2 and MSX2+ BIOS.",
+               "drive), each with its own ROMs from the firmware manager, or C-BIOS's free MSX2 and MSX2+ BIOS. Or an "
+               "MSX turbo R (Panasonic's FS-A1ST and FS-A1GT: the fast R800 processor beside the Z80, FM music and "
+               "sampled sound).",
                "Europe",
                {{"Europe", "MSX1 (Europe)"},
                 {"USA", "MSX1 (USA)"},
@@ -89,10 +95,13 @@ const SettingsSchema& sync_schema_instance() {
                 {"CBIOS2JP", "C-BIOS MSX2 (Japan)"},
                 {"FSA1WX", "Panasonic FS-A1WX (MSX2+)"},
                 {"HBF1XV", "Sony HB-F1XV (MSX2+)"},
-                {"CBIOS2P", "C-BIOS MSX2+"}});
+                {"CBIOS2P", "C-BIOS MSX2+"},
+                {"FSA1ST", "Panasonic FS-A1ST (MSX turbo R)"},
+                {"FSA1GT", "Panasonic FS-A1GT (MSX turbo R)"}});
     s.add_enum("mapper_ram", "MSX2 memory",
                "The MSX2's memory mapper: RAM in 16K segments, one chosen for each quarter of the address space "
-               "by ports &FC-&FF. The machines had 64K or 128K; the larger sizes are expansion cartridges' worth.",
+               "by ports &FC-&FF. The machines had 64K or 128K; the larger sizes are expansion cartridges' worth. An "
+               "MSX turbo R never has less than its own 256K (FS-A1ST) or 512K (FS-A1GT).",
                "128",
                {{"64", "64K"},
                 {"128", "128K"},
@@ -166,6 +175,11 @@ const SettingsSchema& sync_schema_instance() {
                "A printer on the printer port, printing to a file (the GUI keeps each print job in "
                "userdata/printer). Without it the port reads as busy.",
                false);
+    s.add_bool("firmware_switch", "Built-in programs",
+               "The switch over the MSX turbo R's keyboard: on, the machine starts its built-in programs (the "
+               "FS-A1ST's word processor and desktop, the FS-A1GT's MSX-View); off, disks and MSX BASIC.",
+               false)
+        .for_models({"FSA1ST", "FSA1GT"});
     return s;
   }();
   return schema;
@@ -190,6 +204,13 @@ const SettingsSchema& settings_schema_instance() {
     s.add_int("psg_volume", "PSG volume", "The PSG's volume.", 75, 0, 100);
     s.add_int("scc_volume", "SCC volume", "The volume of a Konami cartridge's SCC.", 75, 0, 100);
     s.add_int("click_volume", "Key click volume", "The keyboard's click (the PPI's port C bit 7).", 50, 0, 100);
+    s.add_int("fm_volume", "FM volume", "The volume of the MSX turbo R's MSX-MUSIC (the YM2413).", 75, 0, 100)
+        .for_models({"FSA1ST", "FSA1GT"});
+    s.add_int("pcm_volume", "PCM volume", "The volume of the MSX turbo R's sampled sound.", 75, 0, 100)
+        .for_models({"FSA1ST", "FSA1GT"});
+    s.add_bool("record_midi", "Record MIDI out",
+               "Keep what the FS-A1GT sends out of its MIDI port as a MIDI file (in userdata/midi).", false)
+        .for_models({"FSA1GT"});
     return s;
   }();
   return schema;
@@ -223,9 +244,10 @@ struct Msx2Model {
   std::size_t sub_slot;  // and the sub-ROM (&0000-&3FFF)
   std::size_t disk_slot; // and the disk ROM (&4000-&7FFF)
   bool tc8566;           // the disk controller is a TC8566AF, not a WD2793
+  bool turbo = false;    // an MSX turbo R
 };
 
-constexpr std::array<Msx2Model, 8> kMsx2Models = {{
+constexpr std::array<Msx2Model, 10> kMsx2Models = {{
     {"NMS8245", Region::Europe, false, "msx.8245", 2, 0, 3, false},
     {"HBF1XD", Region::Japan, false, "msx.xd", 3, 0, 0, false},
     {"FSA1", Region::Japan, false, "msx.a1", 0, 1, 3, false}, // (no disk drive)
@@ -234,6 +256,8 @@ constexpr std::array<Msx2Model, 8> kMsx2Models = {{
     {"FSA1WX", Region::Japan, true, "msx.wx", 0, 1, 2, true},
     {"HBF1XV", Region::Japan, true, "msx.xv", 3, 0, 0, false},
     {"CBIOS2P", Region::Usa, true, nullptr, 2, 0, 3, false},
+    {"FSA1ST", Region::Japan, true, "msx.st", 0, 1, 2, true, true},
+    {"FSA1GT", Region::Japan, true, "msx.gt", 0, 1, 2, true, true},
 }};
 
 const Msx2Model* msx2_model(std::string_view id) {
@@ -255,13 +279,41 @@ struct Setup {
   std::vector<std::uint8_t> disk_rom;    // 16K: the built-in disk drive's ROM, else empty
   std::vector<std::uint8_t> kanji_font;  // 256K: the kanji character ROM, read through ports &D8-&DB
   std::vector<std::uint8_t> kanji_basic; // 32K: Kanji BASIC (slot 3-1, &4000-&BFFF)
+  std::vector<std::uint8_t> firmware;    // an MSX turbo R's whole 4 MB ROM, which slot 3-3 shows through its mapper
+  std::vector<std::uint8_t> music_rom;   // 16K: its FM (and MIDI) BASIC, slot 0-2
+  std::vector<std::uint8_t> option_rom;  // 16K: slot 0-3
+  std::size_t internal_ram = 0;          // its own memory
   bool plus = false;
+  bool turbo = false;
   bool tc8566 = false;
   std::size_t ram_slot = 2, sub_slot = 0, disk_slot = 3;
   bool cbios = false;
   bool pal = true;
   msx::Layout layout = msx::Layout::International;
 };
+
+// An MSX turbo R: every ROM but the kanji font is a part of the 4 MB one (the parts are at the same places in both
+// machines').
+void setup_turbo_r(std::vector<std::uint8_t> rom, std::vector<std::uint8_t> font, const Msx2Model& model, Setup& s) {
+  const auto part = [&rom](std::size_t at, std::size_t bytes) {
+    const auto first = rom.begin() + static_cast<std::ptrdiff_t>(at);
+    return std::vector<std::uint8_t>(first, first + static_cast<std::ptrdiff_t>(bytes));
+  };
+  s.turbo = true;
+  s.ram_slot = model.ram_slot;
+  s.sub_slot = model.sub_slot;
+  s.disk_slot = model.disk_slot;
+  s.tc8566 = model.tc8566;
+  s.option_rom = part(0x48000, 0x4000);
+  s.bios = part(0x50000, 0x8000);
+  s.disk_rom = part(0x60000, 0x10000);
+  s.sub_rom = part(0x70000, 0x4000);
+  s.kanji_basic = part(0x74000, 0x8000);
+  s.music_rom = part(0x7C000, 0x4000);
+  s.kanji_font = std::move(font);
+  s.internal_ram = (std::string_view(model.id) == "FSA1GT" ? 512 : 256) * std::size_t{1024};
+  s.firmware = std::move(rom);
+}
 
 // An MSX2's ROMs from the firmware manager (or C-BIOS's), and its slots.
 void setup_msx2(const CoreCreateParams& params, const Msx2Model& model, Setup& s) {
@@ -277,6 +329,13 @@ void setup_msx2(const CoreCreateParams& params, const Msx2Model& model, Setup& s
   const auto& choice = sync.get_string("bios");
   s.region = model.region;
   s.plus = model.plus;
+  if (model.turbo) {
+    setup_turbo_r(require(model.main_rom, 0x400000), require("msx.wxfont", 0x40000), model, s);
+    if (sync.get_string("disk_drives") == "None") {
+      s.disk_rom.clear();
+    }
+    return;
+  }
   s.cbios = model.main_rom == nullptr || choice == "CBIOS";
   if (!s.cbios && choice == "Automatic" && !get(model.main_rom)) {
     s.cbios = true;
@@ -383,6 +442,40 @@ struct Link {
 };
 using Cpu = devices::Z80<Link>;
 
+// The MSX turbo R's other processor sees the same machine.
+struct R800Link {
+  Msx* m;
+  [[nodiscard]] devices::R800Memory speed(std::uint16_t address) const;
+  std::uint8_t read(std::uint16_t address);
+  void write(std::uint16_t address, std::uint8_t value);
+  std::uint8_t in(std::uint16_t port);
+  void out(std::uint16_t port, std::uint8_t value);
+  std::uint8_t vector() { return 0xFF; }
+  void on_exec(std::uint16_t pc);
+};
+using FastCpu = devices::R800<R800Link>;
+
+// What an MSX turbo R has beside an MSX2+.
+struct TurboR {
+  explicit TurboR(Msx* machine) : cpu(R800Link{machine}) { sound.reserve(4096); }
+
+  FastCpu cpu;
+  msx::S1990 engine;
+  msx::Pcm pcm;
+  msx::FirmwareMapper firmware;
+  devices::Ym2413 music;
+  std::unique_ptr<msx::MidiInterface> midi; // the FS-A1GT's
+  std::vector<std::uint8_t> sram;           // the firmware's battery-backed RAM
+  std::uint8_t lights = 0;                  // &A7: bit 0 the PAUSE light, bit 1 PAUSE stops the Z80, bit 7 the R800's
+  bool paused = false, pause_held = false;  // the PAUSE key, which locks down
+  std::int64_t vdp_ready = 0;               // when the R800 may use the VDP again (7.16 MHz clocks, not rebased)
+  // The frame's sound where the PCM port has the machine silent: from the frame's start, or since the last change.
+  bool silent = true;
+  std::int64_t silent_from = 0;
+  std::vector<std::pair<std::int64_t, std::int64_t>> silences;
+  std::vector<std::int16_t> sound;
+};
+
 constexpr const char* kStick[] = {"Up", "Down", "Left", "Right", "B1", "B2"};
 
 class Msx final : public Core,
@@ -402,6 +495,7 @@ class Msx final : public Core,
                   private DriveActivity,
                   private DiskInfo {
   friend struct Link;
+  friend struct R800Link;
   friend class devices::Ppi8255<Msx>;
 
 public:
@@ -419,7 +513,21 @@ public:
       }
     }
     const int ram_kb = std::stoi(sync.get_string(v9938_ ? "mapper_ram" : "ram"));
-    ram_.assign(static_cast<std::size_t>(ram_kb) * 1024, 0);
+    ram_.assign(std::max(static_cast<std::size_t>(ram_kb) * 1024, setup_.internal_ram), 0);
+    if (setup_.turbo) {
+      const bool gt = sync.get_string("model") == "FSA1GT";
+      turbo_ = std::make_unique<TurboR>(this);
+      turbo_->sram.assign(gt ? 0x8000 : 0x4000, 0);
+      turbo_->engine.firmware_switch = sync.get_bool("firmware_switch");
+      turbo_->silences.reserve(kSilenceRoom);
+      if (gt) {
+        turbo_->midi = std::make_unique<msx::MidiInterface>();
+      }
+      // The turbo R has no cassette port.
+      media_slots_.pop_back();
+      tape_slot_ = kNoSlot;
+      first_disk_ = 2;
+    }
     empty_.assign(kPage, 0xFF);
     for (std::size_t c = 0; c < 2; ++c) {
       const auto& m = sync.get_string(c == 0 ? "cart1_mapper" : "cart2_mapper");
@@ -442,9 +550,9 @@ public:
       } else if (params.firmware) {
         rom = params.firmware("msx.disk");
       }
-      if (rom && rom->size() == 0x4000) {
+      if (rom && rom->size() == (turbo_ ? 0x10000u : 0x4000u)) {
         disk_rom_ = std::move(*rom);
-        disk_ = std::make_unique<msx::DiskInterface>(kCpuHz, setup_.tc8566);
+        disk_ = std::make_unique<msx::DiskInterface>(kCpuHz, setup_.tc8566, turbo_ != nullptr);
         disk_->set_drive_count(drives == "2" ? 2 : 1);
         media_slots_.push_back({"disk1", "Drive A", {"dsk"}});
         if (drives == "2") {
@@ -477,7 +585,13 @@ public:
       if (disk_ && (p == 2 || p == 3 || (v9938_ && (p == 4 || p == 5)))) {
         layout_[3][setup_.disk_slot][p] = Dev::DiskRom;
       }
+      if (turbo_) {
+        layout_[0][2][p] = p == 2 || p == 3 ? Dev::Music : Dev::Empty;
+        layout_[0][3][p] = p == 2 || p == 3 ? Dev::Option : Dev::Empty;
+        layout_[3][3][p] = Dev::Firmware;
+      }
     }
+    expanded_[0] = turbo_ != nullptr;
     expanded_[3] = v9938_ || disk_ != nullptr;
 
     for (std::size_t row = 0; row < msx::kMatrix.size(); ++row) {
@@ -491,8 +605,13 @@ public:
                                                         "Joystick (port " + std::to_string(p + 1) + ")");
       }
     }
-    for (const char* t : {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", "Record Tape"}) {
-      tape_buttons_.push_back(controller_def_.add_button(t, "Tape"));
+    if (turbo_) {
+      btn_pause_ = controller_def_.add_button("Key Pause", "Keyboard");
+    } else {
+      for (const char* t :
+           {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", "Record Tape"}) {
+        tape_buttons_.push_back(controller_def_.add_button(t, "Tape"));
+      }
     }
     btn_reset_ = controller_def_.add_button("Reset", "Power");
     btn_power_ = controller_def_.add_button("Power", "Power");
@@ -533,15 +652,24 @@ public:
     }
     read_controls(input);
     polled_ = false;
+    if (turbo_) {
+      begin_turbo_frame(input.pressed(btn_pause_));
+    }
 
     const auto frame_end = cycle_of(vdp_frame_end_) - frame_base_;
+    frame_end_ = frame_end;
     while (cpu_.TotalExecutedCycles < frame_end) {
       if (now() >= next_sync_) {
         sync();
       }
-      if (reset_held_) {
+      if (reset_held_ || z80_paused()) {
         // the reset button held: the CPU waits; the rest of the machine runs on
         cpu_.TotalExecutedCycles = std::min<std::int64_t>(frame_end, next_sync_ - frame_base_);
+        continue;
+      }
+      if (turbo_ && turbo_->engine.r800()) {
+        turbo_->cpu.step();
+        cpu_.TotalExecutedCycles = turbo_->cpu.cycles >> 1;
         continue;
       }
       cpu_.ExecuteOne();
@@ -555,6 +683,9 @@ public:
     if (composite_ && flags.render_video) {
       decode_tv();
     }
+    if (turbo_) {
+      end_turbo_frame(static_cast<int>(cycles));
+    }
     psg_.end_frame(synth_, static_cast<int>(cycles));
     for (auto& c : cart_) {
       if (c.has_scc()) {
@@ -567,6 +698,9 @@ public:
     frame_base_ += frame_end;
     vdp_frame_end_ += v9938_ ? v9938_->frame_dots() : vdp_.frame_dots();
     audio_ = synth_.end_frame(cycles);
+    if (turbo_) {
+      silence_sound(frame_end);
+    }
     if (!flags.render_audio) {
       audio_ = {};
     }
@@ -629,6 +763,13 @@ public:
     }
     scc_volume_ = static_cast<int>(s.get_int("scc_volume"));
     click_amp_ = static_cast<int>(s.get_int("click_volume")) * 60;
+    if (turbo_) {
+      turbo_->music.set_gain(static_cast<int>(s.get_int("fm_volume")) * 5);
+      turbo_->pcm.set_volume(static_cast<int>(s.get_int("pcm_volume")));
+      if (turbo_->midi) {
+        turbo_->midi->record = s.get_bool("record_midi");
+      }
+    }
   }
 
   void sync_state(StateArchive& ar) override {
@@ -696,6 +837,9 @@ public:
       }
       psg_.sync_state(ar);
       synth_.sync_state(ar);
+      if (turbo_) {
+        sync_turbo_state(ar);
+      }
       if (ar.is_reading()) {
         page();
       }
@@ -718,6 +862,10 @@ public:
     if (cart_of_[p] < 2) {
       return cart_[cart_of_[p]].read(a);
     }
+    if (cart_of_[p] == kFirmwarePage) {
+      std::uint8_t v = 0xFF;
+      return turbo_->firmware.read(a, v) ? v : firmware_window(3).first[a & (kPage - 1)];
+    }
     return disk_read(a);
   }
 
@@ -727,12 +875,13 @@ public:
     if (disk_->read(a, now(), v)) {
       return v;
     }
-    return disk_rom_[static_cast<std::size_t>(a - 0x4000) & 0x3FFF];
+    return disk_rom_[disk_->rom_bank() * 0x4000 + (static_cast<std::size_t>(a - 0x4000) & 0x3FFF)];
   }
   // The same without disturbing the FDC (the debugger's view).
   [[nodiscard]] std::uint8_t peek_bus(std::uint16_t a) const {
     const auto p = static_cast<std::size_t>(a >> 13);
-    if (read_[p] == nullptr && cart_of_[p] == kDiskPage && (a & 0x3FF8) == 0x3FF8) {
+    const int registers = turbo_ ? 0x3FF0 : 0x3FF8;
+    if (read_[p] == nullptr && cart_of_[p] == kDiskPage && (a & registers) == registers) {
       return disk_->peek(a);
     }
     return read(a);
@@ -741,6 +890,9 @@ public:
   void write(std::uint16_t a, std::uint8_t v) {
     if (ram_access_hook_) [[unlikely]] {
       ram_access_hook_(a, true); // (the debugger's Write watchpoints)
+    }
+    if (turbo_) {
+      turbo_->engine.wrote(v);
     }
     if (a == 0xFFFF && expanded_[slot_of(3)]) [[unlikely]] {
       sub_[slot_of(3)] = v;
@@ -751,16 +903,22 @@ public:
     if (auto* w = write_[p]) {
       w[a & (kPage - 1)] = v;
     } else if (cart_of_[p] == kDiskPage) {
-      disk_->write(a, v, now());
+      if (disk_->write(a, v, now()) && turbo_) {
+        page(); // (its ROM's bank)
+      }
+    } else if (cart_of_[p] == kFirmwarePage) {
+      write_firmware(a, v);
     } else if (cart_of_[p] < 2) {
-      cart_[cart_of_[p]].write(a, v, synth_,
-                               static_cast<std::uint32_t>(std::max<std::int64_t>(cpu_.TotalExecutedCycles, 0)));
+      cart_[cart_of_[p]].write(a, v, synth_, static_cast<std::uint32_t>(sound_time()));
     }
   }
 
   // The cycle of a port access. The V9958's WTE holds the CPU (with /WAIT) at a VDP port until the chip's last VRAM
   // access is done.
   std::int64_t io_time(std::uint16_t port) {
+    if (turbo_ && turbo_->engine.r800() && (port & 0xFC) == 0x98) {
+      wait_for_vdp();
+    }
     if (v9938_ && (port & 0xFC) == 0x98) {
       cpu_.TotalExecutedCycles += std::max<std::int64_t>(0, cycle_of(v9938_->port_ready()) - now());
     }
@@ -794,12 +952,12 @@ public:
     case 0x90: // the printer's status: bit 1 BUSY
       return printer_fitted_ ? 0xFD : 0xFF;
     case 0x98: {
-      const auto v = v9938_ ? v9938_->read_data(dot_of(t)) : vdp_.read_data(dot_of(t));
+      const auto v = v9938_ ? v9938_->read_data(dot_now(t)) : vdp_.read_data(dot_now(t));
       next_sync_ = t;
       return v;
     }
     case 0x99: {
-      const auto v = v9938_ ? v9938_->read_status(dot_of(t)) : vdp_.read_status(dot_of(t));
+      const auto v = v9938_ ? v9938_->read_status(dot_now(t)) : vdp_.read_status(dot_now(t));
       next_sync_ = t; // (the interrupt line drops)
       return v;
     }
@@ -816,7 +974,7 @@ public:
     case 0xAB:
       return static_cast<std::uint8_t>(ppi_.read(port & 3));
     default:
-      return 0xFF;
+      return turbo_ ? turbo_in(port & 0xFF, t) : 0xFF;
     }
   }
 
@@ -828,12 +986,12 @@ public:
     switch (port & 0xFF) {
     case 0x9A: // the V9938's palette
       if (v9938_) {
-        v9938_->write_palette(v, dot_of(t));
+        v9938_->write_palette(v, dot_now(t));
       }
       return;
     case 0x9B: // and its indirect register writes
       if (v9938_) {
-        v9938_->write_indirect(v, dot_of(t));
+        v9938_->write_indirect(v, dot_now(t));
         next_sync_ = t;
       }
       return;
@@ -886,17 +1044,17 @@ public:
       return;
     case 0x98:
       if (v9938_) {
-        v9938_->write_data(v, dot_of(t));
+        v9938_->write_data(v, dot_now(t));
       } else {
-        vdp_.write_data(v, dot_of(t));
+        vdp_.write_data(v, dot_now(t));
       }
       next_sync_ = t;
       return;
     case 0x99:
       if (v9938_) {
-        v9938_->write_control(v, dot_of(t));
+        v9938_->write_control(v, dot_now(t));
       } else {
-        vdp_.write_control(v, dot_of(t));
+        vdp_.write_control(v, dot_now(t));
       }
       next_sync_ = t;
       return;
@@ -904,11 +1062,11 @@ public:
       psg_.select_register(v & 0x0F);
       return;
     case 0xA1: {
-      psg_.update(synth_, static_cast<int>(std::max<std::int64_t>(cpu_.TotalExecutedCycles, 0)));
+      psg_.update(synth_, static_cast<int>(sound_time()));
       const int reg = psg_.selected_register();
       if (chip_logging_ && chip_log_.size() < chip_log_.capacity()) {
-        chip_log_.push_back({static_cast<std::uint32_t>(std::max<std::int64_t>(cpu_.TotalExecutedCycles, 0)),
-                             SoundChipLog::Kind::Ay, static_cast<std::uint8_t>(reg), v});
+        chip_log_.push_back({static_cast<std::uint32_t>(sound_time()), SoundChipLog::Kind::Ay,
+                             static_cast<std::uint8_t>(reg), v});
       }
       psg_.write(v);
       return;
@@ -921,6 +1079,9 @@ public:
       page(); // (port A is the slot register; a mode word clears it)
       return;
     default:
+      if (turbo_) {
+        turbo_out(port & 0xFF, v, t);
+      }
       return;
     }
   }
@@ -960,8 +1121,7 @@ public:
     if (click != click_) {
       click_ = click;
       const int level = click ? click_amp_ : 0;
-      synth_.add_delta(static_cast<std::uint32_t>(std::max<std::int64_t>(cpu_.TotalExecutedCycles, 0)),
-                       level - click_level_, level - click_level_);
+      synth_.add_delta(static_cast<std::uint32_t>(sound_time()), level - click_level_, level - click_level_);
       click_level_ = level;
     }
   }
@@ -979,7 +1139,7 @@ protected:
     case ServiceId::DriveLight:
       return static_cast<DriveLight*>(this);
     case ServiceId::TapeDeck:
-      return static_cast<TapeDeckStatus*>(this);
+      return turbo_ ? nullptr : static_cast<TapeDeckStatus*>(this);
     case ServiceId::SoundChipLog:
       return static_cast<SoundChipLog*>(this);
     case ServiceId::Debuggable:
@@ -992,6 +1152,8 @@ protected:
       return static_cast<ExecHooks*>(this);
     case ServiceId::Printer:
       return printer_fitted_ ? static_cast<emu::Printer*>(this) : nullptr;
+    case ServiceId::MidiOut:
+      return turbo_ && turbo_->midi ? static_cast<emu::MidiOut*>(turbo_->midi.get()) : nullptr;
     case ServiceId::SaveRam:
       return static_cast<SaveRam*>(this);
     case ServiceId::CartridgeInfo:
@@ -1007,6 +1169,212 @@ protected:
 
 private:
   [[nodiscard]] std::int64_t now() const { return frame_base_ + cpu_.TotalExecutedCycles; }
+  // The time in this frame for the sound chips. (The R800's last instruction may pass the frame's end.)
+  [[nodiscard]] std::int64_t sound_time() const {
+    return std::clamp<std::int64_t>(cpu_.TotalExecutedCycles, 0, frame_end_);
+  }
+  // The video chip's time; it finishes the frame before it starts another.
+  [[nodiscard]] std::int64_t dot_now(std::int64_t cycle) const {
+    return turbo_ ? std::min(dot_of(cycle), vdp_frame_end_) : dot_of(cycle);
+  }
+
+  // ---- the MSX turbo R ----
+
+  static constexpr std::size_t kSilenceRoom = 64;
+  // The R800's accesses to the VDP are kept 8 us apart (the MSX Assembly Page).
+  static constexpr std::int64_t kVdpClocks = 57;
+
+  [[nodiscard]] bool z80_paused() const {
+    return turbo_ && turbo_->paused && (turbo_->lights & 0x02) != 0 && !turbo_->engine.r800();
+  }
+
+  void wait_for_vdp() {
+    auto& cpu = turbo_->cpu;
+    const std::int64_t base = frame_base_ * 2;
+    cpu.cycles = std::max(cpu.cycles, turbo_->vdp_ready - base);
+    // (and the V9958's own wait)
+    cpu.cycles = std::max(cpu.cycles, cycle_of(v9938_->port_ready()) * 2 - base);
+    turbo_->vdp_ready = base + cpu.cycles + kVdpClocks;
+    cpu_.TotalExecutedCycles = cpu.cycles >> 1;
+  }
+
+  void begin_turbo_frame(bool pause) {
+    auto& t = *turbo_;
+    if (pause && !t.pause_held) {
+      t.paused = !t.paused;
+    }
+    t.pause_held = pause;
+    t.silences.clear();
+    t.silent_from = 0;
+    if (t.midi) {
+      t.midi->begin_frame();
+    }
+  }
+
+  void end_turbo_frame(int cycles) {
+    auto& t = *turbo_;
+    t.music.end_frame(cycles, synth_);
+    t.pcm.run_to(frame_base_ + cycles - 1, frame_base_, synth_);
+    if (t.engine.r800()) {
+      t.cpu.rebase(std::int64_t{cycles} * 2);
+    }
+    if (t.midi) {
+      t.midi->run_to(frame_base_ + cycles);
+    }
+  }
+
+  // The PCM port's control register may have changed whether the machine is heard.
+  void check_silence() {
+    auto& t = *turbo_;
+    const bool silent = t.pcm.muted();
+    if (silent == t.silent) {
+      return;
+    }
+    if (!silent && t.silences.size() < kSilenceRoom) {
+      t.silences.emplace_back(t.silent_from, sound_time());
+    }
+    t.silent = silent;
+    t.silent_from = sound_time();
+  }
+
+  void silence_sound(std::int64_t frame_end) {
+    auto& t = *turbo_;
+    if (!t.silent && t.silences.empty()) {
+      return;
+    }
+    t.sound.assign(audio_.begin(), audio_.end());
+    const auto frames = static_cast<std::int64_t>(t.sound.size() / 2);
+    const auto mute = [&](std::int64_t from, std::int64_t to) {
+      const auto first = std::clamp<std::int64_t>(from * frames / frame_end, 0, frames) * 2;
+      const auto last = std::clamp<std::int64_t>(to * frames / frame_end, 0, frames) * 2;
+      std::fill(t.sound.begin() + first, t.sound.begin() + last, std::int16_t{0});
+    };
+    for (const auto& [from, to] : t.silences) {
+      mute(from, to);
+    }
+    if (t.silent) {
+      mute(t.silent_from, frame_end);
+    }
+    audio_ = t.sound;
+  }
+
+  std::uint8_t turbo_in(int port, std::int64_t t) {
+    switch (port) {
+    case 0xA4:
+      return turbo_->pcm.counter(t);
+    case 0xA5:
+      turbo_->pcm.run_to(sound_time() + frame_base_, frame_base_, synth_);
+      return turbo_->pcm.status();
+    case 0xA7:
+      return turbo_->paused ? 0x01 : 0x00;
+    case 0xE5:
+      return turbo_->engine.read();
+    case 0xE6:
+    case 0xE7:
+      return turbo_->engine.counter(port & 1, t);
+    default:
+      if (turbo_->midi && port >= 0xE8 && port <= 0xEF) {
+        const auto value = turbo_->midi->read(port, t);
+        next_sync_ = t;
+        return value;
+      }
+      return 0xFF;
+    }
+  }
+
+  void turbo_out(int port, std::uint8_t v, std::int64_t t) {
+    const auto heard = sound_time() + frame_base_;
+    switch (port) {
+    case 0x7C:
+      turbo_->music.run_to(static_cast<int>(sound_time()), synth_);
+      turbo_->music.write_address(v);
+      return;
+    case 0x7D:
+      turbo_->music.run_to(static_cast<int>(sound_time()), synth_);
+      turbo_->music.write_data(v);
+      return;
+    case 0xA4:
+      turbo_->pcm.write_data(v, heard, frame_base_, synth_);
+      return;
+    case 0xA5:
+      turbo_->pcm.write_control(v, heard, frame_base_, synth_);
+      check_silence();
+      return;
+    case 0xA7:
+      turbo_->lights = v;
+      return;
+    case 0xE4:
+      turbo_->engine.select(v);
+      return;
+    case 0xE5: {
+      const bool fast = turbo_->engine.r800();
+      turbo_->engine.write(v);
+      if (turbo_->engine.r800() && !fast) {
+        // The Z80 stops where it is, and the R800 goes on from where it stopped (at first, from its reset).
+        turbo_->cpu.resume_at((cpu_.TotalExecutedCycles + 1) * 2);
+      }
+      page();
+      next_sync_ = t; // (the interrupt line, for the one that starts)
+      return;
+    }
+    case 0xE6:
+      turbo_->engine.restart_counter(t);
+      return;
+    default:
+      if (turbo_->midi && port >= 0xE8 && port <= 0xEF) {
+        turbo_->midi->write(port, v, t);
+        next_sync_ = t;
+      }
+      return;
+    }
+  }
+
+  // One of the firmware mapper's windows: what it reads, and where it writes (or null).
+  [[nodiscard]] std::pair<const std::uint8_t*, std::uint8_t*> firmware_window(std::size_t window) const {
+    const auto bank = static_cast<std::size_t>(turbo_->firmware.bank(window));
+    constexpr std::size_t kSram = msx::FirmwareMapper::kSram, kRam = msx::FirmwareMapper::kRam;
+    if (bank >= kRam) {
+      auto* r = const_cast<std::uint8_t*>(ram_.data()) + (((bank - kRam) * kPage) & (ram_.size() - 1));
+      return {r, r};
+    }
+    if (bank >= kSram && bank < kSram + turbo_->sram.size() / kPage) {
+      auto* r = turbo_->sram.data() + (bank - kSram) * kPage;
+      return {r, r};
+    }
+    return {setup_.firmware.data() + bank * kPage, nullptr};
+  }
+
+  void write_firmware(std::uint16_t a, std::uint8_t v) {
+    if (turbo_->firmware.write(a, v)) {
+      page();
+    } else if (auto* w = firmware_window(3).second) {
+      w[a & (kPage - 1)] = v;
+    }
+  }
+
+  void sync_turbo_state(StateArchive& ar) {
+    ar.section("turbor", 1, [&] {
+      auto& t = *turbo_;
+      t.cpu.sync_state(ar);
+      t.engine.sync_state(ar);
+      t.pcm.sync_state(ar);
+      t.firmware.sync_state(ar);
+      t.music.sync_state(ar);
+      if (t.midi) {
+        t.midi->sync_state(ar);
+      }
+      ar.sync_array("sram", std::span(t.sram));
+      ar.sync("lights", t.lights);
+      ar.sync("paused", t.paused);
+      ar.sync("pause_held", t.pause_held);
+      ar.sync("vdp_ready", t.vdp_ready);
+      ar.sync("silent", t.silent);
+    });
+  }
+
+  [[nodiscard]] bool interrupt() const {
+    return (v9938_ ? v9938_->interrupt() : vdp_.interrupt()) || (turbo_ && turbo_->midi && turbo_->midi->interrupt());
+  }
 
   // ---- the TV: the VDP's Y, R-Y and B-Y levels (TI's data manual's, in hundredths of the luminance's swing) on
   // the colour subcarrier, and a TV's decoding ----
@@ -1057,9 +1425,17 @@ private:
 
   void sync() {
     const auto t = now();
-    vdp_run_to(dot_of(t));
-    cpu_.FlagI = v9938_ ? v9938_->interrupt() : vdp_.interrupt();
-    next_sync_ = std::max(cycle_of(v9938_ ? v9938_->next_event() : vdp_.next_event()), t + 1);
+    vdp_run_to(dot_now(t));
+    auto next = cycle_of(v9938_ ? v9938_->next_event() : vdp_.next_event());
+    if (turbo_ && turbo_->midi) {
+      turbo_->midi->run_to(t);
+      next = std::min(next, turbo_->midi->next_event());
+    }
+    cpu_.FlagI = interrupt();
+    if (turbo_) {
+      turbo_->cpu.irq = cpu_.FlagI;
+    }
+    next_sync_ = std::max(next, t + 1);
   }
 
   // The PSG's port A: the joystick port register 15 bit 6 picks (bits 0-5: up, down, left, right, trigger A, trigger
@@ -1176,7 +1552,7 @@ private:
   void power_on() {
     // The MSX2+'s cold-start latch at &F4: the BIOS reads it to tell a reset from a power-on (seen at &146A). The
     // FS-A1WX's latch is inverted (its BIOS complements what it reads and writes), so it powers on as &FF.
-    boot_status_ = setup_.tc8566 ? 0xFF : 0x00; // (the FS-A1WX is the only model with the TC8566AF)
+    boot_status_ = setup_.tc8566 && !setup_.turbo ? 0xFF : 0x00;
     // RAM at power-on: a fixed pattern (&00 and &FF in alternate 128-byte runs), so runs repeat
     for (std::size_t i = 0; i < ram_.size(); ++i) {
       ram_[i] = (i & 0x80) == 0 ? 0x00 : 0xFF;
@@ -1201,8 +1577,11 @@ private:
     } else {
       vdp_.reset();
     }
-    psg_.update(synth_, static_cast<int>(std::max<std::int64_t>(cpu_.TotalExecutedCycles, 0)));
+    psg_.update(synth_, static_cast<int>(sound_time()));
     psg_.reset();
+    if (turbo_) {
+      reset_turbo();
+    }
     ppi_.reset();
     sub_.fill(0);
     mapper_ = {3, 2, 1, 0};
@@ -1221,6 +1600,23 @@ private:
     next_sync_ = now();
   }
 
+  void reset_turbo() {
+    auto& t = *turbo_;
+    boot_status_ = 0; // (the S1990 holds the latch, and the BIOS starts afresh from a reset)
+    t.engine.reset(now());
+    t.cpu.reset();
+    t.firmware.reset();
+    t.pcm.reset(sound_time() + frame_base_, frame_base_, synth_);
+    check_silence();
+    t.music.run_to(static_cast<int>(sound_time()), synth_);
+    t.music.reset();
+    t.lights = 0;
+    if (t.midi) {
+      t.midi->run_to(now());
+      t.midi->reset(now());
+    }
+  }
+
   // ---- the memory map: the primary slot register (the PPI's port A, 2 bits per 16K page) and, for an expanded
   // slot, its secondary register at &FFFF ----
 
@@ -1230,6 +1626,9 @@ private:
   }
 
   void page() {
+    // An MSX turbo R in its DRAM mode: the top 64K of the memory holds the BIOS, the sub-ROM and the first half of
+    // Kanji BASIC (the BIOS copied them there), read in place of the ROMs and written by nobody.
+    const std::uint8_t* const copies = turbo_ && turbo_->engine.dram() ? ram_.data() + ram_.size() - 0x10000 : nullptr;
     for (std::size_t p = 0; p < 8; ++p) {
       const auto ps = slot_of(p / 2);
       const auto ss = expanded_[ps] ? static_cast<std::size_t>((sub_[ps] >> ((p / 2) * 2)) & 3) : 0;
@@ -1237,18 +1636,26 @@ private:
       read_[p] = nullptr;
       write_[p] = nullptr;
       cart_of_[p] = 2;
+      speed_[p] = devices::R800Memory::Rom;
       switch (dev) {
       case Dev::Bios:
-        read_[p] = setup_.bios.data() + p * kPage;
+        read_[p] = (copies != nullptr ? copies : setup_.bios.data()) + p * kPage;
+        speed_[p] = copies != nullptr ? devices::R800Memory::Fast : devices::R800Memory::Rom;
         break;
       case Dev::Logo:
         read_[p] = setup_.logo.data() + (p - 4) * kPage;
         break;
       case Dev::SubRom:
-        read_[p] = setup_.sub_rom.data() + p * kPage;
+        read_[p] = (copies != nullptr ? copies + 0x8000 : setup_.sub_rom.data()) + p * kPage;
+        speed_[p] = copies != nullptr ? devices::R800Memory::Fast : devices::R800Memory::Rom;
         break;
       case Dev::Kanji:
-        read_[p] = setup_.kanji_basic.data() + (p - 2) * kPage;
+        if (copies != nullptr && p < 4) {
+          read_[p] = copies + 0xC000 + (p - 2) * kPage;
+          speed_[p] = devices::R800Memory::Fast;
+        } else {
+          read_[p] = setup_.kanji_basic.data() + (p - 2) * kPage;
+        }
         break;
       case Dev::Ram: {
         // an MSX2's memory mapper: the 16K segment its page register names (wrapping at the RAM fitted); an MSX1's
@@ -1257,12 +1664,27 @@ private:
             v9938_ ? ((mapper_[p / 2] * 2 + (p & 1)) * kPage) & (ram_.size() - 1) : p * kPage - (0x10000 - ram_.size());
         auto* r = ram_.data() + offset;
         read_[p] = r;
-        write_[p] = r;
+        write_[p] = copies != nullptr && r >= copies ? nullptr : r;
+        speed_[p] = devices::R800Memory::Fast;
         break;
       }
+      case Dev::Music:
+        read_[p] = setup_.music_rom.data() + (p - 2) * kPage;
+        break;
+      case Dev::Option:
+        read_[p] = setup_.option_rom.data() + (p - 2) * kPage;
+        break;
+      case Dev::Firmware:
+        if (p == 3) {
+          cart_of_[p] = kFirmwarePage; // (the mapper's registers)
+        } else {
+          std::tie(read_[p], write_[p]) = firmware_window(p);
+        }
+        break;
       case Dev::Cart0:
       case Dev::Cart1: {
         const std::size_t c = dev == Dev::Cart0 ? 0 : 1;
+        speed_[p] = devices::R800Memory::External;
         if (cart_[c].loaded()) {
           cart_of_[p] = c;
         } else {
@@ -1272,7 +1694,7 @@ private:
       }
       case Dev::DiskRom:
         if (p == 2 || p == 4) {
-          read_[p] = disk_rom_.data(); // (&4000-&5FFF: the ROM alone)
+          read_[p] = disk_rom_.data() + disk_->rom_bank() * 0x4000; // (&4000-&5FFF: the ROM alone)
         } else {
           cart_of_[p] = kDiskPage; // (&6000-&7FFF: the registers at its top)
         }
@@ -1410,12 +1832,13 @@ private:
 
   // ---- MediaBay: the cartridges and the tape ----
 
-  static constexpr std::size_t kCart0Slot = 0, kCart1Slot = 1, kTapeSlot = 2, kDiskSlot = 3;
+  static constexpr std::size_t kCart0Slot = 0, kCart1Slot = 1, kNoSlot = ~std::size_t{0};
+  std::size_t tape_slot_ = 2, first_disk_ = 3; // (an MSX turbo R: no tape, the disks at 2)
 
   [[nodiscard]] std::span<const MediaSlot> slots() const override { return media_slots_; }
 
   [[nodiscard]] bool disk_slot(std::size_t slot) const {
-    return disk_ && slot >= kDiskSlot && slot < media_slots_.size();
+    return disk_ && slot >= first_disk_ && slot < media_slots_.size();
   }
 
   void load_drive(std::size_t d) {
@@ -1432,7 +1855,7 @@ private:
       } catch (const devices::DiskFormatError& e) {
         throw std::runtime_error(e.what());
       }
-      const auto d = slot - kDiskSlot;
+      const auto d = slot - first_disk_;
       const auto hash = fnv1a64(std::as_bytes(std::span(image)));
       const auto index = disks_[d].add(std::move(name), hash, std::make_shared<devices::FluxDisk>(std::move(flux)));
       if (!disks_[d].current()) {
@@ -1450,7 +1873,7 @@ private:
       power_on(); // (a cartridge changed with the power on would crash the machine: it starts again)
       return 0;
     }
-    if (slot != kTapeSlot) {
+    if (slot != tape_slot_) {
       throw std::out_of_range("no such slot on this MSX");
     }
     std::vector<devices::TapeBlock> blocks;
@@ -1470,8 +1893,9 @@ private:
   void select(std::size_t slot, std::optional<std::size_t> index) override {
     if (disk_slot(slot)) {
       disk_->catch_up(now());
-      disks_[slot - kDiskSlot].set_current(index);
-      load_drive(slot - kDiskSlot);
+      disks_[slot - first_disk_].set_current(index);
+      load_drive(slot - first_disk_);
+      disk_->disk_changed(static_cast<int>(slot - first_disk_));
       return;
     }
     if (slot == kCart0Slot || slot == kCart1Slot) {
@@ -1482,7 +1906,7 @@ private:
       }
       return;
     }
-    if (slot != kTapeSlot) {
+    if (slot != tape_slot_) {
       return;
     }
     tapes_.set_current(index);
@@ -1491,19 +1915,19 @@ private:
 
   void remove(std::size_t slot, std::size_t index) override {
     if (disk_slot(slot)) {
-      auto& q = disks_[slot - kDiskSlot];
+      auto& q = disks_[slot - first_disk_];
       if (q.current() == index) {
         select(slot, std::nullopt);
       }
       q.remove(index);
-      in_drive_[slot - kDiskSlot] = q.current();
+      in_drive_[slot - first_disk_] = q.current();
       return;
     }
     if (slot == kCart0Slot || slot == kCart1Slot) {
       select(slot, std::nullopt);
       return;
     }
-    if (slot != kTapeSlot) {
+    if (slot != tape_slot_) {
       return;
     }
     if (tapes_.current() == index) {
@@ -1514,24 +1938,24 @@ private:
   }
   [[nodiscard]] std::vector<std::string> queue(std::size_t slot) const override {
     if (disk_slot(slot)) {
-      return disks_[slot - kDiskSlot].names();
+      return disks_[slot - first_disk_].names();
     }
     if (slot == kCart0Slot || slot == kCart1Slot) {
       return cart_[slot].loaded() ? std::vector<std::string>{cart_[slot].name()} : std::vector<std::string>{};
     }
-    return slot == kTapeSlot ? tapes_.names() : std::vector<std::string>{};
+    return slot == tape_slot_ ? tapes_.names() : std::vector<std::string>{};
   }
   [[nodiscard]] std::optional<std::size_t> current(std::size_t slot) const override {
     if (disk_slot(slot)) {
-      return disks_[slot - kDiskSlot].current();
+      return disks_[slot - first_disk_].current();
     }
     if (slot == kCart0Slot || slot == kCart1Slot) {
       return cart_[slot].loaded() ? std::optional<std::size_t>(0) : std::nullopt;
     }
-    return slot == kTapeSlot ? tapes_.current() : std::nullopt;
+    return slot == tape_slot_ ? tapes_.current() : std::nullopt;
   }
   bool seek(std::size_t slot, std::size_t position) override {
-    if (slot != kTapeSlot || position >= deck_.blocks().size()) {
+    if (slot != tape_slot_ || position >= deck_.blocks().size()) {
       return false;
     }
     deck_.set_current_block(static_cast<int>(position));
@@ -1540,16 +1964,16 @@ private:
     return true;
   }
   [[nodiscard]] std::optional<std::size_t> position(std::size_t slot) const override {
-    return slot == kTapeSlot && deck_.loaded()
+    return slot == tape_slot_ && deck_.loaded()
                ? std::optional<std::size_t>(static_cast<std::size_t>(deck_.current_block()))
                : std::nullopt;
   }
   [[nodiscard]] std::optional<bool> write_protected(std::size_t slot) const override {
-    const auto* e = disk_slot(slot) ? disks_[slot - kDiskSlot].current_entry() : nullptr;
+    const auto* e = disk_slot(slot) ? disks_[slot - first_disk_].current_entry() : nullptr;
     return e != nullptr ? std::optional<bool>(e->value->write_protected) : std::nullopt;
   }
   bool set_write_protected(std::size_t slot, bool on) override {
-    const auto* e = disk_slot(slot) ? disks_[slot - kDiskSlot].current_entry() : nullptr;
+    const auto* e = disk_slot(slot) ? disks_[slot - first_disk_].current_entry() : nullptr;
     if (e == nullptr) {
       return false;
     }
@@ -1558,14 +1982,14 @@ private:
   }
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
     if (disk_slot(slot)) {
-      const auto& q = disks_[slot - kDiskSlot];
+      const auto& q = disks_[slot - first_disk_];
       if (index >= q.entries().size() || !q.entries()[index].value->has_writes()) {
         return std::nullopt;
       }
       const auto& disk = *q.entries()[index].value;
       return devices::checked_disk(disk, msx::dsk_from_flux(disk), "dsk", msx::load_msx_disk);
     }
-    if (slot != kTapeSlot || tapes_.current() != index || !deck_.has_recordings()) {
+    if (slot != tape_slot_ || tapes_.current() != index || !deck_.has_recordings()) {
       return std::nullopt;
     }
     return Written{devices::write_csw(deck_.blocks()), "csw"};
@@ -1596,6 +2020,9 @@ private:
     auto library = sram_library_;
     if (v9938_)
       library[0] = {rtc_.ram().begin(), rtc_.ram().end()};
+    if (turbo_) {
+      library[turbo_->sram.size()] = turbo_->sram; // (its size its key: the two models' differ)
+    }
     for (const auto& c : cart_) {
       if (c.loaded() && c.has_sram()) {
         library[c.hash()] = c.sram();
@@ -1637,6 +2064,12 @@ private:
     }
     if (v9938_ && sram_library_.contains(0) && sram_library_[0].size() == rtc_.ram().size())
       std::copy_n(sram_library_[0].begin(), rtc_.ram().size(), rtc_.ram().begin());
+    if (turbo_) {
+      const auto it = sram_library_.find(turbo_->sram.size());
+      if (it != sram_library_.end() && it->second.size() == turbo_->sram.size()) {
+        std::ranges::copy(it->second, turbo_->sram.begin());
+      }
+    }
     for (auto& c : cart_) {
       restore_sram(c);
     }
@@ -1686,7 +2119,7 @@ private:
 
   // ---- TapeDeckStatus ----
 
-  [[nodiscard]] std::size_t media_slot() const override { return kTapeSlot; }
+  [[nodiscard]] std::size_t media_slot() const override { return tape_slot_; }
   [[nodiscard]] bool loaded() const override { return deck_.loaded(); }
   [[nodiscard]] bool playing() const override { return deck_.playing(); }
   [[nodiscard]] int current_block() const override { return deck_.current_block(); }
@@ -1761,10 +2194,19 @@ private:
   }
 
   // ---- OnScreenKeyboard ----
-  [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override { return msx::keyboard_rows(setup_.layout); }
+  [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override {
+    return msx::keyboard_rows(setup_.layout, turbo_ != nullptr);
+  }
   [[nodiscard]] KeyboardStyle keyboard_style() const override { return {"msx"}; }
   [[nodiscard]] std::vector<std::string> lit_keys() const override {
-    return (ppi_.port_c_latch() & 0x40) == 0 ? std::vector<std::string>{"Key Caps"} : std::vector<std::string>{};
+    std::vector<std::string> lit;
+    if ((ppi_.port_c_latch() & 0x40) == 0) {
+      lit.emplace_back("Key Caps");
+    }
+    if (turbo_ && (turbo_->lights & 0x01) != 0) {
+      lit.emplace_back("Key Pause");
+    }
+    return lit;
   }
 
   // ---- SoundChipLog ----
@@ -1799,6 +2241,9 @@ private:
   // ---- Debuggable, Disassembler, Tracer and ExecHooks ----
 
   [[nodiscard]] std::vector<RegisterValue> registers() const override {
+    if (turbo_ && turbo_->engine.r800()) {
+      return r800_registers();
+    }
     const auto& c = cpu_;
     using C = Cpu;
     auto r16 = [&](std::uint16_t lo, std::uint16_t hi) -> std::uint64_t { return c.reg16(lo, hi); };
@@ -1825,6 +2270,9 @@ private:
             {"PPI C", static_cast<std::uint64_t>(ppi_.port_c_latch()), 8}};
   }
   bool set_register(std::string_view name, std::uint64_t value) override {
+    if (turbo_ && turbo_->engine.r800() && name != "Slots" && name != "PPI C") {
+      return set_r800_register(name, value);
+    }
     auto& c = cpu_;
     using C = Cpu;
     const auto v16 = static_cast<std::uint16_t>(value);
@@ -1918,6 +2366,90 @@ private:
       }
       interrupt_taken_ = false;
     };
+  }
+  // The debugger's hooks for an instruction of the R800's. (Its R800-only instructions show as the Z80's no-ops.)
+  void on_r800_exec(std::uint16_t pc) {
+    const auto& r = turbo_->cpu.regs;
+    if (trace_sink_) {
+      static constexpr char kHex[] = "0123456789ABCDEF";
+      std::string line = "R800";
+      const auto add = [&line](const char* name, unsigned value) {
+        line += name;
+        for (int shift = 12; shift >= 0; shift -= 4) {
+          line += kHex[(value >> shift) & 15];
+        }
+      };
+      add(" AF:", static_cast<unsigned>((r.a << 8) | r.f));
+      add(" BC:", r.bc);
+      add(" DE:", r.de);
+      add(" HL:", r.hl);
+      add(" IX:", r.ix);
+      add(" IY:", r.iy);
+      add(" SP:", r.sp);
+      trace_sink_({devices::z80_trace_disassembly(pc, peek()), std::move(line)});
+    }
+    if (exec_hook_) {
+      exec_hook_(pc);
+    }
+    if (step_hook_) {
+      step_hook_({pc, r.sp, false});
+    }
+  }
+  [[nodiscard]] std::vector<RegisterValue> r800_registers() const {
+    const auto& r = turbo_->cpu.regs;
+    return {{"A", r.a, 8},
+            {"F", r.f, 8},
+            {"AF", static_cast<std::uint64_t>((r.a << 8) | r.f), 16},
+            {"BC", r.bc, 16},
+            {"DE", r.de, 16},
+            {"HL", r.hl, 16},
+            {"IX", r.ix, 16},
+            {"IY", r.iy, 16},
+            {"SP", r.sp, 16},
+            {"PC", r.pc, 16},
+            {"I", r.i, 8},
+            {"R", r.r, 8},
+            {"Shadow AF", r.af2, 16},
+            {"Shadow BC", r.bc2, 16},
+            {"Shadow DE", r.de2, 16},
+            {"Shadow HL", r.hl2, 16},
+            {"IM", static_cast<std::uint64_t>(r.mode), 8},
+            {"IFF1", r.iff1 ? 1u : 0u, 1},
+            {"IFF2", r.iff2 ? 1u : 0u, 1},
+            {"Slots", static_cast<std::uint64_t>(ppi_.dir_a_input() ? 0 : ppi_.port_a_bus()), 8},
+            {"PPI C", static_cast<std::uint64_t>(ppi_.port_c_latch()), 8}};
+  }
+  bool set_r800_register(std::string_view name, std::uint64_t value) {
+    auto& r = turbo_->cpu.regs;
+    const auto wide = static_cast<std::uint16_t>(value);
+    const auto narrow = static_cast<std::uint8_t>(value);
+    const std::array<std::pair<std::string_view, std::uint16_t*>, 7> pairs = {{{"BC", &r.bc},
+                                                                               {"DE", &r.de},
+                                                                               {"HL", &r.hl},
+                                                                               {"IX", &r.ix},
+                                                                               {"IY", &r.iy},
+                                                                               {"SP", &r.sp},
+                                                                               {"PC", &r.pc}}};
+    for (const auto& [key, target] : pairs) {
+      if (name == key) {
+        *target = wide;
+        return true;
+      }
+    }
+    if (name == "AF") {
+      r.a = static_cast<std::uint8_t>(wide >> 8);
+      r.f = narrow;
+      return true;
+    }
+    const std::array<std::pair<std::string_view, std::uint8_t*>, 4> singles = {
+        {{"A", &r.a}, {"F", &r.f}, {"I", &r.i}, {"R", &r.r}}};
+    for (const auto& [key, target] : singles) {
+      if (name == key) {
+        *target = narrow;
+        return true;
+      }
+    }
+    return false;
   }
   [[nodiscard]] std::function<std::uint8_t(std::uint16_t)> peek() const {
     return [this](std::uint16_t a) { return peek_bus(a); };
@@ -2015,7 +2547,12 @@ private:
   mutable std::array<const devices::FluxDisk*, 2> report_disk_{};
   mutable std::array<std::uint64_t, 2> report_changes_{};
   mutable std::array<std::optional<DiskInfo::Report>, 2> report_{};
-  static constexpr std::size_t kDiskPage = 3; // cart_of_: the disk ROM's register page
+  // cart_of_: the disk ROM's register page, and the turbo R's firmware mapper's
+  static constexpr std::size_t kDiskPage = 3, kFirmwarePage = 4;
+  std::unique_ptr<TurboR> turbo_; // an MSX turbo R's, else null
+  std::size_t btn_pause_ = 0;
+  std::array<devices::R800Memory, 8> speed_{};
+  std::int64_t frame_end_ = 0; // this frame's length in cycles
   // the slots: what each primary slot (and its secondary slots, when expanded) holds in each 8K page
   std::array<std::array<std::array<Dev, 8>, 4>, 4> layout_{};
   std::array<bool, 4> expanded_{};
@@ -2123,6 +2660,34 @@ void Link::OnExecFetch(std::uint16_t a) {
   }
 }
 
+// ---- the R800's view: the clock the machine keeps is the Z80's, brought up to the R800's at every access ----
+
+devices::R800Memory R800Link::speed(std::uint16_t address) const { return m->speed_[address >> 13]; }
+std::uint8_t R800Link::read(std::uint16_t address) {
+  m->cpu_.TotalExecutedCycles = m->turbo_->cpu.cycles >> 1;
+  if (m->ram_access_hook_) [[unlikely]] {
+    m->ram_access_hook_(address, false);
+  }
+  return m->read(address);
+}
+void R800Link::write(std::uint16_t address, std::uint8_t value) {
+  m->cpu_.TotalExecutedCycles = m->turbo_->cpu.cycles >> 1;
+  m->write(address, value);
+}
+std::uint8_t R800Link::in(std::uint16_t port) {
+  m->cpu_.TotalExecutedCycles = m->turbo_->cpu.cycles >> 1;
+  return m->in(port);
+}
+void R800Link::out(std::uint16_t port, std::uint8_t value) {
+  m->cpu_.TotalExecutedCycles = m->turbo_->cpu.cycles >> 1;
+  m->out(port, value);
+}
+void R800Link::on_exec(std::uint16_t pc) {
+  if (m->cpu_.TraceCallback) [[unlikely]] {
+    m->on_r800_exec(pc);
+  }
+}
+
 class MsxFactory final : public CoreFactory {
 public:
   // The models, and the setups their owners commonly had (docs/machine-configuration.md §4).
@@ -2137,6 +2702,8 @@ public:
         {"fsa1", "Panasonic FS-A1", "Panasonic's MSX2.", {{"model", s("FSA1")}}},
         {"fsa1wx", "Panasonic FS-A1WX", "Panasonic's MSX2+.", {{"model", s("FSA1WX")}}},
         {"hbf1xv", "Sony HB-F1XV", "Sony's MSX2+.", {{"model", s("HBF1XV")}}},
+        {"fsa1st", "Panasonic FS-A1ST", "Panasonic's first MSX turbo R.", {{"model", s("FSA1ST")}}},
+        {"fsa1gt", "Panasonic FS-A1GT", "Panasonic's MSX turbo R with MIDI.", {{"model", s("FSA1GT")}}},
     };
   }
 
@@ -2146,8 +2713,8 @@ public:
                                 "MSX",
                                 "MSX",
                                 "Vitrine contributors",
-                                "MSX1, MSX2 and MSX2+ with Philips NMS 8245, Sony HB-F1XD and HB-F1XV, Panasonic FS-A1 "
-                                "and FS-A1WX, and C-BIOS.",
+                                "MSX1, MSX2, MSX2+ and MSX turbo R with Philips NMS 8245, Sony HB-F1XD and HB-F1XV, "
+                                "Panasonic FS-A1, FS-A1WX, FS-A1ST and FS-A1GT, and C-BIOS.",
                                 "ASCII / Microsoft", 1983};
     return kInfo;
   }
@@ -2162,6 +2729,9 @@ public:
         {"FSA1WX|HBF1XV", "", "Yamaha V9958", "Yamaha YM2149, Yamaha YM2413 (MSX-MUSIC)", "64K",
          "cartridge, cassette, 3.5-inch disk"},
         {"CBIOS2P", "", "Yamaha V9958", "General Instrument AY-3-8910", "", ""},
+        {"FSA1ST|FSA1GT", "ASCII R800, 7.16 MHz, and Zilog Z80A, 3.58 MHz", "Yamaha V9958",
+         "Yamaha YM2149, Yamaha YM2413 (MSX-MUSIC), 8-bit PCM", "256K", "cartridge, 3.5-inch disk (TC8566AF)"},
+        {"FSA1GT", "", "", "", "512K", ""},
     };
     return kParts;
   }
@@ -2264,6 +2834,14 @@ public:
          "Sony HB-F1XV Kanji BASIC",
          false,
          {{"dcc3a67732aa01c4f2ee8d1ad886444a4dbafe06", 32768, "f1xvkdr.rom", S::Ideal}}},
+        {"msx.st",
+         "Panasonic FS-A1ST firmware: every ROM but the kanji font (MSX turbo R, 4 MB)",
+         false,
+         {{"c212b11fda13f83dafed688c54d098e7e47ab225", 4194304, "a1stfirm.rom", S::Ideal}}},
+        {"msx.gt",
+         "Panasonic FS-A1GT firmware: every ROM but the kanji font (MSX turbo R, 4 MB)",
+         false,
+         {{"e779c338eb91a7dea3ff75f3fde76b8af22c4a3a", 4194304, "a1gtfirm.rom", S::Ideal}}},
         {"msx.cb2eu",
          "C-BIOS 0.29a, MSX2 European (free; shipped in firmware/msx)",
          false,
