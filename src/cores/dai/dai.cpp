@@ -267,7 +267,8 @@ private:
     void ppi_port_c_output(int /*latch*/, bool /*lower_out*/, bool /*upper_out*/) {}
     [[nodiscard]] int ppi_port_a_input() { return 0xFF; }
     [[nodiscard]] int ppi_port_b_input() { return 0xFF; }
-    [[nodiscard]] int ppi_port_c_pins() { return 0xFF; }
+    // The ROM starts a system from the bus if C5 is high, so with nothing there it isn't.
+    [[nodiscard]] int ppi_port_c_pins() { return 0x00; }
   };
 
   // The CPU's cycle at this point of the instruction.
