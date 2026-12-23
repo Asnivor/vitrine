@@ -162,6 +162,7 @@ Files that are no disk or tape show their parts as files, and what they say of t
 | Atari 8-bit: CAR | the board, whether its sum is right, and the ROM |
 | Amstrad Plus and GX4000: CPR | each 16K bank |
 | Timex 2068: DCK | each 8K of the dock, and whether it is ROM or RAM |
+| IBM PCjr: JRC | the ROM, and the address it goes to |
 | TI-99/4A: RPK, and the G, C and D files | the board, and the ROM for each socket |
 | Atari ST: STC | the ROM without its heading |
 | ROMs that their machine looks for a mark in: MSX, ColecoVision, C64, C128 and VIC-20, Acorn, QL, Amstrad CPC | the title, version and copyright, or where it starts, as far as the ROM says |

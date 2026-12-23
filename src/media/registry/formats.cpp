@@ -13,6 +13,7 @@
 #include "devices/storage/cartridge/atari_car/atari_car.h"
 #include "devices/storage/cartridge/cbm_crt/cbm_crt.h"
 #include "devices/storage/cartridge/cpc/cpc_cartridge.h"
+#include "devices/storage/cartridge/ibm_pcjr/jr_cartridge.h"
 #include "devices/storage/cartridge/ti99_rpk/rpk.h"
 #include "devices/storage/cartridge/timex_dck/dck.h"
 #include "devices/storage/floppy/formats/cgd/cgd.h"
@@ -594,6 +595,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"cpr", "CPR cartridge (Amstrad Plus)", Kind::Cartridge, "cpr", "amstradcpc", probe<devices::is_cpr>, kHeader},
     Format{"dck", "DCK cartridge (Timex 2068)", Kind::Cartridge, "dck", "zxspectrum", whole<dck, kContents>,
            "its banks add up to its size"},
+    Format{"jrc", "JRC cartridge (IBM PCjr)", Kind::Cartridge, "jrc", "ibmpc", probe<devices::is_jr_cartridge>, kHeader},
     Format{"rpk", "RPK command module (TI-99/4A)", Kind::Cartridge, "rpk", "ti99", whole<devices::is_rpk, kSignature>,
            "it is a zip with a cartridge's layout"},
     Format{"stc", "STC cartridge (Atari ST)", Kind::Cartridge, "stc", "atarist", [](Data d, std::uint64_t size) {

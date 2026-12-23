@@ -129,6 +129,8 @@ add_library(vitrine_devices STATIC
   storage/cartridge/cbm_crt/cbm_crt.h
   storage/cartridge/cpc/cpc_cartridge.cpp
   storage/cartridge/cpc/cpc_cartridge.h
+  storage/cartridge/ibm_pcjr/jr_cartridge.cpp
+  storage/cartridge/ibm_pcjr/jr_cartridge.h
   storage/cartridge/ti99_rpk/rpk.cpp
   storage/cartridge/ti99_rpk/rpk.h
   storage/cartridge/timex_dck/dck.cpp
