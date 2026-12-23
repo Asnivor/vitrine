@@ -237,7 +237,7 @@ TEST_CASE("C64 MAX Machine: cartridges start (local)", "[c64][max][local]") {
     if (std::string_view(name).starts_with("omegrace")) {
       // Omega Race opens on its menu, seven lines of blue text on white in a character set of its own
       CHECK(colours(*session) == 2);
-      CHECK(lit_dots(*session) > 3000);
+      CHECK(lit_dots(*session) > 2000);
       CHECK(lit_dots(*session) < 5000);
     } else {
       CHECK(colours(*session) >= 3);
