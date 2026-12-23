@@ -4,6 +4,9 @@
 # The media library (docs/media-library.md): what an image is, and the files on it. It must never need a core, the host or
 # the frontend, so that a program of its own stays possible.
 add_library(vitrine_media STATIC
+  contents/archives.cpp
+  contents/contents.cpp
+  contents/contents.h
   convert/convert.cpp
   convert/disk_convert.cpp
   convert/disk_convert.h
@@ -18,6 +21,8 @@ add_library(vitrine_media STATIC
   filesystems/amiga_dos/amiga_text.cpp
   filesystems/amiga_dos/amiga_text.h
   filesystems/apple_dos/apple_dos.cpp
+  filesystems/archive/archive_files.cpp
+  filesystems/archive/archive_files.h
   filesystems/atari_dos/atari_dos.cpp
   filesystems/cbm_dos/cbm_dos.cpp
   filesystems/cpm/cpm.cpp

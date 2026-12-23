@@ -4,6 +4,7 @@
 #include "common/compress.h"
 #include "devices/storage/tape/formats/c64tap/cbm_tape.h"
 #include "devices/storage/tape/formats/oric_tap/oric_tap.h"
+#include "devices/storage/tape/formats/sorcerer_tape/sorcerer_tape.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "media/filesystems/tape/tape_list.h"
 #include "media/filesystems/tape/tape_signal.h"
@@ -831,6 +832,30 @@ bool is_atom_tap(View data) {
   return at != 0 && at == data.size();
 }
 
+// ---- the Exidy Sorcerer's ----
+
+namespace {
+
+std::unique_ptr<TapeFiles> sorcerer(View data) {
+  auto files = std::make_unique<TapeFiles>("Sorcerer tape");
+  for (auto& f : devices::sorcerer_tape_files(data)) {
+    FileEntry entry;
+    entry.name = tape_text(std::span(reinterpret_cast<const std::uint8_t*>(f.name.data()), f.name.size()));
+    entry.kind = f.basic()                           ? "BASIC"
+                 : f.start == 0 || f.start == f.load ? std::format("code &{:04X}", f.load)
+                                                     : std::format("code &{:04X}, entry &{:04X}", f.load, f.start);
+    FileData file;
+    file.problem = f.cut_short         ? "the tape ends before the file does"
+                   : f.bad_blocks != 0 ? std::format("the check of {} of its blocks is wrong", f.bad_blocks)
+                                       : "";
+    file.bytes = std::move(f.data);
+    files->add(std::move(entry), std::move(file));
+  }
+  return files;
+}
+
+} // namespace
+
 std::unique_ptr<FilingSystem> open_tape(std::string_view format, View data) {
   std::unique_ptr<TapeFiles> files;
   if (format == "tap") {
@@ -864,6 +889,8 @@ std::unique_ptr<FilingSystem> open_tape(std::string_view format, View data) {
     files = atom(data);
   } else if (format == "c64tap") {
     files = commodore(data);
+  } else if (format == "sorcerertape") {
+    files = sorcerer(data);
   } else {
     files = open_machine_tape(format, data);
   }

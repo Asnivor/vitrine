@@ -20,7 +20,8 @@ vitrine-cli media delete <file> <path>... | rename <file> <path> <name> | make-f
 vitrine-cli media create [<kind> <new file>] [--label NAME] [--size MB]
 ```
 
-- A zip is looked into, and its surest image used. A gzipped image is unpacked.
+- A zip is looked into, and its surest image used. If none of its files is known by more than its name, or it is a WHDLoad
+  pack, the zip's own files are shown. A gzipped image is unpacked.
 - `--part N` means one partition of a hard disk; without it, all of them.
 - `extract` never replaces a file: a second `GAME` becomes `GAME (2)`. Names a disk could use to leave the folder, and names
   Windows reserves, are changed.
@@ -136,9 +137,17 @@ block is missing or its check is wrong. What a game's own loader reads has no he
 | PK-01 Lviv | LVT, LVR, LV0 to LV5 |
 | Memotech MTX | MTX |
 | ZX81, ZX80 | P, P81, O |
+| Exidy Sorcerer | TAPE, TAP: the monitor's own files, with their addresses |
+
+Files that are no disk or tape show their parts as files, and what they say of themselves above them.
+
+| Archives | What is shown |
+|---|---|
+| LHA, LZH | folders and files, each file's checksum tried. A WHDLoad pack also shows the title, copyright and installer its slave gives |
+| zip | folders and files, when there is no image in it |
 
 Images of a disk's magnetic cells or of a protected disk are read back to sectors first: WOZ and NIB (Apple), ATX and DCM (Atari 8-bit),
-ImageDisk, the Commodore's NIB and NBZ, the SAM Coupé's SAD, SDF and SBT, the TRS-80's DMK, JV1 and JV3, the Archimedes' APD and JFD, and the flux formats. The Amiga's packed disks (DMS, ADZ) are unpacked first. A protected disk may then have sectors that can't be read; the tool says so.
+ImageDisk, the Commodore's NIB and NBZ, the SAM Coupé's SAD, SDF and SBT, the TRS-80's DMK, JV1 and JV3, the Archimedes' APD and JFD, and the flux formats. The Amiga's packed disks (DMS, ADZ) and hard disks (HDZ) are unpacked first. A protected disk may then have sectors that can't be read; the tool says so.
 
 Partition tables: the Atari ST's (with extended partitions), the Amiga's (RDB), the Macintosh's and the PC's (MBR, with logical partitions).
 

@@ -6,6 +6,7 @@ Shared storage devices, media formats and drives.
 
 | Folder | What |
 |---|---|
+| `archive/` | Archives of files: LHA |
 | `ata/` | ATA for 8-bit machines, and CompactFlash |
 | `scsi/` | SCSI: a controller and a hard disk |
 | `drives/` | Floppy and diskette drives |

@@ -37,6 +37,7 @@
 #include "devices/storage/floppy/formats/sorcerer/sorcerer_formats.h"
 #include "devices/storage/floppy/media/flux_disk.h"
 #include "devices/storage/tape/deck/tape_deck.h"
+#include "devices/storage/tape/formats/sorcerer_tape/sorcerer_tape.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "devices/video/crt_monitor/crt_monitor.h"
 #include "emu/media_queue.h"
@@ -1430,7 +1431,9 @@ private:
     try {
       const bool wav = image.size() >= 12 && std::memcmp(image.data(), "RIFF", 4) == 0 &&
                        std::memcmp(image.data() + 8, "WAVE", 4) == 0;
-      blocks = wav ? read_wav_tape(image) : devices::read_tape(image);
+      blocks = wav                                ? read_wav_tape(image)
+               : devices::is_sorcerer_tape(image) ? devices::read_sorcerer_tape(image)
+                                                  : devices::read_tape(image);
     } catch (const devices::TapeFormatError& e) {
       throw std::runtime_error(e.what());
     }
@@ -1956,7 +1959,7 @@ private:
   std::int64_t video_fdc_phase_ = 0;
 
   // media
-  std::vector<MediaSlot> media_slots_{{"tape", "Tape", {"wav", "csw", "tzx", "tap"}},
+  std::vector<MediaSlot> media_slots_{{"tape", "Tape", {"wav", "csw", "tzx", "tap", "tape"}},
                                       {"rom", "ROM-PAC (&C000-&DFFF)", {"bin", "rom"}},
                                       {"snapshot", "Snapshot (.snp)", {"snp"}, false}};
   const std::size_t tape_slot_ = 0, rom_slot_ = 1, snapshot_slot_ = 2;

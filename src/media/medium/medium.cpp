@@ -449,6 +449,28 @@ std::size_t atari_sector_size(std::string_view id, std::span<const std::uint8_t>
 // The volumes on the disk's sectors, and the files on each.
 void find_volumes(Medium& m, std::size_t atari);
 
+// A file with no sectors: its parts, and what it says of itself.
+void look_at_contents(Medium& m, const Format& f, const std::shared_ptr<const Source>& whole,
+                      const std::vector<std::uint8_t>* data) {
+  if (data == nullptr) {
+    m.problem = "it is too large to look inside";
+    return;
+  }
+  try {
+    auto contents = open_contents(f, *data, m.name);
+    m.facts = std::move(contents.facts);
+    m.problem = std::move(contents.problem);
+    if (contents.files != nullptr) {
+      auto& v = m.volumes.emplace_back();
+      v.size = whole->size();
+      v.source = whole;
+      v.files = std::move(contents.files);
+    }
+  } catch (const std::exception& e) {
+    m.problem = e.what();
+  }
+}
+
 void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const std::vector<std::uint8_t>* data,
                  const std::filesystem::path& folder = {}) {
   const auto* f = m.format();
@@ -488,6 +510,10 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
     }
   }
   if (f->kind == Kind::Tape || f->kind == Kind::QuickDisk) {
+    return;
+  }
+  if (f->kind >= Kind::Cartridge) { // neither sectors nor a signal
+    look_at_contents(m, *f, whole, data);
     return;
   }
   std::size_t atari = 0; // an Atari 8-bit's disk: its sectors' size
@@ -586,13 +612,13 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
       m.sectors = std::make_shared<PartSource>(whole, le32(h, 24), le32(h, 28));
     } else if (f->id == "dms" && data != nullptr) {
       m.sectors = std::make_shared<MemorySource>(unpack_dms(*data, m.problem));
-    } else if (f->id == "adz" && data != nullptr) {
+    } else if (is_one_of(f->id, {"adz", "hdz"}) && data != nullptr) {
       auto disk = gunzip(*data);
       if (!disk) {
-        throw std::runtime_error("this ADZ is damaged");
+        throw std::runtime_error("this file isn't compressed as its name says, or is damaged");
       }
       m.sectors = std::make_shared<MemorySource>(std::move(*disk));
-    } else if (!is_one_of(f->id, {"dms", "adz", "cue"})) {
+    } else if (!is_one_of(f->id, {"dms", "adz", "hdz", "cue"})) {
       m.sectors = whole;
       if (f->id == "ldf") {
         const bool large = whole->size() == 819200;
@@ -693,6 +719,24 @@ void find_volumes(Medium& m, std::size_t atari) {
 
 namespace {
 
+// What a gzipped file's name was before it: "disk.adz" was disk.adf, and "disk.d64.gz" disk.d64.
+std::string unpacked_name(const std::string& name) {
+  const auto dot = name.rfind('.');
+  if (dot == std::string::npos) {
+    return name;
+  }
+  const auto stem = name.substr(0, dot);
+  const auto extension = upper(std::string_view(name).substr(dot + 1));
+  if (extension == "HDZ") {
+    return stem + ".hdf";
+  }
+  if (extension == "VGZ" || extension == "VGM") {
+    return stem + ".vgm";
+  }
+  const bool whole = extension == "GZ" && stem.find_last_of('.') != std::string::npos && stem.size() - stem.rfind('.') <= 5;
+  return whole || upper(stem).ends_with(".HDF") ? stem : stem + ".adf";
+}
+
 Medium open_held(std::vector<std::uint8_t> data, std::string name, const std::filesystem::path& folder) {
   Medium m;
   m.name = std::move(name);
@@ -700,10 +744,7 @@ Medium open_held(std::vector<std::uint8_t> data, std::string name, const std::fi
   if (is_gzip(data) && !m.name.ends_with(".uef")) { // an ADZ, or any image squeezed the same way
     if (auto plain = gunzip(data)) {
       data = std::move(*plain);
-      if (const auto dot = m.name.rfind('.'); dot != std::string::npos) {
-        m.name.resize(dot);
-        m.name += std::string_view(m.name).ends_with("hdf") ? "" : ".adf";
-      }
+      m.name = unpacked_name(m.name);
     }
   }
   const auto whole = std::make_shared<MemorySource>(std::move(data));

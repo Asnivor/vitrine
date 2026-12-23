@@ -102,6 +102,8 @@ add_library(vitrine_devices STATIC
   rtc/mc146818/mc146818.h
   rtc/ds17887/ds17887.cpp
   rtc/ds17887/ds17887.h
+  storage/archive/lha/lha.cpp
+  storage/archive/lha/lha.h
   storage/quickdisk/quickdisk.cpp
   storage/quickdisk/quickdisk.h
   storage/microdrive/microdrive.cpp
@@ -162,6 +164,8 @@ add_library(vitrine_devices STATIC
   sound/scc/scc.h
   storage/tape/formats/msx_cas/msx_cas_format.cpp
   storage/tape/formats/svi_cas/svi_cas_format.cpp
+  storage/tape/formats/sorcerer_tape/sorcerer_tape.cpp
+  storage/tape/formats/sorcerer_tape/sorcerer_tape.h
   sound/pokey/pokey.cpp
   sound/pokey/pokey.h
   video/antic/antic.cpp
@@ -310,7 +314,7 @@ add_library(vitrine::devices ALIAS vitrine_devices)
 find_package(miniz CONFIG REQUIRED)
 target_link_libraries(vitrine_devices PUBLIC vitrine::emu PRIVATE miniz::miniz)
 find_package(WavPack CONFIG REQUIRED)
-target_link_libraries(vitrine_devices PRIVATE WavPack::WavPack chdr)
+target_link_libraries(vitrine_devices PRIVATE WavPack::WavPack chdr lhasa)
 vitrine_target_defaults(vitrine_devices)
 
 # The MCS-48 microcontrollers (the PCW's keyboard controller).

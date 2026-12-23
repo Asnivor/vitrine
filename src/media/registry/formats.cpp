@@ -6,6 +6,7 @@
 #include "media/filesystems/filing_system.h"
 #include "media/filesystems/tape/tape_list.h"
 
+#include "devices/storage/archive/lha/lha.h"
 #include "devices/storage/harddisk/chd/chd_disk.h"
 #include "devices/storage/floppy/formats/d81/d81.h"
 #include "devices/storage/floppy/formats/d88/d88.h"
@@ -21,6 +22,7 @@
 #include "devices/storage/floppy/formats/x68000/x68000_formats.h"
 #include "devices/storage/floppy/media/gcr_disk.h"
 #include "devices/storage/tape/formats/oric_tap/oric_tap.h"
+#include "devices/storage/tape/formats/sorcerer_tape/sorcerer_tape.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "devices/storage/tape/formats/wavpack/wavpack_format.h"
 #include "media/filesystems/filing_system.h"
@@ -222,6 +224,7 @@ const auto kFormats = std::to_array<Format>({
              }
              return used > 0 ? kContents : kNo; }, "it has an Atari partition table"},
     Format{"hdf", "hard disk", Kind::HardDisk, "hdf hda hdd img", "", nullptr, ""},
+    Format{"hdz", "HDZ (a compressed HDF)", Kind::HardDisk, "hdz", "amiga", nullptr, ""},
     Format{"rshdf", "RS-IDE hard disk", Kind::HardDisk, "hdf", "", [](Data d, std::uint64_t) {
              return starts(d, "RS-IDE") ? kSignature : kNo; }, kHeader},
     Format{"chd", "CHD", Kind::Cd, "chd", "", [](Data d, std::uint64_t) {
@@ -281,6 +284,8 @@ const auto kFormats = std::to_array<Format>({
              return at >= 16 && at + 4 <= d.size() && d[at] == 0xA5 &&
                             (d[at + 1] == 0x55 || (d[at + 1] == 0xD3 && d[at + 2] == 0xD3)) ? kContents : kNo; },
            "it starts as the machine's ROM writes it"},
+    Format{"sorcerertape", "TAPE (Exidy Sorcerer)", Kind::Tape, "tape tap", "sorcerer", probe<devices::is_sorcerer_tape>,
+           "it starts with one of the monitor's headers"},
     Format{"t64", "T64", Kind::Tape, "t64", "c64 c128 vic20 c16 pet", [](Data d, std::uint64_t) {
              return (starts(d, "C64S") || starts(d, "C64 tape")) && d.size() >= 128 ? kSignature : kNo; }, kHeader},
     Format{"p00", "P00", Kind::Tape, "p00 p01 p02", "c64 c128 vic20 c16", [](Data d, std::uint64_t) {
@@ -323,6 +328,11 @@ const auto kFormats = std::to_array<Format>({
              return d.size() == size && is_machine_tape("zx81n", d) ? kContents : kNo; }, "its files add up to its size"},
     Format{"zx80o", "O (ZX80)", Kind::Tape, "o 80", "zx80", [](Data d, std::uint64_t size) {
              return d.size() == size && is_machine_tape("zx80o", d) ? kContents : kNo; }, "its files add up to its size"},
+    // ---- archives
+    Format{"lha", "LHA archive", Kind::Archive, "lha lzh lzs", "", [](Data d, std::uint64_t) {
+             return devices::is_lha(d) && d[20] <= 3 ? kSignature : kNo; }, kHeader},
+    Format{"zip", "zip archive", Kind::Archive, "zip", "", [](Data d, std::uint64_t) {
+             return starts(d, "PK\3\4") ? kSignature : kNo; }, kHeader},
 });
 
 std::string lower_extension(std::string_view name) {
@@ -352,6 +362,11 @@ std::string_view kind_name(Kind kind) {
   case Kind::Cd: return "CD";
   case Kind::Tape: return "tape";
   case Kind::QuickDisk: return "Quick Disk";
+  case Kind::Cartridge: return "cartridge or ROM";
+  case Kind::Snapshot: return "snapshot";
+  case Kind::Program: return "program";
+  case Kind::Music: return "music";
+  case Kind::Archive: return "archive";
   }
   return "";
 }

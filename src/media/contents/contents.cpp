@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "media/contents/contents.h"
+
+namespace vitrine::media {
+
+Contents open_contents(const Format& format, std::span<const std::uint8_t> data, std::string_view /*name*/) {
+  switch (format.kind) {
+  case Kind::Archive:
+    return open_archive(format, data);
+  default:
+    return {};
+  }
+}
+
+} // namespace vitrine::media
