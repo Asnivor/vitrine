@@ -731,13 +731,10 @@ void TapeEdit::insert(std::size_t at, const std::vector<TapePiece>& pieces) {
       if (p.format != format_) {
         throw std::runtime_error("the block is of another kind of tape");
       }
-      for (auto& raw : split(format_,
-                             [&] {
-                               auto whole = head_;
-                               append(whole, p.raw);
-                               return whole;
-                             }())
-                           .pieces) { // one that is several comes apart, and one that isn't whole is refused
+      auto whole = head_;
+      append(whole, p.raw);
+      auto parts = split(format_, whole); // one that is several comes apart, and one that isn't whole is refused
+      for (auto& raw : parts.pieces) {
         all.insert(all.begin() + static_cast<std::ptrdiff_t>(to++),
                    std::make_shared<const TapePiece>(TapePiece{format_, std::move(raw)}));
       }
