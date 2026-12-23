@@ -18,6 +18,8 @@ constexpr std::array<std::string_view, 16> kBranches = {"",    "BR",  "BNE", "BE
 constexpr std::array<std::string_view, 7> kTwoOperands = {"", "MOV", "CMP", "BIT", "BIC", "BIS", "ADD"};
 constexpr std::array<std::string_view, 12> kOneOperand = {"CLR", "COM", "INC", "DEC", "NEG", "ADC",
                                                           "SBC", "TST", "ROR", "ROL", "ASR", "ASL"};
+constexpr std::array<std::string_view, 4> kExtended = {"MUL", "DIV", "ASH", "ASHC"};
+constexpr std::array<std::string_view, 4> kFloating = {"FADD", "FSUB", "FMUL", "FDIV"};
 constexpr std::array<std::string_view, 7> kPlain = {"HALT", "WAIT", "RTI", "BPT", "IOT", "RESET", "RTT"};
 
 std::string octal(unsigned value) {
@@ -31,8 +33,8 @@ std::string octal(unsigned value) {
 
 class Decoder {
 public:
-  Decoder(std::uint16_t address, const std::function<std::uint8_t(std::uint16_t)>& read)
-      : start_(address), next_(address), read_(read) {}
+  Decoder(std::uint16_t address, const std::function<std::uint8_t(std::uint16_t)>& read, Pdp11Codes codes)
+      : start_(address), next_(address), read_(read), codes_(codes) {}
 
   Pdp11Disassembly run() {
     const std::uint16_t code = next_word();
@@ -117,6 +119,26 @@ private:
     return text;
   }
 
+  // What the 1801VM2 adds to the codes 000020 to 000037.
+  static std::string console(int code) {
+    switch (code) {
+    case 020:
+      return "RSEL";
+    case 021:
+      return "MFUS";
+    case 030:
+      return {}; // it has no name
+    case 031:
+      return "MTUS";
+    default:
+      break;
+    }
+    if (code < 030) {
+      return code < 024 ? "RCPC" : "RCPS";
+    }
+    return code < 034 ? "WCPC" : "WCPS";
+  }
+
   std::string decode(std::uint16_t code) {
     const bool byte = (code & 0x8000) != 0;
     const int operation = (code >> 12) & 7;
@@ -144,6 +166,16 @@ private:
       }
       if ((source >> 3) == 7) {
         return "SOB " + source_register + "," + octal(static_cast<std::uint16_t>(next_ - 2 * destination));
+      }
+      if (codes_ == Pdp11Codes::Vm2) {
+        if ((source >> 3) < 4) {
+          return std::string(kExtended[static_cast<std::size_t>(source >> 3)]) + " " + operand(destination) + "," +
+                 source_register;
+        }
+        if (source == 050 && destination < 040) {
+          return std::string(kFloating[static_cast<std::size_t>(destination >> 3)]) + " " +
+                 std::string(kRegisters[static_cast<std::size_t>(destination & 7)]);
+        }
       }
       return {};
     }
@@ -191,18 +223,23 @@ private:
     if (code >= 010 && code < 020) {
       return code < 014 ? "START" : "STEP";
     }
+    if (codes_ == Pdp11Codes::Vm2 && code >= 020 && code < 040) {
+      return console(code);
+    }
     return {};
   }
 
   std::uint16_t start_;
   std::uint16_t next_;
   const std::function<std::uint8_t(std::uint16_t)>& read_;
+  Pdp11Codes codes_;
 };
 
 } // namespace
 
-Pdp11Disassembly disassemble_pdp11(std::uint16_t address, const std::function<std::uint8_t(std::uint16_t)>& read) {
-  return Decoder(address, read).run();
+Pdp11Disassembly disassemble_pdp11(std::uint16_t address, const std::function<std::uint8_t(std::uint16_t)>& read,
+                                   Pdp11Codes codes) {
+  return Decoder(address, read, codes).run();
 }
 
 } // namespace vitrine::devices

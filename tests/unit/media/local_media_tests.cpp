@@ -167,6 +167,16 @@ TEST_CASE("Media: an OS-9 disk whose first track is the shorter gives its files 
   CHECK(modules > 40);
 }
 
+TEST_CASE("Media: the UKNC's RT-11 disks give their files (local)", "[media][local]") {
+  int found = 0;
+  each_disk("uknc/disks", ".dsk", [&](const media::Medium& m) {
+    if (!m.volumes.empty() && m.volumes[0].files != nullptr && m.volumes[0].files->name() == "RT-11") {
+      found += files_on(m) != 0 ? 1 : 0;
+    }
+  });
+  CHECK(found >= 10);
+}
+
 TEST_CASE("Media: SpartaDOS disks give their files (local)", "[media][local]") {
   int found = 0;
   each_disk("atari800/spartados", ".atr", [&](const media::Medium& m) {

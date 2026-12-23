@@ -225,6 +225,21 @@ std::string dragon_disk(Bytes data, std::string_view name, bool coco) {
   return coco ? "~150LOADM\"" + file->name + "\":EXEC\n" : "~150RUN\"" + file->name + ".BIN\n";
 }
 
+// A Korvet's disk starts its CP/M by itself; the one program on it, if there is only one, is then named at the prompt.
+std::string korvet_disk(Bytes data, std::string_view name) {
+  std::string program;
+  for (const auto& file : disk_files(data, name)) {
+    if (file.extension != "com") {
+      continue;
+    }
+    if (!program.empty()) {
+      return {}; // a collection: its user chooses
+    }
+    program = file.name;
+  }
+  return program.empty() ? std::string{} : "~800" + program + "\n";
+}
+
 // The words in brackets of a TOSEC name, which for a BBC disk say what to run: "(1984)(Micro Power)[a][STOCK]".
 bool named_by(std::string_view name, std::string_view file) {
   const auto dot = file.rfind('.'); // "D.STOCK" is in the directory D
@@ -374,6 +389,8 @@ constexpr Loading kLoading[] = {
     {"msx", "", "dsk", "~600\n"}, // to "Enter date", which a disk without AUTOEXEC asks
     {"tvc", "", kTapes, "~500 ~100 LOAD\n"}, // the title waits for a key; a space before a command does no harm
     {"primo", "", "ptp pri wav csw", "~150LOAD\n"},
+    {"uknc", "", "dsk img", "~250{1}\n"}, // the start menu's disk
+    {"uknc", "", "bin rom", "~250{2}\n"}, // and its cartridge
     // Enter answers the questions about disk drives and files
     {"pasopia", "pasopia7", kTapes, "~300\n~100\n~150CLOAD\n"},
     {"pasopia", "", kTapes, "~300\n~150CLOAD\n"},
@@ -420,6 +437,21 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "lynx" && tape) {
     const auto command = lynx_command(data);
     return "~150" + command + "\n{Play}" + (command.starts_with("LOAD") ? "{Tape}RUN\n" : "");
+  }
+  if (core == "agat") {
+    // A machine with both controllers waits for a disk in the 840K drive. A 140K disk is started from the monitor.
+    constexpr std::size_t kLongestSmallDisk = 250'000;
+    const bool small = one_of(ext, "dsk do po nib woz") && data.size() < kLongestSmallDisk;
+    if (!small || sync.get_string("drives") != "both") {
+      return {};
+    }
+    return model == "agat9" ? "~100{Ctrl+Reset}~50C600G\n" : "~100{Ctrl+Reset}~50C300G\n";
+  }
+  if (core == "korvet" && ext == "kdi") {
+    return korvet_disk(data, name);
+  }
+  if (core == "korvet" && tape) {
+    return "~500RUN \"CAS:\"\n{Play}";
   }
   if (core == "msx" && tape) {
     const std::string boot = "{Shift*400}~50"; // held at power-on, it leaves the disk drives' ROM out and its memory free

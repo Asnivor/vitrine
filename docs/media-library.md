@@ -223,7 +223,7 @@ to 64 MB. They have been tried so:
 | PFS3 | Amiga partitions, with superindexes, links and large files ([pfs3.md](pfs3.md)) | no |
 | FAT12, FAT16, FAT32 | with long names; Atari ST, MSX, Enterprise and PC, floppies and partitions | yes |
 | Human68k | the X68000's disks (DIM, XDF), with their longer names; kana as they are, a kanji by its number | yes |
-| CP/M | the CPC's data and system formats, the +3's and the PCW's, the Lynx's 200 KB disks; +3DOS and AMSDOS headers are explained | yes |
+| CP/M | the CPC's data and system formats, the +3's and the PCW's, the Lynx's 200 KB disks, the Korvet's (KDI); +3DOS and AMSDOS headers are explained | yes |
 | TR-DOS | TRD and SCL, and any dump of one | yes |
 | +D, DISCiPLE, SAM DOS | sides by turns or one after the other; files come off without their nine-byte headers | yes |
 | Acorn DFS | BBC Micro, Electron and Atom; each side of a DSD is a volume | yes |
@@ -240,6 +240,8 @@ to 64 MB. They have been tried so:
 | Lynx | the Camputers Lynx's own disks (LDF) | no |
 | DragonDOS (and SuperDOS) | the Dragon's VDK, and JVC with or without its header; both copies of the directory are kept | yes |
 | OS-9 (RBF) | the Dragon's and the Color Computer's, NitrOS-9's too: folders, dates and attributes. Disks whose map has a bit for several sectors are read only. A first track with fewer sectors than the others (the Dragon Beta's) is allowed for | yes |
+| Agat DOS | the Agat's 840K disks (DSK, NIB, IM, AIM), Apple DOS 3.3 with 21 sectors, and Russian names | no |
+| RT-11 | the disks of the UKNC and the BK (DSK, IMG, BKD) in DEC's system, FODOS and RAFOS too | no |
 | Microsoft's disk BASICs | the Color Computer's Disk BASIC, Thomson's DOS (each side a volume of its own), F-BASIC on the FM-7, N88-BASIC and N-BASIC on the PC-88 and PC-98; one reader with a table of layouts | no |
 | Macintosh MFS and HFS | names in UTF-8; a resource fork is listed beside its file as `name.rsrc` | no |
 | ISO 9660 | CDs as ISO, CHD, or a cue sheet with its tracks beside it, with Joliet's long names | no |
@@ -252,7 +254,7 @@ block is missing or its check is wrong. What a game's own loader reads has no he
 | ZX Spectrum | TAP, TZX, PZX |
 | Amstrad CPC | CDT |
 | BBC Micro, Electron, Atom | UEF, and the Atom's own TAP |
-| MSX, Spectravideo | CAS; an MSX's TZX (TSX) too |
+| MSX, Korvet, Spectravideo | CAS; an MSX's TZX (TSX) too |
 | Dragon, Color Computer | CAS, whichever bit its bytes start at |
 | Oric | TAP, and TA1 to TA9 |
 | Atari 8-bit | CAS |

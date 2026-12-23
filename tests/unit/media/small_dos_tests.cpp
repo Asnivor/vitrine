@@ -12,6 +12,8 @@
 #include <vector>
 
 // Disks of the Opus Discovery, the Didaktik, SpartaDOS, TRSDOS, the SF-7000, the Lynx and the Dragon, built by hand.
+// Disks of the Opus Discovery, the Didaktik, SpartaDOS, TRSDOS, the SF-7000, the Korvet, the Lynx, the Agat and the
+// PDP-11, built by hand.
 
 namespace vitrine {
 namespace {
@@ -145,6 +147,122 @@ TEST_CASE("Media: an SF-7000 disk gives its files by their chains of blocks", "[
   CHECK(m.volumes[0].files->free_bytes() == 154 * 1024);
   d[kTable + 9] = 5; // a loop
   const auto looped = media::open_medium(d, "a.sf7");
+  CHECK((looped.volumes.empty() || !looped.volumes[0].files));
+}
+
+TEST_CASE("Media: a Korvet disk's CP/M is found by its boot sector", "[media]") {
+  constexpr std::size_t kDirectory = 2 * 5120; // after the system's two tracks
+  constexpr std::size_t kBlock = 2048;
+  Bytes d(819'200, 0xE5);
+  put(d, 0, Bytes(1024, 0));
+  put(d, 0, {0x80});
+  put(d, 16, {40, 0, 4, 15, 0, 0x88, 1, 127, 0, 0xC0, 0, 32, 0, 2, 0});
+  put(d, kDirectory, Bytes(32, 0));
+  put(d, kDirectory + 1, "GAME    COM");
+  put(d, kDirectory + 15, {24});         // records of 128 bytes
+  put(d, kDirectory + 16, {5, 0, 3, 0}); // blocks numbered in words, as there are more than 256
+  const auto all = numbers(24 * 128);
+  std::copy_n(all.begin(), kBlock, d.begin() + kDirectory + 5 * kBlock);
+  std::copy(all.begin() + kBlock, all.end(), d.begin() + kDirectory + 3 * kBlock);
+  const auto m = media::open_medium(d, "a.kdi");
+  REQUIRE(m.volumes.size() == 1);
+  REQUIRE(m.volumes[0].files);
+  CHECK(m.format()->id == "kdi");
+  CHECK(m.volumes[0].files->name() == "CP/M (Korvet)");
+  const auto list = m.volumes[0].files->list();
+  REQUIRE(list.size() == 1);
+  CHECK(list[0].name == "GAME.COM");
+  CHECK(m.volumes[0].files->read(list[0]).bytes == all);
+}
+
+TEST_CASE("Media: an Agat's 840K disk gives its files, with their Russian names", "[media]") {
+  constexpr std::size_t kSector = 256, kTrack = 21 * kSector, kTracks = 160;
+  Bytes d(kTracks * kTrack, 0);
+  const auto sector = [&](std::size_t track, std::size_t number) { return track * kTrack + number * kSector; };
+  put(d, sector(17, 0), {4, 17, 20, 3, 0, 0, 0xFE});
+  put(d, sector(17, 0) + 0x27, {122});
+  put(d, sector(17, 0) + 0x34, {kTracks, 21, 0, 1});
+  put(d, sector(17, 20) + 11, {150, 19, 4}); // a binary file; the Russian letters are where small ones would be
+  put(d, sector(17, 20) + 14, Bytes(30, ' ' | 0x80));
+  put(d, sector(17, 20) + 14, {'I' | 0x80, 'g' | 0x80, 'r' | 0x80, 'a' | 0x80});
+  put(d, sector(17, 20) + 44, {3, 0});
+  put(d, sector(150, 19) + 12, {150, 20, 3, 18});
+  const auto all = numbers(300);
+  put(d, sector(150, 20), {0, 0x20, 300 & 0xFF, 300 >> 8});
+  std::copy_n(all.begin(), 252, d.begin() + static_cast<std::ptrdiff_t>(sector(150, 20) + 4));
+  std::copy(all.begin() + 252, all.end(), d.begin() + static_cast<std::ptrdiff_t>(sector(3, 18)));
+
+  // The same as a .nib: each sector in 282 bytes, with its address and its mark.
+  Bytes nib(kTracks * 21 * 282, 0xAA);
+  for (std::size_t n = 0; n < kTracks * 21; ++n) {
+    put(nib, n * 282 + 13, {0x95, 0x6A, 0xFE, static_cast<unsigned>(n / 21), static_cast<unsigned>(n % 21), 0x5A});
+    std::copy_n(d.begin() + static_cast<std::ptrdiff_t>(n * kSector), kSector,
+                nib.begin() + static_cast<std::ptrdiff_t>(n * 282 + 24));
+  }
+  for (const auto& [image, name] : {std::pair{d, "a.dsk"}, std::pair{nib, "a.nib"}}) {
+    INFO(name);
+    const auto m = media::open_medium(image, name);
+    CHECK(m.problem.empty());
+    CHECK(m.format()->id == "agat");
+    REQUIRE(m.volumes.size() == 1);
+    REQUIRE(m.volumes[0].files);
+    const auto& files = *m.volumes[0].files;
+    CHECK(files.name() == "Agat DOS");
+    CHECK_FALSE(files.can_change());
+    const auto list = files.list();
+    REQUIRE(list.size() == 1);
+    CHECK(list[0].name == "IГРА");
+    CHECK(list[0].kind == "binary A$2000");
+    CHECK(files.read(list[0]).bytes == all);
+  }
+}
+
+TEST_CASE("Media: an RT-11 disk gives its files, from each part of its directory", "[media]") {
+  constexpr std::size_t kBlock = 512, kDirectory = 6 * kBlock;
+  Bytes d(800 * kBlock, 0);
+  put(d, kBlock + 0724, {6});
+  put(d, kBlock + 0730, "VITRINE     ");
+  const auto word = [&](std::size_t at, unsigned value) { put(d, at, {value & 0xFF, value >> 8}); };
+  const auto entry = [&](std::size_t at, std::initializer_list<unsigned> words) {
+    for (const auto w : words) {
+      word(at, w);
+      at += 2;
+    }
+  };
+  constexpr unsigned kDate = 12u << 10 | 23u << 5 | 22 | 1u << 14; // 23 December 2026
+  const auto radix = [](unsigned a, unsigned b, unsigned c) { return (a * 40 + b) * 40 + c; };
+  const unsigned game = radix(7, 1, 13), e = radix(5, 0, 0), sav = radix(19, 1, 22);
+  // two parts of four in use, the first with a file and a gap, the second with a protected file and the free rest
+  entry(kDirectory, {4, 2, 2, 0, 14});
+  entry(kDirectory + 10, {02000, game, e, sav, 3, 0, kDate});
+  entry(kDirectory + 24, {01000, 0, 0, 0, 5, 0, 0});
+  word(kDirectory + 38, 04000);
+  entry(kDirectory + 2 * kBlock, {4, 0, 2, 0, 22});
+  entry(kDirectory + 2 * kBlock + 10, {0102000, radix(1, 31, 0), 0, 0, 1, 0, 0});
+  entry(kDirectory + 2 * kBlock + 24, {01000, 0, 0, 0, 777, 0, 0});
+  word(kDirectory + 2 * kBlock + 38, 04000);
+  const auto all = numbers(3 * kBlock);
+  put(d, 14 * kBlock, all);
+  put(d, 22 * kBlock, Bytes(kBlock, 0x41));
+
+  const auto m = media::open_medium(d, "a.dsk");
+  REQUIRE(m.volumes.size() == 1);
+  REQUIRE(m.volumes[0].files);
+  const auto& files = *m.volumes[0].files;
+  CHECK(files.name() == "RT-11");
+  CHECK(files.label() == "VITRINE");
+  CHECK(files.free_bytes() == 782 * kBlock);
+  const auto list = files.list();
+  REQUIRE(list.size() == 2);
+  CHECK(list[0].name == "GAME.SAV");
+  CHECK(list[0].date == "2026-12-23");
+  CHECK(files.read(list[0]).bytes == all);
+  CHECK(list[1].name == "A1");
+  CHECK(list[1].attributes == "protected");
+  CHECK(files.read(list[1]).bytes == Bytes(kBlock, 0x41));
+
+  word(kDirectory + 2 * kBlock + 2, 1); // the parts loop
+  const auto looped = media::open_medium(d, "a.dsk");
   CHECK((looped.volumes.empty() || !looped.volumes[0].files));
 }
 
