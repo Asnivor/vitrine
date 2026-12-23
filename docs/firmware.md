@@ -371,6 +371,23 @@ file can also be chosen by hand for any id.
 | `pet.char_de` | chargen.de | optional | no | `chargen.de`, 2048, `a4f0df13473d7f9cd31fd62cfcab11318e2fb1dc`, ideal |
 | `pet.edit480b50alt` | edit-4-80-b-50Hz.901474-04_.bin | optional | no | `edit-4-80-b-50Hz.901474-04_.bin`, 2048, `81975eab31a8f4f51ae2a20d099a567c7b3f2dd1`, ideal |
 
+## Commodore 65 (`c65`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `c65.rom.911001` | C65 system ROM V0.9B.911001 (C65) | **required** | no | `911001`, 131072, `129b9a2611edaebaa028ac3e3f444927c8b1fc5d`, ideal |
+| `c65.rom.911001-bobek` | C65 system ROM V0.9B.911001, without the demo in its spare space | optional | no | `911001-bobek`, 131072, `fcad6302e315bc84d9ddc2766ea00f08a6237383`, ideal |
+| `c65.rom.910828` | C65 system ROM V0.9B.910828 (C64DX) | optional | no | `910828`, 131072, `b63d970727a2b8da72a0a8e234f3c30a20cbcb26`, ideal |
+| `c65.rom.910725` | C65 system ROM V0.9B.910722 (C64DX) | optional | no | `910725`, 131072, `0e2ffda542eb813ff2af18d02e70be78b5d66690`, ideal |
+| `c65.rom.910626` | C65 system ROM V0.9B.910626 (C64DX) | optional | no | `910626`, 131072, `07c185b3bc58410183422f7ac13a37ddd330881b`, ideal |
+| `c65.rom.910624` | C65 system ROM V0.9B.910624 (C64DX) | optional | no | `910624`, 131072, `fcc21fe6efdb38fce85c2550cd50b6bd5b662897`, ideal |
+| `c65.rom.910523` | C65 system ROM V0.9B.910523 (C64DX) | optional | no | `910523`, 131072, `e453a8e7e5b95de65a70952e9d48012191e1b3e7`, ideal |
+| `c65.rom.910429` | C65 system ROM V0.9B.910429 (C64DX) | optional | no | `910429`, 131072, `c3b05665684f74adbe33052a2d10170a1063ee7d`, ideal |
+| `c65.rom.910111` | C65 system ROM V0.9.910111 (C65, 390488-01) | optional | no | `910111`, 131072, `71c05f098eff29d306b0170e2c1cdeadb1a5f206`, ideal |
+| `c65.rom.6ep1` | C65 system ROM AER.6EP1 (C65, 1990, 64K) | optional | no | `6ep1`, 65536, `0d88fc439076e279f379c502b45ca6ebf543f6bc`, ideal |
+| `c65.1541ii` | 1541-II DOS ROM | optional | no | `251968-03`, 16384, `d3b78c3dbac55f5199f33f3fe0036439811f7fb3`, ideal |
+| `c65.1581` | 1581 DOS ROM | optional | no | `318045-02`, 32768, `01228eae6f066bd9b7b2b6a7fa3f667e41dad393`, ideal |
+
 ## Commodore 128 (`c128`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

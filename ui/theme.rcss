@@ -1682,7 +1682,8 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
   height: 42dp; border-radius: 3dp; color: #2b2b2b; background-color: #ebe8e0; border: 1dp #f8f6f0; border-bottom-color: #aca79c; border-right-color: #c5c0b5;
 }
 .osk.c65 .osk-key:hover { background-color: #f6f4ee; }
-.osk.c65 .osk-key.modifier { background-color: #dedad0; }
+.osk.c65 .osk-key.modifier { background-color: #e6e2d9; }
+.osk.c65 .osk-key.accent { background-color: #b9b4aa; border-color: #cdc8be; border-bottom-color: #8d887e; }
 .osk.c65 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
 .osk.c65 .lg-top1 { left: 0; right: 0; top: 3dp; font-size: 10dp; text-align: center; }
 .osk.c65 .lg-main1 { left: 0; right: 0; bottom: 5dp; font-size: 14dp; text-align: center; }
