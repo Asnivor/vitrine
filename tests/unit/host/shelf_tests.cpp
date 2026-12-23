@@ -118,6 +118,11 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(agat.machines.front().core == "agat");
   CHECK(agat.machines.front().preset == "agat9");
   CHECK(first("USSR/Agat-7/x.dsk", bytes("")) == "agat");
+  CHECK(first("USSR/UKNC/x.dsk", bytes("")) == "uknc");
+  auto rt11 = bytes("\xA0", 819200); // NOP and a branch, at the start of a boot block
+  rt11[2] = 0x0D;
+  rt11[3] = 0x01;
+  CHECK(first("g/x.dsk", rt11) == "uknc");
   CHECK(first("USSR/Korvet/x.cas", bytes("")) == "korvet");
   CHECK(first("g/x.81", bytes("")) == "zx81");
   CHECK(first("g/x.k7", bytes("")) == "thomson?");

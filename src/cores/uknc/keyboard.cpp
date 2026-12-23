@@ -50,7 +50,7 @@ const std::vector<MatrixRow>& rows() {
         key(0177, "Key 9", "9", ")", "", "9"), key(0176, "Key 0", "0", "", "", "0"),
         key(0175, "Key -", "-", "=", "", "-"), key(0173, "Key /", "/", "?", "", "/"),
         dark(0132, "Key Backspace", "⌫", "Backspace", 1.5f), gap(1.0f),
-        key(0131, "Key Keypad +", "+", "×", "", "Keypad +"), key(0025, "Key Keypad -", "-", "÷", "", "Keypad -"),
+        key(0131, "Key Keypad +", "+", "×", "", "Keypad Plus"), key(0025, "Key Keypad -", "-", "÷", "", "Keypad -"),
         key(0005, "Key Keypad ,", ",", "", "", "Keypad *")},
        0.0f},
       {{dark(0026, "Key Tab", "ТАБ", "Tab", 1.5f), key(0027, "Key J", "J", "", "Й", "J"),

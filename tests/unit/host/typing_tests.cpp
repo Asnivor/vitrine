@@ -211,6 +211,8 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   // a BK-0010's monitor starts the disk's ROM, and its programs start themselves
   CHECK(loading("bk", "a.bkd", {}) == "~250S160000\n");
   CHECK(loading("bk", "a.bin", {}).empty());
+  CHECK(loading("uknc", "a.dsk", {}) == "~250{1}\n");
+  CHECK(loading("uknc", "a.bin", {}) == "~250{2}\n");
   CHECK(loading("bk", "a.img", {}, {{"model", "bk-0011m"}}).empty());
   // a Lynx's its name and type
   CHECK(loading("lynx", "a.tap", bytes("\"PENGO\"M..")).find("MLOAD\"PENGO\"") != std::string::npos);

@@ -51,7 +51,7 @@ behind the registers.
 |---|---|---|
 | Drives 1 to 4 | `.dsk`, `.img` | 80 tracks of ten 512-byte sectors, one or two sides |
 | Tape | `.wav`, `.csw` | |
-| Cartridge 1, 2 | `.bin`, `.rom` | Up to 24K |
+| Cartridge 1, 2 | `.bin`, `.rom` | 24K |
 
 ## 6. Settings
 
