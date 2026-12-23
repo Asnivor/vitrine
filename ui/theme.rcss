@@ -2833,33 +2833,33 @@ body .dropdown-sheet {
 .osk.ms7007 .osk-key.modifier .osk-label, .osk.ms7007 .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
 .osk.ms7007 .osk-key.down .osk-label { color: #ffffff; }
 
-/* The VideoBrain: brown keys on a cream case, the numbers and signs above the letters, Master Control in red. */
-.osk.videobrain { background-color: #d9d2bff2; border-color: #7a6a52; }
+/* The VideoBrain: black keys on black, blue ones for the commands, Master Control in red. */
+.osk.videobrain { background-color: #141416f2; border-color: #c9ced6; }
 .osk.videobrain .osk-row { height: 46dp; }
 .osk.videobrain .osk-key {
-  height: 40dp; border-radius: 4dp; color: #f6efdf;
-  background-color: #4a3a2c; border: 1dp #7a6650; border-bottom-color: #21180f; border-right-color: #21180f;
+  height: 40dp; border-radius: 4dp; color: #f4f4f4;
+  background-color: #29292d; border: 1dp #55555c; border-bottom-color: #0c0c0e; border-right-color: #0c0c0e;
 }
-.osk.videobrain .osk-key:hover { background-color: #5d4a39; }
-.osk.videobrain .osk-key.modifier { background-color: #8a5a2c; border-color: #b98650; }
-.osk.videobrain .osk-key.accent { background-color: #b23a2a; border-color: #dd6a58; }
+.osk.videobrain .osk-key:hover { background-color: #3a3a40; }
+.osk.videobrain .osk-key.modifier { background-color: #2675a6; border-color: #5aa6d6; }
+.osk.videobrain .osk-key.accent { background-color: #c8352a; border-color: #ee7468; }
 .osk.videobrain .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
 .osk.videobrain .lg-main1 { left: 5dp; bottom: 5dp; font-size: 14dp; font-weight: 700; }
 .osk.videobrain .lg-main1.word { left: 4dp; bottom: 18dp; font-size: 8dp; }
 .osk.videobrain .lg-top1 { left: 5dp; top: 3dp; font-size: 11dp; }
-.osk.videobrain .lg-topright1 { left: 4dp; bottom: 5dp; font-size: 7dp; color: #ffd27a; }
-.osk.videobrain .osk-label { color: #f6efdf; font-size: 9dp; line-height: 10dp; }
+.osk.videobrain .osk-key.modifier .lg-top1 { font-size: 8dp; }
+.osk.videobrain .osk-label { color: #f4f4f4; font-size: 9dp; line-height: 10dp; }
 
-/* The Compucolor II's deluxe keyboard: black, with grey keys round the letters and coloured function keys. */
-.osk.compucolor { background-color: #1c1c1ff2; border-color: #7b7f86; }
+/* The Compucolor II's deluxe keyboard: tan keys in a cream case, with red and green ones. */
+.osk.compucolor { background-color: #ddd6c4f2; border-color: #a89f8a; }
 .osk.compucolor .osk-row { height: 40dp; }
 .osk.compucolor .osk-key {
-  height: 36dp; border-radius: 3dp; color: #f2f2f2;
-  background-color: #2a2a2e; border: 1dp #55555c; border-bottom-color: #0d0d0f; border-right-color: #0d0d0f;
+  height: 36dp; border-radius: 3dp; color: #ffffff;
+  background-color: #8f6a54; border: 1dp #b08c74; border-bottom-color: #533a2c; border-right-color: #533a2c;
 }
-.osk.compucolor .osk-key:hover { background-color: #3a3a40; }
-.osk.compucolor .osk-key.modifier { background-color: #5b5f66; border-color: #858a92; }
-.osk.compucolor .osk-key.accent { background-color: #2f5c9c; border-color: #5f8cd0; }
+.osk.compucolor .osk-key:hover { background-color: #a17a62; }
+.osk.compucolor .osk-key.modifier { background-color: #6e5040; border-color: #96735e; }
+.osk.compucolor .osk-key.accent { background-color: #b5382c; border-color: #dc6a5c; }
 .osk.compucolor .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
 .osk.compucolor .lg-main1 { left: 4dp; bottom: 9dp; font-size: 12dp; font-weight: 700; }
 .osk.compucolor .lg-main1.word { left: 3dp; bottom: 10dp; font-size: 7dp; }
