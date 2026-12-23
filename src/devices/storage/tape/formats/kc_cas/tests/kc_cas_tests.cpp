@@ -116,7 +116,6 @@ TEST_CASE("KC cassette: TAP, TP2, KCM and SSS layouts are recognised", "[kc_cas]
 }
 
 TEST_CASE("KC cassette images in the Z 9001's flavour", "[kc_cas]") {
-  using KcCasFlavour;
   const auto length = [](const TapeBlock& block) {
     std::int64_t sum = 0;
     for (const int period : block.periods) {

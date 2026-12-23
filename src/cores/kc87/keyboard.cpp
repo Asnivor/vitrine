@@ -90,7 +90,7 @@ std::vector<MatrixRow> rows() {
 
 } // namespace
 
-Keyboard::Keyboard(emu::ControllerDefinition& controller) : keys_(controller, rows()) {
+Keyboard::Keyboard(emu::ControllerDefinition& controller) : keys_(controller, kc87::rows()) {
   for (std::size_t stick = 0; stick < kSticks; ++stick) {
     for (std::size_t contact = 0; contact < kContacts; ++contact) {
       stick_buttons_[stick][contact] =
