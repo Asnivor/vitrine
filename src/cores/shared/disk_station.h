@@ -22,11 +22,22 @@ namespace vitrine::cores {
 
 // One floppy drive's slot: its disks, the one in, and each written disk back as an image of the machine's own raw
 // format (its sectors one after another, cylinder by cylinder with the sides together).
+// The drives of a DiskStation: 80 tracks and 5.25 inches unless the machine says otherwise.
+struct DiskMechanism {
+  const devices::FloppyDriveProfile& profile = devices::FloppyDriveProfile::kFloppy525;
+  const char* kind = "5.25inch"; // which drive's sounds it makes
+  // Disks of 40 tracks are read two steps to a track, as their makers' own loaders did in a drive of 80 (the SMC-777).
+  bool two_steps_for_40_tracks = false;
+};
+
 class DiskSlot final : public QueuedSlot<std::shared_ptr<devices::FluxDisk>> {
 public:
-  // `extensions[0]` names the raw format, which has no header: the geometry says what is in it.
-  DiskSlot(emu::MediaSlot slot, devices::DiskGeometry geometry, devices::FloppyDrive& drive)
-      : QueuedSlot(std::move(slot)), geometry_(geometry), drive_(drive) {}
+  // `extensions[0]` names the format a changed disk is saved in: D88, or the raw one, which has no header and whose
+  // geometry says what is in it.
+  DiskSlot(emu::MediaSlot slot, devices::DiskGeometry geometry, devices::FloppyDrive& drive,
+           bool two_steps_for_40_tracks)
+      : QueuedSlot(std::move(slot)), geometry_(geometry), drive_(drive),
+        two_steps_for_40_tracks_(two_steps_for_40_tracks) {}
 
   std::size_t add(std::vector<std::uint8_t> image, std::string name) override;
   [[nodiscard]] std::optional<emu::MediaBay::Written> written(std::size_t index) const override;
@@ -41,6 +52,7 @@ private:
 
   devices::DiskGeometry geometry_;
   devices::FloppyDrive& drive_;
+  const bool two_steps_for_40_tracks_;
 };
 
 // A WD1793 with two drives, their slots, and what the frontend shows of them. The machine decodes the controller's
@@ -49,7 +61,8 @@ class DiskStation final : public emu::DriveActivity, public emu::DiskInfo {
 public:
   static constexpr std::size_t kDrives = 2;
 
-  DiskStation(devices::DiskGeometry geometry, std::vector<std::string> extensions, std::int64_t clock_hz);
+  DiskStation(devices::DiskGeometry geometry, std::vector<std::string> extensions, std::int64_t clock_hz,
+              DiskMechanism mechanism = {});
 
   void attach(SlotBay& bay);
   void reset(std::int64_t now);
@@ -78,6 +91,7 @@ private:
 
   static std::string slot_id(std::size_t drive) { return "disk" + std::to_string(drive + 1); }
 
+  const DiskMechanism mechanism_;
   devices::Wd1793 controller_;
   std::array<devices::FloppyDrive, kDrives> drives_;
   std::array<DiskSlot, kDrives> slots_;

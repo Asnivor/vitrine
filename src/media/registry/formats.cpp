@@ -265,7 +265,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"udi", "UDI", Kind::Disk, "udi", "", probe<devices::is_udi>, kHeader},
     Format{"fdi", "FDI", Kind::Disk, "fdi", "", probe<devices::is_fdi>, kHeader},
     Format{"td0", "Teledisk", Kind::Disk, "td0", "", probe<devices::is_td0>, kHeader},
-    Format{"d88", "D88", Kind::Disk, "d88 88d d77 d8u d98 98d", "", [](Data d, std::uint64_t) {
+    Format{"d88", "D88", Kind::Disk, "d88 88d d77 d8u d98 98d 1dd", "", [](Data d, std::uint64_t) {
              return devices::is_d88(d) || !devices::joined_d88(d).empty() ? kContents : kNo; },
            "its header and its table of tracks agree"},
     Format{"pc98fdi", "FDI (Anex86)", Kind::Disk, "fdi", "pc98", [](Data d, std::uint64_t size) {

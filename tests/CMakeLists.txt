@@ -190,6 +190,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/lviv/tests/lviv_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/phc25/tests/phc25_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/rx78/tests/rx78_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/smc777/tests/smc777_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/tape/formats/phc_tape/tests/phc_tape_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/primo/tests/primo_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/msx/tests/msx_tests.cpp

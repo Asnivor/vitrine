@@ -44,6 +44,7 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   CHECK(first("g/x.st", bytes("")) == "atarist");
   CHECK(first("g/x.txt", bytes("")).empty());
   CHECK(first("g/x.phc", bytes("")) == "phc25");
+  CHECK(first("g/x.1dd", bytes("")) == "smc777");
   CHECK(first("Bandai RX-78/x.bin", bytes("\x01")) == "rx78");
   CHECK(first("Sanyo PHC-25/x.wav", bytes("RIFF")) == "phc25");
   // one extension, several machines

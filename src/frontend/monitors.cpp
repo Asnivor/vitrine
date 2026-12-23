@@ -270,6 +270,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "rx78") {
     return find_bezel("tv"); // its picture went to a television, by RF or composite video
   }
+  if (core == "smc777") {
+    return find_bezel("tv"); // a television with RGB or composite sockets, as Sony's own were
+  }
   if (core == "phc25") {
     return find_bezel("tv"); // Sanyo sold it for a television, by RF in Japan and by its RGB lead in France
   }

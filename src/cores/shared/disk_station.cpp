@@ -5,6 +5,7 @@
 
 #include "common/hash.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
+#include "devices/storage/floppy/formats/d88/d88.h"
 #include "devices/storage/floppy/media/mfm_format.h"
 
 #include <algorithm>
@@ -65,7 +66,10 @@ std::optional<emu::MediaBay::Written> DiskSlot::written(std::size_t index) const
   if (index >= queue_.entries().size() || !queue_.entries()[index].value->has_writes()) {
     return std::nullopt;
   }
-  return emu::MediaBay::Written{raw_from_flux(*queue_.entries()[index].value, geometry_), slot_.extensions.front()};
+  const devices::FluxDisk& disk = *queue_.entries()[index].value;
+  const std::string& extension = slot_.extensions.front();
+  return emu::MediaBay::Written{extension == "d88" ? devices::d88_from_flux(disk) : raw_from_flux(disk, geometry_),
+                                extension};
 }
 
 std::optional<bool> DiskSlot::write_protected() const {
@@ -90,6 +94,9 @@ std::string DiskSlot::current_name() const {
 void DiskSlot::changed(bool /*restored*/) {
   const auto* entry = queue_.current_entry();
   drive_.disk = entry != nullptr ? entry->value : nullptr;
+  constexpr int kMost40TrackCylinders = 42; // a few disks have a track or two more
+  const bool of_40_tracks = drive_.disk != nullptr && drive_.disk->cylinders() <= kMost40TrackCylinders;
+  drive_.steps_per_track = two_steps_for_40_tracks_ && of_40_tracks ? 2 : 1;
 }
 
 void DiskSlot::sync_state(emu::StateArchive& archive) {
@@ -103,11 +110,13 @@ void DiskSlot::sync_state(emu::StateArchive& archive) {
 
 // ---- DiskStation ----
 
-DiskStation::DiskStation(devices::DiskGeometry geometry, std::vector<std::string> extensions, std::int64_t clock_hz)
-    : drives_{devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy525),
-              devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy525)},
-      slots_{DiskSlot({slot_id(0), "Disk drive A", extensions}, geometry, drives_[0]),
-             DiskSlot({slot_id(1), "Disk drive B", extensions}, geometry, drives_[1])} {
+DiskStation::DiskStation(devices::DiskGeometry geometry, std::vector<std::string> extensions, std::int64_t clock_hz,
+                         DiskMechanism mechanism)
+    : mechanism_(mechanism),
+      drives_{devices::FloppyDrive(mechanism.profile), devices::FloppyDrive(mechanism.profile)},
+      slots_{DiskSlot({slot_id(0), "Disk drive A", extensions}, geometry, drives_[0], mechanism.two_steps_for_40_tracks),
+             DiskSlot({slot_id(1), "Disk drive B", extensions}, geometry, drives_[1],
+                      mechanism.two_steps_for_40_tracks)} {
   controller_.drives = {&drives_[0], &drives_[1]};
   controller_.paced_reads = true;
   controller_.configure_timing(clock_hz);
@@ -160,7 +169,7 @@ std::vector<emu::DriveActivity::Drive> DiskStation::drives() const {
   std::vector<Drive> out;
   for (const auto& drive : drives_) {
     Drive activity;
-    activity.kind = "5.25inch";
+    activity.kind = mechanism_.kind;
     activity.motor = drive.motor_on;
     activity.disk = drive.disk != nullptr;
     activity.steps = drive.steps_taken;
