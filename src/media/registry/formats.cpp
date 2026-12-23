@@ -24,6 +24,7 @@
 #include "devices/storage/floppy/formats/dti/dti.h"
 #include "devices/storage/floppy/formats/jvc_vdk/jvc_vdk.h"
 #include "devices/storage/floppy/formats/larken/larken.h"
+#include "devices/storage/floppy/formats/luxor/abc_disk.h"
 #include "devices/storage/floppy/formats/nib/nib.h"
 #include "devices/storage/floppy/formats/oric/oric_formats.h"
 #include "devices/storage/floppy/formats/p64/p64.h"
@@ -335,6 +336,8 @@ const auto kFormats = std::to_array<Format>({
     Format{"d40", "D40/D80 (MDOS)", Kind::Disk, "d40 d80", "zxspectrum", d80,
            "its boot sector is MDOS's"},
     Format{"opd", "OPD (Opus Discovery)", Kind::Disk, "opd opu", "zxspectrum", whole<devices::is_opd_size>, kBySize},
+    Format{"abc", "Luxor ABC disk", Kind::Disk, "dsk img", "abc80 abc800", [](Data, std::uint64_t size) {
+             return devices::is_abc_disk_size(static_cast<std::size_t>(size)) ? kSize : kNo; }, kBySize},
     Format{"ssd", "SSD (Acorn DFS)", Kind::Disk, "ssd", "bbcmicro electron atom", sized<102400, 204800>, kBySize},
     Format{"dsd", "DSD (Acorn DFS)", Kind::Disk, "dsd", "bbcmicro electron", sized<204800, 409600>, kBySize},
     Format{"adfs", "ADFS", Kind::Disk, "adf adl ads adm", "bbcmicro electron archimedes",
@@ -632,6 +635,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"vz", "VZ program (VTech Laser, VZ)", Kind::Program, "vz", "vtech", [](Data d, std::uint64_t size) {
              return d.size() == size && devices::is_vz(d) &&
                             (starts(d, "VZF") || starts(d, std::string_view("  \0\0", 4))) ? kSignature : kNo; }, kHeader},
+    Format{"bac", "BAC program (Luxor ABC)", Kind::Program, "bac", "abc80 abc800", nullptr, ""},
     Format{"pp", "PP program (Primo)", Kind::Program, "pp", "primo", nullptr, ""},
     Format{"microtanhex", "HEX program (Microtan 65)", Kind::Program, "hex", "microtan", whole<microtan_text, kContents>,
            "it is addresses and bytes as text"},

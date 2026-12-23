@@ -1337,6 +1337,72 @@ file can also be chosen by hand for any id.
 | `lviv.rom2` | PK-01 Lviv BASIC: Production, second version | optional | no | `PK-01 Lviv BASIC: Production, second version`, 16384, `b225f3542b029d767b7db9dce562e8a3f77f92a2`, ideal |
 | `lviv.prototype` | PK-01 Lviv BASIC: Prototype | optional | no | `PK-01 Lviv BASIC: Prototype`, 16384, `c7dc2bdb02400e6b5cdcc50040eb06f506a7ed84`, ideal |
 
+## Luxor ABC 80 (`abc80`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `abc80.basic0_9913` | ABC 80 BASIC 9913, &0000 | **required** | no | `ABC 80 BASIC 9913, &0000`, 4096, `9883396edd334835a844dcaa792d29599a8c67b9`, ideal |
+| `abc80.basic1_9913` | ABC 80 BASIC 9913, &1000 | **required** | no | `ABC 80 BASIC 9913, &1000`, 4096, `30968054bba7c2aecb4d54864b75a446c1b8fdb1`, ideal |
+| `abc80.basic2_9913` | ABC 80 BASIC 9913, &2000 | **required** | no | `ABC 80 BASIC 9913, &2000`, 4096, `5df45909c2c4296e5701c6c99dfaa9b10b3a729b`, ideal |
+| `abc80.basic3_9913` | ABC 80 BASIC 9913, &3000 | **required** | no | `ABC 80 BASIC 9913, &3000`, 4096, `28b6cf7f5a4f81e017c2af091c3719657f981710`, ideal |
+| `abc80.basic3_10042` | ABC 80 BASIC 10042, &3000 | optional | no | `ABC 80 BASIC 10042, &3000`, 4096, `4262137cff9dfc82c5bd5727994ed5f9b7d22395`, ideal |
+| `abc80.basic0_11273` | ABC 80 BASIC 11273, &0000 | optional | no | `ABC 80 BASIC 11273, &0000`, 4096, `9aee1d085122f4537c3e6ecdab9d799bd429ef52`, ideal |
+| `abc80.basic1_11273` | ABC 80 BASIC 11273, &1000 | optional | no | `ABC 80 BASIC 11273, &1000`, 4096, `f7719f3af9173601a2aa23ae38ae00de1a387ad8`, ideal |
+| `abc80.basic2_11273` | ABC 80 BASIC 11273, &2000 | optional | no | `ABC 80 BASIC 11273, &2000`, 4096, `3e5017e8cacad1f13215242f1bbd89d1d3eee131`, ideal |
+| `abc80.basic3_11273` | ABC 80 BASIC 11273, &3000 | optional | no | `ABC 80 BASIC 11273, &3000`, 4096, `181db748cef22cdcccd311a60aa6189c85343db7`, ideal |
+| `abc80.hsync` | ABC 80 horizontal PROM (K5) | **required** | no | `ABC 80 horizontal PROM (K5)`, 256, `63e718a39537f37286ea183e6469808c271dbfa5`, ideal |
+| `abc80.vsync` | ABC 80 vertical PROM (K2) | **required** | no | `ABC 80 vertical PROM (K2)`, 512, `bcc1c4fafe68b3500b03de785ca32abd63cea252`, ideal |
+| `abc80.attribute` | ABC 80 attribute PROM (J3) | **required** | no | `ABC 80 attribute PROM (J3)`, 256, `2d3bdf2d3a2a88ddb1c0c637967e1b2b9541a928`, ideal |
+| `abc80.line` | ABC 80 line PROM (K1) | **required** | no | `ABC 80 line PROM (K1)`, 512, `96f37b0ca65aa8af4242bad38124f410b7f657fe`, ideal |
+| `abc80.characters` | ABC 80 character generator (SN74S263) | **required** | no | `ABC 80 character generator (SN74S263)`, 2560, `354783c8f2865f73dc55918c9810c66f3aca751f`, ideal |
+| `abc80.ufd20` | ABC 80 UFD-DOS 20 | optional | no | `ABC 80 UFD-DOS 20`, 4096, `403997a06cf6495b8fa13dc74eff6a64ef7aa53e`, ideal |
+| `abc80.dosdd80` | ABC 80 ABC-DOS DD | optional | no | `ABC 80 ABC-DOS DD`, 4096, `ae462633f3a9c142bb029beb14749a84681377fa`, ideal |
+| `abc80.abcdos` | ABC 80 ABC-DOS | optional | no | `ABC 80 ABC-DOS`, 4096, `a6b3a9587714f8db807c05bee6c71c0684363744`, ideal |
+| `abc80.tkn80` | TKN80 card ROM | optional | no | `TKN80 card ROM`, 4096, `b0263c65db39667a6fe62e61f73fe591ea10f14b`, ideal |
+| `abc80.abc80l` | ABC 80 L extended BASIC | optional | no | `ABC 80 L extended BASIC 3.0`, 2048, `07ffbc1e9374e232f0dd9ff7ca49dd87aef6e915`, ideal |
+| `abc80.fdc` | ABC 830/832/838 disk controller ROM (55 21046) | optional | no | `ABC 830/832/838 disk controller ROM (55 21046)`, 8192, `61ad271de53152c1640c0b364fce46d1b0b4c7e2`, ideal |
+
+## Luxor ABC 800, 802 and 806 (`abc800`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `abc800.c0` | ABC 800 C BASIC, &0000 | optional | no | `ABC 800 C BASIC, &0000`, 4096, `a1acd817ff8c2ed93935a163c5cf3d83d8bd6fb5`, ideal |
+| `abc800.c1` | ABC 800 C BASIC, &1000 | optional | no | `ABC 800 C BASIC, &1000`, 4096, `bb4523ab1d190bc787f1923567b86795f66c26e2`, ideal |
+| `abc800.c2` | ABC 800 C BASIC, &2000 | optional | no | `ABC 800 C BASIC, &2000`, 4096, `32d1639769c4a20b7a45c44f4c6993f77397f7a1`, ideal |
+| `abc800.c3` | ABC 800 C BASIC, &3000 | optional | no | `ABC 800 C BASIC, &3000`, 4096, `964eb28e3d9779d1b13e0e938495133bbdb3aed3`, ideal |
+| `abc800.c4` | ABC 800 C BASIC, &4000 | optional | no | `ABC 800 C BASIC, &4000`, 4096, `0c4543766fe9b10bee333f3f832f6f2209e449f8`, ideal |
+| `abc800.c5` | ABC 800 C BASIC, &5000 | optional | no | `ABC 800 C BASIC, &5000`, 4096, `44ebe417e3fa8d7878c23b56782aac8b443f1bfc`, ideal |
+| `abc800.m0` | ABC 800 M BASIC, &0000 | optional | no | `ABC 800 M BASIC, &0000`, 4096, `7d0f5639a528d8d8130a22fe688d3218c77839dc`, ideal |
+| `abc800.m1` | ABC 800 M BASIC, &1000 | optional | no | `ABC 800 M BASIC, &1000`, 4096, `ec6210686dd9d03a5ed8c4a4e30e25834aeef71d`, ideal |
+| `abc800.m2` | ABC 800 M BASIC, &2000 | optional | no | `ABC 800 M BASIC, &2000`, 4096, `64fcc0f03fbc78e4c8056e1fa22aee12b3084ef5`, ideal |
+| `abc800.m3` | ABC 800 M BASIC, &3000 | optional | no | `ABC 800 M BASIC, &3000`, 4096, `5a51ac4a34443e14112a6bae16c92b5eb636603f`, ideal |
+| `abc800.m4` | ABC 800 M BASIC, &4000 | optional | no | `ABC 800 M BASIC, &4000`, 4096, `9603ce2a7b2d7b1cbeb525f5493de7e5c1e5a803`, ideal |
+| `abc800.m5` | ABC 800 M BASIC, &5000 | optional | no | `ABC 800 M BASIC, &5000`, 4096, `95338efa3b64b2a602a03bffc79f9df297e9534a`, ideal |
+| `abc800.dos` | ABC 800 UFD-DOS 20, &6000 | optional | no | `ABC 800 UFD-DOS 20, &6000`, 4096, `4bd2a541314e53955a0d53ef2f9822a202daa485`, ideal |
+| `abc800.options` | ABC 800 options, &7000 | optional | no | `ABC 800 options, &7000`, 4096, `5171e43213a402c2d96dee33453c8306ac1aafc8`, ideal |
+| `abc800.802_0` | ABC 802 BASIC, &0000 | optional | no | `ABC 802 BASIC, &0000`, 8192, `4b7731ef801f9a03de0b5acd955f1e4a1828355d`, ideal |
+| `abc800.802_1` | ABC 802 BASIC, &2000 | optional | no | `ABC 802 BASIC, &2000`, 8192, `f12a7c0fe5670ffed53c794d96eb8959c4d9f828`, ideal |
+| `abc800.802_2` | ABC 802 BASIC, &4000 | optional | no | `ABC 802 BASIC, &4000`, 8192, `535cfd66c84c0370fd022d6edf702d3d1ad1b113`, ideal |
+| `abc800.802_3` | ABC 802 DOS and options, &6000 | optional | no | `ABC 802 DOS and options, &6000`, 8192, `a1d4cb45cf5ae21e636dddfa70c99bfd2050ad60`, ideal |
+| `abc800.806_0` | ABC 806 BASIC, &0000 | optional | no | `ABC 806 BASIC, &0000`, 4096, `9b45592273a5673e4952c6fe7965fc9398c49827`, ideal |
+| `abc800.806_1` | ABC 806 BASIC, &1000 | optional | no | `ABC 806 BASIC, &1000`, 4096, `f0b82089c5c8191fbc6a3ee2c78ce730c7dd5145`, ideal |
+| `abc800.806_2` | ABC 806 BASIC, &2000 | optional | no | `ABC 806 BASIC, &2000`, 4096, `013bc0a2661f4630c39b340965872bf607c7bd45`, ideal |
+| `abc800.806_3` | ABC 806 BASIC, &3000 | optional | no | `ABC 806 BASIC, &3000`, 4096, `991a59ed7796bdcfed310012b2bec50f0b8df01c`, ideal |
+| `abc800.806_4` | ABC 806 BASIC, &4000 | optional | no | `ABC 806 BASIC, &4000`, 4096, `49a7c33623642b49dea3d7397af5a8b9dde8185b`, ideal |
+| `abc800.806_5` | ABC 806 BASIC, &5000 | optional | no | `ABC 806 BASIC, &5000`, 4096, `95338efa3b64b2a602a03bffc79f9df297e9534a`, ideal |
+| `abc800.806_6` | ABC 806 DOS, &6000 | optional | no | `ABC 806 DOS, &6000`, 4096, `0dad83088222cb076648e23f50fec2fddc968883`, ideal |
+| `abc800.806_7` | ABC 806 options, &7000 | optional | no | `ABC 806 options, &7000`, 4096, `02d4e38009c71b84952eb3b8432ad32a98a7fe16`, ideal |
+| `abc800.saa5052` | ABC 800 C character generator (SAA5052) | optional | no | `ABC 800 C character generator (SAA5052)`, 960, `ec4bc515e28e851a6433f7ca0a11ede0f1d21a68`, ideal |
+| `abc800.chars_m` | ABC 800 M character generator | optional | no | `ABC 800 M character generator`, 2048, `997313781ddcbbb7121dbf9eb5f2c6b4551fc799`, ideal |
+| `abc800.chars_802` | ABC 802 character generator | optional | no | `ABC 802 character generator`, 4096, `04cb5fc5f3d7ba9b9a5ae0ec94241d1fe83647f7`, ideal |
+| `abc800.chars_806` | ABC 806 character generator | optional | no | `ABC 806 character generator`, 4096, `e466e80ec989fbd522c89a67d274b8f0bed1ff72`, ideal |
+| `abc800.hru2` | ABC 800 high resolution colour PROM (HRU II) | optional | no | `ABC 800 high resolution colour PROM (HRU II)`, 512, `4ad16dc0992e31cdb2e644c7be81d334a56f7ad6`, ideal |
+| `abc800.rad` | ABC 806 character row PROM (60 90241-01) | optional | no | `ABC 806 character row PROM (60 90241-01)`, 512, `4fe228ce3b84ed6f0ffd5431f2f33b94c3e5268b`, ideal |
+| `abc800.v50` | ABC 806 line PROM (60 90242-01) | optional | no | `ABC 806 line PROM (60 90242-01)`, 512, `d81e55cdddc36f5d41bf0a33104c75fac590b764`, ideal |
+| `abc800.kb800` | ABC 800 keyboard (8048) | optional | no | `ABC 800 keyboard (8048)`, 1024, `1824c5d304bbd09f97056cfa408e1b18b5219ba2`, ideal |
+| `abc800.kb77` | ABC 77 keyboard, for the ABC 802 and 806 | optional | no | `ABC 77 keyboard, for the ABC 802 and 806`, 2048, `04a30141ac611d0544bbb786061515040c23480c`, ideal |
+| `abc800.fdc` | ABC 830/832/838 disk controller ROM (55 21046) | optional | no | `ABC 830/832/838 disk controller ROM (55 21046)`, 8192, `61ad271de53152c1640c0b364fce46d1b0b4c7e2`, ideal |
+
 ## Microkey Primo (`primo`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

@@ -1,6 +1,6 @@
 # Machines Vitrine doesn't have
 
-Checked on 2026-12-23 against the 73 cores in `src/cores/`, and against Wikipedia's lists of home computers, early
+Checked on 2026-12-23 against the 73 cores of that day in `src/cores/`, and against Wikipedia's lists of home computers, early
 microcomputers and Soviet computers and its categories of Z80 and 6502 machines. Nothing here is decided or planned; it is
 the list to choose from. Consoles are left out. The IBM PC and its compatibles are being written.
 
@@ -9,7 +9,7 @@ the list to choose from. Consoles are left out. The IBM PC and its compatibles a
 | Where | Machines |
 |---|---|
 | UK | Grundy NewBrain; Research Machines 380Z, Link 480Z and Nimbus PC-186; Cambridge Z88; Apricot F1 and kin; Acorn System 1 to 5; Science of Cambridge MK14; Transam Triton; Powertran Cortex and PSI Comp 80; Interak |
-| Scandinavia, Benelux, Germany | Luxor ABC 80 and ABC 800; Tiki 100; Compis; DAI; Philips :YES; GEM 1000; Triumph-Adler alphaTronic PC; MUPID |
+| Scandinavia, Benelux, Germany | Luxor ABC 1600; Tiki 100; Compis; DAI; Philips :YES; GEM 1000; Triumph-Adler alphaTronic PC; MUPID |
 | Czechoslovakia | Tesla PMD 85 (and the MATO, Didaktik Alpha and Beta); IQ 151; Ondra; PMI-80 |
 | East Germany | Robotron KC 87 (Z 9001) and A 5105; LC 80 |
 | Yugoslavia | PEL Galeb and Orao; Pecom 32 and 64; Ivel Ultra |
