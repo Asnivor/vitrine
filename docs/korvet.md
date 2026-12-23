@@ -54,8 +54,8 @@ With ROM 2.0, holding F1 at the start goes to the disk, F4 to BASIC and F5 to th
 
 ## 6. Compatibility
 
-- **Disks.** All 38 images here start. Those of MicroDOS from October 1986 (`microdos.kdi`, `mdos1_861011.kdi`) need ROM 1.1
-  and stop on the blue test picture with 2.0.
+- **Disks.** All 38 images here start. MicroDOS of 1986 (`microdos.kdi`, `mdos1_861011.kdi`,
+  `mdos1_861115.kdi`) needs ROM 1.1 and stops on the blue test picture with 2.0.
 - **Games.** Of 41 programs on two game disks, 40 came to their title, menu or play. `SL` prints "repeat" and stops there.
   Pac-Man and Sokoban (`SOO`) were played into; Saboteur (2025) and Litwr's demonstration also run.
 
