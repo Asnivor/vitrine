@@ -100,6 +100,15 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("g/x.img", bytes("")).empty());
   // a game's own folder names no machine
   CHECK(first("Fujitsu/FM-7/Dragon Buster (1987)(Dempa)/x.d88", bytes("")) == "fm7");
+  // the Vector's disks and programs, a PMD 85's tape by its folder or its contents, and a Pasopia by its folder
+  CHECK(first("g/x.fdd", bytes("")) == "vector06");
+  CHECK(first("g/x.r0m", bytes("")) == "vector06");
+  CHECK(first("USSR Vector-06C/Games/x.rom", bytes("")) == "vector06");
+  CHECK(first("g/x.rmm", bytes("")) == "pmd85");
+  CHECK(first("Tesla PMD 85/x.ptp", bytes("")) == "pmd85");
+  const auto pasopia = recognise("Toshiba Pasopia 7 - Games/x.dsk", "x.dsk", {}, 0);
+  CHECK(pasopia.machines.front().core == "pasopia");
+  CHECK(pasopia.machines.front().preset == "pasopia7");
   // sectors numbered from 1 are many machines'
   auto dsk = bytes("EXTENDED CPC DSK File\r\nDisk-Info\r\n", 0x300);
   std::ranges::copy(bytes("Track-Info\r\n"), dsk.begin() + 0x100);

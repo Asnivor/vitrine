@@ -1337,6 +1337,17 @@ file can also be chosen by hand for any id.
 | `lviv.rom2` | PK-01 Lviv BASIC: Production, second version | optional | no | `PK-01 Lviv BASIC: Production, second version`, 16384, `b225f3542b029d767b7db9dce562e8a3f77f92a2`, ideal |
 | `lviv.prototype` | PK-01 Lviv BASIC: Prototype | optional | no | `PK-01 Lviv BASIC: Prototype`, 16384, `c7dc2bdb02400e6b5cdcc50040eb06f506a7ed84`, ideal |
 
+## Vector-06C (`vector06`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `vector06.unboot32k` | Vector-06C: Universal boot, 32K, with BASIC and the Monitor | **required** | no | `Vector-06C: Universal boot, 32K, with BASIC and the Monitor`, 32768, `8cd7fb658896a7066ae93b10eaafa0f12139ad81`, ideal |
+| `vector06.unboot2k` | Vector-06C: Universal boot, 2K | optional | no | `Vector-06C: Universal boot, 2K`, 2048, `7e5e3acfdbea2e52b0d64c5868821deaec383815`, ideal |
+| `vector06.coman` | Vector-06C: Coman's boot, 2K | optional | no | `Vector-06C: Coman's boot, 2K`, 2048, `47fa8b02f09a1d06aa63a2b90b2597b1d93d976f`, ideal |
+| `vector06.bootbyte` | Vector-06C: Byte's boot, 2K | optional | no | `Vector-06C: Byte's boot, 2K`, 2048, `a112f4fe519bc3dbee85b09040d4804a17c9eda2`, ideal |
+| `vector06.bootos` | Vector-06C: OS boot, 512 bytes | optional | no | `Vector-06C: OS boot, 512 bytes`, 512, `6732f4a360cd38112c53c458842d31f5b035cf59`, ideal |
+| `vector06.boot512` | Vector-06C: The first machines' tape loader, 512 bytes | optional | no | `Vector-06C: The first machines' tape loader, 512 bytes`, 512, `f6fe15cb0974aed30f9b7aa72133324a66d1ed3f`, ideal |
+
 ## Toshiba Pasopia (`pasopia`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

@@ -16,6 +16,7 @@
 #include <set>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -49,6 +50,14 @@ std::set<std::uint32_t> colours_of(TestMachine& machine) {
 }
 
 bool tape_playing(TestMachine& machine) { return machine.session().core().service<emu::TapeDeckStatus>()->playing(); }
+
+// The loudest swing of a frame's sound.
+int loudness(TestMachine& machine) {
+  const auto samples = machine.session().core().audio().samples;
+  REQUIRE_FALSE(samples.empty());
+  const auto [low, high] = std::ranges::minmax_element(samples);
+  return *high - *low;
+}
 
 // ВВОД or СБР with БЛК, as a user holds them.
 void press_start_rom(TestMachine& machine) { machine.press({"Key Lock", "Key Load"}, 4, 0); }
@@ -192,6 +201,44 @@ TEST_CASE("Vector-06C games start from disk (local)", "[vector06][local]") {
   machine.run(300); // the boot ROM finds the disk by itself
   press_start_program(machine);
   REQUIRE(machine.run_until([&] { return colours_of(machine).size() >= 8; }, 1500)); // its title picture
+}
+
+TEST_CASE("Vector-06C sound boards are heard when fitted (local)", "[vector06][local]") {
+  // a tone on the AY's channel A: registers 7, 0, 1 and 8 through ports &15 and &14
+  constexpr std::pair<int, int> kRegisters[] = {{0x07, 0x3E}, {0x00, 0x80}, {0x01, 0x00}, {0x08, 0x0F}};
+  std::vector<std::uint8_t> tone;
+  for (const auto& [reg, value] : kRegisters) {
+    for (const int byte : {0x3E, reg, 0xD3, 0x15, 0x3E, value, 0xD3, 0x14}) {
+      tone.push_back(static_cast<std::uint8_t>(byte));
+    }
+  }
+  tone.insert(tone.end(), {0x76, 0xC3, 0x2F, 0x01});
+  // the second 8255's port A as an output, and a saw on it: MVI A,&80; OUT 4; then OUT 7; ADI &08; JMP
+  const std::vector<std::uint8_t> saw = {0x3E, 0x80, 0xD3, 0x04, 0xD3, 0x07, 0xC6, 0x08, 0xC3, 0x13, 0x01};
+  const std::vector<std::pair<std::string, std::vector<std::uint8_t>>> boards = {{"ay", tone}, {"covox", saw}};
+  for (const auto& [setting, code] : boards) {
+    for (const bool fitted : {true, false}) {
+      DYNAMIC_SECTION(setting << (fitted ? " fitted" : " left out")) {
+        TestMachine machine("vector06", "vector-06c", {{setting, fitted}});
+        machine.insert("program", program(code), "sound.rom");
+        machine.run(kProgramFrames + 50);
+        CHECK((loudness(machine) > 1000) == fitted);
+      }
+    }
+  }
+}
+
+TEST_CASE("Vector-06C ROM modules load with F2 held (local)", "[vector06][local]") {
+  std::vector<std::uint8_t> module(0x2000);
+  for (std::size_t address = 0x100; address < module.size(); ++address) {
+    module[address] = static_cast<std::uint8_t>(address * 7 + (address >> 8));
+  }
+  module[0x1FFE] = 0x55; // by which the boot ROM knows its size
+  module[0x1FFF] = 0xAA;
+  TestMachine machine("vector06", "vector-06c");
+  machine.insert("rommodule", module, "module.bin");
+  machine.press({"Key F2"}, 200, 300);
+  CHECK((machine.memory(0x0100, 0x1E00) == std::vector<std::uint8_t>(module.begin() + 0x100, module.begin() + 0x1F00)));
 }
 
 TEST_CASE("Vector-06C states round-trip and replay (local)", "[vector06][local]") {
