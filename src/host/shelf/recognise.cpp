@@ -601,6 +601,10 @@ Recognised recognise(const std::filesystem::path& path, std::string_view name, s
   }
   const auto folder = folder_core(path);
   auto cores = cores_by_contents(ext, start, size);
+  // The PC-88VA has the PC-98's disks, and its images are in the same formats: only a folder can tell them apart.
+  if (folder.core == "pc88va" && cores == std::vector<std::string>{"pc98"}) {
+    cores.push_back("pc88va");
+  }
   // One machine's own format. Not so sure: a cartridge's "AB", two bytes that another machine's may begin with too; a
   // C64's TAP, which some programs also wrote for a VIC-20's tape; and a DSK's sectors.
   const bool certain = cores.size() == 1 && ext != "rom" && ext != "tap" && ext != "dsk";
