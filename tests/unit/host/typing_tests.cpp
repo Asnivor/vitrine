@@ -94,6 +94,34 @@ TEST_CASE("The typist presses the machine's own keys", "[typing]") {
   CHECK(typed(keys, "", "{Play}{Tape}a") == "4:Key A 4:");
 }
 
+TEST_CASE("A BBC disk's program is found in its catalogue", "[typing]") {
+  // an 80-track DFS disk: names in sector 0; addresses, lengths and the boot option in sector 1
+  const auto disk = [](std::string_view file, std::uint16_t run, int option, std::string_view contents) {
+    std::vector<std::uint8_t> d(80 * 10 * 256);
+    std::fill_n(d.begin(), 8, ' ');
+    std::fill_n(d.begin() + 8, 8, ' ');
+    std::ranges::copy(file, d.begin() + 8);
+    d[15] = '$';
+    d[0x105] = 8; // one file
+    d[0x106] = static_cast<std::uint8_t>(option << 4 | 3);
+    d[0x107] = 0x20;
+    d[0x108] = 0x00;
+    d[0x109] = 0x19;
+    d[0x10A] = static_cast<std::uint8_t>(run);
+    d[0x10B] = static_cast<std::uint8_t>(run >> 8);
+    d[0x10C] = static_cast<std::uint8_t>(contents.size());
+    d[0x10F] = 2; // in sector 2
+    std::ranges::copy(contents, d.begin() + 0x200);
+    return d;
+  };
+  const std::string_view code("\xA9\x00\x60\x00\x00", 5), basic("\x0D\x00\x0A\x06\xF1\x20\x0D\xFF", 8);
+  CHECK(loading("bbcmicro", "a.ssd", disk("!BOOT", 0, 3, code)) == "~60{Shift+Break+}");
+  CHECK(loading("bbcmicro", "a.ssd", disk("!BOOT", 0, 0, code)) == "~100*EXEC !BOOT\n");
+  CHECK(loading("bbcmicro", "a.ssd", disk("STOCK", 0x8023, 0, code)) == "~100CHAIN\"STOCK\"\n");
+  CHECK(loading("bbcmicro", "a.ssd", disk("STOCK", 0x1900, 0, basic)) == "~100CHAIN\"STOCK\"\n");
+  CHECK(loading("bbcmicro", "a.ssd", disk("ALIEN-I", 0x1900, 0, code)) == "~100*RUN ALIEN-I\n");
+}
+
 TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   // a Dragon's machine code and BASIC
   const auto code = bytes(std::string_view("\x55\x3C\x00\x0FGAME    \x02\x00\x00\x00\x00\x00\x00", 19));
@@ -120,6 +148,9 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   // the model decides on a Spectrum
   CHECK(loading("zxspectrum", "a.tzx", {}, {{"machine", "ZXSpectrum48"}}).find("J\"\"\n") != std::string::npos);
   CHECK(loading("zxspectrum", "a.tzx", {}, {{"machine", "ZXSpectrum128"}}) == "~160\n{Play}");
+  // a CPC with a drive is sent to its tape first
+  CHECK(loading("amstradcpc", "a.cdt", {}, {{"machine", "CPC6128"}}).starts_with("~150|TAPE\nRUN\"\n"));
+  CHECK(loading("amstradcpc", "a.cdt", {}, {{"machine", "CPC464"}}).starts_with("~150RUN\"\n"));
   // and those that start by themselves are left alone
   CHECK(loading("amiga", "a.adf", {}).empty());
   CHECK(loading("c64", "a.d64", {}).empty());

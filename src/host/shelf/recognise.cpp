@@ -324,6 +324,14 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if ((ext == "po" || ext == "do" || ext == "dsk") && size == 143'360) {
     return {"apple2"};
   }
+  if (ext == "dsk" && !starts(d, "MV - CPC") && !starts(d, "EXTENDED CPC DSK")) { // plain sectors: no CPC's or +3's
+    if (size == 819'200) {
+      return {"samcoupe", "zxspectrum"}; // MGT's 800 KB
+    }
+    if (size == 737'280 || size == 368'640) {
+      return {"msx"};
+    }
+  }
   if (ext == "d80") { // a Commodore 8050's 2083 sectors, with or without their error bytes; else a Didaktik's
     return size == 533'248 || size == 535'331 ? std::vector<std::string>{"pet", "cbm2"}
                                               : std::vector<std::string>{"zxspectrum"};

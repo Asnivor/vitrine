@@ -31,7 +31,7 @@ struct Named {
 constexpr Named kNamed[] = {
     {' ', "Space"}, {',', "Comma"},    {'.', "Period"},    {':', "Colon"}, {';', "Semicolon"}, {'/', "Slash"},
     {'-', "Minus"}, {'*', "Asterisk"}, {'+', "Plus"},      {'@', "At"},    {'=', "Equals"},    {'=', "Equal"},
-    {'^', "Caret"}, {'[', "Left Bracket"}, {']', "Right Bracket"},
+    {'^', "Caret"}, {'[', "Left Bracket"}, {']', "Right Bracket"}, {'-', "Dash"}, {'/', "ForwardSlash"},
 };
 
 // Characters typed with others, for a core; "" for the layout most of them share.
@@ -54,6 +54,7 @@ constexpr Shifted kShifted[] = {
     {"ti99", '"', "FCTN+P"},
     {"ti99", ':', "Shift+;"},
     {"atari800", ':', "Shift+;"},
+    {"amstradcpc", '|', "Shift+@"},
     {"cbm2", '"', "Shift+Apostrophe"},
     {"oric", '"', "Left Shift+Quote"},
     {"", '"', "Shift+2"},
