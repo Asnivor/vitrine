@@ -1262,6 +1262,99 @@ file can also be chosen by hand for any id.
 | `apple2gs.characters` | Mega II characters, eight languages | optional | no | `344s0047.bin`, 16384, `5a5a77c8ec45632aea1a57cd9c9257f7f6e44668`, ideal |
 | `apple2gs.characters.us` | Mega II characters, US only | optional | no | `apple2gs.chr`, 4096, `34e2443e2ef960a36c047a09ed5a93f471797f89`, ideal |
 
+## Robotron Z 1013 (`z1013`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `z1013.mon_202` | Z 1013: Monitor 2.02 | optional | no | `Monitor 2.02`, 2048, `c3a45ea5cc4da2b7c270068ba1e2d75916960709`, ideal |
+| `z1013.mon_a2` | Z 1013: Monitor A.2 | optional | no | `Monitor A.2`, 2048, `97e158f589198cb96aae1567ee0aa6e47824027e`, ideal |
+| `z1013.mon_jm` | Z 1013: Z1013-OS, J. Müller 1990-1992 | optional | no | `Z1013-OS, J. Müller 1990-1992`, 2048, `b52ccb557c41c96bace7db4c4f5031a0cd736168`, ideal |
+| `z1013.mon_k7659` | Z 1013: Z1013+K7659/2.028 RB | optional | no | `Z1013+K7659/2.028 RB`, 4096, `0bcd20338cf0706b384f40901b7f8498c6f6c320`, ideal |
+| `z1013.mon_k7652` | Z 1013: Z1013+K7652/2.028 RB | optional | no | `Z1013+K7652/2.028 RB`, 4096, `f0847399502b38a73ad26b38ee2d85ba04ab85ec`, ideal |
+| `z1013.mon_k7669` | Z 1013: Z1013+ALPHA/2.028 RB | optional | no | `Z1013+ALPHA/2.028 RB`, 4096, `0b8500320d464469868a6b48db31105f34710c41`, ideal |
+| `z1013.mon_s6009` | Z 1013: Z1013+S6009/2.028 RB | optional | no | `Z1013+S6009/2.028 RB`, 4096, `ce2e69af5378d39284e8b3be23da50416a0b0fbe`, ideal |
+| `z1013.font` | Z 1013 character ROM | **required** | no | `Z 1013 character ROM`, 2048, `8b197a51c070efeba173d10be197bd41e764358c`, ideal |
+| `z1013.font2` | Z 1013 second character ROM (the 64-character board) | optional | no | `Z 1013 second character ROM`, 2048, `d0b9b0751cc1e91be731547f6442c649b6dd6979`, ideal |
+
+## Specialist (`specialist`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `specialist.monitor2_1` | Specialist: Monitor 2 (1987), ROM 1 | **required** | no | `Specialist: Monitor 2 (1987), ROM 1`, 2048, `66ba2ef9eac14a5c0df510224ea25fd5745399cd`, ideal |
+| `specialist.monitor2_2` | Specialist: Monitor 2 (1987), ROM 2 | **required** | no | `Specialist: Monitor 2 (1987), ROM 2`, 2048, `1c322591b4e5c8b01b81362c6801aa6fd9fc1492`, ideal |
+| `specialist.monitor2_3` | Specialist: Monitor 2 (1987), ROM 3 | **required** | no | `Specialist: Monitor 2 (1987), ROM 3`, 2048, `1585f354719c25e1f59c7cb8b3a3f5d309a7e8fb`, ideal |
+| `specialist.monitor2_1c` | Specialist: Monitor 2 for the colour board, ROM 1 | optional | no | `Specialist: Monitor 2 for the colour board, ROM 1`, 2048, `0c912a25220de8c5135e16c443e4796e6bb6f805`, ideal |
+| `specialist.monitor2_2r` | Specialist: Monitor 2 with the ROM disk's loader, ROM 2 | optional | no | `Specialist: Monitor 2 with the ROM disk's loader, ROM 2`, 2048, `232341755ae794f8aab4f6181c8d499a66016af2`, ideal |
+| `specialist.monitor1` | Specialist: Monitor 1 (1985) | optional | no | `Specialist: Monitor 1 (1985)`, 4096, `345cd1410fbca8f75421d12d1419f27f81cd35d6`, ideal |
+| `specialist.pzu1` | Specialist: Monitor 1 and BASIC, ROM 1 | optional | no | `Specialist: Monitor 1 and BASIC, ROM 1`, 2048, `6c6a29d4340b0b1230c708f9c04ff2ed1c012a76`, ideal |
+| `specialist.pzu2` | Specialist: Monitor 1 and BASIC, ROM 2 | optional | no | `Specialist: Monitor 1 and BASIC, ROM 2`, 2048, `872ae5a7c3496d4404cdd577caa2236424016c66`, ideal |
+| `specialist.pzu3` | Specialist: Monitor 1 and BASIC, ROM 3 | optional | no | `Specialist: Monitor 1 and BASIC, ROM 3`, 2048, `8101fe924386f38c10ef929e6dea5a83fcf34600`, ideal |
+| `specialist.pzu4` | Specialist: Monitor 1 and BASIC, ROM 4 | optional | no | `Specialist: Monitor 1 and BASIC, ROM 4`, 2048, `3a27b5dbc6561ea7af5fb30513dc83ec64f1d94c`, ideal |
+| `specialist.pzu5` | Specialist: Monitor 1 and BASIC, ROM 5 | optional | no | `Specialist: Monitor 1 and BASIC, ROM 5`, 2048, `3a0818cb8f36c2c5a9b9916669538ad1702a7710`, ideal |
+| `specialist.m1` | Specialist: Specialist M, ROM 1 | optional | no | `Specialist: Specialist M, ROM 1`, 2048, `dbe212dcd377cb8cd16000516cd4b3b760ce779e`, ideal |
+| `specialist.m2` | Specialist: Specialist M, ROM 2 | optional | no | `Specialist: Specialist M, ROM 2`, 2048, `9d139eaa6ca6b241fa9fac94ede72abb56d83674`, ideal |
+| `specialist.m3` | Specialist: Specialist M, ROM 3 | optional | no | `Specialist: Specialist M, ROM 3`, 2048, `b43811d058d818f8c1cee59b405b515f96958656`, ideal |
+| `specialist.m4` | Specialist: Specialist M, ROM 4 | optional | no | `Specialist: Specialist M, ROM 4`, 2048, `bd1174c384b04a40dfcaa35aa373c5070304f37b`, ideal |
+| `specialist.lik` | Specialist: Lik, first version | optional | no | `Specialist: Lik, first version`, 12288, `f90b009ec9d3303bbda228714dd24de057e744b6`, ideal |
+| `specialist.lik2` | Specialist: Lik, second version | optional | no | `Specialist: Lik, second version`, 12288, `a85b4fc33b1ea96a1b8fe0c791f1aab8e967bb44`, ideal |
+| `specialist.ramfos` | Specialist: Specialist MX: RAMFOS | optional | no | `Specialist: Specialist MX: RAMFOS`, 47104, `c79888449f8a605267ec3e10dcc8e6e6f43b3a95`, ideal |
+| `specialist.bios440` | Specialist: Specialist MX: BIOS 4.40 and NC | optional | no | `Specialist: Specialist MX: BIOS 4.40 and NC`, 12288, `20e5e53eb45729a24c1c7c63e114dbd14e3c4184`, ideal |
+| `specialist.nc` | Specialist: Specialist MX: BIOS 4.40 and NC, 64K image | optional | no | `Specialist: Specialist MX: BIOS 4.40 and NC, 64K image`, 65536, `d7daa7fe14cd8e0c6f87fd6453ec3e94ea2c259f`, ideal |
+
+## PK-01 Lviv (`lviv`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `lviv.rom` | PK-01 Lviv BASIC: Production, first version | **required** | no | `PK-01 Lviv BASIC: Production, first version`, 16384, `74e067493b2b7d9ab17333202009a1a4f5e460fd`, ideal |
+| `lviv.rom2` | PK-01 Lviv BASIC: Production, second version | optional | no | `PK-01 Lviv BASIC: Production, second version`, 16384, `b225f3542b029d767b7db9dce562e8a3f77f92a2`, ideal |
+| `lviv.prototype` | PK-01 Lviv BASIC: Prototype | optional | no | `PK-01 Lviv BASIC: Prototype`, 16384, `c7dc2bdb02400e6b5cdcc50040eb06f506a7ed84`, ideal |
+
+## Microkey Primo (`primo`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `primo.b64` | Primo B-64 ROM | **required** | no | `Primo B-64 ROM`, 16384, `a77e42e97402e601b78ab3751eac1e85d0bbb4a0`, ideal |
+| `primo.b64cdos` | Primo B-64 ROM with CDOS | optional | no | `Primo B-64 ROM with CDOS`, 16384, `c090c3430cdf19eed8363377b981e1c21a4ed169`, ideal |
+| `primo.b48` | Primo B-48 ROM | optional | no | `Primo B-48 ROM`, 16384, `ab9413aa9d7749d30a486da00bc8c6d178a2172c`, ideal |
+| `primo.b32` | Primo B-32 ROM | optional | no | `Primo B-32 ROM`, 16384, `b74961dba008a1a6f15a22ddbd1b89acd7e286c2`, ideal |
+| `primo.a32_1` | Primo A-32 ROM, part 1 | optional | no | `Primo A-32 ROM, part 1`, 4096, `bf6e41b6b36a2556a50065e9acfd8cd57968f039`, ideal |
+| `primo.a48_1` | Primo A-48 ROM, part 1 | optional | no | `Primo A-48 ROM, part 1`, 4096, `f2fd6fac4f9bc57c646efe40281758bb7c3f56e1`, ideal |
+| `primo.a64_1` | Primo A-64 ROM, part 1 | optional | no | `Primo A-64 ROM, part 1`, 4096, `e9ce16f90d9a799a26a9cef09d9ee6a6d7749484`, ideal |
+| `primo.a32_2` | Primo A ROM, part 2 | optional | no | `Primo A ROM, part 2`, 4096, `df75bd7774969cabb062e50da6004f2efbde489e`, ideal |
+| `primo.a32_3` | Primo A ROM, part 3 | optional | no | `Primo A ROM, part 3`, 4096, `743c76121f5b9e1eab35c8c00797311f58da5243`, ideal |
+| `primo.a32_4` | Primo A-32 ROM, part 4 | optional | no | `Primo A-32 ROM, part 4`, 4096, `9ae1c06531edf20c14ba47e78c0747dd2a92612a`, ideal |
+| `primo.a48_4` | Primo A-48 and A-64 ROM, part 4 | optional | no | `Primo A-48 and A-64 ROM, part 4`, 4096, `4a98ff7502f1236445250d6b4e1c34850734350e`, ideal |
+| `primo.c64_1` | Primo C-64 ROM, part 1 | optional | no | `Primo C-64 ROM, part 1`, 4096, `af5c73f6d0f7a987c4f082a5cb69e3f016127d57`, ideal |
+| `primo.c64_2` | Primo C-64 ROM, part 2 | optional | no | `Primo C-64 ROM, part 2`, 4096, `589dbdb7c43ca7ca29ed1e56e080adf8c069e407`, ideal |
+| `primo.c64_3` | Primo C-64 ROM, part 3 | optional | no | `Primo C-64 ROM, part 3`, 4096, `b547fd270d3413400bc800f5b7ea9153b7a59bff`, ideal |
+| `primo.c64_4` | Primo C-64 ROM, part 4 | optional | no | `Primo C-64 ROM, part 4`, 4096, `792cc71d8f89eb447f94aded5afc70d626a26030`, ideal |
+| `primo.1541ii` | Commodore 1541-II DOS ROM | optional | no | `1541-II DOS 251968-03`, 16384, `d3b78c3dbac55f5199f33f3fe0036439811f7fb3`, ideal |
+| `primo.1541.c000` | Commodore 1541 DOS ROM ($C000) | optional | no | `1541 DOS 325302-01`, 8192, `8e0547430135ba462525c224e76356bd3d430f11`, ideal |
+| `primo.1541.e000` | Commodore 1541 DOS ROM ($E000) | optional | no | `1541 DOS 901229-05`, 8192, `f5d60777440829e46dc91285e662ba072acd2d8b`, ideal<br>`1541 DOS 901229-03`, 8192, `03d17bd745066f1ead801c5183ac1d3af7809744`, acceptable |
+
+## Orion-128 (`orion128`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `orion128.m2` | Orion-128: Monitor 2 | **required** | no | `Orion-128: Monitor 2`, 2048, `caf86918629be951fe698cddcdf4589f07e2fb96`, ideal |
+| `orion128.m2_2` | Orion-128: Monitor 2.2 | optional | no | `Orion-128: Monitor 2.2`, 2048, `7c6de67127fae5869281449de1c503597c0c058e`, ideal |
+| `orion128.ms7007` | Orion-128: Monitor 2 for the MS 7007 keyboard | optional | no | `Orion-128: Monitor 2 for the MS 7007 keyboard`, 2048, `8f9a42c3e09684718fe4121a8408e7860129d26f`, ideal |
+| `orion128.m34z` | Orion-128: Z80 monitor 3.4 | optional | no | `Orion-128: Z80 monitor 3.4`, 2048, `476c1c0b88e5efb582292eebec15e24d054c8851`, ideal |
+| `orion128.m35z` | Orion-128: Z80 monitor 3.5 | optional | no | `Orion-128: Z80 monitor 3.5`, 2048, `64a77f22119d40c9b18b64d78ad12acc6fff9efb`, ideal |
+| `orion128.m33z` | Orion-128: Z80 monitor 3.3 | optional | no | `Orion-128: Z80 monitor 3.3`, 2048, `088cd9ed05f0dda4fa0a005c609208d9f57ad3d9`, ideal |
+| `orion128.m32z` | Orion-128: Z80 monitor 3.2 | optional | no | `Orion-128: Z80 monitor 3.2`, 2048, `6b0b2bfc515a80e7caf72c3c33cf2dcf192d4711`, ideal |
+| `orion128.m31z` | Orion-128: Z80 monitor 3.1 | optional | no | `Orion-128: Z80 monitor 3.1`, 2048, `338ff95497c820338f7f79c75f65bc540a5541c4`, ideal |
+| `orion128.peter` | Orion-128: Z80 monitor, Peterburg 1991 | optional | no | `Orion-128: Z80 monitor, Peterburg 1991`, 2048, `c7f1e074e58ad1c1799cf522161b4f4cffa5aefa`, ideal |
+| `orion128.m35zms` | Orion-128: Z80 monitor 3.5 for the MS 7007 keyboard | optional | no | `Orion-128: Z80 monitor 3.5 for the MS 7007 keyboard`, 2048, `fbe9514adb3384aff146cbedd4fede37ce9591e1`, ideal |
+| `orion128.m34zms` | Orion-128: Z80 monitor 3.4 for the MS 7007 keyboard | optional | no | `Orion-128: Z80 monitor 3.4 for the MS 7007 keyboard`, 2048, `ab1121092e61268d8162ed8a7d4fd081016a409a`, ideal |
+| `orion128.m32zms` | Orion-128: Z80 monitor 3.2 for the MS 7007 keyboard | optional | no | `Orion-128: Z80 monitor 3.2 for the MS 7007 keyboard`, 2048, `84d53fbc249938c56be76ee4e6ab297f0461835b`, ideal |
+| `orion128.pro1_210` | Orion-128: Orion-Pro BIOS 2.10, ROM 1 | optional | no | `Orion-128: Orion-Pro BIOS 2.10, ROM 1`, 8192, `61c8a5ed596ce7e3fd32da920dcc80dc5375b421`, ideal |
+| `orion128.pro2_210` | Orion-128: Orion-Pro BIOS 2.10, ROM 2 | optional | no | `Orion-128: Orion-Pro BIOS 2.10, ROM 2`, 65536, `601f3dd61db323407c4874fd7f23c10dccac0209`, ideal |
+| `orion128.pro1_200` | Orion-128: Orion-Pro BIOS 2.00, ROM 1 | optional | no | `Orion-128: Orion-Pro BIOS 2.00, ROM 1`, 8192, `9884d43770b4c0fbeb519b96618b01957c0b8511`, ideal |
+| `orion128.pro2_200` | Orion-128: Orion-Pro BIOS 2.00, ROM 2 | optional | no | `Orion-128: Orion-Pro BIOS 2.00, ROM 2`, 65536, `3e7e5d3ff9d2c683708928558e69aa62db877811`, ideal |
+| `orion128.pro1_100` | Orion-128: Orion-Pro BIOS 1.00, ROM 1 | optional | no | `Orion-128: Orion-Pro BIOS 1.00, ROM 1`, 8192, `b0c2e4fb5be5a74a7efa9bba14b746865122af1d`, ideal |
+| `orion128.pro2_100` | Orion-128: Orion-Pro BIOS 1.00, ROM 2 | optional | no | `Orion-128: Orion-Pro BIOS 1.00, ROM 2`, 32768, `169e2acac2d0b382e2d0a144da0af18bfa38db5c`, ideal |
+
 ## Jukebox (`jukebox`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

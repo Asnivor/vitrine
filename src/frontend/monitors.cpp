@@ -230,6 +230,24 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "atom") {
     return find_bezel("bwtv"); // sold for a black-and-white TV
   }
+  if (core == "specialist") {
+    // built for a black-and-white TV; the colour boards and the MX need a colour one
+    const bool colour = sync.get_string("model") == "specialist-mx" || sync.get_string("colour") != "none";
+    return find_bezel(colour ? "tv" : "bwtv");
+  }
+  if (core == "lviv") {
+    return find_bezel("tv"); // its own RGB lead went to a colour television
+  }
+  if (core == "orion128") {
+    return find_bezel("tv"); // colour needs an RGB lead into a television, as its builders fitted
+  }
+  if (core == "primo") {
+    // the A and B series have a black-and-white modulator; the C-64's colour adapter needs a colour television
+    return find_bezel(sync.get_string("model") == "c-64" ? "tv" : "bwtv");
+  }
+  if (core == "z1013") {
+    return find_bezel("bwtv"); // sold as a board with a modulator, for a black-and-white TV
+  }
   if (core == "galaksija") {
     return find_bezel("bwtv"); // a monochrome TV of the period
   }

@@ -2709,6 +2709,156 @@ body .dropdown-sheet {
 .osk.radio86rk .lg-top1 { left: 3dp; top: 2dp; font-size: 7.5dp; color: #a33b22; }
 .osk.radio86rk .lg-topright1 { right: 3dp; top: 2dp; font-size: 8dp; color: #3b4f8a; }
 
+/* The Z 1013 (cores/z1013/keyboard.cpp): the foil keyboard that came with the board, white on dark green fields, and
+   the keyboards with real keys that its owners fitted. */
+.osk.z1013-membrane { background-color: #1d2628f2; border-color: #3c4a4c; }
+.osk.z1013-membrane .osk-row { height: 46dp; }
+.osk.z1013-membrane .osk-key {
+  height: 42dp; border-radius: 2dp; color: #eef6f2;
+  background-color: #0f4f4d; border: 1dp #1b6b67; border-bottom-color: #0a3634; border-right-color: #0a3634;
+}
+.osk.z1013-membrane .osk-key:hover { background-color: #17635f; }
+.osk.z1013-membrane .osk-key.modifier, .osk.z1013-membrane .osk-key.accent { background-color: #133a3a; color: #eef6f2; }
+.osk.z1013-membrane .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.z1013-membrane .lg-main1 { left: 5dp; bottom: 3dp; font-size: 13dp; font-weight: 700; }
+.osk.z1013-membrane .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
+.osk.z1013-membrane .lg-top1 { left: 5dp; top: 3dp; font-size: 10dp; color: #d5e6e0; }
+.osk.z1013-membrane .lg-topright1 { right: 4dp; top: 3dp; font-size: 10dp; color: #d5e6e0; }
+
+/* The Z 1013 with a K7659, K7652, K7669 or S 6009 keyboard: light keys in a dark sheet-metal case. */
+.osk.z1013-keys { background-color: #3a3b3df2; border-color: #66676a; }
+.osk.z1013-keys .osk-row { height: 46dp; }
+.osk.z1013-keys .osk-key {
+  height: 42dp; border-radius: 3dp; color: #1d1d1b;
+  background-color: #dcd8cc; border: 1dp #f0ecdf; border-bottom-color: #8f8b7f; border-right-color: #8f8b7f;
+}
+.osk.z1013-keys .osk-key:hover { background-color: #e8e4d8; }
+.osk.z1013-keys .osk-key.modifier, .osk.z1013-keys .osk-key.accent { background-color: #7f8a90; color: #ffffff; }
+.osk.z1013-keys .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.z1013-keys .lg-main1 { left: 5dp; bottom: 3dp; font-size: 14dp; font-weight: 700; }
+.osk.z1013-keys .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
+.osk.z1013-keys .lg-top1 { left: 5dp; top: 3dp; font-size: 10dp; color: #5b5b58; }
+.osk.z1013-keys .lg-topright1 { right: 4dp; top: 3dp; font-size: 10dp; color: #8a3b22; }
+.osk.z1013-keys .osk-label { color: #1d1d1b; font-size: 14dp; line-height: 14dp; }
+.osk.z1013-keys .osk-key.modifier .osk-label, .osk.z1013-keys .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
+.osk.z1013-keys .osk-key.modifier .osk-label, .osk.z1013-keys .osk-key.accent .osk-label,
+.osk.z1013-keys .osk-key.shift .osk-label, .osk.z1013-keys .osk-key.down .osk-label { color: #ffffff; }
+
+/* The Specialist (cores/specialist/keyboard.cpp): grey computer-shop keys on a home-made dark panel, Latin and
+   Cyrillic together. */
+.osk.specialist { background-color: #26282bf2; border-color: #54585c; }
+.osk.specialist .osk-row { height: 46dp; }
+.osk.specialist .osk-key {
+  height: 42dp; border-radius: 3dp; color: #1d1d1b;
+  background-color: #d5d2c6; border: 1dp #ece8dc; border-bottom-color: #8b877b; border-right-color: #8b877b;
+}
+.osk.specialist .osk-key:hover { background-color: #e4e0d4; }
+.osk.specialist .osk-key.modifier { background-color: #74797d; color: #ffffff; }
+.osk.specialist .osk-key.accent { background-color: #a8563a; color: #ffffff; }
+.osk.specialist .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.specialist .lg-main1 { left: 5dp; bottom: 3dp; font-size: 14dp; font-weight: 700; }
+.osk.specialist .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
+.osk.specialist .lg-top1 { left: 5dp; top: 3dp; font-size: 10dp; color: #5b5b58; }
+.osk.specialist .lg-topright1 { right: 4dp; top: 3dp; font-size: 11dp; color: #8a2b22; }
+.osk.specialist .osk-label { color: #1d1d1b; font-size: 14dp; line-height: 14dp; }
+.osk.specialist .osk-key.modifier .osk-label, .osk.specialist .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
+.osk.specialist .osk-key.modifier .osk-label, .osk.specialist .osk-key.accent .osk-label,
+.osk.specialist .osk-key.shift .osk-label, .osk.specialist .osk-key.down .osk-label { color: #ffffff; }
+
+/* The Orion-128 with the Radio-86RK's keys (cores/orion128/keyboard.cpp): off-white keys in a grey case. */
+.osk.orion { background-color: #8b8a84f2; border-color: #b5b4ad; }
+.osk.orion .osk-row { height: 46dp; }
+.osk.orion .osk-key {
+  height: 42dp; border-radius: 3dp; color: #1d1d1b;
+  background-color: #ece7d6; border: 1dp #faf6e8; border-bottom-color: #a39e8c; border-right-color: #a39e8c;
+}
+.osk.orion .osk-key:hover { background-color: #faf6e8; }
+.osk.orion .osk-key.modifier { background-color: #d2ccb6; }
+.osk.orion .osk-key.shift { background-color: #d2ccb6; }
+.osk.orion .osk-key.accent { background-color: #c9a24a; }
+.osk.orion .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.orion .lg-main1 { left: 5dp; bottom: 3dp; font-size: 14dp; font-weight: 700; }
+.osk.orion .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 9dp; text-align: center; }
+.osk.orion .lg-top1 { left: 5dp; top: 3dp; font-size: 10dp; color: #5b5b58; }
+.osk.orion .lg-topright1 { right: 4dp; top: 3dp; font-size: 11dp; color: #8a2b22; }
+.osk.orion .osk-label { color: #1d1d1b; font-size: 14dp; line-height: 14dp; }
+.osk.orion .osk-key.modifier .osk-label, .osk.orion .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
+.osk.orion .osk-key.down .osk-label { color: #ffffff; }
+
+/* The Elektronika MS 7007 (cores/orion128/keyboard.cpp): white keys, grey ones round them. */
+.osk.ms7007 { background-color: #6e7072f2; border-color: #9a9c9e; }
+.osk.ms7007 .osk-row { height: 44dp; }
+.osk.ms7007 .osk-key {
+  height: 40dp; border-radius: 3dp; color: #1d1d1b;
+  background-color: #efeee8; border: 1dp #ffffff; border-bottom-color: #a2a19b; border-right-color: #a2a19b;
+}
+.osk.ms7007 .osk-key:hover { background-color: #ffffff; }
+.osk.ms7007 .osk-key.modifier { background-color: #bcbdb9; }
+.osk.ms7007 .osk-key.shift { background-color: #bcbdb9; }
+.osk.ms7007 .osk-key.accent { background-color: #d9dad4; }
+.osk.ms7007 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.ms7007 .lg-main1 { left: 5dp; bottom: 3dp; font-size: 14dp; font-weight: 700; }
+.osk.ms7007 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 14dp; font-size: 9dp; text-align: center; }
+.osk.ms7007 .lg-top1 { left: 5dp; top: 3dp; font-size: 10dp; color: #5b5b58; }
+.osk.ms7007 .lg-topright1 { right: 4dp; top: 3dp; font-size: 11dp; color: #8a2b22; }
+.osk.ms7007 .osk-label { color: #1d1d1b; font-size: 14dp; line-height: 14dp; }
+.osk.ms7007 .osk-key.modifier .osk-label, .osk.ms7007 .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
+.osk.ms7007 .osk-key.down .osk-label { color: #ffffff; }
+
+/* The PK-01 Lviv (cores/lviv/keyboard.cpp): cream keys, grey-green ones round them, in a black panel. */
+.osk.lviv { background-color: #232326f2; border-color: #d8d3bd; }
+.osk.lviv .osk-row { height: 46dp; }
+.osk.lviv .osk-key {
+  height: 42dp; border-radius: 3dp; color: #1b1b1b;
+  background-color: #efece0; border: 1dp #fbf9f0; border-bottom-color: #a9a693; border-right-color: #a9a693;
+}
+.osk.lviv .osk-key:hover { background-color: #fbf8ee; }
+.osk.lviv .osk-key.modifier { background-color: #9a9a88; color: #1b1b1b; border-color: #b4b4a2; border-bottom-color: #66665a; border-right-color: #66665a; }
+.osk.lviv .osk-key.accent { background-color: #ece0a0; }
+.osk.lviv .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.lviv .lg-main1 { left: 5dp; bottom: 3dp; font-size: 14dp; font-weight: 700; }
+.osk.lviv .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
+.osk.lviv .lg-top1 { left: 5dp; top: 3dp; font-size: 9dp; color: #55554c; }
+.osk.lviv .lg-topright1 { right: 4dp; top: 3dp; font-size: 11dp; color: #303030; }
+.osk.lviv .osk-label { color: #1b1b1b; font-size: 12dp; line-height: 14dp; }
+.osk.lviv .osk-key.modifier .osk-label, .osk.lviv .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
+.osk.lviv .osk-key.down .osk-label { color: #ffffff; }
+
+/* The Primo's touch plate (cores/primo/keyboard.cpp): flat blue-grey keys and green ones on dark brown. */
+.osk.primo-a { background-color: #241c1af2; border-color: #cfd2bd; }
+.osk.primo-a .osk-row { height: 48dp; }
+.osk.primo-a .osk-key {
+  height: 44dp; border-radius: 3dp; color: #15151a;
+  background-color: #8f97ae; border: 1dp #9ea6bb; border-bottom-color: #747c93; border-right-color: #747c93;
+}
+.osk.primo-a .osk-key:hover { background-color: #a5adc2; }
+.osk.primo-a .osk-key.modifier { background-color: #0f8b43; color: #0a2414; border-color: #2aa35c; border-bottom-color: #0a6630; border-right-color: #0a6630; }
+.osk.primo-a .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.primo-a .lg-main1 { left: 0; right: 0; bottom: 5dp; font-size: 16dp; font-weight: 700; text-align: center; }
+.osk.primo-a .lg-main1.word { top: 0; bottom: 0; padding-top: 16dp; font-size: 9dp; }
+.osk.primo-a .lg-top1 { left: 0; right: 0; top: 4dp; font-size: 12dp; text-align: center; }
+.osk.primo-a .osk-label { color: #15151a; font-size: 15dp; line-height: 14dp; }
+.osk.primo-a .osk-key.modifier .osk-label, .osk.primo-a .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
+.osk.primo-a .osk-key.down .osk-label { color: #ffffff; }
+
+/* The Primo B's and C-64's moving keys (cores/primo/keyboard.cpp): cream keys, brown ones round them. */
+.osk.primo-b { background-color: #2b2724f2; border-color: #d9d5c3; }
+.osk.primo-b .osk-row { height: 48dp; }
+.osk.primo-b .osk-key {
+  height: 44dp; border-radius: 4dp; color: #1b1b1b;
+  background-color: #efece0; border: 1dp #fbf9f0; border-bottom-color: #a9a693; border-right-color: #a9a693;
+}
+.osk.primo-b .osk-key:hover { background-color: #fbf8ee; }
+.osk.primo-b .osk-key.modifier { background-color: #7d6f62; color: #f4f0e6; border-color: #95867a; border-bottom-color: #54493f; border-right-color: #54493f; }
+.osk.primo-b .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.primo-b .lg-main1 { left: 0; right: 0; bottom: 5dp; font-size: 16dp; font-weight: 700; text-align: center; }
+.osk.primo-b .lg-main1.word { top: 0; bottom: 0; padding-top: 16dp; font-size: 9dp; }
+.osk.primo-b .lg-top1 { left: 0; right: 0; top: 4dp; font-size: 12dp; text-align: center; }
+.osk.primo-b .osk-label { color: #1b1b1b; font-size: 15dp; line-height: 14dp; }
+.osk.primo-b .osk-key.modifier .osk-label, .osk.primo-b .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
+.osk.primo-b .osk-key.modifier .osk-label, .osk.primo-b .osk-key.shift .osk-label,
+.osk.primo-b .osk-key.down .osk-label { color: #ffffff; }
+
 /* The Casio PV-2000 (cores/pv2000/keyboard.cpp): a light cream/white case with dark charcoal keys; the modifiers
    (COLOR, FUNC, SHIFT, KANA) in the machine's orange-brown, the shifted symbols small above or beside the main
    legend. */

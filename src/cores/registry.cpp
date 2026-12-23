@@ -31,6 +31,7 @@
 #include "cores/jukebox/jukebox.h"
 #include "cores/jupace/jupace.h"
 #include "cores/kc85/kc85.h"
+#include "cores/lviv/lviv.h"
 #include "cores/lynx/lynx.h"
 #include "cores/m5/m5.h"
 #include "cores/mac/mac.h"
@@ -44,18 +45,21 @@
 #include "cores/mz80b/mz80b.h"
 #include "cores/nascom/nascom.h"
 #include "cores/oric/oric.h"
+#include "cores/orion128/orion128.h"
 #include "cores/osi/osi.h"
 #include "cores/p2000t/p2000t.h"
 #include "cores/pc6001/pc6001.h"
 #include "cores/pc88/pc88.h"
 #include "cores/pcw/pcw.h"
 #include "cores/pet/pet.h"
+#include "cores/primo/primo.h"
 #include "cores/pv2000/pv2000.h"
 #include "cores/ql/ql.h"
 #include "cores/radio86rk/radio86rk.h"
 #include "cores/samcoupe/sam_coupe.h"
 #include "cores/sc3000/sc3000.h"
 #include "cores/sorcerer/sorcerer.h"
+#include "cores/specialist/specialist.h"
 #include "cores/super80/super80.h"
 #include "cores/svi/svi.h"
 #include "cores/testcore/testcore.h"
@@ -68,6 +72,7 @@
 #include "cores/vtech/vtech.h"
 #include "cores/x1/x1.h"
 #include "cores/x68000/x68000.h"
+#include "cores/z1013/z1013.h"
 #include "cores/zx80/zx80.h"
 #include "cores/zx81/zx81.h"
 #include "cores/zxspectrum/zx_spectrum.h"
@@ -94,7 +99,8 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &adam_factory(),       &fm7_factory(),        &tvc_factory(),        &mz2500_factory(),   &kc85_factory(),
       &amiga_factory(),      &pc6001_factory(),     &microtan_factory(),   &osi_factory(),      &hector_factory(),
       &archimedes_factory(), &atarist_factory(),    &x68000_factory(),     &ql_factory(),       &mac_factory(),
-      &apple2gs_factory(),   &jukebox_factory(),    &testcore_factory(),
+      &apple2gs_factory(),   &z1013_factory(),      &specialist_factory(),
+      &lviv_factory(),       &primo_factory(),      &orion128_factory(),   &jukebox_factory(),    &testcore_factory(),
   });
   return kCores;
 }

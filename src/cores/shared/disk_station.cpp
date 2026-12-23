@@ -1,0 +1,193 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "cores/shared/disk_station.h"
+
+#include "common/hash.h"
+#include "devices/storage/floppy/analysis/disk_info.h"
+#include "devices/storage/floppy/media/mfm_format.h"
+
+#include <algorithm>
+#include <span>
+#include <stdexcept>
+#include <utility>
+
+namespace vitrine::cores {
+namespace {
+
+constexpr int kStepMilliseconds = 6;
+constexpr std::int64_t kLongestClock = 100'000;
+
+std::vector<std::uint8_t> raw_from_flux(const devices::FluxDisk& disk, const devices::DiskGeometry& geometry) {
+  const auto sector_size = static_cast<std::size_t>(geometry.sector_size);
+  const auto sectors = static_cast<std::size_t>(geometry.sectors_per_track);
+  const auto heads = static_cast<std::size_t>(geometry.heads);
+  std::vector<std::uint8_t> raw(static_cast<std::size_t>(geometry.cylinders) * heads * sectors * sector_size, 0);
+  devices::WeakBitRng random;
+  for (int cylinder = 0; cylinder < geometry.cylinders; ++cylinder) {
+    for (int head = 0; head < geometry.heads; ++head) {
+      const auto track = disk.track(cylinder, head);
+      if (!track) {
+        continue;
+      }
+      const std::size_t base =
+          (static_cast<std::size_t>(cylinder) * heads + static_cast<std::size_t>(head)) * sectors * sector_size;
+      for (const auto& sector : devices::mfm_format::decode_sectors(*track, random)) {
+        const int index = sector.r - geometry.first_sector_id;
+        if (index < 0 || index >= geometry.sectors_per_track || !sector.has_data) {
+          continue;
+        }
+        const std::size_t size = std::min(sector_size, sector.data.size());
+        std::copy_n(sector.data.begin(), size,
+                    raw.begin() + static_cast<std::ptrdiff_t>(base + static_cast<std::size_t>(index) * sector_size));
+      }
+    }
+  }
+  return raw;
+}
+
+} // namespace
+
+// ---- DiskSlot ----
+
+std::size_t DiskSlot::add(std::vector<std::uint8_t> image, std::string name) {
+  std::shared_ptr<devices::FluxDisk> disk;
+  try {
+    disk = std::make_shared<devices::FluxDisk>(devices::load_disk_image(image, &geometry_));
+  } catch (const devices::DiskFormatError& error) {
+    throw std::runtime_error(error.what());
+  }
+  const std::uint64_t hash = fnv1a64(std::as_bytes(std::span(image)));
+  return enqueue(std::move(name), hash, std::move(disk));
+}
+
+std::optional<emu::MediaBay::Written> DiskSlot::written(std::size_t index) const {
+  if (index >= queue_.entries().size() || !queue_.entries()[index].value->has_writes()) {
+    return std::nullopt;
+  }
+  return emu::MediaBay::Written{raw_from_flux(*queue_.entries()[index].value, geometry_), slot_.extensions.front()};
+}
+
+std::optional<bool> DiskSlot::write_protected() const {
+  const auto* entry = queue_.current_entry();
+  return entry != nullptr ? std::optional<bool>(entry->value->write_protected) : std::nullopt;
+}
+
+bool DiskSlot::set_write_protected(bool on) {
+  auto* entry = queue_.current_entry();
+  if (entry == nullptr) {
+    return false;
+  }
+  entry->value->write_protected = on;
+  return true;
+}
+
+std::string DiskSlot::current_name() const {
+  const auto* entry = queue_.current_entry();
+  return entry != nullptr ? entry->name : std::string{};
+}
+
+void DiskSlot::changed(bool /*restored*/) {
+  const auto* entry = queue_.current_entry();
+  drive_.disk = entry != nullptr ? entry->value : nullptr;
+}
+
+void DiskSlot::sync_state(emu::StateArchive& archive) {
+  archive.section("slot_" + slot_.id, 1, [&] {
+    sync_queue(archive);
+    for (auto& entry : queue_.entries()) {
+      entry.value->sync_writes(archive);
+    }
+  });
+}
+
+// ---- DiskStation ----
+
+DiskStation::DiskStation(devices::DiskGeometry geometry, std::vector<std::string> extensions, std::int64_t clock_hz)
+    : drives_{devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy525),
+              devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy525)},
+      slots_{DiskSlot({slot_id(0), "Disk drive A", extensions}, geometry, drives_[0]),
+             DiskSlot({slot_id(1), "Disk drive B", extensions}, geometry, drives_[1])} {
+  controller_.drives = {&drives_[0], &drives_[1]};
+  controller_.paced_reads = true;
+  controller_.configure_timing(clock_hz);
+  controller_.reset();
+}
+
+void DiskStation::attach(SlotBay& bay) {
+  for (DiskSlot& slot : slots_) {
+    bay.attach(slot);
+  }
+}
+
+void DiskStation::reset(std::int64_t now) {
+  catch_up(now);
+  controller_.reset();
+  select(0, 0, true, false);
+}
+
+void DiskStation::catch_up(std::int64_t now) {
+  std::int64_t left = now - caught_up_;
+  caught_up_ = now;
+  while (left > 0) {
+    const std::int64_t step = std::min(left, kLongestClock);
+    controller_.clock(static_cast<int>(step));
+    left -= step;
+  }
+}
+
+void DiskStation::select(int drive, int side, bool double_density, bool motor) {
+  controller_.set_system(drive, side, double_density);
+  for (auto& unit : drives_) {
+    unit.motor_on = motor;
+  }
+}
+
+void DiskStation::sync_state(emu::StateArchive& archive) {
+  archive.section("disk_station", 1, [&] {
+    archive.sync("caught_up", caught_up_);
+    for (DiskSlot& slot : slots_) {
+      slot.sync_state(archive);
+    }
+    controller_.sync_state(archive);
+    for (auto& drive : drives_) {
+      drive.sync_state(archive);
+    }
+  });
+}
+
+std::vector<emu::DriveActivity::Drive> DiskStation::drives() const {
+  std::vector<Drive> out;
+  for (const auto& drive : drives_) {
+    Drive activity;
+    activity.kind = "5.25inch";
+    activity.motor = drive.motor_on;
+    activity.disk = drive.disk != nullptr;
+    activity.steps = drive.steps_taken;
+    activity.step_ms = kStepMilliseconds;
+    out.push_back(activity);
+  }
+  return out;
+}
+
+emu::DiskInfo::Live DiskStation::disk_live(int drive) const {
+  const auto& unit = drives_[static_cast<std::size_t>(drive) % kDrives];
+  return {unit.current_cylinder(), unit.motor_on};
+}
+
+std::optional<emu::DiskInfo::Report> DiskStation::disk_report(int drive) const {
+  const std::size_t index = static_cast<std::size_t>(drive) % kDrives;
+  const devices::FluxDisk* disk = drives_[index].disk.get();
+  if (disk == nullptr) {
+    return std::nullopt;
+  }
+  CachedReport& cached = reports_[index];
+  if (disk != cached.disk || disk->changes() != cached.changes) {
+    cached.disk = disk;
+    cached.changes = disk->changes();
+    cached.report = devices::disk_info_report(devices::analyse_disk(*disk), slots_[index].current_name());
+  }
+  return cached.report;
+}
+
+} // namespace vitrine::cores
