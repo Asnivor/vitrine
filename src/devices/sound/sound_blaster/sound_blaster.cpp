@@ -565,10 +565,10 @@ void SoundBlaster::update_level(std::int64_t time) {
 void SoundBlaster::reset_mixer() {
   mixer_.fill(0);
   mixer_index_ = 0;
-  // The sound chips' levels, at the top. The mixer itself starts lower, and the card's own set-up program, which nobody
-  // has to run here, raises them.
+  // The sound chips' and the disc's levels, at the top. The mixer itself starts lower, and the card's own set-up
+  // program, which nobody has to run here, raises them.
   for (const std::size_t index : {std::size_t{0x30}, std::size_t{0x31}, std::size_t{0x32}, std::size_t{0x33},
-                                  std::size_t{0x34}, std::size_t{0x35}}) {
+                                  std::size_t{0x34}, std::size_t{0x35}, std::size_t{0x36}, std::size_t{0x37}}) {
     mixer_[index] = 31 << 3;
   }
   mixer_[0x3C] = 0x1F;

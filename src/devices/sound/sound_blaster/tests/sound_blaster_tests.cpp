@@ -72,6 +72,18 @@ TEST_CASE("Sound Blaster: each DSP says its version", "[sound_blaster]") {
   }
 }
 
+TEST_CASE("Sound Blaster: every input is heard until the mixer is told otherwise", "[sound_blaster]") {
+  for (const auto model : {SoundBlaster::Model::kPro, SoundBlaster::Model::k16}) {
+    Bench bench(model);
+    CHECK(bench.card.fm_gain().left > 0);
+    CHECK(bench.card.cd_gain().left == bench.card.fm_gain().left);
+    CHECK(bench.card.cd_gain().right == bench.card.fm_gain().right);
+    bench.card.write(4, 0x28, bench.time); // the disc's level, both sides
+    bench.card.write(5, 0x0F, bench.time);
+    CHECK(bench.card.cd_gain().left < bench.card.cd_gain().right);
+  }
+}
+
 TEST_CASE("Sound Blaster: a block plays at its rate and ends with an interrupt", "[sound_blaster]") {
   Bench bench(SoundBlaster::Model::k15);
   bench.command({0xD1, 0x40, 256 - 1'000'000 / 8000, 0x14, 99, 0});

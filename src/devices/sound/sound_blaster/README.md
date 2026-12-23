@@ -15,7 +15,7 @@
 - The host gives times in its own clock, asks `byte_request()` and `word_request()` for its DMA controllers and moves the
   data. Each sample goes into the machine's `StereoSynth` as a step.
 - Recording works and hears silence. MIDI out by the DSP's command is passed on (`take_midi`).
-- The mixer starts with its levels at the top, where the card's own set-up program puts them.
+- The mixer starts with its levels at the top, the disc's included, where the card's own set-up program puts them.
 
 Not there: the 16's tone controls, gains and signal processor, the DMA test by which some of Creative's own programs
 recognise the card (command E2h), and the filters after the converters.
