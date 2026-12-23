@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-#include "cores/super80/quickload.h"
+#include "devices/storage/program/super80_ql/super80_ql.h"
 
 #include <stdexcept>
 
-namespace vitrine::cores::super80 {
+namespace vitrine::devices {
 
 namespace {
 
@@ -48,4 +48,4 @@ QuickloadImage read_super80_quickload(std::span<const std::uint8_t> data) {
   return image;
 }
 
-} // namespace vitrine::cores::super80
+} // namespace vitrine::devices

@@ -114,6 +114,20 @@ add_library(vitrine_devices STATIC
   storage/cartridge/ti99_rpk/rpk.h
   storage/cartridge/timex_dck/dck.cpp
   storage/cartridge/timex_dck/dck.h
+  storage/program/amsdos/amsdos.cpp
+  storage/program/amsdos/amsdos.h
+  storage/program/atari_dos/atari_program.cpp
+  storage/program/atari_dos/atari_program.h
+  storage/program/atom_atm/atm.h
+  storage/program/headersave/headersave.cpp
+  storage/program/headersave/headersave.h
+  storage/program/mtx_run/mtx_run.h
+  storage/program/ordos/ordos.cpp
+  storage/program/ordos/ordos.h
+  storage/program/super80_ql/super80_ql.cpp
+  storage/program/super80_ql/super80_ql.h
+  storage/program/trs80_cmd/trs80_cmd.cpp
+  storage/program/trs80_cmd/trs80_cmd.h
   storage/program/vz/vz.cpp
   storage/program/vz/vz.h
   storage/snapshot/ace/ace_snapshot.cpp

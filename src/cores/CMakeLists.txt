@@ -702,8 +702,6 @@ vitrine_target_defaults(vitrine_p2000t)
 add_library(vitrine_super80 STATIC
   super80/keyboard.cpp
   super80/keyboard.h
-  super80/quickload.cpp
-  super80/quickload.h
   super80/super80.cpp
   super80/super80.h)
 target_link_libraries(vitrine_super80 PUBLIC vitrine::emu PRIVATE vitrine::devices)

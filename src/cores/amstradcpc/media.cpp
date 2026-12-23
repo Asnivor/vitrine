@@ -10,71 +10,13 @@
 
 namespace vitrine::cores::cpc {
 
-// The header's checksum (bytes 0-66 summed, at 67-68) and a printable name.
-bool amsdos_has_header(std::span<const std::uint8_t> d) {
-  if (d.size() < 128) {
-    return false;
-  }
-  int sum = 0;
-  for (std::size_t i = 0; i <= 66; ++i) {
-    sum += d[i];
-  }
-  if ((sum & 0xFFFF) != (d[67] | (d[68] << 8))) {
-    return false;
-  }
-  bool named = false;  // an all-zero block checksums too; a real header has a name
-  for (std::size_t i = 1; i <= 8; ++i) {
-    named |= d[i] > 0x20 && d[i] < 0x7F;
-  }
-  return named;
-}
-
 namespace {
-
-// The 8.3 name, padded, from the header's eleven characters. Some tools store "NAME.EXT" with the dot.
-std::pair<std::string, std::string> name_and_extension(std::span<const std::uint8_t> d) {
-  std::string all;
-  for (std::size_t i = 0; i < 11; ++i) {
-    const auto c = d[1 + i];
-    all += c > 0x20 && c < 0x7F ? static_cast<char>(std::toupper(c)) : ' ';
-  }
-  const auto dot = all.find('.');
-  if (dot == std::string::npos || dot > 8) {
-    return {all.substr(0, 8), all.substr(8, 3)};
-  }
-  std::string name = all.substr(0, dot);
-  while (!name.empty() && name.back() == ' ') {
-    name.pop_back();
-  }
-  std::string ext;
-  for (const char c : all.substr(dot + 1)) {
-    if (c != '.' && c != ' ') {
-      ext += c;
-    }
-  }
-  name.resize(8, ' ');
-  ext.resize(3, ' ');
-  return {name, ext};
-}
-
-std::string trimmed(std::string s) {
-  while (!s.empty() && s.back() == ' ') {
-    s.pop_back();
-  }
-  return s;
-}
 
 void put(std::vector<std::uint8_t>& dst, std::size_t at, const std::string& s) {
   std::copy(s.begin(), s.end(), dst.begin() + static_cast<std::ptrdiff_t>(at));
 }
 
 } // namespace
-
-std::string amsdos_name(std::span<const std::uint8_t> d) {
-  const auto [name, ext] = name_and_extension(d);
-  const auto n = trimmed(name), x = trimmed(ext);
-  return x.empty() ? n : n + "." + x;
-}
 
 // A DATA-format disc (40 tracks of nine 512-byte sectors &C1-&C9, 1K blocks, the directory in blocks 0
 // and 1) holding the file, header and all, as AMSDOS stores it.
@@ -99,7 +41,7 @@ std::vector<std::uint8_t> amsdos_to_disk(std::span<const std::uint8_t> file) {
   }
   std::copy(file.begin(), file.end(), sectors.begin() + kDirectoryBlocks * kBlockSize);
   // the directory: an entry per 16K extent, each listing up to sixteen 1K blocks
-  const auto [name, ext] = name_and_extension(file);
+  const auto [name, ext] = devices::amsdos_name_parts(file);
   int records = (static_cast<int>(file.size()) + 127) / 128;
   int block = kDirectoryBlocks;
   for (int extent = 0; records > 0 || extent == 0; ++extent) {

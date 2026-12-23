@@ -172,6 +172,15 @@ A ROM with no mark is known by its name only, so a file of another kind under th
 |---|---|
 | VTech Laser and VZ: VZ | the program, whether it is BASIC, and where it goes |
 | Primo: PP; Microtan 65: HEX (Intel's and the Zillion emulator's) | the program and where it goes |
+| Atari 8-bit: XEX, COM, EXE, OBX | each block of memory, where it starts, and what it calls while it loads |
+| Commodore: PRG | the program, where it goes, and how many lines of BASIC it has |
+| Amstrad CPC: a file with its AMSDOS heading (BIN, BAS) | its name and type, where it goes and starts, and its bytes without the heading |
+| TRS-80: CMD | its name, each block of memory, and where it starts |
+| Acorn Atom: ATM; Memotech MTX: RUN; Orion-128: BRU, ORD, ORI, RKO; Super-80: QL; Z 1013: Z80, Z13, TAP | its name and type, where it goes and starts, and its bytes |
+| Microbee: BEE, COM, MWB | the bytes, and where the machine puts them (known by the name only) |
+| Ohio Scientific: LOD | the memory it types to the monitor, and the rest as text |
+| Amiga: programs | each hunk, with its kind of memory |
+| Atari ST: PRG, TOS, TTP, APP | the code and the data, and the sizes of the rest |
 
 Images of a disk's magnetic cells or of a protected disk are read back to sectors first: WOZ and NIB (Apple), ATX and DCM (Atari 8-bit),
 ImageDisk, the Commodore's NIB and NBZ, the SAM Coupé's SAD, SDF and SBT, the TRS-80's DMK, JV1 and JV3, the Archimedes' APD and JFD, and the flux formats. The Amiga's packed disks (DMS, ADZ) and hard disks (HDZ) are unpacked first. A protected disk may then have sectors that can't be read; the tool says so.

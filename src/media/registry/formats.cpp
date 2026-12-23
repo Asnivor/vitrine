@@ -27,6 +27,14 @@
 #include "devices/storage/floppy/formats/trs80/trs80_formats.h"
 #include "devices/storage/floppy/formats/x68000/x68000_formats.h"
 #include "devices/storage/floppy/media/gcr_disk.h"
+#include "devices/storage/program/amsdos/amsdos.h"
+#include "devices/storage/program/atari_dos/atari_program.h"
+#include "devices/storage/program/atom_atm/atm.h"
+#include "devices/storage/program/headersave/headersave.h"
+#include "devices/storage/program/mtx_run/mtx_run.h"
+#include "devices/storage/program/ordos/ordos.h"
+#include "devices/storage/program/super80_ql/super80_ql.h"
+#include "devices/storage/program/trs80_cmd/trs80_cmd.h"
 #include "devices/storage/program/vz/vz.h"
 #include "devices/storage/snapshot/ace/ace_snapshot.h"
 #include "devices/storage/snapshot/cpc/cpc_snapshot.h"
@@ -114,6 +122,55 @@ bool dck(Data d) {
   } catch (const std::runtime_error&) {
     return false;
   }
+}
+bool printable(Data d) {
+  return std::ranges::all_of(d, [](std::uint8_t b) { return b >= 0x20 && b < 0x7F; });
+}
+bool atari_program(Data d) {
+  if (!devices::is_atari_program(d) || (d[2] == 0xFF && d[3] == 0xFF)) {
+    return false;
+  }
+  const auto p = devices::read_atari_program(d);
+  return !p.segments.empty() && !(p.cut_short && p.segments.size() == 1);
+}
+bool atm(Data d) {
+  const auto p = devices::read_atm(d);
+  const auto name = d.first(std::min<std::size_t>(d.size(), 16));
+  return p && !p->data.empty() && 0x16 + p->data.size() == d.size() && name[0] > 0x20 &&
+         printable(name.first(static_cast<std::size_t>(std::ranges::find(name, std::uint8_t{0}) - name.begin())));
+}
+bool mtx_run(Data d) {
+  try {
+    const auto p = devices::read_mtx_run(d);
+    return !p.data.empty() && d.size() - 4 - p.data.size() < 2048; // some were padded to a disk's block
+  } catch (const std::runtime_error&) {
+    return false;
+  }
+}
+bool ordos(Data d) {
+  try {
+    return devices::read_ordos_program(d).data.size() >= 16 && (starts(d, "Orion-128 file\r\n") || (d[0] > 0x20 && printable(d.first(8))));
+  } catch (const std::runtime_error&) {
+    return false;
+  }
+}
+bool super80(Data d) {
+  try {
+    return !devices::read_super80_quickload(d).memory.empty();
+  } catch (const std::runtime_error&) {
+    return false;
+  }
+}
+bool trs80_cmd(Data d) { return devices::read_trs80_cmd(d).has_value(); }
+// ".0200/A9": an address and a byte, as they are typed to the monitor
+bool osi_text(Data d) {
+  const auto hex = [](std::uint8_t b) { return (b >= '0' && b <= '9') || (b >= 'A' && b <= 'F'); };
+  std::size_t at = 0;
+  while (at < d.size() && at < 256 && (d[at] <= 0x20)) {
+    ++at;
+  }
+  return at + 8 <= d.size() && d[at] == '.' && std::ranges::all_of(d.subspan(at + 1, 4), hex) && d[at + 5] == '/' &&
+         hex(d[at + 6]) && hex(d[at + 7]);
 }
 bool ace_snapshot(Data d) { return d.size() < 0x8000 && devices::is_ace_snapshot(d); }
 
@@ -430,6 +487,26 @@ const auto kFormats = std::to_array<Format>({
     Format{"pp", "PP program (Primo)", Kind::Program, "pp", "primo", nullptr, ""},
     Format{"microtanhex", "HEX program (Microtan 65)", Kind::Program, "hex", "microtan", whole<microtan_text, kContents>,
            "it is addresses and bytes as text"},
+    Format{"xex", "Atari 8-bit program", Kind::Program, "xex com exe obx", "atari800", whole<atari_program, kContents>,
+           "it is an Atari DOS program's segments"},
+    Format{"headersave", "Headersave program (Z 1013)", Kind::Program, "z80 z13 tap", "z1013", whole<devices::is_headersave, kContents>,
+           "it has Headersave's marks"},
+    Format{"super80ql", "QL program (Super-80)", Kind::Program, "ql bin", "super80", whole<super80, kContents>, "its header fits its size"},
+    Format{"trs80cmd", "/CMD program (TRS-80)", Kind::Program, "cmd", "trs80", whole<trs80_cmd, kContents>, "its loader's records add up to its size"},
+    Format{"atm", "ATM program (Atom)", Kind::Program, "atm tap", "atom", whole<atm, kContents>, "its header fits its size"},
+    Format{"mtxrun", "RUN program (Memotech MTX)", Kind::Program, "run", "mtx", whole<mtx_run>, kBySize},
+    Format{"ordos", "ORDOS program (Orion-128)", Kind::Program, "bru ord ori rko", "orion128", whole<ordos>, "its header fits its size"},
+    Format{"amsdos", "AMSDOS file (Amstrad CPC)", Kind::Program, "bas bin", "amstradcpc", probe<devices::amsdos_has_header, kContents>,
+           "its AMSDOS header's checksum is right"},
+    Format{"hunk", "Amiga program", Kind::Program, "exe", "amiga", [](Data d, std::uint64_t) {
+             return starts(d, std::string_view("\0\0\3\xF3", 4)) && d.size() > 24 ? kSignature : kNo; }, kHeader},
+    Format{"stprg", "Atari ST program", Kind::Program, "prg tos ttp app", "atarist", [](Data d, std::uint64_t size) {
+             return d.size() >= 28 && d[0] == 0x60 && d[1] == 0x1A &&
+                            std::uint64_t{28} + be32(d, 2) + be32(d, 6) + be32(d, 14) <= size ? kSignature : kNo; }, kHeader},
+    Format{"osilod", "LOD program (Ohio Scientific)", Kind::Program, "lod", "osi", probe<osi_text, kContents>,
+           "it is what is typed to the monitor"},
+    Format{"prg", "PRG program (Commodore)", Kind::Program, "prg", "c64 c128 vic20 c16 pet cbm2", nullptr, ""},
+    Format{"microbee", "Microbee program", Kind::Program, "bee com mwb", "microbee", nullptr, ""},
     // ---- archives
     Format{"lha", "LHA archive", Kind::Archive, "lha lzh lzs", "", [](Data d, std::uint64_t) {
              return devices::is_lha(d) && d[20] <= 3 ? kSignature : kNo; }, kHeader},

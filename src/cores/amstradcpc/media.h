@@ -4,6 +4,7 @@
 #pragma once
 
 #include "devices/storage/cartridge/cpc/cpc_cartridge.h"
+#include "devices/storage/program/amsdos/amsdos.h"
 
 #include <array>
 #include <cstdint>
@@ -24,8 +25,8 @@ using devices::is_cpr;
 
 // ---- AMSDOS files (a file lifted off a disc, with its 128-byte header) ----
 
-[[nodiscard]] bool amsdos_has_header(std::span<const std::uint8_t> d);
-[[nodiscard]] std::string amsdos_name(std::span<const std::uint8_t> d);  // "NAME.EXT"
+using devices::amsdos_has_header;
+using devices::amsdos_name;
 // The file on a fresh DATA-format disc (an extended .dsk), for AMSDOS to load the ordinary way.
 [[nodiscard]] std::vector<std::uint8_t> amsdos_to_disk(std::span<const std::uint8_t> file);
 

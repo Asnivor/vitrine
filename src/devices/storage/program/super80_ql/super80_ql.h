@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace vitrine::cores::super80 {
+namespace vitrine::devices {
 
 // A Super-80 quickload image (the `.ql` files in TOSEC, and the `.bin` quickloads): a short header, the file's
 // name ended by &1A, four zero bytes, the last address in little-endian and then the memory image from &0000
@@ -22,4 +22,4 @@ struct QuickloadImage {
 // Throws std::runtime_error with a message for the user on a malformed image.
 [[nodiscard]] QuickloadImage read_super80_quickload(std::span<const std::uint8_t> data);
 
-} // namespace vitrine::cores::super80
+} // namespace vitrine::devices

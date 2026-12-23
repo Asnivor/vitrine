@@ -42,6 +42,7 @@ add_executable(vitrine_tests
   unit/media/adfs_tests.cpp
   unit/media/archive_tests.cpp
   unit/media/rom_tests.cpp
+  unit/media/program_tests.cpp
   unit/media/snapshot_tests.cpp
   unit/media/cartridge_tests.cpp
   unit/media/machine_tapes_tests.cpp

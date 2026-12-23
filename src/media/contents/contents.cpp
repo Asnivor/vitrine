@@ -14,7 +14,7 @@ Contents open_contents(const Format& format, std::span<const std::uint8_t> data,
   case Kind::Snapshot:
     return open_snapshot(format, data);
   case Kind::Program:
-    return open_program(format, data);
+    return open_program(format, data, name);
   default:
     return {};
   }
