@@ -103,6 +103,8 @@ add_library(vitrine_devices STATIC
   printer/cbm_serial_printer/cbm_serial_printer.h
   printer/serial_printer/serial_printer.cpp
   printer/serial_printer/serial_printer.h
+  rtc/mm58167/mm58167.cpp
+  rtc/mm58167/mm58167.h
   rtc/msm6242/msm6242.cpp
   rtc/msm6242/msm6242.h
   rtc/mc146818/mc146818.cpp
@@ -137,6 +139,8 @@ add_library(vitrine_devices STATIC
   storage/cartridge/timex_dck/dck.h
   storage/program/amsdos/amsdos.cpp
   storage/program/amsdos/amsdos.h
+  storage/program/apple1/apple1_program.cpp
+  storage/program/apple1/apple1_program.h
   storage/program/atari_dos/atari_program.cpp
   storage/program/atari_dos/atari_program.h
   storage/program/atom_atm/atm.h
