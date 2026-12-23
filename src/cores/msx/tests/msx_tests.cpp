@@ -1043,6 +1043,43 @@ TEST_CASE("MSX turbo R BASIC, processors and sound (local)", "[msx][turbor][loca
   }
 }
 
+// &FC9E: the BIOS's clock, which its interrupt counts. It stands still while PAUSE is down.
+TEST_CASE("MSX turbo R: PAUSE, and 1 held for the Z80 (local)", "[msx][turbor][local]") {
+  for (const bool z80 : {false, true}) {
+    DYNAMIC_SECTION((z80 ? "Z80" : "R800")) {
+      auto s = boot("FSA1ST");
+      auto input = s->make_input();
+      if (z80) {
+        input.set_pressed(s->controller().find_button("Key 1").value(), true);
+      }
+      for (int frame = 0; frame < 700; ++frame) {
+        s->run_frame(input);
+      }
+      run(*s, 10);
+      press(*s, {"Key Return"});
+      // register 6 of the S1990: bit 5 set while the Z80 runs
+      type_jis(*s, "CLS\nOUT 228,6\nPRINT (INP(229)AND 32)*3\n");
+      run(*s, 15);
+      INFO(screen_text(*s));
+      CHECK((screen_text(*s).find(" 96 ") != std::string::npos) == z80);
+
+      auto* bus = domain(*s, "System Bus");
+      const auto passed = [&] {
+        const int before = bus->peek(0xFC9E);
+        run(*s, 60);
+        return (bus->peek(0xFC9E) - before) & 0xFF;
+      };
+      CHECK(passed() == 60);
+      press(*s, {"Key Pause"});
+      run(*s, 5);
+      CHECK(passed() == 0);
+      press(*s, {"Key Pause"});
+      run(*s, 5);
+      CHECK(passed() == 60);
+    }
+  }
+}
+
 // The turbo R's own drive: MSX-DOS 1 from a disk without MSX-DOS 2, which it runs on the Z80.
 TEST_CASE("MSX turbo R boots MSX-DOS 1 (local)", "[msx][turbor][local][disk]") {
   const auto disk = read_tosec(kMsx2Applications / "Driver Loader v1.00 (1994)(Erix Maas).zip");

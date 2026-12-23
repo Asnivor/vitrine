@@ -414,3 +414,26 @@ the processor in `src/devices/cpu/r800`, the FM chip in `src/devices/sound/ym241
 
 Sources: the MSX Assembly Page's R800 manual, instruction timings and port list, the machines' BIOS, and MAME's
 `msx_s1990.cpp`, `panasonic08r.cpp`, `disk.cpp` and `music.cpp` (BSD-3-Clause) for the registers.
+
+### Software run on the turbo R
+
+From the local set of turbo R disks. "Runs" means that its title, menu or game was seen in a picture, not that it was
+played through.
+
+- **Runs:** 6th Sense, Babylon, DD Rehearsal, Destiny 2, Dewoman and Dewoman 2, Die Frage 2, Dream Fighters, Eternal
+  Striker, F-Nano 2, Fantastic Attraction, Flying Windows, Fray, Gun Shot vs Festa Again, Hoippuru, Illusion City,
+  Lost Word, Mechanical Brain, Mejuusa, Mistral Blue, Moon Light Saga, Multiplex, μ.Note, μSIOS, QVGDM, R2 Chaser's, Ranma,
+  Saishu Boueisen, Seed of Dragon, Snooky, Space Panic, Speedline, Stage 11, Strange Theatre 2, Superiority Fighters,
+  Sweet, Turbo Blaster, Turbo Booster, Welkis, Zekkotby, Zone Terra.
+- **Built-in programs** (the setting "Built-in programs"): the FS-A1ST's menu and the FS-A1GT's desktop.
+- **Cartridges:** A1 Spirit reaches its title.
+- **Slow to start:** Mechanical Brain, R2 Chaser's and Speedline take a minute or more to load.
+- **Phi and S.T.G. Special** are for MSX-DOS 2 and stop at a prompt: type the program's name.
+
+Not running:
+- **Gekikara** says that the memory mapper's BIOS isn't there. Its boot sector is an MSX-DOS 1 one, and that kernel leaves
+  the extended BIOS to the kanji ROM alone. Not settled.
+- **Shoulder Blade, Earth Attack and ParaDream** stop in BASIC 1.0. ParaDream's program calls `_RAMDISK`, which only Disk
+  BASIC 2 has, but the disk's boot sector makes the machine start Disk BASIC 1. The first two are marked as bad dumps.
+
+Open: the FS-A1GT's MIDI has been tested with the interface's registers only, not with a program.

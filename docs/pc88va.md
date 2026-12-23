@@ -97,3 +97,31 @@ without a limit, for two bytes: the drives' density bits, laid out as in port 1B
 (E000:60CD in the VA2's ROM). When it gives the drives back it sends 26h and the same two bytes (E000:708F). `Disks`
 adds both to its copy of the MA's ROM, in the free space at 1FC0. It answers 25h with two zeros, after which the main ROM
 starts the motors and sets the density itself. What the real unit answers is not known.
+
+## 9. What was run, and what is open
+
+Seen in pictures on the PC-88VA2:
+
+| Software | Seen |
+|---|---|
+| PC-Engine (NEC's disk system) 1.1 | Its prompt; `DIR`, `COPY` to the same disk, and `BASIC`, which starts N88-Japanese BASIC 3.1 |
+| NEC's two demonstrations | Running, with a 65,536-colour photograph scrolling |
+| UPO | In play |
+| R-Type | Its opening, from both of its disks |
+| Shanghai, Tetris, Balloon Breaker, Boomer, Olteus, Hare Hare, Hati in the Sky | Title or opening |
+| Abunai Tengu Densetsu, D.P.S, Cresmoon | Title, title, and its maker's screen. They are for the X68000 as well, whose disk is A: the disk marked B goes in this machine's drive 1, and A in drive 2 |
+| Fray, Illusion City, Xak II, Animeframe | Start or setup menus, the last its editor |
+
+**To load.** A disk goes in drive 1 before the machine is switched on, and starts by itself. A disk without a system on it
+needs a PC-Engine disk to start from, then `BASIC NAME.BAS` or the program's name.
+
+Not running:
+- **Sorcerian** and **Famista** stay black. Sorcerian drives the disk controller without DMA.
+- **Rance 2** stays at a cursor: all six disks of the local copy have the X68000's boot sector ("Hudson soft 2.00", in
+  68000 code).
+
+Open:
+- The V1 and V2 modes, which run the PC-8801's programs: the processor's Z80 mode isn't there.
+- `vasubsys.rom` (section 8), and what the disk unit answers to commands 25h and 26h.
+- The guesses in sections 3 and 7.
+- The PC-88VA itself has started a made-up boot disk only; the software above was run on the VA2.
