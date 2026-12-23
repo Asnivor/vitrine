@@ -42,6 +42,12 @@ std::vector<Part> system_roms(Model model, const emu::SettingsValues& settings) 
     return {{0xF8000, "ibmpc.1000sx-bios"}};
   case Model::kTandy1000Hx:
     return {{0xE0000, "ibmpc.1000hx-bios"}};
+  case Model::kTandy1000Tx:
+    return {{0xF8000, "ibmpc.1000tx-bios"}};
+  case Model::kTandy1000Tl:
+    return {{0, "ibmpc.1000tl-rom-even", "ibmpc.1000tl-rom-odd"}};
+  case Model::kTandy1000Sl2:
+    return {{0, "ibmpc.1000sl2-rom-even", "ibmpc.1000sl2-rom-odd"}};
   case Model::kAt5170:
     if (settings.get_string("bios_5170") == "1984") {
       return {{0xF0000, "ibmpc.5170-bios-1984-even", "ibmpc.5170-bios-1984-odd"}};
@@ -88,20 +94,23 @@ std::vector<Part> system_roms(Model model, const emu::SettingsValues& settings) 
 } // namespace
 
 Model model_from(std::string_view name) {
-  return name == "5160"     ? Model::kXt5160
-         : name == "pcjr"   ? Model::kPcjr
-         : name == "1000sx" ? Model::kTandy1000Sx
-         : name == "1000hx" ? Model::kTandy1000Hx
-         : name == "pc1512" ? Model::kPc1512
-         : name == "5170"   ? Model::kAt5170
-         : name == "at286"  ? Model::kAt286
-         : name == "at386"  ? Model::kAt386
-         : name == "at486"  ? Model::kAt486
-                            : Model::kPc5150;
+  return name == "5160"      ? Model::kXt5160
+         : name == "pcjr"    ? Model::kPcjr
+         : name == "1000sx"  ? Model::kTandy1000Sx
+         : name == "1000hx"  ? Model::kTandy1000Hx
+         : name == "1000tx"  ? Model::kTandy1000Tx
+         : name == "1000tl"  ? Model::kTandy1000Tl
+         : name == "1000sl2" ? Model::kTandy1000Sl2
+         : name == "pc1512"  ? Model::kPc1512
+         : name == "5170"    ? Model::kAt5170
+         : name == "at286"   ? Model::kAt286
+         : name == "at386"   ? Model::kAt386
+         : name == "at486"   ? Model::kAt486
+                             : Model::kPc5150;
 }
 
 std::span<const emu::FirmwareRequirement> firmware_files() {
-  // The hashes are MAME's (src/mame/pc/ibmpc.cpp and ibmpcjr.cpp, src/mame/tandy/tandy1t.cpp and src/devices/bus/isa).
+  // The hashes are MAME's (src/mame/pc/ibmpc.cpp and ibmpcjr.cpp, src/mame/pc/tandy1t.cpp and src/devices/bus/isa).
   static const std::vector<emu::FirmwareRequirement> kFiles{
       {"ibmpc.characters",
        "display adapters' character generator (5788005)",
@@ -187,6 +196,26 @@ std::span<const emu::FirmwareRequirement> firmware_files() {
        "Tandy 1000 HX BIOS 02.00.00, with MS-DOS",
        false,
        {{"976af8c04c3f6fde14d7047f6521d302bdc2d017", 131072, "v020000.u12"}}},
+      {"ibmpc.1000tx-bios",
+       "Tandy 1000 TX BIOS 01.03.00",
+       false,
+       {{"0b07e87f6843393f7d4ca4634b832b0c0bec304e", 32768, "t1000tx.bin"}}},
+      {"ibmpc.1000tl-rom-even",
+       "Tandy 1000 TL ROM 01.04.02 with MS-DOS and DeskMate, even addresses (8079037)",
+       false,
+       {{"91422085ef541fefede8fcc9a454d0538298d087", 262144, "8079037.u55"}}},
+      {"ibmpc.1000tl-rom-odd",
+       "Tandy 1000 TL ROM 01.04.02 with MS-DOS and DeskMate, odd addresses (8079038)",
+       false,
+       {{"9416e85cfcf04b18afc2efb8021a1ed79357ad33", 262144, "8079038.u57"}}},
+      {"ibmpc.1000sl2-rom-even",
+       "Tandy 1000 SL/2 ROM 01.04.04 with MS-DOS and DeskMate, even addresses (8079047)",
+       false,
+       {{"7deb71f14c2c418400b639d60066ab61b7e9df32", 262144, "8079047.hu1"}}},
+      {"ibmpc.1000sl2-rom-odd",
+       "Tandy 1000 SL/2 ROM 01.04.04 with MS-DOS and DeskMate, odd addresses (8079048)",
+       false,
+       {{"10f1a7204f69b82a18bc94a3010c9660aec0c802", 262144, "8079048.hu2"}}},
       {"ibmpc.tandy-characters",
        "Tandy 1000 character generator (8079027)",
        false,
@@ -274,6 +303,19 @@ RomSet load_roms(Model model, const emu::CoreCreateParams& params) {
       bytes = std::move(both);
     }
     roms.images.push_back({part.address, std::move(bytes)});
+  }
+  if (is_later_tandy(model)) {
+    // Its last 64 KB, the BIOS, are always at the top of the memory.
+    constexpr std::size_t kFixedBytes = 0x10000;
+    constexpr std::size_t kHalf = 0x40000;
+    roms.paged = std::move(roms.images.front().bytes);
+    if (roms.paged.size() != 2 * kHalf) {
+      throw std::runtime_error("The Tandy's ROMs should have 256 KB each.");
+    }
+    if (model == Model::kTandy1000Sl2) {
+      std::rotate(roms.paged.begin(), roms.paged.begin() + kHalf, roms.paged.end()); // its address line is inverted
+    }
+    roms.images.front() = {0xF0000, {roms.paged.end() - kFixedBytes, roms.paged.end()}};
   }
   if (is_amstrad(model)) {
     // Four sets of characters, which the links for the language choose from; English is the last.

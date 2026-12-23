@@ -11,6 +11,8 @@ add_library(vitrine_devices STATIC
   cpu/mcs48/mcs48_disasm.cpp
   storage/optical/cd_image/cd_bundle.cpp
   storage/optical/cd_image/cd_bundle.h
+  sound/pssj/pssj_dac.cpp
+  sound/pssj/pssj_dac.h
   sound/sound_blaster/sound_blaster.cpp
   storage/optical/atapi_drive/atapi_drive.cpp
   storage/optical/cd_image/cd_image.cpp

@@ -19,7 +19,8 @@ namespace vitrine::cores::ibmpc {
 // A keyboard with its own 8048, at the level of its serial line: a scan code for each press and, with the top bit set,
 // each release, eight data bits after a start bit. A PC or XT holds the clock line low to reset it, and the data line
 // low for as long as it hasn't taken the last code. The PCjr's sends its codes by another line (JrKeyboardLine), which
-// tells this class when it can take the next.
+// tells this class when it can take the next. The enhanced keyboard's later keys send E0h first, and Print Screen and
+// Pause more than that.
 class Keyboard final : public emu::OnScreenKeyboard {
 public:
   // The Amstrads' joystick and mouse buttons are keys of the keyboard's.
@@ -46,10 +47,12 @@ private:
   static constexpr int kQueueSize = 16;
 
   void push(std::uint8_t code);
+  void send(std::size_t place, bool down);
   void schedule(std::int64_t time);
 
   KeyboardKind kind_;
-  std::array<std::size_t, 128> buttons_{}; // by scan code, one more than the control's number
+  // One more than each control's number, by scan code; the enhanced keyboard's later keys have places of their own.
+  std::array<std::size_t, 128> buttons_{};
   std::array<bool, 128> down_{};
   std::array<std::uint8_t, kQueueSize> queue_{};
   int queue_head_ = 0;

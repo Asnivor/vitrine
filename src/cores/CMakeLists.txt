@@ -960,6 +960,8 @@ add_library(vitrine_ibmpc STATIC
   ibmpc/serial_port.cpp
   ibmpc/sound_cards.cpp
   ibmpc/serial_port.h
+  ibmpc/tandy286_board.cpp
+  ibmpc/tandy286_board.h
   ibmpc/time.h)
 target_link_libraries(vitrine_ibmpc PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_ibmpc)

@@ -17,6 +17,7 @@ inline constexpr std::int64_t kTimerTicks = 12 * kDotTicks;      // 1.193182 MHz
 inline constexpr std::int64_t kTimerOutputDelay = 6 * kDotTicks; // the 8253's data sheet: 400 ns at most
 inline constexpr std::int64_t kMonochromeDotTicks = 1550;        // 16.257 MHz, to 0.01%
 inline constexpr std::int64_t kProcessor8 = 3150;                // 8 MHz
+inline constexpr std::int64_t kProcessor4 = 2 * kProcessor8;     // and half that
 inline constexpr std::int64_t kMicrosecond = kTicksPerSecond / 1'000'000;
 inline constexpr std::int64_t kNever = INT64_MAX;
 

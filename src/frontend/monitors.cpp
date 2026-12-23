@@ -91,7 +91,7 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   }
   if (core == "ibmpc") {
     const auto& model = sync.get_string("model");
-    if (model == "pcjr" || model == "1000sx" || model == "1000hx") {
+    if (model == "pcjr" || model.starts_with("1000")) {
       // IBM's 4863 and Tandy's CM-5 were 5153s in other cases.
       return find_bezel(sync.get_string("video_jr") == "cga" ? "ibm5153" : "c1702");
     }

@@ -17,6 +17,7 @@ blip_buf: a flat response to about 17 kHz, without blip_buf's built-in treble ro
 | `saa1099/` | `Saa1099`: the Philips SAA 1099 (the SAM Coupé) | see its README |
 | `es5503/` | `Es5503`: the Ensoniq 5503 DOC (the Apple IIGS) | MAME `es5503.cpp` (BSD-3); see its README |
 | `sn76489/` | `Sn76489`: the TI SN76489AN (the BBC Micro) | see its README |
+| `pssj/` | `PssjDac`: the converter of Tandy's PSSJ (the Tandy 1000 TL and SL) | Vitrine's own, from Tandy's manual; see its README |
 | `sp0256/` | `Sp0256`: the SP0256-AL2 speech chip | see its README |
 | `sn76477/` | `Sn76477`: the TI SN76477 complex sound generator (the Micronique Hector) | MAME `sn76477.cpp` (BSD-3); see its README |
 | `htmusic/` | `HtMusic`: Hybrid's Music 500/5000 synthesiser DSP (the BBC Micro) | MAME `m5000.cpp` (BSD-3); see its README |

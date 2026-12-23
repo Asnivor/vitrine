@@ -19,6 +19,9 @@ enum class Model : std::uint8_t {
   kPcjr,
   kTandy1000Sx,
   kTandy1000Hx,
+  kTandy1000Tx,
+  kTandy1000Tl,
+  kTandy1000Sl2,
   kPc1512,
   kAt5170,
   kAt286,
@@ -28,7 +31,15 @@ enum class Model : std::uint8_t {
 
 [[nodiscard]] Model model_from(std::string_view name);
 [[nodiscard]] constexpr bool is_tandy(Model model) {
-  return model == Model::kTandy1000Sx || model == Model::kTandy1000Hx;
+  return model >= Model::kTandy1000Sx && model <= Model::kTandy1000Sl2;
+}
+// The two built on an 80286, in what is otherwise a Tandy 1000 and not an AT.
+[[nodiscard]] constexpr bool is_tandy_286(Model model) {
+  return model == Model::kTandy1000Tx || model == Model::kTandy1000Tl;
+}
+// Those with a ROM in pages, a converter for sound and 640 dots of sixteen colours.
+[[nodiscard]] constexpr bool is_later_tandy(Model model) {
+  return model == Model::kTandy1000Tl || model == Model::kTandy1000Sl2;
 }
 
 [[nodiscard]] constexpr bool is_amstrad(Model model) { return model == Model::kPc1512; }
@@ -49,6 +60,7 @@ struct RomImage {
 
 struct RomSet {
   std::vector<RomImage> images;
+  std::vector<std::uint8_t> paged;      // a ROM that the machine has a page of at a time
   std::vector<std::uint8_t> characters; // the character generator of the display adapter or the board
 };
 
