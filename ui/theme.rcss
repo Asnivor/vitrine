@@ -2686,6 +2686,7 @@ body .dropdown-sheet {
 .osk.aquarius .osk-key {
   height: 44dp; border-radius: 4dp; color: #141a24;
   background-color: #6f9fd0; border: 1dp #93bde8; border-bottom-color: #3f6288; border-right-color: #54779c;
+}
 .osk.aquarius .osk-key:hover { background-color: #82b1e0; }
 .osk.aquarius .osk-key.modifier { background-color: #4d6f96; border-color: #6f92b8; }
 .osk.aquarius .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
@@ -2700,6 +2701,7 @@ body .dropdown-sheet {
 .osk.cgenie .osk-key {
   height: 42dp; border-radius: 4dp; color: #2a2624;
   background-color: #ece6d6; border: 1dp #f6f2e8; border-bottom-color: #a49c8a; border-right-color: #c2baa8;
+}
 .osk.cgenie .osk-key:hover { background-color: #f6f1e4; }
 .osk.cgenie .osk-key.modifier { background-color: #dcd4c0; border-color: #ece6d6; border-bottom-color: #958d7a; }
 .osk.cgenie .osk-key.modifier:hover { background-color: #e8e1cf; }
@@ -2749,6 +2751,7 @@ body .dropdown-sheet {
 .osk.galaksija .osk-key {
   height: 42dp; border-radius: 3dp; color: #f2f2ee;
   background-color: #34363b; border: 1dp #4b4e55; border-bottom-color: #17181a; border-right-color: #26282c;
+}
 .osk.galaksija .osk-key:hover { background-color: #44474e; }
 .osk.galaksija .osk-key.modifier { background-color: #25272b; border-color: #3a3d43; }
 .osk.galaksija .osk-key.modifier:hover { background-color: #33363c; }
@@ -2763,6 +2766,7 @@ body .dropdown-sheet {
 .osk.super80 .osk-key {
   height: 44dp; border-radius: 4dp; color: #202226;
   background-color: #d6d3c8; border: 1dp #e8e5da; border-bottom-color: #969286; border-right-color: #b1ad9f;
+}
 .osk.super80 .osk-key:hover { background-color: #e6e3d8; }
 .osk.super80 .osk-key.modifier { background-color: #8f8b81; border-color: #a6a297; border-bottom-color: #5f5c55; color: #f4f2ec; }
 .osk.super80 .osk-key.modifier:hover { background-color: #9d998e; }
@@ -2809,6 +2813,7 @@ body .dropdown-sheet {
 .osk.radio86rk .osk-key {
   height: 42dp; border-radius: 3dp; color: #1d1d1b;
   background-color: #d7d2c4; border: 1dp #efeade; border-bottom-color: #8d897d; border-right-color: #b2ad9f;
+}
 .osk.radio86rk .osk-key:hover { background-color: #e6e1d3; }
 .osk.radio86rk .osk-key.modifier { background-color: #9a968a; color: #161614; }
 .osk.radio86rk .osk-key.accent { background-color: #8c8d88; color: #f5f5f0; }
@@ -3291,6 +3296,7 @@ body .dropdown-sheet {
 .osk.pv2000 .osk-key {
   height: 44dp; border-radius: 4dp; color: #f4f2ec;
   background-color: #35363a; border: 1dp #55575d; border-bottom-color: #141416; border-right-color: #222327;
+}
 .osk.pv2000 .osk-key:hover { background-color: #44464b; }
 .osk.pv2000 .osk-key.modifier { background-color: #a94a2c; border-color: #c05a3a; border-bottom-color: #6f2d1a; }
 .osk.pv2000 .osk-key.modifier:hover { background-color: #bb5736; }
