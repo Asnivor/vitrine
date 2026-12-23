@@ -1154,6 +1154,33 @@ file can also be chosen by hand for any id.
 | `archimedes.a3010.4` | aa3010_0296,061-02.ic17 | optional | no | `aa3010_0296,061-02.ic17`, 1048576, `b2f1911e53d7377f2e69e1a870139745d3df494b`, ideal |
 | `archimedes.a3010.5` | aa3010_0296,062-02.ic18 | optional | no | `aa3010_0296,062-02.ic18`, 1048576, `b309e1dd85670a06d77ec504dbbec6c42336329f`, ideal |
 
+## Risc PC and A7000 (`riscpc`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `riscpc.350.0` | 0277,521-01.bin | **required** | no | `0277,521-01.bin`, 1048576, `d419cae91ad4e040861cf749f60d6f747eabe9ff`, ideal<br>`0277,521-01.bin`, 1048576, `1b31d7a6e924bef0e0056c3a00a3fed95e55b175`, ideal (the ROM cut in halves) |
+| `riscpc.350.1` | 0277,522-01.bin | **required** | no | `0277,522-01.bin`, 1048576, `0d204cbe433ab2a7a0962288f34c4f6829ad1dd5`, ideal<br>`0277,522-01.bin`, 1048576, `f8c6e2a1deb4fda48aac2e9fa21b9e01955331cf`, ideal (the ROM cut in halves) |
+| `riscpc.360.0` | 1203,101-01.bin | optional | no | `1203,101-01.bin`, 2097152, `7217f942cdac55033b9a8eec4a89faa2dd63cd68`, ideal |
+| `riscpc.360.1` | 1203,102-01.bin | optional | no | `1203,102-01.bin`, 2097152, `428403ed31682041f1e3d114ea02a688d24b7d94`, ideal |
+| `riscpc.370.0` | 1203,191-01.bin | optional | no | `1203,191-01.bin`, 2097152, `9abc9ddb183a7747d5c6da528538626885987998`, ideal |
+| `riscpc.370.1` | 1203,192-01.bin | optional | no | `1203,192-01.bin`, 2097152, `9a86597c54466eb3b76188274f577a5e6f56c155`, ideal |
+| `riscpc.371.0` | 1203,261-01.bin | optional | no | `1203,261-01.bin`, 2097152, `ffccb52fa8e165d3f64545caae1c349c604386e9`, ideal |
+| `riscpc.371.1` | 1203,262-01.bin | optional | no | `1203,262-01.bin`, 2097152, `c340f29aeda3557ebd34419fcb28559fc9b620f8`, ideal |
+| `riscpc.402.0` | riscos402_1.bin | optional | no | `riscos402_1.bin`, 2097152, `d290e29a4de7be9eb36cbafbb2dc99b1c4ce7f72`, ideal |
+| `riscpc.402.1` | riscos402_2.bin | optional | no | `riscos402_2.bin`, 2097152, `67f999c1ccf5419e0a142b7e07f809e13dfed425`, ideal |
+| `riscpc.439.0` | riscos439_1.bin | optional | no | `riscos439_1.bin`, 2097152, `a81fb7f1a8117f85e82764675445092d769aa9af`, ideal |
+| `riscpc.439.1` | riscos439_2.bin | optional | no | `riscos439_2.bin`, 2097152, `b73b73c87824045130840a19ce16fa12e388c039`, ideal |
+
+## Acorn System 1 to 5 (`acornsys`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `acornsys.dos` | Acorn DOS (Systems 3 and 4) | **required** | no | `tosdos-s3.ic7`, 4096, `4cb322dadcfba9c452797d6cc2096f0c92e8792c`, ideal |
+| `acornsys.monitor` | System 1 monitor | optional | no | `acrnsys1.bin`, 512, `b987354c55beb5e2ced761970c3339b895a8c09d`, ideal |
+| `acornsys.cos` | Acorn COS (System 2) | optional | no | `cos.ic7`, 2048, `c587da5dcc6878dcd0bc823c508472d38296003e`, ideal<br>`syscos40.ic7` (COS 4.0), 2048, `c8c1fbfb8d2e8aa0fdf8e3dc80993ad404cc943d`, acceptable |
+| `acornsys.dos5` | Acorn DOS (System 5) | optional | no | `sys5f_iss1.ic11`, 8192, `e588298239b5360b5d1e15d5cd9f7fe2b1693e5d`, ideal |
+| `acornsys.characters` | 80-column character generator (System 5) | optional: a drawn one stands in | no | `80chvdu.ic13`, 2048, `04c326a745ba6a78185ebc2adeecb53a166a6ab3`, ideal |
+
 ## Atari ST (`atarist`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
