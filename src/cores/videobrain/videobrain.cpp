@@ -136,7 +136,7 @@ public:
     begin_frame(input);
     controls_.sample(input);
 
-    // Master Control, and the lever that ejects a cartridge, reset the CPU and the video chip for the length of a field.
+    // Master Control, and the lever that ejects a cartridge, reset the CPU and the video chip for a field's length.
     const bool pressed = controls_.master_control() || reset_held_ || ejected_;
     const bool resets = pressed && !master_held_;
     master_held_ = pressed;

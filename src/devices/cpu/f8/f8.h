@@ -185,8 +185,8 @@ private:
   }
 
   // ---- the scratchpad ----
-  // The register an instruction's low four bits name: 0 to 11, or the one ISAR points to. ISAR's low digit then moves on
-  // or back by one, within its eight.
+  // The register an instruction's low four bits name: 0 to 11, or the one ISAR points to. ISAR's low digit then moves
+  // on or back by one, within its eight.
   std::size_t pick(int field) {
     if (field < 12) {
       return static_cast<std::size_t>(field);
