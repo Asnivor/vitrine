@@ -16,7 +16,7 @@ tape panel.
 
 | | Telmac 1800 | Telmac 2000 | Oscom Nano |
 |---|---|---|---|
-| Video | CDP1861 | CDP1864 | CDP1864, without colour |
+| Video | CDP1861 | CDP1864 | CDP1864, no colour memory |
 | Memory | 2K or 4K | 4K, 16K or 32K, and 512 bytes of colour | 4K |
 | Keys | 64 | 64 | 16, MONITOR and RUN |
 
