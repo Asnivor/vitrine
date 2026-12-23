@@ -45,6 +45,7 @@ add_executable(vitrine_tests
   unit/media/small_tape_tests.cpp
   unit/media/music_tests.cpp
   unit/media/odd_disk_tests.cpp
+  unit/media/slot_tests.cpp
   unit/media/program_tests.cpp
   unit/media/snapshot_tests.cpp
   unit/media/cartridge_tests.cpp
