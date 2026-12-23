@@ -14,7 +14,7 @@ core puts it into memory, and the media library shows it (`src/media/contents/pr
 | `mtx_run/` | the Memotech MTX's `.run` | Vitrine's own; was in the core |
 | `ordos/` | the Orion-128's `.bru`, `.ord`, `.ori` | Vitrine's own; was in the core |
 | `super80_ql/` | the Super-80's `.ql` | Vitrine's own; was `src/cores/super80/quickload.cpp` |
-| `trs80_cmd/` | the TRS-80's `.cmd` | MAME's `trs80_quik.cpp` (BSD-3-Clause) and the Model 4 technical reference; was in the core |
+| `trs80_cmd/` | the TRS-80's `.cmd` | MAME's `trs80_quik.cpp` (BSD-3-Clause) and the Model 4 technical reference, with the shortest lengths as the real files have them; was in the core |
 | `vz/` | the VTech Laser's and VZ's `.vz` | MAME `vtech1.cpp` (GPL-2.0-or-later); was in the core |
 
-The tests are the cores' own, `tests/unit/media/snapshot_tests.cpp` (`vz`) and `tests/unit/media/program_tests.cpp`.
+The tests are the cores' own, `trs80_cmd/tests`, `tests/unit/media/snapshot_tests.cpp` (`vz`) and `tests/unit/media/program_tests.cpp`.

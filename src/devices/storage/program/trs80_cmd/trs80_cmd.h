@@ -12,9 +12,9 @@
 
 namespace vitrine::devices {
 
-// A TRS-80 /CMD file's loader records: 01 loads a block (its length includes the address; a length of two is a full 256
-// bytes), 02 sets the transfer address, and every other code is a comment the loader skips (the Model 4 technical
-// reference, "File Loader"); 05 is the program's name.
+// A TRS-80 /CMD file's loader records: 01 loads a block (its length includes the address, and 0, 1 and 2 stand for 256, 257
+// and 258), 02 sets the transfer address (a few real files give it a length of 0), and every other code is a comment the
+// loader skips (the Model 4 technical reference, "File Loader"); 05 is the program's name.
 struct Trs80Cmd {
   struct Block {
     std::uint16_t address = 0;
