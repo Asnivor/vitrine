@@ -83,6 +83,42 @@ void Video::render(const std::uint8_t* video_ram, bool wide, bool seven_bit, std
   }
 }
 
+// From MAME's trs80_v.cpp, screen_update_sys80 and screen_update_ht1080z.
+void Video::render_genie(const std::uint8_t* video_ram, const GenieView& view, std::uint32_t* out) const {
+  constexpr std::size_t kTallCharacterRom = 0x800;
+  const bool tall = chargen_.size() == kTallCharacterRom;
+  const int columns = view.cut ? 32 : 64;
+  const int first_column = view.cut && view.right_half ? 32 : 0;
+  for (int row = 0; row < 16; ++row) {
+    for (int line = 0; line < 12; ++line) {
+      const int band = (line & 0x0C) >> 1;
+      for (int column = 0; column < columns; ++column) {
+        std::uint8_t code = video_ram[row * 64 + first_column + column];
+        std::uint8_t dots = 0;  // six, from bit 5 down
+        if ((code & 0x80) != 0) {
+          dots = static_cast<std::uint8_t>(((code >> band) & 1) * 0x38 | ((code >> (band + 1)) & 1) * 0x07);
+        } else {
+          if (view.capitals_only) {
+            code = static_cast<std::uint8_t>(code & 0x3F);
+          }
+          if (code < 0x20) {
+            code = static_cast<std::uint8_t>(code + 0x40);
+          }
+          const int glyph_line = !tall && has_descender(code) ? line - 2 : line;
+          if (tall) {
+            dots = static_cast<std::uint8_t>(chargen_[static_cast<std::size_t>(code * 16 + line)] >> 2);
+          } else if (glyph_line >= 0 && glyph_line < 8) {
+            dots = chargen_[static_cast<std::size_t>(code * 8 + glyph_line)];
+          }
+        }
+        for (int bit = 5; bit >= 0; --bit) {
+          *out++ = (dots & (1 << bit)) != 0 ? kWhite : 0;
+        }
+      }
+    }
+  }
+}
+
 // From MAME's trs80m3_v.cpp, screen_update_trs80m3.
 void Video::render_model4(const std::uint8_t* video_ram, const Mode& mode, std::uint32_t* out) const {
   constexpr int kVideoRamMask = 0x7FF;

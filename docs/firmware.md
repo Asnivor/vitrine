@@ -463,6 +463,12 @@ file can also be chosen by hand for any id.
 | `trs80.m4` | TRS-80 Model 4 BASIC ROMs (14K, U68, U69 and U70) | optional | no | `trs80m4.rom`, 14336, `752555fdd0ff23abc9f35c6e03d9d9b4c0e9677b`, acceptable |
 | `trs80.m4pboot` | TRS-80 Model 4P boot ROM (4K, U69) | optional | no | `trs80m4p_8075332.u69`, 4096, `6393396eaa10a84b9e9f0cf5930aba73defc5c52`, ideal |
 | `trs80.m4pchargen` | TRS-80 Model 4P character generator (2K, U103) | optional | no | `trs80m4p_8049007.u103`, 2048, `c9426ab2b2aa5380dc97a7b9c048ccd1bbde92ca`, ideal |
+| `trs80.genie_a` | Video Genie BASIC ROM A (4K, Z10) | optional | no | `eg3003 3001.z10`, 4096, `d8c052be5a2d0ec74433043684791d0554bf203b`, ideal |
+| `trs80.genie_b` | Video Genie BASIC ROM B (4K, Z11) | optional | no | `eg3003 3002.z11`, 4096, `a3ca32757f269e09316e1e91ba1502774e2f5155`, ideal |
+| `trs80.genie_ext` | Genie I and II extension ROM (2K, Z13) | optional | no | `sys80.z13`, 2048, `dad21ec60973eb66e499fe0ecbd469118826a715`, ideal<br>`tcs-ext.z13 (TCS, Germany)`, 2048, `be0c2a5fb9cb01173c4da6dc8c71ca5975f441bb`, acceptable |
+| `trs80.ht1080z_chargen` | HT-1080Z Series I character generator (2K, Z25) | optional | no | `ht1080z.z25`, 2048, `a15f30a543e53d3e30927a2e5b766fcf80f0ae31`, ideal |
+| `trs80.ht1080z2_ext` | HT-1080Z Series II extension ROM (2K, Z13) | optional | no | `ht1080z2.z13`, 2048, `b08746b187946e78c4971295c0aefc4e3de97115`, ideal |
+| `trs80.ht1080z2_chargen` | HT-1080Z Series II character generator (2K, Z25) | optional | no | `ht1080z2.z25`, 2048, `1ba949f8596f1976546f99a3fdcd3beb7aded2c5`, ideal |
 
 ## Colour Genie EG2000 (`cgenie`)
 
