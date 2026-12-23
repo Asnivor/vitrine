@@ -6,7 +6,7 @@
 
 #include "cores/primo/colour_adapter.h"
 #include "cores/primo/joystick.h"
-#include "cores/primo/program_files.h"
+#include "devices/storage/snapshot/primo/primo_program.h"
 #include "cores/primo/tape_files.h"
 #include "cores/shared/tests/test_machine.h"
 #include "devices/storage/tape/formats/tape_formats.h"
@@ -143,13 +143,13 @@ TEST_CASE("Primo tape files become the ROM's records and signal", "[primo]") {
 }
 
 TEST_CASE("Primo program files are read", "[primo]") {
-  const auto program = cores::primo::read_program(std::vector<std::uint8_t>{0x00, 0x50, 0x02, 0x50, 1, 2, 3});
+  const auto program = devices::read_primo_program(std::vector<std::uint8_t>{0x00, 0x50, 0x02, 0x50, 1, 2, 3});
   CHECK(program.load == 0x5000);
   CHECK(program.start == 0x5002);
   CHECK(program.data == std::vector<std::uint8_t>{1, 2, 3});
   CHECK_FALSE(program.snapshot.has_value());
-  CHECK_THROWS(cores::primo::read_program(std::vector<std::uint8_t>{0x00, 0x00, 0x00, 0x00, 1}));
-  CHECK_THROWS(cores::primo::read_program(std::vector<std::uint8_t>{'P', 'S', '0', '1', 1, 2}));
+  CHECK_THROWS(devices::read_primo_program(std::vector<std::uint8_t>{0x00, 0x00, 0x00, 0x00, 1}));
+  CHECK_THROWS(devices::read_primo_program(std::vector<std::uint8_t>{'P', 'S', '0', '1', 1, 2}));
 }
 
 TEST_CASE("Primo colour adapter reads its rows", "[primo]") {

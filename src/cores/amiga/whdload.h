@@ -7,6 +7,7 @@
 
 #pragma once
 
+#include "devices/storage/archive/lha/lha.h"
 #include "emu/services.h"
 
 #include <cstdint>
@@ -18,16 +19,12 @@
 
 namespace vitrine::cores::amiga {
 
-// A file from a pack: its path inside it ('/' between folders) and its bytes.
-struct PackEntry {
-  std::string path;
-  std::vector<std::uint8_t> data;
-  bool directory = false; // a folder (kept even when empty: a game may save into it)
-};
+// A file from a pack.
+using PackEntry = devices::LhaEntry;
 
 // An LHA archive (the method at bytes 2 to 6, "-lh5-" and the like).
 [[nodiscard]] bool is_lha(std::span<const std::uint8_t> data);
-// Its files, or nullopt if it doesn't unpack.
+// Its files, or nullopt if any of them doesn't unpack.
 [[nodiscard]] std::optional<std::vector<PackEntry>> unpack_lha(std::span<const std::uint8_t> data);
 
 // The files of a zip pack, kept as one medium (MediaBay::merge_files): a WHDLoad pack has a slave somewhere; nullopt

@@ -109,6 +109,65 @@ add_library(vitrine_devices STATIC
   rtc/mc146818/mc146818.h
   rtc/ds17887/ds17887.cpp
   rtc/ds17887/ds17887.h
+  storage/archive/lha/lha.cpp
+  storage/archive/lha/lha.h
+  sound/music/ay/ay_file.cpp
+  sound/music/ay/ay_file.h
+  sound/music/sid/sid_file.cpp
+  sound/music/sid/sid_file.h
+  sound/music/tracker/etracker.cpp
+  sound/music/tracker/etracker.h
+  sound/music/tracker/pt3.cpp
+  sound/music/tracker/pt3.h
+  sound/music/tracker/tracker.cpp
+  sound/music/tracker/tracker.h
+  sound/music/vgm/vgm.cpp
+  sound/music/vgm/vgm.h
+  storage/cartridge/atari_car/atari_car.cpp
+  storage/cartridge/atari_car/atari_car.h
+  storage/cartridge/cbm_crt/cbm_crt.cpp
+  storage/cartridge/cbm_crt/cbm_crt.h
+  storage/cartridge/cpc/cpc_cartridge.cpp
+  storage/cartridge/cpc/cpc_cartridge.h
+  storage/cartridge/ti99_rpk/rpk.cpp
+  storage/cartridge/ti99_rpk/rpk.h
+  storage/cartridge/timex_dck/dck.cpp
+  storage/cartridge/timex_dck/dck.h
+  storage/program/amsdos/amsdos.cpp
+  storage/program/amsdos/amsdos.h
+  storage/program/atari_dos/atari_program.cpp
+  storage/program/atari_dos/atari_program.h
+  storage/program/atom_atm/atm.h
+  storage/program/headersave/headersave.cpp
+  storage/program/headersave/headersave.h
+  storage/program/mtx_run/mtx_run.h
+  storage/program/ordos/ordos.cpp
+  storage/program/ordos/ordos.h
+  storage/program/super80_ql/super80_ql.cpp
+  storage/program/super80_ql/super80_ql.h
+  storage/program/trs80_cmd/trs80_cmd.cpp
+  storage/program/trs80_cmd/trs80_cmd.h
+  storage/program/vz/vz.cpp
+  storage/program/vz/vz.h
+  storage/snapshot/ace/ace_snapshot.cpp
+  storage/snapshot/ace/ace_snapshot.h
+  storage/snapshot/cpc/cpc_snapshot.cpp
+  storage/snapshot/cpc/cpc_snapshot.h
+  storage/snapshot/galaksija/galaksija_snapshot.cpp
+  storage/snapshot/galaksija/galaksija_snapshot.h
+  storage/snapshot/microtan/microtan_snapshot.cpp
+  storage/snapshot/microtan/microtan_snapshot.h
+  storage/snapshot/nascom/nas.cpp
+  storage/snapshot/nascom/nas.h
+  storage/snapshot/primo/primo_program.cpp
+  storage/snapshot/primo/primo_program.h
+  storage/snapshot/sorcerer/sorcerer_snapshot.cpp
+  storage/snapshot/sorcerer/sorcerer_snapshot.h
+  storage/snapshot/z80_registers.h
+  storage/snapshot/zx_spectrum/rzx.cpp
+  storage/snapshot/zx_spectrum/rzx.h
+  storage/snapshot/zx_spectrum/zx_snapshot.cpp
+  storage/snapshot/zx_spectrum/zx_snapshot.h
   storage/quickdisk/quickdisk.cpp
   storage/quickdisk/quickdisk.h
   storage/microdrive/microdrive.cpp
@@ -169,6 +228,8 @@ add_library(vitrine_devices STATIC
   sound/scc/scc.h
   storage/tape/formats/msx_cas/msx_cas_format.cpp
   storage/tape/formats/svi_cas/svi_cas_format.cpp
+  storage/tape/formats/sorcerer_tape/sorcerer_tape.cpp
+  storage/tape/formats/sorcerer_tape/sorcerer_tape.h
   sound/pokey/pokey.cpp
   sound/pokey/pokey.h
   video/antic/antic.cpp
@@ -220,6 +281,14 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/pc98/pc98_formats.h
   storage/floppy/formats/x68000/x68000_formats.cpp
   storage/floppy/formats/x68000/x68000_formats.h
+  storage/floppy/formats/cgd/cgd.cpp
+  storage/floppy/formats/cgd/cgd.h
+  storage/floppy/formats/dti/dti.cpp
+  storage/floppy/formats/dti/dti.h
+  storage/floppy/formats/larken/larken.cpp
+  storage/floppy/formats/larken/larken.h
+  storage/floppy/formats/vtech/vtech_disk.cpp
+  storage/floppy/formats/vtech/vtech_disk.h
   storage/floppy/formats/d88/d88.cpp
   storage/floppy/formats/d88/d88.h
   storage/floppy/formats/disk_formats.h
@@ -320,7 +389,7 @@ add_library(vitrine::devices ALIAS vitrine_devices)
 find_package(miniz CONFIG REQUIRED)
 target_link_libraries(vitrine_devices PUBLIC vitrine::emu PRIVATE miniz::miniz)
 find_package(WavPack CONFIG REQUIRED)
-target_link_libraries(vitrine_devices PRIVATE WavPack::WavPack chdr)
+target_link_libraries(vitrine_devices PRIVATE WavPack::WavPack chdr lhasa)
 vitrine_target_defaults(vitrine_devices)
 
 # The MCS-48 microcontrollers (the PCW's keyboard controller).
@@ -458,6 +527,10 @@ target_sources(vitrine_devices PRIVATE
 # The Micronique Hector's cassette format (.k7/.cin/.for) and the TI SN76477 sound generator.
 target_sources(vitrine_devices PRIVATE
   storage/tape/formats/hector_tape/hector_tape.cpp
+  storage/tape/formats/nascom_cas/nascom_cas.cpp
+  storage/tape/formats/nascom_cas/nascom_cas.h
+  storage/tape/formats/x1_tape/x1_tape.cpp
+  storage/tape/formats/x1_tape/x1_tape.h
   storage/tape/formats/hector_tape/hector_tape.h
   sound/sn76477/sn76477.cpp
   sound/sn76477/sn76477.h)

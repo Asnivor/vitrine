@@ -4,12 +4,10 @@
 #include "cores/ti99/cartridge.h"
 
 #include "common/hash.h"
-
-#include <miniz.h>
+#include "devices/storage/cartridge/ti99_rpk/rpk.h"
 
 #include <algorithm>
 #include <cctype>
-#include <map>
 #include <stdexcept>
 
 namespace vitrine::cores::ti99 {
@@ -40,40 +38,6 @@ char extension(const std::string& name) {
   return lowercase(name).back();
 }
 
-// RPK uses a small XML manifest. Resolve file names by resource id,
-// independent of the order of the <rom> and <socket> elements.
-std::string attribute(std::string_view tag, std::string_view key) {
-  auto position = tag.find(key);
-  if (position == std::string_view::npos) {
-    return {};
-  }
-  position = tag.find_first_not_of(" \t\n\r=", position + key.size());
-  if (position == std::string_view::npos || (tag[position] != '"' && tag[position] != '\'')) {
-    return {};
-  }
-  const auto end = tag.find(tag[position], position + 1);
-  if (end == std::string_view::npos) {
-    return {};
-  }
-  return std::string(tag.substr(position + 1, end - position - 1));
-}
-
-struct Archive {
-  mz_zip_archive zip_{};
-  ~Archive() { mz_zip_reader_end(&zip_); }
-  std::vector<std::uint8_t> extract(const std::string& name) {
-    const int index = mz_zip_reader_locate_file(&zip_, name.c_str(), nullptr, 0);
-    mz_zip_archive_file_stat info{};
-    if (index < 0 || !mz_zip_reader_file_stat(&zip_, index, &info) || info.m_uncomp_size > 65536) {
-      throw std::runtime_error("Missing or oversized RPK resource " + name);
-    }
-    std::vector<std::uint8_t> bytes(static_cast<std::size_t>(info.m_uncomp_size));
-    if (!mz_zip_reader_extract_to_mem(&zip_, index, bytes.data(), bytes.size(), 0)) {
-      throw std::runtime_error("Damaged RPK resource");
-    }
-    return bytes;
-  }
-};
 constexpr std::string_view kBundle = "TI99CDG";
 } // namespace
 
@@ -111,39 +75,13 @@ Cartridge Cartridge::load(std::span<const std::uint8_t> image, const std::string
     std::copy_n(image.begin() + 2, module.rom_.size(), module.rom_.begin());
     std::copy_n(image.begin() + 2 + module.rom_.size(), module.grom_.size(), module.grom_.begin());
   } else if (label.ends_with(".rpk")) {
-    Archive archive;
-    if (!mz_zip_reader_init_mem(&archive.zip_, image.data(), image.size(), 0)) {
-      throw std::runtime_error("Invalid TI RPK archive");
+    const auto rpk = devices::read_rpk(image);
+    module.mini_ = rpk.board == "minimem";
+    const bool paged12k = rpk.board == "paged12k";
+    if (!module.mini_ && !paged12k && !rpk.board.empty() && rpk.board != "standard" && rpk.board != "paged") {
+      throw std::runtime_error("Unsupported TI cartridge board " + rpk.board);
     }
-    const auto manifest = archive.extract("layout.xml");
-    const std::string xml(manifest.begin(), manifest.end());
-    std::map<std::string, std::string> resources, sockets;
-    bool paged12k = false;
-    for (auto position = xml.find('<'); position != std::string::npos; position = xml.find('<', position + 1)) {
-      const auto tag = std::string_view(xml).substr(position, xml.find('>', position) - position);
-      if (tag.starts_with("<rom ")) {
-        resources[attribute(tag, "id")] = attribute(tag, "file");
-      }
-      if (tag.starts_with("<socket ")) {
-        sockets[attribute(tag, "id")] = attribute(tag, "uses");
-      }
-      if (tag.starts_with("<pcb ")) {
-        const auto type = attribute(tag, "type");
-        module.mini_ = type == "minimem";
-        paged12k = type == "paged12k";
-        if (!module.mini_ && type != "standard" && type != "paged" && type != "paged12k") {
-          throw std::runtime_error("Unsupported TI cartridge board " + type);
-        }
-      }
-    }
-    for (const auto& [socket_name, id] : sockets) {
-      if (socket_name == "ram_socket") {
-        continue;
-      }
-      if (!resources.contains(id)) {
-        throw std::runtime_error("Missing RPK socket resource " + id);
-      }
-      const auto data = archive.extract(resources.at(id));
+    for (const auto& [socket_name, data] : rpk.sockets) {
       module.socket(socket_name == "grom_socket" ? 'g' : socket_name == "rom2_socket" ? 'd' : 'c', data);
     }
     if (paged12k) {

@@ -1,4 +1,4 @@
-Applies to the parts of Vitrine derived from ZXTune (src/cores/jukebox/pt3.*, tracker.*; see THIRD-PARTY-NOTICES.md).
+Applies to the parts of Vitrine derived from ZXTune (src/devices/sound/music/tracker/*; see THIRD-PARTY-NOTICES.md).
 The LGPL-3.0 adds permissions to the GNU General Public License version 3, which is in LICENSE.
 
                    GNU LESSER GENERAL PUBLIC LICENSE

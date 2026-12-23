@@ -197,6 +197,7 @@ void App::show_media_tool() {
   v.formats.clear();
   v.blanks.clear();
   v.what.clear();
+  v.facts.clear();
   v.problem.clear();
   v.can_convert = false;
   v.can_change = files_can_change();
@@ -205,6 +206,9 @@ void App::show_media_tool() {
   if (w.medium) {
     const auto& m = w.now();
     v.problem = m.problem;
+    for (const auto& fact : m.facts) {
+      v.facts += (v.facts.empty() ? "" : "  ·  ") + fact.name + ": " + fact.value;
+    }
     if (const auto* f = m.format()) {
       std::string on_it;
       if (files != nullptr) {

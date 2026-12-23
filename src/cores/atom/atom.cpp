@@ -13,6 +13,7 @@
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/acorn/acorn_formats.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/program/atom_atm/atm.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "emu/media_queue.h"
 
@@ -378,7 +379,8 @@ private:
       if (!machine_->quick_load(e->value)) {
         throw std::runtime_error(e->name + " is not an Atom .atm program");
       }
-      if (autorun_ && e->value.size() >= 0x16 && (e->value[0x12] | (e->value[0x13] << 8)) == 0xc2b2) {
+      const auto program = devices::read_atm(e->value);
+      if (autorun_ && program && program->run == devices::AtmProgram::kBasic) {
         autorun_count_ = 0;
         for (const char* control : {"Key R", "Key U", "Key N", "Key RETURN"}) {
           const auto button = controller_def_.find_button(control);
@@ -459,11 +461,7 @@ private:
       return index;
     }
     if (slot == program_slot_) {
-      if (image.size() < 0x16) {
-        throw std::runtime_error(name + " is not an Atom .atm program");
-      }
-      const int size = image[0x14] | (image[0x15] << 8);
-      if (static_cast<std::size_t>(0x16) + static_cast<std::size_t>(size) > image.size()) {
+      if (!devices::read_atm(image)) {
         throw std::runtime_error(name + " is not an Atom .atm program");
       }
       const auto index = programs_.add(std::move(name), hash, std::move(image));
