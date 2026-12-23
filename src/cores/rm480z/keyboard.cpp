@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-// The rows are those of a machine in a photograph (Marcin Wichary, Wikimedia Commons), the places in the matrix those of
-// MAME's driver (src/mame/rm/rm480z.cpp, BSD-3-Clause, Robin Sergeant).
+// The rows are those of a machine in a photograph (Marcin Wichary, Wikimedia Commons), the places in the matrix those
+// of MAME's driver (src/mame/rm/rm480z.cpp, BSD-3-Clause, Robin Sergeant).
 
 #include "cores/rm480z/keyboard.h"
 

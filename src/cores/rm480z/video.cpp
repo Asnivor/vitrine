@@ -152,7 +152,8 @@ std::uint32_t Video::graphics_pixel(std::uint8_t value) const {
 
 void Video::set_monitor(Monitor monitor) {
   monitor_ = monitor;
-  std::ranges::transform(palette_, palette_pixels_.begin(), [this](std::uint8_t value) { return graphics_pixel(value); });
+  std::ranges::transform(palette_, palette_pixels_.begin(),
+                         [this](std::uint8_t value) { return graphics_pixel(value); });
 }
 
 void Video::run_until(int now) {

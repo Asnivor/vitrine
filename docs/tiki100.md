@@ -66,7 +66,6 @@ itself in drive B.
 
 - **The 8088 card, the hard disk and the network**: no dump of the card's ROM was found.
 - **The serial ports**: nothing can be connected.
-- **The lamps** of LOCK and GRAFIKK are not on the on-screen keyboard.
 - **The exact picture timing**: the handbook gives the lines and the frame's rate, not where the border's edges are.
 
 ## 10. References

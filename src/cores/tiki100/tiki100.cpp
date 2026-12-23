@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-// The Tiki 100, sold as the Kontiki 100 at first: Norway's school computer of 1984. A Z80A with 64K of RAM, 32K more for
-// a picture of 1024x256, an AY-3-8912 and one or two 5.25-inch drives.
+// The Tiki 100, sold as the Kontiki 100 at first: Norway's school computer of 1984. A Z80A with 64K of RAM, 32K more
+// for a picture of 1024x256, an AY-3-8912 and one or two 5.25-inch drives.
 //
 //   VIRE ROME   &0000        &4000        &8000        &C000
 //    0    0     ROM          RAM          RAM          RAM

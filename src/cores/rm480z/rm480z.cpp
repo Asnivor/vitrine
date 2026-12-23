@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-// Research Machines' LINK 480Z of 1981: the 380Z's successor in one case, made to sit at the end of a school's network. A
-// Z80 with 64K of RAM or 256K, a monitor (ROS) and BASIC in ROM, a cassette port and, on the option board, colour
+// Research Machines' LINK 480Z of 1981: the 380Z's successor in one case, made to sit at the end of a school's network.
+// A Z80 with 64K of RAM or 256K, a monitor (ROS) and BASIC in ROM, a cassette port and, on the option board, colour
 // graphics.
 //
 //   page 0, after a reset   the ROMs at &0000-&1FFF, and a part of them higher up
@@ -148,7 +148,9 @@ public:
     load_firmware(params);
     timers_.set_trigger_clock(kSerialChannel, kSerialClock, 0);
     timers_.set_zero_count_listener(
-        [](void* context, int channel, std::int64_t /*cycle*/) { static_cast<Rm480z*>(context)->timer_output(channel); },
+        [](void* context, int channel, std::int64_t /*cycle*/) {
+          static_cast<Rm480z*>(context)->timer_output(channel);
+        },
         this);
 
     add_power_buttons();
@@ -383,9 +385,9 @@ private:
       if (part.page != page) {
         continue;
       }
-      for (std::size_t block = part.from >> kBlockShift; block <= static_cast<std::size_t>(part.to >> kBlockShift);
-           ++block) {
-        rom_at_[block] = static_cast<int>(part.at + ((block << kBlockShift) - part.from));
+      const int last = part.to >> kBlockShift;
+      for (int block = part.from >> kBlockShift; block <= last; ++block) {
+        rom_at_[static_cast<std::size_t>(block)] = part.at + (block << kBlockShift) - part.from;
       }
     }
   }
@@ -541,7 +543,7 @@ private:
   const bool accelerate_;
   std::array<std::uint8_t, kRomSpace> rom_{};
   std::array<std::uint8_t, kLargestRam> ram_{};
-  std::array<int, 0x10000 >> kBlockShift> rom_at_{};
+  std::array<int, (0x10000 >> kBlockShift)> rom_at_{};
   std::array<std::uint8_t, 4> banks_{0, 1, 2, 3}; // the 16K of RAM in each quarter
 
   Cpu cpu_;
@@ -627,7 +629,8 @@ public:
                       {{std::string(kMark1), "LINK 480Z Mk 1"}, {"mark2", "LINK 480Z Mk 2"}});
       schema.add_enum("ram", "RAM", "The board's 64K, or what the option board made of it.", "64",
                       {{"64", "64K"}, {"256", "256K"}});
-      schema.add_bool("accelerate", "Accelerate cassette loading", "Runs eight times as fast while a tape plays.", true);
+      schema.add_bool("accelerate", "Accelerate cassette loading", "Runs eight times as fast while a tape plays.",
+                      true);
       return schema;
     }();
     return kSync;

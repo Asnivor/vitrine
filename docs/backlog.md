@@ -116,7 +116,7 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | PK-01 Lviv | [lviv.md](lviv.md) §9 | Snapshots (none here), the printer, five programs that stop with a BASIC error, seven whose second part doesn't end |
 | Orion-128 | [orion128.md](orion128.md) §9 | The IDE monitors and clock, Orion-Pro software, CP/M disks that DOS¤ doesn't start |
 | Primo | [primo.md](primo.md) §9 | The A series' add-on disk interface and the port &FD memory (no description), the printer, Hammm's joystick |
-| Tiki 100 | [tiki100.md](tiki100.md) §9 | The 8088 card, the hard disk, the serial ports, the lamps on the on-screen keyboard |
+| Tiki 100 | [tiki100.md](tiki100.md) §9 | The 8088 card, the hard disk, the serial ports |
 | alphaTronic PC | [alphatronic.md](alphatronic.md) §9 | The serial line, CP/M programs without a disk |
 | Research Machines 380Z | [rm380z.md](rm380z.md) §9 | 8-inch and double-density drives (no disks or ROM), the VDU-40's character generator (no dump) |
 | Research Machines LINK 480Z | [rm480z.md](rm480z.md) §9 | The disk unit and the network (no system disk), ROM packs (no dump) |
