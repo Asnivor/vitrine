@@ -36,14 +36,15 @@ inline constexpr std::size_t kMacTagBytes = 12;
 inline constexpr std::size_t kMacDataBytes = 512;
 using MacSector = std::array<std::uint8_t, kMacTagBytes + kMacDataBytes>;
 
-// A GCR disk image by its content: DiskCopy 4.2 (with or without tags), a raw 400K or 800K sector image, or a MOOF
-// bitstream. Throws MacDiskError with the reason if it is none of them, or needs a SuperDrive.
-[[nodiscard]] MacDisk load_mac_disk(std::span<const std::uint8_t> image);
+// A disk image by its content: DiskCopy 4.2 (with or without tags), the raw sectors of a 400K, 800K, 720K or 1.44 MB
+// disk, a MOOF bitstream or an A2R's flux. Throws MacDiskError with the reason if it is none of them, or if it is an MFM
+// disk and there is no `superdrive` to read it.
+[[nodiscard]] MacDisk load_mac_disk(std::span<const std::uint8_t> image, bool superdrive = false);
 
 // A blank disk, unformatted.
 [[nodiscard]] MacDisk blank_mac_disk(bool double_sided);
 
-// A track's sectors as the Macintosh's driver would read them; a sector with no good header and data is empty.
+// A GCR track's sectors as the Macintosh's driver would read them; a sector with no good header and data is empty.
 [[nodiscard]] std::vector<std::optional<MacSector>> read_mac_track(const SonyDisk& disk, int cylinder, int side);
 
 // The disk as it now is, in its image's own format. A disk whose sectors can't all be read back (a protected or a

@@ -55,6 +55,16 @@ void Iwm::reset(std::uint64_t now) {
   }
 }
 
+void Iwm::set_phases(std::uint8_t phases, std::uint64_t now) {
+  sync(now);
+  phases_ = phases;
+  for (IwmDrive* drive : drives_) {
+    if (drive != nullptr) {
+      drive->set_phases(now, phases_);
+    }
+  }
+}
+
 // The state machine's timing (IWM specification, "Mode register"): the window in which a flux change makes a one, and
 // half of it.
 unsigned Iwm::window() const {

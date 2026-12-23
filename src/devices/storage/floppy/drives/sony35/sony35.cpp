@@ -14,14 +14,18 @@ enum SenseRegister : int {
   kStepping = 0x1,
   kMotorOff = 0x2,
   kDiskChanged = 0x3,
+  kIndexLower = 0x4,
+  kSuperDriveFitted = 0x5,
   kDoubleSided = 0x6,
   kDriveAbsent = 0x7,
   kNoDisk = 0x8,
   kWritable = 0x9,
   kNotTrackZero = 0xa,
   kTachometer = 0xb,
+  kIndexUpper = 0xc,
+  kMfmMode = 0xd,
   kNotReady = 0xe,
-  kNewInterface = 0xf
+  kNewInterface = 0xf // a SuperDrive's: no high density disk
 };
 
 // The commands, taken as LSTRB (PH3) rises.
@@ -32,7 +36,9 @@ enum Command : int {
   kStepOutwards = 0x4,
   kStopMotor = 0x6,
   kEject = 0x7,
-  kClearChanged = 0xc
+  kMfmOn = 0x9,
+  kClearChanged = 0xc,
+  kGcrOn = 0xd
 };
 
 constexpr std::uint8_t kStrobe = 0x08;
@@ -44,6 +50,11 @@ constexpr std::uint64_t kTachometerEdges = 120;  // sixty pulses a revolution
 constexpr std::uint64_t kStartRevolutions = 2;   // until the drive says it is ready
 // A run of more clear cells than this is not GCR: the head's amplifier turns itself up until it hears noise.
 constexpr std::uint32_t kQuietCells = 3;
+constexpr std::uint32_t kMfmQuietCells = 8;
+// A SuperDrive gives MFM at one rate, 500 kbit/s, by turning a 720K disk twice as fast as other drives do.
+constexpr std::uint32_t kHighDensitySpeed = 300000;
+constexpr std::uint32_t kMfmSpeed = 600000;
+constexpr std::uint64_t kIndexPart = 64; // the index pulse's part of a revolution
 
 } // namespace
 
@@ -69,12 +80,16 @@ void Sony35Drive::apply_speed(std::uint32_t milli_rpm, std::uint64_t now) {
 }
 
 void Sony35Drive::apply_zone(std::uint64_t now) {
-  if (model_ == Model::k800K) {
-    const std::uint32_t speed = kZoneSpeed[SonyDisk::zone(cylinder_)];
-    if (speed != milli_rpm_) {
-      apply_speed(speed, now);
-    }
+  if (model_ != Model::k400K && own_speed() != milli_rpm_) {
+    apply_speed(own_speed(), now);
   }
+}
+
+std::uint32_t Sony35Drive::own_speed() const {
+  if (mfm_) {
+    return disk_ != nullptr && !disk_->high_density() ? kMfmSpeed : kHighDensitySpeed;
+  }
+  return kZoneSpeed[SonyDisk::zone(cylinder_)];
 }
 
 void Sony35Drive::set_speed(std::uint32_t milli_rpm, std::uint64_t now) {
@@ -91,6 +106,7 @@ void Sony35Drive::insert(std::shared_ptr<SonyDisk> disk, std::uint64_t now) {
   disk_ = std::move(disk);
   changed_ = disk_ == nullptr;
   ejected_ = false;
+  apply_zone(now);
 }
 
 bool Sony35Drive::take_ejected() {
@@ -127,8 +143,9 @@ std::uint64_t Sony35Drive::next_flux(std::uint64_t time, std::uint64_t /*limit*/
   auto cell = static_cast<std::uint32_t>(((angle & (kRevolution - 1)) * count) >> kAngleBits);
 
   // the clear cells just passed
+  const std::uint32_t longest = disk_->kind() == SonyDisk::Kind::kGcr ? kQuietCells : kMfmQuietCells;
   std::uint32_t quiet = 0;
-  for (std::uint32_t back = 1; back <= kQuietCells; ++back) {
+  for (std::uint32_t back = 1; back <= longest; ++back) {
     if (track.cell(static_cast<std::uint32_t>((cell + count - back) % count))) {
       break;
     }
@@ -136,7 +153,7 @@ std::uint64_t Sony35Drive::next_flux(std::uint64_t time, std::uint64_t /*limit*/
   }
   for (;;) {
     const bool flux = track.cell(cell);
-    if (flux || (quiet >= kQuietCells && noise(cell, revolution))) {
+    if (flux || (quiet >= longest && noise(cell, revolution))) {
       // the reversal is in the middle of its cell
       const std::uint64_t place =
           (revolution << kAngleBits) + ((std::uint64_t{cell} * 2 + 1) << (kAngleBits - 1)) / count;
@@ -168,12 +185,19 @@ void Sony35Drive::begin_write(std::uint64_t time) {
   write_position_ =
       static_cast<std::uint32_t>(((base_angle_ & (kRevolution - 1)) * track.cell_count) >> kAngleBits);
   writing_ = true;
+  flux_seen_ = false;
 }
 
 // The cells go down one after another, whatever the ratio of the controller's cell to the track's: a cell is never
 // lost or doubled, and the angle is put right as the gate closes.
-void Sony35Drive::write_cell(std::uint64_t /*time*/, bool flux) {
+void Sony35Drive::write_cell(std::uint64_t time, bool flux) {
   if (!writing_) {
+    return;
+  }
+  if (disk_->high_density()) {
+    if (flux) { // the controller's cells are two of the disk's
+      write_flux(time);
+    }
     return;
   }
   disk_->write_cell(cylinder_, side(), write_position_, flux);
@@ -183,8 +207,45 @@ void Sony35Drive::write_cell(std::uint64_t /*time*/, bool flux) {
   }
 }
 
+// A reversal goes in the cell nearest to where it falls, counted from the write's first, so that the two clocks'
+// difference is never more than half a cell off.
+void Sony35Drive::write_flux(std::uint64_t time) {
+  if (!writing_) {
+    return;
+  }
+  const std::uint64_t count = disk_->track(cylinder_, side()).cell_count;
+  if (!flux_seen_) {
+    flux_seen_ = true;
+    flux_angle_ = angle_at(time);
+    flux_cell_ = ((flux_angle_ & (kRevolution - 1)) * count) >> kAngleBits;
+    written_cells_ = 1;
+    disk_->write_cell(cylinder_, side(), static_cast<std::uint32_t>(flux_cell_), true);
+    return;
+  }
+  // by whole revolutions and the rest, as the product would not fit
+  const std::uint64_t angle = angle_at(time) - flux_angle_;
+  const std::uint64_t cell = (angle >> kAngleBits) * count +
+                             (((angle & (kRevolution - 1)) * count + kRevolution / 2) >> kAngleBits);
+  clear_to(cell);
+  disk_->write_cell(cylinder_, side(), static_cast<std::uint32_t>((flux_cell_ + cell) % count), true);
+  written_cells_ = cell + 1;
+}
+
+void Sony35Drive::clear_to(std::uint64_t cell) {
+  const std::uint64_t count = disk_->track(cylinder_, side()).cell_count;
+  for (; written_cells_ < cell; ++written_cells_) {
+    disk_->write_cell(cylinder_, side(), static_cast<std::uint32_t>((flux_cell_ + written_cells_) % count), false);
+  }
+}
+
 void Sony35Drive::end_write(std::uint64_t time) {
   if (!writing_) {
+    return;
+  }
+  if (flux_seen_) {
+    writing_ = false;
+    rebase(time);
+    disk_->end_write();
     return;
   }
   writing_ = false;
@@ -211,7 +272,7 @@ bool Sony35Drive::sense(std::uint64_t time) {
   case kDiskChanged:
     return changed_;
   case kDoubleSided:
-    return model_ == Model::k800K;
+    return model_ != Model::k400K;
   case kDriveAbsent:
     return false;
   case kNoDisk:
@@ -224,9 +285,17 @@ bool Sony35Drive::sense(std::uint64_t time) {
     return motor_ && disk_ != nullptr &&
            ((((angle_at(time) & (kRevolution - 1)) * kTachometerEdges) >> kAngleBits) & 1) == 0;
   case kNotReady:
-    return model_ == Model::k800K && (!motor_ || time < ready_time_);
+    return model_ != Model::k400K && (!motor_ || time < ready_time_);
   case kNewInterface:
-    return model_ == Model::k800K;
+    return model_ == Model::k800K || (model_ == Model::kSuperDrive && disk_ != nullptr && !disk_->high_density());
+  case kIndexLower:
+  case kIndexUpper:
+    return model_ == Model::kSuperDrive &&
+           (!motor_ || disk_ == nullptr || (angle_at(time) & (kRevolution - 1)) >= kRevolution / kIndexPart);
+  case kSuperDriveFitted:
+    return model_ == Model::kSuperDrive;
+  case kMfmMode:
+    return mfm_;
   default:
     return false;
   }
@@ -282,6 +351,13 @@ void Sony35Drive::command(int reg, std::uint64_t now) {
   case kClearChanged:
     changed_ = false;
     break;
+  case kMfmOn:
+  case kGcrOn:
+    if (model_ == Model::kSuperDrive) {
+      mfm_ = reg == kMfmOn;
+      apply_zone(now);
+    }
+    break;
   default:
     break;
   }
@@ -304,6 +380,15 @@ void Sony35Drive::sync_state(emu::StateArchive& archive) {
     archive.sync("ReadyTime", ready_time_);
     archive.sync("WritePosition", write_position_);
   });
+  if (model_ == Model::kSuperDrive) {
+    archive.section("SuperDrive", 1, [&] {
+      archive.sync("Mfm", mfm_);
+      archive.sync("FluxSeen", flux_seen_);
+      archive.sync("FluxAngle", flux_angle_);
+      archive.sync("FluxCell", flux_cell_);
+      archive.sync("WrittenCells", written_cells_);
+    });
+  }
   if (archive.is_reading()) {
     angle_per_clock_ = kRevolution / kMilliMinute * milli_rpm_ / clock_;
   }

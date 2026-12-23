@@ -15,7 +15,8 @@ This folder groups the disk-image format implementations and dispatch code.
 - [`ipf/`](ipf/): SPS IPF container.
 - [`jvc_vdk/`](jvc_vdk/README.md): JVC and VDK sector formats.
 - [`kryoflux/`](kryoflux/): KryoFlux stream decoder.
-- [`mac/`](mac/README.md): Macintosh GCR disks: DiskCopy 4.2, raw sectors and MOOF.
+- [`mac/`](mac/README.md): Macintosh disks: DiskCopy 4.2, raw sectors, MOOF, and Applesauce's A2R through `a2r/`.
+- [`a2r/`](a2r/README.md): Applesauce's flux captures.
 - [`nib/`](nib/README.md): Commodore NIB images.
 - [`oric/`](oric/README.md): Oric disk formats.
 - [`pc/`](pc/README.md): the IBM PC's sector images, IMD and MFM bit streams.

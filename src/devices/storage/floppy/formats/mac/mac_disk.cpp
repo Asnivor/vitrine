@@ -5,6 +5,9 @@
 
 #include "devices/storage/floppy/formats/mac/mac_disk.h"
 
+#include "devices/storage/floppy/formats/a2r/a2r.h"
+#include "devices/storage/floppy/media/mfm_format.h"
+
 #include <algorithm>
 #include <bit>
 #include <string_view>
@@ -14,7 +17,11 @@ namespace {
 
 constexpr std::size_t kSingleSidedBytes = 409600;
 constexpr std::size_t kDoubleSidedBytes = 819200;
+constexpr std::size_t kMfmBytes = 737280;
 constexpr std::size_t kHighDensityBytes = 1474560;
+constexpr const char* kNeedsSuperDrive = "This disk is recorded in MFM, which only a Macintosh with a SuperDrive reads";
+
+bool is_mfm_size(std::size_t bytes) { return bytes == kMfmBytes || bytes == kHighDensityBytes; }
 
 // ---- 6-and-2 GCR ----
 
@@ -243,6 +250,82 @@ void load_sectors(SonyDisk& disk, std::span<const std::uint8_t> data, std::span<
   }
 }
 
+// ---- MFM ----
+
+constexpr int kMfmSectors = 9;
+constexpr int kHighDensitySectors = 18;
+constexpr std::uint8_t kMfmSectorSize = 2; // 512 bytes, as the sector's header says it
+
+int mfm_sectors(const SonyDisk& disk) { return disk.high_density() ? kHighDensitySectors : kMfmSectors; }
+
+SonyDisk::Track sony_track(const MfmTrack& mfm, std::uint32_t cells) {
+  constexpr std::uint32_t kGap = 0x9254; // 4E after 4E
+  TrackWriter out;
+  for (int cell = 0; cell < mfm.cell_count(); ++cell) {
+    out.write(mfm.cell(cell) ? 1 : 0, 1);
+  }
+  while (out.cells() + 16 <= cells) {
+    out.write(kGap, 16);
+  }
+  return out.take();
+}
+
+MfmTrack mfm_track(const SonyDisk::Track& track) {
+  std::vector<std::uint8_t> packed((track.cell_count + 7) / 8, 0);
+  for (std::uint32_t cell = 0; cell < track.cell_count; ++cell) {
+    if (track.cell(cell)) {
+      packed[cell >> 3] = static_cast<std::uint8_t>(packed[cell >> 3] | (1 << (cell & 7)));
+    }
+  }
+  return {std::move(packed), static_cast<int>(track.cell_count)};
+}
+
+void load_mfm_sectors(SonyDisk& disk, std::span<const std::uint8_t> data) {
+  constexpr int kGapDouble = 80;
+  constexpr int kGapHigh = 101;
+  disk = SonyDisk(data.size() == kHighDensityBytes ? SonyDisk::Kind::kHighDensity : SonyDisk::Kind::kMfm);
+  disk.double_sided = true;
+  for (int cylinder = 0; cylinder < SonyDisk::kCylinders; ++cylinder) {
+    for (int side = 0; side < SonyDisk::kSides; ++side) {
+      std::vector<TrackSector> sectors;
+      for (int number = 1; number <= mfm_sectors(disk); ++number) {
+        TrackSector sector;
+        sector.c = static_cast<std::uint8_t>(cylinder);
+        sector.h = static_cast<std::uint8_t>(side);
+        sector.r = static_cast<std::uint8_t>(number);
+        sector.n = kMfmSectorSize;
+        sector.data.assign(data.begin(), data.begin() + kMacDataBytes);
+        data = data.subspan(kMacDataBytes);
+        sectors.push_back(std::move(sector));
+      }
+      const auto track = mfm_format::build_standard_track(sectors, disk.high_density() ? kGapHigh : kGapDouble);
+      disk.set_track(cylinder, side, sony_track(*track, disk.standard_cells(cylinder)));
+    }
+  }
+}
+
+// The disk's sectors in order, or nothing if one can't be read.
+std::optional<std::vector<std::uint8_t>> read_mfm_sectors(const SonyDisk& disk) {
+  std::vector<std::uint8_t> data;
+  WeakBitRng rng;
+  for (int cylinder = 0; cylinder < SonyDisk::kCylinders; ++cylinder) {
+    for (int side = 0; side < SonyDisk::kSides; ++side) {
+      const auto sectors = mfm_format::decode_sectors(mfm_track(disk.track(cylinder, side)), rng);
+      for (int number = 1; number <= mfm_sectors(disk); ++number) {
+        const auto found = std::ranges::find_if(sectors, [&](const DecodedSector& sector) {
+          return sector.c == cylinder && sector.h == side && sector.r == number && sector.n == kMfmSectorSize &&
+                 sector.has_data && sector.id_crc_ok && sector.data_crc_ok;
+        });
+        if (found == sectors.end()) {
+          return std::nullopt;
+        }
+        data.insert(data.end(), found->data.begin(), found->data.end());
+      }
+    }
+  }
+  return data;
+}
+
 // ---- MOOF (applesaucefdc.com/moof-reference) ----
 
 constexpr std::array<std::uint8_t, 8> kMoofSignature = {'M', 'O', 'O', 'F', 0xff, 0x0a, 0x0d, 0x0a};
@@ -276,10 +359,9 @@ std::span<const std::uint8_t> moof_chunk(std::span<const std::uint8_t> image, st
   return {};
 }
 
-// A flux track's intervals (125 ns ticks, 255 carried on) as cells: each interval is the nearest whole number of
-// 2 microsecond cells, the difference carried into the next so that a slow or fast stretch keeps its length.
-SonyDisk::Track cells_from_flux(std::span<const std::uint8_t> flux) {
-  constexpr int kTicksPerCell = 16;
+// A flux track's intervals (255 carried on) as cells: each interval is the nearest whole number of cells, the
+// difference carried into the next so that a slow or fast stretch keeps its length.
+SonyDisk::Track cells_from_flux(std::span<const std::uint8_t> flux, int ticks_per_cell) {
   TrackWriter out;
   int time = 0;
   for (const std::uint8_t ticks : flux) {
@@ -287,17 +369,17 @@ SonyDisk::Track cells_from_flux(std::span<const std::uint8_t> flux) {
     if (ticks == 0xff) {
       continue;
     }
-    const int cells = std::max(1, (time + kTicksPerCell / 2) / kTicksPerCell);
+    const int cells = std::max(1, (time + ticks_per_cell / 2) / ticks_per_cell);
     for (int i = 1; i < cells; ++i) {
       out.write(0, 1);
     }
     out.write(1, 1);
-    time = (time - cells * kTicksPerCell) / 2;
+    time = (time - cells * ticks_per_cell) / 2;
   }
   return out.take();
 }
 
-MacDisk load_moof(std::span<const std::uint8_t> image) {
+MacDisk load_moof(std::span<const std::uint8_t> image, bool superdrive) {
   const std::uint32_t stored = get_le(image, kMoofSignature.size(), 4);
   if (stored != 0 && stored != crc32(image.subspan(kMoofFirstChunk))) {
     throw MacDiskError("The MOOF image is damaged: its checksum is wrong");
@@ -311,12 +393,21 @@ MacDisk load_moof(std::span<const std::uint8_t> image) {
   }
   constexpr std::uint8_t kSingleSided = 1;
   constexpr std::uint8_t kDoubleSided = 2;
-  if (info[1] != kSingleSided && info[1] != kDoubleSided) {
-    throw MacDiskError("A 1.44 MB disk needs a SuperDrive, which none of these Macintoshes has");
+  constexpr std::uint8_t kHighDensity = 3;
+  constexpr int kTicksPerCell = 16; // of 125 ns
+  const bool high_density = info[1] == kHighDensity;
+  if (high_density && !superdrive) {
+    throw MacDiskError(kNeedsSuperDrive);
+  }
+  if (info[1] != kSingleSided && info[1] != kDoubleSided && !high_density) {
+    throw MacDiskError("The MOOF image is of a disk that no Macintosh's 3.5-inch drive reads");
   }
   MacDisk result;
   result.format = MacDiskFormat::kMoof;
-  result.disk.double_sided = info[1] == kDoubleSided;
+  if (high_density) {
+    result.disk = SonyDisk(SonyDisk::Kind::kHighDensity);
+  }
+  result.disk.double_sided = info[1] != kSingleSided;
   result.disk.write_protected = info[2] != 0;
   for (int number = 0; number < SonyDisk::kTracks; ++number) {
     const auto place = static_cast<std::size_t>(number);
@@ -336,7 +427,7 @@ MacDisk load_moof(std::span<const std::uint8_t> image) {
     }
     SonyDisk::Track track;
     if (flux_entry != kMoofNoTrack) {
-      track = cells_from_flux(image.subspan(start, bytes));
+      track = cells_from_flux(image.subspan(start, bytes), high_density ? kTicksPerCell / 2 : kTicksPerCell);
     } else {
       track.cell_count = count;
       const auto cells = image.subspan(start, bytes);
@@ -398,6 +489,111 @@ bool read_data_field(std::span<const std::uint8_t> bytes, MacSector& sector) {
          sum.c == (((top << 6) & 0xc0) | kUngcr[bytes[at + 3]]);
 }
 
+// ---- A2R ----
+
+// Where a capture of more than a revolution comes round to its start: near where the sync signal says, the place whose
+// cells are most like the first ones.
+std::uint32_t revolution_cells(const SonyDisk::Track& cells, std::uint32_t near) {
+  constexpr std::uint32_t kReach = 800;
+  constexpr std::uint32_t kFrom = 64;      // the signal's first cells may be spoiled
+  constexpr std::uint32_t kCompared = 3000; // longer than any gap, which looks like itself a few cells on
+  if (near <= kReach || near + kReach + kFrom + kCompared > cells.cell_count) {
+    return std::min(near, cells.cell_count);
+  }
+  std::uint32_t best = near;
+  std::uint32_t fewest = kCompared;
+  for (std::uint32_t length = near - kReach; length < near + kReach; ++length) {
+    std::uint32_t differences = 0;
+    for (std::uint32_t i = kFrom; i < kFrom + kCompared && differences < fewest; ++i) {
+      differences += cells.cell(i) != cells.cell(i + length) ? 1 : 0;
+    }
+    if (differences < fewest) {
+      fewest = differences;
+      best = length;
+    }
+  }
+  return best;
+}
+
+// The flux up to a time, in ticks.
+std::span<const std::uint8_t> flux_until(std::span<const std::uint8_t> flux, std::uint32_t ticks) {
+  std::uint64_t time = 0;
+  for (std::size_t i = 0; i < flux.size(); ++i) {
+    time += flux[i];
+    if (time > ticks) {
+      return flux.first(i);
+    }
+  }
+  return flux;
+}
+
+SonyDisk::Track track_from_capture(const A2rCapture& capture) {
+  constexpr std::uint32_t kCellPicoseconds = 2000000;
+  constexpr int kFewestTicks = 4;
+  const auto ticks = static_cast<int>(kCellPicoseconds / capture.tick_picoseconds);
+  if (ticks < kFewestTicks) {
+    throw MacDiskError("The A2R image's ticks are too long to tell a cell");
+  }
+  SonyDisk::Track track = cells_from_flux(capture.flux, ticks);
+  if (capture.kind != A2rCapture::Kind::kSolved && capture.loop_ticks != 0) {
+    const auto once = cells_from_flux(flux_until(capture.flux, capture.loop_ticks), ticks);
+    track.cell_count = revolution_cells(track, once.cell_count);
+    track.bits.resize((track.cell_count + 7) / 8);
+  }
+  return track;
+}
+
+// Of a track's captures, the first in which every sector reads; or the one with the most.
+MacDisk load_a2r(std::span<const std::uint8_t> image) {
+  A2rImage source;
+  try {
+    source = parse_a2r(image);
+  } catch (const A2rError& error) {
+    throw MacDiskError(error.what());
+  }
+  if (source.drive != A2rImage::kDriveApple35) {
+    throw MacDiskError("The A2R image is of a 5.25-inch disk");
+  }
+  MacDisk result;
+  result.format = MacDiskFormat::kMoof; // flux isn't written back
+  result.disk.write_protected = source.write_protected;
+  bool second_side = false;
+  for (int number = 0; number < SonyDisk::kTracks; ++number) {
+    const int cylinder = number / SonyDisk::kSides;
+    const int side = number % SonyDisk::kSides;
+    std::ptrdiff_t most = -1;
+    SonyDisk::Track best;
+    for (const A2rCapture& capture : source.captures) {
+      if (capture.location != number || capture.kind == A2rCapture::Kind::kBits || capture.flux.empty()) {
+        continue;
+      }
+      SonyDisk::Track track = track_from_capture(capture);
+      if (track.cell_count == 0) {
+        continue;
+      }
+      result.disk.set_track(cylinder, side, track);
+      const auto good = std::ranges::count_if(read_mac_track(result.disk, cylinder, side),
+                                              [](const auto& sector) { return sector.has_value(); });
+      if (good > most) {
+        most = good;
+        best = std::move(track);
+      }
+      if (good == SonyDisk::sectors(cylinder)) {
+        break;
+      }
+    }
+    result.disk.set_track(cylinder, side, std::move(best));
+    second_side = second_side || (side == 1 && most > 0);
+  }
+  result.disk.double_sided = second_side;
+  if (!second_side) { // what is there is a one-sided disk's noise
+    for (int cylinder = 0; cylinder < SonyDisk::kCylinders; ++cylinder) {
+      result.disk.set_track(cylinder, 1, {});
+    }
+  }
+  return result;
+}
+
 } // namespace
 
 MacDisk blank_mac_disk(bool double_sided) {
@@ -408,18 +604,21 @@ MacDisk blank_mac_disk(bool double_sided) {
   return result;
 }
 
-MacDisk load_mac_disk(std::span<const std::uint8_t> image) {
+MacDisk load_mac_disk(std::span<const std::uint8_t> image, bool superdrive) {
   MacDisk result;
   if (image.size() > kMoofFirstChunk && std::ranges::equal(image.first(kMoofSignature.size()), kMoofSignature)) {
-    result = load_moof(image);
+    result = load_moof(image, superdrive);
+  } else if (is_a2r(image)) {
+    result = load_a2r(image);
   } else if (is_disk_copy(image)) {
     const std::size_t data_size = get_be32(image, kDiskCopyDataSize);
     const std::size_t tag_size = get_be32(image, kDiskCopyTagSize);
-    if (data_size == kHighDensityBytes) {
-      throw MacDiskError("A 1.44 MB disk needs a SuperDrive, which none of these Macintoshes has");
+    const bool mfm = is_mfm_size(data_size);
+    if (mfm && !superdrive) {
+      throw MacDiskError(kNeedsSuperDrive);
     }
-    if (data_size != kSingleSidedBytes && data_size != kDoubleSidedBytes) {
-      throw MacDiskError("The DiskCopy image is not of a 400K or 800K disk");
+    if (data_size != kSingleSidedBytes && data_size != kDoubleSidedBytes && !mfm) {
+      throw MacDiskError("The DiskCopy image is not of a 400K, 800K, 720K or 1.44 MB disk");
     }
     result.format = MacDiskFormat::kDiskCopy;
     result.header.assign(image.begin(), image.begin() + kDiskCopyHeader);
@@ -428,15 +627,22 @@ MacDisk load_mac_disk(std::span<const std::uint8_t> image) {
     if (format == 0) {
       format = data_size == kDoubleSidedBytes ? kFormatDoubleSided : kFormatSingleSided;
     }
-    load_sectors(result.disk, image.subspan(kDiskCopyHeader, data_size),
-                 image.subspan(kDiskCopyHeader + data_size, tag_size), format);
+    if (mfm) {
+      load_mfm_sectors(result.disk, image.subspan(kDiskCopyHeader, data_size));
+    } else {
+      load_sectors(result.disk, image.subspan(kDiskCopyHeader, data_size),
+                   image.subspan(kDiskCopyHeader + data_size, tag_size), format);
+    }
   } else if (image.size() == kSingleSidedBytes || image.size() == kDoubleSidedBytes) {
     load_sectors(result.disk, image, {},
                  image.size() == kDoubleSidedBytes ? kFormatDoubleSided : kFormatSingleSided);
-  } else if (image.size() == kHighDensityBytes) {
-    throw MacDiskError("A 1.44 MB disk needs a SuperDrive, which none of these Macintoshes has");
+  } else if (is_mfm_size(image.size())) {
+    if (!superdrive) {
+      throw MacDiskError(kNeedsSuperDrive);
+    }
+    load_mfm_sectors(result.disk, image);
   } else {
-    throw MacDiskError("Not a Macintosh disk image: DiskCopy 4.2, MOOF, or 400K or 800K of sectors");
+    throw MacDiskError("Not a Macintosh disk image: DiskCopy 4.2, MOOF, A2R, or a disk's sectors and nothing else");
   }
   result.disk.seal();
   return result;
@@ -494,10 +700,10 @@ std::vector<std::uint8_t> write_moof(const SonyDisk& disk) {
   };
   chunk(kInfo - 8, "INFO", 60);
   out[kInfo] = 1;                              // the chunk's version
-  out[kInfo + 1] = disk.double_sided ? 2 : 1;  // the disk's kind
+  out[kInfo + 1] = disk.high_density() ? 3 : disk.double_sided ? 2 : 1;  // the disk's kind
   out[kInfo + 2] = disk.write_protected ? 1 : 0;
   out[kInfo + 3] = 0;   // the tracks are not synchronised with each other
-  out[kInfo + 4] = 16;  // the cell time, in 125 ns
+  out[kInfo + 4] = disk.high_density() ? 8 : 16;  // the cell time, in 125 ns
   std::ranges::copy(kCreator, out.begin() + kInfo + 5);
   chunk(kMap - 8, "TMAP", SonyDisk::kTracks);
   std::fill_n(out.begin() + kMap, SonyDisk::kTracks, kMoofNoTrack);
@@ -537,7 +743,15 @@ WrittenMacDisk write_mac_disk(const MacDisk& source) {
   const int sides = disk.double_sided ? 2 : 1;
   std::vector<std::uint8_t> data;
   std::vector<std::uint8_t> tags;
-  for (int cylinder = 0; cylinder < SonyDisk::kCylinders; ++cylinder) {
+  const bool mfm = disk.kind() != SonyDisk::Kind::kGcr;
+  if (mfm) {
+    auto sectors = read_mfm_sectors(disk);
+    if (!sectors) {
+      return {write_moof(disk), "moof"};
+    }
+    data = std::move(*sectors);
+  }
+  for (int cylinder = 0; cylinder < SonyDisk::kCylinders && !mfm; ++cylinder) {
     for (int side = 0; side < sides; ++side) {
       for (const auto& sector : read_mac_track(disk, cylinder, side)) {
         if (!sector) {
@@ -566,8 +780,8 @@ WrittenMacDisk write_mac_disk(const MacDisk& source) {
   put_be32(out, kDiskCopyDataSize, static_cast<std::uint32_t>(data.size()));
   put_be32(out, kDiskCopyTagSize, static_cast<std::uint32_t>(tags.size()));
   put_be32(out, kDiskCopyDataSum, checksum(data));
-  put_be32(out, kDiskCopyTagSum, checksum(std::span(tags).subspan(kMacTagBytes)));
-  out[kDiskCopyEncoding] = disk.double_sided ? 1 : 0;
+  put_be32(out, kDiskCopyTagSum, tags.empty() ? 0 : checksum(std::span(tags).subspan(kMacTagBytes)));
+  out[kDiskCopyEncoding] = disk.high_density() ? 3 : mfm ? 2 : disk.double_sided ? 1 : 0;
   out[kDiskCopyMagic] = 1;
   out[kDiskCopyMagic + 1] = 0;
   out.insert(out.end(), data.begin(), data.end());

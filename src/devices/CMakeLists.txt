@@ -131,6 +131,10 @@ add_library(vitrine_devices STATIC
   storage/floppy/drives/sony35/sony35.h
   storage/floppy/controllers/iwm/iwm.cpp
   storage/floppy/controllers/iwm/iwm.h
+  storage/floppy/controllers/swim/swim.cpp
+  storage/floppy/controllers/swim/swim.h
+  storage/floppy/formats/a2r/a2r.cpp
+  storage/floppy/formats/a2r/a2r.h
   rtc/macrtc/macrtc.cpp
   rtc/macrtc/macrtc.h
   sound/ay3891x/ay3891x.cpp
@@ -570,6 +574,8 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z80/tests/z80_disassembler_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/tests/sound_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/bus/nubus/tests/nubus_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/swim/tests/swim_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/a2r/tests/a2r_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/asc/tests/asc_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/mdc824/tests/mdc824_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/toby/tests/toby_tests.cpp

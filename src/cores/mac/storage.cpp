@@ -22,7 +22,10 @@ Storage::Storage(int clock, const Fittings& fittings)
       drives_{devices::Sony35Drive(fittings.drives, static_cast<std::uint32_t>(clock * fittings.iwm_scale)),
               devices::Sony35Drive(fittings.drives, static_cast<std::uint32_t>(clock * fittings.iwm_scale))},
       hard_disk_(kHardDiskId, static_cast<std::uint32_t>(clock)) {
-  const std::vector<std::string> floppies = {"dc42", "image", "moof", "dsk", "img"};
+  const std::vector<std::string> floppies = {"dc42", "image", "moof", "a2r", "dsk", "img"};
+  if (fittings.drives == devices::Sony35Drive::Model::kSuperDrive) {
+    swim_.emplace();
+  }
   slots_.push_back({"drive_a", "Internal drive", floppies});
   if (fittings.second_drive) {
     slots_.push_back({"drive_b", fittings.both_inside ? "Second internal drive" : "External drive", floppies});
@@ -32,18 +35,38 @@ Storage::Storage(int clock, const Fittings& fittings)
     scsi_.connect(kHardDiskId, &hard_disk_);
   }
   for (std::size_t i = 0; i < drive_count_; ++i) {
-    iwm_.connect(static_cast<int>(i), &drives_[i], 0);
+    connect(i, &drives_[i], 0);
+  }
+}
+
+void Storage::connect(std::size_t index, devices::IwmDrive* drive, std::uint64_t now) {
+  if (swim_) {
+    swim_->connect(static_cast<int>(index), drive, now);
+  } else {
+    iwm_.connect(static_cast<int>(index), drive, now);
+  }
+}
+
+void Storage::sync_controller(std::uint64_t now) {
+  if (swim_) {
+    swim_->sync(now);
+  } else {
+    iwm_.sync(now);
   }
 }
 
 void Storage::reset(std::uint64_t now) {
-  iwm_.reset(now * scale_);
+  if (swim_) {
+    swim_->reset(now * scale_);
+  } else {
+    iwm_.reset(now * scale_);
+  }
   scsi_.reset(now);
 }
 
 void Storage::tick(std::uint64_t now) {
   now_ = now;
-  iwm_.sync(now * scale_);
+  sync_controller(now * scale_);
   for (std::size_t i = 0; i < drive_count_; ++i) {
     if (drives_[i].take_ejected()) {
       queues_[i].set_current(std::nullopt);
@@ -60,28 +83,34 @@ void Storage::tick(std::uint64_t now) {
   }
 }
 
-std::uint8_t Storage::iwm_read(int address, std::uint64_t now) { return iwm_.read(address, now * scale_); }
+std::uint8_t Storage::iwm_read(int address, std::uint64_t now) {
+  return swim_ ? swim_->read(address, now * scale_) : iwm_.read(address, now * scale_);
+}
 
 void Storage::iwm_write(int address, std::uint8_t value, std::uint64_t now) {
-  iwm_.write(address, value, now * scale_);
+  if (swim_) {
+    swim_->write(address, value, now * scale_);
+  } else {
+    iwm_.write(address, value, now * scale_);
+  }
 }
 
 void Storage::set_head_select(bool high, std::uint64_t now) {
-  iwm_.sync(now * scale_);
+  sync_controller(now * scale_);
   for (auto& drive : drives_) {
     drive.set_select(high);
   }
 }
 
 void Storage::set_inside(bool inside, std::uint64_t now) {
-  iwm_.sync(now * scale_);
+  sync_controller(now * scale_);
   for (std::size_t i = 0; i < drive_count_; ++i) {
-    iwm_.connect(static_cast<int>(i), inside ? &drives_[i] : nullptr, now * scale_);
+    connect(i, inside ? &drives_[i] : nullptr, now * scale_);
   }
 }
 
 void Storage::set_speed(std::uint32_t milli_rpm, std::uint64_t now) {
-  iwm_.sync(now * scale_);
+  sync_controller(now * scale_);
   for (auto& drive : drives_) {
     drive.set_speed(milli_rpm, now * scale_);
   }
@@ -108,10 +137,10 @@ std::size_t Storage::add(std::size_t slot, std::vector<std::uint8_t> image, std:
     }
     return index;
   }
-  auto disk = std::make_shared<devices::MacDisk>(devices::load_mac_disk(image));
+  auto disk = std::make_shared<devices::MacDisk>(devices::load_mac_disk(image, swim_.has_value()));
   if (disk->disk.double_sided && drives_[0].model() == devices::Sony35Drive::Model::k400K) {
     throw std::runtime_error(
-        "This is an 800K disk, and this Macintosh has 400K drives. Choose the 512Ke, the Plus or the SE.");
+        "This is an 800K disk, and this Macintosh has 400K drives. Choose the 512Ke, the Plus or a later one.");
   }
   const auto index = queues_.at(slot).add(std::move(name), hash, std::move(disk));
   if (!queues_[slot].current()) {
@@ -127,7 +156,7 @@ void Storage::insert(std::size_t slot) {
     return;
   }
   const auto* entry = queues_[slot].current_entry();
-  iwm_.sync(now_ * scale_);
+  sync_controller(now_ * scale_);
   drives_[slot].insert(
       entry != nullptr ? std::shared_ptr<devices::SonyDisk>(entry->value, &entry->value->disk) : nullptr,
       now_ * scale_);
@@ -172,7 +201,7 @@ bool Storage::set_write_protected(std::size_t slot, bool on) {
   if (slot >= drive_count_ || !drives_[slot].disk()) {
     return false;
   }
-  iwm_.sync(now_ * scale_);
+  sync_controller(now_ * scale_);
   drives_[slot].disk()->write_protected = on;
   return true;
 }
@@ -217,7 +246,11 @@ void Storage::sync_state(emu::StateArchive& archive) {
       }
       drives_[i].sync_state(archive);
     }
-    iwm_.sync_state(archive);
+    if (swim_) {
+      swim_->sync_state(archive);
+    } else {
+      iwm_.sync_state(archive);
+    }
     if (has_scsi_) {
       hard_disks_.sync_state(archive, "Hard disk");
       if (archive.is_reading()) {

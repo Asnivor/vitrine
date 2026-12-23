@@ -196,7 +196,8 @@ public:
         raster_(display_.raster()),
         screen_(static_cast<std::size_t>(raster_.width) * static_cast<std::size_t>(raster_.height), kBlack),
         keyboard_(mac::Keyboard::Model::kM0116, controller_, params),
-        storage_(kClock, {.drives = devices::Sony35Drive::Model::k800K,
+        storage_(kClock, {.drives = model_ == Model::kIi ? devices::Sony35Drive::Model::k800K
+                                                    : devices::Sony35Drive::Model::kSuperDrive,
                           .second_drive = params.sync_settings.get_bool("external_drive"),
                           .scsi = true,
                           .both_inside = model_ == Model::kIi || model_ == Model::kIix,

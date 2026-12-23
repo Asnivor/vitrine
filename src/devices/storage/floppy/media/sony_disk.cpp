@@ -20,7 +20,13 @@ std::uint32_t SonyDisk::nominal_cells(int cylinder) {
   return kSecondsPerMinute * (kClock / kClocksPerCell) / kZoneSpeed[zone(cylinder)];
 }
 
-SonyDisk::SonyDisk() {
+std::uint32_t SonyDisk::standard_cells(int cylinder) const {
+  constexpr std::uint32_t kMfmCells = 100000; // a revolution of 200 ms at 300 a minute, 2 us each
+  constexpr std::uint32_t kHighDensityCells = 200000;
+  return kind_ == Kind::kGcr ? nominal_cells(cylinder) : kind_ == Kind::kMfm ? kMfmCells : kHighDensityCells;
+}
+
+SonyDisk::SonyDisk(Kind kind) : kind_(kind) {
   for (int cylinder = 0; cylinder < kCylinders; ++cylinder) {
     for (int side = 0; side < kSides; ++side) {
       set_track(cylinder, side, {});
@@ -30,7 +36,7 @@ SonyDisk::SonyDisk() {
 
 void SonyDisk::set_track(int cylinder, int side, Track track) {
   if (track.cell_count == 0) {
-    track.cell_count = nominal_cells(cylinder);
+    track.cell_count = standard_cells(cylinder);
     track.bits.assign((track.cell_count + 7) / 8, 0);
   }
   tracks_[index(cylinder, side)] = std::move(track);
