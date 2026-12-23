@@ -74,6 +74,8 @@ add_library(vitrine_zxspectrum STATIC
   zxspectrum/machine/net_random.h
   zxspectrum/machine/spectrum_base.cpp
   zxspectrum/machine/spectrum_base.h
+  zxspectrum/machine/clones.cpp
+  zxspectrum/machine/clones.h
   zxspectrum/machine/timex.cpp
   zxspectrum/machine/timex.h
   zxspectrum/machine/ula.cpp

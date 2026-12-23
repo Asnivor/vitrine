@@ -41,6 +41,10 @@ file can also be chosen by hand for any id.
 | `zx.romtc2048` | Timex Computer 2048 ROM (for the TC2048 model) | optional | no | `TC2048 ROM`, 16384, `febb2d495b6eda7cdcb4074935d6e9d9f328972d`, ideal |
 | `zx.romts2068home` | Timex 2068 HOME ROM (for the TC2068 and TS2068 models) | optional | no | `TS2068 HOME ROM`, 16384, `1446cb2780a9dedf640404a639fa3ae518b2d8aa`, ideal<br>`Unipolbrit 2086 HOME ROM v1.2`, 16384, `1d525fe5cdc82ab46767f665ad735eb5363f1f51`, acceptable |
 | `zx.romts2068exrom` | Timex 2068 EXROM (for the TC2068 and TS2068 models) | optional | no | `TS2068 EXROM`, 8192, `7e265a2c1f621ed365ea23bdcafdedbc79c1299c`, ideal |
+| `zx.romtk90x` | Microdigital TK90X ROM (for the TK90X model) | optional | no | `TK90X ROM`, 16384, `9a943a008be13194fb006bddffa7d22d2277813f`, ideal |
+| `zx.romtk95` | Microdigital TK95 ROM (for the TK95 model) | optional | no | `TK95 ROM`, 16384, `94edc401d43b0e9a9cdc1d35de4b6462dc414ab3`, ideal |
+| `zx.rominves` | Inves Spectrum+ ROM (for the Inves Spectrum+ model) | optional | no | `Inves Spectrum+ ROM`, 16384, `d020440638aff4d39467128413ef795677be9c23`, ideal |
+| `zx.romdidaktikgama` | Didaktik Gama ROM (for the Didaktik Gama model) | optional | no | `Didaktik Gama 1989 ROM`, 16384, `8466a9da0169666210ccff5d43376d70bae0ae9b`, ideal<br>`Didaktik Gama 1988 ROM`, 16384, `09a91f85e82efa7f974d1b88c69636a02063d563`, acceptable<br>`Didaktik Gama 1987 ROM`, 16384, `f62d1f3f35fda467cae468e890995614f6ec2357`, acceptable |
 | `zx.plusd` | MGT +D ROM (for the +D disk interface) | optional | no | `+D ROM 1.A`, 8192, `6b841dc5797ef7eb219ad455cd1e434ca3b9d30d`, ideal |
 | `zx.disciple` | MGT DISCiPLE ROM (for the DISCiPLE disk interface) | optional | no | `DISCiPLE ROM (GDOS)`, 8192, `9a75ed4b293f968985be4c9aa893cd88276d1ced`, ideal |
 | `zx.plusd.unidos` | UNI-DOS ROM for the +D (for the +D with UNI-DOS) | optional | no | `+D UNI-DOS ROM`, 8192, `399c8c7c8335bc59849a2182c32347603fd0288a`, ideal |

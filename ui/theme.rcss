@@ -1442,6 +1442,47 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
   right: 4dp; bottom: 5dp; font-size: 8.5dp; line-height: 9dp; white-space: normal; text-align: left;
 }
 
+/* The TK95: the Plus/4's case with charcoal keys, the words at the sides on blue ones */
+.osk.tk95 { background-color: #1d1b1af2; border-color: #34302e; }
+.osk.tk95 .osk-row { height: 58dp; }
+.osk.tk95 .osk-key {
+  height: 42dp; border-radius: 4dp; color: #f0f0f0;
+  background-color: #55575a; border: 1dp #707276; border-bottom-color: #2b2c2e;
+}
+.osk.tk95 .osk-key.accent { background-color: #2f6f8c; border-color: #4b8ba8; border-bottom-color: #1b4456; }
+.osk.tk95 .osk-key:hover { background-color: #66696c; }
+.osk.tk95 .osk-key.accent:hover { background-color: #3a7f9e; }
+.osk.tk95 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; }
+.osk.tk95 .lg-main1 { left: 5dp; top: 2dp; font-size: 15dp; font-weight: 700; }
+.osk.tk95 .lg-main1.word { right: 3dp; top: 8dp; font-size: 8.5dp; line-height: 10dp; white-space: normal; }
+.osk.tk95 .lg-topright1 { right: 4dp; top: 4dp; font-size: 8dp; }
+.osk.tk95 .lg-topright1 .gfx { right: 0; top: 0; }
+.osk.tk95 .lg-bottomright1 { right: 4dp; bottom: 5dp; font-size: 7.5dp; }
+.osk.tk95 .lg-below1 { left: -2dp; right: -2dp; top: 42dp; font-size: 7dp; line-height: 7dp; text-align: center; }
+.osk.tk95 .lg-below2 { left: -2dp; right: -2dp; top: 49dp; font-size: 7dp; line-height: 7dp; text-align: center; }
+
+/* The Didaktik Gama: black keys on a black case, every legend on the key in white and red */
+.osk.didaktik-gama { background-color: #1a1b1df2; border-color: #303236; }
+.osk.didaktik-gama .osk-row { height: 56dp; }
+.osk.didaktik-gama .osk-key {
+  height: 52dp; border-radius: 3dp; color: #ffffff;
+  background-color: #26272a; border: 1dp #3e4045; border-bottom-color: #0e0e10;
+}
+.osk.didaktik-gama .osk-key:hover { background-color: #323439; }
+.osk.didaktik-gama .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; }
+.osk.didaktik-gama .lg-main1 { left: 4dp; top: 2dp; font-size: 15dp; font-weight: 700; }
+.osk.didaktik-gama .modifier .lg-main1 { top: 21dp; font-size: 13dp; }
+.osk.didaktik-gama .lg-main1.word { right: 2dp; top: 15dp; font-size: 9dp; line-height: 11dp; white-space: normal; text-align: center; }
+.osk.didaktik-gama .lg-top1 { left: 4dp; top: 2dp; font-size: 6.5dp; }
+.osk.didaktik-gama .lg-top2 { left: 4dp; top: 11dp; font-size: 6.5dp; }
+.osk.didaktik-gama .lg-middle1 { right: 4dp; top: 22dp; }
+.osk.didaktik-gama .lg-middle1 .gfx { right: 0; top: 0; }
+.osk.didaktik-gama .lg-topright1 { right: 3dp; top: 5dp; font-size: 7dp; }
+.osk.didaktik-gama .lg-topright2 { right: 3dp; top: 15dp; font-size: 7dp; }
+.osk.didaktik-gama .lg-topright3 { right: 3dp; top: 25dp; font-size: 7dp; }
+.osk.didaktik-gama .lg-bottomright1 { right: 3dp; bottom: 3dp; font-size: 8dp; }
+.osk.didaktik-gama .lg-below1 { left: 4dp; bottom: 3dp; font-size: 7dp; }
+
 /* The Microbee: a keyed case with dark keys and cream legends, the modifiers darker; the shifted
    symbol top left, the character below it, words small. */
 .osk.microbee { background-color: #b8a98ef2; border-color: #9b8d75; }

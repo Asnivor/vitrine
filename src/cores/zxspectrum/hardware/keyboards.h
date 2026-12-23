@@ -20,6 +20,10 @@ enum class KeyboardModel {
   Plus3,     // the black +2A and +3: as the +2
   Timex2068, // the TC2068 and TS2068: 42 typewriter keys with a space bar, on a silver case
   Timex2048, // the TC2048: the same keys, cream on black, with the Spectrum's legends
+  TK90X,     // the TK90X: the 48K's 40 keys, with UDG and TRACE
+  TK95,      // the TK95: the Commodore Plus/4's case and full-travel keys
+  Inves,     // the Inves Spectrum+: the Spectrum+'s 58 keys, their words in Spanish
+  DidaktikGama, // the Gama: 40 full-travel keys, every legend on them
 };
 
 [[nodiscard]] std::vector<emu::KeyboardRow> keyboard_rows(KeyboardModel keyboard);

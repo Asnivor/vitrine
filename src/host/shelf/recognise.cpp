@@ -34,6 +34,11 @@ struct FolderWord {
 };
 // The longer names first where one holds another.
 constexpr FolderWord kFolders[] = {
+    {"microdigital tk90x", "zxspectrum", "tk90x"},
+    {"tk90x", "zxspectrum", "tk90x"},
+    {"tk95", "zxspectrum", "tk95"},
+    {"inves spectrum", "zxspectrum", "inves"},
+    {"didaktik gama", "zxspectrum", "gama"},
     {"zx spectrum", "zxspectrum"},
     {"spectrum", "zxspectrum"},
     {"zxspectrum", "zxspectrum"},
