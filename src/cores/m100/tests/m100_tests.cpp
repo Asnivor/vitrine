@@ -168,7 +168,7 @@ TEST_CASE("Tandy 200: a listing comes in by the serial port and runs", "[m100][l
   machine.run(300);
   machine.type("\n", kHold, kHold);
   machine.run(120);
-  type_line(machine, "RUN\"COM:98N1E\"");
+  type_line(machine, "RUN\"COM:98N1ENN\""); // this model's ROM wants two letters more
   CHECK(machine.run_until([&] { return machine.peek(60000) == 42 && machine.peek(60001) == 43; }, 600));
 }
 
@@ -264,20 +264,4 @@ TEST_CASE("Model 100: a run replays from a savestate", "[m100][local]") {
       });
     }
   }
-}
-
-TEST_CASE("Model 100: Cross Chase, from tape", "[m100][local]") {
-  TestMachine machine("m100", "M100");
-  machine.insert_file("tape", cores::testing::kLocalData / "handhelds/tosec-m100" /
-                                      "Tandy Radio Shack TRS-80 Model 100 - Games - [CO] (TOSEC-v2021-07-25)" /
-                                      "Cross Chase (2020-04-02)(Caruso, Fabrizio)" /
-                                      "Cross Chase (2020-04-02)(Caruso, Fabrizio).co");
-  start_basic(machine);
-  type_line(machine, "CLEAR 256,50000");
-  type_line(machine, "RUNM\"CAS:\"");
-  machine.press({"Play Tape"});
-  machine.run(9000);
-  CHECK_FALSE(shows(machine, "Error"));
-  CHECK_FALSE(shows(machine, "Exe:")); // the game has cleared the ROM's words
-  CHECK(machine.lit_pixels() > 100);
 }

@@ -200,9 +200,9 @@ std::string z88_card(Bytes data) {
 
 // A Model 100's files, from its menu, where BASIC is the first choice: a listing comes from the computer on its serial
 // port at 19200 baud, and machine code from tape, once BASIC has left it room.
-std::string m100_file(std::string_view ext, Bytes data) {
+std::string m100_file(std::string_view ext, std::string_view model, Bytes data) {
   if (ext != "co") {
-    return "~120\n~60RUN\"COM:98N1E\"\n";
+    return std::string("~120\n~60RUN\"COM:98N1E") + (model == "T200" ? "NN" : "") + "\"\n";
   }
   constexpr std::size_t kHeader = 6;
   if (data.size() < kHeader) {
@@ -485,7 +485,7 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     return kc87_tape(data, name);
   }
   if (core == "m100" && one_of(ext, "ba do bas txt co")) {
-    return m100_file(ext, data);
+    return m100_file(ext, model, data);
   }
   if (core == "z88" && one_of(ext, "epr 63 bin rom")) {
     return z88_card(data);
