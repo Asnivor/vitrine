@@ -160,7 +160,7 @@ TEST_CASE("Agat tapes load back what was saved (local)", "[agat][local]") {
       for (const bool accelerate : {false, true}) {
         TestMachine player("agat", model, {{"accelerate", accelerate}});
         to_monitor(player);
-        player.insert("tape", tape->data, "saved.csw");
+        player.insert("tape", tape->image, "saved.csw");
         player.type("1000.10FFR\n");
         player.press({"Play Tape"});
         int count = 0;
