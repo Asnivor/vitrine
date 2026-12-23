@@ -39,6 +39,10 @@
 #include <string>
 #include <vector>
 
+namespace vitrine::devices {
+class AtaDevice;
+}
+
 namespace vitrine::cores::zx {
 
 class SpectrumBase;
@@ -101,6 +105,7 @@ struct MachineConfig {
   std::vector<std::uint8_t> currah_rom;
   std::vector<std::uint8_t> sp0256_rom;
   bool zx_printer = false;  // Sinclair's ZX Printer
+  bool turbo = false;       // an ATM Turbo 1's front panel switch at 7 MHz
   emu::MessageSink message;  // on-screen notices; may be empty
 };
 
@@ -303,7 +308,11 @@ public:
     }
   }
   [[nodiscard]] virtual std::uint8_t push_bus() { return 0xFF; }
-  // As the CPU accepts an interrupt (called on the Inves only).
+  // Draws the picture's frame cycles `from` to `to`, on the machines whose video isn't a ULA's (Ula::Canvas).
+  virtual void draw_picture(const Ula::Canvas& /*canvas*/, int /*from*/, int /*to*/) {}
+  // The machine as a snapshot of a Spectrum expects it, after its reset: BASIC's ROM in, a Spectrum's map and screen.
+  virtual void prepare_for_snapshot() {}
+  // As the CPU accepts an interrupt (called on the Inves and the ATM Turbos only).
   virtual void on_interrupt() {}
 
   // ---- ports ----
@@ -337,6 +346,8 @@ public:
   // both ports as a snapshot has them; and what only they have in their state.
   [[nodiscard]] virtual TimexDock* dock() { return nullptr; }
   [[nodiscard]] virtual std::uint8_t horizontal_select() const { return 0; }
+  // The IDE interface of an ATM Turbo 2, or nullptr.
+  [[nodiscard]] virtual devices::AtaDevice* ata() { return nullptr; }
   virtual void restore_timex(std::uint8_t /*horizontal_select*/, std::uint8_t /*display_control*/) {}
   virtual void sync_model_state(emu::StateArchive& /*ar*/) {}
   bool capture_pending_ = false;
@@ -417,10 +428,15 @@ public:
   std::array<std::array<std::uint8_t, 0x4000>, 4> rom{};
   std::array<std::array<std::uint8_t, 0x4000>, 8> ram{};
   std::array<std::array<std::uint8_t, 0x4000>, 8> ram_high{};  // the Scorpion's pages 8-15 (port &1FFD bit 4)
-  // RAM page n: 0-7 as the 128's, 8-15 the Scorpion's upper 128K
+  std::vector<std::array<std::uint8_t, 0x4000>> ram_extended;  // the ATM Turbo's pages 16 up
+  // RAM page n: 0-7 as the 128's, 8-15 the Scorpion's upper 128K, then ram_extended
   [[nodiscard]] std::array<std::uint8_t, 0x4000>& ram_page(int n) {
-    return n < 8 ? ram[static_cast<std::size_t>(n)] : ram_high[static_cast<std::size_t>(n - 8)];
+    return n < 8    ? ram[static_cast<std::size_t>(n)]
+           : n < 16 ? ram_high[static_cast<std::size_t>(n - 8)]
+                    : ram_extended[static_cast<std::size_t>(n - 16)];
   }
+  // 16K pages of RAM that ram_page has.
+  [[nodiscard]] int ram_pages() const { return ram_extended.empty() ? 16 : 16 + static_cast<int>(ram_extended.size()); }
   // A 48K's layout: the first of the two RAM banks at &8000 and &C000 (the Didaktik Gama has two such pairs).
   std::size_t upper_banks_at = 1;
   bool shadow_paged = false;    // SHADOWPaged: the screen comes from bank 7 (locking 7FFD keeps it, as Fuse does)
@@ -501,6 +517,17 @@ protected:
     value = (port & 0x0100) == 0 ? mouse_buttons_ : (port & 0x0400) == 0 ? mouse_x_ : mouse_y_;
     return true;
   }
+  // The keys of the controller that aren't in the 40-key matrix, each frame: start_extended_keys, then
+  // press_extended_key for each one held, then finish_extended_keys. A Spectrum's press matrix keys; some clones have keys of their own.
+  virtual void start_extended_keys() {}
+  virtual void press_extended_key(const std::string& name) { keyboard_.press_extended(name); }
+  virtual void finish_extended_keys() {}
+
+  // Extra clocks for each of the CPU's cycles: 1 on a machine counted in 7 MHz clocks while it runs at 3.5 MHz.
+  int extra_clocks_per_cycle_ = 0;
+  bool traps_fetches_ = false;     // trap_trdos sees each instruction's first fetch
+  bool hears_interrupts_ = false;  // on_interrupt is called
+
   void zero_ram();
   void reset_cpu(bool full);
 
@@ -707,7 +734,7 @@ inline void CpuLink::OnInstructionEnd() {
 }
 inline void CpuLink::NMICallback() { m->on_nmi(); }
 inline void CpuLink::IRQCallback() {
-  if (m->type() == MachineType::InvesPlus) [[unlikely]] {
+  if (m->hears_interrupts_) [[unlikely]] {
     m->on_interrupt();
   }
 }
@@ -735,7 +762,7 @@ inline void CpuLink::OnExecFetch(std::uint16_t a) {
   if (m->capture_pending_ && (a >= 0x4000 || m->capture_anywhere_)) [[unlikely]] {
     m->capture_now(a);
   }
-  if (m->type() == MachineType::Pentagon128 || m->type() == MachineType::Scorpion256) {
+  if (m->traps_fetches_) {
     m->trap_trdos(a);
   }
   if (m->mgt_ != nullptr) [[unlikely]] {

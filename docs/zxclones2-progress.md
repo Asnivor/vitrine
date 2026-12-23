@@ -1,0 +1,9 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# The Spectrum's other clones: progress
+
+Working notes for the branch `cl/zxclones2`; removed when the work is done.
+
+Written, not built yet: the Didaktik M and Kompakt, the Hobbit, the ATM Turbo, Turbo 2 and 2+ (`zxspectrum`), with tests,
+docs, cards and notices. Next: the first build, pictures and real software for each, then the Profi and Kvorum, and the
+CPC's Aleste 520EX.

@@ -21,6 +21,9 @@ SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(
   for (int i = 0; i < 3; ++i) {
     joysticks_.emplace_back(config.joysticks[static_cast<std::size_t>(i)], i + 1);
   }
+  traps_fetches_ = config.type == MachineType::Pentagon128 || config.type == MachineType::Scorpion256 ||
+                   config.type == MachineType::Hobbit || is_atm(config.type);
+  hears_interrupts_ = config.type == MachineType::InvesPlus || is_atm(config.type);
   const bool own_ay = config.type != MachineType::ZX16 && config.type != MachineType::ZX48 &&
                       config.type != MachineType::TimexTC2048 && !is_clone48(config.type);
   if (own_ay || config.ay_interface != AyInterface::None) {
@@ -30,9 +33,10 @@ SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(
     if (config.ym) {
       ay_->set_variant(devices::Ay3891x::Variant::YM2149);  // (its DAC, and registers read back as written)
     }
-    ay_clock_hz_ = !own_ay && config.ay_interface == AyInterface::Fuller ? 1'637'500 : ula_->clock_speed / 2;
+    ay_clock_hz_ = !own_ay && config.ay_interface == AyInterface::Fuller ? 1'637'500
+                                                                                 : ula_->clock_speed / (is_atm(config.type) ? 4 : 2);
     ay_->init(ay_clock_hz_, ula_->clock_speed, ula_->frame_length());
-    if (config.printer && own_ay && config.interface1_rom.empty()) {
+    if (config.printer && own_ay && !is_atm(config.type) && config.interface1_rom.empty()) {
       // a serial printer on the RS232 port at the ROM's default rate: its DTR (port A bit 6, in) low, ready
       serial_printer_ = std::make_unique<devices::SerialPrinter>(ula_->clock_speed, 9600);
       ay_->port_a_input = [] { return std::uint8_t{0xBF}; };
@@ -50,7 +54,8 @@ SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(
   auto cycles = [this] { return cpu_.TotalExecutedCycles; };
   if (config.type == MachineType::ZX128Plus3) {
     disk_ = std::make_unique<Plus3Disk>(cycles, ula_->clock_speed, config.plus3_35_drive);
-  } else if (config.type == MachineType::Pentagon128 || config.type == MachineType::Scorpion256) {
+  } else if (config.type == MachineType::Pentagon128 || config.type == MachineType::Scorpion256 ||
+             config.type == MachineType::Hobbit || is_atm(config.type)) {
     disk_ = std::make_unique<BetaDisk>(cycles, ula_->clock_speed, config.pentagon_525_drive);
   } else if (!config.beta128_rom.empty()) {
     // the Beta 128 interface: the Pentagon's controller, its ROM paged by the interface's own logic
@@ -253,9 +258,10 @@ void SpectrumBase::execute_frame(const emu::InputFrame& input, const Controls& c
 // CPUMonitor.ExecuteCycle: the ULA's cycle, then contention for the CPU's next cycle, then the CPU.
 void SpectrumBase::execute_cycle() {
   ula_->cycle_clock(cpu_.TotalExecutedCycles);
-  // +2A/+3 contention follows MREQ (MEMRQ by the bus pointer); the others the address bus.
-  const bool plus3 = config_.type == MachineType::ZX128Plus2a || config_.type == MachineType::ZX128Plus3;
-  const std::uint16_t busrq = plus3 ? cpu_.MEMRQ[static_cast<std::size_t>(cpu_.bus_pntr)]
+  // +2A/+3 and Didaktik M contention follows MREQ (MEMRQ by the bus pointer); the others the address bus.
+  const bool by_mreq = config_.type == MachineType::ZX128Plus2a || config_.type == MachineType::ZX128Plus3 ||
+                       is_didaktik_m(config_.type);
+  const std::uint16_t busrq = by_mreq ? cpu_.MEMRQ[static_cast<std::size_t>(cpu_.bus_pntr)]
                                     : cpu_.BUSRQ[static_cast<std::size_t>(cpu_.mem_pntr)];
   if (busrq > 0) {
     // Only I/O codes are >= BIO1 (100); memory codes are register numbers.
@@ -273,6 +279,7 @@ void SpectrumBase::execute_cycle() {
   const bool was_halted = cpu_.halted;
   const auto fetches = cpu_.FetchCount;
   cpu_.ExecuteOne();
+  cpu_.TotalExecutedCycles += extra_clocks_per_cycle_;
   if (was_halted && cpu_.FetchCount != fetches) [[unlikely]] {
     // a halted CPU's NOP: its M1 ends here, at T4, with R stepped
     fetch_count_seen_ = cpu_.FetchCount;
@@ -405,6 +412,8 @@ int SpectrumBase::io_contention_mask(std::uint16_t port) const {
     high_407f = (port & 0xC000) == 0x4000;
     low_bit_set = (port & 0xFF) != 0xFE && (port & 0xFF) != 0xFF && (port & 0xFF) != 0xF4;
     break;
+  case MachineType::DidaktikM:
+  case MachineType::DidaktikKompakt: return low_bit_set ? 0 : 0b00010;  // its own port waits for the same slot
   default:
     // +2A/+3: the ULA contends only while MREQ is active, which it isn't during I/O. Pentagon, Scorpion, Inves: none.
     return 0;
@@ -423,11 +432,13 @@ void SpectrumBase::poll_input(const emu::InputFrame& in, const Controls& c) {
       keyboard_.set_key(static_cast<int>(i), now);
     }
   }
+  start_extended_keys();
   for (const auto& [index, name] : c.extended) {
     if (in.pressed(static_cast<std::size_t>(index))) {
-      keyboard_.press_extended(name);
+      press_extended_key(name);
     }
   }
+  finish_extended_keys();
   for (std::size_t j = 0; j < joysticks_.size(); ++j) {
     auto& joy = joysticks_[j];
     for (std::size_t b = 0; b < joy.buttons().size(); ++b) {
@@ -539,6 +550,9 @@ void SpectrumBase::reset_line() {
 
 void SpectrumBase::zero_ram() {
   for (auto& bank : ram) {
+    bank.fill(0);
+  }
+  for (auto& bank : ram_extended) {
     bank.fill(0);
   }
 }
@@ -744,6 +758,7 @@ void SpectrumBase::apply_snapshot(const Snapshot& s) {
                                         : "this is a Timex 2068 snapshot: choose the TC2068 or TS2068");
   }
   hard_reset();
+  prepare_for_snapshot();
   // memory: on a 48K, banks 5, 2, 0 (the 128's numbering) are its RAM at &4000, &8000, &C000
   for (std::size_t b = 0; b < 8; ++b) {
     if (!s.banks[b]) {
@@ -847,13 +862,19 @@ void SpectrumBase::request_capture() {
   case MachineType::TK90X:
   case MachineType::TK95:
   case MachineType::InvesPlus:
+  case MachineType::DidaktikM:
+  case MachineType::DidaktikKompakt:
+  case MachineType::Hobbit:
   case MachineType::DidaktikGama: s.machine = Snapshot::Machine::K48; break;  // (a Gama's: the 48K it had paged in)
   case MachineType::TimexTC2048: s.timex = Snapshot::Timex::TC2048; break;  // (over a 48K's memory)
   case MachineType::TimexTC2068: s.timex = Snapshot::Timex::TC2068; break;
   case MachineType::TimexTS2068: s.timex = Snapshot::Timex::TS2068; break;
   case MachineType::ZX128:
   case MachineType::Pentagon128:
-  case MachineType::Scorpion256: s.machine = Snapshot::Machine::K128; break;  // (the Scorpion's pages 8-15 are left out)
+  case MachineType::AtmTurbo1:
+  case MachineType::AtmTurbo2:
+  case MachineType::AtmTurbo2Plus:
+  case MachineType::Scorpion256: s.machine = Snapshot::Machine::K128; break;  // (the pages above 7 are left out)
   case MachineType::ZX128Plus2: s.machine = Snapshot::Machine::Plus2; break;
   case MachineType::ZX128Plus2a: s.machine = Snapshot::Machine::Plus2a; break;
   case MachineType::ZX128Plus3: s.machine = Snapshot::Machine::Plus3; break;
@@ -1152,10 +1173,13 @@ void SpectrumBase::sync_state(emu::StateArchive& ar) {
     for (std::size_t i = 0; i < ram.size(); ++i) {
       ar.sync_array("RAM" + std::to_string(i), std::span(ram[i]));
     }
-    if (config_.type == MachineType::Scorpion256) {  // only the Scorpion's states carry its upper 128K
+    if (config_.type == MachineType::Scorpion256 || is_atm(config_.type)) {  // (the machines with an upper 128K)
       for (std::size_t i = 0; i < ram_high.size(); ++i) {
         ar.sync_array("RAM" + std::to_string(i + 8), std::span(ram_high[i]));
       }
+    }
+    for (std::size_t i = 0; i < ram_extended.size(); ++i) {
+      ar.sync_array("RAM" + std::to_string(i + 16), std::span(ram_extended[i]));
     }
     ar.sync("rom_paged", rom_paged);
     ar.sync("trdos_paged", trdos_paged);
@@ -1193,7 +1217,7 @@ void SpectrumBase::sync_state(emu::StateArchive& ar) {
         ar.sync("active", ay_active_);
       });
     }
-    if (is_timex(config_.type) || is_clone48(config_.type)) {
+    if (is_timex(config_.type) || is_clone48(config_.type) || is_atm(config_.type)) {
       sync_model_state(ar);
     }
     synth_.sync_state(ar);

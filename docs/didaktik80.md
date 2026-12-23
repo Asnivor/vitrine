@@ -3,7 +3,7 @@
 # The Didaktik 80
 
 Didaktik Skalica's Didaktik 40 and 80 (1991) were disk interfaces for the Spectrum and its
-Czechoslovak clones (the Didaktik Gama and M): a WD2797, two drives (5.25" 40-track on the D40,
+Czechoslovak clones (the Didaktik Gama, M and Kompakt): a WD2797, two drives (5.25" 40-track on the D40,
 3.5" 80-track on the D80), a 14K ROM with MDOS, 2K RAM, an 8255 for a joystick and a printer, and
 a snapshot button. Built 2026-11-02. Its later board, with MDOS 2 and a WD37C65B in the 2797's place,
 was added on 2026-11-03 (see [MDOS 2's board](#mdos-2s-board)).
