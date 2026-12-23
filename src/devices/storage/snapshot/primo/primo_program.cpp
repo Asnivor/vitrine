@@ -4,13 +4,13 @@
 // Both layouts are documented by MAME's Primo driver (src/mame/microkey/primo_m.cpp, BSD-3-Clause, Krzysztof
 // Strzecha).
 
-#include "cores/primo/program_files.h"
+#include "devices/storage/snapshot/primo/primo_program.h"
 
 #include <cstddef>
 #include <stdexcept>
 #include <string_view>
 
-namespace vitrine::cores::primo {
+namespace vitrine::devices {
 namespace {
 
 constexpr std::string_view kSnapshotMark = "PS01";
@@ -21,9 +21,9 @@ constexpr std::size_t kProgramHeader = 4;
 
 } // namespace
 
-Program read_program(std::span<const std::uint8_t> image) {
+PrimoProgram read_primo_program(std::span<const std::uint8_t> image) {
   const auto word = [&](std::size_t at) { return static_cast<std::uint16_t>(image[at] | (image[at + 1] << 8)); };
-  Program program;
+  PrimoProgram program;
   bool marked = image.size() > kSnapshotMark.size();
   for (std::size_t index = 0; marked && index < kSnapshotMark.size(); ++index) {
     marked = image[index] == static_cast<std::uint8_t>(kSnapshotMark[index]);
@@ -32,7 +32,7 @@ Program read_program(std::span<const std::uint8_t> image) {
     if (image.size() < kSnapshotHeader + kSnapshotMemory) {
       throw std::runtime_error("The Primo snapshot (.pss) is cut short");
     }
-    SnapshotRegisters& registers = program.snapshot.emplace();
+    PrimoRegisters& registers = program.snapshot.emplace();
     for (std::size_t pair = 0; pair < registers.main.size(); ++pair) {
       registers.main[pair] = word(4 + 2 * pair);
       registers.shadow[pair] = word(12 + 2 * pair);
@@ -61,4 +61,4 @@ Program read_program(std::span<const std::uint8_t> image) {
   return program;
 }
 
-} // namespace vitrine::cores::primo
+} // namespace vitrine::devices

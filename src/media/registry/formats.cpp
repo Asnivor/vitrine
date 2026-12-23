@@ -21,6 +21,15 @@
 #include "devices/storage/floppy/formats/trs80/trs80_formats.h"
 #include "devices/storage/floppy/formats/x68000/x68000_formats.h"
 #include "devices/storage/floppy/media/gcr_disk.h"
+#include "devices/storage/program/vz/vz.h"
+#include "devices/storage/snapshot/ace/ace_snapshot.h"
+#include "devices/storage/snapshot/cpc/cpc_snapshot.h"
+#include "devices/storage/snapshot/galaksija/galaksija_snapshot.h"
+#include "devices/storage/snapshot/microtan/microtan_snapshot.h"
+#include "devices/storage/snapshot/nascom/nas.h"
+#include "devices/storage/snapshot/sorcerer/sorcerer_snapshot.h"
+#include "devices/storage/snapshot/zx_spectrum/rzx.h"
+#include "devices/storage/snapshot/zx_spectrum/zx_snapshot.h"
 #include "devices/storage/tape/formats/oric_tap/oric_tap.h"
 #include "devices/storage/tape/formats/sorcerer_tape/sorcerer_tape.h"
 #include "devices/storage/tape/formats/tape_formats.h"
@@ -60,6 +69,28 @@ bool starts(Data d, std::string_view text, std::size_t at = 0) {
 }
 bool extended_dsk(Data d) { return starts(d, "EXTENDED"); }
 bool plain_dsk(Data d) { return devices::is_cpc_dsk(d) && !extended_dsk(d); }
+
+// Mostly lines of an address and its bytes: other text can have a line that looks like one.
+bool nascom_text(Data d) {
+  if (d.size() > 1u << 20) {
+    return false;
+  }
+  const auto lines = devices::read_nas(d);
+  std::size_t bytes = 0;
+  for (const auto& line : lines ? *lines : std::vector<devices::NasLine>()) {
+    bytes += line.bytes.size();
+  }
+  return bytes >= 16 && bytes * 8 > d.size();
+}
+// The Zillion emulator's hexadecimal: what isn't between braces is remarks. Or Intel's.
+bool microtan_text(Data d) {
+  if (d.size() > 1u << 20 || std::ranges::any_of(d, [](std::uint8_t b) { return b == 0; })) {
+    return false;
+  }
+  const auto dump = devices::read_microtan_hex(d);
+  return std::ranges::count_if(dump, [](std::uint8_t b) { return b != 0; }) >= 16;
+}
+bool ace_snapshot(Data d) { return d.size() < 0x8000 && devices::is_ace_snapshot(d); }
 
 constexpr std::string_view kHeader = "its header says so";
 constexpr std::string_view kBySize = "its size fits";
@@ -328,6 +359,31 @@ const auto kFormats = std::to_array<Format>({
              return d.size() == size && is_machine_tape("zx81n", d) ? kContents : kNo; }, "its files add up to its size"},
     Format{"zx80o", "O (ZX80)", Kind::Tape, "o 80", "zx80", [](Data d, std::uint64_t size) {
              return d.size() == size && is_machine_tape("zx80o", d) ? kContents : kNo; }, "its files add up to its size"},
+    // ---- snapshots
+    Format{"z80", "Z80 snapshot (ZX Spectrum)", Kind::Snapshot, "z80", "zxspectrum", whole<devices::zx::is_z80, kContents>,
+           "its blocks add up to its size"},
+    Format{"sna", "SNA snapshot (ZX Spectrum)", Kind::Snapshot, "sna", "zxspectrum", whole<devices::zx::is_sna, kContents>,
+           "its size and its registers fit"},
+    Format{"szx", "SZX snapshot (ZX Spectrum)", Kind::Snapshot, "szx", "zxspectrum", probe<devices::zx::is_szx>, kHeader},
+    Format{"scr", "SCR screen (ZX Spectrum)", Kind::Snapshot, "scr", "zxspectrum", sized<6912, 6976>, kBySize},
+    Format{"rzx", "RZX recording (ZX Spectrum)", Kind::Snapshot, "rzx", "zxspectrum", probe<devices::zx::is_rzx>, kHeader},
+    Format{"cpcsna", "SNA snapshot (Amstrad CPC)", Kind::Snapshot, "sna", "amstradcpc", probe<devices::is_cpc_snapshot>, kHeader},
+    Format{"ace", "ACE snapshot (Jupiter Ace)", Kind::Snapshot, "ace", "jupace", whole<ace_snapshot, kContents>,
+           "it unpacks to the Ace's memory"},
+    Format{"gal", "GAL snapshot (Galaksija)", Kind::Snapshot, "gal", "galaksija", whole<devices::is_galaksija_snapshot>, kBySize},
+    Format{"snp", "SNP snapshot (Exidy Sorcerer)", Kind::Snapshot, "snp", "sorcerer", whole<devices::is_sorcerer_snapshot>, kBySize},
+    Format{"nas", "NAS memory as text (Nascom)", Kind::Snapshot, "nas", "nascom", whole<nascom_text, kContents>,
+           "it is lines of addresses and bytes"},
+    Format{"m65", "M65, DMP snapshot (Microtan 65)", Kind::Snapshot, "m65 dmp", "microtan", whole<devices::is_microtan_snapshot>, kBySize},
+    Format{"pss", "PSS snapshot (Primo)", Kind::Snapshot, "pss", "primo", [](Data d, std::uint64_t) {
+             return starts(d, "PS01") ? kSignature : kNo; }, kHeader},
+    // ---- programs
+    Format{"vz", "VZ program (VTech Laser, VZ)", Kind::Program, "vz", "vtech", [](Data d, std::uint64_t size) {
+             return d.size() == size && devices::is_vz(d) &&
+                            (starts(d, "VZF") || starts(d, std::string_view("  \0\0", 4))) ? kSignature : kNo; }, kHeader},
+    Format{"pp", "PP program (Primo)", Kind::Program, "pp", "primo", nullptr, ""},
+    Format{"microtanhex", "HEX program (Microtan 65)", Kind::Program, "hex", "microtan", whole<microtan_text, kContents>,
+           "it is addresses and bytes as text"},
     // ---- archives
     Format{"lha", "LHA archive", Kind::Archive, "lha lzh lzs", "", [](Data d, std::uint64_t) {
              return devices::is_lha(d) && d[20] <= 3 ? kSignature : kNo; }, kHeader},

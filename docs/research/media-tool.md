@@ -132,9 +132,9 @@ TRS-80, TVC, VG5000, VIC-20, Laser CAS/CVZ, X1, ZX80 O/P and ZX81 P/81.
 | Quick Disk | QD, QDF, MZQ | yes | QD, QDF, blank | `quickdisk/quickdisk.cpp:106-284` |
 | Microdrive | MDR | yes | yes | `zxspectrum/hardware/interface1.cpp:30` |
 | Cartridge | CRT, CPR, RPK, DCK, CAR, raw ROMs | yes | CRT (`c64/cartridge.cpp:367`) | each core |
-| Spectrum snapshot | SNA, Z80, SZX | yes | Z80, SZX | `zxspectrum/media/snapshot.cpp:49-475` |
-| Other snapshots | CPC SNA, ACE, GAL, NAS, SNP, VZ | yes | no | each core |
-| Input recording | RZX | yes | yes | `zxspectrum/media/rzx.cpp:200` |
+| Spectrum snapshot | SNA, Z80, SZX | yes | Z80, SZX | `devices/storage/snapshot/zx_spectrum/zx_snapshot.cpp` |
+| Other snapshots | CPC SNA, ACE, GAL, NAS, SNP, VZ | yes | no | `devices/storage/snapshot`, `devices/storage/program` |
+| Input recording | RZX | yes | yes | `devices/storage/snapshot/zx_spectrum/rzx.cpp` |
 | Music | AY, SID, PT3, VGM and others | yes | AY, SID | jukebox |
 
 There are no ZX wafers or QL Microdrives on `main`. The unmerged X68000, x86, Mac, Apple IIGS, QL and PC-98/FM Towns

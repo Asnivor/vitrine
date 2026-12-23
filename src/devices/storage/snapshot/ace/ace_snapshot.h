@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <span>
 
-namespace vitrine::cores::jupace {
+namespace vitrine::devices {
 
 // A .ace snapshot: the Ace's memory from &2000 to &7FFF, run-length compressed, followed by an end marker.
 // Most of TOSEC's Ace software is in this form. It needs a 16K machine or larger (the image covers the RAM
@@ -30,8 +30,7 @@ struct AceSnapshot {
 // Decodes a .ace image. Throws std::runtime_error with a message for the user.
 [[nodiscard]] AceSnapshot read_ace_snapshot(std::span<const std::uint8_t> data);
 
-// Whether the image looks like a .ace (its first byte is not a tape signature; the format has none) - decided
-// by the extension, as MAME does.
+// Whether it unpacks as one, to the end mark that is its last two bytes: it has no other.
 [[nodiscard]] bool is_ace_snapshot(std::span<const std::uint8_t> data);
 
-} // namespace vitrine::cores::jupace
+} // namespace vitrine::devices

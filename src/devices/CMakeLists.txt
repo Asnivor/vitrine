@@ -104,6 +104,27 @@ add_library(vitrine_devices STATIC
   rtc/ds17887/ds17887.h
   storage/archive/lha/lha.cpp
   storage/archive/lha/lha.h
+  storage/program/vz/vz.cpp
+  storage/program/vz/vz.h
+  storage/snapshot/ace/ace_snapshot.cpp
+  storage/snapshot/ace/ace_snapshot.h
+  storage/snapshot/cpc/cpc_snapshot.cpp
+  storage/snapshot/cpc/cpc_snapshot.h
+  storage/snapshot/galaksija/galaksija_snapshot.cpp
+  storage/snapshot/galaksija/galaksija_snapshot.h
+  storage/snapshot/microtan/microtan_snapshot.cpp
+  storage/snapshot/microtan/microtan_snapshot.h
+  storage/snapshot/nascom/nas.cpp
+  storage/snapshot/nascom/nas.h
+  storage/snapshot/primo/primo_program.cpp
+  storage/snapshot/primo/primo_program.h
+  storage/snapshot/sorcerer/sorcerer_snapshot.cpp
+  storage/snapshot/sorcerer/sorcerer_snapshot.h
+  storage/snapshot/z80_registers.h
+  storage/snapshot/zx_spectrum/rzx.cpp
+  storage/snapshot/zx_spectrum/rzx.h
+  storage/snapshot/zx_spectrum/zx_snapshot.cpp
+  storage/snapshot/zx_spectrum/zx_snapshot.h
   storage/quickdisk/quickdisk.cpp
   storage/quickdisk/quickdisk.h
   storage/microdrive/microdrive.cpp

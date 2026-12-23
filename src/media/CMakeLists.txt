@@ -7,6 +7,10 @@ add_library(vitrine_media STATIC
   contents/archives.cpp
   contents/contents.cpp
   contents/contents.h
+  contents/parts.cpp
+  contents/parts.h
+  contents/programs.cpp
+  contents/snapshots.cpp
   convert/convert.cpp
   convert/disk_convert.cpp
   convert/disk_convert.h

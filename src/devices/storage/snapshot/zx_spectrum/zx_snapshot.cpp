@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-#include "cores/zxspectrum/media/snapshot.h"
+#include "devices/storage/snapshot/zx_spectrum/zx_snapshot.h"
 
 #include "common/compress.h"
-
 
 #include <algorithm>
 #include <string>
 
-namespace vitrine::cores::zx {
+namespace vitrine::devices::zx {
 
 namespace {
 
@@ -43,6 +42,39 @@ std::vector<std::uint8_t> decompress(std::span<const std::uint8_t> src, std::siz
 }
 
 } // namespace
+
+bool is_sna(std::span<const std::uint8_t> d) {
+  return (d.size() == 49179 || d.size() == 131103 || d.size() == 147487) && d[25] <= 2 && d[26] <= 7 && le16(d, 23) >= 0x4000;
+}
+
+bool is_z80(std::span<const std::uint8_t> d) {
+  if (d.size() < 30 || (d[29] & 3) == 3) {
+    return false;
+  }
+  if (le16(d, 6) != 0) {
+    const auto body = d.subspan(30);
+    if (d[12] == 0xFF || (d[12] & 0x20) == 0) {
+      return body.size() == 3 * kBank;
+    }
+    std::size_t size = 0;
+    for (std::size_t i = 0; i < body.size();) {
+      const bool run = i + 3 < body.size() && body[i] == 0xED && body[i + 1] == 0xED;
+      size += run ? body[i + 2] : 1;
+      i += run ? 4 : 1;
+    }
+    return size == 3 * kBank || size == 3 * kBank + 4; // with the end mark, 00 ED ED 00
+  }
+  const std::size_t extra = d.size() < 32 ? 0 : le16(d, 30);
+  if (extra != 23 && extra != 54 && extra != 55) {
+    return false;
+  }
+  std::size_t at = 32 + extra;
+  while (at + 3 <= d.size()) {
+    const std::size_t length = le16(d, at);
+    at += 3 + (length == 0xFFFF ? kBank : length);
+  }
+  return at == d.size() && at > 32 + extra;
+}
 
 // .sna: a 27-byte header and the 48K of RAM; on a 48K the PC is on the stack. The 128K form adds
 // the PC, port &7FFD, a TR-DOS flag and the other banks.
@@ -553,4 +585,4 @@ std::vector<std::uint8_t> write_z80(const Snapshot& s) {
   return d;
 }
 
-} // namespace vitrine::cores::zx
+} // namespace vitrine::devices::zx

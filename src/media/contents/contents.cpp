@@ -9,6 +9,10 @@ Contents open_contents(const Format& format, std::span<const std::uint8_t> data,
   switch (format.kind) {
   case Kind::Archive:
     return open_archive(format, data);
+  case Kind::Snapshot:
+    return open_snapshot(format, data);
+  case Kind::Program:
+    return open_program(format, data);
   default:
     return {};
   }

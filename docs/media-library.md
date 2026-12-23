@@ -146,6 +146,20 @@ Files that are no disk or tape show their parts as files, and what they say of t
 | LHA, LZH | folders and files, each file's checksum tried. A WHDLoad pack also shows the title, copyright and installer its slave gives |
 | zip | folders and files, when there is no image in it |
 
+| Snapshots | What is shown |
+|---|---|
+| ZX Spectrum: SNA, Z80, SZX | the machine, its registers and ports, each bank of memory and the screen |
+| ZX Spectrum: SCR | a screen by itself |
+| ZX Spectrum: RZX | who made it, how long it runs, and each snapshot in it |
+| Amstrad CPC: SNA | the version, registers and each 64K of memory |
+| Jupiter Ace: ACE; Galaksija: GAL; Exidy Sorcerer: SNP; Microtan 65: M65, DMP; Primo: PSS | the registers and the memory |
+| Nascom: NAS | memory as text: each run of addresses. Files whose lines end in 1F are read too |
+
+| Programs | What is shown |
+|---|---|
+| VTech Laser and VZ: VZ | the program, whether it is BASIC, and where it goes |
+| Primo: PP; Microtan 65: HEX (Intel's and the Zillion emulator's) | the program and where it goes |
+
 Images of a disk's magnetic cells or of a protected disk are read back to sectors first: WOZ and NIB (Apple), ATX and DCM (Atari 8-bit),
 ImageDisk, the Commodore's NIB and NBZ, the SAM Coupé's SAD, SDF and SBT, the TRS-80's DMK, JV1 and JV3, the Archimedes' APD and JFD, and the flux formats. The Amiga's packed disks (DMS, ADZ) and hard disks (HDZ) are unpacked first. A protected disk may then have sectors that can't be read; the tool says so.
 

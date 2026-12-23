@@ -1,16 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-#include "cores/zxspectrum/media/rzx.h"
+#include "devices/storage/snapshot/zx_spectrum/rzx.h"
 
 #include "common/compress.h"
-
 
 #include <algorithm>
 #include <cctype>
 #include <cstring>
 
-namespace vitrine::cores::zx {
+namespace vitrine::devices::zx {
 
 namespace {
 
@@ -243,4 +242,4 @@ std::vector<std::uint8_t> write_rzx(const Rzx& rzx) {
   return out;
 }
 
-} // namespace vitrine::cores::zx
+} // namespace vitrine::devices::zx

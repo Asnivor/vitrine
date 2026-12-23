@@ -32,5 +32,7 @@ struct Contents {
 
 // One for each kind of file (Format::kind).
 [[nodiscard]] Contents open_archive(const Format& format, std::span<const std::uint8_t> data);
+[[nodiscard]] Contents open_snapshot(const Format& format, std::span<const std::uint8_t> data);
+[[nodiscard]] Contents open_program(const Format& format, std::span<const std::uint8_t> data);
 
 } // namespace vitrine::media

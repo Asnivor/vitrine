@@ -14,6 +14,8 @@ Shared storage devices, media formats and drives.
 | `ide/` | IDE hard disks and ATAPI CD-ROM drives |
 | `microdrive/` | Sinclair Microdrive |
 | `optical/` | Optical discs (CD images) |
+| `program/` | Programs with the address they go to |
 | `quickdisk/` | Quick Disk |
 | `scsi/` | SCSI: the NCR 5380 and a hard disk |
+| `snapshot/` | Machines' memory and registers |
 | `tape/` | Tape |

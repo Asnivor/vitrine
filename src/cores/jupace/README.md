@@ -15,7 +15,7 @@ no upstream origin and are Vitrine's own.
 |---|---|
 | `jupace.cpp/.h` | Core factory, RAM models, Z80 machine state, ports and services. |
 | `deep_thought.cpp/.h`, `dti.cpp/.h` | Deep Thought disk-interface registers, media and ACIA/control wiring. |
-| `jupace_snapshot.cpp/.h` | MAME-derived `.ace` snapshot reader and register patching. |
+| `devices/storage/snapshot/ace` | MAME-derived `.ace` snapshot reader and register patching. |
 | `jupace_tape.cpp/.h` | MAME-derived `.tap` tape blocks and sampled waveform. |
 | `keyboard.cpp/.h` | Jupiter keyboard matrix and on-screen controls. |
 | `tests/` | Catch2 boot, tape/disk, speech and determinism tests. |

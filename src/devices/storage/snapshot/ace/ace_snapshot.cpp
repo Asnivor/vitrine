@@ -10,14 +10,14 @@
 //   ED <count> <byte>   <byte> repeated <count> times (count 2-240)
 //   <byte>         itself
 //
-// then the CPU state area described in jupace_snapshot.h.
+// then the CPU state area described in ace_snapshot.h.
 
-#include "cores/jupace/jupace_snapshot.h"
+#include "devices/storage/snapshot/ace/ace_snapshot.h"
 
 #include <stdexcept>
 #include <string>
 
-namespace vitrine::cores::jupace {
+namespace vitrine::devices {
 
 namespace {
 
@@ -35,12 +35,6 @@ bool memory_size_is_sane(const std::array<std::uint8_t, 0x10000>& memory) {
 }
 
 } // namespace
-
-bool is_ace_snapshot(std::span<const std::uint8_t> data) {
-  // No signature: it is a memory image, so any first byte is possible. Only an image too small to hold the
-  // end marker is rejected here; the decoder has the last word.
-  return !data.empty();
-}
 
 AceSnapshot read_ace_snapshot(std::span<const std::uint8_t> data) {
   AceSnapshot snapshot;
@@ -112,4 +106,16 @@ AceSnapshot read_ace_snapshot(std::span<const std::uint8_t> data) {
   return snapshot;
 }
 
-} // namespace vitrine::cores::jupace
+bool is_ace_snapshot(std::span<const std::uint8_t> data) {
+  if (data.size() < 8 || data[data.size() - 2] != kEscape || data.back() != 0) {
+    return false;
+  }
+  try {
+    static_cast<void>(read_ace_snapshot(data));
+    return true;
+  } catch (const std::runtime_error&) {
+    return false;
+  }
+}
+
+} // namespace vitrine::devices

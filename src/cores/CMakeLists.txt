@@ -78,9 +78,7 @@ add_library(vitrine_zxspectrum STATIC
   zxspectrum/machine/timex.h
   zxspectrum/machine/ula.cpp
   zxspectrum/machine/ula.h
-  zxspectrum/media/rzx.cpp
   zxspectrum/media/rzx.h
-  zxspectrum/media/snapshot.cpp
   zxspectrum/media/snapshot.h
   zxspectrum/zx_spectrum.cpp
   zxspectrum/zx_spectrum.h)
@@ -438,8 +436,6 @@ add_library(vitrine_primo STATIC
   primo/keyboard.h
   primo/primo.cpp
   primo/primo.h
-  primo/program_files.cpp
-  primo/program_files.h
   primo/tape_files.cpp
   primo/tape_files.h)
 target_link_libraries(vitrine_primo PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
@@ -720,8 +716,6 @@ add_library(vitrine_jupace STATIC
   jupace/dti.h
   jupace/jupace.cpp
   jupace/jupace.h
-  jupace/jupace_snapshot.cpp
-  jupace/jupace_snapshot.h
   jupace/jupace_tape.cpp
   jupace/jupace_tape.h
   jupace/keyboard.cpp
