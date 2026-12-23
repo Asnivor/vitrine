@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <set>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace {
@@ -41,6 +42,20 @@ std::set<std::uint32_t> colours_of(TestMachine& machine) {
   const auto video = machine.session().core().video();
   const std::size_t count = static_cast<std::size_t>(video.pitch) * static_cast<std::size_t>(video.height);
   return {video.pixels, video.pixels + count};
+}
+
+// Types lines of BASIC: the machine's Shift gives these signs with other keys than most.
+void type_basic(TestMachine& machine, std::string_view text) {
+  constexpr std::string_view kShifted = "+!\"#%&'()=*>";
+  constexpr std::string_view kPlain = ";12356789-:.";
+  for (const char c : text) {
+    const std::size_t at = kShifted.find(c);
+    if (at == std::string_view::npos) {
+      machine.type(std::string_view(&c, 1));
+    } else {
+      machine.press_shifted("Key Left Shift", "Key " + std::string(1, kPlain[at]));
+    }
+  }
 }
 
 } // namespace
@@ -111,9 +126,9 @@ TEST_CASE("Korvet tapes load back what was saved (local)", "[korvet][local]") {
   TestMachine recorder("korvet", "pk8010");
   recorder.insert("tape", blank, "blank.wav");
   recorder.run(500);
-  recorder.type("\n10 FOR I=0 TO 9\n20 NEXT\n30 POKE 45000,90\n");
+  type_basic(recorder, "\n10 FOR I=0 TO 9\n20 NEXT\n30 POKE 45000,90\n");
   recorder.press({"Record Tape"});
-  recorder.type("SAVE \"CAS:A\"\n");
+  type_basic(recorder, "SAVE \"CAS:A\"\n");
   recorder.run(900);
   recorder.press({"Stop Tape"});
   const auto tape = recorder.session().core().service<emu::MediaBay>()->written(recorder.slot("tape"), 0);
@@ -124,7 +139,7 @@ TEST_CASE("Korvet tapes load back what was saved (local)", "[korvet][local]") {
     TestMachine player("korvet", "pk8010", {{"accelerate", accelerate}});
     player.run(500);
     player.insert("tape", tape->image, "saved.csw");
-    player.type("\nRUN \"CAS:\"\n");
+    type_basic(player, "\nRUN \"CAS:\"\n");
     player.press({"Play Tape"});
     int count = 0;
     while (count < 1500 && player.peek(45000, "RAM") != 90) { // the program that was saved writes it

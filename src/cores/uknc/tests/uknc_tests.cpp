@@ -34,6 +34,18 @@ void put_word(std::vector<std::uint8_t>& plane, std::size_t address, int value) 
   plane[address + 1] = static_cast<std::uint8_t>((value >> 8) & 0xFF);
 }
 
+// The dots that aren't the paper's colour, which the picture's last line but a few has.
+std::ptrdiff_t ink(TestMachine& machine) {
+  const auto video = machine.session().core().video();
+  const std::uint32_t paper = video.pixels[static_cast<std::ptrdiff_t>(video.height - 40) * video.pitch];
+  std::ptrdiff_t dots = 0;
+  for (int line = 0; line < video.height; ++line) {
+    const auto* start = video.pixels + static_cast<std::ptrdiff_t>(line) * video.pitch;
+    dots += video.width - std::count(start, start + video.width, paper);
+  }
+  return dots;
+}
+
 } // namespace
 
 TEST_CASE("UKNC channels pass bytes and interrupt both processors", "[uknc]") {
@@ -187,10 +199,10 @@ TEST_CASE("UKNC starts BASIC from a cartridge (local)", "[uknc][local]") {
   machine.run(500);
   const auto ram = machine.memory(0, 0x8000);
   CHECK(std::ranges::count(ram, std::uint8_t{0}) < 0x7000);
-  const auto before = machine.lit_pixels();
+  const auto before = ink(machine);
   machine.type("PRINT 1\n");
   machine.run(50);
-  CHECK(machine.lit_pixels() > before);
+  CHECK(ink(machine) > before);
 }
 
 TEST_CASE("UKNC states replay the same (local)", "[uknc][local]") {

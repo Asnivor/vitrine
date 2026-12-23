@@ -33,7 +33,7 @@ struct Machine {
     for (std::size_t index = 0; index < image.size(); ++index) {
       image[index] = static_cast<std::uint8_t>(index * 7 + index / 512);
     }
-    const DiskGeometry geometry{80, 2, 10, 512, 1, 36};
+    const DiskGeometry geometry{80, 2, 10, 512, 1, 36, 32};
     first.disk = std::make_shared<FluxDisk>(load_disk_image(image, &geometry));
     chip.connect(std::array{&first, &second}, kHz);
     chip.write_control(kOn, now);

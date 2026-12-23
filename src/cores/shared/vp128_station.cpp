@@ -12,8 +12,9 @@ namespace {
 
 constexpr int kStepMilliseconds = 6;
 
-// 800K: eighty cylinders, two sides, ten sectors of 512 bytes. The gap is the disk ROM's own for this format.
-constexpr devices::DiskGeometry kGeometry{80, 2, 10, 512, 1, 36};
+// 800K: eighty cylinders, two sides, ten sectors of 512 bytes. The gaps are those the machines' ROMs format with, and
+// they write no index mark: with one, the UKNC's ROM never finds sector 1.
+constexpr devices::DiskGeometry kGeometry{80, 2, 10, 512, 1, 36, 32};
 
 } // namespace
 
