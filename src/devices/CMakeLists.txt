@@ -80,6 +80,7 @@ add_library(vitrine_devices STATIC
   io/mc6846/mc6846.h
   io/mc6821/mc6821.cpp
   io/mc6821/mc6821.h
+  io/tms5501/tms5501.h
   io/i8253/i8253.cpp
   io/i8253/i8253.h
   io/ppi8255/ppi8255.h
@@ -230,6 +231,8 @@ add_library(vitrine_devices STATIC
   sound/scc/scc.h
   storage/tape/formats/msx_cas/msx_cas_format.cpp
   storage/tape/formats/svi_cas/svi_cas_format.cpp
+  storage/tape/formats/dai_tape/dai_tape.cpp
+  storage/tape/formats/dai_tape/dai_tape.h
   storage/tape/formats/sorcerer_tape/sorcerer_tape.cpp
   storage/tape/formats/sorcerer_tape/sorcerer_tape.h
   sound/pokey/pokey.cpp

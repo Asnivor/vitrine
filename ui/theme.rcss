@@ -2852,6 +2852,44 @@ body .dropdown-sheet {
 .osk.lviv .osk-key.modifier .osk-label, .osk.lviv .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
 .osk.lviv .osk-key.down .osk-label { color: #ffffff; }
 
+/* The Aamber Pegasus (cores/pegasus/keyboard.cpp): a terminal keyboard of dark keys. */
+.osk.pegasus { background-color: #d8d2c0f2; border-color: #8f8a78; }
+.osk.pegasus .osk-row { height: 46dp; }
+.osk.pegasus .osk-key {
+  height: 42dp; border-radius: 3dp; color: #f4f4f4;
+  background-color: #3a3a3e; border: 1dp #5a5a60; border-bottom-color: #18181a; border-right-color: #18181a;
+}
+.osk.pegasus .osk-key:hover { background-color: #5a5a60; }
+.osk.pegasus .osk-key.modifier { background-color: #5b5f66; color: #f4f4f4; }
+.osk.pegasus .osk-key.accent { background-color: #a03a2a; color: #ffffff; }
+.osk.pegasus .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.pegasus .lg-main1 { left: 5dp; bottom: 3dp; font-size: 14dp; font-weight: 700; }
+.osk.pegasus .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
+.osk.pegasus .lg-top1 { left: 5dp; top: 3dp; font-size: 10dp; }
+.osk.pegasus .osk-label { color: #f4f4f4; font-size: 13dp; line-height: 15dp; }
+.osk.pegasus .osk-key.modifier .osk-label, .osk.pegasus .osk-key.shift .osk-label { color: #f4f4f4; font-size: 9dp; line-height: 11dp; }
+.osk.pegasus .osk-key.accent .osk-label { color: #ffffff; }
+.osk.pegasus .osk-key.down .osk-label { color: #ffffff; }
+
+/* The DAI (cores/dai/keyboard.cpp): black keys and grey arrows in a black panel, in a cream case. */
+.osk.dai { background-color: #17191cf2; border-color: #e6e6da; }
+.osk.dai .osk-row { height: 46dp; }
+.osk.dai .osk-key {
+  height: 42dp; border-radius: 3dp; color: #f2f2f2;
+  background-color: #2b2f36; border: 1dp #4a505a; border-bottom-color: #0c0d10; border-right-color: #0c0d10;
+}
+.osk.dai .osk-key:hover { background-color: #4a505a; }
+.osk.dai .osk-key.modifier { background-color: #2b2f36; color: #f2f2f2; }
+.osk.dai .osk-key.accent { background-color: #8c8f94; color: #ffffff; }
+.osk.dai .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.dai .lg-main1 { left: 5dp; bottom: 3dp; font-size: 14dp; font-weight: 700; }
+.osk.dai .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
+.osk.dai .lg-top1 { left: 5dp; top: 3dp; font-size: 10dp; }
+.osk.dai .osk-label { color: #f2f2f2; font-size: 13dp; line-height: 15dp; }
+.osk.dai .osk-key.modifier .osk-label, .osk.dai .osk-key.shift .osk-label { color: #f2f2f2; font-size: 9dp; line-height: 11dp; }
+.osk.dai .osk-key.accent .osk-label { color: #ffffff; }
+.osk.dai .osk-key.down .osk-label { color: #ffffff; }
+
 /* The Primo's touch plate (cores/primo/keyboard.cpp): flat blue-grey keys and green ones on dark brown. */
 .osk.primo-a { background-color: #241c1af2; border-color: #cfd2bd; }
 .osk.primo-a .osk-row { height: 48dp; }

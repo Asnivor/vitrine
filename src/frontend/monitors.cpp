@@ -264,6 +264,12 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     const bool colour = sync.get_string("model") == "specialist-mx" || sync.get_string("colour") != "none";
     return find_bezel(colour ? "tv" : "bwtv");
   }
+  if (core == "dai") {
+    return find_bezel("tv"); // its modulator went to a colour television
+  }
+  if (core == "pegasus") {
+    return find_bezel("bwtv"); // a black-and-white picture for a television or a monitor
+  }
   if (core == "lviv") {
     return find_bezel("tv"); // its own RGB lead went to a colour television
   }
