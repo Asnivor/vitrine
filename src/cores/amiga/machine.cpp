@@ -943,7 +943,14 @@ std::uint8_t Machine::peek(std::uint32_t address) const {
   return impl_->amiga.mem.spypeek8<vamiga::Accessor::CPU>(address);
 }
 
-void Machine::poke(std::uint32_t address, std::uint8_t value) { impl_->amiga.mem.patch(address, value); }
+void Machine::poke(std::uint32_t address, std::uint8_t value) {
+  auto& rtc = impl_->amiga.rtc;
+  if ((address & 0xFF8001) == 0xDC0001 && rtc.getConfig().model != vamiga::RTCRevision::NONE) {
+    rtc.poke((address >> 2) & 15, value); // the clock's registers, on the odd bytes
+    return;
+  }
+  impl_->amiga.mem.patch(address, value);
+}
 
 std::uint8_t* Machine::chip_ram() { return impl_->amiga.mem.chip; }
 
