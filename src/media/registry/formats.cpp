@@ -224,6 +224,15 @@ const auto kFormats = std::to_array<Format>({
            "its files' lengths add up to its size"},
     Format{"a8cas", "CAS (Atari)", Kind::Tape, "cas", "atari800", [](Data d, std::uint64_t) {
              return starts(d, "FUJI") ? kSignature : kNo; }, kHeader},
+    Format{"trs80cas", "CAS (TRS-80)", Kind::Tape, "cas", "trs80", [](Data d, std::uint64_t) {
+             // a leader of zeros, A5, and a file of SYSTEM's or BASIC's
+             std::size_t at = 0;
+             while (at < d.size() && at < 4096 && d[at] == 0) {
+               ++at;
+             }
+             return at >= 16 && at + 4 <= d.size() && d[at] == 0xA5 &&
+                            (d[at + 1] == 0x55 || (d[at + 1] == 0xD3 && d[at + 2] == 0xD3)) ? kContents : kNo; },
+           "it starts as the machine's ROM writes it"},
 });
 
 std::string lower_extension(std::string_view name) {

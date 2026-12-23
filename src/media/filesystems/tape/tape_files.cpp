@@ -6,6 +6,7 @@
 #include "devices/storage/tape/formats/oric_tap/oric_tap.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "media/filesystems/filing_system.h"
+#include "media/filesystems/tape/tape_signal.h"
 
 #include <algorithm>
 #include <array>
@@ -669,6 +670,175 @@ std::unique_ptr<TapeFiles> commodore(View d) {
   return files;
 }
 
+// The Atari's CAS: chunks, those named "data" a record each of two bytes of 55, what it is, 128 bytes and their sum. A
+// record of FE ends a file, FA says how many of its bytes count. A tape's files have no names.
+std::unique_ptr<TapeFiles> atari(View d) {
+  auto files = std::make_unique<TapeFiles>("Atari tape");
+  FileData now;
+  int records = 0, others = 0;
+  const auto end = [&](const char* why) {
+    if (records == 0) {
+      return;
+    }
+    const View b = now.bytes;
+    FileEntry e;
+    e.name = std::format("file {:02}", files->list(nullptr).size() + 1);
+    if (b.size() > 14 && b[0] == 0 && b[1] == 0) {
+      e.kind = "BASIC";
+    } else if (b.size() > 6 && b[1] != 0 && (b[1] == records || b[1] + 1 == records)) {
+      e.kind = "starts the machine (hold START)";
+      why = nullptr; // it needs no end mark
+    } else if (std::ranges::count(b, std::uint8_t{0x9B}) > static_cast<std::ptrdiff_t>(b.size() / 80)) {
+      e.kind = "text";
+    }
+    if (why != nullptr && now.problem.empty()) {
+      now.problem = why;
+    }
+    files->add(std::move(e), std::move(now));
+    now = {};
+    records = 0;
+  };
+  constexpr int kNewFile = 5000; // milliseconds: the leader before a file, never within one
+  for (std::size_t at = 0; at + 8 <= d.size();) {
+    const auto chunk = d.subspan(at, 4);
+    const std::size_t length = word(d, at + 4);
+    const auto body = d.subspan(at + 8, std::min(length, d.size() - at - 8));
+    if (std::ranges::equal(chunk, std::string_view("data"))) {
+      if (word(d, at + 6) > kNewFile) {
+        end("it has no end mark");
+      }
+      if (body.size() != 132 || body[0] != 0x55 || body[1] != 0x55 || (body[2] | 0x06) != 0xFE) {
+        ++others; // a game's own records
+      } else {
+        int sum = 0;
+        for (const auto b : body.first(131)) {
+          sum += b;
+          sum = (sum & 0xFF) + (sum >> 8);
+        }
+        const std::size_t count = body[2] == 0xFE ? 0 : body[2] == 0xFA ? std::min<std::size_t>(body[130], 127) : 128;
+        if (sum != body[131]) {
+          now.bad.push_back({now.bytes.size(), count});
+        }
+        ++records;
+        append(now.bytes, body.subspan(3, count));
+        if (body[2] == 0xFE) {
+          end(nullptr);
+        }
+      }
+    }
+    at += 8 + length;
+  }
+  end("it has no end mark");
+  if (others != 0) {
+    FileEntry e;
+    e.name = "other records";
+    e.kind = std::format("{} that a game's own loader reads", others);
+    files->add(std::move(e), {});
+  }
+  return files;
+}
+
+// The TRS-80's: a leader of zeros, A5, and then one file. SYSTEM's has a name of six letters and blocks with addresses;
+// BASIC's three bytes of D3, one letter for a name and the program as it is in memory.
+std::unique_ptr<TapeFiles> trs80(View d) {
+  auto files = std::make_unique<TapeFiles>("TRS-80 tape");
+  std::size_t at = 0;
+  const auto leader = [&] {
+    while (at < d.size() && d[at] == 0) {
+      ++at;
+    }
+    return at < d.size() && d[at] == 0xA5;
+  };
+  while (leader()) {
+    ++at;
+    FileEntry e;
+    FileData data;
+    if (at + 7 <= d.size() && d[at] == 0x55) {
+      e.name = text(d.subspan(at + 1, 6));
+      at += 7;
+      std::size_t first = 0, last = 0;
+      bool any = false, done = false;
+      while (at < d.size() && !done) {
+        if (d[at] == 0x3C && at + 4 <= d.size()) {
+          const std::size_t length = d[at + 1] == 0 ? 256 : d[at + 1];
+          const std::size_t to = word(d, at + 2);
+          if (at + 5 + length > d.size()) {
+            break;
+          }
+          const auto body = d.subspan(at + 4, length);
+          const int sum = std::accumulate(body.begin(), body.end(), d[at + 2] + d[at + 3]) & 0xFF;
+          if (sum != d[at + 4 + length]) {
+            data.bad.push_back({data.bytes.size(), length});
+          }
+          first = any ? std::min(first, to) : to;
+          last = std::max(last, to + length);
+          any = true;
+          append(data.bytes, body);
+          at += 5 + length;
+        } else if (d[at] == 0x78 && at + 3 <= d.size()) {
+          e.kind = std::format("SYSTEM {:04X}-{:04X}, entry {:04X}", first, last - 1, word(d, at + 1));
+          at += 3;
+          done = true;
+        } else {
+          break;
+        }
+      }
+      if (!done) {
+        e.kind = "SYSTEM";
+        data.problem = "it stops before its end";
+      }
+    } else if (at + 4 <= d.size() && d[at] == 0xD3 && d[at + 1] == 0xD3 && d[at + 2] == 0xD3) {
+      e.name = text(d.subspan(at + 3, 1));
+      e.kind = "BASIC";
+      at += 4;
+      // lines, each its next one's address, its number and its text up to a zero; an address of zero ends them
+      bool done = false;
+      while (at + 2 <= d.size()) {
+        if (d[at] == 0 && d[at + 1] == 0) {
+          at += 2;
+          done = true;
+          break;
+        }
+        const auto end = std::find(d.begin() + static_cast<std::ptrdiff_t>(std::min(at + 4, d.size())), d.end(), 0);
+        if (end == d.end()) {
+          break;
+        }
+        const auto next = static_cast<std::size_t>(end - d.begin()) + 1;
+        append(data.bytes, d.subspan(at, next - at));
+        at = next;
+      }
+      if (!done) {
+        data.problem = "it stops before its end";
+      } else {
+        data.bytes.insert(data.bytes.end(), 2, 0);
+      }
+    } else {
+      e.name = std::format("block {:03}", files->list(nullptr).size() + 1);
+      e.kind = "data";
+      append(data.bytes, d.subspan(at));
+      at = d.size();
+    }
+    files->add(std::move(e), std::move(data));
+  }
+  return files;
+}
+
+// A sound recording of a tape: the Spectrum's or the CPC's, or Commodore's.
+std::unique_ptr<TapeFiles> recording(const std::vector<TapeBlock>& sound) {
+  const auto runs = devices::tape_signal(sound);
+  std::vector<TapeBlock> blocks;
+  for (auto& p : find_parts(runs, false)) {
+    if (p.bytes.size() >= 2) {
+      blocks.emplace_back().data = std::move(p.bytes);
+    }
+  }
+  if (!blocks.empty()) {
+    return spectrum_or_cpc(blocks);
+  }
+  constexpr std::uint32_t kPalC64 = 985248;
+  return commodore(devices::write_c64_tap(sound, kPalC64));
+}
+
 } // namespace
 
 bool is_dragon_tape(View data) {
@@ -710,6 +880,8 @@ std::unique_ptr<FilingSystem> open_tape(std::string_view format, View data) {
     files = spectrum_or_cpc(devices::read_tzx(data));
   } else if (format == "pzx") {
     files = spectrum_or_cpc(devices::read_pzx(data));
+  } else if (is_sound(format)) {
+    files = recording(tape_blocks(format, data));
   } else if (format == "uef") {
     const auto plain = is_gzip(data) ? gunzip(data) : std::optional<Bytes>(Bytes(data.begin(), data.end()));
     files = acorn(plain ? uef_bytes(*plain) : Bytes());
@@ -725,6 +897,10 @@ std::unique_ptr<FilingSystem> open_tape(std::string_view format, View data) {
     msx_files(parts, *files);
   } else if (format == "cas") {
     files = dragon(data);
+  } else if (format == "a8cas") {
+    files = atari(data);
+  } else if (format == "trs80cas") {
+    files = trs80(data);
   } else if (format == "atomtap") {
     files = atom(data);
   } else if (format == "c64tap") {

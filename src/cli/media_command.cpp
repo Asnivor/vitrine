@@ -476,7 +476,7 @@ int convert(const media::Medium& m, const Options& o) {
   } else {
     const std::string name(target->name);
     if (result.losses.empty()) {
-      std::printf("%s holds everything on this disk\n", name.c_str());
+      std::printf("%s holds everything on it\n", name.c_str());
     } else {
       std::printf("%s can't hold:\n", name.c_str());
       for (const auto& loss : result.losses) {

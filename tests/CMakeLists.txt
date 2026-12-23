@@ -41,6 +41,7 @@ add_executable(vitrine_tests
   unit/host/shelf_tests.cpp
   unit/media/adfs_tests.cpp
   unit/media/cartridge_tests.cpp
+  unit/media/tape_convert_tests.cpp
   unit/media/media_tests.cpp
   unit/host/timeline_tests.cpp
   unit/host/debugger_tests.cpp

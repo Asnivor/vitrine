@@ -5,6 +5,8 @@
 # the frontend, so that a program of its own stays possible.
 add_library(vitrine_media STATIC
   convert/convert.cpp
+  convert/tape_convert.cpp
+  convert/tape_convert.h
   create/blank.cpp
   edit/edit.cpp
   edit/edit.h
@@ -28,6 +30,8 @@ add_library(vitrine_media STATIC
   filesystems/pfs3/pfs3.cpp
   filesystems/prodos/prodos.cpp
   filesystems/tape/tape_files.cpp
+  filesystems/tape/tape_signal.cpp
+  filesystems/tape/tape_signal.h
   filesystems/trdos/trdos.cpp
   medium/medium.cpp
   medium/medium.h

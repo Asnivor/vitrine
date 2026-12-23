@@ -925,7 +925,7 @@ TEST_CASE("Media: a disk goes to another format and back with nothing lost", "[m
     CHECK(media::convert(m, *media::find_target("d64")).image == c64);
   }
   CHECK_THROWS(media::convert(media::open_medium(c64, "x.d64"), *media::find_target("st")));
-  CHECK(media::find_target("wav") == nullptr);
+  CHECK(media::find_target("mp3") == nullptr);
 }
 
 TEST_CASE("Media: what a format can't hold is said", "[media]") {

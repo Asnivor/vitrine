@@ -11,8 +11,8 @@
 #include <string_view>
 #include <vector>
 
-// A disk written in another format. Nothing is lost quietly: what was written is read back and compared with the disk it
-// came from, and every difference is reported.
+// A disk written in another format. Nothing is lost quietly: what was written is read back and compared with the disk
+// it came from, and every difference is reported.
 
 namespace vitrine::media {
 

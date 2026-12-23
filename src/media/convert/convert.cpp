@@ -15,6 +15,7 @@
 #include "devices/storage/floppy/media/fm_format.h"
 #include "devices/storage/floppy/media/gcr_disk.h"
 #include "devices/storage/floppy/media/mfm_format.h"
+#include "media/convert/tape_convert.h"
 
 #include <algorithm>
 #include <array>
@@ -285,6 +286,9 @@ std::span<const Target> targets() { return kTargets; }
 std::vector<const Target*> targets_for(const Medium& medium) {
   std::vector<const Target*> out;
   const auto* f = medium.format();
+  if (f != nullptr && f->kind == Kind::Tape && medium.data != nullptr) {
+    return tape_targets_for(f->id);
+  }
   if (f != nullptr && f->kind == Kind::Disk && medium.data != nullptr) {
     for (const auto& t : kTargets) {
       if (is_commodore(t.id) == is_commodore(f->id)) {
@@ -296,12 +300,17 @@ std::vector<const Target*> targets_for(const Medium& medium) {
 }
 
 const Target* find_target(std::string_view name) {
-  const auto by_id = std::ranges::find(kTargets, name, &Target::id);
-  if (by_id != kTargets.end()) {
-    return &*by_id;
+  if (name == "cdt") {
+    name = "tzx"; // the CPC's name for it
   }
-  const auto by_extension = std::ranges::find(kTargets, name, &Target::extension);
-  return by_extension != kTargets.end() ? &*by_extension : nullptr;
+  for (const auto by : {&Target::id, &Target::extension}) {
+    for (const auto list : {targets(), tape_targets()}) {
+      if (const auto it = std::ranges::find(list, name, by); it != list.end()) {
+        return &*it;
+      }
+    }
+  }
+  return nullptr;
 }
 
 Conversion convert(const Medium& medium, const Target& target) {
@@ -309,8 +318,14 @@ Conversion convert(const Medium& medium, const Target& target) {
   if (f == nullptr) {
     throw std::runtime_error("Vitrine doesn't know this kind of file");
   }
+  if (f->kind == Kind::Tape) {
+    if (medium.data == nullptr) {
+      throw std::runtime_error("it is too long a recording to convert");
+    }
+    return convert_tape(f->id, *medium.data, target.id);
+  }
   if (f->kind != Kind::Disk) {
-    throw std::runtime_error("only floppy disks can be converted so far");
+    throw std::runtime_error("only floppy disks and tapes can be converted so far");
   }
   if (medium.data == nullptr) {
     throw std::runtime_error("it is too large to be a floppy disk");

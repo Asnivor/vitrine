@@ -24,7 +24,7 @@ vitrine-cli media create [<kind> <new file>] [--label NAME] [--size MB]
 - `--part N` means one partition of a hard disk; without it, all of them.
 - `extract` never replaces a file: a second `GAME` becomes `GAME (2)`. Names a disk could use to leave the folder, and names
   Windows reserves, are changed.
-- `convert` writes a floppy disk in another format (`formats` lists them), taken from the new file's name or `--format`.
+- `convert` writes a floppy disk or a tape in another format (`formats` lists them), taken from the new file's name or `--format`.
   It reads back what it made and compares it with the disk, sector by sector. Anything that isn't there is listed, and
   then nothing is written without `--allow-loss`. `--plan` only says what would be lost. A file that exists is never
   replaced.
@@ -115,6 +115,9 @@ block is missing or its check is wrong. What a game's own loader reads has no he
 | MSX, Spectravideo | CAS; an MSX's TZX (TSX) too |
 | Dragon, Color Computer | CAS, whichever bit its bytes start at |
 | Oric | TAP |
+| Atari 8-bit | CAS |
+| TRS-80 | CAS, at 500 baud |
+| ZX Spectrum, Amstrad CPC, Commodore | sound recordings: WAV, CSW, WavPack |
 | Commodore | TAP: what the machine's own ROM saved, not a fast loader's data |
 
 Images of a disk's magnetic cells or of a protected disk are read back to sectors first: WOZ and NIB (Apple), ATX and DCM (Atari 8-bit),
@@ -134,13 +137,30 @@ each with its reason. The ones looked into were damaged, protected or cut short 
 The same for 345 real tapes of nine machines gave about 3,400 files, 50 of them short of what their headers say. Many are
 Dragon tapes that end without the end mark.
 
+## Converting a tape
+
+| From | To |
+|---|---|
+| TAP, TZX/CDT, PZX | TZX, TAP, WAV, CSW |
+| a sound recording (WAV, CSW, WavPack) | TZX, TAP, C64 TAP, WAV, CSW |
+| UEF, CAS, the Oric's and Commodore's TAP | WAV, CSW, to play to a real machine |
+
+A recording's data is found by its tone, its sync and its bits, whatever their speed, so a WAV becomes the ROM's own blocks
+and turbo blocks in a TZX, not a list of pulses. Pulses that are no data go into a TZX exactly as they are. A TAP only
+holds what the Spectrum's ROM saves: the rest is listed as lost. Every tape written is read back, and its blocks and
+pulses compared with the ones it came from.
+
+On 23 December 2026 twelve Spectrum and CPC tapes went to a WAV and back to a TZX. The ones without protection came back
+with nothing different, and Speedlock's with every block at its own speed and at most 0.03% of their pulses otherwise. A
+recording of more than 64 MB (about 25 minutes) is too long to convert.
+
 ## Not yet
 
 - Filing systems: SFS (Amiga), SpartaDOS, Opus, MDOS, HFS Plus, and the rest of the plan's list.
-- Tapes that are recordings of sound (WAV, CSW, WavPack), and the Atari's, the TRS-80's and other machines' tape images.
+- Sound recordings of other machines' tapes, and the tape images of the rest of the machines.
 - A CHD of a hard disk: it says so, but can't be looked into. DFS disks with 62 files show the first 31.
 - UNI-DOS's folders on a +D disk are listed but not opened.
 - An ADF that boots its own way has no filing system, so it stays *likely*.
-- Changing the disks not marked *yes* above, links, files with two forks, and images over 64 MB; converting tapes, hard
+- Changing the disks not marked *yes* above, links, files with two forks, and images over 64 MB; converting hard
   disks and CDs.
 - Partitioned and formatted hard disks: `create` makes an empty one, for the machine's own tools.
