@@ -1,7 +1,8 @@
-MAME's ACT Apricot PC and Xi
-============================
+MAME's ACT Apricot PC, Xi and F1
+================================
 
   src/mame/act/apricot.cpp
+  src/mame/act/apricotf.cpp
   src/devices/bus/apricot/keyboard/hle.cpp
   src/devices/bus/apricot/expansion/winchester.cpp
       license:GPL-2.0+

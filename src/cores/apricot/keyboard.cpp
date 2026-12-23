@@ -26,9 +26,11 @@ MatrixKey key(int code, const char* control, const char* label, const char* shif
 }
 MatrixKey gap(float width) { return {"", "", "", "", -1, 0, "", width}; }
 
+} // namespace
+
 // F1 to F12 are the host's own keys, so the six under the display, which do what its words say, have left Alt with a
 // digit, and those beside it right Alt.
-std::vector<MatrixRow> rows() {
+std::vector<MatrixRow> keyboard_rows() {
   return {
       {{key(0x01, "Key Help", "HELP", "", "Right Alt + 1", 1.5f, kModifier),
         key(0x02, "Key Undo", "UNDO", "", "Right Alt + 2", 1.5f, kModifier),
@@ -122,16 +124,14 @@ std::vector<MatrixRow> rows() {
         key(0x60, "Keypad Enter", "ENTER", "", "Keypad Enter", 1.0f, kModifier)}}};
 }
 
-} // namespace
-
 Keyboard::Keyboard(emu::ControllerDefinition& controller)
-    : matrix_(controller, rows()), mouse_left_(controller.add_button("Mouse Left", "Mouse")),
+    : matrix_(controller, keyboard_rows()), mouse_left_(controller.add_button("Mouse Left", "Mouse")),
       mouse_right_(controller.add_button("Mouse Right", "Mouse")),
       mouse_x_(controller.add_axis("Mouse X", {-kMouseMost, kMouseMost, 0}, "Mouse")),
       mouse_y_(controller.add_axis("Mouse Y", {-kMouseMost, kMouseMost, 0}, "Mouse")) {}
 
 std::map<std::string, std::string> Keyboard::bindings() {
-  auto bindings = MatrixKeyboard::bindings(rows());
+  auto bindings = MatrixKeyboard::bindings(keyboard_rows());
   bindings["Mouse Left"] = "Mouse Left";
   bindings["Mouse Right"] = "Mouse Right";
   return bindings;

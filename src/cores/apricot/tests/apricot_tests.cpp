@@ -58,3 +58,24 @@ TEST_CASE("Apricot Xi: it starts a floppy disk with an unformatted hard disk in"
   machine.run(3000);
   CHECK(machine.lit_pixels() > 5000);
 }
+
+TEST_CASE("Apricot F1: the ROM starts, and a workstation disk after it", "[apricot][local]") {
+  TestMachine machine("apricot", "f1");
+  machine.insert_file("drive_a", kDisks / "netf13/anwkfu02p.dsk");
+  machine.run(300);
+  CHECK(machine.lit_pixels() > 1000);
+  check_controls(machine);
+  // The ROM waits ten seconds for the keyboard to send the time.
+  const std::vector<std::uint8_t> before = machine.memory(0x4000, 0x400);
+  machine.press({"Key Time"});
+  machine.run(1500);
+  CHECK(machine.memory(0x4000, 0x400) != before);
+}
+
+TEST_CASE("Apricot F2: a run goes on from a savestate as it went", "[apricot][local]") {
+  TestMachine machine("apricot", "f2");
+  machine.insert_file("drive_b", kDisks / "netf13/anwkfu02p.dsk");
+  check_replay(machine, 900, [](int frame) -> std::vector<std::string> {
+    return frame % 60 < 5 ? std::vector<std::string>{"Key A"} : std::vector<std::string>{};
+  });
+}

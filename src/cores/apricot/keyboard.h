@@ -20,6 +20,9 @@
 
 namespace vitrine::cores::apricot {
 
+// The keys as they lie, with the numbers they send.
+[[nodiscard]] std::vector<MatrixRow> keyboard_rows();
+
 // The Apricot's keyboard: a processor of its own on a serial line, which sends a byte for each key pressed and the same
 // with the top bit set when it is let go. The machine's clock is in it, with the battery, and the mouse plugs into it.
 // Its display of two lines of 40 characters isn't shown.

@@ -1051,6 +1051,10 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_adam)
 add_library(vitrine_apricot STATIC
   apricot/apricot.cpp
   apricot/apricot.h
+  apricot/f1.cpp
+  apricot/f1.h
+  apricot/f1_keyboard.cpp
+  apricot/f1_keyboard.h
   apricot/keyboard.cpp
   apricot/keyboard.h
   apricot/winchester.cpp

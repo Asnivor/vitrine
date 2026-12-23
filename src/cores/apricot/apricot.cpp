@@ -17,6 +17,8 @@
 
 #include "cores/apricot/apricot.h"
 
+#include "cores/apricot/f1.h"
+#include "cores/apricot/f1_keyboard.h"
 #include "cores/apricot/keyboard.h"
 #include "cores/apricot/winchester.h"
 #include "cores/shared/cell_video.h"
@@ -621,6 +623,10 @@ public:
          "256K to 768K, 4K video", "3.5\" floppy disk (WD2797)"},
         {"xi", "Intel 8086, 5 MHz; Intel 8089", "HD6845S, 800x400 in one colour", "TI SN76489",
          "256K to 768K, 4K video", "3.5\" floppy disk (WD2797), hard disk (WD1010)"},
+        {"f1", "Intel 8086, 4.67 MHz", "16 colours: 640x256 in 4, 320x256 in 16", "One tone, from the Z80 SIO",
+         "256K to 768K", "3.5\" floppy disk (WD2797)"},
+        {"f2", "Intel 8086, 4.67 MHz", "16 colours: 640x256 in 4, 320x256 in 16", "One tone, from the Z80 SIO",
+         "256K to 768K", "Two 3.5\" floppy disks (WD2797)"},
     };
     return kParts;
   }
@@ -628,13 +634,14 @@ public:
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSync = [] {
       SettingsSchema schema;
-      schema.add_enum("model", "Model", "The Apricot PC of 1983, or the Xi of 1984 with its hard disk.", "pc",
-                      {{"pc", "Apricot PC"}, {"xi", "Apricot Xi"}});
+      schema.add_enum("model", "Model", "The Apricot PC of 1983, the Xi of 1984 with its hard disk, or the F1 and F2 of 1984 with "
+                      "their colours and one or two floppy disks.",
+                      "pc", {{"pc", "Apricot PC"}, {"xi", "Apricot Xi"}, {"f1", "Apricot F1"}, {"f2", "Apricot F2"}});
       std::vector<SettingOption> versions;
       for (const RomVersion& version : kVersions) {
         versions.push_back({version.id, version.label});
       }
-      schema.add_enum("rom", "ROM", "The version of the ROMs.", kVersions.front().id, std::move(versions));
+      schema.add_enum("rom", "ROM", "The version of the PC's and Xi's ROMs.", kVersions.front().id, std::move(versions));
       schema.add_enum("memory", "RAM", "256K is on the main board; the rest is on expansion cards.", "256",
                       {{"256", "256K"}, {"384", "384K"}, {"512", "512K"}, {"640", "640K"}, {"768", "768K"}});
       return schema;
@@ -646,7 +653,7 @@ public:
     static const SettingsSchema kSettings = [] {
       SettingsSchema schema;
       schema.add_int("volume", "Volume", "The machine's loudspeaker.", 75, 0, 100);
-      schema.add_enum("monitor", "Monitor", "The colour of its phosphor.", "green",
+      schema.add_enum("monitor", "Monitor", "The colour of the PC's and Xi's phosphor.", "green",
                       {{"green", "Green"}, {"amber", "Amber"}, {"white", "White"}});
       return schema;
     }();
@@ -666,14 +673,30 @@ public:
                           {{version.sha1[half], kRomBytes / 2, description}}});
         }
       }
+      for (std::size_t half = 0; half < apricot::kF1Firmware.size(); ++half) {
+        const std::string description =
+            std::string("Apricot F1 and F2: ROM 1.6 (November 1984)") + (half == 0 ? ", low bytes" : ", high bytes");
+        list.push_back({apricot::kF1Firmware[half],
+                        description,
+                        false,
+                        {{apricot::kF1Sha1[half], apricot::kF1RomBytes / 2, description}}});
+      }
       return list;
     }();
     return kFirmware;
   }
 
-  std::map<std::string, std::string> default_bindings() const override { return apricot::Keyboard::bindings(); }
+  std::map<std::string, std::string> default_bindings() const override {
+    auto bindings = apricot::Keyboard::bindings();
+    bindings.merge(apricot::F1Keyboard::bindings());
+    return bindings;
+  }
 
   std::unique_ptr<Core> create(const CoreCreateParams& params) const override {
+    const std::string model = params.sync_settings.get_string("model");
+    if (model == "f1" || model == "f2") {
+      return apricot::make_f1(params);
+    }
     return std::make_unique<Apricot>(params);
   }
 };
