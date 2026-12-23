@@ -70,7 +70,7 @@ void Joysticks::sync_state(emu::StateArchive& archive) {
 }
 
 std::map<std::string, std::string> Joysticks::bindings() {
-  constexpr std::array<const char*, 5> kPad = {"DPad Left", "DPad Down", "DPad Right", "DPad Up", "A"};
+  constexpr std::array<const char*, 5> kPad = {"Left", "Down", "Right", "Up", "A"};
   constexpr std::array<const char*, 5> kKeypad = {"Keypad 4", "Keypad 2", "Keypad 6", "Keypad 8", "Keypad 0"};
   std::map<std::string, std::string> out;
   for (std::size_t contact = 0; contact < kContacts.size(); ++contact) {
