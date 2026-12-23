@@ -16,6 +16,10 @@ add_library(vitrine_devices STATIC
   storage/tape/formats/apf_tape/apf_tape.h
   storage/floppy/formats/apf/apf_disk.cpp
   storage/floppy/formats/apf/apf_disk.h
+  storage/floppy/formats/ccvf/ccvf.cpp
+  storage/floppy/formats/ccvf/ccvf.h
+  io/tms5501/tms5501.h
+  video/crt5027/crt5027.h
   cpu/arm/arm.cpp
   cpu/arm/arm_disasm.cpp
   cpu/mcs48/mcs48_disasm.cpp
@@ -766,6 +770,9 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/io/ins8154/tests/ins8154_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/apf_tape/tests/apf_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/apf/tests/apf_disk_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/ccvf/tests/ccvf_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/tms5501/tests/tms5501_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/crt5027/tests/crt5027_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/sn76477/tests/sn76477_tests.cpp
   PARENT_SCOPE)
 

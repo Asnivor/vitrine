@@ -2833,6 +2833,23 @@ body .dropdown-sheet {
 .osk.ms7007 .osk-key.modifier .osk-label, .osk.ms7007 .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
 .osk.ms7007 .osk-key.down .osk-label { color: #ffffff; }
 
+/* The Compucolor II's deluxe keyboard: black, with grey keys round the letters and coloured function keys. */
+.osk.compucolor { background-color: #1c1c1ff2; border-color: #7b7f86; }
+.osk.compucolor .osk-row { height: 40dp; }
+.osk.compucolor .osk-key {
+  height: 36dp; border-radius: 3dp; color: #f2f2f2;
+  background-color: #2a2a2e; border: 1dp #55555c; border-bottom-color: #0d0d0f; border-right-color: #0d0d0f;
+}
+.osk.compucolor .osk-key:hover { background-color: #3a3a40; }
+.osk.compucolor .osk-key.modifier { background-color: #5b5f66; border-color: #858a92; }
+.osk.compucolor .osk-key.accent { background-color: #2f5c9c; border-color: #5f8cd0; }
+.osk.compucolor .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.compucolor .lg-main1 { left: 4dp; bottom: 9dp; font-size: 12dp; font-weight: 700; }
+.osk.compucolor .lg-main1.word { left: 3dp; bottom: 10dp; font-size: 7dp; }
+.osk.compucolor .lg-top1 { left: 4dp; top: 2dp; font-size: 9dp; }
+.osk.compucolor .lg-topright1 { left: 3dp; bottom: 2dp; font-size: 6dp; color: #ffd27a; }
+.osk.compucolor .osk-label { color: #f2f2f2; font-size: 8dp; line-height: 9dp; }
+
 /* The APF M-1000's hand controllers (cores/apf/controls.cpp): two keypads of black keys on brown. */
 .osk.apf { background-color: #2b211af2; border-color: #a5682f; }
 .osk.apf .osk-row { height: 42dp; }

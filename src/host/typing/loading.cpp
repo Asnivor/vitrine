@@ -311,6 +311,7 @@ constexpr Loading kLoading[] = {
     {"vtech", "", kTapes, "~120CRUN\n"},
     {"mz", "", kTapes, "~200L\n"},
     {"mc10", "", kTapes, "~100CLOAD\n"},
+    {"compucolor", "", "ccvf", "~120{Auto}"}, // the key that runs the disk's MENU
     {"apf", "", kTapes, "~120CLOAD\n~90\n"}, // it asks for the tape, and waits for the second Return
     {"thomson", "TO8 TO8D TO9 TO9+", "fd sap hfe", "~300B"}, // the menu's BASIC 512, which starts AUTO.BAT
     {"thomson", "TO7 TO7/70", "fd sap hfe", "~200{1}"},
