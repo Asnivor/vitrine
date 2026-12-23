@@ -89,6 +89,10 @@ add_library(vitrine_devices STATIC
   io/adb/adb_device.h
   io/adb/adb_transceiver.cpp
   io/adb/adb_transceiver.h
+  io/egret/egret.cpp
+  io/egret/egret.h
+  io/pseudovia/pseudovia.cpp
+  io/pseudovia/pseudovia.h
   io/via6522/via6522.cpp
   io/via6522/via6522.h
   logic/pal16l8/pal16l8.h
@@ -141,6 +145,8 @@ add_library(vitrine_devices STATIC
   sound/ay3891x/ay3891x.h
   bus/nubus/nubus.cpp
   bus/nubus/nubus.h
+  cpu/m68hc05/m68hc05.h
+  sound/dfac/dfac.h
   sound/asc/asc.cpp
   sound/asc/asc.h
   sound/dave/dave.cpp
@@ -172,6 +178,8 @@ add_library(vitrine_devices STATIC
   rtc/rp5c01/rp5c01.h
   video/mdc824/mdc824.cpp
   video/mdc824/mdc824.h
+  video/ariel/ariel.cpp
+  video/ariel/ariel.h
   video/toby/toby.cpp
   video/toby/toby.h
   video/nick/nick.cpp
@@ -576,6 +584,11 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/bus/nubus/tests/nubus_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/swim/tests/swim_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/a2r/tests/a2r_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m68hc05/tests/m68hc05_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/egret/tests/egret_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/pseudovia/tests/pseudovia_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/dfac/tests/dfac_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/ariel/tests/ariel_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/asc/tests/asc_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/mdc824/tests/mdc824_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/toby/tests/toby_tests.cpp

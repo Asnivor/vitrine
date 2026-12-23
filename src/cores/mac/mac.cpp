@@ -8,6 +8,8 @@
 
 #include "Moira.h"
 #include "cores/mac/colour_mac.h"
+#include "cores/mac/colour_roms.h"
+#include "cores/mac/lc_mac.h"
 #include "cores/mac/keyboard.h"
 #include "cores/mac/sound.h"
 #include "cores/mac/storage.h"
@@ -1111,7 +1113,7 @@ public:
                                 "Macintosh",
                                 "Macintosh",
                                 "Vitrine contributors",
-                                "The first Macintoshes, from the 128K to the SE, and the first in colour: the II, IIx, IIcx and SE/30.",
+                                "The first Macintoshes, from the 128K to the SE, and the first in colour: the II, IIx, IIcx, LC and LC II, with the SE/30.",
                                 "Apple",
                                 1984};
     return kInfo;
@@ -1129,6 +1131,10 @@ public:
          "1 MB to 128 MB", "Two 3.5-inch disk drives, SCSI hard disk (NCR 5380)"},
         {"se30", "Motorola 68030 with a 68882, 15.7 MHz", "Black and white, 512 x 342, from its own memory",
          "Apple Sound Chip", "1 MB to 128 MB", "Two 3.5-inch disk drives, SCSI hard disk (NCR 5380)"},
+        {"lc", "Motorola 68020, 15.7 MHz", "Colour, 640 x 480 or 512 x 384 (Apple V8, Ariel)",
+         "Apple Sound Chip, in the V8", "2 MB to 10 MB", "Two 3.5-inch disk drives, SCSI hard disk (NCR 5380)"},
+        {"lc2", "Motorola 68030, 15.7 MHz", "Colour, 640 x 480 or 512 x 384 (Apple V8, Ariel)",
+         "Apple Sound Chip, in the V8", "4 MB to 10 MB", "Two 3.5-inch disk drives, SCSI hard disk (NCR 5380)"},
     };
     return kParts;
   }
@@ -1144,7 +1150,9 @@ public:
                        {"se30", "Macintosh SE/30"},
                        {"ii", "Macintosh II"},
                        {"iix", "Macintosh IIx"},
-                       {"iicx", "Macintosh IIcx"}});
+                       {"iicx", "Macintosh IIcx"},
+                       {"lc", "Macintosh LC"},
+                       {"lc2", "Macintosh LC II"}});
       schema
           .add_enum("ram", "Memory", "Choose the memory fitted.", "1024",
                     {{"1024", "1 MB"}, {"2048", "2 MB"}, {"2560", "2.5 MB"}, {"4096", "4 MB"}})
@@ -1184,6 +1192,18 @@ public:
                      {"rgb21", "21-inch, 1152 x 870"},
                      {"portrait", "Portrait, 640 x 870"}})
           .for_models({"ii", "iix", "iicx"});
+      schema
+          .add_enum("ram_lc", "Memory", "Choose the memory fitted.", "10",
+                    {{"2", "2 MB"}, {"4", "4 MB"}, {"6", "6 MB"}, {"10", "10 MB"}})
+          .for_models({"lc"});
+      schema
+          .add_enum("ram_lc2", "Memory", "Choose the memory fitted.", "10",
+                    {{"4", "4 MB"}, {"6", "6 MB"}, {"8", "8 MB"}, {"10", "10 MB"}})
+          .for_models({"lc2"});
+      schema
+          .add_enum("monitor_lc", "Monitor", "Choose the monitor plugged in.", "rgb13",
+                    {{"rgb13", "13-inch, 640 x 480"}, {"rgb12", "12-inch, 512 x 384"}})
+          .for_models({"lc", "lc2"});
       schema
           .add_enum("rom_ii", "System ROM", "Choose the revision of the ROM. The first supports fewer NuBus cards.",
                     "b", {{"b", "Second (1987)"}, {"a", "First (1987)"}})
@@ -1246,7 +1266,7 @@ public:
                        kRomSeFile}}});
       add(kRomPlus[1], "Macintosh Plus and 512Ke (second)", false);
       add(kRomPlus[2], "Macintosh Plus and 512Ke (first)", false);
-      for (const auto& rom : mac2::rom_files()) {
+      for (const auto& rom : colour_rom_files()) {
         files.push_back({std::string("mac.") + rom.file, rom.description, false, {{rom.sha1, rom.size, rom.file}}});
       }
       return files;
@@ -1256,6 +1276,9 @@ public:
   std::unique_ptr<emu::Core> create(const CoreCreateParams& params) const override {
     if (mac2::has_model(params.sync_settings.get_string("model"))) {
       return mac2::create(params);
+    }
+    if (maclc::has_model(params.sync_settings.get_string("model"))) {
+      return maclc::create(params);
     }
     return std::make_unique<Machine>(params);
   }
