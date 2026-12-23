@@ -256,7 +256,9 @@ public:
         bus_([this](std::uint16_t address) { return peek(address); },
              [this](std::uint16_t address, std::uint8_t value) { poke(address, value); }) {
     const auto& sync = params.sync_settings;
-    for (const RomPart& part : rom_set(sync.get_string("rom")).parts) {
+    const std::string rom = sync.get_string("rom");
+    later_board_ = rom == "series2" || rom == "2.0";
+    for (const RomPart& part : rom_set(rom).parts) {
       const auto data = read_rom(params, part);
       rom_.insert(rom_.end(), data.begin(), data.end());
     }
@@ -542,17 +544,15 @@ private:
     if (((enable_ >> kSelectLow) & 3) != 2 || tape_level()) {
       status |= 0x01;
     }
-    switch ((enable_ >> kSelectHigh) & 3) {
-    case 0: // the power is still settling
-      if (power_left_ > 0) {
-        status |= 0x02;
-      }
-      break;
-    case 1: // the picture is the console
-      break;
-    default:
+    // Whether the power has settled is the first of the four inputs here. The later ROMs (series 2 and 2.0) look for it
+    // at the third and wait for ever if it isn't there, so their machines must have had it there.
+    constexpr int kPowerInput = 0;
+    constexpr int kConsoleInput = 1; // low: the picture is the console
+    constexpr int kLaterPowerInput = 2;
+    const int input = (enable_ >> kSelectHigh) & 3;
+    const bool is_power = input == kPowerInput || (later_board_ && input == kLaterPowerInput);
+    if (is_power ? power_left_ > 0 : input != kConsoleInput) {
       status |= 0x02;
-      break;
     }
     if (!clock_interrupt_) {
       status |= kClockQuiet;
@@ -676,6 +676,7 @@ private:
 
   int reset_left_ = 0; // clocks
   int power_left_ = 0;
+  bool later_board_ = false; // what the ROMs from series 2 on expect
   int bus_taken_ = 0;
   int controller_wait_ = kControllerClocks;
   std::uint8_t enable_ = 0;

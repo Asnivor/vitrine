@@ -69,7 +69,7 @@ std::uint8_t Picture::character_dots(std::uint8_t character, std::uint8_t mode) 
 }
 
 int Picture::draw_line(std::span<const std::uint8_t> ram, std::uint8_t mode, std::span<std::uint32_t, kDots> out) {
-  std::ranges::fill(out, kBlack);
+  std::ranges::fill(out, (mode & kReversed) != 0 ? kWhite : kBlack); // the whole field turns over
   const bool wide = (mode & kWide) != 0;
   const int columns = wide ? 80 : 40;
   const int dot_width = wide ? 1 : 2;

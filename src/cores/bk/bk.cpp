@@ -124,6 +124,8 @@ constexpr double kKeyDownShare = 0.74;   // and until the system port shows it
 constexpr std::uint16_t kProgramStart = 0120000; // where the monitor jumps once it has set the machine up
 constexpr std::uint16_t kLoadedAddress = 0264;   // the monitor's cells for the last file loaded
 constexpr std::uint16_t kLoadedLength = 0266;
+constexpr std::uint16_t kFoundAddress = 0346; // and the tape loader's, of the file it found: packed programs read them
+constexpr std::uint16_t kFoundLength = 0350;
 constexpr std::uint16_t kReturnAddress = 0774; // of the tape loader, which a file that covers the stack replaces
 
 constexpr int kAyClockHz = 12'000'000 / 7; // as D. Nerobeev's and A. Sorokin's circuit of 1995 divides it
@@ -378,14 +380,16 @@ private:
   }
 
   void load_rom(const CoreCreateParams& params) {
+    if (fast_) {
+      for (const RomPart& part : kBasic11) { // the pages, first: map_memory() counts them from the start
+        add_rom(params, part);
+      }
+      blocks_[6] = {Store::Rom, add_rom(params, kBos)};
+    }
     if (disk_fitted_) {
       blocks_[7] = {Store::Rom, add_rom(params, kDisk)};
     }
     if (fast_) {
-      for (const RomPart& part : kBasic11) {
-        add_rom(params, part);
-      }
-      blocks_[6] = {Store::Rom, add_rom(params, kBos)};
       return;
     }
     blocks_[4] = {Store::Rom, add_rom(params, kMonitor)};
@@ -837,6 +841,10 @@ private:
     if (file.address > kLoadedLength) {
       poke_word(kLoadedAddress, file.address);
       poke_word(kLoadedLength, length);
+    }
+    if (file.address > kFoundLength) {
+      poke_word(kFoundAddress, file.address);
+      poke_word(kFoundLength, length);
     }
     cpu_.continue_at(start, peek_word(start));
   }

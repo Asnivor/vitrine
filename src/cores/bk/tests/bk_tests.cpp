@@ -9,6 +9,7 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <set>
@@ -112,6 +113,7 @@ TEST_CASE("BK programs go straight into memory (local)", "[bk][local]") {
       machine.run(kStartFrames);
       CHECK(word_at(machine, 02000) == 0123456);
       CHECK(word_at(machine, 0264) == 01000);
+      CHECK(word_at(machine, 0350) == 8); // what a packed program looks at
     }
   }
   SECTION("over the stack") {
@@ -131,26 +133,78 @@ TEST_CASE("BK tapes load, accelerated or not (local)", "[bk][local]") {
     words.push_back(static_cast<std::uint16_t>(index * 9973));
   }
   const auto file = bin_file(kLoad, words);
-  std::vector<std::uint8_t> loaded[2];
+  const std::vector<std::uint8_t> expected(file.begin() + 4, file.end());
   std::uint64_t frames[2] = {};
   for (const bool accelerate : {false, true}) {
     INFO((accelerate ? "accelerated" : "in real time"));
     TestMachine machine("bk", "bk-0010-01", {{"accelerate", accelerate}});
     machine.run(kStartFrames);
     machine.insert("tape", file, "T.bin");
-    type(machine, "BLOAD\"T\"");
+    // BASIC's own BLOAD looks for "T     .BIN": other programs' tapes are loaded in the monitor.
+    type(machine, "MO\n");
+    machine.run(60);
+    type(machine, "M\nT");
     machine.press({"Play Tape"}, 1, 0);
     machine.press({"Key Enter"}, 5, 5);
     const auto start = machine.session().core().counters().frame;
-    const std::size_t index = accelerate ? 1 : 0;
     REQUIRE(machine.run_until([&] { return !tape_playing(machine); }, 3000));
-    frames[index] = machine.session().core().counters().frame - start;
+    frames[accelerate ? 1 : 0] = machine.session().core().counters().frame - start;
     machine.run(60);
-    loaded[index] = machine.memory(kLoad, words.size() * 2);
-    CHECK(loaded[index] == std::vector<std::uint8_t>(file.begin() + 4, file.end()));
+    const auto loaded = machine.memory(kLoad, expected.size());
+    const auto different = std::ranges::mismatch(loaded, expected).in1 - loaded.begin();
+    INFO("the first difference is at " << different);
+    CHECK((loaded == expected));
   }
-  CHECK(loaded[0] == loaded[1]);
-  CHECK(frames[1] < frames[0]);
+  CHECK(frames[1] * 2 < frames[0]);
+}
+
+TEST_CASE("BK programs load from recordings of real tapes (local)", "[bk][local]") {
+  for (const char* model : {"bk-0010", "bk-0010-01"}) {
+    DYNAMIC_SECTION(model) {
+      TestMachine machine("bk", model);
+      machine.run(kStartFrames);
+      machine.insert_file("tape", cores::testing::kLocalData / "bk0010/mame-sl/wav/digger.wav");
+      if (std::string_view(model) == "bk-0010") {
+        type(machine, "P M\n");
+      } else {
+        type(machine, "MO\n");
+      }
+      machine.run(60);
+      type(machine, "M\nD"); // the name on the tape is "Digger", and must be typed so
+      machine.press({"Key Small"}, 5, 5);
+      type(machine, "IGGER");
+      machine.press({"Play Tape"}, 1, 0);
+      machine.press({"Key Enter"}, 5, 5);
+      REQUIRE(machine.run_until([&] { return !tape_playing(machine); }, 4000));
+      machine.run(60);
+      const int before = machine.lit_pixels();
+      type(machine, "S\n");
+      machine.run(200);
+      CHECK(machine.lit_pixels() > before + 5000);
+    }
+  }
+}
+
+TEST_CASE("BK disks start their systems (local)", "[bk][local]") {
+  const auto systems =
+      cores::testing::kLocalData / "bk0010/tosec/Elektronika BK-0010-0011M - Operating Systems (TOSEC-v2014-01-23)";
+  SECTION("ANDOS on a BK-0010-01 with the controller") {
+    TestMachine machine("bk", "bk-0010-01", {{"disk", true}});
+    machine.insert_file("disk1", systems / "Andos v3.30 (19xx)(-)" / "Andos v3.30 (19xx)(-).img");
+    machine.run(kStartFrames);
+    type(machine, "S160000\n");
+    machine.run(400);
+    CHECK(machine.lit_pixels() > 20000);
+  }
+  SECTION("MKDOS's own format") {
+    TestMachine machine("bk", "bk-0010-01", {{"disk", true}});
+    machine.insert_file("disk1",
+                        systems / "MKDos v3.15 (1995)(Michael Korolev)" / "MKDos v3.15 (1995)(Michael Korolev).bkd");
+    machine.run(kStartFrames);
+    type(machine, "S160000\n");
+    machine.run(400);
+    CHECK(machine.lit_pixels() > 5000);
+  }
 }
 
 TEST_CASE("BK-0011M palettes and black and white (local)", "[bk][local]") {

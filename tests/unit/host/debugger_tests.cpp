@@ -334,8 +334,11 @@ TEST_CASE("Debugger: works on every core, and leaves each exactly as an undistur
         host::Debugger d(*debugged);
         REQUIRE(d.available());
         d.stop_at_next_instruction();
-        plain->run_frame(idle);
-        debugged->run_frame(idle);
+        // the next frame, unless the machine still holds its processor in reset (a NewBrain does for two seconds)
+        for (int frame = 0; frame < 150 && !d.stopped(); ++frame) {
+          plain->run_frame(idle);
+          debugged->run_frame(idle);
+        }
         REQUIRE(d.stopped());
         CHECK(d.position()->instruction == 0);
         for (int i = 0; i < 20; ++i) {
