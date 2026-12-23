@@ -721,6 +721,17 @@ private:
     }
     return true;
   }
+  // When the CTC next does something that a wait can notice: its count runs out, or a channel interrupts. (The beeper's
+  // channel runs all the time, with a period of a few loops.)
+  [[nodiscard]] std::int64_t next_timer_event() const {
+    std::int64_t next = ctc_.next_event(0);
+    for (int channel = 1; channel < 4; ++channel) {
+      if ((ctc_.control(channel) & devices::Z80Ctc::kInterrupt) != 0) {
+        next = std::min(next, ctc_.next_event(channel));
+      }
+    }
+    return next;
+  }
   // At the start of an instruction. A loop that has just come round, and has seen the tape's level as it still is,
   // would go on so until the edge, or until the CTC's count is low: the tape and the CTC move on that far at once.
   void skip_edge_wait(std::uint16_t pc) {
@@ -734,7 +745,7 @@ private:
         return;
       }
       const std::int64_t edge = cassette_.deck().cycles_to_next_edge(clock_);
-      const std::int64_t timer = ctc_.next_event();
+      const std::int64_t timer = next_timer_event();
       std::int64_t passes = (edge - 1) / wait.cycles;
       if (timer != devices::Z80Ctc::kNever) {
         passes = std::min(passes, (timer - timer_now()) / wait.cycles - 1 - wait.counts * kCtcPrescale / wait.cycles);

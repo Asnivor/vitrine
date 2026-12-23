@@ -26,6 +26,8 @@ TEST_CASE("Z80 CTC: a timer counts its constant times its prescaler", "[z80ctc]"
   // it starts two clocks after the constant, and steps every 16
   const std::int64_t start = 100 + Z80Ctc::kStartDelay;
   CHECK(ctc.next_event() == start + 160);
+  CHECK(ctc.next_event(0) == start + 160);
+  CHECK(ctc.next_event(1) == Z80Ctc::kNever);
   CHECK(ctc.read(2, start + 47) == 8);
   CHECK(ctc.read(2, start + 48) == 7);
   ctc.run_to(start + 159);
