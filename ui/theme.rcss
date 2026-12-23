@@ -2860,6 +2860,44 @@ body .dropdown-sheet {
 .osk.vector06 .osk-key.modifier .osk-label { color: #ffffff; font-size: 9dp; line-height: 11dp; }
 .osk.vector06 .osk-key.down .osk-label { color: #ffffff; }
 
+/* The PMD 85 (cores/pmd85/keyboard.cpp): dark brown keys, blue ones for functions and red round them. */
+.osk.pmd85 { background-color: #4b4a45f2; border-color: #6b6a63; }
+.osk.pmd85 .osk-row { height: 46dp; }
+.osk.pmd85 .osk-key {
+  height: 42dp; border-radius: 3dp; color: #f2f2ec;
+  background-color: #56534d; border: 1dp #77736b; border-bottom-color: #2f2d2a; border-right-color: #2f2d2a;
+}
+.osk.pmd85 .osk-key:hover { background-color: #66635c; }
+.osk.pmd85 .osk-key.modifier { background-color: #b3203a; color: #ffffff; border-color: #d24a60; border-bottom-color: #6e1022; border-right-color: #6e1022; }
+.osk.pmd85 .osk-key.accent { background-color: #5c97b5; color: #ffffff; border-color: #83b7d0; border-bottom-color: #355d72; border-right-color: #355d72; }
+.osk.pmd85 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.pmd85 .lg-main1 { left: 5dp; bottom: 3dp; font-size: 14dp; font-weight: 700; }
+.osk.pmd85 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
+.osk.pmd85 .lg-top1 { left: 5dp; top: 3dp; font-size: 9dp; color: #d8d8d0; }
+.osk.pmd85 .lg-topright1 { right: 4dp; top: 3dp; font-size: 11dp; color: #d8d8d0; }
+.osk.pmd85 .osk-label { color: #f2f2ec; font-size: 12dp; line-height: 14dp; }
+.osk.pmd85 .osk-key.modifier .osk-label { color: #ffffff; font-size: 9dp; line-height: 11dp; }
+.osk.pmd85 .osk-key.down .osk-label { color: #ffffff; }
+
+/* The Didaktik Alfa's: black keys in a light blue case. */
+.osk.didaktik-alfa { background-color: #5fb4d6f2; border-color: #8fd0ea; }
+.osk.didaktik-alfa .osk-row { height: 46dp; }
+.osk.didaktik-alfa .osk-key {
+  height: 42dp; border-radius: 3dp; color: #f2f2ec;
+  background-color: #1f1f20; border: 1dp #414143; border-bottom-color: #0c0c0d; border-right-color: #0c0c0d;
+}
+.osk.didaktik-alfa .osk-key:hover { background-color: #303032; }
+.osk.didaktik-alfa .osk-key.modifier { background-color: #1f1f20; color: #ffffff; border-color: #414143; border-bottom-color: #0c0c0d; border-right-color: #0c0c0d; }
+.osk.didaktik-alfa .osk-key.accent { background-color: #1f1f20; color: #ffffff; border-color: #414143; border-bottom-color: #0c0c0d; border-right-color: #0c0c0d; }
+.osk.didaktik-alfa .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.didaktik-alfa .lg-main1 { left: 5dp; bottom: 3dp; font-size: 14dp; font-weight: 700; }
+.osk.didaktik-alfa .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
+.osk.didaktik-alfa .lg-top1 { left: 5dp; top: 3dp; font-size: 9dp; color: #d8d8d0; }
+.osk.didaktik-alfa .lg-topright1 { right: 4dp; top: 3dp; font-size: 11dp; color: #d8d8d0; }
+.osk.didaktik-alfa .osk-label { color: #f2f2ec; font-size: 12dp; line-height: 14dp; }
+.osk.didaktik-alfa .osk-key.modifier .osk-label { color: #ffffff; font-size: 9dp; line-height: 11dp; }
+.osk.didaktik-alfa .osk-key.down .osk-label { color: #ffffff; }
+
 /* The Primo's touch plate (cores/primo/keyboard.cpp): flat blue-grey keys and green ones on dark brown. */
 .osk.primo-a { background-color: #241c1af2; border-color: #cfd2bd; }
 .osk.primo-a .osk-row { height: 48dp; }

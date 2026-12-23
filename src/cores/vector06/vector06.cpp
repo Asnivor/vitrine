@@ -24,6 +24,7 @@
 #include "cores/shared/bus_domain.h"
 #include "cores/shared/cassette.h"
 #include "cores/shared/disk_station.h"
+#include "cores/shared/i8080_cycles.h"
 #include "cores/shared/i8080_debug.h"
 #include "cores/shared/i8080_tape_skip.h"
 #include "cores/shared/machine_base.h"
@@ -123,19 +124,6 @@ const RomVersion& rom_version(std::string_view id) {
   return found != kRomVersions.end() ? *found : kRomVersions.front();
 }
 
-// The opcodes whose fetch takes five states, not four, and so two turns.
-constexpr std::array<bool, 256> kLongFetch = [] {
-  std::array<bool, 256> table{};
-  for (int opcode = 0; opcode < 256; ++opcode) {
-    const bool move = opcode >= 0x40 && opcode < 0x80 && (opcode & 7) != 6 && ((opcode >> 3) & 7) != 6;
-    const bool step = opcode < 0x40 && ((opcode & 6) == 4) && ((opcode >> 3) & 7) != 6;             // INR, DCR
-    const bool step_pair = opcode < 0x40 && (opcode & 7) == 3;                                      // INX, DCX
-    const bool stack = opcode >= 0xC0 && ((opcode & 7) == 0 || (opcode & 7) == 4 || (opcode & 7) == 5 ||
-                                          (opcode & 7) == 7 || opcode == 0xE9 || opcode == 0xF9);
-    table[static_cast<std::size_t>(opcode)] = move || step || step_pair || stack;
-  }
-  return table;
-}();
 constexpr std::uint8_t kExchangeStack = 0xE3; // XTHL ends with two states of its own, and so another turn
 
 struct Program {
@@ -827,7 +815,7 @@ private:
 
 std::uint8_t Link::fetch(std::uint16_t address) {
   const std::uint8_t opcode = machine_->look(address, false);
-  machine_->state_ = kLongFetch[opcode] ? 2 * kCycle : kCycle;
+  machine_->state_ = kI8080LongFetch[opcode] ? 2 * kCycle : kCycle;
   machine_->last_states_ = opcode == kExchangeStack ? kCycle : 0;
   return opcode;
 }

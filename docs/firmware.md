@@ -1337,6 +1337,29 @@ file can also be chosen by hand for any id.
 | `lviv.rom2` | PK-01 Lviv BASIC: Production, second version | optional | no | `PK-01 Lviv BASIC: Production, second version`, 16384, `b225f3542b029d767b7db9dce562e8a3f77f92a2`, ideal |
 | `lviv.prototype` | PK-01 Lviv BASIC: Prototype | optional | no | `PK-01 Lviv BASIC: Prototype`, 16384, `c7dc2bdb02400e6b5cdcc50040eb06f506a7ed84`, ideal |
 
+## Tesla PMD 85 (`pmd85`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `pmd85.pmd85-2a` | PMD 85-2A monitor | **required** | no | `PMD 85-2A monitor`, 4096, `7363341596367d08b9a98767c6585ce18dfd03af`, ideal<br>`PMD 85-2A monitor, another dump`, 4096, `d0fd481ae4a9475c50408bb8a190c423984f56b0`, acceptable |
+| `pmd85.basic2a` | PMD 85-2A BASIC-G module | **required** | no | `PMD 85-2A BASIC-G module`, 9216, `edcaf2420cac9771596ead5c86c41116b228eca3`, ideal |
+| `pmd85.pmd85-1` | PMD 85-1 monitor | optional | no | `PMD 85-1 monitor`, 4096, `afa3ec0d03228adc5287a4cba905ce7ad0497dff`, ideal |
+| `pmd85.basic1` | PMD 85-1 BASIC-G module | optional | no | `PMD 85-1 BASIC-G module`, 9216, `3bd0f92f37a3f2ee539916dc75508bda37433a72`, ideal |
+| `pmd85.pmd85-2` | PMD 85-2 monitor | optional | no | `PMD 85-2 monitor`, 4096, `6facdf37bb012714244b012a0c4bd715a956e42b`, ideal |
+| `pmd85.basic2` | PMD 85-2 BASIC-G module | optional | no | `PMD 85-2 BASIC-G module`, 9216, `3bfc0e9a5cd5187da573b5d539d7246358125a88`, ideal |
+| `pmd85.pmd85-3` | PMD 85-3 monitor | optional | no | `PMD 85-3 monitor`, 8192, `5f131e27ae3ec8907adbe5cd228c67d131066084`, ideal |
+| `pmd85.basic3` | PMD 85-3 BASIC-G module | optional | no | `PMD 85-3 BASIC-G module`, 10240, `d086040abf4c0a7e5da8cf4db7d1668a1d9309a4`, ideal |
+| `pmd85.alfa` | Didaktik Alfa monitor | optional | no | `Didaktik Alfa monitor`, 4096, `db93b5de1e16b5ae71be08feb083a2ac15759495`, ideal |
+| `pmd85.alfa_basic` | Didaktik Alfa BASIC | optional | no | `Didaktik Alfa BASIC`, 9216, `74314d989846f64e715f64deb84cb177fa62f4a9`, ideal |
+| `pmd85.alfa2` | Didaktik Alfa 2 ROM | optional | no | `Didaktik Alfa 2 ROM`, 16384, `fe4b5d22da4a33adcd110b3b78eeb89573933df0`, ideal |
+| `pmd85.mato` | MAŤO ROM: Monitor and BASIC | optional | no | `MAŤO ROM: Monitor and BASIC`, 16384, `4ff2cd4b07a1a700c55f92e5b381c04f758fb461`, ideal |
+| `pmd85.mato_ru` | MAŤO ROM: Monitor and BASIC, Russian | optional | no | `MAŤO ROM: Monitor and BASIC, Russian`, 16384, `0d9ea9a9380e2af011a2f0b64c534dd0eb0a1fac`, ideal |
+| `pmd85.mato_lan` | MAŤO ROM: Monitor and BASIC with a network | optional | no | `MAŤO ROM: Monitor and BASIC with a network`, 16384, `2a3dacf8e3e7637109c9d267f589a00881e9a5f4`, ideal |
+| `pmd85.mato_games` | MAŤO ROM: Games | optional | no | `MAŤO ROM: Games`, 16384, `38ce0b6a26d48a09fdf96863c3eaf3705aca2590`, ideal |
+| `pmd85.mato_games2_en` | MAŤO ROM: Games, second set, English | optional | no | `MAŤO ROM: Games, second set, English`, 16384, `6cc73a6b58921b33691d2751dee28428456eb222`, ideal |
+| `pmd85.mato_games2_sk` | MAŤO ROM: Games, second set, Slovak | optional | no | `MAŤO ROM: Games, second set, Slovak`, 16384, `9e7289d971a957bf161c317e5fa76db3289ee23c`, ideal |
+| `pmd85.mato_games3` | MAŤO ROM: Games, third set | optional | no | `MAŤO ROM: Games, third set`, 16384, `b3e45c56d2800c69a0bb02febda6fa715f1afbc3`, ideal |
+
 ## Microkey Primo (`primo`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

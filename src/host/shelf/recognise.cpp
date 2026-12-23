@@ -3,6 +3,8 @@
 
 #include "host/shelf/recognise.h"
 
+#include "devices/storage/tape/formats/pmd85_tape/pmd85_tape.h"
+
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -192,6 +194,10 @@ constexpr FolderWord kFolders[] = {
     {"vector-06", "vector06"},
     {"vector 06", "vector06"},
     {"vector06", "vector06"},
+    {"pmd 85", "pmd85"},
+    {"pmd-85", "pmd85"},
+    {"pmd85", "pmd85"},
+    {"didaktik alfa", "pmd85", "didaktik-alfa"},
     {"orion-128", "orion128"},
     {"orion 128", "orion128"},
     {"specialist", "specialist"},
@@ -304,6 +310,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   }
   if (ext == "z80" && starts(d, "\xD3\xD3\xD3", 13)) { // Headersave, the Z 1013's own
     return {"z1013"};
+  }
+  if (ext == "ptp" && devices::is_pmd85_tape(d)) { // else a Primo's
+    return {"pmd85"};
   }
   if (starts(d, "RSY")) {
     return {"atarist"};
@@ -496,7 +505,10 @@ const std::vector<ExtensionCores>& extensions() {
       {"fdd", {"vector06"}},
       {"edd", {"vector06"}},
       {"vec", {"vector06"}},
-      {"ptp", {"primo"}},
+      {"ptp", {"primo", "pmd85"}},
+      {"pmd", {"pmd85"}},
+      {"02b", {"pmd85"}},
+      {"rmm", {"pmd85"}},
       {"ord", {"orion128"}},
       {"rks", {"specialist"}},
       {"rk", {"radio86rk", "specialist"}},
