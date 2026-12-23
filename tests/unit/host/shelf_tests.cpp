@@ -138,6 +138,10 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   // a TRS-80 program, and a Windows script of the same extension
   CHECK(first("g/x.cmd", bytes("\x05\x06")) == "trs80");
   CHECK(first("g/x.cmd", bytes("@echo off")).empty());
+  // Acorn's others
+  CHECK(first("Acorn/System 3/x.ssd", bytes("")) == "bbcmicro?");
+  CHECK(first("Acorn System 3/x.ssd", bytes("")) == "acornsys");
+  CHECK(first("Acorn/Risc PC/x.adf", bytes("")) == "riscpc");
   // a folder may name the model
   const auto coco = recognise("Tandy TRS 80 Color Computer/x.cas", "x.cas", {}, 0);
   CHECK(coco.machines.front().core == "dragon");
@@ -178,6 +182,8 @@ TEST_CASE("The presets the shelf asks for exist", "[shelf]") {
       {"Thomson/TO7/a.k7", "a.k7"},
       {"Thomson/TO9/a.fd", "a.fd"},
       {"Thomson/MO6/a.k7", "a.k7"},
+      {"Acorn A7000/a.adf", "a.adf"},
+      {"Risc PC/a.adf", "a.adf"},
   };
   for (const auto& [path, name] : names) {
     for (const auto& machine : recognise(path, name, {}, 0).machines) {
