@@ -187,6 +187,9 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/orion128/tests/orion128_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/specialist/tests/specialist_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/lviv/tests/lviv_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/vip/tests/vip_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/elf2/tests/elf2_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/telmac/tests/telmac_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/primo/tests/primo_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/msx/tests/msx_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/crvision/tests/crvision_tests.cpp

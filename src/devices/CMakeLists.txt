@@ -550,6 +550,17 @@ target_sources(vitrine_devices PRIVATE
   cpu/i8080/i8080_disassembler.cpp
   cpu/i8080/i8080_disassembler.h)
 
+# The RCA CDP1802, its video chips and what else its machines have.
+target_sources(vitrine_devices PRIVATE
+  cpu/cdp1802/cdp1802.h
+  cpu/cdp1802/cdp1802_disassembler.cpp
+  cpu/cdp1802/cdp1802_disassembler.h
+  sound/cdp1863/cdp1863.h
+  storage/program/cosmac/cosmac_program.cpp
+  storage/program/cosmac/cosmac_program.h
+  video/cdp1861/cdp1861.h
+  video/cdp1861/cdp1862.h)
+
 # The x86 family (docs/x86.md): what all of them share, then each processor.
 target_sources(vitrine_devices PRIVATE
   cpu/x86/x86_common.h
@@ -712,6 +723,10 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/io/z80pio/tests/z80pio_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/wavpack_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/i8080/tests/i8080_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/cdp1802/tests/cdp1802_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/cdp1863/tests/cdp1863_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/program/cosmac/tests/cosmac_program_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/cdp1861/tests/cdp1861_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/x86/tests/at_post_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/x86/tests/moo_reader.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/x86/tests/pc_bench.cpp
