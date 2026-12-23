@@ -7,7 +7,7 @@
 
 .DESCRIPTION
   Runs build.ps1 for the release preset (with its tests unless -NoTest), installs it into
-  dist/vitrine-<version>-windows-amd64/, then zips that with CPack. The folder holds vitrine.exe and
+  dist/vitrine-<version>-windows-amd64/, then zips that with CPack. The folder holds vitrine.exe, vitrine-media.exe and
   vitrine-cli.exe with ui/, sounds/, firmware/, the MSVC runtime DLLs and the licences beside them:
   copy it anywhere and run vitrine.exe. Vitrine is portable: it keeps its settings, states, movies and
   artwork in userdata/ beside vitrine.exe.

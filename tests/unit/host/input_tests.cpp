@@ -53,6 +53,12 @@ TEST_CASE("Binding to the comma key (SDL names it \",\")", "[host][input]") {
   CHECK(Binding::parse(alt.to_string()) == alt);
   CHECK(Binding::parse("Left Shift+,").names() == std::vector<std::string>{"Left Shift", ","});
   CHECK(Binding::parse(",, .").names() == std::vector<std::string>{",", "."});
+  // the keypad's plus and comma, and other spellings of SDL's names
+  CHECK(Binding::parse("Keypad +").names() == std::vector<std::string>{"Keypad Plus"});
+  CHECK(Binding::parse("Keypad ,, A").names() == std::vector<std::string>{"Keypad Comma", "A"});
+  CHECK(Binding::parse("Left Control+Keypad +, Page Up").names() ==
+        std::vector<std::string>{"Left Ctrl", "Keypad Plus", "PageUp"});
+  CHECK(Binding::parse("Backslash").to_string() == "\\");
 }
 
 TEST_CASE("InputChain maps host input onto the core's controls", "[host][input]") {

@@ -68,15 +68,20 @@ std::uint16_t id_field_crc(std::uint8_t c, std::uint8_t h, std::uint8_t r, std::
   return crc;
 }
 
-std::shared_ptr<const MfmTrack> build_standard_track(const std::vector<TrackSector>& sectors, int gap3) {
+std::shared_ptr<const MfmTrack> build_standard_track(const std::vector<TrackSector>& sectors, int gap3,
+                                                     int index_gap) {
   MfmTrackWriter w;
-  w.write_bytes(kGapByte, kGap4a);
-  w.write_bytes(kSyncByte, kSync);
-  w.write_sync_c2();
-  w.write_sync_c2();
-  w.write_sync_c2();
-  w.write_byte(kIam);
-  w.write_bytes(kGapByte, kGap1);
+  if (index_gap > 0) {
+    w.write_bytes(kGapByte, index_gap);
+  } else {
+    w.write_bytes(kGapByte, kGap4a);
+    w.write_bytes(kSyncByte, kSync);
+    w.write_sync_c2();
+    w.write_sync_c2();
+    w.write_sync_c2();
+    w.write_byte(kIam);
+    w.write_bytes(kGapByte, kGap1);
+  }
   for (const auto& s : sectors) {
     // ID field: sync, A1 A1 A1 FE C H R N, CRC
     w.write_bytes(kSyncByte, kSync);
@@ -174,6 +179,51 @@ std::vector<SectorLocation> decode_sector_locations(const MfmTrack& track, WeakB
     }
   }
   return list;
+}
+
+std::vector<LoneId> lone_ids(const MfmTrack& track, WeakBitRng& rng) {
+  MfmTrackReader r(track, rng);
+  std::vector<LoneId> out;
+  std::unordered_set<int> seen;
+  std::optional<DecodedSector> pending;
+  std::size_t with_data = 0;
+  int pos = 0, data_end = 0;
+  for (;;) {
+    std::uint8_t mark = 0;
+    int a1 = 0, sync_start = 0;
+    if (!r.find_address_mark(pos, mark, a1, sync_start)) {
+      break;
+    }
+    const bool again = !seen.insert(sync_start).second;
+    if (mark == kIdam) {
+      if (pending) { // another ID before any data
+        out.push_back({std::move(*pending), with_data});
+        pending.reset();
+      }
+      if (again) {
+        break;
+      }
+      if (pos < data_end) {
+        continue; // inside another sector's data
+      }
+      const auto chrn = r.read_bytes(pos, 4);
+      const auto crc = r.read_bytes(pos, 2);
+      DecodedSector s;
+      s.c = chrn[0];
+      s.h = chrn[1];
+      s.r = chrn[2];
+      s.n = chrn[3];
+      s.id_crc_ok = static_cast<std::uint16_t>((crc[0] << 8) | crc[1]) == id_field_crc(s.c, s.h, s.r, s.n);
+      pending = std::move(s);
+    } else if (again) {
+      break;
+    } else if ((mark == kDam || mark == kDeletedDam) && pending) {
+      data_end = pos + ((128 << (pending->n & 7)) + 2) * 16;
+      ++with_data;
+      pending.reset();
+    }
+  }
+  return out;
 }
 
 std::vector<DecodedSector> decode_sectors(const MfmTrack& track, WeakBitRng& rng) {

@@ -22,7 +22,7 @@ Within a group the order is easiest and best supplied first, so that whatever is
 | 9 | [One-offs from Belgium, the UK, Australia and New Zealand](#oddities) | DAI; Applix 1616; Powertran Cortex; Transam Triton; Aamber Pegasus; Poly-1 | a free place |
 | 10 | [Korea, Hong Kong and Brazil](#asia) | Samsung SPC-1000 and SPC-1500; CCE MC-1000 (the GEM 1000); VTech Laser 350, 500 and 700; Excalibur 64 | a free place |
 | 11 | [MS-DOS machines that aren't PC compatible](#dos8088) | ACT Apricot PC, Xi, F1 and Portable; Victor 9000 (Sirius 1); Zenith Z-100; NEC PC-100 | a free place |
-| 12 | [Japanese 6800 and 6809 machines](#japan68) | Hitachi Basic Master Jr and Level 3 (and S1 if its ROMs turn up); National JR-100 and JR-200 | a free place |
+| 12 | [Japanese 6800 and 6809 machines](#japan68) | Hitachi Basic Master Jr and Level 3 and S1; National JR-100 and JR-200 | a free place |
 | 13 | [Czechoslovakia, East Germany and Estonia](#easta) | IQ 151; Ondra; Robotron A 5105; Juku E5101 | a free place |
 | 14 | [S-100 and Heathkit machines](#s100) | Processor Technology Sol-20; MITS Altair 8800; IMSAI 8080; Heathkit H8 and H89 | a free place |
 | 15 | [European Z80 school and office machines](#z80eu) | Research Machines 380Z and 480Z; Tiki 100 (Kontiki); Triumph-Adler alphaTronic PC; MUPID II | a free place |
@@ -30,7 +30,7 @@ Within a group the order is easiest and best supplied first, so that whatever is
 | 17 | [Single-board computers](#boards) | KIM-1, SYM-1, AIM-65; MK14; TEC-1; PMI-80; LC 80; Signetics Instructor 50 | a free place |
 | 18 | [Soviet machines, second part](#ussr3) | DVK-2 and DVK-3; UT-88; Micro-80; Partner 01.01; Irisha | redlib-a merged (the PDP-11 processor) |
 | 19 | [Hungary, Yugoslavia and Romania](#eastb) | HomeLab 2, 3 and 4 with BraiLab; Galeb; Orao; CoBra | zxclones2 merged, for the CoBra only |
-| 20 | [Last models of existing cores](#models3) | Atari STacy; Macintosh Classic; Apple IIc Plus | falcon, colourmac merged (they change those cores) |
+| 20 | [Last models of existing cores](#models3) | Atari STacy; Macintosh Classic; Apple IIc Plus; Ivel Ultra | falcon, colourmac merged (they change those cores) |
 | 21 | [Olivetti M20](#m20) | Olivetti M20 | a free place |
 | 22 | [Peters Plus Sprinter](#sprinter) | Sprinter Sp2000 | zxclones2 merged |
 
@@ -97,7 +97,7 @@ A model that doesn't run real software isn't offered; the machine's document say
 
 - **Machines:** DAI; Applix 1616; Powertran Cortex; Transam Triton; Aamber Pegasus; Poly-1.
 - **Hardware:** Unrelated machines, each fairly small. Processors are here: 8080, 68000, TMS9995 (from the TMS9900 family), 6809.
-- **Order and risks:** DAI first (the best library of the group), Pegasus, Applix, Triton, Cortex, Poly-1 (MAME's doesn't work). The Triton's ROMs are published by enthusiasts and not in the sets.
+- **Order and risks:** DAI first (the best library of the group), Pegasus, Applix, Triton, Cortex, Poly-1 (MAME's doesn't work). Four versions of the Triton's ROMs are here.
 
 ## <a id="asia"></a>Korea, Hong Kong and Brazil
 
@@ -113,7 +113,7 @@ A model that doesn't run real software isn't offered; the machine's document say
 
 ## <a id="japan68"></a>Japanese 6800 and 6809 machines
 
-- **Machines:** Hitachi Basic Master Jr and Level 3 (and S1 if its ROMs turn up); National JR-100 and JR-200.
+- **Machines:** Hitachi Basic Master Jr and Level 3 and S1; National JR-100 and JR-200.
 - **Hardware:** The 6800 family and 6809 are here. The two makers' small machines are alike in shape.
 - **Order and risks:** Basic Master Jr and JR-100, then Level 3 with disks, then the JR-200, whose MN1271 and sub-processor MAME only simulates: work it out from the ROM.
 
@@ -133,7 +133,7 @@ A model that doesn't run real software isn't offered; the machine's document say
 
 - **Machines:** Research Machines 380Z and 480Z; Tiki 100 (Kontiki); Triumph-Adler alphaTronic PC; MUPID II.
 - **Hardware:** Four Z80 machines with disk systems and their own video; none shares a core with the CP/M portables.
-- **Order and risks:** Tiki 100 and alphaTronic (both work in MAME), the 380Z, then the 480Z if its ROMs turn up. MUPID is a videotex terminal: offer it only if there is something to run.
+- **Order and risks:** Tiki 100 and alphaTronic (both work in MAME), the 380Z, then the 480Z (its ROMs are here). MUPID is a videotex terminal: offer it only if there is something to run.
 
 ## <a id="epsonsega"></a>Epson HX-20 and Sega AI Computer
 
@@ -163,8 +163,8 @@ A model that doesn't run real software isn't offered; the machine's document say
 
 ## <a id="models3"></a>Last models of existing cores
 
-- **Machines:** Atari STacy; Macintosh Classic; Apple IIc Plus.
-- **Hardware:** Small additions to three cores, in one go.
+- **Machines:** Atari STacy; Macintosh Classic; Apple IIc Plus; Ivel Ultra.
+- **Hardware:** Small additions to three cores, in one go. The Ivel Ultra is an Apple II clone, whose ROMs a newer MAME set has.
 - **Order and risks:** STacy: the ST's ROMs, its LCD and battery. Classic: its ROM disk. IIc Plus: the 65C02 at 4 MHz with its cache and the 3.5-inch drive.
 - **Waits for:** falcon, colourmac merged (they change those cores).
 
@@ -178,11 +178,11 @@ A model that doesn't run real software isn't offered; the machine's document say
 
 - **Machines:** Sprinter Sp2000.
 - **Hardware:** A Spectrum compatible with a Z84C15 at 21 MHz, an FPGA loaded at start-up, its own video modes, IDE and the Estex system.
-- **Order and risks:** Its own core beside the Spectrum's. MAME's driver works; the ROMs aren't in the sets here and have to come from the nedoPC community's pages.
+- **Order and risks:** Its own core beside the Spectrum's. MAME's driver works, and seven versions of its ROM are here.
 - **Waits for:** zxclones2 merged.
 
 ## Parked: no ROM found
 
-- **Interak 1, PSI Comp 80, Ivel Ultra (Impuls 9020) and ComPAN 8:** neither MAME's sets nor a web search on 2026-12-23 gave a ROM dump or an emulator.
+- **Interak 1, PSI Comp 80 and ComPAN 8:** neither MAME's sets nor a web search on 2026-12-23 gave a ROM dump or an emulator.
   Documents exist for the Interak and the PSI Comp 80 (Wireless World, 1979 to 1980). They come back if a dump turns up.
-- Also not in MAME's sets, and looked for by their group's agent: the RM 480Z if it isn't in the 380Z's set, SMC-70, Basic Master S1, Baby 2650, DVK, Triton, Sprinter, CoBra.
+- Also not in MAME's sets, and looked for by their group's agent: SMC-70, Baby 2650 and the DVK. The CoBra's boot ROM is here, its other ROMs perhaps not.

@@ -1442,6 +1442,63 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
   right: 4dp; bottom: 5dp; font-size: 8.5dp; line-height: 9dp; white-space: normal; text-align: left;
 }
 
+/* The MAX Machine: pale keys printed on a black membrane, each edged in red */
+.osk.cmax { background-color: #17181af2; border-color: #a9abae; }
+.osk.cmax .osk-row { height: 50dp; }
+.osk.cmax .osk-key {
+  height: 42dp; margin-right: 6dp; border-radius: 6dp; color: #1a1a1c;
+  background-color: #e4e2e0; border: 1dp #b8453f;
+}
+.osk.cmax .osk-key:hover { background-color: #f2f0ee; }
+.osk.cmax .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.cmax .lg-top1 { left: 6dp; top: 3dp; font-size: 9dp; }
+.osk.cmax .lg-main1 { left: 6dp; bottom: 4dp; font-size: 14dp; }
+.osk.cmax .lg-main1.word {
+  right: 3dp; bottom: 8dp; font-size: 8dp; line-height: 9dp; white-space: normal; text-align: left;
+}
+.osk.cmax .lg-topright1 { right: 3dp; top: 5dp; font-size: 6.5dp; }
+
+/* The TK95: the Plus/4's case with charcoal keys, the words at the sides on blue ones */
+.osk.tk95 { background-color: #1d1b1af2; border-color: #34302e; }
+.osk.tk95 .osk-row { height: 58dp; }
+.osk.tk95 .osk-key {
+  height: 42dp; border-radius: 4dp; color: #f0f0f0;
+  background-color: #55575a; border: 1dp #707276; border-bottom-color: #2b2c2e;
+}
+.osk.tk95 .osk-key.accent { background-color: #2f6f8c; border-color: #4b8ba8; border-bottom-color: #1b4456; }
+.osk.tk95 .osk-key:hover { background-color: #66696c; }
+.osk.tk95 .osk-key.accent:hover { background-color: #3a7f9e; }
+.osk.tk95 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; }
+.osk.tk95 .lg-main1 { left: 5dp; top: 2dp; font-size: 15dp; font-weight: 700; }
+.osk.tk95 .lg-main1.word { right: 3dp; top: 8dp; font-size: 8.5dp; line-height: 10dp; white-space: normal; }
+.osk.tk95 .lg-topright1 { right: 4dp; top: 4dp; font-size: 8dp; }
+.osk.tk95 .lg-topright1 .gfx { right: 0; top: 0; }
+.osk.tk95 .lg-bottomright1 { right: 4dp; bottom: 5dp; font-size: 7.5dp; }
+.osk.tk95 .lg-below1 { left: -2dp; right: -2dp; top: 42dp; font-size: 7dp; line-height: 7dp; text-align: center; }
+.osk.tk95 .lg-below2 { left: -2dp; right: -2dp; top: 49dp; font-size: 7dp; line-height: 7dp; text-align: center; }
+
+/* The Didaktik Gama: black keys on a black case, every legend on the key in white and red */
+.osk.didaktik-gama { background-color: #1a1b1df2; border-color: #303236; }
+.osk.didaktik-gama .osk-row { height: 56dp; }
+.osk.didaktik-gama .osk-key {
+  height: 52dp; border-radius: 3dp; color: #ffffff;
+  background-color: #26272a; border: 1dp #3e4045; border-bottom-color: #0e0e10;
+}
+.osk.didaktik-gama .osk-key:hover { background-color: #323439; }
+.osk.didaktik-gama .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; }
+.osk.didaktik-gama .lg-main1 { left: 4dp; top: 2dp; font-size: 15dp; font-weight: 700; }
+.osk.didaktik-gama .modifier .lg-main1 { top: 21dp; font-size: 13dp; }
+.osk.didaktik-gama .lg-main1.word { right: 2dp; top: 15dp; font-size: 9dp; line-height: 11dp; white-space: normal; text-align: center; }
+.osk.didaktik-gama .lg-top1 { left: 4dp; top: 2dp; font-size: 6.5dp; }
+.osk.didaktik-gama .lg-top2 { left: 4dp; top: 11dp; font-size: 6.5dp; }
+.osk.didaktik-gama .lg-middle1 { right: 4dp; top: 22dp; }
+.osk.didaktik-gama .lg-middle1 .gfx { right: 0; top: 0; }
+.osk.didaktik-gama .lg-topright1 { right: 3dp; top: 5dp; font-size: 7dp; }
+.osk.didaktik-gama .lg-topright2 { right: 3dp; top: 15dp; font-size: 7dp; }
+.osk.didaktik-gama .lg-topright3 { right: 3dp; top: 25dp; font-size: 7dp; }
+.osk.didaktik-gama .lg-bottomright1 { right: 3dp; bottom: 3dp; font-size: 8dp; }
+.osk.didaktik-gama .lg-below1 { left: 4dp; bottom: 3dp; font-size: 7dp; }
+
 /* The Microbee: a keyed case with dark keys and cream legends, the modifiers darker; the shifted
    symbol top left, the character below it, words small. */
 .osk.microbee { background-color: #b8a98ef2; border-color: #9b8d75; }
@@ -1520,6 +1577,21 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
 .osk.cpc664 .osk-key.accent { color: #ffffff; background-color: #4c7fc0; border-color: #6c98d0; border-bottom-color: #335a8b; }
 .osk.cpc664 .osk-key.accent:hover { background-color: #5a8cca; }
 .osk.cpc464 .osk-key.down, .osk.cpc664 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+
+/* the KC compact: the pale case of Robotron's A 5105, every key the same grey (cpc::kc_compact_keyboard_rows) */
+.osk.kccompact { background-color: #cfcac2f2; border-color: #a9a49c; }
+.osk.kccompact .osk-row { height: 48dp; }
+.osk.kccompact .osk-key {
+  height: 44dp; border-radius: 3dp; color: #3a3a3c;
+  background-color: #dedad3; border: 1dp #efece7; border-bottom-color: #8f8b84; border-right-color: #aaa69e;
+}
+.osk.kccompact .osk-key:hover { background-color: #ebe8e2; }
+.osk.kccompact .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.kccompact .lg-top1 { left: 7dp; top: 4dp; font-size: 9dp; }
+.osk.kccompact .lg-main1 { left: 7dp; bottom: 5dp; font-size: 15dp; }
+.osk.kccompact .lg-main1.word {
+  left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center;
+}
 
 /* The BBC Micro (Model B, A, B+, Master): the cream case, every key dark with cream legends (the words
    small) save the red function keys; the Master adds its keypad (bbc::keyboard_rows). */
@@ -2235,6 +2307,15 @@ body .dropdown-sheet {
 .osk.pc98 .osk-key:hover { background-color: #fffdf4; }
 .osk.pc98 .osk-key.down { background-color: #4f86b8; color: #ffffff; }
 
+/* The PC-88VA's keyboard: the PC-9801's arrangement in the PC-8801's lighter grey. */
+.osk.pc88va { background-color: #d2cfc4; border-color: #8f8b7f; }
+.osk.pc88va .osk-row { height: 42dp; }
+.osk.pc88va .osk-key { background-color: #efede4; color: #2b2a27; border-color: #8f8b7f; }
+.osk.pc88va .osk-key.modifier { background-color: #b4b1a6; color: #23221f; }
+.osk.pc88va .osk-label { color: #2b2a27; }
+.osk.pc88va .osk-key:hover { background-color: #fffdf4; }
+.osk.pc88va .osk-key.down { background-color: #4f86b8; color: #ffffff; }
+
 /* IBM's 83-key keyboard: white keys, the grey ones round them, on a pale case */
 .osk.ibmpc { background-color: #cfc9ba; border-color: #8f897b; }
 .osk.ibmpc .osk-row { height: 42dp; }
@@ -2605,6 +2686,7 @@ body .dropdown-sheet {
 .osk.aquarius .osk-key {
   height: 44dp; border-radius: 4dp; color: #141a24;
   background-color: #6f9fd0; border: 1dp #93bde8; border-bottom-color: #3f6288; border-right-color: #54779c;
+}
 .osk.aquarius .osk-key:hover { background-color: #82b1e0; }
 .osk.aquarius .osk-key.modifier { background-color: #4d6f96; border-color: #6f92b8; }
 .osk.aquarius .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
@@ -2619,6 +2701,7 @@ body .dropdown-sheet {
 .osk.cgenie .osk-key {
   height: 42dp; border-radius: 4dp; color: #2a2624;
   background-color: #ece6d6; border: 1dp #f6f2e8; border-bottom-color: #a49c8a; border-right-color: #c2baa8;
+}
 .osk.cgenie .osk-key:hover { background-color: #f6f1e4; }
 .osk.cgenie .osk-key.modifier { background-color: #dcd4c0; border-color: #ece6d6; border-bottom-color: #958d7a; }
 .osk.cgenie .osk-key.modifier:hover { background-color: #e8e1cf; }
@@ -2668,6 +2751,7 @@ body .dropdown-sheet {
 .osk.galaksija .osk-key {
   height: 42dp; border-radius: 3dp; color: #f2f2ee;
   background-color: #34363b; border: 1dp #4b4e55; border-bottom-color: #17181a; border-right-color: #26282c;
+}
 .osk.galaksija .osk-key:hover { background-color: #44474e; }
 .osk.galaksija .osk-key.modifier { background-color: #25272b; border-color: #3a3d43; }
 .osk.galaksija .osk-key.modifier:hover { background-color: #33363c; }
@@ -2682,6 +2766,7 @@ body .dropdown-sheet {
 .osk.super80 .osk-key {
   height: 44dp; border-radius: 4dp; color: #202226;
   background-color: #d6d3c8; border: 1dp #e8e5da; border-bottom-color: #969286; border-right-color: #b1ad9f;
+}
 .osk.super80 .osk-key:hover { background-color: #e6e3d8; }
 .osk.super80 .osk-key.modifier { background-color: #8f8b81; border-color: #a6a297; border-bottom-color: #5f5c55; color: #f4f2ec; }
 .osk.super80 .osk-key.modifier:hover { background-color: #9d998e; }
@@ -2728,6 +2813,7 @@ body .dropdown-sheet {
 .osk.radio86rk .osk-key {
   height: 42dp; border-radius: 3dp; color: #1d1d1b;
   background-color: #d7d2c4; border: 1dp #efeade; border-bottom-color: #8d897d; border-right-color: #b2ad9f;
+}
 .osk.radio86rk .osk-key:hover { background-color: #e6e1d3; }
 .osk.radio86rk .osk-key.modifier { background-color: #9a968a; color: #161614; }
 .osk.radio86rk .osk-key.accent { background-color: #8c8d88; color: #f5f5f0; }
@@ -2813,6 +2899,94 @@ body .dropdown-sheet {
 .osk.orion .osk-key.modifier .osk-label, .osk.orion .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
 .osk.orion .osk-key.down .osk-label { color: #ffffff; }
 
+/* The Agat-7 (cores/agat/keyboard.cpp): cream keys with red ones at their ends, in a beige case. */
+.osk.agat7 { background-color: #a39b84f2; border-color: #c2baa2; }
+.osk.agat7 .osk-row { height: 42dp; }
+.osk.agat7 .osk-key {
+  height: 38dp; border-radius: 3dp; color: #2a2620;
+  background-color: #efe8d2; border: 1dp #fdf8e8; border-bottom-color: #a39a80; border-right-color: #a39a80;
+}
+.osk.agat7 .osk-key:hover { background-color: #ffffff; }
+.osk.agat7 .osk-key.modifier, .osk.agat7 .osk-key.shift {
+  background-color: #c4342c; border-color: #e0605a; border-bottom-color: #7a1b16; border-right-color: #7a1b16;
+}
+.osk.agat7 .osk-key.accent { background-color: #c4342c; border-color: #e0605a; }
+.osk.agat7 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.agat7 .lg-main1 { left: 5dp; bottom: 2dp; font-size: 13dp; font-weight: 700; }
+.osk.agat7 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 13dp; font-size: 9dp; text-align: center; }
+.osk.agat7 .lg-top1 { left: 5dp; top: 2dp; font-size: 9dp; }
+.osk.agat7 .lg-topright1 { right: 4dp; top: 2dp; font-size: 11dp; }
+.osk.agat7 .osk-label { color: #2a2620; font-size: 13dp; line-height: 13dp; }
+.osk.agat7 .osk-key.modifier .osk-label, .osk.agat7 .osk-key.shift .osk-label { color: #ffffff; font-size: 10dp; line-height: 11dp; }
+.osk.agat7 .osk-key.accent .osk-label { color: #ffffff; font-size: 10dp; line-height: 11dp; }
+.osk.agat7 .osk-key.down .osk-label { color: #ffffff; }
+
+/* The Agat-9: cream keys and grey ones in a dark grey plate, with a red СБР. */
+.osk.agat9 { background-color: #6f6b68f2; border-color: #d8d2c4; }
+.osk.agat9 .osk-row { height: 42dp; }
+.osk.agat9 .osk-key {
+  height: 38dp; border-radius: 3dp; color: #2a2620;
+  background-color: #ece2c4; border: 1dp #fbf4dd; border-bottom-color: #9c9276; border-right-color: #9c9276;
+}
+.osk.agat9 .osk-key:hover { background-color: #ffffff; }
+.osk.agat9 .osk-key.modifier, .osk.agat9 .osk-key.shift {
+  background-color: #aaa8a8; border-color: #c6c4c4; border-bottom-color: #6a6868; border-right-color: #6a6868;
+}
+.osk.agat9 .osk-key.accent { background-color: #b8242c; border-color: #d8545a; }
+.osk.agat9 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.agat9 .lg-main1 { left: 5dp; bottom: 2dp; font-size: 13dp; font-weight: 700; }
+.osk.agat9 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 13dp; font-size: 9dp; text-align: center; }
+.osk.agat9 .lg-top1 { left: 5dp; top: 2dp; font-size: 9dp; }
+.osk.agat9 .lg-topright1 { right: 4dp; top: 2dp; font-size: 11dp; }
+.osk.agat9 .osk-label { color: #2a2620; font-size: 13dp; line-height: 13dp; }
+.osk.agat9 .osk-key.modifier .osk-label, .osk.agat9 .osk-key.shift .osk-label { color: #1d1a16; font-size: 10dp; line-height: 11dp; }
+.osk.agat9 .osk-key.accent .osk-label { color: #ffffff; font-size: 10dp; line-height: 11dp; }
+.osk.agat9 .osk-key.down .osk-label { color: #ffffff; }
+
+/* The UKNC (cores/uknc/keyboard.cpp): cream keys, grey ones round them and a red СТОП, in a grey case. */
+.osk.uknc { background-color: #75757cf2; border-color: #94949c; }
+.osk.uknc .osk-row { height: 40dp; }
+.osk.uknc .osk-key {
+  height: 36dp; border-radius: 3dp; color: #1d1c18;
+  background-color: #e6ddbd; border: 1dp #f6f0da; border-bottom-color: #a89e7c; border-right-color: #a89e7c;
+}
+.osk.uknc .osk-key:hover { background-color: #f4edd3; }
+.osk.uknc .osk-key.modifier, .osk.uknc .osk-key.shift {
+  background-color: #8f8d86; border-color: #a9a7a0; border-bottom-color: #5d5b56; border-right-color: #5d5b56;
+}
+.osk.uknc .osk-key.accent { background-color: #c0152c; border-color: #8a1020; }
+.osk.uknc .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.uknc .lg-main1 { left: 5dp; bottom: 2dp; font-size: 13dp; font-weight: 700; }
+.osk.uknc .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 12dp; font-size: 9dp; text-align: center; }
+.osk.uknc .lg-top1 { left: 5dp; top: 2dp; font-size: 9dp; color: #3b382e; }
+.osk.uknc .lg-topright1 { right: 4dp; top: 2dp; font-size: 11dp; color: #5a4a20; }
+.osk.uknc .osk-label { color: #1d1c18; font-size: 13dp; line-height: 13dp; }
+.osk.uknc .osk-key.modifier .osk-label, .osk.uknc .osk-key.shift .osk-label { color: #17171a; font-size: 9dp; line-height: 11dp; }
+.osk.uknc .osk-key.accent .osk-label { color: #ffffff; font-size: 9dp; line-height: 11dp; }
+.osk.uknc .osk-key.down .osk-label { color: #ffffff; }
+
+/* The Korvet (cores/korvet/keyboard.cpp): dark brown keys inside a ring of cream ones, a red STOP, in a black case. */
+.osk.korvet { background-color: #26211ef2; border-color: #4a423c; }
+.osk.korvet .osk-row { height: 40dp; }
+.osk.korvet .osk-key {
+  height: 36dp; border-radius: 3dp; color: #ece6d4;
+  background-color: #43342c; border: 1dp #63503f; border-bottom-color: #1c1512; border-right-color: #1c1512;
+}
+.osk.korvet .osk-key:hover { background-color: #56453a; }
+.osk.korvet .osk-key.modifier, .osk.korvet .osk-key.shift {
+  background-color: #cfc8b0; border-color: #e6e0cb; border-bottom-color: #8b8571; border-right-color: #8b8571;
+}
+.osk.korvet .osk-key.accent { background-color: #b83227; border-color: #d8564a; }
+.osk.korvet .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.korvet .lg-main1 { left: 5dp; bottom: 2dp; font-size: 13dp; font-weight: 700; }
+.osk.korvet .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 12dp; font-size: 9dp; text-align: center; }
+.osk.korvet .lg-top1 { left: 5dp; top: 2dp; font-size: 9dp; color: #c9bfa8; }
+.osk.korvet .lg-topright1 { right: 4dp; top: 2dp; font-size: 11dp; color: #e0b15c; }
+.osk.korvet .osk-label { color: #ece6d4; font-size: 13dp; line-height: 13dp; }
+.osk.korvet .osk-key.modifier .osk-label, .osk.korvet .osk-key.shift .osk-label { color: #1d1a16; font-size: 9dp; line-height: 11dp; }
+.osk.korvet .osk-key.accent .osk-label { font-size: 9dp; line-height: 11dp; }
+.osk.korvet .osk-key.down .osk-label { color: #ffffff; }
+
 /* The Elektronika MS 7007 (cores/orion128/keyboard.cpp): white keys, grey ones round them. */
 .osk.ms7007 { background-color: #6e7072f2; border-color: #9a9c9e; }
 .osk.ms7007 .osk-row { height: 44dp; }
@@ -2833,6 +3007,63 @@ body .dropdown-sheet {
 .osk.ms7007 .osk-key.modifier .osk-label, .osk.ms7007 .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
 .osk.ms7007 .osk-key.down .osk-label { color: #ffffff; }
 
+/* The Grundy NewBrain (cores/newbrain/keyboard.cpp): small dark brown keys, well apart, on a cream case. */
+.osk.newbrain { background-color: #e4d8bcf2; border-color: #f4ecd8; }
+.osk.newbrain .osk-row { height: 48dp; }
+.osk.newbrain .osk-key {
+  height: 40dp; border-radius: 4dp; color: #f6f1e6;
+  background-color: #3a2824; border: 1dp #5a433d; border-bottom-color: #1d1210; border-right-color: #1d1210;
+}
+.osk.newbrain .osk-key:hover { background-color: #523b35; }
+.osk.newbrain .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.newbrain .lg-main1 { left: 0; right: 0; bottom: 3dp; font-size: 15dp; text-align: center; }
+.osk.newbrain .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 14dp; font-size: 7dp; text-align: center; }
+.osk.newbrain .lg-top1 { left: 0; right: 0; top: 3dp; font-size: 9dp; color: #f6f1e6; text-align: center; }
+.osk.newbrain .osk-label { color: #f6f1e6; font-size: 12dp; line-height: 14dp; }
+.osk.newbrain .osk-key.modifier .osk-label, .osk.newbrain .osk-key.shift .osk-label { font-size: 7dp; line-height: 9dp; }
+.osk.newbrain .osk-key.down .osk-label { color: #ffffff; }
+
+/* The Elektronika BK-0010 (cores/bk/keyboard.cpp): a flat plate of square keys, green, red, blue and yellow. */
+.osk.bk0010 { background-color: #2a2b2ef2; border-color: #c9c8c0; }
+.osk.bk0010 .osk-row { height: 46dp; }
+.osk.bk0010 .osk-key {
+  height: 42dp; border-radius: 1dp; color: #17181a;
+  background-color: #3fb987; border: 1dp #5bcd9e; border-bottom-color: #2a8a63; border-right-color: #2a8a63;
+}
+.osk.bk0010 .osk-key:hover { background-color: #58cd9d; }
+.osk.bk0010 .osk-key.modifier { background-color: #44b4cc; border-color: #69cbdf; border-bottom-color: #2c8397; border-right-color: #2c8397; }
+.osk.bk0010 .osk-key.accent { background-color: #ea6b4c; border-color: #f58a6e; border-bottom-color: #b1482e; border-right-color: #b1482e; }
+.osk.bk0010 .osk-key.modifier.accent { background-color: #f2cb55; border-color: #f9dc7f; border-bottom-color: #b9952f; border-right-color: #b9952f; }
+.osk.bk0010 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.bk0010 .lg-main1 { left: 5dp; bottom: 3dp; font-size: 14dp; font-weight: 700; }
+.osk.bk0010 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
+.osk.bk0010 .lg-top1 { left: 5dp; top: 3dp; font-size: 9dp; color: #17181a; }
+.osk.bk0010 .lg-topright1 { right: 4dp; top: 3dp; font-size: 11dp; color: #303030; }
+.osk.bk0010 .osk-label { color: #17181a; font-size: 12dp; line-height: 14dp; }
+.osk.bk0010 .osk-key.modifier .osk-label, .osk.bk0010 .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
+.osk.bk0010 .osk-key.accent .osk-label { font-size: 9dp; line-height: 11dp; }
+.osk.bk0010 .osk-key.down .osk-label { color: #ffffff; }
+
+/* The BK-0010-01 and the BK-0011M: light letters, darker keys round them and a red STOP. */
+.osk.bk001001 { background-color: #3a3b3df2; border-color: #c9c8c0; }
+.osk.bk001001 .osk-row { height: 48dp; }
+.osk.bk001001 .osk-key {
+  height: 44dp; border-radius: 4dp; color: #17181a;
+  background-color: #e6e3d6; border: 1dp #f5f2e6; border-bottom-color: #a5a294; border-right-color: #a5a294;
+}
+.osk.bk001001 .osk-key:hover { background-color: #f6f3e7; }
+.osk.bk001001 .osk-key.modifier { background-color: #8b8c86; border-color: #a7a8a2; border-bottom-color: #5c5d58; border-right-color: #5c5d58; }
+.osk.bk001001 .osk-key.accent { background-color: #b83a2e; color: #ffffff; }
+.osk.bk001001 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.bk001001 .lg-main1 { left: 5dp; bottom: 3dp; font-size: 14dp; font-weight: 700; }
+.osk.bk001001 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
+.osk.bk001001 .lg-top1 { left: 5dp; top: 3dp; font-size: 9dp; color: #55554c; }
+.osk.bk001001 .lg-topright1 { right: 4dp; top: 3dp; font-size: 11dp; color: #303030; }
+.osk.bk001001 .osk-label { color: #17181a; font-size: 12dp; line-height: 14dp; }
+.osk.bk001001 .osk-key.modifier .osk-label, .osk.bk001001 .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
+.osk.bk001001 .osk-key.accent .osk-label { color: #ffffff; }
+.osk.bk001001 .osk-key.down .osk-label { color: #ffffff; }
+
 /* The PK-01 Lviv (cores/lviv/keyboard.cpp): cream keys, grey-green ones round them, in a black panel. */
 .osk.lviv { background-color: #232326f2; border-color: #d8d3bd; }
 .osk.lviv .osk-row { height: 46dp; }
@@ -2851,6 +3082,81 @@ body .dropdown-sheet {
 .osk.lviv .osk-label { color: #1b1b1b; font-size: 12dp; line-height: 14dp; }
 .osk.lviv .osk-key.modifier .osk-label, .osk.lviv .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
 .osk.lviv .osk-key.down .osk-label { color: #ffffff; }
+
+/* The Vector-06C (cores/vector06/keyboard.cpp): cream keys, brown ones round them, in a pale blue-grey case. */
+.osk.vector06 { background-color: #a3b1b8f2; border-color: #c3ced3; }
+.osk.vector06 .osk-row { height: 46dp; }
+.osk.vector06 .osk-key {
+  height: 42dp; border-radius: 3dp; color: #1b1b1b;
+  background-color: #efece0; border: 1dp #fbf9f0; border-bottom-color: #a9a693; border-right-color: #a9a693;
+}
+.osk.vector06 .osk-key:hover { background-color: #fbf8ee; }
+.osk.vector06 .osk-key.modifier { background-color: #4c473d; color: #ffffff; border-color: #6a6557; border-bottom-color: #2c2923; border-right-color: #2c2923; }
+.osk.vector06 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.vector06 .lg-main1 { left: 5dp; bottom: 3dp; font-size: 14dp; font-weight: 700; }
+.osk.vector06 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
+.osk.vector06 .lg-top1 { left: 5dp; top: 3dp; font-size: 9dp; color: #55554c; }
+.osk.vector06 .lg-topright1 { right: 4dp; top: 3dp; font-size: 11dp; color: #303030; }
+.osk.vector06 .osk-label { color: #1b1b1b; font-size: 12dp; line-height: 14dp; }
+.osk.vector06 .osk-key.modifier .osk-label { color: #ffffff; font-size: 9dp; line-height: 11dp; }
+.osk.vector06 .osk-key.down .osk-label { color: #ffffff; }
+
+/* The Pasopias (cores/pasopia/keyboard.cpp): off-white keys, grey ones round them, in an ivory case. */
+.osk.pasopia { background-color: #c9c5b8f2; border-color: #dedacd; }
+.osk.pasopia .osk-row { height: 46dp; }
+.osk.pasopia .osk-key {
+  height: 42dp; border-radius: 3dp; color: #22221f;
+  background-color: #f1efe6; border: 1dp #ffffff; border-bottom-color: #9b978a; border-right-color: #9b978a;
+}
+.osk.pasopia .osk-key:hover { background-color: #ffffff; }
+.osk.pasopia .osk-key.modifier { background-color: #85847e; color: #ffffff; border-color: #a5a49d; border-bottom-color: #55544f; border-right-color: #55544f; }
+.osk.pasopia .osk-key.accent { background-color: #d9d6ca; color: #22221f; border-color: #efede4; border-bottom-color: #8f8b7f; border-right-color: #8f8b7f; }
+.osk.pasopia .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.pasopia .lg-main1 { left: 5dp; bottom: 3dp; font-size: 14dp; font-weight: 700; }
+.osk.pasopia .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
+.osk.pasopia .lg-top1 { left: 5dp; top: 3dp; font-size: 9dp; color: #4a4a45; }
+.osk.pasopia .lg-topright1 { right: 4dp; top: 3dp; font-size: 11dp; color: #4a4a45; }
+.osk.pasopia .osk-label { color: #22221f; font-size: 12dp; line-height: 14dp; }
+.osk.pasopia .osk-key.modifier .osk-label { color: #ffffff; font-size: 9dp; line-height: 11dp; }
+.osk.pasopia .osk-key.down .osk-label { color: #ffffff; }
+
+/* The PMD 85 (cores/pmd85/keyboard.cpp): dark brown keys, blue ones for functions and red round them. */
+.osk.pmd85 { background-color: #4b4a45f2; border-color: #6b6a63; }
+.osk.pmd85 .osk-row { height: 46dp; }
+.osk.pmd85 .osk-key {
+  height: 42dp; border-radius: 3dp; color: #f2f2ec;
+  background-color: #56534d; border: 1dp #77736b; border-bottom-color: #2f2d2a; border-right-color: #2f2d2a;
+}
+.osk.pmd85 .osk-key:hover { background-color: #66635c; }
+.osk.pmd85 .osk-key.modifier { background-color: #b3203a; color: #ffffff; border-color: #d24a60; border-bottom-color: #6e1022; border-right-color: #6e1022; }
+.osk.pmd85 .osk-key.accent { background-color: #5c97b5; color: #ffffff; border-color: #83b7d0; border-bottom-color: #355d72; border-right-color: #355d72; }
+.osk.pmd85 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.pmd85 .lg-main1 { left: 5dp; bottom: 3dp; font-size: 14dp; font-weight: 700; }
+.osk.pmd85 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
+.osk.pmd85 .lg-top1 { left: 5dp; top: 3dp; font-size: 9dp; color: #d8d8d0; }
+.osk.pmd85 .lg-topright1 { right: 4dp; top: 3dp; font-size: 11dp; color: #d8d8d0; }
+.osk.pmd85 .osk-label { color: #f2f2ec; font-size: 12dp; line-height: 14dp; }
+.osk.pmd85 .osk-key.modifier .osk-label { color: #ffffff; font-size: 9dp; line-height: 11dp; }
+.osk.pmd85 .osk-key.down .osk-label { color: #ffffff; }
+
+/* The Didaktik Alfa's: black keys in a light blue case. */
+.osk.didaktik-alfa { background-color: #5fb4d6f2; border-color: #8fd0ea; }
+.osk.didaktik-alfa .osk-row { height: 46dp; }
+.osk.didaktik-alfa .osk-key {
+  height: 42dp; border-radius: 3dp; color: #f2f2ec;
+  background-color: #1f1f20; border: 1dp #414143; border-bottom-color: #0c0c0d; border-right-color: #0c0c0d;
+}
+.osk.didaktik-alfa .osk-key:hover { background-color: #303032; }
+.osk.didaktik-alfa .osk-key.modifier { background-color: #1f1f20; color: #ffffff; border-color: #414143; border-bottom-color: #0c0c0d; border-right-color: #0c0c0d; }
+.osk.didaktik-alfa .osk-key.accent { background-color: #1f1f20; color: #ffffff; border-color: #414143; border-bottom-color: #0c0c0d; border-right-color: #0c0c0d; }
+.osk.didaktik-alfa .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.didaktik-alfa .lg-main1 { left: 5dp; bottom: 3dp; font-size: 14dp; font-weight: 700; }
+.osk.didaktik-alfa .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
+.osk.didaktik-alfa .lg-top1 { left: 5dp; top: 3dp; font-size: 9dp; color: #d8d8d0; }
+.osk.didaktik-alfa .lg-topright1 { right: 4dp; top: 3dp; font-size: 11dp; color: #d8d8d0; }
+.osk.didaktik-alfa .osk-label { color: #f2f2ec; font-size: 12dp; line-height: 14dp; }
+.osk.didaktik-alfa .osk-key.modifier .osk-label { color: #ffffff; font-size: 9dp; line-height: 11dp; }
+.osk.didaktik-alfa .osk-key.down .osk-label { color: #ffffff; }
 
 /* The Primo's touch plate (cores/primo/keyboard.cpp): flat blue-grey keys and green ones on dark brown. */
 .osk.primo-a { background-color: #241c1af2; border-color: #cfd2bd; }
@@ -2931,6 +3237,7 @@ body .dropdown-sheet {
 .osk.pv2000 .osk-key {
   height: 44dp; border-radius: 4dp; color: #f4f2ec;
   background-color: #35363a; border: 1dp #55575d; border-bottom-color: #141416; border-right-color: #222327;
+}
 .osk.pv2000 .osk-key:hover { background-color: #44464b; }
 .osk.pv2000 .osk-key.modifier { background-color: #a94a2c; border-color: #c05a3a; border-bottom-color: #6f2d1a; }
 .osk.pv2000 .osk-key.modifier:hover { background-color: #bb5736; }
@@ -3053,7 +3360,26 @@ timelinepicture { display: block; }
 
 /* ---- the media tool (mediatool.rml) ---------------------------------------------------------------- */
 
-.mt-window { width: 960dp; max-width: 94%; margin-left: -480dp; top: 40dp; margin-top: 0; max-height: 92%; }
+.mt-window {
+  position: absolute; left: 3%; right: 3%; top: 4%; bottom: 4%; box-sizing: border-box; padding: 16dp 18dp 14dp 18dp;
+  display: flex; flex-direction: column; border-radius: 12dp; background-color: #121620; border: 1dp #283044;
+}
+/* a window of its own: vitrine-media */
+body.alone .td-backdrop { display: none; }
+body.alone .mt-window { left: 0; right: 0; top: 0; bottom: 0; border-radius: 0; border-width: 0; }
+.mt-window > div { flex: 0 0 auto; }
+.mt-window .tape-top .button.on { background-color: #2c4273; }
+.mt-open { display: flex; flex-wrap: wrap; margin-top: 10dp; border-bottom: 1dp #232a3a; }
+.mt-file-tab { padding: 6dp 6dp 6dp 12dp; margin-right: 4dp; border-radius: 6dp 6dp 0 0; font-size: 13dp; color: #9aa3b5; background-color: #171c28; cursor: pointer; }
+.mt-file-tab:hover { background-color: #1f2636; }
+.mt-file-tab.other { color: #dfe5ef; background-color: #1f2636; }
+.mt-file-tab.selected { color: #ffffff; background-color: #2c4273; }
+.mt-file-tab.drop { background-color: #3d5a9c; }
+.mt-dot { color: #ffc56b; margin-right: 5dp; }
+.mt-file-close { margin-left: 8dp; padding: 0 5dp; border-radius: 4dp; color: #8b95a7; }
+.mt-file-close:hover { color: #ffffff; background-color: #3a4560; }
+.mt-recent { max-width: 760dp; margin: 0 auto; }
+.mt-recent-title { padding: 0 10dp 6dp 10dp; font-size: 12dp; font-weight: 600; color: #9aa3b5; }
 .mt-window .tape-top .button { margin-right: 8dp; }
 .mt-main { margin-top: 12dp; }
 .mt-empty { padding: 60dp 0; text-align: center; font-size: 14dp; color: #9aa3b5; }
@@ -3066,20 +3392,35 @@ timelinepicture { display: block; }
 .mt-problem { margin: 4dp 0 8dp 0; font-size: 13dp; color: #ffc56b; }
 .mt-good { margin-top: 8dp; font-size: 13dp; color: #5fdf7f; }
 .mt-loss { margin: 0 0 6dp 10dp; font-size: 12dp; color: #dfe5ef; }
-.mt-body { display: flex; }
-.mt-files { flex: 0 0 440dp; width: 440dp; height: 400dp; overflow-y: auto; border: 1dp #232a3a; border-radius: 6dp; background-color: #0d1017; }
+.mt-window > .mt-body { display: flex; flex: 1 1 0; min-height: 0; margin-top: 10dp; }
+.mt-pane { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; }
+.mt-window.split .mt-pane { margin-right: 12dp; }
+.mt-pane > div { flex: 0 0 auto; }
+.mt-pane-title { font-size: 14dp; font-weight: 600; color: #8b95a7; white-space: nowrap; overflow: hidden; }
+.mt-pane.active .mt-pane-title { color: #ffffff; }
+.mt-what { margin: 2dp 0 8dp 0; font-size: 12dp; color: #9aa3b5; }
+.mt-status { margin-top: 5dp; font-size: 11dp; color: #8b95a7; }
+.mt-pane > .mt-files { flex: 1 1 0; min-height: 0; overflow-y: auto; border: 1dp #232a3a; border-radius: 6dp; background-color: #0d1017; }
 .mt-row { display: flex; align-items: center; padding: 4dp 10dp; font-size: 13dp; color: #dfe5ef; cursor: pointer; }
 .mt-row:hover { background-color: #1a2030; }
 .mt-row.selected { background-color: #22335a; }
+.mt-window.split .mt-row.selected { background-color: #1c2438; }
+.mt-window.split .mt-pane.active .mt-row.selected { background-color: #22335a; }
+.mt-window.split .mt-pane.active .mt-files { border-color: #39527f; }
+.mt-item { drag: clone; border: 1dp transparent; padding: 3dp 9dp; }
+.mt-item.cursor { border-color: #5b8cff; }
+.mt-item.drop { background-color: #2c4273; }
+.mt-row.wrong .mt-name { color: #ff8a7a; }
 .mt-row.folder .mt-name { color: #8fb0ff; }
 .mt-name { flex: 1; white-space: nowrap; overflow: hidden; }
 .mt-up { color: #8fb0ff; border-bottom: 1dp #232a3a; }
 .mt-about { margin-left: 10dp; font-size: 11dp; color: #8b95a7; white-space: nowrap; }
+.mt-date { margin-left: 10dp; font-size: 11dp; color: #8b95a7; white-space: nowrap; }
 .mt-size { width: 76dp; flex: 0 0 76dp; text-align: right; font-size: 12dp; color: #a3adbf; }
 .mt-choice .mt-name { flex: 0 0 190dp; width: 190dp; }
-.mt-blanks .mt-choice .mt-name { flex: 0 0 210dp; width: 210dp; }
+.mt-blanks .mt-choice .mt-name { flex: 0 0 226dp; width: 226dp; }
 .mt-choice-note { flex: 1; font-size: 11dp; color: #8b95a7; }
-.mt-look { flex: 1; height: 400dp; overflow-y: auto; margin-left: 14dp; }
+.mt-look { flex: 1 1 0; min-width: 0; overflow-y: auto; margin-left: 14dp; }
 .mt-look-name { font-size: 14dp; font-weight: 600; color: #e8ecf3; word-break: break-word; }
 .mt-nothing { margin-top: 6dp; font-size: 13dp; color: #8b95a7; }
 .mt-preview { margin-top: 10dp; padding: 8dp; border-radius: 4dp; background-color: #0b0e14; border: 1dp #232a3a; }
@@ -3090,7 +3431,98 @@ timelinepicture { display: block; }
 .mt-label:focus { border-color: #5b8cff; }
 .mt-field-buttons { display: flex; margin-top: 8dp; }
 .mt-field-buttons .button { margin-right: 8dp; }
-.mt-changes { display: flex; margin-top: 8dp; }
+.mt-settings .mt-choice .mt-name { flex: 0 0 auto; width: auto; min-width: 74dp; }
+.mt-settings .mt-choice-note { margin-left: 10dp; }
+.mt-switch { width: 26dp; height: 14dp; margin-right: 10dp; padding: 2dp; box-sizing: border-box; border-radius: 7dp; background-color: #2b3449; }
+.mt-knob { width: 10dp; height: 10dp; border-radius: 5dp; background-color: #8b95a7; }
+.mt-row.on .mt-switch { background-color: #5b8cff; }
+.mt-row.on .mt-knob { margin-left: 12dp; background-color: #ffffff; }
+.mt-card-buttons { display: flex; margin-top: 12dp; }
+.mt-card-buttons .button { margin: 0 8dp 0 0; }
+.mt-changes { display: flex; align-items: center; margin-top: 8dp; }
+.mt-window .mt-look.mt-narrow { flex: 0 0 270dp; width: 270dp; }
+.mt-fact { margin-top: 5dp; font-size: 12dp; color: #c9d1e0; }
+.mt-map { display: flex; padding: 6dp 8dp; }
+.mt-side { flex: 1 1 0; min-width: 0; margin-right: 8dp; }
+.mt-track { display: flex; align-items: center; height: 11dp; }
+.mt-track-name { flex: 0 0 30dp; width: 30dp; padding-right: 6dp; box-sizing: border-box; text-align: right; font-size: 9dp; color: #8b95a7; }
+.mt-track.selected .mt-track-name { color: #ffffff; }
+.mt-strip { position: relative; flex: 1 1 0; height: 9dp; background-color: #171c28; cursor: pointer; }
+.mt-sector { position: absolute; top: 1dp; height: 7dp; border-right: 1dp #0d1017; box-sizing: border-box; background-color: #3f66c4; }
+.mt-sector.bad, .mt-key-box.bad { background-color: #e0604f; }
+.mt-sector.weak, .mt-key-box.weak { background-color: #e6b04a; }
+.mt-sector.deleted, .mt-key-box.deleted { background-color: #9a6fe0; }
+.mt-sector.none, .mt-key-box.none { background-color: #4a5468; }
+.mt-sector.picked { top: 0; height: 9dp; background-color: #ffffff; }
+.mt-key { display: flex; align-items: center; margin-top: 5dp; font-size: 11dp; color: #8b95a7; }
+.mt-card-buttons + .mt-key, .mt-nothing + .mt-key { margin-top: 18dp; }
+.mt-key-box { width: 14dp; height: 8dp; margin-right: 8dp; background-color: #3f66c4; }
+.mt-pane > .mt-files.mt-bytes { position: relative; overflow: hidden; padding: 6dp 20dp 6dp 10dp; }
+.mt-byte-row { display: flex; height: 17dp; line-height: 17dp; font-family: "JetBrains Mono"; font-size: 12dp; white-space: pre; }
+.mt-place { flex: 0 0 auto; margin-right: 14dp; color: #6d7890; }
+.mt-hex { flex: 0 0 auto; margin-right: 10dp; color: #c9d1e0; cursor: pointer; }
+.mt-text { flex: 0 0 auto; color: #8fb0ff; cursor: pointer; }
+.mt-byte-row span.picked { background-color: #22335a; color: #ffffff; }
+.mt-byte-row span.cursor { background-color: #5b8cff; color: #ffffff; }
+.mt-byte-row span.changed { color: #ffc56b; }
+.mt-byte-row span.changed.cursor { background-color: #ffc56b; color: #0d1017; }
+.mt-bar { position: absolute; right: 4dp; top: 4dp; bottom: 4dp; width: 9dp; border-radius: 4dp; background-color: #171c28; cursor: pointer; }
+.mt-bar-knob { position: absolute; left: 1dp; width: 7dp; height: 8%; border-radius: 3dp; background-color: #4a5a80; }
+.mt-found-name { margin-top: 16dp; }
+.mt-window .mt-found-buttons { margin: 8dp 0; }
+.mt-window > .mt-wave-page { flex-direction: column; }
+.mt-wave-page > div { flex: 0 0 auto; }
+.mt-wave-page > .mt-shown { flex: 1 1 0; min-height: 0; margin: 6dp 0; border: 1dp #232a3a; border-radius: 6dp; background-color: #0b0e14; }
+.mt-shown-text { padding: 10dp; overflow-y: auto; }
+.mt-shown-picture { padding: 10dp; }
+.mt-shown-picture mediapicture { display: block; width: 100%; height: 100%; }
+.mt-thumb { cursor: pointer; }
+.mt-thumb mediapicture { display: block; width: 100%; height: 190dp; }
+.mt-wave { position: relative; height: 170dp; border: 1dp #232a3a; border-radius: 6dp; background-color: #0d1017; cursor: pointer; overflow: hidden; }
+.mt-wave-line { position: absolute; left: 0; right: 0; top: 50%; height: 1dp; background-color: #232a3a; }
+.mt-wave-peaks { position: absolute; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; }
+.mt-wave-peaks > div { position: absolute; background-color: #5b8cff; }
+.mt-wave-cursor, .mt-wave-played { position: absolute; top: 0; bottom: 0; width: 1dp; background-color: #ffffff; pointer-events: none; }
+.mt-wave-played { width: 2dp; background-color: #ffc56b; }
+.mt-wave-parts { position: relative; height: 17dp; margin-top: 3dp; overflow: hidden; }
+.mt-wave-parts > div { position: absolute; top: 0; height: 17dp; line-height: 17dp; padding-left: 4dp; box-sizing: border-box; border-left: 1dp #11151f; overflow: hidden; white-space: nowrap; font-size: 10dp; color: #dfe5ef; background-color: #2b3449; }
+.mt-wave-parts > div.data { background-color: #2c4273; }
+.mt-wave-parts > div.wrong { background-color: #8a3b32; }
+.mt-wave-parts > div.picked { background-color: #5b8cff; color: #ffffff; }
+.mt-wave-page > .mt-pane { flex: 1 1 0; min-height: 0; margin-top: 10dp; }
+.mt-compare { cursor: default; }
+.mt-compare.opens { cursor: pointer; }
+.mt-compare.same .mt-name { color: #8b95a7; }
+.mt-compare.different .mt-name { color: #ffc56b; }
+.mt-compare.first .mt-name { color: #8fb0ff; }
+.mt-compare.second .mt-name { color: #c59bff; }
+.mt-compare-bytes { flex: 0 0 210dp; width: 210dp; font-family: "JetBrains Mono"; font-size: 11dp; color: #c9d1e0; }
+.mt-compare-about { min-width: 90dp; margin-left: 10dp; text-align: right; font-size: 11dp; color: #9aa3b5; white-space: nowrap; }
+.mt-report { display: flex; padding: 4dp 10dp; font-size: 12dp; color: #8b95a7; }
+.mt-report-name { flex: 0 0 300dp; width: 300dp; box-sizing: border-box; padding-right: 10dp; word-break: break-word; }
+.mt-report-about { flex: 1 1 0; min-width: 0; word-break: break-word; color: #a3adbf; }
+.mt-report.good .mt-report-name { color: #7fd6a0; }
+.mt-report.poor .mt-report-name { color: #ffc56b; }
+.mt-report.bad .mt-report-name { color: #ff8a7a; }
+.mt-sizes { display: flex; flex-wrap: wrap; width: 300dp; }
+.mt-size-choice { margin: 0 6dp 6dp 0; padding: 4dp 9dp; border: 1dp #39445a; border-radius: 6dp; font-size: 12dp; color: #c9d1e0; cursor: pointer; }
+.mt-size-choice:hover { border-color: #5b8cff; }
+.mt-size-choice.selected { background-color: #5b8cff; border-color: #5b8cff; color: #ffffff; }
+.mt-loss-switch { margin-top: 14dp; cursor: pointer; }
+.mt-chosen { flex: 1; margin-left: 6dp; font-size: 12dp; color: #9aa3b5; white-space: nowrap; overflow: hidden; }
+.mt-over { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: #05070bb0; }
+.mt-card { width: 440dp; margin: 150dp auto 0 auto; padding: 18dp 20dp 16dp 20dp; border-radius: 12dp; background-color: #171d2a; border: 1dp #39445a; }
+.mt-card-wide { width: 760dp; margin-top: 70dp; }
+.mt-card-title { margin-bottom: 12dp; font-size: 15dp; font-weight: 600; color: #ffffff; }
+.mt-card .mt-label { width: 100%; box-sizing: border-box; }
+.mt-answers { display: flex; flex-wrap: wrap; }
+.mt-answers .button { margin: 0 8dp 6dp 0; font-size: 13dp; }
+.mt-copy { max-height: 340dp; overflow-y: auto; border: 1dp #232a3a; border-radius: 6dp; background-color: #0d1017; }
+.mt-copy-row { display: flex; padding: 5dp 10dp; font-size: 12dp; color: #dfe5ef; }
+.mt-copy-name { flex: 0 0 210dp; width: 210dp; word-break: break-word; }
+.mt-copy-as { flex: 0 0 150dp; width: 150dp; color: #8fb0ff; word-break: break-word; }
+.mt-copy-lost { flex: 1; color: #ffc56b; }
+.mt-copy-row.refused .mt-copy-lost { color: #ff8a7a; }
 .mt-changes .button { margin-right: 8dp; }
 .mt-none { padding: 6dp 10dp; }
 .mt-note { margin-top: 10dp; font-size: 12dp; color: #c9d1e0; word-break: break-word; }

@@ -102,6 +102,71 @@ The local `trs80m4p_loader_hack.rom` (504 bytes) is not a dump of any Tandy chip
 - Tandy's `MODELA/III` file, which the 4P needs for Model III mode, is not in the local set, so that mode is untested.
 - Whether the 4P's gate-array board stretches its opcode fetches is not said in the manual; the core does not.
 
+## The Video Genie, the Genie I and II and the HT-1080Z
+
+EACA of Hong Kong built Model I compatibles from 1980: the Video Genie (Europe), sold as Dick Smith's System 80
+(Australia and New Zealand) and the PMC-80 (North America). They run the Model I's software, with these differences:
+
+| | Model I | Video Genie | Genie I | Genie II | HT-1080Z |
+|---|---|---|---|---|---|
+| `model` | `LevelII` | `VideoGenie` | `GenieI` | `GenieII` | `HT1080Z`, `HT1080Z2` |
+| Year | 1978 | 1980 | 1982 | 1981 | 1983, 1984 |
+| ROM at &3000 | none | none | 2K: keyboard and cursor routines, monitor | as the Genie I | as the Genie I; Series II's has Hungarian letters |
+| Lower case | not in the ROM | no (seven video RAMs) | yes | yes | yes |
+| Cassettes | one (two with the EI) | built-in deck and a socket | the same | one socket | built-in deck and a socket |
+| Keys | 53 | 53, with ESC, CTRL, BACK SPACE and TAB for the arrows | arrows | arrows, F1 to F4 and a keypad | arrows |
+| Sound | cassette port | cassette port | cassette port, own speaker | cassette port | and an AY-3-8910 |
+
+As emulated:
+
+- **The BASIC ROM** is Level II with EACA's changes: it asks `READY?` where the Model I asks `MEMORY SIZE?`, prints
+  through port &FD and selects the cassette through port &FE.
+- **Clock and picture**: 10.48 MHz / 6 with 312 lines (49.98 Hz), or `television` = `60`: the service manual's
+  10.6445 MHz / 6 with 264 lines (60 Hz). The HT-1080Z is 50 Hz only.
+- **32 columns** can't be chosen by a program (port &FF bit 3 only reads back; `CHR$(23)` leaves narrow letters with
+  spaces between them). The **Video Cut** switch enlarges the left half of the screen and **PAGE**, held, the right.
+- **Ports**: &FF as the Model I's; &FE bit 4 the cassette (0 the built-in deck, 1 the socket); &FD the printer (bit 7
+  busy, 6 out of paper, 5 selected, 4 high). &F8 and &F9 are the RS-232 board's, which isn't fitted.
+- **Reset** is an NMI: the ROM's routine at &0066 starts BASIC again with the program kept, or the disk.
+- **The EG3014 Expander** (`expansion_interface`): 32K, the 25 ms interrupt, the FD1771, and a printer at &37E8 too.
+- **The video RAM of 1980** has no bit 6; it reads back as the Model I's did, set for the codes &00 to &1F.
+- **The HT-1080Z's AY-3-8910**: the register number at port &1F, its data at &1E. No source gives its clock; the CPU's
+  1.7467 MHz is used (MAME guesses 1.5 MHz), so tunes may be off by a constant pitch.
+- **`Tape 2`** is the second cassette: `CLOAD#-2,` and `CSAVE#-2,"A"`.
+
+The Genie I's extension ROM is started from BASIC with `SYSTEM`: `/12288` for the keyboard routine and flashing cursor,
+`/12294` the keyboard only, `/12710` the monitor (B, D, M, G and R).
+
+Not modelled: the first cases, whose keyboards lacked CLEAR and the right arrow; the German TCS character generator;
+the RS-232 board; the HT-1080Z/64, whose memory switching is not documented.
+
+Sources: EACA's *Video Genie System Service Manual* (1980) and the EG3014 Expander's manual; Terry Stewart's System 80
+pages (classic-computers.org.nz) for the models and their keys; MAME's `trs80.cpp`, `trs80_m.cpp` and `trs80_v.cpp`; and a
+comparison of the ROMs.
+
+## The LNW80
+
+LNW Research's machine of 1981 (`model` = `LNW80`): Level II BASIC, 48K, and what the Model I has in its Expansion
+Interface on the board. Its extras, from its technical and operations manuals:
+
+- **Clock**: 16 MHz / 4 (HIGH) or / 9 (LOW, the Model I's speed), by the **HIGH/LOW** key (`Key High Low`); `lnw80_speed`
+  says where it stands at the start. Time is counted in ticks of 16 MHz. At HIGH a read of the ROM or an access to the
+  video memories takes one wait state (the manual says one or two for video). Tapes are 500 baud at LOW and 1000 at
+  HIGH, so a Model I tape needs LOW.
+- **AUTO**: a disk access drops the clock to LOW for the time of a one-shot. The manual doesn't give it; a second is used.
+- **Port &FE** (read and write): bit 0 reverses the picture, bit 1 hi-res, bit 2 colour, bit 3 puts the graphics RAM
+  (16K of six bits) at &0000-&3FFF in place of the ROM, keyboard, video RAM and disk registers.
+- **Modes**: 0 text and block graphics; 1 480 x 192 dots with the text over the first 64 columns; 2 128 x 192 blocks of
+  eight colours where the text screen is lit; 3 480 x 192 dots with each cell's two colours in the text RAM. The
+  colours are the RGB socket's. The picture is always 480 dots wide, so 64 columns of text stand to the left.
+- **Graphics RAM**: scan line (0-11) x &400 + text row x &40 + column for columns 0-63; columns 64-79 are in &3000-&3FFF.
+- **Disks**: an FD1771 and an FD1791 (the LNDoubler): writing &FE to &37EC picks single density, &FF double. They are one
+  chip here, so they share their registers. The 8-inch drives and their wait logic aren't modelled.
+- **Reset** is an NMI, as on the Genie. BREAK held at power-on or reset goes to BASIC rather than the disk.
+
+Not modelled: the RS-232 port, CAPS LOCK (a contact that programs sense; no source says where), the second cassette and
+the colours of the composite output. The Brazilian Multix Compacto, a copy, isn't offered.
+
 ## References and licences
 
 - Radio Shack, *TRS-80 Model 4/4P Technical Reference Manual* (Tandy, 1983-85) for everything in the section above.
@@ -220,7 +285,12 @@ The `[allcores]` debugger test, `[testcore]` and the `[floppy]` device suite (11
   tested); the earlier failure was the tapes tried, not the loader.
 - **`crt_monitor`**: the picture is drawn straight from the video RAM (white on black, 366/436 virtual height for the
   right aspect) rather than through the shared beam; its signal would be the next step.
-- **The Model III's parallel printer and UART** are stubs; the UART reads as empty and its registers are ignored.
+- **The printer** (`printer`) keeps what it is sent and is always ready: status &3F, which every Level II ROM's LPRINT
+  waits for (&05D1 wants the top four bits to be 3). Until 2026-12-23 the Radio Shack models gave &7F, out of paper, and
+  LPRINT hung.
+- **The Model III's UART** is a stub: it reads as empty and its registers are ignored.
+- **The Model I's drives** turn at exactly 300 rpm, eight of its 25 ms interrupts to a turn, so a disk could lose the same
+  bytes in every retry. The Genies' and the LNW80's turn at 299 rpm for that reason, as the Model 4's do.
 - **The Model III's 1500-baud cassette** (resolved 2026-12-13): CLOAD at high speed loads fast `.cas` tapes (tested).
   The signal builder had put a cell of silence after the 7F sync, as the slow format needs after its A5; on a fast
   tape that broke the bits' run. The fast loader is not accelerated.
