@@ -551,6 +551,36 @@ target_sources(vitrine_devices PRIVATE
   cpu/i8080/i8080_disassembler.cpp
   cpu/i8080/i8080_disassembler.h)
 
+# National Semiconductor's COP420 (the Grundy NewBrain's keyboard, tape and display) and its disassembler.
+target_sources(vitrine_devices PRIVATE
+  cpu/cop400/cop400_disassembler.cpp
+  cpu/cop400/cop400_disassembler.h
+  cpu/cop400/cop420.h)
+
+# The Grundy NewBrain's cassette files.
+target_sources(vitrine_devices PRIVATE
+  storage/tape/formats/newbrain_tape/newbrain_tape.cpp
+  storage/tape/formats/newbrain_tape/newbrain_tape.h)
+
+# The 1801VM1, the PDP-11 on a chip of the Elektronika BK, and the PDP-11 disassembler.
+target_sources(vitrine_devices PRIVATE
+  cpu/k1801vm1/k1801vm1.h
+  cpu/k1801vm1/k1801vm1_timer.cpp
+  cpu/k1801vm1/k1801vm1_timer.h
+  cpu/k1801vm1/pdp11_disassembler.cpp
+  cpu/k1801vm1/pdp11_disassembler.h)
+
+# The rest of the Elektronika BK: its keyboard, video and floppy controllers and its cassette and .bin files.
+target_sources(vitrine_devices PRIVATE
+  io/k1801vp014/k1801vp014.cpp
+  io/k1801vp014/k1801vp014.h
+  storage/floppy/controllers/k1801vp128/k1801vp128.cpp
+  storage/floppy/controllers/k1801vp128/k1801vp128.h
+  storage/tape/formats/bk_tape/bk_tape.cpp
+  storage/tape/formats/bk_tape/bk_tape.h
+  video/k1801vp037/k1801vp037.cpp
+  video/k1801vp037/k1801vp037.h)
+
 # The x86 family (docs/x86.md): what all of them share, then each processor.
 target_sources(vitrine_devices PRIVATE
   cpu/x86/x86_common.h
@@ -713,6 +743,14 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/io/z80pio/tests/z80pio_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/wavpack_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/i8080/tests/i8080_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/cop400/tests/cop420_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/k1801vm1/tests/k1801vm1_factory_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/k1801vm1/tests/k1801vm1_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/k1801vp014/tests/k1801vp014_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/k1801vp128/tests/k1801vp128_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/bk_tape/tests/bk_tape_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/newbrain_tape/tests/newbrain_tape_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/k1801vp037/tests/k1801vp037_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/x86/tests/at_post_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/x86/tests/moo_reader.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/x86/tests/pc_bench.cpp

@@ -3,6 +3,8 @@
 
 #include "host/shelf/recognise.h"
 
+#include "devices/storage/tape/formats/newbrain_tape/newbrain_tape.h"
+
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -215,6 +217,16 @@ constexpr FolderWord kFolders[] = {
     {"tvc", "tvc"},
     {"primo", "primo"},
     {"lviv", "lviv"},
+    {"bk-0010", "bk"},
+    {"bk-0011", "bk"},
+    {"bk 0010", "bk"},
+    {"bk 0011", "bk"},
+    {"bk0010", "bk"},
+    {"bk0011", "bk"},
+    {"bk-0011m", "bk"},
+    {"bk 0011m", "bk"},
+    {"bk0011m", "bk"},
+    {"newbrain", "newbrain"},
     {"orion-128", "orion128"},
     {"orion 128", "orion128"},
     {"specialist", "specialist"},
@@ -324,6 +336,19 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   }
   if (starts(d, "ZXST") || starts(d, "SINCLAIR")) {
     return {"zxspectrum"};
+  }
+  if (ext == "bas" && devices::is_newbrain_tape(d)) {
+    return {"newbrain"};
+  }
+  if (ext == "bin" && d.size() >= 4) {
+    // A BK's program: its address and length come first, and little or nothing follows it.
+    constexpr std::uint64_t kLongestTail = 512;
+    const int address = d[0] | (d[1] << 8);
+    const std::uint64_t length = d[2] | (d[3] << 8);
+    if (address >= 0200 && address <= 01000 && address % 2 == 0 && length != 0 && size >= length + 4 &&
+        size - length - 4 < kLongestTail) {
+      return {"bk"};
+    }
   }
   if (ext == "sna" && (size == 49179 || size == 131103 || size == 147487)) {
     return {"zxspectrum"};
@@ -540,6 +565,10 @@ const std::vector<ExtensionCores>& extensions() {
       {"po", {}},
       {"z13", {"z1013"}},
       {"lvt", {"lviv"}},
+      {"bkd", {"bk"}},
+      {"nbb", {"newbrain"}},
+      {"bin", {}}, // these two are known by their contents, or not at all
+      {"bas", {}},
       {"ptp", {"primo"}},
       {"ord", {"orion128"}},
       {"rks", {"specialist"}},
@@ -613,6 +642,10 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   if (core == "amstradcpc" && ext == "cpr") {
     return "gx4000";
   }
+  if (core == "bk") {
+    // The programs of the TOSEC's lists start on the BK-0010; the disks are the BK-0011M's.
+    return ext == "bkd" || ext == "img" || ext == "dsk" ? "bk-0011m" : "bk-0010-01";
+  }
   if (core == "dragon" && ext == "ccc") {
     return "coco";
   }
@@ -666,6 +699,9 @@ Recognised recognise(const std::filesystem::path& path, std::string_view name, s
   // C64's TAP, which some programs also wrote for a VIC-20's tape; and a DSK's sectors.
   const bool certain = cores.size() == 1 && ext != "rom" && ext != "tap" && ext != "dsk";
   const bool by_contents = !cores.empty();
+  if (!by_contents && (ext == "bin" || ext == "bas")) {
+    return result;
+  }
   if (!by_contents) {
     cores = entry->cores;
   }

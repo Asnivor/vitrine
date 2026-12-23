@@ -173,6 +173,13 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   }
   CHECK(loading("trs80", "a.cas", system).find("SYSTEM\n~20GALAXY\n") != std::string::npos);
   CHECK(loading("trs80", "a.cas", system, {{"model", "LNW80"}}).starts_with("~150\n~200SYSTEM\n"));
+  // a NewBrain's tape stands still for longer; its expansion has a menu first
+  CHECK(loading("newbrain", "a.bas", {}) == "~450LOAD\n{Play}{Tape*400}RUN\n");
+  CHECK(loading("newbrain", "a.nbb", {}, {{"expansion", "true"}}).starts_with("~450\n~150LOAD\n"));
+  // a BK-0010's monitor starts the disk's ROM, and its programs start themselves
+  CHECK(loading("bk", "a.bkd", {}) == "~250S160000\n");
+  CHECK(loading("bk", "a.bin", {}).empty());
+  CHECK(loading("bk", "a.img", {}, {{"model", "bk-0011m"}}).empty());
   // a Lynx's its name and type
   CHECK(loading("lynx", "a.tap", bytes("\"PENGO\"M..")).find("MLOAD\"PENGO\"") != std::string::npos);
   // the model decides on a Spectrum

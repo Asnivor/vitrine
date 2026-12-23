@@ -224,7 +224,7 @@ TEST_CASE("C64 MAX Machine: MAX BASIC and its RAM (local)", "[c64][max][local]")
 TEST_CASE("C64 MAX Machine: cartridges start (local)", "[c64][max][local]") {
   int started = 0;
   for (const char* name :
-       {"omegrace__omegar.bin", "radarrr__radarrr.bin", "clowns__clowns.bin", "wow__wizard_of_wor_(japan)_(max).bin",
+       {"omegrace__omegar.bin", "radarrr__radarrr.bin", "clowns__clowns.bin", "wow__wizard_of_wor_(japan)_(v02)_(max).bin",
         "lemans__901291-01.u1", "kickman__325362-02.u1", "musicm__musicm.bin", "multimax__multimax.bin"}) {
     const auto image = read_file(kLocal / "raw" / name);
     if (image.empty()) {
