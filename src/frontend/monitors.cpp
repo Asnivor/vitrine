@@ -149,7 +149,7 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     // its RGB socket could drive a monitor as well
     return find_bezel("tv");
   }
-  if (core == "pc6001" || core == "pc88" || core == "fm7" || core == "kc85") {
+  if (core == "pc6001" || core == "pc88" || core == "fm7" || core == "kc85" || core == "bml3") {
     return find_bezel("cm8833"); // RGB monitor
   }
   if (core == "microtan") {

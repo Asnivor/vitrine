@@ -194,6 +194,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/newbrain/tests/newbrain_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/jr100/tests/jr100_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/basicmaster/tests/basicmaster_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/bml3/tests/bml3_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/shared/tests/cassette_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/lviv/tests/lviv_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/primo/tests/primo_tests.cpp

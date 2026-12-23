@@ -181,6 +181,15 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("jr100", "a.prg", prg) == "~120MLOAD\n{Play}{Tape}A=USR($0300)\n");
   CHECK(loading("basicmaster", "mazy (2020).s", bytes("S107100001020304DE\r\nS9031002EA\r\n")) ==
         "~250MON\n~30\nL~20MAZY20\n{Play}{Tape}G1002 ");
+  // a Level 3's machine code says where it starts
+  std::vector<std::uint8_t> level3(90, 0xFF);
+  for (const int value : {0x01, 0x3C, 0x00, 0x14, 'M', 'A', 'Z', 'Y', ' ', ' ', ' ', ' ', 0x02}) {
+    level3.push_back(static_cast<std::uint8_t>(value));
+  }
+  level3.resize(level3.size() + 11);
+  level3.push_back(0xD7);
+  CHECK(loading("bml3", "a.l3", level3) == "~300LOADM\n{Play}{Tape}EXEC\n");
+  CHECK(loading("bml3", "a.d88", {}).empty());
   // a BK-0010's monitor starts the disk's ROM, and its programs start themselves
   CHECK(loading("bk", "a.bkd", {}) == "~250S160000\n");
   CHECK(loading("bk", "a.bin", {}).empty());

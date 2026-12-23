@@ -10,7 +10,8 @@ Machines: Hitachi Basic Master Jr (`basicmaster`), Level 3 and S1; National JR-1
 | Tape formats `bmjr_tape`, `jr100_prg`, `fsk_writer.h` | written; first build asked for |
 | Basic Master Jr | core written with its tests and frontend parts; first build asked for; documents and card to do |
 | JR-100 | the same |
-| Level 3, S1, JR-200 | read about only |
+| Level 3 (`bml3`) | core written with its tests, tape format, MP-1802 disks and frontend parts; proved first on a Python model; documents and card to do |
+| S1, JR-200 | read about only |
 
 ## Found by running the ROMs
 

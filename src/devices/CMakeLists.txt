@@ -563,13 +563,15 @@ target_sources(vitrine_devices PRIVATE
   storage/tape/formats/newbrain_tape/newbrain_tape.cpp
   storage/tape/formats/newbrain_tape/newbrain_tape.h)
 
-# The cassette files of the National JR-100 and the Hitachi Basic Master Jr.
+# The cassette files of the National JR-100, the Hitachi Basic Master Jr and the Basic Master Level 3.
 target_sources(vitrine_devices PRIVATE
   storage/tape/formats/bmjr_tape/bmjr_tape.cpp
   storage/tape/formats/bmjr_tape/bmjr_tape.h
   storage/tape/formats/fsk_writer.h
   storage/tape/formats/jr100_prg/jr100_prg.cpp
-  storage/tape/formats/jr100_prg/jr100_prg.h)
+  storage/tape/formats/jr100_prg/jr100_prg.h
+  storage/tape/formats/l3_tape/l3_tape.cpp
+  storage/tape/formats/l3_tape/l3_tape.h)
 
 # The 1801VM1, the PDP-11 on a chip of the Elektronika BK, and the PDP-11 disassembler.
 target_sources(vitrine_devices PRIVATE
@@ -763,6 +765,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/newbrain_tape/tests/newbrain_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/bmjr_tape/tests/bmjr_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/jr100_prg/tests/jr100_prg_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/l3_tape/tests/l3_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/k1801vp037/tests/k1801vp037_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/x86/tests/at_post_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/x86/tests/moo_reader.cpp

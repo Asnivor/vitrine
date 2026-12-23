@@ -1,0 +1,212 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "cores/bml3/video.h"
+
+#include <algorithm>
+
+namespace vitrine::cores::bml3 {
+namespace {
+
+// The part of the signal a monitor shows, from each sync, in characters of the 80 and in lines.
+constexpr int kFirstPlace = 27;
+constexpr int kPlaces = 90;
+constexpr int kFirstLine = 18;
+constexpr int kLines = 240;
+constexpr int kDots = 8; // in a character
+constexpr int kWidth = kPlaces * kDots;
+
+constexpr int kAddressMask = 0x3FFF;
+constexpr int kMemoryStart = 0x0400; // the CRTC counts from here, as the processor does
+
+constexpr std::uint32_t kBlack = 0xFF000000;
+// Green, red and blue are bits 2, 1 and 0.
+constexpr std::array<std::uint32_t, 8> kColours = {kBlack,     0xFF0000FF, 0xFFFF0000, 0xFFFF00FF,
+                                                   0xFF00FF00, 0xFF00FFFF, 0xFFFFFF00, 0xFFFFFFFF};
+
+} // namespace
+
+Video::Video() : pixels_(static_cast<std::size_t>(kWidth) * kLines * 2, kBlack) {}
+
+void Video::power_on() {
+  memory.fill(0);
+  colours.fill(0);
+  for (auto& plane : patterns_) {
+    plane.fill(0);
+  }
+  crtc_.hard_reset();
+  std::fill(pixels_.begin(), pixels_.end(), kBlack);
+  two_fields_ = false;
+  field_ = false;
+  displayed_ = false;
+  line_ = 0;
+  first_line_ = 0;
+  shown_lines_ = 0;
+  place_ = 0;
+  reset();
+}
+
+void Video::reset() {
+  crtc_.reset();
+  mode_ = 0;
+  tall_characters_ = false;
+  pattern_fitted_ = false;
+  pattern_writing_ = false;
+  pattern_colours_ = 0;
+}
+
+void Video::set_pattern_writing(bool writing) {
+  pattern_fitted_ = true;
+  pattern_writing_ = writing;
+}
+
+void Video::write_pattern(std::size_t address, std::uint8_t value) {
+  for (std::size_t plane = 0; plane < patterns_.size(); ++plane) {
+    if (((pattern_colours_ >> plane) & 1) != 0) {
+      patterns_[plane][address % kPatternSize] = value;
+    }
+  }
+}
+
+// ---- the beam ----
+
+void Video::crtc_hsync_on() {
+  ++line_;
+  if (displayed_) {
+    ++shown_lines_;
+  }
+  place_ = 0;
+  clear_line();
+}
+
+void Video::crtc_vsync_on() {
+  field_ = true;
+  line_ = 0;
+  shown_lines_ = 0;
+  displayed_ = false;
+  if (interlaced() != two_fields_) {
+    two_fields_ = interlaced();
+    std::fill(pixels_.begin(), pixels_.end(), kBlack);
+  }
+}
+
+// Black, until the picture's characters are drawn over it.
+void Video::clear_line() {
+  const int row = buffer_row();
+  if (row >= 0) {
+    std::fill_n(pixels_.data() + static_cast<std::ptrdiff_t>(row) * kWidth, kWidth, kBlack);
+  }
+}
+
+// Of two fields, each has every other row. Their syncs are half a line apart, so the picture may begin a line later in
+// one: both go by the even one's.
+int Video::buffer_row() const {
+  const int line = (displayed_ ? first_line_ + shown_lines_ : line_) - kFirstLine;
+  if (line < 0 || line >= kLines) {
+    return -1;
+  }
+  return two_fields_ ? line * 2 + (crtc_.ra() & 1) : line;
+}
+
+void Video::clock_character() {
+  crtc_.clock();
+  const int width = (mode_ & kWide) != 0 ? 1 : 2;
+  if (crtc_.disptmg()) {
+    if (!displayed_) {
+      displayed_ = true;
+      if (!two_fields_ || (crtc_.ra() & 1) == 0) {
+        first_line_ = line_;
+      }
+    }
+    const int row = buffer_row();
+    const int place = place_ - kFirstPlace;
+    if (row >= 0 && place >= 0 && place + width <= kPlaces) {
+      draw_character(pixels_.data() + static_cast<std::ptrdiff_t>(row) * kWidth + place * kDots, width);
+    }
+  }
+  place_ += width;
+}
+
+// ---- a character ----
+
+void Video::draw_character(std::uint32_t* out, int dot_width) {
+  const bool coarse = (mode_ & kCoarse) != 0;
+  const int raster = crtc_.ra();
+  const int line = (two_fields_ ? raster >> 1 : raster) & 7;
+  int address = crtc_.vma() - kMemoryStart;
+  if (!coarse) {
+    address += line * ((mode_ & kWide) != 0 ? 2 : 1) * kMemoryStart;
+  }
+  const auto cell = static_cast<std::size_t>(address & kAddressMask);
+  const std::uint8_t value = memory[cell];
+  const std::uint8_t colour = colours[cell];
+  if (pattern_fitted_ && (colour & kPattern) != 0) {
+    draw_pattern(out, dot_width, value, line);
+    return;
+  }
+
+  int dots = dots_of(value, colour, line, raster & 1);
+  if (((colour & kReversed) != 0) != crtc_.cudisp()) {
+    dots = ~dots;
+  }
+  const std::uint32_t ink = kColours[colour & 7];
+  const std::uint32_t paper = kColours[mode_ & kPaper];
+  for (int dot = 0; dot < kDots; ++dot) {
+    out = std::fill_n(out, dot_width, ((dots << dot) & 0x80) != 0 ? ink : paper);
+  }
+}
+
+int Video::dots_of(std::uint8_t value, std::uint8_t colour, int line, int half) const {
+  if ((colour & kGraphics) != 0) {
+    // In the coarse picture bits 4-7 are the left half's four blocks and bits 0-3 the right half's, from the top.
+    return (mode_ & kCoarse) != 0 ? ((value >> (line / 2)) & 0x11) * 0x0F : value;
+  }
+  // The first 128 characters are of eight lines. The others have eight lines of their own, between those, and sixteen
+  // for the interlaced picture.
+  const int character = (value & 0x7F) << 4 | line << 1;
+  const int second_half = value >> 7;
+  const int place = tall_characters_ ? (second_half << 11 | character | (second_half & half)) : character | second_half;
+  return font_[static_cast<std::size_t>(place)];
+}
+
+void Video::draw_pattern(std::uint32_t* out, int dot_width, std::uint8_t value, int line) const {
+  const auto place = static_cast<std::size_t>(value * kDots + line);
+  for (int dot = 0; dot < kDots; ++dot) {
+    std::size_t colour = 0;
+    for (std::size_t plane = 0; plane < patterns_.size(); ++plane) {
+      colour |= static_cast<std::size_t>((patterns_[plane][place] >> (7 - dot)) & 1) << plane;
+    }
+    // While a program writes them they show as white squares (Sasaji's notes on the Mark 5).
+    out = std::fill_n(out, dot_width, kColours[pattern_writing_ ? 7 : colour]);
+  }
+}
+
+emu::VideoView Video::view() const {
+  constexpr int kVirtualHeight = kWidth * 3 / 4;
+  const int rows = two_fields_ ? 2 : 1;
+  return {pixels_.data(), kWidth, kLines * rows, kWidth, kWidth, kVirtualHeight, rows};
+}
+
+void Video::sync_state(emu::StateArchive& archive) {
+  archive.section("bml3_video", 1, [&] {
+    archive.sync_array("memory", std::span(memory));
+    archive.sync_array("colours", std::span(colours));
+    archive.sync_array("blue", std::span(patterns_[0]));
+    archive.sync_array("red", std::span(patterns_[1]));
+    archive.sync_array("green", std::span(patterns_[2]));
+    archive.sync("mode", mode_);
+    archive.sync("tall_characters", tall_characters_);
+    archive.sync("pattern_fitted", pattern_fitted_);
+    archive.sync("pattern_writing", pattern_writing_);
+    archive.sync("pattern_colours", pattern_colours_);
+    archive.sync("two_fields", two_fields_);
+    archive.sync("displayed", displayed_);
+    archive.sync("line", line_);
+    archive.sync("first_line", first_line_);
+    archive.sync("shown_lines", shown_lines_);
+    archive.sync("place", place_);
+    crtc_.sync_state(archive);
+  });
+}
+
+} // namespace vitrine::cores::bml3

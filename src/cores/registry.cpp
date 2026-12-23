@@ -16,6 +16,7 @@
 #include "cores/bbcmicro/bbc_micro.h"
 #include "cores/basicmaster/basicmaster.h"
 #include "cores/bk/bk.h"
+#include "cores/bml3/bml3.h"
 #include "cores/c128/c128.h"
 #include "cores/c16/c16.h"
 #include "cores/c64/c64.h"
@@ -110,7 +111,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &apple2gs_factory(),   &z1013_factory(),      &specialist_factory(), &lviv_factory(),     &primo_factory(),
       &orion128_factory(),   &pc98_factory(),       &pc88va_factory(),     &fmtowns_factory(),  &ibmpc_factory(),
       &bk_factory(),         &newbrain_factory(),   &jr100_factory(),      &basicmaster_factory(),
-      &jukebox_factory(),    &testcore_factory(),
+      &bml3_factory(),       &jukebox_factory(),    &testcore_factory(),
   });
   return kCores;
 }

@@ -4,6 +4,7 @@
 #include "host/shelf/recognise.h"
 
 #include "devices/storage/tape/formats/bmjr_tape/bmjr_tape.h"
+#include "devices/storage/tape/formats/l3_tape/l3_tape.h"
 #include "devices/storage/tape/formats/newbrain_tape/newbrain_tape.h"
 
 #include <algorithm>
@@ -236,6 +237,8 @@ constexpr FolderWord kFolders[] = {
     {"newbrain", "newbrain"},
     {"jr-100", "jr100"},
     {"jr100", "jr100"},
+    {"basic master level 3", "bml3"},
+    {"basic master jr. level 3", "bml3"},
     {"basic master", "basicmaster"},
     {"orion-128", "orion128"},
     {"orion 128", "orion128"},
@@ -355,6 +358,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   }
   if ((ext == "bin" && devices::is_bmjr_tape(d)) || (ext == "s" && devices::is_s_record_program(d))) {
     return {"basicmaster"};
+  }
+  if (ext == "l3" && devices::is_l3_tape(d)) {
+    return {"bml3"};
   }
   if (ext == "bin" && d.size() >= 4) {
     // A BK's program: its address and length come first, and little or nothing follows it.

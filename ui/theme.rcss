@@ -2964,6 +2964,23 @@ body .dropdown-sheet {
 .osk.basicmaster .osk-key.modifier .osk-label, .osk.basicmaster .osk-key.shift .osk-label, .osk.basicmaster .osk-key.accent .osk-label { font-size: 9dp; line-height: 11dp; }
 .osk.basicmaster .osk-key.down .osk-label { color: #ffffff; }
 
+/* The Hitachi Basic Master Level 3 (cores/bml3/keyboard.cpp): as the Basic Master Jr. */
+.osk.bml3 { background-color: #ded8c8f2; border-color: #f2eee2; }
+.osk.bml3 .osk-row { height: 46dp; }
+.osk.bml3 .osk-key {
+  height: 42dp; border-radius: 3dp; color: #f5f3ec;
+  background-color: #2d2e31; border: 1dp #4d4f54; border-bottom-color: #131415; border-right-color: #131415;
+}
+.osk.bml3 .osk-key:hover { background-color: #46484d; }
+.osk.bml3 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.bml3 .lg-main1 { left: 5dp; bottom: 3dp; font-size: 14dp; }
+.osk.bml3 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 14dp; font-size: 9dp; text-align: center; }
+.osk.bml3 .lg-top1 { left: 5dp; top: 3dp; font-size: 10dp; color: #f5f3ec; }
+.osk.bml3 .lg-topright1 { right: 4dp; bottom: 3dp; font-size: 10dp; color: #d9cfb4; }
+.osk.bml3 .osk-label { color: #f5f3ec; font-size: 13dp; line-height: 14dp; }
+.osk.bml3 .osk-key.modifier .osk-label, .osk.bml3 .osk-key.shift .osk-label, .osk.bml3 .osk-key.accent .osk-label { font-size: 9dp; line-height: 11dp; }
+.osk.bml3 .osk-key.down .osk-label { color: #ffffff; }
+
 /* The Elektronika BK-0010 (cores/bk/keyboard.cpp): a flat plate of square keys, green, red, blue and yellow. */
 .osk.bk0010 { background-color: #2a2b2ef2; border-color: #c9c8c0; }
 .osk.bk0010 .osk-row { height: 46dp; }

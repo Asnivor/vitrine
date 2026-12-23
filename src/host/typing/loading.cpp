@@ -5,6 +5,7 @@
 
 #include "devices/storage/tape/formats/bmjr_tape/bmjr_tape.h"
 #include "devices/storage/tape/formats/jr100_prg/jr100_prg.h"
+#include "devices/storage/tape/formats/l3_tape/l3_tape.h"
 #include "emu/core.h"
 #include "host/core_settings.h"
 #include "media/medium/medium.h"
@@ -148,6 +149,15 @@ std::string basic_master_loading(Bytes data, std::string_view name) {
     file = first->name;
   }
   return file.empty() ? "" : "~250MON\n~30\nL~20" + file + "\n{Play}{Tape}G" + hex_address(start) + " ";
+}
+
+std::string bml3_loading(Bytes data) {
+  const auto file = devices::l3_tape_file(data);
+  if (!file || file->kind == devices::L3File::Kind::Data) {
+    return {};
+  }
+  return file->kind == devices::L3File::Kind::MachineCode ? "~300LOADM\n{Play}{Tape}EXEC\n"
+                                                          : "~300LOAD\n{Play}{Tape}RUN\n";
 }
 
 // A ZX81's P: its memory from 4009h. NXTLIN (4029h) is the line it goes on with, or D_FILE (400Ch), after the last line,
@@ -424,6 +434,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "basicmaster" && one_of(ext, "bin s")) {
     return basic_master_loading(data, name.substr(0, dot));
+  }
+  if (core == "bml3" && ext == "l3") {
+    return bml3_loading(data);
   }
   if ((core == "trs80" || core == "cgenie") && tape) {
     const auto found = trs80_program(data);

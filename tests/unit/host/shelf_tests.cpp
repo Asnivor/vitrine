@@ -156,6 +156,15 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("g/x.prg", bytes(std::string_view("PROG\1\0\0\0", 8))) == "jr100");
   CHECK(first("g/x.s", bytes("S107100001020304DE\r\n")) == "basicmaster");
   CHECK(first("g/x.s", bytes("main: movl %eax,%ebx")).empty());
+  std::vector<std::uint8_t> level3(90, 0xFF);
+  for (const int value : {0x01, 0x3C, 0x00, 0x14, 'M', 'A', 'Z', 'Y', ' ', ' ', ' ', ' ', 0x02}) {
+    level3.push_back(static_cast<std::uint8_t>(value));
+  }
+  level3.resize(level3.size() + 11);
+  level3.push_back(0xD7);
+  CHECK(first("g/x.l3", level3) == "bml3");
+  CHECK(first("Hitachi Basic Master Jr. Level 3 - Games - [L3]/x.wav", bytes("")) == "bml3");
+  CHECK(first("Hitachi Basic Master Jr. Level 2 - Games - [S]/x.wav", bytes("")) == "basicmaster");
   // a folder may name the model
   const auto coco = recognise("Tandy TRS 80 Color Computer/x.cas", "x.cas", {}, 0);
   CHECK(coco.machines.front().core == "dragon");
