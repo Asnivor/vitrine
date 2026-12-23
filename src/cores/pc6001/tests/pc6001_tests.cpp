@@ -14,7 +14,16 @@
 
 namespace {
 using namespace vitrine;
-constexpr const char* kModels[] = {"pc6001", "pc6001a", "pc6001mk2", "pc6001mk2sr"};
+constexpr const char* kModels[] = {"pc6001", "pc6001a", "pc6001mk2", "pc6001mk2sr", "pc6601", "pc6601sr"};
+
+// The number of the newest BASIC on the model's menu, for those that have one.
+std::string newest_basic(const std::string& model) {
+  if (model.ends_with("sr")) {
+    return "6";
+  }
+  return model == "pc6001mk2" || model == "pc6601" ? "5" : "";
+}
+
 const auto kLocal = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local";
 
 std::unique_ptr<host::Session> boot(const std::string& model) {
@@ -24,7 +33,9 @@ std::unique_ptr<host::Session> boot(const std::string& model) {
   options.firmware = manager.provider(factory.firmware());
   if (!options.firmware("pc6001.pc6601sr_d8049hc-016.bin") ||
       !options.firmware("pc6001." + model +
-                        (model == "pc6001mk2sr" ? "_systemrom1.64"
+                        (model == "pc6601"        ? "_basicrom.66"
+                         : model == "pc6601sr"    ? "_systemrom1.68"
+                         : model == "pc6001mk2sr" ? "_systemrom1.64"
                          : model == "pc6001mk2" ? "_basicrom.62"
                          : model == "pc6001a"   ? "_basicrom.60a"
                                                 : "_basicrom.60"))) {
@@ -47,8 +58,8 @@ std::string screen(host::Session& session) {
   auto* video = domains->find("RAM");
   const auto& model = session.sync_settings().get_string("model");
   auto* ports = domains->find("I/O latches");
-  const bool sr = model == "pc6001mk2sr" && (ports->peek(0xC8) & 1) == 0;
-  const bool enhanced = sr || (model.starts_with("pc6001mk2") && (ports->peek(0xC1) & 2) == 0);
+  const bool sr = model.ends_with("sr") && (ports->peek(0xC8) & 1) == 0;
+  const bool enhanced = sr || (!newest_basic(model).empty() && (ports->peek(0xC1) & 2) == 0);
   const int base = sr ? (domains->find("I/O latches")->peek(0xC9) & 15) * 4096 : enhanced ? 0xC400 : 0xC200;
   std::string text;
   for (int index = 0; index < (enhanced ? 800 : 512); ++index) {
@@ -94,8 +105,8 @@ TEST_CASE("NEC BASIC reads the keyboard and replays a state (local)", "[pc6001][
     DYNAMIC_SECTION(model) {
       auto session = boot(model);
       run(*session, 180);
-      if (model == "pc6001mk2" || model == "pc6001mk2sr") {
-        press(*session, model == "pc6001mk2" ? "5" : "6");
+      if (const auto number = newest_basic(model); !number.empty()) {
+        press(*session, number);
         press(*session, "RETURN");
         run(*session, 90);
       }
@@ -129,8 +140,8 @@ void command(host::Session& session, std::string_view line) {
 std::unique_ptr<host::Session> basic(const std::string& model, bool legacy = false) {
   auto session = boot(model);
   run(*session, 180);
-  if (model == "pc6001mk2" || model == "pc6001mk2sr") {
-    command(*session, legacy ? "1" : model == "pc6001mk2" ? "5" : "6");
+  if (const auto number = newest_basic(model); !number.empty()) {
+    command(*session, legacy ? "1" : number);
     run(*session, 90);
   }
   command(*session, "");
@@ -258,6 +269,34 @@ TEST_CASE("SR executes the IPL sector at C003", "[pc6001][pc6001disk]") {
   for (int x = 0; x < 640; ++x) {
     const int bit = (x & 1) ^ ((x >> 2) & 1);
     REQUIRE(row[64 + x] == row[64 + bit]);
+  }
+}
+
+TEST_CASE("The PC-6601's own drive reads and writes a sector", "[pc6001][pc6601disk]") {
+  for (const std::string model : {"pc6601", "pc6601sr"}) {
+    DYNAMIC_SECTION(model) {
+      auto session = boot(model);
+      session->insert_media(2, disk_image(), "test.d88");
+      run(*session, 180);
+      command(*session, newest_basic(model));
+      run(*session, 210);
+      command(*session, "");
+      run(*session, 60);
+      command(*session, "PRINT DSKI$(1,0,1)");
+      run(*session, 90);
+      INFO(screen(*session));
+      REQUIRE(screen(*session).find("VVVVVVVV") != std::string::npos);
+      command(*session, "DSKO$1,0,2");
+      run(*session, 120);
+      INFO(screen(*session));
+      const auto written = session->written_media();
+      REQUIRE(written.size() == 1);
+      const auto& disk = written.front().image;
+      constexpr int kSecondSector = 0x2B0 + 272 + 16;
+      REQUIRE(disk.size() >= kSecondSector + 256);
+      CHECK(std::all_of(disk.begin() + kSecondSector, disk.begin() + kSecondSector + 256,
+                        [](std::uint8_t byte) { return byte == 'V'; }));
+    }
   }
 }
 

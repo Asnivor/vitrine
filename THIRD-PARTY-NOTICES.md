@@ -79,6 +79,7 @@ components listed below, each under its own licence. See `docs/licensing.md` for
 | lhasa | Simon Howard, lhasa 0.4.0 `lib/` (LHA/LZH decompression; https://github.com/fragglet/lhasa) | ISC (`licenses/lhasa-ISC.txt`) | `external/lhasa` (unmodified) |
 | MAME (T88) | src/lib/formats/pc88_t88.cpp (Fabio Priuli) | BSD-3-Clause (`licenses/MAME-pc8801-BSD-3-Clause.txt`) | `src/devices/storage/tape/formats/pc88_tape` |
 | MAME (?PD7752) | src/devices/sound/upd7752.cpp (Angelo Salese) | BSD-3-Clause (`licenses/MAME-pc6001-BSD-3-Clause.txt`) | `src/devices/sound/upd7752` |
+| d7752 (the uPD7752's synthesis, ported) | cisc, `d7752.c` (2004), as carried by PC6001V's `src/device/pd7752.cpp`: the amplitude and filter tables, start values and interpolation | zlib (`licenses/d7752-zlib.txt`) | `src/devices/sound/upd7752` |
 | MAME (Archimedes discs) | src/lib/formats/acorn_dsk.cpp, jfd_dsk.cpp and apd_dsk.cpp (Dirk Best, Nigel Barnes) | BSD-3-Clause (`licenses/MAME-archimedes-BSD-3-Clause.txt`) | `src/devices/storage/floppy/formats/acorn/archimedes_formats.cpp` |
 | MAME (PC-6001) | src/mame/nec/pc6001.cpp, pc6001_kbd.cpp and pc6001_v.cpp (Angelo Salese) | BSD-3-Clause (`licenses/MAME-pc6001-BSD-3-Clause.txt`) | `src/cores/pc6001` |
 | MAME (NEC) | pc8001.cpp, pc8801.cpp, pc88_kbd.cpp, pc88_alu.cpp, upd3301.cpp and upd1990a.cpp (Curt Coder, Angelo Salese, hap) | BSD-3-Clause (`licenses/MAME-pc8801-BSD-3-Clause.txt`) | `src/cores/pc88`, `src/cores/pc6001/cassette.cpp`, `src/devices/video/upd3301`, `src/devices/io/upd1990a` |

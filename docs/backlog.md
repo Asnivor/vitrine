@@ -103,7 +103,7 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | Oric | [oric.md](oric.md) §10 | Telestrat, the Pravetz 8D's Disk II, Oricutron snapshots, slow `.TAP` encoding |
 | Ohio Scientific | [osi.md](osi.md) Open items | The Challenger 1P MF's floppy controller, the 610 board's PIAs, the DAC filter, the tape position after an accelerated load, only `.lod` media local, the keyboard layout |
 | Philips P2000T/P2000M | [p2000t.md](p2000t.md) Open items | Joysticks, the printer port, the TOSEC `.rom` cartridge layout, real 80-column P2000T software, a WAV load with acceleration, the BAD-dump P2000M charset, the floppy expansion and CTC channels 0-2 |
-| NEC PC-6001 | [pc6001.md](pc6001.md) Status | The speech is silent; the PC-6601 and 6601SR (internal drive, the SR's television) are not offered; the keyboard scan uses another NEC keyboard ROM (the original is damaged) |
+| NEC PC-6001 | [pc6001.md](pc6001.md) Status | The speech chip's own phrases are not dumped; the PC-6601SR's television functions are missing; the keyboard scan uses another NEC keyboard ROM (the original is damaged) |
 | NEC PC-98 | [pc98.md](pc98.md) §10 | The first PC-9801, F, M and VX and the PC-9801-118 (no ROMs), the 80486's cache (`CACHE ERROR` at the start), the Windows sound system and graphics accelerators, the BX2's SIMM ports; Policenauts, Brandish and Sorcerian lack disks |
 | NEC PC-88 | [pc88.md](pc88.md) Checks and limitations | The wait and DMA timings are from the documents, not measured; the PC-8001 series and the MH, FA and MA have no model cards |
 | Amstrad PCW | [pcw.md](pcw.md) Open items | A real 9512 disc, a game from a non-boot disc, LocoScript, printers, DKTronics AY, wait states, the frame layout |
