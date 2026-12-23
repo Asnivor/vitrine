@@ -5,7 +5,7 @@ A working file of the branch `cl/z80eu`; it goes when the work is done.
 | Machine | State |
 |---|---|
 | Tiki 100 | Core written; not built yet. To do: look at the picture, disks and LOCK lamp; card, documents, typed loading |
-| alphaTronic PC | Being written |
+| alphaTronic PC | Core written; not built yet |
 | RM 380Z | Facts gathered; not begun |
 | RM 480Z | Facts gathered; not begun |
 | MUPID II | No software found: not offered so far |

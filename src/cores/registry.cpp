@@ -4,6 +4,7 @@
 #include "cores/registry.h"
 
 #include "cores/adam/adam.h"
+#include "cores/alphatronic/alphatronic.h"
 #include "cores/amiga/amiga_core.h"
 #include "cores/amstradcpc/amstrad_cpc.h"
 #include "cores/apple2/apple2.h"
@@ -109,7 +110,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &apple2gs_factory(),   &z1013_factory(),      &specialist_factory(), &lviv_factory(),     &primo_factory(),
       &orion128_factory(),   &pc98_factory(),       &pc88va_factory(),     &fmtowns_factory(),  &ibmpc_factory(),
       &bk_factory(),         &newbrain_factory(),   &tiki100_factory(),
-      &jukebox_factory(),    &testcore_factory(),
+      &alphatronic_factory(), &jukebox_factory(),    &testcore_factory(),
   });
   return kCores;
 }

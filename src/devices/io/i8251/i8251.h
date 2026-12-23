@@ -50,6 +50,8 @@ public:
   [[nodiscard]] bool transmit_ready() const { return !waiting_ && (command_ & kTransmitEnable) != 0; }
   [[nodiscard]] bool transmit_empty() const { return !waiting_ && send_end_ == INT64_MAX; }
   [[nodiscard]] int command() const { return command_; }
+  // The mode instruction: the clocks of a bit, the length of a character, its parity and stop bits.
+  [[nodiscard]] int mode() const { return mode_; }
   void set_data_set_ready(bool on) { data_set_ready_ = on; }
 
   void sync_state(emu::StateArchive& archive);

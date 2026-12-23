@@ -233,6 +233,8 @@ constexpr FolderWord kFolders[] = {
     {"bk 0011m", "bk"},
     {"bk0011m", "bk"},
     {"newbrain", "newbrain"},
+    {"alphatronic pc", "alphatronic"},
+    {"alphatro", "alphatronic"},
     {"kontiki-100", "tiki100"},
     {"tiki-100", "tiki100"},
     {"tiki100", "tiki100"},
