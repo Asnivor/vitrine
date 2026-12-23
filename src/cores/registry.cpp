@@ -75,6 +75,7 @@
 #include "cores/ti99/ti99.h"
 #include "cores/trs80/trs80.h"
 #include "cores/tvc/tvc.h"
+#include "cores/ut88/ut88.h"
 #include "cores/vector06/vector06.h"
 #include "cores/vg5000/vg5000.h"
 #include "cores/vic20/vic20.h"
@@ -111,6 +112,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &apple2gs_factory(),   &z1013_factory(),      &specialist_factory(), &lviv_factory(),     &primo_factory(),
       &orion128_factory(),   &pc98_factory(),       &pc88va_factory(),     &fmtowns_factory(),  &ibmpc_factory(),
       &bk_factory(),         &newbrain_factory(),   &vector06_factory(),   &pmd85_factory(),    &pasopia_factory(),
+      &ut88_factory(),
       &jukebox_factory(),    &testcore_factory(),
   });
   return kCores;

@@ -590,7 +590,7 @@ const auto kFormats = std::to_array<Format>({
              return d.size() == size && is_machine_tape("p6", d) ? kContents : kNo; }, "its files add up to its size"},
     Format{"rko", "RKO (Orion-128)", Kind::Tape, "rko", "orion128", [](Data d, std::uint64_t size) {
              return d.size() == size && is_machine_tape("rko", d) ? kContents : kNo; }, "its files add up to its size"},
-    Format{"rk", "RK (Radio-86RK and its kin)", Kind::Tape, "rk rkr rka rku rks rkp rkm rk8 gam g16 pki", "radio86rk specialist", [](Data d, std::uint64_t size) {
+    Format{"rk", "RK (Radio-86RK and its kin)", Kind::Tape, "rk rkr rka rku rks rkp rkm rk8 gam g16 pki", "radio86rk specialist ut88", [](Data d, std::uint64_t size) {
              return d.size() == size && is_machine_tape("rk", d) ? kSize : kNo; }, "its addresses fit its size"},
     Format{"mtx", "MTX", Kind::Tape, "mtx", "mtx", [](Data d, std::uint64_t size) {
              return d.size() == size && is_machine_tape("mtx", d) ? kSize : kNo; }, "its addresses fit its size"},
@@ -654,7 +654,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"qlrom", "QL cartridge ROM", Kind::Cartridge, "rom bin", "ql", whole<is_ql_rom, kContents>, kRomMark},
     Format{"cpcrom", "Amstrad CPC expansion ROM", Kind::Cartridge, "rom", "amstradcpc", cpc_rom, kRomMark},
     Format{"ti99rom", "TI-99/4A command module ROM", Kind::Cartridge, "g c d", "ti99", nullptr, ""},
-    Format{"rom", "ROM, or plain memory", Kind::Cartridge, "rom bin crt cv sg col ccc dgn mx1 mx2 m5 m7 a0 b0 e0 20 40 60 70 f128 pac rmm edd", "",
+    Format{"rom", "ROM, or plain memory", Kind::Cartridge, "rom bin ramdisk crt cv sg col ccc dgn mx1 mx2 m5 m7 a0 b0 e0 20 40 60 70 f128 pac rmm edd", "",
            nullptr, ""},
     // ---- snapshots
     Format{"z80", "Z80 snapshot (ZX Spectrum)", Kind::Snapshot, "z80", "zxspectrum", whole<devices::zx::is_z80, kContents>,

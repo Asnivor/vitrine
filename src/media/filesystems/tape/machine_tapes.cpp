@@ -476,6 +476,13 @@ bool rk_fits(unsigned start, unsigned end, std::size_t size) {
   return end > start && std::size_t{end} - start + 5 <= size && size <= std::size_t{end} - start + 5 + 512;
 }
 
+// Some files keep the byte that ends the tape's leader in front of the addresses (the UT-88's PKI).
+View after_rk_sync(View d) {
+  constexpr std::uint8_t kSync = 0xE6;
+  const bool has_sync = d.size() > 9 && d[0] == kSync && rk_fits(big_word(d, 1), big_word(d, 3), d.size() - 1);
+  return has_sync ? d.subspan(1) : d;
+}
+
 void orion_tape(View d, TapeFiles& out) {
   // a name and zeros, then E6 and the program as the Radio-86RK has it, itself with a name and its addresses in front
   const auto mark = std::ranges::find(d.first(std::min<std::size_t>(d.size(), 256)), 0xE6);
@@ -504,6 +511,7 @@ void zx80(View d, TapeFiles& out) {
 }
 
 void rk(View d, TapeFiles& out) {
+  d = after_rk_sync(d);
   // the first and last addresses and the bytes; then a sum. The Specialist's have the addresses' low bytes first.
   const bool low_first =
       !rk_fits(big_word(d, 0), big_word(d, 2), d.size()) && rk_fits(word(d, 0), word(d, 2), d.size());
@@ -676,6 +684,8 @@ bool is_machine_tape(std::string_view format, View d) {
             (format == "cmt" && d[0] == 0x3A && d[4] == 0x3A && static_cast<std::uint8_t>(d[1] + d[2] + d[3]) == 0));
   }
   if (format == "rk") {
+    d = after_rk_sync(d);
+    size = d.size();
     return size > 8 && (rk_fits(big_word(d, 0), big_word(d, 2), size) || rk_fits(word(d, 0), word(d, 2), size));
   }
   if (format == "rko") {

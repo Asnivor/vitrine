@@ -207,6 +207,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/newbrain/tests/newbrain_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/shared/tests/cassette_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/lviv/tests/lviv_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/ut88/tests/ut88_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/vector06/tests/vector06_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pasopia/tests/pasopia_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pmd85/tests/pmd85_tests.cpp
