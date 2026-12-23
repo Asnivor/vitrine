@@ -3,10 +3,13 @@
 # Osborne
 
 The Osborne 1 (core id `osborne`): a Z80A at 4 MHz with 64K, ROM and devices switched in by I/O accesses, a 52-column
-picture on a page of 128, and two single-sided drives behind a WD1793.
+picture on a page of 128, and two single-sided drives behind a WD1793. Its model `executive` is the Osborne Executive:
+128K in banks, devices on I/O ports and 80 columns with characters in RAM.
 
-- `osborne.cpp`: the machine and its factory.
-- `keyboard.{h,cpp}`: the matrix and the on-screen keyboard.
+- `osborne.cpp`: the Osborne 1 and the factory.
+- `executive.{h,cpp}`: the Executive.
+- `phosphor.h`: the screens' colours.
+- `keyboard.{h,cpp}`: the matrix, which both have, and the on-screen keyboard.
 - `tests/`: needs the local ROMs and disks, and is skipped without them.
 
 What it shares with the other portable CP/M machines is in [`src/cores/cpm`](../cpm/README.md). The design, settings, media,

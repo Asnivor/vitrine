@@ -201,6 +201,7 @@ constexpr FolderWord kFolders[] = {
     {"specialist", "specialist"},
     {"radio-86rk", "radio86rk"},
     {"radio 86rk", "radio86rk"},
+    {"osborne executive", "osborne", "executive"},
     {"osborne", "osborne"},
     {"kaypro 10", "kaypro", "kaypro10"},
     {"kaypro 4", "kaypro", "kaypro4"},
@@ -212,6 +213,7 @@ constexpr FolderWord kFolders[] = {
     {"qx10", "qx10"},
     // MAME's names for its software lists
     {"osborne1", "osborne"},
+    {"osborne2", "osborne", "executive"},
     {"qx10_flop", "qx10"},
     {"jupace", "jupace"},
     {"cgenie", "cgenie"},

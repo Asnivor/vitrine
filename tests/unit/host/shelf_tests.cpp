@@ -119,6 +119,7 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("g/x.d88", bytes("")).empty());
   CHECK(first("g/x.img", bytes("")).empty());
   CHECK(first("Osborne Computer Corporation/Osborne 1/Games/x.cpm", bytes("")) == "osborne");
+  CHECK(first("Osborne Computer Corporation/Osborne Executive/x.cpm", bytes("")) == "osborne");
   CHECK(first("Epson QX-10/x.dsk", bytes("")) == "qx10");
   CHECK(first("qx10_flop/x.td0", bytes("")) == "qx10");
   CHECK(first("Kaypro/x.com", bytes("")) == "kaypro");

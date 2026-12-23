@@ -2,6 +2,10 @@ MAME src/mame/osborne/osborne1.cpp
 license:BSD-3-Clause
 copyright-holders:Wilbert Pol, Vas Crabb
 
+MAME src/mame/osborne/osbexec.cpp
+license:BSD-3-Clause
+copyright-holders:Wilbert Pol
+
 Redistribution and use in source and binary forms, with or without modification, are permitted
 provided that the following conditions are met:
 

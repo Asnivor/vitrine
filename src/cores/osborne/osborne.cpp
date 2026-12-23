@@ -14,7 +14,9 @@
 
 #include "cores/cpm/cpm_machine.h"
 #include "cores/cpm/floppy_board.h"
+#include "cores/osborne/executive.h"
 #include "cores/osborne/keyboard.h"
+#include "cores/osborne/phosphor.h"
 #include "devices/io/mc6821/pia6821.h"
 #include "devices/io/mc6850/mc6850.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
@@ -63,14 +65,19 @@ constexpr std::uint16_t kScreen = 0xF000;
 const SettingsSchema& sync_schema_instance() {
   static const SettingsSchema schema = [] {
     SettingsSchema s;
-    s.add_enum("model", "Model", "The machine.", "osborne1", {{"osborne1", "Osborne 1"}});
+    s.add_enum("model", "Model", "The machine.", "osborne1",
+               {{"osborne1", "Osborne 1"}, {"executive", "Osborne Executive"}});
     s.add_enum("rom", "Monitor ROM",
-               "The version of the ROM. 1.4 and later read double-density disks. 1.4 has the first character set.", "1.44",
+               "The version of the Osborne 1's ROM. 1.4 and later read double-density disks. 1.4 has the first "
+               "character set.",
+               "1.44",
                {{"1.44", "1.44 (1983)"}, {"1.43", "1.43"}, {"1.4", "1.4"}});
+    s.for_models({"osborne1"});
     s.add_bool("screen_pac", "SCREEN-PAC",
-               "Osborne's own expansion: a program can have 104 columns (or 80, for the BIOS) on the screen instead of 52. "
-               "SETUP on a system disk of version 1.4 turns it on.",
+               "Osborne's own expansion for the Osborne 1: a program can have 104 columns (or 80, for the BIOS) on the "
+               "screen instead of 52. SETUP on a system disk of version 1.4 turns it on.",
                false);
+    s.for_models({"osborne1"});
     return s;
   }();
   return schema;
@@ -79,26 +86,13 @@ const SettingsSchema& sync_schema_instance() {
 const SettingsSchema& settings_schema_instance() {
   static const SettingsSchema schema = [] {
     SettingsSchema s;
-    s.add_enum("phosphor", "Screen", "The colour of the screen's phosphor.", "Green",
-               {{"Green", "Green"}, {"White", "White"}, {"Amber", "Amber"}});
+    s.add_enum("phosphor", "Screen",
+               "The colour of the screen's phosphor. The Osborne 1's is green and the Executive's amber.", "Own",
+               {{"Own", "The machine's own"}, {"Green", "Green"}, {"White", "White"}, {"Amber", "Amber"}});
     s.add_int("beeper_volume", "Beeper volume", "The volume of the loudspeaker.", 60, 0, 100);
     return s;
   }();
   return schema;
-}
-
-constexpr std::uint32_t kGreen = 0x40FF60;
-constexpr std::uint32_t kWhite = 0xE8F0FF;
-constexpr std::uint32_t kAmber = 0xFFB000;
-constexpr std::uint32_t kOpaque = 0xFF000000;
-
-std::uint32_t shade(std::uint32_t colour, int percent) {
-  std::uint32_t out = kOpaque;
-  for (int shift = 0; shift < 24; shift += 8) {
-    const auto part = (colour >> shift) & 0xFF;
-    out |= (part * static_cast<std::uint32_t>(percent) / 100) << shift;
-  }
-  return out;
 }
 
 class Osborne final : public cpm::CpmMachine<Osborne> {
@@ -111,14 +105,9 @@ public:
         screen_pac_(params.sync_settings.get_bool("screen_pac")) {
     load_roms(params);
     view_width_ = screen_pac_ ? kViewWidth * 2 : kViewWidth;
-    pixels_.assign(static_cast<std::size_t>(view_width_) * kViewHeight, kOpaque);
+    pixels_.assign(static_cast<std::size_t>(view_width_) * kViewHeight, osborne::kBlack);
 
-    for (std::size_t line = 0; line < osborne::kMatrix.size(); ++line) {
-      for (std::size_t bit = 0; bit < 8; ++bit) {
-        const char* name = osborne::kMatrix[line][bit];
-        key_index_[line][bit] = name != nullptr ? static_cast<int>(controller_def_.add_button(name, "Keyboard")) : -1;
-      }
-    }
+    keyboard_.add_buttons(controller_def_);
     add_power_buttons();
     add_floppy_slots(2, {"imd", "td0", "dsk", "cpm", "img", "hfe", "scp", "com"});
 
@@ -142,9 +131,7 @@ public:
     return Rational{static_cast<std::uint64_t>(kCpuHz), static_cast<std::uint64_t>(kLineCycles) * kLines};
   }
   void put_settings(const SettingsValues& settings) override {
-    const auto& phosphor = settings.get_string("phosphor");
-    const auto colour = phosphor == "White" ? kWhite : phosphor == "Amber" ? kAmber : kGreen;
-    ink_ = {kOpaque, shade(colour, 60), shade(colour, 100)};
+    ink_ = osborne::inks(settings.get_string("phosphor"), osborne::kGreenPhosphor);
     beeper_.set_volume(static_cast<int>(settings.get_int("beeper_volume")));
   }
   void sync_state(StateArchive& ar) override {
@@ -164,12 +151,10 @@ public:
         ar.sync("beep_lines", beep_lines_);
         ar.sync("wide", wide_);
         ar.sync("wide_left", wide_left_);
-        ar.sync("lock", lock_);
-        ar.sync("lock_held", lock_held_);
-        ar.sync_array("matrix", std::span(matrix_));
         ar.sync_array("ram", std::span(ram_));
         ar.sync_array("attributes", std::span(attributes_));
       });
+      keyboard_.sync_state(ar);
       ar.section("ieee_pia", 1, [&] { ieee_pia_.sync_state(ar); });
       ar.section("video_pia", 1, [&] { video_pia_.sync_state(ar); });
       acia_.sync_state(ar);
@@ -328,7 +313,7 @@ private:
     }
     if (is_keyboard(offset)) {
       polled_ = true;
-      value &= keyboard_lines(offset);
+      value &= keyboard_.read(offset);
     }
     if (is_serial(offset)) {
       value &= acia_.read(offset & 1);
@@ -351,7 +336,7 @@ private:
       value &= ieee_pia_.peek(offset & 3);
     }
     if (is_keyboard(offset)) {
-      value &= keyboard_lines(offset);
+      value &= keyboard_.read(offset);
     }
     if (is_serial(offset)) {
       value &= acia_.peek(offset & 1);
@@ -384,16 +369,6 @@ private:
       wide_left_ = (value & 0x02) == 0;
     }
     next_sync_ = time;
-  }
-
-  [[nodiscard]] std::uint8_t keyboard_lines(int offset) const {
-    std::uint8_t value = 0xFF;
-    for (std::size_t line = 0; line < matrix_.size(); ++line) {
-      if ((offset & (1 << line)) != 0) {
-        value &= matrix_[line];
-      }
-    }
-    return value;
   }
 
   // The video PIA's outputs. Port A: bit 0 single density, bits 1-7 the first column. Port B: bits 0-4 the first row,
@@ -493,25 +468,7 @@ private:
   // The RESET key only interrupts the CPU: the ROM does the rest.
   void reset_button(bool down) override { reset_key_ = down; }
 
-  void read_controls(const InputFrame& input) override {
-    for (std::size_t line = 0; line < matrix_.size(); ++line) {
-      std::uint8_t bits = 0xFF;
-      for (std::size_t bit = 0; bit < 8; ++bit) {
-        const int index = key_index_[line][bit];
-        if (index >= 0 && input.pressed(static_cast<std::size_t>(index))) {
-          bits = static_cast<std::uint8_t>(bits & ~(1u << bit));
-        }
-      }
-      matrix_[line] = bits;
-    }
-    // ALPHA LOCK stays down until it is pressed again
-    const bool lock = input.pressed(static_cast<std::size_t>(key_index_[osborne::kLockLine][osborne::kLockBit]));
-    if (lock && !lock_held_) {
-      lock_ = !lock_;
-    }
-    lock_held_ = lock;
-    matrix_[osborne::kLockLine] = lock_ ? static_cast<std::uint8_t>(0xFF & ~(1u << osborne::kLockBit)) : 0xFF;
-  }
+  void read_controls(const InputFrame& input) override { keyboard_.press(input); }
 
   [[nodiscard]] devices::FluxDisk load_floppy(std::span<const std::uint8_t> image,
                                               const std::string& name) const override {
@@ -540,15 +497,14 @@ private:
 
   [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override { return osborne::keyboard_rows(); }
   [[nodiscard]] KeyboardStyle keyboard_style() const override { return {"osborne"}; }
-  [[nodiscard]] std::vector<std::string> lit_keys() const override {
-    return lock_ ? std::vector<std::string>{"Key Alpha Lock"} : std::vector<std::string>{};
-  }
+  [[nodiscard]] std::vector<std::string> lit_keys() const override { return keyboard_.lit(); }
 
   cpm::FloppyBoard floppy_;
   devices::Pia6821 ieee_pia_;
   devices::Pia6821 video_pia_;
   devices::Mc6850 acia_;
   devices::OneBitBeeper beeper_{"speaker"};
+  osborne::Keyboard keyboard_;
 
   std::array<std::uint8_t, kRamSize> ram_{};
   std::array<std::uint8_t, kAttributeSize> attributes_{};
@@ -571,11 +527,6 @@ private:
   int selected_drive_ = -1;
   bool single_density_ = false;
 
-  std::array<std::array<int, 8>, 8> key_index_{};
-  std::array<std::uint8_t, 8> matrix_{0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
-  bool lock_ = false;
-  bool lock_held_ = false;
-
   int view_width_ = kViewWidth;
   std::vector<std::uint32_t> pixels_;
   std::array<std::uint32_t, 3> ink_{};
@@ -596,6 +547,9 @@ public:
                        "Osborne 1 with SCREEN-PAC",
                        "With Osborne's 80 and 104-column screen board.",
                        {{"model", SettingValue(std::string("osborne1"))}, {"screen_pac", SettingValue(true)}}});
+    presets.push_back({"executive", "Osborne Executive",
+                       "The Executive: 128K, a 7-inch screen of 80 columns and CP/M Plus.",
+                       {{"model", SettingValue(std::string("executive"))}}});
     return presets;
   }
   [[nodiscard]] const CoreInfo& info() const override {
@@ -604,8 +558,9 @@ public:
                                 "Osborne",
                                 "Osborne",
                                 "Vitrine contributors",
-                                "The Osborne 1, the first portable computer to sell in numbers: a Z80 with 64K, a 5-inch "
-                                "screen and two disk drives, for CP/M.",
+                                "The Osborne 1, the first portable computer to sell in numbers: a Z80 with 64K, a "
+                                "5-inch screen and two disk drives, for CP/M; and the Executive, with 128K and 80 "
+                                "columns.",
                                 "Osborne",
                                 1981};
     return kInfo;
@@ -614,6 +569,8 @@ public:
     static constexpr ModelParts kParts[] = {
         {"osborne1", "Zilog Z80A, 4 MHz", "52 columns by 24 (discrete logic)", "Beeper", "64K",
          "Two 5.25-inch disk drives (WD1793)"},
+        {"executive", "Zilog Z80A, 4 MHz", "80 columns by 24, characters in RAM (discrete logic)", "Beeper", "128K",
+         "Two 5.25-inch disk drives (MB8877)"},
     };
     return kParts;
   }
@@ -642,10 +599,17 @@ public:
          "Osborne 1 character ROM (ROM 1.4)",
          false,
          {{"e1a59d87edd66e6c226102cb0688e9cb74dbb594", 2048, "char.ua15", S::Ideal}}},
+        {"osborne.executive",
+         "Osborne Executive ROM 1.2",
+         false,
+         {{"2145a72da563bed1d6d455c77e48cc011a5f1153", 8192, "execv12.ud18", S::Ideal}}},
     };
     return kFirmware;
   }
   [[nodiscard]] std::unique_ptr<Core> create(const CoreCreateParams& params) const override {
+    if (params.sync_settings.get_string("model") == "executive") {
+      return osborne::make_executive(params);
+    }
     return std::make_unique<Osborne>(params);
   }
   [[nodiscard]] std::map<std::string, std::string> default_bindings() const override {

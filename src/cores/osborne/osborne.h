@@ -7,7 +7,7 @@
 
 namespace vitrine::cores {
 
-// The Osborne 1 (osborne).
+// The Osborne 1 and the Osborne Executive (osborne).
 [[nodiscard]] const emu::CoreFactory& osborne_factory();
 
 } // namespace vitrine::cores

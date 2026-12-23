@@ -296,7 +296,8 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     return find_bezel("tatung"); // Tatung's colour monitor, sold beside it
   }
   if (core == "osborne") {
-    return find_bezel("osborne1"); // the machine's own front, its tube built in
+    // the machine's own front, its tube built in
+    return find_bezel(sync.get_string("model") == "executive" ? "osborneexec" : "osborne1");
   }
   if (core == "kaypro") {
     const auto& model = sync.get_string("model");

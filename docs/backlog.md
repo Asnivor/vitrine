@@ -81,7 +81,7 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | Amstrad CPC | [amstradcpc.md](amstradcpc.md) §7 | Mostly done; see the section |
 | VTech CreatiVision / Laser 2001 | [crvision.md](crvision.md) Open items | The Laser tape loads its own recordings only at 107% speed (a timing or polarity fault to find), Laser DOS needs a good disk image (the Kaarme dump's catalogue is empty) and disk writes are unverified, no commercial cassettes, the printer, the RAM expansions |
 | Dragon / CoCo | [dragon.md](dragon.md) §10, §6.8 | PAK snapshots, Delta DOS, 3rd/4th drives, CoCo RS-232, the D64's ACIA, cartridge sound, Lode Runner |
-| Osborne, Kaypro, QX-10 | [osborne.md](osborne.md), [kaypro.md](kaypro.md), [qx10.md](qx10.md) §9 | The Osborne Executive, serial ports with something on them, the QX-10's ASCII keyboard and option cards |
+| Osborne, Kaypro, QX-10 | [osborne.md](osborne.md), [kaypro.md](kaypro.md), [qx10.md](qx10.md) §9 | Serial ports with something on them, the QX-10's ASCII keyboard and option cards |
 | Einstein | [einstein.md](einstein.md) §10 | 80-column card, the 8251 and printer, tape, Ctrl-Break, the remaining game survey, XtalDOS coverage, the AY write log |
 | Electron | [electron.md](electron.md) §10 | Plus 2 and other expansions, the Cumana catalogue, ULA fine timing, survey failures |
 | Enterprise | [enterprise.md](enterprise.md) Open items | **key labels** (`Key 1` and `Key 0` included), wait states, tape loading/acceleration needs a real recording, more loader media |

@@ -1487,6 +1487,7 @@ file can also be chosen by hand for any id.
 | `osborne.rom143` | Osborne 1 monitor ROM 1.43 | optional | no | `rev1.43.ud11`, 4096, `c37b83f278d21e6e92d80f9c057b11f7f22d88d4`, ideal |
 | `osborne.rom140` | Osborne 1 monitor ROM 1.4 | optional | no | `rev1.40.ud11`, 4096, `0c60b97a3154a75868efc6370d26995eadc7d927`, ideal |
 | `osborne.font140` | Osborne 1 character ROM (ROM 1.4) | optional | no | `char.ua15`, 2048, `e1a59d87edd66e6c226102cb0688e9cb74dbb594`, ideal |
+| `osborne.executive` | Osborne Executive ROM 1.2 | optional (the Executive needs it) | no | `execv12.ud18`, 8192, `2145a72da563bed1d6d455c77e48cc011a5f1153`, ideal |
 
 ## Kaypro (`kaypro`)
 

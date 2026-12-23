@@ -5,7 +5,59 @@
 
 #include "cores/cpm/key_caps.h"
 
+#include <span>
+
 namespace vitrine::cores::osborne {
+
+void Keyboard::add_buttons(emu::ControllerDefinition& controller) {
+  for (std::size_t line = 0; line < kMatrix.size(); ++line) {
+    for (std::size_t bit = 0; bit < 8; ++bit) {
+      const char* name = kMatrix[line][bit];
+      buttons_[line][bit] = name != nullptr ? static_cast<int>(controller.add_button(name, "Keyboard")) : -1;
+    }
+  }
+}
+
+void Keyboard::press(const emu::InputFrame& input) {
+  for (std::size_t line = 0; line < matrix_.size(); ++line) {
+    std::uint8_t bits = 0xFF;
+    for (std::size_t bit = 0; bit < 8; ++bit) {
+      const int button = buttons_[line][bit];
+      if (button >= 0 && input.pressed(static_cast<std::size_t>(button))) {
+        bits = static_cast<std::uint8_t>(bits & ~(1u << bit));
+      }
+    }
+    matrix_[line] = bits;
+  }
+  const bool lock = input.pressed(static_cast<std::size_t>(buttons_[kLockLine][kLockBit]));
+  if (lock && !lock_held_) {
+    lock_ = !lock_;
+  }
+  lock_held_ = lock;
+  matrix_[kLockLine] = lock_ ? static_cast<std::uint8_t>(0xFF & ~(1u << kLockBit)) : 0xFF;
+}
+
+std::uint8_t Keyboard::read(int lines) const {
+  std::uint8_t value = 0xFF;
+  for (std::size_t line = 0; line < matrix_.size(); ++line) {
+    if ((lines & (1 << line)) != 0) {
+      value &= matrix_[line];
+    }
+  }
+  return value;
+}
+
+std::vector<std::string> Keyboard::lit() const {
+  return lock_ ? std::vector<std::string>{"Key Alpha Lock"} : std::vector<std::string>{};
+}
+
+void Keyboard::sync_state(emu::StateArchive& ar) {
+  ar.section("keyboard", 1, [&] {
+    ar.sync("lock", lock_);
+    ar.sync("lock_held", lock_held_);
+    ar.sync_array("matrix", std::span(matrix_));
+  });
+}
 
 // From photographs of the machine. The pad's keys are wired in parallel with the main block's digits, full stop and
 // RETURN: the matrix can't tell them apart.

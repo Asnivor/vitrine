@@ -15,5 +15,5 @@ Branch `cl/cpm`. Removed when the work is finished.
 
 ## Left
 - The Kaypro 10's hard disk formatted by its own disk, then started from (a test).
-- The Osborne Executive: only if it runs real software.
+- The Osborne Executive is written and waits for its first run: it stays only if it runs real software.
 - `[allcores]`, the whole suite, a debug build; then the documents' status, and this file goes.

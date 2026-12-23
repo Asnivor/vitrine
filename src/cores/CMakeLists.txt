@@ -239,10 +239,13 @@ target_link_libraries(vitrine_cpm PUBLIC vitrine::emu vitrine::devices)
 vitrine_target_defaults(vitrine_cpm)
 
 add_library(vitrine_osborne STATIC
+  osborne/executive.cpp
+  osborne/executive.h
   osborne/keyboard.cpp
   osborne/keyboard.h
   osborne/osborne.cpp
-  osborne/osborne.h)
+  osborne/osborne.h
+  osborne/phosphor.h)
 target_link_libraries(vitrine_osborne PUBLIC vitrine::emu PRIVATE vitrine_cpm)
 vitrine_target_defaults(vitrine_osborne)
 

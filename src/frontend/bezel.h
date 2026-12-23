@@ -792,6 +792,37 @@ inline constexpr BezelLabel kOsborne1Labels[] = {
     {"BATT", 0.917f, 0.895f, 0.011f, 0xD8D0C2, BezelLabel::Small, true},
 };
 
+// The Osborne Executive's front, from a photograph (Wikimedia Commons, "Osborne-Executive--Museum-Enter-6094719.jpg"):
+// dark blue plastic, two drives of half height at the left over a pocket for disks, the 7" amber tube in the middle, the
+// air holes and the name at the right, and the sockets along the bottom. A monochrome tube: no mask.
+inline constexpr BezelShape kOsborneExecutiveShapes[] = {
+    {0.070f, 0.110f, 0.360f, 0.395f, BezelShape::Plate, 0x1B1B1F}, // drive A
+    {0.085f, 0.215f, 0.348f, 0.232f, BezelShape::Groove, 0},
+    {0.172f, 0.180f, 0.257f, 0.320f, BezelShape::Plate, 0x29292E}, // its latch
+    {0.114f, 0.308f, 0.121f, 0.326f, BezelShape::Light, 0},
+    {0.070f, 0.405f, 0.360f, 0.625f, BezelShape::Plate, 0x1B1B1F}, // drive B
+    {0.085f, 0.460f, 0.348f, 0.477f, BezelShape::Groove, 0},
+    {0.172f, 0.430f, 0.257f, 0.570f, BezelShape::Plate, 0x29292E},
+    {0.114f, 0.545f, 0.121f, 0.563f, BezelShape::Light, 0},
+    {0.070f, 0.655f, 0.360f, 0.785f, BezelShape::Plate, 0x101014}, // the pocket for disks
+    {0.742f, 0.105f, 0.943f, 0.560f, BezelShape::Panel, 0},        // the air holes
+    {0.755f, 0.680f, 0.872f, 0.692f, BezelShape::Plate, 0xB3402E}, // the stripe under the name
+    {0.900f, 0.570f, 0.937f, 0.695f, BezelShape::Plate, 0x17171B}, // reset
+    {0.603f, 0.840f, 0.630f, 0.915f, BezelShape::RoundButton, 0x1E212C}, // brightness and contrast
+    {0.658f, 0.840f, 0.685f, 0.915f, BezelShape::RoundButton, 0x1E212C},
+    {0.090f, 0.880f, 0.190f, 0.935f, BezelShape::Socket, 0}, // the modem, the printer, the IEEE-488 and the keyboard
+    {0.215f, 0.880f, 0.315f, 0.935f, BezelShape::Socket, 0},
+    {0.340f, 0.880f, 0.440f, 0.935f, BezelShape::Socket, 0},
+    {0.465f, 0.880f, 0.525f, 0.935f, BezelShape::Socket, 0},
+    {0.720f, 0.880f, 0.785f, 0.935f, BezelShape::Plate, 0x17171B},
+    {0.905f, 0.880f, 0.930f, 0.935f, BezelShape::Socket, 0}, // the external monitor's
+};
+inline constexpr BezelLabel kOsborneExecutiveLabels[] = {
+    {"EXECUTIVE", 0.814f, 0.630f, 0.034f, 0xD8DAE0, BezelLabel::Badge, true},
+    {"BRT", 0.616f, 0.815f, 0.011f, 0x9CA0AE, BezelLabel::Small, true},
+    {"CONTR", 0.671f, 0.815f, 0.011f, 0x9CA0AE, BezelLabel::Small, true},
+};
+
 // The Kaypros' face, from photographs (Wikimedia Commons, "Kaypro II.jpg", "Kaypro 2.jpg", "Kaypro 1, 1986.jpg" and
 // "Kaypro 10 (17361923385).jpg"): a grey steel case with its 9" green tube at the left in a deep black surround and
 // the drives at the right: two of full height on the II and 4, two of half height on the 2X, two upright ones on the
@@ -1002,6 +1033,9 @@ inline constexpr BezelModel kBezelModels[] = {
      {BezelTube::Slot, 400.0f, 0.3f}},  // a 14" colour monitor's tube (an estimate)
     {"osborne1", "Osborne 1", 1.90f, 1.75f, 0.65f, 1.30f, 0.392f, 0.190f, 0.590f, 0.020f, 0.06f,
      0x423930, 0x1D1815, bezel_detail::kOsborne1Shapes, bezel_detail::kOsborne1Labels, 0.04f, {}, 0.361f},
+    {"osborneexec", "Osborne Executive", 1.68f, 1.19f, 0.27f, 0.50f, 0.425f, 0.120f, 0.745f, 0.020f, 0.06f,
+     0x2B2F3E, 0x181A24, bezel_detail::kOsborneExecutiveShapes, bezel_detail::kOsborneExecutiveLabels, 0.04f, {},
+     0.297f},
     {"kaypro2", "Kaypro II and 4", 0.13f, 1.08f, 0.36f, 0.30f, 0.020f, 0.130f, 0.900f, 0.015f, 0.08f,
      0x9FA3A3, 0x1A1A1C, bezel_detail::kKayproIiShapes, bezel_detail::kKayproIiLabels, 0.03f, {}, 0.425f},
     {"kaypro10", "Kaypro 10", 0.13f, 1.08f, 0.36f, 0.30f, 0.020f, 0.130f, 0.900f, 0.015f, 0.08f,
