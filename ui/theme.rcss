@@ -2823,6 +2823,47 @@ body .dropdown-sheet {
 .osk.ms7007 .osk-key.modifier .osk-label, .osk.ms7007 .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
 .osk.ms7007 .osk-key.down .osk-label { color: #ffffff; }
 
+/* The Elektronika BK-0010 (cores/bk/keyboard.cpp): flat square keys in white, blue and yellow, all of one size. */
+.osk.bk0010 { background-color: #2a2b2ef2; border-color: #c9c8c0; }
+.osk.bk0010 .osk-row { height: 46dp; }
+.osk.bk0010 .osk-key {
+  height: 42dp; border-radius: 1dp; color: #17181a;
+  background-color: #e9e8df; border: 1dp #f7f6ef; border-bottom-color: #b2b1a6; border-right-color: #b2b1a6;
+}
+.osk.bk0010 .osk-key:hover { background-color: #f8f7ef; }
+.osk.bk0010 .osk-key.modifier { background-color: #e3c65a; border-color: #f0d878; border-bottom-color: #a98f33; border-right-color: #a98f33; }
+.osk.bk0010 .osk-key.shift { background-color: #7fc4cf; border-color: #9fdbe4; border-bottom-color: #4f8d97; border-right-color: #4f8d97; }
+.osk.bk0010 .osk-key.accent { background-color: #c8483a; color: #ffffff; }
+.osk.bk0010 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.bk0010 .lg-main1 { left: 5dp; bottom: 3dp; font-size: 14dp; font-weight: 700; }
+.osk.bk0010 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
+.osk.bk0010 .lg-top1 { left: 5dp; top: 3dp; font-size: 9dp; color: #55554c; }
+.osk.bk0010 .lg-topright1 { right: 4dp; top: 3dp; font-size: 11dp; color: #303030; }
+.osk.bk0010 .osk-label { color: #17181a; font-size: 12dp; line-height: 14dp; }
+.osk.bk0010 .osk-key.modifier .osk-label, .osk.bk0010 .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
+.osk.bk0010 .osk-key.accent .osk-label { color: #ffffff; font-size: 9dp; line-height: 11dp; }
+.osk.bk0010 .osk-key.down .osk-label { color: #ffffff; }
+
+/* The BK-0010-01 and the BK-0011M: light letters, darker keys round them and a red STOP. */
+.osk.bk001001 { background-color: #3a3b3df2; border-color: #c9c8c0; }
+.osk.bk001001 .osk-row { height: 48dp; }
+.osk.bk001001 .osk-key {
+  height: 44dp; border-radius: 4dp; color: #17181a;
+  background-color: #e6e3d6; border: 1dp #f5f2e6; border-bottom-color: #a5a294; border-right-color: #a5a294;
+}
+.osk.bk001001 .osk-key:hover { background-color: #f6f3e7; }
+.osk.bk001001 .osk-key.modifier { background-color: #8b8c86; border-color: #a7a8a2; border-bottom-color: #5c5d58; border-right-color: #5c5d58; }
+.osk.bk001001 .osk-key.accent { background-color: #b83a2e; color: #ffffff; }
+.osk.bk001001 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.bk001001 .lg-main1 { left: 5dp; bottom: 3dp; font-size: 14dp; font-weight: 700; }
+.osk.bk001001 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
+.osk.bk001001 .lg-top1 { left: 5dp; top: 3dp; font-size: 9dp; color: #55554c; }
+.osk.bk001001 .lg-topright1 { right: 4dp; top: 3dp; font-size: 11dp; color: #303030; }
+.osk.bk001001 .osk-label { color: #17181a; font-size: 12dp; line-height: 14dp; }
+.osk.bk001001 .osk-key.modifier .osk-label, .osk.bk001001 .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
+.osk.bk001001 .osk-key.accent .osk-label { color: #ffffff; }
+.osk.bk001001 .osk-key.down .osk-label { color: #ffffff; }
+
 /* The PK-01 Lviv (cores/lviv/keyboard.cpp): cream keys, grey-green ones round them, in a black panel. */
 .osk.lviv { background-color: #232326f2; border-color: #d8d3bd; }
 .osk.lviv .osk-row { height: 46dp; }
