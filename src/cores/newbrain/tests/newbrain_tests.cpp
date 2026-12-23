@@ -16,6 +16,7 @@
 #include <cctype>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <map>
 #include <span>
 #include <string>
@@ -54,7 +55,7 @@ std::string screen(TestMachine& machine) {
   std::string text;
   for (int row = 0; row < 24; ++row) {
     for (int column = 0; column < 40; ++column) {
-      const std::uint8_t value = machine.peek(static_cast<std::uint16_t>(kFirst + row * 64 + column)) & 0x7F;
+      const int value = machine.peek(static_cast<std::uint16_t>(kFirst + row * 64 + column)) & 0x7F;
       if (value == 0) {
         break;
       }
