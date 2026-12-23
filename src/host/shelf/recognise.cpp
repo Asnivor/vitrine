@@ -4,6 +4,7 @@
 #include "host/shelf/recognise.h"
 
 #include "devices/storage/tape/formats/newbrain_tape/newbrain_tape.h"
+#include "devices/storage/tape/formats/pmd85_tape/pmd85_tape.h"
 
 #include <algorithm>
 #include <array>
@@ -223,6 +224,19 @@ constexpr FolderWord kFolders[] = {
     {"tvc", "tvc"},
     {"primo", "primo"},
     {"lviv", "lviv"},
+    {"vector-06c", "vector06"},
+    {"vector 06c", "vector06"},
+    {"vector06c", "vector06"},
+    {"vector-06", "vector06"},
+    {"vector 06", "vector06"},
+    {"vector06", "vector06"},
+    {"pasopia 7", "pasopia", "pasopia7"},
+    {"pasopia7", "pasopia", "pasopia7"},
+    {"pasopia", "pasopia", "pasopia"},
+    {"pmd 85", "pmd85"},
+    {"pmd-85", "pmd85"},
+    {"pmd85", "pmd85"},
+    {"didaktik alfa", "pmd85", "didaktik-alfa"},
     {"bk-0010", "bk"},
     {"bk-0011", "bk"},
     {"bk 0010", "bk"},
@@ -364,6 +378,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   }
   if (ext == "z80" && starts(d, "\xD3\xD3\xD3", 13)) { // Headersave, the Z 1013's own
     return {"z1013"};
+  }
+  if (ext == "ptp" && devices::is_pmd85_tape(d)) { // else a Primo's
+    return {"pmd85"};
   }
   if (starts(d, "RSY")) {
     return {"atarist"};
@@ -571,11 +588,19 @@ const std::vector<ExtensionCores>& extensions() {
       {"po", {}},
       {"z13", {"z1013"}},
       {"lvt", {"lviv"}},
+      {"r0m", {"vector06"}},
+      {"fdd", {"vector06"}},
+      {"edd", {"vector06"}},
+      {"vec", {"vector06"}},
+      {"ptp", {"primo", "pmd85"}},
+      {"pmd", {"pmd85"}},
+      {"02b", {"pmd85"}},
+      {"rmm", {"pmd85"}},
+      {"pac", {"pasopia"}},
       {"bkd", {"bk"}},
       {"nbb", {"newbrain"}},
       {"bin", {}}, // these two are known by their contents, or not at all
       {"bas", {}},
-      {"ptp", {"primo"}},
       {"ord", {"orion128"}},
       {"rks", {"specialist"}},
       {"rk", {"radio86rk", "specialist"}},

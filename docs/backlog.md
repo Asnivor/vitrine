@@ -115,6 +115,9 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | Specialist | [specialist.md](specialist.md) §9 | A ROM disk (no dump), the MX's later controllers, the Lik's own keyboard rows, Pango on the Lik |
 | PK-01 Lviv | [lviv.md](lviv.md) §9 | Snapshots (none here), the printer, five programs that stop with a BASIC error, seven whose second part doesn't end |
 | Orion-128 | [orion128.md](orion128.md) §9 | The IDE monitors and clock, Orion-Pro software, CP/M disks that DOS¤ doesn't start |
+| Vector-06C | [vector06.md](vector06.md) §9 | A hard disk, the Vector-06C.02, software for the Covox |
+| PMD 85 | [pmd85.md](pmd85.md) §9 | The PMD 32 disk unit (no images), the ROM disk, IMS-2, MIF 85, four of the Alfa's keys |
+| Toshiba Pasopia | [pasopia.md](pasopia.md) §9 | The LCD version of the 7 (its character ROM is a bad dump), the printer, the PAC expander, a photograph for the model cards, the keyboards' real rows |
 | Primo | [primo.md](primo.md) §9 | The A series' add-on disk interface and the port &FD memory (no description), the printer, Hammm's joystick |
 | Sinclair QL | [ql.md](ql.md) §7 | The Gold Card, the Danish, French and Swedish ROMs (undumped) |
 | Radio-86RK / Mikrosha / Apogey | [radio86rk.md](radio86rk.md) §10 | Partner-01.01, the 8276's differences, the Mikrosha's ROM-disk port as a media slot, the CPU's DMA freeze granularity, the 8275 interrupt not wired |

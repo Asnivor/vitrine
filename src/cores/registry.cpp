@@ -58,6 +58,8 @@
 #include "cores/pc98/pc98.h"
 #include "cores/pcw/pcw.h"
 #include "cores/pet/pet.h"
+#include "cores/pasopia/pasopia.h"
+#include "cores/pmd85/pmd85.h"
 #include "cores/primo/primo.h"
 #include "cores/pv2000/pv2000.h"
 #include "cores/ql/ql.h"
@@ -73,6 +75,7 @@
 #include "cores/ti99/ti99.h"
 #include "cores/trs80/trs80.h"
 #include "cores/tvc/tvc.h"
+#include "cores/vector06/vector06.h"
 #include "cores/vg5000/vg5000.h"
 #include "cores/vic20/vic20.h"
 #include "cores/vtech/vtech.h"
@@ -107,7 +110,8 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &archimedes_factory(), &atarist_factory(),    &x68000_factory(),     &ql_factory(),       &mac_factory(),
       &apple2gs_factory(),   &z1013_factory(),      &specialist_factory(), &lviv_factory(),     &primo_factory(),
       &orion128_factory(),   &pc98_factory(),       &pc88va_factory(),     &fmtowns_factory(),  &ibmpc_factory(),
-      &bk_factory(),         &newbrain_factory(),   &jukebox_factory(),    &testcore_factory(),
+      &bk_factory(),         &newbrain_factory(),   &vector06_factory(),   &pmd85_factory(),    &pasopia_factory(),
+      &jukebox_factory(),    &testcore_factory(),
   });
   return kCores;
 }
