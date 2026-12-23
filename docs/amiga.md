@@ -139,7 +139,17 @@ A3000 preset (ECS, Fat Gary, Ramsey, the RP5C01 clock) with what it lacked added
     under "Kickstart 2.x" (or 1.3), then put a Workbench disk in when the insert-disk picture shows;
   - from a **hard disk** with a partition named `WB_2.x` (or `WB_1.3`) that holds `devs/kickstart`: it starts by itself.
 
-@@CHECKS@@
+- **Loading:** a floppy image, or a WHDLoad pack or hard disk image in the hard disk slot, starts by itself when the
+  machine is switched on. A CD needs the `CD0` driver above; then `Dir CD0:` in a Shell.
+- **Checked** (looked at, and tests `[amiga3000]`): the three Kickstarts; Workbench 2.04 and 3.1 from a floppy disk and
+  from a SCSI disk, at 25 and 16 MHz; SuperKickstart from its floppy and from a hard disk; two hard disks written and
+  read back, and a 700 MB image; files copied from a CD; Pinball Dreams and Datastorm by WHDLoad; Shadow of the Beast's
+  rolling demo and BugMine 2 from floppy. CD audio has unit tests only. Datastorm's and Boulder Dash Professional's
+  floppies don't run here, nor on the A1200 and A4000.
+- **Speed:** SysInfo 4.4 gives 4584 Dhrystones and 4.78 MIPS, 1.00 times its own A3000/25, and 2.35 times an A600's
+  chip RAM. It gives 0.30 MFLOPS; the only published range found for a 25 MHz 68882 is 0.33 to 0.50, method unstated,
+  so that figure isn't confirmed. (Its loop is moves and additions with an FNOP after each.) The disassembler
+  shows 68882 instructions as `dc.w`.
 
 ### Programmed beams: productivity and the multisyncs
 
