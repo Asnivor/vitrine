@@ -5,9 +5,11 @@
 
 #include "host/config.h"
 #include "host/media/desk/open_medium.h"
+#include "host/program/file_associations.h"
 #include "media/convert/convert.h"
 #include "media/create/blank.h"
 #include "media/edit/transfer.h"
+#include "media/registry/formats.h"
 
 #include <array>
 #include <atomic>
@@ -42,8 +44,16 @@ public:
     std::function<void()> keep_config; // write the configuration: a folder or a recent file is new in it
     std::function<void()> close;       // the window may go
   };
+  // What a program has around the media tool; each may be missing, and its button is then too.
+  struct Around {
+    std::function<void(const std::filesystem::path&)> run;                  // start the image's game. Throws
+    std::string run_label;                                                  // "Run in Vitrine"
+    std::function<void(const std::vector<std::filesystem::path>&)> pass_on; // open these in the other program. Throws
+    std::string pass_label;
+    std::shared_ptr<FileAssociations> associations; // with these it has a page of settings
+  };
 
-  enum class Page : std::uint8_t { Files, Convert, Create };
+  enum class Page : std::uint8_t { Files, Convert, Create, Settings };
   struct Row {
     std::string name, size, about, date;
     bool folder = false, selected = false, cursor = false, wrong = false;
@@ -90,10 +100,13 @@ public:
     std::vector<std::string> preview;
     std::vector<Choice> formats; // the Convert page's
     std::vector<std::string> losses;
-    bool converted = false;     // a format is chosen and can be saved
-    std::vector<Choice> blanks; // the Create page's
-    bool labelled = false;      // the chosen blank can have a name
-    std::string note;           // how the last thing went
+    bool converted = false;       // a format is chosen and can be saved
+    std::vector<Choice> blanks;   // the Create page's
+    std::vector<Choice> settings; // the Settings page's: each on or off
+    bool has_settings = false;
+    std::string run, pass; // the labels of those buttons; empty: there is none
+    bool labelled = false; // the chosen blank can have a name
+    std::string note;      // how the last thing went
     bool can_convert = false, busy = false, changed = false;
     std::string undo, redo;           // what each would take back or do again; empty: nothing
     std::string naming;               // "folder", "file" or "block": a name is being asked for
@@ -105,7 +118,7 @@ public:
     std::vector<std::string> answers;
   };
 
-  MediaDesk(Config& config, Dialogs dialogs);
+  MediaDesk(Config& config, Dialogs dialogs, Around around = {});
   ~MediaDesk();
   MediaDesk(const MediaDesk&) = delete;
   MediaDesk& operator=(const MediaDesk&) = delete;
@@ -127,6 +140,11 @@ public:
   // Once a loop: whether the view is another than the last one taken.
   [[nodiscard]] bool update();
   void show_again() { stale_ = true; }
+
+  // The images that were open last time, if that is wanted; and which those are, for the next.
+  void open_last();
+  void keep_open_files();
+  [[nodiscard]] std::filesystem::path shown() const; // the file of the pane that has the keyboard; empty: none
 
   [[nodiscard]] bool unsaved() const;
   // Whether everything may be closed now. If changes aren't saved it asks first, and Dialogs::close follows the answer.
@@ -195,6 +213,8 @@ private:
   void save_files(bool all);
   void choose_format(std::size_t n);
   void remember(const std::filesystem::path& file);
+  void switch_setting(std::size_t n);
+  void associate_all(bool on);
   [[nodiscard]] std::filesystem::path folder_for(const char* key) const;
   void keep_folder(const char* key, const std::filesystem::path& folder);
 
@@ -203,6 +223,8 @@ private:
 
   Config& config_;
   Dialogs dialogs_;
+  Around around_;
+  std::vector<std::string> extensions_; // those that can be associated
   std::vector<std::unique_ptr<Held>> media_;
   int last_id_ = 0;
   std::array<Place, 2> panes_;

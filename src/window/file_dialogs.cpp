@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-#include "mediaui/file_dialogs.h"
+#include "window/file_dialogs.h"
 
 namespace vitrine::frontend {
 

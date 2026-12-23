@@ -5,7 +5,7 @@
 // stretch as a movie or a video, and the session itself kept as a movie when the machine stops.
 
 #include "frontend/app.h"
-#include "mediaui/file_dialogs.h"
+#include "window/file_dialogs.h"
 #include "host/avdump/dump_settings.h"
 #include "host/avdump/movie_video.h"
 

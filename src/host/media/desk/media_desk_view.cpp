@@ -81,7 +81,12 @@ const MediaDesk::View& MediaDesk::view() {
   const auto* f = open != nullptr ? open->medium().format() : nullptr;
   v.can_convert = f != nullptr && f->kind == media::Kind::Disk && open->medium().data != nullptr;
 
+  v.has_settings = around_.associations != nullptr;
+  v.run = open != nullptr && around_.run ? around_.run_label : "";
+  v.pass = open != nullptr && around_.pass_on ? around_.pass_label : "";
+
   v.formats.clear();
+  v.settings.clear();
   v.blanks.clear();
   v.losses.clear();
   v.converted = false;
@@ -97,6 +102,22 @@ const MediaDesk::View& MediaDesk::view() {
       v.blanks.push_back({std::string(b.name), std::string(b.note), &b == blank_});
     }
     v.labelled = blank_ != nullptr && blank_->labelled;
+  } else if (v.page == Page::Settings && v.has_settings) {
+    v.settings.push_back(
+        {"Open the last images again when it starts", "", config_.get_bool("media_tool/reopen", false)});
+    for (const auto& extension : extensions_) {
+      std::string names; // the formats that go by it
+      for (const auto& format : media::formats()) {
+        if ((" " + std::string(format.extensions) + " ").find(" " + extension + " ") != std::string::npos) {
+          names += (names.empty() ? "" : ", ") + std::string(format.name);
+        }
+      }
+      const auto state = around_.associations->state(extension);
+      if (state == FileAssociations::State::Others) {
+        names += "  ·  opens with another program now";
+      }
+      v.settings.push_back({"." + extension, names, state == FileAssociations::State::Ours});
+    }
   }
   return v;
 }

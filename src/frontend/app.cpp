@@ -5,7 +5,6 @@
 
 #include "frontend/filmed_picture.h"
 #include "frontend/monitors.h"
-#include "frontend/window_chrome.h"
 #include "cores/jukebox/vgm.h"
 #include "common/compress.h"
 #include "common/hash.h"
@@ -16,7 +15,8 @@
 #include "cores/registry.h"
 #include "cores/zxspectrum/media/rzx.h"
 #include "cores/zxspectrum/tools/tape_to_disk.h"
-#include "frontend/window_chrome.h"
+#include "window/program_files.h"
+#include "window/window_chrome.h"
 #include "host/avdump/avi_codec.h"
 #include "host/core_settings.h"
 #include "jukebox/rip/rip.h"
@@ -49,10 +49,6 @@
 #include <string_view>
 #include <vector>
 
-#ifndef VITRINE_SOURCE_UI_DIR
-#define VITRINE_SOURCE_UI_DIR ""
-#endif
-
 namespace vitrine::frontend {
 
 namespace {
@@ -77,41 +73,6 @@ std::filesystem::path find_sounds_dir() {
     }
   }
   return VITRINE_SOURCE_SOUNDS_DIR;
-}
-
-// UI assets live next to the executable in a packaged build; during development fall back to the
-// source tree so edits to .rml/.rcss need no copy step.
-// Vitrine is portable: its config and everything else it keeps (states, movies, videos, the user
-// firmware folder, the artwork cache - all beside the config) live in "userdata" next to the program.
-// Only where that folder cannot be written (an installed copy under Program Files or /usr/bin) does it
-// fall back to the per-user data folder (%APPDATA%\Vitrine\Vitrine, ~/.local/share/Vitrine/Vitrine).
-// VITRINE_CONFIG names the file outright (tests, side-by-side setups).
-std::filesystem::path find_config_path() {
-  if (const char* explicit_path = SDL_getenv("VITRINE_CONFIG"); explicit_path != nullptr && *explicit_path != 0) {
-    return explicit_path;
-  }
-  std::filesystem::path per_user;
-  if (char* pref = SDL_GetPrefPath("Vitrine", "Vitrine")) {
-    per_user = std::filesystem::path(pref) / "config.json";
-    SDL_free(pref);
-  }
-  if (const char* base = SDL_GetBasePath()) {
-    const auto dir = std::filesystem::path(base) / "userdata";
-    std::error_code ec;
-    std::filesystem::create_directories(dir, ec);
-    const auto probe = dir / ".write-test";
-    const bool writable = !ec && std::ofstream(probe).good();
-    std::filesystem::remove(probe, ec);
-    if (writable) {
-      const auto config = dir / "config.json";
-      // The first portable run takes over the settings of an earlier per-user install.
-      if (!std::filesystem::exists(config, ec) && !per_user.empty() && std::filesystem::exists(per_user, ec)) {
-        std::filesystem::copy_file(per_user, config, ec);
-      }
-      return config;
-    }
-  }
-  return per_user.empty() ? std::filesystem::path("config.json") : per_user;
 }
 
 std::string core_path(const std::string& core_id, std::string_view leaf) {
@@ -471,10 +432,7 @@ App::App(Options options)
   }
   SDL_SetWindowMinimumSize(window_, 640, 400);
   style_window_chrome(window_);
-  if (SDL_Surface* icon = IMG_Load((find_ui_dir() / "vitrine-icon.png").string().c_str())) {
-    SDL_SetWindowIcon(window_, icon);  // the title bar, the taskbar and Alt+Tab
-    SDL_DestroySurface(icon);
-  }
+  set_window_icon(window_, find_ui_dir() / "vitrine-icon.png");
   if (config_.get_bool("window/fullscreen", false)) {
     SDL_SetWindowFullscreen(window_, true);
   }
@@ -505,7 +463,7 @@ App::App(Options options)
   host_input_ = std::make_unique<SdlHostInput>();
   dialogs_ = std::make_unique<FileDialogs>(window_);
   media_desk_ = std::make_unique<host::MediaDesk>(
-      config_, desk_dialogs(*dialogs_, [this] { save_config(); }, [this] { running_ = false; }));
+      config_, desk_dialogs(*dialogs_, [this] { save_config(); }, [this] { running_ = false; }), media_tool_around());
   drive_sounds_ = std::make_unique<DriveSounds>(find_sounds_dir());
   debug_ = std::make_unique<DebugTools>(window_, device_,
                                         DebugTools::Callbacks{
@@ -820,6 +778,9 @@ App::App(Options options)
       throw std::runtime_error("unknown core '" + options_.core + "'");
     }
     start_core(options_.core);
+  }
+  if (!options_.games.empty()) {
+    play_files(options_.games);
   }
   ui_->on_select_machine([this](const std::string& core, const std::string& model) {
     if (selected_game() != nullptr) {

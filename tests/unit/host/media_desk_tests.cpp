@@ -9,10 +9,13 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <map>
+#include <memory>
 #include <string>
 #include <thread>
 #include <vector>
@@ -198,6 +201,68 @@ TEST_CASE("Media desk: files dropped are opened, or put on the disk that is show
   t.desk.take({note});
   CHECK(t.view().tabs.size() == 2);
   CHECK(t.view().panes[0].rows.size() == 1);
+}
+
+namespace {
+
+// What the desktop opens, without a desktop.
+struct Kinds final : vitrine::host::FileAssociations {
+  std::map<std::string, State, std::less<>> all;
+  [[nodiscard]] State state(std::string_view extension) const override {
+    const auto it = all.find(extension);
+    return it != all.end() ? it->second : State::Free;
+  }
+  void take(std::string_view extension) override { all[std::string(extension)] = State::Ours; }
+  void give_back(std::string_view extension) override {
+    if (state(extension) == State::Ours) {
+      all.erase(all.find(extension));
+    }
+  }
+};
+
+} // namespace
+
+TEST_CASE("Media desk: a program's own buttons, its settings, and what was open last", "[media][desk]") {
+  const Folder folder;
+  const auto a = disk(folder, "a.d64", "c64", {{"one", {1}, {}, {}}});
+  Config config;
+  std::vector<fs::path> run;
+  const auto kinds = std::make_shared<Kinds>();
+  kinds->all["adf"] = Kinds::State::Others;
+  MediaDesk::Around around;
+  around.run = [&](const fs::path& p) { run.push_back(p); };
+  around.run_label = "Run in Vitrine";
+  around.associations = kinds;
+  {
+    MediaDesk desk(config, {}, around);
+    CHECK(desk.view().run.empty()); // with nothing to run
+    desk.open({a});
+    CHECK(desk.view().run == "Run in Vitrine");
+    CHECK(desk.view().pass.empty());
+    desk.act("run");
+    CHECK(run == std::vector<fs::path>{a});
+    desk.act_all("row:0,delete,run");
+    CHECK(run.size() == 1); // the change isn't in the file
+    CHECK_FALSE(desk.view().note.empty());
+    desk.act_all("undo,settings,setting:0");
+    const auto settings = desk.view().settings;
+    REQUIRE(settings.size() > 20);
+    CHECK(settings[0].selected);
+    CHECK(std::ranges::none_of(settings, [](const auto& s) { return s.label == ".zip" || s.label == ".img"; }));
+    desk.act("associate_all");
+    CHECK(kinds->state("d64") == Kinds::State::Ours);
+    CHECK(kinds->state("adf") == Kinds::State::Others); // another's isn't taken by the way
+    const auto adf = std::ranges::find(settings, ".adf", &MediaDesk::Choice::label);
+    REQUIRE(adf != settings.end());
+    desk.act("setting", static_cast<int>(adf - settings.begin()));
+    CHECK(kinds->state("adf") == Kinds::State::Ours);
+    desk.act("associate_none");
+    CHECK(kinds->all.empty());
+    desk.keep_open_files();
+  }
+  MediaDesk again(config, {}, around);
+  again.open_last();
+  CHECK(again.count() == 1);
 }
 
 TEST_CASE("Media desk: a tape's blocks are shown, moved and deleted", "[media][desk]") {

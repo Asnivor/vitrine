@@ -41,8 +41,8 @@
 #include "jukebox/rip/sid_ripper.h"
 #include "jukebox/rip/vgm_recorder.h"
 #include "jukebox/track.h"
-#include "mediaui/desk_dialogs.h"
-#include "mediaui/file_dialogs.h"
+#include "window/desk_dialogs.h"
+#include "window/file_dialogs.h"
 
 #include <SDL3/SDL.h>
 
@@ -78,6 +78,7 @@ public:
     std::string find_music;                 // scan this tape, disk or snapshot for music at start
     bool media_tool = false;                            // open the media tool at start...
     std::vector<std::filesystem::path> media_tool_files; // ...with these
+    std::vector<std::filesystem::path> games;            // start this game, on the machine it is for
     std::string media_tool_do;              // and do these there: "row:3,convert,format:1"
     bool show_firmware = false;             // open the launcher's firmware page
     bool firmware_end = false;              // capture the last machine and ROM
@@ -205,6 +206,7 @@ private:
   void open_media_tool(const std::vector<std::filesystem::path>& files = {});
   void update_media_tool();
   [[nodiscard]] bool media_tool_may_close();
+  [[nodiscard]] host::MediaDesk::Around media_tool_around();
   std::unique_ptr<host::MediaDesk> media_desk_;
   bool media_tool_busy_ = false; // it was saving when it was last looked at
   std::unique_ptr<FilmedPicture> filmed_picture_;  // goes after ui_: RmlUi must have stopped
@@ -360,6 +362,9 @@ private:
   void select_game(int row);
   void pick_game_model(const std::string& core, const std::string& model);
   void play_game();
+  void start_game(const host::ShelfGame& game, const emu::CoreFactory& factory, emu::SettingsValues sync);
+  // A game's file, or the disks of one, on the machine they are for, as the shelf would start them.
+  void play_files(const std::vector<std::filesystem::path>& files);
   [[nodiscard]] emu::SettingsValues machine_sync(const emu::CoreFactory& factory) const;
   void keep_machine_sync(const emu::CoreFactory& factory, const emu::SettingsValues& sync);
   [[nodiscard]] std::filesystem::path screen_path(const std::string& core_id, const std::string& model, bool startup) const;

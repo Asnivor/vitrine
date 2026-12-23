@@ -30,11 +30,39 @@ constexpr std::string_view kRecentKey = "media_tool/recent";
 constexpr const char* kImages = "paths/media_tool_images"; // where images are opened from
 constexpr const char* kFiles = "paths/media_tool";         // where files are saved to and added from
 
+constexpr const char* kReopen = "media_tool/reopen";
+constexpr const char* kLastOpen = "media_tool/open";
+
+// Every extension a disk, tape or the like goes by, except those that belong to other programs as much as to machines.
+std::vector<std::string> associable_extensions() {
+  constexpr auto kOthers =
+      std::to_array<std::string_view>({"bin",  "txt", "zip", "gz",  "7z",  "rar", "lha", "lzh", "arc", "wav", "wv",
+                                       "flac", "mp3", "exe", "com", "bas", "cue", "iso", "img", "ima", "raw", "rom",
+                                       "dat",  "prg", "c",   "h",   "o",   "p",   "do",  "po",  "st",  "k7",  "sys"});
+  std::set<std::string> all;
+  for (const auto& f : media::formats()) {
+    auto rest = f.extensions;
+    while (!rest.empty()) {
+      const auto one = rest.substr(0, rest.find(' '));
+      rest.remove_prefix(std::min(rest.size(), one.size() + 1));
+      if (!one.empty() && std::ranges::find(kOthers, one) == kOthers.end()) {
+        all.emplace(one);
+      }
+    }
+  }
+  return {all.begin(), all.end()};
+}
+
 std::string files_text(std::size_t n) { return std::format("{} file{}", n, n == 1 ? "" : "s"); }
 
 } // namespace
 
-MediaDesk::MediaDesk(Config& config, Dialogs dialogs) : config_(config), dialogs_(std::move(dialogs)) {}
+MediaDesk::MediaDesk(Config& config, Dialogs dialogs, Around around)
+    : config_(config), dialogs_(std::move(dialogs)), around_(std::move(around)) {
+  if (around_.associations != nullptr) {
+    extensions_ = associable_extensions();
+  }
+}
 
 MediaDesk::~MediaDesk() {
   if (job_.valid()) {
@@ -864,6 +892,93 @@ void MediaDesk::choose_format(std::size_t n) {
   }
 }
 
+// ---- the program it is in ----
+
+void MediaDesk::open_last() {
+  if (!config_.get_bool(kReopen, false)) {
+    return;
+  }
+  Paths files;
+  for (const auto& f : config_.get_string_list(kLastOpen)) {
+    std::error_code none;
+    if (const auto path = to_path(f); fs::is_regular_file(path, none)) { // one that has gone isn't missed
+      files.push_back(path);
+    }
+  }
+  if (!files.empty()) {
+    open(files);
+  }
+}
+
+void MediaDesk::keep_open_files() {
+  std::vector<std::string> files;
+  for (const auto& h : media_) {
+    files.push_back(to_utf8(h->open->path()));
+  }
+  config_.set_string_list(kLastOpen, files);
+}
+
+fs::path MediaDesk::shown() const {
+  const auto it = std::ranges::find_if(media_, [&](const auto& h) { return h->id == panes_[active_].id; });
+  return it != media_.end() ? (*it)->open->path() : fs::path{};
+}
+
+// The first is the program's own; the rest are the extensions.
+void MediaDesk::switch_setting(std::size_t n) {
+  if (n == 0) {
+    config_.set_bool(kReopen, !config_.get_bool(kReopen, false));
+    if (dialogs_.keep_config) {
+      dialogs_.keep_config();
+    }
+    return;
+  }
+  if (n > extensions_.size() || around_.associations == nullptr) {
+    return;
+  }
+  auto& all = *around_.associations;
+  const auto& extension = extensions_[n - 1];
+  try {
+    if (all.state(extension) == FileAssociations::State::Ours) {
+      all.give_back(extension);
+    } else {
+      all.take(extension);
+      if (all.state(extension) != FileAssociations::State::Ours) {
+        view_.note = "Your system keeps its own choice for ." + extension +
+                     " files. Right-click one, pick Open with, and choose Vitrine Media there.";
+      }
+    }
+    all.announce();
+  } catch (const std::exception& e) {
+    view_.note = std::string("Not changed: ") + e.what() + ".";
+  }
+}
+
+// All of them back; or all that no other program has.
+void MediaDesk::associate_all(bool on) {
+  if (around_.associations == nullptr) {
+    return;
+  }
+  auto& all = *around_.associations;
+  int others = 0;
+  try {
+    for (const auto& extension : extensions_) {
+      const auto state = all.state(extension);
+      if (on && state == FileAssociations::State::Free) {
+        all.take(extension);
+      } else if (!on) {
+        all.give_back(extension);
+      }
+      others += state == FileAssociations::State::Others ? 1 : 0;
+    }
+  } catch (const std::exception& e) {
+    view_.note = std::string("Not all of them: ") + e.what() + ".";
+  }
+  all.announce();
+  if (on && others != 0 && view_.note.empty()) {
+    view_.note = std::format("{} kinds open with other programs and were left alone. Click one to take it.", others);
+  }
+}
+
 // ---- what was clicked ----
 
 void MediaDesk::act_all(std::string_view steps) {
@@ -1152,6 +1267,31 @@ void MediaDesk::act(std::string_view action, int index, int pane) {
     if (target_ != nullptr && !conversion_.image.empty()) {
       save_as(target_->extension, target_->name, to_utf8(open_in(place())->path().stem()), conversion_);
     }
+  } else if (action == "run" || action == "pass_on") {
+    const auto file = shown();
+    const bool run = action == "run";
+    if (file.empty() || (run ? around_.run == nullptr : around_.pass_on == nullptr)) {
+      return;
+    }
+    if (open_in(place())->changed()) {
+      v.note = "Save the changes first: the other program reads the file.";
+      return;
+    }
+    try {
+      if (run) {
+        around_.run(file);
+      } else {
+        around_.pass_on({file});
+      }
+    } catch (const std::exception& e) {
+      v.note = std::string("Not started: ") + e.what() + ".";
+    }
+  } else if (action == "settings" && around_.associations != nullptr) {
+    v.page = Page::Settings;
+  } else if (action == "setting") {
+    switch_setting(i);
+  } else if (action == "associate_all" || action == "associate_none") {
+    associate_all(action == "associate_all");
   } else if (action == "create") {
     v.page = Page::Create;
     v.typed = "";

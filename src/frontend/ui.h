@@ -10,7 +10,7 @@
 #include "frontend/picture_viewer.h"
 #include "frontend/cartridge_panel.h"
 #include "frontend/disk_panel.h"
-#include "mediaui/media_tool.h"
+#include "window/media_tool.h"
 #include "frontend/music_browser.h"
 #include "frontend/now_playing.h"
 #include "frontend/reshoot_tool.h"

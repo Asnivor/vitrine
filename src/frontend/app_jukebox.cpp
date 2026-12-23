@@ -12,7 +12,7 @@
 #include "common/compress.h"
 #include "cores/jukebox/ay_file.h"
 #include "cores/registry.h"
-#include "mediaui/file_dialogs.h"
+#include "window/file_dialogs.h"
 #include "host/avdump/av_dump.h"
 #include "jukebox/player.h"
 #include "jukebox/playlist.h"

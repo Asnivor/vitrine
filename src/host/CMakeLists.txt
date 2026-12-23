@@ -91,6 +91,10 @@ add_library(vitrine_host STATIC
   state/savestate_file.h
   trace/trace_logger.cpp
   trace/trace_logger.h
+  program/file_associations.cpp
+  program/file_associations.h
+  program/single_instance.cpp
+  program/single_instance.h
   shelf/game_shelf.cpp
   shelf/game_shelf.h
   shelf/recognise.cpp

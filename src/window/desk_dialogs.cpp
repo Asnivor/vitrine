@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-#include "mediaui/desk_dialogs.h"
+#include "window/desk_dialogs.h"
 
 #include <utility>
 

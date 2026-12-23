@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-#include "mediaui/media_tool.h"
+#include "window/media_tool.h"
 
-#include "mediaui/key_names.h"
+#include "window/key_names.h"
 
 #include <RmlUi/Core.h>
 
@@ -71,7 +71,9 @@ struct MediaTool::Impl {
   int picked = 0;
   Rml::Vector<TabView> tabs;
   Rml::Vector<PaneView> panes;
-  Rml::Vector<ChoiceView> formats, blanks, recent, answers;
+  Rml::Vector<ChoiceView> formats, blanks, recent, answers, settings;
+  Rml::String run, pass;
+  bool has_settings = false;
   Rml::Vector<CopyView> copy;
   Rml::Vector<Rml::String> preview, losses;
 
@@ -152,6 +154,10 @@ void MediaTool::Impl::bind(Rml::DataModelConstructor& ctor) {
   ctor.Bind("converted", &converted);
   ctor.Bind("blanks", &blanks);
   ctor.Bind("labelled", &labelled);
+  ctor.Bind("settings", &settings);
+  ctor.Bind("has_settings", &has_settings);
+  ctor.Bind("run", &run);
+  ctor.Bind("pass", &pass);
   ctor.Bind("label", &label);
   ctor.Bind("note", &note);
   ctor.Bind("can_convert", &can_convert);
@@ -236,7 +242,10 @@ MediaTool::~MediaTool() = default;
 
 void MediaTool::Impl::show(const View& v) {
   using Page = host::MediaDesk::Page;
-  page = v.page == Page::Files ? "files" : v.page == Page::Convert ? "convert" : "create";
+  page = v.page == Page::Files     ? "files"
+         : v.page == Page::Convert ? "convert"
+         : v.page == Page::Create  ? "create"
+                                   : "settings";
   selected = v.selected;
   selected_about = v.selected_about;
   note = v.note;
@@ -293,6 +302,10 @@ void MediaTool::Impl::show(const View& v) {
   choices(recent, v.recent);
   choices(formats, v.formats);
   choices(blanks, v.blanks);
+  choices(settings, v.settings);
+  has_settings = v.has_settings;
+  run = v.run;
+  pass = v.pass;
   answers.clear();
   for (const auto& a : v.answers) {
     answers.push_back({static_cast<int>(answers.size()), a, "", answers.empty()});

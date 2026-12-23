@@ -10,6 +10,7 @@
 #include "frontend/window_layout.h"
 #include "host/avdump/ffmpeg_tool.h"
 #include "host/core_settings.h"
+#include "window/ui_fonts.h"
 
 #include <RmlUi/Core.h>
 #include <RmlUi_Platform_SDL.h>
@@ -564,21 +565,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     throw std::runtime_error("could not initialise RmlUi");
   }
 
-  for (const char* face : {"Inter-Regular.ttf", "Inter-Medium.ttf", "Inter-SemiBold.ttf", "Inter-Bold.ttf",
-                           "InterDisplay-Bold.ttf"}) {
-    const auto path = (ui_dir / "fonts" / "inter" / face).string();
-    if (!Rml::LoadFontFace(path, face == std::string("Inter-Regular.ttf"))) {
-      throw std::runtime_error("could not load font " + path);
-    }
-  }
-  // the bezels' lettering (bezel.h): a condensed grotesque for the monitors, a wide one for the TV
-  // and an even-width one for bytes in the media tool
-  for (const char* face : {"anton/Anton-Regular.ttf", "jetbrains-mono/JetBrainsMono-Regular.ttf"}) {
-    const auto path = (ui_dir / "fonts" / face).string();
-    if (!Rml::LoadFontFace(path, false)) {
-      SDL_Log("Vitrine: could not load font %s", path.c_str());
-    }
-  }
+  load_ui_fonts(ui_dir);
 
   int w = 0;
   int h = 0;

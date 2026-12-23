@@ -5,7 +5,7 @@
   <title>Media tool</title>
   <link type="text/rcss" href="theme.rcss"/>
 </head>
-<!-- The media tool (mediaui/media_tool), opened from Vitrine's start screen and Machine menu, and the whole of
+<!-- The media tool (window/media_tool), opened from Vitrine's start screen and Machine menu, and the whole of
      vitrine-media: what disks, tapes and hard disks are, the files on them, copying those between two, an image in another
      format, and blank media. -->
 <body id="mediatool" data-model="mediatool">
@@ -15,12 +15,14 @@
       <div class="tape-head">
         <div class="tape-kicker">Media tool</div>
         <div class="tape-name" data-if="page == 'create'">Make a blank disk or tape</div>
+        <div class="tape-name" data-if="page == 'settings'">Settings</div>
         <div class="tape-name" data-if="page == 'convert'">Convert it to another format</div>
         <div class="tape-name" data-if="page == 'files' &amp;&amp; tabs.size == 0">Look inside a disk, tape, cartridge, snapshot or archive</div>
       </div>
       <div class="button small secondary" data-if="!busy" data-event-click="act('open')">Open…</div>
       <div class="button small secondary" data-if="!busy" data-event-click="act('create')">New blank…</div>
       <div class="button small secondary" data-if="!busy &amp;&amp; tabs.size > 0 &amp;&amp; page == 'files'" data-class-on="split" data-event-click="act('split')">Side by side</div>
+      <div class="button small secondary" data-if="has_settings &amp;&amp; !busy &amp;&amp; page != 'settings'" data-event-click="act('settings')">Settings</div>
       <div class="tape-close" data-if="!alone" data-event-click="close()">×</div>
     </div>
 
@@ -133,6 +135,26 @@
       </div>
     </div>
 
+    <div class="mt-body" data-if="page == 'settings'">
+      <div class="mt-pane active">
+        <div class="mt-files mt-settings">
+          <div class="mt-row mt-choice" data-for="s : settings" data-class-on="s.selected" data-event-click="act('setting', s.index)">
+            <div class="mt-switch"><div class="mt-knob"/></div>
+            <div class="mt-name">{{ s.label }}</div>
+            <div class="mt-choice-note">{{ s.note }}</div>
+          </div>
+        </div>
+      </div>
+      <div class="mt-look">
+        <div class="mt-look-name">Files that open with this program</div>
+        <div class="mt-nothing">A double click on a file of these kinds opens it here. Nothing is changed until you switch one on, it is for you only on this computer, and switching it off puts back what was there before.</div>
+        <div class="mt-card-buttons">
+          <div class="button small secondary" data-event-click="act('associate_all')">All that no other program has</div>
+          <div class="button small secondary" data-event-click="act('associate_none')">None of them</div>
+        </div>
+      </div>
+    </div>
+
     <div class="mt-note" data-if="note != ''">{{ note }}</div>
     <div class="td-actions">
       <div class="button" data-if="page == 'files' &amp;&amp; changed &amp;&amp; !busy" data-event-click="act('save_changes')">Save changes</div>
@@ -141,6 +163,8 @@
       <div class="button" data-if="page == 'files' &amp;&amp; picked > 0 &amp;&amp; !blocks &amp;&amp; !busy &amp;&amp; !changed" data-event-click="act('save_file')">Save what is picked…</div>
       <div class="button secondary" data-if="page == 'files' &amp;&amp; any_rows &amp;&amp; !blocks &amp;&amp; !busy &amp;&amp; !changed" data-event-click="act('save_all')">Save all of them…</div>
       <div class="button secondary" data-if="page == 'files' &amp;&amp; can_convert &amp;&amp; !busy &amp;&amp; !changed" data-event-click="act('convert')">Convert…</div>
+      <div class="button secondary" data-if="page == 'files' &amp;&amp; run != '' &amp;&amp; !busy &amp;&amp; !changed" data-event-click="act('run')">{{ run }}</div>
+      <div class="button secondary" data-if="page == 'files' &amp;&amp; pass != '' &amp;&amp; !busy &amp;&amp; !changed" data-event-click="act('pass_on')">{{ pass }}</div>
       <div class="button" data-if="page == 'convert' &amp;&amp; converted &amp;&amp; losses.size == 0" data-event-click="act('save_converted')">Save as this…</div>
       <div class="button secondary" data-if="page == 'convert' &amp;&amp; converted &amp;&amp; losses.size > 0" data-event-click="act('save_converted')">Save it even so…</div>
       <div class="button" data-if="page == 'create'" data-event-click="act('save_blank')">Make it…</div>

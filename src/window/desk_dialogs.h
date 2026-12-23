@@ -4,7 +4,7 @@
 #pragma once
 
 #include "host/media/desk/media_desk.h"
-#include "mediaui/file_dialogs.h"
+#include "window/file_dialogs.h"
 
 #include <functional>
 
