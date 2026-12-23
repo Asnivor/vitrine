@@ -1284,10 +1284,11 @@ public:
                       "The hard disk units on the controller: DH0 (which boots, and takes WHDLoad packs) and up to "
                       "three more.",
                       "1", {{"1", "DH0"}, {"2", "DH0 and DH1"}, {"3", "DH0 to DH2"}, {"4", "DH0 to DH3"}});
-      schema.add_bool("scsi_cd", "SCSI CD drive",
-                      "A double-speed CD-ROM drive on the A3000's SCSI bus, at ID 4. AmigaOS needs a CD file system "
-                      "(3.1's CD0 with CacheCDFS, AmiCDFS or the like) to read discs.",
-                      false);
+      schema.add_bool(
+          "scsi_cd", "SCSI CD drive",
+          "A double-speed CD-ROM drive on the A3000's SCSI bus, at ID 2, where Workbench 3.1's own CD0 driver "
+          "(in the Storage drawer) looks for it.",
+          false);
       schema.for_models({"a3000", "a3000t"});
       schema.group("Ports").add_enum("port1", "Port 1",
                                      "What is plugged into the first control port: the mouse, or a joystick for "

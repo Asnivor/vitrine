@@ -460,6 +460,8 @@ Machine::Machine(const MachineConfig& config) : impl_(std::make_unique<Impl>()) 
     emulator.set(vamiga::Opt::HDC_CONNECT, 0, {0});
     impl_->amiga.cpu.vitrineHz = config.cpu_hz;
     impl_->amiga.cpu.vitrineDmaHz = config.ntsc ? 3'579'545 : 3'546'895;
+    impl_->amiga.cpu.vitrineFpuTiming = true;
+    impl_->amiga.rtc.vitrineBatteryKept = true;
     impl_->sdmac = std::make_unique<Sdmac>(Sdmac::Bus{impl_.get(), &Impl::dma_read, &Impl::dma_write, &Impl::dma_stall},
                                            config.scsi_cdrom);
     impl_->sdmac_device = {impl_.get(), &Impl::sdmac_read8, &Impl::sdmac_read16, &Impl::sdmac_write8,
@@ -504,6 +506,14 @@ bool Machine::has_scsi() const { return impl_->sdmac != nullptr; }
 void Machine::sync_scsi_state(emu::StateArchive& archive) {
   if (impl_->sdmac) {
     impl_->sdmac->sync_state(archive);
+    archive.section("fpu_timing", 1, [&] { // not in vAmiga's snapshot
+      std::int64_t ready = impl_->amiga.cpu.vitrineFpuReady;
+      std::int64_t tail = impl_->amiga.cpu.vitrineFpuTail;
+      archive.sync("ready", ready);
+      archive.sync("tail", tail);
+      impl_->amiga.cpu.vitrineFpuReady = ready;
+      impl_->amiga.cpu.vitrineFpuTail = tail;
+    });
   }
 }
 

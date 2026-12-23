@@ -66,6 +66,9 @@ RTC::setOption(Opt option, i64 value)
     }
 }
 
+// Vitrine: defined below
+static std::tm vitrineUtc(time_t time);
+
 void
 RTC::operator << (SerResetter &worker)
 {
@@ -80,6 +83,12 @@ RTC::operator << (SerResetter &worker)
                 reg[0][0xD] = 0b1000;
                 reg[0][0xE] = 0b0000;
                 reg[0][0xF] = 0b0000;
+
+                if (vitrineBatteryKept) { // Vitrine
+
+                    reg[1][0xA] = 0b0001;
+                    reg[1][0xB] = (u8)(vitrineUtc((time_t)vitrineStart).tm_year % 4);
+                }
                 break;
 
             case RTCRevision::OKI:
@@ -284,7 +293,7 @@ RTC::time2registersRicoh(tm *t)
     reg[0][0x3] = (u8)(t->tm_min / 10);
     reg[0][0x4] = (u8)(t->tm_hour % 10);
     reg[0][0x5] = (u8)(t->tm_hour / 10);
-    reg[0][0x6] = (u8)(t->tm_yday / 7);
+    reg[0][0x6] = (u8)(vitrineBatteryKept ? t->tm_wday : t->tm_yday / 7); // Vitrine: the day of the week
     reg[0][0x7] = (u8)(t->tm_mday % 10);
     reg[0][0x8] = (u8)(t->tm_mday / 10);
     reg[0][0x9] = (u8)((t->tm_mon + 1) % 10);
@@ -293,7 +302,8 @@ RTC::time2registersRicoh(tm *t)
     reg[0][0xC] = (u8)(t->tm_year / 10);
     
     // Change the hour format in AM/PM mode
-    if (t->tm_hour > 12 && GET_BIT(reg[0][10], 0) == 0) {
+    // (Vitrine: the mode bit is in the alarm bank)
+    if (t->tm_hour > 12 && GET_BIT(reg[vitrineBatteryKept ? 1 : 0][10], 0) == 0) {
         reg[0][4] = (u8)((t->tm_hour - 12) % 10);
         reg[0][5] = (u8)((t->tm_hour - 12) / 10);
         reg[0][5] |= 0b010;

@@ -298,6 +298,14 @@ DCache::write(u32 addr, bool supervisor, u32 mask, u32 value, bool ci)
 
         // An aligned longword write creates an entry
         insert(addr, supervisor, value);
+
+    } else if (writeAllocate && !ci && !full) {
+
+        /* Vitrine: any other write that misses clears the entry's valid bit (MC68030 User's Manual, 6.1.2.1).
+         * The tag holds the function code, so the entry may be this very longword as read in the other mode:
+         * exec's Wait() writes the task's state in user mode and an interrupt's Signal() reads it in supervisor mode.
+         */
+        invalidate(addr);
     }
 }
 

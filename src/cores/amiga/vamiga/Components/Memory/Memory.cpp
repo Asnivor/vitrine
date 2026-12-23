@@ -2037,12 +2037,14 @@ Memory::vitrineBurstAcknowledged(u32 addr) const
 }
 
 /* Vitrine: Ramsey's cycle is five clocks, and two for each longword of a burst after the first. Moira counts two of
- * the clocks of a cycle itself, and none of the rest of a burst. The 68030 goes on while a write is finished.
+ * the clocks of a cycle itself, and none of the rest of a burst. The 68030 goes on while a write is finished, and
+ * with the longword it asked for while the rest of the line comes, which is charged at half its time: SysInfo's
+ * Dhrystones, whose loop doesn't fit in the instruction cache, then come out at its own A3000/25's figure.
  */
 void
 Memory::vitrineRamWait(bool write)
 {
-    cpu.vitrineStall(cpu.vitrineBurst ? 2 : write ? 1 : 3);
+    cpu.vitrineStall(cpu.vitrineBurst || write ? 1 : 3);
 }
 
 // Vitrine: the ROMs answer in 280 ns, seven clocks at 25 MHz
@@ -2060,6 +2062,14 @@ void
 Memory::vitrineTimeout(u32 addr)
 {
     if (!cpu.vitrineHz || (addr >> 16) == 0xFF00) return; // Buster answers for the Zorro III autoconfig space
+
+    // Buster turns an access to the 16 MB of the Zorro II bus into a 68000 cycle, which the bus ends by itself
+    const u32 bank = addr >> 16;
+    if (bank < 0x100 && !(bank >= 0xB8 && bank < 0xC0) && !(bank >= 0xD8 && bank < 0xE0)) {
+
+        cpu.vitrineStall(cpu.vitrineHz * 6 / 10000000);
+        return;
+    }
 
     cpu.vitrineStall(cpu.vitrineHz * 9 / 1000000);
     if (fatGary.vitrineBusErrors()) throw moira::BusError(addr);

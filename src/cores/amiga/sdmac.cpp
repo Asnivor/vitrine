@@ -388,11 +388,11 @@ void Sdmac::move_byte(std::int64_t clock) {
 void Sdmac::attach(int unit, devices::ImageStore image) {
   auto& disk = disks_[static_cast<std::size_t>(unit)];
   disk = std::make_unique<ScsiHardDisk>(std::move(image), unit);
-  chain_.set_disk(unit, disk.get());
+  chain_.set_disk(kDiskIds[static_cast<std::size_t>(unit)], disk.get());
 }
 
 void Sdmac::detach(int unit) {
-  chain_.set_disk(unit, nullptr);
+  chain_.set_disk(kDiskIds[static_cast<std::size_t>(unit)], nullptr);
   disks_[static_cast<std::size_t>(unit)].reset();
 }
 

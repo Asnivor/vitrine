@@ -52,8 +52,11 @@ private:
 
 class Sdmac {
 public:
-  static constexpr int kHardDisks = 4; // SCSI IDs 0 to 3
-  static constexpr int kCdromId = 4;   // the controller's own ID is 7
+  static constexpr int kHardDisks = 4;
+  // The SCSI IDs. Kickstart looks from 0 up, so the first disk's is the lowest; the CD drive has the ID that
+  // Workbench 3.1's CD0 expects. The controller's own is 7.
+  static constexpr std::array<int, kHardDisks> kDiskIds = {0, 1, 3, 4};
+  static constexpr int kCdromId = 2;
   static constexpr int kClockHz = 14'187'580;
 
   // The machine: its memory, a byte at a time, and the processor held up for some of its cycles.

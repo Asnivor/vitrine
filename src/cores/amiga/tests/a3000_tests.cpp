@@ -197,7 +197,7 @@ TEST_CASE("Amiga 3000: the ROM Kickstarts reach their boot picture (local)", "[a
   for (const char* kickstart : {"2.04-a3000", "3.1-a3000"}) {
     INFO(kickstart);
     auto session = boot({{"kickstart", kickstart}});
-    run(*session, 700);
+    run(*session, 1200);
     const auto view = session->core().video();
     CHECK(view.rows_per_line == 1); // the display enhancer, on the 1950
     CHECK(share(*session, view.row(4)[4]) < 0.95);
@@ -212,7 +212,22 @@ TEST_CASE("Amiga 3000: the 1.4 boot ROM starts Kickstart 2.04 from the SuperKick
   auto* bay = session->core().service<emu::MediaBay>();
   REQUIRE(bay != nullptr);
   bay->add(slot(*bay, "df0"), disk, "kickstart.adf");
-  run(*session, 3000);
+  run(*session, 1000);
+  // the menu asks which Kickstart, and from where: "Floppy" under "Kickstart 2.x"
+  const auto& definition = session->core().controller();
+  auto input = session->make_input();
+  input.set_axis(definition.find_axis("P1 Mouse X").value(), 10);
+  input.set_axis(definition.find_axis("P1 Mouse Y").value(), 2);
+  for (int frame = 0; frame < 18; ++frame) {
+    session->run_frame(input, {false, true});
+  }
+  run(*session, 32);
+  input = session->make_input();
+  input.set_pressed(definition.find_button("P1 Mouse Left").value(), true);
+  for (int frame = 0; frame < 6; ++frame) {
+    session->run_frame(input, {false, true});
+  }
+  run(*session, 2000);
   bay->select(slot(*bay, "df0"), bay->add(slot(*bay, "df0"), workbench, "workbench.adf"));
   run(*session, 4000);
   CHECK(share(*session, kGrey) > 0.5);
@@ -220,23 +235,35 @@ TEST_CASE("Amiga 3000: the 1.4 boot ROM starts Kickstart 2.04 from the SuperKick
 
 TEST_CASE("Amiga 3000: Workbench 2.04 and 3.1 start from a floppy disk and from a SCSI disk (local)",
           "[amiga][amiga3000][.slow]") {
-  for (const auto& [kickstart, path] : {std::pair{"2.04-a3000", kWorkbench204}, std::pair{"3.1-a3000", kWorkbench31}}) {
+  struct Boot {
+    const char* kickstart;
+    std::filesystem::path disk;
+    const char* drive;
+    const char* cpu_speed;
+  };
+  // At 16 MHz the SCSI interrupt falls inside exec's Wait(), whose user mode write the data cache's supervisor
+  // entry has to give way to.
+  const std::array<Boot, 6> boots = {{{"2.04-a3000", kWorkbench204, "df0", "25"},
+                                      {"2.04-a3000", kWorkbench204, "dh0", "25"},
+                                      {"3.1-a3000", kWorkbench31, "df0", "25"},
+                                      {"3.1-a3000", kWorkbench31, "dh0", "25"},
+                                      {"2.04-a3000", kWorkbench204, "dh0", "16"},
+                                      {"3.1-a3000", kWorkbench31, "dh0", "16"}}};
+  for (const auto& [kickstart, path, drive, cpu_speed] : boots) {
+    INFO(kickstart << " " << drive << " " << cpu_speed << " MHz");
     const auto image = read_file(path);
-    for (const char* drive : {"df0", "dh0"}) {
-      INFO(kickstart << " " << drive);
-      auto session = boot({{"kickstart", kickstart}});
-      auto* bay = session->core().service<emu::MediaBay>();
-      REQUIRE(bay != nullptr);
-      bay->add(slot(*bay, drive), image, "workbench");
-      run(*session, 4000);
-      CHECK(share(*session, kGrey) > 0.5);
-      const auto state = session->save_state();
-      run(*session, 60);
-      const auto expected = session->digest();
-      session->load_state(state);
-      run(*session, 60);
-      CHECK(session->digest() == expected);
-    }
+    auto session = boot({{"kickstart", kickstart}, {"cpu_speed", cpu_speed}});
+    auto* bay = session->core().service<emu::MediaBay>();
+    REQUIRE(bay != nullptr);
+    bay->add(slot(*bay, drive), image, "workbench");
+    run(*session, 4000);
+    CHECK(share(*session, kGrey) > 0.5);
+    const auto state = session->save_state();
+    run(*session, 60);
+    const auto expected = session->digest();
+    session->load_state(state);
+    run(*session, 60);
+    CHECK(session->digest() == expected);
   }
 }
 
