@@ -246,6 +246,9 @@ public:
 
   [[nodiscard]] bool can_check() const override { return cluster_ == 1; }
   void check(Faults& faults) const override {
+    if (!can_check()) { // a bit of its map stands for several sectors
+      return;
+    }
     BlockUse use(total_, "sector");
     use.reserve(0, 1 + (map_bytes_ + kSector - 1) / kSector);
     if (const auto boot = be24(head_, 0x15); boot != 0) { // what the ROM loads; no directory need have it
