@@ -20,7 +20,7 @@ struct Fault {
   std::string what;    // "its chain of clusters loops"
   std::string repair;  // what a repair does about it; empty: nothing can be done
   bool shared = false; // two files have the same part of the disk: one of them has to move (check.cpp does that)
-  bool minor = false;  // nothing is lost by it, and many a disk left its maker with it
+  bool minor = false;  // nothing is lost by it, and many a disk left its maker with it; without a repair it needs none
 };
 
 // What a filing system finds while it looks its disk over. With a disk to repair, it puts right what it can as it goes.
@@ -59,6 +59,7 @@ public:
   void reserve(std::uint64_t block, std::uint64_t count = 1);
   // False if it is another's already, or not on the disk.
   bool claim(std::uint64_t block, const std::string& path);
+  [[nodiscard]] bool is_own(std::uint64_t block) const { return block < owner_.size() && owner_[block] == kOwn; }
   [[nodiscard]] bool taken(std::uint64_t block) const { return block < owner_.size() && owner_[block] != 0; }
 
   // Notes the files that have the same pieces. `can_move`: whether one of them can be given pieces of its own.

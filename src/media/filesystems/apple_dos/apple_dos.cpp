@@ -313,6 +313,10 @@ private:
                   const std::string& path) const {
     std::set<std::uint64_t> seen;
     std::uint64_t before = 0; // the list that led here
+    if (valid(track, number) && use.is_own(track * 16 + number)) {
+      (void)faults.add_minor(path, "it has nothing of its own: it was put in the catalogue for show", {});
+      return;
+    }
     while (track != 0) {
       if (!valid(track, number) || !seen.insert(track * 16 + number).second) {
         if (faults.add(path,

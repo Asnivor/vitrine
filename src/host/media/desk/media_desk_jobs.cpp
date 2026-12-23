@@ -380,7 +380,7 @@ void MediaDesk::show_report(ReportView& r) const {
                                : "bad"});
     for (const auto& f : volume.faults) {
       add({f.path.empty() ? "The disk" : f.path,
-           f.what + (f.repair.empty() ? "  ·  can't be repaired" : "  ·  repair: " + f.repair),
+           f.what + (f.repair.empty() ? std::string(f.minor ? "" : "  ·  can't be repaired") : "  ·  repair: " + f.repair),
            f.minor ? "poor" : "bad"});
     }
   }

@@ -513,6 +513,10 @@ private:
       }
       return;
     }
+    if (use.is_own(static_cast<std::uint64_t>(index(start.first, start.second)))) {
+      (void)faults.add_minor(path, "it has nothing of its own: it was put in the directory for show", {});
+      return;
+    }
     if (type == 5) { // a 1581 partition: sectors in a row
       const auto first = static_cast<std::uint64_t>(index(start.first, start.second));
       for (std::uint64_t n = 0; n < le16(e, 30); ++n) {

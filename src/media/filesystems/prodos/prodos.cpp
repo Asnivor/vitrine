@@ -219,7 +219,7 @@ public:
     };
     const auto free_listed = [&](std::uint64_t index) {
       const auto b = block(index);
-      for (std::uint64_t n = 0; n < 256; ++n) {
+      for (std::uint64_t n = 0; n < (is_geos(e) ? 255 : 256); ++n) {
         free(entry(b, n));
       }
       free(index);
@@ -232,7 +232,7 @@ public:
     } else if (file.more == 3) {
       const auto master = block(file.where);
       for (std::uint64_t n = 0; n < 128; ++n) {
-        if (entry(master, n) != 0) {
+        if (entry(master, n) != 0 && entry(master, n) < map.size()) {
           free_listed(entry(master, n));
         }
       }
@@ -241,6 +241,9 @@ public:
       free_listed(file.where);
     } else {
       free(file.where);
+    }
+    if (is_geos(e) && !file.folder) {
+      free(le16(e, 0x1F)); // the block about it
     }
     disk.write(*source_, at, std::array<std::uint8_t, 1>{0});
     count(disk, folder, -1);
@@ -350,7 +353,11 @@ private:
         used += claim_fork(faults, use, path, forks[fork], le16(forks, fork + 1));
       }
     } else if (storage <= 3) {
-      used = claim_fork(faults, use, path, storage, key);
+      used = claim_fork(faults, use, path, storage, key, is_geos(e));
+      if (const auto about = le16(e, 0x1F); is_geos(e) && about > 2 && about < blocks) {
+        (void)use.claim(about, path);
+        ++used;
+      }
     } else { // an area of Pascal's, in one piece
       for (; used < le16(e, 0x13); ++used) {
         (void)use.claim(key + used, path);
@@ -366,8 +373,8 @@ private:
   }
 
   // Claims a fork's blocks and its lists of them, and gives how many there are.
-  std::uint64_t claim_fork(Faults& faults, BlockUse& use, const std::string& path, int storage,
-                           std::uint64_t key) const {
+  std::uint64_t claim_fork(Faults& faults, BlockUse& use, const std::string& path, int storage, std::uint64_t key,
+                           bool geos = false) const {
     if (storage < 1 || storage > 3 || key == 0) {
       return 0;
     }
@@ -377,10 +384,10 @@ private:
       return used;
     }
     const auto list = block(key);
-    const std::uint64_t most = storage == 3 ? 128 : 256; // half of a list of lists is unused
+    const std::uint64_t most = storage == 3 ? 128 : geos ? 255 : 256; // half of a list of lists is unused
     for (std::uint64_t n = 0; n < most; ++n) {
       const auto b = entry(list, n);
-      if (b == 0) {
+      if (b == 0 || (geos && b == 0xFFFF)) {
         continue;
       }
       if (b >= le16(head_, 0x29)) {
@@ -392,7 +399,7 @@ private:
         continue;
       }
       if (storage == 3) {
-        used += claim_fork(faults, use, path, 2, b);
+        used += claim_fork(faults, use, path, 2, b, geos);
       } else {
         (void)use.claim(b, path);
         ++used;
@@ -400,6 +407,10 @@ private:
     }
     return used;
   }
+
+  // GEOS keeps a block about each of its files, whose number is where other files say where they load; the last number
+  // in a list is how many bytes it lists, and a part that isn't there has the number FFFF.
+  static bool is_geos(std::span<const std::uint8_t> e) { return e[0x10] >= 0x80 && e[0x10] <= 0x8F; }
 
   static void put16(std::span<std::uint8_t> d, std::size_t at, unsigned v) {
     d[at] = static_cast<std::uint8_t>(v);

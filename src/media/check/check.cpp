@@ -49,7 +49,11 @@ VolumeCheck check_volume(const FilingSystem& files) {
       return;
     }
     const auto data = files.read(e);
-    if (!data.problem.empty() && std::ranges::none_of(out.faults, [&](const Fault& f) { return f.path == path; })) {
+    if (std::ranges::any_of(out.faults,
+                            [&](const Fault& f) { return f.path == path && (!f.minor || f.repair.empty()); })) {
+      return; // it is said why
+    }
+    if (!data.problem.empty()) {
       out.faults.push_back({path, data.problem, {}});
     }
     std::uint64_t bad = 0;
@@ -113,6 +117,12 @@ void move_file(ImageEdit& edit, std::size_t volume, const std::string& path) {
     const auto name = edit.add(volume, folder, {entry->name, data.bytes, entry->kind, entry->date});
     if (name != entry->name) {
       (void)edit.rename(volume, folder.empty() ? name : folder + "/" + name, entry->name);
+    }
+    // a file of GEOS's, say, is more than its bytes in a row
+    const auto now = find_file(*edit.medium().volumes[volume].files, path);
+    const auto sort = [](const std::string& kind) { return kind.substr(0, kind.find_first_of(" ,&$0123456789")); };
+    if (!now || sort(now->kind) != sort(entry->kind) || now->more != entry->more) {
+      throw std::runtime_error("it can't be written again as it was");
     }
   });
 }
@@ -209,7 +219,8 @@ std::vector<std::string> report_lines(const CheckReport& report) {
                               v.looked ? "" : " (its files were read; its structure can't be checked yet)"));
     for (const auto& f : v.faults) {
       out.push_back(std::format("  {}{}", f.path.empty() ? "" : f.path + ": ", f.what));
-      out.push_back("    " + (f.repair.empty() ? "can't be repaired" : "repair: " + f.repair));
+      out.push_back("    " + (f.repair.empty() ? (f.minor ? "nothing needs doing" : "can't be repaired")
+                                               : "repair: " + f.repair));
     }
     if (v.faults.empty()) {
       out.emplace_back("  nothing wrong");

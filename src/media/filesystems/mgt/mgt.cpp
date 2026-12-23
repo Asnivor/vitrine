@@ -280,11 +280,15 @@ public:
       const auto& e = entries_[n];
       const int type = e[0] & 0x3F;
       constexpr int kUniDosFolder = 12, kLastKnown = 20;
-      if (type == 0 || type == kUniDosFolder || type > kLastKnown) {
+      if (type == 0 || type > kLastKnown) {
         continue;
       }
       std::string path(e.begin() + 1, e.begin() + 11);
       path.erase(path.find_last_not_of(' ') + 1);
+      if (type == kUniDosFolder) {
+        (void)faults.add_minor(path, "it is a folder of UNI-DOS's, which can't be looked into yet", {});
+        continue;
+      }
       check_file(faults, use, n, e, path);
     }
     use.note_shared(faults, true);

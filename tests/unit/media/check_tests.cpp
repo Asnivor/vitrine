@@ -95,7 +95,7 @@ TEST_CASE("Media check: damage done by hand is found and put right, and no file 
       {"apple2", 17 * 16 * 256 + 0x38 + 30 * 4, {0, 0}}, // track 30 full
       {"prodos", 6 * 512 + 20, {0, 0}},                  // blocks 160 to 175
       {"atari", 359 * 128 + 10 + 60, {0, 0}},            // sectors 480 to 495
-      {"trdos", 8 * 256 + 0xE5, {0xFF, 0x0F}},                 // more sectors free than there are
+      {"trdos", 8 * 256 + 0xE5, {0xFF, 0x0F}},           // more sectors free than there are
   };
   for (const auto& damage : all) {
     INFO(damage.kind << " at " << damage.at);
@@ -140,6 +140,37 @@ TEST_CASE("Media check: two files on the same block are parted", "[media][check]
   INFO(all_of(repaired.left));
   CHECK(repaired.left.sound());
   CHECK(repaired.left.volumes[0].files == 3);
+}
+
+TEST_CASE("Media check: a file of GEOS's on a ProDOS disk isn't damaged", "[media][check]") {
+  const auto disk = disk_of("prodos");
+  media::ImageEdit edit(disk.open());
+  constexpr std::uint64_t kEntry = 2 * 512 + 4 + 2 * 39; // the second file, which has a list of its blocks
+  constexpr std::uint64_t kAbout = 100;                  // a free block, for what GEOS keeps about the file
+  const auto& image = disk.image;
+  const auto byte = [&](std::uint64_t at) { return image.at(static_cast<std::size_t>(at)); };
+  const std::uint64_t list = (byte(kEntry + 0x11) | byte(kEntry + 0x12) << 8) * 512u;
+  edit.write(kEntry + 0x10, Bytes{0x80});
+  edit.write(kEntry + 0x1F, Bytes{static_cast<std::uint8_t>(kAbout), 0});
+  edit.write(kEntry + 0x13, Bytes{static_cast<std::uint8_t>(byte(kEntry + 0x13) + 1)});
+  edit.write(list + 255, Bytes{0x88}); // its length, where a list has its last number: no block of the disk
+  edit.write(list + 511, Bytes{0x13});
+  constexpr std::uint64_t kMap = 6 * 512 + kAbout / 8;
+  edit.write(kMap, Bytes{static_cast<std::uint8_t>(byte(kMap) & ~(0x80 >> kAbout % 8))});
+
+  const auto report = media::check_medium(media::open_medium(edit.image(), disk.name));
+  INFO(all_of(report));
+  CHECK(report.volumes[0].faults.empty());
+}
+
+TEST_CASE("Media check: a name put in a directory for show is no damage", "[media][check]") {
+  const auto disk = disk_of("c64");
+  media::ImageEdit edit(disk.open());
+  edit.write(358 * 256 + 3, Bytes{18, 0}); // the first file is said to start in the directory's own track
+  const auto report = media::check_medium(media::open_medium(edit.image(), disk.name));
+  INFO(all_of(report));
+  CHECK(report.sound());
+  CHECK(all_of(report).find("for show") != std::string::npos);
 }
 
 TEST_CASE("Media check: whatever is on a disk, looking and repairing come to an end", "[media][check]") {
