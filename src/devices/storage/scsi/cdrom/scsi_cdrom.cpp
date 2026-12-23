@@ -78,7 +78,7 @@ void ScsiCdrom::run_to(std::int64_t clock) {
 std::uint8_t ScsiCdrom::data() const {
   switch (phase_) {
   case ScsiDisk::kDataIn:
-    return buffer_[static_cast<std::size_t>(position_)];
+    return position_ < length_ ? buffer_[static_cast<std::size_t>(position_)] : 0; // 0 after the last
   case ScsiDisk::kStatus:
     return status_;
   default:
@@ -299,6 +299,14 @@ void ScsiCdrom::sync_state(emu::StateArchive& archive) {
     archive.sync("next_block", next_block_);
     archive.sync("block_ready", block_ready_);
     archive.sync("head_known", head_known_);
+    if (archive.is_reading()) { // a damaged state must not lead outside the command or the buffer
+      const auto room = static_cast<int>(phase_ == ScsiDisk::kCommand ? command_.size() : buffer_.size());
+      length_ = std::clamp(length_, 0, room);
+      position_ = std::clamp(position_, 0, length_);
+      if (position_ == length_) {
+        request_ = false;
+      }
+    }
     drive_.sync_state(archive);
   });
 }

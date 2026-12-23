@@ -113,6 +113,9 @@ void ScsiChain::sync_state(emu::StateArchive& archive) {
       target.sync_state(archive);
     }
     cdrom_.sync_state(archive);
+    if (active_ < kNobody || active_ > kCdrom) {
+      active_ = kNobody; // a damaged state
+    }
   });
 }
 

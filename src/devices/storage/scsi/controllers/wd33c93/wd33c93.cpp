@@ -565,6 +565,10 @@ void Wd33c93::sync_state(emu::StateArchive& archive) {
     archive.sync_array("pending", std::span(pending_));
     archive.sync("pending_count", pending_count_);
     archive.sync("interrupt_at", interrupt_at_);
+    if (archive.is_reading()) { // a damaged state must not lead outside the registers or the queue
+      address_ &= 0x1F;
+      pending_count_ = std::clamp(pending_count_, 0, static_cast<int>(pending_.size()));
+    }
   });
 }
 

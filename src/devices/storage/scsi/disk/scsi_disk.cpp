@@ -73,7 +73,7 @@ void ScsiDisk::run_to(std::int64_t clock) {
 
 std::uint8_t ScsiDisk::data() const {
   switch (phase_) {
-  case kDataIn: return buffer_[static_cast<std::size_t>(position_)];
+  case kDataIn: return position_ < length_ ? buffer_[static_cast<std::size_t>(position_)] : 0; // 0 after the last
   case kStatus: return status_;
   default: return 0; // the only message in is COMMAND COMPLETE
   }
@@ -122,7 +122,7 @@ void ScsiDisk::advance_phase(std::int64_t clock, ScsiMedium* medium) {
     break;
   case kCommand: execute(clock, medium); break;
   case kDataIn:
-    if (blocks_left_ > 0 && medium != nullptr) {
+    if (blocks_left_ > 0 && medium != nullptr && block_ < medium->blocks()) {
       --blocks_left_;
       medium->read_block(block_++, buffer_);
       enter(kDataIn, static_cast<int>(buffer_.size()), clock, byte_ * 8);
@@ -131,7 +131,7 @@ void ScsiDisk::advance_phase(std::int64_t clock, ScsiMedium* medium) {
     }
     break;
   case kDataOut:
-    if (blocks_left_ > 0 && medium != nullptr) {
+    if (blocks_left_ > 0 && medium != nullptr && block_ < medium->blocks()) {
       medium->write_block(block_++, buffer_);
       if (--blocks_left_ > 0) {
         enter(kDataOut, static_cast<int>(buffer_.size()), clock, byte_ * 8);
@@ -326,6 +326,14 @@ void ScsiDisk::sync_state(emu::StateArchive& archive) {
       archive.sync("identified_unit", identified_unit_);
     } else {
       identified_unit_ = 0;
+    }
+    if (archive.is_reading()) { // a damaged state must not lead outside the command or the buffer
+      const auto room = static_cast<int>(phase_ == kCommand ? command_.size() : buffer_.size());
+      length_ = std::clamp(length_, 0, room);
+      position_ = std::clamp(position_, 0, length_);
+      if (position_ == length_) {
+        request_ = false;
+      }
     }
   });
 }

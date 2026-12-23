@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <exception>
 #include <span>
 #include <vector>
 
@@ -267,4 +268,38 @@ TEST_CASE("WD33C93: a state taken in a transfer goes on the same", "[wd33c93]") 
   other.clock = rig.clock;
   CHECK(other.pump(data, at, true) == 0x16);
   CHECK(std::ranges::all_of(data, [](std::uint8_t byte) { return byte == 0x3C; }));
+}
+
+TEST_CASE("WD33C93: whatever a damaged state holds, the chip and its targets stay inside their buffers", "[wd33c93]") {
+  Rig rig;
+  std::vector<std::uint8_t> data(512);
+  CHECK(rig.transfer(kDisk, {0x08, 0, 0, 0, 1, 0}, data, true) == 0x16);
+  std::vector<std::byte> bytes;
+  auto writer = emu::StateArchive::writer(bytes);
+  rig.chip.sync_state(writer);
+  rig.chain.sync_state(writer);
+  int loaded = 0;
+  for (std::size_t at = 0; at < bytes.size(); at += at < 2048 ? 1 : 61) {
+    for (const std::byte value : {std::byte{0xFF}, std::byte{0x7F}, std::byte{0x01}}) {
+      auto damaged = bytes;
+      damaged[at] = value;
+      Rig other;
+      try {
+        auto reader = emu::StateArchive::reader(damaged);
+        other.chip.sync_state(reader);
+        other.chain.sync_state(reader);
+      } catch (const std::exception&) {
+        continue; // the archive itself noticed
+      }
+      ++loaded;
+      for (int step = 0; step < 20; ++step) {
+        static_cast<void>(other.chain.data());
+        other.chain.acknowledge(0);
+        other.chain.release_acknowledge(step * 1000);
+        other.chain.run_to(step * 1000 + 999);
+      }
+      static_cast<void>(other.read(0x17));
+    }
+  }
+  CHECK(loaded > 0);
 }
