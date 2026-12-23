@@ -23,9 +23,11 @@ using cores::testing::TestMachine;
 constexpr const char* kModels[] = {"pasopia7", "pasopia"};
 constexpr int kBootFrames = 300;
 
-// To BASIC's prompt, past its question about files.
+// To BASIC's prompt, past its questions: how many files, and on the Pasopia 7 how many disk drives before that.
 void start_basic(TestMachine& machine) {
   machine.run(kBootFrames);
+  machine.type("\n");
+  machine.run(100);
   machine.type("\n");
   machine.run(100);
 }

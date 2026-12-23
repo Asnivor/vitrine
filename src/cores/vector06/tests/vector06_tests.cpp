@@ -238,7 +238,11 @@ TEST_CASE("Vector-06C ROM modules load with F2 held (local)", "[vector06][local]
   TestMachine machine("vector06", "vector-06c");
   machine.insert("rommodule", module, "module.bin");
   machine.press({"Key F2"}, 200, 300);
-  CHECK((machine.memory(0x0100, 0x1E00) == std::vector<std::uint8_t>(module.begin() + 0x100, module.begin() + 0x1F00)));
+  bool same = true;
+  for (std::uint16_t address = 0x0100; address < 0x1F00; ++address) {
+    same = same && machine.peek(address, "RAM") == module[address]; // the boot ROM is still in front of it
+  }
+  CHECK(same);
 }
 
 TEST_CASE("Vector-06C states round-trip and replay (local)", "[vector06][local]") {

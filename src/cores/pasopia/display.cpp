@@ -10,8 +10,8 @@ namespace {
 // line begin 144 periods after that centre and end 128 before the next (128 and 144 with 40 columns), and the 200
 // lines begin 35 lines after the field sync ends.
 constexpr int kSyncCentre = 40;
-constexpr int kLeftTrim = 144;
 constexpr int kVisibleTicks = 720;
+constexpr int kLeftTrim = 144 - kSyncCentre - (kVisibleTicks - 640) / 2;
 constexpr int kTopLine = 23;
 constexpr int kVisibleLines = 224;
 constexpr int kRowsPerLine = 2;
@@ -36,7 +36,8 @@ devices::CrtMonitor::Profile monitor_profile() {
 
 } // namespace
 
-Display::Display() : monitor_(monitor_profile()) {}
+Display::Display(Chip chip)
+    : crtc_(chip == Chip::kHd46505s ? Crtc::Type::Type0 : Crtc::Type::Type2, *this), monitor_(monitor_profile()) {}
 
 void Display::show(std::span<const std::uint32_t> periods, bool render) {
   const bool vsync = crtc_.vsync();

@@ -38,7 +38,11 @@ public:
     bool cursor;
   };
 
-  Display();
+  enum class Chip {
+    kHd46505s, // the Pasopia 7's
+    kMc6845,   // the first Pasopia's: its ROM sets R8 to &F0, which would blank a chip that knows display skew
+  };
+  explicit Display(Chip chip = Chip::kHd46505s);
 
   void set_wide_characters(bool wide) { character_ticks_ = wide ? kWideTicks : kNarrowTicks; }
 
@@ -85,7 +89,7 @@ private:
 
   void show(std::span<const std::uint32_t> periods, bool render);
 
-  Crtc crtc_{Crtc::Type::Type0, *this};
+  Crtc crtc_;
   devices::CrtMonitor monitor_;
   int character_ticks_ = kWideTicks;
   int tick_ = 0;              // of the frame

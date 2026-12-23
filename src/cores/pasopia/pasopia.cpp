@@ -764,7 +764,7 @@ private:
   Ppi video_ppi_{video_lines_}; // at &00 in the first Pasopia, at &0C in the 7
   Ppi crt_ppi_{crt_lines_};
   Ppi control_ppi_{control_lines_};
-  Display display_;
+  Display display_{seven_ ? Display::Chip::kHd46505s : Display::Chip::kMc6845};
   pasopia::Video video_{display_};
   pasopia::Video7 video7_{display_};
   std::array<devices::Sn76489, 2> psgs_;
@@ -856,7 +856,7 @@ public:
     static constexpr emu::ModelParts kParts[] = {
         {"", "Zilog Z80A, 3.99 MHz", "Hitachi HD46505S (6845), 640x200 in 8 colours", "two SN76489s, beeper",
          "64K, 48K of video RAM", "cassette, PAC cartridges, 5.25\" disk (NEC uPD765)"},
-        {"pasopia", "", "Hitachi HD46505S (6845), 640x200 in 2 colours, 160x100 in 8", "beeper",
+        {"pasopia", "", "6845, 640x200 in 2 colours, 160x100 in 8", "beeper",
          "64K, 16K of video RAM", ""},
     };
     return kParts;
