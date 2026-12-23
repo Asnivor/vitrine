@@ -418,6 +418,9 @@ lost) or a cue sheet with one BIN beside it that holds every track. The subcode 
 - An ADF that boots its own way has no filing system, so it stays *likely*.
 - Changing the disks not marked *yes* above, links, files with two forks, and images over 64 MB.
 - Writing CHD files, and converting hard disks of more than 2 GB.
+- Partitions added to or taken off a hard disk that has some already.
+- ADFS's new maps and the Amiga's directory caches are read, but only looked over in part when a disk is checked.
+- BASIC of NEC's, Fujitsu's, Sharp's and the KC 85's machines isn't listed.
 - Partitions made on, or taken off, a hard disk that is there already; formatting one larger than 64 MB.
 
 ## Files as what they are
