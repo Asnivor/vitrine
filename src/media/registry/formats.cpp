@@ -541,7 +541,7 @@ const auto kFormats = std::to_array<Format>({
              return d.size() == size && is_machine_tape("pri", d) ? kContents : kNo; }, "its files add up to its size"},
     Format{"gtp", "GTP (Galaksija)", Kind::Tape, "gtp", "galaksija", [](Data d, std::uint64_t size) {
              return d.size() == size && is_machine_tape("gtp", d) ? kContents : kNo; }, "its files add up to its size"},
-    Format{"cmt", "CMT (PC-8801)", Kind::Tape, "cmt", "pc88", [](Data d, std::uint64_t size) {
+    Format{"cmt", "CMT (PC-8801, MULTI 8)", Kind::Tape, "cmt cas", "pc88 multi8", [](Data d, std::uint64_t size) {
              return d.size() == size && is_machine_tape("cmt", d) ? kContents : kNo; }, "its files add up to its size"},
     Format{"p6", "P6 (PC-6001)", Kind::Tape, "p6 cas p6t", "pc6001", [](Data d, std::uint64_t size) {
              return d.size() == size && is_machine_tape("p6", d) ? kContents : kNo; }, "its files add up to its size"},

@@ -270,6 +270,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "rx78") {
     return find_bezel("tv"); // its picture went to a television, by RF or composite video
   }
+  if (core == "multi8") {
+    return find_bezel("cm8833"); // its colours came out of an RGB socket
+  }
   if (core == "fp1100") {
     return find_bezel("cm8833"); // Casio sold its own RGB monitor with it
   }

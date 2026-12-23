@@ -47,6 +47,7 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   CHECK(first("g/x.1dd", bytes("")) == "smc777");
   CHECK(first("Bandai RX-78/x.bin", bytes("\x01")) == "rx78");
   CHECK(first("Casio FP-1100/x.wav", bytes("RIFF")) == "fp1100");
+  CHECK(first("Mitsubishi Multi 8/x.cmt", bytes(":")) == "multi8");
   CHECK(first("Sanyo PHC-25/x.wav", bytes("RIFF")) == "phc25");
   // one extension, several machines
   std::vector<std::uint8_t> tap = bytes("C64-TAPE-RAW", 20);

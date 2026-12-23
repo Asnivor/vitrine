@@ -74,6 +74,8 @@ constexpr Shifted kShifted[] = {
     {"", '!', "Shift+1"},
     {"", '(', "Shift+8"},
     {"", ')', "Shift+9"},
+    {"", '&', "Shift+6"},
+    {"", '=', "Shift+-"},
 };
 
 constexpr std::string_view kReturns[] = {"Return", "Enter", "RET", "CR", "NewLine"};

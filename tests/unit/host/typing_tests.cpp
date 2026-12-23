@@ -172,6 +172,12 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
     system.push_back(b);
   }
   CHECK(loading("trs80", "a.cas", system).find("SYSTEM\n~20GALAXY\n") != std::string::npos);
+  // a MULTI 8's monitor its address, and whether there is more after it
+  auto monitor = std::vector<std::uint8_t>{0x3A, 0xC0, 0x00, 0x40, 0x3A, 0x01, 0x05, 0xFA, 0x3A, 0x00, 0x00};
+  CHECK(loading("multi8", "a.cmt", monitor).ends_with("{Tape}GC000\n"));
+  monitor.resize(64, 0x3A);
+  CHECK(loading("multi8", "a.cas", monitor).ends_with("DEFUSR=&HC000:MOTOR:A=USR(0)\n"));
+  CHECK(loading("multi8", "a.wav", bytes("RIFF")).ends_with("CLOAD\n{Play}{Tape}RUN\n"));
   // a Lynx's its name and type
   CHECK(loading("lynx", "a.tap", bytes("\"PENGO\"M..")).find("MLOAD\"PENGO\"") != std::string::npos);
   // the model decides on a Spectrum

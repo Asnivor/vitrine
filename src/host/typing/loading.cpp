@@ -277,6 +277,27 @@ std::string pet_disk(Bytes data, std::string_view name) {
   return "~200LOAD\"*\",8\n~300RUN\n";
 }
 
+// A MULTI 8's CMT: machine code for the monitor, 3A and the address it goes to, high byte first, or BASIC. Where more
+// follows the first part, that part is a loader for the rest, and it is started from BASIC with the motor running.
+std::string multi8_tape(Bytes data) {
+  if (data.size() < 8 || data[0] != 0x3A) {
+    return "~200CLOAD\n{Play}{Tape}RUN\n";
+  }
+  constexpr std::string_view kDigits = "0123456789ABCDEF";
+  std::string address;
+  for (const std::uint8_t byte : data.subspan(1, 2)) {
+    address += kDigits[byte >> 4];
+    address += kDigits[byte & 0x0F];
+  }
+  std::size_t end = 4;
+  while (end + 1 < data.size() && data[end + 1] != 0) {
+    end += std::size_t{data[end + 1]} + 3;
+  }
+  const bool more = end + 3 + 16 < data.size();
+  return "~200MON\n~20R\n{Play}{Tape}" +
+         (more ? "{Ctrl+B}~30DEFUSR=&H" + address + ":MOTOR:A=USR(0)\n" : "G" + address + "\n");
+}
+
 // ---- the plain cases ----
 
 struct Loading {
@@ -375,6 +396,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     const auto found = trs80_program(data);
     return found.program == Program::Code ? "~150\n~60SYSTEM\n~20" + found.name + "\n{Play}{Tape}/\n"
                                           : "~150\n~60CLOAD\n{Play}{Tape}RUN\n";
+  }
+  if (core == "multi8" && tape) {
+    return multi8_tape(data);
   }
   for (const auto& row : kLoading) {
     if (row.core == core && (row.models.empty() || one_of(model, row.models)) && one_of(ext, row.extensions)) {
