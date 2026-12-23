@@ -1,0 +1,398 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "host/typing/loading.h"
+
+#include "emu/core.h"
+#include "host/core_settings.h"
+#include "media/medium/medium.h"
+
+#include <algorithm>
+#include <array>
+#include <cctype>
+#include <charconv>
+#include <exception>
+#include <optional>
+#include <vector>
+
+namespace vitrine::host {
+
+namespace {
+
+using Bytes = std::span<const std::uint8_t>;
+
+std::string lower(std::string_view s) {
+  std::string out(s);
+  std::ranges::transform(out, out.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  return out;
+}
+
+bool one_of(std::string_view word, std::string_view words) { // words between spaces
+  const auto padded = " " + std::string(words) + " ";
+  return padded.find(" " + std::string(word) + " ") != std::string::npos;
+}
+
+// ---- what a tape holds ----
+
+enum class Program { Unknown, Basic, Text, Code };
+
+// A Color Computer's, Dragon's or MC-10's CAS: the tape's bits. The first block of a file is 55 3C 00 0F, a name of
+// eight letters and the file's type.
+Program coco_program(Bytes d) {
+  for (std::size_t i = 0; i + 13 < d.size() && i < 4096; ++i) {
+    if (d[i] == 0x3C && d[i + 1] == 0x00 && d[i + 2] == 0x0F) {
+      return d[i + 11] == 2 ? Program::Code : d[i + 11] == 0 ? Program::Basic : Program::Unknown;
+    }
+  }
+  return Program::Unknown;
+}
+
+// An MSX's CAS: a mark of eight bytes, then ten of the file's type.
+Program msx_program(Bytes d) {
+  constexpr std::array<std::uint8_t, 8> kMark{0x1F, 0xA6, 0xDE, 0xBA, 0xCC, 0x13, 0x7D, 0x74};
+  for (std::size_t i = 0; i + 18 <= d.size(); i += 8) {
+    if (std::equal(kMark.begin(), kMark.end(), d.begin() + static_cast<std::ptrdiff_t>(i))) {
+      switch (d[i + 8]) {
+      case 0xD0: return Program::Code;
+      case 0xD3: return Program::Basic;
+      case 0xEA: return Program::Text;
+      default: break;
+      }
+    }
+  }
+  return Program::Unknown;
+}
+
+// A TRS-80's or Colour Genie's CAS: after the leader and its sync byte, 55 and a name of six letters is a program for
+// SYSTEM; D3 (three of them on a TRS-80) is BASIC's.
+struct SystemTape {
+  Program program = Program::Unknown;
+  std::string name;
+};
+SystemTape trs80_program(Bytes d) {
+  for (std::size_t i = 0; i + 8 < d.size() && i < 4096; ++i) {
+    if (d[i] != 0xA5 && d[i] != 0x66) {
+      continue;
+    }
+    if (d[i + 1] == 0x55) {
+      std::string name(d.begin() + static_cast<std::ptrdiff_t>(i) + 2, d.begin() + static_cast<std::ptrdiff_t>(i) + 8);
+      name.erase(std::ranges::find_if(name, [](unsigned char c) { return c <= ' ' || c >= 0x7F; }), name.end());
+      return {Program::Code, name};
+    }
+    if (d[i + 1] == 0xD3) {
+      return {Program::Basic, {}};
+    }
+  }
+  return {};
+}
+
+// A Thomson's K7: 3C 5A, a block of type 0, its length, a name of 8+3 letters and the file's type.
+Program thomson_program(Bytes d) {
+  for (std::size_t i = 0; i + 16 < d.size() && i < 4096; ++i) {
+    if (d[i] == 0x3C && d[i + 1] == 0x5A && d[i + 2] == 0) {
+      return d[i + 15] == 2 ? Program::Code : Program::Basic;
+    }
+  }
+  return Program::Unknown;
+}
+
+// A Lynx's TAP: a name in quotes, then B for BASIC or M for machine code.
+std::string lynx_command(Bytes d) {
+  if (d.size() > 2 && d[0] == '"') {
+    const auto end = std::find(d.begin() + 1, d.begin() + static_cast<std::ptrdiff_t>(std::min<std::size_t>(d.size(), 64)), '"');
+    if (end != d.end() && end + 1 < d.end() && *end == '"') {
+      return (end[1] == 'M' ? "MLOAD\"" : "LOAD\"") + std::string(d.begin() + 1, end) + "\"";
+    }
+  }
+  return "LOAD\"\"";
+}
+
+// A ZX81's P: its memory from 4009h. NXTLIN (4029h) is the line it goes on with, or D_FILE (400Ch), after the last line,
+// for one that was saved by hand.
+bool zx81_starts_itself(Bytes d) {
+  const auto word = [&](std::size_t address) { return d[address - 0x4009] | d[address - 0x4008] << 8; };
+  return d.size() < 0x80 || word(0x4029) != word(0x400C);
+}
+
+// ---- what a disk holds ----
+
+struct DiskFile {
+  std::string name, extension, kind;
+};
+
+std::vector<DiskFile> disk_files(Bytes data, std::string_view name) {
+  std::vector<DiskFile> out;
+  try {
+    const auto medium = media::open_medium({data.begin(), data.end()}, std::string(name));
+    if (medium.volumes.empty() || !medium.volumes.front().files) {
+      return out;
+    }
+    for (const auto& file : medium.volumes.front().files->list()) {
+      const auto dot = file.name.rfind('.');
+      out.push_back({file.name.substr(0, dot), dot == std::string::npos ? "" : lower(file.name.substr(dot + 1)),
+                     lower(file.kind)});
+    }
+  } catch (const std::exception&) {
+    out.clear(); // no disk that can be read: nothing to go by
+  }
+  return out;
+}
+
+// The file its user would run: one named for it, else the first of BASIC's, else the first that is code.
+const DiskFile* main_file(const std::vector<DiskFile>& files, std::string_view basic, std::string_view code,
+                          std::string_view first_choices) {
+  for (const auto& f : files) {
+    if (one_of(lower(f.name), first_choices)) {
+      return &f;
+    }
+  }
+  for (const auto& extensions : {basic, code}) {
+    const auto it = std::ranges::find_if(files, [&](const auto& f) {
+      return one_of(f.extension.empty() ? "-" : f.extension, extensions);
+    });
+    if (it != files.end()) {
+      return &*it;
+    }
+  }
+  return nullptr;
+}
+
+std::string amstrad_disk(Bytes data, std::string_view name) {
+  const auto files = disk_files(data, name);
+  if (files.empty()) {
+    return "~150|CPM\n"; // a disk of its own format, or CP/M's
+  }
+  const auto* file = main_file(files, "bas", "bin -", "disc disk");
+  return file == nullptr ? std::string{} : "~150RUN\"" + file->name + "\n";
+}
+
+std::string dragon_disk(Bytes data, std::string_view name) {
+  const auto files = disk_files(data, name);
+  const auto* file = main_file(files, "bas", "bin", "autoexec");
+  if (file == nullptr) {
+    return "~150BOOT\n";
+  }
+  return file->extension == "bin" ? "~150LOADM\"" + file->name + "\":EXEC\n" : "~150RUN\"" + file->name + "\n";
+}
+
+// The words in brackets of a TOSEC name, which for a BBC disk say what to run: "(1984)(Micro Power)[a][STOCK]".
+bool named_by(std::string_view name, std::string_view file) {
+  const auto dot = file.rfind('.'); // "D.STOCK" is in the directory D
+  return lower(name).find("[" + lower(file) + "]") != std::string::npos ||
+         (dot != std::string_view::npos && named_by(name, file.substr(dot + 1)));
+}
+
+// Acorn's DFS. Break with Shift runs !BOOT, if the disk has one and its option says so.
+std::string acorn_disk(Bytes data, std::string_view name) {
+  const std::string boot = "~60{Shift+Break+}";
+  struct Entry {
+    std::string name;
+    unsigned run = 0;
+    bool basic = false;
+  };
+  std::vector<Entry> files;
+  try {
+    const auto medium = media::open_medium({data.begin(), data.end()}, std::string(name));
+    if (medium.volumes.empty() || !medium.volumes.front().files ||
+        !medium.volumes.front().files->name().starts_with("Acorn DFS")) {
+      return boot;
+    }
+    for (const auto& file : medium.volumes.front().files->list()) {
+      Entry entry{file.name};
+      if (const auto run = file.kind.find("run &"); run != std::string::npos) {
+        std::from_chars(file.kind.data() + run + 5, file.kind.data() + file.kind.size(), entry.run, 16);
+      }
+      // BASIC's by its address, or by its first line: 0D, its number, its length, and 0D again after it
+      const auto start = medium.volumes.front().files->read(file).bytes;
+      entry.basic = (entry.run & 0xFFFF) == 0x8023 || (entry.run & 0xFFFF) == 0x801F ||
+                    (start.size() > 4 && start[0] == 0x0D && start[3] > 3 && start[3] < start.size() && start[start[3]] == 0x0D);
+      files.push_back(std::move(entry));
+    }
+  } catch (const std::exception&) {
+    return boot;
+  }
+  if (std::ranges::any_of(files, [](const Entry& f) { return lower(f.name) == "!boot"; })) {
+    const bool option = data.size() > 0x106 && (data[0x106] >> 4 & 3) != 0;
+    return option ? boot : "~100*EXEC !BOOT\n";
+  }
+  auto it = std::ranges::find_if(files, [&](const Entry& f) { return named_by(name, f.name); });
+  if (it == files.end()) {
+    it = std::ranges::find_if(files, &Entry::basic);
+  }
+  if (it == files.end()) {
+    it = std::ranges::find_if(files, [](const Entry& f) { return f.run != 0; });
+  }
+  if (it == files.end()) {
+    return boot;
+  }
+  return it->basic ? "~100CHAIN\"" + it->name + "\"\n" : "~100*RUN " + it->name + "\n";
+}
+
+// A Commodore disk's first program: the first of its files, or by its name where a file that is no program comes first.
+// The Pentagon's menu ends with TR-DOS, whose RUN alone starts the file "boot". Capitals count in its names.
+std::string trdos_disk(Bytes data, std::string_view name) {
+  std::string script = "~350";
+  for (int line = 0; line < 4; ++line) {
+    script += "{Caps Shift+6}~10";
+  }
+  script += "\n~150R";
+  std::string first;
+  for (const auto& file : disk_files(data, name)) {
+    if (file.extension != "b") {
+      continue; // not a BASIC program
+    }
+    if (file.name == "boot") {
+      return script + "\n";
+    }
+    if (first.empty()) {
+      first = file.name;
+    }
+  }
+  if (first.empty()) {
+    return {};
+  }
+  script += '"';
+  for (const char c : first) {
+    script += c >= 'A' && c <= 'Z' ? std::string("{Caps Shift+") + c + "}" : std::string(1, c);
+  }
+  return script + "\"\n";
+}
+
+std::string pet_disk(Bytes data, std::string_view name) {
+  try {
+    const auto medium = media::open_medium({data.begin(), data.end()}, std::string(name));
+    if (!medium.volumes.empty() && medium.volumes.front().files) {
+      const auto files = medium.volumes.front().files->list();
+      const auto first = std::ranges::find(files, "PRG", &media::FileEntry::kind);
+      if (first == files.end()) {
+        return {};
+      }
+      if (first != files.begin() && first->name.find('{') == std::string::npos) {
+        return "~200LOAD\"" + first->name + "\",8\n~300RUN\n";
+      }
+    }
+  } catch (const std::exception&) {
+    return {};
+  }
+  return "~200LOAD\"*\",8\n~300RUN\n";
+}
+
+// ---- the plain cases ----
+
+struct Loading {
+  std::string_view core;
+  std::string_view models; // the models it is for, between spaces; empty: all
+  std::string_view extensions;
+  std::string_view script;
+};
+constexpr std::string_view kTapes = "c10 mtx run tap tzx pzx csw wav cas cdt uef tsx k7 k5 t77 p6 p6t t88 cmt mzf mzt m12 mtw";
+constexpr Loading kLoading[] = {
+    {"zxspectrum", "ZXSpectrum16 ZXSpectrum48", kTapes, "~110J\"\"\n"},
+    // the clones' ROMs keep Sinclair's keywords, and take up to four seconds to test their memory
+    {"zxspectrum", "MicrodigitalTK90X MicrodigitalTK95 InvesSpectrumPlus DidaktikGama", kTapes, "~250J\"\"\n"},
+    {"zxspectrum", "", kTapes, "~160\n"}, // the menu's first line: Tape Loader
+    {"zxspectrum", "ZXSpectrum128Plus3", "dsk ipf hfe scp fdi", "~160\n"},
+    {"samcoupe", "", "dsk mgt sad sdf td0 img", "~150{F9}"},
+    {"samcoupe", "", kTapes, "~150{F7}"},
+    {"amstradcpc", "CPC464 CPC464Plus", kTapes, "~150RUN\"\n~30 "},
+    {"amstradcpc", "", kTapes, "~150|TAPE\nRUN\"\n~30 "}, // away from its disk drive
+    {"bbcmicro", "", "adf adl adm fsd", "~60{Shift+Break+}"},
+    {"bbcmicro", "", kTapes, "~100*TAPE\nCHAIN\"\"\n"},
+    {"electron", "", "adf adl adm", "~60{Shift+Break+}"},
+    {"electron", "", kTapes, "~100CHAIN\"\"\n"},
+    {"mtx", "", kTapes, "~150LOAD \"\"\n"},
+    {"zx81", "", kTapes, "~200J\"\"\n"},
+    {"zx81", "", "p 81", "~200J\"\"\n"},
+    {"zx80", "", kTapes, "~150W\n"},
+    {"zx80", "", "o p", "~150W\n"},
+    {"atom", "", kTapes, "~100*RUN\"\"\n"},
+    {"enterprise", "", kTapes, "~500 ~150{F1}"},
+    {"enterprise", "", "dsk img", "~500 ~150{F1}"},
+    {"pet", "", kTapes, "~200{Left Shift+Run Stop}"},
+    {"pet", "", "prg", "~250RUN\n"}, // the core puts it in memory
+    {"vtech", "", kTapes, "~120CRUN\n"},
+    {"mz", "", kTapes, "~200L\n"},
+    {"mc10", "", kTapes, "~100CLOAD\n"},
+    {"thomson", "TO8 TO8D TO9 TO9+", "fd sap hfe", "~300B"}, // the menu's BASIC 512, which starts AUTO.BAT
+    {"thomson", "TO7 TO7/70", "fd sap hfe", "~200{1}"},
+    {"vg5000", "", kTapes, "~200CLOAD\n"},
+    {"galaksija", "", "gtp gal wav csw", "~100OLD\n"},
+    {"sc3000", "", kTapes, "~150LOAD\n"},
+    {"pc88", "", kTapes, "~200CLOAD\n"},
+    {"fm7", "", kTapes, "~200RUN\"\"\n"},
+    {"msx", "", "dsk", "~600\n"}, // to "Enter date", which a disk without AUTOEXEC asks
+    {"tvc", "", kTapes, "~500 ~100 LOAD\n"}, // the title waits for a key; a space before a command does no harm
+    {"primo", "", "ptp pri wav csw", "~150LOAD\n"},
+};
+
+} // namespace
+
+std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsValues& sync, std::string_view name,
+                           std::span<const std::uint8_t> data) {
+  const auto core = factory.info().id;
+  const auto dot = name.rfind('.');
+  const auto ext = dot == std::string_view::npos ? std::string{} : lower(name.substr(dot + 1));
+  const auto* field = model_field(factory);
+  const auto model = field != nullptr ? sync.get_string(field->key) : std::string{};
+  const bool tape = one_of(ext, kTapes);
+
+  if (core == "amstradcpc" && one_of(ext, "dsk edsk ipf hfe")) {
+    return amstrad_disk(data, name);
+  }
+  if (core == "zxspectrum" && model == "Pentagon128" && one_of(ext, "trd scl")) {
+    return trdos_disk(data, name);
+  }
+  if (core == "pet" && one_of(ext, "d64 d80 d82")) {
+    return pet_disk(data, name);
+  }
+  if ((core == "bbcmicro" || core == "electron") && one_of(ext, "ssd dsd img")) {
+    return acorn_disk(data, name);
+  }
+  if (core == "dragon" && one_of(ext, "dsk vdk jvc")) {
+    return dragon_disk(data, name);
+  }
+  if ((core == "dragon" || core == "mc10") && tape) {
+    return coco_program(data) == Program::Code ? "~150CLOADM:EXEC\n{Play}" : "~150CLOAD\n{Play}{Tape}RUN\n";
+  }
+  if (core == "thomson" && tape) {
+    const std::string menu = one_of(model, "TO8 TO8D TO9 TO9+") ? "~300C~150" : model.starts_with("TO7") ? "~200{1}~150" : "~200";
+    return menu + (thomson_program(data) == Program::Code ? "LOADM\"\",,R\n{Play}" : "RUN\"\n{Play}");
+  }
+  if (core == "lynx" && tape) {
+    const auto command = lynx_command(data);
+    return "~150" + command + "\n{Play}" + (command.starts_with("LOAD") ? "{Tape}RUN\n" : "");
+  }
+  if (core == "msx" && tape) {
+    const std::string boot = "{Shift*400}~50"; // held at power-on, it leaves the disk drives' ROM out and its memory free
+    switch (msx_program(data)) {
+    case Program::Basic: return boot + "CLOAD\n{Play}{Tape}RUN\n";
+    case Program::Text: return boot + "RUN\"CAS:\"\n{Play}";
+    default: return boot + "BLOAD\"CAS:\",R\n{Play}";
+    }
+  }
+  if ((core == "trs80" || core == "cgenie") && tape) {
+    const auto found = trs80_program(data);
+    // the LNW80 spells its name out, letter by letter, before BASIC is ready
+    const std::string start = model == "LNW80" ? "~150\n~200" : "~150\n~60";
+    return start + (found.program == Program::Code ? "SYSTEM\n~20" + found.name + "\n{Play}{Tape}/\n"
+                                                   : "CLOAD\n{Play}{Tape}RUN\n");
+  }
+  for (const auto& row : kLoading) {
+    if (row.core == core && (row.models.empty() || one_of(model, row.models)) && one_of(ext, row.extensions)) {
+      std::string script(row.script);
+      if (tape || one_of(ext, "p 81 o gtp gal ptp pri")) {
+        script += "{Play}";
+      }
+      if (one_of(core, "galaksija sc3000 pc88 tvc primo vg5000")) {
+        script += "{Tape}RUN\n";
+      }
+      if (core == "zx81" && !zx81_starts_itself(data)) {
+        script += "{Tape}R\n";
+      }
+      return script;
+    }
+  }
+  return {};
+}
+
+} // namespace vitrine::host

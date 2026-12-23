@@ -248,6 +248,9 @@ void App::play_game() {
       text += "  ·  fitted for it: " + fitted;
     }
     notify(text);
+    if (host_settings_.get_bool("type_loading")) {
+      type_script(host::game_loading(*session_, game.files));
+    }
   } catch (const emu::MediaNeedsConfig& need) {
     if (const auto slot = host::media_slot_for(game.files.front(), *session_->core().service<emu::MediaBay>())) {
       offer_preset_for_media(*slot, game.files, need);

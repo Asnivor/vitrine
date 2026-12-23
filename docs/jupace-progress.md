@@ -13,7 +13,7 @@ Pick this up from the last line. Each checkpoint: what was done, the command run
   `&1915`'s poll loop. Command: `powershell -File C:\temp\run4.ps1` (a scratch harness outside the repo). Result:
   the ROM decodes MAME's `.tap` periods (0 = 476 us, 1 = 975 us) correctly. Next: write the core.
 - 2026-12-14: wrote `keyboard.h/.cpp` (the 40-key matrix, legends, OSK rows, bindings), `jupace_tape.h/.cpp` (the
-  `.tap` waveform, MAME's notice), `jupace_snapshot.h/.cpp` (the `.ace` decoder) and `jupace.cpp` (the machine,
+  `.tap` waveform, MAME's notice), `devices/storage/snapshot/ace` (the `.ace` decoder) and `jupace.cpp` (the machine,
   video a scanline at a time through `CrtMonitor`, the beeper, the loader acceleration, the media, the services,
   the factory). Wired `src/cores/CMakeLists.txt` and `registry.cpp`. Command:
   `powershell -File C:\temp\build2.ps1 vitrine_cores` (scratch script: VS dev shell, clears the inherited

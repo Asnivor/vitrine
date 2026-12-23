@@ -309,7 +309,8 @@ The `[allcores]` debugger test, `[testcore]` and the `[floppy]` device suite (11
 5. **The .cas signal is one tape block** (the raw byte stream in MAME's encoding); the loader's acceleration moves
    the tape through its edge waits and fixed delays while the bits are still sampled from the signal.
 6. **The `/CMD` parser follows the loader's own rule** (any record but 01/02 is a comment), not MAME's stricter
-   table; most of TOSEC's 6,700 CMD files then load.
+   table. A block's length of 0 or 1 is 256 or 257 (2 is 258), as TRSDOS counts it, and a transfer address may have a length of
+   0, as 47 of the files do. Of the 5,383 different files here 4,207 read before that, and 5,331 since.
 7. **No bezel**: the TRS-80's monitor is part of the machine and the project has no TRS-80 bezel model; the picture
    is drawn white on black, the correct aspect.
 8. **The cassette input latch holds through the detector's pulse.** The Level II ROM's `CLOAD"name"` parses the name

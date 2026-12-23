@@ -107,7 +107,7 @@
     - The user noted that "AY player" may need a new name once other sound chips arrive.
   - **ProTracker 3 modules** (`.pt3`, from ProTracker 3.x and Vortex Tracker II; the user asked for
     loose modules):
-    - `cores/jukebox/pt3.*` is a native player: the module is read whole, and its patterns are decoded
+    - `devices/sound/music/tracker/pt3.*` is a native player: the module is read whole, and its patterns are decoded
       as it plays, a channel at a time, as the replay routine does.
     - The per-line logic, frequency tables and volume tables come from ZXTune (LGPL-3.0, credited).
     - The core feeds the player's registers to the same AY each frame (R13 only when a note sets the
@@ -120,7 +120,7 @@
       as audio.
   - **ProTracker 2 and Sound Tracker modules** (`.pt2`, compiled `.stc`; added 2026-10-17 at the
     user's request):
-    - `cores/jukebox/tracker.*` holds the common interface: a `TrackerModule` (title, author, the
+    - `devices/sound/music/tracker/tracker.*` holds the common interface: a `TrackerModule` (title, author, the
       tracker) makes a `TrackerPlayer`, which gives each frame's registers and saves its own state. PT3
       is a `TrackerModule` too, and the core and jukebox only see the interface.
     - PT3 is known by its header; PT2 and STC have none, so the extension says which format to read,
@@ -146,7 +146,7 @@
 **Done (2026-10-18): one Jukebox core for every sound chip** (§7a):
 - `aymusic` is now `jukebox` (`cores/jukebox/`). The old id still finds it (`find_core`), and a
   config's `cores/aymusic` settings move to `cores/jukebox` on load.
-- **VGM/VGZ logs** (`cores/jukebox/vgm.*`, from the VGM 1.71 specification): the AY (&A0) and the
+- **VGM/VGZ logs** (`devices/sound/music/vgm/vgm.*`, from the VGM 1.71 specification): the AY (&A0) and the
   SAA 1099 (&BD) play from their writes; other chips' writes are passed over, and a log with none of
   ours is refused. A log runs on its own clock (4,410,000 Hz: 100 per 44.1 kHz sample, so every write
   lands on its exact sample), 88,200 a 50 Hz frame. One track per log, its length from the header,
@@ -169,7 +169,7 @@ bit 2). The BBC Micro reports its chip through `SoundChipLog`, and `jukebox rip`
 for after that (the power-on beep isn't it). Since the SN76489 has no registers to read back,
 `VgmRecorder` follows its latches from the bytes, and a rip starts by setting every latch.
 
-**E-Tracker modules (2026-10-18)** (`cores/jukebox/etracker.*`, ported from ZXTune, LGPL-3.0):
+**E-Tracker modules (2026-10-18)** (`devices/sound/music/tracker/etracker.*`, ported from ZXTune, LGPL-3.0):
 - Known by "ETracker (C) BY ESI." at offset 10, whatever the file is called; the open dialog offers
   `.etc`, `.m`, `.sng` and `.cop` (no one extension is standard).
 - As ZXTune does, the patterns are read into lines when the module opens; each frame builds the SAA's
@@ -530,7 +530,7 @@ tables that point at them: roughly 64K in all. Each ripped tune is its machine's
 of it once runs of zeros are dropped. A game's or demo's tunes, caught at different moments, can need more than
 64K between them: the user's rip of The Deep (a demo) found four tunes, 80K of distinct memory, and couldn't be
 saved. Two things now make them fit:
-- **Shared pages** (`cores/jukebox/ay_file.cpp`, `share_pages`): when the file is written, every block is cut at
+- **Shared pages** (`devices/sound/music/ay/ay_file.cpp`, `share_pages`): when the file is written, every block is cut at
   256-byte pages. Each run of pages that the same songs hold alike becomes one block, written once.
 - **Only the pages a tune reads** (`jukebox/rip/ay_ripper.cpp`): the jukebox notes which 256-byte pages its Z80
   reads (the "Pages read" memory domain). `measure_length` plays the ripped tune through a whole loop, or for
@@ -700,7 +700,7 @@ written in fixed point or deterministic float, so exports repeat exactly. **Done
 ### 7b. SID tunes (C64; built 2026-10-19)
 
 `.sid` files (PSID and RSID, versions 1-4, as HVSC's `SID_file_format.txt` documents them;
-`cores/jukebox/sid_file.*`) play in the jukebox on **a C64 of its own**: the C64 core's `Machine`, so
+`devices/sound/music/sid/sid_file.*`) play in the jukebox on **a C64 of its own**: the C64 core's `Machine`, so
 the SID is exactly the machine's (libresidfp, the 6581 or the 8580 as the file says, PAL or NTSC).
 - **ROMs:** Commodore's KERNAL, BASIC and character ROM when the firmware manager finds them, else the
   shipped Open ROMs. The jukebox core declares them as optional firmware.

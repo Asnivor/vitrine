@@ -28,6 +28,13 @@ inline constexpr std::int64_t kDefaultCellTimeNs = 2000;
 [[nodiscard]] std::shared_ptr<const MfmTrack> best_revolution(std::span<const std::int64_t> flux,
                                                               std::span<const int> cuts, std::int64_t cell_time_ns);
 
+// The weak mask of a track known only by its cells, `count` of them packed LSB first.
+// MFM never leaves more than three cells without a flux transition. A drive still holds its level for one or two
+// more (a sync broken on purpose, a splice), but a longer run is a stretch it reads as noise: an unwritten patch or a deliberately weak sector (XZR's protection reads one
+// sector eight times and wants its bytes to differ). Its cells are marked weak, so each read draws
+// new bits. A track with no transitions at all is unformatted and stays as it is.
+[[nodiscard]] std::vector<std::uint8_t> weak_runs(const std::vector<std::uint8_t>& cells, int count);
+
 // A whole disk of per-track flux stream files (KryoFlux "trackNN.S.raw", HxC "trackNN.S.hxcstream")
 // packed into one image, so a set of files loads like any other disk: "VITFLUXSET", a version byte,
 // then per track the cylinder, the side, a 32-bit little-endian length and the file.

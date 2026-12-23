@@ -230,6 +230,24 @@ TEST_CASE("Weak sectors read differently each time", "[floppy]") {
   CHECK(r1[0].data != r2[0].data);
 }
 
+TEST_CASE("Weak cells read evenly unless the drive's noise is set to favour ones", "[floppy]") {
+  constexpr int kDraws = 16000;
+  const auto ones = [](WeakBitRng rng) {
+    int count = 0;
+    for (int i = 0; i < kDraws; ++i) {
+      count += rng.noise_bit() ? 1 : 0;
+    }
+    return count;
+  };
+  WeakBitRng even(42);
+  CHECK(ones(even) > 7600);
+  CHECK(ones(even) < 8400);
+  WeakBitRng noisy(42);
+  noisy.set_ones_of_16(15);
+  CHECK(ones(noisy) > 14700);
+  CHECK(ones(noisy) < 15300);
+}
+
 TEST_CASE("A DSK image becomes a readable flux disk", "[floppy]") {
   const auto disk = flux_from_cpc_dsk(make_dsk(3));
   CHECK(disk.cylinders() == 3);

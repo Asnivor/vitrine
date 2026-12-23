@@ -157,6 +157,102 @@ TEST_CASE("uPD765 READ A TRACK reports a mismatched ID without stopping", "[flop
   CHECK((r[1] & kSt1Nd) != 0);
 }
 
+TEST_CASE("uPD765 READ A TRACK stopped by TC ends normally and still reports a damaged sector", "[floppy][upd765]") {
+  Rig rig;
+  auto disk = std::make_shared<FluxDisk>();
+  std::vector<TrackSector> sectors(2);
+  for (int i = 0; i < 2; ++i) {
+    TrackSector& sector = sectors[static_cast<std::size_t>(i)];
+    sector.r = static_cast<std::uint8_t>(1 + i);
+    sector.n = 2;
+    sector.data = fill(512, static_cast<std::uint8_t>(0x20 + i));
+  }
+  sectors[0].data_crc_error = true;
+  disk->set_track(0, 0, mfm_format::build_standard_track(sectors));
+  rig.drive.disk = disk;
+  rig.send({kReadTrack, 0x00, 0, 0, 1, 2, 2, 0x2A, 0xFF});
+  (void)rig.read_exec(2 * 512);
+  rig.fdc.terminal_count();
+  const auto result = rig.result();
+  CHECK((result[0] & 0xC0) == 0);
+  CHECK((result[1] & kSt1En) == 0);
+  CHECK((result[1] & 0x20) != 0);  // DE
+}
+
+TEST_CASE("uPD765 READ DATA stopped by TC knows nothing of a damaged sector after it", "[floppy][upd765]") {
+  Rig rig;
+  auto disk = std::make_shared<FluxDisk>();
+  std::vector<TrackSector> sectors(2);
+  for (int i = 0; i < 2; ++i) {
+    TrackSector& sector = sectors[static_cast<std::size_t>(i)];
+    sector.r = static_cast<std::uint8_t>(1 + i);
+    sector.n = 2;
+    sector.data = fill(512, static_cast<std::uint8_t>(0x20 + i));
+  }
+  sectors[1].data_crc_error = true;
+  disk->set_track(0, 0, mfm_format::build_standard_track(sectors));
+  rig.drive.disk = disk;
+  rig.send({0x46, 0x00, 0, 0, 1, 2, 9, 0x2A, 0xFF});
+  (void)rig.read_exec(512);
+  rig.fdc.terminal_count();
+  const auto result = rig.result();
+  CHECK((result[0] & 0xC0) == 0);
+  CHECK(result[1] == 0);
+  CHECK(result[2] == 0);
+  CHECK(result[5] == 2);
+}
+
+TEST_CASE("uPD765 READ DATA finds a sector inside another's data field where the wiring says so", "[floppy][upd765]") {
+  // Sector 1 has 512 bytes, and sector 2, of 128, lies whole within them.
+  MfmTrackWriter writer;
+  const auto id = [&](std::uint8_t r, std::uint8_t n) {
+    writer.write_bytes(0x00, 12);
+    for (int i = 0; i < 3; ++i) {
+      writer.write_sync_a1();
+    }
+    const std::uint16_t crc = mfm_format::id_field_crc(0, 0, r, n);
+    for (const std::uint8_t byte : {std::uint8_t{0xFE}, std::uint8_t{0}, std::uint8_t{0}, r, n,
+                                    static_cast<std::uint8_t>(crc >> 8), static_cast<std::uint8_t>(crc)}) {
+      writer.write_byte(byte);
+    }
+    writer.write_bytes(0x4E, 22);
+    writer.write_bytes(0x00, 12);
+    for (int i = 0; i < 3; ++i) {
+      writer.write_sync_a1();
+    }
+    writer.write_byte(0xFB);
+  };
+  writer.write_bytes(0x4E, 80);
+  id(1, 2);
+  writer.write_bytes(0x11, 100);
+  id(2, 0);
+  const std::vector<std::uint8_t> inner = fill(128, 0x77);
+  writer.write_bytes(inner);
+  std::uint16_t crc = 0xE295;  // after the three marks and FBh
+  for (const std::uint8_t byte : inner) {
+    crc = static_cast<std::uint16_t>(crc ^ (byte << 8));
+    for (int bit = 0; bit < 8; ++bit) {
+      crc = static_cast<std::uint16_t>((crc & 0x8000) != 0 ? (crc << 1) ^ 0x1021 : crc << 1);
+    }
+  }
+  writer.write_byte(static_cast<std::uint8_t>(crc >> 8));
+  writer.write_byte(static_cast<std::uint8_t>(crc));
+  writer.write_bytes(0x4E, 5000);
+  auto disk = std::make_shared<FluxDisk>();
+  disk->set_track(0, 0, writer.build());
+
+  Rig rig;
+  rig.drive.disk = disk;
+  rig.fdc.nested_ids = true;
+  rig.send({0x46, 0x00, 0, 0, 2, 0, 2, 0x2A, 0x80});
+  CHECK(rig.read_exec(128) == inner);
+  CHECK((rig.result()[1] & 0x20) == 0);
+
+  rig.fdc.nested_ids = false;
+  rig.send({0x46, 0x00, 0, 0, 2, 0, 2, 0x2A, 0x80});
+  CHECK((rig.result()[1] & kSt1Nd) != 0);
+}
+
 TEST_CASE("uPD765 READ A TRACK on an unformatted track reports a missing address mark", "[floppy][upd765]") {
   Rig rig(false);
   rig.send({kReadTrack, 0x00, 0, 0, 0x41, 2, 1, 0x2A, 0xFF});
@@ -211,6 +307,28 @@ TEST_CASE("uPD765 a scan walks on to later sectors and reports where it hit", "[
   const auto r = rig.result();
   CHECK((r[2] & kSt2Sh) != 0);
   CHECK(r[5] == 0x43);
+}
+
+TEST_CASE("uPD765: with READY tied and no disk a read waits for one", "[floppy][upd765]") {
+  Rig rig;
+  rig.fdc.ready_tied = true;
+  rig.fdc.waits_for_disk = true;
+  const auto disk = rig.drive.disk;
+  rig.drive.disk = nullptr;
+  rig.send({0x46, 0x00, 0, 0, 0x41, 2, 0x41, 0x2A, 0xFF});
+  for (int i = 0; i < 4000; ++i) {
+    rig.fdc.clock(4000); // four seconds
+  }
+  CHECK((rig.fdc.read_status() & 0x90) == 0x10); // still at it
+  SECTION("a reset ends it") {
+    rig.fdc.reset();
+    CHECK((rig.fdc.read_status() & 0x90) == 0x80);
+  }
+  SECTION("or a disk, and then the sector is read") {
+    rig.drive.disk = disk;
+    CHECK(rig.read_exec(512) == fill(512, 0x10));
+    CHECK((rig.result()[2] & 0x7F) == 0);
+  }
 }
 
 TEST_CASE("uPD765: an IBM PC's reset gives one interrupt for its four ready changes", "[devices][floppy]") {

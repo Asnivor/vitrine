@@ -1455,6 +1455,48 @@ file can also be chosen by hand for any id.
 | `fmtowns.marty-1` | Marty ROM 1 (mrom.m36) | optional | no | `mrom.m36`, 2097152, `5721c5f9657c570638352fa9acac57fa8d0b94bd`, ideal |
 | `fmtowns.marty-2` | Marty ROM 2 (mrom.m37) | optional | no | `mrom.m37`, 2097152, `e273b5fa618373bdf7536495cd53c8aac1cce9a5`, ideal |
 
+## IBM PC (`ibmpc`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `ibmpc.characters` | display adapters' character generator (5788005) | **required** | no | `5788005.u33`, 8192, `c2a8b10808bf51a3c123ba3eb1e9dd608231916f`, ideal |
+| `ibmpc.5150-bios-1982` | PC BIOS of 27 October 1982 (1501476) | **required** | no | `1501476.u33`, 8192, `40fce6a94dda4328a8b608c7ae2f39d1dc688af4`, ideal |
+| `ibmpc.5150-basic11-f6` | PC BASIC C1.1, first ROM (5000019) | **required** | no | `5000019.u29`, 8192, `64769b7a8b60ffeefa04e4afbec778069a2840c9`, ideal |
+| `ibmpc.5150-basic11-f8` | PC BASIC C1.1, second ROM (5000021) | **required** | no | `5000021.u30`, 8192, `082ae803994048e225150f771794ca305f73d731`, ideal |
+| `ibmpc.5150-basic11-fa` | PC BASIC C1.1, third ROM (5000022) | **required** | no | `5000022.u31`, 8192, `c9e0529470edf04da093bb8c8ae2536c688c1a74`, ideal |
+| `ibmpc.5150-basic11-fc` | PC BASIC C1.1, fourth ROM (5000023) | **required** | no | `5000023.u32`, 8192, `5134dd64721cbf093d059ee5d3fd09c7f86604c7`, ideal |
+| `ibmpc.5150-bios-1981-10` | PC BIOS of 19 October 1981 (5700671) | optional | no | `5700671.u33`, 8192, `bdb06f846c4768f39eeff7e16b6dbff8cd2117d2`, ideal |
+| `ibmpc.5150-bios-1981-04` | PC BIOS of 24 April 1981 (5700051) | optional | no | `5700051.u33`, 8192, `f046058faa016ad13aed5a082a45b21dea43d346`, ideal |
+| `ibmpc.5150-basic10-f6` | PC BASIC C1.0, first ROM (5700019) | optional | no | `5700019.u29`, 8192, `7a5db95370194c73b7921f2d69267268c69d2511`, ideal |
+| `ibmpc.5150-basic10-f8` | PC BASIC C1.0, second ROM (5700027) | optional | no | `5700027.u30`, 8192, `ca2f126ba69c1613b7b5a4137d8d8cf1db36a8e6`, ideal |
+| `ibmpc.5150-basic10-fa` | PC BASIC C1.0, third ROM (5700035) | optional | no | `5700035.u31`, 8192, `89af8138185938c3da3386f97d3b0549a51de5ef`, ideal |
+| `ibmpc.5150-basic10-fc` | PC BASIC C1.0, fourth ROM (5700043) | optional | no | `5700043.u32`, 8192, `22fe58bc853ffd393d5e2f98defda7456924b04f`, ideal |
+| `ibmpc.5160-bios-1982` | XT BIOS of 8 November 1982, with part of BASIC (1501512) | optional | no | `1501512.u18`, 32768, `6bac726d8d033491d52507278aa388ec04cf8b7e`, ideal |
+| `ibmpc.5160-basic-1982` | XT BASIC of 1982 (5000027) | optional | no | `5000027.u19`, 32768, `2aa781a698a21c332398d9bc8503d4f580df0a05`, ideal |
+| `ibmpc.5160-bios-1986` | XT BIOS of 9 May 1986, with part of BASIC (62X0890) | optional | no | `62x0890.u18`, 32768, `daa61762d3afdd7262e34edf1a3d2df9a05bcebb`, ideal |
+| `ibmpc.5160-basic-1986` | XT BASIC of 1986 (68X4370) | optional | no | `68x4370.u19`, 32768, `045e27a70407d89b7956ecae4d275bd2f6b0f8e2`, ideal |
+| `ibmpc.fixed-disk-wd` | Western Digital WD1002A-WX1's Super BIOS | optional | no | `wdbios.rom`, 8192, `601d7ceab282394ebab50763c267e915a6a2166a`, ideal |
+| `ibmpc.pcjr-bios` | PCjr BIOS, with cassette BASIC and diagnostics | optional | no | `bios.rom`, 65536, `1f5f7013f18c08ff50d7942e76c4fbd782412414`, ideal |
+| `ibmpc.pcjr-characters` | PCjr character generator | optional | no | `cga.chr`, 4096, `ed08559ce2d7f97f68b9f540bddad5b6295294dd`, ideal |
+| `ibmpc.1000sx-bios` | Tandy 1000 SX BIOS (8040328) | optional | no | `8040328.u41`, 32768, `e79a9ed9e885736e30d9b135557f0e596ce5a70b`, ideal |
+| `ibmpc.1000hx-bios` | Tandy 1000 HX BIOS 02.00.00, with MS-DOS | optional | no | `v020000.u12`, 131072, `976af8c04c3f6fde14d7047f6521d302bdc2d017`, ideal |
+| `ibmpc.tandy-characters` | Tandy 1000 character generator (8079027) | optional | no | `8079027.u31`, 16384, `b63da2a656b6c0a8a32f2be8bdcb51aed983a450`, ideal |
+| `ibmpc.pc1512-bios-1987-even` | Amstrad PC1512 BIOS of 1987, even addresses (40044) | optional | no | `40044v2.ic132`, 8192, `b12fd73cfc35a240ed6da4dcc4b6c9910be611e0`, ideal |
+| `ibmpc.pc1512-bios-1987-odd` | Amstrad PC1512 BIOS of 1987, odd addresses (40043) | optional | no | `40043v2.ic129`, 8192, `c376fd1ad23025081ae16c7949e88eea7f56e1bb`, ideal |
+| `ibmpc.pc1512-bios-1986-even` | Amstrad PC1512 BIOS of 1986, even addresses (40044) | optional | no | `40044.ic132`, 8192, `7781d4717917262805d514b331ba113b1e05a247`, ideal |
+| `ibmpc.pc1512-bios-1986-odd` | Amstrad PC1512 BIOS of 1986, odd addresses (40043) | optional | no | `40043.ic129`, 8192, `74002f5cc542df442eec9e2e7a18db3598d8c482`, ideal |
+| `ibmpc.pc1512-characters` | Amstrad PC1512 character generator (40078) | optional | no | `40078.ic127`, 8192, `bc8dc4dcedeea5bc1c04986b1f105ad93cb2ebcd`, ideal |
+| `ibmpc.5170-bios-1985-even` | AT BIOS of 10 June 1985, even addresses (6480090) | optional | no | `6480090.u27`, 32768, `18022e93a0412c8477e58f8c61a87718a0b9ab0e`, ideal |
+| `ibmpc.5170-bios-1985-odd` | AT BIOS of 10 June 1985, odd addresses (6480091) | optional | no | `6480091.u47`, 32768, `bfa15d2180a1902cb6d38c6eed3740f5617afd16`, ideal |
+| `ibmpc.5170-bios-1984-even` | AT BIOS of 10 January 1984, even addresses (6181028) | optional | no | `6181028.u27`, 32768, `3e52cfa6a6a62b4e8576f4fe076c858c220e6c1a`, ideal |
+| `ibmpc.5170-bios-1984-odd` | AT BIOS of 10 January 1984, odd addresses (6181029) | optional | no | `6181029.u47`, 32768, `a7b885cfd38710c9bc509da1e3ba9b543a2760be`, ideal |
+| `ibmpc.at286-bios` | AMI 286 BIOS of 9 April 1990 (D286-6061) | optional | no | `ami_d286-6061-040990-k0.bin`, 65536, `9d95da3b40c5f13d096823f383aba099b3a77183`, ideal |
+| `ibmpc.at386-bios` | AMI 386 BIOS of 6 June 1992 | optional | no | `ami386.bin`, 65536, `8289ba36a3dfc3324333b1a834bc6b0402b546f0`, ideal |
+| `ibmpc.at486-bios` | AMI 486 BIOS of 7 July 1991 | optional | no | `at486.bin`, 65536, `51b41fa44d92151025fc9ad06e518e906935e689`, ideal |
+| `ibmpc.ega-bios` | Enhanced Graphics Adapter BIOS (6277356) | optional | no | `6277356.u44`, 16384, `dc0794499b3e499c5777b3aa39554bbf0f2cc19b`, ideal |
+| `ibmpc.vga-bios` | PS/2 Display Adapter BIOS, a VGA for the AT (90X8941) | optional | no | `ibm-vga.bin`, 32768, `dce6491424f1726203776dfae9a967a98a4ba7b5`, ideal |
+| `ibmpc.et4000-bios` | Tseng ET4000AX BIOS | optional | no | `et4000.bin`, 32768, `945d405b0fb4b8f26830d495881f8587d90e5ef9`, ideal |
+
 ## Jukebox (`jukebox`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

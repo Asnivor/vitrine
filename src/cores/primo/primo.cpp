@@ -19,7 +19,6 @@
 #include "cores/primo/colour_adapter.h"
 #include "cores/primo/joystick.h"
 #include "cores/primo/keyboard.h"
-#include "cores/primo/program_files.h"
 #include "cores/primo/tape_files.h"
 #include "cores/shared/bus_domain.h"
 #include "cores/shared/cassette.h"
@@ -30,6 +29,7 @@
 #include "cores/shared/z80_tape_skip.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
+#include "devices/storage/snapshot/primo/primo_program.h"
 
 #include <algorithm>
 #include <array>
@@ -234,7 +234,7 @@ public:
         program_slot_(
             {"program", "Program or snapshot (straight into memory)", {"pss", "pp"}, false},
             [](std::span<const std::uint8_t> image, const std::string&) {
-              static_cast<void>(primo::read_program(image));
+              static_cast<void>(devices::read_primo_program(image));
             },
             [this](std::span<const std::uint8_t> image, const std::string&, bool restored) {
               set_program(image, restored);
@@ -627,7 +627,7 @@ private:
       program_wait_ = 0;
       return;
     }
-    program_ = primo::read_program(image);
+    program_ = devices::read_primo_program(image);
     if (!restored) {
       program_wait_ =
           static_cast<int>(std::max<std::int64_t>(1, kProgramWaitFrames - (clock_ - started_at_) / kFrameClocks));
@@ -650,7 +650,7 @@ private:
     }
     cpu_.set_reg16(Cpu::PCl, Cpu::PCh, program_->start);
   }
-  void restore(const primo::SnapshotRegisters& registers) {
+  void restore(const devices::PrimoRegisters& registers) {
     cpu_.set_reg16(Cpu::C, Cpu::B, registers.main[0]);
     cpu_.set_reg16(Cpu::E, Cpu::D, registers.main[1]);
     cpu_.set_reg16(Cpu::L, Cpu::H, registers.main[2]);
@@ -707,7 +707,7 @@ private:
   bool sticks_fitted_ = false;
   bool show_colour_ = true;
 
-  std::optional<primo::Program> program_;
+  std::optional<devices::PrimoProgram> program_;
   int program_wait_ = 0; // frames until it goes into memory
 
   Z80TapeSkip tape_skip_{kPollLoops, kLoaderWindow};
