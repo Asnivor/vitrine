@@ -113,6 +113,8 @@ constexpr FolderWord kFolders[] = {
     {"aster ct-80", "trs80", "ct80"},
     {"aster ct80", "trs80", "ct80"},
     {"ct-80", "trs80", "ct80"},
+    {"max-80", "trs80", "max80"},
+    {"lobo max80", "trs80", "max80"},
     {"trs 80", "trs80"},
     {"alice", "mc10"},
     {"trs-80", "trs80"},

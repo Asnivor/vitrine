@@ -401,12 +401,16 @@ add_library(vitrine_cores_shared STATIC
   shared/cbm_drive.h
   shared/disk_station.cpp
   shared/disk_station.h
+  shared/flux_station.cpp
+  shared/flux_station.h
   shared/i8080_debug.h
   shared/i8080_tape_skip.h
   shared/machine_base.h
   shared/matrix_keyboard.cpp
   shared/matrix_keyboard.h
   shared/slot_bay.h
+  shared/text_crtc.cpp
+  shared/text_crtc.h
   shared/z80_debug.h
   shared/z80_tape_skip.h)
 target_link_libraries(vitrine_cores_shared PUBLIC vitrine::emu vitrine::devices)
@@ -557,13 +561,15 @@ add_library(vitrine_trs80 STATIC
   trs80/graphics_board.h
   trs80/keyboard.cpp
   trs80/keyboard.h
+  trs80/max80.cpp
+  trs80/max80.h
   trs80/tape.cpp
   trs80/tape.h
   trs80/trs80.cpp
   trs80/trs80.h
   trs80/video.cpp
   trs80/video.h)
-target_link_libraries(vitrine_trs80 PUBLIC vitrine::emu PRIVATE vitrine::devices)
+target_link_libraries(vitrine_trs80 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_trs80)
 
 add_library(vitrine_m5 STATIC

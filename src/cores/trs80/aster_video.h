@@ -3,9 +3,9 @@
 
 #pragma once
 
+#include "cores/shared/text_crtc.h"
 #include "emu/state_archive.h"
 
-#include <array>
 #include <cstdint>
 #include <span>
 
@@ -37,7 +37,7 @@ public:
   // The dots a frame has, whichever clock makes them. `wide` shows every other character at twice its width.
   [[nodiscard]] int width() const;
   void render(std::span<const std::uint8_t> ram, bool wide, std::uint32_t* out) const;
-  void end_frame() { ++frame_; }
+  void end_frame() { crtc_.end_frame(); }
 
   // How long the deglitcher holds the processor for an access to the video RAM, in the units `frame_length` counts a
   // frame in: until the line's display ends, or not at all outside it.
@@ -46,14 +46,10 @@ public:
   void sync_state(emu::StateArchive& ar);
 
 private:
-  [[nodiscard]] bool cursor_shown() const;
-
   std::span<const std::uint8_t> characters_;
-  std::array<std::uint8_t, 16> registers_{};
-  std::uint8_t selected_ = 0;
+  TextCrtc crtc_;
   bool eighty_ = false;
   bool deglitcher_ = false;
-  std::uint32_t frame_ = 0;
 };
 
 } // namespace vitrine::cores::trs80

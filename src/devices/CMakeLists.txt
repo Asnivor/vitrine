@@ -99,6 +99,8 @@ add_library(vitrine_devices STATIC
   printer/serial_printer/serial_printer.h
   rtc/msm6242/msm6242.cpp
   rtc/msm6242/msm6242.h
+  rtc/msm5832/msm5832.cpp
+  rtc/msm5832/msm5832.h
   rtc/mc146818/mc146818.cpp
   rtc/mc146818/mc146818.h
   rtc/ds17887/ds17887.cpp
@@ -575,6 +577,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/reverb/tests/freeverb_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/synth/tests/band_limited_synth_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/rtc/msm6242/tests/msm6242_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/rtc/msm5832/tests/msm5832_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/rtc/ds17887/tests/ds17887_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/ata/tests/ata_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/ide/tests/ide_channel_tests.cpp

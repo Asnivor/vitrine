@@ -1,7 +1,7 @@
 # Parts shared by the cores
 
 Building blocks a core puts together, so that a new machine is mostly its own hardware. They hold no machine
-knowledge. The Robotron Z 1013, Specialist, PK-01 Lviv, Primo and Orion-128 cores are made with them; older cores have
+knowledge. The Robotron Z 1013, Specialist, PK-01 Lviv, Primo, Orion-128 and TRS-80 Model II cores and the TRS-80 core's MAX-80 are made with them; older cores have
 their own copies of the same code.
 
 | File | What it is |
@@ -10,6 +10,8 @@ their own copies of the same code.
 | `cassette.h` | A cassette recorder: slot, deck, transport buttons, optional motor relay, status, recordings kept as CSW |
 | `cbm_drive.h` | A Commodore 1541 as device 8 on a serial bus, with its slot, status and firmware list |
 | `disk_station.h` | A WD1793 with two drives, their slots and status; disks written back in the machine's raw format |
+| `flux_station.h` | A WD177x or WD179x that follows the disk's cells, with two drives and their slots: FM and MFM, disks of any format or size |
+| `text_crtc.h` | A 6845's registers and what they say of a text picture drawn a frame at a time |
 | `z80_tape_skip.h` | Loader acceleration: whole passes of a loader's waiting loop taken out of the tape |
 | `matrix_keyboard.h` | A keyboard from one table: buttons, matrix, on-screen keyboard and default bindings |
 | `z80_debug.h` | Registers, disassembly, tracing and execution hooks over a machine's Z80 |

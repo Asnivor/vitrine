@@ -484,6 +484,7 @@ file can also be chosen by hand for any id.
 | `trs80.lnw_chargen` | LNW80 character generator (2K, U100) | optional | no | `lnw_chr.u100`, 2048, `be2a009a07e4378d070002a558705e9a0de59389`, ideal |
 | `trs80.aster` | Aster CT-80 ROM (14K: BASIC, then the boot ROM) | optional | no | `aster.rom`, 14336, `4d0a45d5a282b9f29aef8ecb3cdf6d1ca3c8cffd`, ideal |
 | `trs80.aster_chargen` | Aster CT-80 character generator (8K) | optional | no | `aster_chargen.bin`, 8192, `d3b36e232c529b95038d5ff3690a52045ba519e8`, ideal |
+| `trs80.max80` | Lobo MAX-80 boot ROM (512 bytes, E12) | optional | no | `max80.e12`, 512, `78663711c6100a67ef18382284565feda2bbbf77`, ideal |
 
 ## Colour Genie EG2000 (`cgenie`)
 

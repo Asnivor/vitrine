@@ -120,7 +120,7 @@ constexpr KeySize kKeySizes[] = {
     {"sc3000", 44.0f, 4.0f},     {"aquarius", 44.0f, 4.0f},    {"zx80", 44.0f, 4.0f},       {"svi", 44.0f, 4.0f},
     {"apple2", 44.0f, 4.0f}, {"apple2e", 44.0f, 4.0f}, {"apple2gs", 42.0f, 4.0f}, {"pravetz82", 46.0f, 4.0f}, {"pravetz8m", 46.0f, 4.0f},
     {"atom", 44.0f, 4.0f}, {"einstein", 44.0f, 4.0f},
-    {"m5", 44.0f, 4.0f},         {"trs80", 44.0f, 4.0f},       {"enterprise", 40.0f, 4.0f}, {"pcw", 40.0f, 4.0f},
+    {"m5", 44.0f, 4.0f},         {"trs80", 44.0f, 4.0f},       {"max80", 44.0f, 4.0f},       {"enterprise", 40.0f, 4.0f}, {"pcw", 40.0f, 4.0f},
     {"sorcerer", 44.0f, 4.0f},   {"jupace", 44.0f, 4.0f},      {"vtech", 44.0f, 4.0f},      {"lynx", 44.0f, 4.0f},
     {"cgenie", 44.0f, 4.0f},     {"mc10", 44.0f, 4.0f},        {"alice", 44.0f, 4.0f},      {"vg5000", 44.0f, 4.0f},
     {"p2000t", 44.0f, 4.0f},     {"galaksija", 44.0f, 4.0f},   {"super80", 44.0f, 4.0f},    {"radio86rk", 44.0f, 4.0f},

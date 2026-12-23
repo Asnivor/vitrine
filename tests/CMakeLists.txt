@@ -182,6 +182,8 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/trs80/tests/genie_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/trs80/tests/lnw80_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/trs80/tests/ct80_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/trs80/tests/max80_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/shared/tests/text_crtc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/cgenie/tests/cgenie_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/tests/trs80_format_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/tests/wd1771_tests.cpp

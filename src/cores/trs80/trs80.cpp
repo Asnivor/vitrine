@@ -28,6 +28,7 @@
 #include "cores/trs80/graphics_board.h"
 #include "cores/trs80/keyboard.h"
 #include "cores/trs80/lnw80_video.h"
+#include "cores/trs80/max80.h"
 #include "cores/trs80/tape.h"
 #include "cores/trs80/video.h"
 #include "devices/cpu/z80/z80.h"
@@ -157,7 +158,9 @@ const SettingsSchema& sync_schema_instance() {
                "case and a machine code monitor, the Genie II with a numeric keypad in place of the deck, and the "
                "HT-1080Z of Hungary's schools with an AY-3-8910 sound chip. The LNW80 is LNW Research's: 48K and the disk "
                "interface built in, a 4 MHz clock, and 480 x 192 graphics with eight colours. The Aster CT-80 is Dutch: "
-               "64K, 80-track drives, and a second memory map with an 80 x 25 screen for CP/M.",
+               "64K, 80-track drives, and a second memory map with an 80 x 25 screen for CP/M. The Lobo MAX-80 is American, with "
+               "128K, a 5 MHz Z80B, an 80 x 24 screen and drives of both sizes: it has no BASIC in ROM, and starts from an "
+               "LDOS or CP/M disk of its own.",
                "LevelII", {{"LevelI", "Model I (Level I BASIC, 4K)"},
                            {"LevelII", "Model I (Level II BASIC, 16K)"},
                            {"ModelIII", "Model III (48K)"},
@@ -169,7 +172,8 @@ const SettingsSchema& sync_schema_instance() {
                            {"HT1080Z", "HT-1080Z Series I"},
                            {"HT1080Z2", "HT-1080Z Series II"},
                            {"LNW80", "LNW Research LNW80"},
-                           {"CT80", "Aster CT-80"}});
+                           {"CT80", "Aster CT-80"},
+                           {"MAX80", "Lobo MAX-80"}});
     s.add_bool("expansion_interface", "Expansion Interface",
                "The Model I's Expansion Interface: 32K more RAM (48K in all), the 25 ms interrupt, the "
                "FD1771 disk controller and the printer port. Without it the Model I has 16K, no disks and "
@@ -216,6 +220,16 @@ const SettingsSchema& sync_schema_instance() {
                "disk that survives stops when it finds none.",
                true)
         .for_models({"CT80"});
+    s.add_enum("max80_boot", "MAX-80 starts from",
+               "The Lobo MAX-80's switches, which name the kind of drive its boot ROM reads. Automatic follows the disk in "
+               "the first drive.",
+               "auto", {{"auto", "Automatic"}, {"5", "A 5.25-inch drive"}, {"8", "An 8-inch drive"}})
+        .for_models({"MAX80"});
+    s.add_string("max80_clock", "MAX-80 clock start",
+                 "The date and time the MAX-80's battery clock begins with: YYYY-MM-DD HH:MM:SS. It is fixed so that a "
+                 "recording replays alike.",
+                 "1983-12-23 12:00:00")
+        .for_models({"MAX80"});
     return s;
   }();
   return schema;
@@ -2918,7 +2932,7 @@ public:
       constexpr std::string_view kMaker = "TRS-80 ";
       const auto name = preset.label.substr(kMaker.size());
       if (name.starts_with("EACA") || name.starts_with("HT-") || name.starts_with("LNW") ||
-          name.starts_with("Aster")) {
+          name.starts_with("Aster") || name.starts_with("Lobo")) {
         preset.label = name;
       }
     }
@@ -2951,7 +2965,7 @@ public:
                                 "Interface), Model III, Model 4 and Model 4P: BASIC, cassette and disks. With them "
                                 "EACA's compatibles: the Video Genie, sold as Dick Smith's System 80 and the PMC-80, "
                                 "the Genie I and II, and Hungary's HT-1080Z; LNW Research's LNW80; and the Dutch "
-                                "Aster CT-80, which runs CP/M too.",
+                                "Aster CT-80 and Lobo's MAX-80, which run CP/M too.",
                                 "Tandy", 1977};
     return kInfo;
   }
@@ -2966,6 +2980,8 @@ public:
         {"LNW80", "Zilog Z80A, 4 MHz", "", "", "48K", "cassette, 5.25-inch disk (WD1771 and WD1791)"},
         {"CT80", "Zilog Z80A, 3.55 MHz", "Motorola 6845 CRTC", "", "64K, 512K RAM disk",
          "cassette, 5.25-inch disk (WD1771 and WD1791)"},
+        {"MAX80", "Zilog Z80B, 5.07 MHz", "Motorola 6845 CRTC", "beeper", "128K",
+         "5.25-inch and 8-inch disk (Fujitsu MB8876)"},
         {"HT1080Z|HT1080Z2", "Zilog Z80, 1.75 MHz", "", "AY-3-8910", "16K or 48K", ""},
     };
     return kParts;
@@ -3094,10 +3110,17 @@ public:
          "Aster CT-80 character generator (8K)",
          false,
          {{"d3b36e232c529b95038d5ff3690a52045ba519e8", 8192, "aster_chargen.bin", S::Ideal}}},
+        {"trs80.max80",
+         "Lobo MAX-80 boot ROM (512 bytes, E12)",
+         false,
+         {{"78663711c6100a67ef18382284565feda2bbbf77", 512, "max80.e12", S::Ideal}}},
     };
     return kFirmware;
   }
   [[nodiscard]] std::unique_ptr<Core> create(const CoreCreateParams& params) const override {
+    if (params.sync_settings.get_string("model") == "MAX80") {
+      return trs80::make_max80(params);
+    }
     return std::make_unique<Trs80>(params);
   }
   [[nodiscard]] std::map<std::string, std::string> default_bindings() const override {

@@ -196,6 +196,34 @@ keyboards make. TAB and DEL are taken to be a second right arrow and the undersc
 Sources: [Fred Jan Kraan's CT-80 pages](https://electrickery.nl/comp/aster/) (the boards, ports, maps and ROMs), the boot
 ROM and CP/M's BIOS themselves, and HomeComputerMuseum's photographs for the keyboard.
 
+## The Lobo MAX-80
+
+Lobo Systems of California's machine of 1982 (`model` = `MAX80`): a keyboard case with a Z80B at 5.07 MHz and 128K. It has
+the TRS-80's keyboard matrix and runs LDOS, but none of the Model I's circuits, so it is a class of its own
+(`max80.cpp`). It has no BASIC and no cassette port: it starts from an LDOS or CP/M disk made for it.
+
+- **Memory**: four 32K chunks, one for each half of the address space, picked by the PIO's port A. The devices, the
+  keyboard, half the video RAM and a swapped 1K are in one 4K block, which the video latch (&x7DC) puts at any of sixteen
+  places. The swapped 1K is the 512-byte boot ROM, RAM, the other half of the video RAM or the character RAM.
+- **Picture**: a 6845 with a fixed character clock of 1.9 MHz and characters drawn in RAM: 128 of 8 lines and 64 of 16.
+  LDOS sets 64 or 80 columns, CP/M 80 x 24. A latch bit doubles the width. 768 x 240 dots are shown, once a frame.
+- **Disks**: an MB8876 (a WD1791 with an inverted bus) for two drives of either size. The disk says which: 8-inch at
+  500 kbit/s and 360 rpm, else 5.25-inch, whose motors run for three seconds after the last use. The boot ROM asks the
+  machine's switches what to start from; `max80_boot` sets them, or follows the disk in the first drive. IMD, TD0, HFE, DMK
+  and JV3 images are read, and written disks are saved as IMD.
+- **Clock**: an MSM5832 on the PIO, which starts at `max80_clock` and runs on the machine's time.
+- **The rest**: an interrupt 61 times a second, a beeper (a write sounds 2 kHz for a fifteenth of a second), a printer
+  port, and a Z80 SIO with two baud rates and nothing plugged in.
+- **Keyboard**: the TRS-80's matrix, active high, with row 7 for SHIFT, F1-F4, ESC and CTRL. The keypad's digits are the
+  main keys' contacts.
+
+Not modelled: the hard disk interface (UVC and SASI), wait states of the slow RAM at &x700, the jumper that makes HALT an
+NMI, and drives 2 and 3.
+
+Sources: Lobo's Technical Reference Manual, Operation Manual and schematics, and the source of its boot ROM 1.3 and CP/M 3
+(all on [Tim Mann's](https://www.tim-mann.org/max80.html) and Lobo collectors' pages); MAME's `max80.cpp` (BSD-3-Clause,
+Robbbert) for the matrix. The key rows are from photographs.
+
 ## References and licences
 
 - Radio Shack, *TRS-80 Model 4/4P Technical Reference Manual* (Tandy, 1983-85) for everything in the section above.
@@ -296,6 +324,8 @@ new controller variant:
 
 The `[allcores]` debugger test, `[testcore]` and the `[floppy]` device suite (114 cases) pass. The full ctest run (1,202 cases) was attempted but is too slow on this shared machine to finish here; the suites touching this work were run in one process instead (see the progress log).
 
+- the Lobo MAX-80 (`max80_tests.cpp`, tag `[max80]`): CP/M 3 from an 8-inch disk, LDOS from a 5.25-inch one, the start
+  with no disk, the keys and a replay;
 - the Aster CT-80 (`ct80_tests.cpp`, tag `[ct80]`): BASIC, a Model I tape, both pictures, the deglitcher, HALT, CP/M and
   its `DIR`, savestates.
 
