@@ -2852,6 +2852,25 @@ body .dropdown-sheet {
 .osk.lviv .osk-key.modifier .osk-label, .osk.lviv .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
 .osk.lviv .osk-key.down .osk-label { color: #ffffff; }
 
+/* The Transam Triton's: grey keys on a black panel, under four buttons */
+.osk.triton { background-color: #1c1c1e; border-color: #3a3a3e; }
+.osk.triton .osk-row { height: 46dp; }
+.osk.triton .osk-key {
+  height: 42dp; border-radius: 3dp; color: #1a1a1a;
+  background-color: #d9d7cf; border: 1dp #efede6; border-bottom-color: #8f8d86; border-right-color: #8f8d86;
+}
+.osk.triton .osk-key:hover { background-color: #efede6; }
+.osk.triton .osk-key.modifier { background-color: #8c8f93; color: #101010; }
+.osk.triton .osk-key.accent { background-color: #c8452c; color: #ffffff; }
+.osk.triton .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.triton .lg-main1 { left: 5dp; bottom: 3dp; font-size: 14dp; font-weight: 700; }
+.osk.triton .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
+.osk.triton .lg-top1 { left: 5dp; top: 3dp; font-size: 10dp; }
+.osk.triton .osk-label { color: #1a1a1a; font-size: 13dp; line-height: 15dp; }
+.osk.triton .osk-key.modifier .osk-label, .osk.triton .osk-key.shift .osk-label { color: #101010; font-size: 9dp; line-height: 11dp; }
+.osk.triton .osk-key.accent .osk-label { color: #ffffff; }
+.osk.triton .osk-key.down .osk-label { color: #ffffff; }
+
 /* The Aamber Pegasus (cores/pegasus/keyboard.cpp): a terminal keyboard of dark keys. */
 .osk.pegasus { background-color: #d8d2c0f2; border-color: #8f8a78; }
 .osk.pegasus .osk-row { height: 46dp; }

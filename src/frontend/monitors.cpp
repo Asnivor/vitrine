@@ -270,6 +270,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "applix") {
     return find_bezel("c1084s"); // an RGB monitor of the time, on its RGBI connector
   }
+  if (core == "triton") {
+    return find_bezel("bwtv"); // the kit has a modulator, for a black-and-white TV
+  }
   if (core == "pegasus") {
     return find_bezel("bwtv"); // a black-and-white picture for a television or a monitor
   }

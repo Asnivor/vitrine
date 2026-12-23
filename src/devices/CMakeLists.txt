@@ -80,6 +80,10 @@ add_library(vitrine_devices STATIC
   io/mc6846/mc6846.h
   io/mc6821/mc6821.cpp
   io/mc6821/mc6821.h
+  io/kr2376/kr2376.cpp
+  io/kr2376/kr2376.h
+  video/sff96364/sff96364.cpp
+  video/sff96364/sff96364.h
   io/tms5501/tms5501.h
   io/i8253/i8253.cpp
   io/i8253/i8253.h
