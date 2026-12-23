@@ -15,6 +15,7 @@ constexpr int kDimHeader = 32;
 constexpr int kDimMagic = 0x4242;
 constexpr int kMsaMagic = 0x0e0f;
 constexpr int kRun = 0xe5;
+constexpr int kHighDensity = 18; // sectors a track on a 1.44 MB disc, for the Mega STE
 
 int take_word(std::span<const std::uint8_t>& data) {
   if (data.size() < 2) {
@@ -26,22 +27,33 @@ int take_word(std::span<const std::uint8_t>& data) {
 }
 
 DiskGeometry geometry(int cylinders, int heads, int sectors) {
-  if (cylinders < 1 || cylinders > 86 || heads < 1 || heads > 2 || sectors < 8 || sectors > 11) {
+  if (cylinders < 1 || cylinders > 86 || heads < 1 || heads > 2 || sectors < 8 ||
+      (sectors > 11 && sectors != kHighDensity)) {
     throw DiskFormatError("Unsupported Atari ST disc geometry.");
   }
-  return {cylinders, heads, sectors, kSectorBytes, 1, sectors <= 9 ? 78 : sectors == 10 ? 24 : 1};
+  return {cylinders, heads, sectors, kSectorBytes, 1, sectors <= 9 ? 78 : sectors == 10 ? 24 : sectors == 11 ? 1 : 108};
 }
 
-DiskGeometry raw_geometry(std::size_t bytes) {
+DiskGeometry raw_geometry(std::span<const std::uint8_t> data) {
+  const auto bytes = data.size();
   // Boot loaders often replace or leave a stale FAT parameter block.
   // Xenon 2's TOSEC image reports one head despite its 160 track sides.
   for (int heads : {2, 1}) {
-    for (int sectors : {9, 10, 11, 8}) {
+    for (int sectors : {9, 10, 11, 8, kHighDensity}) {
       const int stride = heads * sectors * kSectorBytes;
       const auto cylinders = bytes / stride;
       if (bytes % stride == 0 && cylinders >= 80 && cylinders <= 86) {
         return geometry(static_cast<int>(cylinders), heads, sectors);
       }
+    }
+  }
+  // fewer cylinders than a whole disc has: by the parameter block, when it fits (the NICCC demo has 77)
+  if (data.size() > 28) {
+    const int sectors = data[24];
+    const int heads = data[26];
+    if (sectors != 0 && heads != 0 && bytes % (static_cast<std::size_t>(sectors) * heads * kSectorBytes) == 0) {
+      return geometry(static_cast<int>(bytes / (static_cast<std::size_t>(sectors) * heads * kSectorBytes)), heads,
+                      sectors);
     }
   }
   throw DiskFormatError("The image size does not match an Atari ST disc.");
@@ -157,7 +169,7 @@ StImage load_st(std::span<const std::uint8_t> data) {
   if (dim) {
     data = data.subspan(kDimHeader);
   }
-  const auto layout = raw_geometry(data.size());
+  const auto layout = raw_geometry(data);
   return {flux_from_raw_sectors(data, layout), layout, dim ? "" : "st"};
 }
 

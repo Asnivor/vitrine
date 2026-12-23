@@ -9,6 +9,7 @@
 
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 namespace vitrine::devices {
@@ -106,6 +107,10 @@ public:
   // The controller's data bus is inverted between the host and the chip (the MZ-1E05): every
   // register read and write is complemented as it crosses the interface.
   void set_inverted_bus(bool on) { inverted_bus_ = on; }
+  // Clocked at 16 MHz instead of 8 (Atari's own version, in the Mega STE): MFM at 500 kbit/s, for high-density disks, and
+  // every delay halved. Once this has been called the chip only reads tracks of the density it is set to; without it,
+  // the density of the disk isn't looked at.
+  void set_high_density(bool on);
   void select(int drive, int side, bool double_density = true);
   [[nodiscard]] int selected_drive() const { return drive_; }
   [[nodiscard]] int selected_side() const { return side_; }
@@ -170,11 +175,13 @@ private:
   [[nodiscard]] FluxDisk::Track track() const;
   [[nodiscard]] bool spinning() const;
   [[nodiscard]] int cell_count() const;
+  // the track is recorded at the speed set_high_density didn't choose
+  [[nodiscard]] bool other_density(const MfmTrack& track) const;
   [[nodiscard]] int current_cell() const;
   [[nodiscard]] std::int64_t cycles_to_cell(int cell) const;
   [[nodiscard]] std::int64_t read_data_delay(int size) const;
   [[nodiscard]] std::int64_t cycles_to_index() const;
-  [[nodiscard]] std::int64_t byte_cycles() const { return cpu_hz_ * (dden_ ? 32 : 64) / 1'000'000; }
+  [[nodiscard]] std::int64_t byte_cycles() const { return cpu_hz_ * (dden_ ? 32 : 64) / (fast() ? 2'000'000 : 1'000'000); }
   // cells a byte takes: 16 in MFM, 32 in FM
   [[nodiscard]] int cpb() const { return dden_ ? 16 : 32; }
   // a field's bytes off the track from `cell`, as the density reads them
@@ -184,7 +191,8 @@ private:
   // where the data starts in a write's buffer: after 12 zeroes, three syncs and the mark (MFM), or six
   // zeroes and the mark (FM)
   [[nodiscard]] int data_offset() const { return dden_ ? 16 : 7; }
-  [[nodiscard]] std::int64_t ms(int milliseconds) const { return cpu_hz_ * milliseconds / 1000; }
+  [[nodiscard]] std::int64_t ms(int milliseconds) const { return cpu_hz_ * milliseconds / (fast() ? 2000 : 1000); }
+  [[nodiscard]] bool fast() const { return high_density_.value_or(false); }
 
   void scan_marks();
   [[nodiscard]] int next_id_after(int cell) const;
@@ -254,6 +262,7 @@ private:
   int drive_ = 0;
   int side_ = 0;
   bool dden_ = true;
+  std::optional<bool> high_density_; // set_high_density; nothing: any density is read
 
   // timing
   Phase phase_ = Phase::Idle;

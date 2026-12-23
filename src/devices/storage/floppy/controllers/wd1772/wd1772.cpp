@@ -37,6 +37,9 @@ std::uint16_t crc_of(std::uint8_t mark, const std::uint8_t* bytes, std::size_t c
 bool is_id_mark(const std::uint8_t mark) { return mark >= 0xFC; }
 bool is_data_mark(const std::uint8_t mark) { return mark >= 0xF8 && mark <= 0xFB; }
 
+// Above this many cells a turn holds a high-density track: 100,000 are double density's, 200,000 high density's.
+constexpr int kHighDensityCells = 150'000;
+
 } // namespace
 
 void Wd1772::configure_timing(std::int64_t cpu_clock_hz) {
@@ -45,6 +48,17 @@ void Wd1772::configure_timing(std::int64_t cpu_clock_hz) {
     if (d != nullptr) {
       d->configure_timing(cpu_hz_);
     }
+  }
+}
+
+bool Wd1772::other_density(const MfmTrack& track) const {
+  return high_density_ && *high_density_ != (track.cell_count() > kHighDensityCells);
+}
+
+void Wd1772::set_high_density(bool on) {
+  if (high_density_ != on) {
+    high_density_ = on;
+    marks_valid_ = false;
   }
 }
 
@@ -96,7 +110,10 @@ bool Wd1772::spinning() const {
 
 int Wd1772::cell_count() const {
   const auto t = track();
-  return t ? t->cell_count() : 100'000;  // an unformatted track: as long as a DD one
+  if (t && !((phase_ == Phase::WriteTrack || phase_ == Phase::WriteTrackIndex) && other_density(*t))) {
+    return t->cell_count();
+  }
+  return fast() ? 200'000 : 100'000;  // an unformatted track, or one to be formatted anew
 }
 
 int Wd1772::current_cell() const {
@@ -155,6 +172,9 @@ void Wd1772::scan_marks() {
   const auto t = track();
   if (!t) {
     return;  // nothing recorded: no marks
+  }
+  if (other_density(*t)) {
+    return;  // recorded at the other speed: nothing that this one can read
   }
   // a copy of the weak-bit source: finding the marks must leave the machine's state as it was
   WeakBitRng scan_rng = weak_rng;
@@ -1183,6 +1203,9 @@ void Wd1772::sync_state(emu::StateArchive& ar) {
     auto weak = weak_rng.state();
     ar.sync("weak_rng", weak);
     weak_rng.set_state(weak);
+    if (high_density_) {
+      ar.sync("high_density", *high_density_);
+    }
     if (ar.is_reading()) {
       // the marks are found again on the track as it is (the same disk, the same writes)
       marks_valid_ = false;

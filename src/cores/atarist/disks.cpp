@@ -25,11 +25,13 @@ constexpr int kFloppyDma = 0x80; // the DMA chip serves the WD1772, not the hard
 Disks::Disks(int frequency) {
   controller_.drives = {&units_[0], &units_[1]};
   controller_.configure_timing(frequency);
+  controller_.set_high_density(false);
 }
 
 void Disks::reset() {
   controller_.reset();
   controller_.select(-1, 0);
+  controller_.set_high_density(false);
   acsi_.reset();
   remaining_ = 0;
   writing_ = false;
@@ -40,6 +42,11 @@ void Disks::reset() {
 void Disks::select_lines(std::uint8_t value) {
   // Atari ST schematic, YM2149 PA1/PA2 are active-low selects. PA0 is SIDE0.
   controller_.select((value & 2) == 0 ? 0 : (value & 4) == 0 ? 1 : -1, (~value) & 1);
+}
+
+bool Disks::waits(unsigned offset, bool write) const {
+  // the data register, but for reading the sector count, and writes to the mode (Hatari fdc.c)
+  return offset < 2 ? write || (mode_ & kSectorCount) == 0 : offset < 4 && write;
 }
 
 std::uint8_t Disks::access(unsigned offset, bool write, std::uint8_t value) {
@@ -94,11 +101,12 @@ std::uint8_t Disks::access(unsigned offset, bool write, std::uint8_t value) {
   return 0;
 }
 
-void Disks::advance(int cycles, std::span<std::uint8_t> ram) {
+bool Disks::advance(int cycles, std::span<std::uint8_t> ram) {
   controller_.clock(cycles);
+  const auto before = address_;
   acsi_.advance(cycles, (mode_ & (kNoDma | kFloppyDma)) == 0, writing_, address_, remaining_, ram);
   if (!controller_.drq() || remaining_ == 0) {
-    return;
+    return address_ != before;
   }
   if (writing_) {
     controller_.write(3, address_ < ram.size() ? ram[address_] : 0xff);
@@ -110,6 +118,7 @@ void Disks::advance(int cycles, std::span<std::uint8_t> ram) {
   }
   address_ = (address_ + 1) & 0xffffff;
   --remaining_;
+  return true;
 }
 
 std::span<const emu::MediaSlot> Disks::slots() const {

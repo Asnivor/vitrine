@@ -8,6 +8,7 @@
 #include "cores/atarist/disks.h"
 #include "cores/atarist/dma_sound.h"
 #include "cores/atarist/ikbd.h"
+#include "cores/atarist/mega_ste.h"
 #include "cores/atarist/ports.h"
 #include "devices/io/mc6850/mc6850.h"
 #include "devices/io/mc68901/mc68901.h"
@@ -46,13 +47,17 @@ constexpr std::uint32_t kPalette = 0xff8240;       // sixteen colour registers (
 constexpr std::uint32_t kResolution = 0xff8260;    // Shifter resolution: 0 low, 1 medium, 2 high
 constexpr std::uint32_t kPixelOffset = 0xff8265;   // STE: horizontal fine scroll, 0-15 pixels
 constexpr std::uint32_t kDma = 0xff8604;           // DMA chip: the FDC/ACSI data and mode, the DMA address and count
+constexpr std::uint32_t kDensity = 0xff860e;       // Mega STE: the floppy controller's clock (bit 0) and density (bit 1)
 constexpr std::uint32_t kPsg = 0xff8800;           // YM2149: register select (even) and write data (+2)
 constexpr std::uint32_t kDmaSound = 0xff8900;      // STE: DMA sound and the Microwire interface
+constexpr std::uint32_t kMegaSte = 0xff8c80;       // Mega STE: the Z8530, the interrupt masks, the cache and the clock
+constexpr std::uint32_t kMegaSteEnd = 0xff8e24;
 constexpr std::uint32_t kSteSwitches = 0xff9000;   // STE: the board's DIP switches
 constexpr std::uint32_t kJoy = 0xff9200;           // STE: enhanced joystick ports, fire buttons and directions
 constexpr std::uint32_t kPaddles = 0xff9210;       // STE: analogue paddle positions
 constexpr std::uint32_t kLightPen = 0xff9220;      // STE: light pen position
 constexpr std::uint32_t kBlitter = 0xff8a00;       // Mega ST and STE blitter, 64 bytes of registers
+constexpr int kChipWait = 4;                       // cycles that the MFP, the DMA chip and the YM2149 hold the CPU
 constexpr std::uint32_t kMfp = 0xfffa00;           // MC68901 MFP on the odd addresses
 constexpr std::uint32_t kAcia = 0xfffc00;          // MC6850 ACIAs: the keyboard at +0, MIDI at +4
 constexpr std::uint32_t kRtc = 0xfffc20;           // Mega ST: RP5C15 clock on the odd addresses
@@ -110,6 +115,17 @@ constexpr Dump kDumps[] = {
     {"100", "fr", "ecb00a2e351a6205089a281b4ce6e08959953704", "tos100fr.bin"},
     {"104", "nl", "6de7c96b2d2e5c68778f4bce3eaf85a4e121f166", "tos104nl.bin"},
     {"100", "uk", "9a6e4c88533a9eaa4d55cdc040e47443e0226eb2", "tos100uk.bin"},
+    // the Mega STE's
+    {"206", "us", "ee58768bdfc602c9b14942ce5481e97dd24e7c83", "tos206.bin"},
+    {"206", "de", "d1da866560734289c4305f1028c36291d331d417", "tos206de.bin"},
+    {"206", "fr", "387da431e6e3dd2e0c4643207e67d06cf33618c3", "tos206fr.bin"},
+    {"206", "se", "ebdf5a4cf08471cd315a91683fcb24e0f029d451", "tos206se.bin"},
+    {"206", "uk", "2400ea95f547d6ea754a99d05d8530c03f8b28e3", "tos206uk.bin"},
+    {"205", "de", "084e083422f8fd9ac7a2490f19b81809c52b91b4", "tos205de.bin"},
+    {"205", "es", "317715ad8de718b5acc7e27ecf1eb833c2017c91", "tos205es.bin"},
+    {"205", "fr", "83963b0feb0d119b2ca6f51e483e8c20e6ab79e1", "tos205fr.bin"},
+    {"205", "it", "8e0581b442384af69345738849cf440d72f6e6ab", "tos205it.bin"},
+    {"205", "se", "c065b1a9a2e42e5e373333e99be829028902acaa", "tos205se.bin"},
     // EmuTOS 1.4, free and with Vitrine: 192K for the ST, 256K for the STE
     {"emutos", "us", "c03ae6379c88b31303dd6ebe63087054f716cba0", "etos192us.img"},
     {"emutos", "us", "2e0a0160d14e5340913b330aa7fe817adcf62365", "etos256us.img"},
@@ -131,7 +147,7 @@ constexpr Dump kDumps[] = {
     {"emutos", "it", "7f73d4f984735175ecdbe0c67cb20c3c88bb615c", "etos256it.img"},
 };
 
-// The STE's ROMs are 256K at E00000.
+// The STE's and the Mega STE's ROMs are 256K at E00000.
 std::uint32_t rom_size(const Dump& dump) {
   const bool large =
       dump.version == "emutos" ? std::string_view(dump.file).starts_with("etos256") : dump.version >= "106";
@@ -142,7 +158,8 @@ class Machine;
 class Processor final : public Moira {
 public:
   explicit Processor(Machine& machine) : machine_(machine) {}
-  using Moira::sync;
+  // Time passing on the board, in its own cycles; Moira's sync() counts the processor's.
+  void elapse(int cycles);
   void execute_instruction() {
     try {
       execute();
@@ -167,14 +184,14 @@ struct CpuArchive {
   }
 };
 
-// The Atari ST motherboard: the 520 and 1040 STFM, the Mega ST and the 520 and 1040 STE. The 68000 is Moira (built
+// The Atari ST motherboard: the 520 and 1040 STFM, the Mega ST, the 520 and 1040 STE and the Mega STE. The 68000 is Moira (built
 // privately with precise timing and bus and address errors); the GLUE's beam counters, the MMU's DRAM mapping and the
 // Shifter's video are modelled here, with the MC68901 MFP, the YM2149, the two MC6850 ACIAs, the DMA chip and WD1772
 // (disks.h, with the hard disk port in acsi.h), the keyboard's HD6301 (ikbd.h), the blitter (blitter.h) and the STE's
-// DMA sound (dma_sound.h) beside them. Written from Hatari 2.6.1 (video.c, stMemory.c, mfp.c: timing facts, cited where
+// DMA sound (dma_sound.h) beside them; mega_ste.h has what the Mega STE adds. Written from Hatari 2.6.1 (video.c, stMemory.c, mfp.c: timing facts, cited where
 // used), MAME's atarist.cpp (the wiring) and Atari's hardware documents.
 //
-// Time is the CPU clock (8.0107 MHz PAL). Moira calls advance() at each bus boundary; the GLUE counters, the video
+// Time is the board's clock (8.0107 MHz PAL), and the CPU's too but on a Mega STE at 16 MHz, whose cycles are halves. Moira calls advance() at each bus boundary; the GLUE counters, the video
 // fetch and the fractional MFP clock move with it, so a raster effect lands on the cycle the program wrote it. The
 // class lives in this file rather than atarist.h because Moira is built in a private namespace for this core alone.
 class Machine final : public emu::Core,
@@ -188,9 +205,10 @@ public:
       : frequency_(params.sync_settings.get_string("standard") == "pal" ? kPalClock : kNtscClock),
         mono_(params.sync_settings.get_string("monitor") == "mono"),
         mega_(params.sync_settings.get_string("model") == "megast"),
-        ste_(params.sync_settings.get_string("model").ends_with("ste")), ram_(fitted_ram(params.sync_settings)),
+        ste_(params.sync_settings.get_string("model").ends_with("ste")),
+        mega_ste_(params.sync_settings.get_string("model") == "megaste"), ram_(fitted_ram(params.sync_settings)),
         keyboard_(controller_, params), parallel_(controller_, params.sync_settings.get_string("parallel")) {
-    const auto version = params.sync_settings.get_string(ste_ ? "ste_rom" : "rom");
+    const auto version = params.sync_settings.get_string(mega_ste_ ? "megaste_rom" : ste_ ? "ste_rom" : "rom");
     const auto language = params.sync_settings.get_string("language");
     for (const auto& dump : kDumps) {
       if (dump.version == version && dump.language == language && rom_size(dump) == (ste_ ? kSteRomSize : kRomSize) &&
@@ -200,7 +218,7 @@ public:
         }
       }
     }
-    if (rom_.empty() && version == (ste_ ? "162" : "104") && params.firmware) {
+    if (rom_.empty() && version == (mega_ste_ ? "206" : ste_ ? "162" : "104") && params.firmware) {
       // Atari's own isn't here: EmuTOS, which Vitrine comes with, takes its place
       for (const auto& dump : kDumps) {
         if (dump.version == std::string_view("emutos") && dump.language == language &&
@@ -217,7 +235,7 @@ public:
     }
     rom_domain_.rebind(rom_);
     rtc_.start("1989-04-06 00:00:00");
-    if (ste_) {
+    if (ste_ && !mega_ste_) { // the Mega STE has no enhanced joystick ports
       int index = 0;
       for (const auto port : {"A", "B"}) {
         for (const auto button : {"Up", "Down", "Left", "Right", "Fire A", "Fire B", "Fire C", "Option", "Pause"}) {
@@ -242,7 +260,7 @@ public:
       return ram == "512" ? kBankSize : std::stoul(ram) * 2 * kBankSize;
     }
     const auto& model = sync.get_string("model");
-    return model == "megast" ? 4 * kBankSize : model.starts_with("520") ? kBankSize : 2 * kBankSize;
+    return model.starts_with("mega") ? 4 * kBankSize : model.starts_with("520") ? kBankSize : 2 * kBankSize;
   }
 
   void restart() {
@@ -265,6 +283,9 @@ public:
     mfp_ = {};
     mfp_.use_timer_d_for_serial(true);
     blitter_ = {};
+    blitting_ = false;
+    board_.reset();
+    half_cycle_ = 0;
     dma_sound_.reset();
     psg_.reset();
     fdc_.reset();
@@ -297,7 +318,7 @@ public:
     if (ste_) {
       // STE routes the redundant address pins to the high end of the bank
       // (Hatari stMemory.c STMemory_MMU_Translate_Addr_STE).
-      return base + (address & (kBankSize - 1));
+      return base + (address & ((2u << (2 * fitted)) - 1));
     }
     const std::uint32_t column = (address >> (pins + 1)) & ((1u << fitted) - 1);
     return base + (column << (fitted + 1)) + (address & ((2u << fitted) - 1));
@@ -306,6 +327,7 @@ public:
   std::uint32_t rom_base() const { return ste_ ? kSteRom : kRom; }
 
   std::uint8_t peek(std::uint32_t address) const {
+    address &= 0xffffff; // TOS keeps the vector's number in the top byte of an exception's address
     if (address < 0x400000) {
       const auto offset = physical(address);
       return offset < ram_.size() ? ram_[offset] : 0xff;
@@ -339,11 +361,39 @@ public:
     update_irq();
   }
 
-  void update_irq() { cpu_.setIPL(mfp_.irq() ? 6 : (pending_ & 4) != 0 ? 4 : pending_ & 2); }
+  void update_irq() {
+    if (mega_ste_) {
+      cpu_.setIPL(board_.level(waiting()));
+      return;
+    }
+    cpu_.setIPL(mfp_.irq() ? 6 : (pending_ & 4) != 0 ? 4 : pending_ & 2);
+  }
 
+  // The interrupts waiting, as the Mega STE's System Control Unit has them.
+  int waiting() const {
+    return (mfp_.irq() ? MegaSte::kMfp : 0) | ((pending_ & 4) != 0 ? MegaSte::kVblank : 0) |
+           ((pending_ & 2) != 0 ? MegaSte::kHblank : 0);
+  }
+
+  // Cycles to the next of the E clock, a tenth of the processor's, which the 6800 family's chips keep to.
+  int e_clock_wait() const { return static_cast<int>((10 - cpu_.getClock() % 10) % 10); }
+
+  // The interrupt acknowledge. Moira has given it the 68000's own 4 cycles; on the ST the MFP takes 12 to send its
+  // vector, and an interrupt without one waits for the E clock and then takes 10, so that one costs 56 cycles or more
+  // in place of 44 (Hatari m68000.h, "Notes on IACK", measured on an STF).
   IrqMode acknowledge(int level, std::uint8_t* vector) {
+    cpu_.elapse(level > 4 ? 8 : e_clock_wait() + 6);
     if (level == 6) {
       const int channel = mfp_.acknowledge();
+      update_irq();
+      if (channel < 0) {
+        return IrqMode::SPURIOUS;
+      }
+      *vector = static_cast<std::uint8_t>(channel);
+      return IrqMode::USER;
+    }
+    if (level == 5) { // only a Mega STE's Z8530
+      const int channel = board_.acknowledge_serial();
       update_irq();
       if (channel < 0) {
         return IrqMode::SPURIOUS;
@@ -356,7 +406,40 @@ public:
     return IrqMode::AUTO;
   }
 
-  void cpu_access() { blitter_.cpu_access(); }
+  void elapse(int cycles) { cpu_.elapse(cycles); }
+
+  // The processor's sync(): its cycles in the board's.
+  int board_cycles(int cycles) {
+    if (!board_.fast()) {
+      return cycles;
+    }
+    half_cycle_ += cycles;
+    cycles = half_cycle_ / 2;
+    half_cycle_ %= 2;
+    return cycles;
+  }
+
+  // Wait for a turn on the bus, which the Shifter takes every other two cycles. Returns the cycles to pass after the
+  // transfer. A Mega STE's processor at 16 MHz takes no turn for what its cache holds, and otherwise waits for a whole
+  // one, four cycles as at 8 MHz (Hatari m68000.c, wait_cpu_cycle_read_megaste_16).
+  int take_bus(std::uint32_t address, bool write, bool word) {
+    if (!board_.fast()) {
+      blitter_.cpu_access();
+      if (const auto wait = static_cast<int>(-cpu_.getClock() & 3); wait != 0) {
+        cpu_.elapse(wait);
+      }
+      return 0;
+    }
+    address &= 0xffffff;
+    const bool rom = address >= rom_base() && address - rom_base() < rom_.size();
+    if (((address < 0x400000 && physical(address) < ram_.size()) || (rom && !write)) &&
+        board_.cached(address, write, word)) {
+      return 0;
+    }
+    blitter_.cpu_access();
+    cpu_.elapse(static_cast<int>(-(cpu_.getClock() + 1) & 3) + 1);
+    return 1;
+  }
 
   std::uint8_t access(std::uint32_t address, bool write, std::uint8_t value = 0, bool word = false) {
     address &= 0xffffff;
@@ -387,8 +470,33 @@ public:
          (ricoh && (address & 1) == 0 &&
           (address == kConfiguration - 1 || (address >= kVideo && address < kVideo + 16 && address != kSync) ||
            (address >= kDma + 4 && address < kDma + 12))) ||
-         (ste_ && (address == kJoy || (address >= kLightPen && address < kLightPen + 4))))) {
+         (ste_ && ((address == kJoy && !mega_ste_) || (address >= kLightPen && address < kLightPen + 4))))) {
       throw BusError(address);
+    }
+    if (mega_ste_ && address >= kMegaSte && address < kMegaSteEnd) {
+      int waits = waiting();
+      if (const auto result = board_.access(address, write, value, waits)) {
+        if ((waits & MegaSte::kVblank) == 0) {
+          pending_ &= ~4;
+        }
+        if ((waits & MegaSte::kHblank) == 0) {
+          pending_ &= ~2;
+        }
+        update_irq();
+        return *result;
+      }
+      throw BusError(address);
+    }
+    if (mega_ste_ && (address == kDensity || address == kDensity + 1)) {
+      if (write) {
+        latch = value;
+        fdc_.set_high_density((io_[(kDensity + 1) & 0xffff] & 3) == 3);
+      }
+      return latch;
+    }
+    if (mega_ste_ && address >= kJoy && address < kJoy + 4) {
+      // the board's switches in place of the joystick ports: 7 on, for a high-density drive (Hatari ioMemTabSTE.c)
+      return address == kJoy ? 0xbf : 0xff;
     }
     if (address >= kConfiguration - 1 &&
         address < kConfiguration + (ste_    ? 15
@@ -450,7 +558,7 @@ public:
       }
       return blitter_.read(reg);
     }
-    if (mega_ && address >= kRtc && address < kRtc + 32) {
+    if ((mega_ || mega_ste_) && address >= kRtc && address < kRtc + 32) {
       if ((address & 1) == 0) {
         return 0xff;
       }
@@ -493,6 +601,7 @@ public:
       if ((address & 1) == 0 || address >= kMfp + 48) {
         return 0xff;
       }
+      cpu_.elapse(kChipWait);
       const int reg = (address - kMfp) / 2;
       if (write) {
         mfp_.write(reg, value);
@@ -508,6 +617,7 @@ public:
       if ((address & 1) != 0) {
         return 0xff;
       }
+      cpu_.elapse(6 + e_clock_wait());
       auto& port = acia_[(address - kAcia) / 4];
       const int reg = (address >> 1) & 1;
       if (write) {
@@ -523,9 +633,15 @@ public:
       if ((address & 1) != 0) {
         return 0xff;
       }
-      // The YM2149 takes an extra bus slot (Hatari tests/cycles,
-      // move ff8800 compared with move ff820a).
-      cpu_.sync(4);
+      // The YM2149 takes a wait for each instruction that reaches it, and a MOVEM another for every four transfers
+      // after the first (Hatari psg.c PSG_WaitState, measured on an STF).
+      if (psg_instruction_ != instruction_) {
+        psg_instruction_ = instruction_;
+        psg_transfers_ = 0;
+        cpu_.elapse(kChipWait);
+      } else if (++psg_transfers_ % 4 == 0) {
+        cpu_.elapse(kChipWait);
+      }
       if (!write) {
         return static_cast<std::uint8_t>(psg_.read());
       }
@@ -545,6 +661,9 @@ public:
       return 0;
     }
     if (address >= kDma && address < kDma + (mega_ ? 10 : 12)) {
+      if ((address & 1) == 0 && fdc_.waits(address - kDma, write)) {
+        cpu_.elapse(kChipWait);
+      }
       value = fdc_.access(address - kDma, write, value);
       update_inputs();
       return value;
@@ -734,7 +853,12 @@ public:
     const bool previous_acia = acia_[0].irq();
     keyboard_.advance(cycles, frequency_, acia_[0]);
     const bool midi = midi_.advance(cycles, cpu_.getClock(), frequency_, acia_[1]);
-    fdc_.advance(cycles, ram_);
+    if (fdc_.advance(cycles, ram_)) {
+      board_.flush_cache();
+    }
+    if (mega_ste_) {
+      board_.advance(cycles);
+    }
     if (ste_) {
       if (dma_sound_.advance(cycles, static_cast<int>(cpu_.getClock() - start_), ram_, mfp_)) {
         // Hatari dmaSnd.c DmaSnd_Update_XSINT_Line. Grotesque uses GPIP7
@@ -766,7 +890,7 @@ public:
     if (parallel_.device() == ParallelPort::Device::Joysticks) {
       update_inputs(); // a fire button is on the BUSY line
     }
-    if (ste_) {
+    if (ste_ && !mega_ste_) {
       pad_state_.fill(0);
       for (int i = 0; i < 18; ++i) {
         if (input.pressed(pads_[i])) {
@@ -778,13 +902,19 @@ public:
     const auto field = fields_;
     while (field == fields_) {
       if (blitter_.owns_bus()) {
+        if (mega_ste_ && !blitting_) {
+          board_.flush_cache();
+          cpu_.elapse(4); // it takes the bus in 8 cycles rather than 4 (Hatari blitter.c)
+        }
+        blitting_ = true;
         blitter_.transfer(ram_, rom_, rom_base());
-        cpu_.sync(4);
+        cpu_.elapse(4);
         if (!blitter_.busy()) {
           update_inputs();
         }
         continue;
       }
+      blitting_ = false;
       if (exec_) {
         exec_(cpu_.getPC());
       }
@@ -795,6 +925,7 @@ public:
         trace_({std::format("{:06X}  {}", cpu_.getPC(), disassemble(cpu_.getPC()).text),
                 std::format("SR={:04X} SP={:08X}", cpu_.getSR(), cpu_.getA(7))});
       }
+      instruction_ = cpu_.getClock();
       cpu_.execute_instruction();
     }
     const int cycles = static_cast<int>(cpu_.getClock() - start_);
@@ -828,7 +959,7 @@ public:
   void put_settings(const SettingsValues& settings) override { midi_.record = settings.get_bool("record_midi"); }
 
   void sync_state(StateArchive& archive) override {
-    archive.section("AtariST", 3, [&] {
+    archive.section("AtariST", 4, [&] {
       CpuArchive adapter{archive};
       cpu_.serialize(adapter);
       archive.sync("Frame", counters_.frame);
@@ -866,6 +997,11 @@ public:
       midi_.sync_state(archive);
       parallel_.sync_state(archive);
       archive.sync("PortB", port_b_);
+      if (mega_ste_) {
+        board_.sync_state(archive);
+        archive.sync("HalfCycle", half_cycle_);
+        archive.sync("Blitting", blitting_);
+      }
       psg_.sync_state(archive);
       synth_.sync_state(archive);
     });
@@ -971,7 +1107,8 @@ private:
   int frequency_;
   bool mono_;
   bool mega_;
-  bool ste_;
+  bool ste_; // the Mega STE too
+  bool mega_ste_;
   std::vector<std::uint8_t> ram_;
   std::vector<std::uint8_t> rom_;
   std::array<std::uint8_t, 65536> io_{};
@@ -1004,10 +1141,16 @@ private:
   std::uint32_t fields_ = 0;
   std::uint32_t video_address_ = 0;
   std::int64_t start_ = 0;
+  std::int64_t instruction_ = 0; // when the one running began
+  std::int64_t psg_instruction_ = -1;
+  int psg_transfers_ = 0;
   Processor cpu_{*this};
   devices::Mc68901 mfp_;
   devices::Rp5c15 rtc_;
   Blitter blitter_;
+  bool blitting_ = false; // it had the bus at the last step
+  MegaSte board_{frequency_};
+  int half_cycle_ = 0; // of the processor's at 16 MHz
   DmaSound dma_sound_{frequency_};
   devices::Mc6850 acia_[2];
   Disks fdc_{frequency_};
@@ -1026,25 +1169,40 @@ private:
 
 Machine& board(const Moira& cpu) { return static_cast<const Processor&>(cpu).machine_; }
 
-// Align each transfer once, including both byte lanes of a word.
-void align_bus(const Moira& cpu) {
-  board(cpu).cpu_access();
-  const auto wait = static_cast<int>((-cpu.getClock()) & 3);
-  if (wait != 0) {
-    static_cast<Processor&>(const_cast<Moira&>(cpu)).sync(wait);
-  }
+void Processor::elapse(int cycles) {
+  clock += cycles;
+  machine_.advance(cycles);
 }
 
+// One transfer, a byte or both of a word's, in its turn on the bus.
+class Transfer {
+public:
+  Transfer(const Moira& cpu, std::uint32_t address, bool write, bool word)
+      : machine_(board(cpu)), after_(machine_.take_bus(address, write, word)) {}
+  Transfer(const Transfer&) = delete;
+  Transfer& operator=(const Transfer&) = delete;
+  ~Transfer() {
+    if (after_ != 0) {
+      machine_.elapse(after_);
+    }
+  }
+
+private:
+  Machine& machine_;
+  int after_;
+};
+
 void Moira::sync(int cycles) {
+  cycles = board(*this).board_cycles(cycles);
   clock += cycles;
   board(*this).advance(cycles);
 }
 std::uint8_t Moira::read8(std::uint32_t address) const {
-  align_bus(*this);
+  const Transfer transfer(*this, address, false, false);
   return board(*this).access(address, false);
 }
 std::uint16_t Moira::read16(std::uint32_t address) const {
-  align_bus(*this);
+  const Transfer transfer(*this, address, false, true);
   const int high = board(*this).access(address, false, 0, true);
   return static_cast<std::uint16_t>(high * 256 + board(*this).access(address + 1, false, 0, true));
 }
@@ -1053,11 +1211,11 @@ std::uint32_t Moira::read32(std::uint32_t address) const {
   return (high << 16) | read16(address + 2);
 }
 void Moira::write8(std::uint32_t address, std::uint8_t value) const {
-  align_bus(*this);
+  const Transfer transfer(*this, address, true, false);
   board(*this).access(address, true, value);
 }
 void Moira::write16(std::uint32_t address, std::uint16_t value) const {
-  align_bus(*this);
+  const Transfer transfer(*this, address, true, true);
   board(*this).access(address, true, static_cast<std::uint8_t>(value >> 8), true);
   board(*this).access(address + 1, true, static_cast<std::uint8_t>(value), true);
 }
@@ -1089,7 +1247,7 @@ public:
                                 "Atari ST",
                                 "Atari ST",
                                 "Vitrine contributors",
-                                "The 520 and 1040 STFM, Mega ST, 520 STE and 1040 STE with TOS and GEM.",
+                                "The 520 and 1040 STFM, Mega ST, 520 and 1040 STE and Mega STE with TOS and GEM.",
                                 "Atari",
                                 1985};
     return kInfo;
@@ -1098,8 +1256,9 @@ public:
     static constexpr vitrine::emu::ModelParts kParts[] = {
         {"", "Motorola 68000, 8 MHz", "Atari Shifter", "Yamaha YM2149F", "1M", "3.5-inch disk (WD1772), hard disk"},
         {"520stfm|520ste", "", "", "", "512K", ""},
-        {"megast", "", "", "", "2M", ""},
-        {"520ste|1040ste", "", "Atari STE Shifter", "Yamaha YM2149F, DMA sound", "", ""},
+        {"megast|megaste", "", "", "", "2M", ""},
+        {"megaste", "Motorola 68000, 8 or 16 MHz with 16K cache", "", "", "", ""},
+        {"520ste|1040ste|megaste", "", "Atari STE Shifter", "Yamaha YM2149F, DMA sound", "", ""},
     };
     return kParts;
   }
@@ -1117,7 +1276,8 @@ public:
                        {"1040stfm", "1040 STFM (1 MB)"},
                        {"megast", "Mega ST"},
                        {"520ste", "520 STE (512 KB)"},
-                       {"1040ste", "1040 STE (1 MB)"}});
+                       {"1040ste", "1040 STE (1 MB)"},
+                       {"megaste", "Mega STE"}});
       schema.add_enum("ram", "Memory", "The RAM fitted: as the model was sold, or an upgrade.", "sold",
                       {{"sold", "As sold"}, {"512", "512 KB"}, {"1", "1 MB"}, {"2", "2 MB"}, {"4", "4 MB"}});
       schema
@@ -1128,6 +1288,10 @@ public:
           .add_enum("ste_rom", "STE TOS", "Choose the system ROM.", "162",
                     {{"162", "1.62"}, {"106", "1.06"}, {"emutos", "EmuTOS 1.4 (free)"}})
           .for_models({"520ste", "1040ste"});
+      schema
+          .add_enum("megaste_rom", "Mega STE TOS", "Choose the system ROM.", "206",
+                    {{"206", "2.06"}, {"205", "2.05"}, {"emutos", "EmuTOS 1.4 (free)"}})
+          .for_models({"megaste"});
       schema.add_enum("language", "Language", "Choose a regional TOS image.", "us",
                       {{"us", "English (US)"},
                        {"uk", "English (UK)"},

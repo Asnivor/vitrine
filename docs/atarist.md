@@ -2,8 +2,8 @@
 
 # Atari ST
 
-**Status, 21 December 2026.** The `atarist` core boots five models to GEM.
-The 520 STFM is the default. Both STFM memory sizes, the Mega ST and both STEs
+**Status, 23 December 2026.** The `atarist` core boots six models to GEM.
+The 520 STFM is the default. Both STFM memory sizes, the Mega ST, both STEs and the Mega STE
 have local TOS boot and replay tests. A controller-driven mouse double-click opens
 drive A. Compatibility with protected discs and overscan demos is incomplete.
 See the [progress log](atarist-progress.md) for the individual checks.
@@ -15,16 +15,16 @@ See the [progress log](atarist-progress.md) for the individual checks.
 | `megast` | 1, 2 or 4 MB | same | blitter and RP5C15 |
 | `520ste` | 512 KB | 1.62 or 1.06 | blitter, scrolling, extended palette, DMA sound |
 | `1040ste` | 1 MB | same | same |
+| `megaste` | 2 MB | 2.06 or 2.05 | the STE's without its joystick ports, RP5C15, 8 or 16 MHz with a 16K cache, Z8530, 1.44 MB floppies |
 
-The Mega STE, its cache and TOS 2.06 are omitted, as is a host
-folder as a drive. TT, Falcon, ST Book and STacy are outside the scope.
+A host folder as a drive is omitted. TT, Falcon, ST Book and STacy are outside the scope.
 
 ## Running the machine
 
 Select the model and monitor before boot. The SC1224 displays low and medium
 resolution. The SM124 selects 640 by 400 through GPIP7. The standard selects
 the motherboard clock. TOS or a program can change the sync register at runtime.
-Use `rom` on STFM and Mega ST, `ste_rom` on STE and `language` for the region.
+Use `rom` on STFM and Mega ST, `ste_rom` on STE, `megaste_rom` on Mega STE and `language` for the region.
 Choose a combination present in the firmware table. Mega RAM is set with `ram`.
 
 Port 0 takes the relative mouse or a second joystick. Port 1 takes the first
@@ -191,6 +191,35 @@ hand stays missing), and `ikbd_protocol.cpp` for the keyboard's processor. Both 
 - 16 isn't answered after 1A. 88 and 94 give the last mode even when 12 or 1A has switched it off.
 - 17 is meant to report every so many hundredths of a second; the ROM takes about a tenth longer, which ours doesn't.
 
+## The Mega STE
+
+`mega_ste.cpp` has what its board adds to the STE's; `atarist.cpp` puts it on the bus.
+
+- **The clock.** The board stays at 8 MHz. At 16 the processor's cycles are half the board's, and each transfer still waits
+  for a whole turn on the bus, so it gains little. **The cache** (16K, a word a line) answers what it holds without the bus.
+  In a test program TOS 2.06 starts from a floppy, a counting loop runs at the same speed or a little more at 16 MHz without
+  the cache, and at twice the speed with it.
+- The cache is written through, and emptied when the DMA chip or the blitter has had the bus.
+- **The System Control Unit** masks each interrupt level. The MFP and the Z8530 go through its VME mask.
+- **High density.** Register FF860E doubles the floppy controller's clock. It then reads 1.44 MB disks only, as `.st` images
+  of 18 sectors a track; at 8 MHz it doesn't see them, and nor do the other models.
+- TOS 2.06 is here in five languages and 2.05 in five. The US 2.05 is only known as two chips and isn't offered.
+
+## Wait states
+
+Each chip that isn't as fast as the memory holds the processor up (Hatari's figures, measured on an STF):
+
+| Access | Extra cycles |
+|---|---|
+| MFP, the DMA chip's data register, writes to its mode | 4 |
+| YM2149 | 4 for each instruction, and 4 more for every four transfers of a MOVEM after the first |
+| Keyboard and MIDI ACIAs | 6, and the wait for the E clock (every 10 cycles) |
+| Interrupt from the MFP | 8 |
+| Horizontal and vertical blank interrupt | 6, and the wait for the E clock |
+
+Until 23 December 2026 only the YM2149's were there, and for each transfer. Loaders that decode themselves with the video
+counter as the key (Dark Side of the Spoon, Syntax Terror) crashed for want of the MFP's.
+
 ## The MIDI and parallel ports
 
 `ports.cpp`. **MIDI out** sends each byte in its own 320 microseconds and interrupts for the next; what goes out can be kept
@@ -203,15 +232,20 @@ Leatherneck: players 3 and 4 are on the printer's data lines, their buttons on B
 
 ## Open items
 
-- **The Mega STE** (TOS 2.06, 8/16 MHz with its cache): not built.
+- **The Mega STE:** its Z8530 has nothing plugged into it, its VME slot is empty, and no program written for it has been
+  tried.
 - **Hard disks:** no driver of ours for Atari's TOS, and no host folder as a drive.
 - **Vitrine's own keyboard** can't run programs loaded into the keyboard's processor, and a joystick in the mouse's port
   doesn't move the pointer by the odd step that it does on the real one.
-- **Demos:** Syntax Terror stays black; full overscan and Spectrum 512 pictures are unverified.
+- **Demos:** full overscan and Spectrum 512 pictures are unverified (Dark Side of the Spoon, Syntax Terror and the NICCC
+  demo run since the wait states went in).
 - **Protections:** Dungeon Master's later checks and other STX originals past their titles are unverified;
   Pasti revision 0 variable rates and overlapping fields need more work.
+- **Starglider** as a plain `.st` halts by design: it looks for a sector numbered 247 on track 79, which only an `.stx`
+  can hold.
 - **Bezels:** the SC1224 and SM124 are approximations.
-- **Peripherals** (2026-12-22, the user): research the ST's popular peripherals.
+- **Peripherals** still to do: MIDI in, the Jaguar keypad, cartridges and linked machines
+  ([research/atarist-peripherals.md](research/atarist-peripherals.md)).
 
 ## Sources and licences
 

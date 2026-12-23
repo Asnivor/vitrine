@@ -19,8 +19,13 @@ public:
 
   explicit Disks(int frequency);
   void reset();
-  void advance(int cycles, std::span<std::uint8_t> ram);
+  // True when the DMA chip has had the bus.
+  bool advance(int cycles, std::span<std::uint8_t> ram);
+  // The Mega STE's density register: the controller at twice its speed, for 1.44 MB disks.
+  void set_high_density(bool on) { controller_.set_high_density(on); }
   void select_lines(std::uint8_t value);
+  // An access to one of the registers that hold the processor up.
+  bool waits(unsigned offset, bool write) const;
   std::uint8_t access(unsigned offset, bool write, std::uint8_t value);
   bool intrq() const { return controller_.intrq() || acsi_.irq(); }
   void sync_state(emu::StateArchive& archive);

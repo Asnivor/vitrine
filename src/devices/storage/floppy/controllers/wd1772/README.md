@@ -31,6 +31,10 @@ instead of ending as it is written. The Commodore 1581's DOS writes a restore an
 (`BIT $6000 / BEQ` at $CBF5 in 318045-02), so a command ended at once hung it; the 1581 sets 32 us (b2's figure for
 the microcode taking a command). Off by default, so the other machines are unchanged.
 
+**High density (2026-12-23):** `set_high_density` clocks the chip at 16 MHz, as the Mega STE does with Atari's own version of
+it: bytes every 16 us, step rates and delays halved. Once it has been called (on or off) the chip finds nothing on a track
+recorded at the other speed. Machines that never call it read any track, as before.
+
 **A search begun before the drive is up to speed (2026-11-01):** with the motor already on, a Type II or III
 command with h = 1 skips the six-revolution spin-up and starts its search at once, though the drive may still be
 coming up to speed. Its IDs are then read as soon as the disk is there. UNI-DOS's ROM sends a Read Address

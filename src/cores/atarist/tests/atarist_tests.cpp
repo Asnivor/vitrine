@@ -99,10 +99,40 @@ TEST_CASE("TOS sizes ST RAM and GEM opens drive A through the IKBD", "[atarist]"
   }
 }
 
+TEST_CASE("TOS finds the memory fitted in every model", "[atarist]") {
+  const auto& factory = atarist_factory();
+  static host::FirmwareManager manager(std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/firmware", {});
+  host::SessionOptions options;
+  options.firmware = manager.provider(factory.firmware());
+  if (!options.firmware("atarist.tos104.bin") || !options.firmware("atarist.tos162.bin") ||
+      !options.firmware("atarist.tos206.bin")) {
+    SKIP("Local Atari TOS unavailable");
+  }
+  for (const std::string model : {"1040stfm", "1040ste", "megaste"}) {
+    for (const std::string ram : {"512", "1", "2", "4"}) {
+      CAPTURE(model, ram);
+      emu::SettingsValues sync(factory.sync_schema());
+      sync.set("model", model);
+      sync.set("ram", ram);
+      host::Session session(factory, sync, emu::SettingsValues(factory.settings_schema()), options);
+      const auto* memory = session.core().service<emu::MemoryDomains>()->main_memory();
+      const auto top = [&] { // _phystop, of which the low word is always nothing
+        return memory->peek(0x42e) * 256 + memory->peek(0x42f);
+      };
+      const int expected = ram == "512" ? 8 : 16 * std::stoi(ram);
+      for (int i = 0; i < 600 && top() != expected; ++i) {
+        session.run_frame(session.make_input(), {});
+      }
+      CHECK(top() == expected);
+      CHECK(memory->size() == static_cast<std::uint64_t>(expected) << 16);
+    }
+  }
+}
+
 TEST_CASE("The Atari ST starts with only the firmware that Vitrine comes with", "[atarist][ikbd]") {
   const auto& factory = atarist_factory();
   static host::FirmwareManager manager(std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware", {});
-  for (const std::string model : {"520stfm", "1040ste"}) {
+  for (const std::string model : {"520stfm", "1040ste", "megaste"}) {
     CAPTURE(model);
     std::vector<std::string> messages;
     host::SessionOptions options;

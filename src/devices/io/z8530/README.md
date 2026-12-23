@@ -3,7 +3,7 @@
 # Zilog Z8530 SCC
 
 The Serial Communications Controller of the Sharp X68000 (its mouse is on channel B), the Macintosh (the mouse's moves are
-edges on the two DCD pins) and the Apple IIGS. Three chips written side by side for those were joined into this one on
+edges on the two DCD pins), the Apple IIGS and the Atari Mega STE. Three chips written side by side for those were joined into this one on
 2026-12-22.
 
 - Two channels, each with a transmitter, a receiver with three bytes of buffer, a baud rate generator from PCLK or RTxC,
