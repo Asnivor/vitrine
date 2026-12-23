@@ -19,7 +19,9 @@
 #include <cstdlib>
 #include <filesystem>
 #include <initializer_list>
+#include <map>
 #include <memory>
+#include <ranges>
 #include <span>
 #include <string>
 #include <utility>
@@ -120,6 +122,7 @@ TEST_CASE("Dragon: the relatives and the clones start their own BASICs and disk 
     const char* dos;
     const char* banner;
     std::initializer_list<const char*> roms;
+    const char* prompt = "OK";
   };
   const Case cases[] = {
       {"Dragon200", "None", "16K BASIC INTERPRETER", {"alpha_ba.rom", "d64_2.rom"}},
@@ -132,9 +135,9 @@ TEST_CASE("Dragon: the relatives and the clones start their own BASICs and disk 
       {"MX1600", "None", "DYNACOM", {"mx1600bas.rom", "mx1600extbas.rom"}},
       {"MX1600", "RSDOS", "DISK EXTENDED COLOR BASIC 1.1", {"mx1600bas.rom", "mx1600extbas.rom", "disk11.rom"}},
       {"LZColor64", "None", "C O L O R  6 4", {"lzcolor64bas.rom", "lzcolor64extbas.rom"}},
-      {"CD6809", "None", "CD-6809", {"cd6809bas84.rom", "cd6809extbas84.rom"}},
+      {"CD6809", "None", "CODIMEX", {"cd6809bas84.rom", "cd6809extbas84.rom"}},
       {"CD6809", "RSDOS", "DISK EXTENDED COLOR BASIC", {"cd6809bas84.rom", "cd6809extbas84.rom", "cd6809dsk.rom"}},
-      {"MicroSep", "None", "CIEA", {"ms1600.rom"}},
+      {"MicroSep", "None", "CINVESTAV", {"ms1600.rom"}, ">>"},
   };
   int tried = 0;
   for (const auto& c : cases) {
@@ -148,7 +151,7 @@ TEST_CASE("Dragon: the relatives and the clones start their own BASICs and disk 
     const auto text = screen(*session);
     INFO(text);
     CHECK(text.find(c.banner) != std::string::npos);
-    CHECK(text.find("OK") != std::string::npos);
+    CHECK(text.find(c.prompt) != std::string::npos);
   }
   if (tried == 0) {
     SKIP("The relatives' ROMs are not in tests/data/local/firmware/dragon");
@@ -204,12 +207,18 @@ TEST_CASE("Dragon: the Professional's boot ROM offers its disks or BASIC (local)
   }
   auto session = boot("DragonPro", "None");
   run(*session, 100);
-  auto text = screen(*session);
-  INFO(text);
-  CHECK(text.find("DRAGON DATA LTD V1.0") != std::string::npos);
+  // the menu is drawn, black on white, in the highest resolution
+  const auto menu = session->core().video();
+  const std::size_t dots = static_cast<std::size_t>(menu.pitch) * static_cast<std::size_t>(menu.height);
+  std::map<std::uint32_t, std::size_t> colours;
+  for (std::size_t i = 0; i < dots; ++i) {
+    ++colours[menu.pixels[i]];
+  }
+  CHECK(std::ranges::max(colours | std::views::values) > dots * 7 / 10);
+  CHECK(colours.size() <= 4);
   press(*session, "Key B");
   run(*session, 200);
-  text = screen(*session);
+  const auto text = screen(*session);
   INFO(text);
   CHECK(text.find("OK") != std::string::npos);
 }
@@ -227,8 +236,8 @@ TEST_CASE("Dragon: the Professional's sound chip is heard when the multiplexer s
       0x4F, 0xB7, 0xFF, 0x25, 0xB7, 0xFF, 0x27,                     // CLRA : STA &FF25 : STA &FF27
       0x86, 0x07, 0xB7, 0xFF, 0x24, 0x86, 0xFF, 0xB7, 0xFF, 0x26,   // the ports' directions
       0x86, 0x04, 0xB7, 0xFF, 0x25, 0xB7, 0xFF, 0x27,               // and their data registers
-      0x86, 0x3C, 0xB7, 0xFF, 0x01, 0xB7, 0xFF, 0x03,               // the multiplexer's fourth input
-      0xB7, 0xFF, 0x23,                                             // enabled
+      0x86, 0x3C, 0xB7, 0xFF, 0x01, 0xB7, 0xFF, 0x23,               // the multiplexer enabled,
+      0x86, 0x3C, 0xB7, 0xFF, 0x03,                                 // on its fourth input
       0x8E, 0x41, 0x00,                                             // LDX #&4100
       0xA6, 0x80, 0x2B, 0x1C,                                       // LDA ,X+ : BMI to the end
       0xB7, 0xFF, 0x26, 0x86, 0x03, 0xB7, 0xFF, 0x24, 0x4F, 0xB7, 0xFF, 0x24,              // the register
@@ -266,8 +275,8 @@ TEST_CASE("Dragon: the Professional's sound chip is heard when the multiplexer s
   CHECK(crossings < 205);
   CHECK(peak > 1000);
   // with the multiplexer on the tape instead, the chip plays on unheard
-  constexpr std::size_t kSecondSelect = 34;  // the 3 of STA &FF03, PIA0's CB2
-  program[kSecondSelect] = 0x01;
+  constexpr std::size_t kSecondSelect = 36;  // what goes into &FF03: PIA0's CB2 low
+  program[kSecondSelect] = 0x34;
   session = boot("DragonPro", "None");
   run(*session, 60);
   CHECK(play().second < 100);

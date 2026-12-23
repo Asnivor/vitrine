@@ -197,6 +197,8 @@ private:
   std::array<std::int64_t, 2> cpu_time_{};
   std::int64_t frame_start_ = 0;
   std::int64_t character_at_ = 0;  // when the 6845's present character began
+  int fetched_vma_ = 0;            // the address of the one before it
+  bool half_line_ = false;         // the field began in the middle of a line
   int last_frame_ticks_ = kFrameTicks;
   bool field_done_ = false;
   bool render_ = true;

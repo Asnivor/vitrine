@@ -7,7 +7,7 @@ of the `dragon` core) in development when it closed in June 1984. It runs OS-9 L
 
 ## Status (2026-12-23)
 
-- OS-9 Level 2 V1.2 starts from Dragon Data's own system disk by itself, asks the time, and runs its commands.
+- OS-9 Level 2 V1.2 starts from Dragon Data's own system disk by itself (in about 48 seconds, as it loads), asks the time, and runs its commands.
 - Text in 40 and 80 columns, the four graphics modes, the beeper, the keyboard, two drives (read and write), a printer.
 - **To load anything:** put the system disk in drive 1. At `Time ?` type `84/12/01 10:00:00` and Enter. The game shelf and
   the CLI's `--game` do that. The other disks (C, Pascal, graphics) don't start the machine: put them in drive 2 and use
@@ -21,7 +21,7 @@ of the `dragon` core) in development when it closed in June 1984. It runs OS-9 L
 | Processors | Two 68B09Es at 2 MHz, both at full speed on one bus. The first runs everything. The second moves the disk's bytes: PIA1 PA7 halts it, PIA2 PA7 is its NMI, and the disk controller's DRQ its FIRQ. PIA1 PB1 halts the first. |
 | Memory | 128K to 768K. 16 tasks (PIA2 PA0 to PA3) of 16 pages of 4K, at &FE00 to &FE0F. With PIA2 PA6 high the map is off: ROM all over but RAM pages at &0000 and &6000. Pages &FC to &FF are the 16K ROM; &FC00 to &FEFF is always input and output, and &FF00 to &FFFF the ROM's end. |
 | Registers | PIA0 &FC20, PIA1 &FC24, a 6551 &FC40, the 6845 &FC80, the colour map &FCA0 to &FCA3 (written only), PIA2 &FCC0, a WD2797 &FCE0 |
-| Picture | A 14 MHz dot clock; a character is 16 dots, or 8 (PIA2 PB5). 312 lines, 50.08 Hz. PIA2 port B also has the character set (PB1), two colours (PB2), text (PB3), the colour map in use (PB4), and the text's bank (PB6, PB7). An interlaced screen's fields draw alternate rows of the picture. |
+| Picture | A 14 MHz dot clock; a character is 16 dots, or 8 (PIA2 PB5). 312 lines, 50.08 Hz. PIA2 port B also has the character set (PB1), two colours (PB2), text (PB3), the colour map in use (PB4), and the text's bank (PB6, PB7). An interlaced screen's fields draw alternate rows of the picture. Text is on the screen one character's time after its address, which the 6845's delay (R8, 80) makes up for. |
 | Text | A character and an attribute: flash, underline, ink and paper of eight colours |
 | Graphics | 320 x 256 of four colours, 640 x 256 or 320 x 256 of sixteen, 640 x 512 of two or four, by the 6845's registers. A dot's bit 0 is in the first byte, bit 1 in the second. |
 | Keyboard | A shift register of 10 bits picks a row, and one of 7 gives its keys, both worked by PIA0 (PB4, PB5, CB2); PB2 says that a key is down |

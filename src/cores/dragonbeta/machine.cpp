@@ -571,6 +571,8 @@ void Machine::on_vsync(bool on) {
     return;
   }
   line_ = 0;
+  // an interlaced screen's second field begins in the middle of a line, and its rows lie between the first's
+  half_line_ = 2 * (now_ - line_start_) >= kLineTicks;
   field_done_ = true;
   interlaced_ = (crtc.reg(8) & 3) == 3;
   if (++flash_count_ == kFlashFields) {
@@ -589,6 +591,7 @@ void Machine::tick_crtc() {
       draw_character();
     }
     character_at_ += period;
+    fetched_vma_ = crtc.vma();
     crtc.clock();
   }
 }
@@ -610,18 +613,22 @@ void Machine::draw_character() {
     std::copy_n(dots.begin(), count, colours_.begin() + static_cast<std::ptrdiff_t>(y) * kPictureWidth + x);
   };
   if (interlaced_) {
-    row(2 * line + (crtc.ra() & 1));
+    if (const int y = 2 * line - (half_line_ ? 1 : 0); y >= 0) {
+      row(y);
+    }
   } else {
     row(2 * line);
     row(2 * line + 1);
   }
 }
 
-// A character and its attributes: flash, underline, and three bits each for the ink and the paper.
+// A character and its attributes: flash, underline, and three bits each for the ink and the paper. It goes through the
+// character ROM, so it is on the screen a character's time after its address: the machine's tables for the 6845 delay
+// the display and the cursor by as much, and don't for graphics.
 void Machine::draw_text(std::uint8_t* dots, int count) const {
   constexpr int kUnderline = 9;  // the line of it
   const unsigned mode = pia2.value_b();
-  const std::size_t at = (static_cast<std::size_t>(crtc.vma() & 0x3FFF) | (mode & kTextBank) << 8) << 1 & kVideoMask;
+  const std::size_t at = (static_cast<std::size_t>(fetched_vma_ & 0x3FFF) | (mode & kTextBank) << 8) << 1 & kVideoMask;
   const std::uint8_t character = ram[at];
   const std::uint8_t attributes = ram[at + 1];
   const bool second_set = (mode & kSecondCharacterSet) != 0;
@@ -687,6 +694,8 @@ void Machine::sync_state(emu::StateArchive& ar) {
     ar.sync_array("cpu_time", std::span(cpu_time_));
     ar.sync("frame_start", frame_start_);
     ar.sync("character_at", character_at_);
+    ar.sync("fetched_vma", fetched_vma_);
+    ar.sync("half_line", half_line_);
     ar.sync("last_frame_ticks", last_frame_ticks_);
     ar.sync("fdc_pending", fdc_pending_);
     ar.sync_vector("ram", ram);

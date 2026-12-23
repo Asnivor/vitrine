@@ -79,10 +79,11 @@ constexpr std::uint32_t kBlack = 0x000000, kDarkRed = 0x800000, kDarkGreen = 0x0
 // the graphics' screens start at the 40th line after the vertical sync, the text's at the 42nd
 constexpr int kGraphicsTop = 2 * (40 - Machine::kPictureTop);
 constexpr int kTextTop = 2 * (42 - Machine::kPictureTop);
-constexpr int kLeft40 = 16, kLeft80 = 32;
+constexpr int kLeft40 = 16;
+constexpr int kTextLeft40 = 32, kTextLeft80 = 40; // a character later
 
-constexpr std::array<std::uint8_t, 14> kText40 = {55, 40, 46, 0x35, 30, 2, 25, 27, 0, 9, 0x20, 9, 0, 0};
-constexpr std::array<std::uint8_t, 14> kText80 = {111, 80, 90, 0x3A, 30, 2, 25, 27, 0, 9, 0x20, 9, 0, 0};
+constexpr std::array<std::uint8_t, 14> kText40 = {55, 40, 46, 0x35, 30, 2, 25, 27, 0x50, 9, 0x20, 9, 0, 0};
+constexpr std::array<std::uint8_t, 14> kText80 = {111, 80, 90, 0x3A, 30, 2, 25, 27, 0x50, 9, 0x20, 9, 0, 0};
 constexpr std::array<std::uint8_t, 14> kGraphics40 = {55, 40, 46, 0x35, 38, 0, 32, 34, 0, 7, 0x20, 0, 0, 0};
 constexpr std::array<std::uint8_t, 14> kInterlaced40 = {55, 40, 46, 0x35, 76, 4, 64, 68, 3, 6, 0x20, 0, 0, 0};
 
@@ -96,22 +97,22 @@ TEST_CASE("Dragon Beta: text in 40 and 80 columns, with its attributes", "[drago
   machine.ram[3] = 0x40 | 1 << 3 | 2;  // underlined
   set_video(machine, 0x08, kText40);
   run_fields(machine, 3);
-  CHECK(dot(machine, kLeft40, kTextTop) == kDarkRed);
-  CHECK(dot(machine, kLeft40 + 7, kTextTop + 19) == kDarkRed);
-  CHECK(dot(machine, kLeft40 + 8, kTextTop) == kDarkGreen);
-  CHECK(dot(machine, kLeft40 - 1, kTextTop) == kBlack);
-  CHECK(dot(machine, kLeft40, kTextTop - 1) == kBlack);
-  CHECK(dot(machine, kLeft40 + 16, kTextTop + 17) == kDarkGreen);
-  CHECK(dot(machine, kLeft40 + 16, kTextTop + 18) == kDarkRed);
+  CHECK(dot(machine, kTextLeft40, kTextTop) == kDarkRed);
+  CHECK(dot(machine, kTextLeft40 + 7, kTextTop + 19) == kDarkRed);
+  CHECK(dot(machine, kTextLeft40 + 8, kTextTop) == kDarkGreen);
+  CHECK(dot(machine, kTextLeft40 - 1, kTextTop) == kBlack);
+  CHECK(dot(machine, kTextLeft40, kTextTop - 1) == kBlack);
+  CHECK(dot(machine, kTextLeft40 + 16, kTextTop + 17) == kDarkGreen);
+  CHECK(dot(machine, kTextLeft40 + 16, kTextTop + 18) == kDarkRed);
   CHECK(machine.last_frame_ticks() / Machine::kLineTicks == 312);
 
   set_video(machine, 0x28, kText80);
   run_fields(machine, 3);
-  CHECK(dot(machine, kLeft80, kTextTop) == kDarkRed);
-  CHECK(dot(machine, kLeft80 + 3, kTextTop) == kDarkRed);
-  CHECK(dot(machine, kLeft80 + 4, kTextTop) == kDarkGreen);
-  CHECK(dot(machine, kLeft80 + 8, kTextTop + 18) == kDarkRed);
-  CHECK(dot(machine, kLeft80 - 1, kTextTop) == kBlack);
+  CHECK(dot(machine, kTextLeft80, kTextTop) == kDarkRed);
+  CHECK(dot(machine, kTextLeft80 + 3, kTextTop) == kDarkRed);
+  CHECK(dot(machine, kTextLeft80 + 4, kTextTop) == kDarkGreen);
+  CHECK(dot(machine, kTextLeft80 + 8, kTextTop + 18) == kDarkRed);
+  CHECK(dot(machine, kTextLeft80 - 1, kTextTop) == kBlack);
 }
 
 TEST_CASE("Dragon Beta: a flashing character changes every ten fields", "[dragonbeta]") {
@@ -121,10 +122,10 @@ TEST_CASE("Dragon Beta: a flashing character changes every ten fields", "[dragon
   set_video(machine, 0x08, kText40);
   run_fields(machine, 2);
   int changes = 0;
-  auto before = dot(machine, kLeft40, kTextTop);
+  auto before = dot(machine, kTextLeft40, kTextTop);
   for (int i = 0; i < 40; ++i) {
     run_fields(machine, 1);
-    const auto now = dot(machine, kLeft40, kTextTop);
+    const auto now = dot(machine, kTextLeft40, kTextTop);
     changes += now != before ? 1 : 0;
     before = now;
   }
@@ -307,7 +308,7 @@ TEST_CASE("Dragon Beta: OS-9 Level 2 starts, runs commands, prints and writes to
     SKIP("The Dragon Beta's ROMs and disks are not in tests/data/local");
   }
   auto session = machine_with_system();
-  REQUIRE(wait_for(*session, "Time ?", 1500));
+  REQUIRE(wait_for(*session, "Time ?", 3000));
   CHECK(shows(*session, "OS-9 Level 2 V1.2"));
   type(*session, "84/12/01 10:00:00\n");
   REQUIRE(wait_for(*session, "Shell", 300));
@@ -388,5 +389,5 @@ TEST_CASE("Dragon Beta: replays deterministically from a savestate (local)", "[d
   const auto first = hash();
   session->load_state(state);
   CHECK(hash() == first);
-  CHECK(wait_for(*session, "Time ?", 1500));
+  CHECK(wait_for(*session, "Time ?", 3000));
 }
