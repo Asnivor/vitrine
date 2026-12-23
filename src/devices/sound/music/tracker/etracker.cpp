@@ -9,7 +9,7 @@
 // tones, octaves, the tone and noise mixers, the noise clocks) and writes those it set, plus an
 // envelope when a line asks for one.
 
-#include "cores/jukebox/etracker.h"
+#include "devices/sound/music/tracker/etracker.h"
 
 #include <algorithm>
 #include <array>
@@ -18,7 +18,7 @@
 #include <stdexcept>
 #include <vector>
 
-namespace vitrine::cores::ay {
+namespace vitrine::devices::ay {
 
 namespace {
 
@@ -607,4 +607,4 @@ std::shared_ptr<const TrackerModule> parse_etracker(std::span<const std::uint8_t
   }
 }
 
-} // namespace vitrine::cores::ay
+} // namespace vitrine::devices::ay

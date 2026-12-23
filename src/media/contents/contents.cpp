@@ -13,6 +13,8 @@ Contents open_contents(const Format& format, std::span<const std::uint8_t> data,
     return open_cartridge(format, data, name);
   case Kind::Snapshot:
     return open_snapshot(format, data);
+  case Kind::Music:
+    return open_music(format, data, name);
   case Kind::Program:
     return open_program(format, data, name);
   default:

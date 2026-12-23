@@ -3,14 +3,14 @@
 
 // Written from the VGM file format specification (vgmrips.net, version 1.71).
 
-#include "cores/jukebox/vgm.h"
+#include "devices/sound/music/vgm/vgm.h"
 
 #include "common/compress.h"
 
 #include <algorithm>
 #include <cstring>
 
-namespace vitrine::cores::vgm {
+namespace vitrine::devices::vgm {
 
 namespace {
 
@@ -335,4 +335,4 @@ std::vector<std::uint8_t> build(const Build& b) {
   return d;
 }
 
-} // namespace vitrine::cores::vgm
+} // namespace vitrine::devices::vgm

@@ -10,6 +10,7 @@ add_library(vitrine_media STATIC
   contents/contents.h
   contents/parts.cpp
   contents/parts.h
+  contents/music.cpp
   contents/programs.cpp
   contents/roms.cpp
   contents/snapshots.cpp

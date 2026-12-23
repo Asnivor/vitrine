@@ -8,6 +8,8 @@
 #include "media/filesystems/tape/tape_list.h"
 
 #include "devices/storage/archive/lha/lha.h"
+#include "devices/sound/music/sid/sid_file.h"
+#include "devices/sound/music/tracker/etracker.h"
 #include "devices/storage/cartridge/atari_car/atari_car.h"
 #include "devices/storage/cartridge/cbm_crt/cbm_crt.h"
 #include "devices/storage/cartridge/cpc/cpc_cartridge.h"
@@ -507,6 +509,18 @@ const auto kFormats = std::to_array<Format>({
            "it is what is typed to the monitor"},
     Format{"prg", "PRG program (Commodore)", Kind::Program, "prg", "c64 c128 vic20 c16 pet cbm2", nullptr, ""},
     Format{"microbee", "Microbee program", Kind::Program, "bee com mwb", "microbee", nullptr, ""},
+    // ---- music
+    Format{"ay", "AY music (ZX Spectrum, Amstrad CPC)", Kind::Music, "ay", "jukebox", [](Data d, std::uint64_t) {
+             return starts(d, "ZXAYEMUL") ? kSignature : kNo; }, kHeader},
+    Format{"sid", "SID music (C64)", Kind::Music, "sid", "jukebox", probe<devices::sid::looks_like_sid>, kHeader},
+    Format{"vgm", "VGM music", Kind::Music, "vgm vgz", "jukebox", [](Data d, std::uint64_t) {
+             return starts(d, "Vgm ") ? kSignature : kNo; }, kHeader},
+    Format{"pt3", "ProTracker 3 module", Kind::Music, "pt3", "jukebox", [](Data d, std::uint64_t) {
+             return d.size() >= 202 && (starts(d, "ProTracker 3.") || starts(d, "Vortex Tracker II")) ? kSignature : kNo; }, kHeader},
+    Format{"etracker", "E-Tracker module (SAM Coupé)", Kind::Music, "etc cop m sng", "jukebox",
+           probe<devices::ay::looks_like_etracker>, kHeader},
+    Format{"pt2", "ProTracker 2 module", Kind::Music, "pt2", "jukebox", nullptr, ""},
+    Format{"stcmusic", "Sound Tracker module", Kind::Music, "stc", "jukebox", nullptr, ""},
     // ---- archives
     Format{"lha", "LHA archive", Kind::Archive, "lha lzh lzs", "", [](Data d, std::uint64_t) {
              return devices::is_lha(d) && d[20] <= 3 ? kSignature : kNo; }, kHeader},

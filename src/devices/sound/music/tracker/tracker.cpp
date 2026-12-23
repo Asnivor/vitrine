@@ -10,17 +10,17 @@
 // each line does. Registers keep their last values between frames: a silent channel's tone isn't
 // written, nor the noise or envelope when nothing sets them.
 
-#include "cores/jukebox/tracker.h"
+#include "devices/sound/music/tracker/tracker.h"
 
-#include "cores/jukebox/etracker.h"
-#include "cores/jukebox/pt3.h"
+#include "devices/sound/music/tracker/etracker.h"
+#include "devices/sound/music/tracker/pt3.h"
 
 #include <algorithm>
 #include <map>
 #include <optional>
 #include <vector>
 
-namespace vitrine::cores::ay {
+namespace vitrine::devices::ay {
 
 namespace {
 
@@ -853,4 +853,4 @@ std::uint32_t tracker_length(const TrackerModule& module, std::uint32_t limit) {
   return 0;
 }
 
-} // namespace vitrine::cores::ay
+} // namespace vitrine::devices::ay

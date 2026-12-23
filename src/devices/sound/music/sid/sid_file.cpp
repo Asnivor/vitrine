@@ -5,12 +5,12 @@
 // init and play addresses, songs, start song, speed, then three 32-byte texts; version 2 adds flags (bits 2-3 the
 // clock, 4-5 the SID), the free page range and the second and third SIDs' addresses.
 
-#include "cores/jukebox/sid_file.h"
+#include "devices/sound/music/sid/sid_file.h"
 
 #include <algorithm>
 #include <cstring>
 
-namespace vitrine::cores::sid {
+namespace vitrine::devices::sid {
 
 namespace {
 
@@ -136,4 +136,4 @@ std::vector<std::uint8_t> write_psid(const SidFile& tune) {
   return d;
 }
 
-} // namespace vitrine::cores::sid
+} // namespace vitrine::devices::sid

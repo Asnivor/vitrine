@@ -104,6 +104,18 @@ add_library(vitrine_devices STATIC
   rtc/ds17887/ds17887.h
   storage/archive/lha/lha.cpp
   storage/archive/lha/lha.h
+  sound/music/ay/ay_file.cpp
+  sound/music/ay/ay_file.h
+  sound/music/sid/sid_file.cpp
+  sound/music/sid/sid_file.h
+  sound/music/tracker/etracker.cpp
+  sound/music/tracker/etracker.h
+  sound/music/tracker/pt3.cpp
+  sound/music/tracker/pt3.h
+  sound/music/tracker/tracker.cpp
+  sound/music/tracker/tracker.h
+  sound/music/vgm/vgm.cpp
+  sound/music/vgm/vgm.h
   storage/cartridge/atari_car/atari_car.cpp
   storage/cartridge/atari_car/atari_car.h
   storage/cartridge/cbm_crt/cbm_crt.cpp

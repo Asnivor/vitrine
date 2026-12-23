@@ -9,12 +9,12 @@
 // decoded as the module plays, a channel at a time, as the original Z80 replay routine does, with
 // ZXTune's per-channel logic (vortex.cpp) for what each line does.
 
-#include "cores/jukebox/pt3.h"
+#include "devices/sound/music/tracker/pt3.h"
 
 #include <algorithm>
 #include <cctype>
 
-namespace vitrine::cores::ay {
+namespace vitrine::devices::ay {
 
 namespace {
 
@@ -619,4 +619,4 @@ void Pt3Player::sync_state(emu::StateArchive& ar) {
   });
 }
 
-} // namespace vitrine::cores::ay
+} // namespace vitrine::devices::ay

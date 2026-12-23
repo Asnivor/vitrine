@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-#include "cores/jukebox/ay_file.h"
+#include "devices/sound/music/ay/ay_file.h"
 
 #include <algorithm>
 #include <cstring>
 #include <map>
 #include <utility>
 
-namespace vitrine::cores::ay {
+namespace vitrine::devices::ay {
 
 namespace {
 
@@ -382,4 +382,4 @@ void prepare_memory(const Song& song, std::span<std::uint8_t> memory) {
   }
 }
 
-} // namespace vitrine::cores::ay
+} // namespace vitrine::devices::ay

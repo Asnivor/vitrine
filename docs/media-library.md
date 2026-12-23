@@ -182,6 +182,15 @@ A ROM with no mark is known by its name only, so a file of another kind under th
 | Amiga: programs | each hunk, with its kind of memory |
 | Atari ST: PRG, TOS, TTP, APP | the code and the data, and the sizes of the rest |
 
+| Music | What is shown |
+|---|---|
+| AY (ZXAYEMUL) | the author, each tune with its name and length, and each tune's blocks of memory |
+| SID (PSID and RSID) | the title, author and release, the tunes, the clock and SID it was written for, and the C64's memory |
+| VGM and VGZ | the title, game, machine, author and date, the chips, the length, and the log unpacked |
+| Modules: PT3, PT2, STC, and E-Tracker's ETC, COP, M and SNG | the title, author and tracker, the chip and the length |
+
+A PT2 or a Sound Tracker STC has no mark, so it is known by its name; the Atari ST's STC cartridges are told apart by their size.
+
 Images of a disk's magnetic cells or of a protected disk are read back to sectors first: WOZ and NIB (Apple), ATX and DCM (Atari 8-bit),
 ImageDisk, the Commodore's NIB and NBZ, the SAM Coupé's SAD, SDF and SBT, the TRS-80's DMK, JV1 and JV3, the Archimedes' APD and JFD, and the flux formats. The Amiga's packed disks (DMS, ADZ) and hard disks (HDZ) are unpacked first. A protected disk may then have sectors that can't be read; the tool says so.
 

@@ -34,6 +34,7 @@ struct Contents {
 [[nodiscard]] Contents open_archive(const Format& format, std::span<const std::uint8_t> data);
 [[nodiscard]] Contents open_cartridge(const Format& format, std::span<const std::uint8_t> data, std::string_view name);
 [[nodiscard]] Contents open_snapshot(const Format& format, std::span<const std::uint8_t> data);
+[[nodiscard]] Contents open_music(const Format& format, std::span<const std::uint8_t> data, std::string_view name);
 [[nodiscard]] Contents open_program(const Format& format, std::span<const std::uint8_t> data, std::string_view name);
 
 } // namespace vitrine::media

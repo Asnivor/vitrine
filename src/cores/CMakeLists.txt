@@ -18,20 +18,14 @@ target_link_libraries(vitrine_testcore PUBLIC vitrine::emu)
 vitrine_target_defaults(vitrine_testcore)
 
 add_library(vitrine_jukebox_core STATIC
-  jukebox/ay_file.cpp
   jukebox/ay_file.h
-  jukebox/etracker.cpp
   jukebox/etracker.h
   jukebox/jukebox.cpp
   jukebox/jukebox.h
   jukebox/pixel_font.h
-  jukebox/pt3.cpp
   jukebox/pt3.h
-  jukebox/tracker.cpp
   jukebox/tracker.h
-  jukebox/vgm.cpp
   jukebox/vgm.h
-  jukebox/sid_file.cpp
   jukebox/sid_file.h
 )
 target_link_libraries(vitrine_jukebox_core PUBLIC vitrine::emu PRIVATE vitrine::devices vitrine_c64)
