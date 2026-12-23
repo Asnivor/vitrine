@@ -1461,12 +1461,30 @@ file can also be chosen by hand for any id.
 | `ibmpc.pcjr-characters` | PCjr character generator | optional | no | `cga.chr`, 4096, `ed08559ce2d7f97f68b9f540bddad5b6295294dd`, ideal |
 | `ibmpc.1000sx-bios` | Tandy 1000 SX BIOS (8040328) | optional | no | `8040328.u41`, 32768, `e79a9ed9e885736e30d9b135557f0e596ce5a70b`, ideal |
 | `ibmpc.1000hx-bios` | Tandy 1000 HX BIOS 02.00.00, with MS-DOS | optional | no | `v020000.u12`, 131072, `976af8c04c3f6fde14d7047f6521d302bdc2d017`, ideal |
+| `ibmpc.1000tx-bios` | Tandy 1000 TX BIOS 01.03.00 | optional | no | `t1000tx.bin`, 32768, `0b07e87f6843393f7d4ca4634b832b0c0bec304e`, ideal |
+| `ibmpc.1000tl-rom-even` | Tandy 1000 TL ROM 01.04.02 with MS-DOS and DeskMate, even addresses (8079037) | optional | no | `8079037.u55`, 262144, `91422085ef541fefede8fcc9a454d0538298d087`, ideal |
+| `ibmpc.1000tl-rom-odd` | Tandy 1000 TL ROM 01.04.02 with MS-DOS and DeskMate, odd addresses (8079038) | optional | no | `8079038.u57`, 262144, `9416e85cfcf04b18afc2efb8021a1ed79357ad33`, ideal |
+| `ibmpc.1000sl2-rom-even` | Tandy 1000 SL/2 ROM 01.04.04 with MS-DOS and DeskMate, even addresses (8079047) | optional | no | `8079047.hu1`, 262144, `7deb71f14c2c418400b639d60066ab61b7e9df32`, ideal |
+| `ibmpc.1000sl2-rom-odd` | Tandy 1000 SL/2 ROM 01.04.04 with MS-DOS and DeskMate, odd addresses (8079048) | optional | no | `8079048.hu2`, 262144, `10f1a7204f69b82a18bc94a3010c9660aec0c802`, ideal |
 | `ibmpc.tandy-characters` | Tandy 1000 character generator (8079027) | optional | no | `8079027.u31`, 16384, `b63da2a656b6c0a8a32f2be8bdcb51aed983a450`, ideal |
 | `ibmpc.pc1512-bios-1987-even` | Amstrad PC1512 BIOS of 1987, even addresses (40044) | optional | no | `40044v2.ic132`, 8192, `b12fd73cfc35a240ed6da4dcc4b6c9910be611e0`, ideal |
 | `ibmpc.pc1512-bios-1987-odd` | Amstrad PC1512 BIOS of 1987, odd addresses (40043) | optional | no | `40043v2.ic129`, 8192, `c376fd1ad23025081ae16c7949e88eea7f56e1bb`, ideal |
 | `ibmpc.pc1512-bios-1986-even` | Amstrad PC1512 BIOS of 1986, even addresses (40044) | optional | no | `40044.ic132`, 8192, `7781d4717917262805d514b331ba113b1e05a247`, ideal |
 | `ibmpc.pc1512-bios-1986-odd` | Amstrad PC1512 BIOS of 1986, odd addresses (40043) | optional | no | `40043.ic129`, 8192, `74002f5cc542df442eec9e2e7a18db3598d8c482`, ideal |
 | `ibmpc.pc1512-characters` | Amstrad PC1512 character generator (40078) | optional | no | `40078.ic127`, 8192, `bc8dc4dcedeea5bc1c04986b1f105ad93cb2ebcd`, ideal |
+| `ibmpc.pc1640-bios-8809-even` | Amstrad PC1640 BIOS of week 9 of 1988, even addresses (40044-1) | optional | no | `40044-1 8809.ic132`, 8192, `a055ea7e933d137623c22fe24004e870653c7952`, ideal |
+| `ibmpc.pc1640-bios-8809-odd` | Amstrad PC1640 BIOS of week 9 of 1988, odd addresses (40043-1) | optional | no | `40043-1 8809.ic129`, 8192, `447eff2057e682e51b1c7593cb6fad0e53879fa8`, ideal |
+| `ibmpc.pc1640-bios-88xx-even` | Amstrad PC1640 BIOS of 1988, version 3.1, even addresses (40044) | optional | no | `40044 88xx.ic132`, 8192, `e21ae524d5b4d00696d293dbd4fe4d7bca22e277`, ideal |
+| `ibmpc.pc1640-bios-88xx-odd` | Amstrad PC1640 BIOS of 1988, version 3.1, odd addresses (40043) | optional | no | `40043 88xx.ic129`, 8192, `dde1a46c8f83e413d7070f1356fc91b9f595a8b6`, ideal |
+| `ibmpc.pc1640-bios-8738-even` | Amstrad PC1640 BIOS of week 38 of 1987, even addresses (40044) | optional | no | `40044 8738.ic132`, 8192, `eea4a8836f966940a88c88de6c5cc14852545f7d`, ideal |
+| `ibmpc.pc1640-bios-8738-odd` | Amstrad PC1640 BIOS of week 38 of 1987, odd addresses (40043) | optional | no | `40043 8738.ic129`, 8192, `ac48cb892417d7998d604f3b79756140c554f476`, ideal |
+| `ibmpc.pc1640-iga-bios` | Amstrad PC1640 Internal Graphics Adapter BIOS (40100) | optional | no | `40100.ic913`, 32768, `98302006ee38a17c09bd75504cc18c0649174e33`, ideal |
+| `ibmpc.m24-bios-even` | Olivetti M24 BIOS 1.43, even addresses | optional | no | `olivetti_m24_version_1.43_low.bin`, 8192, `13423011a9bae3f3193e8c199f98a496cab48c0f`, ideal |
+| `ibmpc.m24-bios-odd` | Olivetti M24 BIOS 1.43, odd addresses | optional | no | `olivetti_m24_version_1.43_high.bin`, 8192, `1066dcc849e6289b5ac6372c84a590e456d497a6`, ideal |
+| `ibmpc.m24-characters` | Olivetti M24 character generator (GO380 258) | optional | no | `m24 graphics board go380 258 pqbq.bin`, 4096, `ea34ee527c5632d049ec11a7ae0fde9e6dee545f`, ideal |
+| `ibmpc.m24-display-prom` | Olivetti M24 display timing PROM (GI 9433-0088) | optional | no | `m24 graphics board go380 gi 9433-0088.bin`, 4096, `634c2d165d401883a955e144a0abfa2078a47013`, ideal |
+| `ibmpc.m24-keyboard-controller` | Olivetti M24 keyboard controller (TMS7000) | optional | no | `pdbd.tms2516.kbdmcu_replacement_board.10u`, 2048, `25b4c24e19ff91924c53557c66513ab242d926c6`, ideal |
+| `ibmpc.m24-keyboard` | Olivetti M24 keyboard (8049) | optional | no | `m24_8049_int.bin`, 2048, `b5076d40c255e17dc93478e2254ea19aff4918b3`, ideal |
 | `ibmpc.5170-bios-1985-even` | AT BIOS of 10 June 1985, even addresses (6480090) | optional | no | `6480090.u27`, 32768, `18022e93a0412c8477e58f8c61a87718a0b9ab0e`, ideal |
 | `ibmpc.5170-bios-1985-odd` | AT BIOS of 10 June 1985, odd addresses (6480091) | optional | no | `6480091.u47`, 32768, `bfa15d2180a1902cb6d38c6eed3740f5617afd16`, ideal |
 | `ibmpc.5170-bios-1984-even` | AT BIOS of 10 January 1984, even addresses (6181028) | optional | no | `6181028.u27`, 32768, `3e52cfa6a6a62b4e8576f4fe076c858c220e6c1a`, ideal |
@@ -1474,6 +1492,7 @@ file can also be chosen by hand for any id.
 | `ibmpc.at286-bios` | AMI 286 BIOS of 9 April 1990 (D286-6061) | optional | no | `ami_d286-6061-040990-k0.bin`, 65536, `9d95da3b40c5f13d096823f383aba099b3a77183`, ideal |
 | `ibmpc.at386-bios` | AMI 386 BIOS of 6 June 1992 | optional | no | `ami386.bin`, 65536, `8289ba36a3dfc3324333b1a834bc6b0402b546f0`, ideal |
 | `ibmpc.at486-bios` | AMI 486 BIOS of 7 July 1991 | optional | no | `at486.bin`, 65536, `51b41fa44d92151025fc9ad06e518e906935e689`, ideal |
+| `ibmpc.at486-award-bios` | Award 486 BIOS 4.50G, which has a PS/2 mouse | optional | no | `486-sis_486sl.bin`, 65536, `d5c4ee484941bbb8ca756c5f6e53382748bbcfd6`, ideal<br>`giovp315.rom`, 65536, `f15a7e9311cc17afe86da0b369607768b030ddec`, ideal<br>`3073.bin`, 65536, `ee93a2f1ec84a3d67e267d0a490029f9165f1533`, ideal<br>`306gcd00.awd`, 65536, `999d4b58204e0b0f33262d0613c855b528bf9597`, ideal |
 | `ibmpc.ega-bios` | Enhanced Graphics Adapter BIOS (6277356) | optional | no | `6277356.u44`, 16384, `dc0794499b3e499c5777b3aa39554bbf0f2cc19b`, ideal |
 | `ibmpc.vga-bios` | PS/2 Display Adapter BIOS, a VGA for the AT (90X8941) | optional | no | `ibm-vga.bin`, 32768, `dce6491424f1726203776dfae9a967a98a4ba7b5`, ideal |
 | `ibmpc.et4000-bios` | Tseng ET4000AX BIOS | optional | no | `et4000.bin`, 32768, `945d405b0fb4b8f26830d495881f8587d90e5ef9`, ideal |

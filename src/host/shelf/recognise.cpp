@@ -217,6 +217,29 @@ constexpr FolderWord kFolders[] = {
     {"mz700", "mz"},
     {"mz2500", "mz2500"},
     {"exl100", "exl100"},
+    {"pcjr", "ibmpc", "pcjr"},
+    {"ibmpcjr", "ibmpc", "pcjr"},
+    {"ibm5160", "ibmpc", "5160"},
+    {"ibm5170", "ibmpc", "5170"},
+    {"ibm5150", "ibmpc", "5150"},
+    {"tandy 1000tx", "ibmpc", "1000tx"},
+    {"tandy 1000 tx", "ibmpc", "1000tx"},
+    {"tandy 1000tl", "ibmpc", "1000tl"},
+    {"tandy 1000 tl", "ibmpc", "1000tl"},
+    {"tandy 1000sl", "ibmpc", "1000sl2"},
+    {"tandy 1000 sl", "ibmpc", "1000sl2"},
+    {"tandy 1000hx", "ibmpc", "1000hx"},
+    {"tandy 1000 hx", "ibmpc", "1000hx"},
+    {"tandy 1000", "ibmpc", "1000sx"},
+    {"tandy 1000sx", "ibmpc", "1000sx"},
+    {"t1000", "ibmpc", "1000sx"},
+    {"pc1512", "ibmpc", "pc1512"},
+    {"pc-1512", "ibmpc", "pc1512"},
+    {"pc1640", "ibmpc", "pc1640"},
+    {"pc-1640", "ibmpc", "pc1640"},
+    {"olivetti m24", "ibmpc", "m24"},
+    {"m24", "ibmpc", "m24"},
+    {"at&t 6300", "ibmpc", "m24"},
     {"ibm pc", "ibmpc"},
     {"ibm-pc", "ibmpc"},
     {"ibmpc", "ibmpc"},
@@ -615,7 +638,12 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     constexpr std::uint64_t kThreeInch = 737280;
     constexpr std::uint64_t kHighDensityThreeInch = 1474560;
     constexpr std::uint64_t kHighDensityFiveInch = 1228800;
-    if (size == kThreeInch || size == kHighDensityThreeInch || has("[3.5hd]") || has("[3.5dd]")) {
+    const bool double_density = size == kThreeInch || has("[3.5dd]") || (starts(start, "HXCMFM") && start.size() > 13 &&
+                                                                         start[7] >= 79 && (start[12] | start[13] << 8) < 400);
+    if (double_density && folder_core(path).preset.starts_with("1000")) {
+      return "1000tl"; // the Tandys had such a drive before the AT's clones
+    }
+    if (double_density || size == kHighDensityThreeInch || has("[3.5hd]")) {
       return "at486";
     }
     return size == kHighDensityFiveInch || has("[5.25hd]") ? "at286" : "";

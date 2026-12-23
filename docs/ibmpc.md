@@ -1,7 +1,7 @@
 # IBM PC and compatibles
 
-**Status, 23 December 2026.** Core `ibmpc`. Ten machines: the PC, the XT, the PCjr, two Tandy 1000s, the
-Amstrad PC1512, the AT, and clones with an 80286, an 80386 and an 80486. Section 9 says what has been seen working and
+**Status, 23 December 2026.** Core `ibmpc`. Fifteen machines: the PC, the XT, the PCjr, five Tandy 1000s, the
+Amstrad PC1512 and PC1640, the Olivetti M24, the AT, and clones with an 80286, an 80386 and an 80486. Section 9 says what has been seen working and
 section 11 what is open.
 
 ## 1. The machines
@@ -13,11 +13,16 @@ section 11 what is open.
 | `pcjr` | IBM PCjr (1984) | 8088, 4.77 MHz | 64 to 640 KB, 128 as sold | one diskette drive, two cartridges, cassette | BIOS with BASIC C1.2 |
 | `1000sx` | Tandy 1000 SX (1986) | 8088-2, 7.16 or 4.77 MHz | 256 to 640 KB | two diskette drives | BIOS 01.02.00 |
 | `1000hx` | Tandy 1000 HX (1987) | 8088-2, 7.16 or 4.77 MHz | 256 to 640 KB | a 720 KB drive and a second drive | BIOS 02.00.00, with MS-DOS 2.11 |
+| `1000tx` | Tandy 1000 TX (1987) | 80286, 8 or 4 MHz | 640 or 768 KB | a 720 KB drive and a second drive | BIOS 01.03.00 |
+| `1000tl` | Tandy 1000 TL (1988) | 80286, 8 or 4 MHz | 640 or 768 KB | the same | ROM 01.04.02, with MS-DOS and DeskMate |
+| `1000sl2` | Tandy 1000 SL/2 (1989) | 8086, 8 or 4 MHz | 512 or 640 KB | the same | ROM 01.04.04, with MS-DOS and DeskMate |
 | `pc1512` | Amstrad PC1512 (1986) | 8086, 8 MHz | 512 or 640 KB | two diskette drives, a hard disk | Amstrad's of 1986 or 1987 |
+| `pc1640` | Amstrad PC1640 (1987) | 8086, 8 MHz | 512 or 640 KB | two diskette drives, a hard disk | Amstrad's of 1987 or 1988 (two) |
+| `m24` | Olivetti M24 (1984), in America the AT&T 6300 | 8086, 8 MHz | 128 to 640 KB | two diskette drives, a hard disk | Olivetti's 1.43 |
 | `5170` | IBM PC AT (1984) | 80286, 6 MHz | 512 KB to 3 MB | a 1.2 MB drive and a second drive, one or two hard disks | BIOS of 10 January 1984 or 10 June 1985, with BASIC C1.10 |
 | `at286` | A clone with AMI's D286-6061 BIOS | 80286, 10 or 12 MHz | 1 to 16 MB | as the AT, with IDE disks and CD-ROM | AMI, 9 April 1990 |
 | `at386` | A clone with AMI's BIOS of 1992 | 80386SX, 16 MHz, or DX, 25 or 33 MHz | 1 to 16 MB | a 1.44 MB drive and a second drive, one or two IDE disks, CD-ROM | AMI, 6 June 1992 |
-| `at486` | A clone with AMI's BIOS of 1991 | 80486DX, 25 or 33 MHz | 4 to 16 MB | a 1.44 MB drive and a second drive, one or two IDE disks, CD-ROM | AMI, 7 July 1991 |
+| `at486` | A clone with AMI's BIOS of 1991, or Award's | 80486DX, 25 or 33 MHz | 4 to 16 MB | a 1.44 MB drive and a second drive, one or two IDE disks, CD-ROM | AMI, 7 July 1991, or Award 4.50G, which has a PS/2 mouse |
 
 Settings: the BIOS, memory, the display (CGA on an RGB monitor or a composite one, of the first or the later revision;
 MDA; Hercules; on the AT and after it also the EGA, the VGA, and the Tseng ET4000 with 1 MB), each diskette drive, the hard disk adapter, the 8087, what is on COM1, the
@@ -40,6 +45,10 @@ joysticks, and the year at which a machine's clock starts. All are sync settings
 | MAME `ibmpc.cpp`, `ibmpcjr.cpp`, `tandy1t.cpp` | ROM names and SHA-1s, port addresses | BSD-3-Clause |
 | Amstrad *PC1512 Technical Reference Manual* (on seasip.info), and John Elliott's notes there | The bus's and the display memory's waits, the display's registers and fixed timing, the system ports, the keyboard | Read as documentation |
 | MAME `pc1512.cpp`, `ams40041.cpp`, `pc1512kb.cpp` (Curt Coder) | How the four planes share the memory with the CGA's modes; the keyboard's matrix; the status register's inverted bits | BSD-3-Clause |
+| Tandy 1000 TX, TL and SL *Technical Reference Manual*s | The wait states, the ROM's pages, the ports at FFE8h, the EEPROM, the PSSJ | As above |
+| The PC1640's display ROM (40100), read | How its adapter is turned into a CGA or a Hercules card | - |
+| MAME `m24.cpp`, `m24_kbd.cpp` (Carl), `cga.cpp` (Wilbert Pol), `mm58174.cpp` | The M24's ports, key matrix, mouse, second mode register and clock | BSD-3-Clause |
+| Gravis *UltraSound Software Development Kit*; IBM *PS/2 Mouse Technical Reference* | The two devices | Read as documentation |
 | IBM *Personal Computer AT Technical Reference* | The AT's ports, configuration memory, disk adapter and keyboard | Read as documentation |
 | IBM *Enhanced Graphics Adapter* and *PS/2 Hardware Interface Technical Reference* | The EGA's and VGA's registers | As above |
 | Tseng Labs *ET4000 Graphics Controller* data book | Its banks, extended registers and key | As above |
@@ -85,6 +94,12 @@ clocks. The manual gives those two figures, and that the most happens at most on
 none for 48 dots after the sync pulse begins, which comes to the same. The DMA controller runs at half the
 processor's 8 MHz.
 
+**The Tandy TX and TL** (`tandy286_board.cpp`) have the AT's processor on a Tandy's board. Their manuals give the waits at 8 MHz:
+one for the board's own memory, four for a byte in a slot or at a port. Nothing lies beyond the first megabyte, where addresses wrap round.
+
+**The M24's** timer runs at 1.2288 MHz and not the PC's 1.1932, so its BIOS clock gains 3% on a PC's and `SOUND` is as much
+sharper. That is MAME's figure. Its waits in the slots are taken to be the PC1512's, an assumption.
+
 **The AT and the clones** (`at_board.cpp`, `at_machine.cpp`) use the later processors' cores, which count an instruction's
 clocks as Intel's tables give them and don't step through a bus cycle ([x86.md](x86.md)). Devices are brought up to the
 moment of each access. Memory has one wait state on the AT, as IBM's has. Its two DMA controllers take the bus for a transfer
@@ -113,7 +128,11 @@ the way, counts what is left, and then puts it on top. The HX's system board has
 under the display's. A0h's lowest bit takes the window at B8000 off the bus for a video card. The BIOS ROMs are at F8000
 (SX) and E0000 (HX).
 
-**PC1512.** The display's 64 KB are behind the 16 KB at B8000, and the BIOS is at FC000.
+**The TL and SL/2** have 512 KB of ROM in pages of 64 KB at E0000, chosen at FFEAh, and the BIOS always at F0000. FFE8h has A0h's
+place. The 640-dot mode of sixteen colours takes 64 KB, seen at A0000.
+
+**PC1512.** The display's 64 KB are behind the 16 KB at B8000, and the BIOS is at FC000. The PC1640 has an EGA's
+memory, its adapter's ROM at C0000, and the BIOS at the same place. The M24's display has 32 KB at B8000.
 
 **AT and clones.** 640 KB at 0, the video memory at A0000, its card's ROM at C0000, the BIOS at F0000 and again at the top
 of the address space, and the rest of the memory from 100000 on. Line A20 goes through the keyboard controller, and on the 386
@@ -149,6 +168,10 @@ the gate array at 3DAh and 3DEh, the page register at 3DFh, and the HX's EEPROM 
 The PC1512 has registers in place of the 8255A and the switches: its BIOS writes what it finds to 064 and 065, and
 programs read it back at 060 and 062 as on a PC. Any write to 066 resets the machine and keeps its memory. 070 and 071 are
 the clock (an MC146818, interrupt 2), 078 and 07A the mouse's counters, and 3DD to 3DF the display's planes and border.
+
+The M24 has at 060 to 064 a controller that takes commands and has its own program, at 066 and 067 its switches, and at 070 to 07F a
+clock that knows no year (MM58174). Both microcontrollers of its keyboard, a TMS7000 and an 8049, run their own ROMs, and
+the mouse is plugged into the keyboard.
 
 The AT and the clones have a second 8259A at 0A0 and a second 8237A at 0C0 (its channels carry words), the keyboard
 controller (an 8042) at 060 and 064, the clock and configuration memory (MC146818) at 070 and 071 with the NMI mask in
@@ -187,6 +210,14 @@ ones. Its 80-column text has nine lines to a row, 225 in all.
 colours from four planes. Of the 6845 only the character's height, the start address, the cursor and the light pen are
 there: programs that change the lines' or the field's length for an effect get none.
 
+**The TL and SL/2** add 640 by 200 dots of sixteen colours to the Tandys' modes.
+
+**PC1640** (`iga.cpp`): an EGA of 256 KB on Amstrad's enhanced colour monitor or its plain one. A switch makes a CGA of it, and with the
+monochrome monitor a Hercules card, with the 6845's own registers.
+
+**M24** (`m24_video.cpp`): a CGA to programs, with twice the lines: text of 16 lines to a character, and a mode of 640 by 400 dots in two
+colours. A PROM turns the 6845 values that a program has for a CGA into its monitor's 432 lines at 59.9 Hz.
+
 **EGA, VGA and ET4000** (`devices/video/ega_vga`): drawn a character clock at a time, so that a register changed in the
 middle of a line acts from there on. The EGA has 256 KB and IBM's 5154, whose 350-line modes have 64 colours and whose 200-line
 modes sixteen. The VGA's 200-line modes are drawn twice over, in 400 lines at 70 Hz, and 480 lines come at 60 Hz. The ET4000 has 1 MB,
@@ -195,7 +226,8 @@ with 256 colours up to 1024 by 768 in banks of 64 KB.
 **MDA and Hercules** (`mda.cpp`): 882 by 370 at 16.257 MHz, 49.8 Hz. The phosphor is a display setting.
 
 The monitors round them are the IBM 5151, 5153 and, for the EGA, 5154, and a 14-inch one of no maker for the VGAs; a composite CGA gets a Commodore 1702 as a
-composite monitor of the time. The PC1512 has the 5153 too, as the nearest to its own PC-CM.
+composite monitor of the time. The PC1512 has the 5153 too, as the nearest to its own PC-CM. The PC1640 has the 5154, 5153 or 5151 by its
+setting, and the M24 the 5153, since their own monitors aren't modelled.
 
 ## 7. Media
 
@@ -207,7 +239,8 @@ composite monitor of the time. The PC1512 has the 5153 too, as the nearest to it
   program does, else to where a second half belongs. A cartridge of two 8 KB ROMs in two files takes both slots.
 - **The HX's settings** are kept in its EEPROM (`Tandy1000HX-eeprom` among the save files). A new one starts the DOS in the ROM,
   whose menu lists the programs on the diskette, F4 starting from the diskette itself.
-- **The PC1512's settings** are kept by its clock's batteries (`AmstradPC-clock`). With none kept, the BIOS puts in its
+- **The TL's and SL/2's settings** are kept in the same way. A setting says whether they start from the diskette or from DeskMate in the ROM.
+- **The PC1512's and PC1640's settings** are kept by its clock's batteries (`AmstradPC-clock`). With none kept, the BIOS puts in its
   own and asks for the date.
 - **Hard disk**: a plain image, or a CHD with its own cylinders, heads and sectors. What is written to a CHD is saved
   as a plain image. Images too large for memory are read from their file.
@@ -220,7 +253,8 @@ composite monitor of the time. The PC1512 has the 5153 too, as the nearest to it
 
 ### Sound
 
-The speaker is on the timer's third counter in every machine. The machines with slots (all but the PCjr and the HX) take one
+The speaker is on the timer's third counter in every machine. The Tandy TL and SL/2 have a converter of 8 bits with DMA beside
+their sound chip (`devices/sound/pssj`). The machines with slots (all but the PCjr and the HX) take one
 sound card, a converter or a printer at the printer port, and a MIDI interface (`sound_cards.cpp`):
 
 | Card | What | At |
@@ -231,6 +265,7 @@ sound card, a converter or a printer at the printer port, and a MIDI interface (
 | Sound Blaster Pro 2 | YMF262, stereo samples, the mixer | the same |
 | Sound Blaster 16 | YMF262, 16-bit samples | 220h, interrupt 5, DMA 1 and 5 |
 | Covox Speech Thing, Disney Sound Source | a converter of 8 bits; Disney's has a queue of 16 bytes at 7 kHz | the printer port |
+| Gravis UltraSound, 1 MB (286, 386 and 486 clones, beside another card) | the GF1's 32 voices (`devices/sound/gf1`) | 240h; a program chooses its interrupt and DMA channel |
 | Roland MPU-401 | its UART mode, kept as a MIDI file | 330h, interrupt 2 (9) |
 
 On an XT the 16's interrupt is the hard disk's, so it is for the clones only. The mixer starts where Creative's set-up program would
@@ -281,6 +316,13 @@ What a title needs that isn't obvious:
 
 - Archon's disk has ten sectors a track and needs the 1982 BIOS or an older one: the 1986 XT BIOS tells the controller that a
   track ends at sector 9.
+- A disk without DOS on it doesn't start by itself. The `.mfm` of *Defender of the Crown* has none ("Non-System disk"); *Gauntlet*'s and *Rampage*'s
+  have an IBMBIO.COM of a few bytes in place of DOS's. Start DOS, change disks at its prompt, and type `DOC`, `GAUNTLET` or `RAMPAGE`.
+- *Rampage* is a 3.5-inch disk of 720 KB: drive A must be one. On an XT it seems to stop once the display is chosen (nothing for three
+  minutes). It slows the timer's channel 1 forty times, by which IBM's BIOS of 1986 counts its waits for the drive's motor. It runs on the Tandy HX.
+- *Crossfire*'s disk is the PCjr's edition. It asks the BIOS for mode 9 without looking which machine it is on. A PC's BIOS has no mode 9 and
+  reads past the end of its table, to a value that turns the picture off. The game plays on the PCjr and shows its title on the Tandy.
+- *Super Sunday*'s original tracks take about 100 seconds to reach the first question on a PC.
 - Rick Dangerous 2 looks where DOS reads its key file from, so MS-DOS's SMARTDRV must not cache drive A (`smartdrv a-`).
 - The ATAPI driver used here (ATAPICD.SYS, 1998) has 386 instructions and hangs on the 286 clone. Its CD-ROM needs an older driver.
 - Xargon hangs if it is started while the low byte of the BIOS's tick count is about 7Bh to 7Fh. That is in the program.
@@ -316,18 +358,18 @@ a quiet machine. A model needs one and a half times its own picture rate.
 
 ## 11. Open
 
-- *Crossfire* (the PC's) passes its protection and then shows a blank screen, and *Defender of the Crown* shows one too. Not explained.
 - *Arkanoid* and *Bubble Bobble* (Taito) say that their key disk isn't there. They read 8192 bytes across the index and look at how the
   track's end joins its beginning; in the `.mfm` images every track has been cut to the same 99904 cells, so the join is lost.
 - An area without flux reads as mostly ones (fifteen bits of sixteen), in both kinds of drive. *Lemmings* shows that most must be; the share is ours.
-- *Gauntlet* stays at the prompt on the PC1512; it starts on the PC.
 - The 386's BIOS calls every 386 an "80386SX".
-- There is no PS/2 mouse, Gravis Ultrasound, Tandy 1000 TX or Amstrad PC1640 (whose EGA BIOS, 40100, is missing). An XT takes no EGA or VGA.
+- An XT takes no EGA or VGA.
+- The Tandy 1000 SL isn't offered, as its ROMs aren't dumped (the SL/2's are). The Tandys take no hard disk. The TL's clock chip (DS1215), its
+  monochrome mode of 350 lines and its display's second 128 KB are not there, nor the PSSJ's recording.
+- The M24 has no Z8000 board. Which of its keyboard's codes Shift gives in the 8049's matrix (2Ah, 36h) is an assumption.
+- AMI's BIOSes of the 386 and 486 clones know a PS/2 mouse, but their maker's option (bit 4 of F000:0280) has it off, as boards without the
+  socket had. So the mouse comes with Award's BIOS only.
 - The MPU-401 has only its UART mode, not its own sequencer.
-- *Rampage* and *Super Sunday* go to BASIC when started as they are; their disks may not be bootable.
 - IBM's own hard disk ROMs are missing, so the adapter is Western Digital's.
 - The PCjr's and Tandy's waits for shared memory are worked out, not measured (section 3).
 - The PC1512's image of *Bruce Lee* runs into nothing, on the 5150 too; the 5150's own image runs.
-- **The Olivetti M24 isn't offered.** There is no copy here of its display adapter's character generator, so its 400-line
-  text can't be right, nor of its keyboard's own program.
 - A second serial port, a second printer port and memory beyond 640 KB aren't offered.
