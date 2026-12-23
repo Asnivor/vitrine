@@ -112,7 +112,7 @@ TEST_CASE("Media: a PCjr's JRC shows its ROM and where it goes", "[media][cartri
   image.insert(image.end(), 0x8000, 7);
   const auto m = open(image, "game.jrc", "jrc");
   CHECK(part(m, "rom.bin") == Bytes(0x8000, 7));
-  CHECK(fact(m, "address").contains("D0000"));
+  CHECK(fact(m, "address") == "&D0000");
 }
 
 TEST_CASE("Media: a TI-99's RPK is a cartridge, not a zip", "[media][cartridge]") {

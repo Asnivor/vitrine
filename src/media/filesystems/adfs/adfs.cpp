@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "media/check/faults.h"
 #include "media/filesystems/filing_system.h"
+#include "media/volume/edit_source.h"
 
 #include <algorithm>
 #include <array>
@@ -116,7 +118,124 @@ public:
 
   [[nodiscard]] FileData read(const FileEntry& file) const override { return object(file.where, file.size); }
 
+  [[nodiscard]] bool can_check() const override { return true; }
+
+  void check(Faults& faults) const override {
+    if (zones_ != 0) {
+      const auto copy = source_->bytes(map_at_ + map_.size(), map_.size());
+      if (copy != map_) {
+        faults.add({}, "the two copies of its map aren't the same");
+      }
+      return; // a file that isn't in the map as it should be shows when it is read
+    }
+    const auto map = source_->bytes(0, 512);
+    const std::uint64_t sectors = le24(map, 0xFC);
+    constexpr std::uint64_t kLargestFloppy = 3200;
+    BlockUse use(std::min<std::uint64_t>(sectors, source_->size() / 256 + 1), "sector");
+    use.reserve(0, root_ + folder_size_ / 256);
+    check_folder(faults, use, root_, "", 0);
+    use.note_shared(faults, false);
+    if (faults.mended()) {
+      return;
+    }
+    std::vector<bool> free(static_cast<std::size_t>(sectors));
+    for (std::size_t n = 0; n < std::min<std::size_t>(map[0x1FE], 0xF6); n += 3) {
+      const std::uint64_t start = le24(map, n), length = le24(map, 0x100 + n);
+      for (auto s = start; s < start + length && s < sectors; ++s) {
+        free[static_cast<std::size_t>(s)] = true;
+      }
+    }
+    const bool damaged =
+        sum_of(std::span(map).first(256)) != map[0xFF] || sum_of(std::span(map).subspan(256)) != map[0x1FF];
+    bool write = false;
+    if (damaged) {
+      write = faults.add({}, "its map of free space is damaged",
+                         sectors <= kLargestFloppy ? "it is made anew from the files" : "");
+    } else {
+      write = use.compare_map(faults, 0, sectors, [&](std::uint64_t s) {
+        // a hard disk has more on it than its files
+        return free[static_cast<std::size_t>(s)] || (sectors > kLargestFloppy && !use.taken(s));
+      });
+    }
+    if (write) {
+      write_map(faults.disk(), map, use, sectors > kLargestFloppy ? &free : nullptr);
+    }
+  }
+
 private:
+  // The old map, from what no file has, and `only` of that what was free before.
+  void write_map(EditSource& disk, std::vector<std::uint8_t> map, const BlockUse& use,
+                 const std::vector<bool>* only) const {
+    const std::uint64_t sectors = le24(map, 0xFC);
+    constexpr std::size_t kList = 0xF6; // 82 pieces, three bytes each
+    std::fill_n(map.begin(), kList, std::uint8_t{0});
+    std::fill_n(map.begin() + 0x100, kList, std::uint8_t{0});
+    const auto is_free = [&](std::uint64_t s) {
+      return !use.taken(s) && (only == nullptr || (*only)[static_cast<std::size_t>(s)]);
+    };
+    std::size_t n = 0;
+    for (std::uint64_t s = 0; s < sectors && n < kList;) {
+      auto end = s;
+      while (end < sectors && is_free(end)) {
+        ++end;
+      }
+      if (end > s) {
+        for (std::size_t b = 0; b < 3; ++b) {
+          map[n + b] = static_cast<std::uint8_t>(s >> (8 * b));
+          map[0x100 + n + b] = static_cast<std::uint8_t>((end - s) >> (8 * b));
+        }
+        n += 3;
+      }
+      s = end + 1;
+    }
+    map[0x1FE] = static_cast<std::uint8_t>(n);
+    map[0xFF] = sum_of(std::span(map).first(256));
+    map[0x1FF] = sum_of(std::span(map).subspan(256));
+    disk.write(*source_, 0, map); // both sides' images begin with the first side
+  }
+
+  void check_folder(Faults& faults, BlockUse& use, std::uint64_t place, const std::string& above, int depth) const {
+    const auto d = object(place, folder_size_).bytes;
+    if (!is_folder(d, folder_size_)) {
+      const auto path = above.empty() ? above : above.substr(0, above.size() - 1);
+      auto mended = d;
+      if (d.size() == folder_size_) {
+        mended[folder_size_ - 6] = d[0];
+      }
+      const bool half_written = d.size() == folder_size_ && is_folder(mended, folder_size_);
+      if (faults.add(path,
+                     half_written ? "the machine stopped while it was writing this folder"
+                                  : "it isn't a folder any more",
+                     half_written ? "it is taken as it is" : "")) {
+        faults.disk().write(*source_, on_image(place * 256 + folder_size_ - 6), std::span(d).first(1));
+      }
+      return;
+    }
+    for (const auto& f : entries(d)) {
+      const auto path = above + f.name;
+      const std::uint64_t unit = folder_size_ == kNewFolder ? 4 : 1; // a D disk's sectors are 1024 bytes
+      const auto bytes = f.folder ? folder_size_ : f.size;
+      const auto length = (bytes + unit * 256 - 1) / (unit * 256) * unit;
+      bool fresh = true;
+      for (std::uint64_t n = 0; n < length; ++n) {
+        fresh = use.claim(f.where + n, path) && fresh;
+      }
+      if (f.folder && fresh && depth < 32) {
+        check_folder(faults, use, f.where, path + "/", depth + 1);
+      }
+    }
+  }
+
+  // Where a byte of the disk is in the image, whose sides may be by turns.
+  [[nodiscard]] std::uint64_t on_image(std::uint64_t at) const {
+    constexpr std::uint64_t kTrack = 16 * 256, kTracks = 80;
+    if (!sides_apart_) {
+      return at;
+    }
+    const auto track = at / kTrack;
+    return (track < kTracks ? track * 2 : (track - kTracks) * 2 + 1) * kTrack + at % kTrack;
+  }
+
   static std::uint32_t le24(std::span<const std::uint8_t> d, std::size_t at) {
     return le16(d, at) | static_cast<std::uint32_t>(at + 2 < d.size() ? d[at + 2] : 0) << 16;
   }
@@ -216,6 +335,7 @@ private:
       root_size_ = version_ != 0 ? le32(r, 48) : kNewFolder;
       const auto middle = zones / 2;
       const auto start = (middle * zone_bits_ - (middle != 0 ? kRecordBits : 0)) << unit_shift;
+      map_at_ = start;
       map_ = source_->bytes(start, static_cast<std::size_t>(zones << sector_shift));
       folder_size_ = kNewFolder;
       const auto root = object(root_, static_cast<std::size_t>(std::min<std::uint64_t>(root_size_, 4u << 20))).bytes;
@@ -424,6 +544,7 @@ private:
   bool sides_apart_ = false;
   // the new map's
   std::vector<std::uint8_t> map_;
+  std::uint64_t map_at_ = 0;
   std::uint64_t zones_ = 0; // 0: the old map
   std::uint64_t zone_bits_ = 0, disk_size_ = 0;
   unsigned sector_shift_ = 0, id_length_ = 0, unit_shift_ = 0, share_shift_ = 0;

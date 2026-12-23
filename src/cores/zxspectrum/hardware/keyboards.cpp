@@ -338,6 +338,198 @@ std::vector<KeyboardRow> timex(bool is_2068) {
   return {numbers, q, a, z, space};
 }
 
+// ---- the 48K clones, from photographs of each ----
+
+// The row of a 40-key keyboard that a letter is in: 0 for Q to P, 1 for A to L, 2 for Z to M.
+std::size_t letter_row(char letter) {
+  if (std::string_view("QWERTYUIOP").find(letter) != std::string_view::npos) {
+    return 0;
+  }
+  return std::string_view("ASDFGHJKL").find(letter) != std::string_view::npos ? 1 : 2;
+}
+
+// Microdigital's words where Sinclair's differ: TRACE for the copyright sign, UDG for the pound, SOUND for BEEP.
+Rubber microdigital(Rubber printed) {
+  switch (printed.key[0]) {
+  case 'P': printed.below = "TRACE"; break;
+  case 'X': printed.symbol = "UDG"; break;
+  case 'Z': printed.below = "SOUND"; break;
+  default: break;
+  }
+  return printed;
+}
+
+// The TK90X: the 48K's keys in their places, the extended words above them in blue.
+std::vector<KeyboardRow> tk90x() {
+  auto rows = rubber48();
+  for (const auto& letter : kRubberLetters) {
+    auto printed = microdigital(letter);
+    printed.above_color = kBlue;
+    for (auto& existing : rows[letter_row(letter.key[0]) + 1].keys) {
+      if (existing.control == std::string("Key ") + letter.key) {
+        existing = rubber(printed);
+      }
+    }
+  }
+  return rows;
+}
+
+// The TK95: 57 full-travel keys and a space bar, the function keys at the sides blue.
+KeyCap tk95_key(const Rubber& letter, int graphic_index = -1) {
+  const auto printed = microdigital(letter);
+  std::vector<KeyLegend> legends{text(Place::Main, printed.key)};
+  if (graphic_index >= 0) {
+    legends.push_back(graphic(Place::TopRight, kGraphic[graphic_index]));
+  }
+  if (printed.keyword != nullptr) {
+    legends.push_back(text(Place::TopRight, printed.symbol));
+    legends.push_back(text(Place::BottomRight, printed.keyword));
+  } else {
+    legends.push_back(text(Place::BottomRight, printed.symbol));
+  }
+  if (printed.keyword != nullptr && printed.above != nullptr) {
+    legends.push_back(text(Place::Below, printed.above));
+  }
+  legends.push_back(text(Place::Below, printed.below));
+  return key(printed.key, std::move(legends));
+}
+
+std::vector<KeyboardRow> tk95() {
+  const auto word = [](const char* control, const char* label, float width = 1.0f, bool sticky = false) {
+    return key(control, {text(Place::Main, label)}, width, sticky);
+  };
+  const auto blue = [&word](const char* control, const char* label, float width, bool sticky = false) {
+    auto cap = word(control, label, width, sticky);
+    cap.accent = true;
+    return cap;
+  };
+  const auto sign = [](const char* control, const char* label) { return key(control, {text(Place::Main, label)}); };
+  std::vector<KeyboardRow> rows(5);
+  rows[0].keys.push_back(blue("Edit", "EDIT", 1.25f));
+  for (int i = 0; i < 10; ++i) {
+    rows[0].keys.push_back(tk95_key(kRubberNumbers[i], i < 8 ? i : -1));
+  }
+  rows[1].keys.push_back(blue("Graph", "GRAPHICS", 1.75f));
+  rows[2].keys.push_back(blue("Extend Mode", "EXTENDED MODE", 2.0f));
+  rows[3].keys.push_back(blue("Caps Shift", "CAPS SHIFT", 1.5f, true));
+  rows[3].keys.push_back(word("Caps Lock", "CAPS LOCK"));
+  for (const auto& letter : kRubberLetters) {
+    rows[letter_row(letter.key[0]) + 1].keys.push_back(tk95_key(letter));
+  }
+  rows[0].keys.push_back(sign("Quote", "\""));
+  rows[0].keys.push_back(word("True Video", "TRUE VIDEO"));
+  rows[0].keys.push_back(word("Inv Video", "INVERSE VIDEO"));
+  rows[0].keys.push_back(blue("Break", "BREAK", 1.0f));
+  rows[1].keys.push_back(sign("Up Cursor", "\xE2\x86\x91"));
+  rows[1].keys.push_back(sign("Down Cursor", "\xE2\x86\x93"));
+  rows[1].keys.push_back(blue("Return", "ENTER", 1.5f));
+  rows[2].keys.push_back(sign("Semi-Colon", ";"));
+  rows[2].keys.push_back(sign("Left Cursor", "\xE2\x86\x90"));
+  rows[2].keys.push_back(sign("Right Cursor", "\xE2\x86\x92"));
+  rows[2].keys.push_back(blue("Delete", "DELETE", 1.25f));
+  rows[3].keys.push_back(sign("Period", "."));
+  rows[3].keys.push_back(sign("Comma", ","));
+  rows[3].keys.push_back(word("Caps Shift", "CAPS SHIFT", 1.0f, true));
+  rows[3].keys.push_back(blue("Symbol Shift", "SYMBOL SHIFT", 2.75f, true));
+  rows[4] = KeyboardRow{{word("Space", "", 9.0f)}, 2.9f};
+  return rows;
+}
+
+// The Didaktik Gama: 40 full-travel keys with a 48K's legends, all of them on the key.
+KeyCap gama_key(const Rubber& printed, int graphic_index = -1) {
+  std::vector<KeyLegend> legends{text(Place::Main, printed.key)};
+  if (printed.keyword != nullptr) {
+    legends.push_back(text(Place::TopRight, printed.above));
+    legends.push_back(text(Place::TopRight, printed.symbol, kRed));
+    legends.push_back(text(Place::TopRight, printed.keyword));
+  } else {
+    if (printed.above != nullptr) {
+      legends.push_back(text(Place::Top, printed.above));
+    }
+    if (printed.above2 != nullptr) {
+      legends.push_back(text(Place::Top, printed.above2));
+    }
+    if (graphic_index >= 0) {
+      legends.push_back(graphic(Place::Middle, kGraphic[graphic_index]));
+    }
+    legends.push_back(text(Place::BottomRight, printed.symbol, kRed));
+  }
+  legends.push_back(text(Place::Below, printed.below, kRed));
+  auto cap = key(printed.key, std::move(legends));
+  cap.modifier = printed.keyword == nullptr; // (the number keys are laid out their own way)
+  return cap;
+}
+
+std::vector<KeyboardRow> didaktik_gama() {
+  const auto word = [](const char* control, const char* label, float width, bool sticky = false) {
+    return key(control, {text(Place::Main, label)}, width, sticky);
+  };
+  KeyboardRow numbers{{}, 0.2f};
+  for (int i = 0; i < 10; ++i) {
+    numbers.keys.push_back(gama_key(kRubberNumbers[i], i < 8 ? i : -1));
+  }
+  std::vector<KeyboardRow> rows{numbers, {{}, 0.6f}, {{}, 1.05f}, {}};
+  rows[3].keys.push_back(word("Caps Shift", "CAPS SHIFT", 1.5f, true));
+  for (const auto& letter : kRubberLetters) {
+    rows[letter_row(letter.key[0]) + 1].keys.push_back(gama_key(letter));
+  }
+  rows[2].keys.push_back(word("Return", "ENTER", 1.0f));
+  auto symbol_shift = key("Symbol Shift", {text(Place::Main, "SYMBOL SHIFT", kRed)}, 1.0f, true);
+  rows[3].keys.push_back(std::move(symbol_shift));
+  rows[3].keys.push_back(word("Space", "BREAK SPACE", 1.5f));
+  return rows;
+}
+
+// The Inves: the Spectrum+'s keys, its own words in Spanish.
+std::vector<KeyboardRow> inves() {
+  auto rows = keys58(KeyboardModel::Plus);
+  struct Word {
+    std::string_view control;
+    const char* printed;
+  };
+  constexpr Word kWords[] = {
+      {"Key True Video", "VIDEO"},       {"Key Inv Video", "VIDEO INV."},      {"Key Break", "PARAR"},
+      {"Key Delete", "BORRAR"},          {"Key Graph", "GRAF."},               {"Key Edit", "EDITAR"},
+      {"Key Extend Mode", "MODO EXTENDIDO"}, {"Key Caps Shift", "\xE2\x87\xA7"}, {"Key Caps Lock", "\xE2\x87\xAA"},
+      {"Key Symbol Shift", "CAMBIO"},    {"Key Return", "\xE2\x86\xB5"},
+  };
+  // the colours over 1 to 0 (8 and 9 have none), and the characters its ROM has on 2, 4 and 5
+  constexpr Word kColours[] = {
+      {"Key 1", "AZUL"},    {"Key 2", "ROJO"},     {"Key 3", "MORADO"}, {"Key 4", "VERDE"},
+      {"Key 5", "CELESTE"}, {"Key 6", "AMRLLO"}, {"Key 7", "BLNCO"},  {"Key 0", "NEGRO"},
+  };
+  constexpr Word kSymbols[] = {{"Key 2", "\xC2\xA1"}, {"Key 3", "$"}, {"Key 4", "\xC3\x91"}, {"Key 5", "\xC3\xB1"}};
+  const auto print = [](KeyCap& cap, Place place, const char* printed) {
+    for (auto& legend : cap.legends) {
+      if (legend.place == place) {
+        legend.text = printed;
+        return;
+      }
+    }
+  };
+  for (auto& row : rows) {
+    for (auto& cap : row.keys) {
+      for (const auto& w : kWords) {
+        if (cap.control == w.control) {
+          print(cap, Place::Main, w.printed);
+          cap.label = w.printed;
+        }
+      }
+      for (const auto& w : kColours) {
+        if (cap.control == w.control) {
+          print(cap, Place::Top, w.printed);
+        }
+      }
+      for (const auto& w : kSymbols) {
+        if (cap.control == w.control) {
+          print(cap, Place::TopRight, w.printed);
+        }
+      }
+    }
+  }
+  return rows;
+}
+
 } // namespace
 
 std::vector<emu::KeyboardRow> keyboard_rows(KeyboardModel keyboard) {
@@ -345,6 +537,10 @@ std::vector<emu::KeyboardRow> keyboard_rows(KeyboardModel keyboard) {
   case KeyboardModel::Rubber48: return rubber48();
   case KeyboardModel::Timex2068: return timex(true);
   case KeyboardModel::Timex2048: return timex(false);
+  case KeyboardModel::TK90X: return tk90x();
+  case KeyboardModel::TK95: return tk95();
+  case KeyboardModel::Inves: return inves();
+  case KeyboardModel::DidaktikGama: return didaktik_gama();
   default: return keys58(keyboard);
   }
 }
@@ -357,6 +553,10 @@ std::string_view keyboard_shape(KeyboardModel keyboard) {
   case KeyboardModel::Plus3: return "zx-plus3";
   case KeyboardModel::Timex2068: return "timex-2068";
   case KeyboardModel::Timex2048: return "timex-2048";
+  case KeyboardModel::TK90X: return "zx-48k"; // (blue-grey keys on black, as the 48K's)
+  case KeyboardModel::TK95: return "tk95";
+  case KeyboardModel::Inves: return "zx-plus";
+  case KeyboardModel::DidaktikGama: return "didaktik-gama";
   }
   return {};
 }
