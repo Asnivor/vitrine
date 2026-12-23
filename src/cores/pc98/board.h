@@ -18,6 +18,7 @@
 #include "devices/io/i8251/i8251.h"
 #include "devices/io/i8253/i8253.h"
 #include "devices/io/i8259/i8259.h"
+#include "devices/io/mpu401/mpu401.h"
 #include "devices/io/ppi8255/ppi8255.h"
 #include "devices/io/upd4990a/upd4990a.h"
 
@@ -53,6 +54,7 @@ public:
     Video::Scan scan = Video::Scan::k24kHz;
     bool gdc_5mhz = false;
     bool eight_colours = false; // DIP switch 1-8
+    bool midi = false;          // an MPU-PC98
     std::string clock_start;
   };
 
@@ -148,6 +150,11 @@ public:
   [[nodiscard]] std::vector<std::uint8_t>& ram() { return ram_; }
   [[nodiscard]] const Machine& machine() const { return options_.machine; }
 
+  [[nodiscard]] std::span<std::uint8_t> soft_switches() { return soft_switches_; }
+  [[nodiscard]] std::span<const std::uint8_t> soft_switches() const { return soft_switches_; }
+  // The MIDI interface, when one is fitted; its times are in ticks.
+  [[nodiscard]] devices::Mpu401& midi() { return midi_; }
+
   void sync_state(emu::StateArchive& archive);
 
 private:
@@ -172,14 +179,25 @@ private:
   // Above F00000 the first megabyte's ROMs and video memory are seen again, which is where these processors start.
   [[nodiscard]] std::uint32_t decode(std::uint32_t address) const {
     address &= address_mask_;
-    return address >= mirror_ ? address & 0xFFFFF : address;
+    // The later processors reach 4 GB, and the top of the first 16 MB is still the same.
+    const bool below_16mb = address_mask_ > 0xFFFFFF && address >= 0xFA0000 && address < 0x1000000;
+    return address >= mirror_ || below_16mb ? address & 0xFFFFF : address;
   }
   [[nodiscard]] const std::uint8_t* rom_at(std::uint32_t address) const;
   std::uint8_t read_high8(std::uint32_t address);
   std::uint16_t read_high16(std::uint32_t address);
   void write_high8(std::uint32_t address, std::uint8_t value);
   void write_high16(std::uint32_t address, std::uint16_t value);
+  static constexpr std::uint32_t kWindow = 0xB0000;
+  static constexpr std::uint32_t kWindowBytes = 0x10000;
+  [[nodiscard]] bool in_window(std::uint32_t address) const {
+    return window_shown_ && address - kWindow < kWindowBytes;
+  }
   void set_a20(bool on);
+  void set_default_soft_switches();
+  // Whether it is one of the later machines' own ports; and if so does it.
+  bool read_late_port(int port, std::uint8_t& value);
+  bool write_late_port(int port, std::uint8_t value);
 
   void run_events();
   void schedule();
@@ -219,6 +237,13 @@ private:
   bool processor_reset_ = false;
   bool a20_ = false;
   bool itf_shown_ = false;
+  // 64 KB of the later machines' own at B0000, in place of the graphics when port 43F says so.
+  std::vector<std::uint8_t> window_;
+  bool window_shown_ = false;
+  int overlay_ = -1; // which of the ROM's, if any
+  std::array<std::uint8_t, 24> soft_switches_{};
+  int soft_switch_bank_ = 0;
+  std::uint8_t dma_access_ = 0; // port 439; the start-up code takes 0 for a cold start
   bool nmi_enabled_ = false;
   bool interrupt_level_ = false;
   bool beeper_off_ = true;
@@ -238,6 +263,7 @@ private:
   devices::I8251 keyboard_link_;
   devices::I8251 serial_;
   devices::Upd4990a calendar_;
+  devices::Mpu401 midi_{kTicksPerSecond};
   SystemPorts system_ports_{*this};
   PrinterPorts printer_ports_{*this};
   devices::Ppi8255<SystemPorts> system_ppi_{system_ports_};

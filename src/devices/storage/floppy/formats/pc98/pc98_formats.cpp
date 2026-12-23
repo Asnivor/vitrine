@@ -120,7 +120,7 @@ struct Fdi {
   Layout layout{};
 };
 
-bool parse_fdi(std::span<const std::uint8_t> image, Fdi& fdi) {
+bool parse_fdi(std::span<const std::uint8_t> image, std::uint64_t file_size, Fdi& fdi) {
   if (image.size() < kFdiHeader || little32(image, 0) != 0) {
     return false;
   }
@@ -130,7 +130,7 @@ bool parse_fdi(std::span<const std::uint8_t> image, Fdi& fdi) {
   const std::uint32_t sectors = little32(image, 20);
   const std::uint32_t surfaces = little32(image, 24);
   const std::uint32_t cylinders = little32(image, 28);
-  if (header < kFdiHeader || header > image.size() || sectors == 0 || sectors > 255 || surfaces != 2 ||
+  if (header < kFdiHeader || header > file_size || sectors == 0 || sectors > 255 || surfaces != 2 ||
       cylinders == 0 || cylinders > 127) {
     return false;
   }
@@ -138,7 +138,7 @@ bool parse_fdi(std::span<const std::uint8_t> image, Fdi& fdi) {
   while (code < 8 && (128U << code) != size) {
     ++code;
   }
-  if (code == 8 || std::size_t{size} * sectors * surfaces * cylinders != image.size() - header) {
+  if (code == 8 || std::size_t{size} * sectors * surfaces * cylinders != file_size - header) {
     return false;
   }
   const std::uint32_t kind = type & 0xF0;
@@ -162,11 +162,6 @@ constexpr std::size_t kNfdTable = 0x120;
 constexpr std::size_t kNfdRecord = 16;
 constexpr int kNfdTracks = 163;
 constexpr int kNfdSectors = 26;
-
-bool is_nfd(std::span<const std::uint8_t> image) {
-  return image.size() > kNfdTable && std::equal(kNfdSignature.begin(), kNfdSignature.end(), image.begin(),
-                                                [](char a, std::uint8_t b) { return static_cast<std::uint8_t>(a) == b; });
-}
 
 Pc98Density density_of(int bios_device) {
   switch (bios_device & 0xF0) {
@@ -307,7 +302,7 @@ Pc98Density measured_density(const FluxDisk& disk) {
 
 const Layout& layout_of(const Pc98Disk& disk, Fdi& fdi) {
   if (disk.format == Pc98Disk::Format::Fdi) {
-    (void)parse_fdi(disk.header, fdi);
+    (void)parse_fdi(disk.header, disk.header.size(), fdi);
     return fdi.layout;
   }
   const Layout* layout = layout_for(little32(disk.header, 0));
@@ -319,9 +314,19 @@ const Layout& layout_of(const Pc98Disk& disk, Fdi& fdi) {
 
 } // namespace
 
+bool is_pc98_fdi(std::span<const std::uint8_t> head, std::uint64_t file_size) {
+  Fdi fdi;
+  return parse_fdi(head, file_size, fdi);
+}
+
+bool is_nfd(std::span<const std::uint8_t> image) {
+  return image.size() > kNfdTable && std::equal(kNfdSignature.begin(), kNfdSignature.end(), image.begin(),
+                                                [](char a, std::uint8_t b) { return static_cast<std::uint8_t>(a) == b; });
+}
+
 Pc98Disk read_pc98_disk(std::span<const std::uint8_t> image, std::string_view extension) {
   Pc98Disk result;
-  if (Fdi fdi; parse_fdi(image, fdi)) {
+  if (Fdi fdi; parse_fdi(image, image.size(), fdi)) {
     result = from_layout(fdi.layout, image.subspan(fdi.data));
     result.format = Pc98Disk::Format::Fdi;
     // Kept whole: what is parsed again when it is written is checked against the file's length.

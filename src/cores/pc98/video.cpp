@@ -165,6 +165,7 @@ void Video::reset(std::int64_t time) {
   vsync_interrupt_ = false;
   scan_15khz_ = options_.scan == Scan::k15kHz;
   scan_31khz_ = false;
+  next_scan_31khz_ = false;
   window_code_ = 0;
   window_line_ = 0;
   set_graphics_clock(options_.gdc_5mhz, time);
@@ -250,6 +251,7 @@ void Video::start_field() {
 
 // The text GDC makes the syncs, and the graphics GDC follows it; each starts its picture after its own back porch.
 void Video::measure() {
+  scan_31khz_ = next_scan_31khz_ && !scan_15khz_;
   const auto& text = text_gdc_.timing();
   const auto& graphics = graphics_gdc_.timing();
   line_dots_ = std::clamp(text.words_per_line() * 8, 700, 1000);
@@ -762,6 +764,7 @@ void Video::sync_state(emu::StateArchive& archive) {
     archive.sync("vsync_interrupt", vsync_interrupt_);
     archive.sync("scan_15khz", scan_15khz_);
     archive.sync("scan_31khz", scan_31khz_);
+    archive.sync("next_scan_31khz", next_scan_31khz_);
     archive.sync("window_code", window_code_);
     archive.sync("window_line", window_line_);
     archive.sync("line_time", line_time_);

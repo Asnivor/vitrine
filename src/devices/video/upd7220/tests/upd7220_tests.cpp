@@ -39,6 +39,7 @@ struct Bench {
     for (const int value : parameters) {
       gdc.write_parameter(static_cast<std::uint8_t>(value));
     }
+    gdc.run_to(clock); // it takes what is in the FIFO at once
   }
   void run(std::int64_t clocks) {
     clock += clocks;

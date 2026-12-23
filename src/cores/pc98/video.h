@@ -98,6 +98,9 @@ public:
   // In hundredths of a hertz, and the lines to a field.
   [[nodiscard]] std::int64_t line_rate() const;
   [[nodiscard]] int lines_per_field() const { return lines_; }
+  // Port 9A8: 31.5 kHz lines, or 24.8.
+  void select_31khz(bool on) { next_scan_31khz_ = on; }
+  [[nodiscard]] bool selected_31khz() const { return next_scan_31khz_; }
   // Cosmetic: the dark lines of a 200-line picture on the 24.8 kHz monitor drawn as the line above.
   void fill_gaps(bool on) { fill_gaps_ = on; }
 
@@ -183,6 +186,7 @@ private:
   bool vsync_interrupt_ = false;
   bool scan_15khz_ = false;
   bool scan_31khz_ = false;
+  bool next_scan_31khz_ = false; // from the next picture
 
   // The character generator's ports and window.
   std::uint16_t window_code_ = 0;

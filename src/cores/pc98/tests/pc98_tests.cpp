@@ -73,7 +73,7 @@ void type(host::Session& session, std::string_view text) {
 }
 
 std::uint32_t peek(host::Session& session, std::uint32_t address) {
-  return session.core().service<emu::MemoryDomains>()->main_memory()->peek(address);
+  return session.core().service<emu::MemoryDomains>()->find("System Bus")->peek(address);
 }
 
 // The text screen's 8-bit characters, 80 a line; everything else is a full stop.
@@ -136,10 +136,13 @@ TEST_CASE("Each PC-98 starts to BASIC and runs a typed line (local)", "[pc98]") 
     CAPTURE(name_of(settings));
     auto session = make(settings);
     run(*session, 1200);
+    // It asks how many files there may be before it says what it is.
+    type(*session, "\n");
+    run(*session, 60);
     const std::string start = text_screen(*session);
     CAPTURE(start);
-    CHECK(start.find("NEC N-88 BASIC") != std::string::npos);
-    type(*session, "\nPRINT 12345-345\n");
+    CHECK(start.find("BASIC") != std::string::npos);
+    type(*session, "PRINT 12345-345\n");
     run(*session, 30);
     const std::string answer = text_screen(*session);
     CAPTURE(answer);
@@ -196,3 +199,5 @@ TEST_CASE("Each PC-98 replays exactly from a state (local)", "[pc98]") {
     CHECK(play() == first);
   }
 }
+
+} // namespace vitrine::cores

@@ -6,6 +6,7 @@
 #include "cores/pc98/model.h"
 #include "emu/core.h"
 
+#include <array>
 #include <cstdint>
 #include <span>
 #include <vector>
@@ -19,6 +20,10 @@ struct RomSet {
   std::vector<std::uint8_t> kanji;      // 288 KB, in the order of the VM's sockets
   std::vector<std::uint8_t> sound;      // 16 KB, at CC000; or empty
   std::vector<std::uint8_t> rhythm;     // 8 KB, the YM2608's own drums; or empty
+  std::vector<std::uint8_t> disk;       // the hard disks' BIOS, at `disk_at`; or empty
+  std::uint32_t disk_at = 0;
+  // What port 43F shows over F8000 instead, 32 KB each: the later machines' start-up tests and switch setting.
+  std::array<std::vector<std::uint8_t>, 8> overlays;
 };
 
 [[nodiscard]] std::span<const emu::FirmwareRequirement> firmware_files();

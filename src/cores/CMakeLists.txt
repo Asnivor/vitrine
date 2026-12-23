@@ -777,6 +777,10 @@ add_library(vitrine_pc98 STATIC
   pc98/firmware.h
   pc98/graphics_memory.cpp
   pc98/graphics_memory.h
+  pc98/hard_disk_image.cpp
+  pc98/hard_disk_image.h
+  pc98/ide.cpp
+  pc98/ide.h
   pc98/keyboard.cpp
   pc98/keyboard.h
   pc98/model.h
@@ -786,6 +790,8 @@ add_library(vitrine_pc98 STATIC
   pc98/pc98.h
   pc98/processors.cpp
   pc98/processors.h
+  pc98/sasi.cpp
+  pc98/sasi.h
   pc98/sound_boards.cpp
   pc98/sound_boards.h
   pc98/video.cpp

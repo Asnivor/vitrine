@@ -26,6 +26,7 @@ Machine machine_from(const SettingsValues& settings) {
   machine.address_mask = 0xFFFFF;
   if (model == "ux") {
     machine.model = "ux";
+    machine.three_half_inch = true;
     machine.egc = true;
     machine.has_itf = true;
     if (settings.get_string("processor") == "v30") {
@@ -38,6 +39,32 @@ Machine machine_from(const SettingsValues& settings) {
       machine.family = ClockFamily::k5MHz;
       machine.address_mask = 0xFFFFFF;
     }
+    return machine;
+  }
+  if (model == "us" || model == "fs" || model == "bx2") {
+    machine.egc = true;
+    machine.has_itf = true;
+    machine.keyboard_commands = true;
+    machine.three_mode = true;
+    machine.three_half_inch = true;
+    machine.soft_switches = true;
+    if (model == "bx2") {
+      machine.model = "bx2";
+      machine.processor = Processor::I80486;
+      machine.cpu_ticks = 52;
+      machine.family = ClockFamily::k5MHz;
+      machine.address_mask = 0xFFFFFFFF;
+      machine.hard_disks = HardDiskBus::Ide;
+      machine.rom_overlay = true;
+      machine.scan_31khz = true;
+      return machine;
+    }
+    machine.model = model == "us" ? "us" : "fs";
+    machine.processor = Processor::I80386Sx;
+    machine.cpu_ticks = model == "us" ? 80 : 65;
+    machine.family = model == "us" ? ClockFamily::k8MHz : ClockFamily::k5MHz;
+    machine.address_mask = 0xFFFFFF;
+    machine.hard_disks = model == "us" ? HardDiskBus::Ide : HardDiskBus::Sasi;
     return machine;
   }
   machine.model = "vm";
@@ -74,6 +101,7 @@ Board::Options board_options(const SettingsValues& settings) {
     options.ram_bytes += static_cast<std::uint32_t>(std::stoi(settings.get_string("extended_ram"))) << 20;
   }
   options.sound = sound_from(settings.get_string("sound"));
+  options.midi = settings.get_bool("midi");
   options.scan = settings.get_string("monitor") == "15" ? Video::Scan::k15kHz : Video::Scan::k24kHz;
   options.gdc_5mhz = settings.get_string("gdc_clock") == "5";
   options.eight_colours = settings.get_string("colours") == "8";
@@ -99,12 +127,14 @@ class Pc98 final : public emu::Core,
                    public Disassembler,
                    public Tracer,
                    public ExecHooks,
-                   public SaveRam {
+                   public SaveRam,
+                   public MidiOut {
 public:
   explicit Pc98(const CoreCreateParams& params)
       : options_(board_options(params.sync_settings)),
         board_(options_, load_roms(options_.machine, options_.sound, params), controller_),
         processor_(make_processor(board_)) {
+    midi_sent_.reserve(kMidiRoom);
     reset_ = controller_.add_button("Reset", "Power");
     power_ = controller_.add_button("Power", "Power");
     board_.attach(*processor_);
@@ -133,6 +163,7 @@ public:
     monitor_.frame(video.line_rate(), video.line_rate() / video.lines_per_field(),
                    (board_.now() - start) * 1000 / kMicrosecond);
     audio_.samples = board_.end_frame();
+    take_midi();
     const bool polled = board_.take_polled();
     ++counters_.frame;
     counters_.is_lag = !polled;
@@ -161,6 +192,7 @@ public:
   void reset_counters() override { counters_ = {}; }
   void put_settings(const SettingsValues& settings) override {
     board_.video().fill_gaps(settings.get_bool("fill_lines"));
+    record_midi_ = settings.get_bool("record_midi");
   }
 
   void sync_state(StateArchive& archive) override {
@@ -199,16 +231,39 @@ public:
   std::string save_ram_name() const override { return "PC98-switches"; }
   std::vector<std::uint8_t> save_ram() const override {
     const auto switches = board_.video().text_memory().last(kSwitchBytes);
-    return {switches.begin(), switches.end()};
+    std::vector<std::uint8_t> saved(switches.begin(), switches.end());
+    if (options_.machine.soft_switches) {
+      const auto soft = board_.soft_switches();
+      saved.insert(saved.end(), soft.begin(), soft.end());
+    }
+    return saved;
   }
   void load_save_ram(std::span<const std::uint8_t> data) override {
-    if (data.size() == kSwitchBytes) {
-      std::ranges::copy(data, board_.video().text_memory().last(kSwitchBytes).begin());
+    const std::size_t soft = options_.machine.soft_switches ? board_.soft_switches().size() : 0;
+    if (data.size() == kSwitchBytes + soft) {
+      std::ranges::copy(data.first(kSwitchBytes), board_.video().text_memory().last(kSwitchBytes).begin());
+      std::ranges::copy(data.subspan(kSwitchBytes), board_.soft_switches().begin());
     }
   }
 
+  // ---- the MIDI interface ----
+  std::span<const Byte> midi_sent() const override { return midi_sent_; }
+  bool record_midi() const override { return record_midi_; }
+
 private:
   static constexpr std::size_t kSwitchBytes = 32;
+  static constexpr std::size_t kMidiRoom = 4096;
+
+  void take_midi() {
+    midi_sent_.clear();
+    for (const auto& sent : board_.midi().sent()) {
+      if (midi_sent_.size() < kMidiRoom) {
+        midi_sent_.push_back({static_cast<std::uint64_t>(sent.clock / kMillisecond * 1000 + sent.clock % kMillisecond * 1000 / kMillisecond),
+                              sent.value});
+      }
+    }
+    board_.midi().sent().clear();
+  }
 
   // What NEC sends the machine out with: 640 KB, starting from the floppy disks, 80 columns.
   void set_default_switches() {
@@ -228,6 +283,7 @@ private:
     case ServiceId::DiskInfo: return static_cast<DiskInfo*>(&board_.disks());
     case ServiceId::DriveLight: return static_cast<DriveLight*>(&board_.disks());
     case ServiceId::SaveRam: return static_cast<SaveRam*>(this);
+    case ServiceId::MidiOut: return options_.midi ? static_cast<MidiOut*>(this) : nullptr;
     case ServiceId::MemoryDomains: return static_cast<MemoryDomains*>(this);
     case ServiceId::Debuggable: return static_cast<Debuggable*>(this);
     case ServiceId::Disassembler: return static_cast<Disassembler*>(this);
@@ -264,6 +320,8 @@ private:
   std::size_t power_ = 0;
   FrameCounters counters_{};
   AudioView audio_{};
+  std::vector<Byte> midi_sent_;
+  bool record_midi_ = false;
 
   BusDomain bus_{board_};
   ByteSpanDomain ram_domain_{"RAM", board_.ram()};
@@ -291,6 +349,12 @@ public:
          "640K", "5.25-inch 1.2 MB disk"},
         {"ux", "Intel 80286, 10 MHz, and NEC V30, 8 MHz", "Two NEC uPD7220s, EGC, 16 of 4096 colours", "", "640K",
          "3.5-inch 1.2 MB disk"},
+        {"us", "Intel 80386SX, 16 MHz", "Two NEC uPD7220s, EGC, 16 of 4096 colours", "", "640K",
+         "3.5-inch 1.44 MB disk, IDE hard disk"},
+        {"fs", "Intel 80386SX, 20 MHz", "Two NEC uPD7220s, EGC, 16 of 4096 colours", "", "640K",
+         "3.5-inch 1.44 MB disk, SASI hard disk"},
+        {"bx2", "Intel 80486SX, 25 MHz", "Two NEC uPD7220s, EGC, 16 of 4096 colours", "", "640K",
+         "3.5-inch 1.44 MB disk, IDE hard disk"},
     };
     return kParts;
   }
@@ -299,7 +363,11 @@ public:
     static const SettingsSchema kSchema = [] {
       SettingsSchema schema;
       schema.add_enum("model", "Model", "Choose the computer.", "vm",
-                      {{"vm", "PC-9801VM"}, {"ux", "PC-9801UX"}});
+                      {{"vm", "PC-9801VM"},
+                       {"ux", "PC-9801UX"},
+                       {"us", "PC-9801US"},
+                       {"fs", "PC-9801FS"},
+                       {"bx2", "PC-9801BX2"}});
       schema.add_enum("speed", "Speed", "The VM's clock switch. Games made for the first machines expect 8 MHz or less.",
                       "10", {{"10", "10 MHz"}, {"8", "8 MHz"}})
           .for_models({"vm"});
@@ -307,15 +375,19 @@ public:
                       "Which of the UX's two processors runs: a switch on the machine. The V30 is for older software.",
                       "286", {{"286", "80286, 10 MHz"}, {"v30", "V30, 8 MHz"}})
           .for_models({"ux"});
-      schema.add_enum("extended_ram", "Extended memory", "Memory above the first 640 KB, for the 80286.", "1",
+      schema.add_enum("extended_ram", "Extended memory", "Memory above the first 640 KB, for the 80286 and later processors.", "1",
                       {{"0", "None"}, {"1", "1 MB"}, {"2", "2 MB"}, {"4", "4 MB"}, {"8", "8 MB"}})
-          .for_models({"ux"});
+          .for_models({"ux", "us", "fs", "bx2"});
       schema.add_enum("sound", "Sound board",
                       "The PC-9801-26K has FM and three square waves; the -86 adds stereo, drums and sampled sound; the "
                       "Speak Board plays samples from its own memory.",
                       "26k",
                       {{"26k", "PC-9801-26K (YM2203)"}, {"86", "PC-9801-86 (YM2608)"},
                        {"speakboard", "Speak Board (YM2608)"}, {"none", "None"}});
+      schema.add_bool("midi", "MIDI interface",
+                      "Roland's MPU-PC98, for games with music for an MT-32 or a Sound Canvas. What it sends is kept as a "
+                      "MIDI file; Vitrine has no synthesiser to play it.",
+                      false);
       schema.add_enum("monitor", "Monitor",
                       "The 24.8 kHz monitor shows 400 lines; the 15.7 kHz one, or a television, shows 200.", "24",
                       {{"24", "24.8 kHz, 400 lines"}, {"15", "15.7 kHz, 200 lines"}});
@@ -349,6 +421,8 @@ public:
                       "On the 24.8 kHz monitor a 200-line picture has a dark line under each of its own. This draws the "
                       "line above there instead.",
                       false);
+      schema.add_bool("record_midi", "Record MIDI out",
+                      "Keep what the MIDI interface sends as a MIDI file, in userdata/midi.", false);
       return schema;
     }();
     return kSettings;

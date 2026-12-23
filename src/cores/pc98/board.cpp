@@ -7,6 +7,7 @@
 #include "cores/pc98/board.h"
 
 #include <algorithm>
+#include <bit>
 #include <climits>
 
 namespace vitrine::cores::pc98 {
@@ -24,6 +25,7 @@ constexpr std::uint32_t kText = 0xA0000;
 constexpr std::uint32_t kGraphics = 0xA8000;
 constexpr std::uint32_t kOptionRoms = 0xC0000;
 constexpr std::uint32_t kSoundRom = 0xCC000;
+constexpr std::uint32_t kIdeRam = 0xDA000;
 constexpr std::uint32_t kFourthPlane = 0xE0000;
 constexpr std::uint32_t kBios = 0xE8000;
 constexpr std::uint32_t kItf = 0xF8000;
@@ -36,14 +38,21 @@ constexpr int kTimerInterrupt = 0;
 constexpr int kKeyboardInterrupt = 1;
 constexpr int kVsyncInterrupt = 2;
 constexpr int kSerialInterrupt = 4;
+constexpr int kMidiInterrupt = 6;
 constexpr int kSlave = 7;
 constexpr int kLowDensityInterrupt = 10 - 8;
 constexpr int kHighDensityInterrupt = 11 - 8;
 constexpr int kSoundInterrupt = 12 - 8;
 constexpr int kMouseInterrupt = 13 - 8;
+constexpr int kHardDiskInterrupt = 9 - 8;
 
+constexpr int kSasiDma = 0;
 constexpr int kHighDensityDma = 2;
 constexpr int kLowDensityDma = 3;
+
+// The MPU-PC98 as it is delivered: these ports, and INT2.
+constexpr int kMidiData = 0xE0D0;
+constexpr int kMidiControl = 0xE0D2;
 
 // Port 35.
 constexpr int kBeeperOff = 0x08;
@@ -80,12 +89,18 @@ Board::Board(const Options& options, RomSet roms, emu::ControllerDefinition& con
       keyboard_(controller, options.machine.keyboard_commands),
       mouse_(controller, 0x40 | (options.machine.family == ClockFamily::k8MHz ? 2 : 0),
              0x08 | (options.machine.processor == Processor::V30 ? 4 : 0)),
-      sound_(options.sound, roms_.rhythm, controller), disks_(options.machine.three_mode) {
+      sound_(options.sound, roms_.rhythm, controller),
+      disks_({options.machine.three_mode, options.machine.three_half_inch, options.machine.hard_disks, false}) {
   calendar_.set(options.clock_start);
+  set_default_soft_switches();
+  if (options.machine.soft_switches) {
+    window_.resize(kWindowBytes);
+  }
 }
 
 void Board::power_on() {
   std::ranges::fill(ram_, std::uint8_t{0});
+  std::ranges::fill(window_, std::uint8_t{0});
   reset();
 }
 
@@ -94,6 +109,10 @@ void Board::reset() {
   a20_ = options_.machine.address_mask == 0xFFFFF;
   set_a20(a20_);
   itf_shown_ = !roms_.itf.empty();
+  overlay_ = -1;
+  window_shown_ = false;
+  soft_switch_bank_ = 0;
+  dma_access_ = 0;
   nmi_enabled_ = false;
   beeper_off_ = true;
   dma_pages_.fill(0);
@@ -112,12 +131,47 @@ void Board::reset() {
   keyboard_link_.reset();
   keyboard_link_.set_data_set_ready(true);
   serial_.reset();
+  midi_.reset(now_);
   system_ppi_.reset();
   system_ppi_.write(kPpiControl, kSystemPortsMode);
   system_ppi_.write(2, 0xF9);
   printer_ppi_.reset();
   printer_ppi_.write(kPpiControl, kPrinterPortsMode);
   characters_.reset();
+  if (options_.machine.soft_switches) {
+    // The start-up code of the US and the BX2 takes the switches from where the battery keeps them: a character of the
+    // user's own, 0156, one bank in each half.
+    constexpr std::uint32_t kKept = 0x01560;
+    for (std::uint32_t i = 0; i < 12; ++i) {
+      characters_.write(kKept + CharacterGenerator::kRight + i, soft_switches_[i]);
+      characters_.write(kKept + i, soft_switches_[12 + i]);
+    }
+    if (options_.machine.rom_overlay) {
+      // The BX2 also keeps what it found the last time that it started, which it would otherwise look for and start
+      // again: as its start-up code leaves it.
+      struct Kept {
+        std::uint32_t glyph;
+        std::array<std::uint8_t, 16> bytes;
+      };
+      static constexpr Kept kLastTime[] = {
+          {0x10560, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x04, 0, 0x04, 0x35, 0}},
+          {0x12560, {0, 0, 0, 0, 0, 0, 0x01, 0x04, 0, 0x05, 0, 0xFF, 0xFF, 0, 0, 0}},
+          {0x20560, {0, 0xC1, 0x8C, 0x80, 0xCD, 0xFF, 0, 0, 0xAA, 0x55, 0x68, 0x86, 0x82, 0xFF, 0, 0}},
+          {0x21560, {0, 0, 0x03, 0, 0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}},
+          {0x2A560, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x1F, 0x1F, 0xFF, 0xFF, 0x1F, 0x1F}},
+          {0x2B560, {0xFF, 0xFF}},
+          {0x30560, {0x20}}};
+      for (const Kept& kept : kLastTime) {
+        for (std::uint32_t i = 0; i < kept.bytes.size(); ++i) {
+          characters_.write(kept.glyph + CharacterGenerator::kRight + i, kept.bytes[i]);
+        }
+      }
+      // What it puts into port 31, upside down; and the byte that brings the ten to nothing.
+      const int port_31 = 0xFF ^ soft_switches_[1];
+      characters_.write(0x20562 + CharacterGenerator::kRight, static_cast<std::uint8_t>(port_31));
+      characters_.write(0x2056A + CharacterGenerator::kRight, static_cast<std::uint8_t>(0x68 + 0x8C - port_31));
+    }
+  }
   video_.reset(now_);
   keyboard_.reset(now_);
   mouse_.reset(now_);
@@ -178,6 +232,9 @@ void Board::run_events() {
     if (disks_.next_event() <= now_) {
       disks_.run_to(now_);
     }
+    if (midi_.next_event() <= now_) {
+      midi_.run_to(now_);
+    }
     if (serial_event_ <= now_) {
       catch_up_serial();
     }
@@ -217,7 +274,7 @@ void Board::schedule() {
   // Once a frame is over its limit no longer counts: the host is about to start the next.
   const std::int64_t limit = frame_over_ ? INT64_MAX : frame_start_ + kLongestFrame;
   next_event_ = std::min({video_.next_event(), timer_event_, disks_.next_event(), serial_event_, keyboard_.next_event(),
-                          mouse_.next_event(), sound_.next_event(), limit});
+                          mouse_.next_event(), sound_.next_event(), midi_.next_event(), limit});
 }
 
 void Board::catch_up_timer() {
@@ -250,9 +307,12 @@ void Board::update_requests() {
                      (serial_.transmit_ready() ? 4 : 0);
   master_pic_.set_request(kSerialInterrupt, (serial & system_ppi_.read(2) & 7) != 0);
 
+  master_pic_.set_request(kMidiInterrupt, midi_.interrupt());
+
   const bool high_density = disks_.high_density_ports();
   slave_pic_.set_request(kHighDensityInterrupt, high_density && disks_.interrupt());
   slave_pic_.set_request(kLowDensityInterrupt, !high_density && disks_.interrupt());
+  slave_pic_.set_request(kHardDiskInterrupt, disks_.hard_disk_interrupt());
   if (sound_.take_request()) {
     slave_pic_.set_request(kSoundInterrupt, false);
   }
@@ -266,6 +326,7 @@ void Board::update_dma_requests() {
   // The request lines are active when low, and the BIOS tells the controller so.
   const bool high_density = disks_.high_density_ports();
   dma_.set_dreq(kHighDensityDma, !(high_density && disks_.data_request()));
+  dma_.set_dreq(kSasiDma, disks_.sasi() == nullptr || !disks_.sasi()->data_request());
   dma_.set_dreq(kLowDensityDma, !(!high_density && disks_.data_request()));
 }
 
@@ -305,6 +366,9 @@ void Board::set_a20(bool on) {
 }
 
 const std::uint8_t* Board::rom_at(std::uint32_t address) const {
+  if (address >= kItf && overlay_ >= 0) {
+    return &roms_.overlays[static_cast<std::size_t>(overlay_)][address - kItf];
+  }
   if (address >= kItf && itf_shown_) {
     return &roms_.itf[address - kItf];
   }
@@ -314,11 +378,20 @@ const std::uint8_t* Board::rom_at(std::uint32_t address) const {
   if (address >= kSoundRom && address - kSoundRom < roms_.sound.size()) {
     return &roms_.sound[address - kSoundRom];
   }
+  if (address >= roms_.disk_at && address - roms_.disk_at < roms_.disk.size()) {
+    return &roms_.disk[address - roms_.disk_at];
+  }
+  if (const Ide* ide = disks_.ide(); ide != nullptr && address >= kIdeRam && address < kIdeRam + Ide::kRamBytes) {
+    return ide->ram_connected() ? &ide->ram()[address - kIdeRam] : nullptr;
+  }
   return nullptr;
 }
 
 const std::uint8_t* Board::read_page(std::uint32_t address) const {
   address = decode(address);
+  if (in_window(address)) {
+    return &window_[address - kWindow];
+  }
   if (address < kText) {
     return &ram_[address];
   }
@@ -330,11 +403,23 @@ const std::uint8_t* Board::read_page(std::uint32_t address) const {
 
 std::uint8_t* Board::write_page(std::uint32_t address) {
   address = decode(address);
-  const bool ram = address < kText || (address >= kExtended && address < ram_.size());
-  return ram ? &ram_[address] : nullptr;
+  if (in_window(address)) {
+    return &window_[address - kWindow];
+  }
+  if (address < kText || (address >= kExtended && address < ram_.size())) {
+    return &ram_[address];
+  }
+  Ide* ide = disks_.ide();
+  if (ide != nullptr && ide->ram_connected() && address >= kIdeRam && address < kIdeRam + Ide::kRamBytes) {
+    return &ide->ram()[address - kIdeRam];
+  }
+  return nullptr;
 }
 
 std::uint8_t Board::read_high8(std::uint32_t address) {
+  if (in_window(address)) {
+    return window_[address - kWindow];
+  }
   if (address >= kExtended) {
     return address < ram_.size() ? ram_[address] : 0xFF;
   }
@@ -356,7 +441,8 @@ std::uint8_t Board::read_high8(std::uint32_t address) {
 std::uint16_t Board::read_high16(std::uint32_t address) {
   const std::uint32_t target = decode(address);
   const bool graphics =
-      (target >= kGraphics && target < kOptionRoms) || (target >= kFourthPlane && target < kBios);
+      !in_window(target) &&
+      ((target >= kGraphics && target < kOptionRoms) || (target >= kFourthPlane && target < kBios));
   if (graphics && (target & 1) == 0) {
     const PlaneAddress at = plane_at(target);
     if (at.plane == 3 && !video_.sixteen_colours()) {
@@ -370,6 +456,10 @@ std::uint16_t Board::read_high16(std::uint32_t address) {
 }
 
 void Board::write_high8(std::uint32_t address, std::uint8_t value) {
+  if (in_window(address)) {
+    window_[address - kWindow] = value;
+    return;
+  }
   if (address >= kExtended) {
     if (address < ram_.size()) {
       ram_[address] = value;
@@ -389,13 +479,16 @@ void Board::write_high8(std::uint32_t address, std::uint8_t value) {
     }
     video_.catch_up_drawing(now_);
     video_.graphics().write8(at.plane, at.offset, value);
+  } else if (std::uint8_t* ram = write_page(address)) {
+    *ram = value;
   }
 }
 
 void Board::write_high16(std::uint32_t address, std::uint16_t value) {
   const std::uint32_t target = decode(address);
   const bool graphics =
-      (target >= kGraphics && target < kOptionRoms) || (target >= kFourthPlane && target < kBios);
+      !in_window(target) &&
+      ((target >= kGraphics && target < kOptionRoms) || (target >= kFourthPlane && target < kBios));
   if (graphics && (target & 1) == 0) {
     const PlaneAddress at = plane_at(target);
     if (at.plane == 3 && !video_.sixteen_colours()) {
@@ -411,6 +504,9 @@ void Board::write_high16(std::uint32_t address, std::uint16_t value) {
 
 std::int64_t Board::memory_wait(std::uint32_t address) const {
   address = decode(address);
+  if (in_window(address)) {
+    return 0;
+  }
   if (address < kText || address >= kExtended) {
     return 0;
   }
@@ -437,6 +533,9 @@ std::int64_t Board::port_wait(int) const {
 
 std::uint8_t Board::peek(std::uint32_t address) const {
   address = decode(address);
+  if (in_window(address)) {
+    return window_[address - kWindow];
+  }
   if (address < kText || address >= kExtended) {
     return address < ram_.size() ? ram_[address] : 0xFF;
   }
@@ -485,8 +584,113 @@ void Board::write_dma_page(int port, std::uint8_t value) {
   dma_pages_[kChannels[static_cast<std::size_t>(port >> 1 & 3)]] = value;
 }
 
+// The later machines: their hard disks, their switches in battery-backed memory (two banks of twelve bytes, a byte to a
+// port, 841E to 8F1E), the ROM's other banks and the line rate.
+bool Board::read_late_port(int port, std::uint8_t& value) {
+  if (Ide* ide = disks_.ide(); ide != nullptr && Ide::has_port(port)) {
+    value = ide->read(port, now_);
+    update_requests();
+    schedule();
+    return true;
+  }
+  if (Sasi* sasi = disks_.sasi(); sasi != nullptr && (port == 0x80 || port == 0x82)) {
+    value = sasi->read(port, now_);
+    update_requests();
+    schedule();
+    return true;
+  }
+  if (options_.machine.soft_switches && (port & 0xF0FF) == 0x801E && port >= 0x841E) {
+    value = soft_switches_[static_cast<std::size_t>(soft_switch_bank_ * 12 + (port >> 8 & 15) - 4)];
+    return true;
+  }
+  if (port == 0x439) {
+    value = dma_access_;
+    return true;
+  }
+  if (options_.machine.scan_31khz && port == 0x9A8) {
+    value = video_.selected_31khz() ? 1 : 0;
+    return true;
+  }
+  if (options_.machine.rom_overlay && port >= 0x530 && port <= 0x534) {
+    value = 0; // the processor's speed: high
+    return true;
+  }
+  return false;
+}
+
+bool Board::write_late_port(int port, std::uint8_t value) {
+  if (Ide* ide = disks_.ide(); ide != nullptr && Ide::has_port(port)) {
+    ide->write(port, value, now_);
+    if (port == 0x1E8E) {
+      processor_->flush_pages();
+    }
+    update_requests();
+    schedule();
+    return true;
+  }
+  if (Sasi* sasi = disks_.sasi(); sasi != nullptr && (port == 0x80 || port == 0x82)) {
+    sasi->write(port, value, now_);
+    update_requests();
+    schedule();
+    return true;
+  }
+  if (options_.machine.soft_switches) {
+    if ((port & 0xF0FF) == 0x801E && port >= 0x841E) {
+      soft_switches_[static_cast<std::size_t>(soft_switch_bank_ * 12 + (port >> 8 & 15) - 4)] = value;
+      return true;
+    }
+    if (port == 0x8F1F && (value == 0x80 || value == 0xC0)) {
+      soft_switch_bank_ = value >> 6 & 1;
+      return true;
+    }
+    if (port == 0xF6 && (value == 0xA0 || value == 0xE0)) {
+      soft_switch_bank_ = value >> 6 & 1;
+      return true;
+    }
+  }
+  if (port == 0x439) {
+    dma_access_ = value;
+    return true;
+  }
+  if (options_.machine.scan_31khz && port == 0x9A8) {
+    video_.select_31khz((value & 3) == 1);
+    return true;
+  }
+  if (port == 0x43F && (value & 0xF0) == 0x20 && options_.machine.soft_switches) {
+    window_shown_ = (value & 2) == 0;
+    processor_->flush_pages();
+    return true;
+  }
+  if (options_.machine.rom_overlay && port == 0x43F && (value & 0xF0) == 0xE0) {
+    const int overlay = value & 7;
+    overlay_ = (value & 8) == 0 && !roms_.overlays[static_cast<std::size_t>(overlay)].empty() ? overlay : -1;
+    processor_->flush_pages();
+    return true;
+  }
+  return false;
+}
+
+// The machines' own defaults, from their start-up code, which would otherwise write them, say so and start again. Each
+// byte's parity is odd. The second is port 31's DIP switch, with bit 4 for the parity.
+void Board::set_default_soft_switches() {
+  soft_switches_ = {0x7F, 0xE3, 0x7F, 0x3E, 0xDC, 0x70, 0x39, 0x7C, 0x7F, 0x0B, 0xD0, 0xFE,
+                    0x7F, 0x7F, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0xFE, 0x00};
+  if (options_.machine.rom_overlay) {
+    soft_switches_ = {0x7C, 0x73, 0xF7, 0x3E, 0xDC, 0xF0, 0x79, 0x7C, 0x7F, 0x0B, 0x68, 0x98,
+                      0x8F, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80};
+  }
+  constexpr int kParity = 0x10;
+  const int switches = switches2_ & ~kParity;
+  soft_switches_[1] = static_cast<std::uint8_t>((std::popcount(static_cast<unsigned>(switches)) & 1) != 0
+                                                    ? switches
+                                                    : switches | kParity);
+}
+
 std::uint8_t Board::in8(int port) {
   std::uint8_t value = 0xFF;
+  if (read_late_port(port, value)) {
+    return value;
+  }
   if (sound_.read(port, value, now_)) {
     update_requests();
     schedule();
@@ -558,7 +762,17 @@ std::uint8_t Board::in8(int port) {
     const std::int64_t count = now_ / kSerialTicks;
     return static_cast<std::uint8_t>(port == 0x5C ? count : port == 0x5F ? count >> 16 : count >> 8);
   }
-  case 0xF0: return 0;
+  // The BX2 waits for bit 0 after each write to its extended memory.
+  case 0xF0: return options_.machine.rom_overlay ? 1 : 0;
+  case kMidiData:
+  case kMidiControl:
+    if (!options_.midi) {
+      return 0xFF;
+    }
+    midi_.run_to(now_);
+    value = port == kMidiData ? midi_.read_data() : midi_.status();
+    update_requests();
+    return value;
   case 0xF2: return static_cast<std::uint8_t>(a20_ ? 0xFE : 0xFF);
   case 0xF6: return static_cast<std::uint8_t>(0xFC | (nmi_enabled_ ? 2 : 0) | (a20_ ? 0 : 1));
   case 0x7FD9:
@@ -570,6 +784,11 @@ std::uint8_t Board::in8(int port) {
 }
 
 std::uint16_t Board::in16(int port) {
+  if (Ide* ide = disks_.ide(); ide != nullptr && port == 0x640) {
+    const std::uint16_t value = ide->read_data(now_);
+    schedule();
+    return value;
+  }
   if (port == 0x5E) {
     return static_cast<std::uint16_t>(in8(0x5E) | in8(0x5F) << 8);
   }
@@ -578,6 +797,9 @@ std::uint16_t Board::in16(int port) {
 }
 
 void Board::out8(int port, std::uint8_t value) {
+  if (write_late_port(port, value)) {
+    return;
+  }
   if (sound_.write(port, value, now_)) {
     update_requests();
     schedule();
@@ -693,8 +915,9 @@ void Board::out8(int port, std::uint8_t value) {
     }
     break;
   case 0x43D:
-    if (!roms_.itf.empty() && (value == 0x10 || value == 0x12 || value == 0x00 || value == 0x18)) {
+    if (!roms_.itf.empty() && (value == 0x10 || value == 0x12 || value == 0x00 || value == 0x02 || value == 0x18)) {
       itf_shown_ = value == 0x10 || value == 0x00;
+      overlay_ = -1;
       processor_->flush_pages();
     }
     break;
@@ -705,12 +928,29 @@ void Board::out8(int port, std::uint8_t value) {
     mouse_.write((port - 0x7FD9) >> 1, value, now_);
     schedule();
     break;
+  case kMidiData:
+  case kMidiControl:
+    if (options_.midi) {
+      if (port == kMidiData) {
+        midi_.write_data(value, now_);
+      } else {
+        midi_.write_command(value, now_);
+      }
+      update_requests();
+      schedule();
+    }
+    break;
   case 0xBFDB: mouse_.set_rate(value); break;
   default: break;
   }
 }
 
 void Board::out16(int port, std::uint16_t value) {
+  if (Ide* ide = disks_.ide(); ide != nullptr && port == 0x640) {
+    ide->write_data(value, now_);
+    schedule();
+    return;
+  }
   if (port >= 0x4A0 && port < 0x4B0 && (port & 1) == 0) {
     video_.graphics().write_egc16(port, value);
     return;
@@ -738,12 +978,17 @@ void Board::clock_dma() {
 }
 
 std::uint8_t Board::dma_device_read(int channel) {
+  if (channel == kSasiDma && disks_.sasi() != nullptr) {
+    return disks_.sasi()->dma_read(now_);
+  }
   return channel == kHighDensityDma || channel == kLowDensityDma ? disks_.dma_read() : std::uint8_t{0xFF};
 }
 
 void Board::dma_device_write(int channel, std::uint8_t value) {
   if (channel == kHighDensityDma || channel == kLowDensityDma) {
     disks_.dma_write(value);
+  } else if (channel == kSasiDma && disks_.sasi() != nullptr) {
+    disks_.sasi()->dma_write(value, now_);
   }
 }
 
@@ -763,6 +1008,12 @@ void Board::sync_state(emu::StateArchive& archive) {
     archive.sync("processor_reset", processor_reset_);
     archive.sync("a20", a20_);
     archive.sync("itf_shown", itf_shown_);
+    archive.sync("overlay", overlay_);
+    archive.sync("window_shown", window_shown_);
+    archive.sync_vector("window", window_);
+    archive.sync_array("soft_switches", std::span(soft_switches_));
+    archive.sync("soft_switch_bank", soft_switch_bank_);
+    archive.sync("dma_access", dma_access_);
     archive.sync("nmi_enabled", nmi_enabled_);
     archive.sync("interrupt_level", interrupt_level_);
     archive.sync("beeper_off", beeper_off_);
@@ -781,6 +1032,7 @@ void Board::sync_state(emu::StateArchive& archive) {
     keyboard_link_.sync_state(archive);
     serial_.sync_state(archive);
     calendar_.sync_state(archive);
+    midi_.sync_state(archive);
     system_ppi_.sync_state(archive);
     printer_ppi_.sync_state(archive);
   });

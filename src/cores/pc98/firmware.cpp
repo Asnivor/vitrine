@@ -58,6 +58,48 @@ std::vector<std::uint8_t> vm_bios(const emu::CoreCreateParams& params) {
   return bios;
 }
 
+// The later machines have one 256 KB ROM with everything in it, in 32 KB banks.
+constexpr std::size_t kBank = 0x8000;
+
+std::vector<std::uint8_t> whole_rom(const Machine& machine, const emu::CoreCreateParams& params) {
+  if (machine.model == "us") {
+    return load(params, "pc98.us.rom", 0x80000);
+  }
+  if (machine.model == "fs") {
+    return interleave(load(params, "pc98.fs.even", 0x20000), load(params, "pc98.fs.odd", 0x20000));
+  }
+  std::vector<std::uint8_t> rom;
+  static constexpr std::array<const char*, 8> kBanks{"pc98.bx2.bank0", "pc98.bx2.bank1", "pc98.bx2.bank2",
+                                                     "pc98.bx2.bank3", "pc98.bx2.bank4", "pc98.bx2.bank5",
+                                                     "pc98.bx2.bank6", "pc98.bx2.bank7"};
+  for (const char* bank : kBanks) {
+    const auto bytes = load(params, bank, kBank);
+    rom.insert(rom.end(), bytes.begin(), bytes.end());
+  }
+  return rom;
+}
+
+void take_whole_rom(RomSet& roms, const std::vector<std::uint8_t>& rom, const Machine& machine) {
+  const auto part = [&](std::size_t from, std::size_t size) {
+    const auto start = rom.begin() + static_cast<std::ptrdiff_t>(from);
+    return std::vector<std::uint8_t>(start, start + static_cast<std::ptrdiff_t>(size));
+  };
+  roms.itf = part(4 * kBank, kBank);
+  roms.bios = part(5 * kBank, 3 * kBank);
+  if (machine.hard_disks == HardDiskBus::Sasi) {
+    roms.disk = part(0x17000, 0x1000);
+    roms.disk_at = 0xD7000;
+  } else {
+    roms.disk = part(0x18000, 0x2000);
+    roms.disk_at = 0xD8000;
+  }
+  if (machine.rom_overlay) {
+    // The start-up code adds bank 4 up and carries on in it: it is the start-up code's own.
+    roms.overlays[4] = roms.itf;
+    roms.overlays[6] = part(3 * kBank, kBank);
+  }
+}
+
 } // namespace
 
 std::span<const emu::FirmwareRequirement> firmware_files() {
@@ -104,6 +146,51 @@ std::span<const emu::FirmwareRequirement> firmware_files() {
        "PC-9801UX's BIOS (bios_ux.rom)",
        false,
        {{"bfe458f671d90692104d0640730972ca8dc0a100", 98304, "bios_ux.rom"}}},
+      {"pc98.us.rom",
+       "PC-9801US's ROM (lrh8a00.bin)",
+       false,
+       {{"01c805274ca943c1febedda5ad85ba532aac949c", 524288, "lrh8a00.bin"}}},
+      {"pc98.fs.even",
+       "PC-9801FS's ROM, even half (kqx01_00.bin)",
+       false,
+       {{"9ae48fbe7b8ab7144e045e183ed88d2544d9a61c", 131072, "kqx01_00.bin"}}},
+      {"pc98.fs.odd",
+       "PC-9801FS's ROM, odd half (kqx02_00.bin)",
+       false,
+       {{"2ab0ae817e9abed984544c920182689127550ce3", 131072, "kqx02_00.bin"}}},
+      // Read out of a running machine's memory too.
+      {"pc98.bx2.bank0",
+       "PC-9801BX2's ROM, bank 0 (pc98bank0.bin)",
+       false,
+       {{"cf8e6a5679cca7761481abef0ba4b35ead39efdb", 32768, "pc98bank0.bin"}}},
+      {"pc98.bx2.bank1",
+       "PC-9801BX2's ROM, bank 1 (pc98bank1.bin)",
+       false,
+       {{"2c4fd27eb598f4b8a00f3e86941ba27007d58e47", 32768, "pc98bank1.bin"}}},
+      {"pc98.bx2.bank2",
+       "PC-9801BX2's ROM, bank 2 (pc98bank2.bin)",
+       false,
+       {{"9c31e8ac85d78fa779d6bbc2095557065294ec09", 32768, "pc98bank2.bin"}}},
+      {"pc98.bx2.bank3",
+       "PC-9801BX2's ROM, bank 3 (pc98bank3.bin)",
+       false,
+       {{"c1022a3b2be4d2a1e43914df9e4605254e5f99d5", 32768, "pc98bank3.bin"}}},
+      {"pc98.bx2.bank4",
+       "PC-9801BX2's ROM, bank 4 (pc98bank4.bin)",
+       false,
+       {{"12c8a166b8c6ebbef85568b67e1f098562883365", 32768, "pc98bank4.bin"}}},
+      {"pc98.bx2.bank5",
+       "PC-9801BX2's ROM, bank 5 (pc98bank5.bin)",
+       false,
+       {{"e23571273b7cad01aa116cb7414c5115a1093f85", 32768, "pc98bank5.bin"}}},
+      {"pc98.bx2.bank6",
+       "PC-9801BX2's ROM, bank 6 (pc98bank6.bin)",
+       false,
+       {{"cad47f09075ffe4f7b51bb937c9f716c709d4596", 32768, "pc98bank6.bin"}}},
+      {"pc98.bx2.bank7",
+       "PC-9801BX2's ROM, bank 7 (pc98bank7.bin)",
+       false,
+       {{"ff9ee1c976a12b87851635ce8991ac4ad607675b", 32768, "pc98bank7.bin"}}},
       {"pc98.sound26",
        "PC-9801-26's sound BIOS (sound.rom)",
        false,
@@ -146,7 +233,9 @@ RomSet load_roms(const Machine& machine, SoundKind sound, const emu::CoreCreateP
   const auto rest = interleave(std::span(extra).first(0x4000), std::span(extra).last(0x4000));
   roms.kanji.insert(roms.kanji.end(), rest.begin(), rest.end());
 
-  if (machine.has_itf) {
+  if (machine.hard_disks != HardDiskBus::None) {
+    take_whole_rom(roms, whole_rom(machine, params), machine);
+  } else if (machine.has_itf) {
     roms.itf = load(params, "pc98.ux.itf", 0x8000);
     roms.bios = load(params, "pc98.ux.bios", 0x18000);
   } else {

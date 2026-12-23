@@ -23,6 +23,11 @@ struct Pc98Disk {
   std::vector<std::uint8_t> header; // of an FDI
 };
 
+// The two of its formats that say what they are: Anex86's FDI, whose header has to agree with the file's length, and NFD.
+// `head` is the file's start.
+[[nodiscard]] bool is_pc98_fdi(std::span<const std::uint8_t> head, std::uint64_t file_size);
+[[nodiscard]] bool is_nfd(std::span<const std::uint8_t> image);
+
 // Reads any of the PC-98's images: FDI (Anex86), NFD (T98-Next, both revisions), DCP and DCU (Disk Copy Plus and
 // Universal), D88 under its several names, headerless sectors (HDM, TFD, XDF and others, told by their size), and flux.
 // `extension` is in lower case; only DCP and DCU (also seen as D98) need it. Throws DiskFormatError.

@@ -453,7 +453,7 @@ inline constexpr BezelLabel kCz603dLabels[] = {
 };
 inline constexpr BezelLabel kPcKd854Labels[] = {
     {"VITRINE", 0.155f, 0.912f, 0.024f, 0x4A4842, BezelLabel::Badge, true},
-    {"CZ-603D", 0.155f, 0.945f, 0.0105f, 0xA8A8A8, BezelLabel::Small, true},
+    {"PC-KD854", 0.155f, 0.945f, 0.0105f, 0x4A4842, BezelLabel::Small, true},
 };
 inline constexpr BezelLabel kSm124Labels[] = {
     {"VITRINE", 0.155f, 0.912f, 0.024f, 0x383A40, BezelLabel::Badge, true},

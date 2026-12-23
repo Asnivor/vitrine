@@ -311,7 +311,7 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
             const FileSource track(file);
             return track.bytes(0, static_cast<std::size_t>(track.size()));
           }));
-    } else if (is_one_of(f->id, {"edsk", "dsk", "hfe", "scp", "ipf", "ctraw", "udi", "fdi", "td0", "d88", "scl", "trd",
+    } else if (is_one_of(f->id, {"edsk", "dsk", "hfe", "scp", "ipf", "ctraw", "udi", "fdi", "td0", "d88", "pc98fdi", "nfd", "scl", "trd",
                                  "g64", "g71", "p64", "oric", "msa", "stx", "vdk"})) {
       if (data != nullptr) {
         decode(m, *f, *data);
@@ -324,6 +324,10 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
       m.sectors = atari_sectors(*data, atari);
     } else if (f->id == "dc42") {
       m.sectors = std::make_shared<PartSource>(whole, 84, be32(whole->bytes(64, 4), 0));
+    } else if (f->id == "hdi" || f->id == "nhd") {
+      const bool hdi = f->id == "hdi";
+      const std::size_t start = le32(whole->bytes(hdi ? 0x08 : 0x110, 4), 0);
+      m.sectors = std::make_shared<PartSource>(whole, start, whole->size() - std::min<std::uint64_t>(start, whole->size()));
     } else if (f->id == "2mg") {
       const auto h = whole->bytes(0, 64);
       m.sectors = std::make_shared<PartSource>(whole, le32(h, 24), le32(h, 28));

@@ -6,6 +6,7 @@
 #include "common/hash.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/optical/cd_image/cd_bundle.h"
 
 #include <algorithm>
 #include <stdexcept>
@@ -45,15 +46,37 @@ std::string extension_of(const std::string& name) {
   return extension;
 }
 
+void check_hard_disk(const HardDiskImage& image, HardDiskBus bus) {
+  if (bus == HardDiskBus::Sasi && image.sasi_type() < 0) {
+    throw std::runtime_error(
+        "This model's hard disks have 33 sectors of 256 bytes to a track, and 5 to 40 MB: the image is another size.");
+  }
+  if (bus == HardDiskBus::Ide && image.sector_bytes() != static_cast<int>(devices::IdeDisk::kSector)) {
+    throw std::runtime_error("This model's hard disks have 512-byte sectors, and the image has others: it is for a "
+                             "model with SASI disks.");
+  }
+}
+
 } // namespace
 
-Disks::Disks(bool three_mode)
-    : three_mode_(three_mode), units_{devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy2Hd),
-                                      devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy2Hd)} {
+Disks::Disks(const Options& options)
+    : options_(options), units_{devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy2Hd),
+                                devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy2Hd)},
+      ide_(options.cd ? 2 : 1) {
   const std::vector<std::string> kTypes{"d88", "88d", "98d", "d98", "fdi", "hdm", "xdf", "tfd", "dup", "2hd",
                                         "nfd", "dcp", "dcu", "flp", "img", "hfe", "scp"};
   slots_.push_back({"drive_1", "Drive 1", kTypes});
   slots_.push_back({"drive_2", "Drive 2", kTypes});
+  if (options.bus != HardDiskBus::None) {
+    const std::vector<std::string> kHardDiskTypes{"hdi", "nhd", "hdd", "thd", "slh", "hda", "hds", "raw"};
+    slots_.push_back({"hard_disk_1", "Hard disk 1", kHardDiskTypes});
+    slots_.push_back({"hard_disk_2", "Hard disk 2", kHardDiskTypes});
+  }
+  if (options.cd) {
+    slots_.push_back({"cd", "CD", {"chd", "cue", "iso"}});
+    ide_.cable(1).connect_cd(0, true);
+    ide_.cable(1).cd(0).set_name("NEC     ", "CD-ROM DRIVE:98 ");
+  }
   controller_.host = this;
   controller_.clock_8mhz = true;
   controller_.ready_changes_share_irq = true;
@@ -80,6 +103,8 @@ void Disks::reset(std::int64_t time) {
   controller_.reset();
   set_speeds();
   set_motors();
+  sasi_.reset();
+  ide_.reset(time);
 }
 
 void Disks::set_speeds() {
@@ -95,8 +120,10 @@ void Disks::set_speeds() {
 }
 
 void Disks::set_motors() {
+  // A 2HD disk always turns: Xanadu clears port 94h's motor bit and goes on reading.
+  constexpr int kAlways = kMotorsAlways | kHighDensity;
   for (devices::FloppyDrive& unit : units_) {
-    unit.motor_on = (interface_mode_ & kMotorsAlways) != 0 || (control_ & kMotor) != 0;
+    unit.motor_on = (interface_mode_ & kAlways) != 0 || (control_ & kMotor) != 0;
   }
 }
 
@@ -120,6 +147,11 @@ void Disks::run_to(std::int64_t time) {
     delay_done_ = (control_ & kDelayInterrupt) != 0;
   }
   next_event_ = time_ + (controller_.active() ? kBusyStep : kIdleStep);
+  if (options_.bus == HardDiskBus::Sasi) {
+    sasi_.run_to(time);
+  } else if (options_.bus == HardDiskBus::Ide) {
+    ide_.run_to(time);
+  }
 }
 
 bool Disks::read(int port, std::uint8_t& value, std::int64_t time) {
@@ -128,8 +160,8 @@ bool Disks::read(int port, std::uint8_t& value, std::int64_t time) {
     return true;
   }
   if (port == 0x4BE) {
-    value = static_cast<std::uint8_t>(0xFE | (three_mode_ && high_capacity_[0] ? 1 : 0));
-    return three_mode_;
+    value = static_cast<std::uint8_t>(0xFE | (options_.three_mode && high_capacity_[0] ? 1 : 0));
+    return options_.three_mode;
   }
   if (((port & 0xF8) == 0x90) != high_density_ports()) {
     return false;
@@ -157,11 +189,11 @@ bool Disks::write(int port, std::uint8_t value, std::int64_t time) {
   }
   if (port == 0x4BE) {
     const std::size_t drive = value >> 5 & 3;
-    if (three_mode_ && (value & 0x10) != 0 && drive < kFloppyDrives) {
+    if (options_.three_mode && (value & 0x10) != 0 && drive < kFloppyDrives) {
       high_capacity_[drive] = (value & 1) != 0;
       set_speeds();
     }
-    return three_mode_;
+    return options_.three_mode;
   }
   if (((port & 0xF8) == 0x90) != high_density_ports()) {
     return false;
@@ -193,6 +225,9 @@ void Disks::write_control(std::uint8_t value, bool high_density, std::int64_t ti
 }
 
 bool Disks::light_on() const {
+  if (options_.bus == HardDiskBus::Sasi ? sasi_.active() : options_.bus == HardDiskBus::Ide && ide_.active()) {
+    return true;
+  }
   return std::ranges::any_of(units_, [](const devices::FloppyDrive& unit) { return unit.ready(); }) &&
          controller_.active();
 }
@@ -201,6 +236,22 @@ bool Disks::light_on() const {
 
 std::size_t Disks::add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) {
   const std::uint64_t hash = fnv1a64(std::as_bytes(std::span(image)));
+  if (const std::size_t disk = hard_disk_of(slot); disk != kNone) {
+    auto hard_disk = std::make_shared<HardDiskImage>(std::move(image), extension_of(name));
+    check_hard_disk(*hard_disk, options_.bus);
+    const auto index = hard_disks_[disk].add(std::move(name), hash, std::move(hard_disk));
+    if (!hard_disks_[disk].current()) {
+      select(slot, index);
+    }
+    return index;
+  }
+  if (slot >= kFloppyDrives) {
+    const auto index = discs_.add(std::move(name), hash, devices::optical::cd_from_image(image));
+    if (!discs_.current()) {
+      select(slot, index);
+    }
+    return index;
+  }
   auto floppy = std::make_shared<Floppy>();
   floppy->extension = extension_of(name);
   floppy->image = devices::read_pc98_disk(image, floppy->extension);
@@ -218,7 +269,34 @@ void Disks::load(std::size_t drive) {
   units_[drive].disk = entry != nullptr ? flux(entry->value) : nullptr;
 }
 
+void Disks::connect_hard_disk(std::size_t number) {
+  const auto* entry = hard_disks_[number].current_entry();
+  HardDiskImage* image = entry != nullptr ? entry->value.get() : nullptr;
+  if (options_.bus == HardDiskBus::Sasi) {
+    sasi_.connect(static_cast<int>(number), image);
+  } else {
+    ide_.cable(0).connect_disk(static_cast<int>(number), image);
+  }
+}
+
+void Disks::connect_disc() {
+  const auto* entry = discs_.current_entry();
+  ide_.cable(1).set_disc(0, entry != nullptr ? entry->value.get() : nullptr);
+}
+
 void Disks::select(std::size_t slot, std::optional<std::size_t> index) {
+  if (const std::size_t disk = hard_disk_of(slot); disk != kNone) {
+    hard_disks_[disk].set_current(index);
+    connect_hard_disk(disk);
+  } else if (slot >= kFloppyDrives) {
+    discs_.set_current(index);
+    connect_disc();
+  } else {
+    select_floppy(slot, index);
+  }
+}
+
+void Disks::select_floppy(std::size_t slot, std::optional<std::size_t> index) {
   auto& queue = floppies_.at(slot);
   const bool swap = units_[slot].disk != nullptr && index.has_value();
   queue.set_current(index);
@@ -235,12 +313,16 @@ void Disks::remove(std::size_t slot, std::size_t index) {
   if (current(slot) == index) {
     select(slot, std::nullopt);
   }
-  floppies_.at(slot).remove(index);
+  with_queue(*this, slot, [&](auto& queue) { queue.remove(index); });
 }
 
-std::vector<std::string> Disks::queue(std::size_t slot) const { return floppies_.at(slot).names(); }
+std::vector<std::string> Disks::queue(std::size_t slot) const {
+  return with_queue(*this, slot, [](const auto& queue) { return queue.names(); });
+}
 
-std::optional<std::size_t> Disks::current(std::size_t slot) const { return floppies_.at(slot).current(); }
+std::optional<std::size_t> Disks::current(std::size_t slot) const {
+  return with_queue(*this, slot, [](const auto& queue) { return queue.current(); });
+}
 
 std::optional<bool> Disks::write_protected(std::size_t slot) const {
   if (slot >= kFloppyDrives || floppies_[slot].current_entry() == nullptr) {
@@ -257,7 +339,62 @@ bool Disks::set_write_protected(std::size_t slot, bool on) {
   return true;
 }
 
+std::optional<std::size_t> Disks::add_file(std::size_t slot, const std::filesystem::path& path, std::string name,
+                                           std::uint64_t identity) {
+  const std::size_t disk = hard_disk_of(slot);
+  if (disk == kNone) {
+    return std::nullopt;
+  }
+  auto hard_disk = std::make_shared<HardDiskImage>(path, extension_of(name));
+  check_hard_disk(*hard_disk, options_.bus);
+  const auto index = hard_disks_[disk].add(std::move(name), identity, std::move(hard_disk));
+  if (!hard_disks_[disk].current()) {
+    select(slot, index);
+  }
+  return index;
+}
+
+const HardDiskImage* Disks::streamed(std::size_t slot) const {
+  const std::size_t disk = hard_disk_of(slot);
+  const auto* entry = disk != kNone ? hard_disks_[disk].current_entry() : nullptr;
+  return entry != nullptr && entry->value->from_file() ? entry->value.get() : nullptr;
+}
+
+std::optional<std::uint64_t> Disks::file_writes(std::size_t slot) const {
+  const HardDiskImage* image = streamed(slot);
+  return image != nullptr ? std::optional(image->writes()) : std::nullopt;
+}
+
+void Disks::file_parts(std::size_t slot,
+                       const std::function<void(std::uint64_t, std::span<const std::uint8_t>)>& take) const {
+  if (const HardDiskImage* image = streamed(slot)) {
+    image->each_written(take);
+  }
+}
+
+void Disks::write_file_part(std::size_t slot, std::uint64_t offset, std::span<const std::uint8_t> bytes) {
+  if (streamed(slot) != nullptr) {
+    hard_disks_[hard_disk_of(slot)].current_entry()->value->put_back(offset, bytes);
+  }
+}
+
+std::optional<std::vector<std::uint8_t>> Disks::merge_files(std::size_t slot,
+                                                            std::span<const emu::NamedFile> files) const {
+  return options_.cd && slot + 1 == slots_.size() ? devices::optical::cd_bundle_from_files(files) : std::nullopt;
+}
+
 std::optional<Disks::Written> Disks::written(std::size_t slot, std::size_t index) const {
+  if (const std::size_t disk = hard_disk_of(slot); disk != kNone) {
+    const auto& queue = hard_disks_[disk];
+    if (index >= queue.size() || queue.entries()[index].value->from_file() || !queue.entries()[index].value->has_writes()) {
+      return std::nullopt;
+    }
+    return Written{queue.entries()[index].value->contents(), extension_of(queue.entries()[index].name)};
+  }
+  return slot < kFloppyDrives ? written_floppy(slot, index) : std::nullopt;
+}
+
+std::optional<Disks::Written> Disks::written_floppy(std::size_t slot, std::size_t index) const {
   const auto& queue = floppies_.at(slot);
   if (index >= queue.size() || !queue.entries()[index].value->image.disk.has_writes()) {
     return std::nullopt;
@@ -287,7 +424,7 @@ std::optional<Disks::Written> Disks::written(std::size_t slot, std::size_t index
 std::vector<emu::DriveActivity::Drive> Disks::drives() const {
   std::vector<DriveActivity::Drive> result;
   for (const devices::FloppyDrive& unit : units_) {
-    result.push_back({"5.25inch", unit.motor_on && unit.disk != nullptr, unit.disk != nullptr, unit.steps_taken, 3});
+    result.push_back({options_.three_half_inch ? "3.5inch" : "5.25inch", unit.motor_on && unit.disk != nullptr, unit.disk != nullptr, unit.steps_taken, 3});
   }
   return result;
 }
@@ -340,6 +477,28 @@ void Disks::sync_state(emu::StateArchive& archive) {
         units_[drive].disk = in ? flux(entry->value) : nullptr;
       }
       units_[drive].sync_state(archive);
+    }
+    if (options_.bus != HardDiskBus::None) {
+      for (std::size_t disk = 0; disk < kHardDisks; ++disk) {
+        hard_disks_[disk].sync_state(archive, slots_[kFloppyDrives + disk].label);
+        for (auto& entry : hard_disks_[disk].entries()) {
+          entry.value->sync_writes(archive);
+        }
+        if (archive.is_reading()) {
+          connect_hard_disk(disk);
+        }
+      }
+    }
+    if (options_.cd) {
+      discs_.sync_state(archive, "CD");
+      if (archive.is_reading()) {
+        connect_disc();
+      }
+    }
+    if (options_.bus == HardDiskBus::Sasi) {
+      sasi_.sync_state(archive);
+    } else if (options_.bus == HardDiskBus::Ide) {
+      ide_.sync_state(archive);
     }
     archive.sync("ready_tied", controller_.ready_tied);
     controller_.sync_state(archive);
