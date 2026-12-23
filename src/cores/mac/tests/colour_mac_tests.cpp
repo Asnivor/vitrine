@@ -16,6 +16,8 @@ namespace {
 
 using namespace mac_tests;
 
+const char* const kSystem608 = "hdflop/sys608/System Startup.img"; // 1.44 MB, and the first that knows the LC
+const char* const kSystem7 = "hdflop/sys701/Disk Tools.img";
 const char* const kSystem605 = "sl/mac_flop/sys605/system tools.img";
 constexpr int kStart = 6000; // frames, the memory test and the start from a floppy with time to spare
 
@@ -124,6 +126,69 @@ TEST_CASE("Macintosh II family: a SCSI hard disk starts them (local)", "[mac]") 
   User user(*session);
   REQUIRE(user.wait_for("Finder", kStart));
   CHECK_FALSE(session->core().service<emu::MediaBay>()->inserted(kDriveA));
+}
+
+TEST_CASE("Macintosh SE/30, IIx, IIcx and LC: the SuperDrive starts them from 1.44 MB disks (local)", "[mac]") {
+  struct Case {
+    const char* model;
+    const char* disk;
+  };
+  const Case machine = GENERATE(Case{"se30", kSystem608}, Case{"iicx", kSystem7}, Case{"lc", kSystem608},
+                                Case{"lc", kSystem7}, Case{"lc2", kSystem7});
+  CAPTURE(machine.model, machine.disk);
+  auto session = make_session(machine.model);
+  session->insert_media(kDriveA, local_file(machine.disk), "system.img");
+  User user(*session);
+  REQUIRE(user.wait_for("Finder", kStart));
+  CHECK(colours(*session) >= 2);
+}
+
+TEST_CASE("Macintosh LC: the keyboard and mouse work, and it repeats itself from a state (local)", "[mac]") {
+  const std::string monitor = GENERATE("rgb13", "rgb12");
+  CAPTURE(monitor);
+  auto session = make_session("lc", {{"monitor_lc", monitor}});
+  session->insert_media(kDriveA, local_file(kSystem608), "system.img");
+  User user(*session);
+  REQUIRE(user.wait_for("Finder", kStart));
+  const auto video = session->core().video();
+  CHECK(video.width == (monitor == "rgb12" ? 512 : 640));
+  CHECK(video.height == (monitor == "rgb12" ? 384 : 480));
+  user.point_at(video.width - 42, 40);
+  user.click();
+  user.wait(60);
+  const auto state = session->save_state();
+  const auto rename = [&] {
+    user.type("Vitrine 42");
+    user.press("Key Return");
+    user.wait(400);
+    return session->digest();
+  };
+  const auto expected = rename();
+  CHECK(session->core().service<emu::MediaBay>()->written(kDriveA, 0));
+  session->load_state(state);
+  CHECK(rename() == expected);
+}
+
+TEST_CASE("Macintosh LC: the memory fitted is found, and the parameter RAM is kept (local)", "[mac]") {
+  struct Case {
+    const char* model;
+    const char* key;
+    const char* megabytes;
+    std::uint32_t size;
+  };
+  const Case machine = GENERATE(Case{"lc", "ram_lc", "2", 2}, Case{"lc", "ram_lc", "6", 6}, Case{"lc", "ram_lc", "10", 10},
+                                Case{"lc2", "ram_lc2", "4", 4}, Case{"lc2", "ram_lc2", "8", 8});
+  CAPTURE(machine.model, machine.megabytes);
+  auto session = make_session(machine.model, {{machine.key, machine.megabytes}});
+  User user(*session);
+  user.wait(1200); // to the question mark
+  constexpr std::uint32_t kMemTop = 0x108;
+  const auto top = (static_cast<std::uint32_t>(user.word(kMemTop) & 0xffff) << 16) |
+                   static_cast<std::uint32_t>(user.word(kMemTop + 2) & 0xffff);
+  CHECK(top == machine.size << 20);
+  const auto parameters = session->core().service<emu::SaveRam>()->save_ram();
+  CHECK(parameters.size() == 256);
+  CHECK(std::ranges::any_of(parameters, [](std::uint8_t byte) { return byte != 0; }));
 }
 
 } // namespace vitrine::cores
