@@ -123,7 +123,7 @@ std::shared_ptr<const MfmTrack> build_standard_track(const std::vector<TrackSect
   return w.build();
 }
 
-std::vector<SectorLocation> decode_sector_locations(const MfmTrack& track, WeakBitRng& rng) {
+std::vector<SectorLocation> decode_sector_locations(const MfmTrack& track, WeakBitRng& rng, bool nested) {
   MfmTrackReader r(track, rng);
   std::vector<SectorLocation> list;
   std::unordered_set<int> seen;
@@ -164,6 +164,9 @@ std::vector<SectorLocation> decode_sector_locations(const MfmTrack& track, WeakB
         pending->deleted = mark == kDeletedDam;
         list.push_back({std::move(*pending), data_start});
         pending.reset();
+      }
+      if (nested) {
+        pos = data_start;
       }
     }
   }

@@ -61,6 +61,9 @@ public:
   // mark on any track, FM-formatted or not (Kevin Thacker's fdc_gen and fdc_read on a 6128: "read id fm on
   // fm" ends MA). An FM FORMAT still writes its track. A WD37C65's own separator does both.
   bool fm_reads = true;
+  // READ DATA and READ ID find IDs that lie inside another sector's data field, as the chip does. Off keeps the
+  // behaviour of the ported machines, whose disks were only checked without it.
+  bool nested_ids = false;
   // Wiring: the chip is clocked at 8 MHz for 500 kbit/s, as the X68000's is: SPECIFY's times are the datasheet's, half
   // those at 4 MHz, and so is every other time the chip counts itself.
   bool clock_8mhz = false;

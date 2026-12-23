@@ -5,7 +5,7 @@ A running log of what Vitrine has found and fixed in behaviour that AIHawk share
 handed to whoever maintains AIHawk. Each entry names the AIHawk file it concerns, what is wrong there,
 what Vitrine changed, and the evidence. Vitrine's commit is filled in once pushed.
 
-**Last updated: 2026-12-22 12:55 +0000**
+**Last updated: 2026-12-23 00:42 +0000**
 
 **For the reader:** entries are newest first, and each one is headed by when it was logged
 (`YYYY-MM-DD HH:MM`, UK time, offset shown). Note the newest timestamp you have dealt with. When
@@ -16,6 +16,18 @@ also look for amendments newer than your mark.
 AIHawk paths are relative to `D:\Repos\AIHawk`. Vitrine's are relative to its repository.
 
 ---
+
+## 2026-12-23 00:42 +0000: uPD765: READ A TRACK by TC, and a later sector's error after TC
+
+**What:** two results of a command that TC ends. READ A TRACK ended as an abnormal termination with EN, though TC came; it
+should end with IC 00, no EN, and DE or ND kept. READ DATA reported the DE, DD or CM of a sector after the last one the host took,
+because the model collects sectors ahead of the transfer.
+
+**Vitrine:** `src/devices/storage/floppy/controllers/upd765/upd765.cpp`. Relevant to BizHawk only where a machine wires TC (its
+CPC and +3 don't).
+
+**Evidence:** `src/devices/storage/floppy/tests/upd765_command_set_tests.cpp`; *Crossfire* and *BurgerTime* on the IBM PC core
+pass their protection checks.
 
 ## 2026-12-22 12:55 +0000: uPD765: multi-track across the heads, and which results raise INT
 
