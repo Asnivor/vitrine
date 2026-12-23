@@ -66,6 +66,8 @@ constexpr FolderWord kFolders[] = {
     {"apple ii", "apple2"},
     {"apple 2", "apple2"},
     {"x68000", "x68000"},
+    {"fm towns", "fmtowns"},
+    {"fmtowns", "fmtowns"},
 };
 
 bool has_word(std::string_view text, std::string_view word) {

@@ -2208,6 +2208,15 @@ body .dropdown-sheet {
 .osk.atarist .osk-key:hover { background-color: #ecece8; }
 .osk.atarist .osk-key.down { background-color: #75b5cf; }
 
+/* The FM Towns' full-size keyboard: a dark grey case, grey typing keys and near-black others, white legends. */
+.osk.fmtowns { background-color: #55575a; border-color: #35373a; }
+.osk.fmtowns .osk-row { height: 40dp; }
+.osk.fmtowns .osk-key { background-color: #77797b; color: #f4f3ee; border-color: #2a2b2e; }
+.osk.fmtowns .osk-key.modifier { background-color: #2b2d33; color: #f4f3ee; }
+.osk.fmtowns .osk-label { color: #f4f3ee; }
+.osk.fmtowns .osk-key:hover { background-color: #94979a; }
+.osk.fmtowns .osk-key.down { background-color: #1f9d6b; color: #ffffff; }
+
 /* The X68000's own keyboard: a dark grey case and keys (its office grey models are lighter), white legends. */
 .osk.x68000 { background-color: #3a3b3e; border-color: #1d1e20; }
 .osk.x68000 .osk-row { height: 40dp; }
