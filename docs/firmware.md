@@ -482,6 +482,8 @@ file can also be chosen by hand for any id.
 | `trs80.lnw_c` | LNW80 BASIC ROM C (2K, U80) | optional | no | `lnw_c.u80`, 2048, `232efbe23c3f5c2c6655466ebc0a51cf3697be9b`, ideal |
 | `trs80.lnw_c1` | LNW80 BASIC ROM C1 (2K, U77) | optional | no | `lnw_c1.u77`, 2048, `20102de89a3ee4a65366bc2d62be94da984a156b`, ideal |
 | `trs80.lnw_chargen` | LNW80 character generator (2K, U100) | optional | no | `lnw_chr.u100`, 2048, `be2a009a07e4378d070002a558705e9a0de59389`, ideal |
+| `trs80.aster` | Aster CT-80 ROM (14K: BASIC, then the boot ROM) | optional | no | `aster.rom`, 14336, `4d0a45d5a282b9f29aef8ecb3cdf6d1ca3c8cffd`, ideal |
+| `trs80.aster_chargen` | Aster CT-80 character generator (8K) | optional | no | `aster_chargen.bin`, 8192, `d3b36e232c529b95038d5ff3690a52045ba519e8`, ideal |
 
 ## Colour Genie EG2000 (`cgenie`)
 

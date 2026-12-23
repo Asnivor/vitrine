@@ -548,6 +548,8 @@ target_link_libraries(vitrine_cgenie PUBLIC vitrine::emu PRIVATE vitrine::device
 vitrine_target_defaults(vitrine_cgenie)
 
 add_library(vitrine_trs80 STATIC
+  trs80/aster_video.cpp
+  trs80/aster_video.h
   trs80/disk.cpp
   trs80/disk.h
   trs80/graphics_board.cpp

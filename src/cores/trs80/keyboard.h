@@ -48,4 +48,9 @@ enum class GenieKeyboard { VideoGenie, GenieI, GenieII };
 [[nodiscard]] std::span<const Key> lnw80_keys();
 [[nodiscard]] std::vector<emu::KeyboardRow> lnw80_keyboard_rows();
 
+// The Aster CT-80's keyboard: the Model I's matrix with [, \, ], ^ and _ on the rest of row 3, and ESC, CTRL and F1 to
+// F4 on row 7. SHIFT LOCK, which holds SHIFT for the letters, is the core's (Key Shift Lock).
+[[nodiscard]] std::span<const Key> aster_keys();
+[[nodiscard]] std::vector<emu::KeyboardRow> aster_keyboard_rows();
+
 } // namespace vitrine::cores::trs80

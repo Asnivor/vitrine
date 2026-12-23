@@ -23,6 +23,7 @@
 #include "cores/trs80/trs80.h"
 
 #include "common/hash.h"
+#include "cores/trs80/aster_video.h"
 #include "cores/trs80/disk.h"
 #include "cores/trs80/graphics_board.h"
 #include "cores/trs80/keyboard.h"
@@ -86,9 +87,26 @@ constexpr int kLnw80LowTicks = 9;
 // AUTO: a disk access drops the clock to LOW for the length of a one-shot. The manual doesn't give it; a second covers
 // a track's reads and the steps between them.
 constexpr std::int64_t kLnw80AutoLowTicks = kLnw80Hz;
+// The Aster CT-80's time is counted in its fast clock, 14.1926 MHz / 4; a T-state of the slow one is two of these. Its
+// 6845 makes 314 lines of 64 us, 49.8 Hz.
+constexpr int kAsterFastHz = 3'548'150;
+constexpr int kAsterFrameTicks = 71'304;
 constexpr std::int64_t kNever = std::numeric_limits<std::int64_t>::max();
 
-enum class Machine { LevelI, LevelII, ModelIII, Model4, Model4P, VideoGenie, GenieI, GenieII, HT1080Z, HT1080Z2, LNW80 };
+enum class Machine {
+  LevelI,
+  LevelII,
+  ModelIII,
+  Model4,
+  Model4P,
+  VideoGenie,
+  GenieI,
+  GenieII,
+  HT1080Z,
+  HT1080Z2,
+  LNW80,
+  CT80
+};
 
 Machine machine_of(const std::string& value) {
   if (value == "LevelI") {
@@ -121,6 +139,9 @@ Machine machine_of(const std::string& value) {
   if (value == "LNW80") {
     return Machine::LNW80;
   }
+  if (value == "CT80") {
+    return Machine::CT80;
+  }
   return Machine::LevelII;
 }
 
@@ -135,7 +156,8 @@ const SettingsSchema& sync_schema_instance() {
                "with its built-in cassette deck (sold as the System 80 and the PMC-80), the later Genie I with lower "
                "case and a machine code monitor, the Genie II with a numeric keypad in place of the deck, and the "
                "HT-1080Z of Hungary's schools with an AY-3-8910 sound chip. The LNW80 is LNW Research's: 48K and the disk "
-               "interface built in, a 4 MHz clock, and 480 x 192 graphics with eight colours.",
+               "interface built in, a 4 MHz clock, and 480 x 192 graphics with eight colours. The Aster CT-80 is Dutch: "
+               "64K, 80-track drives, and a second memory map with an 80 x 25 screen for CP/M.",
                "LevelII", {{"LevelI", "Model I (Level I BASIC, 4K)"},
                            {"LevelII", "Model I (Level II BASIC, 16K)"},
                            {"ModelIII", "Model III (48K)"},
@@ -146,7 +168,8 @@ const SettingsSchema& sync_schema_instance() {
                            {"GenieII", "EACA Genie II (System 80 Mark II, PMC-81)"},
                            {"HT1080Z", "HT-1080Z Series I"},
                            {"HT1080Z2", "HT-1080Z Series II"},
-                           {"LNW80", "LNW Research LNW80"}});
+                           {"LNW80", "LNW Research LNW80"},
+                           {"CT80", "Aster CT-80"}});
     s.add_bool("expansion_interface", "Expansion Interface",
                "The Model I's Expansion Interface: 32K more RAM (48K in all), the 25 ms interrupt, the "
                "FD1771 disk controller and the printer port. Without it the Model I has 16K, no disks and "
@@ -188,6 +211,11 @@ const SettingsSchema& sync_schema_instance() {
                "I's games and tapes; or HIGH, 4 MHz, with tapes at 1000 baud. The key changes it while it runs.",
                "low", {{"low", "LOW (1.77 MHz)"}, {"high", "HIGH (4 MHz)"}})
         .for_models({"LNW80"});
+    s.add_bool("ct80_ram_disk", "CT-80 RAM disk",
+               "The Aster CT-80's RAM disk board: 512K at ports &D0 to &D7, which its CP/M uses as a drive. The CP/M "
+               "disk that survives stops when it finds none.",
+               true)
+        .for_models({"CT80"});
     return s;
   }();
   return schema;
@@ -230,7 +258,8 @@ struct Setup {
   [[nodiscard]] bool second_cassette() const { return genie() && machine != Machine::GenieII; }
   [[nodiscard]] bool lnw80() const { return machine == Machine::LNW80; }
   // A CPU clock that a program or a key changes: time is counted in ticks of a faster one.
-  [[nodiscard]] bool variable_clock() const { return model_4() || lnw80(); }
+  [[nodiscard]] bool variable_clock() const { return model_4() || lnw80() || aster(); }
+  [[nodiscard]] bool aster() const { return machine == Machine::CT80; }
   [[nodiscard]] bool takes_expansion() const { return machine == Machine::LevelII || genie(); }
   [[nodiscard]] bool seven_bit() const { return machine == Machine::LevelII || genie(); }
   // The Video Genie of 1980 has seven video RAMs: bit 6 is not stored, and there is no lower case.
@@ -238,6 +267,7 @@ struct Setup {
   [[nodiscard]] Rational refresh_rate() const {
     return model_iii() ? Rational{60, 1}
            : lnw80()   ? Rational{kLnw80Hz, kLnw80FrameTicks}
+           : aster()   ? Rational{kAsterFastHz, kAsterFrameTicks}
            : pal ? Rational{10'480'000, 209'664} : Rational{10'644'500, 177'408};
   }
 };
@@ -276,6 +306,14 @@ Setup make_setup(const CoreCreateParams& params) {
     s.cpu_hz = kLnw80Hz;
     s.cpu_hz_exact = kLnw80Hz;
     s.frame_cycles = kLnw80FrameTicks;
+  } else if (s.aster()) {
+    s.rom = require_firmware(params, "trs80.aster", 0x3800);
+    s.chargen = require_firmware(params, "trs80.aster_chargen", trs80::AsterVideo::kCharacterRomBytes);
+    s.ram_kb = 64;
+    s.expansion = true;  // its disk board
+    s.cpu_hz = kAsterFastHz;
+    s.cpu_hz_exact = kAsterFastHz;
+    s.frame_cycles = kAsterFrameTicks;
   } else if (s.genie()) {
     const auto a = require_firmware(params, "trs80.genie_a", 0x1000);
     const auto b = require_firmware(params, "trs80.genie_b", 0x1000);
@@ -378,7 +416,7 @@ public:
   explicit Trs80(const CoreCreateParams& params)
       : setup_(make_setup(params)), cpu_(Link{this}),
         video_(setup_.model_iii() ? Video::Machine::ModelIII : Video::Machine::ModelI, setup_.chargen),
-        lnw80_video_(setup_.chargen), controller_def_("TRS-80 Controller"), synth_(4096) {
+        lnw80_video_(setup_.chargen), aster_video_(setup_.chargen), controller_def_("TRS-80 Controller"), synth_(4096) {
     const auto& sync = params.sync_settings;
     ram_.assign(static_cast<std::size_t>(setup_.ram_kb) * 1024, 0);
     accelerate_ = sync.get_bool("accelerate_loaders");
@@ -391,6 +429,7 @@ public:
 
     for (const auto& k : setup_.genie()   ? trs80::genie_keys(setup_.machine == Machine::GenieII)
                          : setup_.lnw80() ? trs80::lnw80_keys()
+                         : setup_.aster() ? trs80::aster_keys()
                                           : trs80::keys()) {
       Contact c;
       c.index = controller_def_.add_button(k.control, "Keyboard");
@@ -429,6 +468,12 @@ public:
       high_speed_ = sync.get_string("lnw80_speed") == "high";
       graphics_ram_.assign(trs80::Lnw80Video::kGraphicsBytes, 0);
     }
+    if (setup_.aster()) {
+      btn_alpha_lock_ = controller_def_.add_button("Key Shift Lock", "Keyboard");
+      if (sync.get_bool("ct80_ram_disk")) {
+        ram_disk_.assign(kAsterRamDiskBytes, 0);
+      }
+    }
     btn_reset_ = controller_def_.add_button("Reset", "Power");
     btn_power_ = controller_def_.add_button("Power", "Power");
 
@@ -449,6 +494,7 @@ public:
           setup_.model_4()     ? Disk::Machine::Model4
           : setup_.model_iii() ? Disk::Machine::ModelIII
           : setup_.lnw80()     ? Disk::Machine::Lnw80
+          : setup_.aster()     ? Disk::Machine::Aster
           : setup_.genie()     ? Disk::Machine::Genie
                                : Disk::Machine::ModelI,
           setup_.cpu_hz);
@@ -472,6 +518,8 @@ public:
     if (setup_.lnw80()) {
       screen_.assign(static_cast<std::size_t>(trs80::Lnw80Video::kWidth) * trs80::Lnw80Video::kHeight, 0);
       picture_.assign(static_cast<std::size_t>(kLnw80FramedWidth) * kFramedHeight, 0xFF000000u);
+    } else if (setup_.aster()) {
+      picture_.assign(static_cast<std::size_t>(trs80::AsterVideo::kMaxWidth) * trs80::AsterVideo::kHeight, 0xFF000000u);
     } else if (setup_.model_4()) {
       screen_.assign(static_cast<std::size_t>(Video::kModel4Width) * Video::kModel4Height, 0);
       picture_.assign(static_cast<std::size_t>(Video::kModel4Width * 5 / 4) * kModel4FramedHeight, 0xFF000000u);
@@ -501,6 +549,11 @@ public:
       // the frame is 56 of the line's 63.5 us and 240 of its 264 lines: a tube's 4:3
       return {picture_.data(), kLnw80FramedWidth, kFramedHeight, kLnw80FramedWidth, kLnw80FramedWidth,
               kLnw80FramedWidth * 3 / 4, 1};
+    }
+    if (setup_.aster()) {
+      // 48 of the line's 64 us and 312 of its 314 lines: a tube's 4:3
+      const int width = aster_width_;
+      return {picture_.data(), width, trs80::AsterVideo::kHeight, width, 800, 600, 1};
     }
     // the screen in its black border, the aspect as the screen alone had it (366 or 436 virtual lines for its
     // 192), scaled to the framed picture
@@ -594,6 +647,13 @@ public:
       }
       speed_held_ = speed;
     }
+    if (setup_.aster()) {
+      const bool lock = input.pressed(btn_alpha_lock_);
+      if (lock && !alpha_lock_held_) {
+        alpha_lock_ = !alpha_lock_;
+      }
+      alpha_lock_held_ = lock;
+    }
     read_controls(input);
     polled_ = false;
     update_irq();
@@ -633,7 +693,13 @@ public:
     if (disk_) {
       disk_->catch_up(now());
     }
-    if (flags.render_video && setup_.model_4()) {
+    if (setup_.aster()) {
+      if (flags.render_video) {
+        aster_width_ = aster_video_.width();
+        aster_video_.render(video_ram_, wide_, picture_.data());
+      }
+      aster_video_.end_frame();
+    } else if (flags.render_video && setup_.model_4()) {
       const bool graphics = graphics_.shown();
       shown_ = {(options_ & kOptionEighty) != 0, wide_};
       if (!graphics || graphics_.mixed()) {
@@ -688,7 +754,7 @@ public:
   // What the Model 4 has at an address, for each of its four memory maps: I the Model III's (ROM, or the 4P's boot ROM
   // and write-protected RAM under it), II RAM for ROM, III RAM with the keyboard and all 2K of video RAM at the top,
   // IV RAM throughout.
-  enum class Region { Rom, Ram, Keyboard, Video, PrinterStatus };
+  enum class Region { Rom, Ram, Keyboard, Video, PrinterStatus, Interface };
   struct Place {
     Region region = Region::Ram;
     std::size_t offset = 0;
@@ -725,6 +791,134 @@ public:
     }
     return {Region::Ram, ram_offset(a), true};
   }
+  // The Aster CT-80's port &FE: bit 0 the fast clock, bit 1 the boot ROM below &3000, bit 2 RAM there in place of
+  // BASIC, bit 3 the CP/M map, bit 4 HALT left to stop the processor (0: it makes an NMI), bit 5 RAM throughout.
+  static constexpr std::uint8_t kAsterFast = 0x01, kAsterBootLow = 0x02, kAsterRamLow = 0x04, kAsterCpm = 0x08,
+                                kAsterHalt = 0x10, kAsterAllRam = 0x20;
+  static constexpr std::size_t kAsterRamDiskBytes = 0x80000;
+  static constexpr std::size_t kAsterBootRom = 0x3000;
+  // Its two maps (Fred Jan Kraan's portFEandMemoryMap.txt). The Model I's has the devices from &3000 up; CP/M's
+  // has them &BC00 higher, out of its programs' way, with all 2K of the video RAM. RAM is under both, and a write to a
+  // ROM's address goes to it.
+  [[nodiscard]] Place aster_place(std::uint16_t a) const {
+    if ((port_fe_ & kAsterAllRam) != 0) {
+      return {Region::Ram, a, true};
+    }
+    if (a < 0x3000) {
+      if ((port_fe_ & kAsterBootLow) != 0) {
+        return {Region::Rom, kAsterBootRom + (a & 0x7FFu), true};
+      }
+      return {(port_fe_ & kAsterRamLow) != 0 ? Region::Ram : Region::Rom, a, true};
+    }
+    constexpr int kCpmOffset = 0xBC00;
+    const int base = (port_fe_ & kAsterCpm) != 0 ? a - kCpmOffset : a;
+    if (base < 0x3000 || base >= 0x4400) {
+      return {Region::Ram, a, true};
+    }
+    if (base >= 0x3C00) {
+      // the Model I's 1K is the second half of the video RAM
+      if ((port_fe_ & kAsterCpm) != 0) {
+        return {Region::Video, static_cast<std::size_t>(base - 0x3C00), true};
+      }
+      return base < 0x4000 ? Place{Region::Video, static_cast<std::size_t>(base - 0x3800), true}
+                           : Place{Region::Ram, a, true};
+    }
+    if (base >= 0x3800) {
+      return {Region::Keyboard, a, true};
+    }
+    if (base >= 0x37E0 && base <= 0x37EF) {
+      return {Region::Interface, static_cast<std::size_t>(base), true};
+    }
+    return {Region::Rom, static_cast<std::size_t>(base), true};
+  }
+  void wait_for_aster_video() { clock_base_ += aster_video_.wait(frame_time(), setup_.frame_cycles); }
+  [[nodiscard]] std::uint8_t read_aster(std::uint16_t a) {
+    const auto place = aster_place(a);
+    switch (place.region) {
+    case Region::Rom:
+      return setup_.rom[place.offset];
+    case Region::Keyboard:
+      return keyboard_read(static_cast<std::uint8_t>(a));
+    case Region::Video:
+      wait_for_aster_video();
+      return video_ram_[place.offset];
+    case Region::Interface:
+      return interface_read(static_cast<std::uint16_t>(place.offset));
+    case Region::PrinterStatus:
+    case Region::Ram:
+      break;
+    }
+    return ram_[a];
+  }
+  [[nodiscard]] std::uint8_t peek_aster(std::uint16_t a) const {
+    const auto place = aster_place(a);
+    switch (place.region) {
+    case Region::Rom:
+      return setup_.rom[place.offset];
+    case Region::Keyboard:
+      return keyboard_peek(a);
+    case Region::Video:
+      return video_ram_[place.offset];
+    case Region::Interface:
+      return interface_peek(static_cast<std::uint16_t>(place.offset));
+    case Region::PrinterStatus:
+    case Region::Ram:
+      break;
+    }
+    return ram_[a];
+  }
+  void write_aster(std::uint16_t a, std::uint8_t v) {
+    const auto place = aster_place(a);
+    if (place.region == Region::Video) {
+      wait_for_aster_video();
+      video_ram_[place.offset] = v;
+    } else if (place.region == Region::Interface) {
+      interface_write(static_cast<std::uint16_t>(place.offset), v);
+    } else if (place.region != Region::Keyboard) {  // (there, the interrupt vector of a board few machines had)
+      ram_[a] = v;
+    }
+  }
+  void set_aster_map(std::uint8_t v) {
+    if (((port_fe_ ^ v) & kAsterFast) != 0) {
+      set_fast_clock((v & kAsterFast) != 0);
+    }
+    port_fe_ = v;
+  }
+  // A program that halts goes to &0066 while port &FE bit 4 is clear, as the Model I's reset button would send it.
+  void aster_opcode(std::uint16_t a) {
+    constexpr std::uint8_t kHaltOpcode = 0x76;
+    if ((port_fe_ & kAsterHalt) == 0 && peek_aster(a) == kHaltOpcode) {
+      cpu_.SetNonMaskableInterrupt(false);
+      cpu_.SetNonMaskableInterrupt(true);
+    }
+  }
+  // The RAM disk board: ports &D2 to &D7 the address, two for each byte, &D0 the byte there and &D1 the same and on to
+  // the next.
+  [[nodiscard]] std::uint8_t ram_disk_read(int port) {
+    if (port >= 2) {
+      return static_cast<std::uint8_t>(ram_disk_address_ >> ((port / 2 - 1) * 8));
+    }
+    const auto v = ram_disk_address_ < ram_disk_.size() ? ram_disk_[ram_disk_address_] : std::uint8_t{0xFF};
+    advance_ram_disk(port);
+    return v;
+  }
+  void ram_disk_write(int port, std::uint8_t v) {
+    if (port >= 2) {
+      const int shift = (port / 2 - 1) * 8;
+      ram_disk_address_ = (ram_disk_address_ & ~(0xFFu << shift)) | static_cast<std::uint32_t>(v) << shift;
+      return;
+    }
+    if (ram_disk_address_ < ram_disk_.size()) {
+      ram_disk_[ram_disk_address_] = v;
+    }
+    advance_ram_disk(port);
+  }
+  void advance_ram_disk(int port) {
+    if (port == 1) {
+      ram_disk_address_ = (ram_disk_address_ + 1) & 0xFFFFFF;
+    }
+  }
+
   // With 128K fitted, either half of the CPU's memory can be either half of the second 64K.
   [[nodiscard]] std::size_t ram_offset(std::uint16_t a) const {
     std::size_t bank = a >> 15;
@@ -745,6 +939,7 @@ public:
       return video_ram_[place.offset];
     case Region::PrinterStatus:
       return printer_status();
+    case Region::Interface:
     case Region::Ram:
       break;
     }
@@ -769,6 +964,7 @@ public:
     case Region::Ram:
       ram_[place.offset] = v;
       return;
+    case Region::Interface:
     case Region::Keyboard:
       return;
     }
@@ -793,6 +989,7 @@ public:
       return video_ram_[place.offset];
     case Region::PrinterStatus:
       return printer_status();
+    case Region::Interface:
     case Region::Ram:
       break;
     }
@@ -823,7 +1020,7 @@ public:
   }
   // The LNW80's graphics RAM, six bits wide, in place of everything below &4000 (port &FE bit 3).
   [[nodiscard]] bool graphics_ram_at(std::uint16_t a) const {
-    return a < 0x4000 && (port_fe_ & trs80::Lnw80Video::kGraphicsRamIn) != 0;
+    return setup_.lnw80() && a < 0x4000 && (port_fe_ & trs80::Lnw80Video::kGraphicsRamIn) != 0;
   }
   static constexpr std::uint8_t kGraphicsBits = 0x3F;
   // Its waits at 4 MHz (technical manual, "Z80A CPU"): one state for a read of the ROM, and one or two, by where the
@@ -856,6 +1053,9 @@ public:
     if (setup_.model_4()) {
       return read_model4(a);
     }
+    if (setup_.aster()) {
+      return read_aster(a);
+    }
     if (setup_.lnw80() && a < 0x4000) {
       if (a < 0x3000 || a >= 0x3C00 || graphics_ram_at(a)) {
         wait_lnw80(1);
@@ -878,19 +1078,36 @@ public:
       return a == 0x37E8 || a == 0x37E9 ? printer_status() : setup_.rom[a];
     }
     if (setup_.expansion && a >= 0x37E0 && a <= 0x37EF) {
-      if (a <= 0x37E3) {
-        return irq_status();
+      return interface_read(a);
+    }
+    return setup_.rom[a];
+  }
+  // The Expansion Interface's registers, &37E0 to &37EF.
+  [[nodiscard]] std::uint8_t interface_read(std::uint16_t a) {
+    if (a <= 0x37E3) {
+      return irq_status();
+    }
+    if (a == 0x37E8 || a == 0x37E9) {
+      return printer_status();
+    }
+    if (a >= 0x37EC) {
+      if (!disk_) {
+        return 0xFF;
       }
-      if (a == 0x37E8 || a == 0x37E9) {
-        return printer_status();
-      }
-      if (a >= 0x37EC) {
-        if (!disk_) {
-          return 0xFF;
-        }
-        disk_accessed();
-        return disk_->read(now(), a - 0x37EC);
-      }
+      disk_accessed();
+      return disk_->read(now(), a - 0x37EC);
+    }
+    return setup_.rom[a];
+  }
+  [[nodiscard]] std::uint8_t interface_peek(std::uint16_t a) const {
+    if (a <= 0x37E3) {
+      return irq_latch_;
+    }
+    if (a == 0x37E8 || a == 0x37E9) {
+      return printer_status();
+    }
+    if (a >= 0x37EC) {
+      return disk_ ? disk_->peek(a - 0x37EC) : 0xFF;
     }
     return setup_.rom[a];
   }
@@ -899,6 +1116,9 @@ public:
   [[nodiscard]] std::uint8_t peek(std::uint16_t a) const {
     if (setup_.model_4()) {
       return peek_model4(a);
+    }
+    if (setup_.aster()) {
+      return peek_aster(a);
     }
     if (graphics_ram_at(a)) {
       return graphics_ram_[a];
@@ -917,15 +1137,7 @@ public:
       return a == 0x37E8 || a == 0x37E9 ? printer_status() : setup_.rom[a];
     }
     if (setup_.expansion && a >= 0x37E0 && a <= 0x37EF) {
-      if (a <= 0x37E3) {
-        return irq_latch_;
-      }
-      if (a == 0x37E8 || a == 0x37E9) {
-        return printer_status();
-      }
-      if (a >= 0x37EC) {
-        return disk_ ? disk_->peek(a - 0x37EC) : 0xFF;
-      }
+      return interface_peek(a);
     }
     return setup_.rom[a];
   }
@@ -933,6 +1145,10 @@ public:
   void write(std::uint16_t a, std::uint8_t v) {
     if (setup_.model_4()) {
       write_model4(a, v);
+      return;
+    }
+    if (setup_.aster()) {
+      write_aster(a, v);
       return;
     }
     if (setup_.lnw80() && a < 0x4000) {
@@ -959,20 +1175,25 @@ public:
       return;  // the keyboard is read only
     }
     if (!setup_.model_iii() && setup_.expansion && a >= 0x37E0 && a <= 0x37EF) {
-      if (a <= 0x37E3) {
-        if (disk_) {
-          disk_->select_model1(now(), v);
-        }
-      } else if (a <= 0x37EB) {
-        if (!setup_.lnw80() || a >= 0x37E8) {  // (its &37E4 is the cassette's relay latch)
-          printer_write(v);
-        }
-      } else if (disk_) {
-        disk_accessed();
-        disk_->write(now(), a - 0x37EC, v);
-      }
+      interface_write(a, v);
     } else if (setup_.model_iii() && (a == 0x37E8 || a == 0x37E9)) {
       printer_write(v);
+    }
+  }
+
+  void interface_write(std::uint16_t a, std::uint8_t v) {
+    if (a <= 0x37E3) {
+      if (disk_) {
+        disk_->select_model1(now(), v);
+      }
+    } else if (a <= 0x37EB) {
+      // (the LNW80's &37E4 is the cassette's relay latch, and the CT-80's switches to a second cassette)
+      if (!(setup_.lnw80() || setup_.aster()) || a >= 0x37E8) {
+        printer_write(v);
+      }
+    } else if (disk_) {
+      disk_accessed();
+      disk_->write(now(), a - 0x37EC, v);
     }
   }
 
@@ -992,6 +1213,14 @@ public:
     if (!setup_.model_iii()) {
       if (setup_.lnw80() && p == 0xFE) {
         return port_fe_;
+      }
+      if (setup_.aster()) {
+        if (p == 0xFD) {
+          return aster_video_.read();
+        }
+        if (p >= 0xD0 && p <= 0xD7 && !ram_disk_.empty()) {
+          return ram_disk_read(p & 7);
+        }
       }
       return p == 0xFF ? port_ff_read_model1() : setup_.genie() ? in_genie(p) : 0xFF;
     }
@@ -1049,6 +1278,8 @@ public:
         out_genie(p, v);
       } else if (setup_.lnw80() && p == 0xFE) {
         port_fe_ = v;
+      } else if (setup_.aster()) {
+        out_aster(p, v);
       }
       return;
     }
@@ -1097,6 +1328,18 @@ public:
         printer_write(v);
       }
       break;
+    }
+  }
+
+  void out_aster(std::uint8_t p, std::uint8_t v) {
+    if (p == 0xFC) {
+      aster_video_.select(v);
+    } else if (p == 0xFD) {
+      aster_video_.write(v);
+    } else if (p == 0xFE) {
+      set_aster_map(v);
+    } else if (p >= 0xD0 && p <= 0xD7 && !ram_disk_.empty()) {
+      ram_disk_write(p & 7, v);
     }
   }
 
@@ -1402,7 +1645,7 @@ public:
   // ---- the printer ----
 
   std::uint8_t printer_status() const {
-    if (setup_.genie() || setup_.lnw80()) {
+    if (setup_.genie() || setup_.lnw80() || setup_.aster()) {
       return genie_printer_status();
     }
     return printer_fitted_ ? 0x7F : 0xFF;
@@ -1535,6 +1778,12 @@ public:
     schedule_tape();
   }
   void on_exec_fetch(std::uint16_t a) {
+    if (setup_.aster()) {
+      aster_opcode(a);
+      if (a >= 0x3000 || aster_place(a).region != Region::Rom || aster_place(a).offset != a) {
+        return;
+      }
+    }
     if (!accelerate_ || (options_ & kOptionMap) != 0 || graphics_ram_at(a)) {
       return;  // (in the Model 4's other maps, or under the LNW80's graphics RAM, the ROM is not there)
     }
@@ -1561,6 +1810,14 @@ public:
         }
       }
     }
+    if (alpha_lock_) {
+      // the CT-80's keyboard presses SHIFT itself with a letter
+      const bool letter =
+          (matrix_[0] & 0xFE) != 0 || matrix_[1] != 0 || matrix_[2] != 0 || (matrix_[3] & 0x07) != 0;
+      if (letter) {
+        matrix_[7] = static_cast<std::uint8_t>(matrix_[7] | 0x01);
+      }
+    }
   }
   std::uint8_t keyboard_read(std::uint8_t address) {
     polled_ = true;
@@ -1582,6 +1839,7 @@ public:
     video_ram_.fill(0);
     graphics_.power_on();
     std::fill(graphics_ram_.begin(), graphics_ram_.end(), std::uint8_t{0});
+    std::fill(ram_disk_.begin(), ram_disk_.end(), std::uint8_t{0});
     const auto cycles = cpu_.TotalExecutedCycles;
     cpu_.Reset();
     cpu_.TotalExecutedCycles = cycles;
@@ -1623,6 +1881,13 @@ public:
     auto_low_ = false;
     if (setup_.lnw80()) {
       update_lnw80_clock();
+    }
+    if (setup_.aster()) {
+      // the processor starts in the boot ROM, at the Model I's speed
+      set_fast_clock(false);
+      port_fe_ = kAsterBootLow;
+      ram_disk_address_ = 0;
+      aster_video_.reset();
     }
     rtc_next_ = now() + rtc_interval_;
     if (disk_) {
@@ -1980,6 +2245,23 @@ public:
           pos += static_cast<std::size_t>(block);
           continue;
         }
+        if (setup_.aster() && address >= 0x3C00 && pos + static_cast<std::size_t>(block) <= data.size() &&
+            address + block <= 0x10000) {
+          for (int i = 0; i < block; ++i) {
+            const auto byte = data[pos + static_cast<std::size_t>(i)];
+            const auto place = aster_place(static_cast<std::uint16_t>(address + i));
+            if (place.region == Region::Video) {
+              video_ram_[place.offset] = byte;
+            } else {
+              ram_[static_cast<std::size_t>(address + i)] = byte;
+            }
+          }
+          pos += static_cast<std::size_t>(block);
+          continue;
+        }
+        if (setup_.aster()) {
+          return false;
+        }
         if (pos + static_cast<std::size_t>(block) > data.size() || address < 0x4000 ||
             static_cast<std::size_t>(address - 0x4000) + static_cast<std::size_t>(block) > ram_.size()) {
           return false;
@@ -2119,6 +2401,9 @@ public:
     }
     if (setup_.lnw80()) {
       return trs80::lnw80_keyboard_rows();
+    }
+    if (setup_.aster()) {
+      return trs80::aster_keyboard_rows();
     }
     return setup_.model_4() ? trs80::model4_keyboard_rows() : trs80::keyboard_rows(setup_.model_iii());
   }
@@ -2261,6 +2546,15 @@ public:
         }
         return;
       }
+      if (m->setup_.aster()) {
+        const auto place = m->aster_place(address);
+        if (place.region == Region::Ram) {
+          m->ram_[address] = v;
+        } else if (place.region == Region::Video) {
+          m->video_ram_[place.offset] = v;
+        }
+        return;
+      }
       if (m->graphics_ram_at(address)) {
         m->graphics_ram_[address] = v & kGraphicsBits;
         return;
@@ -2291,6 +2585,10 @@ public:
       if (setup_.lnw80()) {
         graphics_domain_.rebind(graphics_ram_);
         domain_ptrs_.push_back(&graphics_domain_);
+      }
+      if (!ram_disk_.empty()) {
+        ram_disk_domain_.rebind(ram_disk_);
+        domain_ptrs_.push_back(&ram_disk_domain_);
       }
     }
     return domain_ptrs_;
@@ -2366,6 +2664,20 @@ public:
           ar.sync_array("graphics_ram", std::span(graphics_ram_));
         });
       }
+      if (setup_.aster()) {
+        ar.section("ct80", 1, [&] {
+          ar.sync("clock_base", clock_base_);
+          ar.sync("ticks_per_cycle", ticks_per_cycle_);
+          ar.sync("port_fe", port_fe_);
+          ar.sync("alpha_lock", alpha_lock_);
+          ar.sync("alpha_lock_held", alpha_lock_held_);
+          aster_video_.sync_state(ar);
+          if (!ram_disk_.empty()) {
+            ar.sync("ram_disk_address", ram_disk_address_);
+            ar.sync_array("ram_disk", std::span(ram_disk_));
+          }
+        });
+      }
       if (setup_.genie()) {
         ar.section("genie", 1, [&] {
           ar.sync("video_cut", video_cut_);
@@ -2424,10 +2736,11 @@ public:
   Cpu cpu_;
   Video video_;
   trs80::Lnw80Video lnw80_video_;
+  trs80::AsterVideo aster_video_;
   std::vector<std::uint8_t> ram_;
   std::array<std::uint8_t, 0x800> video_ram_{};  // 2K on the Model 4, 1K on the others
   [[nodiscard]] std::span<std::uint8_t> fitted_video_ram() {
-    return std::span(video_ram_).first(setup_.model_4() ? 0x800 : 0x400);
+    return std::span(video_ram_).first(setup_.model_4() || setup_.aster() ? 0x800 : 0x400);
   }
   std::array<std::uint8_t, 8> matrix_{};
   std::vector<Contact> contacts_;
@@ -2435,11 +2748,19 @@ public:
   std::vector<std::size_t> tape_buttons_;
   static constexpr std::size_t kFirstDeckButtons = 6;
   std::array<bool, 10> tape_held_{};  // the first deck's buttons, then the second's
-  std::size_t btn_reset_ = 0, btn_power_ = 0, btn_page_ = 0, btn_video_cut_ = 0, btn_speed_ = 0;
+  std::size_t btn_reset_ = 0, btn_power_ = 0, btn_page_ = 0, btn_video_cut_ = 0, btn_speed_ = 0,
+              btn_alpha_lock_ = 0;
+
+  // the Aster CT-80
+  std::vector<std::uint8_t> ram_disk_;  // empty when the board isn't fitted
+  std::uint32_t ram_disk_address_ = 0;
+  int aster_width_ = 576;
+  bool alpha_lock_ = false;
+  bool alpha_lock_held_ = false;
 
   // the LNW80
   std::vector<std::uint8_t> graphics_ram_;
-  std::uint8_t port_fe_ = 0;  // the video mode, and the graphics RAM in the CPU's map
+  std::uint8_t port_fe_ = 0;  // the video mode, and the graphics RAM in the CPU's map (the CT-80's own map too)
   bool high_speed_ = false;   // the HIGH/LOW key
   bool speed_held_ = false;
   bool auto_low_ = false;  // held at LOW since a disk access
@@ -2528,6 +2849,7 @@ public:
   ByteSpanDomain ram_domain_{"RAM", {}};
   ByteSpanDomain video_domain_{"Video RAM", {}};
   ByteSpanDomain graphics_domain_{"Graphics RAM", {}};
+  ByteSpanDomain ram_disk_domain_{"RAM Disk", {}};
   ByteSpanDomain rom_domain_{"ROM", {}, false};
   ByteSpanDomain chargen_domain_{"Character ROM", {}, false};
   SystemBusDomain bus_domain_;
@@ -2595,7 +2917,8 @@ public:
       // the compatibles go by their own makers' names
       constexpr std::string_view kMaker = "TRS-80 ";
       const auto name = preset.label.substr(kMaker.size());
-      if (name.starts_with("EACA") || name.starts_with("HT-") || name.starts_with("LNW")) {
+      if (name.starts_with("EACA") || name.starts_with("HT-") || name.starts_with("LNW") ||
+          name.starts_with("Aster")) {
         preset.label = name;
       }
     }
@@ -2627,7 +2950,8 @@ public:
                                 "The TRS-80 Model I (Level I and Level II, with or without the Expansion "
                                 "Interface), Model III, Model 4 and Model 4P: BASIC, cassette and disks. With them "
                                 "EACA's compatibles: the Video Genie, sold as Dick Smith's System 80 and the PMC-80, "
-                                "the Genie I and II, and Hungary's HT-1080Z; and LNW Research's LNW80.",
+                                "the Genie I and II, and Hungary's HT-1080Z; LNW Research's LNW80; and the Dutch "
+                                "Aster CT-80, which runs CP/M too.",
                                 "Tandy", 1977};
     return kInfo;
   }
@@ -2640,6 +2964,8 @@ public:
          "5.25-inch disk (WD1793)"},
         {"VideoGenie|GenieI|GenieII", "Zilog Z80, 1.75 MHz", "", "", "16K or 48K", ""},
         {"LNW80", "Zilog Z80A, 4 MHz", "", "", "48K", "cassette, 5.25-inch disk (WD1771 and WD1791)"},
+        {"CT80", "Zilog Z80A, 3.55 MHz", "Motorola 6845 CRTC", "", "64K, 512K RAM disk",
+         "cassette, 5.25-inch disk (WD1771 and WD1791)"},
         {"HT1080Z|HT1080Z2", "Zilog Z80, 1.75 MHz", "", "AY-3-8910", "16K or 48K", ""},
     };
     return kParts;
@@ -2760,6 +3086,14 @@ public:
          "LNW80 character generator (2K, U100)",
          false,
          {{"be2a009a07e4378d070002a558705e9a0de59389", 2048, "lnw_chr.u100", S::Ideal}}},
+        {"trs80.aster",
+         "Aster CT-80 BASIC and boot ROMs (14K)",
+         false,
+         {{"4d0a45d5a282b9f29aef8ecb3cdf6d1ca3c8cffd", 14336, "aster.rom", S::Ideal}}},
+        {"trs80.aster_chargen",
+         "Aster CT-80 character generator (8K)",
+         false,
+         {{"d3b36e232c529b95038d5ff3690a52045ba519e8", 8192, "aster_chargen.bin", S::Ideal}}},
     };
     return kFirmware;
   }
@@ -2793,6 +3127,12 @@ public:
         {"Key F4", "Delete"},
         {"Key Page", "Tab"},
         {"Key High Low", "Tab"},
+        {"Key Left Bracket", "["},
+        {"Key Right Bracket", "]"},
+        {"Key Backslash", "Tab"},
+        {"Key Caret", "'"},
+        {"Key Escape", "`"},
+        {"Key Shift Lock", "Caps Lock"},
     };
     for (char c = '0'; c <= '9'; ++c) {
       b[std::string("Key ") + c] = std::string(1, c);
