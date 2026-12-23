@@ -469,6 +469,13 @@ file can also be chosen by hand for any id.
 | `trs80.ht1080z_chargen` | HT-1080Z Series I character generator (2K, Z25) | optional | no | `ht1080z.z25`, 2048, `a15f30a543e53d3e30927a2e5b766fcf80f0ae31`, ideal |
 | `trs80.ht1080z2_ext` | HT-1080Z Series II extension ROM (2K, Z13) | optional | no | `ht1080z2.z13`, 2048, `b08746b187946e78c4971295c0aefc4e3de97115`, ideal |
 | `trs80.ht1080z2_chargen` | HT-1080Z Series II character generator (2K, Z25) | optional | no | `ht1080z2.z25`, 2048, `1ba949f8596f1976546f99a3fdcd3beb7aded2c5`, ideal |
+| `trs80.lnw_a` | LNW80 BASIC ROM A (2K, U78) | optional | no | `lnw_a.u78`, 2048, `cd28e72efcfebde6cf1c7dbec4a4880a69e683da`, ideal |
+| `trs80.lnw_a1` | LNW80 BASIC ROM A1 (2K, U75) | optional | no | `lnw_a1.u75`, 2048, `ccf31d3f9d02c3b68a0ee3be4984424df0e83ab0`, ideal |
+| `trs80.lnw_b` | LNW80 BASIC ROM B (2K, U79) | optional | no | `lnw_b.u79`, 2048, `13e3d81c6f0de0e93956fa58c465b5368ea51682`, ideal |
+| `trs80.lnw_b1` | LNW80 BASIC ROM B1 (2K, U76) | optional | no | `lnw_b1.u76`, 2048, `8c489670977892d7f2bfb098f5df0b4dfa8fbba6`, ideal |
+| `trs80.lnw_c` | LNW80 BASIC ROM C (2K, U80) | optional | no | `lnw_c.u80`, 2048, `232efbe23c3f5c2c6655466ebc0a51cf3697be9b`, ideal |
+| `trs80.lnw_c1` | LNW80 BASIC ROM C1 (2K, U77) | optional | no | `lnw_c1.u77`, 2048, `20102de89a3ee4a65366bc2d62be94da984a156b`, ideal |
+| `trs80.lnw_chargen` | LNW80 character generator (2K, U100) | optional | no | `lnw_chr.u100`, 2048, `be2a009a07e4378d070002a558705e9a0de59389`, ideal |
 
 ## Colour Genie EG2000 (`cgenie`)
 

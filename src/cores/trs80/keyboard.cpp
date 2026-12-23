@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <iterator>
 #include <string>
 #include <string_view>
 
@@ -159,6 +160,34 @@ std::vector<KeyboardRow> genie_keyboard_rows(GenieKeyboard keyboard) {
   rows.push_back(with_pad(std::move(middle), {key("1", "1"), key("2", "2"), key("3", "3")}));
   rows.push_back(with_pad(std::move(bottom), {key("0", "0"), key("Period", "."), word("Enter", "ENTER")}));
   rows.push_back({{word("Space", "", 8.0f)}, 2.25f});
+  return rows;
+}
+
+std::span<const Key> lnw80_keys() {
+  static const std::vector<Key> kLnw80Keys = [] {
+    std::vector<Key> made(std::begin(kKeys), std::end(kKeys));
+    for (Key& k : made) {
+      k.row2 = 0xFF;
+    }
+    // (the bits from MAME's lnw80.cpp)
+    made.push_back({"Key F1", 3, 4});
+    made.push_back({"Key F2", 3, 6});
+    made.push_back({"Key Control", 7, 4});
+    return made;
+  }();
+  return kLnw80Keys;
+}
+
+// The Model III's shape, which the LNW80's 62 keys and keypad share, with its own keys where its manual names them:
+// the underscore left of the down arrow, CONTROL, F1 and F2, and the HIGH/LOW key.
+std::vector<KeyboardRow> lnw80_keyboard_rows() {
+  auto rows = keyboard_rows(true);
+  auto& bottom = rows[4];
+  bottom.keys.insert(bottom.keys.begin(), {word("Control", "CTRL", 1.5f), key("Underscore", "_")});
+  bottom.keys.push_back(word("F1", "F1"));
+  bottom.keys.push_back(word("F2", "F2"));
+  bottom.keys.push_back(word("High Low", "HI/LO", 1.5f));
+  bottom.indent = 0.25f;
   return rows;
 }
 

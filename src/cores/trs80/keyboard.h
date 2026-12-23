@@ -43,4 +43,9 @@ struct Key {
 enum class GenieKeyboard { VideoGenie, GenieI, GenieII };
 [[nodiscard]] std::vector<emu::KeyboardRow> genie_keyboard_rows(GenieKeyboard keyboard);
 
+// The LNW80's 74 keys: the Model I's matrix, its arrows on one contact each, with F1, F2, the underscore and CONTROL,
+// and a keypad in parallel with the main keys.
+[[nodiscard]] std::span<const Key> lnw80_keys();
+[[nodiscard]] std::vector<emu::KeyboardRow> lnw80_keyboard_rows();
+
 } // namespace vitrine::cores::trs80

@@ -144,6 +144,29 @@ Sources: EACA's *Video Genie System Service Manual* (1980) and the EG3014 Expand
 pages (classic-computers.org.nz) for the models and their keys; MAME's `trs80.cpp`, `trs80_m.cpp` and `trs80_v.cpp`; and a
 comparison of the ROMs.
 
+## The LNW80
+
+LNW Research's machine of 1981 (`model` = `LNW80`): Level II BASIC, 48K, and what the Model I has in its Expansion
+Interface on the board. Its extras, from its technical and operations manuals:
+
+- **Clock**: 16 MHz / 4 (HIGH) or / 9 (LOW, the Model I's speed), by the **HIGH/LOW** key (`Key High Low`); `lnw80_speed`
+  says where it stands at the start. Time is counted in ticks of 16 MHz. At HIGH a read of the ROM or an access to the
+  video memories takes one wait state (the manual says one or two for video). Tapes are 500 baud at LOW and 1000 at
+  HIGH, so a Model I tape needs LOW.
+- **AUTO**: a disk access drops the clock to LOW for the time of a one-shot. The manual doesn't give it; a second is used.
+- **Port &FE** (read and write): bit 0 reverses the picture, bit 1 hi-res, bit 2 colour, bit 3 puts the graphics RAM
+  (16K of six bits) at &0000-&3FFF in place of the ROM, keyboard, video RAM and disk registers.
+- **Modes**: 0 text and block graphics; 1 480 x 192 dots with the text over the first 64 columns; 2 128 x 192 blocks of
+  eight colours where the text screen is lit; 3 480 x 192 dots with each cell's two colours in the text RAM. The
+  colours are the RGB socket's. The picture is always 480 dots wide, so 64 columns of text stand to the left.
+- **Graphics RAM**: scan line (0-11) x &400 + text row x &40 + column for columns 0-63; columns 64-79 are in &3000-&3FFF.
+- **Disks**: an FD1771 and an FD1791 (the LNDoubler): writing &FE to &37EC picks single density, &FF double. They are one
+  chip here, so they share their registers. The 8-inch drives and their wait logic aren't modelled.
+- **Reset** is an NMI, as on the Genie. BREAK held at power-on or reset goes to BASIC rather than the disk.
+
+Not modelled: the RS-232 port, CAPS LOCK (a contact that programs sense; no source says where), the second cassette and
+the colours of the composite output. The Brazilian Multix Compacto, a copy, isn't offered.
+
 ## References and licences
 
 - Radio Shack, *TRS-80 Model 4/4P Technical Reference Manual* (Tandy, 1983-85) for everything in the section above.

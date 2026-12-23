@@ -29,7 +29,7 @@ Disk::Disk(Machine machine, std::int64_t cpu_hz)
   fdc_.drives = {&drives_[0], &drives_[1]};
   fdc_.host = this;
   fdc_.configure_timing(cpu_hz);
-  if (machine == Machine::ModelI) {
+  if (memory_mapped()) {
     fdc_.set_1771(true);
   } else {
     fdc_.set_1793(true);
@@ -50,20 +50,23 @@ void Disk::catch_up(std::int64_t cycle) {
 void Disk::reset(std::int64_t cycle) {
   catch_up(cycle);
   fdc_.reset();
-  fdc_.select(-1, 0, machine_ != Machine::ModelI);
+  if (machine_ == Machine::Lnw80) {
+    set_double_density(false);
+  }
+  fdc_.select(-1, 0, !memory_mapped());
   for (auto& d : drives_) {
     d.motor_on = false;
   }
   // The Model I's drive-select latch comes up with drive 0 chosen and its motor running (the Level II
   // ROM's cold start reads the controller's status before it selects anything).
-  if (machine_ == Machine::ModelI && drive_count_ > 0) {
+  if (memory_mapped() && drive_count_ > 0) {
     select_model1(cycle, 0x01);
   }
 }
 
 std::uint8_t Disk::read(std::int64_t cycle, int reg) {
   catch_up(cycle);
-  if (machine_ == Machine::ModelI && (reg & 3) == 0) {
+  if (memory_mapped() && (reg & 3) == 0) {
     const int d = fdc_.selected_drive();
     if (d < 0 || drives_[static_cast<std::size_t>(d & 1)].disk == nullptr) {
       return 0xFF;  // nothing there: the bus is pulled high, as the ROM's cold start expects
@@ -74,7 +77,24 @@ std::uint8_t Disk::read(std::int64_t cycle, int reg) {
 
 void Disk::write(std::int64_t cycle, int reg, std::uint8_t value) {
   catch_up(cycle);
+  if (machine_ == Machine::Lnw80 && (reg & 3) == 0 && value >= 0xFE) {
+    // The LNDoubler's switch: &FE to the command register for single density, &FF for double (its manual).
+    set_double_density(value == 0xFF);
+    select_model1(cycle, select_);
+    return;
+  }
   fdc_.write(reg & 3, value);
+}
+
+void Disk::set_double_density(bool on) {
+  double_density_ = on;
+  if (on) {
+    fdc_.set_1771(false);
+    fdc_.set_1793(true);
+  } else {
+    fdc_.set_1793(false);
+    fdc_.set_1771(true);
+  }
 }
 
 void Disk::select_model1(std::int64_t cycle, std::uint8_t value) {
@@ -88,8 +108,9 @@ void Disk::select_model1(std::int64_t cycle, std::uint8_t value) {
   for (int i = 0; i < 2; ++i) {
     drives_[static_cast<std::size_t>(i)].motor_on = i == selected;
   }
-  // the 1771's interface is single density: FM always
-  fdc_.select(selected, (value >> 4) & 1, false);
+  // the 1771's interface is single density: FM always (the LNW80's other controller has MFM)
+  select_ = value;
+  fdc_.select(selected, (value >> 4) & 1, double_density_);
 }
 
 void Disk::select_model3(std::int64_t cycle, std::uint8_t value) {
@@ -116,6 +137,13 @@ void Disk::sync_state(emu::StateArchive& ar) {
     fdc_.sync_state(ar);
     drives_[0].sync_state(ar);
     drives_[1].sync_state(ar);
+    if (machine_ == Machine::Lnw80) {
+      ar.sync("double_density", double_density_);
+      ar.sync("select", select_);
+      if (ar.is_reading()) {
+        set_double_density(double_density_);
+      }
+    }
   });
 }
 

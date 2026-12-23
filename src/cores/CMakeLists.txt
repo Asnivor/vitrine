@@ -548,6 +548,7 @@ add_library(vitrine_trs80 STATIC
   trs80/disk.cpp
   trs80/disk.h
   trs80/graphics_board.cpp
+  trs80/lnw80_video.cpp
   trs80/graphics_board.h
   trs80/keyboard.cpp
   trs80/keyboard.h
