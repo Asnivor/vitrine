@@ -54,7 +54,7 @@ struct CpuLink {
   std::uint8_t FetchDB();
   void OnExecFetch(std::uint16_t address);
   void OnInstructionEnd();
-  void IRQCallback() {}
+  void IRQCallback();
   void NMICallback();
   void IRQACKCallback() {}
 };
@@ -85,6 +85,7 @@ struct MachineConfig {
   bool ym = false;              // a YM2149F for the AY (as many Pentagons and clones had)
   AyInterface ay_interface = AyInterface::None;  // the 16K's and 48K's add-on AY
   bool turbosound = false;      // NedoPC's TurboSound: a second AY, chosen by &FE/&FF at the select port
+  bool sixty_hertz = false;     // a TK90X's or TK95's ULA strapped for 60 Hz (PAL-M)
   bool issue2 = false;          // a 16K/48K Issue 2 board: MIC alone (bit 3) also reads back on EAR
   bool no_spider_mod = false;   // ...without the spider mod (TR6): the ULA sees /IORQ for odd ports too
   DiskInterface disk_interface = DiskInterface::None;
@@ -302,6 +303,8 @@ public:
     }
   }
   [[nodiscard]] virtual std::uint8_t push_bus() { return 0xFF; }
+  // As the CPU accepts an interrupt (called on the Inves only).
+  virtual void on_interrupt() {}
 
   // ---- ports ----
   [[nodiscard]] virtual std::uint8_t read_port(std::uint16_t port) = 0;
@@ -418,6 +421,8 @@ public:
   [[nodiscard]] std::array<std::uint8_t, 0x4000>& ram_page(int n) {
     return n < 8 ? ram[static_cast<std::size_t>(n)] : ram_high[static_cast<std::size_t>(n - 8)];
   }
+  // A 48K's layout: the first of the two RAM banks at &8000 and &C000 (the Didaktik Gama has two such pairs).
+  std::size_t upper_banks_at = 1;
   bool shadow_paged = false;    // SHADOWPaged: the screen comes from bank 7 (locking 7FFD keeps it, as Fuse does)
   // A .scr's 6912 bytes into the screen being shown (bank 7 while the 128's shadow screen is, else &4000 as the CPU sees it)
   void load_screen(std::span<const std::uint8_t> screen) {
@@ -701,6 +706,11 @@ inline void CpuLink::OnInstructionEnd() {
   }
 }
 inline void CpuLink::NMICallback() { m->on_nmi(); }
+inline void CpuLink::IRQCallback() {
+  if (m->type() == MachineType::InvesPlus) [[unlikely]] {
+    m->on_interrupt();
+  }
+}
 
 inline void CpuLink::OnExecFetch(std::uint16_t a) {
   m->exec_fetch_ = true;  // (the fetch that follows is an instruction's first M1; see on_opcode_fetch)

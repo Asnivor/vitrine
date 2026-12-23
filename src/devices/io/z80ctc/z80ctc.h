@@ -74,6 +74,8 @@ public:
   void run_to(std::int64_t cycle);
   // The cycle of the next zero count of a running channel (kNever if none is due).
   [[nodiscard]] std::int64_t next_event() const;
+  // The same of one channel.
+  [[nodiscard]] std::int64_t next_event(int channel) const;
 
   // ---- the daisy chain ----
 

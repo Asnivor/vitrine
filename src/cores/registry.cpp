@@ -4,6 +4,7 @@
 #include "cores/registry.h"
 
 #include "cores/adam/adam.h"
+#include "cores/agat/agat.h"
 #include "cores/amiga/amiga_core.h"
 #include "cores/amstradcpc/amstrad_cpc.h"
 #include "cores/apple1/apple1.h"
@@ -16,6 +17,7 @@
 #include "cores/atarist/atarist.h"
 #include "cores/atom/atom.h"
 #include "cores/bbcmicro/bbc_micro.h"
+#include "cores/bk/bk.h"
 #include "cores/c128/c128.h"
 #include "cores/c16/c16.h"
 #include "cores/c64/c64.h"
@@ -35,6 +37,7 @@
 #include "cores/jukebox/jukebox.h"
 #include "cores/jupace/jupace.h"
 #include "cores/kc85/kc85.h"
+#include "cores/korvet/korvet.h"
 #include "cores/lviv/lviv.h"
 #include "cores/lynx/lynx.h"
 #include "cores/m5/m5.h"
@@ -48,15 +51,19 @@
 #include "cores/mz2500/mz2500.h"
 #include "cores/mz80b/mz80b.h"
 #include "cores/nascom/nascom.h"
+#include "cores/newbrain/newbrain.h"
 #include "cores/oric/oric.h"
 #include "cores/orion128/orion128.h"
 #include "cores/osi/osi.h"
 #include "cores/p2000t/p2000t.h"
+#include "cores/pasopia/pasopia.h"
 #include "cores/pc6001/pc6001.h"
 #include "cores/pc88/pc88.h"
+#include "cores/pc88va/pc88va.h"
 #include "cores/pc98/pc98.h"
 #include "cores/pcw/pcw.h"
 #include "cores/pet/pet.h"
+#include "cores/pmd85/pmd85.h"
 #include "cores/primo/primo.h"
 #include "cores/pv2000/pv2000.h"
 #include "cores/ql/ql.h"
@@ -72,6 +79,8 @@
 #include "cores/ti99/ti99.h"
 #include "cores/trs80/trs80.h"
 #include "cores/tvc/tvc.h"
+#include "cores/uknc/uknc.h"
+#include "cores/vector06/vector06.h"
 #include "cores/vg5000/vg5000.h"
 #include "cores/vic20/vic20.h"
 #include "cores/vtech/vtech.h"
@@ -105,8 +114,10 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &amiga_factory(),      &pc6001_factory(),     &microtan_factory(),   &osi_factory(),      &hector_factory(),
       &archimedes_factory(), &atarist_factory(),    &x68000_factory(),     &ql_factory(),       &mac_factory(),
       &apple2gs_factory(),   &z1013_factory(),      &specialist_factory(), &lviv_factory(),     &primo_factory(),
-      &orion128_factory(),   &pc98_factory(),       &fmtowns_factory(),    &ibmpc_factory(),    &apple1_factory(),
-      &apple3_factory(),     &jukebox_factory(),    &testcore_factory(),
+      &orion128_factory(), &pc98_factory(), &pc88va_factory(), &fmtowns_factory(), &ibmpc_factory(),
+      &bk_factory(), &newbrain_factory(), &korvet_factory(), &agat_factory(), &uknc_factory(),
+      &vector06_factory(), &pmd85_factory(), &pasopia_factory(), &apple1_factory(), &apple3_factory(),
+      &jukebox_factory(), &testcore_factory(),
   });
   return kCores;
 }

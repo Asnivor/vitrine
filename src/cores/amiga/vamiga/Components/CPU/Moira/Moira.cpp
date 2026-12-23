@@ -269,7 +269,12 @@ Moira::execute()
 
             // Process pending trace exception (if any)
             if (flags & TRACE_EXC) {
-                execException(M68kException::TRACE);
+                // Vitrine: which may fault itself
+                try {
+                    execException(M68kException::TRACE);
+                } catch (const std::exception &exc) {
+                    processException(exc);
+                }
                 goto done;
             }
 
@@ -660,9 +665,144 @@ Moira::getIrqVector(u8 level) {
     return vector;
 }
 
+/* Vitrine: the time a 68882 takes, which is charged when the CPU opens the dialog (MC68881/MC68882 User's Manual, 1987,
+ * tables 8-1, 8-3, 8-6 and 8-7: a cached instruction, both chips on one clock, the RAM's wait states added by the bus).
+ * An arithmetic instruction holds the CPU for all but its tail, during which the coprocessor works on alone and the
+ * next one may start: they overlap by the shorter of the one's tail and the other's head. An FMOVE runs wholly
+ * beside the tail of the one before it. A conditional instruction, FMOVEM and FSAVE wait for the coprocessor to finish.
+ */
+void
+Moira::vitrineFpuTime(u16 opcode, CIR cir)
+{
+    // The instructions from register to register: their time and their tail, by command (0 is a reserved one)
+    struct Timing { u16 total; u16 tail; bool dyadic; };
+    static constexpr Timing timings[0x40] = {
+        {  21,   0, false }, {  58,  37, false }, { 690, 669, false }, {  58,  37, false },  // FMOVE FINT FSINH FINTRZ
+        { 110,  89, false }, { 110,  89, false }, { 574, 553, false }, { 574, 553, false },  // FSQRT - FLOGNP1 -
+        { 548, 527, false }, { 664, 643, false }, { 406, 385, false }, { 406, 385, false },  // FETOXM1 FTANH FATAN -
+        { 584, 563, false }, { 696, 675, false }, { 394, 373, false }, { 476, 455, false },  // FASIN FATANH FSIN FTAN
+        { 500, 479, false }, { 570, 549, false }, { 570, 549, false }, { 570, 549, false },  // FETOX FTWOTOX FTENTOX -
+        { 528, 507, false }, { 584, 563, false }, { 584, 563, false }, { 584, 563, false },  // FLOGN FLOG10 FLOG2 -
+        {  38,  17, false }, { 610, 589, false }, {  38,  17, false }, {  38,  17, false },  // FABS FCOSH FNEG -
+        { 628, 607, false }, { 394, 373, false }, {  48,  27, false }, {  34,  13, false },  // FACOS FCOS FGETEXP FGETMAN
+        { 108,  87, true  }, {  75,  54, true  }, {  56,  35, true  }, {  76,  55, true  },  // FDIV FMOD FADD FMUL
+        {  74,  53, true  }, { 105,  84, true  }, {  46,  25, true  }, {  64,  43, true  },  // FSGLDIV FREM FSCALE FSGLMUL
+        {  56,  35, true  }, {  56,  35, true  }, {  56,  35, true  }, {  56,  35, true  },  // FSUB
+        {  56,  35, true  }, {  56,  35, true  }, {  56,  35, true  }, {  56,  35, true  },
+        { 454, 433, false }, { 454, 433, false }, { 454, 433, false }, { 454, 433, false },  // FSINCOS
+        { 454, 433, false }, { 454, 433, false }, { 454, 433, false }, { 454, 433, false },
+        {  38,  17, true  }, {  38,  17, true  }, {  36,  15, false }, {  36,  15, false },  // FCMP - FTST -
+        {  38,  17, true  }, {  38,  17, true  }, {  38,  17, true  }, {  38,  17, true  }
+    };
+    // By source or destination format: long, single, extended, packed, word, double, byte
+    static constexpr int heads[8] = { 21, 30, 42, 13, 21, 36, 21, 13 };
+    static constexpr int added[8] = { 30, 13, 25, 855, 30, 19, 30, 855 };
+    static constexpr int stored[8] = { 110, 38, 50, 2006, 110, 44, 110, 2020 };
+    static constexpr int loaded[8] = { 48, 34, 46, 891, 48, 40, 48, 891 };
+    // By addressing mode
+    static constexpr int addressing[8] = { 0, 0, 2, 6, 6, 2, 4, 2 };
+
+    int total = 0, head = 6, tail = 0;
+    bool concurrent = false;
+    const u16 ext = queue.irc;
+    const int mode = (opcode >> 3) & 7;
+
+    if (cir == CIR::CONDITION) {
+
+        total = 18; // FNOP and a branch that isn't taken; a taken one is two cycles longer
+
+    } else if (cir != CIR::COMMAND) {
+
+        total = 100; // FSAVE and FRESTORE, with an idle state's frame
+
+    } else {
+
+        const int format = (ext >> 10) & 7;
+        const int command = ext & 0x3F;
+
+        switch (ext >> 13) {
+
+            case 0b000:
+
+                total = timings[command].total;
+                tail = timings[command].tail;
+                head = command ? 17 : 21;
+                concurrent = command == 0;
+                break;
+
+            case 0b010:
+
+                if (format == 7) {
+
+                    total = 32; // FMOVECR
+                    head = 10;
+
+                } else if (command == 0) {
+
+                    total = loaded[format];
+                    head = format == 0 || format == 4 || format == 6 ? 21 : total;
+                    tail = format == 3 ? 809 : head == 21 ? 8 : 0;
+                    concurrent = tail == 0;
+
+                } else {
+
+                    const bool integer = heads[format] == 21;
+                    total = timings[command].total + added[format] + (integer && timings[command].dyadic ? 8 : 0);
+                    tail = timings[command].tail + (format == 3 ? 794 : !integer ? 3 : timings[command].dyadic ? 19 : 11);
+                    head = heads[format];
+                }
+                if (mode == 0) total -= 5;
+                break;
+
+            case 0b011:
+
+                total = stored[format] - (mode == 0 ? 2 : 0);
+                head = heads[format] == 21 || format == 3 || format == 7 ? 0 : total;
+                concurrent = head != 0;
+                break;
+
+            case 0b100:
+            case 0b101: {
+
+                const int count = ((ext >> 12) & 1) + ((ext >> 11) & 1) + ((ext >> 10) & 1);
+                total = count > 1 ? 29 + 6 * count : 35;
+                break;
+            }
+            case 0b110:
+            case 0b111: {
+
+                const bool dynamic = ext & 0x0800;
+                const u32 list = dynamic ? readD<Long>((ext >> 4) & 7) : ext;
+                int count = 0;
+                for (int i = 0; i < 8; i++) count += (list >> i) & 1;
+                total = ((ext & 0x2000) ? 39 + 25 * count : 37 + 31 * count) + (dynamic ? 14 : 0);
+                break;
+            }
+            default:
+                return; // a reserved command: a line-F exception
+        }
+        total += mode == 7 ? ((opcode & 7) == 4 ? 0 : (opcode & 7) == 1 ? 4 : 2) : addressing[mode];
+    }
+
+    const i64 overlap = concurrent ? vitrineFpuTail : vitrineFpuTail < head ? vitrineFpuTail : head;
+    const i64 begin = vitrineFpuReady - overlap > clock ? vitrineFpuReady - overlap : clock;
+    const i64 end = begin + total;
+
+    if (concurrent) {
+        vitrineFpuReady = vitrineFpuReady > end ? vitrineFpuReady : end;
+        vitrineFpuTail = vitrineFpuReady - end;
+    } else {
+        vitrineFpuReady = end;
+        vitrineFpuTail = tail;
+    }
+    sync(int(end - (concurrent ? 0 : tail) - clock));
+}
+
 void
 Moira::notifyCPCycle(u16 opcode, CIR cir)
 {
+    if (vitrineFpuTiming) vitrineFpuTime(opcode, cir); // Vitrine
+
     // Coprocessor ID (opcode bits 11-9) on A15-A13, register select on A4-A0
     u8 arg = u8(((opcode >> 9) & 7) << 5 | u8(cir));
     willExecute(CpuSpaceType::COPROCESSOR, arg);

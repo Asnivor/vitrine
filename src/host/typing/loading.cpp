@@ -4,6 +4,7 @@
 #include "host/typing/loading.h"
 
 #include "devices/storage/program/apple1/apple1_program.h"
+#include "devices/storage/tape/formats/pmd85_tape/pmd85_tape.h"
 #include "emu/core.h"
 #include "host/core_settings.h"
 #include "media/medium/medium.h"
@@ -107,6 +108,36 @@ std::string lynx_command(Bytes d) {
     }
   }
   return "LOAD\"\"";
+}
+
+// A PMD 85's tape: the number and type of its first program. The tape has no motor control and may hold others behind it,
+// so RUN is typed once the first has gone by at 1200 baud, with its leaders.
+std::string pmd85_command(Bytes d, bool monitor, const std::string& wait) {
+  constexpr std::size_t kNumber = 48;
+  constexpr std::size_t kType = 49;
+  constexpr std::string_view kDigits = "0123456789ABCDEF";
+  try {
+    const auto blocks = devices::read_pmd85_tape(d);
+    if (blocks.empty() || !blocks.front().header || blocks.front().data.size() <= kType) {
+      return {};
+    }
+    const auto& header = blocks.front().data;
+    const std::string number{kDigits[header[kNumber] >> 4], kDigits[header[kNumber] & 0x0F]};
+    if (header[kType] == '?') {
+      // only the monitor loads machine code, and BASIC has no way back to it
+      return monitor ? wait + "MGLD " + number + "\n{Play}" : std::string{};
+    }
+    if (header[kType] != '>' || monitor || blocks.size() < 2) {
+      return {};
+    }
+    constexpr std::size_t kLeaders = 350; // frames, with some to spare
+    constexpr std::size_t kBitsPerByte = 11;
+    constexpr std::size_t kBitsPerFrame = 1200 / 50;
+    const auto frames = kLeaders + (header.size() + blocks[1].data.size()) * kBitsPerByte / kBitsPerFrame;
+    return wait + "LOAD " + number + "\n{Play}~" + std::to_string(frames) + "RUN\n";
+  } catch (const std::exception&) {
+    return {};
+  }
 }
 
 // A ZX81's P: its memory from 4009h. NXTLIN (4029h) is the line it goes on with, or D_FILE (400Ch), after the last line,
@@ -256,6 +287,21 @@ std::string dragon_disk(Bytes data, std::string_view name) {
   return file->extension == "bin" ? "~150LOADM\"" + file->name + "\":EXEC\n" : "~150RUN\"" + file->name + "\n";
 }
 
+// A Korvet's disk starts its CP/M by itself; the one program on it, if there is only one, is then named at the prompt.
+std::string korvet_disk(Bytes data, std::string_view name) {
+  std::string program;
+  for (const auto& file : disk_files(data, name)) {
+    if (file.extension != "com") {
+      continue;
+    }
+    if (!program.empty()) {
+      return {}; // a collection: its user chooses
+    }
+    program = file.name;
+  }
+  return program.empty() ? std::string{} : "~800" + program + "\n";
+}
+
 // The words in brackets of a TOSEC name, which for a BBC disk say what to run: "(1984)(Micro Power)[a][STOCK]".
 bool named_by(std::string_view name, std::string_view file) {
   const auto dot = file.rfind('.'); // "D.STOCK" is in the directory D
@@ -369,6 +415,8 @@ struct Loading {
 constexpr std::string_view kTapes = "c10 mtx run tap tzx pzx csw wav cas cdt uef tsx k7 k5 t77 p6 p6t t88 cmt mzf mzt m12 mtw";
 constexpr Loading kLoading[] = {
     {"zxspectrum", "ZXSpectrum16 ZXSpectrum48", kTapes, "~110J\"\"\n"},
+    // the clones' ROMs keep Sinclair's keywords, and take up to four seconds to test their memory
+    {"zxspectrum", "MicrodigitalTK90X MicrodigitalTK95 InvesSpectrumPlus DidaktikGama", kTapes, "~250J\"\"\n"},
     {"zxspectrum", "", kTapes, "~160\n"}, // the menu's first line: Tape Loader
     {"zxspectrum", "ZXSpectrum128Plus3", "dsk ipf hfe scp fdi", "~160\n"},
     {"samcoupe", "", "dsk mgt sad sdf td0 img", "~150{F9}"},
@@ -402,6 +450,13 @@ constexpr Loading kLoading[] = {
     {"msx", "", "dsk", "~600\n"}, // to "Enter date", which a disk without AUTOEXEC asks
     {"tvc", "", kTapes, "~500 ~100 LOAD\n"}, // the title waits for a key; a space before a command does no harm
     {"primo", "", "ptp pri wav csw", "~150LOAD\n"},
+    {"uknc", "", "dsk img", "~250{1}\n"}, // the start menu's disk
+    {"uknc", "", "bin rom", "~250{2}\n"}, // and its cartridge
+    // Enter answers the questions about disk drives and files
+    {"pasopia", "pasopia7", kTapes, "~300\n~100\n~150CLOAD\n"},
+    {"pasopia", "", kTapes, "~300\n~150CLOAD\n"},
+    {"vector06", "", "fdd", "~100{Lock+Load}~200{Lock+Reset}"}, // the boot ROM reads the disk, then lets it start
+    {"bk", "bk-0010 bk-0010-01", "bkd img", "~250S160000\n"}, // the monitor's "go" to the disk ROM; a BK-0011M goes itself
 };
 
 } // namespace
@@ -444,6 +499,21 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     const auto command = lynx_command(data);
     return "~150" + command + "\n{Play}" + (command.starts_with("LOAD") ? "{Tape}RUN\n" : "");
   }
+  if (core == "agat") {
+    // A machine with both controllers waits for a disk in the 840K drive. A 140K disk is started from the monitor.
+    constexpr std::size_t kLongestSmallDisk = 250'000;
+    const bool small = one_of(ext, "dsk do po nib woz") && data.size() < kLongestSmallDisk;
+    if (!small || sync.get_string("drives") != "both") {
+      return {};
+    }
+    return model == "agat9" ? "~100{Ctrl+Reset}~50C600G\n" : "~100{Ctrl+Reset}~50C300G\n";
+  }
+  if (core == "korvet" && ext == "kdi") {
+    return korvet_disk(data, name);
+  }
+  if (core == "korvet" && tape) {
+    return "~500RUN \"CAS:\"\n{Play}";
+  }
   if (core == "msx" && tape) {
     const std::string boot = "{Shift*400}~50"; // held at power-on, it leaves the disk drives' ROM out and its memory free
     switch (msx_program(data)) {
@@ -452,10 +522,25 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     default: return boot + "BLOAD\"CAS:\",R\n{Play}";
     }
   }
+  if (core == "newbrain" && (tape || one_of(ext, "bas dat nbb"))) {
+    // the power settles for 9 seconds; the tape stands still while each block is compiled
+    const std::string menu = sync.get_bool("expansion") ? "~450\n~150" : "~450";
+    return menu + "LOAD\n{Play}{Tape*400}RUN\n";
+  }
+  if (core == "pmd85" && one_of(ext, "ptp pmd 02b")) {
+    if (model == "mato") {
+      return {};
+    }
+    // the module's BASIC starts by itself on these; the others are in the monitor
+    const bool basic = one_of(model, "pmd85-2 pmd85-2a pmd85-3") && sync.get_bool("basic_module");
+    return pmd85_command(data, !basic, model.starts_with("didaktik") ? "~300" : "~150");
+  }
   if ((core == "trs80" || core == "cgenie") && tape) {
     const auto found = trs80_program(data);
-    return found.program == Program::Code ? "~150\n~60SYSTEM\n~20" + found.name + "\n{Play}{Tape}/\n"
-                                          : "~150\n~60CLOAD\n{Play}{Tape}RUN\n";
+    // the LNW80 spells its name out, letter by letter, before BASIC is ready
+    const std::string start = model == "LNW80" ? "~150\n~200" : "~150\n~60";
+    return start + (found.program == Program::Code ? "SYSTEM\n~20" + found.name + "\n{Play}{Tape}/\n"
+                                                   : "CLOAD\n{Play}{Tape}RUN\n");
   }
   for (const auto& row : kLoading) {
     if (row.core == core && (row.models.empty() || one_of(model, row.models)) && one_of(ext, row.extensions)) {
@@ -463,7 +548,7 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
       if (tape || one_of(ext, "p 81 o gtp gal ptp pri")) {
         script += "{Play}";
       }
-      if (one_of(core, "galaksija sc3000 pc88 tvc primo vg5000")) {
+      if (one_of(core, "galaksija sc3000 pc88 tvc primo vg5000 pasopia")) {
         script += "{Tape}RUN\n";
       }
       if (core == "zx81" && !zx81_starts_itself(data)) {

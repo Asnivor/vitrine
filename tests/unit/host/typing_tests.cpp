@@ -9,8 +9,14 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
+#include <array>
+#include <cstdint>
+#include <iterator>
+#include <numeric>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace vitrine::host {
@@ -169,6 +175,38 @@ TEST_CASE("A TR-DOS disk starts from the Pentagon's menu", "[typing]") {
   CHECK(loading("zxspectrum", "a.trd", disk("screen  ", 'C'), pentagon).empty());
 }
 
+TEST_CASE("An Agat starts a 140K disk from its monitor", "[typing]") {
+  const std::vector<std::uint8_t> small(143360);
+  const std::vector<std::uint8_t> large(860160);
+  CHECK(loading("agat", "a.dsk", small, {{"model", "agat7"}}).ends_with("C300G\n"));
+  CHECK(loading("agat", "a.dsk", small, {{"model", "agat9"}}).ends_with("C600G\n"));
+  CHECK(loading("agat", "a.dsk", small, {{"model", "agat9"}, {"drives", "small"}}).empty());
+  CHECK(loading("agat", "a.dsk", large, {{"model", "agat9"}}).empty());
+}
+
+TEST_CASE("A Korvet's disk names its one program", "[typing]") {
+  // two system tracks, then a directory of 32 bytes to a file
+  constexpr std::size_t kDirectory = 2 * 5120;
+  std::vector<std::uint8_t> disk(819200, 0xE5);
+  const std::vector<std::uint8_t> boot{0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                                       40,   0, 4, 15, 0, 0x88, 1, 127, 0, 0xC0, 0, 32, 0, 2, 0, 0};
+  std::ranges::copy(boot, disk.begin());
+  const auto file = [&](std::size_t index, std::string_view name) {
+    const auto at = kDirectory + index * 32;
+    std::fill_n(disk.begin() + static_cast<std::ptrdiff_t>(at), 32, std::uint8_t{0});
+    std::ranges::copy(name, disk.begin() + static_cast<std::ptrdiff_t>(at) + 1);
+    disk[at + 15] = 1;
+    disk[at + 16] = static_cast<std::uint8_t>(2 + index);
+  };
+  CHECK(loading("korvet", "a.wav", disk) == "~500RUN \"CAS:\"\n{Play}");
+  CHECK(loading("korvet", "a.kdi", disk).empty());
+  file(0, "SABOTEURCOM");
+  file(1, "READ    ME ");
+  CHECK(loading("korvet", "a.kdi", disk).ends_with("SABOTEUR\n"));
+  file(2, "XONIX   COM");
+  CHECK(loading("korvet", "a.kdi", disk).empty());
+}
+
 TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   // a Dragon's machine code and BASIC
   const auto code = bytes(std::string_view("\x55\x3C\x00\x0FGAME    \x02\x00\x00\x00\x00\x00\x00", 19));
@@ -190,11 +228,49 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
     system.push_back(b);
   }
   CHECK(loading("trs80", "a.cas", system).find("SYSTEM\n~20GALAXY\n") != std::string::npos);
+  CHECK(loading("trs80", "a.cas", system, {{"model", "LNW80"}}).starts_with("~150\n~200SYSTEM\n"));
+  // a NewBrain's tape stands still for longer; its expansion has a menu first
+  CHECK(loading("newbrain", "a.bas", {}) == "~450LOAD\n{Play}{Tape*400}RUN\n");
+  CHECK(loading("newbrain", "a.nbb", {}, {{"expansion", "true"}}).starts_with("~450\n~150LOAD\n"));
+  // a BK-0010's monitor starts the disk's ROM, and its programs start themselves
+  CHECK(loading("bk", "a.bkd", {}) == "~250S160000\n");
+  CHECK(loading("bk", "a.bin", {}).empty());
+  CHECK(loading("uknc", "a.dsk", {}) == "~250{1}\n");
+  CHECK(loading("uknc", "a.bin", {}) == "~250{2}\n");
+  CHECK(loading("bk", "a.img", {}, {{"model", "bk-0011m"}}).empty());
+  // a Pasopia asks its questions first, the 7 one more
+  CHECK(loading("pasopia", "a.wav", {}) == "~300\n~100\n~150CLOAD\n{Play}{Tape}RUN\n");
+  CHECK(loading("pasopia", "a.wav", {}, {{"model", "pasopia"}}) == "~300\n~150CLOAD\n{Play}{Tape}RUN\n");
+  CHECK(loading("pasopia", "a.pac", {}).empty());
+  // a Vector's boot ROM reads its disk and waits; a program in memory runs
+  CHECK(loading("vector06", "a.fdd", {}) == "~100{Lock+Load}~200{Lock+Reset}");
+  CHECK(loading("vector06", "a.rom", {}).empty());
+  // a PMD 85's tape gives its number, and its type says whether BASIC or the monitor loads it
+  const auto pmd85 = [](char type) {
+    std::vector<std::uint8_t> d{63, 0};
+    d.insert(d.end(), 16, 0xFF);
+    d.insert(d.end(), 16, 0x00);
+    d.insert(d.end(), 16, 0x55);
+    const std::array<std::uint8_t, 6> fields{0x03, static_cast<std::uint8_t>(type), 0x00, 0x01, 0x03, 0x00};
+    d.insert(d.end(), fields.begin(), fields.end());
+    std::ranges::copy(std::string_view("GAME    "), std::back_inserter(d));
+    d.push_back(static_cast<std::uint8_t>(std::accumulate(d.begin() + 50, d.end(), 0)));
+    d.insert(d.end(), {5, 0, 1, 2, 3, 4, 10});
+    return d;
+  };
+  const std::vector<std::pair<std::string, std::string>> monitor{{"basic_module", "false"}};
+  CHECK(loading("pmd85", "a.ptp", pmd85('?'), monitor) == "~150MGLD 03\n{Play}");
+  CHECK(loading("pmd85", "a.ptp", pmd85('?'), {{"model", "pmd85-1"}}) == "~150MGLD 03\n{Play}");
+  CHECK(loading("pmd85", "a.ptp", pmd85('?'), {{"model", "didaktik-alfa"}}) == "~300MGLD 03\n{Play}");
+  CHECK(loading("pmd85", "a.ptp", pmd85('?')).empty());
+  CHECK(loading("pmd85", "a.ptp", pmd85('>')).starts_with("~150LOAD 03\n{Play}~"));
+  CHECK(loading("pmd85", "a.ptp", pmd85('>')).ends_with("RUN\n"));
   // a Lynx's its name and type
   CHECK(loading("lynx", "a.tap", bytes("\"PENGO\"M..")).find("MLOAD\"PENGO\"") != std::string::npos);
   // the model decides on a Spectrum
   CHECK(loading("zxspectrum", "a.tzx", {}, {{"machine", "ZXSpectrum48"}}).find("J\"\"\n") != std::string::npos);
   CHECK(loading("zxspectrum", "a.tzx", {}, {{"machine", "ZXSpectrum128"}}) == "~160\n{Play}");
+  CHECK(loading("zxspectrum", "a.tzx", {}, {{"machine", "DidaktikGama"}}) == "~250J\"\"\n{Play}");
   // a CPC with a drive is sent to its tape first
   CHECK(loading("amstradcpc", "a.cdt", {}, {{"machine", "CPC6128"}}).starts_with("~150|TAPE\nRUN\"\n"));
   CHECK(loading("amstradcpc", "a.cdt", {}, {{"machine", "CPC464"}}).starts_with("~150RUN\"\n"));

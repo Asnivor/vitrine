@@ -24,6 +24,7 @@ std::uint32_t clock_of(Model model) {
 devices::Vic2Revision vic_revision(Model model) {
   using R = devices::Vic2Revision;
   switch (model) {
+    case Model::Max:  // (the 6566: the first 6567's timing, 64 cycles by 262 lines, with a static RAM's bus)
     case Model::C64NtscEarly: return R::Ntsc6567R56A;
     case Model::C64Pal:
     case Model::C64Sx: return R::Pal6569R3;
@@ -101,6 +102,11 @@ void Machine::power_on() {
   for (std::size_t a = 0; a < ram_.size(); ++a) {
     ram_[a] = (a & 0x40) != 0 ? 0xFF : 0x00;
   }
+  if (is_max()) {
+    // nothing past its 2K, unless the cartridge has RAM: the VIC-II reads an empty bus
+    const std::size_t end = cart_ && cart_->has_max_ram() ? std::size_t{2} * kMaxRamEnd : kMaxRamEnd;
+    std::fill(ram_.begin() + static_cast<std::ptrdiff_t>(end), ram_.end(), std::uint8_t{0xFF});
+  }
   // the colour RAM's nibbles are random on the chip; a fixed pattern keeps runs deterministic
   for (std::size_t a = 0; a < color_ram_.size(); ++a) {
     color_ram_[a] = static_cast<std::uint8_t>((a * 7 + 3) & 0x0F);
@@ -111,7 +117,8 @@ void Machine::power_on() {
     cart_->power_on();
     cartridge_changed();
   } else {
-    vic_.set_ultimax(false);
+    vic_.set_ultimax(is_max());
+    vic_.set_bus({ram_.data(), config_.chargen.data(), color_ram_.data(), nullptr, &cpu_data_});
   }
   cia1_.reset();
   cia2_.reset();
@@ -196,8 +203,18 @@ void Machine::reset() {
 //   $E000-$FFFF  the KERNAL when HIRAM
 // A cartridge's EXROM (8K) puts ROML at $8000 when LORAM and HIRAM; with GAME too (16K), ROMH replaces BASIC at
 // $A000 whenever HIRAM. GAME alone is Ultimax: RAM only at $0000-$0FFF, ROML at $8000, I/O at $D000, ROMH at $E000
-// and nothing else (the PLA's table, the C64's 32 memory configurations).
+// and nothing else (the PLA's table, the C64's 32 memory configurations). The MAX Machine is wired so for good.
 void Machine::update_banking() {
+  if (is_max()) {
+    map_.fill(Source::Open);
+    map_[0x0] = Source::MaxRam;
+    map_[0xD] = Source::Io;
+    if (cart_) {
+      map_[0x8] = map_[0x9] = Source::RomL;
+      map_[0xE] = map_[0xF] = Source::RomH;
+    }
+    return;
+  }
   const std::uint8_t pins = port_.outputs();
   const bool loram = (pins & 1) != 0, hiram = (pins & 2) != 0, charen = (pins & 4) != 0;
   const bool exrom = cart_ && cart_->exrom(), game = cart_ && cart_->game();
@@ -244,7 +261,7 @@ void Machine::eject_cartridge() {
 void Machine::cartridge_changed() {
   cart_->changed = false;
   update_banking();
-  vic_.set_ultimax(cart_->vic_ultimax());
+  vic_.set_ultimax(is_max() || cart_->vic_ultimax());
   vic_.set_bus({ram_.data(), config_.chargen.data(), color_ram_.data(), cart_->romh(), &cpu_data_});
 }
 
@@ -260,6 +277,7 @@ std::uint8_t Machine::peek(std::uint16_t a) const {
     case Source::RomL: return cart_->roml() != nullptr ? cart_->roml()[a & 0x1FFF] : vic_.phi1_data();
     case Source::RomH: return cart_->romh() != nullptr ? cart_->romh()[a & 0x1FFF] : vic_.phi1_data();
     case Source::Open: return vic_.phi1_data();
+    case Source::MaxRam: return max_ram_at(a) ? ram_[a] : vic_.phi1_data();
     default: return ram_[a];
   }
 }
@@ -319,6 +337,7 @@ std::uint8_t Machine::bus_read(std::uint16_t a) {
         v = cart_->romh() != nullptr ? cart_->romh()[a & 0x1FFF] : vic_.phi1_data();
         break;
       case Source::Open: v = vic_.phi1_data(); break;
+      case Source::MaxRam: v = max_ram_at(a) ? ram_[a] : vic_.phi1_data(); break;
       default:
         v = ram_[a];
         if (ram_access_hook) {
@@ -349,6 +368,14 @@ void Machine::write(std::uint16_t a, std::uint8_t v) {
     io_write(a, v);
     return;
   }
+  if (is_max()) {
+    if (source == Source::MaxRam && max_ram_at(a)) {
+      ram_[a] = v;
+    } else if (source == Source::MaxRam && cart_) {
+      cart_->max_write(v);
+    }
+    return;
+  }
   if (source == Source::RomL) {
     cart_->roml_write(a, v);  // (a cartridge's RAM at ROML, as the Action Replay's)
   }
@@ -368,6 +395,9 @@ void Machine::write(std::uint16_t a, std::uint8_t v) {
 // ---- I/O ----
 
 std::uint8_t Machine::io_peek(std::uint16_t a) const {
+  if (is_max() && a >= kMaxIoEnd) {
+    return vic_.phi1_data();
+  }
   switch ((a >> 8) & 0x0F) {
     case 0x0: case 0x1: case 0x2: case 0x3:
       return vic_.peek(a & 0x3F);
@@ -404,6 +434,9 @@ std::uint8_t Machine::io_peek(std::uint16_t a) const {
 }
 
 std::uint8_t Machine::io_read(std::uint16_t a) {
+  if (is_max() && a >= kMaxIoEnd) {
+    return vic_.phi1_data();
+  }
   switch ((a >> 8) & 0x0F) {
     case 0x0: case 0x1: case 0x2: case 0x3:
       return vic_.read(a & 0x3F);
@@ -457,6 +490,9 @@ std::uint8_t Machine::io_read(std::uint16_t a) {
 void Machine::io_write(std::uint16_t a, std::uint8_t v) {
   if (io_write_hook) {
     io_write_hook(a, v);
+  }
+  if (is_max() && a >= kMaxIoEnd) {
+    return;
   }
   switch ((a >> 8) & 0x0F) {
     case 0x0: case 0x1: case 0x2: case 0x3:

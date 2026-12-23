@@ -100,11 +100,13 @@ Cache::burstFill(u32 logical, u32 physical, bool supervisor)
     auto pbase = physical & ~15;
     auto lw = longword(logical);
 
+    moira.vitrineSetBurst(true); // Vitrine
     for (int i = 0; i < 3; i++) {
 
         lw = (lw + 1) & 3;
         insert(lbase + 4 * lw, supervisor, moira.read32((pbase + 4 * lw) & moira.getAddrMask()));
     }
+    moira.vitrineSetBurst(false); // Vitrine
 }
 
 void
@@ -117,7 +119,7 @@ ICache::refresh()
 bool
 ICache::burstEnabled(u32 phys) const
 {
-    return getLayout() == Layout::M68030 && (moira.reg.cacr & CACR::IBE) && portSize(moira.dsack(phys)) == 4;
+    return getLayout() == Layout::M68030 && (moira.reg.cacr & CACR::IBE) && portSize(moira.dsack(phys)) == 4 && moira.vitrineBurstAcknowledged(phys); // Vitrine
 }
 
 void
@@ -217,7 +219,7 @@ DCache::refresh()
 bool
 DCache::burstEnabled(u32 phys) const
 {
-    return getLayout() == Layout::M68030 && (moira.reg.cacr & CACR::DBE) && portSize(moira.dsack(phys)) == 4;
+    return getLayout() == Layout::M68030 && (moira.reg.cacr & CACR::DBE) && portSize(moira.dsack(phys)) == 4 && moira.vitrineBurstAcknowledged(phys); // Vitrine
 }
 
 void
@@ -296,6 +298,14 @@ DCache::write(u32 addr, bool supervisor, u32 mask, u32 value, bool ci)
 
         // An aligned longword write creates an entry
         insert(addr, supervisor, value);
+
+    } else if (writeAllocate && !ci && !full) {
+
+        /* Vitrine: any other write that misses clears the entry's valid bit (MC68030 User's Manual, 6.1.2.1).
+         * The tag holds the function code, so the entry may be this very longword as read in the other mode:
+         * exec's Wait() writes the task's state in user mode and an interrupt's Signal() reads it in supervisor mode.
+         */
+        invalidate(addr);
     }
 }
 
