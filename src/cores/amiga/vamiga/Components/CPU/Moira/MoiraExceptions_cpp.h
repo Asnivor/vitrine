@@ -632,7 +632,8 @@ Moira::processException(const std::exception &exc, const Registers *saved)
             throw *df;
         }
 
-    } catch (const DoubleFault &) {
+    // Vitrine: any fault on the way to the handler of a fault (an odd vector, a bus error) is a double fault
+    } catch (const std::exception &) {
 
         halt();
         return;

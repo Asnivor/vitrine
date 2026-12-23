@@ -217,6 +217,35 @@ TEST_CASE("8253 counts the same however many clocks it is given at once", "[i825
     }
   }
 }
+
+TEST_CASE("KR580VI53 takes a count one clock later, and counts on from the old one without a trigger", "[i8253]") {
+  I8253 timer(I8253::Part::kKr580Vi53);
+  timer.gate(0, true);
+  const auto count = [&] {
+    timer.write(3, 0x00);
+    const int low = timer.read(0);
+    return low | (timer.read(0) << 8);
+  };
+  timer.write(3, 0x30);
+  timer.write(0, 0xFF);
+  timer.write(0, 0xFF);
+  timer.clock(0, 8);
+  CHECK(count() == 0xFFF9); // as Gorodetsky's I8253 test shows for mode 0
+  timer.write(3, 0x32);
+  timer.clock(0, 100);
+  CHECK(count() == 0xFFF9); // stopped
+  timer.write(0, 0x34);
+  timer.write(0, 0x12);
+  timer.clock(0, 12);
+  CHECK(count() == 0xFFEF);
+  CHECK(timer.output(0));
+  timer.gate(0, false);
+  timer.gate(0, true);
+  timer.clock(0, 1);
+  CHECK(count() == 0x1234);
+  CHECK_FALSE(timer.output(0));
+}
+
 TEST_CASE("A counter's value can be read after its mode is set again", "[i8253]") {
   I8253 timer;
   timer.gate(2, false);

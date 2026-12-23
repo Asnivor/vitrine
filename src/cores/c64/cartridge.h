@@ -41,6 +41,8 @@ public:
     Dinamic = 17,
     MagicDesk = 19,
     EasyFlash = 32,
+    MaxBasic = 61,   // the MAX Machine's BASIC: 16K of ROM in the Ultimax map, 2K of RAM at $0800
+    MultiMax = 70,   // a megabyte of MAX Machine cartridges in 64 banks of 16K, with 2K of RAM for MAX BASIC
     RetroReplay = 36,  // (and the Nordic Replay): 64K of ROM, 32K of RAM; its flash mode not emulated
   };
 
@@ -52,7 +54,9 @@ public:
 
   // A CRT file ("C64 CARTRIDGE", its header and CHIP packets), or a raw 8K or 16K ROM image (a normal cartridge
   // at $8000). Throws std::runtime_error for anything else, or a type not yet emulated.
-  [[nodiscard]] static Cartridge from_image(std::span<const std::uint8_t> image);
+  // `for_max`: for the MAX Machine, where a raw image is 4K or 8K at the top of memory, 16K at $8000 and $E000, or a
+  // MultiMAX's megabyte, and one with nothing at $E000 is refused.
+  [[nodiscard]] static Cartridge from_image(std::span<const std::uint8_t> image, bool for_max = false);
   [[nodiscard]] static bool is_crt(std::span<const std::uint8_t> image);
 
   [[nodiscard]] const std::string& name() const { return name_; }
@@ -73,14 +77,24 @@ public:
   [[nodiscard]] int bank() const { return bank_; }
   [[nodiscard]] int banks() const;
   [[nodiscard]] std::size_t rom_bytes() const;
-  [[nodiscard]] std::size_t ram_bytes() const { return type_ == Type::EasyFlash ? ram_.size() : cart_ram_.size(); }
-  [[nodiscard]] bool ram_in() const { return export_ram_ || type_ == Type::EasyFlash; }
+  [[nodiscard]] std::size_t ram_bytes() const {
+    if (type_ == Type::EasyFlash) {
+      return ram_.size();
+    }
+    return has_max_ram() ? std::size_t{0x800} : cart_ram_.size();
+  }
+  [[nodiscard]] bool ram_in() const { return export_ram_ || type_ == Type::EasyFlash || max_ram(); }
   // A cartridge with a Freeze button.
   [[nodiscard]] bool freezer() const {
     return action_replay_like() || type_ == Type::FinalCartridge3 || type_ == Type::RetroReplay ||
            type_ == Type::SuperSnapshot5;
   }
   [[nodiscard]] bool action_replay_like() const { return type_ == Type::ActionReplay || type_ == Type::AtomicPower; }
+  // The MAX Machine's port has a line for RAM at $0800: whether the cartridge has any, and whether it is there now; and
+  // a write to $0800-$0FFF while it isn't (the MultiMAX's bank register, which is at I/O 1 on a C64).
+  [[nodiscard]] bool has_max_ram() const { return type_ == Type::MaxBasic || type_ == Type::MultiMax; }
+  [[nodiscard]] bool max_ram() const { return type_ == Type::MaxBasic || (type_ == Type::MultiMax && control_ != 0); }
+  void max_write(std::uint8_t value);
   // Something changed the lines or the banks (the machine reworks its map and the VIC's view); it clears it.
   bool changed = false;
 
@@ -127,6 +141,7 @@ public:
 
 private:
   void select(int bank);
+  void load_max_rom(std::span<const std::uint8_t> image);
   void flash_tick();
   void flash_update();  // flash_busy_ and flash_status_ from the chips
   [[nodiscard]] std::uint32_t flash_address(std::uint16_t address) const {

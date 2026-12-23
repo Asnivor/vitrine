@@ -161,6 +161,10 @@ MOIRA_DEFAULT(u8 dsack(u32 addr) const, return DSACK_16;)
  */
 MOIRA_DEFAULT(bool ciin(u32 addr) const, return false;)
 
+/// Vitrine: whether the addressed device acknowledges a 68030 cache burst (CBACK), and the start and end of one
+MOIRA_DEFAULT(bool vitrineBurstAcknowledged(u32 addr) const, return true;)
+MOIRA_DEFAULT(void vitrineSetBurst(bool value), )
+
 /** @brief Indicates whether the addressed device accepts the write cycle of TAS
  *
  * TAS reads a byte, sets bit 7 and writes the byte back in an indivisible

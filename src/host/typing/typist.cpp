@@ -77,7 +77,7 @@ constexpr Shifted kShifted[] = {
     {"", ')', "Shift+9"},
 };
 
-constexpr std::string_view kReturns[] = {"Return", "Enter", "RET", "CR", "NewLine"};
+constexpr std::string_view kReturns[] = {"Return", "Enter", "RET", "CR", "NewLine", "New Line"};
 constexpr std::string_view kShifts[] = {"Shift", "Left Shift", "SHIFT (L)"};
 
 // Machines with the PC's American layout, and its names for the keys.
@@ -200,8 +200,16 @@ void Typist::type(std::string_view script) {
                close != std::string_view::npos) {
       auto names = script.substr(i + 1, close - i - 1);
       i = close;
-      if (names == "Play" || names == "Tape") {
-        steps_.push_back({names == "Play" ? 1 : kTapeLongest, {}, names == "Play" ? Kind::Play : Kind::Tape});
+      if (names == "Play") {
+        steps_.push_back({1, {}, Kind::Play});
+        continue;
+      }
+      if (names == "Tape" || names.starts_with("Tape*")) {
+        int still = kTapeStill;
+        if (const auto star = names.find('*'); star != std::string_view::npos) {
+          std::from_chars(names.data() + star + 1, names.data() + names.size(), still);
+        }
+        steps_.push_back({kTapeLongest, {}, Kind::Tape, still});
         continue;
       }
       if (const auto star = names.find('*', 1); star != std::string_view::npos) {
@@ -238,7 +246,7 @@ std::vector<std::size_t> Typist::next_frame() {
     }
     return next_frame();
   }
-  if (steps_.front().kind == Kind::Tape && tape_done()) {
+  if (steps_.front().kind == Kind::Tape && tape_done(steps_.front().still)) {
     steps_.pop_front();
     return next_frame();
   }
@@ -250,7 +258,7 @@ std::vector<std::size_t> Typist::next_frame() {
   return held;
 }
 
-bool Typist::tape_done() {
+bool Typist::tape_done(int still) {
   if (deck_ == nullptr || !deck_->loaded()) {
     return true;
   }
@@ -259,7 +267,7 @@ bool Typist::tape_done() {
   tape_at_ = at;
   tape_ran_ = tape_ran_ || moved;
   tape_still_ = moved ? 0 : tape_still_ + 1;
-  if (tape_still_ < (tape_ran_ ? kTapeStill : kTapeStart)) {
+  if (tape_still_ < (tape_ran_ ? still : kTapeStart)) {
     return false;
   }
   tape_at_ = -1;

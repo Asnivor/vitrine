@@ -314,6 +314,14 @@ void Wd1793::clock(int cpu_cycles) {
       finish_type2_error(ST2_RNF);
     }
     break;
+  case State::ReadAddress:
+    if (unread_address_ends && (timer_ -= cpu_cycles) <= 0) {
+      drq_ = false;
+      raise_drq(false);
+      status_ |= ST2_LOSTDATA;
+      finish_read_address();
+    }
+    break;
   case State::WriteTransfer:
     // Write Track: writing starts at the next index pulse. If the host hasn't put the first byte in the
     // data register by then, the command ends there with Lost Data (the datasheet), nothing written.
@@ -541,6 +549,7 @@ void Wd1793::start_read_address() {
   data_reg_ = xfer_[0];
   drq_ = true;
   raise_drq(true);
+  timer_ = static_cast<int>(cpu_hz_ / 5); // an ID has passed within a revolution (300 rpm)
   state_ = State::ReadAddress;
 }
 

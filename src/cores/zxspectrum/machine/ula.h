@@ -15,15 +15,22 @@
 namespace vitrine::cores::zx {
 
 enum class MachineType { ZX16, ZX48, ZX128, ZX128Plus2, ZX128Plus2a, ZX128Plus3, Pentagon128, Scorpion256,
-                         TimexTC2048, TimexTC2068, TimexTS2068 };
+                         TimexTC2048, TimexTC2068, TimexTS2068, TK90X, TK95, InvesPlus, DidaktikGama };
 
 // Timex's machines (machine/timex.h).
 [[nodiscard]] constexpr bool is_timex(MachineType type) {
   return type == MachineType::TimexTC2048 || type == MachineType::TimexTC2068 || type == MachineType::TimexTS2068;
 }
+// The 48K clones (machine/clones.h), and those of them with Microdigital's own ULA.
+[[nodiscard]] constexpr bool is_microdigital(MachineType type) {
+  return type == MachineType::TK90X || type == MachineType::TK95;
+}
+[[nodiscard]] constexpr bool is_clone48(MachineType type) {
+  return is_microdigital(type) || type == MachineType::InvesPlus || type == MachineType::DidaktikGama;
+}
 // The machines laid out as a 48K: RAM banks 0, 1 and 2 at &4000, &8000 and &C000, and no 128 paging.
 [[nodiscard]] constexpr bool is_48k_layout(MachineType type) {
-  return type == MachineType::ZX16 || type == MachineType::ZX48 || is_timex(type);
+  return type == MachineType::ZX16 || type == MachineType::ZX48 || is_timex(type) || is_clone48(type);
 }
 
 enum class BorderType { Full, Medium, Small, None, Widescreen };
@@ -57,7 +64,8 @@ public:
     int line_offset = 0;
   };
 
-  Ula(SpectrumBase& machine, MachineType type, BorderType border);
+  // `sixty_hertz`: Microdigital's ULA, strapped for a 60 Hz picture (the others have one frame rate each).
+  Ula(SpectrumBase& machine, MachineType type, BorderType border, bool sixty_hertz = false);
 
   // Timing, per model.
   int clock_speed = 0;
@@ -167,6 +175,9 @@ public:
   bool frame_end = false;
   int last_tstate = 0;
   int border_color = 7;
+  // The Inves's border shows `colour` for a T-state as it takes border_color (the two bytes on its bus, one after the
+  // other): "snow" in the border.
+  void flash_border(int colour) { border_flash_ = colour; }
   bool flash_on = false;
 
 private:
@@ -208,6 +219,9 @@ private:
   std::uint8_t fetch_b1_ = 0, fetch_a1_ = 0, fetch_b2_ = 0, fetch_a2_ = 0;
   int ink_ = 0, paper_ = 0, fetch_border_ = 0, bright_ = 0, flash_ = 0;
   std::uint32_t pal_paper_ = 0, pal_ink_ = 0;
+  static constexpr int kNoFlash = -1;
+  static constexpr int kFlashShown = -2;
+  int border_flash_ = kNoFlash;  // flash_border's colour, until it is shown
   int timex_cell_t_ = 0;  // the frame cycle the second cell of a pair began at (always set before it is used)
   // snow: the pending effect (0 none, 1 pair 1 from row R and pair 2 repeated, 2 pair 2 repeated),
   // until the end of its fetch group; the last pair-1 bytes as fetched

@@ -41,7 +41,7 @@ struct ModelInfo {
   const char* firmware;
 };
 
-constexpr std::array<ModelInfo, 11> kModels{{
+constexpr std::array<ModelInfo, 15> kModels{{
     {"ZXSpectrum16", "ZX Spectrum 16K", MachineType::ZX16, "zx.rom48"},
     {"ZXSpectrum48", "ZX Spectrum 48K / 48K+", MachineType::ZX48, "zx.rom48"},
     {"ZXSpectrum128", "ZX Spectrum 128", MachineType::ZX128, "zx.rom128"},
@@ -53,6 +53,10 @@ constexpr std::array<ModelInfo, 11> kModels{{
     {"TimexTC2048", "Timex Computer 2048", MachineType::TimexTC2048, "zx.romtc2048"},
     {"TimexTC2068", "Timex Computer 2068", MachineType::TimexTC2068, "zx.romts2068home"},
     {"TimexTS2068", "Timex Sinclair 2068", MachineType::TimexTS2068, "zx.romts2068home"},
+    {"MicrodigitalTK90X", "Microdigital TK90X", MachineType::TK90X, "zx.romtk90x"},
+    {"MicrodigitalTK95", "Microdigital TK95", MachineType::TK95, "zx.romtk95"},
+    {"InvesSpectrumPlus", "Inves Spectrum+", MachineType::InvesPlus, "zx.rominves"},
+    {"DidaktikGama", "Didaktik Gama", MachineType::DidaktikGama, "zx.romdidaktikgama"},
 }};
 
 // Timex's 2068s, with the cartridge connector, the EXROM and an AY of their own.
@@ -65,6 +69,11 @@ constexpr bool is_beta(MachineType t) { return t == MachineType::Pentagon128 || 
 // changed expansion port needs Datel's Fixer board, which isn't modelled.
 bool takes_mgt_interface(MachineType t) {
   return t == MachineType::ZX48 || t == MachineType::ZX128 || t == MachineType::ZX128Plus2;
+}
+
+// The disk interface chosen, as far as the machine takes it. Didaktik's own drives fit its Gama too.
+bool takes_disk_interface(const std::string& kind, MachineType t) {
+  return takes_mgt_interface(t) || (t == MachineType::DidaktikGama && kind.starts_with("Didaktik80"));
 }
 
 // The Interface 1 fits the machines with the original expansion port and ROM (not the +2A's and +3's).
@@ -245,6 +254,12 @@ const SettingsSchema& sync_schema_instance() {
                "and later are always as Issue 3.",
                "Issue3",
                {{"Issue3", "Issue 3 (and later)"}, {"Issue2", "Issue 2"}, {"Issue2NoMod", "Issue 2, no spider mod"}});
+    s.add_enum("tk_television", "Television (TK90X and TK95)",
+               "Microdigital's machines were strapped for the country's television: 262 lines at 60 Hz for Brazil "
+               "(PAL-M), or 312 at 50 Hz for Argentina, Uruguay and Paraguay (PAL-N). A European Spectrum's game runs "
+               "a fifth faster at 60 Hz.",
+               "60Hz",
+               {{"60Hz", "60 Hz (Brazil)"}, {"50Hz", "50 Hz (Argentina and Uruguay)"}});
     s.add_bool("ulaplus", "ULAplus",
                "A ULAplus (a replacement ULA, or the ZX-HD and SLAM+ boards): a 64-colour palette software can set, "
                "through ports &BF3B and &FF3B. Games and demos written for it use it; others look and behave as "
@@ -301,7 +316,11 @@ const SettingsSchema& settings_schema_instance() {
                 {"plus2", "+2 (grey)"},
                 {"plus3", "+2A / +3 (black)"},
                 {"timex2068", "Timex 2068"},
-                {"timex2048", "Timex Computer 2048"}});
+                {"timex2048", "Timex Computer 2048"},
+                {"tk90x", "Microdigital TK90X"},
+                {"tk95", "Microdigital TK95"},
+                {"inves", "Inves Spectrum+"},
+                {"gama", "Didaktik Gama"}});
     return s;
   }();
   return schema;
@@ -336,7 +355,7 @@ ControllerDefinition make_controller(const SettingsValues& sync) {
   }
   // the disk interface's snapshot button (the Beta 128's "magic" button; the Pentagon's and the Scorpion's own)
   if (const auto& d = sync.get_string("disk_interface");
-      (d != "None" && d != "Opus" && takes_mgt_interface(model_info(sync.get_string("machine")).type)) ||
+      (d != "None" && d != "Opus" && takes_disk_interface(d, model_info(sync.get_string("machine")).type)) ||
       model_info(sync.get_string("machine")).type == MachineType::Pentagon128 ||
       model_info(sync.get_string("machine")).type == MachineType::Scorpion256) {
     def.add_button("Snapshot Button", "Disk Interface");
@@ -420,8 +439,9 @@ public:
     config.auto_load_tape = sync.get_bool("auto_load_tape");
     config.pentagon_525_drive = sync.get_string("pentagon_drive") == "Drive525Inch";
     config.plus3_35_drive = sync.get_string("plus3_drive") == "Drive35Inch";
-    config.ulaplus =
-        sync.get_bool("ulaplus") && !zx::is_timex(config.type); // (in the ULA's socket: the SCLD is no ULA)
+    // (in the socket of Sinclair's ULA: the SCLD, Microdigital's and Investronica's chips are others)
+    config.ulaplus = sync.get_bool("ulaplus") && !zx::is_timex(config.type) && !zx::is_microdigital(config.type) &&
+                     config.type != MachineType::InvesPlus;
     config.printer = sync.get_bool("printer") &&
                      (config.type == MachineType::ZX128 || config.type == MachineType::ZX128Plus2 ||
                       config.type == MachineType::ZX128Plus2a || config.type == MachineType::ZX128Plus3 ||
@@ -434,13 +454,14 @@ public:
         sync.get_bool("turbosound") && !is_timex_2068(config.type); // (its second chip is chosen at &FFFD)
     if (const auto& iface = sync.get_string("ay_interface"); iface == "Melodik") {
       config.ay_interface = zx::AyInterface::Melodik;
-    } else if (iface == "Fuller") {
+    } else if (iface == "Fuller" && config.type != MachineType::DidaktikGama) { // (its 8255 has the same ports)
       config.ay_interface = zx::AyInterface::Fuller;
     }
-    const auto& issue = sync.get_string("board_issue");
+    config.sixty_hertz = zx::is_microdigital(config.type) && sync.get_string("tk_television") == "60Hz";
+    const std::string issue = zx::is_clone48(config.type) ? "Issue3" : sync.get_string("board_issue");
     config.issue2 = issue == "Issue2" || issue == "Issue2NoMod";
     config.no_spider_mod = issue == "Issue2NoMod";
-    if (takes_mgt_interface(model.type)) {
+    if (takes_disk_interface(sync.get_string("disk_interface"), model.type)) {
       const auto& iface = sync.get_string("disk_interface");
       // (UNI-DOS replaces the interface's ROM; the hardware is the same)
       if (iface == "PlusD" || iface == "PlusDUniDos") {
@@ -477,7 +498,7 @@ public:
       config.currah_rom = need(params, "zx.currah");
       config.sp0256_rom = need(params, "zx.sp0256al2");
     }
-    if (sync.get_bool("zx_printer") && (takes_interface1(model.type) || zx::is_timex(model.type))) {
+    if (sync.get_bool("zx_printer") && (takes_interface1(model.type) || zx::is_timex(model.type) || zx::is_clone48(model.type))) {
       if (config.disk_interface != zx::DiskInterface::None && config.disk_interface != zx::DiskInterface::Opus) {
         throw std::runtime_error("the ZX Printer can't be fitted with the +D, DISCiPLE or Didaktik 80: it answers "
                                  "every port with A2 low, as their disk controllers' ports are");
@@ -593,10 +614,10 @@ public:
     const auto& u = machine_->ula();
     // (the Timex picture has two pixels for each of the Spectrum's)
     int shown_width = u.output_width() / u.pixel_scale();
-    if (machine_->type() == MachineType::TimexTS2068) {
+    if (machine_->type() == MachineType::TimexTS2068 || machine_->config().sixty_hertz) {
       // an NTSC picture's 240 lines fill the screen that a PAL one's 288 do: a pixel of the 7.056 MHz dot clock is
       // 12.2727 / 2 / 7.056 = 0.87 as wide as it is high
-      shown_width = shown_width * 87 / 100;
+      shown_width = shown_width * (machine_->config().sixty_hertz ? 86 : 87) / 100;  // (0.86 at the TKs' 7.16 MHz)
     }
     return {u.output().data(), u.output_width(), u.output_height(), u.output_width(), shown_width, u.output_height()};
   }
@@ -854,6 +875,21 @@ private:
         add("RAM - BANK 0 (Screen)", m.ram[0]);
         add("RAM - BANK 1", m.ram[1]);
         add("RAM - BANK 2", m.ram[2]);
+        break;
+      case MachineType::TK90X:
+      case MachineType::TK95:
+      case MachineType::InvesPlus:
+      case MachineType::DidaktikGama:
+        add("ROM", m.rom[0], false);
+        add("RAM - BANK 0 (Screen)", m.ram[0]);
+        add("RAM - BANK 1", m.ram[1]);
+        add("RAM - BANK 2", m.ram[2]);
+        if (m.type() == MachineType::InvesPlus) {
+          add("RAM - Under the ROM", m.ram[3]);
+        } else if (m.type() == MachineType::DidaktikGama) {
+          add("RAM - BANK 3 (second 8000-BFFF)", m.ram[3]);
+          add("RAM - BANK 4 (second C000-FFFF)", m.ram[4]);
+        }
         break;
       case MachineType::TimexTC2048:
       case MachineType::TimexTC2068:
@@ -1562,8 +1598,24 @@ private:
     if (keyboard_ == "timex2048") {
       return zx::KeyboardModel::Timex2048;
     }
+    if (keyboard_ == "tk90x") {
+      return zx::KeyboardModel::TK90X;
+    }
+    if (keyboard_ == "tk95") {
+      return zx::KeyboardModel::TK95;
+    }
+    if (keyboard_ == "inves") {
+      return zx::KeyboardModel::Inves;
+    }
+    if (keyboard_ == "gama") {
+      return zx::KeyboardModel::DidaktikGama;
+    }
     switch (machine_->type()) {
     case MachineType::TimexTC2048: return zx::KeyboardModel::Timex2048;
+    case MachineType::TK90X: return zx::KeyboardModel::TK90X;
+    case MachineType::TK95: return zx::KeyboardModel::TK95;
+    case MachineType::InvesPlus: return zx::KeyboardModel::Inves;
+    case MachineType::DidaktikGama: return zx::KeyboardModel::DidaktikGama;
     case MachineType::TimexTC2068:
     case MachineType::TimexTS2068: return zx::KeyboardModel::Timex2068;
     case MachineType::ZX128: return zx::KeyboardModel::Plus;
@@ -2418,7 +2470,8 @@ public:
         "ZX Spectrum",
         "Asnivor, Alyosha (BizHawk); Vitrine contributors",
         "The ZX Spectrum 16K, 48K, 128K, +2, +2A and +3, the Pentagon 128 and the Scorpion ZS-256, and "
-        "Timex's TC2048, TC2068 and Timex Sinclair 2068.",
+        "Timex's TC2048, TC2068 and Timex Sinclair 2068. The clones: Microdigital's TK90X and TK95, the Inves "
+        "Spectrum+ and the Didaktik Gama.",
         "Sinclair", 1982};
     return kInfo;
   }
@@ -2437,6 +2490,9 @@ public:
         {"TimexTC2048", "", "Timex SCLD", "", "48K", ""},
         {"TimexTC2068|TimexTS2068", "", "Timex SCLD", "beeper, General Instrument AY-3-8912", "48K",
          "cassette, cartridge"},
+        {"MicrodigitalTK90X|MicrodigitalTK95", "Zilog Z80A, 3.58 MHz", "Microdigital ULA", "", "48K", ""},
+        {"InvesSpectrumPlus", "Zilog Z80A, 3.55 MHz", "Inves gate array", "", "64K (48K usable)", ""},
+        {"DidaktikGama", "", "", "", "80K", "cassette, joystick and printer port (Tesla MHB8255A)"},
     };
     return kParts;
   }
@@ -2490,6 +2546,26 @@ public:
          "Timex 2068 EXROM (for the TC2068 and TS2068 models)",
          false,
          {{"7e265a2c1f621ed365ea23bdcafdedbc79c1299c", 8192, "TS2068 EXROM", KnownDump::Status::Ideal}}},
+        // the 48K clones
+        {"zx.romtk90x",
+         "Microdigital TK90X ROM (for the TK90X model)",
+         false,
+         {{"9a943a008be13194fb006bddffa7d22d2277813f", 16384, "TK90X ROM", KnownDump::Status::Ideal}}},
+        {"zx.romtk95",
+         "Microdigital TK95 ROM (for the TK95 model)",
+         false,
+         {{"94edc401d43b0e9a9cdc1d35de4b6462dc414ab3", 16384, "TK95 ROM", KnownDump::Status::Ideal}}},
+        {"zx.rominves",
+         "Inves Spectrum+ ROM (for the Inves Spectrum+ model)",
+         false,
+         {{"d020440638aff4d39467128413ef795677be9c23", 16384, "Inves Spectrum+ ROM", KnownDump::Status::Ideal}}},
+        {"zx.romdidaktikgama",
+         "Didaktik Gama ROM (for the Didaktik Gama model)",
+         false,
+         {{"8466a9da0169666210ccff5d43376d70bae0ae9b", 16384, "Didaktik Gama 1989 ROM", KnownDump::Status::Ideal},
+          {"09a91f85e82efa7f974d1b88c69636a02063d563", 16384, "Didaktik Gama 1988 ROM", KnownDump::Status::Acceptable},
+          {"f62d1f3f35fda467cae468e890995614f6ec2357", 16384, "Didaktik Gama 1987 ROM",
+           KnownDump::Status::Acceptable}}},
         {"zx.plusd",
          "MGT +D ROM (for the +D disk interface)",
          false,
@@ -2638,6 +2714,22 @@ public:
          "Timex Sinclair 2068",
          "The American 2068: NTSC, cartridges, an AY and two joystick ports.",
          {{"machine", s("TimexTS2068")}}},
+        {"tk90x",
+         "Microdigital TK90X",
+         "Brazil's Spectrum of 1985, at 60 Hz, with UDG and TRACE and messages in Portuguese or Spanish.",
+         {{"machine", s("MicrodigitalTK90X")}}},
+        {"tk95",
+         "Microdigital TK95",
+         "The TK90X of 1986 in a new case, with a ROM closer to Sinclair's.",
+         {{"machine", s("MicrodigitalTK95")}}},
+        {"inves",
+         "Inves Spectrum+",
+         "Investronica's own Spectrum+ for Spain: no contention, and a gate array with bugs of its own.",
+         {{"machine", s("InvesSpectrumPlus")}}},
+        {"gama",
+         "Didaktik Gama",
+         "Czechoslovakia's 80K Spectrum of 1987, with two banks of 32K.",
+         {{"machine", s("DidaktikGama")}}},
     };
   }
 
@@ -2650,6 +2742,10 @@ public:
   [[nodiscard]] std::map<std::string, SettingValue> model_sync_defaults(std::string_view model) const override {
     if (model == "Scorpion256") {
       return {{"joystick1", std::string("NULL")}};
+    }
+    if (model == "MicrodigitalTK90X" || model == "MicrodigitalTK95") {
+      // (their socket is a Sinclair joystick's)
+      return {{"joystick1", std::string("SinclairRIGHT")}, {"joystick3", std::string("Kempston")}};
     }
     if (model == "TimexTC2068" || model == "TimexTS2068") {
       // the two joystick ports the 2068s have (and no Kempston or Sinclair interface that fits them)
