@@ -2,7 +2,9 @@
 # Copyright (C) 2026 Vitrine contributors
 
 find_package(nlohmann_json CONFIG REQUIRED)
-add_executable(vitrine_cli main.cpp media_command.cpp media_command.h $<$<PLATFORM_ID:Windows>:vitrine.rc>)
+add_executable(vitrine_cli main.cpp media_command.cpp media_command.h media_edit_command.cpp
+  media_edit_command.h media_job_command.cpp media_job_command.h media_look_command.cpp media_look_command.h
+  $<$<PLATFORM_ID:Windows>:vitrine.rc>)
 set_target_properties(vitrine_cli PROPERTIES OUTPUT_NAME vitrine-cli)
 target_link_libraries(vitrine_cli PRIVATE vitrine::automation vitrine::cores vitrine::jukebox vitrine::media
   nlohmann_json::nlohmann_json)

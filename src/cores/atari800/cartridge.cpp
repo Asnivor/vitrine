@@ -5,114 +5,30 @@
 
 #include "cores/atari800/cartridge.h"
 
+#include "devices/storage/cartridge/atari_car/atari_car.h"
+
 #include <stdexcept>
 
 namespace vitrine::cores::atari800 {
 
-namespace {
-
-struct TypeInfo {
-  int type;
-  int kb;
-  const char* name;
-};
-
-constexpr TypeInfo kTypes[] = {
-    {Cartridge::Std8, 8, "Standard 8K"},
-    {Cartridge::Std16, 16, "Standard 16K"},
-    {Cartridge::Oss034M, 16, "OSS two chip (034M)"},
-    {Cartridge::Db32, 32, "DB 32K"},
-    {Cartridge::Williams64, 64, "Williams 64K"},
-    {Cartridge::Express64, 64, "Express 64K"},
-    {Cartridge::Diamond64, 64, "Diamond 64K"},
-    {Cartridge::Sdx64, 64, "SpartaDOS X 64K"},
-    {Cartridge::Xegs32, 32, "XEGS 32K"},
-    {Cartridge::Xegs64, 64, "XEGS 64K (banks 0-7)"},
-    {Cartridge::Xegs128, 128, "XEGS 128K"},
-    {Cartridge::OssM091, 16, "OSS one chip (M091)"},
-    {Cartridge::AtraxDec128, 128, "Atrax 128K (decoded)"},
-    {Cartridge::BountyBob40, 40, "Bounty Bob Strikes Back 40K"},
-    {Cartridge::Right8, 8, "Right slot 8K"},
-    {Cartridge::Williams32, 32, "Williams 32K"},
-    {Cartridge::Xegs256, 256, "XEGS 256K"},
-    {Cartridge::Xegs512, 512, "XEGS 512K"},
-    {Cartridge::Xegs1024, 1024, "XEGS 1M"},
-    {Cartridge::Mega16, 16, "MegaCart 16K"},
-    {Cartridge::Mega32, 32, "MegaCart 32K"},
-    {Cartridge::Mega64, 64, "MegaCart 64K"},
-    {Cartridge::Mega128, 128, "MegaCart 128K"},
-    {Cartridge::Mega256, 256, "MegaCart 256K"},
-    {Cartridge::Mega512, 512, "MegaCart 512K"},
-    {Cartridge::Mega1024, 1024, "MegaCart 1M"},
-    {Cartridge::SwXegs32, 32, "Switchable XEGS 32K"},
-    {Cartridge::SwXegs64, 64, "Switchable XEGS 64K"},
-    {Cartridge::SwXegs128, 128, "Switchable XEGS 128K"},
-    {Cartridge::SwXegs256, 256, "Switchable XEGS 256K"},
-    {Cartridge::SwXegs512, 512, "Switchable XEGS 512K"},
-    {Cartridge::SwXegs1024, 1024, "Switchable XEGS 1M"},
-    {Cartridge::Phoenix8, 8, "Phoenix 8K"},
-    {Cartridge::Blizzard16, 16, "Blizzard 16K"},
-    {Cartridge::Atarimax128, 128, "Atarimax 128K flash"},
-    {Cartridge::AtarimaxOld1024, 1024, "Atarimax 1M flash (old)"},
-    {Cartridge::Sdx128, 128, "SpartaDOS X 128K"},
-    {Cartridge::Oss8, 8, "OSS 8K"},
-    {Cartridge::Oss043M, 16, "OSS two chip (043M)"},
-    {Cartridge::Blizzard4, 4, "Blizzard 4K"},
-    {Cartridge::AtraxSdx64, 64, "Atrax SDX 64K"},
-    {Cartridge::AtraxSdx128, 128, "Atrax SDX 128K"},
-    {Cartridge::Turbosoft64, 64, "Turbosoft 64K"},
-    {Cartridge::Turbosoft128, 128, "Turbosoft 128K"},
-    {Cartridge::Ultracart32, 32, "Ultracart 32K"},
-    {Cartridge::LowBank8, 8, "Low bank 8K"},
-    {Cartridge::Sic128, 128, "SIC! 128K"},
-    {Cartridge::Sic256, 256, "SIC! 256K"},
-    {Cartridge::Sic512, 512, "SIC! 512K"},
-    {Cartridge::Std2, 2, "Standard 2K"},
-    {Cartridge::Std4, 4, "Standard 4K"},
-    {Cartridge::Right4, 4, "Right slot 4K"},
-    {Cartridge::Blizzard32, 32, "Blizzard 32K"},
-    {Cartridge::Megamax2048, 2048, "MegaMax 2M"},
-    {Cartridge::Mega2048, 2048, "MegaCart 2M"},
-    {Cartridge::Xegs8F64, 64, "XEGS 64K (banks 8-15)"},
-    {Cartridge::Atrax128, 128, "Atrax 128K"},
-    {Cartridge::Adawliah32, 32, "aDawliah 32K"},
-    {Cartridge::Adawliah64, 64, "aDawliah 64K"},
-    {Cartridge::AtarimaxNew1024, 1024, "Atarimax 1M flash"},
-    {Cartridge::Williams16, 16, "Williams 16K"},
-};
-
-const TypeInfo* info(int type) {
-  for (const auto& t : kTypes) {
-    if (t.type == type) {
-      return &t;
-    }
-  }
-  return nullptr;
-}
-
-std::uint32_t be32(std::span<const std::uint8_t> d, std::size_t at) {
-  return static_cast<std::uint32_t>(d[at] << 24 | d[at + 1] << 16 | d[at + 2] << 8 | d[at + 3]);
-}
-
-}  // namespace
-
-bool Cartridge::supported(int type) { return info(type) != nullptr; }
+bool Cartridge::supported(int type) { return devices::car_type(type) != nullptr; }
 
 const char* Cartridge::type_name(int type) {
-  const auto* t = info(type);
+  const auto* t = devices::car_type(type);
   return t != nullptr ? t->name : "Unknown";
 }
 
 Cartridge Cartridge::from_image(std::span<const std::uint8_t> image, std::string name) {
   Cartridge c;
   c.name_ = std::move(name);
-  if (image.size() >= 16 && image[0] == 'C' && image[1] == 'A' && image[2] == 'R' && image[3] == 'T') {
-    const auto type = static_cast<int>(be32(image, 4));
-    const auto* t = info(type);
+  if (devices::is_car(image)) {
+    const auto car = devices::read_car(image);
+    const auto type = car.type;
+    const auto* t = devices::car_type(type);
     if (t == nullptr) {
       throw std::runtime_error(c.name_ + ": cartridge type " + std::to_string(type) + " is not one Vitrine emulates");
     }
-    const auto data = image.subspan(16);
+    const auto data = car.rom;
     if (data.size() < static_cast<std::size_t>(t->kb) * 1024) {
       throw std::runtime_error(c.name_ + ": the cartridge image is shorter than its type says");
     }

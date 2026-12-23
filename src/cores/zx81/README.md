@@ -13,7 +13,7 @@ The top-level ZX81 files name no upstream origin and are Vitrine's own GPL-3.0-o
 |---|---|
 | `zx81.cpp/.h` | Core factory, ZX81 frame/memory/I/O state, video and media/services. |
 | `lambda8300.cpp/.h` | The Lambda 8300's keyboard, tape routine addresses and colour palette. |
-| `zx81_disk.cpp/.h` | ZX81 disk-interface and disk image handling. |
+| `zx81_disk.cpp/.h` | The Larken disk interface and an inserted disk (`devices/storage/floppy/formats/larken` reads the images). |
 | `zx81_tape.h` | ZX81 tape-block declarations. |
 | `tests/` | Catch2 ZX81 boot, tape/disk and determinism tests. |
 

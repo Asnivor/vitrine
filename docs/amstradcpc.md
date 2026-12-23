@@ -17,6 +17,7 @@ The port was taken from AIHawk main `73fee51a66`; the CPC sources last changed i
 | `CPC464Plus` | 464 Plus | type 3 (only) | 40489 ASIC | 64K | the cartridge (a system cartridge when none) |
 | `CPC6128Plus` | 6128 Plus | type 3 (only) | 40489 ASIC | 128K | the cartridge (a system cartridge when none) |
 | `GX4000` | GX4000 | type 3 (only) | 40489 ASIC | 64K | the cartridge (none: the empty port) |
+| `KCCompact` | KC compact (section 8) | type 0 | none: TTL and a CIO | 64K, 128K with its floppy unit | KC OS, BASIC 1.1, AMSDOS with the unit |
 
 The setting values are CPCHawk's names, so its settings and movies read the same.
 
@@ -225,3 +226,44 @@ Open:
   with darker word keys; the 464 charcoal keys with green word keys and a blue keypad, ENTER and
   RETURN; the 664 light keys with pale blue word keys and blue cursor keys (shapes `cpc`, `cpc464`,
   `cpc664`; a key's third colour is `KeyCap::accent`). The 464 and 664 use the 6128's layout.
+
+## 8. The KC compact
+
+Mikroelektronik Mühlhausen's CPC of 1989, the GDR's own. No Gate Array could be had, so TTL parts, a colour ROM and a
+U82536 (Zilog's Z8536 CIO) do its work round a U 880 (Z80), a CM 607 or HD6845 CRTC, a KP580BB55 (8255) and an
+AY-3-8912.
+
+**Sources:** the circuit diagram (5KCP 89 0200 Sp, sheets 1 to 3), the "KC compact Systemhandbuch", the "KC compact-Floppy
+Systemhandbuch", Kevin Thacker's page on CPCWiki, and Zilog's Z8536 data sheet. MAME was read for its ROM set and its
+keyboard only: it runs the machine with a CPC's gate array.
+
+**What is the same:** the 4 MHz clock and its waits (the handbook: /WAIT low for three cycles of four, so every
+instruction takes whole microseconds), the CRTC's addressing, BASIC 1.1 to the byte, the 8255, the sound chip.
+
+**What differs, and is modelled:**
+- **Interrupts** (`kc_compact.h`). Counter/timer 3 of the CIO counts the ends of HSYNC and pulses every 26; a flip-flop
+  halves that; each second pulse asks for the interrupt. VSYNC's first HSYNC end reloads the counter, its second clears
+  the flip-flop. That gives the CPC's six interrupts a frame at the same lines. An acknowledge clears the flip-flop, as
+  it clears bit 5 of the CPC's counter: 26 lines or more late, and the next comes 26 later.
+- **Bit 4 of the mode register** clears the flip-flop only: not the 26 lines beneath it, nor a request already made. And
+  clearing it while set makes a request, because its /Q clocks the request flip-flop. The handbook says it restarts the 52
+  lines, and Kevin Thacker that it withdraws the request. The diagram shows neither, and the diagram is followed.
+- **The CIO is programmable.** A program can have the counter count anything, or its own clock.
+- **The mode** is taken at HSYNC's start, not two microseconds in. **Mode 3** stops the shift clock: the line shows the
+  last colour that was in the register.
+- **The colours** come from the ROM's two bits a gun, summed through equal resistors: 27 colours at 0, half and full.
+  A reset does not clear them. The snow seen on the real machine as the border changes is not modelled.
+- **Blanking** follows the CRTC's own VSYNC. The composite sync is the CPC's here: the diagram's VSYNC pulse is a
+  monostable's, longer than the CPC's four lines, which a monitor does not show.
+- **Port B of the 8255** reads its straps as &1A (the CPC's &1E), with /EXP high.
+- **The printer port** is the CIO's port A, with the cassette output as its eighth data line.
+- **The keyboard** has F0 to F4, but no F5 to F9.
+
+**The floppy unit** ("KC compact floppy unit", on unless the bare preset is chosen) has a U8272 at the CPC's addresses,
+5.25-inch drives of 80 tracks and two sides, 64K more RAM banked as the 6128's is, and an 8K BASDOS ROM as ROM 7. That ROM
+is not in any set we have. AMSDOS, which BASDOS copies, stands in for it: it reads the 40-track disks the machine's
+software is found on, but not BASDOS's 80-track format or MicroDOS's disks. RAM configuration 3 is "reserved" in the
+handbook, and does as on a 6128 here.
+
+**Its software** is on TOSEC's disks and single files (local, `tests/data/local/clones/kccompact/`): `CAT`, then
+`RUN"name`. A tape loads with `|TAPE`, then `RUN"`, or `RUN"` alone without the floppy unit.

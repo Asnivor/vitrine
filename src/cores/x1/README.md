@@ -15,7 +15,6 @@ GPL-3.0-or-later. The core's remaining declarations and wrappers name no origin.
 | `x1.cpp/.h` | Core factory, Z80 machine state, memory/I/O, disk/tape and services. |
 | `sub_cpu.cpp/.h` | MAME-derived keyboard/sub-I/O CPU state and keyboard tables. |
 | `video.cpp/.h` | MAME-derived PCG addressing and display mixing. |
-| `cassette.cpp/.h` | MAME-derived X1 tape packed-sample handling. |
 | `tests/` | Catch2 boot, disk/tape and determinism tests. |
 
 The core uses Z80, 8255 PPI, Z80 CTC/DMA/SIO, AY-3-8910, WD1793, floppy media/formats, tape deck/formats and

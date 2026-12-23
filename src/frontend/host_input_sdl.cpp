@@ -34,6 +34,7 @@ constexpr std::array<std::pair<SDL_GamepadButton, std::string_view>, 15> kPadBut
 
 std::string key_name(SDL_Scancode code) {
   std::string name = SDL_GetScancodeName(code);
+  if (name == "Keypad ,") return "Keypad Comma";  // (a comma parts two bindings)
   for (std::size_t at = name.find('+'); at != std::string::npos; at = name.find('+', at)) {
     name.replace(at, 1, "Plus");
   }

@@ -12,7 +12,9 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <iterator>
 #include <string>
+#include <string_view>
 
 namespace vitrine::cores::trs80 {
 
@@ -74,6 +76,119 @@ std::span<const Key> model4_keys() {
       {"Key F1", 7, 4},          {"Key F2", 7, 5},      {"Key F3", 7, 6},
   };
   return kModel4Keys;
+}
+
+std::span<const Key> genie_keys(bool numeric) {
+  constexpr std::size_t kFunctionKeys = 4;
+  static const std::vector<Key> kGenieKeys = [] {
+    std::vector<Key> made;
+    for (Key k : kKeys) {
+      if (std::string_view(k.control) == "Key Underscore") {
+        continue;
+      }
+      k.row2 = 0xFF;
+      made.push_back(k);
+    }
+    // (the bits from MAME's trs80.cpp, "sys80 mkII")
+    made.push_back({"Key F1", 3, 7});
+    made.push_back({"Key F2", 3, 4});
+    made.push_back({"Key F3", 3, 5});
+    made.push_back({"Key F4", 3, 6});
+    return made;
+  }();
+  const std::span<const Key> all(kGenieKeys);
+  return numeric ? all : all.first(all.size() - kFunctionKeys);
+}
+
+// From photographs of the System 80 in its three cases (Mark I with TAB and CLEAR, the blue label and the Mark II).
+std::vector<KeyboardRow> genie_keyboard_rows(GenieKeyboard keyboard) {
+  const bool words = keyboard == GenieKeyboard::VideoGenie;
+  const bool numeric = keyboard == GenieKeyboard::GenieII;
+  const KeyCap up = words ? word("Up", "ESC") : key("Up", "\xE2\x86\x91");
+  const KeyCap down = words ? word("Down", "CTRL") : key("Down", "\xE2\x86\x93");
+  const KeyCap left = words ? word("Left", "BACK") : key("Left", "\xE2\x86\x90");
+  const KeyCap right = words ? word("Right", "TAB") : key("Right", "\xE2\x86\x92");
+  const KeyCap clear = word("Clear", "CLEAR");
+  const auto gap = [](float width) {
+    KeyCap k;
+    k.width = width;
+    return k;
+  };
+  constexpr float kKeypadAt = 15.0f;
+  const auto with_pad = [&](KeyboardRow row, std::initializer_list<KeyCap> pad) {
+    if (numeric) {
+      float width = row.indent;
+      for (const auto& k : row.keys) {
+        width += k.width;
+      }
+      row.keys.push_back(gap(kKeypadAt - width));
+      row.keys.insert(row.keys.end(), pad);
+    }
+    return row;
+  };
+  std::vector<KeyboardRow> rows;
+  rows.push_back(with_pad({{word("Page", "PAGE")}, 10.5f},
+                          {word("F1", "F1"), word("F2", "F2"), word("F3", "F3"), word("F4", "F4")}));
+  KeyboardRow digits{{key("1", "1", "!"), key("2", "2", "\""), key("3", "3", "#"), key("4", "4", "$"),
+                      key("5", "5", "%"), key("6", "6", "&"), key("7", "7", "'"), key("8", "8", "("),
+                      key("9", "9", ")"), key("0", "0"), key("Colon", ":", "*"), key("Minus", "-", "="),
+                      word("Break", "BREAK")},
+                     0.5f};
+  KeyboardRow top{{up, key("Q", "Q"), key("W", "W"), key("E", "E"), key("R", "R"), key("T", "T"), key("Y", "Y"),
+                   key("U", "U"), key("I", "I"), key("O", "O"), key("P", "P"), key("@", "@")},
+                  0.25f};
+  KeyboardRow middle{{down, key("A", "A"), key("S", "S"), key("D", "D"), key("F", "F"), key("G", "G"), key("H", "H"),
+                      key("J", "J"), key("K", "K"), key("L", "L"), key("Semicolon", ";", "+"),
+                      word("Enter", "NEW LINE", 2.25f)},
+                     0.25f};
+  KeyboardRow bottom{{word("Shift", "SHIFT", 1.75f), key("Z", "Z"), key("X", "X"), key("C", "C"), key("V", "V"),
+                      key("B", "B"), key("N", "N"), key("M", "M"), key("Comma", ",", "<"), key("Period", ".", ">"),
+                      key("Slash", "/", "?")},
+                     0.0f};
+  if (words) {
+    top.keys.push_back(clear);
+    bottom.keys.push_back(left);
+    bottom.keys.push_back(right);
+  } else {
+    digits.keys.push_back(clear);
+    top.keys.push_back(left);
+    top.keys.push_back(right);
+    bottom.keys.push_back(word("Shift", "SHIFT", 1.75f));
+  }
+  rows.push_back(with_pad(std::move(digits), {key("7", "7"), key("8", "8"), key("9", "9")}));
+  rows.push_back(with_pad(std::move(top), {key("4", "4"), key("5", "5"), key("6", "6")}));
+  rows.push_back(with_pad(std::move(middle), {key("1", "1"), key("2", "2"), key("3", "3")}));
+  rows.push_back(with_pad(std::move(bottom), {key("0", "0"), key("Period", "."), word("Enter", "ENTER")}));
+  rows.push_back({{word("Space", "", 8.0f)}, 2.25f});
+  return rows;
+}
+
+std::span<const Key> lnw80_keys() {
+  static const std::vector<Key> kLnw80Keys = [] {
+    std::vector<Key> made(std::begin(kKeys), std::end(kKeys));
+    for (Key& k : made) {
+      k.row2 = 0xFF;
+    }
+    // (the bits from MAME's lnw80.cpp)
+    made.push_back({"Key F1", 3, 4});
+    made.push_back({"Key F2", 3, 6});
+    made.push_back({"Key Control", 7, 4});
+    return made;
+  }();
+  return kLnw80Keys;
+}
+
+// The Model III's shape, which the LNW80's 62 keys and keypad share, with its own keys where its manual names them:
+// the underscore left of the down arrow, CONTROL, F1 and F2, and the HIGH/LOW key.
+std::vector<KeyboardRow> lnw80_keyboard_rows() {
+  auto rows = keyboard_rows(true);
+  auto& bottom = rows[4];
+  bottom.keys.insert(bottom.keys.begin(), {word("Control", "CTRL", 1.5f), key("Underscore", "_")});
+  bottom.keys.push_back(word("F1", "F1"));
+  bottom.keys.push_back(word("F2", "F2"));
+  bottom.keys.push_back(word("High Low", "HI/LO", 1.5f));
+  bottom.indent = 0.25f;
+  return rows;
 }
 
 // From the keyboard map in the Model 4 Technical Reference Manual (Appendix D): the Model III's main keys and keypad,

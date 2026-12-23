@@ -13,6 +13,7 @@
 
 #include "cores/vic20/cartridge.h"
 #include "devices/nvram/am29f040/am29f040.h"
+#include "devices/storage/cartridge/cbm_crt/cbm_crt.h"
 
 #include <algorithm>
 #include <cstring>
@@ -975,28 +976,7 @@ void Cartridge::sync_state(emu::StateArchive& ar) {
 }
 
 std::string Cartridge::type_name() const {
-  switch (type_) {
-  case CartType::MegaCart:
-    return "Mega-Cart";
-  case CartType::BehrBonz:
-    return "Behr Bonz";
-  case CartType::VicFlashPlugin:
-    return "Vic Flash Plugin";
-  case CartType::UltiMem:
-    return "UltiMem";
-  case CartType::FinalExpansion:
-    return "Final Expansion 3";
-  case CartType::Rabbit:
-    return "Rabbit Tape";
-  case CartType::SuperExpander:
-    return "Super Expander";
-  case CartType::MikroAssembler:
-    return "Mikro Assembler";
-  case CartType::WriteNow:
-    return "Write Now";
-  default:
-    return "ROM";
-  }
+  return std::string(devices::crt_type_name("VIC20", static_cast<int>(type_)));
 }
 
 std::string Cartridge::ram_text() const {

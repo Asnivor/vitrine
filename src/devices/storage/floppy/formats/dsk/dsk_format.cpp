@@ -103,6 +103,13 @@ ParsedDsk parse_cpc_dsk(std::span<const std::uint8_t> d) {
       const std::uint8_t st1 = d[p + 4], st2 = d[p + 5];
       const int declared = 128 << (ts.n & 7);
       int actual = disk.extended ? (d[p + 6] | (d[p + 7] << 8)) : declared;
+      // no data mark (MA), and none stored: an ID alone, as edsk_from_flux writes it
+      ts.no_data = disk.extended && actual == 0 && (st1 & 0x01) != 0;
+      if (ts.no_data) {
+        ts.id_crc_error = (st1 & 0x20) != 0; // DE can only be the ID's
+        pt.sectors.push_back(std::move(ts));
+        continue;
+      }
       if (actual == 0) {
         actual = declared;
       }
@@ -189,6 +196,19 @@ std::vector<std::uint8_t> edsk_from_flux(const FluxDisk& disk) {
         continue;  // unformatted: a size of 0 in the table
       }
       auto sectors = mfm_format::to_track_sectors(*track, rng);
+      WeakBitRng for_ids; // its own, so that the weak sectors' copies don't depend on it
+      const auto lone = mfm_format::lone_ids(*track, for_ids);
+      for (std::size_t i = 0; i < lone.size(); ++i) { // which the decoder leaves out
+        TrackSector s;
+        s.c = lone[i].sector.c;
+        s.h = lone[i].sector.h;
+        s.r = lone[i].sector.r;
+        s.n = lone[i].sector.n;
+        s.id_crc_error = !lone[i].sector.id_crc_ok;
+        s.no_data = true;
+        sectors.insert(sectors.begin() + static_cast<std::ptrdiff_t>(std::min(sectors.size(), lone[i].before + i)),
+                       std::move(s));
+      }
       if (sectors.size() > 29) {
         sectors.resize(29);  // (all a track information block has room for)
       }

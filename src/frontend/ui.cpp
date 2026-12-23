@@ -10,6 +10,7 @@
 #include "frontend/window_layout.h"
 #include "host/avdump/ffmpeg_tool.h"
 #include "host/core_settings.h"
+#include "window/ui_fonts.h"
 
 #include <RmlUi/Core.h>
 #include <RmlUi_Platform_SDL.h>
@@ -94,13 +95,17 @@ constexpr KeySize kKeySizes[] = {
     {"", 40.0f, 4.0f},           {"zx-48k", 50.0f, 12.0f},     {"zx-plus", 52.0f, 4.0f},    {"zx-plus2", 46.0f, 4.0f},
     {"zx-plus3", 46.0f, 4.0f}, {"timex-2068", 52.0f, 12.0f}, {"timex-2048", 52.0f, 12.0f}, {"sam", 44.0f, 4.0f},
     {"cpc", 44.0f, 4.0f}, {"cpc464", 44.0f, 4.0f},
+    {"tk95", 52.0f, 4.0f},       {"didaktik-gama", 58.0f, 4.0f},
+    {"kccompact", 44.0f, 4.0f},
     {"cpc664", 44.0f, 4.0f},     {"bbc", 44.0f, 4.0f},         {"master", 44.0f, 4.0f},     {"compact", 44.0f, 4.0f},
-    {"c64", 44.0f, 4.0f},        {"c64c", 44.0f, 4.0f},        {"vic20", 44.0f, 4.0f},      {"pet", 38.0f, 6.0f},
+    {"c64", 44.0f, 4.0f},        {"c64c", 44.0f, 4.0f},        {"cmax", 44.0f, 6.0f},
+    {"vic20", 44.0f, 4.0f},      {"pet", 38.0f, 6.0f},
     {"pet-travel", 42.0f, 4.0f}, {"cbm2", 40.0f, 4.0f},        {"c128", 38.0f, 4.0f},       {"atari400", 44.0f, 4.0f},
     {"atari800", 44.0f, 4.0f},   {"atari1200xl", 44.0f, 4.0f}, {"atarixl", 44.0f, 4.0f},    {"atarixe", 44.0f, 4.0f},
     {"atarist", 36.0f, 4.0f},
     {"x68000", 36.0f, 4.0f},
     {"pc98", 38.0f, 4.0f},
+    {"pc88va", 38.0f, 4.0f},
     {"fmtowns", 36.0f, 4.0f},
     {"ibmpc", 38.0f, 4.0f},
     {"ql", 48.0f, 4.0f},
@@ -125,9 +130,14 @@ constexpr KeySize kKeySizes[] = {
     {"pv2000", 44.0f, 4.0f},     {"nascom", 44.0f, 4.0f},      {"tvc", 44.0f, 4.0f},        {"kc85", 44.0f, 4.0f},
     {"amiga", 36.0f, 4.0f},      {"microtan", 40.0f, 4.0f},    {"osi", 44.0f, 4.0f},        {"hector", 44.0f, 4.0f},
     {"z1013-membrane", 48.0f, 4.0f}, {"z1013-keys", 42.0f, 4.0f},
-    {"specialist", 44.0f, 4.0f},     {"lviv", 42.0f, 4.0f},
+    {"specialist", 44.0f, 4.0f},     {"lviv", 42.0f, 4.0f},           {"vector06", 42.0f, 4.0f},
+    {"pmd85", 42.0f, 4.0f},          {"didaktik-alfa", 42.0f, 4.0f},  {"pasopia", 40.0f, 4.0f},
+    {"bk0010", 42.0f, 4.0f},         {"bk001001", 44.0f, 4.0f},
+    {"newbrain", 44.0f, 4.0f},
     {"primo-a", 44.0f, 4.0f},        {"primo-b", 44.0f, 4.0f},
-    {"orion", 44.0f, 4.0f},          {"ms7007", 42.0f, 4.0f}};
+    {"orion", 44.0f, 4.0f},          {"ms7007", 42.0f, 4.0f},
+    {"korvet", 38.0f, 4.0f},          {"agat7", 40.0f, 4.0f},
+    {"agat9", 40.0f, 4.0f},          {"uknc", 38.0f, 4.0f}};
 
 KeySize key_size(std::string_view shape) {
   for (const auto& k : kKeySizes) {
@@ -564,21 +574,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     throw std::runtime_error("could not initialise RmlUi");
   }
 
-  for (const char* face : {"Inter-Regular.ttf", "Inter-Medium.ttf", "Inter-SemiBold.ttf", "Inter-Bold.ttf",
-                           "InterDisplay-Bold.ttf"}) {
-    const auto path = (ui_dir / "fonts" / "inter" / face).string();
-    if (!Rml::LoadFontFace(path, face == std::string("Inter-Regular.ttf"))) {
-      throw std::runtime_error("could not load font " + path);
-    }
-  }
-  // the bezels' lettering (bezel.h): a condensed grotesque for the monitors, a wide one for the TV
-  // and an even-width one for bytes in the media tool
-  for (const char* face : {"anton/Anton-Regular.ttf", "jetbrains-mono/JetBrainsMono-Regular.ttf"}) {
-    const auto path = (ui_dir / "fonts" / face).string();
-    if (!Rml::LoadFontFace(path, false)) {
-      SDL_Log("Vitrine: could not load font %s", path.c_str());
-    }
-  }
+  load_ui_fonts(ui_dir);
 
   int w = 0;
   int h = 0;
@@ -1054,7 +1050,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
   s.cartridge = std::make_unique<CartridgePanel>(s.context, ui_dir, s.callbacks.cartridge);
   s.tape_disk = std::make_unique<TapeDiskTool>(s.context, ui_dir, s.callbacks.tape_disk);
   s.reshoot = std::make_unique<ReshootTool>(s.context, ui_dir, s.callbacks.reshoot);
-  s.media_tool = std::make_unique<MediaTool>(s.context, ui_dir, s.callbacks.media_tool);
+  s.media_tool = std::make_unique<MediaTool>(s.context, ui_dir, *s.callbacks.media_desk, MediaTool::Place::Over);
   s.timeline = std::make_unique<TimelineStrip>(s.context, ui_dir, s.callbacks.timeline);
   s.music = std::make_unique<MusicBrowser>(s.context, ui_dir, s.callbacks.music);
   s.now_playing = std::make_unique<NowPlaying>(s.context, ui_dir, s.callbacks.now_playing);

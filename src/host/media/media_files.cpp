@@ -97,15 +97,15 @@ std::optional<std::vector<std::uint8_t>> joined_disk(std::span<const std::uint8_
 
 } // namespace
 
-bool is_archive(const std::filesystem::path& path) { return lower(path.extension().string()) == ".zip"; }
+bool is_archive(const std::filesystem::path& path) { return lower(utf8(path.extension())) == ".zip"; }
 
 std::optional<std::vector<std::uint8_t>> merge_siblings(const std::filesystem::path& file, const emu::MediaBay& bay,
                                                         std::size_t slot) {
   std::error_code ec;
   const auto dir = file.parent_path();
-  const auto ext = lower(file.extension().string());
+  const auto ext = lower(utf8(file.extension()));
   const bool flux = ext == ".hxcstream" || ext == ".raw";
-  const auto stem = lower(file.stem().string());
+  const auto stem = lower(utf8(file.stem()));
   constexpr std::size_t kMaxFiles = 400;          // (a double-sided 84-track dump is 168)
   constexpr std::uintmax_t kMaxBytes = 32u << 20; // each
   std::vector<std::filesystem::path> set;
@@ -115,7 +115,7 @@ std::optional<std::vector<std::uint8_t>> merge_siblings(const std::filesystem::p
       continue;
     }
     const auto& p = e.path();
-    if (flux ? lower(p.extension().string()) == ext : lower(p.stem().string()) == stem) {
+    if (flux ? lower(utf8(p.extension())) == ext : lower(utf8(p.stem())) == stem) {
       set.push_back(p);
       if (set.size() > kMaxFiles) {
         return std::nullopt;
@@ -153,7 +153,7 @@ std::vector<MediaFile> read_media_files(const std::filesystem::path& path, const
   if (!is_archive(path)) {
     if (auto merged = merge_siblings(path, bay, slot)) {
       // a flux set by its folder's name (TOSEC's game), a multipart game by its first file's
-      const auto ext = lower(path.extension().string());
+      const auto ext = lower(utf8(path.extension()));
       const auto name = (ext == ".hxcstream" || ext == ".raw") && !path.parent_path().filename().empty()
                             ? utf8(path.parent_path().filename())
                             : utf8(path.filename());

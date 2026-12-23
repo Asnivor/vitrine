@@ -1,6 +1,6 @@
 # Amstrad CPC
 
-The CPC 464, 664 and 6128, the 464 Plus and 6128 Plus, and the GX4000. See `docs/amstradcpc.md` for the
+The CPC 464, 664 and 6128, the 464 Plus and 6128 Plus, the GX4000, and the GDR's KC compact. See `docs/amstradcpc.md` for the
 models, settings, media, firmware, tests and open items.
 
 ## Where it comes from
@@ -15,6 +15,7 @@ the CP/M volume); what is the CPC's own is here:
 - `m4_board.{h,cpp}` (M4Board.cs);
 - `media.{h,cpp}` (CprConverter.cs, AmsdosFile.cs, ExpansionRom.cs);
 - `keyboard.{h,cpp}` (the on-screen keyboard);
+- `kc_compact.h` (new: the KC compact's interrupt logic round its CIO, from its circuit diagram);
 - `amstrad_cpc.cpp` (the core: AmstradCPC.cs, its controller definition, settings and media).
 
 Technical facts are from "The Amstrad CPC CRTC Compendium" v1.11 by Longshot / Logon System (CC
