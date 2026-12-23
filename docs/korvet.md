@@ -37,7 +37,7 @@ and the character ROM are required.
 
 | Slot | Files | |
 |---|---|---|
-| Tape | `.cas`, `.wav`, `.csw` | `CLOAD`, `RUN"CAS:"` or `BLOAD"CAS:",R`, then Play |
+| Tape | `.cas`, `.wav`, `.csw` | `RUN "CAS:"`, then Play; `SAVE "CAS:NAME"` saves |
 | Drive A, B | `.kdi` | 819,200 bytes. CP/M starts by itself; type a program's name |
 
 With ROM 2.0, holding F1 at the start goes to the disk, F4 to BASIC and F5 to the network's place.

@@ -9,6 +9,9 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <set>
 #include <string>
 #include <vector>
@@ -98,6 +101,84 @@ TEST_CASE("Korvet games start from CP/M (local)", "[korvet][local]") {
   machine.type("FILLER\n");
   machine.run(900);
   CHECK(colours_of(machine).size() >= 4);
+}
+
+TEST_CASE("Korvet tapes load back what was saved (local)", "[korvet][local]") {
+  const std::vector<std::uint8_t> blank{'R', 'I', 'F',  'F',  0x2C, 0,   0,   0,   'W', 'A', 'V', 'E',  'f',
+                                        'm', 't', ' ',  16,   0,    0,   0,   1,   0,   1,   0,   0x44, 0xAC,
+                                        0,   0,   0x44, 0xAC, 0,    0,   1,   0,   8,   0,   'd', 'a',  't',
+                                        'a', 8,   0,    0,    0,    128, 128, 128, 128, 128, 128, 128,  128};
+  TestMachine recorder("korvet", "pk8010");
+  recorder.insert("tape", blank, "blank.wav");
+  recorder.run(500);
+  recorder.type("\n10 FOR I=0 TO 9\n20 NEXT\n30 POKE 45000,90\n");
+  recorder.press({"Record Tape"});
+  recorder.type("SAVE \"CAS:A\"\n");
+  recorder.run(900);
+  recorder.press({"Stop Tape"});
+  const auto tape = recorder.session().core().service<emu::MediaBay>()->written(recorder.slot("tape"), 0);
+  REQUIRE(tape.has_value());
+
+  std::vector<int> frames;
+  for (const bool accelerate : {false, true}) {
+    TestMachine player("korvet", "pk8010", {{"accelerate", accelerate}});
+    player.run(500);
+    player.insert("tape", tape->image, "saved.csw");
+    player.type("\nRUN \"CAS:\"\n");
+    player.press({"Play Tape"});
+    int count = 0;
+    while (count < 1500 && player.peek(45000, "RAM") != 90) { // the program that was saved writes it
+      player.run(1);
+      ++count;
+    }
+    CHECK(player.peek(45000, "RAM") == 90);
+    frames.push_back(count);
+  }
+  CHECK(frames[1] < frames[0]);
+}
+
+TEST_CASE("Korvet disks keep what CP/M writes (local)", "[korvet][local]") {
+  TestMachine machine("korvet", "pk8020");
+  machine.insert_file("disk1", kSoftware / "games/disk3.kdi");
+  machine.run(900);
+  machine.type("SAVE 1 QQ.COM\n");
+  machine.run(400);
+  const auto disk = machine.session().core().service<emu::MediaBay>()->written(machine.slot("disk1"), 0);
+  REQUIRE(disk.has_value());
+  const std::string name = "QQ      COM";
+  CHECK(std::ranges::search(disk->image, name).begin() != disk->image.end());
+}
+
+TEST_CASE("Korvet joystick and speaker (local)", "[korvet][local]") {
+  TestMachine machine("korvet", "pk8020");
+  run_code(machine, {
+                        0xF3,                               // no interrupts
+                        0x3E, 0x5C, 0x32, 0x7F, 0x3A,       // map 23: the devices at &FE00
+                        0x3E, 0x9B, 0x32, 0x0B, 0xFE,       // the joystick's 8255, all inputs
+                        0x3E, 0x36, 0x32, 0x03, 0xFE,       // timer channel 0: a square wave
+                        0xAF, 0x32, 0x00, 0xFE,             // of 2 MHz / 2048
+                        0x3E, 0x08, 0x32, 0x00, 0xFE,       //
+                        0x3E, 0x80, 0x32, 0x33, 0xFE,       // the printer's 8255, all outputs
+                        0x3E, 0x08, 0x32, 0x32, 0xFE,       // which lets the timer through to the speaker
+                        0x3A, 0x09, 0xFE, 0x32, 0x00, 0x90, // the joystick's port, again and again
+                        0xC3, 0x23, 0x80,
+                    });
+  const auto idle = machine.peek(0x9000, "RAM");
+  machine.press({"P1 Up"}, 4, 0);
+  const auto up = machine.peek(0x9000, "RAM");
+  CHECK(up != idle);
+  machine.press({"P1 Button 1"}, 4, 0);
+  CHECK(machine.peek(0x9000, "RAM") != up);
+  machine.run(2);
+  CHECK(machine.peek(0x9000, "RAM") == idle);
+  const auto samples = machine.session().core().audio().samples;
+  int changes = 0;
+  for (std::size_t index = 2; index < samples.size(); index += 2) {
+    changes += (samples[index] > 0) != (samples[index - 2] > 0) ? 1 : 0;
+  }
+  // 976 Hz for a frame of 1/48.86 s crosses zero 40 times
+  CHECK(changes >= 36);
+  CHECK(changes <= 44);
 }
 
 TEST_CASE("Korvet states replay the same (local)", "[korvet][local]") {

@@ -53,10 +53,14 @@ Program msx_program(Bytes d) {
   for (std::size_t i = 0; i + 18 <= d.size(); i += 8) {
     if (std::equal(kMark.begin(), kMark.end(), d.begin() + static_cast<std::ptrdiff_t>(i))) {
       switch (d[i + 8]) {
-      case 0xD0: return Program::Code;
-      case 0xD3: return Program::Basic;
-      case 0xEA: return Program::Text;
-      default: break;
+      case 0xD0:
+        return Program::Code;
+      case 0xD3:
+        return Program::Basic;
+      case 0xEA:
+        return Program::Text;
+      default:
+        break;
       }
     }
   }
@@ -99,7 +103,8 @@ Program thomson_program(Bytes d) {
 // A Lynx's TAP: a name in quotes, then B for BASIC or M for machine code.
 std::string lynx_command(Bytes d) {
   if (d.size() > 2 && d[0] == '"') {
-    const auto end = std::find(d.begin() + 1, d.begin() + static_cast<std::ptrdiff_t>(std::min<std::size_t>(d.size(), 64)), '"');
+    const auto end =
+        std::find(d.begin() + 1, d.begin() + static_cast<std::ptrdiff_t>(std::min<std::size_t>(d.size(), 64)), '"');
     if (end != d.end() && end + 1 < d.end() && *end == '"') {
       return (end[1] == 'M' ? "MLOAD\"" : "LOAD\"") + std::string(d.begin() + 1, end) + "\"";
     }
@@ -107,8 +112,8 @@ std::string lynx_command(Bytes d) {
   return "LOAD\"\"";
 }
 
-// A ZX81's P: its memory from 4009h. NXTLIN (4029h) is the line it goes on with, or D_FILE (400Ch), after the last line,
-// for one that was saved by hand.
+// A ZX81's P: its memory from 4009h. NXTLIN (4029h) is the line it goes on with, or D_FILE (400Ch), after the last
+// line, for one that was saved by hand.
 bool zx81_starts_itself(Bytes d) {
   const auto word = [&](std::size_t address) { return d[address - 0x4009] | d[address - 0x4008] << 8; };
   return d.size() < 0x80 || word(0x4029) != word(0x400C);
@@ -147,9 +152,8 @@ const DiskFile* main_file(const std::vector<DiskFile>& files, std::string_view b
     }
   }
   for (const auto& extensions : {basic, code}) {
-    const auto it = std::ranges::find_if(files, [&](const auto& f) {
-      return one_of(f.extension.empty() ? "-" : f.extension, extensions);
-    });
+    const auto it = std::ranges::find_if(
+        files, [&](const auto& f) { return one_of(f.extension.empty() ? "-" : f.extension, extensions); });
     if (it != files.end()) {
       return &*it;
     }
@@ -219,8 +223,9 @@ std::string acorn_disk(Bytes data, std::string_view name) {
       }
       // BASIC's by its address, or by its first line: 0D, its number, its length, and 0D again after it
       const auto start = medium.volumes.front().files->read(file).bytes;
-      entry.basic = (entry.run & 0xFFFF) == 0x8023 || (entry.run & 0xFFFF) == 0x801F ||
-                    (start.size() > 4 && start[0] == 0x0D && start[3] > 3 && start[3] < start.size() && start[start[3]] == 0x0D);
+      entry.basic =
+          (entry.run & 0xFFFF) == 0x8023 || (entry.run & 0xFFFF) == 0x801F ||
+          (start.size() > 4 && start[0] == 0x0D && start[3] > 3 && start[3] < start.size() && start[start[3]] == 0x0D);
       files.push_back(std::move(entry));
     }
   } catch (const std::exception&) {
@@ -300,7 +305,8 @@ struct Loading {
   std::string_view extensions;
   std::string_view script;
 };
-constexpr std::string_view kTapes = "c10 mtx run tap tzx pzx csw wav cas cdt uef tsx k7 k5 t77 p6 p6t t88 cmt mzf mzt m12 mtw";
+constexpr std::string_view kTapes =
+    "c10 mtx run tap tzx pzx csw wav cas cdt uef tsx k7 k5 t77 p6 p6t t88 cmt mzf mzt m12 mtw";
 constexpr Loading kLoading[] = {
     {"zxspectrum", "ZXSpectrum16 ZXSpectrum48", kTapes, "~110J\"\"\n"},
     // the clones' ROMs keep Sinclair's keywords, and take up to four seconds to test their memory
@@ -335,12 +341,13 @@ constexpr Loading kLoading[] = {
     {"sc3000", "", kTapes, "~150LOAD\n"},
     {"pc88", "", kTapes, "~200CLOAD\n"},
     {"fm7", "", kTapes, "~200RUN\"\"\n"},
-    {"msx", "", "dsk", "~600\n"}, // to "Enter date", which a disk without AUTOEXEC asks
+    {"msx", "", "dsk", "~600\n"},            // to "Enter date", which a disk without AUTOEXEC asks
     {"tvc", "", kTapes, "~500 ~100 LOAD\n"}, // the title waits for a key; a space before a command does no harm
     {"primo", "", "ptp pri wav csw", "~150LOAD\n"},
     {"uknc", "", "dsk img", "~250{1}\n"}, // the start menu's disk
     {"uknc", "", "bin rom", "~250{2}\n"}, // and its cartridge
-    {"bk", "bk-0010 bk-0010-01", "bkd img", "~250S160000\n"}, // the monitor's "go" to the disk ROM; a BK-0011M goes itself
+    {"bk", "bk-0010 bk-0010-01", "bkd img",
+     "~250S160000\n"}, // the monitor's "go" to the disk ROM; a BK-0011M goes itself
 };
 
 } // namespace
@@ -373,7 +380,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     return coco_program(data) == Program::Code ? "~150CLOADM:EXEC\n{Play}" : "~150CLOAD\n{Play}{Tape}RUN\n";
   }
   if (core == "thomson" && tape) {
-    const std::string menu = one_of(model, "TO8 TO8D TO9 TO9+") ? "~300C~150" : model.starts_with("TO7") ? "~200{1}~150" : "~200";
+    const std::string menu = one_of(model, "TO8 TO8D TO9 TO9+") ? "~300C~150"
+                             : model.starts_with("TO7")         ? "~200{1}~150"
+                                                                : "~200";
     return menu + (thomson_program(data) == Program::Code ? "LOADM\"\",,R\n{Play}" : "RUN\"\n{Play}");
   }
   if (core == "lynx" && tape) {
@@ -392,19 +401,19 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "korvet" && ext == "kdi") {
     return korvet_disk(data, name);
   }
-  if (core == "korvet" && tape) { // its BASIC is an MSX's in what it types
-    switch (msx_program(data)) {
-    case Program::Basic: return "~500CLOAD\n{Play}{Tape}RUN\n";
-    case Program::Text: return "~500RUN\"CAS:\"\n{Play}";
-    default: return "~500BLOAD\"CAS:\",R\n{Play}";
-    }
+  if (core == "korvet" && tape) {
+    return "~500RUN \"CAS:\"\n{Play}";
   }
   if (core == "msx" && tape) {
-    const std::string boot = "{Shift*400}~50"; // held at power-on, it leaves the disk drives' ROM out and its memory free
+    const std::string boot =
+        "{Shift*400}~50"; // held at power-on, it leaves the disk drives' ROM out and its memory free
     switch (msx_program(data)) {
-    case Program::Basic: return boot + "CLOAD\n{Play}{Tape}RUN\n";
-    case Program::Text: return boot + "RUN\"CAS:\"\n{Play}";
-    default: return boot + "BLOAD\"CAS:\",R\n{Play}";
+    case Program::Basic:
+      return boot + "CLOAD\n{Play}{Tape}RUN\n";
+    case Program::Text:
+      return boot + "RUN\"CAS:\"\n{Play}";
+    default:
+      return boot + "BLOAD\"CAS:\",R\n{Play}";
     }
   }
   if (core == "newbrain" && (tape || one_of(ext, "bas dat nbb"))) {

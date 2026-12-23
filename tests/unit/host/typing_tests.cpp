@@ -174,6 +174,7 @@ TEST_CASE("A Korvet's disk names its one program", "[typing]") {
     disk[at + 15] = 1;
     disk[at + 16] = static_cast<std::uint8_t>(2 + index);
   };
+  CHECK(loading("korvet", "a.wav", disk) == "~500RUN \"CAS:\"\n{Play}");
   CHECK(loading("korvet", "a.kdi", disk).empty());
   file(0, "SABOTEURCOM");
   file(1, "READ    ME ");
