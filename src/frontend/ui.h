@@ -10,7 +10,7 @@
 #include "frontend/picture_viewer.h"
 #include "frontend/cartridge_panel.h"
 #include "frontend/disk_panel.h"
-#include "frontend/media_tool.h"
+#include "window/media_tool.h"
 #include "frontend/music_browser.h"
 #include "frontend/now_playing.h"
 #include "frontend/reshoot_tool.h"
@@ -79,7 +79,7 @@ public:
     TimelineStrip::Callbacks timeline;
     ReshootTool::Callbacks reshoot;
     std::function<void()> open_reshoot;
-    MediaTool::Callbacks media_tool;
+    host::MediaDesk* media_desk;
     std::function<void()> open_media_tool;
     std::function<void()> toggle_timeline;
     MusicBrowser::Callbacks music;

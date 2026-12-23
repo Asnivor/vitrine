@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "media/check/faults.h"
 #include "media/filesystems/filing_system.h"
 #include "media/volume/edit_source.h"
 
@@ -28,7 +29,35 @@ struct Shape {
   const char* name = "";
 };
 
+// The Korvet's: the first sector has the parameters CP/M's BIOS keeps for a disk (CP/M 2.2 Alteration Guide, the disk
+// parameter block), from byte 16 on.
+std::optional<Shape> korvet_shape(const Source& source, const FluxLayout& layout) {
+  constexpr std::uint32_t kEntry = 32;
+  if (layout.sectors != 5 || layout.first_sector != 1) {
+    return std::nullopt;
+  }
+  const auto d = source.bytes(0, 32);
+  const std::uint32_t records = le16(d, 16);
+  const std::uint32_t shift = d[18];
+  if (records * 128 != 5 * 1024 || shift < 3 || shift > 5) {
+    return std::nullopt;
+  }
+  Shape s;
+  s.name = "CP/M (Korvet)";
+  s.start = std::uint64_t{le16(d, 29) & 0xFF} * records * 128;
+  s.block = 128u << shift;
+  s.directory = (le16(d, 23) + 1) * kEntry / s.block;
+  if (source.size() <= s.start + s.block || s.directory == 0) {
+    return std::nullopt;
+  }
+  s.blocks = std::min(le16(d, 21) + 1, static_cast<std::uint32_t>((source.size() - s.start) / s.block));
+  return s;
+}
+
 std::optional<Shape> shape_of(const Source& source, const FluxLayout& layout) {
+  if (layout.sector_size == 1024) {
+    return korvet_shape(source, layout);
+  }
   if (layout.sector_size != 512 || layout.sectors == 0) {
     return std::nullopt;
   }
@@ -281,6 +310,62 @@ public:
       disk.write(*source_, at + 1, kept);
     });
     return shown(name);
+  }
+
+  [[nodiscard]] bool can_check() const override { return true; }
+
+  // There is no map of what is free: the machine makes one from the directory.
+  void check(Faults& faults) const override {
+    BlockUse use(s_.blocks, "block");
+    use.reserve(0, s_.directory);
+    std::map<std::string, std::vector<Entry>> parts;
+    for (std::size_t n = 0; n < slots(); ++n) {
+      Entry e;
+      std::ranges::copy(source_->bytes(slot(n), 32), e.begin());
+      if (e[0] >= 16) {
+        continue; // nothing, or a label, a password or the time
+      }
+      Name name{};
+      std::transform(e.begin() + 1, e.begin() + 12, name.begin(),
+                     [](std::uint8_t c) { return static_cast<std::uint8_t>(c & 0x7F); });
+      const auto path = shown(name);
+      const auto forget = [&] { faults.disk().write(*source_, slot(n), std::array<std::uint8_t, 1>{0xE5}); };
+      if (std::ranges::any_of(name, [](std::uint8_t c) { return c < 0x20 || c == 0x7F; })) {
+        if (faults.add(std::format("entry {} of the directory", n + 1), "its name isn't one", "it is deleted")) {
+          forget();
+        }
+        continue;
+      }
+      const auto blocks = blocks_of(e);
+      auto& others = parts[std::string(1, static_cast<char>(e[0])) + path];
+      const auto twin = std::ranges::find(others, number(e), [](const Entry& o) { return number(o); });
+      if (twin != others.end()) {
+        const bool same = blocks_of(*twin) == blocks;
+        if (faults.add(path, "the directory has the same part of it twice", same ? "the second is deleted" : "")) {
+          forget();
+        }
+        continue;
+      }
+      others.push_back(e);
+      const auto outside = [&](std::uint32_t b) { return b >= s_.blocks; };
+      if (std::ranges::any_of(blocks, outside)) {
+        if (faults.add(path, "part of it is said to be outside the disk", "that part is left empty")) {
+          for (std::size_t i = 0; i < blocks.size(); ++i) {
+            if (outside(blocks[i])) {
+              const auto at = slot(n) + 16 + i * (wide_ ? 2 : 1);
+              faults.disk().write(*source_, at, std::vector<std::uint8_t>(wide_ ? 2 : 1));
+            }
+          }
+        }
+        continue;
+      }
+      for (const auto b : blocks) {
+        if (b != 0) {
+          (void)use.claim(b, path);
+        }
+      }
+    }
+    use.note_shared(faults, true);
   }
 
 private:

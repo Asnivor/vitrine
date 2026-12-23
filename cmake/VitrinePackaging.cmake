@@ -32,16 +32,19 @@ endif()
 
 install(TARGETS vitrine_cli RUNTIME DESTINATION "${VITRINE_INSTALL_BIN}")
 if(TARGET vitrine)
-  install(TARGETS vitrine RUNTIME DESTINATION "${VITRINE_INSTALL_BIN}")
+  install(TARGETS vitrine vitrine_media_app RUNTIME DESTINATION "${VITRINE_INSTALL_BIN}")
   install(DIRECTORY "${PROJECT_SOURCE_DIR}/ui/" DESTINATION "${VITRINE_INSTALL_DATA}/ui")
   install(DIRECTORY "${PROJECT_SOURCE_DIR}/sounds/" DESTINATION "${VITRINE_INSTALL_DATA}/sounds")
   if(NOT WIN32)
-    # the desktop's menu entry and its icon (Windows has its icon in the executable: vitrine.rc)
-    install(FILES "${PROJECT_SOURCE_DIR}/branding/vitrine.desktop" DESTINATION "${CMAKE_INSTALL_DATADIR}/applications")
-    install(FILES "${PROJECT_SOURCE_DIR}/ui/vitrine-icon.png" DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps"
-            RENAME vitrine.png)
-    install(FILES "${PROJECT_SOURCE_DIR}/branding/vitrine-icon.png"
-            DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/1024x1024/apps" RENAME vitrine.png)
+    # each program's menu entry and icon (Windows has the icons in the executables: vitrine.rc, vitrine_media.rc)
+    foreach(_program IN ITEMS vitrine vitrine-media)
+      install(FILES "${PROJECT_SOURCE_DIR}/branding/${_program}.desktop"
+              DESTINATION "${CMAKE_INSTALL_DATADIR}/applications")
+      install(FILES "${PROJECT_SOURCE_DIR}/ui/${_program}-icon.png"
+              DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps" RENAME ${_program}.png)
+      install(FILES "${PROJECT_SOURCE_DIR}/branding/${_program}-icon.png"
+              DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/1024x1024/apps" RENAME ${_program}.png)
+    endforeach()
   endif()
 endif()
 install(DIRECTORY "${PROJECT_SOURCE_DIR}/firmware/" DESTINATION "${VITRINE_INSTALL_DATA}/firmware")

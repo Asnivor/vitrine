@@ -86,6 +86,16 @@ constexpr auto kC64 = std::to_array<std::string_view>({
     "RR-Net MK3",
     "EasyCalc",
     "GMod2",
+    "MAX BASIC",
+    "GMod3",
+    "ZIPP-CODE 48",
+    "Blackbox V8",
+    "Blackbox V3",
+    "Blackbox V4",
+    "REX RAM-Floppy",
+    "BIS-Plus",
+    "SD-BOX",
+    "MultiMAX",
 });
 constexpr auto kVic20 = std::to_array<std::string_view>({
     "ROM",

@@ -72,8 +72,8 @@ std::string extension(std::string_view name) {
 FluxDisk flux_of(const Medium& medium, View data) {
   const auto* f = medium.format();
   const std::string id(f != nullptr ? f->id : "");
-  if (is_one_of(id, {"edsk", "dsk", "hfe", "hxcmfm", "scp", "ipf", "ctraw", "udi", "fdi", "td0", "d88", "pc98fdi", "nfd", "scl",
-                     "trd"})) {
+  if (is_one_of(id, {"edsk", "dsk", "hfe", "hxcmfm", "scp", "ipf", "ctraw", "udi", "fdi", "td0", "d88", "pc98fdi",
+                     "nfd", "scl", "trd"})) {
     return devices::load_disk_image(data);
   }
   if (id == "oric") {
@@ -112,6 +112,7 @@ FluxDisk flux_of(const Medium& medium, View data) {
 struct Sectors {
   std::vector<devices::DecodedSector> list;
   std::vector<bool> weak; // whether each reads differently the next time
+  std::vector<devices::mfm_format::LoneId> lone;
 };
 
 Sectors sectors_on(const FluxDisk& disk, int cylinder, int side) {
@@ -123,6 +124,8 @@ Sectors sectors_on(const FluxDisk& disk, int cylinder, int side) {
       return list.empty() ? devices::fm_format::decode_sectors(*track, rng) : list;
     };
     s.list = decode(1);
+    devices::WeakBitRng rng(1);
+    s.lone = devices::mfm_format::lone_ids(*track, rng);
     const auto again = decode(2);
     for (std::size_t i = 0; i < s.list.size(); ++i) {
       s.weak.push_back(i >= again.size() || again[i].data != s.list[i].data);
@@ -151,6 +154,13 @@ std::vector<std::string> compare(const FluxDisk& disk, const FluxDisk& written, 
       timing = timing || track->has_timing();
       const auto from = sectors_on(disk, c, side), to = sectors_on(written, c, side);
       blank += from.list.empty() && to.list.empty() && !cells_kept ? 1 : 0;
+      for (const auto& x : from.lone) {
+        if (std::ranges::none_of(to.lone, [&](const auto& y) {
+              return y.sector.r == x.sector.r && y.sector.n == x.sector.n && y.sector.id_crc_ok == x.sector.id_crc_ok;
+            })) {
+          lose("sectors with no data after their ID, as some protections want", c, side, x.sector.r);
+        }
+      }
       for (const auto& x : from.list) {
         const bool is_weak = from.weak[static_cast<std::size_t>(&x - from.list.data())];
         const auto same = std::ranges::find_if(to.list, [&](const auto& y) {
