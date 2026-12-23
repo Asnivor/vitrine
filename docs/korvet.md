@@ -5,12 +5,14 @@ The PK8020 was the teacher's, with disk drives; the PK8010 the pupils', without.
 
 ## 1. Status
 
-Written 2026-12-23, results to follow:
+Written and run 2026-12-23:
 - **Models.** PK8020 and PK8010, with seven ROM sets (2.0, 1.1, CP/M in ROM, Neiva, BK-8T and two of the Kontur).
 - **Picture.** 512 x 256 dots in three bit planes and four pages, 64 or 32 x 16 text over it, a look-up table of sixteen
   entries, the border a television shows (536 x 288), 48.86 Hz.
 - **Colour writes.** One access writes any colour to any of eight dots, or finds where a colour is.
 - **Keyboard**, joystick, speaker, cassette (recording and accelerated loading), two disk drives.
+- **Run.** CP/M from its disks, with games (Filler in colour); BASIC 2.0 with its graphics; a program saved to tape and loaded
+  back. `microdos.kdi` stays on the start picture.
 - **Services.** Memory domains, registers, 8080 disassembler, tracer and hooks, on-screen keyboard, media slots, disk
   information, drive lights.
 

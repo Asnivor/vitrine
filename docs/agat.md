@@ -5,7 +5,7 @@ without being one.
 
 ## 1. Status
 
-Written 2026-12-23, results to follow:
+Written and run 2026-12-23 (§8 has the software tried):
 - **Models.** Agat-7 (1984) and Agat-9 (1986).
 - **Picture.** Each model's own text and graphics modes and the Agat-9's palettes and Apple II modes; 592 x 288 with the
   border, 50.08 Hz.
@@ -69,7 +69,20 @@ model, and the 840K boot ROM they share. The Agat-9's second monitor is optional
 On the host: РЕД is Esc, СБР Pause (it resets with УПР, Ctrl), РУС left Alt, ЛАТ CapsLock, ПВТ (repeat) right Alt. The rest are
 the keys with the same Latin letters.
 
-## 8. Sources
+Port &C063's bit 7 is set while the keyboard is in ЛАТ; the Agat-9's monitor turns letters into Cyrillic by it.
+
+## 8. Compatibility
+
+- **Agat-9, 840K.** ИКП's colour menu, РАПИРА-АГАТ 1.3, the game menus of three collections, Super DOS by Dvijer. From one of
+  them Swashbuckler plays in the Apple II mode, with its title picture.
+- **Agat-7, 140K.** Ten of eleven system disks run (Школьница, AGAWT, ALV's DOS and graphics, an assembler, SCHM, SYS7, a
+  toolkit, a memory test, a word processor). A game collection by Biss answers "access closed": the copy lacks its protection.
+- **Don't run.** ИКП's 140K editions (M033, M040) show stripes: the images are damaged. `aplgams1.dsk` stays on stripes, and
+  `KAR_KN.DSK` and `BABA_YGA.DSK` stop; why isn't known. Groom starts with its own operating system and can't read its dialogue
+  file.
+
+
+## 9. Sources
 
 The Agat-9's technical description, the controllers' manuals and the PROM dumps from agatcomp.ru; MAME's Agat drivers
 (BSD-3-Clause), as behaviour.
