@@ -574,6 +574,8 @@ const auto kFormats = std::to_array<Format>({
              return d.size() == size && is_machine_tape("mzf", d) ? mzf_sure(d) : kNo; }, "its files add up to its size"},
     Format{"ptp", "PTP (Primo)", Kind::Tape, "ptp", "primo", [](Data d, std::uint64_t size) {
              return d.size() == size && is_machine_tape("ptp", d) ? ptp_sure(d) : kNo; }, "its files add up to its size"},
+    Format{"pmdtape", "PTP, PMD (PMD 85)", Kind::Tape, "ptp pmd 02b", "pmd85", [](Data d, std::uint64_t) {
+             return is_machine_tape("pmdtape", d) ? kContents : kNo; }, "it starts with a PMD 85's heading"},
     Format{"pri", "PRI (Primo)", Kind::Tape, "pri", "primo", [](Data d, std::uint64_t size) {
              return d.size() == size && is_machine_tape("pri", d) ? kContents : kNo; }, "its files add up to its size"},
     Format{"newbraintape", "BAS, DAT (NewBrain)", Kind::Tape, "bas dat", "newbrain", probe<devices::is_newbrain_tape, kContents>,
@@ -652,7 +654,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"qlrom", "QL cartridge ROM", Kind::Cartridge, "rom bin", "ql", whole<is_ql_rom, kContents>, kRomMark},
     Format{"cpcrom", "Amstrad CPC expansion ROM", Kind::Cartridge, "rom", "amstradcpc", cpc_rom, kRomMark},
     Format{"ti99rom", "TI-99/4A command module ROM", Kind::Cartridge, "g c d", "ti99", nullptr, ""},
-    Format{"rom", "ROM, or plain memory", Kind::Cartridge, "rom bin crt cv sg col ccc dgn mx1 mx2 m5 m7 a0 b0 e0 20 40 60 70 f128", "",
+    Format{"rom", "ROM, or plain memory", Kind::Cartridge, "rom bin crt cv sg col ccc dgn mx1 mx2 m5 m7 a0 b0 e0 20 40 60 70 f128 pac rmm edd", "",
            nullptr, ""},
     // ---- snapshots
     Format{"z80", "Z80 snapshot (ZX Spectrum)", Kind::Snapshot, "z80", "zxspectrum", whole<devices::zx::is_z80, kContents>,
@@ -677,6 +679,7 @@ const auto kFormats = std::to_array<Format>({
              return d.size() == size && devices::is_vz(d) &&
                             (starts(d, "VZF") || starts(d, std::string_view("  \0\0", 4))) ? kSignature : kNo; }, kHeader},
     Format{"pp", "PP program (Primo)", Kind::Program, "pp", "primo", nullptr, ""},
+    Format{"vectorprg", "Vector-06C program", Kind::Program, "r0m vec", "vector06", nullptr, ""},
     Format{"bkbin", "BIN program (Elektronika BK)", Kind::Program, "bin", "bk", [](Data d, std::uint64_t size) {
              constexpr std::uint64_t kLongestTail = 512; // of the last sector it was read from
              if (d.size() < 4) {

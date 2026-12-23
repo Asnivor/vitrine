@@ -1201,6 +1201,19 @@ private:
     // Announces the first cycle of the coprocessor protocol of a line-F instruction
     void notifyCPCycle(u16 opcode, CIR cir);
 
+    // Vitrine: lets the time pass that an external FPU takes for a line-F instruction
+    void vitrineFpuTime(u16 opcode, CIR cir);
+
+public:
+
+    // Vitrine: whether it does (only where the host asks), and the 68882's work: the clock at which it is done, and
+    // for how long before that it takes the next instruction. Not in the snapshot: the host keeps the two.
+    bool vitrineFpuTiming = false;
+    i64 vitrineFpuReady = 0;
+    i64 vitrineFpuTail = 0;
+
+private:
+
 
     //
     // Running the MMU

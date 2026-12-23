@@ -58,6 +58,10 @@ TEST_CASE("Multisync: a mode outside the monitor's ranges shows nothing", "[mult
   CHECK_FALSE(MonitorScan::c1942().takes(kSvgaLine, kSvgaField));
   CHECK_FALSE(MonitorScan::c1942().takes(2'400'000, 5'500)); // a 24 kHz mode falls between its bands
   CHECK(MonitorScan::c1960().takes(kSvgaLine, kSvgaField));
+  // a PAL Amiga's own field rate, a little under the 50 Hz that the 1950's and 1960's listings start at
+  CHECK(MonitorScan::c1950().takes(1'562'508, 4'992));
+  CHECK(MonitorScan::c1950().takes(3'125'016, 4'992));
+  CHECK(MonitorScan::c1960().takes(1'562'508, 4'992));
   // DblPAL: 27.28 kHz (130 DMA cycles at PAL's 3.546895 MHz), 47.5 Hz: the 1942's mode, not the 1960's
   CHECK(MonitorScan::c1942().takes(2'728'380, 4'753));
   CHECK_FALSE(MonitorScan::c1960().takes(2'728'380, 4'753));

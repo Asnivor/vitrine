@@ -43,7 +43,9 @@ Moira::sync(int cycles)
     } else {
 
         // Compute the number of mico-cycles executed in one DMA cycle
-        auto microCyclesPerCycle = 2 * cpu->config.overclocking;
+        // Vitrine: or, for a CPU with a clock of its own, that clock (see CPU.h)
+        const i64 microCyclesPerCycle = cpu->vitrineHz ? cpu->vitrineHz : 2 * cpu->config.overclocking;
+        const i64 vitrineStep = cpu->vitrineHz ? cpu->vitrineDmaHz : 1;
 
         // Execute some cycles at normal speed if required
         while (cpu->slowCycles && cycles) {
@@ -54,7 +56,7 @@ Moira::sync(int cycles)
         }
 
         // Execute all other cycles
-        cpu->debt += cycles;
+        cpu->debt += cycles * vitrineStep; // Vitrine
 
         while (cpu->debt >= microCyclesPerCycle) {
 
@@ -141,6 +143,20 @@ bool
 Moira::ciin(u32 addr) const
 {
     return mem.ciin(addr);
+}
+
+// Vitrine: see MoiraInterface.h
+bool
+Moira::vitrineBurstAcknowledged(u32 addr) const
+{
+    return mem.vitrineBurstAcknowledged(addr);
+}
+
+// Vitrine: see MoiraInterface.h
+void
+Moira::vitrineSetBurst(bool value)
+{
+    ((CPU *)this)->vitrineBurst = value;
 }
 
 bool
