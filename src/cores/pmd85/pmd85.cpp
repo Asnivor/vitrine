@@ -328,6 +328,7 @@ public:
         extension_slot_.sync_state(archive);
       }
       archive.sync("reset_key", reset_key_);
+      archive.sync("speaker_pins", speaker_pins_);
       archive.sync("tone_clock", tone_clock_);
       archive.sync("seconds", seconds_);
     });

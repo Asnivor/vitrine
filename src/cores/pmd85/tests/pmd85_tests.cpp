@@ -25,7 +25,7 @@ using cores::pmd85::MemoryMap;
 using cores::testing::TestMachine;
 
 const std::filesystem::path kLocal = cores::testing::kLocalData / "pmd85";
-constexpr int kBootFrames = 150;
+constexpr int kBootFrames = 450; // the PMD 85-3 and the Alfa 2 test their memory first
 constexpr const char* kModels[] = {"pmd85-1",       "pmd85-2",         "pmd85-2a", "pmd85-3",
                                    "didaktik-alfa", "didaktik-alfa-2", "mato"};
 
@@ -142,6 +142,11 @@ TEST_CASE("PMD 85 BASIC answers the keyboard (local)", "[pmd85][local]") {
     DYNAMIC_SECTION(start.model) {
       TestMachine machine("pmd85", start.model);
       machine.run(kBootFrames);
+      if (std::string_view(start.model) == "didaktik-alfa-2") {
+        // its ROM looks at the shift key as it starts, and puts BASIC into memory when it is down
+        machine.press({"Reset", "Key Shift"}, 4, 0);
+        machine.press({"Key Shift"}, 60, kBootFrames);
+      }
       machine.type(start.command, 5, 5);
       machine.run(100);
       machine.type("POKE 28000,42\n", 5, 5);
@@ -202,7 +207,7 @@ TEST_CASE("PMD 85 programs load from tape, accelerated or not (local)", "[pmd85]
         REQUIRE(machine.run_until([&] { return !tape_playing(machine); }, 3000));
         frames[accelerate ? 1 : 0] = machine.session().core().counters().frame - start;
         machine.run(10);
-        CHECK(machine.memory(0x5000, data.size()) == data);
+        CHECK((machine.memory(0x5000, data.size()) == data));
       }
       CHECK(frames[1] < frames[0]);
     }
@@ -214,12 +219,13 @@ TEST_CASE("PMD 85 games start from tape (local)", "[pmd85][local]") {
     const char* folder;
     const char* file;
     const char* command;
+    const char* model;
   };
-  for (const Game& game : {Game{"galaxia", "galaxia (1988)(ceres soft).ptp", "MGLD 00\n"},
-                           Game{"fred", "fred (1988)(vbg software).ptp", "MGLD 03\n"},
-                           Game{"manicmin", "manic miner (1987)(vbg software).ptp", "MGLD 00\n"}}) {
+  for (const Game& game : {Game{"galaxia", "galaxia (1988)(ceres soft).ptp", "MGLD 00\n", "pmd85-2a"},
+                           Game{"fred", "fred (1988)(vbg software).ptp", "MGLD 03\n", "pmd85-2a"},
+                           Game{"manicmin", "manic miner (1987)(vbg software).ptp", "MGLD 00\n", "pmd85-1"}}) {
     DYNAMIC_SECTION(game.folder) {
-      TestMachine machine("pmd85", "pmd85-2a", {{"basic_module", false}});
+      TestMachine machine("pmd85", game.model, {{"basic_module", false}});
       machine.run(kBootFrames);
       const int prompt = machine.lit_pixels();
       machine.type(game.command, 5, 5);
