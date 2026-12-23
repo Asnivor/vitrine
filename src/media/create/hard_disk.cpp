@@ -434,10 +434,11 @@ SparseImage pc_hard_disk(const NewHardDisk& disk) {
     FormatOptions options{p.name, disk.serial + static_cast<std::uint32_t>(i), first, kPerTrack, heads};
     const auto bits = fat_shape(count, p.system).bits;
     const std::size_t entry = 0x1BE + 16 * i;
-    start[entry] = i == 0 ? 0x80 : 0;
+    start[entry] = static_cast<std::uint8_t>(i == 0 ? 0x80 : 0);
     place(entry + 1, first);
     const bool far = first + count > 1024 * per_cylinder;
-    start[entry + 4] = bits == 12 ? 0x01 : bits == 32 ? (far ? 0x0C : 0x0B) : count < 65536 ? 0x04 : far ? 0x0E : 0x06;
+    const int kind = bits == 12 ? 0x01 : bits == 32 ? (far ? 0x0C : 0x0B) : count < 65536 ? 0x04 : far ? 0x0E : 0x06;
+    start[entry + 4] = static_cast<std::uint8_t>(kind);
     place(entry + 5, first + count - 1);
     put_le32(start, entry + 8, first);
     put_le32(start, entry + 12, count);
