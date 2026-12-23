@@ -595,8 +595,10 @@ public:
   template <int kBytes>
   std::uint32_t read_ide(int offset) {
     auto& ide = storage_.ide();
-    if (kBytes == 2 && offset < 4) {
-      return ide.read_data(now_);
+    if constexpr (kBytes == 2) {
+      if (offset < 4) {
+        return ide.read_data(now_);
+      }
     }
     std::uint32_t value = 0;
     for (int i = 0; i < kBytes; ++i) {
@@ -614,9 +616,11 @@ public:
   template <int kBytes>
   void write_ide(int offset, std::uint32_t value) {
     auto& ide = storage_.ide();
-    if (kBytes == 2 && offset < 4) {
-      ide.write_data(static_cast<std::uint16_t>(value), now_);
-      return;
+    if constexpr (kBytes == 2) {
+      if (offset < 4) {
+        ide.write_data(static_cast<std::uint16_t>(value), now_);
+        return;
+      }
     }
     for (int i = 0; i < kBytes; ++i) {
       const auto byte = static_cast<std::uint8_t>(value >> (kBytes - 1 - i) * 8);

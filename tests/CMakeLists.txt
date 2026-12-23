@@ -126,6 +126,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/atari030/tests/tt_video_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/falcon030/tests/crossbar_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/falcon030/tests/falcon030_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/falcon030/tests/storage_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/falcon030/tests/videl_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/atarist/tests/atarist_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pc98/tests/pc98_tests.cpp
