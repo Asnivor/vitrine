@@ -208,7 +208,14 @@ TEST_CASE("The PC-88VA starts a disk in either model (local)", "[pc88va]") {
   constexpr std::uint32_t kMark = 0x200;
   // 77 cylinders of 8 sectors of 1024 bytes a side. The first is loaded at 3000:0000 and run.
   std::vector<std::uint8_t> image(77 * 2 * 8 * 1024);
+  // It also looks for memory behind the text memory, as BASIC does, and keeps what it reads there at 0202.
   const std::vector<std::uint8_t> code{
+      0xFA,                                     // cli
+      0xBA, 0x52, 0x01, 0xB8, 0x01, 0x41, 0xEF, // mov dx,0152h; mov ax,4101h; out dx,ax: the text memory at A0000
+      0xB8, 0xFF, 0xBF, 0x8E, 0xC0,             // mov ax,0BFFFh; mov es,ax
+      0xB8, 0x5A, 0xA5, 0x26, 0xA3, 0x00, 0x00, // mov ax,0A55Ah; mov [es:0],ax
+      0x26, 0xA1, 0x00, 0x00,                   // mov ax,[es:0]
+      0x2E, 0xA3, 0x02, 0x02,                   // mov [cs:0202h],ax
       0x2E, 0xC7, 0x06, 0x00, 0x02, 0xA5, 0x5A, // mov word [cs:0200h],5AA5h
       0xEB, 0xFE,                               // jmp $
   };
@@ -220,6 +227,8 @@ TEST_CASE("The PC-88VA starts a disk in either model (local)", "[pc88va]") {
     run(*session, 900);
     CHECK(peek(*session, kLoadedAt + kMark) == 0xA5);
     CHECK(peek(*session, kLoadedAt + kMark + 1) == 0x5A);
+    CHECK(peek(*session, kLoadedAt + kMark + 2) == 0xFF);
+    CHECK(peek(*session, kLoadedAt + kMark + 3) == 0xFF);
   }
 }
 

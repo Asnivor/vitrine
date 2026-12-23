@@ -33,7 +33,7 @@ No code came from M88, fmgen or any other emulator of the PC-8801 family.
 | Address | Contents |
 |---|---|
 | 00000-7FFFF or 9FFFF | RAM |
-| A0000-DFFFF | A window, by bits 8 to 11 of port 152: 1 text memory, 4 graphics memory, 8 the kanji ROM, 9 the 8-dot characters, the 16 KB of user characters and the memory switches, 12 and 13 the dictionary |
+| A0000-DFFFF | A window, by bits 8 to 11 of port 152: 1 text memory (64 KB, with nothing behind it), 4 graphics memory, 8 the kanji ROM, 9 the 8-dot characters, the 16 KB of user characters and the memory switches, 12 and 13 the dictionary |
 | E0000-EFFFF | ROM 0, one of its banks (bits 0 to 3) |
 | F0000-FFFFF | ROM 1, one of its two banks (bit 4) |
 
@@ -125,4 +125,7 @@ Open:
 - `vasubsys.rom` (section 8), and what the disk unit answers to commands 25h and 26h.
 - The guesses in sections 3 and 7.
 - The table is of the VA2. On the PC-88VA the PC-Engine disk (which calls itself 1.05 there), UPO in play and Tetris
-  were seen. **Shanghai and Abunai Tengu Densetsu crash on it**, running off into empty memory; the cause isn't known.
+  were seen. Shanghai crashed there until the 192 KB behind the text memory stopped answering: BASIC 3.0 had
+  counted it as RAM. With that put right it was seen in play.
+- **Abunai Tengu Densetsu crashes on the PC-88VA** (it runs on the VA2). After BASIC 3.0 has started, a ROM routine
+  called through E000:002A returns to 34C0:0006, where there are only zeros by then. The cause isn't known.
