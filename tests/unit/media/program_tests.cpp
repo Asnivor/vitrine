@@ -80,6 +80,12 @@ TEST_CASE("Media: the small machines' programs show where they go", "[media][pro
     CHECK(fact(m, "starts at") == "&6000");
     CHECK(part(m, "memory-6000.bin") == Bytes{1, 2, 3, 4, 5});
   }
+  SECTION("a ROM that happens to add up as a TRS-80 program") {
+    add(image, {1, 3, 0x00, 0x60, 0xC9, 0xC3, 0xF0});
+    fill(image, 0xF0, 0x21);
+    add(image, {2, 2, 0x00, 0x60});
+    open(image, "monitor.rom", "rom");
+  }
   SECTION("Z 1013") {
     add(image, {0x00, 0x01, 0x3F, 0x01, 0x10, 0x01});
     fill(image, 6, 0);

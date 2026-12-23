@@ -18,6 +18,7 @@ std::optional<Trs80Cmd> read_trs80_cmd(std::span<const std::uint8_t> file) {
     const auto type = file[at];
     const std::size_t length = file[at + 1];
     at += 2;
+    program.odd_records |= type >= 0x20;
     if (type == kBlock || type == kTransfer) {
       const std::size_t whole = type == kBlock && length < 3 ? length + 256 : std::max<std::size_t>(length, 2);
       if (at + whole > file.size() || (type == kTransfer && length == 1)) {

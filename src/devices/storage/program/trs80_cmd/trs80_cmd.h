@@ -23,6 +23,7 @@ struct Trs80Cmd {
   std::span<const std::uint8_t> name;
   std::vector<Block> blocks;
   std::optional<std::uint16_t> start;
+  bool odd_records = false; // some have a code above 1F, which no real file does
 };
 // Nothing if the records don't add up, or load nothing.
 [[nodiscard]] std::optional<Trs80Cmd> read_trs80_cmd(std::span<const std::uint8_t> file);

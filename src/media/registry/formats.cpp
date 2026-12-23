@@ -168,7 +168,18 @@ bool super80(Data d) {
     return false;
   }
 }
-bool trs80_cmd(Data d) { return devices::read_trs80_cmd(d).has_value(); }
+// Its records are so loose that other machines' files pass for them: most of it must load, and nothing in it be unknown.
+int trs80_cmd(Data d, std::uint64_t size) {
+  const auto program = d.size() == size ? devices::read_trs80_cmd(d) : std::nullopt;
+  if (!program) {
+    return kNo;
+  }
+  std::size_t loaded = 0;
+  for (const auto& block : program->blocks) {
+    loaded += block.data.size();
+  }
+  return !program->odd_records && loaded * 2 >= size ? kContents : kSize;
+}
 // ".0200/A9": an address and a byte, as they are typed to the monitor
 bool osi_text(Data d) {
   const auto hex = [](std::uint8_t b) { return (b >= '0' && b <= '9') || (b >= 'A' && b <= 'F'); };
@@ -570,7 +581,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"headersave", "Headersave program (Z 1013)", Kind::Program, "z80 z13 tap", "z1013", whole<devices::is_headersave, kContents>,
            "it has Headersave's marks"},
     Format{"super80ql", "QL program (Super-80)", Kind::Program, "ql bin", "super80", whole<super80, kContents>, "its header fits its size"},
-    Format{"trs80cmd", "/CMD program (TRS-80)", Kind::Program, "cmd", "trs80", whole<trs80_cmd, kContents>, "its loader's records add up to its size"},
+    Format{"trs80cmd", "/CMD program (TRS-80)", Kind::Program, "cmd", "trs80", trs80_cmd, "its loader's records add up to its size"},
     Format{"atm", "ATM program (Atom)", Kind::Program, "atm tap", "atom", whole<atm, kContents>, "its header fits its size"},
     Format{"mtxrun", "RUN program (Memotech MTX)", Kind::Program, "run", "mtx", whole<mtx_run>, kBySize},
     Format{"ordos", "ORDOS program (Orion-128)", Kind::Program, "bru ord ori rko", "orion128", whole<ordos>, "its header fits its size"},
