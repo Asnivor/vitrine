@@ -53,7 +53,7 @@ std::string screen(TestMachine& machine) {
 }
 bool shows(TestMachine& machine, std::string_view text) { return screen(machine).find(text) != std::string::npos; }
 
-constexpr int kHold = 6; // frames: a Tandy 200 misses keys held for four or five
+constexpr int kHold = 6; // frames
 
 // Types a line of BASIC. The keys are named by their unshifted letters.
 void type_line(TestMachine& machine, std::string_view text) {
@@ -278,5 +278,6 @@ TEST_CASE("Model 100: Cross Chase, from tape", "[m100][local]") {
   machine.press({"Play Tape"});
   machine.run(9000);
   CHECK_FALSE(shows(machine, "Error"));
+  CHECK_FALSE(shows(machine, "Exe:")); // the game has cleared the ROM's words
   CHECK(machine.lit_pixels() > 100);
 }

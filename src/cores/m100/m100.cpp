@@ -93,6 +93,10 @@ constexpr std::uint8_t kPrinterStrobe200 = 0x01;
 constexpr std::uint8_t kMotor200 = 0x02;
 
 // How long the capacitors keep the machine going once its switch is off.
+// The pulses that interrupt the processor to look at the keys, in a second. The Tandy 200's are the processor's clock
+// divided: its ROM counts 150 to a second (&1CC1).
+constexpr int kTicks = 64;
+constexpr int kTicks200 = 150;
 constexpr int kHoldUpCycles = kClockHz / 20;
 // A tone this short can't be heard, nor made by the loudspeaker: the timer is then the serial port's.
 constexpr int kInaudiblePeriod = kClockHz / 20'000;
@@ -291,7 +295,7 @@ private:
     calendar_ = {};
     clock_chip_.start("1984-01-01 00:00:00");
     clock_ram_.fill(0);
-    pulse_half_ = pulse_half(64);
+    pulse_half_ = pulse_half(model_.tandy200 ? kTicks200 : kTicks);
     for (auto& driver : drivers_) {
       driver.reset();
     }
@@ -745,7 +749,7 @@ private:
   bool powered_ = true;
   bool switch_held_ = false;
   int hold_up_ = 0; // cycles left once the switch is off
-  int pulse_half_ = pulse_half(64);
+  int pulse_half_ = pulse_half(kTicks);
   std::int64_t serial_clock_ = 0;
   int serial_part_ = 0;
 
@@ -770,7 +774,9 @@ void Link::output(std::uint8_t port, std::uint8_t value) {
   machine_->write_port(port, value);
 }
 void Link::instruction_start(std::uint16_t pc, bool interrupt) { machine_->debug_.instruction(pc, interrupt); }
-bool Link::serial_in() { return machine_->cassette_.ear(); }
+// The tape's input inverts. The ROMs rely on it: they find which way up a tape is from how alike its cycles are, and the
+// right way round the leader looks the same to them for ever.
+bool Link::serial_in() { return !machine_->cassette_.ear(); }
 void Link::serial_out(bool level) {
   if (level != machine_->sod_) {
     machine_->sod_ = level;
