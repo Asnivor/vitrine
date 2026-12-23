@@ -267,6 +267,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "lviv") {
     return find_bezel("tv"); // its own RGB lead went to a colour television
   }
+  if (core == "phc25") {
+    return find_bezel("tv"); // Sanyo sold it for a television, by RF in Japan and by its RGB lead in France
+  }
   if (core == "orion128") {
     return find_bezel("tv"); // colour needs an RGB lead into a television, as its builders fitted
   }

@@ -230,6 +230,8 @@ add_library(vitrine_devices STATIC
   sound/scc/scc.h
   storage/tape/formats/msx_cas/msx_cas_format.cpp
   storage/tape/formats/svi_cas/svi_cas_format.cpp
+  storage/tape/formats/phc_tape/phc_tape.cpp
+  storage/tape/formats/phc_tape/phc_tape.h
   storage/tape/formats/sorcerer_tape/sorcerer_tape.cpp
   storage/tape/formats/sorcerer_tape/sorcerer_tape.h
   sound/pokey/pokey.cpp

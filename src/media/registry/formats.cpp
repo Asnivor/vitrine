@@ -53,6 +53,7 @@
 #include "devices/storage/snapshot/zx_spectrum/rzx.h"
 #include "devices/storage/snapshot/zx_spectrum/zx_snapshot.h"
 #include "devices/storage/tape/formats/oric_tap/oric_tap.h"
+#include "devices/storage/tape/formats/phc_tape/phc_tape.h"
 #include "devices/storage/tape/formats/sorcerer_tape/sorcerer_tape.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "devices/storage/tape/formats/wavpack/wavpack_format.h"
@@ -520,6 +521,8 @@ const auto kFormats = std::to_array<Format>({
              return starts(d, "PC-8801 Tape Image(T88)") ? kSignature : kNo; }, kHeader},
     Format{"lvt", "LVT (PK-01 Lviv)", Kind::Tape, "lvt lvr lv0 lv1 lv2 lv3 lv4 lv5", "lviv", [](Data d, std::uint64_t) {
              return starts(d, "LVOV/2.0/") && d.size() > 16 ? kSignature : kNo; }, kHeader},
+    Format{"phc", "PHC (Sanyo PHC-25)", Kind::Tape, "phc", "phc25", probe<devices::is_phc_tape>,
+           "it starts as the machine's ROM writes it"},
     Format{"t77", "T77", Kind::Tape, "t77", "fm7", [](Data d, std::uint64_t) {
              return starts(d, "XM7 TAPE IMAGE 0") ? kSignature : kNo; }, kHeader},
     Format{"kctap", "TAP (KC 85)", Kind::Tape, "tap tp2 853 854 855", "kc85", [](Data d, std::uint64_t size) {

@@ -526,6 +526,15 @@ void lviv(View d, TapeFiles& out) {
   out.add(std::move(entry), std::move(data));
 }
 
+void phc25(View d, TapeFiles& out) {
+  // ten bytes of the file's kind, six of its name
+  FileEntry entry;
+  entry.name = tape_text(d.subspan(10, 6));
+  entry.kind = d[0] == 0xA5 ? "BASIC" : d[0] == 0xEA ? "screen or array" : "data";
+  const auto contents = d.subspan(16);
+  out.add(std::move(entry), take(contents, 0, contents.size() - (contents.back() == 0xFF ? 1 : 0)));
+}
+
 void memotech(View d, TapeFiles& out) {
   FileEntry entry;
   entry.name = tape_text(d.subspan(1, 15));
@@ -718,6 +727,8 @@ std::unique_ptr<TapeFiles> open_machine_tape(std::string_view format, View d) {
     zx80(d, make("ZX80 program"));
   } else if (format == "lvt") {
     lviv(d, make("PK-01 Lviv tape"));
+  } else if (format == "phc") {
+    phc25(d, make("PHC-25 tape"));
   } else if (format == "mtx") {
     memotech(d, make("MTX tape"));
   } else if (format == "zx81p") {
