@@ -339,8 +339,8 @@ void EgaVga::end_line() {
 void EgaVga::border(int from, int to) {
   std::uint32_t* row = drawing_.data() + static_cast<std::ptrdiff_t>(y_) * kMostWidth;
   const std::uint8_t color = attribute_[kOverscan];
-  std::fill(row + std::min(from, drawn_width_), row + std::clamp(to, from, drawn_width_),
-            colors_[vga() ? color & dac_mask_ : color & 0x3F]);
+  const int first = std::min(from, drawn_width_);
+  std::fill(row + first, row + std::clamp(to, first, drawn_width_), colors_[vga() ? color & dac_mask_ : color & 0x3F]);
 }
 
 void EgaVga::plot(int x, int dots, std::uint8_t color) {
@@ -449,6 +449,15 @@ void EgaVga::fetch_text(std::uint32_t address, int x) {
   const std::uint8_t mask = attribute_[kPlaneEnable] & 15;
   const std::uint8_t on = palette_[ink & mask];
   const std::uint8_t off = palette_[paper & mask];
+  if (pan == 0 && repeat == 1 && column_ < columns_ && x + dots <= drawn_width_) {
+    const std::array<std::uint32_t, 2> shades{colors_[off & dac_mask_], colors_[on & dac_mask_]};
+    std::uint32_t* out = drawing_.data() + static_cast<std::ptrdiff_t>(y_) * kMostWidth + x;
+    for (int dot = 0; dot < dots; ++dot) {
+      out[dot] = shades[static_cast<std::size_t>(bits >> (8 - dot) & 1)];
+    }
+    last_color_ = (bits >> (9 - dots) & 1) != 0 ? on : off;
+    return;
+  }
   for (int dot = 0; dot < dots; ++dot) {
     last_color_ = (bits >> (8 - dot) & 1) != 0 ? on : off;
     plot(x + (dot - pan) * repeat, repeat, last_color_);
