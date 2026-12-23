@@ -92,6 +92,11 @@ TEST_CASE("The typist presses the machine's own keys", "[typing]") {
   // what the keyboard hasn't got is left out, and with no tape deck there is nothing to play or wait for
   CHECK(typed(keys, "", "%{F1}") == "");
   CHECK(typed(keys, "", "{Play}{Tape}a") == "4:Key A 4:");
+  // a PC's colon is a shifted semicolon, whatever other machines' twos and eights give
+  Keyboard pc{"Key Left Shift", "Key ;", "Key 8", "Key \\"};
+  CHECK(typed(pc, "ibmpc", ":") == "2:Key Left Shift 4:Key Left Shift,Key ; 1:Key Left Shift 4:");
+  CHECK(typed(pc, "ibmpc", "*") == "2:Key Left Shift 4:Key Left Shift,Key 8 1:Key Left Shift 4:");
+  CHECK(typed(pc, "ibmpc", "|") == "2:Key Left Shift 4:Key Left Shift,Key \\ 1:Key Left Shift 4:");
 }
 
 TEST_CASE("A BBC disk's program is found in its catalogue", "[typing]") {
