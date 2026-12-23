@@ -83,8 +83,8 @@ TEST_CASE("Disk map: a recorded disk's sectors, with what is wrong with each", "
   for (std::size_t i = 1; i < u.sectors.size(); ++i) {
     CHECK(u.sectors[i].start > u.sectors[i - 1].start + u.sectors[i - 1].length);
   }
-  CHECK(u.sectors[0].gap >= 54);
-  CHECK(u.sectors[0].gap <= 54 + 16);
+  CHECK(u.sectors[0].gap >= 78); // the EDSK's own gap 3, and the sync after it
+  CHECK(u.sectors[0].gap <= 78 + 16);
   REQUIRE(u.sectors[3].at);
   CHECK(medium.sectors->bytes(*u.sectors[3].at, 512) == Bytes(512, 3));
 }

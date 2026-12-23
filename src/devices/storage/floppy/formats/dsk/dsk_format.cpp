@@ -106,6 +106,7 @@ ParsedDsk parse_cpc_dsk(std::span<const std::uint8_t> d) {
       // no data mark (MA), and none stored: an ID alone, as edsk_from_flux writes it
       ts.no_data = disk.extended && actual == 0 && (st1 & 0x01) != 0;
       if (ts.no_data) {
+        ts.id_crc_error = (st1 & 0x20) != 0; // DE can only be the ID's
         pt.sectors.push_back(std::move(ts));
         continue;
       }
