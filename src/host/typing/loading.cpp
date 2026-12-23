@@ -277,6 +277,25 @@ std::string pet_disk(Bytes data, std::string_view name) {
   return "~200LOAD\"*\",8\n~300RUN\n";
 }
 
+// The Commodore 65 runs a disk's AUTOBOOT.C65 by itself. From any other disk, its first program: BASIC 10's RUN takes
+// a name.
+std::string c65_disk(Bytes data, std::string_view name) {
+  try {
+    const auto medium = media::open_medium({data.begin(), data.end()}, std::string(name));
+    if (medium.volumes.empty() || !medium.volumes.front().files) {
+      return {};
+    }
+    const auto files = medium.volumes.front().files->list();
+    if (std::ranges::any_of(files, [](const auto& file) { return lower(file.name).starts_with("autoboot.c6"); })) {
+      return {};
+    }
+    const auto first = std::ranges::find(files, "PRG", &media::FileEntry::kind);
+    return first == files.end() ? std::string{} : "~400RUN\"" + first->name + "\"\n";
+  } catch (const std::exception&) {
+    return {};
+  }
+}
+
 // ---- the plain cases ----
 
 struct Loading {
@@ -342,6 +361,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "pet" && one_of(ext, "d64 d80 d82")) {
     return pet_disk(data, name);
+  }
+  if (core == "c65" && ext == "d81") {
+    return c65_disk(data, name);
   }
   if ((core == "bbcmicro" || core == "electron") && one_of(ext, "ssd dsd img")) {
     return acorn_disk(data, name);

@@ -74,6 +74,7 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   CHECK(first("IBM PC/x.img", bytes("")) == "ibmpc");
   // the nearest folder that names a machine; not a word inside another
   CHECK(first("Amstrad CPC/Commodore C64/x.d64", bytes("")) == "c64");
+  CHECK(first("Commodore C65/Demos/x.d81", bytes("")) == "c65");
   CHECK(first("ABCPC/x.dsk", bytes("")) == "amstradcpc?");
   // a folder doesn't overrule what is in the file
   CHECK(first("Commodore Amiga/x.sna", bytes("MV - SNA", 0x10100)) == "amstradcpc");

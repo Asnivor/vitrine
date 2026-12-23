@@ -227,6 +227,17 @@ add_library(vitrine_c128 STATIC
 target_link_libraries(vitrine_c128 PUBLIC vitrine::emu PRIVATE vitrine::devices vitrine_c64)
 vitrine_target_defaults(vitrine_c128)
 
+add_library(vitrine_c65 STATIC
+  c65/c65.cpp
+  c65/c65.h
+  c65/machine.cpp
+  c65/machine.h
+  c65/osk.cpp
+  c65/osk.h)
+target_link_libraries(vitrine_c65 PUBLIC vitrine::emu PRIVATE vitrine::devices vitrine_c64)
+vitrine_target_defaults(vitrine_c65)
+target_link_libraries(vitrine_cores PRIVATE vitrine_c65)
+
 add_library(vitrine_einstein STATIC
   einstein/disk.cpp
   einstein/disk.h

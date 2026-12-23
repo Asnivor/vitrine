@@ -250,6 +250,10 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     // the 1084S, sold for the C128's 80 columns as well as its 40 (as the 1902, of which no free photograph was found)
     return find_bezel("c1084s");
   }
+  if (core == "c65") {
+    // its RGBA socket's cable went to Commodore's own monitors: the 1084S
+    return find_bezel("c1084s");
+  }
   if (core == "pcw") {
     // the monitor unit with the drives beside the tube: one drive (the 8256), two (the 8512), or the paper-white
     // 9000 series' (one drive)

@@ -18,7 +18,7 @@ using Bytes = std::vector<std::uint8_t>;
 constexpr auto kBlanks = std::to_array<Blank>({
     {"c64", "d64", "Commodore 1541 disk", "C64, C128, VIC-20, Plus/4; 170K", true},
     {"c128", "d71", "Commodore 1571 disk", "C128, both sides; 340K", true},
-    {"1581", "d81", "Commodore 1581 disk", "C64, C128; 800K", true},
+    {"1581", "d81", "Commodore 1581 disk", "C64, C128, C65; 800K", true},
     {"amiga", "adf", "Amiga disk", "the fast filing system, Kickstart 2 on; 880K", true},
     {"amiga-ofs", "adf", "Amiga disk, old filing system", "every Kickstart; 880K", true},
     {"st", "st", "Atari ST disk", "two sides; 720K", true},

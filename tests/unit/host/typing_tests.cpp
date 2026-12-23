@@ -6,6 +6,7 @@
 #include "host/session.h"
 #include "host/typing/loading.h"
 #include "host/typing/typist.h"
+#include "media/create/blank.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -120,6 +121,25 @@ TEST_CASE("A BBC disk's program is found in its catalogue", "[typing]") {
   CHECK(loading("bbcmicro", "a.ssd", disk("STOCK", 0x8023, 0, code)) == "~100CHAIN\"STOCK\"\n");
   CHECK(loading("bbcmicro", "a.ssd", disk("STOCK", 0x1900, 0, basic)) == "~100CHAIN\"STOCK\"\n");
   CHECK(loading("bbcmicro", "a.ssd", disk("ALIEN-I", 0x1900, 0, code)) == "~100*RUN ALIEN-I\n");
+}
+
+TEST_CASE("A C65 disk runs its first program, unless it starts by itself", "[typing][c65]") {
+  const auto disk = [](std::string_view file) {
+    auto d = media::make_blank(*media::find_blank("1581"), {"Demo", 65});
+    constexpr std::size_t kDirectory = (39 * 40 + 3) * 256;  // track 40, sector 3
+    constexpr std::uint8_t kPrg = 0x82, kPadding = 0xA0;
+    d[kDirectory + 2] = kPrg;
+    d[kDirectory + 3] = 1;
+    std::fill_n(d.begin() + kDirectory + 5, 16, kPadding);
+    std::ranges::copy(file, d.begin() + kDirectory + 5);
+    d[kDirectory + 30] = 1;
+    return d;
+  };
+  CHECK(loading("c65", "a.d81", disk("SLIDESHOW")) == "~400RUN\"SLIDESHOW\"\n");
+  CHECK(loading("c65", "a.d81", disk("AUTOBOOT.C65")).empty());
+  CHECK(loading("c65", "a.d81", disk("AUTOBOOT.C64DX")).empty());
+  CHECK(loading("c65", "a.d81", {}).empty());
+  CHECK(loading("c65", "a.prg", {}).empty());  // the core puts it in memory and runs it
 }
 
 TEST_CASE("A TR-DOS disk starts from the Pentagon's menu", "[typing]") {
