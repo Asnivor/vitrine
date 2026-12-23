@@ -14,6 +14,7 @@
 
 #include "cores/newbrain/newbrain.h"
 
+#include "cores/newbrain/disk_controller.h"
 #include "cores/newbrain/expansion.h"
 #include "cores/newbrain/keyboard.h"
 #include "cores/newbrain/line_display.h"
@@ -48,6 +49,7 @@ namespace vitrine::cores {
 namespace {
 
 using namespace vitrine::emu;
+using newbrain::DiskController;
 using newbrain::Expansion;
 using newbrain::LineDisplay;
 using newbrain::Picture;
@@ -147,6 +149,11 @@ constexpr std::array<RomPart, 3> kExpansionRoms = {{
     {"newbrain.e417", "NewBrain expansion ROM E417, issue 2", kBlockSize, "f90db4f8318777313a862b3d5bab83c2fd260010"},
 }};
 
+constexpr RomPart kDiskBios{"newbrain.d413", "NewBrain CP/M ROM D413, issue 2", DiskController::kRomSize,
+                            "9b994db05e79b70e283bb379972778ce39b3c2e1"};
+constexpr RomPart kDiskProgram{"newbrain.d417", "NewBrain disk controller ROM D417, issue 2", DiskController::kRomSize,
+                               "c85a76a5ff7054f4ef4a472ce99ebaed1abd269c"};
+
 struct RomSet {
   const char* id;
   const char* label;
@@ -236,6 +243,21 @@ struct ProcessorLink {
   void IRQACKCallback() {}
 };
 
+// The disk controller's own Z80.
+struct DiskProcessorLink {
+  NewBrain* machine_;
+  std::uint8_t FetchMemory(std::uint16_t address) { return ReadMemory(address); }
+  std::uint8_t ReadMemory(std::uint16_t address);
+  void WriteMemory(std::uint16_t address, std::uint8_t value);
+  std::uint8_t ReadHardware(std::uint16_t port);
+  void WriteHardware(std::uint16_t port, std::uint8_t value);
+  std::uint8_t FetchDB() { return 0xFF; }
+  void OnExecFetch(std::uint16_t /*address*/) {}
+  void IRQCallback() {}
+  void NMICallback() {}
+  void IRQACKCallback() {}
+};
+
 struct ControllerLink {
   NewBrain* machine_;
   std::uint8_t read_g();
@@ -250,7 +272,9 @@ struct ControllerLink {
 
 class NewBrain final : public MachineBase, private OnScreenKeyboard, private Printer {
   using Cpu = devices::Z80<ProcessorLink>;
+  using DiskCpu = devices::Z80<DiskProcessorLink>;
   friend ProcessorLink;
+  friend DiskProcessorLink;
   friend ControllerLink;
 
 public:
@@ -273,12 +297,18 @@ public:
       const auto data = read_rom(params, part);
       rom_.insert(rom_.end(), data.begin(), data.end());
     }
-    if (sync.get_bool("expansion")) {
+    const int disk_tracks = std::stoi(sync.get_string("disks"));
+    if (sync.get_bool("expansion") || disk_tracks > 0) { // CP/M needs its memory
       expansion_ = std::make_unique<Expansion>();
       for (const RomPart& part : kExpansionRoms) {
         const auto data = read_rom(params, part);
         expansion_rom_.insert(expansion_rom_.end(), data.begin(), data.end());
       }
+    }
+    if (disk_tracks > 0) {
+      disk_bios_ = read_rom(params, kDiskBios);
+      disk_program_ = read_rom(params, kDiskProgram);
+      disks_ = std::make_unique<DiskController>(disk_tracks, kClockHz);
     }
     accelerate_ = sync.get_bool("accelerate");
     printer_fitted_ = sync.get_bool("printer");
@@ -289,6 +319,10 @@ public:
     add_power_buttons();
     for (Cassette& cassette : cassettes_) {
       cassette.set_slot_number(bay_.attach(cassette));
+    }
+    if (disks_) {
+      disks_->attach(bay_);
+      light_.watch(disks_->station());
     }
 
     ram_domain_.rebind(std::span<std::uint8_t>(ram_));
@@ -302,6 +336,14 @@ public:
       expansion_rom_domain_.rebind(std::span<std::uint8_t>(expansion_rom_));
       add_domain(expansion_ram_domain_);
       add_domain(expansion_rom_domain_);
+    }
+    if (disks_) {
+      disk_bios_domain_.rebind(std::span<std::uint8_t>(disk_bios_));
+      disk_program_domain_.rebind(std::span<std::uint8_t>(disk_program_));
+      add_domain(disk_bios_domain_);
+      add_domain(disk_program_domain_);
+      offer<DriveActivity>(disks_->station());
+      offer<DiskInfo>(disks_->station());
     }
     offer<MediaBay>(bay_);
     offer<OnScreenKeyboard>(*this);
@@ -329,6 +371,9 @@ public:
       run_whole_frame();
     }
     printer_.catch_up(clock_);
+    if (disks_) {
+      disks_->station().catch_up(clock_);
+    }
     if (display_shown_) {
       draw_display();
     }
@@ -373,6 +418,13 @@ public:
       if (expansion_) {
         expansion_->sync_state(archive);
       }
+      if (disks_) {
+        archive.section("disk_processor", 1, [&] {
+          archive.sync("wait", disk_wait_);
+          disk_cpu_.sync_state(archive);
+        });
+        disks_->sync_state(archive);
+      }
       for (Cassette& cassette : cassettes_) {
         cassette.sync_state(archive);
       }
@@ -386,13 +438,22 @@ private:
   class Light final : public DriveLight {
   public:
     explicit Light(const std::array<Cassette, 2>& cassettes) : cassettes_(cassettes) {}
-    [[nodiscard]] bool light_on() const override { return cassettes_[0].light_on() || cassettes_[1].light_on(); }
+    void watch(const Upd765Station& disks) { disks_ = &disks; }
+    [[nodiscard]] bool light_on() const override {
+      return disk_busy() || cassettes_[0].light_on() || cassettes_[1].light_on();
+    }
     [[nodiscard]] std::string light_label() const override {
+      if (disk_busy()) {
+        return "Disk";
+      }
       return cassettes_[0].light_on() || !cassettes_[1].light_on() ? "Tape" : "Tape 2";
     }
 
   private:
+    [[nodiscard]] bool disk_busy() const { return disks_ != nullptr && disks_->busy(); }
+
     const std::array<Cassette, 2>& cassettes_;
+    const Upd765Station* disks_ = nullptr;
   };
 
   // ---- power and reset ----
@@ -419,6 +480,10 @@ private:
     cop_.reset();
   }
   void restart() {
+    if (disks_) {
+      disks_->reset(clock_);
+      disk_wait_ = 0;
+    }
     write_enable(0);
     mode_ = 0;
     clock_interrupt_ = false;
@@ -457,6 +522,13 @@ private:
       --bus_taken_;
     } else {
       cpu_.ExecuteOne();
+    }
+    if (disks_ && disks_->running()) {
+      if (disk_wait_ > 0) {
+        --disk_wait_;
+      } else {
+        disk_cpu_.ExecuteOne();
+      }
     }
     advance_clock(1);
     --controller_wait_;
@@ -510,8 +582,8 @@ private:
     }
     return address < kRamSize && power_left_ == 0 ? ram_[address] : std::uint8_t{0xFF};
   }
-  [[nodiscard]] std::uint8_t peek_paged(std::uint16_t address) const {
-    const Expansion::Place place = expansion_->find(address);
+  [[nodiscard]] std::uint8_t peek_paged(std::uint16_t address) const { return peek_place(expansion_->find(address)); }
+  [[nodiscard]] std::uint8_t peek_place(const Expansion::Place& place) const {
     switch (place.memory) {
     case Expansion::Memory::MachineRam:
       return ram_[place.at];
@@ -521,19 +593,23 @@ private:
       return expansion_->ram()[place.at];
     case Expansion::Memory::Rom:
       return expansion_rom_[place.at];
+    case Expansion::Memory::Card:
+      return disks_ ? disk_bios_[place.at] : std::uint8_t{0xFF};
     case Expansion::Memory::Nothing:
       break;
     }
     return 0xFF;
   }
+  void poke_place(const Expansion::Place& place, std::uint8_t value) {
+    if (place.memory == Expansion::Memory::MachineRam) {
+      ram_[place.at] = value;
+    } else if (place.memory == Expansion::Memory::Ram) {
+      expansion_->ram()[place.at] = value;
+    }
+  }
   void poke(std::uint16_t address, std::uint8_t value) {
     if (expansion_) {
-      const Expansion::Place place = expansion_->find(address);
-      if (place.memory == Expansion::Memory::MachineRam) {
-        ram_[place.at] = value;
-      } else if (place.memory == Expansion::Memory::Ram) {
-        expansion_->ram()[place.at] = value;
-      }
+      poke_place(expansion_->find(address), value);
       return;
     }
     if (address < kRamSize) {
@@ -543,6 +619,26 @@ private:
   void write_memory(std::uint16_t address, std::uint8_t value) {
     if (power_left_ == 0) {
       poke(address, value);
+    }
+  }
+
+  // ---- the disk controller's Z80 ----
+  // It is held until the computer gives its bus up, at the end of a memory cycle or of the picture's line, and the
+  // computer until it has it back.
+  Expansion::Place disk_window(std::uint16_t address) {
+    constexpr int kDiskWaits = 4;
+    constexpr int kComputerWaits = 6;
+    disk_wait_ = bus_taken_ + kDiskWaits;
+    bus_taken_ += kComputerWaits;
+    const DiskController::Window window = disks_->window(address);
+    return window.paged ? expansion_->find_in_set(window.address, window.set) : expansion_->find(window.address);
+  }
+  std::uint8_t read_from_disk_processor(std::uint16_t address) {
+    return address < DiskController::kRomSize ? disk_program_[address] : peek_place(disk_window(address));
+  }
+  void write_from_disk_processor(std::uint16_t address, std::uint8_t value) {
+    if (address >= DiskController::kRomSize) {
+      poke_place(disk_window(address), value);
     }
   }
 
@@ -616,7 +712,11 @@ private:
   }
   bool write_expansion_port(std::uint16_t port, std::uint8_t value) {
     constexpr std::uint16_t kControlSelect = 0x0100; // A8
+    constexpr std::uint16_t kDiskSelect = 0x0200;    // A9
     const int number = port & 0xFF;
+    if (number == 0xFF && (port & kDiskSelect) != 0 && disks_ && disks_->write_call(value, clock_)) {
+      disk_cpu_.Reset();
+    }
     if (number == 0xFF && (port & kControlSelect) != 0) {
       expansion_->write_control(value);
     } else if (number == 0x02) {
@@ -759,6 +859,11 @@ private:
   std::vector<std::uint8_t> rom_;
   std::unique_ptr<Expansion> expansion_; // if it is there
   std::vector<std::uint8_t> expansion_rom_;
+  std::unique_ptr<DiskController> disks_; // if it is there; then the expansion is too
+  std::vector<std::uint8_t> disk_bios_;
+  std::vector<std::uint8_t> disk_program_;
+  DiskCpu disk_cpu_{DiskProcessorLink{this}};
+  int disk_wait_ = 0; // clocks its processor is held for
   std::vector<std::uint8_t> ram_ = std::vector<std::uint8_t>(kRamSize);
   Cpu cpu_;
   ControllerLink controller_link_;
@@ -803,6 +908,8 @@ private:
   ByteSpanDomain cop_domain_{"COP420 RAM", cop_.ram()};
   ByteSpanDomain expansion_ram_domain_{"Expansion RAM", std::span<std::uint8_t>{}};
   ByteSpanDomain expansion_rom_domain_{"Expansion ROM", std::span<std::uint8_t>{}, false};
+  ByteSpanDomain disk_bios_domain_{"CP/M ROM", std::span<std::uint8_t>{}, false};
+  ByteSpanDomain disk_program_domain_{"Disk controller ROM", std::span<std::uint8_t>{}, false};
 };
 
 std::uint8_t ProcessorLink::FetchMemory(std::uint16_t address) { return machine_->peek(address); }
@@ -816,6 +923,17 @@ void ProcessorLink::WriteMemory(std::uint16_t address, std::uint8_t value) {
 }
 std::uint8_t ProcessorLink::ReadHardware(std::uint16_t port) { return machine_->read_port(port); }
 void ProcessorLink::WriteHardware(std::uint16_t port, std::uint8_t value) { machine_->write_port(port, value); }
+
+std::uint8_t DiskProcessorLink::ReadMemory(std::uint16_t address) { return machine_->read_from_disk_processor(address); }
+void DiskProcessorLink::WriteMemory(std::uint16_t address, std::uint8_t value) {
+  machine_->write_from_disk_processor(address, value);
+}
+std::uint8_t DiskProcessorLink::ReadHardware(std::uint16_t port) {
+  return machine_->disks_->read_port(port, machine_->clock_);
+}
+void DiskProcessorLink::WriteHardware(std::uint16_t port, std::uint8_t value) {
+  machine_->disks_->write_port(port, value, machine_->clock_);
+}
 
 std::uint8_t ControllerLink::read_g() { return machine_->read_g(); }
 std::uint8_t ControllerLink::read_in() { return machine_->read_in(); }
@@ -849,7 +967,7 @@ public:
   [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
     static constexpr emu::ModelParts kParts[] = {
         {"", "Zilog Z80A, 4 MHz, and National Semiconductor COP420", "TTL, 80x25 text and 640x250 bitmap", "", "32K",
-         "two cassettes"},
+         "two cassettes, floppy disks"},
         {"ad", "", "TTL, 80x25 text and 640x250 bitmap; 16-character vacuum fluorescent display", "", "", ""},
     };
     return kParts;
@@ -869,6 +987,11 @@ public:
                       "64K more memory and the paged system in ROM. The machine starts with a menu: New Line there "
                       "starts BASIC.",
                       false);
+      schema.add_enum("disks", "Disk controller",
+                      "Two disk drives and CP/M 2.2, with the expansion interface that they need. Drives of 80 tracks "
+                      "are for disks of 800K, those of 40 for disks of 400K and 200K.",
+                      "0",
+                      {{"0", "None"}, {"40", "Two drives, 40 tracks"}, {"80", "Two drives, 80 tracks"}});
       schema.add_bool("printer", "Printer",
                       "A printer on the serial socket. Without one, programs wait for it for ever.", true);
       schema.add_bool("accelerate", "Accelerate cassette loading",
@@ -913,6 +1036,8 @@ public:
       for (const RomPart& part : kExpansionRoms) {
         add(part, false);
       }
+      add(kDiskBios, false);
+      add(kDiskProgram, false);
       return list;
     }();
     return kFirmware;

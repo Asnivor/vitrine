@@ -10,6 +10,7 @@ their own copies of the same code.
 | `cassette.h` | A cassette recorder: slot, deck, transport buttons, optional motor relay, status, recordings kept as CSW |
 | `cbm_drive.h` | A Commodore 1541 as device 8 on a serial bus, with its slot, status and firmware list |
 | `disk_station.h` | A WD1793 with two drives, their slots and status; disks written back in the machine's raw format |
+| `upd765_station.h/.cpp` | A uPD765 with two drives, their slots, status and activity |
 | `vp128_station.h` | An 1801VP1-128 with two or four drives, their slots and status |
 | `z80_tape_skip.h` | Loader acceleration: whole passes of a loader's waiting loop taken out of the tape |
 | `matrix_keyboard.h` | A keyboard from one table: buttons, matrix, on-screen keyboard and default bindings |

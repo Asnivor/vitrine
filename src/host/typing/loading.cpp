@@ -440,8 +440,11 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "newbrain" && (tape || one_of(ext, "bas dat nbb"))) {
     // the power settles for 9 seconds; the tape stands still while each block is compiled
-    const std::string menu = sync.get_bool("expansion") ? "~450\n~150" : "~450";
+    const std::string menu = sync.get_bool("expansion") || sync.get_string("disks") != "0" ? "~450\n~150" : "~450";
     return menu + "LOAD\n{Play}{Tape*400}RUN\n";
+  }
+  if (core == "newbrain" && sync.get_string("disks") != "0") { // CP/M is the menu's second choice
+    return "~450{Key Down}~10{Key Down}~10\n";
   }
   if (core == "pmd85" && one_of(ext, "ptp pmd 02b")) {
     if (model == "mato") {
