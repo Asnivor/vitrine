@@ -203,6 +203,7 @@ public:
     std::string undo, redo;           // what each would take back or do again; empty: nothing
     std::string naming;               // "folder", "file" or "block": a name is being asked for
     std::optional<std::string> typed; // what the text field is to say now
+    std::optional<std::string> parts; // and the field with a new hard disk's partitions
     std::string copy_title;           // the copy that waits for a yes; empty: none does
     std::vector<CopyLine> copy;
     bool can_copy = false; // some of it can go

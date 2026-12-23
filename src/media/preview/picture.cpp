@@ -563,6 +563,16 @@ std::vector<PictureKind> pictures(Data file, const FileAbout& a) {
     find.add("Spectrum screen", true, [d] { return spectrum(d); });
     return out;
   }
+  // a +D's snapshot of a 48K has the screen first; one of a 128K has the paging, then the banks: 5 or 7 is shown
+  if (a.kind == "48K snapshot" && d.size() == 49152) {
+    find.add("Spectrum screen", true, [d] { return spectrum(d.first(6912)); });
+    return out;
+  }
+  if (a.kind == "128K snapshot" && d.size() == 131073) {
+    const std::size_t bank = (d[0] & 8) != 0 ? 7 : 5;
+    find.add("Spectrum screen", true, [d, bank] { return spectrum(d.subspan(1 + bank * 16384, 6912)); });
+    return out;
+  }
   if (d.size() == 12288 && (screen || find.named(" SCR "))) {
     find.add("Timex screen, colours for each line", true, [d] { return timex(d, false); });
     find.add("Timex screen, 512 across", false, [d] { return timex(d, true); });

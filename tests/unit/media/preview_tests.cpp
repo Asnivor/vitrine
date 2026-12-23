@@ -251,6 +251,12 @@ TEST_CASE("Preview: the machines' screens", "[media][preview]") {
   REQUIRE(!found.empty());
   CHECK(found[0].sure);
   CHECK(found[0].draw().rgba[0] == 0xFF0000FF);
+  Bytes snapshot(131073, 0); // a +D's of a 128K: the paging, then the banks
+  snapshot[0] = 8;           // the second screen, in bank 7
+  std::ranges::copy(screen, snapshot.begin() + 1 + 7 * 16384);
+  found = pictures(snapshot, {"game", "128K snapshot", "+D or DISCiPLE", ""});
+  REQUIRE(found.size() == 1);
+  CHECK(found[0].draw().rgba[0] == 0xFF0000FF);
   Bytes koala(10003, 0);
   koala[1] = 0x60;
   koala[2] = 0x1B;     // the four colours in turn

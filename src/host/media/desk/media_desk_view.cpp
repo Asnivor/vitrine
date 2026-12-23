@@ -58,6 +58,7 @@ const MediaDesk::View& MediaDesk::view() {
   // the text field is told what to say once, so that it isn't put back while it is typed in
   if (!std::exchange(stale_, false)) {
     v.typed.reset();
+    v.parts.reset();
     return v;
   }
   v.busy = job_.valid();

@@ -87,17 +87,33 @@ Rml::String sectors_rml(const media::MapTrack& track, int selected) {
   return out;
 }
 
-// A row's bytes, those that stand out in a span of their own.
+// Text to put in RML as it is. Two braces would start an expression, and one that makes no sense loses all the text.
+Rml::String plain_rml(const Rml::String& text) {
+  Rml::String out;
+  for (const char c : Rml::StringUtilities::EncodeRml(text)) {
+    if (c == '{' || c == '}') {
+      out += c == '{' ? "&#123;" : "&#125;";
+    } else {
+      out += c;
+    }
+  }
+  return out;
+}
+
+// A row's bytes, those that stand out in a span of their own. The spaces are ones that don't break: RmlUi leaves out a
+// piece of text with nothing but ordinary ones, and the row would move.
 void byte_row(ByteRowView& to, const host::BytePage::Row& row) {
   using Mark = host::BytePage::Mark;
+  static constexpr const char* kSpace = "\xC2\xA0";
   static constexpr std::array<const char*, 5> kClass = {"", "picked", "cursor", "changed", "changed cursor"};
   for (std::size_t i = 0; i < static_cast<std::size_t>(row.count); ++i) {
     const auto mark = row.marks[i];
     const auto c = static_cast<char>(row.bytes[i]);
     const auto text = row.bytes[i] < 0x20 || row.bytes[i] >= 0x7F ? Rml::String("·")
-                                                                  : Rml::StringUtilities::EncodeRml(Rml::String(1, c));
+                      : c == ' '                                  ? Rml::String(kSpace)
+                                                                  : plain_rml(Rml::String(1, c));
     const auto hex = Rml::CreateString("%02X", static_cast<unsigned>(row.bytes[i]));
-    const auto* const gap = i == 7 ? "  " : " ";
+    const auto gap = i == 7 ? Rml::String(kSpace) + kSpace : Rml::String(kSpace);
     if (mark == Mark::None) {
       to.hex += hex + gap;
       to.text += text;
@@ -466,7 +482,7 @@ void MediaTool::Impl::show_file(const View& v) {
   choices(show_ways, s.ways);
   show_text.clear();
   for (const auto& line : s.lines) {
-    show_text += "<div class=\"mt-line\">" + Rml::StringUtilities::EncodeRml(line) + "</div>";
+    show_text += "<div class=\"mt-line\">" + plain_rml(line) + "</div>";
   }
   show_key = picture_key(show_key, show_picture, s.picture);
   thumb_key = picture_key(thumb_key, thumbnail, v.thumbnail);
@@ -498,7 +514,7 @@ void MediaTool::Impl::show_wave(const View& v) {
     wave_parts_rml +=
         Rml::CreateString("<div class=\"%s%s%s\" style=\"left: %.3f%%; width: %.3f%%;\">", p.data ? "data" : "pulses",
                           p.wrong ? " wrong" : "", p.selected ? " picked" : "", p.left * 100, p.width * 100) +
-        Rml::StringUtilities::EncodeRml(p.label) + "</div>";
+        plain_rml(p.label) + "</div>";
   }
 }
 
@@ -749,6 +765,9 @@ void MediaTool::Impl::show(const View& v) {
   if (v.typed) {
     label = *v.typed;
   }
+  if (v.parts) {
+    partitions = *v.parts;
+  }
   tabs.clear();
   for (const auto& t : v.tabs) {
     tabs.push_back({static_cast<int>(tabs.size()), t.label, t.path, t.selected, t.other, t.changed});
@@ -841,8 +860,9 @@ void MediaTool::update() {
       if (auto* field = s.document->GetElementById("name-field")) {
         field->Focus();
       }
-    } else if (auto* row = s.document->QuerySelector(s.page == "map" ? ".mt-track.selected"
-                                                                     : ".mt-pane.active .mt-row.cursor")) {
+    } else if (auto* row = s.document->QuerySelector(s.page == "map"      ? ".mt-track.selected"
+                                                     : s.page == "create" ? ".mt-blanks .mt-row.selected"
+                                                                          : ".mt-pane.active .mt-row.cursor")) {
       row->ScrollIntoView(Rml::ScrollIntoViewOptions(Rml::ScrollAlignment::Nearest));
     }
   }

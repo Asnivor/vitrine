@@ -1006,6 +1006,7 @@ void MediaDesk::act_all(std::string_view steps) {
     }
     if (name == "parts") {
       set_partitions(value);
+      view_.parts = value;
       stale_ = true;
       continue;
     }

@@ -477,9 +477,10 @@ void MediaDesk::show_closer(View& v) {
     if (map_track_ >= 0) {
       const auto& t = map_->tracks[static_cast<std::size_t>(map_track_)];
       m.selected = std::format("Track {}{}", track_name(t), map_->sides > 1 ? std::format(", side {}", t.side) : "");
-      m.facts.push_back(t.encoding.empty() ? std::string("Nothing is recorded on it")
-                                           : counted(t.sectors.size(), "sector") + ", " + t.encoding +
-                                                 (t.bytes != 0 ? std::format(", {} bytes round", t.bytes) : ""));
+      m.facts.push_back(t.encoding.empty() && t.sectors.empty()
+                            ? std::string("Nothing is recorded on it")
+                            : counted(t.sectors.size(), "sector") + (t.encoding.empty() ? "" : ", " + t.encoding) +
+                                  (t.bytes != 0 ? std::format(", {} bytes round", t.bytes) : ""));
       if (map_->recorded && t.unusual) {
         m.facts.push_back("Not like most of the tracks");
       }

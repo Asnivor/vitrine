@@ -160,7 +160,7 @@
           <input type="text" class="mt-label" maxlength="200" data-value="partitions"/>
           <div class="mt-nothing">A name and a filing system can follow each: 200:GAMES:fat32. An Amiga has ffs or ofs.</div>
         </div>
-        <div class="mt-nothing">Pick a kind of disk or tape. A disk comes formatted, as its machine does it.</div>
+        <div class="mt-nothing" data-if="!labelled &amp;&amp; sizes.size == 0">Pick a kind of disk or tape. A disk comes formatted, as its machine does it.</div>
       </div>
     </div>
 
@@ -208,11 +208,11 @@
         <div class="mt-fact" data-for="f : map_facts">{{ f }}</div>
         <div class="mt-nothing" data-if="map_selected == ''">Pick a sector to see what is known about it. Double-click it to see its bytes.</div>
         <div class="mt-card-buttons" data-if="map_has_bytes"><div class="button small" data-event-click="act('map_bytes')">Show its bytes</div></div>
-        <div class="mt-key"><div class="mt-key-box good"/>Sector</div>
-        <div class="mt-key"><div class="mt-key-box bad"/>Its check is wrong</div>
-        <div class="mt-key"><div class="mt-key-box weak"/>Weak: reads differently each time</div>
-        <div class="mt-key"><div class="mt-key-box deleted"/>Marked deleted</div>
-        <div class="mt-key"><div class="mt-key-box none"/>No data</div>
+        <div class="mt-key"><div class="mt-key-box good"/><div>Sector</div></div>
+        <div class="mt-key"><div class="mt-key-box bad"/><div>Its check is wrong</div></div>
+        <div class="mt-key"><div class="mt-key-box weak"/><div>Weak: reads differently each time</div></div>
+        <div class="mt-key"><div class="mt-key-box deleted"/><div>Marked deleted</div></div>
+        <div class="mt-key"><div class="mt-key-box none"/><div>No data</div></div>
       </div>
     </div>
 

@@ -44,7 +44,7 @@ std::shared_ptr<FileView> MediaDesk::view_of(const Place& p, std::size_t row) {
   const auto& e = p.files.at(row);
   const auto* files = open->files(p.volume);
   if (e.folder || files == nullptr) {
-    throw std::runtime_error("a folder has nothing to show");
+    throw std::runtime_error("it is a folder");
   }
   if (e.size > kLargest) {
     throw std::runtime_error("it is too large to be shown");

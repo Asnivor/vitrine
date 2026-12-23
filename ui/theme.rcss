@@ -3292,7 +3292,7 @@ body.alone .mt-window { left: 0; right: 0; top: 0; bottom: 0; border-radius: 0; 
 .mt-compare.first .mt-name { color: #8fb0ff; }
 .mt-compare.second .mt-name { color: #c59bff; }
 .mt-compare-bytes { flex: 0 0 210dp; width: 210dp; font-family: "JetBrains Mono"; font-size: 11dp; color: #c9d1e0; }
-.mt-compare-about { margin-left: 10dp; font-size: 11dp; color: #9aa3b5; white-space: nowrap; }
+.mt-compare-about { min-width: 90dp; margin-left: 10dp; text-align: right; font-size: 11dp; color: #9aa3b5; white-space: nowrap; }
 .mt-report { display: flex; padding: 4dp 10dp; font-size: 12dp; color: #8b95a7; }
 .mt-report-name { flex: 0 0 300dp; width: 300dp; box-sizing: border-box; padding-right: 10dp; word-break: break-word; }
 .mt-report-about { flex: 1 1 0; min-width: 0; word-break: break-word; color: #a3adbf; }
