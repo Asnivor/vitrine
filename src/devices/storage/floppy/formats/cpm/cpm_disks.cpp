@@ -49,6 +49,8 @@ constexpr auto kFormats = std::to_array<CpmDiskFormat>({
      .order = kTikiOrder, .reserved_tracks = 2, .block = 2048, .entries = 128},
     {.id = "tiki-90k", .name = "Tiki 100, single density", .machine = "tiki100", .sectors = 18, .sector_size = 128,
      .fm = true, .order = kTikiSingleOrder, .reserved_tracks = 3, .skew = 5, .directory_blocks = 1, .entries = 32},
+    {.id = "rm380z-sd", .name = "Research Machines 380Z, single density", .machine = "rm380z", .sectors = 16,
+     .sector_size = 128, .fm = true, .reserved_tracks = 3, .skew = 3},
 });
 
 // One track's shape.

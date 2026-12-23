@@ -133,6 +133,7 @@ constexpr KeySize kKeySizes[] = {
     {"bk0010", 42.0f, 4.0f},         {"bk001001", 44.0f, 4.0f},
     {"newbrain", 44.0f, 4.0f},       {"tiki100", 38.0f, 4.0f},
     {"alphatronic", 40.0f, 4.0f},
+    {"rm380z", 42.0f, 4.0f},
     {"primo-a", 44.0f, 4.0f},        {"primo-b", 44.0f, 4.0f},
     {"orion", 44.0f, 4.0f},          {"ms7007", 42.0f, 4.0f}};
 
