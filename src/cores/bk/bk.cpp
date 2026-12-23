@@ -411,7 +411,7 @@ private:
 
   // ---- power and reset ----
   void power_on() override {
-    // Dynamic memory comes up in stripes; the ROMs clear what they use.
+    // The ROMs clear what they use, so what the chips come up with doesn't matter.
     std::fill(ram_.begin(), ram_.end(), std::uint8_t{0});
     video_.power_on();
     keyboard_chip_.power_on();

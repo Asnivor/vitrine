@@ -52,6 +52,7 @@
 #include "devices/storage/snapshot/sorcerer/sorcerer_snapshot.h"
 #include "devices/storage/snapshot/zx_spectrum/rzx.h"
 #include "devices/storage/snapshot/zx_spectrum/zx_snapshot.h"
+#include "devices/storage/tape/formats/newbrain_tape/newbrain_tape.h"
 #include "devices/storage/tape/formats/oric_tap/oric_tap.h"
 #include "devices/storage/tape/formats/sorcerer_tape/sorcerer_tape.h"
 #include "devices/storage/tape/formats/tape_formats.h"
@@ -537,6 +538,8 @@ const auto kFormats = std::to_array<Format>({
              return d.size() == size && is_machine_tape("ptp", d) ? ptp_sure(d) : kNo; }, "its files add up to its size"},
     Format{"pri", "PRI (Primo)", Kind::Tape, "pri", "primo", [](Data d, std::uint64_t size) {
              return d.size() == size && is_machine_tape("pri", d) ? kContents : kNo; }, "its files add up to its size"},
+    Format{"newbraintape", "BAS, DAT (NewBrain)", Kind::Tape, "bas dat", "newbrain", probe<devices::is_newbrain_tape, kContents>,
+           "its first block's sum is right"},
     Format{"gtp", "GTP (Galaksija)", Kind::Tape, "gtp", "galaksija", [](Data d, std::uint64_t size) {
              return d.size() == size && is_machine_tape("gtp", d) ? kContents : kNo; }, "its files add up to its size"},
     Format{"cmt", "CMT (PC-8801)", Kind::Tape, "cmt", "pc88", [](Data d, std::uint64_t size) {
@@ -634,6 +637,16 @@ const auto kFormats = std::to_array<Format>({
              return d.size() == size && devices::is_vz(d) &&
                             (starts(d, "VZF") || starts(d, std::string_view("  \0\0", 4))) ? kSignature : kNo; }, kHeader},
     Format{"pp", "PP program (Primo)", Kind::Program, "pp", "primo", nullptr, ""},
+    Format{"bkbin", "BIN program (Elektronika BK)", Kind::Program, "bin", "bk", [](Data d, std::uint64_t size) {
+             constexpr std::uint64_t kLongestTail = 512; // of the last sector it was read from
+             if (d.size() < 4) {
+               return kNo;
+             }
+             const int address = d[0] | (d[1] << 8);
+             const auto length = static_cast<std::uint64_t>(d[2] | (d[3] << 8));
+             const bool fits = length != 0 && size >= length + 4 && size - length - 4 < kLongestTail;
+             return fits && address >= 0200 && address <= 01000 && address % 2 == 0 ? kContents : kNo; },
+           "its header fits its size"},
     Format{"microtanhex", "HEX program (Microtan 65)", Kind::Program, "hex", "microtan", whole<microtan_text, kContents>,
            "it is addresses and bytes as text"},
     Format{"xex", "Atari 8-bit program", Kind::Program, "xex com exe obx", "atari800", whole<atari_program, kContents>,

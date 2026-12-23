@@ -211,4 +211,22 @@ TEST_CASE("Media: an Amiga's program shows its hunks", "[media][program]") {
   CHECK_FALSE(open(image, "game.exe", "hunk").problem.empty());
 }
 
+TEST_CASE("Media: a BK's program and a NewBrain's tape are known by their first bytes", "[media][program]") {
+  const auto format_of = [](const Bytes& image, const std::string& name) {
+    const auto m = media::open_medium(image, name);
+    return m.format() != nullptr ? std::string(m.format()->id) : std::string();
+  };
+  // the address 1000 (octal), the length, and that many bytes
+  Bytes program = {0x00, 0x02, 0x10, 0x00};
+  program.resize(4 + 16);
+  CHECK(format_of(program, "game.bin") == "bkbin");
+  program[2] = 0x20;
+  CHECK(format_of(program, "game.bin") != "bkbin");
+  // a block of the name "hi", with its sum
+  constexpr int kSum = 0x3B + 2 + 'h' + 'i' + 0x81;
+  Bytes tape = {0, 2, 0, 'h', 'i', 0x81, kSum & 0xFF, kSum >> 8};
+  tape.resize(tape.size() + 9);
+  CHECK(format_of(tape, "game.bas") == "newbraintape");
+}
+
 } // namespace vitrine
