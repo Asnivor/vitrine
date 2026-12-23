@@ -7,6 +7,7 @@
 
 #include "cores/jukebox/etracker.h"
 #include "cores/jukebox/jukebox.h"
+#include "cores/jukebox/tracker.h"
 #include "common/hash.h"
 #include "emu/services.h"
 #include "host/session.h"

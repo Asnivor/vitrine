@@ -28,7 +28,7 @@ struct MediaTool::Impl {
   Rml::ElementDocument* document = nullptr;
   Rml::DataModelHandle model;
   Callbacks callbacks;
-  Rml::String page, title, what, problem, folder, selected, selected_about, note, label;
+  Rml::String page, title, what, facts, problem, folder, selected, selected_about, note, label;
   bool converted = false, labelled = false, can_convert = false, busy = false;
   bool can_change = false, changed = false;
   Rml::String naming;
@@ -65,6 +65,7 @@ MediaTool::MediaTool(Rml::Context* context, const std::filesystem::path& ui_dir,
   ctor.Bind("page", &s.page);
   ctor.Bind("title", &s.title);
   ctor.Bind("what", &s.what);
+  ctor.Bind("facts", &s.facts);
   ctor.Bind("problem", &s.problem);
   ctor.Bind("folder", &s.folder);
   ctor.Bind("selected", &s.selected);
@@ -105,6 +106,7 @@ void MediaTool::show(const View& v) {
   s.page = v.page == Page::Files ? "files" : v.page == Page::Convert ? "convert" : "create";
   s.title = v.title;
   s.what = v.what;
+  s.facts = v.facts;
   s.problem = v.problem;
   s.folder = v.folder;
   s.selected = v.selected;

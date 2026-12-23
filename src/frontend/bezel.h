@@ -464,6 +464,31 @@ inline constexpr BezelLabel kAkf12Labels[] = {
     {"AKF 12", 0.155f, 0.945f, 0.0105f, 0x444440, BezelLabel::Small, true},
 };
 
+// IBM's displays for the PC, the 5151 (monochrome) and 5153 (colour), which share a front: a pale case with a square
+// surround set to its left, and beside it a column with the badge at the top and two knobs below the middle (after
+// photographs of both on Wikimedia Commons).
+inline constexpr BezelShape kIbmDisplayShapes[] = {
+    {0.8850f, 0.130f, 0.9550f, 0.215f, BezelShape::Plate, 0x55564F}, // the badge
+    {0.8960f, 0.600f, 0.9440f, 0.660f, BezelShape::Knob, 0x1C1B1A},  // brightness
+    {0.8960f, 0.690f, 0.9440f, 0.750f, BezelShape::Knob, 0x1C1B1A},  // contrast
+};
+inline constexpr BezelLabel kIbm5151Labels[] = {
+    {"VITRINE", 0.920f, 0.160f, 0.0125f, 0xE4E1D6, BezelLabel::Plate, true},
+    {"5151", 0.920f, 0.190f, 0.0110f, 0xC9C6BB, BezelLabel::Small, true},
+};
+inline constexpr BezelLabel kIbm5153Labels[] = {
+    {"VITRINE", 0.920f, 0.160f, 0.0125f, 0xE4E1D6, BezelLabel::Plate, true},
+    {"5153", 0.920f, 0.190f, 0.0110f, 0xC9C6BB, BezelLabel::Small, true},
+};
+inline constexpr BezelLabel kIbm5154Labels[] = {
+    {"VITRINE", 0.920f, 0.160f, 0.0125f, 0xE4E1D6, BezelLabel::Plate, true},
+    {"5154", 0.920f, 0.190f, 0.0110f, 0xC9C6BB, BezelLabel::Small, true},
+};
+inline constexpr BezelLabel kVga14Labels[] = {
+    {"VITRINE", 0.155f, 0.912f, 0.024f, 0x4A4A44, BezelLabel::Badge, true},
+    {"VGA", 0.155f, 0.945f, 0.0105f, 0x66665E, BezelLabel::Small, true},
+};
+
 inline constexpr BezelLabel kCm8833Labels[] = {
     {"VITRINE", 0.155f, 0.912f, 0.024f, 0xE6E6E6, BezelLabel::Badge, true},
     {"CM 8833", 0.155f, 0.945f, 0.0105f, 0xA8A8AC, BezelLabel::Small, true},
@@ -811,6 +836,18 @@ inline constexpr BezelModel kBezelModels[] = {
     {"pckd854", "NEC PC-KD854 colour display", 0.12f, 0.12f, 0.14f, 0.28f, 0.05f, 0.05f, 0.83f, 0.03f, 0.05f,
      0xD8D3C5, 0xA9A598, bezel_detail::kCm8833Shapes, bezel_detail::kPcKd854Labels, -1.0f,
      {BezelTube::Slot, 600.0f, 0.3f}},  // a 14" tube of about 0.4 mm pitch (an estimate)
+    {"ibm5151", "IBM 5151 monochrome display", 0.12f, 0.29f, 0.15f, 0.15f, 0.045f, 0.055f, 0.945f, 0.03f, 0.05f,
+     0xD9D4C6, 0x9A968A, bezel_detail::kIbmDisplayShapes, bezel_detail::kIbm5151Labels, 0.03f, {}, 0.150f},
+    {"ibm5153", "IBM 5153 colour display", 0.12f, 0.29f, 0.15f, 0.15f, 0.045f, 0.055f, 0.945f, 0.03f, 0.05f,
+     0xD9D4C6, 0x9A968A, bezel_detail::kIbmDisplayShapes, bezel_detail::kIbm5153Labels, 0.03f,
+     {BezelTube::Dot, 580.0f, 0.3f}, 0.150f},  // a 13" tube of 0.43 mm pitch
+    {"ibm5154", "IBM 5154 enhanced colour display", 0.12f, 0.29f, 0.15f, 0.15f, 0.045f, 0.055f, 0.945f, 0.03f, 0.05f,
+     0xD9D4C6, 0x9A968A, bezel_detail::kIbmDisplayShapes, bezel_detail::kIbm5154Labels, 0.03f,
+     {BezelTube::Dot, 800.0f, 0.3f}, 0.150f},  // the 5153's case, with a tube of 0.31 mm pitch
+    // A clone's monitor, approximated with the Philips case in beige.
+    {"vga14", "14-inch VGA monitor", 0.12f, 0.12f, 0.14f, 0.28f, 0.05f, 0.05f, 0.83f, 0.03f, 0.05f,
+     0xDEDACB, 0xBAB6A8, bezel_detail::kCm8833Shapes, bezel_detail::kVga14Labels, -1.0f,
+     {BezelTube::Dot, 800.0f, 0.3f}},  // a tube of 0.31 mm pitch (an estimate)
     {"silvertv", "Silver colour TV", 0.147f, 0.147f, 0.158f, 0.254f, 0.029f, 0.063f, 0.873f, 0.008f, 0.06f,
      0x8F9195, 0x101012, bezel_detail::kSilverTvShapes, bezel_detail::kSilverTvLabels, 0.01f,
      {BezelTube::Slot, 360.0f, 0.3f}},  // a 14" TV's in-line tube (an estimate)

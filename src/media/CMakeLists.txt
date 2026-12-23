@@ -4,6 +4,16 @@
 # The media library (docs/media-library.md): what an image is, and the files on it. It must never need a core, the host or
 # the frontend, so that a program of its own stays possible.
 add_library(vitrine_media STATIC
+  contents/archives.cpp
+  contents/cartridges.cpp
+  contents/contents.cpp
+  contents/contents.h
+  contents/parts.cpp
+  contents/parts.h
+  contents/music.cpp
+  contents/programs.cpp
+  contents/roms.cpp
+  contents/snapshots.cpp
   convert/convert.cpp
   convert/disk_convert.cpp
   convert/disk_convert.h
@@ -18,6 +28,8 @@ add_library(vitrine_media STATIC
   filesystems/amiga_dos/amiga_text.cpp
   filesystems/amiga_dos/amiga_text.h
   filesystems/apple_dos/apple_dos.cpp
+  filesystems/archive/archive_files.cpp
+  filesystems/archive/archive_files.h
   filesystems/atari_dos/atari_dos.cpp
   filesystems/cbm_dos/cbm_dos.cpp
   filesystems/cpm/cpm.cpp
@@ -39,6 +51,7 @@ add_library(vitrine_media STATIC
   filesystems/prodos/prodos.cpp
   filesystems/sparta_dos/sparta_dos.cpp
   filesystems/tape/machine_tapes.cpp
+  filesystems/tape/small_tapes.cpp
   filesystems/tape/tape_files.cpp
   filesystems/tape/tape_list.h
   filesystems/tape/tape_signal.cpp
@@ -46,6 +59,8 @@ add_library(vitrine_media STATIC
   filesystems/trdos/trdos.cpp
   medium/medium.cpp
   medium/medium.h
+  medium/odd_disks.cpp
+  medium/odd_disks.h
   registry/formats.cpp
   registry/formats.h
   volume/edit_source.h

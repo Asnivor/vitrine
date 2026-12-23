@@ -122,7 +122,7 @@ ImageEdit::ImageEdit(const Medium& medium) {
   }
   original_ =
       Medium{medium.name, medium.size,   medium.matches,      medium.layout,         medium.data, medium.sectors,
-             {},          medium.inside, medium.sector_bytes, medium.cylinder_bytes, {},          {}};
+             {},          medium.inside, medium.sector_bytes, medium.cylinder_bytes, {},          {},             {}};
   Bytes all(static_cast<std::size_t>(medium.sectors->size()));
   if (!medium.sectors->read(0, all)) {
     throw std::runtime_error("parts of it can't be read, so it can't be changed safely");

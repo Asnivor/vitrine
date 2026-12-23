@@ -14,7 +14,7 @@
       <div class="tape-head">
         <div class="tape-kicker">Media tool</div>
         <div class="tape-name" data-if="page != 'create' &amp;&amp; title != ''">{{ title }}</div>
-        <div class="tape-name" data-if="page != 'create' &amp;&amp; title == ''">Look inside a disk, tape, hard disk or CD</div>
+        <div class="tape-name" data-if="page != 'create' &amp;&amp; title == ''">Look inside a disk, tape, cartridge, snapshot or archive</div>
         <div class="tape-name" data-if="page == 'create'">Make a blank disk or tape</div>
         <div class="td-note" data-if="page != 'create' &amp;&amp; what != ''">{{ what }}</div>
       </div>
@@ -30,6 +30,7 @@
       <div class="mt-tabs" data-if="volumes.size > 1">
         <div class="mt-tab" data-for="v : volumes" data-class-selected="v.selected" data-event-click="act('volume', v.index)">{{ v.label }}<span class="mt-tab-note">{{ v.note }}</span></div>
       </div>
+      <div class="mt-facts" data-if="facts != ''">{{ facts }}</div>
       <div class="mt-problem" data-if="problem != ''">{{ problem }}</div>
       <div class="mt-body" data-if="files.size > 0 || folder != '' || can_change">
         <div class="mt-files">

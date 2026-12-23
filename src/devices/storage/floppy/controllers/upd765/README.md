@@ -107,3 +107,15 @@ before. In write and format commands a byte taken clears DRQ and the chip raises
 next clock, giving the host an edge per byte. The state section is version 4 (it holds the DRQ
 line and the one-cycle re-request flag); version 3 states still load. Non-DMA users are unchanged
 and receive no DRQ callbacks. Tests: the Hector disk tests in `src/cores/hector/tests/`.
+
+## For the IBM PC (2026-12-22)
+
+- **`nested_ids`** (off unless a machine sets it): READ DATA and READ ID find an address mark inside another sector's
+  data field, as the chip's search does; it looks at every mark that passes the head. *Championship Lode Runner* keeps
+  sectors 9 to 16 there.
+- **READ A TRACK ended by TC** ends normally (IC 00, no EN) and keeps DE and ND, as a normal end by TC does elsewhere.
+- **READ DATA stopped by TC** no longer reports an error of a later sector that this model had already collected but whose bytes
+  the host never took. *BurgerTime* has a damaged sector after the one it reads.
+- **`waits_for_disk`** (off unless a machine sets it): on a PC READY is tied high, so with no disk, or the motor off, a
+  command that reads or writes finds no index pulses and never ends. The BIOS gives up by its own clock and resets the
+  chip ("drive not ready", 80h). The Tandy 1000 SX's BIOS takes the NR this model gave before for success.

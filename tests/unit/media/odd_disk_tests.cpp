@@ -1,0 +1,292 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "devices/storage/floppy/formats/dti/dti.h"
+#include "devices/storage/floppy/formats/larken/larken.h"
+#include "devices/storage/floppy/formats/mac/mac_disk.h"
+#include "devices/storage/floppy/formats/sorcerer/sorcerer_formats.h"
+#include "devices/storage/floppy/formats/vtech/vtech_disk.h"
+#include "devices/storage/quickdisk/quickdisk.h"
+#include "media/filesystems/filing_system.h"
+#include "media/medium/medium.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <algorithm>
+#include <cstdint>
+#include <initializer_list>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace vitrine {
+namespace {
+
+using Bytes = std::vector<std::uint8_t>;
+
+Bytes numbers(std::size_t count, unsigned seed = 5) {
+  Bytes b;
+  for (std::size_t i = 0; i < count; ++i) {
+    b.push_back(static_cast<std::uint8_t>(i * 37 + i / 251 + seed));
+  }
+  return b;
+}
+
+void put(Bytes& to, std::size_t at, const Bytes& what) {
+  REQUIRE(at + what.size() <= to.size());
+  std::ranges::copy(what, to.begin() + static_cast<std::ptrdiff_t>(at));
+}
+void put(Bytes& to, std::size_t at, std::string_view what) { put(to, at, Bytes(what.begin(), what.end())); }
+void put32(Bytes& to, std::size_t at, std::uint32_t value) {
+  put(to, at,
+      Bytes{static_cast<std::uint8_t>(value), static_cast<std::uint8_t>(value >> 8),
+            static_cast<std::uint8_t>(value >> 16), static_cast<std::uint8_t>(value >> 24)});
+}
+
+media::Medium open(const Bytes& image, const std::string& name, std::string_view format) {
+  auto medium = media::open_medium(image, name);
+  REQUIRE(medium.format() != nullptr);
+  CHECK(medium.format()->id == format);
+  return medium;
+}
+
+Bytes sectors_of(const media::Medium& medium) {
+  REQUIRE(medium.sectors != nullptr);
+  return medium.sectors->bytes(0, static_cast<std::size_t>(medium.sectors->size()));
+}
+
+const media::FilingSystem& files_of(const media::Medium& medium) {
+  REQUIRE(medium.volumes.size() == 1);
+  REQUIRE(medium.volumes[0].files != nullptr);
+  return *medium.volumes[0].files;
+}
+
+} // namespace
+
+TEST_CASE("Media: a disk of plain sectors is laid out by its name and its size", "[media][disk]") {
+  struct Case {
+    std::string name;
+    std::string_view format;
+    std::size_t size;
+    int cylinders, sides, sectors, sector_size, first;
+  };
+  for (const auto& c : std::initializer_list<Case>{
+           {"a.ss80", "microbeedisk", 409600, 80, 1, 10, 512, 1},
+           {"a.ds40", "microbeedisk", 409600, 40, 2, 10, 512, 1},
+           {"a.ds80", "microbeedisk", 819200, 80, 2, 10, 512, 1},
+           {"a.he2", "hectordisk", 204800, 40, 1, 10, 512, 0},
+           {"a.he7", "hectordisk", 737280, 80, 2, 9, 512, 0},
+           {"a.he8", "hectordisk", 819200, 80, 2, 10, 512, 0},
+           {"a.hmd", "hectordisk", 645120, 70, 2, 9, 512, 1},
+           {"a.mfloppy", "mtxdisk", 655360, 80, 2, 16, 256, 1},
+           {"a.mfl", "mtxdisk", 327680, 40, 2, 16, 256, 1},
+           {"a.2d", "x12d", 327680, 40, 2, 16, 256, 1},
+           {"a.odi", "odi", 829440, 81, 2, 5, 1024, 1},
+       }) {
+    INFO(c.name);
+    const auto image = numbers(c.size);
+    const auto medium = open(image, c.name, c.format);
+    CHECK(sectors_of(medium) == image);
+    REQUIRE(medium.layout.has_value());
+    CHECK(medium.layout->cylinders == c.cylinders);
+    CHECK(medium.layout->sides == c.sides);
+    CHECK(medium.layout->sectors == c.sectors);
+    CHECK(medium.layout->sector_size == c.sector_size);
+    CHECK(medium.layout->first_sector == c.first);
+  }
+  CHECK_FALSE(open(numbers(1000), "short.2d", "x12d").problem.empty());
+  CHECK(sectors_of(open(numbers(262144), "tape.ddp", "ddp")).size() == 262144);
+}
+
+TEST_CASE("Media: a Colour Genie's CGD gives its sectors", "[media][disk]") {
+  constexpr std::size_t kHeading = 80 + 4 * 256, kSectors = 40 * 18 * 256;
+  Bytes image(kHeading + kSectors);
+  put32(image, 0, 40);
+  put32(image, 4, 1);
+  put32(image, 8, 18);
+  put32(image, 12, 256);
+  const auto body = numbers(kSectors);
+  put(image, kHeading, body);
+  CHECK(sectors_of(open(image, "genie.cgd", "cgd")) == body);
+}
+
+TEST_CASE("Media: a VTech disk gives its sectors, and says which are missing", "[media][disk]") {
+  constexpr std::size_t kSize = devices::kVtechSectorBytes;
+  Bytes image, body;
+  for (int track = 0; track < devices::kVtechTracks; ++track) {
+    for (int sector = 0; sector < devices::kVtechSectors; ++sector) {
+      const auto data = numbers(kSize, static_cast<unsigned>(track * 16 + sector));
+      body.insert(body.end(), data.begin(), data.end());
+      const auto t = static_cast<std::uint8_t>(track), s = static_cast<std::uint8_t>(sector);
+      for (const auto& part : {Bytes(6, 0x80), Bytes{0, 0xFE, 0xE7, 0x18, 0xC3, t, s, static_cast<std::uint8_t>(t + s)},
+                               Bytes(5, 0x80), Bytes{0, 0xC3, 0x18, 0xE7, 0xFE}, data, Bytes(2)}) {
+        image.insert(image.end(), part.begin(), part.end());
+      }
+    }
+  }
+  REQUIRE(image.size() == 98560); // as the real ones are
+  const auto whole = open(image, "vz.dsk", "vtechdsk");
+  CHECK(sectors_of(whole) == body);
+  CHECK(whole.problem.empty());
+
+  image.resize(image.size() / 2);
+  const auto half = open(image, "vz.dsk", "vtechdsk");
+  CHECK(half.sectors->size() == body.size());
+  CHECK_FALSE(half.problem.empty());
+}
+
+TEST_CASE("Media: a Sorcerer's disk gives its sectors", "[media][disk]") {
+  Bytes image, body;
+  for (int track = 0; track < 77; ++track) {
+    for (int sector = 0; sector < 16; ++sector) {
+      const auto data = numbers(256, static_cast<unsigned>(track * 16 + sector));
+      const auto record = devices::sorcerer_sector_record(track, sector, data);
+      image.insert(image.end(), record.begin(), record.end());
+      body.insert(body.end(), data.begin(), data.end());
+    }
+  }
+  CHECK(sectors_of(open(image, "cpm.dsk", "sorcererdsk")) == body);
+}
+
+TEST_CASE("Media: a Macintosh's MOOF gives its sectors", "[media][disk]") {
+  const auto body = numbers(409600);
+  const auto moof = devices::write_moof(devices::load_mac_disk(body).disk);
+  const auto medium = open(moof, "system.moof", "moof");
+  CHECK(sectors_of(medium) == body);
+  CHECK(medium.problem.empty());
+}
+
+TEST_CASE("Media: a Deep Thought disk gives its files", "[media][disk]") {
+  constexpr std::size_t kBlock = 2048;
+  auto image = devices::blank_dti();
+  const auto block = [](const Bytes& bytes) {
+    Bytes out(8, 0xFF);
+    out.push_back(0x2A);
+    out.insert(out.end(), bytes.begin(), bytes.end());
+    return out;
+  };
+  const auto body = numbers(3000), words = numbers(100, 9);
+  Bytes catalogue{40, 0, 8}; // 40 tracks of 2,048 bytes
+  Bytes used(38);
+  used[0] = 1; // tracks 2 and 4 are the first file's, 3 the second's
+  used[1] = 2;
+  used[2] = 1;
+  catalogue.insert(catalogue.end(), used.begin(), used.end());
+  for (const auto& entry : {Bytes{4, 'G', 'A', 'M', 'E', 0xB8, 0x0B, 0x00, 0x40}, Bytes{2, 'h', 'i', 100, 0, 0, 0}}) {
+    catalogue.insert(catalogue.end(), entry.begin(), entry.end());
+  }
+  catalogue.push_back(0);
+  image.find(0, 0)->data = block(catalogue);
+  auto first = Bytes(body.begin(), body.begin() + kBlock), last = Bytes(body.begin() + kBlock, body.end()),
+       small = words;
+  last.resize(kBlock);
+  small.resize(kBlock);
+  image.find(2, 0)->data = block(first);
+  image.find(4, 0)->data = block(last);
+  image.find(3, 0)->data = block(small);
+
+  const auto medium = open(devices::write_dti(image), "ace.dti", "dti");
+  const auto& files = files_of(medium);
+  const auto list = files.list();
+  REQUIRE(list.size() == 2);
+  CHECK(list[0].name == "GAME");
+  CHECK(list[0].kind == "bytes &4000");
+  CHECK(files.read(list[0]).bytes == body);
+  CHECK(files.read(list[0]).problem.empty());
+  CHECK(list[1].name == "hi");
+  CHECK(list[1].kind == "dictionary");
+  CHECK(files.read(list[1]).bytes == words);
+}
+
+TEST_CASE("Media: a Larken disk gives its files", "[media][disk]") {
+  constexpr std::size_t kTrack = devices::kLarkenTrackBytes, kHeading = 24, kInTrack = kTrack - kHeading;
+  auto image = devices::blank_larken_image();
+  const auto body = numbers(kInTrack + 500);
+  Bytes cell(36);
+  put(cell, 0, Bytes{0xFF, 0x2C, 0x26, 0x32, 0x2A, 0, 0, 0, 0, 0, 0xFD, 0x83, 0x85, 0xF9}); // "GAME", on tracks 3 and 5
+  put(image, kHeading + 80, cell);
+  const auto track = [&](std::size_t number, const Bytes& bytes) {
+    put(image, number * kTrack, Bytes{0xFF, static_cast<std::uint8_t>(number)});
+    put(image, number * kTrack + 14,
+        Bytes{static_cast<std::uint8_t>(bytes.size()), static_cast<std::uint8_t>(bytes.size() >> 8)});
+    put(image, number * kTrack + kHeading, bytes);
+  };
+  track(3, Bytes(body.begin(), body.begin() + kInTrack));
+  track(5, Bytes(body.begin() + kInTrack, body.end()));
+
+  const auto medium = open(image, "zx81.lark", "lark");
+  const auto& files = files_of(medium);
+  REQUIRE(files.list().size() == 1);
+  CHECK(files.list()[0].name == "GAME");
+  CHECK(files.read(files.list()[0]).bytes == body);
+}
+
+TEST_CASE("Media: a Sharp MZ's Quick Disk gives its files", "[media][disk]") {
+  const auto body = numbers(700);
+  Bytes image;
+  const auto block = [&](std::initializer_list<Bytes> parts) {
+    image.insert(image.end(), {0, 0x16, 0x16, 0xA5});
+    for (const auto& part : parts) {
+      image.insert(image.end(), part.begin(), part.end());
+    }
+    image.insert(image.end(), {'C', 'R', 'C'});
+  };
+  Bytes heading(64);
+  put(heading, 0, Bytes{1, 'G', 'A', 'M', 'E', 0x0D});
+  put(heading, 20, Bytes{0xBC, 2, 0, 0x12, 0x10, 0x12}); // 700 bytes at 1200h, entry 1210h
+  block({Bytes{2}});
+  block({Bytes{0, 64, 0}, heading});
+  block({Bytes{5, 0xBC, 2}, body});
+
+  const auto recorded = devices::read_quick_disk(image, "mzq");
+  REQUIRE(recorded.has_value());
+  const auto check = [&](const Bytes& file, const std::string& name) {
+    const auto medium = open(file, name, "quickdisk");
+    const auto& files = files_of(medium);
+    REQUIRE(files.list().size() == 1);
+    CHECK(files.list()[0].name == "GAME");
+    CHECK(files.list()[0].kind == "code &1200, entry &1210");
+    CHECK(files.read(files.list()[0]).bytes == body);
+    return files.read(files.list()[0]).problem;
+  };
+  CHECK(check(image, "game.mzq").empty());
+  CHECK(check(devices::write_quick_disk(*recorded), "game.qdf").empty());
+
+  CHECK_FALSE(open(devices::write_quick_disk(devices::blank_quick_disk()), "blank.qd", "quickdisk").problem.empty());
+}
+
+TEST_CASE("Media: the PC-98's hard disks are read past their headings", "[media][disk]") {
+  constexpr std::size_t kSectors = 2 * 8 * 33;
+  const auto disk = [](std::size_t heading, std::size_t sector) {
+    Bytes image(heading + 4 * 8 * 33 * sector);
+    put(image, heading + 4, "IPL1");
+    put(image, heading + sector, Bytes{0xA0, 0xA1, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 3, 0}); // cylinders 2 to 3
+    put(image, heading + sector + 16, "MS-DOS");
+    return image;
+  };
+  const auto check = [&](const Bytes& image, const std::string& name, std::string_view format, std::size_t sector) {
+    const auto medium = open(image, name, format);
+    REQUIRE(medium.volumes.size() == 1);
+    CHECK(medium.volumes[0].name == "MS-DOS");
+    CHECK(medium.volumes[0].offset == kSectors * sector);
+    CHECK(medium.volumes[0].size == kSectors * sector);
+  };
+  auto virtual98 = disk(0xDC, 512);
+  put(virtual98, 0, "VHD1.00");
+  put(virtual98, 0x8E, Bytes{0, 2, 33, 8, 4, 0});
+  check(virtual98, "a.hdd", "vhd98", 512);
+
+  auto slh = disk(512, 512);
+  put(slh, 0, "HDIM");
+  put32(slh, 0x0C, 512);
+  put32(slh, 0x10, 4);
+  put32(slh, 0x14, 8);
+  put32(slh, 0x18, 33);
+  check(slh, "a.slh", "slh", 512);
+
+  auto thd = disk(256, 256);
+  put(thd, 0, Bytes{4, 0});
+  check(thd, "a.thd", "thd", 256);
+}
+
+} // namespace vitrine

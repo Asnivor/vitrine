@@ -53,6 +53,25 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   CHECK(first("Tangerine Oric/x.tap", bytes("\x16\x16\x16\x24")) == "oric");
   CHECK(first("g/x.sna", std::vector<std::uint8_t>(49179)) == "zxspectrum");
   CHECK(first("g/x.sna", bytes("MV - SNA", 0x10100)) == "amstradcpc");
+  // a PC's disk by its boot sector; an MSX's is laid out alike
+  auto boot = bytes("\xEB\x34\x90PCDOS3.3", 368640);
+  boot[12] = 2;
+  boot[21] = 0xFD;
+  CHECK(first("g/x.img", boot) == "ibmpc");
+  CHECK(first("g/x.dsk", boot) == "ibmpc");
+  // and its model by the drive that reads it
+  const auto model = [&](std::size_t size) {
+    boot.resize(size);
+    return recognise("g/x.img", "x.img", boot, size).machines.front().preset;
+  };
+  CHECK(model(737280) == "at486");
+  CHECK(model(1228800) == "at286");
+  CHECK(model(1474560) == "at486");
+  CHECK(model(368640).empty());
+  boot[1] = 0xFE;
+  CHECK(first("g/x.dsk", boot) == "msx"); // the jump to itself
+  CHECK(first("MSX/x.dsk", boot) == "msx");
+  CHECK(first("IBM PC/x.img", bytes("")) == "ibmpc");
   // the nearest folder that names a machine; not a word inside another
   CHECK(first("Amstrad CPC/Commodore C64/x.d64", bytes("")) == "c64");
   CHECK(first("ABCPC/x.dsk", bytes("")) == "amstradcpc?");
@@ -65,6 +84,7 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   dsk[0x11A] = 0xC2;
   dsk[0x122] = 0xC1;
   CHECK(first("g/x.dsk", dsk) == "amstradcpc");
+  CHECK(first("g/x (1988)(Erbe)(+3)(ES).dsk", dsk) == "zxspectrum?");
   dsk[0x11A] = 1;
   dsk[0x122] = 2;
   CHECK(first("g/x.dsk", dsk) == "zxspectrum?");
@@ -142,6 +162,19 @@ TEST_CASE("The presets the shelf asks for exist", "[shelf]") {
       {"CoCo 3/a.dsk", "a.dsk"},
       {"Color Computer/a.dsk", "a.dsk"},
       {"MSX2/a.dsk", "a.dsk"},
+      {"Alice 32/a.k7", "a.k7"},
+      {"Alice 90/a.k7", "a.k7"},
+      {"FM77-AV/a.d77", "a.d77"},
+      {"MZ-700/a.mzf", "a.mzf"},
+      {"MZ-800/a.mzf", "a.mzf"},
+      {"MZ-1500/a.mzf", "a.mzf"},
+      {"MZ-80K/a.mzf", "a.mzf"},
+      {"MZ-80B/a.mzf", "a.mzf"},
+      {"MZ-2000/a.mzf", "a.mzf"},
+      {"PC-8001/a.cmt", "a.cmt"},
+      {"Laser 310/a.vz", "a.vz"},
+      {"Laser 110/a.vz", "a.vz"},
+      {"Hector/2HR/a.k7", "a.k7"},
       {"g/a_mo5.k7", "a_mo5.k7"},
       {"Thomson/TO8/a.fd", "a.fd"},
       {"Thomson/TO7/a.k7", "a.k7"},

@@ -27,6 +27,7 @@
 #include "devices/cpu/z80/z80_trace.h"
 #include "devices/sound/ay3891x/ay3891x.h"
 #include "devices/sound/synth/band_limited_synth.h"
+#include "devices/storage/snapshot/galaksija/galaksija_snapshot.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "emu/media_queue.h"
@@ -69,12 +70,6 @@ constexpr std::size_t kPlusRam = 0xB800;
 
 constexpr std::uint8_t kLatchGraphics = 0x02;
 constexpr int kTapeOutputAmplitude = 900;
-
-constexpr std::size_t kSnapshotV1Size = 8268;
-constexpr std::size_t kSnapshotV2Size = 8244;
-constexpr std::size_t kSnapshotV1Ram = 0x084C;
-constexpr std::size_t kSnapshotV2Ram = 0x0834;
-constexpr std::size_t kSnapshotRamSize = 0x1800;
 
 std::string lowercase(std::string text) {
   for (char& c : text) {
@@ -645,7 +640,7 @@ private:
     }
     const auto hash = fnv1a64(std::as_bytes(std::span(image)));
     if (slot == snapshot_slot_) {
-      validate_snapshot(image);
+      static_cast<void>(devices::read_galaksija_snapshot(image)); // throws if it isn't one
       const auto index = snapshots_.add(std::move(name), hash, std::move(image));
       select(slot, index);
       return index;
@@ -734,85 +729,30 @@ private:
     return std::nullopt;
   }
 
-  static void validate_snapshot(std::span<const std::uint8_t> image) {
-    if (image.size() != kSnapshotV1Size && image.size() != kSnapshotV2Size) {
-      throw std::runtime_error("Not a Galaksija .gal snapshot (must be 8268 or 8244 bytes)");
-    }
-  }
-
   void apply_snapshot(std::span<const std::uint8_t> image) {
-    validate_snapshot(image);
-    const bool v1 = image.size() == kSnapshotV1Size;
+    const auto s = devices::read_galaksija_snapshot(image);
+    const auto& r = s.registers;
     cpu_.ResetLine();
     cpu_.DiscardResetSequence();
-    const auto u16 = [&](std::size_t at) -> std::uint16_t {
-      return static_cast<std::uint16_t>(image[at] | (static_cast<std::uint16_t>(image[at + 1]) << 8));
-    };
-    std::uint16_t af = 0, bc = 0, de = 0, hl = 0, ix = 0, iy = 0, pc = 0, sp = 0;
-    std::uint16_t af2 = 0, bc2 = 0, de2 = 0, hl2 = 0;
-    std::uint8_t iff1 = 0, iff2 = 0, im = 0, iff_i = 0, iff_r = 0;
-    std::size_t ram_at = kSnapshotV2Ram;
-    if (v1) {
-      af = u16(0x00);
-      bc = u16(0x04);
-      de = u16(0x08);
-      hl = u16(0x0C);
-      ix = u16(0x10);
-      iy = u16(0x14);
-      pc = u16(0x18);
-      sp = u16(0x1C);
-      af2 = u16(0x20);
-      bc2 = u16(0x24);
-      de2 = u16(0x28);
-      hl2 = u16(0x2C);
-      iff1 = image[0x30];
-      iff2 = image[0x34];
-      im = image[0x3C];
-      iff_i = image[0x40];
-      iff_r = static_cast<std::uint8_t>((image[0x44] & 0x7F) | (image[0x48] & 0x80));
-      ram_at = kSnapshotV1Ram;
-    } else {
-      af = u16(0x00);
-      bc = u16(0x02);
-      de = u16(0x04);
-      hl = u16(0x06);
-      ix = u16(0x08);
-      iy = u16(0x0A);
-      pc = u16(0x0C);
-      sp = u16(0x0E);
-      af2 = u16(0x10);
-      bc2 = u16(0x12);
-      de2 = u16(0x14);
-      hl2 = u16(0x16);
-      iff1 = image[0x18] & 0x01;
-      iff2 = 0;
-      im = static_cast<std::uint8_t>((image[0x18] >> 1) & 0x03);
-      iff_i = image[0x19];
-      iff_r = image[0x1A];
-      ram_at = kSnapshotV2Ram;
-    }
-    cpu_.set_reg16(Cpu::F, Cpu::A, af);
-    cpu_.set_reg16(Cpu::C, Cpu::B, bc);
-    cpu_.set_reg16(Cpu::E, Cpu::D, de);
-    cpu_.set_reg16(Cpu::L, Cpu::H, hl);
-    cpu_.set_reg16(Cpu::Ixl, Cpu::Ixh, ix);
-    cpu_.set_reg16(Cpu::Iyl, Cpu::Iyh, iy);
-    cpu_.set_reg16(Cpu::PCl, Cpu::PCh, pc);
-    cpu_.set_reg16(Cpu::SPl, Cpu::SPh, sp);
-    cpu_.set_reg16(Cpu::F_s, Cpu::A_s, af2);
-    cpu_.set_reg16(Cpu::C_s, Cpu::B_s, bc2);
-    cpu_.set_reg16(Cpu::E_s, Cpu::D_s, de2);
-    cpu_.set_reg16(Cpu::L_s, Cpu::H_s, hl2);
-    cpu_.SetIFF1(iff1 != 0);
-    cpu_.SetIFF2(iff2 != 0);
-    cpu_.SetInterruptMode(im <= 2 ? im : 0);
-    cpu_.Regs[Cpu::I] = iff_i;
-    cpu_.Regs[Cpu::R] = iff_r;
-    const std::size_t count = std::min<std::size_t>(ram_size_, kSnapshotRamSize);
-    if (ram_at + count > image.size()) {
-      throw std::runtime_error("Truncated .gal snapshot");
-    }
-    std::copy_n(image.begin() + static_cast<std::ptrdiff_t>(ram_at), count, ram_.begin());
+    cpu_.set_reg16(Cpu::F, Cpu::A, r.af);
+    cpu_.set_reg16(Cpu::C, Cpu::B, r.bc);
+    cpu_.set_reg16(Cpu::E, Cpu::D, r.de);
+    cpu_.set_reg16(Cpu::L, Cpu::H, r.hl);
+    cpu_.set_reg16(Cpu::Ixl, Cpu::Ixh, r.ix);
+    cpu_.set_reg16(Cpu::Iyl, Cpu::Iyh, r.iy);
+    cpu_.set_reg16(Cpu::PCl, Cpu::PCh, r.pc);
+    cpu_.set_reg16(Cpu::SPl, Cpu::SPh, r.sp);
+    cpu_.set_reg16(Cpu::F_s, Cpu::A_s, r.af2);
+    cpu_.set_reg16(Cpu::C_s, Cpu::B_s, r.bc2);
+    cpu_.set_reg16(Cpu::E_s, Cpu::D_s, r.de2);
+    cpu_.set_reg16(Cpu::L_s, Cpu::H_s, r.hl2);
+    cpu_.SetIFF1(r.iff1);
+    cpu_.SetIFF2(r.iff2);
+    cpu_.SetInterruptMode(r.im);
+    cpu_.Regs[Cpu::I] = r.i;
+    cpu_.Regs[Cpu::R] = r.r;
+    const std::size_t count = std::min<std::size_t>(ram_size_, s.memory.size());
+    std::copy_n(s.memory.begin(), count, ram_.begin());
     irq_line_ = false;
     cpu_.FlagI = false;
     video_first_ = 0;

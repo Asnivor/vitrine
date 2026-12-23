@@ -9,6 +9,7 @@ Shared video chips, timing devices and CRT presentation.
 | `antic/` | ANTIC (C012296) |
 | `crt_monitor/` | CRT monitor |
 | `crtc6845/` | 6845 CRTC |
+| `ega_vga/` | IBM's EGA and VGA, and the Tseng ET4000 |
 | `ef9345/` | Thomson EF9345 / TS9347 video controller |
 | `gime/` | Tandy TCC1014 GIME |
 | `gtia/` | CTIA and GTIA (C012295) |

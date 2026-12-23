@@ -75,7 +75,18 @@ if ($Output) {
 
   $out = Join-Path $repo 'build/output'
   if (Test-Path $out) {
-    Get-ChildItem $out | Where-Object Name -ne 'userdata' | Remove-Item -Recurse -Force
+    # A program running from here keeps its files open: they step aside under another name, so the new version still
+    # goes in whole. What an earlier run left goes once nothing uses it.
+    foreach ($old in Get-ChildItem $out | Where-Object Name -ne 'userdata') {
+      try {
+        Remove-Item -LiteralPath $old.FullName -Recurse -Force -ErrorAction Stop
+      } catch {
+        if ($old.Name -notlike '*.in-use-*') {
+          Rename-Item -LiteralPath $old.FullName -NewName "$($old.Name).in-use-$(Get-Date -Format HHmmss)" -ErrorAction Stop
+          Write-Warning "$($old.Name) is in use: close Vitrine and start it again for the new version."
+        }
+      }
+    }
   }
   & $cmake --install $build --prefix $out
   if ($LASTEXITCODE) { throw "cmake --install failed ($LASTEXITCODE)" }

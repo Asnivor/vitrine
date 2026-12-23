@@ -153,6 +153,12 @@ json identify_json(const media::Medium& m) {
     }
     j["volumes"].push_back(std::move(volume));
   }
+  if (!m.facts.empty()) {
+    j["facts"] = json::array();
+    for (const auto& fact : m.facts) {
+      j["facts"].push_back({{"name", fact.name}, {"value", fact.value}});
+    }
+  }
   if (!m.problem.empty()) {
     j["problem"] = m.problem;
   }
@@ -183,6 +189,9 @@ int identify(const media::Medium& m, const Options& o) {
                 m.layout->sides == 1 ? "" : "s", m.layout->sectors, m.layout->sector_size, m.layout->first_sector,
                 m.layout->odd_sectors != 0 ? (", and " + std::to_string(m.layout->odd_sectors) + " odd ones").c_str()
                                            : "");
+  }
+  for (const auto& fact : m.facts) {
+    std::printf("%-11s %s\n", fact.name.c_str(), fact.value.c_str());
   }
   for (const auto& v : m.volumes) {
     if (!v.name.empty()) {

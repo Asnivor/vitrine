@@ -661,6 +661,24 @@ TEST_CASE("uPD765 Read Data stopped by TC before a sector that isn't there ends 
   CHECK((rig.result()[1] & kSt1Nd) == kSt1Nd);
 }
 
+TEST_CASE("uPD765 Write Data stopped by TC before a sector that isn't there ends normally", "[floppy][upd765]") {
+  // The PC AT's BIOS writes the last of a 720 KB disk's 9 sectors with EOT 18.
+  Rig rig;
+  for (const std::uint8_t first : {std::uint8_t{1}, std::uint8_t{2}}) {
+    rig.send({0x45, 0x00, 0, 0, first, 2, 18, 0x2A, 0xFF});
+    rig.write_exec(fill(512, 0x55));
+    rig.fdc.terminal_count();
+    const auto r = rig.result();
+    CHECK((r[0] & 0xC0) == 0);
+    CHECK(r[1] == 0);
+    CHECK(r[5] == first + 1);
+  }
+  // Without TC the missing sector is an error.
+  rig.send({0x45, 0x00, 0, 0, 2, 2, 18, 0x2A, 0xFF});
+  rig.write_exec(fill(512, 0x66));
+  CHECK((rig.result()[1] & kSt1Nd) == kSt1Nd);
+}
+
 TEST_CASE("FloppyDrive: the PC's 360K drive has a stop, the others go on", "[floppy]") {
   FloppyDrive pc(FloppyDriveProfile::kFloppy525Pc360);
   FloppyDrive other(FloppyDriveProfile::kFloppy525);

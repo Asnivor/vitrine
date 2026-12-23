@@ -1051,7 +1051,7 @@ void X86Core<Link, kModel>::execute_move_control() {
   }
   switch (opcode) {
   case 0x20:
-    target = index == 0 ? cr0_ : index == 2 ? cr2_ : cr3_;
+    target = index == 0 ? cr0_ | kCr0ReadAsOnes : index == 2 ? cr2_ : cr3_;
     return;
   case 0x22:
     if (index == 0) {
@@ -1204,9 +1204,9 @@ void X86Core<Link, kModel>::execute_system_group() {
   }
   case 4: // SMSW
     if (rm_is_register() && operand32_) {
-      regs[static_cast<std::size_t>(modrm_rm())] = cr0_;
+      regs[static_cast<std::size_t>(modrm_rm())] = cr0_ | kCr0ReadAsOnes;
     } else {
-      write_rm<std::uint16_t>(static_cast<std::uint16_t>(cr0_ | (k286 ? 0xFFF0 : 0)));
+      write_rm<std::uint16_t>(static_cast<std::uint16_t>(cr0_ | kCr0ReadAsOnes));
     }
     return;
   case 6: { // LMSW: protected mode can be entered, but not left

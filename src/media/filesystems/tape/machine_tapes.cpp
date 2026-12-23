@@ -113,9 +113,9 @@ void kc_file(View records, TapeFiles& out) {
   out.add(std::move(entry), take(records, 128, length));
 }
 
-void kc_tape(View d, TapeFiles& out) {
+// `sums`: each record has a sum after it.
+void kc_tape(View d, TapeFiles& out, bool sums) {
   // files, each after a heading of 16 bytes, their records each with a number before (and in a TP2 a sum after)
-  const bool sums = starts(d, "KC85");
   const std::size_t each = sums ? 130 : 129;
   Bytes records;
   const auto finish = [&] {
@@ -395,6 +395,12 @@ void nec(View d, TapeFiles& out, bool pc6001) {
   unclaimed(d.size());
 }
 
+// A P6T is a P6 with a directory for the emulator after it, and where that is in its last four bytes.
+std::size_t p6_tape_end(View d) {
+  const std::size_t at = d.size() < 8 ? 0 : dword(d, d.size() - 4);
+  return at != 0 && at + 6 <= d.size() && d[at] == 'P' && d[at + 1] == '6' ? at : d.size();
+}
+
 bool is_pc6001_code(View d) { return d.size() > 24 && d[0] == 0x9C && starts(d, "\r\n:", 6); }
 
 // Machine code for the PC-6001 as text, in the lines of an Intel HEX file: how many bytes, where they go, a type, the
@@ -573,6 +579,16 @@ bool is_machine_tape(std::string_view format, View d) {
   if (format == "kctap") {
     return size > 144 && (starts(d, "KC-TAPE by AF", 1) || starts(d, "KC85"));
   }
+  if (format == "kcm") { // the records alone
+    const auto sum = [&](std::size_t at) {
+      std::uint8_t s = 0;
+      for (const auto b : d.subspan(at + 1, 128)) {
+        s = static_cast<std::uint8_t>(s + b);
+      }
+      return s == d[at + 129];
+    };
+    return size >= 260 && size % 130 == 0 && sum(0) && sum(130) && d[130] == static_cast<std::uint8_t>(d[0] + 1);
+  }
   if (format == "k7") {
     for (std::size_t at = 0; at + 16 < std::min<std::size_t>(size, 4096); ++at) {
       const bool mo = d[at] == 0x3C && d[at + 1] == 0x5A && d[at + 2] == 0 && d[at + 3] >= 13 && d[at + 3] <= 26;
@@ -667,7 +683,9 @@ std::unique_ptr<TapeFiles> open_machine_tape(std::string_view format, View d) {
   } else if (format == "kcc") {
     kc_file(d, make("KC 85 program"));
   } else if (format == "kctap") {
-    kc_tape(d, make("KC 85 tape"));
+    kc_tape(d, make("KC 85 tape"), starts(d, "KC85"));
+  } else if (format == "kcm") {
+    kc_tape(d, make("KC 85 tape"), true);
   } else if (format == "k7") {
     thomson(d, make("Thomson tape"));
   } else if (format == "mzf") {
@@ -684,6 +702,7 @@ std::unique_ptr<TapeFiles> open_machine_tape(std::string_view format, View d) {
     nec(t88_bytes(d), make("PC-8801 tape"), false);
   } else if (format == "p6") {
     auto& tape = make("PC-6001 tape");
+    d = d.first(p6_tape_end(d));
     if (is_pc6001_code(d)) {
       pc6001_code(d, tape);
     } else {
