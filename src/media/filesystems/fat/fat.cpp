@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "media/check/faults.h"
 #include "media/filesystems/filing_system.h"
 #include "media/volume/edit_source.h"
 
@@ -284,7 +285,7 @@ public:
       f.folder = (e[11] & 0x10) != 0;
       f.size = f.folder ? 0 : le32(e, 28);
       f.where = first_cluster(e);
-      static constexpr std::array<std::pair<std::uint8_t, std::string_view>, 4> kBits = {
+      static constexpr std::array<std::pair<int, std::string_view>, 4> kBits = {
           {{0x01, "read-only"}, {0x02, "hidden"}, {0x04, "system"}, {0x20, "archive"}}};
       for (const auto& [bit, text] : kBits) {
         if ((e[11] & bit) != 0) {
@@ -378,8 +379,222 @@ public:
     return shown(name);
   }
 
+  [[nodiscard]] bool can_check() const override { return true; }
+
+  void check(Faults& faults) const override {
+    if (choose_table(faults)) {
+      return;
+    }
+    BlockUse use(l_.clusters + 2ull, "cluster");
+    use.reserve(0, 2);
+    check_tree(faults, use);
+    use.note_shared(faults, true);
+    if (faults.mended()) {
+      return; // the table is out of date
+    }
+    // a cluster marked as bad is neither free nor lost
+    for (std::uint32_t c = 2; c < l_.clusters + 2; ++c) {
+      if (next(c) == bad_mark()) {
+        use.reserve(c);
+      }
+    }
+    if (use.compare_map(faults, 2, l_.clusters + 2ull, [&](std::uint64_t c) {
+          return next(static_cast<std::uint32_t>(c)) == 0;
+        })) {
+      for (std::uint32_t c = 2; c < l_.clusters + 2; ++c) {
+        if (!use.taken(c) && next(c) != 0) {
+          set_next(faults.disk(), c, 0);
+        }
+      }
+      forget_free(faults.disk());
+    }
+  }
+
 private:
   using Name = std::array<std::uint8_t, 11>;
+
+  static constexpr std::uint32_t kEnd = 0x0FFFFFFF;
+
+  [[nodiscard]] std::uint32_t bad_mark() const { return l_.bits == 12 ? 0xFF7 : l_.bits == 16 ? 0xFFF7 : 0x0FFFFFF7; }
+
+  void check_tree(Faults& faults, BlockUse& use) const {
+    if (l_.bits == 32) {
+      (void)follow(l_.root_cluster, "", faults, use);
+    }
+    check_folder(nullptr, "", 0, faults, use);
+  }
+
+  // The table of clusters is there twice, and they should be the same. Where they aren't, the one the files agree with
+  // is the right one. True if it was put right now.
+  [[nodiscard]] bool choose_table(Faults& faults) const {
+    const auto copies = (l_.root - l_.fat) / l_.fat_bytes;
+    const auto size =
+        std::min<std::uint64_t>(l_.fat_bytes, ((l_.clusters + 2ull) * static_cast<std::uint64_t>(l_.bits) + 7) / 8);
+    const auto table = [&](std::uint64_t n) {
+      return source_->bytes(l_.fat + n * l_.fat_bytes, static_cast<std::size_t>(size));
+    };
+    const auto first = table(0);
+    std::uint64_t other = 0;
+    for (std::uint64_t n = 1; n < copies && other == 0; ++n) {
+      other = table(n) != first ? n : 0;
+    }
+    if (other == 0) {
+      return false;
+    }
+    const auto wrong = [&](std::uint64_t n) {
+      auto layout = l_;
+      layout.fat += n * l_.fat_bytes;
+      Faults found;
+      BlockUse use(l_.clusters + 2ull, "cluster");
+      use.reserve(0, 2);
+      Fat(source_, layout).check_tree(found, use);
+      use.note_shared(found, false);
+      return found.found().size();
+    };
+    const auto right = wrong(other) < wrong(0) ? other : 0;
+    if (faults.add({}, "the two copies of its table of clusters aren't the same",
+                   right == 0 ? "the second is made like the first, which goes with the files"
+                              : "the first is made like the second, which goes with the files better")) {
+      const auto good = table(right);
+      for (std::uint64_t n = 0; n < copies; ++n) {
+        faults.disk().write(*source_, l_.fat + n * l_.fat_bytes, good);
+      }
+      return true;
+    }
+    return false;
+  }
+
+  // The clusters of a file, up to where its chain is no longer one; the chain is ended there.
+  std::vector<std::uint32_t> follow(std::uint32_t first, const std::string& path, Faults& faults, BlockUse& use) const {
+    std::vector<std::uint32_t> out;
+    std::set<std::uint32_t> seen;
+    for (auto c = first; seen.insert(c).second;) {
+      out.push_back(c);
+      (void)use.claim(c, path);
+      const auto after = next(c);
+      if (after == 0xFFFFFFFF) {
+        return out;
+      }
+      if (after < 2 || after >= l_.clusters + 2) {
+        if (faults.add(path,
+                       after == 0 ? "its chain of clusters runs into one that is free"
+                                  : "its chain of clusters leads off the disk",
+                       "it ends there")) {
+          set_next(faults.disk(), c, kEnd);
+        }
+        return out;
+      }
+      c = after;
+    }
+    if (faults.add(path, "its chain of clusters loops", "it ends before it would begin again")) {
+      set_next(faults.disk(), out.back(), kEnd);
+    }
+    return out;
+  }
+
+  void check_folder(const FileEntry* folder, const std::string& above, int depth, Faults& faults, BlockUse& use) const {
+    const auto names = list(folder); // those of the entries that count, in their order
+    std::size_t n = 0;
+    const auto own = folder != nullptr ? static_cast<std::uint32_t>(folder->where) : 0;
+    for (const auto at : places(folder)) {
+      const auto e = source_->bytes(at, 32);
+      if (e[0] == 0) {
+        break;
+      }
+      if (e[0] == 0xE5 || (e[11] & 0x08) != 0 || e[0] == '.') {
+        continue;
+      }
+      if (n >= names.size()) {
+        break;
+      }
+      const auto& entry = names[n++];
+      const auto path = above + entry.name;
+      const auto put = [&](std::size_t offset, std::span<const std::uint8_t> bytes) {
+        faults.disk().write(*source_, at + offset, bytes);
+      };
+      const auto forget = [&] { put(0, std::array<std::uint8_t, 1>{0xE5}); };
+      const auto empty = [&] { // no clusters, and no length
+        put(20, std::array<std::uint8_t, 2>{});
+        put(26, std::array<std::uint8_t, 6>{});
+      };
+      if (!std::all_of(e.begin(), e.begin() + 11, [](std::uint8_t c) { return c >= 0x20 || c == 0x05 || c == 0; }) ||
+          (e[11] & 0xC0) != 0) {
+        if (faults.add(path, "it isn't an entry any system would have written", "the entry is deleted")) {
+          forget();
+        }
+        continue;
+      }
+      const auto first = first_cluster(e);
+      if (first < 2 || first >= l_.clusters + 2) {
+        if (first == 0 && !entry.folder && entry.size == 0) {
+          continue; // an empty file
+        }
+        if (faults.add(path, first == 0 ? "it has no clusters" : "it starts outside the disk",
+                       entry.folder ? "it is deleted, as nothing of it can be found" : "it is kept, as an empty file")) {
+          entry.folder ? forget() : empty();
+        }
+        continue;
+      }
+      if (entry.folder && use.taken(first)) {
+        if (faults.add(path, "it is another name for something already seen, not a folder of its own",
+                       "the name is deleted")) {
+          forget();
+        }
+        continue;
+      }
+      const auto clusters = follow(first, path, faults, use);
+      if (entry.folder) {
+        check_dots(path, first, own, faults);
+        if (depth < 32) {
+          check_folder(&entry, path + "/", depth + 1, faults, use);
+        }
+        continue;
+      }
+      const auto held = clusters.size() * std::uint64_t{l_.cluster};
+      if (entry.size == 0) {
+        if (faults.add(path, "it is empty, but has clusters", "they are given back")) {
+          empty();
+        }
+      } else if (entry.size > held) {
+        if (faults.add(path, std::format("only {} of its {} bytes are on the disk", held, entry.size),
+                       "its length is put right")) {
+          std::array<std::uint8_t, 4> size{};
+          put16(size, 0, static_cast<std::uint32_t>(held & 0xFFFF));
+          put16(size, 2, static_cast<std::uint32_t>(held >> 16));
+          put(28, size);
+        }
+      } else if (held - entry.size >= l_.cluster) {
+        const auto need = static_cast<std::size_t>((entry.size + l_.cluster - 1) / l_.cluster);
+        if (faults.add_minor(path, std::format("it has {} more than it needs", use.count(clusters.size() - need)),
+                             "they are given back")) {
+          set_next(faults.disk(), clusters[need - 1], kEnd);
+        }
+      }
+    }
+  }
+  // A folder begins with itself and the one above.
+  void check_dots(const std::string& path, std::uint32_t first, std::uint32_t above, Faults& faults) const {
+    for (const std::uint64_t n : {0, 1}) {
+      const auto at = place(first) + n * 32;
+      const auto e = source_->bytes(at, 32);
+      const auto right = n == 0 ? first : above;
+      if (e[0] != '.' || e[1] != (n == 0 ? ' ' : '.') || first_cluster(e) == right) {
+        continue;
+      }
+      if (faults.add(path, n == 0 ? "it doesn't know where it is itself" : "its way back to the folder above is wrong",
+                     "that is put right")) {
+        std::array<std::uint8_t, 2> half{};
+        put16(half, 0, right & 0xFFFF);
+        faults.disk().write(*source_, at + 26, half);
+        if (l_.bits == 32) {
+          put16(half, 0, right >> 16);
+          faults.disk().write(*source_, at + 20, half);
+        }
+      }
+    }
+  }
+
+
   struct Slot {
     std::vector<std::uint64_t> places; // of the folder's entries
     std::size_t first_long = 0, own = 0;

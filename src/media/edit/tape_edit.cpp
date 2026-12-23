@@ -480,9 +480,24 @@ TapePiece rom_block(std::string_view format, View bytes, int pause_ms) {
   return p;
 }
 
+// A name as a tape can have it: plain letters, but with its spaces, which plain_letters() makes into '_'.
+std::string tape_name(std::string_view name) {
+  std::string out;
+  while (!name.empty()) {
+    const auto word = name.substr(0, name.find(' '));
+    out += plain_letters(word, "");
+    name.remove_prefix(word.size());
+    if (!name.empty()) {
+      out += ' ';
+      name.remove_prefix(1);
+    }
+  }
+  return out;
+}
+
 Bytes padded_name(std::string_view name, std::size_t size) {
   Bytes out;
-  for (const char c : plain_letters(name, "").substr(0, size)) {
+  for (const char c : tape_name(name).substr(0, size)) {
     out.push_back(static_cast<std::uint8_t>(c));
   }
   out.resize(size, ' ');
@@ -603,7 +618,7 @@ std::vector<TapePiece> mz_file(const NewFile& file) {
   (void)std::sscanf(file.kind.c_str(), "load &%X, run &%X", &load, &run);
   TapePiece p{"mzf", Bytes(kMzHeader)};
   p.raw[0] = 1; // machine code
-  auto name = upper(plain_letters(split_name(file.name).first, ""));
+  auto name = upper(tape_name(split_name(file.name).first));
   name.resize(std::min<std::size_t>(name.size(), 16));
   std::ranges::copy(name, p.raw.begin() + 1);
   p.raw[1 + name.size()] = 0x0D;
@@ -911,7 +926,7 @@ void TapeEdit::set_title(std::size_t n, std::string_view title) {
     }
     if (old.format == "mzf") {
       auto p = old;
-      auto name = upper(plain_letters(title, ""));
+      auto name = upper(tape_name(title));
       name.resize(std::min<std::size_t>(name.size(), 16));
       std::fill_n(p.raw.begin() + 1, 17, std::uint8_t{0x0D});
       std::ranges::copy(name, p.raw.begin() + 1);

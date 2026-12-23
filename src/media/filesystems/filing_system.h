@@ -45,6 +45,7 @@ struct NewFile {
 };
 
 class EditSource;
+class Faults;
 
 // The files on a disk. It never throws for what is on the disk: damage shows in FileData and problems().
 class FilingSystem {
@@ -72,6 +73,10 @@ public:
   virtual void remove(EditSource& disk, const FileEntry* folder, const FileEntry& file) const;
   virtual std::string rename(EditSource& disk, const FileEntry* folder, const FileEntry& file,
                              std::string_view name) const;
+
+  // Looks over how the files are kept, and puts right what it can if it is given the disk (media/check).
+  [[nodiscard]] virtual bool can_check() const { return false; }
+  virtual void check(Faults& /*faults*/) const {}
 };
 
 // For names on machines with stricter ones: in capitals; in two at the last dot; and with '_' for spaces, for anything

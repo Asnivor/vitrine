@@ -421,6 +421,13 @@ void ImageEdit::write(std::uint64_t offset, std::span<const std::uint8_t> bytes)
   });
 }
 
+void ImageEdit::work_on(std::size_t volume, const std::function<void(const FilingSystem&, EditSource&)>& work) {
+  change("Repair", [&] {
+    work(files(volume), *disk_);
+    expected_.erase(volume);
+  });
+}
+
 std::vector<std::uint8_t> ImageEdit::put_back() const {
   const std::string id(original_.format()->id);
   Bytes out = *original_.data;

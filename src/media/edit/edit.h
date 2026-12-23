@@ -41,6 +41,9 @@ public:
   // Bytes of the disk itself, whatever they belong to. Throws, and changes nothing, if they end past the disk.
   void write(std::uint64_t offset, std::span<const std::uint8_t> bytes);
 
+  // A volume's filing system changes the disk as it sees fit (media/check). What files it then has, nobody knows before.
+  void work_on(std::size_t volume, const std::function<void(const FilingSystem& files, EditSource& disk)>& work);
+
   // Everything `work` changes counts as one step, called `name` ("Delete GAME"). If it throws, none of it is done, and
   // the error goes on.
   void step(std::string name, const std::function<void()>& work);

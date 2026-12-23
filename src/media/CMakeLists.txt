@@ -4,6 +4,10 @@
 # The media library (docs/media-library.md): what an image is, and the files on it. It must never need a core, the host or
 # the frontend, so that a program of its own stays possible.
 add_library(vitrine_media STATIC
+  check/check.cpp
+  check/check.h
+  check/faults.cpp
+  check/faults.h
   contents/archives.cpp
   contents/cartridges.cpp
   contents/contents.cpp

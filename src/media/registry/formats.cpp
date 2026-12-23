@@ -724,7 +724,9 @@ std::vector<Match> identify(std::span<const std::uint8_t> data, std::uint64_t si
   std::vector<Scored> found;
   for (const auto& f : kFormats) {
     const bool named = has_word(f.extensions, extension);
-    const int sure = f.probe != nullptr ? f.probe(data, size) : named ? static_cast<int>(Certainty::Name) : kNo;
+    // a new Spectrum tape is a file with nothing in it: no other machine's tape begins so
+    const bool by_name = f.probe == nullptr || (size == 0 && f.id == "tap");
+    const int sure = !by_name ? f.probe(data, size) : named ? static_cast<int>(Certainty::Name) : kNo;
     if (sure < 0) {
       continue;
     }

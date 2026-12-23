@@ -71,7 +71,7 @@ TEST_CASE("Media copy: a Commodore program takes its address with it", "[media][
   const auto report = copy_all(c64, pc);
   CHECK(report.items[0].lost.empty());
   const auto& files = files_of(pc);
-  CHECK(files.list()[0].name.ends_with("prg"));
+  CHECK(files.list()[0].name == "GAME.PRG");
   CHECK(files.read(files.list()[0]).bytes == program); // the address is in the file, as every C64 tool has it
   auto bbc = new_disk("bbc");
   (void)copy_all(c64, bbc);
