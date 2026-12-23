@@ -146,6 +146,28 @@ TEST_CASE("A TR-DOS disk starts from the Pentagon's menu", "[typing]") {
   CHECK(loading("zxspectrum", "a.trd", disk("screen  ", 'C'), pentagon).empty());
 }
 
+TEST_CASE("A Korvet's disk names its one program", "[typing]") {
+  // two system tracks, then a directory of 32 bytes to a file
+  constexpr std::size_t kDirectory = 2 * 5120;
+  std::vector<std::uint8_t> disk(819200, 0xE5);
+  const std::vector<std::uint8_t> boot{0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                                       40,   0, 4, 15, 0, 0x88, 1, 127, 0, 0xC0, 0, 32, 0, 2, 0, 0};
+  std::ranges::copy(boot, disk.begin());
+  const auto file = [&](std::size_t index, std::string_view name) {
+    const auto at = kDirectory + index * 32;
+    std::fill_n(disk.begin() + static_cast<std::ptrdiff_t>(at), 32, std::uint8_t{0});
+    std::ranges::copy(name, disk.begin() + static_cast<std::ptrdiff_t>(at) + 1);
+    disk[at + 15] = 1;
+    disk[at + 16] = static_cast<std::uint8_t>(2 + index);
+  };
+  CHECK(loading("korvet", "a.kdi", disk).empty());
+  file(0, "SABOTEURCOM");
+  file(1, "READ    ME ");
+  CHECK(loading("korvet", "a.kdi", disk).ends_with("SABOTEUR\n"));
+  file(2, "XONIX   COM");
+  CHECK(loading("korvet", "a.kdi", disk).empty());
+}
+
 TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   // a Dragon's machine code and BASIC
   const auto code = bytes(std::string_view("\x55\x3C\x00\x0FGAME    \x02\x00\x00\x00\x00\x00\x00", 19));

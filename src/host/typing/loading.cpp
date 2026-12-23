@@ -175,6 +175,21 @@ std::string dragon_disk(Bytes data, std::string_view name) {
   return file->extension == "bin" ? "~150LOADM\"" + file->name + "\":EXEC\n" : "~150RUN\"" + file->name + "\n";
 }
 
+// A Korvet's disk starts its CP/M by itself; the one program on it, if there is only one, is then named at the prompt.
+std::string korvet_disk(Bytes data, std::string_view name) {
+  std::string program;
+  for (const auto& file : disk_files(data, name)) {
+    if (file.extension != "com") {
+      continue;
+    }
+    if (!program.empty()) {
+      return {}; // a collection: its user chooses
+    }
+    program = file.name;
+  }
+  return program.empty() ? std::string{} : "~600" + program + "\n";
+}
+
 // The words in brackets of a TOSEC name, which for a BBC disk say what to run: "(1984)(Micro Power)[a][STOCK]".
 bool named_by(std::string_view name, std::string_view file) {
   const auto dot = file.rfind('.'); // "D.STOCK" is in the directory D
@@ -359,6 +374,16 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "lynx" && tape) {
     const auto command = lynx_command(data);
     return "~150" + command + "\n{Play}" + (command.starts_with("LOAD") ? "{Tape}RUN\n" : "");
+  }
+  if (core == "korvet" && ext == "kdi") {
+    return korvet_disk(data, name);
+  }
+  if (core == "korvet" && tape) { // its BASIC is an MSX's in what it types
+    switch (msx_program(data)) {
+    case Program::Basic: return "~500CLOAD\n{Play}{Tape}RUN\n";
+    case Program::Text: return "~500RUN\"CAS:\"\n{Play}";
+    default: return "~500BLOAD\"CAS:\",R\n{Play}";
+    }
   }
   if (core == "msx" && tape) {
     const std::string boot = "{Shift*400}~50"; // held at power-on, it leaves the disk drives' ROM out and its memory free

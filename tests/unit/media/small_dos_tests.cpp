@@ -148,6 +148,31 @@ TEST_CASE("Media: an SF-7000 disk gives its files by their chains of blocks", "[
   CHECK((looped.volumes.empty() || !looped.volumes[0].files));
 }
 
+TEST_CASE("Media: a Korvet disk's CP/M is found by its boot sector", "[media]") {
+  constexpr std::size_t kDirectory = 2 * 5120; // after the system's two tracks
+  constexpr std::size_t kBlock = 2048;
+  Bytes d(819'200, 0xE5);
+  put(d, 0, Bytes(1024, 0));
+  put(d, 0, {0x80});
+  put(d, 16, {40, 0, 4, 15, 0, 0x88, 1, 127, 0, 0xC0, 0, 32, 0, 2, 0});
+  put(d, kDirectory, Bytes(32, 0));
+  put(d, kDirectory + 1, "GAME    COM");
+  put(d, kDirectory + 15, {24}); // records of 128 bytes
+  put(d, kDirectory + 16, {5, 0, 3, 0}); // blocks numbered in words, as there are more than 256
+  const auto all = numbers(24 * 128);
+  std::copy_n(all.begin(), kBlock, d.begin() + kDirectory + 5 * kBlock);
+  std::copy(all.begin() + kBlock, all.end(), d.begin() + kDirectory + 3 * kBlock);
+  const auto m = media::open_medium(d, "a.kdi");
+  REQUIRE(m.volumes.size() == 1);
+  REQUIRE(m.volumes[0].files);
+  CHECK(m.format()->id == "kdi");
+  CHECK(m.volumes[0].files->name() == "CP/M (Korvet)");
+  const auto list = m.volumes[0].files->list();
+  REQUIRE(list.size() == 1);
+  CHECK(list[0].name == "GAME.COM");
+  CHECK(m.volumes[0].files->read(list[0]).bytes == all);
+}
+
 TEST_CASE("Media: a Lynx disk gives its files, large ones through their lists of blocks", "[media]") {
   Bytes d(200 * 1024, 0);
   put(d, 0, {1, 0, 0, 0, 0, 0x81, 0, 0x1B, 4, 0, 0, 0, 0x20, 3, 0, 0});

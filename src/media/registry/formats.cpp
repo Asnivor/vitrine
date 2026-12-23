@@ -270,7 +270,7 @@ const auto kFormats = std::to_array<Format>({
              return blocks > 0 && (at == size || blocks >= 2) ? kContents : kNo; }, "its blocks add up"},
     Format{"orictap", "TAP (Oric)", Kind::Tape, "tap", "oric", probe<devices::is_oric_tap, kContents>,
            "it starts with an Oric header"},
-    Format{"msxcas", "CAS (MSX)", Kind::Tape, "cas", "msx", probe<devices::is_msx_cas>, "it has the MSX's markers"},
+    Format{"msxcas", "CAS (MSX, Korvet)", Kind::Tape, "cas", "msx korvet", probe<devices::is_msx_cas>, "it has the MSX's markers"},
     Format{"svicas", "CAS (Spectravideo)", Kind::Tape, "cas", "svi", probe<devices::is_svi_cas>,
            "it has the SVI's markers"},
     Format{"cas", "CAS (Dragon, Color Computer)", Kind::Tape, "cas c10 k7", "dragon coco coco3 mc10", [](Data d, std::uint64_t) {

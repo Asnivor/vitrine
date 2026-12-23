@@ -69,8 +69,8 @@ inline constexpr std::array<std::uint8_t, 256> kEvenParity = make_even_parity_ta
 // returns the T-states it took (0 while HOLD is asserted). The interrupt input has the instruction the
 // external controller puts on the bus during acknowledge (usually RST 7, 0xFF); it is taken after an
 // instruction when IFF is set and EI's one-instruction delay has passed. With an 8259 the Link has
-// interrupt_acknowledge(): the first pulse gives the instruction, and a CALL has two more for its address. HOLD freezes
-// the CPU and
+// interrupt_acknowledge(): the first pulse gives the instruction, and a CALL has two more for its address.
+// HOLD freezes the CPU and
 // asserts HLDA (the 8257's bus request); INTE reports IFF.
 //
 // The undocumented opcodes behave as superzazu's part does (the register-move NOPs 08/10/18/20/28/30/38,

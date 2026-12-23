@@ -110,6 +110,8 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
 
 TEST_CASE("The shelf knows the smaller machines, by their folders and their files", "[shelf]") {
   CHECK(first("g/x.d77", bytes("")) == "fm7");
+  CHECK(first("g/x.kdi", bytes("")) == "korvet");
+  CHECK(first("USSR/Korvet/x.cas", bytes("")) == "korvet");
   CHECK(first("g/x.81", bytes("")) == "zx81");
   CHECK(first("g/x.k7", bytes("")) == "thomson?");
   CHECK(first("Philips/VG 5000/x.k7", bytes("")) == "vg5000");

@@ -119,7 +119,7 @@ block is missing or its check is wrong. What a game's own loader reads has no he
 | ZX Spectrum | TAP, TZX, PZX |
 | Amstrad CPC | CDT |
 | BBC Micro, Electron, Atom | UEF, and the Atom's own TAP |
-| MSX, Spectravideo | CAS; an MSX's TZX (TSX) too |
+| MSX, Korvet, Spectravideo | CAS; an MSX's TZX (TSX) too |
 | Dragon, Color Computer | CAS, whichever bit its bytes start at |
 | Oric | TAP |
 | Atari 8-bit | CAS |
