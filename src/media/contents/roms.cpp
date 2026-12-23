@@ -112,7 +112,8 @@ std::string takers(std::string_view name, std::size_t size) {
   std::string out;
   for (const auto& s : kSlots) {
     const auto words = " " + upper(s.extensions) + " ";
-    if (size >= s.least && size <= s.most && size % s.step == 0 && words.contains(" " + extension + " ")) {
+    if (size >= s.least && size <= s.most && size % s.step == 0 &&
+        words.find(" " + extension + " ") != std::string::npos) {
       out += (out.empty() ? "" : ", ") + std::string(s.machine);
     }
   }
