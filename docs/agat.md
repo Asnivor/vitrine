@@ -25,8 +25,8 @@ Not there: the printer card, the keys К1 to К9 (no source says what they send)
 - **Colours.** Red, green and blue, and a bit that halves the light.
 - **Interrupts,** when on: an NMI once a frame and an IRQ every 32 lines (Agat-7) or eight (Agat-9). When in the frame the
   Agat-9's come is read from its PROMs and not yet confirmed with a program.
-- **Agat-7 memory.** 32K, a 16K window at &8000 onto the 32K card in slot 4 or 6, and a language card in slot 2 that is read or written
-  but never both.
+- **Agat-7 memory.** 32K, a 16K window at &8000 onto the 32K card in slot 4 or 6, and a language card in slot 2 that is read
+  or written but never both.
 - **Agat-9 memory.** Eight windows of 8K, each onto one of sixteen banks or a card's; the last two share their addresses with
   the monitor. A write to &C0F0 makes it an Apple II: windows 6 and 7 are then its ROM, 14 and 15 its language card, until
   the power goes off.

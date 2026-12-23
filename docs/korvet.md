@@ -11,8 +11,7 @@ Written and run 2026-12-23:
   entries, the border a television shows (536 x 288), 48.86 Hz.
 - **Colour writes.** One access writes any colour to any of eight dots, or finds where a colour is.
 - **Keyboard**, joystick, speaker, cassette (recording and accelerated loading), two disk drives.
-- **Run.** CP/M from its disks, with games (Filler in colour); BASIC 2.0 with its graphics; a program saved to tape and loaded
-  back. `microdos.kdi` stays on the start picture.
+- **Run.** CP/M from its disks, with dozens of games; BASIC 2.0 with its graphics; a program saved to tape and loaded back.
 - **Services.** Memory domains, registers, 8080 disassembler, tracer and hooks, on-screen keyboard, media slots, disk
   information, drive lights.
 
@@ -53,7 +52,14 @@ With ROM 2.0, holding F1 at the start goes to the disk, F4 to BASIC and F5 to th
 | `accelerate` | sync | on | Shortens the loader's waiting loops |
 | `volume`, `tape_volume` | cosmetic | 50, 0 | |
 
-## 6. Sources
+## 6. Compatibility
+
+- **Disks.** All 38 images here start. Those of MicroDOS from October 1986 (`microdos.kdi`, `mdos1_861011.kdi`) need ROM 1.1
+  and stop on the blue test picture with 2.0.
+- **Games.** Of 41 programs on two game disks, 40 came to their title, menu or play. `SL` prints "repeat" and stops there.
+  Pac-Man and Sokoban (`SOO`) were played into; Saboteur (2025) and Litwr's demonstration also run.
+
+## 7. Sources
 
 MAME's PK8020 driver (BSD-3-Clause), Sergey Erokhin's Korvet emulator (GPL-2.0-or-later) and the sync PLM in
 UncleJey/pk8020 (Apache-2.0), as behaviour. The scanned manuals are DjVu files and were not read.
