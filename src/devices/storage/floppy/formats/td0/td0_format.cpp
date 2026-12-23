@@ -6,6 +6,7 @@
 // (1988), written here from the algorithm. Read for the format, not ported.
 
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/media/fm_format.h"
 
 #include <algorithm>
 #include <array>
@@ -320,9 +321,7 @@ FluxDisk flux_from_td0(std::span<const std::uint8_t> file) {
     }
     const int cyl = d[at + 1], head = d[at + 2];
     at += 4;
-    if ((head & 0x80) != 0) {
-      throw DiskFormatError("this TD0 image has FM (single-density) tracks, which aren't supported");
-    }
+    const bool fm = (head & 0x80) != 0 || (file[5] & 0x80) != 0;  // the track's own mark, or the whole disk's
     std::vector<TrackSector> track;
     int largest = 128;
     for (int i = 0; i < sectors; ++i) {
@@ -353,7 +352,9 @@ FluxDisk flux_from_td0(std::span<const std::uint8_t> file) {
       }
       track.push_back(std::move(sec));
     }
-    disk.set_track(cyl, head & 1, mfm_format::build_standard_track(track, fitting_gap3(static_cast<int>(track.size()), largest)));
+    disk.set_track(cyl, head & 1,
+                   fm ? fm_format::build_standard_track(track)
+                      : mfm_format::build_standard_track(track, fitting_gap3(static_cast<int>(track.size()), largest)));
   }
   return disk;
 }

@@ -2,7 +2,7 @@
 
 # Teledisk TD0
 
-Reads plain and advanced-compression `.td0` Teledisk images and converts MFM tracks to the shared
-flux format. It is used by the Colour Genie, SAM Coupé and other cores that list `td0`, and by
+Reads plain and advanced-compression `.td0` Teledisk images and converts them to the shared flux
+format, MFM tracks and FM ones (a track's own mark, or the whole disk's in the header). It is used by the Colour Genie, SAM Coupé and other cores that list `td0`, and by
 the shared disk loader. The source is based on Dave Dunfield's notes and Will Kranz's description
 and says to read the format rather than port it; its implementation is Vitrine's own.
