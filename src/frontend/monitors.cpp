@@ -270,6 +270,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "newbrain") {
     return find_bezel("bwtv"); // no colour at all: a black-and-white television or a monitor
   }
+  if (core == "tiki100") {
+    return find_bezel("cm8833"); // it was sold with a colour monitor of the Philips family
+  }
   if (core == "lviv") {
     return find_bezel("tv"); // its own RGB lead went to a colour television
   }

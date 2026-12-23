@@ -4,12 +4,14 @@
 #pragma once
 
 #include "cores/shared/slot_bay.h"
+#include "devices/storage/floppy/controllers/upd765/upd765.h"
 #include "devices/storage/floppy/controllers/wd1793/wd1793.h"
 #include "devices/storage/floppy/drives/floppy_drive.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/media/flux_disk.h"
 #include "emu/services.h"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -20,13 +22,24 @@
 
 namespace vitrine::cores {
 
+// The drives of a disk station: 80 tracks and 5.25 inches unless the machine says otherwise.
+struct DiskMechanism {
+  const devices::FloppyDriveProfile& profile = devices::FloppyDriveProfile::kFloppy525;
+  const char* kind = "5.25inch"; // which drive's sounds it makes
+  // Disks of 40 tracks are read two steps to a track, as their makers' own loaders did in a drive of 80 (the SMC-777).
+  bool two_steps_for_40_tracks = false;
+};
+
 // One floppy drive's slot: its disks, the one in, and each written disk back as an image of the machine's own raw
 // format (its sectors one after another, cylinder by cylinder with the sides together).
 class DiskSlot final : public QueuedSlot<std::shared_ptr<devices::FluxDisk>> {
 public:
-  // `extensions[0]` names the raw format, which has no header: the geometry says what is in it.
-  DiskSlot(emu::MediaSlot slot, devices::DiskGeometry geometry, devices::FloppyDrive& drive)
-      : QueuedSlot(std::move(slot)), geometry_(geometry), drive_(drive) {}
+  // `extensions[0]` names the format a changed disk is saved in: D88, or the raw one, which has no header and whose
+  // geometry says what is in it.
+  DiskSlot(emu::MediaSlot slot, devices::DiskGeometry geometry, devices::FloppyDrive& drive,
+           bool two_steps_for_40_tracks)
+      : QueuedSlot(std::move(slot)), geometry_(geometry), drive_(drive),
+        two_steps_for_40_tracks_(two_steps_for_40_tracks) {}
 
   std::size_t add(std::vector<std::uint8_t> image, std::string name) override;
   [[nodiscard]] std::optional<emu::MediaBay::Written> written(std::size_t index) const override;
@@ -41,26 +54,17 @@ private:
 
   devices::DiskGeometry geometry_;
   devices::FloppyDrive& drive_;
+  const bool two_steps_for_40_tracks_;
 };
 
-// A WD1793 with two drives, their slots, and what the frontend shows of them. The machine decodes the controller's
-// registers and its own drive, side and motor latches; it calls catch_up() before touching either.
-class DiskStation final : public emu::DriveActivity, public emu::DiskInfo {
+// Two floppy drives with their slots, and what the frontend shows of them, whatever controller they are on.
+class DiskDrives : public emu::DriveActivity, public emu::DiskInfo {
 public:
   static constexpr std::size_t kDrives = 2;
 
-  DiskStation(devices::DiskGeometry geometry, std::vector<std::string> extensions, std::int64_t clock_hz);
-
   void attach(SlotBay& bay);
-  void reset(std::int64_t now);
-  void catch_up(std::int64_t now);
-
-  [[nodiscard]] devices::Wd1793& controller() { return controller_; }
-  // The latches: the drive selected and its side. The motors turn together.
-  void select(int drive, int side, bool double_density, bool motor);
-  [[nodiscard]] bool busy() const { return controller_.active(); }
-
-  void sync_state(emu::StateArchive& archive);
+  // Whether the controller is at work.
+  [[nodiscard]] virtual bool busy() const = 0;
 
   // ---- emu::DriveActivity and emu::DiskInfo ----
   [[nodiscard]] std::vector<Drive> drives() const override;
@@ -68,6 +72,40 @@ public:
   [[nodiscard]] Live disk_live(int drive) const override;
   [[nodiscard]] std::optional<Report> disk_report(int drive) const override;
   [[nodiscard]] std::string drive_slot_id(int drive) const override { return slot_id(static_cast<std::size_t>(drive)); }
+
+protected:
+  DiskDrives(devices::DiskGeometry geometry, std::vector<std::string> extensions, DiskMechanism mechanism);
+
+  // The motors turn together.
+  void set_motors(bool on);
+
+  // Runs a controller to this moment.
+  template <class Controller>
+  void run(Controller& controller, std::int64_t now) {
+    constexpr std::int64_t kLongestClock = 100'000;
+    std::int64_t left = now - caught_up_;
+    caught_up_ = now;
+    while (left > 0) {
+      const std::int64_t step = std::min(left, kLongestClock);
+      controller.clock(static_cast<int>(step));
+      left -= step;
+    }
+  }
+  template <class Controller>
+  void sync_station(emu::StateArchive& archive, Controller& controller) {
+    archive.section("disk_station", 1, [&] {
+      archive.sync("caught_up", caught_up_);
+      for (DiskSlot& slot : slots_) {
+        slot.sync_state(archive);
+      }
+      controller.sync_state(archive);
+      for (auto& drive : drives_) {
+        drive.sync_state(archive);
+      }
+    });
+  }
+
+  std::array<devices::FloppyDrive, kDrives> drives_;
 
 private:
   struct CachedReport {
@@ -78,23 +116,63 @@ private:
 
   static std::string slot_id(std::size_t drive) { return "disk" + std::to_string(drive + 1); }
 
-  devices::Wd1793 controller_;
-  std::array<devices::FloppyDrive, kDrives> drives_;
+  const DiskMechanism mechanism_;
   std::array<DiskSlot, kDrives> slots_;
   std::int64_t caught_up_ = 0;
   mutable std::array<CachedReport, kDrives> reports_;
 };
 
+// The drives on a WD1793. The machine decodes the controller's registers and its own drive, side and motor latches; it
+// calls catch_up() before touching either.
+class DiskStation final : public DiskDrives {
+public:
+  DiskStation(devices::DiskGeometry geometry, std::vector<std::string> extensions, std::int64_t clock_hz,
+              DiskMechanism mechanism = {});
+
+  void reset(std::int64_t now);
+  void catch_up(std::int64_t now) { run(controller_, now); }
+
+  [[nodiscard]] devices::Wd1793& controller() { return controller_; }
+  // The latches: the drive selected and its side.
+  void select(int drive, int side, bool double_density, bool motor);
+  [[nodiscard]] bool busy() const override { return controller_.active(); }
+
+  void sync_state(emu::StateArchive& archive) { sync_station(archive, controller_); }
+
+private:
+  devices::Wd1793 controller_;
+};
+
+// The drives on a uPD765, which selects them itself. The machine calls catch_up() before touching its registers.
+class Upd765Station final : public DiskDrives {
+public:
+  Upd765Station(devices::DiskGeometry geometry, std::vector<std::string> extensions, std::int64_t clock_hz,
+                DiskMechanism mechanism = {});
+
+  void reset(std::int64_t now);
+  void catch_up(std::int64_t now) { run(controller_, now); }
+
+  [[nodiscard]] devices::Upd765& controller() { return controller_; }
+  [[nodiscard]] const devices::Upd765& controller() const { return controller_; }
+  void motor(bool on) { set_motors(on); }
+  [[nodiscard]] bool busy() const override { return controller_.active(); }
+
+  void sync_state(emu::StateArchive& archive) { sync_station(archive, controller_); }
+
+private:
+  devices::Upd765 controller_;
+};
+
 // The drive light of a machine with a cassette recorder and disks: the disks' while they work, else the tape's.
 class TapeAndDiskLight final : public emu::DriveLight {
 public:
-  TapeAndDiskLight(const emu::DriveLight& tape, const DiskStation& disks) : tape_(tape), disks_(disks) {}
+  TapeAndDiskLight(const emu::DriveLight& tape, const DiskDrives& disks) : tape_(tape), disks_(disks) {}
   [[nodiscard]] bool light_on() const override { return disks_.busy() || tape_.light_on(); }
   [[nodiscard]] std::string light_label() const override { return disks_.busy() ? "Disk" : tape_.light_label(); }
 
 private:
   const emu::DriveLight& tape_;
-  const DiskStation& disks_;
+  const DiskDrives& disks_;
 };
 
 } // namespace vitrine::cores

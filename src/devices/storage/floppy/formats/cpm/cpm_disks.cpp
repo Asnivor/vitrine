@@ -1,0 +1,482 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "devices/storage/floppy/formats/cpm/cpm_disks.h"
+
+#include "devices/storage/floppy/formats/imd/imd.h"
+#include "devices/storage/floppy/media/fm_format.h"
+#include "devices/storage/floppy/media/mfm_format.h"
+
+#include <algorithm>
+#include <array>
+#include <iterator>
+#include <memory>
+#include <stdexcept>
+#include <string>
+#include <utility>
+
+namespace vitrine::devices {
+
+namespace {
+
+constexpr std::uint8_t kErased = 0xE5;
+constexpr std::size_t kEntryBytes = 32;
+constexpr std::size_t kRecordBytes = 128;
+
+// The order in which the sectors of a freshly formatted disk pass the head, as the machines' own system disks have it.
+constexpr std::array<std::uint8_t, 10> kKayproOrder = {0, 8, 3, 6, 1, 9, 4, 7, 2, 5};
+constexpr std::array<std::uint8_t, 10> kQx10Order = {0, 7, 4, 1, 8, 5, 2, 9, 6, 3};
+constexpr std::array<std::uint8_t, 16> kQx10BootOrder = {0, 4, 8, 12, 1, 5, 9, 13, 2, 6, 10, 14, 3, 7, 11, 15};
+// The Tiki 100's as MAME's tiki100_dsk.cpp has it, from a dump of each.
+constexpr std::array<std::uint8_t, 10> kTikiOrder = {0, 5, 1, 6, 2, 7, 3, 8, 4, 9};
+constexpr std::array<std::uint8_t, 18> kTikiSingleOrder = {0, 9, 5, 14, 10, 1, 15, 6, 2, 11, 7, 16, 12, 3, 17, 8, 4, 13};
+
+constexpr auto kFormats = std::to_array<CpmDiskFormat>({
+    {.id = "osborne-dd", .name = "Osborne, double density", .machine = "osborne", .sectors = 5, .sector_size = 1024,
+     .reserved_tracks = 3},
+    {.id = "osborne-sd", .name = "Osborne, single density", .machine = "osborne", .sectors = 10, .sector_size = 256,
+     .fm = true, .reserved_tracks = 3, .skew = 2, .block = 2048, .directory_blocks = 1},
+    {.id = "kaypro-4", .name = "Kaypro 4 and 10, two sides", .machine = "kaypro", .sides = 2, .first_sector = 0,
+     .second_side_first = 10, .second_side_head_0 = true, .order = kKayproOrder, .block = 2048},
+    {.id = "kaypro-2", .name = "Kaypro II, one side", .machine = "kaypro", .first_sector = 0, .order = kKayproOrder,
+     .directory_blocks = 4},
+    {.id = "qx10", .name = "Epson QX-10", .machine = "qx10", .sides = 2, .order = kQx10Order, .boot_cylinders = 2,
+     .boot_sectors = 16, .boot_sector_size = 256, .reserved_tracks = 4, .block = 2048, .entries = 128},
+    {.id = "tiki-400k", .name = "Tiki 100, 400K", .machine = "tiki100", .sides = 2, .order = kTikiOrder,
+     .reserved_tracks = 2, .block = 2048, .entries = 128},
+    {.id = "tiki-200k", .name = "Tiki 100, 200K", .machine = "tiki100", .order = kTikiOrder, .reserved_tracks = 2},
+    {.id = "tiki-800k", .name = "Tiki 100, 800K", .machine = "tiki100", .cylinders = 80, .sides = 2,
+     .order = kTikiOrder, .reserved_tracks = 2, .block = 2048, .entries = 128},
+    {.id = "tiki-90k", .name = "Tiki 100, single density", .machine = "tiki100", .sectors = 18, .sector_size = 128,
+     .fm = true, .order = kTikiSingleOrder, .reserved_tracks = 3, .skew = 5, .directory_blocks = 1, .entries = 32},
+});
+
+// One track's shape.
+struct TrackShape {
+  int sectors, sector_size, first_sector;
+  std::uint8_t head;
+  std::span<const std::uint8_t> order;
+};
+
+TrackShape shape_of(const CpmDiskFormat& f, int cylinder, int side) {
+  TrackShape shape{f.sectors, f.sector_size, f.first_sector, static_cast<std::uint8_t>(side), f.order};
+  if (side == 1 && f.second_side_first >= 0) {
+    shape.first_sector = f.second_side_first;
+  }
+  if (side == 1 && f.second_side_head_0) {
+    shape.head = 0;
+  }
+  if (cylinder < f.boot_cylinders) {
+    shape.sectors = f.boot_sectors;
+    shape.sector_size = f.boot_sector_size;
+    shape.order = kQx10BootOrder;
+  }
+  return shape;
+}
+
+std::uint8_t size_code(int bytes) {
+  std::uint8_t code = 0;
+  while ((128 << code) < bytes) {
+    ++code;
+  }
+  return code;
+}
+
+std::vector<DecodedSector> sectors_on(const MfmTrack& track, bool fm) {
+  WeakBitRng rng(1);
+  if (!fm) {
+    return mfm_format::decode_sectors(track, rng);
+  }
+  std::vector<DecodedSector> out;
+  for (auto& found : fm_format::decode_sector_locations(track, rng)) {
+    out.push_back(std::move(found.sector));
+  }
+  return out;
+}
+
+std::string extension_of(std::string_view name) {
+  std::string extension;
+  if (const auto dot = name.rfind('.'); dot != std::string_view::npos) {
+    for (const char c : name.substr(dot + 1)) {
+      extension += c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c;
+    }
+  }
+  return extension;
+}
+
+bool is_name_byte(std::uint8_t value) {
+  const auto letter = static_cast<std::uint8_t>(value & 0x7F); // the top bits are the file's attributes
+  return letter >= 0x20 && letter < 0x7F;
+}
+
+} // namespace
+
+std::size_t CpmDiskFormat::boot_bytes() const {
+  return static_cast<std::size_t>(boot_cylinders) * static_cast<std::size_t>(sides) *
+         static_cast<std::size_t>(boot_sectors) * static_cast<std::size_t>(boot_sector_size);
+}
+
+std::size_t CpmDiskFormat::data_bytes() const {
+  return static_cast<std::size_t>(cylinders - boot_cylinders) * static_cast<std::size_t>(sides) * track_bytes();
+}
+
+std::span<const CpmDiskFormat> cpm_disk_formats() { return kFormats; }
+
+const CpmDiskFormat& cpm_disk_format(std::string_view id) {
+  const auto found = std::ranges::find(kFormats, id, &CpmDiskFormat::id);
+  if (found == kFormats.end()) {
+    throw std::out_of_range("no CP/M disk format called " + std::string(id));
+  }
+  return *found;
+}
+
+FluxDisk flux_from_cpm_sectors(std::span<const std::uint8_t> image, const CpmDiskFormat& format) {
+  if (image.size() > format.image_bytes()) {
+    throw DiskFormatError("the image has " + std::to_string(image.size()) + " bytes, and a disk of the format \"" +
+                          std::string(format.name) + "\" holds " + std::to_string(format.image_bytes()));
+  }
+  FluxDisk disk;
+  std::size_t at = 0;
+  for (int cylinder = 0; cylinder < format.cylinders; ++cylinder) {
+    for (int side = 0; side < format.sides; ++side) {
+      const auto shape = shape_of(format, cylinder, side);
+      const auto bytes = static_cast<std::size_t>(shape.sector_size);
+      std::vector<TrackSector> sectors;
+      for (int position = 0; position < shape.sectors; ++position) {
+        const int number =
+            shape.order.empty() ? position : static_cast<int>(shape.order[static_cast<std::size_t>(position)]);
+        TrackSector sector;
+        sector.c = static_cast<std::uint8_t>(cylinder);
+        sector.h = shape.head;
+        sector.r = static_cast<std::uint8_t>(shape.first_sector + number);
+        sector.n = size_code(shape.sector_size);
+        sector.data.assign(bytes, kErased);
+        const std::size_t from = at + static_cast<std::size_t>(number) * bytes;
+        if (from < image.size()) {
+          const auto count = std::min(bytes, image.size() - from);
+          std::copy_n(image.begin() + static_cast<std::ptrdiff_t>(from), count, sector.data.begin());
+        }
+        sectors.push_back(std::move(sector));
+      }
+      disk.set_track(cylinder, side, build_fitting_track(sectors, format.fm));
+      at += static_cast<std::size_t>(shape.sectors) * bytes;
+    }
+  }
+  return disk;
+}
+
+std::optional<std::vector<std::uint8_t>> cpm_sectors_from_flux(const FluxDisk& disk, const CpmDiskFormat& format,
+                                                              bool damaged) {
+  int good = 0;
+  int wanted = 0;
+  std::vector<std::uint8_t> image;
+  image.reserve(format.image_bytes());
+  for (int cylinder = 0; cylinder < format.cylinders; ++cylinder) {
+    for (int side = 0; side < format.sides; ++side) {
+      const auto shape = shape_of(format, cylinder, side);
+      const auto bytes = static_cast<std::size_t>(shape.sector_size);
+      const auto start = image.size();
+      image.resize(start + static_cast<std::size_t>(shape.sectors) * bytes, kErased);
+      const auto track = disk.track(cylinder, side);
+      wanted += shape.sectors;
+      if (track == nullptr) {
+        if (!damaged) {
+          return std::nullopt;
+        }
+        continue;
+      }
+      int found = 0;
+      for (const auto& sector : sectors_on(*track, format.fm)) {
+        const int number = sector.r - shape.first_sector;
+        if (number < 0 || number >= shape.sectors || sector.size_bytes() != shape.sector_size || !sector.has_data ||
+            !sector.id_crc_ok || !sector.data_crc_ok || sector.data.size() < bytes) {
+          continue;
+        }
+        std::copy_n(sector.data.begin(), bytes,
+                    image.begin() + static_cast<std::ptrdiff_t>(start + static_cast<std::size_t>(number) * bytes));
+        ++found;
+      }
+      if (found < shape.sectors && !damaged) {
+        return std::nullopt;
+      }
+      good += found;
+    }
+  }
+  return good * 2 > wanted ? std::optional(std::move(image)) : std::nullopt;
+}
+
+std::size_t cpm_data_start(const CpmDiskFormat& format) {
+  // the reserved tracks that aren't boot tracks of another shape
+  const auto reserved = static_cast<std::size_t>(format.reserved_tracks - format.boot_cylinders * format.sides);
+  return format.boot_bytes() + reserved * format.track_bytes();
+}
+
+std::vector<std::size_t> cpm_sector_order(const CpmDiskFormat& format) {
+  // each logical sector is `skew` further round, on to the next free one
+  std::vector<std::size_t> physical;
+  const auto count = static_cast<std::size_t>(format.sectors);
+  std::size_t next = 0;
+  while (physical.size() < count) {
+    while (std::ranges::find(physical, next) != physical.end()) {
+      next = (next + 1) % count;
+    }
+    physical.push_back(next);
+    next = (next + static_cast<std::size_t>(format.skew)) % count;
+  }
+  return physical;
+}
+
+std::vector<std::uint8_t> cpm_data_area(std::span<const std::uint8_t> image, const CpmDiskFormat& format) {
+  const std::size_t start = cpm_data_start(format);
+  if (image.size() <= start) {
+    return {};
+  }
+  const auto source = image.subspan(start);
+  if (format.skew == 1) {
+    return {source.begin(), source.end()};
+  }
+  const auto physical = cpm_sector_order(format);
+  const auto count = physical.size();
+  const auto bytes = static_cast<std::size_t>(format.sector_size);
+  std::vector<std::uint8_t> out(source.size(), kErased);
+  for (std::size_t sector = 0; sector * bytes < out.size(); ++sector) {
+    const std::size_t from = (sector / count * count + physical[sector % count]) * bytes;
+    if (from < source.size()) {
+      std::copy_n(source.begin() + static_cast<std::ptrdiff_t>(from),
+                  std::min({bytes, source.size() - from, out.size() - sector * bytes}),
+                  out.begin() + static_cast<std::ptrdiff_t>(sector * bytes));
+    }
+  }
+  return out;
+}
+
+bool is_cpm_directory(std::span<const std::uint8_t> data_area, const CpmDiskFormat& format) {
+  const auto blocks = format.data_bytes() / format.block;
+  const bool wide = blocks > 256;
+  // an entry has room for this many times 16K; its extent number counts them in its low bits
+  const std::size_t extents = std::max<std::size_t>((wide ? 8 : 16) * std::size_t{format.block} / 16384, 1);
+  int files = 0;
+  int odd = 0; // with another number of blocks than their length needs: another format's blocks
+  for (std::size_t n = 0; n < format.entries; ++n) {
+    const std::size_t at = n * kEntryBytes;
+    if (at + kEntryBytes > data_area.size()) {
+      return false;
+    }
+    const auto entry = data_area.subspan(at, kEntryBytes);
+    if (entry[0] == kErased) {
+      continue;
+    }
+    // a user number, or CP/M Plus's label, date stamps and passwords
+    if (entry[0] > 0x21) {
+      return false;
+    }
+    if (entry[0] >= 0x10) {
+      continue;
+    }
+    if (!std::all_of(entry.begin() + 1, entry.begin() + 12, is_name_byte) || entry[15] > 0x80) {
+      return false;
+    }
+    std::size_t used = 0;
+    for (std::size_t i = 16; i < kEntryBytes; i += wide ? 2 : 1) {
+      const std::size_t block = entry[i] + (wide ? std::size_t{entry[i + 1]} * 256 : 0);
+      if (block >= blocks) {
+        return false;
+      }
+      used += block != 0 ? 1 : 0;
+    }
+    const std::size_t bytes = ((entry[12] % extents) * 128 + entry[15]) * kRecordBytes;
+    odd += used != (bytes + format.block - 1) / format.block ? 1 : 0;
+    ++files;
+  }
+  return files > 0 && odd * 2 <= files;
+}
+
+std::optional<CpmDisk> read_cpm_disk(const FluxDisk& disk) {
+  for (const auto& format : kFormats) {
+    if (disk.sides() < format.sides) {
+      continue;
+    }
+    const auto image = cpm_sectors_from_flux(disk, format, true);
+    if (!image) {
+      continue;
+    }
+    auto data = cpm_data_area(*image, format);
+    if (is_cpm_directory(data, format)) {
+      return CpmDisk{&format, std::move(data)};
+    }
+  }
+  return std::nullopt;
+}
+
+std::optional<WrittenDisk> write_cpm_disk(const FluxDisk& disk, std::string_view name, std::string_view machine,
+                                          std::string_view extensions) {
+  const std::string extension = extension_of(name);
+  const std::string words = " " + std::string(extensions) + " ";
+  const bool own = !extension.empty() && words.find(" " + extension + " ") != std::string::npos;
+  const std::string plain(extensions.substr(0, extensions.find(' ')));
+  bool single_density = false;
+  for (const auto& format : kFormats) {
+    if (format.machine != machine) {
+      continue;
+    }
+    auto image = cpm_sectors_from_flux(disk, format);
+    if (!image || !holds_the_disk(flux_from_cpm_sectors(*image, format), disk)) {
+      continue;
+    }
+    if (own) {
+      return WrittenDisk{std::move(*image), extension, false, {}};
+    }
+    single_density = format.fm;
+    if (format.fm || (extension != "dsk" && extension != "d88")) {
+      return WrittenDisk{std::move(*image), plain, true, "saved as a plain image of its sectors"};
+    }
+  }
+  if (!own && !single_density) {
+    WeakBitRng rng(1);
+    for (int cylinder = 0; cylinder < disk.cylinders() && !single_density; ++cylinder) {
+      const auto track = disk.track(cylinder, 0);
+      single_density = track != nullptr && !fm_format::decode_sectors(*track, rng).empty();
+    }
+    if (!single_density) {
+      return write_disk_image(disk, name, "dsk");
+    }
+  }
+  // neither kind of image holds it unless it is an Extended DSK, which has double density only
+  return checked_disk(disk, {}, plain, [](auto data) -> FluxDisk {
+    throw DiskFormatError("no plain image of " + std::to_string(data.size()) + " bytes holds this disk");
+  });
+}
+
+const CpmDiskFormat* identify_cpm_sectors(std::span<const std::uint8_t> image, std::string_view machine) {
+  for (const auto& format : kFormats) {
+    if (!machine.empty() && format.machine != machine) {
+      continue;
+    }
+    // whole, or cut after the last block in use, which a disk written by a tool often is
+    const bool whole = image.size() == format.image_bytes();
+    const bool cut = image.size() < format.image_bytes() && image.size() % 1024 == 0;
+    if ((whole || cut) && is_cpm_directory(cpm_data_area(image, format), format)) {
+      return &format;
+    }
+  }
+  return nullptr;
+}
+
+FluxDisk cpm_disk_with_file(const CpmDiskFormat& format, std::string_view file_name,
+                            std::span<const std::uint8_t> file) {
+  const std::size_t block = format.block;
+  const std::size_t blocks = format.data_bytes() / block;
+  const bool wide = blocks > 256;
+  const std::size_t reserved =
+      static_cast<std::size_t>(format.reserved_tracks - format.boot_cylinders * format.sides) * format.track_bytes();
+  const std::size_t usable = (format.data_bytes() - reserved) / block;
+  const std::size_t needed = (file.size() + block - 1) / block;
+  if (format.directory_blocks + needed > usable) {
+    throw DiskFormatError("the program is too long for one disk of the machine");
+  }
+  std::vector<std::uint8_t> data(format.data_bytes() - reserved, kErased);
+
+  // the name in capitals, eight letters and three
+  std::array<std::uint8_t, 11> name{};
+  name.fill(' ');
+  const auto slash = file_name.find_last_of("/\\");
+  auto stem = slash == std::string_view::npos ? file_name : file_name.substr(slash + 1);
+  std::string_view extension = "COM";
+  if (const auto dot = stem.rfind('.'); dot != std::string_view::npos) {
+    extension = stem.substr(dot + 1);
+    stem = stem.substr(0, dot);
+  }
+  const auto put = [&](std::string_view text, std::size_t from, std::size_t longest) {
+    std::size_t count = 0;
+    for (const char c : text) {
+      const bool small = c >= 'a' && c <= 'z';
+      if (count < longest && (small || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'))) {
+        name[from + count] = static_cast<std::uint8_t>(small ? c - 'a' + 'A' : c);
+        ++count;
+      } else if (c == '(' || c == '[') {
+        break; // the tags of an archive's name
+      }
+    }
+    return count;
+  };
+  if (put(stem, 0, 8) == 0) {
+    put("PROGRAM", 0, 8);
+  }
+  put(extension, 8, 3);
+
+  const std::size_t first_block = format.directory_blocks;
+  std::ranges::copy(file, data.begin() + static_cast<std::ptrdiff_t>(first_block * block));
+  // the last record is filled up with the end mark of a text
+  const std::size_t records = (file.size() + kRecordBytes - 1) / kRecordBytes;
+  std::fill(data.begin() + static_cast<std::ptrdiff_t>(first_block * block + file.size()),
+            data.begin() + static_cast<std::ptrdiff_t>(first_block * block + records * kRecordBytes),
+            static_cast<std::uint8_t>(0x1A));
+  const std::size_t per_entry = wide ? 8 : 16;
+  const std::size_t records_per_entry = per_entry * block / kRecordBytes;
+  std::size_t entry_number = 0;
+  for (std::size_t done = 0; done == 0 || done < needed; done += per_entry) {
+    if (entry_number == format.entries) {
+      throw DiskFormatError("the program is too long for the disk's directory");
+    }
+    std::array<std::uint8_t, kEntryBytes> entry{};
+    std::ranges::copy(name, entry.begin() + 1);
+    const std::size_t end = std::min(records, (entry_number + 1) * records_per_entry);
+    const std::size_t extent = end == 0 ? 0 : (end - 1) / 128; // the last 16K that this entry has any of
+    entry[12] = static_cast<std::uint8_t>(extent % 32);
+    entry[14] = static_cast<std::uint8_t>(extent / 32);
+    entry[15] = static_cast<std::uint8_t>(end - extent * 128);
+    for (std::size_t i = 0; i < per_entry && done + i < needed; ++i) {
+      const std::size_t number = first_block + done + i;
+      if (wide) {
+        entry[16 + i * 2] = static_cast<std::uint8_t>(number);
+        entry[17 + i * 2] = static_cast<std::uint8_t>(number >> 8);
+      } else {
+        entry[16 + i] = static_cast<std::uint8_t>(number);
+      }
+    }
+    std::ranges::copy(entry, data.begin() + static_cast<std::ptrdiff_t>(entry_number * kEntryBytes));
+    ++entry_number;
+  }
+
+  // the data area in the sectors' own order
+  std::vector<std::uint8_t> image(format.image_bytes(), kErased);
+  const std::size_t start = format.boot_bytes() + reserved;
+  std::ranges::copy(data, image.begin() + static_cast<std::ptrdiff_t>(start));
+  if (format.skew != 1) {
+    // cpm_data_area of sectors that hold their own numbers says where each goes
+    const auto bytes = static_cast<std::size_t>(format.sector_size);
+    std::vector<std::uint8_t> numbers(image.size());
+    const auto count = static_cast<std::size_t>(format.sectors);
+    for (std::size_t sector = 0; sector * bytes < numbers.size(); ++sector) {
+      numbers[sector * bytes] = static_cast<std::uint8_t>(sector % count);
+    }
+    const auto places = cpm_data_area(numbers, format);
+    for (std::size_t sector = 0; sector * bytes < data.size(); ++sector) {
+      const std::size_t place = sector / count * count + places[sector * bytes];
+      std::copy_n(data.begin() + static_cast<std::ptrdiff_t>(sector * bytes), bytes,
+                  image.begin() + static_cast<std::ptrdiff_t>(start + place * bytes));
+    }
+  }
+  return flux_from_cpm_sectors(image, format);
+}
+
+FluxDisk load_cpm_disk(std::span<const std::uint8_t> file, std::string_view name, std::string_view machine,
+                       std::string_view program_format) {
+  if (extension_of(name) == "com") {
+    return cpm_disk_with_file(cpm_disk_format(program_format), name, file);
+  }
+  const bool has_header = is_imd(file) || is_td0(file) || is_cpc_dsk(file);
+  if (!has_header) {
+    for (const auto& format : kFormats) {
+      if (format.machine == machine && file.size() == format.image_bytes()) {
+        return flux_from_cpm_sectors(file, format);
+      }
+    }
+    if (const auto* format = identify_cpm_sectors(file, machine)) {
+      return flux_from_cpm_sectors(file, *format);
+    }
+  }
+  return load_disk_image(file);
+}
+
+} // namespace vitrine::devices
