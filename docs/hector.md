@@ -242,7 +242,9 @@ and the shared `[floppy]`, `[upd765]`, `[wd1793]`, `[osk]` and `[allcores]` tags
   (the `.cin` loads still succeed). The Interact's 50 Hz interrupt period and the MAME VBlank
   timing are approximate; MAME itself marks the sound timing imperfect.
 - **Sound volume and mix** are the devices' own scales, not measured against a real Hector.
-- The on-screen keyboard's physical rows and wide keys are reconstructed from MAME's key codes
+- **The Interact's host keys** follow the French layout, though the machine is QWERTY: a core has one set of default
+  bindings for all its models. Its on-screen keyboard has its own rows, from a photograph.
+- The other models' on-screen rows and wide keys are reconstructed from MAME's key codes
   and legends; no manual photograph was available to check the keycap shapes and case colour.
 
 ## Decisions
