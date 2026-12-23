@@ -1,0 +1,73 @@
+# Compis
+
+Core id `compis`: the computer that Sweden had made for its upper secondary schools, from TeleNova, 1985, and the Compis II
+of 1986. It ran CP/M-86 under Intel's iRMX, and later MS-DOS.
+
+## 1. Status
+
+<!-- status -->
+
+## 2. The machines
+
+| `model` | Year | Memory | |
+|---|---|---|---|
+| `compis` | 1985 | 256K (128K or 256K then) | |
+| `compis2` | 1986 | 512K (256K to 768K then) | A socket for an 8087 |
+
+| `rom` | Date |
+|---|---|
+| `2.0` | May 1985 |
+| `3.02` | September 1986 |
+| `3.03` | March 1987, the default |
+
+## 3. The hardware as emulated
+
+- **Processor.** 80186 at 7.68 MHz, with an Intel 80130 for more interrupts and timers.
+- **Picture.** A graphics board with a uPD7220 and memory that the CPU only reaches through it. HRG has 32K and 640 by 400
+  dots; UHRG has 128K and up to 1280 by 800. The raster follows the number of lines the chip was given. One colour: green,
+  amber or white.
+- **Keyboard.** An 8748 with its real program, on a serial line to an 8251, bit by bit. Its loudspeaker is the machine's.
+- **Clock.** An MM58174, which starts at noon on 1 January 1986, so that runs repeat.
+- **Disks.** An Intel 8272 with two 5.25-inch drives of 80 tracks, 720K.
+- **Serial ports.** An Intel 8274; the Z80 DART's part of it is there. **Printer** on the 8255.
+
+## 4. Firmware
+
+All local only: no permission to redistribute has been found. See [firmware.md](firmware.md). Needed: the two halves of ROM 3.03
+and the keyboard's 8748. The 80130's own ROM has never been dumped; the machine's ROMs don't use it.
+
+## 5. Controls
+
+"Key ..." buttons carry the Swedish keyboard's legends, and each letter is where it is on the host's. F1, F2 and the keys
+with a sign in a frame have left Alt with 1 to 7. Avbryt is ScrollLock, Start-Stop is Pause, Sök PrintScreen.
+
+## 6. Settings
+
+| Setting | Kind | Default | |
+|---|---|---|---|
+| `rom` | sync | `3.03` | |
+| `memory` | sync | by model | 128K, 256K, 512K or 768K |
+| `graphics` | sync | `hrg` | Or `uhrg` |
+| `coprocessor` | sync | off | The 8087 |
+| `monitor` | cosmetic | green | Or amber, white |
+| `volume` | cosmetic | 50 | |
+
+## 7. Media
+
+Drives A and B take 720K disks as `.img`, `.td0`, `.mfm`, `.imd`, `.hfe`, `.scp` and the other PC disk formats. A disk with a
+system starts by itself.
+
+## 8. Checked with
+
+<!-- checked -->
+
+## 9. Not done
+
+- **The cassette port** and **the hard disk** (a SASI board).
+- **The second expansion place** on the board, and what went into it.
+
+## 10. References
+
+- MAME `src/mame/telenova/compis.cpp` and `src/devices/bus/compis/` (BSD-3-Clause): the ports, the boards and the keyboard.
+  Ported; see [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md).
+- Tekniska museet's photograph of a Compis, for the keyboard's rows.

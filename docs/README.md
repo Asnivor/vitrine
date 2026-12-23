@@ -185,6 +185,10 @@ into that repo and will drift.
 | [specialist.md](specialist.md) | The Specialist core (status first): the Specialist, Lik, Specialist M and Specialist MX, eleven ROM sets, the 384 x 256 picture and its colour boards, the keyboard read from both sides, tapes, the MX's pages, timer and disks, firmware and compatibility |
 | [lviv.md](lviv.md) | The PK-01 Lviv core (status first): the production machine and the prototype, three ROMs, the four-colour picture, the waits in RAM, the keyboard, the joystick from a game's own drawing, tapes, firmware and compatibility |
 | [primo.md](primo.md) | The Primo core (status first): the A, B and colour C series, the touch plate and the keys, the RAM shared with the picture, the colour adapter, joysticks, tapes the machine starts itself, a Commodore 1541 with CDOS, snapshots, firmware and compatibility |
+| [nimbus.md](nimbus.md) | The RM Nimbus PC-186 core (status first): six BIOSes, the video gate array, the 8031, sound and speech, disks, SCSI, firmware and software tried |
+| [mindset.md](mindset.md) | The Mindset core (status first): the graphics coprocessor, the watched PC ports, the three microcontrollers, firmware and open items |
+| [compis.md](compis.md) | The TeleNova Compis and Compis II core (status first): three ROM versions, the uPD7220 boards, the keyboard's 8748, firmware and software tried |
+| [philips-yes.md](philips-yes.md) | The Philips :YES: why it isn't offered, and what is known of it |
 | [orion128.md](orion128.md) | The Orion-128 core (status first): the 8080 machine, the Z80 Card II and the Orion-Pro, fifteen ROM sets, the picture modes, two keyboards, the AY, the ROM disk with ORDOS, tapes, disks, firmware and compatibility |
 | [radio86rk.md](radio86rk.md) | The Radio-86RK family core (status first): the Radio-86RK 32K/16K, Mikrosha and Apogey BK-01, the 8080 at 16 MHz/9, the 8275 CRT controller with 8257 DMA video, the 8255 keyboard, the Apogey 8253 speaker, RK/GAM/WAV/CSW tape loading and recording with loader acceleration, firmware, tests, open items and decisions; [progress log](radio86rk-progress.md) |
 
