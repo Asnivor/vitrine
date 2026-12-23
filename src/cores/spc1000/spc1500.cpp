@@ -183,7 +183,7 @@ public:
     sound_.set_pan(devices::Ay3891x::Pan::Mono);
     sound_.init(kSoundHz, kClockHz, frame_cycles_);
     sound_.port_a_input = [this] { return read_port_a(); };
-    sound_.port_b_input = [] { return std::uint8_t{0xFF}; };
+    sound_.port_b_input = [this] { return port_b_; };
 
     ram_domain_.rebind(std::span<std::uint8_t>(ram_));
     video_domain_.rebind(video_.memory());
