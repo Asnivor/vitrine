@@ -349,3 +349,44 @@ TEST_CASE("8080: state round-trips", "[i8080]") {
   CHECK(copy.CF == cpu.CF);
   CHECK(copy.cycles == cpu.cycles);
 }
+
+namespace {
+
+// A bus that keeps the stack in a memory of its own, as the Vector-06C's RAM disk does.
+struct StackLink {
+  std::array<std::uint8_t, 0x10000> memory{};
+  std::array<std::uint8_t, 0x10000> stack{};
+  std::uint8_t fetch(std::uint16_t address) { return memory[address]; }
+  std::uint8_t read(std::uint16_t address) { return memory[address]; }
+  void write(std::uint16_t address, std::uint8_t value) { memory[address] = value; }
+  std::uint8_t read_stack(std::uint16_t address) { return stack[address]; }
+  void write_stack(std::uint16_t address, std::uint8_t value) { stack[address] = value; }
+  std::uint8_t input(std::uint8_t) { return 0; }
+  void output(std::uint8_t, std::uint8_t) {}
+  void instruction_start(std::uint16_t, bool) {}
+};
+
+} // namespace
+
+TEST_CASE("8080: a bus can tell the stack's accesses from the others", "[i8080]") {
+  StackLink link;
+  I8080<StackLink> cpu(link);
+  // LXI SP,8000h; LXI H,1234h; PUSH H; POP D; CALL 0020h; ... 0020h: XTHL; MOV M,L; RET
+  const std::uint8_t code[] = {0x31, 0x00, 0x80, 0x21, 0x34, 0x12, 0xE5, 0xD1, 0xCD, 0x20, 0x00};
+  std::copy(std::begin(code), std::end(code), link.memory.begin());
+  link.memory[0x20] = 0xE3;
+  link.memory[0x21] = 0x75;
+  link.memory[0x22] = 0xC9;
+  for (int instruction = 0; instruction < 6; ++instruction) {
+    cpu.step();
+  }
+  CHECK(cpu.de() == 0x1234);
+  CHECK(cpu.hl() == 0x000B); // the return address, from the stack
+  CHECK(link.stack[0x7FFE] == 0x34);
+  CHECK(link.stack[0x7FFF] == 0x12);
+  CHECK(link.memory[0x7FFE] == 0);
+  cpu.step();
+  CHECK(link.memory[0x000B] == 0x0B); // MOV M is no stack access
+  cpu.step();
+  CHECK(cpu.PC == 0x1234);
+}

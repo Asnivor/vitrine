@@ -3,6 +3,7 @@
 
 #include "host/typing/loading.h"
 
+#include "devices/storage/tape/formats/pmd85_tape/pmd85_tape.h"
 #include "emu/core.h"
 #include "host/core_settings.h"
 #include "media/medium/medium.h"
@@ -105,6 +106,36 @@ std::string lynx_command(Bytes d) {
     }
   }
   return "LOAD\"\"";
+}
+
+// A PMD 85's tape: the number and type of its first program. The tape has no motor control and may hold others behind it,
+// so RUN is typed once the first has gone by at 1200 baud, with its leaders.
+std::string pmd85_command(Bytes d, bool monitor, const std::string& wait) {
+  constexpr std::size_t kNumber = 48;
+  constexpr std::size_t kType = 49;
+  constexpr std::string_view kDigits = "0123456789ABCDEF";
+  try {
+    const auto blocks = devices::read_pmd85_tape(d);
+    if (blocks.empty() || !blocks.front().header || blocks.front().data.size() <= kType) {
+      return {};
+    }
+    const auto& header = blocks.front().data;
+    const std::string number{kDigits[header[kNumber] >> 4], kDigits[header[kNumber] & 0x0F]};
+    if (header[kType] == '?') {
+      // only the monitor loads machine code, and BASIC has no way back to it
+      return monitor ? wait + "MGLD " + number + "\n{Play}" : std::string{};
+    }
+    if (header[kType] != '>' || monitor || blocks.size() < 2) {
+      return {};
+    }
+    constexpr std::size_t kLeaders = 350; // frames, with some to spare
+    constexpr std::size_t kBitsPerByte = 11;
+    constexpr std::size_t kBitsPerFrame = 1200 / 50;
+    const auto frames = kLeaders + (header.size() + blocks[1].data.size()) * kBitsPerByte / kBitsPerFrame;
+    return wait + "LOAD " + number + "\n{Play}~" + std::to_string(frames) + "RUN\n";
+  } catch (const std::exception&) {
+    return {};
+  }
 }
 
 // A ZX81's P: its memory from 4009h. NXTLIN (4029h) is the line it goes on with, or D_FILE (400Ch), after the last line,
@@ -340,6 +371,10 @@ constexpr Loading kLoading[] = {
     {"primo", "", "ptp pri wav csw", "~150LOAD\n"},
     {"uknc", "", "dsk img", "~250{1}\n"}, // the start menu's disk
     {"uknc", "", "bin rom", "~250{2}\n"}, // and its cartridge
+    // Enter answers the questions about disk drives and files
+    {"pasopia", "pasopia7", kTapes, "~300\n~100\n~150CLOAD\n"},
+    {"pasopia", "", kTapes, "~300\n~150CLOAD\n"},
+    {"vector06", "", "fdd", "~100{Lock+Load}~200{Lock+Reset}"}, // the boot ROM reads the disk, then lets it start
     {"bk", "bk-0010 bk-0010-01", "bkd img", "~250S160000\n"}, // the monitor's "go" to the disk ROM; a BK-0011M goes itself
 };
 
@@ -408,6 +443,14 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     const std::string menu = sync.get_bool("expansion") ? "~450\n~150" : "~450";
     return menu + "LOAD\n{Play}{Tape*400}RUN\n";
   }
+  if (core == "pmd85" && one_of(ext, "ptp pmd 02b")) {
+    if (model == "mato") {
+      return {};
+    }
+    // the module's BASIC starts by itself on these; the others are in the monitor
+    const bool basic = one_of(model, "pmd85-2 pmd85-2a pmd85-3") && sync.get_bool("basic_module");
+    return pmd85_command(data, !basic, model.starts_with("didaktik") ? "~300" : "~150");
+  }
   if ((core == "trs80" || core == "cgenie") && tape) {
     const auto found = trs80_program(data);
     // the LNW80 spells its name out, letter by letter, before BASIC is ready
@@ -421,7 +464,7 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
       if (tape || one_of(ext, "p 81 o gtp gal ptp pri")) {
         script += "{Play}";
       }
-      if (one_of(core, "galaksija sc3000 pc88 tvc primo vg5000")) {
+      if (one_of(core, "galaksija sc3000 pc88 tvc primo vg5000 pasopia")) {
         script += "{Tape}RUN\n";
       }
       if (core == "zx81" && !zx81_starts_itself(data)) {

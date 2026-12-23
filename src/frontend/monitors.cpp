@@ -46,6 +46,7 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
       display = model == "a500plus" || model == "a600" ? "1084S-D"
                 : model == "a1200"                     ? "1085S"
                 : model == "a4000"                     ? "1942"
+                : model == "a3000" || model == "a3000t" ? "1950"
                 : model == "a1000"                     ? "1080"
                 : model == "cd32" || model == "cdtv"   ? "TV"
                                                        : "1084S";
@@ -272,6 +273,15 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   }
   if (core == "lviv") {
     return find_bezel("tv"); // its own RGB lead went to a colour television
+  }
+  if (core == "vector06") {
+    return find_bezel("tv"); // its RGB lead went to a colour television, as the Lviv's
+  }
+  if (core == "pmd85") {
+    return find_bezel("tv"); // a television, or a colour one with the RGB socket's lead
+  }
+  if (core == "pasopia") {
+    return find_bezel("tv"); // Toshiba's own RGB monitor isn't drawn: a colour television of the period stands in
   }
   if (core == "orion128") {
     return find_bezel("tv"); // colour needs an RGB lead into a television, as its builders fitted

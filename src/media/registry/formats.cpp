@@ -163,12 +163,43 @@ bool ordos(Data d) {
     return false;
   }
 }
-bool super80(Data d) {
+int super80(Data d, std::uint64_t size) {
   try {
-    return !devices::read_super80_quickload(d).memory.empty();
+    if (d.size() != size || devices::read_super80_quickload(d).memory.empty()) {
+      return kNo;
+    }
   } catch (const std::runtime_error&) {
-    return false;
+    return kNo;
   }
+  // a name to be read, and the start address that every one of them leaves at 0
+  constexpr std::ptrdiff_t kName = 7;
+  const auto end = std::find(d.begin() + kName, d.end(), std::uint8_t{0x1A});
+  const bool named = std::all_of(d.begin() + kName, end, [](auto b) { return b >= 0x20 && b < 0x7F; });
+  const bool from_zero = d.end() - end > 4 && std::all_of(end + 1, end + 5, [](auto b) { return b == 0; });
+  return named && from_zero ? kContents : kSize;
+}
+// A DMK's tracks each begin with a list of where their sectors' headings are.
+int dmk_sure(Data d, std::uint64_t /*size*/) {
+  if (!devices::is_dmk(d)) {
+    return kNo;
+  }
+  constexpr std::size_t kHeader = 16, kPointers = 64;
+  const std::size_t track_size = d[2] | std::size_t{d[3]} << 8, most = d[1] * std::size_t{2};
+  bool any = false;
+  for (std::size_t track = 0; track < most && kHeader + (track + 1) * track_size <= d.size(); ++track) {
+    const auto t = d.subspan(kHeader + track * track_size, track_size);
+    for (std::size_t i = 0; i < kPointers; ++i) {
+      const std::size_t at = (t[2 * i] | std::size_t{t[2 * i + 1]} << 8) & 0x3FFF;
+      if (at == 0) {
+        break;
+      }
+      if (at < 2 * kPointers || at >= track_size) {
+        return kSize;
+      }
+      any |= t[at] == 0xFE;
+    }
+  }
+  return any ? kContents : kSize; // one that was never formatted says nothing
 }
 // Tests that a file of another machine passes now and then. They are only certain when more agrees; without that, such a
 // file is likely to be one under the format's own name, and hardly under another.
@@ -193,7 +224,8 @@ int mzf_sure(Data d) {
   std::size_t at = 0;
   while (at + 128 <= d.size()) {
     const auto name = d.subspan(at + 1, 17);
-    if (!text_or_zeros(name.first(static_cast<std::size_t>(std::ranges::find(name, 0x0D) - name.begin())))) {
+    const auto text = name.first(static_cast<std::size_t>(std::ranges::find(name, 0x0D) - name.begin()));
+    if (text.empty() || text[0] < 0x20 || !text_or_zeros(text)) {
       return kSize;
     }
     at += 128 + std::size_t{d[at + 18]} + std::size_t{d[at + 19]} * 256;
@@ -229,11 +261,17 @@ int trs80_cmd(Data d, std::uint64_t size) {
   if (!program) {
     return kNo;
   }
-  std::size_t loaded = 0;
+  // it starts in what it loads, or its blocks follow one another
+  std::size_t loaded = 0, following = 0, next = 0;
+  bool starts_inside = false;
   for (const auto& block : program->blocks) {
+    following += loaded != 0 && block.address == next ? 1 : 0;
     loaded += block.data.size();
+    next = block.address + block.data.size();
+    starts_inside |= program->start && *program->start >= block.address && *program->start < next;
   }
-  return !program->odd_records && loaded * 2 + 64 >= size ? kContents : kSize; // 64: a small one's name and such
+  const bool whole = starts_inside || (following >= 2 && following * 2 >= program->blocks.size());
+  return whole && !program->odd_records && loaded * 2 + 64 >= size ? kContents : kSize; // 64: a small one's name and such
 }
 // ".0200/A9": an address and a byte, as they are typed to the monitor
 bool osi_text(Data d) {
@@ -297,7 +335,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"sad", "SAD", Kind::Disk, "sad", "samcoupe", probe<devices::is_sad>, kHeader},
     Format{"sdf", "SDF (SAM Coupé)", Kind::Disk, "sdf", "samcoupe", whole<devices::is_sdf_size>, kBySize},
     Format{"sbt", "SBT (SAM Coupé boot file)", Kind::Disk, "sbt", "samcoupe", nullptr, ""},
-    Format{"dmk", "DMK", Kind::Disk, "dmk dsk", "trs80", probe<devices::is_dmk, kContents>, "its header fits its size"},
+    Format{"dmk", "DMK", Kind::Disk, "dmk dsk", "trs80", dmk_sure, "its header fits its size"},
     Format{"jv3", "JV3", Kind::Disk, "jv3 dsk", "trs80", [](Data d, std::uint64_t) {
              return d.size() > 8704 && devices::is_jv3(d) ? kSize : kNo; }, "it starts with a table of sectors"},
     Format{"jv1", "JV1", Kind::Disk, "jv1", "trs80", sized<89600, 102400, 204800>, kBySize},
@@ -547,6 +585,8 @@ const auto kFormats = std::to_array<Format>({
              return d.size() == size && is_machine_tape("mzf", d) ? mzf_sure(d) : kNo; }, "its files add up to its size"},
     Format{"ptp", "PTP (Primo)", Kind::Tape, "ptp", "primo", [](Data d, std::uint64_t size) {
              return d.size() == size && is_machine_tape("ptp", d) ? ptp_sure(d) : kNo; }, "its files add up to its size"},
+    Format{"pmdtape", "PTP, PMD (PMD 85)", Kind::Tape, "ptp pmd 02b", "pmd85", [](Data d, std::uint64_t) {
+             return is_machine_tape("pmdtape", d) ? kContents : kNo; }, "it starts with a PMD 85's heading"},
     Format{"pri", "PRI (Primo)", Kind::Tape, "pri", "primo", [](Data d, std::uint64_t size) {
              return d.size() == size && is_machine_tape("pri", d) ? kContents : kNo; }, "its files add up to its size"},
     Format{"newbraintape", "BAS, DAT (NewBrain)", Kind::Tape, "bas dat", "newbrain", probe<devices::is_newbrain_tape, kContents>,
@@ -625,7 +665,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"qlrom", "QL cartridge ROM", Kind::Cartridge, "rom bin", "ql", whole<is_ql_rom, kContents>, kRomMark},
     Format{"cpcrom", "Amstrad CPC expansion ROM", Kind::Cartridge, "rom", "amstradcpc", cpc_rom, kRomMark},
     Format{"ti99rom", "TI-99/4A command module ROM", Kind::Cartridge, "g c d", "ti99", nullptr, ""},
-    Format{"rom", "ROM, or plain memory", Kind::Cartridge, "rom bin crt cv sg col ccc dgn mx1 mx2 m5 m7 a0 b0 e0 20 40 60 70 f128", "",
+    Format{"rom", "ROM, or plain memory", Kind::Cartridge, "rom bin crt cv sg col ccc dgn mx1 mx2 m5 m7 a0 b0 e0 20 40 60 70 f128 pac rmm edd", "",
            nullptr, ""},
     // ---- snapshots
     Format{"z80", "Z80 snapshot (ZX Spectrum)", Kind::Snapshot, "z80", "zxspectrum", whole<devices::zx::is_z80, kContents>,
@@ -650,6 +690,7 @@ const auto kFormats = std::to_array<Format>({
              return d.size() == size && devices::is_vz(d) &&
                             (starts(d, "VZF") || starts(d, std::string_view("  \0\0", 4))) ? kSignature : kNo; }, kHeader},
     Format{"pp", "PP program (Primo)", Kind::Program, "pp", "primo", nullptr, ""},
+    Format{"vectorprg", "Vector-06C program", Kind::Program, "r0m vec", "vector06", nullptr, ""},
     Format{"bkbin", "BIN program (Elektronika BK)", Kind::Program, "bin", "bk", [](Data d, std::uint64_t size) {
              constexpr std::uint64_t kLongestTail = 512; // of the last sector it was read from
              if (d.size() < 4) {
@@ -666,7 +707,7 @@ const auto kFormats = std::to_array<Format>({
            "it is an Atari DOS program's segments"},
     Format{"headersave", "Headersave program (Z 1013)", Kind::Program, "z80 z13 tap", "z1013", headersave,
            "it has Headersave's marks"},
-    Format{"super80ql", "QL program (Super-80)", Kind::Program, "ql bin", "super80", whole<super80, kContents>, "its header fits its size"},
+    Format{"super80ql", "QL program (Super-80)", Kind::Program, "ql bin", "super80", super80, "its header fits its size"},
     Format{"trs80cmd", "/CMD program (TRS-80)", Kind::Program, "cmd", "trs80", trs80_cmd, "its loader's records add up to its size"},
     Format{"atm", "ATM program (Atom)", Kind::Program, "atm tap", "atom", whole<atm, kContents>, "its header fits its size"},
     Format{"mtxrun", "RUN program (Memotech MTX)", Kind::Program, "run", "mtx", whole<mtx_run>, kBySize},
@@ -753,7 +794,9 @@ std::vector<Match> identify(std::span<const std::uint8_t> data, std::uint64_t si
   std::vector<Scored> found;
   for (const auto& f : kFormats) {
     const bool named = has_word(f.extensions, extension);
-    const int sure = f.probe != nullptr ? f.probe(data, size) : named ? static_cast<int>(Certainty::Name) : kNo;
+    // a new Spectrum tape is a file with nothing in it: no other machine's tape begins so
+    const bool by_name = f.probe == nullptr || (size == 0 && f.id == "tap");
+    const int sure = !by_name ? f.probe(data, size) : named ? static_cast<int>(Certainty::Name) : kNo;
     if (sure < 0) {
       continue;
     }
