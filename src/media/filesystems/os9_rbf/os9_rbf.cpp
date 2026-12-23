@@ -236,7 +236,7 @@ public:
                      std::string_view name) const override {
     const auto wanted = new_name(folder, name, &file);
     write_entry(disk, sector(folder == nullptr ? top_ : folder->where), file.more,
-                std::span(entry_of(wanted, file.where)));
+                entry_of(wanted, file.where));
     return wanted;
   }
 
