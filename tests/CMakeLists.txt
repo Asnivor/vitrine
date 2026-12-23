@@ -202,6 +202,9 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/x1/tests/x1_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/z1013/tests/z1013_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/orion128/tests/orion128_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/agat/tests/agat_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/korvet/tests/korvet_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/uknc/tests/uknc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/specialist/tests/specialist_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/bk/tests/bk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/newbrain/tests/newbrain_tests.cpp

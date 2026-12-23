@@ -408,6 +408,8 @@ add_library(vitrine_cores_shared STATIC
   shared/slot_bay.h
   shared/text_crtc.cpp
   shared/text_crtc.h
+  shared/vp128_station.cpp
+  shared/vp128_station.h
   shared/z80_debug.h
   shared/z80_tape_skip.h)
 target_link_libraries(vitrine_cores_shared PUBLIC vitrine::emu vitrine::devices)
@@ -524,8 +526,6 @@ vitrine_target_defaults(vitrine_tiki100)
 add_library(vitrine_bk STATIC
   bk/bk.cpp
   bk/bk.h
-  bk/disks.cpp
-  bk/disks.h
   bk/keyboard.cpp
   bk/keyboard.h)
 target_link_libraries(vitrine_bk PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
@@ -562,6 +562,38 @@ add_library(vitrine_orion128 STATIC
   orion128/orion128.h)
 target_link_libraries(vitrine_orion128 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_orion128)
+
+add_library(vitrine_agat STATIC
+  agat/agat.cpp
+  agat/agat.h
+  agat/disks.cpp
+  agat/disks.h
+  agat/keyboard.cpp
+  agat/keyboard.h
+  agat/video.cpp
+  agat/video.h)
+target_link_libraries(vitrine_agat PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_agat)
+
+add_library(vitrine_uknc STATIC
+  uknc/channels.h
+  uknc/display.cpp
+  uknc/display.h
+  uknc/keyboard.cpp
+  uknc/keyboard.h
+  uknc/timer.h
+  uknc/uknc.cpp
+  uknc/uknc.h)
+target_link_libraries(vitrine_uknc PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_uknc)
+
+add_library(vitrine_korvet STATIC
+  korvet/keyboard.cpp
+  korvet/keyboard.h
+  korvet/korvet.cpp
+  korvet/korvet.h)
+target_link_libraries(vitrine_korvet PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_korvet)
 
 add_library(vitrine_specialist STATIC
   specialist/keyboard.cpp
@@ -1191,6 +1223,7 @@ vitrine_target_defaults(vitrine_hector)
 target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro vitrine_c64 vitrine_mtx vitrine_msx vitrine_oric vitrine_atari800 vitrine_dragon vitrine_thomson vitrine_c16 vitrine_vic20 vitrine_electron vitrine_zx80 vitrine_zx81 vitrine_apple2 vitrine_apple2gs vitrine_pet vitrine_cbm2 vitrine_c128 vitrine_atom vitrine_einstein vitrine_m5 vitrine_enterprise vitrine_pcw vitrine_svi vitrine_sorcerer vitrine_trs80 vitrine_jupace vitrine_vtech vitrine_lynx vitrine_aquarius vitrine_cgenie vitrine_vg5000 vitrine_p2000t vitrine_galaksija vitrine_super80 vitrine_microbee vitrine_sc3000 vitrine_radio86rk vitrine_pv2000 vitrine_nascom vitrine_crvision vitrine_x1 vitrine_pc88 vitrine_fm7 vitrine_mz2500 vitrine_kc85 vitrine_amiga vitrine_osi vitrine_hector vitrine_primo vitrine_z1013 vitrine_specialist vitrine_lviv vitrine_orion128 vitrine_bk vitrine_newbrain vitrine_vector06 vitrine_pmd85 vitrine_pasopia vitrine_tiki100 vitrine_alphatronic vitrine_rm380z vitrine_rm480z)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)
+target_link_libraries(vitrine_cores PRIVATE vitrine_agat vitrine_korvet vitrine_uknc)
 add_library(vitrine_mz80b STATIC
   mz80b/keyboard.cpp
   mz80b/keyboard.h

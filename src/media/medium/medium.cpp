@@ -9,6 +9,7 @@
 
 #include "common/compress.h"
 #include "devices/storage/floppy/formats/acorn/archimedes_formats.h"
+#include "devices/storage/floppy/formats/agat/agat_disk.h"
 #include "devices/storage/floppy/formats/apple/apple_disk.h"
 #include "devices/storage/floppy/formats/atari8/disk_image.h"
 #include "devices/storage/floppy/formats/atarist/st.h"
@@ -132,7 +133,7 @@ std::unique_ptr<FilingSystem> filing_system(const std::shared_ptr<const Source>&
   // the surest marks first; DFS has the least of one
   for (const auto open :
        {open_iso9660, open_mac, open_amiga_dos, open_pfs3, open_adfs, open_qdos, open_prodos, open_apple_dos, open_mdos,
-        open_opus_dos, open_lynx_dos, open_sega_dos, open_trdos, +[](std::shared_ptr<const Source> s) { return open_mgt(std::move(s)); },
+        open_opus_dos, open_lynx_dos, open_rt11, open_sega_dos, open_trdos, +[](std::shared_ptr<const Source> s) { return open_mgt(std::move(s)); },
         open_cbm_dos, open_fat, +[](std::shared_ptr<const Source> s) { return open_acorn_dfs(std::move(s)); }}) {
     if (open == static_cast<decltype(open)>(open_trdos)) { // its table is a surer mark than those from here on
       if (auto files = open_disk_basic(source, layout)) {
@@ -317,6 +318,29 @@ void pc_partitions(const std::shared_ptr<const Source>& disk, std::vector<Volume
   }
 }
 
+// An Agat's 840K disk that isn't its sectors alone: each track's bytes, or a comment round the sectors.
+std::shared_ptr<const Source> agat_sectors(std::span<const std::uint8_t> data, std::string_view format,
+                                           std::string& problem) {
+  using namespace devices::agat_disk;
+  const auto image = Image::load(data, format);
+  std::vector<std::uint8_t> bytes;
+  std::vector<Range> bad;
+  bytes.reserve(kRawSize);
+  for (std::size_t track = 0; track < kTracks; ++track) {
+    for (const auto& sector : image.sectors(track)) {
+      if (!sector || !sector->good) {
+        bad.push_back({bytes.size(), kSectorSize});
+      }
+      const auto contents = sector ? sector->data : decltype(Sector::data){};
+      bytes.insert(bytes.end(), contents.begin(), contents.end());
+    }
+  }
+  if (!bad.empty()) {
+    problem = kUnread;
+  }
+  return std::make_shared<MemorySource>(std::move(bytes), std::move(bad));
+}
+
 // Volumes from a PC-98's partition table, which is the second sector: 32 bytes for each, with its first and last
 // cylinders and its name. The image's header has the shape that turns those into places.
 void pc98_partitions(const std::shared_ptr<const Source>& disk, std::uint64_t sector_bytes,
@@ -445,7 +469,7 @@ void settle(Medium& m) {
   }
   const auto files = m.volumes.front().files->name();
   const auto fits = [&](const Format& f) {
-    static constexpr std::array<std::pair<std::string_view, std::string_view>, 15> kUsual = {
+    static constexpr std::array<std::pair<std::string_view, std::string_view>, 17> kUsual = {
         {{"Commodore", "d64 d71 d81 d80 d82"},
          {"AmigaDOS", "adf hdf"},
          {"PFS3", "hdf"},
@@ -460,6 +484,8 @@ void settle(Medium& m) {
          {"ADFS", "adfs hdf"},
          {"Thomson", "fd"},
          {"ISO 9660", "iso"},
+         {"Agat DOS", "agat aim"},
+         {"RT-11", "sectors bkd"},
          {"", "sectors hdf"}}};
     const auto usual = std::ranges::find_if(kUsual, [&](const auto& u) { return files.starts_with(u.first); });
     return usual->second.find(f.id) != std::string_view::npos;
@@ -642,6 +668,9 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
                     sectors.begin() + static_cast<std::ptrdiff_t>(static_cast<std::size_t>(n - 1) * atari));
       }
       m.sectors = std::make_shared<MemorySource>(std::move(sectors));
+    } else if (is_one_of(f->id, {"agat", "aim"}) && data != nullptr &&
+               data->size() != devices::agat_disk::kRawSize) { // else its sectors as they are
+      m.sectors = agat_sectors(*data, f->id, m.problem);
     } else if (f->id == "xfd" && data != nullptr) {
       atari = atari_sector_size(f->id, *data);
       m.sectors = atari_sectors(*data, atari);
@@ -681,6 +710,8 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
       if (f->id == "ldf") {
         const bool large = whole->size() == 819200;
         m.layout = FluxLayout{large ? 80 : 40, large ? 2 : 1, 10, 512, 1, 0};
+      } else if (f->id == "kdi") {
+        m.layout = FluxLayout{80, 2, 5, 1024, 1, 0};
       }
     }
   } catch (const std::exception& e) {
