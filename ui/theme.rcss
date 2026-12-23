@@ -2943,6 +2943,23 @@ body .dropdown-sheet {
 .osk.laser500 .osk-label, .osk.laser500 .lg-main1 { font-size: 13dp; }
 .osk.laser500 .osk-key.accent { background-color: #9b968a; color: #ffffff; border-color: #b0ab9f; border-bottom-color: #767167; border-right-color: #767167; }
 
+/* The Excalibur 64 (cores/excalibur64/keyboard.cpp): grey keys, the others cream. */
+.osk.excalibur64 { background-color: #d9d7b0f2; border-color: #a3a180; }
+.osk.excalibur64 .osk-row { height: 46dp; }
+.osk.excalibur64 .osk-key {
+  height: 42dp; border-radius: 4dp; color: #1f1e1b;
+  background-color: #b9b4a2; border: 1dp #cdc8b6; border-bottom-color: #878270; border-right-color: #878270;
+}
+.osk.excalibur64 .osk-key:hover { background-color: #cdc8b6; }
+.osk.excalibur64 .osk-key.modifier { background-color: #e4e0c4; color: #1f1e1b; border-color: #f3f0da; border-bottom-color: #aaa688; border-right-color: #aaa688; }
+.osk.excalibur64 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.excalibur64 .lg-main1 { left: 0; right: 0; bottom: 5dp; font-size: 16dp; font-weight: 700; text-align: center; }
+.osk.excalibur64 .lg-main1.word { top: 0; bottom: 0; padding-top: 16dp; font-size: 9dp; }
+.osk.excalibur64 .lg-top1 { left: 0; right: 0; top: 4dp; font-size: 12dp; text-align: center; }
+.osk.excalibur64 .osk-label { color: #1f1e1b; font-size: 15dp; line-height: 14dp; }
+.osk.excalibur64 .osk-key.modifier .osk-label, .osk.excalibur64 .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; color: #1f1e1b; }
+.osk.excalibur64 .osk-key.down .osk-label { color: #ffffff; }
+
 /* The CCE MC-1000 (cores/mc1000/keyboard.cpp): small dark keys with white legends, a word of BASIC over the letters. */
 .osk.mc1000 { background-color: #1d1c1bf2; border-color: #8d8a84; }
 .osk.mc1000 .osk-row { height: 48dp; }

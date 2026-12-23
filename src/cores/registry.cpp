@@ -36,6 +36,7 @@
 #include "cores/lviv/lviv.h"
 #include "cores/lynx/lynx.h"
 #include "cores/m5/m5.h"
+#include "cores/excalibur64/excalibur64.h"
 #include "cores/laser500/laser500.h"
 #include "cores/mac/mac.h"
 #include "cores/mc10/mc10.h"
@@ -107,7 +108,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &archimedes_factory(), &atarist_factory(),    &x68000_factory(),     &ql_factory(),       &mac_factory(),
       &apple2gs_factory(),   &z1013_factory(),      &specialist_factory(), &lviv_factory(),     &primo_factory(),
       &orion128_factory(),   &pc98_factory(),       &fmtowns_factory(),    &ibmpc_factory(),    &spc1000_factory(),
-      &mc1000_factory(),     &laser500_factory(),   &jukebox_factory(),    &testcore_factory(),
+      &mc1000_factory(),     &laser500_factory(),   &excalibur64_factory(), &jukebox_factory(),    &testcore_factory(),
   });
   return kCores;
 }

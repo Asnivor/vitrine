@@ -1343,6 +1343,15 @@ file can also be chosen by hand for any id.
 |---|---|---|---|---|
 | `spc1000.rom` | SPC-1000 ROM | **required** | no | `SPC-1000 ROM (monitor and HuBASIC 1.0)`, 32768, `8eb32e147c17a6d0f947b8bb3c6844750a7b64a8`, ideal |
 
+## Excalibur 64 (`excalibur64`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `rom_1.ic17` | BASIC 1.1, first ROM | **required** | no | `Excalibur 64 BASIC 1.1, first ROM`, 16384, `e43ec7d040c2b2e548d22fd6bbc7df8b45a26e5a`, ideal |
+| `rom_2.ic24` | BASIC 1.1, second ROM | **required** | no | `Excalibur 64 BASIC 1.1, second ROM`, 8192, `91c527cce963481b7bebf077e955ca89578bb553`, ideal |
+| `genex_3.ic43` | Characters | **required** | no | `Excalibur 64 characters`, 4096, `2ced636cb7b94ba9d329868d7ecf79963cefe9d9`, ideal |
+| `hm7603.ic55` | Colours | **required** | no | `Excalibur 64 colours`, 32, `331ff3c913846191ddd97cacb80bd19438c1ff71`, ideal |
+
 ## VTech Laser 350, 500 and 700 (`laser500`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

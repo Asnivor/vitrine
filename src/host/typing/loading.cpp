@@ -373,6 +373,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "mc1000" && tape) {
     return mc1000_tape(data);
   }
+  if (core == "excalibur64" && tape) { // past the questions for a disk and the memory's size
+    return "~150\n~60\n~30CLOAD\n{Play}{Tape}RUN\n";
+  }
   if (core == "laser500" && (tape || ext == "bin")) {
     return "~150CLOAD\n{Play}{Tape}RUN\n";
   }

@@ -6,4 +6,7 @@
 - MC-1000 / GEM 1000: the same, with its card; not yet built.
 - Laser 350/500/700 (`laser500`): core, disk interface, `.nic`, tapes, media tool, shelf, typed loading, docs, card and
   tests written from a prototype that ran everything; not yet built. No free photographs of the 350 and 500.
-- Excalibur 64, SPC-1500: to do.
+- Excalibur 64: core, card (its own photograph), docs, tests written from a prototype that ran BASIC, tapes, CP/M and
+  Cross Chase; not yet built.
+- SPC-1500: to do, as a model of spc1000.
+- For all: `docs/remaining-machines.md`, the first build (asked for on 2026-12-23), then the debug build and the suite.
