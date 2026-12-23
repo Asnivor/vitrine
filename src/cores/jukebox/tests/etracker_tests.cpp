@@ -107,7 +107,7 @@ TEST_CASE("E-Tracker: the lines drive the SAA's registers as ZXTune's player doe
   const auto m = ay::parse_etracker(module());
   REQUIRE(m != nullptr);
   auto p = m->player();
-  std::vector<ay::TrackerFrame> frames;
+  std::vector<devices::ay::TrackerFrame> frames;
   for (int i = 0; i < 70; ++i) {
     frames.push_back(p->next_frame());
   }
