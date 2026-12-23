@@ -395,6 +395,54 @@ void nec(View d, TapeFiles& out, bool pc6001) {
   unclaimed(d.size());
 }
 
+bool is_pc6001_code(View d) { return d.size() > 24 && d[0] == 0x9C && starts(d, "\r\n:", 6); }
+
+// Machine code for the PC-6001 as text, in the lines of an Intel HEX file: how many bytes, where they go, a type, the
+// bytes and their sum. What that program loads may follow the end mark.
+void pc6001_code(View d, TapeFiles& out) {
+  FileEntry entry;
+  FileData data;
+  const auto digit = [](std::uint8_t c) {
+    return c >= '0' && c <= '9' ? c - '0' : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
+  };
+  std::size_t at = 6;
+  for (; at < d.size() && d[at] != 0x1A; ++at) {
+    if (d[at] != ':') {
+      continue;
+    }
+    std::vector<std::uint8_t> line;
+    for (++at; at + 1 < d.size() && digit(d[at]) >= 0 && digit(d[at + 1]) >= 0; at += 2) {
+      line.push_back(static_cast<std::uint8_t>(digit(d[at]) * 16 + digit(d[at + 1])));
+    }
+    --at;
+    if (!line.empty() && line[0] == 0) { // the last line
+      continue;
+    }
+    if (line.size() < 5 || line.size() != line[0] + std::size_t{5}) {
+      data.problem = "a line of it is damaged";
+      continue;
+    }
+    std::uint8_t sum = 0;
+    for (const auto b : line) {
+      sum = static_cast<std::uint8_t>(sum + b);
+    }
+    if (sum != 0 && data.problem.empty()) {
+      data.problem = "a line's sum is wrong";
+    }
+    if (entry.kind.empty()) {
+      entry.kind = std::format("code &{:04X}", big_word(line, 1));
+    }
+    data.bytes.insert(data.bytes.end(), line.begin() + 4, line.end() - 1);
+  }
+  out.add(std::move(entry), std::move(data));
+  if (at + 16 < d.size()) {
+    FileEntry rest;
+    rest.name = "data";
+    rest.kind = "without a heading";
+    out.add(std::move(rest), {copy(d.subspan(at + 1)), {}, {}});
+  }
+}
+
 // A T88's data, without its times.
 Bytes t88_bytes(View d) {
   Bytes out;
@@ -527,7 +575,7 @@ bool is_machine_tape(std::string_view format, View d) {
   }
   if (format == "k7") {
     for (std::size_t at = 0; at + 16 < std::min<std::size_t>(size, 4096); ++at) {
-      const bool mo = d[at] == 0x3C && d[at + 1] == 0x5A && d[at + 2] == 0 && d[at + 3] >= 13 && d[at + 3] <= 18;
+      const bool mo = d[at] == 0x3C && d[at + 1] == 0x5A && d[at + 2] == 0 && d[at + 3] >= 13 && d[at + 3] <= 26;
       const bool to = d[at] == 0x01 && d[at + 1] == 0x3C && d[at + 2] == 0 && d[at + 3] >= 11 && d[at + 3] <= 24;
       if (mo || to) {
         return true;
@@ -540,12 +588,14 @@ bool is_machine_tape(std::string_view format, View d) {
     std::size_t at = 0;
     for (; at + 128 <= size && files < 64; ++files) {
       const auto name = d.subspan(at + 1, 17);
-      if (d[at] == 0 || (d[at] > 0x0F && d[at] < 0x90) || std::ranges::find(name, 0x0D) == name.end()) {
+      const bool named = std::ranges::find(name, 0x0D) != name.end() || // or it fills its place
+                         std::ranges::all_of(name, [](auto b) { return b >= 0x20; });
+      if (d[at] == 0 || (d[at] > 0x0F && d[at] < 0x90) || !named) {
         return false;
       }
       at += 128 + std::size_t{word(d, at + 18)};
     }
-    return files > 0 && at >= size && at <= size + 256;
+    return files > 0 && at + 128 > size && at <= size + 256;
   }
   if (format == "ptp") {
     std::size_t at = 0;
@@ -570,7 +620,7 @@ bool is_machine_tape(std::string_view format, View d) {
   }
   if (format == "p6" || format == "cmt") {
     return size > 32 &&
-           (std::ranges::count(d.first(10), 0xD3) >= 9 ||
+           (std::ranges::count(d.first(10), 0xD3) >= 9 || (format == "p6" && is_pc6001_code(d)) ||
             (format == "cmt" && d[0] == 0x3A && d[4] == 0x3A && static_cast<std::uint8_t>(d[1] + d[2] + d[3]) == 0));
   }
   if (format == "rk") {
@@ -633,7 +683,12 @@ std::unique_ptr<TapeFiles> open_machine_tape(std::string_view format, View d) {
   } else if (format == "t88") {
     nec(t88_bytes(d), make("PC-8801 tape"), false);
   } else if (format == "p6") {
-    nec(d, make("PC-6001 tape"), true);
+    auto& tape = make("PC-6001 tape");
+    if (is_pc6001_code(d)) {
+      pc6001_code(d, tape);
+    } else {
+      nec(d, tape, true);
+    }
   } else if (format == "rk") {
     rk(d, make("Radio-86RK program"));
   } else if (format == "rko") {

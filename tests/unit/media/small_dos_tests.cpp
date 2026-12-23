@@ -11,7 +11,7 @@
 #include <string_view>
 #include <vector>
 
-// Disks of the Opus Discovery, the Didaktik and SpartaDOS, built by hand.
+// Disks of the Opus Discovery, the Didaktik, SpartaDOS, TRSDOS, the SF-7000 and the Lynx, built by hand.
 
 namespace vitrine {
 namespace {
@@ -66,6 +66,216 @@ TEST_CASE("Media: an Opus Discovery disk lists its files", "[media]") {
   CHECK(files.read(list[0]).bytes == numbers(293));
   CHECK(list[1].size == 10);
   CHECK(files.read(list[1]).bytes == Bytes{'0', '1', '2', '3', '4', '5', '6', '7', '8', '9'});
+}
+
+TEST_CASE("Media: a TRSDOS disk gives its files, in as many parts as they have", "[media]") {
+  constexpr std::size_t kTrack = 10 * 256, kDirectory = 17 * kTrack;
+  Bytes d(35 * kTrack, 0xE5);
+  put(d, 0, {0, 0xFE, 17});
+  for (std::size_t i = kDirectory; i < kDirectory + kTrack; ++i) {
+    d[i] = 0;
+  }
+  for (std::size_t c = 0; c < 256; ++c) {
+    d[kDirectory + c] = c < 35 ? 0xFC : 0xFF;
+  }
+  d[kDirectory + 3] = 0xFF; // both of a track's granules in use
+  put(d, kDirectory + 0xD0, "VITRINE 12/23/26\r");
+  const auto entry = [&](std::size_t sector, std::size_t n, unsigned attributes, std::string_view name,
+                         std::initializer_list<unsigned> parts, unsigned used = 0, unsigned sectors = 0) {
+    const auto at = kDirectory + sector * 256 + n * 32;
+    put(d, at, {attributes, 0, 0, used, 0});
+    put(d, at + 5, name);
+    put(d, at + 20, {sectors, 0});
+    put(d, at + 22, parts);
+  };
+  entry(3, 0, 0x5D, "DIR     SYS", {17, 1, 0xFF, 0xFF}, 0, 10);
+  // twenty-two sectors in five parts of a granule, the last in the entry that it goes on in
+  entry(4, 1, 0x10, "PROGRAM CMD", {3, 0x00, 5, 0x20, 7, 0x00, 9, 0x20, 0xFE, 0x43}, 20, 22);
+  entry(5, 2, 0x90, "           ", {20, 0x00, 0xFF, 0xFF});
+  entry(6, 0, 0x18, "HIDDEN     ", {8, 0x00, 0xFF, 0xFF}, 100, 1);
+  const auto all = numbers(21 * 256 + 20);
+  std::size_t done = 0;
+  for (const std::size_t sector : {30, 55, 70, 95, 200}) {
+    const auto count = std::min<std::size_t>(5 * 256, all.size() - done);
+    std::copy_n(all.begin() + static_cast<std::ptrdiff_t>(done), count,
+                d.begin() + static_cast<std::ptrdiff_t>(sector * 256));
+    done += count;
+  }
+  const auto m = media::open_medium(d, "a.jv1");
+  REQUIRE(m.volumes.size() == 1);
+  REQUIRE(m.volumes[0].files);
+  const auto& files = *m.volumes[0].files;
+  CHECK(files.name() == "TRSDOS");
+  CHECK(files.label() == "VITRINE");
+  CHECK(files.free_bytes() == 34 * 2 * 5 * 256);
+  const auto list = files.list();
+  REQUIRE(list.size() == 3);
+  CHECK(list[0].name == "DIR/SYS");
+  CHECK(list[1].name == "PROGRAM/CMD");
+  CHECK(list[1].size == all.size());
+  const auto read = files.read(list[1]);
+  CHECK(read.whole());
+  CHECK(read.bytes == all);
+  CHECK(list[2].name == "HIDDEN");
+  CHECK(list[2].attributes == "invisible");
+  CHECK(list[2].size == 100);
+}
+
+TEST_CASE("Media: an SF-7000 disk gives its files by their chains of blocks", "[media]") {
+  Bytes d(160 * 1024, 0);
+  constexpr std::size_t kDirectory = 80 * 1024, kTable = kDirectory + 0xC00;
+  for (std::size_t i = 0; i < 160; ++i) {
+    d[kTable + i] = i >= 80 && i < 84 ? 0xFE : 0xFF;
+  }
+  put(d, kDirectory, "GAME    .BAS");
+  put(d, kDirectory + 12, {5});
+  put(d, kDirectory + 16, {0xFF});
+  put(d, kTable + 5, {9});
+  put(d, kTable + 9, {0xC3});
+  const auto all = numbers(7 * 256);
+  std::copy_n(all.begin(), 1024, d.begin() + 5 * 1024);
+  std::copy(all.begin() + 1024, all.end(), d.begin() + 9 * 1024);
+  const auto m = media::open_medium(d, "a.sf7");
+  REQUIRE(m.volumes.size() == 1);
+  REQUIRE(m.volumes[0].files);
+  const auto list = m.volumes[0].files->list();
+  REQUIRE(list.size() == 1);
+  CHECK(list[0].name == "GAME.BAS");
+  CHECK(m.volumes[0].files->read(list[0]).bytes == all);
+  CHECK(m.volumes[0].files->free_bytes() == 154 * 1024);
+  d[kTable + 9] = 5; // a loop
+  const auto looped = media::open_medium(d, "a.sf7");
+  CHECK((looped.volumes.empty() || !looped.volumes[0].files));
+}
+
+TEST_CASE("Media: a Lynx disk gives its files, large ones through their lists of blocks", "[media]") {
+  Bytes d(200 * 1024, 0);
+  put(d, 0, {1, 0, 0, 0, 0, 0x81, 0, 0x1B, 4, 0, 0, 0, 0x20, 3, 0, 0});
+  put(d, 20, "Lynx disks, Copyright Intelligent Software");
+  const auto record = [&](std::size_t n, unsigned kind, unsigned indexed, unsigned size,
+                          std::initializer_list<unsigned> blocks) {
+    const auto at = 1024 + n * 32;
+    put(d, at, {kind, indexed, 0, 0, 0, 0, 0, 0, size & 255, size >> 8});
+    put(d, at + 16, Bytes(16, 0xFF));
+    std::size_t p = at + 16;
+    for (const auto b : blocks) {
+      put(d, p, {b, 0, 0, 0});
+      p += 4;
+    }
+  };
+  record(3, 0xFF, 0, 1024, {4, 5, 6, 7});
+  record(4, 0xFF, 0x80, 256, {8});
+  record(6, 0, 1, 1000, {16});
+  record(7, 0, 0, 300, {21, 22});
+  put(d, 2048, ".                           ");
+  put(d, 2048 + 30, {4});
+  put(d, 2080,
+      "\xC7"
+      "AME                        ");
+  put(d, 2080 + 30, {6});
+  put(d, 2112, "NOTES                       ");
+  put(d, 2112 + 30, {7});
+  put(d, 16 * 256, {17, 0, 0, 0, 18, 0, 0, 0, 20, 0, 0, 0, 19, 0, 0, 0});
+  const auto all = numbers(1024);
+  std::copy_n(all.begin(), 512, d.begin() + 17 * 256);
+  std::copy_n(all.begin() + 512, 256, d.begin() + 20 * 256);
+  std::copy_n(all.begin() + 768, 256, d.begin() + 19 * 256);
+  put(d, 21 * 256, Bytes(300, 0x41));
+  const auto m = media::open_medium(d, "a.ldf");
+  REQUIRE(m.volumes.size() == 1);
+  REQUIRE(m.volumes[0].files);
+  const auto& files = *m.volumes[0].files;
+  CHECK(files.name() == "Lynx disk");
+  const auto list = files.list();
+  REQUIRE(list.size() == 2);
+  CHECK(list[0].name == "GAME");
+  CHECK(files.read(list[0]).bytes == Bytes(all.begin(), all.begin() + 1000));
+  CHECK(list[1].name == "NOTES");
+  CHECK(files.read(list[1]).bytes == Bytes(300, 0x41));
+  CHECK(m.format()->id == "ldf");
+  // CP/M on the same disk: blocks of 1 KB after two tracks
+  Bytes c(200 * 1024, 0xE5);
+  put(c, 0, Bytes(64, 0));
+  put(c, 20, "Lynx disks, Copyright Intelligent Software");
+  constexpr std::size_t kStart = 2 * 10 * 512;
+  put(c, kStart, {0});
+  put(c, kStart + 1, "NOTES   TXT");
+  put(c, kStart + 12, Bytes(20, 0));
+  put(c, kStart + 15, {10, 5, 3});
+  std::copy_n(all.begin(), 1024, c.begin() + kStart + 5 * 1024);
+  put(c, kStart + 3 * 1024, Bytes(256, 0x42));
+  const auto cpm = media::open_medium(c, "b.ldf");
+  REQUIRE(cpm.volumes.size() == 1);
+  REQUIRE(cpm.volumes[0].files);
+  CHECK(cpm.volumes[0].files->name() == "CP/M (Lynx)");
+  const auto notes = cpm.volumes[0].files->list();
+  REQUIRE(notes.size() == 1);
+  CHECK(notes[0].name == "NOTES.TXT");
+  auto text = Bytes(all.begin(), all.begin() + 1024);
+  text.insert(text.end(), 256, 0x42);
+  CHECK(cpm.volumes[0].files->read(notes[0]).bytes == text);
+}
+
+// A JV3 image of double-density tracks of 18 sectors, listed in the order that the disk has them.
+Bytes jv3(const Bytes& sectors, unsigned first) {
+  Bytes image(8704, 0xFF), data;
+  const auto count = sectors.size() / 256;
+  for (std::size_t i = 0; i < count; ++i) {
+    const std::size_t track = i / 18, number = i % 18 * 7 % 18;
+    put(image, i * 3, {static_cast<unsigned>(track), static_cast<unsigned>(number) + first, 0x80});
+    const auto from = sectors.begin() + static_cast<std::ptrdiff_t>((track * 18 + number) * 256);
+    data.insert(data.end(), from, from + 256);
+  }
+  image.insert(image.end(), data.begin(), data.end());
+  return image;
+}
+
+TEST_CASE("Media: a TRSDOS 1.3 disk, and a NEWDOS/80 one, from a JV3 image", "[media]") {
+  const auto all = numbers(5 * 256 + 20);
+  Bytes d(40 * 18 * 256, 0);
+  const auto file = [&](std::size_t sector) {
+    std::ranges::copy(all, d.begin() + static_cast<std::ptrdiff_t>(sector * 256));
+  };
+  SECTION("TRSDOS 1.3: the sectors are numbered from 1, a file's length counts its full ones") {
+    constexpr std::size_t kDirectory = 17 * 18 * 256;
+    put(d, 0, {0xFE, 17});
+    put(d, kDirectory + 0xD0, "VITRINE 12/23/83");
+    const auto at = kDirectory + 3 * 256 + 48;
+    put(d, at, {0x10, 12, 83, 20, 0});
+    put(d, at + 5, "PROGRAM CMD");
+    put(d, at + 20, {5, 0, 3, 0x42, 0xFF, 0xFF}); // cylinder 3 from granule 2: two of three sectors
+    file(3 * 18 + 6);
+    const auto m = media::open_medium(jv3(d, 1), "a.dsk");
+    REQUIRE(m.volumes.size() == 1);
+    REQUIRE(m.volumes[0].files);
+    CHECK(m.layout->sectors == 18);
+    CHECK(m.layout->first_sector == 1);
+    CHECK(m.layout->odd_sectors == 0);
+    CHECK(m.volumes[0].files->name() == "TRSDOS 1.3");
+    const auto list = m.volumes[0].files->list();
+    REQUIRE(list.size() == 1);
+    CHECK(list[0].name == "PROGRAM/CMD");
+    CHECK(list[0].date == "1983-12");
+    CHECK(m.volumes[0].files->read(list[0]).bytes == all);
+  }
+  SECTION("NEWDOS/80: the directory counts in tens of sectors") {
+    constexpr std::size_t kDirectory = 17 * 10 * 256;
+    put(d, 0, {0, 0xFE, 17});
+    put(d, kDirectory + 2 * 256, {0x5E, 0, 0, 0, 0});
+    put(d, kDirectory + 2 * 256 + 5, "BOOT    SYS");
+    put(d, kDirectory + 2 * 256 + 20, {5, 0, 0, 0, 0xFF, 0xFF});
+    const auto at = kDirectory + 4 * 256;
+    put(d, at, {0x10, 0, 0, 20, 0});
+    put(d, at + 5, "PROGRAM CMD");
+    put(d, at + 20, {6, 0, 30, 0x21, 0xFF, 0xFF}); // unit 30 from granule 1: two of five sectors
+    file(305);
+    const auto m = media::open_medium(jv3(d, 0), "a.dsk");
+    REQUIRE(m.volumes.size() == 1);
+    REQUIRE(m.volumes[0].files);
+    const auto list = m.volumes[0].files->list();
+    REQUIRE(list.size() == 2);
+    CHECK(m.volumes[0].files->read(list[1]).bytes == all);
+  }
 }
 
 TEST_CASE("Media: a Watford DFS disc lists the files of both its catalogues", "[media]") {

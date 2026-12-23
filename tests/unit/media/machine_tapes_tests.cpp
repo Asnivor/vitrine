@@ -196,6 +196,37 @@ TEST_CASE("Media: a ZX81 program ends where its variables say", "[media][tape]")
   check_one(named, "a.p81", "zx81n", "IJK", program);
 }
 
+TEST_CASE("Media: PC-6001 machine code in hexadecimal lines", "[media][tape]") {
+  Bytes t(6, 0x9C);
+  text(t, "\r\n:04F89F00010203FA65\r\n:02F8A3000506 58\r\n:0000000000000000\x1A");
+  const auto rest = numbers(40);
+  add(t, rest);
+  const auto files = files_of(t, "a.cas");
+  REQUIRE(files.size() == 2);
+  CHECK(files[0].format == "p6");
+  CHECK(files[0].kind == "code &F89F");
+  CHECK(files[0].bytes == Bytes{1, 2, 3, 0xFA});
+  CHECK(files[0].problem == "a line of it is damaged"); // the second, with a space in it
+  CHECK(files[1].bytes == rest);
+}
+
+TEST_CASE("Media: a Sharp tape whose name fills its place, and one with zeros after it", "[media][tape]") {
+  for (const std::size_t padding : {0u, 48u}) {
+    Bytes t{1};
+    text(t, "BOMBER", 17);
+    word(t, 100);
+    word(t, 0x1200);
+    word(t, 0x1300);
+    zeros(t, 104);
+    add(t, numbers(100));
+    zeros(t, padding);
+    const auto files = files_of(t, "a.mzt");
+    REQUIRE(files.size() == 1);
+    CHECK(files[0].name == "BOMBER");
+    CHECK(files[0].bytes == numbers(100));
+  }
+}
+
 TEST_CASE("Media: a small machine's tape cut anywhere is never read past its end", "[media][tape]") {
   for (const std::string_view format : {"t64", "p00", "kcc", "kctap", "sss", "k7",  "mzf",   "ptp",   "pri",   "gtp",
                                         "cmt", "t88", "p6",  "rk",    "rko", "mtx", "zx81p", "zx81n", "zx80o", "lvt"}) {

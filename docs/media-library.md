@@ -92,7 +92,7 @@ Atari DOS writers have only been checked by reading back.
 | PFS3 | Amiga partitions, with superindexes, links and large files ([pfs3.md](pfs3.md)) | no |
 | FAT12, FAT16, FAT32 | with long names; Atari ST, MSX, Enterprise and PC, floppies and partitions | yes |
 | Human68k | the X68000's disks (DIM, XDF), with their longer names; kana as they are, a kanji by its number | yes |
-| CP/M | the CPC's data and system formats, the +3's and the PCW's; +3DOS and AMSDOS headers are explained | yes |
+| CP/M | the CPC's data and system formats, the +3's and the PCW's, the Lynx's 200 KB disks; +3DOS and AMSDOS headers are explained | yes |
 | TR-DOS | TRD and SCL, and any dump of one | yes |
 | +D, DISCiPLE, SAM DOS | sides by turns or one after the other; files come off without their nine-byte headers | yes |
 | Acorn DFS | BBC Micro, Electron and Atom; each side of a DSD is a volume | yes |
@@ -104,6 +104,9 @@ Atari DOS writers have only been checked by reading back.
 | SpartaDOS | and BW-DOS, with folders, dates and files with gaps; ATR and XFD | no |
 | Opus Discovery | OPD | no |
 | MDOS | the Didaktik 40 and 80's D40 and D80 | no |
+| TRSDOS | the TRS-80's, single and double density: TRSDOS 2.3 and 6, LDOS, DOSPLUS, MULTIDOS and NEWDOS/80, and the Model III's TRSDOS 1.3 | no |
+| Sega Disk BASIC | the SF-7000's SF7 | no |
+| Lynx | the Camputers Lynx's own disks (LDF) | no |
 | Macintosh MFS and HFS | names in UTF-8; a resource fork is listed beside its file as `name.rsrc` | no |
 | ISO 9660 | CDs as ISO, CHD, or a cue sheet with its tracks beside it, with Joliet's long names | no |
 
@@ -151,8 +154,12 @@ The same for 345 real tapes of nine machines gave about 3,400 files, 50 of them 
 Dragon tapes that end without the end mark.
 
 The smaller machines' tapes were run over up to 80 real files of each type: 1,615 files, of which 29 weren't recognised
-(nine of them MZT files). Those haven't been looked into. No block's sum was wrong where a format has them. A TRS-80, Lynx or SF-7000 disk is
-recognised, but the files on it can't be read yet.
+at first. Most of those were formats' own variations, which are read since; the rest are mostly programs without a heading.
+No block's sum was wrong where a format has them.
+
+The TRS-80's disks were run over TOSEC's collection: 1,894 of 2,334 images opened and gave 35,692 files. The few of the
+others looked at were games that start by themselves, or had a directory of their own kind. All of a sample of 28 Lynx
+disks opened, and all but two of 27 SF-7000 disks, which hold other systems.
 
 ## Converting a tape
 

@@ -16,8 +16,7 @@
 #include "devices/storage/floppy/media/mfm_format.h"
 
 #include <algorithm>
-#include <cstring>
-#include <map>
+#include <array>
 #include <memory>
 #include <string>
 
@@ -31,14 +30,13 @@ constexpr int kJv3Header = 2901 * 3 + 1;
 std::uint16_t le16(const std::uint8_t* p) { return static_cast<std::uint16_t>(p[0] | (p[1] << 8)); }
 
 std::shared_ptr<const MfmTrack> build_track(int cylinder, int side, std::vector<TrackSector> sectors, bool mfm,
-                                            bool directory_track) {
+                                            bool directory_track = false, std::uint8_t directory_mark = 0) {
   if (mfm) {
     return mfm_format::build_standard_track(sectors, 22);
   }
   if (directory_track) {
-    // TRSDOS's directory track is written with deleted data address marks (MAME's JV1 reader).
     for (auto& s : sectors) {
-      s.deleted = true;
+      s.fm_mark = directory_mark;
     }
   }
   return fm_format::build_standard_track(sectors, 21);
@@ -61,7 +59,8 @@ bool is_jv1(std::size_t size) {
          size == 80u * kJv1Sectors * kJv1SectorSize;
 }
 
-FluxDisk load_jv1(std::span<const std::uint8_t> data) {
+// Track 17 is taken for the directory.
+FluxDisk load_jv1(std::span<const std::uint8_t> data, std::uint8_t directory_mark) {
   const int tracks = static_cast<int>(data.size() / (kJv1Sectors * kJv1SectorSize));
   FluxDisk disk;
   disk.declare_geometry(tracks, 1);
@@ -72,13 +71,14 @@ FluxDisk load_jv1(std::span<const std::uint8_t> data) {
           data.data() + (static_cast<std::size_t>(t) * kJv1Sectors + static_cast<std::size_t>(r)) * kJv1SectorSize;
       sectors.push_back(sector(t, 0, r, kJv1SectorSize, p));
     }
-    disk.set_track(t, 0, build_track(t, 0, std::move(sectors), false, t == 17));
+    disk.set_track(t, 0, build_track(t, 0, std::move(sectors), false, t == 17, directory_mark));
   }
   return disk;
 }
 
 // JV3: a table of 2901 sector descriptors (track, sector, flags) then the sectors' data in the same
-// order. A track is single density unless one of its sectors says MFM.
+// order, which is their order on the disk. A track is single density unless one of its sectors says MFM. (MAME sorts
+// the sectors, and adds the numbers that a track doesn't have.)
 } // namespace
 
 bool is_jv3(std::span<const std::uint8_t> data) {
@@ -114,10 +114,11 @@ bool is_dmk(std::span<const std::uint8_t> data) {
 
 namespace {
 
-FluxDisk load_jv3(std::span<const std::uint8_t> data) {
+FluxDisk load_jv3(std::span<const std::uint8_t> data, std::uint8_t directory_mark) {
   struct Entry {
     int track, sector, side, size;
-    bool unused, deleted, mfm;
+    bool unused, deleted, mfm, crc_error;
+    std::uint8_t fm_mark;
     std::size_t data_offset;
   };
   std::vector<Entry> entries;
@@ -129,8 +130,12 @@ FluxDisk load_jv3(std::span<const std::uint8_t> data) {
     const std::uint8_t flags = data[static_cast<std::size_t>(i * 3 + 2)];
     e.unused = e.track == 0xFF;
     e.side = (flags & 0x10) != 0 ? 1 : 0;
-    e.deleted = (flags & 0xE0) == 0x60 || (flags & 0xE0) == 0xA0;
+    // double density: 20 is a deleted mark; single: 20, 40 and 60 are FA, F9 and F8
+    e.deleted = (flags & 0x80) != 0 && (flags & 0x60) == 0x20;
+    const auto mark = static_cast<std::uint8_t>(0xFB - ((flags & 0x60) >> 5));
+    e.fm_mark = (flags & 0x80) != 0 || mark == 0xFB ? 0 : mark == 0xFA ? directory_mark : mark;
     e.mfm = (flags & 0x80) != 0;
+    e.crc_error = (flags & 8) != 0;
     const int code = flags & 3;
     e.size = 128 << ((e.unused ? code ^ 2 : code ^ 1));
     e.data_offset = data_offset;
@@ -149,44 +154,122 @@ FluxDisk load_jv3(std::span<const std::uint8_t> data) {
   for (int side = 0; side < sides; ++side) {
     for (int track = 0; track < tracks; ++track) {
       std::vector<TrackSector> sectors;
-      int highest = -1;
       bool mfm = false;
       for (const auto& e : entries) {
-        if (!e.unused && e.track == track && e.side == side) {
-          highest = std::max(highest, e.sector);
-          mfm = mfm || e.mfm;
+        if (e.unused || e.track != track || e.side != side) {
+          continue;
         }
+        mfm = mfm || e.mfm;
+        const bool whole = e.data_offset + static_cast<std::size_t>(e.size) <= data.size();
+        const std::vector<std::uint8_t> filler(static_cast<std::size_t>(e.size), 0xE5);
+        sectors.push_back(
+            sector(track, side, e.sector, e.size, whole ? data.data() + e.data_offset : filler.data(), e.deleted));
+        sectors.back().fm_mark = e.fm_mark;
+        sectors.back().no_data = !whole;
+        sectors.back().data_crc_error = e.crc_error;
       }
-      for (int r = 0; r <= highest; ++r) {
-        const Entry* found = nullptr;
-        for (const auto& e : entries) {
-          if (!e.unused && e.track == track && e.side == side && e.sector == r) {
-            found = &e;
-            break;
-          }
-        }
-        if (found != nullptr && found->data_offset + static_cast<std::size_t>(found->size) <= data.size()) {
-          sectors.push_back(sector(track, side, r, found->size, data.data() + found->data_offset, found->deleted));
-        } else {
-          const std::vector<std::uint8_t> filler(static_cast<std::size_t>(found != nullptr ? found->size : 256), 0xE5);
-          sectors.push_back(sector(track, side, r, static_cast<int>(filler.size()), filler.data(), true));
-        }
-      }
-      if (highest >= 0) {
-        disk.set_track(track, side, build_track(track, side, std::move(sectors), mfm, false));
+      if (!sectors.empty()) {
+        disk.set_track(track, side, build_track(track, side, std::move(sectors), mfm));
       }
     }
   }
   return disk;
 }
 
-// DMK: a header (tracks, track length, flags), then each track's 0x80-byte IDAM pointer table and its
-// bytes. Single density stores each byte twice; an IDAM pointer's top bit says the field is MFM.
-struct DmkTrack {
-  int stride = 1;
-  bool mfm = false;
-  std::vector<TrackSector> sectors;
-};
+// DMK: a header (tracks, track length, flags), then each track's 0x80-byte table of where its ID marks are and its
+// bytes. Single density stores each byte twice; a pointer's top bit says that the field is MFM. The track goes on the
+// disk as it is, gaps, sums and all, each part in its own density.
+
+// Where the data mark of the ID at `id` is, before `limit`; 0 if it has none.
+int data_mark(const std::uint8_t* raw, int id, int limit, bool mfm, int stride) {
+  for (int i = id + 7 * stride; i + stride < limit; i += stride) {
+    if (raw[i] < 0xF8 || raw[i] > 0xFB) {
+      continue;
+    }
+    if (mfm ? raw[i - 1] == 0xA1 && raw[i - 2] == 0xA1 && raw[i - 3] == 0xA1
+            : raw[i - stride] == 0 && raw[i - 2 * stride] == 0 && raw[i - 3 * stride] == 0) {
+      return i;
+    }
+  }
+  return 0;
+}
+
+// A byte in single density: each of its bits is a clock and a data pulse, four cells of 2 us.
+void write_fm(MfmTrackWriter& w, std::uint8_t value, std::uint8_t clock = 0xFF) {
+  std::array<std::uint8_t, 4> cells{};
+  for (int bit = 0; bit < 8; ++bit) {
+    const int pulses = ((clock >> (7 - bit)) & 1) << 3 | ((value >> (7 - bit)) & 1) << 1;
+    cells[static_cast<std::size_t>(bit / 2)] |= static_cast<std::uint8_t>(pulses << (bit % 2 == 0 ? 4 : 0));
+  }
+  w.write_raw_cells(cells, 32);
+}
+
+std::shared_ptr<const MfmTrack> dmk_track(const std::uint8_t* raw, int size, int fm_stride) {
+  struct Field {
+    int id, mark, end; // the end of the data's sum
+    bool mfm;
+  };
+  constexpr int kRevolution = 100'000; // cells of 2 us at 300 rpm
+  std::vector<Field> fields;
+  for (int i = 0; i < 64; ++i) {
+    const int entry = le16(raw + i * 2), id = entry & 0x3FFF;
+    if (entry == 0) {
+      break;
+    }
+    const bool mfm = (entry & 0x8000) != 0;
+    if (id >= 0x80 + 15 && id + 7 * (mfm ? 1 : fm_stride) < size && raw[id] == 0xFE &&
+        (fields.empty() || id > fields.back().id)) {
+      fields.push_back({id, 0, 0, mfm});
+    }
+  }
+  if (fields.empty()) {
+    return nullptr;
+  }
+  for (std::size_t k = 0; k < fields.size(); ++k) {
+    auto& f = fields[k];
+    const int stride = f.mfm ? 1 : fm_stride;
+    f.mark = data_mark(raw, f.id, k + 1 < fields.size() ? fields[k + 1].id : size, f.mfm, stride);
+    f.end = f.mark == 0 ? f.id + 7 * stride : f.mark + ((128 << (raw[f.id + 4 * stride] & 3)) + 3) * stride;
+  }
+  MfmTrackWriter w;
+  std::size_t k = 0;
+  const auto three = [&](int at, std::uint8_t value) { // the bytes before a mark
+    return at >= 0x83 && raw[at - 1] == value && raw[at - 2] == value && raw[at - 3] == value;
+  };
+  for (int at = 0x80; at < size;) {
+    // a field's sync, and the A1s before its mark, are in its own density
+    while (k + 1 < fields.size() && at >= fields[k + 1].id - (fields[k + 1].mfm ? 15 : 6 * fm_stride)) {
+      ++k;
+    }
+    const auto& f = fields[k];
+    if (at > fields.back().end && w.cell_count() >= kRevolution) {
+      break; // the dump runs on a little past the turn
+    }
+    const auto value = raw[at];
+    if (f.mfm) {
+      int ahead = 0; // to the mark that this byte is part of the sync of
+      for (int n = 1; n <= 3 && at + n < size; ++n) {
+        const bool index = value == 0xC2 && raw[at + n] == 0xFC && at < f.id;
+        if ((at + n == f.id || (f.mark != 0 && at + n == f.mark) || index) && three(at + n, value)) {
+          ahead = n;
+        }
+      }
+      if (ahead != 0 && value == 0xA1) {
+        w.write_sync_a1();
+      } else if (ahead != 0 && value == 0xC2) {
+        w.write_sync_c2();
+      } else {
+        w.write_byte(value);
+      }
+      ++at;
+    } else {
+      const bool index = value == 0xFC && at < fields.front().id && at >= 0x80 + fm_stride && raw[at - fm_stride] == 0;
+      write_fm(w, value, at == f.id || (f.mark != 0 && at == f.mark) ? 0xC7 : index ? 0xD7 : 0xFF);
+      at += fm_stride;
+    }
+  }
+  return w.build();
+}
 
 // A dump may run on past the tracks its header gives (TOSEC's BASICG 1.01.01 has one track more than its 80).
 bool parse_dmk(std::span<const std::uint8_t> data, FluxDisk& disk) {
@@ -196,77 +279,14 @@ bool parse_dmk(std::span<const std::uint8_t> data, FluxDisk& disk) {
   const int tracks = data[1];
   const int heads = (data[4] & 0x10) != 0 ? 1 : 2;
   const int track_size = le16(&data[2]);
-  const std::uint8_t flags = data[4];
-  const int fm_stride = (flags & 0xC0) != 0 ? 1 : 2;
+  const int fm_stride = (data[4] & 0xC0) != 0 ? 1 : 2;
   disk.declare_geometry(tracks, heads);
   for (int track = 0; track < tracks; ++track) {
     for (int side = 0; side < heads; ++side) {
       const auto* raw =
           data.data() + 16 + (static_cast<std::size_t>(heads) * track + side) * static_cast<std::size_t>(track_size);
-      std::vector<int> idams;
-      bool mfm = false;
-      for (int i = 0; i < 64; ++i) {
-        const std::uint16_t entry = le16(raw + i * 2);
-        if (entry == 0) {
-          break;
-        }
-        idams.push_back(entry & 0x3FFF);
-        mfm = mfm || (entry & 0x8000) != 0;
-      }
-      const int stride = mfm ? 1 : fm_stride;
-      std::vector<TrackSector> sectors;
-      for (std::size_t k = 0; k < idams.size(); ++k) {
-        const int offset = idams[k];
-        if (offset + 7 * stride >= track_size || raw[offset] != 0xFE) {
-          continue;
-        }
-        const int c = raw[offset + stride];
-        const int h = raw[offset + 2 * stride];
-        const int r = raw[offset + 3 * stride];
-        const int n = raw[offset + 4 * stride];
-        const int size = 128 << (n & 3);
-        // The data mark: the gap after the ID, up to the next ID. MFM's is behind A1 syncs; single
-        // density's is behind six zero bytes, and the ID's CRC can look like a mark, so the gaps are
-        // checked too.
-        int mark = -1;
-        const int limit = k + 1 < idams.size() ? idams[k + 1] : track_size;
-        for (int i = offset + 7 * stride; i + stride < limit; i += stride) {
-          const std::uint8_t b = raw[i];
-          if (b < 0xF8 || b > 0xFB) {
-            continue;
-          }
-          if (mfm) {
-            if (i >= 3 && raw[i - 1] == 0xA1 && raw[i - 2] == 0xA1 && raw[i - 3] == 0xA1) {
-              mark = i;
-              break;
-            }
-          } else {
-            bool sync = true;
-            for (int z = 1; z <= 6; ++z) {
-              sync = sync && raw[i - z * stride] == 0x00;
-            }
-            if (sync) {
-              mark = i;
-              break;
-            }
-          }
-        }
-        if (mark < 0) {
-          auto s = sector(track, side, r, size, std::vector<std::uint8_t>(static_cast<std::size_t>(size), 0xE5).data());
-          s.no_data = true;
-          sectors.push_back(std::move(s));
-          continue;
-        }
-        std::vector<std::uint8_t> bytes(static_cast<std::size_t>(size));
-        for (int i = 0; i < size; ++i) {
-          const int at = mark + (1 + i) * stride;
-          bytes[static_cast<std::size_t>(i)] = at < track_size ? raw[at] : 0;
-        }
-        sectors.push_back(
-            sector(track, side, r, size, bytes.data(), raw[mark] == 0xF8 || raw[mark] == 0xF9 || raw[mark] == 0xFA));
-      }
-      if (!sectors.empty()) {
-        disk.set_track(track, side, build_track(track, side, std::move(sectors), mfm, false));
+      if (auto made = dmk_track(raw, track_size, fm_stride)) {
+        disk.set_track(track, side, std::move(made));
       }
     }
   }
@@ -275,16 +295,17 @@ bool parse_dmk(std::span<const std::uint8_t> data, FluxDisk& disk) {
 
 } // namespace
 
-FluxDisk load_trs80_disk(std::span<const std::uint8_t> data, std::string_view name) {
+FluxDisk load_trs80_disk(std::span<const std::uint8_t> data, std::string_view name, bool fd1771) {
+  const std::uint8_t directory_mark = fd1771 ? 0xFA : 0xF8;
   FluxDisk disk;
   if (parse_dmk(data, disk)) {
     return disk;
   }
   if (is_jv3(data)) {
-    return load_jv3(data);
+    return load_jv3(data, directory_mark);
   }
   if (is_jv1(data.size())) {
-    return load_jv1(data);
+    return load_jv1(data, directory_mark);
   }
   if (is_known_disk_image(data)) {
     return load_disk_image(data);

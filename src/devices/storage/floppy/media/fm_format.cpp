@@ -176,7 +176,7 @@ std::shared_ptr<const MfmTrack> build_standard_track(const std::vector<TrackSect
     w.write_bytes(0xFF, 11);
     if (!s.no_data) {
       w.write_bytes(0x00, 6);
-      const std::uint8_t mark = s.deleted ? 0xF8 : 0xFB;
+      const std::uint8_t mark = s.fm_mark != 0 ? s.fm_mark : s.deleted ? 0xF8 : 0xFB;
       w.write_byte(mark, FmTrackWriter::kMarkClock);
       const int size = s.data_size_override > 0 ? s.data_size_override : s.size_bytes();
       std::vector<std::uint8_t> data = s.data;

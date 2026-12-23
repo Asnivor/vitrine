@@ -460,7 +460,12 @@ void Wd1772::event() {
       break;
     }
     // the CRC has passed the head
-    if (deleted_) {
+    if (is_1771_) {
+      // The FD1771 tells the four marks apart, in bits 6 and 5: &FB 00, &FA 01, &F9 10, &F8 11. (Its data sheet has it
+      // otherwise; Tim Mann's notes on the TRS-80's disks say what the chip does.)
+      const auto kind = 0xFB - read_field(field_cell_ - cpb(), 1)[0];
+      status_ |= static_cast<std::uint8_t>(((kind & 1) != 0 ? S_RT_SU : 0) | ((kind & 2) != 0 ? S_WP : 0));
+    } else if (deleted_) {
       status_ |= S_RT_SU;
     }
     const auto read_crc = static_cast<std::uint16_t>((buffer_[static_cast<std::size_t>(size)] << 8) |
@@ -880,7 +885,8 @@ void Wd1772::start_write_data() {
   if (dden_) {
     field.insert(field.end(), {0xA1, 0xA1, 0xA1});
   }
-  field.push_back((command_ & 0x01) != 0 ? 0xF8 : 0xFB);  // a0: a deleted data mark
+  // a0: a deleted data mark; the FD1771 has a1 too, and writes any of the four
+  field.push_back(static_cast<std::uint8_t>(is_1771_ ? 0xFB - (command_ & 0x03) : (command_ & 0x01) != 0 ? 0xF8 : 0xFB));
   field.resize(field.size() + size, 0x00);
   field[static_cast<std::size_t>(data_offset())] = data_;
   buffer_ = std::move(field);
