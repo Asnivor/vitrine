@@ -3,6 +3,10 @@
 Original implementation from Intel's 8253 programmable interval timer mode descriptions and timing diagrams.
 Supply independent falling CLK edges to each channel and set GATE explicitly. The return value counts
 falling OUT edges for cascading. Read the level after each clock when individual transitions matter.
+A count is held as two bytes, so a periodic counter that reloads between the two writes takes the new low byte with
+the old high one. The write that completes a count is loaded by the first whole CLK pulse after it: `write()` is told
+when CLK was high as the write ended, and the load then comes one falling edge later. Area 5150's last part (on an IBM
+PC) depends on both. No output delay is modelled here: the machine adds the data sheet's 400 ns where it matters.
 State includes partially read latches and partially written counts. Assumes valid packed BCD and legal
 divisors. No analogue setup/hold times.
 

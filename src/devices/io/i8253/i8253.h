@@ -20,7 +20,9 @@ public:
   explicit I8253(Part part = Part::k8253) : part_(part) {}
 
   void reset() { counters_ = {}; }
-  void write(int port, std::uint8_t value);
+  // A count is loaded by the first whole CLK pulse after the write. `clock_high` says that CLK was high as the write
+  // ended, so the falling edge to come isn't one.
+  void write(int port, std::uint8_t value, bool clock_high = false);
   std::uint8_t read(int port);
   void gate(int channel, bool high);
   int clock(int channel, int edges = 1);
@@ -39,6 +41,7 @@ private:
     bool output_ = false;
     bool programmed_ = false;
     bool load_ = false;
+    bool load_late_ = false; // written with CLK high: the next falling edge doesn't load it
     bool running_ = false;
     bool latched_ = false;
     bool read_high_ = false;
@@ -48,7 +51,7 @@ private:
     std::uint8_t low_ = 0;
     int count_ = 0;
 
-    bool null_ = true;           // the 8254's NULL COUNT: what was written isn't in the counter yet
+    bool null_ = true; // the 8254's NULL COUNT: what was written isn't in the counter yet
     bool status_latched_ = false;
     std::uint8_t status_ = 0;
 

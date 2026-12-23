@@ -19,11 +19,13 @@ struct Board {
   std::vector<std::uint8_t> sent;
   std::uint8_t next = 0x10;
   std::vector<int> ends;
+  int verified = 0;
 
   std::uint8_t dma_memory_read(int, std::uint16_t address) { return memory[address]; }
   void dma_memory_write(int, std::uint16_t address, std::uint8_t value) { memory[address] = value; }
   std::uint8_t dma_device_read(int) { return next++; }
   void dma_device_write(int, std::uint8_t value) { sent.push_back(value); }
+  void dma_verify(int) { ++verified; }
   void dma_end(int channel) { ends.push_back(channel); }
 
   void program(int channel, std::uint8_t mode, std::uint16_t address, std::uint16_t count) {
@@ -99,6 +101,18 @@ TEST_CASE("8237: block, demand, decrement and auto-initialise", "[devices][i8237
   board.dma.set_dreq(3, false);
   board.run();
   CHECK(board.sent.size() == 3); // the one under way when the request fell finishes
+}
+
+TEST_CASE("8237: a verify transfer acknowledges the device and moves nothing", "[devices][i8237]") {
+  Board board;
+  board.program(2, 0x40, 0x1234, 2);
+  board.dma.set_dreq(2, true);
+  board.run();
+  CHECK(board.verified == 3);
+  CHECK(board.ends == std::vector<int>{2});
+  CHECK(board.next == 0x10);
+  CHECK(board.sent.empty());
+  CHECK(board.memory == std::vector<std::uint8_t>(65536));
 }
 
 TEST_CASE("8237: READY stretches a transfer; compressed timing shortens it", "[devices][i8237]") {

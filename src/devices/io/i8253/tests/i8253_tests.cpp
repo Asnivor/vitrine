@@ -93,6 +93,36 @@ TEST_CASE("8253 rate reload waits for terminal count and GATE restarts it", "[i8
   CHECK(timer.clock(0, 12) == 4);
 }
 
+TEST_CASE("8253 reloads between a count's two writes with the new low byte", "[i8253]") {
+  // Area 5150's last part writes 004B over 001F, and the counter runs out between the two bytes.
+  I8253 timer;
+  timer.write(3, 0x34); // pair, mode 2
+  timer.write(0, 4);
+  timer.write(0, 0);
+  timer.gate(0, true);
+  timer.clock(0, 2);
+  timer.write(0, 9);
+  CHECK(timer.clock(0, 2) == 1); // the 4 runs out and 9 is loaded
+  timer.clock(0);
+  timer.write(0, 0);
+  CHECK(timer.clock(0, 7) == 0);
+  CHECK(timer.clock(0) == 1);
+}
+
+TEST_CASE("8253 loads a count at the next edge but one when written with CLK high", "[i8253]") {
+  for (const bool clock_high : {false, true}) {
+    I8253 timer;
+    timer.write(3, 0x14); // low byte, mode 2
+    timer.write(0, 5, clock_high);
+    timer.gate(0, true);
+    int clocks = 1;
+    while (timer.clock(0) == 0) {
+      ++clocks;
+    }
+    CHECK(clocks == (clock_high ? 6 : 5));
+  }
+}
+
 TEST_CASE("8253 mode 5 waits for a trigger and accepts a second trigger", "[i8253]") {
   I8253 timer;
   timer.write(3, 0x1a);
@@ -114,7 +144,7 @@ TEST_CASE("8254 read-back gives a counter's status, then its count", "[i8253]") 
   timer.write(3, 0x36); // counter 0, pair, mode 3
   timer.write(0, 0x10);
   timer.write(0, 0x00);
-  timer.write(3, 0xE2); // status only
+  timer.write(3, 0xE2);         // status only
   CHECK(timer.read(0) == 0xF6); // OUT high, the count not loaded yet
   timer.clock(0);
   timer.write(3, 0xC2); // status and count

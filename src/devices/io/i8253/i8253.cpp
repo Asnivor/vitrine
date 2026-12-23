@@ -69,7 +69,7 @@ void I8253::read_back(std::uint8_t value) {
   }
 }
 
-void I8253::write(int port, std::uint8_t value) {
+void I8253::write(int port, std::uint8_t value, bool clock_high) {
   if (port == kControl) {
     const int channel = value >> kSelectShift;
     if (channel == kControl) {
@@ -97,7 +97,10 @@ void I8253::write(int port, std::uint8_t value) {
 
   auto& counter = counters_[port];
   if (counter.access_ == kPair && !counter.write_high_) {
+    // The count register is two bytes written one by one (CRL and CRM): a periodic counter that reloads between the two
+    // writes takes the new low byte with the old high one.
     counter.low_ = value;
+    counter.reload_ = static_cast<std::uint16_t>((counter.reload_ & 0xFF00) | value);
     counter.write_high_ = true;
     if (counter.mode_ == kTerminal) {
       counter.running_ = false; // Intel mode 0, first byte inhibits counting.
@@ -128,6 +131,7 @@ void I8253::write(int port, std::uint8_t value) {
   case kHardwareStrobe:
     break; // Only a GATE edge starts these.
   }
+  counter.load_late_ = counter.load_ && clock_high;
 }
 
 std::uint8_t I8253::read(int port) {
@@ -164,7 +168,9 @@ void I8253::gate(int channel, bool high) {
 void I8253::Counter::tick() {
   // Intel 8253 mode timing diagrams. The first CLK transfers CR into CE,
   // without subtracting. Hardware triggers are sampled at the same boundary.
-  if (load_) {
+  if (load_ && load_late_) {
+    load_late_ = false;
+  } else if (load_) {
     load_ = false;
     running_ = true;
     count_ = divisor();
@@ -232,6 +238,7 @@ void I8253::sync_state(emu::StateArchive& archive) {
       archive.sync("output", counter.output_);
       archive.sync("programmed", counter.programmed_);
       archive.sync("load", counter.load_);
+      archive.sync("load_late", counter.load_late_);
       archive.sync("running", counter.running_);
       archive.sync("latched", counter.latched_);
       archive.sync("read_high", counter.read_high_);
