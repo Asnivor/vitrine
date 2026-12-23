@@ -38,8 +38,8 @@ public:
   explicit ProfileImage(std::vector<std::uint8_t> file);
   // A disk with nothing on it.
   [[nodiscard]] static std::vector<std::uint8_t> blank(std::uint32_t blocks);
-  // Whether a file looks like one, for telling it from a floppy disk's image.
-  [[nodiscard]] static bool recognise(std::span<const std::uint8_t> file);
+  // Whether a file looks like one, by its size and its first kilobyte or more, for telling it from other images.
+  [[nodiscard]] static bool recognise(std::span<const std::uint8_t> head, std::uint64_t size);
 
   [[nodiscard]] std::uint32_t blocks() const { return blocks_; }
   [[nodiscard]] ProfileFormat format() const { return format_; }

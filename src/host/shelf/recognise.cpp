@@ -3,6 +3,8 @@
 
 #include "host/shelf/recognise.h"
 
+#include "devices/storage/hard_disk/profile/profile_image.h"
+
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -112,6 +114,8 @@ constexpr FolderWord kFolders[] = {
     {"apple ii", "apple2"},
     {"apple 2", "apple2"},
     {"apple2", "apple2"},
+    {"apple lisa", "lisa"},
+    {"macintosh xl", "lisa", "xl"},
     {"macintosh", "mac"},
     {"x68000", "x68000"},
     {"x68k", "x68000"},
@@ -360,6 +364,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (starts(d, "XM7 TAPE IMAGE")) { // T77
     return {"fm7"};
   }
+  if (devices::ProfileImage::recognise(d, size)) { // an Apple ProFile hard disk
+    return {"lisa"};
+  }
   if (starts(d, "2IMG")) { // a disk of 800 KB, or a hard disk, is the GS's
     return size > 200'000 ? std::vector<std::string>{"apple2gs", "apple2"} : std::vector<std::string>{"apple2"};
   }
@@ -451,6 +458,8 @@ const std::vector<ExtensionCores>& extensions() {
       {"mgt", {"samcoupe", "zxspectrum"}},
       {"sad", {"samcoupe"}},
       {"tap", {"zxspectrum", "oric", "c64"}},
+      {"profile", {"lisa"}},
+      {"dc42", {"mac", "apple2gs", "lisa"}},
       {"dsk", {"amstradcpc", "zxspectrum", "msx", "apple2", "samcoupe", "oric"}},
       {"sna", {"zxspectrum", "amstradcpc"}},
       {"ipf", {"amiga", "atarist", "amstradcpc", "zxspectrum"}},

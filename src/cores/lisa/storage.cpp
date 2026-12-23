@@ -52,7 +52,7 @@ std::size_t Storage::add(std::size_t slot, std::vector<std::uint8_t> image, std:
   if (slot == kHardDiskSlot) {
     index = hard_disks_.add(std::move(name), hash, std::make_shared<devices::ProfileImage>(std::move(image)));
   } else {
-    if (devices::ProfileImage::recognise(image)) {
+    if (devices::ProfileImage::recognise(image, image.size())) {
       throw std::runtime_error("This is a hard disk's image. Put it in the hard disk's slot.");
     }
     auto disk = std::make_shared<devices::MacDisk>(devices::load_mac_disk(image));

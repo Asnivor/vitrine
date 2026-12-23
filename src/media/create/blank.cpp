@@ -4,6 +4,7 @@
 #include "media/create/blank.h"
 
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/hard_disk/profile/profile_image.h"
 
 #include <algorithm>
 #include <array>
@@ -49,6 +50,8 @@ constexpr auto kBlanks = std::to_array<Blank>({
     {"c64-tape", "tap", "Commodore 64 tape", "TAP"},
     {"st-hard-disk", "hd", "Atari ST hard disk", "partitioned and formatted; Atari's TOS needs a driver put on it",
      true, true},
+    {"profile-5", "profile", "Lisa hard disk, 5 MB", "a ProFile; the Office System's installer formats it"},
+    {"profile-10", "profile", "Lisa hard disk, 10 MB", "as inside a 2/10; not formatted"},
     {"hard-disk", "img", "Hard disk", "raw and not partitioned: the machine's own tools do that", false, true},
 });
 
@@ -514,6 +517,10 @@ std::vector<std::uint8_t> make_blank(const Blank& blank, const BlankOptions& o) 
   }
   if (id == "st-hard-disk") {
     return atari_hard_disk(o);
+  }
+  if (id == "profile-5" || id == "profile-10") {
+    using devices::ProfileImage;
+    return ProfileImage::blank(id == "profile-5" ? ProfileImage::kBlocks5Mb : ProfileImage::kBlocks10Mb);
   }
   if (id == "hard-disk") {
     if (o.megabytes < 1 || o.megabytes > 2048) {

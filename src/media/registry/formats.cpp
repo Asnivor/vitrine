@@ -17,6 +17,7 @@
 #include "devices/storage/cartridge/ti99_rpk/rpk.h"
 #include "devices/storage/cartridge/timex_dck/dck.h"
 #include "devices/storage/floppy/formats/cgd/cgd.h"
+#include "devices/storage/hard_disk/profile/profile_image.h"
 #include "devices/storage/harddisk/chd/chd_disk.h"
 #include "devices/storage/floppy/formats/d81/d81.h"
 #include "devices/storage/floppy/formats/d88/d88.h"
@@ -311,7 +312,11 @@ const auto kFormats = std::to_array<Format>({
     Format{"dcm", "DCM (a compressed ATR)", Kind::Disk, "dcm", "atari800", [](Data d, std::uint64_t) {
              return d.size() > 5 && (d[0] == 0xF9 || d[0] == 0xFA) && (d[1] & 0x1F) == 1 ? kContents : kNo; },
            "it starts as a DCM does"},
-    Format{"dc42", "DiskCopy 4.2", Kind::Disk, "image img dc42 dsk", "mac apple2gs", [](Data d, std::uint64_t size) {
+    // before DiskCopy, which can hold one
+    Format{"profile", "ProFile hard disk (Lisa)", Kind::HardDisk, "profile dc42 image img", "lisa",
+           [](Data d, std::uint64_t size) {
+             return devices::ProfileImage::recognise(d, size) ? kSignature : kNo; }, "it has the drive's blocks of 532 bytes"},
+    Format{"dc42", "DiskCopy 4.2", Kind::Disk, "image img dc42 dsk", "mac apple2gs lisa", [](Data d, std::uint64_t size) {
              const auto long_at = [&](std::size_t at) {
                return static_cast<std::uint64_t>(d[at]) << 24 | static_cast<std::uint64_t>(d[at + 1]) << 16 |
                       static_cast<std::uint64_t>(d[at + 2]) << 8 | d[at + 3];
@@ -346,7 +351,7 @@ const auto kFormats = std::to_array<Format>({
            "its size fits a Lynx disk"},
     Format{"fsd", "FSD (Acorn DFS)", Kind::Disk, "fsd", "bbcmicro electron", [](Data d, std::uint64_t) {
              return starts(d, "FSD") && d.size() > 9 ? kContents : kNo; }, kHeader},
-    Format{"moof", "MOOF (Macintosh)", Kind::Disk, "moof", "mac", [](Data d, std::uint64_t) {
+    Format{"moof", "MOOF (Macintosh)", Kind::Disk, "moof", "mac lisa", [](Data d, std::uint64_t) {
              return starts(d, "MOOF") ? kSignature : kNo; }, kHeader},
     Format{"cgd", "CGD (Colour Genie)", Kind::Disk, "cgd", "cgenie", probe<devices::is_cgd>, kHeader},
     Format{"vtechdsk", "DSK (VTech Laser and VZ)", Kind::Disk, "dsk dvz", "vtech", probe<devices::is_vtech_disk>,

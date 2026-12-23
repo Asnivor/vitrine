@@ -1277,6 +1277,25 @@ file can also be chosen by hand for any id.
 | `mac.342-0342-a.u8d` | Macintosh Plus and 512Ke (second) ROM, low byte | optional | no | `342-0342-a.u8d`, 65536, `679f529fbfc05f9cc98924c53457d2996dfcb1a7`, ideal |
 | `mac.342-0341-a.u6d` | Macintosh Plus and 512Ke (first) ROM, high byte | optional | no | `342-0341-a.u6d`, 65536, `be780580033d914b5035d60b5ebbd66bd1d28a9b`, ideal |
 
+## Lisa (`lisa`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `lisa.boot_h_high` | Lisa boot ROM, revision H, high byte | **required** | no | `341-0175-h`, 8192, `97a89ce1218b8aa38f69f92f6f363f435c887914`, ideal |
+| `lisa.boot_h_low` | Lisa boot ROM, revision H, low byte | **required** | no | `341-0176-h`, 8192, `2a81e4d483f50ae8a2519621daeb7feb440a3e4d`, ideal |
+| `lisa.cop` | Lisa I/O board's COP421 | **required** | no | `341-0064a.u9f`, 1024, `d46e67df75c9e3e773d20542fb9d5b1d2ac0fb9b`, ideal |
+| `lisa.keyboard` | Lisa keyboard's 8049 | **required** | no | `23-08048-423.bin`, 1024, `6a482a6d1d6b882f9930b16020b8090ff4dd946d`, ideal |
+| `lisa.video` | Lisa video PROM | **required** | no | `341-0229-a.rom`, 256, `3b0023bd90f2ca1be0b099160a566b044856885d`, ideal |
+| `lisa.disk` | Lisa 2/10 and Macintosh XL disk controller | **required** | no | `341-0281-d`, 4096, `a0e484ead2d2315fca261f39fff2f211ff61b0ef`, ideal |
+| `lisa.disk_lite` | Lisa 2/5 disk controller | optional | no | `341-0290-b`, 4096, `f3164923330a51366a06d9d8a4a01ec7b0d3a8aa`, ideal |
+| `lisa.sequencer` | Lisa 2/5 disk controller's PROM | optional | no | `341-0172-a`, 256, `c7d32f091c3a02a0f8159bf51f6c810d23bd7b9f`, ideal |
+| `lisa.boot_f_high` | Lisa boot ROM, revision F, high byte | optional | no | `341-0175-f`, 8192, `b116e5fada7b9a51f1b6e25757b2814d1b2737a5`, ideal |
+| `lisa.boot_f_low` | Lisa boot ROM, revision F, low byte | optional | no | `341-0176-f`, 8192, `ac93e6dbe4ce59396d7d191ee3e3e79a504e518f`, ideal |
+| `lisa.boot_xl_high` | Macintosh XL boot ROM, high byte | optional | no | `341-0347-a`, 8192, `82215688b778d8c712a8186235f7981e3dc4dd7f`, ideal |
+| `lisa.boot_xl_low` | Macintosh XL boot ROM, low byte | optional | no | `341-0346-a`, 8192, `b0388ee8dbbc51a2d628473dc29b65ce913fcd76`, ideal |
+| `lisa.video_xl` | Macintosh XL video PROM | optional | no | `341-0348-a`, 256, `ec2533a6bd9e75d02fa69754fb82c7c28f0366ab`, ideal |
+| `lisa.disk_800k` | Macintosh XL disk controller for an 800K drive | optional | no | `341-8003-c`, 4096, `aa446b0c4acb4cb6c9d0adfbbea900fb8c04c1e9`, ideal |
+
 ## Apple IIGS (`apple2gs`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

@@ -62,29 +62,30 @@ bool is_disk_size(std::size_t blocks) {
   return blocks == ProfileImage::kBlocks5Mb || blocks == ProfileImage::kBlocks10Mb;
 }
 
-std::optional<Shape> find_shape(std::span<const std::uint8_t> file) {
+// From the start of the file and its whole size.
+std::optional<Shape> find_shape(std::span<const std::uint8_t> file, std::uint64_t size) {
   constexpr std::size_t kBlock = ProfileImage::kBlockBytes;
   constexpr std::size_t kData = ProfileImage::kDataBytes;
   if (file.size() >= kDiskCopyHeader && file[kDiskCopyMagic] == 1 && file[kDiskCopyMagic + 1] == 0) {
     const std::size_t blocks = big_endian(file, kDiskCopyData) / kData;
     if (is_disk_size(blocks) && big_endian(file, kDiskCopyTags) == blocks * ProfileImage::kTagBytes &&
-        file.size() >= kDiskCopyHeader + blocks * kBlock) {
+        size >= kDiskCopyHeader + blocks * kBlock) {
       return Shape{ProfileFormat::kDiskCopy, static_cast<std::uint32_t>(blocks)};
     }
   }
   if (file.size() > kBlock &&
       std::ranges::equal(file.subspan(kData, kBluMark.size()), kBluMark,
                          [](std::uint8_t byte, char letter) { return byte == static_cast<std::uint8_t>(letter); })) {
-    const std::size_t blocks = (file.size() - kBlock) / kBlock;
-    for (const std::uint32_t size : {ProfileImage::kBlocks10Mb, ProfileImage::kBlocks5Mb}) {
-      if (blocks >= size) {
-        return Shape{ProfileFormat::kBlu, size};
+    const std::uint64_t held = (size - kBlock) / kBlock;
+    for (const std::uint32_t blocks : {ProfileImage::kBlocks10Mb, ProfileImage::kBlocks5Mb}) {
+      if (held >= blocks) {
+        return Shape{ProfileFormat::kBlu, blocks};
       }
     }
   }
-  for (const std::uint32_t size : {ProfileImage::kBlocks5Mb, ProfileImage::kBlocks10Mb}) {
-    if (file.size() >= size * kBlock && file.size() <= size * kBlock + kLargestPadding) {
-      return Shape{ProfileFormat::kRaw, size};
+  for (const std::uint32_t blocks : {ProfileImage::kBlocks5Mb, ProfileImage::kBlocks10Mb}) {
+    if (size >= blocks * kBlock && size <= blocks * kBlock + kLargestPadding) {
+      return Shape{ProfileFormat::kRaw, blocks};
     }
   }
   return std::nullopt;
@@ -93,7 +94,7 @@ std::optional<Shape> find_shape(std::span<const std::uint8_t> file) {
 } // namespace
 
 ProfileImage::ProfileImage(std::vector<std::uint8_t> file) : file_(std::move(file)) {
-  const auto shape = find_shape(file_);
+  const auto shape = find_shape(file_, file_.size());
   if (!shape) {
     throw ProfileImageError("This isn't an image of a 5 MB or 10 MB ProFile hard disk with its tag bytes.");
   }
@@ -106,7 +107,9 @@ std::vector<std::uint8_t> ProfileImage::blank(std::uint32_t blocks) {
   return std::vector<std::uint8_t>(blocks * kBlockBytes, 0);
 }
 
-bool ProfileImage::recognise(std::span<const std::uint8_t> file) { return find_shape(file).has_value(); }
+bool ProfileImage::recognise(std::span<const std::uint8_t> head, std::uint64_t size) {
+  return find_shape(head, size).has_value();
+}
 
 ProfileImage::Place ProfileImage::place(std::uint32_t block) const {
   switch (format_) {

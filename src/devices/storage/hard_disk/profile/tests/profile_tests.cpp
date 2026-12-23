@@ -199,7 +199,7 @@ TEST_CASE("ProFile images: raw, DiskCopy and BLU", "[profile]") {
     std::ranges::copy(std::string_view("Lisa HD Img BLUV0.10"), file.begin() + 512);
     place((block + 1) * 532 + 512, (block + 1) * 532);
   }
-  REQUIRE(ProfileImage::recognise(file));
+  REQUIRE(ProfileImage::recognise(file, file.size()));
   ProfileImage image(file);
   CHECK(image.format() == format);
   CHECK(image.blocks() == kBlocks);
@@ -217,6 +217,6 @@ TEST_CASE("ProFile images: raw, DiskCopy and BLU", "[profile]") {
 }
 
 TEST_CASE("ProFile images: anything else is refused", "[profile]") {
-  CHECK_FALSE(ProfileImage::recognise(std::vector<std::uint8_t>(819200)));
+  CHECK_FALSE(ProfileImage::recognise(std::vector<std::uint8_t>(1024), 819200));
   CHECK_THROWS_AS(ProfileImage(std::vector<std::uint8_t>(5 * 1024 * 1024)), vitrine::devices::ProfileImageError);
 }
