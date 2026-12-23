@@ -99,6 +99,21 @@ constexpr const char* kRows[5][15] = {
 };
 constexpr int kRowCounts[5] = {13, 14, 12, 12, 2};
 
+// The Interact's own rows, from a photograph of one (ui/models/README.md): QWERTY, with the lock and Tab beside the bar.
+constexpr const char* kInteractRows[5][15] = {
+    {"Key 1", "Key 2", "Key 3", "Key 4", "Key 5", "Key 6", "Key 7", "Key 8", "Key 9", "Key 0", "Key -", "Key +", nullptr,
+     nullptr, nullptr},
+    {"Key Q", "Key W", "Key E", "Key R", "Key T", "Key Y", "Key U", "Key I", "Key O", "Key P", "Key =", "Key Return",
+     nullptr, nullptr, nullptr},
+    {"Key A", "Key S", "Key D", "Key F", "Key G", "Key H", "Key J", "Key K", "Key L", "Key ;", "Key *", "Key /", nullptr,
+     nullptr, nullptr},
+    {"Key Shift", "Key Z", "Key X", "Key C", "Key V", "Key B", "Key N", "Key M", "Key ,", "Key .", "Key ?", "Key Shift",
+     nullptr, nullptr, nullptr},
+    {"Key Caps Lock", "Key Tab", "Key Space", "Key Backspace", "Key Ctrl", nullptr, nullptr, nullptr, nullptr, nullptr,
+     nullptr, nullptr, nullptr, nullptr, nullptr},
+};
+constexpr int kInteractRowCounts[5] = {12, 12, 12, 12, 5};
+
 float key_width(const char* control) {
   if (std::strcmp(control, "Key Space") == 0) {
     return 8.0f;
@@ -176,8 +191,8 @@ std::vector<KeyboardRow> Keyboard::layout() const {
   rows.reserve(5);
   for (int r = 0; r < 5; ++r) {
     auto& row = rows.emplace_back();
-    for (int k = 0; k < kRowCounts[r]; ++k) {
-      const char* control = kRows[r][k];
+    for (int k = 0; k < (interact_ ? kInteractRowCounts[r] : kRowCounts[r]); ++k) {
+      const char* control = interact_ ? kInteractRows[r][k] : kRows[r][k];
       const KeyDef* def = find(control);
       KeyCap cap;
       cap.control = control;
