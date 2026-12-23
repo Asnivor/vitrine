@@ -64,6 +64,9 @@ Disks::Disks(const Config& config) : pcjr_(config.pcjr), at_(config.at), types_(
   controller_.waits_for_disk = true;
   controller_.data_rate_kbps = 250;
   controller_.nested_ids = true;
+  // Lemmings' protection reads six bytes in each of two fluxless areas and wants at least 84 of the 96 bits
+  // to be 1, so a PC's drive gives a pulse in nearly every cell there. The share itself is ours.
+  controller_.weak_rng.set_ones_of_16(15);
   for (std::size_t i = 0; i < kFloppyDrives && types_[i] != DriveType::kNone; ++i) {
     units_[i].set_profile(profile(types_[i]));
     units_[i].configure_timing(kControllerHz);

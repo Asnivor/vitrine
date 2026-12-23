@@ -1199,6 +1199,7 @@ void Board::write_port(std::uint16_t port, std::uint8_t value, std::int64_t time
 // ---- the frame ----
 
 void Board::begin_frame() {
+  cards_.clear_midi();
   polled_ = false;
   printed_.clear();
 }

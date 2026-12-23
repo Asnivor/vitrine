@@ -1134,6 +1134,7 @@ void AtBoard::write_wide_port(std::uint16_t port, std::uint16_t value, std::int6
 // ---- the frame ----
 
 void AtBoard::begin_frame() {
+  cards_.clear_midi();
   polled_ = false;
   parallel_.begin_frame();
 }

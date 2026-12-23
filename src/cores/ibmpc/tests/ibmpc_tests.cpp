@@ -373,8 +373,15 @@ TEST_CASE("BASIC finds the cards that a PC is given, and sends MIDI (local)", "[
   CHECK(run_until(*session, " 170", 200));
   type(*session, "OUT 817,63:PRINT INP(816)\n"); // the MPU-401's UART mode, which it acknowledges
   CHECK(run_until(*session, " 254", 200));
-  type(*session, "OUT 816,144\n");
-  CHECK(session->core().service<emu::MidiOut>() != nullptr);
+  std::vector<int> sent;
+  session->set_midi_sink([&sent](std::span<const emu::MidiOut::Byte> bytes) {
+    for (const emu::MidiOut::Byte& byte : bytes) {
+      sent.push_back(byte.value);
+    }
+  });
+  type(*session, "OUT 816,144:OUT 816,60:OUT 816,100\n");
+  run(*session, 60);
+  CHECK(sent == std::vector<int>{144, 60, 100});
   // An envelope that sounds at once, and a note.
   type(*session, "10 DATA 32,1,35,1,64,16,67,0,96,240,99,240,128,119,131,119,160,152,176,49\n");
   type(*session, "20 FOR I=1 TO 10:READ A,B:OUT 904,A:OUT 905,B:NEXT\nRUN\n");

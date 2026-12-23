@@ -67,6 +67,8 @@ public:
 
   // The frame's sound begins at `start`.
   void begin_frame(std::int64_t start);
+  // Before a frame runs: the host has taken what the last one sent.
+  void clear_midi() { midi_sent_.clear(); }
   void end_frame(std::int64_t end);
 
   void set_record_midi(bool on) { record_midi_ = on; }

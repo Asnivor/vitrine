@@ -295,7 +295,6 @@ std::int64_t SoundCards::next_event() const {
 
 void SoundCards::begin_frame(std::int64_t start) {
   frame_start_ = start;
-  midi_sent_.clear();
   if (blaster_) {
     blaster_->begin_frame(start);
   }
