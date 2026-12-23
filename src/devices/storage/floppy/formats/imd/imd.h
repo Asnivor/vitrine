@@ -18,5 +18,7 @@ struct ImdTrack {
 [[nodiscard]] bool is_imd(std::span<const std::uint8_t> d);
 [[nodiscard]] std::vector<ImdTrack> parse_imd(std::span<const std::uint8_t> d);
 [[nodiscard]] FluxDisk flux_from_imd(std::span<const std::uint8_t> d);
+// A disk as an ImageDisk file. A track with sectors of both densities has a record for each, which few programs read.
+[[nodiscard]] std::vector<std::uint8_t> imd_from_flux(const FluxDisk& disk);
 
 } // namespace vitrine::devices

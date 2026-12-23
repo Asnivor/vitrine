@@ -263,6 +263,9 @@ std::optional<WrittenDisk> write_disk_image(const FluxDisk& disk, std::string_vi
     if (e == "img") {
       return checked_disk(disk, mgt_from_flux(disk, true), "img", [](auto d) { return flux_from_mgt(d, true); });
     }
+    if (e == "imd") {
+      return checked_disk(disk, imd_from_flux(disk), "imd", flux_from_imd);
+    }
     if (e == "opd" || e == "opu") {
       return checked_disk(disk, opd_from_flux(disk), e, flux_from_opd);
     }
@@ -512,8 +515,9 @@ std::shared_ptr<const MfmTrack> build_fitting_track(const std::vector<TrackSecto
   }
   const int count = static_cast<int>(sectors.size());
   if (fm) { // a revolution's bytes, less what comes before the first sector
-    return fm_format::build_standard_track(sectors,
-                                           std::clamp(((high_density ? 5208 : 3125) - 16 - used) / count, 1, 21));
+    // (an 8-inch track's gaps are longer: 58 bytes between sectors of 512)
+    return fm_format::build_standard_track(
+        sectors, std::clamp(((high_density ? 5208 : 3125) - 16 - used) / count, 1, high_density ? 58 : 21));
   }
   return mfm_format::build_standard_track(sectors,
                                           std::clamp(((high_density ? 10416 : 6250) - 146 - used) / count, 1, 78));

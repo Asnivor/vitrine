@@ -302,6 +302,7 @@ FluxDisk flux_from_td0(std::span<const std::uint8_t> file) {
     }
     at += 10 + (d[at + 2] | (d[at + 3] << 8));
   }
+  const bool high_density = (file[5] & 3) == 2;  // 500 kbit/s: an 8-inch disk, or a 1.2M one
   FluxDisk disk;
   for (;;) {
     if (at >= d.size()) {
@@ -345,7 +346,7 @@ FluxDisk flux_from_td0(std::span<const std::uint8_t> file) {
       }
       track.push_back(std::move(sec));
     }
-    disk.set_track(cyl, head & 1, build_fitting_track(track, fm));
+    disk.set_track(cyl, head & 1, build_fitting_track(track, fm, high_density));
   }
   return disk;
 }
