@@ -1436,11 +1436,11 @@ file can also be chosen by hand for any id.
 | `pc88va.va.rom1` | PC-88VA's ROM 1 (varom1.rom) | optional | no | `varom1.rom`, 131072, `54536dc03238b4668c8bb76337efade001ec7826`, ideal |
 | `pc88va.va.font` | PC-88VA's characters (vafont.rom) | optional | no | `vafont.rom`, 327680, `196b3d5b7407cb4f286ffe5c1e34ebb1f6905a8c`, ideal |
 | `pc88va.va.dictionary` | PC-88VA's dictionary (vadic.rom) | optional | no | `vadic.rom`, 524288, `5ba1f3578d0aaacdaf7194a80e6d520c81ae55fb`, ideal |
-| `pc88va.disk_unit` | PC-8801MA's disk unit ROM (pc80s31k_ma_disk.rom) | optional | no | `pc80s31k_ma_disk.rom`, 8192, `79e9c0786a14142f7a83690bf41fb4f60c5c1004`, ideal |
+| `pc88va.disk_unit` | Disk unit ROM (vasubsys.rom, or the PC-8801MA's pc80s31k_ma_disk.rom) | **required** | no | `vasubsys.rom`, 8192, `a9375aa480f85e1422a0e1385acb0ea170c5c2e0`, ideal<br>`pc80s31k_ma_disk.rom`, 8192, `79e9c0786a14142f7a83690bf41fb4f60c5c1004`, ideal |
 | `pc88va.rhythm` | YM2608's rhythm ROM (ym2608_ym2608_adpcm_rom.bin) | optional | no | `ym2608_ym2608_adpcm_rom.bin`, 8192, `50b6c3e288eaa12ad275d4f323267bb72b0445df`, ideal |
 
-The VA's five are needed for that model only. The machine's own disk unit ROM (`vasubsys.rom`, 8192,
-`a9375aa480f85e1422a0e1385acb0ea170c5c2e0`) has not been found; the PC-8801MA's stands in.
+The VA's five are needed for that model only. The machine's own disk unit ROM (`vasubsys.rom`)
+has not been found; the PC-8801MA's stands in, with one command added in memory ([pc88va.md](pc88va.md)).
 
 ## Fujitsu FM Towns (`fmtowns`)
 

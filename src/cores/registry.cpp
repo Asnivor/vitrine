@@ -52,6 +52,7 @@
 #include "cores/p2000t/p2000t.h"
 #include "cores/pc6001/pc6001.h"
 #include "cores/pc88/pc88.h"
+#include "cores/pc88va/pc88va.h"
 #include "cores/pc98/pc98.h"
 #include "cores/pcw/pcw.h"
 #include "cores/pet/pet.h"
@@ -103,8 +104,8 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &amiga_factory(),      &pc6001_factory(),     &microtan_factory(),   &osi_factory(),      &hector_factory(),
       &archimedes_factory(), &atarist_factory(),    &x68000_factory(),     &ql_factory(),       &mac_factory(),
       &apple2gs_factory(),   &z1013_factory(),      &specialist_factory(), &lviv_factory(),     &primo_factory(),
-      &orion128_factory(),   &pc98_factory(),       &fmtowns_factory(),    &ibmpc_factory(),    &jukebox_factory(),
-      &testcore_factory(),
+      &orion128_factory(),   &pc98_factory(),       &pc88va_factory(),     &fmtowns_factory(),  &ibmpc_factory(),
+      &jukebox_factory(),    &testcore_factory(),
   });
   return kCores;
 }

@@ -80,11 +80,13 @@ std::span<const emu::FirmwareRequirement> firmware_files() {
        "PC-88VA's dictionary (vadic.rom)",
        false,
        {{"5ba1f3578d0aaacdaf7194a80e6d520c81ae55fb", 524288, "vadic.rom"}}},
-      // The machine's own, vasubsys.rom, has not been found. This is the PC-8801MA's, whose unit is the same.
+      // The machine's own, vasubsys.rom, has not been found: its hash is from MAME's list. The PC-8801MA's, whose unit is
+      // the same, stands in for it (Disks adds the one command that it lacks).
       {"pc88va.disk_unit",
-       "PC-8801MA's disk unit ROM (pc80s31k_ma_disk.rom)",
-       false,
-       {{"79e9c0786a14142f7a83690bf41fb4f60c5c1004", 8192, "pc80s31k_ma_disk.rom"}}},
+       "Disk unit ROM (vasubsys.rom, or the PC-8801MA's pc80s31k_ma_disk.rom)",
+       true,
+       {{"a9375aa480f85e1422a0e1385acb0ea170c5c2e0", 8192, "vasubsys.rom"},
+        {"79e9c0786a14142f7a83690bf41fb4f60c5c1004", 8192, "pc80s31k_ma_disk.rom"}}},
       {"pc88va.rhythm",
        "YM2608's rhythm ROM (ym2608_ym2608_adpcm_rom.bin)",
        false,
@@ -103,7 +105,7 @@ RomSet load_roms(std::string_view model, const emu::CoreCreateParams& params) {
   roms.high = load(params, prefix + "rom1", 0x20000);
   roms.font = load(params, prefix + "font", 0x50000);
   roms.dictionary = load(params, prefix + "dictionary", 0x80000);
-  roms.disk_unit = find(params, "pc88va.disk_unit", 0x2000);
+  roms.disk_unit = load(params, "pc88va.disk_unit", 0x2000);
   roms.rhythm = find(params, "pc88va.rhythm", 0x2000);
   return roms;
 }

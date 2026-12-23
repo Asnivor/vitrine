@@ -18,7 +18,7 @@ struct RomSet {
   std::vector<std::uint8_t> high;       // ROM 1: two banks of 64 KB for F0000
   std::vector<std::uint8_t> font;       // 256 KB of kanji, then 64 KB of 8-dot characters
   std::vector<std::uint8_t> dictionary; // 512 KB, for the kanji conversion
-  std::vector<std::uint8_t> disk_unit;  // optional: the PC-8801's disk unit's program
+  std::vector<std::uint8_t> disk_unit;  // the disk unit's own program
   std::vector<std::uint8_t> rhythm;     // optional: the YM2608's drums
 };
 

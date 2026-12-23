@@ -10,6 +10,7 @@
 #include "devices/storage/floppy/formats/disk_formats.h"
 
 #include <algorithm>
+#include <array>
 
 namespace vitrine::cores::pc88va {
 namespace {
@@ -48,6 +49,32 @@ std::string extension_of(const std::string& name) {
   return extension;
 }
 
+// The machine's own disk unit ROM, vasubsys.rom, hasn't been found, and the PC-8801MA's, which stands in for it, knows
+// no command 25h. The main ROM sends that at power-on (E000:60CD in the VA2's) and waits for two bytes: the drives'
+// density bits, as in port 1B2, and whether their motors are turning. So the MA's ROM gets the command here, in the free
+// space at its end, and answers that both are zero: the main ROM then starts the motors and sets the density itself.
+std::vector<std::uint8_t> with_state_command(std::span<const std::uint8_t> rom) {
+  constexpr std::size_t kCheck = 0x00ED; // CP 25h / RET NC, after a command has been received
+  constexpr std::size_t kAdded = 0x1FC0;
+  constexpr std::array<std::uint8_t, 3> kMaCheck{0xFE, 0x25, 0xD0};
+  constexpr std::array<std::uint8_t, 3> kJump{0xC3, 0xC0, 0x1F}; // JP 1FC0h
+  constexpr std::array<std::uint8_t, 13> kCommand{
+      0xFE, 0x25,       // CP 25h
+      0x28, 0x04,       // JR Z,answer
+      0xD0,             // RET NC
+      0xC3, 0xF0, 0x00, // JP 00F0h: the commands it has
+      0xAF, 0xDF,       // answer: XOR A / RST 18h, which sends A
+      0xAF, 0xDF,       // XOR A / RST 18h
+      0xC9,             // RET
+  };
+  std::vector<std::uint8_t> result(rom.begin(), rom.end());
+  if (result.size() == 0x2000 && std::equal(kMaCheck.begin(), kMaCheck.end(), result.begin() + kCheck)) {
+    std::ranges::copy(kJump, result.begin() + kCheck);
+    std::ranges::copy(kCommand, result.begin() + kAdded);
+  }
+  return result;
+}
+
 } // namespace
 
 Disks::Disks(std::span<const std::uint8_t> unit_rom)
@@ -67,7 +94,7 @@ Disks::Disks(std::span<const std::uint8_t> unit_rom)
   }
   controller_.configure_timing(kControllerHz);
   if (!unit_rom.empty()) {
-    unit_.install(unit_rom);
+    unit_.install(with_state_command(unit_rom));
     unit_fitted_ = true;
   }
 }
