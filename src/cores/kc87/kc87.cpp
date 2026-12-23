@@ -280,8 +280,6 @@ public:
       archive.sync("segment", segment_);
       archive.sync("port_a", port_a_);
       archive.sync("user_port", user_port_);
-      archive.sync("columns", columns_);
-      archive.sync("rows", rows_);
       archive.sync("tape_out", tape_out_);
       archive.sync("tape_in", tape_in_);
       archive.sync("wait", wait_);
@@ -327,21 +325,15 @@ private:
     pio1_.in_pb = [this] {
       return static_cast<std::uint8_t>(user_port_ & (plotter_ ? kc87::Plotter::lines() : 0xFF));
     };
-    pio2_.out_pa = [this](std::uint8_t value) {
-      columns_ = value;
-      keys_changed();
-    };
-    pio2_.out_pb = [this](std::uint8_t value) {
-      rows_ = value;
-      keys_changed();
-    };
+    pio2_.out_pa = [this](std::uint8_t) { keys_changed(); };
+    pio2_.out_pb = [this](std::uint8_t) { keys_changed(); };
     pio2_.in_pa = [this] {
       polled_ = true;
-      return keyboard_.columns(columns_, rows_);
+      return keyboard_.columns(driven_columns(), driven_rows());
     };
     pio2_.in_pb = [this] {
       polled_ = true;
-      return keyboard_.rows(columns_, rows_);
+      return keyboard_.rows(driven_columns(), driven_rows());
     };
   }
 
@@ -389,8 +381,6 @@ private:
     second_bank_on_ = false;
     high_ram_on_ = false;
     segment_ = 0;
-    columns_ = 0xFF;
-    rows_ = 0xFF;
     user_port_ = 0xFF;
     wait_ = 0;
     ctc_.reset();
@@ -645,9 +635,19 @@ private:
 
   void update_beep() { beeper_.set_level(synth_, sound_time(), tape_out_ && (port_a_ & kBeepOn) != 0); }
 
+  // The keyboard's lines as PIO 2 drives them now: a pin made an input is pulled high at once, without a data write.
+  [[nodiscard]] std::uint8_t driven_columns() const { return driven(pio2_.mode_a(), pio2_.output_a(), pio2_.port_a()); }
+  [[nodiscard]] std::uint8_t driven_rows() const { return driven(pio2_.mode_b(), pio2_.output_b(), pio2_.port_b()); }
+  static std::uint8_t driven(int mode, std::uint8_t output, std::uint8_t inputs) {
+    constexpr int kOutputMode = 0, kBitControlMode = 3;
+    return mode == kOutputMode      ? output
+           : mode == kBitControlMode ? static_cast<std::uint8_t>(output | inputs)
+                                     : std::uint8_t{0xFF};
+  }
+
   // The rows of the keyboard interrupt when a key joins one to a column held low.
   void keys_changed() {
-    pio2_.port_b_write(keyboard_.rows(columns_, rows_));
+    pio2_.port_b_write(keyboard_.rows(driven_columns(), driven_rows()));
     update_interrupt();
   }
 
@@ -721,8 +721,6 @@ private:
   std::uint8_t segment_ = 0;
   std::uint8_t port_a_ = 0;
   std::uint8_t user_port_ = 0xFF;
-  std::uint8_t columns_ = 0xFF; // the keyboard's lines as PIO 2 drives them
-  std::uint8_t rows_ = 0xFF;
   bool tape_out_ = false; // the flip-flop behind the CTC's channel 0
   bool tape_in_ = false;
   int wait_ = 0;               // cycles the CPU still waits for the video memory
