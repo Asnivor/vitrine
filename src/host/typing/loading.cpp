@@ -167,6 +167,23 @@ std::string z88_card(Bytes data) {
   return std::string("~300{Square}") + (taken ? "Z" : "") + letter;
 }
 
+// A Model 100's files, from its menu, where BASIC is the first choice: a listing comes from the computer on its serial
+// port at 19200 baud, and machine code from tape, once BASIC has left it room.
+std::string m100_file(std::string_view ext, Bytes data) {
+  if (ext != "co") {
+    return "~120\n~60RUN\"COM:98N1E\"\n";
+  }
+  constexpr std::size_t kHeader = 6;
+  if (data.size() < kHeader) {
+    return {};
+  }
+  const int load = data[0] | (data[1] << 8);
+  const int start = data[4] | (data[5] << 8);
+  const std::string room = "~120\n~60CLEAR 256," + std::to_string(load) + "\n~30";
+  return start != 0 ? room + "RUNM\"CAS:\"\n{Play}"
+                    : room + "CLOADM\n{Play}{Tape}~30CALL " + std::to_string(load) + "\n";
+}
+
 // ---- what a disk holds ----
 
 struct DiskFile {
@@ -411,6 +428,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "kc87" && one_of(ext, "tap kcc kcb sss com tp2 kcm 853")) {
     return kc87_tape(data, name);
+  }
+  if (core == "m100" && one_of(ext, "ba do bas txt co")) {
+    return m100_file(ext, data);
   }
   if (core == "z88" && one_of(ext, "epr 63 bin rom")) {
     return z88_card(data);

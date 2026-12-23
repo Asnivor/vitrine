@@ -148,6 +148,11 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("VEB Robotron Z9001/x.sss", bytes("")) == "kc87");
   CHECK(first("g/x.com", bytes("\xCD\x20" "B:")) == "kc87");
   CHECK(first("g/x.com", bytes("\xE9\x10\x01")).empty());
+  // a Model 100's programs, and a Tandy 200's
+  CHECK(first("g/x.ba", bytes("10 REM")) == "m100");
+  CHECK(first("Tandy Radio Shack TRS-80 Model 100 - Games/x.do", bytes("10 REM")) == "m100");
+  CHECK(recognise("Tandy 200/x.co", "x.co", {}, 0).machines.front().preset == "t200");
+  CHECK(first("Tandy TRS-80 Model III/x.cas", bytes("")) == "trs80");
   // a Z88's cards
   CHECK(first("g/x.epr", bytes("")) == "z88");
   CHECK(first("Cambridge Z88/x.bin", bytes("")) == "z88");

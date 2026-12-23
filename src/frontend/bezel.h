@@ -729,6 +729,70 @@ inline constexpr BezelLabel kZ88Labels[] = {
     {"TAB", 0.9064f, 0.6810f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
 };
 
+// The TRS-80 Model 100's case above its keys (1983), measured from a photograph of one from above (Wikimedia Commons,
+// "Radio Shack TRS-80 Model 100.jpg"): beige plastic, the LCD deep in a black frame with the numbers of the function keys
+// under it, and at the right the plate and the low-battery lamp. The Tandy 102's has another plate.
+inline constexpr BezelShape kModel100Shapes[] = {
+    {0.846f, 0.214f, 0.955f, 0.652f, BezelShape::Plate, 0x17181A},
+    {0.850f, 0.226f, 0.951f, 0.640f, BezelShape::Plate, 0xB9BBBE},
+    {0.854f, 0.236f, 0.947f, 0.368f, BezelShape::Plate, 0x1B1C1F},
+    {0.854f, 0.460f, 0.947f, 0.628f, BezelShape::Plate, 0x1B1C1F},
+    {0.867f, 0.740f, 0.878f, 0.776f, BezelShape::RoundButton, 0x5A1A1C},
+};
+inline constexpr BezelLabel kModel100Labels[] = {
+    {"= 1 =", 0.1683f, 0.8340f, 0.0190f, 0xD8D6CC, BezelLabel::Small, true},
+    {"= 2 =", 0.2492f, 0.8340f, 0.0190f, 0xD8D6CC, BezelLabel::Small, true},
+    {"= 3 =", 0.3301f, 0.8340f, 0.0190f, 0xD8D6CC, BezelLabel::Small, true},
+    {"= 4 =", 0.4110f, 0.8340f, 0.0190f, 0xD8D6CC, BezelLabel::Small, true},
+    {"= 5 =", 0.4919f, 0.8340f, 0.0190f, 0xD8D6CC, BezelLabel::Small, true},
+    {"= 6 =", 0.5728f, 0.8340f, 0.0190f, 0xD8D6CC, BezelLabel::Small, true},
+    {"= 7 =", 0.6537f, 0.8340f, 0.0190f, 0xD8D6CC, BezelLabel::Small, true},
+    {"= 8 =", 0.7346f, 0.8340f, 0.0190f, 0xD8D6CC, BezelLabel::Small, true},
+    {"VITRINE", 0.9005f, 0.302f, 0.046f, 0xF0F0EE, BezelLabel::Plate, true},
+    {"TRS-80", 0.9005f, 0.416f, 0.030f, 0x1B1C1F, BezelLabel::Plate, true},
+    {"MODEL 100", 0.9005f, 0.500f, 0.027f, 0xF0F0EE, BezelLabel::Plate, true},
+    {"PORTABLE", 0.9005f, 0.544f, 0.027f, 0xF0F0EE, BezelLabel::Plate, true},
+    {"COMPUTER", 0.9005f, 0.588f, 0.027f, 0xF0F0EE, BezelLabel::Plate, true},
+};
+inline constexpr BezelShape kTandy102Shapes[] = {
+    {0.853f, 0.214f, 0.955f, 0.560f, BezelShape::Plate, 0xA08F70},
+    {0.856f, 0.224f, 0.952f, 0.550f, BezelShape::Plate, 0x2B2C2B},
+    {0.872f, 0.640f, 0.883f, 0.676f, BezelShape::RoundButton, 0x5A1A1C},
+};
+inline constexpr BezelLabel kTandy102Labels[] = {
+    {"= 1 =", 0.1683f, 0.8340f, 0.0190f, 0xD8D6CC, BezelLabel::Small, true},
+    {"= 2 =", 0.2492f, 0.8340f, 0.0190f, 0xD8D6CC, BezelLabel::Small, true},
+    {"= 3 =", 0.3301f, 0.8340f, 0.0190f, 0xD8D6CC, BezelLabel::Small, true},
+    {"= 4 =", 0.4110f, 0.8340f, 0.0190f, 0xD8D6CC, BezelLabel::Small, true},
+    {"= 5 =", 0.4919f, 0.8340f, 0.0190f, 0xD8D6CC, BezelLabel::Small, true},
+    {"= 6 =", 0.5728f, 0.8340f, 0.0190f, 0xD8D6CC, BezelLabel::Small, true},
+    {"= 7 =", 0.6537f, 0.8340f, 0.0190f, 0xD8D6CC, BezelLabel::Small, true},
+    {"= 8 =", 0.7346f, 0.8340f, 0.0190f, 0xD8D6CC, BezelLabel::Small, true},
+    {"VITRINE", 0.904f, 0.292f, 0.042f, 0xC0AE8A, BezelLabel::Plate, true},
+    {"102", 0.904f, 0.362f, 0.046f, 0xC0AE8A, BezelLabel::Plate, true},
+    {"PORTABLE", 0.904f, 0.448f, 0.026f, 0xC0AE8A, BezelLabel::Plate, true},
+    {"COMPUTER", 0.904f, 0.494f, 0.026f, 0xC0AE8A, BezelLabel::Plate, true},
+};
+
+// The Tandy 200's lid (1984), measured from a photograph (Wikimedia Commons, "Tandy 102 and 200.jpg"): the larger LCD in a
+// grey-green frame, and the two rubber feet that meet the case when it is closed.
+inline constexpr BezelShape kTandy200Shapes[] = {
+    {0.008f, 0.014f, 0.030f, 0.056f, BezelShape::RoundButton, 0x9A958E},
+    {0.970f, 0.014f, 0.992f, 0.056f, BezelShape::RoundButton, 0x9A958E},
+    {0.030f, 0.066f, 0.970f, 0.070f, BezelShape::Groove, 0},
+    {0.030f, 0.950f, 0.970f, 0.954f, BezelShape::Groove, 0},
+};
+inline constexpr BezelLabel kTandy200Labels[] = {
+    {"= 1 =", 0.2088f, 0.8830f, 0.0130f, 0xC9C8B8, BezelLabel::Small, true},
+    {"= 2 =", 0.2916f, 0.8830f, 0.0130f, 0xC9C8B8, BezelLabel::Small, true},
+    {"= 3 =", 0.3744f, 0.8830f, 0.0130f, 0xC9C8B8, BezelLabel::Small, true},
+    {"= 4 =", 0.4573f, 0.8830f, 0.0130f, 0xC9C8B8, BezelLabel::Small, true},
+    {"= 5 =", 0.5401f, 0.8830f, 0.0130f, 0xC9C8B8, BezelLabel::Small, true},
+    {"= 6 =", 0.6229f, 0.8830f, 0.0130f, 0xC9C8B8, BezelLabel::Small, true},
+    {"= 7 =", 0.7057f, 0.8830f, 0.0130f, 0xC9C8B8, BezelLabel::Small, true},
+    {"= 8 =", 0.7885f, 0.8830f, 0.0130f, 0xC9C8B8, BezelLabel::Small, true},
+};
+
 // Tatung's colour monitor, as sold beside the Einstein, from a photograph (Wikimedia Commons, "Tatung RGB
 // monitor.jpg"): a dark brown-black case, a deep stepped black surround, and on the chin the badge (VITRINE
 // here) at the right, "RGB Monitor" lettered in red at the lower left, the flap and the power button.
@@ -961,6 +1025,15 @@ inline constexpr BezelModel kBezelModels[] = {
      {BezelTube::Slot, 385.0f, 0.3f}},  // a 14" colour monitor's tube, as the Cub's (an estimate)
     {"z88", "Cambridge Z88", 0.085f, 0.085f, 0.71f, 1.68f, 0.066f, 0.185f, 0.511f, 0.06f, 0.0f,
      0x1D1E20, 0x0D0D0E, bezel_detail::kZ88Shapes, bezel_detail::kZ88Labels, 0.02f, {BezelTube::Lcd}},
+    {"m100", "TRS-80 Model 100", 0.203f, 0.3245f, 0.302f, 0.298f, 0.0876f, 0.136f, 0.857f, 0.05f, 0.0f,
+     0xD9D6C9, 0x151517, bezel_detail::kModel100Shapes, bezel_detail::kModel100Labels, 0.02f, {BezelTube::Lcd},
+     0.1676f},
+    {"t102", "Tandy 102", 0.203f, 0.3245f, 0.302f, 0.298f, 0.0876f, 0.136f, 0.857f, 0.05f, 0.0f,
+     0xD9D6C9, 0x151517, bezel_detail::kTandy102Shapes, bezel_detail::kTandy102Labels, 0.02f, {BezelTube::Lcd},
+     0.1676f},
+    {"t200", "Tandy 200", 0.243f, 0.25f, 0.24f, 0.19f, 0.059f, 0.139f, 0.899f, 0.03f, 0.0f,
+     0xD8D5CC, 0x5C5D52, bezel_detail::kTandy200Shapes, bezel_detail::kTandy200Labels, 0.01f, {BezelTube::Lcd},
+     0.075f},
     {"tatung", "Tatung colour monitor", 0.12f, 0.12f, 0.12f, 0.30f, 0.045f, 0.045f, 0.84f, 0.015f, 0.05f,
      0x262322, 0x151312, bezel_detail::kTatungShapes, bezel_detail::kTatungLabels, -1.0f,
      {BezelTube::Slot, 400.0f, 0.3f}},  // a 14" colour monitor's tube (an estimate)

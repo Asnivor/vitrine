@@ -175,6 +175,12 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   program.resize(256);
   CHECK(loading("kc87", "a.kcc", program) == "~120GO\n~20{Play}\n");
   CHECK(loading("kc87", "a.rom", program).empty());
+  // a Model 100's listing by the serial port, its machine code from tape
+  CHECK(loading("m100", "a.ba", {}) == "~120\n~60RUN\"COM:98N1E\"\n");
+  CHECK(loading("m100", "a.co", {0x50, 0xC3, 1, 0, 0x52, 0xC3, 0xC9}) ==
+        "~120\n~60CLEAR 256,50000\n~30RUNM\"CAS:\"\n{Play}");
+  CHECK(loading("m100", "a.co", {0x50, 0xC3, 1, 0, 0, 0, 0xC9}) ==
+        "~120\n~60CLEAR 256,50000\n~30CLOADM\n{Play}{Tape}~30CALL 50000\n");
   // a Z88's card: the letter of its first application, after a Z if a built-in one has it
   std::vector<std::uint8_t> card(2 * 0x4000, 0xFF);
   card[0x7FFE] = 'O';

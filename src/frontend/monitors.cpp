@@ -280,6 +280,10 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "z88") {
     return find_bezel("z88"); // its own display, in the lid
   }
+  if (core == "m100") { // their own displays
+    const auto model = sync.get_string("model");
+    return find_bezel(model == "T200" ? "t200" : model == "T102" ? "t102" : "m100");
+  }
   if (core == "z1013") {
     return find_bezel("bwtv"); // sold as a board with a modulator, for a black-and-white TV
   }

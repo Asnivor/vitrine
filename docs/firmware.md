@@ -1338,6 +1338,16 @@ The version chosen in the settings is needed.
 | `z88.oz313ch` | Z88: OZ 3.13, Swiss | optional | no | `OZ 3.13, Swiss`, 131072, `c2276a12d457f01a8fd2e2ac238aff2b5c3559d8`, ideal |
 | `z88.oz317tr` | Z88: OZ 3.17, Turkish | optional | no | `OZ 3.17, Turkish`, 131072, `8d76e94f43846c736bf257d15d531c2df1e20fae`, ideal |
 
+## TRS-80 Model 100 (`m100`)
+
+The model's own ROM is needed.
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `m100.rom` | TRS-80 Model 100: the ROM | optional | no | `Model 100 (m100rom.m12)`, 32768, `094dbc4ac5a4ea5cdf51a1ac581a40a9622bb25d`, ideal |
+| `m100.rom102` | Tandy 102: the ROM | optional | no | `Tandy 102 (m102rom.m12)`, 32768, `b6ede7735a361c80419f4c9c0e36e7d480c36d11`, ideal |
+| `m100.rom200` | Tandy 200: the ROM | optional | no | `Tandy 200 (t200rom.bin)`, 73728, `35d4e6a5fb8fc584419f57ec12b423f6021c0991`, ideal |
+
 ## Specialist (`specialist`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

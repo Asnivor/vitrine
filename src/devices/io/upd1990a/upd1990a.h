@@ -16,6 +16,10 @@ public:
   bool output() const { return (shift_ & 1) != 0; }
   void sync_state(emu::StateArchive& archive);
 
+  // The calendar's 40 bits, for a machine whose battery keeps them.
+  [[nodiscard]] std::uint64_t calendar() const { return calendar_; }
+  void set_calendar(std::uint64_t calendar) { calendar_ = calendar & 0xFFFFFFFFFF; }
+
 private:
   std::uint64_t calendar_ = 0x1501000000;
   std::uint64_t shift_ = 0;

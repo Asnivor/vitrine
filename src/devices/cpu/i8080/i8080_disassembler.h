@@ -20,4 +20,8 @@ struct I8080Disassembly {
 [[nodiscard]] I8080Disassembly disassemble_i8080(std::uint16_t address,
                                                  const std::function<std::uint8_t(std::uint16_t)>& read);
 
+// The same for the 8085: its RIM and SIM, and the ten instructions Intel left out of its manuals.
+[[nodiscard]] I8080Disassembly disassemble_i8085(std::uint16_t address,
+                                                 const std::function<std::uint8_t(std::uint16_t)>& read);
+
 } // namespace vitrine::devices
