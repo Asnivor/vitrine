@@ -88,6 +88,8 @@ file can also be chosen by hand for any id.
 | `cpc.amsdos` | AMSDOS ROM | **required** | yes | `AMSDOS 0.5`, 16384, `39102c8e9cb55fcc0b9b62098780ed4a3cb6a4bb`, ideal |
 | `cpc.kccompact_os` | KC compact operating system ROM (`kccos.rom`) | for the KC compact | no | `KC compact OS`, 16384, `f828045e98e767f737fd93df0af03917f936ad08`, ideal |
 | `cpc.kccompact_colour` | KC compact colour ROM (`farben.rom`) | for the KC compact | no | `KC compact colours`, 2048, `2f229ac9f62d56973139dad9992c208421bc0f51`, ideal |
+| `cpc.aleste` | Aleste 520EX ROM (`al512.bin`) | for the Aleste 520EX | no | `Aleste 520EX`, 65536, `ad5827582cb19eaaae1b76e67df62d96da6ad96b`, ideal |
+| `cpc.aleste_colour` | Aleste 520EX colour PROM (`rfcoldat.bin`) | for the Aleste 520EX | no | `RFCOLDAT`, 2048, `2f4c51fcfaacb8deed68f6ae9388b870bc962cef`, ideal |
 | `cpc.m4rom` | M4 Board ROM | optional | no | `M4ROM 2.0.6`, 16384, `05f9447d307ab17eae9e2100f91c36b0c9560d4b`, ideal |
 | `cpc.sp0256al2` | SP0256-AL2 speech ROM | optional | no | `SP0256-AL2`, 2048, `e60fcb5fa16ff3f3b69d36c7a6e955744d3feafc`, ideal |
 

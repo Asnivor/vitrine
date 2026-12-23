@@ -19,6 +19,7 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     const auto& display = settings.get_string("display");
     if (display == "Auto") {
       return find_bezel(model == "GX4000"                                 ? "whitetv"
+                        : model == "Aleste520EX"                          ? "tv"  // (its manual: a television)
                         : model == "CPC464Plus" || model == "CPC6128Plus" ? "plus"
                                                                           : "ctm644");
     }

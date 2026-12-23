@@ -33,8 +33,9 @@ SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(
     if (config.ym) {
       ay_->set_variant(devices::Ay3891x::Variant::YM2149);  // (its DAC, and registers read back as written)
     }
-    ay_clock_hz_ = !own_ay && config.ay_interface == AyInterface::Fuller ? 1'637'500
-                                                                                 : ula_->clock_speed / (is_atm(config.type) ? 4 : 2);
+    ay_clock_hz_ = !own_ay && config.ay_interface == AyInterface::Fuller
+                       ? 1'637'500
+                       : ula_->clock_speed / (is_atm(config.type) ? 4 : 2);
     ay_->init(ay_clock_hz_, ula_->clock_speed, ula_->frame_length());
     if (config.printer && own_ay && !is_atm(config.type) && config.interface1_rom.empty()) {
       // a serial printer on the RS232 port at the ROM's default rate: its DTR (port A bit 6, in) low, ready

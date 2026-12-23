@@ -518,7 +518,8 @@ protected:
     return true;
   }
   // The keys of the controller that aren't in the 40-key matrix, each frame: start_extended_keys, then
-  // press_extended_key for each one held, then finish_extended_keys. A Spectrum's press matrix keys; some clones have keys of their own.
+  // press_extended_key for each one held, then finish_extended_keys. A Spectrum's press matrix keys; some clones have
+  // keys of their own.
   virtual void start_extended_keys() {}
   virtual void press_extended_key(const std::string& name) { keyboard_.press_extended(name); }
   virtual void finish_extended_keys() {}

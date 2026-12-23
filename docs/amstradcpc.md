@@ -18,6 +18,7 @@ The port was taken from AIHawk main `73fee51a66`; the CPC sources last changed i
 | `CPC6128Plus` | 6128 Plus | type 3 (only) | 40489 ASIC | 128K | the cartridge (a system cartridge when none) |
 | `GX4000` | GX4000 | type 3 (only) | 40489 ASIC | 64K | the cartridge (none: the empty port) |
 | `KCCompact` | KC compact (section 8) | type 0 | none: TTL and a CIO | 64K, 128K with its floppy unit | KC OS, BASIC 1.1, AMSDOS with the unit |
+| `Aleste520EX` | Aleste 520EX (section 9) | type 0 | none: TTL, two crystals | 512K | its own 64K: OS, BASIC 1.1, AMSDOS, MSX-DOS loader |
 
 The setting values are CPCHawk's names, so its settings and movies read the same.
 
@@ -267,3 +268,39 @@ handbook, and does as on a 6128 here.
 
 **Its software** is on TOSEC's disks and single files (local, `tests/data/local/clones/kccompact/`): `CAT`, then
 `RUN"name`. A tape loads with `|TAPE`, then `RUN"`, or `RUN"` alone without the floppy unit.
+
+## 9. The Aleste 520EX
+
+Patisonic's CPC 6128 of 1993, from Omsk: a TTL machine sold as a board and PROMs, a few dozen made. It starts MSX-DOS from
+a 3.5-inch disk; with SHIFT held through the reset it is a CPC 6128 with Amstrad's own BASIC.
+
+**Sources:** the makers' manual, "Programming" and circuit description, their listings of the PROMs, and the redrawn
+circuit board, all in the Aleste-520EX repository of LasDesu (no licence: read for its facts, nothing copied). They settle
+what MAME's driver leaves open. The machine has no V9938: the "MSX" in it is MSX-DOS, on a BIOS of its own.
+
+**What is modelled** (`aleste.{h,cpp}` and `gate_array.cpp`):
+- **The extend port**, &FABF: bit 0 HIGHTY, 1 HIGHTX, 2 MAPMOD, 3 the picture on, 4 the timer's select, 5 the clock's.
+- **Two crystals.** HIGHTX changes the whole of the video logic and the CPU from 16 MHz to 13.333 MHz: the CPU runs at
+  3.333 MHz with /WAIT let go every second clock, the CRTC at 1.667 MHz, the PSG at 833 kHz. The disk controller keeps
+  the 16 MHz one.
+- **The two finer modes**, 320 x 200 in 16 colours and 640 x 200 in 4, are the mode register's 3 and 1 with HIGHTX set.
+  Two bytes a character of eight pixels, from 32K: the CRTC's MA10 is the RAM's A14.
+- **HIGHTY** changes over A11 and A14 for the CPU in pages 0 to 3, which gives the makers' order of lines.
+- **The mapper:** four registers of 32 pages at &7Cxx to &7Fxx, readable by any IN with A15 low. With MAPMOD off they
+  are one, the 6128's RAM configuration with two more banks.
+- **64 colours** in MSX-DOS, the CPC's 27 otherwise, through the RFCOLDAT PROM.
+- **The mode register acts at once**, not at HSYNC, and its bits 4 and 5 are keyboard lamps: bit 4 does not restart the
+  interrupt counter as a CPC's does.
+- **The timer's band:** channel 2 of the 8253 counts lines from the CRTC's cursor, and while it runs the two- and
+  four-colour modes use the next set of colours (the Power Writer's lines of status).
+- **The clock** (an MC146818) starts at 14 October 1993, 0:00, in every session, as with a flat battery: SETUP's settings
+  last as long as the machine is on.
+- **The disk controller's INT** is bit 1 of the 8255's port B, which on a CPC is a strap of the maker's name.
+- **The printer** is on the PSG's port B, its strobe on port C bit 4.
+- **The keyboard** has an eleventh line: F1 to F5, HELP, INS, and the hard sign.
+
+**Not modelled:** the serial port and its mouse, and the outside "Magic Sound" board. The cassette's motor line does not
+exist on the board: here the deck still follows port C bit 4, as on a CPC, which is where the OS puts it.
+
+**Its disks:** MSX-DOS's are 720K, raw sectors in `.dsk` files or any other format we read. CPC disks go in the same drive.
+**Start-up keys:** SHIFT for BASIC, CTRL for SETUP, ESC to start from drive A whatever SETUP says.

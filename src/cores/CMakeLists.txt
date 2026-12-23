@@ -111,6 +111,7 @@ target_link_libraries(vitrine_enterprise PUBLIC vitrine::emu PRIVATE vitrine::de
 vitrine_target_defaults(vitrine_enterprise)
 
 add_library(vitrine_amstradcpc STATIC
+  amstradcpc/aleste.cpp
   amstradcpc/amstrad_cpc.cpp
   amstradcpc/amstrad_cpc.h
   amstradcpc/asic.cpp
