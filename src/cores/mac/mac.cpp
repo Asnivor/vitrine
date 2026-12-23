@@ -7,6 +7,7 @@
 #include "cores/mac/mac.h"
 
 #include "Moira.h"
+#include "cores/mac/colour_mac.h"
 #include "cores/mac/keyboard.h"
 #include "cores/mac/sound.h"
 #include "cores/mac/storage.h"
@@ -1110,7 +1111,7 @@ public:
                                 "Macintosh",
                                 "Macintosh",
                                 "Vitrine contributors",
-                                "The first Macintoshes: the 128K, 512K, 512Ke, Plus and SE.",
+                                "The first Macintoshes, from the 128K to the SE, and the first in colour: the II, IIx, IIcx and SE/30.",
                                 "Apple",
                                 1984};
     return kInfo;
@@ -1122,6 +1123,12 @@ public:
         {"512k|512ke", "", "", "", "512K", ""},
         {"plus", "", "", "", "1 MB to 4 MB", "3.5-inch disk drive, SCSI hard disk (NCR 5380)"},
         {"se", "", "", "", "1 MB to 4 MB", "Two 3.5-inch disk drives, SCSI hard disk (NCR 5380)"},
+        {"ii", "Motorola 68020 with a 68881, 15.7 MHz", "Colour, 640 x 480, on a NuBus card", "Apple Sound Chip",
+         "1 MB to 8 MB", "Two 3.5-inch disk drives, SCSI hard disk (NCR 5380)"},
+        {"iix|iicx", "Motorola 68030 with a 68882, 15.7 MHz", "Colour, 640 x 480, on a NuBus card", "Apple Sound Chip",
+         "1 MB to 128 MB", "Two 3.5-inch disk drives, SCSI hard disk (NCR 5380)"},
+        {"se30", "Motorola 68030 with a 68882, 15.7 MHz", "Black and white, 512 x 342, from its own memory",
+         "Apple Sound Chip", "1 MB to 128 MB", "Two 3.5-inch disk drives, SCSI hard disk (NCR 5380)"},
     };
     return kParts;
   }
@@ -1133,11 +1140,54 @@ public:
                        {"512k", "Macintosh 512K"},
                        {"512ke", "Macintosh 512K enhanced"},
                        {"plus", "Macintosh Plus"},
-                       {"se", "Macintosh SE"}});
+                       {"se", "Macintosh SE"},
+                       {"se30", "Macintosh SE/30"},
+                       {"ii", "Macintosh II"},
+                       {"iix", "Macintosh IIx"},
+                       {"iicx", "Macintosh IIcx"}});
       schema
           .add_enum("ram", "Memory", "Choose the memory fitted.", "1024",
                     {{"1024", "1 MB"}, {"2048", "2 MB"}, {"2560", "2.5 MB"}, {"4096", "4 MB"}})
           .for_models({"plus", "se"});
+      schema
+          .add_enum("ram_ii", "Memory", "Choose the memory fitted.", "5",
+                    {{"1", "1 MB"}, {"2", "2 MB"}, {"4", "4 MB"}, {"5", "5 MB"}, {"8", "8 MB"}})
+          .for_models({"ii"});
+      schema
+          .add_enum("ram_030", "Memory", "Choose the memory fitted.", "8",
+                    {{"1", "1 MB"},
+                     {"2", "2 MB"},
+                     {"4", "4 MB"},
+                     {"5", "5 MB"},
+                     {"8", "8 MB"},
+                     {"16", "16 MB"},
+                     {"17", "17 MB"},
+                     {"20", "20 MB"},
+                     {"32", "32 MB"},
+                     {"64", "64 MB"},
+                     {"65", "65 MB"},
+                     {"68", "68 MB"},
+                     {"80", "80 MB"},
+                     {"128", "128 MB"}})
+          .for_models({"iix", "iicx", "se30"});
+      schema
+          .add_enum("display_card", "Display card", "Choose the video card in the first NuBus slot.", "mdc824",
+                    {{"mdc824", "Macintosh Display Card 8*24 (millions of colours)"},
+                     {"toby", "Macintosh II Video Card (256 colours)"}})
+          .for_models({"ii", "iix", "iicx"});
+      schema
+          .add_enum("monitor", "Monitor", "Choose the monitor on the 8*24 card. The first card has the 13-inch one.",
+                    "rgb13",
+                    {{"rgb13", "13-inch, 640 x 480"},
+                     {"rgb12", "12-inch, 512 x 384"},
+                     {"rgb16", "16-inch, 832 x 624"},
+                     {"rgb21", "21-inch, 1152 x 870"},
+                     {"portrait", "Portrait, 640 x 870"}})
+          .for_models({"ii", "iix", "iicx"});
+      schema
+          .add_enum("rom_ii", "System ROM", "Choose the revision of the ROM. The first supports fewer NuBus cards.",
+                    "b", {{"b", "Second (1987)"}, {"a", "First (1987)"}})
+          .for_models({"ii"});
       schema
           .add_enum("rom", "System ROM", "Choose the revision of the 128 KB ROM.", "v3",
                     {{"v3", "Third (1986)"}, {"v2", "Second (1986)"}, {"v1", "First (1986)"}})
@@ -1146,7 +1196,7 @@ public:
           .add_enum("keyboard", "Keyboard", "Choose the keyboard plugged in.", "m0110a",
                     {{"m0110", "M0110 (no keypad or arrows)"}, {"m0110a", "M0110A (keypad and arrows)"}})
           .for_models({"128k", "512k", "512ke", "plus"});
-      schema.add_bool("external_drive", "Second drive", "Fit a second disk drive (on the SE, inside its case).", true);
+      schema.add_bool("external_drive", "Second drive", "Fit a second disk drive (inside the case of the SE, II and IIx).", true);
       schema.add_string("rtc_start", "Clock start", "The date and time when the power comes on (YYYY-MM-DD HH:MM:SS).",
                         "1986-01-16 10:00:00");
       return schema;
@@ -1196,11 +1246,17 @@ public:
                        kRomSeFile}}});
       add(kRomPlus[1], "Macintosh Plus and 512Ke (second)", false);
       add(kRomPlus[2], "Macintosh Plus and 512Ke (first)", false);
+      for (const auto& rom : mac2::rom_files()) {
+        files.push_back({std::string("mac.") + rom.file, rom.description, false, {{rom.sha1, rom.size, rom.file}}});
+      }
       return files;
     }();
     return kFiles;
   }
   std::unique_ptr<emu::Core> create(const CoreCreateParams& params) const override {
+    if (mac2::has_model(params.sync_settings.get_string("model"))) {
+      return mac2::create(params);
+    }
     return std::make_unique<Machine>(params);
   }
 };

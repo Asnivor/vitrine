@@ -15,12 +15,14 @@ Shared video chips, timing devices and CRT presentation.
 | `gtia/` | CTIA and GTIA (C012295) |
 | `i8275/` | Intel 8275 CRT controller |
 | `mc6847/` | MC6847 VDG |
+| `mdc824/` | Apple's Macintosh Display Card 8*24 |
 | `nick/` | Nick, the Enterprise's video chip |
 | `saa5050/` | SAA5050 |
 | `tea1002/` | TEA1002 PAL colour encoder |
 | `ted7360/` | TED (MOS 7360/8360) |
 | `tms3556/` | TI TMS3556 video display processor |
 | `tms9918/` | TMS9918A video display processor |
+| `toby/` | Apple's Macintosh II Video Card |
 | `tv_decoder/` | TV decoder |
 | `upd7220/` | NEC uPD7220 graphics display controller |
 | `v9938/` | Yamaha V9938 and V9958 video display processors |

@@ -14,6 +14,7 @@ blip_buf: a flat response to about 17 kHz, without blip_buf's built-in treble ro
 | `synth/` | `BandLimitedSynth` (48-tap windowed-sinc band-limited steps), `StereoSynth` (two of them plus the output DC blocker) | BizHawk `Sound/BandLimitedSynth.cs`; the DC blocker from `Sound/AY391x.cs` (MIT) |
 | `beeper/` | `OneBitBeeper`: a one-bit speaker line (the Spectrum beeper, the tape's EAR signal) | BizHawk `Sound/OneBitBeeper.cs` (MIT) |
 | `ay3891x/` | `Ay3891x`: AY-3-8910/8912/8913 and YM2149 | BizHawk `Sound/AY391x.cs` (MIT), itself based on Unreal Speccy's sndchip (SMT, public domain); the YM's DAC levels from ayumi (MIT) |
+| `asc/` | `AppleSoundChip`: the Apple Sound Chip (the Macintosh II, SE/30 and LC) | MAME `asc.cpp` (BSD-3); see its README |
 | `saa1099/` | `Saa1099`: the Philips SAA 1099 (the SAM Coupé) | see its README |
 | `es5503/` | `Es5503`: the Ensoniq 5503 DOC (the Apple IIGS) | MAME `es5503.cpp` (BSD-3); see its README |
 | `sn76489/` | `Sn76489`: the TI SN76489AN (the BBC Micro) | see its README |

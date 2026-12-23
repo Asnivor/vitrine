@@ -135,6 +135,10 @@ add_library(vitrine_devices STATIC
   rtc/macrtc/macrtc.h
   sound/ay3891x/ay3891x.cpp
   sound/ay3891x/ay3891x.h
+  bus/nubus/nubus.cpp
+  bus/nubus/nubus.h
+  sound/asc/asc.cpp
+  sound/asc/asc.h
   sound/dave/dave.cpp
   sound/dave/dave.h
   sound/saa1099/saa1099.cpp
@@ -162,6 +166,10 @@ add_library(vitrine_devices STATIC
   video/v9938/v9938.h
   rtc/rp5c01/rp5c01.cpp
   rtc/rp5c01/rp5c01.h
+  video/mdc824/mdc824.cpp
+  video/mdc824/mdc824.h
+  video/toby/toby.cpp
+  video/toby/toby.h
   video/nick/nick.cpp
   video/nick/nick.h
   sound/sn76489/sn76489.h
@@ -561,6 +569,10 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z80/tests/z80_exerciser_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z80/tests/z80_disassembler_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/tests/sound_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/bus/nubus/tests/nubus_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/asc/tests/asc_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/mdc824/tests/mdc824_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/toby/tests/toby_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/dave/tests/dave_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/ay3891x/tests/ay3891x_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/nick/tests/nick_tests.cpp
