@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (C) Nathan Woods (MAME's driver)
-// Derived from: MAME src/mame/dragon/dgn_beta.cpp, dgn_beta_m.cpp and dgn_beta_v.cpp (BSD-3-Clause): the memory map, the
-// page registers, the PIAs' wiring, the keyboard's shift registers and the text attributes.
-// Modifications and the rest: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. The clocks, the graphics' order
-// of bits, the serial port, the single-density first track and the horizontal sync's interrupt are from the boot ROM,
+// Derived from: MAME src/mame/dragon/dgn_beta.cpp, dgn_beta_m.cpp and dgn_beta_v.cpp (BSD-3-Clause): the memory map,
+// the page registers, the PIAs' wiring, the keyboard's shift registers and the text attributes.
+// Modifications and the rest: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. The clocks, the graphics'
+// order of bits, the serial port, the single-density first track and the horizontal sync's interrupt are from the boot ROM,
 // OS-9's modules and Dragon Data's own graphics source on its disks (docs/dragonbeta.md).
 
 #include "cores/dragonbeta/machine.h"
@@ -230,8 +230,8 @@ std::span<const std::int16_t> Machine::end_audio_frame() {
   return synth.end_frame(static_cast<std::uint32_t>(last_frame_ticks_));
 }
 
-// Both processors run at full speed, each on the half of the cycle the other leaves free. They take turns an instruction
-// at a time, whichever is behind first; the rest of the machine goes on with the one that is ahead.
+// Both processors run at full speed, each on the half of the cycle the other leaves free. They take turns an
+// instruction at a time, whichever is behind first; the rest of the machine goes on with the one that is ahead.
 void Machine::begin_cycle(int which) {
   auto& time = cpu_time_[static_cast<std::size_t>(which)];
   time += kCpuTicks;
@@ -410,7 +410,7 @@ void Machine::write_io(std::uint16_t address, std::uint8_t value) {
       crtc.write_data(value);
     }
     break;
-  case 0xFCA0: colour_map_[static_cast<std::size_t>(reg)] = value & 0x0F; break;
+  case 0xFCA0: colour_map_[static_cast<std::size_t>(reg)] = static_cast<std::uint8_t>(value & 0x0F); break;
   case 0xFCC0:
     pia2.write(reg, value, now_);
     pia2_changed();
@@ -658,8 +658,9 @@ void Machine::draw_graphics(std::uint8_t* dots, int count) const {
     // a half of a byte for each bit of the colour, straight to the screen
     for (int i = 0; i < count; ++i) {
       const int bit = 3 - i * 4 / count;
-      dots[i] = static_cast<std::uint8_t>((first >> bit & 1) | (first >> (bit + 4) & 1) << 1 | (second >> bit & 1) << 2 |
-                                          (second >> (bit + 4) & 1) << 3);
+      const unsigned low = (first >> bit & 1) | (first >> (bit + 4) & 1) << 1;
+      const unsigned high = (second >> bit & 1) | (second >> (bit + 4) & 1) << 1;
+      dots[i] = static_cast<std::uint8_t>(low | high << 2);
     }
   } else if ((mode & kTwoColours) != 0) {
     const unsigned both = first << 8 | second;

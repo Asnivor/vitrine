@@ -44,7 +44,8 @@ const SettingsSchema& sync_schema_instance() {
                "640 by 512, and runs OS-9 Level 2.",
                "DragonBeta", {{"DragonBeta", "Dragon Beta (128)"}});
     s.add_enum("ram", "RAM",
-               "128K was to be the least; the machine that survives has 256K. The board was to take up to 768K.", "256K",
+               "128K was to be the least; the machine that survives has 256K. The board was to take up to 768K.",
+               "256K",
                {{"128K", "128K"}, {"256K", "256K"}, {"512K", "512K"}, {"768K", "768K"}});
     s.add_bool("printer", "Printer",
                "A printer on the parallel port, printing to a file (the GUI keeps each print job in userdata/printer; "

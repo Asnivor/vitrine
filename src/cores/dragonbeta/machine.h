@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (C) Nathan Woods (MAME's driver)
-// Derived from: MAME src/mame/dragon/dgn_beta.cpp, dgn_beta_m.cpp and dgn_beta_v.cpp (BSD-3-Clause): the memory map, the
-// page registers, the PIAs' wiring, the keyboard's shift registers and the text attributes.
+// Derived from: MAME src/mame/dragon/dgn_beta.cpp, dgn_beta_m.cpp and dgn_beta_v.cpp (BSD-3-Clause): the memory map,
+// the page registers, the PIAs' wiring, the keyboard's shift registers and the text attributes.
 // Modifications and the rest: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #pragma once

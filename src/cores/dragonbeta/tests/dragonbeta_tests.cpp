@@ -70,7 +70,8 @@ void run_fields(Machine& machine, int count) {
 }
 
 std::uint32_t dot(const Machine& machine, int x, int y) {
-  return machine.picture()[static_cast<std::size_t>(y) * Machine::kPictureWidth + static_cast<std::size_t>(x)] & 0xFFFFFF;
+  const auto at = static_cast<std::size_t>(y) * Machine::kPictureWidth + static_cast<std::size_t>(x);
+  return machine.picture()[at] & 0xFFFFFF;
 }
 
 constexpr std::uint32_t kBlack = 0x000000, kDarkRed = 0x800000, kDarkGreen = 0x008000, kRed = 0xFF0000,
@@ -364,7 +365,8 @@ TEST_CASE("Dragon Beta: replays deterministically from a savestate (local)", "[d
     SKIP("The Dragon Beta's ROMs and disks are not in tests/data/local");
   }
   const auto* factory = cores::find_core("dragonbeta");
-  const auto report = host::verify_determinism(*factory, emu::SettingsValues(factory->sync_schema()), 300, 1, options());
+  const emu::SettingsValues sync(factory->sync_schema());
+  const auto report = host::verify_determinism(*factory, sync, 300, 1, options());
   INFO(report.check << " at frame " << report.frame << ": " << report.detail);
   CHECK(report.passed);
 
