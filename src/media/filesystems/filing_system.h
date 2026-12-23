@@ -113,6 +113,7 @@ open_apple_dos(std::shared_ptr<const Source> source); // sectors in either order
 [[nodiscard]] std::unique_ptr<FilingSystem> open_mdos(std::shared_ptr<const Source> source);     // the Didaktik's
 [[nodiscard]] std::unique_ptr<FilingSystem> open_lynx_dos(std::shared_ptr<const Source> source); // Camputers'
 [[nodiscard]] std::unique_ptr<FilingSystem> open_sega_dos(std::shared_ptr<const Source> source); // the SF-7000's
+[[nodiscard]] std::unique_ptr<FilingSystem> open_rt11(std::shared_ptr<const Source> source);     // the PDP-11s'
 // An Atari 8-bit's disk, all of its sectors of one size (the first three padded).
 [[nodiscard]] std::unique_ptr<FilingSystem> open_atari_dos(std::shared_ptr<const Source> source, std::size_t sector);
 [[nodiscard]] std::unique_ptr<FilingSystem> open_sparta_dos(std::shared_ptr<const Source> source, std::size_t sector);

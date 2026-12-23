@@ -11,6 +11,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <span>
 #include <vector>
 
 namespace vitrine::devices {
@@ -23,16 +24,23 @@ namespace vitrine::devices {
 // device (src/devices/machine/1801vp128.cpp, BSD-3-Clause, Sergey Svishchev).
 class K1801Vp128 {
 public:
-  static constexpr std::size_t kDrives = 2;
+  static constexpr std::size_t kMostDrives = 4;
+
+  // What a board makes of the two select bits.
+  enum class Wiring : std::uint8_t {
+    Lines,   // the BK's: each bit is a drive's select line, so there are two drives
+    Decoded, // the UKNC's: a number from 0 to 3, inverted, that counts only while bit 10 is set
+  };
 
   // 177130, written.
   static constexpr std::uint16_t kDriveSelect = 0x0003;
   static constexpr std::uint16_t kMotor = 0x0010;
   static constexpr std::uint16_t kSide = 0x0020;
-  static constexpr std::uint16_t kInward = 0x0040;    // the step's direction: to higher cylinders
-  static constexpr std::uint16_t kStep = 0x0080;      // a pulse, not a level
-  static constexpr std::uint16_t kFindMark = 0x0100;  // set and then cleared: look for the next mark
-  static constexpr std::uint16_t kWriteMark = 0x0200; // leave out the mark's clock pulse
+  static constexpr std::uint16_t kInward = 0x0040;      // the step's direction: to higher cylinders
+  static constexpr std::uint16_t kStep = 0x0080;        // a pulse, not a level
+  static constexpr std::uint16_t kFindMark = 0x0100;    // set and then cleared: look for the next mark
+  static constexpr std::uint16_t kWriteMark = 0x0200;   // leave out the mark's clock pulse
+  static constexpr std::uint16_t kSelectDrive = 0x0400; // with Wiring::Decoded; precompensation on the BK
   // and read.
   static constexpr std::uint16_t kTrack0 = 0x0001;
   static constexpr std::uint16_t kReady = 0x0002;
@@ -42,7 +50,7 @@ public:
   static constexpr std::uint16_t kIndex = 0x8000;
 
   // `now` below counts the clocks of `clock_hz`.
-  void connect(std::array<FloppyDrive*, kDrives> drives, std::int64_t clock_hz);
+  void connect(std::span<FloppyDrive* const> drives, std::int64_t clock_hz, Wiring wiring = Wiring::Lines);
 
   void bus_reset(std::int64_t now);
   void catch_up(std::int64_t now);
@@ -60,7 +68,12 @@ public:
 private:
   enum class Mode : std::uint8_t { Held, Search, Read, Write };
 
-  [[nodiscard]] FloppyDrive* selected() const;
+  static constexpr int kNoDrive = -1;
+
+  [[nodiscard]] FloppyDrive* selected() const {
+    return drive_ == kNoDrive ? nullptr : drives_[static_cast<std::size_t>(drive_)];
+  }
+  [[nodiscard]] int drive_for(std::uint16_t control) const;
   [[nodiscard]] int side() const { return (control_ & kSide) != 0 ? 1 : 0; }
   [[nodiscard]] int cells_on_track() const;
   void find_head();
@@ -74,7 +87,10 @@ private:
   void begin_write();
   void end_write();
 
-  std::array<FloppyDrive*, kDrives> drives_{};
+  std::array<FloppyDrive*, kMostDrives> drives_{}; // those there are, first
+  std::size_t drive_count_ = 0;
+  Wiring wiring_ = Wiring::Lines;
+  int drive_ = kNoDrive; // the one selected
   std::int64_t caught_up_ = 0;
   std::uint16_t control_ = 0;
   Mode mode_ = Mode::Search;

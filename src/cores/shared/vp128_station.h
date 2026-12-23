@@ -10,21 +10,22 @@
 #include "emu/services.h"
 #include "emu/state_archive.h"
 
-#include <array>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
-namespace vitrine::cores::bk {
+namespace vitrine::cores {
 
-// The disk controller's board: an 1801VP1-128 with two drives, their slots and what the frontend shows of them.
-class Disks final : public emu::DriveActivity, public emu::DiskInfo, public emu::DriveLight {
+// An 1801VP1-128 with its drives (two on the BK, four on the UKNC), their slots and what the frontend shows of them.
+class Vp128Station final : public emu::DriveActivity, public emu::DiskInfo, public emu::DriveLight {
 public:
-  static constexpr std::size_t kDrives = devices::K1801Vp128::kDrives;
-
-  explicit Disks(std::int64_t clock_hz);
+  // `extensions[0]` names the raw format. `state_name` is the section's in a state.
+  Vp128Station(std::string state_name, devices::K1801Vp128::Wiring wiring, std::vector<std::string> labels,
+               const std::vector<std::string>& extensions, std::int64_t clock_hz);
 
   void attach(SlotBay& bay);
   [[nodiscard]] devices::K1801Vp128& controller() { return controller_; }
@@ -32,7 +33,7 @@ public:
 
   // ---- emu::DriveActivity, emu::DiskInfo and emu::DriveLight ----
   [[nodiscard]] std::vector<Drive> drives() const override;
-  [[nodiscard]] int disk_drives() const override { return static_cast<int>(kDrives); }
+  [[nodiscard]] int disk_drives() const override { return static_cast<int>(units_.size()); }
   [[nodiscard]] Live disk_live(int drive) const override;
   [[nodiscard]] std::optional<Report> disk_report(int drive) const override;
   [[nodiscard]] std::string drive_slot_id(int drive) const override { return slot_id(static_cast<std::size_t>(drive)); }
@@ -40,18 +41,23 @@ public:
   [[nodiscard]] std::string light_label() const override { return "Disk"; }
 
 private:
-  struct CachedReport {
-    const devices::FluxDisk* disk = nullptr;
-    std::uint64_t changes = 0;
+  struct Unit {
+    Unit(emu::MediaSlot media, const devices::DiskGeometry& geometry)
+        : drive(devices::FloppyDriveProfile::kFloppy525), slot(std::move(media), geometry, drive) {}
+
+    devices::FloppyDrive drive;
+    DiskSlot slot;
+    // the last report made, and of what
+    const devices::FluxDisk* reported_disk = nullptr;
+    std::uint64_t reported_changes = 0;
     std::optional<Report> report;
   };
 
   static std::string slot_id(std::size_t drive) { return "disk" + std::to_string(drive + 1); }
 
+  std::string state_name_;
   devices::K1801Vp128 controller_;
-  std::array<devices::FloppyDrive, kDrives> drives_;
-  std::array<DiskSlot, kDrives> slots_;
-  mutable std::array<CachedReport, kDrives> reports_;
+  std::vector<std::unique_ptr<Unit>> units_;
 };
 
-} // namespace vitrine::cores::bk
+} // namespace vitrine::cores

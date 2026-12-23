@@ -226,6 +226,56 @@ TEST_CASE("8080: HLT wakes on an interrupt and HOLD asserts HLDA", "[i8080]") {
   CHECK_FALSE(cpu.hlda());
 }
 
+namespace {
+
+// A bus with an interrupt controller on it, which answers the pulses with these bytes.
+struct ControllerLink {
+  std::array<std::uint8_t, 0x10000> memory{};
+  std::array<std::uint8_t, 3> answers{};
+  std::size_t pulses = 0;
+  std::uint8_t fetch(std::uint16_t address) { return memory[address]; }
+  std::uint8_t read(std::uint16_t address) { return memory[address]; }
+  void write(std::uint16_t address, std::uint8_t value) { memory[address] = value; }
+  std::uint8_t input(std::uint8_t) { return 0; }
+  void output(std::uint8_t, std::uint8_t) {}
+  void instruction_start(std::uint16_t, bool) {}
+  std::uint8_t interrupt_acknowledge() { return answers[pulses++]; }
+};
+
+} // namespace
+
+TEST_CASE("8080: an interrupt controller's CALL takes its address from the acknowledge", "[i8080]") {
+  ControllerLink link;
+  I8080<ControllerLink> cpu(link);
+  link.answers = {0xCD, 0xE4, 0xF7}; // CALL F7E4h, as an 8259 gives it
+  link.memory[0x100] = 0xFB;         // EI
+  link.memory[0x101] = 0x76;         // HLT
+  cpu.PC = 0x100;
+  cpu.SP = 0xFF00;
+  cpu.step();
+  cpu.step();
+  cpu.set_interrupt(true);
+  const std::uint64_t before = cpu.cycles;
+  CHECK(cpu.step() == 17);
+  CHECK(cpu.cycles == before + 17);
+  CHECK(link.pulses == 3);
+  CHECK(cpu.PC == 0xF7E4);
+  CHECK(cpu.SP == 0xFEFE);
+  CHECK(link.memory[0xFEFE] == 0x02);
+  CHECK(link.memory[0xFEFF] == 0x01);
+  CHECK_FALSE(cpu.IFF);
+  CHECK_FALSE(cpu.Halted);
+
+  // An RST needs one pulse.
+  link.answers = {0xCF, 0, 0};
+  link.pulses = 0;
+  cpu.IFF = true;
+  cpu.set_interrupt(true);
+  CHECK(cpu.step() == 11);
+  CHECK(link.pulses == 1);
+  CHECK(cpu.PC == 0x0008);
+}
+
 TEST_CASE("8080: disassembler decodes Intel syntax and the undocumented aliases", "[i8080]") {
   const std::vector<std::uint8_t> code = {
       0x00,             // NOP
