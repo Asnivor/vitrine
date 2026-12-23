@@ -18,8 +18,6 @@ constexpr std::uint8_t kOpenBus = 0xFF;
 // The BIOS's key buffer pointers (0040:001A), which everything that asks it for a key reads.
 constexpr std::uint32_t kKeyBufferPointers = 0x41A;
 
-constexpr std::int64_t kMicrosecond = kTicksPerSecond / 1'000'000;
-constexpr std::int64_t kProcessorTicks = 3 * kDotTicks;
 constexpr std::int64_t kColorLine = 912 * kDotTicks;
 constexpr std::int64_t kMonochromeLine = 882 * kMonochromeDotTicks;
 
@@ -28,11 +26,29 @@ constexpr std::int64_t kSerialNumerator = 8;
 constexpr std::int64_t kSerialDenominator = 109'375;
 static_assert(kTicksPerSecond / kSerialDenominator * kSerialNumerator == 1'843'200);
 
-constexpr int kTimerHz = 1'193'182;
+// The sound is made in thirds of the timer's period, which are the PCjr's sound chip's own clock. That chip takes a
+// step every sixteen of them.
+constexpr int kSoundHz = 3'579'545;
+constexpr std::int64_t kSoundPerTimer = 3;
+constexpr std::int64_t kSoundTicks = kTimerTicks / kSoundPerTimer;
+constexpr std::int64_t kToneStep = 16 * kSoundTicks;
 constexpr int kSpeakerLevel = 9000;
+constexpr int kToneVolume = 75;
+// The chip holds the processor for 32 of its clocks while it takes a byte (SN76496 data sheet, READY).
+constexpr std::int64_t kToneWait = 32 * kSoundTicks;
 
 // Interrupt requests.
-enum Request { kTimer = 0, kKeyboard = 1, kSerial = 4, kFixedDisk = 5, kDiskette = 6, kPrinter = 7 };
+enum Request {
+  kTimer = 0,
+  kKeyboard = 1,
+  kClock = 2, // the Amstrads'
+  kJrSerial = 3,
+  kSerial = 4,
+  kFixedDisk = 5,
+  kVertical = 5, // the PCjr's and the Tandy's video
+  kDiskette = 6,
+  kPrinter = 7
+};
 // DMA channels.
 enum Channel { kRefresh = 0, kDisketteChannel = 2, kFixedDiskChannel = 3 };
 
@@ -44,6 +60,33 @@ constexpr int kCassetteMotorOff = 0x08;
 constexpr int kHighSwitches = 0x08; // the XT's port C: the high four switches
 constexpr int kKeyboardClock = 0x40;
 constexpr int kKeyboardClear = 0x80; // on the PC, also puts the first switches on port A
+
+// The PCjr's port B: what its sound output takes, of the timer, the cassette, the expansion slot and the sound chip.
+constexpr int kJrSoundShift = 5;
+constexpr int kJrTimerSound = 0;
+constexpr int kJrToneSound = 3;
+// Its A0h: counter 1 counts counter 0's periods instead of the clock.
+constexpr int kJrChainCounters = 0x20;
+// Its diskette register.
+constexpr int kJrWatchdogEnable = 0x20;
+constexpr int kJrWatchdogTrigger = 0x40;
+constexpr std::int64_t kWatchdogTime = 3 * kTicksPerSecond;
+
+// How much of a PCjr's or Tandy's memory its video can show.
+constexpr std::uint32_t kSharedBytes = 0x20000;
+constexpr std::uint32_t kConventionalEnd = 0xA0000;
+constexpr std::uint32_t kAmstradRom = 0xFC000;
+// What the PC1512's 8-bit bus adds to a cycle of the processor's, for memory and for ports, and to one for a word,
+// which goes over it in two (the PC1512 Technical Reference Manual, 1.1).
+constexpr int kNarrowMemoryWaits = 4;
+constexpr int kNarrowMemoryWordWaits = 12;
+constexpr int kNarrowPortWaits = 6;
+constexpr int kNarrowPortWordWaits = 16;
+constexpr int kCycleClocks = 4;
+constexpr std::size_t kNowhere = ~std::size_t{0};
+
+// The Tandy's 62h: the fast clock.
+constexpr int kTandyFast = 0x08;
 
 // The printer port.
 constexpr std::uint8_t kPrinterReady = 0xDF;
@@ -76,10 +119,30 @@ std::uint8_t drive_switches(devices::DiskShape shape) {
 
 } // namespace
 
+namespace {
+
+KeyboardKind keyboard_kind(Model model) {
+  return model == Model::kPcjr ? KeyboardKind::kJr62
+         : is_tandy(model)     ? KeyboardKind::kTandy90
+         : is_amstrad(model)   ? KeyboardKind::kAmstrad85
+                               : KeyboardKind::kPc83;
+}
+
+Disks::Config disks_config(const BoardConfig& config, emu::ControllerDefinition& controller) {
+  Disks::Config result;
+  result.drives = config.drives;
+  result.hard_disks = config.fixed_disk ? 1 : 0;
+  result.pcjr = config.model == Model::kPcjr;
+  result.cassette = config.model == Model::kPc5150 || result.pcjr ? &controller : nullptr;
+  return result;
+}
+
+} // namespace
+
 Board::Board(const BoardConfig& config, RomSet roms, emu::ControllerDefinition& controller)
-    : config_(config), ram_(config.ram_bytes), rom_(kAddressSpace - kRomStart, kOpenBus), keyboard_(controller),
-      game_port_(controller, config.joysticks),
-      disks_(config.drives, config.fixed_disk ? 1 : 0, config.model == Model::kPc5150 ? &controller : nullptr) {
+    : config_(config), ram_(config.ram_bytes), rom_(kAddressSpace - kRomStart, kOpenBus),
+      keyboard_(controller, keyboard_kind(config.model), config.digital_joystick),
+      game_port_(controller, config.joysticks), disks_(disks_config(config, controller)) {
   if (config.mouse) {
     mouse_.emplace(controller);
   }
@@ -89,45 +152,119 @@ Board::Board(const BoardConfig& config, RomSet roms, emu::ControllerDefinition& 
   if (config.coprocessor) {
     x87_.emplace(devices::X87Model::k8087);
   }
-  if (config.monochrome) {
+  if (pcjr() || tandy()) {
+    const std::size_t shown = std::min<std::size_t>(kSharedBytes, ram_.size());
+    video_base_ = pcjr() ? 0 : ram_.size() - shown;
+    jr_.emplace(pcjr() ? JrVideo::Kind::kPcjr : JrVideo::Kind::kTandy, config.cga_output, roms.characters,
+                std::span<const std::uint8_t>(ram_).subspan(video_base_, shown));
+    tone_.emplace();
+    if (tandy()) {
+      tone_->set_variant(0x22, 16, true); // NCR's 8496
+    }
+  } else if (is_amstrad(config.model)) {
+    amstrad_video_.emplace(roms.characters);
+    amstrad_system_.emplace(controller, config.clock_year);
+  } else if (config.monochrome) {
     monochrome_.emplace(config.hercules, roms.characters);
   } else {
     color_.emplace(config.cga_output, roms.characters);
   }
+  if (config.model == Model::kTandy1000Hx) {
+    eeprom_.emplace();
+    eeprom_->set_words(factory_settings());
+  }
   printed_.reserve(kMostPrinted);
-  synth_.set_rates(kTimerHz, emu::kAudioSampleRate);
-  map_memory(roms);
-  reset(0);
-}
-
-void Board::map_memory(const RomSet& roms) {
+  synth_.set_rates(kSoundHz, emu::kAudioSampleRate);
   for (const RomImage& image : roms.images) {
     std::copy(image.bytes.begin(), image.bytes.end(),
               rom_.begin() + static_cast<std::ptrdiff_t>(image.address - kRomStart));
   }
+  if (pcjr()) {
+    system_roms_ = rom_;
+  }
+  map_memory();
+  reset(0);
+}
+
+void Board::map_memory() {
+  read_pages_.fill(nullptr);
+  write_pages_.fill(nullptr);
   for (std::size_t page = 0; page < kPages; ++page) {
     const auto address = static_cast<std::uint32_t>(page) << kPageBits;
-    if (address < ram_.size()) {
-      // The first page holds the BIOS's data, whose reads are watched.
-      read_pages_[page] = page == 0 ? nullptr : &ram_[address];
-      write_pages_[page] = &ram_[address];
-    } else if (address >= kRomStart) {
+    // The slots of a 16-bit machine are 8 bits wide.
+    const bool in_slots = amstrad_system_ && address >= kConventionalEnd && address < kAmstradRom;
+    if (address >= kRomStart) {
       read_pages_[page] = &rom_[address - kRomStart];
+      shared_pages_[page] = in_slots;
+      continue;
+    }
+    shared_pages_[page] = address >= kMonochromeMemory || in_slots;
+    const std::size_t place = address < kMonochromeMemory ? ram_place(address) : kNowhere;
+    if (place == kNowhere) {
+      continue;
+    }
+    // The first page holds the BIOS's data, whose reads are watched, and the display has to have caught up before what
+    // it shows is written.
+    read_pages_[page] = page == 0 ? nullptr : &ram_[place];
+    const bool shown = jr_ && place >= video_base_ && place < video_base_ + kSharedBytes;
+    write_pages_[page] = shown ? nullptr : &ram_[place];
+    shared_pages_[page] = shown;
+  }
+}
+
+void Board::map_cartridges() {
+  if (!pcjr()) {
+    return;
+  }
+  rom_ = system_roms_;
+  for (std::size_t slot = 0; slot < Disks::kCartridges; ++slot) {
+    if (const JrCartridge* cartridge = disks_.cartridge(slot); cartridge != nullptr) {
+      std::copy(cartridge->bytes.begin(), cartridge->bytes.end(),
+                rom_.begin() + static_cast<std::ptrdiff_t>(cartridge->address - kRomStart));
     }
   }
+}
+
+std::size_t Board::ram_place(std::uint32_t address) const {
+  if (pcjr() && ram_.size() < kSharedBytes && address < kSharedBytes) {
+    return address & (ram_.size() - 1); // 64 KB answer twice
+  }
+  if (tandy()) {
+    // A0h says at which 128 KB the video's memory is. The HX's system board has 128 KB more that stay just beneath it.
+    // What is fitted besides is always at the bottom, which is how the BIOS finds out how much there is.
+    const std::size_t bank = static_cast<std::size_t>(tandy_control_ >> 1 & 7) * kSharedBytes;
+    const std::size_t beneath = config_.model == Model::kTandy1000Hx ? kSharedBytes : 0;
+    if (address + beneath >= bank && address < bank + kSharedBytes) {
+      return video_base_ + address - bank;
+    }
+    return address < video_base_ - beneath ? address : kNowhere;
+  }
+  return address < ram_.size() ? address : kNowhere;
+}
+
+// On the PCjr and the Tandy, whose display is in their memory: there itself, or through the window at B8000h, which
+// A0h's lowest bit takes off the Tandy's bus for a video card.
+std::size_t Board::shared_place(std::uint32_t address) const {
+  if (address < kMonochromeMemory) {
+    return ram_place(address);
+  }
+  const bool window = address >= kColorMemory && address < kVideoEnd && !(tandy() && (tandy_control_ & 1) != 0);
+  return window ? video_base_ + jr_->window_address(address) : kNowhere;
 }
 
 void Board::set_display(Mda::Phosphor phosphor, bool text_color) {
   if (color_) {
     color_->set_text_burst(text_color);
-  } else {
+  } else if (monochrome_) {
     monochrome_->set_phosphor(phosphor);
   }
 }
 
 void Board::clear_memory() {
   std::ranges::fill(ram_, std::uint8_t{0});
-  std::ranges::fill(video_memory(), std::uint8_t{0});
+  if (!jr_) {
+    std::ranges::fill(video_memory(), std::uint8_t{0});
+  }
 }
 
 void Board::reset(std::int64_t time) {
@@ -138,11 +275,27 @@ void Board::reset(std::int64_t time) {
   video_event_ = time;
   coprocessor_event_ = kNever;
   printer_event_ = kNever;
+  keyboard_ready_event_ = kNever;
+  watchdog_event_ = kNever;
+  watchdog_expired_ = false;
+  keyboard_latch_ = false;
+  jr_diskette_ = 0;
+  jr_keyboard_.reset();
+  tandy_port_c_ = kTandyFast;
+  tandy_control_ = static_cast<std::uint8_t>(video_base_ / kSharedBytes << 1);
+  processor_ticks_ = tandy() ? kProcessor716 : amstrad_system_ ? kProcessor8 : kProcessor477;
+  reset_requested_ = false;
+  sound_start_ = time - kTimerTicks; // the timer's first period from here ends at once
+  tone_event_ = std::max(tone_event_, time);
+  if (tone_) {
+    tone_->reset(false);
+  }
   coprocessor_busy_ = false;
   pages_.fill(0);
   nmi_mask_ = 0;
   port_b_ = 0;
   scan_code_ = 0;
+  keyboard_taken_ = true;
   printer_data_ = 0;
   printer_control_ = 0;
   dma_.reset();
@@ -167,7 +320,14 @@ void Board::reset(std::int64_t time) {
   if (x87_) {
     x87_->initialize();
   }
-  if (color_) {
+  if (jr_) {
+    jr_->reset();
+    map_cartridges();
+    map_memory();
+  } else if (amstrad_video_) {
+    amstrad_video_->reset();
+    amstrad_system_->reset();
+  } else if (color_) {
     color_->reset();
   } else {
     monochrome_->reset();
@@ -193,6 +353,9 @@ void Board::update_input(const emu::InputFrame& input) {
   if (mouse_) {
     mouse_->update(input);
   }
+  if (amstrad_system_) {
+    amstrad_system_->update(input);
+  }
   schedule();
 }
 
@@ -200,12 +363,15 @@ void Board::update_input(const emu::InputFrame& input) {
 
 void Board::schedule() {
   next_event_ = std::min({timer_event_, timer_output_event_, video_event_, disks_.next_event(), keyboard_.next_event(),
-                          serial_event_, coprocessor_event_, printer_event_});
+                          serial_event_, coprocessor_event_, printer_event_, keyboard_ready_event_, watchdog_event_});
   if (fixed_disk_ && fixed_disk_->next_event() != devices::XtFixedDisk::kNever) {
     next_event_ = std::min(next_event_, fixed_disk_->next_event() * kMicrosecond);
   }
   if (mouse_) {
     next_event_ = std::min(next_event_, mouse_->next_event());
+  }
+  if (amstrad_system_) {
+    next_event_ = std::min(next_event_, amstrad_system_->next_event());
   }
 }
 
@@ -227,6 +393,15 @@ void Board::run_events(std::int64_t time) {
   if (keyboard_.next_event() <= time) {
     run_keyboard();
   }
+  if (keyboard_ready_event_ <= time) {
+    keyboard_ready_event_ = kNever;
+    keyboard_.set_ready(true, now_);
+  }
+  if (watchdog_event_ <= time) {
+    watchdog_event_ = kNever;
+    watchdog_expired_ = true;
+    pic_.set_request(kDiskette, true);
+  }
   if (serial_event_ <= time || (mouse_ && mouse_->next_event() <= time)) {
     run_serial();
   }
@@ -241,6 +416,9 @@ void Board::run_events(std::int64_t time) {
   if (fixed_disk_) {
     run_fixed_disk();
   }
+  if (amstrad_system_) {
+    run_amstrad_clock();
+  }
   schedule();
 }
 
@@ -251,7 +429,9 @@ void Board::run_timer() {
     const bool interrupts = timer_.output(0);
     const bool refreshes = timer_.output(1);
     (void)timer_.clock(0);
-    (void)timer_.clock(1);
+    if ((nmi_mask_ & kJrChainCounters) == 0 || !pcjr() || (interrupts && !timer_.output(0))) {
+      (void)timer_.clock(1);
+    }
     (void)timer_.clock(2);
     if (timer_.output(0) != interrupts || timer_.output(1) != refreshes) {
       timer_output_event_ = now_ + kTimerOutputDelay;
@@ -267,23 +447,39 @@ void Board::run_timer() {
 void Board::pass_timer_outputs() {
   timer_output_event_ = kNever;
   pic_.set_request(kTimer, timer_.output(0));
-  if (timer_.output(1) && !refresh_clock_) {
+  if (timer_.output(1) && !refresh_clock_ && !pcjr()) {
     dma_.set_dreq(kRefresh, true);
   }
   refresh_clock_ = timer_.output(1);
 }
 
 void Board::update_speaker() {
-  const bool level = timer_.output(2) && (port_b_ & kSpeakerData) != 0;
+  const bool heard = !pcjr() || (port_b_ >> kJrSoundShift & 3) == kJrTimerSound;
+  const bool level = heard && timer_.output(2) && (port_b_ & kSpeakerData) != 0;
   if (level != speaker_) {
     speaker_ = level;
     const int step = level ? kSpeakerLevel : -kSpeakerLevel;
-    synth_.add_delta(static_cast<std::uint32_t>(timer_ticks_), step, step);
+    synth_.add_delta(static_cast<std::uint32_t>(timer_ticks_ * kSoundPerTimer), step, step);
+  }
+}
+
+void Board::run_tone(std::int64_t time) {
+  while (tone_event_ + kToneStep <= time) {
+    tone_event_ += kToneStep;
+    const std::int64_t at = std::max<std::int64_t>(0, (tone_event_ - sound_start_) / kSoundTicks);
+    tone_->tick(false, 0, synth_, static_cast<std::uint32_t>(at));
   }
 }
 
 void Board::run_video() {
-  if (color_) {
+  if (jr_) {
+    jr_->run_to(now_);
+    pic_.set_request(kVertical, jr_->vsync());
+    video_event_ = std::max(jr_->next_line(), now_ + 1);
+  } else if (amstrad_video_) {
+    amstrad_video_->run_to(now_);
+    video_event_ = now_ + kColorLine;
+  } else if (color_) {
     color_->run_to(now_);
     video_event_ = now_ + kColorLine;
   } else {
@@ -295,7 +491,7 @@ void Board::run_video() {
 void Board::run_disks() {
   disks_.run_to(now_);
   dma_.set_dreq(kDisketteChannel, disks_.data_request());
-  pic_.set_request(kDiskette, disks_.interrupt());
+  pic_.set_request(kDiskette, pcjr() ? watchdog_expired_ : disks_.interrupt());
   if (disks_.take_hard_disk_change()) {
     attach_fixed_disks();
   }
@@ -325,7 +521,14 @@ void Board::update_fixed_disk_lines() {
 
 void Board::run_keyboard() {
   if (const int code = keyboard_.receive(now_); code >= 0) {
+    if (pcjr()) {
+      jr_keyboard_.send(static_cast<std::uint8_t>(code), now_);
+      keyboard_latch_ = true;
+      keyboard_ready_event_ = now_ + JrKeyboardLine::kCodeTime;
+      return;
+    }
     scan_code_ = static_cast<std::uint8_t>(code);
+    keyboard_taken_ = false;
     pic_.set_request(kKeyboard, true);
   }
 }
@@ -350,7 +553,8 @@ void Board::run_serial() {
 }
 
 void Board::update_serial_lines() {
-  pic_.set_request(kSerial, serial_.interrupt() && serial_.out2());
+  // The PCjr's port has its interrupt always connected.
+  pic_.set_request(pcjr() ? kJrSerial : kSerial, serial_.interrupt() && (pcjr() || serial_.out2()));
   if (mouse_) {
     mouse_->set_power(serial_.request_to_send() && serial_.data_terminal_ready(), now_);
   }
@@ -370,31 +574,36 @@ void Board::escape(std::uint8_t opcode, std::uint8_t modrm, std::uint32_t addres
       opcode, modrm, address, instruction, [&](std::uint32_t at) { return peek(at); },
       [&](std::uint32_t at, std::uint8_t value) { write_memory(at, value, time); });
   coprocessor_busy_ = true;
-  coprocessor_event_ = time + x87_->clocks() * kProcessorTicks;
+  coprocessor_event_ = time + x87_->clocks() * processor_ticks_;
   schedule();
 }
 
 // ---- memory ----
 
 std::uint8_t Board::read_memory(std::uint32_t address, std::int64_t time) {
-  if (address < ram_.size()) {
-    if (address - kKeyBufferPointers < 4) {
-      polled_ = true;
-    }
-    return ram_[address];
+  if (address - kKeyBufferPointers < 4) {
+    polled_ = true;
   }
-  if (address >= kColorMemory && address < kVideoEnd && color_) {
+  if (color_ && address >= kColorMemory && address < kVideoEnd) {
     return color_->read_memory(address, time);
   }
-  if (address >= kMonochromeMemory && address < kVideoEnd && monochrome_ && monochrome_->answers(address)) {
-    return monochrome_->read_memory(address);
-  }
-  return address >= kRomStart ? rom_[address - kRomStart] : kOpenBus;
+  return peek(address);
 }
 
 void Board::write_memory(std::uint32_t address, std::uint8_t value, std::int64_t time) {
-  if (address < ram_.size()) {
+  if (jr_) {
+    const std::size_t place = shared_place(address);
+    if (place != kNowhere) {
+      jr_->run_to(time);
+      ram_[place] = value;
+    }
+  } else if (address < ram_.size()) {
     ram_[address] = value;
+  } else if (amstrad_video_) {
+    if (address >= kColorMemory && address < kColorMemory + AmstradVideo::kWindowBytes) {
+      amstrad_video_->run_to(time);
+      amstrad_video_->write_memory(address, value);
+    }
   } else if (address >= kColorMemory && address < kVideoEnd && color_) {
     color_->write_memory(address, value, time);
   } else if (address >= kMonochromeMemory && address < kVideoEnd && monochrome_ && monochrome_->answers(address)) {
@@ -404,11 +613,19 @@ void Board::write_memory(std::uint32_t address, std::uint8_t value, std::int64_t
 
 std::uint8_t Board::peek(std::uint32_t address) const {
   address &= kAddressSpace - 1;
+  if (address >= kRomStart) {
+    return rom_[address - kRomStart];
+  }
+  if (jr_) {
+    const std::size_t place = shared_place(address);
+    return place != kNowhere ? ram_[place] : kOpenBus;
+  }
   if (address < ram_.size()) {
     return ram_[address];
   }
-  if (address >= kRomStart) {
-    return rom_[address - kRomStart];
+  if (amstrad_video_) {
+    const bool window = address >= kColorMemory && address < kColorMemory + AmstradVideo::kWindowBytes;
+    return window ? amstrad_video_->read_memory(address) : kOpenBus;
   }
   if (color_) {
     return address >= kColorMemory ? color_->peek_memory(address) : kOpenBus;
@@ -420,9 +637,28 @@ void Board::poke(std::uint32_t address, std::uint8_t value) {
   write_memory(address & (kAddressSpace - 1), value, now_);
 }
 
-int Board::video_wait(std::uint32_t address, std::int64_t cycle_start, std::int64_t cpu_ticks) const {
+int Board::shared_wait(std::uint32_t address, std::int64_t cycle_start, bool word) const {
+  if (amstrad_video_) {
+    if (address < kColorMemory || address >= kColorMemory + AmstradVideo::kWindowBytes) {
+      return word ? kNarrowMemoryWordWaits : kNarrowMemoryWaits;
+    }
+    const int first = amstrad_video_->wait(cycle_start, processor_ticks_);
+    if (!word) {
+      return first;
+    }
+    const std::int64_t second_start = cycle_start + (first + kCycleClocks) * processor_ticks_;
+    return first + kCycleClocks + amstrad_video_->wait(second_start, processor_ticks_);
+  }
   std::int64_t ticks = 0;
-  if (color_) {
+  if (jr_) {
+    // The display takes most of the memory's time: the processor has one access in 16 dots on the PCjr, whose memory is
+    // half as wide, and one in 8 on the Tandy. The request is seen 6 dots into the cycle, and the byte is there 5 after
+    // its turn begins, by when an undisturbed cycle has 6 to go.
+    const std::int64_t period = pcjr() ? 16 : 8;
+    const std::int64_t seen = cycle_start / kDotTicks + 6;
+    const std::int64_t turn = (period - seen % period) % period;
+    ticks = std::max<std::int64_t>(0, turn + 5 - 6) * kDotTicks;
+  } else if (color_) {
     if (address < kColorMemory) {
       return 0;
     }
@@ -430,7 +666,19 @@ int Board::video_wait(std::uint32_t address, std::int64_t cycle_start, std::int6
   } else if (monochrome_->answers(address)) {
     ticks = Mda::wait_ticks(cycle_start);
   }
-  return static_cast<int>((ticks + cpu_ticks - 1) / cpu_ticks);
+  return static_cast<int>((ticks + processor_ticks_ - 1) / processor_ticks_);
+}
+
+int Board::port_wait(std::uint32_t port, bool write, bool word) const {
+  if (amstrad_system_) {
+    return word ? kNarrowPortWordWaits : kNarrowPortWaits;
+  }
+  // The system board adds one, and the Tandy another at its higher speed to keep the slots' timing.
+  const int own = processor_ticks_ < kProcessor477 ? 2 : 1;
+  if (tone_ && write && (port & 0x3F8) == 0xC0) {
+    return own + static_cast<int>(kToneWait / processor_ticks_);
+  }
+  return own;
 }
 
 // ---- DMA ----
@@ -501,6 +749,9 @@ int Board::switches() const {
 }
 
 int Board::ppi_port_a_input() {
+  if (pcjr()) {
+    return kOpenBus; // an output
+  }
   if (config_.model == Model::kPc5150 && (port_b_ & kKeyboardClear) != 0) {
     return switches();
   }
@@ -509,13 +760,19 @@ int Board::ppi_port_a_input() {
 }
 
 void Board::ppi_port_b_output(int value) {
+  if (pcjr()) {
+    write_jr_port_b(static_cast<std::uint8_t>(value));
+    return;
+  }
   port_b_ = static_cast<std::uint8_t>(value);
   timer_.gate(2, (value & kSpeakerGate) != 0);
   update_speaker();
   if (Cassette* cassette = disks_.cassette(); cassette != nullptr) {
     cassette->set_motor((value & kCassetteMotorOff) == 0, now_);
   }
-  keyboard_.set_clock((value & kKeyboardClock) != 0, now_);
+  if (!tandy()) {
+    keyboard_.set_clock((value & kKeyboardClock) != 0, now_);
+  }
   if ((value & kKeyboardClear) != 0) {
     scan_code_ = 0;
     pic_.set_request(kKeyboard, false);
@@ -526,6 +783,9 @@ void Board::ppi_port_b_output(int value) {
 }
 
 int Board::ppi_port_c_pins() {
+  if (pcjr()) {
+    return jr_port_c();
+  }
   const bool timer = timer_.output(2);
   int value = timer ? 0x20 : 0;
   if (config_.model == Model::kPc5150) {
@@ -541,6 +801,172 @@ int Board::ppi_port_c_pins() {
   return value;
 }
 
+// ---- the PCjr ----
+
+void Board::write_jr_port_b(std::uint8_t value) {
+  port_b_ = value;
+  timer_.gate(2, (value & kSpeakerGate) != 0);
+  update_speaker();
+  run_tone(now_);
+  tone_->set_volume((value >> kJrSoundShift & 3) == kJrToneSound ? kToneVolume : 0);
+  disks_.cassette()->set_motor((value & kCassetteMotorOff) == 0, now_);
+}
+
+// The keyboard's latch and line, what is fitted (low), the cassette and the timer.
+int Board::jr_port_c() {
+  constexpr int kNoModem = 0x02;
+  constexpr int kNoMemory = 0x08;
+  const bool timer = timer_.output(2);
+  Cassette& cassette = *disks_.cassette();
+  return (keyboard_latch_ ? 0x01 : 0) | kNoModem | (ram_.size() > 0x10000 ? 0 : kNoMemory) |
+         ((cassette.motor() ? cassette.input(now_) : timer) ? 0x10 : 0) | (timer ? 0x20 : 0) |
+         (jr_keyboard_.level(now_) ? 0x40 : 0);
+}
+
+// The processor moves the diskette's bytes itself with interrupts off, so a timer tells it if they stop coming.
+void Board::write_jr_diskette(std::uint8_t value) {
+  if ((value & kJrWatchdogEnable) == 0) {
+    watchdog_event_ = kNever;
+    watchdog_expired_ = false;
+  } else if ((jr_diskette_ & kJrWatchdogTrigger) != 0 && (value & kJrWatchdogTrigger) == 0) {
+    watchdog_event_ = now_ + kWatchdogTime;
+  }
+  jr_diskette_ = value;
+  disks_.write_port(2, value, now_);
+  run_disks();
+}
+
+// ---- the Tandy's chip in place of the 8255 ----
+
+// What the HX keeps, as its SETUPHX program would leave it, from what the BIOS does with each bit: in the second word,
+// 02h asks for 40 columns, 08h for 4.77 MHz, and 10h starts the DOS in the ROM and not a diskette.
+std::array<std::uint16_t, devices::Nmc93c46::kWords> Board::factory_settings() {
+  constexpr std::uint16_t kStartFromRom = 0x10;
+  std::array<std::uint16_t, devices::Nmc93c46::kWords> words{};
+  words[1] = kStartFromRom;
+  return words;
+}
+
+std::uint8_t Board::read_tandy_port(int port) {
+  switch (port) {
+  case 0:
+    polled_ = true;
+    return scan_code_;
+  case 1:
+    return port_b_;
+  case 2:
+    // The low four read back. Bit 4 is the EEPROM's output, and bit 6 is off for a colour monitor.
+    return static_cast<std::uint8_t>((tandy_port_c_ & 15) | (eeprom_ && eeprom_->output() ? 0x10 : 0) |
+                                     (timer_.output(2) ? 0x20 : 0));
+  default:
+    return kOpenBus;
+  }
+}
+
+void Board::write_tandy_port(int port, std::uint8_t value) {
+  if (port == 1) {
+    ppi_port_b_output(value);
+  } else if (port == 2) {
+    tandy_port_c_ = value;
+    processor_ticks_ = (value & kTandyFast) != 0 ? kProcessor716 : kProcessor477;
+  }
+}
+
+// ---- the Amstrads' system ports ----
+
+void Board::run_amstrad_clock() {
+  amstrad_system_->run_to(now_);
+  pic_.set_request(kClock, amstrad_system_->clock_interrupt());
+}
+
+std::uint8_t Board::read_amstrad_port(int port) {
+  if (port >= 0x10) {
+    run_amstrad_clock();
+    const std::uint8_t value = amstrad_system_->read_port(port & 15);
+    run_amstrad_clock();
+    return value;
+  }
+  switch (port) {
+  case 0:
+    if ((port_b_ & kKeyboardClear) != 0) {
+      return amstrad_system_->fitted();
+    }
+    // The code is taken by reading it.
+    polled_ = true;
+    pic_.set_request(kKeyboard, false);
+    keyboard_taken_ = true;
+    keyboard_.set_ready(true, now_);
+    return scan_code_;
+  case 1:
+    return port_b_;
+  case 2:
+    return static_cast<std::uint8_t>(amstrad_system_->memory((port_b_ & kMemorySwitches) != 0) |
+                                     (timer_.output(2) ? 0x20 : 0));
+  default:
+    return 0;
+  }
+}
+
+void Board::write_amstrad_port(int port, std::uint8_t value) {
+  if (port >= 0x10) {
+    run_amstrad_clock();
+    amstrad_system_->write_port(port & 15, value);
+    run_amstrad_clock();
+    return;
+  }
+  switch (port) {
+  case 1:
+    port_b_ = value;
+    timer_.gate(2, (value & kSpeakerGate) != 0);
+    update_speaker();
+    keyboard_.set_clock((value & kKeyboardClock) != 0, now_);
+    if ((value & kKeyboardClear) != 0) {
+      pic_.set_request(kKeyboard, false);
+      keyboard_taken_ = true;
+    }
+    keyboard_.set_ready(keyboard_taken_ && (value & kKeyboardClear) == 0, now_);
+    break;
+  case 4:
+    amstrad_system_->set_fitted(value);
+    break;
+  case 5:
+    amstrad_system_->set_memory(value);
+    break;
+  case 6:
+    reset_requested_ = true;
+    break;
+  default:
+    break;
+  }
+}
+
+std::vector<std::uint8_t> Board::save_ram() const {
+  if (amstrad_system_) {
+    const auto kept = amstrad_system_->clock().ram();
+    return {kept.begin(), kept.end()};
+  }
+  std::vector<std::uint8_t> bytes;
+  for (const std::uint16_t word : eeprom_->words()) {
+    bytes.push_back(static_cast<std::uint8_t>(word));
+    bytes.push_back(static_cast<std::uint8_t>(word >> 8));
+  }
+  return bytes;
+}
+
+void Board::load_save_ram(std::span<const std::uint8_t> data) {
+  if (amstrad_system_) {
+    amstrad_system_->clock().set_ram(data);
+    return;
+  }
+  std::array<std::uint16_t, devices::Nmc93c46::kWords> words = factory_settings();
+  if (data.size() == words.size() * 2) {
+    for (std::size_t i = 0; i < words.size(); ++i) {
+      words[i] = static_cast<std::uint16_t>(data[2 * i] | data[2 * i + 1] << 8);
+    }
+  }
+  eeprom_->set_words(words);
+}
+
 // ---- ports ----
 
 std::uint8_t Board::read_parallel(int port) const {
@@ -550,7 +976,8 @@ std::uint8_t Board::read_parallel(int port) const {
   case 1:
     return kPrinterReady;
   case 2:
-    return static_cast<std::uint8_t>(printer_control_ | 0xE0);
+    // The PC1512 has nothing to say in the top two bits.
+    return static_cast<std::uint8_t>(printer_control_ | (amstrad_system_ ? 0x20 : 0xE0));
   default:
     return kOpenBus;
   }
@@ -582,13 +1009,24 @@ std::uint8_t Board::read_port(std::uint16_t port, std::int64_t time) {
   now_ = time;
   port &= 0x3FF;
   std::uint8_t value = kOpenBus;
-  if (port < 0x20) {
+  const int serial = pcjr() ? 0x2F8 : 0x3F8;
+  if (port < 0x20 && !pcjr()) {
     value = dma_.read(port & 15);
-  } else if (port < 0x40) {
+  } else if (port >= 0x20 && port < 0x40) {
     value = pic_.read(port & 1);
-  } else if (port < 0x60) {
+  } else if (port >= 0x40 && port < 0x60) {
     value = timer_.read(port & 3);
-  } else if (port < 0x80) {
+  } else if (port >= 0x60 && port < 0x80 && amstrad_system_) {
+    value = read_amstrad_port(port & 0x1F);
+  } else if (port >= 0x60 && port < 0x80 && tandy()) {
+    value = port < 0x64 ? read_tandy_port(port & 3) : kOpenBus;
+  } else if (port >= 0xA0 && port < 0xA8 && pcjr()) {
+    keyboard_latch_ = false;
+    value = nmi_mask_;
+  } else if (port >= 0xF0 && port < 0xF8 && pcjr()) {
+    value = disks_.read_port(port & 7, time);
+    run_disks();
+  } else if (port >= 0x60 && port < 0x80) {
     value = static_cast<std::uint8_t>(ppi_.read(port & 3));
   } else if (port >= 0x200 && port < 0x210) {
     polled_ = true;
@@ -597,7 +1035,7 @@ std::uint8_t Board::read_port(std::uint16_t port, std::int64_t time) {
     run_fixed_disk();
     value = fixed_disk_->read(port & 3, time / kMicrosecond);
     update_fixed_disk_lines();
-  } else if (port >= 0x378 && port < 0x37C && color_) {
+  } else if (port >= 0x378 && port < 0x37C && !monochrome_) {
     value = read_parallel(port & 3);
   } else if (port >= 0x3B0 && port < 0x3C0 && monochrome_) {
     if (port >= 0x3BC) {
@@ -606,13 +1044,19 @@ std::uint8_t Board::read_port(std::uint16_t port, std::int64_t time) {
       monochrome_->run_to(time);
       value = monochrome_->read_port(port & 15);
     }
+  } else if (port >= 0x3D0 && port < 0x3E0 && amstrad_video_) {
+    amstrad_video_->run_to(time);
+    value = amstrad_video_->read_port(port & 15);
   } else if (port >= 0x3D0 && port < 0x3E0 && color_) {
     color_->run_to(time);
     value = color_->read_port(port & 15);
-  } else if (port >= 0x3F0 && port < 0x3F8) {
+  } else if (port >= 0x3D0 && port < 0x3E0 && jr_) {
+    jr_->run_to(time);
+    value = jr_->read_port(port & 15);
+  } else if (port >= 0x3F0 && port < 0x3F8 && !pcjr()) {
     value = disks_.read_port(port & 7, time);
     run_disks();
-  } else if (port >= 0x3F8) {
+  } else if (port >= serial && port < serial + 8) {
     run_serial();
     value = serial_.read(port & 7);
     update_serial_lines();
@@ -626,32 +1070,53 @@ std::uint8_t Board::read_port(std::uint16_t port, std::int64_t time) {
 void Board::write_port(std::uint16_t port, std::uint8_t value, std::int64_t time) {
   now_ = time;
   port &= 0x3FF;
-  if (port < 0x20) {
+  const int serial = pcjr() ? 0x2F8 : 0x3F8;
+  if (port < 0x20 && !pcjr()) {
     dma_.write(port & 15, value);
-  } else if (port < 0x40) {
+  } else if (port >= 0x20 && port < 0x40) {
     pic_.write(port & 1, value);
-  } else if (port < 0x60) {
+  } else if (port >= 0x40 && port < 0x60) {
     // The write ends too close to the timer's clock for its next edge to load the count; on a real machine it always
     // comes one edge late (MartyPC's finding, and Area 5150's last part needs it).
     timer_.write(port & 3, value, true);
     timer_output_event_ = std::min(timer_output_event_, now_ + kTimerOutputDelay);
     update_speaker();
-  } else if (port < 0x80) {
+  } else if (port >= 0x60 && port < 0x80 && amstrad_system_) {
+    write_amstrad_port(port & 0x1F, value);
+  } else if (port >= 0x60 && port < 0x80 && tandy()) {
+    if (port < 0x64) {
+      write_tandy_port(port & 3, value);
+    }
+  } else if (port >= 0x60 && port < 0x80) {
     ppi_.write(port & 3, value);
-  } else if (port < 0xA0) {
+  } else if (port >= 0x80 && port < 0xA0) {
     // 81h is channel 2's, 82h channel 3's, and 83h serves channels 0 and 1.
     constexpr std::array<std::size_t, 4> kChannels{0, 2, 3, 1};
     const std::size_t channel = kChannels[port & 3];
     pages_[channel] = value & 15;
-  } else if (port < 0xC0) {
+  } else if (port >= 0xA0 && port < 0xC0) {
     nmi_mask_ = value;
+    if (tandy()) {
+      tandy_control_ = value;
+      map_memory();
+    }
+  } else if (port >= 0xC0 && port < 0xC8 && tone_) {
+    run_tone(time);
+    tone_->write_byte(value);
+  } else if (port == 0xF2 && pcjr()) {
+    write_jr_diskette(value);
+  } else if (port >= 0xF4 && port < 0xF8 && pcjr()) {
+    disks_.write_port(port & 7, value, time);
+    run_disks();
+  } else if (port == 0x37C && eeprom_) {
+    eeprom_->set_lines((value & 2) != 0, (value & 4) != 0, (value & 1) != 0);
   } else if (port >= 0x200 && port < 0x210) {
     game_port_.trigger(time);
   } else if (fixed_disk_ && port >= 0x320 && port < 0x324) {
     run_fixed_disk();
     fixed_disk_->write(port & 3, value, time / kMicrosecond);
     update_fixed_disk_lines();
-  } else if (port >= 0x378 && port < 0x37C && color_) {
+  } else if (port >= 0x378 && port < 0x37C && !monochrome_) {
     write_parallel(port & 3, value);
   } else if (port >= 0x3B0 && port < 0x3C0 && monochrome_) {
     if (port >= 0x3BC && port < 0x3BF) {
@@ -660,13 +1125,20 @@ void Board::write_port(std::uint16_t port, std::uint8_t value, std::int64_t time
       monochrome_->run_to(time);
       monochrome_->write_port(port & 15, value);
     }
+  } else if (port >= 0x3D0 && port < 0x3E0 && amstrad_video_) {
+    amstrad_video_->run_to(time);
+    amstrad_video_->write_port(port & 15, value);
   } else if (port >= 0x3D0 && port < 0x3E0 && color_) {
     color_->run_to(time);
     color_->write_port(port & 15, value);
-  } else if (port >= 0x3F0 && port < 0x3F8) {
+  } else if (port >= 0x3D0 && port < 0x3E0 && jr_) {
+    jr_->run_to(time);
+    jr_->write_port(port & 15, value);
+    video_event_ = std::max(jr_->next_line(), now_ + 1);
+  } else if (port >= 0x3F0 && port < 0x3F8 && !pcjr()) {
     disks_.write_port(port & 7, value, time);
     run_disks();
-  } else if (port >= 0x3F8) {
+  } else if (port >= serial && port < serial + 8) {
     run_serial();
     serial_.write(port & 7, value);
     update_serial_lines();
@@ -685,7 +1157,12 @@ void Board::begin_frame() {
 
 void Board::end_frame(std::int64_t time) {
   now_ = time;
-  samples_ = synth_.end_frame(static_cast<std::uint32_t>(timer_ticks_));
+  const std::int64_t end = sound_start_ + timer_ticks_ * kTimerTicks;
+  if (tone_) {
+    run_tone(end);
+  }
+  samples_ = synth_.end_frame(static_cast<std::uint32_t>(timer_ticks_ * kSoundPerTimer));
+  sound_start_ = end;
   timer_ticks_ = 0;
 }
 
@@ -710,13 +1187,25 @@ void Board::sync_state(emu::StateArchive& archive) {
     archive.sync("printer_event", printer_event_);
     archive.sync("coprocessor_busy", coprocessor_busy_);
     archive.sync_array("pages", std::span(pages_));
+    archive.sync("keyboard_ready_event", keyboard_ready_event_);
+    archive.sync("watchdog_event", watchdog_event_);
+    archive.sync("processor_ticks", processor_ticks_);
+    archive.sync("keyboard_latch", keyboard_latch_);
+    archive.sync("watchdog_expired", watchdog_expired_);
+    archive.sync("jr_diskette", jr_diskette_);
+    archive.sync("tandy_port_c", tandy_port_c_);
+    archive.sync("tandy_control", tandy_control_);
+    archive.sync("sound_start", sound_start_);
+    archive.sync("tone_event", tone_event_);
     archive.sync("nmi_mask", nmi_mask_);
     archive.sync("port_b", port_b_);
     archive.sync("scan_code", scan_code_);
+    archive.sync("keyboard_taken", keyboard_taken_);
     archive.sync("printer_data", printer_data_);
     archive.sync("printer_control", printer_control_);
     archive.sync("timer_ticks", timer_ticks_);
     archive.sync("speaker", speaker_);
+    archive.sync("reset_requested", reset_requested_);
     dma_.sync_state(archive);
     timer_.sync_state(archive);
     pic_.sync_state(archive);
@@ -734,7 +1223,19 @@ void Board::sync_state(emu::StateArchive& archive) {
     if (fixed_disk_) {
       fixed_disk_->sync_state(archive);
     }
-    if (color_) {
+    jr_keyboard_.sync_state(archive);
+    if (eeprom_) {
+      eeprom_->sync_state(archive);
+    }
+    if (tone_) {
+      tone_->sync_state(archive);
+    }
+    if (jr_) {
+      jr_->sync_state(archive);
+    } else if (amstrad_video_) {
+      amstrad_video_->sync_state(archive);
+      amstrad_system_->sync_state(archive);
+    } else if (color_) {
       color_->sync_state(archive);
     } else {
       monochrome_->sync_state(archive);
@@ -744,6 +1245,13 @@ void Board::sync_state(emu::StateArchive& archive) {
   if (archive.is_reading()) {
     (void)disks_.take_hard_disk_change();
     attach_fixed_disks();
+    if (jr_) {
+      map_cartridges();
+      map_memory();
+    }
+    if (pcjr()) {
+      tone_->set_volume((port_b_ >> kJrSoundShift & 3) == kJrToneSound ? kToneVolume : 0);
+    }
     schedule();
   }
 }

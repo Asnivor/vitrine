@@ -4,6 +4,7 @@
 #pragma once
 
 #include "cores/ibmpc/cassette.h"
+#include "cores/ibmpc/jr_cartridge.h"
 #include "cores/ibmpc/time.h"
 #include "devices/storage/floppy/controllers/upd765/upd765.h"
 #include "devices/storage/floppy/formats/pc/pc_formats.h"
@@ -23,7 +24,8 @@ namespace vitrine::cores::ibmpc {
 
 // The machine's media: the diskette adapter with its drives, and what is in the hard disks and the cassette recorder.
 // The adapter is a uPD765 with a digital output register at 3F2h, which selects a drive, runs the motors and resets the
-// controller; DMA channel 2 and interrupt 6.
+// controller; DMA channel 2 and interrupt 6. The PCjr's register, at F2h, has other bits, and its processor does the
+// controller's DMA and waiting.
 class Disks final : public emu::MediaBay,
                     public emu::DriveActivity,
                     public emu::DriveLight,
@@ -32,12 +34,19 @@ class Disks final : public emu::MediaBay,
 public:
   static constexpr std::size_t kFloppyDrives = 2;
   static constexpr std::size_t kHardDisks = 2;
+  static constexpr std::size_t kCartridges = 2;
 
   enum class DriveType : std::uint8_t { kNone, k360K, k720K, k1200K, k1440K };
   [[nodiscard]] static DriveType drive_type(std::string_view name);
 
-  // `cassette`: the controller its keys go on, on a machine with a cassette port.
-  Disks(std::array<DriveType, kFloppyDrives> drives, int hard_disks, emu::ControllerDefinition* cassette);
+  struct Config {
+    std::array<DriveType, kFloppyDrives> drives{};
+    int hard_disks = 0;
+    emu::ControllerDefinition* cassette = nullptr; // where its keys go, on a machine with a cassette port
+    bool at = false;                               // a register for the data rate, and the drives' disk change line
+    bool pcjr = false;                             // its diskette register, and two cartridge slots
+  };
+  explicit Disks(const Config& config);
 
   void reset(std::int64_t time);
   void run_to(std::int64_t time);
@@ -59,6 +68,9 @@ public:
   [[nodiscard]] devices::DiskImage* hard_disk(std::size_t index) const;
   // A hard disk has come or gone since this was last called.
   bool take_hard_disk_change();
+  [[nodiscard]] const JrCartridge* cartridge(std::size_t index) const;
+  // A cartridge has come or gone since this was last called.
+  bool take_cartridge_change();
   // The hard disks' lights and noises are their controller's to know.
   void set_hard_disk_activity(bool busy, std::uint64_t steps) {
     hard_disk_busy_ = busy;
@@ -98,16 +110,30 @@ public:
 private:
   void load(std::size_t drive);
   void write_output(std::uint8_t value);
+  void set_rate(std::uint8_t value);
+  // A disk of 40 tracks in a drive of 80 has them twice as far apart.
+  [[nodiscard]] int track_steps(std::size_t drive) const;
   [[nodiscard]] bool is_floppy(std::size_t slot) const { return slot < static_cast<std::size_t>(floppy_drives_); }
   [[nodiscard]] bool is_cassette(std::size_t slot) const { return cassette_ && slot == cassette_->media_slot(); }
   [[nodiscard]] std::size_t hard_disk_index(std::size_t slot) const {
     return slot - static_cast<std::size_t>(floppy_drives_);
   }
 
+  [[nodiscard]] bool is_hard_disk(std::size_t slot) const {
+    return !is_floppy(slot) && !is_cassette(slot) && !is_cartridge(slot);
+  }
+  [[nodiscard]] bool is_cartridge(std::size_t slot) const {
+    return pcjr_ && slot >= first_cartridge_ && slot < first_cartridge_ + kCartridges;
+  }
+
+  bool pcjr_ = false;
+  bool at_ = false;
+  std::size_t first_cartridge_ = 0; // its slot
   int floppy_drives_ = 0;
   std::array<DriveType, kFloppyDrives> types_;
   std::array<emu::MediaQueue<std::shared_ptr<devices::PcDisk>>, kFloppyDrives> floppies_;
   std::array<emu::MediaQueue<std::shared_ptr<devices::DiskImage>>, kHardDisks> hard_disks_;
+  std::array<emu::MediaQueue<std::shared_ptr<JrCartridge>>, kCartridges> cartridges_;
   std::array<devices::FloppyDrive, kFloppyDrives> units_;
   devices::Upd765 controller_;
   std::optional<Cassette> cassette_;
@@ -117,9 +143,12 @@ private:
   std::int64_t next_event_ = 0;
   std::array<std::int64_t, kFloppyDrives> arrival_{kNever, kNever}; // when a disk put in place of another is in
   std::uint8_t output_ = 0;
+  std::array<bool, kFloppyDrives> changed_{};   // the disk change line, on until the head moves
+  std::array<int, kFloppyDrives> changed_at_{}; // where the head was then
   bool interrupt_ = false;
   bool data_request_ = false;
   bool hard_disk_changed_ = false;
+  bool cartridge_changed_ = false;
   bool hard_disk_busy_ = false;
   std::uint64_t hard_disk_steps_ = 0;
 

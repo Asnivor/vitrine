@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "cores/ibmpc/keyboard_layouts.h"
 #include "cores/ibmpc/time.h"
 #include "emu/core.h"
 #include "emu/services.h"
@@ -15,12 +16,14 @@
 
 namespace vitrine::cores::ibmpc {
 
-// The 83-key keyboard of the PC and XT with its own 8048, at the level of its serial line: a scan code for each press
-// and, with the top bit set, each release, eight data bits after a start bit. The computer holds the clock line low to
-// reset it, and the data line low for as long as it hasn't taken the last code.
+// A keyboard with its own 8048, at the level of its serial line: a scan code for each press and, with the top bit set,
+// each release, eight data bits after a start bit. A PC or XT holds the clock line low to reset it, and the data line
+// low for as long as it hasn't taken the last code. The PCjr's sends its codes by another line (JrKeyboardLine), which
+// tells this class when it can take the next.
 class Keyboard final : public emu::OnScreenKeyboard {
 public:
-  explicit Keyboard(emu::ControllerDefinition& controller);
+  // The Amstrads' joystick and mouse buttons are keys of the keyboard's.
+  Keyboard(emu::ControllerDefinition& controller, KeyboardKind kind, bool joystick);
 
   void reset(std::int64_t time);
   void update(const emu::InputFrame& input);
@@ -35,7 +38,7 @@ public:
   void sync_state(emu::StateArchive& archive);
 
   static std::map<std::string, std::string> bindings();
-  std::vector<emu::KeyboardRow> keyboard_layout() const override;
+  std::vector<emu::KeyboardRow> keyboard_layout() const override { return keyboard_rows(kind_); }
   emu::KeyboardStyle keyboard_style() const override { return {"ibmpc"}; }
 
 private:
@@ -45,6 +48,7 @@ private:
   void push(std::uint8_t code);
   void schedule(std::int64_t time);
 
+  KeyboardKind kind_;
   std::array<std::size_t, 128> buttons_{}; // by scan code, one more than the control's number
   std::array<bool, 128> down_{};
   std::array<std::uint8_t, kQueueSize> queue_{};

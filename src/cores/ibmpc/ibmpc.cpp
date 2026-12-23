@@ -3,6 +3,7 @@
 
 #include "cores/ibmpc/ibmpc.h"
 
+#include "cores/ibmpc/at_machine.h"
 #include "cores/ibmpc/board.h"
 #include "devices/cpu/i8086/i8086.h"
 #include "devices/cpu/x86/x86_trace.h"
@@ -20,24 +21,36 @@ namespace x86 = devices::x86;
 // The least and most a host frame lasts: a field, unless the display is set to something no monitor would show.
 constexpr std::int64_t kShortestFrame = kTicksPerSecond / 125;
 constexpr std::int64_t kLongestFrame = kTicksPerSecond / 20;
-constexpr std::int64_t kProcessorTicks = 3 * kDotTicks; // 4.77 MHz
 
 BoardConfig board_config(const SettingsValues& settings) {
   BoardConfig config;
   config.model = model_from(settings.get_string("model"));
-  config.ram_bytes = static_cast<std::uint32_t>(std::stoi(settings.get_string("ram"))) << 10;
-  const std::string& video = settings.get_string("video");
+  const bool pcjr = config.model == Model::kPcjr;
+  config.ram_bytes = static_cast<std::uint32_t>(std::stoi(settings.get_string(pcjr                       ? "ram_pcjr"
+                                                                              : is_tandy(config.model)   ? "ram_tandy"
+                                                                              : is_amstrad(config.model) ? "ram_amstrad"
+                                                                                                         : "ram")))
+                     << 10;
+  const bool own_video = pcjr || is_tandy(config.model);
+  const std::string& video = settings.get_string(own_video ? "video_jr" : "video");
   config.monochrome = video == "mda" || video == "hercules";
   config.hercules = video == "hercules";
   config.cga_output = video == "cga-composite"       ? Cga::Output::kComposite
                       : video == "cga-composite-new" ? Cga::Output::kCompositeNew
                                                      : Cga::Output::kRgb;
-  config.drives = {Disks::drive_type(settings.get_string("drive_a")),
-                   Disks::drive_type(settings.get_string("drive_b"))};
-  config.fixed_disk = settings.get_string("hard_disk") != "none";
-  config.coprocessor = settings.get_string("coprocessor") == "8087";
-  config.mouse = settings.get_string("serial") == "mouse";
-  config.joysticks = std::stoi(settings.get_string("joysticks"));
+  config.drives = {config.model == Model::kTandy1000Hx ? Disks::DriveType::k720K
+                                                       : Disks::drive_type(settings.get_string("drive_a")),
+                   pcjr ? Disks::DriveType::kNone : Disks::drive_type(settings.get_string("drive_b"))};
+  config.fixed_disk = !own_video && settings.get_string("hard_disk") != "none";
+  config.coprocessor = !pcjr && settings.get_string("coprocessor") == "8087";
+  config.mouse = !is_amstrad(config.model) && settings.get_string("serial") == "mouse";
+  if (is_amstrad(config.model)) {
+    config.digital_joystick = settings.get_string("joystick_amstrad") == "keyboard";
+    config.joysticks = settings.get_string("joystick_amstrad") == "card" ? 1 : 0;
+  } else {
+    config.joysticks = std::stoi(settings.get_string("joysticks"));
+  }
+  config.clock_year = std::stoi(settings.get_string("clock_year"));
   return config;
 }
 
@@ -63,14 +76,14 @@ public:
 
   // ---- the processor's bus ----
 
-  void bus_start(x86::BusCycle kind, std::uint32_t address, bool) {
+  void bus_start(x86::BusCycle kind, std::uint32_t address, bool word) {
     bus_clocks_ = 0;
     cycle_start_ = now_;
     waits_ = 0;
     if (kind == x86::BusCycle::kIoRead || kind == x86::BusCycle::kIoWrite) {
-      waits_ = 1; // the system board's own
-    } else if ((address >> 16) == 0xB && kind != x86::BusCycle::kInterruptAcknowledge) {
-      waits_ = board_.video_wait(address, now_, kProcessorTicks);
+      waits_ = board_.port_wait(address, kind == x86::BusCycle::kIoWrite, word);
+    } else if (kind != x86::BusCycle::kInterruptAcknowledge) {
+      waits_ = board_.memory_wait(address, now_, word);
     }
   }
   bool ready() {
@@ -83,7 +96,7 @@ public:
     }
     return true;
   }
-  std::uint16_t bus_read(x86::BusCycle kind, std::uint32_t address, bool) {
+  std::uint16_t bus_read(x86::BusCycle kind, std::uint32_t address, bool word) {
     switch (kind) {
     case x86::BusCycle::kInterruptAcknowledge: {
       const std::uint8_t vector = board_.acknowledge_interrupt();
@@ -91,7 +104,10 @@ public:
       return vector;
     }
     case x86::BusCycle::kIoRead: {
-      const std::uint8_t value = board_.read_port(static_cast<std::uint16_t>(address), now_);
+      std::uint16_t value = board_.read_port(static_cast<std::uint16_t>(address), now_);
+      if (word) {
+        value |= static_cast<std::uint16_t>(board_.read_port(static_cast<std::uint16_t>(address + 1), now_) << 8);
+      }
       update_lines();
       return value;
     }
@@ -100,16 +116,27 @@ public:
         ram_access_(address, false);
       }
       const std::uint8_t* page = board_.read_page(address);
-      return page != nullptr ? page[address & kPageMask] : board_.read_memory(address, now_);
+      if (page != nullptr) {
+        const std::uint8_t* at = page + (address & kPageMask);
+        return word ? static_cast<std::uint16_t>(at[0] | at[1] << 8) : at[0];
+      }
+      const std::uint8_t low = board_.read_memory(address, now_);
+      return word ? static_cast<std::uint16_t>(low | board_.read_memory(address + 1, now_) << 8) : low;
     }
     }
   }
-  void bus_write(x86::BusCycle kind, std::uint32_t address, std::uint16_t value, bool) {
+  void bus_write(x86::BusCycle kind, std::uint32_t address, std::uint16_t value, bool word) {
     if (kind == x86::BusCycle::kIoWrite) {
       if (port_write_) [[unlikely]] {
         port_write_(address, static_cast<std::uint8_t>(value));
       }
       board_.write_port(static_cast<std::uint16_t>(address), static_cast<std::uint8_t>(value), now_);
+      if (word) {
+        if (port_write_) [[unlikely]] {
+          port_write_(address + 1, static_cast<std::uint8_t>(value >> 8));
+        }
+        board_.write_port(static_cast<std::uint16_t>(address + 1), static_cast<std::uint8_t>(value >> 8), now_);
+      }
       update_lines();
       return;
     }
@@ -118,12 +145,18 @@ public:
     }
     if (std::uint8_t* page = board_.write_page(address); page != nullptr) {
       page[address & kPageMask] = static_cast<std::uint8_t>(value);
+      if (word) {
+        page[(address & kPageMask) + 1] = static_cast<std::uint8_t>(value >> 8);
+      }
     } else {
       board_.write_memory(address, static_cast<std::uint8_t>(value), now_);
+      if (word) {
+        board_.write_memory(address + 1, static_cast<std::uint8_t>(value >> 8), now_);
+      }
     }
   }
   void tick() {
-    now_ += kProcessorTicks;
+    now_ += board_.processor_ticks();
     ++bus_clocks_;
     if (now_ >= board_.next_event()) {
       board_.run_events(now_);
@@ -136,6 +169,12 @@ public:
       cpu_.set_intr(true);
     }
     if (board_.dma().active()) {
+      if constexpr (kDmaClocks > 1) {
+        dma_clock_ = !dma_clock_;
+        if (dma_clock_) {
+          return;
+        }
+      }
       clock_dma();
     }
   }
@@ -148,10 +187,11 @@ public:
   // ---- Core ----
 
   FrameResult run_frame(const InputFrame& input, RunFlags) override {
-    if (input.pressed(power_)) {
+    const bool restart = board_.take_reset();
+    if (input.pressed(power_) || restart) {
       board_.clear_memory();
     }
-    if (input.pressed(power_) || input.pressed(reset_)) {
+    if (input.pressed(power_) || input.pressed(reset_) || restart) {
       board_.reset(now_);
       dma_waits_ = 0;
       cpu_.reset();
@@ -176,6 +216,11 @@ public:
         trace_({devices::x86_trace_disassembly(cpu_, code_reader(), kIsa), devices::x86_trace_registers(cpu_)});
       }
       cpu_.step();
+      if (board_.reset_requested()) {
+        board_.reset(now_);
+        dma_waits_ = 0;
+        cpu_.reset();
+      }
     }
     field_ = board_.fields();
     board_.end_frame(now_);
@@ -215,6 +260,7 @@ public:
       archive.sync("bus_clocks", bus_clocks_);
       archive.sync("waits", waits_);
       archive.sync("dma_waits", dma_waits_);
+      archive.sync("dma_clock", dma_clock_);
       archive.sync("interrupt_delay", interrupt_delay_);
       archive.sync("interrupt", interrupt_);
       archive.sync("holding", holding_);
@@ -227,7 +273,7 @@ public:
 
   std::span<MemoryDomain* const> domains() override { return domains_; }
   MemoryDomain* main_memory() override { return &ram_domain_; }
-  std::string cpu_name() const override { return kIsa == devices::X86Isa::kV20 ? "V20" : "8088"; }
+  std::string cpu_name() const override { return kWordBus ? "8086" : "8088"; }
   std::string pc_register() const override { return "PC"; }
   std::uint64_t total_cycles() const override { return cpu_.cycles(); }
   std::vector<RegisterValue> registers() const override { return devices::x86_registers(cpu_); }
@@ -268,7 +314,10 @@ private:
   static constexpr std::uint32_t kPageMask = (1U << Board::kPageBits) - 1;
   // READY is low for six clocks from the third of a DMA cycle: the controller's S3 and S4, and the adapters' own
   // timing.
-  static constexpr int kDmaWaits = 6;
+  static constexpr bool kWordBus = Processor::kQueueSize == 6;
+  // The controller's clock is the processor's, or half an 8086's at 8 MHz, whose board holds it for four of them.
+  static constexpr int kDmaClocks = kWordBus ? 2 : 1;
+  static constexpr int kDmaWaits = kWordBus ? 8 : 6;
   // From a request at the 8259 to the processor: up to 350 ns in the chip, then the processor's synchroniser.
   static constexpr int kInterruptDelay = 4;
 
@@ -329,6 +378,8 @@ private:
       return static_cast<TapeDeckStatus*>(board_.disks().cassette());
     case ServiceId::Printer:
       return static_cast<Printer*>(&board_);
+    case ServiceId::SaveRam:
+      return board_.keeps_settings() ? static_cast<SaveRam*>(&board_) : nullptr;
     case ServiceId::MemoryDomains:
       return static_cast<MemoryDomains*>(this);
     case ServiceId::Debuggable:
@@ -369,6 +420,7 @@ private:
   int bus_clocks_ = 0; // since the processor's cycle began
   int waits_ = 0;
   int dma_waits_ = 0;
+  bool dma_clock_ = false;  // half way through one of a controller's at half speed
   int interrupt_delay_ = 0; // clocks until the processor sees the request
   bool interrupt_ = false;
   bool holding_ = false; // the DMA controller has been given the bus
@@ -396,21 +448,46 @@ public:
                                 "IBM PC",
                                 "IBM PC",
                                 "Vitrine contributors",
-                                "The IBM Personal Computer and PC XT, with colour, monochrome and Hercules displays.",
+                                "The IBM Personal Computer, PC XT and PCjr, Tandy's 1000 SX and HX, and Amstrad's "
+                                "PC1512.",
                                 "IBM",
                                 1981};
     return kInfo;
   }
   // The memory test takes a minute with 640K, and its count hardly changes the picture. BASIC looks the same with 64K.
-  [[nodiscard]] emu::StartupHint startup_hint(const emu::SettingsValues& /*sync*/) const override {
+  // The Tandy and the Amstrad then look for a diskette for a while before they ask for one.
+  [[nodiscard]] emu::StartupHint startup_hint(const emu::SettingsValues& sync) const override {
     constexpr std::uint64_t kSelfTest = 800;
-    return {{{"ram", std::string("64")}}, kSelfTest};
+    constexpr std::uint64_t kDisketteAsked = 1900;
+    const Model model = model_from(sync.get_string("model"));
+    // The AT has a slow test of its memory before it gives up on the disks; the others wait for a diskette.
+    const bool asks =
+        model == Model::kTandy1000Sx || is_amstrad(model) || model == Model::kAt5170 || model == Model::kAt386;
+    return {{{"ram", std::string("64")},
+             {"ram_tandy", std::string("256")},
+             {"ram_at", std::string("1024")},
+             {"ram_486", std::string("4096")}},
+            asks ? kDisketteAsked : kSelfTest};
   }
   [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
     static constexpr emu::ModelParts kParts[] = {
         {"", "Intel 8088, 4.77 MHz", "IBM CGA, MDA or Hercules (Motorola 6845)", "Speaker", "640K",
          "5.25-inch disk, cassette"},
         {"5160", "", "", "", "", "5.25-inch disk, hard disk"},
+        {"pcjr", "", "PCjr video gate array (Motorola 6845)", "Texas Instruments SN76496N, speaker", "128K",
+         "5.25-inch disk, cartridge, cassette"},
+        {"1000sx", "Intel 8088-2, 7.16 MHz", "Tandy video array (Motorola 6845)", "NCR 8496, speaker", "",
+         "5.25-inch disk"},
+        {"1000hx", "Intel 8088-2, 7.16 MHz", "Tandy video array (Motorola 6845)", "NCR 8496, speaker", "",
+         "3.5-inch disk"},
+        {"pc1512", "Intel 8086, 8 MHz", "Amstrad 40041", "Speaker", "", "5.25-inch disk, hard disk"},
+        {"5170", "Intel 80286, 6 MHz", "IBM EGA", "Speaker", "3 MB", "5.25-inch HD disk, hard disk"},
+        {"at286", "Intel 80286, 12 MHz", "IBM VGA", "Speaker", "16 MB",
+         "5.25-inch HD disk, 3.5-inch HD disk, hard disk"},
+        {"at386", "Intel 80386, 33 MHz", "IBM VGA or Tseng ET4000", "Speaker", "16 MB",
+         "5.25-inch HD disk, 3.5-inch HD disk, hard disk"},
+        {"at486", "Intel 80486, 33 MHz", "IBM VGA or Tseng ET4000", "Speaker", "16 MB",
+         "5.25-inch HD disk, 3.5-inch HD disk, hard disk"},
     };
     return kParts;
   }
@@ -418,7 +495,16 @@ public:
     static const SettingsSchema kSchema = [] {
       SettingsSchema schema;
       schema.add_enum("model", "Model", "Choose the computer.", "5150",
-                      {{"5150", "Personal Computer (5150)"}, {"5160", "PC XT (5160)"}});
+                      {{"5150", "IBM Personal Computer (5150)"},
+                       {"5160", "IBM PC XT (5160)"},
+                       {"pcjr", "IBM PCjr (4860)"},
+                       {"1000sx", "Tandy 1000 SX"},
+                       {"1000hx", "Tandy 1000 HX"},
+                       {"pc1512", "Amstrad PC1512"},
+                       {"5170", "IBM PC AT (5170)"},
+                       {"at286", "286 clone"},
+                       {"at386", "386 clone"},
+                       {"at486", "486 clone"}});
       schema
           .add_enum("bios_5150", "BIOS", "The first two only know 544 KB of memory and no hard disk.", "1982",
                     {{"1982", "27 October 1982"}, {"1981-10", "19 October 1981"}, {"1981-04", "24 April 1981"}})
@@ -427,34 +513,158 @@ public:
           .add_enum("bios_5160", "BIOS", "The later one knows 3.5-inch drives.", "1986",
                     {{"1986", "9 May 1986"}, {"1982", "8 November 1982"}})
           .for_models({"5160"});
-      schema.add_enum("ram", "Memory", "The system board's and the cards' together.", "640",
-                      {{"64", "64 KB"}, {"128", "128 KB"}, {"256", "256 KB"}, {"512", "512 KB"}, {"640", "640 KB"}});
-      schema.add_enum("video", "Display",
-                      "The display adapter and how its monitor is connected. Many games made for a television or "
-                      "composite monitor get their colours from it.",
-                      "cga",
-                      {{"cga", "Color/Graphics Adapter, RGB monitor"},
-                       {"cga-composite", "Color/Graphics Adapter, composite monitor"},
-                       {"cga-composite-new", "Color/Graphics Adapter, later revision, composite monitor"},
-                       {"mda", "Monochrome Display Adapter"},
-                       {"hercules", "Hercules Graphics Card"}});
-      schema.add_enum("drive_a", "Drive A", "The first diskette drive.", "360",
-                      {{"360", "5.25-inch, 360 KB"}, {"720", "3.5-inch, 720 KB"}});
-      schema.add_enum("drive_b", "Drive B", "The second diskette drive.", "360",
-                      {{"360", "5.25-inch, 360 KB"}, {"720", "3.5-inch, 720 KB"}, {"none", "None"}});
-      schema.add_enum("hard_disk", "Hard disk", "The adapter in the machine, with one drive on it.", "none",
-                      {{"none", "None"}, {"wd1002", "Western Digital WD1002A-WX1"}});
-      schema.add_enum("coprocessor", "Maths coprocessor", "The empty socket beside the processor.", "none",
-                      {{"none", "None"}, {"8087", "Intel 8087"}});
-      schema.add_enum("serial", "Serial port", "What is plugged into COM1.", "none",
-                      {{"none", "Nothing"}, {"mouse", "Microsoft mouse"}});
-      schema.add_enum("joysticks", "Joysticks", "How many are plugged into the game port.", "1",
-                      {{"0", "None"}, {"1", "One"}, {"2", "Two"}});
+      schema
+          .add_enum("bios_pc1512", "BIOS", "Amstrad's own.", "1987",
+                    {{"1987", "1987, version 2"}, {"1986", "1986, version 1"}})
+          .for_models({"pc1512"});
+      schema
+          .add_enum("bios_5170", "BIOS", "The later one knows 3.5-inch drives of 720 KB and larger hard disks.", "1985",
+                    {{"1984", "10 January 1984"}, {"1985", "10 June 1985"}})
+          .for_models({"5170"});
+      schema
+          .add_enum("processor_286", "Processor", "And how fast it runs.", "286-12",
+                    {{"286-10", "80286, 10 MHz"}, {"286-12", "80286, 12 MHz"}})
+          .for_models({"at286"});
+      schema
+          .add_enum("processor_386", "Processor", "And how fast it runs. The SX has a bus half as wide.", "386dx-33",
+                    {{"386sx-16", "80386SX, 16 MHz"}, {"386dx-25", "80386DX, 25 MHz"}, {"386dx-33", "80386DX, 33 MHz"}})
+          .for_models({"at386"});
+      schema
+          .add_enum("processor_486", "Processor", "And how fast it runs.", "486-33",
+                    {{"486-25", "80486DX, 25 MHz"}, {"486-33", "80486DX, 33 MHz"}})
+          .for_models({"at486"});
+      schema
+          .add_enum("ram_5170", "Memory", "The system board's, and cards'.", "512",
+                    {{"512", "512 KB"},
+                     {"640", "640 KB"},
+                     {"1536", "640 KB and 512 KB extended"},
+                     {"3072", "640 KB and 2 MB extended"}})
+          .for_models({"5170"});
+      schema
+          .add_enum("ram_at", "Memory", "", "4096",
+                    {{"1024", "1 MB"}, {"2048", "2 MB"}, {"4096", "4 MB"}, {"8192", "8 MB"}, {"16384", "16 MB"}})
+          .for_models({"at286", "at386"});
+      schema.add_enum("ram_486", "Memory", "", "8192", {{"4096", "4 MB"}, {"8192", "8 MB"}, {"16384", "16 MB"}})
+          .for_models({"at486"});
+      schema
+          .add_enum("ram", "Memory", "The system board's and the cards' together.", "640",
+                    {{"64", "64 KB"}, {"128", "128 KB"}, {"256", "256 KB"}, {"512", "512 KB"}, {"640", "640 KB"}})
+          .for_models({"5150", "5160"});
+      schema
+          .add_enum(
+              "ram_pcjr", "Memory",
+              "With 64 KB the 80-column and best colour modes don't work. What is beyond 128 KB is in the expansion "
+              "units on its side, and DOS needs a driver to use it.",
+              "128", {{"64", "64 KB"}, {"128", "128 KB"}, {"256", "256 KB"}, {"512", "512 KB"}, {"640", "640 KB"}})
+          .for_models({"pcjr"});
+      schema
+          .add_enum("ram_tandy", "Memory", "The display uses the top 16 or 32 KB of it.", "640",
+                    {{"256", "256 KB"}, {"384", "384 KB"}, {"640", "640 KB"}})
+          .for_models({"1000sx", "1000hx"});
+      schema
+          .add_enum("ram_amstrad", "Memory", "The last 128 KB were an upgrade.", "640",
+                    {{"512", "512 KB"}, {"640", "640 KB"}})
+          .for_models({"pc1512"});
+      schema
+          .add_enum("video", "Display",
+                    "The display adapter and how its monitor is connected. Many games made for a television or "
+                    "composite monitor get their colours from it.",
+                    "cga",
+                    {{"cga", "Color/Graphics Adapter, RGB monitor"},
+                     {"cga-composite", "Color/Graphics Adapter, composite monitor"},
+                     {"cga-composite-new", "Color/Graphics Adapter, later revision, composite monitor"},
+                     {"mda", "Monochrome Display Adapter"},
+                     {"hercules", "Hercules Graphics Card"}})
+          .for_models({"5150", "5160"});
+      schema
+          .add_enum("video_5170", "Display", "The display adapter, with the monitor that goes with it.", "ega",
+                    {{"ega", "Enhanced Graphics Adapter"},
+                     {"vga", "PS/2 Display Adapter (VGA)"},
+                     {"cga", "Color/Graphics Adapter, RGB monitor"},
+                     {"cga-composite-new", "Color/Graphics Adapter, composite monitor"},
+                     {"mda", "Monochrome Display Adapter"},
+                     {"hercules", "Hercules Graphics Card"}})
+          .for_models({"5170"});
+      schema
+          .add_enum("video_at", "Display", "The display adapter, with the monitor that goes with it.", "vga",
+                    {{"ega", "Enhanced Graphics Adapter"},
+                     {"vga", "PS/2 Display Adapter (VGA)"},
+                     {"et4000", "Tseng ET4000AX, 1 MB"}})
+          .for_models({"at286", "at386", "at486"});
+      schema
+          .add_enum("video_jr", "Display", "How the monitor is connected.", "cga",
+                    {{"cga", "RGB monitor"}, {"cga-composite-new", "Composite monitor or television"}})
+          .for_models({"pcjr", "1000sx", "1000hx"});
+      schema
+          .add_enum("drive_a", "Drive A", "The first diskette drive.", "360",
+                    {{"360", "5.25-inch, 360 KB"}, {"720", "3.5-inch, 720 KB"}})
+          .for_models({"5150", "5160", "pcjr", "1000sx", "pc1512"});
+      schema
+          .add_enum("drive_b", "Drive B", "The second diskette drive.", "360",
+                    {{"360", "5.25-inch, 360 KB"}, {"720", "3.5-inch, 720 KB"}, {"none", "None"}})
+          .for_models({"5150", "5160", "1000sx", "1000hx", "pc1512"});
+      schema
+          .add_enum("drive_a_at", "Drive A", "The first diskette drive.", "1200",
+                    {{"1200", "5.25-inch, 1.2 MB"},
+                     {"1440", "3.5-inch, 1.44 MB"},
+                     {"360", "5.25-inch, 360 KB"},
+                     {"720", "3.5-inch, 720 KB"}})
+          .for_models({"5170", "at286", "at386", "at486"});
+      schema
+          .add_enum("drive_b_at", "Drive B", "The second diskette drive.", "none",
+                    {{"none", "None"},
+                     {"360", "5.25-inch, 360 KB"},
+                     {"720", "3.5-inch, 720 KB"},
+                     {"1200", "5.25-inch, 1.2 MB"},
+                     {"1440", "3.5-inch, 1.44 MB"}})
+          .for_models({"5170", "at286", "at386", "at486"});
+      schema
+          .add_enum("hard_disks_at", "Hard disks",
+                    "How many the machine has room for. A disk put in is set up at the next start.", "1",
+                    {{"0", "None"}, {"1", "One"}, {"2", "Two"}})
+          .for_models({"5170", "at286", "at386", "at486"});
+      schema
+          .add_enum("hard_disk", "Hard disk", "The adapter in the machine, with one drive on it.", "none",
+                    {{"none", "None"}, {"wd1002", "Western Digital WD1002A-WX1"}})
+          .for_models({"5150", "5160", "pc1512"});
+      schema
+          .add_enum("coprocessor", "Maths coprocessor", "The empty socket beside the processor.", "none",
+                    {{"none", "None"}, {"8087", "Intel 8087"}})
+          .for_models({"5150", "5160", "1000sx", "pc1512"});
+      schema
+          .add_enum("coprocessor_at", "Maths coprocessor", "The empty socket beside the processor. A 486 has its own.",
+                    "none", {{"none", "None"}, {"fitted", "Intel 80287 or 80387"}})
+          .for_models({"5170", "at286", "at386"});
+      schema
+          .add_enum("serial", "Serial port", "What is plugged into COM1.", "none",
+                    {{"none", "Nothing"}, {"mouse", "Microsoft mouse"}})
+          .for_models({"5150", "5160", "pcjr", "1000sx", "1000hx", "5170", "at286", "at386", "at486"});
+      schema
+          .add_enum("joysticks", "Joysticks", "How many are plugged into the game port.", "1",
+                    {{"0", "None"}, {"1", "One"}, {"2", "Two"}})
+          .for_models({"5150", "5160", "pcjr", "1000sx", "1000hx", "5170", "at286", "at386", "at486"});
+      schema
+          .add_enum(
+              "joystick_amstrad", "Joystick",
+              "Amstrad's own plugs into the keyboard, and most programs see its movements as the arrow keys. Games "
+              "that ask for a PC's joystick need the card.",
+              "keyboard", {{"none", "None"}, {"keyboard", "Amstrad joystick"}, {"card", "PC joystick on a game card"}})
+          .for_models({"pc1512"});
+      schema
+          .add_enum("clock_year", "Clock starts in", "The year that the clock has when the machine is first turned on.",
+                    "1987",
+                    {{"1980", "1980"},
+                     {"1987", "1987"},
+                     {"1989", "1989"},
+                     {"1991", "1991"},
+                     {"1993", "1993"},
+                     {"1995", "1995"}})
+          .for_models({"pc1512", "5170", "at286", "at386", "at486"});
       return schema;
     }();
     return kSchema;
   }
-  std::vector<MachinePreset> presets() const override { return model_presets(sync_schema(), "model", "IBM "); }
+  std::vector<MachinePreset> presets() const override { return model_presets(sync_schema(), "model", ""); }
   std::map<std::string, std::string> default_bindings() const override {
     auto bindings = Keyboard::bindings();
     bindings.merge(GamePort::bindings());
@@ -477,6 +687,12 @@ public:
   }
   std::span<const FirmwareRequirement> firmware() const override { return firmware_files(); }
   std::unique_ptr<emu::Core> create(const CoreCreateParams& params) const override {
+    if (is_at(model_from(params.sync_settings.get_string("model")))) {
+      return make_at_machine(params);
+    }
+    if (is_amstrad(model_from(params.sync_settings.get_string("model")))) {
+      return std::make_unique<Machine<devices::I8086>>(params);
+    }
     return std::make_unique<Machine<devices::I8088>>(params);
   }
 };

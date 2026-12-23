@@ -90,7 +90,22 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     return find_bezel("cub"); // Microvitec made the QL its own version of the Cub, the 1451/DQ3
   }
   if (core == "ibmpc") {
-    const auto& video = sync.get_string("video");
+    const auto& model = sync.get_string("model");
+    if (model == "pcjr" || model == "1000sx" || model == "1000hx") {
+      // IBM's 4863 and Tandy's CM-5 were 5153s in other cases.
+      return find_bezel(sync.get_string("video_jr") == "cga" ? "ibm5153" : "c1702");
+    }
+    if (model == "pc1512") {
+      return find_bezel("ibm5153"); // the nearest there is to Amstrad's own PC-CM
+    }
+    const bool clone = model == "at286" || model == "at386" || model == "at486";
+    const auto& video = sync.get_string(clone ? "video_at" : model == "5170" ? "video_5170" : "video");
+    if (video == "vga" || video == "et4000") {
+      return find_bezel("vga14");
+    }
+    if (video == "ega") {
+      return find_bezel("ibm5154");
+    }
     if (video == "mda" || video == "hercules") {
       return find_bezel("ibm5151");
     }
