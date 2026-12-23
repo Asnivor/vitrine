@@ -277,6 +277,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "kc87") {
     return find_bezel(sync.get_bool("colour") ? "tv" : "bwtv"); // on a television, through its modulator or RGB
   }
+  if (core == "z88") {
+    return find_bezel("z88"); // its own display, in the lid
+  }
   if (core == "z1013") {
     return find_bezel("bwtv"); // sold as a board with a modulator, for a black-and-white TV
   }

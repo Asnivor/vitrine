@@ -97,6 +97,8 @@ add_library(vitrine_devices STATIC
   sound/dac/dac8.h
   nvram/am29f040/am29f040.cpp
   nvram/am29f040/am29f040.h
+  nvram/i28f008sa/i28f008sa.cpp
+  nvram/i28f008sa/i28f008sa.h
   nvram/pcd8572/pcd8572.cpp
   nvram/pcd8572/pcd8572.h
   printer/cbm_serial_printer/cbm_serial_printer.cpp
@@ -580,6 +582,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/sam_format_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/acorn_format_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/nvram/am29f040/tests/am29f040_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/nvram/i28f008sa/tests/i28f008sa_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/dac/tests/dac8_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/reverb/tests/freeverb_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/synth/tests/band_limited_synth_tests.cpp

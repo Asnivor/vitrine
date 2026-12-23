@@ -2772,6 +2772,22 @@ body .dropdown-sheet {
 .osk.z1013-keys .osk-key.modifier .osk-label, .osk.z1013-keys .osk-key.accent .osk-label,
 .osk.z1013-keys .osk-key.shift .osk-label, .osk.z1013-keys .osk-key.down .osk-label { color: #ffffff; }
 
+/* The Cambridge Z88 (cores/z88/keyboard.cpp): one black sheet of rubber, white legends, red ones for the square key. */
+.osk.z88 { background-color: #1d1e20f2; border-color: #3a3b3e; }
+.osk.z88 .osk-row { height: 46dp; }
+.osk.z88 .osk-key {
+  height: 42dp; border-radius: 5dp; color: #f2f2f0;
+  background-color: #2b2c2f; border: 1dp #45464a; border-bottom-color: #0f0f10; border-right-color: #0f0f10;
+}
+.osk.z88 .osk-key:hover { background-color: #3a3b3f; }
+.osk.z88 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; }
+.osk.z88 .lg-main1 { left: 6dp; bottom: 4dp; font-size: 14dp; color: #f2f2f0; }
+.osk.z88 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 9dp; text-align: center; }
+.osk.z88 .lg-top1 { left: auto; right: 6dp; top: 3dp; font-size: 11dp; color: #f2f2f0; }
+.osk.z88 .lg-topright1 { right: 6dp; top: auto; bottom: 4dp; font-size: 11dp; color: #e0523f; }
+.osk.z88 .osk-label { color: #f2f2f0; font-size: 14dp; line-height: 14dp; }
+.osk.z88 .osk-key.modifier .osk-label, .osk.z88 .osk-key.shift .osk-label { font-size: 10dp; line-height: 11dp; }
+
 /* The Z 9001 and KC 87 (cores/kc87/keyboard.cpp): small black keys and beige ones on a silver panel. */
 .osk.kc87 { background-color: #b9b7b4f2; border-color: #e6e6e4; }
 .osk.kc87 .osk-row { height: 46dp; }

@@ -1318,6 +1318,26 @@ file can also be chosen by hand for any id.
 | `kc87.font_umlaut` | Z 9001 character ROM with a second, German set | optional | no | `Z 9001 character ROM, two sets`, 4096, `6f834e70966580e30ef7e315db1ab30d6dc3bd51`, ideal |
 | `kc87.boot` | KC 87 boot module (for the floppy module) | optional | no | `KC 87 boot module`, 1280, `19278338b99c45bd0545bf6cb484a1d9b06f2dba`, ideal |
 
+## Cambridge Z88 (`z88`)
+
+The version chosen in the settings is needed.
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `z88.oz400` | Z88: OZ 4.0, British | optional | no | `OZ 4.0, British`, 131072, `23c63ceced72d0a9031cba08d2ebc72ca336921d`, ideal |
+| `z88.oz300` | Z88: OZ 3.0, British | optional | no | `OZ 3.0, British`, 131072, `ceb688025b79454cf229cae4dbd0449df2747f79`, ideal |
+| `z88.oz220` | Z88: OZ 2.2, British | optional | no | `OZ 2.2, British`, 131072, `5d89e8d98d2cc0acb8cd42dbfca601b7bd09c51e`, ideal |
+| `z88.oz321dk` | Z88: OZ 3.21, Danish | optional | no | `OZ 3.21, Danish`, 131072, `7b0d44af2688d0fe47667e0424860aafa0948dae`, ideal |
+| `z88.oz401fi` | Z88: OZ 4.01, Finnish | optional | no | `OZ 4.01, Finnish`, 131072, `bf8d3e083f1959e5a0d7e9c8d2ad0c14abd46381`, ideal |
+| `z88.oz326fr` | Z88: OZ 3.26, French | optional | no | `OZ 3.26, French`, 131072, `6e4c590f40f5b14d66e6559807f538fb5fa91474`, ideal |
+| `z88.oz318de` | Z88: OZ 3.18, German | optional | no | `OZ 3.18, German`, 131072, `5acbfa324e2a6582ffd1af5f2e28086318d2ed27`, ideal |
+| `z88.oz323it` | Z88: OZ 3.23, Italian | optional | no | `OZ 3.23, Italian`, 131072, `29bda04ae803f2dff6357d81b3894db669d12dbf`, ideal |
+| `z88.oz260no` | Z88: OZ 2.60, Norwegian | optional | no | `OZ 2.60, Norwegian`, 131072, `b68b8f5bb1f69fe7a24897933b1464dc79e96d80`, ideal |
+| `z88.oz319es` | Z88: OZ 3.19, Spanish | optional | no | `OZ 3.19, Spanish`, 131072, `a99a7581f47a032e1ec3b4f534c06f00f67647df`, ideal |
+| `z88.oz250se` | Z88: OZ 2.50, Swedish | optional | no | `OZ 2.50, Swedish`, 131072, `3825eee346b692b16215a500250cc0c76d2d8f0b`, ideal |
+| `z88.oz313ch` | Z88: OZ 3.13, Swiss | optional | no | `OZ 3.13, Swiss`, 131072, `c2276a12d457f01a8fd2e2ac238aff2b5c3559d8`, ideal |
+| `z88.oz317tr` | Z88: OZ 3.17, Turkish | optional | no | `OZ 3.17, Turkish`, 131072, `8d76e94f43846c736bf257d15d531c2df1e20fae`, ideal |
+
 ## Specialist (`specialist`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

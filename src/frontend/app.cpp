@@ -1947,7 +1947,8 @@ const BezelModel* App::bezel_model() const {
 // either way).
 BezelTube App::machine_tube() const {
   const auto* m = machine_monitor();
-  return m != nullptr && view_settings_.get_bool("tube_mask") ? m->tube : BezelTube{};
+  const bool shown = m != nullptr && (m->tube.mask == BezelTube::Lcd || view_settings_.get_bool("tube_mask"));
+  return shown ? m->tube : BezelTube{};
 }
 
 const BezelModel* App::machine_monitor() const {

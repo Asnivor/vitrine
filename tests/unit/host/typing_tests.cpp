@@ -175,6 +175,20 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   program.resize(256);
   CHECK(loading("kc87", "a.kcc", program) == "~120GO\n~20{Play}\n");
   CHECK(loading("kc87", "a.rom", program).empty());
+  // a Z88's card: the letter of its first application, after a Z if a built-in one has it
+  std::vector<std::uint8_t> card(2 * 0x4000, 0xFF);
+  card[0x7FFE] = 'O';
+  card[0x7FFF] = 'Z';
+  const std::vector<std::uint8_t> son = {0x00, 0x01, 0x3E};
+  std::copy(son.begin(), son.end(), card.begin() + 0x7FC6);
+  card[0x0109] = 0x83;
+  card[0x010B] = '@';
+  card[0x010F] = 'J';
+  CHECK(loading("z88", "a.epr", card) == "~300{Square}J");
+  card[0x010F] = 'B';
+  CHECK(loading("z88", "a.epr", card) == "~300{Square}ZB");
+  card[0x7FFE] = 'o'; // files, not programs
+  CHECK(loading("z88", "a.epr", card).empty());
   // the model decides on a Spectrum
   CHECK(loading("zxspectrum", "a.tzx", {}, {{"machine", "ZXSpectrum48"}}).find("J\"\"\n") != std::string::npos);
   CHECK(loading("zxspectrum", "a.tzx", {}, {{"machine", "ZXSpectrum128"}}) == "~160\n{Play}");

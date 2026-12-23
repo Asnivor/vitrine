@@ -138,6 +138,35 @@ std::string kc87_tape(Bytes data, std::string_view name) {
   return "~120" + (file.empty() ? "PROGRAM" : file) + "\n~20{Play}\n";
 }
 
+// A Z88's card: the square key and the letter of its first application, which the card's front DOR (at 3FC0 in the last
+// bank) leads to. A letter one of the built-in applications has already needs a Z before it.
+std::string z88_card(Bytes data) {
+  constexpr std::size_t kBank = 0x4000;
+  constexpr std::size_t kFrontDor = 0x3FC0;
+  constexpr std::string_view kBuiltIn = "ABCDEFPRSTVX";
+  const std::size_t banks = data.size() / kBank; // a bank file has a few bytes more
+  if (banks == 0 || data[banks * kBank - 2] != 'O' || data[banks * kBank - 1] != 'Z') {
+    return {};
+  }
+  const std::size_t son = (banks - 1) * kBank + kFrontDor + 6;
+  const std::size_t offset = (data[son] | (data[son + 1] << 8)) & (kBank - 1);
+  const std::size_t from_top = 0x3F - (data[son + 2] & 0x3Fu);
+  if (from_top >= banks) {
+    return {};
+  }
+  const std::size_t dor = (banks - 1 - from_top) * kBank + offset;
+  constexpr std::size_t kKeyLetter = 15;
+  if (dor + kKeyLetter >= data.size() || data[dor + 9] != 0x83 || data[dor + 11] != '@') {
+    return {};
+  }
+  const char letter = static_cast<char>(data[dor + kKeyLetter]);
+  if (letter < 'A' || letter > 'Z') {
+    return {};
+  }
+  const bool taken = kBuiltIn.find(letter) != std::string_view::npos;
+  return std::string("~300{Square}") + (taken ? "Z" : "") + letter;
+}
+
 // ---- what a disk holds ----
 
 struct DiskFile {
@@ -382,6 +411,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "kc87" && one_of(ext, "tap kcc kcb sss com tp2 kcm 853")) {
     return kc87_tape(data, name);
+  }
+  if (core == "z88" && one_of(ext, "epr 63 bin rom")) {
+    return z88_card(data);
   }
   if (core == "lynx" && tape) {
     const auto command = lynx_command(data);

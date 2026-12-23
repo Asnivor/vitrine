@@ -148,6 +148,9 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("VEB Robotron Z9001/x.sss", bytes("")) == "kc87");
   CHECK(first("g/x.com", bytes("\xCD\x20" "B:")) == "kc87");
   CHECK(first("g/x.com", bytes("\xE9\x10\x01")).empty());
+  // a Z88's cards
+  CHECK(first("g/x.epr", bytes("")) == "z88");
+  CHECK(first("Cambridge Z88/x.bin", bytes("")) == "z88");
   // a folder may name the model
   const auto coco = recognise("Tandy TRS 80 Color Computer/x.cas", "x.cas", {}, 0);
   CHECK(coco.machines.front().core == "dragon");

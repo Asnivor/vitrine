@@ -147,7 +147,8 @@ void FilmedPicture::set_look(const host::FilmLook& look, const BezelModel* monit
   s.presenter.set_integer_scaling(look.integer_scaling);
   s.presenter.set_style(picture_style(look.style));
   s.presenter.set_bezel(s.monitor, true, bezel_fit(look.fit));
-  s.presenter.set_tube(monitor != nullptr && look.tube_mask ? monitor->tube : BezelTube{});
+  const bool tube_shown = monitor != nullptr && (look.tube_mask || monitor->tube.mask == BezelTube::Lcd);
+  s.presenter.set_tube(tube_shown ? monitor->tube : BezelTube{});
 }
 
 emu::VideoView FilmedPicture::film(const emu::VideoView& video) {
