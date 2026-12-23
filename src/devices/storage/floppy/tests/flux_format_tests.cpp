@@ -514,3 +514,42 @@ TEST_CASE("HFE: a run of cells with no flux reads as weak", "[floppy][flux]") {
     CHECK(t->weak(i) == (i >= 79 && i <= 95));
   }
 }
+
+TEST_CASE("HxC's MFM file: each side's cells by themselves, the other way round", "[floppy]") {
+  std::vector<std::uint8_t> image(1024);
+  std::ranges::copy(std::string_view("HXCMFM"), image.begin());
+  image[7] = 1;   // cylinders
+  image[9] = 2;   // sides
+  image[15] = 32; // the list
+  const auto entry = [&](std::size_t at, std::uint8_t side, std::uint8_t length, std::uint8_t offset_high) {
+    image[at + 2] = side;
+    image[at + 3] = length;
+    image[at + 8] = offset_high;
+  };
+  entry(32, 0, 4, 2);
+  entry(43, 1, 2, 3);
+  image[0x200] = 0x44; // 0100 0100, first bit first
+  image[0x201] = 0x89;
+  image[0x300] = 0x80;
+  image[0x301] = 0x01;
+  REQUIRE(is_known_disk_image(image));
+  const auto disk = load_disk_image(image);
+  const auto front = disk.track(0, 0);
+  REQUIRE(front != nullptr);
+  CHECK(front->cell_count() == 32);
+  CHECK_FALSE(front->cell(0));
+  CHECK(front->cell(1));
+  CHECK(front->cell(5));
+  CHECK(front->cell(8));
+  CHECK(front->cell(15));
+  const auto back = disk.track(0, 1);
+  REQUIRE(back != nullptr);
+  CHECK(back->cell_count() == 16);
+  CHECK(back->cell(0));
+  CHECK_FALSE(back->cell(1));
+
+  SECTION("a track past the end is left out") {
+    image[43 + 9] = 1;
+    CHECK(load_disk_image(image).track(0, 1) == nullptr);
+  }
+}

@@ -72,7 +72,7 @@ std::string extension(std::string_view name) {
 FluxDisk flux_of(const Medium& medium, View data) {
   const auto* f = medium.format();
   const std::string id(f != nullptr ? f->id : "");
-  if (is_one_of(id, {"edsk", "dsk", "hfe", "scp", "ipf", "ctraw", "udi", "fdi", "td0", "d88", "pc98fdi", "nfd", "scl",
+  if (is_one_of(id, {"edsk", "dsk", "hfe", "hxcmfm", "scp", "ipf", "ctraw", "udi", "fdi", "td0", "d88", "pc98fdi", "nfd", "scl",
                      "trd"})) {
     return devices::load_disk_image(data);
   }

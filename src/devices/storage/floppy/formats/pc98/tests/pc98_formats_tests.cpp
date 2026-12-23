@@ -6,6 +6,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <string_view>
 
 using namespace vitrine::devices;
@@ -55,6 +56,25 @@ TEST_CASE("PC-98 disks of plain sectors are told by their size and written back"
     CHECK(pc98_sectors_from_flux(disk) == image);
   }
   CHECK_THROWS_AS(read_pc98_disk(numbered(1000), "hdm"), DiskFormatError);
+}
+
+TEST_CASE("A recording's density is its middling track's, not its longest", "[devices][floppy][pc98]") {
+  // Cameltry's original FM Towns disk has tracks of 27,000 bytes among those of 20,800.
+  constexpr std::size_t kCylinders = 10;
+  std::vector<std::uint8_t> image(15 + 4 + kCylinders * 11);
+  std::ranges::copy(std::string_view("HXCMFM"), image.begin());
+  image[7] = kCylinders;
+  image[9] = 1;
+  image[15] = 19;
+  for (std::size_t cylinder = 0; cylinder < kCylinders; ++cylinder) {
+    const std::size_t bytes = cylinder > 7 ? 27'000 : 20'833;
+    const std::size_t entry = 19 + cylinder * 11;
+    image[entry] = static_cast<std::uint8_t>(cylinder);
+    put32(image, entry + 3, static_cast<std::uint32_t>(bytes));
+    put32(image, entry + 7, static_cast<std::uint32_t>(image.size()));
+    image.resize(image.size() + bytes, 0x92);
+  }
+  CHECK(read_pc98_disk(image, "mfm").density == Pc98Density::k2Hd);
 }
 
 TEST_CASE("The first track of N88-BASIC's 2HD disks is single density", "[devices][floppy][pc98]") {

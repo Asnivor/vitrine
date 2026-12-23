@@ -292,15 +292,21 @@ Pc98Disk read_dcp(std::span<const std::uint8_t> image) {
   return result;
 }
 
-// The density of a disk that doesn't say: by its longest track.
+// The density of a disk that doesn't say: by its track of middling length. (Not the longest: a protected disk has a few
+// tracks written with more than a turn holds, or never formatted.)
 Pc98Density measured_density(const FluxDisk& disk) {
-  int longest = 0;
+  std::vector<int> lengths;
   for (int cylinder = 0; cylinder < disk.cylinders(); ++cylinder) {
-    if (const auto track = disk.track(cylinder, 0)) {
-      longest = std::max(longest, track->cell_count());
+    if (const auto track = disk.track(cylinder, 0); track && track->cell_count() > 0) {
+      lengths.push_back(track->cell_count());
     }
   }
-  return longest < 130'000 ? Pc98Density::k2Dd : longest < 183'000 ? Pc98Density::k2Hd : Pc98Density::k1440;
+  if (lengths.empty()) {
+    return Pc98Density::k2Dd;
+  }
+  const auto middle = lengths.begin() + static_cast<std::ptrdiff_t>(lengths.size() / 2);
+  std::ranges::nth_element(lengths, middle);
+  return *middle < 130'000 ? Pc98Density::k2Dd : *middle < 183'000 ? Pc98Density::k2Hd : Pc98Density::k1440;
 }
 
 const Layout& layout_of(const Pc98Disk& disk, Fdi& fdi) {

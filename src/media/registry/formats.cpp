@@ -68,6 +68,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"dsk", "DSK (CPCEMU)", Kind::Disk, "dsk", "", probe<plain_dsk>, kHeader},
     Format{"hfe", "HFE (HxC)", Kind::Disk, "hfe", "", [](Data d, std::uint64_t) {
              return devices::is_hfe(d) || devices::is_hfe_v3(d) ? kSignature : kNo; }, kHeader},
+    Format{"hxcmfm", "MFM (HxC)", Kind::Disk, "mfm", "", probe<devices::is_hxc_mfm>, kHeader},
     Format{"scp", "SuperCard Pro flux", Kind::Disk, "scp", "", probe<devices::is_scp>, kHeader},
     Format{"ipf", "IPF (SPS)", Kind::Disk, "ipf", "", probe<devices::is_ipf>, kHeader},
     Format{"ctraw", "CT Raw (SPS)", Kind::Disk, "raw ctr", "", probe<devices::is_ct_raw>, kHeader},

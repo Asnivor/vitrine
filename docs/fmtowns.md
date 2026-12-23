@@ -100,7 +100,7 @@ accepts, they could be.
 | Slot | What | Files |
 |---|---|---|
 | 0 | CD | CHD, CUE, ISO, CCD, MDS and the other formats of `storage/optical` |
-| 1, 2 | floppy drives (one on the Marty) | D88, D77, HDM, XDF, FDI, plain sectors, flux |
+| 1, 2 | floppy drives (one on the Marty) | D88, D77, HDM, XDF, FDI, plain sectors, HxC MFM, flux |
 | 3 | SCSI hard disk (not on the Marty) | HDS, HDD, H0, HDA, RAW: plain sectors |
 
 All of them can be in at once: 4D Boxing runs from its CD and formats a user disk in drive A.
@@ -160,6 +160,7 @@ their folders. Those marked "(local)" need the ROMs in `tests/data/local/firmwar
 | Quiz Banchou, Traffic Confusion | floppy | towns | menu; the empty map |
 | Illusion City, Asuka 120% | floppy | towns | first dialogues |
 | Super Daisenryaku, Darwin's Dilemma | floppy | towns | titles |
+| Brandish, Cameltry, Columns, Lord Monarch, 2069 A.D., Super Daisenryaku, Dinosaur (original disks, HxC `.mfm`) | floppy | towns | start from their protected disks: an introduction, a title or a demonstration; not played |
 | TownsOS 1.1 L20, L30; 2.1 L10, L51 | CD | towns, hr | desktop, folders, settings, command mode |
 | MS-DOS 3.1 L36 | floppy | towns | commands; also from the hard disk |
 | Wing Commander Armada | CD to hard disk | hr | installs, then warns that it wants an ME, MF, MA or MX; not played |
@@ -190,4 +191,5 @@ Kastalia. *Irium* needs its starter disk. Dream Fight is on a 1.44 MB disk, for 
 - The first models' wait states, the drive's times and the levels of the four sound sources in the mix (MAME's) are not
   measured on a machine.
 - TownsMENU 2.1 on the model 1 misses clicks shorter than about 25 fields. Whether the real machine is as slow isn't known.
-- HxC `.mfm` images (Brandish, Youjong) have no reader.
+- D-Return's original disks (HxC `.mfm`) go black after they load, and Fortress says that it is the wrong system; neither
+  was looked into. The Legend of Heroes' program disk has no start-up sector, so it needs something else first.

@@ -901,3 +901,14 @@ drawing from the saved random source.
 
 **Evidence:** `[wd1793]` "writing one sector leaves the track's weak sector weak"; `[media]` "what a format can't hold
 is said"; Speedlock and ST images convert to an Extended DSK with their weak sectors.
+
+## 2026-12-23 07:45 +0000: a sector's ID inside another sector's data
+
+**What:** after reading a sector's data the MFM decoder went on from the end of the data. Some protections put real
+sectors' IDs inside the data of a decoy, and those were never found. A controller searching for an ID looks at every
+address mark that passes, so the search has to go on from just after the data mark. The FM decoder already did.
+
+**Vitrine:** `src/devices/storage/floppy/media/mfm_format.cpp` (`decode_sector_locations`).
+
+**Evidence:** `[floppy]` "A sector whose ID lies in another's data is found"; the FM Towns original of Cameltry, whose
+sector 1 of cylinder 1 lies inside sector F7h.

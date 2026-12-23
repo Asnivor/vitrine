@@ -161,6 +161,56 @@ TEST_CASE("MFM tracks round-trip their sectors", "[floppy]") {
   }
 }
 
+TEST_CASE("A sector whose ID lies in another's data is found", "[floppy]") {
+  // As on Cameltry's first cylinder on the FM Towns: a decoy of 1024 bytes with the real sector 1 inside it.
+  MfmTrackWriter w;
+  const auto header = [&](std::uint8_t r, std::uint8_t n) {
+    for (int i = 0; i < 3; ++i) {
+      w.write_sync_a1();
+    }
+    w.write_byte(0xFE);
+    const auto crc = mfm_format::id_field_crc(1, 0, r, n);
+    for (const int b : std::initializer_list<int>{1, 0, r, n, crc >> 8, crc & 0xFF}) {
+      w.write_byte(static_cast<std::uint8_t>(b));
+    }
+    w.write_bytes(0x4E, 22);
+    w.write_bytes(0x00, 12);
+    for (int i = 0; i < 3; ++i) {
+      w.write_sync_a1();
+    }
+    w.write_byte(0xFB);
+  };
+  w.write_bytes(0x4E, 60);
+  w.write_bytes(0x00, 12);
+  header(0xF7, 3);
+  w.write_bytes(0x4E, 100);
+  w.write_bytes(0x00, 12);
+  header(1, 1);
+  const std::vector<std::uint8_t> data(256, 0x5A);
+  w.write_bytes(data);
+  unsigned crc = 0xCDB4; // after three A1s
+  const auto add = [&](unsigned byte) {
+    crc ^= byte << 8;
+    for (int bit = 0; bit < 8; ++bit) {
+      crc = ((crc & 0x8000) != 0 ? crc << 1 ^ 0x1021 : crc << 1) & 0xFFFF;
+    }
+  };
+  add(0xFB);
+  std::ranges::for_each(data, add);
+  w.write_byte(static_cast<std::uint8_t>(crc >> 8));
+  w.write_byte(static_cast<std::uint8_t>(crc));
+  w.write_bytes(0x4E, 1500);
+  const auto track = w.build();
+  WeakBitRng rng(1);
+  const auto sectors = mfm_format::decode_sectors(*track, rng);
+  REQUIRE(sectors.size() == 2);
+  CHECK(sectors[0].r == 0xF7);
+  CHECK_FALSE(sectors[0].data_crc_ok);
+  CHECK(sectors[1].r == 1);
+  CHECK(sectors[1].data_crc_ok);
+  CHECK(sectors[1].data == data);
+}
+
 TEST_CASE("Weak sectors read differently each time", "[floppy]") {
   TrackSector ts;
   ts.r = 1;

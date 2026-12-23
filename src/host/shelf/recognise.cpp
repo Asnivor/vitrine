@@ -260,6 +260,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"cas", {"msx", "atari800", "dragon"}},
       {"woz", {"apple2"}},
       {"hfe", {}},
+      {"mfm", {}},
       {"scp", {}},
       {"d88", {}},
       {"xdf", {"x68000", "pc98"}},

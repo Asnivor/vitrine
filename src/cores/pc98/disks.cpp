@@ -64,7 +64,7 @@ Disks::Disks(const Options& options)
                                 devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy2Hd)},
       ide_(options.cd ? 2 : 1) {
   const std::vector<std::string> kTypes{"d88", "88d", "98d", "d98", "fdi", "hdm", "xdf", "tfd", "dup",
-                                        "2hd", "nfd", "dcp", "dcu", "flp", "img", "hfe", "scp"};
+                                        "2hd", "nfd", "dcp", "dcu", "flp", "img", "hfe", "mfm", "scp"};
   slots_.push_back({"drive_1", "Drive 1", kTypes});
   slots_.push_back({"drive_2", "Drive 2", kTypes});
   if (options.bus != HardDiskBus::None) {

@@ -154,8 +154,11 @@ std::vector<SectorLocation> decode_sector_locations(const MfmTrack& track, WeakB
       const int n = pending ? pending->n : 2;
       const int size = 128 << (n & 7);
       const int data_start = pos;
-      auto data = r.read_bytes(pos, size);
-      const auto crc = r.read_bytes(pos, 2);
+      // The search for the next mark goes on from here, not from the end: a protection can put a sector's ID inside
+      // the data of another, and a controller looking for an ID doesn't know that it is passing data.
+      int end = pos;
+      auto data = r.read_bytes(end, size);
+      const auto crc = r.read_bytes(end, 2);
       const auto read = static_cast<std::uint16_t>((crc[0] << 8) | crc[1]);
       if (pending) {
         pending->data_crc_ok = read == data_field_crc(mark, data);

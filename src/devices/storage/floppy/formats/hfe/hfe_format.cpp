@@ -6,6 +6,7 @@
 // 512-byte blocks. Loading is de-interleaving, plus marking runs with no flux weak; the controller
 // finds the sync marks.
 // HFE v3 ("HXCHFEV3") adds an opcode stream and is not read.
+// The HxC tools' MFM file ("HXCMFM") holds the same cells, most significant bit first, with each side by itself.
 
 #include "devices/storage/floppy/formats/disk_formats.h"
 
@@ -114,6 +115,41 @@ FluxDisk flux_from_hfe(std::span<const std::uint8_t> d) {
       auto weak = weak_runs(cells, count);
       disk.set_track(t, side, std::make_shared<const MfmTrack>(std::move(cells), count, std::move(weak)));
     }
+  }
+  return disk;
+}
+
+bool is_hxc_mfm(std::span<const std::uint8_t> d) { return matches(d, std::string_view("HXCMFM\0", 7)); }
+
+FluxDisk flux_from_hxc_mfm(std::span<const std::uint8_t> d) {
+  if (!is_hxc_mfm(d)) {
+    throw DiskFormatError("not an HxC MFM image");
+  }
+  const auto le32 = [&](std::size_t at) { return le16(d, at) | le16(d, at + 2) << 16; };
+  const std::size_t count = le16(d, 7) * d[9]; // cylinders and sides
+  const std::size_t list = le32(15);
+  constexpr std::size_t kEntry = 11; // cylinder, side, length, place
+  constexpr std::size_t kLongest = 1 << 20;
+  FluxDisk disk;
+  for (std::size_t i = 0; i < count && list + (i + 1) * kEntry <= d.size(); ++i) {
+    const std::size_t entry = list + i * kEntry;
+    const int cylinder = static_cast<int>(le16(d, entry));
+    const int side = d[entry + 2];
+    const std::size_t length = le32(entry + 3);
+    const std::size_t offset = le32(entry + 7);
+    if (length == 0 || length > kLongest || offset > d.size() || length > d.size() - offset || side > 1 ||
+        cylinder > 127) {
+      continue;
+    }
+    std::vector<std::uint8_t> cells(length);
+    std::ranges::transform(d.subspan(offset, length), cells.begin(), [](std::uint8_t b) {
+      b = static_cast<std::uint8_t>(b >> 4 | b << 4);
+      b = static_cast<std::uint8_t>((b & 0xCC) >> 2 | (b & 0x33) << 2);
+      return static_cast<std::uint8_t>((b & 0xAA) >> 1 | (b & 0x55) << 1);
+    });
+    const int cell_count = static_cast<int>(length * 8);
+    auto weak = weak_runs(cells, cell_count);
+    disk.set_track(cylinder, side, std::make_shared<const MfmTrack>(std::move(cells), cell_count, std::move(weak)));
   }
   return disk;
 }

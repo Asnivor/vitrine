@@ -51,7 +51,8 @@ Disks::Disks(const Options& options, CdDrive& cd)
     : options_(options), cd_(cd), units_{devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy2Hd),
                                          devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy2Hd)} {
   slots_.push_back({"cd", "CD", {"chd", "cue", "iso"}});
-  const std::vector<std::string> kTypes{"d77", "d88", "hdm", "xdf", "bin", "img", "ima", "2hd", "fdi", "hfe", "scp"};
+  const std::vector<std::string> kTypes{"d77", "d88", "hdm", "xdf", "bin", "img",
+                                        "ima", "2hd", "fdi", "hfe", "mfm", "scp"};
   for (int drive = 0; drive < options.floppy_drives; ++drive) {
     slots_.push_back({drive == 0 ? "drive_0" : "drive_1", drive == 0 ? "Drive 0" : "Drive 1", kTypes});
     controller_.drives[static_cast<std::size_t>(drive)] = &units_[static_cast<std::size_t>(drive)];
