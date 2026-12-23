@@ -21,6 +21,7 @@ std::set<std::string> host_names() {
   for (int code = 0; code < SDL_SCANCODE_COUNT; ++code) {
     std::string name = SDL_GetScancodeName(static_cast<SDL_Scancode>(code));
     for (auto at = name.find('+'); at != std::string::npos; at = name.find('+', at)) name.replace(at, 1, "Plus");
+    if (name == "Keypad ,") name = "Keypad Comma";
     if (!name.empty()) names.insert(name);
   }
   for (int pad = 1; pad <= 8; ++pad) {
