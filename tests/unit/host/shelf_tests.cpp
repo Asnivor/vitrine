@@ -69,7 +69,7 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   CHECK(model(1474560) == "at486");
   CHECK(model(368640).empty());
   boot[1] = 0xFE;
-  CHECK(first("g/x.dsk", boot) == "amstradcpc?");
+  CHECK(first("g/x.dsk", boot) == "msx"); // the jump to itself
   CHECK(first("MSX/x.dsk", boot) == "msx");
   CHECK(first("IBM PC/x.img", bytes("")) == "ibmpc");
   // the nearest folder that names a machine; not a word inside another
