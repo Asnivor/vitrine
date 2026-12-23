@@ -427,7 +427,11 @@ add_library(vitrine_spc1000 STATIC
   spc1000/keyboard.cpp
   spc1000/keyboard.h
   spc1000/spc1000.cpp
-  spc1000/spc1000.h)
+  spc1000/spc1000.h
+  spc1000/spc1500.cpp
+  spc1000/spc1500.h
+  spc1000/spc1500_video.cpp
+  spc1000/spc1500_video.h)
 target_link_libraries(vitrine_spc1000 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_spc1000)
 

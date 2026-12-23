@@ -8,5 +8,5 @@
   tests written from a prototype that ran everything; not yet built. No free photographs of the 350 and 500.
 - Excalibur 64: core, card (its own photograph), docs, tests written from a prototype that ran BASIC, tapes, CP/M and
   Cross Chase; not yet built.
-- SPC-1500: to do, as a model of spc1000.
+- SPC-1500: a model of spc1000, from a prototype that ran its four known tapes; tests written, not yet built.
 - For all: `docs/remaining-machines.md`, the first build (asked for on 2026-12-23), then the debug build and the suite.

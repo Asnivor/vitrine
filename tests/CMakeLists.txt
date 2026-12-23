@@ -190,6 +190,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/lviv/tests/lviv_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/primo/tests/primo_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/spc1000/tests/spc1000_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/spc1000/tests/spc1500_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/mc1000/tests/mc1000_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/laser500/tests/laser500_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/excalibur64/tests/excalibur64_tests.cpp

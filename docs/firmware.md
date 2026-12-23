@@ -1337,11 +1337,17 @@ file can also be chosen by hand for any id.
 | `lviv.rom2` | PK-01 Lviv BASIC: Production, second version | optional | no | `PK-01 Lviv BASIC: Production, second version`, 16384, `b225f3542b029d767b7db9dce562e8a3f77f92a2`, ideal |
 | `lviv.prototype` | PK-01 Lviv BASIC: Prototype | optional | no | `PK-01 Lviv BASIC: Prototype`, 16384, `c7dc2bdb02400e6b5cdcc50040eb06f506a7ed84`, ideal |
 
-## Samsung SPC-1000 (`spc1000`)
+## Samsung SPC-1000 and SPC-1500 (`spc1000`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
 |---|---|---|---|---|
 | `spc1000.rom` | SPC-1000 ROM | **required** | no | `SPC-1000 ROM (monitor and HuBASIC 1.0)`, 32768, `8eb32e147c17a6d0f947b8bb3c6844750a7b64a8`, ideal |
+| `spc1500-ipl.rom` | SPC-1500 IPL ROM | optional | no | `SPC-1500 IPL ROM`, 32768, `01e4cbe8baad72effbbe01addd477c5b0ec85c16`, ideal |
+| `spc1500-basic.rom` | SPC-1500 BASIC ROM | optional | no | `SPC-1500 BASIC ROM`, 32768, `fb874ea7d20078726682f2d0e03ea0d1f8bdbb07`, ideal |
+| `ss150fnt.bin` | SPC-1500 characters | optional | no | `SPC-1500 characters`, 8192, `2a93582fcccf9e40b99ae238ce585d189afe9a5a`, ideal |
+| `ss151fnt.bin` | SPC-1500 Korean first letters | optional | no | `SPC-1500 Korean first letters`, 8192, `2adf7816206dc74b9f0d32cb3b56cbab31fa6044`, ideal |
+| `ss152fnt.bin` | SPC-1500 Korean vowels | optional | no | `SPC-1500 Korean vowels`, 8192, `c9a02756107083bf602ae7c90cfe29b8b964e0df`, ideal |
+| `ss153fnt.bin` | SPC-1500 Korean last letters | optional | no | `SPC-1500 Korean last letters`, 8192, `34bfacc855c3846744cd586c150c72e5cbe948b0`, ideal |
 
 ## Excalibur 64 (`excalibur64`)
 

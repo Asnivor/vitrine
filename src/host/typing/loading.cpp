@@ -373,6 +373,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "mc1000" && tape) {
     return mc1000_tape(data);
   }
+  if (core == "spc1000" && model == "spc-1500" && (tape || one_of(ext, "tap cas spc"))) {
+    return "~500R~150RUN\"\"\n{Play}"; // R: BASIC, in the menu it starts with
+  }
   if (core == "excalibur64" && tape) { // past the questions for a disk and the memory's size
     return "~150\n~60\n~30CLOAD\n{Play}{Tape}RUN\n";
   }

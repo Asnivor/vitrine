@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-// The Samsung SPC-1000 of 1982, Samsung's first computer: a Z80 at 4 MHz with Hudson's HuBASIC in ROM, 64K of RAM, an
-// MC6847 with 6K of its own, an AY-3-8910 and a cassette recorder in the case.
+// The Samsung SPC-1000 of 1982 (spc1500.cpp has the SPC-1500, and the factory here offers both), Samsung's first
+// computer: a Z80 at 4 MHz with Hudson's HuBASIC in ROM, 64K of RAM, an MC6847 with 6K of its own, an AY-3-8910 and a
+// cassette recorder in the case.
 //
 //   &0000  RAM, 64K. Until the first access to port &A000, and after every second one, the CPU reads the 32K of ROM
 //          instead, twice over; it always writes to the RAM.
@@ -25,6 +26,7 @@
 #include "cores/shared/z80_debug.h"
 #include "cores/shared/z80_tape_skip.h"
 #include "cores/spc1000/keyboard.h"
+#include "cores/spc1000/spc1500.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/sound/ay3891x/ay3891x.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
@@ -132,8 +134,7 @@ class Spc1000 final : public MachineBase, private OnScreenKeyboard {
 public:
   explicit Spc1000(const CoreCreateParams& params)
       : MachineBase("Samsung SPC-1000", kClockHz, kFrameTicks), cpu_(Link{this}), screen_(*this),
-        keyboard_(controller_, spc1000::keyboard_rows()),
-        cassette_({"tap", "cas", "spc"}, read_tape, clock_, kClockHz),
+        keyboard_(controller_, spc1000::keyboard_rows()), cassette_({"tap", "cas", "spc"}, read_tape, clock_, kClockHz),
         debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
         bus_([this](std::uint16_t address) { return peek(address); },
              [this](std::uint16_t address, std::uint8_t value) { ram_[address] = value; }) {
@@ -206,8 +207,13 @@ public:
   }
 
   [[nodiscard]] VideoView video() const override {
-    return shows_vdp() ? VideoView{vdp_->pixels(), devices::Tms9918::kVisibleWidth, vdp_->visible_lines(),
-                                   devices::Tms9918::kVisibleWidth, kVdpVirtualWidth, 2 * vdp_->visible_lines(), 1}
+    return shows_vdp() ? VideoView{vdp_->pixels(),
+                                   devices::Tms9918::kVisibleWidth,
+                                   vdp_->visible_lines(),
+                                   devices::Tms9918::kVisibleWidth,
+                                   kVdpVirtualWidth,
+                                   2 * vdp_->visible_lines(),
+                                   1}
                        : screen_.video();
   }
 
@@ -343,8 +349,7 @@ private:
 
   void write_mode(std::uint8_t value) {
     mode_ = value;
-    const unsigned graphics_mode =
-        4u | ((value & kModeGm1) != 0 ? 2u : 0u) | ((value & kModeGm0) != 0 ? 1u : 0u);
+    const unsigned graphics_mode = 4u | ((value & kModeGm1) != 0 ? 2u : 0u) | ((value & kModeGm0) != 0 ? 1u : 0u);
     screen_.set_mode((value & kModeGraphics) != 0, graphics_mode, (value & kModeCss) != 0, clock_);
   }
 
@@ -420,10 +425,9 @@ private:
     if ((attribute & kOwnPattern) != 0 && (attribute & kSemigraphics) == 0) {
       character = video_[kPatterns + (character & 0x7Fu) * kPatternSize + row];
     }
-    return static_cast<std::uint16_t>(character | ((attribute & kInverse) != 0 ? 0x100 : 0) |
-                                      ((attribute & kSemigraphics) != 0 ? 0x200 : 0) |
-                                      ((attribute & kOwnPattern) != 0 ? 0x400 : 0) | 0x800 |
-                                      ((attribute & kCharacterCss) != 0 ? 0x1000 : 0));
+    return static_cast<std::uint16_t>(
+        character | ((attribute & kInverse) != 0 ? 0x100 : 0) | ((attribute & kSemigraphics) != 0 ? 0x200 : 0) |
+        ((attribute & kOwnPattern) != 0 ? 0x400 : 0) | 0x800 | ((attribute & kCharacterCss) != 0 ? 0x1000 : 0));
   }
   void vdg_field_sync(bool level) {
     if (!level) {
@@ -501,7 +505,8 @@ public:
                                 "Samsung SPC-1000",
                                 "Vitrine contributors",
                                 "Samsung's first computer, of Korea: a Z80 with Hudson's HuBASIC, an MC6847 picture, "
-                                "an AY-3-8910 and a cassette recorder in the case.",
+                                "an AY-3-8910 and a cassette recorder in the case; and the SPC-1500, with a picture "
+                                "like Sharp's X1 and Korean characters.",
                                 "Samsung",
                                 1982};
     return kInfo;
@@ -509,7 +514,10 @@ public:
 
   [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
     static constexpr emu::ModelParts kParts[] = {
-        {"", "Zilog Z80A, 4 MHz", "Motorola MC6847 (and a TMS9918 unit)", "AY-3-8910", "64K", "cassette (built in)"},
+        {"spc-1000", "Zilog Z80A, 4 MHz", "Motorola MC6847 (and a TMS9918 unit)", "AY-3-8910", "64K",
+         "cassette (built in)"},
+        {"spc-1500", "Zilog Z80A, 4 MHz", "Hitachi HD6845, 640 x 400, Korean characters", "AY-3-8910",
+         "64K and 58K of video RAM", "cassette (built in)"},
     };
     return kParts;
   }
@@ -517,12 +525,28 @@ public:
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSync = [] {
       SettingsSchema schema;
-      schema.add_enum("model", "Model", "The SPC-1000A and SPC-1100 have the same ROM and run the same programs.",
-                      "spc-1000", {{"spc-1000", "Samsung SPC-1000"}});
-      schema.add_bool("vdp", "VDP unit",
-                      "The expansion with a TMS9918 and a picture of its own, which TwinBee, Zanac and other later "
-                      "games need. The machine works the same with it.",
-                      true);
+      schema.add_enum("model", "Model",
+                      "The SPC-1000A and SPC-1100 have the SPC-1000's ROM and run the same programs. The SPC-1500 is "
+                      "another machine: it doesn't run them.",
+                      "spc-1000", {{"spc-1000", "Samsung SPC-1000"}, {"spc-1500", "Samsung SPC-1500"}});
+      schema
+          .add_bool("vdp", "VDP unit",
+                    "The expansion with a TMS9918 and a picture of its own, which TwinBee, Zanac and other later "
+                    "games need. The machine works the same with it.",
+                    true)
+          .for_models({"spc-1000"});
+      schema
+          .add_enum("language", "Language switch", "BASIC starts with Korean or English characters.", "korean",
+                    {{"korean", "Korean"}, {"english", "English"}})
+          .for_models({"spc-1500"});
+      schema
+          .add_enum("columns", "Columns switch", "How many characters a line has when it starts.", "40",
+                    {{"40", "40"}, {"80", "80"}})
+          .for_models({"spc-1500"});
+      schema
+          .add_enum("lines", "Lines switch", "400 lines need a monitor for them. Games are made for 200.", "200",
+                    {{"200", "200"}, {"400", "400"}})
+          .for_models({"spc-1500"});
       schema.add_bool("accelerate", "Accelerate cassette loading",
                       "The loader's waiting loops are cut short while a tape plays; the memory loaded is identical. "
                       "Off, a tape loads in real time.",
@@ -535,11 +559,12 @@ public:
   const SettingsSchema& settings_schema() const override {
     static const SettingsSchema kSettings = [] {
       SettingsSchema schema;
-      schema.add_enum("monitor", "Picture shown",
-                      "The computer and the VDP unit have a video output each, with a switch between them.", "auto",
-                      {{"auto", "The VDP unit's when it has one"},
-                       {"computer", "The computer's"},
-                       {"vdp", "The VDP unit's"}});
+      schema
+          .add_enum(
+              "monitor", "Picture shown",
+              "The computer and the VDP unit have a video output each, with a switch between them.", "auto",
+              {{"auto", "The VDP unit's when it has one"}, {"computer", "The computer's"}, {"vdp", "The VDP unit's"}})
+          .for_models({"spc-1000"});
       schema.add_int("volume", "Sound volume", "The AY-3-8910.", 75, 0, 100);
       schema.add_int("tape_volume", "Tape output volume", "The signal sent to the cassette recorder.", 0, 0, 100);
       return schema;
@@ -548,16 +573,23 @@ public:
   }
 
   std::span<const FirmwareRequirement> firmware() const override {
-    static const std::vector<FirmwareRequirement> kFirmware = {
-        {kRomId,
-         "SPC-1000 ROM",
-         true,
-         {{"8eb32e147c17a6d0f947b8bb3c6844750a7b64a8", kRomSize, "SPC-1000 ROM (monitor and HuBASIC 1.0)"}}}};
+    static const std::vector<FirmwareRequirement> kFirmware = [] {
+      std::vector<FirmwareRequirement> list = {
+          {kRomId,
+           "SPC-1000 ROM",
+           true,
+           {{"8eb32e147c17a6d0f947b8bb3c6844750a7b64a8", kRomSize, "SPC-1000 ROM (monitor and HuBASIC 1.0)"}}}};
+      const auto spc1500 = spc1000::spc1500_firmware();
+      list.insert(list.end(), spc1500.begin(), spc1500.end());
+      return list;
+    }();
     return kFirmware;
   }
 
   std::map<std::string, std::string> default_bindings() const override {
     auto bindings = MatrixKeyboard::bindings(spc1000::keyboard_rows());
+    bindings.merge(MatrixKeyboard::bindings(spc1000::spc1500_keyboard_rows()));
+    bindings["P1 Fire 2"] = "Pad1 B";
     for (std::size_t contact = 0; contact < kStick.size(); ++contact) {
       bindings[kStick[contact]] = kStickKeys[contact];
     }
@@ -565,6 +597,9 @@ public:
   }
 
   std::unique_ptr<Core> create(const CoreCreateParams& params) const override {
+    if (params.sync_settings.get_string("model") == "spc-1500") {
+      return spc1000::make_spc1500(params);
+    }
     return std::make_unique<Spc1000>(params);
   }
 };
