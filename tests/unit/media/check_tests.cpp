@@ -95,7 +95,7 @@ TEST_CASE("Media check: damage done by hand is found and put right, and no file 
       {"apple2", 17 * 16 * 256 + 0x38 + 30 * 4, {0, 0}}, // track 30 full
       {"prodos", 6 * 512 + 20, {0, 0}},                  // blocks 160 to 175
       {"atari", 359 * 128 + 10 + 60, {0, 0}},            // sectors 480 to 495
-      {"trdos", 8 * 256 + 0xE5, {1, 0}},                 // one sector free
+      {"trdos", 8 * 256 + 0xE5, {0xFF, 0x0F}},                 // more sectors free than there are
   };
   for (const auto& damage : all) {
     INFO(damage.kind << " at " << damage.at);

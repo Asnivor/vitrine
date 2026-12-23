@@ -36,10 +36,15 @@ constexpr int kIdField = 3 + 1 + 4 + 2;      // the syncs, the mark, C H R N and
 constexpr int kCheck = 2;
 
 // Where each ID field on an MFM track starts.
-std::vector<int> id_fields(const devices::MfmTrack& track) {
+struct IdField {
+  int start = 0; // cell
+  std::array<int, 4> chrn{};
+  bool ok = false, used = false; // its check; by a sector with data
+};
+std::vector<IdField> id_fields(const devices::MfmTrack& track) {
   devices::WeakBitRng rng(1);
   devices::MfmTrackReader reader(track, rng);
-  std::vector<int> out;
+  std::vector<IdField> out;
   int at = 0;
   for (int turns = 0; turns < 4096; ++turns) {
     std::uint8_t mark = 0;
@@ -48,14 +53,20 @@ std::vector<int> id_fields(const devices::MfmTrack& track) {
       break;
     }
     start %= std::max(1, track.cell_count());
-    if (std::ranges::find(out, start) != out.end()) {
+    if (std::ranges::find(out, start, &IdField::start) != out.end()) {
       break; // round again
     }
     if (mark == 0xFE) {
-      out.push_back(start);
+      const auto id = reader.read_bytes(at, 4);
+      const auto check = reader.read_bytes(at, 2);
+      IdField field;
+      field.start = start;
+      std::ranges::copy(id, field.chrn.begin());
+      field.ok = (check[0] << 8 | check[1]) == devices::mfm_format::id_field_crc(id[0], id[1], id[2], id[3]);
+      out.push_back(field);
     }
   }
-  std::ranges::sort(out);
+  std::ranges::sort(out, {}, &IdField::start);
   return out;
 }
 
@@ -80,7 +91,7 @@ MapTrack flux_track(const devices::MfmTrack& track) {
   }
   out.encoding = found.empty() ? "" : width == kMfmCells ? "MFM" : "FM";
   out.bytes = cells / width;
-  const auto fields = width == kMfmCells ? id_fields(track) : std::vector<int>{};
+  auto fields = width == kMfmCells ? id_fields(track) : std::vector<IdField>{};
   for (std::size_t i = 0; i < found.size(); ++i) {
     const auto& s = found[i].sector;
     MapSector m;
@@ -100,24 +111,46 @@ MapTrack flux_track(const devices::MfmTrack& track) {
       end = data + (m.bytes + kCheck) * width;
       start = data - 44 * width; // as a standard track has it, unless the ID field itself is found
       int nearest = cells;
-      for (const int f : fields) {
-        if (const int before = ahead(f, data, cells); before < nearest && before < 128 * width) {
+      IdField* own = nullptr;
+      for (auto& f : fields) {
+        if (const int before = ahead(f.start, data, cells); before < nearest && before < 128 * width) {
           nearest = before;
           start = data - before;
+          own = &f;
         }
       }
-    } else if (i < fields.size() && fields.size() == found.size()) {
-      start = fields[i];
-      end = start + kIdField * width;
+      if (own != nullptr) {
+        own->used = true;
+      }
+      for (auto& f : fields) { // a protection can put an ID inside another sector's data
+        f.used |= ahead(data, f.start, cells) < m.bytes * width;
+      }
     }
-    for (const int f : fields) {
-      const int gap = ahead(end, f, cells) / width;
+    for (const auto& f : fields) {
+      const int gap = ahead(end, f.start, cells) / width;
       m.gap = m.gap < 0 ? gap : std::min(m.gap, gap);
     }
     m.start = static_cast<double>(ahead(0, start, cells)) / cells;
     m.length = std::min(1.0, static_cast<double>(end - start) / cells);
     out.sectors.push_back(m);
   }
+  for (const auto& f : fields) { // those that no data follows
+    if (f.used) {
+      continue;
+    }
+    MapSector m;
+    m.track = f.chrn[0];
+    m.head = f.chrn[1];
+    m.number = f.chrn[2];
+    m.size_code = f.chrn[3];
+    m.id_ok = f.ok;
+    m.has_data = false;
+    m.data_ok = true;
+    m.start = static_cast<double>(f.start) / cells;
+    m.length = static_cast<double>(kIdField * width) / cells;
+    out.sectors.push_back(m);
+  }
+  std::ranges::stable_sort(out.sectors, {}, &MapSector::start);
   return out;
 }
 
@@ -198,6 +231,7 @@ DiskMap gcr_map(const devices::GcrDisk& disk, bool recorded, bool two_sides, std
         }
         t.sectors.push_back(s);
       }
+      std::ranges::stable_sort(t.sectors, {}, &MapSector::start); // the reader begins at the first whole sync
       out.cylinders = std::max(out.cylinders, t.cylinder + 1);
       out.tracks.push_back(std::move(t));
     }

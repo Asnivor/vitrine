@@ -118,8 +118,10 @@ TEST_CASE("Folder job: checking says which are damaged and writes nothing", "[me
   put_disk(t.path / "in/b.d64", "c64", "two");
   auto m = vitrine::host::open_image(t.path / "in/b.d64");
   media::ImageEdit edit(m);
-  const std::vector<std::uint8_t> bad = {40, 40}; // the file's first sector is on no track there is
-  edit.write(358 * 256 + 3, bad);
+  const auto start = m.sectors->bytes(358 * 256 + 3, 2); // the file's first track and sector
+  REQUIRE(start[0] < 18);
+  const std::vector<std::uint8_t> bad = {40, 40}; // which goes on to a track that isn't there
+  edit.write(((start[0] - 1u) * 21 + start[1]) * 256, bad);
   vitrine::host::save_new_file(t.path / "in/c.d64", edit.image());
   FolderJob job;
   job.from = t.path / "in";

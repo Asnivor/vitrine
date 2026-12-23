@@ -88,9 +88,11 @@ std::optional<FatShape> fat_shape(std::uint32_t sectors, int bits) {
 
 FatShape fat_shape(std::uint32_t sectors, DiskSystem system) {
   constexpr std::uint32_t kMost16 = 2047 * kSectorsPerMegabyte;
+  constexpr std::uint32_t kUsual12 = 4068 * 8; // up to about 16 MB, as DOS does; larger ones are FAT12 only if asked
   for (const auto& [bits, own] :
        {std::pair{12, DiskSystem::Fat12}, std::pair{16, DiskSystem::Fat16}, std::pair{32, DiskSystem::Fat32}}) {
-    if ((system != DiskSystem::Fat && system != own) || (bits != 32 && sectors > kMost16)) {
+    if ((system != DiskSystem::Fat && system != own) || (bits != 32 && sectors > kMost16) ||
+        (system == DiskSystem::Fat && bits == 12 && sectors > kUsual12)) {
       continue;
     }
     if (const auto s = fat_shape(sectors, bits)) {

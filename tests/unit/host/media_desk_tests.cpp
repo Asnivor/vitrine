@@ -336,7 +336,7 @@ TEST_CASE("Media desk: bytes of a file and of the disk are typed over, applied, 
   t.desk.act("undo");
   CHECK(file()[0] == 'h');
   // the disk: searching finds the same bytes in their sector
-  t.desk.act_all("disk_bytes,find,type:hello,name");
+  t.desk.act_all("disk_bytes,find,type:hello,name,next"); // its name in the folder comes first
   CHECK_FALSE(t.view().bytes.where.empty());
   const auto text = t.view().bytes.where;
   CHECK(text.starts_with("Track 0, side "));

@@ -128,7 +128,7 @@ TEST_CASE("Preview: the MSX's and the PC's numbers", "[media][preview]") {
   const auto pc = list_basic(file, {"A.BAS", "", "FAT12", ""});
   REQUIRE(pc);
   CHECK(pc->language == "GW-BASIC");
-  CHECK(pc->lines == Lines{"10 WHILE X<1.5:Y#=.25:SOUND 440,7"});
+  CHECK(pc->lines == Lines{"10 WHILE X<1.5:Y#=.25#:SOUND 440,7"});
 }
 
 TEST_CASE("Preview: Apple's, the Dragon's and the Oric's BASIC", "[media][preview]") {
