@@ -53,6 +53,12 @@ namespace mfm_format {
                                                                   bool nested = false);
 [[nodiscard]] std::vector<DecodedSector> decode_sectors(const MfmTrack& track, WeakBitRng& rng);
 [[nodiscard]] std::vector<TrackSector> to_track_sectors(const MfmTrack& track, WeakBitRng& rng);
+// An ID field that no data field follows, and how many of the track's sectors with data come before it.
+struct LoneId {
+  DecodedSector sector; // without data
+  std::size_t before = 0;
+};
+[[nodiscard]] std::vector<LoneId> lone_ids(const MfmTrack& track, WeakBitRng& rng);
 [[nodiscard]] std::uint16_t id_field_crc(std::uint8_t c, std::uint8_t h, std::uint8_t r, std::uint8_t n);
 
 } // namespace mfm_format

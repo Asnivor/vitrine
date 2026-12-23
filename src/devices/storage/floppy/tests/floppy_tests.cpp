@@ -506,6 +506,35 @@ TEST_CASE("Disk writers: a DSK and a TRD come back from their flux as written (d
   CHECK(trd_from_flux(flux_from_trd(trd)) == trd);
 }
 
+TEST_CASE("Disk writers: an EDSK keeps the sectors with no data after their ID", "[floppy]") {
+  std::vector<TrackSector> sectors;
+  for (int n = 0; n < 9; ++n) {
+    TrackSector s;
+    s.r = static_cast<std::uint8_t>(n + 1);
+    s.n = 2;
+    s.data = pattern(512, n);
+    s.no_data = n == 0 || n == 4 || n == 5 || n == 8; // the first, two together and the last
+    s.id_crc_error = n == 5;
+    sectors.push_back(std::move(s));
+  }
+  FluxDisk disk;
+  disk.set_track(0, 0, mfm_format::build_standard_track(sectors, 54));
+  disk.declare_geometry(1, 1);
+  const auto edsk = edsk_from_flux(disk);
+  const auto parsed = parse_cpc_dsk(edsk);
+  REQUIRE(parsed.tracks.size() == 1);
+  const auto& read = parsed.tracks[0].sectors;
+  REQUIRE(read.size() == 9);
+  for (std::size_t n = 0; n < 9; ++n) {
+    INFO(n);
+    CHECK(read[n].r == n + 1);
+    CHECK(read[n].no_data == sectors[n].no_data);
+    CHECK(read[n].id_crc_error == sectors[n].id_crc_error);
+    CHECK((read[n].no_data || read[n].data == sectors[n].data));
+  }
+  CHECK(edsk_from_flux(flux_from_cpc_dsk(edsk)) == edsk); // and so again
+}
+
 TEST_CASE("Disk writers: a written disk goes back in its own format, else the machine's", "[floppy]") {
   std::vector<std::uint8_t> trd(80 * 2 * 16 * 256, 0x11);
   trd[8 * 256 + 0xE3] = 0x16;

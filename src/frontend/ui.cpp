@@ -10,6 +10,7 @@
 #include "frontend/window_layout.h"
 #include "host/avdump/ffmpeg_tool.h"
 #include "host/core_settings.h"
+#include "window/ui_fonts.h"
 
 #include <RmlUi/Core.h>
 #include <RmlUi_Platform_SDL.h>
@@ -570,21 +571,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     throw std::runtime_error("could not initialise RmlUi");
   }
 
-  for (const char* face : {"Inter-Regular.ttf", "Inter-Medium.ttf", "Inter-SemiBold.ttf", "Inter-Bold.ttf",
-                           "InterDisplay-Bold.ttf"}) {
-    const auto path = (ui_dir / "fonts" / "inter" / face).string();
-    if (!Rml::LoadFontFace(path, face == std::string("Inter-Regular.ttf"))) {
-      throw std::runtime_error("could not load font " + path);
-    }
-  }
-  // the bezels' lettering (bezel.h): a condensed grotesque for the monitors, a wide one for the TV
-  // and an even-width one for bytes in the media tool
-  for (const char* face : {"anton/Anton-Regular.ttf", "jetbrains-mono/JetBrainsMono-Regular.ttf"}) {
-    const auto path = (ui_dir / "fonts" / face).string();
-    if (!Rml::LoadFontFace(path, false)) {
-      SDL_Log("Vitrine: could not load font %s", path.c_str());
-    }
-  }
+  load_ui_fonts(ui_dir);
 
   int w = 0;
   int h = 0;
@@ -1060,7 +1047,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
   s.cartridge = std::make_unique<CartridgePanel>(s.context, ui_dir, s.callbacks.cartridge);
   s.tape_disk = std::make_unique<TapeDiskTool>(s.context, ui_dir, s.callbacks.tape_disk);
   s.reshoot = std::make_unique<ReshootTool>(s.context, ui_dir, s.callbacks.reshoot);
-  s.media_tool = std::make_unique<MediaTool>(s.context, ui_dir, s.callbacks.media_tool);
+  s.media_tool = std::make_unique<MediaTool>(s.context, ui_dir, *s.callbacks.media_desk, MediaTool::Place::Over);
   s.timeline = std::make_unique<TimelineStrip>(s.context, ui_dir, s.callbacks.timeline);
   s.music = std::make_unique<MusicBrowser>(s.context, ui_dir, s.callbacks.music);
   s.now_playing = std::make_unique<NowPlaying>(s.context, ui_dir, s.callbacks.now_playing);

@@ -54,6 +54,14 @@ add_executable(vitrine_tests
   unit/media/machine_tapes_tests.cpp
   unit/media/tape_convert_tests.cpp
   unit/media/media_tests.cpp
+  unit/media/check_tests.cpp
+  unit/media/edit_steps_tests.cpp
+  unit/media/hard_disk_tests.cpp
+  unit/media/look_tests.cpp
+  unit/media/preview_tests.cpp
+  unit/media/tape_sound_tests.cpp
+  unit/media/transfer_tests.cpp
+  unit/media/tape_edit_tests.cpp
   unit/media/local_media_tests.cpp
   unit/media/small_dos_tests.cpp
   unit/host/timeline_tests.cpp
@@ -66,6 +74,9 @@ add_executable(vitrine_tests
   unit/host/firmware_tests.cpp
   unit/host/image_changes_tests.cpp
   unit/host/input_tests.cpp
+  unit/host/folder_job_tests.cpp
+  unit/host/media_desk_tests.cpp
+  unit/host/program_tests.cpp
   unit/host/media_files_tests.cpp
   unit/host/media_set_tests.cpp
   unit/host/midi_file_tests.cpp

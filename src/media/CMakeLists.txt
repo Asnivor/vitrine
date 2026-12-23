@@ -4,6 +4,10 @@
 # The media library (docs/media-library.md): what an image is, and the files on it. It must never need a core, the host or
 # the frontend, so that a program of its own stays possible.
 add_library(vitrine_media STATIC
+  check/check.cpp
+  check/check.h
+  check/faults.cpp
+  check/faults.h
   contents/archives.cpp
   contents/cartridges.cpp
   contents/contents.cpp
@@ -20,8 +24,37 @@ add_library(vitrine_media STATIC
   convert/tape_convert.cpp
   convert/tape_convert.h
   create/blank.cpp
+  create/hard_disk.cpp
+  create/hard_disk.h
+  edit/carry.cpp
+  edit/carry.h
   edit/edit.cpp
   edit/edit.h
+  edit/tape_edit.cpp
+  edit/tape_edit.h
+  edit/transfer.cpp
+  edit/transfer.h
+  look/byte_search.cpp
+  look/byte_search.h
+  look/compare.cpp
+  look/compare.h
+  look/disk_map.cpp
+  look/disk_map.h
+  medium/recorded.h
+  preview/basic_listing.cpp
+  preview/basic_listing.h
+  preview/basic_words.cpp
+  preview/basic_words.h
+  preview/machine_text.cpp
+  preview/machine_text.h
+  preview/picture.cpp
+  preview/picture.h
+  preview/picture_files.cpp
+  preview/picture_files.h
+  sound/sample.cpp
+  sound/sample.h
+  sound/tape_sound.cpp
+  sound/tape_sound.h
   filesystems/acorn_dfs/acorn_dfs.cpp
   filesystems/adfs/adfs.cpp
   filesystems/amiga_dos/amiga_dos.cpp

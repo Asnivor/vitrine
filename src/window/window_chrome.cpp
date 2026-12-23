@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-#include "frontend/window_chrome.h"
+#include "window/window_chrome.h"
 
 #include <SDL3/SDL.h>
 
