@@ -201,7 +201,7 @@ public:
     auto map = this->map();
     for (const auto& run : *pieces) {
       for (std::size_t sector = run.first; sector < run.first + run.count; ++sector) {
-        if (sector / sectors_ != kDirectoryTrack && sector / sectors_ != kCopyTrack) {
+        if (!in_directory(sector)) {
           set_free(map, sector, true);
         }
       }
@@ -232,6 +232,11 @@ private:
 
   [[nodiscard]] std::size_t place(std::size_t entry) const {
     return directory_ + (2 + entry / kEntriesPerSector) * kSector + entry % kEntriesPerSector * kEntrySize;
+  }
+  // Whether a sector is the directory's or its copy's: one side's worth, so half of a track of two sides.
+  [[nodiscard]] bool in_directory(std::size_t sector) const {
+    const auto track = sector / sectors_;
+    return (track == kDirectoryTrack || track == kCopyTrack) && sector % sectors_ < kSideSectors;
   }
   // The directory's end. A file with only its end bit set (Disk Doctor has one, to hide it) isn't: what it holds is
   // still taken.
