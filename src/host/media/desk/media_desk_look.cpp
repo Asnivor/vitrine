@@ -452,7 +452,8 @@ void MediaDesk::show_closer(View& v) {
   const auto* f = h != nullptr ? h->open->medium().format() : nullptr;
   v.can_map = f != nullptr && f->kind == media::Kind::Disk && h->open->medium().data != nullptr;
   v.can_compare = split_ && panes_[0].id >= 0 && panes_[1].id >= 0;
-  if ((v.page == Page::Map || v.page == Page::Bytes || (v.page == Page::Report && checked_)) && (h == nullptr || h->open != closer_)) {
+  if ((v.page == Page::Map || v.page == Page::Bytes || (v.page == Page::Report && checked_)) &&
+      (h == nullptr || h->open != closer_)) {
     v.page = Page::Files; // what it was of is closed, or another is shown
   }
   if (v.page == Page::Map && map_) {

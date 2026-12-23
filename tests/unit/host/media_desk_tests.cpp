@@ -488,7 +488,7 @@ TEST_CASE("Media desk: a disk is checked, and a repaired copy saved and opened",
   CHECK_FALSE(t.view().report.can_repair);
   t.desk.act("files");
   t.desk.open({folder.path / "b.d64"});
-  CHECK(t.desk.key("F8"));
+  CHECK(t.desk.key("F6"));
   REQUIRE(t.view().report.can_repair);
   CHECK(t.view().report.lines.size() > 1);
   t.save_to = folder.path / "report.txt";

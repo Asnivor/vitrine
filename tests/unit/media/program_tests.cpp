@@ -109,6 +109,9 @@ TEST_CASE("Media: the small machines' programs show where they go", "[media][pro
     const auto m = open(image, "game.ql", "super80ql");
     CHECK(fact(m, "name") == "GAME");
     CHECK(part(m, "memory-0000.bin") == Bytes(0x20, 3));
+    image[8] = 0x03; // no name of a program's: another machine's file
+    const auto other = media::open_medium(image, "game.bkp");
+    CHECK((other.matches.empty() || other.matches.front().certainty < media::Certainty::Contents));
   }
   SECTION("Atom") {
     add(image, "GAME");

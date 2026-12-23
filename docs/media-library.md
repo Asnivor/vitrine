@@ -29,7 +29,12 @@ vitrine-cli media find <image> <text or bytes>
 vitrine-cli media view <image> <file> [way] [--to <new file>]   # as a listing, text, a picture or a sound
 vitrine-cli media sound <tape> [n] [--to <new .wav>]        # what the pulses say, of the tape or of block n
 vitrine-cli media compare <image> <image> [path [path]]     # exit 1 if they aren't the same
-vitrine-cli media create [<kind> <new file>] [--label NAME] [--size MB]
+vitrine-cli media create [<kind> <new file>] [--label NAME] [--size MB] [--partition MB|rest[:NAME[:SYSTEM]]]...
+vitrine-cli media format <image> --part N [--label NAME] [--to <new file>]
+vitrine-cli media check <image or folder>                   # exit 1 if something is wrong
+vitrine-cli media repair <image> <new image>                # a copy, with what can be put right put right
+vitrine-cli media extract <folder> <new folder>             # every image in it; Report.txt says how each went
+vitrine-cli media convert <folder> <new folder> --format F [--allow-loss]
 ```
 
 - A zip is looked into, and its surest image used. If none of its files is known by more than its name, or it is a WHDLoad
@@ -74,12 +79,17 @@ vitrine-cli media create [<kind> <new file>] [--label NAME] [--size MB]
   the image changes on Save. **Find** (Ctrl+F) takes text or bytes, `A9 00 ?? 8D`; **In every file** lists each place.
 - **View** (Return, or a double click): the picked file as what it is, see "Files as what they are" below. Page Up and
   Page Down go through the files, Tab through the ways to see one; **Save it** writes a PNG, text or a WAV.
+- **Check** (F6): what is wrong with how the files are kept, and what a repair would do about it. **Save a repaired copy**
+  makes a new image and opens it; the one checked stays as it is.
+- **Whole folder**: takes the files out of every image in a folder, checks them all, or converts them, with a report.
+- **Format**: a hard disk's partition with nothing on it. It can be undone until it is saved.
 - **Sound** (F8): a tape's wave, a recording's own or what the image stands for, or the picked block's. Under it is what the
   pulses say, block by block. The wheel or Up and Down go closer; Play (Space) plays the picked part, or from the line on.
   A block whose check is wrong is red, and **Put checks right** mends that in the list of blocks.
 - **Compare** (F9), side by side: the two disks, with every file that differs, or the file picked on each. A file that differs
   opens to where.
-- **New blank**: every kind `create` has.
+- **New blank**: every kind `create` has. A hard disk's size is picked, and a PC's and an Amiga's are divided as the field
+  says: `100 200:GAMES rest`.
 
 | Key | |
 |---|---|
@@ -92,6 +102,8 @@ vitrine-cli media create [<kind> <new file>] [--label NAME] [--size MB]
 | Enter, Backspace | into a folder, out of it |
 | F5, F2, F7, Insert, Delete | copy to the other side, rename, new folder, add files, delete |
 | Alt+Up, Alt+Down | move a tape's blocks |
+| Return, F3, F4, F8 | view a file, its bytes, the disk's tracks, a tape's sound |
+| Ctrl+F, F6, F9 | find, check, compare |
 
 For screenshots, `vitrine --media-tool <image> [--media-tool-do "row:3,convert,format:1"]` opens it with an image and clicks
 through it (`--media-tool` can be given several times): `tab:N`, `close_tab:N`, `split`, `volume:N`, `row:N`, `row_add:N`,
@@ -99,7 +111,8 @@ through it (`--media-tool` can be given several times): `tab:N`, `close_tab:N`, 
 itself), `undo`, `redo`, `files`, `convert`, `format:N`, `create`, `blank:N`, `folder`, `rename`, `type:TEXT`, `name`,
 `delete`, `answer:N`, `key:NAME`; for the closer look `map`, `map_track:N`, `map_sector:N`, `map_bytes`, `bytes`, `find`,
 `goto`, `type_bytes`, `apply`, `next`, `find_all`, `compare`, `compare_line:N`, `wave`, `wave_part:N`, `wave_in`, `play`, `show`, `way:N`,
-`next_file`. `row@1:2` means the second side.
+`next_file`; for the larger jobs `check`, `save_repaired`, `whole_folder`, `folder_work:N`, `folder_loss`, `choose_folder`,
+`blank_size:N`, `parts:TEXT`, `format_volume`, `pause`. `row@1:2` means the second side.
 
 ## Changing an image
 
@@ -145,6 +158,44 @@ same whichever way it is made.
   Commodore's and an Atari's screen codes and a ZX81's characters. `"48 65"` in quotes is text.
 - **Changing bytes**: a disk's go into its sectors; a file's are written as the file again, with its type and date. Only
   images whose files can be changed take either. The disks that can only be read are shown all the same.
+
+## Checking and repairing
+
+`media/check` reads every file and follows every list, chain and map, then says what is wrong and what a repair would do.
+Each filing system that can be written has its own check (`FilingSystem::check`), and so have ADFS disks; of the others the files
+are only read, and the report says that.
+
+- **What is looked for**: lists and chains that loop, leave the disk or have a wrong sum; blocks of two files; blocks in use
+  that belong to none; a map of free blocks that doesn't agree with the files; counts, names and sizes that can't be.
+- **Trifles** are told apart from faults, since many disks left their maker with them: blocks in use that no file has, for
+  one. A repair frees those, and says that a game may keep something there.
+- **A repair is made on a copy.** The files that had nothing wrong must be the same in it byte for byte, also after it is
+  read back, or it isn't given. Of two files on the same block one is moved to blocks of its own.
+- **What it can't do**: bring back what was written over; repair an image whose files can't be changed (recordings, images
+  over 64 MB), or a disk so damaged that its filing system isn't recognised. An ADFS disk of the new map (E, F) and an Amiga
+  disk with a directory cache are looked at but not repaired.
+
+## Whole folders
+
+`host/media/folder_job` goes through a folder and those within it. The results are laid out in the same way, and `Report.txt`
+beside them says how each image went: done, partly (something damaged or lost), passed over, or failed. Nothing is written
+over: what is there already is passed over, so a job that was stopped can go on. A format that can't hold all of an image leaves
+it out unless losses are allowed.
+
+## Hard disks
+
+`media/create/hard_disk` divides and formats them. Only what isn't empty is written, so a disk of many gigabytes is made at once and
+takes little room where this computer's disk can leave gaps.
+
+| Kind | Partitions | Filing systems | Size |
+|---|---|---|---|
+| `pc-hard-disk` | 1 to 4, all primary; the first is started from | FAT12, FAT16 or FAT32, by size or as asked | 5 MB to 128 GB |
+| `amiga-hard-disk` | 1 to 10, DH0 on; DH0 is started from | the fast filing system, or `ofs` | 5 MB to 4 GB |
+| `st-hard-disk` | as many as fit, up to 256 MB each | FAT16, as TOS has it | 5 MB to 1 GB |
+| `prodos-hard-disk` | one volume | ProDOS | 1 to 32 MB |
+
+They have no system on them: a PC's needs `SYS`, an Amiga's its Workbench. `media format` empties one partition of an image of up
+to 64 MB. None has been tried in its machine yet; they were checked by reading them back.
 
 ## How it works
 
@@ -300,7 +351,8 @@ hard disks may be HDI, NHD, SLH, THD or Virtual98's HDD.
 crashed it. 15,905 were known: 8,652 for certain, 1,405 likely, the others possible or by their name only. Of the 6,403 it didn't know, 52 have a type
 that their machine takes, 23 of them BASIC listings on a CPC; the rest are the other parts of games and archives. 13,435 had contents to take out and gave 104,552 files; with 253 of them something was missing
 or damaged. A few were taken for something they are not, as *certain*: some of the TRS-80's loose files for MZF, CMD or Colour Genie tapes, the EXL 100's `.bkp`
-for a Super-80 program, a TVC file for a DMK disk.
+for a Super-80 program, a TVC file for a DMK disk. The tests for those are stricter since, and 150 real DMK disks and 477 of 500 real CMD
+programs still pass them.
 
 Before that, by kind:
 
@@ -353,7 +405,7 @@ lost) or a cue sheet with one BIN beside it that holds every track. The subcode 
 
 ## Not yet
 
-- *Possible* says too little for a loose TRS-80 program (CMD): it is given to many files that are none. The wrong *certain* ones above need stricter tests too.
+- *Possible* says too little for a loose TRS-80 program (CMD): it is given to many files that are none.
 - Filing systems: SFS (Amiga), HFS Plus, and the rest of the plan's list.
 - Sound recordings of other machines' tapes, and the files on an EXL 100's tape.
 - The files on the disks above whose sectors alone are shown: VZ DOS, the Colour Genie's, the Hector's, the Adam's EOS and others.
@@ -362,7 +414,7 @@ lost) or a cue sheet with one BIN beside it that holds every track. The subcode 
 - An ADF that boots its own way has no filing system, so it stays *likely*.
 - Changing the disks not marked *yes* above, links, files with two forks, and images over 64 MB.
 - Writing CHD files, and converting hard disks of more than 2 GB.
-- Partitioned and formatted hard disks: `create` makes an empty one, for the machine's own tools.
+- Partitions made on, or taken off, a hard disk that is there already; formatting one larger than 64 MB.
 
 ## Files as what they are
 

@@ -1391,7 +1391,7 @@ bool MediaDesk::key(std::string_view name) {
                                                        {"Insert", "add"},
                                                        {"F3", "bytes"},
                                                        {"F4", "map"},
-                                                       {"F8", "check"},
+                                                       {"F6", "check"},
                                                        {"F9", "compare"},
                                                        {"Ctrl+F", "find"},
                                                        {"Alt+Up", "earlier"},

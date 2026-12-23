@@ -22,5 +22,8 @@ Working notes for backlog item 49, on branch `cl/mediatool`. Removed when it is 
    `media sound`. Tests: `tape_sound_tests`, and the desk's.
 5. **Previews**: written; not yet built. `media/preview/*`, `media/sound/sample.*`, `host/media/desk/file_view.*`,
    `media_desk_show.cpp`, `media view`. Tests: `preview_tests`.
-6. Checking and repair.
-7. Bigger jobs.
+6. **Checking and repair**: written; not yet built. `media/check/*`, `FilingSystem::check`, `cli/media_job_command.*`,
+   `media_desk_jobs.cpp` (pages Report and Folder). Tests: `check_tests`, and the desk's.
+7. **Bigger jobs**: written; not yet built. `host/media/folder_job.*`, `host/media/sparse_file.*`,
+   `media/create/hard_disk.*`, `ImageEdit::format_volume`. Tests: `hard_disk_tests`, `folder_job_tests`.
+   Also stricter *certain* tests in the registry (DMK, CMD, MZF, Colour Genie, Super-80).
