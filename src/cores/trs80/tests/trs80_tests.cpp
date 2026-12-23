@@ -18,6 +18,7 @@
 #include <initializer_list>
 #include <iterator>
 #include <fstream>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -459,9 +460,11 @@ TEST_CASE("TRS-80: a /CMD put into a running machine starts at its first instruc
     INFO(frames);
     CHECK(domain(*t, "System Bus")->peek(0x9000) == 0x55);
 
-    // a state loaded where the program was never put in carries on; the program is not loaded over it
+    // a state loaded where the program isn't the slot's current one carries on; the program is not loaded over it
     const auto running = t->save_state();
     auto u = boot("LevelII", {{"expansion_interface", "true"}, {"disk_drives", "None"}});
+    u->insert_media(1, program, "TEST.CMD");
+    u->core().service<emu::MediaBay>()->select(1, std::nullopt);
     u->load_state(running);
     CHECK(u->save_state() == running);
   }
