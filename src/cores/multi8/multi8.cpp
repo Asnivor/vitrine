@@ -598,10 +598,13 @@ public:
     static const std::vector<FirmwareRequirement> kFirmware = {
         {kBasicRom, "MULTI 8 BASIC", true, {{"0f5a565ecfbf79237badbf9011dcb374abe74a57", kRomSize, "M-BASIC 80 1.0"}}},
         {kFontRom,
-         "MULTI 8 characters",
+         "MULTI 8 characters (MAME marks it a bad dump)",
          true,
-         {{"57480510fb30af1372df5a44b23066ca61c6f0d9", Video::kFontSize, "MULTI 8"}}},
-        {kKanjiRom, "MULTI 8 kanji ROM", false, {{"7173cc5053a281d73cfecfacd31442e21ee7474a", kKanjiSize, "MULTI 8"}}}};
+         {{"57480510fb30af1372df5a44b23066ca61c6f0d9", Video::kFontSize, "font.rom", KnownDump::Status::Bad}}},
+        {kKanjiRom,
+         "MULTI 8 kanji ROM (MAME marks it a bad dump)",
+         false,
+         {{"7173cc5053a281d73cfecfacd31442e21ee7474a", kKanjiSize, "kanji.rom", KnownDump::Status::Bad}}}};
     return kFirmware;
   }
 

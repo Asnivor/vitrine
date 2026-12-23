@@ -115,6 +115,11 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | Specialist | [specialist.md](specialist.md) §9 | A ROM disk (no dump), the MX's later controllers, the Lik's own keyboard rows, Pango on the Lik |
 | PK-01 Lviv | [lviv.md](lviv.md) §9 | Snapshots (none here), the printer, five programs that stop with a BASIC error, seven whose second part doesn't end |
 | Orion-128 | [orion128.md](orion128.md) §9 | The IDE monitors and clock, Orion-Pro software, CP/M disks that DOS¤ doesn't start |
+| Sanyo PHC-25 | [phc25.md](phc25.md) §9 | The Japanese model has not run (its character ROM is missing), the field rates are a conclusion |
+| Bandai RX-78 | [rx78.md](rx78.md) §9 | The second cartridge slot, the line's and field's measured lengths |
+| Sony SMC-777 | [smc777.md](smc777.md) §9 | Loading from tape by its own command, the kanji ROM, Cross Chase; the SMC-70 has no ROM dumps here |
+| Casio FP-1100 | [fp1100.md](fp1100.md) §9 | The FP-1000 (no main ROM), RAM, ROM and RS-232C packs |
+| Mitsubishi MULTI 8 | [multi8.md](multi8.md) §9 | Software of its own time (none found), disks (no ROM), the keyboard's program (not dumped) |
 | Primo | [primo.md](primo.md) §9 | The A series' add-on disk interface and the port &FD memory (no description), the printer, Hammm's joystick |
 | Sinclair QL | [ql.md](ql.md) §7 | The Gold Card, the Danish, French and Swedish ROMs (undumped) |
 | Radio-86RK / Mikrosha / Apogey | [radio86rk.md](radio86rk.md) §10 | Partner-01.01, the 8276's differences, the Mikrosha's ROM-disk port as a media slot, the CPU's DMA freeze granularity, the 8275 interrupt not wired |

@@ -1,8 +1,8 @@
 # Parts shared by the cores
 
 Building blocks a core puts together, so that a new machine is mostly its own hardware. They hold no machine
-knowledge. The Robotron Z 1013, Specialist, PK-01 Lviv, Primo and Orion-128 cores are made with them; older cores have
-their own copies of the same code.
+knowledge. The Robotron Z 1013, Specialist, PK-01 Lviv, Primo, Orion-128, Sanyo PHC-25, Bandai RX-78, Sony SMC-777,
+Casio FP-1100 and Mitsubishi MULTI 8 cores are made with them; older cores have their own copies of the same code.
 
 | File | What it is |
 |---|---|
