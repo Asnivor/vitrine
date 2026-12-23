@@ -209,7 +209,7 @@ TEST_CASE("Amiga 3000 and 4000: Kickstart leaves the battery-backed clock as it 
     INFO(model);
     auto session = boot({{"model", model}, {"rtc_start", "1994-06-15 15:30:00"}});
     run(*session, 600);
-    // the RP5C01's year, units and tens, as Kickstart last read them (1978 if it reset the clock)
+    // the RP5C01's year, units and tens, in the time bank (1978 if Kickstart reset the clock)
     auto* domains = session->core().service<emu::MemoryDomains>();
     REQUIRE(domains != nullptr);
     emu::MemoryDomain* bus = nullptr;
@@ -219,6 +219,7 @@ TEST_CASE("Amiga 3000 and 4000: Kickstart leaves the battery-backed clock as it 
       }
     }
     REQUIRE(bus != nullptr);
+    bus->poke(0xDC0000 + 0xD * 4 + 3, 8); // (Kickstart leaves the alarm bank selected)
     CHECK((bus->peek(0xDC0000 + 0xB * 4 + 3) & 15) == 4);
     CHECK((bus->peek(0xDC0000 + 0xC * 4 + 3) & 15) == 9);
   }
