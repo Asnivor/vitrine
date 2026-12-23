@@ -1343,6 +1343,13 @@ file can also be chosen by hand for any id.
 |---|---|---|---|---|
 | `spc1000.rom` | SPC-1000 ROM | **required** | no | `SPC-1000 ROM (monitor and HuBASIC 1.0)`, 32768, `8eb32e147c17a6d0f947b8bb3c6844750a7b64a8`, ideal |
 
+## CCE MC-1000 (`mc1000`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `mc1000.ic17` | MC-1000 ROM, &C000 | **required** | no | `MC-1000 ROM, &C000`, 8192, `9480270e67a5db2e7de8bc5c8b9e0bb210d4142b`, ideal |
+| `mc1000.ic12` | MC-1000 ROM, &E000 | **required** | no | `MC-1000 ROM, &E000`, 8192, `fd766f5ea4481ef7fd4df92cf7d8397cc2b5a6c4`, ideal |
+
 ## Microkey Primo (`primo`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

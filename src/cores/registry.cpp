@@ -38,6 +38,7 @@
 #include "cores/m5/m5.h"
 #include "cores/mac/mac.h"
 #include "cores/mc10/mc10.h"
+#include "cores/mc1000/mc1000.h"
 #include "cores/microbee/microbee.h"
 #include "cores/microtan/microtan.h"
 #include "cores/msx/msx.h"
@@ -105,7 +106,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &archimedes_factory(), &atarist_factory(),    &x68000_factory(),     &ql_factory(),       &mac_factory(),
       &apple2gs_factory(),   &z1013_factory(),      &specialist_factory(), &lviv_factory(),     &primo_factory(),
       &orion128_factory(),   &pc98_factory(),       &fmtowns_factory(),    &ibmpc_factory(),    &spc1000_factory(),
-      &jukebox_factory(),    &testcore_factory(),
+      &mc1000_factory(),     &jukebox_factory(),    &testcore_factory(),
   });
   return kCores;
 }

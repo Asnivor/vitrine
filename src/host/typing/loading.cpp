@@ -3,6 +3,8 @@
 
 #include "host/typing/loading.h"
 
+#include "devices/storage/tape/formats/mc1000_tape/mc1000_tape.h"
+#include "devices/storage/tape/formats/tape_formats.h"
 #include "emu/core.h"
 #include "host/core_settings.h"
 #include "media/medium/medium.h"
@@ -277,6 +279,21 @@ std::string pet_disk(Bytes data, std::string_view name) {
   return "~200LOAD\"*\",8\n~300RUN\n";
 }
 
+// The MC-1000 has a command for BASIC and one for the games, which start themselves.
+std::string mc1000_tape(Bytes d) {
+  std::optional<devices::Mc1000TapeFile> file;
+  try {
+    if (devices::is_wav(d)) {
+      file = devices::decode_mc1000_tape(devices::read_wav(d));
+    } else if (devices::is_mc1000_cas(d)) {
+      file = devices::read_mc1000_cas(d);
+    }
+  } catch (const std::exception&) {
+    file.reset();
+  }
+  return file && !file->is_basic() ? "~150TLOAD\n{Play}" : "~150LOAD\n{Play}{Tape}RUN\n";
+}
+
 // ---- the plain cases ----
 
 struct Loading {
@@ -352,6 +369,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if ((core == "dragon" || core == "mc10") && tape) {
     return coco_program(data) == Program::Code ? "~150CLOADM:EXEC\n{Play}" : "~150CLOAD\n{Play}{Tape}RUN\n";
+  }
+  if (core == "mc1000" && tape) {
+    return mc1000_tape(data);
   }
   if (core == "thomson" && tape) {
     const std::string menu = one_of(model, "TO8 TO8D TO9 TO9+") ? "~300C~150" : model.starts_with("TO7") ? "~200{1}~150" : "~200";

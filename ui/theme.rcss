@@ -2906,6 +2906,25 @@ body .dropdown-sheet {
 
 .osk.spc1000 .osk-key.accent { background-color: #b8402f; border-color: #d3604f; }
 
+/* The CCE MC-1000 (cores/mc1000/keyboard.cpp): small dark keys with white legends, a word of BASIC over the letters. */
+.osk.mc1000 { background-color: #1d1c1bf2; border-color: #8d8a84; }
+.osk.mc1000 .osk-row { height: 48dp; }
+.osk.mc1000 .osk-key {
+  height: 44dp; border-radius: 4dp; color: #f3f1ec;
+  background-color: #3a3937; border: 1dp #4d4c49; border-bottom-color: #232221; border-right-color: #232221;
+}
+.osk.mc1000 .osk-key:hover { background-color: #4d4c49; }
+.osk.mc1000 .osk-key.modifier { background-color: #3a3937; color: #f3f1ec; border-color: #4d4c49; border-bottom-color: #232221; border-right-color: #232221; }
+.osk.mc1000 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.mc1000 .lg-main1 { left: 0; right: 0; bottom: 5dp; font-size: 16dp; font-weight: 700; text-align: center; }
+.osk.mc1000 .lg-main1.word { top: 0; bottom: 0; padding-top: 16dp; font-size: 9dp; }
+.osk.mc1000 .lg-top1 { left: 0; right: 0; top: 4dp; font-size: 12dp; text-align: center; }
+.osk.mc1000 .osk-label { color: #f3f1ec; font-size: 15dp; line-height: 14dp; }
+.osk.mc1000 .osk-key.modifier .osk-label, .osk.mc1000 .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; color: #f3f1ec; }
+.osk.mc1000 .osk-key.down .osk-label { color: #ffffff; }
+.osk.mc1000 .lg-top1 { left: 0; right: 0; top: 3dp; }
+.osk.mc1000 .lg-topright1 { left: 0; right: 0; top: 3dp; font-size: 8dp; text-align: center; color: #d9c9a0; }
+
 /* The Casio PV-2000 (cores/pv2000/keyboard.cpp): a light cream/white case with dark charcoal keys; the modifiers
    (COLOR, FUNC, SHIFT, KANA) in the machine's orange-brown, the shifted symbols small above or beside the main
    legend. */

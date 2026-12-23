@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "devices/storage/tape/formats/mc1000_tape/mc1000_tape.h"
 #include "devices/storage/tape/formats/nascom_cas/nascom_cas.h"
 #include "devices/storage/tape/formats/spc1000_tape/spc1000_tape.h"
 #include "devices/storage/tape/formats/x1_tape/x1_tape.h"
@@ -708,6 +709,21 @@ bool spc1000_tap(View d, TapeFiles& out) { return spc1000(d, devices::Spc1000Tap
 bool spc1000_cas(View d, TapeFiles& out) { return spc1000(d, devices::Spc1000TapeForm::Packed, out); }
 bool spc1000_spc(View d, TapeFiles& out) { return spc1000(d, devices::Spc1000TapeForm::Program, out); }
 
+// CCE MC-1000: one program.
+bool mc1000(View d, TapeFiles& out) {
+  if (!devices::is_mc1000_cas(d)) {
+    return false;
+  }
+  const auto found = devices::read_mc1000_cas(d);
+  File file;
+  const std::string name = found.name();
+  file.name = tape_text(View(reinterpret_cast<const std::uint8_t*>(name.data()), name.size()));
+  file.kind = found.is_basic() ? "BASIC" : "code (TLOAD)";
+  file.append(found.data);
+  add(out, std::move(file));
+  return true;
+}
+
 struct Reader {
   std::string_view format;
   const char* name;
@@ -734,6 +750,7 @@ constexpr auto kReaders = std::to_array<Reader>({
     {"spc1000tap", "SPC-1000 tape", spc1000_tap},
     {"spc1000cas", "SPC-1000 tape", spc1000_cas},
     {"spc", "SPC-1000 program", spc1000_spc},
+    {"mc1000cas", "MC-1000 tape", mc1000},
 });
 
 const Reader* reader_for(std::string_view format) {

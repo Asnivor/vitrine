@@ -597,6 +597,8 @@ const auto kFormats = std::to_array<Format>({
     Format{"spc", "SPC (SPC-1000)", Kind::Tape, "spc", "spc1000", [](Data d, std::uint64_t size) {
              return d.size() == size && devices::spc1000_tape_form(d) == devices::Spc1000TapeForm::Program ? kSize : kNo; },
            "it has the machine's heading and its length"},
+    Format{"mc1000cas", "CAS (MC-1000)", Kind::Tape, "cas", "mc1000", [](Data d, std::uint64_t size) {
+             return d.size() == size && is_small_tape("mc1000cas", d) ? kSize : kNo; }, "its addresses add up to its length"},
     // ---- cartridges
     Format{"crt", "CRT cartridge (Commodore)", Kind::Cartridge, "crt", "c64 c128 vic20 c16", probe<crt>, kHeader},
     Format{"car", "CAR cartridge (Atari 8-bit)", Kind::Cartridge, "car", "atari800", probe<devices::is_car>, kHeader},

@@ -193,6 +193,8 @@ The Pentagon 128 has no picture: Commons has no freely licensed photograph of on
 | `archimedes/aa440.png`, `archimedes/aa4101.png`, `archimedes/aa4201.png`, `archimedes/aa4401.png`, `archimedes/aa540.png` | [AcornArchimedes-Wiki.jpg](https://commons.wikimedia.org/wiki/File:AcornArchimedes-Wiki.jpg). An A440 with its monitor, cut out by GrabCut; the A400/1 series and the A540 have the same case | PaulVernon1974 | [CC0](https://creativecommons.org/publicdomain/zero/1.0) |
 | `archimedes/aa3020.png`, `archimedes/aa3010.png` | [Acorn Archimedes A3020 ( Bletchley Park, translucent ).png](https://commons.wikimedia.org/wiki/File:Acorn_Archimedes_A3020_(_Bletchley_Park,_translucent_).png). The keyboard unit alone, cut out by GrabCut; the A3010 has the same case (with green function keys) | Marcin Wichary | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
 | `ql/ql.png`, `ql/ql_us.png`, `ql/ql_de.png`, `ql/ql_es.png`, `ql/ql_it.png`, `ql/ql_gr.png` | [Sinclair QL Top (cutout).png](https://commons.wikimedia.org/wiki/File:Sinclair_QL_Top_(cutout).png), already cut out. A British QL; the US and national ones have the same case with other legends on some keys, and no free photograph of those was found | Ewx; cut out by its Commons uploader | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+| `mc1000/mc-1000.png`, `mc1000/gem-1000.png` | [CCE MC 1000.jpg](https://commons.wikimedia.org/wiki/File:CCE_MC_1000.jpg). Cut out along its edges; the GEM 1000, whose design it is, has the same case under another badge | Sintegrity | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `laser500/laser-700.png`, `laser500/laser-500.png`, `laser500/laser-350.png` | [VtechLaser700.jpg](https://commons.wikimedia.org/wiki/File:VtechLaser700.jpg). Cut out along its edges; it stands in for the 500 and 350, of which no free photograph was found | Shobushin | Public domain |
 
 Not pictured (2026-12-19), as no usable free photograph was found on Commons: the PC-8001 and PC-8001mkII (the
 PC-8001 file there is credited to another website, so its CC0 claim is doubtful), the PC-8801MH, FA and MA, the
@@ -203,3 +205,5 @@ labels or its remote on top). Also searched without a usable result: the SX-64 (
 cloth that GrabCut can't separate cleanly), the TO9 (Commons' "TO9" is a TO9+), the Ohio Scientific Challenger 1P and
 UK101, the CBM P500 and 700 series, the Philips NMS 8245, the Sony HB-F1XD and HB-F1XV, the X1turbo
 (cut off by the frame), the Hector HRX and MX models, the Interact and Victor, and the Microtan's Micron. The Coleco Adam has one model and starts without the picker.
+Added 2026-12-23: the Samsung SPC-1000 (Commons' only picture looks like a page of a brochure, so its public domain
+claim is doubtful).

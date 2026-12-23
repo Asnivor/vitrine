@@ -527,6 +527,11 @@ target_sources(vitrine_devices PRIVATE
   storage/tape/formats/spc1000_tape/spc1000_tape.cpp
   storage/tape/formats/spc1000_tape/spc1000_tape.h)
 
+# The CCE MC-1000's tapes.
+target_sources(vitrine_devices PRIVATE
+  storage/tape/formats/mc1000_tape/mc1000_tape.cpp
+  storage/tape/formats/mc1000_tape/mc1000_tape.h)
+
 # The Radio-86RK family's RK cassette tape format.
 target_sources(vitrine_devices PRIVATE
   storage/tape/formats/rk_cas/rk_cas_format.cpp)
@@ -755,6 +760,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/io/rp5c15/tests/rp5c15_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/rk_cas/tests/rk_cas_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/spc1000_tape/tests/spc1000_tape_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/mc1000_tape/tests/mc1000_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/kc_cas/tests/kc_cas_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/hector_tape/tests/hector_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/sn76477/tests/sn76477_tests.cpp
