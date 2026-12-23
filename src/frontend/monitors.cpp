@@ -270,7 +270,7 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "newbrain") {
     return find_bezel("bwtv"); // no colour at all: a black-and-white television or a monitor
   }
-  if (core == "rm380z") {
+  if (core == "rm380z" || core == "rm480z") {
     const std::string& monitor = settings.get_string("monitor");
     return find_bezel(monitor == "colour" ? "cub" : "gt65"); // schools had the Cub, and green Sanyo sets before it
   }
