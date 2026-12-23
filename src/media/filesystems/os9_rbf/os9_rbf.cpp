@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "media/check/faults.h"
 #include "media/filesystems/filing_system.h"
 #include "media/volume/edit_source.h"
 
@@ -8,6 +9,7 @@
 #include <array>
 #include <format>
 #include <optional>
+#include <set>
 #include <stdexcept>
 
 // Microware's OS-9 for the 6809 (and NitrOS-9 after it) on the Dragon, the Color Computer and others: its Random Block
@@ -240,8 +242,73 @@ public:
     return wanted;
   }
 
+  // ---- looking it over ----
+
+  [[nodiscard]] bool can_check() const override { return cluster_ == 1; }
+  void check(Faults& faults) const override {
+    BlockUse use(total_, "sector");
+    use.reserve(0, 1 + (map_bytes_ + kSector - 1) / kSector);
+    if (const auto boot = be24(head_, 0x15); boot != 0) { // what the ROM loads; no directory need have it
+      use.reserve(boot, (be16(head_, 0x18) + kSector - 1) / kSector);
+    }
+    std::set<std::uint64_t> seen;
+    check_file(faults, use, seen, top_, {});
+    use.note_shared(faults, true);
+    if (!faults.mended() && use.compare_map(faults, 0, total_, [this, map = map()](std::uint64_t n) {
+          return is_free(map, n);
+        })) {
+      auto map = this->map();
+      for (std::uint64_t n = 0; n < total_; ++n) {
+        set_free(map, n, !use.taken(n));
+      }
+      faults.disk().write(*source_, kSector, map);
+    }
+  }
+
 private:
   using Bytes = std::vector<std::uint8_t>;
+
+  // A file or a directory and what is in it. `seen`: the descriptors met, as two directories may have one file.
+  void check_file(Faults& faults, BlockUse& use, std::set<std::uint64_t>& seen, std::uint64_t where,
+                  const std::string& path) const {
+    if (where == 0 || where >= total_) {
+      faults.add(path, "its description is past the end of the disk");
+      return;
+    }
+    if (!seen.insert(where).second) {
+      return;
+    }
+    const auto descriptor = sector(where);
+    (void)use.claim(where, path);
+    const auto pieces = runs(descriptor);
+    if (!pieces) {
+      faults.add(path, "its list of sectors leads off the disk");
+      return;
+    }
+    std::uint64_t room = 0;
+    for (const auto& run : *pieces) {
+      room += run.count * kSector;
+      for (auto n = run.first; n < run.first + run.count; ++n) {
+        if (!use.is_own(n)) { // the boot file has the sectors that the disk's head names too
+          (void)use.claim(n, path);
+        }
+      }
+    }
+    if (be32(descriptor, 9) > room) {
+      faults.add(path, "the disk has less of it than its length says");
+    }
+    if ((descriptor[0] & kDirectory) == 0) {
+      return;
+    }
+    const auto entries = directory(where);
+    for (std::size_t at = 2 * kEntrySize; at + kEntrySize <= entries.size(); at += kEntrySize) {
+      const auto entry = std::span(entries).subspan(at, kEntrySize);
+      if (entry[0] != 0) {
+        check_file(faults, use, seen, be24(entry, kEntryDescriptor),
+                   (path.empty() ? "" : path + "/") + letters(entry.first(kEntryDescriptor)));
+      }
+    }
+  }
 
   [[nodiscard]] Sector sector(std::uint64_t number) const {
     Sector out{};

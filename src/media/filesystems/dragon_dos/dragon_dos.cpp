@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "media/check/faults.h"
 #include "media/filesystems/filing_system.h"
 #include "media/volume/edit_source.h"
 
@@ -226,6 +227,43 @@ public:
     return file_name(e);
   }
 
+  // ---- looking it over ----
+
+  [[nodiscard]] bool can_check() const override { return true; }
+  void check(Faults& faults) const override {
+    const auto mapped = std::min(total_, 2 * kMapBytes * 8);
+    BlockUse use(total_, "sector");
+    use.reserve(kDirectoryTrack * sectors_, kSideSectors);
+    if (has_copy()) {
+      use.reserve(kCopyTrack * sectors_, kSideSectors);
+    }
+    for (std::size_t i = 0; i < used_entries(); ++i) {
+      if (!is_file(i)) {
+        continue;
+      }
+      const auto path = file_name(entries_[i]);
+      const auto pieces = runs(i);
+      if (!pieces) {
+        faults.add(path, "its list of sectors doesn't end, or leads off the disk");
+        continue;
+      }
+      for (const auto& run : *pieces) {
+        for (std::size_t sector = run.first; sector < run.first + run.count; ++sector) {
+          (void)use.claim(sector, path);
+        }
+      }
+    }
+    use.note_shared(faults, true);
+    if (!faults.mended() &&
+        use.compare_map(faults, 0, mapped, [&](std::uint64_t n) { return is_free(static_cast<std::size_t>(n)); })) {
+      auto map = this->map();
+      for (std::size_t sector = 0; sector < mapped; ++sector) {
+        set_free(map, sector, !use.taken(sector));
+      }
+      save(faults.disk(), entries_, map);
+    }
+  }
+
 private:
   using Entries = std::array<Entry, kEntries>;
   using Name = std::pair<std::string, std::string>;
@@ -238,6 +276,7 @@ private:
     const auto track = sector / sectors_;
     return (track == kDirectoryTrack || track == kCopyTrack) && sector % sectors_ < kSideSectors;
   }
+  [[nodiscard]] bool has_copy() const { return sectors_of_track(*source_, kCopyTrack) == sectors_; }
   // The directory's end. A file with only its end bit set (Disk Doctor has one, to hide it) isn't: what it holds is
   // still taken.
   [[nodiscard]] static bool is_end(const Entry& e) { return (e[0] & (kDeleted | kEnd)) == (kDeleted | kEnd); }
@@ -402,7 +441,7 @@ private:
 
   // The directory back on the disk, and its copy if the disk has one.
   void save(EditSource& disk, const Entries& entries, const std::vector<std::uint8_t>& map) const {
-    const bool copied = sectors_of_track(*source_, kCopyTrack) == sectors_;
+    const bool copied = has_copy();
     for (const std::size_t track : {kDirectoryTrack, kCopyTrack}) {
       if (track == kCopyTrack && !copied) {
         continue;
