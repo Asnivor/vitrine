@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "frontend/app.h"
-#include "frontend/file_dialogs.h"
+#include "window/file_dialogs.h"
 
 #include <SDL3/SDL_main.h>
 
@@ -25,6 +25,9 @@ namespace {
 //   --choose-core <id>   select that machine on the start screen
 //   --find-music <file>  scan a tape, disk or snapshot for its music and show what's found
 //   --panel firmware[:end]  open firmware, optionally at the bottom of both lists (also accepts --search)
+//   --game <file>        start this game on the machine it is for (repeatable: a game's disks)
+//   --media-tool <file>  open the media tool with this image ("": with none; repeatable), and
+//   --media-tool-do "row:3,convert,format:1"  do these there (docs/media-library.md)
 //   --drop <file>        as if the file were dropped onto the window (repeatable)
 //   --click-keys <frame>:<control>|<control>...  from that frame, clicks those on-screen keys (one each 12 frames)
 //                     through the UI's own input (never the system's), as a test of the on-screen keyboard
@@ -43,6 +46,8 @@ vitrine::frontend::App::Options parse_options(int argc, char** argv) {
       options.core = value;
     } else if (arg == "--lua") {
       options.lua_script = vitrine::frontend::path_from_utf8(std::string(value).c_str());
+    } else if (arg == "--game") {
+      options.games.push_back(vitrine::frontend::path_from_utf8(std::string(value).c_str()));
     } else if (arg == "--drop") {
       options.drop.push_back(vitrine::frontend::path_from_utf8(std::string(value).c_str()));
     } else if (arg == "--panel") {
@@ -64,7 +69,10 @@ vitrine::frontend::App::Options parse_options(int argc, char** argv) {
     } else if (arg == "--choose-core") {
       options.choose_core = value;
     } else if (arg == "--media-tool") {
-      options.media_tool = vitrine::frontend::path_from_utf8(std::string(value).c_str());
+      options.media_tool = true; // given several times: several files
+      if (!value.empty()) {
+        options.media_tool_files.push_back(vitrine::frontend::path_from_utf8(std::string(value).c_str()));
+      }
     } else if (arg == "--media-tool-do") {
       options.media_tool_do = value;
     } else if (arg == "--find-music") {

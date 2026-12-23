@@ -5,7 +5,9 @@
 
 #include "media/volume/source.h"
 
+#include <array>
 #include <cstdint>
+#include <map>
 #include <memory>
 #include <span>
 #include <vector>
@@ -25,7 +27,18 @@ public:
   // outside the disk.
   void write(const Source& view, std::uint64_t offset, std::span<const std::uint8_t> bytes);
 
-  [[nodiscard]] std::shared_ptr<EditSource> copy() const;
+  // What some of its units held at one time: how a change is taken back, and made again.
+  struct Unit {
+    std::array<std::uint8_t, kUnit> bytes{};
+    bool changed = false;
+  };
+  using Units = std::map<std::size_t, Unit>;
+  // From now on, every unit is put into `journal` as it is before it is first written to. Null: no longer.
+  // Gives back the journal there was.
+  Units* keep(Units* journal);
+  void restore(const Units& units);
+  [[nodiscard]] Units now(const Units& like) const; // the same units as they are now
+
   [[nodiscard]] const std::vector<std::uint8_t>& data() const { return data_; }
   // By unit: whether anything in it was written to.
   [[nodiscard]] const std::vector<bool>& changed() const { return changed_; }
@@ -33,6 +46,7 @@ public:
 private:
   std::vector<std::uint8_t> data_;
   std::vector<bool> changed_;
+  Units* journal_ = nullptr;
 };
 
 } // namespace vitrine::media

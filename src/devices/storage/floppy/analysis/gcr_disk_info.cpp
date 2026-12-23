@@ -22,17 +22,11 @@ namespace {
 
 constexpr std::uint32_t kMinTrackBits = 1000;
 
-struct Block {
-  int header_track = 0, sector = 0;
-  std::uint8_t id1 = 0, id2 = 0;
-  bool header_ok = true;
-  bool has_data = false;
-  bool data_ok = true;
-};
+} // namespace
 
-// The blocks on a track, in the order they pass the head (each sync seen once, from the track's first bit).
-std::vector<Block> read_blocks(const GcrDisk::Track& track) {
-  std::vector<Block> blocks;
+// Each sync is seen once, from the track's first bit.
+std::vector<GcrBlock> gcr_track_blocks(const GcrDisk::Track& track) {
+  std::vector<GcrBlock> blocks;
   const std::uint32_t n = track.bit_count;
   if (n < kMinTrackBits || track.bits.empty()) {
     return blocks;
@@ -91,12 +85,14 @@ std::vector<Block> read_blocks(const GcrDisk::Track& track) {
       if (k >= n) {
         break;  // round again: every header has been seen
       }
-      Block b;
+      GcrBlock b;
       b.sector = raw[2];
       b.header_track = raw[3];
       b.id2 = raw[4];
       b.id1 = raw[5];
       b.header_ok = raw[1] == (raw[2] ^ raw[3] ^ raw[4] ^ raw[5]);
+      b.start = i;
+      b.end = (i + 80) % n;
       blocks.push_back(b);
       awaiting_data = true;
     } else if (raw[0] == 0x07 && awaiting_data) {
@@ -108,12 +104,15 @@ std::vector<Block> read_blocks(const GcrDisk::Track& track) {
         sum ^= data[q];
       }
       blocks.back().has_data = true;
+      blocks.back().end = (i + 325 * 8) % n;
       blocks.back().data_ok = ok && sum == data[257];
       awaiting_data = false;
     }
   }
   return blocks;
 }
+
+namespace {
 
 // PETSCII as the panel's ASCII: letters and the printable range as they are, shifted letters as capitals.
 std::string petscii(const std::uint8_t* p, int len) {
@@ -157,7 +156,7 @@ emu::DiskInfo::Report gcr_disk_report(const GcrDisk& disk, std::string name) {
     const int t = h / 2 + 1;
     const bool half = (h & 1) != 0;
     const auto& track = disk.tracks[static_cast<std::size_t>(h)];
-    const auto blocks = read_blocks(track);
+    const auto blocks = gcr_track_blocks(track);
     if (half && blocks.empty()) {
       continue;  // an empty half-track is the norm, and isn't listed
     }

@@ -45,7 +45,7 @@ KeyCap sticky(const char* control, const char* label, float width) {
 
 } // namespace
 
-std::vector<emu::KeyboardRow> keyboard_rows(Layout layout) {
+std::vector<emu::KeyboardRow> keyboard_rows(Layout layout, bool pause) {
   const bool jp = layout == Layout::Japanese;
   std::vector<emu::KeyboardRow> rows(6);
   rows[0].keys = {function("Key F1", "F1", "F6"),
@@ -60,6 +60,10 @@ std::vector<emu::KeyboardRow> keyboard_rows(Layout layout) {
                   fkey("Key Home", "HOME", "CLS"),
                   fkey("Key Ins", "INS"),
                   fkey("Key Del", "DEL")};
+  if (pause) {
+    // (in the gap after STOP, where the FS-A1ST has it)
+    rows[0].keys[8] = fkey("Key Pause", "PAUSE", "", 1.25f);
+  }
   rows[1].keys = {fkey("Key Esc", "ESC"),
                   key("Key 1", "1", "!"),
                   key("Key 2", "2", jp ? "\"" : "@"),

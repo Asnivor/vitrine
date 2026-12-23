@@ -3,8 +3,13 @@
 
 #include "media/medium/medium.h"
 
+#include "media/medium/recorded.h"
+
+#include "media/medium/odd_disks.h"
+
 #include "common/compress.h"
 #include "devices/storage/floppy/formats/acorn/archimedes_formats.h"
+#include "devices/storage/floppy/formats/agat/agat_disk.h"
 #include "devices/storage/floppy/formats/apple/apple_disk.h"
 #include "devices/storage/floppy/formats/atari8/disk_image.h"
 #include "devices/storage/floppy/formats/atarist/st.h"
@@ -124,7 +129,7 @@ std::unique_ptr<FilingSystem> filing_system(const std::shared_ptr<const Source>&
   // the surest marks first; DFS has the least of one
   for (const auto open :
        {open_iso9660, open_mac, open_amiga_dos, open_pfs3, open_adfs, open_qdos, open_prodos, open_apple_dos, open_mdos,
-        open_opus_dos, open_lynx_dos, open_sega_dos, open_trdos, +[](std::shared_ptr<const Source> s) { return open_mgt(std::move(s)); },
+        open_opus_dos, open_lynx_dos, open_rt11, open_sega_dos, open_trdos, +[](std::shared_ptr<const Source> s) { return open_mgt(std::move(s)); },
         open_cbm_dos, open_fat, +[](std::shared_ptr<const Source> s) { return open_acorn_dfs(std::move(s)); }}) {
     if (open == static_cast<decltype(open)>(open_trdos)) { // its table is a surer mark than those from here on
       if (auto files = open_disk_basic(source, layout)) {
@@ -296,6 +301,29 @@ void pc_partitions(const std::shared_ptr<const Source>& disk, std::vector<Volume
 constexpr std::string_view kUnread =
     "some of its sectors can't be read (a protected or damaged disk); they are shown as zeros";
 
+// An Agat's 840K disk that isn't its sectors alone: each track's bytes, or a comment round the sectors.
+std::shared_ptr<const Source> agat_sectors(std::span<const std::uint8_t> data, std::string_view format,
+                                           std::string& problem) {
+  using namespace devices::agat_disk;
+  const auto image = Image::load(data, format);
+  std::vector<std::uint8_t> bytes;
+  std::vector<Range> bad;
+  bytes.reserve(kRawSize);
+  for (std::size_t track = 0; track < kTracks; ++track) {
+    for (const auto& sector : image.sectors(track)) {
+      if (!sector || !sector->good) {
+        bad.push_back({bytes.size(), kSectorSize});
+      }
+      const auto contents = sector ? sector->data : decltype(Sector::data){};
+      bytes.insert(bytes.end(), contents.begin(), contents.end());
+    }
+  }
+  if (!bad.empty()) {
+    problem = kUnread;
+  }
+  return std::make_shared<MemorySource>(std::move(bytes), std::move(bad));
+}
+
 // Volumes from a PC-98's partition table, which is the second sector: 32 bytes for each, with its first and last
 // cylinders and its name. The image's header has the shape that turns those into places.
 void pc98_partitions(const std::shared_ptr<const Source>& disk, std::uint64_t sector_bytes,
@@ -319,7 +347,7 @@ void pc98_partitions(const std::shared_ptr<const Source>& disk, std::uint64_t se
     v.size = std::min((last - first + 1) * cylinder_bytes, disk->size() - v.offset);
     for (std::size_t n = 0; n < 16; ++n) {
       const auto c = table[p + 16 + n];
-      v.name += c >= 0x20 && c < 0x7F ? static_cast<char>(c) : '?';
+      v.name += c == 0 ? ' ' : c >= 0x20 && c < 0x7F ? static_cast<char>(c) : '?';
     }
     v.name.erase(v.name.find_last_not_of(' ') + 1);
     if (v.name.empty()) {
@@ -347,12 +375,32 @@ void thomson_sides(const std::shared_ptr<const Source>& disk, std::vector<Volume
   }
 }
 
+} // namespace
+
+devices::GcrDisk recorded_gcr(const Format& f, const std::vector<std::uint8_t>& data) {
+  return f.id == "p64"                       ? devices::load_p64(data)
+         : f.id == "c64nib" || f.id == "nbz" ? devices::load_nib(data)
+                                             : devices::load_gcr_disk(data);
+}
+
+devices::FluxDisk recorded_disk(const Format& f, const std::vector<std::uint8_t>& data) {
+  return f.id == "oric"                           ? devices::load_oric_disk(data)
+         : f.id == "msa"                          ? devices::load_st(data).disk
+         : f.id == "stx"                          ? devices::load_stx(data)
+         : f.id == "vdk"                          ? devices::flux_from_vdk(data)
+         : f.id == "dim"                          ? devices::flux_from_dim(data)
+         : f.id == "apd" || f.id == "jfd"         ? devices::load_archimedes_disc(data)
+         : is_one_of(f.id, {"dmk", "jv3", "jv1"}) ? devices::load_trs80_disk(data, f.id)
+         : is_one_of(f.id, {"sad", "sdf", "sbt"}) ? devices::load_sam_disk(data, "disk." + std::string(f.id))
+                                                  : devices::load_disk_image(data);
+}
+
+namespace {
+
 // The disk's sectors as a plain image, from any format that isn't one already.
 void decode(Medium& m, const Format& f, const std::vector<std::uint8_t>& data) {
   if (is_one_of(f.id, {"g64", "g71", "p64", "c64nib", "nbz"})) {
-    const auto disk = f.id == "p64"                       ? devices::load_p64(data)
-                      : f.id == "c64nib" || f.id == "nbz" ? devices::load_nib(data)
-                                                          : devices::load_gcr_disk(data);
+    const auto disk = recorded_gcr(f, data);
     m.sectors = std::make_shared<MemorySource>(f.id == "g71" ? devices::to_d71(disk) : devices::to_d64(disk));
     if (!devices::sectors_all_read(disk)) {
       m.problem = kUnread;
@@ -369,16 +417,7 @@ void decode(Medium& m, const Format& f, const std::vector<std::uint8_t>& data) {
     }
     return;
   }
-  auto flux =
-      flat_image(f.id == "oric"                           ? devices::load_oric_disk(data)
-                 : f.id == "msa"                          ? devices::load_st(data).disk
-                 : f.id == "stx"                          ? devices::load_stx(data)
-                 : f.id == "vdk"                          ? devices::flux_from_vdk(data)
-                 : f.id == "dim"                          ? devices::flux_from_dim(data)
-                 : f.id == "apd" || f.id == "jfd"         ? devices::load_archimedes_disc(data)
-                 : is_one_of(f.id, {"dmk", "jv3", "jv1"}) ? devices::load_trs80_disk(data, f.id)
-                 : is_one_of(f.id, {"sad", "sdf", "sbt"}) ? devices::load_sam_disk(data, "disk." + std::string(f.id))
-                                                          : devices::load_disk_image(data));
+  auto flux = flat_image(recorded_disk(f, data));
   if (flux.source == nullptr) {
     m.problem = "no sector on it can be read";
     return;
@@ -409,7 +448,7 @@ void settle(Medium& m) {
   }
   const auto files = m.volumes.front().files->name();
   const auto fits = [&](const Format& f) {
-    static constexpr std::array<std::pair<std::string_view, std::string_view>, 15> kUsual = {
+    static constexpr std::array<std::pair<std::string_view, std::string_view>, 17> kUsual = {
         {{"Commodore", "d64 d71 d81 d80 d82"},
          {"AmigaDOS", "adf hdf"},
          {"PFS3", "hdf"},
@@ -424,6 +463,8 @@ void settle(Medium& m) {
          {"ADFS", "adfs hdf"},
          {"Thomson", "fd"},
          {"ISO 9660", "iso"},
+         {"Agat DOS", "agat aim"},
+         {"RT-11", "sectors bkd"},
          {"", "sectors hdf"}}};
     const auto usual = std::ranges::find_if(kUsual, [&](const auto& u) { return files.starts_with(u.first); });
     return usual->second.find(f.id) != std::string_view::npos;
@@ -448,6 +489,28 @@ std::size_t atari_sector_size(std::string_view id, std::span<const std::uint8_t>
 
 // The volumes on the disk's sectors, and the files on each.
 void find_volumes(Medium& m, std::size_t atari);
+
+// A file with no sectors: its parts, and what it says of itself.
+void look_at_contents(Medium& m, const Format& f, const std::shared_ptr<const Source>& whole,
+                      const std::vector<std::uint8_t>* data) {
+  if (data == nullptr) {
+    m.problem = "it is too large to look inside";
+    return;
+  }
+  try {
+    auto contents = open_contents(f, *data, m.name);
+    m.facts = std::move(contents.facts);
+    m.problem = std::move(contents.problem);
+    if (contents.files != nullptr) {
+      auto& v = m.volumes.emplace_back();
+      v.size = whole->size();
+      v.source = whole;
+      v.files = std::move(contents.files);
+    }
+  } catch (const std::exception& e) {
+    m.problem = e.what();
+  }
+}
 
 void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const std::vector<std::uint8_t>* data,
                  const std::filesystem::path& folder = {}) {
@@ -487,12 +550,29 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
       m.problem = e.what();
     }
   }
-  if (f->kind == Kind::Tape || f->kind == Kind::QuickDisk) {
+  if (f->kind == Kind::Tape) {
+    return;
+  }
+  if (f->kind >= Kind::Cartridge) { // neither sectors nor a signal
+    look_at_contents(m, *f, whole, data);
     return;
   }
   std::size_t atari = 0; // an Atari 8-bit's disk: its sectors' size
   try {
-    if (f->id == "chd") {
+    if (is_odd_disk(f->id) && data != nullptr) {
+      auto disk = open_odd_disk(f->id, *data, m.name);
+      m.facts = std::move(disk.facts);
+      m.problem = std::move(disk.problem);
+      if (disk.sectors == nullptr) {
+        auto& v = m.volumes.emplace_back();
+        v.size = whole->size();
+        v.source = whole;
+        v.files = std::move(disk.files);
+        return;
+      }
+      m.sectors = std::move(disk.sectors);
+      m.layout = disk.layout;
+    } else if (f->id == "chd") {
       constexpr std::uint64_t kLargest = 2ull << 30;
       if (data == nullptr && whole->size() > kLargest) {
         throw std::runtime_error("it is too large to look inside");
@@ -567,6 +647,9 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
                     sectors.begin() + static_cast<std::ptrdiff_t>(static_cast<std::size_t>(n - 1) * atari));
       }
       m.sectors = std::make_shared<MemorySource>(std::move(sectors));
+    } else if (is_one_of(f->id, {"agat", "aim"}) && data != nullptr &&
+               data->size() != devices::agat_disk::kRawSize) { // else its sectors as they are
+      m.sectors = agat_sectors(*data, f->id, m.problem);
     } else if (f->id == "xfd" && data != nullptr) {
       atari = atari_sector_size(f->id, *data);
       m.sectors = atari_sectors(*data, atari);
@@ -581,22 +664,33 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
                                                : std::uint64_t{le16(h, 0x11A)} * le16(h, 0x118));
       m.sectors =
           std::make_shared<PartSource>(whole, start, whole->size() - std::min<std::uint64_t>(start, whole->size()));
+    } else if (f->id == "vhd98" || f->id == "slh" || f->id == "thd") { // the PC-98's, with its shape in front
+      const auto h = whole->bytes(0, 512);
+      const bool virtual98 = f->id == "vhd98", slh = f->id == "slh";
+      const std::uint64_t start = virtual98 ? 0xDC : slh ? 512 : 256;
+      m.sector_bytes = virtual98 ? le16(h, 0x8E) : slh ? le32(h, 0x0C) : 256;
+      m.cylinder_bytes = m.sector_bytes * (virtual98 ? std::uint64_t{h[0x90]} * h[0x91]
+                                           : slh     ? std::uint64_t{le32(h, 0x14)} * le32(h, 0x18)
+                                                     : std::uint64_t{8} * 33);
+      m.sectors = std::make_shared<PartSource>(whole, start, whole->size() - std::min(start, whole->size()));
     } else if (f->id == "2mg") {
       const auto h = whole->bytes(0, 64);
       m.sectors = std::make_shared<PartSource>(whole, le32(h, 24), le32(h, 28));
     } else if (f->id == "dms" && data != nullptr) {
       m.sectors = std::make_shared<MemorySource>(unpack_dms(*data, m.problem));
-    } else if (f->id == "adz" && data != nullptr) {
+    } else if (is_one_of(f->id, {"adz", "hdz"}) && data != nullptr) {
       auto disk = gunzip(*data);
       if (!disk) {
-        throw std::runtime_error("this ADZ is damaged");
+        throw std::runtime_error("this file isn't compressed as its name says, or is damaged");
       }
       m.sectors = std::make_shared<MemorySource>(std::move(*disk));
-    } else if (!is_one_of(f->id, {"dms", "adz", "cue"})) {
+    } else if (!is_one_of(f->id, {"dms", "adz", "hdz", "cue"})) {
       m.sectors = whole;
       if (f->id == "ldf") {
         const bool large = whole->size() == 819200;
         m.layout = FluxLayout{large ? 80 : 40, large ? 2 : 1, 10, 512, 1, 0};
+      } else if (f->id == "kdi") {
+        m.layout = FluxLayout{80, 2, 5, 1024, 1, 0};
       }
     }
   } catch (const std::exception& e) {
@@ -628,7 +722,7 @@ void find_volumes(Medium& m, std::size_t atari) {
     atari_partitions(m.sectors, m.volumes);
   } else if (f->id == "mbr") {
     pc_partitions(m.sectors, m.volumes);
-  } else if (is_one_of(f->id, {"hdi", "nhd"})) {
+  } else if (is_one_of(f->id, {"hdi", "nhd", "vhd98", "slh", "thd"})) {
     pc98_partitions(m.sectors, m.sector_bytes, m.cylinder_bytes, m.volumes);
   } else if (f->id == "dsd") {
     for (int side = 0; side < 2; ++side) {
@@ -643,7 +737,7 @@ void find_volumes(Medium& m, std::size_t atari) {
     m.volumes.emplace_back();
     m.volumes.back().size = m.sectors->size();
   }
-  if (m.volumes.empty() && is_one_of(f->id, {"hdi", "nhd"})) { // no partitions: the whole disk
+  if (m.volumes.empty() && is_one_of(f->id, {"hdi", "nhd", "vhd98", "slh", "thd"})) { // no partitions: the whole disk
     m.volumes.emplace_back();
     m.volumes.back().size = m.sectors->size();
   }
@@ -693,6 +787,24 @@ void find_volumes(Medium& m, std::size_t atari) {
 
 namespace {
 
+// What a gzipped file's name was before it: "disk.adz" was disk.adf, and "disk.d64.gz" disk.d64.
+std::string unpacked_name(const std::string& name) {
+  const auto dot = name.rfind('.');
+  if (dot == std::string::npos) {
+    return name;
+  }
+  const auto stem = name.substr(0, dot);
+  const auto extension = upper(std::string_view(name).substr(dot + 1));
+  if (extension == "HDZ") {
+    return stem + ".hdf";
+  }
+  if (extension == "VGZ" || extension == "VGM") {
+    return stem + ".vgm";
+  }
+  const bool whole = extension == "GZ" && stem.find_last_of('.') != std::string::npos && stem.size() - stem.rfind('.') <= 5;
+  return whole || upper(stem).ends_with(".HDF") ? stem : stem + ".adf";
+}
+
 Medium open_held(std::vector<std::uint8_t> data, std::string name, const std::filesystem::path& folder) {
   Medium m;
   m.name = std::move(name);
@@ -700,10 +812,7 @@ Medium open_held(std::vector<std::uint8_t> data, std::string name, const std::fi
   if (is_gzip(data) && !m.name.ends_with(".uef")) { // an ADZ, or any image squeezed the same way
     if (auto plain = gunzip(data)) {
       data = std::move(*plain);
-      if (const auto dot = m.name.rfind('.'); dot != std::string::npos) {
-        m.name.resize(dot);
-        m.name += std::string_view(m.name).ends_with("hdf") ? "" : ".adf";
-      }
+      m.name = unpacked_name(m.name);
     }
   }
   const auto whole = std::make_shared<MemorySource>(std::move(data));

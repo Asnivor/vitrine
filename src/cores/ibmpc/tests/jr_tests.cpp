@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-#include "cores/ibmpc/jr_cartridge.h"
 #include "cores/ibmpc/jr_keyboard_line.h"
 #include "cores/ibmpc/jr_video.h"
 #include "cores/ibmpc/keyboard_layouts.h"
+#include "devices/storage/cartridge/ibm_pcjr/jr_cartridge.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -179,7 +179,7 @@ TEST_CASE("PCjr cartridges go where they say, or where their size does", "[ibmpc
   std::vector<std::uint8_t> game(0x2000, 0x90);
   game[0] = 0x55;
   game[1] = 0xAA;
-  JrCartridge cartridge = load_jr_cartridge(game);
+  devices::JrCartridge cartridge = devices::load_jr_cartridge(game);
   CHECK(cartridge.address == 0xE0000);
   REQUIRE(cartridge.bytes.size() == 0x8000);
   CHECK(cartridge.bytes[0x6001] == 0xAA);
@@ -189,15 +189,15 @@ TEST_CASE("PCjr cartridges go where they say, or where their size does", "[ibmpc
   titled[0x1CE] = 0x00;
   titled[0x1CF] = 0xD0;
   titled.insert(titled.end(), game.begin(), game.end());
-  CHECK(load_jr_cartridge(titled).address == 0xD0000);
+  CHECK(devices::load_jr_cartridge(titled).address == 0xD0000);
 
   // Two ROMs, the first of which is dumped once.
   std::vector<std::uint8_t> two(0xA000, 0x33);
   std::ranges::copy(game, two.begin());
-  cartridge = load_jr_cartridge(two);
+  cartridge = devices::load_jr_cartridge(two);
   CHECK(cartridge.bytes[0x7FFF] == 0x90);
   CHECK(cartridge.bytes[0x8000] == 0x33);
-  CHECK_THROWS_AS(load_jr_cartridge(std::vector<std::uint8_t>(1000)), std::runtime_error);
+  CHECK_THROWS_AS(devices::load_jr_cartridge(std::vector<std::uint8_t>(1000)), std::runtime_error);
 }
 
 TEST_CASE("Each keyboard has its number of keys, a code and a control for each", "[ibmpc]") {

@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "devices/storage/tape/formats/nascom_cas/nascom_cas.h"
 #include "devices/storage/tape/tape_block.h"
 
 #include <cstdint>
@@ -11,25 +12,7 @@
 
 namespace vitrine::cores::nascom {
 
-// One logical block of TOSEC's Nascom .cas image: a 256-byte page (or the last, shorter one) with
-// the monitor tape loader's address, block count, page length and checksums, as seen in the
-// archives' .cas files.
-struct CasBlock {
-  std::uint16_t address = 0;
-  std::uint8_t number = 0;
-  std::uint8_t length_byte = 0;  // 0 means 256 bytes
-  std::uint8_t header_checksum = 0;
-  std::uint8_t data_checksum = 0;
-  std::vector<std::uint8_t> data;
-};
-
-// Reads TOSEC's .cas image: each record has the sync FF FF FF FF, a five-byte header (address low,
-// address high, length where 0 is 256, block number counting down, and the sum of those four
-// bytes), the data and the sum of the data bytes. The file's leading name/comment area and
-// trailing auto-run command are ignored; the records are the tape blocks.
-//
-// Throws devices::TapeFormatError if no valid record is found.
-[[nodiscard]] std::vector<CasBlock> read_cas(std::span<const std::uint8_t> image);
+using CasBlock = devices::NascomCasBlock;
 
 // The blocks as the signal the Nascom's cassette interface makes, in the tape framework's 3.5 MHz
 // T-states: each block a separate TapeBlock. The Nascom 1 writes each byte 8N1 at 244 baud, a one

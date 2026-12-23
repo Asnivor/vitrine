@@ -651,7 +651,7 @@ public:
         {"Key Minus", "-"},
         {"Key Equals", "="},
         {"Key Divide", "/"},
-        {"Key Multiply", "*"},
+        {"Key Multiply", "`, Keypad *"},
         {"Key Colon", ";"},
         {"Key Semicolon", "'"},
         {"Key Comma", ","},

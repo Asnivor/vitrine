@@ -26,3 +26,7 @@ cores' timing was written against; each can turn it on once its tests pass with 
 `set_rates` is for machines that change the chip's clock (1 or 2 MHz) and the data rate for high-density disks, as the FM
 Towns does, and `unreadable` for a disk that was recorded at another density than the machine has set: the drive is ready,
 but no sector is found.
+
+`unread_address_ends` (off by default; the Korvet turns it on) ends a Read Address command with Lost Data within a
+revolution when the host leaves its bytes unread, as the chip does. The Korvet's CP/M tries the densities in turn and
+takes the one at which the command ends.
