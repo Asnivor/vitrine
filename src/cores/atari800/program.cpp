@@ -3,6 +3,8 @@
 
 #include "cores/atari800/program.h"
 
+#include "devices/storage/program/atari_dos/atari_program.h"
+
 #include <stdexcept>
 
 namespace vitrine::cores::atari800 {
@@ -46,7 +48,7 @@ constexpr std::size_t kLengthAt = 0x121;
 }  // namespace
 
 bool is_program(std::span<const std::uint8_t> file) {
-  return file.size() >= 6 && file[0] == 0xFF && file[1] == 0xFF;
+  return devices::is_atari_program(file);
 }
 
 std::vector<std::uint8_t> program_disk(std::span<const std::uint8_t> file, const std::string& name) {

@@ -3,6 +3,8 @@
 
 #include "cores/zxspectrum/hardware/timex_dock.h"
 
+#include "devices/storage/cartridge/timex_dck/dck.h"
+
 #include <algorithm>
 #include <stdexcept>
 #include <string>
@@ -12,29 +14,15 @@ namespace vitrine::cores::zx {
 
 namespace {
 
-constexpr std::size_t kHeaderBytes = 1 + TimexDock::kChunks;
-
-// a chunk's type in a .dck header
-constexpr std::uint8_t kNothing = 0;
-constexpr std::uint8_t kEmptyRam = 1;
-constexpr std::uint8_t kRom = 2;
-constexpr std::uint8_t kRam = 3;
-
 constexpr std::size_t kFirstHomeRamChunk = 2; // &4000
 
 } // namespace
 
 void TimexDock::insert(std::span<const std::uint8_t> dck) {
   std::array<std::unique_ptr<Chunk>, 3 * kChunks> chunks;
-  if (dck.size() < kHeaderBytes) {
-    throw std::runtime_error("this is not a .dck cartridge (too short)");
-  }
-  std::size_t at = 0;
-  while (at + kHeaderBytes <= dck.size()) {
-    const auto header = dck.subspan(at, kHeaderBytes);
-    at += kHeaderBytes;
+  for (const auto& part : devices::read_dck(dck)) {
     Bank bank = Bank::Dock;
-    switch (header[0]) {
+    switch (part.bank) {
     case 0:
       bank = Bank::Dock;
       break;
@@ -47,29 +35,14 @@ void TimexDock::insert(std::span<const std::uint8_t> dck) {
     default:
       throw std::runtime_error("this .dck cartridge has a bank the 2068 can't reach");
     }
-    for (std::size_t i = 0; i < kChunks; ++i) {
-      const std::uint8_t type = header[1 + i];
-      if (type == kNothing) {
-        continue;
-      }
-      if (bank == Bank::Home && type == kEmptyRam && i >= kFirstHomeRamChunk) {
-        continue; // the machine's own RAM, which the display is read from
-      }
-      if (type > kRam) {
-        throw std::runtime_error("this is not a .dck cartridge (an unknown chunk type)");
-      }
-      auto chunk = std::make_unique<Chunk>();
-      chunk->writable = type != kRom;
-      if (type != kEmptyRam) {
-        if (at + kChunkBytes > dck.size()) {
-          throw std::runtime_error("this .dck cartridge is truncated");
-        }
-        std::copy_n(dck.begin() + static_cast<std::ptrdiff_t>(at), kChunkBytes, chunk->initial.begin());
-        at += kChunkBytes;
-      }
-      chunk->data = chunk->initial;
-      chunks[static_cast<std::size_t>(bank) * kChunks + i] = std::move(chunk);
+    if (bank == Bank::Home && part.type == devices::DckChunk::Type::EmptyRam && part.index >= kFirstHomeRamChunk) {
+      continue; // the machine's own RAM, which the display is read from
     }
+    auto chunk = std::make_unique<Chunk>();
+    chunk->writable = part.type != devices::DckChunk::Type::Rom;
+    std::ranges::copy(part.data, chunk->initial.begin());
+    chunk->data = chunk->initial;
+    chunks[static_cast<std::size_t>(bank) * kChunks + part.index] = std::move(chunk);
   }
   chunks_ = std::move(chunks);
 }

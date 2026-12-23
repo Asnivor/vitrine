@@ -16,7 +16,9 @@
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/floppy/controllers/upd765/upd765.h"
 #include "devices/storage/floppy/drives/floppy_drive.h"
+#include "cores/amstradcpc/kc_compact.h"
 #include "cores/amstradcpc/loader_accel.h"
+#include "devices/storage/snapshot/cpc/cpc_snapshot.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/video/crt_monitor/crt_monitor.h"
 #include "devices/video/crtc6845/crtc6845.h"
@@ -34,11 +36,12 @@
 
 namespace vitrine::cores::cpc {
 
-// The models, in CPCHawk's order (its MachineType), which movies and settings use.
-enum class Model : int { Cpc464, Cpc6128, Cpc464Plus, Cpc6128Plus, Gx4000, Cpc664 };
+// The models, in CPCHawk's order (its MachineType), which movies and settings use, then Robotron's clone.
+enum class Model : int { Cpc464, Cpc6128, Cpc464Plus, Cpc6128Plus, Gx4000, Cpc664, KcCompact };
 enum class LightGun : int { None, Trojan, Magnum, WestPhaser, GunStick };
 enum class Speech : int { None, Ssa1, Dktronics };
-enum class GateArrayType : int { Amstrad40007, Amstrad40008, Amstrad40010, Amstrad40489 };
+// The KC compact has no Gate Array: TTL parts, a colour ROM and its CIO do the same work.
+enum class GateArrayType : int { Amstrad40007, Amstrad40008, Amstrad40010, Amstrad40489, KcCompactLogic };
 
 [[nodiscard]] inline bool is_plus(Model m) { return m == Model::Cpc464Plus || m == Model::Cpc6128Plus || m == Model::Gx4000; }
 [[nodiscard]] inline bool has_disk(Model m) { return m == Model::Cpc6128 || m == Model::Cpc6128Plus || m == Model::Cpc664; }
@@ -62,8 +65,15 @@ struct Config {
   bool printer = false;             // a printer on the Centronics port (never busy; its bytes to emu::Printer)
   bool turbo_tape = false;      // CPCHawk's Turbo tape load speed: several machine frames a frame while a tape plays
   int turbo_multiplier = 20;
+  bool kc_disk_unit = false;    // the KC compact's floppy unit: a controller, two drives, 64K more RAM, ROM 7
   // firmware (16K each; empty where the model has none)
   std::vector<std::uint8_t> os_rom, basic_rom, amsdos_rom, m4_rom, sp0256_rom;
+  std::vector<std::uint8_t> colour_rom;  // the KC compact's
+
+  [[nodiscard]] bool kc_compact() const { return model == Model::KcCompact; }
+  [[nodiscard]] bool disk_fitted() const { return has_disk(model) || (kc_compact() && kc_disk_unit); }
+  // eight pages of RAM and the register that arranges them: the 6128's PAL, or the KC compact's floppy unit
+  [[nodiscard]] bool ram_banking() const { return has_pal(model) || (kc_compact() && kc_disk_unit); }
 };
 
 class Machine;
@@ -105,6 +115,8 @@ public:
   void iorqa();
   void refresh_interrupt();
   void set_plus_pen_colour(int entry, std::uint32_t argb);
+  // the KC compact's colour ROM: the hardware colour's byte, as it answers the ink's write
+  void set_colour_rom(std::span<const std::uint8_t> rom);
   [[nodiscard]] std::uint32_t pen_argb(int pen) const { return pen_argb_[static_cast<std::size_t>(pen)]; }
   [[nodiscard]] int screen_mode() const { return screen_mode_; }
 
@@ -112,7 +124,12 @@ public:
   void crtc_hsync_on();
   void crtc_hsync_off();
   void crtc_vsync_on();
-  void crtc_vsync_off() { last_ga_frame_clocks = ga_clock_counter; }
+  void crtc_vsync_off() {
+    last_ga_frame_clocks = ga_clock_counter;
+    if (kc_logic()) {
+      c_vsync_black_ = false;  // the KC compact blanks on the CRTC's own VSYNC
+    }
+  }
   void crtc_hsync_final_character();
   int crtc_split_address(int c4, int c9);
   [[nodiscard]] bool crtc_has_split() const;
@@ -141,6 +158,8 @@ private:
   void raise_r52_request();
   void hsync_off_counting();
   void step_cpu();
+  [[nodiscard]] bool kc_logic() const { return type_ == GateArrayType::KcCompactLogic; }
+  void latch_kc_mode();
   void latch_video_byte(std::uint8_t data) {
     video_data_pntr_ = (video_data_pntr_ + 1) & 0x3F;
     video_data_buffer_[static_cast<std::size_t>(video_data_pntr_)] = data;
@@ -150,7 +169,9 @@ private:
   void refresh_pen_argb();
 
   Machine& m_;
-  [[maybe_unused]] GateArrayType type_;  // (the chip: the CPC's, the Plus's ASIC)
+  GateArrayType type_;
+  std::array<std::uint32_t, 32> palette_{};  // the hardware colours
+  std::uint8_t stopped_shift_ = 0;           // the KC compact's shift register in mode 3, which does not clock it
 
   std::array<int, 17> colour_registers_{};
   std::array<std::uint32_t, 17> pen_argb_{};
@@ -351,7 +372,7 @@ public:
   [[nodiscard]] bool has_drive_b() const { return drive_b_ != nullptr; }
 
   // a CPC .sna, after a reset
-  struct Snapshot;
+  using Snapshot = devices::CpcSnapshot;
   void apply_snapshot(const Snapshot& s);
 
   // ---- the tape ----
@@ -407,6 +428,7 @@ public:
   devices::CrtMonitor monitor;
   devices::StereoSynth synth;
   std::unique_ptr<Asic> asic_;
+  std::unique_ptr<KcCompactInterrupts> kc_;  // the KC compact's CIO and what hangs on it
   bool render = true;
   std::uint8_t last_bus_read = 0;
   // RAM: 64K, then the 6128's second 64K, then a memory expansion's banks (RAM0-RAM7, then 4 pages a bank)
@@ -445,6 +467,7 @@ private:
   void read_writes_the_crtc(std::uint16_t port, std::uint8_t bus);
   void magnum_port_write(std::uint16_t port, std::uint8_t value);
   void printer_write(std::uint8_t value);
+  void kc_cio_write(std::uint16_t port, std::uint8_t value);
   void fdc_catch_up();
   void select_ram_bank();
   void refresh_paged_roms();
@@ -505,28 +528,5 @@ private:
   std::int64_t frame_start_ = 0;
   int last_frame_cycles_ = 79872;
 };
-
-// A CPC .sna snapshot (versions 1-3; v3's MEMn chunks unpacked).
-struct Machine::Snapshot {
-  int version = 0;
-  std::uint8_t a = 0, f = 0, b = 0, c = 0, d = 0, e = 0, h = 0, l = 0, r = 0, i = 0;
-  bool iff1 = false, iff2 = false;
-  std::uint16_t ix = 0, iy = 0, sp = 0, pc = 0;
-  int interrupt_mode = 0;
-  std::uint16_t af2 = 0, bc2 = 0, de2 = 0, hl2 = 0;
-  std::uint8_t selected_pen = 0;
-  std::array<std::uint8_t, 17> inks{};
-  std::uint8_t rmr = 0, ram_config = 0, rom_select = 0;
-  std::uint8_t crtc_selected = 0;
-  std::array<std::uint8_t, 18> crtc_registers{};
-  std::uint8_t ppi_a = 0, ppi_b = 0, ppi_c = 0, ppi_control = 0;
-  std::uint8_t psg_selected = 0;
-  std::array<std::uint8_t, 16> psg_registers{};
-  std::vector<std::vector<std::uint8_t>> pages;  // 64K each
-};
-
-[[nodiscard]] bool is_sna(std::span<const std::uint8_t> data);
-// Throws std::runtime_error on a malformed file.
-[[nodiscard]] Machine::Snapshot read_sna(std::span<const std::uint8_t> data);
 
 } // namespace vitrine::cores::cpc

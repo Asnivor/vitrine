@@ -9,6 +9,8 @@
 
 #include "cores/vic20/cartridge.h"
 
+#include "devices/storage/cartridge/cbm_crt/cbm_crt.h"
+
 #include <algorithm>
 #include <cctype>
 #include <cstring>
@@ -22,15 +24,7 @@ namespace {
 
 constexpr char kCrtMagic[] = "VIC20 CARTRIDGE ";
 
-bool is_crt(std::span<const std::uint8_t> d) { return d.size() >= 0x40 && std::memcmp(d.data(), kCrtMagic, 16) == 0; }
-
-std::uint32_t be32(std::span<const std::uint8_t> d, std::size_t at) {
-  return static_cast<std::uint32_t>(d[at]) << 24 | static_cast<std::uint32_t>(d[at + 1]) << 16 |
-         static_cast<std::uint32_t>(d[at + 2]) << 8 | d[at + 3];
-}
-std::uint16_t be16(std::span<const std::uint8_t> d, std::size_t at) {
-  return static_cast<std::uint16_t>(d[at] << 8 | d[at + 1]);
-}
+bool is_crt(std::span<const std::uint8_t> d) { return devices::is_crt(d, "VIC20"); }
 
 std::string lower(std::string_view s) {
   std::string out(s);
@@ -162,33 +156,23 @@ Cartridge Cartridge::from_image(std::span<const std::uint8_t> image, std::string
     c.name_ = c.name_.substr(slash + 1);
   }
   if (is_crt(image)) {
-    const std::size_t header = be32(image, 0x10);
-    const auto type = be16(image, 0x16);
-    if (type > static_cast<std::uint16_t>(CartType::WriteNow)) {
-      throw std::runtime_error(std::string(name) + ": this VIC20 CRT's type (" + std::to_string(type) +
+    const auto crt = devices::read_crt(image);
+    if (crt.type > static_cast<std::uint16_t>(CartType::WriteNow)) {
+      throw std::runtime_error(std::string(name) + ": this VIC20 CRT's type (" + std::to_string(crt.type) +
                                ") isn't one Vitrine knows yet");
     }
-    std::string crt_name(reinterpret_cast<const char*>(image.data() + 0x20), 32);
-    crt_name.erase(std::find(crt_name.begin(), crt_name.end(), '\0'), crt_name.end());
-    if (!crt_name.empty()) {
-      c.name_ = crt_name;
+    if (!crt.name.empty()) {
+      c.name_ = crt.name;
     }
-    if (type != 0) {
+    if (crt.cut_short) {
+      throw std::runtime_error(std::string(name) + ": a CHIP packet runs past the file's end");
+    }
+    if (crt.type != 0) {
       // the whole ROM, its CHIP packets in order (bank by bank, as VICE writes them)
-      c.type_ = static_cast<CartType>(type);
+      c.type_ = static_cast<CartType>(crt.type);
       std::vector<std::uint8_t> rom;
-      for (std::size_t at = std::max<std::size_t>(header, 0x40); at + 16 <= image.size();) {
-        if (std::memcmp(image.data() + at, "CHIP", 4) != 0) {
-          break;
-        }
-        const std::size_t packet = be32(image, at + 4);
-        const std::size_t size = be16(image, at + 14);
-        if (packet < 16 || at + 16 + size > image.size()) {
-          throw std::runtime_error(std::string(name) + ": a CHIP packet runs past the file's end");
-        }
-        rom.insert(rom.end(), image.begin() + static_cast<std::ptrdiff_t>(at + 16),
-                   image.begin() + static_cast<std::ptrdiff_t>(at + 16 + size));
-        at += packet;
+      for (const auto& chip : crt.chips) {
+        rom.insert(rom.end(), chip.data.begin(), chip.data.end());
       }
       if (c.type_ == CartType::FinalExpansion && rom.size() < 0x80000) {
         rom.resize(0x80000, 0xFF);  // (VICE's FE3 CRTs are 64 packets; fewer leave the rest erased)
@@ -196,18 +180,8 @@ Cartridge Cartridge::from_image(std::span<const std::uint8_t> image, std::string
       c.make_banked(rom, cpu_hz);
       return c;
     }
-    for (std::size_t at = std::max<std::size_t>(header, 0x40); at + 16 <= image.size();) {
-      if (std::memcmp(image.data() + at, "CHIP", 4) != 0) {
-        break;
-      }
-      const std::size_t packet = be32(image, at + 4);
-      const std::uint16_t start = be16(image, at + 12);
-      const std::size_t size = be16(image, at + 14);
-      if (packet < 16 || at + 16 + size > image.size()) {
-        throw std::runtime_error(std::string(name) + ": a CHIP packet runs past the file's end");
-      }
-      c.add(start, image.subspan(at + 16, size));
-      at += packet;
+    for (const auto& chip : crt.chips) {
+      c.add(chip.address, chip.data);
     }
     if (c.rom_bytes_ == 0) {
       throw std::runtime_error(std::string(name) + ": the CRT holds no ROM");

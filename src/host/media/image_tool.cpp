@@ -21,12 +21,7 @@ namespace fs = std::filesystem;
 
 constexpr int kDeepest = 32; // a damaged folder can hold itself
 
-fs::path to_path(const std::string& utf8) { return fs::path(std::u8string(utf8.begin(), utf8.end())); }
-
-std::string shown(const fs::path& path) {
-  const auto u = path.u8string();
-  return {u.begin(), u.end()};
-}
+std::string shown(const fs::path& path) { return to_utf8(path); }
 
 // A name nothing has yet in `folder`.
 fs::path fresh(const fs::path& folder, const std::string& name) {
@@ -72,6 +67,13 @@ bool save_folder(const media::FilingSystem& files, const media::FileEntry* from,
 
 } // namespace
 
+fs::path to_path(const std::string& utf8) { return fs::path(std::u8string(utf8.begin(), utf8.end())); }
+
+std::string to_utf8(const fs::path& path) {
+  const auto u = path.u8string();
+  return {u.begin(), u.end()};
+}
+
 fs::path long_path(fs::path path) {
 #ifdef _WIN32
   path = fs::absolute(path).lexically_normal().make_preferred();
@@ -85,24 +87,30 @@ fs::path long_path(fs::path path) {
 media::Medium open_image(const fs::path& given) {
   const auto path = long_path(given);
   auto medium = media::open_medium_file(path);
-  std::ifstream in(path, std::ios::binary);
-  char start[4] = {};
-  in.read(start, 4);
-  if (std::string_view(start, 4) != std::string_view("PK\3\4", 4)) {
+  if (medium.format() == nullptr || medium.format()->id != "zip") {
     return medium;
   }
-  in.seekg(0);
+  std::ifstream in(path, std::ios::binary);
   std::vector<char> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
   const ZipReader zip(std::as_bytes(std::span(bytes)));
+  const auto entries = zip.entries();
+  if (std::ranges::any_of(entries, [](const auto& e) { return media::upper(e.name).ends_with(".SLAVE"); })) {
+    return medium; // a WHDLoad pack is one thing, whatever its game's files are
+  }
+  const auto count = std::ranges::count_if(entries, [](const auto& e) { return !e.folder; });
   std::optional<media::Medium> best;
-  for (const auto& name : zip.names()) {
-    const auto entry = zip.read(name);
+  for (const auto& [name, size, is_folder] : entries) {
+    const auto entry = is_folder ? std::nullopt : zip.read(name);
     if (!entry) {
       continue;
     }
     const auto* from = reinterpret_cast<const std::uint8_t*>(entry->data());
     auto m = media::open_medium({from, from + entry->size()}, name);
-    if (!m.matches.empty() && (!best || m.matches.front().certainty > best->matches.front().certainty)) {
+    // among several files, a name alone doesn't make one the archive's image
+    if (m.matches.empty() || (count > 1 && m.matches.front().certainty < media::Certainty::Size)) {
+      continue;
+    }
+    if (!best || m.matches.front().certainty > best->matches.front().certainty) {
       best = std::move(m);
     }
   }
@@ -132,41 +140,72 @@ void save_new_file(const fs::path& given, std::span<const std::uint8_t> data) {
   }
 }
 
-int add_from_disk(media::ImageEdit& edit, std::size_t volume, const std::string& folder, const fs::path& given) {
-  const auto path = long_path(given);
+namespace {
+
+media::CopySource gather_from_disk(const fs::path& path, int depth, std::uintmax_t& held) {
+  constexpr std::uintmax_t kLargest = 64u << 20, kMost = 256u << 20;
+  media::CopySource out;
+  out.entry.name = shown(path.filename());
+  std::error_code none;
   if (fs::is_directory(path)) {
-    const auto name = edit.make_folder(volume, folder, shown(path.filename()));
-    int count = 0;
+    out.entry.folder = true;
     std::vector<fs::path> inside;
     for (const auto& e : fs::directory_iterator(path)) {
       inside.push_back(e.path());
     }
     std::ranges::sort(inside);
     for (const auto& p : inside) {
-      count += add_from_disk(edit, volume, folder.empty() ? name : folder + "/" + name, p);
+      if (depth < kDeepest) {
+        out.inside.push_back(gather_from_disk(p, depth + 1, held));
+      }
     }
-    return count;
+    return out;
   }
-  constexpr std::uintmax_t kLargest = 64u << 20;
-  std::error_code none;
-  if (fs::file_size(path, none) > kLargest || none) {
-    throw std::runtime_error(none ? "can't read " + shown(given) : shown(path.filename()) + " is too large for a disk");
+  const auto size = fs::file_size(path, none);
+  if (none) {
+    throw std::runtime_error("can't read " + out.entry.name);
+  }
+  if (size > kLargest || size > kMost - held) {
+    throw std::runtime_error(out.entry.name + " is too large for a disk");
   }
   std::ifstream in(path, std::ios::binary);
-  std::vector<char> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  const std::vector<char> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
   if (in.bad() || !in.is_open()) {
-    throw std::runtime_error("can't read " + shown(given));
+    throw std::runtime_error("can't read " + out.entry.name);
   }
-  media::NewFile file;
-  file.name = shown(path.filename());
-  file.bytes.assign(bytes.begin(), bytes.end());
+  held += bytes.size();
+  out.data.bytes.assign(bytes.begin(), bytes.end());
+  out.entry.size = bytes.size();
   const auto time = fs::last_write_time(path, none);
   if (!none) {
     const auto system = std::chrono::clock_cast<std::chrono::system_clock>(time);
-    file.date = std::format("{:%Y-%m-%d %H:%M:%S}", std::chrono::floor<std::chrono::seconds>(system));
+    out.entry.date = std::format("{:%Y-%m-%d %H:%M:%S}", std::chrono::floor<std::chrono::seconds>(system));
   }
-  (void)edit.add(volume, folder, file);
-  return 1;
+  return out;
+}
+
+int add_gathered(media::ImageEdit& edit, std::size_t volume, const std::string& folder, const media::CopySource& from) {
+  if (!from.entry.folder) {
+    (void)edit.add(volume, folder, {from.entry.name, from.data.bytes, {}, from.entry.date});
+    return 1;
+  }
+  const auto name = edit.make_folder(volume, folder, from.entry.name);
+  int count = 0;
+  for (const auto& inside : from.inside) {
+    count += add_gathered(edit, volume, folder.empty() ? name : folder + "/" + name, inside);
+  }
+  return count;
+}
+
+} // namespace
+
+media::CopySource gather_from_disk(const fs::path& given) {
+  std::uintmax_t held = 0;
+  return gather_from_disk(long_path(given), 0, held);
+}
+
+int add_from_disk(media::ImageEdit& edit, std::size_t volume, const std::string& folder, const fs::path& given) {
+  return add_gathered(edit, volume, folder, gather_from_disk(given));
 }
 
 void save_over(const fs::path& given, std::span<const std::uint8_t> before, std::span<const std::uint8_t> after) {

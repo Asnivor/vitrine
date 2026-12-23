@@ -35,4 +35,17 @@ struct Key {
 // The Model 4's 70 keys.
 [[nodiscard]] std::vector<emu::KeyboardRow> model4_keyboard_rows();
 
+// The Video Genie family's keys: the Model I's matrix, its arrows on one contact each; the Genie II (`numeric`) adds
+// F1 to F4 on row 3, and a keypad wired in parallel with the main keys.
+[[nodiscard]] std::span<const Key> genie_keys(bool numeric);
+// Its keyboards: the Video Genie's from late 1980 (ESC, CTRL, BACK SPACE and TAB where the Model I has its arrows), the
+// Genie I's, and the Genie II's with F1 to F4 and the keypad.
+enum class GenieKeyboard { VideoGenie, GenieI, GenieII };
+[[nodiscard]] std::vector<emu::KeyboardRow> genie_keyboard_rows(GenieKeyboard keyboard);
+
+// The LNW80's 74 keys: the Model I's matrix, its arrows on one contact each, with F1, F2, the underscore and CONTROL,
+// and a keypad in parallel with the main keys.
+[[nodiscard]] std::span<const Key> lnw80_keys();
+[[nodiscard]] std::vector<emu::KeyboardRow> lnw80_keyboard_rows();
+
 } // namespace vitrine::cores::trs80

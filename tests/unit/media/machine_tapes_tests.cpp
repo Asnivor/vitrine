@@ -227,9 +227,39 @@ TEST_CASE("Media: a Sharp tape whose name fills its place, and one with zeros af
   }
 }
 
+TEST_CASE("Media: a PMD 85's tape gives its programs' names, kinds and bytes", "[media][tape]") {
+  Bytes t;
+  const auto heading = [&](std::uint8_t number, char type, unsigned start, unsigned length, std::string_view name) {
+    t.insert(t.end(), 16, 0xFF);
+    zeros(t, 16);
+    t.insert(t.end(), 16, 0x55);
+    t.push_back(number);
+    t.push_back(static_cast<std::uint8_t>(type));
+    word(t, start);
+    word(t, length - 1);
+    text(t, name, 8);
+    t.push_back(0);
+  };
+  heading(1, '>', 0x2400, 40, "LOADER");
+  add(t, numbers(40));
+  t.push_back(0);
+  heading(2, '?', 0x1000, 100, "GAME");
+  add(t, numbers(100));
+  t.push_back(0);
+  const auto files = files_of(t, "a.pmd");
+  REQUIRE(files.size() == 2);
+  CHECK(files[0].name == "LOADER");
+  CHECK(files[0].kind == "BASIC, number 01");
+  CHECK(files[0].bytes == numbers(40));
+  CHECK(files[1].name == "GAME");
+  CHECK(files[1].kind == "code &1000, number 02");
+  CHECK(files[1].bytes == numbers(100));
+}
+
 TEST_CASE("Media: a small machine's tape cut anywhere is never read past its end", "[media][tape]") {
   for (const std::string_view format : {"t64", "p00", "kcc", "kctap", "sss", "k7",  "mzf",   "ptp",   "pri",   "gtp",
-                                        "cmt", "t88", "p6",  "rk",    "rko", "mtx", "zx81p", "zx81n", "zx80o", "lvt"}) {
+                                        "cmt", "t88", "p6",  "rk",    "rko", "mtx", "zx81p", "zx81n", "zx80o", "lvt",
+                                        "pmdtape"}) {
     for (const int fill : {0x00, 0x01, 0x10, 0x3A, 0x80, 0xD1, 0xD3, 0xFF}) {
       for (std::size_t size = 0; size < 200; ++size) {
         const Bytes image(size, static_cast<std::uint8_t>(fill));

@@ -3,6 +3,8 @@
 
 #include "devices/io/i8251/i8251.h"
 
+#include <bit>
+
 namespace vitrine::devices {
 
 void I8251::reset() {
@@ -16,20 +18,43 @@ void I8251::reset() {
   send_end_ = INT64_MAX;
 }
 
-int I8251::character_clocks() const {
+int I8251::character_half_bits() const {
   // A start bit, 5 to 8 of data, a parity bit, and the stop bits in halves.
   const int data = 5 + (mode_ >> 2 & 3);
   const int parity = mode_ >> 4 & 1;
   const int half_stops = (mode_ >> 6 & 3) == 0 ? 2 : (mode_ >> 6 & 3) + 1;
-  const int half_bits = (1 + data + parity) * 2 + half_stops;
+  return (1 + data + parity) * 2 + half_stops;
+}
+
+int I8251::clocks_per_bit() const {
   switch (mode_ & 3) {
   case 2:
-    return half_bits * 8;
+    return 16;
   case 3:
-    return half_bits * 32;
+    return 64;
   default:
-    return half_bits / 2;
+    return 1;
   }
+}
+
+bool I8251::transmit_line() const {
+  if (send_end_ == INT64_MAX) {
+    return (command_ & kSendBreak) == 0;
+  }
+  const auto bit = static_cast<int>((clock_ - (send_end_ - character_clocks())) / clocks_per_bit());
+  if (bit == 0) {
+    return false;
+  }
+  const int data = 5 + (mode_ >> 2 & 3);
+  if (bit <= data) {
+    return (sending_ >> (bit - 1) & 1) != 0;
+  }
+  if (bit == data + 1 && (mode_ & 0x10) != 0) {
+    const int ones = std::popcount(static_cast<unsigned>(sending_ & ((1 << data) - 1)));
+    const bool even = (mode_ & 0x20) != 0;
+    return (ones % 2 != 0) == even;
+  }
+  return true;
 }
 
 void I8251::start_sending() {
