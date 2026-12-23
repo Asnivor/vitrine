@@ -13,6 +13,7 @@
 #include "cores/amiga/machine.h"
 #include "cores/amiga/whdload.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/optical/cd_image/cd_bundle.h"
 #include "devices/video/multisync_monitor/multisync_monitor.h"
 #include "emu/media_queue.h"
 
@@ -866,7 +867,7 @@ private:
   std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
                                                        std::span<const NamedFile> files) const override {
     if (slot == cd_slot_) {
-      return amiga::cd_bundle_from_files(files); // a cue sheet with its tracks' files
+      return devices::optical::cd_bundle_from_files(files); // a cue sheet with its tracks' files
     }
     return slot == hard_drive_slot_ ? amiga::pack_from_files(files) : std::nullopt;
   }
@@ -920,7 +921,7 @@ private:
     const auto* entry = disks_[slot].current_entry();
     if (slot == cd_slot_) {
       // a disc changed as on the real drive: the machine sees the new TOC at its next read
-      machine_->insert_cd(entry == nullptr ? nullptr : amiga::cd_from_image(entry->value.bytes));
+      machine_->insert_cd(entry == nullptr ? nullptr : devices::optical::cd_from_image(entry->value.bytes));
       return;
     }
     if (slot >= hard_drive_slot_ && slot < hard_drive_slot_ + static_cast<std::size_t>(hard_drive_count_)) {

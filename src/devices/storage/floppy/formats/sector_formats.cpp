@@ -3,15 +3,14 @@
 
 // The sector-image formats: raw sectors, TR-DOS .trd and .scl, and the .udi and .fdi containers.
 
-#include "devices/storage/floppy/formats/disk_formats.h"
-#include "devices/storage/floppy/formats/sorcerer/sorcerer_formats.h"
-
 #include "devices/storage/floppy/formats/acorn/acorn_formats.h"
 #include "devices/storage/floppy/formats/d81/d81.h"
-#include "devices/storage/floppy/formats/flux/flux_tools.h"
-
 #include "devices/storage/floppy/formats/d88/d88.h"
+#include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/floppy/formats/imd/imd.h"
+#include "devices/storage/floppy/formats/pc98/pc98_formats.h"
+#include "devices/storage/floppy/formats/sorcerer/sorcerer_formats.h"
 #include "devices/storage/floppy/media/fm_format.h"
 
 #include <algorithm>
@@ -37,7 +36,7 @@ std::vector<std::uint8_t> take(std::span<const std::uint8_t> d, std::int64_t at,
   return out;
 }
 
-constexpr std::size_t kTrdInfo = 8 * 256;  // the disk-info sector: track 0, sector 9
+constexpr std::size_t kTrdInfo = 8 * 256; // the disk-info sector: track 0, sector 9
 
 } // namespace
 
@@ -86,7 +85,7 @@ FluxDisk flux_from_mgt(std::span<const std::uint8_t> d, bool side_by_side_order)
   }
   const auto g = DiskGeometry::mgt();
   if (!side_by_side_order) {
-    return flux_from_raw_sectors(d, g);  // .mgt: cylinder by cylinder, side 0 then 1
+    return flux_from_raw_sectors(d, g); // .mgt: cylinder by cylinder, side 0 then 1
   }
   // .img: side 0's 80 tracks, then side 1's: reordered to the .mgt order
   constexpr std::size_t kTrack = 10 * 512;
@@ -111,11 +110,13 @@ std::vector<std::uint8_t> mgt_from_flux(const FluxDisk& disk, bool side_by_side_
       if (!track) {
         continue;
       }
-      const auto base = (side_by_side_order ? static_cast<std::size_t>(h * 80 + c) : static_cast<std::size_t>(c * 2 + h)) * kTrack;
+      const auto base =
+          (side_by_side_order ? static_cast<std::size_t>(h * 80 + c) : static_cast<std::size_t>(c * 2 + h)) * kTrack;
       for (const auto& s : mfm_format::decode_sectors(*track, rng)) {
         if (s.r >= 1 && s.r <= 10 && s.has_data) {
           const auto at = base + static_cast<std::size_t>(s.r - 1) * 512;
-          std::copy_n(s.data.begin(), std::min<std::size_t>(512, s.data.size()), out.begin() + static_cast<std::ptrdiff_t>(at));
+          std::copy_n(s.data.begin(), std::min<std::size_t>(512, s.data.size()),
+                      out.begin() + static_cast<std::ptrdiff_t>(at));
         }
       }
     }
@@ -123,9 +124,7 @@ std::vector<std::uint8_t> mgt_from_flux(const FluxDisk& disk, bool side_by_side_
   return out;
 }
 
-bool is_opd_size(std::span<const std::uint8_t> d) {
-  return d.size() == 40 * 18 * 256 || d.size() == 2 * 40 * 18 * 256;
-}
+bool is_opd_size(std::span<const std::uint8_t> d) { return d.size() == 40 * 18 * 256 || d.size() == 2 * 40 * 18 * 256; }
 
 FluxDisk flux_from_opd(std::span<const std::uint8_t> d) {
   constexpr std::size_t kTrack = 18 * 256;
@@ -139,7 +138,8 @@ FluxDisk flux_from_opd(std::span<const std::uint8_t> d) {
   for (std::size_t c = 0; c < 40; ++c) {
     for (std::size_t h = 0; h < static_cast<std::size_t>(heads); ++h) {
       const auto at = (h * 40 + c) * kTrack;
-      raw.insert(raw.end(), d.begin() + static_cast<std::ptrdiff_t>(at), d.begin() + static_cast<std::ptrdiff_t>(at + kTrack));
+      raw.insert(raw.end(), d.begin() + static_cast<std::ptrdiff_t>(at),
+                 d.begin() + static_cast<std::ptrdiff_t>(at + kTrack));
     }
   }
   return flux_from_raw_sectors(raw, DiskGeometry{40, heads, 18, 256, 0, 22});
@@ -309,7 +309,8 @@ std::vector<std::uint8_t> trd_from_flux(const FluxDisk& disk) {
       for (const auto& s : mfm_format::decode_sectors(*track, rng)) {
         if (s.r >= 1 && s.r <= 16 && s.has_data) {
           const auto at = base + static_cast<std::size_t>(s.r - 1) * 256;
-          std::copy_n(s.data.begin(), std::min<std::size_t>(256, s.data.size()), out.begin() + static_cast<std::ptrdiff_t>(at));
+          std::copy_n(s.data.begin(), std::min<std::size_t>(256, s.data.size()),
+                      out.begin() + static_cast<std::ptrdiff_t>(at));
         }
       }
     }
@@ -321,11 +322,24 @@ FluxDisk flux_from_trd(std::span<const std::uint8_t> d) {
   auto g = DiskGeometry::trdos();
   if (d.size() > kTrdInfo + 0xE3) {
     switch (d[kTrdInfo + 0xE3]) {
-    case 0x16: g.cylinders = 80; g.heads = 2; break;
-    case 0x17: g.cylinders = 40; g.heads = 2; break;
-    case 0x18: g.cylinders = 80; g.heads = 1; break;
-    case 0x19: g.cylinders = 40; g.heads = 1; break;
-    default: break;
+    case 0x16:
+      g.cylinders = 80;
+      g.heads = 2;
+      break;
+    case 0x17:
+      g.cylinders = 40;
+      g.heads = 2;
+      break;
+    case 0x18:
+      g.cylinders = 80;
+      g.heads = 1;
+      break;
+    case 0x19:
+      g.cylinders = 40;
+      g.heads = 1;
+      break;
+    default:
+      break;
     }
   }
   return flux_from_raw_sectors(d, g);
@@ -355,7 +369,7 @@ std::vector<std::uint8_t> scl_to_trd(std::span<const std::uint8_t> d) {
     total += d[e + 13];
   }
   std::vector<std::uint8_t> trd((kPerTrack + total) * kSector);
-  std::size_t sector = kPerTrack;  // the first file starts at track 1, sector 0
+  std::size_t sector = kPerTrack; // the first file starts at track 1, sector 0
   for (int i = 0; i < n; ++i) {
     const std::size_t e = cat + static_cast<std::size_t>(i) * kSclEntry;
     if (e + kSclEntry > d.size()) {
@@ -369,28 +383,29 @@ std::vector<std::uint8_t> scl_to_trd(std::span<const std::uint8_t> d) {
     const std::size_t bytes = secs * kSector;
     if (data < d.size()) {
       const auto avail = std::min(bytes, d.size() - data);
-      std::copy_n(d.begin() + static_cast<std::ptrdiff_t>(data), avail, trd.begin() + static_cast<std::ptrdiff_t>(sector * kSector));
+      std::copy_n(d.begin() + static_cast<std::ptrdiff_t>(data), avail,
+                  trd.begin() + static_cast<std::ptrdiff_t>(sector * kSector));
     }
     data += bytes;
     sector += secs;
   }
-  trd[kTrdInfo + 0xE1] = static_cast<std::uint8_t>(sector % kPerTrack);  // first free sector
-  trd[kTrdInfo + 0xE2] = static_cast<std::uint8_t>(sector / kPerTrack);  // first free track
-  trd[kTrdInfo + 0xE3] = 0x16;                                           // 80 tracks, double sided
-  trd[kTrdInfo + 0xE4] = static_cast<std::uint8_t>(n);                   // files
+  trd[kTrdInfo + 0xE1] = static_cast<std::uint8_t>(sector % kPerTrack); // first free sector
+  trd[kTrdInfo + 0xE2] = static_cast<std::uint8_t>(sector / kPerTrack); // first free track
+  trd[kTrdInfo + 0xE3] = 0x16;                                          // 80 tracks, double sided
+  trd[kTrdInfo + 0xE4] = static_cast<std::uint8_t>(n);                  // files
   const int free_sectors = 80 * 2 * static_cast<int>(kPerTrack) - static_cast<int>(sector);
   trd[kTrdInfo + 0xE5] = static_cast<std::uint8_t>(free_sectors & 0xFF);
   trd[kTrdInfo + 0xE6] = static_cast<std::uint8_t>((free_sectors >> 8) & 0xFF);
-  trd[kTrdInfo + 0xE7] = 0x10;  // TR-DOS marker
-  std::fill_n(trd.begin() + static_cast<std::ptrdiff_t>(kTrdInfo + 0xF5), 8, 0x20);  // blank label
+  trd[kTrdInfo + 0xE7] = 0x10;                                                      // TR-DOS marker
+  std::fill_n(trd.begin() + static_cast<std::ptrdiff_t>(kTrdInfo + 0xF5), 8, 0x20); // blank label
   return trd;
 }
 
 FluxDisk flux_from_scl(std::span<const std::uint8_t> d) { return flux_from_trd(scl_to_trd(d)); }
 
 bool is_udi(std::span<const std::uint8_t> d) {
-  return d.size() >= 16 && (d[0] == 'U' || d[0] == 'u') && (d[1] == 'D' || d[1] == 'd') && (d[2] == 'I' || d[2] == 'i') &&
-         d[3] == '!' && d[0x08] == 0;
+  return d.size() >= 16 && (d[0] == 'U' || d[0] == 'u') && (d[1] == 'D' || d[1] == 'd') &&
+         (d[2] == 'I' || d[2] == 'i') && d[3] == '!' && d[0x08] == 0;
 }
 
 // UDI v1.0: per track a type, a length, the bytes, and a bitmap marking the A1/C2 sync bytes.
@@ -409,7 +424,7 @@ FluxDisk flux_from_udi(std::span<const std::uint8_t> d) {
     if (pos + 3 > d.size()) {
       break;
     }
-    ++pos;  // track type (MFM)
+    ++pos; // track type (MFM)
     const auto tlen = static_cast<std::size_t>(le16(d, pos));
     pos += 2;
     const std::size_t clen = (tlen + 7) / 8;
@@ -429,7 +444,7 @@ FluxDisk flux_from_udi(std::span<const std::uint8_t> d) {
         w.write_byte(b);
       }
     }
-    disk.set_track(t / sides, t % sides, w.build());  // interleaved by side within a cylinder
+    disk.set_track(t / sides, t % sides, w.build()); // interleaved by side within a cylinder
     pos += tlen + clen;
   }
   return disk;
@@ -468,9 +483,10 @@ FluxDisk flux_from_fdi(std::span<const std::uint8_t> d) {
       const std::uint8_t flags = d[sd + 4];
       const int sec_offset = le16(d, sd + 5);
       sd += 7;
-      ts.data = take(d, static_cast<std::int64_t>(data_area) + track_offset + sec_offset, static_cast<std::size_t>(ts.size_bytes()));
+      ts.data = take(d, static_cast<std::int64_t>(data_area) + track_offset + sec_offset,
+                     static_cast<std::size_t>(ts.size_bytes()));
       ts.deleted = (flags & 0x80) != 0;
-      ts.data_crc_error = (flags & 0x3F) == 0;  // no CRC-valid size bit: the sector had a CRC error
+      ts.data_crc_error = (flags & 0x3F) == 0; // no CRC-valid size bit: the sector had a CRC error
       secs.push_back(std::move(ts));
     }
     disk.set_track(i / heads, i % heads, mfm_format::build_standard_track(secs));
@@ -480,9 +496,9 @@ FluxDisk flux_from_fdi(std::span<const std::uint8_t> d) {
 }
 
 bool is_known_disk_image(std::span<const std::uint8_t> d) {
-  return d.size() >= 8 && (is_ipf(d) || is_ct_raw(d) || is_hfe(d) || is_hfe_v3(d) || is_scp(d) || is_udi(d) || is_fdi(d) ||
-                           is_cpc_dsk(d) || is_td0(d) || is_imd(d) || is_d88(d) || is_flux_stream_set(d) || is_scl(d) || is_trd(d) ||
-                           is_sorcerer_disk(d));
+  return d.size() >= 8 && (is_ipf(d) || is_ct_raw(d) || is_hfe(d) || is_hfe_v3(d) || is_scp(d) || is_udi(d) ||
+                           is_fdi(d) || is_cpc_dsk(d) || is_td0(d) || is_imd(d) || is_d88(d) || is_flux_stream_set(d) ||
+                           is_scl(d) || is_trd(d) || is_sorcerer_disk(d) || is_pc98_fdi(d, d.size()) || is_nfd(d));
 }
 
 std::shared_ptr<const MfmTrack> build_fitting_track(const std::vector<TrackSector>& sectors, bool fm,
@@ -496,7 +512,8 @@ std::shared_ptr<const MfmTrack> build_fitting_track(const std::vector<TrackSecto
   }
   const int count = static_cast<int>(sectors.size());
   if (fm) { // a revolution's bytes, less what comes before the first sector
-    return fm_format::build_standard_track(sectors, std::clamp(((high_density ? 5208 : 3125) - 16 - used) / count, 1, 21));
+    return fm_format::build_standard_track(sectors,
+                                           std::clamp(((high_density ? 5208 : 3125) - 16 - used) / count, 1, 21));
   }
   return mfm_format::build_standard_track(sectors,
                                           std::clamp(((high_density ? 10416 : 6250) - 146 - used) / count, 1, 78));
@@ -508,6 +525,9 @@ FluxDisk load_disk_image(std::span<const std::uint8_t> d, const DiskGeometry* ra
   }
   if (is_ipf(d)) {
     return flux_from_ipf(d);
+  }
+  if (is_pc98_fdi(d, d.size()) || is_nfd(d)) {
+    return read_pc98_disk(d, "").disk;
   }
   if (is_ct_raw(d)) {
     return flux_from_ct_raw(d);

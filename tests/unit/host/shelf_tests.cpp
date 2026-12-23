@@ -68,6 +68,23 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   dsk[0x122] = 2;
   CHECK(first("g/x.dsk", dsk) == "zxspectrum?");
   CHECK(first("Amstrad CPC/x.dsk", dsk) == "amstradcpc");
+  // a PC-98's disk, and a TR-DOS one of the same extension
+  auto fdi = bytes("", 4096);
+  fdi[4] = 0x90;
+  fdi[9] = 0x10;
+  fdi[17] = 0x04;
+  fdi[20] = 8;
+  fdi[24] = 2;
+  fdi[28] = 77;
+  CHECK(first("g/x.fdi", fdi) == "pc98");
+  CHECK(first("g/x.fdi", bytes("FDI")) == "zxspectrum");
+  CHECK(first("g/x.nfd", bytes("T98FDDIMAGE.R0")) == "pc98");
+  // and its hard disks, whose sectors tell the model
+  auto hdi = bytes("", 4096);
+  hdi[0x11] = 2;
+  CHECK(recognise("g/x.hdi", "x.hdi", hdi, hdi.size()).machines.front().preset == "us");
+  hdi[0x11] = 1;
+  CHECK(recognise("g/x.hdi", "x.hdi", hdi, hdi.size()).machines.front().preset == "fs");
 }
 
 TEST_CASE("The presets the shelf asks for exist", "[shelf]") {
@@ -80,6 +97,7 @@ TEST_CASE("The presets the shelf asks for exist", "[shelf]") {
       {"g/a (AGA).adf", "a (AGA).adf"},
       {"g/a.lha", "a.lha"},
       {"g/a.cpr", "a.cpr"},
+      {"g/a.hdi", "a.hdi"},
   };
   for (const auto& [path, name] : names) {
     for (const auto& machine : recognise(path, name, {}, 0).machines) {

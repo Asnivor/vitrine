@@ -17,7 +17,6 @@ public:
   // drive speed selected by the K firmware.
   struct Disk : FluxDisk {
     bool high_density_ = false;
-    bool fm_boot_ = false;
   };
   Disk decode(std::vector<std::uint8_t> image) const;
   static std::vector<std::uint8_t> encode(const Disk& disk);

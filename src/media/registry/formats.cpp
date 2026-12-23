@@ -14,6 +14,7 @@
 #include "devices/storage/floppy/formats/nib/nib.h"
 #include "devices/storage/floppy/formats/oric/oric_formats.h"
 #include "devices/storage/floppy/formats/p64/p64.h"
+#include "devices/storage/floppy/formats/pc98/pc98_formats.h"
 #include "devices/storage/floppy/formats/sam/sam_formats.h"
 #include "devices/storage/floppy/formats/trs80/trs80_formats.h"
 #include "devices/storage/floppy/formats/x68000/x68000_formats.h"
@@ -21,6 +22,7 @@
 #include "devices/storage/tape/formats/oric_tap/oric_tap.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "devices/storage/tape/formats/wavpack/wavpack_format.h"
+#include "media/filesystems/filing_system.h"
 
 #include <algorithm>
 #include <array>
@@ -74,6 +76,9 @@ const auto kFormats = std::to_array<Format>({
     Format{"td0", "Teledisk", Kind::Disk, "td0", "", probe<devices::is_td0>, kHeader},
     Format{"d88", "D88", Kind::Disk, "d88 88d d77 d8u", "", probe<devices::is_d88, kContents>,
            "its header and its table of tracks agree"},
+    Format{"pc98fdi", "FDI (Anex86)", Kind::Disk, "fdi", "pc98", [](Data d, std::uint64_t size) {
+             return devices::is_pc98_fdi(d, size) ? kSignature : kNo; }, "its header and its length agree"},
+    Format{"nfd", "NFD (T98-Next)", Kind::Disk, "nfd", "pc98", probe<devices::is_nfd>, kHeader},
     Format{"scl", "SCL (TR-DOS files)", Kind::Disk, "scl", "zxspectrum", probe<devices::is_scl>, kHeader},
     Format{"g64", "G64", Kind::Disk, "g64", "c64 c128 vic20 c16", probe<devices::is_g64>, kHeader},
     Format{"g71", "G71", Kind::Disk, "g71", "c128", probe<devices::is_g71>, kHeader},
@@ -154,6 +159,22 @@ const auto kFormats = std::to_array<Format>({
     Format{"mdr", "MDR (ZX Microdrive)", Kind::Disk, "mdr", "zxspectrum", [](Data /*d*/, std::uint64_t size) {
              return size >= 543 * 10 && size <= 543 * 254 + 1 && size % 543 <= 1 ? kSize : kNo; }, "its size fits"},
     // ---- hard disks
+    Format{"nhd", "NHD hard disk (T98-Next)", Kind::HardDisk, "nhd", "pc98", [](Data d, std::uint64_t) {
+             return starts(d, "T98HDDIMAGE.R") ? kSignature : kNo; }, kHeader},
+    Format{"hdi", "HDI hard disk (Anex86)", Kind::HardDisk, "hdi", "pc98", [](Data d, std::uint64_t size) {
+             if (d.size() < 32) {
+               return kNo;
+             }
+             const auto word = [&](std::size_t at) {
+               return std::uint64_t{d[at]} | std::uint64_t{d[at + 1]} << 8 | std::uint64_t{d[at + 2]} << 16 |
+                      std::uint64_t{d[at + 3]} << 24;
+             };
+             const auto bytes = word(12);
+             const auto shape = word(16) * word(20) * word(24); // a cylinder's; short enough not to overflow
+             return bytes != 0 && word(8) >= 32 && word(8) + bytes == size && word(16) <= 4096 && word(20) <= 255 &&
+                            word(24) <= 255 && shape * word(28) == bytes
+                        ? kSignature
+                        : kNo; }, "its header and its length agree"},
     Format{"rdb", "hard disk (Amiga partitions)", Kind::HardDisk, "hdf hda img", "amiga", [](Data d, std::uint64_t) {
              for (std::size_t at = 0; at < 16 * 512; at += 512) {
                if (starts(d, "RDSK", at)) {

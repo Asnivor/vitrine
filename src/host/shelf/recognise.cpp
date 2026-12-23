@@ -66,6 +66,10 @@ constexpr FolderWord kFolders[] = {
     {"apple ii", "apple2"},
     {"apple 2", "apple2"},
     {"x68000", "x68000"},
+    {"pc-98", "pc98"},
+    {"pc98", "pc98"},
+    {"pc-9801", "pc98"},
+    {"pc-9821", "pc98"},
 };
 
 bool has_word(std::string_view text, std::string_view word) {
@@ -172,6 +176,14 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if ((ext == "adf" || ext == "adz") && starts(d, "DOS")) {
     return {"amiga"};
   }
+  // The PC-98's FDI: a type byte of 10h to 90h, a header of 4096 bytes, sectors of 128 to 1024 and one or two sides.
+  if (ext == "fdi" && d.size() >= 32 && starts(d, std::string_view("\0\0\0\0", 4)) && d[4] != 0 && (d[4] & 0x0F) == 0 &&
+      starts(d, std::string_view("\0\0\0\0\x10\0\0", 7), 5)) {
+    return {"pc98"};
+  }
+  if (starts(d, "T98FDDIMAGE.R")) { // NFD
+    return {"pc98"};
+  }
   if (const auto first = dsk_first_sector(d)) {
     // &C1 data, &41 system: the CPC's own. From 1: a +3's, or a CPC game's own format, which the folder has to tell.
     return *first >= 0x41 ? std::vector<std::string>{"amstradcpc"}
@@ -248,7 +260,12 @@ const std::vector<ExtensionCores>& extensions() {
       {"hfe", {}},
       {"scp", {}},
       {"d88", {}},
-      {"xdf", {"x68000"}},
+      {"xdf", {"x68000", "pc98"}},
+      {"hdm", {"pc98", "x68000"}},
+      {"nfd", {"pc98"}},
+      {"hdi", {"pc98"}},
+      {"nhd", {"pc98"}},
+      {"fdi", {"zxspectrum"}}, // UKV's; the PC-98's format of the same name is told by its contents
       {"dim", {"x68000", "atarist"}},
       {"lha", {"amiga"}},
   };
@@ -258,7 +275,7 @@ const std::vector<ExtensionCores>& extensions() {
 // ---- the models ----
 
 std::string preset_for(std::string_view core, std::string_view name, std::string_view ext,
-                       const std::filesystem::path& path) {
+                       const std::filesystem::path& path, std::span<const std::uint8_t> start) {
   const auto n = lower(name);
   const auto has = [&](std::string_view tag) { return n.find(tag) != std::string::npos; };
   if (core == "zxspectrum") {
@@ -282,6 +299,12 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   }
   if (core == "amstradcpc" && ext == "cpr") {
     return "gx4000";
+  }
+  if (core == "pc98" && (ext == "hdi" || ext == "nhd")) {
+    // A SASI drive's sectors have 256 bytes, an IDE drive's 512. It is a word of either format's header.
+    const std::size_t at = ext == "hdi" ? 0x10 : 0x11C;
+    const bool sasi = start.size() > at + 1 && start[at] == 0 && start[at + 1] == 1;
+    return sasi ? "fs" : "us";
   }
   return {};
 }
@@ -318,7 +341,7 @@ Recognised recognise(const std::filesystem::path& path, std::string_view name, s
     told = entry->cores.size() != 1;
   }
   for (const auto& core : cores) {
-    result.machines.push_back({core, preset_for(core, name, ext, path)});
+    result.machines.push_back({core, preset_for(core, name, ext, path, start)});
   }
   result.sure = !cores.empty() && (cores.size() == 1 || told);
   return result;

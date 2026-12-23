@@ -3,6 +3,9 @@
 
 #include "devices/io/i8253/i8253.h"
 
+#include <algorithm>
+#include <climits>
+
 namespace vitrine::devices {
 namespace {
 constexpr int kControl = 3;
@@ -16,6 +19,11 @@ constexpr int kBinaryRange = 65536;
 
 int I8253::Counter::divisor() const {
   // Intel 8253, Programming the 8253. Zero selects the full count.
+  if (mode_ == kSquare && reload_ == 1) {
+    // Intel's least count for mode 3 is 2. From 1 the counter steps by two past zero, so it runs the full count: the
+    // PC-98's Galaga stops the timer's interrupts that way.
+    return bcd_ ? kDecimalRange : kBinaryRange;
+  }
   if (!bcd_) {
     return reload_ == 0 ? kBinaryRange : reload_;
   }
@@ -207,10 +215,52 @@ void I8253::Counter::tick() {
   }
 }
 
+// The ticks from here that only count down: OUT stays as it is and nothing is loaded.
+int I8253::Counter::quiet() const {
+  if (load_) {
+    return 0;
+  }
+  if (!running_) {
+    return INT_MAX;
+  }
+  const bool strobe = mode_ == kSoftwareStrobe || mode_ == kHardwareStrobe;
+  if (strobe && !output_) {
+    return 0;
+  }
+  if (!gate_ && mode_ != kOneShot && mode_ != kHardwareStrobe) {
+    return INT_MAX;
+  }
+  switch (mode_) {
+  case kSquare:
+    return (count_ & 1) != 0 ? 0 : std::max(0, count_ / 2 - 1);
+  case kRate:
+    return std::max(0, count_ - 2);
+  default:
+    return std::max(0, count_ - 1);
+  }
+}
+
+void I8253::Counter::skip(int clocks) {
+  if (running_ && (gate_ || mode_ == kOneShot || mode_ == kHardwareStrobe)) {
+    count_ -= mode_ == kSquare ? clocks * 2 : clocks;
+  }
+}
+
+int I8253::clocks_to_change(int channel) const {
+  const int quiet = counters_[channel].quiet();
+  return quiet == INT_MAX ? INT_MAX : quiet + 1;
+}
+
 int I8253::clock(int channel, int edges) {
   auto& counter = counters_[channel];
   int falling = 0;
-  for (int edge = 0; edge < edges; ++edge) {
+  while (edges > 0) {
+    if (const int skipped = std::min(edges, counter.quiet()); skipped > 0) {
+      counter.skip(skipped);
+      edges -= skipped;
+      continue;
+    }
+    --edges;
     const bool high = counter.output_;
     counter.tick();
     if (high && !counter.output_) {

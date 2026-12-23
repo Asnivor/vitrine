@@ -834,6 +834,65 @@ TEST_CASE("Media: a FAT disk's files, and damage that is told", "[media]") {
   CHECK(files.free_bytes().value() > 700'000);
 }
 
+TEST_CASE("Media: a PC-98's hard disks, by their headers and their partition table", "[media]") {
+  const auto put = [](std::vector<std::uint8_t>& to, std::size_t at, std::uint32_t value, std::size_t bytes) {
+    for (std::size_t i = 0; i < bytes; ++i) {
+      to[at + i] = static_cast<std::uint8_t>(value >> (8 * i));
+    }
+  };
+  constexpr std::size_t kSector = 512;
+  constexpr std::size_t kCylinder = kSector * 17 * 8;
+  const auto program = tos_program(5000);
+  const auto volume = devices::st_program_disc(program); // a FAT volume, which starts on cylinder 1
+  std::vector<std::uint8_t> disk(kCylinder * 20);
+  std::ranges::copy(std::string_view("IPL1"), disk.begin() + 4);
+  disk[kSector] = 0xA1;
+  disk[kSector + 1] = 0x81;
+  put(disk, kSector + 10, 1, 2);
+  put(disk, kSector + 14, 12, 2);
+  std::ranges::copy(std::string_view("MS-DOS 6.20     "), disk.begin() + kSector + 16);
+  std::ranges::copy(volume, disk.begin() + kCylinder);
+
+  std::vector<std::uint8_t> hdi(4096);
+  put(hdi, 8, 4096, 4);
+  put(hdi, 12, static_cast<std::uint32_t>(disk.size()), 4);
+  put(hdi, 16, kSector, 4);
+  put(hdi, 20, 17, 4);
+  put(hdi, 24, 8, 4);
+  put(hdi, 28, 20, 4);
+  hdi.insert(hdi.end(), disk.begin(), disk.end());
+
+  std::vector<std::uint8_t> nhd(512);
+  std::ranges::copy(std::string_view("T98HDDIMAGE.R0"), nhd.begin());
+  put(nhd, 0x110, 512, 4);
+  put(nhd, 0x114, 20, 4);
+  put(nhd, 0x118, 8, 2);
+  put(nhd, 0x11A, 17, 2);
+  put(nhd, 0x11C, kSector, 2);
+  nhd.insert(nhd.end(), disk.begin(), disk.end());
+
+  for (const auto& [image, id] : {std::pair{hdi, "hdi"}, std::pair{nhd, "nhd"}}) {
+    CAPTURE(id);
+    const auto m = media::open_medium(image, "disk.bin"); // the name says nothing
+    REQUIRE(m.format() != nullptr);
+    CHECK(m.format()->id == id);
+    REQUIRE(m.volumes.size() == 1);
+    CHECK(m.volumes[0].name == "MS-DOS 6.20");
+    CHECK(m.volumes[0].offset == kCylinder);
+    CHECK(m.volumes[0].size == kCylinder * 12);
+    REQUIRE(m.volumes[0].files != nullptr);
+    const auto top = m.volumes[0].files->list();
+    REQUIRE(top.size() == 1);
+    const auto inside = m.volumes[0].files->list(&top[0]);
+    REQUIRE(inside.size() == 1);
+    CHECK(m.volumes[0].files->read(inside[0]).bytes == program);
+  }
+  // A header that doesn't fit the file isn't believed.
+  hdi.resize(hdi.size() - 512);
+  const auto cut = media::open_medium(hdi, "disk.bin");
+  CHECK((cut.format() == nullptr || cut.format()->id != "hdi"));
+}
+
 TEST_CASE("Media: a +3 disk's files with their headers", "[media]") {
   const auto code = pattern(2000);
   const auto dsk = devices::plus3dos::make_disk({{"game.bin", devices::plus3dos::FileType::Code, code, 32768, 32768}});

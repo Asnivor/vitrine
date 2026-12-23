@@ -6,7 +6,6 @@
 #include "devices/storage/drives/pc80s31/pc80s31.h"
 
 #include "devices/storage/floppy/formats/d88/d88.h"
-#include "devices/storage/floppy/media/fm_format.h"
 
 #include <algorithm>
 #include <stdexcept>
@@ -17,41 +16,9 @@ constexpr int kRam = 0x4000;
 constexpr int kEnd = 0x8000;
 enum Port { kVector = 0xF0, kMode = 0xF4, kMotor = 0xF8, kStatus = 0xFA, kData, kPpi };
 constexpr int kMedia = 0x1B;
-constexpr int kDirectory = 0x20;
-constexpr int kDensity = 6;
 constexpr int kDoubleDensity = 0x10;
 constexpr int kHighDensity = 0x20;
 
-std::size_t boot_offset(std::span<const std::uint8_t> image) {
-  std::size_t offset = 0;
-  for (int byte = 0; byte < 4; ++byte) {
-    offset |= static_cast<std::size_t>(image[kDirectory + byte]) << (8 * byte);
-  }
-  return offset;
-}
-
-// The MR N88 BASIC disk starts with 26 FM sectors of 128 bytes.
-// Use the common D88 parser for the sector records and change only
-// the encoding of this face when moving to or from the drive.
-FluxDisk::Track convert_boot(const FluxDisk& disk, bool to_fm) {
-  WeakBitRng rng;
-  const auto track = disk.track(0, 0);
-  const auto decoded = to_fm ? mfm_format::decode_sectors(*track, rng) : fm_format::decode_sectors(*track, rng);
-  std::vector<TrackSector> sectors;
-  for (const auto& source : decoded) {
-    auto& target = sectors.emplace_back();
-    target.c = source.c;
-    target.h = source.h;
-    target.r = source.r;
-    target.n = source.n;
-    target.data = source.data;
-    target.no_data = !source.has_data;
-    target.id_crc_error = !source.id_crc_ok;
-    target.data_crc_error = !source.data_crc_ok;
-    target.deleted = source.deleted;
-  }
-  return to_fm ? fm_format::build_standard_track(sectors) : mfm_format::build_standard_track(sectors);
-}
 } // namespace
 
 Pc80s31::Disk Pc80s31::decode(std::vector<std::uint8_t> image) const {
@@ -59,34 +26,15 @@ Pc80s31::Disk Pc80s31::decode(std::vector<std::uint8_t> image) const {
   if (high_density_ && image.size() >= 0x2B0 && image[kMedia] == kHighDensity) {
     disk.high_density_ = true;
     image[kMedia] = kDoubleDensity; // same track directory as 2DD
-    const auto offset = boot_offset(image);
-    disk.fm_boot_ = offset != 0 && offset < image.size() - kDensity && image[offset + kDensity] == 64;
   }
   static_cast<FluxDisk&>(disk) = flux_from_d88(image);
-  if (disk.fm_boot_ && disk.track(0, 0)) {
-    disk.set_track(0, 0, convert_boot(disk, true));
-  }
   return disk;
 }
 
 std::vector<std::uint8_t> Pc80s31::encode(const Disk& disk) {
-  if (!disk.high_density_) {
-    return d88_from_flux(disk);
-  }
-  FluxDisk copy = disk;
-  if (disk.fm_boot_ && disk.track(0, 0)) {
-    copy.set_track(0, 0, convert_boot(disk, false));
-  }
-  auto image = d88_from_flux(copy);
-  image[kMedia] = kHighDensity;
-  const auto offset = boot_offset(image);
-  if (disk.fm_boot_ && offset != 0) {
-    const int count = image[offset + 4] | (image[offset + 5] << 8);
-    auto sector = offset;
-    for (int i = 0; i < count; ++i) {
-      image[sector + kDensity] = 64;
-      sector += 16 + image[sector + 14] + (image[sector + 15] << 8);
-    }
+  auto image = d88_from_flux(disk);
+  if (disk.high_density_) {
+    image[kMedia] = kHighDensity;
   }
   return image;
 }

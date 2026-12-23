@@ -22,6 +22,7 @@ namespace vitrine::devices {
 //   void dma_memory_write(int channel, std::uint16_t address, std::uint8_t value);
 //   std::uint8_t dma_device_read(int channel);               // the device that this channel's DACK selects
 //   void dma_device_write(int channel, std::uint8_t value);
+//   void dma_device_verify(int channel);                     // optional: DACK alone, in a verify transfer
 //   void dma_end(int channel);                               // EOP: the count has run out
 //
 // On a 16-bit controller (the AT's second), the machine moves words and shifts the address: `Data` is the bus's type.
@@ -248,7 +249,11 @@ void I8237A<Data>::transfer(Host& host) {
   switch ((channel.mode >> 2) & 3) {
   case kWrite: host.dma_memory_write(channel_, address, host.dma_device_read(channel_)); break;
   case kRead: host.dma_device_write(channel_, host.dma_memory_read(channel_, address)); break;
-  default: break; // verify: the cycles without the strobes
+  default: // verify: the cycles without the strobes
+    if constexpr (requires { host.dma_device_verify(channel_); }) {
+      host.dma_device_verify(channel_);
+    }
+    break;
   }
   ended = advance(channel_);
   if (ended) {

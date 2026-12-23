@@ -9,6 +9,8 @@ add_library(vitrine_devices STATIC
   cpu/arm/arm.cpp
   cpu/arm/arm_disasm.cpp
   cpu/mcs48/mcs48_disasm.cpp
+  storage/optical/cd_image/cd_bundle.cpp
+  storage/optical/cd_image/cd_bundle.h
   storage/optical/cd_image/cd_image.cpp
   storage/tape/formats/pc88_tape/pc88_tape.cpp
   storage/tape/formats/kc_cas/kc_cas_format.cpp
@@ -98,6 +100,10 @@ add_library(vitrine_devices STATIC
   storage/microdrive/microdrive.h
   storage/ata/ata_device.cpp
   storage/ata/ata_device.h
+  storage/ide/atapi_cd.cpp
+  storage/ide/atapi_cd.h
+  storage/ide/ide_channel.cpp
+  storage/ide/ide_channel.h
   storage/scsi/bus_disk/scsi_bus_disk.cpp
   storage/scsi/bus_disk/scsi_bus_disk.h
   storage/scsi/ncr5380/ncr5380.cpp
@@ -195,6 +201,8 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/acorn/archimedes_formats.h
   storage/floppy/formats/acorn/acorn_formats.cpp
   storage/floppy/formats/acorn/acorn_formats.h
+  storage/floppy/formats/pc98/pc98_formats.cpp
+  storage/floppy/formats/pc98/pc98_formats.h
   storage/floppy/formats/x68000/x68000_formats.cpp
   storage/floppy/formats/x68000/x68000_formats.h
   storage/floppy/formats/d88/d88.cpp
@@ -488,6 +496,17 @@ target_sources(vitrine_devices PRIVATE
   io/ins8250/ins8250.cpp
   io/ins8250/ins8250.h)
 
+# The NEC PC-98's own chips.
+target_sources(vitrine_devices PRIVATE
+  io/i8251/i8251.cpp
+  io/i8251/i8251.h
+  io/mpu401/mpu401.cpp
+  io/mpu401/mpu401.h
+  io/upd4990a/upd4990a.cpp
+  io/upd4990a/upd4990a.h
+  video/upd7220/upd7220.h
+  video/upd7220/upd7220_impl.h)
+
 # The Texas Instruments TMS7000 family (the Exelvision EXL 100 and Exeltel) and its disassembler.
 target_sources(vitrine_devices PRIVATE
   cpu/tms7000/tms7000.h
@@ -547,6 +566,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/rtc/msm6242/tests/msm6242_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/rtc/ds17887/tests/ds17887_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/ata/tests/ata_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/ide/tests/ide_channel_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/printer/cbm_serial_printer/tests/cbm_serial_printer_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/drives/cbm1541/tests/cbm1541_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/drives/cbm1551/tests/cbm1551_tests.cpp
@@ -618,6 +638,10 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8237/tests/i8237_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8259/tests/i8259_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/ins8250/tests/ins8250_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/i8251/tests/i8251_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/mpu401/tests/mpu401_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/upd4990a/tests/upd4990a_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/upd7220/tests/upd7220_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/tms7000/tests/tms7000_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/tms3556/tests/tms3556_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/i8275/tests/i8275_tests.cpp

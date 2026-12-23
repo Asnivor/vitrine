@@ -517,10 +517,10 @@ void Upd765::clock_seeks(int cpu_cycles) {
       if (!line_ready(drive)) {
         // The drive dropped ready while stepping: the command ends where the head is (and an
         // unfinished recalibrate reports EC too).
-        seek_nr_[u] = true;
-        if (seek_recal_[u]) {
+        if (seek_recal_[u] && !seek_nr_[u]) {
           seek_ec_[u] = true;
         }
+        seek_nr_[u] = true;
         complete_seek(u);
         break;
       }
@@ -951,11 +951,15 @@ void Upd765::do_seek(bool recalibrate) {
   seek_active_[unit_] = true;
   seek_int_pending_[unit_] = false;
   cmd_busy_cycles_ = chip_time(16);
-  // A drive that is not ready takes no step: the command ends at once with NR.
+  // A drive that is not ready takes no step: the command ends with NR.
   auto* d = drives[static_cast<std::size_t>(unit_)];
   if (!line_ready(d)) {
     seek_nr_[unit_] = true;
-    complete_seek(unit_);
+    if (not_ready_seeks_take_time) {
+      seek_step_timer_[unit_] = effective_step_cycles(unit_) - static_cast<int>(chip_time(150));
+    } else {
+      complete_seek(unit_);
+    }
   }
   phase_ = Phase::Idle; // completion is timed and reported by Sense Interrupt
 }

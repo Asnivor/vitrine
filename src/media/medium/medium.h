@@ -39,6 +39,7 @@ struct Medium {
   std::shared_ptr<const Source> sectors;
   std::shared_ptr<const devices::optical::CdImage> disc; // a CD's, with its music
   const Format* inside = nullptr;                        // a hard disk's own kind, when the file wraps it in another
+  std::uint64_t sector_bytes = 0, cylinder_bytes = 0;    // a PC-98 hard disk's, by its image's header
   std::vector<Volume> volumes;
   std::string problem; // why it couldn't be opened further, for the user
 

@@ -1383,6 +1383,43 @@ file can also be chosen by hand for any id.
 | `orion128.pro1_100` | Orion-128: Orion-Pro BIOS 1.00, ROM 1 | optional | no | `Orion-128: Orion-Pro BIOS 1.00, ROM 1`, 8192, `b0c2e4fb5be5a74a7efa9bba14b746865122af1d`, ideal |
 | `orion128.pro2_100` | Orion-128: Orion-Pro BIOS 1.00, ROM 2 | optional | no | `Orion-128: Orion-Pro BIOS 1.00, ROM 2`, 32768, `169e2acac2d0b382e2d0a144da0af18bfa38db5c`, ideal |
 
+## NEC PC-98 (`pc98`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `pc98.characters` | character ROM (main_board_12f_d2364ec.bin) | **required** | no | `main_board_12f_d2364ec.bin`, 8192, `8dbd2f25daeed545ea2c74d849f0a209ceaf4dd7`, ideal |
+| `pc98.kanji-even` | kanji ROM, even half (main_board_12h_231000.bin) | **required** | no | `main_board_12h_231000.bin`, 131072, `36c935c0f26c02a2b1ea46f5b6cd03fc11c7b003`, ideal |
+| `pc98.kanji-odd` | kanji ROM, odd half (main_board_10h_231000.bin) | **required** | no | `main_board_10h_231000.bin`, 131072, `85a18ad40e281e68071f91800201e43d78fb4f1c`, ideal |
+| `pc98.kanji-extra` | kanji ROM, the rest (main_board_8h_d23256ac.bin) | **required** | no | `main_board_8h_d23256ac.bin`, 32768, `cdab480ae0dad9d128e52afb15e6c0b2b122cc3f`, ideal |
+| `pc98.vm.1a` | PC-9801VM's BIOS ROM 1A (cpu_board_1a_23128e.bin) | **required** | no | `cpu_board_1a_23128e.bin`, 16384, `1ed318b774340bd532ef02ac02f39a012354dbf8`, ideal |
+| `pc98.vm.2a` | PC-9801VM's BIOS ROM 2A (cpu_board_2a_d23c256ec.bin) | **required** | no | `cpu_board_2a_d23c256ec.bin`, 32768, `e50ec5ae38f00dbfd156288dd42c7f2a2bf8bc35`, ideal |
+| `pc98.vm.3a` | PC-9801VM's BIOS ROM 3A (cpu_board_3a_23c256e.bin) | **required** | no | `cpu_board_3a_23c256e.bin`, 32768, `32acb7eee779a31838a17ce51b05a9a987af4099`, ideal |
+| `pc98.vm.4a` | PC-9801VM's BIOS ROM 4A (cpu_board_4a_d23128ec.bin) | **required** | no | `cpu_board_4a_d23128ec.bin`, 16384, `cc9584b8e56b391f103e9d559d397d0bc6d00b35`, ideal |
+| `pc98.ux.itf` | PC-9801UX's start-up ROM (itf_ux.rom) | optional | no | `itf_ux.rom`, 32768, `61bb210d64c7264be939b11df1e9cd14ffeee3c9`, ideal |
+| `pc98.ux.bios` | PC-9801UX's BIOS (bios_ux.rom) | optional | no | `bios_ux.rom`, 98304, `bfe458f671d90692104d0640730972ca8dc0a100`, acceptable |
+| `pc98.us.rom` | PC-9801US's ROM (lrh8a00.bin) | optional | no | `lrh8a00.bin`, 524288, `01c805274ca943c1febedda5ad85ba532aac949c`, ideal |
+| `pc98.fs.even` | PC-9801FS's ROM, even half (kqx01_00.bin) | optional | no | `kqx01_00.bin`, 131072, `9ae48fbe7b8ab7144e045e183ed88d2544d9a61c`, ideal |
+| `pc98.fs.odd` | PC-9801FS's ROM, odd half (kqx02_00.bin) | optional | no | `kqx02_00.bin`, 131072, `2ab0ae817e9abed984544c920182689127550ce3`, ideal |
+| `pc98.bx2.bank0` | PC-9801BX2's ROM, bank 0 (pc98bank0.bin) | optional | no | `pc98bank0.bin`, 32768, `cf8e6a5679cca7761481abef0ba4b35ead39efdb`, acceptable |
+| `pc98.bx2.bank1` | PC-9801BX2's ROM, bank 1 (pc98bank1.bin) | optional | no | `pc98bank1.bin`, 32768, `2c4fd27eb598f4b8a00f3e86941ba27007d58e47`, acceptable |
+| `pc98.bx2.bank2` | PC-9801BX2's ROM, bank 2 (pc98bank2.bin) | optional | no | `pc98bank2.bin`, 32768, `9c31e8ac85d78fa779d6bbc2095557065294ec09`, acceptable |
+| `pc98.bx2.bank3` | PC-9801BX2's ROM, bank 3 (pc98bank3.bin) | optional | no | `pc98bank3.bin`, 32768, `c1022a3b2be4d2a1e43914df9e4605254e5f99d5`, acceptable |
+| `pc98.bx2.bank4` | PC-9801BX2's ROM, bank 4 (pc98bank4.bin) | optional | no | `pc98bank4.bin`, 32768, `12c8a166b8c6ebbef85568b67e1f098562883365`, acceptable |
+| `pc98.bx2.bank5` | PC-9801BX2's ROM, bank 5 (pc98bank5.bin) | optional | no | `pc98bank5.bin`, 32768, `e23571273b7cad01aa116cb7414c5115a1093f85`, acceptable |
+| `pc98.bx2.bank6` | PC-9801BX2's ROM, bank 6 (pc98bank6.bin) | optional | no | `pc98bank6.bin`, 32768, `cad47f09075ffe4f7b51bb937c9f716c709d4596`, acceptable |
+| `pc98.bx2.bank7` | PC-9801BX2's ROM, bank 7 (pc98bank7.bin) | optional | no | `pc98bank7.bin`, 32768, `ff9ee1c976a12b87851635ce8991ac4ad607675b`, acceptable |
+| `pc98.as.rom` | PC-9821As's ROM (mvs0100-1.bin) | optional | no | `mvs0100-1.bin`, 524288, `8c481dd0608d6c27235bc88bd77e345628dc28a1`, ideal |
+| `pc98.ce2.itf` | PC-9821Ce2's start-up ROM (itf_ce2.rom) | optional | no | `itf_ce2.rom`, 32768, `9bca7d5116788776ed0f297bccb4dfc485379b41`, acceptable |
+| `pc98.ce2.bios` | PC-9821Ce2's BIOS (bios_ce2.rom) | optional | no | `bios_ce2.rom`, 98304, `910fae6763c0cd59b3957b6cde479c72e21f33c1`, acceptable |
+| `pc98.ce2.ide` | PC-9821's IDE BIOS (d8000.rom) | optional | no | `d8000.rom`, 32768, `d0dead41c5b763008a4d777aedddce651eb6dcbb`, acceptable |
+| `pc98.sound26` | PC-9801-26's sound BIOS (sound.rom) | optional | no | `sound.rom`, 16384, `e09c54152c8093e1724842c711aed6417169db23`, ideal |
+| `pc98.sound26k-even` | PC-9801-26K's sound BIOS, even half (26k_wyka01_00.bin) | optional | no | `26k_wyka01_00.bin`, 8192, `f3cdef94e9fee116cf4a9b54881e77c6cd903815`, ideal |
+| `pc98.sound26k-odd` | PC-9801-26K's sound BIOS, odd half (26k_wyka02_00.bin) | optional | no | `26k_wyka02_00.bin`, 8192, `5d47edae49aad591f139d5599fe04b61aefd5ecd`, ideal |
+| `pc98.sound86` | PC-9801-86's sound BIOS (sound_rx.rom) | optional | no | `sound_rx.rom`, 16384, `d5dbc4fea3b8367024d363f5351baecd6adcd8ef`, acceptable |
+| `pc98.speakboard-even` | Speak Board's sound BIOS, even half (spb lh5764 ic22_green.bin) | optional | no | `spb lh5764 ic22_green.bin`, 8192, `3def9ee386ab6c31436888261bded042cd64a0eb`, acceptable |
+| `pc98.speakboard-odd` | Speak Board's sound BIOS, odd half (spb lh5764 ic21_pink.bin) | optional | no | `spb lh5764 ic21_pink.bin`, 8192, `ae88e45d411bf5de1cb42689b12b6fca0146c586`, acceptable |
+| `pc98.rhythm` | YM2608's rhythm ROM (ym2608_ym2608_adpcm_rom.bin) | optional | no | `ym2608_ym2608_adpcm_rom.bin`, 8192, `50b6c3e288eaa12ad275d4f323267bb72b0445df`, ideal |
+
 ## Jukebox (`jukebox`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

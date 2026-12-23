@@ -100,6 +100,7 @@ constexpr KeySize kKeySizes[] = {
     {"atari800", 44.0f, 4.0f},   {"atari1200xl", 44.0f, 4.0f}, {"atarixl", 44.0f, 4.0f},    {"atarixe", 44.0f, 4.0f},
     {"atarist", 36.0f, 4.0f},
     {"x68000", 36.0f, 4.0f},
+    {"pc98", 38.0f, 4.0f},
     {"ql", 48.0f, 4.0f},
     {"mac-m0110", 46.0f, 4.0f},  {"mac-m0110a", 42.0f, 4.0f}, {"mac-m0116", 42.0f, 4.0f},
     {"archimedes", 40.0f, 4.0f},

@@ -6,10 +6,11 @@ Shared storage devices, media formats and drives.
 
 | Folder | What |
 |---|---|
-| `ata/` | ATA |
+| `ata/` | ATA for 8-bit machines, and CompactFlash |
 | `scsi/` | SCSI: a controller and a hard disk |
 | `drives/` | Floppy and diskette drives |
 | `floppy/` | Floppy |
+| `ide/` | IDE hard disks and ATAPI CD-ROM drives |
 | `microdrive/` | Sinclair Microdrive |
 | `optical/` | Optical discs (CD images) |
 | `quickdisk/` | Quick Disk |
