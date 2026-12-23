@@ -51,6 +51,7 @@ add_library(vitrine_media STATIC
   filesystems/prodos/prodos.cpp
   filesystems/sparta_dos/sparta_dos.cpp
   filesystems/tape/machine_tapes.cpp
+  filesystems/tape/small_tapes.cpp
   filesystems/tape/tape_files.cpp
   filesystems/tape/tape_list.h
   filesystems/tape/tape_signal.cpp

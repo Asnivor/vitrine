@@ -509,6 +509,10 @@ target_sources(vitrine_devices PRIVATE
 # The Micronique Hector's cassette format (.k7/.cin/.for) and the TI SN76477 sound generator.
 target_sources(vitrine_devices PRIVATE
   storage/tape/formats/hector_tape/hector_tape.cpp
+  storage/tape/formats/nascom_cas/nascom_cas.cpp
+  storage/tape/formats/nascom_cas/nascom_cas.h
+  storage/tape/formats/x1_tape/x1_tape.cpp
+  storage/tape/formats/x1_tape/x1_tape.h
   storage/tape/formats/hector_tape/hector_tape.h
   sound/sn76477/sn76477.cpp
   sound/sn76477/sn76477.h)

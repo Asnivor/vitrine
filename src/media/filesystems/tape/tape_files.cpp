@@ -893,6 +893,9 @@ std::unique_ptr<FilingSystem> open_tape(std::string_view format, View data) {
     files = sorcerer(data);
   } else {
     files = open_machine_tape(format, data);
+    if (files == nullptr) {
+      files = open_small_tape(format, data);
+    }
   }
   return files != nullptr && !files->empty() ? std::move(files) : nullptr;
 }

@@ -122,22 +122,32 @@ block is missing or its check is wrong. What a game's own loader reads has no he
 | BBC Micro, Electron, Atom | UEF, and the Atom's own TAP |
 | MSX, Spectravideo | CAS; an MSX's TZX (TSX) too |
 | Dragon, Color Computer | CAS, whichever bit its bytes start at |
-| Oric | TAP |
+| Oric | TAP, and TA1 to TA9 |
 | Atari 8-bit | CAS |
 | TRS-80 | CAS, at 500 baud |
 | ZX Spectrum, Amstrad CPC, Commodore | sound recordings: WAV, CSW, WavPack |
 | Commodore | TAP: what the machine's own ROM saved, not a fast loader's data; T64 and P00 |
-| KC 85 | KCC, SSS, and TAP and TP2 with several files |
+| KC 85 | KCC, KCM, SSS, and TAP and TP2 with several files |
 | Thomson MO and TO | K7 |
 | Sharp MZ | MZF, MZT, M12 |
 | Primo | PTP, PRI |
 | Galaksija | GTP |
-| PC-8801, PC-6001 | CMT, T88, P6 and CAS |
+| PC-8801, PC-6001 | CMT, T88, P6, P6T and CAS |
 | Radio-86RK and its relatives, Specialist, Orion-128 | RK, RKR, RKA, GAM, RKS, RKO and the like |
 | PK-01 Lviv | LVT, LVR, LV0 to LV5 |
 | Memotech MTX | MTX |
 | ZX81, ZX80 | P, P81, O |
 | Exidy Sorcerer | TAPE, TAP: the monitor's own files, with their addresses |
+| Sord M5, VTech Laser and VZ, Colour Genie, TVC, P2000T, Nascom | CAS (and the VTech's CVZ): the files with their addresses, their sums checked where the format has them |
+| VG 5000, Hector and Interact | K7, CIN; and the Hector's Forth screens (FOR) |
+| EXL 100 | K7: the tape's bits as they were sent, not yet the files in them |
+| Aquarius | CAQ |
+| Jupiter Ace, Lynx, Microbee | TAP |
+| Sharp X1 | TAP and CAS: decoded from the signal |
+| SC-3000 | BIT |
+
+CAS, TAP and K7 mean something else on each machine, so these are told apart by what the machine's ROM writes first. Four of
+them (Nascom, the X1's two and the EXL 100) have too little of that to go by, and are known only under their own extension.
 
 Files that are no disk or tape show their parts as files, and what they say of themselves above them.
 
@@ -248,7 +258,7 @@ lost) or a cue sheet with one BIN beside it that holds every track. The subcode 
 ## Not yet
 
 - Filing systems: SFS (Amiga), HFS Plus, and the rest of the plan's list.
-- Sound recordings of other machines' tapes, and the tape images of the rest of the machines.
+- Sound recordings of other machines' tapes, and the files on an EXL 100's tape.
 - A Watford DFS disk with 62 files is read, but the reader has never met a real one.
 - UNI-DOS's folders on a +D disk are listed but not opened.
 - An ADF that boots its own way has no filing system, so it stays *likely*.

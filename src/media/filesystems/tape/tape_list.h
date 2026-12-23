@@ -65,4 +65,8 @@ inline std::string tape_text(std::span<const std::uint8_t> name) {
 [[nodiscard]] bool is_machine_tape(std::string_view format, std::span<const std::uint8_t> data);
 [[nodiscard]] std::unique_ptr<TapeFiles> open_machine_tape(std::string_view format, std::span<const std::uint8_t> data);
 
+// The same for the tapes that share their files' extensions with other machines' (small_tapes.cpp).
+[[nodiscard]] bool is_small_tape(std::string_view format, std::span<const std::uint8_t> data);
+[[nodiscard]] std::unique_ptr<TapeFiles> open_small_tape(std::string_view format, std::span<const std::uint8_t> data);
+
 } // namespace vitrine::media

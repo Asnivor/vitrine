@@ -380,7 +380,7 @@ const auto kFormats = std::to_array<Format>({
                ++blocks;
              }
              return blocks > 0 && (at == size || blocks >= 2) ? kContents : kNo; }, "its blocks add up"},
-    Format{"orictap", "TAP (Oric)", Kind::Tape, "tap", "oric", probe<devices::is_oric_tap, kContents>,
+    Format{"orictap", "TAP (Oric)", Kind::Tape, "tap ta1 ta2 ta3 ta4 ta5 ta6 ta7 ta8 ta9", "oric", probe<devices::is_oric_tap, kContents>,
            "it starts with an Oric header"},
     Format{"msxcas", "CAS (MSX)", Kind::Tape, "cas", "msx", probe<devices::is_msx_cas>, "it has the MSX's markers"},
     Format{"svicas", "CAS (Spectravideo)", Kind::Tape, "cas", "svi", probe<devices::is_svi_cas>,
@@ -430,7 +430,7 @@ const auto kFormats = std::to_array<Format>({
              return d.size() == size && is_machine_tape("gtp", d) ? kContents : kNo; }, "its files add up to its size"},
     Format{"cmt", "CMT (PC-8801)", Kind::Tape, "cmt", "pc88", [](Data d, std::uint64_t size) {
              return d.size() == size && is_machine_tape("cmt", d) ? kContents : kNo; }, "its files add up to its size"},
-    Format{"p6", "P6 (PC-6001)", Kind::Tape, "p6 cas", "pc6001", [](Data d, std::uint64_t size) {
+    Format{"p6", "P6 (PC-6001)", Kind::Tape, "p6 cas p6t", "pc6001", [](Data d, std::uint64_t size) {
              return d.size() == size && is_machine_tape("p6", d) ? kContents : kNo; }, "its files add up to its size"},
     Format{"rko", "RKO (Orion-128)", Kind::Tape, "rko", "orion128", [](Data d, std::uint64_t size) {
              return d.size() == size && is_machine_tape("rko", d) ? kContents : kNo; }, "its files add up to its size"},
@@ -444,6 +444,41 @@ const auto kFormats = std::to_array<Format>({
              return d.size() == size && is_machine_tape("zx81n", d) ? kContents : kNo; }, "its files add up to its size"},
     Format{"zx80o", "O (ZX80)", Kind::Tape, "o 80", "zx80", [](Data d, std::uint64_t size) {
              return d.size() == size && is_machine_tape("zx80o", d) ? kContents : kNo; }, "its files add up to its size"},
+    Format{"kcm", "KCM (KC 85)", Kind::Tape, "kcm", "kc85", [](Data d, std::uint64_t size) {
+             return d.size() == size && is_machine_tape("kcm", d) ? kContents : kNo; }, "its records' sums are right"},
+    Format{"m5cas", "CAS (Sord M5)", Kind::Tape, "cas", "m5", [](Data d, std::uint64_t size) {
+             return d.size() == size && is_small_tape("m5cas", d) ? kSignature : kNo; }, "it has the format's own heading"},
+    Format{"vtechcas", "CAS, CVZ (VTech Laser and VZ)", Kind::Tape, "cas cvz", "vtech", [](Data d, std::uint64_t size) {
+             return d.size() == size && is_small_tape("vtechcas", d) ? kContents : kNo; }, "it starts as the machine's ROM writes it"},
+    Format{"cgeniecas", "CAS (Colour Genie)", Kind::Tape, "cas", "cgenie", [](Data d, std::uint64_t size) {
+             return d.size() == size && is_small_tape("cgeniecas", d) ? kContents : kNo; }, "it starts as the machine's ROM writes it"},
+    Format{"vg5000k7", "K7 (VG 5000)", Kind::Tape, "k7", "vg5000", [](Data d, std::uint64_t size) {
+             return d.size() == size && is_small_tape("vg5000k7", d) ? kSignature : kNo; }, "it starts as the machine's ROM writes it"},
+    Format{"tvccas", "CAS (TVC)", Kind::Tape, "cas", "tvc", [](Data d, std::uint64_t size) {
+             return d.size() == size && is_small_tape("tvccas", d) ? kContents : kNo; }, "its heading fits its size"},
+    Format{"p2000cas", "CAS (P2000T)", Kind::Tape, "cas", "p2000t", [](Data d, std::uint64_t size) {
+             return d.size() == size && is_small_tape("p2000cas", d) ? kContents : kNo; }, "its records count down to the last"},
+    Format{"caq", "CAQ (Aquarius)", Kind::Tape, "caq", "aquarius", [](Data d, std::uint64_t size) {
+             return d.size() == size && is_small_tape("caq", d) ? kContents : kNo; }, "it starts as the machine's ROM writes it"},
+    Format{"hectork7", "K7, CIN (Hector, Interact)", Kind::Tape, "k7 cin", "hector", [](Data d, std::uint64_t size) {
+             return d.size() == size && is_small_tape("hectork7", d) ? kContents : kNo; }, "its blocks add up"},
+    Format{"hectorforth", "FOR (Hector Forth)", Kind::Tape, "for", "hector", nullptr, ""},
+    Format{"microbeetap", "TAP (Microbee)", Kind::Tape, "tap", "microbee", [](Data d, std::uint64_t size) {
+             return d.size() == size && is_small_tape("microbeetap", d) ? kSignature : kNo; }, "it has the format's own heading"},
+    Format{"acetap", "TAP (Jupiter Ace)", Kind::Tape, "tap", "jupace", [](Data d, std::uint64_t size) {
+             return d.size() == size && is_small_tape("acetap", d) ? kSignature : kNo; }, "it starts with the machine's heading"},
+    Format{"lynxtap", "TAP (Lynx)", Kind::Tape, "tap", "lynx", [](Data d, std::uint64_t size) {
+             return d.size() == size && is_small_tape("lynxtap", d) ? kContents : kNo; }, "it starts as the machine's ROM writes it"},
+    Format{"nascomcas", "CAS (Nascom)", Kind::Tape, "cas", "nascom", [](Data d, std::uint64_t size) {
+             return d.size() == size && is_small_tape("nascomcas", d) ? kSize : kNo; }, "it has the monitor's blocks"},
+    Format{"x1tap", "TAP (Sharp X1)", Kind::Tape, "tap", "x1", [](Data d, std::uint64_t size) {
+             return d.size() == size && is_small_tape("x1tap", d) ? kSize : kNo; }, "it has the format's own heading"},
+    Format{"x1cas", "CAS (Sharp X1)", Kind::Tape, "cas", "x1", [](Data d, std::uint64_t size) {
+             return d.size() == size && is_small_tape("x1cas", d) ? kSize : kNo; }, "it is the lengths of the tape's pulses"},
+    Format{"sc3000bit", "BIT (SC-3000)", Kind::Tape, "bit", "sc3000", [](Data d, std::uint64_t size) {
+             return d.size() == size && is_small_tape("sc3000bit", d) ? kContents : kNo; }, "it is the tape's bits as text"},
+    Format{"exl100k7", "K7 (EXL 100)", Kind::Tape, "k7", "exl100", [](Data d, std::uint64_t size) {
+             return d.size() == size && is_small_tape("exl100k7", d) ? kSize : kNo; }, "it starts with the tape's leader"},
     // ---- cartridges
     Format{"crt", "CRT cartridge (Commodore)", Kind::Cartridge, "crt", "c64 c128 vic20 c16", probe<crt>, kHeader},
     Format{"car", "CAR cartridge (Atari 8-bit)", Kind::Cartridge, "car", "atari800", probe<devices::is_car>, kHeader},

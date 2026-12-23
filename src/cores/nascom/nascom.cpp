@@ -405,7 +405,7 @@ public:
       if (devices::is_wav(image) || devices::is_csw(image)) {
         blocks = devices::read_tape(image);
       } else {
-        blocks = nascom::cas_to_tape(nascom::read_cas(image), nascom2_, baud1200_);
+        blocks = nascom::cas_to_tape(devices::read_nascom_cas(image), nascom2_, baud1200_);
       }
     } catch (const devices::TapeFormatError& e) {
       throw std::runtime_error(e.what());

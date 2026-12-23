@@ -452,8 +452,6 @@ target_link_libraries(vitrine_specialist PUBLIC vitrine::emu PRIVATE vitrine_cor
 vitrine_target_defaults(vitrine_specialist)
 
 add_library(vitrine_x1 STATIC
-  x1/cassette.cpp
-  x1/cassette.h
   x1/sub_cpu.cpp
   x1/sub_cpu.h
   x1/video.cpp
