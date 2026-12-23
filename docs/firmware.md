@@ -1262,6 +1262,28 @@ file can also be chosen by hand for any id.
 | `apple2gs.characters` | Mega II characters, eight languages | optional | no | `344s0047.bin`, 16384, `5a5a77c8ec45632aea1a57cd9c9257f7f6e44668`, ideal |
 | `apple2gs.characters.us` | Mega II characters, US only | optional | no | `apple2gs.chr`, 4096, `34e2443e2ef960a36c047a09ed5a93f471797f89`, ideal |
 
+## IBM PC (`ibmpc`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `ibmpc.characters` | display adapters' character generator (5788005) | **required** | no | `5788005.u33`, 8192, `c2a8b10808bf51a3c123ba3eb1e9dd608231916f`, ideal |
+| `ibmpc.5150-bios-1982` | PC BIOS of 27 October 1982 (1501476) | **required** | no | `1501476.u33`, 8192, `40fce6a94dda4328a8b608c7ae2f39d1dc688af4`, ideal |
+| `ibmpc.5150-basic11-f6` | PC BASIC C1.1, first ROM (5000019) | **required** | no | `5000019.u29`, 8192, `64769b7a8b60ffeefa04e4afbec778069a2840c9`, ideal |
+| `ibmpc.5150-basic11-f8` | PC BASIC C1.1, second ROM (5000021) | **required** | no | `5000021.u30`, 8192, `082ae803994048e225150f771794ca305f73d731`, ideal |
+| `ibmpc.5150-basic11-fa` | PC BASIC C1.1, third ROM (5000022) | **required** | no | `5000022.u31`, 8192, `c9e0529470edf04da093bb8c8ae2536c688c1a74`, ideal |
+| `ibmpc.5150-basic11-fc` | PC BASIC C1.1, fourth ROM (5000023) | **required** | no | `5000023.u32`, 8192, `5134dd64721cbf093d059ee5d3fd09c7f86604c7`, ideal |
+| `ibmpc.5150-bios-1981-10` | PC BIOS of 19 October 1981 (5700671) | optional | no | `5700671.u33`, 8192, `bdb06f846c4768f39eeff7e16b6dbff8cd2117d2`, ideal |
+| `ibmpc.5150-bios-1981-04` | PC BIOS of 24 April 1981 (5700051) | optional | no | `5700051.u33`, 8192, `f046058faa016ad13aed5a082a45b21dea43d346`, ideal |
+| `ibmpc.5150-basic10-f6` | PC BASIC C1.0, first ROM (5700019) | optional | no | `5700019.u29`, 8192, `7a5db95370194c73b7921f2d69267268c69d2511`, ideal |
+| `ibmpc.5150-basic10-f8` | PC BASIC C1.0, second ROM (5700027) | optional | no | `5700027.u30`, 8192, `ca2f126ba69c1613b7b5a4137d8d8cf1db36a8e6`, ideal |
+| `ibmpc.5150-basic10-fa` | PC BASIC C1.0, third ROM (5700035) | optional | no | `5700035.u31`, 8192, `89af8138185938c3da3386f97d3b0549a51de5ef`, ideal |
+| `ibmpc.5150-basic10-fc` | PC BASIC C1.0, fourth ROM (5700043) | optional | no | `5700043.u32`, 8192, `22fe58bc853ffd393d5e2f98defda7456924b04f`, ideal |
+| `ibmpc.5160-bios-1982` | XT BIOS of 8 November 1982, with part of BASIC (1501512) | optional | no | `1501512.u18`, 32768, `6bac726d8d033491d52507278aa388ec04cf8b7e`, ideal |
+| `ibmpc.5160-basic-1982` | XT BASIC of 1982 (5000027) | optional | no | `5000027.u19`, 32768, `2aa781a698a21c332398d9bc8503d4f580df0a05`, ideal |
+| `ibmpc.5160-bios-1986` | XT BIOS of 9 May 1986, with part of BASIC (62X0890) | optional | no | `62x0890.u18`, 32768, `daa61762d3afdd7262e34edf1a3d2df9a05bcebb`, ideal |
+| `ibmpc.5160-basic-1986` | XT BASIC of 1986 (68X4370) | optional | no | `68x4370.u19`, 32768, `045e27a70407d89b7956ecae4d275bd2f6b0f8e2`, ideal |
+| `ibmpc.fixed-disk-wd` | Western Digital WD1002A-WX1's Super BIOS | optional | no | `wdbios.rom`, 8192, `601d7ceab282394ebab50763c267e915a6a2166a`, ideal |
+
 ## Jukebox (`jukebox`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

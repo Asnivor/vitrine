@@ -28,6 +28,7 @@
 #include "cores/fm7/fm7.h"
 #include "cores/galaksija/galaksija.h"
 #include "cores/hector/hector.h"
+#include "cores/ibmpc/ibmpc.h"
 #include "cores/jukebox/jukebox.h"
 #include "cores/jupace/jupace.h"
 #include "cores/kc85/kc85.h"
@@ -94,7 +95,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &adam_factory(),       &fm7_factory(),        &tvc_factory(),        &mz2500_factory(),   &kc85_factory(),
       &amiga_factory(),      &pc6001_factory(),     &microtan_factory(),   &osi_factory(),      &hector_factory(),
       &archimedes_factory(), &atarist_factory(),    &x68000_factory(),     &ql_factory(),       &mac_factory(),
-      &apple2gs_factory(),   &jukebox_factory(),    &testcore_factory(),
+      &apple2gs_factory(),   &ibmpc_factory(),      &jukebox_factory(),    &testcore_factory(),
   });
   return kCores;
 }

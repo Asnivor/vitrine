@@ -2217,6 +2217,16 @@ body .dropdown-sheet {
 .osk.x68000 .osk-key:hover { background-color: #75787d; }
 .osk.x68000 .osk-key.down { background-color: #b3322c; color: #ffffff; }
 
+/* IBM's 83-key keyboard: white keys, the grey ones round them, on a pale case */
+.osk.ibmpc { background-color: #cfc9ba; border-color: #8f897b; }
+.osk.ibmpc .osk-row { height: 42dp; }
+.osk.ibmpc .osk-key { background-color: #efece2; color: #24231f; border-color: #a29c8e; }
+.osk.ibmpc .osk-key.modifier { background-color: #a9a598; color: #24231f; }
+.osk.ibmpc .osk-label { color: #24231f; }
+.osk.ibmpc .osk-alt { color: #24231f; }
+.osk.ibmpc .osk-key:hover { background-color: #fffdf4; }
+.osk.ibmpc .osk-key.down { background-color: #3f6fb0; color: #ffffff; }
+
 /* Sinclair QL: black keys on the black case, white legends */
 .osk.ql { background-color: #26272a; border-color: #111214; }
 .osk.ql .osk-row { height: 48dp; }

@@ -776,6 +776,36 @@ target_link_libraries(vitrine_x68000 PUBLIC vitrine::emu PRIVATE vitrine::device
 vitrine_target_defaults(vitrine_x68000)
 target_link_libraries(vitrine_cores PRIVATE vitrine_x68000)
 
+add_library(vitrine_ibmpc STATIC
+  ibmpc/board.cpp
+  ibmpc/board.h
+  ibmpc/cassette.cpp
+  ibmpc/cassette.h
+  ibmpc/cga.cpp
+  ibmpc/cga.h
+  ibmpc/color_monitor.cpp
+  ibmpc/color_monitor.h
+  ibmpc/composite.cpp
+  ibmpc/composite.h
+  ibmpc/disks.cpp
+  ibmpc/disks.h
+  ibmpc/firmware.cpp
+  ibmpc/firmware.h
+  ibmpc/game_port.cpp
+  ibmpc/game_port.h
+  ibmpc/ibmpc.cpp
+  ibmpc/ibmpc.h
+  ibmpc/keyboard.cpp
+  ibmpc/keyboard.h
+  ibmpc/mda.cpp
+  ibmpc/mda.h
+  ibmpc/serial_mouse.cpp
+  ibmpc/serial_mouse.h
+  ibmpc/time.h)
+target_link_libraries(vitrine_ibmpc PUBLIC vitrine::emu PRIVATE vitrine::devices)
+vitrine_target_defaults(vitrine_ibmpc)
+target_link_libraries(vitrine_cores PRIVATE vitrine_ibmpc)
+
 vitrine_add_moira(vitrine_moira_ql vitrine::cores::ql
   MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_EMULATE_BUS_ERROR=true MOIRA_PRECISE_TIMING=true)
 add_library(vitrine_ql STATIC

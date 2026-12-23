@@ -89,6 +89,13 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "ql") {
     return find_bezel("cub"); // Microvitec made the QL its own version of the Cub, the 1451/DQ3
   }
+  if (core == "ibmpc") {
+    const auto& video = sync.get_string("video");
+    if (video == "mda" || video == "hercules") {
+      return find_bezel("ibm5151");
+    }
+    return find_bezel(video == "cga" ? "ibm5153" : "c1702"); // a composite monitor of the time
+  }
   if (core == "x68000") {
     return find_bezel("cz603d");
   }
