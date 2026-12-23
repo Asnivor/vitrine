@@ -3,7 +3,9 @@
 
 #include "devices/storage/floppy/filesystems/plus3dos/plus3dos.h"
 #include "devices/storage/floppy/formats/atarist/st.h"
+#include "devices/storage/floppy/formats/d88/d88.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/media/mfm_format.h"
 #include "media/convert/convert.h"
 #include "media/create/blank.h"
 #include "media/edit/edit.h"
@@ -832,6 +834,90 @@ TEST_CASE("Media: a FAT disk's files, and damage that is told", "[media]") {
   CHECK(data.whole());
   CHECK(data.bytes == program);
   CHECK(files.free_bytes().value() > 700'000);
+}
+
+TEST_CASE("Media: Microsoft's disk BASICs", "[media]") {
+  // A Color Computer's disk: HELLO.BAS in blocks 33 and 34 (which lie either side of the directory's track), ten
+  // sectors, the last with 7 bytes in use.
+  std::vector<std::uint8_t> disk(161280, 0xFF);
+  constexpr std::size_t kTrack = 18 * 256;
+  const auto put = [&](std::size_t at, std::string_view text) {
+    std::ranges::copy(text, disk.begin() + static_cast<std::ptrdiff_t>(at));
+  };
+  disk[17 * kTrack + 256 + 33] = 34;
+  disk[17 * kTrack + 256 + 34] = 0xC1;
+  const std::size_t entry = 17 * kTrack + 512;
+  std::fill_n(disk.begin() + static_cast<std::ptrdiff_t>(entry), 32, std::uint8_t{0});
+  put(entry, "HELLO   BAS");
+  disk[entry + 13] = 33;
+  disk[entry + 15] = 7;
+  put(16 * kTrack + 9 * 256, "first");
+  put(18 * kTrack, "seventh");
+  const auto coco = media::open_medium(disk, "game.dsk");
+  REQUIRE(coco.volumes.size() == 1);
+  REQUIRE(coco.volumes[0].files != nullptr);
+  CHECK(coco.volumes[0].files->name() == "Color Computer Disk BASIC");
+  CHECK(coco.volumes[0].files->free_bytes() == 66 * 9 * 256);
+  auto files = coco.volumes[0].files->list();
+  REQUIRE(files.size() == 1);
+  CHECK(files[0].name == "HELLO.BAS");
+  CHECK(files[0].kind == "BASIC");
+  CHECK(files[0].size == 9 * 256 + 7);
+  const auto data = coco.volumes[0].files->read(files[0]);
+  CHECK(data.whole());
+  CHECK(std::string(data.bytes.begin(), data.bytes.begin() + 5) == "first");
+  CHECK(std::string(data.bytes.end() - 7, data.bytes.end()) == "seventh");
+  // A chain that goes round in a ring is no file, and with nothing else on it, no such disk.
+  disk[17 * kTrack + 256 + 34] = 33;
+  const auto broken = media::open_medium(disk, "game.dsk");
+  CHECK(std::ranges::none_of(broken.volumes, [](const auto& v) { return v.files != nullptr; }));
+
+  // An FM-7's: blocks of 2 KB from the third cylinder, a count of sectors one less, no extension, katakana.
+  devices::FluxDisk fm7;
+  for (int track = 0; track < 80; ++track) {
+    std::vector<devices::TrackSector> sectors;
+    for (int r = 1; r <= 16; ++r) {
+      devices::TrackSector s;
+      s.c = static_cast<std::uint8_t>(track / 2);
+      s.h = static_cast<std::uint8_t>(track % 2);
+      s.r = static_cast<std::uint8_t>(r);
+      s.n = 1;
+      s.data.assign(256, 0xFF);
+      if (track == 2 && r == 1) {
+        s.data[0] = 0;
+        s.data[5] = 0xC0;
+      } else if (track == 2 && r == 4) {
+        std::fill_n(s.data.begin(), 32, std::uint8_t{0});
+        std::ranges::copy(std::string_view("\xB1\xB2      ", 8), s.data.begin());
+        s.data[11] = 2;
+      } else if (track == 4 && r == 1) {
+        s.data[0] = 0x42;
+      }
+      sectors.push_back(std::move(s));
+    }
+    fm7.set_track(track / 2, track % 2, devices::mfm_format::build_standard_track(sectors, 54));
+  }
+  const auto one = devices::d88_from_flux(fm7);
+  const auto single = media::open_medium(one, "game.d77");
+  REQUIRE(single.volumes.size() == 1);
+  REQUIRE(single.volumes[0].files != nullptr);
+  CHECK(single.volumes[0].files->name() == "F-BASIC (FM-7)");
+  files = single.volumes[0].files->list();
+  REQUIRE(files.size() == 1);
+  CHECK(files[0].name == "\xEF\xBD\xB1\xEF\xBD\xB2"); // half-width A and I
+  CHECK(files[0].size == 256);
+  CHECK(single.volumes[0].files->read(files[0]).bytes[0] == 0x42);
+
+  // Two disks in one file.
+  auto two = one;
+  two.insert(two.end(), one.begin(), one.end());
+  const auto joined = media::open_medium(two, "game.d77");
+  REQUIRE(joined.format() != nullptr);
+  CHECK(joined.format()->id == "d88");
+  REQUIRE(joined.volumes.size() == 2);
+  CHECK(joined.volumes[1].name == "disk 2");
+  REQUIRE(joined.volumes[1].files != nullptr);
+  CHECK(joined.volumes[1].files->list().size() == 1);
 }
 
 TEST_CASE("Media: a PC-98's hard disks, by their headers and their partition table", "[media]") {

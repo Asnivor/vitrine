@@ -5,27 +5,19 @@
 
 #include "cores/thomson/disk.h"
 
+#include "devices/storage/floppy/formats/thomson/sap.h"
 #include "devices/storage/floppy/media/fm_format.h"
 
 #include <algorithm>
 #include <stdexcept>
-#include <string_view>
 
 namespace vitrine::cores::thomson {
 namespace {
 constexpr int kSide = 1, kDriveA = 2, kDriveB = 4, kSingleDensity = 0x80;
-constexpr int kSectors = 16, kHeader = 66, kMask = 0xb3;
+constexpr int kSectors = 16, kHeader = devices::kSapHeader, kMask = devices::kSapMask;
 constexpr int kDouble = 1, kShort = 2, kTwoSides = 0x80, kDeleted = 4;
-constexpr std::string_view kSignature = "SYSTEME D'ARCHIVAGE PUKALL S.A.P. (c) Alexandre PUKALL Avril 1998";
 
-// SAP applies the reflected CCITT polynomial a nibble at a time over
-// the four ID bytes followed by the clear data (MAME accumulate_crc).
-std::uint16_t checksum(std::uint16_t crc, std::uint8_t byte) {
-  for (int shift : {0, 4}) {
-    crc = static_cast<std::uint16_t>((crc >> 4) ^ (0x1081 * ((crc ^ (byte >> shift)) & 15)));
-  }
-  return crc;
-}
+std::uint16_t checksum(std::uint16_t crc, std::uint8_t byte) { return devices::sap_checksum(crc, byte); }
 } // namespace
 
 DiskController::DiskController() {
@@ -114,7 +106,7 @@ DiskImage::DiskImage(std::vector<std::uint8_t> bytes, bool large) : image_(std::
   if (large) {
     writes_ = std::make_shared<SectorWrites>();
   }
-  sap_ = image_.size() >= kHeader && std::equal(kSignature.begin(), kSignature.end(), image_.begin() + 1);
+  sap_ = devices::is_sap(image_);
   if (sap_) {
     const int flags = image_[0];
     tracks_ = (flags & kShort) != 0 ? 40 : 80;

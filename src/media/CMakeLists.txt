@@ -26,6 +26,7 @@ add_library(vitrine_media STATIC
   filesystems/microdrive/zx_microdrive.cpp
   filesystems/opus_dos/opus_dos.cpp
   filesystems/lynx_dos/lynx_dos.cpp
+  filesystems/disk_basic/disk_basic.cpp
   filesystems/sega_dos/sega_dos.cpp
   filesystems/trs_dos/trs_dos.cpp
   filesystems/qdos/qdos.cpp

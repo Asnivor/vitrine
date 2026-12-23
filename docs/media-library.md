@@ -107,6 +107,7 @@ Atari DOS writers have only been checked by reading back.
 | TRSDOS | the TRS-80's, single and double density: TRSDOS 2.3 and 6, LDOS, DOSPLUS, MULTIDOS and NEWDOS/80, and the Model III's TRSDOS 1.3 | no |
 | Sega Disk BASIC | the SF-7000's SF7 | no |
 | Lynx | the Camputers Lynx's own disks (LDF) | no |
+| Microsoft's disk BASICs | the Color Computer's Disk BASIC, Thomson's DOS (each side a volume of its own), F-BASIC on the FM-7, N88-BASIC and N-BASIC on the PC-88 and PC-98; one reader with a table of layouts | no |
 | Macintosh MFS and HFS | names in UTF-8; a resource fork is listed beside its file as `name.rsrc` | no |
 | ISO 9660 | CDs as ISO, CHD, or a cue sheet with its tracks beside it, with Joliet's long names | no |
 
@@ -160,6 +161,12 @@ No block's sum was wrong where a format has them.
 The TRS-80's disks were run over TOSEC's collection: 1,894 of 2,334 images opened and gave 35,692 files. The few of the
 others looked at were games that start by themselves, or had a directory of their own kind. All of a sample of 28 Lynx
 disks opened, and all but two of 27 SF-7000 disks, which hold other systems.
+
+Microsoft's disk BASICs, 2026-12-23: 765 of 852 Thomson files, 265 of 319 of the Color Computer's, 64 of 232 of the
+FM-7's, 996 of 4,018 of the PC-88's and 20 of 356 of the PC-98's hold such a disk. Of the Thomson's and the Color
+Computer's, none of the others has a directory where one would be; 32 of the PC-88's have something like one that isn't
+read. Of 3,298 disks of 50 other machines one was taken for one of these, and it is: an X1 game with a PC-88 directory.
+Two or more disks in one D88 or D77 file are shown as volumes; 50 of the 232 FM-7 files are such.
 
 ## Converting a tape
 

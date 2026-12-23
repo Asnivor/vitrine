@@ -48,6 +48,20 @@ bool is_d88(std::span<const std::uint8_t> image) {
           image[kMedia] == 0x40);
 }
 
+std::vector<std::span<const std::uint8_t>> joined_d88(std::span<const std::uint8_t> file) {
+  constexpr std::size_t kMost = 64;
+  std::vector<std::span<const std::uint8_t>> disks;
+  while (!file.empty()) {
+    const std::size_t length = file.size() < kHeader ? 0 : little(file, kLength, 4);
+    if (length < kHeader || length > file.size() || !is_d88(file.first(length)) || disks.size() == kMost) {
+      return {};
+    }
+    disks.push_back(file.first(length));
+    file = file.subspan(length);
+  }
+  return disks.size() > 1 ? disks : std::vector<std::span<const std::uint8_t>>{};
+}
+
 FluxDisk flux_from_d88(std::span<const std::uint8_t> image) {
   if (!is_d88(image)) {
     throw DiskFormatError("Expected a single 2D or 2DD D88 disk.");

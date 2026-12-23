@@ -232,6 +232,8 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/oric/oric_formats.h
   storage/floppy/formats/sorcerer/sorcerer_formats.cpp
   storage/floppy/formats/sorcerer/sorcerer_formats.h
+  storage/floppy/formats/thomson/sap.cpp
+  storage/floppy/formats/thomson/sap.h
   storage/floppy/formats/trs80/trs80_formats.cpp
   storage/floppy/formats/trs80/trs80_formats.h
   storage/floppy/formats/sam/sam_formats.h

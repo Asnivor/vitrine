@@ -164,3 +164,41 @@ TEST_CASE("A file's fellows in its folder make one medium, and its path finds th
   CHECK(alone[0].data == std::vector<std::uint8_t>{7});
   CHECK_FALSE(alone[0].path.ends_with("|+"));
 }
+
+TEST_CASE("A D88 file of several disks gives each of them, and they are found again", "[host][media]") {
+  // Two images of 700 bytes, unformatted, one after the other.
+  std::vector<std::byte> file;
+  for (int disk = 1; disk <= 2; ++disk) {
+    std::vector<std::byte> image(700);
+    image[0] = static_cast<std::byte>('0' + disk);
+    image[0x1C] = std::byte{700 & 0xFF};
+    image[0x1D] = std::byte{700 >> 8};
+    file.insert(file.end(), image.begin(), image.end());
+  }
+  const auto dir = temp_dir();
+  write(dir / "saga.d77", file);
+  host::ZipWriter zip;
+  zip.add("disks/saga.d77", file, true);
+  write(dir / "saga.zip", zip.finish());
+
+  struct Bay : emu::MediaBay { // only the slot, for a machine whose ROMs may not be here
+    std::vector<emu::MediaSlot> one{{"drive_0", "Drive 0", {"d77"}}};
+    std::span<const emu::MediaSlot> slots() const override { return one; }
+    std::size_t add(std::size_t, std::vector<std::uint8_t>, std::string) override { return 0; }
+    void select(std::size_t, std::optional<std::size_t>) override {}
+    void remove(std::size_t, std::size_t) override {}
+    std::vector<std::string> queue(std::size_t) const override { return {}; }
+    std::optional<std::size_t> current(std::size_t) const override { return std::nullopt; }
+  } bay;
+  for (const char* name : {"saga.d77", "saga.zip"}) {
+    CAPTURE(name);
+    const auto disks = host::read_media_files(dir / name, bay, 0);
+    REQUIRE(disks.size() == 2);
+    CHECK(disks[0].name == "saga (disk 1).d77");
+    CHECK(disks[1].name == "saga (disk 2).d77");
+    CHECK(disks[1].data[0] == '2');
+    const auto again = host::read_media_path(disks[1].path); // as a movie does
+    REQUIRE(again.has_value());
+    CHECK(*again == disks[1].data);
+  }
+}

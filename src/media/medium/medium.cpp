@@ -9,12 +9,14 @@
 #include "devices/storage/floppy/formats/atari8/disk_image.h"
 #include "devices/storage/floppy/formats/atarist/st.h"
 #include "devices/storage/floppy/formats/atarist/stx.h"
+#include "devices/storage/floppy/formats/d88/d88.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/jvc_vdk/jvc_vdk.h"
 #include "devices/storage/floppy/formats/nib/nib.h"
 #include "devices/storage/floppy/formats/oric/oric_formats.h"
 #include "devices/storage/floppy/formats/p64/p64.h"
 #include "devices/storage/floppy/formats/sam/sam_formats.h"
+#include "devices/storage/floppy/formats/thomson/sap.h"
 #include "devices/storage/floppy/formats/trs80/trs80_formats.h"
 #include "devices/storage/floppy/formats/x68000/x68000_formats.h"
 #include "devices/storage/floppy/media/gcr_disk.h"
@@ -124,6 +126,11 @@ std::unique_ptr<FilingSystem> filing_system(const std::shared_ptr<const Source>&
        {open_iso9660, open_mac, open_amiga_dos, open_pfs3, open_adfs, open_qdos, open_prodos, open_apple_dos, open_mdos,
         open_opus_dos, open_lynx_dos, open_sega_dos, open_trdos, +[](std::shared_ptr<const Source> s) { return open_mgt(std::move(s)); },
         open_cbm_dos, open_fat, +[](std::shared_ptr<const Source> s) { return open_acorn_dfs(std::move(s)); }}) {
+    if (open == static_cast<decltype(open)>(open_trdos)) { // its table is a surer mark than those from here on
+      if (auto files = open_disk_basic(source, layout)) {
+        return files;
+      }
+    }
     if (auto files = open(source)) {
       return files;
     }
@@ -323,6 +330,23 @@ void pc98_partitions(const std::shared_ptr<const Source>& disk, std::uint64_t se
   }
 }
 
+// A Thomson disk's sides, each of which the machine has as a drive of its own. 320 KB are one side of 80 tracks or two of
+// 40, which only the second side's directory tells.
+void thomson_sides(const std::shared_ptr<const Source>& disk, std::vector<Volume>& out) {
+  constexpr std::uint64_t kLarge = 327'680, kSmall = kLarge / 2;
+  std::uint64_t side = disk->size() > kLarge ? kLarge : disk->size();
+  if (disk->size() == kLarge &&
+      open_disk_basic(std::make_shared<PartSource>(disk, kSmall, kSmall), std::nullopt) != nullptr) {
+    side = kSmall;
+  }
+  for (std::uint64_t at = 0; at < disk->size(); at += side) {
+    auto& v = out.emplace_back();
+    v.name = side == disk->size() ? "" : std::format("side {}", out.size() - 1);
+    v.offset = at;
+    v.size = side;
+  }
+}
+
 // The disk's sectors as a plain image, from any format that isn't one already.
 void decode(Medium& m, const Format& f, const std::vector<std::uint8_t>& data) {
   if (is_one_of(f.id, {"g64", "g71", "p64", "c64nib", "nbz"})) {
@@ -385,7 +409,7 @@ void settle(Medium& m) {
   }
   const auto files = m.volumes.front().files->name();
   const auto fits = [&](const Format& f) {
-    static constexpr std::array<std::pair<std::string_view, std::string_view>, 14> kUsual = {
+    static constexpr std::array<std::pair<std::string_view, std::string_view>, 15> kUsual = {
         {{"Commodore", "d64 d71 d81 d80 d82"},
          {"AmigaDOS", "adf hdf"},
          {"PFS3", "hdf"},
@@ -398,6 +422,7 @@ void settle(Medium& m) {
          {"SAM DOS", "mgt"},
          {"Acorn DFS", "ssd dsd"},
          {"ADFS", "adfs hdf"},
+         {"Thomson", "fd"},
          {"ISO 9660", "iso"},
          {"", "sectors hdf"}}};
     const auto usual = std::ranges::find_if(kUsual, [&](const auto& u) { return files.starts_with(u.first); });
@@ -492,6 +517,20 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
                           "scl",  "trd", "g64", "g71", "p64", "oric",  "msa", "stx", "vdk", "imd",    "woz",     "nib",
                           "dim",  "apd", "jfd", "dmk", "jv3", "jv1",   "sad", "sdf", "sbt", "c64nib", "nbz"})) {
       if (data != nullptr) {
+        if (const auto disks = f->id == "d88" ? devices::joined_d88(*data) : decltype(devices::joined_d88({})){};
+            !disks.empty()) {
+          for (const auto& disk : disks) {
+            const auto flux = flat_image(devices::flux_from_d88(disk));
+            auto& v = m.volumes.emplace_back();
+            v.name = std::format("disk {}", m.volumes.size());
+            if (flux.source != nullptr) {
+              v.size = flux.source->size();
+              v.files = filing_system(flux.source, flux.layout);
+              v.source = flux.source;
+            }
+          }
+          return;
+        }
         decode(m, *f, *data);
       }
     } else if (f->id == "chdhd") {
@@ -508,6 +547,16 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
       m.sectors = atari_sectors(std::span(*data).subspan(16), atari);
     } else if (f->id == "mdv" && data != nullptr) { // whatever the image, as QLAY has it
       m.sectors = std::make_shared<MemorySource>(devices::MicrodriveTape(*data).image());
+    } else if (f->id == "sap" && data != nullptr) {
+      auto sap = devices::read_sap(*data);
+      std::vector<Range> bad;
+      for (const auto at : sap.bad) {
+        bad.push_back({at, sap.sector_size});
+      }
+      if (!bad.empty()) {
+        m.problem = kUnread;
+      }
+      m.sectors = std::make_shared<MemorySource>(std::move(sap.bytes), std::move(bad));
     } else if (is_one_of(f->id, {"atx", "dcm"}) && data != nullptr) {
       const auto disk = devices::atari8::DiskImage::load(*data, "disk." + std::string(f->id));
       atari = static_cast<std::size_t>(disk.sector_size());
@@ -588,6 +637,8 @@ void find_volumes(Medium& m, std::size_t atari) {
       v.source = std::make_shared<SideSource>(m.sectors, side, 10 * 256);
       v.size = v.source->size();
     }
+  } else if (is_one_of(f->id, {"fd", "sap"})) {
+    thomson_sides(m.sectors, m.volumes);
   } else {
     m.volumes.emplace_back();
     m.volumes.back().size = m.sectors->size();

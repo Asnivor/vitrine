@@ -4772,7 +4772,7 @@ void App::keep_written_media() {
     } else {
       // beside it: an archive's entry, or another format (a NIB's tracks as a G64)
       const std::filesystem::path entry = path_from_utf8((bar == std::string::npos ? source.filename().string()
-                                                                                   : w.path.substr(bar + 1)).c_str());
+                                                                                   : w.path.substr(w.path.rfind('|') + 1)).c_str());
       target = source.parent_path() / path_from_utf8((entry.stem().string() + " (written)." + w.extension).c_str());
     }
     const auto key = to_utf8(target);

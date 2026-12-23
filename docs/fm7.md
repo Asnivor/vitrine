@@ -61,7 +61,8 @@ Answer 2 at the drive question and press Return at the file question.
 With a writable formatted disk in drive 1, save a program with
 `SAVE "1:TEST42"` and reload it with `LOAD "1:TEST42"`.
 Use `boot=dos` for *1942*, *Xevious* or the FM-77AV V3.3L11 System Disk.
-D77 is a D88 sector image. Both use the shared MFM and flux disk path,
+D77 is a D88 sector image. A file of several disks, one after another, gives each as an entry of the drive's queue.
+Both use the shared MFM and flux disk path,
 with D88 export. TD0 uses the common reader and D88 for export.
 
 ## Firmware

@@ -16,6 +16,7 @@
 #include "devices/storage/floppy/formats/p64/p64.h"
 #include "devices/storage/floppy/formats/pc98/pc98_formats.h"
 #include "devices/storage/floppy/formats/sam/sam_formats.h"
+#include "devices/storage/floppy/formats/thomson/sap.h"
 #include "devices/storage/floppy/formats/trs80/trs80_formats.h"
 #include "devices/storage/floppy/formats/x68000/x68000_formats.h"
 #include "devices/storage/floppy/media/gcr_disk.h"
@@ -75,7 +76,8 @@ const auto kFormats = std::to_array<Format>({
     Format{"udi", "UDI", Kind::Disk, "udi", "", probe<devices::is_udi>, kHeader},
     Format{"fdi", "FDI", Kind::Disk, "fdi", "", probe<devices::is_fdi>, kHeader},
     Format{"td0", "Teledisk", Kind::Disk, "td0", "", probe<devices::is_td0>, kHeader},
-    Format{"d88", "D88", Kind::Disk, "d88 88d d77 d8u", "", probe<devices::is_d88, kContents>,
+    Format{"d88", "D88", Kind::Disk, "d88 88d d77 d8u", "", [](Data d, std::uint64_t) {
+             return devices::is_d88(d) || !devices::joined_d88(d).empty() ? kContents : kNo; },
            "its header and its table of tracks agree"},
     Format{"pc98fdi", "FDI (Anex86)", Kind::Disk, "fdi", "pc98", [](Data d, std::uint64_t size) {
              return devices::is_pc98_fdi(d, size) ? kSignature : kNo; }, "its header and its length agree"},
@@ -149,6 +151,8 @@ const auto kFormats = std::to_array<Format>({
     Format{"dsd", "DSD (Acorn DFS)", Kind::Disk, "dsd", "bbcmicro electron", sized<204800, 409600>, kBySize},
     Format{"adfs", "ADFS", Kind::Disk, "adf adl ads adm", "bbcmicro electron archimedes",
            sized<163840, 327680, 655360, 819200, 1638400>, kBySize},
+    Format{"sap", "SAP (Thomson)", Kind::Disk, "sap", "thomson", probe<devices::is_sap>, kHeader},
+    Format{"fd", "FD (Thomson)", Kind::Disk, "fd", "thomson", sized<81920, 163840, 327680, 655360, 1310720>, kBySize},
     Format{"ldf", "LDF (Lynx)", Kind::Disk, "ldf", "lynx", [](Data d, std::uint64_t size) {
              return size != 204800 && size != 819200 ? kNo : starts(d, "Lynx disks", 20) ? kSignature : kSize; },
            "its size fits a Lynx disk"},

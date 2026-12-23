@@ -116,6 +116,10 @@ open_apple_dos(std::shared_ptr<const Source> source); // sectors in either order
 [[nodiscard]] std::unique_ptr<FilingSystem> open_trs_dos(std::shared_ptr<const Source> source,
                                                          const FluxLayout& layout);
 
+// Microsoft's disk BASICs: the Color Computer's, Thomson's, the FM-7's and NEC's.
+[[nodiscard]] std::unique_ptr<FilingSystem> open_disk_basic(std::shared_ptr<const Source> source,
+                                                            const std::optional<FluxLayout>& layout);
+
 // The files on a tape, from an image of the format of that id (registry/); null if it is a recording of sound, or none
 // of it can be read as bytes. May throw what the format's reader throws.
 [[nodiscard]] std::unique_ptr<FilingSystem> open_tape(std::string_view format, std::span<const std::uint8_t> data);

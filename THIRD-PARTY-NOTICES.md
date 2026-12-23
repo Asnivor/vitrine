@@ -194,7 +194,7 @@ components listed below, each under its own licence. See `docs/licensing.md` for
 | MAME thomson-to_video | MAME `src/mame/thomson/to_video.cpp` (Antoine Mine) | BSD-3-Clause (`licenses/MAME-thomson-to_video-BSD-3-Clause.txt`) | `src/cores/thomson/machine.cpp`, `src/cores/thomson/video.cpp` |
 | MAME thom-cas | MAME `src/lib/formats/thom_cas.cpp` (Antoine Mine) | BSD-3-Clause (`licenses/MAME-thom-cas-BSD-3-Clause.txt`) | `src/cores/thomson/cassette.cpp` |
 | MAME thom_dsk | MAME `src/lib/formats/thom_dsk.cpp` (Olivier Galibert) | BSD-3-Clause (`licenses/MAME-thom_dsk-BSD-3-Clause.txt`) | `src/cores/thomson/disk.cpp` |
-| MAME sap_dsk | MAME `src/lib/formats/sap_dsk.cpp` (AJR) | BSD-3-Clause (`licenses/MAME-sap_dsk-BSD-3-Clause.txt`) | `src/cores/thomson/disk.cpp` |
+| MAME sap_dsk | MAME `src/lib/formats/sap_dsk.cpp` (AJR) | BSD-3-Clause (`licenses/MAME-sap_dsk-BSD-3-Clause.txt`) | `src/devices/storage/floppy/formats/thomson/sap.*`, `src/cores/thomson/disk.cpp` |
 | MAME thmfc1 | MAME `src/devices/machine/thmfc1.cpp`, `src/devices/machine/thmfc1.h` (Olivier Galibert) | BSD-3-Clause (`licenses/MAME-thmfc1-BSD-3-Clause.txt`) | `src/cores/thomson/thmfc1.cpp` |
 | MAME cd90_351 | MAME `src/devices/bus/thomson/extension/cd90_351.cpp` (Olivier Galibert) | BSD-3-Clause (`licenses/MAME-cd90_351-BSD-3-Clause.txt`) | `src/cores/thomson/disk.cpp` |
 | MAME cd90_640 | MAME `src/devices/bus/thomson/extension/cd90_640.cpp` (Olivier Galibert) | BSD-3-Clause (`licenses/MAME-cd90_640-BSD-3-Clause.txt`) | `src/cores/thomson/disk.cpp` |

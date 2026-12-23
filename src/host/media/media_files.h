@@ -25,7 +25,8 @@ struct MediaFile {
 [[nodiscard]] bool is_archive(const std::filesystem::path& path);
 
 // The media `path` holds for `slot` (docs/media-queue.md): the file itself; or, for a zip, the
-// entries whose extensions the slot takes, in name order - except that files the core merges into
+// entries whose extensions the slot takes, in name order (a D88 or D77 file of several disks: each of them, with the
+// path "C:/games/x.d77|x (disk 2).d77") - except that files the core merges into
 // one medium (a flux dump's per-track files) come back as one, named after the archive. Throws
 // std::runtime_error with a user-facing message if there is nothing usable.
 [[nodiscard]] std::vector<MediaFile> read_media_files(const std::filesystem::path& path, const emu::MediaBay& bay,

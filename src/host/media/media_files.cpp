@@ -5,13 +5,16 @@
 
 #include "common/long_path.h"
 #include "common/sha1.h"
+#include "devices/storage/floppy/formats/d88/d88.h"
 #include "host/state/codec.h"
 #include "host/state/savestate_file.h"
 
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <charconv>
 #include <cstring>
+#include <format>
 #include <fstream>
 #include <stdexcept>
 
@@ -54,6 +57,42 @@ std::vector<std::uint8_t> to_bytes(std::span<const std::byte> b) {
 std::string utf8(const std::filesystem::path& p) {
   const auto u = p.u8string();
   return {u.begin(), u.end()};
+}
+
+// A D88's or D77's name, the only ones looked at for several disks in one file.
+bool may_be_joined(std::string_view name) {
+  const auto ext = extension_of(name);
+  return ext == "d88" || ext == "88d" || ext == "d77";
+}
+
+// A medium; or, from a file with several disks one after another, each of them.
+void add_disks(std::vector<MediaFile>& out, MediaFile file) {
+  const auto disks = may_be_joined(file.name) ? devices::joined_d88(file.data) : decltype(devices::joined_d88({})){};
+  if (disks.empty()) {
+    out.push_back(std::move(file));
+    return;
+  }
+  const auto dot = file.name.rfind('.');
+  for (std::size_t n = 0; n < disks.size(); ++n) {
+    const auto name = std::format("{} (disk {}){}", file.name.substr(0, dot), n + 1, file.name.substr(dot));
+    out.push_back({name, file.path + "|" + name, {disks[n].begin(), disks[n].end()}});
+  }
+}
+
+// The disk of that name in a file with several.
+std::optional<std::vector<std::uint8_t>> joined_disk(std::span<const std::uint8_t> file, std::string_view name) {
+  constexpr std::string_view kMark = " (disk ";
+  const auto mark = name.rfind(kMark);
+  std::size_t number = 0;
+  if (mark == std::string_view::npos ||
+      std::from_chars(name.data() + mark + kMark.size(), name.data() + name.size(), number).ec != std::errc{}) {
+    return std::nullopt;
+  }
+  const auto disks = devices::joined_d88(file);
+  if (number == 0 || number > disks.size()) {
+    return std::nullopt;
+  }
+  return std::vector<std::uint8_t>(disks[number - 1].begin(), disks[number - 1].end());
 }
 
 } // namespace
@@ -120,7 +159,9 @@ std::vector<MediaFile> read_media_files(const std::filesystem::path& path, const
                             : utf8(path.filename());
       return {{name, utf8(path) + "|+", std::move(*merged)}};
     }
-    return {{utf8(path.filename()), utf8(path), to_bytes(data)}};
+    std::vector<MediaFile> out;
+    add_disks(out, {utf8(path.filename()), utf8(path), to_bytes(data)});
+    return out;
   }
   const ZipReader zip(data);
   auto names = zip.names();
@@ -153,7 +194,7 @@ std::vector<MediaFile> read_media_files(const std::filesystem::path& path, const
   std::vector<MediaFile> out;
   for (std::size_t i = 0; i < names.size(); ++i) {
     if (takes(bay.slots()[slot], names[i])) {
-      out.push_back({file_part(names[i]), utf8(path) + "|" + names[i], std::move(contents[i])});
+      add_disks(out, {file_part(names[i]), utf8(path) + "|" + names[i], std::move(contents[i])});
     }
   }
   if (out.empty()) {
@@ -235,9 +276,18 @@ std::optional<std::vector<std::uint8_t>> read_media_path(std::string_view path) 
     if (bar == std::string_view::npos || path.substr(bar + 1) == "*" || path.substr(bar + 1) == "+") {
       return to_bytes(data);
     }
+    const auto entry = path.substr(bar + 1);
+    if (!is_archive(file)) {
+      return joined_disk(to_bytes(data), entry);
+    }
     const ZipReader zip(data);
-    if (const auto entry = zip.read(path.substr(bar + 1))) {
-      return to_bytes(*entry);
+    if (const auto whole = zip.read(entry)) {
+      return to_bytes(*whole);
+    }
+    if (const auto last = entry.rfind('|'); last != std::string_view::npos) {
+      if (const auto joined = zip.read(entry.substr(0, last))) {
+        return joined_disk(to_bytes(*joined), entry.substr(last + 1));
+      }
     }
   } catch (const std::exception&) {
   }
