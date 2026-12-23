@@ -63,7 +63,7 @@ struct Kickstart {
   const char* lo_id;
   const char* lo_sha1;
   const char* chips; // the halves' part numbers, for the firmware list
-  bool aga;          // for the AGA models only (the others' ROMs are for the OCS/ECS ones)
+  bool own_model;    // for one model only (the AGA machines' and the A3000's; the others share theirs)
 };
 
 constexpr std::array kKickstarts = {
@@ -97,6 +97,20 @@ constexpr std::array kKickstarts = {
               "5fe04842d04a489720f0f4bb0e46948199406f49", 524288, "kick40068.A4000", "amiga.kick31_a4000_hi",
               "24e52b5efc02049517387ab7b1a1475fc540350e", "amiga.kick31_a4000_lo",
               "313c7cbda5779e56f19a41d34e760f517626d882", "kick40068 (U175, U176)", true},
+    // The A3000's boot ROM only starts a Kickstart from disk ("SuperKickstart"): the hard disk's DEVS:Kickstart, or the
+    // SuperKickstart floppy.
+    Kickstart{"1.4-a3000", "amiga.kick14_a3000", "Boot ROM 1.4 (36.16), A3000: Kickstart from a disk",
+              "f76316bf36dff14b20fa349ed02e4b11dd932b07", 524288, "390629-02, 390630-02", "amiga.kick14_a3000_hi",
+              "d1713d7f31474a5948e6d488e33686061cf3d1e2", "amiga.kick14_a3000_lo",
+              "c05c9c52d014c66f9019152b3f2a2adc2c678794", "390629-02 (U182), 390630-02 (U183)", true},
+    Kickstart{"2.04-a3000", "amiga.kick204_a3000", "Kickstart 2.04 (37.175), A3000",
+              "d82ebb59afc53540ddf2d7187ecf239b7ea91590", 524288, "390629-03, 390630-03", "amiga.kick204_a3000_hi",
+              "83bab8e95d378b55b0c6ae6561385a96f638598f", "amiga.kick204_a3000_lo",
+              "48f14b31279da6757848df6feb5318818f8f576c", "390629-03 (U182), 390630-03 (U183)", true},
+    Kickstart{"3.1-a3000", "amiga.kick31_a3000", "Kickstart 3.1 (40.68), A3000",
+              "f8e210d72b4c4853e0c9b85d223ba20e3d1b36ee", 524288, "kick40068.A3000", "amiga.kick31_a3000_hi",
+              "6763a2258ec493f7408cf663110dae9a17803ad1", "amiga.kick31_a3000_lo",
+              "5f02e97b48ebbba87d516a56b0400c6fc3434d8d", "kick31 (U182, U183)", true},
     Kickstart{"cd32", "amiga.cd32", "Kickstart 3.1 (40.60) and the CD32 ROM",
               "06807db3181637455f4d46582d9972afec8956d9", 1048576, "391640-03", nullptr, nullptr, nullptr, nullptr,
               nullptr, true},
@@ -276,6 +290,8 @@ constexpr std::array kModels = {
     ModelInfo{"a2000", "Amiga 2000", Model::A2000, "1.3", 512, 512},
     ModelInfo{"a1200", "Amiga 1200", Model::A1200, "3.1-a1200", 2048, 0},
     ModelInfo{"a4000", "Amiga 4000", Model::A4000, "3.1-a4000", 2048, 0},
+    ModelInfo{"a3000", "Amiga 3000", Model::A3000, "2.04-a3000", 2048, 0},
+    ModelInfo{"a3000t", "Amiga 3000T", Model::A3000, "2.04-a3000", 2048, 0}, // the A3000 in a tower
     ModelInfo{"cd32", "Amiga CD32", Model::CD32, "cd32", 2048, 0},
     ModelInfo{"cdtv", "Commodore CDTV", Model::CDTV, "1.3", 1024, 0},
 };
@@ -387,6 +403,12 @@ public:
     config.chip_ram_kb = std::stoi(sync.get_string("chip_ram"));
     config.slow_ram_kb = std::stoi(sync.get_string("slow_ram"));
     config.fast_ram_kb = std::stoi(sync.get_string("fast_ram"));
+    if (info.model == Model::A3000) {
+      config.cpu_hz = sync.get_string("cpu_speed") == "16" ? 16'000'000 : 25'000'000;
+      config.motherboard_ram_kb = std::stoi(sync.get_string("motherboard_ram"));
+      config.zorro3_ram_kb = std::stoi(sync.get_string("zorro3_ram"));
+      config.scsi_cdrom = sync.get_bool("scsi_cd");
+    }
     // The CD32 has no floppy drive.
     config.floppy_drives = info.model == Model::CD32 ? 0 : std::stoi(sync.get_string("drives"));
     config.port1_joystick = sync.get_string("port1") == "joystick";
@@ -537,8 +559,12 @@ public:
   void put_settings(const SettingsValues& settings) override {
     std::string monitor = settings.get_string("monitor");
     if (monitor == "auto") {
-      monitor = model_ == Model::A4000 ? "1942" : "standard";
+      monitor = model_ == Model::A4000 ? "1942" : model_ == Model::A3000 ? "1950" : "standard";
     }
+    // The A3000 has two monitor sockets: the 15 kHz monitors plug into the RGB one, which its display enhancer
+    // ("Amber") isn't on, and the multisyncs into the VGA one.
+    const bool vga = monitor == "1942" || monitor == "1950" || monitor == "1960";
+    display_enhancer_ = model_ == Model::A3000 && vga && settings.get_bool("display_enhancer");
     monitor_.set_scan(monitor == "1942"   ? devices::MonitorScan::c1942()
                       : monitor == "1950" ? devices::MonitorScan::c1950()
                       : monitor == "1960" ? devices::MonitorScan::c1960()
@@ -557,7 +583,8 @@ public:
     view.pitch = amiga::Frame::kWidth;
     view.virtual_width = 768; // the overscan area at 4:3
     view.virtual_height = 576;
-    view.rows_per_line = scan.rows_per_line;
+    // the display enhancer sends every line twice, or both fields of an interlaced picture each time: a row is a line
+    view.rows_per_line = display_enhancer_ && !scan.programmed ? 1 : scan.rows_per_line;
     if (crop_borders_ && monitor_.showing()) {
       const auto window = machine_->display_window();
       view.used = {window.x, window.y, window.w, window.h};
@@ -573,7 +600,8 @@ public:
     // POTGOR, CIA-A's port A and the keyboard's serial register).
     counters_.is_lag = !machine_->run_frame();
     const auto& scan = machine_->scan();
-    monitor_.frame(scan.line_centihz, scan.field_centihz,
+    const bool doubled = display_enhancer_ && !scan.programmed; // 31 kHz from the display enhancer
+    monitor_.frame(doubled ? scan.line_centihz * 2 : scan.line_centihz, scan.field_centihz,
                    scan.dma_hz > 0 ? scan.frame_dma_cycles * 1'000'000'000 / scan.dma_hz : 20'000'000);
     if (counters_.is_lag) {
       ++counters_.lag_count;
@@ -613,6 +641,21 @@ public:
           disks_[cd_slot_].sync_state(archive, "cd");
           machine_->sync_cd_state(archive);
         }
+        if (machine_->has_scsi()) {
+          // the A3000's SCSI bus isn't in vAmiga's snapshot: the state's own disks first, then what was written to them
+          if (archive.is_reading()) {
+            for (int unit = 0; unit < hard_drive_count_; ++unit) {
+              if (disks_[hard_drive_slot_ + static_cast<std::size_t>(unit)].current() !=
+                  attached_[static_cast<std::size_t>(unit)]) {
+                load_slot(hard_drive_slot_ + static_cast<std::size_t>(unit));
+              }
+            }
+            if (cd_slot_ != SIZE_MAX && disks_[cd_slot_].current() != attached_cd_) {
+              load_slot(cd_slot_);
+            }
+          }
+          machine_->sync_scsi_state(archive);
+        }
         if (archive.is_reading()) {
           if (keys.size() != previous_keys_.size()) {
             throw std::runtime_error("The Amiga state has a different keyboard");
@@ -637,7 +680,7 @@ public:
       }
       // What the machine wrote to a hard disk read from its file (version 6): vAmiga's snapshot holds only the file's
       // path, and loading it opens the file afresh. Each page: its offset (8 bytes), length (4), then its bytes.
-      if (archive.section_version() >= 6) {
+      if (archive.section_version() >= 6 && !machine_->has_scsi()) {
         for (int unit = 0; unit < hard_drive_count_; ++unit) {
           std::vector<std::uint8_t> pages;
           if (archive.mode() != StateArchive::Mode::Read) {
@@ -921,12 +964,14 @@ private:
     const auto* entry = disks_[slot].current_entry();
     if (slot == cd_slot_) {
       // a disc changed as on the real drive: the machine sees the new TOC at its next read
+      attached_cd_ = disks_[slot].current();
       machine_->insert_cd(entry == nullptr ? nullptr : devices::optical::cd_from_image(entry->value.bytes));
       return;
     }
     if (slot >= hard_drive_slot_ && slot < hard_drive_slot_ + static_cast<std::size_t>(hard_drive_count_)) {
       // Fitting or removing a drive restarts the machine (see Machine::attach_hard_drive).
       const int unit = static_cast<int>(slot - hard_drive_slot_);
+      attached_[static_cast<std::size_t>(unit)] = disks_[slot].current();
       if (entry == nullptr) {
         machine_->detach_hard_drive(unit);
       } else if (!entry->value.file.empty()) {
@@ -1108,6 +1153,7 @@ private:
   devices::MultisyncTimebase monitor_{devices::MonitorScan::standard()};
   bool cd32_ = false;
   bool crop_borders_ = false;       // a cosmetic setting
+  bool display_enhancer_ = false;   // the A3000's, on and in use
   bool has_keyboard_ = true;        // false on a CD32 without a keyboard on its AUX socket
   std::size_t hard_drive_slot_ = 0; // after the floppy drives
   // A queue entry: the image's bytes, or the file a large hard disk image is read from (add_file).
@@ -1115,8 +1161,10 @@ private:
     std::vector<std::uint8_t> bytes;
     std::filesystem::path file;
   };
-  std::array<MediaQueue<Medium>, kDriveCount + 5> disks_{}; // by slot: floppies, hard disks, CD
-  std::size_t cd_slot_ = SIZE_MAX;                          // the CD32's drive, after the hard disk
+  std::array<MediaQueue<Medium>, kDriveCount + 5> disks_{};        // by slot: floppies, hard disks, CD
+  std::array<std::optional<std::size_t>, kDriveCount> attached_{}; // which of each hard disk's queue is in the machine
+  std::optional<std::size_t> attached_cd_;
+  std::size_t cd_slot_ = SIZE_MAX; // the CD drive, after the hard disks
   BusDomain bus_;
   std::optional<ByteSpanDomain> chip_domain_;
   std::vector<MemoryDomain*> domains_;
@@ -1131,9 +1179,10 @@ public:
         "Commodore Amiga",
         "Amiga",
         "Vitrine contributors; emulation by vAmiga (Dirk W. Hoffmann)",
-        "Commodore's Amiga 1000, 500, 500 Plus, 600, 2000, 1200 and 4000, with the OCS, ECS and AGA chipsets, "
+        "Commodore's Amiga 1000, 500, 500 Plus, 600, 2000, 3000, 1200 and 4000, with the OCS, ECS and AGA chipsets, "
         "Kickstart 1.2 to 3.1, up to four floppy drives and a hard disk, which can be a WHDLoad pack.",
-        "Commodore", 1985};
+        "Commodore",
+        1985};
     return kInfo;
   }
 
@@ -1149,6 +1198,8 @@ public:
          "3.5-inch disk, hard disk (IDE)"},
         {"a4000", "Motorola 68040, 25 MHz", "Commodore Lisa and Alice (AGA)", "", "2M",
          "3.5-inch disk, hard disk (IDE)"},
+        {"a3000|a3000t", "Motorola 68030, 25 MHz", "Commodore Super Denise and Agnus (ECS), Amber", "", "2M",
+         "3.5-inch disk, hard disk (SCSI), CD (SCSI)"},
         {"cd32", "Motorola 68EC020, 14.19 MHz", "Commodore Lisa and Alice (AGA), Akiko", "", "2M", "CD"},
         {"cdtv", "", "", "", "1M", "CD"},
     };
@@ -1169,16 +1220,18 @@ public:
       kickstarts.push_back({"disk", "From a Kickstart disk (the boot ROM asks for it)"});
       schema.add_enum("kickstart", "Kickstart", "The Kickstart ROM fitted; the default is the model's usual one.",
                       "auto", kickstarts);
-      // The AGA machines' ROMs are their own (a 32-bit bus, their hardware): each is offered on its own model only,
-      // and the OCS/ECS ones on the others.
+      // The AGA machines' and the A3000's ROMs are their own (a 32-bit bus, their hardware): each is offered on its own
+      // model only, and the OCS/ECS ones on the others.
       for (const Kickstart& kickstart : kKickstarts) {
         const std::string setting = kickstart.setting;
         if (setting == "1.3") {
           schema.option_models("kickstart", setting, {"a500", "a1000", "a500plus", "a600", "a2000", "cdtv"});
         } else if (setting == "1.2") {
           schema.option_models("kickstart", setting, {"a500", "a1000", "a500plus", "a600", "a2000"});
-        } else if (!kickstart.aga) {
+        } else if (!kickstart.own_model) {
           schema.option_models("kickstart", setting, {"a500", "a500plus", "a600", "a2000"});
+        } else if (setting.ends_with("a3000")) {
+          schema.option_models("kickstart", setting, {"a3000", "a3000t"});
         } else if (setting == "cd32") {
           schema.option_models("kickstart", setting, {"cd32"});
         } else {
@@ -1197,10 +1250,18 @@ public:
       // The A500 and A2000 take slow RAM (the A501, the CPU slot's boards); the A500 Plus's and A600's trapdoor cards
       // add chip RAM instead, up to 2 MB with their 8375 Agnus.
       schema.for_models({"a500", "a2000"});
-      schema.option_models("chip_ram", "2048", {"a500plus", "a600", "a1200", "a4000", "cd32"});
+      schema.option_models("chip_ram", "2048", {"a500plus", "a600", "a1200", "a4000", "cd32", "a3000", "a3000t"});
       schema.option_models("chip_ram", "256", {"a500", "a1000", "a2000"});
       schema.option_models("chip_ram", "512", {"a500", "a1000", "a500plus", "a600", "a2000"});
-      schema.option_models("chip_ram", "1024", {"a500", "a500plus", "a600", "a2000", "cdtv"});
+      schema.option_models("chip_ram", "1024", {"a500", "a500plus", "a600", "a2000", "cdtv", "a3000", "a3000t"});
+      schema.add_enum("motherboard_ram", "Motherboard fast RAM",
+                      "The A3000's 32-bit fast RAM, on its motherboard (below 0x08000000).", "4096",
+                      {{"1024", "1 MB"}, {"2048", "2 MB"}, {"4096", "4 MB"}, {"8192", "8 MB"}, {"16384", "16 MB"}});
+      schema.for_models({"a3000", "a3000t"});
+      schema.group("Processor")
+          .add_enum("cpu_speed", "Processor speed", "The A3000's 68030 and 68882: 25 MHz, or the first model's 16 MHz.",
+                    "25", {{"25", "25 MHz"}, {"16", "16 MHz"}});
+      schema.for_models({"a3000", "a3000t"});
       schema.group("Expansions")
           .add_enum("fast_ram", "Fast RAM",
                     "Fast RAM on an expansion (autoconfig at 0x200000), as WHDLoad likes for "
@@ -1211,14 +1272,24 @@ public:
                       "discs (the CDTV's DMAC and single-speed drive, its own ROM, the CDTV's 2.30, at 0xF00000).",
                       "none", {{"none", "None"}, {"a570", "A570"}});
       schema.for_models({"a500", "a500plus"});
+      schema.add_enum("zorro3_ram", "Zorro III RAM", "A 32-bit memory board in one of the A3000's Zorro III slots.",
+                      "0", {{"0", "None"}, {"16384", "16 MB"}, {"32768", "32 MB"}, {"65536", "64 MB"}});
+      schema.for_models({"a3000", "a3000t"});
       schema.group("Drives").add_enum(
           "drives", "Floppy drives", "The floppy drives connected (DF0 is built in; the CDTV's is its external 1011).",
           "1", {{"1", "DF0 only"}, {"2", "DF0 and DF1"}, {"3", "DF0 to DF2"}, {"4", "DF0 to DF3"}});
-      schema.for_models({"a500", "a1000", "a500plus", "a600", "a2000", "a1200", "a4000", "cdtv"}); // the CD32 has none
+      schema.for_models({"a500", "a1000", "a500plus", "a600", "a2000", "a1200", "a4000", "cdtv", "a3000",
+                         "a3000t"}); // the CD32 has none
       schema.add_enum("hard_disks", "Hard disks",
                       "The hard disk units on the controller: DH0 (which boots, and takes WHDLoad packs) and up to "
                       "three more.",
                       "1", {{"1", "DH0"}, {"2", "DH0 and DH1"}, {"3", "DH0 to DH2"}, {"4", "DH0 to DH3"}});
+      schema.add_bool(
+          "scsi_cd", "SCSI CD drive",
+          "A double-speed CD-ROM drive on the A3000's SCSI bus, at ID 2, where Workbench 3.1's own CD0 driver "
+          "(in the Storage drawer) looks for it.",
+          false);
+      schema.for_models({"a3000", "a3000t"});
       schema.group("Ports").add_enum("port1", "Port 1",
                                      "What is plugged into the first control port: the mouse, or a joystick for "
                                      "two-player games (P1's controls).",
@@ -1254,7 +1325,7 @@ public:
       SettingsSchema schema;
       // The monitor drawn round the picture (cosmetic: the bezel and its tube's mask). Automatic: the A1000's 1080,
       // the 1084S for the A500 and A2000, the later Daewoo 1084S for the A500 Plus and A600, the 1085S for the
-      // A1200 and the dual-scan 1942 for the A4000.
+      // A1200, the dual-scan 1942 for the A4000 and the 1950 multisync for the A3000.
       schema.add_enum("monitor", "Monitor",
                       "The monitor drawn round the picture, and the scan rates it takes: the 1942 (15 and 31 kHz) and "
                       "the 1950 and 1960 multisyncs show productivity and the other programmed modes; the others, "
@@ -1272,6 +1343,11 @@ public:
                        {"1960", "1960"},
                        {"CM8833", "Philips CM8833"},
                        {"TV", "TV"}});
+      schema.add_bool("display_enhancer", "Display enhancer (A3000)",
+                      "The A3000's switch at the back: on, its VGA socket sends the picture at 31 kHz, each line twice "
+                      "and an interlaced picture without flicker; off, at 15 kHz as it is. A 15 kHz monitor is on the "
+                      "RGB socket, which it doesn't affect.",
+                      true);
       schema.add_enum(
           "borders", "Borders",
           "Show: the whole picture a monitor could show, borders and all. Crop: only as much as the program "
@@ -1332,6 +1408,16 @@ public:
          "Amiga 4000",
          "The AGA A4000 with a 68EC030, Kickstart 3.1 and 2 MB of chip RAM.",
          {{"model", SettingValue(std::string("a4000"))}}},
+        {"a3000",
+         "Amiga 3000",
+         "The A3000 with its 25 MHz 68030 and 68882, ECS, SCSI hard disk, flicker-free 31 kHz picture and "
+         "Kickstart 2.04.",
+         {{"model", SettingValue(std::string("a3000"))}}},
+        {"a3000-superkickstart",
+         "Amiga 3000, Kickstart from disk",
+         "The first A3000s: a 1.4 boot ROM that loads Kickstart from the SuperKickstart disk in DF0 or the hard disk.",
+         {{"model", SettingValue(std::string("a3000"))}, {"kickstart", SettingValue(std::string("1.4-a3000"))}}},
+        {"a3000t", "Amiga 3000T", "The A3000 in its tower case.", {{"model", SettingValue(std::string("a3000t"))}}},
         {"cd32",
          "Amiga CD32",
          "The CD32 console: the A1200's AGA chips, Akiko and its double-speed CD drive.",

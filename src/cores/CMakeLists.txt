@@ -365,6 +365,8 @@ add_library(vitrine_amiga STATIC
   amiga/amiga_media.h
   amiga/machine.cpp
   amiga/machine.h
+  amiga/sdmac.cpp
+  amiga/sdmac.h
   amiga/whdload.cpp
   amiga/whdload.h)
 target_link_libraries(vitrine_amiga PUBLIC vitrine::emu PRIVATE vitrine::devices vitrine_vamiga)

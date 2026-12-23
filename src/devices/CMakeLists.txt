@@ -68,6 +68,12 @@ add_library(vitrine_devices STATIC
   io/upd71071/upd71071.h
   sound/rf5c68/rf5c68.cpp
   sound/rf5c68/rf5c68.h
+  storage/scsi/cdrom/scsi_cdrom.cpp
+  storage/scsi/cdrom/scsi_cdrom.h
+  storage/scsi/chain/scsi_chain.cpp
+  storage/scsi/chain/scsi_chain.h
+  storage/scsi/controllers/wd33c93/wd33c93.cpp
+  storage/scsi/controllers/wd33c93/wd33c93.h
   storage/scsi/disk/scsi_disk.cpp
   storage/scsi/disk/scsi_disk.h
   io/hd63450/hd63450.h

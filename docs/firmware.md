@@ -1016,6 +1016,15 @@ file can also be chosen by hand for any id.
 | `amiga.kick31_a4000` | Kickstart 3.1 (40.68), A4000 | optional | no | `kick40068.A4000`, 524288, `5fe04842d04a489720f0f4bb0e46948199406f49`, ideal |
 | `amiga.kick31_a4000_hi` | Kickstart 3.1 (40.68), A4000, high chip | optional | no | `kick40068 (U175, U176)`, 262144, `24e52b5efc02049517387ab7b1a1475fc540350e`, ideal |
 | `amiga.kick31_a4000_lo` | Kickstart 3.1 (40.68), A4000, low chip | optional | no | `kick40068 (U175, U176)`, 262144, `313c7cbda5779e56f19a41d34e760f517626d882`, ideal |
+| `amiga.kick14_a3000` | Boot ROM 1.4 (36.16), A3000: Kickstart from a disk | optional | no | `390629-02, 390630-02`, 524288, `f76316bf36dff14b20fa349ed02e4b11dd932b07`, ideal |
+| `amiga.kick14_a3000_hi` | Boot ROM 1.4 (36.16), A3000: Kickstart from a disk, high chip | optional | no | `390629-02 (U182), 390630-02 (U183)`, 262144, `d1713d7f31474a5948e6d488e33686061cf3d1e2`, ideal |
+| `amiga.kick14_a3000_lo` | Boot ROM 1.4 (36.16), A3000: Kickstart from a disk, low chip | optional | no | `390629-02 (U182), 390630-02 (U183)`, 262144, `c05c9c52d014c66f9019152b3f2a2adc2c678794`, ideal |
+| `amiga.kick204_a3000` | Kickstart 2.04 (37.175), A3000 | optional | no | `390629-03, 390630-03`, 524288, `d82ebb59afc53540ddf2d7187ecf239b7ea91590`, ideal |
+| `amiga.kick204_a3000_hi` | Kickstart 2.04 (37.175), A3000, high chip | optional | no | `390629-03 (U182), 390630-03 (U183)`, 262144, `83bab8e95d378b55b0c6ae6561385a96f638598f`, ideal |
+| `amiga.kick204_a3000_lo` | Kickstart 2.04 (37.175), A3000, low chip | optional | no | `390629-03 (U182), 390630-03 (U183)`, 262144, `48f14b31279da6757848df6feb5318818f8f576c`, ideal |
+| `amiga.kick31_a3000` | Kickstart 3.1 (40.68), A3000 | optional | no | `kick40068.A3000`, 524288, `f8e210d72b4c4853e0c9b85d223ba20e3d1b36ee`, ideal |
+| `amiga.kick31_a3000_hi` | Kickstart 3.1 (40.68), A3000, high chip | optional | no | `kick31 (U182, U183)`, 262144, `6763a2258ec493f7408cf663110dae9a17803ad1`, ideal |
+| `amiga.kick31_a3000_lo` | Kickstart 3.1 (40.68), A3000, low chip | optional | no | `kick31 (U182, U183)`, 262144, `5f02e97b48ebbba87d516a56b0400c6fc3434d8d`, ideal |
 | `amiga.cd32` | Kickstart 3.1 (40.60) and the CD32 ROM | optional | no | `391640-03`, 1048576, `06807db3181637455f4d46582d9972afec8956d9`, ideal |
 | `amiga.cdtv` | CDTV extended ROM 1.0 (cdtv.device 35.9) | optional | no | `391008-01, 391009-01`, 262144, `7ba40ffa17e500ed9fed041f3424bd81d9c907be`, ideal |
 | `amiga.cdtv_hi` | CDTV extended ROM 1.0, even bytes | optional | no | `391008-01`, 131072, `277a1778924496353ffe56be68063d2a334360e4`, ideal |
