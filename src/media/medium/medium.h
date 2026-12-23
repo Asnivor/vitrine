@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "media/contents/contents.h"
 #include "media/filesystems/filing_system.h"
 #include "media/registry/formats.h"
 #include "media/volume/source.h"
@@ -41,7 +42,8 @@ struct Medium {
   const Format* inside = nullptr;                        // a hard disk's own kind, when the file wraps it in another
   std::uint64_t sector_bytes = 0, cylinder_bytes = 0;    // a PC-98 hard disk's, by its image's header
   std::vector<Volume> volumes;
-  std::string problem; // why it couldn't be opened further, for the user
+  std::string problem;     // why it couldn't be opened further, for the user
+  std::vector<Fact> facts; // what a file that is no disk, tape or CD says of itself
 
   [[nodiscard]] const Format* format() const { return matches.empty() ? nullptr : matches.front().format; }
 };

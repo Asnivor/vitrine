@@ -29,6 +29,7 @@
 #include "host/video/beam.h"
 #include "host/config.h"
 #include "host/firmware/firmware_manager.h"
+#include "host/typing/typist.h"
 #include "host/input/input_chain.h"
 #include "host/media/recent_media.h"
 #include "host/midi/midi_file.h"
@@ -330,13 +331,9 @@ private:
   void render_found_tunes(const std::string& format);
   [[nodiscard]] std::filesystem::path jukebox_dir();
   std::unique_ptr<MusicScan> music_scan_;
-  // keys typed for the machine, a step at a time (the load command after a power cycle)
-  struct TypedKey {
-    int wait = 0;  // frames before it
-    std::vector<std::string> keys;  // a shift first, then the key
-  };
-  std::vector<TypedKey> typing_;
-  int typing_wait_ = 0;
+  // Types what loads a game, once the machine is on. A key of the user's own stops it.
+  void type_script(std::string_view script);
+  std::unique_ptr<host::Typist> typist_; // null: nothing to type
   bool tape_disk_armed_ = false;
   bool tape_racing_ = false;  // tape_racing() when last looked at (the status and present mode follow it)
   std::vector<std::uint8_t> tape_disk_loading_screen_;  // the disk's SCREEN (empty: the capture's own)

@@ -92,11 +92,13 @@ int locate_sector_index(const std::vector<TrackSector>& sectors, std::uint8_t c,
 // The command's MF bit picks the density: MFM (the +3's and the CPC's discs) or FM. The other density's
 // marks aren't seen, so an FM command on an MFM track finds no address mark, as on the chip.
 // `fm_reads` false (an MFM-only data separator): nothing is read in FM.
-std::vector<SectorLocation> decode_locations(bool mfm, const MfmTrack& track, WeakBitRng& rng, bool fm_reads = true) {
+std::vector<SectorLocation> decode_locations(bool mfm, const MfmTrack& track, WeakBitRng& rng, bool fm_reads = true,
+                                             bool nested = false) {
   if (!mfm && !fm_reads) {
     return {};
   }
-  return mfm ? mfm_format::decode_sector_locations(track, rng) : fm_format::decode_sector_locations(track, rng);
+  return mfm ? mfm_format::decode_sector_locations(track, rng, nested)
+             : fm_format::decode_sector_locations(track, rng);
 }
 
 std::vector<DecodedSector> decode_all(bool mfm, const MfmTrack& track, WeakBitRng& rng, bool fm_reads = true) {
@@ -245,7 +247,7 @@ void Upd765::reset() {
   write_gap_cycles_ = 0;
   exec_byte_ready_ = exec_write_ = format_mode_ = exec_started_ = false;
   exec_idle_cycles_ = 0;
-  searching_ = search_then_result_ = post_ = false;
+  searching_ = search_then_result_ = post_ = waiting_for_disk_ = false;
   search_cycles_ = search_total_ = search_hlt_ = post_cycles_ = head_loaded_cycles_ = 0;
   write_targets_.clear();
   write_list_.reset();
@@ -285,6 +287,14 @@ void Upd765::clock(int cpu_cycles) {
   }
   if (head_loaded_cycles_ > 0 && head_loaded_cycles_ != INT64_MAX) {
     head_loaded_cycles_ = std::max<std::int64_t>(0, head_loaded_cycles_ - cpu_cycles);
+  }
+  if (waiting_for_disk_) {
+    if (!must_wait_for_disk()) {
+      searching_ = false;
+      execute();
+    }
+    update_drq();
+    return;
   }
   std::uint8_t next_r = 0;
   if (phase_ == Phase::Execution && post_) {
@@ -857,7 +867,32 @@ void Upd765::begin_command(std::uint8_t cmd) {
   }
 }
 
+bool Upd765::must_wait_for_disk() const {
+  switch (opcode_) {
+  case CmdReadId:
+  case CmdReadData:
+  case CmdReadDeleted:
+  case CmdWriteData:
+  case CmdWriteDeleted:
+  case CmdFormat:
+  case CmdReadDiagnostic:
+  case CmdScanEqual:
+  case CmdScanLow:
+  case CmdScanHigh: {
+    const FloppyDrive* drive = drives[static_cast<std::size_t>(params_[0] & 3)];
+    return waits_for_disk && (drive == nullptr || !drive->ready());
+  }
+  default:
+    return false;
+  }
+}
+
 void Upd765::execute() {
+  waiting_for_disk_ = must_wait_for_disk();
+  if (waiting_for_disk_) {
+    begin_search(INT64_MAX / 2, 0, false);
+    return;
+  }
   switch (opcode_) {
   case CmdSpecify:
     do_specify();
@@ -1051,7 +1086,7 @@ void Upd765::do_read_id() {
   const auto track = readable_track(*d);
   std::vector<SectorLocation> locations;
   if (track) {
-    locations = decode_locations(mf_, *track, weak_rng, fm_reads);
+    locations = decode_locations(mf_, *track, weak_rng, fm_reads, nested_ids);
   }
   if (locations.empty()) {
     // Ready but no readable address mark: MA, not NR.
@@ -1061,7 +1096,7 @@ void Upd765::do_read_id() {
   }
   // The C# original decodes the track twice here (sectors, then locations); each decode draws from the
   // weak-bit RNG, so the second is what it reports and both draws are kept for identical replay.
-  const auto again = decode_locations(mf_, *track, weak_rng, fm_reads);
+  const auto again = decode_locations(mf_, *track, weak_rng, fm_reads, nested_ids);
   // The next ID to pass under the head, after the wait for it (MSR &10 until then).
   const std::int64_t id_hlt = head_load_cycles();
   std::int64_t best = INT64_MAX;
@@ -1101,7 +1136,7 @@ void Upd765::do_read_data(bool read_deleted) {
     enter_result_prepared();
     return;
   }
-  const auto locations = decode_locations(mf_, *track, weak_rng, fm_reads);
+  const auto locations = decode_locations(mf_, *track, weak_rng, fm_reads, nested_ids);
   std::vector<DecodedSector> sectors;
   sectors.reserve(locations.size());
   for (const auto& loc : locations) {
@@ -1652,6 +1687,15 @@ void Upd765::terminal_count() {
     return;
   }
   if (phase_ == Phase::Result && res_ptr_ == 0) {
+    const bool write = opcode_ == CmdWriteData || opcode_ == CmdWriteDeleted;
+    if (write && !write_targets_.empty() && exec_ptr_ == static_cast<int>(exec_.size()) && (result_[1] & ST1_ND) != 0) {
+      // As for a read below: the last byte was the last wanted, so the chip never looks for the sector that isn't there.
+      if (const auto* list = write_list()) {
+        result_[1] = u8(result_[1] & ~ST1_ND);
+        result_[2] = u8(result_[2] & ~(ST2_WC | ST2_BC));
+        result_[5] = (*list)[static_cast<std::size_t>(write_targets_.back())].r;
+      }
+    }
     apply_terminal_count();
     return;
   }
@@ -1683,6 +1727,11 @@ void Upd765::terminal_count() {
     for (std::size_t i = 0; i < seg_end_.size(); ++i) {
       if (exec_ptr_ <= seg_end_[i]) {
         result_[5] = seg_r_[i];
+        if (i + 1 < seg_end_.size() && opcode_ == CmdReadData) {
+          // The error or the mark that would have ended the read is in a sector it doesn't reach.
+          result_[1] = u8(result_[1] & ~ST1_DE);
+          result_[2] = u8(result_[2] & ~(ST2_DD | ST2_CM));
+        }
         break;
       }
     }
@@ -1734,13 +1783,16 @@ bool Upd765::continue_on_second_side() {
 // The result of a transfer TC ended: a normal termination where the chip would otherwise have stopped at EOT.
 void Upd765::apply_terminal_count() {
   tc_ = false;
-  if (res_len_ != 7 || (result_[0] & 0xC0) != ST0_IC_ABTERM || (result_[1] & ~ST1_EN) != 0 ||
-      (result_[2] & ~ST2_CM) != 0) {
+  // READ A TRACK doesn't stop at an error, so TC ends it normally with the error's bits set: Sierra's Crossfire (IBM PC)
+  // reads its damaged track 6 so, and wants IC = 00.
+  const bool whole_track = opcode_ == CmdReadDiagnostic;
+  if (res_len_ != 7 || (result_[0] & 0xC0) != ST0_IC_ABTERM ||
+      (!whole_track && ((result_[1] & ~ST1_EN) != 0 || (result_[2] & ~ST2_CM) != 0))) {
     return; // (a real error stands)
   }
   const bool at_eot = result_[5] == params_[5];
   result_[0] = u8(result_[0] & 0x3F);
-  result_[1] = 0;
+  result_[1] = u8(result_[1] & ~ST1_EN);
   if (at_eot) {
     // With MT the head changes: from side 0 to 1 on the same cylinder, from 1 to 0 on the next.
     if (!mt_ || side_ != 0) {
@@ -1809,6 +1861,9 @@ void Upd765::lower_int() {
 
 void Upd765::sync_state(emu::StateArchive& ar) {
   ar.section("Upd765", 5, [&] {
+    if (waits_for_disk) {
+      ar.sync("waiting_for_disk", waiting_for_disk_);
+    }
     ar.sync("phase", phase_);
     ar.sync("opcode", opcode_);
     ar.sync("mt", mt_);

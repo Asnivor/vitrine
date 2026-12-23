@@ -85,24 +85,30 @@ fs::path long_path(fs::path path) {
 media::Medium open_image(const fs::path& given) {
   const auto path = long_path(given);
   auto medium = media::open_medium_file(path);
-  std::ifstream in(path, std::ios::binary);
-  char start[4] = {};
-  in.read(start, 4);
-  if (std::string_view(start, 4) != std::string_view("PK\3\4", 4)) {
+  if (medium.format() == nullptr || medium.format()->id != "zip") {
     return medium;
   }
-  in.seekg(0);
+  std::ifstream in(path, std::ios::binary);
   std::vector<char> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
   const ZipReader zip(std::as_bytes(std::span(bytes)));
+  const auto entries = zip.entries();
+  if (std::ranges::any_of(entries, [](const auto& e) { return media::upper(e.name).ends_with(".SLAVE"); })) {
+    return medium; // a WHDLoad pack is one thing, whatever its game's files are
+  }
+  const auto count = std::ranges::count_if(entries, [](const auto& e) { return !e.folder; });
   std::optional<media::Medium> best;
-  for (const auto& name : zip.names()) {
-    const auto entry = zip.read(name);
+  for (const auto& [name, size, is_folder] : entries) {
+    const auto entry = is_folder ? std::nullopt : zip.read(name);
     if (!entry) {
       continue;
     }
     const auto* from = reinterpret_cast<const std::uint8_t*>(entry->data());
     auto m = media::open_medium({from, from + entry->size()}, name);
-    if (!m.matches.empty() && (!best || m.matches.front().certainty > best->matches.front().certainty)) {
+    // among several files, a name alone doesn't make one the archive's image
+    if (m.matches.empty() || (count > 1 && m.matches.front().certainty < media::Certainty::Size)) {
+      continue;
+    }
+    if (!best || m.matches.front().certainty > best->matches.front().certainty) {
       best = std::move(m);
     }
   }

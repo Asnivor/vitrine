@@ -11,7 +11,14 @@ add_library(vitrine_devices STATIC
   cpu/mcs48/mcs48_disasm.cpp
   storage/optical/cd_image/cd_bundle.cpp
   storage/optical/cd_image/cd_bundle.h
+  sound/sound_blaster/sound_blaster.cpp
+  storage/optical/atapi_drive/atapi_drive.cpp
   storage/optical/cd_image/cd_image.cpp
+  nvram/nmc93c46/nmc93c46.cpp
+  storage/hard_disk/disk_image.cpp
+  storage/hard_disk/at_fixed_disk/at_fixed_disk.cpp
+  storage/hard_disk/at_fixed_disk/at_fixed_disk.h
+  storage/hard_disk/xt_fixed_disk/xt_fixed_disk.cpp
   storage/tape/formats/pc88_tape/pc88_tape.cpp
   storage/tape/formats/kc_cas/kc_cas_format.cpp
   sound/upd7752/upd7752.cpp
@@ -102,6 +109,67 @@ add_library(vitrine_devices STATIC
   rtc/mc146818/mc146818.h
   rtc/ds17887/ds17887.cpp
   rtc/ds17887/ds17887.h
+  storage/archive/lha/lha.cpp
+  storage/archive/lha/lha.h
+  sound/music/ay/ay_file.cpp
+  sound/music/ay/ay_file.h
+  sound/music/sid/sid_file.cpp
+  sound/music/sid/sid_file.h
+  sound/music/tracker/etracker.cpp
+  sound/music/tracker/etracker.h
+  sound/music/tracker/pt3.cpp
+  sound/music/tracker/pt3.h
+  sound/music/tracker/tracker.cpp
+  sound/music/tracker/tracker.h
+  sound/music/vgm/vgm.cpp
+  sound/music/vgm/vgm.h
+  storage/cartridge/atari_car/atari_car.cpp
+  storage/cartridge/atari_car/atari_car.h
+  storage/cartridge/cbm_crt/cbm_crt.cpp
+  storage/cartridge/cbm_crt/cbm_crt.h
+  storage/cartridge/cpc/cpc_cartridge.cpp
+  storage/cartridge/cpc/cpc_cartridge.h
+  storage/cartridge/ibm_pcjr/jr_cartridge.cpp
+  storage/cartridge/ibm_pcjr/jr_cartridge.h
+  storage/cartridge/ti99_rpk/rpk.cpp
+  storage/cartridge/ti99_rpk/rpk.h
+  storage/cartridge/timex_dck/dck.cpp
+  storage/cartridge/timex_dck/dck.h
+  storage/program/amsdos/amsdos.cpp
+  storage/program/amsdos/amsdos.h
+  storage/program/atari_dos/atari_program.cpp
+  storage/program/atari_dos/atari_program.h
+  storage/program/atom_atm/atm.h
+  storage/program/headersave/headersave.cpp
+  storage/program/headersave/headersave.h
+  storage/program/mtx_run/mtx_run.h
+  storage/program/ordos/ordos.cpp
+  storage/program/ordos/ordos.h
+  storage/program/super80_ql/super80_ql.cpp
+  storage/program/super80_ql/super80_ql.h
+  storage/program/trs80_cmd/trs80_cmd.cpp
+  storage/program/trs80_cmd/trs80_cmd.h
+  storage/program/vz/vz.cpp
+  storage/program/vz/vz.h
+  storage/snapshot/ace/ace_snapshot.cpp
+  storage/snapshot/ace/ace_snapshot.h
+  storage/snapshot/cpc/cpc_snapshot.cpp
+  storage/snapshot/cpc/cpc_snapshot.h
+  storage/snapshot/galaksija/galaksija_snapshot.cpp
+  storage/snapshot/galaksija/galaksija_snapshot.h
+  storage/snapshot/microtan/microtan_snapshot.cpp
+  storage/snapshot/microtan/microtan_snapshot.h
+  storage/snapshot/nascom/nas.cpp
+  storage/snapshot/nascom/nas.h
+  storage/snapshot/primo/primo_program.cpp
+  storage/snapshot/primo/primo_program.h
+  storage/snapshot/sorcerer/sorcerer_snapshot.cpp
+  storage/snapshot/sorcerer/sorcerer_snapshot.h
+  storage/snapshot/z80_registers.h
+  storage/snapshot/zx_spectrum/rzx.cpp
+  storage/snapshot/zx_spectrum/rzx.h
+  storage/snapshot/zx_spectrum/zx_snapshot.cpp
+  storage/snapshot/zx_spectrum/zx_snapshot.h
   storage/quickdisk/quickdisk.cpp
   storage/quickdisk/quickdisk.h
   storage/microdrive/microdrive.cpp
@@ -162,6 +230,8 @@ add_library(vitrine_devices STATIC
   sound/scc/scc.h
   storage/tape/formats/msx_cas/msx_cas_format.cpp
   storage/tape/formats/svi_cas/svi_cas_format.cpp
+  storage/tape/formats/sorcerer_tape/sorcerer_tape.cpp
+  storage/tape/formats/sorcerer_tape/sorcerer_tape.h
   sound/pokey/pokey.cpp
   sound/pokey/pokey.h
   video/antic/antic.cpp
@@ -213,6 +283,14 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/pc98/pc98_formats.h
   storage/floppy/formats/x68000/x68000_formats.cpp
   storage/floppy/formats/x68000/x68000_formats.h
+  storage/floppy/formats/cgd/cgd.cpp
+  storage/floppy/formats/cgd/cgd.h
+  storage/floppy/formats/dti/dti.cpp
+  storage/floppy/formats/dti/dti.h
+  storage/floppy/formats/larken/larken.cpp
+  storage/floppy/formats/larken/larken.h
+  storage/floppy/formats/vtech/vtech_disk.cpp
+  storage/floppy/formats/vtech/vtech_disk.h
   storage/floppy/formats/d88/d88.cpp
   storage/floppy/formats/d88/d88.h
   storage/floppy/formats/disk_formats.h
@@ -221,6 +299,7 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/flux/flux_tools.cpp
   storage/floppy/formats/flux/flux_tools.h
   storage/floppy/formats/hfe/hfe_format.cpp
+  storage/floppy/formats/pc/pc_formats.cpp
   storage/floppy/formats/hxc_stream/hxc_stream_format.cpp
   storage/floppy/formats/ipf/ipf_format.cpp
   storage/floppy/formats/kryoflux/kryoflux_format.cpp
@@ -291,6 +370,8 @@ add_library(vitrine_devices STATIC
   video/crt_monitor/crt_monitor.h
   video/multisync_monitor/multisync_monitor.cpp
   video/multisync_monitor/multisync_monitor.h
+  video/ega_vga/ega_vga.cpp
+  video/ega_vga/ega_vga.h
   video/crtc6845/crtc6845.h
   video/crtc6845/crtc6845.inl
   video/saa5050/saa5050.cpp
@@ -310,7 +391,7 @@ add_library(vitrine::devices ALIAS vitrine_devices)
 find_package(miniz CONFIG REQUIRED)
 target_link_libraries(vitrine_devices PUBLIC vitrine::emu PRIVATE miniz::miniz)
 find_package(WavPack CONFIG REQUIRED)
-target_link_libraries(vitrine_devices PRIVATE WavPack::WavPack chdr)
+target_link_libraries(vitrine_devices PRIVATE WavPack::WavPack chdr lhasa)
 vitrine_target_defaults(vitrine_devices)
 
 # The MCS-48 microcontrollers (the PCW's keyboard controller).
@@ -448,6 +529,10 @@ target_sources(vitrine_devices PRIVATE
 # The Micronique Hector's cassette format (.k7/.cin/.for) and the TI SN76477 sound generator.
 target_sources(vitrine_devices PRIVATE
   storage/tape/formats/hector_tape/hector_tape.cpp
+  storage/tape/formats/nascom_cas/nascom_cas.cpp
+  storage/tape/formats/nascom_cas/nascom_cas.h
+  storage/tape/formats/x1_tape/x1_tape.cpp
+  storage/tape/formats/x1_tape/x1_tape.h
   storage/tape/formats/hector_tape/hector_tape.h
   sound/sn76477/sn76477.cpp
   sound/sn76477/sn76477.h)
@@ -635,6 +720,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/uef_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/oric_tap_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/tape_protection_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/ega_vga/tests/ega_vga_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/crtc6845/tests/crtc6845_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/crtc6845/tests/crtc6845_counting_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/crt_monitor/tests/crt_monitor_tests.cpp
@@ -719,6 +805,11 @@ add_library(vitrine_ym2612 STATIC sound/ym2612/ym2612.cpp sound/ym2612/ym2612.h)
 target_link_libraries(vitrine_ym2612 PUBLIC vitrine::emu PRIVATE ymfm)
 vitrine_target_defaults(vitrine_ym2612)
 target_link_libraries(vitrine_devices PUBLIC vitrine_ym2612)
+
+add_library(vitrine_ymopl STATIC sound/ymopl/ymopl.cpp sound/ymopl/ymopl.h)
+target_link_libraries(vitrine_ymopl PUBLIC vitrine::emu PRIVATE ymfm)
+vitrine_target_defaults(vitrine_ymopl)
+target_link_libraries(vitrine_devices PUBLIC vitrine_ymopl)
 
 add_library(vitrine_pc80s31 STATIC storage/drives/pc80s31/pc80s31.cpp storage/drives/pc80s31/pc80s31.h)
 target_link_libraries(vitrine_pc80s31 PUBLIC vitrine::devices)

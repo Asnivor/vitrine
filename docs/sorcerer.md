@@ -176,7 +176,8 @@ Cosmetic settings: `display` (Monitor/CRT or Clean), `phosphor` (Green or White)
 
 ## Media
 
-- **Tape** (`tape` slot): WAV, CSW, TZX, TAP. The deck is a `TapeDeck` at the CPU's clock; either motor bit plays
+- **Tape** (`tape` slot): WAV, CSW, TZX, and the machine's own bytes (`.tape`, `.tap`:
+  `devices/storage/tape/formats/sorcerer_tape`), played at 1200 baud. The deck is a `TapeDeck` at the CPU's clock; either motor bit plays
   it and the UART reads it. `Record Tape` records what the UART sends (its transmitter: a holding register, TBMT,
   start, 8 data and 2 stop bits) as the cassette's phase-continuous FSK on the decoder's own 19.1 kHz tick: at 1200
   baud a 1 bit changes a quarter and three quarters of the way through its 16-tick cell and a 0 bit halfway; at 300
@@ -250,8 +251,7 @@ final PNG showed the maze.
   and CP/M are the working path.
 - Sorcerer II monitor variants (EXMON 1.2, DWMON, DDMON, ADSMON, TVI-MON) as extra firmware dumps or models.
 - The Word Processor as a ROM-PAC test; its image is 8,193 bytes (a header byte).
-- A second cassette deck, MAME's `.tape`/`.cas` cassette
-  format, the RS232 port, and printer strobe/status detail.
+- A second cassette deck, the RS232 port, and printer strobe/status detail.
 - The video is drawn a scanline at a time from the screen RAM as it is at the line's start (no mid-line changes
   or snow); the CRT profile is a generic monochrome one, not measured from an Exidy monitor.
 

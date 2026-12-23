@@ -195,7 +195,10 @@ options:
   --userdata key=value    values for the script's userdata.get (repeatable)
   --look-ahead N          look N frames ahead after every frame, as instant response does (a check: the digest must
                           stay the same)
-  --game FILE             a game's file: run it on the machine it is for (give several for its disks or sides)
+  --game FILE             a game's file: run it on the machine it is for (give several for its disks or sides),
+                          and type what loads it
+  --type SCRIPT           type this instead (or with no --game): \n is Return, ~50 waits 50 frames, {F1} presses a
+                          key by name, {Shift+Break} two together; '' types nothing
   --media slot=PATH       insert a medium before the first frame; repeating it for a slot (or
                           a zip of several) queues the rest behind the first
   --address A             serve: address to listen on (default 127.0.0.1)
@@ -250,6 +253,7 @@ struct Args {
   std::vector<std::string> userdata;
   std::vector<std::string> media;
   std::vector<std::string> game;
+  std::optional<std::string> type;
   int look_ahead = 0;
   std::string address = "127.0.0.1";
   std::uint16_t port = 47800;
@@ -326,6 +330,11 @@ Args parse_args(int argc, char** argv) {
       args.look_ahead = static_cast<int>(parse_u64(opt, value()));
     } else if (opt == "--game") {
       args.game.emplace_back(value());
+    } else if (opt == "--type") {
+      args.type = value();
+      for (auto at = args.type->find("\\n"); at != std::string::npos; at = args.type->find("\\n", at)) {
+        args.type->replace(at, 2, "\n");
+      }
     } else if (opt == "--media") {
       args.media.emplace_back(value());
     } else if (opt == "--image-changes") {
@@ -1249,7 +1258,7 @@ void finish_dump(host::AvDumper* dumper, const Args& args, const host::PictureCr
 }
 
 int cmd_run_script(const Args& args, host::Session& session, Watchdog& watchdog, host::AvDumper* dumper,
-                   host::PictureCrop& crop) {
+                   host::PictureCrop& crop, host::Typist& typist) {
   host::InputChain input(session.controller());
   automation::Api api(session, input);
   automation::LuaHost lua(api, [](std::string_view line) { std::printf("%.*s\n", static_cast<int>(line.size()), line.data()); });
@@ -1266,6 +1275,9 @@ int cmd_run_script(const Args& args, host::Session& session, Watchdog& watchdog,
       break;
     }
     lua.before_frame();
+    for (const auto key : typist.next_frame()) {
+      input.override_button(key, true);
+    }
     session.run_frame(input.latch_overrides_only());
     dump_frame(dumper, session, args, crop);
     watchdog.tick();
@@ -1506,17 +1518,22 @@ int cmd_run(const Args& args) {
   session.set_image_changes(args.image_changes);
   const ImageChangesAtEnd image_changes{session};
   insert_media(session, args.media);
+  host::Typist typist(session.core(), session.factory().info().id);
   if (!args.game.empty()) {
     const std::vector<std::filesystem::path> files(args.game.begin(), args.game.end());
     (void)host::insert_game(session, files);
+    if (!args.type) {
+      typist.type(host::game_loading(session, files));
+    }
   }
+  typist.type(args.type.value_or(""));
   const auto trace = make_trace(args, session);
   Watchdog watchdog(args.watchdog_seconds);
   const auto dumper = make_dumper(args);
   const auto film = make_film(args, session);
   host::PictureCrop crop;
   if (!args.script.empty()) {
-    const int code = cmd_run_script(args, session, watchdog, dumper.get(), crop);
+    const int code = cmd_run_script(args, session, watchdog, dumper.get(), crop, typist);
     finish_dump(dumper.get(), args, crop);
     if (!args.save_state_path.empty()) {
       host::save_state_file(session, args.save_state_path);
@@ -1539,6 +1556,7 @@ int cmd_run(const Args& args) {
       if (random) {
         random->fill(input, session.core().counters().frame);
       }
+      typist.fill(input);
       session.run_frame(input);
       if (dumper) {
         dump_frame(dumper.get(), session, args, crop, film);
@@ -1563,6 +1581,7 @@ int cmd_run(const Args& args) {
   host::RunOptions options;
   options.frames = args.frames;
   options.input_seed = args.input_seed;
+  options.typist = &typist;
   options.record_frames = !args.record_path.empty();
   options.look_ahead = args.look_ahead;
   const auto record = host::run(session, options);

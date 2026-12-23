@@ -42,8 +42,16 @@ public:
     return max_exclusive <= 1 ? 0 : static_cast<int>(z % static_cast<std::uint64_t>(max_exclusive));
   }
 
+  // One weak cell's value: how many of 16 read as 1. An even draw by default. A drive whose read
+  // amplifier, at full gain over an area without flux, gives a transition in nearly every cell sets more.
+  // Wiring, not state.
+  void set_ones_of_16(int ones) { ones_of_16_ = ones; }
+  bool noise_bit() { return ones_of_16_ == kEven ? next(2) != 0 : next(16) < ones_of_16_; }
+
 private:
+  static constexpr int kEven = 8;
   std::uint64_t state_;
+  int ones_of_16_ = kEven;
 };
 
 // One track as the drive head sees it: a ring of MFM cells (two per data bit, clock then data),

@@ -101,7 +101,7 @@ private:
   bool hold_request_ = false, hold_acknowledged_ = false, ready_ = true;
   State state_ = State::kIdle;
   int channel_ = 0;
-  int lowest_ = 3; // the channel served last, under rotating priority
+  int lowest_ = 3;           // the channel served last, under rotating priority
   bool destination_ = false; // the second half of a memory-to-memory transfer
 };
 
@@ -134,16 +134,31 @@ void I8237A<Data>::write(int address, std::uint8_t value) {
   }
   const auto bit = static_cast<std::uint8_t>(1U << (value & 3));
   switch (address) {
-  case 0x08: command_ = value; break;
-  case 0x09:
-    software_requests_ = static_cast<std::uint8_t>((value & 4) != 0 ? software_requests_ | bit : software_requests_ & ~bit);
+  case 0x08:
+    command_ = value;
     break;
-  case 0x0A: mask_ = static_cast<std::uint8_t>((value & 4) != 0 ? mask_ | bit : mask_ & ~bit); break;
-  case 0x0B: channels_[static_cast<std::size_t>(value & 3)].mode = value; break;
-  case 0x0C: high_byte_ = false; break;
-  case 0x0D: reset(); break;
-  case 0x0E: mask_ = 0; break;
-  default: mask_ = static_cast<std::uint8_t>(value & 0x0F); break;
+  case 0x09:
+    software_requests_ =
+        static_cast<std::uint8_t>((value & 4) != 0 ? software_requests_ | bit : software_requests_ & ~bit);
+    break;
+  case 0x0A:
+    mask_ = static_cast<std::uint8_t>((value & 4) != 0 ? mask_ | bit : mask_ & ~bit);
+    break;
+  case 0x0B:
+    channels_[static_cast<std::size_t>(value & 3)].mode = value;
+    break;
+  case 0x0C:
+    high_byte_ = false;
+    break;
+  case 0x0D:
+    reset();
+    break;
+  case 0x0E:
+    mask_ = 0;
+    break;
+  default:
+    mask_ = static_cast<std::uint8_t>(value & 0x0F);
+    break;
   }
 }
 
@@ -262,9 +277,14 @@ void I8237A<Data>::transfer(Host& host) {
   const bool wanted = ((pending() >> channel_) & 1) != 0;
   bool more = false;
   switch (mode_of(channel)) {
-  case kBlock: more = !ended; break;
-  case kDemand: more = !ended && wanted; break;
-  default: break;
+  case kBlock:
+    more = !ended;
+    break;
+  case kDemand:
+    more = !ended && wanted;
+    break;
+  default:
+    break;
   }
   // A8-A15 are only put out again when they change.
   state_ = ((address ^ channel.address) & 0xFF00) != 0 ? State::k1 : State::k2;
@@ -298,14 +318,20 @@ void I8237A<Data>::clock(Host& host) {
     }
     return;
   }
-  case State::k1: state_ = State::k2; return;
+  case State::k1:
+    state_ = State::k2;
+    return;
   case State::k2:
     // Compressed timing leaves S3 out, except between memories.
     state_ = (command_ & 0x09) == 0x08 ? State::k4 : State::k3;
     return;
   case State::k3:
-  case State::kWait: state_ = ready_ ? State::k4 : State::kWait; return;
-  case State::k4: transfer(host); return;
+  case State::kWait:
+    state_ = ready_ ? State::k4 : State::kWait;
+    return;
+  case State::k4:
+    transfer(host);
+    return;
   case State::kCascade:
     // Another bus master has the bus through this channel for as long as it asks.
     if (((pending() >> channel_) & 1) == 0) {

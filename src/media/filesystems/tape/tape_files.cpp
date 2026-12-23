@@ -4,6 +4,7 @@
 #include "common/compress.h"
 #include "devices/storage/tape/formats/c64tap/cbm_tape.h"
 #include "devices/storage/tape/formats/oric_tap/oric_tap.h"
+#include "devices/storage/tape/formats/sorcerer_tape/sorcerer_tape.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "media/filesystems/tape/tape_list.h"
 #include "media/filesystems/tape/tape_signal.h"
@@ -697,6 +698,20 @@ std::unique_ptr<TapeFiles> atari(View d) {
   return files;
 }
 
+// What a file of a Level I TRS-80's holds: its first and its last address, high byte first, the bytes and their sum.
+std::size_t level_1_size(View d) {
+  if (d.size() < 6) {
+    return 0;
+  }
+  const int from = d[0] << 8 | d[1], to = d[2] << 8 | d[3];
+  const auto size = static_cast<std::size_t>(std::max(to - from, 0));
+  return from >= 0x4000 && 5 + size <= d.size() ? size : 0;
+}
+} // namespace
+
+bool is_level_1_tape(View d) { return level_1_size(d) != 0; }
+
+namespace {
 // The TRS-80's: a leader of zeros, A5, and then one file. SYSTEM's has a name of six letters and blocks with addresses;
 // BASIC's three bytes of D3, one letter for a name and the program as it is in memory.
 std::unique_ptr<TapeFiles> trs80(View d) {
@@ -771,6 +786,12 @@ std::unique_ptr<TapeFiles> trs80(View d) {
       } else {
         data.bytes.insert(data.bytes.end(), 2, 0);
       }
+    } else if (const auto size = level_1_size(d.subspan(at)); size != 0) {
+      const unsigned load = static_cast<unsigned>(d[at] << 8 | d[at + 1]);
+      e.name = std::format("block {:03}", files->list(nullptr).size() + 1);
+      e.kind = load == 0x4200 ? "Level I BASIC" : std::format("Level I, {:04X}-{:04X}", load, load + size - 1);
+      append(data.bytes, d.subspan(at + 4, size));
+      at += 5 + size;
     } else {
       e.name = std::format("block {:03}", files->list(nullptr).size() + 1);
       e.kind = "data";
@@ -831,6 +852,30 @@ bool is_atom_tap(View data) {
   return at != 0 && at == data.size();
 }
 
+// ---- the Exidy Sorcerer's ----
+
+namespace {
+
+std::unique_ptr<TapeFiles> sorcerer(View data) {
+  auto files = std::make_unique<TapeFiles>("Sorcerer tape");
+  for (auto& f : devices::sorcerer_tape_files(data)) {
+    FileEntry entry;
+    entry.name = tape_text(std::span(reinterpret_cast<const std::uint8_t*>(f.name.data()), f.name.size()));
+    entry.kind = f.basic()                           ? "BASIC"
+                 : f.start == 0 || f.start == f.load ? std::format("code &{:04X}", f.load)
+                                                     : std::format("code &{:04X}, entry &{:04X}", f.load, f.start);
+    FileData file;
+    file.problem = f.cut_short         ? "the tape ends before the file does"
+                   : f.bad_blocks != 0 ? std::format("the check of {} of its blocks is wrong", f.bad_blocks)
+                                       : "";
+    file.bytes = std::move(f.data);
+    files->add(std::move(entry), std::move(file));
+  }
+  return files;
+}
+
+} // namespace
+
 std::unique_ptr<FilingSystem> open_tape(std::string_view format, View data) {
   std::unique_ptr<TapeFiles> files;
   if (format == "tap") {
@@ -864,8 +909,13 @@ std::unique_ptr<FilingSystem> open_tape(std::string_view format, View data) {
     files = atom(data);
   } else if (format == "c64tap") {
     files = commodore(data);
+  } else if (format == "sorcerertape") {
+    files = sorcerer(data);
   } else {
     files = open_machine_tape(format, data);
+    if (files == nullptr) {
+      files = open_small_tape(format, data);
+    }
   }
   return files != nullptr && !files->empty() ? std::move(files) : nullptr;
 }

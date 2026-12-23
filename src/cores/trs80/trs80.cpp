@@ -28,6 +28,7 @@
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/trs80/trs80_formats.h"
+#include "devices/storage/program/trs80_cmd/trs80_cmd.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "emu/media_queue.h"
@@ -1400,7 +1401,7 @@ public:
       return index;
     }
     if (slot == program_slot_) {
-      if (!valid_cmd(image)) {
+      if (!devices::read_trs80_cmd(image)) {
         throw std::runtime_error(name + " is not a TRS-80 /CMD program");
       }
       const auto index = programs_.add(std::move(name), hash, std::move(image));
@@ -1537,91 +1538,35 @@ public:
 
   // ---- the /CMD quickload ----
 
-  // A /CMD file's loader records: 01 loads a block (its length includes the address; a length of
-  // two is a full 256 bytes), 02 sets the transfer address, and every other code is a comment the
-  // loader skips (the Model 4 technical reference, "File Loader").
-  static bool valid_cmd(std::span<const std::uint8_t> data) {
-    std::size_t pos = 0;
-    bool loads = false;
-    while (pos + 2 <= data.size()) {
-      const int type = data[pos];
-      const int length = data[pos + 1];
-      pos += 2;
-      if (pos + static_cast<std::size_t>(length) > data.size()) {
-        return false;
-      }
-      if (type == 0x02) {
-        return loads && pos + 2 <= data.size();
-      }
-      if (type == 0x01) {
-        if (length < 2 || pos + 2 > data.size()) {
+  bool apply_cmd(std::span<const std::uint8_t> data) {
+    const auto program = devices::read_trs80_cmd(data);
+    if (!program) {
+      return false;
+    }
+    for (const auto& block : program->blocks) {
+      const int address = block.address;
+      if (setup_.model_4()) {
+        // through the map the machine has: TRSDOS 6 programs load from &3000, where it has RAM
+        if ((options_ & kOptionMap) == 0 && address < 0x4000) {
           return false;
         }
-        const int block = length == 2 ? 256 : length - 2;
-        if (pos + 2 + static_cast<std::size_t>(block) > data.size()) {
-          return false;
+        for (std::size_t i = 0; i < block.data.size(); ++i) {
+          const auto place = model4_place(static_cast<std::uint16_t>(block.address + i));
+          if (place.region == Region::Ram) {
+            ram_[place.offset] = block.data[i];
+          } else if (place.region == Region::Video) {
+            video_ram_[place.offset] = block.data[i];
+          }
         }
-        loads = true;
-        pos += 2 + static_cast<std::size_t>(block);
         continue;
       }
-      pos += static_cast<std::size_t>(length);
-    }
-    return loads && pos == data.size();
-  }
-  bool apply_cmd(std::span<const std::uint8_t> data) {
-    std::size_t pos = 0;
-    while (pos + 2 <= data.size()) {
-      const int type = data[pos];
-      int length = data[pos + 1];
-      pos += 2;
-      if (pos + static_cast<std::size_t>(length) > data.size()) {
+      if (address < 0x4000 || static_cast<std::size_t>(address - 0x4000) + block.data.size() > ram_.size()) {
         return false;
       }
-      if (type == 0x01) {
-        if (length < 2) {
-          return false;
-        }
-        const int address = data[pos] | (data[pos + 1] << 8);
-        length -= 2;
-        pos += 2;
-        const int block = length == 0 ? 256 : length;
-        if (setup_.model_4()) {
-          // through the map the machine has: TRSDOS 6 programs load from &3000, where it has RAM
-          if (pos + static_cast<std::size_t>(block) > data.size() ||
-              ((options_ & kOptionMap) == 0 && address < 0x4000)) {
-            return false;
-          }
-          for (int i = 0; i < block; ++i) {
-            const auto place = model4_place(static_cast<std::uint16_t>(address + i));
-            if (place.region == Region::Ram) {
-              ram_[place.offset] = data[pos + static_cast<std::size_t>(i)];
-            } else if (place.region == Region::Video) {
-              video_ram_[place.offset] = data[pos + static_cast<std::size_t>(i)];
-            }
-          }
-          pos += static_cast<std::size_t>(block);
-          continue;
-        }
-        if (pos + static_cast<std::size_t>(block) > data.size() || address < 0x4000 ||
-            static_cast<std::size_t>(address - 0x4000) + static_cast<std::size_t>(block) > ram_.size()) {
-          return false;
-        }
-        for (int i = 0; i < block; ++i) {
-          ram_[static_cast<std::size_t>(address - 0x4000) + static_cast<std::size_t>(i)] =
-              data[pos + static_cast<std::size_t>(i)];
-        }
-        pos += static_cast<std::size_t>(block);
-      } else if (type == 0x02) {
-        if (length < 2 || pos + 2 > data.size()) {
-          return false;
-        }
-        const auto address = static_cast<std::uint16_t>(data[pos] | (data[pos + 1] << 8));
-        cpu_.set_reg16(Cpu::PCl, Cpu::PCh, address);
-        return true;
-      } else {
-        pos += static_cast<std::size_t>(length);  // a comment record
-      }
+      std::ranges::copy(block.data, ram_.begin() + (address - 0x4000));
+    }
+    if (program->start) {
+      cpu_.set_reg16(Cpu::PCl, Cpu::PCh, *program->start);
     }
     return true;
   }
