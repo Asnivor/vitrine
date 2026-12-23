@@ -197,6 +197,10 @@ constexpr FolderWord kFolders[] = {
     {"primo", "primo"},
     {"lviv", "lviv"},
     {"interact", "hector", "interact"},
+    {"apf imagination", "apf", "imagination"},
+    {"apfimag", "apf", "imagination"},
+    {"apf m-1000", "apf", "m1000"},
+    {"apfm1000", "apf", "m1000"},
     {"astrocade", "astrocade"},
     {"astrocde", "astrocade"},
     {"professional arcade", "astrocade"},
@@ -374,6 +378,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "rom" && (starts(d, "AB") || starts(d, "AB", 0x4000))) {
     return {"msx"};
   }
+  if (ext == "cas" && size == 7680) { // the one block of an Imagination Machine with 8K
+    return {"apf"};
+  }
   if (ext == "cas" && d.size() >= 8 && d[0] == 0x1F && d[1] == 0xA6 && d[2] == 0xDE && d[3] == 0xBA) {
     return {"msx"};
   }
@@ -529,6 +536,8 @@ const std::vector<ExtensionCores>& extensions() {
       {"ord", {"orion128"}},
       {"rks", {"specialist"}},
       {"rk", {"radio86rk", "specialist"}},
+      {"cpf", {"apf"}},
+      {"apt", {"apf"}},
       {"rka", {"radio86rk"}},
       {"rkr", {"radio86rk"}},
       {"d40", {"zxspectrum"}}, // a Didaktik's

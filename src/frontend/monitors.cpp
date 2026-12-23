@@ -264,6 +264,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     const bool colour = sync.get_string("model") == "specialist-mx" || sync.get_string("colour") != "none";
     return find_bezel(colour ? "tv" : "bwtv");
   }
+  if (core == "apf") {
+    return find_bezel("tv"); // an aerial lead, the Imagination Machine's too
+  }
   if (core == "astrocade") {
     return find_bezel("tv"); // it had an aerial lead only
   }

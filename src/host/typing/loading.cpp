@@ -285,7 +285,7 @@ struct Loading {
   std::string_view extensions;
   std::string_view script;
 };
-constexpr std::string_view kTapes = "c10 mtx run tap tzx pzx csw wav cas cdt uef tsx k7 k5 t77 p6 p6t t88 cmt mzf mzt m12 mtw";
+constexpr std::string_view kTapes = "c10 mtx run tap tzx pzx csw wav cas cdt uef tsx k7 k5 t77 p6 p6t t88 cmt mzf mzt m12 mtw cpf apt";
 constexpr Loading kLoading[] = {
     {"zxspectrum", "ZXSpectrum16 ZXSpectrum48", kTapes, "~110J\"\"\n"},
     {"zxspectrum", "", kTapes, "~160\n"}, // the menu's first line: Tape Loader
@@ -311,6 +311,7 @@ constexpr Loading kLoading[] = {
     {"vtech", "", kTapes, "~120CRUN\n"},
     {"mz", "", kTapes, "~200L\n"},
     {"mc10", "", kTapes, "~100CLOAD\n"},
+    {"apf", "", kTapes, "~120CLOAD\n~90\n"}, // it asks for the tape, and waits for the second Return
     {"thomson", "TO8 TO8D TO9 TO9+", "fd sap hfe", "~300B"}, // the menu's BASIC 512, which starts AUTO.BAT
     {"thomson", "TO7 TO7/70", "fd sap hfe", "~200{1}"},
     {"vg5000", "", kTapes, "~200CLOAD\n"},
@@ -379,7 +380,7 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
       if (tape || one_of(ext, "p 81 o gtp gal ptp pri")) {
         script += "{Play}";
       }
-      if (one_of(core, "galaksija sc3000 pc88 tvc primo vg5000")) {
+      if (one_of(core, "galaksija sc3000 pc88 tvc primo vg5000 apf")) {
         script += "{Tape}RUN\n";
       }
       if (core == "zx81" && !zx81_starts_itself(data)) {

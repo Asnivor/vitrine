@@ -714,3 +714,148 @@ TEST_CASE("M6803: IS3 latches port 3 and raises the masked IRQ2 flag, and OS3 st
   CHECK(tx.bus.tx_events[1].first == true);
   CHECK(tx.bus.tx_events[0].second < tx.bus.tx_events[1].second);
 }
+
+// ---- the MC6800 ----
+
+namespace {
+
+// A machine around an MC6800, which needs no ports of its Link.
+struct Bus6800 {
+  std::array<std::uint8_t, 0x10000> memory{};
+  std::uint8_t read(std::uint16_t address) { return memory[address]; }
+  void write(std::uint16_t address, std::uint8_t value) { memory[address] = value; }
+  void instruction_start(std::uint16_t) {}
+  void interrupt_taken(std::uint16_t) {}
+};
+
+struct Rig6800 {
+  Bus6800 bus;
+  M6800<Bus6800> cpu{bus};
+
+  explicit Rig6800(std::initializer_list<int> program) {
+    std::size_t at = 0x1000;
+    for (const int byte : program) {
+      bus.memory[at++] = static_cast<std::uint8_t>(byte);
+    }
+    bus.memory[0xFFF8] = 0x20;
+    bus.memory[0xFFFC] = 0x30;
+    bus.memory[0xFFFE] = 0x10;
+    cpu.power_on();
+    cpu.S = 0x01FF;
+  }
+  int run(int instructions) {
+    int cycles = 0;
+    for (int count = 0; count < instructions; ++count) {
+      cycles += cpu.step();
+    }
+    return cycles;
+  }
+};
+
+} // namespace
+
+TEST_CASE("MC6800: the data sheet's cycles", "[m6800]") {
+  struct Timing {
+    std::uint8_t opcode;
+    int cycles;
+  };
+  static constexpr Timing kTimings[] = {
+      {0x01, 2}, {0x06, 2}, {0x08, 4}, {0x09, 4},  {0x0F, 2},  {0x19, 2}, {0x1B, 2}, {0x20, 4},  {0x26, 4}, {0x27, 4},
+      {0x30, 4}, {0x31, 4}, {0x32, 4}, {0x34, 4},  {0x35, 4},  {0x36, 4}, {0x39, 5}, {0x3B, 10}, {0x3F, 12}, {0x40, 2},
+      {0x5F, 2}, {0x63, 7}, {0x6D, 7}, {0x6E, 4},  {0x6F, 7},  {0x7C, 6}, {0x7E, 3}, {0x7F, 6},  {0x80, 2}, {0x8C, 3},
+      {0x8D, 8}, {0x8E, 3}, {0x90, 3}, {0x97, 4},  {0x9C, 4},  {0x9E, 4}, {0x9F, 5}, {0xA0, 5},  {0xA7, 6}, {0xAC, 6},
+      {0xAD, 8}, {0xAE, 6}, {0xAF, 7}, {0xB0, 4},  {0xB7, 5},  {0xBC, 5}, {0xBD, 9}, {0xBE, 5},  {0xBF, 6}, {0xC6, 2},
+      {0xCE, 3}, {0xD7, 4}, {0xDE, 4}, {0xDF, 5},  {0xE7, 6},  {0xEE, 6}, {0xEF, 7}, {0xF7, 5},  {0xFE, 5}, {0xFF, 6}};
+  for (const auto& timing : kTimings) {
+    Rig6800 rig{timing.opcode, 0x00, 0x10};
+    INFO("opcode " << static_cast<int>(timing.opcode));
+    CHECK(rig.cpu.step() == timing.cycles);
+    CHECK(rig.cpu.instruction_cycles() == timing.cycles);
+  }
+}
+
+TEST_CASE("MC6800: the 6801's instructions do nothing", "[m6800]") {
+  for (const int opcode : {0x04, 0x05, 0x38, 0x3A, 0x3C, 0x3D, 0x83, 0x93, 0x9D, 0xC3, 0xCC, 0xDC, 0xDD, 0xED, 0xF3}) {
+    Rig6800 rig{opcode, 0x12, 0x34};
+    rig.cpu.set_d(0x1234);
+    rig.cpu.X = 0x5678;
+    INFO("opcode " << opcode);
+    CHECK(rig.cpu.step() == 2);
+    CHECK(rig.cpu.PC == 0x1001);
+    CHECK(rig.cpu.d() == 0x1234);
+    CHECK(rig.cpu.X == 0x5678);
+    CHECK(rig.cpu.S == 0x01FF);
+  }
+}
+
+TEST_CASE("MC6800: CPX compares the high bytes for N and V, and leaves C", "[m6800]") {
+  Rig6800 rig{0x0D, 0x8C, 0x12, 0x01, 0x8C, 0x13, 0x00, 0x8C, 0x12, 0x00, 0x8C, 0x92, 0x00};
+  rig.cpu.X = 0x1200;
+  CHECK(rig.run(2) == 5);
+  CHECK((rig.cpu.CC & 0x0F) == C);
+  rig.run(1);
+  CHECK((rig.cpu.CC & 0x0F) == (N | C));
+  rig.run(1);
+  CHECK((rig.cpu.CC & 0x0F) == (Z | C));
+  rig.run(1);
+  CHECK((rig.cpu.CC & 0x0F) == (N | V | C));
+}
+
+TEST_CASE("MC6800: the low addresses are the machine's", "[m6800]") {
+  Rig6800 rig{0x86, 0x5A, 0x97, 0x02, 0x97, 0x90, 0xD6, 0x02};
+  CHECK(rig.run(4) == 2 + 4 + 4 + 3);
+  CHECK(rig.bus.memory[0x02] == 0x5A);
+  CHECK(rig.bus.memory[0x90] == 0x5A);
+  CHECK(rig.cpu.B == 0x5A);
+}
+
+TEST_CASE("MC6800: DAA after adding any two digits pairs", "[m6800]") {
+  int wrong = 0;
+  for (int left = 0; left < 100; ++left) {
+    for (int right = 0; right < 100; ++right) {
+      Rig6800 rig{0x1B, 0x19};
+      rig.cpu.A = static_cast<std::uint8_t>((left / 10) << 4 | (left % 10));
+      rig.cpu.B = static_cast<std::uint8_t>((right / 10) << 4 | (right % 10));
+      rig.run(2);
+      const int sum = left + right;
+      const int digits = ((sum / 10) % 10) << 4 | (sum % 10);
+      wrong += rig.cpu.A != digits || ((rig.cpu.CC & C) != 0) != (sum > 99) ? 1 : 0;
+    }
+  }
+  CHECK(wrong == 0);
+}
+
+TEST_CASE("MC6800: interrupts, WAI and the state", "[m6800]") {
+  Rig6800 rig{0x0E, 0x01, 0x3E, 0x01}; // CLI, NOP, WAI, NOP
+  rig.bus.memory[0x2000] = 0x3B;       // RTI
+  rig.cpu.set_d(0x1122);
+  rig.cpu.X = 0x3344;
+  rig.cpu.set_irq(true);
+  CHECK(rig.run(2) == 2 + 12);
+  CHECK(rig.cpu.PC == 0x2000);
+  CHECK((rig.cpu.CC & I) != 0);
+  CHECK(rig.bus.memory[0x1FF] == 0x01);
+  CHECK(rig.bus.memory[0x1FD] == 0x44);
+  CHECK(rig.bus.memory[0x1FB] == 0x11);
+  CHECK(rig.bus.memory[0x1FA] == 0x22);
+  CHECK((rig.bus.memory[0x1F9] & 0xC0) == 0xC0);
+  rig.cpu.set_irq(false);
+  CHECK(rig.run(3) == 10 + 2 + 9);
+  CHECK(rig.run(3) == 3);
+  CHECK(rig.cpu.waiting());
+
+  std::vector<std::byte> saved;
+  auto writer = vitrine::emu::StateArchive::writer(saved);
+  rig.cpu.sync_state(writer);
+  rig.cpu.power_on();
+  auto reader = vitrine::emu::StateArchive::reader(saved);
+  rig.cpu.sync_state(reader);
+  CHECK(rig.cpu.waiting());
+  rig.cpu.set_irq(true);
+  CHECK(rig.run(1) == 4);
+  CHECK(rig.cpu.S == 0x01F8);
+  rig.cpu.set_irq(false);
+  rig.cpu.set_nmi(true);
+  CHECK(rig.run(1) == 12);
+  CHECK(rig.cpu.PC == 0x3000);
+}

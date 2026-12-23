@@ -12,6 +12,10 @@ add_library(vitrine_devices STATIC
   sound/astrocade_io/astrocade_sound.h
   io/ins8154/ins8154.cpp
   io/ins8154/ins8154.h
+  storage/tape/formats/apf_tape/apf_tape.cpp
+  storage/tape/formats/apf_tape/apf_tape.h
+  storage/floppy/formats/apf/apf_disk.cpp
+  storage/floppy/formats/apf/apf_disk.h
   cpu/arm/arm.cpp
   cpu/arm/arm_disasm.cpp
   cpu/mcs48/mcs48_disasm.cpp
@@ -760,6 +764,8 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/video/astrocade/tests/astrocade_video_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/astrocade_io/tests/astrocade_sound_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/ins8154/tests/ins8154_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/apf_tape/tests/apf_tape_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/apf/tests/apf_disk_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/sn76477/tests/sn76477_tests.cpp
   PARENT_SCOPE)
 

@@ -2833,6 +2833,36 @@ body .dropdown-sheet {
 .osk.ms7007 .osk-key.modifier .osk-label, .osk.ms7007 .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
 .osk.ms7007 .osk-key.down .osk-label { color: #ffffff; }
 
+/* The APF M-1000's hand controllers (cores/apf/controls.cpp): two keypads of black keys on brown. */
+.osk.apf { background-color: #2b211af2; border-color: #a5682f; }
+.osk.apf .osk-row { height: 42dp; }
+.osk.apf .osk-key {
+  height: 38dp; border-radius: 4dp; color: #f3ead9;
+  background-color: #2a2826; border: 1dp #55504a; border-bottom-color: #0f0e0d; border-right-color: #0f0e0d;
+}
+.osk.apf .osk-key:hover { background-color: #3a3734; }
+.osk.apf .osk-key.modifier { background-color: #6b4a2b; border-color: #96703f; }
+.osk.apf .osk-key.accent { background-color: #b3342a; border-color: #db6a5c; }
+.osk.apf .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.apf .lg-main1 { left: 8dp; bottom: 6dp; font-size: 16dp; font-weight: 700; }
+.osk.apf .osk-label { color: #f3ead9; font-size: 16dp; line-height: 16dp; }
+
+/* The APF Imagination Machine's teletype keyboard: black caps, the BASIC statement in orange. */
+.osk.apfimag { background-color: #3a2a1df2; border-color: #a5682f; }
+.osk.apfimag .osk-row { height: 44dp; }
+.osk.apfimag .osk-key {
+  height: 40dp; border-radius: 4dp; color: #f3ead9;
+  background-color: #262422; border: 1dp #504b46; border-bottom-color: #0d0c0b; border-right-color: #0d0c0b;
+}
+.osk.apfimag .osk-key:hover { background-color: #363330; }
+.osk.apfimag .osk-key.modifier { background-color: #4a3826; border-color: #75593a; }
+.osk.apfimag .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.apfimag .lg-main1 { left: 5dp; bottom: 4dp; font-size: 13dp; font-weight: 700; }
+.osk.apfimag .lg-main1.word { left: 4dp; bottom: 4dp; font-size: 8dp; }
+.osk.apfimag .lg-top1 { left: 5dp; top: 3dp; font-size: 10dp; }
+.osk.apfimag .lg-topright1 { right: 3dp; bottom: 3dp; font-size: 7dp; color: #e59a4a; }
+.osk.apfimag .osk-label { color: #f3ead9; font-size: 10dp; line-height: 11dp; }
+
 /* The Astrocade's keypad (cores/astrocade/controls.cpp): the calculator's caps, with BASIC's overlay in its colours. */
 .osk.astrocade { background-color: #1d1815f2; border-color: #8c6a45; }
 .osk.astrocade .osk-row { height: 46dp; }

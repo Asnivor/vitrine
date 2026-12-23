@@ -1,11 +1,17 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
-# MC6801 family (MC6803 and HD6301)
+# MC6801 family (MC6803 and HD6301) and MC6800
 
 The Atari ST keyboard uses `M6801<Link, true>` for the Hitachi HD6301V1.
 This variant adds AIM, OIM, EIM, TIM, XGDX and SLP, with MAME's
 `m6801.cpp` cycles_63701 table. The original template default retains
 MC6803 timing. The keyboard supplies the ROM and port wiring.
+
+`M6800<Link>` is the plain **MC6800** (the APF M-1000's, `cores/apf`): the same instructions without the 6801's own,
+with Motorola's data sheet for its cycles, `CPX` taking N and V from the high bytes and leaving C, bits 6 and 7 of the
+condition codes always set, and nothing inside the chip, so all 64K are the machine's. `instruction_cycles()` tells a
+machine when an access falls. The codes without an instruction do nothing for 2 cycles (9Dh and DDh stop a real one);
+the delay after `CLI`, TSC, DBE and HALT are not modelled.
 
 Motorola's MC6801 family as the **MC6803**, `M6801<Link>`: the CPU of the Tandy TRS-80 MC-10 and the Matra
 Alice (`cores/mc10`). The MC6803 is an MC6801 without its internal ROM: the 6800 instruction set, the 6801's
@@ -47,3 +53,6 @@ TODO; it samples on the divider tick).
 `tests/m6801_tests.cpp`: every opcode's cycle count against MAME's table, the instructions and ALU flags,
 addressing modes and branches, subroutines and stacks, SYI/RTI/WAI/NMI/IRQ, internal RAM and ports, the timer
 (compare, overflow, input capture, IRQ2 vectors), and the disassembler.
+
+The MC6800's (`[m6800]`): the data sheet's cycles for every instruction, what the 6801's codes do on it, `CPX`, the
+low addresses, `DAA` for every pair of digits, interrupts, `WAI` and the state.

@@ -15,7 +15,7 @@ CPU cores used by Vitrine's machines.
 | `x87/` | The 8087, 80287, 80387 and 80486's mathematics coprocessor, without host floating point |
 | `i8080/` | Intel 8080-compatible processor |
 | `m6502/` | 6502 family processors |
-| `m6801/` | MC6801/MC6803 family processors |
+| `m6801/` | MC6801/MC6803 family processors, and the MC6800 |
 | `m6809/` | MC6809E processor |
 | `m740/` | Mitsubishi 740 family processor, and the M50740/M50741 microcontrollers |
 | `mcs48/` | MCS-48 family processors |
