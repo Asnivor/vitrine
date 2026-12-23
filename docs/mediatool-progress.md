@@ -18,7 +18,8 @@ Working notes for backlog item 49, on branch `cl/mediatool`. Removed when it is 
 3. **A closer look**: written; not yet built.
    - `media/look/*`, `media/medium/recorded.h`; the desk's `byte_page.*` and `media_desk_look.cpp`; `cli/media_look_command.*`.
    - Tests: `look_tests`, and the desk's.
-4. Tapes: a recording's waveform, a block's sound.
+4. **Tapes**: written; not yet built. `media/sound/tape_sound.*`, `media_desk_sound.cpp`, `window/sound_player.*`,
+   `media sound`. Tests: `tape_sound_tests`, and the desk's.
 5. Previews.
 6. Checking and repair.
 7. Bigger jobs.

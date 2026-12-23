@@ -396,3 +396,44 @@ TEST_CASE("Media desk: two disks compared, then two of their files", "[media][de
   t.desk.act("compare_up");
   CHECK(t.view().page == MediaDesk::Page::Files);
 }
+
+TEST_CASE("Media desk: a tape's sound is shown, gone into and played", "[media][desk][tape-sound]") {
+  const Folder folder;
+  vitrine::media::TapeEdit tape(
+      vitrine::media::open_medium(vitrine::media::make_blank(*vitrine::media::find_blank("tap"), {}), "a.tap"));
+  (void)tape.add_file(0, {"GAME", std::vector<std::uint8_t>(100, 7), "CODE 32768", {}});
+  vitrine::host::save_new_file(folder.path / "a.tap", tape.image());
+  Config config;
+  std::vector<std::int16_t> heard;
+  double played = -1;
+  MediaDesk::Around around;
+  around.play = [&](const std::vector<std::int16_t>& s, int, int) {
+    heard = s;
+    played = 0;
+  };
+  around.stop_playing = [&] { played = -1; };
+  around.played = [&] { return played; };
+  MediaDesk desk(config, {}, around);
+  desk.open({folder.path / "a.tap"});
+  CHECK(desk.view().can_hear);
+  desk.act("wave");
+  REQUIRE(desk.view().page == MediaDesk::Page::Wave);
+  CHECK(desk.view().wave.list.size() == 2);
+  CHECK_FALSE(desk.view().wave.zoomed);
+  desk.act_all("wave_part:1,play");
+  CHECK(desk.view().wave.zoomed);
+  CHECK(desk.view().wave.playing);
+  CHECK_FALSE(heard.empty());
+  CHECK(desk.view().wave.played >= 0);
+  CHECK(desk.update()); // the line moves
+  played = -1;
+  (void)desk.update();
+  desk.show_again();
+  CHECK_FALSE(desk.view().wave.playing);
+  desk.act_all("play,files");
+  (void)desk.view();
+  CHECK(played == -1); // leaving stops it
+  desk.act_all("blocks,row:1,wave");
+  CHECK(desk.view().wave.title.starts_with("Block 2"));
+  CHECK(desk.view().wave.list.size() == 1);
+}

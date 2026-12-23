@@ -207,6 +207,7 @@ private:
   void update_media_tool();
   [[nodiscard]] bool media_tool_may_close();
   [[nodiscard]] host::MediaDesk::Around media_tool_around();
+  std::unique_ptr<SoundPlayer> media_sound_; // the media tool's
   std::unique_ptr<host::MediaDesk> media_desk_;
   bool media_tool_busy_ = false; // it was saving when it was last looked at
   std::unique_ptr<FilmedPicture> filmed_picture_;  // goes after ui_: RmlUi must have stopped

@@ -72,6 +72,8 @@ public:
   [[nodiscard]] bool changed() const { return states_[at_].id != saved_; }
   void saved() { saved_ = states_[at_].id; }
 
+  // One block as a tape of its own, to be listened to.
+  [[nodiscard]] std::vector<std::uint8_t> tape_of(std::size_t n) const { return joined({pieces_.at(n)}); }
   // The changed image. Throws std::runtime_error if it doesn't read back as the same blocks.
   [[nodiscard]] std::vector<std::uint8_t> image() const;
 

@@ -1334,7 +1334,7 @@ void MediaDesk::act(std::string_view action, int index, int pane) {
     } catch (const std::exception& e) {
       v.note = std::string("Not made: ") + e.what() + ".";
     }
-  } else {
+  } else if (!act_sound(action, i)) {
     (void)act_closer(action, i);
   }
 }
@@ -1409,7 +1409,7 @@ bool MediaDesk::key(std::string_view name) {
     }
     return true;
   }
-  if (key_closer(name)) {
+  if (key_sound(name) || key_closer(name)) {
     stale_ = true;
     return true;
   }
@@ -1468,6 +1468,10 @@ bool MediaDesk::update() {
       view_.note = std::format("Saving… {} files", n);
       stale_ = true;
     }
+  }
+  if (playing_) { // the line that goes along moves
+    stale_ = true;
+    playing_ = around_.played && around_.played() >= 0;
   }
   return stale_;
 }

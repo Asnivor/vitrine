@@ -26,6 +26,7 @@ vitrine-cli media map <image>                               # tracks and sectors
 vitrine-cli media bytes <image> [path] [--at N] [--count N] # a disk's bytes, or a file's; --blocks: a tape block's
 vitrine-cli media write-bytes <image> [path] <bytes> --at N # text, or "A9 00"
 vitrine-cli media find <image> <text or bytes>
+vitrine-cli media sound <tape> [n] [--to <new .wav>]        # what the pulses say, of the tape or of block n
 vitrine-cli media compare <image> <image> [path [path]]     # exit 1 if they aren't the same
 vitrine-cli media create [<kind> <new file>] [--label NAME] [--size MB]
 ```
@@ -70,6 +71,9 @@ vitrine-cli media create [<kind> <new file>] [--label NAME] [--size MB]
 - **Bytes** (F3): the bytes of the picked file or tape block, or of the whole disk with nothing picked. Hex digits change them;
   **Write** and **Fill** do more at once. They wait, in yellow, until **Make these changes**, which is one step to undo, and
   the image changes on Save. **Find** (Ctrl+F) takes text or bytes, `A9 00 ?? 8D`; **In every file** lists each place.
+- **Sound** (F8): a tape's wave, a recording's own or what the image stands for, or the picked block's. Under it is what the
+  pulses say, block by block. The wheel or Up and Down go closer; Play (Space) plays the picked part, or from the line on.
+  A block whose check is wrong is red, and **Put checks right** mends that in the list of blocks.
 - **Compare** (F9), side by side: the two disks, with every file that differs, or the file picked on each. A file that differs
   opens to where.
 - **New blank**: every kind `create` has.
@@ -90,7 +94,8 @@ For screenshots, `vitrine --media-tool <image> [--media-tool-do "row:3,convert,f
 through it (`--media-tool` can be given several times): `tab:N`, `close_tab:N`, `split`, `volume:N`, `row:N`, `row_add:N`,
 `row_to:N`, `enter:N`, `up`, `blocks`, `file_list`, `copy`, `copy_yes`, `copy_no`, `drag:N`, `drop:N` (from 1; 0 is the pane
 itself), `undo`, `redo`, `files`, `convert`, `format:N`, `create`, `blank:N`, `folder`, `rename`, `type:TEXT`, `name`,
-`delete`, `answer:N`, `key:NAME`. `row@1:2` means the second side.
+`delete`, `answer:N`, `key:NAME`; for the closer look `map`, `map_track:N`, `map_sector:N`, `map_bytes`, `bytes`, `find`,
+`goto`, `type_bytes`, `apply`, `next`, `find_all`, `compare`, `compare_line:N`, `wave`, `wave_part:N`, `wave_in`, `play`. `row@1:2` means the second side.
 
 ## Changing an image
 

@@ -865,6 +865,7 @@ App::~App() {
   reshoot_.reset();
   ui_.reset();
   media_desk_.reset(); // stops what it is saving
+  media_sound_.reset();
   filmed_picture_.reset();
   presenter_.reset();
   if (device_ != nullptr) {

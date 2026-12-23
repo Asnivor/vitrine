@@ -25,4 +25,12 @@ host::MediaDesk::Dialogs desk_dialogs(FileDialogs& dialogs, std::function<void()
   return out;
 }
 
+void add_sound(host::MediaDesk::Around& around, SoundPlayer& player) {
+  around.play = [&player](const std::vector<std::int16_t>& samples, int channels, int rate) {
+    player.play(samples, channels, rate);
+  };
+  around.stop_playing = [&player] { player.stop(); };
+  around.played = [&player] { return player.played(); };
+}
+
 } // namespace vitrine::frontend

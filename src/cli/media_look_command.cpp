@@ -7,6 +7,7 @@
 #include "host/media/image_tool.h"
 #include "media/look/compare.h"
 #include "media/look/disk_map.h"
+#include "media/sound/tape_sound.h"
 
 #include <nlohmann/json.hpp>
 
@@ -208,6 +209,70 @@ int find(const MediaLookOptions& o) {
   return count != 0 ? 0 : 1;
 }
 
+// A sound of one channel as a WAV file.
+std::vector<std::uint8_t> wav_file(const std::vector<std::int16_t>& samples, int rate) {
+  std::vector<std::uint8_t> out;
+  const auto text = [&](std::string_view s) { out.insert(out.end(), s.begin(), s.end()); };
+  const auto put = [&](std::uint32_t value, int bytes) {
+    for (int i = 0; i < bytes; ++i) {
+      out.push_back(static_cast<std::uint8_t>(value >> (8 * i)));
+    }
+  };
+  const auto size = static_cast<std::uint32_t>(samples.size() * 2);
+  const auto hertz = static_cast<std::uint32_t>(rate);
+  text("RIFF");
+  put(36 + size, 4);
+  text("WAVEfmt ");
+  put(16, 4);
+  put(1, 2);
+  put(1, 2);
+  put(hertz, 4);
+  put(hertz * 2, 4);
+  put(2, 2);
+  put(16, 2);
+  text("data");
+  put(size, 4);
+  for (const auto s : samples) {
+    put(static_cast<std::uint16_t>(s), 2);
+  }
+  return out;
+}
+
+int sound(const MediaLookOptions& o) {
+  host::OpenMedium open(host::to_path(o.file));
+  std::unique_ptr<media::TapeSound> heard;
+  if (o.what.empty()) {
+    heard = std::make_unique<media::TapeSound>(open.medium());
+  } else {
+    const auto n = number(o.what[0], "a block");
+    if (open.tape() == nullptr) {
+      throw std::runtime_error(open.name() + ": " + open.why_not());
+    }
+    if (n == 0 || n > open.tape()->size()) {
+      throw std::runtime_error("there is no such block on the tape");
+    }
+    const auto at = static_cast<std::size_t>(n - 1);
+    heard = std::make_unique<media::TapeSound>(open.tape()->piece(at).format, open.tape()->tape_of(at));
+  }
+  if (!o.to.empty()) {
+    host::save_new_file(host::to_path(o.to), wav_file(heard->samples(0, heard->seconds()), heard->rate()));
+  }
+  if (o.json) {
+    json parts = json::array();
+    for (const auto& p : heard->parts()) {
+      parts.push_back({{"start", p.start}, {"end", p.end}, {"name", p.name}, {"bytes", p.bytes}, {"good", p.good}});
+    }
+    print({{"seconds", heard->seconds()}, {"recorded", heard->recorded()}, {"parts", std::move(parts)}});
+    return 0;
+  }
+  std::printf("%.3f seconds, %s\n", heard->seconds(), heard->recorded() ? "a recording" : "made from the image");
+  for (const auto& p : heard->parts()) {
+    std::printf("%9.3f %9.3f  %-24s %zu bytes%s\n", p.start, p.end, p.name.c_str(), p.bytes,
+                p.good ? "" : "  WRONG CHECK");
+  }
+  return 0;
+}
+
 const char* name_of(media::FileCompared::Result r) {
   using Result = media::FileCompared::Result;
   return r == Result::Same        ? "same"
@@ -301,6 +366,9 @@ int look_at_media(const std::string& action, const MediaLookOptions& o) {
   }
   if (action == "write-bytes") {
     return write_bytes(o);
+  }
+  if (action == "sound") {
+    return sound(o);
   }
   return action == "find" ? find(o) : compare(o);
 }

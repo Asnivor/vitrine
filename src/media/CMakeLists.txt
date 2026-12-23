@@ -35,6 +35,8 @@ add_library(vitrine_media STATIC
   look/disk_map.cpp
   look/disk_map.h
   medium/recorded.h
+  sound/tape_sound.cpp
+  sound/tape_sound.h
   filesystems/acorn_dfs/acorn_dfs.cpp
   filesystems/adfs/adfs.cpp
   filesystems/amiga_dos/amiga_dos.cpp

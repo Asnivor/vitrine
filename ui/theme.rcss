@@ -3127,6 +3127,20 @@ body.alone .mt-window { left: 0; right: 0; top: 0; bottom: 0; border-radius: 0; 
 .mt-bar-knob { position: absolute; left: 1dp; width: 7dp; height: 8%; border-radius: 3dp; background-color: #4a5a80; }
 .mt-found-name { margin-top: 16dp; }
 .mt-window .mt-found-buttons { margin: 8dp 0; }
+.mt-window > .mt-wave-page { flex-direction: column; }
+.mt-wave-page > div { flex: 0 0 auto; }
+.mt-wave { position: relative; height: 170dp; border: 1dp #232a3a; border-radius: 6dp; background-color: #0d1017; cursor: pointer; overflow: hidden; }
+.mt-wave-line { position: absolute; left: 0; right: 0; top: 50%; height: 1dp; background-color: #232a3a; }
+.mt-wave-peaks { position: absolute; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; }
+.mt-wave-peaks > div { position: absolute; background-color: #5b8cff; }
+.mt-wave-cursor, .mt-wave-played { position: absolute; top: 0; bottom: 0; width: 1dp; background-color: #ffffff; pointer-events: none; }
+.mt-wave-played { width: 2dp; background-color: #ffc56b; }
+.mt-wave-parts { position: relative; height: 17dp; margin-top: 3dp; overflow: hidden; }
+.mt-wave-parts > div { position: absolute; top: 0; height: 17dp; line-height: 17dp; padding-left: 4dp; box-sizing: border-box; border-left: 1dp #11151f; overflow: hidden; white-space: nowrap; font-size: 10dp; color: #dfe5ef; background-color: #2b3449; }
+.mt-wave-parts > div.data { background-color: #2c4273; }
+.mt-wave-parts > div.wrong { background-color: #8a3b32; }
+.mt-wave-parts > div.picked { background-color: #5b8cff; color: #ffffff; }
+.mt-wave-page > .mt-pane { flex: 1 1 0; min-height: 0; margin-top: 10dp; }
 .mt-compare { cursor: default; }
 .mt-compare.opens { cursor: pointer; }
 .mt-compare.same .mt-name { color: #8b95a7; }

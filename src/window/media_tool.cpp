@@ -156,6 +156,13 @@ struct MediaTool::Impl {
   int rows_said = 0;
   void show_closer(const View& v);
   void count_rows();
+  // a tape's sound
+  bool can_hear = false, playing = false, can_play = false, zoomed = false;
+  Rml::String wave_title, wave_about, wave_stretch, wave_rml, wave_parts_rml;
+  Rml::Vector<ChoiceView> wave_list;
+  float wave_cursor = -1, wave_played = -1;
+  int wave_more = 0;
+  void show_wave(const View& v);
 
   void register_types(Rml::DataModelConstructor& ctor);
   void bind(Rml::DataModelConstructor& ctor);
@@ -281,6 +288,19 @@ void MediaTool::Impl::bind(Rml::DataModelConstructor& ctor) {
   ctor.Bind("folders", &folders);
   ctor.Bind("any_rows", &any_rows);
   ctor.Bind("picked", &picked);
+  ctor.Bind("can_hear", &can_hear);
+  ctor.Bind("playing", &playing);
+  ctor.Bind("can_play", &can_play);
+  ctor.Bind("zoomed", &zoomed);
+  ctor.Bind("wave_title", &wave_title);
+  ctor.Bind("wave_about", &wave_about);
+  ctor.Bind("wave_stretch", &wave_stretch);
+  ctor.Bind("wave_rml", &wave_rml);
+  ctor.Bind("wave_parts_rml", &wave_parts_rml);
+  ctor.Bind("wave_list", &wave_list);
+  ctor.Bind("wave_cursor", &wave_cursor);
+  ctor.Bind("wave_played", &wave_played);
+  ctor.Bind("wave_more", &wave_more);
   ctor.Bind("can_map", &can_map);
   ctor.Bind("can_compare", &can_compare);
   ctor.Bind("map_sides", &map_sides);
@@ -306,6 +326,36 @@ void MediaTool::Impl::bind(Rml::DataModelConstructor& ctor) {
   ctor.Bind("compare_inside", &compare_inside);
   ctor.Bind("compare_more", &compare_more);
   ctor.Bind("compared", &compared);
+}
+
+void MediaTool::Impl::show_wave(const View& v) {
+  const auto& w = v.wave;
+  can_hear = v.can_hear;
+  playing = w.playing;
+  can_play = w.can_play;
+  zoomed = w.zoomed;
+  wave_title = w.title;
+  wave_about = w.about;
+  wave_stretch = w.stretch;
+  wave_more = w.more;
+  wave_cursor = static_cast<float>(w.cursor * 100);
+  wave_played = static_cast<float>(w.played * 100);
+  choices(wave_list, w.list);
+  wave_rml.clear();
+  const double each = w.peaks.empty() ? 0 : 100.0 / static_cast<double>(w.peaks.size());
+  for (std::size_t i = 0; i < w.peaks.size(); ++i) {
+    const auto& p = w.peaks[i];
+    const double top = 50 - 46.0 * p.high, height = std::max(0.8, 46.0 * (p.high - p.low));
+    wave_rml += Rml::CreateString("<div style=\"left: %.3f%%; width: %.3f%%; top: %.1f%%; height: %.1f%%;\"/>",
+                                  static_cast<double>(i) * each, each * 1.05, top, height);
+  }
+  wave_parts_rml.clear();
+  for (const auto& p : w.parts) {
+    wave_parts_rml +=
+        Rml::CreateString("<div class=\"%s%s%s\" style=\"left: %.3f%%; width: %.3f%%;\">", p.data ? "data" : "pulses",
+                          p.wrong ? " wrong" : "", p.selected ? " picked" : "", p.left * 100, p.width * 100) +
+        Rml::StringUtilities::EncodeRml(p.label) + "</div>";
+  }
 }
 
 void MediaTool::Impl::show_closer(const View& v) {
@@ -459,6 +509,17 @@ MediaTool::MediaTool(Rml::Context* context, const std::filesystem::path& ui_dir,
         const bool to = event.GetParameter<int>("shift_key", 0) != 0;
         s.desk.act(to ? "byte_to" : "byte", static_cast<int>(row * host::BytePage::kWide) + column);
       });
+  ctor.BindEventCallback("wave_at", [&s](Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList&) {
+    auto* wave = event.GetCurrentElement();
+    if (wave->GetClientWidth() > 0) {
+      const auto part = (event.GetParameter<float>("mouse_x", 0) - wave->GetAbsoluteLeft()) / wave->GetClientWidth();
+      s.desk.act("wave_at", static_cast<int>(part * 1000));
+    }
+  });
+  ctor.BindEventCallback("wave_wheel", [&s](Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList&) {
+    s.desk.act(event.GetParameter<float>("wheel_delta_y", 0) < 0 ? "wave_in" : "wave_out");
+    event.StopPropagation();
+  });
   ctor.BindEventCallback("byte_wheel", [&s](Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList&) {
     const auto by = event.GetParameter<float>("wheel_delta_y", 0);
     const int rows = std::max(1, static_cast<int>(std::abs(by) * 3));
@@ -496,8 +557,10 @@ void MediaTool::Impl::show(const View& v) {
          : v.page == Page::Map     ? "map"
          : v.page == Page::Bytes   ? "bytes"
          : v.page == Page::Compare ? "compare"
+         : v.page == Page::Wave    ? "wave"
                                    : "settings";
   show_closer(v);
+  show_wave(v);
   selected = v.selected;
   selected_about = v.selected_about;
   note = v.note;
@@ -583,6 +646,7 @@ void MediaTool::open() {
 void MediaTool::close() {
   if (impl_->document->IsVisible()) {
     impl_->document->Hide();
+    impl_->desk.act("stop_sound");
   }
 }
 

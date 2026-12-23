@@ -17,6 +17,8 @@ add_library(vitrine_window STATIC
   media_tool.h
   program_files.cpp
   program_files.h
+  sound_player.cpp
+  sound_player.h
   ui_fonts.cpp
   ui_fonts.h
   window_chrome.cpp

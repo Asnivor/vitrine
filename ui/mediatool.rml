@@ -19,6 +19,7 @@
         <div class="tape-name" data-if="page == 'convert'">Convert it to another format</div>
         <div class="tape-name" data-if="page == 'map'">Tracks and sectors</div>
         <div class="tape-name" data-if="page == 'bytes'">{{ bytes_title }}</div>
+        <div class="tape-name" data-if="page == 'wave'">{{ wave_title }}</div>
         <div class="tape-name" data-if="page == 'compare'">{{ compare_first }}  and  {{ compare_second }}</div>
         <div class="tape-name" data-if="page == 'files' &amp;&amp; tabs.size == 0">Look inside a disk, tape, cartridge, snapshot or archive</div>
       </div>
@@ -100,6 +101,8 @@
       <div class="button small secondary" data-if="blocks &amp;&amp; picked > 0" data-event-click="act('later')">Move down</div>
       <div class="button small secondary" data-if="can_map" data-event-click="act('map')">Tracks</div>
       <div class="button small secondary" data-event-click="act('bytes')">Bytes</div>
+      <div class="button small secondary" data-if="can_hear" data-event-click="act('wave')">Sound</div>
+      <div class="button small secondary" data-if="blocks &amp;&amp; can_change &amp;&amp; picked > 0" data-event-click="act('fix_check')">Put checks right</div>
       <div class="button small secondary" data-if="can_compare" data-event-click="act('compare')">Compare</div>
       <div class="button small secondary" data-if="undo != ''" data-event-click="act('undo')">Undo</div>
       <div class="button small secondary" data-if="redo != ''" data-event-click="act('redo')">Redo</div>
@@ -228,6 +231,37 @@
             <div class="mt-name">{{ f.label }}</div>
             <div class="mt-about">{{ f.note }}</div>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-body mt-wave-page" data-if="page == 'wave'">
+      <div class="mt-what">{{ wave_about }}  ·  {{ wave_stretch }}</div>
+      <div class="mt-wave" data-event-click="wave_at()" data-event-mousescroll="wave_wheel()">
+        <div class="mt-wave-line"/>
+        <div class="mt-wave-peaks" data-rml="wave_rml"/>
+        <div class="mt-wave-cursor" data-if="wave_cursor >= 0" data-style-left="wave_cursor + '%'"/>
+        <div class="mt-wave-played" data-if="wave_played >= 0" data-style-left="wave_played + '%'"/>
+      </div>
+      <div class="mt-wave-parts" data-rml="wave_parts_rml"/>
+      <div class="mt-changes">
+        <div class="button small" data-if="can_play &amp;&amp; !playing" data-event-click="act('play')">Play</div>
+        <div class="button small" data-if="playing" data-event-click="act('stop_sound')">Stop</div>
+        <div class="button small secondary" data-if="can_play &amp;&amp; zoomed" data-event-click="act('play_seen')">Play what is shown</div>
+        <div class="button small secondary" data-event-click="act('wave_in')">Closer</div>
+        <div class="button small secondary" data-if="zoomed" data-event-click="act('wave_out')">Further</div>
+        <div class="button small secondary" data-if="zoomed" data-event-click="act('wave_back')">Back</div>
+        <div class="button small secondary" data-if="zoomed" data-event-click="act('wave_on')">On</div>
+        <div class="button small secondary" data-if="zoomed" data-event-click="act('wave_all')">All of it</div>
+      </div>
+      <div class="mt-pane active">
+        <div class="mt-files">
+          <div class="mt-nothing mt-none" data-if="wave_list.size == 0">No data was found in it.</div>
+          <div class="mt-row" data-for="p : wave_list" data-class-selected="p.selected" data-event-click="act('wave_part', p.index)">
+            <div class="mt-name">{{ p.label }}</div>
+            <div class="mt-about">{{ p.note }}</div>
+          </div>
+          <div class="mt-nothing mt-none" data-if="wave_more > 0">{{ wave_more }} more aren't listed.</div>
         </div>
       </div>
     </div>

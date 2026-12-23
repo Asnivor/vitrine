@@ -13,6 +13,7 @@ struct MediaLookOptions {
   std::string file;
   std::vector<std::string> what; // a file on it, what to look for or to write, the other image: by the action
   std::string at, count;         // a place, "512" or "&200"; how many bytes
+  std::string to;                // a new file
   int part = 0;                  // the volume, from 1; 0: the first with files
   bool block = false;            // `what` is a tape's block, by its number from 1
   bool json = false;
@@ -22,6 +23,7 @@ struct MediaLookOptions {
 // bytes <image> [file on it] [--at place] [--count n]
 // write-bytes <image> [file on it] <bytes> --at place
 // find <image> <text or bytes>
+// sound <tape> [a block's number] [--to new.wav]
 // compare <image> <image> [a file on both, or one on each]
 int look_at_media(const std::string& action, const MediaLookOptions& options);
 

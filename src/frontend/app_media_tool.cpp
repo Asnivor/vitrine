@@ -30,6 +30,8 @@ void App::update_media_tool() {
 
 host::MediaDesk::Around App::media_tool_around() {
   host::MediaDesk::Around around;
+  media_sound_ = std::make_unique<SoundPlayer>();
+  add_sound(around, *media_sound_);
   around.run = [this](const std::filesystem::path& file) {
     ui_->media_tool().close();
     play_files({file});

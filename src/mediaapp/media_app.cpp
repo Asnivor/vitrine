@@ -68,6 +68,7 @@ MediaApp::MediaApp(Options options) : options_(std::move(options)) {
   }
   make_window();
   dialogs_ = std::make_unique<FileDialogs>(window_);
+  sound_ = std::make_unique<SoundPlayer>();
   desk_ = std::make_unique<host::MediaDesk>(
       config_, desk_dialogs(*dialogs_, [this] { save_config(); }, [this] { running_ = false; }), around());
 
@@ -104,6 +105,7 @@ MediaApp::~MediaApp() {
   }
   rml_.reset();
   desk_.reset(); // stops what it is saving
+  sound_.reset();
   dialogs_.reset();
   if (device_ != nullptr) {
     SDL_ReleaseWindowFromGPUDevice(device_, window_);
@@ -147,8 +149,9 @@ void MediaApp::make_window() {
   }
 }
 
-host::MediaDesk::Around MediaApp::around() const {
+host::MediaDesk::Around MediaApp::around() {
   host::MediaDesk::Around out;
+  add_sound(out, *sound_);
   if (has_program("vitrine")) {
     out.run = [](const std::filesystem::path& file) { start_program("vitrine", {"--game", host::to_utf8(file)}); };
     out.run_label = "Run in Vitrine";

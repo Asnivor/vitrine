@@ -8,6 +8,7 @@
 #include "host/program/single_instance.h"
 #include "window/file_dialogs.h"
 #include "window/media_tool.h"
+#include "window/sound_player.h"
 
 #include <SDL3/SDL.h>
 
@@ -44,7 +45,7 @@ private:
   struct Interface; // the UI library's side of the window
 
   void make_window();
-  [[nodiscard]] host::MediaDesk::Around around() const;
+  [[nodiscard]] host::MediaDesk::Around around();
   void handle_event(SDL_Event& event);
   void take_handed_over();
   void name_window();
@@ -59,6 +60,7 @@ private:
   SDL_Window* window_ = nullptr;
   SDL_GPUDevice* device_ = nullptr;
   std::unique_ptr<FileDialogs> dialogs_;
+  std::unique_ptr<SoundPlayer> sound_;
   std::unique_ptr<host::MediaDesk> desk_;
   std::unique_ptr<Interface> rml_;
   std::unique_ptr<MediaTool> tool_;

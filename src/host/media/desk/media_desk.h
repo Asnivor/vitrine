@@ -13,6 +13,7 @@
 #include "media/look/compare.h"
 #include "media/look/disk_map.h"
 #include "media/registry/formats.h"
+#include "media/sound/tape_sound.h"
 
 #include <array>
 #include <atomic>
@@ -54,9 +55,13 @@ public:
     std::function<void(const std::vector<std::filesystem::path>&)> pass_on; // open these in the other program. Throws
     std::string pass_label;
     std::shared_ptr<FileAssociations> associations; // with these it has a page of settings
+    // The computer's sound. play() stops what was playing, and throws; played() is in seconds, -1 for nothing.
+    std::function<void(const std::vector<std::int16_t>& samples, int channels, int rate)> play;
+    std::function<void()> stop_playing;
+    std::function<double()> played;
   };
 
-  enum class Page : std::uint8_t { Files, Convert, Create, Settings, Map, Bytes, Compare };
+  enum class Page : std::uint8_t { Files, Convert, Create, Settings, Map, Bytes, Compare, Wave };
   struct Row {
     std::string name, size, about, date;
     bool folder = false, selected = false, cursor = false, wrong = false;
@@ -124,8 +129,25 @@ public:
     int more = 0;        // that aren't shown
     bool inside = false; // two files of the two disks
   };
+  // A stretch of a tape's sound.
+  struct WavePart {
+    std::string label;
+    double left = 0, width = 0; // of the window's, from 0 to 1
+    bool data = false, wrong = false, selected = false;
+  };
+  struct WaveView {
+    std::string title, about, stretch; // "0:12.500 to 0:14.250 of 3:20.000"
+    std::vector<media::TapeSound::Peak> peaks;
+    std::vector<WavePart> parts; // those in sight
+    std::vector<Choice> list;    // all of them
+    int more = 0;
+    double cursor = -1, played = -1; // where on the window's; -1: out of sight
+    bool playing = false, can_play = false, zoomed = false;
+  };
   struct View {
     Page page = Page::Files;
+    WaveView wave;
+    bool can_hear = false; // the tape has a sound
     MapView map;
     BytesView bytes;
     CompareView compare;
@@ -252,6 +274,14 @@ private:
   void choose_format(std::size_t n);
   void remember(const std::filesystem::path& file);
   void switch_setting(std::size_t n);
+  // a tape's sound (media_desk_sound.cpp)
+  bool act_sound(std::string_view action, std::size_t i);
+  bool key_sound(std::string_view name);
+  void show_sound(View& view);
+  void show_wave(std::optional<std::size_t> block);
+  void zoom_wave(double times, double around);
+  void play_wave(double from, double to);
+  void stop_sound();
   // a closer look (media_desk_look.cpp)
   bool act_closer(std::string_view action, std::size_t i);
   bool key_closer(std::string_view name);
@@ -313,6 +343,13 @@ private:
   };
   std::vector<media::FileCompared> compared_files_;
   std::optional<Differences> whole_, inside_; // of the two disks; of two files, on top of that while there is one
+  // the sound shown: `wave_of_` says of what
+  std::shared_ptr<const media::TapeSound> wave_;
+  std::string wave_of_;
+  double wave_from_ = 0, wave_to_ = 0, wave_at_ = 0; // the stretch in sight, and where play starts
+  int wave_part_ = -1;
+  double played_from_ = 0; // where what is playing began
+  bool playing_ = false;
   const media::Target* target_ = nullptr;
   media::Conversion conversion_;
   const media::Blank* blank_ = nullptr;

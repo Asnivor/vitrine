@@ -86,6 +86,7 @@ const MediaDesk::View& MediaDesk::view() {
   v.pass = open != nullptr && around_.pass_on ? around_.pass_label : "";
 
   show_closer(v);
+  show_sound(v);
   v.formats.clear();
   v.settings.clear();
   v.blanks.clear();
