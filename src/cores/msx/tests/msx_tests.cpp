@@ -978,6 +978,9 @@ void type_jis(host::Session& s, const std::string& text) {
     case '*':
       press(s, {"Key Shift", "Key Quote"});
       break;
+    case ':':
+      press(s, {"Key Quote"});
+      break;
     default:
       type(s, std::string(1, c));
       break;

@@ -11,7 +11,6 @@ namespace {
 enum Port { kBufferEnd = 0xD3, kMotorState = 0xD4, kMotors = 0xD6, kLength = 0xDA, kStatus = 0xDC, kData = 0xDD };
 constexpr devices::DiskGeometry kSingleSided{40, 1, 16, 256, 1, 51}; // the ROM's FORMAT: GPL 33
 constexpr std::size_t kSingleSidedBytes = 40 * 16 * 256;
-constexpr int kReceive = 0x40; // the status register's DIO: the controller has a byte for the computer
 } // namespace
 
 void InternalDisk::configure(int clock, bool eighty_tracks, bool second_drive) {
@@ -53,10 +52,10 @@ void InternalDisk::clock() {
 
 void InternalDisk::transfer() {
   auto& byte = buffer_[static_cast<std::size_t>(position_) % buffer_.size()];
-  if ((fdc_.read_status() & kReceive) != 0) {
-    byte = fdc_.dma_read();
-  } else {
+  if (fdc_.data_request_is_write()) {
     fdc_.dma_write(byte);
+  } else {
+    byte = fdc_.dma_read();
   }
   if (++position_ >= length_) {
     fdc_.terminal_count();

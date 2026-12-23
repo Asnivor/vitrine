@@ -738,7 +738,9 @@ private:
     }
     case 4: { // EX (SP),HL
       const Word value = read_word(regs.sp);
-      write_word(regs.sp, *index_);
+      // (the high byte first, as the Z80 does)
+      write(static_cast<Word>(regs.sp + 1), high(*index_));
+      write(regs.sp, low(*index_));
       *index_ = value;
       break;
     }

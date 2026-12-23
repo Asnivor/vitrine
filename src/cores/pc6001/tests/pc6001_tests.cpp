@@ -100,18 +100,45 @@ void type(host::Session& session, std::string_view line) {
   }
 }
 
+void command(host::Session& session, std::string_view line) {
+  type(session, line);
+  press(session, "RETURN");
+  run(session, 15);
+}
+
+// From power on to BASIC's prompt: the machine's newest BASIC, or N60 BASIC for `legacy`.
+void start_basic(host::Session& session, const std::string& model, bool legacy) {
+  const std::string number = legacy ? "1" : newest_basic(model);
+  if (model == "pc6601sr") {
+    // Its menu is of function keys: F5 is N66SR BASIC, and F4 leads to the PC-6601's menu.
+    run(session, 600);
+    press(session, legacy ? "F4" : "F5");
+    run(session, 250);
+    if (legacy) {
+      press(session, number);
+      run(session, 250);
+    }
+  } else {
+    run(session, 180);
+    if (!number.empty() && !newest_basic(model).empty()) {
+      command(session, number);
+      run(session, model == "pc6601" ? 200 : 90);
+    }
+  }
+  // How many files, where there is a drive, and how many pages.
+  command(session, "");
+  run(session, 80);
+  if (model == "pc6601" && !legacy) {
+    command(session, "");
+    run(session, 80);
+  }
+}
+
 TEST_CASE("NEC BASIC reads the keyboard and replays a state (local)", "[pc6001][pc6001basic]") {
   for (const std::string model : kModels) {
     DYNAMIC_SECTION(model) {
       auto session = boot(model);
-      run(*session, 180);
-      if (const auto number = newest_basic(model); !number.empty()) {
-        press(*session, number);
-        press(*session, "RETURN");
-        run(*session, 90);
-      }
-      press(*session, "RETURN");
-      run(*session, 60);
+      start_basic(*session, model, false);
       type(*session, "PRINT 6*7");
       press(*session, "RETURN");
       run(*session, 20);
@@ -131,21 +158,9 @@ TEST_CASE("NEC BASIC reads the keyboard and replays a state (local)", "[pc6001][
   }
 }
 
-void command(host::Session& session, std::string_view line) {
-  type(session, line);
-  press(session, "RETURN");
-  run(session, 15);
-}
-
 std::unique_ptr<host::Session> basic(const std::string& model, bool legacy = false) {
   auto session = boot(model);
-  run(*session, 180);
-  if (const auto number = newest_basic(model); !number.empty()) {
-    command(*session, legacy ? "1" : number);
-    run(*session, 90);
-  }
-  command(*session, "");
-  run(*session, 60);
+  start_basic(*session, model, legacy);
   return session;
 }
 
@@ -277,11 +292,7 @@ TEST_CASE("The PC-6601's own drive reads and writes a sector", "[pc6001][pc6601d
     DYNAMIC_SECTION(model) {
       auto session = boot(model);
       session->insert_media(2, disk_image(), "test.d88");
-      run(*session, 180);
-      command(*session, newest_basic(model));
-      run(*session, 210);
-      command(*session, "");
-      run(*session, 60);
+      start_basic(*session, model, false);
       command(*session, "PRINT DSKI$(1,0,1)");
       run(*session, 90);
       INFO(screen(*session));
