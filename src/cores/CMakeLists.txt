@@ -18,20 +18,14 @@ target_link_libraries(vitrine_testcore PUBLIC vitrine::emu)
 vitrine_target_defaults(vitrine_testcore)
 
 add_library(vitrine_jukebox_core STATIC
-  jukebox/ay_file.cpp
   jukebox/ay_file.h
-  jukebox/etracker.cpp
   jukebox/etracker.h
   jukebox/jukebox.cpp
   jukebox/jukebox.h
   jukebox/pixel_font.h
-  jukebox/pt3.cpp
   jukebox/pt3.h
-  jukebox/tracker.cpp
   jukebox/tracker.h
-  jukebox/vgm.cpp
   jukebox/vgm.h
-  jukebox/sid_file.cpp
   jukebox/sid_file.h
 )
 target_link_libraries(vitrine_jukebox_core PUBLIC vitrine::emu PRIVATE vitrine::devices vitrine_c64)
@@ -78,9 +72,7 @@ add_library(vitrine_zxspectrum STATIC
   zxspectrum/machine/timex.h
   zxspectrum/machine/ula.cpp
   zxspectrum/machine/ula.h
-  zxspectrum/media/rzx.cpp
   zxspectrum/media/rzx.h
-  zxspectrum/media/snapshot.cpp
   zxspectrum/media/snapshot.h
   zxspectrum/zx_spectrum.cpp
   zxspectrum/zx_spectrum.h)
@@ -273,7 +265,7 @@ add_library(vitrine_ti99 STATIC
   ti99/disk.h
   ti99/ti99.cpp
   ti99/ti99.h)
-target_link_libraries(vitrine_ti99 PUBLIC vitrine::emu PRIVATE vitrine::devices miniz::miniz)
+target_link_libraries(vitrine_ti99 PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_ti99)
 
 add_library(vitrine_exl100 STATIC
@@ -372,7 +364,7 @@ add_library(vitrine_amiga STATIC
   amiga/machine.h
   amiga/whdload.cpp
   amiga/whdload.h)
-target_link_libraries(vitrine_amiga PUBLIC vitrine::emu PRIVATE vitrine::devices vitrine_vamiga lhasa)
+target_link_libraries(vitrine_amiga PUBLIC vitrine::emu PRIVATE vitrine::devices vitrine_vamiga)
 vitrine_target_defaults(vitrine_amiga)
 
 add_library(vitrine_kc85 STATIC
@@ -480,8 +472,6 @@ add_library(vitrine_primo STATIC
   primo/keyboard.h
   primo/primo.cpp
   primo/primo.h
-  primo/program_files.cpp
-  primo/program_files.h
   primo/tape_files.cpp
   primo/tape_files.h)
 target_link_libraries(vitrine_primo PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
@@ -504,8 +494,6 @@ target_link_libraries(vitrine_specialist PUBLIC vitrine::emu PRIVATE vitrine_cor
 vitrine_target_defaults(vitrine_specialist)
 
 add_library(vitrine_x1 STATIC
-  x1/cassette.cpp
-  x1/cassette.h
   x1/sub_cpu.cpp
   x1/sub_cpu.h
   x1/video.cpp
@@ -748,8 +736,6 @@ vitrine_target_defaults(vitrine_p2000t)
 add_library(vitrine_super80 STATIC
   super80/keyboard.cpp
   super80/keyboard.h
-  super80/quickload.cpp
-  super80/quickload.h
   super80/super80.cpp
   super80/super80.h)
 target_link_libraries(vitrine_super80 PUBLIC vitrine::emu PRIVATE vitrine::devices)
@@ -758,12 +744,9 @@ vitrine_target_defaults(vitrine_super80)
 add_library(vitrine_jupace STATIC
   jupace/deep_thought.cpp
   jupace/deep_thought.h
-  jupace/dti.cpp
   jupace/dti.h
   jupace/jupace.cpp
   jupace/jupace.h
-  jupace/jupace_snapshot.cpp
-  jupace/jupace_snapshot.h
   jupace/jupace_tape.cpp
   jupace/jupace_tape.h
   jupace/keyboard.cpp
@@ -955,6 +938,55 @@ add_library(vitrine_fmtowns STATIC
 target_link_libraries(vitrine_fmtowns PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_fmtowns)
 target_link_libraries(vitrine_cores PRIVATE vitrine_fmtowns)
+
+add_library(vitrine_ibmpc STATIC
+  ibmpc/amstrad_system.cpp
+  ibmpc/amstrad_video.cpp
+  ibmpc/at_board.cpp
+  ibmpc/at_board.h
+  ibmpc/at_keys.cpp
+  ibmpc/at_keys.h
+  ibmpc/at_machine.cpp
+  ibmpc/at_machine.h
+  ibmpc/board.cpp
+  ibmpc/board.h
+  ibmpc/cassette.cpp
+  ibmpc/cassette.h
+  ibmpc/cga.cpp
+  ibmpc/cga.h
+  ibmpc/color_monitor.cpp
+  ibmpc/color_monitor.h
+  ibmpc/composite.cpp
+  ibmpc/composite.h
+  ibmpc/disks.cpp
+  ibmpc/disks.h
+  ibmpc/firmware.cpp
+  ibmpc/firmware.h
+  ibmpc/game_port.cpp
+  ibmpc/game_port.h
+  ibmpc/ibmpc.cpp
+  ibmpc/ibmpc.h
+  ibmpc/jr_keyboard_line.cpp
+  ibmpc/jr_keyboard_line.h
+  ibmpc/jr_video.cpp
+  ibmpc/jr_video.h
+  ibmpc/keyboard.cpp
+  ibmpc/keyboard.h
+  ibmpc/keyboard_layouts.cpp
+  ibmpc/keyboard_layouts.h
+  ibmpc/mda.cpp
+  ibmpc/mda.h
+  ibmpc/parallel_port.cpp
+  ibmpc/parallel_port.h
+  ibmpc/serial_mouse.cpp
+  ibmpc/serial_mouse.h
+  ibmpc/serial_port.cpp
+  ibmpc/sound_cards.cpp
+  ibmpc/serial_port.h
+  ibmpc/time.h)
+target_link_libraries(vitrine_ibmpc PUBLIC vitrine::emu PRIVATE vitrine::devices)
+vitrine_target_defaults(vitrine_ibmpc)
+target_link_libraries(vitrine_cores PRIVATE vitrine_ibmpc)
 
 vitrine_add_moira(vitrine_moira_ql vitrine::cores::ql
   MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_EMULATE_BUS_ERROR=true MOIRA_PRECISE_TIMING=true)

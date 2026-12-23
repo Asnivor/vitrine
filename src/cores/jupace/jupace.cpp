@@ -31,7 +31,6 @@
 #include "common/hash.h"
 #include "cores/jupace/deep_thought.h"
 #include "cores/jupace/dti.h"
-#include "cores/jupace/jupace_snapshot.h"
 #include "cores/jupace/jupace_tape.h"
 #include "cores/jupace/keyboard.h"
 #include "devices/cpu/z80/z80.h"
@@ -39,6 +38,7 @@
 #include "devices/sound/beeper/one_bit_beeper.h"
 #include "devices/sound/sp0256/sp0256_clocked.h"
 #include "devices/sound/synth/band_limited_synth.h"
+#include "devices/storage/snapshot/ace/ace_snapshot.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "devices/video/crt_monitor/crt_monitor.h"
@@ -67,7 +67,7 @@ using jupace::dti_catalogue;
 using jupace::Key;
 using jupace::is_ace_tap;
 using jupace::keyboard_layout;
-using jupace::read_ace_snapshot;
+using devices::read_ace_snapshot;
 using jupace::read_ace_tap;
 using jupace::read_dti;
 using jupace::write_dti;

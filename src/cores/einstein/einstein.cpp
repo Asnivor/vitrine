@@ -1326,7 +1326,7 @@ public:
         {"Key Equals", "="},
         {"Key Backslash", "\\"},
         {"Key Semicolon", ";"},
-        {"Key Colon", ":"},
+        {"Key Colon", "'"},
         {"Key Comma", ","},
         {"Key Period", "."},
         {"Key Slash", "/"},

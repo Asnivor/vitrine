@@ -4,6 +4,8 @@
 #include "host/input/binding.h"
 
 #include <algorithm>
+#include <array>
+#include <utility>
 
 namespace vitrine::host {
 
@@ -19,12 +21,37 @@ std::string_view trim(std::string_view s) {
   return s;
 }
 
+// Other spellings of the keys that are taken for SDL's own names.
+constexpr std::array<std::pair<std::string_view, std::string_view>, 14> kSpellings = {{
+    {"Page Up", "PageUp"},
+    {"Page Down", "PageDown"},
+    {"Caps Lock", "CapsLock"},
+    {"Num Lock", "Numlock"},
+    {"NumLock", "Numlock"},
+    {"Scroll Lock", "ScrollLock"},
+    {"Print Screen", "PrintScreen"},
+    {"Esc", "Escape"},
+    {"Left Control", "Left Ctrl"},
+    {"Right Control", "Right Ctrl"},
+    {"Backslash", "\\"},
+    {"Backquote", "`"},
+    {"Grave", "`"},
+    {"Keypad Minus", "Keypad -"},
+}};
+
+std::string_view sdl_name(std::string_view name) {
+  for (const auto& [spelling, sdl] : kSpellings) {
+    if (name == spelling) return sdl;
+  }
+  return name;
+}
+
 } // namespace
 
 // Alternatives are separated by ',' and a chord's keys by '+'. A ',' standing alone where a key's name is expected
 // (at the start, or after ',', '+' or a space, and followed by the end, a space, ',' or '+') is the comma key itself,
-// as SDL names it: "," and "Left Shift+," and "A, ," all parse, and "A,,B" is still A or B. (A literal "+" key would
-// be ambiguous; SDL names it "=" / "Keypad +", so it never arises.)
+// as SDL names it: "," and "Left Shift+," and "A, ," all parse, and "A,,B" is still A or B. The keypad's own two,
+// SDL's "Keypad +" and "Keypad ,", become "Keypad Plus" and "Keypad Comma", as the frontend names them.
 Binding Binding::parse(std::string_view text) {
   Binding b;
   std::vector<std::string> chord;
@@ -32,7 +59,7 @@ Binding Binding::parse(std::string_view text) {
   const auto end_name = [&] {
     const auto t = trim(name);
     if (!t.empty()) {
-      chord.emplace_back(t);
+      chord.emplace_back(sdl_name(t));
     }
     name.clear();
   };
@@ -48,7 +75,9 @@ Binding Binding::parse(std::string_view text) {
     const bool expecting_name = trim(name).empty();
     const char next = i + 1 < text.size() ? text[i + 1] : '\0';
     const bool alone = next == '\0' || next == ' ' || next == ',' || next == '+';
-    if (c == ',' && expecting_name && alone) {
+    if ((c == ',' || c == '+') && alone && trim(name) == "Keypad") {
+      name = c == '+' ? "Keypad Plus" : "Keypad Comma";
+    } else if (c == ',' && expecting_name && alone) {
       name += c;  // the comma key
     } else if (c == ',') {
       end_chord();

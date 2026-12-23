@@ -34,6 +34,7 @@ public:
     Page page = Page::Files;
     std::string title;             // the image's name; empty: none is open
     std::string what;              // "D64 (certain: size and name fit)  ·  CBM DOS "GAMES"  ·  12 KB free"
+    std::string facts;             // "title: Lemmings  ·  author: DMA Design": what the file says of itself
     std::string problem;           // what stands in the way of seeing more
     std::vector<Choice> volumes;   // when there are several
     std::string folder;            // the open folder's path; empty: the top

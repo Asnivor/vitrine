@@ -9,6 +9,7 @@
 #include "host/core_settings.h"
 #include "host/media/media_files.h"
 #include "host/session.h"
+#include "host/typing/loading.h"
 
 #include <stdexcept>
 #include <utility>
@@ -100,6 +101,21 @@ MediaSetResult insert_game(Session& session, std::span<const std::filesystem::pa
                              (files.empty() ? "it" : files.front().filename().string()));
   }
   return load_media_set(session, *slot, files, false);
+}
+
+std::string game_loading(Session& session, std::span<const std::filesystem::path> files) {
+  const auto* bay = session.core().service<emu::MediaBay>();
+  const auto slot = bay != nullptr && !files.empty() ? media_slot_for(files.front(), *bay) : std::nullopt;
+  if (!slot) {
+    return {};
+  }
+  try {
+    const auto read = read_media_files(files.front(), *bay, *slot);
+    return read.empty() ? std::string{}
+                        : loading_script(session.factory(), session.sync_settings(), read.front().name, read.front().data);
+  } catch (const std::exception&) {
+    return {}; // inserting it said why
+  }
 }
 
 } // namespace vitrine::host

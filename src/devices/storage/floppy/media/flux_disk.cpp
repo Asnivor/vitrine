@@ -152,7 +152,7 @@ std::uint8_t MfmTrackReader::read_byte_at(int pos) {
   for (int k = 0; k < 8; ++k) {
     const int c = (pos + 1 + 2 * k) % n;  // the data cell of each clock/data pair
     b <<= 1;
-    const bool bit = t_.weak(c) ? rng_.next(2) != 0 : t_.cell(c);
+    const bool bit = t_.weak(c) ? rng_.noise_bit() : t_.cell(c);
     if (bit) {
       b |= 1;
     }

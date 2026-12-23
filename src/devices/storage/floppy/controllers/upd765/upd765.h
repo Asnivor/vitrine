@@ -50,6 +50,9 @@ public:
   // no time. The PC-9801VM's BIOS (1D7Ah) recalibrates all four drives with their interrupt enabled, and only then
   // clears its flags: an interrupt at once is lost, and it finds no drives.
   bool not_ready_seeks_take_time = false;
+  // Wiring, with READY tied high: a command that reads or writes looks for index pulses, so with no disk turning it goes
+  // on for as long as that lasts, and the computer has to give up and reset the chip. Without this it ends with NR.
+  bool waits_for_disk = false;
   // Wiring: the TS (two-sided) input reads high whatever the write-protect state, as on the PC-80S31 (disk ROM 07DD
   // waits for it).
   bool two_side_high = false;
@@ -65,6 +68,9 @@ public:
   // mark on any track, FM-formatted or not (Kevin Thacker's fdc_gen and fdc_read on a 6128: "read id fm on
   // fm" ends MA). An FM FORMAT still writes its track. A WD37C65's own separator does both.
   bool fm_reads = true;
+  // READ DATA and READ ID find IDs that lie inside another sector's data field, as the chip does. Off keeps the
+  // behaviour of the ported machines, whose disks were only checked without it.
+  bool nested_ids = false;
   // Wiring: the chip is clocked at 8 MHz for 500 kbit/s, as the X68000's is: SPECIFY's times are the datasheet's, half
   // those at 4 MHz, and so is every other time the chip counts itself.
   bool clock_8mhz = false;
@@ -144,6 +150,7 @@ private:
 
   void begin_command(std::uint8_t cmd);
   void execute();
+  [[nodiscard]] bool must_wait_for_disk() const;
   void do_specify();
   void do_seek(bool recalibrate);
   void do_sense_interrupt();
@@ -263,6 +270,7 @@ private:
   bool int_active_ = false;
   bool second_side_ = false;      // a multi-track command has moved on to side 1 and moved no byte there yet
   bool tc_ = false;               // TC seen during this command's execution phase
+  bool waiting_for_disk_ = false; // see waits_for_disk
   bool drq_ = false;              // DMA mode: a byte is ready to be taken or wanted
   bool dma_byte_pending_ = false; // a write byte was taken: raise DRQ again on the next clock
 };

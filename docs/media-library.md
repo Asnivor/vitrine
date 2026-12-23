@@ -20,7 +20,8 @@ vitrine-cli media delete <file> <path>... | rename <file> <path> <name> | make-f
 vitrine-cli media create [<kind> <new file>] [--label NAME] [--size MB]
 ```
 
-- A zip is looked into, and its surest image used. A gzipped image is unpacked.
+- A zip is looked into, and its surest image used. If none of its files is known by more than its name, or it is a WHDLoad
+  pack, the zip's own files are shown. A gzipped image is unpacked.
 - `--part N` means one partition of a hard disk; without it, all of them.
 - `extract` never replaces a file: a second `GAME` becomes `GAME (2)`. Names a disk could use to leave the folder, and names
   Windows reserves, are changed.
@@ -121,30 +122,114 @@ block is missing or its check is wrong. What a game's own loader reads has no he
 | BBC Micro, Electron, Atom | UEF, and the Atom's own TAP |
 | MSX, Spectravideo | CAS; an MSX's TZX (TSX) too |
 | Dragon, Color Computer | CAS, whichever bit its bytes start at |
-| Oric | TAP |
+| Oric | TAP, and TA1 to TA9 |
 | Atari 8-bit | CAS |
-| TRS-80 | CAS, at 500 baud |
+| TRS-80 | CAS, at 500 baud, of Level II and Level I |
 | ZX Spectrum, Amstrad CPC, Commodore | sound recordings: WAV, CSW, WavPack |
 | Commodore | TAP: what the machine's own ROM saved, not a fast loader's data; T64 and P00 |
-| KC 85 | KCC, SSS, and TAP and TP2 with several files |
+| KC 85 | KCC, KCM, SSS, and TAP and TP2 with several files |
 | Thomson MO and TO | K7 |
 | Sharp MZ | MZF, MZT, M12 |
 | Primo | PTP, PRI |
 | Galaksija | GTP |
-| PC-8801, PC-6001 | CMT, T88, P6 and CAS |
+| PC-8801, PC-6001 | CMT, T88, P6, P6T and CAS |
 | Radio-86RK and its relatives, Specialist, Orion-128 | RK, RKR, RKA, GAM, RKS, RKO and the like |
 | PK-01 Lviv | LVT, LVR, LV0 to LV5 |
 | Vector-06C | ROM, R0M, VEC; CAS and BAS |
 | PMD 85 | PTP, PMD, 02B |
 | Memotech MTX | MTX |
 | ZX81, ZX80 | P, P81, O |
+| Exidy Sorcerer | TAPE, TAP: the monitor's own files, with their addresses |
+| Sord M5, VTech Laser and VZ, Colour Genie, TVC, P2000T, Nascom | CAS (and the VTech's CVZ): the files with their addresses, their sums checked where the format has them |
+| VG 5000, Hector and Interact | K7, CIN; and the Hector's Forth screens (FOR) |
+| EXL 100 | K7: the tape's bits as they were sent, not yet the files in them |
+| Aquarius | CAQ |
+| Jupiter Ace, Lynx, Microbee | TAP |
+| Sharp X1 | TAP and CAS: decoded from the signal |
+| SC-3000 | BIT |
+
+CAS, TAP and K7 mean something else on each machine, so these are told apart by what the machine's ROM writes first. Four of
+them (Nascom, the X1's two and the EXL 100) have too little of that to go by, and are known only under their own extension.
+
+Files that are no disk or tape show their parts as files, and what they say of themselves above them.
+
+| Archives | What is shown |
+|---|---|
+| LHA, LZH | folders and files, each file's checksum tried. A WHDLoad pack also shows the title, copyright and installer its slave gives |
+| zip | folders and files, when there is no image in it |
+
+| Cartridges and ROMs | What is shown |
+|---|---|
+| Commodore: CRT (C64, C128, VIC-20, C16, CBM-II) | the kind of cartridge, its name, and each chip with its bank and address |
+| Atari 8-bit: CAR | the board, whether its sum is right, and the ROM |
+| Amstrad Plus and GX4000: CPR | each 16K bank |
+| Timex 2068: DCK | each 8K of the dock, and whether it is ROM or RAM |
+| IBM PCjr: JRC | the ROM, and the address it goes to |
+| TI-99/4A: RPK, and the G, C and D files | the board, and the ROM for each socket |
+| Atari ST: STC | the ROM without its heading |
+| ROMs that their machine looks for a mark in: MSX, ColecoVision, C64, C128 and VIC-20, Acorn, QL, Amstrad CPC | the title, version and copyright, or where it starts, as far as the ROM says |
+| Any other ROM (ROM, BIN, CRT of the TVC, CV, SG, COL, CCC, DGN, MX1, MX2, M5, M7, F128, and the VIC-20's 20 to B0) | its size, CRC-32 and SHA-1, and the machines with a slot that takes such a file |
+
+A ROM with no mark is known by its name only, so a file of another kind under that name is shown as one.
+
+| Snapshots | What is shown |
+|---|---|
+| ZX Spectrum: SNA, Z80, SZX | the machine, its registers and ports, each bank of memory and the screen |
+| ZX Spectrum: SCR | a screen by itself |
+| ZX Spectrum: RZX | who made it, how long it runs, and each snapshot in it |
+| Amstrad CPC: SNA | the version, registers and each 64K of memory |
+| Jupiter Ace: ACE; Galaksija: GAL; Exidy Sorcerer: SNP; Microtan 65: M65, DMP; Primo: PSS | the registers and the memory |
+| Nascom: NAS | memory as text: each run of addresses. Files whose lines end in 1F are read too |
+
+| Programs | What is shown |
+|---|---|
+| VTech Laser and VZ: VZ | the program, whether it is BASIC, and where it goes |
+| Primo: PP; Microtan 65: HEX (Intel's and the Zillion emulator's) | the program and where it goes |
+| Atari 8-bit: XEX, COM, EXE, OBX | each block of memory, where it starts, and what it calls while it loads |
+| Commodore: PRG | the program, where it goes, and how many lines of BASIC it has |
+| Amstrad CPC: a file with its AMSDOS heading (BIN, BAS) | its name and type, where it goes and starts, and its bytes without the heading |
+| TRS-80: CMD | its name, each block of memory, and where it starts |
+| Acorn Atom: ATM; Memotech MTX: RUN; Orion-128: BRU, ORD, ORI, RKO; Super-80: QL; Z 1013: Z80, Z13, TAP | its name and type, where it goes and starts, and its bytes |
+| Microbee: BEE, COM, MWB | the bytes, and where the machine puts them (known by the name only) |
+| Ohio Scientific: LOD | the memory it types to the monitor, and the rest as text |
+| Amiga: programs | each hunk, with its kind of memory |
+| Atari ST: PRG, TOS, TTP, APP | the code and the data, and the sizes of the rest |
+
+| Music | What is shown |
+|---|---|
+| AY (ZXAYEMUL) | the author, each tune with its name and length, and each tune's blocks of memory |
+| SID (PSID and RSID) | the title, author and release, the tunes, the clock and SID it was written for, and the C64's memory |
+| VGM and VGZ | the title, game, machine, author and date, the chips, the length, and the log unpacked |
+| Modules: PT3, PT2, STC, and E-Tracker's ETC, COP, M and SNG | the title, author and tracker, the chip and the length |
+
+A PT2 or a Sound Tracker STC has no mark, so it is known by its name; the Atari ST's STC cartridges are told apart by their size.
 
 Images of a disk's magnetic cells or of a protected disk are read back to sectors first: WOZ and NIB (Apple), ATX and DCM (Atari 8-bit),
-ImageDisk, the Commodore's NIB and NBZ, the SAM Coupé's SAD, SDF and SBT, the TRS-80's DMK, JV1 and JV3, the Archimedes' APD and JFD, and the flux formats. The Amiga's packed disks (DMS, ADZ) are unpacked first. A protected disk may then have sectors that can't be read; the tool says so.
+ImageDisk, the Commodore's NIB and NBZ, the SAM Coupé's SAD, SDF and SBT, the TRS-80's DMK, JV1 and JV3, the Archimedes' APD and JFD, and the flux formats. The Amiga's packed disks (DMS, ADZ) and hard disks (HDZ) are unpacked first. A protected disk may then have sectors that can't be read; the tool says so.
 
-Partition tables: the Atari ST's (with extended partitions), the Amiga's (RDB), the Macintosh's and the PC's (MBR, with logical partitions).
+| Disks of one machine or two | What is shown |
+|---|---|
+| Jupiter Ace: DTI (Deep Thought); ZX81: LARK (Larken LDOS) | their files, by the DOS's own catalogue |
+| Sharp MZ: QD, QDF, MZQ (Quick Disk) | the files with their addresses, each block's sum checked |
+| Acorn DFS: FSD; PC-98: DCP, DCU, FLP, TFD, DUP and D98 | the sectors, and the filing system where it is one above |
+| Macintosh: MOOF | the sectors of a 400K or 800K disk, and its files |
+| VTech: DSK, DVZ; Exidy Sorcerer: DSK; Colour Genie: CGD | the sectors without what the format puts round them |
+| Microbee: SS80, DS40, DS80; Hector: HE2, HE7, HE8, HMD; Memotech: MFLOPPY, MFL; Sharp X1: 2D; Orion-128 and Specialist: ODI; Thomson: QD | the sectors, laid out by the name and the size |
+| Adam: DDP | the tape's blocks in their order |
+| HxC's and KryoFlux's streams: HXCSTREAM, RAW | the sectors of the one track that the file has |
+
+Partition tables: the Atari ST's (with extended partitions), the Amiga's (RDB), the Macintosh's, the PC-98's and the PC's (MBR, with logical partitions). The PC-98's
+hard disks may be HDI, NHD, SLH, THD or Virtual98's HDD.
 
 ## How well it reads
+
+**The whole of it, 23 December 2026:** up to 60 files of every type in each of 98 folders of real files, 22,308 in all. None
+crashed it. 15,905 were known: 8,652 for certain, 1,405 likely, the others possible or by their name only. Of the 6,403 it didn't know, 52 have a type
+that their machine takes, 23 of them BASIC listings on a CPC; the rest are the other parts of games and archives. 13,435 had contents to take out and gave 104,552 files; with 253 of them something was missing
+or damaged. A few were taken for something they are not, as *certain*: some of the TRS-80's loose files for MZF, CMD or Colour Genie tapes, the EXL 100's `.bkp`
+for a Super-80 program, a TVC file for a DMK disk.
+
+Before that, by kind:
 
 On 23 December 2026 the newer readers were run over what is here: 993 ADFS disks gave 38,900 files, 97 of 104 X68000 disks 5,300, and all
 48 of the QL's disks and cartridges 320. All 23 of the Atari ST disks here that have files give them, after some that say they have no
@@ -195,8 +280,10 @@ lost) or a cue sheet with one BIN beside it that holds every track. The subcode 
 
 ## Not yet
 
+- *Possible* says too little for a loose TRS-80 program (CMD): it is given to many files that are none. The wrong *certain* ones above need stricter tests too.
 - Filing systems: SFS (Amiga), HFS Plus, and the rest of the plan's list.
-- Sound recordings of other machines' tapes, and the tape images of the rest of the machines.
+- Sound recordings of other machines' tapes, and the files on an EXL 100's tape.
+- The files on the disks above whose sectors alone are shown: VZ DOS, the Colour Genie's, the Hector's, the Adam's EOS and others.
 - A Watford DFS disk with 62 files is read, but the reader has never met a real one.
 - UNI-DOS's folders on a +D disk are listed but not opened.
 - An ADF that boots its own way has no filing system, so it stays *likely*.

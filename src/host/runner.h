@@ -6,6 +6,7 @@
 #include "emu/core.h"
 #include "host/frame_digest.h"
 #include "host/session.h"
+#include "host/typing/typist.h"
 
 #include <cstdint>
 #include <optional>
@@ -18,6 +19,7 @@ struct RunOptions {
   std::uint64_t frames = 600;
   // Drive the core with RandomInput(seed); no input at all if unset.
   std::optional<std::uint64_t> input_seed;
+  Typist* typist = nullptr;   // types while it has anything to type, over the input
   bool record_frames = true;  // keep every frame's digest in the record
   int look_ahead = 0;         // look this many frames ahead after each (Session::look_ahead): nothing may come out different
 };

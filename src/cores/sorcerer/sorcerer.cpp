@@ -36,7 +36,9 @@
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/sorcerer/sorcerer_formats.h"
 #include "devices/storage/floppy/media/flux_disk.h"
+#include "devices/storage/snapshot/sorcerer/sorcerer_snapshot.h"
 #include "devices/storage/tape/deck/tape_deck.h"
+#include "devices/storage/tape/formats/sorcerer_tape/sorcerer_tape.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "devices/video/crt_monitor/crt_monitor.h"
 #include "emu/media_queue.h"
@@ -1430,7 +1432,9 @@ private:
     try {
       const bool wav = image.size() >= 12 && std::memcmp(image.data(), "RIFF", 4) == 0 &&
                        std::memcmp(image.data() + 8, "WAVE", 4) == 0;
-      blocks = wav ? read_wav_tape(image) : devices::read_tape(image);
+      blocks = wav                                ? read_wav_tape(image)
+               : devices::is_sorcerer_tape(image) ? devices::read_sorcerer_tape(image)
+                                                  : devices::read_tape(image);
     } catch (const devices::TapeFormatError& e) {
       throw std::runtime_error(e.what());
     }
@@ -1599,40 +1603,40 @@ private:
 
   // ---- the snapshot (.snp): MAME's quickload format ----
   void load_snapshot(const std::vector<std::uint8_t>& image, const std::string& name) {
-    if (image.size() != 0x1001C) {
+    if (!devices::is_sorcerer_snapshot(image)) {
       throw std::runtime_error("Not a Sorcerer snapshot: " + name + " is not 65,564 bytes");
     }
-    const std::uint8_t* header = image.data();
+    const auto s = devices::read_sorcerer_snapshot(image);
     // RAM &0000-&DFFF, a gap over the monitor and ROM-PAC, the rest of the video RAM, a gap over the character
     // ROM, then the user-defined characters (MAME's quickload).
     for (std::size_t a = 0; a < 0xE000; ++a) {
-      write(static_cast<std::uint16_t>(a), image[28 + a]);
+      write(static_cast<std::uint16_t>(a), s.memory[a]);
     }
     for (std::size_t a = 0xF000; a < 0xF800; ++a) {
-      write(static_cast<std::uint16_t>(a), image[28 + a]);
+      write(static_cast<std::uint16_t>(a), s.memory[a]);
     }
     for (std::size_t a = 0xFC00; a < 0x10000; ++a) {
-      write(static_cast<std::uint16_t>(a), image[28 + a]);
+      write(static_cast<std::uint16_t>(a), s.memory[a]);
     }
-    const auto word_at = [&](std::size_t at) { return static_cast<std::uint16_t>(header[at] | (header[at + 1] << 8)); };
+    const auto& r = s.registers;
     using C = Cpu;
-    cpu_.Regs[C::I] = header[0];
-    cpu_.set_reg16(C::L_s, C::H_s, word_at(1));
-    cpu_.set_reg16(C::E_s, C::D_s, word_at(3));
-    cpu_.set_reg16(C::C_s, C::B_s, word_at(5));
-    cpu_.set_reg16(C::F_s, C::A_s, word_at(7));
-    cpu_.set_reg16(C::L, C::H, word_at(9));
-    cpu_.set_reg16(C::E, C::D, word_at(11));
-    cpu_.set_reg16(C::C, C::B, word_at(13));
-    cpu_.set_reg16(C::Iyl, C::Iyh, word_at(15));
-    cpu_.set_reg16(C::Ixl, C::Ixh, word_at(17));
-    cpu_.SetIFF1((header[19] & 0x02) != 0);
-    cpu_.SetIFF2((header[19] & 0x04) != 0);
-    cpu_.Regs[C::R] = header[20];
-    cpu_.set_reg16(C::F, C::A, word_at(21));
-    cpu_.set_reg16(C::SPl, C::SPh, word_at(23));
-    cpu_.SetInterruptMode(header[25] <= 2 ? header[25] : 0);
-    cpu_.set_reg16(C::PCl, C::PCh, word_at(26));
+    cpu_.Regs[C::I] = r.i;
+    cpu_.set_reg16(C::L_s, C::H_s, r.hl2);
+    cpu_.set_reg16(C::E_s, C::D_s, r.de2);
+    cpu_.set_reg16(C::C_s, C::B_s, r.bc2);
+    cpu_.set_reg16(C::F_s, C::A_s, r.af2);
+    cpu_.set_reg16(C::L, C::H, r.hl);
+    cpu_.set_reg16(C::E, C::D, r.de);
+    cpu_.set_reg16(C::C, C::B, r.bc);
+    cpu_.set_reg16(C::Iyl, C::Iyh, r.iy);
+    cpu_.set_reg16(C::Ixl, C::Ixh, r.ix);
+    cpu_.SetIFF1(r.iff1);
+    cpu_.SetIFF2(r.iff2);
+    cpu_.Regs[C::R] = r.r;
+    cpu_.set_reg16(C::F, C::A, r.af);
+    cpu_.set_reg16(C::SPl, C::SPh, r.sp);
+    cpu_.SetInterruptMode(r.im);
+    cpu_.set_reg16(C::PCl, C::PCh, r.pc);
     shadow_ = false;
     reset_decoder();
   }
@@ -1956,7 +1960,7 @@ private:
   std::int64_t video_fdc_phase_ = 0;
 
   // media
-  std::vector<MediaSlot> media_slots_{{"tape", "Tape", {"wav", "csw", "tzx", "tap"}},
+  std::vector<MediaSlot> media_slots_{{"tape", "Tape", {"wav", "csw", "tzx", "tap", "tape"}},
                                       {"rom", "ROM-PAC (&C000-&DFFF)", {"bin", "rom"}},
                                       {"snapshot", "Snapshot (.snp)", {"snp"}, false}};
   const std::size_t tape_slot_ = 0, rom_slot_ = 1, snapshot_slot_ = 2;

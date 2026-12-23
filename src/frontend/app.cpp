@@ -153,6 +153,10 @@ const emu::SettingsSchema& host_schema() {
                true);
     s.add_bool("keep_sessions", "Keep sessions as movies",
                "Save each session as a movie in the sessions folder when the machine stops. The last 20 are kept.", true);
+    s.add_bool("type_loading", "Start a shelf game by itself",
+               "Type what loads the game when one is picked on the start screen (LOAD \"\", RUN and the like, on the machine's own "
+               "keyboard), and press Play on its tape deck. Pressing any key of the machine's stops it.",
+               true);
     s.add_bool("write_back", "Write changed disks back to their files",
                "When the machine writes to a disk (a game saving, a disk formatted), save the change to the disk's "
                "own file: over it when it can be written in the same format (the original kept once as a .bak "
@@ -897,6 +901,7 @@ App::~App() {
   keep_written_media();
   keep_image_changes(true);
   debug_->attach(nullptr); // before the machine it may be tracing goes
+  typist_.reset();
   session_.reset();
   host_input_.reset();
   audio_.reset();
@@ -1767,6 +1772,7 @@ void App::start_core(const std::string& core_id, std::optional<emu::SettingsValu
   keep_written_media();
   keep_image_changes(false);
   try {
+    typist_.reset();
     session_ = std::make_unique<host::Session>(*factory, sync, settings, std::move(session_options));
     crop_.reset();
     drive_sounds_->reset();
@@ -2606,14 +2612,8 @@ void App::capture_tape_disk_loading() {
   exporter->arm_load_capture(true);
   tape_disk_armed_ = true;
   const auto& machine = session_->sync_settings().get_string("machine");
-  typing_.clear();
-  if (machine == "ZXSpectrum16" || machine == "ZXSpectrum48") {
-    typing_ = {{120, {"Key J"}}, {10, {"Key Symbol Shift", "Key P"}}, {10, {"Key Symbol Shift", "Key P"}},
-               {10, {"Key Return"}}};
-  } else {
-    typing_ = {{150, {"Key Return"}}};  // the menu's first item: Tape Loader, or the +3's Loader
-  }
-  typing_wait_ = typing_.front().wait;
+  const bool is_48k = machine == "ZXSpectrum16" || machine == "ZXSpectrum48";
+  type_script(is_48k ? "~120J\"\"\n" : "~150\n"); // the menu's first item: Tape Loader, or the +3's Loader
   if (state_ != State::Running) {
     set_state(State::Running);
   }
@@ -3134,14 +3134,28 @@ void App::keyboard_click(const std::string& control) {
   }
 }
 
+void App::type_script(std::string_view script) {
+  typist_.reset();
+  if (session_ && !script.empty()) {
+    typist_ = std::make_unique<host::Typist>(session_->core(), session_->factory().info().id);
+    typist_->type(script);
+  }
+}
+
 const emu::InputFrame& App::latch_input() {
-  if (!typing_.empty() && keyboard_keys_.idle() && --typing_wait_ <= 0) {
-    const auto step = typing_.front();
-    typing_.erase(typing_.begin());
-    for (std::size_t i = 0; i < step.keys.size(); ++i) {
-      keyboard_keys_.click(step.keys[i], i + 1 < step.keys.size());  // the shifts held for the last key
+  if (typist_ != nullptr) {
+    const auto& pressed = input_chain_.latch(host_state_);
+    bool own = !keyboard_keys_.idle();
+    for (std::size_t i = 0; i < pressed.button_count() && !own; ++i) {
+      own = pressed.pressed(i);
     }
-    typing_wait_ = typing_.empty() ? 0 : typing_.front().wait;
+    if (own || !typist_->busy()) {
+      typist_.reset();
+    } else {
+      for (const auto i : typist_->next_frame()) {
+        input_chain_.override_button(i, true);
+      }
+    }
   }
   if (!keyboard_keys_.idle()) {
     const auto buttons = session_->controller().buttons();
@@ -4170,6 +4184,7 @@ void App::stop_core() {
   input_chain_ = {};
   debug_->attach(nullptr);
   ui_->timeline_strip().reset();
+  typist_.reset();
   session_.reset();
   playing_.reset();
   frame_ready_ = false;

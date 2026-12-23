@@ -742,10 +742,10 @@ private:
     }
     const auto hash = fnv1a64(std::as_bytes(std::span(image)));
     if (snapshot_slot_ && slot == *snapshot_slot_) {
-      if (!cpc::is_sna(image)) {
+      if (!devices::is_cpc_snapshot(image)) {
         throw std::runtime_error("not a CPC snapshot");
       }
-      const auto s = cpc::read_sna(image);
+      const auto s = devices::read_cpc_snapshot(image);
       machine_->hard_reset();
       machine_->apply_snapshot(s);
       say("Snapshot loaded: " + name);

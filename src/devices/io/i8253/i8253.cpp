@@ -82,7 +82,7 @@ void I8253::read_back(std::uint8_t value) {
   }
 }
 
-void I8253::write(int port, std::uint8_t value) {
+void I8253::write(int port, std::uint8_t value, bool clock_high) {
   if (port == kControl) {
     const int channel = value >> kSelectShift;
     if (channel == kControl) {
@@ -97,10 +97,13 @@ void I8253::write(int port, std::uint8_t value) {
       counter.latch_count();
       return;
     }
+    // The counter stops where it is, and that can still be read: the Tandy 1000's BIOS tests the chip so.
     const bool gate = counter.gate_;
+    const int count = counter.count_;
     const int held = counter.visible();
     counter = {};
     counter.gate_ = gate;
+    counter.count_ = count;
     counter.access_ = access;
     const int mode = (value >> kModeShift) & 7;
     counter.mode_ = static_cast<Mode>(mode >= 6 ? mode - 4 : mode); // x10 and x11
@@ -114,7 +117,10 @@ void I8253::write(int port, std::uint8_t value) {
 
   auto& counter = counters_[port];
   if (counter.access_ == kPair && !counter.write_high_) {
+    // The count register is two bytes written one by one (CRL and CRM): a periodic counter that reloads between the two
+    // writes takes the new low byte with the old high one.
     counter.low_ = value;
+    counter.reload_ = static_cast<std::uint16_t>((counter.reload_ & 0xFF00) | value);
     counter.write_high_ = true;
     if (counter.mode_ == kTerminal) {
       counter.running_ = false; // Intel mode 0, first byte inhibits counting.
@@ -153,6 +159,7 @@ void I8253::write(int port, std::uint8_t value) {
       counter.delay_ = 2;
     }
   }
+  counter.load_late_ = counter.load_ && clock_high;
 }
 
 std::uint8_t I8253::read(int port) {
@@ -193,7 +200,9 @@ void I8253::Counter::tick() {
     --delay_;
     return;
   }
-  if (load_) {
+  if (load_ && load_late_) {
+    load_late_ = false;
+  } else if (load_) {
     load_ = false;
     coasting_ = false;
     running_ = true;
@@ -301,6 +310,10 @@ int I8253::clock(int channel, int edges) {
   return falling;
 }
 
+int I8253::quiet_clocks(int channel) const { return std::min(counters_[channel].quiet(), kBinaryRange); }
+
+void I8253::skip(int channel, int clocks) { counters_[channel].skip(clocks); }
+
 void I8253::sync_state(emu::StateArchive& archive) {
   constexpr const char* names[] = {"counter0", "counter1", "counter2"};
   for (int channel = 0; channel < 3; ++channel) {
@@ -313,6 +326,7 @@ void I8253::sync_state(emu::StateArchive& archive) {
       archive.sync("output", counter.output_);
       archive.sync("programmed", counter.programmed_);
       archive.sync("load", counter.load_);
+      archive.sync("load_late", counter.load_late_);
       archive.sync("running", counter.running_);
       archive.sync("latched", counter.latched_);
       archive.sync("read_high", counter.read_high_);
