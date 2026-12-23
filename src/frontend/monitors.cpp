@@ -274,7 +274,7 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     // the A and B series have a black-and-white modulator; the C-64's colour adapter needs a colour television
     return find_bezel(sync.get_string("model") == "c-64" ? "tv" : "bwtv");
   }
-  if (core == "spc1000" || core == "mc1000") {
+  if (core == "spc1000" || core == "mc1000" || (core == "laser500" && sync.get_string("model") == "laser-350")) {
     return find_bezel("tv"); // they went to a colour television
   }
   if (core == "z1013") {

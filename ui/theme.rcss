@@ -2906,6 +2906,43 @@ body .dropdown-sheet {
 
 .osk.spc1000 .osk-key.accent { background-color: #b8402f; border-color: #d3604f; }
 
+/* The VTech Laser 350 (cores/laser500/keyboard.cpp): the Laser 310's case. */
+.osk.laser350 { background-color: #d9d4c8f2; border-color: #a39e92; }
+.osk.laser350 .osk-row { height: 48dp; }
+.osk.laser350 .osk-key {
+  height: 44dp; border-radius: 4dp; color: #2b2a28;
+  background-color: #ece8dd; border: 1dp #f8f5ec; border-bottom-color: #b3ada0; border-right-color: #b3ada0;
+}
+.osk.laser350 .osk-key:hover { background-color: #f8f5ec; }
+.osk.laser350 .osk-key.modifier { background-color: #8f8b83; color: #f7f5ef; border-color: #a5a199; border-bottom-color: #6b6861; border-right-color: #6b6861; }
+.osk.laser350 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.laser350 .lg-main1 { left: 0; right: 0; bottom: 5dp; font-size: 16dp; font-weight: 700; text-align: center; }
+.osk.laser350 .lg-main1.word { top: 0; bottom: 0; padding-top: 16dp; font-size: 9dp; }
+.osk.laser350 .lg-top1 { left: 0; right: 0; top: 4dp; font-size: 12dp; text-align: center; }
+.osk.laser350 .osk-label { color: #2b2a28; font-size: 15dp; line-height: 14dp; }
+.osk.laser350 .osk-key.modifier .osk-label, .osk.laser350 .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; color: #f7f5ef; }
+.osk.laser350 .osk-key.down .osk-label { color: #ffffff; }
+
+/* The VTech Laser 500 and 700: white letters, grey keys round them. */
+.osk.laser500 { background-color: #d6d0c1f2; border-color: #a39d8e; }
+.osk.laser500 .osk-row { height: 42dp; }
+.osk.laser500 .osk-key {
+  height: 38dp; border-radius: 4dp; color: #2b2a28;
+  background-color: #f1eee4; border: 1dp #fbf9f2; border-bottom-color: #b8b2a3; border-right-color: #b8b2a3;
+}
+.osk.laser500 .osk-key:hover { background-color: #fbf9f2; }
+.osk.laser500 .osk-key.modifier { background-color: #9b968a; color: #ffffff; border-color: #b0ab9f; border-bottom-color: #767167; border-right-color: #767167; }
+.osk.laser500 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.laser500 .lg-main1 { left: 0; right: 0; bottom: 5dp; font-size: 16dp; font-weight: 700; text-align: center; }
+.osk.laser500 .lg-main1.word { top: 0; bottom: 0; padding-top: 16dp; font-size: 9dp; }
+.osk.laser500 .lg-top1 { left: 0; right: 0; top: 4dp; font-size: 12dp; text-align: center; }
+.osk.laser500 .osk-label { color: #2b2a28; font-size: 15dp; line-height: 14dp; }
+.osk.laser500 .osk-key.modifier .osk-label, .osk.laser500 .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; color: #ffffff; }
+.osk.laser500 .osk-key.down .osk-label { color: #ffffff; }
+
+.osk.laser500 .osk-label, .osk.laser500 .lg-main1 { font-size: 13dp; }
+.osk.laser500 .osk-key.accent { background-color: #9b968a; color: #ffffff; border-color: #b0ab9f; border-bottom-color: #767167; border-right-color: #767167; }
+
 /* The CCE MC-1000 (cores/mc1000/keyboard.cpp): small dark keys with white legends, a word of BASIC over the letters. */
 .osk.mc1000 { background-color: #1d1c1bf2; border-color: #8d8a84; }
 .osk.mc1000 .osk-row { height: 48dp; }

@@ -373,6 +373,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "mc1000" && tape) {
     return mc1000_tape(data);
   }
+  if (core == "laser500" && (tape || ext == "bin")) {
+    return "~150CLOAD\n{Play}{Tape}RUN\n";
+  }
   if (core == "thomson" && tape) {
     const std::string menu = one_of(model, "TO8 TO8D TO9 TO9+") ? "~300C~150" : model.starts_with("TO7") ? "~200{1}~150" : "~200";
     return menu + (thomson_program(data) == Program::Code ? "LOADM\"\",,R\n{Play}" : "RUN\"\n{Play}");

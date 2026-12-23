@@ -532,6 +532,13 @@ target_sources(vitrine_devices PRIVATE
   storage/tape/formats/mc1000_tape/mc1000_tape.cpp
   storage/tape/formats/mc1000_tape/mc1000_tape.h)
 
+# The VTech Laser 350/500/700's tapes and disks.
+target_sources(vitrine_devices PRIVATE
+  storage/tape/formats/laser500_tape/laser500_tape.cpp
+  storage/tape/formats/laser500_tape/laser500_tape.h
+  storage/floppy/formats/laser_nic/laser_nic.cpp
+  storage/floppy/formats/laser_nic/laser_nic.h)
+
 # The Radio-86RK family's RK cassette tape format.
 target_sources(vitrine_devices PRIVATE
   storage/tape/formats/rk_cas/rk_cas_format.cpp)
@@ -761,6 +768,8 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/rk_cas/tests/rk_cas_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/spc1000_tape/tests/spc1000_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/mc1000_tape/tests/mc1000_tape_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/laser500_tape/tests/laser500_tape_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/laser_nic/tests/laser_nic_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/kc_cas/tests/kc_cas_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/hector_tape/tests/hector_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/sn76477/tests/sn76477_tests.cpp

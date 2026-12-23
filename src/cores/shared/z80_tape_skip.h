@@ -26,7 +26,8 @@ public:
   // A loop that polls the cassette input: its bytes, from the IN to the jump back, and the T-states and opcode
   // fetches of one pass. A loop that times the wait counts its passes in a register (`counter`, its index in
   // Cpu::Regs). One that ends in a JP to its own start leaves the address out of `code` and sets `absolute`. One that
-  // does something else before it looks at the tape says where in `code` the IN is (`read_at`).
+  // does something else before it looks at the tape says where in `code` the IN is (`read_at`). One that only looks for
+  // so long counts its register `down` to nought.
   struct PollLoop {
     std::span<const std::uint8_t> code;
     int cycles;
@@ -34,12 +35,14 @@ public:
     int counter = -1;
     bool absolute = false;
     int read_at = 0;
+    bool down = false;
   };
 
   // `window` is how long after a wait for an edge the delay loops still belong to the loader, in ticks of the clock.
-  // `absolute_delays`: the loader's delays are DEC A and a JP back to it.
-  Z80TapeSkip(std::span<const PollLoop> loops, std::int64_t window, bool absolute_delays = false)
-      : loops_(loops), window_(window), absolute_delays_(absolute_delays) {}
+  // `absolute_delays`: the loader's delays are DEC A and a JP back to it. `waits`: the T-states the machine adds to
+  // every access to its memory, which the loops' own cycles already count.
+  Z80TapeSkip(std::span<const PollLoop> loops, std::int64_t window, bool absolute_delays = false, int waits = 0)
+      : loops_(loops), window_(window), absolute_delays_(absolute_delays), waits_(waits) {}
 
   // The machine's clock, which times the deck: now, and how many of its ticks a T-state is (where the CPU's clock
   // doesn't divide it, `ticks_per_cycle` for every `cycles`).
@@ -71,11 +74,15 @@ public:
         // yet, because it came after the last look, ends the wait by itself.
         const std::size_t jump = loop.code.size() - (loop.absolute ? 1 : 2);
         if (previous == add(pc, jump) && deck.ear_bit(clock.now) == seen_) {
-          const std::int64_t passes = passes_before_edge(deck, clock, loop.cycles);
+          std::int64_t passes = passes_before_edge(deck, clock, loop.cycles);
+          if (loop.down) {
+            passes = std::min<std::int64_t>(passes, (cpu.Regs[static_cast<std::size_t>(loop.counter)] + 255) & 0xFF);
+          }
           skip(cpu, deck, clock, passes, loop.cycles, loop.fetches);
           if (loop.counter >= 0) {
             auto& counter = cpu.Regs[static_cast<std::size_t>(loop.counter)];
-            counter = static_cast<std::remove_reference_t<decltype(counter)>>((counter + passes) & 0xFF);
+            counter = static_cast<std::remove_reference_t<decltype(counter)>>(
+                (counter + (loop.down ? -passes : passes)) & 0xFF);
           }
         }
         return;
@@ -85,16 +92,16 @@ public:
       return;
     }
     if (opcode == kDecrementA && peek(add(pc, 1)) == kJumpNotZero && peek(add(pc, 2)) == kBackThree) {
-      run_down(cpu, deck, clock, cpu.Regs[Cpu::A], kDelayACycles, 2);
+      run_down(cpu, deck, clock, cpu.Regs[Cpu::A], kDelayACycles + 3 * waits_, 2);
       return;
     }
     if (absolute_delays_ && opcode == kDecrementA && peek(add(pc, 1)) == kJumpAbsoluteNotZero &&
         (peek(add(pc, 2)) | (peek(add(pc, 3)) << 8)) == pc) {
-      run_down(cpu, deck, clock, cpu.Regs[Cpu::A], kDelayAbsoluteCycles, 2);
+      run_down(cpu, deck, clock, cpu.Regs[Cpu::A], kDelayAbsoluteCycles + 4 * waits_, 2);
       return;
     }
     if (opcode == kDjnz && peek(add(pc, 1)) == kBackTwo) {
-      run_down(cpu, deck, clock, cpu.Regs[Cpu::B], kDelayBCycles, 1);
+      run_down(cpu, deck, clock, cpu.Regs[Cpu::B], kDelayBCycles + 2 * waits_, 1);
       return;
     }
   }
@@ -119,9 +126,9 @@ private:
   static constexpr std::uint8_t kJumpAbsoluteNotZero = 0xC2;
   static constexpr std::uint8_t kDjnz = 0x10;
   static constexpr std::uint8_t kBackTwo = 0xFE;
-  static constexpr int kDelayACycles = 16; // DEC A; JR NZ,$-1
+  static constexpr int kDelayACycles = 16;        // DEC A; JR NZ,$-1
   static constexpr int kDelayAbsoluteCycles = 14; // DEC A; JP NZ,$-1
-  static constexpr int kDelayBCycles = 13; // DJNZ $
+  static constexpr int kDelayBCycles = 13;        // DJNZ $
 
   static std::uint16_t add(std::uint16_t address, std::size_t offset) {
     return static_cast<std::uint16_t>(address + offset);
@@ -170,6 +177,7 @@ private:
   std::span<const PollLoop> loops_;
   std::int64_t window_;
   bool absolute_delays_;
+  int waits_;
   std::int64_t loading_until_ = 0;
   bool looking_ = false;       // the instruction is a loop's look at the tape
   std::uint16_t previous_ = 0; // the instruction before it

@@ -4,5 +4,6 @@
 - SPC-1000: core, docs, tapes, media tool, shelf, typed loading, tests written; not yet built. No free photograph for the
   card. To do: the games in the real core.
 - MC-1000 / GEM 1000: the same, with its card; not yet built.
-- Lasers: card made, software fetched to tests/data/local/asia/laser500; core to do.
+- Laser 350/500/700 (`laser500`): core, disk interface, `.nic`, tapes, media tool, shelf, typed loading, docs, card and
+  tests written from a prototype that ran everything; not yet built. No free photographs of the 350 and 500.
 - Excalibur 64, SPC-1500: to do.

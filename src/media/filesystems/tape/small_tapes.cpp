@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "devices/storage/tape/formats/laser500_tape/laser500_tape.h"
 #include "devices/storage/tape/formats/mc1000_tape/mc1000_tape.h"
 #include "devices/storage/tape/formats/nascom_cas/nascom_cas.h"
 #include "devices/storage/tape/formats/spc1000_tape/spc1000_tape.h"
@@ -122,7 +123,7 @@ bool vtech(View d, TapeFiles& out) {
   const auto length = static_cast<std::size_t>(std::ranges::find(name, std::uint8_t{0}) - name.begin());
   const auto at = leader + 6 + length + 1;
   const auto start = word(d, at), end = word(d, at + 2);
-  if (length == name.size() || end < start) {
+  if (length == name.size() || end <= start) { // the Laser 500 has a second leader here
     return false;
   }
   File file{tape_text(name.first(length)),
@@ -724,6 +725,24 @@ bool mc1000(View d, TapeFiles& out) {
   return true;
 }
 
+// VTech Laser 350, 500 and 700: the tape's bytes.
+bool laser500(View d, TapeFiles& out) {
+  if (!devices::is_laser500_cas(d)) {
+    return false;
+  }
+  for (auto& found : devices::laser500_tape_files(d)) {
+    File file;
+    file.name = tape_text(View(reinterpret_cast<const std::uint8_t*>(found.name.data()), found.name.size()));
+    file.kind = found.type == devices::Laser500TapeFile::kBasic ? "BASIC" : at_address("memory", found.start, found.start);
+    if (!found.sum_right) {
+      file.kind += ", damaged";
+    }
+    file.append(found.data);
+    add(out, std::move(file));
+  }
+  return true;
+}
+
 struct Reader {
   std::string_view format;
   const char* name;
@@ -751,6 +770,7 @@ constexpr auto kReaders = std::to_array<Reader>({
     {"spc1000cas", "SPC-1000 tape", spc1000_cas},
     {"spc", "SPC-1000 program", spc1000_spc},
     {"mc1000cas", "MC-1000 tape", mc1000},
+    {"laser500cas", "Laser 500 tape", laser500},
 });
 
 const Reader* reader_for(std::string_view format) {

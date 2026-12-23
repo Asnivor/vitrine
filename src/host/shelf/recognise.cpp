@@ -3,6 +3,10 @@
 
 #include "host/shelf/recognise.h"
 
+#include "devices/storage/tape/formats/laser500_tape/laser500_tape.h"
+#include "devices/storage/tape/formats/mc1000_tape/mc1000_tape.h"
+#include "devices/storage/tape/formats/spc1000_tape/spc1000_tape.h"
+
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -202,6 +206,12 @@ constexpr FolderWord kFolders[] = {
     {"mc1000", "mc1000"},
     {"gem 1000", "mc1000"},
     {"gem-1000", "mc1000"},
+    {"laser 350", "laser500"},
+    {"laser 500", "laser500"},
+    {"laser 700", "laser500"},
+    {"laser350", "laser500"},
+    {"laser500", "laser500"},
+    {"laser700", "laser500"},
     {"lviv", "lviv"},
     {"orion-128", "orion128"},
     {"orion 128", "orion128"},
@@ -377,6 +387,18 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "rom" && (starts(d, "AB") || starts(d, "AB", 0x4000))) {
     return {"msx"};
   }
+  if (ext == "tap" && devices::spc1000_tape_form(d) == devices::Spc1000TapeForm::Text) {
+    return {"spc1000"};
+  }
+  if (ext == "cas" && devices::spc1000_tape_form(d) == devices::Spc1000TapeForm::Packed) {
+    return {"spc1000"};
+  }
+  if (ext == "cas" && devices::is_laser500_cas(d)) {
+    return {"laser500"};
+  }
+  if (ext == "cas" && d.size() == size && devices::is_mc1000_cas(d)) {
+    return {"mc1000"};
+  }
   if (ext == "cas" && d.size() >= 8 && d[0] == 0x1F && d[1] == 0xA6 && d[2] == 0xDE && d[3] == 0xBA) {
     return {"msx"};
   }
@@ -530,6 +552,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"lvt", {"lviv"}},
       {"ptp", {"primo"}},
       {"spc", {"spc1000"}},
+      {"nic", {"laser500"}},
       {"ord", {"orion128"}},
       {"rks", {"specialist"}},
       {"rk", {"radio86rk", "specialist"}},

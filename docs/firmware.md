@@ -1343,6 +1343,13 @@ file can also be chosen by hand for any id.
 |---|---|---|---|---|
 | `spc1000.rom` | SPC-1000 ROM | **required** | no | `SPC-1000 ROM (monitor and HuBASIC 1.0)`, 32768, `8eb32e147c17a6d0f947b8bb3c6844750a7b64a8`, ideal |
 
+## VTech Laser 350, 500 and 700 (`laser500`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `27-0401-00-00.u6` | BASIC 3.0, the same in all three | **required** | no | `Laser 350/500/700 BASIC 3.0`, 32768, `3210fddfab2f4c7855fa902fb8e2fc18d10d48f1`, ideal |
+| `27-393-00.u10` | The characters, English, French and German | **required** | no | `Laser 350/500/700 characters`, 8192, `4650e8e339aad628c0e5d8a1944b21abff793446`, ideal |
+
 ## CCE MC-1000 (`mc1000`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
