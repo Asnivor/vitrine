@@ -71,11 +71,9 @@ TEST_CASE("Korvet picture memory writes and finds a colour in one access (local)
                         0x3E, 0x03, 0x32, 0xBF, 0xBF, // by plane: ink in planes 1 and 2
                         0x3E, 0x03, 0x32, 0x00, 0xC0, // the right two dots
                         0x3E, 0xD0, 0x32, 0xBF, 0xBF, // where is colour 5?
-                        0x3A, 0x00, 0xC0, 0x32, 0x00, 0x90,
-                        0x3E, 0x20, 0x32, 0xBF, 0xBF, // plane 1 alone
-                        0x3A, 0x00, 0xC0, 0x32, 0x01, 0x90,
-                        0x3E, 0xC5, 0x32, 0xFB, 0xBF, // colour 5 is bright red
-                        0x3E, 0x26, 0x32, 0xFB, 0xBF, // colour 6 is green
+                        0x3A, 0x00, 0xC0, 0x32, 0x00, 0x90, 0x3E, 0x20, 0x32, 0xBF, 0xBF, // plane 1 alone
+                        0x3A, 0x00, 0xC0, 0x32, 0x01, 0x90, 0x3E, 0xC5, 0x32, 0xFB, 0xBF, // colour 5 is bright red
+                        0x3E, 0x26, 0x32, 0xFB, 0xBF,                                     // colour 6 is green
                         0x76,
                     });
   CHECK(machine.peek(0x0000, "Video RAM") == 0xF0);
@@ -96,10 +94,9 @@ TEST_CASE("Korvet games start from CP/M (local)", "[korvet][local]") {
   TestMachine machine("korvet", "pk8020");
   machine.insert_file("disk1", kSoftware / "games/disk3.kdi");
   machine.run(900);
-  const int prompt = machine.lit_pixels();
-  CHECK(prompt > 100);
+  CHECK(colours_of(machine).size() == 2); // the prompt
   machine.type("FILLER\n");
-  machine.run(600);
+  machine.run(900);
   CHECK(colours_of(machine).size() >= 4);
 }
 

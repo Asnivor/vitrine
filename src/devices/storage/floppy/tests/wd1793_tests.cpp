@@ -195,6 +195,21 @@ TEST_CASE("WD1793: Read Address goes round every sector's ID, with real CRCs", "
   CHECK(seen.size() == static_cast<std::size_t>(kSectors));
 }
 
+TEST_CASE("WD1793: a Read Address left unread ends only for the machines that ask", "[floppy][wd1793]") {
+  constexpr std::uint8_t kLostData = 0x04;
+  for (const bool ends : {false, true}) {
+    Rig rig(make_raw());
+    rig.fdc.unread_address_ends = ends;
+    rig.seek(0, 0);
+    rig.fdc.write_command(0xC4);
+    CHECK((rig.fdc.read_status() & kBusy) != 0);
+    rig.run_until_idle(1'000'000); // more than a revolution
+    CHECK(((rig.fdc.read_status() & kBusy) == 0) == ends);
+    CHECK(((rig.fdc.read_status() & kLostData) != 0) == ends);
+    CHECK(rig.fdc.data_request() != ends);
+  }
+}
+
 TEST_CASE("WD1793: a missing sector reports Record Not Found after the search", "[floppy][wd1793]") {
   Rig rig(make_raw());
   rig.seek(0, 0);

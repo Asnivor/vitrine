@@ -695,7 +695,9 @@ private:
     if (index <= 2) {
       set = button_down_[static_cast<std::size_t>(index - 1)];
     } else if (index == 3) {
-      set = keyboard_.russian();
+      // Set for ЛАТ, as the Agat-9's monitors and the Agat-7's software take it; the TsIK's description has it
+      // reversed.
+      set = !keyboard_.russian();
     } else {
       set = clock_ < paddle_until_[static_cast<std::size_t>(index - 4)];
     }

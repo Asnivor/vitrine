@@ -7,8 +7,8 @@
 // reads where a colour is, in one access.
 //
 // The hardware is described by MAME's PK8020 driver (src/mame/ussr/pk8020.cpp, BSD-3-Clause, Miodrag Milanovic), by
-// Sergey Erokhin's Korvet emulator (GPL-2.0-or-later) and by UncleJey's copy of the sync PLM (github.com/UncleJey/pk8020,
-// Apache-2.0). See docs/korvet.md.
+// Sergey Erokhin's Korvet emulator (GPL-2.0-or-later) and by UncleJey's copy of the sync PLM
+// (github.com/UncleJey/pk8020, Apache-2.0). See docs/korvet.md.
 
 #include "cores/korvet/korvet.h"
 
@@ -88,6 +88,7 @@ constexpr std::uint8_t kPlaneInk = 0x01;
 constexpr int kTapeIn = 0x01;
 constexpr int kInVerticalBlank = 0x02;
 constexpr int kAttributeRead = 0x08;
+constexpr int kNumberSwitches = 4; // the machine's number in the classroom, inverted, in the upper four bits
 constexpr int kDriveSelect = 0x0F;
 constexpr int kDriveSide = 0x10;
 constexpr int kDriveMotor = 0x20;
@@ -294,8 +295,8 @@ public:
              [this](std::uint16_t address, std::uint8_t value) { poke(address, value); }) {
     load_roms(params);
     accelerate_ = params.sync_settings.get_bool("accelerate");
-    constexpr std::array<const char*, 6> kStick = {"P1 Up", "P1 Down", "P1 Left", "P1 Right", "P1 Button 1",
-                                                   "P1 Button 2"};
+    constexpr std::array<const char*, 6> kStick = {"P1 Up",    "P1 Down",     "P1 Left",
+                                                   "P1 Right", "P1 Button 1", "P1 Button 2"};
     for (std::size_t index = 0; index < kStick.size(); ++index) {
       stick_buttons_[index] = controller_.add_button(kStick[index], "Joystick");
     }
@@ -304,6 +305,7 @@ public:
     cassette_.set_slot_number(bay_.attach(cassette_));
     if (has_disks_) {
       disks_.attach(bay_);
+      disks_.controller().unread_address_ends = true;
     }
 
     add_domain(ram_domain_);
@@ -827,7 +829,10 @@ private:
     }
     const bool tape = cassette_.playing() && cassette_.ear();
     const bool blank = frame_cycle_ >= kPictureLines * kLineClocks;
-    return (tape ? kTapeIn : 0) | (blank ? kInVerticalBlank : 0) | (attribute_read_ ? kAttributeRead : 0);
+    // The teacher's machine is number 0, the one whose ROM looks for a disk.
+    const int number = has_disks_ ? 0 : 1;
+    return (tape ? kTapeIn : 0) | (blank ? kInVerticalBlank : 0) | (attribute_read_ ? kAttributeRead : 0) |
+           ((~number & 0x0F) << kNumberSwitches);
   }
 
   void machine_port_changed() {

@@ -110,8 +110,10 @@ TEST_CASE("The Agats' cards bank the rest of an Agat-7's memory (local)", "[agat
 TEST_CASE("Agat pictures have their colours (local)", "[agat][local]") {
   TestMachine machine("agat", "agat9");
   to_monitor(machine);
-  // 128x128 in sixteen colours from &2000: every byte pairs two of them
-  run_code(machine, {0x78, 0xA2, 0x00, 0x8A, 0x9D, 0x00, 0x20, 0xE8, 0xD0, 0xF9, 0x8D, 0x11, 0xC7, 0x4C, 0x0D, 0x60});
+  // 128x128 in sixteen colours from &2000: every byte pairs two of them. The waiting monitor has its screen in
+  // window 1.
+  run_code(machine, {0x78, 0x8D, 0x11, 0xC1, 0xA2, 0x00, 0x8A, 0x9D, 0x00, 0x20, 0xE8, 0xD0, 0xF9, 0x8D, 0x11, 0xC7,
+                     0x4C, 0x10, 0x60});
   CHECK(colours_of(machine).size() == 15); // black at half brightness is black
 }
 
@@ -124,12 +126,16 @@ TEST_CASE("Agat disks start (local)", "[agat][local]") {
   for (const Disk& disk : {Disk{"agat7", "both", "arc/x_systems/IKP/7/800/IKP_7A.DSK"},
                            Disk{"agat7", "small", "arc/x_systems/IKP/7/140_B/M033V2.DSK"},
                            Disk{"agat9", "both", "arc/x_systems/IKP/9/800_88a/IKP_9.DSK"},
-                           Disk{"agat9", "small", "arc/x_systems/DOS33.7/GENERIC.DSK"}}) {
+                           Disk{"agat9", "small", "arc/x_systems/DOSS/9/SYS9_140.DS1"}}) {
     DYNAMIC_SECTION(disk.model << " " << disk.file) {
       TestMachine machine("agat", disk.model, {{"drives", std::string(disk.drives)}});
       machine.run(100);
       const int before = machine.lit_pixels();
-      machine.insert_file("disk1", kSoftware / disk.file);
+      const std::filesystem::path path = kSoftware / disk.file;
+      if (!std::filesystem::exists(path)) {
+        SKIP("Local disk is missing: " << disk.file);
+      }
+      machine.insert("disk1", cores::testing::read_file(path), "disk.dsk"); // one's name ends in its number
       machine.run(900);
       CHECK(machine.lit_pixels() != before);
       CHECK(machine.lit_pixels() > 200);
