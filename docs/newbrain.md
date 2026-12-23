@@ -1,0 +1,92 @@
+# Grundy NewBrain
+
+Core id `newbrain`: the NewBrain, begun at Newbury Laboratories as a candidate for the BBC's computer and sold by Grundy
+Business Systems from 1982.
+
+## 1. Status
+
+Built (2026-12-23):
+- **Models.** A and AD.
+- **Both processors.** The Z80A and the COP420, each running its own ROM. Keys, cassettes and the display go through
+  both.
+- **Picture.** 40 or 80 characters a row and graphics of up to 640 dots, with the time the picture takes from the Z80A;
+  50.08 Hz, with the border.
+- **Display.** The AD's sixteen characters of fourteen segments, drawn below the picture.
+- **Keyboard.** All its keys in the machine's rows.
+- **Cassettes.** Two recorders with their motors: `.bas` and `.dat` files as the machine's own signal, WAV, CSW, and
+  recording. While a tape plays the machine runs eight times as fast by default, with the memory the same.
+- **Printer.** On the serial socket.
+- **Services.** Memory domains (the COP420's too), registers, Z80 disassembler, tracer and hooks, on-screen keyboard,
+  tape and printer panels.
+
+## 2. The machines
+
+| `model` | Year | |
+|---|---|---|
+| `a` | 1982 | |
+| `ad` | 1982 | With the display in its case |
+
+Both have 32K of RAM and 24K of ROM. `rom` chooses among five: `1.91`, `1.9`, `1`, `series2` and `2.0`.
+
+## 3. The hardware as emulated
+
+- **Clock.** 16 MHz: the dots, a quarter for the Z80A and a sixty-fourth for the COP420's instructions.
+- **Memory.** RAM to &7FFF, nothing at &8000, ROM from &A000. Until the power has settled, 5.6 seconds after switching
+  on, the ROM at &E000 is seen everywhere.
+- **Interrupts.** The frame's, and the COP420's, 78 times a second.
+- **COP420.** On the Z80A's bus by its MICROBUS. It scans the keyboard, lights the display one character at a time, and
+  makes and measures the signal of the cassettes.
+- **Picture.** The logic reads a row's characters until a zero, and what follows an empty row is graphics. It takes the
+  bus for every byte: with text on the screen the Z80A loses about a sixth of its time. How long the bus takes to change
+  hands isn't documented; the figure of nine clocks a line is chosen to fit programs timed on real machines.
+- **Printer.** Bits made by the Z80A's program on one line. Without a printer to say it is ready, the program waits.
+
+## 4. Firmware
+
+All local only: no permission to redistribute has been found. The ids, sizes and SHA-1s are in
+[firmware.md](firmware.md). **The COP420's only dump is bad:** bit 2 is lost in the bytes at &20A and &231. The core
+mends the two, as MAME does.
+
+## 5. Controls
+
+"Key ..." buttons carry the keyboard's legends. Then six buttons for each recorder (`Play Tape`, `Play Tape 2`...),
+`Reset` and `Power`. The COP420 looks at the keys 78 times a second, and a shift must be down before its key: hold a key
+for five frames when a program types.
+
+## 6. Settings
+
+| Setting | Kind | Default | |
+|---|---|---|---|
+| `model` | sync | `ad` | |
+| `rom` | sync | `1.91` | |
+| `printer` | sync | on | |
+| `accelerate` | sync | on | Eight frames for one while a tape plays |
+| `line_display` | cosmetic | on | |
+| `printer_speed` | cosmetic | 9600 | What the program has set |
+
+## 7. Media
+
+| Slot | Files |
+|---|---|
+| Tape 1 and 2 | `.bas`, `.dat`, `.wav`, `.csw` |
+
+`load`, New Line and Play; when the machine is ready again, `run`. A program with a `.dat` beside its `.bas` reads it as
+it runs: put it in then, or join the two into one file, the `.bas` first.
+
+## 8. Checked with
+
+RESULTS
+
+## 9. Not done
+
+- **The expansion interface and the disk controller with CP/M.** Their ROMs aren't here: `e415-2`, `e415-3`, `e416-3`,
+  `e417-2`, `d413-2`, `d417-1` and `d417-2` of MAME's `newbrain_eim` and `newbrain_fdc`.
+- **The serial line** as anything but a printer.
+- **The model A's keyboard.** One source has it with other chips than the AD's; it has the AD's here.
+
+## 10. References
+
+- MAME `src/mame/newbury/newbrain*.cpp` (BSD-3-Clause, Curt Coder): the wiring, the keyboard. No code was taken.
+- github.com/shaeon/newbrain (GPL-3.0-or-later, Shaeon): the counters of the picture and measurements. No code was
+  taken.
+- National Semiconductor, COP420 data sheet and COPS family user's guide.
