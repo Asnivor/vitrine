@@ -131,7 +131,7 @@ TRS-80, TVC, VG5000, VIC-20, Laser CAS/CVZ, X1, ZX80 O/P and ZX81 P/81.
 | CD | CUE/BIN, ISO, CHD | yes | no | `optical/cd_image/cd_image.cpp:246-341` |
 | Quick Disk | QD, QDF, MZQ | yes | QD, QDF, blank | `quickdisk/quickdisk.cpp:106-284` |
 | Microdrive | MDR | yes | yes | `zxspectrum/hardware/interface1.cpp:30` |
-| Cartridge | CRT, CPR, RPK, DCK, CAR, raw ROMs | yes | CRT (`c64/cartridge.cpp:367`) | each core |
+| Cartridge | CRT, CPR, RPK, DCK, CAR, raw ROMs | yes | CRT (`c64/cartridge.cpp`) | `devices/storage/cartridge` |
 | Spectrum snapshot | SNA, Z80, SZX | yes | Z80, SZX | `devices/storage/snapshot/zx_spectrum/zx_snapshot.cpp` |
 | Other snapshots | CPC SNA, ACE, GAL, NAS, SNP, VZ | yes | no | `devices/storage/snapshot`, `devices/storage/program` |
 | Input recording | RZX | yes | yes | `devices/storage/snapshot/zx_spectrum/rzx.cpp` |

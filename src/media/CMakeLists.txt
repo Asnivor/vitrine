@@ -5,11 +5,13 @@
 # the frontend, so that a program of its own stays possible.
 add_library(vitrine_media STATIC
   contents/archives.cpp
+  contents/cartridges.cpp
   contents/contents.cpp
   contents/contents.h
   contents/parts.cpp
   contents/parts.h
   contents/programs.cpp
+  contents/roms.cpp
   contents/snapshots.cpp
   convert/convert.cpp
   convert/disk_convert.cpp

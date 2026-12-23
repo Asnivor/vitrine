@@ -271,7 +271,7 @@ add_library(vitrine_ti99 STATIC
   ti99/disk.h
   ti99/ti99.cpp
   ti99/ti99.h)
-target_link_libraries(vitrine_ti99 PUBLIC vitrine::emu PRIVATE vitrine::devices miniz::miniz)
+target_link_libraries(vitrine_ti99 PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_ti99)
 
 add_library(vitrine_exl100 STATIC

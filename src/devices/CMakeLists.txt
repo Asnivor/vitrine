@@ -104,6 +104,16 @@ add_library(vitrine_devices STATIC
   rtc/ds17887/ds17887.h
   storage/archive/lha/lha.cpp
   storage/archive/lha/lha.h
+  storage/cartridge/atari_car/atari_car.cpp
+  storage/cartridge/atari_car/atari_car.h
+  storage/cartridge/cbm_crt/cbm_crt.cpp
+  storage/cartridge/cbm_crt/cbm_crt.h
+  storage/cartridge/cpc/cpc_cartridge.cpp
+  storage/cartridge/cpc/cpc_cartridge.h
+  storage/cartridge/ti99_rpk/rpk.cpp
+  storage/cartridge/ti99_rpk/rpk.h
+  storage/cartridge/timex_dck/dck.cpp
+  storage/cartridge/timex_dck/dck.h
   storage/program/vz/vz.cpp
   storage/program/vz/vz.h
   storage/snapshot/ace/ace_snapshot.cpp

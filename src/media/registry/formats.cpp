@@ -3,10 +3,16 @@
 
 #include "media/registry/formats.h"
 
+#include "media/contents/roms.h"
 #include "media/filesystems/filing_system.h"
 #include "media/filesystems/tape/tape_list.h"
 
 #include "devices/storage/archive/lha/lha.h"
+#include "devices/storage/cartridge/atari_car/atari_car.h"
+#include "devices/storage/cartridge/cbm_crt/cbm_crt.h"
+#include "devices/storage/cartridge/cpc/cpc_cartridge.h"
+#include "devices/storage/cartridge/ti99_rpk/rpk.h"
+#include "devices/storage/cartridge/timex_dck/dck.h"
 #include "devices/storage/harddisk/chd/chd_disk.h"
 #include "devices/storage/floppy/formats/d81/d81.h"
 #include "devices/storage/floppy/formats/d88/d88.h"
@@ -34,10 +40,10 @@
 #include "devices/storage/tape/formats/sorcerer_tape/sorcerer_tape.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "devices/storage/tape/formats/wavpack/wavpack_format.h"
-#include "media/filesystems/filing_system.h"
 
 #include <algorithm>
 #include <array>
+#include <stdexcept>
 
 namespace vitrine::media {
 namespace {
@@ -90,10 +96,30 @@ bool microtan_text(Data d) {
   const auto dump = devices::read_microtan_hex(d);
   return std::ranges::count_if(dump, [](std::uint8_t b) { return b != 0; }) >= 16;
 }
+bool crt(Data d) { return devices::is_crt(d); }
+bool dck(Data d) {
+  try {
+    const auto chunks = devices::read_dck(d);
+    std::size_t bytes = 0;
+    int last = -1, banks = 0;
+    for (const auto& c : chunks) {
+      if (c.bank != 0 && c.bank != 254 && c.bank != 255) {
+        return false;
+      }
+      bytes += c.data.size();
+      banks += c.bank != last ? 1 : 0;
+      last = c.bank;
+    }
+    return banks != 0 && bytes + static_cast<std::size_t>(banks) * 9 == d.size();
+  } catch (const std::runtime_error&) {
+    return false;
+  }
+}
 bool ace_snapshot(Data d) { return d.size() < 0x8000 && devices::is_ace_snapshot(d); }
 
 constexpr std::string_view kHeader = "its header says so";
 constexpr std::string_view kBySize = "its size fits";
+constexpr std::string_view kRomMark = "it has the machine's mark for a ROM";
 
 // In no order of merit: identify() sorts what answers.
 const auto kFormats = std::to_array<Format>({
@@ -189,7 +215,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"ldf", "LDF (Lynx)", Kind::Disk, "ldf", "lynx", [](Data d, std::uint64_t size) {
              return size != 204800 && size != 819200 ? kNo : starts(d, "Lynx disks", 20) ? kSignature : kSize; },
            "its size fits a Lynx disk"},
-    Format{"sectors", "sectors", Kind::Disk, "dsk img ima st di1 di2 360 720 144 vfd flp do po xfd jvc xdf hdm 2hd sf7", "",
+    Format{"sectors", "sectors", Kind::Disk, "dsk img ima bin st di1 di2 360 720 144 vfd flp do po xfd jvc xdf hdm 2hd sf7", "",
            sized<143360, 163840, 184320, 327680, 368640, 409600, 655360, 737280, 819200, 829440, 839680, 1228800, 1261568,
                  1310720, 1474560, 2949120>, kBySize},
     // ---- microdrive cartridges
@@ -359,6 +385,26 @@ const auto kFormats = std::to_array<Format>({
              return d.size() == size && is_machine_tape("zx81n", d) ? kContents : kNo; }, "its files add up to its size"},
     Format{"zx80o", "O (ZX80)", Kind::Tape, "o 80", "zx80", [](Data d, std::uint64_t size) {
              return d.size() == size && is_machine_tape("zx80o", d) ? kContents : kNo; }, "its files add up to its size"},
+    // ---- cartridges
+    Format{"crt", "CRT cartridge (Commodore)", Kind::Cartridge, "crt", "c64 c128 vic20 c16", probe<crt>, kHeader},
+    Format{"car", "CAR cartridge (Atari 8-bit)", Kind::Cartridge, "car", "atari800", probe<devices::is_car>, kHeader},
+    Format{"cpr", "CPR cartridge (Amstrad Plus)", Kind::Cartridge, "cpr", "amstradcpc", probe<devices::is_cpr>, kHeader},
+    Format{"dck", "DCK cartridge (Timex 2068)", Kind::Cartridge, "dck", "zxspectrum", whole<dck, kContents>,
+           "its banks add up to its size"},
+    Format{"rpk", "RPK command module (TI-99/4A)", Kind::Cartridge, "rpk", "ti99", whole<devices::is_rpk, kSignature>,
+           "it is a zip with a cartridge's layout"},
+    Format{"stc", "STC cartridge (Atari ST)", Kind::Cartridge, "stc", "atarist", [](Data d, std::uint64_t size) {
+             return size == 131076 && starts(d, std::string_view("\0\0\0\0", 4)) ? kSize : kNo; }, kBySize},
+    // ---- ROMs with a mark of their own
+    Format{"msxrom", "MSX cartridge ROM", Kind::Cartridge, "rom mx1 mx2 bin", "msx", whole<is_msx_rom, kContents>, kRomMark},
+    Format{"colrom", "ColecoVision cartridge ROM", Kind::Cartridge, "col rom bin", "adam", whole<is_coleco_rom, kContents>, kRomMark},
+    Format{"cbmrom", "Commodore cartridge ROM", Kind::Cartridge, "bin rom prg crt a0", "c64 c128 vic20", whole<is_cbm_rom, kContents>, kRomMark},
+    Format{"bbcrom", "Acorn sideways ROM", Kind::Cartridge, "rom bin", "bbcmicro electron", whole<is_acorn_rom, kContents>, kRomMark},
+    Format{"qlrom", "QL cartridge ROM", Kind::Cartridge, "rom bin", "ql", whole<is_ql_rom, kContents>, kRomMark},
+    Format{"cpcrom", "Amstrad CPC expansion ROM", Kind::Cartridge, "rom", "amstradcpc", whole<devices::is_cpc_rom, kContents>, kRomMark},
+    Format{"ti99rom", "TI-99/4A command module ROM", Kind::Cartridge, "g c d", "ti99", nullptr, ""},
+    Format{"rom", "ROM, or plain memory", Kind::Cartridge, "rom bin crt cv sg col ccc dgn mx1 mx2 m5 m7 a0 b0 20 40 60 70 f128", "",
+           nullptr, ""},
     // ---- snapshots
     Format{"z80", "Z80 snapshot (ZX Spectrum)", Kind::Snapshot, "z80", "zxspectrum", whole<devices::zx::is_z80, kContents>,
            "its blocks add up to its size"},

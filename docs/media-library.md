@@ -146,6 +146,19 @@ Files that are no disk or tape show their parts as files, and what they say of t
 | LHA, LZH | folders and files, each file's checksum tried. A WHDLoad pack also shows the title, copyright and installer its slave gives |
 | zip | folders and files, when there is no image in it |
 
+| Cartridges and ROMs | What is shown |
+|---|---|
+| Commodore: CRT (C64, C128, VIC-20, C16, CBM-II) | the kind of cartridge, its name, and each chip with its bank and address |
+| Atari 8-bit: CAR | the board, whether its sum is right, and the ROM |
+| Amstrad Plus and GX4000: CPR | each 16K bank |
+| Timex 2068: DCK | each 8K of the dock, and whether it is ROM or RAM |
+| TI-99/4A: RPK, and the G, C and D files | the board, and the ROM for each socket |
+| Atari ST: STC | the ROM without its heading |
+| ROMs that their machine looks for a mark in: MSX, ColecoVision, C64, C128 and VIC-20, Acorn, QL, Amstrad CPC | the title, version and copyright, or where it starts, as far as the ROM says |
+| Any other ROM (ROM, BIN, CRT of the TVC, CV, SG, COL, CCC, DGN, MX1, MX2, M5, M7, F128, and the VIC-20's 20 to B0) | its size, CRC-32 and SHA-1, and the machines with a slot that takes such a file |
+
+A ROM with no mark is known by its name only, so a file of another kind under that name is shown as one.
+
 | Snapshots | What is shown |
 |---|---|
 | ZX Spectrum: SNA, Z80, SZX | the machine, its registers and ports, each bank of memory and the screen |
