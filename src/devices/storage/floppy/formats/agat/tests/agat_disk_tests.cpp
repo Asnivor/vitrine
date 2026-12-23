@@ -6,6 +6,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <cstddef>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -83,6 +84,7 @@ TEST_CASE("An Agat disk's nibbles are laid out again", "[agat_disk]") {
     bytes[15] = 0xFE;
     bytes[16] = static_cast<std::uint8_t>(sector / agat_disk::kSectors);
     bytes[17] = static_cast<std::uint8_t>(sector % agat_disk::kSectors);
+    bytes[18] = 0xA5; // some disks are protected by another end than 5A
     bytes[24] = static_cast<std::uint8_t>(sector);
   }
   const auto image = agat_disk::Image::load(nib, "nib");
@@ -90,6 +92,8 @@ TEST_CASE("An Agat disk's nibbles are laid out again", "[agat_disk]") {
   REQUIRE(sectors[3].has_value());
   CHECK(sectors[3]->good);
   CHECK(sectors[3]->track == 100);
+  const auto& track = image.track(100).bytes;
+  CHECK(std::ranges::count(track, 0xA5) >= std::ptrdiff_t{agat_disk::kSectors});
   CHECK(sectors[3]->data[0] == static_cast<std::uint8_t>(100 * agat_disk::kSectors + 3));
 }
 

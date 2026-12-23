@@ -74,12 +74,13 @@ void put_sync(Track& track, const std::array<Byte, 2>& mark) {
   put(track, mark[0]);
   put(track, mark[1]);
 }
-void put_sector(Track& track, Byte volume, Byte number, Byte sector, std::span<const Byte> data) {
+// `address_end` is the usual kFieldEnd, but for disks that are protected by another.
+void put_sector(Track& track, Byte volume, Byte number, Byte sector, Byte address_end, std::span<const Byte> data) {
   put_sync(track, kAddressMark);
   put(track, volume);
   put(track, number);
   put(track, sector);
-  put(track, kFieldEnd);
+  put(track, address_end);
   put_gap(track, kDataGap);
   put_sync(track, kDataMark);
   Checksum sum;
@@ -112,7 +113,8 @@ Track make_track(std::uint8_t volume, std::uint8_t track, std::span<const std::u
   made.sync.reserve(kTrackBytes);
   put_gap(made, kFirstGap);
   for (std::size_t sector = 0; sector < kSectors; ++sector) {
-    put_sector(made, volume, track, static_cast<Byte>(sector), data.subspan(sector * kSectorSize, kSectorSize));
+    put_sector(made, volume, track, static_cast<Byte>(sector), kFieldEnd,
+               data.subspan(sector * kSectorSize, kSectorSize));
   }
   return made;
 }
@@ -205,13 +207,15 @@ void Image::load_nib(std::span<const std::uint8_t> data) {
   // Each sector as the bytes after a gap of thirteen: A4 95 6A, volume, track, sector and an end; a gap of three; 6A
   // 95, the data and its checksum.
   constexpr std::size_t kVolume = 15;
+  constexpr std::size_t kAddressEnd = 18;
   constexpr std::size_t kData = 24;
   for (std::size_t index = 0; index < kTracks; ++index) {
     Track track;
     put_gap(track, kFirstGap);
     for (std::size_t sector = 0; sector < kSectors; ++sector) {
       const auto bytes = data.subspan(index * kNibTrack + sector * kNibSector, kNibSector);
-      put_sector(track, bytes[kVolume], bytes[kVolume + 1], bytes[kVolume + 2], bytes.subspan(kData, kSectorSize));
+      put_sector(track, bytes[kVolume], bytes[kVolume + 1], bytes[kVolume + 2], bytes[kAddressEnd],
+                 bytes.subspan(kData, kSectorSize));
     }
     tracks_.push_back(std::move(track));
   }
