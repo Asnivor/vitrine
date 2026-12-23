@@ -6,6 +6,9 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
+#include <cstdint>
+#include <cstdlib>
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -360,13 +363,45 @@ TEST_CASE("The PCjr, the Tandys and the Amstrad replay exactly from a state (loc
   }
 }
 
+TEST_CASE("BASIC finds the cards that a PC is given, and sends MIDI (local)", "[ibmpc]") {
+  if (!has_firmware()) {
+    SKIP("Local PC ROMs unavailable");
+  }
+  auto session = make({{"ram", "64"}, {"sound", "sb-1.5"}, {"mpu401", "true"}});
+  REQUIRE(run_until(*session, "Ok", 2000));
+  type(*session, "OUT 550,1:OUT 550,0:FOR I=1 TO 9:NEXT:PRINT INP(554)\n"); // 226h and 22Ah
+  CHECK(run_until(*session, " 170", 200));
+  type(*session, "OUT 817,63:PRINT INP(816)\n"); // the MPU-401's UART mode, which it acknowledges
+  CHECK(run_until(*session, " 254", 200));
+  type(*session, "OUT 816,144\n");
+  CHECK(session->core().service<emu::MidiOut>() != nullptr);
+  // An envelope that sounds at once, and a note.
+  type(*session, "10 DATA 32,1,35,1,64,16,67,0,96,240,99,240,128,119,131,119,160,152,176,49\n");
+  type(*session, "20 FOR I=1 TO 10:READ A,B:OUT 904,A:OUT 905,B:NEXT\nRUN\n");
+  int peak = 0;
+  for (int i = 0; i < 120; ++i) {
+    run(*session, 1);
+    for (const std::int16_t sample : session->core().audio().samples) {
+      peak = std::max(peak, std::abs(int{sample}));
+    }
+  }
+  INFO(screen(*session, 40));
+  CHECK(peak > 2000);
+}
+
 TEST_CASE("The PC replays exactly from a state (local)", "[ibmpc]") {
   if (!has_firmware()) {
     SKIP("Local PC ROMs unavailable");
   }
   for (const char* video : {"cga-composite", "hercules"}) {
     CAPTURE(video);
-    auto session = make({{"video", video}, {"ram", "64"}, {"coprocessor", "8087"}, {"serial", "mouse"}});
+    auto session = make({{"video", video},
+                         {"ram", "64"},
+                         {"coprocessor", "8087"},
+                         {"serial", "mouse"},
+                         {"sound", "sb-1.5"},
+                         {"mpu401", "true"},
+                         {"printer_port", "disney"}});
     (void)insert(*session, 0, "ibm5150/8088mph.zip", "final");
     run(*session, 900);
     const auto state = session->save_state();

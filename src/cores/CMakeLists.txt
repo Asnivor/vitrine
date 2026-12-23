@@ -820,6 +820,7 @@ add_library(vitrine_ibmpc STATIC
   ibmpc/serial_mouse.cpp
   ibmpc/serial_mouse.h
   ibmpc/serial_port.cpp
+  ibmpc/sound_cards.cpp
   ibmpc/serial_port.h
   ibmpc/time.h)
 target_link_libraries(vitrine_ibmpc PUBLIC vitrine::emu PRIVATE vitrine::devices)

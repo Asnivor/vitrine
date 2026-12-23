@@ -9,6 +9,7 @@
 #include "devices/storage/floppy/controllers/upd765/upd765.h"
 #include "devices/storage/floppy/formats/pc/pc_formats.h"
 #include "devices/storage/hard_disk/disk_image.h"
+#include "devices/storage/optical/cd_image/cd_bundle.h"
 #include "emu/media_queue.h"
 #include "emu/services.h"
 
@@ -42,6 +43,7 @@ public:
   struct Config {
     std::array<DriveType, kFloppyDrives> drives{};
     int hard_disks = 0;
+    bool cdrom = false;
     emu::ControllerDefinition* cassette = nullptr; // where its keys go, on a machine with a cassette port
     bool at = false;                               // a register for the data rate, and the drives' disk change line
     bool pcjr = false;                             // its diskette register, and two cartridge slots
@@ -68,6 +70,9 @@ public:
   [[nodiscard]] devices::DiskImage* hard_disk(std::size_t index) const;
   // A hard disk has come or gone since this was last called.
   bool take_hard_disk_change();
+  // What is in the CD-ROM drive, and whether it has changed since this was last called.
+  [[nodiscard]] const devices::optical::CdImage* disc() const;
+  bool take_disc_change();
   [[nodiscard]] const JrCartridge* cartridge(std::size_t index) const;
   // A cartridge has come or gone since this was last called.
   bool take_cartridge_change();
@@ -92,6 +97,8 @@ public:
   void file_parts(std::size_t slot,
                   const std::function<void(std::uint64_t, std::span<const std::uint8_t>)>& use) const override;
   void write_file_part(std::size_t slot, std::uint64_t offset, std::span<const std::uint8_t> bytes) override;
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>>
+  merge_files(std::size_t slot, std::span<const emu::NamedFile> files) const override;
   void select(std::size_t slot, std::optional<std::size_t> index) override;
   void remove(std::size_t slot, std::size_t index) override;
   [[nodiscard]] std::vector<std::string> queue(std::size_t slot) const override;
@@ -120,8 +127,9 @@ private:
   }
 
   [[nodiscard]] bool is_hard_disk(std::size_t slot) const {
-    return !is_floppy(slot) && !is_cassette(slot) && !is_cartridge(slot);
+    return !is_floppy(slot) && !is_cassette(slot) && !is_cartridge(slot) && !is_disc(slot);
   }
+  [[nodiscard]] bool is_disc(std::size_t slot) const { return disc_slot_ && slot == *disc_slot_; }
   [[nodiscard]] bool is_cartridge(std::size_t slot) const {
     return pcjr_ && slot >= first_cartridge_ && slot < first_cartridge_ + kCartridges;
   }
@@ -129,11 +137,13 @@ private:
   bool pcjr_ = false;
   bool at_ = false;
   std::size_t first_cartridge_ = 0; // its slot
+  std::optional<std::size_t> disc_slot_;
   int floppy_drives_ = 0;
   std::array<DriveType, kFloppyDrives> types_;
   std::array<emu::MediaQueue<std::shared_ptr<devices::PcDisk>>, kFloppyDrives> floppies_;
   std::array<emu::MediaQueue<std::shared_ptr<devices::DiskImage>>, kHardDisks> hard_disks_;
   std::array<emu::MediaQueue<std::shared_ptr<JrCartridge>>, kCartridges> cartridges_;
+  emu::MediaQueue<std::shared_ptr<const devices::optical::CdImage>> discs_;
   std::array<devices::FloppyDrive, kFloppyDrives> units_;
   devices::Upd765 controller_;
   std::optional<Cassette> cassette_;
@@ -149,6 +159,7 @@ private:
   bool data_request_ = false;
   bool hard_disk_changed_ = false;
   bool cartridge_changed_ = false;
+  bool disc_changed_ = false;
   bool hard_disk_busy_ = false;
   std::uint64_t hard_disk_steps_ = 0;
 

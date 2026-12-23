@@ -78,6 +78,8 @@ AtConfig at_config(const SettingsValues& settings) {
                    Disks::drive_type(settings.get_string("drive_b_at"))};
   config.hard_disks = std::stoi(settings.get_string("hard_disks_at"));
   config.ide = config.model != Model::kAt5170;
+  config.cdrom = config.ide && settings.get_bool("cdrom");
+  config.sound = SoundCards::config(settings, config.ide);
   config.coprocessor = config.model == Model::kAt486 || settings.get_string("coprocessor_at") == "fitted";
   config.mouse = settings.get_string("serial") == "mouse";
   config.joysticks = std::stoi(settings.get_string("joysticks"));
@@ -242,6 +244,7 @@ public:
                        : phosphor == "white" ? Mda::Phosphor::kWhite
                                              : Mda::Phosphor::kGreen,
                        settings.get_bool("text_color"));
+    board_.sound_cards().set_record_midi(settings.get_bool("record_midi"));
   }
 
   void sync_state(StateArchive& archive) override {
@@ -392,6 +395,8 @@ private:
       return static_cast<DriveLight*>(&board_.disks());
     case ServiceId::Printer:
       return static_cast<Printer*>(&board_.printer());
+    case ServiceId::MidiOut:
+      return board_.sound_cards().has_midi() ? static_cast<MidiOut*>(&board_.sound_cards()) : nullptr;
     case ServiceId::SaveRam:
       return static_cast<SaveRam*>(&board_);
     case ServiceId::MemoryDomains:

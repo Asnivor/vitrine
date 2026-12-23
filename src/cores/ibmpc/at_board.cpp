@@ -44,8 +44,10 @@ constexpr int kSpeakerLevel = 9000;
 
 // Interrupt requests: the second controller's are 8 and up.
 enum Request { kTimer = 0, kKeyboard = 1, kSecond = 2, kSerial = 4, kDiskette = 6, kPrinter = 7 };
-enum SecondRequest { kClock = 0, kVertical = 1, kMouse = 4, kCoprocessor = 5, kFixedDisk = 6 };
+enum SecondRequest { kClock = 0, kVertical = 1, kFree10 = 2, kMouse = 4, kCoprocessor = 5, kFixedDisk = 6, kDisc = 7 };
+constexpr int kBlasterRequest5 = 5; // what the second printer port would have
 constexpr int kDisketteChannel = 2;
+constexpr int kFirstWideChannel = 4;
 
 // Port 61h.
 constexpr int kSpeakerGate = 0x01;
@@ -58,6 +60,10 @@ constexpr int kFastA20 = 0x02;
 
 // Where the 386's BIOS looks for its chip set's registers, by the number that it writes to the port before.
 constexpr int kChipSetData = 0x23;
+constexpr int kChipSetIndex = 0x22;
+// The 386's BIOS opens line A20 for its block moves through this register of the chip set, whose make isn't known.
+constexpr std::uint8_t kChipSetA20Register = 0x87;
+constexpr int kChipSetA20 = 0x02;
 
 // CMOS registers beyond the clock's own.
 enum Cmos : std::size_t {
@@ -104,6 +110,7 @@ Disks::Config disks_config(const AtConfig& config) {
   Disks::Config result;
   result.drives = config.drives;
   result.hard_disks = config.hard_disks;
+  result.cdrom = config.cdrom;
   result.at = true;
   return result;
 }
@@ -138,7 +145,11 @@ AtBoard::AtBoard(const AtConfig& config, RomSet roms, emu::ControllerDefinition&
     : config_(config), ram_(config.base_bytes + config.extended_bytes), rom_(kRomBytes, kOpenBus),
       keys_(controller, config.model == Model::kAt5170 ? KeyboardKind::kAt84 : KeyboardKind::kEnhanced101),
       game_port_(controller, config.joysticks), disks_(disks_config(config)),
-      fixed_disk_(config.ide ? devices::AtFixedDisk::Kind::kIde : devices::AtFixedDisk::Kind::kWd1003) {
+      fixed_disk_(config.ide ? devices::AtFixedDisk::Kind::kIde : devices::AtFixedDisk::Kind::kWd1003),
+      cards_(config.sound, synth_) {
+  if (config.cdrom) {
+    disc_drive_.emplace();
+  }
   controller_.replace_keyboard(config.model == Model::kAt5170 ? devices::AtKeyboard::Model::kAt
                                                               : devices::AtKeyboard::Model::kEnhanced);
   if (config.mouse) {
@@ -205,6 +216,9 @@ int AtBoard::known_type(devices::DiskShape shape) const {
 void AtBoard::reset(std::int64_t time, bool cold) {
   now_ = time;
   timer_time_ = time;
+  sound_start_ = time - (timer_ticks_ + 1) * kTimerTicks;
+  cards_.reset();
+  cards_.begin_frame(sound_start_);
   timer_event_ = time;
   video_event_ = time;
   slow_time_ = time;
@@ -245,11 +259,16 @@ void AtBoard::reset(std::int64_t time, bool cold) {
   disks_.reset(time);
   fixed_disk_.reset();
   attach_fixed_disks();
+  if (disc_drive_) {
+    disc_drive_->reset();
+  }
   pages_.fill(0);
   port_b_ = 0;
   cmos_address_ = 0;
   refresh_ = false;
   system_port_ = 0;
+  chip_set_index_ = 0;
+  chip_set_a20_ = 0;
   reset_requested_ = false;
   a20_ = controller_.a20();
   map_changed_ = true;
@@ -387,6 +406,10 @@ void AtBoard::schedule() {
   if (fixed_disk_.next_event() != devices::AtFixedDisk::kNever) {
     next_event_ = std::min(next_event_, fixed_disk_.next_event() * kMicrosecond);
   }
+  if (disc_drive_ && disc_drive_->next_event() != devices::AtapiDrive::kNever) {
+    next_event_ = std::min(next_event_, disc_drive_->next_event() * kMicrosecond);
+  }
+  next_event_ = std::min(next_event_, cards_.next_event());
 }
 
 void AtBoard::run_events(std::int64_t time) {
@@ -398,7 +421,8 @@ void AtBoard::run_events(std::int64_t time) {
     if (timer_alone && !dma_.active()) {
       const std::int64_t others = std::min({video_event_, slow_time_ + kSlowStep, disks_.next_event()});
       if (others > timer_event_ && serial_.next_event() > timer_event_ && parallel_.next_event() == kNever &&
-          fixed_disk_.next_event() == devices::AtFixedDisk::kNever) {
+          fixed_disk_.next_event() == devices::AtFixedDisk::kNever && cards_.next_event() > timer_event_ &&
+          (!disc_drive_ || disc_drive_->next_event() == devices::AtapiDrive::kNever)) {
         next_event_ = timer_event_;
         return;
       }
@@ -418,6 +442,12 @@ void AtBoard::run_events(std::int64_t time) {
   }
   parallel_.run_to(time);
   run_fixed_disk();
+  if (disc_drive_ && disc_drive_->next_event() <= now_ / kMicrosecond) {
+    run_disc_drive();
+  }
+  if (cards_.next_event() <= time) {
+    run_sound_cards();
+  }
   if (dma_.active() || wide_dma_.active()) {
     run_dma();
   }
@@ -492,12 +522,94 @@ void AtBoard::run_disks() {
     attach_fixed_disks();
     write_configuration(); // for the next start, which a disk that is in from the beginning is in time for
   }
+  if (disc_drive_ && disks_.take_disc_change()) {
+    run_disc_drive();
+    disc_drive_->insert(disks_.disc());
+  }
+}
+
+void AtBoard::run_sound_cards() {
+  cards_.run_to(now_);
+  if (const devices::SoundBlaster* blaster = cards_.blaster(); blaster != nullptr) {
+    dma_.set_dreq(cards_.byte_channel(), blaster->byte_request());
+    if (cards_.word_channel() >= kFirstWideChannel) {
+      wide_dma_.set_dreq(cards_.word_channel() - kFirstWideChannel, blaster->word_request());
+    }
+  }
+}
+
+void AtBoard::run_disc_drive() {
+  const std::int64_t end = now_ / kMicrosecond;
+  while (true) {
+    const std::int64_t time = std::min(disc_drive_->next_event(), end);
+    mix_disc(time * kMicrosecond);
+    disc_drive_->run_to(time);
+    if (disc_drive_->audio_frames() != disc_frame_) {
+      disc_frame_ = disc_drive_->audio_frames();
+      disc_sample_ = 0;
+    }
+    if (time == end) {
+      break;
+    }
+  }
+}
+
+// The disc's sound goes out by the wire from the drive to the sound card.
+void AtBoard::mix_disc(std::int64_t time) {
+  constexpr std::int64_t kSamplesPerSecond = 44'100;
+  constexpr int kLevel = 14'000;
+  const auto put = [&](int left, int right, std::int64_t at) {
+    if (left != disc_left_ || right != disc_right_) {
+      const std::int64_t place = std::max<std::int64_t>(at - sound_start_, 0) / SoundCards::kSoundTicks;
+      synth_.add_delta(static_cast<std::uint32_t>(place), left - disc_left_, right - disc_right_);
+      disc_left_ = left;
+      disc_right_ = right;
+    }
+  };
+  const std::span<const std::int16_t> samples = disc_drive_->audio();
+  if (samples.empty()) {
+    put(0, 0, time);
+    return;
+  }
+  const devices::SoundBlaster::Gain gain =
+      cards_.blaster() != nullptr ? cards_.blaster()->cd_gain() : devices::SoundBlaster::Gain{};
+  const std::int64_t start = disc_drive_->audio_start() * kMicrosecond;
+  while (disc_sample_ < devices::AtapiDrive::kSamplesPerFrame) {
+    const std::int64_t at = start + disc_sample_ * kTicksPerSecond / kSamplesPerSecond;
+    if (at > time) {
+      break;
+    }
+    const auto pair = static_cast<std::size_t>(disc_sample_) * 2;
+    put(samples[pair] * kLevel / 32768 * gain.left / 256, samples[pair + 1] * kLevel / 32768 * gain.right / 256, at);
+    ++disc_sample_;
+  }
 }
 
 void AtBoard::run_fixed_disk() {
   fixed_disk_.run_to(now_ / kMicrosecond);
   disks_.set_hard_disk_activity(fixed_disk_.busy(), fixed_disk_.steps_taken());
 }
+
+namespace {
+
+// The second controller moves words: its addresses are the bus's from the second line up.
+struct WideBus {
+  AtBoard& board;
+  std::uint16_t dma_memory_read(int channel, std::uint16_t address) {
+    const std::uint32_t place = board.wide_dma_address(channel, address);
+    return static_cast<std::uint16_t>(board.peek(place) | board.peek(place + 1) << 8);
+  }
+  void dma_memory_write(int channel, std::uint16_t address, std::uint16_t value) {
+    const std::uint32_t place = board.wide_dma_address(channel, address);
+    board.poke(place, static_cast<std::uint8_t>(value));
+    board.poke(place + 1, static_cast<std::uint8_t>(value >> 8));
+  }
+  std::uint16_t dma_device_read(int) { return board.wide_dma_read(); }
+  void dma_device_write(int, std::uint16_t value) { board.wide_dma_write(value); }
+  void dma_end(int) {}
+};
+
+} // namespace
 
 // A controller takes the bus between two instructions, and the processor waits for it.
 void AtBoard::run_dma() {
@@ -506,11 +618,21 @@ void AtBoard::run_dma() {
     dma_.set_hlda(dma_.hrq());
     dma_.clock(*this);
     ++clocks;
-    if (!dma_.hrq() && !disks_.data_request()) {
+    if (!dma_.hrq()) {
       break;
     }
   }
   dma_.set_hlda(false);
+  WideBus bus{*this};
+  while (wide_dma_.active() && clocks < kMostDmaClocks) {
+    wide_dma_.set_hlda(wide_dma_.hrq());
+    wide_dma_.clock(bus);
+    ++clocks;
+    if (!wide_dma_.hrq()) {
+      break;
+    }
+  }
+  wide_dma_.set_hlda(false);
   const std::int64_t ticks = clocks * kDmaClock * std::max(kProcessor8, config_.processor_ticks);
   stall_ += static_cast<int>(ticks / config_.processor_ticks);
 }
@@ -519,12 +641,17 @@ void AtBoard::update_requests() {
   pic_.set_request(kKeyboard, controller_.keyboard_interrupt());
   pic_.set_request(kSerial, serial_.requests() && serial_.connected());
   pic_.set_request(kDiskette, disks_.interrupt());
-  pic_.set_request(kPrinter, parallel_.interrupt());
+  const int line = cards_.interrupt() ? cards_.interrupt_line() : -1;
+  pic_.set_request(kPrinter, parallel_.interrupt() || line == kPrinter);
+  pic_.set_request(kBlasterRequest5, line == kBlasterRequest5);
   slave_pic_.set_request(kClock, clock_.irq());
-  slave_pic_.set_request(kVertical, graphics_ && graphics_->interrupt());
+  slave_pic_.set_request(kVertical,
+                         (graphics_ && graphics_->interrupt()) || cards_.midi_interrupt() || line == kVertical + 8);
+  slave_pic_.set_request(kFree10, line == kFree10 + 8);
   slave_pic_.set_request(kMouse, controller_.mouse_interrupt());
   slave_pic_.set_request(kCoprocessor, coprocessor_failed_);
   slave_pic_.set_request(kFixedDisk, fixed_disk_.interrupt());
+  slave_pic_.set_request(kDisc, disc_drive_ && disc_drive_->interrupt());
   pic_.set_request(kSecond, slave_pic_.interrupt());
 }
 
@@ -696,14 +823,37 @@ std::uint8_t AtBoard::dma_device_read(int channel) {
   if (channel == kDisketteChannel) {
     value = disks_.dma_read();
     dma_.set_dreq(kDisketteChannel, disks_.data_request());
+  } else if (channel == cards_.byte_channel()) {
+    value = cards_.blaster()->dma_read();
+    dma_.set_dreq(channel, cards_.blaster()->byte_request());
   }
   return value;
+}
+
+std::uint32_t AtBoard::wide_dma_address(int channel, std::uint16_t address) const {
+  constexpr std::array<std::size_t, 4> kWidePageRegisters{15, 11, 9, 10};
+  const std::uint32_t page = pages_[kWidePageRegisters[static_cast<std::size_t>(channel)]];
+  return (page & 0xFE) << 16 | static_cast<std::uint32_t>(address) << 1;
+}
+
+std::uint16_t AtBoard::wide_dma_read() {
+  const std::uint16_t value = cards_.blaster()->dma_read_word();
+  wide_dma_.set_dreq(cards_.word_channel() - kFirstWideChannel, cards_.blaster()->word_request());
+  return value;
+}
+
+void AtBoard::wide_dma_write(std::uint16_t value) {
+  cards_.blaster()->dma_write_word(value);
+  wide_dma_.set_dreq(cards_.word_channel() - kFirstWideChannel, cards_.blaster()->word_request());
 }
 
 void AtBoard::dma_device_write(int channel, std::uint8_t value) {
   if (channel == kDisketteChannel) {
     disks_.dma_write(value);
     dma_.set_dreq(kDisketteChannel, disks_.data_request());
+  } else if (channel == cards_.byte_channel()) {
+    cards_.blaster()->dma_write(value);
+    dma_.set_dreq(channel, cards_.blaster()->byte_request());
   }
 }
 
@@ -725,7 +875,7 @@ bool AtBoard::decoded(int port) const {
 }
 
 void AtBoard::update_a20() {
-  const bool open = controller_.a20() || (system_port_ & kFastA20) != 0;
+  const bool open = controller_.a20() || (system_port_ & kFastA20) != 0 || (chip_set_a20_ & kChipSetA20) != 0;
   if (open != a20_) {
     a20_ = open;
     map_changed_ = true;
@@ -735,7 +885,8 @@ void AtBoard::update_a20() {
 std::uint8_t AtBoard::read_board_port(int port) {
   if (!decoded(port)) {
     if (port == kChipSetData && config_.model == Model::kAt386) {
-      return 0; // no shadow memory, for a BIOS that would keep a disk's shape in it
+      // No shadow memory, for a BIOS that would keep a disk's shape in it.
+      return chip_set_index_ == kChipSetA20Register ? chip_set_a20_ : std::uint8_t{0};
     }
     return port == kSystemPort && has_system_port() ? system_port_ : kOpenBus;
   }
@@ -786,6 +937,11 @@ void AtBoard::write_board_port(int port, std::uint8_t value) {
     if (port == kSystemPort && has_system_port()) {
       reset_requested_ = reset_requested_ || (value & ~system_port_ & kFastReset) != 0;
       system_port_ = value;
+      update_a20();
+    } else if (config_.model == Model::kAt386 && port == kChipSetIndex) {
+      chip_set_index_ = value;
+    } else if (config_.model == Model::kAt386 && port == kChipSetData && chip_set_index_ == kChipSetA20Register) {
+      chip_set_a20_ = value;
       update_a20();
     }
     return;
@@ -881,7 +1037,16 @@ std::uint8_t AtBoard::read_port(std::uint16_t address, std::int64_t time) {
     polled_ = true;
     return game_port_.read(time);
   } else if (port >= printer && port < printer + 4) {
-    return parallel_.read(port & 3);
+    return cards_.has_dac() && (port & 3) == 1 ? cards_.dac_status(time) : parallel_.read(port & 3);
+  } else if (cards_.answers(port)) {
+    value = cards_.read(port, time);
+    run_sound_cards();
+  } else if (disc_drive_ && port >= 0x170 && port < 0x178) {
+    run_disc_drive();
+    value = disc_drive_->read(port & 7, time / kMicrosecond);
+  } else if (disc_drive_ && port == 0x376) {
+    run_disc_drive();
+    return disc_drive_->alternate_status();
   } else if (port >= 0x3B0 && port < 0x3E0) {
     value = read_video_port(port);
     if (port != 0x3C2) {
@@ -916,7 +1081,18 @@ void AtBoard::write_port(std::uint16_t address, std::uint8_t value, std::int64_t
     game_port_.trigger(time);
     return;
   } else if (port >= printer && port < printer + 3) {
+    if (cards_.has_dac()) {
+      cards_.write_dac(port & 3, value, time);
+    }
     parallel_.write(port & 3, value, time);
+  } else if (cards_.answers(port)) {
+    cards_.write(port, value, time);
+    run_sound_cards();
+  } else if (disc_drive_ && port >= 0x170 && port < 0x178) {
+    run_disc_drive();
+    disc_drive_->write(port & 7, value, time / kMicrosecond);
+  } else if (disc_drive_ && port == 0x376) {
+    disc_drive_->write_control(value);
   } else if (port >= 0x3B0 && port < 0x3E0) {
     write_video_port(port, value);
   } else if (port == 0x3F6 && config_.hard_disks > 0) {
@@ -933,17 +1109,22 @@ void AtBoard::write_port(std::uint16_t address, std::uint8_t value, std::int64_t
   schedule();
 }
 
-std::uint16_t AtBoard::read_wide_port(std::uint16_t, std::int64_t time) {
+std::uint16_t AtBoard::read_wide_port(std::uint16_t port, std::int64_t time) {
   now_ = time;
-  const std::uint16_t value = fixed_disk_.read_data(time / kMicrosecond);
+  const std::uint16_t value =
+      port == 0x1F0 ? fixed_disk_.read_data(time / kMicrosecond) : disc_drive_->read_data(time / kMicrosecond);
   update_requests();
   schedule();
   return value;
 }
 
-void AtBoard::write_wide_port(std::uint16_t, std::uint16_t value, std::int64_t time) {
+void AtBoard::write_wide_port(std::uint16_t port, std::uint16_t value, std::int64_t time) {
   now_ = time;
-  fixed_disk_.write_data(value, time / kMicrosecond);
+  if (port == 0x1F0) {
+    fixed_disk_.write_data(value, time / kMicrosecond);
+  } else {
+    disc_drive_->write_data(value, time / kMicrosecond);
+  }
   update_requests();
   schedule();
 }
@@ -958,9 +1139,18 @@ void AtBoard::begin_frame() {
 void AtBoard::end_frame(std::int64_t time) {
   now_ = time;
   run_timer();
+  const std::int64_t end = sound_start_ + timer_ticks_ * kTimerTicks;
+  if (disc_drive_) {
+    run_disc_drive();
+  }
+  run_sound_cards();
+  update_requests();
   schedule();
+  cards_.end_frame(end);
   samples_ = synth_.end_frame(static_cast<std::uint32_t>(timer_ticks_ * kSoundPerTimer));
   timer_ticks_ = 0;
+  sound_start_ = end;
+  cards_.begin_frame(end);
 }
 
 std::uint32_t AtBoard::fields() const {
@@ -1020,17 +1210,32 @@ void AtBoard::sync_state(emu::StateArchive& archive) {
     archive.sync("cmos_address", cmos_address_);
     archive.sync("refresh", refresh_);
     archive.sync("a20", a20_);
+    archive.sync("chip_set_index", chip_set_index_);
+    archive.sync("chip_set_a20", chip_set_a20_);
     archive.sync("system_port", system_port_);
     archive.sync("reset_requested", reset_requested_);
     archive.sync("coprocessor_failed", coprocessor_failed_);
     archive.sync("timer_ticks", timer_ticks_);
     archive.sync("speaker", speaker_);
+    archive.sync("sound_start", sound_start_);
     synth_.sync_state(archive);
+    cards_.sync_state(archive);
+    if (disc_drive_) {
+      disc_drive_->sync_state(archive);
+      archive.sync("disc_frame", disc_frame_);
+      archive.sync("disc_sample", disc_sample_);
+      archive.sync("disc_left", disc_left_);
+      archive.sync("disc_right", disc_right_);
+    }
   });
   if (archive.is_reading()) {
     (void)disks_.take_hard_disk_change();
     for (std::size_t drive = 0; drive < devices::AtFixedDisk::kDrives; ++drive) {
       fixed_disk_.reattach(drive, static_cast<int>(drive) < config_.hard_disks ? disks_.hard_disk(drive) : nullptr);
+    }
+    if (disc_drive_) {
+      (void)disks_.take_disc_change();
+      disc_drive_->reattach(disks_.disc());
     }
     map_changed_ = true;
     schedule();

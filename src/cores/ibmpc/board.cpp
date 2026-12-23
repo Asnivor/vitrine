@@ -30,7 +30,8 @@ static_assert(kTicksPerSecond / kSerialDenominator * kSerialNumerator == 1'843'2
 // step every sixteen of them.
 constexpr int kSoundHz = 3'579'545;
 constexpr std::int64_t kSoundPerTimer = 3;
-constexpr std::int64_t kSoundTicks = kTimerTicks / kSoundPerTimer;
+constexpr std::int64_t kSoundTicks = SoundCards::kSoundTicks;
+static_assert(kSoundTicks == kTimerTicks / kSoundPerTimer);
 constexpr std::int64_t kToneStep = 16 * kSoundTicks;
 constexpr int kSpeakerLevel = 9000;
 constexpr int kToneVolume = 75;
@@ -50,7 +51,7 @@ enum Request {
   kPrinter = 7
 };
 // DMA channels.
-enum Channel { kRefresh = 0, kDisketteChannel = 2, kFixedDiskChannel = 3 };
+enum Channel { kRefresh = 0, kBlasterChannel = 1, kDisketteChannel = 2, kFixedDiskChannel = 3 };
 
 // The 8255's port B.
 constexpr int kSpeakerGate = 0x01;
@@ -142,7 +143,7 @@ Disks::Config disks_config(const BoardConfig& config, emu::ControllerDefinition&
 Board::Board(const BoardConfig& config, RomSet roms, emu::ControllerDefinition& controller)
     : config_(config), ram_(config.ram_bytes), rom_(kAddressSpace - kRomStart, kOpenBus),
       keyboard_(controller, keyboard_kind(config.model), config.digital_joystick),
-      game_port_(controller, config.joysticks), disks_(disks_config(config, controller)) {
+      game_port_(controller, config.joysticks), disks_(disks_config(config, controller)), cards_(config.sound, synth_) {
   if (config.mouse) {
     mouse_.emplace(controller);
   }
@@ -298,6 +299,9 @@ void Board::reset(std::int64_t time) {
   keyboard_taken_ = true;
   printer_data_ = 0;
   printer_control_ = 0;
+  printer_request_ = false;
+  cards_.reset();
+  cards_.begin_frame(sound_start_);
   dma_.reset();
   for (int channel = 0; channel < 4; ++channel) {
     dma_.set_dreq(channel, false);
@@ -373,6 +377,7 @@ void Board::schedule() {
   if (amstrad_system_) {
     next_event_ = std::min(next_event_, amstrad_system_->next_event());
   }
+  next_event_ = std::min(next_event_, cards_.next_event());
 }
 
 void Board::run_events(std::int64_t time) {
@@ -411,7 +416,11 @@ void Board::run_events(std::int64_t time) {
   }
   if (printer_event_ <= time) {
     printer_event_ = kNever;
-    pic_.set_request(kPrinter, false);
+    printer_request_ = false;
+    update_shared_requests();
+  }
+  if (cards_.next_event() <= time) {
+    run_sound_cards();
   }
   if (fixed_disk_) {
     run_fixed_disk();
@@ -515,8 +524,28 @@ void Board::run_fixed_disk() {
 
 void Board::update_fixed_disk_lines() {
   dma_.set_dreq(kFixedDiskChannel, fixed_disk_->data_request());
-  pic_.set_request(kFixedDisk, fixed_disk_->interrupt());
+  update_shared_requests();
   disks_.set_hard_disk_activity(fixed_disk_->busy(), fixed_disk_->steps_taken());
+}
+
+// The Sound Blaster can be on a line that the printer port or the hard disk has too.
+void Board::update_shared_requests() {
+  const int line = cards_.interrupt() ? cards_.interrupt_line() : -1;
+  pic_.set_request(kPrinter, printer_request_ || line == kPrinter);
+  if (!jr_) {
+    pic_.set_request(kFixedDisk, (fixed_disk_ && fixed_disk_->interrupt()) || line == kFixedDisk);
+  }
+  if (cards_.has_midi() || amstrad_system_) {
+    pic_.set_request(kClock, cards_.midi_interrupt() || (amstrad_system_ && amstrad_system_->clock_interrupt()));
+  }
+}
+
+void Board::run_sound_cards() {
+  cards_.run_to(now_);
+  if (const devices::SoundBlaster* blaster = cards_.blaster(); blaster != nullptr) {
+    dma_.set_dreq(kBlasterChannel, blaster->byte_request());
+  }
+  update_shared_requests();
 }
 
 void Board::run_keyboard() {
@@ -702,6 +731,9 @@ std::uint8_t Board::dma_device_read(int channel) {
   if (channel == kDisketteChannel) {
     value = disks_.dma_read();
     dma_.set_dreq(kDisketteChannel, disks_.data_request());
+  } else if (channel == kBlasterChannel && cards_.blaster() != nullptr) {
+    value = cards_.blaster()->dma_read();
+    dma_.set_dreq(channel, cards_.blaster()->byte_request());
   } else if (channel == kFixedDiskChannel && fixed_disk_) {
     value = fixed_disk_->dma_read(now_ / kMicrosecond);
     update_fixed_disk_lines();
@@ -714,6 +746,9 @@ void Board::dma_device_write(int channel, std::uint8_t value) {
   if (channel == kDisketteChannel) {
     disks_.dma_write(value);
     dma_.set_dreq(kDisketteChannel, disks_.data_request());
+  } else if (channel == kBlasterChannel && cards_.blaster() != nullptr) {
+    cards_.blaster()->dma_write(value);
+    dma_.set_dreq(channel, cards_.blaster()->byte_request());
   } else if (channel == kFixedDiskChannel && fixed_disk_) {
     fixed_disk_->dma_write(value, now_ / kMicrosecond);
     update_fixed_disk_lines();
@@ -876,7 +911,7 @@ void Board::write_tandy_port(int port, std::uint8_t value) {
 
 void Board::run_amstrad_clock() {
   amstrad_system_->run_to(now_);
-  pic_.set_request(kClock, amstrad_system_->clock_interrupt());
+  update_shared_requests();
 }
 
 std::uint8_t Board::read_amstrad_port(int port) {
@@ -969,7 +1004,10 @@ void Board::load_save_ram(std::span<const std::uint8_t> data) {
 
 // ---- ports ----
 
-std::uint8_t Board::read_parallel(int port) const {
+std::uint8_t Board::read_parallel(int port) {
+  if (cards_.has_dac() && port == 1) {
+    return cards_.dac_status(now_);
+  }
   switch (port) {
   case 0:
     return printer_data_;
@@ -984,6 +1022,9 @@ std::uint8_t Board::read_parallel(int port) const {
 }
 
 void Board::write_parallel(int port, std::uint8_t value) {
+  if (cards_.has_dac()) {
+    cards_.write_dac(port, value, now_);
+  }
   if (port == 0) {
     printer_data_ = value;
     return;
@@ -994,11 +1035,12 @@ void Board::write_parallel(int port, std::uint8_t value) {
   const bool strobed = (value & kStrobe) != 0 && (printer_control_ & kStrobe) == 0;
   printer_control_ = value & 0x1F;
   if (strobed) {
-    if (printed_.size() < kMostPrinted) {
+    if (printed_.size() < kMostPrinted && !cards_.has_dac()) {
       printed_.push_back(printer_data_);
     }
     if ((value & kPrinterInterrupt) != 0) {
-      pic_.set_request(kPrinter, true);
+      printer_request_ = true;
+      update_shared_requests();
       printer_event_ = now_ + kAcknowledgeTime;
     }
   }
@@ -1060,6 +1102,9 @@ std::uint8_t Board::read_port(std::uint16_t port, std::int64_t time) {
     run_serial();
     value = serial_.read(port & 7);
     update_serial_lines();
+  } else if (cards_.answers(port)) {
+    value = cards_.read(port, time);
+    run_sound_cards();
   } else {
     return value;
   }
@@ -1142,6 +1187,9 @@ void Board::write_port(std::uint16_t port, std::uint8_t value, std::int64_t time
     run_serial();
     serial_.write(port & 7, value);
     update_serial_lines();
+  } else if (cards_.answers(port)) {
+    cards_.write(port, value, time);
+    run_sound_cards();
   } else {
     return;
   }
@@ -1161,9 +1209,13 @@ void Board::end_frame(std::int64_t time) {
   if (tone_) {
     run_tone(end);
   }
+  run_sound_cards();
+  schedule();
+  cards_.end_frame(end);
   samples_ = synth_.end_frame(static_cast<std::uint32_t>(timer_ticks_ * kSoundPerTimer));
   sound_start_ = end;
   timer_ticks_ = 0;
+  cards_.begin_frame(end);
 }
 
 Rational Board::refresh_rate() const {
@@ -1203,6 +1255,7 @@ void Board::sync_state(emu::StateArchive& archive) {
     archive.sync("keyboard_taken", keyboard_taken_);
     archive.sync("printer_data", printer_data_);
     archive.sync("printer_control", printer_control_);
+    archive.sync("printer_request", printer_request_);
     archive.sync("timer_ticks", timer_ticks_);
     archive.sync("speaker", speaker_);
     archive.sync("reset_requested", reset_requested_);
@@ -1241,6 +1294,7 @@ void Board::sync_state(emu::StateArchive& archive) {
       monochrome_->sync_state(archive);
     }
     synth_.sync_state(archive);
+    cards_.sync_state(archive);
   });
   if (archive.is_reading()) {
     (void)disks_.take_hard_disk_change();

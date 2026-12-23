@@ -11,6 +11,7 @@
 #include "cores/ibmpc/mda.h"
 #include "cores/ibmpc/parallel_port.h"
 #include "cores/ibmpc/serial_port.h"
+#include "cores/ibmpc/sound_cards.h"
 #include "cores/ibmpc/time.h"
 #include "devices/cpu/x87/x87.h"
 #include "devices/io/i8042/i8042.h"
@@ -20,6 +21,7 @@
 #include "devices/rtc/mc146818/mc146818.h"
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/hard_disk/at_fixed_disk/at_fixed_disk.h"
+#include "devices/storage/optical/atapi_drive/atapi_drive.h"
 #include "devices/video/ega_vga/ega_vga.h"
 #include "emu/core.h"
 #include "emu/services.h"
@@ -45,6 +47,8 @@ struct AtConfig {
   std::array<Disks::DriveType, Disks::kFloppyDrives> drives{};
   int hard_disks = 1;
   bool ide = false; // or IBM's own adapter
+  bool cdrom = false;
+  SoundCards::Config sound;
   bool coprocessor = false;
   bool mouse = false;
   int joysticks = 0;
@@ -98,7 +102,9 @@ public:
   std::uint8_t read_port(std::uint16_t port, std::int64_t time);
   void write_port(std::uint16_t port, std::uint8_t value, std::int64_t time);
   // The ports that take 16 bits at once.
-  [[nodiscard]] bool wide_port(std::uint16_t port) const { return port == 0x1F0 && config_.hard_disks > 0; }
+  [[nodiscard]] bool wide_port(std::uint16_t port) const {
+    return (port == 0x1F0 && config_.hard_disks > 0) || (port == 0x170 && disc_drive_);
+  }
   std::uint16_t read_wide_port(std::uint16_t port, std::int64_t time);
   void write_wide_port(std::uint16_t port, std::uint16_t value, std::int64_t time);
 
@@ -107,6 +113,10 @@ public:
   void dma_memory_write(int channel, std::uint16_t address, std::uint8_t value);
   std::uint8_t dma_device_read(int channel);
   void dma_device_write(int channel, std::uint8_t value);
+  // The second controller's, whose bus is 16 bits wide.
+  [[nodiscard]] std::uint32_t wide_dma_address(int channel, std::uint16_t address) const;
+  std::uint16_t wide_dma_read();
+  void wide_dma_write(std::uint16_t value);
   void dma_verify(int channel) { static_cast<void>(dma_device_read(channel)); }
   void dma_end(int channel);
 
@@ -126,6 +136,7 @@ public:
   [[nodiscard]] AtKeys& keys() { return keys_; }
   [[nodiscard]] Disks& disks() { return disks_; }
   [[nodiscard]] ParallelPort& printer() { return parallel_; }
+  [[nodiscard]] SoundCards& sound_cards() { return cards_; }
   [[nodiscard]] std::span<std::uint8_t> ram() { return ram_; }
   [[nodiscard]] std::span<std::uint8_t> video_memory();
 
@@ -151,6 +162,9 @@ private:
   void run_disks();
   void run_fixed_disk();
   void run_dma();
+  void run_disc_drive();
+  void mix_disc(std::int64_t time);
+  void run_sound_cards();
   void update_requests();
   void update_speaker();
   void schedule();
@@ -182,6 +196,7 @@ private:
   GamePort game_port_;
   Disks disks_;
   devices::AtFixedDisk fixed_disk_;
+  std::optional<devices::AtapiDrive> disc_drive_;
   std::optional<Cga> color_;
   std::optional<Mda> monochrome_;
   std::optional<devices::EgaVga> graphics_;
@@ -203,14 +218,22 @@ private:
   bool refresh_ = false; // changes with every refresh
   bool a20_ = true;
   std::uint8_t system_port_ = 0;
+  std::uint8_t chip_set_index_ = 0;
+  std::uint8_t chip_set_a20_ = 0;
   bool reset_requested_ = false;
   bool map_changed_ = false;
   bool coprocessor_failed_ = false;
   bool polled_ = false;
 
   std::int64_t timer_ticks_ = 0; // since the frame began, for the sound
+  std::int64_t sound_start_ = 0;
   bool speaker_ = false;
   devices::StereoSynth synth_{8192};
+  SoundCards cards_;
+  // The disc's own sound: the next of the pairs that the drive has read, and what the synth has been given.
+  std::uint32_t disc_frame_ = 0;
+  int disc_sample_ = 0;
+  int disc_left_ = 0, disc_right_ = 0;
   std::span<const std::int16_t> samples_;
 };
 

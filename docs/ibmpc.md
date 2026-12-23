@@ -117,7 +117,8 @@ under the display's. A0h's lowest bit takes the window at B8000 off the bus for 
 
 **AT and clones.** 640 KB at 0, the video memory at A0000, its card's ROM at C0000, the BIOS at F0000 and again at the top
 of the address space, and the rest of the memory from 100000 on. Line A20 goes through the keyboard controller, and on the 386
-and 486 also through port 92h.
+and 486 also through port 92h. The 386's BIOS opens it for its own block moves in its chip set (register 87h at ports 22h
+and 23h).
 
 ## 5. Ports
 
@@ -212,6 +213,28 @@ composite monitor of the time. The PC1512 has the 5153 too, as the nearest to it
   as a plain image. Images too large for memory are read from their file.
 
 - **The AT's and the clones' configuration** is kept by their batteries, a save file for each model.
+
+- **CD-ROM** (the clones): an ISO, a CHD, or a cue sheet with its tracks, in an ATAPI drive alone on the second IDE cable
+  (170h to 177h and 376h, interrupt 15). DOS needs the drive's driver and MSCDEX, as it did. A disc's own sound goes through
+  the Sound Blaster's mixer.
+
+### Sound
+
+The speaker is on the timer's third counter in every machine. The machines with slots (all but the PCjr and the HX) take one
+sound card, a converter or a printer at the printer port, and a MIDI interface (`sound_cards.cpp`):
+
+| Card | What | At |
+|---|---|---|
+| AdLib | YM3812 | 388h |
+| Creative Game Blaster | two SAA1099s | 220h |
+| Sound Blaster 1.5, 2.0 | YM3812 and the DSP; the 1.5 has the two SAA1099s too | 220h, interrupt 7, DMA 1 |
+| Sound Blaster Pro 2 | YMF262, stereo samples, the mixer | the same |
+| Sound Blaster 16 | YMF262, 16-bit samples | 220h, interrupt 5, DMA 1 and 5 |
+| Covox Speech Thing, Disney Sound Source | a converter of 8 bits; Disney's has a queue of 16 bytes at 7 kHz | the printer port |
+| Roland MPU-401 | its UART mode, kept as a MIDI file | 330h, interrupt 2 (9) |
+
+On an XT the 16's interrupt is the hard disk's, so it is for the clones only. The mixer starts where Creative's set-up program would
+leave it, with everything at the top. The FM chips are ymfm's.
 
 ## 8. Firmware
 

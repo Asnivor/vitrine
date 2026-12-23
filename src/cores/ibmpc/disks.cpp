@@ -73,6 +73,10 @@ Disks::Disks(const Config& config) : pcjr_(config.pcjr), at_(config.at), types_(
   for (std::size_t i = 0; i < static_cast<std::size_t>(config.hard_disks); ++i) {
     slots_.push_back({kHardDiskIds[i], kHardDiskNames[i], kHardDiskFiles});
   }
+  if (config.cdrom) {
+    disc_slot_ = slots_.size();
+    slots_.push_back({"cdrom", "CD-ROM", {"iso", "cue", "chd"}});
+  }
   if (config.cassette != nullptr) {
     cassette_.emplace(slots_.size(), *config.cassette);
     slots_.push_back({"cassette", "Cassette", {"wav", "csw", "tzx"}});
@@ -201,6 +205,23 @@ bool Disks::take_hard_disk_change() {
   return changed;
 }
 
+const devices::optical::CdImage* Disks::disc() const {
+  const auto* entry = discs_.current_entry();
+  return entry != nullptr ? entry->value.get() : nullptr;
+}
+
+bool Disks::take_disc_change() {
+  const bool changed = disc_changed_;
+  disc_changed_ = false;
+  return changed;
+}
+
+// A cue sheet with its tracks' files.
+std::optional<std::vector<std::uint8_t>> Disks::merge_files(std::size_t slot,
+                                                            std::span<const emu::NamedFile> files) const {
+  return is_disc(slot) ? devices::optical::cd_bundle_from_files(files) : std::nullopt;
+}
+
 const JrCartridge* Disks::cartridge(std::size_t index) const {
   const auto* entry = cartridges_[index].current_entry();
   return entry != nullptr ? entry->value.get() : nullptr;
@@ -224,7 +245,10 @@ std::size_t Disks::add(std::size_t slot, std::vector<std::uint8_t> image, std::s
   const std::uint64_t hash = fnv1a64(std::as_bytes(std::span(image)));
   std::size_t index = 0;
   bool empty = false;
-  if (is_cartridge(slot)) {
+  if (is_disc(slot)) {
+    index = discs_.add(std::move(name), hash, devices::optical::cd_from_image(image));
+    empty = !discs_.current();
+  } else if (is_cartridge(slot)) {
     auto& queue = cartridges_[slot - first_cartridge_];
     index = queue.add(std::move(name), hash, std::make_shared<JrCartridge>(load_jr_cartridge(image)));
     empty = !queue.current();
@@ -302,6 +326,11 @@ void Disks::select(std::size_t slot, std::optional<std::size_t> index) {
     cassette_->select(index);
     return;
   }
+  if (is_disc(slot)) {
+    discs_.set_current(index);
+    disc_changed_ = true;
+    return;
+  }
   if (is_cartridge(slot)) {
     cartridges_[slot - first_cartridge_].set_current(index);
     cartridge_changed_ = true;
@@ -333,6 +362,8 @@ void Disks::remove(std::size_t slot, std::size_t index) {
   }
   if (is_floppy(slot)) {
     floppies_[slot].remove(index);
+  } else if (is_disc(slot)) {
+    discs_.remove(index);
   } else if (is_cartridge(slot)) {
     cartridges_[slot - first_cartridge_].remove(index);
   } else {
@@ -347,6 +378,9 @@ std::vector<std::string> Disks::queue(std::size_t slot) const {
   if (is_cartridge(slot)) {
     return cartridges_[slot - first_cartridge_].names();
   }
+  if (is_disc(slot)) {
+    return discs_.names();
+  }
   return is_floppy(slot) ? floppies_[slot].names() : hard_disks_.at(hard_disk_index(slot)).names();
 }
 
@@ -356,6 +390,9 @@ std::optional<std::size_t> Disks::current(std::size_t slot) const {
   }
   if (is_cartridge(slot)) {
     return cartridges_[slot - first_cartridge_].current();
+  }
+  if (is_disc(slot)) {
+    return discs_.current();
   }
   return is_floppy(slot) ? floppies_[slot].current() : hard_disks_.at(hard_disk_index(slot)).current();
 }
@@ -379,7 +416,7 @@ std::optional<Disks::Written> Disks::written(std::size_t slot, std::size_t index
   if (is_cassette(slot)) {
     return cassette_->written(index);
   }
-  if (is_cartridge(slot)) {
+  if (is_cartridge(slot) || is_disc(slot)) {
     return std::nullopt;
   }
   if (!is_floppy(slot)) {
@@ -483,6 +520,9 @@ void Disks::sync_state(emu::StateArchive& archive) {
     for (auto& queue : cartridges_) {
       queue.sync_state(archive, "Cartridge");
     }
+    if (disc_slot_) {
+      discs_.sync_state(archive, "CD-ROM");
+    }
     if (archive.is_reading()) {
       write_output(output_);
     }
@@ -494,6 +534,7 @@ void Disks::sync_state(emu::StateArchive& archive) {
   if (archive.is_reading()) {
     hard_disk_changed_ = true;
     cartridge_changed_ = false;
+    disc_changed_ = true;
   }
 }
 

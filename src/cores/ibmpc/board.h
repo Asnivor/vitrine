@@ -14,6 +14,7 @@
 #include "cores/ibmpc/keyboard.h"
 #include "cores/ibmpc/mda.h"
 #include "cores/ibmpc/serial_mouse.h"
+#include "cores/ibmpc/sound_cards.h"
 #include "cores/ibmpc/time.h"
 #include "devices/cpu/x87/x87.h"
 #include "devices/io/i8237/i8237.h"
@@ -49,6 +50,7 @@ struct BoardConfig {
   int joysticks = 0;
   bool digital_joystick = false; // the Amstrads', in the keyboard
   int clock_year = 1987;
+  SoundCards::Config sound;
 };
 
 // Everything on the system board and in the slots but the processor: memory, the chips and the ports. The PC and XT are
@@ -153,6 +155,7 @@ public:
 
   [[nodiscard]] Keyboard& keyboard() { return keyboard_; }
   [[nodiscard]] Disks& disks() { return disks_; }
+  [[nodiscard]] SoundCards& sound_cards() { return cards_; }
   [[nodiscard]] std::span<std::uint8_t> ram() { return ram_; }
   [[nodiscard]] std::span<std::uint8_t> video_memory() {
     return amstrad_video_ ? amstrad_video_->memory()
@@ -183,9 +186,11 @@ private:
   void pass_timer_outputs();
   void update_speaker();
   void update_fixed_disk_lines();
+  void run_sound_cards();
+  void update_shared_requests();
   void attach_fixed_disks();
   void update_serial_lines();
-  std::uint8_t read_parallel(int port) const;
+  std::uint8_t read_parallel(int port);
   void write_parallel(int port, std::uint8_t value);
   void map_memory();
   void map_cartridges();
@@ -260,6 +265,7 @@ private:
   std::uint8_t tandy_control_ = 0; // A0h: where its video memory is among the rest
   std::uint8_t printer_data_ = 0;
   std::uint8_t printer_control_ = 0;
+  bool printer_request_ = false;
   std::vector<std::uint8_t> printed_;
   bool polled_ = false;
   bool reset_requested_ = false;
@@ -269,6 +275,7 @@ private:
   std::int64_t tone_event_ = 0;  // the sound chip has run to here
   bool speaker_ = false;
   devices::StereoSynth synth_{8192};
+  SoundCards cards_;
   std::span<const std::int16_t> samples_;
 };
 

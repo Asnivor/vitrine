@@ -45,7 +45,11 @@ inline std::unique_ptr<host::Session> make(Settings settings) {
   const auto& factory = ibmpc_factory();
   emu::SettingsValues sync(factory.sync_schema());
   for (const auto& [name, value] : settings) {
-    sync.set(name, std::string(value));
+    if (std::string_view(value) == "true" || std::string_view(value) == "false") {
+      sync.set(name, std::string_view(value) == "true");
+    } else {
+      sync.set(name, std::string(value));
+    }
   }
   return std::make_unique<host::Session>(factory, sync, emu::SettingsValues(factory.settings_schema()), options());
 }

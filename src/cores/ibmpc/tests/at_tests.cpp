@@ -9,6 +9,7 @@
 #include <filesystem>
 #include <string>
 #include <string_view>
+#include <tuple>
 
 namespace vitrine::cores {
 
@@ -72,18 +73,25 @@ TEST_CASE("The clones start DOS from an IDE disk and answer a typed line (local)
   if (!has_at_firmware() || !std::filesystem::exists(kHardDisk)) {
     SKIP("Local AT ROMs or hard disk unavailable");
   }
-  for (const auto& [model, display] :
-       {std::pair{"at286", "ega"}, std::pair{"at386", "vga"}, std::pair{"at486", "et4000"}}) {
+  for (const auto& [model, display, card] : {std::tuple{"at286", "ega", "sb-2.0"}, std::tuple{"at386", "vga", "sb-pro"},
+                                             std::tuple{"at486", "et4000", "sb-16"}}) {
     CAPTURE(model, display);
-    auto session = make({{"model", model}, {"video_at", display}, {"coprocessor_at", "fitted"}});
+    auto session = make({{"model", model}, {"video_at", display}, {"sound_at", card}, {"coprocessor_at", "fitted"}});
     insert_hard_disk(*session, 1);
     CHECK(run_until(*session, "Numeric Processor  : Present", 3000));
     REQUIRE(run_until(*session, "SMARTDRV", 4000));
+    CHECK(screen(*session, 80).find("Unable to control A20") == std::string::npos);
     run(*session, 200);
     type(*session, "VER\n");
     const bool answered = run_until(*session, "MS-DOS Version 6.22", 300);
     INFO(screen(*session, 80));
     CHECK(answered);
+    // The Sound Blaster says AAh once it is reset, and the CD-ROM drive has its signature.
+    type(*session, "CLS\nDEBUG\nO 226 1\nO 226 0\nI 22A\nI 174\n");
+    const bool found = run_until(*session, "-i 174\n14", 300);
+    INFO(screen(*session, 80));
+    CHECK(found);
+    CHECK(screen(*session, 80).find("-i 22a\nAA") != std::string::npos);
   }
 }
 

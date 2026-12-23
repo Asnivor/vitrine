@@ -51,6 +51,9 @@ BoardConfig board_config(const SettingsValues& settings) {
     config.joysticks = std::stoi(settings.get_string("joysticks"));
   }
   config.clock_year = std::stoi(settings.get_string("clock_year"));
+  if (!pcjr && config.model != Model::kTandy1000Hx) { // which have slots
+    config.sound = SoundCards::config(settings, false);
+  }
   return config;
 }
 
@@ -246,6 +249,7 @@ public:
                        : phosphor == "white" ? Mda::Phosphor::kWhite
                                              : Mda::Phosphor::kGreen,
                        settings.get_bool("text_color"));
+    board_.sound_cards().set_record_midi(settings.get_bool("record_midi"));
   }
 
   void sync_state(StateArchive& archive) override {
@@ -378,6 +382,8 @@ private:
       return static_cast<TapeDeckStatus*>(board_.disks().cassette());
     case ServiceId::Printer:
       return static_cast<Printer*>(&board_);
+    case ServiceId::MidiOut:
+      return board_.sound_cards().has_midi() ? static_cast<MidiOut*>(&board_.sound_cards()) : nullptr;
     case ServiceId::SaveRam:
       return board_.keeps_settings() ? static_cast<SaveRam*>(&board_) : nullptr;
     case ServiceId::MemoryDomains:
@@ -482,12 +488,12 @@ public:
          "3.5-inch disk"},
         {"pc1512", "Intel 8086, 8 MHz", "Amstrad 40041", "Speaker", "", "5.25-inch disk, hard disk"},
         {"5170", "Intel 80286, 6 MHz", "IBM EGA", "Speaker", "3 MB", "5.25-inch HD disk, hard disk"},
-        {"at286", "Intel 80286, 12 MHz", "IBM VGA", "Speaker", "16 MB",
-         "5.25-inch HD disk, 3.5-inch HD disk, hard disk"},
-        {"at386", "Intel 80386, 33 MHz", "IBM VGA or Tseng ET4000", "Speaker", "16 MB",
-         "5.25-inch HD disk, 3.5-inch HD disk, hard disk"},
-        {"at486", "Intel 80486, 33 MHz", "IBM VGA or Tseng ET4000", "Speaker", "16 MB",
-         "5.25-inch HD disk, 3.5-inch HD disk, hard disk"},
+        {"at286", "Intel 80286, 12 MHz", "IBM VGA", "Sound Blaster 16 (Yamaha YMF262), speaker", "16 MB",
+         "5.25-inch HD disk, 3.5-inch HD disk, hard disk, CD-ROM"},
+        {"at386", "Intel 80386, 33 MHz", "IBM VGA or Tseng ET4000", "Sound Blaster 16 (Yamaha YMF262), speaker",
+         "16 MB", "5.25-inch HD disk, 3.5-inch HD disk, hard disk, CD-ROM"},
+        {"at486", "Intel 80486, 33 MHz", "IBM VGA or Tseng ET4000", "Sound Blaster 16 (Yamaha YMF262), speaker",
+         "16 MB", "5.25-inch HD disk, 3.5-inch HD disk, hard disk, CD-ROM"},
     };
     return kParts;
   }
@@ -627,6 +633,35 @@ public:
           .add_enum("hard_disk", "Hard disk", "The adapter in the machine, with one drive on it.", "none",
                     {{"none", "None"}, {"wd1002", "Western Digital WD1002A-WX1"}})
           .for_models({"5150", "5160", "pc1512"});
+      schema.add_bool("cdrom", "CD-ROM drive", "An IDE drive on a cable of its own. DOS needs its driver.", true)
+          .for_models({"at286", "at386", "at486"});
+      schema
+          .add_enum("sound", "Sound card", "Beside the machine's own speaker.", "none",
+                    {{"none", "None"},
+                     {"adlib", "AdLib"},
+                     {"game-blaster", "Creative Game Blaster"},
+                     {"sb-1.5", "Sound Blaster 1.5"},
+                     {"sb-2.0", "Sound Blaster 2.0"}})
+          .for_models({"5150", "5160", "1000sx", "pc1512", "5170"});
+      schema
+          .add_enum("sound_at", "Sound card",
+                    "Beside the machine's own speaker. The Sound Blasters are at 220h with DMA channel 1 (and 5), on "
+                    "interrupt 7, or 5 for the 16.",
+                    "sb-16",
+                    {{"none", "None"},
+                     {"adlib", "AdLib"},
+                     {"sb-2.0", "Sound Blaster 2.0"},
+                     {"sb-pro", "Sound Blaster Pro 2"},
+                     {"sb-16", "Sound Blaster 16"}})
+          .for_models({"at286", "at386", "at486"});
+      schema
+          .add_enum("printer_port", "Printer port", "What is plugged into it.", "printer",
+                    {{"printer", "A printer"}, {"covox", "Covox Speech Thing"}, {"disney", "Disney Sound Source"}})
+          .for_models({"5150", "5160", "1000sx", "pc1512", "5170", "at286", "at386", "at486"});
+      schema
+          .add_bool("mpu401", "MIDI interface", "Roland's MPU-401 at 330h. What is sent to it is kept as a MIDI file.",
+                    false)
+          .for_models({"5150", "5160", "1000sx", "pc1512", "5170", "at286", "at386", "at486"});
       schema
           .add_enum("coprocessor", "Maths coprocessor", "The empty socket beside the processor.", "none",
                     {{"none", "None"}, {"8087", "Intel 8087"}})
@@ -681,6 +716,8 @@ public:
                       "The CGA's colour burst is badly placed in its 80-column modes. Some composite displays find it "
                       "all the same; others show grey unless the program sets a border colour. Off: grey.",
                       true);
+      schema.add_bool("record_midi", "Record MIDI out",
+                      "With a MIDI interface: what a program sends is kept as a MIDI file in userdata/midi.", true);
       return schema;
     }();
     return kSchema;
