@@ -1994,7 +1994,7 @@ public:
           return false;
         }
         const auto address = static_cast<std::uint16_t>(data[pos] | (data[pos + 1] << 8));
-        cpu_.set_reg16(Cpu::PCl, Cpu::PCh, address);
+        start_program(address);
         return true;
       } else {
         pos += static_cast<std::size_t>(length);  // a comment record
@@ -2002,8 +2002,24 @@ public:
     }
     return true;
   }
+  // A program is put in between two frames, where the processor may be part way through an instruction, which would
+  // go on to move the program counter. It is abandoned; the interrupt state is kept.
+  void start_program(std::uint16_t address) {
+    const bool iff1 = cpu_.IFF1();
+    const bool iff2 = cpu_.IFF2();
+    const int interrupt_mode = cpu_.InterruptMode();
+    const auto interrupt_page = cpu_.Regs[Cpu::I];
+    const auto refresh = cpu_.Regs[Cpu::R];
+    cpu_.ResetLine();
+    cpu_.SetIFF1(iff1);
+    cpu_.SetIFF2(iff2);
+    cpu_.SetInterruptMode(interrupt_mode);
+    cpu_.Regs[Cpu::I] = interrupt_page;
+    cpu_.Regs[Cpu::R] = refresh;
+    cpu_.set_reg16(Cpu::PCl, Cpu::PCh, address);
+    update_irq();
+  }
   void load_program() {
-    in_program_ = programs_.current();
     if (const auto* e = programs_.current_entry()) {
       if (!apply_cmd(e->value)) {
         throw std::runtime_error(e->name + " is not a /CMD this machine can load");
@@ -2378,10 +2394,8 @@ public:
         deck_.sync_state(ar);
       });
       ar.section("programs", 1, [&] {
+        // (the state's memory and registers already hold the program as far as it had run)
         programs_.sync_state(ar, "trs80/program");
-        if (ar.is_reading() && programs_.current() != in_program_) {
-          load_program();
-        }
       });
       if (disk_) {
         ar.section("disks", 1, [&] {
@@ -2492,7 +2506,6 @@ public:
   std::array<MediaQueue<std::shared_ptr<devices::FluxDisk>>, 2> disks_;
   std::array<std::optional<std::size_t>, 2> in_drive_;
   std::array<std::optional<std::size_t>, 2> in_deck_;
-  std::optional<std::size_t> in_program_;
   std::unique_ptr<Disk> disk_;
   mutable std::array<const devices::FluxDisk*, 2> report_disk_{};
   mutable std::array<std::uint64_t, 2> report_changes_{};
