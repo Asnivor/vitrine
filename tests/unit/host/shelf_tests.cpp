@@ -127,6 +127,10 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("Elektronika BK-0010/x.bin", program).empty());
   CHECK(first("g/x.bkd", bytes("")) == "bk");
   CHECK(first("Elektronika BK-0011M/x.img", bytes("")) == "bk");
+  // a NewBrain's tape begins with a block of its name, whose sum must be right; any other .bas is a listing
+  const std::vector<std::uint8_t> tape{0x00, 0x01, 0x00, 'a', 0x81, 0x1E, 0x01};
+  CHECK(first("g/x.bas", tape) == "newbrain");
+  CHECK(first("Grundy NewBrain/x.bas", bytes("10 PRINT")).empty());
   // a folder may name the model
   const auto coco = recognise("Tandy TRS 80 Color Computer/x.cas", "x.cas", {}, 0);
   CHECK(coco.machines.front().core == "dragon");

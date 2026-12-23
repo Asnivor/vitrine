@@ -471,6 +471,11 @@ target_sources(vitrine_devices PRIVATE
   cpu/cop400/cop400_disassembler.h
   cpu/cop400/cop420.h)
 
+# The Grundy NewBrain's cassette files.
+target_sources(vitrine_devices PRIVATE
+  storage/tape/formats/newbrain_tape/newbrain_tape.cpp
+  storage/tape/formats/newbrain_tape/newbrain_tape.h)
+
 # The 1801VM1, the PDP-11 on a chip of the Elektronika BK, and the PDP-11 disassembler.
 target_sources(vitrine_devices PRIVATE
   cpu/k1801vm1/k1801vm1.h
@@ -656,6 +661,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/io/k1801vp014/tests/k1801vp014_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/k1801vp128/tests/k1801vp128_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/bk_tape/tests/bk_tape_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/newbrain_tape/tests/newbrain_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/k1801vp037/tests/k1801vp037_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/x86/tests/at_post_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/x86/tests/moo_reader.cpp
