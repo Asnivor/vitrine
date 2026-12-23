@@ -23,3 +23,30 @@ TEST_CASE("Z80 DMA reads a fixed FDC port into incrementing RAM", "[x1][z80dma]"
   dma.complete(2);
   CHECK_FALSE(dma.enabled());
 }
+
+TEST_CASE("Z80 DMA interrupts as RDY becomes active, once each time", "[z80dma][abc80][abc800]") {
+  vitrine::devices::Z80Dma dma;
+  // Interrupts enabled (WR3), on ready (WR4's control byte), ready active high (WR5)
+  for (int value : {0xA0, 0x91, 0x40, 0x8A}) {
+    dma.write(static_cast<std::uint8_t>(value));
+  }
+  dma.watch_ready(false);
+  CHECK_FALSE(dma.interrupt());
+  dma.watch_ready(true);
+  CHECK(dma.interrupt());
+  static_cast<void>(dma.acknowledge());
+  dma.watch_ready(true);
+  CHECK_FALSE(dma.interrupt());
+  dma.watch_ready(false);
+  dma.watch_ready(true);
+  CHECK(dma.interrupt());
+}
+
+TEST_CASE("Z80 DMA leaves RDY alone unless its interrupt is asked for", "[z80dma][abc80][abc800]") {
+  vitrine::devices::Z80Dma dma;
+  for (int value : {0x80, 0x91, 0x40, 0x8A}) {
+    dma.write(static_cast<std::uint8_t>(value));
+  }
+  dma.watch_ready(true);
+  CHECK_FALSE(dma.interrupt());
+}

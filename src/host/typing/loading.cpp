@@ -321,6 +321,8 @@ constexpr Loading kLoading[] = {
     {"msx", "", "dsk", "~600\n"}, // to "Enter date", which a disk without AUTOEXEC asks
     {"tvc", "", kTapes, "~500 ~100 LOAD\n"}, // the title waits for a key; a space before a command does no harm
     {"primo", "", "ptp pri wav csw", "~150LOAD\n"},
+    {"abc80", "", kTapes, "~150RUN CAS:\n"},
+    {"abc80", "", "bac", "~200RUN\n"},
 };
 
 } // namespace

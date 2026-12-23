@@ -325,6 +325,8 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/atari8/disk_image.cpp
   storage/floppy/formats/atari8/disk_image.h
   storage/floppy/formats/imd/imd.cpp
+  storage/floppy/formats/luxor/abc_disk.cpp
+  storage/floppy/formats/luxor/abc_disk.h
   storage/floppy/formats/imd/imd.h
   storage/floppy/formats/td0/td0_format.cpp
   storage/floppy/media/flux_disk.cpp
@@ -347,6 +349,8 @@ add_library(vitrine_devices STATIC
   storage/tape/formats/c64tap/c64tap_format.cpp
   storage/floppy/media/gcr_disk.cpp
   storage/floppy/media/gcr_disk.h
+  storage/drives/luxor_55_21046/luxor_55_21046.cpp
+  storage/drives/luxor_55_21046/luxor_55_21046.h
   storage/drives/cbm1541/cbm1541.cpp
   storage/drives/cbm1541/cbm1541.h
   storage/drives/cbm1541/gcr_head.cpp
@@ -663,6 +667,8 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/ata/tests/ata_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/ide/tests/ide_channel_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/printer/cbm_serial_printer/tests/cbm_serial_printer_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/drives/luxor_55_21046/tests/luxor_55_21046_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/luxor/tests/abc_disk_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/drives/cbm1541/tests/cbm1541_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/drives/cbm1551/tests/cbm1551_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/drives/cbm1571/tests/cbm1571_tests.cpp

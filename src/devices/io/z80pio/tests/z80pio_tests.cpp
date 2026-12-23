@@ -88,3 +88,20 @@ TEST_CASE("Z80 PIO: the control register reads the interrupt words", "[z80pio]")
   pio.write_alt(0x03, 0xC7); // port B: enabled
   CHECK(pio.control_read() == 0x8C);
 }
+
+TEST_CASE("Z80 PIO: port A's pins interrupt in bit control mode", "[z80pio][abc80]") {
+  Z80Pio pio;
+  pio.write_alt(1, 0x34);  // the vector
+  pio.write_alt(1, 0xCF);  // bit control
+  pio.write_alt(1, 0xFF);  // all inputs
+  pio.write_alt(1, 0xB7);  // interrupts on, any bit, high, a mask follows
+  pio.write_alt(1, 0x7F);  // bit 7 alone
+  pio.port_a_write(0x41);
+  CHECK_FALSE(pio.interrupt_request());
+  pio.port_a_write(0xC1);
+  REQUIRE(pio.interrupt_request());
+  CHECK(pio.acknowledge() == 0x34);
+  pio.reti();
+  pio.port_a_write(0xC1); // still high: no new edge
+  CHECK_FALSE(pio.interrupt_request());
+}
