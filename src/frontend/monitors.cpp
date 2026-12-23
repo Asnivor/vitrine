@@ -46,6 +46,7 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
       display = model == "a500plus" || model == "a600" ? "1084S-D"
                 : model == "a1200"                     ? "1085S"
                 : model == "a4000"                     ? "1942"
+                : model == "a3000" || model == "a3000t" ? "1950"
                 : model == "a1000"                     ? "1080"
                 : model == "cd32" || model == "cdtv"   ? "TV"
                                                        : "1084S";

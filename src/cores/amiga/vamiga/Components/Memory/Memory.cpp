@@ -1229,12 +1229,14 @@ Memory::spypeek32(u32 addr) const
 template<> u8
 Memory::peek8 <Accessor::CPU, MemSrc::NONE> (u32 addr)
 {
+    vitrineTimeout(addr); // Vitrine
     return (u8)(spypeek16 <Accessor::CPU, MemSrc::NONE> (addr));
 }
 
 template<> u16
 Memory::peek16 <Accessor::CPU, MemSrc::NONE> (u32 addr)
 {
+    vitrineTimeout(addr); // Vitrine
     return spypeek16 <Accessor::CPU, MemSrc::NONE> (addr);
 }
 
@@ -1363,6 +1365,7 @@ template<> u8
 Memory::peek8 <Accessor::CPU, MemSrc::MOBO> (u32 addr)
 {
     ASSERT_MOBO_ADDR(addr);
+    vitrineRamWait(false); // Vitrine
 
     metrics.value.fastReads.raw++;
     return READ_MOBO_8(addr);
@@ -1372,6 +1375,7 @@ template<> u16
 Memory::peek16 <Accessor::CPU, MemSrc::MOBO> (u32 addr)
 {
     ASSERT_MOBO_ADDR(addr);
+    vitrineRamWait(false); // Vitrine
 
     metrics.value.fastReads.raw++;
     return READ_MOBO_16(addr);
@@ -1381,6 +1385,7 @@ template<> u32
 Memory::peek32 <Accessor::CPU, MemSrc::MOBO> (u32 addr)
 {
     ASSERT_MOBO_ADDR(addr);
+    vitrineRamWait(false); // Vitrine
 
     metrics.value.fastReads.raw++;
     return READ_MOBO_32(addr);
@@ -1618,20 +1623,21 @@ Memory::spypeek16 <Accessor::CPU, MemSrc::MOBO_REGS> (u32 addr) const
 template<> u8
 Memory::peek8 <Accessor::CPU, MemSrc::SDMAC> (u32 addr)
 {
-    dataBus = u16(sdmac.peek8(addr));
+    dataBus = u16(vitrineSdmac ? vitrineSdmac->read8(vitrineSdmac->context, addr) : sdmac.peek8(addr)); // Vitrine
     return u8(dataBus);
 }
 
 template<> u16
 Memory::peek16 <Accessor::CPU, MemSrc::SDMAC> (u32 addr)
 {
-    dataBus = sdmac.peek16(addr);
+    dataBus = vitrineSdmac ? vitrineSdmac->read16(vitrineSdmac->context, addr) : sdmac.peek16(addr); // Vitrine
     return dataBus;
 }
 
 template<> u16
 Memory::spypeek16 <Accessor::CPU, MemSrc::SDMAC> (u32 addr) const
 {
+    if (vitrineSdmac) return 0; // Vitrine: not read by the debugger
     return sdmac.spypeek16(addr);
 }
 
@@ -1679,6 +1685,7 @@ template<> u8
 Memory::peek8 <Accessor::CPU, MemSrc::ROM> (u32 addr)
 {
     ASSERT_ROM_ADDR(addr);
+    vitrineRomWait(); // Vitrine
     
     metrics.value.kickReads.raw++;
     return READ_ROM_8(addr);
@@ -1688,6 +1695,7 @@ template<> u16
 Memory::peek16 <Accessor::CPU, MemSrc::ROM> (u32 addr)
 {
     ASSERT_ROM_ADDR(addr);
+    vitrineRomWait(); // Vitrine
     
     metrics.value.kickReads.raw++;
     return READ_ROM_16(addr);
@@ -1697,6 +1705,7 @@ template<> u32
 Memory::peek32 <Accessor::CPU, MemSrc::ROM> (u32 addr)
 {
     ASSERT_ROM_ADDR(addr);
+    vitrineRomWait(); // Vitrine
     
     metrics.value.kickReads.raw++;
     return READ_ROM_32(addr);
@@ -2019,6 +2028,43 @@ Memory::dsack(u32 addr) const
     return moira::DSACK_16;
 }
 
+// Vitrine: see Memory.h
+bool
+Memory::vitrineBurstAcknowledged(u32 addr) const
+{
+    if (!cpu.vitrineHz) return true;
+    return (addr >> 24) && getHiMemSrc(addr) == MemSrc::MOBO && ramsey.vitrineBurst();
+}
+
+/* Vitrine: Ramsey's cycle is five clocks, and two for each longword of a burst after the first. Moira counts two of
+ * the clocks of a cycle itself, and none of the rest of a burst. The 68030 goes on while a write is finished.
+ */
+void
+Memory::vitrineRamWait(bool write)
+{
+    cpu.vitrineStall(cpu.vitrineBurst ? 2 : write ? 1 : 3);
+}
+
+// Vitrine: the ROMs answer in 280 ns, seven clocks at 25 MHz
+void
+Memory::vitrineRomWait()
+{
+    if (cpu.vitrineHz) cpu.vitrineStall(cpu.vitrineHz * 7 / 25000000 - 2);
+}
+
+/* Vitrine: nothing answers an access, and Fat Gary ends it: after 9 us as if something had (the power-on state), or
+ * with a bus error once the operating system has set its TIMEOUT bit. The bus error comes after 250 ms on the
+ * machine, and after 9 us here.
+ */
+void
+Memory::vitrineTimeout(u32 addr)
+{
+    if (!cpu.vitrineHz || (addr >> 16) == 0xFF00) return; // Buster answers for the Zorro III autoconfig space
+
+    cpu.vitrineStall(cpu.vitrineHz * 9 / 1000000);
+    if (fatGary.vitrineBusErrors()) throw moira::BusError(addr);
+}
+
 bool
 Memory::ciin(u32 addr) const
 {
@@ -2153,6 +2199,7 @@ Memory::poke8 <Accessor::CPU, MemSrc::NONE> (u32 addr, u8 value)
 {
     logmsg(LOG_MEM, "poke8(%x [NONE], %x)\n", addr, value);
     dataBus = value;
+    vitrineTimeout(addr); // Vitrine
 }
 
 template <> void
@@ -2160,6 +2207,7 @@ Memory::poke16 <Accessor::CPU, MemSrc::NONE> (u32 addr, u16 value)
 {
     logmsg(LOG_MEM, "poke16 <CPU> (%x [NONE], %x)\n", addr, value);
     dataBus = value;
+    vitrineTimeout(addr); // Vitrine
 }
 
 template <> void
@@ -2292,6 +2340,7 @@ template <> void
 Memory::poke8 <Accessor::CPU, MemSrc::MOBO> (u32 addr, u8 value)
 {
     ASSERT_MOBO_ADDR(addr);
+    vitrineRamWait(true); // Vitrine
 
     metrics.value.fastWrites.raw++;
     WRITE_MOBO_8(addr, value);
@@ -2301,6 +2350,7 @@ template <> void
 Memory::poke16 <Accessor::CPU, MemSrc::MOBO> (u32 addr, u16 value)
 {
     ASSERT_MOBO_ADDR(addr);
+    vitrineRamWait(true); // Vitrine
 
     metrics.value.fastWrites.raw++;
     WRITE_MOBO_16(addr, value);
@@ -2310,6 +2360,7 @@ template <> void
 Memory::poke32 <Accessor::CPU, MemSrc::MOBO> (u32 addr, u32 value)
 {
     ASSERT_MOBO_ADDR(addr);
+    vitrineRamWait(true); // Vitrine
 
     metrics.value.fastWrites.raw++;
     WRITE_MOBO_32(addr, value);
@@ -2485,6 +2536,7 @@ template <> void
 Memory::poke8 <Accessor::CPU, MemSrc::SDMAC> (u32 addr, u8 value)
 {
     dataBus = value;
+    if (vitrineSdmac) { vitrineSdmac->write8(vitrineSdmac->context, addr, value); return; } // Vitrine
     sdmac.poke8(addr, value);
 }
 
@@ -2492,6 +2544,7 @@ template <> void
 Memory::poke16 <Accessor::CPU, MemSrc::SDMAC> (u32 addr, u16 value)
 {
     dataBus = value;
+    if (vitrineSdmac) { vitrineSdmac->write16(vitrineSdmac->context, addr, value); return; } // Vitrine
     sdmac.poke16(addr, value);
 }
 

@@ -9,6 +9,7 @@
 
 #include "cores/amiga/akiko.h"
 #include "cores/amiga/cdtv.h"
+#include "cores/amiga/sdmac.h"
 
 // clang-format off
 #include "vaconfig.h" // vAmiga's headers expect it first
@@ -61,6 +62,8 @@ vamiga::ModelPreset preset_for(Model model) {
     return vamiga::ModelPreset::A1200;
   case Model::A4000:
     return vamiga::ModelPreset::A4000;
+  case Model::A3000:
+    return vamiga::ModelPreset::A3000;
   case Model::CD32:
     return vamiga::ModelPreset::A1200; // the A1200's AGA and 68EC020; Akiko and the CD32's ROM are added
   case Model::CDTV:
@@ -102,6 +105,73 @@ struct Machine::Impl {
   bool a570 = false; // the DMAC is an A570's
   vamiga::VitrineBoard::Device cdtv_board{};
   vamiga::Memory::VitrineBusDevice cdtv_nvram{};
+
+  // The A3000's Super DMAC with its SCSI bus (nullptr elsewhere).
+  std::unique_ptr<Sdmac> sdmac;
+  vamiga::Memory::VitrineBusDevice sdmac_device{};
+
+  // The Super DMAC's time: half the master clock's cycles.
+  [[nodiscard]] std::int64_t scsi_clock() const { return amiga.agnus.clock / 2; }
+  // The byte of RAM at an address, or null where there is none.
+  std::uint8_t* ram_at(std::uint32_t address) {
+    vamiga::Memory& memory = amiga.mem;
+    const auto& config = memory.getConfig();
+    switch (memory.getMemSrc<vamiga::Accessor::CPU>(address)) {
+    case vamiga::MemSrc::CHIP:
+    case vamiga::MemSrc::CHIP_MIRROR:
+      return memory.chip + address % static_cast<std::uint32_t>(config.chipSize);
+    case vamiga::MemSrc::FAST:
+      return memory.fast + (address - amiga.ramExpansion.getBaseAddr());
+    case vamiga::MemSrc::MOBO:
+      return memory.mobo + (address - (0x08000000u - static_cast<std::uint32_t>(config.moboSize)));
+    case vamiga::MemSrc::ZOR3:
+      if (memory.hasZ3Ram() &&
+          address - amiga.z3RamExpansion.getBaseAddr() < static_cast<std::uint32_t>(config.z3Size)) {
+        return memory.z3 + (address - amiga.z3RamExpansion.getBaseAddr());
+      }
+      return nullptr;
+    default:
+      return nullptr;
+    }
+  }
+  static std::uint8_t dma_read(void* context, std::uint32_t address) {
+    const std::uint8_t* byte = static_cast<Impl*>(context)->ram_at(address);
+    return byte != nullptr ? *byte : 0xFF;
+  }
+  static void dma_write(void* context, std::uint32_t address, std::uint8_t value) {
+    if (std::uint8_t* byte = static_cast<Impl*>(context)->ram_at(address)) {
+      *byte = value;
+    }
+  }
+  static void dma_stall(void* context, int cycles) { static_cast<Impl*>(context)->amiga.cpu.vitrineStall(cycles); }
+  // INT2 is a level: an access that brings it up is seen at once, and the line hook keeps it up.
+  void scsi_interrupt() {
+    if (sdmac->irq()) {
+      amiga.paula.raiseIrq(vamiga::IrqSource::PORTS);
+    }
+  }
+  static std::uint8_t sdmac_read8(void* context, std::uint32_t address) {
+    auto& self = *static_cast<Impl*>(context);
+    return self.sdmac->read8(address, self.scsi_clock());
+  }
+  static std::uint16_t sdmac_read16(void* context, std::uint32_t address) {
+    auto& self = *static_cast<Impl*>(context);
+    return self.sdmac->read16(address, self.scsi_clock());
+  }
+  static void sdmac_write8(void* context, std::uint32_t address, std::uint8_t value) {
+    auto& self = *static_cast<Impl*>(context);
+    self.sdmac->write8(address, value, self.scsi_clock());
+    self.scsi_interrupt();
+  }
+  static void sdmac_write16(void* context, std::uint32_t address, std::uint16_t value) {
+    auto& self = *static_cast<Impl*>(context);
+    self.sdmac->write16(address, value, self.scsi_clock());
+    self.scsi_interrupt();
+  }
+  static void sdmac_reset(void* context) {
+    auto& self = *static_cast<Impl*>(context);
+    self.sdmac->reset(self.scsi_clock());
+  }
 
   // Akiko's DMA and command rings live in chip RAM.
   static std::uint8_t chip_read(void* context, std::uint32_t address) {
@@ -155,6 +225,11 @@ struct Machine::Impl {
   // Once a line: the drive's time, and its interrupt (INT2, the ports' level) while Akiko or the DMAC asks for it.
   static void line(void* context) {
     auto& self = *static_cast<Impl*>(context);
+    if (self.sdmac) {
+      self.sdmac->run_to(self.scsi_clock());
+      self.scsi_interrupt();
+      return;
+    }
     if (self.akiko) {
       self.akiko->set_mute((self.amiga.ciaA.vitrineDdra() & 1) != 0 && (self.amiga.ciaA.getPA() & 1) == 0);
     }
@@ -299,6 +374,9 @@ struct Machine::Impl {
     if (cdtv) {
       cdtv->mix_audio(std::span(audio.data(), audio_samples));
     }
+    if (sdmac) {
+      sdmac->mix_audio(std::span(audio.data(), audio_samples));
+    }
   }
 };
 
@@ -375,6 +453,22 @@ Machine::Machine(const MachineConfig& config) : impl_(std::make_unique<Impl>()) 
     impl_->amiga.agnus.vitrineLineContext = impl_.get();
     impl_->amiga.agnus.vitrineLineHook = &Impl::line;
   }
+  if (config.model == Model::A3000) {
+    emulator.set(vamiga::Opt::MEM_MOBO_RAM, config.motherboard_ram_kb);
+    emulator.set(vamiga::Opt::MEM_Z3_RAM, config.zorro3_ram_kb);
+    // no autoconfig controller: the hard disks are on the machine's own SCSI bus
+    emulator.set(vamiga::Opt::HDC_CONNECT, 0, {0});
+    impl_->amiga.cpu.vitrineHz = config.cpu_hz;
+    impl_->amiga.cpu.vitrineDmaHz = config.ntsc ? 3'579'545 : 3'546'895;
+    impl_->sdmac = std::make_unique<Sdmac>(Sdmac::Bus{impl_.get(), &Impl::dma_read, &Impl::dma_write, &Impl::dma_stall},
+                                           config.scsi_cdrom);
+    impl_->sdmac_device = {impl_.get(), &Impl::sdmac_read8, &Impl::sdmac_read16, &Impl::sdmac_write8,
+                           &Impl::sdmac_write16};
+    impl_->amiga.mem.vitrineSdmac = &impl_->sdmac_device;
+    impl_->amiga.mem.vitrineSdmacReset = &Impl::sdmac_reset;
+    impl_->amiga.agnus.vitrineLineContext = impl_.get();
+    impl_->amiga.agnus.vitrineLineHook = &Impl::line;
+  }
   impl_->amiga.rtc.vitrineStart = config.rtc_start;
   emulator.powerOn();
   if (config.model == Model::A1000 && !config.wom_kickstart.empty() && impl_->amiga.mem.hasWom()) {
@@ -401,13 +495,25 @@ bool Machine::run_frame() {
   return impl_->amiga.inputPolls != polls;
 }
 
-bool Machine::has_cd() const { return impl_->akiko != nullptr || impl_->cdtv != nullptr; }
+bool Machine::has_cd() const {
+  return impl_->akiko != nullptr || impl_->cdtv != nullptr || (impl_->sdmac && impl_->sdmac->has_cdrom());
+}
+
+bool Machine::has_scsi() const { return impl_->sdmac != nullptr; }
+
+void Machine::sync_scsi_state(emu::StateArchive& archive) {
+  if (impl_->sdmac) {
+    impl_->sdmac->sync_state(archive);
+  }
+}
 
 void Machine::insert_cd(std::shared_ptr<const devices::optical::CdImage> disc) {
   if (impl_->akiko) {
     impl_->akiko->insert(std::move(disc));
   } else if (impl_->cdtv) {
     impl_->cdtv->insert(std::move(disc));
+  } else if (impl_->sdmac) {
+    impl_->sdmac->insert_cd(std::move(disc));
   }
 }
 
@@ -439,6 +545,9 @@ void Machine::hard_reset() {
     impl_->cdtv->reset();
   }
   impl_->emulator.hardReset();
+  if (impl_->sdmac) {
+    impl_->sdmac->reset(impl_->scsi_clock()); // again, now that the clock has started over
+  }
   impl_->empty_audio();
 }
 
@@ -658,6 +767,15 @@ vamiga::HardDrive& hard_drive(vamiga::Amiga& amiga, int unit) {
 } // namespace
 
 std::optional<std::string> Machine::attach_hard_drive(int unit, std::span<const std::uint8_t> image) {
+  if (impl_->sdmac) {
+    if (image.size() < devices::ScsiMedium::kBlock) {
+      return "The image is empty";
+    }
+    impl_->sdmac->attach(
+        unit, devices::ImageStore(ScsiHardDisk::whole(std::vector<std::uint8_t>(image.begin(), image.end()))));
+    hard_reset();
+    return std::nullopt;
+  }
   try {
     auto hdf = std::make_unique<retro::vault::HDFFile>();
     hdf->init(image.data(), static_cast<vamiga::isize>(image.size()));
@@ -671,6 +789,15 @@ std::optional<std::string> Machine::attach_hard_drive(int unit, std::span<const 
 }
 
 std::optional<std::string> Machine::attach_hard_drive_file(int unit, const std::filesystem::path& path) {
+  if (impl_->sdmac) {
+    try {
+      impl_->sdmac->attach(unit, devices::ImageStore(path));
+    } catch (const std::exception& error) {
+      return std::string(error.what());
+    }
+    hard_reset();
+    return std::nullopt;
+  }
   try {
     auto& drive = hard_drive(impl_->amiga, unit);
     drive.init(path); // vAmiga's lazy image: blocks are read as the machine asks for them
@@ -686,12 +813,22 @@ std::optional<std::string> Machine::attach_hard_drive_file(int unit, const std::
 }
 
 bool Machine::hard_drive_file_backed(int unit) const {
+  if (impl_->sdmac) {
+    const ScsiHardDisk* disk = impl_->sdmac->disk(unit);
+    return disk != nullptr && disk->image().from_file();
+  }
   const auto* image = hard_drive(impl_->amiga, unit).vitrineImage();
   return image != nullptr && image->fileBacked();
 }
 
 void Machine::hard_drive_pages(int unit,
                                const std::function<void(std::uint64_t, std::span<const std::uint8_t>)>& f) const {
+  if (impl_->sdmac) {
+    if (const ScsiHardDisk* disk = impl_->sdmac->disk(unit); disk != nullptr && disk->image().from_file()) {
+      disk->image().each_written(f);
+    }
+    return;
+  }
   if (const auto* image = hard_drive(impl_->amiga, unit).vitrineImage(); image != nullptr && image->fileBacked()) {
     image->vitrineForEachDirtyPage([&](vamiga::isize offset, const vamiga::u8* bytes, vamiga::isize length) {
       f(static_cast<std::uint64_t>(offset), std::span<const std::uint8_t>(bytes, static_cast<std::size_t>(length)));
@@ -718,11 +855,22 @@ Machine::Window Machine::display_window() const {
 }
 
 std::uint64_t Machine::hard_drive_writes(int unit) const {
+  if (impl_->sdmac) {
+    const ScsiHardDisk* disk = impl_->sdmac->disk(unit);
+    return disk != nullptr ? disk->image().writes() : 0;
+  }
   const auto* image = hard_drive(impl_->amiga, unit).vitrineImage();
   return image != nullptr ? image->vitrineWrites() : 0;
 }
 
 void Machine::write_hard_drive(int unit, std::uint64_t offset, std::span<const std::uint8_t> bytes) {
+  if (impl_->sdmac) {
+    ScsiHardDisk* disk = impl_->sdmac->disk(unit);
+    if (disk != nullptr && offset + bytes.size() <= disk->image().size()) {
+      disk->image().write(offset, bytes);
+    }
+    return;
+  }
   auto* image = hard_drive(impl_->amiga, unit).vitrineImage();
   if (image == nullptr || offset + bytes.size() > static_cast<std::uint64_t>(image->getSize())) {
     return;
@@ -732,6 +880,11 @@ void Machine::write_hard_drive(int unit, std::uint64_t offset, std::span<const s
 }
 
 void Machine::detach_hard_drive(int unit) {
+  if (impl_->sdmac) {
+    impl_->sdmac->detach(unit);
+    hard_reset();
+    return;
+  }
   impl_->emulator.set(vamiga::Opt::HDC_CONNECT, 0, {unit});
   hard_drive(impl_->amiga, unit).detach();
   hard_reset();

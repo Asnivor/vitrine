@@ -115,6 +115,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/amiga/tests/amiga_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/amiga/tests/akiko_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/amiga/tests/cdtv_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/amiga/tests/a3000_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/amiga/tests/vamigats_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/acorn/tests/archimedes_format_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/sound/lmc1992/tests/lmc1992_tests.cpp
@@ -154,6 +155,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/sound/msm6258/tests/msm6258_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/hd63450/tests/hd63450_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/scsi/controllers/mb89352/tests/mb89352_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/scsi/controllers/wd33c93/tests/wd33c93_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/z8530/tests/z8530_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/cpu/arm/tests/arm_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/cpu/mcs48/tests/mcs48_disasm_tests.cpp

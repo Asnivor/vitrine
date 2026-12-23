@@ -100,11 +100,13 @@ Cache::burstFill(u32 logical, u32 physical, bool supervisor)
     auto pbase = physical & ~15;
     auto lw = longword(logical);
 
+    moira.vitrineSetBurst(true); // Vitrine
     for (int i = 0; i < 3; i++) {
 
         lw = (lw + 1) & 3;
         insert(lbase + 4 * lw, supervisor, moira.read32((pbase + 4 * lw) & moira.getAddrMask()));
     }
+    moira.vitrineSetBurst(false); // Vitrine
 }
 
 void
@@ -117,7 +119,7 @@ ICache::refresh()
 bool
 ICache::burstEnabled(u32 phys) const
 {
-    return getLayout() == Layout::M68030 && (moira.reg.cacr & CACR::IBE) && portSize(moira.dsack(phys)) == 4;
+    return getLayout() == Layout::M68030 && (moira.reg.cacr & CACR::IBE) && portSize(moira.dsack(phys)) == 4 && moira.vitrineBurstAcknowledged(phys); // Vitrine
 }
 
 void
@@ -217,7 +219,7 @@ DCache::refresh()
 bool
 DCache::burstEnabled(u32 phys) const
 {
-    return getLayout() == Layout::M68030 && (moira.reg.cacr & CACR::DBE) && portSize(moira.dsack(phys)) == 4;
+    return getLayout() == Layout::M68030 && (moira.reg.cacr & CACR::DBE) && portSize(moira.dsack(phys)) == 4 && moira.vitrineBurstAcknowledged(phys); // Vitrine
 }
 
 void

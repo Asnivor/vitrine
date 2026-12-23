@@ -50,6 +50,7 @@ bool ScsiDisk::select(std::uint8_t ids, bool attention, std::int64_t clock, cons
   }
   busy_ = true;
   attention_ = attention;
+  identified_unit_ = 0;
   blocks_left_ = 0;
   enter(attention ? kMessageOut : kCommand, attention ? 1 : 6, clock, byte_ * 4);
   return true;
@@ -91,6 +92,8 @@ void ScsiDisk::acknowledge(std::uint8_t value) {
     }
   } else if (phase_ == kDataOut) {
     buffer_[at] = value;
+  } else if (phase_ == kMessageOut && (value & 0x80) != 0) { // IDENTIFY
+    identified_unit_ = value & 7;
   }
   ++position_;
 }
@@ -109,8 +112,8 @@ void ScsiDisk::release_acknowledge(std::int64_t clock, ScsiMedium* medium) {
 void ScsiDisk::advance_phase(std::int64_t clock, ScsiMedium* medium) {
   switch (phase_) {
   case kMessageOut:
-    // Messages out go on while the initiator holds ATN; nothing in them (IDENTIFY, for one) matters to a disk that
-    // never disconnects.
+    // Messages out go on while the initiator holds ATN; only IDENTIFY's logical unit matters to a disk that never
+    // disconnects (see acknowledge()).
     if (attention_) {
       enter(kMessageOut, 1, clock, byte_);
     } else {
@@ -219,11 +222,12 @@ void ScsiDisk::mode_sense(std::int64_t clock, const ScsiMedium& medium) {
 
 void ScsiDisk::execute(std::int64_t clock, ScsiMedium* medium) {
   const std::uint8_t code = command_[0];
+  const int unit = (command_[1] >> 5) | identified_unit_; // the disk is unit 0
   if (medium == nullptr) {
     fail(0x02, 0x04, clock); // not ready
     return;
   }
-  if ((command_[1] >> 5) != 0 && code != 0x03 && code != 0x12) {
+  if (unit != 0 && code != 0x03 && code != 0x12) {
     fail(kIllegalRequest, kInvalidUnit, clock);
     return;
   }
@@ -268,7 +272,7 @@ void ScsiDisk::execute(std::int64_t clock, ScsiMedium* medium) {
   case 0x12: { // INQUIRY
     static constexpr std::string_view kIdentity = "VITRINE HARD DISK       1.0 ";
     buffer_.fill(0);
-    buffer_[0] = (command_[1] >> 5) != 0 ? 0x7F : 0x00;
+    buffer_[0] = unit != 0 ? 0x7F : 0x00;
     buffer_[2] = 1;
     buffer_[3] = 1;
     buffer_[4] = 31;
@@ -303,7 +307,7 @@ void ScsiDisk::execute(std::int64_t clock, ScsiMedium* medium) {
 }
 
 void ScsiDisk::sync_state(emu::StateArchive& archive) {
-  archive.section("scsi_disk", 1, [&] {
+  archive.section("scsi_disk", 2, [&] {
     archive.sync("busy", busy_);
     archive.sync("request", request_);
     archive.sync("attention", attention_);
@@ -318,6 +322,11 @@ void ScsiDisk::sync_state(emu::StateArchive& archive) {
     archive.sync("status", status_);
     archive.sync("sense_key", sense_key_);
     archive.sync("sense_code", sense_code_);
+    if (archive.section_version() >= 2) {
+      archive.sync("identified_unit", identified_unit_);
+    } else {
+      identified_unit_ = 0;
+    }
   });
 }
 

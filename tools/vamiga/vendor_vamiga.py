@@ -168,6 +168,167 @@ STEP_HOOK_PATCHES = [('Components/CPU/Moira/Moira.cpp', '        //\n        // 
 # Vitrine: the step hook learns that an interrupt has just been taken.
 IRQ_STEP_PATCHES = [('Components/CPU/Moira/Moira.cpp', '        // Trigger interrupt\n        execInterrupt(reg.ipl);\n', '        // Trigger interrupt\n        execInterrupt(reg.ipl);\n        vitrineInterrupted = true; // Vitrine: see Moira.h\n')]
 
+# Vitrine: the A3000: a CPU on its own clock, the SDMAC's bank to Vitrine's device, Fat Gary's bus timeout and Ramsey's
+# timing (after the A3000+ System Specification, Dave Haynie, Commodore, 1991).
+A3000_PATCHES = [
+    ('Components/CPU/CPU.h',
+     '    // Resynchronizes an overclocked CPU with the Agnus clock\n    void resyncOverclockedCpu();\n',
+     '    // Resynchronizes an overclocked CPU with the Agnus clock\n    void resyncOverclockedCpu();\n\n'
+     "    /* Vitrine: the clock of a CPU that is not locked to the chipset's (the A3000's 16 or 25 MHz) in Hz, 0 on the\n"
+     '     * other machines. While it is set, it takes the place of the overclocking factor (which must be non-zero), and\n'
+     "     * the A3000's bus timing applies. Not part of the snapshot: the machine is always built with it.\n"
+     '     */\n    i64 vitrineHz = 0;\n    i64 vitrineDmaHz = 1; // the DMA cycles in a second, which it is measured against\n\n'
+     '    // Vitrine: set while the cache fills the rest of a line in burst mode\n    bool vitrineBurst = false;\n\n'
+     '    // Vitrine: holds up the CPU for some of its own cycles (wait states, another bus master)\n'
+     '    void vitrineStall(i64 cycles) { if (vitrineHz) debt += cycles * vitrineDmaHz; }\n'),
+    ('Components/CPU/CPU.cpp',
+     '        auto microCyclesPerCycle = 2 * cpu->config.overclocking;\n',
+     '        // Vitrine: or, for a CPU with a clock of its own, that clock (see CPU.h)\n'
+     '        const i64 microCyclesPerCycle = cpu->vitrineHz ? cpu->vitrineHz : 2 * cpu->config.overclocking;\n'
+     '        const i64 vitrineStep = cpu->vitrineHz ? cpu->vitrineDmaHz : 1;\n'),
+    ('Components/CPU/CPU.cpp',
+     '        cpu->debt += cycles;\n\n        while (cpu->debt >= microCyclesPerCycle) {\n',
+     '        cpu->debt += cycles * vitrineStep; // Vitrine\n\n        while (cpu->debt >= microCyclesPerCycle) {\n'),
+    ('Components/CPU/CPU.cpp',
+     'bool\nMoira::acceptsTasWrite(u32 addr) const\n',
+     '// Vitrine: see MoiraInterface.h\nbool\nMoira::vitrineBurstAcknowledged(u32 addr) const\n{\n'
+     '    return mem.vitrineBurstAcknowledged(addr);\n}\n\n'
+     '// Vitrine: see MoiraInterface.h\nvoid\nMoira::vitrineSetBurst(bool value)\n{\n'
+     '    ((CPU *)this)->vitrineBurst = value;\n}\n\n'
+     'bool\nMoira::acceptsTasWrite(u32 addr) const\n'),
+    ('Components/CPU/Moira/MoiraInterface.h',
+     'MOIRA_DEFAULT(bool ciin(u32 addr) const, return false;)\n',
+     'MOIRA_DEFAULT(bool ciin(u32 addr) const, return false;)\n\n'
+     '/// Vitrine: whether the addressed device acknowledges a 68030 cache burst (CBACK), and the start and end of one\n'
+     'MOIRA_DEFAULT(bool vitrineBurstAcknowledged(u32 addr) const, return true;)\n'
+     'MOIRA_DEFAULT(void vitrineSetBurst(bool value), )\n'),
+    ('Components/CPU/Moira/Cache/Cache.cpp',
+     '    for (int i = 0; i < 3; i++) {\n\n        lw = (lw + 1) & 3;\n        insert(lbase + 4 * lw, supervisor, moira.read32((pbase + 4 * lw) & moira.getAddrMask()));\n    }\n',
+     '    moira.vitrineSetBurst(true); // Vitrine\n'
+     '    for (int i = 0; i < 3; i++) {\n\n        lw = (lw + 1) & 3;\n        insert(lbase + 4 * lw, supervisor, moira.read32((pbase + 4 * lw) & moira.getAddrMask()));\n    }\n'
+     '    moira.vitrineSetBurst(false); // Vitrine\n'),
+    ('Components/CPU/Moira/Cache/Cache.cpp',
+     '(moira.reg.cacr & CACR::IBE) && portSize(moira.dsack(phys)) == 4;',
+     '(moira.reg.cacr & CACR::IBE) && portSize(moira.dsack(phys)) == 4 && moira.vitrineBurstAcknowledged(phys); // Vitrine'),
+    ('Components/CPU/Moira/Cache/Cache.cpp',
+     '(moira.reg.cacr & CACR::DBE) && portSize(moira.dsack(phys)) == 4;',
+     '(moira.reg.cacr & CACR::DBE) && portSize(moira.dsack(phys)) == 4 && moira.vitrineBurstAcknowledged(phys); // Vitrine'),
+    ('Components/Memory/Memory.h',
+     '    VitrineBusDevice *vitrineDc8 = nullptr;',
+     "    VitrineBusDevice *vitrineSdmac = nullptr; // 0xDD0000-0xDDFFFF (the A3000's SCSI); nullptr: vAmiga's stub\n"
+     '    void (*vitrineSdmacReset)(void *context) = nullptr; // its reset line (a power-on, the RESET instruction)\n\n'
+     "    // Vitrine: the A3000's bus. Whether a 68030 burst is acknowledged there (Ramsey's RAM only, when its BURST bit is\n"
+     "    // set), the wait states of a CPU access to Ramsey's RAM and to the ROMs, and Fat Gary's timeout of an access\n"
+     '    // that nothing answers. Nothing on the other machines.\n'
+     '    bool vitrineBurstAcknowledged(u32 addr) const;\n'
+     '    void vitrineRamWait(bool write);\n'
+     '    void vitrineRomWait();\n'
+     '    void vitrineTimeout(u32 addr);\n\n'
+     '    VitrineBusDevice *vitrineDc8 = nullptr;'),
+    ('Components/Memory/Memory.cpp',
+     'bool\nMemory::ciin(u32 addr) const\n{\n',
+     '// Vitrine: see Memory.h\nbool\nMemory::vitrineBurstAcknowledged(u32 addr) const\n{\n'
+     '    if (!cpu.vitrineHz) return true;\n'
+     '    return (addr >> 24) && getHiMemSrc(addr) == MemSrc::MOBO && ramsey.vitrineBurst();\n}\n\n'
+     "/* Vitrine: Ramsey's cycle is five clocks, and two for each longword of a burst after the first. Moira counts two of\n"
+     ' * the clocks of a cycle itself, and none of the rest of a burst. The 68030 goes on while a write is finished.\n */\n'
+     'void\nMemory::vitrineRamWait(bool write)\n{\n'
+     '    cpu.vitrineStall(cpu.vitrineBurst ? 2 : write ? 1 : 3);\n}\n\n'
+     '// Vitrine: the ROMs answer in 280 ns, seven clocks at 25 MHz\n'
+     'void\nMemory::vitrineRomWait()\n{\n    if (cpu.vitrineHz) cpu.vitrineStall(cpu.vitrineHz * 7 / 25000000 - 2);\n}\n\n'
+     '/* Vitrine: nothing answers an access, and Fat Gary ends it: after 9 us as if something had (the power-on state), or\n'
+     ' * with a bus error once the operating system has set its TIMEOUT bit. The bus error comes after 250 ms on the\n'
+     ' * machine, and after 9 us here.\n */\n'
+     'void\nMemory::vitrineTimeout(u32 addr)\n{\n'
+     '    if (!cpu.vitrineHz || (addr >> 16) == 0xFF00) return; // Buster answers for the Zorro III autoconfig space\n\n'
+     '    cpu.vitrineStall(cpu.vitrineHz * 9 / 1000000);\n'
+     '    if (fatGary.vitrineBusErrors()) throw moira::BusError(addr);\n}\n\n'
+     'bool\nMemory::ciin(u32 addr) const\n{\n'),
+    ('Components/Memory/Memory.cpp',
+     'template<> u8\nMemory::peek8 <Accessor::CPU, MemSrc::NONE> (u32 addr)\n{\n',
+     'template<> u8\nMemory::peek8 <Accessor::CPU, MemSrc::NONE> (u32 addr)\n{\n    vitrineTimeout(addr); // Vitrine\n'),
+    ('Components/Memory/Memory.cpp',
+     'template<> u16\nMemory::peek16 <Accessor::CPU, MemSrc::NONE> (u32 addr)\n{\n',
+     'template<> u16\nMemory::peek16 <Accessor::CPU, MemSrc::NONE> (u32 addr)\n{\n    vitrineTimeout(addr); // Vitrine\n'),
+    ('Components/Memory/Memory.cpp',
+     '    logmsg(LOG_MEM, "poke8(%x [NONE], %x)\\n", addr, value);\n    dataBus = value;\n',
+     '    logmsg(LOG_MEM, "poke8(%x [NONE], %x)\\n", addr, value);\n    dataBus = value;\n    vitrineTimeout(addr); // Vitrine\n'),
+    ('Components/Memory/Memory.cpp',
+     '    logmsg(LOG_MEM, "poke16 <CPU> (%x [NONE], %x)\\n", addr, value);\n    dataBus = value;\n',
+     '    logmsg(LOG_MEM, "poke16 <CPU> (%x [NONE], %x)\\n", addr, value);\n    dataBus = value;\n    vitrineTimeout(addr); // Vitrine\n'),
+] + [
+    ('Components/Memory/Memory.cpp',
+     f'template<> u{bits}\nMemory::peek{bits} <Accessor::CPU, MemSrc::MOBO> (u32 addr)\n{{\n    ASSERT_MOBO_ADDR(addr);\n',
+     f'template<> u{bits}\nMemory::peek{bits} <Accessor::CPU, MemSrc::MOBO> (u32 addr)\n{{\n    ASSERT_MOBO_ADDR(addr);\n    vitrineRamWait(false); // Vitrine\n')
+    for bits in (8, 16, 32)
+] + [
+    ('Components/Memory/Memory.cpp',
+     f'template <> void\nMemory::poke{bits} <Accessor::CPU, MemSrc::MOBO> (u32 addr, u{bits} value)\n{{\n    ASSERT_MOBO_ADDR(addr);\n',
+     f'template <> void\nMemory::poke{bits} <Accessor::CPU, MemSrc::MOBO> (u32 addr, u{bits} value)\n{{\n    ASSERT_MOBO_ADDR(addr);\n    vitrineRamWait(true); // Vitrine\n')
+    for bits in (8, 16, 32)
+] + [
+    ('Components/Memory/Memory.cpp',
+     f'template<> u{bits}\nMemory::peek{bits} <Accessor::CPU, MemSrc::ROM> (u32 addr)\n{{\n    ASSERT_ROM_ADDR(addr);\n',
+     f'template<> u{bits}\nMemory::peek{bits} <Accessor::CPU, MemSrc::ROM> (u32 addr)\n{{\n    ASSERT_ROM_ADDR(addr);\n    vitrineRomWait(); // Vitrine\n')
+    for bits in (8, 16, 32)
+] + [
+    ('Components/Memory/Memory.cpp',
+     '    dataBus = u16(sdmac.peek8(addr));\n',
+     '    dataBus = u16(vitrineSdmac ? vitrineSdmac->read8(vitrineSdmac->context, addr) : sdmac.peek8(addr)); // Vitrine\n'),
+    ('Components/Memory/Memory.cpp',
+     '    dataBus = sdmac.peek16(addr);\n',
+     '    dataBus = vitrineSdmac ? vitrineSdmac->read16(vitrineSdmac->context, addr) : sdmac.peek16(addr); // Vitrine\n'),
+    ('Components/Memory/Memory.cpp',
+     '    return sdmac.spypeek16(addr);\n',
+     '    if (vitrineSdmac) return 0; // Vitrine: not read by the debugger\n    return sdmac.spypeek16(addr);\n'),
+    ('Components/Memory/Memory.cpp',
+     '    sdmac.poke8(addr, value);\n',
+     '    if (vitrineSdmac) { vitrineSdmac->write8(vitrineSdmac->context, addr, value); return; } // Vitrine\n'
+     '    sdmac.poke8(addr, value);\n'),
+    ('Components/Memory/Memory.cpp',
+     '    sdmac.poke16(addr, value);\n',
+     '    if (vitrineSdmac) { vitrineSdmac->write16(vitrineSdmac->context, addr, value); return; } // Vitrine\n'
+     '    sdmac.poke16(addr, value);\n'),
+    ('Components/Motherboard/FatGary/FatGary.h',
+     '    // Checks whether Fat Gary is installed (decided by the motherboard)\n    bool isPresent() const;\n',
+     '    // Checks whether Fat Gary is installed (decided by the motherboard)\n    bool isPresent() const;\n\n'
+     "    // Vitrine: whether an access that nothing answers ends in a bus error (TIMEOUT set, and TOENB*, which is active\n"
+     '    // low, not turning timeouts off)\n    bool vitrineBusErrors() const { return timeout && !toenb; }\n'),
+    ('Components/Motherboard/FatGary/FatGary.cpp',
+     '    bool flag = false;\n\n    switch (addr & 3) {\n',
+     "    bool flag = false;\n\n    // Vitrine: the A3000's registers at 0xDE1000 are its ID (eight reads of 0xDE1002, all zeros) and no others\n"
+     '    if (cpu.vitrineHz && (addr & 0x1000)) return 0x7F;\n\n    switch (addr & 3) {\n'),
+    ('Components/Motherboard/FatGary/FatGary.cpp',
+     '    logmsg(LOG_GRY, "poke8(%x, %02x)\\n", addr, value);\n',
+     '    logmsg(LOG_GRY, "poke8(%x, %02x)\\n", addr, value);\n\n'
+     '    // Vitrine: see spypeek8(); and COLDSTART, once cleared, stays so until the next power-on\n'
+     '    if (cpu.vitrineHz && ((addr & 0x1000) || ((addr & 3) == 2 && !coldboot))) return;\n'),
+    ('Components/Motherboard/Ramsey/Ramsey.h',
+     '    // Returns the value of the revision register\n    u8 revisionId() const;\n',
+     '    // Returns the value of the revision register\n    u8 revisionId() const;\n\n'
+     "    // Vitrine: whether it runs 68030 bursts (the control register's BURST bit)\n"
+     '    bool vitrineBurst() const { return control & 0x02; }\n'),
+    ('Components/Motherboard/Ramsey/Ramsey.h',
+     '    void _dump(Category category, std::ostream &os) const override;\n',
+     '    void _dump(Category category, std::ostream &os) const override;\n    void _didReset(bool hard) override; // Vitrine\n'),
+    ('Components/Motherboard/SuperDMAC/SuperDMAC.h',
+     '    void _dump(Category category, std::ostream &os) const override;\n',
+     '    void _dump(Category category, std::ostream &os) const override;\n    void _didReset(bool hard) override; // Vitrine\n'),
+    ('Components/Motherboard/SuperDMAC/SuperDMAC.cpp',
+     'bool\nSuperDMAC::isPresent() const\n',
+     "// Vitrine: the reset line of Vitrine's own device in this one's place\n"
+     'void\nSuperDMAC::_didReset(bool hard)\n{\n'
+     '    if (mem.vitrineSdmacReset) mem.vitrineSdmacReset(mem.vitrineSdmac->context);\n}\n\n'
+     'bool\nSuperDMAC::isPresent() const\n'),
+    ('Components/Motherboard/Ramsey/Ramsey.cpp',
+     'bool\nRamsey::isPresent() const\n',
+     "/* Vitrine: at power-on the A3000's control register shows its jumper for the RAM chips' size (RAMSIZE: 1M x 4 chips\n"
+     ' * for more than 4 MB) and RAMWIDTH set.\n */\n'
+     'void\nRamsey::_didReset(bool hard)\n{\n'
+     '    if (hard && cpu.vitrineHz) control = mem.moboRamSize() > MB(4) ? 0x18 : 0x10;\n}\n\n'
+     'bool\nRamsey::isPresent() const\n'),
+]
+
 PATCHES = [
     # The Amiga without RetroShell, the remote servers and the GDB server.
     ("Components/Amiga.h", '#include "GdbServer.h"\n', ''),
@@ -265,7 +426,7 @@ PATCHES = [
     # The real-time clock on emulated time from Vitrine's start setting, in UTC, never the host's clock or time zone.
     # An empty hard drive's description is the same before and after a snapshot is restored.
     ("Peripherals/Drive/HardDrive.cpp", 'HardDrive::_initialize()\n{\n\n}\n', 'HardDrive::_initialize()\n{\n    // Vitrine: an empty drive starts with the description a restored empty one gets (see _didLoad()), so the same\n    // machine gives the same snapshot before and after a restore\n    init();\n}\n'),
-] + RTC_PATCHES + INPUT_PATCHES + FS_TIME_PATCHES + STEP_PATCHES + AKIKO_PATCHES + CD32PAD_PATCHES + PARALLEL_PATCHES + CDTV_PATCHES + SAMPLER_LOAD_PATCHES + CD32_OVERLAY_PATCHES + VARBEAM_PATCHES + SNAPSHOT_SPEED_PATCHES + HDF_STREAM_PATCHES + WRITE_COUNT_PATCHES + VIEWPORT_PATCHES + SCSI_PATCHES + RESET_PATCHES + STEP_HOOK_PATCHES + IRQ_STEP_PATCHES  # the input devices' state in the snapshot
+] + RTC_PATCHES + INPUT_PATCHES + FS_TIME_PATCHES + STEP_PATCHES + AKIKO_PATCHES + CD32PAD_PATCHES + PARALLEL_PATCHES + CDTV_PATCHES + SAMPLER_LOAD_PATCHES + CD32_OVERLAY_PATCHES + VARBEAM_PATCHES + SNAPSHOT_SPEED_PATCHES + HDF_STREAM_PATCHES + WRITE_COUNT_PATCHES + VIEWPORT_PATCHES + SCSI_PATCHES + RESET_PATCHES + STEP_HOOK_PATCHES + IRQ_STEP_PATCHES + A3000_PATCHES  # the input devices' state in the snapshot
 
 
 def main():
