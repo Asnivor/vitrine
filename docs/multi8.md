@@ -10,7 +10,8 @@ What runs here was written for the real machine from 2018 to 2021.
 Built (2026-12-23):
 - **Picture.** 640 x 200 dots in eight colours, with 80 or 40 columns of text on a plane of its own over them.
 - **Sound.** An AY-3-8912 and the bell.
-- **Tape.** `.cas` and `.cmt` files as the machine's own signal, WAV and CSW; recording. Loads are accelerated by default.
+- **Tape.** `.cas` and `.cmt` files as the machine's own signal, WAV and CSW; recording. Loads are accelerated by
+  default.
 - **Kanji ROM**, optional; **printer**.
 - **Services.** Memory domains, registers, Z80 disassembler, tracer and hooks, on-screen keyboard, tape panel.
 
@@ -20,13 +21,14 @@ One model, with 64K of RAM, 64K for the picture and 32K of ROM.
 
 ## 3. The hardware as emulated
 
-- **Clock.** The Z80A at 3.9936 MHz: the ROM's timer counts give exactly 1 kHz, 9600 Hz and 19200 Hz at half of that. The
-  dots at 14.31818 MHz, which is assumed: 112 characters and 260 lines by the ROM's own registers, 61.46 Hz.
+- **Clock.** The Z80A at 3.9936 MHz: the ROM's timer counts give exactly 1 kHz, 9600 Hz and 19200 Hz at half of that.
+  The dots at 14.31818 MHz, which is assumed: 112 characters and 260 lines by the ROM's own registers, 61.46 Hz.
 - **Memory.** ROM or RAM at &0000. At &8000, RAM or the picture's four planes: those selected are ANDed for a read, and
   all are written.
 - **Interrupts.** An 8259 set up as an 8080's. It puts a `CALL` on the bus, which the Z80 takes in mode 0: to &F000 and
   eight bytes on for each input. The 1 kHz timer plays music, the 1 Hz one keeps the time.
-- **Text.** Eight rows a character; colour, blinking, reverse and hidden by the attributes. Lit dots go over the graphics.
+- **Text.** Eight rows a character; colour, blinking, reverse and hidden by the attributes. Lit dots go over the
+  graphics.
 - **Keyboard.** A microcontroller sends characters. Its program isn't dumped, so what it does is the ROM's side of the
   conversation: no key repeats by itself, and CAP LOCK, GRAPH and カナ are taken to be locks.
 - **Cassette.** A 1 is waves of 2400 Hz and a 0 of 1200 Hz, at 600 baud or 1200. An 8251 without a clock from the tape
@@ -40,8 +42,8 @@ All local only: no permission to redistribute has been found. The ids, sizes and
 
 ## 5. Controls
 
-"Key ..." buttons carry the keyboard's legends; F1 to F5 are the host's. The machine has no joystick. Then the tape's six
-buttons, `Reset` and `Power`.
+"Key ..." buttons carry the keyboard's legends; F1 to F5 are the host's. The machine has no joystick. Then the tape's
+six buttons, `Reset` and `Power`.
 
 ## 6. Settings
 

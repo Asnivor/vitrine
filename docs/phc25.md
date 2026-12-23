@@ -40,9 +40,9 @@ All local only: no permission to redistribute has been found. The ids, sizes and
 
 ## 5. Controls
 
-"Key ..." buttons carry the keyboard's legends. `P1` and `P2` with `Up`, `Down`, `Left`, `Right` and the fire buttons are
-the PSG-01's joysticks: the first is on the numeric keypad and pad 1, the second on pad 2. Then the tape's six buttons,
-`Reset` and `Power`.
+"Key ..." buttons carry the keyboard's legends. `P1` and `P2` with `Up`, `Down`, `Left`, `Right` and the fire buttons
+are the PSG-01's joysticks: the first is on the numeric keypad and pad 1, the second on pad 2. Then the tape's six
+buttons, `Reset` and `Power`.
 
 ## 6. Settings
 
@@ -67,9 +67,9 @@ The machine first asks `Screen ?`: type 1 for most programs, 2 for a few, and Re
 The tests load and start *Packman*, *Crash* and *Laser* from their `.phc` files. The rest of the software list's 33
 programs have not been looked at.
 
-Tests: `[phc25]` (`src/cores/phc25/tests/` and the tape format's own), those marked "(local)" with the firmware: BASIC, the
-field's timing, text and graphics, `PLAY`, the joysticks, the tape at both speeds, the programs, saving, the printer and
-states.
+Tests: `[phc25]` (`src/cores/phc25/tests/` and the tape format's own), those marked "(local)" with the firmware: BASIC,
+the field's timing, text and graphics, `PLAY`, the joysticks, the tape at both speeds, the programs, saving, the printer
+and states.
 
 ## 9. Not done
 
