@@ -64,6 +64,9 @@ cpm_sectors_from_flux(const FluxDisk& disk, const CpmDiskFormat& format, bool da
                                                         std::string_view machine, std::string_view extensions);
 // The data area with its sectors in the filing system's order, from such an image.
 [[nodiscard]] std::vector<std::uint8_t> cpm_data_area(std::span<const std::uint8_t> image, const CpmDiskFormat& format);
+// Where that area starts in the image, and the physical sector (from 0) of each of a track's logical ones.
+[[nodiscard]] std::size_t cpm_data_start(const CpmDiskFormat& format);
+[[nodiscard]] std::vector<std::size_t> cpm_sector_order(const CpmDiskFormat& format);
 // Whether the data area starts with a directory: entries as CP/M writes them, with at least one file.
 [[nodiscard]] bool is_cpm_directory(std::span<const std::uint8_t> data_area, const CpmDiskFormat& format);
 

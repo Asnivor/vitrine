@@ -751,6 +751,131 @@ inline constexpr BezelLabel kC1942Labels[] = {
     {"1942", 0.140f, 0.855f, 0.011f, 0x2C3E66, BezelLabel::Plate, true},
 };
 
+// The Osborne 1's face (1981), from photographs of an open one (Wikimedia Commons, "Osborne 1 open.jpg"): a dark brown
+// panel with its 5" tube in the middle, a drive and a pocket for disks at either side, and the sockets, the knobs and
+// the badge below. A monochrome tube: no mask.
+inline constexpr BezelShape kOsborne1Shapes[] = {
+    {0.035f, 0.120f, 0.365f, 0.470f, BezelShape::Plate, 0x2F2823}, // drive A
+    {0.055f, 0.285f, 0.345f, 0.305f, BezelShape::Groove, 0},
+    {0.155f, 0.190f, 0.245f, 0.345f, BezelShape::Plate, 0x3B332C}, // its latch
+    {0.085f, 0.410f, 0.093f, 0.424f, BezelShape::Light, 0},
+    {0.660f, 0.120f, 0.965f, 0.470f, BezelShape::Plate, 0x2F2823}, // drive B
+    {0.680f, 0.285f, 0.945f, 0.305f, BezelShape::Groove, 0},
+    {0.765f, 0.190f, 0.855f, 0.345f, BezelShape::Plate, 0x3B332C},
+    {0.705f, 0.410f, 0.713f, 0.424f, BezelShape::Light, 0},
+    {0.045f, 0.520f, 0.355f, 0.650f, BezelShape::Plate, 0x16120F}, // the pockets for disks
+    {0.670f, 0.520f, 0.955f, 0.650f, BezelShape::Plate, 0x16120F},
+    {0.400f, 0.060f, 0.625f, 0.140f, BezelShape::Panel, 0}, // the air holes
+    {0.050f, 0.690f, 0.350f, 0.755f, BezelShape::Panel, 0},
+    {0.700f, 0.690f, 0.950f, 0.755f, BezelShape::Panel, 0},
+    {0.085f, 0.820f, 0.125f, 0.860f, BezelShape::Socket, 0}, // the modem, the RS-232 and the IEEE-488
+    {0.170f, 0.820f, 0.255f, 0.860f, BezelShape::Socket, 0},
+    {0.290f, 0.820f, 0.375f, 0.860f, BezelShape::Socket, 0},
+    {0.405f, 0.820f, 0.515f, 0.860f, BezelShape::Socket, 0},             // the keyboard
+    {0.612f, 0.690f, 0.638f, 0.745f, BezelShape::RoundButton, 0x1E1915}, // brightness and contrast
+    {0.652f, 0.690f, 0.678f, 0.745f, BezelShape::RoundButton, 0x1E1915},
+    {0.740f, 0.815f, 0.815f, 0.860f, BezelShape::Plate, 0x1E1915}, // the plug of the monitor's socket
+    {0.850f, 0.815f, 0.872f, 0.862f, BezelShape::RoundButton, 0x1E1915}, // reset
+    {0.900f, 0.820f, 0.935f, 0.860f, BezelShape::Socket, 0},
+};
+inline constexpr BezelLabel kOsborne1Labels[] = {
+    {"VITRINE", 0.590f, 0.845f, 0.030f, 0xE6DFD0, BezelLabel::Badge, true},
+    {"COMPUTER CORPORATION", 0.590f, 0.880f, 0.009f, 0xE6DFD0, BezelLabel::Small, true},
+    {"MODEM", 0.105f, 0.895f, 0.011f, 0xD8D0C2, BezelLabel::Small, true},
+    {"SERIAL RS232", 0.212f, 0.895f, 0.011f, 0xD8D0C2, BezelLabel::Small, true},
+    {"IEEE-488", 0.332f, 0.895f, 0.011f, 0xD8D0C2, BezelLabel::Small, true},
+    {"KEYBOARD", 0.460f, 0.895f, 0.011f, 0xD8D0C2, BezelLabel::Small, true},
+    {"BRT", 0.625f, 0.772f, 0.011f, 0xD8D0C2, BezelLabel::Small, true},
+    {"CONTR", 0.665f, 0.772f, 0.011f, 0xD8D0C2, BezelLabel::Small, true},
+    {"EXT. VIDEO", 0.777f, 0.895f, 0.011f, 0xD8D0C2, BezelLabel::Small, true},
+    {"RESET", 0.861f, 0.895f, 0.011f, 0xD8D0C2, BezelLabel::Small, true},
+    {"BATT", 0.917f, 0.895f, 0.011f, 0xD8D0C2, BezelLabel::Small, true},
+};
+
+// The Kaypros' face, from photographs (Wikimedia Commons, "Kaypro II.jpg", "Kaypro 2.jpg", "Kaypro 1, 1986.jpg" and
+// "Kaypro 10 (17361923385).jpg"): a grey steel case with its 9" green tube at the left in a deep black surround and
+// the drives at the right: two of full height on the II and 4, two of half height on the 2X, two upright ones on the
+// 1, and one upright on the 10 beside its hard disk. A monochrome tube: no mask.
+inline constexpr BezelShape kKayproIiShapes[] = {
+    {0.585f, 0.130f, 0.972f, 0.900f, BezelShape::Plate, 0x232325}, // the black panel
+    {0.690f, 0.150f, 0.955f, 0.500f, BezelShape::Plate, 0x2B2B2D}, // drive A
+    {0.705f, 0.292f, 0.940f, 0.310f, BezelShape::Groove, 0},
+    {0.785f, 0.185f, 0.860f, 0.340f, BezelShape::Plate, 0x353538},
+    {0.750f, 0.420f, 0.757f, 0.432f, BezelShape::Light, 0},
+    {0.690f, 0.530f, 0.955f, 0.880f, BezelShape::Plate, 0x2B2B2D}, // drive B
+    {0.705f, 0.672f, 0.940f, 0.690f, BezelShape::Groove, 0},
+    {0.785f, 0.565f, 0.860f, 0.720f, BezelShape::Plate, 0x353538},
+    {0.750f, 0.800f, 0.757f, 0.812f, BezelShape::Light, 0},
+    {0.628f, 0.494f, 0.635f, 0.506f, BezelShape::Light, 0}, // power
+};
+inline constexpr BezelLabel kKayproIiLabels[] = {
+    {"DRIVE A", 0.632f, 0.310f, 0.016f, 0xE8E8E8, BezelLabel::Plate, true},
+    {"POWER", 0.632f, 0.540f, 0.016f, 0xE8E8E8, BezelLabel::Plate, true},
+    {"DRIVE B", 0.632f, 0.690f, 0.016f, 0xE8E8E8, BezelLabel::Plate, true},
+};
+inline constexpr BezelShape kKaypro2xShapes[] = {
+    {0.585f, 0.130f, 0.972f, 0.900f, BezelShape::Plate, 0x232325},
+    {0.690f, 0.230f, 0.955f, 0.415f, BezelShape::Plate, 0x2B2B2D}, // drive A
+    {0.705f, 0.285f, 0.940f, 0.303f, BezelShape::Groove, 0},
+    {0.785f, 0.262f, 0.860f, 0.345f, BezelShape::Plate, 0x353538},
+    {0.700f, 0.250f, 0.735f, 0.268f, BezelShape::Plate, 0x8C7A3C}, // PUSH
+    {0.690f, 0.605f, 0.955f, 0.790f, BezelShape::Plate, 0x2B2B2D}, // drive B
+    {0.705f, 0.660f, 0.940f, 0.678f, BezelShape::Groove, 0},
+    {0.785f, 0.637f, 0.860f, 0.720f, BezelShape::Plate, 0x353538},
+    {0.700f, 0.625f, 0.735f, 0.643f, BezelShape::Plate, 0x8C7A3C},
+    {0.628f, 0.494f, 0.635f, 0.506f, BezelShape::Light, 0},
+};
+inline constexpr BezelLabel kKaypro2xLabels[] = {
+    {"A", 0.632f, 0.320f, 0.018f, 0xE8E8E8, BezelLabel::Plate, true},
+    {"POWER", 0.632f, 0.540f, 0.016f, 0xE8E8E8, BezelLabel::Plate, true},
+    {"B", 0.632f, 0.700f, 0.018f, 0xE8E8E8, BezelLabel::Plate, true},
+};
+inline constexpr BezelShape kKaypro1Shapes[] = {
+    {0.775f, 0.150f, 0.855f, 0.880f, BezelShape::Plate, 0x2B2B2D}, // the drives stand on end
+    {0.812f, 0.170f, 0.820f, 0.860f, BezelShape::Groove, 0},
+    {0.795f, 0.470f, 0.837f, 0.600f, BezelShape::Plate, 0x353538},
+    {0.785f, 0.270f, 0.791f, 0.282f, BezelShape::Light, 0},
+    {0.870f, 0.150f, 0.950f, 0.880f, BezelShape::Plate, 0x2B2B2D},
+    {0.907f, 0.170f, 0.915f, 0.860f, BezelShape::Groove, 0},
+    {0.890f, 0.470f, 0.932f, 0.600f, BezelShape::Plate, 0x353538},
+    {0.880f, 0.270f, 0.886f, 0.282f, BezelShape::Light, 0},
+    {0.600f, 0.160f, 0.606f, 0.860f, BezelShape::Plate, 0x3A9CCB}, // the blue line round the panel
+    {0.600f, 0.850f, 0.750f, 0.860f, BezelShape::Plate, 0x3A9CCB},
+    {0.660f, 0.160f, 0.668f, 0.174f, BezelShape::Light, 0},
+};
+inline constexpr BezelLabel kKaypro1Labels[] = {
+    {"POWER", 0.664f, 0.210f, 0.016f, 0x2F8AB8, BezelLabel::Plate, true},
+    {"1", 0.725f, 0.790f, 0.050f, 0x2F8AB8, BezelLabel::MonitorLogo, true},
+};
+inline constexpr BezelShape kKaypro10Shapes[] = {
+    {0.600f, 0.230f, 0.970f, 0.234f, BezelShape::Plate, 0xB4B6BC}, // the panel's white lines
+    {0.600f, 0.330f, 0.970f, 0.334f, BezelShape::Plate, 0xB4B6BC},
+    {0.600f, 0.430f, 0.970f, 0.434f, BezelShape::Plate, 0xB4B6BC},
+    {0.600f, 0.530f, 0.970f, 0.534f, BezelShape::Plate, 0xB4B6BC},
+    {0.600f, 0.630f, 0.970f, 0.634f, BezelShape::Plate, 0xB4B6BC},
+    {0.600f, 0.730f, 0.970f, 0.734f, BezelShape::Plate, 0xB4B6BC},
+    {0.600f, 0.830f, 0.970f, 0.834f, BezelShape::Plate, 0xB4B6BC},
+    {0.850f, 0.200f, 0.930f, 0.890f, BezelShape::Plate, 0x2B2B2D}, // the drive
+    {0.886f, 0.220f, 0.894f, 0.870f, BezelShape::Groove, 0},
+    {0.868f, 0.460f, 0.911f, 0.650f, BezelShape::Plate, 0x353538},
+    {0.914f, 0.780f, 0.920f, 0.792f, BezelShape::Light, 0},
+    {0.670f, 0.150f, 0.677f, 0.162f, BezelShape::Light, 0},
+    {0.770f, 0.150f, 0.777f, 0.162f, BezelShape::Light, 0},
+};
+inline constexpr BezelLabel kKaypro10Labels[] = {
+    {"POWER", 0.673f, 0.195f, 0.014f, 0xD8DADF, BezelLabel::Plate, true},
+    {"10 MB READY", 0.773f, 0.195f, 0.014f, 0xD8DADF, BezelLabel::Plate, true},
+};
+
+// Epson's monitor for the QX-10, from a photograph (Wikimedia Commons, "Epson QX10 Sep1983.jpg"): a narrow cream frame
+// with a black surround, the badge on the surround's lower edge. A monochrome tube: no mask.
+inline constexpr BezelShape kQx10MonitorShapes[] = {
+    {0.020f, 0.968f, 0.980f, 0.972f, BezelShape::Groove, 0},
+};
+inline constexpr BezelLabel kQx10MonitorLabels[] = {
+    {"VITRINE", 0.500f, 0.918f, 0.012f, 0xD8D8D8, BezelLabel::Plate, true},
+};
+
 } // namespace bezel_detail
 
 inline constexpr BezelModel kBezelModels[] = {
@@ -875,6 +1000,18 @@ inline constexpr BezelModel kBezelModels[] = {
     {"tatung", "Tatung colour monitor", 0.12f, 0.12f, 0.12f, 0.30f, 0.045f, 0.045f, 0.84f, 0.015f, 0.05f,
      0x262322, 0x151312, bezel_detail::kTatungShapes, bezel_detail::kTatungLabels, -1.0f,
      {BezelTube::Slot, 400.0f, 0.3f}},  // a 14" colour monitor's tube (an estimate)
+    {"osborne1", "Osborne 1", 1.90f, 1.75f, 0.65f, 1.30f, 0.392f, 0.190f, 0.590f, 0.020f, 0.06f,
+     0x423930, 0x1D1815, bezel_detail::kOsborne1Shapes, bezel_detail::kOsborne1Labels, 0.04f, {}, 0.361f},
+    {"kaypro2", "Kaypro II and 4", 0.13f, 1.08f, 0.36f, 0.30f, 0.020f, 0.130f, 0.900f, 0.015f, 0.08f,
+     0x9FA3A3, 0x1A1A1C, bezel_detail::kKayproIiShapes, bezel_detail::kKayproIiLabels, 0.03f, {}, 0.425f},
+    {"kaypro10", "Kaypro 10", 0.13f, 1.08f, 0.36f, 0.30f, 0.020f, 0.130f, 0.900f, 0.015f, 0.08f,
+     0x5B5E68, 0x1A1A1C, bezel_detail::kKaypro10Shapes, bezel_detail::kKaypro10Labels, 0.03f, {}, 0.425f},
+    {"kaypro2x", "Kaypro 2X", 0.13f, 1.08f, 0.36f, 0.30f, 0.020f, 0.130f, 0.900f, 0.015f, 0.08f,
+     0x9FA3A3, 0x1A1A1C, bezel_detail::kKaypro2xShapes, bezel_detail::kKaypro2xLabels, 0.03f, {}, 0.425f},
+    {"kaypro1", "Kaypro 1", 0.13f, 1.08f, 0.36f, 0.30f, 0.020f, 0.130f, 0.900f, 0.015f, 0.08f,
+     0x9FAFB0, 0x1A1A1C, bezel_detail::kKaypro1Shapes, bezel_detail::kKaypro1Labels, 0.03f, {}, 0.425f},
+    {"qx10", "Epson QX-10 monitor", 0.13f, 0.13f, 0.15f, 0.19f, 0.045f, 0.055f, 0.945f, 0.02f, 0.05f,
+     0xDDD6C6, 0x1C1B1A, bezel_detail::kQx10MonitorShapes, bezel_detail::kQx10MonitorLabels, 0.03f},
 };
 
 [[nodiscard]] constexpr const BezelModel* find_bezel(std::string_view id) {

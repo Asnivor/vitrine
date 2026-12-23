@@ -11,6 +11,7 @@
 #include "devices/storage/floppy/formats/atari8/disk_image.h"
 #include "devices/storage/floppy/formats/atarist/st.h"
 #include "devices/storage/floppy/formats/atarist/stx.h"
+#include "devices/storage/floppy/formats/cpm/cpm_disks.h"
 #include "devices/storage/floppy/formats/d88/d88.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/jvc_vdk/jvc_vdk.h"
@@ -41,6 +42,9 @@ extern "C" unsigned short extractDMS(const unsigned char* in, std::size_t in_siz
 
 namespace vitrine::media {
 namespace {
+
+constexpr std::string_view kUnread =
+    "some of its sectors can't be read (a protected or damaged disk); they are shown as zeros";
 
 bool is_one_of(std::string_view id, std::initializer_list<std::string_view> ids) {
   return std::ranges::find(ids, id) != ids.end();
@@ -137,7 +141,23 @@ std::unique_ptr<FilingSystem> filing_system(const std::shared_ptr<const Source>&
       return files;
     }
   }
-  return nullptr;
+  return open_portable_cpm(source);
+}
+
+// The sectors of a disk whose tracks aren't all alike, as a Kaypro 4's (its second side has other numbers) and a
+// QX-10's (its boot tracks have smaller sectors): false if it is no such disk.
+bool decode_uneven(Medium& m, const devices::FluxDisk& disk) {
+  const auto cpm = devices::read_cpm_disk(disk);
+  if (!cpm) {
+    return false;
+  }
+  auto image = devices::cpm_sectors_from_flux(disk, *cpm->format);
+  if (!image) {
+    m.problem = "some of its sectors can't be read (a damaged disk); they are shown as an empty disk's";
+    image = devices::cpm_sectors_from_flux(disk, *cpm->format, true);
+  }
+  m.sectors = std::make_shared<MemorySource>(std::move(*image));
+  return true;
 }
 
 // Volumes from an Amiga's Rigid Disk Block: partitions in a chain, each with its place in cylinders.
@@ -295,9 +315,6 @@ void pc_partitions(const std::shared_ptr<const Source>& disk, std::vector<Volume
   }
 }
 
-constexpr std::string_view kUnread =
-    "some of its sectors can't be read (a protected or damaged disk); they are shown as zeros";
-
 // Volumes from a PC-98's partition table, which is the second sector: 32 bytes for each, with its first and last
 // cylinders and its name. The image's header has the shape that turns those into places.
 void pc98_partitions(const std::shared_ptr<const Source>& disk, std::uint64_t sector_bytes,
@@ -371,18 +388,21 @@ void decode(Medium& m, const Format& f, const std::vector<std::uint8_t>& data) {
     }
     return;
   }
-  auto flux =
-      flat_image(f.id == "oric"                           ? devices::load_oric_disk(data)
-                 : f.id == "msa"                          ? devices::load_st(data).disk
-                 : f.id == "stx"                          ? devices::load_stx(data)
-                 : f.id == "vdk"                          ? devices::flux_from_vdk(data)
-                 : f.id == "dim"                          ? devices::flux_from_dim(data)
-                 : f.id == "apd" || f.id == "jfd"         ? devices::load_archimedes_disc(data)
-                 : is_one_of(f.id, {"dmk", "jv3", "jv1"}) ? devices::load_trs80_disk(data, f.id)
-                 : is_one_of(f.id, {"sad", "sdf", "sbt"}) ? devices::load_sam_disk(data, "disk." + std::string(f.id))
-                                                          : devices::load_disk_image(data));
+  const auto disk = f.id == "oric"                           ? devices::load_oric_disk(data)
+                    : f.id == "msa"                          ? devices::load_st(data).disk
+                    : f.id == "stx"                          ? devices::load_stx(data)
+                    : f.id == "vdk"                          ? devices::flux_from_vdk(data)
+                    : f.id == "dim"                          ? devices::flux_from_dim(data)
+                    : f.id == "apd" || f.id == "jfd"         ? devices::load_archimedes_disc(data)
+                    : is_one_of(f.id, {"dmk", "jv3", "jv1"}) ? devices::load_trs80_disk(data, f.id)
+                    : is_one_of(f.id, {"sad", "sdf", "sbt"}) ? devices::load_sam_disk(data, "disk." + std::string(f.id))
+                                                             : devices::load_disk_image(data);
+  auto flux = flat_image(disk);
   if (flux.source == nullptr) {
     m.problem = "no sector on it can be read";
+    return;
+  }
+  if (flux.layout.odd_sectors != 0 && decode_uneven(m, disk)) {
     return;
   }
   m.sectors = flux.source;

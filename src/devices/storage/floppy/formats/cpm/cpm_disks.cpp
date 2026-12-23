@@ -195,17 +195,13 @@ std::optional<std::vector<std::uint8_t>> cpm_sectors_from_flux(const FluxDisk& d
   return good * 2 > wanted ? std::optional(std::move(image)) : std::nullopt;
 }
 
-std::vector<std::uint8_t> cpm_data_area(std::span<const std::uint8_t> image, const CpmDiskFormat& format) {
+std::size_t cpm_data_start(const CpmDiskFormat& format) {
   // the reserved tracks that aren't boot tracks of another shape
   const auto reserved = static_cast<std::size_t>(format.reserved_tracks - format.boot_cylinders * format.sides);
-  const std::size_t start = format.boot_bytes() + reserved * format.track_bytes();
-  if (image.size() <= start) {
-    return {};
-  }
-  const auto source = image.subspan(start);
-  if (format.skew == 1) {
-    return {source.begin(), source.end()};
-  }
+  return format.boot_bytes() + reserved * format.track_bytes();
+}
+
+std::vector<std::size_t> cpm_sector_order(const CpmDiskFormat& format) {
   // each logical sector is `skew` further round, on to the next free one
   std::vector<std::size_t> physical;
   const auto count = static_cast<std::size_t>(format.sectors);
@@ -217,6 +213,20 @@ std::vector<std::uint8_t> cpm_data_area(std::span<const std::uint8_t> image, con
     physical.push_back(next);
     next = (next + static_cast<std::size_t>(format.skew)) % count;
   }
+  return physical;
+}
+
+std::vector<std::uint8_t> cpm_data_area(std::span<const std::uint8_t> image, const CpmDiskFormat& format) {
+  const std::size_t start = cpm_data_start(format);
+  if (image.size() <= start) {
+    return {};
+  }
+  const auto source = image.subspan(start);
+  if (format.skew == 1) {
+    return {source.begin(), source.end()};
+  }
+  const auto physical = cpm_sector_order(format);
+  const auto count = physical.size();
   const auto bytes = static_cast<std::size_t>(format.sector_size);
   std::vector<std::uint8_t> out(source.size(), kErased);
   for (std::size_t sector = 0; sector * bytes < out.size(); ++sector) {

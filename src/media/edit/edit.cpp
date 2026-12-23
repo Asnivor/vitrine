@@ -120,6 +120,9 @@ ImageEdit::ImageEdit(const Medium& medium) {
                         "dcm", "woz",    "apd", "jfd", "dmk",   "jv3", "sad",   "sdf",   "sbt", "c64nib", "nbz"})) {
     throw std::runtime_error("this format keeps a disk's recording, not its files: convert it to a plain one first");
   }
+  if (is_one_of(f->id, {"dsk", "edsk"}) && !medium.layout) {
+    throw std::runtime_error("this disk's tracks aren't all alike: convert it to a plain image first");
+  }
   original_ =
       Medium{medium.name, medium.size,   medium.matches,      medium.layout,         medium.data, medium.sectors,
              {},          medium.inside, medium.sector_bytes, medium.cylinder_bytes, {},          {},             {}};
