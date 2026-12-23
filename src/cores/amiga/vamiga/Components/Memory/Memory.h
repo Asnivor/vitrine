@@ -287,6 +287,17 @@ public:
         void (*write16)(void *context, u32 addr, u16 value);
     };
     VitrineBusDevice *vitrineAkiko = nullptr;
+    VitrineBusDevice *vitrineSdmac = nullptr; // 0xDD0000-0xDDFFFF (the A3000's SCSI); nullptr: vAmiga's stub
+    void (*vitrineSdmacReset)(void *context) = nullptr; // its reset line (a power-on, the RESET instruction)
+
+    // Vitrine: the A3000's bus. Whether a 68030 burst is acknowledged there (Ramsey's RAM only, when its BURST bit is
+    // set), the wait states of a CPU access to Ramsey's RAM and to the ROMs, and Fat Gary's timeout of an access
+    // that nothing answers. Nothing on the other machines.
+    bool vitrineBurstAcknowledged(u32 addr) const;
+    void vitrineRamWait(bool write);
+    void vitrineRomWait();
+    void vitrineTimeout(u32 addr);
+
     VitrineBusDevice *vitrineDc8 = nullptr; // 0xDC8000-0xDCFFFF (the CDTV's battery-backed RAM)
 
     /* Vitrine: false on the CD32, whose CIA-A PA0 is the CD audio's mute, not the ROM overlay: the overlay holds

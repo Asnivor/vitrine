@@ -202,3 +202,24 @@ TEST_CASE("A D88 file of several disks gives each of them, and they are found ag
     CHECK(*again == disks[1].data);
   }
 }
+
+TEST_CASE("Media files: names in any script open, and don't stop their neighbours", "[media][mediafiles]") {
+  const auto dir = temp_dir() / std::filesystem::path(u8"\u0418\u0433\u0440\u044B \u30B2\u30FC\u30E0");
+  std::filesystem::create_directories(dir);
+  const auto cyrillic = dir / std::filesystem::path(u8"\u0422\u0435\u0442\u0440\u0438\u0441.bin");
+  const auto plain = dir / "plain.bin";
+  write(cyrillic, bytes({1, 2, 3}));
+  write(plain, bytes({4, 5}));
+  // narrow strings are UTF-8, and go there and back
+  CHECK_NOTHROW(cyrillic.string());
+  CHECK(cyrillic.filename().string() == "\xD0\xA2\xD0\xB5\xD1\x82\xD1\x80\xD0\xB8\xD1\x81.bin");
+  CHECK(std::filesystem::exists(std::filesystem::path(cyrillic.string())));
+  auto session = make_session();
+  auto* bay = session.core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  for (const auto& file : {plain, cyrillic}) {
+    const auto read = host::read_media_files(file, *bay, 0);
+    REQUIRE(read.size() == 1);
+    CHECK(read[0].data.size() == (file == plain ? 2U : 3U));
+  }
+}

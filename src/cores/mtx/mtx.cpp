@@ -22,6 +22,7 @@
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/program/mtx_run/mtx_run.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "devices/video/tms9918/tms9918.h"
@@ -1281,14 +1282,7 @@ private:
       return 0;
     }
     if (slot == run_slot_) {
-      if (image.size() < 4) {
-        throw std::runtime_error("Not an MTX .RUN file: shorter than its header");
-      }
-      const int base = image[0] | (image[1] << 8), length = image[2] | (image[3] << 8);
-      if (base < 0x4000 || base + length > 0x10000 || image.size() < static_cast<std::size_t>(length) + 4) {
-        throw std::runtime_error("Not an MTX .RUN file: its header gives " + std::to_string(length) + " bytes at " +
-                                 std::to_string(base));
-      }
+      static_cast<void>(devices::read_mtx_run(image));
       run_image_ = std::move(image);
       run_name_ = std::move(name);
       run_pending_ = true;

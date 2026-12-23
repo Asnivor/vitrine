@@ -13,6 +13,7 @@
 #include "cores/c64/program_disk.h"
 #include "cores/c64/tape_media.h"
 #include "devices/cpu/m6502/m6502_disassembler.h"
+#include "devices/storage/cartridge/cbm_crt/cbm_crt.h"
 #include "devices/storage/floppy/analysis/gcr_disk_info.h"
 #include "devices/storage/floppy/media/gcr_disk.h"
 #include "devices/storage/tape/formats/tape_formats.h"
@@ -786,22 +787,10 @@ private:
   static Cartridge cartridge_from(const std::vector<std::uint8_t>& image, const std::string& name) {
     Cartridge c;
     c.name = name;
-    if (image.size() >= 0x40 && std::equal(image.begin(), image.begin() + 16, "C264 CARTRIDGE  ")) {
-      std::size_t at = (static_cast<std::size_t>(image[0x10]) << 24) | (static_cast<std::size_t>(image[0x11]) << 16) |
-                       (static_cast<std::size_t>(image[0x12]) << 8) | image[0x13];
-      while (at + 16 <= image.size() && std::equal(image.begin() + static_cast<std::ptrdiff_t>(at),
-                                                   image.begin() + static_cast<std::ptrdiff_t>(at) + 4, "CHIP")) {
-        const std::size_t len = (static_cast<std::size_t>(image[at + 4]) << 24) | (image[at + 5] << 16) |
-                                (image[at + 6] << 8) | image[at + 7];
-        const std::size_t load = (static_cast<std::size_t>(image[at + 12]) << 8) | image[at + 13];
-        const std::size_t size = (static_cast<std::size_t>(image[at + 14]) << 8) | image[at + 15];
-        if (len < 16 || at + 16 + size > image.size()) {
-          break;
-        }
-        const auto* data = image.data() + at + 16;
-        auto& dst = load >= 0xC000 ? c.hi : c.lo;
-        dst.assign(data, data + std::min<std::size_t>(size, 0x4000));
-        at += len;
+    if (devices::is_crt(image, "C264")) {
+      for (const auto& chip : devices::read_crt(image).chips) {
+        const auto data = chip.data.first(std::min<std::size_t>(chip.data.size(), 0x4000));
+        (chip.address >= 0xC000 ? c.hi : c.lo).assign(data.begin(), data.end());
       }
       if (c.lo.empty() && c.hi.empty()) {
         throw std::runtime_error(name + ": the CRT has no ROMs this cartridge port maps");

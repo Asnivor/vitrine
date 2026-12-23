@@ -3,6 +3,9 @@
 
 #include "host/shelf/recognise.h"
 
+#include "devices/storage/tape/formats/newbrain_tape/newbrain_tape.h"
+#include "devices/storage/tape/formats/pmd85_tape/pmd85_tape.h"
+
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -34,6 +37,11 @@ struct FolderWord {
 };
 // The longer names first where one holds another.
 constexpr FolderWord kFolders[] = {
+    {"microdigital tk90x", "zxspectrum", "tk90x"},
+    {"tk90x", "zxspectrum", "tk90x"},
+    {"tk95", "zxspectrum", "tk95"},
+    {"inves spectrum", "zxspectrum", "inves"},
+    {"didaktik gama", "zxspectrum", "gama"},
     {"zx spectrum", "zxspectrum"},
     {"spectrum", "zxspectrum"},
     {"zxspectrum", "zxspectrum"},
@@ -44,9 +52,14 @@ constexpr FolderWord kFolders[] = {
     {"ql", "ql"},
     {"amstrad cpc", "amstradcpc"},
     {"cpc", "amstradcpc"},
+    {"kc compact", "amstradcpc", "kccompact-floppy"},
+    {"kccompact", "amstradcpc", "kccompact-floppy"},
     {"gx4000", "amstradcpc"},
     {"amstrad pcw", "pcw"},
     {"pcw", "pcw"},
+    {"commodore max machine", "c64", "max"},
+    {"max machine", "c64", "max"},
+    {"ultimax", "c64", "max"},
     {"commodore c64", "c64"},
     {"commodore 64", "c64"},
     {"c64", "c64"},
@@ -74,6 +87,8 @@ constexpr FolderWord kFolders[] = {
     {"acorn atom", "atom"},
     {"atom", "atom"},
     {"archimedes", "archimedes"},
+    {"msx turbo r", "msx", "fsa1st"},
+    {"msx turbo-r", "msx", "fsa1st"},
     {"msx2", "msx", "nms8245"},
     {"msx 2", "msx", "nms8245"},
     {"msx", "msx"},
@@ -95,6 +110,15 @@ constexpr FolderWord kFolders[] = {
     {"trs 80 model 100", "m100"},
     {"tandy 102", "m100", "t102"},
     {"tandy 200", "m100", "t200"},
+    {"video genie", "trs80", "videogenie"},
+    {"system 80", "trs80", "videogenie"},
+    {"system-80", "trs80", "videogenie"},
+    {"pmc-80", "trs80", "videogenie"},
+    {"ht-1080z", "trs80", "ht1080z"},
+    {"ht1080z", "trs80", "ht1080z"},
+    {"genie", "trs80", "geniei"},
+    {"lnw80", "trs80", "lnw80"},
+    {"lnw-80", "trs80", "lnw80"},
     {"trs 80", "trs80"},
     {"alice 32", "mc10", "alice32"},
     {"alice 90", "mc10", "alice90"},
@@ -131,11 +155,15 @@ constexpr FolderWord kFolders[] = {
     {"fm77av", "fm7", "fm77av"},
     {"fm-77av", "fm7", "fm77av"},
     {"fm-77", "fm7"},
+    {"pc-88va", "pc88va"},
+    {"pc-88 va", "pc88va"},
+    {"pc88va", "pc88va"},
     {"pc-88", "pc88"},
     {"pc88", "pc88"},
     {"pc-8801", "pc88"},
     {"pc-8001", "pc88", "pc8001"},
     {"pc-6001", "pc6001"},
+    {"pc-6601", "pc6001"},
     {"sharp x1", "x1"},
     {"x1", "x1"},
     {"mz-2500", "mz2500"},
@@ -213,6 +241,29 @@ constexpr FolderWord kFolders[] = {
     {"tvc", "tvc"},
     {"primo", "primo"},
     {"lviv", "lviv"},
+    {"vector-06c", "vector06"},
+    {"vector 06c", "vector06"},
+    {"vector06c", "vector06"},
+    {"vector-06", "vector06"},
+    {"vector 06", "vector06"},
+    {"vector06", "vector06"},
+    {"pasopia 7", "pasopia", "pasopia7"},
+    {"pasopia7", "pasopia", "pasopia7"},
+    {"pasopia", "pasopia", "pasopia"},
+    {"pmd 85", "pmd85"},
+    {"pmd-85", "pmd85"},
+    {"pmd85", "pmd85"},
+    {"didaktik alfa", "pmd85", "didaktik-alfa"},
+    {"bk-0010", "bk"},
+    {"bk-0011", "bk"},
+    {"bk 0010", "bk"},
+    {"bk 0011", "bk"},
+    {"bk0010", "bk"},
+    {"bk0011", "bk"},
+    {"bk-0011m", "bk"},
+    {"bk 0011m", "bk"},
+    {"bk0011m", "bk"},
+    {"newbrain", "newbrain"},
     {"orion-128", "orion128"},
     {"orion 128", "orion128"},
     {"specialist", "specialist"},
@@ -323,6 +374,19 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (starts(d, "ZXST") || starts(d, "SINCLAIR")) {
     return {"zxspectrum"};
   }
+  if (ext == "bas" && devices::is_newbrain_tape(d)) {
+    return {"newbrain"};
+  }
+  if (ext == "bin" && d.size() >= 4) {
+    // A BK's program: its address and length come first, and little or nothing follows it.
+    constexpr std::uint64_t kLongestTail = 512;
+    const int address = d[0] | (d[1] << 8);
+    const std::uint64_t length = d[2] | (d[3] << 8);
+    if (address >= 0200 && address <= 01000 && address % 2 == 0 && length != 0 && size >= length + 4 &&
+        size - length - 4 < kLongestTail) {
+      return {"bk"};
+    }
+  }
   if (ext == "sna" && (size == 49179 || size == 131103 || size == 147487)) {
     return {"zxspectrum"};
   }
@@ -339,6 +403,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "com") { // a Z 9001's by its header record or an emulator plug-in's; else a PC's or CP/M's program
     const bool header = starts(d, "COM", 8) && d.size() > 16 && d[16] >= 2 && d[16] <= 4;
     return starts(d, "\xCD\x20" "B:") || header ? std::vector<std::string>{"kc87"} : std::vector<std::string>{};
+  }
+  if (ext == "ptp" && devices::is_pmd85_tape(d)) { // else a Primo's
+    return {"pmd85"};
   }
   if (starts(d, "RSY")) {
     return {"atarist"};
@@ -398,7 +465,7 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "cas" && d.size() >= 8 && d[0] == 0x1F && d[1] == 0xA6 && d[2] == 0xDE && d[3] == 0xBA) {
     return {"msx"};
   }
-  if ((ext == "adf" || ext == "adz") && starts(d, "DOS")) {
+  if ((ext == "adf" || ext == "adz") && (starts(d, "DOS") || starts(d, "KICK"))) { // or a Kickstart disk
     return {"amiga"};
   }
   // The PC-98's FDI: a type byte of 10h to 90h, a header of 4096 bytes, sectors of 128 to 1024 and one or two sides.
@@ -552,7 +619,19 @@ const std::vector<ExtensionCores>& extensions() {
       {"po", {}},
       {"z13", {"z1013"}},
       {"lvt", {"lviv"}},
-      {"ptp", {"primo"}},
+      {"r0m", {"vector06"}},
+      {"fdd", {"vector06"}},
+      {"edd", {"vector06"}},
+      {"vec", {"vector06"}},
+      {"ptp", {"primo", "pmd85"}},
+      {"pmd", {"pmd85"}},
+      {"02b", {"pmd85"}},
+      {"rmm", {"pmd85"}},
+      {"pac", {"pasopia"}},
+      {"bkd", {"bk"}},
+      {"nbb", {"newbrain"}},
+      {"bin", {}}, // these two are known by their contents, or not at all
+      {"bas", {}},
       {"ord", {"orion128"}},
       {"rks", {"specialist"}},
       {"rk", {"radio86rk", "specialist"}},
@@ -617,6 +696,12 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     if (ext == "lha") {
       return "whdload";
     }
+    if (ext == "adf" && starts(start, "KICKSUP")) { // a SuperKickstart disk, for the A3000's boot ROM
+      return "a3000-superkickstart";
+    }
+    if (has("(a3000)") || folder == "a3000") {
+      return "a3000";
+    }
     return has("(aga)") || has("[aga]") || folder.find("aga") != std::string::npos ? "a1200" : "";
   }
   if (core == "pet") { // the first PETs' BASIC can't load from a disk
@@ -624,6 +709,10 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   }
   if (core == "amstradcpc" && ext == "cpr") {
     return "gx4000";
+  }
+  if (core == "bk") {
+    // The programs of the TOSEC's lists start on the BK-0010; the disks are the BK-0011M's.
+    return ext == "bkd" || ext == "img" || ext == "dsk" ? "bk-0011m" : "bk-0010-01";
   }
   if (core == "dragon" && ext == "ccc") {
     return "coco";
@@ -671,6 +760,10 @@ Recognised recognise(const std::filesystem::path& path, std::string_view name, s
   }
   const auto folder = folder_core(path);
   auto cores = cores_by_contents(ext, start, size);
+  // The PC-88VA has the PC-98's disks, and its images are in the same formats: only a folder can tell them apart.
+  if (folder.core == "pc88va" && cores == std::vector<std::string>{"pc98"}) {
+    cores.push_back("pc88va");
+  }
   if (ext == "dsk" && !cores.empty() && cores.front() == "amstradcpc" && name.find("(+3") != std::string_view::npos) {
     cores = {"zxspectrum", "amstradcpc"}; // some of the +3's own disks have a CPC's sector numbers
   }
@@ -678,6 +771,11 @@ Recognised recognise(const std::filesystem::path& path, std::string_view name, s
   // C64's TAP, which some programs also wrote for a VIC-20's tape; and a DSK's sectors.
   const bool certain = cores.size() == 1 && ext != "rom" && ext != "tap" && ext != "dsk";
   const bool by_contents = !cores.empty();
+  // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges are kept so.
+  const bool cartridge = ext == "bin" && (folder.core == "tutor" || folder.core == "z88");
+  if (!by_contents && !cartridge && (ext == "bin" || ext == "bas")) {
+    return result;
+  }
   if (!by_contents) {
     cores = entry->cores;
   }

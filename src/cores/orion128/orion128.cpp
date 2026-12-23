@@ -31,6 +31,7 @@
 #include "devices/io/ppi8255/ppi8255.h"
 #include "devices/sound/ay3891x/ay3891x.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
+#include "devices/storage/program/ordos/ordos.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 
 #include <algorithm>
@@ -246,35 +247,6 @@ const RomSet& rom_set(const std::string& model, const std::string& id) {
   return *first;
 }
 
-// An ORDOS file: eight letters of name, the address it runs at, its length, four bytes of attributes and the bytes.
-struct Program {
-  std::uint16_t load = 0;
-  std::vector<std::uint8_t> data;
-};
-
-Program read_program(std::span<const std::uint8_t> image) {
-  constexpr std::size_t kHeader = 16;
-  constexpr std::size_t kLoad = 8;
-  constexpr std::size_t kLength = 10;
-  constexpr std::size_t kTapeHeader = 0x4D; // a tape's name, gap, sync byte and addresses
-  constexpr std::string_view kOriSignature = "Orion-128 file\r\n";
-  const auto word = [&](std::size_t at) { return static_cast<std::uint16_t>(image[at] | (image[at + 1] << 8)); };
-  const char* const kNotOne = "Not an Orion-128 program: its header doesn't fit its length";
-  if (image.size() < kHeader) {
-    throw std::runtime_error(kNotOne);
-  }
-  if (std::equal(kOriSignature.begin(), kOriSignature.end(), image.begin())) {
-    image = image.subspan(kOriSignature.size());
-  } else if (word(kLength) == 0 && image.size() > kTapeHeader) {
-    image = image.subspan(kTapeHeader);
-  }
-  if (image.size() < kHeader || word(kLength) == 0 || image.size() - kHeader < word(kLength)) {
-    throw std::runtime_error(kNotOne);
-  }
-  const auto bytes = image.subspan(kHeader, word(kLength));
-  return {word(kLoad), {bytes.begin(), bytes.end()}};
-}
-
 std::vector<devices::TapeBlock> read_tape(std::span<const std::uint8_t> image, std::string_view name) {
   auto blocks = devices::read_rk_cas(image, devices::RkFormat::Rk20);
   for (auto& block : blocks) {
@@ -391,7 +363,7 @@ public:
         disks_({80, 2, 5, 1024, 1, 44}, {"odi"}, kClockHz), light_(cassette_, disks_),
         program_slot_(
             {"program", "Program (straight into memory)", {"rko", "bru", "ord", "ori"}, false},
-            [](std::span<const std::uint8_t> image, const std::string&) { static_cast<void>(read_program(image)); },
+            [](std::span<const std::uint8_t> image, const std::string&) { static_cast<void>(devices::read_ordos_program(image)); },
             [this](std::span<const std::uint8_t> image, const std::string&, bool restored) {
               set_program(image, restored);
             }),
@@ -1105,7 +1077,7 @@ private:
       program_wait_ = 0;
       return;
     }
-    program_ = read_program(image);
+    program_ = devices::read_ordos_program(image);
     if (!restored) {
       program_wait_ = static_cast<int>(std::max<std::int64_t>(1, kProgramWaitFrames - clock_ / kFrameClocks));
     }
@@ -1190,7 +1162,7 @@ private:
   std::array<std::uint8_t, 3> pro_segments_{};
   std::uint8_t pseudo_colour_ = 0;
 
-  std::optional<Program> program_;
+  std::optional<devices::OrdosProgram> program_;
   int program_wait_ = 0; // frames until it goes into memory
 
   I8080TapeSkip tape_skip_;

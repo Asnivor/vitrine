@@ -62,6 +62,10 @@ public:
     // The clock counts emulated time from there, never the host's, so a run repeats.
     i64 vitrineStart = 0;
 
+    // Vitrine: the A3000's RP5C01 as its battery keeps it between uses: in 24-hour mode with the leap-year counter
+    // right. Kickstart sets the clock back to 1978 when it finds it in 12-hour mode.
+    bool vitrineBatteryKept = false;
+
 private:
     
     

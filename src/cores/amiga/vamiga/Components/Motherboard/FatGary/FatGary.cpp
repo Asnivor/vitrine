@@ -50,6 +50,9 @@ FatGary::spypeek8(u32 addr) const
 {
     bool flag = false;
 
+    // Vitrine: the A3000's registers at 0xDE1000 are its ID (eight reads of 0xDE1002, all zeros) and no others
+    if (cpu.vitrineHz && (addr & 0x1000)) return 0x7F;
+
     switch (addr & 3) {
 
         case 0: flag = timeout; break;
@@ -67,6 +70,9 @@ void
 FatGary::poke8(u32 addr, u8 value)
 {
     logmsg(LOG_GRY, "poke8(%x, %02x)\n", addr, value);
+
+    // Vitrine: see spypeek8(); and COLDSTART, once cleared, stays so until the next power-on
+    if (cpu.vitrineHz && ((addr & 0x1000) || ((addr & 3) == 2 && !coldboot))) return;
 
     switch (addr & 3) {
 

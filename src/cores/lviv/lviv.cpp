@@ -568,10 +568,10 @@ public:
 
   std::map<std::string, std::string> default_bindings() const override {
     auto bindings = lviv::Keyboard::bindings();
-    bindings.insert({{"P1 Up", "Pad1 DPad Up"},
-                     {"P1 Down", "Pad1 DPad Down"},
-                     {"P1 Left", "Pad1 DPad Left"},
-                     {"P1 Right", "Pad1 DPad Right"},
+    bindings.insert({{"P1 Up", "Pad1 Up"},
+                     {"P1 Down", "Pad1 Down"},
+                     {"P1 Left", "Pad1 Left"},
+                     {"P1 Right", "Pad1 Right"},
                      {"P1 Fire", "Pad1 A"}});
     return bindings;
   }

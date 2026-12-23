@@ -109,6 +109,7 @@ public:
 private:
 
     void _dump(Category category, std::ostream &os) const override;
+    void _didReset(bool hard) override; // Vitrine
 
 
     //
@@ -134,6 +135,9 @@ public:
 
     // Returns the value of the revision register
     u8 revisionId() const;
+
+    // Vitrine: whether it runs 68030 bursts (the control register's BURST bit)
+    bool vitrineBurst() const { return control & 0x02; }
 
 
     //

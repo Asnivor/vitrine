@@ -63,6 +63,8 @@ inline constexpr std::array<std::uint8_t, 256> kEvenParity = make_even_parity_ta
 //   std::uint8_t input(std::uint8_t port);               // IN
 //   void output(std::uint8_t port, std::uint8_t value);  // OUT
 //   void instruction_start(std::uint16_t pc, bool interrupt);  // before each instruction's fetch
+//   std::uint8_t read_stack(std::uint16_t address);              // optional: PUSH, POP, CALL, RET, RST and XTHL,
+//   void write_stack(std::uint16_t address, std::uint8_t value); // which the status byte's STACK bit tells apart
 //
 // step() runs one instruction (or the interrupt instruction, or one idle step of a halted CPU) and
 // returns the T-states it took (0 while HOLD is asserted). The interrupt input has the instruction the
@@ -308,8 +310,8 @@ private:
     set_hl(de_value);
   }
   void exchange_hl_stack() {
-    const std::uint16_t value = read_word(SP);
-    write_word(SP, hl());
+    const std::uint16_t value = read_stack_word(SP);
+    write_stack_word(SP, hl());
     set_hl(value);
   }
 
@@ -323,6 +325,24 @@ private:
     link_.write(address, static_cast<std::uint8_t>(value & 0xFF));
     link_.write(static_cast<std::uint16_t>(address + 1), static_cast<std::uint8_t>(value >> 8));
   }
+  std::uint16_t read_stack_word(std::uint16_t address) {
+    if constexpr (requires(Link& link) { link.read_stack(address); }) {
+      const std::uint8_t low = link_.read_stack(address);
+      const std::uint8_t high = link_.read_stack(static_cast<std::uint16_t>(address + 1));
+      return static_cast<std::uint16_t>((static_cast<unsigned>(high) << 8) | low);
+    } else {
+      return read_word(address);
+    }
+  }
+  void write_stack_word(std::uint16_t address, std::uint16_t value) {
+    if constexpr (requires(Link& link) { link.write_stack(address, std::uint8_t{}); }) {
+      // in the real part's order, which a machine drawing with PUSH can show
+      link_.write_stack(static_cast<std::uint16_t>(address + 1), static_cast<std::uint8_t>(value >> 8));
+      link_.write_stack(address, static_cast<std::uint8_t>(value & 0xFF));
+    } else {
+      write_word(address, value);
+    }
+  }
   std::uint8_t next_byte() { return link_.read(PC++); }
   std::uint16_t next_word() {
     const std::uint16_t value = read_word(PC);
@@ -331,10 +351,10 @@ private:
   }
   void push_stack(std::uint16_t value) {
     SP = static_cast<std::uint16_t>(SP - 2);
-    write_word(SP, value);
+    write_stack_word(SP, value);
   }
   std::uint16_t pop_stack() {
-    const std::uint16_t value = read_word(SP);
+    const std::uint16_t value = read_stack_word(SP);
     SP = static_cast<std::uint16_t>(SP + 2);
     return value;
   }

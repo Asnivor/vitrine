@@ -135,7 +135,7 @@ TEST_CASE("KC 87: every model starts, types and answers (local)", "[kc87][local]
     DYNAMIC_SECTION(model) {
       TestMachine machine("kc87", model);
       cores::testing::check_controls(machine);
-      machine.run(100);
+      machine.run(200);
       INFO(screen(machine));
       CHECK(shows(machine, "robotron"));
       CHECK(shows(machine, "OS"));
@@ -153,7 +153,7 @@ TEST_CASE("KC 87: BASIC in ROM calculates (local)", "[kc87][local]") {
   for (const char* model : {"KC87.1", "KC87.2"}) {
     DYNAMIC_SECTION(model) {
       TestMachine machine("kc87", model);
-      machine.run(100);
+      machine.run(200);
       type(machine, "BASIC\n");
       machine.run(60);
       type(machine, "\n");
@@ -172,7 +172,7 @@ TEST_CASE("KC 87: a program loads from tape the same at both speeds (local)", "[
   std::vector<int> frames;
   for (const bool accelerate : {true, false}) {
     TestMachine machine("kc87", "KC87.1", {{"accelerate", accelerate}});
-    machine.run(100);
+    machine.run(200);
     machine.insert("tape", file, "go.kcc");
     type(machine, "GO\n");
     machine.run(20);

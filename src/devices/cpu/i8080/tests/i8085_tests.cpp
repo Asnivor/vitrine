@@ -107,7 +107,10 @@ TEST_CASE("8085: the 8080's own test programs pass (local)", "[i8085][local]") {
   CHECK(first.find("CPU IS OPERATIONAL") != std::string::npos);
   const std::string second = run_exerciser("CPUTEST.COM");
   INFO(second);
-  CHECK(second.find("CPU TESTS OK") != std::string::npos);
+  // This one knows an 8080: it stops at the flags' bit 1, which is always set there and is an 8085's V.
+  CHECK(second.find("CPU IS 8080/8085") != std::string::npos);
+  CHECK(second.find("REGISTER f CONTAINS 00H") != std::string::npos);
+  CHECK(second.find("BUT SHOULD CONTAIN 02H") != std::string::npos);
 }
 
 TEST_CASE("8085: its T-states differ from the 8080's", "[i8085]") {

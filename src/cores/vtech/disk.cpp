@@ -10,6 +10,8 @@
 
 #include "cores/vtech/disk.h"
 
+#include "devices/storage/floppy/formats/vtech/vtech_disk.h"
+
 #include <algorithm>
 #include <cstring>
 #include <string>
@@ -20,9 +22,6 @@ namespace {
 
 // The DOS's physical sector order within a track (the manual, "Diskette Formatting"; MAME's sector_map).
 constexpr std::array<std::uint8_t, DiskImage::kSectors> kSectorMap = {0, 11, 6, 1, 12, 7, 2, 13, 8, 3, 14, 9, 4, 15, 10, 5};
-
-constexpr std::array<std::uint8_t, 8> kHeaderMark = {0x80, 0x80, 0x80, 0x00, 0xFE, 0xE7, 0x18, 0xC3};
-constexpr std::array<std::uint8_t, 8> kDataMark = {0x80, 0x80, 0x80, 0x00, 0xC3, 0x18, 0xE7, 0xFE};
 
 // A sector record as the DOS writes it: six gap bytes, the ID field, a gap, the data field with its checksum.
 void append_sector(std::vector<std::uint8_t>& out, int track, int sector, const std::uint8_t* data) {
@@ -50,12 +49,6 @@ void append_sector(std::vector<std::uint8_t>& out, int track, int sector, const 
   out.push_back(static_cast<std::uint8_t>(checksum >> 8));
 }
 
-std::size_t find_mark(std::span<const std::uint8_t> image, std::span<const std::uint8_t> mark, std::size_t from) {
-  if (from >= image.size()) return std::string::npos;
-  const auto it = std::search(image.begin() + static_cast<std::ptrdiff_t>(from), image.end(), mark.begin(), mark.end());
-  return it == image.end() ? std::string::npos : static_cast<std::size_t>(it - image.begin());
-}
-
 // The 64-bit FM marks as the decoder shifts them in (most significant bit first).
 constexpr std::uint64_t kHeaderBits = 0x80808000FEE718C3ull;
 constexpr std::uint64_t kDataBits = 0x80808000C318E7FEull;
@@ -73,26 +66,8 @@ std::uint64_t read_bits(const std::vector<std::uint8_t>& bits, std::size_t from,
 
 DiskImage DiskImage::from_dsk(std::span<const std::uint8_t> image) {
   DiskImage disk;
-  std::size_t at = 0;
-  for (;;) {
-    const auto header = find_mark(image, kHeaderMark, at);
-    if (header == std::string::npos) break;
-    const std::size_t id = header + kHeaderMark.size();
-    if (id + 3 > image.size()) break;
-    const int track = image[id];
-    const int sector = image[id + 1];
-    const int check = image[id + 2];
-    at = id + 3;
-    if (check != ((track + sector) & 0xFF) || track >= kTracks || sector >= kSectors) continue;
-    const auto data_mark = find_mark(image, kDataMark, at);
-    if (data_mark == std::string::npos) break;
-    const std::size_t start = data_mark + kDataMark.size();
-    if (start + kSectorBytes > image.size()) break;
-    for (int i = 0; i < kSectorBytes; ++i) {
-      disk.data[static_cast<std::size_t>(track)][static_cast<std::size_t>(sector)][static_cast<std::size_t>(i)] =
-          image[start + static_cast<std::size_t>(i)];
-    }
-    at = start + kSectorBytes + 2;
+  for (const auto& s : devices::read_vtech_disk(image)) {
+    std::ranges::copy(s.data, disk.data[static_cast<std::size_t>(s.track)][static_cast<std::size_t>(s.sector)].begin());
   }
   return disk;
 }

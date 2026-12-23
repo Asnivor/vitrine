@@ -21,7 +21,7 @@
 
 namespace vitrine::cores::amiga {
 
-enum class Model : int { A500, A1000, A2000, A500Plus, A600, A1200, A4000, CD32, CDTV };
+enum class Model : int { A500, A1000, A2000, A500Plus, A600, A1200, A4000, CD32, CDTV, A3000 };
 
 struct MachineConfig {
   Model model = Model::A500;
@@ -45,6 +45,12 @@ struct MachineConfig {
   // (WOM) and write-protects it. A Kickstart here is put there and protected before the machine starts, as after its
   // disk was read (a reset keeps it, as on the machine); empty: the boot ROM asks for the disk.
   std::vector<std::uint8_t> wom_kickstart;
+  // The A3000 (and A3000T): the 68030's own clock, in Hz; the fast RAM on the motherboard, below 0x08000000; Zorro III
+  // RAM; a CD-ROM drive on the SCSI bus.
+  std::int64_t cpu_hz = 25'000'000;
+  int motherboard_ram_kb = 4096;
+  int zorro3_ram_kb = 0;
+  bool scsi_cdrom = false;
   // What the real-time clock (the A2000's and A500 Plus's) shows at power-on, in seconds since 1970 (UTC); it counts
   // emulated time from there, never the computer's.
   std::int64_t rtc_start = 0;
@@ -132,7 +138,8 @@ public:
 
   // The hard drive DH0: an HDF (a bare partition or a whole disk with its RDB), on vAmiga's own autoconfig controller,
   // which Kickstart 1.3 and later boot from (vAmiga patches 1.2's expansion library). The controller is found only at
-  // power-on, so attaching or removing the drive restarts the machine. Returns an error message, or nothing.
+  // power-on, so attaching or removing the drive restarts the machine. Returns an error message, or nothing. The
+  // A3000's are on its own SCSI bus instead, at IDs 0 to 3.
   [[nodiscard]] std::optional<std::string> attach_hard_drive(int unit, std::span<const std::uint8_t> image);
   void detach_hard_drive(int unit);
   // A hard disk image read from its file as the machine uses it, for images too large to hold in memory (several
@@ -154,7 +161,12 @@ public:
   // Debugging: the CPU's view of memory (no side effects), the registers, one disassembled instruction.
   [[nodiscard]] std::uint8_t peek(std::uint32_t address) const;
   void poke(std::uint32_t address, std::uint8_t value);
-  // The CD32's drive (only on the CD32): the disc in it, or none; Akiko's state for savestates.
+  // The A3000's Super DMAC, its SCSI chip and drives (nothing on the other models), which vAmiga's snapshot doesn't
+  // have; the disks' images are not in it, only what was written to them.
+  [[nodiscard]] bool has_scsi() const;
+  void sync_scsi_state(emu::StateArchive& archive);
+  // The CD drive (the CD32's, the CDTV's, the A3000's on its SCSI bus): the disc in it, or none; Akiko's or the DMAC's
+  // state for savestates.
   [[nodiscard]] bool has_cd() const;
   void insert_cd(std::shared_ptr<const devices::optical::CdImage> disc);
   void sync_cd_state(emu::StateArchive& archive);

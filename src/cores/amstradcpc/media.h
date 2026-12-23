@@ -3,6 +3,9 @@
 
 #pragma once
 
+#include "devices/storage/cartridge/cpc/cpc_cartridge.h"
+#include "devices/storage/program/amsdos/amsdos.h"
+
 #include <array>
 #include <cstdint>
 #include <span>
@@ -11,25 +14,20 @@
 
 namespace vitrine::cores::cpc {
 
-// ---- Plus cartridges: a RIFF "AMS!" .cpr (cbNN chunks), or a raw .bin of whole 16K banks ----
+// ---- Plus cartridges and sideways ROMs (devices/storage/cartridge/cpc) ----
 
-using CartridgeBanks = std::array<std::vector<std::uint8_t>, 32>;  // empty: an unpopulated slot
-
-[[nodiscard]] bool is_cpr(std::span<const std::uint8_t> d);
-[[nodiscard]] bool is_raw_cartridge(std::span<const std::uint8_t> d);
-// Throws std::runtime_error on a malformed cartridge, or one with no bank 0 (nothing to execute).
-[[nodiscard]] CartridgeBanks read_cartridge(std::span<const std::uint8_t> d);
+using CartridgeBanks = devices::CpcCartridgeBanks;
+using devices::is_cpr;
+[[nodiscard]] inline bool is_raw_cartridge(std::span<const std::uint8_t> d) { return devices::is_cpc_banks(d); }
+[[nodiscard]] inline CartridgeBanks read_cartridge(std::span<const std::uint8_t> d) { return devices::read_cpc_cartridge(d); }
+[[nodiscard]] inline bool is_expansion_rom(std::span<const std::uint8_t> d) { return devices::is_cpc_rom(d); }
+[[nodiscard]] inline std::string expansion_rom_name(std::span<const std::uint8_t> d) { return devices::cpc_rom_name(d); }
 
 // ---- AMSDOS files (a file lifted off a disc, with its 128-byte header) ----
 
-[[nodiscard]] bool amsdos_has_header(std::span<const std::uint8_t> d);
-[[nodiscard]] std::string amsdos_name(std::span<const std::uint8_t> d);  // "NAME.EXT"
+using devices::amsdos_has_header;
+using devices::amsdos_name;
 // The file on a fresh DATA-format disc (an extended .dsk), for AMSDOS to load the ordinary way.
 [[nodiscard]] std::vector<std::uint8_t> amsdos_to_disk(std::span<const std::uint8_t> file);
-
-// ---- sideways (expansion) ROMs ----
-
-[[nodiscard]] bool is_expansion_rom(std::span<const std::uint8_t> d);
-[[nodiscard]] std::string expansion_rom_name(std::span<const std::uint8_t> d);  // its first RSX name
 
 } // namespace vitrine::cores::cpc

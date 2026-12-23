@@ -18,6 +18,7 @@ namespace {
 constexpr std::size_t kNone = std::string::npos;
 constexpr int kHold = 4; // frames: a keyboard read once a frame, and debounced over two or three
 constexpr int kGap = 4;
+constexpr int kHoldSlow = 6; // a Tandy 200 misses keys held for less
 constexpr int kKeepModifiers = 50;
 constexpr int kTapeStill = 60;
 constexpr int kTapeLongest = 60 * 60 * 25; // a tape that never stops isn't waited for beyond this
@@ -56,7 +57,23 @@ constexpr Shifted kShifted[] = {
     {"atari800", ':', "Shift+;"},
     {"amstradcpc", '|', "Shift+@"},
     {"cbm2", '"', "Shift+Apostrophe"},
+    {"ibmpc", '"', "Shift+'"},
+    {"ibmpc", ':', "Shift+;"},
+    {"ibmpc", '*', "Shift+8"},
+    {"ibmpc", '(', "Shift+9"},
+    {"ibmpc", ')', "Shift+0"},
+    {"ibmpc", '+', "Shift+="},
+    {"ibmpc", '?', "Shift+/"},
+    {"ibmpc", '_', "Shift+-"},
+    {"ibmpc", '>', "Shift+."},
+    {"ibmpc", '<', "Shift+,"},
+    {"ibmpc", '|', "Shift+\\"},
     {"oric", '"', "Left Shift+Quote"},
+    {"m100", '"', "Shift+'"},
+    {"m100", ':', "Shift+;"},
+    {"m100", '*', "Shift+8"},
+    {"m100", '(', "Shift+9"},
+    {"m100", ')', "Shift+0"},
     {"", '"', "Shift+2"},
     {"", '*', "Shift+Colon"},
     {"", '*', "Shift+:"},
@@ -65,7 +82,7 @@ constexpr Shifted kShifted[] = {
     {"", ')', "Shift+9"},
 };
 
-constexpr std::string_view kReturns[] = {"Return", "Enter", "RET", "CR", "NewLine"};
+constexpr std::string_view kReturns[] = {"Return", "Enter", "RET", "CR", "NewLine", "New Line"};
 constexpr std::string_view kShifts[] = {"Shift", "Left Shift", "SHIFT (L)"};
 
 bool same(std::string_view a, std::string_view b) {
@@ -75,7 +92,7 @@ bool same(std::string_view a, std::string_view b) {
 } // namespace
 
 Typist::Typist(emu::Core& core, std::string_view system)
-    : system_(system), deck_(core.service<emu::TapeDeckStatus>()) {
+    : system_(system), hold_(system == "m100" ? kHoldSlow : kHold), deck_(core.service<emu::TapeDeckStatus>()) {
   for (const auto& button : core.controller().buttons()) {
     names_.push_back(button.name);
   }
@@ -159,11 +176,11 @@ void Typist::press(const std::vector<std::size_t>& keys, bool keep_modifiers) {
   if (!modifiers.empty()) {
     steps_.push_back({2, modifiers});
   }
-  steps_.push_back({kHold, keys});
+  steps_.push_back({hold_, keys});
   if (!modifiers.empty()) {
     steps_.push_back({keep_modifiers ? kKeepModifiers : 1, modifiers});
   }
-  steps_.push_back({kGap, {}});
+  steps_.push_back({std::max(kGap, hold_), {}});
 }
 
 void Typist::type(std::string_view script) {
@@ -181,8 +198,16 @@ void Typist::type(std::string_view script) {
                close != std::string_view::npos) {
       auto names = script.substr(i + 1, close - i - 1);
       i = close;
-      if (names == "Play" || names == "Tape") {
-        steps_.push_back({names == "Play" ? 1 : kTapeLongest, {}, names == "Play" ? Kind::Play : Kind::Tape});
+      if (names == "Play") {
+        steps_.push_back({1, {}, Kind::Play});
+        continue;
+      }
+      if (names == "Tape" || names.starts_with("Tape*")) {
+        int still = kTapeStill;
+        if (const auto star = names.find('*'); star != std::string_view::npos) {
+          std::from_chars(names.data() + star + 1, names.data() + names.size(), still);
+        }
+        steps_.push_back({kTapeLongest, {}, Kind::Tape, still});
         continue;
       }
       if (const auto star = names.find('*', 1); star != std::string_view::npos) {
@@ -219,7 +244,7 @@ std::vector<std::size_t> Typist::next_frame() {
     }
     return next_frame();
   }
-  if (steps_.front().kind == Kind::Tape && tape_done()) {
+  if (steps_.front().kind == Kind::Tape && tape_done(steps_.front().still)) {
     steps_.pop_front();
     return next_frame();
   }
@@ -231,7 +256,7 @@ std::vector<std::size_t> Typist::next_frame() {
   return held;
 }
 
-bool Typist::tape_done() {
+bool Typist::tape_done(int still) {
   if (deck_ == nullptr || !deck_->loaded()) {
     return true;
   }
@@ -240,7 +265,7 @@ bool Typist::tape_done() {
   tape_at_ = at;
   tape_ran_ = tape_ran_ || moved;
   tape_still_ = moved ? 0 : tape_still_ + 1;
-  if (tape_still_ < (tape_ran_ ? kTapeStill : kTapeStart)) {
+  if (tape_still_ < (tape_ran_ ? still : kTapeStart)) {
     return false;
   }
   tape_at_ = -1;

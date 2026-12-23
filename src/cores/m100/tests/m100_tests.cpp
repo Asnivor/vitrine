@@ -53,6 +53,8 @@ std::string screen(TestMachine& machine) {
 }
 bool shows(TestMachine& machine, std::string_view text) { return screen(machine).find(text) != std::string::npos; }
 
+constexpr int kHold = 6; // frames: a Tandy 200 misses keys held for four or five
+
 // Types a line of BASIC. The keys are named by their unshifted letters.
 void type_line(TestMachine& machine, std::string_view text) {
   constexpr std::string_view kShifted = "!@#$%^&*()_+:\"<>?";
@@ -60,19 +62,19 @@ void type_line(TestMachine& machine, std::string_view text) {
   for (const char c : text) {
     const std::size_t at = kShifted.find(c);
     if (at != std::string_view::npos) {
-      machine.press_shifted("Key Shift", "Key " + std::string(1, kPlain[at]));
+      machine.press_shifted("Key Shift", "Key " + std::string(1, kPlain[at]), kHold, kHold);
     } else {
-      machine.type(std::string_view(&c, 1));
+      machine.type(std::string_view(&c, 1), kHold, kHold);
     }
   }
-  machine.type("\n");
+  machine.type("\n", kHold, kHold);
 }
 
 // Past the menu, where BASIC is the first choice.
 void start_basic(TestMachine& machine) {
   REQUIRE(machine.run_until([&] { return shows(machine, "BASIC"); }, 600));
   machine.run(60);
-  machine.type("\n");
+  machine.type("\n", kHold, kHold);
   REQUIRE(machine.run_until([&] { return shows(machine, "Bytes free"); }, 300));
   machine.run(30);
 }
@@ -125,7 +127,7 @@ TEST_CASE("Model 100: the menu, and BASIC", "[m100][local]") {
       TestMachine machine("m100", model);
       start_basic(machine);
       type_line(machine, "PRINT 6*7;\"OK\"");
-      CHECK(machine.run_until([&] { return shows(machine, " 42 OK"); }, 120));
+      CHECK(machine.run_until([&] { return shows(machine, " 42 ok"); }, 120));
       CHECK(machine.lit_pixels() > 200);
       check_controls(machine);
     }
@@ -137,7 +139,7 @@ TEST_CASE("Tandy 200: the menu, and BASIC", "[m100][local]") {
   machine.run(300);
   const int menu = machine.lit_pixels();
   CHECK(menu > 500);
-  machine.type("\n");
+  machine.type("\n", kHold, kHold);
   machine.run(120);
   const int basic = machine.lit_pixels();
   CHECK(basic > 100);
@@ -164,7 +166,7 @@ TEST_CASE("Tandy 200: a listing comes in by the serial port and runs", "[m100][l
   TestMachine machine("m100", "T200");
   machine.insert("serial", bytes("10 POKE 60000,42\n20 POKE 60001,43\n"), "POKES.BA");
   machine.run(300);
-  machine.type("\n");
+  machine.type("\n", kHold, kHold);
   machine.run(120);
   type_line(machine, "RUN\"COM:98N1E\"");
   CHECK(machine.run_until([&] { return machine.peek(60000) == 42 && machine.peek(60001) == 43; }, 600));
@@ -176,9 +178,9 @@ TEST_CASE("Model 100: machine code loads from tape and starts", "[m100][local]")
       TestMachine machine("m100", model);
       // At 50000: store 42 at 60000 and return.
       const std::vector<std::uint8_t> program = {0x50, 0xC3, 6, 0, 0x50, 0xC3, 0x3E, 42, 0x32, 0x60, 0xEA, 0xC9};
-      machine.insert("cassette", program, "GO.CO");
+      machine.insert("tape", program, "GO.CO");
       machine.run(300);
-      machine.type("\n");
+      machine.type("\n", kHold, kHold);
       machine.run(120);
       type_line(machine, "CLEAR 256,50000");
       type_line(machine, "RUNM\"CAS:\"");
@@ -193,11 +195,11 @@ TEST_CASE("Model 100: LPRINT reaches the printer", "[m100][local]") {
     DYNAMIC_SECTION(model) {
       TestMachine machine("m100", model);
       machine.run(300);
-      machine.type("\n");
+      machine.type("\n", kHold, kHold);
       machine.run(120);
       const auto* printer = machine.session().core().service<emu::Printer>();
       REQUIRE(printer != nullptr);
-      machine.type("LPRINT 34");
+      machine.type("LPRINT 34", kHold, kHold);
       std::string paper;
       auto input = machine.session().make_input();
       input.set_pressed(*machine.session().controller().find_button("Key Enter"), true);
@@ -266,7 +268,7 @@ TEST_CASE("Model 100: a run replays from a savestate", "[m100][local]") {
 
 TEST_CASE("Model 100: Cross Chase, from tape", "[m100][local]") {
   TestMachine machine("m100", "M100");
-  machine.insert_file("cassette", cores::testing::kLocalData / "handhelds/tosec-m100" /
+  machine.insert_file("tape", cores::testing::kLocalData / "handhelds/tosec-m100" /
                                       "Tandy Radio Shack TRS-80 Model 100 - Games - [CO] (TOSEC-v2021-07-25)" /
                                       "Cross Chase (2020-04-02)(Caruso, Fabrizio)" /
                                       "Cross Chase (2020-04-02)(Caruso, Fabrizio).co");

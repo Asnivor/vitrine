@@ -6,6 +6,7 @@
 #include "emu/services.h"
 
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace vitrine::cores::cpc {
@@ -18,5 +19,9 @@ namespace vitrine::cores::cpc {
 // The 464 and 664 draw the 6128's layout in their colours (their keypads are laid out a little
 // differently: the 664's cursor keys sit in a diamond above it).
 [[nodiscard]] std::vector<emu::KeyboardRow> keyboard_rows(const std::string& shape = "cpc");
+
+// The KC compact's: the CPC's main block in the case of Robotron's A 5105, with f0 to f4 but no f5 to f9.
+[[nodiscard]] std::vector<emu::KeyboardRow> kc_compact_keyboard_rows();
+[[nodiscard]] bool kc_compact_has_key(std::string_view control);
 
 } // namespace vitrine::cores::cpc
