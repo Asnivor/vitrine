@@ -47,8 +47,9 @@ TEST_CASE("An IMD's tracks keep their sectors' numbers and data", "[floppy][pc]"
     image.push_back(2);
     image.push_back(static_cast<std::uint8_t>(0x10 * sector));
   }
-  REQUIRE(is_imd(image));
-  const FluxDisk disk = flux_from_imd(image);
+  const PcDisk loaded = load_pc_disk(image);
+  CHECK(loaded.extension == "imd");
+  const FluxDisk& disk = loaded.disk;
   DiskGeometry geometry = *pc_disk_geometry(std::vector<std::uint8_t>(368640));
   const auto sectors = pc_sectors_from_flux(disk, geometry);
   for (std::size_t sector = 0; sector < 9; ++sector) {

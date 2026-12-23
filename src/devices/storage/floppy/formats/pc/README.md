@@ -15,4 +15,5 @@ TD0, HFE, SCP, IPF, KryoFlux and the rest go to their own readers through `load_
 Tracks are drawn out to a whole turn at their density: 250 kbit/s at 300 rpm, 500 kbit/s at 360 rpm (1.2M) and at 300
 (1.44M), 1 Mbit/s at 300 rpm (2.88M).
 
-Written for Vitrine from the ImageDisk manual and HxC's description of its format; nothing is ported.
+IMD is read by `../imd/` and MFM by `../hfe/`; this folder gives an IMD's tracks the length of a turn. Written for
+Vitrine; nothing is ported.

@@ -24,13 +24,4 @@ struct PcDisk {
 [[nodiscard]] FluxDisk flux_from_pc_sectors(std::span<const std::uint8_t> image, const DiskGeometry& geometry);
 [[nodiscard]] std::vector<std::uint8_t> pc_sectors_from_flux(const FluxDisk& disk, const DiskGeometry& geometry);
 
-// ImageDisk (.imd), Dave Dunfield's: each track's mode, its sectors' numbers and their data as they were read, with
-// deleted marks and errors.
-[[nodiscard]] bool is_imd(std::span<const std::uint8_t> image);
-[[nodiscard]] FluxDisk flux_from_imd(std::span<const std::uint8_t> image);
-
-// HxC's MFM (.mfm): each track's raw cells, clocks and all, which is how MAME keeps copy-protected disks.
-[[nodiscard]] bool is_hxc_mfm(std::span<const std::uint8_t> image);
-[[nodiscard]] FluxDisk flux_from_hxc_mfm(std::span<const std::uint8_t> image);
-
 } // namespace vitrine::devices
