@@ -41,12 +41,6 @@ public:
   }
   void tape_edge() { status_ |= kEvent; }
 
-  // The ticks still to come before the count reaches zero, for a loop of the tape's loader taken out.
-  [[nodiscard]] int ticks_to_zero() const {
-    const int step = 1 << ((status_ >> 1) & 3);
-    return (count_ == 0 ? kMask + 1 : count_) * step - divider_;
-  }
-
   [[nodiscard]] std::uint16_t count() const { return count_; }
   std::uint16_t read_count() { // 177714
     const std::uint16_t value = count_;

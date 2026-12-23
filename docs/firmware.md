@@ -1441,6 +1441,44 @@ The COP420's only dump has lost a bit in two bytes: the core mends them, as MAME
 | `orion128.pro1_100` | Orion-128: Orion-Pro BIOS 1.00, ROM 1 | optional | no | `Orion-128: Orion-Pro BIOS 1.00, ROM 1`, 8192, `b0c2e4fb5be5a74a7efa9bba14b746865122af1d`, ideal |
 | `orion128.pro2_100` | Orion-128: Orion-Pro BIOS 1.00, ROM 2 | optional | no | `Orion-128: Orion-Pro BIOS 1.00, ROM 2`, 32768, `169e2acac2d0b382e2d0a144da0af18bfa38db5c`, ideal |
 
+## Korvet (`korvet`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `korvet.v20` | Korvet: ROM 2.0 | **required** | no | `Korvet: ROM 2.0`, 24576, `dba67e63457251814ad5c0fe6bb6d584eea5c7d2`, ideal |
+| `korvet.font` | Korvet: character ROM | **required** | no | `Korvet: character ROM`, 8192, `58f1d6e393253b1e8b497ce0880b6eff6d85b42a`, ideal |
+| `korvet.v11` | Korvet: ROM 1.1 | optional | no | `Korvet: ROM 1.1`, 24576, `c3484c3f1f3d252475979283c073286b8661d2b9`, ideal |
+| `korvet.cpm` | Korvet: CP/M in ROM | optional | no | `Korvet: CP/M in ROM`, 16384, `fec6623291a38990b003e818683cd5edfb494c36`, ideal |
+| `korvet.neiva1` | Korvet: Neiva, ROM 1 | optional | no | `Korvet: Neiva, ROM 1`, 8192, `68f390e846e1290df68419d522088d5325682945`, ideal |
+| `korvet.neiva2` | Korvet: Neiva, ROM 2 | optional | no | `Korvet: Neiva, ROM 2`, 8192, `607f2a2d8b1de469125c6c02b9ffc65649b753a2`, ideal |
+| `korvet.neiva3` | Korvet: Neiva, ROM 3 | optional | no | `Korvet: Neiva, ROM 3`, 8192, `1ec2fa9983be5579abff7247fc9b98fe50661bd9`, ideal |
+| `korvet.bk8t1` | Korvet: BK-8T, ROM 1 | optional | no | `Korvet: BK-8T, ROM 1`, 8192, `e3a10c9ce3f333928eb0d5f9b84e159e41fae6ca`, ideal |
+| `korvet.bk8t2` | Korvet: BK-8T, ROM 2 | optional | no | `Korvet: BK-8T, ROM 2`, 8192, `08f79785846369d410a4183f0d60b856d6d70199`, ideal |
+| `korvet.bk8t3` | Korvet: BK-8T, ROM 3 | optional | no | `Korvet: BK-8T, ROM 3`, 8192, `caaa638afe80eb83fc30b07dd6d1e40b66ddc6d1`, ideal |
+| `korvet.bk8t_font` | Korvet: BK-8T, character ROM | optional | no | `Korvet: BK-8T, character ROM`, 8192, `c334e50fd31b1f42c7668b89772487971a6875cb`, ideal |
+| `korvet.kontur1` | Korvet: Kontur, version 1 | optional | no | `Korvet: Kontur, version 1`, 8192, `9a0f9079256cefc6169ae4ba2114841d1f380480`, ideal |
+| `korvet.kontur_font` | Korvet: Kontur, version 1, character ROM | optional | no | `Korvet: Kontur, version 1, character ROM`, 8192, `6d5fcb214805c5fc44ef98a97219158ff7826ac0`, ideal |
+| `korvet.kontur2` | Korvet: Kontur, version 2 | optional | no | `Korvet: Kontur, version 2`, 8192, `22022a3c6882dbc5ea28d7815f00c182bbaef9e1`, ideal |
+
+## Agat (`agat`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `agat.monitor7` | Agat-7: monitor ROM | **required** | no | `Agat-7: monitor ROM`, 2048, `6089d46b7addc4e2ae096b2cf81124681bd2b27a`, ideal |
+| `agat.font7` | Agat-7: character ROM | **required** | no | `Agat-7: character ROM`, 2048, `0bda26ae7ad75f74da835c0cf6d9928f9508844c`, ideal |
+| `agat.boot140_7` | Agat-7: 140K disk controller | **required** | no | `Agat-7: 140K disk controller`, 256, `71626d3d2d4bbeeac2b77585b45a5566d20b8d34`, ideal |
+| `agat.boot840` | Agat: 840K disk controller | **required** | no | `Agat: 840K disk controller`, 256, `5d369bad6cdd6a70b0bb16480eba69640de87a2e`, ideal |
+| `agat.monitor9` | Agat-9: monitor ROM | **required** | no | `Agat-9: monitor ROM`, 2048, `02217f0785913b41fc25eabcff70fa814799c69a`, ideal |
+| `agat.font9` | Agat-9: character ROM | **required** | no | `Agat-9: character ROM`, 2048, `5a5a202000576b88b4ae2e180dd2d1b9b337b594`, ideal |
+| `agat.boot140_9` | Agat-9: 140K disk controller | **required** | no | `Agat-9: 140K disk controller`, 256, `bf955189ebffe874c20ef649a3db8177dc16af61`, ideal |
+| `agat.monitor91` | Agat-9: monitor ROM, the other version | optional | no | `Agat-9: monitor ROM, the other version`, 2048, `7fe1ede32b5525255f82597ca9c3c2034c5996fa`, ideal |
+
+## UKNC (`uknc`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `uknc.rom` | UKNC ROM | **required** | no | `UKNC ROM, 32K`, 32768, `b3c7c678c41ffa9b37f654fbf20fef7d19e6407b`, ideal<br>`UKNC ROM, without the last 512 bytes`, 32256, `3009c138715059216db4cc284134713de89c0158`, ideal |
+
 ## NEC PC-98 (`pc98`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

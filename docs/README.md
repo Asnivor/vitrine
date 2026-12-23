@@ -190,6 +190,7 @@ into that repo and will drift.
 | [primo.md](primo.md) | The Primo core (status first): the A, B and colour C series, the touch plate and the keys, the RAM shared with the picture, the colour adapter, joysticks, tapes the machine starts itself, a Commodore 1541 with CDOS, snapshots, firmware and compatibility |
 | [korvet.md](korvet.md) | The Korvet core (status first): the PK8020 and PK8010, seven ROM sets, 32 memory maps, the picture's colour writes under a text screen, CP/M disks, tapes |
 | [agat.md](agat.md) | The Agat core (status first): the Agat-7 and Agat-9, their pictures, memory windows and cards, the Apple II mode, 840K and 140K disks, tapes |
+| [uknc.md](uknc.md) | The UKNC core (status first): the Elektronika MS 0511's two 1801VM2s, the channels between them, the list of lines and its palettes, disks, tape and cartridges |
 | [orion128.md](orion128.md) | The Orion-128 core (status first): the 8080 machine, the Z80 Card II and the Orion-Pro, fifteen ROM sets, the picture modes, two keyboards, the AY, the ROM disk with ORDOS, tapes, disks, firmware and compatibility |
 | [radio86rk.md](radio86rk.md) | The Radio-86RK family core (status first): the Radio-86RK 32K/16K, Mikrosha and Apogey BK-01, the 8080 at 16 MHz/9, the 8275 CRT controller with 8257 DMA video, the 8255 keyboard, the Apogey 8253 speaker, RK/GAM/WAV/CSW tape loading and recording with loader acceleration, firmware, tests, open items and decisions; [progress log](radio86rk-progress.md) |
 
