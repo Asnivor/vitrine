@@ -25,7 +25,7 @@ Not there: the printer card, the keys К1 to К9 (no source says what they send)
 - **Colours.** Red, green and blue, and a bit that halves the light.
 - **Interrupts,** when on: an NMI once a frame and an IRQ every 32 lines (Agat-7) or eight (Agat-9). When in the frame the
   Agat-9's come is read from its PROMs and not yet confirmed with a program.
-- **Agat-7 memory.** 32K, a 16K window at &8000 onto the card in slot 6, and a language card in slot 2 that is read or written
+- **Agat-7 memory.** 32K, a 16K window at &8000 onto the 32K card in slot 4 or 6, and a language card in slot 2 that is read or written
   but never both.
 - **Agat-9 memory.** Eight windows of 8K, each onto one of sixteen banks or a card's; the last two share their addresses with
   the monitor. A write to &C0F0 makes it an Apple II: windows 6 and 7 are then its ROM, 14 and 15 its language card, until
@@ -39,7 +39,11 @@ Not there: the printer card, the keys К1 to К9 (no source says what they send)
 
 Both monitors try the 840K drive first and wait there for a disk. An 840K disk so starts by itself. For a 140K disk press
 Reset for the monitor's `*` and type `C300G` (Agat-7) or `C600G` (Agat-9), or set `drives` to 140K only. Vitrine's typed
-loading does the first. A tape loads from the monitor with `from.toR`, as `800.8FFR`, then Play.
+loading does the first.
+
+A tape loads from the Agat-7's monitor with `from.toR`, as `800.8FFR`, then Play; `from.toW` saves. The Agat-9's monitor has
+no commands for tapes: its `W` is gone and its `R` lists memory. Its routine at &FF07 is there for programs, and reads the
+Agat-7's tapes.
 
 ## 4. Firmware
 
@@ -60,6 +64,7 @@ model, and the 840K boot ROM they share. The Agat-9's second monitor is optional
 | `model` | sync | `agat7` | |
 | `drives` | sync | both | 840K and 140K, or one kind only |
 | `memory` | sync | 128 | The Agat-9's: 128, 256, 384 or 512K |
+| `card` | sync | 4 | The slot of the Agat-7's 32K card |
 | `monitor` | sync | 9 | The Agat-9's ROM |
 | `accelerate` | sync | on | Shortens the monitor's waiting loop |
 | `volume`, `tape_volume` | cosmetic | 50, 0 | |
@@ -73,7 +78,7 @@ Port &C063's bit 7 is set while the keyboard is in ЛАТ; the Agat-9's monitor 
 
 ## 8. Compatibility
 
-- **Agat-9, 840K.** ИКП's colour menu, РАПИРА-АГАТ 1.3, Super DOS by Dvijer, "Агат-Apple" and the menus of eleven game
+- **Agat-9, 840K.** ИКП's colour menu, РАПИРА-АГАТ 1.3, Super DOS by Dvijer, "Агат-Apple" and the menus of nine game
   collections. From one of them Swashbuckler plays in the Apple II mode, with its title picture.
 - **Agat-7, 140K.** Ten of eleven system disks run (Школьница, AGAWT, ALV's DOS and graphics, an assembler, SCHM, SYS7, a
   toolkit, a memory test, a word processor). A game collection by Biss answers "access closed": the copy lacks its protection.

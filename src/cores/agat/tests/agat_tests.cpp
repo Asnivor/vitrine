@@ -11,6 +11,7 @@
 
 #include <set>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace {
@@ -95,16 +96,21 @@ TEST_CASE("The Agat-9 maps its memory in eight windows (local)", "[agat][local]"
 }
 
 TEST_CASE("The Agats' cards bank the rest of an Agat-7's memory (local)", "[agat][local]") {
-  TestMachine machine("agat", "agat7");
-  to_monitor(machine);
-  run_code(machine, {
-                        0x78, 0xA9, 0x44, 0x8D, 0x08, 0xC6, 0x8D, 0x00, 0x80, // the card in slot 6, its first bank
-                        0xA9, 0x55, 0x8D, 0x09, 0xC6, 0x8D, 0x00, 0x80,       // its second
-                        0x8D, 0x18, 0xC6, 0xA9, 0x66, 0x8D, 0x00, 0x80,       // the first again, protected
-                        0xAD, 0x00, 0x80, 0x8D, 0x00, 0x03, 0xAD, 0x00, 0xC6, 0x8D, 0x01, 0x03, 0x4C, 0x25, 0x60,
-                    });
-  CHECK(machine.peek(0x0300) == 0x44);
-  CHECK(machine.peek(0x0301) == 0x18);
+  for (const int slot : {4, 6}) {
+    DYNAMIC_SECTION("slot " << slot) {
+      TestMachine machine("agat", "agat7", {{"card", std::to_string(slot)}});
+      to_monitor(machine);
+      const auto port = static_cast<std::uint8_t>(0xC0 + slot);
+      run_code(machine, {
+                            0x78, 0xA9, 0x44, 0x8D, 0x08, port, 0x8D, 0x00, 0x80, // its first bank
+                            0xA9, 0x55, 0x8D, 0x09, port, 0x8D, 0x00, 0x80,       // its second
+                            0x8D, 0x18, port, 0xA9, 0x66, 0x8D, 0x00, 0x80,       // the first again, protected
+                            0xAD, 0x00, 0x80, 0x8D, 0x00, 0x03, 0xAD, 0x00, port, 0x8D, 0x01, 0x03, 0x4C, 0x25, 0x60,
+                        });
+      CHECK(machine.peek(0x0300) == 0x44);
+      CHECK(machine.peek(0x0301) == 0x18);
+    }
+  }
 }
 
 TEST_CASE("Agat pictures have their colours (local)", "[agat][local]") {
@@ -138,44 +144,59 @@ TEST_CASE("Agat disks start (local)", "[agat][local]") {
       machine.insert("disk1", cores::testing::read_file(path), "disk.dsk"); // one's name ends in its number
       machine.run(900);
       CHECK(machine.lit_pixels() != before);
+      if (std::string_view(disk.file).ends_with("SYS9_140.DS1")) { // to a prompt, which waits for a command
+        machine.type("CATALOG\n");
+        machine.run(200);
+      }
       CHECK(machine.lit_pixels() > 200);
     }
   }
 }
 
 TEST_CASE("Agat tapes load back what was saved (local)", "[agat][local]") {
+  TestMachine recorder("agat", "agat7");
+  to_monitor(recorder);
+  const auto saved = recorder.memory(0xF800, 0x100);
+  recorder.insert("tape",
+                  std::vector<std::uint8_t>{'R', 'I', 'F',  'F',  0x2C, 0,   0,   0,   'W', 'A', 'V', 'E',  'f',
+                                            'm', 't', ' ',  16,   0,    0,   0,   1,   0,   1,   0,   0x44, 0xAC,
+                                            0,   0,   0x44, 0xAC, 0,    0,   1,   0,   8,   0,   'd', 'a',  't',
+                                            'a', 8,   0,    0,    0,    128, 128, 128, 128, 128, 128, 128,  128},
+                  "blank.wav");
+  recorder.press({"Record Tape"});
+  recorder.type("F800.F8FFW\n");
+  recorder.run(800);
+  recorder.press({"Stop Tape"});
+  const auto tape = recorder.session().core().service<emu::MediaBay>()->written(recorder.slot("tape"), 0);
+  REQUIRE(tape.has_value());
+
   for (const char* model : {"agat7", "agat9"}) {
     DYNAMIC_SECTION(model) {
-      TestMachine recorder("agat", model);
-      to_monitor(recorder);
-      const auto saved = recorder.memory(0xF800, 0x100);
-      recorder.insert("tape",
-                      std::vector<std::uint8_t>{'R', 'I', 'F',  'F',  0x2C, 0,   0,   0,   'W', 'A', 'V', 'E',  'f',
-                                                'm', 't', ' ',  16,   0,    0,   0,   1,   0,   1,   0,   0x44, 0xAC,
-                                                0,   0,   0x44, 0xAC, 0,    0,   1,   0,   8,   0,   'd', 'a',  't',
-                                                'a', 8,   0,    0,    0,    128, 128, 128, 128, 128, 128, 128,  128},
-                      "blank.wav");
-      recorder.press({"Record Tape"});
-      recorder.type("F800.F8FFW\n");
-      recorder.run(800);
-      recorder.press({"Stop Tape"});
-      const auto tape = recorder.session().core().service<emu::MediaBay>()->written(recorder.slot("tape"), 0);
-      REQUIRE(tape.has_value());
-
+      const bool is_9 = std::string_view(model) == "agat9";
       std::vector<int> frames;
       for (const bool accelerate : {false, true}) {
         TestMachine player("agat", model, {{"accelerate", accelerate}});
         to_monitor(player);
         player.insert("tape", tape->image, "saved.csw");
-        player.type("1000.10FFR\n");
+        if (is_9) {
+          // Its monitor has the routine, at &FF07, but no command that reaches it.
+          run_code(player, {0x78, 0xA2, 0x00, 0x86, 0x3C, 0x86, 0x31, 0xA9, 0x70, 0x85, 0x3D, 0x85, 0x3F, 0xA9, 0xFF,
+                            0x85, 0x3E, 0xA0, 0x00, 0x20, 0x07, 0xFF, 0xA9, 0x5A, 0x8D, 0x00, 0x03, 0x4C, 0x1B, 0x60});
+        } else {
+          player.type("7000.70FFR\n");
+        }
         player.press({"Play Tape"});
         int count = 0;
-        while (count < 1500 && player.memory(0x1000, 0x100) != saved) {
+        while (count < 1500 && player.memory(0x7000, 0x100) != saved) {
           player.run(1);
           ++count;
         }
-        CHECK(player.memory(0x1000, 0x100) == saved);
+        CHECK(player.memory(0x7000, 0x100) == saved);
         frames.push_back(count);
+        player.run(100);
+        if (is_9) {
+          CHECK(player.peek(0x0300) == 0x5A); // the tape's sum was read too
+        }
       }
       CHECK(frames[1] < frames[0] / 2);
     }

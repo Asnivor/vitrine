@@ -70,7 +70,7 @@ constexpr std::size_t kBootSize = 0x100;
 constexpr std::size_t kUpperSize = 0x3000; // &D000 to &FFFF
 constexpr std::uint8_t kFloating = 0xFF;
 
-// The Agat-7's memory: its own, the card in slot 6 and the one in slot 2.
+// The Agat-7's memory: its own, the 32K card and the language card in slot 2.
 constexpr std::size_t kMain7 = 0x8000;
 constexpr std::size_t kExtra7 = 0x8000; // where the card's 32K begin
 constexpr std::size_t kLanguage7 = 0x10000;
@@ -135,6 +135,7 @@ public:
         ram_domain_{"RAM", std::span(ram_)} {
     load_roms(params);
     accelerate_ = params.sync_settings.get_bool("accelerate");
+    extra_slot_ = params.sync_settings.get_string("card") == "6" ? 6 : 4;
     add_game_port();
     cassette_.add_buttons(controller_);
     add_power_buttons();
@@ -517,8 +518,7 @@ private:
   static constexpr std::size_t kPortPage = 0xC;
   static constexpr int kLargeSlot = 5;
   static constexpr int kVideoPage = 7;
-  static constexpr int kLanguageSlot = 2; // the Agat-7's cards
-  static constexpr int kExtraSlot = 6;
+  static constexpr int kLanguageSlot = 2;      // the Agat-7's cards
   static constexpr std::uint8_t kArmed = 0x10; // beside the language card's mode in apple_upper_
 
   [[nodiscard]] int small_slot() const { return is_9_ ? 6 : 3; }
@@ -557,7 +557,7 @@ private:
       }
     } else if (block == kLanguageSlot) {
       return static_cast<std::uint8_t>(0x80 | language_control_);
-    } else if (block == kExtraSlot) {
+    } else if (block == extra_slot_) {
       return extra_control_;
     }
     return boot_rom(block, offset);
@@ -585,7 +585,7 @@ private:
       language_control_ = static_cast<std::uint8_t>(offset & 0x7F);
       language_on_ = true;
       map_memory();
-    } else if (block == kExtraSlot) {
+    } else if (block == extra_slot_) {
       extra_control_ = static_cast<std::uint8_t>(offset & 0x7F);
       map_memory();
     }
@@ -685,10 +685,13 @@ private:
   [[nodiscard]] std::uint8_t read_flag(int index) {
     constexpr std::uint8_t kSet = 0x80;
     if (index == 0) {
-      if (accelerate_ && cassette_.playing()) {
-        skip_tape_wait();
+      // Asked once: a tape that ends gives its last level only to the first who asks.
+      const bool playing = cassette_.playing();
+      const bool level = playing && cassette_.ear();
+      if (accelerate_ && playing) {
+        skip_tape_wait(level);
       }
-      return cassette_.playing() && cassette_.ear() ? kSet : 0;
+      return level ? kSet : 0;
     }
     polled_ = true;
     bool set = false;
@@ -750,7 +753,7 @@ private:
   // Both monitors wait for the tape's next edge in one loop of twelve cycles, counting in Y:
   //   DEY; LDA &C060; EOR level; BPL loop
   // The passes that would end before the edge are taken out of the tape and the count brought on by as many.
-  void skip_tape_wait() {
+  void skip_tape_wait(bool level) {
     constexpr int kPassCycles = 12;
     constexpr std::int64_t kPass = std::int64_t{kPassCycles} * kCpuClocks;
     const std::uint16_t pc = cpu_.instruction_pc();
@@ -764,7 +767,6 @@ private:
     if (at(5) != 0x10 || at(6) != 0xF8) {
       return;
     }
-    const bool level = cassette_.ear();
     const bool last = (peek(at(4)) & 0x80) != 0;
     if (level != last) {
       return; // the edge has come
@@ -803,6 +805,7 @@ private:
 
   int line_ = 0;
   bool accelerate_ = true;
+  int extra_slot_ = 4; // where the Agat-7's 32K card is
   bool interrupts_on_ = false;
   bool tape_out_ = false;
 
@@ -879,6 +882,9 @@ public:
                       "both", {{"both", "840K and 140K"}, {"large", "840K only"}, {"small", "140K only"}});
       schema.add_enum("memory", "Memory", "The Agat-9's: 128K of its own and up to three cards of as much.", "128",
                       {{"128", "128K"}, {"256", "256K"}, {"384", "384K"}, {"512", "512K"}});
+      schema.add_enum("card", "Memory card's slot",
+                      "The Agat-7's 32K card. Most programs look for it; some expect it in slot 4.", "4",
+                      {{"4", "Slot 4"}, {"6", "Slot 6"}});
       schema.add_enum("monitor", "Monitor ROM", "The Agat-9's.", "9",
                       {{"9", "The usual version"}, {"91", "The other version"}});
       schema.add_bool("accelerate", "Accelerate cassette loading",
