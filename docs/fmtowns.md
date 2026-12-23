@@ -5,6 +5,10 @@
 
 The core `fmtowns` (`src/cores/fmtowns`): Fujitsu's CD-ROM multimedia computers of 1989 on, and the Marty console.
 
+**Status.** All four models start from their own ROMs and run TownsOS, MS-DOS and games, with CD audio, PCM and FM sound,
+floppies, hard disks, pads, mouse and keyboard. What was played is under [Compatibility](#compatibility), what is missing
+under [Open items](#open-items).
+
 ## Models
 
 | Setting | Machine | Processor | Memory as sold (most) | CD | Floppy drives | Notes |
@@ -81,6 +85,89 @@ at 680000. `Board::canonical` turns these into the other map's.
 - **Floppy images** are read as the PC-98's are (`read_pc98_disk`): both machines use 1.2 MB disks at 360 rpm, 1.44 MB and
   720 KB ones.
 
+## Firmware
+
+None of it may be shipped. The files are listed with their SHA-1s in [firmware.md](firmware.md), and each model says which
+one it lacks. `fmt_dic.rom` and `fmt_fnt.rom` exist in two versions under one name, so the UX's and HR's are entries of their
+own.
+
+CaptainYS has written free replacements for the system ROM. Their licence couldn't be confirmed (Tsugaru's own sources only
+link to a page that doesn't answer automated requests), so they aren't bundled. If the page gives a licence that the GPL
+accepts, they could be.
+
+## Media
+
+| Slot | What | Files |
+|---|---|---|
+| 0 | CD | CHD, CUE, ISO, CCD, MDS and the other formats of `storage/optical` |
+| 1, 2 | floppy drives (one on the Marty) | D88, D77, HDM, XDF, FDI, plain sectors, flux |
+| 3 | SCSI hard disk (not on the Marty) | HDS, HDD, H0, HDA, RAW: plain sectors |
+
+All of them can be in at once: 4D Boxing runs from its CD and formats a user disk in drive A.
+
+**A hard disk** has to be registered in the machine's CMOS RAM, as on the real one:
+1. Make an image of zeros of the size wanted and insert it.
+2. Start MS-DOS 3.1, partition the disk with `DISKPAT`, and restart.
+3. Start TownsOS. In TownsMENU choose 設定, then ドライブ構成 (drive configuration), and give the hard disk a letter. Restart.
+
+Images of 256 MB and more are read from and written to the file itself.
+
+## Checks
+
+**Tests** (`[fmtowns]`): each model starts from its ROM, MS-DOS answers a typed line, a state replays exactly, a trace changes
+nothing, the CD drive's answers, sprites, the video memory's mask, the SCSI registers. The chips have tests of their own in
+their folders. Those marked "(local)" need the ROMs in `tests/data/local/firmware/fmtowns`.
+
+**Sound**, measured with each source alone:
+- CD audio: After Burner, Raiden and Viewpoint at 1,000 to 2,900 RMS with peaks to 16,000, in stereo, never clipped, no offset.
+- PCM: the same games' effects, peaks of 2,600 to 5,300.
+- FM: Bubble Bobble and Gorby's Pipeline, about 1,000 RMS, within one cent of A = 440 Hz.
+
+**Speed**, release build, on a machine a third busy with other work; a field is 1/55 to 1/60 second:
+
+| Model | Splatterhouse | After Burner | Viewpoint |
+|---|---|---|---|
+| `towns` | 115 fields/s | 149 | 92 |
+| `ux` | 127 | | |
+| `marty` | 162 | | |
+| `hr` | 91 | 123 | 90 |
+
+## Compatibility
+
+"Played" means that the program was seen answering its controls, "demo" its own demonstration of play.
+
+| Title | Medium | Models | Seen |
+|---|---|---|---|
+| After Burner | CD | all four | played |
+| Viewpoint | CD | all four | played |
+| Splatterhouse | CD | all but HR | played |
+| Raiden | CD | towns, marty | played |
+| Scavenger 4 | CD | marty | demo |
+| Bubble Bobble, Image Fight, Tatsujin Ou, Galaxy Force II, Puyo Puyo, Flashback | CD | marty | played |
+| Operation Wolf | CD | marty | demo |
+| Super Street Fighter II (sample disc) | CD | hr | played; needs more than 2 MB |
+| Zak McKracken, 4D Sports Driving, Lemmings | CD | towns | played |
+| Chase H.Q. | CD | towns | played |
+| Dungeon Master II | CD | towns | in the dungeon |
+| Lemmings 2 | CD | towns, marty | intro, main menu |
+| 4D Sports Boxing | CD and floppy | towns | makes its user disk, menus, gym |
+| Genocide Square | CD | towns, marty | menu, opening film |
+| Branmarker | CD | marty | opening |
+| Ultima IV | CD | towns | story, menu |
+| Alice 3 | CD | towns | TownsMENU, not started from it |
+| Cameltry, Columns, Gorby's Pipeline, Viewpoint (demo disk) | floppy | towns | played; Cameltry with the mouse |
+| Misty 2, Dr. Stop, Sweet Angel | floppy | towns | played (text) |
+| Quiz Banchou, Traffic Confusion | floppy | towns | menu; the empty map |
+| Illusion City, Asuka 120% | floppy | towns | first dialogues |
+| Super Daisenryaku, Darwin's Dilemma | floppy | towns | titles |
+| TownsOS 1.1 L20, L30; 2.1 L10, L51 | CD | towns, hr | desktop, folders, settings, command mode |
+| MS-DOS 3.1 L36 | floppy | towns | commands; also from the hard disk |
+| Wing Commander Armada | CD to hard disk | hr | installs, then warns that it wants an ME, MF, MA or MX; not played |
+| Air Warrior, Déjà Vu 2 | CD | towns | ask for a floppy that isn't in the collection |
+
+These floppies don't start a system by themselves, as their loaders say: Air Raider, Battle Fight, Panic Ball 2, Heboris,
+Kastalia. *Irium* needs its starter disk. Dream Fight is on a 1.44 MB disk, for the UX and HR.
+
 ## Decisions
 
 - **Wait states.** The machines' registers for them (5E0h; 5E2h, 5E6h, 5ECh) are taken as numbers of clocks. How many the
@@ -89,3 +176,18 @@ at 680000. `Board::canonical` turns these into the other map's.
 - **The CMOS RAM** starts empty and the system ROM sets it up; it is kept as save data.
 - **The serial number** (port 32h) is made up from the model's ID, not from a dumped machine.
 - **The Marty's picture** shows in every mode: the console converts them all for its television output.
+- **Seeks.** A seek command's first status comes after 3 ms and its end after at least 1/75 second, even to where the head
+  is. Both are what Lemmings 2 needs; the drive's own times haven't been measured.
+- **Vertical sync's status bit** stays up for longer than the pulse, because programs wait for it once the interrupt that the
+  pulse raised has returned.
+- **A changed memory map** (ports 404h, 480h, 484h) doesn't empty the processor's TLB: neither does the machine's.
+- **The keyboard's Japanese legends** are in English on the on-screen keyboard, whose font has no kana or kanji.
+
+## Open items
+
+- The FM Towns II MX, with its second CRTC and high-resolution modes.
+- The serial port, the printer port, MIDI and the modem have nothing at their other end.
+- The first models' wait states, the drive's times and the levels of the four sound sources in the mix (MAME's) are not
+  measured on a machine.
+- TownsMENU 2.1 on the model 1 misses clicks shorter than about 25 fields. Whether the real machine is as slow isn't known.
+- HxC `.mfm` images (Brandish, Youjong) have no reader.
