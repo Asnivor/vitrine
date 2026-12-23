@@ -26,20 +26,20 @@ struct Stroke {
   double x0, y0, x1, y1;
 };
 constexpr std::array<Stroke, 14> kStrokes = {{
-    {15, 1.5, 0, 9.5, 0},      // top
-    {14, 11, 1.5, 11, 8.5},    // upper right
-    {8, 11, 11.5, 11, 18.5},   // lower right
-    {0, 1.5, 20, 9.5, 20},     // bottom
-    {4, 0, 11.5, 0, 18.5},     // lower left
-    {6, 0, 1.5, 0, 8.5},       // upper left
-    {5, 1.5, 10, 4, 10},       // the middle's left half
-    {9, 7, 10, 9.5, 10},       // and its right half
-    {10, 1.8, 2.5, 4.2, 8},    // the upper diagonals
-    {13, 9.2, 2.5, 6.8, 8},    //
-    {12, 5.5, 2, 5.5, 8.5},    // the upright, above
-    {2, 5.5, 11.5, 5.5, 18},   // and below
-    {3, 1.8, 17.5, 4.2, 12},   // the lower diagonals
-    {1, 9.2, 17.5, 6.8, 12},   //
+    {15, 1.5, 0, 9.5, 0},    // top
+    {14, 11, 1.5, 11, 8.5},  // upper right
+    {8, 11, 11.5, 11, 18.5}, // lower right
+    {0, 1.5, 20, 9.5, 20},   // bottom
+    {4, 0, 11.5, 0, 18.5},   // lower left
+    {6, 0, 1.5, 0, 8.5},     // upper left
+    {5, 1.5, 10, 4, 10},     // the middle's left half
+    {9, 7, 10, 9.5, 10},     // and its right half
+    {10, 1.8, 2.5, 4.2, 8},  // the upper diagonals
+    {13, 9.2, 2.5, 6.8, 8},  //
+    {12, 5.5, 2, 5.5, 8.5},  // the upright, above
+    {2, 5.5, 11.5, 5.5, 18}, // and below
+    {3, 1.8, 17.5, 4.2, 12}, // the lower diagonals
+    {1, 9.2, 17.5, 6.8, 12}, //
 }};
 
 double distance_squared(double x, double y, const Stroke& stroke) {

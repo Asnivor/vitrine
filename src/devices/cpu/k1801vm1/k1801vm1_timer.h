@@ -48,8 +48,8 @@ private:
   std::uint16_t limit_ = 0;
   std::uint16_t count_ = 0;
   std::uint8_t control_ = 0;
-  bool request_ = false;        // the interrupt nobody takes: from the second zero on, FL is set
-  std::int64_t prescaled_ = 0;  // how many times 128 clocks have gone by
+  bool request_ = false;       // the interrupt nobody takes: from the second zero on, FL is set
+  std::int64_t prescaled_ = 0; // how many times 128 clocks have gone by
 };
 
 } // namespace vitrine::devices

@@ -85,7 +85,8 @@ std::vector<std::uint8_t> block(const std::vector<std::uint8_t>& data, std::uint
 // 10 PRINT "hello", as the machine saves it.
 std::vector<std::uint8_t> hello_tape() {
   auto tape = block({'h', 'i'}, 0x81);
-  const auto program = block({0x0D, 0x04, 0x0D, '"', 'o', 'l', 'l', 'e', 'h', '"', ' ', 0x83, ' ', '0', '1', 0x0D}, 0x41);
+  const auto program =
+      block({0x0D, 0x04, 0x0D, '"', 'o', 'l', 'l', 'e', 'h', '"', ' ', 0x83, ' ', '0', '1', 0x0D}, 0x41);
   tape.insert(tape.end(), program.begin(), program.end());
   return tape;
 }

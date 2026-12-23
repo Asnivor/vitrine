@@ -62,8 +62,8 @@ void K1801Vp128::find_head() {
     return;
   }
   cells_ = cells_on_track();
-  cell_ = static_cast<int>(static_cast<std::int64_t>(drive->rotation_cycles()) * cells_ /
-                           drive->cycles_per_revolution());
+  cell_ =
+      static_cast<int>(static_cast<std::int64_t>(drive->rotation_cycles()) * cells_ / drive->cycles_per_revolution());
 }
 
 void K1801Vp128::catch_up(std::int64_t now) {
@@ -85,8 +85,8 @@ void K1801Vp128::advance(int clocks) {
   if (drive == nullptr || !drive->motor_on) {
     return;
   }
-  const int target = static_cast<int>(static_cast<std::int64_t>(drive->rotation_cycles()) * cells_ /
-                                      drive->cycles_per_revolution());
+  const int target =
+      static_cast<int>(static_cast<std::int64_t>(drive->rotation_cycles()) * cells_ / drive->cycles_per_revolution());
   const auto track = drive->current_track(side());
   while (cell_ != target) {
     if (mode_ == Mode::Write) {

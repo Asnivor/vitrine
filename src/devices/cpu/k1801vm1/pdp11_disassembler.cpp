@@ -58,25 +58,36 @@ private:
     const std::string name(kRegisters[static_cast<std::size_t>(number)]);
     if (number == kProgramCounter) {
       switch (mode) {
-      case 2: return "#" + octal(next_word());
-      case 3: return "@#" + octal(next_word());
+      case 2:
+        return "#" + octal(next_word());
+      case 3:
+        return "@#" + octal(next_word());
       case 6:
       case 7: {
         const std::uint16_t offset = next_word();
         return (mode == 7 ? "@" : "") + octal(static_cast<std::uint16_t>(next_ + offset));
       }
-      default: break;
+      default:
+        break;
       }
     }
     switch (mode) {
-    case 0: return name;
-    case 1: return "(" + name + ")";
-    case 2: return "(" + name + ")+";
-    case 3: return "@(" + name + ")+";
-    case 4: return "-(" + name + ")";
-    case 5: return "@-(" + name + ")";
-    case 6: return octal(next_word()) + "(" + name + ")";
-    default: return "@" + octal(next_word()) + "(" + name + ")";
+    case 0:
+      return name;
+    case 1:
+      return "(" + name + ")";
+    case 2:
+      return "(" + name + ")+";
+    case 3:
+      return "@(" + name + ")+";
+    case 4:
+      return "-(" + name + ")";
+    case 5:
+      return "@-(" + name + ")";
+    case 6:
+      return octal(next_word()) + "(" + name + ")";
+    default:
+      return "@" + octal(next_word()) + "(" + name + ")";
     }
   }
 
@@ -162,14 +173,17 @@ private:
       return {};
     }
     switch (group) {
-    case 0001: return with_operand("JMP", false, destination);
+    case 0001:
+      return with_operand("JMP", false, destination);
     case 0002:
       if (destination < 010) {
         return "RTS " + std::string(kRegisters[static_cast<std::size_t>(destination)]);
       }
       return destination >= 040 ? flags(code) : std::string{};
-    case 0003: return with_operand("SWAB", false, destination);
-    default: break;
+    case 0003:
+      return with_operand("SWAB", false, destination);
+    default:
+      break;
     }
     if (code < kPlain.size()) {
       return std::string(kPlain[code]);

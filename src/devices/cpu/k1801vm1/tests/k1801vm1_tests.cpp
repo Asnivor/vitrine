@@ -359,24 +359,24 @@ TEST_CASE("1801VM1: every bus cycle of random programs is where the chip has it"
 // Y. A. Zaltsman's table of instruction times on a BK-0010-01, in microseconds: every one is a whole number of the
 // memory's 4-clock turns at 3 MHz.
 TEST_CASE("1801VM1: instructions in the BK's memory take the times measured on the machine", "[k1801vm1]") {
-  CHECK(clocks_each({0010203}) == 12.0);          // MOV R2,R3: 4.0 us
-  CHECK(clocks_each({0060203}) == 12.0);          // ADD R2,R3
-  CHECK(clocks_each({0011103}) == 24.0);          // MOV (R1),R3: 4.0 + 4.0
-  CHECK(clocks_each({0016103, 0}) == 32.0);       // MOV 0(R1),R3: 4.0 + 6.8
-  CHECK(clocks_each({0017103, 0}) == 40.0);       // MOV @0(R1),R3: 4.0 + 9.4
-  CHECK(clocks_each({0010311}) == 32.0);          // MOV R3,(R1): 4.0 + 6.8
-  CHECK(clocks_each({0010361, 2}) == 44.0);       // MOV R3,2(R1): 4.0 + 10.8
-  CHECK(clocks_each({0010371, 2}) == 52.0);       // MOV R3,@2(R1): 4.0 + 13.4
-  CHECK(clocks_each({0005011}) == 28.0);          // CLR (R1): 4.0 + 5.4
-  CHECK(clocks_each({0005061, 2}) == 36.0);       // CLR 2(R1): 4.0 + 8.0
-  CHECK(clocks_each({0005071, 2}) == 44.0);       // CLR @2(R1): 4.0 + 10.8
-  CHECK(clocks_each({0011111}) == 40.0);          // MOV (R1),(R1): 4.0 + 4.0 + 5.4
-  CHECK(clocks_each({0020011}) == 32.0);          // CMP R0,(R1): 4.0 + 6.8
-  CHECK(clocks_each({0020061, 2}) == 40.0);       // CMP R0,2(R1): 4.0 + 9.4
-  CHECK(clocks_each({0021111}) == 36.0);          // CMP (R1),(R1): 4.0 + 4.0 + 4.0
-  CHECK(clocks_each({0074011}) == 32.0);          // XOR R0,(R1): 4.0 + 6.8
-  CHECK(clocks_each({0000400}) == 16.0);          // BR: 5.4 us
-  CHECK(clocks_each({0001000}) == 16.0);          // BNE: 5.4 us, taken or not
+  CHECK(clocks_each({0010203}) == 12.0);    // MOV R2,R3: 4.0 us
+  CHECK(clocks_each({0060203}) == 12.0);    // ADD R2,R3
+  CHECK(clocks_each({0011103}) == 24.0);    // MOV (R1),R3: 4.0 + 4.0
+  CHECK(clocks_each({0016103, 0}) == 32.0); // MOV 0(R1),R3: 4.0 + 6.8
+  CHECK(clocks_each({0017103, 0}) == 40.0); // MOV @0(R1),R3: 4.0 + 9.4
+  CHECK(clocks_each({0010311}) == 32.0);    // MOV R3,(R1): 4.0 + 6.8
+  CHECK(clocks_each({0010361, 2}) == 44.0); // MOV R3,2(R1): 4.0 + 10.8
+  CHECK(clocks_each({0010371, 2}) == 52.0); // MOV R3,@2(R1): 4.0 + 13.4
+  CHECK(clocks_each({0005011}) == 28.0);    // CLR (R1): 4.0 + 5.4
+  CHECK(clocks_each({0005061, 2}) == 36.0); // CLR 2(R1): 4.0 + 8.0
+  CHECK(clocks_each({0005071, 2}) == 44.0); // CLR @2(R1): 4.0 + 10.8
+  CHECK(clocks_each({0011111}) == 40.0);    // MOV (R1),(R1): 4.0 + 4.0 + 5.4
+  CHECK(clocks_each({0020011}) == 32.0);    // CMP R0,(R1): 4.0 + 6.8
+  CHECK(clocks_each({0020061, 2}) == 40.0); // CMP R0,2(R1): 4.0 + 9.4
+  CHECK(clocks_each({0021111}) == 36.0);    // CMP (R1),(R1): 4.0 + 4.0 + 4.0
+  CHECK(clocks_each({0074011}) == 32.0);    // XOR R0,(R1): 4.0 + 6.8
+  CHECK(clocks_each({0000400}) == 16.0);    // BR: 5.4 us
+  CHECK(clocks_each({0001000}) == 16.0);    // BNE: 5.4 us, taken or not
 }
 
 TEST_CASE("1801VM1: MOVB to a register hides the carry from the next branch", "[k1801vm1]") {

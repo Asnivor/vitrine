@@ -79,7 +79,7 @@ constexpr std::size_t kPageSize = 0x4000; // the BK-0011M's
 constexpr std::size_t kSmallRam = 0x8000;
 constexpr std::size_t kLargeRam = 0x20000;
 constexpr std::size_t kDiskRam = 0x4000; // that the disk controller brings to a BK-0010, at 120000
-constexpr std::size_t kRomPages = 2; // of the four that the BK-0011M can put at 100000
+constexpr std::size_t kRomPages = 2;     // of the four that the BK-0011M can put at 100000
 constexpr std::uint16_t kDeviceBase = 0177600;
 constexpr std::uint16_t kDiskRomEnd = 0170000;
 
@@ -195,8 +195,8 @@ public:
   explicit Bk(const CoreCreateParams& params)
       : MachineBase("Elektronika BK", is_fast(params) ? kFastHz : kSlowHz,
                     half_clocks_per_frame(is_fast(params) ? kFastHz : kSlowHz)),
-        fast_(is_fast(params)), membrane_(params.sync_settings.get_string("model") == k0010Model), cpu_(*this), disks_(clock_hz_),
-        keyboard_(controller_, membrane_ ? KeyboardKind::Membrane : KeyboardKind::Mechanical),
+        fast_(is_fast(params)), membrane_(params.sync_settings.get_string("model") == k0010Model), cpu_(*this),
+        disks_(clock_hz_), keyboard_(controller_, membrane_ ? KeyboardKind::Membrane : KeyboardKind::Mechanical),
         cassette_({"bin"}, read_tape, clock_, clock_hz_),
         program_slot_(
             {"program", "Program (straight into memory)", {"bin"}, false},
@@ -562,8 +562,8 @@ private:
     const auto even = static_cast<std::uint16_t>(address & 0xFFFE);
     if (!is_device(address)) {
       const Block& block = block_of(even);
-      const std::uint8_t* bytes = (block.store == Store::Ram ? ram_.data() : rom_.data()) + block.offset +
-                                  even % kBlockSize;
+      const std::uint8_t* bytes =
+          (block.store == Store::Ram ? ram_.data() : rom_.data()) + block.offset + even % kBlockSize;
       if (block.store == Store::Ram) {
         debug_.ram_access(even, false);
       }
@@ -789,9 +789,8 @@ private:
     const std::uint8_t* screen = ram_.data() + screen_page() * kPageSize;
     const auto& colours = kPalettes[fast_ ? (palette_ >> 8) & 0x0F : 0];
     video_.run_to(clock, [&](const K1801Vp037::Word& word) {
-      std::uint32_t* out = framebuffer_.data() +
-                           static_cast<std::ptrdiff_t>(word.line + kTopBorder) * kVisibleDots + kLeftBorder +
-                           static_cast<std::ptrdiff_t>(word.column) * kDotsPerWord;
+      std::uint32_t* out = framebuffer_.data() + static_cast<std::ptrdiff_t>(word.line + kTopBorder) * kVisibleDots +
+                           kLeftBorder + static_cast<std::ptrdiff_t>(word.column) * kDotsPerWord;
       const int bits = word.shown ? screen[word.address] | (screen[word.address + 1] << 8) : 0;
       if (colour_) {
         for (int pixel = 0; pixel < kDotsPerWord / 2; ++pixel) {
@@ -875,8 +874,8 @@ private:
   int covox_volume_ = 0;
   int covox_level_ = 0;
   std::array<std::size_t, kJoystickLines> joystick_buttons_{};
-  std::uint16_t joystick_ = 0;       // set again at the start of every frame
-  std::int64_t key_seen_after_ = 0;  // how long a key is down before 177716 shows it
+  std::uint16_t joystick_ = 0;      // set again at the start of every frame
+  std::int64_t key_seen_after_ = 0; // how long a key is down before 177716 shows it
 
   std::uint16_t pages_ = 0;   // the BK-0011M's last write to 177716 that set them
   std::uint16_t palette_ = 0; // and to 177662
@@ -930,16 +929,16 @@ public:
       schema.add_enum("model", "Model",
                       "The first machine with its flat keys, the one with a real keyboard and BASIC, or the last, with "
                       "128K and palettes.",
-                      k0010v1Model,
-                      {{k0010Model, "BK-0010"}, {k0010v1Model, "BK-0010-01"}, {k0011Model, "BK-0011M"}});
+                      k0010v1Model, {{k0010Model, "BK-0010"}, {k0010v1Model, "BK-0010-01"}, {k0011Model, "BK-0011M"}});
       schema.add_enum("rom", "ROM",
                       "The language of the BK-0010 and the BK-0010-01. Either could be plugged into either. The "
                       "BK-0011M has its own BASIC.",
                       "basic", {{"focal", "FOCAL and the tests"}, {"basic", "BASIC"}});
-      schema.add_bool("disk", "Disk controller",
-                      "The floppy controller with two drives. On a BK-0010 its ROM and 16K of RAM take the place of the "
-                      "language: S160000 in the monitor starts a disk.",
-                      false);
+      schema.add_bool(
+          "disk", "Disk controller",
+          "The floppy controller with two drives. On a BK-0010 its ROM and 16K of RAM take the place of the "
+          "language: S160000 in the monitor starts a disk.",
+          false);
       schema.add_enum("sound", "Sound board",
                       "What is plugged into the user's port beside the joystick: an AY sound chip or a Covox.", "none",
                       {{"none", "None"}, {"ay", "AY-3-8910"}, {"covox", "Covox"}});

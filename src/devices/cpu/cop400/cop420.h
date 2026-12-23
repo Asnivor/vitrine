@@ -17,8 +17,8 @@ namespace vitrine::devices {
 // the Q register as it would a peripheral's, and G0 tells it that the byte was taken.
 //
 // One step() is one instruction cycle: a quarter, eighth or sixteenth of the oscillator by a mask option, which is the
-// machine's business. Written from the COP400 family data sheets and from facts in MAME's COP400 (src/devices/cpu/cop400,
-// BSD-3-Clause, Curt Coder).
+// machine's business. Written from the COP400 family data sheets and from facts in MAME's COP400
+// (src/devices/cpu/cop400, BSD-3-Clause, Curt Coder).
 //
 // What the chip asks of the machine:
 //
@@ -34,9 +34,9 @@ public:
 
   // EN, by the LEI instruction.
   enum Enable : std::uint8_t {
-    kCounter = 0x01,        // SIO counts falling edges on SI; clear: it shifts
-    kInterrupt = 0x02,      // on a falling edge of IN1
-    kDriveL = 0x04,         // Q onto the L pins
+    kCounter = 0x01,   // SIO counts falling edges on SI; clear: it shifts
+    kInterrupt = 0x02, // on a falling edge of IN1
+    kDriveL = 0x04,    // Q onto the L pins
     kSerialOut = 0x08,
   };
 
@@ -170,9 +170,7 @@ private:
   static constexpr std::uint8_t kJid = 0xFF;
   static constexpr int kTimerPeriod = 1024;
 
-  [[nodiscard]] bool interrupt_waits() const {
-    return (enable_ & kInterrupt) != 0 && (edges_ & kInterruptInput) != 0;
-  }
+  [[nodiscard]] bool interrupt_waits() const { return (enable_ & kInterrupt) != 0 && (edges_ & kInterruptInput) != 0; }
   // The interrupt waits for a chain of jumps, calls and returns to end.
   [[nodiscard]] static constexpr bool changes_flow(std::uint8_t opcode) {
     return ((opcode & 0x80) != 0 && opcode != kLqid) || (opcode & 0xF0) == 0x60 || (opcode & 0xFE) == 0x48;

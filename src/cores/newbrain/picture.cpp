@@ -55,8 +55,8 @@ std::uint8_t Picture::character_dots(std::uint8_t character, std::uint8_t mode) 
   const bool below = (row_line_ & 0x08) != 0;   // the last two lines of ten
   const int line = below && control ? 7 : row_line_ & 0x07;
   const bool other_set = (character & 0x80) != 0 && (mode & kFullSet) != 0;
-  const std::size_t at = (is_short ? 0x800u : 0u) | static_cast<std::size_t>(line << 8) | (other_set ? 0x80u : 0u) |
-                         (character & 0x7Fu);
+  const std::size_t at =
+      (is_short ? 0x800u : 0u) | static_cast<std::size_t>(line << 8) | (other_set ? 0x80u : 0u) | (character & 0x7Fu);
   const std::uint8_t dots = character_rom_[at];
   if (is_short || control) {
     return dots;

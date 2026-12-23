@@ -29,16 +29,16 @@ public:
   static constexpr std::uint16_t kDriveSelect = 0x0003;
   static constexpr std::uint16_t kMotor = 0x0010;
   static constexpr std::uint16_t kSide = 0x0020;
-  static constexpr std::uint16_t kInward = 0x0040; // the step's direction: to higher cylinders
-  static constexpr std::uint16_t kStep = 0x0080;   // a pulse, not a level
-  static constexpr std::uint16_t kFindMark = 0x0100; // set and then cleared: look for the next mark
+  static constexpr std::uint16_t kInward = 0x0040;    // the step's direction: to higher cylinders
+  static constexpr std::uint16_t kStep = 0x0080;      // a pulse, not a level
+  static constexpr std::uint16_t kFindMark = 0x0100;  // set and then cleared: look for the next mark
   static constexpr std::uint16_t kWriteMark = 0x0200; // leave out the mark's clock pulse
   // and read.
   static constexpr std::uint16_t kTrack0 = 0x0001;
   static constexpr std::uint16_t kReady = 0x0002;
   static constexpr std::uint16_t kWriteProtected = 0x0004;
   static constexpr std::uint16_t kTransfer = 0x0080; // a word is ready, or wanted
-  static constexpr std::uint16_t kCrc = 0x4000;      // reading: the CRC came out right; writing: it is going onto the disk
+  static constexpr std::uint16_t kCrc = 0x4000; // reading: the CRC came out right; writing: it is going onto the disk
   static constexpr std::uint16_t kIndex = 0x8000;
 
   // `now` below counts the clocks of `clock_hz`.
@@ -83,8 +83,8 @@ private:
   std::uint16_t read_buffer_ = 0;
   std::uint16_t write_buffer_ = 0;
 
-  int cell_ = 0;             // the next cell to pass the head
-  int cells_ = 0;            // on the track that number is for
+  int cell_ = 0;                 // the next cell to pass the head
+  int cells_ = 0;                // on the track that number is for
   std::uint16_t cells_seen_ = 0; // the last sixteen, or those still to be written
   std::uint16_t data_ = 0;
   std::uint16_t crc_ = 0;

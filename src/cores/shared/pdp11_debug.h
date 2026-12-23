@@ -74,8 +74,8 @@ public:
       cpu_.set_register(Cpu::kStackPointer, word);
     } else if (name == "PC") {
       const auto even = static_cast<std::uint16_t>(word & 0xFFFE);
-      cpu_.continue_at(even, static_cast<std::uint16_t>(
-                                 peek_(even) | (peek_(static_cast<std::uint16_t>(even + 1)) << 8)));
+      cpu_.continue_at(even,
+                       static_cast<std::uint16_t>(peek_(even) | (peek_(static_cast<std::uint16_t>(even + 1)) << 8)));
     } else if (name == "PSW") {
       cpu_.set_psw(word);
     } else if (name.size() == 2 && name[0] == 'R' && name[1] >= '0' && name[1] < '0' + kGeneralRegisters) {
@@ -150,8 +150,8 @@ private:
     std::string line = octal(pc) + " ";
     for (int index = 0; index < instruction.length; index += 2) {
       const auto address = static_cast<std::uint16_t>(pc + index);
-      line += " " + octal(static_cast<std::uint16_t>(peek_(address) |
-                                                     (peek_(static_cast<std::uint16_t>(address + 1)) << 8)));
+      line += " " +
+              octal(static_cast<std::uint16_t>(peek_(address) | (peek_(static_cast<std::uint16_t>(address + 1)) << 8)));
     }
     line.resize(kTextColumn, ' ');
     line += instruction.text;

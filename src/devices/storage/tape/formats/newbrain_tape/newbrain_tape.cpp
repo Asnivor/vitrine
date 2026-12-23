@@ -136,9 +136,7 @@ TapeBlock signal_of(const Block& block) {
 
 } // namespace
 
-bool is_newbrain_tape(std::span<const std::uint8_t> image) {
-  return block_at(image, 0).has_value();
-}
+bool is_newbrain_tape(std::span<const std::uint8_t> image) { return block_at(image, 0).has_value(); }
 
 std::vector<TapeBlock> read_newbrain_tape(std::span<const std::uint8_t> image) {
   if (!is_newbrain_tape(image)) {

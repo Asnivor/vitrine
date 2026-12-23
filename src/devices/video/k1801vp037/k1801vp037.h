@@ -79,7 +79,7 @@ public:
   void sync_state(emu::StateArchive& archive);
 
 private:
-  static constexpr int kFetchClock = 3; // of the word's eight
+  static constexpr int kFetchClock = 3;  // of the word's eight
   static constexpr int kScrollLine = 24; // the line counter is held at the scroll register until here
   static constexpr int kLinesAfterScroll = kBlankLines - kScrollLine;
   static constexpr int kQuarterLines = 64;

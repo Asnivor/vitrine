@@ -15,10 +15,14 @@ constexpr int kFirstSign = 4;       // on X5, from this column on the shift work
 // The keys of the first three lines whose codes the monitor wants through its second vector.
 bool is_command(int line, int column) {
   switch (line) {
-  case 0: return column != 3;
-  case 1: return column == 1 || column == 3;
-  case 2: return column == 1;
-  default: return false;
+  case 0:
+    return column != 3;
+  case 1:
+    return column == 1 || column == 3;
+  case 2:
+    return column == 1;
+  default:
+    return false;
   }
 }
 

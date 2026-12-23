@@ -246,8 +246,9 @@ public:
   explicit NewBrain(const CoreCreateParams& params)
       : MachineBase("Grundy NewBrain", kClockHz, kFrameClocks),
         has_display_(params.sync_settings.get_string("model") == kModelAd),
-        character_rom_(read_rom(params, kCharacters)), controller_rom_(read_controller_rom(params)), cpu_(ProcessorLink{this}),
-        controller_link_{this}, cop_(controller_link_, std::span<const std::uint8_t, Controller::kRomSize>(controller_rom_)),
+        character_rom_(read_rom(params, kCharacters)), controller_rom_(read_controller_rom(params)),
+        cpu_(ProcessorLink{this}), controller_link_{this},
+        cop_(controller_link_, std::span<const std::uint8_t, Controller::kRomSize>(controller_rom_)),
         picture_(character_rom_), keyboard_(controller_, newbrain::keyboard_rows()),
         cassettes_{{Cassette({"bas", "dat"}, read_tape, clock_, kClockHz, 1),
                     Cassette({"bas", "dat"}, read_tape, clock_, kClockHz, 2)}},
@@ -461,9 +462,7 @@ private:
     }
   }
 
-  void update_interrupt() {
-    cpu_.FlagI = (clock_interrupt_ && (enable_ & kClockOff) == 0) || controller_interrupt_;
-  }
+  void update_interrupt() { cpu_.FlagI = (clock_interrupt_ && (enable_ & kClockOff) == 0) || controller_interrupt_; }
 
   // ---- memory ----
   [[nodiscard]] std::uint8_t peek(std::uint16_t address) const {
@@ -685,9 +684,9 @@ private:
   bool clock_interrupt_ = false;
   bool controller_interrupt_ = false;
 
-  int row_ = 0;                    // of the keyboard, and the display's character
-  std::uint8_t latched_keys_ = 0;  // the contacts as the latch took them
-  std::uint8_t keys_ = kNoKeys;    // and as its outputs show them
+  int row_ = 0;                   // of the keyboard, and the display's character
+  std::uint8_t latched_keys_ = 0; // the contacts as the latch took them
+  std::uint8_t keys_ = kNoKeys;   // and as its outputs show them
   bool latch_open_ = false;
   bool tape_out_ = false;
   std::uint8_t motor_lines_ = 0;
@@ -725,7 +724,9 @@ void ControllerLink::clock_out(bool so) {
 
 class NewBrainFactory final : public CoreFactory {
 public:
-  [[nodiscard]] std::vector<MachinePreset> presets() const override { return model_presets(sync_schema(), "model", ""); }
+  [[nodiscard]] std::vector<MachinePreset> presets() const override {
+    return model_presets(sync_schema(), "model", "");
+  }
 
   const CoreInfo& info() const override {
     static const CoreInfo kInfo{"newbrain",
@@ -759,8 +760,8 @@ public:
         sets.push_back({set.id, set.label});
       }
       schema.add_enum("rom", "ROM", "The version of the operating system and of BASIC.", "1.91", std::move(sets));
-      schema.add_bool("printer", "Printer", "A printer on the serial socket. Without one, programs wait for it for ever.",
-                      true);
+      schema.add_bool("printer", "Printer",
+                      "A printer on the serial socket. Without one, programs wait for it for ever.", true);
       schema.add_bool("accelerate", "Accelerate cassette loading",
                       "While a tape plays the whole machine runs eight times as fast; the memory loaded is identical. "
                       "Off, a tape loads in real time.",
@@ -773,11 +774,12 @@ public:
   const SettingsSchema& settings_schema() const override {
     static const SettingsSchema kSettings = [] {
       SettingsSchema schema;
-      schema.add_bool("line_display", "Show the model AD's display", "Its sixteen characters, below the picture.", true);
-      schema.add_enum("printer_speed", "Printer's speed",
-                      "In bits a second: what a program has opened the printer with, 9600 if it says nothing.", "9600",
-                      {{"9600", "9600"}, {"4800", "4800"}, {"2400", "2400"}, {"1200", "1200"}, {"600", "600"},
-                       {"300", "300"}});
+      schema.add_bool("line_display", "Show the model AD's display", "Its sixteen characters, below the picture.",
+                      true);
+      schema.add_enum(
+          "printer_speed", "Printer's speed",
+          "In bits a second: what a program has opened the printer with, 9600 if it says nothing.", "9600",
+          {{"9600", "9600"}, {"4800", "4800"}, {"2400", "2400"}, {"1200", "1200"}, {"600", "600"}, {"300", "300"}});
       return schema;
     }();
     return kSettings;

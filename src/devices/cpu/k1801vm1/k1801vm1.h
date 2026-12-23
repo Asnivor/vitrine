@@ -188,7 +188,7 @@ private:
   enum class Access : std::uint8_t { Read, Write, Modify };
 
   // Lengths in half clocks.
-  static constexpr std::int64_t kShortStep = 4;  // a step without the ALU
+  static constexpr std::int64_t kShortStep = 4; // a step without the ALU
   static constexpr std::int64_t kStep = 6;
   static constexpr std::int64_t kLongStep = 10;  // a step whose flags choose the next one
   static constexpr std::int64_t kDataToStep = 5; // from the data's arrival to the end of the step that waited
@@ -323,13 +323,20 @@ private:
   [[nodiscard]] std::uint16_t read_internal(std::uint16_t address) {
     const std::int64_t clock = data_ / 2;
     switch (address & 0177776) {
-    case 0177700: return 0177740;
-    case 0177702: return 0177777;
-    case 0177704: return 0177440;
-    case 0177706: return timer_.limit();
-    case 0177710: return timer_.count(clock);
-    case 0177712: return timer_.control(clock);
-    default: return link_.read_word(address, data_);
+    case 0177700:
+      return 0177740;
+    case 0177702:
+      return 0177777;
+    case 0177704:
+      return 0177440;
+    case 0177706:
+      return timer_.limit();
+    case 0177710:
+      return timer_.count(clock);
+    case 0177712:
+      return timer_.control(clock);
+    default:
+      return link_.read_word(address, data_);
     }
   }
   // They take no notice of the byte signal: the other byte is written as zero. What is behind the select lines sees
@@ -349,9 +356,14 @@ private:
     }
     const std::int64_t clock = dout / 2;
     switch (address & 0177776) {
-    case 0177706: timer_.set_limit(value, clock); break;
-    case 0177712: timer_.set_control(value, clock); break;
-    default: break;
+    case 0177706:
+      timer_.set_limit(value, clock);
+      break;
+    case 0177712:
+      timer_.set_control(value, clock);
+      break;
+    default:
+      break;
     }
   }
 
@@ -512,7 +524,8 @@ private:
       vector = link_.take_interrupt(kK1801Vectored, time_);
       extra = kVectorCycle;
       break;
-    default: break;
+    default:
+      break;
     }
     if (!enter(vector, extra)) {
       bus_error();
@@ -553,7 +566,8 @@ private:
     std::uint16_t& index = registers_[static_cast<std::size_t>(reg)];
     std::uint16_t address = 0;
     switch (mode) {
-    case 1: return access(kind, index, Strobe::Early, Wait::No, byte, value);
+    case 1:
+      return access(kind, index, Strobe::Early, Wait::No, byte, value);
     case 2:
       address = index;
       index += step_size(mode, reg, byte);
@@ -681,13 +695,20 @@ private:
       return mode >= 4 ? change_flags(code) : reserved();
     }
     switch (code) {
-    case 0000000: return halt();
-    case 0000001: return wait_for_interrupt();
-    case 0000002: return return_from_interrupt(false);
-    case 0000003: return trap(kTraceVector);
-    case 0000004: return trap(kIotVector);
-    case 0000005: return reset();
-    case 0000006: return return_from_interrupt(true);
+    case 0000000:
+      return halt();
+    case 0000001:
+      return wait_for_interrupt();
+    case 0000002:
+      return return_from_interrupt(false);
+    case 0000003:
+      return trap(kTraceVector);
+    case 0000004:
+      return trap(kIotVector);
+    case 0000005:
+      return reset();
+    case 0000006:
+      return return_from_interrupt(true);
     case 0000010:
     case 0000011:
     case 0000012:
@@ -695,8 +716,10 @@ private:
     case 0000014:
     case 0000015:
     case 0000016:
-    case 0000017: return leave_console();
-    default: return reserved();
+    case 0000017:
+      return leave_console();
+    default:
+      return reserved();
     }
   }
 
@@ -736,10 +759,18 @@ private:
       return result;
     }
     switch (operation) {
-    case kMove: result = source; break;
-    case kBitTest: result = static_cast<std::uint16_t>(source & destination); break;
-    case kBitClear: result = static_cast<std::uint16_t>(destination & ~source); break;
-    default: result = static_cast<std::uint16_t>(source | destination); break;
+    case kMove:
+      result = source;
+      break;
+    case kBitTest:
+      result = static_cast<std::uint16_t>(source & destination);
+      break;
+    case kBitClear:
+      result = static_cast<std::uint16_t>(destination & ~source);
+      break;
+    default:
+      result = static_cast<std::uint16_t>(source | destination);
+      break;
     }
     set_flag(kOverflow, false);
     set_result_flags(result, byte);
@@ -849,8 +880,7 @@ private:
       if (!fetch()) {
         return false;
       }
-      const auto result =
-          static_cast<std::uint16_t>(register_after_fetch(reg) ^ register_after_fetch(source_register));
+      const auto result = static_cast<std::uint16_t>(register_after_fetch(reg) ^ register_after_fetch(source_register));
       set_flag(kOverflow, false);
       set_result_flags(result, false);
       if (source_register == kProgramCounter) {
@@ -1099,28 +1129,58 @@ private:
     const bool less = flag(kNegative) != flag(kOverflow);
     bool taken = false;
     switch (condition) {
-    case 1: taken = true; break;                 // BR
-    case 2: taken = !zero; break;                // BNE
-    case 3: taken = zero; break;                 // BEQ
-    case 4: taken = !less; break;                // BGE
-    case 5: taken = less; break;                 // BLT
-    case 6: taken = !less && !zero; break;       // BGT
-    case 7: taken = less || zero; break;         // BLE
-    case 8: taken = !flag(kNegative); break;     // BPL
-    case 9: taken = flag(kNegative); break;      // BMI
-    case 10: taken = !carry && !zero; break;     // BHI
-    case 11: taken = carry || zero; break;       // BLOS
-    case 12: taken = !flag(kOverflow); break;    // BVC
-    case 13: taken = flag(kOverflow); break;     // BVS
-    case 14: taken = !carry; break;              // BCC
-    case 15: taken = carry; break;               // BCS
-    default: break;
+    case 1:
+      taken = true;
+      break; // BR
+    case 2:
+      taken = !zero;
+      break; // BNE
+    case 3:
+      taken = zero;
+      break; // BEQ
+    case 4:
+      taken = !less;
+      break; // BGE
+    case 5:
+      taken = less;
+      break; // BLT
+    case 6:
+      taken = !less && !zero;
+      break; // BGT
+    case 7:
+      taken = less || zero;
+      break; // BLE
+    case 8:
+      taken = !flag(kNegative);
+      break; // BPL
+    case 9:
+      taken = flag(kNegative);
+      break; // BMI
+    case 10:
+      taken = !carry && !zero;
+      break; // BHI
+    case 11:
+      taken = carry || zero;
+      break; // BLOS
+    case 12:
+      taken = !flag(kOverflow);
+      break; // BVC
+    case 13:
+      taken = flag(kOverflow);
+      break; // BVS
+    case 14:
+      taken = !carry;
+      break; // BCC
+    case 15:
+      taken = carry;
+      break; // BCS
+    default:
+      break;
     }
     compute(kShortStep);
     compute();
     if (taken) {
-      registers_[kProgramCounter] +=
-          static_cast<std::uint16_t>(2 * extend(static_cast<std::uint16_t>(offset)));
+      registers_[kProgramCounter] += static_cast<std::uint16_t>(2 * extend(static_cast<std::uint16_t>(offset)));
     }
     return fetch_last();
   }
@@ -1311,12 +1371,12 @@ private:
   std::uint16_t write_address_ = 0;
   bool modifying_ = false;
 
-  std::int64_t sample_ = 0;   // when the interrupt lines were looked at
-  bool waiting_ = false;      // WAIT
-  bool dead_ = false;         // a double error, going round for ever
-  bool carry_hidden_ = false; // since a MOVB or MFPS to a register
+  std::int64_t sample_ = 0;       // when the interrupt lines were looked at
+  bool waiting_ = false;          // WAIT
+  bool dead_ = false;             // a double error, going round for ever
+  bool carry_hidden_ = false;     // since a MOVB or MFPS to a register
   bool carry_was_hidden_ = false; // as this instruction began
-  bool trace_now_ = false;    // RTI brought the trace bit back
+  bool trace_now_ = false;        // RTI brought the trace bit back
   Pending pending_ = Pending::None;
   K1801Vm1Timer timer_;
 };

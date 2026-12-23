@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Vitrine contributors
 
 // The places in the matrix are those of MAME's NewBrain driver (src/mame/newbury/newbrain.cpp, BSD-3-Clause, Curt
-// Coder); that of ESCAPE, which it leaves out, comes from the ROM's own table of keys at &A1A7. The rows and legends are
-// the English machine's, from photographs.
+// Coder); that of ESCAPE, which it leaves out, comes from the ROM's own table of keys at &A1A7. The rows and legends
+// are the English machine's, from photographs.
 
 #include "cores/newbrain/keyboard.h"
 

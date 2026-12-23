@@ -35,8 +35,8 @@ public:
     }
     const bool level = deck.ear_bit(now);
     const std::int64_t period = now - read_at_;
-    const bool same_place = registers[Cpu::kProgramCounter] == registers_[Cpu::kProgramCounter] &&
-                            level == level_ && cpu.psw() == psw_ && writes_ == last_writes_ && period > 0;
+    const bool same_place = registers[Cpu::kProgramCounter] == registers_[Cpu::kProgramCounter] && level == level_ &&
+                            cpu.psw() == psw_ && writes_ == last_writes_ && period > 0;
     const Moved moved = same_place ? what_moved(registers) : Moved{};
     if (same_place && moved.known && moved == moved_ && period == period_) {
       loading_until_ = now + window_;
