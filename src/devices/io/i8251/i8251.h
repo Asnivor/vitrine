@@ -50,6 +50,11 @@ public:
   [[nodiscard]] bool transmit_ready() const { return !waiting_ && (command_ & kTransmitEnable) != 0; }
   [[nodiscard]] bool transmit_empty() const { return !waiting_ && send_end_ == INT64_MAX; }
   [[nodiscard]] int command() const { return command_; }
+  // What the mode says of a character, for a machine that has the line's bits: clocks to a bit, data bits, and whether
+  // a parity bit follows them.
+  [[nodiscard]] int clocks_per_bit() const { return (mode_ & 3) == 3 ? 64 : (mode_ & 3) == 2 ? 16 : 1; }
+  [[nodiscard]] int data_bits() const { return 5 + (mode_ >> 2 & 3); }
+  [[nodiscard]] bool parity() const { return (mode_ & 0x10) != 0; }
   void set_data_set_ready(bool on) { data_set_ready_ = on; }
 
   void sync_state(emu::StateArchive& archive);

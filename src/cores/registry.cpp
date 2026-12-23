@@ -19,6 +19,7 @@
 #include "cores/c64/c64.h"
 #include "cores/cbm2/cbm2.h"
 #include "cores/cgenie/cgenie.h"
+#include "cores/compis/compis.h"
 #include "cores/crvision/crvision.h"
 #include "cores/dragon/dragon.h"
 #include "cores/einstein/einstein.h"
@@ -40,12 +41,14 @@
 #include "cores/mc10/mc10.h"
 #include "cores/microbee/microbee.h"
 #include "cores/microtan/microtan.h"
+#include "cores/mindset/mindset.h"
 #include "cores/msx/msx.h"
 #include "cores/mtx/mtx.h"
 #include "cores/mz/mz.h"
 #include "cores/mz2500/mz2500.h"
 #include "cores/mz80b/mz80b.h"
 #include "cores/nascom/nascom.h"
+#include "cores/nimbus/nimbus.h"
 #include "cores/oric/oric.h"
 #include "cores/orion128/orion128.h"
 #include "cores/osi/osi.h"
@@ -103,7 +106,8 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &amiga_factory(),      &pc6001_factory(),     &microtan_factory(),   &osi_factory(),      &hector_factory(),
       &archimedes_factory(), &atarist_factory(),    &x68000_factory(),     &ql_factory(),       &mac_factory(),
       &apple2gs_factory(),   &z1013_factory(),      &specialist_factory(), &lviv_factory(),     &primo_factory(),
-      &orion128_factory(),   &pc98_factory(),       &fmtowns_factory(),    &ibmpc_factory(),    &jukebox_factory(),
+      &orion128_factory(),   &pc98_factory(),       &fmtowns_factory(),    &ibmpc_factory(),    &nimbus_factory(),
+      &mindset_factory(),    &compis_factory(),     &jukebox_factory(),
       &testcore_factory(),
   });
   return kCores;
