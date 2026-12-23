@@ -223,7 +223,7 @@ int view(const MediaLookOptions& o) {
   if (!entry || entry->folder) {
     throw std::runtime_error("there is no file " + o.what[0] + " on it");
   }
-  media::FileAbout about{entry->name, entry->kind, files->name(), m.format() != nullptr ? m.format()->machines : ""};
+  media::FileAbout about{entry->name, entry->kind, files->name(), std::string(m.format() != nullptr ? m.format()->machines : "")};
   const host::FileView shown(files->read(*entry).bytes, std::move(about));
   std::size_t way = 0;
   if (o.what.size() == 2) {
