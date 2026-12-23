@@ -3,7 +3,9 @@
 ## Holds
 
 - `flux_disk.h`, `flux_disk.cpp`: the mutable flux-disk container, weak-bit RNG, MFM track storage (with optional weak
-  cells and optional timing: a flux capture's time at every 64th cell) and written-track savestate data.
+  cells and optional timing: a flux capture's time at every 64th cell) and written-track savestate data. Weak cells and
+  areas without flux read evenly unless the machine calls `WeakBitRng::set_ones_of_16`: the PC does, since *Lemmings*'
+  protection wants such an area to be mostly ones.
 - `fm_format.h`, `fm_format.cpp`: FM track writing and sector decoding.
 - `gcr_disk.h`, `gcr_disk.cpp`: Commodore GCR half-tracks, D64/D71/G64/G71 loading and writing.
 - `sony_disk.h`, `sony_disk.cpp`: a variable-speed 3.5" GCR disk as rings of flux cells (the Macintosh), with its
@@ -12,7 +14,7 @@
 
 ## Used by
 
-The media classes are used by amstradcpc, apple2, c16, c64, cgenie, einstein, enterprise, msx, mtx, mz, oric, sorcerer,
+The media classes are used by amstradcpc, apple2, c16, c64, cgenie, einstein, enterprise, ibmpc, msx, mtx, mz, oric, sorcerer,
 svi, trs80, ti99, vic20 and zxspectrum disk implementations.
 
 ## Where it comes from

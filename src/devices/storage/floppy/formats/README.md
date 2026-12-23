@@ -5,9 +5,11 @@ This folder groups the disk-image format implementations and dispatch code.
 - [`acorn/`](acorn/README.md): Acorn DFS and FSD disk formats.
 - [`apple/`](apple/README.md): Apple sector and WOZ disk formats.
 - [`atari8/`](atari8/README.md): the Atari 8-bit's ATR, XFD, DCM and ATX.
+- [`cgd/`](cgd/README.md): the Colour Genie's CGD.
 - [`ct_raw/`](ct_raw/): SPS CT Raw flux format.
 - [`d81/`](d81/README.md): Commodore D81 disk images.
 - [`dsk/`](dsk/README.md): CPC DSK and extended DSK images.
+- [`dti/`](dti/README.md): the Jupiter Ace's Deep Thought disks.
 - [`flux/`](flux/): KryoFlux/HXC flux stream helpers.
 - [`hfe/`](hfe/): HFE flux container.
 - [`hxc_stream/`](hxc_stream/): HXC stream decoder.
@@ -15,9 +17,11 @@ This folder groups the disk-image format implementations and dispatch code.
 - [`ipf/`](ipf/): SPS IPF container.
 - [`jvc_vdk/`](jvc_vdk/README.md): JVC and VDK sector formats.
 - [`kryoflux/`](kryoflux/): KryoFlux stream decoder.
+- [`larken/`](larken/README.md): the ZX81's Larken LDOS disks.
 - [`mac/`](mac/README.md): Macintosh GCR disks: DiskCopy 4.2, raw sectors and MOOF.
 - [`nib/`](nib/README.md): Commodore NIB images.
 - [`oric/`](oric/README.md): Oric disk formats.
+- [`pc/`](pc/README.md): the IBM PC's sector images, IMD and MFM bit streams.
 - [`p64/`](p64/README.md): P64 pulse and Commodore disk formats.
 - [`pc98/`](pc98/README.md): FDI, NFD, DCP and raw images of the PC-98.
 - [`sam/`](sam/README.md): SAM Coupe disk formats.
@@ -25,11 +29,12 @@ This folder groups the disk-image format implementations and dispatch code.
 - [`sorcerer/`](sorcerer/README.md): Sorcerer disk formats.
 - [`td0/`](td0/): Teledisk TD0 format support.
 - [`trs80/`](trs80/README.md): JV1, JV3 and DMK images of the TRS-80s' disks.
+- [`vtech/`](vtech/README.md): the VTech Laser's and VZ's disks.
 - [`x68000/`](x68000/README.md): DIM, XDF, HDM and 2HD images of the X68000's disks.
 
 The top-level `disk_formats.h` and `sector_formats.cpp` provide the common sector layouts, image detection and conversion
 dispatch used by disk-owning cores, including amstradcpc, atom, bbcmicro, c64, cgenie, c16, dragon, enterprise, electron,
-einstein, lynx, msx, mtx, mz, oric, pcw, samcoupe, sorcerer, svi, trs80, vic20, x68000 and
+einstein, ibmpc, lynx, msx, mtx, mz, oric, pcw, samcoupe, sorcerer, svi, trs80, vic20, x68000 and
 zxspectrum.
 
 Tests live in `src/devices/storage/floppy/tests/`, format-specific subfolders, and their core test folders. The common

@@ -209,4 +209,35 @@ bool parse_flux_stream_name(std::string_view file_name, std::span<const std::uin
   return true;
 }
 
+std::vector<std::uint8_t> weak_runs(const std::vector<std::uint8_t>& cells, int count) {
+  constexpr int kLongestQuiet = 5;
+  const auto cell = [&](int i) { return (cells[static_cast<std::size_t>(i >> 3)] & (1 << (i & 7))) != 0; };
+  int first = 0;
+  while (first < count && !cell(first)) {
+    ++first;
+  }
+  std::vector<std::uint8_t> weak;
+  if (first == count) {
+    return weak;
+  }
+  // Walk the ring once from a transition, so a run across the index is seen whole.
+  int run = 0;
+  for (int step = 1; step <= count; ++step) {
+    const int i = (first + step) % count;
+    if (!cell(i)) {
+      ++run;
+      continue;
+    }
+    if (run > kLongestQuiet) {
+      weak.resize(cells.size());
+      for (int k = 1; k <= run; ++k) {
+        const int at = (i - k + count) % count;
+        weak[static_cast<std::size_t>(at >> 3)] |= static_cast<std::uint8_t>(1 << (at & 7));
+      }
+    }
+    run = 0;
+  }
+  return weak;
+}
+
 } // namespace vitrine::devices

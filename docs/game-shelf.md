@@ -25,8 +25,9 @@ machine is left out, unless its folder names one.
 
 Where these leave more than one, the first is marked as a guess ("?"), and the panel on the right offers the others.
 
-The model comes from the name's tags: "(128K)" starts a 128, "(AGA)" an Amiga 1200, a Spectrum `.dsk` a +3, `.trd` and `.scl` a
-Pentagon, `.lha` the WHDLoad set-up, `.cpr` a GX4000. Without one, the Spectrum is a 48K, and others are as last used.
+The model comes from the name's tags: "(128K)" starts a 128, "(AGA)" an Amiga 1200, a Spectrum `.dsk` a +3, `.trd` and
+`.scl` a Pentagon, `.lha` the WHDLoad set-up, `.cpr` a GX4000. A PC's disk of 720 KB or 1.44 MB starts a 486 and one of
+1.2 MB a 286, which have the drives for them. Without one, the Spectrum is a 48K, and others are as last used.
 
 ## A machine fitted for its game
 
@@ -35,6 +36,17 @@ same machine with one setting changed (a disk interface fitted, a memory expansi
 TI-99/4A gets its disk controller, a Laser 200 its 16 KB, a Microbee disk a Microbee with a drive. Each is tried by making
 the machine and inserting the file, which happens only when the first refuses. A message says what was fitted.
 A machine that the user has settled for the game, or given with `--sync`, is never changed.
+
+## A game that loads by itself
+
+Where a machine waits for a command, Vitrine types it, on the machine's own keys and with its own tape deck's Play, as its
+user would (`src/host/typing/`). `loading.cpp` holds what to type for each machine, model and kind of file, and looks into
+the file where that decides it: `CLOAD` or `CLOADM` by the program on a Dragon's tape, `RUN"` and the right file's name on
+a CPC disk, `SYSTEM` and the name on a TRS-80's tape. `typist.h` describes the scripts. A movie records the keys as ordinary
+input, so it plays back without any of this.
+
+Any key of the machine's pressed by the user stops the typing. Settings > Vitrine > "Start a shelf game by itself" turns it
+off. From the command line, `--game` types by itself, `--type SCRIPT` types something else, and `--type ""` nothing.
 
 ## What is kept for a game
 
@@ -51,8 +63,6 @@ the states and movies; the folders are in `config.json` (`shelf/folders`).
 
 ## Not done
 
-- Loading by itself: a tape or disk goes in, and the machine is started, but the loading command is still typed by hand on
-  machines that need one.
 - Artwork in the list, and recent games first.
 - Formats found in collections that their machines don't read yet: the Adam's `.img`, the Nascom's `.tap` and `.dsk`, the
   EXL 100's disks, the Colour Genie's `.cmd`, the FM-7's `.imd`, the X1's `.xdf`, the MZ-2500's `.hdm`, the Microtan's `.rom`.
@@ -62,3 +72,11 @@ the states and movies; the folders are in `config.json` (`shelf/folders`).
 Against the test collections, which hold about 50,000 games of 60 machines: each machine's folder gives its own machine
 for all but a few dozen files, which lie in the wrong folder or none. Up to three files of each type were then started on
 each machine, 628 in all: 68 needed something fitted, and got it.
+
+## Games that don't start by themselves yet
+
+- **Enterprise:** TOSEC's zips hold bare program files, which the machine reads from an EXDOS disk; Vitrine has no slot
+  for them. They need a disk made of them.
+- **TR-DOS disks** start on the Pentagon 128 only: the other machines with a Beta 128 have other menus.
+- **CPC tapes** whose program loads its next part with a prompt ("Press PLAY then any key") wait for that key.
+- *Goody* (Opera Soft, the protected tape) goes back to BASIC after its picture, on a 464 and a 6128. Not looked into.

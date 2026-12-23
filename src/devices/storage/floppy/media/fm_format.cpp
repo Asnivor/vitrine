@@ -89,7 +89,7 @@ std::uint8_t FmTrackReader::data_at(int pos) {
   int b = 0;
   for (int k = 0; k < 8; ++k) {
     const int c = (pos + 2 + 4 * k) % n;
-    b = (b << 1) | ((t_.weak(c) ? rng_.next(2) != 0 : t_.cell(c)) ? 1 : 0);
+    b = (b << 1) | ((t_.weak(c) ? rng_.noise_bit() : t_.cell(c)) ? 1 : 0);
   }
   return static_cast<std::uint8_t>(b);
 }

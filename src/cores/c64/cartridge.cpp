@@ -7,6 +7,8 @@
 
 #include "cores/c64/cartridge.h"
 
+#include "devices/storage/cartridge/cbm_crt/cbm_crt.h"
+
 #include <algorithm>
 #include <cstring>
 #include <stdexcept>
@@ -14,14 +16,6 @@
 namespace vitrine::cores::c64 {
 
 namespace {
-
-std::uint32_t be32(std::span<const std::uint8_t> d, std::size_t at) {
-  return static_cast<std::uint32_t>(d[at]) << 24 | static_cast<std::uint32_t>(d[at + 1]) << 16 |
-         static_cast<std::uint32_t>(d[at + 2]) << 8 | d[at + 3];
-}
-std::uint16_t be16(std::span<const std::uint8_t> d, std::size_t at) {
-  return static_cast<std::uint16_t>(d[at] << 8 | d[at + 1]);
-}
 
 constexpr int kFastloadCycles = 512;  // the Epyx FastLoad's capacitor, in cycles (about half a millisecond)
 // the flash's busy times are counted in the C64's cycles, taken as 1 MHz (the datasheet's are typical anyway)
@@ -39,7 +33,7 @@ void put_be32(std::vector<std::uint8_t>& out, std::size_t at, std::uint32_t v) {
 } // namespace
 
 bool Cartridge::is_crt(std::span<const std::uint8_t> image) {
-  return image.size() >= 0x40 && std::memcmp(image.data(), "C64 CARTRIDGE   ", 16) == 0;
+  return devices::is_crt(image, "C64");
 }
 
 Cartridge Cartridge::from_image(std::span<const std::uint8_t> image) {
@@ -55,29 +49,17 @@ Cartridge Cartridge::from_image(std::span<const std::uint8_t> image) {
     c.header_game_ = image.size() - skip == 0x4000;
     c.chips_.push_back({0, 0x8000, std::vector<std::uint8_t>(image.begin() + static_cast<std::ptrdiff_t>(skip), image.end())});
   } else {
-    const std::size_t header = be32(image, 0x10);
-    c.crt_header_.assign(image.begin(), image.begin() + static_cast<std::ptrdiff_t>(std::min(image.size(), std::max<std::size_t>(header, 0x40))));
-    c.type_ = static_cast<Type>(be16(image, 0x16));
-    c.header_exrom_ = image[0x18] == 0;  // the lines' levels: 0 pulls low
-    c.header_game_ = image[0x19] == 0;
-    c.name_.assign(reinterpret_cast<const char*>(image.data() + 0x20), 32);
-    c.name_.erase(std::find(c.name_.begin(), c.name_.end(), '\0'), c.name_.end());
-    for (std::size_t at = std::max<std::size_t>(header, 0x40); at + 16 <= image.size();) {
-      if (std::memcmp(image.data() + at, "CHIP", 4) != 0) {
-        break;
-      }
-      const std::size_t length = be32(image, at + 4);
-      const std::size_t size = be16(image, at + 14);
-      if (length < 16 || at + 16 + size > image.size()) {
-        throw std::runtime_error("The CRT file's CHIP packets are cut short");
-      }
-      Chip chip;
-      chip.bank = be16(image, at + 10);
-      chip.address = be16(image, at + 12);
-      chip.data.assign(image.begin() + static_cast<std::ptrdiff_t>(at + 16),
-                       image.begin() + static_cast<std::ptrdiff_t>(at + 16 + size));
-      c.chips_.push_back(std::move(chip));
-      at += length;
+    const auto crt = devices::read_crt(image);
+    c.crt_header_.assign(image.begin(), image.begin() + static_cast<std::ptrdiff_t>(std::min(image.size(), crt.header)));
+    c.type_ = static_cast<Type>(crt.type);
+    c.header_exrom_ = crt.exrom;
+    c.header_game_ = crt.game;
+    c.name_ = crt.name;
+    if (crt.cut_short) {
+      throw std::runtime_error("The CRT file's CHIP packets are cut short");
+    }
+    for (const auto& chip : crt.chips) {
+      c.chips_.push_back({chip.bank, chip.address, {chip.data.begin(), chip.data.end()}});
     }
     switch (c.type_) {
       case Type::Normal:
@@ -125,24 +107,8 @@ Cartridge Cartridge::from_image(std::span<const std::uint8_t> image) {
 }
 
 std::string Cartridge::type_name() const {
-  switch (type_) {
-    case Type::Normal: return "Normal";
-    case Type::ActionReplay: return "Action Replay";
-    case Type::AtomicPower: return "Atomic Power";
-    case Type::RetroReplay: return "Retro Replay";
-    case Type::FinalCartridge3: return "Final Cartridge III";
-    case Type::SuperSnapshot5: return "Super Snapshot 5";
-    case Type::SimonsBasic: return "Simons' BASIC";
-    case Type::Ocean: return "Ocean";
-    case Type::FunPlay: return "Fun Play / Power Play";
-    case Type::SuperGames: return "Super Games";
-    case Type::EpyxFastload: return "Epyx FastLoad";
-    case Type::C64GameSystem: return "C64 Game System / System 3";
-    case Type::Dinamic: return "Dinamic";
-    case Type::MagicDesk: return "Magic Desk / Domark / HES Australia";
-    case Type::EasyFlash: return "EasyFlash";
-  }
-  return "?";
+  const auto name = devices::crt_type_name("C64", static_cast<int>(type_));
+  return name.empty() ? "?" : std::string(name);
 }
 
 int Cartridge::banks() const {

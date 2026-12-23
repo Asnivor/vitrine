@@ -49,6 +49,9 @@ public:
 
   // The disk in the drive (none = empty).
   std::shared_ptr<FluxDisk> disk;
+  // How many steps of the head there are from one of the disk's tracks to the next: 2 for a disk of 40 tracks in a
+  // drive of 80, whose head finds nothing in between. The machine sets it with the disk.
+  int steps_per_track = 1;
 
   bool motor_on = false;
   // Tracks the head has moved, ever: for drive sounds. Not machine state (savestates leave it be).
@@ -91,11 +94,11 @@ public:
 
   // A single-sided drive has one head and ignores side select, so side 1 reads side 0.
   [[nodiscard]] FluxDisk::Track current_track(int side) const {
-    return disk ? disk->track(cylinder_, head(side)) : nullptr;
+    return disk && cylinder_ % steps_per_track == 0 ? disk->track(cylinder_ / steps_per_track, head(side)) : nullptr;
   }
   void write_track(int side, FluxDisk::Track track) {
-    if (disk) {
-      disk->write_track(cylinder_, head(side), std::move(track));
+    if (disk && cylinder_ % steps_per_track == 0) {
+      disk->write_track(cylinder_ / steps_per_track, head(side), std::move(track));
     }
   }
 

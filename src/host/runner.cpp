@@ -62,6 +62,9 @@ RunRecord run(Session& session, const RunOptions& options) {
     if (input_gen) {
       input_gen->fill(input, frame);
     }
+    if (options.typist != nullptr) {
+      options.typist->fill(input);
+    }
     session.run_frame(input);
     const FrameDigest d = session.digest();
     fold(run_hash, d);

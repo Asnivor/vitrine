@@ -130,6 +130,33 @@ TEST_CASE("INS8250: the modem's lines", "[devices][ins8250]") {
   CHECK_FALSE(uart.out1());
 }
 
+TEST_CASE("INS8250: the status registers can be written, as the PCjr's BIOS does", "[devices][ins8250]") {
+  Ins8250 uart(Ins8250::Model::k8250);
+  uart.write(1, 0x0F);
+  (void)uart.read(2); // ends the transmitter's
+  uart.write(5, uart.read(5) | 0x01);
+  CHECK(uart.read(2) == 0x04);
+  (void)uart.read(0);
+  CHECK(uart.read(2) == 0x01);
+  for (const int error : {0x02, 0x04, 0x08, 0x10}) {
+    uart.write(5, static_cast<std::uint8_t>(uart.read(5) | error));
+    CHECK(uart.read(2) == 0x06);
+    CHECK((uart.read(5) & 0x1E) == error);
+    CHECK(uart.read(2) == 0x01);
+  }
+  for (const int change : {0x01, 0x02, 0x04, 0x08}) {
+    uart.write(6, static_cast<std::uint8_t>(uart.read(6) | change));
+    CHECK(uart.read(2) == 0x00);
+    CHECK((uart.read(6) & 0x0F) == change);
+    CHECK(uart.read(2) == 0x01);
+  }
+
+  Ins8250 later(Ins8250::Model::k16450);
+  later.write(1, 0x0D);
+  later.write(5, 0x01);
+  CHECK(later.read(2) == 0x01);
+}
+
 TEST_CASE("INS8250: loopback", "[devices][ins8250]") {
   Ins8250 uart;
   set_up(uart, 0x01);

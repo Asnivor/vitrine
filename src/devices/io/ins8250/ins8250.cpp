@@ -213,10 +213,25 @@ void Ins8250::write(int address, std::uint8_t value) {
     modem_control_ = value & 0x1F;
     update_modem_status();
     break;
+  case 5:
+    // National's 8250 lets its status registers be written "for factory testing", and the PCjr's BIOS tests the
+    // interrupts by it: a set bit asks for its interrupt as the event would.
+    if (model_ == Model::k8250) {
+      line_errors_ = value & 0x1E;
+      if ((value & kDataReady) != 0 && received_.count == 0) {
+        received_.push(last_received_, 0);
+      }
+    }
+    break;
+  case 6:
+    if (model_ == Model::k8250) {
+      modem_status_ = static_cast<std::uint8_t>((modem_status_ & 0xF0) | (value & 0x0F));
+    }
+    break;
   case 7:
     scratch_ = value;
     break;
-  default: // the status registers are for reading
+  default: // the interrupt identification is for reading
     break;
   }
 }

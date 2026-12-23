@@ -125,7 +125,7 @@ TEST_CASE("CPC snapshot: a .sna restores the CPU and runs from its PC", "[amstra
 TEST_CASE("CPC snapshot: the Gate Array's inks are restored", "[amstradcpc][snapshot]") {
   auto m = make_machine(Model::Cpc6128);
   m->hard_reset();
-  m->apply_snapshot(cores::cpc::read_sna(build_sna(false)));
+  m->apply_snapshot(devices::read_cpc_snapshot(build_sna(false)));
   frames(*m, 1);
   CHECK(m->ga.pen_argb(16) == m->ga.pen_argb(0));
   CHECK(m->ga.pen_argb(1) != m->ga.pen_argb(0));

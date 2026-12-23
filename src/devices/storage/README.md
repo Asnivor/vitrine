@@ -6,13 +6,18 @@ Shared storage devices, media formats and drives.
 
 | Folder | What |
 |---|---|
+| `archive/` | Archives of files: LHA |
+| `cartridge/` | Cartridge files with a heading: CRT, CAR, CPR, DCK, RPK |
 | `ata/` | ATA for 8-bit machines, and CompactFlash |
 | `scsi/` | SCSI: a controller and a hard disk |
 | `drives/` | Floppy and diskette drives |
 | `floppy/` | Floppy |
 | `ide/` | IDE hard disks and ATAPI CD-ROM drives |
+| `hard_disk/` | Hard disk images (raw and CHD), and the hard disk interfaces of the PC/XT and of the AT |
 | `microdrive/` | Sinclair Microdrive |
 | `optical/` | Optical discs (CD images) |
+| `program/` | Programs with the address they go to |
 | `quickdisk/` | Quick Disk |
 | `scsi/` | SCSI: the NCR 5380 and a hard disk |
+| `snapshot/` | Machines' memory and registers |
 | `tape/` | Tape |
