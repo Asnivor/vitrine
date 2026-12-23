@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vitrine contributors
 
 // The places in the matrix are those of MAME's driver (src/mame/hitachi/bmjr.cpp, BSD-3-Clause) and were checked by
-// typing on the ROM. The kana are in the places of the JIS keyboard, as the ROM's codes for them are.
+// typing on the ROM. The rows and legends are those of an MB-6880, the first Basic Master, in a photograph (Commons,
+// "Hitachi Basic Master MB-6880.jpg"); the Jr's keys have not been compared with it.
 
 #include "cores/basicmaster/keyboard.h"
 
@@ -30,9 +31,10 @@ const std::vector<MatrixRow>& keyboard_rows() {
         {"Key -", "-", "=", "ホ", 10, 3, "-"},
         {"Key ^", "^", "→", "ヘ", 11, 3, "=, Right"},
         {"Key Yen", "¥", "←", "ー", 12, 3, "\\, Left"},
-        {kBreakKey, "BREAK", "", "", -1, 0, "PageUp", 1.0f, kAccent}},
-       0.0f},
-      {{{"Key Q", "Q", "", "タ", 0, 2, "Q"},
+        {"Key Delete", "後退", "", "", 12, 2, "Backspace", 1.0f, kModifier}},
+       0.6f},
+      {{{kBreakKey, "BREAK", "", "", -1, 0, "PageUp", 1.0f, kAccent},
+        {"Key Q", "Q", "", "タ", 0, 2, "Q"},
         {"Key W", "W", "", "テ", 1, 2, "W"},
         {"Key E", "E", "", "イ", 2, 2, "E"},
         {"Key R", "R", "", "ス", 3, 2, "R"},
@@ -44,9 +46,10 @@ const std::vector<MatrixRow>& keyboard_rows() {
         {"Key P", "P", "", "セ", 9, 2, "P"},
         {"Key @", "@", "↑", "゛", 10, 2, "[, Up"},
         {"Key [", "[", "↓", "゜", 11, 2, "], Down"},
-        {"Key Delete", "DEL", "", "", 12, 2, "Backspace", 1.0f, kModifier}},
-       0.5f},
-      {{{"Key A", "A", "", "チ", 0, 1, "A"},
+        {"Key Enter", "復改", "", "", 12, 1, "Return", 1.9f, kModifier}},
+       0.0f},
+      {{{kShiftKey, "英記号", "", "", -1, 0, "Left Shift, Right Shift", 1.0f, kShift},
+        {"Key A", "A", "", "チ", 0, 1, "A"},
         {"Key S", "S", "", "ト", 1, 1, "S"},
         {"Key D", "D", "", "シ", 2, 1, "D"},
         {"Key F", "F", "", "ハ", 3, 1, "F"},
@@ -58,9 +61,9 @@ const std::vector<MatrixRow>& keyboard_rows() {
         {"Key ;", ";", "+", "レ", 9, 1, ";"},
         {"Key :", ":", "*", "ケ", 10, 1, "'"},
         {"Key ]", "]", "", "ム", 11, 1, "`"},
-        {"Key Enter", "RETURN", "", "", 12, 1, "Return", 1.5f, kModifier}},
-       0.75f},
-      {{{kShiftKey, "英記号", "", "", -1, 0, "Left Shift, Right Shift", 1.25f, kShift},
+        {kKanaShiftKey, "カナ記号", "", "", -1, 0, "Left Alt", 1.0f, kShift}},
+       0.4f},
+      {{{kAlphabetKey, "英数", "", "", -1, 0, "Left Ctrl", 1.0f, kModifier},
         {"Key Z", "Z", "", "ツ", 0, 0, "Z"},
         {"Key X", "X", "", "サ", 1, 0, "X"},
         {"Key C", "C", "", "ソ", 2, 0, "C"},
@@ -72,12 +75,9 @@ const std::vector<MatrixRow>& keyboard_rows() {
         {"Key .", ".", ">", "ル", 8, 0, "."},
         {"Key /", "/", "?", "メ", 9, 0, "/"},
         {"Key _", "_", "", "ロ", 10, 0, "End"},
-        {kKanaShiftKey, "カナ記号", "", "", -1, 0, "Left Alt", 1.25f, kShift}},
-       0.0f},
-      {{{kAlphabetKey, "英数", "", "", -1, 0, "Left Ctrl", 1.5f, kModifier},
-        {"Key Space", "SPACE", "", "", 11, 0, "Space", 7.0f},
-        {kKanaKey, "カナ", "", "", -1, 0, "Right Ctrl", 1.5f, kModifier}},
-       2.0f},
+        {kKanaKey, "カナ", "", "", -1, 0, "Right Ctrl", 1.0f, kModifier}},
+       0.7f},
+      {{{"Key Space", "SPACE", "", "", 11, 0, "Space", 8.5f}}, 2.7f},
   };
   return kRows;
 }
