@@ -168,6 +168,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/storage/scsi/controllers/mb89352/tests/mb89352_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/z8530/tests/z8530_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/cpu/arm/tests/arm_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/cpu/arm/tests/arm32_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/cpu/mcs48/tests/mcs48_disasm_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/optical/cd_image/tests/cd_image_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/tape/formats/pc88_tape/tests/pc88_tape_tests.cpp

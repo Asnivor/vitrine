@@ -7,6 +7,8 @@
 
 add_library(vitrine_devices STATIC
   cpu/arm/arm.cpp
+  cpu/arm/arm32.cpp
+  cpu/arm/arm32_disasm.cpp
   cpu/arm/arm_disasm.cpp
   cpu/mcs48/mcs48_disasm.cpp
   storage/optical/cd_image/cd_bundle.cpp
