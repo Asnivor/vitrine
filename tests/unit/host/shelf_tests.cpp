@@ -153,6 +153,9 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   const std::vector<std::uint8_t> tape{0x00, 0x01, 0x00, 'a', 0x81, 0x1E, 0x01};
   CHECK(first("g/x.bas", tape) == "newbrain");
   CHECK(first("Grundy NewBrain/x.bas", bytes("10 PRINT")).empty());
+  CHECK(first("g/x.prg", bytes(std::string_view("PROG\1\0\0\0", 8))) == "jr100");
+  CHECK(first("g/x.s", bytes("S107100001020304DE\r\n")) == "basicmaster");
+  CHECK(first("g/x.s", bytes("main: movl %eax,%ebx")).empty());
   // a folder may name the model
   const auto coco = recognise("Tandy TRS 80 Color Computer/x.cas", "x.cas", {}, 0);
   CHECK(coco.machines.front().core == "dragon");

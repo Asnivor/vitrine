@@ -3,6 +3,7 @@
 
 #include "host/shelf/recognise.h"
 
+#include "devices/storage/tape/formats/bmjr_tape/bmjr_tape.h"
 #include "devices/storage/tape/formats/newbrain_tape/newbrain_tape.h"
 
 #include <algorithm>
@@ -233,6 +234,9 @@ constexpr FolderWord kFolders[] = {
     {"bk 0011m", "bk"},
     {"bk0011m", "bk"},
     {"newbrain", "newbrain"},
+    {"jr-100", "jr100"},
+    {"jr100", "jr100"},
+    {"basic master", "basicmaster"},
     {"orion-128", "orion128"},
     {"orion 128", "orion128"},
     {"specialist", "specialist"},
@@ -345,6 +349,12 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   }
   if (ext == "bas" && devices::is_newbrain_tape(d)) {
     return {"newbrain"};
+  }
+  if (ext == "prg" && starts(d, std::string_view("PROG\1\0\0\0", 8))) {
+    return {"jr100"};
+  }
+  if ((ext == "bin" && devices::is_bmjr_tape(d)) || (ext == "s" && devices::is_s_record_program(d))) {
+    return {"basicmaster"};
   }
   if (ext == "bin" && d.size() >= 4) {
     // A BK's program: its address and length come first, and little or nothing follows it.
@@ -573,8 +583,9 @@ const std::vector<ExtensionCores>& extensions() {
       {"lvt", {"lviv"}},
       {"bkd", {"bk"}},
       {"nbb", {"newbrain"}},
-      {"bin", {}}, // these two are known by their contents, or not at all
+      {"bin", {}}, // these three are known by their contents, or not at all
       {"bas", {}},
+      {"s", {}},
       {"ptp", {"primo"}},
       {"ord", {"orion128"}},
       {"rks", {"specialist"}},
@@ -709,7 +720,7 @@ Recognised recognise(const std::filesystem::path& path, std::string_view name, s
   // C64's TAP, which some programs also wrote for a VIC-20's tape; and a DSK's sectors.
   const bool certain = cores.size() == 1 && ext != "rom" && ext != "tap" && ext != "dsk";
   const bool by_contents = !cores.empty();
-  if (!by_contents && (ext == "bin" || ext == "bas")) {
+  if (!by_contents && (ext == "bin" || ext == "bas" || ext == "s")) {
     return result;
   }
   if (!by_contents) {

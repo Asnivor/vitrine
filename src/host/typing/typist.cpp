@@ -68,6 +68,8 @@ constexpr Shifted kShifted[] = {
     {"ibmpc", '<', "Shift+,"},
     {"ibmpc", '|', "Shift+\\"},
     {"oric", '"', "Left Shift+Quote"},
+    {"jr100", '=', "Shift+-"},
+    {"jr100", '$', "Shift+4"},
     {"", '"', "Shift+2"},
     {"", '*', "Shift+Colon"},
     {"", '*', "Shift+:"},

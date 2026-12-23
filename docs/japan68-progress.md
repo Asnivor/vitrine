@@ -7,9 +7,9 @@ Machines: Hitachi Basic Master Jr (`basicmaster`), Level 3 and S1; National JR-1
 | Step | State |
 |---|---|
 | Shared files from other branches (`m6801`, `m6800_debug.h` from cl/usgames; `cpu_debug.h`, `m6809_debug.h`, `flux_station` from cl/oddities) | in, unchanged but for the MB8861's instructions |
-| Tape formats `bmjr_tape`, `jr100_prg`, `fsk_writer.h` | written, not built |
-| Basic Master Jr | its ROMs run in a Python model: BASIC, the monitor, a tape and a game |
-| JR-100 | its ROM runs in a Python model: BASIC, MLOAD of a tape and a game |
+| Tape formats `bmjr_tape`, `jr100_prg`, `fsk_writer.h` | written; first build asked for |
+| Basic Master Jr | core written with its tests and frontend parts; first build asked for; documents and card to do |
+| JR-100 | the same |
 | Level 3, S1, JR-200 | read about only |
 
 ## Found by running the ROMs

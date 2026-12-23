@@ -227,6 +227,11 @@ TEST_CASE("Media: a BK's program and a NewBrain's tape are known by their first 
   Bytes tape = {0, 2, 0, 'h', 'i', 0x81, kSum & 0xFF, kSum >> 8};
   tape.resize(tape.size() + 9);
   CHECK(format_of(tape, "game.bas") == "newbraintape");
+  // a Basic Master's S-records and a JR-100's program
+  const std::string_view records = "S107100001020304DE\r\n";
+  CHECK(format_of(Bytes(records.begin(), records.end()), "game.s") == "bmjrsrec");
+  Bytes prg = {'P', 'R', 'O', 'G', 1, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0x39};
+  CHECK(format_of(prg, "game.prg") == "jr100prg");
 }
 
 } // namespace vitrine

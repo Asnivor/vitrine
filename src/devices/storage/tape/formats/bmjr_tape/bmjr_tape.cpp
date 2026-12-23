@@ -274,7 +274,8 @@ std::vector<std::uint8_t> bmjr_tape_of(const SRecordProgram& program, std::strin
   header[kLengthAt] = 1;
   header[kAddressAt] = static_cast<std::uint8_t>(program.start >> 8);
   header[kAddressAt + 1] = static_cast<std::uint8_t>(program.start & 0xFF);
-  append_record(tape, header, data.first(1));
+  const std::size_t offset = static_cast<std::size_t>(program.start) - program.address;
+  append_record(tape, header, data.subspan(offset < data.size() ? offset : 0, 1));
   return tape;
 }
 

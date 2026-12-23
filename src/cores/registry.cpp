@@ -14,6 +14,7 @@
 #include "cores/atarist/atarist.h"
 #include "cores/atom/atom.h"
 #include "cores/bbcmicro/bbc_micro.h"
+#include "cores/basicmaster/basicmaster.h"
 #include "cores/bk/bk.h"
 #include "cores/c128/c128.h"
 #include "cores/c16/c16.h"
@@ -47,6 +48,7 @@
 #include "cores/mz2500/mz2500.h"
 #include "cores/mz80b/mz80b.h"
 #include "cores/nascom/nascom.h"
+#include "cores/jr100/jr100.h"
 #include "cores/newbrain/newbrain.h"
 #include "cores/oric/oric.h"
 #include "cores/orion128/orion128.h"
@@ -107,7 +109,8 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &archimedes_factory(), &atarist_factory(),    &x68000_factory(),     &ql_factory(),       &mac_factory(),
       &apple2gs_factory(),   &z1013_factory(),      &specialist_factory(), &lviv_factory(),     &primo_factory(),
       &orion128_factory(),   &pc98_factory(),       &pc88va_factory(),     &fmtowns_factory(),  &ibmpc_factory(),
-      &bk_factory(),         &newbrain_factory(),   &jukebox_factory(),    &testcore_factory(),
+      &bk_factory(),         &newbrain_factory(),   &jr100_factory(),      &basicmaster_factory(),
+      &jukebox_factory(),    &testcore_factory(),
   });
   return kCores;
 }

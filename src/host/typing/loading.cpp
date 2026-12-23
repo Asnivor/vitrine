@@ -3,6 +3,8 @@
 
 #include "host/typing/loading.h"
 
+#include "devices/storage/tape/formats/bmjr_tape/bmjr_tape.h"
+#include "devices/storage/tape/formats/jr100_prg/jr100_prg.h"
 #include "emu/core.h"
 #include "host/core_settings.h"
 #include "media/medium/medium.h"
@@ -105,6 +107,47 @@ std::string lynx_command(Bytes d) {
     }
   }
   return "LOAD\"\"";
+}
+
+// Two hexadecimal digits for each of an address's bytes.
+std::string hex_address(int address) {
+  constexpr std::string_view kDigits = "0123456789ABCDEF";
+  std::string text;
+  for (int shift = 12; shift >= 0; shift -= 4) {
+    text += kDigits[static_cast<std::size_t>((address >> shift) & 0xF)];
+  }
+  return text;
+}
+
+// A JR-100's program: MLOAD and a call for machine code.
+std::string jr100_loading(Bytes data) {
+  if (!devices::is_jr100_prg(data)) {
+    return {};
+  }
+  const auto program = devices::read_jr100_prg(data);
+  if (!program.machine_code) {
+    return "~120LOAD\n{Play}{Tape}RUN\n";
+  }
+  return "~120MLOAD\n{Play}{Tape}A=USR($" + hex_address(program.address) + ")\n";
+}
+
+// A Basic Master's: BASIC loads its own programs, the monitor the others. A tape of machine code doesn't say where it
+// starts: it is taken to be where it begins, as it is for all that were found.
+std::string basic_master_loading(Bytes data, std::string_view name) {
+  std::string file;
+  int start = 0;
+  if (devices::is_s_record_program(data)) {
+    const auto program = devices::read_s_record_program(data);
+    start = program.start;
+    file = devices::bmjr_tape_file(devices::bmjr_tape_of(program, name)).value_or(devices::BmjrFile{}).name;
+  } else if (const auto first = devices::bmjr_tape_file(data)) {
+    if (first->type != 'B') {
+      return "~250LOAD\"" + first->name + "\"\n{Play}{Tape}RUN\n";
+    }
+    start = first->address;
+    file = first->name;
+  }
+  return file.empty() ? "" : "~250MON\n~30\nL~20" + file + "\n{Play}{Tape}G" + hex_address(start) + " ";
 }
 
 // A ZX81's P: its memory from 4009h. NXTLIN (4029h) is the line it goes on with, or D_FILE (400Ch), after the last line,
@@ -375,6 +418,12 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     // the power settles for 9 seconds; the tape stands still while each block is compiled
     const std::string menu = sync.get_bool("expansion") ? "~450\n~150" : "~450";
     return menu + "LOAD\n{Play}{Tape*400}RUN\n";
+  }
+  if (core == "jr100" && ext == "prg") {
+    return jr100_loading(data);
+  }
+  if (core == "basicmaster" && one_of(ext, "bin s")) {
+    return basic_master_loading(data, name.substr(0, dot));
   }
   if ((core == "trs80" || core == "cgenie") && tape) {
     const auto found = trs80_program(data);
