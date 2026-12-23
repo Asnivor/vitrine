@@ -286,7 +286,7 @@ bool aquarius(View d, TapeFiles& out) {
     return false;
   }
   const auto name = part(d, tone + 1, 6);
-  if (!std::ranges::all_of(name, [](std::uint8_t b) { return b == 0 || (b >= 0x20 && b < 0x7F); })) {
+  if (!std::ranges::all_of(name, [](std::uint8_t b) { return b == 0 || b == 0xA0 || (b >= 0x20 && b < 0x7F); })) {
     return false;
   }
   std::size_t at = tone + 7;
@@ -294,10 +294,14 @@ bool aquarius(View d, TapeFiles& out) {
   File file{array ? "array" : tape_text(name), array ? "data" : "BASIC", {}, 0};
   if (!array) {
     const auto again = run_of(d, at, 0xFF);
-    if (again < 11 || byte(d, at + again) != 0) {
-      return false;
+    if (again >= 11 && byte(d, at + again) == 0) {
+      at += again + 1;
+    } else { // a program of a file's own: its name may be longer, and what follows only its loader knows
+      const auto more = part(d, tone + 1, 16);
+      file.name = tape_text(more.first(static_cast<std::size_t>(std::ranges::find(more, std::uint8_t{0}) - more.begin())));
+      file.kind = "data";
+      at = tone + 1;
     }
-    at += again + 1;
   }
   file.append(part(d, at, d.size()));
   add(out, std::move(file));

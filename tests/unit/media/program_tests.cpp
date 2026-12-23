@@ -84,7 +84,8 @@ TEST_CASE("Media: the small machines' programs show where they go", "[media][pro
     add(image, {1, 3, 0x00, 0x60, 0xC9, 0xC3, 0xF0});
     fill(image, 0xF0, 0x21);
     add(image, {2, 2, 0x00, 0x60});
-    open(image, "monitor.rom", "rom");
+    CHECK(media::open_medium(image, "monitor.rom").format()->id == "rom");
+    CHECK(media::open_medium(image, "program.cmd").format()->id == "trs80cmd"); // where its name agrees
   }
   SECTION("Z 1013") {
     add(image, {0x00, 0x01, 0x3F, 0x01, 0x10, 0x01});
@@ -97,6 +98,8 @@ TEST_CASE("Media: the small machines' programs show where they go", "[media][pro
     CHECK(fact(m, "type") == "machine code");
     CHECK(fact(m, "starts at") == "&0110");
     CHECK(part(m, "memory-0100.bin") == Bytes(0x40, 7));
+    std::fill_n(image.begin() + 13, 3, std::uint8_t{'.'}); // as some have it
+    CHECK(part(open(image, "game.z80", "headersave"), "memory-0100.bin") == Bytes(0x40, 7));
   }
   SECTION("Super-80") {
     add(image, {0xFD, 0, 0x80, 0, 0, 0xF9, 1});
@@ -120,7 +123,7 @@ TEST_CASE("Media: the small machines' programs show where they go", "[media][pro
   SECTION("MTX") {
     add(image, {0x00, 0x80, 0x08, 0x00});
     fill(image, 8, 9);
-    const auto m = open(image, "game.run", "mtxrun");
+    const auto m = open(image, "game.run", "mtxrun", media::Certainty::Size);
     CHECK(fact(m, "loads at and starts at") == "&8000");
     CHECK(part(m, "memory-8000.bin") == Bytes(8, 9));
   }

@@ -74,9 +74,15 @@ Contents sid(View data) {
   if (!tune) {
     return c;
   }
-  add_text(c, "title", tune->name);
-  add_text(c, "author", tune->author);
-  add_text(c, "released", tune->released);
+  // from the file: the reader keeps only what the player's font has
+  const auto text = [&](std::string_view name, std::size_t at) {
+    const auto field = data.subspan(at, 32);
+    add_text(c, name, {reinterpret_cast<const char*>(field.data()),
+                       static_cast<std::size_t>(std::ranges::find(field, std::uint8_t{0}) - field.begin())});
+  };
+  text("title", 0x16);
+  text("author", 0x36);
+  text("released", 0x56);
   c.facts.push_back({"type", std::format("{} version {}", tune->rsid ? "RSID" : "PSID", tune->version)});
   c.facts.push_back(
       {"tunes", tune->songs == 1 ? "1" : std::format("{}, starting with {}", tune->songs, tune->start_song)});

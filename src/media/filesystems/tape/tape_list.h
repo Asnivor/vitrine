@@ -65,6 +65,9 @@ inline std::string tape_text(std::span<const std::uint8_t> name) {
 [[nodiscard]] bool is_machine_tape(std::string_view format, std::span<const std::uint8_t> data);
 [[nodiscard]] std::unique_ptr<TapeFiles> open_machine_tape(std::string_view format, std::span<const std::uint8_t> data);
 
+// Whether a TRS-80's tape goes on, after its leader and A5, as a Level I machine writes it.
+[[nodiscard]] bool is_level_1_tape(std::span<const std::uint8_t> data);
+
 // The same for the tapes that share their files' extensions with other machines' (small_tapes.cpp).
 [[nodiscard]] bool is_small_tape(std::string_view format, std::span<const std::uint8_t> data);
 [[nodiscard]] std::unique_ptr<TapeFiles> open_small_tape(std::string_view format, std::span<const std::uint8_t> data);

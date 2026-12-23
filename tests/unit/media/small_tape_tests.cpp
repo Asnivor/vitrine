@@ -191,9 +191,28 @@ TEST_CASE("Media: an Aquarius CAQ gives its program", "[media][tape]") {
   Tape t;
   t.fill(12, 0xFF).bytes({0}).text("MAZE").fill(2, 0).fill(12, 0xFF).bytes({0}).add(body);
   check_only(t.data(), "maze.caq", "caq", {"MAZE", "BASIC", body, ""});
+  Tape own;
+  own.fill(16, 0xFF).bytes({0}).text("READ-IT").bytes({0, 0, 0x60}).add(body);
+  Tape kept;
+  kept.text("READ-IT").bytes({0, 0, 0x60}).add(body);
+  check_only(own.data(), "own.caq", "caq", {"READ-IT", "data", kept.data(), ""});
   Tape array;
   array.fill(12, 0xFF).bytes({0}).text("######").add(body);
   check_only(array.data(), "array.caq", "caq", {"array", "data", body, ""});
+}
+
+TEST_CASE("Media: a Level I TRS-80 tape gives its programs", "[media][tape]") {
+  const auto body = numbers(200);
+  Tape t;
+  for (const unsigned from : {0x4200u, 0x5000u}) {
+    t.fill(128, 0).bytes({0xA5, from >> 8, from & 0xFF, (from + 200) >> 8, (from + 200) & 0xFF}).add(body).bytes({1});
+  }
+  const auto files = files_of(t.data(), "tape.cas", "trs80cas");
+  REQUIRE(files.size() == 2);
+  CHECK(files[0].kind == "Level I BASIC");
+  CHECK(files[0].bytes == body);
+  CHECK(files[1].kind == "Level I, 5000-50C7");
+  CHECK(files[1].bytes == body);
 }
 
 TEST_CASE("Media: a Hector tape gives what it loads", "[media][tape]") {

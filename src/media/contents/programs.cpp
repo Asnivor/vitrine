@@ -371,6 +371,7 @@ Contents hunks(View data) {
   good = good && last >= first && last - first < 0x4000;
   skip(good ? std::uint64_t{last} - first + 1 : 0);
   std::uint32_t number = 0;
+  bool overlay = false; // whose hunks aren't all in the first part
   while (good && at + 4 <= data.size()) {
     const auto type = next() & 0x3FFFFFFF;
     if (type == kCode || type == kData || type == kBss) {
@@ -417,6 +418,7 @@ Contents hunks(View data) {
         skip(std::uint64_t{longs & 0xFFFFFF} + 1);
       }
     } else if (type == kOverlay) {
+      overlay = true;
       c.facts.push_back({"overlay", std::format("{} bytes after the table", data.size() - at)});
       break;
     } else if (type != kEnd && type != kBreak) {
@@ -424,7 +426,7 @@ Contents hunks(View data) {
     }
   }
   c.facts.push_back({"hunks", std::to_string(count)});
-  if (!good) {
+  if (!good || (!overlay && number <= last - first)) {
     c.problem = "it ends before its hunks do";
   }
   c.files = std::move(files);

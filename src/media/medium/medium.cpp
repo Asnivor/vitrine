@@ -321,7 +321,7 @@ void pc98_partitions(const std::shared_ptr<const Source>& disk, std::uint64_t se
     v.size = std::min((last - first + 1) * cylinder_bytes, disk->size() - v.offset);
     for (std::size_t n = 0; n < 16; ++n) {
       const auto c = table[p + 16 + n];
-      v.name += c >= 0x20 && c < 0x7F ? static_cast<char>(c) : '?';
+      v.name += c == 0 ? ' ' : c >= 0x20 && c < 0x7F ? static_cast<char>(c) : '?';
     }
     v.name.erase(v.name.find_last_not_of(' ') + 1);
     if (v.name.empty()) {

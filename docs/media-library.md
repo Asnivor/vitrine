@@ -124,7 +124,7 @@ block is missing or its check is wrong. What a game's own loader reads has no he
 | Dragon, Color Computer | CAS, whichever bit its bytes start at |
 | Oric | TAP, and TA1 to TA9 |
 | Atari 8-bit | CAS |
-| TRS-80 | CAS, at 500 baud |
+| TRS-80 | CAS, at 500 baud, of Level II and Level I |
 | ZX Spectrum, Amstrad CPC, Commodore | sound recordings: WAV, CSW, WavPack |
 | Commodore | TAP: what the machine's own ROM saved, not a fast loader's data; T64 and P00 |
 | KC 85 | KCC, KCM, SSS, and TAP and TP2 with several files |

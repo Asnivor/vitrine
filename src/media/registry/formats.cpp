@@ -168,6 +168,59 @@ bool super80(Data d) {
     return false;
   }
 }
+// Tests that a file of another machine passes now and then. They are only certain when more agrees; without that, such a
+// file is likely to be one under the format's own name, and hardly under another.
+bool text_or_zeros(Data d, std::uint8_t least = 0x20) {
+  return !d.empty() && std::ranges::all_of(d, [&](auto b) { return b == 0 || (b >= least && b != 0x7F); });
+}
+int kc_sure(Data d) {
+  const bool basic = d[0] >= 0xD3 && d[0] <= 0xD5 && d[1] == d[0] && d[2] == d[0];
+  return basic || (d[0] > 0x20 && text_or_zeros(d.first(11))) ? kContents : kSize;
+}
+int k7_sure(Data d) { // the ROM's leader comes before the first block
+  for (std::size_t at = 3; at + 3 < std::min<std::size_t>(d.size(), 4096); ++at) {
+    const bool mo = d[at] == 0x3C && d[at + 1] == 0x5A && d[at + 2] == 0 && d[at - 1] == 0x01;
+    const bool to = d[at] == 0x01 && d[at + 1] == 0x3C && d[at + 2] == 0 && d[at - 1] == 0xFF;
+    if ((mo || to) && d[at - 2] == d[at - 1] && d[at - 3] == d[at - 1]) {
+      return kContents;
+    }
+  }
+  return kSize;
+}
+int mzf_sure(Data d) {
+  std::size_t at = 0;
+  while (at + 128 <= d.size()) {
+    const auto name = d.subspan(at + 1, 17);
+    if (!text_or_zeros(name.first(static_cast<std::size_t>(std::ranges::find(name, 0x0D) - name.begin())))) {
+      return kSize;
+    }
+    at += 128 + std::size_t{d[at + 18]} + std::size_t{d[at + 19]} * 256;
+  }
+  return at <= d.size() ? kContents : kSize;
+}
+int ptp_sure(Data d) {
+  std::size_t at = 0;
+  while (at + 6 < d.size() && d[at] == 0xFF) {
+    at += std::max<std::size_t>(d[at + 1] | d[at + 2] << 8, 1);
+  }
+  return at <= d.size() + 16 ? kContents : kSize;
+}
+int headersave(Data d, std::uint64_t size) { // some have three full stops for its marks
+  if (d.size() != size || d.size() <= 32) {
+    return kNo;
+  }
+  const auto from = d[0] | d[1] << 8, to = d[2] | d[3] << 8;
+  const bool stops = d[13] == '.' && d[14] == '.' && d[15] == '.' && d[12] >= 'A' && d[12] <= 'Z' && to >= from;
+  return devices::is_headersave(d) || (stops && text_or_zeros(d.subspan(16, 16))) ? kContents : kNo;
+}
+int p2000_sure(Data d) { return text_or_zeros(d.subspan(0x36, 8)) && text_or_zeros(d.subspan(0x47, 8)) ? kContents : kSize; }
+int d80(Data d, std::uint64_t size) { // MDOS's own disks have at least 40 tracks of 9 sectors
+  return !devices::is_d80_image(d) ? kNo : size >= 184320 ? kContents : kSize;
+}
+int cpc_rom(Data d, std::uint64_t size) { // its table of names is followed by a jump for each
+  return d.size() != size || !devices::is_cpc_rom(d) ? kNo : d[6] == 0xC3 && d[8] >= 0xC0 ? kContents : kSize;
+}
+
 // Its records are so loose that other machines' files pass for them: most of it must load, and nothing in it be unknown.
 int trs80_cmd(Data d, std::uint64_t size) {
   const auto program = d.size() == size ? devices::read_trs80_cmd(d) : std::nullopt;
@@ -178,7 +231,7 @@ int trs80_cmd(Data d, std::uint64_t size) {
   for (const auto& block : program->blocks) {
     loaded += block.data.size();
   }
-  return !program->odd_records && loaded * 2 >= size ? kContents : kSize;
+  return !program->odd_records && loaded * 2 + 64 >= size ? kContents : kSize; // 64: a small one's name and such
 }
 // ".0200/A9": an address and a byte, as they are typed to the monitor
 bool osi_text(Data d) {
@@ -278,7 +331,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"trd", "TRD (TR-DOS)", Kind::Disk, "trd", "zxspectrum", probe<devices::is_trd, kContents>,
            "TR-DOS's own sector is where it should be"},
     Format{"mgt", "MGT", Kind::Disk, "mgt img", "zxspectrum samcoupe", whole<devices::is_mgt_size>, kBySize},
-    Format{"d40", "D40/D80 (MDOS)", Kind::Disk, "d40 d80", "zxspectrum", probe<devices::is_d80_image, kContents>,
+    Format{"d40", "D40/D80 (MDOS)", Kind::Disk, "d40 d80", "zxspectrum", d80,
            "its boot sector is MDOS's"},
     Format{"opd", "OPD (Opus Discovery)", Kind::Disk, "opd opu", "zxspectrum", whole<devices::is_opd_size>, kBySize},
     Format{"ssd", "SSD (Acorn DFS)", Kind::Disk, "ssd", "bbcmicro electron atom", sized<102400, 204800>, kBySize},
@@ -400,7 +453,8 @@ const auto kFormats = std::to_array<Format>({
     Format{"chdhd", "CHD hard disk", Kind::HardDisk, "chd", "", probe<devices::ChdDisk::is_disk>, kHeader},
     Format{"cue", "CD cue sheet", Kind::Cd, "cue", "", [](Data d, std::uint64_t size) {
              const std::string_view text(reinterpret_cast<const char*>(d.data()), std::min<std::size_t>(d.size(), 4096));
-             return size < 262'144 && text.find("FILE ") != text.npos && text.find("TRACK ") != text.npos ? kSignature : kNo; },
+             return size < 262'144 && text.find("FILE ") != text.npos && text.find("TRACK ") != text.npos &&
+                            text.find('\0') == text.npos ? kSignature : kNo; },
            "it lists a CD's tracks"},
     Format{"iso", "ISO 9660 CD", Kind::Cd, "iso", "", [](Data d, std::uint64_t) {
              return starts(d, "CD001", 0x8001) ? kSignature : kNo; }, "it has an ISO 9660 volume"},
@@ -449,8 +503,11 @@ const auto kFormats = std::to_array<Format>({
              while (at < d.size() && at < 4096 && d[at] == 0) {
                ++at;
              }
-             return at >= 16 && at + 4 <= d.size() && d[at] == 0xA5 &&
-                            (d[at + 1] == 0x55 || (d[at + 1] == 0xD3 && d[at + 2] == 0xD3)) ? kContents : kNo; },
+             if (at < 16 || at + 4 > d.size() || d[at] != 0xA5) {
+               return kNo;
+             }
+             const bool level_2 = d[at + 1] == 0x55 || (d[at + 1] == 0xD3 && d[at + 2] == 0xD3);
+             return level_2 || is_level_1_tape(d.subspan(at + 1)) ? kContents : kSize; }, // else a program's own data
            "it starts as the machine's ROM writes it"},
     Format{"sorcerertape", "TAPE (Exidy Sorcerer)", Kind::Tape, "tape tap", "sorcerer", probe<devices::is_sorcerer_tape>,
            "it starts with one of the monitor's headers"},
@@ -467,15 +524,15 @@ const auto kFormats = std::to_array<Format>({
     Format{"kctap", "TAP (KC 85)", Kind::Tape, "tap tp2 853 854 855", "kc85", [](Data d, std::uint64_t size) {
              return d.size() == size && is_machine_tape("kctap", d) ? kContents : kNo; }, "its files add up to its size"},
     Format{"kcc", "KCC", Kind::Tape, "kcc kcb", "kc85", [](Data d, std::uint64_t size) {
-             return d.size() == size && is_machine_tape("kcc", d) ? kContents : kNo; }, "its files add up to its size"},
+             return d.size() == size && is_machine_tape("kcc", d) ? kc_sure(d) : kNo; }, "its files add up to its size"},
     Format{"sss", "SSS (KC 85 BASIC)", Kind::Tape, "sss", "kc85", [](Data d, std::uint64_t size) {
              return d.size() == size && is_machine_tape("sss", d) ? kSize : kNo; }, "its addresses fit its size"},
     Format{"k7", "K7 (Thomson)", Kind::Tape, "k7 k5", "thomson", [](Data d, std::uint64_t size) {
-             return d.size() == size && is_machine_tape("k7", d) ? kContents : kNo; }, "its files add up to its size"},
+             return d.size() == size && is_machine_tape("k7", d) ? k7_sure(d) : kNo; }, "its files add up to its size"},
     Format{"mzf", "MZF, MZT", Kind::Tape, "mzf mzt m12 mtw", "mz mz80b mz2500", [](Data d, std::uint64_t size) {
-             return d.size() == size && is_machine_tape("mzf", d) ? kContents : kNo; }, "its files add up to its size"},
+             return d.size() == size && is_machine_tape("mzf", d) ? mzf_sure(d) : kNo; }, "its files add up to its size"},
     Format{"ptp", "PTP (Primo)", Kind::Tape, "ptp", "primo", [](Data d, std::uint64_t size) {
-             return d.size() == size && is_machine_tape("ptp", d) ? kContents : kNo; }, "its files add up to its size"},
+             return d.size() == size && is_machine_tape("ptp", d) ? ptp_sure(d) : kNo; }, "its files add up to its size"},
     Format{"pri", "PRI (Primo)", Kind::Tape, "pri", "primo", [](Data d, std::uint64_t size) {
              return d.size() == size && is_machine_tape("pri", d) ? kContents : kNo; }, "its files add up to its size"},
     Format{"gtp", "GTP (Galaksija)", Kind::Tape, "gtp", "galaksija", [](Data d, std::uint64_t size) {
@@ -509,7 +566,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"tvccas", "CAS (TVC)", Kind::Tape, "cas", "tvc", [](Data d, std::uint64_t size) {
              return d.size() == size && is_small_tape("tvccas", d) ? kContents : kNo; }, "its heading fits its size"},
     Format{"p2000cas", "CAS (P2000T)", Kind::Tape, "cas", "p2000t", [](Data d, std::uint64_t size) {
-             return d.size() == size && is_small_tape("p2000cas", d) ? kContents : kNo; }, "its records count down to the last"},
+             return d.size() == size && is_small_tape("p2000cas", d) ? p2000_sure(d) : kNo; }, "its records count down to the last"},
     Format{"caq", "CAQ (Aquarius)", Kind::Tape, "caq", "aquarius", [](Data d, std::uint64_t size) {
              return d.size() == size && is_small_tape("caq", d) ? kContents : kNo; }, "it starts as the machine's ROM writes it"},
     Format{"hectork7", "K7, CIN (Hector, Interact)", Kind::Tape, "k7 cin", "hector", [](Data d, std::uint64_t size) {
@@ -547,7 +604,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"cbmrom", "Commodore cartridge ROM", Kind::Cartridge, "bin rom prg crt a0", "c64 c128 vic20", whole<is_cbm_rom, kContents>, kRomMark},
     Format{"bbcrom", "Acorn sideways ROM", Kind::Cartridge, "rom bin", "bbcmicro electron", whole<is_acorn_rom, kContents>, kRomMark},
     Format{"qlrom", "QL cartridge ROM", Kind::Cartridge, "rom bin", "ql", whole<is_ql_rom, kContents>, kRomMark},
-    Format{"cpcrom", "Amstrad CPC expansion ROM", Kind::Cartridge, "rom", "amstradcpc", whole<devices::is_cpc_rom, kContents>, kRomMark},
+    Format{"cpcrom", "Amstrad CPC expansion ROM", Kind::Cartridge, "rom", "amstradcpc", cpc_rom, kRomMark},
     Format{"ti99rom", "TI-99/4A command module ROM", Kind::Cartridge, "g c d", "ti99", nullptr, ""},
     Format{"rom", "ROM, or plain memory", Kind::Cartridge, "rom bin crt cv sg col ccc dgn mx1 mx2 m5 m7 a0 b0 20 40 60 70 f128", "",
            nullptr, ""},
@@ -578,7 +635,7 @@ const auto kFormats = std::to_array<Format>({
            "it is addresses and bytes as text"},
     Format{"xex", "Atari 8-bit program", Kind::Program, "xex com exe obx", "atari800", whole<atari_program, kContents>,
            "it is an Atari DOS program's segments"},
-    Format{"headersave", "Headersave program (Z 1013)", Kind::Program, "z80 z13 tap", "z1013", whole<devices::is_headersave, kContents>,
+    Format{"headersave", "Headersave program (Z 1013)", Kind::Program, "z80 z13 tap", "z1013", headersave,
            "it has Headersave's marks"},
     Format{"super80ql", "QL program (Super-80)", Kind::Program, "ql bin", "super80", whole<super80, kContents>, "its header fits its size"},
     Format{"trs80cmd", "/CMD program (TRS-80)", Kind::Program, "cmd", "trs80", trs80_cmd, "its loader's records add up to its size"},

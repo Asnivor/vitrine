@@ -698,6 +698,20 @@ std::unique_ptr<TapeFiles> atari(View d) {
   return files;
 }
 
+// What a file of a Level I TRS-80's holds: its first and its last address, high byte first, the bytes and their sum.
+std::size_t level_1_size(View d) {
+  if (d.size() < 6) {
+    return 0;
+  }
+  const int from = d[0] << 8 | d[1], to = d[2] << 8 | d[3];
+  const auto size = static_cast<std::size_t>(std::max(to - from, 0));
+  return from >= 0x4000 && 5 + size <= d.size() ? size : 0;
+}
+} // namespace
+
+bool is_level_1_tape(View d) { return level_1_size(d) != 0; }
+
+namespace {
 // The TRS-80's: a leader of zeros, A5, and then one file. SYSTEM's has a name of six letters and blocks with addresses;
 // BASIC's three bytes of D3, one letter for a name and the program as it is in memory.
 std::unique_ptr<TapeFiles> trs80(View d) {
@@ -772,6 +786,12 @@ std::unique_ptr<TapeFiles> trs80(View d) {
       } else {
         data.bytes.insert(data.bytes.end(), 2, 0);
       }
+    } else if (const auto size = level_1_size(d.subspan(at)); size != 0) {
+      const unsigned load = static_cast<unsigned>(d[at] << 8 | d[at + 1]);
+      e.name = std::format("block {:03}", files->list(nullptr).size() + 1);
+      e.kind = load == 0x4200 ? "Level I BASIC" : std::format("Level I, {:04X}-{:04X}", load, load + size - 1);
+      append(data.bytes, d.subspan(at + 4, size));
+      at += 5 + size;
     } else {
       e.name = std::format("block {:03}", files->list(nullptr).size() + 1);
       e.kind = "data";
