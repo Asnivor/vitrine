@@ -4,7 +4,11 @@
 #pragma once
 
 #include "host/media/media_set.h"
+#include "host/session.h"
 #include "host/shelf/game_shelf.h"
+
+#include <optional>
+#include <string>
 
 namespace vitrine::emu {
 class CoreFactory;
@@ -14,13 +18,25 @@ class SettingsValues;
 namespace vitrine::host {
 
 class Config;
-class Session;
 
 // The machine a game starts on: the user's own settings for it, with the preset the game needs; or, once the user has
 // changed it for this game, what they chose.
 [[nodiscard]] emu::SettingsValues game_settings(const Config& config, const emu::CoreFactory& factory,
                                                 const Recognised::Machine& machine,
                                                 const std::optional<ShelfChoice>& choice = {});
+
+struct FittedGame {
+  emu::SettingsValues sync;
+  std::string what; // what was changed, for the user: "Disk drives: 2", or the preset's label
+};
+
+// A machine that takes the game, where the one in `sync` has nowhere to put it or refuses it: the same machine with one
+// setting changed (a disk interface fitted, more memory), else one of the core's other presets. Nothing when it takes
+// it as it is, when none does, or when the machine can't be made at all (its firmware is missing). Each is tried by
+// making the machine and inserting the game's first file.
+[[nodiscard]] std::optional<FittedGame> fit_game(const emu::CoreFactory& factory, const emu::SettingsValues& sync,
+                                                 const SessionOptions& options,
+                                                 std::span<const std::filesystem::path> files);
 
 // A game's files into the first slot that takes them, the first of them in and the rest queued. Throws
 // std::runtime_error when the machine has no slot for them.

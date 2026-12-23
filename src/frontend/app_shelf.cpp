@@ -222,8 +222,17 @@ void App::play_game() {
     return;
   }
   const auto game = *selected;
-  const auto sync = *selected_sync_;
+  auto sync = *selected_sync_;
   const auto core = selected_factory_->info().id;
+  std::string fitted; // what the machine was given for this game
+  if (!shelf().choice(game)) { // (as the user set it up for this game, it stays)
+    host::SessionOptions options;
+    options.firmware = firmware().provider(selected_factory_->firmware());
+    if (auto fit = host::fit_game(*selected_factory_, sync, options, game.files)) {
+      sync = std::move(fit->sync);
+      fitted = std::move(fit->what);
+    }
+  }
   start_core(core, sync);
   if (!session_ || session_->factory().info().id != core) {
     return; // it said why
@@ -234,6 +243,9 @@ void App::play_game() {
     std::string text = "Inserted " + r.first;
     if (r.added > 1) {
       text += "  (+" + std::to_string(r.added - 1) + " more in the queue)";
+    }
+    if (!fitted.empty()) {
+      text += "  ·  fitted for it: " + fitted;
     }
     notify(text);
   } catch (const emu::MediaNeedsConfig& need) {

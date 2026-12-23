@@ -4,6 +4,7 @@
 #include "cores/registry.h"
 #include "host/shelf/game_shelf.h"
 #include "host/shelf/recognise.h"
+#include "host/shelf/start_game.h"
 #include "host/state/codec.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -87,6 +88,43 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   CHECK(recognise("g/x.hdi", "x.hdi", hdi, hdi.size()).machines.front().preset == "fs");
 }
 
+TEST_CASE("The shelf knows the smaller machines, by their folders and their files", "[shelf]") {
+  CHECK(first("g/x.d77", bytes("")) == "fm7");
+  CHECK(first("g/x.81", bytes("")) == "zx81");
+  CHECK(first("g/x.k7", bytes("")) == "thomson?");
+  CHECK(first("Philips/VG 5000/x.k7", bytes("")) == "vg5000");
+  CHECK(first("NEC/PC-8801/Games/x.d88", bytes("")) == "pc88");
+  CHECK(first("Sharp/X1/Games/x.d88", bytes("")) == "x1");
+  CHECK(first("Enterprise/64 & 128/x.dsk", bytes("")) == "enterprise");
+  CHECK(first("g/x.d88", bytes("")).empty());
+  CHECK(first("g/x.img", bytes("")).empty());
+  // a game's own folder names no machine
+  CHECK(first("Fujitsu/FM-7/Dragon Buster (1987)(Dempa)/x.d88", bytes("")) == "fm7");
+  // sectors numbered from 1 are many machines'
+  auto dsk = bytes("EXTENDED CPC DSK File\r\nDisk-Info\r\n", 0x300);
+  std::ranges::copy(bytes("Track-Info\r\n"), dsk.begin() + 0x100);
+  dsk[0x115] = 1;
+  dsk[0x11A] = 1;
+  CHECK(first("Tatung Einstein TC-01/x.dsk", dsk) == "einstein");
+  // a ROM is an MSX's by its header alone
+  CHECK(first("g/x.rom", bytes("AB")) == "msx");
+  CHECK(first("g/x.rom", bytes("\xF3")).empty());
+  CHECK(first("Coleco Adam/x.rom", bytes("\xF3")) == "adam");
+  // a WOZ disk of 3.5 inches
+  auto woz = bytes("WOZ2", 100);
+  woz[21] = 2;
+  CHECK(first("g/x.woz", woz) == "apple2gs?");
+  CHECK(first("Apple II/x.woz", woz) == "apple2");
+  // a TRS-80 program, and a Windows script of the same extension
+  CHECK(first("g/x.cmd", bytes("\x05\x06")) == "trs80");
+  CHECK(first("g/x.cmd", bytes("@echo off")).empty());
+  // a folder may name the model
+  const auto coco = recognise("Tandy TRS 80 Color Computer/x.cas", "x.cas", {}, 0);
+  CHECK(coco.machines.front().core == "dragon");
+  CHECK(coco.machines.front().preset == "coco");
+  CHECK(coco.sure);
+}
+
 TEST_CASE("The presets the shelf asks for exist", "[shelf]") {
   const std::vector<std::pair<std::string, std::string>> names{
       {"g/a.tzx", "a.tzx"},
@@ -98,6 +136,15 @@ TEST_CASE("The presets the shelf asks for exist", "[shelf]") {
       {"g/a.lha", "a.lha"},
       {"g/a.cpr", "a.cpr"},
       {"g/a.hdi", "a.hdi"},
+      {"g/a.ccc", "a.ccc"},
+      {"CoCo 3/a.dsk", "a.dsk"},
+      {"Color Computer/a.dsk", "a.dsk"},
+      {"MSX2/a.dsk", "a.dsk"},
+      {"g/a_mo5.k7", "a_mo5.k7"},
+      {"Thomson/TO8/a.fd", "a.fd"},
+      {"Thomson/TO7/a.k7", "a.k7"},
+      {"Thomson/TO9/a.fd", "a.fd"},
+      {"Thomson/MO6/a.k7", "a.k7"},
   };
   for (const auto& [path, name] : names) {
     for (const auto& machine : recognise(path, name, {}, 0).machines) {
@@ -111,6 +158,27 @@ TEST_CASE("The presets the shelf asks for exist", "[shelf]") {
              std::ranges::any_of(presets, [&](const auto& p) { return p.id == machine.preset; })));
     }
   }
+}
+
+TEST_CASE("A machine that can't take a game is fitted for it", "[shelf]") {
+  const auto dir = std::filesystem::temp_directory_path() / "vitrine-shelf-fit";
+  std::filesystem::remove_all(dir);
+  const std::vector<std::uint8_t> ace{2, 0, 0xFF, 0xFF};
+  const std::vector<std::uint8_t> zeros(64);
+  const auto& factory = *cores::find_core("jupace");
+  const std::vector<std::filesystem::path> files{dir / "game.tap"};
+  write(files.front(), std::as_bytes(std::span(ace)));
+  // no firmware: there is no machine to fit anything to
+  CHECK_FALSE(fit_game(factory, emu::SettingsValues(factory.sync_schema()), {}, files));
+
+  const auto& test = *cores::find_core("testcore");
+  const auto sync = emu::SettingsValues(test.sync_schema());
+  write(dir / "game.tap", std::as_bytes(std::span(zeros)));
+  CHECK_FALSE(fit_game(test, sync, {}, files)); // taken as it is
+  const std::vector<std::filesystem::path> odd{dir / "game.xyz"};
+  write(odd.front(), std::as_bytes(std::span(zeros)));
+  CHECK_FALSE(fit_game(test, sync, {}, odd)); // and nothing takes this
+  std::filesystem::remove_all(dir);
 }
 
 TEST_CASE("A game's name is read from its file's", "[shelf]") {

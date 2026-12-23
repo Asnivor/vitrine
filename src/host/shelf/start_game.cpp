@@ -11,8 +11,70 @@
 #include "host/session.h"
 
 #include <stdexcept>
+#include <utility>
+#include <vector>
 
 namespace vitrine::host {
+
+namespace {
+
+enum class Takes { Yes, No, NoMachine };
+
+Takes takes_game(const emu::CoreFactory& factory, const emu::SettingsValues& sync, const SessionOptions& options,
+                 std::span<const std::filesystem::path> files) {
+  auto answer = Takes::NoMachine; // (its firmware is missing)
+  try {
+    Session session(factory, sync, emu::SettingsValues(factory.settings_schema()), options);
+    answer = Takes::No;
+    (void)insert_game(session, files.first(1));
+    return Takes::Yes;
+  } catch (const emu::MediaNeedsConfig&) {
+    return Takes::Yes; // the core names the preset itself, and the user is asked
+  } catch (const std::exception&) {
+    return answer;
+  }
+}
+
+} // namespace
+
+std::optional<FittedGame> fit_game(const emu::CoreFactory& factory, const emu::SettingsValues& sync,
+                                   const SessionOptions& options, std::span<const std::filesystem::path> files) {
+  if (files.empty() || takes_game(factory, sync, options, files) != Takes::No) {
+    return std::nullopt;
+  }
+  const auto* models = model_field(factory);
+  const auto model = models != nullptr ? sync.get_string(models->key) : std::string{};
+  for (const auto& field : factory.sync_schema().fields()) {
+    if (&field == models || !field.available_on(model)) {
+      continue;
+    }
+    std::vector<std::pair<emu::SettingValue, std::string>> values;
+    if (field.type == emu::SettingType::Bool) {
+      const bool on = !sync.get_bool(field.key);
+      values.emplace_back(on, on ? "on" : "off");
+    } else if (field.type == emu::SettingType::Enum) {
+      for (const auto& option : field.options) {
+        if (option.value != sync.get_string(field.key) && field.option_available(option.value, model)) {
+          values.emplace_back(option.value, option.label);
+        }
+      }
+    }
+    for (auto& [value, label] : values) {
+      auto changed = sync;
+      changed.set(field.key, std::move(value));
+      if (takes_game(factory, changed, options, files) == Takes::Yes) {
+        return FittedGame{std::move(changed), field.label + ": " + label};
+      }
+    }
+  }
+  for (const auto& preset : factory.presets()) {
+    auto changed = sync;
+    if (apply_preset(factory, changed, preset.id) && takes_game(factory, changed, options, files) == Takes::Yes) {
+      return FittedGame{std::move(changed), preset.label};
+    }
+  }
+  return std::nullopt;
+}
 
 emu::SettingsValues game_settings(const Config& config, const emu::CoreFactory& factory,
                                   const Recognised::Machine& machine, const std::optional<ShelfChoice>& choice) {

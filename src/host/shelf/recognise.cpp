@@ -30,15 +30,23 @@ std::string extension_of(std::string_view name) {
 struct FolderWord {
   std::string_view word; // in a folder's name, lower case, not inside a longer word
   std::string_view core;
+  std::string_view preset = {}; // the machine of that core, where the name says more than the core
 };
 // The longer names first where one holds another.
 constexpr FolderWord kFolders[] = {
     {"zx spectrum", "zxspectrum"},
     {"spectrum", "zxspectrum"},
     {"zxspectrum", "zxspectrum"},
+    {"zx81", "zx81"},
+    {"zx80", "zx80"},
+    {"timex sinclair 1000", "zx81"},
+    {"sinclair ql", "ql"},
+    {"ql", "ql"},
     {"amstrad cpc", "amstradcpc"},
     {"cpc", "amstradcpc"},
     {"gx4000", "amstradcpc"},
+    {"amstrad pcw", "pcw"},
+    {"pcw", "pcw"},
     {"commodore c64", "c64"},
     {"commodore 64", "c64"},
     {"c64", "c64"},
@@ -46,8 +54,14 @@ constexpr FolderWord kFolders[] = {
     {"commodore 128", "c128"},
     {"vic-20", "vic20"},
     {"vic20", "vic20"},
+    {"vic 20", "vic20"},
     {"plus-4", "c16"},
+    {"plus4", "c16"},
     {"c16", "c16"},
+    {"commodore pet", "pet"},
+    {"pet", "pet"},
+    {"cbm-ii", "cbm2"},
+    {"cbm2", "cbm2"},
     {"amiga", "amiga"},
     {"atari st", "atarist"},
     {"atarist", "atarist"},
@@ -57,21 +71,145 @@ constexpr FolderWord kFolders[] = {
     {"400 800 xl xe", "atari800"},
     {"bbc", "bbcmicro"},
     {"electron", "electron"},
+    {"acorn atom", "atom"},
+    {"atom", "atom"},
     {"archimedes", "archimedes"},
+    {"msx2", "msx", "nms8245"},
+    {"msx 2", "msx", "nms8245"},
     {"msx", "msx"},
-    {"msx2", "msx"},
     {"sam coupe", "samcoupe"},
+    {"coco 3", "dragon", "coco3"},
+    {"coco3", "dragon", "coco3"},
+    {"color computer 3", "dragon", "coco3"},
+    {"trs-80 color", "dragon", "coco"},
+    {"color computer", "dragon", "coco"},
+    {"colour computer", "dragon", "coco"},
+    {"coco", "dragon", "coco"},
+    {"dragon data", "dragon"},
     {"dragon", "dragon"},
+    {"mc-10", "mc10"},
+    {"mc10", "mc10"},
+    {"matra alice", "mc10"},
+    {"colour genie", "cgenie"},
+    {"trs 80", "trs80"},
+    {"alice", "mc10"},
+    {"trs-80", "trs80"},
+    {"trs80", "trs80"},
     {"oric", "oric"},
+    {"memotech", "mtx"},
+    {"mtx", "mtx"},
+    {"einstein", "einstein"},
+    {"lynx", "lynx"},
+    {"jupiter ace", "jupace"},
+    {"enterprise", "enterprise"},
+    {"apple ii gs", "apple2gs"},
+    {"apple iigs", "apple2gs"},
+    {"apple 2gs", "apple2gs"},
+    {"apple2gs", "apple2gs"},
+    {"iigs", "apple2gs"},
     {"apple ii", "apple2"},
     {"apple 2", "apple2"},
+    {"apple2", "apple2"},
+    {"macintosh", "mac"},
     {"x68000", "x68000"},
+    {"x68k", "x68000"},
     {"pc-98", "pc98"},
     {"pc98", "pc98"},
     {"pc-9801", "pc98"},
     {"pc-9821", "pc98"},
     {"fm towns", "fmtowns"},
     {"fmtowns", "fmtowns"},
+    {"fm-7", "fm7"},
+    {"fm7", "fm7"},
+    {"fm-77", "fm7"},
+    {"fm-77av", "fm7"},
+    {"pc-88", "pc88"},
+    {"pc88", "pc88"},
+    {"pc-8801", "pc88"},
+    {"pc-8001", "pc88"},
+    {"pc-6001", "pc6001"},
+    {"sharp x1", "x1"},
+    {"x1", "x1"},
+    {"mz-2500", "mz2500"},
+    {"mz-80b", "mz80b"},
+    {"mz-2000", "mz80b"},
+    {"mz-700", "mz"},
+    {"mz-800", "mz"},
+    {"mz-1500", "mz"},
+    {"mz-80k", "mz"},
+    {"sord m5", "m5"},
+    {"pv-2000", "pv2000"},
+    {"sc-3000", "sc3000"},
+    {"sf-7000", "sc3000"},
+    {"sg-1000", "sc3000"},
+    {"svi-318", "svi"},
+    {"svi-328", "svi"},
+    {"svi-3x8", "svi"},
+    {"spectravideo", "svi"},
+    {"colecovision adam", "adam"},
+    {"coleco adam", "adam"},
+    {"ti-99", "ti99"},
+    {"creativision", "crvision"},
+    {"aquarius", "aquarius"},
+    {"sorcerer", "sorcerer"},
+    {"nascom", "nascom"},
+    {"microtan", "microtan"},
+    {"ohio scientific", "osi"},
+    {"to7", "thomson", "to7"},
+    {"to8", "thomson", "to8"},
+    {"to9", "thomson", "to9"},
+    {"mo5", "thomson", "mo5"},
+    {"mo6", "thomson", "mo6"},
+    {"thomson", "thomson"},
+    {"vg 5000", "vg5000"},
+    {"vg-5000", "vg5000"},
+    {"vg5000", "vg5000"},
+    {"p 2000", "p2000t"},
+    {"p2000", "p2000t"},
+    {"p2000t", "p2000t"},
+    {"exl 100", "exl100"},
+    {"exelvision", "exl100"},
+    {"hector", "hector"},
+    {"vz-200", "vtech"},
+    {"vz200", "vtech"},
+    {"laser 2001", "crvision"},
+    {"laser 200", "vtech"},
+    {"vtech laser", "vtech"},
+    {"super-80", "super80"},
+    {"super 80", "super80"},
+    {"microbee", "microbee"},
+    {"galaksija", "galaksija"},
+    {"kc85", "kc85"},
+    {"kc 85", "kc85"},
+    {"robotron kc", "kc85"},
+    {"z1013", "z1013"},
+    {"z 1013", "z1013"},
+    {"tv-computer", "tvc"},
+    {"tv computer", "tvc"},
+    {"tvc", "tvc"},
+    {"primo", "primo"},
+    {"lviv", "lviv"},
+    {"orion-128", "orion128"},
+    {"orion 128", "orion128"},
+    {"specialist", "specialist"},
+    {"radio-86rk", "radio86rk"},
+    {"radio 86rk", "radio86rk"},
+    // MAME's names for its software lists
+    {"jupace", "jupace"},
+    {"cgenie", "cgenie"},
+    {"m5", "m5"},
+    {"mbee", "microbee"},
+    {"svi318", "svi"},
+    {"svi328", "svi"},
+    {"laser2001", "crvision"},
+    {"mt65", "microtan"},
+    {"sg1000", "sc3000"},
+    {"sc3000", "sc3000"},
+    {"adam", "adam"},
+    {"pc8801", "pc88"},
+    {"mz700", "mz"},
+    {"mz2500", "mz2500"},
+    {"exl100", "exl100"},
 };
 
 bool has_word(std::string_view text, std::string_view word) {
@@ -86,14 +224,18 @@ bool has_word(std::string_view text, std::string_view word) {
   return false;
 }
 
-// The machine that the nearest folder with a machine's name in it says.
-std::string folder_core(const std::filesystem::path& path) {
+// The machine that the nearest folder with a machine's name in it says. A game's own folder, as TOSEC names it, doesn't
+// count: "Dragon Buster (1987)(Dempa)" is for no Dragon. Nor does a format's: "[M5]".
+FolderWord folder_core(const std::filesystem::path& path) {
   for (auto folder = path.parent_path(); folder.has_filename(); folder = folder.parent_path()) {
     const auto u = folder.filename().u8string();
     const auto name = lower(std::string_view(reinterpret_cast<const char*>(u.data()), u.size()));
-    for (const auto& [word, core] : kFolders) {
-      if (has_word(name, word)) {
-        return std::string(core);
+    if (name.starts_with('[') || name.find("(19") != std::string::npos || name.find("(20") != std::string::npos) {
+      continue;
+    }
+    for (const auto& entry : kFolders) {
+      if (has_word(name, entry.word)) {
+        return entry;
       }
     }
   }
@@ -157,10 +299,13 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (starts(d, "UEF File!")) {
     return {"bbcmicro", "electron"};
   }
+  if (ext == "z80" && starts(d, "\xD3\xD3\xD3", 13)) { // Headersave, the Z 1013's own
+    return {"z1013"};
+  }
   if (starts(d, "RSY")) {
     return {"atarist"};
   }
-  if (d.size() >= 2 && d[0] == 0x96 && d[1] == 0x02) { // ATR
+  if (d.size() >= 16 && d[0] == 0x96 && d[1] == 0x02 && ((d[4] == 128 && d[5] == 0) || (d[4] == 0 && d[5] <= 2))) { // ATR
     return {"atari800"};
   }
   if (starts(d, "AT8X") || starts(d, "CART") || starts(d, "FUJI")) {
@@ -169,7 +314,30 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "msa" && d.size() >= 2 && d[0] == 0x0E && d[1] == 0x0F) {
     return {"atarist"};
   }
-  if (ext == "rom" && starts(d, "AB")) {
+  if ((ext == "po" || ext == "do" || ext == "dsk") && size == 143'360) {
+    return {"apple2"};
+  }
+  if (ext == "d80") { // a Commodore 8050's 2083 sectors, with or without their error bytes; else a Didaktik's
+    return size == 533'248 || size == 535'331 ? std::vector<std::string>{"pet", "cbm2"}
+                                              : std::vector<std::string>{"zxspectrum"};
+  }
+  if (ext == "cmd") { // a TRS-80 program: a name (05h) or a block to load (01h); not a Windows script
+    return !d.empty() && (d[0] == 0x05 || d[0] == 0x01) ? std::vector<std::string>{"trs80"} : std::vector<std::string>{};
+  }
+  if (starts(d, "SYSTEME D'ARCHIVAGE PUKALL", 1)) { // SAP
+    return {"thomson"};
+  }
+  if (starts(d, "XM7 TAPE IMAGE")) { // T77
+    return {"fm7"};
+  }
+  if (starts(d, "2IMG")) { // a disk of 800 KB, or a hard disk, is the GS's
+    return size > 200'000 ? std::vector<std::string>{"apple2gs", "apple2"} : std::vector<std::string>{"apple2"};
+  }
+  if (starts(d, "WOZ") && d.size() > 21) { // INFO's disk type: 1 is 5.25 inches, 2 is 3.5
+    return d[21] == 2 ? std::vector<std::string>{"apple2gs", "apple2", "mac"}
+                      : std::vector<std::string>{"apple2", "apple2gs"};
+  }
+  if (ext == "rom" && (starts(d, "AB") || starts(d, "AB", 0x4000))) {
     return {"msx"};
   }
   if (ext == "cas" && d.size() >= 8 && d[0] == 0x1F && d[1] == 0xA6 && d[2] == 0xDE && d[3] == 0xBA) {
@@ -256,7 +424,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"dsk", {"amstradcpc", "zxspectrum", "msx", "apple2", "samcoupe", "oric"}},
       {"sna", {"zxspectrum", "amstradcpc"}},
       {"ipf", {"amiga", "atarist", "amstradcpc", "zxspectrum"}},
-      {"rom", {"msx"}},
+      {"rom", {}},
       {"cas", {"msx", "atari800", "dragon"}},
       {"woz", {"apple2"}},
       {"hfe", {}},
@@ -271,6 +439,94 @@ const std::vector<ExtensionCores>& extensions() {
       {"fdi", {"zxspectrum"}}, // UKV's; the PC-98's format of the same name is told by its contents
       {"dim", {"x68000", "atarist"}},
       {"lha", {"amiga"}},
+      // Those with no machine need a folder that names one.
+      {"d77", {"fm7"}},
+      {"t77", {"fm7"}},
+      {"88d", {"pc88", "pc6001"}},
+      {"t88", {"pc88"}},
+      {"cmt", {"pc88"}},
+      {"2d", {"x1"}},
+      {"p6", {"pc6001"}},
+      {"p6t", {"pc6001"}},
+      {"p", {"zx81"}},
+      {"81", {"zx81"}},
+      {"ace", {"jupace"}},
+      {"dti", {"jupace"}},
+      {"cgd", {"cgenie"}},
+      {"caq", {"aquarius"}},
+      {"vz", {"vtech"}},
+      {"cvz", {"vtech"}},
+      {"mzf", {"mz", "mz80b"}},
+      {"mzt", {"mz", "mz80b"}},
+      {"m12", {"mz"}},
+      {"mtw", {"mz2500", "mz80b"}},
+      {"sg", {"sc3000"}},
+      {"sf7", {"sc3000"}},
+      {"gtp", {"galaksija"}},
+      {"gal", {"galaksija"}},
+      {"mwb", {"microbee"}},
+      {"bee", {"microbee"}},
+      {"ds40", {"microbee"}},
+      {"ds80", {"microbee"}},
+      {"ss80", {"microbee"}},
+      {"ldf", {"lynx"}},
+      {"k7", {"thomson", "vg5000", "mc10", "hector", "exl100"}},
+      {"k5", {"thomson"}},
+      {"sap", {"thomson"}},
+      {"fd", {"thomson"}},
+      {"c10", {"mc10"}},
+      {"ddp", {"adam"}},
+      {"col", {"adam", "pv2000"}},
+      {"kcc", {"kc85"}},
+      {"tp2", {"kc85"}},
+      {"853", {"kc85"}},
+      {"rpk", {"ti99"}},
+      {"lod", {"osi"}},
+      {"cin", {"hector"}},
+      {"mdv", {"ql"}},
+      {"2mg", {"apple2gs", "apple2"}},
+      {"do", {}},
+      {"po", {}},
+      {"z13", {"z1013"}},
+      {"lvt", {"lviv"}},
+      {"ptp", {"primo"}},
+      {"ord", {"orion128"}},
+      {"rks", {"specialist"}},
+      {"rk", {"radio86rk", "specialist"}},
+      {"rka", {"radio86rk"}},
+      {"rkr", {"radio86rk"}},
+      {"d40", {"zxspectrum"}}, // a Didaktik's
+      {"d80", {"pet", "cbm2", "zxspectrum"}},
+      {"d82", {"pet", "cbm2"}},
+      {"g71", {"c128", "c64"}},
+      {"tsx", {"msx"}},
+      {"mx1", {"msx"}},
+      {"mx2", {"msx"}},
+      {"vdk", {"dragon"}},
+      {"dgn", {"dragon"}},
+      {"ccc", {"dragon"}},
+      {"mtx", {"mtx"}},
+      {"run", {"mtx"}},
+      {"mfloppy", {"mtx"}},
+      {"snp", {"sorcerer"}},
+      {"nas", {"nascom"}},
+      {"m65", {"microtan"}},
+      {"jv1", {"trs80"}},
+      {"jv3", {"trs80"}},
+      {"dmk", {"trs80"}},
+      {"cmd", {}},
+      {"sbt", {"samcoupe"}},
+      {"sdf", {"samcoupe"}},
+      {"apd", {"archimedes"}},
+      {"jfd", {"archimedes"}},
+      {"cv", {"crvision"}},
+      {"hdv", {"apple2gs"}},
+      {"img", {}},
+      {"imd", {}},
+      {"td0", {}},
+      {"chd", {}},
+      {"cue", {}},
+      {"iso", {}},
   };
   return table;
 }
@@ -280,7 +536,7 @@ const std::vector<ExtensionCores>& extensions() {
 std::string preset_for(std::string_view core, std::string_view name, std::string_view ext,
                        const std::filesystem::path& path, std::span<const std::uint8_t> start) {
   const auto n = lower(name);
-  const auto has = [&](std::string_view tag) { return n.find(tag) != std::string::npos; };
+  const auto has = [&](const auto& tag) { return n.find(tag) != std::string::npos; };
   if (core == "zxspectrum") {
     if (ext == "dsk") {
       return "plus3";
@@ -302,6 +558,16 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   }
   if (core == "amstradcpc" && ext == "cpr") {
     return "gx4000";
+  }
+  if (core == "dragon" && ext == "ccc") {
+    return "coco";
+  }
+  if (core == "thomson") {
+    for (const std::string_view model : {"mo5", "mo6", "to8", "to9", "to7"}) {
+      if (has("(" + std::string(model) + ")") || has("_" + std::string(model) + ".")) {
+        return std::string(model);
+      }
+    }
   }
   if (core == "pc98" && (ext == "hdi" || ext == "nhd")) {
     // A SASI drive's sectors have 256 bytes, an IDE drive's 512. It is a word of either format's header.
@@ -329,22 +595,29 @@ Recognised recognise(const std::filesystem::path& path, std::string_view name, s
   }
   const auto folder = folder_core(path);
   auto cores = cores_by_contents(ext, start, size);
+  // One machine's own format. Not so sure: a cartridge's "AB", two bytes that another machine's may begin with too; a
+  // C64's TAP, which some programs also wrote for a VIC-20's tape; and a DSK's sectors.
+  const bool certain = cores.size() == 1 && ext != "rom" && ext != "tap" && ext != "dsk";
   const bool by_contents = !cores.empty();
   if (!by_contents) {
     cores = entry->cores;
   }
-  // The folder chooses among several, or stands alone where nothing else tells; it never overrules the contents.
-  const auto at = std::ranges::find(cores, folder);
+  // The folder chooses among several, or stands alone where nothing else tells; it never overrules a machine's own format.
+  const auto at = std::ranges::find(cores, folder.core);
   bool told = false;
   if (at != cores.end()) {
     std::rotate(cores.begin(), at, at + 1);
     told = true;
-  } else if (!folder.empty() && !by_contents) {
-    cores.insert(cores.begin(), folder);
-    told = entry->cores.size() != 1;
+  } else if (!folder.core.empty() && !certain) {
+    told = by_contents || entry->cores.size() != 1;
+    cores.insert(cores.begin(), std::string(folder.core));
   }
   for (const auto& core : cores) {
-    result.machines.push_back({core, preset_for(core, name, ext, path, start)});
+    auto preset = preset_for(core, name, ext, path, start);
+    if (preset.empty() && core == folder.core) {
+      preset = folder.preset;
+    }
+    result.machines.push_back({core, std::move(preset)});
   }
   result.sure = !cores.empty() && (cores.size() == 1 || told);
   return result;

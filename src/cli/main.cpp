@@ -2016,6 +2016,14 @@ int cmd_disassemble(const Args& args) {
   return kExitOk;
 }
 
+std::string sync_text(const emu::SettingValue& value) {
+  if (const auto* b = std::get_if<bool>(&value)) {
+    return *b ? "true" : "false";
+  }
+  const auto* n = std::get_if<std::int64_t>(&value);
+  return n != nullptr ? std::to_string(*n) : std::get<std::string>(value);
+}
+
 // --game: the machine and preset the file is for, unless --core says; any --sync goes over the preset's.
 void choose_game_machine(Args& args) {
   if (args.game.empty()) {
@@ -2025,6 +2033,7 @@ void choose_game_machine(Args& args) {
   if (!found) {
     throw UsageError{"--game: not a game Vitrine knows: " + args.game.front()};
   }
+  const bool as_given = !args.sync.empty(); // the machine as the user says
   auto machine = found->machines.front();
   if (args.core.empty()) {
     args.core = machine.core;
@@ -2039,11 +2048,24 @@ void choose_game_machine(Args& args) {
     }
     std::vector<std::string> sync;
     for (const auto& [key, value] : preset.values) {
-      const auto* b = std::get_if<bool>(&value);
-      const auto* n = std::get_if<std::int64_t>(&value);
-      sync.push_back(key + "=" + (b != nullptr ? (*b ? "true" : "false") : n != nullptr ? std::to_string(*n) : std::get<std::string>(value)));
+      sync.push_back(key + "=" + sync_text(value));
     }
     args.sync.insert(args.sync.begin(), sync.begin(), sync.end());
+  }
+  if (as_given) {
+    return;
+  }
+  const auto& factory = require_core(args);
+  auto fw = make_firmware(args);
+  const std::vector<std::filesystem::path> files(args.game.begin(), args.game.end());
+  const auto sync = make_sync(factory, args.sync);
+  if (const auto fit = host::fit_game(factory, sync, session_options(factory, fw), files)) {
+    std::printf("fitted      %s\n", fit->what.c_str());
+    for (const auto& field : factory.sync_schema().fields()) {
+      if (fit->sync.get(field.key) != sync.get(field.key)) {
+        args.sync.push_back(field.key + "=" + sync_text(fit->sync.get(field.key)));
+      }
+    }
   }
 }
 

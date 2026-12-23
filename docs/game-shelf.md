@@ -15,13 +15,26 @@ A game's machine is told by, in this order (`host/shelf/recognise.cpp`):
 1. **What is in the file**: the signatures of tapes, cartridges, snapshots and disks; the sector numbers of a DSK (a CPC's
    own formats number from &C1 or &41); an IPF's platforms.
 2. **Its extension**, where only one machine has it (`.tzx`, `.st`, `.atr`).
-3. **Its folder's name**, the nearest that names a machine ("Commodore C64", "Sinclair ZX Spectrum"). It chooses among the
-   machines that share an extension. It never overrules what is in the file.
+3. **Its folder's name**, the nearest that names a machine ("Commodore C64", "Sinclair ZX Spectrum"), by TOSEC's names
+   and MAME's short ones. It chooses among the machines that share an extension or a format, and never overrules a format
+   that only one machine has. A folder with a year in brackets is a game's own, and names no machine ("Dragon Buster
+   (1987)(Dempa)"); nor does a format's ("[M5]").
+
+Every machine Vitrine has is in the tables. A `.rom`, `.img`, `.d88`, `.cue` or `.chd` with nothing in it that tells its
+machine is left out, unless its folder names one.
 
 Where these leave more than one, the first is marked as a guess ("?"), and the panel on the right offers the others.
 
 The model comes from the name's tags: "(128K)" starts a 128, "(AGA)" an Amiga 1200, a Spectrum `.dsk` a +3, `.trd` and `.scl` a
 Pentagon, `.lha` the WHDLoad set-up, `.cpr` a GX4000. Without one, the Spectrum is a 48K, and others are as last used.
+
+## A machine fitted for its game
+
+Where that machine has nowhere to put the file, or refuses it, `host::fit_game` looks for one that takes it: first the
+same machine with one setting changed (a disk interface fitted, a memory expansion), then the core's other presets. So a
+TI-99/4A gets its disk controller, a Laser 200 its 16 KB, a Microbee disk a Microbee with a drive. Each is tried by making
+the machine and inserting the file, which happens only when the first refuses. A message says what was fitted.
+A machine that the user has settled for the game, or given with `--sync`, is never changed.
 
 ## What is kept for a game
 
@@ -41,5 +54,11 @@ the states and movies; the folders are in `config.json` (`shelf/folders`).
 - Loading by itself: a tape or disk goes in, and the machine is started, but the loading command is still typed by hand on
   machines that need one.
 - Artwork in the list, and recent games first.
-- The recognition covers the popular machines. The rest are found through their folder's name once added to the tables in
-  `recognise.cpp`.
+- Formats found in collections that their machines don't read yet: the Adam's `.img`, the Nascom's `.tap` and `.dsk`, the
+  EXL 100's disks, the Colour Genie's `.cmd`, the FM-7's `.imd`, the X1's `.xdf`, the MZ-2500's `.hdm`, the Microtan's `.rom`.
+
+## Checked (2026-12-23)
+
+Against the test collections, which hold about 50,000 games of 60 machines: each machine's folder gives its own machine
+for all but a few dozen files, which lie in the wrong folder or none. Up to three files of each type were then started on
+each machine, 628 in all: 68 needed something fitted, and got it.
