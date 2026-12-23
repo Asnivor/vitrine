@@ -64,6 +64,9 @@ public:
     MfmTrackWriter writer;
     // The position is in data bits, measured to the first ID byte after FE.
     const int start = static_cast<int>(word(header, 4)) * 2 - 4 * kCellsPerByte;
+    if (!bytes.empty() && blocks.empty() && word(header, 6) == 0 && inner_sector(header, bytes, fuzz, start)) {
+      return;
+    }
     for (int i = 0; i < 3; ++i) {
       writer.write_sync_a1();
     }
@@ -115,12 +118,101 @@ public:
       writer.write_byte(static_cast<std::uint8_t>(crc >> 8));
       writer.write_byte(static_cast<std::uint8_t>(crc));
     }
-    const auto field = writer.build();
-    for (int i = 0; i < field->cell_count(); ++i) {
-      const int cell = (size_ + start + i) % size_;
+    if (data_start != 0) {
+      fields_.push_back({(size_ + start + data_start) % size_, bytes});
+    }
+    put(*writer.build(), start, data_start, fuzz, 0);
+  }
+
+  FluxDisk::Track build() {
+    return std::make_shared<MfmTrack>(std::move(cells_), size_, std::move(weak_), std::vector<std::uint32_t>{},
+                                      std::move(timings_));
+  }
+
+private:
+  struct Field {
+    int cell; // where its first byte starts
+    std::span<const std::uint8_t> bytes;
+  };
+
+  // A sector whose heading is part of another's data, as Turrican has them: its data mark there may be half a cell
+  // out of step, so that each of the two sectors has the other's clock cells for its data. Each must keep its own.
+  bool inner_sector(std::span<const std::uint8_t> header, std::span<const std::uint8_t> bytes,
+                    std::span<const std::uint8_t> fuzz, int start) {
+    static constexpr int kSearch = 3;      // the recorded positions are a few bits out
+    static constexpr int kMarkWindow = 43; // how long the controller looks for a data mark, in bytes
+    static constexpr int kIdBytes = 10;    // three A1, FE, CHRN and the CRC
+    for (const auto& outer : fields_) {
+      const int size = static_cast<int>(outer.bytes.size());
+      const int expected = (2 * size_ + start - outer.cell) % size_ / kCellsPerByte;
+      const auto is_id = [&](int at) {
+        return outer.bytes[at] == 0xa1 && outer.bytes[at + 1] == 0xa1 && outer.bytes[at + 2] == 0xa1 &&
+               outer.bytes[at + 3] == 0xfe && std::ranges::equal(outer.bytes.subspan(at + 4, 6), header.subspan(8, 6));
+      };
+      int id = std::max(expected - kSearch, 0);
+      const int last = std::min(expected + kSearch, size - kIdBytes - kMarkWindow);
+      while (id <= last && !is_id(id)) {
+        ++id;
+      }
+      if (id > last) {
+        continue;
+      }
+      // the clock bits of A1 A1 A1 FB (or F8) without the ones a mark leaves out, among the outer sector's bits
+      const auto bits = [&](int at) {
+        std::uint32_t value = 0;
+        for (int i = at; i < at + 32; ++i) {
+          value = value << 1 | (outer.bytes[i / 8] >> (7 - i % 8) & 1);
+        }
+        return value;
+      };
+      const std::uint8_t mark = (header[14] & kDeleted) != 0 ? 0xf8 : 0xfb;
+      const std::uint32_t clocks = mark == 0xf8 ? 0x0a0a0a03 : 0x0a0a0a00;
+      for (int bit = (id + kIdBytes) * 8; bit < (id + kIdBytes + kMarkWindow - 4) * 8; ++bit) {
+        if (bits(bit) != clocks) {
+          continue;
+        }
+        MfmTrackWriter heading;
+        MfmTrackWriter data;
+        for (int i = 0; i < 3; ++i) {
+          heading.write_sync_a1();
+          data.write_sync_a1();
+        }
+        heading.write_byte(0xfe);
+        data.write_byte(mark);
+        const int data_start = data.cell_count();
+        data.write_bytes(bytes);
+        auto crc = crc16::kInit;
+        for (int i = 0; i < 3; ++i) {
+          crc = crc16::update(crc, 0xa1);
+        }
+        crc = crc16::update(crc, mark);
+        for (const auto byte : bytes) {
+          crc = crc16::update(crc, byte);
+        }
+        if ((header[14] & kBadCrc) != 0) {
+          crc ^= 0xffff;
+        }
+        data.write_byte(static_cast<std::uint8_t>(crc >> 8));
+        data.write_byte(static_cast<std::uint8_t>(crc));
+        const int at = outer.cell + bit * 2 + 1;
+        put(*heading.build(), outer.cell + id * kCellsPerByte, 0, {}, 0);
+        put(*data.build(), at, data_start, fuzz, size * kCellsPerByte - (bit * 2 + 1));
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // Lays a field's cells. The clock cells of its data before `shared` belong to another sector.
+  void put(const MfmTrack& field, int start, int data_start, std::span<const std::uint8_t> fuzz, int shared) {
+    for (int i = 0; i < field.cell_count(); ++i) {
+      if (i >= data_start && i < shared && (i & 1) == 0) {
+        continue;
+      }
+      const int cell = (2 * size_ + start + i) % size_;
       const auto mask = static_cast<std::uint8_t>(1 << (cell & 7));
       auto& target = cells_[cell / 8];
-      target = static_cast<std::uint8_t>((target & ~mask) | (field->cell(i) ? mask : 0));
+      target = static_cast<std::uint8_t>((target & ~mask) | (field.cell(i) ? mask : 0));
       // Hatari floppy_stx.c FDC_ReadSector_STX: a set mask bit preserves
       // the read value. A clear bit changes on successive revolutions.
       const int bit = i - data_start;
@@ -132,16 +224,11 @@ public:
     }
   }
 
-  FluxDisk::Track build() {
-    return std::make_shared<MfmTrack>(std::move(cells_), size_, std::move(weak_), std::vector<std::uint32_t>{},
-                                      std::move(timings_));
-  }
-
-private:
   int size_;
   std::vector<std::uint8_t> cells_;
   std::vector<std::uint8_t> weak_;
   std::vector<MfmTrack::FieldTiming> timings_;
+  std::vector<Field> fields_;
 };
 
 FluxDisk::Track read_track(std::span<const std::uint8_t> record, int revision) {

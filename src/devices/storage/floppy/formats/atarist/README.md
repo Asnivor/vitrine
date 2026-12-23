@@ -7,4 +7,6 @@ a 32-byte header. Magic Shadow Archiver stores each side of a cylinder separatel
 either verbatim or with E5 run coding. The writer emits uncompressed MSA tracks.
 Only full, ordinary sector images can be written. The read-only STX v3 reader uses the
 recorded position of each sector, track lengths, data marks and individual fuzzy bits.
-Per-block speed variations and exact overlap reconstruction remain open.
+A sector whose heading is part of another's data is laid where that data has it. Its data
+mark may be half a cell out of step, as in Turrican, so that each sector's data are the other's
+clock cells; both keep their own. Per-block speed variations remain open.

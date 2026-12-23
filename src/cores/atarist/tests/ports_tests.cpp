@@ -109,4 +109,79 @@ TEST_CASE("Atari ST: the four-player adapter's joysticks are on the parallel por
   CHECK((st.bus->peek(0x1000) & 1) == 1);
 }
 
+TEST_CASE("Atari STE: the Jaguar pad's keypad, read by a cartridge that starts by itself", "[atarist]") {
+  // a diagnostic cartridge: the machine jumps to its fifth byte at power-on. It selects a row of each pad for ever.
+  const auto program = {0xFA52, 0x235F, 0x31FC, 0xFFFD, 0x9202, 0x31F8, 0x9202, 0x1000,
+                        0x31FC, 0xFF7F, 0x9202, 0x31F8, 0x9202, 0x1002, 0x60E6};
+  std::vector<std::uint8_t> cartridge;
+  for (const int word : program) {
+    cartridge.push_back(static_cast<std::uint8_t>(word >> 8));
+    cartridge.push_back(static_cast<std::uint8_t>(word));
+  }
+  const auto& factory = atarist_factory();
+  static host::FirmwareManager manager(std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware", {});
+  host::SessionOptions options;
+  options.firmware = manager.provider(factory.firmware());
+  emu::SettingsValues sync(factory.sync_schema());
+  sync.set("model", std::string("1040ste"));
+  sync.set("ste_rom", std::string("emutos"));
+  host::Session session(factory, sync, emu::SettingsValues(factory.settings_schema()), options);
+  session.insert_media(4, cartridge, "test.rom");
+  CHECK_THROWS(session.insert_media(4, std::vector<std::uint8_t>(200'000), "large.rom"));
+  const auto* bus = session.core().service<emu::MemoryDomains>()->domains()[0];
+  CHECK(bus->peek(0xFA0000) == 0xFA);
+  CHECK(bus->peek(0xFBFFFF) == 0xFF);
+  auto input = session.make_input();
+  const auto run = [&] {
+    for (int i = 0; i < 5; ++i) {
+      session.run_frame(input, {});
+    }
+  };
+  run();
+  CHECK(bus->peek(0x1000) == 0xFF);
+  CHECK(bus->peek(0x1002) == 0xFF);
+  for (const auto* button : {"Pad A 4", "Pad A 1", "Pad A 0", "Pad B Hash", "Pad B Up"}) {
+    input.set_pressed(session.controller().find_button(button).value(), true);
+  }
+  run();
+  CHECK(bus->peek(0x1000) == 0xF3); // 4 and 1 on the row of *, 7, 4 and 1; the 0 is on another
+  CHECK(bus->peek(0x1002) == 0xEF); // # is the first of its row; no direction shows there
+}
+
+TEST_CASE(
+    "Atari ST: a user program can't reach the vectors or the chips, and nobody can write to the first eight bytes",
+    "[atarist]") {
+  const auto program = {0xFA52, 0x235F, 0x2E7C, 0x0000, 0x4000, // FA0004 a stack
+                        0x31FC, 0x0000, 0x1000,                 // FA000A the count of bus errors
+                        0x21FC, 0x00FA, 0x0042, 0x0008,         // FA0010 where they go
+                        0x31C0, 0x0000, 0x4E71, 0x4E71,         // FA0018 a write to 0: one
+                        0x3038, 0x0008,                         // FA0020 the supervisor may read the vectors
+                        0x46FC, 0x0700,                         // FA0024 now a user program
+                        0x31F8, 0x0008, 0x1002, 0x4E71, 0x4E71, // FA0028 a vector: two
+                        0x3038, 0x8240, 0x4E71, 0x4E71,         // FA0032 the palette: three
+                        0x31FC, 0x5555, 0x1004, 0x60FE,         // FA003A all done
+                        0x5278, 0x1000, 0x508F, 0x4E73};        // FA0042 count it and go on
+  std::vector<std::uint8_t> cartridge;
+  for (const int word : program) {
+    cartridge.push_back(static_cast<std::uint8_t>(word >> 8));
+    cartridge.push_back(static_cast<std::uint8_t>(word));
+  }
+  const auto& factory = atarist_factory();
+  static host::FirmwareManager manager(std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware", {});
+  host::SessionOptions options;
+  options.firmware = manager.provider(factory.firmware());
+  emu::SettingsValues sync(factory.sync_schema());
+  sync.set("model", std::string("1040ste"));
+  sync.set("ste_rom", std::string("emutos"));
+  host::Session session(factory, sync, emu::SettingsValues(factory.settings_schema()), options);
+  session.insert_media(4, cartridge, "test.rom");
+  auto input = session.make_input();
+  for (int i = 0; i < 5; ++i) {
+    session.run_frame(input, {});
+  }
+  const auto* bus = session.core().service<emu::MemoryDomains>()->domains()[0];
+  CHECK(bus->peek(0x1001) == 3);
+  CHECK(bus->peek(0x1005) == 0x55);
+}
+
 } // namespace vitrine::cores

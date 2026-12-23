@@ -2,8 +2,13 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "devices/storage/floppy/formats/atarist/st.h"
+#include "devices/storage/floppy/media/mfm_format.h"
 
 #include <catch2/catch_test_macros.hpp>
+
+#include <algorithm>
+#include <array>
+#include <vector>
 
 namespace vitrine::devices {
 TEST_CASE("Pasti track bounds and fuzzy data cells", "[atarist]") {
@@ -51,6 +56,67 @@ TEST_CASE("Pasti track bounds and fuzzy data cells", "[atarist]") {
   --data[16];
   data.pop_back();
   CHECK_THROWS_AS(load_st(data), DiskFormatError);
+}
+
+TEST_CASE("A Pasti sector hidden half a cell out of step inside another", "[atarist]") {
+  // As Turrican's: sector 16's heading is part of sector 0's data, and its data mark is made of what sector 0 has as
+  // data bits. Each reads as the image has it.
+  std::vector<std::uint8_t> outer(256), inner(128);
+  const std::array<std::uint8_t, 10> id = {0xa1, 0xa1, 0xa1, 0xfe, 7, 0, 16, 0, 0x12, 0x34};
+  std::ranges::copy(id, outer.begin() + 16);
+  std::fill_n(outer.begin() + 26, 22, 0x4e);
+  std::fill_n(outer.begin() + 48, 11, 0xff);
+  std::ranges::copy(std::array<std::uint8_t, 5>{0xfe, 0x14, 0x14, 0x14, 0}, outer.begin() + 59);
+  std::fill_n(outer.begin() + 64, 16, 0xff);
+  for (std::size_t i = 80; i < outer.size(); ++i) {
+    outer[i] = static_cast<std::uint8_t>(i * 29);
+  }
+  for (std::size_t i = 16; i < inner.size(); ++i) {
+    inner[i] = static_cast<std::uint8_t>(i * 53);
+  }
+  std::vector<std::uint8_t> data(16 + 16 + 2 * 16);
+  std::ranges::copy(std::array<std::uint8_t, 5>{'R', 'S', 'Y', 0, 3}, data.begin());
+  data[10] = 1;
+  data[16] = static_cast<std::uint8_t>((16 + 32 + 384) & 255);
+  data[17] = (16 + 32 + 384) >> 8;
+  data[24] = 2;
+  data[26] = 1;
+  data[30] = 7;
+  const auto sector = [&](std::size_t at, int offset, int position, std::uint8_t r, std::uint8_t n) {
+    data[at] = static_cast<std::uint8_t>(offset);
+    data[at + 1] = static_cast<std::uint8_t>(offset >> 8);
+    data[at + 4] = static_cast<std::uint8_t>(position);
+    data[at + 5] = static_cast<std::uint8_t>(position >> 8);
+    data[at + 8] = 7;
+    data[at + 10] = r;
+    data[at + 11] = n;
+    data[at + 12] = 0x12;
+    data[at + 13] = 0x34;
+    data[at + 14] = 8; // its CRC is wrong
+  };
+  sector(32, 0, 4000, 0, 1);
+  sector(48, 256, 4510, 16, 0); // two bits short, as recorded positions are
+  data.insert(data.end(), outer.begin(), outer.end());
+  data.insert(data.end(), inner.begin(), inner.end());
+  const auto disc = load_st(data);
+  const auto track = disc.disk.track(7, 0);
+  REQUIRE(track != nullptr);
+  WeakBitRng rng;
+  MfmTrackReader reader(*track, rng);
+  int at = 0, a1 = 0, start = 0;
+  std::uint8_t mark = 0;
+  REQUIRE(reader.find_address_mark(at, mark, a1, start));
+  CHECK(mark == 0xfe);
+  REQUIRE(reader.find_address_mark(at, mark, a1, start));
+  CHECK(mark == 0xfb);
+  int outer_data = at;
+  CHECK(reader.read_bytes(outer_data, 256) == outer);
+  REQUIRE(reader.find_address_mark(at, mark, a1, start));
+  CHECK(mark == 0xfe);
+  CHECK(reader.read_bytes(at, 4) == std::vector<std::uint8_t>{7, 0, 16, 0});
+  REQUIRE(reader.find_address_mark(at, mark, a1, start));
+  CHECK(mark == 0xfb);
+  CHECK(reader.read_bytes(at, 128) == inner);
 }
 
 TEST_CASE("MSA run coding and sector write-back", "[atarist]") {

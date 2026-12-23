@@ -5,6 +5,7 @@
 
 #include "common/hash.h"
 
+#include <algorithm>
 #include <stdexcept>
 
 namespace vitrine::cores::atarist {
@@ -34,6 +35,9 @@ void Disks::reset() {
   controller_.set_high_density(false);
   acsi_.reset();
   remaining_ = 0;
+  held_ = 0;
+  missed_ = false;
+  stolen_ = 0;
   writing_ = false;
   mode_ = 0;
   address_ = 0;
@@ -53,6 +57,7 @@ std::uint8_t Disks::access(unsigned offset, bool write, std::uint8_t value) {
   if (offset == kDirection && write && writing_ != ((value & 1) != 0)) {
     writing_ = !writing_;
     remaining_ = 0; // changing direction resets the DMA FIFO and count
+    held_ = 0;
     acsi_.clear_fifo();
   }
   if (offset == kMode) {
@@ -105,20 +110,42 @@ bool Disks::advance(int cycles, std::span<std::uint8_t> ram) {
   controller_.clock(cycles);
   const auto before = address_;
   acsi_.advance(cycles, (mode_ & (kNoDma | kFloppyDma)) == 0, writing_, address_, remaining_, ram);
-  if (!controller_.drq() || remaining_ == 0) {
-    return address_ != before;
-  }
-  if (writing_) {
-    controller_.write(3, address_ < ram.size() ? ram[address_] : 0xff);
-  } else {
-    const auto data = controller_.read(3);
-    if (address_ < ram.size()) {
-      ram[address_] = data;
+  // A byte that came while the count was zero isn't fetched later: the next command drops its request.
+  missed_ = controller_.drq() && (missed_ || (remaining_ == 0 && held_ == 0));
+  if (controller_.drq() && !missed_) {
+    // The DMA chip gathers sixteen bytes and has the bus once for all of them (Hatari fdc.c, FDC_DMA_FIFO_Push and
+    // _Pull): Turrican's protection watches the address and drops what has just come.
+    if (writing_) {
+      if (held_ == 0 && remaining_ > 0) {
+        for (std::size_t i = 0; i < kBurst; ++i) {
+          fifo_[i] = address_ + i < ram.size() ? ram[address_ + i] : 0xff;
+        }
+        held_ = kBurst;
+        burst();
+      }
+      if (held_ > 0) {
+        controller_.write(3, fifo_[kBurst - held_--]);
+      }
+    } else if (remaining_ > 0) {
+      fifo_[held_++] = controller_.read(3);
+      if (held_ == kBurst) {
+        for (std::size_t i = 0; i < kBurst; ++i) {
+          if (address_ + i < ram.size()) {
+            ram[address_ + i] = fifo_[i];
+          }
+        }
+        held_ = 0;
+        burst();
+      }
     }
   }
-  address_ = (address_ + 1) & 0xffffff;
-  --remaining_;
-  return true;
+  return address_ != before;
+}
+
+void Disks::burst() {
+  address_ = (address_ + kBurst) & 0xffffff;
+  remaining_ -= std::min<unsigned>(remaining_, kBurst);
+  stolen_ += 2 * kBurst; // eight words
 }
 
 std::span<const emu::MediaSlot> Disks::slots() const {
@@ -126,11 +153,26 @@ std::span<const emu::MediaSlot> Disks::slots() const {
       {"drive_a", "Drive A", {"st", "msa", "dim", "stx", "ipf", "scp", "hfe", "prg"}},
       {"drive_b", "Drive B", {"st", "msa", "dim", "stx", "ipf", "scp", "hfe"}},
       {"hard_disk", "Hard disk", {"hd", "ahd", "img"}},
-      {"hard_disk_2", "Second hard disk", {"hd", "ahd", "img"}}};
+      {"hard_disk_2", "Second hard disk", {"hd", "ahd", "img"}},
+      {"cartridge", "Cartridge", {"rom", "bin", "stc"}}};
   return kSlots;
 }
 
 std::size_t Disks::add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) {
+  if (slot == kCartridgeSlot) {
+    if (image.size() == kCartridgeSize + 4) {
+      image.erase(image.begin(), image.begin() + 4); // an .stc file's empty heading
+    }
+    if (image.empty() || image.size() > kCartridgeSize) {
+      throw std::runtime_error("An ST cartridge holds up to 128 KB.");
+    }
+    const auto hash = fnv1a64(std::as_bytes(std::span(image)));
+    const auto index = cartridges_.add(std::move(name), hash, std::move(image));
+    if (!cartridges_.current()) {
+      select(slot, index);
+    }
+    return index;
+  }
   if (slot >= kFloppyDrives) {
     auto& disks = hard_disks_.at(slot - kFloppyDrives);
     if (image.empty() || image.size() % devices::HardDiskImage::kBlock != 0) {
@@ -162,6 +204,10 @@ std::size_t Disks::add(std::size_t slot, std::vector<std::uint8_t> image, std::s
 }
 
 void Disks::select(std::size_t slot, std::optional<std::size_t> index) {
+  if (slot == kCartridgeSlot) {
+    cartridges_.set_current(index);
+    return;
+  }
   if (slot >= kFloppyDrives) {
     auto& disks = hard_disks_.at(slot - kFloppyDrives);
     disks.set_current(index);
@@ -179,6 +225,10 @@ void Disks::remove(std::size_t slot, std::size_t index) {
   if (current(slot) == index) {
     select(slot, std::nullopt);
   }
+  if (slot == kCartridgeSlot) {
+    cartridges_.remove(index);
+    return;
+  }
   if (slot >= kFloppyDrives) {
     hard_disks_.at(slot - kFloppyDrives).remove(index);
     return;
@@ -187,10 +237,14 @@ void Disks::remove(std::size_t slot, std::size_t index) {
 }
 
 std::vector<std::string> Disks::queue(std::size_t slot) const {
-  return slot >= kFloppyDrives ? hard_disks_.at(slot - kFloppyDrives).names() : queues_.at(slot).names();
+  return slot == kCartridgeSlot  ? cartridges_.names()
+         : slot >= kFloppyDrives ? hard_disks_.at(slot - kFloppyDrives).names()
+                                 : queues_.at(slot).names();
 }
 std::optional<std::size_t> Disks::current(std::size_t slot) const {
-  return slot >= kFloppyDrives ? hard_disks_.at(slot - kFloppyDrives).current() : queues_.at(slot).current();
+  return slot == kCartridgeSlot  ? cartridges_.current()
+         : slot >= kFloppyDrives ? hard_disks_.at(slot - kFloppyDrives).current()
+                                 : queues_.at(slot).current();
 }
 
 std::optional<bool> Disks::write_protected(std::size_t slot) const {
@@ -213,6 +267,9 @@ bool Disks::set_write_protected(std::size_t slot, bool on) {
 }
 
 std::optional<Disks::Written> Disks::written(std::size_t slot, std::size_t index) const {
+  if (slot == kCartridgeSlot) {
+    return std::nullopt;
+  }
   if (slot >= kFloppyDrives) {
     const auto& disks = hard_disks_.at(slot - kFloppyDrives);
     if (index < disks.size() && disks.entries()[index].value->has_writes()) {
@@ -243,6 +300,10 @@ std::vector<Disks::Drive> Disks::drives() const {
 void Disks::sync_state(emu::StateArchive& archive) {
   archive.sync("Address", address_);
   archive.sync("Remaining", remaining_);
+  archive.sync_array("Fifo", std::span(fifo_));
+  archive.sync("Held", held_);
+  archive.sync("Missed", missed_);
+  archive.sync("Stolen", stolen_);
   archive.sync("Direction", writing_);
   archive.sync("Mode", mode_);
   archive.sync("TypeOne", type_one_);
@@ -267,5 +328,6 @@ void Disks::sync_state(emu::StateArchive& archive) {
     }
   }
   acsi_.sync_state(archive);
+  cartridges_.sync_state(archive, "Cartridge");
 }
 } // namespace vitrine::cores::atarist

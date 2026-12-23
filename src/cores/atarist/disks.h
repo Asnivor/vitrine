@@ -9,13 +9,18 @@
 #include "emu/media_queue.h"
 #include "emu/services.h"
 
+#include <array>
+#include <utility>
+
 namespace vitrine::cores::atarist {
 
 // The ST's disks: the DMA chip, with the WD1772 and its two floppy drives (the PSG selects a drive and side) and the
-// hard disk port behind it, on the motherboard's 8 MHz clock.
+// hard disk port behind it, on the motherboard's 8 MHz clock. The cartridge port is here too, as the last of the slots.
 class Disks final : public emu::MediaBay, public emu::DriveActivity, public emu::DriveLight {
 public:
   static constexpr std::size_t kFloppyDrives = 2;
+  static constexpr std::size_t kCartridgeSlot = kFloppyDrives + Acsi::kDisks;
+  static constexpr std::size_t kCartridgeSize = 128 * 1024;
 
   explicit Disks(int frequency);
   void reset();
@@ -23,11 +28,18 @@ public:
   bool advance(int cycles, std::span<std::uint8_t> ram);
   // The Mega STE's density register: the controller at twice its speed, for 1.44 MB disks.
   void set_high_density(bool on) { controller_.set_high_density(on); }
+  // The cycles for which the DMA chip has had the bus since last asked, which the processor waits out.
+  int stolen() { return std::exchange(stolen_, 0); }
   void select_lines(std::uint8_t value);
   // An access to one of the registers that hold the processor up.
   bool waits(unsigned offset, bool write) const;
   std::uint8_t access(unsigned offset, bool write, std::uint8_t value);
   bool intrq() const { return controller_.intrq() || acsi_.irq(); }
+  // What the cartridge port gives at an offset: it floats high where nothing is.
+  std::uint8_t cartridge(std::size_t offset) const {
+    const auto* entry = cartridges_.current_entry();
+    return entry != nullptr && offset < entry->value.size() ? entry->value[offset] : 0xff;
+  }
   void sync_state(emu::StateArchive& archive);
 
   bool light_on() const override { return units_[0].motor_on || units_[1].motor_on || acsi_.busy(); }
@@ -44,15 +56,22 @@ public:
   std::vector<Drive> drives() const override;
 
 private:
+  void burst(); // sixteen bytes have gone over the bus
   using Disc = std::shared_ptr<devices::StImage>;
   std::array<emu::MediaQueue<Disc>, kFloppyDrives> queues_;
   std::array<emu::MediaQueue<std::shared_ptr<devices::HardDiskImage>>, Acsi::kDisks> hard_disks_;
+  emu::MediaQueue<std::vector<std::uint8_t>> cartridges_;
   devices::FloppyDrive units_[2]{devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy35),
                                  devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy35)};
   devices::Wd1772 controller_;
   Acsi acsi_;
   std::uint32_t address_ = 0;
   unsigned remaining_ = 0;
+  static constexpr std::uint8_t kBurst = 16;
+  std::array<std::uint8_t, kBurst> fifo_{}; // bytes on their way to memory, or the last `held_` of them to the disk
+  std::uint8_t held_ = 0;
+  bool missed_ = false; // the controller's request came with no count left
+  int stolen_ = 0;
   std::uint8_t mode_ = 0;
   bool writing_ = false;
   bool type_one_ = true;

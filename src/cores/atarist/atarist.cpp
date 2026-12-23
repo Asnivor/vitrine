@@ -37,7 +37,7 @@ constexpr std::uint32_t kRom = 0xfc0000;        // ST and Mega ST TOS 1.0x, 192K
 constexpr std::uint32_t kRomSize = 192 * 1024;
 constexpr std::uint32_t kSteRom = 0xe00000; // STE TOS 1.06 and 1.62, 256K
 constexpr std::uint32_t kSteRomSize = 256 * 1024;
-constexpr std::uint32_t kCartridge = 0xfa0000;     // the 128K cartridge port (empty: reads float high)
+constexpr std::uint32_t kCartridge = 0xfa0000;     // the 128K cartridge port
 constexpr std::uint32_t kConfiguration = 0xff8001; // MMU memory configuration: two bits a bank
 constexpr std::uint32_t kVideo = 0xff8200;         // Shifter/MMU: screen base high and middle, the video counter
 constexpr std::uint32_t kSync = 0xff820a;          // GLUE sync mode: bit 1 50 Hz, bit 0 external sync
@@ -47,21 +47,22 @@ constexpr std::uint32_t kPalette = 0xff8240;       // sixteen colour registers (
 constexpr std::uint32_t kResolution = 0xff8260;    // Shifter resolution: 0 low, 1 medium, 2 high
 constexpr std::uint32_t kPixelOffset = 0xff8265;   // STE: horizontal fine scroll, 0-15 pixels
 constexpr std::uint32_t kDma = 0xff8604;           // DMA chip: the FDC/ACSI data and mode, the DMA address and count
-constexpr std::uint32_t kDensity = 0xff860e;       // Mega STE: the floppy controller's clock (bit 0) and density (bit 1)
-constexpr std::uint32_t kPsg = 0xff8800;           // YM2149: register select (even) and write data (+2)
-constexpr std::uint32_t kDmaSound = 0xff8900;      // STE: DMA sound and the Microwire interface
-constexpr std::uint32_t kMegaSte = 0xff8c80;       // Mega STE: the Z8530, the interrupt masks, the cache and the clock
+constexpr std::uint32_t kDensity = 0xff860e;  // Mega STE: the floppy controller's clock (bit 0) and density (bit 1)
+constexpr std::uint32_t kPsg = 0xff8800;      // YM2149: register select (even) and write data (+2)
+constexpr std::uint32_t kDmaSound = 0xff8900; // STE: DMA sound and the Microwire interface
+constexpr std::uint32_t kMegaSte = 0xff8c80;  // Mega STE: the Z8530, the interrupt masks, the cache and the clock
 constexpr std::uint32_t kMegaSteEnd = 0xff8e24;
-constexpr std::uint32_t kSteSwitches = 0xff9000;   // STE: the board's DIP switches
-constexpr std::uint32_t kJoy = 0xff9200;           // STE: enhanced joystick ports, fire buttons and directions
-constexpr std::uint32_t kPaddles = 0xff9210;       // STE: analogue paddle positions
-constexpr std::uint32_t kLightPen = 0xff9220;      // STE: light pen position
-constexpr std::uint32_t kBlitter = 0xff8a00;       // Mega ST and STE blitter, 64 bytes of registers
-constexpr int kChipWait = 4;                       // cycles that the MFP, the DMA chip and the YM2149 hold the CPU
-constexpr std::uint32_t kMfp = 0xfffa00;           // MC68901 MFP on the odd addresses
-constexpr std::uint32_t kAcia = 0xfffc00;          // MC6850 ACIAs: the keyboard at +0, MIDI at +4
-constexpr std::uint32_t kRtc = 0xfffc20;           // Mega ST: RP5C15 clock on the odd addresses
-constexpr std::uint32_t kIoEnd = 0xfffe00;         // the end of the decoded I/O space
+constexpr std::uint32_t kSteSwitches = 0xff9000; // STE: the board's DIP switches
+constexpr std::uint32_t kJoy = 0xff9200;         // STE: enhanced joystick ports, fire buttons and directions
+constexpr std::uint32_t kPaddles = 0xff9210;     // STE: analogue paddle positions
+constexpr std::uint32_t kLightPen = 0xff9220;    // STE: light pen position
+constexpr std::uint32_t kChips = 0xff8000;
+constexpr std::uint32_t kBlitter = 0xff8a00; // Mega ST and STE blitter, 64 bytes of registers
+constexpr int kChipWait = 4;                 // cycles that the MFP, the DMA chip and the YM2149 hold the CPU
+constexpr std::uint32_t kMfp = 0xfffa00;     // MC68901 MFP on the odd addresses
+constexpr std::uint32_t kAcia = 0xfffc00;    // MC6850 ACIAs: the keyboard at +0, MIDI at +4
+constexpr std::uint32_t kRtc = 0xfffc20;     // Mega ST: RP5C15 clock on the odd addresses
+constexpr std::uint32_t kIoEnd = 0xfffe00;   // the end of the decoded I/O space
 
 // The picture: the whole raster as the monitor shows it, borders included.
 constexpr int kWidth = 768;
@@ -184,16 +185,18 @@ struct CpuArchive {
   }
 };
 
-// The Atari ST motherboard: the 520 and 1040 STFM, the Mega ST, the 520 and 1040 STE and the Mega STE. The 68000 is Moira (built
-// privately with precise timing and bus and address errors); the GLUE's beam counters, the MMU's DRAM mapping and the
-// Shifter's video are modelled here, with the MC68901 MFP, the YM2149, the two MC6850 ACIAs, the DMA chip and WD1772
-// (disks.h, with the hard disk port in acsi.h), the keyboard's HD6301 (ikbd.h), the blitter (blitter.h) and the STE's
-// DMA sound (dma_sound.h) beside them; mega_ste.h has what the Mega STE adds. Written from Hatari 2.6.1 (video.c, stMemory.c, mfp.c: timing facts, cited where
-// used), MAME's atarist.cpp (the wiring) and Atari's hardware documents.
+// The Atari ST motherboard: the 520 and 1040 STFM, the Mega ST, the 520 and 1040 STE and the Mega STE. The 68000 is
+// Moira (built privately with precise timing and bus and address errors); the GLUE's beam counters, the MMU's DRAM
+// mapping and the Shifter's video are modelled here, with the MC68901 MFP, the YM2149, the two MC6850 ACIAs, the DMA
+// chip and WD1772 (disks.h, with the hard disk port in acsi.h), the keyboard's HD6301 (ikbd.h), the blitter (blitter.h)
+// and the STE's DMA sound (dma_sound.h) beside them; mega_ste.h has what the Mega STE adds. Written from Hatari 2.6.1
+// (video.c, stMemory.c, mfp.c: timing facts, cited where used), MAME's atarist.cpp (the wiring) and Atari's hardware
+// documents.
 //
-// Time is the board's clock (8.0107 MHz PAL), and the CPU's too but on a Mega STE at 16 MHz, whose cycles are halves. Moira calls advance() at each bus boundary; the GLUE counters, the video
-// fetch and the fractional MFP clock move with it, so a raster effect lands on the cycle the program wrote it. The
-// class lives in this file rather than atarist.h because Moira is built in a private namespace for this core alone.
+// Time is the board's clock (8.0107 MHz PAL), and the CPU's too but on a Mega STE at 16 MHz, whose cycles are halves.
+// Moira calls advance() at each bus boundary; the GLUE counters, the video fetch and the fractional MFP clock move with
+// it, so a raster effect lands on the cycle the program wrote it. The class lives in this file rather than atarist.h
+// because Moira is built in a private namespace for this core alone.
 class Machine final : public emu::Core,
                       public MemoryDomains,
                       public Debuggable,
@@ -240,6 +243,12 @@ public:
       for (const auto port : {"A", "B"}) {
         for (const auto button : {"Up", "Down", "Left", "Right", "Fire A", "Fire B", "Fire C", "Option", "Pause"}) {
           pads_[index++] = controller_.add_button(std::format("Pad {} {}", port, button), "Enhanced joystick");
+        }
+      }
+      // the Jaguar pad's keypad, a row of the port's lines at a time
+      for (const auto port : {"A", "B"}) {
+        for (const auto key : {"Star", "7", "4", "1", "0", "8", "5", "2", "Hash", "9", "6", "3"}) {
+          pads_[index++] = controller_.add_button(std::format("Pad {} {}", port, key), "Enhanced joystick");
         }
       }
     }
@@ -335,6 +344,9 @@ public:
     if (address >= rom_base() && address - rom_base() < rom_.size()) {
       return rom_[address - rom_base()];
     }
+    if (address >= kCartridge && address < kRom) {
+      return fdc_.cartridge(address - kCartridge);
+    }
     return address >= 0xff0000 ? io_[address & 0xffff] : 0xff;
   }
 
@@ -425,6 +437,9 @@ public:
   int take_bus(std::uint32_t address, bool write, bool word) {
     if (!board_.fast()) {
       blitter_.cpu_access();
+      if (const int stolen = fdc_.stolen(); stolen != 0) {
+        cpu_.elapse(stolen);
+      }
       if (const auto wait = static_cast<int>(-cpu_.getClock() & 3); wait != 0) {
         cpu_.elapse(wait);
       }
@@ -437,8 +452,23 @@ public:
       return 0;
     }
     blitter_.cpu_access();
+    if (const int stolen = fdc_.stolen(); stolen != 0) {
+      cpu_.elapse(2 * stolen);
+    }
     cpu_.elapse(static_cast<int>(-(cpu_.getClock() + 1) & 3) + 1);
     return 1;
+  }
+
+  // What the GLUE and the MMU refuse the processor: a user program the first 2K and the chips, and anyone a write to
+  // the first eight bytes, where the ROM's start shows. (Hatari m68000.c; Atari's diagnostic cartridges check it.)
+  // Returns the address with those eight bytes moved to the ROM.
+  std::uint32_t checked(std::uint32_t address, bool write) const {
+    address &= 0xffffff;
+    const bool user = (cpu_.getFC() & 4) == 0;
+    if ((write && address < 8) || (user && (address < 0x800 || address >= kChips))) {
+      throw BusError(address);
+    }
+    return address < 8 ? rom_base() + address : address;
   }
 
   std::uint8_t access(std::uint32_t address, bool write, std::uint8_t value = 0, bool word = false) {
@@ -538,6 +568,8 @@ public:
             if ((pad_state_[port] & 0x100) != 0) {
               buttons &= ~(1 << (port * 2));
             }
+          } else {
+            directions &= ~((pad_state_[port] >> (5 + 4 * row) & 15) << (port * 4));
           }
           if ((pad_state_[port] & (16 << row)) != 0) {
             buttons &= ~(2 << (port * 2));
@@ -897,6 +929,11 @@ public:
           pad_state_[i / 9] |= 1 << (i % 9);
         }
       }
+      for (int i = 0; i < 24; ++i) {
+        if (input.pressed(pads_[18 + i])) {
+          pad_state_[i / 12] |= 0x200 << (i % 12);
+        }
+      }
     }
     polled_ = false;
     const auto field = fields_;
@@ -959,7 +996,7 @@ public:
   void put_settings(const SettingsValues& settings) override { midi_.record = settings.get_bool("record_midi"); }
 
   void sync_state(StateArchive& archive) override {
-    archive.section("AtariST", 4, [&] {
+    archive.section("AtariST", 5, [&] {
       CpuArchive adapter{archive};
       cpu_.serialize(adapter);
       archive.sync("Frame", counters_.frame);
@@ -1117,7 +1154,7 @@ private:
   Ikbd keyboard_;
   ParallelPort parallel_;
   MidiPort midi_;
-  std::array<std::size_t, 18> pads_{};
+  std::array<std::size_t, 42> pads_{};
   std::array<int, 2> pad_state_{};
   std::size_t reset_ = controller_.add_button("Reset", "Power");
   std::size_t power_ = controller_.add_button("Power", "Power");
@@ -1199,10 +1236,11 @@ void Moira::sync(int cycles) {
 }
 std::uint8_t Moira::read8(std::uint32_t address) const {
   const Transfer transfer(*this, address, false, false);
-  return board(*this).access(address, false);
+  return board(*this).access(board(*this).checked(address, false), false);
 }
 std::uint16_t Moira::read16(std::uint32_t address) const {
   const Transfer transfer(*this, address, false, true);
+  address = board(*this).checked(address, false);
   const int high = board(*this).access(address, false, 0, true);
   return static_cast<std::uint16_t>(high * 256 + board(*this).access(address + 1, false, 0, true));
 }
@@ -1212,10 +1250,12 @@ std::uint32_t Moira::read32(std::uint32_t address) const {
 }
 void Moira::write8(std::uint32_t address, std::uint8_t value) const {
   const Transfer transfer(*this, address, true, false);
+  address = board(*this).checked(address, true);
   board(*this).access(address, true, value);
 }
 void Moira::write16(std::uint32_t address, std::uint16_t value) const {
   const Transfer transfer(*this, address, true, true);
+  address = board(*this).checked(address, true);
   board(*this).access(address, true, static_cast<std::uint8_t>(value >> 8), true);
   board(*this).access(address + 1, true, static_cast<std::uint8_t>(value), true);
 }

@@ -31,14 +31,17 @@ Port 0 takes the relative mouse or a second joystick. Port 1 takes the first
 joystick. The keyboard runs the original 4 KB HD6301V1 ROM if it's there. Help and Undo
 are mapped to Page Up and Page Down. Use the on-screen keyboard for function
 keys reserved by the host. STE enhanced ports offer directions, three fire
-buttons, Option and Pause. The keypad on an enhanced joypad is not implemented.
+buttons, Option and Pause, and the Jaguar pad's keypad (nothing is bound to its keys as standard).
+
+Media slot 4 is the **cartridge** port (`.rom`, `.bin` or `.stc`, up to 128 KB): reset the machine after putting one
+in, as it had to be switched off for that. Slots 2 and 3 are the hard disks.
 
 Use media slot 0 for A and 1 for B. Both are 3.5-inch drives. ST and MSA can
 be saved back as sectors. The MSA writer emits uncompressed tracks. DIM,
 STX, IPF, SCP and HFE are read-only. Pasti v3 uses the recorded sector positions,
 track lengths, CRC status and individual fuzzy bits. The WD1772 follows recorded
 sector durations and revision 2 timing blocks of 16 bytes. Revision 0 variable
-rates and overlapping fields need more work.
+rates need more work.
 
 ### Hard disks and EmuTOS
 
@@ -67,7 +70,7 @@ The media tool makes such disks ("Atari ST hard disk", 5 to 1024 MB) and puts fi
 |---|---|
 | $000000–$3fffff | MMU bank selection and RAM. The reset vectors come from TOS. |
 | $e00000–$e3ffff | 256 KB STE TOS |
-| $fa0000–$fbffff | Empty cartridge port |
+| $fa0000–$fbffff | The cartridge port; reads high with nothing in it |
 | $fc0000–$feffff | 192 KB ST and Mega ST TOS |
 | $ff8001 | RAM configuration |
 | $ff8200–$ff827f | Video base, counter, sync, palette, resolution and STE scroll |
@@ -230,6 +233,19 @@ The `parallel` setting puts a **printer** there (its text goes to a file) or the
 Leatherneck: players 3 and 4 are on the printer's data lines, their buttons on BUSY and STROBE (Hatari's `psg.c` and
 `mfp.c`). No game has been tried with it yet.
 
+## Atari's own diagnostics
+
+Atari's field service cartridges run from the cartridge port, and were used to check the machines on 23 December 2026:
+
+- **ST and Mega ST** (4.4): all the internal tests pass (memory, ROM, colour, keyboard, sound, timing, clock, blitter).
+- **STE** (1.9): memory, ROM, timing and blitter pass. It then asks for a disk in each drive.
+- **Mega STE** (1.5): the same, but for the one check under "Open items".
+
+They found that nothing refused a program the memory it may not have. Now a user program gets a bus error below $800 and
+from $ff8000 on, and so does any write to the first eight bytes, which read as the ROM's.
+
+The floppy's DMA moves sixteen bytes at a time, as the chip does, and takes the bus for eight words when it does.
+
 ## Open items
 
 - **The Mega STE:** its Z8530 has nothing plugged into it, its VME slot is empty, and no program written for it has been
@@ -240,11 +256,16 @@ Leatherneck: players 3 and 4 are on the printer's data lines, their buttons on B
 - **Demos:** full overscan and Spectrum 512 pictures are unverified (Dark Side of the Spoon, Syntax Terror and the NICCC
   demo run since the wait states went in).
 - **Protections:** Dungeon Master's later checks and other STX originals past their titles are unverified;
-  Pasti revision 0 variable rates and overlapping fields need more work.
+  Pasti revision 0 variable rates need more work. Turrican's sectors, one hidden half a cell out of step inside the
+  other, are laid as they were, and the game runs from its original disk.
+- **Mega STE diagnostic:** Atari's cartridge (1.5) stops at one check of its own, a delay loop against timer A at 8 MHz.
+  By the processor's cycle counts the loop is about 33 cycles too long for it; what a real board does differently isn't
+  known. With that check skipped, its internal tests pass, but for the empty drives.
+- **The Ultimate Ripper** (1.2) shows nothing in the cartridge port; not looked into.
 - **Starglider** as a plain `.st` halts by design: it looks for a sector numbered 247 on track 79, which only an `.stx`
   can hold.
 - **Bezels:** the SC1224 and SM124 are approximations.
-- **Peripherals** still to do: MIDI in, the Jaguar keypad, cartridges and linked machines
+- **Peripherals** still to do: MIDI in and linked machines
   ([research/atarist-peripherals.md](research/atarist-peripherals.md)).
 
 ## Sources and licences
