@@ -15,7 +15,7 @@ The CPC's and the +3's disk images (`dsk_format.cpp`; declared in `formats/disk_
 **Writing (decision 20):** `edsk_from_flux` writes a disk back as an Extended DSK, as the machine left it:
 - each track's sectors in the order they pass the head, decoded from the flux;
 - their IDs and their data (a weak sector as its several copies);
-- their FDC status bytes: CRC errors in the ID or the data, deleted data, missing data fields.
+- their FDC status bytes: CRC errors in the ID or the data, deleted data, missing data fields (an ID with no data after it: status MA, and nothing stored; read back so since 2026-12-23).
 
 What an EDSK can't say (gaps, an unformatted track's noise) is lost, as in any EDSK.
 

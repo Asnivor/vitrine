@@ -6,7 +6,7 @@
 
 #include "cores/registry.h"
 #include "frontend/app.h"
-#include "frontend/file_dialogs.h"
+#include "window/file_dialogs.h"
 #include "frontend/filmed_picture.h"
 #include "frontend/monitors.h"
 #include "host/avdump/dump_settings.h"

@@ -125,6 +125,10 @@ public:
     // Checks whether Fat Gary is installed (decided by the motherboard)
     bool isPresent() const;
 
+    // Vitrine: whether an access that nothing answers ends in a bus error (TIMEOUT set, and TOENB*, which is active
+    // low, not turning timeouts off)
+    bool vitrineBusErrors() const { return timeout && !toenb; }
+
 
     //
     // Accessing registers

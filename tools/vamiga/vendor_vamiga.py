@@ -168,6 +168,381 @@ STEP_HOOK_PATCHES = [('Components/CPU/Moira/Moira.cpp', '        //\n        // 
 # Vitrine: the step hook learns that an interrupt has just been taken.
 IRQ_STEP_PATCHES = [('Components/CPU/Moira/Moira.cpp', '        // Trigger interrupt\n        execInterrupt(reg.ipl);\n', '        // Trigger interrupt\n        execInterrupt(reg.ipl);\n        vitrineInterrupted = true; // Vitrine: see Moira.h\n')]
 
+A3000_FPU_TIMING = r'''/* Vitrine: the time a 68882 takes, which is charged when the CPU opens the dialog (MC68881/MC68882 User's Manual, 1987,
+ * tables 8-1, 8-3, 8-6 and 8-7: a cached instruction, both chips on one clock, the RAM's wait states added by the bus).
+ * An arithmetic instruction holds the CPU for all but its tail, during which the coprocessor works on alone and the
+ * next one may start: they overlap by the shorter of the one's tail and the other's head. An FMOVE runs wholly
+ * beside the tail of the one before it. A conditional instruction, FMOVEM and FSAVE wait for the coprocessor to finish.
+ */
+void
+Moira::vitrineFpuTime(u16 opcode, CIR cir)
+{
+    // The instructions from register to register: their time and their tail, by command (0 is a reserved one)
+    struct Timing { u16 total; u16 tail; bool dyadic; };
+    static constexpr Timing timings[0x40] = {
+        {  21,   0, false }, {  58,  37, false }, { 690, 669, false }, {  58,  37, false },  // FMOVE FINT FSINH FINTRZ
+        { 110,  89, false }, { 110,  89, false }, { 574, 553, false }, { 574, 553, false },  // FSQRT - FLOGNP1 -
+        { 548, 527, false }, { 664, 643, false }, { 406, 385, false }, { 406, 385, false },  // FETOXM1 FTANH FATAN -
+        { 584, 563, false }, { 696, 675, false }, { 394, 373, false }, { 476, 455, false },  // FASIN FATANH FSIN FTAN
+        { 500, 479, false }, { 570, 549, false }, { 570, 549, false }, { 570, 549, false },  // FETOX FTWOTOX FTENTOX -
+        { 528, 507, false }, { 584, 563, false }, { 584, 563, false }, { 584, 563, false },  // FLOGN FLOG10 FLOG2 -
+        {  38,  17, false }, { 610, 589, false }, {  38,  17, false }, {  38,  17, false },  // FABS FCOSH FNEG -
+        { 628, 607, false }, { 394, 373, false }, {  48,  27, false }, {  34,  13, false },  // FACOS FCOS FGETEXP FGETMAN
+        { 108,  87, true  }, {  75,  54, true  }, {  56,  35, true  }, {  76,  55, true  },  // FDIV FMOD FADD FMUL
+        {  74,  53, true  }, { 105,  84, true  }, {  46,  25, true  }, {  64,  43, true  },  // FSGLDIV FREM FSCALE FSGLMUL
+        {  56,  35, true  }, {  56,  35, true  }, {  56,  35, true  }, {  56,  35, true  },  // FSUB
+        {  56,  35, true  }, {  56,  35, true  }, {  56,  35, true  }, {  56,  35, true  },
+        { 454, 433, false }, { 454, 433, false }, { 454, 433, false }, { 454, 433, false },  // FSINCOS
+        { 454, 433, false }, { 454, 433, false }, { 454, 433, false }, { 454, 433, false },
+        {  38,  17, true  }, {  38,  17, true  }, {  36,  15, false }, {  36,  15, false },  // FCMP - FTST -
+        {  38,  17, true  }, {  38,  17, true  }, {  38,  17, true  }, {  38,  17, true  }
+    };
+    // By source or destination format: long, single, extended, packed, word, double, byte
+    static constexpr int heads[8] = { 21, 30, 42, 13, 21, 36, 21, 13 };
+    static constexpr int added[8] = { 30, 13, 25, 855, 30, 19, 30, 855 };
+    static constexpr int stored[8] = { 110, 38, 50, 2006, 110, 44, 110, 2020 };
+    static constexpr int loaded[8] = { 48, 34, 46, 891, 48, 40, 48, 891 };
+    // By addressing mode
+    static constexpr int addressing[8] = { 0, 0, 2, 6, 6, 2, 4, 2 };
+
+    int total = 0, head = 6, tail = 0;
+    bool concurrent = false;
+    const u16 ext = queue.irc;
+    const int mode = (opcode >> 3) & 7;
+
+    if (cir == CIR::CONDITION) {
+
+        total = 18; // FNOP and a branch that isn't taken; a taken one is two cycles longer
+
+    } else if (cir != CIR::COMMAND) {
+
+        total = 100; // FSAVE and FRESTORE, with an idle state's frame
+
+    } else {
+
+        const int format = (ext >> 10) & 7;
+        const int command = ext & 0x3F;
+
+        switch (ext >> 13) {
+
+            case 0b000:
+
+                total = timings[command].total;
+                tail = timings[command].tail;
+                head = command ? 17 : 21;
+                concurrent = command == 0;
+                break;
+
+            case 0b010:
+
+                if (format == 7) {
+
+                    total = 32; // FMOVECR
+                    head = 10;
+
+                } else if (command == 0) {
+
+                    total = loaded[format];
+                    head = format == 0 || format == 4 || format == 6 ? 21 : total;
+                    tail = format == 3 ? 809 : head == 21 ? 8 : 0;
+                    concurrent = tail == 0;
+
+                } else {
+
+                    const bool integer = heads[format] == 21;
+                    total = timings[command].total + added[format] + (integer && timings[command].dyadic ? 8 : 0);
+                    tail = timings[command].tail + (format == 3 ? 794 : !integer ? 3 : timings[command].dyadic ? 19 : 11);
+                    head = heads[format];
+                }
+                if (mode == 0) total -= 5;
+                break;
+
+            case 0b011:
+
+                total = stored[format] - (mode == 0 ? 2 : 0);
+                head = heads[format] == 21 || format == 3 || format == 7 ? 0 : total;
+                concurrent = head != 0;
+                break;
+
+            case 0b100:
+            case 0b101: {
+
+                const int count = ((ext >> 12) & 1) + ((ext >> 11) & 1) + ((ext >> 10) & 1);
+                total = count > 1 ? 29 + 6 * count : 35;
+                break;
+            }
+            case 0b110:
+            case 0b111: {
+
+                const bool dynamic = ext & 0x0800;
+                const u32 list = dynamic ? readD<Long>((ext >> 4) & 7) : ext;
+                int count = 0;
+                for (int i = 0; i < 8; i++) count += (list >> i) & 1;
+                total = ((ext & 0x2000) ? 39 + 25 * count : 37 + 31 * count) + (dynamic ? 14 : 0);
+                break;
+            }
+            default:
+                return; // a reserved command: a line-F exception
+        }
+        total += mode == 7 ? ((opcode & 7) == 4 ? 0 : (opcode & 7) == 1 ? 4 : 2) : addressing[mode];
+    }
+
+    const i64 overlap = concurrent ? vitrineFpuTail : vitrineFpuTail < head ? vitrineFpuTail : head;
+    const i64 begin = vitrineFpuReady - overlap > clock ? vitrineFpuReady - overlap : clock;
+    const i64 end = begin + total;
+
+    if (concurrent) {
+        vitrineFpuReady = vitrineFpuReady > end ? vitrineFpuReady : end;
+        vitrineFpuTail = vitrineFpuReady - end;
+    } else {
+        vitrineFpuReady = end;
+        vitrineFpuTail = tail;
+    }
+    sync(int(end - (concurrent ? 0 : tail) - clock));
+}
+
+'''
+
+# Vitrine: the A3000: a CPU on its own clock, the SDMAC's bank to Vitrine's device, Fat Gary's bus timeout and Ramsey's
+# timing (after the A3000+ System Specification, Dave Haynie, Commodore, 1991).
+A3000_PATCHES = [
+    ('Components/RTC/RTC.h',
+     '    i64 vitrineStart = 0;\n',
+     '    i64 vitrineStart = 0;\n\n'
+     '    // Vitrine: the A3000\'s RP5C01 as its battery keeps it between uses: in 24-hour mode with the leap-year counter\n'
+     '    // right. Kickstart sets the clock back to 1978 when it finds it in 12-hour mode.\n'
+     '    bool vitrineBatteryKept = false;\n'),
+    ('Components/RTC/RTC.cpp',
+     """                reg[0][0xD] = 0b1000;
+                reg[0][0xE] = 0b0000;
+                reg[0][0xF] = 0b0000;
+""",
+     """                reg[0][0xD] = 0b1000;
+                reg[0][0xE] = 0b0000;
+                reg[0][0xF] = 0b0000;
+
+                if (vitrineBatteryKept) { // Vitrine
+
+                    reg[1][0xA] = 0b0001;
+                    reg[1][0xB] = (u8)(vitrineUtc((time_t)vitrineStart).tm_year % 4);
+                }
+"""),
+    ('Components/RTC/RTC.cpp',
+     'void\nRTC::operator << (SerResetter &worker)\n',
+     '// Vitrine: defined below\nstatic std::tm vitrineUtc(time_t time);\n\nvoid\nRTC::operator << (SerResetter &worker)\n'),
+    ('Components/RTC/RTC.cpp',
+     '    reg[0][0x6] = (u8)(t->tm_yday / 7);\n',
+     '    reg[0][0x6] = (u8)(vitrineBatteryKept ? t->tm_wday : t->tm_yday / 7); // Vitrine: the day of the week\n'),
+    ('Components/RTC/RTC.cpp',
+     '    if (t->tm_hour > 12 && GET_BIT(reg[0][10], 0) == 0) {\n',
+     '    // (Vitrine: the mode bit is in the alarm bank)\n'
+     '    if (t->tm_hour > 12 && GET_BIT(reg[vitrineBatteryKept ? 1 : 0][10], 0) == 0) {\n'),
+    ('Components/CPU/Moira/Moira.cpp',
+     'void\nMoira::notifyCPCycle(u16 opcode, CIR cir)\n{\n',
+     A3000_FPU_TIMING
+     + 'void\nMoira::notifyCPCycle(u16 opcode, CIR cir)\n{\n    if (vitrineFpuTiming) vitrineFpuTime(opcode, cir); // Vitrine\n\n'),
+    ('Components/CPU/Moira/Moira.h',
+     '    void notifyCPCycle(u16 opcode, CIR cir);\n',
+     '    void notifyCPCycle(u16 opcode, CIR cir);\n\n'
+     '    // Vitrine: lets the time pass that an external FPU takes for a line-F instruction\n'
+     '    void vitrineFpuTime(u16 opcode, CIR cir);\n\n'
+     'public:\n\n'
+     "    // Vitrine: whether it does (only where the host asks), and the 68882's work: the clock at which it is done, and\n"
+     '    // for how long before that it takes the next instruction. Not in the snapshot: the host keeps the two.\n'
+     '    bool vitrineFpuTiming = false;\n    i64 vitrineFpuReady = 0;\n    i64 vitrineFpuTail = 0;\n\n'
+     'private:\n'),
+    ('Components/CPU/Moira/MoiraExceptions_cpp.h',
+     '            throw *df;\n        }\n\n    } catch (const DoubleFault &) {\n',
+     '            throw *df;\n        }\n\n'
+     '    // Vitrine: any fault on the way to the handler of a fault (an odd vector, a bus error) is a double fault\n'
+     '    } catch (const std::exception &) {\n'),
+    ('Components/CPU/Moira/Moira.cpp',
+     '                execException(M68kException::TRACE);\n                goto done;\n',
+     '                // Vitrine: which may fault itself\n'
+     '                try {\n                    execException(M68kException::TRACE);\n'
+     '                } catch (const std::exception &exc) {\n                    processException(exc);\n                }\n'
+     '                goto done;\n'),
+    ('Components/CPU/CPU.h',
+     '    // Resynchronizes an overclocked CPU with the Agnus clock\n    void resyncOverclockedCpu();\n',
+     '    // Resynchronizes an overclocked CPU with the Agnus clock\n    void resyncOverclockedCpu();\n\n'
+     "    /* Vitrine: the clock of a CPU that is not locked to the chipset's (the A3000's 16 or 25 MHz) in Hz, 0 on the\n"
+     '     * other machines. While it is set, it takes the place of the overclocking factor (which must be non-zero), and\n'
+     "     * the A3000's bus timing applies. Not part of the snapshot: the machine is always built with it.\n"
+     '     */\n    i64 vitrineHz = 0;\n    i64 vitrineDmaHz = 1; // the DMA cycles in a second, which it is measured against\n\n'
+     '    // Vitrine: set while the cache fills the rest of a line in burst mode\n    bool vitrineBurst = false;\n\n'
+     '    // Vitrine: holds up the CPU for some of its own cycles (wait states, another bus master)\n'
+     '    void vitrineStall(i64 cycles) { if (vitrineHz) debt += cycles * vitrineDmaHz; }\n'),
+    ('Components/CPU/CPU.cpp',
+     '        auto microCyclesPerCycle = 2 * cpu->config.overclocking;\n',
+     '        // Vitrine: or, for a CPU with a clock of its own, that clock (see CPU.h)\n'
+     '        const i64 microCyclesPerCycle = cpu->vitrineHz ? cpu->vitrineHz : 2 * cpu->config.overclocking;\n'
+     '        const i64 vitrineStep = cpu->vitrineHz ? cpu->vitrineDmaHz : 1;\n'),
+    ('Components/CPU/CPU.cpp',
+     '        cpu->debt += cycles;\n\n        while (cpu->debt >= microCyclesPerCycle) {\n',
+     '        cpu->debt += cycles * vitrineStep; // Vitrine\n\n        while (cpu->debt >= microCyclesPerCycle) {\n'),
+    ('Components/CPU/CPU.cpp',
+     'bool\nMoira::acceptsTasWrite(u32 addr) const\n',
+     '// Vitrine: see MoiraInterface.h\nbool\nMoira::vitrineBurstAcknowledged(u32 addr) const\n{\n'
+     '    return mem.vitrineBurstAcknowledged(addr);\n}\n\n'
+     '// Vitrine: see MoiraInterface.h\nvoid\nMoira::vitrineSetBurst(bool value)\n{\n'
+     '    ((CPU *)this)->vitrineBurst = value;\n}\n\n'
+     'bool\nMoira::acceptsTasWrite(u32 addr) const\n'),
+    ('Components/CPU/Moira/MoiraInterface.h',
+     'MOIRA_DEFAULT(bool ciin(u32 addr) const, return false;)\n',
+     'MOIRA_DEFAULT(bool ciin(u32 addr) const, return false;)\n\n'
+     '/// Vitrine: whether the addressed device acknowledges a 68030 cache burst (CBACK), and the start and end of one\n'
+     'MOIRA_DEFAULT(bool vitrineBurstAcknowledged(u32 addr) const, return true;)\n'
+     'MOIRA_DEFAULT(void vitrineSetBurst(bool value), )\n'),
+    ('Components/CPU/Moira/Cache/Cache.cpp',
+     """        // An aligned longword write creates an entry
+        insert(addr, supervisor, value);
+    }
+""",
+     """        // An aligned longword write creates an entry
+        insert(addr, supervisor, value);
+
+    } else if (writeAllocate && !ci && !full) {
+
+        /* Vitrine: any other write that misses clears the entry's valid bit (MC68030 User's Manual, 6.1.2.1).
+         * The tag holds the function code, so the entry may be this very longword as read in the other mode:
+         * exec's Wait() writes the task's state in user mode and an interrupt's Signal() reads it in supervisor mode.
+         */
+        invalidate(addr);
+    }
+"""),
+    ('Components/CPU/Moira/Cache/Cache.cpp',
+     '    for (int i = 0; i < 3; i++) {\n\n        lw = (lw + 1) & 3;\n        insert(lbase + 4 * lw, supervisor, moira.read32((pbase + 4 * lw) & moira.getAddrMask()));\n    }\n',
+     '    moira.vitrineSetBurst(true); // Vitrine\n'
+     '    for (int i = 0; i < 3; i++) {\n\n        lw = (lw + 1) & 3;\n        insert(lbase + 4 * lw, supervisor, moira.read32((pbase + 4 * lw) & moira.getAddrMask()));\n    }\n'
+     '    moira.vitrineSetBurst(false); // Vitrine\n'),
+    ('Components/CPU/Moira/Cache/Cache.cpp',
+     '(moira.reg.cacr & CACR::IBE) && portSize(moira.dsack(phys)) == 4;',
+     '(moira.reg.cacr & CACR::IBE) && portSize(moira.dsack(phys)) == 4 && moira.vitrineBurstAcknowledged(phys); // Vitrine'),
+    ('Components/CPU/Moira/Cache/Cache.cpp',
+     '(moira.reg.cacr & CACR::DBE) && portSize(moira.dsack(phys)) == 4;',
+     '(moira.reg.cacr & CACR::DBE) && portSize(moira.dsack(phys)) == 4 && moira.vitrineBurstAcknowledged(phys); // Vitrine'),
+    ('Components/Memory/Memory.h',
+     '    VitrineBusDevice *vitrineDc8 = nullptr;',
+     "    VitrineBusDevice *vitrineSdmac = nullptr; // 0xDD0000-0xDDFFFF (the A3000's SCSI); nullptr: vAmiga's stub\n"
+     '    void (*vitrineSdmacReset)(void *context) = nullptr; // its reset line (a power-on, the RESET instruction)\n\n'
+     "    // Vitrine: the A3000's bus. Whether a 68030 burst is acknowledged there (Ramsey's RAM only, when its BURST bit is\n"
+     "    // set), the wait states of a CPU access to Ramsey's RAM and to the ROMs, and Fat Gary's timeout of an access\n"
+     '    // that nothing answers. Nothing on the other machines.\n'
+     '    bool vitrineBurstAcknowledged(u32 addr) const;\n'
+     '    void vitrineRamWait(bool write);\n'
+     '    void vitrineRomWait();\n'
+     '    void vitrineTimeout(u32 addr);\n\n'
+     '    VitrineBusDevice *vitrineDc8 = nullptr;'),
+    ('Components/Memory/Memory.cpp',
+     'bool\nMemory::ciin(u32 addr) const\n{\n',
+     '// Vitrine: see Memory.h\nbool\nMemory::vitrineBurstAcknowledged(u32 addr) const\n{\n'
+     '    if (!cpu.vitrineHz) return true;\n'
+     '    return (addr >> 24) && getHiMemSrc(addr) == MemSrc::MOBO && ramsey.vitrineBurst();\n}\n\n'
+     "/* Vitrine: Ramsey's cycle is five clocks, and two for each longword of a burst after the first. Moira counts two of\n"
+     ' * the clocks of a cycle itself, and none of the rest of a burst. The 68030 goes on while a write is finished, and\n'
+     " * with the longword it asked for while the rest of the line comes, which is charged at half its time: SysInfo's\n"
+     " * Dhrystones, whose loop doesn't fit in the instruction cache, then come out at its own A3000/25's figure.\n */\n"
+     'void\nMemory::vitrineRamWait(bool write)\n{\n'
+     '    cpu.vitrineStall(cpu.vitrineBurst || write ? 1 : 3);\n}\n\n'
+     '// Vitrine: the ROMs answer in 280 ns, seven clocks at 25 MHz\n'
+     'void\nMemory::vitrineRomWait()\n{\n    if (cpu.vitrineHz) cpu.vitrineStall(cpu.vitrineHz * 7 / 25000000 - 2);\n}\n\n'
+     '/* Vitrine: nothing answers an access, and Fat Gary ends it: after 9 us as if something had (the power-on state), or\n'
+     ' * with a bus error once the operating system has set its TIMEOUT bit. The bus error comes after 250 ms on the\n'
+     ' * machine, and after 9 us here.\n */\n'
+     'void\nMemory::vitrineTimeout(u32 addr)\n{\n'
+     '    if (!cpu.vitrineHz || (addr >> 16) == 0xFF00) return; // Buster answers for the Zorro III autoconfig space\n\n'
+     '    // Buster turns an access to the 16 MB of the Zorro II bus into a 68000 cycle, which the bus ends by itself\n'
+     '    const u32 bank = addr >> 16;\n'
+     '    if (bank < 0x100 && !(bank >= 0xB8 && bank < 0xC0) && !(bank >= 0xD8 && bank < 0xE0)) {\n\n'
+     '        cpu.vitrineStall(cpu.vitrineHz * 6 / 10000000);\n        return;\n    }\n\n'
+     '    cpu.vitrineStall(cpu.vitrineHz * 9 / 1000000);\n'
+     '    if (fatGary.vitrineBusErrors()) throw moira::BusError(addr);\n}\n\n'
+     'bool\nMemory::ciin(u32 addr) const\n{\n'),
+    ('Components/Memory/Memory.cpp',
+     'template<> u8\nMemory::peek8 <Accessor::CPU, MemSrc::NONE> (u32 addr)\n{\n',
+     'template<> u8\nMemory::peek8 <Accessor::CPU, MemSrc::NONE> (u32 addr)\n{\n    vitrineTimeout(addr); // Vitrine\n'),
+    ('Components/Memory/Memory.cpp',
+     'template<> u16\nMemory::peek16 <Accessor::CPU, MemSrc::NONE> (u32 addr)\n{\n',
+     'template<> u16\nMemory::peek16 <Accessor::CPU, MemSrc::NONE> (u32 addr)\n{\n    vitrineTimeout(addr); // Vitrine\n'),
+    ('Components/Memory/Memory.cpp',
+     '    logmsg(LOG_MEM, "poke8(%x [NONE], %x)\\n", addr, value);\n    dataBus = value;\n',
+     '    logmsg(LOG_MEM, "poke8(%x [NONE], %x)\\n", addr, value);\n    dataBus = value;\n    vitrineTimeout(addr); // Vitrine\n'),
+    ('Components/Memory/Memory.cpp',
+     '    logmsg(LOG_MEM, "poke16 <CPU> (%x [NONE], %x)\\n", addr, value);\n    dataBus = value;\n',
+     '    logmsg(LOG_MEM, "poke16 <CPU> (%x [NONE], %x)\\n", addr, value);\n    dataBus = value;\n    vitrineTimeout(addr); // Vitrine\n'),
+] + [
+    ('Components/Memory/Memory.cpp',
+     f'template<> u{bits}\nMemory::peek{bits} <Accessor::CPU, MemSrc::MOBO> (u32 addr)\n{{\n    ASSERT_MOBO_ADDR(addr);\n',
+     f'template<> u{bits}\nMemory::peek{bits} <Accessor::CPU, MemSrc::MOBO> (u32 addr)\n{{\n    ASSERT_MOBO_ADDR(addr);\n    vitrineRamWait(false); // Vitrine\n')
+    for bits in (8, 16, 32)
+] + [
+    ('Components/Memory/Memory.cpp',
+     f'template <> void\nMemory::poke{bits} <Accessor::CPU, MemSrc::MOBO> (u32 addr, u{bits} value)\n{{\n    ASSERT_MOBO_ADDR(addr);\n',
+     f'template <> void\nMemory::poke{bits} <Accessor::CPU, MemSrc::MOBO> (u32 addr, u{bits} value)\n{{\n    ASSERT_MOBO_ADDR(addr);\n    vitrineRamWait(true); // Vitrine\n')
+    for bits in (8, 16, 32)
+] + [
+    ('Components/Memory/Memory.cpp',
+     f'template<> u{bits}\nMemory::peek{bits} <Accessor::CPU, MemSrc::ROM> (u32 addr)\n{{\n    ASSERT_ROM_ADDR(addr);\n',
+     f'template<> u{bits}\nMemory::peek{bits} <Accessor::CPU, MemSrc::ROM> (u32 addr)\n{{\n    ASSERT_ROM_ADDR(addr);\n    vitrineRomWait(); // Vitrine\n')
+    for bits in (8, 16, 32)
+] + [
+    ('Components/Memory/Memory.cpp',
+     '    dataBus = u16(sdmac.peek8(addr));\n',
+     '    dataBus = u16(vitrineSdmac ? vitrineSdmac->read8(vitrineSdmac->context, addr) : sdmac.peek8(addr)); // Vitrine\n'),
+    ('Components/Memory/Memory.cpp',
+     '    dataBus = sdmac.peek16(addr);\n',
+     '    dataBus = vitrineSdmac ? vitrineSdmac->read16(vitrineSdmac->context, addr) : sdmac.peek16(addr); // Vitrine\n'),
+    ('Components/Memory/Memory.cpp',
+     '    return sdmac.spypeek16(addr);\n',
+     '    if (vitrineSdmac) return 0; // Vitrine: not read by the debugger\n    return sdmac.spypeek16(addr);\n'),
+    ('Components/Memory/Memory.cpp',
+     '    sdmac.poke8(addr, value);\n',
+     '    if (vitrineSdmac) { vitrineSdmac->write8(vitrineSdmac->context, addr, value); return; } // Vitrine\n'
+     '    sdmac.poke8(addr, value);\n'),
+    ('Components/Memory/Memory.cpp',
+     '    sdmac.poke16(addr, value);\n',
+     '    if (vitrineSdmac) { vitrineSdmac->write16(vitrineSdmac->context, addr, value); return; } // Vitrine\n'
+     '    sdmac.poke16(addr, value);\n'),
+    ('Components/Motherboard/FatGary/FatGary.h',
+     '    // Checks whether Fat Gary is installed (decided by the motherboard)\n    bool isPresent() const;\n',
+     '    // Checks whether Fat Gary is installed (decided by the motherboard)\n    bool isPresent() const;\n\n'
+     "    // Vitrine: whether an access that nothing answers ends in a bus error (TIMEOUT set, and TOENB*, which is active\n"
+     '    // low, not turning timeouts off)\n    bool vitrineBusErrors() const { return timeout && !toenb; }\n'),
+    ('Components/Motherboard/FatGary/FatGary.cpp',
+     '    bool flag = false;\n\n    switch (addr & 3) {\n',
+     "    bool flag = false;\n\n    // Vitrine: the A3000's registers at 0xDE1000 are its ID (eight reads of 0xDE1002, all zeros) and no others\n"
+     '    if (cpu.vitrineHz && (addr & 0x1000)) return 0x7F;\n\n    switch (addr & 3) {\n'),
+    ('Components/Motherboard/FatGary/FatGary.cpp',
+     '    logmsg(LOG_GRY, "poke8(%x, %02x)\\n", addr, value);\n',
+     '    logmsg(LOG_GRY, "poke8(%x, %02x)\\n", addr, value);\n\n'
+     '    // Vitrine: see spypeek8(); and COLDSTART, once cleared, stays so until the next power-on\n'
+     '    if (cpu.vitrineHz && ((addr & 0x1000) || ((addr & 3) == 2 && !coldboot))) return;\n'),
+    ('Components/Motherboard/Ramsey/Ramsey.h',
+     '    // Returns the value of the revision register\n    u8 revisionId() const;\n',
+     '    // Returns the value of the revision register\n    u8 revisionId() const;\n\n'
+     "    // Vitrine: whether it runs 68030 bursts (the control register's BURST bit)\n"
+     '    bool vitrineBurst() const { return control & 0x02; }\n'),
+    ('Components/Motherboard/Ramsey/Ramsey.h',
+     '    void _dump(Category category, std::ostream &os) const override;\n',
+     '    void _dump(Category category, std::ostream &os) const override;\n    void _didReset(bool hard) override; // Vitrine\n'),
+    ('Components/Motherboard/SuperDMAC/SuperDMAC.h',
+     '    void _dump(Category category, std::ostream &os) const override;\n',
+     '    void _dump(Category category, std::ostream &os) const override;\n    void _didReset(bool hard) override; // Vitrine\n'),
+    ('Components/Motherboard/SuperDMAC/SuperDMAC.cpp',
+     'bool\nSuperDMAC::isPresent() const\n',
+     "// Vitrine: the reset line of Vitrine's own device in this one's place\n"
+     'void\nSuperDMAC::_didReset(bool hard)\n{\n'
+     '    if (mem.vitrineSdmacReset) mem.vitrineSdmacReset(mem.vitrineSdmac->context);\n}\n\n'
+     'bool\nSuperDMAC::isPresent() const\n'),
+    ('Components/Motherboard/Ramsey/Ramsey.cpp',
+     'bool\nRamsey::isPresent() const\n',
+     "/* Vitrine: at power-on the A3000's control register shows its jumper for the RAM chips' size (RAMSIZE: 1M x 4 chips\n"
+     ' * for more than 4 MB) and RAMWIDTH set.\n */\n'
+     'void\nRamsey::_didReset(bool hard)\n{\n'
+     '    if (hard && cpu.vitrineHz) control = mem.moboRamSize() > MB(4) ? 0x18 : 0x10;\n}\n\n'
+     'bool\nRamsey::isPresent() const\n'),
+]
+
 PATCHES = [
     # The Amiga without RetroShell, the remote servers and the GDB server.
     ("Components/Amiga.h", '#include "GdbServer.h"\n', ''),
@@ -265,7 +640,7 @@ PATCHES = [
     # The real-time clock on emulated time from Vitrine's start setting, in UTC, never the host's clock or time zone.
     # An empty hard drive's description is the same before and after a snapshot is restored.
     ("Peripherals/Drive/HardDrive.cpp", 'HardDrive::_initialize()\n{\n\n}\n', 'HardDrive::_initialize()\n{\n    // Vitrine: an empty drive starts with the description a restored empty one gets (see _didLoad()), so the same\n    // machine gives the same snapshot before and after a restore\n    init();\n}\n'),
-] + RTC_PATCHES + INPUT_PATCHES + FS_TIME_PATCHES + STEP_PATCHES + AKIKO_PATCHES + CD32PAD_PATCHES + PARALLEL_PATCHES + CDTV_PATCHES + SAMPLER_LOAD_PATCHES + CD32_OVERLAY_PATCHES + VARBEAM_PATCHES + SNAPSHOT_SPEED_PATCHES + HDF_STREAM_PATCHES + WRITE_COUNT_PATCHES + VIEWPORT_PATCHES + SCSI_PATCHES + RESET_PATCHES + STEP_HOOK_PATCHES + IRQ_STEP_PATCHES  # the input devices' state in the snapshot
+] + RTC_PATCHES + INPUT_PATCHES + FS_TIME_PATCHES + STEP_PATCHES + AKIKO_PATCHES + CD32PAD_PATCHES + PARALLEL_PATCHES + CDTV_PATCHES + SAMPLER_LOAD_PATCHES + CD32_OVERLAY_PATCHES + VARBEAM_PATCHES + SNAPSHOT_SPEED_PATCHES + HDF_STREAM_PATCHES + WRITE_COUNT_PATCHES + VIEWPORT_PATCHES + SCSI_PATCHES + RESET_PATCHES + STEP_HOOK_PATCHES + IRQ_STEP_PATCHES + A3000_PATCHES  # the input devices' state in the snapshot
 
 
 def main():

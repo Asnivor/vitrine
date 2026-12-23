@@ -13,12 +13,15 @@ CPU cores used by Vitrine's machines.
 | `v30/` | NEC V20 and V30, clock-accurate, with 8080 mode |
 | `x86/` | What the x86 processors share: flags, disassembler, test reader, and in `core/` the CPU behind the 80186 to 80486 (docs/x86.md) |
 | `x87/` | The 8087, 80287, 80387 and 80486's mathematics coprocessor, without host floating point |
+| `cop400/` | National Semiconductor COP420 microcontroller, and its disassembler |
 | `i8080/` | Intel 8080-compatible processor |
+| `k1801vm1/` | Soviet 1801VM1, a PDP-11 on a chip, with its bus timing, and a PDP-11 disassembler |
 | `m6502/` | 6502 family processors |
 | `m6801/` | MC6801/MC6803 family processors |
 | `m6809/` | MC6809E processor |
 | `m740/` | Mitsubishi 740 family processor, and the M50740/M50741 microcontrollers |
 | `mcs48/` | MCS-48 family processors |
+| `r800/` | ASCII R800, the MSX turbo R's fast processor |
 | `tms7000/` | Texas Instruments TMS7000-family processors |
 | `tms9900/` | Texas Instruments TMS9900-family processors |
 | `w65816/` | W65C816S processor (16-bit 6502) |

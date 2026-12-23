@@ -80,6 +80,21 @@ applies Vitrine's edits (its `PATCHES` list) and writes `vamiga.cmake`. To chang
   pointer and whether an interrupt has just been taken (`vitrineInterrupted`, set where `checkForIrq` takes one) before
   it runs, on the fast path and the slow one (a null check while unset), for the core's exec and step hooks and trace
   logger. It is not one of Moira's flags, so it never reaches a snapshot.
+- For the A3000 (`A3000_PATCHES`; it acts on the other models only where they would have stopped with an
+  exception that nothing caught): `Components/CPU/CPU.h`, `CPU.cpp`:
+  `vitrineHz`, a processor clock of its own (16 or 25 MHz) in place of the overclocking factor, and `vitrineStall()`,
+  wait states. `Components/CPU/Moira/MoiraInterface.h`, `Cache/Cache.cpp`: whether the memory acknowledges a cache
+  burst, and a burst's start and end. `Components/Memory/Memory.h`, `Memory.cpp`: Ramsey's and the ROMs' wait states,
+  Fat Gary's timeout (or a bus error) where nothing answers, and the bank at 0xDD0000 given to Vitrine's Super DMAC
+  (`vitrineSdmac`, `vitrineSdmacReset`). `Components/Motherboard/`: Fat Gary's ID and COLDSTART, Ramsey's power-on
+  value and BURST bit, the Super DMAC's reset line. `Memory.cpp` also ends cycles to an empty Zorro II space as Buster
+  does, without a bus error. `Cache/Cache.cpp`: with write allocation on, a byte, word or misaligned write that misses
+  clears the data cache entry's valid bit (MC68030 User's Manual, 6.1.2.1). `Moira.h`, `Moira.cpp`: the 68882's time
+  (`vitrineFpuTiming`, `vitrineFpuTime()`, from the MC68881/MC68882 User's Manual's tables 8-1 to 8-7, with the overlap
+  of one instruction's tail and the next one's head), and a trace exception's own fault handled like any other.
+  `MoiraExceptions_cpp.h`: any fault on the way to a fault's handler halts the processor (it was only a bus or address
+  error's). `Components/RTC/RTC.*`: the RP5C01 as its battery keeps it, in 24-hour mode (`vitrineBatteryKept`;
+  Kickstart sets a clock in 12-hour mode back to 1978), its mode bit from the alarm bank and the day of the week.
 
 ## Third-party code inside vAmiga
 

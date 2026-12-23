@@ -55,6 +55,13 @@ SuperDMAC::_dump(Category category, std::ostream &os) const
     }
 }
 
+// Vitrine: the reset line of Vitrine's own device in this one's place
+void
+SuperDMAC::_didReset(bool hard)
+{
+    if (mem.vitrineSdmacReset) mem.vitrineSdmacReset(mem.vitrineSdmac->context);
+}
+
 bool
 SuperDMAC::isPresent() const
 {

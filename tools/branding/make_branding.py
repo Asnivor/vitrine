@@ -9,6 +9,8 @@ VITRINE wordmark and MULTI-SYSTEM EMULATOR at the right, on black. This writes:
 - branding/vitrine-icon.png: the tile alone, 1024 px, its rounded corners transparent
 - ui/vitrine-icon.png: the tile, 256 px (the window's icon and the launcher's logo)
 - branding/vitrine.ico: the tile at 16 to 256 px, each size resampled from the full-size tile
+- branding/vitrine-media-icon.png, ui/vitrine-media-icon.png and branding/vitrine-media.ico: the same for vitrine-media,
+  whose tile holds a floppy disk of the same glass in the V's place, drawn here
 
 Run it after replacing the logomark: python tools/branding/make_branding.py (needs Pillow).
 """
@@ -53,6 +55,78 @@ def resized(image: Image.Image, size: int) -> Image.Image:
     return small
 
 
+def mixed(a, b, t):
+    return tuple(round(x + (y - x) * t) for x, y in zip(a, b))
+
+
+def glass(size: int, colours) -> Image.Image:
+    """A square of colour from the top left to the bottom right."""
+    small = Image.new("RGB", (64, 64))
+    for y in range(64):
+        for x in range(64):
+            t = (x + y) / 126 * (len(colours) - 1)
+            n = min(int(t), len(colours) - 2)
+            small.putpixel((x, y), mixed(colours[n], colours[n + 1], t - n))
+    return small.resize((size, size), Image.Resampling.BICUBIC)
+
+
+def media_tile(icon: Image.Image) -> Image.Image:
+    """The tile with a glass floppy disk where the V stands, on the same glowing shelf."""
+    side = icon.width
+    unit = side / 100
+    result = icon.copy()
+    # The V goes: each row above the shelf is drawn again from the tile's own dark edges beside it.
+    left, right = round(20 * unit), round(80 * unit)
+    for y in [*range(round(19 * unit), round(75 * unit)), *range(round(79.5 * unit), round(94 * unit))]:
+        a, b = icon.getpixel((left, y)), icon.getpixel((right, y))
+        row = Image.new("RGBA", (2, 1))
+        row.putpixel((0, 0), a)
+        row.putpixel((1, 0), b)
+        result.paste(row.resize((right - left, 1), Image.Resampling.BILINEAR), (left, y))
+
+    def at(*values):
+        return [round(v * unit) for v in values]
+
+    # the disk: 50 wide, standing on the shelf at 75.4, with its corner cut
+    body = [(25, 27), (69, 27), (75, 33), (75, 75), (25, 75)]
+    outline = [tuple(at(*p)) for p in body]
+    shape = Image.new("L", (side, side), 0)
+    ImageDraw.Draw(shape).polygon(outline, fill=255)
+    glow = shape.filter(ImageFilter.GaussianBlur(3.2 * unit)).point(lambda v: v * 5 // 10)
+    result.paste(Image.new("RGBA", (side, side), (58, 120, 255, 255)), (0, 0),
+                 Image.composite(glow, Image.new("L", (side, side), 0), icon.getchannel("A")))
+    colours = [(112, 226, 250), (66, 150, 250), (70, 96, 232), (150, 112, 244)]
+    result.paste(glass(side, colours), (0, 0), shape.filter(ImageFilter.GaussianBlur(0.15 * unit)))
+
+    over = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(over)
+    draw.polygon([tuple(at(*p)) for p in ((25, 27), (52, 27), (25, 66))], fill=(255, 255, 255, 42))  # light across it
+    draw.rounded_rectangle(at(36, 27, 63, 43), radius=round(1.2 * unit), fill=(10, 16, 34, 205))  # the shutter
+    draw.rectangle(at(53, 30, 58, 40.4), fill=(120, 214, 252, 255))
+    draw.rounded_rectangle(at(32, 51, 68, 75), radius=round(1.4 * unit), fill=(222, 240, 255, 224))  # the label
+    for y, end in ((57.5, 62), (63, 62), (68.5, 52)):
+        draw.rounded_rectangle(at(37, y, end, y + 1.6), radius=round(0.8 * unit), fill=(62, 104, 206, 235))
+    draw.line(outline + outline[:1], fill=(206, 240, 255, 225), width=max(1, round(0.7 * unit)), joint="curve")
+    over = over.filter(ImageFilter.GaussianBlur(0.12 * unit))
+    result = Image.alpha_composite(result, over)
+    # its reflection below the shelf, fading
+    depth = round(14 * unit)
+    foot = result.crop((round(25 * unit), round(75 * unit) - depth, round(75 * unit), round(75 * unit)))
+    foot = foot.transpose(Image.Transpose.FLIP_TOP_BOTTOM).filter(ImageFilter.GaussianBlur(0.6 * unit))
+    fade = Image.linear_gradient("L").resize(foot.size).point(lambda v: (255 - v) * 22 // 100)
+    result.paste(foot, (round(25 * unit), round(79.5 * unit)), fade)
+    return result
+
+
+def save_icons(icon: Image.Image, name: str):
+    branding = ROOT / "branding"
+    resized(icon, 1024).save(branding / f"{name}-icon.png", optimize=True)
+    resized(icon, 256).save(ROOT / "ui" / f"{name}-icon.png", optimize=True)
+    sizes = [16, 20, 24, 32, 40, 48, 64, 128, 256]
+    images = [resized(icon, n) for n in sizes]
+    images[-1].save(branding / f"{name}.ico", sizes=[(n, n) for n in sizes], append_images=images[:-1])
+
+
 def main():
     source = Image.open(SOURCE).convert("RGB")
     branding = ROOT / "branding"
@@ -61,11 +135,8 @@ def main():
                          Image.Resampling.LANCZOS)
     logo.save(branding / "vitrine-logo.png", optimize=True)
     icon = tile(source)
-    resized(icon, 1024).save(branding / "vitrine-icon.png", optimize=True)
-    resized(icon, 256).save(ROOT / "ui" / "vitrine-icon.png", optimize=True)
-    sizes = [16, 20, 24, 32, 40, 48, 64, 128, 256]
-    images = [resized(icon, n) for n in sizes]
-    images[-1].save(branding / "vitrine.ico", sizes=[(n, n) for n in sizes], append_images=images[:-1])
+    save_icons(icon, "vitrine")
+    save_icons(media_tile(icon), "vitrine-media")
 
 
 if __name__ == "__main__":
