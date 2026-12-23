@@ -83,7 +83,10 @@ std::uint8_t Rf5c68::take_banks_left() {
   return flags;
 }
 
-std::int64_t Rf5c68::next_event() const { return playing() ? sample_at_ : std::numeric_limits<std::int64_t>::max(); }
+// A sample is worked out once the clock has passed its start.
+std::int64_t Rf5c68::next_event() const {
+  return playing() ? sample_at_ + 1 : std::numeric_limits<std::int64_t>::max();
+}
 
 void Rf5c68::leave_bank(std::uint32_t address) {
   banks_left_ = static_cast<std::uint8_t>(banks_left_ | (1 << ((address >> 13) & 7)));
