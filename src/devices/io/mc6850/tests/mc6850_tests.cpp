@@ -127,6 +127,30 @@ TEST_CASE("MC6850: DCD, receive interrupts, RTS and /64 receive", "[mc6850]") {
   CHECK((acia.read(0) & 0x01) != 0);
   CHECK(acia.read(1) == 0x69);
 
+  // Its time comes from each start bit, wherever that falls: a byte sent a little fast or slow, its edges falling
+  // anywhere between two looks, arrives whole all the same.
+  acia.write(0, 0x16); // /64, eight bits, no parity, one stop bit
+  for (const int cell : {390, 400, 410}) { // hundredths of a look in each bit
+    for (int offset = 0; offset < 400; offset += 50) {
+      for (const int byte : {0x00, 0x80, 0xFF, 0x7F, 0xA5}) {
+        CAPTURE(cell, offset, byte);
+        const int line = byte << 1 | 0x200;
+        for (int at = -offset; at < 12 * cell; at += 100) {
+          const int bit = at / cell;
+          acia.receive_bit(at < 0 || bit >= 10 || (line >> bit & 1) != 0);
+        }
+        CHECK((acia.read(0) & 0x71) == 0x01); // whole: no framing error, overrun or bad parity
+        CHECK(acia.read(1) == byte);
+      }
+    }
+  }
+  // a start bit seen only once is noise
+  acia.receive_bit(false);
+  for (int look = 0; look < 48; ++look) {
+    acia.receive_bit(true);
+  }
+  CHECK((acia.read(0) & 0x01) == 0);
+
   acia.write(0, 0x20); // RTS low with TDRE, no transmit interrupt enable
   CHECK(acia.rts());
   receive_byte(acia, 0x33);

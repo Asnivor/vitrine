@@ -99,10 +99,21 @@ bool Mc6850::deliver(std::uint8_t byte) {
 }
 
 void Mc6850::receive_bit(bool bit) {
-  // at /64, one bit in four
-  divide_counter_ = (divide_counter_ + 1) & 3;
-  if ((control_ & 0x03) == kDivider64 && divide_counter_ != 0) {
-    return;
+  if ((control_ & 0x03) == kDivider64) {
+    // At /64 there are four looks at each bit. The start bit's fall sets the time: it counts once it has lasted for two
+    // of them, and from there every fourth is well inside a bit (MC6850 data sheet, "Receive").
+    if (state_ == kNeedStart) {
+      divide_counter_ = bit ? 0 : divide_counter_ + 1;
+      if (divide_counter_ < 2) {
+        return;
+      }
+      divide_counter_ = 0;
+    } else {
+      divide_counter_ = (divide_counter_ + 1) & 3;
+      if (divide_counter_ != 0) {
+        return;
+      }
+    }
   }
   switch (state_) {
   case kNeedStart:
