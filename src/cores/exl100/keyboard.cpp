@@ -187,7 +187,7 @@ std::map<std::string, std::string> default_bindings() {
       {"Key <", "["},
       {"Key >", "]"},
       {"Key ~", "\\"},
-      {"Key *", "*"},
+      {"Key *", "', Keypad *"},
       {"Key %", ";"},
   };
   for (char c = 'A'; c <= 'Z'; ++c) {
