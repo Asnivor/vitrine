@@ -83,12 +83,12 @@ Without it Game-15 reports a disk error and GT warns that it would erase data.
 | Software | From | Result |
 |---|---|---|
 | The timing programs of the Vector-06js project: BORD2, BRDTESTX | program | The border changes within two dots of the published pictures |
-| The same project's timer programs: I8253, I82531, I82532, I8253_BCD, CHKVI53, TST8253 | program | @TIMER@ |
+| The same project's timer programs: I8253, I82531, I82532, I8253_BCD, CHKVI53, TST8253 | program | Show the published figures, except that some of I82531's in modes 2, 4 and 5 are one count off |
 | Lines, GT | disk | Play |
 | Card, CD Pacman, Incubus, Lemmings, Mreversi, Puzznic, RPM, Tet3D, T-Rex, Zoo | disk | Start; looked at, not played through |
 | Robocop | disk | Asks for its data disk, which isn't in the set |
 | Komrab, OS-T34, OS-T72 | disk | The system's `A>` prompt |
-| Game-15 | disk | Loads with the RAM disk formatted; @GAME15@ |
+| Game-15 | disk | With the RAM disk formatted: loads for about a minute, then its menu of sound chips and stick, and the puzzle plays. Its music is heard from the timer or the AY, as chosen, and is silent with `ay` off |
 | Undefined, Cross Chase | program | The demo's picture; the game's title and instructions |
 | The ROM disk of MAME's list | ROM module | Starts |
 
@@ -100,7 +100,8 @@ replay.
 
 ## 9. Not done
 
-- **No software that uses the AY or the Covox** was found here; only the tests' programs have sounded them.
+- **No software that uses the Covox** was found here; only a test's own program has sounded it. The sticks have not been
+  tried with a game.
 - **SCRLTST2 and VST** were not compared with published pictures.
 - **A hard disk**, the printer, and the Vector-06C.02.
 - **Which keys** the other boot ROMs look at has not been written down.

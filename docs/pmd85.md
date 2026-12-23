@@ -79,7 +79,8 @@ aren't known, the place of the 85-3's Caps Lock isn't, and the MAŤO's rows foll
 then press Play; `xx` is the number that the tape's first header has, mostly 00. It starts by itself, or with `JUMP aaaa`.
 **From BASIC,** `LOAD xx`, Play, `RUN`.
 
-Programs are for certain models. Manic Miner, Willy Walker and Bludiště are the 85-1's.
+Programs are for certain models. Manic Miner, Willy Walker, Pexeso and Bludiště are the 85-1's. Manic Miner calls
+routines in the 85-1's monitor by their addresses, where the later monitors have other code, and stops there.
 
 ## 8. Checked with
 
@@ -94,7 +95,7 @@ Programs are for certain models. Manic Miner, Willy Walker and Bludiště are th
 | DAT PMD | `MGLD 00`, `JUMP 0000` | Starts |
 | Pascal 1.02A and 2.2A, MRS, Booter 2, `sach1` | modules, 85-2A | Start |
 | Wurmi, Kli2, PMD 32's and `demo0` | small modules, 85-1 | Fitted; how they are started wasn't found out |
-| Pexeso | 85-2A | Returned to the monitor; not looked into |
+| Pexeso | 85-1, `MGLD 00` | Starts. It adds up the monitor's bytes and resets any other model, by design |
 
 A tape loads the same bytes accelerated and in real time. Speed: about 33 times real time in a release build. The sound of
 2,087 frames lasts 41.74 seconds.
