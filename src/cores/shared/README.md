@@ -16,6 +16,9 @@ their own copies of the same code.
 | `i8080_debug.h` | The same over a machine's 8080 |
 | `cpu_debug.h` | What those have in common whatever the CPU, for a new one to add its registers and disassembler to |
 | `m6809_debug.h` | The same over a machine's 6809 |
+| `m68000_debug.h` | The same over a machine's copy of Moira, the 68000 |
+| `flux_station.h` | A WD177x or WD179x that follows the disk's cells, with two drives and their slots: FM and MFM, disks of any format or size |
+| `parallel_printer.h` | A printer on a parallel port: a byte and its strobe, for the host to keep |
 | `i8080_tape_skip.h` | Loader acceleration on the 8080, for any loader: a loop whose tape reads find nothing changed |
 | `machine_base.h` | What every core has: Reset and Power, frame and lag counters, sound, domains, services |
 | `bus_domain.h` | The "System Bus" memory domain |

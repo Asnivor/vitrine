@@ -267,6 +267,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "dai") {
     return find_bezel("tv"); // its modulator went to a colour television
   }
+  if (core == "applix") {
+    return find_bezel("c1084s"); // an RGB monitor of the time, on its RGBI connector
+  }
   if (core == "pegasus") {
     return find_bezel("bwtv"); // a black-and-white picture for a television or a monitor
   }

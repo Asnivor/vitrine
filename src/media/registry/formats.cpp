@@ -360,6 +360,7 @@ const auto kFormats = std::to_array<Format>({
            probe<devices::is_hxc_stream>, kHeader},
     Format{"kfstream", "KryoFlux stream (one track)", Kind::Disk, "raw", "amstradcpc oric zxspectrum",
            probe<devices::is_kryoflux_stream, kContents>, kHeader},
+    Format{"applixdisk", "sectors (Applix 1616)", Kind::Disk, "raw", "applix", nullptr, ""},
     Format{"microbeedisk", "sectors (Microbee)", Kind::Disk, "ss80 ds40 ds80", "microbee", nullptr, ""},
     Format{"hectordisk", "sectors (Hector)", Kind::Disk, "he2 he7 he8 hmd", "hector", nullptr, ""},
     Format{"mtxdisk", "sectors (Memotech MTX)", Kind::Disk, "mfloppy mfl", "mtx", nullptr, ""},

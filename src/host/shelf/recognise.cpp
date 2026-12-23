@@ -198,6 +198,8 @@ constexpr FolderWord kFolders[] = {
     {"lviv", "lviv"},
     {"dai personal computer", "dai"},
     {"aamber pegasus", "pegasus"},
+    {"applix 1616", "applix"},
+    {"applix", "applix"},
     {"indata dai", "dai"},
     {"orion-128", "orion128"},
     {"orion 128", "orion128"},

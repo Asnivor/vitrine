@@ -188,6 +188,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/orion128/tests/orion128_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/specialist/tests/specialist_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/lviv/tests/lviv_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/applix/tests/applix_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pegasus/tests/pegasus_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/dai/tests/dai_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/primo/tests/primo_tests.cpp
