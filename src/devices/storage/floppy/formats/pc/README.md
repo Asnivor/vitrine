@@ -7,6 +7,7 @@
 | Format | What it is |
 |---|---|
 | IMG, IMA, DSK, 360, VFD | Sectors one after the other. The shape comes from the boot sector's parameter block when it is sound, else from the size: 160K, 180K, 320K, 360K, 400K, 640K, 720K, 800K, 1.2M, 1.44M, 1.6M, 1.68M, 1.72M and 2.88M. |
+| FLP | The same sectors after a header of 13 bytes ("PCM", then sides, tracks, sectors and sector size), as TOSEC has the RM Nimbus's disks. Written back without the header. |
 | IMD | Dave Dunfield's ImageDisk: each track's sectors with their numbers, deleted marks and errors, in FM or MFM. |
 | MFM | HxC's raw cells of each track, which MAME's software lists use for copy-protected disks. |
 

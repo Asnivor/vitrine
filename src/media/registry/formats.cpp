@@ -27,6 +27,7 @@
 #include "devices/storage/floppy/formats/nib/nib.h"
 #include "devices/storage/floppy/formats/oric/oric_formats.h"
 #include "devices/storage/floppy/formats/p64/p64.h"
+#include "devices/storage/floppy/formats/pc/pc_formats.h"
 #include "devices/storage/floppy/formats/pc98/pc98_formats.h"
 #include "devices/storage/floppy/formats/sam/sam_formats.h"
 #include "devices/storage/floppy/formats/sorcerer/sorcerer_formats.h"
@@ -263,6 +264,8 @@ const auto kFormats = std::to_array<Format>({
     Format{"ctraw", "CT Raw (SPS)", Kind::Disk, "raw ctr", "", probe<devices::is_ct_raw>, kHeader},
     Format{"udi", "UDI", Kind::Disk, "udi", "", probe<devices::is_udi>, kHeader},
     Format{"fdi", "FDI", Kind::Disk, "fdi", "", probe<devices::is_fdi>, kHeader},
+    Format{"pcmflp", "FLP (RM Nimbus)", Kind::Disk, "flp", "nimbus", [](Data d, std::uint64_t size) {
+             return devices::is_pcm_flp(d, size) ? kSignature : kNo; }, "its header and its length agree"},
     Format{"td0", "Teledisk", Kind::Disk, "td0", "", probe<devices::is_td0>, kHeader},
     Format{"d88", "D88", Kind::Disk, "d88 88d d77 d8u d98 98d", "", [](Data d, std::uint64_t) {
              return devices::is_d88(d) || !devices::joined_d88(d).empty() ? kContents : kNo; },

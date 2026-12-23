@@ -12,6 +12,8 @@ their own copies of the same code.
 | `disk_station.h` | A WD1793 with two drives, their slots and status; disks written back in the machine's raw format |
 | `z80_tape_skip.h` | Loader acceleration: whole passes of a loader's waiting loop taken out of the tape |
 | `matrix_keyboard.h` | A keyboard from one table: buttons, matrix, on-screen keyboard and default bindings |
+| `i80186_unit.h` | An 80186 with its own peripherals and the debug services over it; the board gives memory, ports and interrupts |
+| `pc_drives.h` | Drives for PC disk images, and SCSI-sized hard disk images, with their slots and status |
 | `z80_debug.h` | Registers, disassembly, tracing and execution hooks over a machine's Z80 |
 | `i8080_debug.h` | The same over a machine's 8080 |
 | `i8080_tape_skip.h` | Loader acceleration on the 8080, for any loader: a loop whose tape reads find nothing changed |

@@ -12,6 +12,8 @@ Shared input, output and bus-controller devices.
 | `apple_rtc/` | Apple 343-0042 clock and battery RAM |
 | `cia6526/` | MOS 6526/8521 complex interface adapter |
 | `hd63450/` | Hitachi HD63450 (MC68450) DMA controller |
+| `i80130/` | Intel 80130 operating system processor: its interrupt controller, timers and baud rate generator |
+| `i80186_peripherals/` | The 80186's own interrupt controller, timers, DMA channels and chip selects |
 | `i8042/` | Intel 8042 as the PC AT's keyboard controller, and the keyboard |
 | `i8237/` | Intel 8237A DMA controller |
 | `i8251/` | Intel 8251A serial interface |
