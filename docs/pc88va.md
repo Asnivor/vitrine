@@ -1,7 +1,6 @@
 # NEC PC-88VA
 
-**Status: V3 mode built, not offered yet.** The core `pc88va` (two models) is compiled and tested, but it isn't in the list
-of cores until games have been seen running on it. What is open is in section 9.
+**Status: V3 mode built.** Core `pc88va`, two models. What is open is in section 9.
 
 The PC-88VA (1987) is NEC's 16-bit successor to the PC-8801, with a mode that runs that machine's programs. Its own mode,
 V3, has 65,536 colours, hardware sprites and a graphics processor. It is a core of its own because nothing in V3 mode

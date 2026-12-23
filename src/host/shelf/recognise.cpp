@@ -129,6 +129,9 @@ constexpr FolderWord kFolders[] = {
     {"fm77av", "fm7", "fm77av"},
     {"fm-77av", "fm7", "fm77av"},
     {"fm-77", "fm7"},
+    {"pc-88va", "pc88va"},
+    {"pc-88 va", "pc88va"},
+    {"pc88va", "pc88va"},
     {"pc-88", "pc88"},
     {"pc88", "pc88"},
     {"pc-8801", "pc88"},
@@ -643,6 +646,10 @@ Recognised recognise(const std::filesystem::path& path, std::string_view name, s
   }
   const auto folder = folder_core(path);
   auto cores = cores_by_contents(ext, start, size);
+  // The PC-88VA has the PC-98's disks, and its images are in the same formats: only a folder can tell them apart.
+  if (folder.core == "pc88va" && cores == std::vector<std::string>{"pc98"}) {
+    cores.push_back("pc88va");
+  }
   if (ext == "dsk" && !cores.empty() && cores.front() == "amstradcpc" && name.find("(+3") != std::string_view::npos) {
     cores = {"zxspectrum", "amstradcpc"}; // some of the +3's own disks have a CPC's sector numbers
   }
