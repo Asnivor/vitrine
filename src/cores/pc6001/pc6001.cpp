@@ -659,18 +659,23 @@ public:
         // The keyboard crystal stays at 7.9872 MHz on the SR.
         sub_phase_ += 2 * kClock;
         if (sub_phase_ >= 15 * clock_) {
-          if (keyboard_.pc() == kEncoder && keyboard_.reg(7) != 2 && vector_ == 0 && calendar_left_ == 0) {
-            // 6601SR keyboard ROM 0782 sends three type bits then eight data bits.
-            receive_key(keyboard_.reg(7), keyboard_.reg(6));
+          // 6601SR keyboard ROM 0782 sends three type bits then eight data bits.
+          const bool sends = keyboard_.pc() == kEncoder && keyboard_.reg(7) != 2;
+          if (sends && !can_send()) {
+            sub_phase_ -= 15 * clock_;
+          } else {
+            if (sends) {
+              receive_key(keyboard_.reg(7), keyboard_.reg(6));
+            }
+            sub_phase_ -= 15 * clock_ * keyboard_.step();
           }
-          sub_phase_ -= 15 * clock_ * keyboard_.step();
         }
-        if (joy_delay_ > 0 && vector_ == 0 && --joy_delay_ == 0) {
+        if (joy_delay_ > 0 && can_send() && --joy_delay_ == 0) {
           // BASIC 106D waits for FECA, written by the vector 16h handler.
           vector_ = kStickVector;
           ppi_.strobe_input((~matrix_[5] & 0x80) | (~matrix_[8] & 0x3E) | ((~matrix_[0] & 4) >> 2));
         }
-        if (calendar_delay_ > 0 && vector_ == 0 && --calendar_delay_ == 0) {
+        if (calendar_delay_ > 0 && can_send() && --calendar_delay_ == 0) {
           vector_ = kCalendarVector;
           calendar_left_ = kCalendarBytes;
           send_calendar_byte();
@@ -681,7 +686,7 @@ public:
           if (busy && !cassette_.busy()) {
             ppi_.ack_output();
           }
-          if (cassette_.ready() && vector_ == 0) {
+          if (cassette_.ready() && can_send()) {
             constexpr int kTapeVector = 8;
             vector_ = kTapeVector;
             ppi_.strobe_input(cassette_.receive());
@@ -760,6 +765,11 @@ public:
       voice_pending_ = true;
     }
   }
+
+  // The sub-CPU has one byte at a time for the Z80, and waits until the last has been read. An interrupt that has been
+  // taken is not enough: its routine (BASIC's 0E78) reads the byte some 20 instructions later, and waits for one that
+  // is overwritten until then.
+  bool can_send() const { return vector_ == 0 && !ppi_.input_full() && calendar_left_ == 0; }
 
   // The calendar's month and weekday, day, hour, minute and second, in that order.
   void send_calendar_byte() {

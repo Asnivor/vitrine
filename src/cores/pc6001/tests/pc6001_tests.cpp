@@ -164,6 +164,24 @@ std::unique_ptr<host::Session> basic(const std::string& model, bool legacy = fal
   return session;
 }
 
+// BASIC asks the sub-CPU for the joystick as it waits for a line. A key that came then was once overwritten by the
+// answer before the Z80 had read it, and the routine waited for it for ever.
+TEST_CASE("A PC-6601 takes keys while it asks for the joystick (local)", "[pc6001][pc6001basic]") {
+  auto session = boot("pc6601");
+  run(*session, 200);
+  press(*session, "5");
+  for (int i = 0; i < 12; ++i) {
+    run(*session, 40 + i);
+    press(*session, i % 2 == 0 ? "1" : "RETURN");
+  }
+  run(*session, 300);
+  press(*session, "RETURN");
+  run(*session, 80);
+  command(*session, "PRINT 6*7");
+  INFO(screen(*session));
+  CHECK(screen(*session).find("42") != std::string::npos);
+}
+
 TEST_CASE("N60 CSAVE loads on a fresh machine", "[pc6001][pc6001record]") {
   for (const std::string model : kModels) {
     DYNAMIC_SECTION(model) {
