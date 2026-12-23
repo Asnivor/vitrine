@@ -254,12 +254,16 @@ public:
     std::set<std::uint64_t> seen;
     check_file(faults, use, seen, top_, {});
     use.note_shared(faults, true);
-    if (!faults.mended() && use.compare_map(faults, 0, total_, [this, map = map()](std::uint64_t n) {
-          return is_free(map, n);
+    // FORMAT keeps the rest of the first track, up to the top directory, whatever is there.
+    const auto kept = [&](std::uint64_t n) { return n < top_ && !use.taken(n); };
+    if (!faults.mended() && use.compare_map(faults, 0, total_, [&, map = map()](std::uint64_t n) {
+          return kept(n) || is_free(map, n);
         })) {
       auto map = this->map();
       for (std::uint64_t n = 0; n < total_; ++n) {
-        set_free(map, n, !use.taken(n));
+        if (!kept(n)) {
+          set_free(map, n, !use.taken(n));
+        }
       }
       faults.disk().write(*source_, kSector, map);
     }
