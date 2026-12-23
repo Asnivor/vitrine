@@ -403,6 +403,8 @@ add_library(vitrine_cores_shared STATIC
   shared/matrix_keyboard.cpp
   shared/matrix_keyboard.h
   shared/slot_bay.h
+  shared/upd765_station.cpp
+  shared/upd765_station.h
   shared/vp128_station.cpp
   shared/vp128_station.h
   shared/z80_debug.h
@@ -463,6 +465,8 @@ target_link_libraries(vitrine_pmd85 PUBLIC vitrine::emu PRIVATE vitrine_cores_sh
 vitrine_target_defaults(vitrine_pmd85)
 
 add_library(vitrine_newbrain STATIC
+  newbrain/disk_controller.cpp
+  newbrain/disk_controller.h
   newbrain/expansion.h
   newbrain/keyboard.cpp
   newbrain/keyboard.h

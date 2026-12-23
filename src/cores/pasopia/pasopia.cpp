@@ -183,8 +183,8 @@ public:
     offer<TapeDeckStatus>(cassette_);
     offer<DriveLight>(lights_);
     if (disks_fitted_) {
-      offer<DriveActivity>(disks_);
-      offer<DiskInfo>(disks_);
+      offer<DriveActivity>(disks_.station());
+      offer<DiskInfo>(disks_.station());
     }
     offer_debugger(debug_);
     put_settings(params.settings);
