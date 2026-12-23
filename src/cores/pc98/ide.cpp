@@ -31,11 +31,15 @@ std::uint8_t Ide::read(int port, std::int64_t time) {
   run_to(time);
   switch (port) {
   case 0x430:
-  case 0x432: return banks_[static_cast<std::size_t>(port >> 1 & 1)];
+  case 0x432:
+    return banks_[static_cast<std::size_t>(port >> 1 & 1)];
   case 0x433: // whether the second cable has a drive
-  case 0x435: return 0;
-  case 0x1E8E: return ram_connected_ ? 0x81 : 0x80;
-  default: break;
+  case 0x435:
+    return 0;
+  case 0x1E8E:
+    return ram_connected_ ? 0x81 : 0x80;
+  default:
+    break;
   }
   devices::IdeChannel* channel = selected();
   if (channel == nullptr || (port & 1) != 0) {
@@ -58,13 +62,15 @@ void Ide::write(int port, std::uint8_t value, std::int64_t time) {
     }
     return;
   case 0x433:
-  case 0x435: return;
+  case 0x435:
+    return;
   case 0x1E8E:
     if ((value & 0x7E) == 0) {
       ram_connected_ = value == 0x81;
     }
     return;
-  default: break;
+  default:
+    break;
   }
   devices::IdeChannel* channel = selected();
   if (channel == nullptr || (port & 1) != 0) {

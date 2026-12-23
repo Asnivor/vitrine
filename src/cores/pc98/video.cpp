@@ -93,9 +93,7 @@ CharacterGenerator::CharacterGenerator(std::span<const std::uint8_t> characters,
     for (std::uint32_t column = 0x20; column < 0x80; ++column) {
       std::uint32_t tile = 0;
       bool mirrored = false;
-      const auto small = [&](std::uint32_t code) {
-        return (code & 0x1F) | (code & 0x700) >> 3 | (code & 0xE0) << 3;
-      };
+      const auto small = [&](std::uint32_t code) { return (code & 0x1F) | (code & 0x700) >> 3 | (code & 0xE0) << 3; };
       if (row < 0x08) {
         tile = small(row << 8 | column);
       } else if (row < 0x10) {
@@ -116,25 +114,38 @@ CharacterGenerator::CharacterGenerator(std::span<const std::uint8_t> characters,
   }
 }
 
-void CharacterGenerator::reset() {
+template <typename Use>
+void CharacterGenerator::for_each_user_half(Use&& use) {
   for (std::uint32_t column = 0; column < 0x80; ++column) {
     for (const std::uint32_t row : {0x56U, 0x57U}) {
-      const auto glyph = bytes_.begin() + static_cast<std::ptrdiff_t>((column << 8 | row) << 4);
-      std::fill_n(glyph, 16, std::uint8_t{0});
-      std::fill_n(glyph + kRight, 16, std::uint8_t{0});
+      const std::uint32_t glyph = (column << 8 | row) << 4;
+      use(std::span(bytes_).subspan(glyph, 16));
+      use(std::span(bytes_).subspan(glyph + kRight, 16));
     }
   }
 }
 
+void CharacterGenerator::reset() {
+  for_each_user_half([](std::span<std::uint8_t> half) { std::ranges::fill(half, std::uint8_t{0}); });
+  std::ranges::fill(hidden_, std::uint8_t{0});
+  kept_shown_ = false;
+}
+
+void CharacterGenerator::show_kept(bool shown) {
+  if (shown == kept_shown_) {
+    return;
+  }
+  kept_shown_ = shown;
+  auto hidden = hidden_.begin();
+  for_each_user_half(
+      [&](std::span<std::uint8_t> half) { hidden = std::swap_ranges(half.begin(), half.end(), hidden); });
+}
+
 void CharacterGenerator::sync_state(emu::StateArchive& archive) {
-  archive.section("characters", 1, [&] {
-    for (std::uint32_t column = 0; column < 0x80; ++column) {
-      for (const std::uint32_t row : {0x56U, 0x57U}) {
-        const std::uint32_t glyph = (column << 8 | row) << 4;
-        archive.sync_array("left", std::span(bytes_).subspan(glyph, 16));
-        archive.sync_array("right", std::span(bytes_).subspan(glyph + kRight, 16));
-      }
-    }
+  archive.section("characters", 2, [&] {
+    for_each_user_half([&](std::span<std::uint8_t> half) { archive.sync_array("half", half); });
+    archive.sync_array("hidden", std::span(hidden_));
+    archive.sync("kept_shown", kept_shown_);
   });
 }
 
@@ -580,7 +591,9 @@ std::uint8_t Video::read_pattern() const {
     const auto glyph = static_cast<std::uint32_t>(window_code_ & 0x7F7F) << 4;
     return characters_.at(glyph + (right ? CharacterGenerator::kRight : 0) + line);
   }
-  return (window_line_ & 0x10) != 0 ? 0 : characters_.at(CharacterGenerator::kTall + (static_cast<std::uint32_t>(row) << 4) + line);
+  return (window_line_ & 0x10) != 0
+             ? 0
+             : characters_.at(CharacterGenerator::kTall + (static_cast<std::uint32_t>(row) << 4) + line);
 }
 
 std::uint16_t Video::TextMemory::gdc_read(std::uint32_t address) const {
@@ -592,10 +605,18 @@ void Video::TextMemory::gdc_modify(std::uint32_t address, std::uint16_t data, st
   using Gdc = devices::Upd7220<TextMemory>;
   int word = gdc_read(address);
   switch (operation) {
-  case Gdc::kReplace: word = (word & ~mask) | data; break;
-  case Gdc::kComplement: word ^= data; break;
-  case Gdc::kReset: word &= ~data; break;
-  default: word |= data; break;
+  case Gdc::kReplace:
+    word = (word & ~mask) | data;
+    break;
+  case Gdc::kComplement:
+    word ^= data;
+    break;
+  case Gdc::kReset:
+    word &= ~data;
+    break;
+  default:
+    word |= data;
+    break;
   }
   const std::uint32_t offset = (address & 0x1FFF) * 2;
   video.text_[offset] = static_cast<std::uint8_t>(word);
@@ -606,18 +627,30 @@ void Video::TextMemory::gdc_modify(std::uint32_t address, std::uint16_t data, st
 
 std::uint8_t Video::read_port(int port, std::int64_t time) {
   switch (port) {
-  case 0x60: text_gdc_.run_to(text_clock(time)); return static_cast<std::uint8_t>(text_gdc_.status() | sync_status(time));
-  case 0x62: text_gdc_.run_to(text_clock(time)); return text_gdc_.read_data();
-  case 0x68: return mode1_;
-  case 0x6A: return static_cast<std::uint8_t>(mode2_ & 15);
+  case 0x60:
+    text_gdc_.run_to(text_clock(time));
+    return static_cast<std::uint8_t>(text_gdc_.status() | sync_status(time));
+  case 0x62:
+    text_gdc_.run_to(text_clock(time));
+    return text_gdc_.read_data();
+  case 0x68:
+    return mode1_;
+  case 0x6A:
+    return static_cast<std::uint8_t>(mode2_ & 15);
   case 0xA0:
     graphics_gdc_.run_to(graphics_clock(time));
     return static_cast<std::uint8_t>(graphics_gdc_.status() | sync_status(time));
-  case 0xA2: graphics_gdc_.run_to(graphics_clock(time)); return graphics_gdc_.read_data();
-  case 0xA4: return static_cast<std::uint8_t>(0xFE | displayed_bank_);
-  case 0xA6: return static_cast<std::uint8_t>(0xFE | graphics_.access_bank());
-  case 0xA9: return read_pattern();
-  default: return 0xFF;
+  case 0xA2:
+    graphics_gdc_.run_to(graphics_clock(time));
+    return graphics_gdc_.read_data();
+  case 0xA4:
+    return static_cast<std::uint8_t>(0xFE | displayed_bank_);
+  case 0xA6:
+    return static_cast<std::uint8_t>(0xFE | graphics_.access_bank());
+  case 0xA9:
+    return read_pattern();
+  default:
+    return 0xFF;
   }
 }
 
@@ -643,20 +676,26 @@ void Video::write_port(int port, std::uint8_t value, std::int64_t time) {
     }
     graphics_gdc_.run_to(graphics_clock(time));
     break;
-  case 0x64: vsync_armed_ = true; break;
+  case 0x64:
+    vsync_armed_ = true;
+    break;
   case 0x68:
     if ((value & 0xF0) == 0) {
       const int bit = 1 << (value >> 1);
       mode1_ = static_cast<std::uint8_t>((value & 1) != 0 ? mode1_ | bit : mode1_ & ~bit);
     }
     break;
-  case 0x6A: write_mode2(value, time); break;
+  case 0x6A:
+    write_mode2(value, time);
+    break;
   case 0x70:
   case 0x72:
   case 0x74:
   case 0x76:
   case 0x78:
-  case 0x7A: scroll_registers_[static_cast<std::size_t>((port - 0x70) / 2)] = value & 0x1F; break;
+  case 0x7A:
+    scroll_registers_[static_cast<std::size_t>((port - 0x70) / 2)] = value & 0x1F;
+    break;
   case 0x7C:
     catch_up_drawing(time);
     graphics_.write_grcg_mode(value);
@@ -665,7 +704,9 @@ void Video::write_port(int port, std::uint8_t value, std::int64_t time) {
     catch_up_drawing(time);
     graphics_.write_tile(value);
     break;
-  case 0xA4: displayed_bank_ = value & 1; break;
+  case 0xA4:
+    displayed_bank_ = value & 1;
+    break;
   case 0xA6:
     catch_up_drawing(time);
     graphics_.select_access_bank(value & 1);
@@ -673,17 +714,26 @@ void Video::write_port(int port, std::uint8_t value, std::int64_t time) {
   case 0xA8:
   case 0xAA:
   case 0xAC:
-  case 0xAE: write_palette(port, value); break;
-  case 0xA1: window_code_ = static_cast<std::uint16_t>(value << 8 | (window_code_ & 0xFF)); break;
-  case 0xA3: window_code_ = static_cast<std::uint16_t>((window_code_ & 0xFF00) | value); break;
-  case 0xA5: window_line_ = value & 0x3F; break;
+  case 0xAE:
+    write_palette(port, value);
+    break;
+  case 0xA1:
+    window_code_ = static_cast<std::uint16_t>(value << 8 | (window_code_ & 0xFF));
+    break;
+  case 0xA3:
+    window_code_ = static_cast<std::uint16_t>((window_code_ & 0xFF00) | value);
+    break;
+  case 0xA5:
+    window_line_ = value & 0x3F;
+    break;
   case 0xA9:
     if (CharacterGenerator::is_user_character(window_code_ & 0x7F)) {
       const std::uint32_t half = (window_line_ & 0x20) != 0 ? 0 : CharacterGenerator::kRight;
       characters_.write((static_cast<std::uint32_t>(window_code_ & 0x7F7F) << 4) + half + (window_line_ & 15U), value);
     }
     break;
-  default: break;
+  default:
+    break;
   }
 }
 
@@ -721,7 +771,8 @@ void Video::write_palette(int port, std::uint8_t value) {
     if (port == 0xA8) {
       palette_index_ = value & 15;
     } else {
-      analogue_palette_[static_cast<std::size_t>(palette_index_)][static_cast<std::size_t>((port - 0xAA) / 2)] = value & 15;
+      analogue_palette_[static_cast<std::size_t>(palette_index_)][static_cast<std::size_t>((port - 0xAA) / 2)] =
+          value & 15;
     }
   } else {
     // A8 has colours 3 and 7, AA 1 and 5, AC 2 and 6, AE 0 and 4.

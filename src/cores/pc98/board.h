@@ -56,6 +56,7 @@ public:
     bool eight_colours = false; // DIP switch 1-8
     bool midi = false;          // an MPU-PC98
     std::string clock_start;
+    bool rom_basic = false; // the BX2 goes to BASIC when it finds no disk
   };
 
   Board(const Options& options, RomSet roms, emu::ControllerDefinition& controller);
@@ -140,6 +141,7 @@ public:
   }
   std::uint8_t dma_device_read(int channel);
   void dma_device_write(int channel, std::uint8_t value);
+  void dma_device_verify(int channel);
   void dma_end(int channel);
 
   // ---- parts the core shows to the host ----
@@ -150,6 +152,8 @@ public:
   [[nodiscard]] std::vector<std::uint8_t>& ram() { return ram_; }
   [[nodiscard]] const Machine& machine() const { return options_.machine; }
 
+  // Puts the switches where the start-up code of the later machines looks for them.
+  void fill_battery_memory();
   [[nodiscard]] std::span<std::uint8_t> soft_switches() { return soft_switches_; }
   [[nodiscard]] std::span<const std::uint8_t> soft_switches() const { return soft_switches_; }
   // The MIDI interface, when one is fitted; its times are in ticks.
@@ -195,6 +199,7 @@ private:
   }
   void set_a20(bool on);
   void set_default_soft_switches();
+  void show_battery_memory();
   // Whether it is one of the later machines' own ports; and if so does it.
   bool read_late_port(int port, std::uint8_t& value);
   bool write_late_port(int port, std::uint8_t value);

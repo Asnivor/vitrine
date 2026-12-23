@@ -35,8 +35,9 @@ std::uint32_t little(std::span<const std::uint8_t> bytes, std::size_t at, int co
 }
 
 bool starts_with(std::span<const std::uint8_t> bytes, std::string_view text) {
-  return bytes.size() >= text.size() &&
-         std::equal(text.begin(), text.end(), bytes.begin(), [](char c, std::uint8_t b) { return static_cast<std::uint8_t>(c) == b; });
+  return bytes.size() >= text.size() && std::equal(text.begin(), text.end(), bytes.begin(), [](char c, std::uint8_t b) {
+           return static_cast<std::uint8_t>(c) == b;
+         });
 }
 
 } // namespace

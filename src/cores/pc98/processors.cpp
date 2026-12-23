@@ -72,11 +72,17 @@ public:
   void bus_start(BusCycle kind, std::uint32_t address, bool) {
     switch (kind) {
     case BusCycle::kIoRead:
-    case BusCycle::kIoWrite: waits_ = clocks(board_.port_wait(static_cast<int>(address))); break;
+    case BusCycle::kIoWrite:
+      waits_ = clocks(board_.port_wait(static_cast<int>(address)));
+      break;
     case BusCycle::kFetch:
     case BusCycle::kMemoryRead:
-    case BusCycle::kMemoryWrite: waits_ = address < 0xA0000 ? 0 : clocks(board_.memory_wait(address)); break;
-    default: waits_ = 0; break;
+    case BusCycle::kMemoryWrite:
+      waits_ = address < 0xA0000 ? 0 : clocks(board_.memory_wait(address));
+      break;
+    default:
+      waits_ = 0;
+      break;
     }
   }
   bool ready() {
@@ -88,12 +94,14 @@ public:
   }
   std::uint16_t bus_read(BusCycle kind, std::uint32_t address, bool word) {
     switch (kind) {
-    case BusCycle::kInterruptAcknowledge: return board_.acknowledge_interrupt();
+    case BusCycle::kInterruptAcknowledge:
+      return board_.acknowledge_interrupt();
     case BusCycle::kIoRead: {
       const int port = static_cast<int>(address & 0xFFFF);
       return word ? board_.in16(port) : board_.in8(port);
     }
-    default: return word ? board_.read16(address) : board_.read8(address);
+    default:
+      return word ? board_.read16(address) : board_.read8(address);
     }
   }
   void bus_write(BusCycle kind, std::uint32_t address, std::uint16_t value, bool word) {
@@ -349,10 +357,14 @@ private:
 
 std::unique_ptr<ProcessorUnit> make_processor(Board& board) {
   switch (board.machine().processor) {
-  case Processor::V30: return std::make_unique<V30Unit>(board);
-  case Processor::I80286: return std::make_unique<X86Unit<devices::I80286>>(board, X86Isa::k80286, "80286");
-  case Processor::I80386Sx: return std::make_unique<X86Unit<devices::I80386Sx>>(board, X86Isa::k80386, "80386SX");
-  case Processor::I80486: return std::make_unique<X86Unit<devices::I80486>>(board, X86Isa::k80486, "80486");
+  case Processor::V30:
+    return std::make_unique<V30Unit>(board);
+  case Processor::I80286:
+    return std::make_unique<X86Unit<devices::I80286>>(board, X86Isa::k80286, "80286");
+  case Processor::I80386Sx:
+    return std::make_unique<X86Unit<devices::I80386Sx>>(board, X86Isa::k80386, "80386SX");
+  case Processor::I80486:
+    return std::make_unique<X86Unit<devices::I80486>>(board, X86Isa::k80486, "80486");
   }
   return nullptr;
 }

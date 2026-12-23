@@ -23,8 +23,8 @@ struct Pc98Disk {
   std::vector<std::uint8_t> header; // of an FDI
 };
 
-// The two of its formats that say what they are: Anex86's FDI, whose header has to agree with the file's length, and NFD.
-// `head` is the file's start.
+// The two of its formats that say what they are: Anex86's FDI, whose header has to agree with the file's length, and
+// NFD. `head` is the file's start.
 [[nodiscard]] bool is_pc98_fdi(std::span<const std::uint8_t> head, std::uint64_t file_size);
 [[nodiscard]] bool is_nfd(std::span<const std::uint8_t> image);
 

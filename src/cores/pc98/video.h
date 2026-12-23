@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (c) 1999-2025, NP2 developer team
-// Derived from: Neko Project II kai vram/maketext.c, io/crtc.c, io/cgrom.c and mem/memtram.c (the text's rows, its smooth
+// Derived from: Neko Project II kai vram/maketext.c, io/crtc.c, io/cgrom.c and mem/memtram.c (the text's rows, its
+// smooth
 //   scrolling and the character generator's window)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
@@ -35,16 +36,26 @@ public:
   // Only the user's own characters, JIS 7621 on, are RAM.
   void write(std::uint32_t address, std::uint8_t value) { bytes_[address] = value; }
   static bool is_user_character(int row) { return (row & 0x7E) == 0x56; }
+  // Puts the BX2's battery-backed memory where the user's characters are, or takes it away again.
+  void show_kept(bool shown);
 
   void reset();
   void sync_state(emu::StateArchive& archive);
 
 private:
+  static constexpr std::size_t kUserBytes = 0x80 * 2 * 32;
+
+  // Calls `use` with the 16 bytes of each half of each of the user's characters.
+  template <typename Use>
+  void for_each_user_half(Use&& use);
+
   std::vector<std::uint8_t> bytes_;
+  std::vector<std::uint8_t> hidden_ = std::vector<std::uint8_t>(kUserBytes); // whichever of the two isn't shown
+  bool kept_shown_ = false;
 };
 
-// The whole picture: the text GDC with its character display and smooth scrolling, the graphics GDC with its planes, the
-// palettes and the mode registers. A line is drawn as it begins.
+// The whole picture: the text GDC with its character display and smooth scrolling, the graphics GDC with its planes,
+// the palettes and the mode registers. A line is drawn as it begins.
 class Video {
 public:
   static constexpr int kWidth = 640;
@@ -122,8 +133,8 @@ private:
     bool joined = false; // it and the next are one character: a cursor covers both
   };
 
-  // The character display's place on the screen, as ports 70 to 7A shape it: rows of rasters `first` to `last`, of which
-  // some in the middle of the screen are scrolled up by `scroll` lines.
+  // The character display's place on the screen, as ports 70 to 7A shape it: rows of rasters `first` to `last`, of
+  // which some in the middle of the screen are scrolled up by `scroll` lines.
   struct TextScan {
     std::uint32_t row_address = 0;
     int partition = 0;

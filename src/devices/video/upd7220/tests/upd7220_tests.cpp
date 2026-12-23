@@ -2,7 +2,6 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "devices/video/upd7220/upd7220.h"
-
 #include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -27,10 +26,18 @@ struct Bench {
     std::uint16_t& word = words[address];
     ++cycles;
     switch (operation) {
-    case Upd7220<Bench>::kReplace: word = static_cast<std::uint16_t>((word & ~mask) | data); break;
-    case Upd7220<Bench>::kComplement: word ^= data; break;
-    case Upd7220<Bench>::kReset: word &= static_cast<std::uint16_t>(~data); break;
-    default: word |= data; break;
+    case Upd7220<Bench>::kReplace:
+      word = static_cast<std::uint16_t>((word & ~mask) | data);
+      break;
+    case Upd7220<Bench>::kComplement:
+      word ^= data;
+      break;
+    case Upd7220<Bench>::kReset:
+      word &= static_cast<std::uint16_t>(~data);
+      break;
+    default:
+      word |= data;
+      break;
     }
   }
 

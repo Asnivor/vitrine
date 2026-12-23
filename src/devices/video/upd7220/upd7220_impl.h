@@ -13,7 +13,8 @@
 namespace vitrine::devices {
 
 // A power-on: the RESET command leaves the parameters alone.
-template <class Memory> void Upd7220<Memory>::reset() {
+template <class Memory>
+void Upd7220<Memory>::reset() {
   fifo_head_ = 0;
   fifo_count_ = 0;
   reading_ = false;
@@ -36,7 +37,8 @@ template <class Memory> void Upd7220<Memory>::reset() {
   reset_figure_parameters();
 }
 
-template <class Memory> void Upd7220<Memory>::reset_figure_parameters() {
+template <class Memory>
+void Upd7220<Memory>::reset_figure_parameters() {
   dc_ = 0;
   d_ = 8;
   d1_ = -1;
@@ -49,7 +51,8 @@ template <class Memory> void Upd7220<Memory>::reset_figure_parameters() {
 
 // ---- time ----
 
-template <class Memory> std::int64_t Upd7220<Memory>::drawing_time(std::int64_t clock) const {
+template <class Memory>
+std::int64_t Upd7220<Memory>::drawing_time(std::int64_t clock) const {
   const bool only_in_blank = (timing_.mode & 0x10) != 0;
   if (!only_in_blank || vertical_blank_ || !display_enabled_) {
     return clock;
@@ -58,7 +61,8 @@ template <class Memory> std::int64_t Upd7220<Memory>::drawing_time(std::int64_t 
   return std::max(clock, active_end);
 }
 
-template <class Memory> void Upd7220<Memory>::run_to(std::int64_t clock) {
+template <class Memory>
+void Upd7220<Memory>::run_to(std::int64_t clock) {
   while (true) {
     if (figure_ != Figure::None) {
       const std::int64_t start = drawing_time(clock_);
@@ -82,7 +86,8 @@ template <class Memory> void Upd7220<Memory>::run_to(std::int64_t clock) {
 
 // ---- the bus ----
 
-template <class Memory> void Upd7220<Memory>::push(std::uint16_t entry) {
+template <class Memory>
+void Upd7220<Memory>::push(std::uint16_t entry) {
   if (reading_ && (entry & kCommandFlag) != 0) {
     // A command turns the FIFO round, and what was in it is lost.
     reading_ = false;
@@ -95,7 +100,8 @@ template <class Memory> void Upd7220<Memory>::push(std::uint16_t entry) {
   ++fifo_count_;
 }
 
-template <class Memory> std::uint8_t Upd7220<Memory>::status() const {
+template <class Memory>
+std::uint8_t Upd7220<Memory>::status() const {
   int value = 0;
   if (reading_ && fifo_count_ != 0) {
     value |= kDataReady;
@@ -112,7 +118,8 @@ template <class Memory> std::uint8_t Upd7220<Memory>::status() const {
   return static_cast<std::uint8_t>(value);
 }
 
-template <class Memory> std::uint8_t Upd7220<Memory>::read_data() {
+template <class Memory>
+std::uint8_t Upd7220<Memory>::read_data() {
   if (!reading_ || fifo_count_ == 0) {
     return 0xFF;
   }
@@ -125,14 +132,16 @@ template <class Memory> std::uint8_t Upd7220<Memory>::read_data() {
   return value;
 }
 
-template <class Memory> void Upd7220<Memory>::queue_read(int value) {
+template <class Memory>
+void Upd7220<Memory>::queue_read(int value) {
   fifo_[static_cast<std::size_t>((fifo_head_ + fifo_count_) % kFifoSize)] = static_cast<std::uint16_t>(value & 0xFF);
   ++fifo_count_;
 }
 
 // ---- commands ----
 
-template <class Memory> void Upd7220<Memory>::process(std::uint16_t entry) {
+template <class Memory>
+void Upd7220<Memory>::process(std::uint16_t entry) {
   if ((entry & kCommandFlag) != 0) {
     command(static_cast<std::uint8_t>(entry));
   } else {
@@ -140,7 +149,8 @@ template <class Memory> void Upd7220<Memory>::process(std::uint16_t entry) {
   }
 }
 
-template <class Memory> void Upd7220<Memory>::command(std::uint8_t value) {
+template <class Memory>
+void Upd7220<Memory>::command(std::uint8_t value) {
   command_ = value;
   parameter_count_ = 0;
   switch (value) {
@@ -151,17 +161,33 @@ template <class Memory> void Upd7220<Memory>::command(std::uint8_t value) {
     fifo_count_ = 0;
     return;
   case 0x0C: // BCTRL
-  case 0x0D: display_enabled_ = (value & 1) != 0; return;
+  case 0x0D:
+    display_enabled_ = (value & 1) != 0;
+    return;
   case 0x0E: // SYNC
-  case 0x0F: display_enabled_ = (value & 1) != 0; return;
-  case 0x6B: display_enabled_ = true; return; // START
-  case 0x6C:                                  // FIGD
+  case 0x0F:
+    display_enabled_ = (value & 1) != 0;
+    return;
+  case 0x6B:
+    display_enabled_ = true;
+    return;  // START
+  case 0x6C: // FIGD
     switch (figure_type_) {
-    case 0: begin_figure(Figure::Dots); break;
-    case 1: begin_figure(Figure::Line); break;
-    case 4: begin_figure(Figure::Arc); break;
-    case 8: begin_figure(Figure::Rectangle); break;
-    default: reset_figure_parameters(); break;
+    case 0:
+      begin_figure(Figure::Dots);
+      break;
+    case 1:
+      begin_figure(Figure::Line);
+      break;
+    case 4:
+      begin_figure(Figure::Arc);
+      break;
+    case 8:
+      begin_figure(Figure::Rectangle);
+      break;
+    default:
+      reset_figure_parameters();
+      break;
     }
     return;
   case 0x68: // GCHRD
@@ -172,7 +198,9 @@ template <class Memory> void Upd7220<Memory>::command(std::uint8_t value) {
     }
     return;
   case 0x6E: // VSYNC
-  case 0x6F: master_ = (value & 1) != 0; return;
+  case 0x6F:
+    master_ = (value & 1) != 0;
+    return;
   case 0xE0: // CURD
     reading_ = true;
     fifo_count_ = 0;
@@ -189,7 +217,8 @@ template <class Memory> void Upd7220<Memory>::command(std::uint8_t value) {
     queue_read(0);
     queue_read(0);
     return;
-  default: break;
+  default:
+    break;
   }
   if ((value & 0xF0) == 0x70) { // PRAM
     parameter_ram_at_ = value & 15;
@@ -202,7 +231,8 @@ template <class Memory> void Upd7220<Memory>::command(std::uint8_t value) {
   }
 }
 
-template <class Memory> void Upd7220<Memory>::parameter(std::uint8_t value) {
+template <class Memory>
+void Upd7220<Memory>::parameter(std::uint8_t value) {
   if ((command_ & 0xF0) == 0x70) {
     if (parameter_ram_at_ < 16) {
       parameter_ram_[static_cast<std::size_t>(parameter_ram_at_)] = value;
@@ -277,23 +307,36 @@ template <class Memory> void Upd7220<Memory>::parameter(std::uint8_t value) {
       direction_ = value & 7;
       figure_type_ = value >> 3;
       break;
-    case 2: dc_ = (dc_ & 0x3F00) | value; break;
+    case 2:
+      dc_ = (dc_ & 0x3F00) | value;
+      break;
     case 3:
       dc_ = (value & 0x3F) << 8 | p[1];
       graphics_drawing_ = (value & 0x40) != 0;
       break;
-    case 5: d_ = (value & 0x3F) << 8 | p[3]; break;
-    case 7: d2_ = (value & 0x3F) << 8 | p[5]; break;
-    case 9: d1_ = (value & 0x3F) << 8 | p[7]; break;
-    case 11: dm_ = (value & 0x3F) << 8 | p[9]; break;
-    default: break;
+    case 5:
+      d_ = (value & 0x3F) << 8 | p[3];
+      break;
+    case 7:
+      d2_ = (value & 0x3F) << 8 | p[5];
+      break;
+    case 9:
+      d1_ = (value & 0x3F) << 8 | p[7];
+      break;
+    case 11:
+      dm_ = (value & 0x3F) << 8 | p[9];
+      break;
+    default:
+      break;
     }
     break;
-  default: break;
+  default:
+    break;
   }
 }
 
-template <class Memory> void Upd7220<Memory>::set_timing() {
+template <class Memory>
+void Upd7220<Memory>::set_timing() {
   const auto& p = parameters_;
   timing_.mode = p[0];
   timing_.active_words = p[1] + 2;
@@ -313,7 +356,8 @@ template <class Memory> void Upd7220<Memory>::set_timing() {
 
 // ---- the display's addresses ----
 
-template <class Memory> void Upd7220<Memory>::begin_field() {
+template <class Memory>
+void Upd7220<Memory>::begin_field() {
   // A new start address waits for the next field.
   partitions_ = parameter_ram_;
   raster_ = 0;
@@ -337,7 +381,8 @@ typename Upd7220<Memory>::Partition Upd7220<Memory>::partition(int index) const 
   return result;
 }
 
-template <class Memory> void Upd7220<Memory>::set_partition(int index) {
+template <class Memory>
+void Upd7220<Memory>::set_partition(int index) {
   partition_ = index % partitions();
   const Partition next = partition(partition_);
   row_address_ = next.address;
@@ -345,7 +390,8 @@ template <class Memory> void Upd7220<Memory>::set_partition(int index) {
   image_ = next.image;
 }
 
-template <class Memory> typename Upd7220<Memory>::Line Upd7220<Memory>::next_line() {
+template <class Memory>
+typename Upd7220<Memory>::Line Upd7220<Memory>::next_line() {
   const Line line{row_address_, raster_, image_};
   if (++raster_ >= lines_per_row_) {
     raster_ = 0;
@@ -361,17 +407,23 @@ template <class Memory> typename Upd7220<Memory>::Line Upd7220<Memory>::next_lin
 
 // ---- drawing ----
 
-template <class Memory> void Upd7220<Memory>::begin_words() {
+template <class Memory>
+void Upd7220<Memory>::begin_words() {
   std::uint16_t data = parameters_[0];
   word_mask_ = mask_;
   switch (command_ & 0x18) {
-  case 0x00: data = static_cast<std::uint16_t>(data | parameters_[1] << 8); break;
-  case 0x10: word_mask_ &= 0x00FF; break;
+  case 0x00:
+    data = static_cast<std::uint16_t>(data | parameters_[1] << 8);
+    break;
+  case 0x10:
+    word_mask_ &= 0x00FF;
+    break;
   case 0x18:
     data = static_cast<std::uint16_t>(data << 8);
     word_mask_ &= 0xFF00;
     break;
-  default: return;
+  default:
+    return;
   }
   pattern_ = data;
   if (figure_type_ == 0) {
@@ -381,7 +433,8 @@ template <class Memory> void Upd7220<Memory>::begin_words() {
   // With a figure set, WDAT only chooses its operation.
 }
 
-template <class Memory> void Upd7220<Memory>::read_words() {
+template <class Memory>
+void Upd7220<Memory>::read_words() {
   const int type = command_ >> 3 & 3;
   while (dc_ > 0 && fifo_count_ < (type == 0 ? kFifoSize - 1 : kFifoSize)) {
     const std::uint16_t word = memory_.gdc_read(address_);
@@ -402,14 +455,17 @@ template <class Memory> void Upd7220<Memory>::read_words() {
   }
 }
 
-template <class Memory> void Upd7220<Memory>::begin_figure(Figure figure) {
+template <class Memory>
+void Upd7220<Memory>::begin_figure(Figure figure) {
   figure_ = figure;
   step_ = 0;
   octant_ = direction_;
   side_ = 0;
   side_step_ = 0;
   switch (figure) {
-  case Figure::Line: error_ = sign_extend(d_); break;
+  case Figure::Line:
+    error_ = sign_extend(d_);
+    break;
   case Figure::Arc:
     error_ = -d_;
     radius_ = d_ + 1;
@@ -425,23 +481,27 @@ template <class Memory> void Upd7220<Memory>::begin_figure(Figure figure) {
     column_repeat_ = 0;
     returning_ = false;
     break;
-  default: break;
+  default:
+    break;
   }
 }
 
-template <class Memory> void Upd7220<Memory>::finish_figure() {
+template <class Memory>
+void Upd7220<Memory>::finish_figure() {
   figure_ = Figure::None;
   reset_figure_parameters();
 }
 
-template <class Memory> void Upd7220<Memory>::plot(int cycle) {
+template <class Memory>
+void Upd7220<Memory>::plot(int cycle) {
   const bool set = (pattern_ >> (cycle & 15) & 1) != 0;
   const std::uint16_t pattern = !dot_mode() ? pattern_ : set ? std::uint16_t{0xFFFF} : std::uint16_t{0};
   memory_.gdc_modify(address_, static_cast<std::uint16_t>(pattern & mask_), mask_, operation_);
 }
 
 // Directions go anticlockwise from down: 0 down, 1 down and right, 2 right, up to 7 down and left.
-template <class Memory> void Upd7220<Memory>::move(int direction) {
+template <class Memory>
+void Upd7220<Memory>::move(int direction) {
   direction &= 7;
   if (direction == 0 || direction == 1 || direction == 7) {
     address_ += static_cast<std::uint32_t>(dot_pitch());
@@ -462,7 +522,8 @@ template <class Memory> void Upd7220<Memory>::move(int direction) {
   address_ &= kAddressMask;
 }
 
-template <class Memory> void Upd7220<Memory>::draw_step() {
+template <class Memory>
+void Upd7220<Memory>::draw_step() {
   switch (figure_) {
   case Figure::Words: {
     memory_.gdc_modify(address_, static_cast<std::uint16_t>(pattern_ & word_mask_), word_mask_, operation_);
@@ -534,13 +595,17 @@ template <class Memory> void Upd7220<Memory>::draw_step() {
     }
     break;
   }
-  case Figure::Characters: character_step(); break;
-  case Figure::None: break;
+  case Figure::Characters:
+    character_step();
+    break;
+  case Figure::None:
+    break;
   }
 }
 
 // A character is drawn to and fro, each of its dots and rows repeated by the zoom. `step_` counts its rows.
-template <class Memory> void Upd7220<Memory>::character_step() {
+template <class Memory>
+void Upd7220<Memory>::character_step() {
   const std::uint8_t row = parameter_ram_[static_cast<std::size_t>(15 - (step_ & 7))];
   pattern_ = static_cast<std::uint16_t>(row << 8 | row);
   plot(returning_ ? 15 - (column_ & 15) : column_ & 15);
@@ -567,7 +632,8 @@ template <class Memory> void Upd7220<Memory>::character_step() {
   }
 }
 
-template <class Memory> void Upd7220<Memory>::turn_character_row() {
+template <class Memory>
+void Upd7220<Memory>::turn_character_row() {
   const bool slanted = (figure_type_ & 0x10) != 0;
   const int first = slanted ? 1 : 2;
   const int second = slanted ? 3 : 2;
@@ -579,7 +645,8 @@ template <class Memory> void Upd7220<Memory>::turn_character_row() {
 
 // ---- state ----
 
-template <class Memory> void Upd7220<Memory>::sync_state(emu::StateArchive& archive) {
+template <class Memory>
+void Upd7220<Memory>::sync_state(emu::StateArchive& archive) {
   archive.section("upd7220", 1, [&] {
     archive.sync("mode", timing_.mode);
     archive.sync("active_words", timing_.active_words);

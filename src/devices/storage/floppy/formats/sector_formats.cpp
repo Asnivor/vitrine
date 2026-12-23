@@ -3,15 +3,13 @@
 
 // The sector-image formats: raw sectors, TR-DOS .trd and .scl, and the .udi and .fdi containers.
 
-#include "devices/storage/floppy/formats/disk_formats.h"
-#include "devices/storage/floppy/formats/sorcerer/sorcerer_formats.h"
-
 #include "devices/storage/floppy/formats/acorn/acorn_formats.h"
 #include "devices/storage/floppy/formats/d81/d81.h"
-#include "devices/storage/floppy/formats/flux/flux_tools.h"
-
 #include "devices/storage/floppy/formats/d88/d88.h"
+#include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/floppy/formats/pc98/pc98_formats.h"
+#include "devices/storage/floppy/formats/sorcerer/sorcerer_formats.h"
 
 #include <algorithm>
 #include <cctype>
@@ -479,9 +477,9 @@ FluxDisk flux_from_fdi(std::span<const std::uint8_t> d) {
 }
 
 bool is_known_disk_image(std::span<const std::uint8_t> d) {
-  return d.size() >= 8 && (is_ipf(d) || is_ct_raw(d) || is_hfe(d) || is_hfe_v3(d) || is_scp(d) || is_udi(d) || is_fdi(d) ||
-                           is_cpc_dsk(d) || is_td0(d) || is_d88(d) || is_flux_stream_set(d) || is_scl(d) || is_trd(d) ||
-                           is_sorcerer_disk(d) || is_pc98_fdi(d, d.size()) || is_nfd(d));
+  return d.size() >= 8 && (is_ipf(d) || is_ct_raw(d) || is_hfe(d) || is_hfe_v3(d) || is_scp(d) || is_udi(d) ||
+                           is_fdi(d) || is_cpc_dsk(d) || is_td0(d) || is_d88(d) || is_flux_stream_set(d) || is_scl(d) ||
+                           is_trd(d) || is_sorcerer_disk(d) || is_pc98_fdi(d, d.size()) || is_nfd(d));
 }
 
 FluxDisk load_disk_image(std::span<const std::uint8_t> d, const DiskGeometry* raw_fallback) {

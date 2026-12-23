@@ -180,6 +180,40 @@ void pc_partitions(const std::shared_ptr<const Source>& disk, std::vector<Volume
   }
 }
 
+// Volumes from a PC-98's partition table, which is the second sector: 32 bytes for each, with its first and last
+// cylinders and its name. The image's header has the shape that turns those into places.
+void pc98_partitions(const std::shared_ptr<const Source>& disk, std::uint64_t sector_bytes,
+                     std::uint64_t cylinder_bytes, std::vector<Volume>& out) {
+  if (sector_bytes < 256 || sector_bytes > 4096 || cylinder_bytes == 0 || disk->size() < 2 * sector_bytes) {
+    return;
+  }
+  const auto start = disk->bytes(0, static_cast<std::size_t>(sector_bytes));
+  if (start[4] != 'I' || start[5] != 'P' || start[6] != 'L') {
+    return;
+  }
+  const auto table = disk->bytes(sector_bytes, static_cast<std::size_t>(sector_bytes));
+  for (std::size_t p = 0; p + 32 <= table.size() && out.size() < 16; p += 32) {
+    const std::uint64_t first = le16(table, p + 10);
+    const std::uint64_t last = le16(table, p + 14);
+    Volume v;
+    v.offset = first * cylinder_bytes;
+    if (table[p] == 0 || first == 0 || last < first || v.offset >= disk->size()) {
+      continue;
+    }
+    v.size = std::min((last - first + 1) * cylinder_bytes, disk->size() - v.offset);
+    for (std::size_t n = 0; n < 16; ++n) {
+      const auto c = table[p + 16 + n];
+      v.name += c >= 0x20 && c < 0x7F ? static_cast<char>(c) : '?';
+    }
+    v.name.erase(v.name.find_last_not_of(' ') + 1);
+    if (v.name.empty()) {
+      v.name = std::format("partition {}", out.size() + 1);
+    }
+    v.type = std::format("type {:02X}h", table[p + 1] & 0x7F);
+    out.push_back(std::move(v));
+  }
+}
+
 // The disk's sectors as a plain image, from any format that isn't one already.
 void decode(Medium& m, const Format& f, const std::vector<std::uint8_t>& data) {
   if (is_one_of(f.id, {"g64", "g71", "p64"})) {
@@ -311,8 +345,8 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
             const FileSource track(file);
             return track.bytes(0, static_cast<std::size_t>(track.size()));
           }));
-    } else if (is_one_of(f->id, {"edsk", "dsk", "hfe", "scp", "ipf", "ctraw", "udi", "fdi", "td0", "d88", "pc98fdi", "nfd", "scl", "trd",
-                                 "g64", "g71", "p64", "oric", "msa", "stx", "vdk"})) {
+    } else if (is_one_of(f->id, {"edsk", "dsk", "hfe", "scp", "ipf", "ctraw", "udi",  "fdi", "td0", "d88", "pc98fdi",
+                                 "nfd",  "scl", "trd", "g64", "g71", "p64",   "oric", "msa", "stx", "vdk"})) {
       if (data != nullptr) {
         decode(m, *f, *data);
       }
@@ -327,7 +361,8 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
     } else if (f->id == "hdi" || f->id == "nhd") {
       const bool hdi = f->id == "hdi";
       const std::size_t start = le32(whole->bytes(hdi ? 0x08 : 0x110, 4), 0);
-      m.sectors = std::make_shared<PartSource>(whole, start, whole->size() - std::min<std::uint64_t>(start, whole->size()));
+      m.sectors =
+          std::make_shared<PartSource>(whole, start, whole->size() - std::min<std::uint64_t>(start, whole->size()));
     } else if (f->id == "2mg") {
       const auto h = whole->bytes(0, 64);
       m.sectors = std::make_shared<PartSource>(whole, le32(h, 24), le32(h, 28));
@@ -349,6 +384,12 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
     mac_partitions(m.sectors, m.volumes);
   } else if (f->id == "mbr") {
     pc_partitions(m.sectors, m.volumes);
+  } else if (f->id == "hdi") {
+    const auto h = whole->bytes(0, 32);
+    pc98_partitions(m.sectors, le32(h, 16), std::uint64_t{le32(h, 16)} * le32(h, 20) * le32(h, 24), m.volumes);
+  } else if (f->id == "nhd") {
+    const auto h = whole->bytes(0x110, 16);
+    pc98_partitions(m.sectors, le16(h, 12), std::uint64_t{le16(h, 12)} * le16(h, 10) * le16(h, 8), m.volumes);
   } else if (f->id == "dsd") {
     for (int side = 0; side < 2; ++side) {
       auto& v = m.volumes.emplace_back();
@@ -357,6 +398,10 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
       v.size = v.source->size();
     }
   } else {
+    m.volumes.emplace_back();
+    m.volumes.back().size = m.sectors->size();
+  }
+  if (m.volumes.empty() && is_one_of(f->id, {"hdi", "nhd"})) { // no partitions: the whole disk
     m.volumes.emplace_back();
     m.volumes.back().size = m.sectors->size();
   }

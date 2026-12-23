@@ -176,6 +176,44 @@ TEST_CASE("An IDE disk takes another shape, and reads several sectors to an inte
   CHECK_FALSE(bench.ide.interrupt());
 }
 
+TEST_CASE("An IDE disk keeps its block size and shape through a software reset", "[devices][ide]") {
+  TestDisk disk;
+  Bench bench;
+  bench.ide.connect_disk(0, &disk);
+  bench.start();
+  const auto software_reset = [&] {
+    bench.ide.write_control(0x06, bench.clock);
+    bench.ide.write_control(0x00, bench.clock);
+    bench.wait();
+  };
+  bench.registers(4, 0, 0, 0xA0);
+  bench.command(0xC6);
+  bench.registers(34, 0, 0, 0xA3);
+  bench.command(0x91);
+  software_reset();
+  bench.registers(4, 1, 1, 0xA0); // 4 * 34 blocks in
+  bench.command(0xC4);
+  // All four sectors, without waiting for a second request.
+  std::vector<std::uint8_t> block;
+  for (int i = 0; i < 4 * 256; ++i) {
+    const int word = bench.ide.read_data(bench.clock);
+    block.push_back(static_cast<std::uint8_t>(word));
+    block.push_back(static_cast<std::uint8_t>(word >> 8));
+  }
+  bench.wait();
+  CHECK(std::ranges::equal(block, std::span(disk.bytes).subspan(136 * 512, 4 * 512)));
+
+  // SET FEATURES CCh asks for the defaults instead: one sector to a block, and the disk's own shape.
+  bench.ide.write(1, 0xCC, bench.clock);
+  bench.command(0xEF);
+  software_reset();
+  bench.command(0xEC);
+  const auto identity = bench.take(512);
+  CHECK(identity[118] == 1);
+  CHECK(identity[110] == 8);
+  CHECK(identity[112] == 17);
+}
+
 TEST_CASE("An ATAPI drive says what it is and reads its disc", "[devices][ide]") {
   const auto disc = test_disc();
   Bench bench;
@@ -231,9 +269,8 @@ TEST_CASE("An ATAPI drive plays audio and says where it is", "[devices][ide]") {
     audio[i] = static_cast<std::uint8_t>(i / optical::kRawSectorBytes + 1);
     audio[i + 3] = 1;
   }
-  const auto disc = optical::CdImage::from_cue(
-      "FILE \"a.bin\" BINARY\n  TRACK 01 AUDIO\n    INDEX 01 00:00:00\n",
-      [&](std::string_view) { return std::optional(audio); });
+  const auto disc = optical::CdImage::from_cue("FILE \"a.bin\" BINARY\n  TRACK 01 AUDIO\n    INDEX 01 00:00:00\n",
+                                               [&](std::string_view) { return std::optional(audio); });
   Bench bench;
   bench.ide.connect_cd(0, true);
   bench.start();

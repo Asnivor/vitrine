@@ -263,6 +263,8 @@ const std::vector<ExtensionCores>& extensions() {
       {"xdf", {"x68000", "pc98"}},
       {"hdm", {"pc98", "x68000"}},
       {"nfd", {"pc98"}},
+      {"hdi", {"pc98"}},
+      {"nhd", {"pc98"}},
       {"fdi", {"zxspectrum"}}, // UKV's; the PC-98's format of the same name is told by its contents
       {"dim", {"x68000", "atarist"}},
       {"lha", {"amiga"}},
@@ -273,7 +275,7 @@ const std::vector<ExtensionCores>& extensions() {
 // ---- the models ----
 
 std::string preset_for(std::string_view core, std::string_view name, std::string_view ext,
-                       const std::filesystem::path& path) {
+                       const std::filesystem::path& path, std::span<const std::uint8_t> start) {
   const auto n = lower(name);
   const auto has = [&](std::string_view tag) { return n.find(tag) != std::string::npos; };
   if (core == "zxspectrum") {
@@ -297,6 +299,12 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   }
   if (core == "amstradcpc" && ext == "cpr") {
     return "gx4000";
+  }
+  if (core == "pc98" && (ext == "hdi" || ext == "nhd")) {
+    // A SASI drive's sectors have 256 bytes, an IDE drive's 512. It is a word of either format's header.
+    const std::size_t at = ext == "hdi" ? 0x10 : 0x11C;
+    const bool sasi = start.size() > at + 1 && start[at] == 0 && start[at + 1] == 1;
+    return sasi ? "fs" : "us";
   }
   return {};
 }
@@ -333,7 +341,7 @@ Recognised recognise(const std::filesystem::path& path, std::string_view name, s
     told = entry->cores.size() != 1;
   }
   for (const auto& core : cores) {
-    result.machines.push_back({core, preset_for(core, name, ext, path)});
+    result.machines.push_back({core, preset_for(core, name, ext, path, start)});
   }
   result.sure = !cores.empty() && (cores.size() == 1 || told);
   return result;

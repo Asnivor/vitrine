@@ -22,9 +22,9 @@ public:
 
   struct Result {
     bool good = true;
-    bool seeks = false;  // the heads move first
-    int sectors = 0;     // read from the disc, for the time that takes
-    int parameters = 0;  // bytes that the program is to send (MODE SELECT)
+    bool seeks = false; // the heads move first
+    int sectors = 0;    // read from the disc, for the time that takes
+    int parameters = 0; // bytes that the program is to send (MODE SELECT)
   };
 
   void reset();

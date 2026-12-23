@@ -138,40 +138,7 @@ void Board::reset() {
   printer_ppi_.reset();
   printer_ppi_.write(kPpiControl, kPrinterPortsMode);
   characters_.reset();
-  if (options_.machine.soft_switches) {
-    // The start-up code of the US and the BX2 takes the switches from where the battery keeps them: a character of the
-    // user's own, 0156, one bank in each half.
-    constexpr std::uint32_t kKept = 0x01560;
-    for (std::uint32_t i = 0; i < 12; ++i) {
-      characters_.write(kKept + CharacterGenerator::kRight + i, soft_switches_[i]);
-      characters_.write(kKept + i, soft_switches_[12 + i]);
-    }
-    if (options_.machine.rom_overlay) {
-      // The BX2 also keeps what it found the last time that it started, which it would otherwise look for and start
-      // again: as its start-up code leaves it.
-      struct Kept {
-        std::uint32_t glyph;
-        std::array<std::uint8_t, 16> bytes;
-      };
-      static constexpr Kept kLastTime[] = {
-          {0x10560, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x04, 0, 0x04, 0x35, 0}},
-          {0x12560, {0, 0, 0, 0, 0, 0, 0x01, 0x04, 0, 0x05, 0, 0xFF, 0xFF, 0, 0, 0}},
-          {0x20560, {0, 0xC1, 0x8C, 0x80, 0xCD, 0xFF, 0, 0, 0xAA, 0x55, 0x68, 0x86, 0x82, 0xFF, 0, 0}},
-          {0x21560, {0, 0, 0x03, 0, 0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}},
-          {0x2A560, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x1F, 0x1F, 0xFF, 0xFF, 0x1F, 0x1F}},
-          {0x2B560, {0xFF, 0xFF}},
-          {0x30560, {0x20}}};
-      for (const Kept& kept : kLastTime) {
-        for (std::uint32_t i = 0; i < kept.bytes.size(); ++i) {
-          characters_.write(kept.glyph + CharacterGenerator::kRight + i, kept.bytes[i]);
-        }
-      }
-      // What it puts into port 31, upside down; and the byte that brings the ten to nothing.
-      const int port_31 = 0xFF ^ soft_switches_[1];
-      characters_.write(0x20562 + CharacterGenerator::kRight, static_cast<std::uint8_t>(port_31));
-      characters_.write(0x2056A + CharacterGenerator::kRight, static_cast<std::uint8_t>(0x68 + 0x8C - port_31));
-    }
-  }
+  fill_battery_memory();
   video_.reset(now_);
   keyboard_.reset(now_);
   mouse_.reset(now_);
@@ -303,8 +270,8 @@ void Board::update_requests() {
   master_pic_.set_request(kTimerInterrupt, timer_.output(0));
   master_pic_.set_request(kKeyboardInterrupt, keyboard_link_.receive_ready());
   // Port 35's low bits let the serial chip's three conditions through.
-  const int serial = (serial_.receive_ready() ? 1 : 0) | (serial_.transmit_empty() ? 2 : 0) |
-                     (serial_.transmit_ready() ? 4 : 0);
+  const int serial =
+      (serial_.receive_ready() ? 1 : 0) | (serial_.transmit_empty() ? 2 : 0) | (serial_.transmit_ready() ? 4 : 0);
   master_pic_.set_request(kSerialInterrupt, (serial & system_ppi_.read(2) & 7) != 0);
 
   master_pic_.set_request(kMidiInterrupt, midi_.interrupt());
@@ -440,9 +407,8 @@ std::uint8_t Board::read_high8(std::uint32_t address) {
 
 std::uint16_t Board::read_high16(std::uint32_t address) {
   const std::uint32_t target = decode(address);
-  const bool graphics =
-      !in_window(target) &&
-      ((target >= kGraphics && target < kOptionRoms) || (target >= kFourthPlane && target < kBios));
+  const bool graphics = !in_window(target) &&
+                        ((target >= kGraphics && target < kOptionRoms) || (target >= kFourthPlane && target < kBios));
   if (graphics && (target & 1) == 0) {
     const PlaneAddress at = plane_at(target);
     if (at.plane == 3 && !video_.sixteen_colours()) {
@@ -486,9 +452,8 @@ void Board::write_high8(std::uint32_t address, std::uint8_t value) {
 
 void Board::write_high16(std::uint32_t address, std::uint16_t value) {
   const std::uint32_t target = decode(address);
-  const bool graphics =
-      !in_window(target) &&
-      ((target >= kGraphics && target < kOptionRoms) || (target >= kFourthPlane && target < kBios));
+  const bool graphics = !in_window(target) &&
+                        ((target >= kGraphics && target < kOptionRoms) || (target >= kFourthPlane && target < kBios));
   if (graphics && (target & 1) == 0) {
     const PlaneAddress at = plane_at(target);
     if (at.plane == 3 && !video_.sixteen_colours()) {
@@ -637,6 +602,7 @@ bool Board::write_late_port(int port, std::uint8_t value) {
   if (options_.machine.soft_switches) {
     if ((port & 0xF0FF) == 0x801E && port >= 0x841E) {
       soft_switches_[static_cast<std::size_t>(soft_switch_bank_ * 12 + (port >> 8 & 15) - 4)] = value;
+      show_battery_memory();
       return true;
     }
     if (port == 0x8F1F && (value == 0x80 || value == 0xC0)) {
@@ -657,7 +623,7 @@ bool Board::write_late_port(int port, std::uint8_t value) {
     return true;
   }
   if (port == 0x43F && (value & 0xF0) == 0x20 && options_.machine.soft_switches) {
-    window_shown_ = (value & 2) == 0;
+    window_shown_ = (value & 2) != 0;
     processor_->flush_pages();
     return true;
   }
@@ -668,6 +634,61 @@ bool Board::write_late_port(int port, std::uint8_t value) {
     return true;
   }
   return false;
+}
+
+// The start-up code of the US and the BX2 takes the switches from where the battery keeps them: a character of the
+// user's own, 0156, one bank in each half.
+void Board::fill_battery_memory() {
+  if (!options_.machine.soft_switches) {
+    return;
+  }
+  if (options_.machine.rom_overlay) {
+    characters_.show_kept(true);
+  }
+  constexpr std::uint32_t kKept = 0x01560;
+  for (std::uint32_t i = 0; i < 12; ++i) {
+    characters_.write(kKept + CharacterGenerator::kRight + i, soft_switches_[i]);
+    characters_.write(kKept + i, soft_switches_[12 + i]);
+  }
+  if (options_.machine.rom_overlay) {
+    // The BX2 also keeps what it found the last time that it started, which it would otherwise look for and start
+    // again: as its start-up code leaves it.
+    struct Kept {
+      std::uint32_t glyph;
+      std::array<std::uint8_t, 16> bytes;
+    };
+    static constexpr Kept kLastTime[] = {
+        {0x10560, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x04, 0, 0x04, 0x35, 0}},
+        {0x12560, {0, 0, 0, 0, 0, 0, 0x01, 0, 0, 0x05, 0, 0xFF, 0xFF, 0, 0, 0}},
+        {0x20560, {0, 0xC1, 0x8C, 0x80, 0xCD, 0xFF, 0, 0, 0xAA, 0x55, 0x68, 0x86, 0x82, 0xFF, 0, 0}},
+        {0x21560, {0, 0, 0x03, 0, 0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}},
+        {0x2A560, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x1F, 0x1F, 0xFF, 0xFF, 0x1F, 0x1F}},
+        {0x2B560, {0xFF, 0xFF}},
+        {0x30560, {0x20}}};
+    for (const Kept& kept : kLastTime) {
+      for (std::uint32_t i = 0; i < kept.bytes.size(); ++i) {
+        characters_.write(kept.glyph + CharacterGenerator::kRight + i, kept.bytes[i]);
+      }
+    }
+    // What it puts into port 31, upside down; and the byte that brings the ten to nothing.
+    const int port_31 = 0xFF ^ soft_switches_[1];
+    characters_.write(0x20562 + CharacterGenerator::kRight, static_cast<std::uint8_t>(port_31));
+    // Bit 7 of byte 4 leaves ROM BASIC out, as NEC sent the machine out.
+    const int basic = options_.rom_basic ? 0x4D : 0xCD;
+    characters_.write(0x20564 + CharacterGenerator::kRight, static_cast<std::uint8_t>(basic));
+    characters_.write(0x2056A + CharacterGenerator::kRight,
+                      static_cast<std::uint8_t>(0x68 + 0x8C - port_31 + 0xCD - basic));
+    show_battery_memory();
+  }
+}
+
+// Bit 2 of switch 8E1E puts the BX2's battery-backed memory where the user's characters are. Its start-up code sets it
+// to look at what it keeps, and clears it to test the characters and before it hands over to the BIOS.
+void Board::show_battery_memory() {
+  constexpr std::size_t kSwitch8E = 10;
+  if (options_.machine.rom_overlay) {
+    characters_.show_kept((soft_switches_[kSwitch8E] & 0x04) != 0);
+  }
 }
 
 // The machines' own defaults, from their start-up code, which would otherwise write them, say so and start again. Each
@@ -681,9 +702,8 @@ void Board::set_default_soft_switches() {
   }
   constexpr int kParity = 0x10;
   const int switches = switches2_ & ~kParity;
-  soft_switches_[1] = static_cast<std::uint8_t>((std::popcount(static_cast<unsigned>(switches)) & 1) != 0
-                                                    ? switches
-                                                    : switches | kParity);
+  soft_switches_[1] = static_cast<std::uint8_t>(
+      (std::popcount(static_cast<unsigned>(switches)) & 1) != 0 ? switches : switches | kParity);
 }
 
 std::uint8_t Board::in8(int port) {
@@ -738,11 +758,13 @@ std::uint8_t Board::in8(int port) {
   case 0x31:
   case 0x33:
   case 0x35:
-  case 0x37: return static_cast<std::uint8_t>(system_ppi_.read(port >> 1 & 3));
+  case 0x37:
+    return static_cast<std::uint8_t>(system_ppi_.read(port >> 1 & 3));
   case 0x40:
   case 0x42:
   case 0x44:
-  case 0x46: return static_cast<std::uint8_t>(printer_ppi_.read(port >> 1 & 3));
+  case 0x46:
+    return static_cast<std::uint8_t>(printer_ppi_.read(port >> 1 & 3));
   case 0x41:
     polled_ = true;
     value = keyboard_link_.read_data();
@@ -763,7 +785,8 @@ std::uint8_t Board::in8(int port) {
     return static_cast<std::uint8_t>(port == 0x5C ? count : port == 0x5F ? count >> 16 : count >> 8);
   }
   // The BX2 waits for bit 0 after each write to its extended memory.
-  case 0xF0: return options_.machine.rom_overlay ? 1 : 0;
+  case 0xF0:
+    return options_.machine.rom_overlay ? 1 : 0;
   case kMidiData:
   case kMidiControl:
     if (!options_.midi) {
@@ -773,13 +796,17 @@ std::uint8_t Board::in8(int port) {
     value = port == kMidiData ? midi_.read_data() : midi_.status();
     update_requests();
     return value;
-  case 0xF2: return static_cast<std::uint8_t>(a20_ ? 0xFE : 0xFF);
-  case 0xF6: return static_cast<std::uint8_t>(0xFC | (nmi_enabled_ ? 2 : 0) | (a20_ ? 0 : 1));
+  case 0xF2:
+    return static_cast<std::uint8_t>(a20_ ? 0xFE : 0xFF);
+  case 0xF6:
+    return static_cast<std::uint8_t>(0xFC | (nmi_enabled_ ? 2 : 0) | (a20_ ? 0 : 1));
   case 0x7FD9:
   case 0x7FDB:
   case 0x7FDD:
-  case 0x7FDF: return mouse_.read((port - 0x7FD9) >> 1, now_);
-  default: return 0xFF;
+  case 0x7FDF:
+    return mouse_.read((port - 0x7FD9) >> 1, now_);
+  default:
+    return 0xFF;
   }
 }
 
@@ -858,7 +885,9 @@ void Board::out8(int port, std::uint8_t value) {
   case 0x23:
   case 0x25:
   case 0x27:
-  case 0x29: write_dma_page(port, value); break;
+  case 0x29:
+    write_dma_page(port, value);
+    break;
   case 0x30:
   case 0x32:
     catch_up_serial();
@@ -881,7 +910,9 @@ void Board::out8(int port, std::uint8_t value) {
   case 0x40:
   case 0x42:
   case 0x44:
-  case 0x46: printer_ppi_.write(port >> 1 & 3, value); break;
+  case 0x46:
+    printer_ppi_.write(port >> 1 & 3, value);
+    break;
   case 0x41:
     catch_up_serial();
     keyboard_link_.write_data(value);
@@ -899,16 +930,24 @@ void Board::out8(int port, std::uint8_t value) {
     schedule();
     break;
   }
-  case 0x50: nmi_enabled_ = false; break;
-  case 0x52: nmi_enabled_ = true; break;
-  case 0x5F: processor_->stall(kMicrosecond * 6 / 10); break;
+  case 0x50:
+    nmi_enabled_ = false;
+    break;
+  case 0x52:
+    nmi_enabled_ = true;
+    break;
+  case 0x5F:
+    processor_->stall(kMicrosecond * 6 / 10);
+    break;
   case 0xF0:
     processor_reset_ = true;
     if (options_.machine.address_mask != 0xFFFFF) {
       set_a20(false);
     }
     break;
-  case 0xF2: set_a20(true); break;
+  case 0xF2:
+    set_a20(true);
+    break;
   case 0xF6:
     if ((value & 0xFE) == 2 && options_.machine.address_mask != 0xFFFFF) {
       set_a20((value & 1) == 0);
@@ -940,8 +979,11 @@ void Board::out8(int port, std::uint8_t value) {
       schedule();
     }
     break;
-  case 0xBFDB: mouse_.set_rate(value); break;
-  default: break;
+  case 0xBFDB:
+    mouse_.set_rate(value);
+    break;
+  default:
+    break;
   }
 }
 
@@ -992,9 +1034,18 @@ void Board::dma_device_write(int channel, std::uint8_t value) {
   }
 }
 
+void Board::dma_device_verify(int channel) {
+  // The FS's BIOS verifies a hard disk's sectors this way: DACK alone takes the SASI controller's bytes.
+  if (channel == kSasiDma && disks_.sasi() != nullptr) {
+    static_cast<void>(disks_.sasi()->dma_read(now_));
+  }
+}
+
 void Board::dma_end(int channel) {
   if (channel == kHighDensityDma || channel == kLowDensityDma) {
     disks_.terminal_count();
+  } else if (channel == kSasiDma && disks_.sasi() != nullptr) {
+    disks_.sasi()->terminal_count(now_);
   }
 }
 

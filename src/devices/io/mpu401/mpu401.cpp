@@ -127,12 +127,15 @@ void Mpu401::write_command(std::uint8_t value, std::int64_t clock) {
       playing_ = false;
       all_notes_off();
       break;
-    case 0x08: start_playing(); break;
+    case 0x08:
+      start_playing();
+      break;
     case 0x0C:
       playing_ = true;
       restart_ticks();
       break;
-    default: break;
+    default:
+      break;
     }
     return;
   }
@@ -148,10 +151,18 @@ void Mpu401::write_command(std::uint8_t value, std::int64_t clock) {
     return;
   }
   switch (value) {
-  case 0x3F: uart_ = true; break;
-  case 0x8E: conductor_on_ = false; break;
-  case 0x8F: conductor_on_ = true; break;
-  case 0x94: clock_to_host_ = false; break;
+  case 0x3F:
+    uart_ = true;
+    break;
+  case 0x8E:
+    conductor_on_ = false;
+    break;
+  case 0x8F:
+    conductor_on_ = true;
+    break;
+  case 0x94:
+    clock_to_host_ = false;
+    break;
   case 0x95:
     if (!ticking()) {
       restart_ticks();
@@ -159,11 +170,21 @@ void Mpu401::write_command(std::uint8_t value, std::int64_t clock) {
     clock_to_host_ = true;
     host_count_ = 0;
     break;
-  case 0xAB: answer(0); break;    // the recording counter
-  case 0xAC: answer(0x15); break; // version 1.5
-  case 0xAD: answer(0x01); break; // revision A
-  case 0xAF: answer(tempo_); break;
-  case 0xB1: relative_tempo_ = kNormalTempo; break;
+  case 0xAB:
+    answer(0);
+    break; // the recording counter
+  case 0xAC:
+    answer(0x15);
+    break; // version 1.5
+  case 0xAD:
+    answer(0x01);
+    break; // revision A
+  case 0xAF:
+    answer(tempo_);
+    break;
+  case 0xB1:
+    relative_tempo_ = kNormalTempo;
+    break;
   case 0xB8:
     for (Track& track : tracks_) {
       track.counter = 0;
@@ -177,10 +198,17 @@ void Mpu401::write_command(std::uint8_t value, std::int64_t clock) {
   case 0xC5:
   case 0xC6:
   case 0xC7:
-  case 0xC8: timebase_ = (value - 0xC0) * 24; break;
-  case 0xDF: expect_ = Expect::Exclusive; break;
-  case 0xFF: set_defaults(); break;
-  default: break;
+  case 0xC8:
+    timebase_ = (value - 0xC0) * 24;
+    break;
+  case 0xDF:
+    expect_ = Expect::Exclusive;
+    break;
+  case 0xFF:
+    set_defaults();
+    break;
+  default:
+    break;
   }
 }
 
@@ -190,10 +218,17 @@ void Mpu401::set_parameter(int command, int value) {
     tempo_ = std::max(value, 8);
     relative_tempo_ = kNormalTempo;
     break;
-  case 0xE1: relative_tempo_ = value; break;
-  case 0xE7: host_rate_ = std::max(value, 4); break;
-  case 0xEC: active_tracks_ = value; break;
-  default: break; // the metronome, MIDI clocks in and the channel filters
+  case 0xE1:
+    relative_tempo_ = value;
+    break;
+  case 0xE7:
+    host_rate_ = std::max(value, 4);
+    break;
+  case 0xEC:
+    active_tracks_ = value;
+    break;
+  default:
+    break; // the metronome, MIDI clocks in and the channel filters
   }
 }
 
@@ -335,8 +370,11 @@ void Mpu401::write_data(std::uint8_t value, std::int64_t clock) {
     expect_ = Expect::TrackEvent;
     break;
   }
-  case Expect::TrackEvent: event_byte(tracks_[static_cast<std::size_t>(requested_)], value); break;
-  default: break;
+  case Expect::TrackEvent:
+    event_byte(tracks_[static_cast<std::size_t>(requested_)], value);
+    break;
+  default:
+    break;
   }
 }
 

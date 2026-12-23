@@ -45,8 +45,9 @@ void Upd4990a::set(std::string_view date_time) {
   // Zeller's congruence, turned to count from Sunday.
   const int shifted_month = month < 3 ? month + 12 : month;
   const int shifted_year = month < 3 ? year - 1 : year;
-  const int weekday =
-      (day + 13 * (shifted_month + 1) / 5 + shifted_year + shifted_year / 4 - shifted_year / 100 + shifted_year / 400 + 6) % 7;
+  const int weekday = (day + 13 * (shifted_month + 1) / 5 + shifted_year + shifted_year / 4 - shifted_year / 100 +
+                       shifted_year / 400 + 6) %
+                      7;
   calendar_ = pack(year % 100, month, weekday, day, number(11, 2), number(14, 2), number(17, 2));
   fraction_ = 0;
 }

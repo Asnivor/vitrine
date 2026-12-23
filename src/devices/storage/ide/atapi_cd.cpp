@@ -41,7 +41,7 @@ int from_bcd(int value) { return (value >> 4) * 10 + (value & 15); }
 constexpr std::array<std::uint8_t, 8> kErrorPage{0x01, 0x06};
 constexpr std::array<std::uint8_t, 8> kDevicePage{0x0D, 0x06, 0, 0, 0, 60, 0, kFramesASecond};
 constexpr std::array<std::uint8_t, 16> kAudioPage{0x0E, 0x0E, 0x04, 0, 0, 0, 0, kFramesASecond, 0x01, 0xFF, 0x02, 0xFF};
-constexpr std::array<std::uint8_t, 20> kAbilityPage{0x2A, 0x12, 0,    0, 0x71, 0x65, 0x29, 0x03, 0x01, 0x61,
+constexpr std::array<std::uint8_t, 20> kAbilityPage{0x2A, 0x12, 0,    0,    0x71, 0x65, 0x29, 0x03, 0x01, 0x61,
                                                     0x01, 0x00, 0x00, 0x80, 0x01, 0x61, 0,    0,    0,    0};
 // NEC's own page, which its MS-DOS driver looks at first. What is known of it is Neko Project II's.
 constexpr std::array<std::uint8_t, 16> kNecPage{0x0F, 0x10, 0, 0, 0x11, 0x18};
@@ -133,20 +133,24 @@ AtapiCd::Result AtapiCd::execute(std::span<const std::uint8_t, kPacket> packet) 
   }
 
   switch (command) {
-  case 0x1E: return {}; // PREVENT/ALLOW MEDIUM REMOVAL
-  case 0x55: {          // MODE SELECT
+  case 0x1E:
+    return {}; // PREVENT/ALLOW MEDIUM REMOVAL
+  case 0x55: { // MODE SELECT
     Result result;
     result.parameters = word_at(&packet[7]);
     return result;
   }
-  case 0x5A: return mode_sense(packet);
-  case 0xBB: return {}; // SET CD SPEED
-  case 0xBD: {          // MECHANISM STATUS
+  case 0x5A:
+    return mode_sense(packet);
+  case 0xBB:
+    return {}; // SET CD SPEED
+  case 0xBD: { // MECHANISM STATUS
     std::array<std::uint8_t, 8> status{};
     status[5] = 1;
     return reply(status, static_cast<std::size_t>(word_at(&packet[8])));
   }
-  default: break;
+  default:
+    break;
   }
 
   static constexpr std::array<std::uint8_t, 15> kNeedDisc{0x00, 0x1B, 0x25, 0x28, 0x2B, 0x42, 0x43, 0x45,
@@ -168,21 +172,24 @@ AtapiCd::Result AtapiCd::execute(std::span<const std::uint8_t, kPacket> packet) 
     capacity[6] = optical::kDataSectorBytes >> 8;
     return reply(capacity, capacity.size());
   }
-  case 0x28: return read(long_at(&packet[2]), static_cast<std::uint32_t>(word_at(&packet[7])), optical::kDataSectorBytes);
-  case 0xA8: return read(long_at(&packet[2]), long_at(&packet[6]), optical::kDataSectorBytes);
+  case 0x28:
+    return read(long_at(&packet[2]), static_cast<std::uint32_t>(word_at(&packet[7])), optical::kDataSectorBytes);
+  case 0xA8:
+    return read(long_at(&packet[2]), long_at(&packet[6]), optical::kDataSectorBytes);
   case 0x2B: { // SEEK
     audio_ = Audio::None;
     Result result;
     result.seeks = true;
     return result;
   }
-  case 0x42: return read_subchannel(packet);
-  case 0x43: return read_toc(packet);
+  case 0x42:
+    return read_subchannel(packet);
+  case 0x43:
+    return read_toc(packet);
   case 0x45: // PLAY AUDIO, by block
   case 0xA5: {
     const auto from = static_cast<std::int32_t>(long_at(&packet[2]));
-    const auto length =
-        command == 0x45 ? word_at(&packet[7]) : static_cast<std::int32_t>(long_at(&packet[6]));
+    const auto length = command == 0x45 ? word_at(&packet[7]) : static_cast<std::int32_t>(long_at(&packet[6]));
     return play(from == -1 ? audio_at_ : from, (from == -1 ? audio_at_ : from) + length);
   }
   case 0x47: { // PLAY AUDIO, by time
@@ -213,7 +220,8 @@ AtapiCd::Result AtapiCd::execute(std::span<const std::uint8_t, kPacket> packet) 
     return read(static_cast<std::uint32_t>(from), static_cast<std::uint32_t>(count),
                 static_cast<int>(whole ? optical::kRawSectorBytes : optical::kDataSectorBytes));
   }
-  default: return {}; // TEST UNIT READY
+  default:
+    return {}; // TEST UNIT READY
   }
 }
 

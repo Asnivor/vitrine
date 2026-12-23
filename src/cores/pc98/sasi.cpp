@@ -101,8 +101,10 @@ void Sasi::execute(std::int64_t time) {
   drive_ = command_[1] >> 5 & 1;
   const auto address = static_cast<std::uint32_t>((command_[1] & 0x1F) << 16 | command_[2] << 8 | command_[3]);
   switch (command_[0]) {
-  case 0x00: finish(disk() != nullptr ? 0 : kNotReady, time); break; // test drive ready
-  case 0x01:                                                          // recalibrate
+  case 0x00:
+    finish(disk() != nullptr ? 0 : kNotReady, time);
+    break;   // test drive ready
+  case 0x01: // recalibrate
     block_ = 0;
     finish(disk() != nullptr ? 0 : kNotReady, time + kSeek);
     break;
@@ -153,8 +155,12 @@ void Sasi::execute(std::int64_t time) {
     std::ranges::copy(kName, buffer_.begin() + 8);
     break;
   }
-  case 0xC2: start(Phase::Parameters, time); break; // the drive's shape, which it knows
-  default: finish(0, time); break;
+  case 0xC2:
+    start(Phase::Parameters, time);
+    break; // the drive's shape, which it knows
+  default:
+    finish(0, time);
+    break;
   }
 }
 
@@ -197,6 +203,15 @@ void Sasi::put_data(std::uint8_t value, std::int64_t time) {
   }
 }
 
+void Sasi::terminal_count(std::int64_t time) {
+  while (ready_ && position_ != 0 && phase_ == Phase::Read) {
+    (void)take_data(time);
+  }
+  while (ready_ && position_ != 0 && phase_ == Phase::Write) {
+    put_data(0, time);
+  }
+}
+
 // ---- ports ----
 
 std::uint8_t Sasi::read(int port, std::int64_t time) {
@@ -211,17 +226,27 @@ std::uint8_t Sasi::read(int port, std::int64_t time) {
       value |= kBusy | (ready_ ? kRequest : 0);
     }
     switch (phase_) {
-    case Phase::Command: value |= kCommandOrStatus; break;
+    case Phase::Command:
+      value |= kCommandOrStatus;
+      break;
     case Phase::Read:
-    case Phase::Reply: value |= kInput; break;
-    case Phase::Status: value |= kCommandOrStatus | kInput; break;
-    case Phase::Message: value |= kMessage | kCommandOrStatus | kInput; break;
-    default: break;
+    case Phase::Reply:
+      value |= kInput;
+      break;
+    case Phase::Status:
+      value |= kCommandOrStatus | kInput;
+      break;
+    case Phase::Message:
+      value |= kMessage | kCommandOrStatus | kInput;
+      break;
+    default:
+      break;
     }
     return static_cast<std::uint8_t>(value);
   }
   switch (phase_) {
-  case Phase::Read: return take_data(time);
+  case Phase::Read:
+    return take_data(time);
   case Phase::Reply: {
     const std::uint8_t value = buffer_[static_cast<std::size_t>(position_)];
     if (++position_ == reply_bytes_) {
@@ -229,12 +254,15 @@ std::uint8_t Sasi::read(int port, std::int64_t time) {
     }
     return value;
   }
-  case Phase::Status: phase_ = Phase::Message; return error_ != 0 ? 0x02 : 0x00;
+  case Phase::Status:
+    phase_ = Phase::Message;
+    return error_ != 0 ? 0x02 : 0x00;
   case Phase::Message:
     phase_ = Phase::Free;
     ready_ = false;
     return 0;
-  default: return 0;
+  default:
+    return 0;
   }
 }
 
@@ -272,8 +300,11 @@ void Sasi::write(int port, std::uint8_t value, std::int64_t time) {
     }
     break;
   }
-  case Phase::Write: put_data(value, time); break;
-  default: break;
+  case Phase::Write:
+    put_data(value, time);
+    break;
+  default:
+    break;
   }
 }
 

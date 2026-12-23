@@ -36,6 +36,15 @@ TEST_CASE("8253 mode 3 square wave", "[i8253]") {
   CHECK(waveform(3, 4, 8) == "11001100");
 }
 
+TEST_CASE("8253 mode 3 from 1 runs the full count", "[i8253]") {
+  I8253 timer;
+  timer.write(3, 0x36);
+  timer.write(0, 1);
+  timer.write(0, 0);
+  timer.gate(0, true);
+  CHECK(timer.clock(0, 1 + 65536 * 3) == 3);
+}
+
 TEST_CASE("8253 mode 4 software strobe", "[i8253]") { CHECK(waveform(4, 3, 8) == "11101111"); }
 
 TEST_CASE("8253 mode 5 hardware strobe", "[i8253]") { CHECK(waveform(5, 3, 8) == "11101111"); }

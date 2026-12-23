@@ -7,6 +7,8 @@ the registers a word at a time and wait for the drives' interrupt. `AtapiCd` is 
 - **Hard disks**: read, write and verify sectors by cylinder, head and sector or by block, one or several (READ and
   WRITE MULTIPLE) to an interrupt; IDENTIFY; INITIALIZE DEVICE PARAMETERS; the power commands. The owner keeps the
   sectors (`IdeDisk`).
+- **Resets**: a software reset leaves the disks' shape and block size alone unless SET FEATURES CC asked otherwise; a
+  hardware reset restores them.
 - **CD-ROM**: data in 2,048 or 2,352-byte sectors, the contents table, the position, audio tracks (`next_sample()` gives
   them at 44,100 Hz), volumes, and the sense data.
 - **Time**: every command keeps the drive busy for about what a drive of 1993 took (12 ms for a seek, a double-speed CD).

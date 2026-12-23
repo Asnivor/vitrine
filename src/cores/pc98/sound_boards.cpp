@@ -70,9 +70,12 @@ std::uint8_t PcmQueue::read(int port, std::int64_t time) const {
   }
   case 0xA468:
     return static_cast<std::uint8_t>((control_ & ~kInterruptFlag) | (interrupt_ ? kInterruptFlag : 0));
-  case 0xA46A: return mode_;
-  case 0xA66E: return muted_ ? 1 : 0;
-  default: return 0;
+  case 0xA46A:
+    return mode_;
+  case 0xA66E:
+    return muted_ ? 1 : 0;
+  default:
+    return 0;
   }
 }
 
@@ -116,8 +119,11 @@ void PcmQueue::write(int port, std::uint8_t value, std::int64_t time) {
       ++count_;
     }
     break;
-  case 0xA66E: muted_ = (value & 1) != 0; break;
-  default: break;
+  case 0xA66E:
+    muted_ = (value & 1) != 0;
+    break;
+  default:
+    break;
   }
 }
 

@@ -17,15 +17,16 @@ namespace vitrine::devices {
 // NEC's uPD7220 graphics display controller: a 16-byte FIFO, a display address generator and a figure drawer that makes
 // one read-modify-write cycle a dot (NEC, uPD7220/7220A User's Manual, 1985).
 //
-// Time is the chip's own 2xWCLK clock. A figure is drawn a dot at a time as run_to() advances, and the FIFO waits behind
-// it. The board owns the raster: it asks for each line's address as it draws it, and says when each line begins, so that a
-// chip set to draw only during blanking does.
+// Time is the chip's own 2xWCLK clock. A figure is drawn a dot at a time as run_to() advances, and the FIFO waits
+// behind it. The board owns the raster: it asks for each line's address as it draws it, and says when each line begins,
+// so that a chip set to draw only during blanking does.
 //
 // Memory is the board's display memory, in 16-bit words:
 //   std::uint16_t gdc_read(std::uint32_t address);
 //   void gdc_modify(std::uint32_t address, std::uint16_t data, std::uint16_t mask, int operation);
 // where `data` has only bits that `mask` lets through, and `operation` is one of Operation.
-template <class Memory> class Upd7220 {
+template <class Memory>
+class Upd7220 {
 public:
   enum Operation { kReplace, kComplement, kReset, kSet };
   // Status register bits.

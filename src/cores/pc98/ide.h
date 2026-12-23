@@ -49,7 +49,8 @@ private:
   }
 
   int cables_;
-  std::array<devices::IdeChannel, 2> channels_{devices::IdeChannel(kTicksPerSecond), devices::IdeChannel(kTicksPerSecond)};
+  std::array<devices::IdeChannel, 2> channels_{devices::IdeChannel(kTicksPerSecond),
+                                               devices::IdeChannel(kTicksPerSecond)};
   std::array<std::uint8_t, 2> banks_{};
   bool ram_connected_ = false;
   std::array<std::uint8_t, kRamBytes> ram_{};

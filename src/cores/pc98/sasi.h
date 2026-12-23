@@ -31,6 +31,9 @@ public:
   [[nodiscard]] bool data_request() const;
   std::uint8_t dma_read(std::int64_t time) { return take_data(time); }
   void dma_write(std::uint8_t value, std::int64_t time) { put_data(value, time); }
+  // The DMA channel's count has run out. The BIOS rounds its lengths up to whole sectors, so the interface has to see
+  // the rest of the last one through by itself.
+  void terminal_count(std::int64_t time);
   [[nodiscard]] bool active() const { return phase_ != Phase::Free; }
 
   void sync_state(emu::StateArchive& archive);

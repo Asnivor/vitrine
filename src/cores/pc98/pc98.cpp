@@ -98,13 +98,17 @@ Board::Options board_options(const SettingsValues& settings) {
   options.machine = machine_from(settings);
   options.ram_bytes = kConventional;
   if (options.machine.address_mask != 0xFFFFF) {
-    options.ram_bytes += static_cast<std::uint32_t>(std::stoi(settings.get_string("extended_ram"))) << 20;
+    // The BX2 has the 3 MB that it was sold with: its start-up code asks a SIMM how big it is, in a way not known here.
+    constexpr int kBx2Megabytes = 3;
+    const int megabytes = options.machine.rom_overlay ? kBx2Megabytes : std::stoi(settings.get_string("extended_ram"));
+    options.ram_bytes += static_cast<std::uint32_t>(megabytes) << 20;
   }
   options.sound = sound_from(settings.get_string("sound"));
   options.midi = settings.get_bool("midi");
   options.scan = settings.get_string("monitor") == "15" ? Video::Scan::k15kHz : Video::Scan::k24kHz;
   options.gdc_5mhz = settings.get_string("gdc_clock") == "5";
   options.eight_colours = settings.get_string("colours") == "8";
+  options.rom_basic = settings.get_bool("rom_basic");
   options.clock_start = checked_date(settings.get_string("clock_start"));
   return options;
 }
@@ -180,8 +184,13 @@ public:
     const Video& video = board_.video();
     const int height = video.height();
     // The monitor's picture is four by three whatever its lines.
-    return {monitor_.showing() ? video.pixels() : kBlack.data(), Video::kWidth, height, Video::kWidth, Video::kWidth,
-            480, 1};
+    return {monitor_.showing() ? video.pixels() : kBlack.data(),
+            Video::kWidth,
+            height,
+            Video::kWidth,
+            Video::kWidth,
+            480,
+            1};
   }
   AudioView audio() const override { return audio_; }
   Rational refresh_rate() const override {
@@ -243,6 +252,7 @@ public:
     if (data.size() == kSwitchBytes + soft) {
       std::ranges::copy(data.first(kSwitchBytes), board_.video().text_memory().last(kSwitchBytes).begin());
       std::ranges::copy(data.subspan(kSwitchBytes), board_.soft_switches().begin());
+      board_.fill_battery_memory();
     }
   }
 
@@ -258,7 +268,8 @@ private:
     midi_sent_.clear();
     for (const auto& sent : board_.midi().sent()) {
       if (midi_sent_.size() < kMidiRoom) {
-        midi_sent_.push_back({static_cast<std::uint64_t>(sent.clock / kMillisecond * 1000 + sent.clock % kMillisecond * 1000 / kMillisecond),
+        midi_sent_.push_back({static_cast<std::uint64_t>(sent.clock / kMillisecond * 1000 +
+                                                         sent.clock % kMillisecond * 1000 / kMillisecond),
                               sent.value});
       }
     }
@@ -277,19 +288,32 @@ private:
 
   void* query_service(ServiceId id) override {
     switch (id) {
-    case ServiceId::OnScreenKeyboard: return static_cast<OnScreenKeyboard*>(&board_.keyboard());
-    case ServiceId::MediaBay: return static_cast<MediaBay*>(&board_.disks());
-    case ServiceId::DriveActivity: return static_cast<DriveActivity*>(&board_.disks());
-    case ServiceId::DiskInfo: return static_cast<DiskInfo*>(&board_.disks());
-    case ServiceId::DriveLight: return static_cast<DriveLight*>(&board_.disks());
-    case ServiceId::SaveRam: return static_cast<SaveRam*>(this);
-    case ServiceId::MidiOut: return options_.midi ? static_cast<MidiOut*>(this) : nullptr;
-    case ServiceId::MemoryDomains: return static_cast<MemoryDomains*>(this);
-    case ServiceId::Debuggable: return static_cast<Debuggable*>(this);
-    case ServiceId::Disassembler: return static_cast<Disassembler*>(this);
-    case ServiceId::Tracer: return static_cast<Tracer*>(this);
-    case ServiceId::ExecHooks: return static_cast<ExecHooks*>(this);
-    default: return nullptr;
+    case ServiceId::OnScreenKeyboard:
+      return static_cast<OnScreenKeyboard*>(&board_.keyboard());
+    case ServiceId::MediaBay:
+      return static_cast<MediaBay*>(&board_.disks());
+    case ServiceId::DriveActivity:
+      return static_cast<DriveActivity*>(&board_.disks());
+    case ServiceId::DiskInfo:
+      return static_cast<DiskInfo*>(&board_.disks());
+    case ServiceId::DriveLight:
+      return static_cast<DriveLight*>(&board_.disks());
+    case ServiceId::SaveRam:
+      return static_cast<SaveRam*>(this);
+    case ServiceId::MidiOut:
+      return options_.midi ? static_cast<MidiOut*>(this) : nullptr;
+    case ServiceId::MemoryDomains:
+      return static_cast<MemoryDomains*>(this);
+    case ServiceId::Debuggable:
+      return static_cast<Debuggable*>(this);
+    case ServiceId::Disassembler:
+      return static_cast<Disassembler*>(this);
+    case ServiceId::Tracer:
+      return static_cast<Tracer*>(this);
+    case ServiceId::ExecHooks:
+      return static_cast<ExecHooks*>(this);
+    default:
+      return nullptr;
     }
   }
 
@@ -299,9 +323,7 @@ private:
     std::string_view name() const override { return "System Bus"; }
     std::uint64_t size() const override { return std::uint64_t{board_.machine().address_mask} + 1; }
     int word_size() const override { return 2; }
-    std::uint8_t peek(std::uint64_t address) const override {
-      return board_.peek(static_cast<std::uint32_t>(address));
-    }
+    std::uint8_t peek(std::uint64_t address) const override { return board_.peek(static_cast<std::uint32_t>(address)); }
     void poke(std::uint64_t address, std::uint8_t value) override {
       board_.poke(static_cast<std::uint32_t>(address), value);
     }
@@ -332,14 +354,16 @@ private:
 class Factory final : public CoreFactory {
 public:
   const CoreInfo& info() const override {
-    static const CoreInfo kInfo{"pc98",
-                                "NEC PC-98",
-                                "NEC PC-98",
-                                "NEC PC-98",
-                                "Vitrine contributors",
-                                "The PC-9801VM and PC-9801UX, with their FM sound boards and Japanese text.",
-                                "NEC",
-                                1982};
+    static const CoreInfo kInfo{
+        "pc98",
+        "NEC PC-98",
+        "NEC PC-98",
+        "NEC PC-98",
+        "Vitrine contributors",
+        "Five PC-9801s, from the V30 to the 80486, with FM sound boards, hard disks and Japanese "
+        "text.",
+        "NEC",
+        1982};
     return kInfo;
   }
 
@@ -353,7 +377,7 @@ public:
          "3.5-inch 1.44 MB disk, IDE hard disk"},
         {"fs", "Intel 80386SX, 20 MHz", "Two NEC uPD7220s, EGC, 16 of 4096 colours", "", "640K",
          "3.5-inch 1.44 MB disk, SASI hard disk"},
-        {"bx2", "Intel 80486SX, 25 MHz", "Two NEC uPD7220s, EGC, 16 of 4096 colours", "", "640K",
+        {"bx2", "Intel 80486SX, 25 MHz", "Two NEC uPD7220s, EGC, 16 of 4096 colours", "", "3.6M",
          "3.5-inch 1.44 MB disk, IDE hard disk"},
     };
     return kParts;
@@ -362,41 +386,54 @@ public:
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSchema = [] {
       SettingsSchema schema;
-      schema.add_enum("model", "Model", "Choose the computer.", "vm",
-                      {{"vm", "PC-9801VM"},
-                       {"ux", "PC-9801UX"},
-                       {"us", "PC-9801US"},
-                       {"fs", "PC-9801FS"},
-                       {"bx2", "PC-9801BX2"}});
-      schema.add_enum("speed", "Speed", "The VM's clock switch. Games made for the first machines expect 8 MHz or less.",
-                      "10", {{"10", "10 MHz"}, {"8", "8 MHz"}})
+      schema.add_enum(
+          "model", "Model", "Choose the computer.", "vm",
+          {{"vm", "PC-9801VM"}, {"ux", "PC-9801UX"}, {"us", "PC-9801US"}, {"fs", "PC-9801FS"}, {"bx2", "PC-9801BX2"}});
+      schema
+          .add_enum("speed", "Speed", "The VM's clock switch. Games made for the first machines expect 8 MHz or less.",
+                    "10", {{"10", "10 MHz"}, {"8", "8 MHz"}})
           .for_models({"vm"});
-      schema.add_enum("processor", "Processor",
-                      "Which of the UX's two processors runs: a switch on the machine. The V30 is for older software.",
-                      "286", {{"286", "80286, 10 MHz"}, {"v30", "V30, 8 MHz"}})
+      schema
+          .add_enum("processor", "Processor",
+                    "Which of the UX's two processors runs: a switch on the machine. The V30 is for older software.",
+                    "286", {{"286", "80286, 10 MHz"}, {"v30", "V30, 8 MHz"}})
           .for_models({"ux"});
-      schema.add_enum("extended_ram", "Extended memory", "Memory above the first 640 KB, for the 80286 and later processors.", "1",
-                      {{"0", "None"}, {"1", "1 MB"}, {"2", "2 MB"}, {"4", "4 MB"}, {"8", "8 MB"}})
-          .for_models({"ux", "us", "fs", "bx2"});
-      schema.add_enum("sound", "Sound board",
-                      "The PC-9801-26K has FM and three square waves; the -86 adds stereo, drums and sampled sound; the "
-                      "Speak Board plays samples from its own memory.",
-                      "26k",
-                      {{"26k", "PC-9801-26K (YM2203)"}, {"86", "PC-9801-86 (YM2608)"},
-                       {"speakboard", "Speak Board (YM2608)"}, {"none", "None"}});
-      schema.add_bool("midi", "MIDI interface",
-                      "Roland's MPU-PC98, for games with music for an MT-32 or a Sound Canvas. What it sends is kept as a "
-                      "MIDI file; Vitrine has no synthesiser to play it.",
-                      false);
+      schema
+          .add_enum("extended_ram", "Extended memory",
+                    "Memory above the first 640 KB, for the 80286 and later processors.", "1",
+                    {{"0", "None"}, {"1", "1 MB"}, {"2", "2 MB"}, {"4", "4 MB"}, {"8", "8 MB"}})
+          .for_models({"ux", "us", "fs"});
+      schema.add_enum(
+          "sound", "Sound board",
+          "The PC-9801-26K has FM and three square waves; the -86 adds stereo, drums and sampled sound; the "
+          "Speak Board plays samples from its own memory.",
+          "26k",
+          {{"26k", "PC-9801-26K (YM2203)"},
+           {"86", "PC-9801-86 (YM2608)"},
+           {"speakboard", "Speak Board (YM2608)"},
+           {"none", "None"}});
+      schema.add_bool(
+          "midi", "MIDI interface",
+          "Roland's MPU-PC98, for games with music for an MT-32 or a Sound Canvas. What it sends is kept as a "
+          "MIDI file; Vitrine has no synthesiser to play it.",
+          false);
       schema.add_enum("monitor", "Monitor",
                       "The 24.8 kHz monitor shows 400 lines; the 15.7 kHz one, or a television, shows 200.", "24",
                       {{"24", "24.8 kHz, 400 lines"}, {"15", "15.7 kHz, 200 lines"}});
-      schema.add_enum("gdc_clock", "Graphics clock",
-                      "DIP switch 2-8, the graphics chip's clock at switch-on. Most games ask for 2.5 MHz; a few need 5.",
-                      "2.5", {{"2.5", "2.5 MHz"}, {"5", "5 MHz"}});
-      schema.add_enum("colours", "Graphics colours",
-                      "DIP switch 1-8. A few of the first games go wrong unless the computer says that it has 8 colours.",
-                      "16", {{"16", "16 of 4096"}, {"8", "8"}});
+      schema.add_enum(
+          "gdc_clock", "Graphics clock",
+          "DIP switch 2-8, the graphics chip's clock at switch-on. Most games ask for 2.5 MHz; a few need 5.", "2.5",
+          {{"2.5", "2.5 MHz"}, {"5", "5 MHz"}});
+      schema.add_enum(
+          "colours", "Graphics colours",
+          "DIP switch 1-8. A few of the first games go wrong unless the computer says that it has 8 colours.", "16",
+          {{"16", "16 of 4096"}, {"8", "8"}});
+      schema
+          .add_bool("rom_basic", "ROM BASIC",
+                    "Go to BASIC when no disk is found, instead of asking for one: a choice of the BX2's own set-up "
+                    "menu, off when it was new. Hold HELP at switch-on for that menu.",
+                    false)
+          .for_models({"bx2"});
       schema.add_string("clock_start", "Clock start",
                         "The calendar's date and time when the computer is switched on, as YYYY-MM-DD HH:MM:SS. It "
                         "never reads the real time, so that recordings play back the same.",
@@ -417,10 +454,11 @@ public:
   const SettingsSchema& settings_schema() const override {
     static const SettingsSchema kSettings = [] {
       SettingsSchema schema;
-      schema.add_bool("fill_lines", "Fill the gaps of 200-line pictures",
-                      "On the 24.8 kHz monitor a 200-line picture has a dark line under each of its own. This draws the "
-                      "line above there instead.",
-                      false);
+      schema.add_bool(
+          "fill_lines", "Fill the gaps of 200-line pictures",
+          "On the 24.8 kHz monitor a 200-line picture has a dark line under each of its own. This draws the "
+          "line above there instead.",
+          false);
       schema.add_bool("record_midi", "Record MIDI out",
                       "Keep what the MIDI interface sends as a MIDI file, in userdata/midi.", false);
       return schema;

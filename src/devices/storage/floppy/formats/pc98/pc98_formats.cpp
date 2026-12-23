@@ -43,9 +43,9 @@ constexpr std::size_t disk_bytes(const Layout& layout) {
 }
 
 constexpr Layout kLayouts[] = {
-    {Pc98Density::k2Hd, 77, 8, 3, 116},     {Pc98Density::k2Hd, 80, 15, 2, 84}, {Pc98Density::k1440, 80, 18, 2, 84},
-    {Pc98Density::k2Dd, 80, 9, 2, 80},      {Pc98Density::k2Dd, 80, 8, 2, 100}, {Pc98Density::k2Hd, 77, 26, 1, 54, true},
-    {Pc98Density::k2Hd, 77, 26, 1, 54},     {Pc98Density::k2Hd, 77, 9, 3, 57},  {Pc98Density::k2Hd, 80, 8, 3, 116},
+    {Pc98Density::k2Hd, 77, 8, 3, 116}, {Pc98Density::k2Hd, 80, 15, 2, 84}, {Pc98Density::k1440, 80, 18, 2, 84},
+    {Pc98Density::k2Dd, 80, 9, 2, 80},  {Pc98Density::k2Dd, 80, 8, 2, 100}, {Pc98Density::k2Hd, 77, 26, 1, 54, true},
+    {Pc98Density::k2Hd, 77, 26, 1, 54}, {Pc98Density::k2Hd, 77, 9, 3, 57},  {Pc98Density::k2Hd, 80, 8, 3, 116},
     {Pc98Density::k2Dd, 80, 16, 1, 51},
 };
 
@@ -130,8 +130,8 @@ bool parse_fdi(std::span<const std::uint8_t> image, std::uint64_t file_size, Fdi
   const std::uint32_t sectors = little32(image, 20);
   const std::uint32_t surfaces = little32(image, 24);
   const std::uint32_t cylinders = little32(image, 28);
-  if (header < kFdiHeader || header > file_size || sectors == 0 || sectors > 255 || surfaces != 2 ||
-      cylinders == 0 || cylinders > 127) {
+  if (header < kFdiHeader || header > file_size || sectors == 0 || sectors > 255 || surfaces != 2 || cylinders == 0 ||
+      cylinders > 127) {
     return false;
   }
   int code = 0;
@@ -166,9 +166,12 @@ constexpr int kNfdSectors = 26;
 Pc98Density density_of(int bios_device) {
   switch (bios_device & 0xF0) {
   case 0x10:
-  case 0x70: return Pc98Density::k2Dd;
-  case 0x30: return Pc98Density::k1440;
-  default: return Pc98Density::k2Hd;
+  case 0x70:
+    return Pc98Density::k2Dd;
+  case 0x30:
+    return Pc98Density::k1440;
+  default:
+    return Pc98Density::k2Hd;
   }
 }
 
@@ -320,8 +323,9 @@ bool is_pc98_fdi(std::span<const std::uint8_t> head, std::uint64_t file_size) {
 }
 
 bool is_nfd(std::span<const std::uint8_t> image) {
-  return image.size() > kNfdTable && std::equal(kNfdSignature.begin(), kNfdSignature.end(), image.begin(),
-                                                [](char a, std::uint8_t b) { return static_cast<std::uint8_t>(a) == b; });
+  return image.size() > kNfdTable &&
+         std::equal(kNfdSignature.begin(), kNfdSignature.end(), image.begin(),
+                    [](char a, std::uint8_t b) { return static_cast<std::uint8_t>(a) == b; });
 }
 
 Pc98Disk read_pc98_disk(std::span<const std::uint8_t> image, std::string_view extension) {
@@ -377,7 +381,8 @@ std::vector<std::uint8_t> pc98_sectors_from_flux(const Pc98Disk& disk) {
       continue;
     }
     const bool fm = layout.first_track_fm && track == 0;
-    for (const DecodedSector& sector : fm ? fm_format::decode_sectors(*cells, rng) : mfm_format::decode_sectors(*cells, rng)) {
+    for (const DecodedSector& sector :
+         fm ? fm_format::decode_sectors(*cells, rng) : mfm_format::decode_sectors(*cells, rng)) {
       if (sector.data.size() == size && sector.r >= 1 && sector.r <= layout.sectors) {
         std::ranges::copy(sector.data, image.begin() + static_cast<std::ptrdiff_t>(start + (sector.r - 1U) * size));
       }

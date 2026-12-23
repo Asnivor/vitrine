@@ -47,7 +47,7 @@ public:
   void set_disc(int unit, const optical::CdImage* disc);
   [[nodiscard]] AtapiCd& cd(int unit) { return units_[static_cast<std::size_t>(unit)].cd; }
 
-  void reset(std::int64_t clock);
+  void reset(std::int64_t clock); // the reset line; software resets come through the control register
   void run_to(std::int64_t clock);
   [[nodiscard]] std::int64_t next_event() const { return event_; }
   [[nodiscard]] bool interrupt() const;
@@ -70,7 +70,17 @@ private:
 
   enum class Kind : std::uint8_t { None, Disk, Cd };
   // What happens when the time is up, or the buffer has been through.
-  enum class Next : std::uint8_t { Idle, Finish, Fail, ReadBlock, SendBuffer, WriteBlock, Packet, SendPacketData, EndPacket };
+  enum class Next : std::uint8_t {
+    Idle,
+    Finish,
+    Fail,
+    ReadBlock,
+    SendBuffer,
+    WriteBlock,
+    Packet,
+    SendPacketData,
+    EndPacket
+  };
 
   struct Unit {
     Kind kind = Kind::None;
@@ -79,6 +89,7 @@ private:
     int heads = 0; // as the program has set them: INITIALIZE DEVICE PARAMETERS
     int sectors = 0;
     int multiple = 1;
+    bool reverts = false; // a software reset puts the defaults back
     std::uint8_t status = 0;
     std::uint8_t error = 0;
     std::uint32_t last_block = 0; // where the heads are
@@ -86,6 +97,8 @@ private:
 
   Unit& selected() { return units_[static_cast<std::size_t>(device_ >> 4 & 1)]; }
   [[nodiscard]] const Unit& selected() const { return units_[static_cast<std::size_t>(device_ >> 4 & 1)]; }
+  void set_defaults(Unit& unit);
+  void restart(std::int64_t clock);
   void put_signature(const Unit& unit);
   void command(std::uint8_t value, std::int64_t clock);
   void disk_command(Unit& unit, std::uint8_t value, std::int64_t clock);

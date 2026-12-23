@@ -2,7 +2,6 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "devices/storage/floppy/formats/pc98/pc98_formats.h"
-
 #include "devices/storage/floppy/media/fm_format.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -42,9 +41,10 @@ TEST_CASE("PC-98 disks of plain sectors are told by their size and written back"
     std::size_t sectors;
     int cells;
   };
-  for (const Kind& kind : {Kind{1'261'568, Pc98Density::k2Hd, 8, 166'656}, Kind{1'228'800, Pc98Density::k2Hd, 15, 166'656},
-                           Kind{1'474'560, Pc98Density::k1440, 18, 200'000}, Kind{737'280, Pc98Density::k2Dd, 9, 100'000},
-                           Kind{655'360, Pc98Density::k2Dd, 8, 100'000}, Kind{1'021'696, Pc98Density::k2Hd, 26, 166'656}}) {
+  for (const Kind& kind :
+       {Kind{1'261'568, Pc98Density::k2Hd, 8, 166'656}, Kind{1'228'800, Pc98Density::k2Hd, 15, 166'656},
+        Kind{1'474'560, Pc98Density::k1440, 18, 200'000}, Kind{737'280, Pc98Density::k2Dd, 9, 100'000},
+        Kind{655'360, Pc98Density::k2Dd, 8, 100'000}, Kind{1'021'696, Pc98Density::k2Hd, 26, 166'656}}) {
     CAPTURE(kind.bytes);
     const auto image = numbered(kind.bytes);
     const Pc98Disk disk = read_pc98_disk(image, "hdm");
@@ -148,9 +148,7 @@ TEST_CASE("NFD images give each sector as the controller read it", "[devices][fl
     CHECK(once[0].data != twice[0].data);
   }
 
-  SECTION("a short file is refused") {
-    CHECK_THROWS_AS(read_pc98_disk(header('0', 0x200), "nfd"), DiskFormatError);
-  }
+  SECTION("a short file is refused") { CHECK_THROWS_AS(read_pc98_disk(header('0', 0x200), "nfd"), DiskFormatError); }
 }
 
 TEST_CASE("A DCP image leaves out the tracks nobody used", "[devices][floppy][pc98]") {

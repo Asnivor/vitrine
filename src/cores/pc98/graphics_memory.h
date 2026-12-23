@@ -14,8 +14,9 @@
 
 namespace vitrine::cores::pc98 {
 
-// The graphics memory, two banks of four 32 KB planes, behind the GRCG (which writes and compares four planes at once) and
-// the EGC (which adds a bit shifter and raster operations). Planes go blue, red, green, intensity, as the CPU sees them.
+// The graphics memory, two banks of four 32 KB planes, behind the GRCG (which writes and compares four planes at once)
+// and the EGC (which adds a bit shifter and raster operations). Planes go blue, red, green, intensity, as the CPU sees
+// them.
 class GraphicsMemory {
 public:
   static constexpr int kPlanes = 4;
@@ -91,7 +92,8 @@ private:
   bool egc_enabled_ = false;
   std::array<std::uint16_t, 8> egc_registers_{};
   Words pattern_{};
-  // The shifter: bits waiting for each plane in the order the blit goes, how many there are, and how far the blit has got.
+  // The shifter: bits waiting for each plane in the order the blit goes, how many there are, and how far the blit has
+  // got.
   std::array<std::uint64_t, kPlanes> waiting_{};
   int waiting_bits_ = 0;
   int source_skip_ = 0;

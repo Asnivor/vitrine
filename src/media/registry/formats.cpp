@@ -3,19 +3,18 @@
 
 #include "media/registry/formats.h"
 
-#include "media/filesystems/filing_system.h"
-
 #include "devices/storage/floppy/formats/d81/d81.h"
 #include "devices/storage/floppy/formats/d88/d88.h"
-#include "devices/storage/floppy/formats/pc98/pc98_formats.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/jvc_vdk/jvc_vdk.h"
 #include "devices/storage/floppy/formats/oric/oric_formats.h"
 #include "devices/storage/floppy/formats/p64/p64.h"
+#include "devices/storage/floppy/formats/pc98/pc98_formats.h"
 #include "devices/storage/floppy/media/gcr_disk.h"
 #include "devices/storage/tape/formats/oric_tap/oric_tap.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "devices/storage/tape/formats/wavpack/wavpack_format.h"
+#include "media/filesystems/filing_system.h"
 
 #include <algorithm>
 #include <array>
@@ -125,7 +124,20 @@ const auto kFormats = std::to_array<Format>({
     // ---- hard disks
     Format{"nhd", "NHD hard disk (T98-Next)", Kind::HardDisk, "nhd", "pc98", [](Data d, std::uint64_t) {
              return starts(d, "T98HDDIMAGE.R") ? kSignature : kNo; }, kHeader},
-    Format{"hdi", "HDI hard disk (Anex86)", Kind::HardDisk, "hdi", "pc98", nullptr, ""},
+    Format{"hdi", "HDI hard disk (Anex86)", Kind::HardDisk, "hdi", "pc98", [](Data d, std::uint64_t size) {
+             if (d.size() < 32) {
+               return kNo;
+             }
+             const auto word = [&](std::size_t at) {
+               return std::uint64_t{d[at]} | std::uint64_t{d[at + 1]} << 8 | std::uint64_t{d[at + 2]} << 16 |
+                      std::uint64_t{d[at + 3]} << 24;
+             };
+             const auto bytes = word(12);
+             const auto shape = word(16) * word(20) * word(24); // a cylinder's; short enough not to overflow
+             return bytes != 0 && word(8) >= 32 && word(8) + bytes == size && word(16) <= 4096 && word(20) <= 255 &&
+                            word(24) <= 255 && shape * word(28) == bytes
+                        ? kSignature
+                        : kNo; }, "its header and its length agree"},
     Format{"rdb", "hard disk (Amiga partitions)", Kind::HardDisk, "hdf hda img", "amiga", [](Data d, std::uint64_t) {
              for (std::size_t at = 0; at < 16 * 512; at += 512) {
                if (starts(d, "RDSK", at)) {

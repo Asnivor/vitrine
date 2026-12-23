@@ -127,6 +127,24 @@ TEST_CASE("8237: READY stretches a transfer; compressed timing shortens it", "[d
   CHECK(clocks == normal + 10);
 }
 
+TEST_CASE("8237: a verify transfer acknowledges the device and moves nothing", "[devices][i8237]") {
+  struct Listener : Board {
+    int acknowledged = 0;
+    void dma_device_verify(int channel) { acknowledged += channel == 1 ? 1 : 100; }
+  } board;
+  board.program(1, 0x80, 0x2000, 7); // block, verify
+  board.dma.set_dreq(1, true);
+  while (board.dma.active() && board.ends.empty()) {
+    board.dma.set_hlda(board.dma.hrq());
+    board.dma.clock(board);
+  }
+  CHECK(board.acknowledged == 8);
+  CHECK(board.ends == std::vector<int>{1});
+  CHECK(board.sent.empty());
+  CHECK(board.next == 0x10);
+  CHECK(board.memory[0x2000] == 0);
+}
+
 TEST_CASE("8237: priority, fixed and rotating", "[devices][i8237]") {
   const auto order = [](std::uint8_t command) {
     Board board;

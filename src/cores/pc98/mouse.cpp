@@ -51,8 +51,8 @@ void Mouse::reset(std::int64_t time) {
 
 void Mouse::update(const emu::InputFrame& input, std::int64_t time) {
   move(time + kSpread);
-  pressed_ = static_cast<std::uint8_t>((input.pressed(buttons_[0]) ? kLeft : 0) |
-                                       (input.pressed(buttons_[1]) ? kRight : 0));
+  pressed_ =
+      static_cast<std::uint8_t>((input.pressed(buttons_[0]) ? kLeft : 0) | (input.pressed(buttons_[1]) ? kRight : 0));
   moving_ = {input.axis(axes_[0]), input.axis(axes_[1])};
   moved_.fill(0);
   frame_time_ = time;

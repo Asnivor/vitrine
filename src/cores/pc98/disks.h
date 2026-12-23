@@ -24,8 +24,8 @@ namespace vitrine::cores::pc98 {
 
 // Everything that takes a disk. The two built-in drives and their uPD765A, which the PC-98 reaches through two sets of
 // ports: those of the 2HD interface (90 to 94) and those of the 2DD one (C8 to CC). Port BE says which is connected and
-// how fast the drives turn, and port 4BE sets one for 1.44 MB disks. The hard disks and the CD-ROM drive are on the SASI
-// or the IDE interface. Time is master ticks.
+// how fast the drives turn, and port 4BE sets one for 1.44 MB disks. The hard disks and the CD-ROM drive are on the
+// SASI or the IDE interface. Time is master ticks.
 class Disks final : public devices::FdcHost,
                     public emu::MediaBay,
                     public emu::DriveActivity,
@@ -91,8 +91,8 @@ public:
   void file_parts(std::size_t slot,
                   const std::function<void(std::uint64_t, std::span<const std::uint8_t>)>& take) const override;
   void write_file_part(std::size_t slot, std::uint64_t offset, std::span<const std::uint8_t> bytes) override;
-  [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_files(
-      std::size_t slot, std::span<const emu::NamedFile> files) const override;
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>>
+  merge_files(std::size_t slot, std::span<const emu::NamedFile> files) const override;
   void select(std::size_t slot, std::optional<std::size_t> index) override;
   void remove(std::size_t slot, std::size_t index) override;
   [[nodiscard]] std::vector<std::string> queue(std::size_t slot) const override;

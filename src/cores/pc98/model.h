@@ -25,14 +25,14 @@ struct Machine {
   ClockFamily family;
   std::uint32_t address_mask;
   bool egc;
-  bool has_itf;        // a second ROM, with the power-on test, over the top of the first
+  bool has_itf; // a second ROM, with the power-on test, over the top of the first
   bool keyboard_commands;
-  bool three_mode;     // drives that take 1.44 MB disks
+  bool three_mode; // drives that take 1.44 MB disks
   bool three_half_inch;
   HardDiskBus hard_disks;
-  bool soft_switches;  // battery-backed switches in place of the DIP switches
-  bool rom_overlay;    // port 43F puts other parts of the ROM over its top 32 KB
-  bool scan_31khz;     // port 9A8 chooses the line rate
+  bool soft_switches; // battery-backed switches in place of the DIP switches
+  bool rom_overlay;   // port 43F puts other parts of the ROM over its top 32 KB
+  bool scan_31khz;    // port 9A8 chooses the line rate
 };
 
 } // namespace vitrine::cores::pc98

@@ -63,8 +63,8 @@ Disks::Disks(const Options& options)
     : options_(options), units_{devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy2Hd),
                                 devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy2Hd)},
       ide_(options.cd ? 2 : 1) {
-  const std::vector<std::string> kTypes{"d88", "88d", "98d", "d98", "fdi", "hdm", "xdf", "tfd", "dup", "2hd",
-                                        "nfd", "dcp", "dcu", "flp", "img", "hfe", "scp"};
+  const std::vector<std::string> kTypes{"d88", "88d", "98d", "d98", "fdi", "hdm", "xdf", "tfd", "dup",
+                                        "2hd", "nfd", "dcp", "dcu", "flp", "img", "hfe", "scp"};
   slots_.push_back({"drive_1", "Drive 1", kTypes});
   slots_.push_back({"drive_2", "Drive 2", kTypes});
   if (options.bus != HardDiskBus::None) {
@@ -168,13 +168,18 @@ bool Disks::read(int port, std::uint8_t& value, std::int64_t time) {
   }
   run_to(time);
   switch (port & 6) {
-  case 0: value = controller_.read_status(); break;
-  case 2: value = controller_.read_data(); break;
+  case 0:
+    value = controller_.read_status();
+    break;
+  case 2:
+    value = controller_.read_data();
+    break;
   case 4:
     delay_done_ = false;
     value = high_density_ports() ? 0x44 : static_cast<std::uint8_t>(0x64 | (any_ready() ? 0x10 : 0));
     break;
-  default: return false;
+  default:
+    return false;
   }
   return true;
 }
@@ -199,9 +204,14 @@ bool Disks::write(int port, std::uint8_t value, std::int64_t time) {
     return false;
   }
   switch (port & 6) {
-  case 2: controller_.write_data(value); break;
-  case 4: write_control(value, high_density_ports(), time); break;
-  default: return false;
+  case 2:
+    controller_.write_data(value);
+    break;
+  case 4:
+    write_control(value, high_density_ports(), time);
+    break;
+  default:
+    return false;
   }
   run_to(time);
   return true;
@@ -386,7 +396,8 @@ std::optional<std::vector<std::uint8_t>> Disks::merge_files(std::size_t slot,
 std::optional<Disks::Written> Disks::written(std::size_t slot, std::size_t index) const {
   if (const std::size_t disk = hard_disk_of(slot); disk != kNone) {
     const auto& queue = hard_disks_[disk];
-    if (index >= queue.size() || queue.entries()[index].value->from_file() || !queue.entries()[index].value->has_writes()) {
+    if (index >= queue.size() || queue.entries()[index].value->from_file() ||
+        !queue.entries()[index].value->has_writes()) {
       return std::nullopt;
     }
     return Written{queue.entries()[index].value->contents(), extension_of(queue.entries()[index].name)};
@@ -409,10 +420,9 @@ std::optional<Disks::Written> Disks::written_floppy(std::size_t slot, std::size_
     }
   }
   const bool converted = floppy.extension != "d88" && floppy.extension != "88d" && floppy.extension != "98d";
-  auto written = devices::checked_disk(image.disk, devices::pc98_d88_from_flux(image.disk, image.density),
-                                       converted ? "d88" : floppy.extension, [](std::span<const std::uint8_t> bytes) {
-                                         return devices::read_pc98_disk(bytes, "d88").disk;
-                                       });
+  auto written = devices::checked_disk(
+      image.disk, devices::pc98_d88_from_flux(image.disk, image.density), converted ? "d88" : floppy.extension,
+      [](std::span<const std::uint8_t> bytes) { return devices::read_pc98_disk(bytes, "d88").disk; });
   Written result{std::move(written.image), std::move(written.extension), converted || written.converted,
                  std::move(written.note)};
   if (converted && result.note.empty()) {
@@ -424,7 +434,8 @@ std::optional<Disks::Written> Disks::written_floppy(std::size_t slot, std::size_
 std::vector<emu::DriveActivity::Drive> Disks::drives() const {
   std::vector<DriveActivity::Drive> result;
   for (const devices::FloppyDrive& unit : units_) {
-    result.push_back({options_.three_half_inch ? "3.5inch" : "5.25inch", unit.motor_on && unit.disk != nullptr, unit.disk != nullptr, unit.steps_taken, 3});
+    result.push_back({options_.three_half_inch ? "3.5inch" : "5.25inch", unit.motor_on && unit.disk != nullptr,
+                      unit.disk != nullptr, unit.steps_taken, 3});
   }
   return result;
 }

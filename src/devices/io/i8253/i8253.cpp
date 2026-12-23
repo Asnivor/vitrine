@@ -19,6 +19,11 @@ constexpr int kBinaryRange = 65536;
 
 int I8253::Counter::divisor() const {
   // Intel 8253, Programming the 8253. Zero selects the full count.
+  if (mode_ == kSquare && reload_ == 1) {
+    // Intel's least count for mode 3 is 2. From 1 the counter steps by two past zero, so it runs the full count: the
+    // PC-98's Galaga stops the timer's interrupts that way.
+    return bcd_ ? kDecimalRange : kBinaryRange;
+  }
   if (!bcd_) {
     return reload_ == 0 ? kBinaryRange : reload_;
   }
@@ -226,9 +231,12 @@ int I8253::Counter::quiet() const {
     return INT_MAX;
   }
   switch (mode_) {
-  case kSquare: return (count_ & 1) != 0 ? 0 : std::max(0, count_ / 2 - 1);
-  case kRate: return std::max(0, count_ - 2);
-  default: return std::max(0, count_ - 1);
+  case kSquare:
+    return (count_ & 1) != 0 ? 0 : std::max(0, count_ / 2 - 1);
+  case kRate:
+    return std::max(0, count_ - 2);
+  default:
+    return std::max(0, count_ - 1);
   }
 }
 

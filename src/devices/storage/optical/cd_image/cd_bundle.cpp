@@ -68,7 +68,7 @@ std::optional<std::vector<std::uint8_t>> cd_bundle_from_files(std::span<const em
 }
 
 std::shared_ptr<const CdImage> cd_from_image(std::span<const std::uint8_t> image) {
-    const bool bundle = image.size() >= kCdBundleMagic.size() &&
+  const bool bundle = image.size() >= kCdBundleMagic.size() &&
                       std::memcmp(image.data(), kCdBundleMagic.data(), kCdBundleMagic.size()) == 0;
   if (!bundle && CdImage::is_chd(image)) {
     return std::make_shared<const CdImage>(CdImage::from_chd(std::vector<std::uint8_t>(image.begin(), image.end())));

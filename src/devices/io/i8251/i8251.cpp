@@ -23,9 +23,12 @@ int I8251::character_clocks() const {
   const int half_stops = (mode_ >> 6 & 3) == 0 ? 2 : (mode_ >> 6 & 3) + 1;
   const int half_bits = (1 + data + parity) * 2 + half_stops;
   switch (mode_ & 3) {
-  case 2: return half_bits * 8;
-  case 3: return half_bits * 32;
-  default: return half_bits / 2;
+  case 2:
+    return half_bits * 8;
+  case 3:
+    return half_bits * 32;
+  default:
+    return half_bits / 2;
   }
 }
 
@@ -80,9 +83,14 @@ void I8251::write_control(std::uint8_t value) {
       expecting_ = Expecting::Command;
     }
     return;
-  case Expecting::FirstSync: expecting_ = Expecting::SecondSync; return;
-  case Expecting::SecondSync: expecting_ = Expecting::Command; return;
-  case Expecting::Command: break;
+  case Expecting::FirstSync:
+    expecting_ = Expecting::SecondSync;
+    return;
+  case Expecting::SecondSync:
+    expecting_ = Expecting::Command;
+    return;
+  case Expecting::Command:
+    break;
   }
   if ((value & kInternalReset) != 0) {
     reset();

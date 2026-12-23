@@ -130,7 +130,8 @@ void GraphicsMemory::write_tile(std::uint8_t value) {
   tile_at_ = (tile_at_ + 1) & 3;
 }
 
-// Tile direct write puts the tile in every plane whatever the data; read-modify-write puts it where the data's bits are 1.
+// Tile direct write puts the tile in every plane whatever the data; read-modify-write puts it where the data's bits
+// are 1.
 void GraphicsMemory::grcg_write(std::uint32_t offset, std::uint8_t value) {
   const int bits = read_modify_write() ? value : 0xFF;
   for (int plane = 0; plane < kPlanes; ++plane) {
@@ -165,7 +166,8 @@ GraphicsMemory::Words GraphicsMemory::words_at(std::uint32_t offset) const {
 
 void GraphicsMemory::write_egc8(int port, std::uint8_t value) {
   const std::uint16_t old = egc_registers_[static_cast<std::size_t>(port >> 1 & 7)];
-  write_egc16(port & ~1, static_cast<std::uint16_t>((port & 1) != 0 ? (old & 0x00FF) | value << 8 : (old & 0xFF00) | value));
+  write_egc16(port & ~1,
+              static_cast<std::uint16_t>((port & 1) != 0 ? (old & 0x00FF) | value << 8 : (old & 0xFF00) | value));
 }
 
 void GraphicsMemory::write_egc16(int port, std::uint16_t value) {
@@ -214,8 +216,8 @@ void GraphicsMemory::shift_in(const Words& words, Lane lane) {
   take_shifted(lane);
 }
 
-// Lines the queued dots up with the destination, and masks those outside the blit. An access that hasn't the dots it needs
-// yet writes nothing.
+// Lines the queued dots up with the destination, and masks those outside the blit. An access that hasn't the dots it
+// needs yet writes nothing.
 void GraphicsMemory::take_shifted(Lane lane) {
   const int width = lane == Lane::Word ? 16 : 8;
   const bool descending = (egc_registers_[kShift] & kDescending) != 0;
@@ -258,9 +260,12 @@ GraphicsMemory::Words GraphicsMemory::spread(int colour) {
 
 GraphicsMemory::Words GraphicsMemory::colour_or_pattern() const {
   switch (egc_registers_[kColourSelect] & kColour) {
-  case kColourBackground: return spread(egc_registers_[kBackground]);
-  case kColourForeground: return spread(egc_registers_[kForeground]);
-  default: return pattern_;
+  case kColourBackground:
+    return spread(egc_registers_[kBackground]);
+  case kColourForeground:
+    return spread(egc_registers_[kForeground]);
+  default:
+    return pattern_;
   }
 }
 
@@ -362,10 +367,18 @@ void GraphicsMemory::gdc_modify(std::uint32_t address, std::uint16_t data, std::
   const int plane = static_cast<int>((address >> 14) + 3) & 3;
   int word = word_at(plane, offset);
   switch (operation) {
-  case Gdc::kReplace: word = (word & ~reverse_each_byte(mask)) | bits; break;
-  case Gdc::kComplement: word ^= bits; break;
-  case Gdc::kReset: word &= ~bits; break;
-  default: word |= bits; break;
+  case Gdc::kReplace:
+    word = (word & ~reverse_each_byte(mask)) | bits;
+    break;
+  case Gdc::kComplement:
+    word ^= bits;
+    break;
+  case Gdc::kReset:
+    word &= ~bits;
+    break;
+  default:
+    word |= bits;
+    break;
   }
   std::uint8_t* target = plane_data(access_bank_, plane) + offset;
   target[0] = static_cast<std::uint8_t>(word);

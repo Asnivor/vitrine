@@ -94,8 +94,8 @@ private:
   std::array<std::uint8_t, 2> pads_{0x3F, 0x3F};
   std::unique_ptr<devices::YmOpn> chip_;
   PcmQueue pcm_;
-  int select_ = 0;     // the chip's port B
-  int extension_ = 0;  // of the -86: whether the YM2608's second half answers
+  int select_ = 0;    // the chip's port B
+  int extension_ = 0; // of the -86: whether the YM2608's second half answers
   bool polled_ = false;
   bool beeper_ = false;
   std::int64_t start_ = 0; // of the frame

@@ -104,6 +104,8 @@ void take_whole_rom(RomSet& roms, const std::vector<std::uint8_t>& rom, const Ma
 
 std::span<const emu::FirmwareRequirement> firmware_files() {
   // The hashes are MAME's (src/mame/nec/pc9801.cpp and src/devices/bus/cbus/pc9801_26.cpp).
+  // Its "bad" dumps are of ROMs read out of a running machine: they work, and nothing better is known.
+  constexpr auto kFromMachine = emu::KnownDump::Status::Acceptable;
   static const std::vector<emu::FirmwareRequirement> kFiles{
       {"pc98.characters",
        "character ROM (main_board_12f_d2364ec.bin)",
@@ -145,7 +147,7 @@ std::span<const emu::FirmwareRequirement> firmware_files() {
       {"pc98.ux.bios",
        "PC-9801UX's BIOS (bios_ux.rom)",
        false,
-       {{"bfe458f671d90692104d0640730972ca8dc0a100", 98304, "bios_ux.rom"}}},
+       {{"bfe458f671d90692104d0640730972ca8dc0a100", 98304, "bios_ux.rom", kFromMachine}}},
       {"pc98.us.rom",
        "PC-9801US's ROM (lrh8a00.bin)",
        false,
@@ -162,35 +164,35 @@ std::span<const emu::FirmwareRequirement> firmware_files() {
       {"pc98.bx2.bank0",
        "PC-9801BX2's ROM, bank 0 (pc98bank0.bin)",
        false,
-       {{"cf8e6a5679cca7761481abef0ba4b35ead39efdb", 32768, "pc98bank0.bin"}}},
+       {{"cf8e6a5679cca7761481abef0ba4b35ead39efdb", 32768, "pc98bank0.bin", kFromMachine}}},
       {"pc98.bx2.bank1",
        "PC-9801BX2's ROM, bank 1 (pc98bank1.bin)",
        false,
-       {{"2c4fd27eb598f4b8a00f3e86941ba27007d58e47", 32768, "pc98bank1.bin"}}},
+       {{"2c4fd27eb598f4b8a00f3e86941ba27007d58e47", 32768, "pc98bank1.bin", kFromMachine}}},
       {"pc98.bx2.bank2",
        "PC-9801BX2's ROM, bank 2 (pc98bank2.bin)",
        false,
-       {{"9c31e8ac85d78fa779d6bbc2095557065294ec09", 32768, "pc98bank2.bin"}}},
+       {{"9c31e8ac85d78fa779d6bbc2095557065294ec09", 32768, "pc98bank2.bin", kFromMachine}}},
       {"pc98.bx2.bank3",
        "PC-9801BX2's ROM, bank 3 (pc98bank3.bin)",
        false,
-       {{"c1022a3b2be4d2a1e43914df9e4605254e5f99d5", 32768, "pc98bank3.bin"}}},
+       {{"c1022a3b2be4d2a1e43914df9e4605254e5f99d5", 32768, "pc98bank3.bin", kFromMachine}}},
       {"pc98.bx2.bank4",
        "PC-9801BX2's ROM, bank 4 (pc98bank4.bin)",
        false,
-       {{"12c8a166b8c6ebbef85568b67e1f098562883365", 32768, "pc98bank4.bin"}}},
+       {{"12c8a166b8c6ebbef85568b67e1f098562883365", 32768, "pc98bank4.bin", kFromMachine}}},
       {"pc98.bx2.bank5",
        "PC-9801BX2's ROM, bank 5 (pc98bank5.bin)",
        false,
-       {{"e23571273b7cad01aa116cb7414c5115a1093f85", 32768, "pc98bank5.bin"}}},
+       {{"e23571273b7cad01aa116cb7414c5115a1093f85", 32768, "pc98bank5.bin", kFromMachine}}},
       {"pc98.bx2.bank6",
        "PC-9801BX2's ROM, bank 6 (pc98bank6.bin)",
        false,
-       {{"cad47f09075ffe4f7b51bb937c9f716c709d4596", 32768, "pc98bank6.bin"}}},
+       {{"cad47f09075ffe4f7b51bb937c9f716c709d4596", 32768, "pc98bank6.bin", kFromMachine}}},
       {"pc98.bx2.bank7",
        "PC-9801BX2's ROM, bank 7 (pc98bank7.bin)",
        false,
-       {{"ff9ee1c976a12b87851635ce8991ac4ad607675b", 32768, "pc98bank7.bin"}}},
+       {{"ff9ee1c976a12b87851635ce8991ac4ad607675b", 32768, "pc98bank7.bin", kFromMachine}}},
       {"pc98.sound26",
        "PC-9801-26's sound BIOS (sound.rom)",
        false,
@@ -207,15 +209,15 @@ std::span<const emu::FirmwareRequirement> firmware_files() {
       {"pc98.sound86",
        "PC-9801-86's sound BIOS (sound_rx.rom)",
        false,
-       {{"d5dbc4fea3b8367024d363f5351baecd6adcd8ef", 16384, "sound_rx.rom"}}},
+       {{"d5dbc4fea3b8367024d363f5351baecd6adcd8ef", 16384, "sound_rx.rom", kFromMachine}}},
       {"pc98.speakboard-even",
        "Speak Board's sound BIOS, even half (spb lh5764 ic22_green.bin)",
        false,
-       {{"3def9ee386ab6c31436888261bded042cd64a0eb", 8192, "spb lh5764 ic22_green.bin"}}},
+       {{"3def9ee386ab6c31436888261bded042cd64a0eb", 8192, "spb lh5764 ic22_green.bin", kFromMachine}}},
       {"pc98.speakboard-odd",
        "Speak Board's sound BIOS, odd half (spb lh5764 ic21_pink.bin)",
        false,
-       {{"ae88e45d411bf5de1cb42689b12b6fca0146c586", 8192, "spb lh5764 ic21_pink.bin"}}},
+       {{"ae88e45d411bf5de1cb42689b12b6fca0146c586", 8192, "spb lh5764 ic21_pink.bin", kFromMachine}}},
       {"pc98.rhythm",
        "YM2608's rhythm ROM (ym2608_ym2608_adpcm_rom.bin)",
        false,
@@ -249,13 +251,18 @@ RomSet load_roms(const Machine& machine, SoundKind sound, const emu::CoreCreateP
     return even.empty() || odd.empty() ? std::vector<std::uint8_t>{} : interleave(even, odd);
   };
   switch (sound) {
-  case SoundKind::None: break;
+  case SoundKind::None:
+    break;
   case SoundKind::k26K:
     roms.sound = machine.processor == Processor::V30 ? find(params, "pc98.sound26", 0x4000)
                                                      : pair("pc98.sound26k-even", "pc98.sound26k-odd");
     break;
-  case SoundKind::k86: roms.sound = find(params, "pc98.sound86", 0x4000); break;
-  case SoundKind::SpeakBoard: roms.sound = pair("pc98.speakboard-even", "pc98.speakboard-odd"); break;
+  case SoundKind::k86:
+    roms.sound = find(params, "pc98.sound86", 0x4000);
+    break;
+  case SoundKind::SpeakBoard:
+    roms.sound = pair("pc98.speakboard-even", "pc98.speakboard-odd");
+    break;
   }
   if (sound == SoundKind::k86 || sound == SoundKind::SpeakBoard) {
     roms.rhythm = find(params, "pc98.rhythm", 0x2000);

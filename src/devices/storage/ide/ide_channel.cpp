@@ -68,6 +68,24 @@ void IdeChannel::set_disc(int unit, const optical::CdImage* disc) {
 }
 
 void IdeChannel::reset(std::int64_t clock) {
+  for (Unit& unit : units_) {
+    unit.reverts = false;
+    set_defaults(unit);
+  }
+  restart(clock);
+}
+
+void IdeChannel::set_defaults(Unit& unit) {
+  unit.multiple = 1;
+  if (unit.disk != nullptr) {
+    unit.heads = unit.disk->heads();
+    unit.sectors = unit.disk->sectors();
+  }
+}
+
+// Both kinds of reset. The software one leaves the block size and the geometry as they were set, unless SET FEATURES
+// CCh asked for the defaults: the PC-9801BX2's BIOS sets blocks of 16 once, and resets the drives after every transfer.
+void IdeChannel::restart(std::int64_t clock) {
   interrupts_off_ = false;
   interrupt_ = false;
   device_ = 0;
@@ -78,12 +96,10 @@ void IdeChannel::reset(std::int64_t clock) {
   for (Unit& unit : units_) {
     unit.status = unit.kind == Kind::None ? 0 : kBusy;
     unit.error = 1; // passed
-    unit.multiple = 1;
     unit.last_block = 0;
     unit.cd.reset();
-    if (unit.disk != nullptr) {
-      unit.heads = unit.disk->heads();
-      unit.sectors = unit.disk->sectors();
+    if (unit.reverts) {
+      set_defaults(unit);
     }
   }
   put_signature(units_[0]);
@@ -136,34 +152,58 @@ std::uint8_t IdeChannel::read(int reg) {
     return 0x7F; // the cable pulls line 7 down, so that an absent drive is not a busy one
   }
   switch (reg) {
-  case 1: return unit.error;
-  case 2: return count_;
-  case 3: return sector_;
-  case 4: return cylinder_low_;
-  case 5: return cylinder_high_;
-  case 6: return static_cast<std::uint8_t>(device_ | 0xA0);
-  case 7: interrupt_ = false; return unit.status;
-  default: return 0xFF;
+  case 1:
+    return unit.error;
+  case 2:
+    return count_;
+  case 3:
+    return sector_;
+  case 4:
+    return cylinder_low_;
+  case 5:
+    return cylinder_high_;
+  case 6:
+    return static_cast<std::uint8_t>(device_ | 0xA0);
+  case 7:
+    interrupt_ = false;
+    return unit.status;
+  default:
+    return 0xFF;
   }
 }
 
 void IdeChannel::write(int reg, std::uint8_t value, std::int64_t clock) {
   switch (reg) {
-  case 1: features_ = value; break;
-  case 2: count_ = value; break;
-  case 3: sector_ = value; break;
-  case 4: cylinder_low_ = value; break;
-  case 5: cylinder_high_ = value; break;
-  case 6: device_ = value; break;
-  case 7: command(value, clock); break;
-  default: break;
+  case 1:
+    features_ = value;
+    break;
+  case 2:
+    count_ = value;
+    break;
+  case 3:
+    sector_ = value;
+    break;
+  case 4:
+    cylinder_low_ = value;
+    break;
+  case 5:
+    cylinder_high_ = value;
+    break;
+  case 6:
+    device_ = value;
+    break;
+  case 7:
+    command(value, clock);
+    break;
+  default:
+    break;
   }
 }
 
 void IdeChannel::write_control(std::uint8_t value, std::int64_t clock) {
   if ((value & kSoftReset) != 0) {
     if (!resetting_ || event_ != INT64_MAX) {
-      reset(clock);
+      restart(clock);
       event_ = INT64_MAX; // busy until the bit goes
     }
   } else if (resetting_ && event_ == INT64_MAX) {
@@ -277,11 +317,19 @@ void IdeChannel::disk_command(Unit& unit, std::uint8_t value, std::int64_t clock
   }
   switch (value) {
   case 0x20: // READ SECTORS
-  case 0x21: start_transfer(unit, false, 1, clock); return;
+  case 0x21:
+    start_transfer(unit, false, 1, clock);
+    return;
   case 0x30: // WRITE SECTORS
-  case 0x31: start_transfer(unit, true, 1, clock); return;
-  case 0xC4: start_transfer(unit, false, unit.multiple, clock); return;
-  case 0xC5: start_transfer(unit, true, unit.multiple, clock); return;
+  case 0x31:
+    start_transfer(unit, true, 1, clock);
+    return;
+  case 0xC4:
+    start_transfer(unit, false, unit.multiple, clock);
+    return;
+  case 0xC5:
+    start_transfer(unit, true, unit.multiple, clock);
+    return;
   case 0x40: // READ VERIFY
   case 0x41: {
     std::uint32_t block = 0;
@@ -317,12 +365,20 @@ void IdeChannel::disk_command(Unit& unit, std::uint8_t value, std::int64_t clock
   case 0xE3:
   case 0xE6:
   case 0xE7:
-  case 0xEF: after(kCommandTime, Next::Finish, clock); return;
+    after(kCommandTime, Next::Finish, clock);
+    return;
+  case 0xEF: // SET FEATURES
+    if (features_ == 0x66 || features_ == 0xCC) {
+      unit.reverts = features_ == 0xCC;
+    }
+    after(kCommandTime, Next::Finish, clock);
+    return;
   case 0xE5:
     count_ = 0xFF;
     after(kCommandTime, Next::Finish, clock);
     return;
-  default: break;
+  default:
+    break;
   }
   event_ = INT64_MAX;
   fail(unit, kAborted);
@@ -416,7 +472,8 @@ void IdeChannel::identify(Unit& unit) {
     word(index + 1, value >> 16);
   };
   const auto text = [&](int index, int words, std::string_view value) {
-    put_text(std::span(buffer_).subspan(static_cast<std::size_t>(index) * 2, static_cast<std::size_t>(words) * 2), value);
+    put_text(std::span(buffer_).subspan(static_cast<std::size_t>(index) * 2, static_cast<std::size_t>(words) * 2),
+             value);
   };
   const bool cd = unit.kind == Kind::Cd;
   text(10, 10, &unit == &units_[0] ? "VITRINE0" : "VITRINE1");
@@ -468,8 +525,11 @@ void IdeChannel::packet_command(Unit& unit, std::uint8_t value, std::int64_t clo
     identify(unit);
     after(kCommandTime, Next::SendBuffer, clock);
     return;
-  case 0xEF: after(kCommandTime, Next::Finish, clock); return;
-  default: break;
+  case 0xEF:
+    after(kCommandTime, Next::Finish, clock);
+    return;
+  default:
+    break;
   }
   // A drive of this kind says what it is when it is asked for a disk's IDENTIFY.
   put_signature(unit);
@@ -548,7 +608,8 @@ void IdeChannel::run_to(std::int64_t clock) {
   }
   Unit& unit = selected();
   switch (next_) {
-  case Next::Idle: break;
+  case Next::Idle:
+    break;
   case Next::Finish:
     for (Unit& each : units_) {
       if ((each.status & kBusy) != 0 && &each != &unit) {
@@ -557,9 +618,15 @@ void IdeChannel::run_to(std::int64_t clock) {
     }
     finish(unit);
     break;
-  case Next::Fail: fail(unit, kNotFound); break;
-  case Next::ReadBlock: read_block(unit); break;
-  case Next::WriteBlock: write_block(unit); break;
+  case Next::Fail:
+    fail(unit, kNotFound);
+    break;
+  case Next::ReadBlock:
+    read_block(unit);
+    break;
+  case Next::WriteBlock:
+    write_block(unit);
+    break;
   case Next::SendBuffer:
     position_ = 0;
     unit.status = kReady | kSeekDone | kDataRequest;
@@ -574,7 +641,9 @@ void IdeChannel::run_to(std::int64_t clock) {
     count_ = kIsCommand;
     unit.status = kReady | kSeekDone | kDataRequest;
     break;
-  case Next::SendPacketData: offer_packet_data(unit); break;
+  case Next::SendPacketData:
+    offer_packet_data(unit);
+    break;
   case Next::EndPacket: {
     count_ = kIsCommand | kToHost;
     length_ = 0;
@@ -628,11 +697,12 @@ void IdeChannel::buffer_done(std::int64_t clock) {
 }
 
 void IdeChannel::sync_state(emu::StateArchive& archive) {
-  archive.section("ide_channel", 1, [&] {
+  archive.section("ide_channel", 2, [&] {
     for (Unit& unit : units_) {
       archive.sync("heads", unit.heads);
       archive.sync("sectors", unit.sectors);
       archive.sync("multiple", unit.multiple);
+      archive.sync("reverts", unit.reverts);
       archive.sync("status", unit.status);
       archive.sync("error", unit.error);
       archive.sync("last_block", unit.last_block);
