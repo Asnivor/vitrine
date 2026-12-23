@@ -99,7 +99,7 @@ TEST_CASE("A PS/2 mouse goes on from its saved state", "[ps2_mouse]") {
   mouse.move(9, 0, 0);
   mouse.advance(100);
   CHECK(mouse.take_byte() == 0x08);
-  std::vector<std::uint8_t> state;
+  std::vector<std::byte> state;
   auto writer = emu::StateArchive::writer(state);
   mouse.sync_state(writer);
   Ps2Mouse other;

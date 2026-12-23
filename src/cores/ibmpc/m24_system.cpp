@@ -6,8 +6,6 @@
 
 #include "cores/ibmpc/m24_system.h"
 
-#include "devices/cpu/tms7000/tms7000.inl"
-
 #include <algorithm>
 
 namespace vitrine::cores::ibmpc {

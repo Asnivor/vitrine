@@ -237,7 +237,7 @@ TEST_CASE("The UltraSound goes on from its saved state", "[gf1]") {
   bench.write_word(0x01, 0x333);
   bench.write(0x00, 0x08);
   bench.run(3 * kMillisecond);
-  std::vector<std::uint8_t> state;
+  std::vector<std::byte> state;
   auto writer = emu::StateArchive::writer(state);
   bench.card.sync_state(writer);
   Bench other;
