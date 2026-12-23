@@ -38,6 +38,7 @@ add_library(vitrine_devices STATIC
   cpu/w65816/w65816.inl
   cpu/w65816/w65816_disassembler.cpp
   cpu/w65816/w65816_disassembler.h
+  cpu/r800/r800.h
   cpu/tms9900/tms9900.cpp
   cpu/tms9900/tms9900.h
   cpu/tms9900/execute.inl
@@ -662,7 +663,9 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/io/mos6525/tests/mos6525_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/via6522/tests/via6522_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/mc6821/tests/mc6821_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/r800/tests/r800_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z80/tests/z80_fuse_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/ym2413/tests/ym2413_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z80/tests/z80_interrupt_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z80/tests/z80_exerciser_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z80/tests/z80_disassembler_tests.cpp
@@ -802,6 +805,11 @@ add_library(vitrine_ym2151 STATIC sound/ym2151/ym2151.cpp sound/ym2151/ym2151.h)
 target_link_libraries(vitrine_ym2151 PUBLIC vitrine::emu PRIVATE ymfm)
 vitrine_target_defaults(vitrine_ym2151)
 target_link_libraries(vitrine_devices PUBLIC vitrine_ym2151)
+
+add_library(vitrine_ym2413 STATIC sound/ym2413/ym2413.cpp sound/ym2413/ym2413.h)
+target_link_libraries(vitrine_ym2413 PUBLIC vitrine::emu PRIVATE ymfm)
+vitrine_target_defaults(vitrine_ym2413)
+target_link_libraries(vitrine_devices PUBLIC vitrine_ym2413)
 
 add_library(vitrine_ym2612 STATIC sound/ym2612/ym2612.cpp sound/ym2612/ym2612.h)
 target_link_libraries(vitrine_ym2612 PUBLIC vitrine::emu PRIVATE ymfm)

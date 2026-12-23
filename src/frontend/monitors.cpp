@@ -114,7 +114,7 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "x68000") {
     return find_bezel("cz603d");
   }
-  if (core == "pc98") {
+  if (core == "pc98" || core == "pc88va") {
     return find_bezel("pckd854");
   }
   if (core == "fmtowns") {

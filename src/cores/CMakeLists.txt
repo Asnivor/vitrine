@@ -499,7 +499,9 @@ add_library(vitrine_msx STATIC
   msx/keyboard.cpp
   msx/keyboard.h
   msx/msx.cpp
-  msx/msx.h)
+  msx/msx.h
+  msx/turbor.cpp
+  msx/turbor.h)
 target_link_libraries(vitrine_msx PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_msx)
 
@@ -887,6 +889,30 @@ target_link_libraries(vitrine_pc98 PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_pc98)
 target_link_libraries(vitrine_cores PRIVATE vitrine_pc98)
 
+add_library(vitrine_pc88va STATIC
+  pc88va/board.cpp
+  pc88va/board.h
+  pc88va/clock.h
+  pc88va/disks.cpp
+  pc88va/disks.h
+  pc88va/firmware.cpp
+  pc88va/firmware.h
+  pc88va/graphics_memory.cpp
+  pc88va/graphics_memory.h
+  pc88va/keyboard.cpp
+  pc88va/keyboard.h
+  pc88va/pc88va.cpp
+  pc88va/pc88va.h
+  pc88va/sgp.cpp
+  pc88va/sgp.h
+  pc88va/sound.cpp
+  pc88va/sound.h
+  pc88va/video.cpp
+  pc88va/video.h)
+target_link_libraries(vitrine_pc88va PUBLIC vitrine::emu PRIVATE vitrine::devices vitrine_pc80s31)
+vitrine_target_defaults(vitrine_pc88va)
+target_link_libraries(vitrine_cores PRIVATE vitrine_pc88va)
+
 vitrine_add_moira(vitrine_moira_x68000 vitrine::cores::x68000
   MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_EMULATE_BUS_ERROR=true MOIRA_PRECISE_TIMING=true)
 add_library(vitrine_x68000 STATIC x68000/x68000.cpp x68000/x68000.h x68000/bus.h x68000/firmware.cpp x68000/firmware.h
@@ -1032,7 +1058,8 @@ target_link_libraries(vitrine_archimedes PUBLIC vitrine::emu PRIVATE vitrine::de
 vitrine_target_defaults(vitrine_archimedes)
 target_link_libraries(vitrine_cores PRIVATE vitrine_archimedes)
 
-add_library(vitrine_pc6001 STATIC pc6001/cassette.cpp pc6001/cassette.h pc6001/pc6001.cpp pc6001/pc6001.h pc6001/firmware.inc)
+add_library(vitrine_pc6001 STATIC pc6001/cassette.cpp pc6001/cassette.h pc6001/internal_disk.cpp
+  pc6001/internal_disk.h pc6001/pc6001.cpp pc6001/pc6001.h pc6001/firmware.inc)
 target_link_libraries(vitrine_pc6001 PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_pc6001)
 target_link_libraries(vitrine_cores PRIVATE vitrine_pc6001)
