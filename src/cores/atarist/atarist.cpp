@@ -8,6 +8,7 @@
 #include "cores/atarist/disks.h"
 #include "cores/atarist/dma_sound.h"
 #include "cores/atarist/ikbd.h"
+#include "cores/atarist/ports.h"
 #include "devices/io/mc6850/mc6850.h"
 #include "devices/io/mc68901/mc68901.h"
 #include "devices/io/rp5c15/rp5c15.h"
@@ -188,7 +189,7 @@ public:
         mono_(params.sync_settings.get_string("monitor") == "mono"),
         mega_(params.sync_settings.get_string("model") == "megast"),
         ste_(params.sync_settings.get_string("model").ends_with("ste")), ram_(fitted_ram(params.sync_settings)),
-        keyboard_(controller_, params) {
+        keyboard_(controller_, params), parallel_(controller_, params.sync_settings.get_string("parallel")) {
     const auto version = params.sync_settings.get_string(ste_ ? "ste_rom" : "rom");
     const auto language = params.sync_settings.get_string("language");
     for (const auto& dump : kDumps) {
@@ -224,6 +225,11 @@ public:
         }
       }
     }
+    if (parallel_.device() == ParallelPort::Device::Joysticks) {
+      psg_.port_a_input = [this] { return parallel_.port_a(); };
+      psg_.port_b_input = [this] { return parallel_.port_b(); };
+    }
+    put_settings(params.settings);
     synth_.set_rates(frequency_, kAudioSampleRate);
     psg_.set_variant(devices::Ay3891x::Variant::YM2149);
     psg_.init_variable(frequency_ / 4, frequency_);
@@ -263,6 +269,7 @@ public:
     psg_.reset();
     fdc_.reset();
     keyboard_.reset();
+    midi_.reset();
     for (auto& port : acia_) {
       port.power_on();
     }
@@ -321,6 +328,9 @@ public:
     }
     if (fdc_.intrq()) {
       pins &= ~0x20;
+    }
+    if (!parallel_.busy()) {
+      pins &= ~1;
     }
     if (acia_[0].irq() || acia_[1].irq()) {
       pins &= ~0x10;
@@ -502,9 +512,6 @@ public:
       const int reg = (address >> 1) & 1;
       if (write) {
         port.write(reg, value);
-        if (address >= kAcia + 4 && port.transmit_ready()) {
-          port.transmit();
-        }
       } else {
         value = port.read(reg);
         polled_ |= address == kAcia + 2;
@@ -530,6 +537,9 @@ public:
         psg_.write(value);
         if (io_[kPsg & 0xffff] == 14) {
           fdc_.select_lines(value);
+          parallel_.port_a_written(value, port_b_);
+        } else if (io_[kPsg & 0xffff] == 15) {
+          port_b_ = value;
         }
       }
       return 0;
@@ -723,6 +733,7 @@ public:
     const bool previous = fdc_.intrq();
     const bool previous_acia = acia_[0].irq();
     keyboard_.advance(cycles, frequency_, acia_[0]);
+    const bool midi = midi_.advance(cycles, cpu_.getClock(), frequency_, acia_[1]);
     fdc_.advance(cycles, ram_);
     if (ste_) {
       if (dma_sound_.advance(cycles, static_cast<int>(cpu_.getClock() - start_), ram_, mfp_)) {
@@ -734,7 +745,7 @@ public:
         }
       }
     }
-    if (previous != fdc_.intrq() || previous_acia != acia_[0].irq()) {
+    if (previous != fdc_.intrq() || previous_acia != acia_[0].irq() || midi) {
       update_inputs();
     }
     beam(cycles);
@@ -750,6 +761,11 @@ public:
     }
     start_ = cpu_.getClock();
     keyboard_.update(input);
+    midi_.begin_frame();
+    parallel_.begin_frame(input);
+    if (parallel_.device() == ParallelPort::Device::Joysticks) {
+      update_inputs(); // a fire button is on the BUSY line
+    }
     if (ste_) {
       pad_state_.fill(0);
       for (int i = 0; i < 18; ++i) {
@@ -809,10 +825,10 @@ public:
   }
   FrameCounters counters() const override { return counters_; }
   void reset_counters() override { counters_ = {}; }
-  void put_settings(const SettingsValues&) override {}
+  void put_settings(const SettingsValues& settings) override { midi_.record = settings.get_bool("record_midi"); }
 
   void sync_state(StateArchive& archive) override {
-    archive.section("AtariST", 2, [&] {
+    archive.section("AtariST", 3, [&] {
       CpuArchive adapter{archive};
       cpu_.serialize(adapter);
       archive.sync("Frame", counters_.frame);
@@ -847,6 +863,9 @@ public:
       }
       fdc_.sync_state(archive);
       keyboard_.sync_state(archive);
+      midi_.sync_state(archive);
+      parallel_.sync_state(archive);
+      archive.sync("PortB", port_b_);
       psg_.sync_state(archive);
       synth_.sync_state(archive);
     });
@@ -908,6 +927,10 @@ private:
       return static_cast<OnScreenKeyboard*>(&keyboard_);
     case ServiceId::MediaBay:
       return static_cast<MediaBay*>(&fdc_);
+    case ServiceId::MidiOut:
+      return static_cast<MidiOut*>(&midi_);
+    case ServiceId::Printer:
+      return parallel_.device() == ParallelPort::Device::Printer ? static_cast<Printer*>(&parallel_) : nullptr;
     case ServiceId::DriveActivity:
       return static_cast<DriveActivity*>(&fdc_);
     case ServiceId::DriveLight:
@@ -955,6 +978,8 @@ private:
   std::array<std::uint32_t, kWidth * kHeight> screen_{};
   ControllerDefinition controller_{"Atari ST"};
   Ikbd keyboard_;
+  ParallelPort parallel_;
+  MidiPort midi_;
   std::array<std::size_t, 18> pads_{};
   std::array<int, 2> pad_state_{};
   std::size_t reset_ = controller_.add_button("Reset", "Power");
@@ -975,6 +1000,7 @@ private:
   devices::MultisyncTimebase monitor_{monitor_scan(mono_)};
   int pending_ = 0;
   int mfp_phase_ = 0;
+  std::uint8_t port_b_ = 0; // the PSG's, as last written
   std::uint32_t fields_ = 0;
   std::uint32_t video_address_ = 0;
   std::int64_t start_ = 0;
@@ -1082,6 +1108,10 @@ public:
       SettingsSchema schema;
       schema.add_enum("port0", "Port 0", "Choose the device beside the joystick port.", "mouse",
                       {{"mouse", "Mouse"}, {"joystick", "Second joystick"}});
+      schema.add_enum("parallel", "Parallel port",
+                      "A printer prints to a file. The four-player adapter takes two more joysticks, for Gauntlet II, "
+                      "Leatherneck and a few others.",
+                      "none", {{"none", "Nothing"}, {"printer", "Printer"}, {"joysticks", "Four-player adapter"}});
       schema.add_enum("model", "Model", "Choose the computer and its fitted RAM.", "520stfm",
                       {{"520stfm", "520 STFM (512 KB)"},
                        {"1040stfm", "1040 STFM (1 MB)"},
@@ -1124,7 +1154,15 @@ public:
   std::vector<MachinePreset> presets() const override { return model_presets(sync_schema(), "model", "Atari "); }
   std::map<std::string, std::string> default_bindings() const override { return Ikbd::bindings(); }
   const SettingsSchema& settings_schema() const override {
-    static const SettingsSchema kSettings;
+    static const SettingsSchema kSettings = [] {
+      SettingsSchema schema;
+      schema.add_bool(
+          "record_midi", "Record MIDI out",
+          "Keep what the ST sends out of its MIDI port as a MIDI file (in userdata/midi), for music programs "
+          "and games that play a synthesiser.",
+          false);
+      return schema;
+    }();
     return kSettings;
   }
   std::span<const FirmwareRequirement> firmware() const override {

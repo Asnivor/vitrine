@@ -191,6 +191,16 @@ hand stays missing), and `ikbd_protocol.cpp` for the keyboard's processor. Both 
 - 16 isn't answered after 1A. 88 and 94 give the last mode even when 12 or 1A has switched it off.
 - 17 is meant to report every so many hundredths of a second; the ROM takes about a tenth longer, which ours doesn't.
 
+## The MIDI and parallel ports
+
+`ports.cpp`. **MIDI out** sends each byte in its own 320 microseconds and interrupts for the next; what goes out can be kept
+as a MIDI file (`record_midi` in the ST's own menu, or `vitrine-cli run --midi`). Until 23 December 2026 the ACIA never took a second
+byte unless it was written to, so a program that sends by interrupt stopped. Nothing can be plugged into MIDI in yet.
+
+The `parallel` setting puts a **printer** there (its text goes to a file) or the **four-player adapter** for Gauntlet II and
+Leatherneck: players 3 and 4 are on the printer's data lines, their buttons on BUSY and STROBE (Hatari's `psg.c` and
+`mfp.c`). No game has been tried with it yet.
+
 ## Open items
 
 - **The Mega STE** (TOS 2.06, 8/16 MHz with its cache): not built.

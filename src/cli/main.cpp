@@ -179,7 +179,7 @@ options:
                           if it exists, written back to it at the end
   --printer PATH          run: what the machine prints (a printer fitted by a sync setting), written to PATH;
                           the ZX Printer's dots as a PNG picture, to PATH with .png for its extension
-  --midi PATH             run: what the machine sends out of its MIDI port (the SAM's), as a Standard MIDI
+  --midi PATH             run: what the machine sends out of its MIDI port (the SAM's and the ST's), as a Standard MIDI
                           File written to PATH at the end
   --vgm PATH              run: record the sound chips as a VGM log (.vgz: gzipped); the SAM's SAA
   --vgm-mode whole|rip    whole: everything run (default); rip: from the first sound, one time

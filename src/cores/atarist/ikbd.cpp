@@ -344,7 +344,7 @@ std::map<std::string, std::string> Ikbd::bindings() {
       result[std::string("Key ") + key.label] = key.host;
     }
   }
-  for (int player : {1, 2}) {
+  for (int player : {1, 2, 3, 4}) {
     for (const auto* name : {"Up", "Down", "Left", "Right", "Fire"}) {
       result[std::format("P{} {}", player, name)] =
           std::format("Pad{} {}", player, std::string_view(name) == "Fire" ? "A" : name);

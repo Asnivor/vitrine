@@ -833,7 +833,7 @@ vitrine_add_moira(vitrine_moira_st vitrine::cores::atarist
 add_library(vitrine_atarist STATIC atarist/atarist.cpp atarist/atarist.h atarist/disks.cpp atarist/disks.h
   atarist/acsi.cpp atarist/acsi.h
   atarist/ikbd.cpp atarist/ikbd.h atarist/ikbd_protocol.cpp atarist/ikbd_protocol.h atarist/blitter.cpp atarist/blitter.h
-  atarist/dma_sound.cpp atarist/dma_sound.h)
+  atarist/dma_sound.cpp atarist/dma_sound.h atarist/ports.cpp atarist/ports.h)
 target_link_libraries(vitrine_atarist PUBLIC vitrine::emu PRIVATE vitrine::devices vitrine_moira_st)
 vitrine_target_defaults(vitrine_atarist)
 target_link_libraries(vitrine_cores PRIVATE vitrine_atarist)
