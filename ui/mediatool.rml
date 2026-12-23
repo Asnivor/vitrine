@@ -21,11 +21,14 @@
         <div class="tape-name" data-if="page == 'bytes'">{{ bytes_title }}</div>
         <div class="tape-name" data-if="page == 'show'">{{ show_title }}</div>
         <div class="tape-name" data-if="page == 'wave'">{{ wave_title }}</div>
+        <div class="tape-name" data-if="page == 'report'">{{ report_title }}</div>
+        <div class="tape-name" data-if="page == 'folder'">A whole folder of images</div>
         <div class="tape-name" data-if="page == 'compare'">{{ compare_first }}  and  {{ compare_second }}</div>
         <div class="tape-name" data-if="page == 'files' &amp;&amp; tabs.size == 0">Look inside a disk, tape, cartridge, snapshot or archive</div>
       </div>
       <div class="button small secondary" data-if="!busy" data-event-click="act('open')">Open…</div>
       <div class="button small secondary" data-if="!busy" data-event-click="act('create')">New blank…</div>
+      <div class="button small secondary" data-if="!busy" data-event-click="act('whole_folder')">Whole folder…</div>
       <div class="button small secondary" data-if="!busy &amp;&amp; tabs.size > 0 &amp;&amp; page == 'files'" data-class-on="split" data-event-click="act('split')">Side by side</div>
       <div class="button small secondary" data-if="has_settings &amp;&amp; !busy &amp;&amp; page != 'settings'" data-event-click="act('settings')">Settings</div>
       <div class="tape-close" data-if="!alone" data-event-click="close()">×</div>
@@ -106,6 +109,9 @@
       <div class="button small secondary" data-event-click="act('bytes')">Bytes</div>
       <div class="button small secondary" data-if="can_hear" data-event-click="act('wave')">Sound</div>
       <div class="button small secondary" data-if="blocks &amp;&amp; can_change &amp;&amp; picked > 0" data-event-click="act('fix_check')">Put checks right</div>
+      <div class="button small secondary" data-if="blocks &amp;&amp; can_change &amp;&amp; picked == 1" data-event-click="act('pause')">Silence…</div>
+      <div class="button small secondary" data-if="can_check &amp;&amp; !tape" data-event-click="act('check')">Check</div>
+      <div class="button small secondary" data-if="can_format" data-event-click="act('format_volume')">Format…</div>
       <div class="button small secondary" data-if="can_compare" data-event-click="act('compare')">Compare</div>
       <div class="button small secondary" data-if="undo != ''" data-event-click="act('undo')">Undo</div>
       <div class="button small secondary" data-if="redo != ''" data-event-click="act('redo')">Redo</div>
@@ -142,6 +148,17 @@
         <div class="mt-field" data-if="labelled">
           <div class="mt-field-name">The disk's name</div>
           <input type="text" class="mt-label" maxlength="30" data-value="label"/>
+        </div>
+        <div class="mt-field" data-if="sizes.size > 0">
+          <div class="mt-field-name">Its size</div>
+          <div class="mt-sizes">
+            <div class="mt-size-choice" data-for="s : sizes" data-class-selected="s.selected" data-event-click="act('blank_size', s.index)">{{ s.label }}</div>
+          </div>
+        </div>
+        <div class="mt-field" data-if="divisible">
+          <div class="mt-field-name">Its partitions, in MB: 100 200 rest</div>
+          <input type="text" class="mt-label" maxlength="200" data-value="partitions"/>
+          <div class="mt-nothing">A name and a filing system can follow each: 200:GAMES:fat32. An Amiga has ffs or ofs.</div>
         </div>
         <div class="mt-nothing">Pick a kind of disk or tape. A disk comes formatted, as its machine does it.</div>
       </div>
@@ -307,6 +324,37 @@
       </div>
     </div>
 
+    <div class="mt-body" data-if="page == 'folder'">
+      <div class="mt-pane active">
+        <div class="mt-files mt-blanks">
+          <div class="mt-row mt-choice" data-for="w : works" data-class-selected="w.selected" data-event-click="act('folder_work', w.index)">
+            <div class="mt-name">{{ w.label }}</div>
+            <div class="mt-choice-note">{{ w.note }}</div>
+          </div>
+        </div>
+      </div>
+      <div class="mt-look">
+        <div class="mt-nothing">Every image in the folder you choose is done, and those in the folders within it. Nothing there changes, and nothing is written over. A report says how each one went.</div>
+        <div class="mt-row mt-loss-switch" data-if="work_converts" data-class-on="work_loss" data-event-click="act('folder_loss')">
+          <div class="mt-switch"><div class="mt-knob"/></div>
+          <div class="mt-choice-note">Also those the format can't hold all of</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-body" data-if="page == 'report'">
+      <div class="mt-pane active">
+        <div class="mt-what">{{ report_about }}</div>
+        <div class="mt-files">
+          <div class="mt-report" data-for="l : report" data-class-good="l.result == 'good'" data-class-poor="l.result == 'poor'" data-class-bad="l.result == 'bad'">
+            <div class="mt-report-name">{{ l.name }}</div>
+            <div class="mt-report-about">{{ l.about }}</div>
+          </div>
+          <div class="mt-nothing mt-none" data-if="report_more > 0">{{ report_more }} more lines aren't shown; the saved report has them.</div>
+        </div>
+      </div>
+    </div>
+
     <div class="mt-note" data-if="note != ''">{{ note }}</div>
     <div class="td-actions">
       <div class="button" data-if="page == 'files' &amp;&amp; changed &amp;&amp; !busy" data-event-click="act('save_changes')">Save changes</div>
@@ -319,6 +367,9 @@
       <div class="button secondary" data-if="page == 'files' &amp;&amp; pass != '' &amp;&amp; !busy &amp;&amp; !changed" data-event-click="act('pass_on')">{{ pass }}</div>
       <div class="button" data-if="page == 'convert' &amp;&amp; converted &amp;&amp; losses.size == 0" data-event-click="act('save_converted')">Save as this…</div>
       <div class="button secondary" data-if="page == 'convert' &amp;&amp; converted &amp;&amp; losses.size > 0" data-event-click="act('save_converted')">Save it even so…</div>
+      <div class="button" data-if="page == 'folder' &amp;&amp; !busy" data-event-click="act('choose_folder')">Choose the folder…</div>
+      <div class="button" data-if="page == 'report' &amp;&amp; can_repair &amp;&amp; !busy" data-event-click="act('save_repaired')">Save a repaired copy…</div>
+      <div class="button secondary" data-if="page == 'report' &amp;&amp; !busy" data-event-click="act('save_report')">Save this report…</div>
       <div class="button" data-if="page == 'create'" data-event-click="act('save_blank')">Make it…</div>
       <div class="button" data-if="page == 'bytes' &amp;&amp; waiting > 0" data-event-click="act('apply')">Make these changes</div>
       <div class="button secondary" data-if="page == 'bytes' &amp;&amp; waiting > 0" data-event-click="act('forget')">Forget them</div>
@@ -337,6 +388,8 @@
     <div class="mt-card" data-if="naming != ''">
       <div class="mt-card-title" data-if="naming == 'folder'">The new folder's name</div>
       <div class="mt-card-title" data-if="naming == 'file' || naming == 'block'">Its new name</div>
+      <div class="mt-card-title" data-if="naming == 'format'">Format this partition. Everything on it goes, once you save. Its new name</div>
+      <div class="mt-card-title" data-if="naming == 'pause'">The silence after this block, in thousandths of a second</div>
       <div class="mt-card-title" data-if="naming == 'find'">Find text, or bytes such as A9 00 ?? 8D</div>
       <div class="mt-card-title" data-if="naming == 'goto'">Go to a place: 1234, or &amp;4D2 in hex</div>
       <div class="mt-card-title" data-if="naming == 'bytes'">Write text, or bytes such as A9 00, from here on</div>

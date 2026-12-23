@@ -414,6 +414,57 @@ void ImageEdit::replace(std::size_t volume, std::string_view path, std::vector<s
   });
 }
 
+std::optional<DiskSystem> ImageEdit::formats_as(std::size_t volume) const {
+  const auto* f = original_.format();
+  if (f == nullptr || f->kind != Kind::HardDisk || volume >= medium_.volumes.size()) {
+    return std::nullopt; // a floppy is made blank again more easily than it is formatted
+  }
+  const auto& v = medium_.volumes[volume];
+  const auto name = v.files != nullptr ? v.files->name() : std::string{};
+  if (v.type.starts_with("DOS\\") || name.starts_with("AmigaDOS")) {
+    const auto start = v.source->bytes(0, 4);
+    const int kind = v.type.starts_with("DOS\\") ? v.type.back() - '0' : start[3];
+    if (kind < 0 || kind > 3) {
+      return std::nullopt; // with a directory cache, or long names
+    }
+    return kind % 2 == 0 ? DiskSystem::AmigaOfs : DiskSystem::AmigaFfs;
+  }
+  for (const auto& [text, system] : {std::pair{"FAT12", DiskSystem::Fat12}, std::pair{"FAT16", DiskSystem::Fat16},
+                                     std::pair{"FAT32", DiskSystem::Fat32}}) {
+    if (v.type == text || (v.type.empty() && name == text)) {
+      return system;
+    }
+  }
+  return std::nullopt;
+}
+
+void ImageEdit::format_volume(std::size_t volume, const std::string& name, std::uint32_t serial) {
+  const auto system = formats_as(volume);
+  if (!system) {
+    throw std::runtime_error("Vitrine can't format this volume");
+  }
+  change("Format", [&] {
+    const auto& v = medium_.volumes[volume];
+    FormatOptions options{name, serial, static_cast<std::uint32_t>(v.offset / 512)};
+    const auto start = v.source->bytes(0, 512);
+    if (const auto sectors = le16(start, 24), heads = le16(start, 26);
+        sectors != 0 && sectors < 64 && heads != 0 && heads < 256) { // the disk's shape, as it was said before
+      options.sectors = sectors;
+      options.heads = heads;
+    } else if (original_.sectors->size() > (std::uint64_t{504} << 20)) {
+      options.heads = 255;
+    }
+    auto fresh = media::format_volume(*system, v.source->size(), options);
+    if (v.type.starts_with("DOS\\")) {
+      fresh.pieces.front().second[3] = static_cast<std::uint8_t>(v.type.back() - '0'); // with its letters or without
+    }
+    for (const auto& [at, bytes] : fresh.pieces) {
+      disk_->write(*v.source, at, bytes);
+    }
+    expected_[volume] = {};
+  });
+}
+
 void ImageEdit::write(std::uint64_t offset, std::span<const std::uint8_t> bytes) {
   change(std::format("Change bytes at &{:X}", offset), [&] {
     disk_->write(*disk_, offset, bytes);

@@ -3155,6 +3155,17 @@ body.alone .mt-window { left: 0; right: 0; top: 0; bottom: 0; border-radius: 0; 
 .mt-compare.second .mt-name { color: #c59bff; }
 .mt-compare-bytes { flex: 0 0 210dp; width: 210dp; font-family: "JetBrains Mono"; font-size: 11dp; color: #c9d1e0; }
 .mt-compare-about { margin-left: 10dp; font-size: 11dp; color: #9aa3b5; white-space: nowrap; }
+.mt-report { display: flex; padding: 4dp 10dp; font-size: 12dp; color: #8b95a7; }
+.mt-report-name { flex: 0 0 300dp; width: 300dp; box-sizing: border-box; padding-right: 10dp; word-break: break-word; }
+.mt-report-about { flex: 1 1 0; min-width: 0; word-break: break-word; color: #a3adbf; }
+.mt-report.good .mt-report-name { color: #7fd6a0; }
+.mt-report.poor .mt-report-name { color: #ffc56b; }
+.mt-report.bad .mt-report-name { color: #ff8a7a; }
+.mt-sizes { display: flex; flex-wrap: wrap; width: 300dp; }
+.mt-size-choice { margin: 0 6dp 6dp 0; padding: 4dp 9dp; border: 1dp #39445a; border-radius: 6dp; font-size: 12dp; color: #c9d1e0; cursor: pointer; }
+.mt-size-choice:hover { border-color: #5b8cff; }
+.mt-size-choice.selected { background-color: #5b8cff; border-color: #5b8cff; color: #ffffff; }
+.mt-loss-switch { margin-top: 14dp; cursor: pointer; }
 .mt-chosen { flex: 1; margin-left: 6dp; font-size: 12dp; color: #9aa3b5; white-space: nowrap; overflow: hidden; }
 .mt-over { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: #05070bb0; }
 .mt-card { width: 440dp; margin: 150dp auto 0 auto; padding: 18dp 20dp 16dp 20dp; border-radius: 12dp; background-color: #171d2a; border: 1dp #39445a; }

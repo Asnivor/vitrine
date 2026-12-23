@@ -52,6 +52,7 @@ add_library(vitrine_host STATIC
   media/desk/byte_page.h
   media/desk/media_desk.cpp
   media/desk/media_desk.h
+  media/desk/media_desk_jobs.cpp
   media/desk/media_desk_look.cpp
   media/desk/media_desk_view.cpp
   media/desk/file_view.cpp
@@ -60,6 +61,8 @@ add_library(vitrine_host STATIC
   media/desk/media_desk_sound.cpp
   media/desk/open_medium.cpp
   media/desk/open_medium.h
+  media/folder_job.cpp
+  media/folder_job.h
   media/image_changes.cpp
   media/image_changes.h
   media/image_tool.cpp
@@ -70,6 +73,8 @@ add_library(vitrine_host STATIC
   media/media_set.h
   media/recent_media.cpp
   media/recent_media.h
+  media/sparse_file.cpp
+  media/sparse_file.h
   midi/midi_file.cpp
   midi/midi_file.h
   printer/dot_printout.cpp

@@ -472,3 +472,77 @@ TEST_CASE("Media desk: a file is shown as what it is, and saved so", "[media][de
   CHECK(desk.view().thumbnail != nullptr);
   CHECK(desk.view().preview.empty());
 }
+
+TEST_CASE("Media desk: a disk is checked, and a repaired copy saved and opened", "[media][desk][check]") {
+  const Folder folder;
+  const auto a = disk(folder, "a.d64", "c64", {{"one", {1, 2, 3}, {}, {}}});
+  vitrine::media::ImageEdit edit(vitrine::host::open_image(a));
+  const std::vector<std::uint8_t> full = {0, 0, 0, 0};
+  edit.write(357 * 256 + 4, full); // the map says that track 1 is
+  vitrine::host::save_new_file(folder.path / "b.d64", edit.image());
+  Bench t;
+  t.desk.open({a});
+  CHECK(t.view().can_check);
+  t.desk.act("check");
+  REQUIRE(t.view().page == MediaDesk::Page::Report);
+  CHECK_FALSE(t.view().report.can_repair);
+  t.desk.act("files");
+  t.desk.open({folder.path / "b.d64"});
+  CHECK(t.desk.key("F8"));
+  REQUIRE(t.view().report.can_repair);
+  CHECK(t.view().report.lines.size() > 1);
+  t.save_to = folder.path / "report.txt";
+  t.desk.act("save_report");
+  CHECK(fs::file_size(t.save_to) > 10);
+  t.save_to = folder.path / "c.d64";
+  t.desk.act("save_repaired");
+  INFO(t.view().note);
+  CHECK(fs::exists(t.save_to));
+  CHECK(t.view().panes[0].title == "c.d64");
+  t.desk.act("check");
+  CHECK_FALSE(t.view().report.can_repair);
+}
+
+TEST_CASE("Media desk: a whole folder is done with a report", "[media][desk][folder-job]") {
+  const Folder folder;
+  fs::create_directories(folder.path / "in");
+  fs::rename(disk(folder, "a.d64", "c64", {{"one", {1, 2, 3}, {}, {}}}), folder.path / "in/a.d64");
+  Bench t;
+  t.desk.act("whole_folder");
+  REQUIRE(t.view().page == MediaDesk::Page::Folder);
+  CHECK(t.view().works.size() > 10);
+  CHECK(t.view().works[0].selected);
+  t.save_to = folder.path / "in"; // both dialogs give this one
+  t.desk.act("choose_folder");
+  while (t.view().busy) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    (void)t.desk.update();
+  }
+  REQUIRE(t.view().page == MediaDesk::Page::Report);
+  REQUIRE(t.view().report.lines.size() == 1);
+  CHECK(t.view().report.lines[0].result == "good");
+  CHECK(fs::exists(folder.path / "in/in (files)/Report.txt"));
+}
+
+TEST_CASE("Media desk: a hard disk is divided, made, and a partition of it formatted", "[media][desk][hard-disk]") {
+  const Folder folder;
+  Bench t;
+  t.save_to = folder.path / "disk.img";
+  const auto kinds = vitrine::media::blanks();
+  const auto pc = std::ranges::find(kinds, std::string_view("pc-hard-disk"), &vitrine::media::Blank::id);
+  t.desk.act("create");
+  t.desk.act("blank", static_cast<int>(pc - kinds.begin()));
+  CHECK(t.view().divisible);
+  CHECK(t.view().sizes.size() > 5);
+  t.desk.act_all("blank_size:3,type:,parts:12:ONE rest:TWO,save_blank");
+  INFO(t.view().note);
+  REQUIRE(t.view().panes[0].volumes.size() == 2);
+  CHECK(fs::file_size(t.save_to) >= 32u << 20);
+  t.desk.act("volume", 1);
+  CHECK(t.view().can_format);
+  t.desk.act_all("format_volume,type:GAMES,name");
+  CHECK(t.view().changed);
+  CHECK(t.view().panes[0].what.find("GAMES") != std::string::npos);
+  t.desk.act("undo");
+  CHECK(t.view().panes[0].what.find("TWO") != std::string::npos);
+}

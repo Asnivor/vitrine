@@ -239,6 +239,14 @@ struct MediaTool::Impl {
   Rml::Vector<ByteRowView> byte_rows;
   Rml::Vector<ChoiceView> found;
   Rml::Vector<CompareRowView> compared;
+  // checking, whole folders, new hard disks
+  bool can_check = false, can_format = false, can_repair = false, work_converts = false, work_loss = false,
+       divisible = false;
+  Rml::String report_title, report_about, partitions = "rest";
+  Rml::Vector<CompareRowView> report;
+  Rml::Vector<ChoiceView> works, sizes;
+  int report_more = 0;
+  void show_jobs(const View& v);
   float byte_place = 0;
   int waiting = 0, compare_more = 0;
   int rows_said = 0;
@@ -431,6 +439,19 @@ void MediaTool::Impl::bind(Rml::DataModelConstructor& ctor) {
   ctor.Bind("compare_inside", &compare_inside);
   ctor.Bind("compare_more", &compare_more);
   ctor.Bind("compared", &compared);
+  ctor.Bind("can_check", &can_check);
+  ctor.Bind("can_format", &can_format);
+  ctor.Bind("can_repair", &can_repair);
+  ctor.Bind("work_converts", &work_converts);
+  ctor.Bind("work_loss", &work_loss);
+  ctor.Bind("divisible", &divisible);
+  ctor.Bind("report_title", &report_title);
+  ctor.Bind("report_about", &report_about);
+  ctor.Bind("report", &report);
+  ctor.Bind("report_more", &report_more);
+  ctor.Bind("works", &works);
+  ctor.Bind("sizes", &sizes);
+  ctor.Bind("partitions", &partitions);
 }
 
 void MediaTool::Impl::show_file(const View& v) {
@@ -568,6 +589,7 @@ MediaTool::MediaTool(Rml::Context* context, const std::filesystem::path& ui_dir,
       s.skip_click = kind == Rml::EventId::Dblclick;
     }
     s.desk.set_typed(s.label);
+    s.desk.set_partitions(s.partitions);
     s.desk.act(args[0].Get<Rml::String>(), number(args, 1, 0), number(args, 2, -1));
     if (kind != Rml::EventId::Mousedown) { // that has to go on, or nothing could be dragged
       event.StopPropagation();             // a row is in a pane, which has a use for it too
@@ -674,6 +696,24 @@ MediaTool::MediaTool(Rml::Context* context, const std::filesystem::path& ui_dir,
 
 MediaTool::~MediaTool() = default;
 
+void MediaTool::Impl::show_jobs(const View& v) {
+  can_check = v.can_check;
+  can_format = v.can_format;
+  can_repair = v.report.can_repair;
+  work_converts = v.work_converts;
+  work_loss = v.work_loss;
+  divisible = v.divisible;
+  report_title = v.report.title;
+  report_about = v.report.about;
+  report_more = v.report.more;
+  report.clear();
+  for (const auto& line : v.report.lines) {
+    report.push_back({static_cast<int>(report.size()), line.name, line.about, "", "", line.result, false});
+  }
+  choices(works, v.works);
+  choices(sizes, v.sizes);
+}
+
 void MediaTool::Impl::show(const View& v) {
   using Page = host::MediaDesk::Page;
   page = v.page == Page::Files     ? "files"
@@ -684,10 +724,13 @@ void MediaTool::Impl::show(const View& v) {
          : v.page == Page::Compare ? "compare"
          : v.page == Page::Wave    ? "wave"
          : v.page == Page::Show    ? "show"
+         : v.page == Page::Report  ? "report"
+         : v.page == Page::Folder  ? "folder"
                                    : "settings";
   show_closer(v);
   show_wave(v);
   show_file(v);
+  show_jobs(v);
   selected = v.selected;
   selected_about = v.selected_about;
   note = v.note;
@@ -814,6 +857,7 @@ bool MediaTool::key(const SDL_KeyboardEvent& key) {
     return false;
   }
   s.desk.set_typed(s.label);
+  s.desk.set_partitions(s.partitions);
   const bool known = s.desk.key(name);
   if (known) {
     s.follow = 2;

@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "media/create/hard_disk.h"
 #include "media/medium/medium.h"
 #include "media/volume/edit_source.h"
 
@@ -10,6 +11,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -38,6 +40,10 @@ public:
 
   // A file's bytes changed for others: its name, type and date stay as far as the disk can have them again.
   void replace(std::size_t volume, std::string_view path, std::vector<std::uint8_t> bytes);
+  // A volume formatted anew, as the filing system it has or, for a partition that has none yet, the one its table says.
+  void format_volume(std::size_t volume, const std::string& name, std::uint32_t serial);
+  // Which that would be; empty if Vitrine can't.
+  [[nodiscard]] std::optional<DiskSystem> formats_as(std::size_t volume) const;
   // Bytes of the disk itself, whatever they belong to. Throws, and changes nothing, if they end past the disk.
   void write(std::uint64_t offset, std::span<const std::uint8_t> bytes);
 

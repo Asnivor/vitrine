@@ -7,7 +7,9 @@
 #include "host/media/desk/byte_page.h"
 #include "host/media/desk/file_view.h"
 #include "host/media/desk/open_medium.h"
+#include "host/media/folder_job.h"
 #include "host/program/file_associations.h"
+#include "media/check/check.h"
 #include "media/convert/convert.h"
 #include "media/create/blank.h"
 #include "media/edit/transfer.h"
@@ -62,7 +64,7 @@ public:
     std::function<double()> played;
   };
 
-  enum class Page : std::uint8_t { Files, Convert, Create, Settings, Map, Bytes, Compare, Wave, Show };
+  enum class Page : std::uint8_t { Files, Convert, Create, Settings, Map, Bytes, Compare, Wave, Show, Report, Folder };
   struct Row {
     std::string name, size, about, date;
     bool folder = false, selected = false, cursor = false, wrong = false;
@@ -156,6 +158,17 @@ public:
     bool tune = false;  // ...or by the jukebox
     bool playing = false;
   };
+  // How a check or a whole folder's job came out.
+  struct ReportLine {
+    std::string name, about;
+    std::string result; // "good", "poor", "bad", or "none" where that isn't said
+  };
+  struct ReportView {
+    std::string title, about;
+    std::vector<ReportLine> lines;
+    int more = 0;
+    bool can_repair = false;
+  };
   struct View {
     Page page = Page::Files;
     WaveView wave;
@@ -165,7 +178,12 @@ public:
     MapView map;
     BytesView bytes;
     CompareView compare;
-    bool can_map = false, can_compare = false;
+    bool can_map = false, can_compare = false, can_check = false, can_format = false;
+    ReportView report;
+    std::vector<Choice> works; // what can be done with a whole folder
+    bool work_converts = false, work_loss = false;
+    std::vector<Choice> sizes; // the chosen blank's, if it can have several
+    bool divisible = false;    // into partitions
     std::vector<Tab> tabs;
     std::vector<Pane> panes;    // one, or two side by side
     std::vector<Choice> recent; // while nothing is open
@@ -209,6 +227,7 @@ public:
   // A key, "Ctrl+Z" or "Down": false if it does nothing here.
   bool key(std::string_view name);
   void set_typed(std::string text) { typed_ = std::move(text); }
+  void set_partitions(std::string text) { parts_ = std::move(text); } // of a new hard disk: media::parse_partitions()
 
   [[nodiscard]] const View& view(); // as it is now
   // Once a loop: whether the view is another than the last one taken.
@@ -304,6 +323,18 @@ private:
   bool key_show(std::string_view name);
   void look_at(const Place& place, std::size_t row); // the preview beside the files
   void show_shown(View& view);
+  // larger jobs (media_desk_jobs.cpp)
+  bool act_jobs(std::string_view action, std::size_t i);
+  void show_jobs(View& view);
+  void show_report(ReportView& report) const;
+  void check_shown();
+  void save_repaired();
+  void save_report();
+  void choose_folders();
+  void run_folder(FolderJob job);
+  void save_blank();
+  void format_shown(const std::string& name);
+  void set_pause(const std::string& text);
   // a closer look (media_desk_look.cpp)
   bool act_closer(std::string_view action, std::size_t i);
   bool key_closer(std::string_view name);
@@ -327,6 +358,9 @@ private:
 
   void show_tabs(View& view);
   void show_pane(View& view, std::size_t n);
+
+  static constexpr const char* kImages = "paths/media_tool_images"; // where images are opened from
+  static constexpr const char* kFiles = "paths/media_tool";         // where files are saved to and added from
 
   Config& config_;
   Dialogs dialogs_;
@@ -377,9 +411,16 @@ private:
   const media::Target* target_ = nullptr;
   media::Conversion conversion_;
   const media::Blank* blank_ = nullptr;
+  std::uint32_t blank_size_ = 20; // MB
+  std::string parts_ = "rest";
+  // the report shown: of the medium `closer_`, or of a folder
+  std::optional<media::CheckReport> checked_;
+  std::optional<FolderReport> folder_report_;
+  std::size_t folder_work_ = 0;
+  bool folder_loss_ = false;
   // work on a thread of its own: a hard disk holds a lot
   std::future<std::string> job_; // how it went
-  std::atomic<int> saved_{0};
+  std::atomic<int> saved_{0}, of_{0};
   std::atomic<bool> stop_{false};
   int said_ = -1;
   Finish finish_;     // left by run_job()'s thread, once job_ is ready

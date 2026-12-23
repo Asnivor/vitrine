@@ -24,6 +24,8 @@ add_library(vitrine_media STATIC
   convert/tape_convert.cpp
   convert/tape_convert.h
   create/blank.cpp
+  create/hard_disk.cpp
+  create/hard_disk.h
   edit/carry.cpp
   edit/carry.h
   edit/edit.cpp

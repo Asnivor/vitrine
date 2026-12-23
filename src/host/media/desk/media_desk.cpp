@@ -13,7 +13,6 @@
 #include <format>
 #include <iterator>
 #include <numeric>
-#include <random>
 #include <stdexcept>
 #include <utility>
 
@@ -26,8 +25,6 @@ constexpr std::size_t kRows = 1000;               // drawn at a time
 constexpr std::uint64_t kPreviewBytes = 4u << 20; // a larger file isn't read just to be looked at
 constexpr std::size_t kRecent = 12;
 constexpr std::string_view kRecentKey = "media_tool/recent";
-constexpr const char* kImages = "paths/media_tool_images"; // where images are opened from
-constexpr const char* kFiles = "paths/media_tool";         // where files are saved to and added from
 
 constexpr const char* kReopen = "media_tool/reopen";
 constexpr const char* kLastOpen = "media_tool/open";
@@ -1007,6 +1004,11 @@ void MediaDesk::act_all(std::string_view steps) {
       stale_ = true;
       continue;
     }
+    if (name == "parts") {
+      set_partitions(value);
+      stale_ = true;
+      continue;
+    }
     if (name == "key") {
       (void)key(value);
       continue;
@@ -1068,7 +1070,7 @@ void MediaDesk::act(std::string_view action, int index, int pane) {
   if (v.page == Page::Bytes &&
       (action == "tab" || action == "close_tab" || action == "files" || action == "create" || action == "settings" ||
        action == "save_changes" || action == "save_copy" || action == "undo" || action == "redo" || action == "map" ||
-       action == "split") &&
+       action == "split" || action == "check" || action == "whole_folder" || action == "format_volume") &&
       !leave_bytes()) {
     return;
   }
@@ -1240,6 +1242,10 @@ void MediaDesk::act(std::string_view action, int index, int pane) {
     const auto naming = std::exchange(v.naming, {});
     if (naming == "find" || naming == "goto" || naming == "bytes" || naming == "fill") {
       named_closer(naming);
+    } else if (naming == "format") {
+      format_shown(typed_);
+    } else if (naming == "pause") {
+      set_pause(typed_);
     } else if (naming == "folder") {
       change([&](OpenMedium& open) {
         if (open.disk() == nullptr) {
@@ -1327,17 +1333,12 @@ void MediaDesk::act(std::string_view action, int index, int pane) {
     v.typed = "";
   } else if (action == "blank" && i < media::blanks().size()) {
     blank_ = &media::blanks()[i];
-  } else if (action == "save_blank" && blank_ != nullptr) {
-    media::BlankOptions options;
-    options.label = blank_->labelled ? std::string_view(typed_) : std::string_view{};
-    options.serial = static_cast<std::uint32_t>(std::random_device{}()) & 0xFFFFFF; // no two disks alike
-    try {
-      save_as(blank_->extension, blank_->name, options.label.empty() ? "blank" : media::safe_file_name(typed_),
-              {.image = media::make_blank(*blank_, options)});
-    } catch (const std::exception& e) {
-      v.note = std::string("Not made: ") + e.what() + ".";
+    if (blank_->sized) {
+      blank_size_ = std::clamp(blank_size_, blank_->least, blank_->most);
     }
-  } else if (!act_show(action, i) && !act_sound(action, i)) {
+  } else if (action == "save_blank" && blank_ != nullptr) {
+    save_blank();
+  } else if (!act_jobs(action, i) && !act_show(action, i) && !act_sound(action, i)) {
     (void)act_closer(action, i);
   }
 }
@@ -1390,6 +1391,7 @@ bool MediaDesk::key(std::string_view name) {
                                                        {"Insert", "add"},
                                                        {"F3", "bytes"},
                                                        {"F4", "map"},
+                                                       {"F8", "check"},
                                                        {"F9", "compare"},
                                                        {"Ctrl+F", "find"},
                                                        {"Alt+Up", "earlier"},
@@ -1469,6 +1471,10 @@ bool MediaDesk::update() {
     } else if (const int n = saved_; doing_.empty() && n / 10 != said_) {
       said_ = n / 10;
       view_.note = std::format("Saving… {} files", n);
+      stale_ = true;
+    } else if (!doing_.empty() && of_ != 0 && n != said_) {
+      said_ = n;
+      view_.note = std::format("{}… {} of {}", doing_, n + 1, of_.load());
       stale_ = true;
     }
   }

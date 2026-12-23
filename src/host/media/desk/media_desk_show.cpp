@@ -15,7 +15,6 @@
 namespace vitrine::host {
 namespace {
 
-constexpr const char* kFiles = "paths/media_tool"; // as the files themselves are saved
 constexpr std::size_t kPreviewLines = 128;
 constexpr std::size_t kShownLines = 1000; // more is slow to lay out, and is saved as text to be read
 constexpr std::uint64_t kLargest = 64u << 20;
