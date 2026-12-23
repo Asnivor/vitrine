@@ -16,6 +16,7 @@ struct TrackSector {
   std::uint8_t c = 0, h = 0, r = 0, n = 0;
   std::vector<std::uint8_t> data;
   bool deleted = false;          // a Deleted DAM (&F8) instead of &FB
+  std::uint8_t fm_mark = 0;      // single density: this data mark (&F9 or &FA), whatever `deleted` says
   bool id_crc_error = false;     // corrupt the ID field's CRC
   bool data_crc_error = false;   // corrupt the data field's CRC
   // Several recorded reads of a weak sector: where they disagree the bytes are written weak.

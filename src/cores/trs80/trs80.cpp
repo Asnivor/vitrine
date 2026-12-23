@@ -1387,7 +1387,7 @@ public:
     if (disk_slot(slot)) {
       devices::FluxDisk flux;
       try {
-        flux = devices::load_trs80_disk(image, name);
+        flux = devices::load_trs80_disk(image, name, !setup_.model_iii());
       } catch (const devices::DiskFormatError& e) {
         throw std::runtime_error(e.what());
       }

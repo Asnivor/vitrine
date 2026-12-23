@@ -173,6 +173,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/trs80/tests/trs80_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/trs80/tests/model4_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/cgenie/tests/cgenie_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/tests/trs80_format_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/tests/wd1771_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/lynx/tests/lynx_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/tvc/tests/tvc_tests.cpp

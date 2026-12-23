@@ -63,6 +63,9 @@ The Didaktik's and DragonDOS's 2797 are unchanged.
 from the WD177X datasheet and MAME's `wd_fdc.cpp`:
 - FM (single density) only: every Type II and III command selects FM, whatever the interface's density bit;
 - the 1770's step rates (6, 12, 20, 30 ms);
+- all four data marks (&FB, &FA, &F9, &F8), read in status bits 6 and 5 and written by command bits 1 and 0, as Tim
+  Mann's notes on the TRS-80's disk images have them (the data sheet has the two status bits otherwise). TRSDOS marks
+  its directory with &FA and won't take another;
 - no SSO: Type II and III bit 3 picks no side (the interface's &37E0 latch does);
 - the 2797's head-load and READY behaviour, because the interface's latch, not the chip, runs the drive
   motors. When the selected drive has no disk the interface reads the status as &FF, which is how the

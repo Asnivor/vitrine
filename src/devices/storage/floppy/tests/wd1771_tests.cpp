@@ -21,7 +21,7 @@ using namespace vitrine::devices;
 
 namespace {
 
-constexpr std::int64_t kHz = 1'000'000;  // the 1771's 4 MHz / 4
+constexpr std::int64_t kHz = 1'000'000; // the 1771's 4 MHz / 4
 constexpr std::int64_t kRevolution = kHz * 60 / 300;
 constexpr std::uint8_t kBusy = 0x01, kDrq = 0x02, kRnf = 0x10, kCrc = 0x08;
 
@@ -77,8 +77,8 @@ struct Rig {
     fdc.set_1771(true);
     fdc.reset();
     fdc.select(0, 0, false);
-    drive.motor_on = true;  // the interface's latch, not the chip, runs the motors
-    run(kHz);               // the spindle comes up to speed
+    drive.motor_on = true; // the interface's latch, not the chip, runs the motors
+    run(kHz);              // the spindle comes up to speed
   }
   void run(std::int64_t cycles, int slice = 61) {
     while (cycles > 0) {
@@ -103,7 +103,7 @@ struct Rig {
 TEST_CASE("FD1771: the 1770's step rates (6, 12, 20, 30 ms)", "[floppy][wd1771]") {
   for (int rate = 0; rate < 4; ++rate) {
     Rig rig(fm_disk());
-    rig.fdc.write(0, static_cast<std::uint8_t>(0x50 | rate));  // step in, update the track register
+    rig.fdc.write(0, static_cast<std::uint8_t>(0x50 | rate)); // step in, update the track register
     const auto took = rig.until_idle();
     const int expected = rate == 0 ? 6 : rate == 1 ? 12 : rate == 2 ? 20 : 30;
     INFO(rate);
@@ -114,11 +114,11 @@ TEST_CASE("FD1771: the 1770's step rates (6, 12, 20, 30 ms)", "[floppy][wd1771]"
 
 TEST_CASE("FD1771: single density only, and a double-density track's marks are not found", "[floppy][wd1771]") {
   Rig fm(fm_disk());
-  fm.fdc.write(0, 0x00);  // restore
+  fm.fdc.write(0, 0x00); // restore
   fm.until_idle();
   fm.fdc.write(1, 0);
   fm.fdc.write(2, 0);
-  fm.fdc.write(0, 0x80);  // read sector, no side bit in it
+  fm.fdc.write(0, 0x80); // read sector, no side bit in it
   const auto took = fm.until_idle();
   CHECK((fm.fdc.read(0) & kRnf) == 0);
   CHECK((fm.fdc.read(0) & kDrq) != 0);
@@ -136,16 +136,49 @@ TEST_CASE("FD1771: Type II's bit 3 does not select a side", "[floppy][wd1771]") 
   Rig rig(fm_disk());
   rig.fdc.write(1, 0);
   rig.fdc.write(2, 3);
-  rig.fdc.write(0, static_cast<std::uint8_t>(0x80 | 0x08));  // read sector with the side bit set
+  rig.fdc.write(0, static_cast<std::uint8_t>(0x80 | 0x08)); // read sector with the side bit set
   rig.until_idle();
   CHECK(rig.fdc.selected_side() == 0);
   CHECK((rig.fdc.read(0) & kRnf) == 0);
 }
 
+TEST_CASE("FD1771: tells the four data marks apart, and writes them", "[floppy][wd1771]") {
+  auto disk = std::make_shared<FluxDisk>();
+  std::vector<TrackSector> sectors;
+  for (int r = 0; r < 4; ++r) {
+    sectors.push_back(make_sector(0, 0, r, 256));
+    sectors.back().fm_mark = static_cast<std::uint8_t>(0xFB - r);
+  }
+  disk->set_track(0, 0, fm_format::build_standard_track(sectors, 21));
+  disk->declare_geometry(40, 1);
+  Rig rig(disk);
+  const auto kind = [&](int sector) { // what bits 6 and 5 say of a sector just read
+    rig.fdc.write(2, static_cast<std::uint8_t>(sector));
+    rig.fdc.write(0, 0x80);
+    rig.until_idle();
+    return (rig.fdc.read(0) & 0x60) >> 5;
+  };
+  rig.fdc.write(1, 0);
+  for (int r = 0; r < 4; ++r) {
+    CHECK(kind(r) == r);
+  }
+  for (int mark = 0; mark < 4; ++mark) {
+    rig.fdc.write(2, 0);
+    rig.fdc.write(0, static_cast<std::uint8_t>(0xA0 | mark));
+    while ((rig.fdc.read(0) & kBusy) != 0) {
+      if ((rig.fdc.read(0) & kDrq) != 0) {
+        rig.fdc.write(3, 0x55);
+      }
+      rig.run(61);
+    }
+    CHECK(kind(0) == mark);
+  }
+}
+
 TEST_CASE("FD1771: READY is tied high and there is no motor line", "[floppy][wd1771]") {
   Rig rig(fm_disk());
-  CHECK((rig.fdc.read(0) & 0x80) == 0);  // not the 1772's MO bit
-  rig.fdc.write(0, 0x00);                 // restore: no h bit to turn a motor on
+  CHECK((rig.fdc.read(0) & 0x80) == 0); // not the 1772's MO bit
+  rig.fdc.write(0, 0x00);               // restore: no h bit to turn a motor on
   rig.until_idle();
   CHECK((rig.fdc.read(0) & 0x80) == 0);
 }

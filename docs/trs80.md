@@ -170,6 +170,9 @@ deck) and `printer`. Cosmetic: `volume` (the cassette-port speaker).
 - **Programs**: `.cmd` load modules (`01` data, `02` transfer address, any other record a comment), loaded into RAM
   and entered at the transfer address. *Space Raiders* reaches its title screen; *3-D Tic-Tac-Toe* runs. Programs
   that call TRSDOS's own loader (RST 28/20) need the DOS.
+- **Data marks**: the Model I's FD1771 tells four apart, and TRSDOS marks its directory with &FA. JV1 and JV3 images
+  give that mark to a Model I and &F8 to the later models, whose controller can't tell &FA from ordinary data. A DMK
+  has its own marks.
 - **Disks**: JV1 (raw single-density sectors), JV3 (the descriptor table) and DMK (the track dump, single and double
   density), rebuilt as flux through the shared FM/MFM builders; 5.25" single-sided drives; drive sounds'
   `DriveActivity` is "5.25inch". A written disk is saved back as JV1 when its tracks are the single-density
