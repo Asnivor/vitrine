@@ -25,6 +25,10 @@
 // A directory is a file of entries of 32 bytes: a name of 28 letters, ending as the disk's does, and at 29 the sector
 // of the descriptor. A deleted one starts with 0. The first two are ".." and ".".
 // Microware's OS-9 System Programmer's Manual describes all of it.
+//
+// A disk may have a first track in single density with fewer sectors than the others (the Dragon Beta's: 10, then 16 a
+// track). OS-9 counts no sectors that aren't there, but a plain image keeps their places: ShortTrackSource leaves
+// them out.
 
 namespace vitrine::media {
 namespace {
@@ -73,6 +77,31 @@ std::string letters(std::span<const std::uint8_t> bytes) {
   return out;
 }
 
+// A disk whose first track is shorter than the image's place for it: what follows moves up.
+class ShortTrackSource : public Source {
+public:
+  ShortTrackSource(std::shared_ptr<const Source> whole, std::uint64_t first_track, std::uint64_t missing)
+      : whole_(std::move(whole)), first_track_(first_track), missing_(missing) {}
+  [[nodiscard]] std::uint64_t size() const override { return whole_->size() - missing_; }
+  bool read(std::uint64_t offset, std::span<std::uint8_t> out) const override {
+    bool good = true;
+    if (offset < first_track_) {
+      const auto count = static_cast<std::size_t>(std::min<std::uint64_t>(out.size(), first_track_ - offset));
+      good = whole_->read(offset, out.first(count));
+      offset += count;
+      out = out.subspan(count);
+    }
+    return out.empty() ? good : whole_->read(offset + missing_, out) && good;
+  }
+  [[nodiscard]] std::uint64_t where(std::uint64_t offset) const override {
+    return whole_->where(offset < first_track_ ? offset : offset + missing_);
+  }
+
+private:
+  std::shared_ptr<const Source> whole_;
+  std::uint64_t first_track_, missing_; // bytes
+};
+
 class Rbf : public FilingSystem {
 public:
   explicit Rbf(std::shared_ptr<const Source> source) : source_(std::move(source)) {
@@ -98,6 +127,31 @@ public:
     }
     const auto first = source_->bytes(pieces->front().first * kSector, 2 * kEntrySize);
     return first[0] == '.' && first[1] == ('.' | 0x80) && first[kEntrySize] == ('.' | 0x80);
+  }
+
+  // The top directory's entries that lead to no descriptor: what tells whether the sectors are where they should be.
+  [[nodiscard]] int lost_entries() const {
+    int lost = 0;
+    const auto entries = directory(top_);
+    for (std::size_t at = 2 * kEntrySize; at + kEntrySize <= entries.size(); at += kEntrySize) {
+      if (entries[at] == 0) {
+        continue;
+      }
+      const auto where = be24(entries, at + kEntryDescriptor);
+      if (where == 0 || where >= total_) {
+        ++lost;
+        continue;
+      }
+      const auto descriptor = sector(where);
+      const auto pieces = runs(descriptor);
+      std::uint64_t room = 0;
+      for (const auto& run : pieces.value_or(std::vector<Run>{})) {
+        room += run.count * kSector;
+      }
+      const bool sound = pieces && descriptor[8] != 0 && be32(descriptor, 9) <= room;
+      lost += sound ? 0 : 1;
+    }
+    return lost;
   }
 
   [[nodiscard]] std::string name() const override { return "OS-9 (RBF)"; }
@@ -462,8 +516,25 @@ private:
 } // namespace
 
 std::unique_ptr<FilingSystem> open_os9_rbf(std::shared_ptr<const Source> source) {
-  auto files = std::make_unique<Rbf>(std::move(source));
-  return files->plausible() ? std::move(files) : nullptr;
+  auto files = std::make_unique<Rbf>(source);
+  if (!files->plausible()) {
+    files = nullptr;
+  }
+  // sectors fewer than the image's by less than a track: the first track may be the short one
+  constexpr std::size_t kSectorsAt = 0, kTrackSectorsAt = 0x11;
+  const auto head = source->bytes(0, kSector);
+  const std::uint64_t whole = source->size() / kSector;
+  const std::uint64_t counted = be24(head, kSectorsAt);
+  const std::uint64_t track = be16(head, kTrackSectorsAt);
+  if (track != 0 && whole % track == 0 && counted < whole && whole - counted < track) {
+    const auto missing = whole - counted;
+    auto moved = std::make_unique<Rbf>(
+        std::make_shared<ShortTrackSource>(std::move(source), (track - missing) * kSector, missing * kSector));
+    if (moved->plausible() && (files == nullptr || moved->lost_entries() < files->lost_entries())) {
+      return moved;
+    }
+  }
+  return files;
 }
 
 } // namespace vitrine::media

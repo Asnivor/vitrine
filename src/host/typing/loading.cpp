@@ -337,6 +337,7 @@ constexpr Loading kLoading[] = {
     {"sc3000", "", kTapes, "~150LOAD\n"},
     {"pc88", "", kTapes, "~200CLOAD\n"},
     {"fm7", "", kTapes, "~200RUN\"\"\n"},
+    {"dragonbeta", "", "dmk vdk hfe", "~900{8}4/12/01 10:00:00\n"}, // OS-9 loads by itself, and asks the time
     {"msx", "", "dsk", "~600\n"}, // to "Enter date", which a disk without AUTOEXEC asks
     {"tvc", "", kTapes, "~500 ~100 LOAD\n"}, // the title waits for a key; a space before a command does no harm
     {"primo", "", "ptp pri wav csw", "~150LOAD\n"},

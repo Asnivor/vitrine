@@ -211,6 +211,13 @@ file can also be chosen by hand for any id.
 | `coco.cd6809_disk` | Codimex CD-6809 Disk BASIC | optional | no | `cd6809dsk.rom`, 8192, `9b2eec25188bed4326b84739a666435884e4ddf4`, ideal |
 | `coco.ms1600` | Micro-SEP 1600 BASIC | optional | no | `ms1600.rom`, 32768, `6e709b8b44aa34a3235a889eb1c3615c0235c3d0`, ideal |
 
+## Dragon Beta (`dragonbeta`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `dragonbeta.boot` | Dragon Beta boot ROM (OS-9, 15.6.84) | **required** | no | `beta_bt.rom`, 16384, `141d9fcd2d187c305dff83fce2902a30072aed76`, ideal |
+| `dragonbeta.chars` | Dragon Beta character generator | **required** | no | `betachar.rom`, 8192, `8e2090d471dd97a53785a7f44a49d3c8c85b41f2`, ideal |
+
 ## Commodore 16/Plus 4 (`c16`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

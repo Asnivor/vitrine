@@ -112,7 +112,7 @@ constexpr KeySize kKeySizes[] = {
     {"mz80k", 44.0f, 4.0f},
     {"microbee", 44.0f, 4.0f},   {"ti99", 44.0f, 4.0f},        {"exl100", 40.0f, 4.0f},     {"oric1", 44.0f, 4.0f},
     {"pravetz", 44.0f, 4.0f}, {"mtx", 44.0f, 4.0f}, {"zx81", 54.0f, 3.0f}, {"lambda8300", 52.0f, 6.0f},
-    {"dragon", 44.0f, 4.0f}, {"dragonpro", 44.0f, 4.0f}, {"cp400", 44.0f, 4.0f},
+    {"dragon", 44.0f, 4.0f}, {"dragonpro", 44.0f, 4.0f}, {"dragonbeta", 42.0f, 4.0f}, {"cp400", 44.0f, 4.0f},
     {"coco3", 44.0f, 4.0f},      {"c16", 44.0f, 4.0f},         {"plus4", 44.0f, 4.0f},      {"c116", 42.0f, 6.0f},
     {"electron", 44.0f, 4.0f},   {"msx", 44.0f, 4.0f},         {"crvision", 42.0f, 4.0f},   {"laser2001", 44.0f, 4.0f},
     {"sc3000", 44.0f, 4.0f},     {"aquarius", 44.0f, 4.0f},    {"zx80", 44.0f, 4.0f},       {"svi", 44.0f, 4.0f},

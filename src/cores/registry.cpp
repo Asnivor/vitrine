@@ -21,6 +21,7 @@
 #include "cores/cgenie/cgenie.h"
 #include "cores/crvision/crvision.h"
 #include "cores/dragon/dragon.h"
+#include "cores/dragonbeta/dragonbeta.h"
 #include "cores/einstein/einstein.h"
 #include "cores/electron/electron.h"
 #include "cores/enterprise/enterprise.h"
@@ -91,6 +92,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
   static const auto kCores = std::to_array<const emu::CoreFactory*>({
       &zxspectrum_factory(), &samcoupe_factory(),   &amstradcpc_factory(), &bbcmicro_factory(), &c64_factory(),
       &atari800_factory(),   &mtx_factory(),        &einstein_factory(),   &oric_factory(),     &dragon_factory(),
+      &dragonbeta_factory(),
       &c16_factory(),        &vic20_factory(),      &electron_factory(),   &msx_factory(),      &m5_factory(),
       &zx80_factory(),       &zx81_factory(),       &apple2_factory(),     &pet_factory(),      &c128_factory(),
       &atom_factory(),       &enterprise_factory(), &pcw_factory(),        &svi_factory(),      &sorcerer_factory(),

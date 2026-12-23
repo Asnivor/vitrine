@@ -156,6 +156,11 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   }
 }
 
+TEST_CASE("The shelf tells a Dragon Beta's disk by its folder", "[shelf]") {
+  const auto beta = recognise("Dragon Data Dragon Beta/x.dmk", "x.dmk", {}, 0);
+  CHECK(beta.machines.front().core == "dragonbeta");
+}
+
 TEST_CASE("The presets the shelf asks for exist", "[shelf]") {
   const std::vector<std::pair<std::string, std::string>> names{
       {"g/a.tzx", "a.tzx"},

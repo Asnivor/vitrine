@@ -1168,7 +1168,7 @@ public:
         {"Key Period", "."},      {"Key Slash", "/"},      {"Key At", "["},          {"Key Up", "Up"},
         {"Key Down", "Down"},     {"Key Left", "Left"},    {"Key Right", "Right"},   {"Key SPACE", "Space"},
         {"Key ENTER", "Return"},  {"Key CLEAR", "Home, Delete"},                   {"Key BREAK", "Escape, End"},
-        {"Key SHIFT", "Left Shift, Right Shift"}, {"Key ALT", "Left Alt"}, {"Key CTRL", "Left Control"},
+        {"Key SHIFT", "Left Shift, Right Shift"}, {"Key ALT", "Left Alt"}, {"Key CTRL", "Left Ctrl"},
         {"Key PA1", "Right Alt"}, {"Key PA2", "PageUp"}, {"Key PA3", "PageDown"},
         {"P1 Fire", "Pad1 A"},    {"P2 Fire", "Pad2 A"},
     };

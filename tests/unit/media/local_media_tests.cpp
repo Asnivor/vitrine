@@ -139,6 +139,34 @@ TEST_CASE("Media: OS-9 disks give their files, and take more (local)", "[media][
   CHECK(disks >= 2);
 }
 
+TEST_CASE("Media: an OS-9 disk whose first track is the shorter gives its files (local)", "[media][local]") {
+  // the Dragon Beta's: 10 sectors on the first track, 16 on the others
+  const auto root = fs::path(VITRINE_SOURCE_DIR) / "tests/data/local/dragonbeta";
+  if (!fs::is_directory(root)) {
+    SKIP("no local disks in " << root.string());
+  }
+  int modules = 0;
+  for (const auto& f : fs::directory_iterator(root)) {
+    INFO(f.path().filename().string());
+    const auto m = media::open_medium_file(f.path());
+    REQUIRE(!m.volumes.empty());
+    REQUIRE(m.volumes[0].files != nullptr);
+    const auto& files = *m.volumes[0].files;
+    CHECK(files.name().starts_with("OS-9"));
+    CHECK(files_on(m) >= 1);
+    for (const auto& entry : files.list()) {
+      if (!entry.folder) {
+        CHECK(files.read(entry).problem.empty());
+        continue;
+      }
+      for (const auto& file : files.list(&entry)) {
+        modules += file.kind == "module" ? 1 : 0;
+      }
+    }
+  }
+  CHECK(modules > 40);
+}
+
 TEST_CASE("Media: SpartaDOS disks give their files (local)", "[media][local]") {
   int found = 0;
   each_disk("atari800/spartados", ".atr", [&](const media::Medium& m) {
