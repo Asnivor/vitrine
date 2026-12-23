@@ -171,11 +171,12 @@ TEST_CASE("A PC-6601 takes keys while it asks for the joystick (local)", "[pc600
   auto session = boot("pc6601");
   run(*session, 200);
   press(*session, "5");
-  for (int i = 0; i < 12; ++i) {
-    run(*session, 40 + i);
-    press(*session, i % 2 == 0 ? "1" : "RETURN");
-  }
-  run(*session, 300);
+  run(*session, 60);
+  press(*session, "RETURN"); // too early: BASIC is still looking at the drives
+  run(*session, 60);
+  press(*session, "2");
+  press(*session, "RETURN");
+  run(*session, 400);
   press(*session, "RETURN");
   run(*session, 80);
   command(*session, "PRINT 6*7");
