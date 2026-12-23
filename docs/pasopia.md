@@ -85,7 +85,19 @@ On the Pasopia 7:
 | Pasopia Derby | PAC | Its title |
 | The Golf, Blackjack | PAC | Stop with an error in their lines 30 and 190: written for the first Pasopia |
 
-@ORIG@
+On the first Pasopia:
+
+| Program | From | Result |
+|---|---|---|
+| The Golf | PAC and tape | Its title, with its four golfers in colour, and its first question. The tape takes some two and a half minutes |
+| Blackjack | PAC | Its rules in colour; asks how strong the computer is to be |
+| Sample Program: DOREMI | tape | Draws its staff and plays |
+| Sample Program: NEON | PAC | Draws |
+
+**Tapes.** With `accelerate` on, The Golf's program reached &9000 after 1,570 frames on the first model and 4,295 without
+it; Pasopia Derby's on the 7 after 1,215 and 4,010.
+
+**Speed.** Both run at some 230 frames a second in a release build, 3.8 times real time.
 
 ## 9. Not done
 

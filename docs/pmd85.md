@@ -79,6 +79,10 @@ aren't known, the place of the 85-3's Caps Lock isn't, and the MAŤO's rows foll
 then press Play; `xx` is the number that the tape's first header has, mostly 00. It starts by itself, or with `JUMP aaaa`.
 **From BASIC,** `LOAD xx`, Play, `RUN`.
 
+**From the shelf** both are typed by themselves, with the number and type in the tape's first header, except where the
+machine doesn't start in what loads it: machine code with `basic_module` on (switch it off, as BASIC has no command that
+goes back to the monitor), BASIC programs on the 85-1 and the Alfas, and anything on the MAŤO.
+
 Programs are for certain models. Manic Miner, Willy Walker, Pexeso and Bludiště are the 85-1's. Manic Miner calls
 routines in the 85-1's monitor by their addresses, where the later monitors have other code, and stops there.
 
@@ -91,6 +95,8 @@ routines in the 85-1's monitor by their addresses, where the later monitors have
 | Willy Walker | 85-1, `MGLD 00` | Both parts load; the first room |
 | Manic Miner, Bludiště | 85-1, `MGLD 00` | Start |
 | Galaxia, Hlípa, Flappy, Karel, Pampuch, Město robotů | 85-2A, `MGLD 00` | Start |
+| Galaxia, Karel | Alfa and Alfa 2, `MGLD 00` | Start. Hlípa shows only stripes there: not looked into |
+| Black, from `hry1` | 85-2A, `LOAD 01`, `RUN` | Its board |
 | Fred, Penetrator, Saboter | 85-2A, `MGLD 03` | Start |
 | DAT PMD | `MGLD 00`, `JUMP 0000` | Starts |
 | Pascal 1.02A and 2.2A, MRS, Booter 2, `sach1` | modules, 85-2A | Start |

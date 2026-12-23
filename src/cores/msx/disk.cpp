@@ -10,7 +10,7 @@
 
 namespace vitrine::cores::msx {
 
-DiskInterface::DiskInterface(std::int64_t cpu_hz, bool tc8566) : tc8566_(tc8566) {
+DiskInterface::DiskInterface(std::int64_t cpu_hz, bool tc8566, bool banked) : tc8566_(tc8566), banked_(banked) {
   if (tc8566_) {
     upd765_.drives = {&drives_[0], &drives_[1], nullptr, nullptr};
     upd765_.configure_timing(cpu_hz);
@@ -42,6 +42,7 @@ void DiskInterface::reset(std::int64_t cycle) {
   catch_up(cycle);
   if (tc8566_) {
     upd765_.reset();
+    rom_bank_ = 0;
     control_ = 0;
     for (auto& d : drives_) {
       d.motor_on = false;
@@ -85,7 +86,70 @@ std::uint8_t DiskInterface::peek(std::uint16_t address) const {
   }
 }
 
+// The MSX turbo R's registers (at &7FF0 and &BFF0): 0 the ROM's bank, 1 the disk-change lines (bits 4 and 5, low when
+// the disk was changed), 2 the digital output register, 3 control register 1, 4 the main status register, 5 the FIFO.
+bool DiskInterface::read_banked(int reg, std::uint8_t& value) {
+  switch (reg) {
+  case 0:
+    value = rom_bank_;
+    return true;
+  case 1:
+    value = 0x03;
+    for (int i = 0; i < drive_count_; ++i) {
+      value = static_cast<std::uint8_t>(value | (change_line(i) ? 0 : 0x10 << i));
+    }
+    return true;
+  case 4:
+    value = upd765_.read_status();
+    return true;
+  case 5:
+    value = upd765_.read_data();
+    return true;
+  default:
+    return false;
+  }
+}
+
+bool DiskInterface::write_banked(int reg, std::uint8_t value) {
+  switch (reg) {
+  case 0:
+    rom_bank_ = value & 3;
+    return true;
+  case 2:
+    write_output_register(value);
+    return true;
+  case 3:
+    if ((value & 0x01) != 0) {
+      upd765_.terminal_count();
+    }
+    return true;
+  case 5:
+    upd765_.write_data(value);
+    return true;
+  default:
+    return false;
+  }
+}
+
+// The TC8566AF's digital output register: bit 2 low resets the controller, bits 4-5 the motors.
+void DiskInterface::write_output_register(std::uint8_t value) {
+  control_ = value;
+  if ((value & 0x04) == 0) {
+    upd765_.reset();
+  }
+  for (int i = 0; i < drive_count_; ++i) {
+    drive(i).motor_on = (value & (0x10 << i)) != 0;
+  }
+}
+
 bool DiskInterface::read(std::uint16_t address, std::int64_t cycle, std::uint8_t& value) {
+  if (banked_) {
+    if ((address & 0x3FF0) != 0x3FF0) {
+      return false;
+    }
+    catch_up(cycle);
+    return read_banked(address & 0x0F, value);
+  }
   if ((address & 0x3FF8) != 0x3FF8) {
     return false;
   }
@@ -116,6 +180,13 @@ bool DiskInterface::read(std::uint16_t address, std::int64_t cycle, std::uint8_t
 }
 
 bool DiskInterface::write(std::uint16_t address, std::uint8_t value, std::int64_t cycle) {
+  if (banked_) {
+    if ((address & 0x3FF0) != 0x3FF0) {
+      return false;
+    }
+    catch_up(cycle);
+    return write_banked(address & 0x0F, value);
+  }
   if ((address & 0x3FF8) != 0x3FF8) {
     return false;
   }
@@ -124,14 +195,8 @@ bool DiskInterface::write(std::uint16_t address, std::uint8_t value, std::int64_
   // main status register and FIFO at &7FFA and &7FFB.
   if (tc8566_) {
     switch (address & 7) {
-    case 0: // the DOR: bit 2 low resets the controller, bits 4-5 the motors
-      control_ = value;
-      if ((value & 0x04) == 0) {
-        upd765_.reset();
-      }
-      for (int i = 0; i < drive_count_; ++i) {
-        drive(i).motor_on = (value & (0x10 << i)) != 0;
-      }
+    case 0:
+      write_output_register(value);
       break;
     case 1: // CR1: bit 0 is the terminal count, which the disk ROM pulses after each 512-byte block (at &79CA)
       if ((value & 0x01) != 0) {
@@ -185,6 +250,11 @@ void DiskInterface::sync_state(emu::StateArchive& ar) {
     }
     for (auto& d : drives_) {
       d.sync_state(ar);
+    }
+    if (banked_) {
+      ar.sync("rom_bank", rom_bank_);
+      ar.sync_array("changed", std::span(changed_));
+      ar.sync_array("changed_at", std::span(changed_at_));
     }
   });
 }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "media/check/faults.h"
 #include "media/filesystems/filing_system.h"
 #include "media/volume/edit_source.h"
 
@@ -196,7 +197,92 @@ public:
     return shown(name);
   }
 
+  [[nodiscard]] bool can_check() const override { return true; }
+
+  void check(Faults& faults) const override {
+    BlockUse use(count_ + 1, "sector");
+    use.reserve(0, 4);   // there is no sector 0; three to start from
+    use.reserve(360, 9); // the map and the directory
+    use.reserve(720);    // no file can have it
+    check_folder(faults, use, nullptr, "", 0);
+    use.note_shared(faults, can_change());
+    if (faults.mended() || !can_change()) {
+      return;
+    }
+    auto map = sector(360);
+    const auto is_free = [&](std::uint64_t s) {
+      return (map[10 + static_cast<std::size_t>(s) / 8] >> (7 - s % 8) & 1) != 0;
+    };
+    constexpr std::uint64_t kMapped = 720;
+    std::uint64_t free = 0;
+    for (std::uint64_t s = 0; s < kMapped; ++s) {
+      free += is_free(s) ? 1 : 0;
+    }
+    bool write = use.compare_map(faults, 0, kMapped, is_free);
+    if (free != le16(map, 3)) {
+      write = faults.add({}, std::format("it says {} are free, but its map has {}", use.count(le16(map, 3)), free),
+                         "they are counted again") ||
+              write;
+    }
+    if (!write) {
+      return;
+    }
+    free = 0;
+    for (std::uint64_t s = 0; s < kMapped; ++s) {
+      auto& b = map[10 + static_cast<std::size_t>(s) / 8];
+      const int bit = 0x80 >> (s % 8);
+      b = static_cast<std::uint8_t>(use.taken(s) ? b & ~bit : b | bit);
+      free += use.taken(s) ? 0 : 1;
+    }
+    map[3] = static_cast<std::uint8_t>(free);
+    map[4] = static_cast<std::uint8_t>(free >> 8);
+    faults.disk().write(*source_, 359ull * sector_, map);
+  }
+
 private:
+  void check_folder(Faults& faults, BlockUse& use, const FileEntry* folder, const std::string& above, int depth) const {
+    for (const auto& f : list(folder)) {
+      const auto path = above + f.name;
+      if (f.folder) { // MyDOS's: eight sectors in a row
+        bool fresh = true;
+        for (std::uint64_t n = 0; n < 8; ++n) {
+          fresh = use.claim(f.where + n, path) && fresh;
+        }
+        if (fresh && depth < 16) {
+          check_folder(faults, use, &f, path + "/", depth + 1);
+        }
+        continue;
+      }
+      std::set<std::uint64_t> seen;
+      std::uint64_t last = 0;
+      const char* problem = nullptr;
+      for (auto at = f.where; at != 0;) {
+        if (at > count_) {
+          problem = "its chain of sectors leads off the disk";
+          break;
+        }
+        if (!seen.insert(at).second) {
+          problem = "its chain of sectors loops";
+          break;
+        }
+        const auto s = sector(at);
+        const auto end = std::span(s).last(3);
+        if (f.more != kNoNumber && end[0] >> 2 != static_cast<int>(f.more)) {
+          problem = "its chain of sectors runs into another file's";
+          break;
+        }
+        (void)use.claim(at, path);
+        last = at;
+        at = static_cast<std::uint64_t>(f.more == kNoNumber ? end[0] : end[0] & 3) << 8 | end[1];
+      }
+      if (problem != nullptr && faults.add(path, problem, last != 0 ? "it ends there" : "")) {
+        const auto from = last * sector_ - 3;
+        const auto kept = f.more == kNoNumber ? 0 : source_->bytes(from, 1)[0] & 0xFC;
+        faults.disk().write(*source_, from, std::array<std::uint8_t, 2>{static_cast<std::uint8_t>(kept), 0});
+      }
+    }
+  }
+
   using Name = std::array<std::uint8_t, 11>;
 
   [[nodiscard]] static std::string shown(const Name& name) {

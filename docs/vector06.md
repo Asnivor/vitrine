@@ -75,6 +75,8 @@ With none it tries the disk and listens to the tape.
 | RAM disk | `.edd` | 256K, as its emulators save it |
 | ROM module | `.bin` up to 32K | Ф2 held through ВВОД+БЛК, then СБР+БЛК |
 
+From the shelf, a disk is started by itself (ВВОД+БЛК, then СБР+БЛК).
+
 **A new RAM disk must be formatted** for disks that use it: hold УС (`Key Ctrl`) for some three seconds after СБР+БЛК.
 Without it Game-15 reports a disk error and GT warns that it would erase data.
 
