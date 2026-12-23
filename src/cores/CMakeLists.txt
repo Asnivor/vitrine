@@ -776,6 +776,37 @@ target_link_libraries(vitrine_x68000 PUBLIC vitrine::emu PRIVATE vitrine::device
 vitrine_target_defaults(vitrine_x68000)
 target_link_libraries(vitrine_cores PRIVATE vitrine_x68000)
 
+add_library(vitrine_fmtowns STATIC
+  fmtowns/board.cpp
+  fmtowns/board.h
+  fmtowns/cd_drive.cpp
+  fmtowns/cd_drive.h
+  fmtowns/clock.h
+  fmtowns/disks.cpp
+  fmtowns/disks.h
+  fmtowns/firmware.cpp
+  fmtowns/firmware.h
+  fmtowns/fmtowns.cpp
+  fmtowns/fmtowns.h
+  fmtowns/gamepads.cpp
+  fmtowns/gamepads.h
+  fmtowns/hard_disk_image.cpp
+  fmtowns/hard_disk_image.h
+  fmtowns/keyboard.cpp
+  fmtowns/keyboard.h
+  fmtowns/model.h
+  fmtowns/processor.cpp
+  fmtowns/processor.h
+  fmtowns/scsi.cpp
+  fmtowns/scsi.h
+  fmtowns/sprites.cpp
+  fmtowns/sprites.h
+  fmtowns/video.cpp
+  fmtowns/video.h)
+target_link_libraries(vitrine_fmtowns PUBLIC vitrine::emu PRIVATE vitrine::devices)
+vitrine_target_defaults(vitrine_fmtowns)
+target_link_libraries(vitrine_cores PRIVATE vitrine_fmtowns)
+
 vitrine_add_moira(vitrine_moira_ql vitrine::cores::ql
   MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_EMULATE_BUS_ERROR=true MOIRA_PRECISE_TIMING=true)
 add_library(vitrine_ql STATIC
