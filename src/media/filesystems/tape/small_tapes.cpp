@@ -146,7 +146,7 @@ bool colour_genie(View d, TapeFiles& out) {
     at = static_cast<std::size_t>(std::ranges::find(text, std::uint8_t{0}) - text.begin()) + 1;
   }
   at += run_of(d, at, 0xAA);
-  if (byte(d, at) != 0x66 || d.size() < at + 8) {
+  if (byte(d, at) != 0x66 || d.size() < at + 8 || d.size() > 0x20000) { // twice what the machine can hold
     return false;
   }
   ++at;

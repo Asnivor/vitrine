@@ -237,7 +237,7 @@ const auto kFormats = std::to_array<Format>({
              return starts(d, "AT8X") ? kSignature : kNo; }, kHeader},
     Format{"imd", "ImageDisk", Kind::Disk, "imd", "", [](Data d, std::uint64_t) {
              return starts(d, "IMD ") ? kSignature : kNo; }, kHeader},
-    Format{"woz", "WOZ", Kind::Disk, "woz", "apple2", [](Data d, std::uint64_t) {
+    Format{"woz", "WOZ", Kind::Disk, "woz", "apple2 apple2gs", [](Data d, std::uint64_t) {
              return starts(d, "WOZ1") || starts(d, "WOZ2") ? kSignature : kNo; }, kHeader},
     Format{"sad", "SAD", Kind::Disk, "sad", "samcoupe", probe<devices::is_sad>, kHeader},
     Format{"sdf", "SDF (SAM Coupé)", Kind::Disk, "sdf", "samcoupe", whole<devices::is_sdf_size>, kBySize},
@@ -281,7 +281,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"d40", "D40/D80 (MDOS)", Kind::Disk, "d40 d80", "zxspectrum", probe<devices::is_d80_image, kContents>,
            "its boot sector is MDOS's"},
     Format{"opd", "OPD (Opus Discovery)", Kind::Disk, "opd opu", "zxspectrum", whole<devices::is_opd_size>, kBySize},
-    Format{"ssd", "SSD (Acorn DFS)", Kind::Disk, "ssd", "bbcmicro electron", sized<102400, 204800>, kBySize},
+    Format{"ssd", "SSD (Acorn DFS)", Kind::Disk, "ssd", "bbcmicro electron atom", sized<102400, 204800>, kBySize},
     Format{"dsd", "DSD (Acorn DFS)", Kind::Disk, "dsd", "bbcmicro electron", sized<204800, 409600>, kBySize},
     Format{"adfs", "ADFS", Kind::Disk, "adf adl ads adm", "bbcmicro electron archimedes",
            sized<163840, 327680, 655360, 819200, 1638400>, kBySize},
@@ -491,11 +491,11 @@ const auto kFormats = std::to_array<Format>({
     Format{"mtx", "MTX", Kind::Tape, "mtx", "mtx", [](Data d, std::uint64_t size) {
              return d.size() == size && is_machine_tape("mtx", d) ? kSize : kNo; }, "its addresses fit its size"},
     Format{"zx81p", "P (ZX81)", Kind::Tape, "p", "zx81 zx80", [](Data d, std::uint64_t size) {
-             return d.size() == size && is_machine_tape("zx81p", d) ? kContents : kNo; }, "its files add up to its size"},
+             return d.size() == size && is_machine_tape("zx81p", d) ? kSize : kNo; }, "its files add up to its size"},
     Format{"zx81n", "P81 (ZX81)", Kind::Tape, "p81 81", "zx81", [](Data d, std::uint64_t size) {
-             return d.size() == size && is_machine_tape("zx81n", d) ? kContents : kNo; }, "its files add up to its size"},
+             return d.size() == size && is_machine_tape("zx81n", d) ? kSize : kNo; }, "its files add up to its size"},
     Format{"zx80o", "O (ZX80)", Kind::Tape, "o 80", "zx80", [](Data d, std::uint64_t size) {
-             return d.size() == size && is_machine_tape("zx80o", d) ? kContents : kNo; }, "its files add up to its size"},
+             return d.size() == size && is_machine_tape("zx80o", d) ? kSize : kNo; }, "its files add up to its size"},
     Format{"kcm", "KCM (KC 85)", Kind::Tape, "kcm", "kc85", [](Data d, std::uint64_t size) {
              return d.size() == size && is_machine_tape("kcm", d) ? kContents : kNo; }, "its records' sums are right"},
     Format{"m5cas", "CAS (Sord M5)", Kind::Tape, "cas", "m5", [](Data d, std::uint64_t size) {
