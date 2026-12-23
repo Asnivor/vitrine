@@ -18,6 +18,10 @@ add_library(vitrine_devices STATIC
   storage/hard_disk/disk_image.cpp
   storage/hard_disk/at_fixed_disk/at_fixed_disk.cpp
   storage/hard_disk/at_fixed_disk/at_fixed_disk.h
+  storage/hard_disk/profile/profile_drive.cpp
+  storage/hard_disk/profile/profile_drive.h
+  storage/hard_disk/profile/profile_image.cpp
+  storage/hard_disk/profile/profile_image.h
   storage/hard_disk/xt_fixed_disk/xt_fixed_disk.cpp
   storage/tape/formats/pc88_tape/pc88_tape.cpp
   storage/tape/formats/kc_cas/kc_cas_format.cpp
@@ -192,6 +196,8 @@ add_library(vitrine_devices STATIC
   storage/floppy/drives/sony35/sony35.h
   storage/floppy/controllers/iwm/iwm.cpp
   storage/floppy/controllers/iwm/iwm.h
+  storage/floppy/controllers/lisa_fdc/lisa_fdc.cpp
+  storage/floppy/controllers/lisa_fdc/lisa_fdc.h
   rtc/macrtc/macrtc.cpp
   rtc/macrtc/macrtc.h
   sound/ay3891x/ay3891x.cpp
@@ -397,6 +403,10 @@ vitrine_target_defaults(vitrine_devices)
 # The MCS-48 microcontrollers (the PCW's keyboard controller).
 target_sources(vitrine_devices PRIVATE
   cpu/mcs48/mcs48.h)
+
+# National's COP420 and COP421 (the Lisa's keyboard, mouse and clock controller).
+target_sources(vitrine_devices PRIVATE
+  cpu/cop400/cop400.h)
 
 # The Motorola MC6801 family (the MC-10's MC6803, with its timer, ports and serial port).
 target_sources(vitrine_devices PRIVATE
@@ -628,6 +638,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/io/apple_rtc/tests/apple_rtc_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/es5503/tests/es5503_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/iwm/tests/iwm_disk_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/lisa_fdc/tests/lisa_fdc_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/mos6525/tests/mos6525_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/via6522/tests/via6522_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/mc6821/tests/mc6821_tests.cpp
@@ -650,6 +661,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/sid/tests/sid_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/disk_protection_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/floppy_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/hard_disk/profile/tests/profile_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/nib_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/p64_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/sam_format_tests.cpp
@@ -701,6 +713,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6809/tests/m6809_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6801/tests/m6801_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/mcs48/tests/mcs48_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/cop400/tests/cop400_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/mc6821/tests/pia6821_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/logic/mc6883/tests/mc6883_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/mc6847/tests/mc6847_tests.cpp

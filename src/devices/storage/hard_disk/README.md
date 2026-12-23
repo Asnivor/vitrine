@@ -13,3 +13,6 @@ its compatibles.
 - **Writes** stay in memory beside the image: it is what a savestate carries, and `contents()` puts them in.
 
 Written for Vitrine; nothing is ported. Tests are in `tests/`.
+
+In folders of their own: the controllers of the PC/XT and the AT (`xt_fixed_disk`, `at_fixed_disk`), and Apple's
+ProFile, which has blocks of 532 bytes and images of its own (`profile`).

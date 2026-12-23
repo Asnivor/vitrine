@@ -14,6 +14,7 @@ CPU cores used by Vitrine's machines.
 | `x86/` | What the x86 processors share: flags, disassembler, test reader, and in `core/` the CPU behind the 80186 to 80486 (docs/x86.md) |
 | `x87/` | The 8087, 80287, 80387 and 80486's mathematics coprocessor, without host floating point |
 | `i8080/` | Intel 8080-compatible processor |
+| `cop400/` | National Semiconductor COP420 and COP421 four-bit microcontrollers |
 | `m6502/` | 6502 family processors |
 | `m6801/` | MC6801/MC6803 family processors |
 | `m6809/` | MC6809E processor |
