@@ -15,6 +15,9 @@ constexpr auto kPlain = MatrixKey::kPlain;
 constexpr auto kModifier = MatrixKey::kModifier;
 constexpr auto kAccent = MatrixKey::kAccent;
 constexpr auto kShift = MatrixKey::kShift;
+// The BK-0010's yellow editing keys and its red СУ.
+constexpr auto kEditing = static_cast<std::uint8_t>(MatrixKey::kModifier | MatrixKey::kAccent);
+constexpr auto kRedShift = static_cast<std::uint8_t>(MatrixKey::kSticky | MatrixKey::kAccent);
 
 constexpr int kSpaceLine = K1801Vp014::kLines; // the space bar has no place of its own
 constexpr int kSpaceKey = 4 * K1801Vp014::kColumns;
@@ -108,26 +111,26 @@ const std::vector<MatrixRow>& mechanical_rows() {
   return kRows;
 }
 
-// Sixteen columns of equal keys; the blank ones are gaps here, but for the one that gives the code of КТ, which has no
-// legend on the machine.
+// Sixteen columns of equal keys in four colours. Two of the blank ones are in the matrix and get a legend here: КТ and
+// КРАСНЫЙ. The others are gaps.
 const std::vector<MatrixRow>& membrane_rows() {
   static const std::vector<MatrixRow> kRows = {
       {{{"Key Alternate", "НР", "", "", -1, 0, "Left Alt", 1.0f, kShift},
-        {"Key Ctrl", "СУ", "", "", -1, 0, "Left Ctrl, Right Ctrl", 1.0f, kShift},
+        {"Key Ctrl", "СУ", "", "", -1, 0, "Left Ctrl, Right Ctrl", 1.0f, kRedShift},
         {"Key Stop", "СТОП", "", "", -1, 0, "End", 1.0f, kAccent},
-        {"Key Step", "ШАГ", "", "", 0, 0, "Keypad /", 1.0f, kModifier},
-        {"Key Show Controls", "ИНД СУ", "", "", 0, 2, "Keypad .", 1.0f, kModifier},
-        {"Key Block Editing", "БЛОК РЕД", "", "", 0, 4, "Keypad Enter", 1.0f, kModifier},
-        {"Key Graphics", "ГРАФ", "", "", 0, 5, "Keypad 1", 1.0f, kModifier},
-        {"Key Draw", "ЗАП", "", "", 0, 6, "Keypad 2", 1.0f, kModifier},
-        {"Key Erase", "СТИР", "", "", 0, 7, "Keypad 3", 1.0f, kModifier},
-        {"Key Tab Set", "УСТ ТАБ", "", "", 1, 5, "Keypad 4", 1.0f, kModifier},
-        {"Key Tab Clear", "СБР ТАБ", "", "", 2, 0, "Keypad 6", 1.0f, kModifier},
+        {"Key Step", "ШАГ", "", "", 0, 0, "Keypad /", 1.0f, kAccent},
+        {"Key Show Controls", "ИНД СУ", "", "", 0, 2, "Keypad .", 1.0f, kAccent},
+        {"Key Block Editing", "БЛОК РЕД", "", "", 0, 4, "Keypad Enter", 1.0f, kAccent},
+        {"Key Graphics", "ГРАФ", "", "", 0, 5, "Keypad 1", 1.0f, kAccent},
+        {"Key Draw", "ЗАП", "", "", 0, 6, "Keypad 2", 1.0f, kAccent},
+        {"Key Erase", "СТИР", "", "", 0, 7, "Keypad 3", 1.0f, kAccent},
+        {"Key Tab Set", "УСТ ТАБ", "", "", 1, 5, "Keypad 4", 1.0f, kAccent},
+        {"Key Tab Clear", "СБР ТАБ", "", "", 2, 0, "Keypad 6", 1.0f, kAccent},
         {"Key Red", "КРАСН", "", "", 2, 1, "Keypad 8", 1.0f, kModifier},
-        {"Key Up Case", "ВС", "", "", 2, 3, "Keypad 0", 1.0f, kModifier},
-        {"Key Clear", "СБР РП", "", "", 1, 4, "Keypad 7", 1.0f, kModifier},
-        {"Key Graphics Tab", "ГТ", "", "", 2, 4, "Keypad 9", 1.0f, kModifier},
-        {"Key Erase Right", "СБР ↦", "", "", 1, 3, "Keypad -", 1.0f, kModifier}},
+        {"Key Up Case", "ВС", "", "", 2, 3, "Keypad 0", 1.0f, kAccent},
+        {"Key Clear", "СБР РП", "", "", 1, 4, "Keypad 7", 1.0f, kAccent},
+        {"Key Graphics Tab", "ГТ", "", "", 2, 4, "Keypad 9", 1.0f, kAccent},
+        {"Key Erase Right", "СБР ↦", "", "", 1, 3, "Keypad -", 1.0f, kEditing}},
        0.0f},
       {{{"Key ;", ";", "+", "", 5, 3, ";"},
         {"Key 1", "1", "!", "", 4, 1, "1"},
@@ -141,10 +144,10 @@ const std::vector<MatrixRow>& membrane_rows() {
         {"Key 9", "9", ")", "", 5, 1, "9"},
         {"Key 0", "0", "", "", 4, 0, "0"},
         {"Key -", "-", "=", "", 5, 5, "-"},
-        {"Key Up Left", "↖", "", "", 3, 4, "", 1.0f, kModifier},
-        {"Key Up", "↑", "", "", 3, 2, "Up", 1.0f, kModifier},
-        {"Key Up Right", "↗", "", "", 3, 5, "", 1.0f, kModifier},
-        {"Key Repeat", "ПОВТ", "", "", 0, 1, "Insert", 1.0f, kModifier}},
+        {"Key Up Left", "↖", "", "", 3, 4, "", 1.0f, kEditing},
+        {"Key Up", "↑", "", "", 3, 2, "Up", 1.0f, kEditing},
+        {"Key Up Right", "↗", "", "", 3, 5, "", 1.0f, kEditing},
+        {"Key Repeat", "ПОВТ", "", "", 0, 1, "Insert", 1.0f, kEditing}},
        0.0f},
       {{{"Key J", "J", "", "Й", 7, 2, "J"},
         {"Key C", "C", "", "Ц", 6, 3, "C"},
@@ -158,10 +161,10 @@ const std::vector<MatrixRow>& membrane_rows() {
         {"Key Z", "Z", "", "З", 9, 2, "Z"},
         {"Key H", "H", "", "Х", 7, 0, "H"},
         {"Key :", ":", "*", "", 5, 2, "'"},
-        {"Key Left", "←", "", "", 1, 0, "Left", 1.0f, kModifier},
-        {"Key Home", "⌂", "", "", 2, 2, "Home", 1.0f, kModifier},
-        {"Key Right", "→", "", "", 3, 1, "Right", 1.0f, kModifier},
-        {"Key KT", "КТ", "", "", 0, 3, "Keypad *", 1.0f, kModifier}},
+        {"Key Left", "←", "", "", 1, 0, "Left", 1.0f, kEditing},
+        {"Key Home", "⌂", "", "", 2, 2, "Home", 1.0f, kEditing},
+        {"Key Right", "→", "", "", 3, 1, "Right", 1.0f, kEditing},
+        {"Key KT", "КТ", "", "", 0, 3, "Keypad *", 1.0f, kEditing}},
        0.0f},
       {{{"Key F", "F", "", "Ф", 6, 6, "F"},
         {"Key Y", "Y", "", "Ы", 9, 1, "Y"},
@@ -175,9 +178,9 @@ const std::vector<MatrixRow>& membrane_rows() {
         {"Key V", "V", "", "Ж", 8, 6, "V"},
         {"Key \\", "\\", "", "Э", 9, 4, "\\"},
         {"Key .", ".", ">", "", 5, 6, "."},
-        {"Key Down Left", "↙", "", "", 3, 7, "", 1.0f, kModifier},
-        {"Key Down", "↓", "", "", 3, 3, "Down", 1.0f, kModifier},
-        {"Key Down Right", "↘", "", "", 3, 6, "", 1.0f, kModifier}},
+        {"Key Down Left", "↙", "", "", 3, 7, "", 1.0f, kEditing},
+        {"Key Down", "↓", "", "", 3, 3, "Down", 1.0f, kEditing},
+        {"Key Down Right", "↘", "", "", 3, 6, "", 1.0f, kEditing}},
        0.0f},
       {{{"Key Q", "Q", "", "Я", 8, 1, "Q"},
         {"Key ^", "¬", "", "Ч", 9, 6, "="},
@@ -191,9 +194,9 @@ const std::vector<MatrixRow>& membrane_rows() {
         {"Key ,", ",", "<", "", 5, 4, ","},
         {"Key /", "/", "?", "", 5, 7, "/"},
         {"Key _", "ЗБ", "–", "Ъ", 9, 7, "PageUp"},
-        {"Key Close Up", "↤", "", "", 2, 6, "Delete", 1.0f, kModifier},
-        {"Key Backspace", "↔ РЕД", "", "", 3, 0, "Backspace", 1.0f, kModifier},
-        {"Key Open Up", "↦", "", "", 2, 7, "Keypad +", 1.0f, kModifier}},
+        {"Key Close Up", "↤", "", "", 2, 6, "Delete", 1.0f, kEditing},
+        {"Key Backspace", "↔ РЕД", "", "", 3, 0, "Backspace", 1.0f, kEditing},
+        {"Key Open Up", "↦", "", "", 2, 7, "Keypad +", 1.0f, kEditing}},
        0.0f},
       {{{"Key Shift", "ПР", "", "", -1, 0, "Left Shift, Right Shift", 1.0f, kShift},
         {"Key Capitals", "ЗАГЛ", "", "", -1, 0, "CapsLock", 1.0f, kModifier},
@@ -202,8 +205,8 @@ const std::vector<MatrixRow>& membrane_rows() {
         {"Key Latin", "ЛАТ", "", "", 1, 7, "Keypad 5", 2.0f, kModifier},
         {"Key Small", "СТР", "", "", -1, 0, "Right Alt", 1.0f, kModifier},
         {"Key Shift", "ПР", "", "", -1, 0, "", 1.0f, kShift},
-        {"Key Tab", "ТАБ", "", "", 1, 1, "Tab", 1.0f, kModifier},
-        {"Key Enter", "ВВОД", "", "", 1, 2, "Return", 2.0f, kModifier}},
+        {"Key Tab", "ТАБ", "", "", 1, 1, "Tab", 1.0f, kAccent},
+        {"Key Enter", "ВВОД", "", "", 1, 2, "Return", 2.0f, kAccent}},
        0.0f}};
   return kRows;
 }
