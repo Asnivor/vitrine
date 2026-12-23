@@ -73,6 +73,10 @@ Cards: model cards missing ("all": every model has one; "-": no model setting).
 | mz80b | yes | yes | yes | - | 1 missing | Debuggable, Disassembler, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, TapeDeck, Tracer |
 | nascom | yes | yes | yes | - | all | Debuggable, Disassembler, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, TapeDeck, Tracer |
 | newbrain | yes | yes | yes | - | all | Debuggable, Disassembler, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, Printer, TapeDeck, Tracer |
+| tiki100 | yes | yes | yes | - | all | Debuggable, Disassembler, DiskInfo, DriveActivity, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, Printer, Tracer |
+| alphatronic | yes | yes | yes | - | all | Debuggable, Disassembler, DiskInfo, DriveActivity, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, Printer, TapeDeck, Tracer |
+| rm380z | yes | yes | yes | - | all | Debuggable, Disassembler, DiskInfo, DriveActivity, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, TapeDeck (COS 3.4), Tracer |
+| rm480z | yes | yes | yes | - | all | Debuggable, Disassembler, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, TapeDeck, Tracer |
 | oric | yes | yes | yes | - | all | Debuggable, Disassembler, DiskInfo, DriveActivity, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, Printer, SoundChipLog, TapeDeck, Tracer |
 | orion128 | yes | yes | yes | - | all | Debuggable, Disassembler, DiskInfo, DriveActivity, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, TapeDeck, Tracer |
 | osi | yes | yes | yes | - | 3 missing | Debuggable, Disassembler, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, TapeDeck, Tracer |

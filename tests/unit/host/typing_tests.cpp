@@ -176,6 +176,9 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   // a NewBrain's tape stands still for longer; its expansion has a menu first
   CHECK(loading("newbrain", "a.bas", {}) == "~450LOAD\n{Play}{Tape*400}RUN\n");
   CHECK(loading("newbrain", "a.nbb", {}, {{"expansion", "true"}}).starts_with("~450\n~150LOAD\n"));
+  // an alphaTronic PC's as any Microsoft BASIC's; a 380Z's monitor starts its disks at a letter
+  CHECK(loading("alphatronic", "a.wav", {}) == "~150CLOAD\n{Play}{Tape}RUN\n");
+  CHECK(loading("rm380z", "a.imd", {}) == "~100B");
   // a BK-0010's monitor starts the disk's ROM, and its programs start themselves
   CHECK(loading("bk", "a.bkd", {}) == "~250S160000\n");
   CHECK(loading("bk", "a.bin", {}).empty());

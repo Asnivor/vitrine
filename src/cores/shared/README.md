@@ -10,6 +10,9 @@ their own copies of the same code.
 | `cassette.h` | A cassette recorder: slot, deck, transport buttons, optional motor relay, status, recordings kept as CSW |
 | `cbm_drive.h` | A Commodore 1541 as device 8 on a serial bus, with its slot, status and firmware list |
 | `disk_station.h` | A WD1793 with two drives, their slots and status; disks written back in the machine's raw format |
+| `flux_station.h` | A WD1772 family controller with two drives that read tracks as flux: single density, any sector sizes, protected disks |
+| `parallel_printer.h` | What a printer on a parallel port hears: data and a strobe |
+| `text_crtc.h` | An MC6845's registers and what they say of a text picture that is drawn a whole frame at once |
 | `z80_tape_skip.h` | Loader acceleration: whole passes of a loader's waiting loop taken out of the tape |
 | `matrix_keyboard.h` | A keyboard from one table: buttons, matrix, on-screen keyboard and default bindings |
 | `z80_debug.h` | Registers, disassembly, tracing and execution hooks over a machine's Z80 |

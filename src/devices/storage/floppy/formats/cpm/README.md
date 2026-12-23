@@ -1,6 +1,6 @@
 # CP/M machines' disks
 
-`cpm_disks.{h,cpp}`: how the disks of the Osborne, the Kaypro and the Epson QX-10 are laid out, the plain images of
+`cpm_disks.{h,cpp}`: how the disks of the Osborne, the Kaypro, the Epson QX-10, the Tiki 100 and the 380Z are laid out, the plain images of
 their sectors, and the filing system's shape on them. The cores and the media tool share it.
 
 | Format | Tracks | Sectors | Before the directory | Blocks |
@@ -10,9 +10,15 @@ their sectors, and the filing system's shape on them. The cores and the media to
 | Kaypro II | 40, one side | 10 of 512, from 0 | 1 track | 1K |
 | Kaypro 4 and 10 | 40, two sides | 10 of 512, from 0 on side 0 and 10 on side 1, whose IDs also say side 0 | 1 track | 2K |
 | Epson QX-10 | 40, two sides | 10 of 512, from 1; the first two cylinders have 16 of 256 | 2 cylinders | 2K |
+| Tiki 100, 400K | 40, two sides | 10 of 512, from 1 | 2 tracks | 2K |
+| Tiki 100, 200K | 40, one side | 10 of 512, from 1 | 2 tracks | 1K |
+| Tiki 100, 800K | 80, two sides | 10 of 512, from 1 | 2 tracks | 2K |
+| Tiki 100, single density (FM) | 40, one side | 18 of 128, from 1; files take every fifth | 3 tracks | 1K |
+| Research Machines 380Z, single density (FM) | 40, one side | 16 of 128, from 1; files take every third | 3 tracks | 1K |
 
 - **Where it was read from**: the machines' own system disks (ImageDisk images of Osborne's CP/M 2.2, Kaypro's CP/M 2.2F
-  and 2.2G, and Epson's CP/M 2.2 of 1983). The sectors' order round the track is those disks'.
+  and 2.2G, and Epson's CP/M 2.2 of 1983); the Tiki's from MAME's `tiki100_dsk.cpp` and disks of each size, the 380Z's
+  from an ImageDisk image of its CP/M 1.4. The sectors' order round the track is those disks'.
 - **A plain image** has the sectors alone, a cylinder at a time with side 0 first, in the order of their numbers. Some
   end after the last block in use: the rest is read as `&E5`, a formatted disk's filler.
 - **`load_cpm_disk`** is what a drive takes: those images, every format in `disk_formats.h`, or one `.COM` program,

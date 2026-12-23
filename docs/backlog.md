@@ -116,6 +116,10 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | PK-01 Lviv | [lviv.md](lviv.md) §9 | Snapshots (none here), the printer, five programs that stop with a BASIC error, seven whose second part doesn't end |
 | Orion-128 | [orion128.md](orion128.md) §9 | The IDE monitors and clock, Orion-Pro software, CP/M disks that DOS¤ doesn't start |
 | Primo | [primo.md](primo.md) §9 | The A series' add-on disk interface and the port &FD memory (no description), the printer, Hammm's joystick |
+| Tiki 100 | [tiki100.md](tiki100.md) §9 | The 8088 card, the hard disk, the serial ports, the lamps on the on-screen keyboard |
+| alphaTronic PC | [alphatronic.md](alphatronic.md) §9 | The serial line, CP/M programs without a disk |
+| Research Machines 380Z | [rm380z.md](rm380z.md) §9 | 8-inch and double-density drives (no disks or ROM), the VDU-40's character generator (no dump) |
+| Research Machines LINK 480Z | [rm480z.md](rm480z.md) §9 | The disk unit and the network (no system disk), ROM packs (no dump) |
 | Sinclair QL | [ql.md](ql.md) §7 | The Gold Card, the Danish, French and Swedish ROMs (undumped) |
 | Radio-86RK / Mikrosha / Apogey | [radio86rk.md](radio86rk.md) §10 | Partner-01.01, the 8276's differences, the Mikrosha's ROM-disk port as a media slot, the CPU's DMA freeze granularity, the 8275 interrupt not wired |
 | SAM Coupé | [samcoupe.md](samcoupe.md) Status | The S6 accuracy pass, light pen, the S7 peripherals not yet built |

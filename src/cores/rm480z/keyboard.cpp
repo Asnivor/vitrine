@@ -13,7 +13,6 @@ namespace vitrine::cores::rm480z {
 namespace {
 
 constexpr auto kModifier = MatrixKey::kModifier;
-constexpr auto kAccent = MatrixKey::kAccent;
 constexpr auto kShift = MatrixKey::kShift;
 
 constexpr std::size_t kCapsLine = 5;
@@ -29,7 +28,7 @@ constexpr MatrixKey gap(float width) {
 
 std::vector<MatrixRow> keyboard_rows() {
   return {
-      {{{"Key Esc", "ESC", "", "", 5, 7, "NonUSBackslash", 1.0f, kModifier},
+      {{{"Key Esc", "ESC", "", "", 5, 7, "Escape", 1.0f, kModifier},
         {"Key 1", "1", "!", "", 5, 3, "1"},
         {"Key 2", "2", "\"", "", 5, 6, "2"},
         {"Key 3", "3", "#", "", 1, 3, "3"},
@@ -59,9 +58,9 @@ std::vector<MatrixRow> keyboard_rows() {
         {"Key [", "[", "{", "", 3, 2, "]"},
         {"Key Return", "RETURN", "", "", 3, 7, "Return, Keypad Enter", 1.5f, kModifier},
         gap(0.7f),
-        {"Key F1", "F1", "", "", 6, 7, "Right Alt+F1", 1.0f, kAccent},
-        {"Key Up", "↑", "", "", 6, 3, "Up", 1.0f, kModifier},
-        {"Key F2", "F2", "", "", 6, 6, "Right Alt+F2", 1.0f, kAccent}},
+        {"Key F1", "F1", "", "", 6, 7, "Right Alt+F1", 1.0f, kModifier},
+        {"Key Up", "↑", "", "", 6, 3, "Up"},
+        {"Key F2", "F2", "", "", 6, 6, "Right Alt+F2", 1.0f, kModifier}},
        0.5f},
       {{{kCapsLock, "CAPS LOCK", "", "", -1, 0, "Caps Lock", 1.0f, kModifier},
         {"Key A", "A", "", "", 5, 5, "A"},
@@ -78,8 +77,8 @@ std::vector<MatrixRow> keyboard_rows() {
         {"Key ]", "]", "}", "", 3, 4, "`"},
         {"Key Line Feed", "LINE FEED", "", "", 3, 5, "Right Alt+Return", 1.2f, kModifier},
         gap(0.7f),
-        {"Key Left", "←", "", "", 6, 5, "Left", 1.5f, kModifier},
-        {"Key Right", "→", "", "", 6, 2, "Right", 1.5f, kModifier}},
+        {"Key Left", "←", "", "", 6, 5, "Left", 1.5f},
+        {"Key Right", "→", "", "", 6, 2, "Right", 1.5f}},
        0.8f},
       {{{"Key Shift", "SHIFT", "", "", 3, 0, "Left Shift, Right Shift", 1.3f, kShift},
         {"Key Z", "Z", "", "", 5, 1, "Z"},
@@ -95,9 +94,9 @@ std::vector<MatrixRow> keyboard_rows() {
         {"Key Shift", "SHIFT", "", "", 3, 0, "", 1.3f, kShift},
         {"Key Repeat", "REPEAT", "", "", 3, 1, "Right Alt+R", 1.0f, kModifier},
         gap(0.9f),
-        {"Key F3", "F3", "", "", 6, 0, "Right Alt+F3", 1.0f, kAccent},
-        {"Key Down", "↓", "", "", 6, 1, "Down", 1.0f, kModifier},
-        {"Key F4", "F4", "", "", 6, 4, "Right Alt+F4", 1.0f, kAccent}},
+        {"Key F3", "F3", "", "", 6, 0, "Right Alt+F3", 1.0f, kModifier},
+        {"Key Down", "↓", "", "", 6, 1, "Down"},
+        {"Key F4", "F4", "", "", 6, 4, "Right Alt+F4", 1.0f, kModifier}},
        1.0f},
       {{{"Key Space", "", "", "", 4, 0, "Space", 8.0f}}, 3.4f},
   };

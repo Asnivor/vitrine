@@ -59,7 +59,7 @@ std::uint8_t encode(std::uint8_t code, bool control, bool shift, bool caps) {
 
 std::vector<MatrixRow> keyboard_rows() {
   return {
-      {{key("Key Esc", "ESC", "", 0x1B, "NonUSBackslash", 1.0f, kModifier), key("Key 1", "1", "!", '1', "1"),
+      {{key("Key Esc", "ESC", "", 0x1B, "Escape", 1.0f, kModifier), key("Key 1", "1", "!", '1', "1"),
         key("Key 2", "2", "\"", '2', "2"), key("Key 3", "3", "#", '3', "3"), key("Key 4", "4", "$", '4', "4"),
         key("Key 5", "5", "%", '5', "5"), key("Key 6", "6", "&", '6', "6"), key("Key 7", "7", "'", '7', "7"),
         key("Key 8", "8", "(", '8', "8"), key("Key 9", "9", ")", '9', "9"), key("Key 0", "0", "", '0', "0"),

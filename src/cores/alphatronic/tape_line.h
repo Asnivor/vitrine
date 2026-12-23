@@ -15,7 +15,7 @@ namespace vitrine::cores::alphatronic {
 // lasts. This also does the 8251's own bits, since the shared chip works in characters.
 class TapeLine {
 public:
-  // step() is called once for this many of clock()'s periods, and clock() for each 1/16 of a bit.
+  // step() is called this many times for each clock(), and clock() for each 1/16 of a bit.
   static constexpr int kStepsPerClock = 26;
 
   void reset();

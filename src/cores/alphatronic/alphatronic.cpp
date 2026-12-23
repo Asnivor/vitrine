@@ -284,7 +284,8 @@ private:
     video_.reset();
     vector_left_ = 0;
     interrupt_ = false;
-    disks_fitted_ = disk_unit_ == DiskUnit::kOn || (disk_unit_ == DiskUnit::kAutomatic && disks_.controller().drives[0]->disk != nullptr);
+    disks_fitted_ = disk_unit_ == DiskUnit::kOn ||
+                    (disk_unit_ == DiskUnit::kAutomatic && disks_.controller().drives[0]->disk != nullptr);
     write_control(0);
     write_banks(0);
     write_disk_control(0);

@@ -1556,6 +1556,58 @@ has not been found; the PC-8801MA's stands in, with one command added in memory 
 | `ibmpc.vga-bios` | PS/2 Display Adapter BIOS, a VGA for the AT (90X8941) | optional | no | `ibm-vga.bin`, 32768, `dce6491424f1726203776dfae9a967a98a4ba7b5`, ideal |
 | `ibmpc.et4000-bios` | Tseng ET4000AX BIOS | optional | no | `et4000.bin`, 32768, `945d405b0fb4b8f26830d495881f8587d90e5ef9`, ideal |
 
+## Tiki 100 (`tiki100`)
+
+The Kontiki 100 model needs ROM 1.30.
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `tiki100.203w` | Tiki 100 monitor ROM 2.03 W | **required** | no | `Tiki 100 monitor ROM 2.03 W`, 8192, `96336633ecaf1b2190c36c43295ac9f785d1f83a`, ideal |
+| `tiki100.135` | Tiki 100 monitor ROM 1.35 | optional | no | `Tiki 100 monitor ROM 1.35`, 8192, `14d622fd843833faec346bf5357d7576061f5a3d`, ideal |
+| `tiki100.130` | Kontiki 100 monitor ROM 1.30 | optional | no | `Kontiki 100 monitor ROM 1.30`, 8192, `d140706bb7fc8b1fbb37180d98921f5bdda73cf9`, ideal |
+
+## Triumph-Adler alphaTronic PC (`alphatronic`)
+
+The American and the international keyboard need the ASCII character ROM; the model with graphics its own three.
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `alphatronic.basic` | alphaTronic PC BASIC 5.11 | **required** | no | `alphaTronic PC BASIC 5.11`, 24576, `b332dea0a2d3bb2978b8422eb0723960388bb467`, ideal |
+| `alphatronic.monitor` | alphaTronic PC monitor | **required** | no | `alphaTronic PC monitor`, 8192, `6010bade6a21975636383179903b58a4ca415e49`, ideal |
+| `alphatronic.german_characters` | alphaTronic PC character ROM, German | **required** | no | `alphaTronic PC character ROM, German`, 4096, `8e70f77cfe3eb2ec2051f660518da5c9d409119a`, ideal |
+| `alphatronic.characters` | alphaTronic PC character ROM, ASCII | optional | no | `alphaTronic PC character ROM, ASCII`, 4096, `35ba31c58a10d5bd1bdb202717792ca021dbe1a8`, ideal |
+| `alphatronic.bicom_basic` | alphaTronic PC BASIC with BiCom graphics | optional | no | `alphaTronic PC BASIC with BiCom graphics`, 32768, `f4727d1c5f1e5a2ce3a72e38aa37680d23b8e050`, ideal |
+| `alphatronic.bicom_monitor` | alphaTronic PC monitor for BiCom graphics | optional | no | `alphaTronic PC monitor for BiCom graphics`, 8192, `ef835ae46b3fdfe6a6f394971396a577528e7b5a`, ideal |
+| `alphatronic.bicom_characters` | alphaTronic PC character ROM for BiCom graphics | optional | no | `alphaTronic PC character ROM for BiCom graphics`, 4096, `3e6c6f8c85d3a5d0735edfec52709c5670ff1646`, ideal |
+
+## Research Machines 380Z (`rm380z`)
+
+The model with COS 3.4 needs its ROM. Its character generator isn't known to have been dumped: without the file the
+core draws the characters from the other board's ROM.
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `rm380z.cos40` | 380Z COS 4.0B/M | **required** | no | `COS 4.0B/M`, 4096, `0b29cb2a3b7eaa3770b34f08c4fd42844f42700f`, ideal |
+| `rm380z.cos40_f600` | 380Z COS 4.0B/M, &F600 | **required** | no | `COS 4.0B/M, &F600`, 1024, `490a0c834b0da392daf782edc7d51ca8f0668b1a`, ideal |
+| `rm380z.cos40_1c00` | 380Z COS 4.0B/M, &1C00 | **required** | no | `COS 4.0B/M, &1C00`, 512, `9689c1c1faa62c56def999cbedbbb0c8d928dcff`, ideal |
+| `rm380z.characters` | 380Z VDU-80 character ROM | **required** | no | `C-GEN-22`, 2048, `289a919871d30c5e832d22244bcac1dcfd544baa`, ideal |
+| `rm380z.cos34` | 380Z COS 3.4E/M | optional | no | `COS 3.4E/M`, 4096, `3177b28793d5a348c94fd0ae6393d74e2e9a8662`, ideal |
+| `rm380z.cos34_characters` | 380Z VDU-40 character generator (SN74S262) | optional | no | `SN74S262, drawn by hand`, 1280, `1234558418a5c7a9823d54a93d0c7f63bd8a490a`, acceptable |
+
+## Research Machines LINK 480Z (`rm480z`)
+
+The Mk 1 needs ROS 1.2B and the three BASIC chips. Their dumps hold the same 8K twice.
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `rm480z.fv20_0` | 480Z firmware 2.0 (ROS 2.2B, BASIC 5.4B), chip 0 | **required** | no | `FV2.0, chip 0`, 16384, `1c063b842699dc0ad85a5a5f337f2864497f9c0f`, ideal |
+| `rm480z.fv20_1` | 480Z firmware 2.0 (ROS 2.2B, BASIC 5.4B), chip 1 | **required** | no | `FV2.0, chip 1`, 16384, `7fdd772d4251dbf951a687d184ed787cfe21212b`, ideal |
+| `rm480z.characters` | 480Z character ROM | **required** | no | `CG06`, 8192, `a7266357eb9be849f77a97ff3013b236c0af8289`, ideal |
+| `rm480z.ros12` | 480Z ROS 1.2B | optional | no | `ROS 1.2B`, 8192, `c96d4b7eedadb0fb8e3732b6ba3e898e123c393f`, ideal |
+| `rm480z.basic54_0` | 480Z BASIC 5.4B, chip 0 | optional | no | `BASIC 5.4B, chip 0`, 16384, `ffce5e59788cd492937e85b368b71e8a5a2aaa9c`, ideal |
+| `rm480z.basic54_1` | 480Z BASIC 5.4B, chip 1 | optional | no | `BASIC 5.4B, chip 1`, 16384, `dc20df0fcfefc5e2682b47e7ce454043dc593cd8`, ideal |
+| `rm480z.basic54_2` | 480Z BASIC 5.4B, chip 2 | optional | no | `BASIC 5.4B, chip 2`, 16384, `04c5f17120ee085c013e600b77ca63cbb138aa4d`, ideal |
+
 ## Jukebox (`jukebox`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

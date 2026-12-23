@@ -71,12 +71,12 @@ constexpr CountryKeys kGerman = {
 std::vector<MatrixRow> rows_with(const CountryKeys& country) {
   return {
       {{gap(9.9f),
-        {"Key F1", "F1", "", "", 11, 7, "Right Alt+F1", 1.0f, kModifier},
-        {"Key F2", "F2", "", "", 11, 6, "Right Alt+F2", 1.0f, kModifier},
-        {"Key F3", "F3", "", "", 11, 5, "Right Alt+F3", 1.0f, kModifier},
-        {"Key F4", "F4", "", "", 11, 4, "Right Alt+F4", 1.0f, kModifier},
-        {"Key F5", "F5", "", "", 11, 3, "Right Alt+F5", 1.0f, kModifier},
-        {"Key F6", "F6", "", "", 11, 2, "Right Alt+F6", 1.0f, kModifier},
+        {"Key F1", "F1", "", "", 11, 7, "Right Alt+F1", 1.0f, kAccent},
+        {"Key F2", "F2", "", "", 11, 6, "Right Alt+F2", 1.0f, kAccent},
+        {"Key F3", "F3", "", "", 11, 5, "Right Alt+F3", 1.0f, kAccent},
+        {"Key F4", "F4", "", "", 11, 4, "Right Alt+F4", 1.0f, kAccent},
+        {"Key F5", "F5", "", "", 11, 3, "Right Alt+F5", 1.0f, kAccent},
+        {"Key F6", "F6", "", "", 11, 2, "Right Alt+F6", 1.0f, kAccent},
         gap(0.5f),
         {"Key Keypad +", "+", "×", "", 1, 4, "Keypad Plus"},
         {"Key Keypad -", "-", "÷", "", 1, 5, "Keypad -"},

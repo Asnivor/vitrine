@@ -1,0 +1,82 @@
+# Triumph-Adler alphaTronic PC
+
+Core id `alphatronic`: the home and office computer that the typewriter maker Triumph-Adler sold from 1983, in America
+as the Royal alphaTronic PC. It shares its name, and nothing else, with the firm's earlier alphaTronic P1 to P4.
+
+## 1. Status
+
+@STATUS@
+
+## 2. The machines
+
+| `model` | Year | |
+|---|---|---|
+| `pal` | 1983 | 50 Hz |
+| `ntsc` | 1983 | 60 Hz, American keyboard |
+| `bicom` | 1985 | BiCom's graphics board, with a BASIC, monitor and characters of its own |
+
+All have 64K of RAM, 4K for the picture and 32K of ROM.
+
+## 3. The hardware as emulated
+
+- **Memory.** BASIC at &0000 to &5FFF, or RAM; the cartridge at &A000 to &DFFF, or RAM; one half of the monitor or the
+  other at &F000, or the picture.
+- **Picture.** An HD46505 with 40 or 80 characters a row, each with one of eight colours for itself and one for its
+  ground. BiCom's board adds dots in one colour.
+- **Interrupts.** An 8259: the recorder's characters, and the frame. The BASIC reads the keyboard at the frame's.
+- **Cassette.** An 8251 behind logic that makes and tells two waves of 2400 Hz from one of 1200, at 1200 bits a second.
+- **Floppy unit.** A uPD765 and an 8257, two drives of 40 tracks, two sides, 16 sectors of 256 bytes. The monitor looks
+  for the unit after a reset, and with one it starts from a disk or not at all. The setting `disks` therefore switches
+  it on only if drive A has a disk then.
+- **Beeper.** 2.4 kHz, on or off.
+- **Printer.** On port &30 with its strobe.
+- **Serial line.** Its place on the 8251 is there with nothing connected.
+
+## 4. Firmware
+
+All local only: no permission to redistribute has been found. See [firmware.md](firmware.md).
+
+## 5. Controls
+
+"Key ..." buttons carry the legends of the keyboard that the setting `keyboard` names. `Key Graph` is Page Up, `Key
+Break` End, `Key Clear Home` Home and `Key F1` to `Key F6` right Alt with F1 to F6. Then the recorder's buttons, `Reset`
+and `Power`.
+
+## 6. Settings
+
+| Setting | Kind | Default | |
+|---|---|---|---|
+| `model` | sync | `pal` | |
+| `keyboard` | sync | the model's | `german`, `american` or `international`: the legends, and what the machine's switches say |
+| `disks` | sync | `auto` | The floppy unit |
+| `accelerate` | sync | on | Eight frames for one while a tape plays |
+| `volume` | cosmetic | 50 | |
+| `monitor` | cosmetic | `colour` | or `amber` |
+
+## 7. Media
+
+| Slot | Files |
+|---|---|
+| Cartridge | `.bin`, `.rom` of 8K or 16K |
+| Tape | `.wav`, `.csw` |
+| Drives A and B | `.td0`, `.dsk`, `.img`, `.imd`, `.hfe` |
+
+- **Disk**: put it in drive A and press `Reset`.
+- **Cartridge**: put it in and press `Reset`.
+- **Tape**: `CLOAD`, Return, Play; then `RUN`, Return.
+
+## 8. Checked with
+
+@CHECKED@
+
+## 9. Not done
+
+- **The serial line**: nothing can be connected.
+- **CP/M programs alone**: a `.com` file isn't put on a disk by itself, as it is for the CP/M machines.
+- **Copy-protected disks**: a disk is kept as the sectors of the machine's own format.
+
+## 10. References
+
+- The machine's own ROMs, disassembled: the keyboard's tables, the start, the recorder, the disks.
+- MAME `src/mame/triumph/alphatro.cpp` (BSD-3-Clause, Robbbert and Dirk Best): the memory, the ports, the colours and
+  BiCom's graphics. No code was taken.

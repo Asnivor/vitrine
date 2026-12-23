@@ -153,6 +153,10 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   const std::vector<std::uint8_t> tape{0x00, 0x01, 0x00, 'a', 0x81, 0x1E, 0x01};
   CHECK(first("g/x.bas", tape) == "newbrain");
   CHECK(first("Grundy NewBrain/x.bas", bytes("10 PRINT")).empty());
+  CHECK(first("Tiki Data Kontiki-100 & Tiki-100/Games/x.dsk", bytes("")) == "tiki100");
+  CHECK(first("Triumph-Adler Alphatronic PC/x.td0", bytes("")) == "alphatronic");
+  CHECK(first("Research Machines 380Z/x.imd", bytes("")) == "rm380z");
+  CHECK(first("Research Machines 480Z/x.wav", bytes("")) == "rm480z");
   // a folder may name the model
   const auto coco = recognise("Tandy TRS 80 Color Computer/x.cas", "x.cas", {}, 0);
   CHECK(coco.machines.front().core == "dragon");
