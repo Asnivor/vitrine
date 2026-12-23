@@ -422,6 +422,59 @@ add_library(vitrine_z1013 STATIC
 target_link_libraries(vitrine_z1013 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_z1013)
 
+add_library(vitrine_z88 STATIC
+  z88/blink.cpp
+  z88/blink.h
+  z88/card.cpp
+  z88/card.h
+  z88/card_slot.cpp
+  z88/card_slot.h
+  z88/imp_export.cpp
+  z88/imp_export.h
+  z88/keyboard.cpp
+  z88/keyboard.h
+  z88/lcd.cpp
+  z88/lcd.h
+  z88/legends.cpp
+  z88/legends.h
+  z88/z88.cpp
+  z88/z88.h)
+target_link_libraries(vitrine_z88 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_z88)
+
+add_library(vitrine_m100 STATIC
+  m100/keyboard.cpp
+  m100/keyboard.h
+  m100/m100.cpp
+  m100/m100.h
+  m100/serial_computer.cpp
+  m100/serial_computer.h)
+target_link_libraries(vitrine_m100 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_m100)
+
+add_library(vitrine_tutor STATIC
+  tutor/keyboard.cpp
+  tutor/keyboard.h
+  tutor/tms9995_debug.h
+  tutor/tutor.cpp
+  tutor/tutor.h)
+target_link_libraries(vitrine_tutor PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_tutor)
+
+add_library(vitrine_kc87 STATIC
+  kc87/floppy.cpp
+  kc87/floppy.h
+  kc87/kc87.cpp
+  kc87/kc87.h
+  kc87/keyboard.cpp
+  kc87/keyboard.h
+  kc87/plotter.cpp
+  kc87/plotter.h
+  kc87/video.cpp
+  kc87/video.h)
+target_link_libraries(vitrine_kc87 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_kc87)
+
 add_library(vitrine_vector06 STATIC
   vector06/keyboard.cpp
   vector06/keyboard.h
@@ -1177,7 +1230,7 @@ add_library(vitrine_hector STATIC
 target_link_libraries(vitrine_hector PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_hector)
 
-target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro vitrine_c64 vitrine_mtx vitrine_msx vitrine_oric vitrine_atari800 vitrine_dragon vitrine_thomson vitrine_c16 vitrine_vic20 vitrine_electron vitrine_zx80 vitrine_zx81 vitrine_apple2 vitrine_apple2gs vitrine_pet vitrine_cbm2 vitrine_c128 vitrine_atom vitrine_einstein vitrine_m5 vitrine_enterprise vitrine_pcw vitrine_svi vitrine_sorcerer vitrine_trs80 vitrine_jupace vitrine_vtech vitrine_lynx vitrine_aquarius vitrine_cgenie vitrine_vg5000 vitrine_p2000t vitrine_galaksija vitrine_super80 vitrine_microbee vitrine_sc3000 vitrine_radio86rk vitrine_pv2000 vitrine_nascom vitrine_crvision vitrine_x1 vitrine_pc88 vitrine_fm7 vitrine_mz2500 vitrine_kc85 vitrine_amiga vitrine_osi vitrine_hector vitrine_primo vitrine_z1013 vitrine_specialist vitrine_lviv vitrine_orion128 vitrine_bk vitrine_newbrain vitrine_vector06 vitrine_pmd85 vitrine_pasopia)
+target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro vitrine_c64 vitrine_mtx vitrine_msx vitrine_oric vitrine_atari800 vitrine_dragon vitrine_thomson vitrine_c16 vitrine_vic20 vitrine_electron vitrine_zx80 vitrine_zx81 vitrine_apple2 vitrine_apple2gs vitrine_pet vitrine_cbm2 vitrine_c128 vitrine_atom vitrine_einstein vitrine_m5 vitrine_enterprise vitrine_pcw vitrine_svi vitrine_sorcerer vitrine_trs80 vitrine_jupace vitrine_vtech vitrine_lynx vitrine_aquarius vitrine_cgenie vitrine_vg5000 vitrine_p2000t vitrine_galaksija vitrine_super80 vitrine_microbee vitrine_sc3000 vitrine_radio86rk vitrine_pv2000 vitrine_nascom vitrine_crvision vitrine_x1 vitrine_pc88 vitrine_fm7 vitrine_mz2500 vitrine_kc85 vitrine_amiga vitrine_osi vitrine_hector vitrine_primo vitrine_z1013 vitrine_z88 vitrine_m100 vitrine_tutor vitrine_kc87 vitrine_specialist vitrine_lviv vitrine_orion128 vitrine_bk vitrine_newbrain vitrine_vector06 vitrine_pmd85 vitrine_pasopia)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)
 target_link_libraries(vitrine_cores PRIVATE vitrine_agat vitrine_korvet vitrine_uknc)

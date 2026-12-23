@@ -18,6 +18,7 @@ namespace {
 constexpr std::size_t kNone = std::string::npos;
 constexpr int kHold = 4; // frames: a keyboard read once a frame, and debounced over two or three
 constexpr int kGap = 4;
+constexpr int kHoldSlow = 6; // a Tandy 200 misses keys held for less
 constexpr int kKeepModifiers = 50;
 constexpr int kTapeStill = 60;
 constexpr int kTapeLongest = 60 * 60 * 25; // a tape that never stops isn't waited for beyond this
@@ -72,6 +73,11 @@ constexpr Shifted kShifted[] = {
     {"newbrain", '<', "Shift+,"},
     {"newbrain", '^', "Shift++"},
     {"oric", '"', "Left Shift+Quote"},
+    {"m100", '"', "Shift+'"},
+    {"m100", ':', "Shift+;"},
+    {"m100", '*', "Shift+8"},
+    {"m100", '(', "Shift+9"},
+    {"m100", ')', "Shift+0"},
     {"", '"', "Shift+2"},
     {"", '*', "Shift+Colon"},
     {"", '*', "Shift+:"},
@@ -90,7 +96,7 @@ bool same(std::string_view a, std::string_view b) {
 } // namespace
 
 Typist::Typist(emu::Core& core, std::string_view system)
-    : system_(system), deck_(core.service<emu::TapeDeckStatus>()) {
+    : system_(system), hold_(system == "m100" ? kHoldSlow : kHold), deck_(core.service<emu::TapeDeckStatus>()) {
   for (const auto& button : core.controller().buttons()) {
     names_.push_back(button.name);
   }
@@ -174,11 +180,11 @@ void Typist::press(const std::vector<std::size_t>& keys, bool keep_modifiers) {
   if (!modifiers.empty()) {
     steps_.push_back({2, modifiers});
   }
-  steps_.push_back({kHold, keys});
+  steps_.push_back({hold_, keys});
   if (!modifiers.empty()) {
     steps_.push_back({keep_modifiers ? kKeepModifiers : 1, modifiers});
   }
-  steps_.push_back({kGap, {}});
+  steps_.push_back({std::max(kGap, hold_), {}});
 }
 
 void Typist::type(std::string_view script) {

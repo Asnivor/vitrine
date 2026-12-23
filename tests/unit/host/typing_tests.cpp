@@ -249,6 +249,32 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("pmd85", "a.ptp", pmd85('>')).ends_with("RUN\n"));
   // a Lynx's its name and type
   CHECK(loading("lynx", "a.tap", bytes("\"PENGO\"M..")).find("MLOAD\"PENGO\"") != std::string::npos);
+  // a Z 9001's BASIC, which has no name of its own in an SSS, and a program for the operating system
+  CHECK(loading("kc87", "a.sss", bytes("\x10\x04")).find("CLOAD\"A\"\n") != std::string::npos);
+  auto program = bytes(std::string_view("GO\0\0\0\0\0\0COM", 11));
+  program.resize(256);
+  CHECK(loading("kc87", "a.kcc", program) == "~120GO\n~20{Play}\n");
+  CHECK(loading("kc87", "a.rom", program).empty());
+  // a Model 100's listing by the serial port, its machine code from tape
+  CHECK(loading("m100", "a.ba", {}) == "~120\n~60RUN\"COM:98N1E\"\n");
+  CHECK(loading("m100", "a.co", {0x50, 0xC3, 1, 0, 0x52, 0xC3, 0xC9}) ==
+        "~120\n~60CLEAR 256,50000\n~30RUNM\"CAS:\"\n{Play}");
+  CHECK(loading("m100", "a.co", {0x50, 0xC3, 1, 0, 0, 0, 0xC9}) ==
+        "~120\n~60CLEAR 256,50000\n~30CLOADM\n{Play}{Tape}~30CALL 50000\n");
+  // a Z88's card: the letter of its first application, after a Z if a built-in one has it
+  std::vector<std::uint8_t> card(2 * 0x4000, 0xFF);
+  card[0x7FFE] = 'O';
+  card[0x7FFF] = 'Z';
+  const std::vector<std::uint8_t> son = {0x00, 0x01, 0x3E};
+  std::copy(son.begin(), son.end(), card.begin() + 0x7FC6);
+  card[0x0109] = 0x83;
+  card[0x010B] = '@';
+  card[0x010F] = 'J';
+  CHECK(loading("z88", "a.epr", card) == "~300{Square}J");
+  card[0x010F] = 'B';
+  CHECK(loading("z88", "a.epr", card) == "~300{Square}ZB");
+  card[0x7FFE] = 'o'; // files, not programs
+  CHECK(loading("z88", "a.epr", card).empty());
   // the model decides on a Spectrum
   CHECK(loading("zxspectrum", "a.tzx", {}, {{"machine", "ZXSpectrum48"}}).find("J\"\"\n") != std::string::npos);
   CHECK(loading("zxspectrum", "a.tzx", {}, {{"machine", "ZXSpectrum128"}}) == "~160\n{Play}");

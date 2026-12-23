@@ -3,6 +3,7 @@
 
 #include "host/typing/loading.h"
 
+#include "devices/storage/tape/formats/kc_cas/kc_cas_format.h"
 #include "devices/storage/tape/formats/pmd85_tape/pmd85_tape.h"
 #include "emu/core.h"
 #include "host/core_settings.h"
@@ -143,6 +144,75 @@ std::string pmd85_command(Bytes d, bool monitor, const std::string& wait) {
 bool zx81_starts_itself(Bytes d) {
   const auto word = [&](std::size_t address) { return d[address - 0x4009] | d[address - 0x4008] << 8; };
   return d.size() < 0x80 || word(0x4029) != word(0x400C);
+}
+
+// A Z 9001's: BASIC's file (three equal bytes from D3 to D9, then its name) or one for the operating system, which is
+// loaded and started by typing its name. Either then asks for the tape to be started, and waits for Enter.
+std::string kc87_tape(Bytes data, std::string_view name) {
+  std::vector<std::uint8_t> contents;
+  try {
+    contents = devices::kc_cas_contents(data, name);
+  } catch (const std::exception&) {
+    return {}; // inserting it said why
+  }
+  if (contents.size() < 16) {
+    return {};
+  }
+  const bool basic = contents[0] >= 0xD3 && contents[0] <= 0xD9 && contents[1] == contents[0];
+  std::string file;
+  for (std::size_t i = basic ? 3 : 0; file.size() < 8 && contents[i] > ' ' && contents[i] < 0x7F; ++i) {
+    file += static_cast<char>(contents[i]);
+  }
+  if (basic) {
+    return "~120BASIC\n~60\n~60CLOAD\"" + file + "\"\n~20{Play}\n{Tape}~30RUN\n";
+  }
+  return "~120" + (file.empty() ? "PROGRAM" : file) + "\n~20{Play}\n";
+}
+
+// A Z88's card: the square key and the letter of its first application, which the card's front DOR (at 3FC0 in the last
+// bank) leads to. A letter one of the built-in applications has already needs a Z before it.
+std::string z88_card(Bytes data) {
+  constexpr std::size_t kBank = 0x4000;
+  constexpr std::size_t kFrontDor = 0x3FC0;
+  constexpr std::string_view kBuiltIn = "ABCDEFPRSTVX";
+  const std::size_t banks = data.size() / kBank; // a bank file has a few bytes more
+  if (banks == 0 || data[banks * kBank - 2] != 'O' || data[banks * kBank - 1] != 'Z') {
+    return {};
+  }
+  const std::size_t son = (banks - 1) * kBank + kFrontDor + 6;
+  const std::size_t offset = (data[son] | (data[son + 1] << 8)) & (kBank - 1);
+  const std::size_t from_top = 0x3F - (data[son + 2] & 0x3Fu);
+  if (from_top >= banks) {
+    return {};
+  }
+  const std::size_t dor = (banks - 1 - from_top) * kBank + offset;
+  constexpr std::size_t kKeyLetter = 15;
+  if (dor + kKeyLetter >= data.size() || data[dor + 9] != 0x83 || data[dor + 11] != '@') {
+    return {};
+  }
+  const char letter = static_cast<char>(data[dor + kKeyLetter]);
+  if (letter < 'A' || letter > 'Z') {
+    return {};
+  }
+  const bool taken = kBuiltIn.find(letter) != std::string_view::npos;
+  return std::string("~300{Square}") + (taken ? "Z" : "") + letter;
+}
+
+// A Model 100's files, from its menu, where BASIC is the first choice: a listing comes from the computer on its serial
+// port at 19200 baud, and machine code from tape, once BASIC has left it room.
+std::string m100_file(std::string_view ext, std::string_view model, Bytes data) {
+  if (ext != "co") {
+    return std::string("~120\n~60RUN\"COM:98N1E") + (model == "T200" ? "NN" : "") + "\"\n";
+  }
+  constexpr std::size_t kHeader = 6;
+  if (data.size() < kHeader) {
+    return {};
+  }
+  const int load = data[0] | (data[1] << 8);
+  const int start = data[4] | (data[5] << 8);
+  const std::string room = "~120\n~60CLEAR 256," + std::to_string(load) + "\n~30";
+  return start != 0 ? room + "RUNM\"CAS:\"\n{Play}"
+                    : room + "CLOADM\n{Play}{Tape}~30CALL " + std::to_string(load) + "\n";
 }
 
 // ---- what a disk holds ----
@@ -410,6 +480,15 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "thomson" && tape) {
     const std::string menu = one_of(model, "TO8 TO8D TO9 TO9+") ? "~300C~150" : model.starts_with("TO7") ? "~200{1}~150" : "~200";
     return menu + (thomson_program(data) == Program::Code ? "LOADM\"\",,R\n{Play}" : "RUN\"\n{Play}");
+  }
+  if (core == "kc87" && one_of(ext, "tap kcc kcb sss com tp2 kcm 853")) {
+    return kc87_tape(data, name);
+  }
+  if (core == "m100" && one_of(ext, "ba do bas txt co")) {
+    return m100_file(ext, model, data);
+  }
+  if (core == "z88" && one_of(ext, "epr 63 bin rom")) {
+    return z88_card(data);
   }
   if (core == "lynx" && tape) {
     const auto command = lynx_command(data);
