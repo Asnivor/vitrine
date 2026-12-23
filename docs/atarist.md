@@ -17,7 +17,8 @@ See the [progress log](atarist-progress.md) for the individual checks.
 | `1040ste` | 1 MB | same | same |
 | `megaste` | 2 MB | 2.06 or 2.05 | the STE's without its joystick ports, RP5C15, 8 or 16 MHz with a 16K cache, Z8530, 1.44 MB floppies |
 
-A host folder as a drive is omitted. TT, Falcon, ST Book and STacy are outside the scope.
+A host folder as a drive is omitted. The TT030 and the
+Falcon030 are [cores](atari030.md) [of their own](falcon030.md). The ST Book and STacy are outside the scope.
 
 ## Running the machine
 

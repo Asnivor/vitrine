@@ -2,8 +2,7 @@
 
 A working note for whoever carries on; it goes when the work is done. Branch `cl/falcon`.
 
-- A core of its own, `src/cores/atari030`, over the parts of `src/cores/atarist` (keyboard, disks, ports, DMA sound, the
-  Mega STE's SCU and SCC): the ST models are untouched. One board clock of 32.084988 MHz.
-- **TT030**: written, not built yet. `atari030.cpp` the board, `tt_video`, `tt_scsi`, `nvram`, `storage`, `firmware`.
-- **Falcon030**: not begun. Planned: `videl`, `crossbar`, the DSP in `src/devices/cpu/dsp56001`, IDE on `IdeChannel`.
-- Then: cards, presets, `docs/atari030.md`, READMEs, the shelf and `loading.cpp`, `docs/firmware.md`.
+- Cores `atari030` and `falcon030` and the DSP56001 device are written with their tests, cards, READMEs, firmware rows and
+  shelf entries. Nothing had been built by 23 December 2026, 14:30.
+- Then: look at pictures and sound with TOS 3.06, 4.00 to 4.04, EmuTOS and the demos and games in `tests/data/local/falcon`;
+  every medium; speed; a debug build; the whole suite; the status paragraphs of `docs/atari030.md` and `docs/falcon030.md`.

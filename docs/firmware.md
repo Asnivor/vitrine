@@ -1154,6 +1154,38 @@ file can also be chosen by hand for any id.
 | `archimedes.a3010.4` | aa3010_0296,061-02.ic17 | optional | no | `aa3010_0296,061-02.ic17`, 1048576, `b2f1911e53d7377f2e69e1a870139745d3df494b`, ideal |
 | `archimedes.a3010.5` | aa3010_0296,062-02.ic18 | optional | no | `aa3010_0296,062-02.ic18`, 1048576, `b309e1dd85670a06d77ec504dbbec6c42336329f`, ideal |
 
+## Atari TT030 (`atari030`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `atarist.keyboard` | Atari ST keyboard | optional | no | `keyboard.u1`, 4096, `1102f20d38f333234041c13687d82528b7cde2e1`, ideal |
+| `atari030.tos306.bin` | tos306.bin | optional | no | `tos306.bin`, 524288, `b15948786278e1f2abc4effbb6d40786620acbe8`, ideal |
+| `atari030.tos306uk.bin` | tos306uk.bin | optional | no | `tos306uk.bin`, 524288, `6325bdfd83f1b4d3afddb2b470a19428ca79478b`, ideal |
+| `atari030.tos306de.bin` | tos306de.bin | optional | no | `tos306de.bin`, 524288, `80af04499d1c3b8551fc4d72142ff02c2182e64a`, ideal |
+| `atari030.tos306fr.bin` | tos306fr.bin | optional | no | `tos306fr.bin`, 524288, `6bb19874e1e97dba17215d4f84b992c224a81b95`, ideal |
+| `atari030.tos306pl.bin` | tos306pl.bin | optional | no | `tos306pl.bin`, 524288, `d122b8ceb202b52754ff0d442b1c81f8b4de3436`, ideal |
+| `atari030.etos512us.img` | etos512us.img | optional | yes | `etos512us.img`, 524288, `7d28ee58f00854954073198983572e6921b87a21`, ideal |
+| `atari030.etos512uk.img` | etos512uk.img | optional | yes | `etos512uk.img`, 524288, `56217918c60079059ea569d1d79d9dea69216d74`, ideal |
+| `atari030.etos512de.img` | etos512de.img | optional | yes | `etos512de.img`, 524288, `0a65f49d98896ad3e769be5f038a8d3086c00316`, ideal |
+| `atari030.etos512fr.img` | etos512fr.img | optional | yes | `etos512fr.img`, 524288, `44a1444ccd2d4920af2e142dc28a36b02a424bda`, ideal |
+| `atari030.etos512se.img` | etos512se.img | optional | yes | `etos512se.img`, 524288, `bd8c4d3d166bdaaba44b87f5594d7faedac10776`, ideal |
+| `atari030.etos512sg.img` | etos512sg.img | optional | yes | `etos512sg.img`, 524288, `de5da1564eca64152f7703bfdba48af79e1798af`, ideal |
+| `atari030.etos512es.img` | etos512es.img | optional | yes | `etos512es.img`, 524288, `09f42f4d584de9f49ad065fbcbeab5ca8d1990b1`, ideal |
+| `atari030.etos512nl.img` | etos512nl.img | optional | yes | `etos512nl.img`, 524288, `ddc6014792d6be4f764be5c484430195b9635dcb`, ideal |
+| `atari030.etos512it.img` | etos512it.img | optional | yes | `etos512it.img`, 524288, `9826a04979c1d36407383b4b97714d636d663acd`, ideal |
+
+## Atari Falcon030 (`falcon030`)
+
+Its EmuTOS images are the TT030's, `atari030.etos512*.img`.
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `atarist.keyboard` | Atari ST keyboard | optional | no | `keyboard.u1`, 4096, `1102f20d38f333234041c13687d82528b7cde2e1`, ideal |
+| `falcon030.tos400.bin` | tos400.bin | optional | no | `tos400.bin`, 524288, `aed6e21226544a5b5ea4eaa0fad4d4c31767cbe9`, ideal |
+| `falcon030.tos401.bin` | tos401.bin | optional | no | `tos401.bin`, 524288, `7157f6a8aff275cfbb5ea6aa8e788dda8a977e56`, ideal |
+| `falcon030.tos402.bin` | tos402.bin | optional | no | `tos402.bin`, 524288, `75de588f6bbc630fa9c814f738195da23b972cc6`, ideal |
+| `falcon030.tos404.bin` | tos404.bin | optional | no | `tos404.bin`, 524288, `27dcdb31b0951af99023b2fb8c370d8447ba6ebc`, ideal |
+
 ## Atari ST (`atarist`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
