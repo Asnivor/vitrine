@@ -1412,6 +1412,10 @@ public:
          "The A3000 with its 25 MHz 68030 and 68882, ECS, SCSI hard disk, flicker-free 31 kHz picture and "
          "Kickstart 2.04.",
          {{"model", SettingValue(std::string("a3000"))}}},
+        {"a3000-superkickstart",
+         "Amiga 3000, Kickstart from disk",
+         "The first A3000s: a 1.4 boot ROM that loads Kickstart from the SuperKickstart disk in DF0 or the hard disk.",
+         {{"model", SettingValue(std::string("a3000"))}, {"kickstart", SettingValue(std::string("1.4-a3000"))}}},
         {"a3000t", "Amiga 3000T", "The A3000 in its tower case.", {{"model", SettingValue(std::string("a3000t"))}}},
         {"cd32",
          "Amiga CD32",

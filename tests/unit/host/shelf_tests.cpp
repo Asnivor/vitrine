@@ -41,6 +41,8 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   CHECK(first("g/Elite.tzx", bytes("ZXTape!\x1A")) == "zxspectrum");
   CHECK(first("g/Elite.cdt", bytes("ZXTape!\x1A")) == "amstradcpc");
   CHECK(first("g/x.adf", bytes("DOS")) == "amiga");
+  CHECK(first("g/kickstart.adf", bytes("KICKSUP0")) == "amiga"); // the A3000's SuperKickstart disk
+  CHECK(recognise("g/k.adf", "k.adf", bytes("KICKSUP0"), 901120).machines.front().preset == "a3000-superkickstart");
   CHECK(first("g/x.st", bytes("")) == "atarist");
   CHECK(first("g/x.txt", bytes("")).empty());
   // one extension, several machines

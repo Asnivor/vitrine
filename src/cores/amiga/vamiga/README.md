@@ -80,6 +80,13 @@ applies Vitrine's edits (its `PATCHES` list) and writes `vamiga.cmake`. To chang
   pointer and whether an interrupt has just been taken (`vitrineInterrupted`, set where `checkForIrq` takes one) before
   it runs, on the fast path and the slow one (a null check while unset), for the core's exec and step hooks and trace
   logger. It is not one of Moira's flags, so it never reaches a snapshot.
+- For the A3000 (`A3000_PATCHES`; none of it acts on the other models): `Components/CPU/CPU.h`, `CPU.cpp`:
+  `vitrineHz`, a processor clock of its own (16 or 25 MHz) in place of the overclocking factor, and `vitrineStall()`,
+  wait states. `Components/CPU/Moira/MoiraInterface.h`, `Cache/Cache.cpp`: whether the memory acknowledges a cache
+  burst, and a burst's start and end. `Components/Memory/Memory.h`, `Memory.cpp`: Ramsey's and the ROMs' wait states,
+  Fat Gary's timeout (or a bus error) where nothing answers, and the bank at 0xDD0000 given to Vitrine's Super DMAC
+  (`vitrineSdmac`, `vitrineSdmacReset`). `Components/Motherboard/`: Fat Gary's ID and COLDSTART, Ramsey's power-on
+  value and BURST bit, the Super DMAC's reset line.
 
 ## Third-party code inside vAmiga
 
