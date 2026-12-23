@@ -79,7 +79,8 @@ class CpmMachine : public emu::Core,
                    protected emu::Debuggable,
                    protected emu::Disassembler,
                    protected emu::Tracer,
-                   protected emu::ExecHooks {
+                   protected emu::ExecHooks,
+                   protected emu::Printer {
   friend struct CpmLink<Derived>;
 
 public:
@@ -101,6 +102,7 @@ public:
     read_controls(input);
     polled_ = false;
     frame_done_ = false;
+    printed_.clear();
     while (true) {
       if (cpu_.halted != halted_seen_) {
         halted_seen_ = cpu_.halted;
@@ -149,6 +151,7 @@ protected:
       : cpu_(CpmLink<Derived>{static_cast<Derived*>(this)}),
         drives_{devices::FloppyDrive(drive), devices::FloppyDrive(drive)}, controller_def_(std::move(controller_name)) {
     synth_.set_rates(cpu_hz, emu::kAudioSampleRate);
+    printed_.reserve(kPrintedInFrame);
   }
 
   [[nodiscard]] Derived& self() { return static_cast<Derived&>(*this); }
@@ -178,6 +181,13 @@ protected:
     media_slots_.push_back({"disk1", "Drive A", extensions});
     if (floppy_count_ == 2) {
       media_slots_.push_back({"disk2", "Drive B", extensions});
+    }
+  }
+
+  // A printer that takes everything at once: what it prints is the host's.
+  void print(std::uint8_t character) {
+    if (printed_.size() < kPrintedInFrame) {
+      printed_.push_back(character);
     }
   }
 
@@ -243,9 +253,11 @@ protected:
     case ServiceId::Disassembler: return static_cast<emu::Disassembler*>(this);
     case ServiceId::Tracer: return static_cast<emu::Tracer*>(this);
     case ServiceId::ExecHooks: return static_cast<emu::ExecHooks*>(this);
+    case ServiceId::Printer: return has_printer_ ? static_cast<emu::Printer*>(this) : nullptr;
     default: return nullptr;
     }
   }
+  [[nodiscard]] std::span<const std::uint8_t> printed() const override { return printed_; }
 
   // ---- MediaBay: the floppies ----
   [[nodiscard]] std::span<const emu::MediaSlot> slots() const override { return media_slots_; }
@@ -502,6 +514,7 @@ protected:
   std::array<emu::MediaQueue<std::shared_ptr<devices::FluxDisk>>, 2> disks_;
   std::vector<emu::MediaSlot> media_slots_;
   int floppy_count_ = 2;
+  bool has_printer_ = false;
 
   std::int64_t frame_base_ = 0;
   std::int64_t next_sync_ = 0;
@@ -513,7 +526,10 @@ protected:
   emu::ControllerDefinition controller_def_;
 
 private:
+  static constexpr std::size_t kPrintedInFrame = 8192;
+
   emu::FrameCounters counters_;
+  std::vector<std::uint8_t> printed_;
   std::span<const std::int16_t> audio_;
   std::size_t btn_reset_ = 0;
   std::size_t btn_power_ = 0;
