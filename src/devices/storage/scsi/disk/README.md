@@ -8,5 +8,6 @@ lines, and one byte per handshake. The bytes come from a `ScsiMedium` the machin
   message, command, data and status phases, and the commands of a direct-access device (TEST UNIT READY, REZERO UNIT,
   REQUEST SENSE, FORMAT UNIT, READ and WRITE of 6 and 10 bytes, SEEK, INQUIRY, MODE SELECT and SENSE, START STOP UNIT,
   READ CAPACITY, VERIFY and so on).
-- **Not modelled:** disconnection, linked commands, parity, synchronous transfers. MODE SELECT is accepted and ignored.
+- **Not modelled:** disconnection, linked commands, parity, synchronous transfers. MODE SELECT is accepted and ignored. The
+  logical unit is the command's or the IDENTIFY message's; only unit 0 is there.
 - **Tests:** `../controllers/mb89352/tests/mb89352_tests.cpp` drives it through the controller.

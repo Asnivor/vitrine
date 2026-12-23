@@ -9,12 +9,22 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 
 namespace {
 using namespace vitrine;
-constexpr const char* kModels[] = {"pc6001", "pc6001a", "pc6001mk2", "pc6001mk2sr"};
+constexpr const char* kModels[] = {"pc6001", "pc6001a", "pc6001mk2", "pc6001mk2sr", "pc6601", "pc6601sr"};
+
+// The number of the newest BASIC on the model's menu, for those that have one.
+std::string newest_basic(const std::string& model) {
+  if (model.ends_with("sr")) {
+    return "6";
+  }
+  return model == "pc6001mk2" || model == "pc6601" ? "5" : "";
+}
+
 const auto kLocal = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local";
 
 std::unique_ptr<host::Session> boot(const std::string& model) {
@@ -24,7 +34,9 @@ std::unique_ptr<host::Session> boot(const std::string& model) {
   options.firmware = manager.provider(factory.firmware());
   if (!options.firmware("pc6001.pc6601sr_d8049hc-016.bin") ||
       !options.firmware("pc6001." + model +
-                        (model == "pc6001mk2sr" ? "_systemrom1.64"
+                        (model == "pc6601"        ? "_basicrom.66"
+                         : model == "pc6601sr"    ? "_systemrom1.68"
+                         : model == "pc6001mk2sr" ? "_systemrom1.64"
                          : model == "pc6001mk2" ? "_basicrom.62"
                          : model == "pc6001a"   ? "_basicrom.60a"
                                                 : "_basicrom.60"))) {
@@ -47,8 +59,8 @@ std::string screen(host::Session& session) {
   auto* video = domains->find("RAM");
   const auto& model = session.sync_settings().get_string("model");
   auto* ports = domains->find("I/O latches");
-  const bool sr = model == "pc6001mk2sr" && (ports->peek(0xC8) & 1) == 0;
-  const bool enhanced = sr || (model.starts_with("pc6001mk2") && (ports->peek(0xC1) & 2) == 0);
+  const bool sr = model.ends_with("sr") && (ports->peek(0xC8) & 1) == 0;
+  const bool enhanced = sr || (!newest_basic(model).empty() && (ports->peek(0xC1) & 2) == 0);
   const int base = sr ? (domains->find("I/O latches")->peek(0xC9) & 15) * 4096 : enhanced ? 0xC400 : 0xC200;
   std::string text;
   for (int index = 0; index < (enhanced ? 800 : 512); ++index) {
@@ -89,18 +101,45 @@ void type(host::Session& session, std::string_view line) {
   }
 }
 
+void command(host::Session& session, std::string_view line) {
+  type(session, line);
+  press(session, "RETURN");
+  run(session, 15);
+}
+
+// From power on to BASIC's prompt: the machine's newest BASIC, or N60 BASIC for `legacy`.
+void start_basic(host::Session& session, const std::string& model, bool legacy) {
+  const std::string number = legacy ? "1" : newest_basic(model);
+  if (model == "pc6601sr") {
+    // Its menu is of function keys: F5 is N66SR BASIC, and F4 leads to the PC-6601's menu.
+    run(session, 600);
+    press(session, legacy ? "F4" : "F5");
+    run(session, 250);
+    if (legacy) {
+      press(session, number);
+      run(session, 250);
+    }
+  } else {
+    run(session, 180);
+    if (!number.empty() && !newest_basic(model).empty()) {
+      command(session, number);
+      run(session, model == "pc6601" ? 200 : 90);
+    }
+  }
+  // How many files, where there is a drive, and how many pages.
+  command(session, "");
+  run(session, 80);
+  if (model == "pc6601" && !legacy) {
+    command(session, "");
+    run(session, 80);
+  }
+}
+
 TEST_CASE("NEC BASIC reads the keyboard and replays a state (local)", "[pc6001][pc6001basic]") {
   for (const std::string model : kModels) {
     DYNAMIC_SECTION(model) {
       auto session = boot(model);
-      run(*session, 180);
-      if (model == "pc6001mk2" || model == "pc6001mk2sr") {
-        press(*session, model == "pc6001mk2" ? "5" : "6");
-        press(*session, "RETURN");
-        run(*session, 90);
-      }
-      press(*session, "RETURN");
-      run(*session, 60);
+      start_basic(*session, model, false);
       type(*session, "PRINT 6*7");
       press(*session, "RETURN");
       run(*session, 20);
@@ -120,22 +159,29 @@ TEST_CASE("NEC BASIC reads the keyboard and replays a state (local)", "[pc6001][
   }
 }
 
-void command(host::Session& session, std::string_view line) {
-  type(session, line);
-  press(session, "RETURN");
-  run(session, 15);
-}
-
 std::unique_ptr<host::Session> basic(const std::string& model, bool legacy = false) {
   auto session = boot(model);
-  run(*session, 180);
-  if (model == "pc6001mk2" || model == "pc6001mk2sr") {
-    command(*session, legacy ? "1" : model == "pc6001mk2" ? "5" : "6");
-    run(*session, 90);
-  }
-  command(*session, "");
-  run(*session, 60);
+  start_basic(*session, model, legacy);
   return session;
+}
+
+// BASIC asks the sub-CPU for the joystick as it waits for a line. A key that came then was once overwritten by the
+// answer before the Z80 had read it, and the routine waited for it for ever.
+TEST_CASE("A PC-6601 takes keys while it asks for the joystick (local)", "[pc6001][pc6001basic]") {
+  auto session = boot("pc6601");
+  run(*session, 200);
+  press(*session, "5");
+  run(*session, 60);
+  press(*session, "RETURN"); // too early: BASIC is still looking at the drives
+  run(*session, 60);
+  press(*session, "2");
+  press(*session, "RETURN");
+  run(*session, 400);
+  press(*session, "RETURN");
+  run(*session, 80);
+  command(*session, "PRINT 6*7");
+  INFO(screen(*session));
+  CHECK(screen(*session).find("42") != std::string::npos);
 }
 
 TEST_CASE("N60 CSAVE loads on a fresh machine", "[pc6001][pc6001record]") {
@@ -261,6 +307,30 @@ TEST_CASE("SR executes the IPL sector at C003", "[pc6001][pc6001disk]") {
   }
 }
 
+TEST_CASE("The PC-6601's own drive reads and writes a sector", "[pc6001][pc6601disk]") {
+  for (const std::string model : {"pc6601", "pc6601sr"}) {
+    DYNAMIC_SECTION(model) {
+      auto session = boot(model);
+      session->insert_media(2, disk_image(), "test.d88");
+      start_basic(*session, model, false);
+      command(*session, "PRINT DSKI$(1,0,1)");
+      run(*session, 90);
+      INFO(screen(*session));
+      REQUIRE(screen(*session).find("VVVVVVVV") != std::string::npos);
+      command(*session, "DSKO$1,0,2");
+      run(*session, 120);
+      INFO(screen(*session));
+      const auto written = session->written_media();
+      REQUIRE(written.size() == 1);
+      const auto& disk = written.front().image;
+      constexpr int kSecondSector = 0x2B0 + 272 + 16;
+      REQUIRE(disk.size() >= kSecondSector + 256);
+      CHECK(std::all_of(disk.begin() + kSecondSector, disk.begin() + kSecondSector + 256,
+                        [](std::uint8_t byte) { return byte == 'V'; }));
+    }
+  }
+}
+
 std::vector<std::uint8_t> local_file(std::string_view name) {
   const auto root = kLocal / "pc6001/tosec";
   if (std::filesystem::exists(root)) {
@@ -301,6 +371,26 @@ TEST_CASE("TOSEC Tutankham transfers control to the cartridge", "[pc6001][pc6001
   auto* memory = session->core().service<emu::MemoryDomains>();
   // The cartridge's first instructions at 4004 initialise the video page.
   CHECK((memory->find("RAM")->peek(0xE000) & 0x80) != 0);
+}
+
+TEST_CASE("TALK speaks (local)", "[pc6001][pc6001sound]") {
+  for (const std::string model : {"pc6001mk2", "pc6001mk2sr", "pc6601", "pc6601sr"}) {
+    DYNAMIC_SECTION(model) {
+      auto session = basic(model);
+      command(*session, "TALK \"M2,AKASATANA.\"");
+      run(*session, 5);
+      // the keys' click is over: what is heard is the voice
+      int loud = 0;
+      for (int frame = 0; frame < 90; ++frame) {
+        session->run_frame(session->make_input(), {false, true});
+        const auto samples = session->core().audio().samples;
+        constexpr int kHeard = 300;
+        loud += std::ranges::any_of(samples, [](auto sample) { return std::abs(sample) > kHeard; }) ? 1 : 0;
+      }
+      INFO(screen(*session));
+      CHECK(loud > 20);
+    }
+  }
 }
 
 TEST_CASE("N60 bell drives the sound chip", "[pc6001][pc6001sound]") {

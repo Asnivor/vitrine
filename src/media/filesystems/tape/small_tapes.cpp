@@ -190,7 +190,10 @@ bool colour_genie(View d, TapeFiles& out) {
   // lines: the next one's address, the number, the text and a 0
   file.name = tape_text(part(d, at, 1));
   const auto first = ++at;
-  int lines = 0;
+  int lines = 0, astray = 0; // lines that aren't where the one before says
+  const auto top = part(d, at + 4, 256);
+  const auto begin =
+      static_cast<std::ptrdiff_t>(word(d, at)) - 5 - (std::ranges::find(top, std::uint8_t{0}) - top.begin());
   for (int number = -1; word(d, at) != 0; ++lines) {
     const auto line = part(d, at + 4, 256);
     const auto length = static_cast<std::size_t>(std::ranges::find(line, std::uint8_t{0}) - line.begin());
@@ -198,9 +201,13 @@ bool colour_genie(View d, TapeFiles& out) {
       return false;
     }
     number = static_cast<int>(word(d, at + 2));
+    astray += static_cast<std::ptrdiff_t>(word(d, at)) != begin + static_cast<std::ptrdiff_t>(at - first + 5 + length)
+                  ? 1
+                  : 0;
     at += 5 + length;
   }
-  if (lines == 0) {
+  // text can pass for a line or two, but not for lines in the machine's memory that follow one another
+  if (lines == 0 || begin < 0x4000 || begin > 0xBFFF || astray * 2 >= lines + (lines == 1 ? 1 : 0)) {
     return false;
   }
   file.kind = "BASIC";
@@ -301,7 +308,8 @@ bool aquarius(View d, TapeFiles& out) {
       at += again + 1;
     } else { // a program of a file's own: its name may be longer, and what follows only its loader knows
       const auto more = part(d, tone + 1, 16);
-      file.name = tape_text(more.first(static_cast<std::size_t>(std::ranges::find(more, std::uint8_t{0}) - more.begin())));
+      file.name =
+          tape_text(more.first(static_cast<std::size_t>(std::ranges::find(more, std::uint8_t{0}) - more.begin())));
       file.kind = "data";
       at = tone + 1;
     }

@@ -30,8 +30,10 @@ public:
       std::function<std::vector<devices::TapeBlock>(std::span<const std::uint8_t> image, std::string_view name)>;
 
   // `extensions` are the machine's own formats: WAV and CSW are always taken. `clock` is the machine's running cycle
-  // count at `clock_hz`, read when the deck needs the time.
-  Cassette(std::vector<std::string> extensions, Reader reader, const std::int64_t& clock, double clock_hz);
+  // count at `clock_hz`, read when the deck needs the time. A machine's second recorder has 2 as its `number`: its slot
+  // and its buttons are named so.
+  Cassette(std::vector<std::string> extensions, Reader reader, const std::int64_t& clock, double clock_hz,
+           int number = 1);
 
   // The transport buttons, in the "Tape" group.
   void add_buttons(emu::ControllerDefinition& controller);
@@ -77,8 +79,10 @@ private:
   void changed(bool restored) override;
   void press(Button button);
   [[nodiscard]] std::int64_t total_cycles() const override { return clock_; }
+  [[nodiscard]] std::string button_name(Button button) const;
 
   Reader reader_;
+  int number_;
   const std::int64_t& clock_;
   std::int64_t run_down_;     // how long the motor takes to stop
   std::int64_t stops_at_ = 0; // when it will have, during a recording

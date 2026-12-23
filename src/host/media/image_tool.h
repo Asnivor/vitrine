@@ -4,6 +4,7 @@
 #pragma once
 
 #include "media/edit/edit.h"
+#include "media/edit/transfer.h"
 #include "media/medium/medium.h"
 
 #include <cstdint>
@@ -21,6 +22,8 @@ namespace vitrine::host {
 
 // Windows takes a path over 260 characters only when it is marked as long: marks it.
 [[nodiscard]] std::filesystem::path long_path(std::filesystem::path path);
+[[nodiscard]] std::filesystem::path to_path(const std::string& utf8);
+[[nodiscard]] std::string to_utf8(const std::filesystem::path& path);
 
 // The image, or the one Vitrine is surest of in a zip. Throws std::runtime_error if it can't be read.
 [[nodiscard]] media::Medium open_image(const std::filesystem::path& path);
@@ -39,6 +42,10 @@ void save_files(const media::FilingSystem& files, const media::FileEntry* what, 
 
 // Writes a new file whole. Throws std::runtime_error if it exists or can't be written.
 void save_new_file(const std::filesystem::path& path, std::span<const std::uint8_t> data);
+
+// A file of this computer's, or a folder and all in it, read to be copied onto a medium (media/edit/transfer.h). Throws
+// std::runtime_error.
+[[nodiscard]] media::CopySource gather_from_disk(const std::filesystem::path& path);
 
 // Puts a file, or a folder and all in it, on an image being changed, into `folder` there. Returns how many files.
 int add_from_disk(media::ImageEdit& edit, std::size_t volume, const std::string& folder,
