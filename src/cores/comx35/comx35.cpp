@@ -106,8 +106,9 @@ constexpr int kCursorLine = 7; // the CDP1871's D8, whose keys give 80 to 87
 
 std::vector<MatrixRow> keyboard_rows() {
   using Key = MatrixKey;
+  const auto gap = [](float width) { return Key{"", "", "", "", -1, 0, "", width}; };
   return {
-      {{{"Key Esc", "ESC", "", "", kCursorLine, 1, "Escape", 1.25f, Key::kModifier},
+      {{gap(1.0f), // RT, the reset key
         {"Key 1", "1", "!", "", 0, 1, "1"},
         {"Key 2", "2", "\"", "", 0, 2, "2"},
         {"Key 3", "3", "#", "", 0, 3, "3"},
@@ -117,12 +118,12 @@ std::vector<MatrixRow> keyboard_rows() {
         {"Key 7", "7", "'", "", 0, 7, "7"},
         {"Key 8", "8", "[", "", 1, 0, "8"},
         {"Key 9", "9", "]", "", 1, 1, "9"},
-        {"Key 0", "0", "@", "", 0, 0, "0"},
+        {"Key 0", "0", "\u25A0", "", 0, 0, "0"},
         {"Key <", "<", "(", "", 1, 4, "-"},
-        {"Key >", ">", ")", "", 1, 6, "="},
-        {"Key Del", "DEL", "", "", kCursorLine, 6, "Backspace", 1.25f, Key::kModifier}},
+        {"Key =", "=", "^", "", 1, 5, "="},
+        {"Key >", ">", ")", "", 1, 6, "]"}},
        0.0f},
-      {{{"Key ?", "?", "", "", 2, 0, "`"},
+      {{{"Key Esc", "ESC", "", "", kCursorLine, 1, "Escape", 1.5f, Key::kModifier},
         {"Key Q", "Q", "", "", 4, 1, "Q"},
         {"Key W", "W", "", "", 4, 7, "W"},
         {"Key E", "E", "", "", 2, 5, "E"},
@@ -133,10 +134,13 @@ std::vector<MatrixRow> keyboard_rows() {
         {"Key I", "I", "", "", 3, 1, "I"},
         {"Key O", "O", "", "", 3, 7, "O"},
         {"Key P", "P", "", "", 4, 0, "P"},
-        {"Key =", "=", "^", "", 1, 5, "["},
-        {"Key \\", "\\", "_", "", 1, 7, "]"}},
-       0.75f},
-      {{{"Key Control", "CNTL", "", "", -1, 0, "Left Ctrl", 1.25f, Key::kShift},
+        {"Key \\", "\\", "_", "", 1, 7, "["},
+        {"Key Enter", "CR", "", "", kCursorLine, 0, "Return", 1.5f, Key::kModifier},
+        gap(1.0f),
+        {"Key Up", "\u2191", "", "", kCursorLine, 2, "Up"}},
+       0.0f},
+      {{{"Key Control", "CNTL", "", "", -1, 0, "Left Ctrl", 1.0f, Key::kShift},
+        {"Key ?", "?", "", "", 2, 0, "`"},
         {"Key A", "A", "", "", 2, 1, "A"},
         {"Key S", "S", "", "", 4, 3, "S"},
         {"Key D", "D", "", "", 2, 4, "D"},
@@ -149,9 +153,12 @@ std::vector<MatrixRow> keyboard_rows() {
         {"Key +", "+", "", "", 5, 3, ";"},
         {"Key -", "-", "", "", 5, 4, "'"},
         {"Key *", "*", "", "", 5, 5, "\\"},
-        {"Key Enter", "CR", "", "", kCursorLine, 0, "Return", 1.25f, Key::kModifier}},
+        gap(0.5f),
+        {"Key Left", "\u2190", "", "", kCursorLine, 4, "Left"},
+        {"Key Right", "\u2192", "", "", kCursorLine, 3, "Right"}},
        0.0f},
-      {{{"Key Shift", "SHIFT", "", "", -1, 0, "Left Shift,Right Shift", 1.75f, Key::kShift},
+      {{{"Key Del", "DEL", "", "", kCursorLine, 6, "Backspace", 1.0f, Key::kModifier},
+        {"Key Shift", "SHIFT", "", "", -1, 0, "Left Shift, Right Shift", 1.5f, Key::kShift},
         {"Key Z", "Z", "", "", 5, 2, "Z"},
         {"Key X", "X", "", "", 5, 0, "X"},
         {"Key C", "C", "", "", 2, 3, "C"},
@@ -162,15 +169,11 @@ std::vector<MatrixRow> keyboard_rows() {
         {"Key ,", ",", ";", "", 1, 3, ","},
         {"Key .", ".", ":", "", 1, 2, "."},
         {"Key /", "/", "", "", 5, 6, "/"},
-        {"Key Shift", "SHIFT", "", "", -1, 0, "", 1.75f, Key::kShift}},
+        {"Key Shift", "SHIFT", "", "", -1, 0, "", 1.5f, Key::kShift},
+        gap(1.0f),
+        {"Key Down", "\u2193", "", "", kCursorLine, 5, "Down"}},
        0.0f},
-      {{{"Key Space", "", "", "", 5, 7, "Space", 6.0f},
-        {},
-        {"Key Left", "\u2190", "", "", kCursorLine, 4, "Left"},
-        {"Key Up", "\u2191", "", "", kCursorLine, 2, "Up"},
-        {"Key Down", "\u2193", "", "", kCursorLine, 5, "Down"},
-        {"Key Right", "\u2192", "", "", kCursorLine, 3, "Right"}},
-       3.0f},
+      {{{"Key Space", "", "", "", 5, 7, "Space", 7.0f}}, 3.5f},
   };
 }
 
@@ -623,7 +626,12 @@ private:
 class Comx35Factory final : public CoreFactory {
 public:
   [[nodiscard]] std::vector<MachinePreset> presets() const override {
-    return model_presets(sync_schema(), "model", "");
+    auto list = model_presets(sync_schema(), "model", "");
+    list.push_back({"comx35p-box",
+                    "COMX-35 with the expansion box",
+                    "Two disk drives, a 32K RAM card and the joystick card.",
+                    {{"model", std::string("comx35p")}, {"expansion", std::string("box")}}});
+    return list;
   }
 
   const CoreInfo& info() const override {

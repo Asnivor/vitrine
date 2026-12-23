@@ -18,8 +18,7 @@
 // turned to the opposite every sixteen frames.
 //
 // The CPU has the PAL colour carrier's 3.579545 MHz crystal and the picture its own of 5.626 MHz, so the two don't
-// divide: here a frame is 8933 machine cycles, and the dots are spread evenly over them (a frame of 49.98 Hz becomes
-// 50.09).
+// divide: here a frame is 8933 machine cycles, and the dots are spread evenly over them.
 //
 // The wiring is documented by MAME's driver (src/mame/telercas/tmc600.cpp, BSD-3-Clause, Curt Coder), and the size of
 // the memory by the machine descriptions of the Emma 02 emulator. See docs/tmc600.md.
@@ -85,23 +84,36 @@ std::vector<MatrixRow> keyboard_rows() {
     key.host = label;
     return key;
   };
+  // The number pad's keys are the same contacts as the main ones. Which of E1 and E2 is ALT MODE, and which the key
+  // without a legend, is a guess.
+  const auto pad = [](const char* control, const char* label, int line, int bit) {
+    return Key{control, label, "", "", line, bit, ""};
+  };
+  const Key gap{"", "", "", "", -1, 0, "", 0.5f};
   return {
-      {{{"Key Esc", "ESC", "", "", 6, 2, "Escape", 1.0f, Key::kModifier},
-        {"Key 1", "1", "!", "", 0, 1, "1"},
-        {"Key 2", "2", "\"", "", 0, 2, "2"},
-        {"Key 3", "3", "#", "", 0, 3, "3"},
-        {"Key 4", "4", "$", "", 0, 4, "4"},
-        {"Key 5", "5", "%", "", 0, 5, "5"},
-        {"Key 6", "6", "&", "", 0, 6, "6"},
-        {"Key 7", "7", "'", "", 0, 7, "7"},
-        {"Key 8", "8", "(", "", 1, 0, "8"},
-        {"Key 9", "9", ")", "", 1, 1, "9"},
-        {"Key 0", "0", "_", "", 0, 0, "0"},
+      {{{"Key Del", "DEL", "", "", 6, 1, "Backspace", 1.0f, Key::kModifier},
+        {"Key 1", "1", "!", "", 0, 1, "1, Keypad 1"},
+        {"Key 2", "2", "\"", "", 0, 2, "2, Keypad 2"},
+        {"Key 3", "3", "#", "", 0, 3, "3, Keypad 3"},
+        {"Key 4", "4", "$", "", 0, 4, "4, Keypad 4"},
+        {"Key 5", "5", "%", "", 0, 5, "5, Keypad 5"},
+        {"Key 6", "6", "&", "", 0, 6, "6, Keypad 6"},
+        {"Key 7", "7", "'", "", 0, 7, "7, Keypad 7"},
+        {"Key 8", "8", "(", "", 1, 0, "8, Keypad 8"},
+        {"Key 9", "9", ")", "", 1, 1, "9, Keypad 9"},
+        {"Key 0", "0", "", "", 0, 0, "0, Keypad 0"},
         {"Key -", "-", "=", "", 1, 5, "-"},
-        {"Key ^", "^", "", "", 5, 6, "="},
-        {"Key Break", "BREAK", "", "", 5, 7, "End", 1.25f, Key::kModifier}},
+        {"Key ^", "^", "~", "", 5, 6, "="},
+        {"Key @", "@", "`", "", 2, 0, "`"},
+        {"Key Break", "BREAK", "", "", 5, 7, "End", 1.0f, Key::kModifier},
+        gap,
+        pad("Key 7", "7", 0, 7),
+        pad("Key 8", "8", 1, 0),
+        pad("Key 9", "9", 1, 1),
+        {"Key Up", "\u2191", "", "", 7, 3, "Up"},
+        {"Key Esc", "ESC", "", "", 6, 2, "Escape", 1.0f, Key::kModifier}},
        0.0f},
-      {{{"Key E1", "E1", "", "", 6, 6, "Left Alt", 1.5f, Key::kModifier},
+      {{{"Key Control", "CTRL", "", "", 6, 4, "Left Ctrl", 1.0f, Key::kShift},
         letter("Key Q", "Q"),
         letter("Key W", "W"),
         letter("Key E", "E"),
@@ -113,10 +125,16 @@ std::vector<MatrixRow> keyboard_rows() {
         letter("Key O", "O"),
         letter("Key P", "P"),
         {"Key A Ring", "\u00C5", "", "", 5, 3, "["},
-        {"Key @", "@", "", "", 2, 0, "`"},
-        {"Key Del", "DEL", "", "", 6, 1, "Backspace", 1.25f, Key::kModifier}},
-       0.0f},
-      {{{"Key Control", "CTRL", "", "", 6, 4, "Left Ctrl", 1.75f, Key::kShift},
+        {"Key ;", ";", "+", "", 1, 3, "]"},
+        {"Key Enter", "RETURN", "", "", 7, 5, "Return, Keypad Enter", 1.5f, Key::kModifier},
+        gap,
+        pad("Key 4", "4", 0, 4),
+        pad("Key 5", "5", 0, 5),
+        pad("Key 6", "6", 0, 6),
+        {"Key Right", "\u2192", "", "", 7, 4, "Right"},
+        {"Key E2", "E2", "", "", 6, 3, "Right Alt", 1.0f, Key::kModifier}},
+       0.5f},
+      {{{"Key Shift Lock", "LOCK", "", "", 7, 0, "Caps Lock", 1.0f, Key::kModifier},
         letter("Key A", "A"),
         letter("Key S", "S"),
         letter("Key D", "D"),
@@ -128,9 +146,16 @@ std::vector<MatrixRow> keyboard_rows() {
         letter("Key L", "L"),
         {"Key O Umlaut", "\u00D6", "", "", 5, 5, ";"},
         {"Key A Umlaut", "\u00C4", "", "", 5, 4, "'"},
-        {"Key Enter", "RETURN", "", "", 7, 5, "Return", 2.0f, Key::kModifier}},
-       0.0f},
-      {{{"Key Shift", "SHIFT", "", "", 6, 7, "Left Shift,Right Shift", 2.25f, Key::kShift},
+        {"Key :", ":", "*", "", 1, 2, "\\"},
+        {"Key Line Feed", "LF", "", "", 7, 2, "Home", 1.0f, Key::kModifier},
+        gap,
+        pad("Key 1", "1", 0, 1),
+        pad("Key 2", "2", 0, 2),
+        pad("Key 3", "3", 0, 3),
+        {"Key Down", "\u2193", "", "", 7, 6, "Down"},
+        {"Key Control 2", "CTRL", "", "", 6, 5, "Right Ctrl", 1.0f, Key::kModifier}},
+       1.0f},
+      {{{"Key Shift", "SHIFT", "", "", 6, 7, "Left Shift, Right Shift", 1.5f, Key::kShift},
         letter("Key Z", "Z"),
         letter("Key X", "X"),
         letter("Key C", "C"),
@@ -139,21 +164,18 @@ std::vector<MatrixRow> keyboard_rows() {
         letter("Key N", "N"),
         letter("Key M", "M"),
         {"Key ,", ",", "<", "", 1, 4, ","},
-        {"Key .", ".", ">", "", 1, 6, "."},
+        {"Key .", ".", ">", "", 1, 6, "., Keypad ."},
         {"Key /", "/", "?", "", 1, 7, "/"},
-        {"Key :", ":", "*", "", 1, 2, "\\"},
-        {"Key ;", ";", "+", "", 1, 3, "]"}},
-       0.0f},
-      {{{"Key Shift Lock", "LOCK", "", "", 7, 0, "Caps Lock", 1.25f, Key::kModifier},
-        {"Key Control 2", "CTRL 2", "", "", 6, 5, "Right Ctrl", 1.25f, Key::kModifier},
-        {"Key E2", "E2", "", "", 6, 3, "Right Alt", 1.0f, Key::kModifier},
-        {"Key Space", "", "", "", 6, 0, "Space", 5.5f},
-        {"Key Line Feed", "LF", "", "", 7, 2, "Home", 1.0f, Key::kModifier},
+        {"Key Shift", "SHIFT", "", "", 6, 7, "", 1.5f, Key::kShift},
+        gap,
+        gap,
+        pad("Key ,", ",", 1, 4),
+        pad("Key 0", "0", 0, 0),
+        pad("Key .", ".", 1, 6),
         {"Key Left", "\u2190", "", "", 7, 7, "Left"},
-        {"Key Down", "\u2193", "", "", 7, 6, "Down"},
-        {"Key Up", "\u2191", "", "", 7, 3, "Up"},
-        {"Key Right", "\u2192", "", "", 7, 4, "Right"}},
-       0.0f},
+        {"Key E1", "ALT", "", "", 6, 6, "Left Alt", 1.0f, Key::kModifier}},
+       1.0f},
+      {{{"Key Space", "", "", "", 6, 0, "Space", 8.0f}}, 3.25f},
   };
 }
 

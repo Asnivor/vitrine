@@ -38,6 +38,7 @@
 #include "devices/storage/program/amsdos/amsdos.h"
 #include "devices/storage/program/atari_dos/atari_program.h"
 #include "devices/storage/program/atom_atm/atm.h"
+#include "devices/storage/program/comx/comx_program.h"
 #include "devices/storage/program/headersave/headersave.h"
 #include "devices/storage/program/mtx_run/mtx_run.h"
 #include "devices/storage/program/ordos/ordos.h"
@@ -162,6 +163,7 @@ bool ordos(Data d) {
     return false;
   }
 }
+template <const devices::ComxFormat& Format> bool comx_program(Data d) { return devices::is_comx_program(d, Format); }
 bool super80(Data d) {
   try {
     return !devices::read_super80_quickload(d).memory.empty();
@@ -367,6 +369,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"thomsonqd", "QD (Thomson)", Kind::Disk, "qd", "thomson", sized<51200>, kBySize},
     Format{"ddp", "DDP (Adam's digital data pack)", Kind::Disk, "ddp", "adam", sized<262144>, kBySize},
     Format{"pc98disk", "PC-98 disk (DCP, DCU and others)", Kind::Disk, "dcp dcu d98 98d tfd dup flp", "pc98", nullptr, ""},
+    Format{"comxdisk", "IMG (COMX-35)", Kind::Disk, "img", "comx35", sized<71680>, kBySize},
     Format{"sectors", "sectors", Kind::Disk, "dsk img ima bin st di1 di2 360 720 144 vfd flp do po xfd jvc xdf hdm 2hd sf7", "",
            sized<143360, 163840, 184320, 327680, 368640, 409600, 655360, 737280, 819200, 829440, 839680, 1228800, 1261568,
                  1310720, 1474560, 2949120>, kBySize},
@@ -653,6 +656,13 @@ const auto kFormats = std::to_array<Format>({
                             std::uint64_t{28} + be32(d, 2) + be32(d, 6) + be32(d, 14) <= size ? kSignature : kNo; }, kHeader},
     Format{"osilod", "LOD program (Ohio Scientific)", Kind::Program, "lod", "osi", probe<osi_text, kContents>,
            "it is what is typed to the monitor"},
+    Format{"comx", "COMX program (COMX-35)", Kind::Program, "comx", "comx35", probe<comx_program<devices::kComxFormat>>, kHeader},
+    Format{"pecom", "PECOM program (Pecom 32, 64)", Kind::Program, "pecom", "pecom",
+           probe<comx_program<devices::kPecomFormat>>, kHeader},
+    Format{"tmc600", "TMC600 program (TMC-600)", Kind::Program, "tmc600", "tmc600",
+           probe<comx_program<devices::kTmc600Format>>, kHeader},
+    Format{"chip8", "CHIP-8 program", Kind::Program, "ch8 c8 c8x", "vip telmac elf2", nullptr, ""},
+    Format{"cosmac", "CDP1802 program", Kind::Program, "hex ram cos bin", "vip elf2 telmac comx35 pecom tmc600", nullptr, ""},
     Format{"prg", "PRG program (Commodore)", Kind::Program, "prg", "c64 c128 vic20 c16 pet cbm2", nullptr, ""},
     Format{"microbee", "Microbee program", Kind::Program, "bee com mwb", "microbee", nullptr, ""},
     // ---- music

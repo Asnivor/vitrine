@@ -264,6 +264,17 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     const bool colour = sync.get_string("model") == "specialist-mx" || sync.get_string("colour") != "none";
     return find_bezel(colour ? "tv" : "bwtv");
   }
+  if (core == "vip") {
+    // a black-and-white monitor or television, unless the colour board is in
+    return find_bezel(sync.get_bool("colour") ? "tv" : "bwtv");
+  }
+  if (core == "elf2" || core == "telmac") {
+    // the CDP1861's picture has no colour; the Telmac 2000's CDP1864 has
+    return find_bezel(core == "telmac" && sync.get_string("model") == "telmac2000" ? "tv" : "bwtv");
+  }
+  if (core == "comx35" || core == "pecom" || core == "tmc600") {
+    return find_bezel("tv"); // through their modulators, on a colour television
+  }
   if (core == "lviv") {
     return find_bezel("tv"); // its own RGB lead went to a colour television
   }

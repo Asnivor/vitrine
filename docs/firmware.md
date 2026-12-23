@@ -1337,6 +1337,55 @@ file can also be chosen by hand for any id.
 | `lviv.rom2` | PK-01 Lviv BASIC: Production, second version | optional | no | `PK-01 Lviv BASIC: Production, second version`, 16384, `b225f3542b029d767b7db9dce562e8a3f77f92a2`, ideal |
 | `lviv.prototype` | PK-01 Lviv BASIC: Prototype | optional | no | `PK-01 Lviv BASIC: Prototype`, 16384, `c7dc2bdb02400e6b5cdcc50040eb06f506a7ed84`, ideal |
 
+## COSMAC VIP (`vip`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `vip.rom` | COSMAC VIP operating system | **required** | no | `COSMAC VIP operating system`, 512, `20c9bf689766c09611547db4b3c7a6911c3eb381`, ideal |
+| `chip8` | CHIP-8 interpreter, for .ch8 programs | optional | no | `RCA CHIP-8 interpreter`, 512, `8aa634c239004ff041c9adbf9144bd315ab5fc77`, ideal |
+| `chip8x` | CHIP-8X interpreter, for .c8x programs | optional | no | `RCA CHIP-8X interpreter`, 768, `91f126c0bedea2aa5760b15f4dc67f3eeb384f89`, ideal<br>`RCA CHIP-8X interpreter (MAME's dump)`, 768, `ed438747b577399f6ccbf20fe14156f768842898`, ideal |
+| `vp700.rom` | VP-700 Tiny BASIC | optional | no | `VP-700 Tiny BASIC`, 4096, `8fa88740cae82d8d62ea34891a657d3ca1fb732a`, ideal |
+
+## Netronics ELF II (`elf2`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `giantboard` | Giant Board monitor, as Intel HEX | **required** | no | `Giant Board monitor`, 733, `6f6e2bb58a84493a34b3f2e8a9d10859c0c10123`, ideal |
+| `elf_chip8` | CHIP-8 interpreter for the ELF II, for .ch8 programs | optional | no | `ELF II CHIP-8 interpreter`, 1728, `4e1f5b6068e8fe2dba4270b756dba5e3627ad84f`, ideal |
+
+## Telmac (`telmac`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `telmac.rom` | Telmac 1800 and 2000 monitor | **required** | no | `Telmac 2000 monitor`, 512, `008da3ef4f69ab1a493362dfca856375b19c94bd`, ideal |
+| `nano.rom` | Oscom Nano monitor | optional | no | `Oscom Nano monitor`, 512, `ac41f5e38bcd4b80bd7a5b277a2c600899fd5fb8`, ideal |
+| `chip8` | CHIP-8 interpreter, for .ch8 programs | optional | no | `RCA CHIP-8 interpreter`, 512, `8aa634c239004ff041c9adbf9144bd315ab5fc77`, ideal |
+
+## COMX-35 (`comx35`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `comx35-1.01.rom` | COMX-35 BASIC V1.01 | **required** | no | `COMX BASIC V1.01`, 16384, `799646810510d8236fbfafaff7a73d5170990f16`, ideal |
+| `comx35-1.00.rom` | COMX-35 BASIC V1.00 | optional | no | `COMX BASIC V1.00`, 16384, `062328361629019ceed9375afac18e2b7849ce47`, ideal |
+| `comx35-box.rom` | Expansion box | optional | no | `COMX expansion box`, 4096, `3f9a3d9940b36d4fee5eca9f1359c99d7ed545b9`, ideal |
+| `comx35-dos.rom` | Floppy disk card, DOS V1.2 | optional | no | `COMX DOS V1.2`, 8192, `290e19bdc89e3c8059e63d5ae3cca4daa194e1fe`, ideal |
+
+## Pecom (`pecom`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `pecom64-4.rom` | Pecom 64, version 4 | **required** | no | `Pecom 64 ROM version 4`, 32768, `6746449531bbd9e2301041e644c702779a91dab4`, ideal |
+| `pecom64-1.rom` | Pecom 64, version 1 | optional | no | `Pecom 64 ROM version 1`, 32768, `2738a02c69cc390a00bd38f767534de9c74db34d`, ideal |
+| `pecom32.rom` | Pecom 32 | optional | no | `Pecom 32 ROM`, 16384, `de69f22568161ced801973345fa39d6d207b9e8c`, ideal |
+
+## Telmac TMC-600 (`tmc600`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `tmc600.rom` | TMC-600 BASIC | **required** | no | `TMC-600 BASIC, version 3 (SB30 to SB33)`, 16384, `4e8ee752c062f3e8f71e07ce652a52e7b12f3f11`, ideal |
+| `tmc600-extension.rom` | TMC-600 BASIC extension | **required** | no | `TMC-600 extension 151182`, 4096, `4552e1f06d0e338ba7b0f1c3a20b8a51c27dafde`, ideal |
+| `tmc600-characters.rom` | TMC-600 characters | **required** | no | `TMC-600 character ROM`, 4096, `371156fb38fa5319c6fde537ccf14eed94e7adfb`, ideal |
+
 ## Microkey Primo (`primo`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

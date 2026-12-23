@@ -23,3 +23,4 @@ CPU cores used by Vitrine's machines.
 | `tms9900/` | Texas Instruments TMS9900-family processors |
 | `w65816/` | W65C816S processor (16-bit 6502) |
 | `z80/` | Z80 processor |
+| `cdp1802/` | RCA CDP1802 (COSMAC) processor |

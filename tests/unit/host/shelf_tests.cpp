@@ -113,6 +113,11 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("g/x.81", bytes("")) == "zx81");
   CHECK(first("g/x.k7", bytes("")) == "thomson?");
   CHECK(first("Philips/VG 5000/x.k7", bytes("")) == "vg5000");
+  CHECK(first("g/x.comx", bytes("")) == "comx35");
+  CHECK(first("COMX/COMX-35/Disks/x.img", bytes("")) == "comx35");
+  CHECK(first("RCA/COSMAC VIP/x.ch8", bytes("")) == "vip");
+  CHECK(first("Telercas/Telmac 1800/x.ch8", bytes("")) == "telmac");
+  CHECK(first("g/x.pecom", bytes("")) == "pecom");
   CHECK(first("NEC/PC-8801/Games/x.d88", bytes("")) == "pc88");
   CHECK(first("Sharp/X1/Games/x.d88", bytes("")) == "x1");
   CHECK(first("Enterprise/64 & 128/x.dsk", bytes("")) == "enterprise");

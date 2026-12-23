@@ -196,6 +196,24 @@ constexpr FolderWord kFolders[] = {
     {"tvc", "tvc"},
     {"primo", "primo"},
     {"lviv", "lviv"},
+    {"cosmac vip", "vip"},
+    {"rca vip", "vip"},
+    {"vip", "vip"},
+    {"chip-8", "vip"},
+    {"elf ii", "elf2"},
+    {"elf2", "elf2"},
+    {"netronics", "elf2"},
+    {"tmc-600", "tmc600"},
+    {"tmc600", "tmc600"},
+    {"telmac 1800", "telmac", "telmac1800"},
+    {"telmac", "telmac"},
+    {"oscom nano", "telmac", "nano"},
+    {"comx-35", "comx35"},
+    {"comx35", "comx35"},
+    {"comx", "comx35"},
+    {"pecom 32 & 64", "pecom"},
+    {"pecom 32", "pecom", "pecom32"},
+    {"pecom", "pecom"},
     {"orion-128", "orion128"},
     {"orion 128", "orion128"},
     {"specialist", "specialist"},
@@ -521,6 +539,12 @@ const std::vector<ExtensionCores>& extensions() {
       {"po", {}},
       {"z13", {"z1013"}},
       {"lvt", {"lviv"}},
+      {"ch8", {"vip", "telmac", "elf2"}},
+      {"c8", {"vip", "telmac", "elf2"}},
+      {"c8x", {"vip"}},
+      {"comx", {"comx35"}},
+      {"pecom", {"pecom"}},
+      {"tmc600", {"tmc600"}},
       {"ptp", {"primo"}},
       {"ord", {"orion128"}},
       {"rks", {"specialist"}},
@@ -590,6 +614,12 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   }
   if (core == "pet") { // the first PETs' BASIC can't load from a disk
     return ext == "d64" || ext == "d80" || ext == "d82" ? "4032" : "";
+  }
+  if (core == "vip" && ext == "c8x") { // CHIP-8X draws in colour
+    return "vp-711-colour";
+  }
+  if (core == "comx35" && (ext == "img" || ext == "imd" || ext == "td0" || ext == "hfe")) {
+    return "comx35p-box";
   }
   if (core == "amstradcpc" && ext == "cpr") {
     return "gx4000";

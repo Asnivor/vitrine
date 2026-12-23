@@ -23,5 +23,7 @@ with them; older cores have their own copies of the same code.
 | `ascii_keyboard.h` | A keyboard that sends ASCII with a strobe |
 | `machine_base.h` | What every core has: Reset and Power, frame and lag counters, sound, domains, services |
 | `bus_domain.h` | The "System Bus" memory domain |
+| `comx_programs.h` | A program file put in memory once COMX's, Pecom's or TMC-600's BASIC is ready |
+| `vis_screen.h` | What a television shows of a CDP1869's raster |
 
 All are written for Vitrine (GPL-3.0-or-later).

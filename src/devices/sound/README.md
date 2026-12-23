@@ -30,6 +30,7 @@ blip_buf: a flat response to about 17 kHz, without blip_buf's built-in treble ro
 | `ym2612/` | `Ym2612`: the Yamaha YM2612 (OPN2) and YM3438 FM synthesisers (the FM Towns) | ymfm (BSD-3); see its README |
 | `rf5c68/` | `Rf5c68`: the Ricoh RF5C68 PCM sound source (the FM Towns) | MAME `rf5c68.cpp` (BSD-3); see its README |
 | `msm6258/` | `Msm6258`: the OKI MSM6258 ADPCM voice chip (the X68000) | MAME `okim6258.cpp` (BSD-3); see its README |
+| `cdp1863/` | RCA CDP1863 tone generator |
 
 The synth's kernel is a precomputed table (`synth/band_limited_synth_kernel.inc`, from
 `tools/generators/synth_kernel.py`), so the output is bit-identical on every platform, and all the

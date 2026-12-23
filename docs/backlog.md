@@ -114,6 +114,7 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | Robotron Z 1013 | [z1013.md](z1013.md) §9 | KC-ROM-BASIC and disk boards (no dumps), the real rows of three keyboards |
 | Specialist | [specialist.md](specialist.md) §9 | A ROM disk (no dump), the MX's later controllers, the Lik's own keyboard rows, Pango on the Lik |
 | PK-01 Lviv | [lviv.md](lviv.md) §9 | Snapshots (none here), the printer, five programs that stop with a BASIC error, seven whose second part doesn't end |
+| CDP1802 machines | [vip.md](vip.md) §8, [elf2.md](elf2.md) §8, [telmac.md](telmac.md) §8, [comx35.md](comx35.md) §8, [pecom.md](pecom.md) §8, [tmc600.md](tmc600.md) §8 | The COMX-35's 80-column, printer and F&M cards, the Telmac 1800's own ROM (no dump), the TMC-600's sound filter and clock chip, period tapes for the TMC-600, a free photograph of the ELF II, a closed Pecom and the Nano |
 | Orion-128 | [orion128.md](orion128.md) §9 | The IDE monitors and clock, Orion-Pro software, CP/M disks that DOS¤ doesn't start |
 | Primo | [primo.md](primo.md) §9 | The A series' add-on disk interface and the port &FD memory (no description), the printer, Hammm's joystick |
 | Sinclair QL | [ql.md](ql.md) §7 | The Gold Card, the Danish, French and Swedish ROMs (undumped) |
