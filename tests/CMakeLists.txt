@@ -155,6 +155,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/io/hd63450/tests/hd63450_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/scsi/controllers/mb89352/tests/mb89352_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/z8530/tests/z8530_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/io/z8536/tests/z8536_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/cpu/arm/tests/arm_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/cpu/mcs48/tests/mcs48_disasm_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/optical/cd_image/tests/cd_image_tests.cpp
@@ -271,6 +272,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/amstradcpc/tests/cpc_drive_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/amstradcpc/tests/cpc_disc_read_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/amstradcpc/tests/cpc_misc_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/amstradcpc/tests/cpc_kc_compact_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/snapshot_to_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/tape_to_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/ear_feedback_tests.cpp

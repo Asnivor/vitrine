@@ -107,6 +107,7 @@ add_library(vitrine_amstradcpc STATIC
   amstradcpc/amstrad_cpc.h
   amstradcpc/asic.cpp
   amstradcpc/gate_array.cpp
+  amstradcpc/kc_compact.h
   amstradcpc/keyboard.cpp
   amstradcpc/loader_accel.cpp
   amstradcpc/loader_accel.h

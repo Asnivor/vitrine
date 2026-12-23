@@ -75,6 +75,8 @@ file can also be chosen by hand for any id.
 | `cpc.os6128` | CPC 6128 OS ROM | **required** | yes | `OS 6128`, 16384, `732ac62865052d7526a0a1a93f5beb66fa18f67d`, ideal |
 | `cpc.basic11` | Locomotive BASIC 1.1 ROM | **required** | yes | `BASIC 1.1`, 16384, `d7d03755099d0aff501fa5fffc9c0b14c0825448`, ideal |
 | `cpc.amsdos` | AMSDOS ROM | **required** | yes | `AMSDOS 0.5`, 16384, `39102c8e9cb55fcc0b9b62098780ed4a3cb6a4bb`, ideal |
+| `cpc.kccompact_os` | KC compact operating system ROM (`kccos.rom`) | for the KC compact | no | `KC compact OS`, 16384, `f828045e98e767f737fd93df0af03917f936ad08`, ideal |
+| `cpc.kccompact_colour` | KC compact colour ROM (`farben.rom`) | for the KC compact | no | `KC compact colours`, 2048, `2f229ac9f62d56973139dad9992c208421bc0f51`, ideal |
 | `cpc.m4rom` | M4 Board ROM | optional | no | `M4ROM 2.0.6`, 16384, `05f9447d307ab17eae9e2100f91c36b0c9560d4b`, ideal |
 | `cpc.sp0256al2` | SP0256-AL2 speech ROM | optional | no | `SP0256-AL2`, 2048, `e60fcb5fa16ff3f3b69d36c7a6e955744d3feafc`, ideal |
 

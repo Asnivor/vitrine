@@ -48,14 +48,15 @@ const SettingsSchema& sync_schema_instance() {
     s.add_enum("machine", "Model",
                "The CPC to emulate. The 6128 is the default: it has the memory and the disc drive, so it runs "
                "everything a 464 does and more. The Plus range and the GX4000 are built round the AMS40489 ASIC "
-               "and run cartridges.",
+               "and run cartridges. The KC compact is the CPC that Mikroelektronik Muehlhausen made in the GDR.",
                "CPC6128",
                {{"CPC464", "CPC 464"},
                 {"CPC664", "CPC 664"},
                 {"CPC6128", "CPC 6128"},
                 {"CPC464Plus", "464 Plus"},
                 {"CPC6128Plus", "6128 Plus"},
-                {"GX4000", "GX4000"}});
+                {"GX4000", "GX4000"},
+                {"KCCompact", "KC compact"}});
     s.add_enum("crtc_type", "CRTC type",
                "Which of the five 6845-family CRTCs to fit. Amstrad used several interchangeably, and software can "
                "tell them apart. Default follows the model (464 and 664: type 0, 6128: type 1; the Plus range and "
@@ -103,7 +104,9 @@ const SettingsSchema& sync_schema_instance() {
     s.add_int("turbo_multiplier", "Turbo load multiplier", "Machine frames run each frame while a tape plays in Turbo.",
               20, 5, 50);
     s.add_bool("second_drive", "Second disc drive (FD-1)",
-               "Fits Amstrad's FD-1 as drive B to the 6128, 664 or 6128 Plus (|B, B:).", false);
+               "Fits Amstrad's FD-1 as drive B to the 6128, 664 or 6128 Plus (|B, B:), or the KC compact's floppy unit "
+               "with its second drive.",
+               false);
     s.add_enum("drive_a", "Drive A",
                "Drive A's mechanism: the CPC's own 3\" drive (one side, 40 tracks), or a 3.5\" drive fitted in its "
                "place (two sides, 80 tracks), which takes discs too big for a 3\" side. A disc no 3\" drive could "
@@ -118,6 +121,11 @@ const SettingsSchema& sync_schema_instance() {
                "A's queue are on its SD card, and it starts inside the first, so RUN\" works as from a drive. Needs "
                "the M4 ROM (not included).",
                false);
+    s.add_bool("kc_disk_unit", "KC compact floppy unit",
+               "Fits the KC compact's floppy unit: a controller, 5.25-inch drives of 80 tracks and two sides, and 64K more "
+               "memory. Its own BASDOS ROM is not known to be preserved, so AMSDOS, which BASDOS copies, stands in for "
+               "it. Without the unit the machine has a cassette recorder and 64K. For the KC compact only.",
+               true);
     s.add_enum("speech", "Speech synthesiser",
                "A speech synthesiser on the expansion port: Amstrad's SSA-1 (&FBEE) or the Dk'tronics unit (&FBFE), "
                "both an SP0256-AL2, as 3D Boxing, Roland in Space and others speak through. Needs the SP0256-AL2 ROM "
@@ -184,6 +192,7 @@ Model model_of(const std::string& v) {
   if (v == "CPC464Plus") return Model::Cpc464Plus;
   if (v == "CPC6128Plus") return Model::Cpc6128Plus;
   if (v == "GX4000") return Model::Gx4000;
+  if (v == "KCCompact") return Model::KcCompact;
   return Model::Cpc6128;
 }
 
@@ -255,6 +264,10 @@ public:
       config.crtc_type = 3;
     } else {
       config.crtc_type = chosen >= 0 ? chosen : config.model == Model::Cpc6128 ? 1 : 0;
+      if (config.kc_compact() && (chosen == 3 || chosen == 4)) {
+        say("The KC compact has a 6845 of its own, not one inside an Amstrad ASIC: it is fitted with type 0.");
+        config.crtc_type = 0;
+      }
     }
     config.visible_border = sync.get_string("border") != "Uncropped";
     const auto& expansion = sync.get_string("memory_expansion");
@@ -265,9 +278,11 @@ public:
     config.accelerate_loaders = sync.get_bool("accelerate_loaders");
     config.printer = sync.get_bool("printer");
     config.turbo_multiplier = static_cast<int>(sync.get_int("turbo_multiplier"));
-    config.second_drive = sync.get_bool("second_drive") && cpc::has_disk(config.model);
-    config.drive_a_35 = sync.get_string("drive_a") == "Drive35Inch";
-    config.drive_b_35 = sync.get_string("drive_b") == "Drive35Inch";
+    config.kc_disk_unit = config.kc_compact() && sync.get_bool("kc_disk_unit");
+    config.second_drive = sync.get_bool("second_drive") && config.disk_fitted();
+    // (the KC compact's drives have two heads and 80 tracks too, though they are 5.25-inch ones)
+    config.drive_a_35 = config.kc_compact() || sync.get_string("drive_a") == "Drive35Inch";
+    config.drive_b_35 = config.kc_compact() || sync.get_string("drive_b") == "Drive35Inch";
 
     const auto& gun = sync.get_string("light_gun");
     config.light_gun = gun == "TrojanLightPhazer"   ? cpc::LightGun::Trojan
@@ -317,6 +332,14 @@ public:
       system_cartridge_[3] = firmware("cpc.amsdos", "AMSDOS ROM");
       break;
     case Model::Gx4000: break;  // no ROM at all: with no cartridge it runs the empty port
+    case Model::KcCompact:
+      config.os_rom = firmware("cpc.kccompact_os", "KC compact operating system ROM");
+      config.basic_rom = firmware("cpc.basic11", "BASIC 1.1 ROM");
+      config.colour_rom = firmware("cpc.kccompact_colour", "KC compact colour ROM");
+      if (config.kc_disk_unit) {
+        config.amsdos_rom = firmware("cpc.amsdos", "AMSDOS ROM");
+      }
+      break;
     }
     const auto& speech = sync.get_string("speech");
     if (speech != "None" && config.model != Model::Gx4000) {
@@ -329,7 +352,7 @@ public:
     }
 
     model_ = config.model;
-    has_disk_ = cpc::has_disk(config.model);
+    has_disk_ = config.disk_fitted();
     machine_ = std::make_unique<cpc::Machine>(std::move(config));
     machine_->printed.reserve(cpc::Machine::kPrintedRoom);
     if (plus) {
@@ -515,7 +538,7 @@ private:
     }
     if (model_ != Model::Gx4000) {
       for (const char* k : kKeyOrder) {
-        if (k != nullptr) {
+        if (k != nullptr && (model_ != Model::KcCompact || cpc::kc_compact_has_key(k))) {
           controller_def_.add_button(k, "Keyboard");
         }
       }
@@ -1148,7 +1171,7 @@ private:
       }
       DriveActivity::Drive a;
       const bool three_inch = drive->profile().track_to_track_ms == devices::FloppyDriveProfile::kEme150.track_to_track_ms;
-      a.kind = three_inch ? "3inch" : "3.5inch";
+      a.kind = model_ == Model::KcCompact ? "5.25inch" : three_inch ? "3inch" : "3.5inch";
       a.motor = drive->motor_on;
       a.disk = drive->disk != nullptr;
       a.steps = drive->steps_taken;
@@ -1194,10 +1217,11 @@ private:
   // ---- OnScreenKeyboard ----
 
   [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override {
-    return cpc::keyboard_rows(keyboard_style().shape);
+    return model_ == Model::KcCompact ? cpc::kc_compact_keyboard_rows() : cpc::keyboard_rows(keyboard_style().shape);
   }
   [[nodiscard]] KeyboardStyle keyboard_style() const override {
-    return {model_ == Model::Cpc464 ? "cpc464" : model_ == Model::Cpc664 ? "cpc664" : "cpc"};
+    return {model_ == Model::Cpc464 ? "cpc464" : model_ == Model::Cpc664 ? "cpc664"
+            : model_ == Model::KcCompact ? "kccompact" : "cpc"};
   }
 
   // ---- Debuggable, Disassembler, Tracer and ExecHooks ----
@@ -1358,7 +1382,7 @@ class AmstradCpcFactory final : public CoreFactory {
 public:
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"amstradcpc", "AmstradCPC", "Amstrad CPC", "Amstrad CPC", "Vitrine contributors",
-                                "The CPC 464, 664 and 6128, the 464 Plus and 6128 Plus, and the GX4000.",
+                                "The CPC 464, 664 and 6128, the 464 Plus and 6128 Plus, the GX4000, and the KC compact.",
                                 "Amstrad", 1984};
     return kInfo;
   }
@@ -1371,6 +1395,8 @@ public:
         {"CPC464Plus", "", "Amstrad ASIC (6845 CRTC)", "", "", "cassette, cartridge"},
         {"CPC6128Plus", "", "Amstrad ASIC (6845 CRTC)", "", "128K", "3-inch disk (NEC uPD765A), cartridge"},
         {"GX4000", "", "Amstrad ASIC (6845 CRTC)", "", "", "cartridge"},
+        {"KCCompact", "Mikroelektronik Erfurt U880A (Z80), 4 MHz", "Hitachi HD6845 CRTC, TTL logic, U82536 (Z8536 CIO)", "", "",
+         "cassette, 5.25-inch disk (floppy unit)"},
     };
     return kParts;
   }
@@ -1386,6 +1412,10 @@ public:
         {"cpc.os6128", "CPC 6128 OS ROM", true, {{"732ac62865052d7526a0a1a93f5beb66fa18f67d", 16384, "OS 6128", S::Ideal}}},
         {"cpc.basic11", "Locomotive BASIC 1.1 ROM", true, {{"d7d03755099d0aff501fa5fffc9c0b14c0825448", 16384, "BASIC 1.1", S::Ideal}}},
         {"cpc.amsdos", "AMSDOS ROM", true, {{"39102c8e9cb55fcc0b9b62098780ed4a3cb6a4bb", 16384, "AMSDOS 0.5", S::Ideal}}},
+        {"cpc.kccompact_os", "KC compact operating system ROM", false,
+         {{"f828045e98e767f737fd93df0af03917f936ad08", 16384, "KC compact OS", S::Ideal}}},
+        {"cpc.kccompact_colour", "KC compact colour ROM (farben)", false,
+         {{"2f229ac9f62d56973139dad9992c208421bc0f51", 2048, "KC compact colours", S::Ideal}}},
         {"cpc.m4rom", "M4 Board ROM", false, {{"05f9447d307ab17eae9e2100f91c36b0c9560d4b", 16384, "M4ROM 2.0.6", S::Ideal}}},
         {"cpc.sp0256al2", "SP0256-AL2 speech ROM", false, {{"e60fcb5fa16ff3f3b69d36c7a6e955744d3feafc", 2048, "SP0256-AL2", S::Ideal}}},
     };
@@ -1430,6 +1460,14 @@ public:
          "GX4000",
          "Amstrad's console: the Plus range's cartridges, no keyboard.",
          {{"machine", s("GX4000")}}},
+        {"kccompact",
+         "KC compact",
+         "The GDR's CPC of 1989, with a cassette recorder and 64K.",
+         {{"machine", s("KCCompact")}, {"kc_disk_unit", SettingValue(false)}}},
+        {"kccompact-floppy",
+         "KC compact with its floppy unit",
+         "The KC compact with its floppy unit: a 5.25-inch drive and 64K more memory.",
+         {{"machine", s("KCCompact")}, {"kc_disk_unit", SettingValue(true)}}},
     };
   }
   [[nodiscard]] std::map<std::string, std::string> default_bindings() const override {

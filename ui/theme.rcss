@@ -1521,6 +1521,21 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
 .osk.cpc664 .osk-key.accent:hover { background-color: #5a8cca; }
 .osk.cpc464 .osk-key.down, .osk.cpc664 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
 
+/* the KC compact: the pale case of Robotron's A 5105, every key the same grey (cpc::kc_compact_keyboard_rows) */
+.osk.kccompact { background-color: #cfcac2f2; border-color: #a9a49c; }
+.osk.kccompact .osk-row { height: 48dp; }
+.osk.kccompact .osk-key {
+  height: 44dp; border-radius: 3dp; color: #3a3a3c;
+  background-color: #dedad3; border: 1dp #efece7; border-bottom-color: #8f8b84; border-right-color: #aaa69e;
+}
+.osk.kccompact .osk-key:hover { background-color: #ebe8e2; }
+.osk.kccompact .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.kccompact .lg-top1 { left: 7dp; top: 4dp; font-size: 9dp; }
+.osk.kccompact .lg-main1 { left: 7dp; bottom: 5dp; font-size: 15dp; }
+.osk.kccompact .lg-main1.word {
+  left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center;
+}
+
 /* The BBC Micro (Model B, A, B+, Master): the cream case, every key dark with cream legends (the words
    small) save the red function keys; the Master adds its keypad (bbc::keyboard_rows). */
 .osk.bbc, .osk.master, .osk.compact { background-color: #d8ccb0f2; border-color: #b9ad92; }
