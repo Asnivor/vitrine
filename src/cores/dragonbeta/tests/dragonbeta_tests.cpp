@@ -315,16 +315,17 @@ TEST_CASE("Dragon Beta: OS-9 Level 2 starts, runs commands, prints and writes to
   REQUIRE(wait_for(*session, "OS9:", 300));
 
   type(*session, "mfree\n");
-  CHECK(wait_for(*session, "Total:   33   204k", 500));
+  CHECK(wait_for(*session, "Total:   33   204k", 1500));
 
   type(*session, "echo a;echo b_=+*?\n");
-  CHECK(wait_for(*session, "b_=+*?", 500));
+  CHECK(wait_for(*session, "b_=+*?", 1500));
 
   auto* printer = session->core().service<emu::Printer>();
   REQUIRE(printer != nullptr);
   type(*session, "echo hello>/p\n");
   std::string printed;
-  for (int i = 0; i < 300; ++i) {
+  constexpr int kLongest = 1500; // the image has its sectors in plain order, and OS-9 reads one in each turn
+  for (int i = 0; i < kLongest && printed.size() < 5; ++i) {
     run(*session, 1);
     for (const auto byte : printer->printed()) {
       printed.push_back(static_cast<char>(byte));
@@ -334,7 +335,7 @@ TEST_CASE("Dragon Beta: OS-9 Level 2 starts, runs commands, prints and writes to
 
   // a new folder: the second processor writes the disk
   type(*session, "makdir vitrine\n");
-  run(*session, 500);
+  run(*session, 1500);
   auto* bay = session->core().service<emu::MediaBay>();
   const auto written = bay->written(0, 0);
   REQUIRE(written.has_value());
@@ -347,7 +348,7 @@ TEST_CASE("Dragon Beta: OS-9 Level 2 starts, runs commands, prints and writes to
   // and the second drive reads what was saved
   (void)bay->add(1, written->image, "copy.hfe");
   type(*session, "dir /d1\n");
-  CHECK(wait_for(*session, "vitrine", 500));
+  CHECK(wait_for(*session, "vitrine", 1500));
 }
 
 TEST_CASE("Dragon Beta: OS-9 starts in 128K and in 768K (local)", "[dragonbeta]") {

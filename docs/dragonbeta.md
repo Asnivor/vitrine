@@ -7,7 +7,7 @@ of the `dragon` core) in development when it closed in June 1984. It runs OS-9 L
 
 ## Status (2026-12-23)
 
-- OS-9 Level 2 V1.2 starts from Dragon Data's own system disk by itself (in about 48 seconds, as it loads), asks the time, and runs its commands.
+- OS-9 Level 2 V1.2 starts from Dragon Data's own system disk by itself (in about 48 seconds: the image has each track's sectors in plain order, and OS-9 is ready for the next one only a turn later), asks the time, and runs its commands.
 - Text in 40 and 80 columns, the four graphics modes, the beeper, the keyboard, two drives (read and write), a printer.
 - **To load anything:** put the system disk in drive 1. At `Time ?` type `84/12/01 10:00:00` and Enter. The game shelf and
   the CLI's `--game` do that. The other disks (C, Pascal, graphics) don't start the machine: put them in drive 2 and use
