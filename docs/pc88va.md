@@ -124,4 +124,5 @@ Open:
 - The V1 and V2 modes, which run the PC-8801's programs: the processor's Z80 mode isn't there.
 - `vasubsys.rom` (section 8), and what the disk unit answers to commands 25h and 26h.
 - The guesses in sections 3 and 7.
-- The PC-88VA itself has started a made-up boot disk only; the software above was run on the VA2.
+- The table is of the VA2. On the PC-88VA the PC-Engine disk (which calls itself 1.05 there), UPO in play and Tetris
+  were seen. **Shanghai and Abunai Tengu Densetsu crash on it**, running off into empty memory; the cause isn't known.
