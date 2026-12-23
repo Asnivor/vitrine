@@ -71,7 +71,7 @@ void IdeImage::write_sector(std::uint32_t block, std::span<const std::uint8_t, k
 }
 
 Storage::Storage()
-    : chip_(kBoardClock), ide_(kMasterClock), scsi_{devices::ScsiBusDisk(0, static_cast<std::uint32_t>(kMasterClock)),
+    : chip_(kBoardClock, true), ide_(kMasterClock), scsi_{devices::ScsiBusDisk(0, static_cast<std::uint32_t>(kMasterClock)),
                                                     devices::ScsiBusDisk(1, static_cast<std::uint32_t>(kMasterClock))} {
 }
 
@@ -85,6 +85,7 @@ std::span<const emu::MediaSlot> Storage::slots() const {
   static const std::vector<emu::MediaSlot> kSlots = [this] {
     const auto shared = chip_.slots();
     std::vector<emu::MediaSlot> slots(shared.begin(), shared.begin() + kDrives);
+    slots[0].extensions.push_back("tos");
     slots.push_back(shared[atarist::Disks::kCartridgeSlot]);
     slots.push_back({"ide_disk", "IDE hard disk", {"hd", "img", "hdf", "ide"}});
     slots.push_back({"ide_disk_2", "Second IDE hard disk", {"hd", "img", "hdf", "ide"}});

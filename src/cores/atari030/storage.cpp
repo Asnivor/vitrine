@@ -12,8 +12,8 @@
 namespace vitrine::cores::atari030 {
 
 Storage::Storage()
-    : chip_(kBoardClock), scsi_{devices::ScsiBusDisk(0, static_cast<std::uint32_t>(kMasterClock)),
-                                devices::ScsiBusDisk(1, static_cast<std::uint32_t>(kMasterClock))} {}
+    : chip_(kBoardClock, true), scsi_{devices::ScsiBusDisk(0, static_cast<std::uint32_t>(kMasterClock)),
+                                      devices::ScsiBusDisk(1, static_cast<std::uint32_t>(kMasterClock))} {}
 
 void Storage::begin_frame() {
   const auto accesses = scsi_[0].accesses() + scsi_[1].accesses();
@@ -25,6 +25,7 @@ std::span<const emu::MediaSlot> Storage::slots() const {
   static const std::vector<emu::MediaSlot> kSlots = [this] {
     const auto shared = chip_.slots();
     std::vector<emu::MediaSlot> slots(shared.begin(), shared.end());
+    slots[0].extensions.push_back("tos");
     slots[atarist::Disks::kFloppyDrives].label = "ACSI hard disk";
     slots[atarist::Disks::kFloppyDrives + 1].label = "Second ACSI hard disk";
     slots.push_back({"scsi_disk", "SCSI hard disk", {"hd", "img", "hdf", "ahd"}});

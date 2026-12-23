@@ -23,7 +23,7 @@ constexpr int kNoDma = 0x40;
 constexpr int kFloppyDma = 0x80; // the DMA chip serves the WD1772, not the hard disk port
 } // namespace
 
-Disks::Disks(int frequency) {
+Disks::Disks(int frequency, bool high_density_drives) : high_density_drives_(high_density_drives) {
   controller_.drives = {&units_[0], &units_[1]};
   controller_.configure_timing(frequency);
   controller_.set_high_density(false);
@@ -186,9 +186,11 @@ std::size_t Disks::add(std::size_t slot, std::vector<std::uint8_t> image, std::s
     return index;
   }
   auto& queue = queues_.at(slot);
-  const bool program = name.ends_with(".prg") || name.ends_with(".PRG");
+  const bool program = name.ends_with(".prg") || name.ends_with(".PRG") || name.ends_with(".tos") ||
+                       name.ends_with(".TOS");
   if (program) {
-    image = devices::st_program_disc(image);
+    constexpr std::size_t kLongestProgram = 700 * 1024; // on a 720 KB disc, beside its FATs and directories
+    image = devices::st_program_disc(image, high_density_drives_ && image.size() > kLongestProgram);
   }
   auto disc = std::make_shared<devices::StImage>(devices::load_st(image));
   if (program) {

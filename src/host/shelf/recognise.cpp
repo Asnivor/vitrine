@@ -63,6 +63,10 @@ constexpr FolderWord kFolders[] = {
     {"cbm-ii", "cbm2"},
     {"cbm2", "cbm2"},
     {"amiga", "amiga"},
+    {"atari falcon", "falcon030"},
+    {"falcon030", "falcon030"},
+    {"atari tt", "atari030"},
+    {"tt030", "atari030"},
     {"atari st", "atarist"},
     {"atarist", "atarist"},
     {"atari 8bit", "atari800"},
@@ -318,6 +322,14 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (starts(d, "RSY")) {
     return {"atarist"};
   }
+  if ((ext == "prg" || ext == "tos") && starts(d, "\x60\x1A") && d.size() >= 28 && d[2] == 0) {
+    // A TOS program: its text's and its data's lengths are in the file, big-endian. A C64's could begin with the same
+    // two bytes, a load address of 1A60h.
+    const auto text = static_cast<std::uint64_t>(d[3]) << 16 | static_cast<std::uint64_t>(d[4]) << 8 | d[5];
+    if (text != 0 && text + 28 <= size) {
+      return {"atarist"};
+    }
+  }
   if (d.size() >= 16 && d[0] == 0x96 && d[1] == 0x02 && ((d[4] == 128 && d[5] == 0) || (d[4] == 0 && d[5] <= 2))) { // ATR
     return {"atari800"};
   }
@@ -439,6 +451,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"adz", {"amiga"}},
       {"dms", {"amiga"}},
       {"st", {"atarist"}},
+      {"tos", {"falcon030", "atari030"}},
       {"msa", {"atarist"}},
       {"stx", {"atarist"}},
       {"ssd", {"bbcmicro", "electron"}},
@@ -640,6 +653,18 @@ Recognised recognise(const std::filesystem::path& path, std::string_view name, s
   }
   const auto folder = folder_core(path);
   auto cores = cores_by_contents(ext, start, size);
+  if (cores.empty() ? entry->cores == std::vector<std::string>{"atarist"} : cores.front() == "atarist") {
+    // The TT's and the Falcon's disks are an ST's in every byte but the program: TOSEC's names say which, or the folder.
+    const auto low = lower(name);
+    const auto has = [&](std::string_view tag) { return low.find(tag) != std::string::npos; };
+    if (has("(falcon030)") || has("(falcon)")) {
+      cores = {"falcon030"};
+    } else if (has("(tt030)") || has("(tt)")) {
+      cores = {"atari030"};
+    } else if (folder.core == "falcon030" || folder.core == "atari030") {
+      cores = {std::string(folder.core)};
+    }
+  }
   if (ext == "dsk" && !cores.empty() && cores.front() == "amstradcpc" && name.find("(+3") != std::string_view::npos) {
     cores = {"zxspectrum", "amstradcpc"}; // some of the +3's own disks have a CPC's sector numbers
   }

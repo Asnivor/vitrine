@@ -129,4 +129,30 @@ TEST_CASE("MSA run coding and sector write-back", "[atarist]") {
   bytes.back() = 1;
   CHECK_THROWS_AS(load_st(bytes), DiskFormatError);
 }
+
+TEST_CASE("A program's own disc, of either density", "[atarist]") {
+  std::vector<std::uint8_t> program(800 * 1024);
+  program[0] = 0x60;
+  program[1] = 0x1a;
+  program.back() = 0x42;
+  CHECK_THROWS_AS(st_program_disc(program), DiskFormatError);
+  const auto image = st_program_disc(program, true);
+  REQUIRE(image.size() == 1474560);
+  CHECK(image[24] == 18);
+  CHECK(image[10240 + program.size() - 1] == 0x42);
+  CHECK(write_st(load_st(image)) == image);
+  // the file's chain: cluster 3 to the last, in twelve bits each
+  const auto next = [&](std::size_t cluster) {
+    const auto pair = image[512 + cluster * 3 / 2] | image[513 + cluster * 3 / 2] << 8;
+    return (cluster & 1) == 0 ? pair & 0xfff : pair >> 4;
+  };
+  int length = 1;
+  std::size_t at = 3;
+  for (; next(at) != 0xfff && length < 2000; ++length) {
+    at = static_cast<std::size_t>(next(at));
+  }
+  CHECK(length == 800);
+  program.resize(600);
+  CHECK(st_program_disc(program).size() == 737280);
+}
 } // namespace vitrine::devices

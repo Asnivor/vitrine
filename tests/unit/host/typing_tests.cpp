@@ -178,6 +178,8 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   // and those that start by themselves are left alone
   CHECK(loading("amiga", "a.adf", {}).empty());
   CHECK(loading("c64", "a.d64", {}).empty());
+  CHECK(loading("atari030", "a.st", {}).empty()); // its AUTO folder, or the desktop
+  CHECK(loading("falcon030", "a.prg", {}).empty());
 }
 
 } // namespace vitrine::host

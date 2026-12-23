@@ -22,7 +22,8 @@ public:
   static constexpr std::size_t kCartridgeSlot = kFloppyDrives + Acsi::kDisks;
   static constexpr std::size_t kCartridgeSize = 128 * 1024;
 
-  explicit Disks(int frequency);
+  // With `high_density_drives`, a program too long for a 720 KB disc gets one of 1.44 MB.
+  explicit Disks(int frequency, bool high_density_drives = false);
   void reset();
   // True when the DMA chip has had the bus.
   bool advance(int cycles, std::span<std::uint8_t> ram);
@@ -83,5 +84,6 @@ private:
   std::uint8_t mode_ = 0;
   bool writing_ = false;
   bool type_one_ = true;
+  bool high_density_drives_ = false;
 };
 } // namespace vitrine::cores::atarist

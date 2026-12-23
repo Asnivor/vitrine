@@ -42,6 +42,20 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   CHECK(first("g/Elite.cdt", bytes("ZXTape!\x1A")) == "amstradcpc");
   CHECK(first("g/x.adf", bytes("DOS")) == "amiga");
   CHECK(first("g/x.st", bytes("")) == "atarist");
+  CHECK(first("g/x.msa", bytes("\x0E\x0F")) == "atarist");
+  // the TT's and the Falcon's disks are an ST's by all but the name or the folder
+  CHECK(first("g/x (1994)(-)(Falcon030).st", bytes("")) == "falcon030");
+  CHECK(first("Atari Falcon/x.st", bytes("")) == "falcon030");
+  CHECK(first("Atari Falcon/x.msa", bytes("\x0E\x0F")) == "falcon030");
+  auto program = bytes("\x60\x1A", 128);
+  program[5] = 100;
+  CHECK(first("g/x.prg", program) == "atarist");
+  CHECK(first("Atari Falcon030/x.prg", program) == "falcon030");
+  program[5] = 101; // longer than the file
+  CHECK(first("g/x.prg", program) == "c64?");
+  CHECK(first("Atari TT030/x.st", bytes("")) == "atari030");
+  CHECK(first("Atari ST/x (1991)(-)(TT).st", bytes("")) == "atari030");
+  CHECK(first("Atari ST/x.st", bytes("")) == "atarist");
   CHECK(first("g/x.txt", bytes("")).empty());
   // one extension, several machines
   std::vector<std::uint8_t> tap = bytes("C64-TAPE-RAW", 20);

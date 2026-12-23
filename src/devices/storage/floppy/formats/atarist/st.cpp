@@ -107,24 +107,32 @@ StImage unpack_msa(std::span<const std::uint8_t> data) {
 }
 } // namespace
 
-std::vector<std::uint8_t> st_program_disc(std::span<const std::uint8_t> program) {
+std::vector<std::uint8_t> st_program_disc(std::span<const std::uint8_t> program, bool high_density) {
   // Standard double-sided 720K BPB. Two five-sector FATs, 112 root
   // entries and two sectors per cluster. Cluster 2 holds AUTO itself.
+  // The same layout serves 1.44 MB, with twice the sectors to a track.
   constexpr unsigned kCluster = 2 * kSectorBytes;
   constexpr unsigned kRoot = 11 * kSectorBytes;
   constexpr unsigned kDirectory = 18 * kSectorBytes;
   constexpr unsigned kProgram = kDirectory + kCluster;
-  constexpr unsigned kCapacity = 80 * 2 * 9 * kSectorBytes;
+  const unsigned capacity = 80 * 2 * (high_density ? 18 : 9) * kSectorBytes;
   constexpr std::uint8_t kBpb[] = {0, 2, 2, 1, 0, 2, 112, 0, 160, 5, 249, 5, 0, 9, 0, 2, 0};
-  if (program.size() < 28 || program.size() > kCapacity - kProgram || program[0] != 0x60 || program[1] != 0x1a) {
-    throw DiskFormatError("Expected an Atari TOS program that fits a 720 KB floppy.");
+  if (program.size() < 28 || program.size() > capacity - kProgram || program[0] != 0x60 || program[1] != 0x1a) {
+    throw DiskFormatError(high_density ? "Expected an Atari TOS program that fits a 1.44 MB floppy."
+                                       : "Expected an Atari TOS program that fits a 720 KB floppy.");
   }
-  std::vector<std::uint8_t> disc(kCapacity);
+  std::vector<std::uint8_t> disc(capacity);
   std::ranges::copy(kBpb, disc.begin() + 11);
+  if (high_density) {
+    disc[19] = 2880 & 0xff;
+    disc[20] = 2880 >> 8;
+    disc[21] = 0xf0;
+    disc[24] = 18;
+  }
   const auto length = static_cast<unsigned>(program.size());
   const unsigned last = 2 + (length + kCluster - 1) / kCluster;
   for (const unsigned fat : {512u, 3072u}) {
-    disc[fat] = 0xf9;
+    disc[fat] = disc[21];
     disc[fat + 1] = 0xff;
     disc[fat + 2] = 0xff;
     for (unsigned cluster = 2; cluster <= last; ++cluster) {
