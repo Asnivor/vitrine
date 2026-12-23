@@ -1015,6 +1015,10 @@ public:
     if (mk2_ && port >= kReadLow && port <= kWrite) {
       return ports_[port];
     }
+    // The BIOS changes a bit of the interrupt mask by reading it, and puts it back (system ROM 1, 9C5A and 9CD6).
+    if (sr_ && (port == kNativeMask || port == kNativeVectors)) {
+      return ports_[port];
+    }
     if (mk2_ && (port & 0xF0) == kSpeech) {
       run_speech();
       return speech_.read(port);

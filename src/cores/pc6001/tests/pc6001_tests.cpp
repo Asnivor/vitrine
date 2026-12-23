@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 
@@ -369,6 +370,26 @@ TEST_CASE("TOSEC Tutankham transfers control to the cartridge", "[pc6001][pc6001
   auto* memory = session->core().service<emu::MemoryDomains>();
   // The cartridge's first instructions at 4004 initialise the video page.
   CHECK((memory->find("RAM")->peek(0xE000) & 0x80) != 0);
+}
+
+TEST_CASE("TALK speaks (local)", "[pc6001][pc6001sound]") {
+  for (const std::string model : {"pc6001mk2", "pc6001mk2sr", "pc6601", "pc6601sr"}) {
+    DYNAMIC_SECTION(model) {
+      auto session = basic(model);
+      command(*session, "TALK \"M2,AKASATANA.\"");
+      run(*session, 5);
+      // the keys' click is over: what is heard is the voice
+      int loud = 0;
+      for (int frame = 0; frame < 90; ++frame) {
+        session->run_frame(session->make_input(), {false, true});
+        const auto samples = session->core().audio().samples;
+        constexpr int kHeard = 300;
+        loud += std::ranges::any_of(samples, [](auto sample) { return std::abs(sample) > kHeard; }) ? 1 : 0;
+      }
+      INFO(screen(*session));
+      CHECK(loud > 20);
+    }
+  }
 }
 
 TEST_CASE("N60 bell drives the sound chip", "[pc6001][pc6001sound]") {
