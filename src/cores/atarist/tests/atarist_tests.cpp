@@ -98,4 +98,53 @@ TEST_CASE("TOS sizes ST RAM and GEM opens drive A through the IKBD", "[atarist]"
     CHECK(exercise() == expected);
   }
 }
+
+TEST_CASE("The Atari ST starts with only the firmware that Vitrine comes with", "[atarist][ikbd]") {
+  const auto& factory = atarist_factory();
+  static host::FirmwareManager manager(std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware", {});
+  for (const std::string model : {"520stfm", "1040ste"}) {
+    CAPTURE(model);
+    std::vector<std::string> messages;
+    host::SessionOptions options;
+    options.firmware = manager.provider(factory.firmware());
+    options.message = [&](std::string_view m) { messages.emplace_back(m); };
+    emu::SettingsValues sync(factory.sync_schema());
+    sync.set("model", model);
+    host::Session session(factory, sync, emu::SettingsValues(factory.settings_schema()), options);
+    CHECK(messages.size() == 2); // EmuTOS and the keyboard say that they stand in
+    auto input = session.make_input();
+    const auto run = [&](int frames) {
+      for (int i = 0; i < frames; ++i) {
+        session.run_frame(input, {});
+      }
+      std::vector<std::uint32_t> picture;
+      const auto video = session.core().video();
+      for (int row = 0; row < video.height; ++row) {
+        const auto line = video.row(row);
+        picture.insert(picture.end(), line.begin(), line.end());
+      }
+      return picture;
+    };
+    const auto desktop = run(1800);
+    CHECK((run(20) == desktop));
+    // the mouse moves the pointer, and Alternate+B asks for a disk in drive B
+    const auto& controls = session.core().controller();
+    input.set_axis(controls.find_axis("Mouse X").value(), 40);
+    run(1);
+    input.clear();
+    const auto moved = run(20);
+    CHECK((moved != desktop));
+    input.set_pressed(controls.find_button("Key Alternate").value(), true);
+    run(5);
+    input.set_pressed(controls.find_button("Key B").value(), true);
+    run(5);
+    input.clear();
+    CHECK((run(150) != moved));
+    // a state goes on the same way
+    const auto state = session.save_state();
+    const auto later = run(60);
+    session.load_state(state);
+    CHECK((run(60) == later));
+  }
+}
 } // namespace vitrine::cores

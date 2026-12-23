@@ -125,7 +125,7 @@ Partition tables: the Atari ST's (with extended partitions), the Amiga's (RDB), 
 ## How well it reads
 
 On 23 December 2026 the newer readers were run over what is here: 993 ADFS disks gave 38,900 files, 97 of 104 X68000 disks 5,300, and all
-48 of the QL's disks and cartridges 320. All 25 of the Atari ST disks here that have files give them, after some that say they have no
+48 of the QL's disks and cartridges 320. All 23 of the Atari ST disks here that have files give them, after some that say they have no
 reserved sectors were let in, as TOS does. What didn't read is a game's own format, or damaged or cut short on the disk.
 
 A sample of 245 real disks that hold a known filing system, from 13 machines, gave about 7,500 files. 14 of them came off damaged,

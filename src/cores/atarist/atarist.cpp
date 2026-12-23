@@ -199,6 +199,18 @@ public:
         }
       }
     }
+    if (rom_.empty() && version == (ste_ ? "162" : "104") && params.firmware) {
+      // Atari's own isn't here: EmuTOS, which Vitrine comes with, takes its place
+      for (const auto& dump : kDumps) {
+        if (dump.version == std::string_view("emutos") && dump.language == language &&
+            rom_size(dump) == (ste_ ? kSteRomSize : kRomSize)) {
+          rom_ = params.firmware(std::string("atarist.") + dump.file).value_or(std::vector<std::uint8_t>{});
+        }
+      }
+      if (!rom_.empty() && params.message) {
+        params.message("Atari's TOS isn't here: EmuTOS runs in its place.");
+      }
+    }
     if (rom_.size() != (ste_ ? kSteRomSize : kRomSize)) {
       throw std::runtime_error("The selected Atari TOS ROM is unavailable. Check the version and language.");
     }
@@ -1100,6 +1112,11 @@ public:
                       {{"pal", "PAL"}, {"ntsc", "NTSC"}});
       schema.add_enum("monitor", "Monitor", "The SM124 selects high resolution.", "colour",
                       {{"colour", "SC1224 colour"}, {"mono", "SM124 monochrome"}});
+      schema.add_enum("keyboard", "Keyboard processor",
+                      "Atari's ROM is exact. Vitrine's own needs no file, but can't run programs that a few games and "
+                      "demos load into the keyboard.",
+                      "auto",
+                      {{"auto", "Atari's ROM if it's there"}, {"rom", "Atari's ROM"}, {"protocol", "Vitrine's own"}});
       return schema;
     }();
     return kSchema;
@@ -1115,13 +1132,11 @@ public:
       std::vector<FirmwareRequirement> files;
       files.push_back({"atarist.keyboard",
                        "Atari ST keyboard",
-                       true,
+                       false,
                        {{"1102f20d38f333234041c13687d82528b7cde2e1", 4096, "keyboard.u1"}}});
       for (const auto& dump : kDumps) {
-        files.push_back({std::string("atarist.") + dump.file,
-                         dump.file,
-                         dump.version == "104" && dump.language == "us",
-                         {{dump.hash, rom_size(dump), dump.file}}});
+        files.push_back(
+            {std::string("atarist.") + dump.file, dump.file, false, {{dump.hash, rom_size(dump), dump.file}}});
       }
       return files;
     }();

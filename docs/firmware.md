@@ -1158,7 +1158,7 @@ file can also be chosen by hand for any id.
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
 |---|---|---|---|---|
-| `atarist.keyboard` | Atari ST keyboard | **required** | no | `keyboard.u1`, 4096, `1102f20d38f333234041c13687d82528b7cde2e1`, ideal |
+| `atarist.keyboard` | Atari ST keyboard | optional | no | `keyboard.u1`, 4096, `1102f20d38f333234041c13687d82528b7cde2e1`, ideal |
 | `atarist.tos106.bin` | tos106.bin | optional | no | `tos106.bin`, 262144, `6a850810a92fdb1e64d005a06ea4079f51c97145`, ideal |
 | `atarist.tos162.bin` | tos162.bin | optional | no | `tos162.bin`, 262144, `42b875f542e5b728905d819c83c31a095a6a1904`, ideal |
 | `atarist.tos106de.bin` | tos106de.bin | optional | no | `tos106de.bin`, 262144, `3b8cf5ffa41b252eb67f8824f94608fa4005d6dd`, ideal |
@@ -1172,7 +1172,7 @@ file can also be chosen by hand for any id.
 | `atarist.tos162uk.bin` | tos162uk.bin | optional | no | `tos162uk.bin`, 262144, `70db24a7c252392755849f78940a41bfaebace71`, ideal |
 | `atarist.tos100.bin` | tos100.bin | optional | no | `tos100.bin`, 196608, `7bcc2311d122f451bd03c9763ade5a119b2f90da`, ideal |
 | `atarist.tos102.bin` | tos102.bin | optional | no | `tos102.bin`, 196608, `735793fdba07fe8d5295caa03484f6ef3de931f5`, ideal |
-| `atarist.tos104.bin` | tos104.bin | **required** | no | `tos104.bin`, 196608, `2487f330b0895e5d88d580d4ecb24061125e88ad`, ideal |
+| `atarist.tos104.bin` | tos104.bin | optional | no | `tos104.bin`, 196608, `2487f330b0895e5d88d580d4ecb24061125e88ad`, ideal |
 | `atarist.tos102de.bin` | tos102de.bin | optional | no | `tos102de.bin`, 196608, `cad5d2902e875d8bf0a14dc5b5b8080b30254148`, ideal |
 | `atarist.tos104de.bin` | tos104de.bin | optional | no | `tos104de.bin`, 196608, `5313733f91b083c6265d93674cb9d0b7efd02da8`, ideal |
 | `atarist.tos102fr.bin` | tos102fr.bin | optional | no | `tos102fr.bin`, 196608, `f5a79aac0a4e812ca77b6ac51d58d98726f331fe`, ideal |

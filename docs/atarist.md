@@ -28,7 +28,7 @@ Use `rom` on STFM and Mega ST, `ste_rom` on STE and `language` for the region.
 Choose a combination present in the firmware table. Mega RAM is set with `ram`.
 
 Port 0 takes the relative mouse or a second joystick. Port 1 takes the first
-joystick. The keyboard runs the original 4 KB HD6301V1 ROM. Help and Undo
+joystick. The keyboard runs the original 4 KB HD6301V1 ROM if it's there. Help and Undo
 are mapped to Page Up and Page Down. Use the on-screen keyboard for function
 keys reserved by the host. STE enhanced ports offer directions, three fire
 buttons, Option and Pause. The keypad on an enhanced joypad is not implemented.
@@ -176,11 +176,27 @@ hash. No firmware is embedded.
 The launcher's model cards (`ui/models/atarist/`) are credited in `ui/models/README.md`. The SC1224 and
 SM124 bezels approximate the monitors' cases with existing panel shapes.
 
+## Running without Atari's ROMs
+
+With no TOS and no `keyboard.u1` the ST still starts: EmuTOS stands in for TOS 1.04 and 1.62 (another version chosen by
+hand stays missing), and `ikbd_protocol.cpp` for the keyboard's processor. Both say so when the machine starts. The
+`keyboard` setting (`auto`, `rom`, `protocol`) picks the keyboard by hand.
+
+`IkbdProtocol` was written from Atari's document of the protocol and then compared with the ROM, command by command
+(`tests/ikbd_tests.cpp`). What the document leaves out and the ROM showed:
+
+- Commands 14 and 15 take port 0 and both buttons from the mouse; 08, 09 and 0A give them back; 12 gives them to nobody.
+- A pointer that turns round loses its first step.
+- Directions and fire that change together make two reports, the directions first.
+- 16 isn't answered after 1A. 88 and 94 give the last mode even when 12 or 1A has switched it off.
+- 17 is meant to report every so many hundredths of a second; the ROM takes about a tenth longer, which ours doesn't.
+
 ## Open items
 
 - **The Mega STE** (TOS 2.06, 8/16 MHz with its cache): not built.
 - **Hard disks:** no driver of ours for Atari's TOS, and no host folder as a drive.
-- **The keyboard's ROM** is all that keeps the ST from running with only free firmware.
+- **Vitrine's own keyboard** can't run programs loaded into the keyboard's processor, and a joystick in the mouse's port
+  doesn't move the pointer by the odd step that it does on the real one.
 - **Demos:** Syntax Terror stays black; full overscan and Spectrum 512 pictures are unverified.
 - **Protections:** Dungeon Master's later checks and other STX originals past their titles are unverified;
   Pasti revision 0 variable rates and overlapping fields need more work.

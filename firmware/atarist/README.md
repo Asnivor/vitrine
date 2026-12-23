@@ -6,7 +6,8 @@ Atari's TOS and the keyboard's ROM (`keyboard.u1`) are copyright and are **not**
 the user puts them.
 
 What ships is **EmuTOS 1.4**, a free operating system for the ST, chosen on the Machine sheet as the TOS "EmuTOS 1.4 (free)". It
-drives hard disks by itself, which Atari's TOS needs a driver on the disk for. The keyboard's ROM is still needed with it.
+drives hard disks by itself, which Atari's TOS needs a driver on the disk for. Vitrine's own keyboard stands in
+for the keyboard's ROM, so the ST runs with nothing else.
 
 | File | For |
 |---|---|

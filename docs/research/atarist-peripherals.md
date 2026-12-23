@@ -4,7 +4,7 @@
 
 What ST owners plugged in, and what each would take in the `atarist` core ([atarist.md](../atarist.md)). This is
 the research only: nothing here is decided until it moves into atarist.md, the [backlog](../backlog.md) or the
-decisions log. Claims marked *unverified* need checking against a source before code depends on them.
+decisions log. Since then (2026-12-23) hard disks and memory upgrades are done. Claims marked *unverified* need checking against a source before code depends on them.
 
 ## The references and their licences
 

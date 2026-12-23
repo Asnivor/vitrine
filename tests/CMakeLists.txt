@@ -120,6 +120,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/atarist/tests/dma_sound_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/atarist/tests/hardware_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/atarist/tests/hard_disk_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/atarist/tests/ikbd_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/microdrive/tests/microdrive_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/ql/tests/ql_tests.cpp
 
