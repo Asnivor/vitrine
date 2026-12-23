@@ -439,8 +439,12 @@ target_sources(vitrine_devices PRIVATE
 
 # The Apple II's Disk II controller and its disk image formats (DOS/ProDOS order, NIB, WOZ).
 target_sources(vitrine_devices PRIVATE
+  storage/floppy/controllers/agat840/agat840.cpp
+  storage/floppy/controllers/agat840/agat840.h
   storage/floppy/controllers/disk2/disk2.cpp
   storage/floppy/controllers/disk2/disk2.h
+  storage/floppy/formats/agat/agat_disk.cpp
+  storage/floppy/formats/agat/agat_disk.h
   storage/floppy/formats/apple/apple_disk.cpp
   storage/floppy/formats/apple/apple_disk.h
   storage/floppy/formats/apple/sony_gcr.cpp
@@ -598,6 +602,10 @@ target_sources(vitrine_devices PRIVATE
   cpu/k1801vm1/pdp11_disassembler.cpp
   cpu/k1801vm1/pdp11_disassembler.h)
 
+# The 1801VM2, the UKNC's two processors.
+target_sources(vitrine_devices PRIVATE
+  cpu/k1801vm2/k1801vm2.h)
+
 # The rest of the Elektronika BK: its keyboard, video and floppy controllers and its cassette and .bin files.
 target_sources(vitrine_devices PRIVATE
   io/k1801vp014/k1801vp014.cpp
@@ -713,6 +721,8 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/htmusic/tests/htmusic_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/tms5220/tests/tms5220_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/sid/tests/sid_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/agat840/tests/agat840_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/agat/tests/agat_disk_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/disk_protection_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/floppy_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/nib_tests.cpp
@@ -782,6 +792,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/cop400/tests/cop420_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/k1801vm1/tests/k1801vm1_factory_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/k1801vm1/tests/k1801vm1_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/k1801vm2/tests/k1801vm2_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/k1801vp014/tests/k1801vp014_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/k1801vp128/tests/k1801vp128_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/bk_tape/tests/bk_tape_tests.cpp

@@ -4,6 +4,7 @@
 #pragma once
 
 #include "devices/cpu/k1801vm1/k1801vm1_timer.h"
+#include "devices/cpu/k1801vm1/pdp11_disassembler.h"
 #include "emu/state_archive.h"
 
 #include <algorithm>
@@ -66,6 +67,7 @@ public:
   };
   static constexpr int kStackPointer = 6;
   static constexpr int kProgramCounter = 7;
+  static constexpr Pdp11Codes kCodes = Pdp11Codes::Vm1; // for a debugger
 
   explicit K1801Vm1(Link& link) : link_(link) {}
 

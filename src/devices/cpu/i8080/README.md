@@ -45,6 +45,7 @@ void write(std::uint16_t address, std::uint8_t value);
 std::uint8_t input(std::uint8_t port);               // IN
 void output(std::uint8_t port, std::uint8_t value);  // OUT
 void instruction_start(std::uint16_t pc, bool interrupt); // before each instruction's fetch
+std::uint8_t interrupt_acknowledge();                // optional: an INTA pulse, for a machine with an 8259
 // optional, for a machine that decodes the status byte's STACK bit (the Vector-06C's RAM disk):
 std::uint8_t read_stack(std::uint16_t address);
 void write_stack(std::uint16_t address, std::uint8_t value);

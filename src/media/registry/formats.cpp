@@ -383,6 +383,17 @@ const auto kFormats = std::to_array<Format>({
     Format{"ldf", "LDF (Lynx)", Kind::Disk, "ldf", "lynx", [](Data d, std::uint64_t size) {
              return size != 204800 && size != 819200 ? kNo : starts(d, "Lynx disks", 20) ? kSignature : kSize; },
            "its size fits a Lynx disk"},
+    Format{"kdi", "KDI (Korvet)", Kind::Disk, "kdi", "korvet", [](Data d, std::uint64_t size) {
+             // the boot sector describes the disk: 40 records a track, blocks of 2K. Some images lack their last sectors.
+             constexpr std::uint64_t kWhole = 819'200;
+             const bool fits = size <= kWhole && size > kWhole - 5120;
+             return !fits || d.size() < 32 ? kNo
+                    : d[0] == 0x80 && d[16] == 40 && d[17] == 0 && d[18] == 4 && d[19] == 15 ? kContents : kNo; },
+           "its boot sector describes a Korvet's disk"},
+    Format{"agat", "Agat 840K disk", Kind::Disk, "dsk nib im", "agat", [](Data /*d*/, std::uint64_t size) {
+             constexpr std::uint64_t kWhole = 860'160; // and perhaps a comment
+             return (size >= kWhole && size <= kWhole + 256) || size == 947'520 ? kSize : kNo; }, kBySize},
+    Format{"aim", "AIM (Agat)", Kind::Disk, "aim", "agat", sized<2068480>, kBySize},
     Format{"bkd", "BKD (Elektronika BK)", Kind::Disk, "bkd", "bk", sized<409600, 719872, 778240, 819200>, kBySize},
     Format{"fsd", "FSD (Acorn DFS)", Kind::Disk, "fsd", "bbcmicro electron", [](Data d, std::uint64_t) {
              return starts(d, "FSD") && d.size() > 9 ? kContents : kNo; }, kHeader},
@@ -529,7 +540,7 @@ const auto kFormats = std::to_array<Format>({
              return blocks > 0 && (at == size || blocks >= 2) ? kContents : kNo; }, "its blocks add up"},
     Format{"orictap", "TAP (Oric)", Kind::Tape, "tap ta1 ta2 ta3 ta4 ta5 ta6 ta7 ta8 ta9", "oric", probe<devices::is_oric_tap, kContents>,
            "it starts with an Oric header"},
-    Format{"msxcas", "CAS (MSX)", Kind::Tape, "cas", "msx", probe<devices::is_msx_cas>, "it has the MSX's markers"},
+    Format{"msxcas", "CAS (MSX, Korvet)", Kind::Tape, "cas", "msx korvet", probe<devices::is_msx_cas>, "it has the MSX's markers"},
     Format{"svicas", "CAS (Spectravideo)", Kind::Tape, "cas", "svi", probe<devices::is_svi_cas>,
            "it has the SVI's markers"},
     Format{"cas", "CAS (Dragon, Color Computer)", Kind::Tape, "cas c10 k7", "dragon coco coco3 mc10", [](Data d, std::uint64_t) {

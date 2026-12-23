@@ -25,3 +25,9 @@ the code of the BK's disk ROM.
 
 The phase-locked loop: every cell is where the track has it. The real one can lock onto the wrong phase and miss a mark
 that follows anything but zeros. Precompensation (bit 10) has no effect.
+
+## The boards
+
+`Wiring` says what a board makes of the select bits: on the BK each is a drive's line; the UKNC decodes them into one of
+four drives, inverted (3 is the first), and takes the number only while bit 10 is set (its ROM's table at 135406, and
+UKNCBTL).

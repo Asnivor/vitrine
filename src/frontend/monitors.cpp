@@ -286,6 +286,15 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "orion128") {
     return find_bezel("tv"); // colour needs an RGB lead into a television, as its builders fitted
   }
+  if (core == "agat") {
+    return find_bezel("cm8833"); // its own monitors were an Elektronika 32 VTC colour set or a monochrome one
+  }
+  if (core == "uknc") {
+    return find_bezel("cm8833"); // it was sold with a colour or a monochrome monitor of its own
+  }
+  if (core == "korvet") {
+    return find_bezel("cm8833"); // it was sold with a colour or monochrome monitor of its own
+  }
   if (core == "primo") {
     // the A and B series have a black-and-white modulator; the C-64's colour adapter needs a colour television
     return find_bezel(sync.get_string("model") == "c-64" ? "tv" : "bwtv");

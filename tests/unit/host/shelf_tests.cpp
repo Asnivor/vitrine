@@ -114,6 +114,18 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
 
 TEST_CASE("The shelf knows the smaller machines, by their folders and their files", "[shelf]") {
   CHECK(first("g/x.d77", bytes("")) == "fm7");
+  CHECK(first("g/x.kdi", bytes("")) == "korvet");
+  CHECK(first("g/x.aim", bytes("")) == "agat");
+  const auto agat = recognise("g/x[a9].dsk", "x[a9].dsk", bytes(""), 860164);
+  CHECK(agat.machines.front().core == "agat");
+  CHECK(agat.machines.front().preset == "agat9");
+  CHECK(first("USSR/Agat-7/x.dsk", bytes("")) == "agat");
+  CHECK(first("USSR/UKNC/x.dsk", bytes("")) == "uknc");
+  auto rt11 = bytes("\xA0", 819200); // NOP and a branch, at the start of a boot block
+  rt11[2] = 0x0D;
+  rt11[3] = 0x01;
+  CHECK(first("g/x.dsk", rt11) == "uknc");
+  CHECK(first("USSR/Korvet/x.cas", bytes("")) == "korvet");
   CHECK(first("g/x.81", bytes("")) == "zx81");
   CHECK(first("g/x.k7", bytes("")) == "thomson?");
   CHECK(first("Philips/VG 5000/x.k7", bytes("")) == "vg5000");

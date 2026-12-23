@@ -35,6 +35,9 @@ public:
   // the command ends two byte times after the last, once the CRC has passed. Off, they move as fast
   // as the host reads them. The X1 turns it on: XZR times its reads of a sector written slow.
   bool paced_reads = false;
+  // A Read Address command whose bytes nobody reads ends with Lost Data once the ID has passed, as the chip's does; off,
+  // it waits for the host for ever. The Korvet's CP/M finds a disk's density by whether the command ends.
+  bool unread_address_ends = false;
   // The disk was recorded at another density than the machine has set, so nothing on it can be made out.
   bool unreadable = false;
 
