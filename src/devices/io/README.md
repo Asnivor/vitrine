@@ -15,6 +15,7 @@ Shared input, output and bus-controller devices.
 | `i8042/` | Intel 8042 as the PC AT's keyboard controller, and the keyboard |
 | `i8237/` | Intel 8237A DMA controller |
 | `i8251/` | Intel 8251A serial interface |
+| `k1801vp014/` | 1801VP1-014, the Elektronika BK's keyboard controller |
 | `mpu401/` | Roland MPU-401 MIDI interface |
 | `i8253/` | Intel 8253 and 8254 programmable interval timers |
 | `i8257/` | Intel 8257 DMA controller |

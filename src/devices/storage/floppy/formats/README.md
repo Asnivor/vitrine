@@ -4,6 +4,7 @@ This folder groups the disk-image format implementations and dispatch code.
 
 - [`acorn/`](acorn/README.md): Acorn DFS and FSD disk formats.
 - [`apf/`](apf/README.md): the APF Imagination Machine's sector images.
+- [`agat/`](agat/README.md): the Agat's 840K disks, `.dsk`, `.aim` and `.nib`.
 - [`apple/`](apple/README.md): Apple sector and WOZ disk formats.
 - [`atari8/`](atari8/README.md): the Atari 8-bit's ATR, XFD, DCM and ATX.
 - [`ccvf/`](ccvf/README.md): the Compucolor II's CCVF.

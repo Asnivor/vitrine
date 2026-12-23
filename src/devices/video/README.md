@@ -17,6 +17,7 @@ Shared video chips, timing devices and CRT presentation.
 | `gime/` | Tandy TCC1014 GIME |
 | `gtia/` | CTIA and GTIA (C012295) |
 | `i8275/` | Intel 8275 CRT controller |
+| `k1801vp037/` | 1801VP1-037, the Elektronika BK's video and memory controller |
 | `mc6847/` | MC6847 VDG |
 | `nick/` | Nick, the Enterprise's video chip |
 | `saa5050/` | SAA5050 |

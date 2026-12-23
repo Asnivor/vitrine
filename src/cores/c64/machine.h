@@ -39,6 +39,7 @@ enum class Model : std::uint8_t {
   C64Gs,         // the C64GS console (PAL, 1990): a C64C's board with its own KERNAL and no keyboard
   C64PalN,       // the Drean (Argentina, PAL-N): a breadbin with the 6572, its own crystal
   C64Sx,         // the SX-64 (PAL portable, 1984): a breadbin's chips, a 1541 built in, its own KERNAL
+  Max,           // the MAX Machine or Ultimax (Japan, NTSC, 1982): a 6566, one CIA, 2K of RAM, and no ROM of its own
 };
 
 [[nodiscard]] devices::Vic2Revision vic_revision(Model model);
@@ -210,7 +211,12 @@ public:
 
 private:
   // What the CPU sees in each 4K page.
-  enum class Source : std::uint8_t { Ram, Basic, Kernal, CharRom, Io, RomL, RomH, Open };
+  enum class Source : std::uint8_t { Ram, Basic, Kernal, CharRom, Io, RomL, RomH, Open, MaxRam };
+  [[nodiscard]] bool is_max() const { return config_.model == Model::Max; }
+  // The MAX Machine's RAM: its own 2K at $0000, and a cartridge's at $0800 when it has some.
+  static constexpr std::uint16_t kMaxRamEnd = 0x0800;
+  static constexpr std::uint16_t kMaxIoEnd = 0xDD00;  // it has no second CIA, and no I/O lines on its cartridge port
+  [[nodiscard]] bool max_ram_at(std::uint16_t a) const { return a < kMaxRamEnd || (cart_ && cart_->max_ram()); }
   void update_banking();
   void cartridge_changed();
   void update_cia1_inputs();

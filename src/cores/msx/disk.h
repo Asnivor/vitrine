@@ -29,8 +29,9 @@ namespace vitrine::cores::msx {
 // The FDC's INTRQ goes nowhere else: the ROM polls.
 class DiskInterface {
 public:
-  // tc8566: Panasonic's TC8566AF (a uPD765 with its own registers) in place of the WD2793.
-  explicit DiskInterface(std::int64_t cpu_hz, bool tc8566 = false);
+  // tc8566: Panasonic's TC8566AF (a uPD765 with its own registers) in place of the WD2793. banked: the MSX turbo R's
+  // form of that, its registers at &7FF0-&7FF5 with one for the bank of the 64K disk ROM.
+  explicit DiskInterface(std::int64_t cpu_hz, bool tc8566 = false, bool banked = false);
 
   void set_drive_count(int n) {
     drive_count_ = n < 2 ? 1 : 2;
@@ -39,6 +40,12 @@ public:
     }
   }
   [[nodiscard]] int drive_count() const { return drive_count_; }
+  [[nodiscard]] std::size_t rom_bank() const { return rom_bank_; }
+  // A disk went in or out (the turbo R's interface tells the ROM).
+  void disk_changed(int d) {
+    changed_[static_cast<std::size_t>(d & 1)] = true;
+    changed_at_[static_cast<std::size_t>(d & 1)] = drive(d).steps_taken;
+  }
 
   // An access to &7FF8-&7FFF (false: not the interface's register).
   bool read(std::uint16_t address, std::int64_t cycle, std::uint8_t& value);
@@ -56,8 +63,20 @@ public:
 
 private:
   void select();
+  bool read_banked(int reg, std::uint8_t& value);
+  bool write_banked(int reg, std::uint8_t value);
+  void write_output_register(std::uint8_t value);
+  // The drive's disk-change line: held until the head steps with a disk in.
+  [[nodiscard]] bool change_line(int d) const {
+    const auto i = static_cast<std::size_t>(d);
+    return drives_[i].disk == nullptr || (changed_[i] && drives_[i].steps_taken == changed_at_[i]);
+  }
 
   bool tc8566_;
+  bool banked_;
+  std::uint8_t rom_bank_ = 0;
+  std::array<bool, 2> changed_{true, true};
+  std::array<std::uint64_t, 2> changed_at_{};
   devices::Upd765 upd765_; // the TC8566AF's core (when tc8566_)
   devices::Wd1793 fdc_;
   std::array<devices::FloppyDrive, 2> drives_{devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy35),

@@ -71,15 +71,40 @@ int decode_pen(int mode, std::uint8_t d, int pix) {
 
 } // namespace
 
-GateArray::GateArray(Machine& m, GateArrayType type) : m_(m), type_(type) {
+GateArray::GateArray(Machine& m, GateArrayType type) : m_(m), type_(type), palette_(kPalette) {
   refresh_pen_argb();
   // reset() runs once the machine has its CRTC (Machine's constructor)
 }
 
 void GateArray::refresh_pen_argb() {
   for (std::size_t i = 0; i < pen_argb_.size(); ++i) {
-    pen_argb_[i] = kPalette[static_cast<std::size_t>(colour_registers_[i])];
+    pen_argb_[i] = palette_[static_cast<std::size_t>(colour_registers_[i])];
   }
+}
+
+// The KC compact's palette register is fed by a ROM the ink's whole byte (&40 and the hardware colour) addresses:
+// blue in its bits 0-1, red in 2-3, green in 4-5. Both bits of a pair reach the output through equal resistors
+// (R27 to R32 of the circuit diagram's sheet 3), so either alone is half drive: 27 colours.
+void GateArray::set_colour_rom(std::span<const std::uint8_t> rom) {
+  const auto level = [](int pair) -> std::uint32_t { return pair == 0 ? 0x00u : pair == 3 ? 0xFFu : 0x80u; };
+  for (std::size_t i = 0; i < palette_.size(); ++i) {
+    const std::size_t at = 0x40 + i;
+    const int byte = at < rom.size() ? rom[at] : 0;
+    palette_[i] = 0xFF000000u | (level((byte >> 2) & 3) << 16) | (level((byte >> 4) & 3) << 8) | level(byte & 3);
+  }
+  refresh_pen_argb();
+}
+
+// The KC compact's mode register is copied to the shift clock's selector by HSYNC's rising edge (D20). Mode 3 has no
+// clock at all: the shift register holds what the mode before it left there.
+void GateArray::latch_kc_mode() {
+  const auto next = static_cast<std::uint8_t>(rmr_ & 0x03);
+  if (next == 3 && screen_mode_ != 3) {
+    constexpr std::array<int, 3> kLastShift = {1, 3, 7};  // by a byte's last pixel
+    const int byte = video_data_buffer_[static_cast<std::size_t>(video_data_pntr_)];
+    stopped_shift_ = static_cast<std::uint8_t>(byte << kLastShift[screen_mode_]);
+  }
+  screen_mode_ = next;
 }
 
 void GateArray::set_plus_pen_colour(int entry, std::uint32_t argb) {
@@ -104,7 +129,7 @@ void GateArray::set_inkr(int v) {
   if (m_.asic_) {
     m_.asic_->write_cpc_ink(current_pen_, colour_registers_[static_cast<std::size_t>(current_pen_)]);
   } else {
-    pen_argb_[static_cast<std::size_t>(current_pen_)] = kPalette[static_cast<std::size_t>(v & 0x1F)];
+    pen_argb_[static_cast<std::size_t>(current_pen_)] = palette_[static_cast<std::size_t>(v & 0x1F)];
   }
 }
 
@@ -114,6 +139,13 @@ void GateArray::set_rmr(int v) {
   m_.upper_rom_paged_ = (v & 0x08) == 0;
   m_.lower_rom_paged_ = (v & 0x04) == 0;
   m_.repage();
+  if (kc_logic()) {
+    if ((v & 0x10) != 0) {
+      m_.kc_->write_counter_reset();
+      refresh_interrupt();
+    }
+    return;
+  }
   // From the HSYNC's 3rd microsecond to the end of HSYNC-GA the Gate Array follows the register, so a
   // write landing in that window still changes this line (ACCC 9.3.1).
   if ((ga_hsync_ || asic_mode_tail_ > 0) && h06_ >= mode_latch_start() && h06_ < mode_latch_start() + 4) {
@@ -153,11 +185,13 @@ void GateArray::set_v26(int v) {
   v26_ = v & 0x3F;
   if (v26_ == 2) {
     c_vsync_ = true;
-    if ((r52_ & 0x20) != 0) {
-      raise_r52_request();
-      ++interrupts_per_frame;
+    if (!kc_logic()) {
+      if ((r52_ & 0x20) != 0) {
+        raise_r52_request();
+        ++interrupts_per_frame;
+      }
+      r52_ = 0;  // unconditional, and straight to the counter: no wrap, no second interrupt
     }
-    r52_ = 0;  // unconditional, and straight to the counter: no wrap, no second interrupt
   }
   if (v26_ == 6) {
     c_vsync_ = false;
@@ -176,7 +210,7 @@ void GateArray::set_h06(int v) {
     c_hsync_ = true;
     c_hsync_lead_ = kCHsyncLagPixels;
   }
-  if (h06_ == mode_latch_start()) {
+  if (h06_ == mode_latch_start() && !kc_logic()) {
     screen_mode_ = static_cast<std::uint8_t>(rmr_ & 0x03);
   }
   if (h06_ == 6) {
@@ -201,6 +235,11 @@ bool GateArray::next_monitor_hsync() {
 }
 
 void GateArray::iorqa() {
+  if (kc_logic()) {
+    m_.kc_->acknowledge();
+    refresh_interrupt();
+    return;
+  }
   Asic* asic = m_.asic_.get();
   const bool raster = pri_line() != 0 ? pri_request_ : r52_request_;
   // the Z80 reads the IM 2 vector after this, so it is taken now, while the source is known
@@ -225,6 +264,14 @@ int GateArray::pri_line() const { return m_.asic_ ? m_.asic_->pri() : 0; }
 // INT from whichever raster source is in charge: R52 on a CPC; on a Plus a non-zero PRI takes over
 // (R52 runs on underneath and comes back with PRI 0), and the DMA channels add theirs.
 void GateArray::refresh_interrupt() {
+  if (kc_logic()) {
+    const bool requested = m_.kc_->requested();
+    if (requested && !m_.cpu.FlagI) {
+      ++interrupts_per_frame;
+    }
+    m_.cpu.FlagI = requested;
+    return;
+  }
   const bool raster = pri_line() != 0 ? pri_request_ : r52_request_;
   m_.cpu.FlagI = raster || (m_.asic_ && m_.asic_->dma_interrupt_pending());
 }
@@ -247,10 +294,17 @@ void GateArray::crtc_hsync_on() {
   set_h06(0);
   ga_hsync_ = true;
   c_hsync_black_ = true;
+  if (kc_logic()) {
+    latch_kc_mode();
+    m_.kc_->hsync_rises();
+  }
 }
 
 // The HSYNC's last microsecond: R52 steps here (ACCC 27.2), a microsecond late on CRTC 3 and 4.
 void GateArray::crtc_hsync_final_character() {
+  if (kc_logic()) {
+    return;  // the KC compact's CIO counts the pulse's end
+  }
   if (asic_hsync_late()) {
     late_final_character_ = 16;
     return;
@@ -303,6 +357,11 @@ void GateArray::crtc_hsync_off() {
 }
 
 void GateArray::hsync_off_counting() {
+  if (kc_logic()) {
+    m_.kc_->hsync_falls(m_.crtc.vsync());
+    refresh_interrupt();
+    return;
+  }
   // a pulse cut short by an R3 write never reached its last microsecond: R52 steps here instead
   if (!r52_stepped_this_pulse_) {
     set_r52(r52_ + 1);
@@ -331,6 +390,10 @@ bool GateArray::crtc_has_split() const { return m_.asic_ != nullptr; }
 void GateArray::step_cpu() {
   m_.apply_deferred_crtc_write();
   m_.cpu.ExecuteOne();
+  if (kc_logic() && m_.kc_->cio.clocked_counters()) {
+    m_.kc_->tick();
+    refresh_interrupt();
+  }
 }
 
 // One 16 MHz clock. The phases follow bread80's traces and ACCC 16.2.2: the CRTC is clocked at phase 0,
@@ -452,7 +515,9 @@ void GateArray::output_byte(int first_pixel) {
       colour = pen_argb_[16];
     } else {
       if (asic == nullptr) {
-        pen = decode_pen(screen_mode_, data, pix);
+        // (mode 3 on the KC compact: the stopped shift register, its second line masked as in mode 2)
+        pen = kc_logic() && screen_mode_ == 3 ? decode_pen(0, stopped_shift_, 0) & 0x0D
+                                              : decode_pen(screen_mode_, data, pix);
       }
       colour = pen_argb_[static_cast<std::size_t>(pen)];
       if (sprite_area && asic->sprites_active()) {
@@ -498,10 +563,13 @@ void GateArray::reset() {
   penr_ = 0;
   inkr_ = 0;
   set_rmr(0);
-  colour_registers_ = {};
+  if (!kc_logic()) {
+    colour_registers_ = {};  // (the KC compact's are a RAM that no reset reaches)
+  }
   refresh_pen_argb();
   current_pen_ = 0;
   screen_mode_ = 0;
+  stopped_shift_ = 0;
   r52_ = 0;
   v26_ = 0;
   r52_request_ = false;
@@ -566,6 +634,9 @@ void GateArray::sync_state(emu::StateArchive& ar) {
     ar.sync("gate_array_unlocked", gate_array_unlocked);
     ar.sync("interrupts_per_frame", interrupts_per_frame);
     ar.sync("interrupts_last_frame", interrupts_last_frame);
+    if (kc_logic()) {
+      ar.sync("stopped_shift", stopped_shift_);
+    }
   });
 }
 

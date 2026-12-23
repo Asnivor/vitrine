@@ -41,6 +41,10 @@ file can also be chosen by hand for any id.
 | `zx.romtc2048` | Timex Computer 2048 ROM (for the TC2048 model) | optional | no | `TC2048 ROM`, 16384, `febb2d495b6eda7cdcb4074935d6e9d9f328972d`, ideal |
 | `zx.romts2068home` | Timex 2068 HOME ROM (for the TC2068 and TS2068 models) | optional | no | `TS2068 HOME ROM`, 16384, `1446cb2780a9dedf640404a639fa3ae518b2d8aa`, ideal<br>`Unipolbrit 2086 HOME ROM v1.2`, 16384, `1d525fe5cdc82ab46767f665ad735eb5363f1f51`, acceptable |
 | `zx.romts2068exrom` | Timex 2068 EXROM (for the TC2068 and TS2068 models) | optional | no | `TS2068 EXROM`, 8192, `7e265a2c1f621ed365ea23bdcafdedbc79c1299c`, ideal |
+| `zx.romtk90x` | Microdigital TK90X ROM (for the TK90X model) | optional | no | `TK90X ROM`, 16384, `9a943a008be13194fb006bddffa7d22d2277813f`, ideal |
+| `zx.romtk95` | Microdigital TK95 ROM (for the TK95 model) | optional | no | `TK95 ROM`, 16384, `94edc401d43b0e9a9cdc1d35de4b6462dc414ab3`, ideal |
+| `zx.rominves` | Inves Spectrum+ ROM (for the Inves Spectrum+ model) | optional | no | `Inves Spectrum+ ROM`, 16384, `d020440638aff4d39467128413ef795677be9c23`, ideal |
+| `zx.romdidaktikgama` | Didaktik Gama ROM (for the Didaktik Gama model) | optional | no | `Didaktik Gama 1989 ROM`, 16384, `8466a9da0169666210ccff5d43376d70bae0ae9b`, ideal<br>`Didaktik Gama 1988 ROM`, 16384, `09a91f85e82efa7f974d1b88c69636a02063d563`, acceptable<br>`Didaktik Gama 1987 ROM`, 16384, `f62d1f3f35fda467cae468e890995614f6ec2357`, acceptable |
 | `zx.plusd` | MGT +D ROM (for the +D disk interface) | optional | no | `+D ROM 1.A`, 8192, `6b841dc5797ef7eb219ad455cd1e434ca3b9d30d`, ideal |
 | `zx.disciple` | MGT DISCiPLE ROM (for the DISCiPLE disk interface) | optional | no | `DISCiPLE ROM (GDOS)`, 8192, `9a75ed4b293f968985be4c9aa893cd88276d1ced`, ideal |
 | `zx.plusd.unidos` | UNI-DOS ROM for the +D (for the +D with UNI-DOS) | optional | no | `+D UNI-DOS ROM`, 8192, `399c8c7c8335bc59849a2182c32347603fd0288a`, ideal |
@@ -75,6 +79,8 @@ file can also be chosen by hand for any id.
 | `cpc.os6128` | CPC 6128 OS ROM | **required** | yes | `OS 6128`, 16384, `732ac62865052d7526a0a1a93f5beb66fa18f67d`, ideal |
 | `cpc.basic11` | Locomotive BASIC 1.1 ROM | **required** | yes | `BASIC 1.1`, 16384, `d7d03755099d0aff501fa5fffc9c0b14c0825448`, ideal |
 | `cpc.amsdos` | AMSDOS ROM | **required** | yes | `AMSDOS 0.5`, 16384, `39102c8e9cb55fcc0b9b62098780ed4a3cb6a4bb`, ideal |
+| `cpc.kccompact_os` | KC compact operating system ROM (`kccos.rom`) | for the KC compact | no | `KC compact OS`, 16384, `f828045e98e767f737fd93df0af03917f936ad08`, ideal |
+| `cpc.kccompact_colour` | KC compact colour ROM (`farben.rom`) | for the KC compact | no | `KC compact colours`, 2048, `2f229ac9f62d56973139dad9992c208421bc0f51`, ideal |
 | `cpc.m4rom` | M4 Board ROM | optional | no | `M4ROM 2.0.6`, 16384, `05f9447d307ab17eae9e2100f91c36b0c9560d4b`, ideal |
 | `cpc.sp0256al2` | SP0256-AL2 speech ROM | optional | no | `SP0256-AL2`, 2048, `e60fcb5fa16ff3f3b69d36c7a6e955744d3feafc`, ideal |
 
@@ -265,6 +271,8 @@ file can also be chosen by hand for any id.
 | `msx.xvdisk` | Sony HB-F1XV disk ROM (WD2793) | optional | no | `f1xvdisk.rom`, 16384, `5a4e7dbbfb759109c7d2a3b38bda9c60bf6ffef5`, ideal |
 | `msx.xvfont` | Sony HB-F1XV kanji font (JIS levels 1 and 2) | optional | no | `f1xvkfn.rom`, 262144, `218d91eb6df2823c924d3774a9f455492a10aecb`, ideal |
 | `msx.xvkanji` | Sony HB-F1XV Kanji BASIC | optional | no | `f1xvkdr.rom`, 32768, `dcc3a67732aa01c4f2ee8d1ad886444a4dbafe06`, ideal |
+| `msx.st` | Panasonic FS-A1ST firmware: every ROM but the kanji font (MSX turbo R, 4 MB) | optional | no | `a1stfirm.rom`, 4194304, `c212b11fda13f83dafed688c54d098e7e47ab225`, ideal |
+| `msx.gt` | Panasonic FS-A1GT firmware: every ROM but the kanji font (MSX turbo R, 4 MB) | optional | no | `a1gtfirm.rom`, 4194304, `e779c338eb91a7dea3ff75f3fde76b8af22c4a3a`, ideal |
 | `msx.cb2eu` | C-BIOS 0.29a, MSX2 European (free; shipped in firmware/msx) | optional | yes | `cbios_main_msx2_eu.rom`, 32768, `d6aad8b5f84fe1dcd3f9018b81aa0ff3e30e4886`, ideal |
 | `msx.cb2jp` | C-BIOS 0.29a, MSX2 Japanese (free; shipped in firmware/msx) | optional | yes | `cbios_main_msx2_jp.rom`, 32768, `47cc280f0d8b0611fdb1069e6fd7b854cae93546`, ideal |
 | `msx.cbplus` | C-BIOS 0.29a, MSX2+ (free; shipped in firmware/msx) | optional | yes | `cbios_main_msx2+.rom`, 32768, `eedb8e7fa7a3add746b76a87077b3af8c2fc07aa`, ideal |
@@ -463,6 +471,19 @@ file can also be chosen by hand for any id.
 | `trs80.m4` | TRS-80 Model 4 BASIC ROMs (14K, U68, U69 and U70) | optional | no | `trs80m4.rom`, 14336, `752555fdd0ff23abc9f35c6e03d9d9b4c0e9677b`, acceptable |
 | `trs80.m4pboot` | TRS-80 Model 4P boot ROM (4K, U69) | optional | no | `trs80m4p_8075332.u69`, 4096, `6393396eaa10a84b9e9f0cf5930aba73defc5c52`, ideal |
 | `trs80.m4pchargen` | TRS-80 Model 4P character generator (2K, U103) | optional | no | `trs80m4p_8049007.u103`, 2048, `c9426ab2b2aa5380dc97a7b9c048ccd1bbde92ca`, ideal |
+| `trs80.genie_a` | Video Genie BASIC ROM A (4K, Z10) | optional | no | `eg3003 3001.z10`, 4096, `d8c052be5a2d0ec74433043684791d0554bf203b`, ideal |
+| `trs80.genie_b` | Video Genie BASIC ROM B (4K, Z11) | optional | no | `eg3003 3002.z11`, 4096, `a3ca32757f269e09316e1e91ba1502774e2f5155`, ideal |
+| `trs80.genie_ext` | Genie I and II extension ROM (2K, Z13) | optional | no | `sys80.z13`, 2048, `dad21ec60973eb66e499fe0ecbd469118826a715`, ideal<br>`tcs-ext.z13 (TCS, Germany)`, 2048, `be0c2a5fb9cb01173c4da6dc8c71ca5975f441bb`, acceptable |
+| `trs80.ht1080z_chargen` | HT-1080Z Series I character generator (2K, Z25) | optional | no | `ht1080z.z25`, 2048, `a15f30a543e53d3e30927a2e5b766fcf80f0ae31`, ideal |
+| `trs80.ht1080z2_ext` | HT-1080Z Series II extension ROM (2K, Z13) | optional | no | `ht1080z2.z13`, 2048, `b08746b187946e78c4971295c0aefc4e3de97115`, ideal |
+| `trs80.ht1080z2_chargen` | HT-1080Z Series II character generator (2K, Z25) | optional | no | `ht1080z2.z25`, 2048, `1ba949f8596f1976546f99a3fdcd3beb7aded2c5`, ideal |
+| `trs80.lnw_a` | LNW80 BASIC ROM A (2K, U78) | optional | no | `lnw_a.u78`, 2048, `cd28e72efcfebde6cf1c7dbec4a4880a69e683da`, ideal |
+| `trs80.lnw_a1` | LNW80 BASIC ROM A1 (2K, U75) | optional | no | `lnw_a1.u75`, 2048, `ccf31d3f9d02c3b68a0ee3be4984424df0e83ab0`, ideal |
+| `trs80.lnw_b` | LNW80 BASIC ROM B (2K, U79) | optional | no | `lnw_b.u79`, 2048, `13e3d81c6f0de0e93956fa58c465b5368ea51682`, ideal |
+| `trs80.lnw_b1` | LNW80 BASIC ROM B1 (2K, U76) | optional | no | `lnw_b1.u76`, 2048, `8c489670977892d7f2bfb098f5df0b4dfa8fbba6`, ideal |
+| `trs80.lnw_c` | LNW80 BASIC ROM C (2K, U80) | optional | no | `lnw_c.u80`, 2048, `232efbe23c3f5c2c6655466ebc0a51cf3697be9b`, ideal |
+| `trs80.lnw_c1` | LNW80 BASIC ROM C1 (2K, U77) | optional | no | `lnw_c1.u77`, 2048, `20102de89a3ee4a65366bc2d62be94da984a156b`, ideal |
+| `trs80.lnw_chargen` | LNW80 character generator (2K, U100) | optional | no | `lnw_chr.u100`, 2048, `be2a009a07e4378d070002a558705e9a0de59389`, ideal |
 
 ## Colour Genie EG2000 (`cgenie`)
 
@@ -995,6 +1016,15 @@ file can also be chosen by hand for any id.
 | `amiga.kick31_a4000` | Kickstart 3.1 (40.68), A4000 | optional | no | `kick40068.A4000`, 524288, `5fe04842d04a489720f0f4bb0e46948199406f49`, ideal |
 | `amiga.kick31_a4000_hi` | Kickstart 3.1 (40.68), A4000, high chip | optional | no | `kick40068 (U175, U176)`, 262144, `24e52b5efc02049517387ab7b1a1475fc540350e`, ideal |
 | `amiga.kick31_a4000_lo` | Kickstart 3.1 (40.68), A4000, low chip | optional | no | `kick40068 (U175, U176)`, 262144, `313c7cbda5779e56f19a41d34e760f517626d882`, ideal |
+| `amiga.kick14_a3000` | Boot ROM 1.4 (36.16), A3000: Kickstart from a disk | optional | no | `390629-02, 390630-02`, 524288, `f76316bf36dff14b20fa349ed02e4b11dd932b07`, ideal |
+| `amiga.kick14_a3000_hi` | Boot ROM 1.4 (36.16), A3000: Kickstart from a disk, high chip | optional | no | `390629-02 (U182), 390630-02 (U183)`, 262144, `d1713d7f31474a5948e6d488e33686061cf3d1e2`, ideal |
+| `amiga.kick14_a3000_lo` | Boot ROM 1.4 (36.16), A3000: Kickstart from a disk, low chip | optional | no | `390629-02 (U182), 390630-02 (U183)`, 262144, `c05c9c52d014c66f9019152b3f2a2adc2c678794`, ideal |
+| `amiga.kick204_a3000` | Kickstart 2.04 (37.175), A3000 | optional | no | `390629-03, 390630-03`, 524288, `d82ebb59afc53540ddf2d7187ecf239b7ea91590`, ideal |
+| `amiga.kick204_a3000_hi` | Kickstart 2.04 (37.175), A3000, high chip | optional | no | `390629-03 (U182), 390630-03 (U183)`, 262144, `83bab8e95d378b55b0c6ae6561385a96f638598f`, ideal |
+| `amiga.kick204_a3000_lo` | Kickstart 2.04 (37.175), A3000, low chip | optional | no | `390629-03 (U182), 390630-03 (U183)`, 262144, `48f14b31279da6757848df6feb5318818f8f576c`, ideal |
+| `amiga.kick31_a3000` | Kickstart 3.1 (40.68), A3000 | optional | no | `kick40068.A3000`, 524288, `f8e210d72b4c4853e0c9b85d223ba20e3d1b36ee`, ideal |
+| `amiga.kick31_a3000_hi` | Kickstart 3.1 (40.68), A3000, high chip | optional | no | `kick31 (U182, U183)`, 262144, `6763a2258ec493f7408cf663110dae9a17803ad1`, ideal |
+| `amiga.kick31_a3000_lo` | Kickstart 3.1 (40.68), A3000, low chip | optional | no | `kick31 (U182, U183)`, 262144, `5f02e97b48ebbba87d516a56b0400c6fc3434d8d`, ideal |
 | `amiga.cd32` | Kickstart 3.1 (40.60) and the CD32 ROM | optional | no | `391640-03`, 1048576, `06807db3181637455f4d46582d9972afec8956d9`, ideal |
 | `amiga.cdtv` | CDTV extended ROM 1.0 (cdtv.device 35.9) | optional | no | `391008-01, 391009-01`, 262144, `7ba40ffa17e500ed9fed041f3424bd81d9c907be`, ideal |
 | `amiga.cdtv_hi` | CDTV extended ROM 1.0, even bytes | optional | no | `391008-01`, 131072, `277a1778924496353ffe56be68063d2a334360e4`, ideal |
@@ -1329,6 +1359,43 @@ file can also be chosen by hand for any id.
 | `specialist.bios440` | Specialist: Specialist MX: BIOS 4.40 and NC | optional | no | `Specialist: Specialist MX: BIOS 4.40 and NC`, 12288, `20e5e53eb45729a24c1c7c63e114dbd14e3c4184`, ideal |
 | `specialist.nc` | Specialist: Specialist MX: BIOS 4.40 and NC, 64K image | optional | no | `Specialist: Specialist MX: BIOS 4.40 and NC, 64K image`, 65536, `d7daa7fe14cd8e0c6f87fd6453ec3e94ea2c259f`, ideal |
 
+## Elektronika BK (`bk`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `bk.monitor` | BK-0010 monitor | **required** | no | `BK-0010 monitor`, 8192, `4e83a94ae5155bbea14d7331a5a8db82457bd5ae`, ideal |
+| `bk.focal` | BK-0010 FOCAL | optional | no | `BK-0010 FOCAL`, 8192, `75df26f81ebd281bcb5c55ba81a7d97f31e388b2`, ideal |
+| `bk.tests` | BK-0010 tests | optional | no | `BK-0010 tests`, 8064, `6b14d552045194a3004bb6b795a2538110921519`, ideal |
+| `bk.basic1` | BK-0010-01 BASIC, ROM 1 | **required** | no | `BK-0010-01 BASIC, ROM 1`, 8192, `5ea4db1eaac87bd0ac96e52a608bc783709f5042`, ideal |
+| `bk.basic2` | BK-0010-01 BASIC, ROM 2 | **required** | no | `BK-0010-01 BASIC, ROM 2`, 8192, `acf068925e4052989b05dd5cf736a1dab5438011`, ideal |
+| `bk.basic3` | BK-0010-01 BASIC, ROM 3 | **required** | no | `BK-0010-01 BASIC, ROM 3`, 8064, `b5463f08e7c5f9f5aa31a2e7b6c1ed94fe029d65`, ideal |
+| `bk.disk327` | BK disk controller, 327 | optional | no | `BK disk controller, 327`, 4096, `28eefbb63047b26e4aec104aeeca74e2f9d0276c`, ideal |
+| `bk.bos` | BK-0011M system ROM | optional | no | `BK-0011M system ROM`, 8192, `7e9a30e38d7b78981999821640a68a201bb6df01`, ideal |
+| `bk.basic11m0` | BK-0011M BASIC, ROM 1 | optional | no | `BK-0011M BASIC, ROM 1`, 16384, `9d76f3eefd64e032c763fa1ebf9cd3d9bd22317a`, ideal |
+| `bk.basic11m1` | BK-0011M BASIC, ROM 2 | optional | no | `BK-0011M BASIC, ROM 2`, 8192, `34fa37599f2f9eb607390ef2458a3c22d87f09a9`, ideal |
+| `bk.bosext` | BK-0011M system ROM's extension | optional | no | `BK-0011M system ROM's extension`, 8192, `f087af69044432a1ef2431a72ac06946e32f2dd3`, ideal |
+
+## Grundy NewBrain (`newbrain`)
+
+The COP420's only dump has lost a bit in two bytes: the core mends them, as MAME does.
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `newbrain.characters` | NewBrain character ROM | **required** | no | `NewBrain character ROM`, 4096, `29f3e672fc41792ac2f2b405e571d79235193561`, ideal |
+| `newbrain.cop420` | NewBrain COP420 controller | **required** | no | `NewBrain COP420 controller`, 1024, `5822e16aa794545600bf7a9dbee2ef467ca2a3e0`, bad |
+| `newbrain.cd1` | NewBrain ROM CD, issue 1 | **required** | no | `NewBrain ROM CD, issue 1`, 8192, `ef688be4e75aced61f487c928258c8932a0ae00a`, ideal |
+| `newbrain.ef1` | NewBrain ROM EF, issue 1 | **required** | no | `NewBrain ROM EF, issue 1`, 8192, `74b517ca223cefb588e9f49e72ff2d4f1627efc6`, ideal |
+| `newbrain.ab191` | NewBrain ROM AB 1.91 | **required** | no | `NewBrain ROM AB 1.91`, 8192, `cce8d0ae7aa40245907ea38b7956c62d039d45b7`, ideal |
+| `newbrain.ab19` | NewBrain ROM AB 1.9 | optional | no | `NewBrain ROM AB 1.9`, 8192, `351d248e69a77fa552c2584049006911fb381ff0`, ideal |
+| `newbrain.ab1` | NewBrain ROM AB, issue 1 | optional | no | `NewBrain ROM AB, issue 1`, 8192, `a6fd9945a3dca47636887da2125fde3f9b1d4e25`, ideal |
+| `newbrain.abs2` | NewBrain ROM AB, series 2 | optional | no | `NewBrain ROM AB, series 2`, 8192, `80d83a2ea3089504aa68b6cf978d80d296cd9bda`, ideal |
+| `newbrain.efs2` | NewBrain ROM EF, series 2 | optional | no | `NewBrain ROM EF, series 2`, 8192, `c0c816b4d4135b762f2c5f1b24209d0096f22e56`, ideal |
+| `newbrain.ab20` | NewBrain ROM AB 2.0 | optional | no | `NewBrain ROM AB 2.0`, 8192, `753b4530a518ad832e4b81c4e5430355ba3f62e0`, ideal |
+| `newbrain.cdef20` | NewBrain ROM CDEF 2.0 | optional | no | `NewBrain ROM CDEF 2.0`, 16384, `1ada7fbf207809537ec1ffb69808524300622ada`, ideal |
+| `newbrain.e415` | NewBrain expansion ROM E415, issue 3 | optional | no | `NewBrain expansion ROM E415, issue 3`, 8192, `04e03f230f4b368027442a7c2084dae877f53713`, ideal |
+| `newbrain.e416` | NewBrain expansion ROM E416, issue 3 | optional | no | `NewBrain expansion ROM E416, issue 3`, 8192, `19b0cfce4c8b220eb1648b467f94113bafcb14e0`, ideal |
+| `newbrain.e417` | NewBrain expansion ROM E417, issue 2 | optional | no | `NewBrain expansion ROM E417, issue 2`, 8192, `f90db4f8318777313a862b3d5bab83c2fd260010`, ideal |
+
 ## PK-01 Lviv (`lviv`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
@@ -1336,6 +1403,51 @@ file can also be chosen by hand for any id.
 | `lviv.rom` | PK-01 Lviv BASIC: Production, first version | **required** | no | `PK-01 Lviv BASIC: Production, first version`, 16384, `74e067493b2b7d9ab17333202009a1a4f5e460fd`, ideal |
 | `lviv.rom2` | PK-01 Lviv BASIC: Production, second version | optional | no | `PK-01 Lviv BASIC: Production, second version`, 16384, `b225f3542b029d767b7db9dce562e8a3f77f92a2`, ideal |
 | `lviv.prototype` | PK-01 Lviv BASIC: Prototype | optional | no | `PK-01 Lviv BASIC: Prototype`, 16384, `c7dc2bdb02400e6b5cdcc50040eb06f506a7ed84`, ideal |
+
+## Vector-06C (`vector06`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `vector06.unboot32k` | Vector-06C: Universal boot, 32K, with BASIC and the Monitor | **required** | no | `Vector-06C: Universal boot, 32K, with BASIC and the Monitor`, 32768, `8cd7fb658896a7066ae93b10eaafa0f12139ad81`, ideal |
+| `vector06.unboot2k` | Vector-06C: Universal boot, 2K | optional | no | `Vector-06C: Universal boot, 2K`, 2048, `7e5e3acfdbea2e52b0d64c5868821deaec383815`, ideal |
+| `vector06.coman` | Vector-06C: Coman's boot, 2K | optional | no | `Vector-06C: Coman's boot, 2K`, 2048, `47fa8b02f09a1d06aa63a2b90b2597b1d93d976f`, ideal |
+| `vector06.bootbyte` | Vector-06C: Byte's boot, 2K | optional | no | `Vector-06C: Byte's boot, 2K`, 2048, `a112f4fe519bc3dbee85b09040d4804a17c9eda2`, ideal |
+| `vector06.bootos` | Vector-06C: OS boot, 512 bytes | optional | no | `Vector-06C: OS boot, 512 bytes`, 512, `6732f4a360cd38112c53c458842d31f5b035cf59`, ideal |
+| `vector06.boot512` | Vector-06C: The first machines' tape loader, 512 bytes | optional | no | `Vector-06C: The first machines' tape loader, 512 bytes`, 512, `f6fe15cb0974aed30f9b7aa72133324a66d1ed3f`, ideal |
+
+## Toshiba Pasopia (`pasopia`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `pasopia.bios7` | Pasopia 7 BIOS | **required** | no | `Pasopia 7 BIOS`, 16384, `ac93ae62db4c67de815f45de98c79cfa1313857d`, ideal |
+| `pasopia.basic7` | Pasopia 7 T-BASIC7 | **required** | no | `Pasopia 7 T-BASIC7`, 32768, `5e1a91dfb293bca5cf145b0a0c63217f04003ed1`, ideal |
+| `pasopia.font7` | Pasopia 7 character ROM | **required** | no | `Pasopia 7 character ROM`, 4096, `1ff5c2c35f07d7481c4c22a453192d9458590eb0`, ideal |
+| `pasopia.tbasic` | Pasopia T-BASIC | optional | no | `Pasopia T-BASIC`, 32768, `bbec45a3bad8d184505cc6fe1f6e2e60a7fb53f2`, ideal |
+| `pasopia.font` | Pasopia character ROM | optional | no | `Pasopia character ROM`, 2048, `d25327dfaa40b0f4144698e3bad43125fd8e46d0`, ideal |
+| `pasopia.kanji` | Kanji ROM PAC (PA7246) | optional | no | `Kanji ROM PAC (PA7246)`, 131072, `5c21cf1f241ef1fa0b41009ea41e81771729785f`, ideal<br>`Kanji ROM PAC, TOSEC's dump`, 131072, `f5d849a55abf64a360a6277f47ebfe3f16d257ad`, acceptable |
+
+## Tesla PMD 85 (`pmd85`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `pmd85.pmd85-2a` | PMD 85-2A monitor | **required** | no | `PMD 85-2A monitor`, 4096, `7363341596367d08b9a98767c6585ce18dfd03af`, ideal<br>`PMD 85-2A monitor, another dump`, 4096, `d0fd481ae4a9475c50408bb8a190c423984f56b0`, acceptable |
+| `pmd85.basic2a` | PMD 85-2A BASIC-G module | **required** | no | `PMD 85-2A BASIC-G module`, 9216, `edcaf2420cac9771596ead5c86c41116b228eca3`, ideal |
+| `pmd85.pmd85-1` | PMD 85-1 monitor | optional | no | `PMD 85-1 monitor`, 4096, `afa3ec0d03228adc5287a4cba905ce7ad0497dff`, ideal |
+| `pmd85.basic1` | PMD 85-1 BASIC-G module | optional | no | `PMD 85-1 BASIC-G module`, 9216, `3bd0f92f37a3f2ee539916dc75508bda37433a72`, ideal |
+| `pmd85.pmd85-2` | PMD 85-2 monitor | optional | no | `PMD 85-2 monitor`, 4096, `6facdf37bb012714244b012a0c4bd715a956e42b`, ideal |
+| `pmd85.basic2` | PMD 85-2 BASIC-G module | optional | no | `PMD 85-2 BASIC-G module`, 9216, `3bfc0e9a5cd5187da573b5d539d7246358125a88`, ideal |
+| `pmd85.pmd85-3` | PMD 85-3 monitor | optional | no | `PMD 85-3 monitor`, 8192, `5f131e27ae3ec8907adbe5cd228c67d131066084`, ideal |
+| `pmd85.basic3` | PMD 85-3 BASIC-G module | optional | no | `PMD 85-3 BASIC-G module`, 10240, `d086040abf4c0a7e5da8cf4db7d1668a1d9309a4`, ideal |
+| `pmd85.alfa` | Didaktik Alfa monitor | optional | no | `Didaktik Alfa monitor`, 4096, `db93b5de1e16b5ae71be08feb083a2ac15759495`, ideal |
+| `pmd85.alfa_basic` | Didaktik Alfa BASIC | optional | no | `Didaktik Alfa BASIC`, 9216, `74314d989846f64e715f64deb84cb177fa62f4a9`, ideal |
+| `pmd85.alfa2` | Didaktik Alfa 2 ROM | optional | no | `Didaktik Alfa 2 ROM`, 16384, `fe4b5d22da4a33adcd110b3b78eeb89573933df0`, ideal |
+| `pmd85.mato` | MAŤO ROM: Monitor and BASIC | optional | no | `MAŤO ROM: Monitor and BASIC`, 16384, `4ff2cd4b07a1a700c55f92e5b381c04f758fb461`, ideal |
+| `pmd85.mato_ru` | MAŤO ROM: Monitor and BASIC, Russian | optional | no | `MAŤO ROM: Monitor and BASIC, Russian`, 16384, `0d9ea9a9380e2af011a2f0b64c534dd0eb0a1fac`, ideal |
+| `pmd85.mato_lan` | MAŤO ROM: Monitor and BASIC with a network | optional | no | `MAŤO ROM: Monitor and BASIC with a network`, 16384, `2a3dacf8e3e7637109c9d267f589a00881e9a5f4`, ideal |
+| `pmd85.mato_games` | MAŤO ROM: Games | optional | no | `MAŤO ROM: Games`, 16384, `38ce0b6a26d48a09fdf96863c3eaf3705aca2590`, ideal |
+| `pmd85.mato_games2_en` | MAŤO ROM: Games, second set, English | optional | no | `MAŤO ROM: Games, second set, English`, 16384, `6cc73a6b58921b33691d2751dee28428456eb222`, ideal |
+| `pmd85.mato_games2_sk` | MAŤO ROM: Games, second set, Slovak | optional | no | `MAŤO ROM: Games, second set, Slovak`, 16384, `9e7289d971a957bf161c317e5fa76db3289ee23c`, ideal |
+| `pmd85.mato_games3` | MAŤO ROM: Games, third set | optional | no | `MAŤO ROM: Games, third set`, 16384, `b3e45c56d2800c69a0bb02febda6fa715f1afbc3`, ideal |
 
 ## Microkey Primo (`primo`)
 
@@ -1385,16 +1497,12 @@ file can also be chosen by hand for any id.
 
 ## Bally Astrocade (`astrocade`)
 
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
-|---|---|---|---|---|
 | `astrocade.arcade` | Bally Professional Arcade ROM | **required** | no | `Bally Professional Arcade ROM`, 8192, `b902c941997c9d150a560435bf517c6a28137ecc`, ideal |
 | `astrocade.home_library` | Bally Home Library Computer ROM | optional | no | `Bally Home Library Computer ROM`, 8192, `6b2bef5d970e54ed204549f58ba6d197a8bfd3cc`, ideal |
 | `astrocade.computer_system` | Bally Computer System ROM | optional | no | `Bally Computer System ROM`, 8192, `d84341feec1a0a0e8aa6151b649bc3cf6ef69fbf`, ideal |
 
 ## APF M-1000 and Imagination Machine (`apf`)
 
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
-|---|---|---|---|---|
 | `apf.rom` | APF M-1000 ROM (Rocket Patrol) | **required** | no | `APF M-1000 ROM`, 2048, `1110a234bcad99bd0894ad44c591389d16376ca4`, ideal |
 | `apf.basic_low` | APF BASIC cartridge, first part (6800h) | optional | no | `APF BASIC, 6800h`, 4096, `cf11bd975749b88df4d82cd460035cb92563ceff`, ideal |
 | `apf.basic_high` | APF BASIC cartridge, second part (8000h) | optional | no | `APF BASIC, 8000h`, 8192, `7f98aa482589bf7c5a26d338fec105e797ba43f6`, ideal |
@@ -1403,8 +1511,6 @@ file can also be chosen by hand for any id.
 
 ## Compucolor II (`compucolor`)
 
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
-|---|---|---|---|---|
 | `compucolor.v879` | Compucolor II ROM V8.79 | **required** | no | `V8.79`, 16384, `e5c55da3ac893b8a5a99c8795af3ca72b1645f3f`, ideal |
 | `compucolor.v678` | Compucolor II ROM V6.78 | optional | no | `V6.78`, 16384, `fe308774aae1294c852fe24017e58d892d880cd3`, ideal |
 | `compucolor.characters` | Compucolor II characters, with graphics | **required** | no | `UF6`, 1024, `be488ef32f54c6e5f551fb84ab12b881aef72dd9`, ideal |
@@ -1413,10 +1519,45 @@ file can also be chosen by hand for any id.
 
 ## VideoBrain (`videobrain`)
 
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
-|---|---|---|---|---|
 | `videobrain.resident1` | VideoBrain resident ROM 1 | **required** | no | `UVRES 1N`, 2048, `9776f9b18cd4d7142e58eff45ac5ee4bc1fa5a2a`, ideal |
 | `videobrain.resident2` | VideoBrain resident ROM 2 | **required** | no | `RESN2`, 2048, `26c5a25d1289dedf107fa43aa8dfc14692fd9ee6`, ideal |
+## Korvet (`korvet`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `korvet.v20` | Korvet: ROM 2.0 | **required** | no | `Korvet: ROM 2.0`, 24576, `dba67e63457251814ad5c0fe6bb6d584eea5c7d2`, ideal |
+| `korvet.font` | Korvet: character ROM | **required** | no | `Korvet: character ROM`, 8192, `58f1d6e393253b1e8b497ce0880b6eff6d85b42a`, ideal |
+| `korvet.v11` | Korvet: ROM 1.1 | optional | no | `Korvet: ROM 1.1`, 24576, `c3484c3f1f3d252475979283c073286b8661d2b9`, ideal |
+| `korvet.cpm` | Korvet: CP/M in ROM | optional | no | `Korvet: CP/M in ROM`, 16384, `fec6623291a38990b003e818683cd5edfb494c36`, ideal |
+| `korvet.neiva1` | Korvet: Neiva, ROM 1 | optional | no | `Korvet: Neiva, ROM 1`, 8192, `68f390e846e1290df68419d522088d5325682945`, ideal |
+| `korvet.neiva2` | Korvet: Neiva, ROM 2 | optional | no | `Korvet: Neiva, ROM 2`, 8192, `607f2a2d8b1de469125c6c02b9ffc65649b753a2`, ideal |
+| `korvet.neiva3` | Korvet: Neiva, ROM 3 | optional | no | `Korvet: Neiva, ROM 3`, 8192, `1ec2fa9983be5579abff7247fc9b98fe50661bd9`, ideal |
+| `korvet.bk8t1` | Korvet: BK-8T, ROM 1 | optional | no | `Korvet: BK-8T, ROM 1`, 8192, `e3a10c9ce3f333928eb0d5f9b84e159e41fae6ca`, ideal |
+| `korvet.bk8t2` | Korvet: BK-8T, ROM 2 | optional | no | `Korvet: BK-8T, ROM 2`, 8192, `08f79785846369d410a4183f0d60b856d6d70199`, ideal |
+| `korvet.bk8t3` | Korvet: BK-8T, ROM 3 | optional | no | `Korvet: BK-8T, ROM 3`, 8192, `caaa638afe80eb83fc30b07dd6d1e40b66ddc6d1`, ideal |
+| `korvet.bk8t_font` | Korvet: BK-8T, character ROM | optional | no | `Korvet: BK-8T, character ROM`, 8192, `c334e50fd31b1f42c7668b89772487971a6875cb`, ideal |
+| `korvet.kontur1` | Korvet: Kontur, version 1 | optional | no | `Korvet: Kontur, version 1`, 8192, `9a0f9079256cefc6169ae4ba2114841d1f380480`, ideal |
+| `korvet.kontur_font` | Korvet: Kontur, version 1, character ROM | optional | no | `Korvet: Kontur, version 1, character ROM`, 8192, `6d5fcb214805c5fc44ef98a97219158ff7826ac0`, ideal |
+| `korvet.kontur2` | Korvet: Kontur, version 2 | optional | no | `Korvet: Kontur, version 2`, 8192, `22022a3c6882dbc5ea28d7815f00c182bbaef9e1`, ideal |
+
+## Agat (`agat`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `agat.monitor7` | Agat-7: monitor ROM | **required** | no | `Agat-7: monitor ROM`, 2048, `6089d46b7addc4e2ae096b2cf81124681bd2b27a`, ideal |
+| `agat.font7` | Agat-7: character ROM | **required** | no | `Agat-7: character ROM`, 2048, `0bda26ae7ad75f74da835c0cf6d9928f9508844c`, ideal |
+| `agat.boot140_7` | Agat-7: 140K disk controller | **required** | no | `Agat-7: 140K disk controller`, 256, `71626d3d2d4bbeeac2b77585b45a5566d20b8d34`, ideal |
+| `agat.boot840` | Agat: 840K disk controller | **required** | no | `Agat: 840K disk controller`, 256, `5d369bad6cdd6a70b0bb16480eba69640de87a2e`, ideal |
+| `agat.monitor9` | Agat-9: monitor ROM | **required** | no | `Agat-9: monitor ROM`, 2048, `02217f0785913b41fc25eabcff70fa814799c69a`, ideal |
+| `agat.font9` | Agat-9: character ROM | **required** | no | `Agat-9: character ROM`, 2048, `5a5a202000576b88b4ae2e180dd2d1b9b337b594`, ideal |
+| `agat.boot140_9` | Agat-9: 140K disk controller | **required** | no | `Agat-9: 140K disk controller`, 256, `bf955189ebffe874c20ef649a3db8177dc16af61`, ideal |
+| `agat.monitor91` | Agat-9: monitor ROM, the other version | optional | no | `Agat-9: monitor ROM, the other version`, 2048, `7fe1ede32b5525255f82597ca9c3c2034c5996fa`, ideal |
+
+## UKNC (`uknc`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `uknc.rom` | UKNC ROM | **required** | no | `UKNC ROM, 32K`, 32768, `b3c7c678c41ffa9b37f654fbf20fef7d19e6407b`, ideal<br>`UKNC ROM, without the last 512 bytes`, 32256, `3009c138715059216db4cc284134713de89c0158`, ideal |
 
 ## NEC PC-98 (`pc98`)
 
@@ -1454,6 +1595,26 @@ file can also be chosen by hand for any id.
 | `pc98.speakboard-even` | Speak Board's sound BIOS, even half (spb lh5764 ic22_green.bin) | optional | no | `spb lh5764 ic22_green.bin`, 8192, `3def9ee386ab6c31436888261bded042cd64a0eb`, acceptable |
 | `pc98.speakboard-odd` | Speak Board's sound BIOS, odd half (spb lh5764 ic21_pink.bin) | optional | no | `spb lh5764 ic21_pink.bin`, 8192, `ae88e45d411bf5de1cb42689b12b6fca0146c586`, acceptable |
 | `pc98.rhythm` | YM2608's rhythm ROM (ym2608_ym2608_adpcm_rom.bin) | optional | no | `ym2608_ym2608_adpcm_rom.bin`, 8192, `50b6c3e288eaa12ad275d4f323267bb72b0445df`, ideal |
+
+## NEC PC-88VA (`pc88va`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `pc88va.va2.rom00` | PC-88VA2's ROM 0 (varom00_va2.rom) | **required** | no | `varom00_va2.rom`, 524288, `bcaea28c58816602ca1e8290f534360f1ca03fe8`, ideal |
+| `pc88va.va2.rom08` | PC-88VA2's ROM 0, upper banks (varom08_va2.rom) | **required** | no | `varom08_va2.rom`, 131072, `47e5f89f8b0ce18ff8d5d7b7aef8ca0a2a8e3345`, ideal |
+| `pc88va.va2.rom1` | PC-88VA2's ROM 1 (varom1_va2.rom) | **required** | no | `varom1_va2.rom`, 131072, `dd4f4521bfbb068f15ab3bcdb8d47c7d82b9d1d4`, ideal |
+| `pc88va.va2.font` | PC-88VA2's characters (vafont_va2.rom) | **required** | no | `vafont_va2.rom`, 327680, `a0227d1fbc2da5db4b46d8d2c7e7a9ac2d91379f`, ideal |
+| `pc88va.va2.dictionary` | PC-88VA2's dictionary (vadic_va2.rom) | **required** | no | `vadic_va2.rom`, 524288, `3665db538598abb45d9dfe636423e6728a812b12`, ideal |
+| `pc88va.va.rom00` | PC-88VA's ROM 0 (varom00.rom) | optional | no | `varom00.rom`, 524288, `1266ba969959ff25433ecc900a2caced26ef1a9e`, ideal |
+| `pc88va.va.rom08` | PC-88VA's ROM 0, upper banks (varom08.rom) | optional | no | `varom08.rom`, 131072, `7e6591cd465cbb35d6d3446c5a83b46d30fafe95`, ideal |
+| `pc88va.va.rom1` | PC-88VA's ROM 1 (varom1.rom) | optional | no | `varom1.rom`, 131072, `54536dc03238b4668c8bb76337efade001ec7826`, ideal |
+| `pc88va.va.font` | PC-88VA's characters (vafont.rom) | optional | no | `vafont.rom`, 327680, `196b3d5b7407cb4f286ffe5c1e34ebb1f6905a8c`, ideal |
+| `pc88va.va.dictionary` | PC-88VA's dictionary (vadic.rom) | optional | no | `vadic.rom`, 524288, `5ba1f3578d0aaacdaf7194a80e6d520c81ae55fb`, ideal |
+| `pc88va.disk_unit` | Disk unit ROM (vasubsys.rom, or the PC-8801MA's pc80s31k_ma_disk.rom) | **required** | no | `vasubsys.rom`, 8192, `a9375aa480f85e1422a0e1385acb0ea170c5c2e0`, ideal<br>`pc80s31k_ma_disk.rom`, 8192, `79e9c0786a14142f7a83690bf41fb4f60c5c1004`, ideal |
+| `pc88va.rhythm` | YM2608's rhythm ROM (ym2608_ym2608_adpcm_rom.bin) | optional | no | `ym2608_ym2608_adpcm_rom.bin`, 8192, `50b6c3e288eaa12ad275d4f323267bb72b0445df`, ideal |
+
+The VA's five are needed for that model only. The machine's own disk unit ROM (`vasubsys.rom`)
+has not been found; the PC-8801MA's stands in, with one command added in memory ([pc88va.md](pc88va.md)).
 
 ## Fujitsu FM Towns (`fmtowns`)
 

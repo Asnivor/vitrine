@@ -63,11 +63,16 @@ inline constexpr std::array<std::uint8_t, 256> kEvenParity = make_even_parity_ta
 //   std::uint8_t input(std::uint8_t port);               // IN
 //   void output(std::uint8_t port, std::uint8_t value);  // OUT
 //   void instruction_start(std::uint16_t pc, bool interrupt);  // before each instruction's fetch
+//   std::uint8_t interrupt_acknowledge();                // optional: one INTA pulse of an interrupt controller
+//   std::uint8_t read_stack(std::uint16_t address);              // optional: PUSH, POP, CALL, RET, RST and XTHL,
+//   void write_stack(std::uint16_t address, std::uint8_t value); // which the status byte's STACK bit tells apart
 //
 // step() runs one instruction (or the interrupt instruction, or one idle step of a halted CPU) and
 // returns the T-states it took (0 while HOLD is asserted). The interrupt input has the instruction the
 // external controller puts on the bus during acknowledge (usually RST 7, 0xFF); it is taken after an
-// instruction when IFF is set and EI's one-instruction delay has passed. HOLD freezes the CPU and
+// instruction when IFF is set and EI's one-instruction delay has passed. With an 8259 the Link has
+// interrupt_acknowledge(): the first pulse gives the instruction, and a CALL has two more for its address.
+// HOLD freezes the CPU and
 // asserts HLDA (the 8257's bus request); INTE reports IFF.
 //
 // The undocumented opcodes behave as superzazu's part does (the register-move NOPs 08/10/18/20/28/30/38,
@@ -113,7 +118,7 @@ public:
       interrupt_pending_ = false;
       IFF = false;
       Halted = false;
-      const std::uint32_t taken = execute(interrupt_vector_);
+      const std::uint32_t taken = acknowledge_interrupt();
       next_interrupt_ = true;
       return taken;
     }
@@ -198,6 +203,25 @@ public:
   }
 
 private:
+  std::uint32_t acknowledge_interrupt() {
+    if constexpr (requires(Link& link) { link.interrupt_acknowledge(); }) {
+      constexpr std::uint8_t kCall = 0xCD;
+      const std::uint8_t opcode = link_.interrupt_acknowledge();
+      if (opcode != kCall) {
+        return execute(opcode);
+      }
+      const std::uint8_t low = link_.interrupt_acknowledge();
+      const std::uint8_t high = link_.interrupt_acknowledge();
+      push_stack(PC);
+      PC = static_cast<std::uint16_t>((static_cast<unsigned>(high) << 8) | low);
+      constexpr std::uint32_t kStates = i8080_detail::kOpcodeCycles[kCall];
+      cycles += kStates;
+      return kStates;
+    } else {
+      return execute(interrupt_vector_);
+    }
+  }
+
   static bool even_parity(std::uint8_t value) {
     return i8080_detail::kEvenParity[static_cast<std::size_t>(value)] != 0;
   }
@@ -308,8 +332,8 @@ private:
     set_hl(de_value);
   }
   void exchange_hl_stack() {
-    const std::uint16_t value = read_word(SP);
-    write_word(SP, hl());
+    const std::uint16_t value = read_stack_word(SP);
+    write_stack_word(SP, hl());
     set_hl(value);
   }
 
@@ -323,6 +347,24 @@ private:
     link_.write(address, static_cast<std::uint8_t>(value & 0xFF));
     link_.write(static_cast<std::uint16_t>(address + 1), static_cast<std::uint8_t>(value >> 8));
   }
+  std::uint16_t read_stack_word(std::uint16_t address) {
+    if constexpr (requires(Link& link) { link.read_stack(address); }) {
+      const std::uint8_t low = link_.read_stack(address);
+      const std::uint8_t high = link_.read_stack(static_cast<std::uint16_t>(address + 1));
+      return static_cast<std::uint16_t>((static_cast<unsigned>(high) << 8) | low);
+    } else {
+      return read_word(address);
+    }
+  }
+  void write_stack_word(std::uint16_t address, std::uint16_t value) {
+    if constexpr (requires(Link& link) { link.write_stack(address, std::uint8_t{}); }) {
+      // in the real part's order, which a machine drawing with PUSH can show
+      link_.write_stack(static_cast<std::uint16_t>(address + 1), static_cast<std::uint8_t>(value >> 8));
+      link_.write_stack(address, static_cast<std::uint8_t>(value & 0xFF));
+    } else {
+      write_word(address, value);
+    }
+  }
   std::uint8_t next_byte() { return link_.read(PC++); }
   std::uint16_t next_word() {
     const std::uint16_t value = read_word(PC);
@@ -331,10 +373,10 @@ private:
   }
   void push_stack(std::uint16_t value) {
     SP = static_cast<std::uint16_t>(SP - 2);
-    write_word(SP, value);
+    write_stack_word(SP, value);
   }
   std::uint16_t pop_stack() {
-    const std::uint16_t value = read_word(SP);
+    const std::uint16_t value = read_stack_word(SP);
     SP = static_cast<std::uint16_t>(SP + 2);
     return value;
   }

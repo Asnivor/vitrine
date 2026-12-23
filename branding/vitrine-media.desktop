@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Vitrine Media
+GenericName=Disk and tape image tool
+Comment=Look into, change and convert the disks and tapes of home computers
+Exec=vitrine-media %F
+Icon=vitrine-media
+Terminal=false
+Categories=Utility;Archiving;
