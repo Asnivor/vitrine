@@ -92,10 +92,9 @@ public:
       monitor_ = required_firmware(params, "heathkit.pam8", kKilobyte);
       floppy_rom_ = required_firmware(params, "heathkit.h17", kFloppyRomSize);
     } else {
-      // the disk's ROM is this one's upper half
+      // the disk's ROM is this one's upper half, which XCON-8 copies from there into the RAM
       monitor_ = required_firmware(params, "heathkit.xcon8", 2 * kFloppyRomSize);
       floppy_rom_.assign(monitor_.begin() + kFloppyRomSize, monitor_.end());
-      monitor_.resize(kFloppyRomSize);
     }
     disks_.attach(bay_);
     cassette_.attach(controller_, bay_);

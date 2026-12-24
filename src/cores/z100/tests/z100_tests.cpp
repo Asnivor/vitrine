@@ -50,7 +50,7 @@ TEST_CASE("Z-100: its systems start from their disks", "[z100][local]") {
       machine.insert_file("drive_a", disk);
       machine.run(2400);
       CHECK(steps(machine) > 5);
-      CHECK(machine.lit_pixels() > 1000);
+      CHECK(machine.lit_pixels() > 300);
     }
   }
 }

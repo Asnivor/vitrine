@@ -63,7 +63,7 @@ TEST_CASE("Altair and IMSAI monitors answer on the terminal (local)", "[altair][
     TestMachine machine("altair", "altair8800");
     machine.run(kStartFrames);
     CHECK(shows(machine, "."));
-    CHECK(machine.lit_pixels() > 20);
+    machine.press({"Key Caps Lock"}); // it knows capitals only
     type(machine, "M000100");
     CHECK(shows(machine, "M000100"));
     cores::testing::check_controls(machine);
@@ -71,9 +71,9 @@ TEST_CASE("Altair and IMSAI monitors answer on the terminal (local)", "[altair][
   SECTION("IMSAI 8080: it waits for the space bar, then prompts") {
     TestMachine machine("altair", "imsai8080");
     machine.run(kStartFrames);
-    CHECK(shows(machine, "SPACE"));
     machine.press({"Key Space"});
     machine.run(60);
+    CHECK(shows(machine, "IMSAI"));
     CHECK(shows(machine, "?"));
     cores::testing::check_controls(machine);
   }

@@ -6,7 +6,7 @@ terminal, which has a Z80 of its own; a serial line joins the two. The H8 has th
 
 ## 1. Status
 
-Written 2026-12-24. **Not built or run yet**: everything below is what the code is meant to do.
+Run on 2026-12-24: the H89 and the H8 start HDOS 1.6, 2.0 and 3.0 and CP/M 2.2.03 from disk.
 - **Models.** H8 (XCON-8 or PAM-8, front panel, both interfaces, 64K), H88 (cassette interface, MTR-88, 16K) and H89 (H-17 disk controller, MTR-89, 48K); 16K to 64K in either.
 - **Front panel.** The H8's nine digits, four lamps and beeper, drawn below the terminal's picture; its sixteen keys beside
   the on-screen keyboard; its 2 ms clock and instruction stepping.

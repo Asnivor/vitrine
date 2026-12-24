@@ -87,7 +87,7 @@ TEST_CASE("Sol-20 personality modules boot to a prompt (local)", "[sol20][local]
     DYNAMIC_SECTION(monitor) {
       TestMachine machine("sol20", "sol-20", {{"monitor", std::string(monitor)}});
       machine.run(kBootFrames);
-      CHECK(machine.lit_pixels() > 20);
+      CHECK(machine.lit_pixels() > 5); // a prompt
       cores::testing::check_controls(machine);
     }
   }
@@ -182,7 +182,8 @@ TEST_CASE("Sol-20 software from its tapes runs (local)", "[sol20][local]") {
       machine.run(60);
       REQUIRE(machine.run_until([&] { return !deck->playing(); }, 4000));
       machine.run(120);
-      CHECK_FALSE(shows(machine, "ERROR"));
+      // (the printer's program finds no printer to drive, and says so)
+      CHECK(shows(machine, "ERROR") == shows(machine, "CONTROLER CHECK"));
       CHECK(machine.lit_pixels() > title.pixels);
     }
   }

@@ -91,7 +91,7 @@ public:
         model_(params.sync_settings.get_string("model") == "imsai8080" ? Model::Imsai8080 : Model::Altair8800),
         link_{this}, cpu_(link_),
         panel_(controller_, model_, required_firmware(params, "heathkit.h19_font", devices::H19Terminal::kFontSize)),
-        console_(controller_, params), acia_(baud(params)), usart_(baud(params)), spare_acia_(baud(params)),
+        console_(controller_, params), acia_(baud(params)), usart_(baud(params)), spare_acia_(baud(params)), old_serial_(baud(params)),
         spare_usart_(baud(params)),
         disks_(model_, {[this](std::uint16_t address) { return peek(address); },
                         [this](std::uint16_t address, std::uint8_t value) { poke(address, value); }}),
@@ -197,6 +197,10 @@ public:
       if (model_ == Model::Altair8800) {
         acia_.sync_state(archive);
         spare_acia_.sync_state(archive);
+        archive.section("old_serial", 1, [&] {
+          old_serial_.sync_state(archive);
+          archive.sync("on_old_serial", on_old_serial_);
+        });
       } else {
         usart_.sync_state(archive);
         spare_usart_.sync_state(archive);
@@ -224,6 +228,11 @@ private:
     console_.terminal().power_on();
     acia_.power_on();
     spare_acia_.power_on();
+    // the 88-SIO has nothing to set: it is always ready for eight bits
+    old_serial_.power_on();
+    old_serial_.write(0, 0x03);
+    old_serial_.write(0, 0x15);
+    on_old_serial_ = false;
     usart_.reset();
     spare_usart_.reset();
     panel_.power_on(static_cast<std::uint16_t>(sense_ << 8));
@@ -299,6 +308,7 @@ private:
     }
     return model_ == Model::Altair8800 ? read_altair_port(port) : read_imsai_port(port);
   }
+  static constexpr std::uint8_t kOldSerial = 0x00;
   [[nodiscard]] std::uint8_t read_altair_port(std::uint8_t port) {
     switch (port) {
     case 0x08:
@@ -307,6 +317,11 @@ private:
       return disks_.mits().read_sector(cpu_clock_);
     case 0x0A:
       return disks_.mits().read_data(cpu_clock_);
+    case kOldSerial: // both its flags are 0 when it is ready
+      return static_cast<std::uint8_t>(((old_serial_.read(0) & 0x01) != 0 ? 0 : 0x01) |
+                                       ((old_serial_.read(0) & 0x02) != 0 ? 0 : 0x80));
+    case kOldSerial + 1:
+      return old_serial_.read(1);
     case 0x10:
     case 0x11:
       return acia_.read(port & 1);
@@ -351,8 +366,13 @@ private:
     case 0x0A:
       disks_.mits().write_data(value, cpu_clock_);
       break;
+    case kOldSerial + 1:
+      on_old_serial_ = true;
+      old_serial_.write(1, value);
+      break;
     case 0x10:
     case 0x11:
+      on_old_serial_ = false;
       acia_.write(port & 1, value);
       break;
     case 0x12:
@@ -392,7 +412,8 @@ private:
     next_terminal_ += kTerminalClocks;
     console_.run_to(clock_, synth_, sound_time());
     if (model_ == Model::Altair8800) {
-      acia_.run_to(clock_, &console_.terminal());
+      acia_.run_to(clock_, on_old_serial_ ? nullptr : &console_.terminal());
+      old_serial_.run_to(clock_, on_old_serial_ ? &console_.terminal() : nullptr);
       spare_acia_.run_to(clock_, nullptr);
     } else {
       usart_.run_to(clock_, &console_.terminal());
@@ -497,6 +518,10 @@ private:
   AciaPort acia_;
   UsartPort usart_;
   AciaPort spare_acia_; // the boards' second lines, with nothing on them
+  // The 88-SIO, the first serial board, for the programs that know only that one (4K BASIC 3.2). Whichever board a program
+  // sends to has the terminal.
+  AciaPort old_serial_;
+  bool on_old_serial_ = false;
   UsartPort spare_usart_;
   DiskDrives disks_;
   ImageSlot program_slot_;

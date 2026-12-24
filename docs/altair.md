@@ -25,7 +25,8 @@ Not there: the 88-ACR and MIO cassette boards, the Dazzler and VDM-1 pictures, I
 - **Clocks.** The 8080 runs at 2 MHz without wait states. The machine's own clock is the terminal's 12.288 MHz crystal, of
   which a state is 768/125 ticks; the disks count the 8080's states.
 - **Altair 8800.** Turnmon at &FD00 and the disk boot loader at &FF00, RAM below them. Ports: 88-DCDD at &08 to &0A,
-  88-2SIO at &10 to &13 (the second line has nothing on it), the switches A8 to A15 at &FF.
+  88-2SIO at &10 to &13 (the second line has nothing on it), the first serial board, the 88-SIO, at &00 and &01 for
+  programs that know only that one (4K BASIC 3.2; the terminal is on the board last sent to), the switches A8 to A15 at &FF.
 - **IMSAI 8080.** The monitor's 1920 bytes at &D800, and at &0000 too after a reset, until port &F3 says otherwise (bit 6:
   not at &0000; bits 6 and 7: nowhere). Ports: SIO-2 at &02 to &05, the FIF at &FD, the switches at &FF, where a write
   lights the panel's eight lamps for the bits that are 0.

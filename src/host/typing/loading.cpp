@@ -1325,8 +1325,6 @@ constexpr Loading kLoading[] = {
     {"dragonbeta", "", "dmk vdk hfe", "~900{8}4/12/01 10:00:00\n"}, // OS-9 loads by itself, and asks the time
     {"msx", "", "dsk", "~600\n"}, // to "Enter date", which a disk without AUTOEXEC asks
     {"tvc", "", kTapes, "~500 ~100 LOAD\n"}, // the title waits for a key; a space before a command does no harm
-    {"heathkit", "h8", "h8d", "~150{Panel 1}"}, // XCON-8's "primary boot"
-    {"heathkit", "", "h8d", "~150B\n"}, // the monitor's "Boot"
     {"sol20", "", "svt wav csw", "~100XE\n"}, // SOLOS runs the tape's motor
     {"primo", "", "ptp pri wav csw", "~150LOAD\n"},
     {"abc80", "", kTapes, "~150RUN CAS:\n"},
@@ -1700,6 +1698,14 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "a5105" && (tape || ext == "bas")) {
     const std::string start = sync.get_bool("disk_unit") ? "~340" : "~200"; // the unit is looked for first
     return start + "CLOAD\n{Play}{Tape}RUN\n";
+  }
+  if (core == "heathkit" && ext == "h8d") {
+    // XCON-8's "primary boot", or the monitor's "Boot". HDOS finds the terminal's speed from a space, then offers to start;
+    // the first ten sectors have its loader and its label.
+    constexpr std::size_t kLabelEnd = 2560;
+    const std::string_view start(reinterpret_cast<const char*>(data.data()), std::min(data.size(), kLabelEnd));
+    const std::string boot = model == "h8" ? "~150{Panel 1}" : "~150B\n";
+    return start.find("HDOS") != std::string_view::npos ? boot + "~400 ~100\n" : boot;
   }
   if (core == "heathkit" && (tape || ext == "h8t")) { // the monitor's Load, and its Go to where the tape says
     return model == "h8" ? "~150{Panel 8}{Play}{Tape}{Panel 4}" : "~150L\n{Play}{Tape}G\n";

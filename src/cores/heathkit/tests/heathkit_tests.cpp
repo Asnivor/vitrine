@@ -52,6 +52,21 @@ void type(TestMachine& machine, std::string_view text) {
   }
 }
 
+// HDOS's loader finds the terminal's speed from spaces typed at it, then offers to start; CP/M says who it is at once.
+bool starts(TestMachine& machine, std::string_view says) {
+  for (int tries = 0; tries < 30 && !shows(machine, says) && !shows(machine, "<BOOT"); ++tries) {
+    machine.run(50);
+    if (says == "HDOS") {
+      type(machine, " ");
+    }
+  }
+  if (says == "HDOS") {
+    machine.run(60);
+    type(machine, "\n");
+  }
+  return machine.run_until([&] { return shows(machine, says); }, 900);
+}
+
 } // namespace
 
 TEST_CASE("Heathkit monitors answer on the terminal (local)", "[heathkit][local]") {
@@ -81,7 +96,7 @@ TEST_CASE("Heathkit H89 starts its systems from disk (local)", "[heathkit][disk]
       machine.insert_file("disk1", kDisks / system.file);
       machine.run(kBootFrames);
       type(machine, "B\n");
-      CHECK(machine.run_until([&] { return shows(machine, system.says); }, 1500));
+      CHECK(starts(machine, system.says));
     }
   }
 }
@@ -117,7 +132,7 @@ TEST_CASE("Heathkit H8 starts its systems from disk (local)", "[heathkit][disk][
       machine.insert_file("disk1", kDisks / system.file);
       machine.run(kBootFrames);
       machine.press({"Panel 1"}, 8, 4);
-      CHECK(machine.run_until([&] { return shows(machine, system.says); }, 1800));
+      CHECK(starts(machine, system.says));
     }
   }
 }
