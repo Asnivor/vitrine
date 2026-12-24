@@ -1,10 +1,10 @@
 # What the CP/M machines share
 
-The Osborne, the Kaypro, the Epson QX-10 and the Xerox 820 are each a Z80 with two floppy drives and a screen. This folder has what
-their cores have in common; it isn't a core.
+The Osborne, the Kaypro, the Epson QX-10 and the Xerox 820 are each a Z80 with two floppy drives and a screen. This
+folder has what their cores have in common; it isn't a core.
 
-- `cpm_machine.h`: `CpmMachine<Derived>`, the part of a core that is the same for all of them: the CPU and its link, the
-  frame loop, the media bay's two floppy drives, the disk panel, the power and reset buttons, the debugger's, tracer's
+- `cpm_machine.h`: `CpmMachine<Derived>`, the part of a core that is the same for all of them: the CPU and its link,
+  the frame loop, the media bay's two floppy drives, the disk panel, the power and reset buttons, the debugger's, tracer's
   and disassembler's views, and the savestate of all that. The machine is a template argument, so the CPU reaches its
   bus without virtual calls.
 - `floppy_board.{h,cpp}`: `FloppyBoard`, a WD1793 with READY tied and its drives' motors run by latches, as in the

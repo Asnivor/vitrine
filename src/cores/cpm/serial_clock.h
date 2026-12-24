@@ -50,8 +50,9 @@ public:
   }
 
 private:
-  static constexpr std::array<std::int32_t, 16> kRates = {500,    750,    1100,   1345,   1500,   3000,   6000,   12'000,
-                                                          18'000, 20'000, 24'000, 36'000, 48'000, 72'000, 96'000, 192'000};
+  static constexpr std::array<std::int32_t, 16> kRates = {500,    750,    1100,   1345,   1500,   3000,
+                                                          6000,   12'000, 18'000, 20'000, 24'000, 36'000,
+                                                          48'000, 72'000, 96'000, 192'000};
   static std::size_t index(int channel) { return static_cast<std::size_t>(channel & 1); }
 
   std::int64_t tenths_; // the CPU's cycles in ten seconds
