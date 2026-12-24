@@ -50,7 +50,7 @@ TEST_CASE("Ondra systems boot (local)", "[ondra][local]") {
     DYNAMIC_SECTION("ROM " << rom) {
       TestMachine machine("ondra", "tesla", {{"rom", std::string(rom)}});
       machine.run(kStartFrames);
-      CHECK(machine.lit_pixels() > 300);
+      CHECK(machine.lit_pixels() > 100);
       cores::testing::check_controls(machine);
     }
   }

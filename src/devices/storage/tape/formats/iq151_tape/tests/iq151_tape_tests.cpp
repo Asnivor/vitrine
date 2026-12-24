@@ -24,8 +24,13 @@ TEST_CASE("IQ 151 texts become a recording", "[iq151_tape]") {
   const auto tape = read_iq151_text(bytes_of("A\r\n"), "a.txt");
   REQUIRE(tape.size() == 1);
   // the leader, two characters of nine bits, a line's pause and the end's: each bit is a whole wave
-  constexpr std::size_t kBits = 2000 + 2 * 9 + 500 + 500;
+  constexpr std::size_t kBits = 2000 + 2 * 9 + 660 + 660;
   CHECK(tape[0].periods.size() == 2 * kBits);
+  // a BASIC program is ended as MSAVE ends one, unless it is already
+  const auto program = read_iq151_text(bytes_of("1 END\r\n"), "b.bas");
+  CHECK(program[0].periods.size() == 2 * (2000 + 6 * 9 + 660 + 2 * 9 + 660));
+  const auto ended = read_iq151_text(bytes_of("1 END\r\n\x1B\r\n"), "b.bas");
+  CHECK(ended[0].periods.size() == 2 * (2000 + 6 * 9 + 660 + 2 * 9 + 660 + 660));
   CHECK_THROWS_AS(read_iq151_text(std::vector<std::uint8_t>{0x80, 0x41}, "b"), TapeFormatError);
   CHECK_THROWS_AS(read_iq151_text({}, "c"), TapeFormatError);
 }

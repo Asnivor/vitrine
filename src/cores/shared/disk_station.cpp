@@ -195,7 +195,9 @@ Upd765Station::Upd765Station(devices::DiskGeometry geometry, std::vector<std::st
   for (auto& drive : drives_) {
     drive.configure_timing(clock_hz);
   }
-  controller_.drives = {&drives_[0], &drives_[1], nullptr, nullptr};
+  for (std::size_t drive = 0; drive < kDrives; ++drive) {
+    controller_.drives[static_cast<std::size_t>(mechanism.first_unit) + drive] = &drives_[drive];
+  }
   controller_.configure_timing(clock_hz);
   controller_.reset();
 }

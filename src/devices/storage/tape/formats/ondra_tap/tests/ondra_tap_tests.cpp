@@ -8,6 +8,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <cstdint>
+#include <string>
 #include <vector>
 
 using namespace vitrine::devices;
@@ -38,6 +39,7 @@ TEST_CASE("Ondra programs become a tape's blocks and are read back", "[ondra_tap
 
   const auto tap = ondra_tap_of_program(file, "my game (1990).bin");
   CHECK(tap.size() == file.size() + 2 * (25 + 2));
+  CHECK(std::string(tap.begin() + 17, tap.begin() + 20) == "  1");
   const auto files = read_ondra_tap_files(tap);
   REQUIRE(files.has_value());
   REQUIRE(files->size() == 1);

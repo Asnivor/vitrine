@@ -19,10 +19,13 @@ namespace {
 
 constexpr int kHalfBit = 1750; // 500 us in the deck's periods of 1/3.5 MHz
 constexpr int kLeaderBits = 2000;
-constexpr int kLinePauseBits = 500; // BASIC and the monitor work on a line before they read the next
+// The monitor's own pause after a line, 33 of its clock's fiftieths (&F5A2 and &001C): BASIC works on a line and may
+// scroll the screen three rows before it reads the next.
+constexpr int kLinePauseBits = 660;
 constexpr int kPauseMs = 1000;
 constexpr std::uint8_t kReturn = 0x0D;
 constexpr std::uint8_t kLineFeed = 0x0A;
+constexpr std::uint8_t kEscape = 0x1B; // MLOAD's end
 
 class SignalWriter {
 public:
@@ -77,6 +80,13 @@ std::vector<std::uint8_t> read_record(std::span<const std::uint8_t> line) {
   return {};
 }
 
+// A BASIC program's text begins with a line's number.
+bool is_basic_program(std::span<const std::uint8_t> file) {
+  const auto first = std::ranges::find_if(
+      file, [](std::uint8_t byte) { return byte != kReturn && byte != kLineFeed && byte != ' ' && byte != 0; });
+  return first != file.end() && *first >= '0' && *first <= '9';
+}
+
 } // namespace
 
 bool is_iq151_text(std::span<const std::uint8_t> file) {
@@ -106,6 +116,11 @@ std::vector<TapeBlock> read_iq151_text(std::span<const std::uint8_t> file, std::
     line_open = true;
   }
   if (line_open) {
+    signal.write_character(kReturn);
+    signal.idle(kLinePauseBits);
+  }
+  if (is_basic_program(file) && std::ranges::find(file, kEscape) == file.end()) {
+    signal.write_character(kEscape);
     signal.write_character(kReturn);
   }
   signal.idle(kLinePauseBits);

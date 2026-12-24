@@ -55,7 +55,7 @@ the mouse. Then `Reset` and `Power`.
 |---|---|---|---|
 | `model` | sync | `e5104` | |
 | `monitor` | sync | by model | Seven ROMs |
-| `basic` | sync | on | JBASIC's cartridge: `B` at the monitor's prompt |
+| `basic` | sync | on | JBASIC's cartridge: `A` at the monitor's prompt |
 | `volume` | cosmetic | 50 | |
 
 ## 7. Media

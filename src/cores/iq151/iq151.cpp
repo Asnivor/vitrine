@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-// The IQ 151, the school computer that ZPA Nový Bor made in Czechoslovakia from 1984: an 8080 with a monitor, a keyboard,
-// a tape interface and five slots, into which everything else goes: the picture (VIDEO 32 or VIDEO 64, and GRAFIK over
-// it), a language (BASIC 6, BASIC G or AMOS) and the disk controller (DISC 2).
+// The IQ 151, the school computer that ZPA Nový Bor made in Czechoslovakia from 1984: an 8080 with a monitor, a
+// keyboard, a tape interface and five slots, into which everything else goes: the picture (VIDEO 32 or VIDEO 64, and
+// GRAFIK over it), a language (BASIC 6, BASIC G or AMOS) and the disk controller (DISC 2).
 //
 //   &0000  RAM, 32K or 64K          &C800  BASIC, 8K (BASIC G has 4K at &B000 too)
 //   &8000  AMOS, one of three 16K   &E000  DISC 2's ROM, while it is switched on
@@ -59,8 +59,8 @@ using iq151::kLines;
 
 constexpr std::size_t kRamSize = 0x10000;
 constexpr std::size_t kSmallRam = 0x8000;
-constexpr std::uint16_t kStartEnd = 0x0800;      // the ROM's second half is here too after a reset
-constexpr std::uint16_t kStartRom = 0x0800;      // that half, in the ROM
+constexpr std::uint16_t kStartEnd = 0x0800; // the ROM's second half is here too after a reset
+constexpr std::uint16_t kStartRom = 0x0800; // that half, in the ROM
 constexpr std::uint16_t kAmosBase = 0x8000;
 constexpr std::uint16_t kAmosEnd = 0xC000;
 constexpr std::uint16_t kBasicGraphics = 0xB000; // BASIC G's first 4K
@@ -131,8 +131,10 @@ std::string firmware_id(const RomFile& rom) { return "iq151." + std::string(rom.
 // The disk unit's: one side of 77 tracks in single density. The gaps make a turn of 5208 bytes of 32 us; IBM's gap 3 is
 // 27 bytes, with the rest in one gap before the index hole.
 constexpr devices::DiskGeometry kDiskGeometry = {77, 1, 26, 128, 1, 38, 34, true};
-// The 5.25-inch drives of 500 kbit/s were made to stand in for the 8-inch ones: 360 turns a minute, 3 ms a step.
-constexpr DiskMechanism kDiskMechanism = {devices::FloppyDriveProfile::kFloppy2Hd, "5.25inch"};
+// The 5.25-inch drives of 500 kbit/s were made to stand in for the 8-inch ones: 360 turns a minute, 3 ms a step. The
+// drives are the controller's 1 and 2: every CP/M monitor adds one to the drive's number (&FD8D in the one of
+// 25-9-1987).
+constexpr DiskMechanism kDiskMechanism = {devices::FloppyDriveProfile::kFloppy2Hd, "5.25inch", false, 1};
 
 class Iq151;
 
@@ -152,7 +154,8 @@ std::vector<std::uint8_t> load_rom(const CoreCreateParams& params, const RomFile
   const std::string id = firmware_id(rom);
   auto data = params.firmware ? params.firmware(id) : std::nullopt;
   if (!data || data->size() != rom.size) {
-    throw std::runtime_error("The IQ 151 needs its firmware (" + id + ", " + rom.label + "): see the firmware manager.");
+    throw std::runtime_error("The IQ 151 needs its firmware (" + id + ", " + rom.label +
+                             "): see the firmware manager.");
   }
   return std::move(*data);
 }
@@ -171,8 +174,9 @@ class Iq151 final : public MachineBase, private OnScreenKeyboard {
 
 public:
   explicit Iq151(const CoreCreateParams& params)
-      : MachineBase("IQ 151", kClockHz, kFrameClocks), link_{this}, cpu_(link_), ppi_(lines_), graphics_ppi_(graphics_lines_),
-        keyboard_(controller_), monitor_(load_rom(params, monitor_rom(params.sync_settings.get_string("monitor")))),
+      : MachineBase("IQ 151", kClockHz, kFrameClocks), link_{this}, cpu_(link_), ppi_(lines_),
+        graphics_ppi_(graphics_lines_), keyboard_(controller_),
+        monitor_(load_rom(params, monitor_rom(params.sync_settings.get_string("monitor")))),
         video_(params.sync_settings.get_string("video") == "64", params.sync_settings.get_bool("graphics"),
                load_rom(params, params.sync_settings.get_string("video") == "64" ? kWideFont : kNarrowFont)),
         cassette_({"hex", "bas", "txt", "mon"}, devices::read_iq151_text, clock_, kClockHz),
@@ -189,9 +193,9 @@ public:
     cassette_.set_slot_number(bay_.attach(cassette_));
     if (sync.get_bool("disk")) {
       disk_rom_ = load_rom(params, kDisk);
-      disks_ = std::make_unique<Upd765Station>(
-          kDiskGeometry, std::vector<std::string>{"iqd", "imd", "td0", "hfe", "scp"}, kClockHz / kCpuDivider,
-          kDiskMechanism);
+      disks_ =
+          std::make_unique<Upd765Station>(kDiskGeometry, std::vector<std::string>{"iqd", "imd", "td0", "hfe", "scp"},
+                                          kClockHz / kCpuDivider, kDiskMechanism);
       disks_->controller().clock_8mhz = true;
       disks_->attach(bay_);
     }
@@ -326,9 +330,6 @@ private:
   void power_on() override {
     ram_.fill(0xFF); // the monitor takes &FF where BASIC would be to mean that it isn't there
     video_.power_on();
-    if (disks_) {
-      disks_->set_motors(true);
-    }
     reset_line();
   }
   void reset_line() override {
@@ -344,6 +345,7 @@ private:
     cpu_.reset();
     if (disks_) {
       disks_->reset(clock_ / kCpuDivider);
+      disks_->set_motors(true); // an 8-inch drive's motor always turns
     }
     port_c_changed();
     update_interrupt();
@@ -696,8 +698,7 @@ public:
   [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
     static constexpr emu::ModelParts kParts[] = {
         {kDefaultModel, "Tesla MHB8080A (an Intel 8080A), 2.048 MHz",
-         "VIDEO 32 or VIDEO 64 module, text in 32 or 64 columns; GRAFIK module, 512x256", "beeper", "32K",
-         "cassette"},
+         "VIDEO 32 or VIDEO 64 module, text in 32 or 64 columns; GRAFIK module, 512x256", "beeper", "32K", "cassette"},
         {kDiskModel, "Tesla MHB8080A (an Intel 8080A), 2.048 MHz",
          "VIDEO 64 module, text in 64 columns; GRAFIK module, 512x256", "beeper", "64K",
          "cassette; two 8-inch disk drives (uPD765)"},

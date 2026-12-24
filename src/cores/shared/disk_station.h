@@ -28,6 +28,7 @@ struct DiskMechanism {
   const char* kind = "5.25inch"; // which drive's sounds it makes
   // Disks of 40 tracks are read two steps to a track, as their makers' own loaders did in a drive of 80 (the SMC-777).
   bool two_steps_for_40_tracks = false;
+  int first_unit = 0; // the number by which a uPD765 selects the first drive
 };
 
 // One floppy drive's slot: its disks, the one in, and each written disk back as an image of the machine's own raw

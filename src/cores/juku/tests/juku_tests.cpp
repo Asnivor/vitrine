@@ -48,9 +48,11 @@ TEST_CASE("Juku monitors start (local)", "[juku][local]") {
 TEST_CASE("Juku BASIC calculates (local)", "[juku][local]") {
   TestMachine machine("juku", "e5104");
   machine.run(kStartFrames);
-  machine.type("B");
+  machine.type("A");
   machine.run(100);
-  machine.type("POKE 30000,6*7\n");
+  machine.type("POKE 30000,6");
+  machine.press_shifted("Key Shift", "Key :");
+  machine.type("7\n");
   machine.run(50);
   CHECK(machine.peek(30000) == 42);
 }

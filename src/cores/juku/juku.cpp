@@ -600,7 +600,7 @@ public:
         monitors.push_back({rom.id, rom.label});
       }
       schema.add_enum("monitor", "Monitor ROM", "", kMonitors[0].id, std::move(monitors));
-      schema.add_bool("basic", "BASIC cartridge", "JBASIC, which B at the monitor's prompt starts.", true);
+      schema.add_bool("basic", "BASIC cartridge", "JBASIC, which A at the monitor's prompt starts.", true);
       return schema;
     }();
     return kSync;

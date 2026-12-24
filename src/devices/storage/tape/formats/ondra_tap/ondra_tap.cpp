@@ -135,7 +135,8 @@ TapeBlock signal_of(const Block& block) {
   TapeBlock out;
   out.type = TapeBlockType::PureData;
   const std::string number(block.header.begin() + kNumberAt, block.header.begin() + kNumberAt + kNumberSize);
-  out.add_info(TapeInfo::Title, name_of(block) + " block" + number.substr(0, number.find('\0')) + ", " +
+  out.add_info(TapeInfo::Title, name_of(block) + " block " +
+                                    number.substr(std::min(number.find_first_not_of(' '), number.size())) + ", " +
                                     std::to_string(block.data.size()) + " bytes");
   SignalWriter signal(out);
   signal.bits(false, kGapBits);
@@ -218,7 +219,9 @@ std::vector<std::uint8_t> ondra_tap_of_program(View program, std::string_view na
     header[kKindAt] = kProgramKind;
     header[kDataMarkAt] = 'D';
     ++number;
-    std::ranges::copy((" " + std::to_string(number)).substr(0, kNumberSize), header.begin() + kNumberAt);
+    const std::string digits = std::to_string(number); // to the right, or ViLi loads the program and doesn't start it
+    std::ranges::fill_n(header.begin() + kNumberAt, kNumberSize, std::uint8_t{' '});
+    std::ranges::copy(digits, header.begin() + kNumberAt + static_cast<std::ptrdiff_t>(kNumberSize - digits.size()));
     header[kLastAt] = program.empty() ? kLastBlock : std::uint8_t{0};
     header[kSizeAt] = static_cast<std::uint8_t>(size);
     header[kSizeAt + 1] = static_cast<std::uint8_t>(size >> 8);
