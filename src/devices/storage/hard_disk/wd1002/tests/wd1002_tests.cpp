@@ -1,0 +1,107 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "devices/storage/hard_disk/wd1002/wd1002.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <cstdint>
+#include <memory>
+#include <utility>
+#include <vector>
+
+namespace vitrine::devices {
+namespace {
+
+constexpr int kSectors = 306 * 4 * 17;
+constexpr std::int64_t kLong = 1'000'000; // longer than any command
+
+struct Bench {
+  Bench() : disk(DiskImage::open(std::vector<std::uint8_t>(std::size_t{kSectors} * DiskImage::kSectorBytes))) {
+    board.attach(disk.get());
+  }
+  void address(int cylinder, int head, int sector) {
+    board.write(3, static_cast<std::uint8_t>(sector), time);
+    board.write(4, static_cast<std::uint8_t>(cylinder), time);
+    board.write(5, static_cast<std::uint8_t>(cylinder >> 8), time);
+    board.write(6, static_cast<std::uint8_t>(0xA8 | head), time); // as the Kaypro does: ECC, 512 bytes, drive 1
+  }
+  std::uint8_t wait() {
+    time += kLong;
+    return board.read(7, time);
+  }
+  void write_sector(std::uint8_t value) {
+    board.write(7, 0x30, time);
+    CHECK((board.read(7, time) & 0x08) != 0);
+    for (int i = 0; i < 512; ++i) {
+      board.write(0, static_cast<std::uint8_t>(value + i), time);
+    }
+    CHECK((board.read(7, time) & 0x80) != 0);
+  }
+
+  Wd1002 board{0};
+  std::shared_ptr<DiskImage> disk;
+  std::int64_t time = 0;
+};
+
+} // namespace
+
+TEST_CASE("WD1002: a sector is written and read back", "[wd1002]") {
+  Bench bench;
+  bench.address(200, 3, 16);
+  bench.write_sector(7);
+  CHECK(bench.wait() == 0x50);
+  CHECK(bench.disk->has_writes());
+
+  bench.address(0, 0, 0);
+  bench.board.write(7, 0x20, bench.time);
+  CHECK(bench.wait() == 0x58);
+  CHECK(bench.board.read(0, bench.time) == 0);
+
+  bench.address(200, 3, 16);
+  bench.board.write(7, 0x20, bench.time);
+  CHECK((bench.board.read(7, bench.time) & 0x80) != 0);
+  CHECK(bench.wait() == 0x58);
+  for (int i = 0; i < 512; ++i) {
+    REQUIRE(bench.board.read(0, bench.time) == static_cast<std::uint8_t>(7 + i));
+  }
+  CHECK(bench.board.read(7, bench.time) == 0x50);
+  DiskImage::Sector last{};
+  REQUIRE(bench.disk->read((200 * 4 + 3) * 17 + 16, last));
+  CHECK(last[1] == 8);
+}
+
+TEST_CASE("WD1002: a sector that isn't there, and a drive that isn't", "[wd1002]") {
+  Bench bench;
+  bench.address(0, 0, 17);
+  bench.board.write(7, 0x20, bench.time);
+  CHECK((bench.wait() & 0x01) != 0);
+  CHECK(bench.board.read(1, bench.time) == 0x10);
+
+  bench.board.attach(nullptr);
+  CHECK(bench.board.read(7, bench.time) == 0x01);
+  bench.board.write(7, 0x10, bench.time);
+  CHECK((bench.wait() & 0x41) == 0x01);
+}
+
+TEST_CASE("WD1002: formatting a track leaves the others alone", "[wd1002]") {
+  Bench bench;
+  bench.address(5, 1, 2);
+  bench.write_sector(1);
+  (void)bench.wait();
+  bench.address(5, 2, 2);
+  bench.write_sector(1);
+  (void)bench.wait();
+  bench.board.write(7, 0x50, bench.time);
+  for (int i = 0; i < 512; ++i) {
+    bench.board.write(0, 0, bench.time);
+  }
+  CHECK((bench.wait() & 0x81) == 0);
+  DiskImage::Sector data{};
+  REQUIRE(bench.disk->read((5 * 4 + 2) * 17 + 2, data));
+  CHECK(data[0] == 0xE5);
+  REQUIRE(bench.disk->read((5 * 4 + 1) * 17 + 2, data));
+  CHECK(data[0] == 1);
+}
+
+} // namespace vitrine::devices
