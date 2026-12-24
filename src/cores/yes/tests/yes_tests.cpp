@@ -35,13 +35,15 @@ TEST_CASE(":YES starts without a disk (local)", "[yes][local]") {
 TEST_CASE(":YES starts DOS Plus and answers its keyboard (local)", "[yes][local]") {
   TestMachine machine("yes", "yes");
   machine.insert_file("drive_a", kDosPlus);
+  // The disk's program for making a system disk goes on only when this one is protected.
+  machine.session().set_write_protected(machine.slot("drive_a"), true);
   machine.run(2500);
   CHECK(machine.session().core().service<emu::DriveActivity>()->drives().front().steps > 5);
-  const int before = machine.lit_pixels();
-  REQUIRE(before > 300);
-  machine.type("DIR\n", 6, 6);
-  machine.run(300);
-  CHECK(machine.lit_pixels() > before + 300);
+  REQUIRE(machine.lit_pixels() > 300);
+  const auto before = machine.picture();
+  machine.type(" ", 6, 6);
+  machine.run(500);
+  CHECK(machine.rows_changed(before) > 30); // more than a cursor
 }
 
 TEST_CASE(":YES states replay (local)", "[yes][local]") {

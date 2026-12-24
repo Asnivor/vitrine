@@ -108,7 +108,8 @@ TEST_CASE("Mindset starts (local)", "[mindset][local]") {
 TEST_CASE("Mindset runs Vyper from its disk (local)", "[mindset][local]") {
   TestMachine machine("mindset", "mindset");
   machine.insert_file("drive_a", kVyper);
-  machine.run(300);
+  machine.run(350);
+  machine.press({"Key Alt", "Key Reset"}); // out of the settings, which come first when the battery was out
   auto* drives = machine.session().core().service<emu::DriveActivity>();
   REQUIRE(drives != nullptr);
   machine.run(1500);

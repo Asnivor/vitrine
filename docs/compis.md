@@ -20,11 +20,13 @@ of 1986. It ran CP/M-86 under Intel's iRMX, and later MS-DOS.
 | `3.02` | September 1986 |
 | `3.03` | March 1987, the default |
 
+ROM 2.0 is four chips and has another map than the later ones.
+
 ## 3. The hardware as emulated
 
 - **Processor.** 80186 at 7.68 MHz, with an Intel 80130 for more interrupts and timers.
 - **Picture.** A graphics board with a uPD7220 and memory that the CPU only reaches through it. HRG has 32K and 640 by 400
-  dots; UHRG has 128K and up to 1280 by 800. The raster follows the number of lines the chip was given. One colour: green,
+  dots; UHRG has 128K and 1280 by 800, interlaced: two fields of 400 lines, drawn here in one go. The raster follows the number of lines the chip was given. One colour: green,
   amber or white.
 - **Keyboard.** An 8748 with its real program, on a serial line to an 8251, bit by bit. Its loudspeaker is the machine's.
 - **Clock.** An MM58174, which starts at noon on 1 January 1986, so that runs repeat.
@@ -55,7 +57,7 @@ with a sign in a frame have left Alt with 1 to 7. Avbryt is ScrollLock, Start-St
 ## 7. Media
 
 Drives A and B take 720K disks as `.img`, `.td0`, `.mfm`, `.imd`, `.hfe`, `.scp` and the other PC disk formats. A disk with a
-system starts by itself.
+system starts by itself. The disks of system 2, which is CP/M-86, have no FAT directory, so the media library can't list them.
 
 ## 8. Checked with
 

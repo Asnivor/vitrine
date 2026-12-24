@@ -45,10 +45,10 @@ TEST_CASE("RM Nimbus starts MS-DOS and answers its keyboard (local)", "[nimbus][
   TestMachine machine("nimbus", "pc-186");
   machine.insert_file("drive_a", kDos);
   machine.run(3000);
-  const int before = machine.lit_pixels();
+  const auto before = machine.picture();
   machine.type("DIR\n");
   machine.run(300);
-  CHECK(machine.lit_pixels() > before + 500);
+  CHECK(machine.rows_changed(before) > 30); // more than a cursor
 }
 
 TEST_CASE("RM Nimbus states replay (local)", "[nimbus][local]") {

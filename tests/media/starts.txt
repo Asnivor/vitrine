@@ -22,10 +22,14 @@ rm380z tape * : never, COS's L wants the file's name, and only puts it into memo
 rm480z tape * : never, BASIC's LOAD wants the program's name
 
 a5105 disk1 * : itself
+nimbus drive_a * : itself
+compis drive_a * : itself
+yes drive_a * : itself
 # A listing needs BASIC in the module slot, and then loading.cpp types MLOAD; the disk unit's machine comes without
 iq151 tape bas txt : by its contents
 
 # A cartridge or a ROM is there when the machine is switched on. (Put down by their kind: not each tried.)
+nimbus hard_disk * : itself
 adam cartridge * : itself
 alphatronic cartridge * : itself
 amstradcpc cartridge * : itself

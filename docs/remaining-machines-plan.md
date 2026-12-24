@@ -95,7 +95,7 @@ A model that doesn't run real software isn't offered; the machine's document say
 
 - **Machines:** RM Nimbus PC-186; TeleNova Compis; Mindset; Philips :YES.
 - **Hardware:** The 80186 is here. Three of the four are school or graphics machines of about 1984 with their own video.
-- **Order and risks:** Nimbus (the most software: UK schools), Mindset (its own blitter), Compis (7220 video, here). The :YES last: MAME's doesn't work and no software is known.
+- **Order and risks:** Nimbus (the most software: UK schools), Mindset (its own blitter), Compis (7220 video, here). The :YES last: MAME's doesn't work. Its DOS Plus system disk has been found since.
 
 ## <a id="japanz80"></a>Japanese Z80 machines
 

@@ -1043,6 +1043,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "c128" && one_of(ext, "d64 d71 g64 g71")) {
     return commodore_disk(data, name, true);
   }
+  if (core == "mindset") {
+    return "~350{Alt+Reset}"; // out of the settings, which come first since nothing remembers them
+  }
   if (core == "atom" && one_of(ext, "dsk ssd")) {
     return atom_disk(data, name);
   }

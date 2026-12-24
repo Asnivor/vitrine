@@ -45,7 +45,10 @@ Alt with 1 to 0, and Start, Pause, Sys Config, Reset, Break and End have left Al
 ## 6. Media
 
 Drives A and B take 360K disks as `.img`, `.imd`, `.td0`, `.scp`, `.hfe`, `.mfm` and the other PC disk formats. A disk with a
-system starts by itself.
+system starts by itself, once the settings are left.
+
+The settings screen comes first at every start, since nothing keeps what is set there. Alt and Reset together leave it.
+Vitrine types them when it loads a disk itself.
 
 ## 7. Checked with
 

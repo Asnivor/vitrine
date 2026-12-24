@@ -2157,6 +2157,57 @@ The Mk 1 needs ROS 1.2B and the three BASIC chips. Their dumps hold the same 8K 
 | `poly1.systemdev` | Poly system ROM of the development Poly (slrt15_00f9.bin) | optional | no | `Poly system ROM of the development Poly (slrt15_00f9.bin)`, 4096, `c5c74b0f66e8969c12db03899244e18228be38eb`, ideal |
 | `poly1.proteus` | Proteus ROM, version 3.0 (proteusv30) | **required** | no | `Proteus ROM, version 3.0 (proteusv30)`, 4096, `b00a4c13cb3bb5b1a7b5eabdc0cb0415de001d4d`, ideal<br>`the same, as read from the chip`, 4096, `f73aff8b3d85448f603a2fe807e3a7e02550db27`, ideal |
 
+## RM Nimbus (`nimbus`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `nimbus.bios125a.even` | RM Nimbus: BIOS 1.25a (December 1985), even bytes | optional | no | `RM Nimbus: BIOS 1.25a (December 1985), even bytes`, 32768, `32cc2485468c6a9944e505162e319a283eef8a84`, ideal |
+| `nimbus.bios125a.odd` | RM Nimbus: BIOS 1.25a (December 1985), odd bytes | optional | no | `RM Nimbus: BIOS 1.25a (December 1985), odd bytes`, 32768, `12e1a7d22439d512b221c355d641d113f0e6568e`, ideal |
+| `nimbus.bios131a.even` | RM Nimbus: BIOS 1.31a (June 1986), even bytes | optional | no | `RM Nimbus: BIOS 1.31a (June 1986), even bytes`, 32768, `456bbe37afcd4429cca76ba2d6bd534dfda3fc9c`, ideal |
+| `nimbus.bios131a.odd` | RM Nimbus: BIOS 1.31a (June 1986), odd bytes | optional | no | `RM Nimbus: BIOS 1.31a (June 1986), odd bytes`, 32768, `1b640163a7efbc24381c7b24976a8609c066959b`, ideal |
+| `nimbus.bios132c.even` | RM Nimbus: BIOS 1.32c (March 1987), even bytes | optional | no | `RM Nimbus: BIOS 1.32c (March 1987), even bytes`, 32768, `4348b293f5c443453c08663809bfa5c462222137`, ideal |
+| `nimbus.bios132c.odd` | RM Nimbus: BIOS 1.32c (March 1987), odd bytes | optional | no | `RM Nimbus: BIOS 1.32c (March 1987), odd bytes`, 32768, `1db5e3ff8bb237f006b53d5f91b080f99e95a58e`, ideal |
+| `nimbus.bios132d.even` | RM Nimbus: BIOS 1.32d (January 1989), even bytes | optional | no | `RM Nimbus: BIOS 1.32d (January 1989), even bytes`, 32768, `29309cb8bfe9256d4684f3e6575e3720b0dcacd4`, ideal |
+| `nimbus.bios132d.odd` | RM Nimbus: BIOS 1.32d (January 1989), odd bytes | optional | no | `RM Nimbus: BIOS 1.32d (January 1989), odd bytes`, 32768, `b5cb16df23bd30af5556660364e4733790f99164`, ideal |
+| `nimbus.bios132f.even` | RM Nimbus: BIOS 1.32f (November 1989), even bytes | **required** | no | `RM Nimbus: BIOS 1.32f (November 1989), even bytes`, 32768, `af806405ec6fbc20385705f90d5059a47de17b08`, ideal |
+| `nimbus.bios132f.odd` | RM Nimbus: BIOS 1.32f (November 1989), odd bytes | **required** | no | `RM Nimbus: BIOS 1.32f (November 1989), odd bytes`, 32768, `da7f828f7f96087518bea1a3d89fee59b283b4ba`, ideal |
+| `nimbus.bios140d.even` | RM Nimbus: BIOS 1.40d (February 1990), even bytes | optional | no | `RM Nimbus: BIOS 1.40d (February 1990), even bytes`, 32768, `3baa369a0e7ef138ca29aae0ee8a89ab670a02b9`, ideal |
+| `nimbus.bios140d.odd` | RM Nimbus: BIOS 1.40d (February 1990), odd bytes | optional | no | `RM Nimbus: BIOS 1.40d (February 1990), odd bytes`, 32768, `82e0dcdc6c7a83339af68d6cb61211fcb14bed88`, ideal |
+| `nimbus.controller` | RM Nimbus: peripheral controller (8031) | **required** | no | `RM Nimbus: peripheral controller 1.02u`, 4096, `0f11e0b7386c6368d20e1fc7a6196d670f924825`, ideal |
+| `nimbus.settings` | RM Nimbus: settings memory as delivered | optional | no | `RM Nimbus: settings memory`, 32, `0b6607f008dd92d6ab9af62b0b042fc3f5f4461c`, ideal |
+
+## Mindset (`mindset`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `mindset.bios.even` | Mindset: BIOS 1.7, even bytes | **required** | no | `Mindset: BIOS 1.7, even bytes`, 16384, `676f30f170c14174dbff3b5cbf98d0f23472b7c4`, ideal |
+| `mindset.bios.odd` | Mindset: BIOS 1.7, odd bytes | **required** | no | `Mindset: BIOS 1.7, odd bytes`, 16384, `39105eacdd7ddc13e449e2c32743e828bef33595`, ideal |
+| `mindset.system` | Mindset: system controller (8042) | **required** | no | `Mindset: system controller (8042)`, 2048, `2f0bf5b134dc703cbc72e0c6df5b7beda1b39e70`, ideal |
+| `mindset.sound` | Mindset: sound controller (8042) | **required** | no | `Mindset: sound controller (8042)`, 2048, `30cdc0dedaa5246f4952df452a99ca22e3cd0636`, ideal |
+| `mindset.keyboard` | Mindset: keyboard controller (8749), 3.0 | **required** | no | `Mindset: keyboard controller (8749), 3.0`, 2048, `1d01dbda4730f26125ba2564a608c2f8ddfc05b3`, ideal |
+
+## Compis (`compis`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `compis.rom20.ic40` | Compis: ROM 2.0, IC40 | optional | no | `Compis: ROM 2.0, IC40`, 16384, `eaf8ae897e1a4b62d3038ff23777ce8741b766ef`, ideal |
+| `compis.rom20.ic36` | Compis: ROM 2.0, IC36 | optional | no | `Compis: ROM 2.0, IC36`, 16384, `8ba33d206351c52f44f1aa76cc4d7f292dcef761`, ideal |
+| `compis.rom20.ic39` | Compis: ROM 2.0, IC39 | optional | no | `Compis: ROM 2.0, IC39`, 16384, `cac36c9caa2f5bb42d7a6d5b84f419318628935f`, ideal |
+| `compis.rom20.ic35` | Compis: ROM 2.0, IC35 | optional | no | `Compis: ROM 2.0, IC35`, 16384, `f32e43604107def2c2259898926d090f2ed62104`, ideal |
+| `compis.rom302.ic39` | Compis: ROM 3.02, IC39 | optional | no | `Compis: ROM 3.02, IC39`, 32768, `4cbd4ba6c6c915c04dfc913ec49f87c1dd7344e3`, ideal |
+| `compis.rom302.ic35` | Compis: ROM 3.02, IC35 | optional | no | `Compis: ROM 3.02, IC35`, 32768, `572e45030de552bb1949a7facbc885b8bf033fc6`, ideal |
+| `compis.rom303.ic39` | Compis: ROM 3.03, IC39 | **required** | no | `Compis: ROM 3.03, IC39`, 32768, `44ea20ef4008849af036c1a945bc4f27431048fb`, ideal |
+| `compis.rom303.ic35` | Compis: ROM 3.03, IC35 | **required** | no | `Compis: ROM 3.03, IC35`, 32768, `eb6b2e3cb0f42fd5ffdf44f70e652ecb9714ce30`, ideal |
+| `compis.keyboard` | Compis: keyboard processor (8748) | **required** | no | `Compis: keyboard processor, 1.3`, 2048, `c04e2d325b9c04818bc7c47c3bf32b13862b11ec`, ideal |
+
+## :YES (`yes`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `yes.rom.even` | Philips :YES: ROM, even bytes (23494) | **required** | no | `Philips :YES: ROM, even bytes (23494)`, 32768, `63af83c4055395a086c014f66dabbac1a728fb14`, ideal |
+| `yes.rom.odd` | Philips :YES: ROM, odd bytes (23484) | **required** | no | `Philips :YES: ROM, odd bytes (23484)`, 32768, `f888f3c291c405f6cb873b5f8ba00eb638947cbb`, ideal |
+| `yes.characters` | Philips :YES: characters (23502) | **required** | no | `Philips :YES: characters (23502)`, 8192, `87c3a6cb7fbe982f88abb85426785228c2b33bb7`, ideal |
+
 ## Olivetti M20 (`m20`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

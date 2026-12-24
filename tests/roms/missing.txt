@@ -18,6 +18,7 @@ c16
 c64
 cbm2
 cgenie
+compis
 comx35
 cortex
 crvision
@@ -49,6 +50,7 @@ mac
 mc10
 microbee
 microtan
+mindset
 msx
 mtx
 multi8
@@ -57,6 +59,7 @@ mz2500
 mz80b
 nascom
 newbrain
+nimbus
 oric
 orion128
 osborne
@@ -104,6 +107,7 @@ vip
 vtech
 x1
 x68000
+yes
 z1013
 z88
 zx80

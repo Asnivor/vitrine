@@ -1,6 +1,6 @@
 # Philips :YES
 
-Core id `yes`: Philips Austria's computer (P2056) of April 1985. It has Digital Research's DOS Plus in its ROM and runs those
+Core id `yes`: Philips Austria's computer (P2056) of April 1985. It came with Digital Research's DOS Plus and runs those
 MS-DOS and CP/M-86 programs that keep to the system's calls; its hardware isn't a PC's.
 
 ## 1. Status
@@ -49,7 +49,10 @@ are ours: no photograph shows their legends.
 ## 6. Media
 
 Drives A and B take 720K disks as `.img`, `.imd`, `.td0`, `.scp`, `.hfe`, `.mfm` and the other PC disk formats. A disk whose boot
-sector names the :YES starts by itself; without one the ROM starts DOS Plus.
+sector names the :YES starts by itself; without one the ROM shows a
+picture that asks for a disk.
+
+The DOS Plus master disk begins by making a system disk of itself, and goes on only if it is write-protected.
 
 ## 7. Checked with
 

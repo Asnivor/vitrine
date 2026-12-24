@@ -2,7 +2,7 @@
 
 # Philips :YES
 
-Philips Austria's 80186 computer of 1985, with DOS Plus in its ROM. What it does, how it was checked and what is open is in
+Philips Austria's 80186 computer of 1985, sold with DOS Plus. What it does, how it was checked and what is open is in
 [`docs/philips-yes.md`](../../../docs/philips-yes.md).
 
 | File | Contents |

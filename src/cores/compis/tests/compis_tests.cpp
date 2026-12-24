@@ -57,10 +57,10 @@ TEST_CASE("Compis II starts MS-DOS and answers its keyboard (local)", "[compis][
   TestMachine machine("compis", "compis2");
   machine.insert_file("drive_a", kDos);
   machine.run(3000);
-  const int before = machine.lit_pixels();
+  const auto before = machine.picture();
   machine.type("DIR\n", 6, 6);
   machine.run(300);
-  CHECK(machine.lit_pixels() > before + 300);
+  CHECK(machine.rows_changed(before) > 30); // more than a cursor
 }
 
 TEST_CASE("Compis states replay (local)", "[compis][local]") {

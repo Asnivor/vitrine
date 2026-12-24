@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-// Philips's :YES (1985), from Philips Austria: an 80186 at 8 MHz with Digital Research's DOS Plus in its ROM. It runs
+// Philips's :YES (1985), from Philips Austria: an 80186 at 8 MHz with Digital Research's DOS Plus on its disk. It runs
 // MS-DOS programs that keep to DOS and the BIOS, but its hardware isn't a PC's:
 //
 //   400  8256: serial port, printer, timers, interrupts      580  drive select   5A0  keyboard
@@ -495,7 +495,7 @@ public:
                                 ":YES",
                                 ":YES",
                                 "Vitrine contributors",
-                                "Philips Austria's computer with DOS Plus in its ROM: an 80186 that runs MS-DOS and "
+                                "Philips Austria's computer, sold with DOS Plus: an 80186 that runs MS-DOS and "
                                 "CP/M-86 programs without being an IBM PC inside.",
                                 "Philips",
                                 1985};
