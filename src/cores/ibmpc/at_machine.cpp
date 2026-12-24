@@ -29,7 +29,8 @@ struct ProcessorSpeed {
   int waits; // of the board's memory, for each cycle
 };
 // By the settings' names. A later board's cache or interleaved memory keeps up with its processor.
-constexpr std::array<ProcessorSpeed, 8> kSpeeds{{{"286-6", 4200, 1},
+constexpr std::array<ProcessorSpeed, 9> kSpeeds{{{"286-6", 4200, 1},
+                                                 {"286-8", 3150, 1},
                                                  {"286-10", 2520, 1},
                                                  {"286-12", 2100, 1},
                                                  {"386sx-16", 1575, 1},
@@ -51,7 +52,7 @@ AtVideo video_from(std::string_view name) {
 std::string processor_name(const SettingsValues& settings) {
   switch (model_from(settings.get_string("model"))) {
   case Model::kAt5170:
-    return "286-6";
+    return settings.get_string("bios_5170") == "1985-11" ? "286-8" : "286-6"; // which each BIOS was sold with
   case Model::kAt286:
     return settings.get_string("processor_286");
   case Model::kAt386:

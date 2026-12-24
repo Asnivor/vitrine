@@ -52,6 +52,12 @@ std::vector<Part> system_roms(Model model, const emu::SettingsValues& settings) 
     if (settings.get_string("bios_5170") == "1984") {
       return {{0xF0000, "ibmpc.5170-bios-1984-even", "ibmpc.5170-bios-1984-odd"}};
     }
+    if (settings.get_string("bios_5170") == "1985-11") {
+      return {{0xF0000, "ibmpc.5170-bios-1985-11-even", "ibmpc.5170-bios-1985-11-odd"}};
+    }
+    if (settings.get_string("bios_5170") == "landmark") {
+      return {{0xF0000, "ibmpc.5170-landmark-even", "ibmpc.5170-landmark-odd"}};
+    }
     return {{0xF0000, "ibmpc.5170-bios-1985-even", "ibmpc.5170-bios-1985-odd"}};
   case Model::kAt286:
     return {{0xF0000, "ibmpc.at286-bios"}};
@@ -70,6 +76,9 @@ std::vector<Part> system_roms(Model model, const emu::SettingsValues& settings) 
     return {{0xFC000, even, odd}, {0xC0000, "ibmpc.pc1640-iga-bios"}};
   }
   case Model::kM24:
+    if (settings.get_string("bios_m24") == "att-1.1") {
+      return {{0xFC000, "ibmpc.6300-bios-even", "ibmpc.6300-bios-odd"}};
+    }
     return {{0xFC000, "ibmpc.m24-bios-even", "ibmpc.m24-bios-odd"}};
   case Model::kPc1512:
     if (settings.get_string("bios_pc1512") == "1986") {
@@ -80,6 +89,9 @@ std::vector<Part> system_roms(Model model, const emu::SettingsValues& settings) 
     break;
   }
   if (model == Model::kXt5160) {
+    if (settings.get_string("bios_5160") == "landmark") {
+      return {{0xF0000, "ibmpc.5160-basic-1986"}, {0xF8000, "ibmpc.landmark"}};
+    }
     if (settings.get_string("bios_5160") == "1982") {
       return {{0xF0000, "ibmpc.5160-basic-1982"}, {0xF8000, "ibmpc.5160-bios-1982"}};
     }
@@ -87,7 +99,14 @@ std::vector<Part> system_roms(Model model, const emu::SettingsValues& settings) 
   }
   const std::string& date = settings.get_string("bios_5150");
   std::vector<Part> parts;
-  if (date == "1982") {
+  if (date == "landmark") {
+    // An image for the XT's larger socket, with the 8 KB four times; BASIC's ROMs stay in theirs.
+    parts = {{0xF8000, "ibmpc.landmark"},
+             {0xF6000, "ibmpc.5150-basic11-f6"},
+             {0xF8000, "ibmpc.5150-basic11-f8"},
+             {0xFA000, "ibmpc.5150-basic11-fa"},
+             {0xFC000, "ibmpc.5150-basic11-fc"}};
+  } else if (date == "1982") {
     parts = {{0xF6000, "ibmpc.5150-basic11-f6"},
              {0xF8000, "ibmpc.5150-basic11-f8"},
              {0xFA000, "ibmpc.5150-basic11-fa"},
@@ -194,6 +213,18 @@ std::span<const emu::FirmwareRequirement> firmware_files() {
        "Western Digital WD1002A-WX1's Super BIOS",
        false,
        {{"601d7ceab282394ebab50763c267e915a6a2166a", 8192, "wdbios.rom"}}},
+      {"ibmpc.fixed-disk-ibm-1982",
+       "IBM Fixed Disk Adapter BIOS of 1982 (5000059, 6359121)",
+       false,
+       {{"6691be4f6a8d690c696ad8b259708d3e7e87ad89", 8192, "IBM_XEBEC_5000059_1982.BIN"}}},
+      {"ibmpc.fixed-disk-ibm-1985",
+       "IBM Fixed Disk Adapter BIOS of 1985 (62X0822)",
+       false,
+       {{"889110955607c9f1d87c99d117c306f808c2bfaf", 8192, "IBM_XEBEC_62X0822_1985.BIN"}}},
+      {"ibmpc.landmark",
+       "Supersoft/Landmark diagnostics 1.2 for the PC and XT",
+       false,
+       {{"6691d33f43eddd3b0a6269ef985f5be8705ba55f", 32768, "Supersoft_PCXT_32KB.bin"}}},
       {"ibmpc.pcjr-bios",
        "PCjr BIOS, with cassette BASIC and diagnostics",
        false,
@@ -290,6 +321,14 @@ std::span<const emu::FirmwareRequirement> firmware_files() {
        "Olivetti M24 BIOS 1.43, odd addresses",
        false,
        {{"1066dcc849e6289b5ac6372c84a590e456d497a6", 8192, "olivetti_m24_version_1.43_high.bin"}}},
+      {"ibmpc.6300-bios-even",
+       "AT&T PC 6300 BIOS 1.1, even addresses",
+       false,
+       {{"51259cf9fd9f6a6855d52730206ff66ad3367ea4", 8192, "AT&T PC 6300 - BIOS ROM - Version 1.1 - Low.bin"}}},
+      {"ibmpc.6300-bios-odd",
+       "AT&T PC 6300 BIOS 1.1, odd addresses",
+       false,
+       {{"c2ede7ce4472c77462d1d841e2b47e8b306c563d", 8192, "AT&T PC 6300 - BIOS ROM - Version 1.1 - High.bin"}}},
       {"ibmpc.m24-characters",
        "Olivetti M24 character generator (GO380 258)",
        false,
@@ -322,6 +361,22 @@ std::span<const emu::FirmwareRequirement> firmware_files() {
        "AT BIOS of 10 January 1984, odd addresses (6181029)",
        false,
        {{"a7b885cfd38710c9bc509da1e3ba9b543a2760be", 32768, "6181029.u47"}}},
+      {"ibmpc.5170-bios-1985-11-even",
+       "AT BIOS of 15 November 1985, even addresses (61X9266)",
+       false,
+       {{"8e8e5c863ae3b8c55fd394e345d8cca48b6e575c", 32768, "BIOS_5170_15NOV85_U27_61X9266_27256.BIN"}}},
+      {"ibmpc.5170-bios-1985-11-odd",
+       "AT BIOS of 15 November 1985, odd addresses (61X9265)",
+       false,
+       {{"22ed4e2be9f948682891e2fd056a97dbea01203c", 32768, "BIOS_5170_15NOV85_U47_61X9265_27256.BIN"}}},
+      {"ibmpc.5170-landmark-even",
+       "Supersoft/Landmark diagnostics 1.2 for the AT, even addresses",
+       false,
+       {{"c4a5310341f346dd072d096152060ef5e4430a7f", 32768, "5170_EVEN_LOW_U27_27256.bin"}}},
+      {"ibmpc.5170-landmark-odd",
+       "Supersoft/Landmark diagnostics 1.2 for the AT, odd addresses",
+       false,
+       {{"97a0cf589b93551ed1d03bd622cbc8fd5634512f", 32768, "5170_ODD_HIGH_U47_27256.bin"}}},
       {"ibmpc.at286-bios",
        "AMI 286 BIOS of 9 April 1990 (D286-6061)",
        false,
@@ -335,12 +390,9 @@ std::span<const emu::FirmwareRequirement> firmware_files() {
        false,
        {{"51b41fa44d92151025fc9ad06e518e906935e689", 65536, "at486.bin"}}},
       {"ibmpc.at486-award-bios",
-       "Award 486 BIOS 4.50G, which has a PS/2 mouse",
+       "Award 486 BIOS 4.50G of 20 November 1994, which has a PS/2 mouse",
        false,
-       {{"d5c4ee484941bbb8ca756c5f6e53382748bbcfd6", 65536, "486-sis_486sl.bin"},
-        {"f15a7e9311cc17afe86da0b369607768b030ddec", 65536, "giovp315.rom"},
-        {"ee93a2f1ec84a3d67e267d0a490029f9165f1533", 65536, "3073.bin"},
-        {"999d4b58204e0b0f33262d0613c855b528bf9597", 65536, "306gcd00.awd"}}},
+       {{"999d4b58204e0b0f33262d0613c855b528bf9597", 65536, "306gcd00.awd"}}},
       {"ibmpc.ega-bios",
        "Enhanced Graphics Adapter BIOS (6277356)",
        false,
@@ -414,8 +466,13 @@ RomSet load_roms(Model model, const emu::CoreCreateParams& params) {
     }
   }
   const bool has_slots = model == Model::kPc5150 || model == Model::kXt5160 || is_fast_8086(model);
-  if (has_slots && params.sync_settings.get_string("hard_disk") == "wd1002") {
-    roms.images.push_back({0xC8000, load(params, "ibmpc.fixed-disk-wd")});
+  if (has_slots) {
+    const std::string& adapter = params.sync_settings.get_string("hard_disk");
+    if (adapter != "none") {
+      roms.images.push_back({0xC8000, load(params, adapter == "ibm-1982"   ? "ibmpc.fixed-disk-ibm-1982"
+                                                   : adapter == "ibm-1985" ? "ibmpc.fixed-disk-ibm-1985"
+                                                                           : "ibmpc.fixed-disk-wd")});
+    }
   }
   return roms;
 }

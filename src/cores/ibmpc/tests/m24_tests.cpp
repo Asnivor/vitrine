@@ -125,4 +125,18 @@ TEST_CASE("The Olivetti M24 passes its self-test, takes its keyboard's keys and 
   CHECK(replay_hash(*session) == first);
 }
 
+TEST_CASE("The M24 starts DOS with the BIOS of AT&T's PC 6300 (local)", "[ibmpc][m24]") {
+  if (!options().firmware("ibmpc.6300-bios-even") || !options().firmware("ibmpc.m24-characters") ||
+      !options().firmware("ibmpc.m24-keyboard")) {
+    SKIP("Local AT&T ROMs unavailable");
+  }
+  auto session = make({{"model", "m24"}, {"ram_m24", "256"}, {"bios_m24", "att-1.1"}});
+  if (!insert(*session, 0, "ibm5150/pcdos33.zip", "startup")) {
+    SKIP("Local DOS unavailable");
+  }
+  const bool started = run_until(*session, "Enter new date", 7000);
+  INFO(screen(*session, 80));
+  CHECK(started);
+}
+
 } // namespace vitrine::cores::ibmpc

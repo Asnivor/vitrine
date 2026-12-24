@@ -120,26 +120,34 @@ constexpr int kPrinterInterrupt = 0x10;
 constexpr std::int64_t kAcknowledgeTime = 10 * kMicrosecond;
 constexpr std::size_t kMostPrinted = 8192;
 
-// The drives the hard disk adapter's ROM knows, in the order its switches number them (its table at 38h).
+// The drives each hard disk adapter's ROM knows, in the order its switches number them: the Western Digital's table is
+// at 38h, IBM's at 3E7h (1982) and 3FFh (1985). IBM's ROMs take the first drive's from bits 2 and 3 of the switches,
+// the Western Digital's from bits 0 and 1.
 struct DriveShape {
   int cylinders;
   int heads;
 };
-constexpr std::array<DriveShape, 4> kKnownDrives{{{612, 4}, {615, 6}, {977, 5}, {615, 4}}};
-constexpr std::uint8_t kSwitchesOpen = 0xFC; // but for the first drive's
+using KnownDrives = std::array<DriveShape, 4>;
+constexpr KnownDrives kWesternDigitalDrives{{{612, 4}, {615, 6}, {977, 5}, {615, 4}}};
+constexpr KnownDrives kIbm1982Drives{{{306, 2}, {375, 8}, {306, 6}, {306, 4}}};
+constexpr KnownDrives kIbm1985Drives{{{306, 4}, {612, 4}, {615, 4}, {306, 8}}};
 
 // The switches for a disk: its own type, or the largest that fits on it with its number of heads (the last if none).
-std::uint8_t drive_switches(devices::DiskShape shape) {
-  std::size_t best = kKnownDrives.size() - 1;
+std::uint8_t drive_switches(FixedDiskAdapter adapter, devices::DiskShape shape) {
+  const KnownDrives& drives = adapter == FixedDiskAdapter::kIbm1982   ? kIbm1982Drives
+                              : adapter == FixedDiskAdapter::kIbm1985 ? kIbm1985Drives
+                                                                      : kWesternDigitalDrives;
+  std::size_t best = drives.size() - 1;
   int most = 0;
-  for (std::size_t i = 0; i < kKnownDrives.size(); ++i) {
-    const DriveShape& known = kKnownDrives[i];
+  for (std::size_t i = 0; i < drives.size(); ++i) {
+    const DriveShape& known = drives[i];
     if (known.heads == shape.heads && known.cylinders <= shape.cylinders && known.cylinders > most) {
       best = i;
       most = known.cylinders;
     }
   }
-  return static_cast<std::uint8_t>(kSwitchesOpen | best);
+  const std::size_t others = adapter == FixedDiskAdapter::kWesternDigital ? 0xFC : 0xF3; // left open
+  return static_cast<std::uint8_t>(others | best << (adapter == FixedDiskAdapter::kWesternDigital ? 0 : 2));
 }
 
 } // namespace
@@ -158,7 +166,7 @@ KeyboardKind keyboard_kind(Model model) {
 Disks::Config disks_config(const BoardConfig& config, emu::ControllerDefinition& controller) {
   Disks::Config result;
   result.drives = config.drives;
-  result.hard_disks = config.fixed_disk ? 1 : 0;
+  result.hard_disks = config.fixed_disk != FixedDiskAdapter::kNone ? 1 : 0;
   result.pcjr = config.model == Model::kPcjr;
   result.cassette = config.model == Model::kPc5150 || result.pcjr ? &controller : nullptr;
   return result;
@@ -173,7 +181,7 @@ Board::Board(const BoardConfig& config, RomSet roms, emu::ControllerDefinition& 
   if (config.mouse) {
     mouse_.emplace(controller);
   }
-  if (config.fixed_disk) {
+  if (config.fixed_disk != FixedDiskAdapter::kNone) {
     fixed_disk_.emplace();
   }
   if (config.coprocessor) {
@@ -627,7 +635,7 @@ void Board::attach_fixed_disks() {
     devices::DiskImage* disk = disks_.hard_disk(0);
     fixed_disk_->attach(0, disk);
     if (disk != nullptr) {
-      fixed_disk_->set_switches(drive_switches(disk->shape()));
+      fixed_disk_->set_switches(drive_switches(config_.fixed_disk, disk->shape()));
     }
     fixed_disk_->attach(1, nullptr);
   }

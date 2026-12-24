@@ -238,14 +238,20 @@ TEST_CASE("The XT starts DOS from its hard disk (local)", "[ibmpc]") {
   if (!has_firmware() || !std::filesystem::exists(disk)) {
     SKIP("Local PC ROMs or hard disk unavailable");
   }
-  auto session = make({{"model", "5160"}, {"ram", "128"}, {"hard_disk", "wd1002"}});
-  auto& bay = *session->core().service<emu::MediaBay>();
-  for (auto& file : host::read_media_files(disk, bay, 2)) {
-    session->insert_media(2, std::move(file));
+  for (const char* adapter : {"wd1002", "ibm-1985"}) {
+    CAPTURE(adapter);
+    if (std::string_view(adapter) == "ibm-1985" && !options().firmware("ibmpc.fixed-disk-ibm-1985")) {
+      continue;
+    }
+    auto session = make({{"model", "5160"}, {"ram", "128"}, {"hard_disk", adapter}});
+    auto& bay = *session->core().service<emu::MediaBay>();
+    for (auto& file : host::read_media_files(disk, bay, 2)) {
+      session->insert_media(2, std::move(file));
+    }
+    const bool started = run_until(*session, "Enter new date", 6000);
+    INFO(screen(*session, 80));
+    CHECK(started);
   }
-  const bool started = run_until(*session, "Enter new date", 6000);
-  INFO(screen(*session, 80));
-  CHECK(started);
 }
 
 TEST_CASE("The PC's start-up screen is taken after its memory test (local)", "[ibmpc]") {

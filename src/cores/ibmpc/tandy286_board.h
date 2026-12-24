@@ -23,6 +23,11 @@ public:
   bool take_processor_reset();
   bool take_map_change();
   int take_stall();
+  // The processor's two pulses at once: the 8259 gives its vector with the second.
+  std::uint8_t acknowledge_interrupt() {
+    Board::acknowledge_interrupt();
+    return Board::acknowledge_interrupt();
+  }
   [[nodiscard]] devices::X87* coprocessor() { return x87_ ? &*x87_ : nullptr; }
   void coprocessor_error() { coprocessor_failed_ = true; }
 

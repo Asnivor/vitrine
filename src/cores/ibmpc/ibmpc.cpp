@@ -44,7 +44,11 @@ BoardConfig board_config(const SettingsValues& settings) {
   const bool own_drive = is_tandy(config.model) && config.model != Model::kTandy1000Sx;
   config.drives = {own_drive ? Disks::DriveType::k720K : Disks::drive_type(settings.get_string("drive_a")),
                    pcjr ? Disks::DriveType::kNone : Disks::drive_type(settings.get_string("drive_b"))};
-  config.fixed_disk = !own_video && settings.get_string("hard_disk") != "none";
+  const std::string& adapter = settings.get_string("hard_disk");
+  config.fixed_disk = own_video || adapter == "none" ? FixedDiskAdapter::kNone
+                      : adapter == "ibm-1982"        ? FixedDiskAdapter::kIbm1982
+                      : adapter == "ibm-1985"        ? FixedDiskAdapter::kIbm1985
+                                                     : FixedDiskAdapter::kWesternDigital;
   config.coprocessor = is_tandy_286(config.model) ? settings.get_string("coprocessor_at") == "fitted"
                                                   : !pcjr && settings.get_string("coprocessor") == "8087";
   if (config.model == Model::kPc1640) {
@@ -540,12 +544,20 @@ public:
                        {"at486", "486 clone"}});
       schema
           .add_enum("bios_5150", "BIOS", "The first two only know 544 KB of memory and no hard disk.", "1982",
-                    {{"1982", "27 October 1982"}, {"1981-10", "19 October 1981"}, {"1981-04", "24 April 1981"}})
+                    {{"1982", "27 October 1982"},
+                     {"1981-10", "19 October 1981"},
+                     {"1981-04", "24 April 1981"},
+                     {"landmark", "Supersoft/Landmark diagnostics"}})
           .for_models({"5150"});
       schema
-          .add_enum("bios_5160", "BIOS", "The later one knows 3.5-inch drives.", "1986",
-                    {{"1986", "9 May 1986"}, {"1982", "8 November 1982"}})
+          .add_enum(
+              "bios_5160", "BIOS", "The later one knows 3.5-inch drives.", "1986",
+              {{"1986", "9 May 1986"}, {"1982", "8 November 1982"}, {"landmark", "Supersoft/Landmark diagnostics"}})
           .for_models({"5160"});
+      schema
+          .add_enum("bios_m24", "BIOS", "Olivetti's, or that of the same machine as AT&T sold it.", "1.43",
+                    {{"1.43", "Olivetti 1.43"}, {"att-1.1", "AT&T PC 6300, 1.1"}})
+          .for_models({"m24"});
       schema
           .add_enum("bios_pc1512", "BIOS", "Amstrad's own.", "1987",
                     {{"1987", "1987, version 2"}, {"1986", "1986, version 1"}})
@@ -559,8 +571,11 @@ public:
                     {{"ami", "AMI, 7 July 1991"}, {"award", "Award 4.50G, with a PS/2 mouse"}})
           .for_models({"at486"});
       schema
-          .add_enum("bios_5170", "BIOS", "The later one knows 3.5-inch drives of 720 KB and larger hard disks.", "1985",
-                    {{"1984", "10 January 1984"}, {"1985", "10 June 1985"}})
+          .add_enum("bios_5170", "BIOS", "Those of 1985 know 3.5-inch drives of 720 KB and larger hard disks.", "1985",
+                    {{"1984", "10 January 1984, 6 MHz"},
+                     {"1985", "10 June 1985, 6 MHz"},
+                     {"1985-11", "15 November 1985, 8 MHz"},
+                     {"landmark", "Supersoft/Landmark diagnostics, 6 MHz"}})
           .for_models({"5170"});
       schema
           .add_enum("processor_286", "Processor", "And how fast it runs.", "286-12",
@@ -698,7 +713,10 @@ public:
           .for_models({"5170", "at286", "at386", "at486"});
       schema
           .add_enum("hard_disk", "Hard disk", "The adapter in the machine, with one drive on it.", "none",
-                    {{"none", "None"}, {"wd1002", "Western Digital WD1002A-WX1"}})
+                    {{"none", "None"},
+                     {"ibm-1982", "IBM Fixed Disk Adapter, 1982"},
+                     {"ibm-1985", "IBM Fixed Disk Adapter, 1985"},
+                     {"wd1002", "Western Digital WD1002A-WX1"}})
           .for_models({"5150", "5160", "pc1512", "pc1640", "m24"});
       schema.add_bool("cdrom", "CD-ROM drive", "An IDE drive on a cable of its own. DOS needs its driver.", true)
           .for_models({"at286", "at386", "at486"});

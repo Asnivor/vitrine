@@ -104,6 +104,14 @@ enum Cmos : std::size_t {
 };
 constexpr int kUserType = 47;
 
+// Award's BIOS clears a type 47 and has two of its own for what it finds or its user types, each with one place for the
+// shape: the cylinders, the heads, the write precompensation, the landing zone and the sectors.
+struct AwardDrive {
+  int type;
+  std::size_t place;
+};
+constexpr std::array<AwardDrive, 2> kAwardDrives{{{0x31, 0x26}, {0x30, 0x1E}}};
+
 // IBM's BIOS has the shapes of the drives it knows at F000:E401, sixteen bytes for each type from 1 on.
 constexpr std::size_t kDriveTable = 0xFE401 - kRomStart;
 constexpr int kDriveTypes = 47;
@@ -341,8 +349,19 @@ void AtBoard::write_configuration() {
     int type = 0;
     if (disk != nullptr) {
       const devices::DiskShape shape = disk->shape();
-      type = config_.ide ? kUserType : known_type(shape);
-      if (config_.ide) {
+      type = config_.award ? kAwardDrives[drive].type : config_.ide ? kUserType : known_type(shape);
+      if (config_.award) {
+        const std::size_t place = kAwardDrives[drive].place;
+        const int cylinders = std::min(shape.cylinders, 1024);
+        put_cmos(place, cylinders & 0xFF);
+        put_cmos(place + 1, cylinders >> 8);
+        put_cmos(place + 2, shape.heads);
+        put_cmos(place + 3, 0xFF); // no write precompensation
+        put_cmos(place + 4, 0xFF);
+        put_cmos(place + 5, (cylinders - 1) & 0xFF);
+        put_cmos(place + 6, (cylinders - 1) >> 8);
+        put_cmos(place + 7, shape.sectors);
+      } else if (config_.ide) {
         const std::size_t place = drive == 0 ? kUserDisk : kUserDisk2;
         const int cylinders = std::min(shape.cylinders, 1024);
         put_cmos(place, cylinders & 0xFF);

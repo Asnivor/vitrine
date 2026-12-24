@@ -41,6 +41,9 @@
 
 namespace vitrine::cores::ibmpc {
 
+// The XT's hard disk adapters. IBM's is Xebec's, with either of its two ROMs.
+enum class FixedDiskAdapter : std::uint8_t { kNone, kIbm1982, kIbm1985, kWesternDigital };
+
 struct BoardConfig {
   Model model = Model::kPc5150;
   std::uint32_t ram_bytes = 0;
@@ -48,7 +51,7 @@ struct BoardConfig {
   bool hercules = false;
   Cga::Output cga_output = Cga::Output::kRgb;
   std::array<Disks::DriveType, Disks::kFloppyDrives> drives{};
-  bool fixed_disk = false; // a WD1002A-WX1
+  FixedDiskAdapter fixed_disk = FixedDiskAdapter::kNone;
   bool coprocessor = false;
   bool mouse = false;
   int joysticks = 0;

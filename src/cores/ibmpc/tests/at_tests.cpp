@@ -38,9 +38,13 @@ TEST_CASE("The AT's BIOSes start BASIC on every display (local)", "[ibmpc][at]")
   if (!has_at_firmware()) {
     SKIP("Local AT ROMs unavailable");
   }
-  for (const auto& [bios, display] : {std::pair{"1984", "cga"}, std::pair{"1985", "ega"}, std::pair{"1985", "vga"},
-                                      std::pair{"1985", "hercules"}, std::pair{"1984", "mda"}}) {
+  for (const auto& [bios, display] :
+       {std::pair{"1984", "cga"}, std::pair{"1985", "ega"}, std::pair{"1985", "vga"}, std::pair{"1985", "hercules"},
+        std::pair{"1984", "mda"}, std::pair{"1985-11", "ega"}}) {
     CAPTURE(bios, display);
+    if (std::string_view(bios) == "1985-11" && !options().firmware("ibmpc.5170-bios-1985-11-even")) {
+      continue;
+    }
     auto session = make({{"model", "5170"}, {"bios_5170", bios}, {"video_5170", display}, {"ram_5170", "512"}});
     const int columns = std::string_view(display) == "mda" || std::string_view(display) == "hercules" ? 80 : 40;
     REQUIRE(run_until(*session, "Ok", 4000, columns));
