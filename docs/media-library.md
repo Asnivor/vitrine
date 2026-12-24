@@ -266,12 +266,15 @@ block is missing or its check is wrong. What a game's own loader reads has no he
 | Sharp MZ | MZF, MZT, M12 |
 | Primo | PTP, PRI |
 | Galaksija | GTP |
-| PC-8801, PC-6001 | CMT, T88, P6, P6T and CAS |
+| PC-8801, PC-6001, MULTI 8 | CMT, T88, P6, P6T and CAS |
 | Radio-86RK and its relatives, Specialist, Orion-128 | RK, RKR, RKA, GAM, RKS, RKO and the like |
 | PK-01 Lviv | LVT, LVR, LV0 to LV5 |
+| Sanyo PHC-25 | PHC |
 | DAI | DAI, and the same files as BAS, BIN and TAB |
 | Vector-06C | ROM, R0M, VEC; CAS and BAS |
 | PMD 85 | PTP, PMD, 02B |
+| National JR-100, JR-200 | PRG; CJR |
+| Hitachi Basic Master Jr, Level 3 | BIN and S-records (S); L3 |
 | Memotech MTX | MTX |
 | ZX81, ZX80 | P, P81, O |
 | Exidy Sorcerer | TAPE, TAP: the monitor's own files, with their addresses |

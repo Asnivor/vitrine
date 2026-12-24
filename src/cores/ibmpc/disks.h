@@ -46,6 +46,7 @@ public:
     bool cdrom = false;
     emu::ControllerDefinition* cassette = nullptr; // where its keys go, on a machine with a cassette port
     bool at = false;                               // a register for the data rate, and the drives' disk change line
+    bool change_line = false;                      // that line alone, as in the later Tandys
     bool pcjr = false;                             // its diskette register, and two cartridge slots
   };
   explicit Disks(const Config& config);
@@ -136,6 +137,7 @@ private:
 
   bool pcjr_ = false;
   bool at_ = false;
+  bool change_line_ = false;
   std::size_t first_cartridge_ = 0; // its slot
   std::optional<std::size_t> disc_slot_;
   int floppy_drives_ = 0;

@@ -16,6 +16,12 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 # dependencies, which needs clang-scan-deps on Clang and slows every build.
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
+# A multiply and an add stay two roundings everywhere: Clang joins them on ARM64 and GCC wherever the processor can, and
+# the sound of a movie then differs from one computer to the next. MSVC's /fp:precise already keeps them apart.
+if(NOT MSVC)
+  add_compile_options(-ffp-contract=off)
+endif()
+
 option(VITRINE_BUILD_TESTS "Build the test suite" ON)
 option(VITRINE_BUILD_GUI "Build the vitrine GUI (needs the vcpkg 'gui' feature)" ON)
 option(VITRINE_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)

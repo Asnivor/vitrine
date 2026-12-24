@@ -5,6 +5,7 @@
 #include "devices/storage/program/apple1/apple1_program.h"
 #include "devices/storage/program/atari_dos/atari_program.h"
 #include "devices/storage/program/atom_atm/atm.h"
+#include "devices/storage/program/comx/comx_program.h"
 #include "devices/storage/program/headersave/headersave.h"
 #include "devices/storage/program/mtx_run/mtx_run.h"
 #include "devices/storage/program/ordos/ordos.h"
@@ -177,6 +178,21 @@ Contents super80(View data) {
   auto c = one_block(0, p.memory);
   add_name(c, std::span(reinterpret_cast<const std::uint8_t*>(p.name.data()), p.name.size()));
   c.facts.push_back({"loads at and starts at", address(0)});
+  return c;
+}
+
+Contents comx(View data, const devices::ComxFormat& format) {
+  const auto p = devices::read_comx_program(data, format);
+  Contents c;
+  c.facts.push_back({"type", p.basic ? "BASIC" : "machine code"});
+  if (p.start) {
+    c.facts.push_back({"starts at", address(*p.start)});
+  }
+  Memory memory;
+  for (const auto& b : p.blocks) {
+    memory.add(b.address, b.data);
+  }
+  c.files = memory.files();
   return c;
 }
 
@@ -484,6 +500,9 @@ Contents open_program(const Format& format, View data, std::string_view name) {
          : id == "headersave"  ? headersave(data, name)
          : id == "super80ql"   ? super80(data)
          : id == "trs80cmd"    ? trs80(data)
+         : id == "comx"        ? comx(data, devices::kComxFormat)
+         : id == "pecom"       ? comx(data, devices::kPecomFormat)
+         : id == "tmc600"      ? comx(data, devices::kTmc600Format)
          : id == "atm"         ? atm(data)
          : id == "mtxrun"      ? mtx(data)
          : id == "ordos"       ? ordos(data)

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Wilbert Pol
-// Derived from: MAME src/mame/tandy/pc_t1t.cpp (github.com/mamedev/mame): the two gate arrays' registers, how the page
+// Derived from: MAME src/mame/pc/pc_t1t.cpp (github.com/mamedev/mame): the two gate arrays' registers, how the page
 //   register splits the memory's address, and the pixel formats
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
@@ -44,6 +44,9 @@ constexpr int kBlink = 0x20;
 constexpr int kFourColors640 = 0x08;
 constexpr int kSixteenColors = 0x10;
 
+// The later Tandys' own registers of the CRTC's begin here, and those for tests of the chip at 20h.
+constexpr int kOwnCrtcRegisters = 0x10;
+
 } // namespace
 
 JrVideo::JrVideo(Kind kind, Output output, std::span<const std::uint8_t> font, std::span<const std::uint8_t> memory)
@@ -56,6 +59,9 @@ JrVideo::JrVideo(Kind kind, Output output, std::span<const std::uint8_t> font, s
       const std::size_t source = kind == Kind::kPcjr ? (code * 8 + (row & 7)) % kSmallFont : row * 256 + code;
       font_[code * kFontRows + row] = source < font.size() ? font[source] : std::uint8_t{0};
     }
+  }
+  if (kind == Kind::kTandyE) {
+    crtc_.set_eight_bit_rows();
   }
   crtc_.hard_reset();
   reset();
@@ -76,6 +82,9 @@ void JrVideo::reset() {
   }
   page_ = 0;
   extended_page_ = 0;
+  extended_mode_ = 0;
+  mode_selection_ = 0;
+  crtc_index_ = 0;
   apply_mode();
   update_addressing();
 }
@@ -133,6 +142,9 @@ std::uint32_t JrVideo::fetch_address() const {
   const auto row = static_cast<std::uint32_t>(crtc_.ra());
   const std::uint32_t offset = static_cast<std::uint32_t>(crtc_.vma()) << 1;
   const std::uint32_t base = static_cast<std::uint32_t>(page_ & 7) << 14;
+  if (format_ == Format::kSixteenColorWide) {
+    return (base & 0x10000) | ((offset << 1) & 0xFFFF);
+  }
   if (cga_addressing_) {
     return base | (row & 1) << 13 | (offset & 0x1FFF);
   }
@@ -147,7 +159,21 @@ void JrVideo::fetch() {
   odd_byte_ = memory_[address | 1];
   // With half the bandwidth only one byte of the two can be had in 8 dots, and serves for both.
   even_byte_ = half_bandwidth_ && wide_band_ ? odd_byte_ : memory_[address & ~1U];
+  if (format_ == Format::kSixteenColorWide) {
+    fetch_wide();
+    return;
+  }
   decode();
+}
+
+// Four bytes to a character, and a dot to each half of one. A character is 8 dots wide in this mode, or the picture is
+// of the first half of each.
+void JrVideo::fetch_wide() {
+  const std::uint32_t address = fetch_address() & memory_mask_ & ~3U;
+  for (std::size_t x = 0; x < dots_.size(); ++x) {
+    const std::uint8_t pair = memory_[address + (x / 2 & 3)];
+    dots_[x] = static_cast<std::uint8_t>((x & 1) == 0 ? pair >> 4 : pair & 15);
+  }
 }
 
 // Works out which palette register each dot of the character takes.
@@ -155,6 +181,9 @@ void JrVideo::decode() {
   if (format_ == Format::kText) {
     decode_text();
     return;
+  }
+  if (format_ == Format::kSixteenColorWide) {
+    return; // done as it was fetched
   }
   const int width = character_width_;
   const int word = even_byte_ << 8 | odd_byte_;
@@ -253,6 +282,8 @@ void JrVideo::apply_mode() {
     format_ = Format::kText;
   } else if ((mode & kHighResolution) == 0) {
     format_ = (mode_control_2_ & kSixteenColors) != 0 ? Format::kSixteenColor : Format::kFourColor;
+  } else if (kind_ == Kind::kTandyE && (mode_control_2_ & kSixteenColors) != 0) {
+    format_ = Format::kSixteenColorWide;
   } else {
     format_ = (mode_control_2_ & kFourColors640) != 0 ? Format::kFourColorWide : Format::kTwoColor;
   }
@@ -272,6 +303,10 @@ void JrVideo::apply_mode() {
   }
 }
 
+bool JrVideo::extended_addressing() const {
+  return kind_ >= Kind::kTandyX && ((extended_page_ | extended_mode_) & 1) != 0;
+}
+
 // The page register's top bits say how many of the row's bits choose a bank of 8 KB: none for text, one or two for
 // graphics of 16 and 32 KB.
 void JrVideo::update_addressing() {
@@ -280,10 +315,10 @@ void JrVideo::update_addressing() {
   row_mask_ = mode << 13;
   base_mask_ = (7U << 14) & ~row_mask_;
   offset_mask_ = 0x3FFF & ~row_mask_;
-  if (kind_ != Kind::kTandyX) {
+  if (kind_ < Kind::kTandyX) {
     return;
   }
-  if ((extended_page_ & 1) != 0) {
+  if (extended_addressing()) {
     // Segments of 32 KB, one after the other or a pair of them switched on the row's low bit.
     row_shift_ = 15;
     row_mask_ = (mode & 1) << 15;
@@ -316,6 +351,17 @@ void JrVideo::write_gate_array(std::uint8_t value) {
     mode_control_2_ = value & 0x1F;
     apply_mode();
     break;
+  case 5:
+    if (kind_ == Kind::kTandyE) {
+      extended_mode_ = value;
+      update_addressing();
+    }
+    break;
+  case 8:
+    if (kind_ == Kind::kTandyE) {
+      mode_selection_ = value;
+    }
+    break;
   default:
     break; // 4 is the PCjr's reset, which holds the picture's timing only for as long as it is set
   }
@@ -339,11 +385,20 @@ std::uint8_t JrVideo::read_port(int port) {
   return 0xFF;
 }
 
+void JrVideo::write_crtc(std::uint8_t value) {
+  // Beyond the 6845's own the later Tandys' chip has a few that choose fonts and lock the timing; its BIOS writes the
+  // same to them in every mode of a colour monitor.
+  if (kind_ != Kind::kTandyE || crtc_index_ < kOwnCrtcRegisters) {
+    crtc_.write_data(value);
+  }
+}
+
 void JrVideo::write_port(int port, std::uint8_t value) {
   if (port < 8) {
     if ((port & 1) != 0) {
-      crtc_.write_data(value);
+      write_crtc(value);
     } else {
+      crtc_index_ = value;
       crtc_.write_index(value);
     }
     return;
@@ -425,6 +480,11 @@ void JrVideo::sync_state(emu::StateArchive& archive) {
     archive.sync("crtc_hsync", crtc_hsync_);
     archive.sync("crtc_vsync", crtc_vsync_);
     archive.sync("blink", blink_);
+    if (kind_ == Kind::kTandyE) {
+      archive.sync("extended_mode", extended_mode_);
+      archive.sync("mode_selection", mode_selection_);
+      archive.sync("crtc_index", crtc_index_);
+    }
     monitor_.sync_state(archive);
   });
   if (archive.is_reading()) {

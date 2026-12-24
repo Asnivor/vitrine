@@ -52,6 +52,8 @@ public:
   void set_light_pen(bool level);
   // Whether the display finds the colour burst in 80 columns wherever the sync pulse leaves it.
   void set_text_burst(bool found) { text_burst_ = found; }
+  // A later adapter that is only like this one, whose memory has time for both. Fixed per instance.
+  void set_no_snow() { snows_ = false; }
 
   void sync_state(emu::StateArchive& archive);
 
@@ -81,6 +83,7 @@ private:
 
   ColorMonitor monitor_;
   bool text_burst_ = true; // not state
+  bool snows_ = true;
   std::vector<std::uint8_t> font_;
   std::vector<std::uint8_t> memory_;
   devices::Crtc6845<Cga> crtc_;

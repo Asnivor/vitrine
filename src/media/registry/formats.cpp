@@ -42,6 +42,7 @@
 #include "devices/storage/program/apple1/apple1_program.h"
 #include "devices/storage/program/atari_dos/atari_program.h"
 #include "devices/storage/program/atom_atm/atm.h"
+#include "devices/storage/program/comx/comx_program.h"
 #include "devices/storage/program/headersave/headersave.h"
 #include "devices/storage/program/mtx_run/mtx_run.h"
 #include "devices/storage/program/ordos/ordos.h"
@@ -56,8 +57,13 @@
 #include "devices/storage/snapshot/sorcerer/sorcerer_snapshot.h"
 #include "devices/storage/snapshot/zx_spectrum/rzx.h"
 #include "devices/storage/snapshot/zx_spectrum/zx_snapshot.h"
+#include "devices/storage/tape/formats/bmjr_tape/bmjr_tape.h"
+#include "devices/storage/tape/formats/cjr/cjr.h"
+#include "devices/storage/tape/formats/l3_tape/l3_tape.h"
+#include "devices/storage/tape/formats/s1_tape/s1_tape.h"
 #include "devices/storage/tape/formats/newbrain_tape/newbrain_tape.h"
 #include "devices/storage/tape/formats/oric_tap/oric_tap.h"
+#include "devices/storage/tape/formats/phc_tape/phc_tape.h"
 #include "devices/storage/tape/formats/dai_tape/dai_tape.h"
 #include "devices/storage/tape/formats/sorcerer_tape/sorcerer_tape.h"
 #include "devices/storage/tape/formats/tape_formats.h"
@@ -189,6 +195,7 @@ bool ordos(Data d) {
     return false;
   }
 }
+template <const devices::ComxFormat& Format> bool comx_program(Data d) { return devices::is_comx_program(d, Format); }
 int super80(Data d, std::uint64_t size) {
   try {
     if (d.size() != size || devices::read_super80_quickload(d).memory.empty()) {
@@ -329,7 +336,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"udi", "UDI", Kind::Disk, "udi", "", probe<devices::is_udi>, kHeader},
     Format{"fdi", "FDI", Kind::Disk, "fdi", "", probe<devices::is_fdi>, kHeader},
     Format{"td0", "Teledisk", Kind::Disk, "td0", "", probe<devices::is_td0>, kHeader},
-    Format{"d88", "D88", Kind::Disk, "d88 88d d77 d8u d98 98d", "", [](Data d, std::uint64_t) {
+    Format{"d88", "D88", Kind::Disk, "d88 88d d77 d8u d98 98d 1dd", "", [](Data d, std::uint64_t) {
              return devices::is_d88(d) || !devices::joined_d88(d).empty() ? kContents : kNo; },
            "its header and its table of tracks agree"},
     Format{"pc98fdi", "FDI (Anex86)", Kind::Disk, "fdi", "pc98", [](Data d, std::uint64_t size) {
@@ -451,6 +458,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"thomsonqd", "QD (Thomson)", Kind::Disk, "qd", "thomson", sized<51200>, kBySize},
     Format{"ddp", "DDP (Adam's digital data pack)", Kind::Disk, "ddp", "adam", sized<262144>, kBySize},
     Format{"pc98disk", "PC-98 disk (DCP, DCU and others)", Kind::Disk, "dcp dcu d98 98d tfd dup flp", "pc98", nullptr, ""},
+    Format{"comxdisk", "IMG (COMX-35)", Kind::Disk, "img", "comx35", sized<71680>, kBySize},
     Format{"sectors", "sectors", Kind::Disk, "dsk img ima bin st di1 di2 360 720 144 vfd flp do po xfd jvc xdf hdm 2hd sf7", "",
            sized<143360, 163840, 184320, 327680, 368640, 409600, 655360, 737280, 819200, 829440, 839680, 1228800, 1261568,
                  1310720, 1474560, 2949120>, kBySize},
@@ -606,6 +614,10 @@ const auto kFormats = std::to_array<Format>({
              return starts(d, "PC-8801 Tape Image(T88)") ? kSignature : kNo; }, kHeader},
     Format{"lvt", "LVT (PK-01 Lviv)", Kind::Tape, "lvt lvr lv0 lv1 lv2 lv3 lv4 lv5", "lviv", [](Data d, std::uint64_t) {
              return starts(d, "LVOV/2.0/") && d.size() > 16 ? kSignature : kNo; }, kHeader},
+    Format{"phc", "PHC (Sanyo PHC-25)", Kind::Tape, "phc", "phc25", [](Data d, std::uint64_t) {
+             // a file that starts with D3s is a PC-6001's or another NEC machine's, which start so too
+             return devices::is_phc_tape(d) && d[0] != devices::kPhcOther ? kSignature : kNo; },
+           "it starts as the machine's ROM writes it"},
     Format{"t77", "T77", Kind::Tape, "t77", "fm7", [](Data d, std::uint64_t) {
              return starts(d, "XM7 TAPE IMAGE 0") ? kSignature : kNo; }, kHeader},
     Format{"kctap", "TAP (KC 85)", Kind::Tape, "tap tp2 853 854 855", "kc85 kc87", [](Data d, std::uint64_t size) {
@@ -628,9 +640,21 @@ const auto kFormats = std::to_array<Format>({
            "its first block's sum is right"},
     Format{"nbb", "NBB (NewBrain)", Kind::Tape, "nbb", "newbrain", whole<devices::is_newbrain_program, kContents>,
            "it is a BASIC program's lines with their end mark"},
+    Format{"jr100prg", "PRG (National JR-100)", Kind::Tape, "prg", "jr100", [](Data d, std::uint64_t size) {
+             return starts(d, std::string_view("PROG\1\0\0\0", 8)) && size > 24 ? kSignature : kNo; }, kHeader},
+    Format{"bmjrtape", "BIN tape (Hitachi Basic Master)", Kind::Tape, "bin", "basicmaster", probe<devices::is_bmjr_tape, kContents>,
+           "its first record's sum is right"},
+    Format{"bmjrsrec", "S-records (Hitachi Basic Master)", Kind::Tape, "s", "basicmaster", nullptr, ""},
+    Format{"cjr", "CJR (National JR-200)", Kind::Tape, "cjr", "jr200", probe<devices::is_cjr, kContents>,
+           "its first block's sum is right"},
+    Format{"l3", "L3 (Hitachi Basic Master Level 3)", Kind::Tape, "l3", "bml3", probe<devices::is_l3_tape, kContents>,
+           "its first header's sum is right"},
+    Format{"l3b", "L3B (Hitachi S1)", Kind::Tape, "l3b", "bml3", probe<devices::is_s1_bits, kContents>,
+           "its bits hold a file's header"},
+    Format{"l3c", "L3C (Hitachi S1)", Kind::Tape, "l3c", "bml3", nullptr, ""},
     Format{"gtp", "GTP (Galaksija)", Kind::Tape, "gtp", "galaksija", [](Data d, std::uint64_t size) {
              return d.size() == size && is_machine_tape("gtp", d) ? kContents : kNo; }, "its files add up to its size"},
-    Format{"cmt", "CMT (PC-8801)", Kind::Tape, "cmt", "pc88", [](Data d, std::uint64_t size) {
+    Format{"cmt", "CMT (PC-8801, MULTI 8)", Kind::Tape, "cmt cas", "pc88 multi8", [](Data d, std::uint64_t size) {
              return d.size() == size && is_machine_tape("cmt", d) ? kContents : kNo; }, "its files add up to its size"},
     Format{"p6", "P6 (PC-6001)", Kind::Tape, "p6 cas p6t", "pc6001", [](Data d, std::uint64_t size) {
              return d.size() == size && is_machine_tape("p6", d) ? kContents : kNo; }, "its files add up to its size"},
@@ -761,6 +785,13 @@ const auto kFormats = std::to_array<Format>({
                             std::uint64_t{28} + be32(d, 2) + be32(d, 6) + be32(d, 14) <= size ? kSignature : kNo; }, kHeader},
     Format{"osilod", "LOD program (Ohio Scientific)", Kind::Program, "lod", "osi", probe<osi_text, kContents>,
            "it is what is typed to the monitor"},
+    Format{"comx", "COMX program (COMX-35)", Kind::Program, "comx", "comx35", probe<comx_program<devices::kComxFormat>>, kHeader},
+    Format{"pecom", "PECOM program (Pecom 32, 64)", Kind::Program, "pecom", "pecom",
+           probe<comx_program<devices::kPecomFormat>>, kHeader},
+    Format{"tmc600", "TMC600 program (TMC-600)", Kind::Program, "tmc600", "tmc600",
+           probe<comx_program<devices::kTmc600Format>>, kHeader},
+    Format{"chip8", "CHIP-8 program", Kind::Program, "ch8 c8 c8x", "vip telmac elf2", nullptr, ""},
+    Format{"cosmac", "CDP1802 program", Kind::Program, "hex ram cos", "vip elf2 telmac comx35 pecom tmc600", nullptr, ""},
     Format{"prg", "PRG program (Commodore)", Kind::Program, "prg", "c64 c128 vic20 c16 pet cbm2", nullptr, ""},
     Format{"microbee", "Microbee program", Kind::Program, "bee com mwb", "microbee", nullptr, ""},
     // ---- music

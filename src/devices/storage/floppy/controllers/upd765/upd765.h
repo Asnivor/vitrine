@@ -225,7 +225,7 @@ private:
   std::vector<int> pace_cell_;
   std::vector<int> seg_end_;          // where each read sector ends in exec_
   std::vector<std::uint8_t> seg_r_;   // its R
-  std::vector<std::uint8_t> seg_crc_; // whether its data CRC failed (0/1)
+  std::vector<std::uint8_t> seg_crc_; // bit 0: its data CRC failed; bit 1: SK skipped a sector before it
   [[nodiscard]] std::int64_t overrun_cycles() const { return chip_time(256); }
 
   std::optional<std::vector<TrackSector>> write_list_;

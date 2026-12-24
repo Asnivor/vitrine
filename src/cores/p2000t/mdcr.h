@@ -13,6 +13,7 @@
 #include "emu/state_archive.h"
 
 #include <cstdint>
+#include <limits>
 #include <span>
 #include <string>
 #include <vector>

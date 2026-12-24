@@ -114,7 +114,7 @@ void Cga::fetch() {
     return;
   }
   const auto address = static_cast<std::size_t>((crtc_.vma() & 0x1FFF) << 1);
-  if (snow_ && text_80() && (character_start_ & 8) != 0) {
+  if (snow_ && snows_ && text_80() && (character_start_ & 8) != 0) {
     character_ = snow_character_;
     attribute_ = snow_attribute_;
   } else {

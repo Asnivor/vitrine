@@ -46,6 +46,7 @@
 #include "cores/jukebox/vgm.h"
 #include "common/compress.h"
 #include "jukebox/track.h"
+#include "host/video/film_look.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/input_generator.h"
 #include "host/movie/movie.h"
@@ -54,6 +55,7 @@
 #include "host/startup_screen.h"
 #include "host/state/codec.h"
 #include "host/state/savestate_file.h"
+#include "host/testrom/test_rom.h"
 #include "host/trace/trace_logger.h"
 #include "host/video/picture_crop.h"
 #include "jukebox/player.h"
@@ -75,6 +77,7 @@
 #include <exception>
 #include <stdexcept>
 #include <fstream>
+#include <iterator>
 #include <optional>
 #include <set>
 #include <sstream>
@@ -121,6 +124,9 @@ constexpr const char* kUsage = R"(usage:
   vitrine-cli shelf <folder>...                  the games in folders, with the machine each is for
   vitrine-cli startup-screen --core <id> <out.png> [--sync k=v] [--frames N]
                                                the machine's start-up screen, as the start screen takes it
+  vitrine-cli test-rom <folder>... [--update] [--pictures <dir>]
+                                               run our own test ROMs (tests/roms), or all the folders in one;
+                                               --update writes what came out into test.json, --pictures the last frame
   vitrine-cli disassemble --core <id> --from A --to B [--frames N] [--media slot=path] [--trace out.txt]
                                                a listing of the CPU's view of memory from A to B (hex),
                                                after running N frames (default 0), as the debugger shows
@@ -307,6 +313,8 @@ struct Args {
   int ml_tape_block = 0;        // snapshot-to-disk --tape-block
   bool ml_35 = false;           // snapshot-to-disk --drive 3.5
   std::vector<std::string> positional;  // jukebox: the action and its files
+  bool update = false;                  // test-rom: write the digests
+  std::string pictures;                 // test-rom: where the last frames go
   int track = 0;                        // jukebox render --track (1-based; 0: every track)
   std::uint64_t seconds = 0;            // jukebox render --seconds (0: the track's own length)
   std::uint64_t tunes = 1;              // jukebox rip --tunes (0: as many as play in --frames)
@@ -415,6 +423,10 @@ Args parse_args(int argc, char** argv) {
       args.save_snapshot_path = value();
     } else if (opt == "--trace") {
       args.trace_path = value();
+    } else if (opt == "--update" && args.command == "test-rom") {
+      args.update = true;
+    } else if (opt == "--pictures" && args.command == "test-rom") {
+      args.pictures = value();
     } else if (opt == "--firmware-dir") {
       args.firmware_dir = value();
     } else if (opt == "--dump-type") {
@@ -474,7 +486,7 @@ Args parse_args(int argc, char** argv) {
         throw UsageError{std::string(opt) + " expects a hexadecimal address"};
       }
       (opt == "--from" ? args.from : args.to) = v;
-    } else if ((args.command == "jukebox" || args.command == "shelf") && !opt.starts_with("--")) {
+    } else if ((args.command == "jukebox" || args.command == "shelf" || args.command == "test-rom") && !opt.starts_with("--")) {
       args.positional.emplace_back(opt);
     } else if ((args.command == "tape-to-disk" || args.command == "snapshot-to-disk" || args.command == "tape-screen" ||
                 args.command == "syncless-export") &&
@@ -2003,6 +2015,55 @@ int cmd_startup_screen(const Args& args) {
   return kExitOk;
 }
 
+// Our own test ROMs, in the machines' firmware's place (docs/ci.md).
+int cmd_test_rom(const Args& args) {
+  const auto path_of = [](const std::string& s) { return std::filesystem::path(std::u8string(s.begin(), s.end())); };
+  std::vector<std::filesystem::path> folders;
+  for (const auto& given : args.positional) {
+    const auto path = path_of(given);
+    if (std::filesystem::is_regular_file(path / "test.json")) {
+      folders.push_back(path);
+    } else {
+      std::ranges::copy(host::find_test_roms(path), std::back_inserter(folders));
+    }
+  }
+  if (folders.empty()) {
+    throw UsageError{"test-rom needs a folder with a test.json, or a folder of them"};
+  }
+  if (!args.pictures.empty()) {
+    std::filesystem::create_directories(path_of(args.pictures));
+  }
+  bool all_passed = true;
+  for (const auto& folder : folders) {
+    const auto rom = host::load_test_rom(folder);
+    const auto* factory = cores::find_core(rom.core);
+    if (factory == nullptr) {
+      throw std::runtime_error("no core called " + rom.core);
+    }
+    std::vector<host::TestRomCase::Digests> digests;
+    for (std::size_t i = 0; i < rom.cases.size(); ++i) {
+      const auto& c = rom.cases[i];
+      const auto result = host::run_test_rom(*factory, rom, c, [&](const emu::VideoView& picture) {
+        if (!args.pictures.empty()) {
+          const auto name = folder.filename().string() + "-" + std::to_string(i + 1) + ".png";
+          const auto png = host::encode_png(picture);
+          write_file(args.pictures + "/" + name, std::string(reinterpret_cast<const char*>(png.data()), png.size()));
+        }
+      });
+      digests.push_back(result.digests);
+      std::printf("%-6s %s: %s\n", result.faults.empty() ? "passed" : "FAILED", rom.core.c_str(), c.name.c_str());
+      for (const auto& fault : result.faults) {
+        std::printf("       %s\n", fault.c_str());
+      }
+      all_passed = all_passed && result.faults.empty();
+    }
+    if (args.update) {
+      host::update_test_rom(folder, digests);
+    }
+  }
+  return all_passed || args.update ? kExitOk : kExitCheckFailed;
+}
+
 int cmd_disassemble(const Args& args) {
   const auto& factory = require_core(args);
   if (!args.from || !args.to || *args.to < *args.from) {
@@ -2192,6 +2253,9 @@ int main(int argc, char** argv) {
     }
     if (args.command == "startup-screen") {
       return cmd_startup_screen(args);
+    }
+    if (args.command == "test-rom") {
+      return cmd_test_rom(args);
     }
     if (args.command == "disassemble") {
       return cmd_disassemble(args);
