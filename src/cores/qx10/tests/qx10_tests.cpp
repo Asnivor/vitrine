@@ -187,7 +187,7 @@ TEST_CASE("QX-10: Epson's own floppy test finds no fault (local)", "[qx10][disk]
   INFO(screen(*session));
   CHECK(shows(*session, "FLOPPY TEST"));
   CHECK_FALSE(shows(*session, "DIAGNOSTIC CODE"));
-  CHECK_FALSE(shows(*session, "Current Track    0 ")); // it has gone on to others
+  CHECK(shows(*session, "Current Track    0   1   2   3 ")); // it lists each track as it comes to it
 }
 
 TEST_CASE("QX-10: a run is deterministic and a savestate halfway replays it (local)", "[qx10][local]") {
