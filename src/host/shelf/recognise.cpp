@@ -271,6 +271,8 @@ constexpr FolderWord kFolders[] = {
     {"pasopia", "pasopia", "pasopia"},
     {"ondra", "ondra"},
     {"juku", "juku"},
+    {"a5105", "a5105"},
+    {"a 5105", "a5105"},
     {"iq 151", "iq151"},
     {"iq-151", "iq151"},
     {"iq151", "iq151"},
@@ -683,6 +685,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"ptp", {"primo", "pmd85"}},
       {"iqd", {"iq151"}},
       {"juk", {"juku"}},
+      {"dump", {"a5105"}}, // an AnaDisk one
       {"mon", {"iq151"}},
       {"pmd", {"pmd85"}},
       {"02b", {"pmd85"}},

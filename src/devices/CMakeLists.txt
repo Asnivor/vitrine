@@ -340,6 +340,8 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/atari8/disk_image.h
   storage/floppy/formats/imd/imd.cpp
   storage/floppy/formats/imd/imd.h
+  storage/floppy/formats/anadisk/anadisk.cpp
+  storage/floppy/formats/anadisk/anadisk.h
   storage/floppy/formats/td0/td0_format.cpp
   storage/floppy/media/flux_disk.cpp
   storage/floppy/media/flux_disk.h
@@ -556,6 +558,8 @@ target_sources(vitrine_devices PRIVATE
 
 # The IQ 151's: texts.
 target_sources(vitrine_devices PRIVATE
+  storage/tape/formats/a5105_tape/a5105_tape.cpp
+  storage/tape/formats/a5105_tape/a5105_tape.h
   storage/tape/formats/iq151_tape/iq151_tape.cpp
   storage/tape/formats/iq151_tape/iq151_tape.h)
 
@@ -850,6 +854,8 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/io/rp5c15/tests/rp5c15_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/rk_cas/tests/rk_cas_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/vector_tape/tests/vector_tape_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/a5105_tape/tests/a5105_tape_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/anadisk_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/iq151_tape/tests/iq151_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/ondra_tap/tests/ondra_tap_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/pmd85_tape/tests/pmd85_tape_tests.cpp

@@ -19,6 +19,7 @@
 #include "devices/storage/floppy/formats/cgd/cgd.h"
 #include "devices/storage/harddisk/chd/chd_disk.h"
 #include "devices/storage/floppy/formats/d81/d81.h"
+#include "devices/storage/floppy/formats/anadisk/anadisk.h"
 #include "devices/storage/floppy/formats/d88/d88.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/dti/dti.h"
@@ -52,6 +53,7 @@
 #include "devices/storage/snapshot/sorcerer/sorcerer_snapshot.h"
 #include "devices/storage/snapshot/zx_spectrum/rzx.h"
 #include "devices/storage/snapshot/zx_spectrum/zx_snapshot.h"
+#include "devices/storage/tape/formats/a5105_tape/a5105_tape.h"
 #include "devices/storage/tape/formats/iq151_tape/iq151_tape.h"
 #include "devices/storage/tape/formats/ondra_tap/ondra_tap.h"
 #include "devices/storage/tape/formats/newbrain_tape/newbrain_tape.h"
@@ -305,6 +307,8 @@ const auto kFormats = std::to_array<Format>({
     Format{"udi", "UDI", Kind::Disk, "udi", "", probe<devices::is_udi>, kHeader},
     Format{"fdi", "FDI", Kind::Disk, "fdi", "", probe<devices::is_fdi>, kHeader},
     Format{"td0", "Teledisk", Kind::Disk, "td0", "", probe<devices::is_td0>, kHeader},
+    Format{"anadisk", "AnaDisk dump", Kind::Disk, "dmp dump", "", whole<devices::is_anadisk, kContents>,
+           "its sectors fill it"},
     Format{"d88", "D88", Kind::Disk, "d88 88d d77 d8u d98 98d", "", [](Data d, std::uint64_t) {
              return devices::is_d88(d) || !devices::joined_d88(d).empty() ? kContents : kNo; },
            "its header and its table of tracks agree"},
@@ -544,7 +548,7 @@ const auto kFormats = std::to_array<Format>({
              return blocks > 0 && (at == size || blocks >= 2) ? kContents : kNo; }, "its blocks add up"},
     Format{"orictap", "TAP (Oric)", Kind::Tape, "tap ta1 ta2 ta3 ta4 ta5 ta6 ta7 ta8 ta9", "oric", probe<devices::is_oric_tap, kContents>,
            "it starts with an Oric header"},
-    Format{"msxcas", "CAS (MSX, Korvet)", Kind::Tape, "cas", "msx korvet", probe<devices::is_msx_cas>, "it has the MSX's markers"},
+    Format{"msxcas", "CAS (MSX, Korvet, A 5105)", Kind::Tape, "cas", "msx korvet a5105", probe<devices::is_msx_cas>, "it has the MSX's markers"},
     Format{"svicas", "CAS (Spectravideo)", Kind::Tape, "cas", "svi", probe<devices::is_svi_cas>,
            "it has the SVI's markers"},
     Format{"cas", "CAS (Dragon, Color Computer)", Kind::Tape, "cas c10 k7", "dragon coco coco3 mc10", [](Data d, std::uint64_t) {
@@ -713,6 +717,8 @@ const auto kFormats = std::to_array<Format>({
     Format{"ondrabin", "BIN (Ondra)", Kind::Tape, "bin", "ondra", [](Data d, std::uint64_t size) {
              return d.size() == size && devices::read_ondra_program(d) ? kContents : kNo; },
            "its pieces fill it"},
+    Format{"a5105bas", "BAS program (A 5105)", Kind::Tape, "bas", "a5105", [](Data d, std::uint64_t size) {
+             return d.size() == size && devices::a5105_program_length(d) ? kSize : kNo; }, "its lines lead to its end"},
     Format{"iq151hex", "Machine code as text (IQ 151)", Kind::Tape, "hex mon", "iq151", [](Data d, std::uint64_t size) {
              constexpr std::size_t kLongRecord = 64; // others' Intel hex has shorter lines
              const auto code = d.size() == size ? devices::read_iq151_code(d) : std::nullopt;

@@ -3,6 +3,7 @@
 
 #include "media/filesystems/tape/tape_list.h"
 
+#include "devices/storage/tape/formats/a5105_tape/a5105_tape.h"
 #include "devices/storage/tape/formats/iq151_tape/iq151_tape.h"
 #include "devices/storage/tape/formats/ondra_tap/ondra_tap.h"
 #include "devices/storage/tape/formats/pmd85_tape/pmd85_tape.h"
@@ -601,6 +602,17 @@ void iq151(View d, TapeFiles& out) {
   out.add(std::move(entry), {code->bytes, {}, {}});
 }
 
+void a5105(View d, TapeFiles& out) {
+  const auto length = devices::a5105_program_length(d);
+  if (!length) {
+    return;
+  }
+  FileEntry entry;
+  entry.name = "program";
+  entry.kind = "RBASIC program";
+  out.add(std::move(entry), {copy(d.first(*length + 1)), {}, {}});
+}
+
 void memotech(View d, TapeFiles& out) {
   FileEntry entry;
   entry.name = tape_text(d.subspan(1, 15));
@@ -656,6 +668,9 @@ bool is_machine_tape(std::string_view format, View d) {
   }
   if (format == "iq151hex") {
     return devices::read_iq151_code(d).has_value();
+  }
+  if (format == "a5105bas") {
+    return devices::a5105_program_length(d).has_value();
   }
   if (format == "pmdtape") {
     return devices::is_pmd85_tape(d);
@@ -811,6 +826,8 @@ std::unique_ptr<TapeFiles> open_machine_tape(std::string_view format, View d) {
     ondra_program(d, make("Ondra program"));
   } else if (format == "iq151hex") {
     iq151(d, make("IQ 151 program"));
+  } else if (format == "a5105bas") {
+    a5105(d, make("A 5105 program"));
   } else if (format == "pmdtape") {
     pmd85(d, make("PMD 85 tape"));
   } else if (format == "mtx") {

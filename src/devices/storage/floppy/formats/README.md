@@ -28,6 +28,7 @@ This folder groups the disk-image format implementations and dispatch code.
 - [`sam/`](sam/README.md): SAM Coupe disk formats.
 - [`scp/`](scp/): SuperCard Pro SCP flux container.
 - [`sorcerer/`](sorcerer/README.md): Sorcerer disk formats.
+- [`anadisk/`](anadisk/): AnaDisk dumps.
 - [`td0/`](td0/): Teledisk TD0 format support.
 - [`trs80/`](trs80/README.md): JV1, JV3 and DMK images of the TRS-80s' disks.
 - [`vtech/`](vtech/README.md): the VTech Laser's and VZ's disks.

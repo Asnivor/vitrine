@@ -553,7 +553,7 @@ DiskMap disk_map(const Medium& medium) {
   } else if (is_one_of(f->id, {"woz", "nib"}) && size <= 163'840) {
     out = apple_map(devices::apple_disk::Image::load(*medium.data, f->id), size);
   } else if (is_one_of(f->id, {"edsk", "dsk", "hfe",     "hxcmfm", "scp",  "ipf", "ctraw", "udi", "fdi",
-                               "td0",  "d88", "pc98fdi", "nfd",    "oric", "stx", "vdk",   "imd", "dim",
+                               "td0", "anadisk",  "d88", "pc98fdi", "nfd",    "oric", "stx", "vdk",   "imd", "dim",
                                "apd",  "jfd", "dmk",     "jv3",    "jv1",  "sad", "sdf",   "sbt"})) {
     out = flux_map(recorded_disk(*f, *medium.data), medium.layout);
   } else if (const auto shape = shape_of(f->id, size, *medium.sectors, medium.layout)) {

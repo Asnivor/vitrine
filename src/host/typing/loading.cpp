@@ -551,6 +551,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "ondra") {
     return tape || one_of(ext, "tap bin") ? "~100{Play}\n" : "";
   }
+  if (core == "a5105" && (tape || ext == "bas")) {
+    return "~150CLOAD\n{Play}{Tape}RUN\n";
+  }
   if (core == "juku" && ext == "juk") {
     return "~100T~20D~20D";
   }

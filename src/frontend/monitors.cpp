@@ -280,6 +280,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "vector06") {
     return find_bezel("tv"); // its RGB lead went to a colour television, as the Lviv's
   }
+  if (core == "a5105") {
+    return find_bezel("tv"); // a colour television, or a monitor on its RGB socket
+  }
   if (core == "juku") {
     return find_bezel("ibm5151"); // it came with a monochrome monitor of its own
   }

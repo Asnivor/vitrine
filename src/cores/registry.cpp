@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "cores/a5105/a5105.h"
 #include "cores/registry.h"
 
 #include "cores/adam/adam.h"
@@ -124,7 +125,8 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &orion128_factory(), &pc98_factory(), &pc88va_factory(), &fmtowns_factory(), &ibmpc_factory(),
       &bk_factory(), &newbrain_factory(), &korvet_factory(), &agat_factory(), &uknc_factory(),
       &vector06_factory(), &pmd85_factory(), &pasopia_factory(), &kc87_factory(), &z88_factory(),
-      &m100_factory(), &tutor_factory(), &iq151_factory(), &ondra_factory(), &juku_factory(), &jukebox_factory(),
+      &m100_factory(), &tutor_factory(), &iq151_factory(), &ondra_factory(), &juku_factory(), &a5105_factory(),
+      &jukebox_factory(),
       &testcore_factory(),
   });
   return kCores;

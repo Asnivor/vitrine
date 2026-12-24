@@ -279,10 +279,19 @@ TEST_CASE("Media: an Ondra's programs give their addresses and bytes", "[media][
   CHECK(files[0].bytes == program);
 }
 
+TEST_CASE("Media: an A 5105's program is one file", "[media][tape]") {
+  // 10 END, then the end
+  const Bytes program = {0xFF, 0x07, 0x80, 0x0A, 0x00, 0x81, 0x00, 0x00, 0x00};
+  const auto files = files_of(program, "game.bas");
+  REQUIRE(files.size() == 1);
+  CHECK(files[0].format == "a5105bas");
+  CHECK(files[0].bytes == program);
+}
+
 TEST_CASE("Media: a small machine's tape cut anywhere is never read past its end", "[media][tape]") {
   for (const std::string_view format : {"t64", "p00", "kcc", "kctap", "sss", "k7",  "mzf",   "ptp",   "pri",   "gtp",
                                         "cmt", "t88", "p6",  "rk",    "rko", "mtx", "zx81p", "zx81n", "zx80o", "lvt",
-                                        "pmdtape", "iq151hex", "ondratap", "ondrabin"}) {
+                                        "pmdtape", "iq151hex", "ondratap", "ondrabin", "a5105bas"}) {
     for (const int fill : {0x00, 0x01, 0x10, 0x3A, 0x80, 0xD1, 0xD3, 0xFF}) {
       for (std::size_t size = 0; size < 200; ++size) {
         const Bytes image(size, static_cast<std::uint8_t>(fill));
