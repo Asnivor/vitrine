@@ -45,6 +45,11 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   CHECK(recognise("g/k.adf", "k.adf", bytes("KICKSUP0"), 901120).machines.front().preset == "a3000-superkickstart");
   CHECK(first("g/x.st", bytes("")) == "atarist");
   CHECK(first("g/x.txt", bytes("")).empty());
+  CHECK(first("g/x.phc", bytes("")) == "phc25");
+  CHECK(first("g/x.1dd", bytes("")) == "smc777");
+  CHECK(first("Bandai RX-78/x.bin", bytes("\x01")) == "rx78");
+  CHECK(first("Casio FP-1100/x.d88", bytes("DISK")) == "fp1100");
+  CHECK(first("Mitsubishi Multi 8/x.cmt", bytes(":")) == "multi8");
   // one extension, several machines
   std::vector<std::uint8_t> tap = bytes("C64-TAPE-RAW", 20);
   CHECK(first("g/x.tap", tap) == "c64");

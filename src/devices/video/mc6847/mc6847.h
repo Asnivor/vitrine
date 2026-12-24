@@ -49,6 +49,9 @@ inline constexpr int kFrameDuration = 262;
 //   void vdg_fs(bool level);
 //   void vdg_fetch(int nbytes, std::uint16_t* dest);  // the next bytes: bits 0-7 data, 8 INV, 9 A/S, 10 INT/EXT
 //   void vdg_render_line(unsigned burst, const std::uint8_t* colours);  // a whole line of kLineDuration
+//
+// A machine whose CSS pin comes from the byte fetched declares `static constexpr bool kFetchesCss = true;` in its host,
+// and gives CSS with each byte, in bit 11 (the APF M-1000).
 template <class Host>
 class Mc6847 {
 public:
@@ -284,6 +287,9 @@ private:
         vram_bit_ = 8;
         nA_S_ = (vdata & 0x200) != 0;
         EXT_ = (vdata & 0x400) != 0;
+        if constexpr (requires { requires Host::kFetchesCss; }) {
+          CSS_ = CSSa_ = (vdata & 0x800) != 0;
+        }
         CSSb_ = CSSa_;
         CSSa_ = CSS_;
         cg_colours_ = !CSSb_ ? colour(Vdg6847Colour::Green) : colour(Vdg6847Colour::White);

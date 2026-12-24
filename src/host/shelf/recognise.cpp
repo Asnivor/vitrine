@@ -258,6 +258,18 @@ constexpr FolderWord kFolders[] = {
     {"tvc", "tvc"},
     {"primo", "primo"},
     {"lviv", "lviv"},
+    {"multi 8", "multi8"},
+    {"multi-8", "multi8"},
+    {"multi8", "multi8"},
+    {"fp-1100", "fp1100"},
+    {"fp1100", "fp1100"},
+    {"fp-1000", "fp1100"},
+    {"smc-777", "smc777"},
+    {"smc777", "smc777"},
+    {"rx-78", "rx78"},
+    {"rx78", "rx78"},
+    {"phc-25", "phc25"},
+    {"phc25", "phc25"},
     {"dai personal computer", "dai"},
     {"aamber pegasus", "pegasus"},
     {"applix 1616", "applix"},
@@ -636,6 +648,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"mfm", {}},
       {"scp", {}},
       {"d88", {}},
+      {"1dd", {"smc777"}},
       {"xdf", {"x68000", "pc98"}},
       {"hdm", {"pc98", "x68000"}},
       {"nfd", {"pc98"}},
@@ -651,7 +664,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"t77", {"fm7"}},
       {"88d", {"pc88", "pc6001"}},
       {"t88", {"pc88"}},
-      {"cmt", {"pc88"}},
+      {"cmt", {"pc88", "multi8"}},
       {"2d", {"x1"}},
       {"p6", {"pc6001"}},
       {"p6t", {"pc6001"}},
@@ -702,6 +715,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"po", {}},
       {"z13", {"z1013"}},
       {"lvt", {"lviv"}},
+      {"phc", {"phc25"}},
       {"dai", {"dai"}},
       {"r0m", {"vector06"}},
       {"fdd", {"vector06"}},
@@ -869,7 +883,7 @@ Recognised recognise(const std::filesystem::path& path, std::string_view name, s
   const bool certain = cores.size() == 1 && ext != "rom" && ext != "tap" && ext != "dsk";
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges are kept so.
-  const bool cartridge = ext == "bin" && (folder.core == "tutor" || folder.core == "z88");
+  const bool cartridge = ext == "bin" && (folder.core == "tutor" || folder.core == "z88" || folder.core == "rx78");
   if (!by_contents && !cartridge && (ext == "bin" || ext == "bas")) {
     return result;
   }

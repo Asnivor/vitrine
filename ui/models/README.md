@@ -263,5 +263,6 @@ opened), the Amiga 4000 (only on cluttered desks, or a later black clone) and th
 labels or its remote on top). Also searched without a usable result: the SX-64 (only on a wooden floor or a
 cloth that GrabCut can't separate cleanly), the TO9 (Commons' "TO9" is a TO9+), the Ohio Scientific Challenger 1P and
 UK101, the CBM P500 and 700 series, the Philips NMS 8245, the Sony HB-F1XD and HB-F1XV, the X1turbo
-(cut off by the frame), the Hector HRX and MX models, the Interact and Victor, and the Microtan's Micron. Added 2026-12-24: the Aamber Pegasus, the
+(cut off by the frame), the Hector HRX and MX models, the Interact and Victor, and the Microtan's Micron. Added 2026-12-23: the Sanyo PHC-25 (only
+its logo), the Bandai RX-78, the Sony SMC-777 and SMC-777C, the Casio FP-1100 and the Mitsubishi MULTI 8. Added 2026-12-24: the Aamber Pegasus, the
 Applix 1616, the Transam Triton, the Powertran Cortex and the Polycorp Poly, of which Commons has no photograph. The Coleco Adam has one model and starts without the picker.

@@ -267,6 +267,8 @@ add_library(vitrine_devices STATIC
   sound/scc/scc.h
   storage/tape/formats/msx_cas/msx_cas_format.cpp
   storage/tape/formats/svi_cas/svi_cas_format.cpp
+  storage/tape/formats/phc_tape/phc_tape.cpp
+  storage/tape/formats/phc_tape/phc_tape.h
   storage/tape/formats/dai_tape/dai_tape.cpp
   storage/tape/formats/dai_tape/dai_tape.h
   storage/tape/formats/sorcerer_tape/sorcerer_tape.cpp
@@ -484,6 +486,11 @@ target_sources(vitrine_devices PRIVATE
   storage/floppy/formats/apple/sony_gcr.h
   storage/floppy/formats/apple/two_img.cpp
   storage/floppy/formats/apple/two_img.h)
+
+# The uPD7801, of the Casio FP-1100.
+target_sources(vitrine_devices PRIVATE
+  cpu/upd7801/upd7801.h
+  cpu/upd7801/upd7801.inl)
 
 # The Apple IIGS's own chips: its sound chip, the keyboard's microcontroller, the clock, the serial ports, and the IWM
 # with Apple's drives.
@@ -730,6 +737,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/w65816/tests/w65816_program_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/w65816/tests/w65816_single_step_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m740/tests/m740_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/upd7801/tests/upd7801_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/adb_gs/tests/adb_gs_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/apple_rtc/tests/apple_rtc_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/es5503/tests/es5503_tests.cpp

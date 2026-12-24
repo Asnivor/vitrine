@@ -208,6 +208,11 @@ into that repo and will drift.
 | [agat.md](agat.md) | The Agat core (status first): the Agat-7 and Agat-9, their pictures, memory windows and cards, the Apple II mode, 840K and 140K disks, tapes |
 | [uknc.md](uknc.md) | The UKNC core (status first): the Elektronika MS 0511's two 1801VM2s, the channels between them, the list of lines and its palettes, disks, tape and cartridges |
 | [orion128.md](orion128.md) | The Orion-128 core (status first): the 8080 machine, the Z80 Card II and the Orion-Pro, fifteen ROM sets, the picture modes, two keyboards, the AY, the ROM disk with ORDOS, tapes, disks, firmware and compatibility |
+| [phc25.md](phc25.md) | The Sanyo PHC-25 core (status first): the European and Japanese machines, the MC6847, the PSG-01 add-on, `.phc` tapes, firmware and compatibility |
+| [rx78.md](rx78.md) | The Bandai RX-78 core (status first): the six planes, cartridges, BS-BASIC, tapes, the interrupts worked out from the software, firmware and compatibility |
+| [smc777.md](smc777.md) | The Sony SMC-777 core (status first): the SMC-777 and 777C, the picture and palette board, the keyboard's processor, disks, firmware and compatibility |
+| [fp1100.md](fp1100.md) | The Casio FP-1100 core (status first): its two processors, the picture, tapes at two speeds and what each needs typed, disks, firmware and compatibility |
+| [multi8.md](multi8.md) | The Mitsubishi MULTI 8 core (status first): the planes, the interrupts in mode 0, tapes, the keyboard's processor, firmware and the few programs that exist |
 | [vector06.md](vector06.md) | The Vector-06C core (status first): the 8080 locked to the raster, the palette and border written in mid-line, the KR580VI53, six boot ROMs, the RAM disk, AY and Covox, tapes, disks, ROM modules, firmware and compatibility |
 | [pmd85.md](pmd85.md) | The PMD 85 core (status first): the PMD 85-1 to 85-3, the Didaktik Alfas and the MAŤO, the memory's turns, the three displays, tapes and their commands, ROM modules, the 256K board, joysticks, firmware and compatibility |
 | [pasopia.md](pasopia.md) | The Toshiba Pasopia and Pasopia 7 core (status first): the two pictures, the sound, the PAC cartridges, tapes, the disk unit, firmware and compatibility |

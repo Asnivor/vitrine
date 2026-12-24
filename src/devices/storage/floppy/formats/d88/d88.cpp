@@ -72,7 +72,8 @@ FluxDisk flux_from_d88(std::span<const std::uint8_t> image) {
   disk.declare_geometry(image[kMedia] == 0 || image[kMedia] == 0x30 ? 40 : 80, heads);
   for (int entry = kDirectory; entry < kHeader; entry += 4) {
     auto offset = little(image, entry, 4);
-    if (offset == 0) {
+    // a dump cut short has its last tracks begin at the file's end (the SMC-777's compilations)
+    if (offset == 0 || offset == image.size()) {
       continue;
     }
     if (offset < kHeader || offset > image.size() - kSectorHeader) {

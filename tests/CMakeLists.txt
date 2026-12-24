@@ -223,6 +223,12 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/newbrain/tests/newbrain_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/shared/tests/cassette_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/lviv/tests/lviv_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/phc25/tests/phc25_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/rx78/tests/rx78_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/smc777/tests/smc777_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/fp1100/tests/fp1100_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/multi8/tests/multi8_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/tape/formats/phc_tape/tests/phc_tape_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/poly1/tests/poly1_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/cortex/tests/cortex_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/triton/tests/triton_tests.cpp
