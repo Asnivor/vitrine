@@ -15,7 +15,9 @@ Not there: cards for its two ISA slots, and the prototype Sp97.
   lines, or 312 as a Spectrum's.
 - **Waits.** At 21 MHz, RAM, video RAM and ports have a turn in every six clocks. The fast RAM and the ROM don't wait.
 - **Start.** The ROM's loader sends the logic its configuration, 4096 bytes of it written past the processor's first chip select, and
-  the machine resets. The logic itself isn't emulated: the core knows the standard configuration and the game one, by its sum.
+  the machine resets. The logic itself isn't emulated: the core knows the standard configuration, the game one, and those of BIOS
+  2.13, 2.17 and 3.00, by their sums. Those three copy what is written to the Spectrum's screens to the video RAM even with the
+  accelerator on, which is how those BIOS versions load their characters; from 3.03 on the BIOS turns it off first.
 - **Ports.** All but the processor's own go through a table in RAM page &40 (the comment at the top of `sprinter.cpp`).
 - **Picture.** 40 by 32 squares, each with its own mode, palette and place in the video RAM: 320 dots in 256 colours, 640 in 16, or
   characters. The marks for the interrupt are squares too.

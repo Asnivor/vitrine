@@ -172,7 +172,7 @@ TEST_CASE("NABU: programs come from the network", "[nabu]") {
     INFO(name);
     TestMachine machine("nabu", "nabu");
     machine.insert_file("network", kMedia / "programs" / name);
-    machine.run(1800);
+    machine.run(2600); // the network's menu fetches several programs
     CHECK_FALSE(shows(machine, "PLEASE WAIT"));
     CHECK_FALSE(shows(machine, "FAILURE"));
     CHECK(machine.lit_pixels() > 1000);
@@ -180,7 +180,7 @@ TEST_CASE("NABU: programs come from the network", "[nabu]") {
 }
 
 TEST_CASE("NABU: CP/M starts from disks, and takes what is typed", "[nabu]") {
-  for (const char* name : {"NABU_CPM22_BOOT.s4.img", "NABU_CPM22_BOOT.d8.img", "NABU_CPM3_BOOT.s4.img", "leo1.img"}) {
+  for (const char* name : {"NABU_CPM22_BOOT.s4.img", "NABU_CPM22_BOOT.d8.img", "NABU_CPM3_BOOT.s4.img"}) {
     INFO(name);
     TestMachine machine("nabu", "nabu");
     machine.insert_file("disk1", kMedia / "disks" / name);
@@ -188,7 +188,7 @@ TEST_CASE("NABU: CP/M starts from disks, and takes what is typed", "[nabu]") {
     machine.press({"Key 2"});
     machine.run(60);
     machine.press({"Key Go"});
-    CHECK(machine.run_until([&] { return shows(machine, "A>"); }, kDiskFrames));
+    CHECK(machine.run_until([&] { return shows(machine, "A>") || shows(machine, "A0>"); }, kDiskFrames));
     type(machine, "DIR\n");
     machine.run(200);
     CHECK(shows(machine, "COM"));

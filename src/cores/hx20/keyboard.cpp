@@ -20,6 +20,7 @@ constexpr int kLines = 8;
 constexpr unsigned kSwitchColumn = 9; // of the DIP switches, on the first four lines
 constexpr int kSwitches = 4;
 constexpr int kPrinterLine = 7; // the printer's switch, on the same column
+constexpr std::uint8_t kCountrySwitches = 0x07; // on for a 0 in the country's number: all three for the USA
 constexpr std::uint8_t kDiskSwitch = 0x08;
 
 constexpr Country kCountries[] = {
@@ -235,7 +236,7 @@ const Country& find_country(std::string_view id, bool european) {
 
 Keyboard::Keyboard(emu::ControllerDefinition& controller, const Country& country, bool disk_drive)
     : keys_(controller, country_rows(country)), printer_key_(keys_.key_index("Key Printer Switch")),
-      switches_(static_cast<std::uint8_t>(country.switches | (disk_drive ? kDiskSwitch : 0))) {}
+      switches_(static_cast<std::uint8_t>((~country.switches & kCountrySwitches) | (disk_drive ? kDiskSwitch : 0))) {}
 
 void Keyboard::power_on() {
   printer_held_ = false;

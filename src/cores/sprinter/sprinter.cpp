@@ -93,6 +93,9 @@ constexpr std::uint8_t kResetPage = 0xA0;
 constexpr std::uint8_t kLoaderRom = 0x0C;
 constexpr int kConfigurationWrites = 0x1000; // eight bits of configuration to each
 constexpr std::uint32_t kGameConfiguration = 0x3861CFA4;
+// BIOS 2.13, 2.17 and 3.00 have older configurations, which copy to the picture whatever the accelerator's switch says:
+// these versions leave the switch on when they load their characters, and 3.03 is the first to turn it off for that.
+constexpr std::array<std::uint32_t, 3> kCopyingConfigurations{0xE0B976FE, 0xCE9A3671, 0xD0953276};
 
 // What asks for an interrupt outside the processor's own circuits.
 constexpr std::uint8_t kPictureInterrupt = 0x01;
@@ -334,6 +337,7 @@ private:
     archive.sync("port_7ffd", port_7ffd_);
     archive.sync("port_1ffd", port_1ffd_);
     archive.sync("all_mode", all_mode_);
+    archive.sync("always_copies", always_copies_);
     archive.sync("line", line_);
     archive.sync("isa_address", isa_address_);
     archive.sync("next_lines", next_lines_);
@@ -527,7 +531,7 @@ private:
       write_picture(place, value);
       return;
     }
-    if (!bit(all_mode_, 0)) {
+    if (always_copies_ || !bit(all_mode_, 0)) {
       copy_to_picture(address, value);
     }
     ram_[bank.page * kPageSize + (address & kPlace)] = value;
@@ -564,6 +568,7 @@ private:
     ++loaded_;
     if (loaded_ == kConfigurationWrites) {
       loading_ = false;
+      always_copies_ = std::ranges::find(kCopyingConfigurations, checksum_) != kCopyingConfigurations.end();
       const bool game = (z84_[2] & 0x0F) == 0 && checksum_ == kGameConfiguration;
       video_.run_until(frame_cycle_);
       video_.set_game_configuration(game);
@@ -1341,6 +1346,7 @@ private:
   std::uint8_t port_7ffd_ = 0;
   std::uint8_t port_1ffd_ = 0;
   std::uint8_t all_mode_ = 0;
+  bool always_copies_ = false; // the configuration's way
   std::uint8_t line_ = 0; // of the picture, in the pages that show it
   std::uint8_t isa_address_ = 0;
   int next_lines_ = Video::kLongLines;

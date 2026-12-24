@@ -125,16 +125,16 @@ TEST_CASE("Orao boots and calculates (local)", "[orao][local]") {
       machine.run(kStartFrames);
       CHECK(shows(machine, "*"));
       CHECK(machine.session().core().refresh_rate().to_double() == Catch::Approx(50.08).margin(0.01));
-      cores::testing::check_controls(machine);
       type(machine, "BC\n");
       for (int question = 0; question < 3; ++question) { // the memory's size, and the 102's lines' length
         machine.run(60);
         type(machine, "\n");
       }
       machine.run(60);
-      type(machine, "PRINT 6*7\n");
+      type(machine, "PRINT 50-8\n");
       CHECK(machine.run_until([&] { return shows(machine, "42"); }, 600));
       CHECK(machine.lit_pixels() > 300);
+      cores::testing::check_controls(machine);
     }
   }
 }

@@ -170,17 +170,19 @@ TEST_CASE("SPC-1500 tapes (local)", "[spc1000][spc1500][local]") {
     start_basic(machine);
     machine.insert_file("tape", kSoftware / "galaga/galaga.tap");
     run_tape(machine);
-    CHECK(shows(machine, "PUSH SPACE TO GAME START"));
-    machine.press({"Key Space"});
-    machine.run(100);
-    CHECK(shows(machine, "LEVEL-1"));
+    machine.run(7000); // the parts of the tape have long gaps
+    CHECK(machine.lit_pixels() > 1000); // the title, in the game's own letters
+    const auto title = machine.picture();
+    machine.press({"Key Space"}, 20);
+    machine.run(300);
+    CHECK(machine.rows_changed(title) > 50);
   }
   SECTION("Lode Runner") {
     TestMachine machine("spc1000", "spc-1500");
     start_basic(machine);
     machine.insert_file("tape", kSoftware / "ldrun/loderunner.tap");
     run_tape(machine);
-    machine.run(300);
+    machine.run(5000); // its first part stops the tape for a quarter of a minute before it asks for the rest
     CHECK(machine.lit_pixels() > 5000);
     // its own program has taken the place of BASIC, and runs from RAM
     CHECK(machine.peek(0) == 0xC3);

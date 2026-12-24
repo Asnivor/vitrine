@@ -108,7 +108,7 @@ TEST_CASE("Sprinter picture timing (local)", "[sprinter][local]") {
   CHECK(machine.session().core().refresh_rate().to_double() == Catch::Approx(14e6 / (896 * 320)));
   machine.run(50);
   const auto audio = machine.session().core().audio();
-  CHECK(audio.samples.size() / 2 == Catch::Approx(44100 * 896.0 * 320 / 14e6).margin(2));
+  CHECK(audio.samples.size() / 2 == Catch::Approx(emu::kAudioSampleRate * 896.0 * 320 / 14e6).margin(2));
 }
 
 TEST_CASE("Sprinter states replay (local)", "[sprinter][local]") {

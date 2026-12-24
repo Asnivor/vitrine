@@ -985,3 +985,15 @@ chip makes the register 0.
 
 **Evidence:** Luxor's disk controller (ABC 800 with the ABC 832) writes 6 to the register and steps out until it reads 0: it did so for
 ever. `[wd1793]` "WD1793: a step changes the track register only when told to, and a step out at track 0 makes it 0".
+
+## 2026-12-24 22:10 +0000: the 6800's CLI and TAP let one more instruction pass
+
+Clearing the interrupt mask with CLI or TAP takes effect after the next instruction, so `TAP`, `SEI` never lets an interrupt in. The
+processor accepted it straight after the TAP. AIHawk's MC6800 (`CPUs/MC6800/MC6800.cs`, the CLI and TAP cases) should be checked for the
+same.
+
+**Vitrine:** `src/devices/cpu/m6801/m6801.h` (MC6800, MC6801, MC6803, HD6301 and MB8861).
+
+**Evidence:** the HX-20's ROM puts the mask back into an interrupted program with `PULA, TAP, SEI, TPA, PSHA, RTI`. Its power switch
+interrupts for as long as it is off, and with BASIC running the machine never got past that and never switched off. `[m6801]` "M6801: TAP
+and CLI let one more instruction pass before an interrupt" and `[hx20]` "HX-20: the switch, the reset button and the battery".

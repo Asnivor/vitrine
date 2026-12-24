@@ -361,21 +361,6 @@ constexpr Shifted kShifted[] = {
     {"m100", '*', "Shift+8"},
     {"m100", '(', "Shift+9"},
     {"m100", ')', "Shift+0"},
-    {"hx20", '+', "Shift+;"},
-    {"hx20", '=', "Shift+-"},
-    {"hx20", '_', "Shift+0"},
-    {"hx20", '#', "Shift+3"},
-    {"hx20", '$', "Shift+4"},
-    {"hx20", '%', "Shift+5"},
-    {"hx20", '&', "Shift+6"},
-    {"hx20", '\'', "Shift+7"},
-    {"hx20", '<', "Shift+,"},
-    {"hx20", '>', "Shift+."},
-    {"hx20", '?', "Shift+/"},
-    {"hx20", '^', "Shift+@"},
-    {"hx20", '{', "Shift+["},
-    {"hx20", '}', "Shift+]"},
-    {"hx20", '|', "Shift+\\"},
     {"px4", '"', "Shift+2"},
     {"px4", '&', "Shift+6"},
     {"px4", '\'', "Shift+7"},
@@ -617,7 +602,7 @@ Typist::Typist(emu::Core& core, std::string_view system)
     names_.push_back(button.name);
   }
   // The Model 100's sisters are marked otherwise, the Olivetti M10 by its country too; the SPC-1500 unlike the SPC-1000.
-  if ((system == "m100" && find("'") == kNone) || system == "spc1000") {
+  if ((system == "m100" && find("'") == kNone) || system == "spc1000" || system == "hx20") {
     learn_legends(core.service<emu::OnScreenKeyboard>());
   }
 }

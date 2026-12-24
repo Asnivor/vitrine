@@ -43,13 +43,17 @@ TEST_CASE("MK14 keys, display and running a program", "[mk14]") {
 
 TEST_CASE("MK14 with its VDU runs Falling Man (local)", "[mk14][local]") {
   TestMachine machine("mk14", "mk14", {{"vdu", true}, {"ram", std::string("2176")}});
+  auto settings = machine.session().settings();
+  settings.set("vdu_page", std::string("B")); // where it draws, in dots
+  settings.set("vdu_mode", std::string("graphics"));
+  machine.session().put_settings(settings);
   machine.run(30);
-  const int before = machine.lit_pixels();
+  const auto before = machine.picture();
   machine.insert_file("program", kSoftware / "fallman/fallman.bin");
   machine.run(5);
   press_keys(machine, "GO TERM", 10, 10);
   machine.run(50);
-  CHECK(machine.lit_pixels() != before);
+  CHECK(machine.rows_changed(before) > 30); // the men's part of the screen
 }
 
 TEST_CASE("MK14 replays exactly", "[mk14]") {

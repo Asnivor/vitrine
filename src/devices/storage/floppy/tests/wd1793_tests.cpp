@@ -409,6 +409,7 @@ TEST_CASE("WD1793: a paced Read Address gives the next ID to pass the head", "[f
   Rig rig(raw);
   rig.fdc.paced_reads = true;
   rig.fdc.paced_addresses = true;
+  rig.fdc.clock(3'546'900); // the drive comes up to speed: the disk doesn't turn before that
   rig.seek(0, 0);
   int last = 0;
   for (int turn = 0; turn < 3; ++turn) {

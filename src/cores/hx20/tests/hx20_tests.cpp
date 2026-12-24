@@ -91,24 +91,26 @@ void type_line(TestMachine& machine, std::string_view text) {
   machine.press({"Key Return"}, kHold, kHold);
 }
 
-// A new machine's first start, which clears its memory, and BASIC from the menu.
-void set_up(TestMachine& machine) {
+// A new machine's first start, which clears its memory, and BASIC from the menu. The Scandinavian keyboards have the
+// menu's letter two to the right of the 0.
+void set_up(TestMachine& machine, const std::string& at = "Key @") {
   const bool menu = machine.run_until([&] { return shows(machine, "MONITOR"); }, 600);
   INFO(screen(machine));
   REQUIRE(menu);
   machine.run(30);
-  machine.press_shifted("Key Ctrl", "Key @", kHold, kHold);
+  machine.press_shifted("Key Ctrl", at, kHold, kHold);
   const bool asks = machine.run_until([&] { return shows(machine, "DATE"); }, 300);
   INFO(screen(machine));
   REQUIRE(asks);
+  machine.run(60); // the rest of the question
   type_line(machine, "070182123400");
   const bool again = machine.run_until([&] { return shows(machine, "MONITOR"); }, 300);
   INFO(screen(machine));
   REQUIRE(again);
   machine.run(30);
 }
-void start_basic(TestMachine& machine) {
-  set_up(machine);
+void start_basic(TestMachine& machine, const std::string& at = "Key @") {
+  set_up(machine, at);
   machine.press({"Key 2"}, kHold, kHold);
   const bool basic = machine.run_until([&] { return shows(machine, "Bytes"); }, 300);
   INFO(screen(machine));
@@ -283,7 +285,7 @@ TEST_CASE("HX-20: set up, and BASIC", "[hx20][local]") {
         sync["country"] = std::string("norway"); // whose letters are where America's are
       }
       TestMachine machine("hx20", kind.model, sync);
-      start_basic(machine);
+      start_basic(machine, kind.model == "HX20E" ? "Key [" : "Key @");
       type_line(machine, "PRINT 6:PRINT 7000");
       const bool answered = machine.run_until([&] { return shows(machine, " 7000"); }, 120);
       INFO(screen(machine));
@@ -292,6 +294,20 @@ TEST_CASE("HX-20: set up, and BASIC", "[hx20][local]") {
       check_controls(machine);
     }
   }
+}
+
+TEST_CASE("HX-20: the switches give each country its letters", "[hx20][local]") {
+  const auto letter = [](const std::string& country) {
+    TestMachine machine("hx20", "HX20", {{"country", country}});
+    start_basic(machine);
+    machine.press({"Key ["}, kHold, kHold);
+    machine.run(30);
+    return machine.picture();
+  };
+  const auto american = letter("usa");
+  CHECK(letter("england") == american); // which differ in the pound sign alone
+  CHECK(letter("spain") != american);
+  CHECK(letter("germany") != american);
 }
 
 TEST_CASE("HX-20: a listing comes in by the serial port and runs", "[hx20][local]") {
@@ -330,19 +346,15 @@ TEST_CASE("HX-20: a program goes to a microcassette and comes back", "[hx20][loc
 TEST_CASE("HX-20: a program goes to a cassette recorder and comes back", "[hx20][local]") {
   TestMachine machine("hx20", "HX20");
   start_basic(machine);
-  type_line(machine, "10 PRINT \"BACK\"");
+  type_line(machine, "10 PRINT \"BA\";\"CK\"");
+  machine.run(60);
   machine.press({"Record Tape"});
   type_line(machine, "SAVE\"CAS1:T\"");
   machine.run(3000);
   machine.press({"Stop Tape"});
-  auto* bay = machine.session().core().service<emu::MediaBay>();
-  const std::size_t slot = machine.slot("tape");
-  REQUIRE(bay->current(slot).has_value());
-  const auto written = bay->written(slot, *bay->current(slot));
-  REQUIRE(written.has_value());
+  machine.press({"Rewind Tape"});
   type_line(machine, "NEW");
-  machine.insert("tape", written->image, "copy.csw");
-  bay->select(slot, bay->queue(slot).size() - 1);
+  machine.run(60);
   type_line(machine, "LOAD\"CAS1:T\",R");
   machine.press({"Play Tape"});
   const bool ran = machine.run_until([&] { return shows(machine, "BACK"); }, 6000);
@@ -384,7 +396,9 @@ TEST_CASE("HX-20: the switch, the reset button and the battery", "[hx20][local]"
   TestMachine machine("hx20", "HX20");
   start_basic(machine);
   type_line(machine, "MEMSET &H1000");
+  machine.run(120); // it misses keys meanwhile
   type_line(machine, "POKE &HA50,42");
+  machine.run(120);
   CHECK(machine.peek(0x0A50) == 42);
   machine.press({"Power Switch"});
   machine.run(120);
@@ -433,9 +447,10 @@ TEST_CASE("HX-20: option ROMs join the menu", "[hx20][local]") {
 TEST_CASE("HX-20: a run replays from a savestate", "[hx20][local]") {
   for (const std::string model : {"HX20", "HX20E"}) {
     DYNAMIC_SECTION(model) {
-      TestMachine machine("hx20", model);
+      const bool european = model == "HX20E";
+      TestMachine machine("hx20", model, {{"country", std::string(european ? "norway" : "usa")}});
       machine.insert("microcassette", blank_tape(), "blank.csw");
-      start_basic(machine);
+      start_basic(machine, european ? "Key [" : "Key @");
       cores::testing::check_replay(machine, 600, [](int frame) -> std::vector<std::string> {
         constexpr int kEvery = 12;
         // SOUND 10,20, then CTRL and PF2, which prints the screen, and PF1, which works the tape by hand.

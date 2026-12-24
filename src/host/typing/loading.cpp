@@ -588,20 +588,23 @@ std::string m100_file(std::string_view ext, std::string_view model, Bytes data) 
                     : room + "CLOADM\n{Play}{Tape}~30CALL " + std::to_string(load) + "\n";
 }
 
-// An HX-20's: a new machine is set up first (CTRL and @ at its menu, then a date), and BASIC is the menu's second choice.
+// An HX-20's: a new machine is set up first (CTRL and the character with the code of @ at its menu, wherever the country
+// has it, then a date), and BASIC is the menu's second choice.
 // A listing comes from the computer on its serial port, a recording is a microcassette, and an option ROM is the third.
-std::string hx20_file(std::string_view ext, std::string_view model) {
-  const std::string set_up = "~120{Ctrl+@}~60010184000000\n~120";
+std::string hx20_file(std::string_view ext, std::string_view model, std::string_view country) {
+  const std::string key = model != "HX20E"                ? "@"
+                          : country.starts_with("france")  ? "0"
+                          : country.starts_with("germany") ? "Shift+3"
+                                                           : "[";
+  const std::string set_up = "~120{Ctrl+" + key + "}~60{}010184000000\n~120";
   if (one_of(ext, "rom bin")) {
-    return set_up + "3";
+    return set_up + "{}3";
   }
-  const std::string basic = set_up + "2~120";
+  const std::string basic = set_up + "{}2~120";
   if (one_of(ext, "wav csw")) {
     return basic + "WIND\n~60LOAD\n~60RUN\n";
   }
-  // A European keyboard has the colon over the full stop.
-  const std::string colon = model == "HX20E" ? "{Shift+.}" : ":";
-  return basic + "LOAD\"COM0" + colon + "(68N2F)\",R\n";
+  return basic + "LOAD\"COM0:(68N2F)\",R\n";
 }
 
 // ---- what a disk holds ----
@@ -1314,7 +1317,7 @@ constexpr Loading kLoading[] = {
     {"mc10", "", kTapes, "~100CLOAD\n"},
     {"compucolor", "", "ccvf", "~120\n~90{Auto}"}, // to the RAM question, then the key that runs the disk's MENU
     // the title waits for a controller's key, then CLOAD asks for the tape and waits for Return
-    {"apf", "", kTapes, "~60{P1 Enter}~60CLOAD\n~90\n{Play}{Tape}RUN\n"},
+    {"apf", "", kTapes, "~60{P1 Enter}~60CLOAD\n~90\n"},
     {"thomson", "TO8 TO8D TO9 TO9+", "fd sap hfe", "~300B"}, // the menu's BASIC 512, which starts AUTO.BAT
     {"thomson", "TO7 TO7/70", "fd sap hfe", "~200{1}"},
     {"vg5000", "", kTapes, "~200CLOAD\n"},
@@ -1530,7 +1533,7 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     return m100_file(ext, model, data);
   }
   if (core == "hx20" && one_of(ext, "asc bas txt wav csw rom bin")) {
-    return hx20_file(ext, model);
+    return hx20_file(ext, model, sync.get_string("country"));
   }
   if (core == "nc100") {
     return nc100_media(data);

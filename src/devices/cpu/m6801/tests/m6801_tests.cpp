@@ -80,6 +80,26 @@ TEST_CASE("HD6301: its own instructions are disassembled", "[m6801]") {
   CHECK(disassemble_m6801(0, peek).text == "ILLEGAL");
 }
 
+TEST_CASE("M6801: TAP and CLI let one more instruction pass before an interrupt", "[m6801]") {
+  const auto run = [](std::initializer_list<std::uint8_t> program, int steps) {
+    Bus bus;
+    std::copy(program.begin(), program.end(), bus.mem.begin() + 0x1000);
+    Cpu cpu(bus);
+    cpu.power_on();
+    cpu.S = 0x01FF;
+    cpu.A = 0;
+    cpu.set_irq(true);
+    for (int count = 0; count < steps; ++count) {
+      cpu.step();
+    }
+    return cpu.PC;
+  };
+  CHECK(run({0x0E, 0x01, 0x01}, 2) == 0x1002);       // CLI, NOP
+  CHECK(run({0x0E, 0x01, 0x01}, 3) == 0x4000);       // the interrupt
+  CHECK(run({0x06, 0x0F, 0x01, 0x01}, 4) == 0x1004); // TAP, SEI: never
+  CHECK(run({0x0E, 0x0E, 0x01}, 3) == 0x4000);       // only the instruction that unmasks counts
+}
+
 struct ExternalPageBus : Bus {
   static constexpr bool kExternalPage = true;
 };
@@ -881,16 +901,16 @@ TEST_CASE("MC6800: interrupts, WAI and the state", "[m6800]") {
   rig.cpu.set_d(0x1122);
   rig.cpu.X = 0x3344;
   rig.cpu.set_irq(true);
-  CHECK(rig.run(2) == 2 + 12);
+  CHECK(rig.run(3) == 2 + 2 + 12); // the instruction after CLI comes first
   CHECK(rig.cpu.PC == 0x2000);
   CHECK((rig.cpu.CC & I) != 0);
-  CHECK(rig.bus.memory[0x1FF] == 0x01);
+  CHECK(rig.bus.memory[0x1FF] == 0x02);
   CHECK(rig.bus.memory[0x1FD] == 0x44);
   CHECK(rig.bus.memory[0x1FB] == 0x11);
   CHECK(rig.bus.memory[0x1FA] == 0x22);
   CHECK((rig.bus.memory[0x1F9] & 0xC0) == 0xC0);
   rig.cpu.set_irq(false);
-  CHECK(rig.run(3) == 10 + 2 + 9);
+  CHECK(rig.run(2) == 10 + 9);
   CHECK(rig.run(3) == 3);
   CHECK(rig.cpu.waiting());
 

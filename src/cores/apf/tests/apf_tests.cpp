@@ -217,7 +217,7 @@ TEST_CASE("APF Imagination Machine loads a tape (local)", "[apf]") {
   machine.insert_file("tape", kLocal / "apfimag_cass/zap/r_eisman_zap.wav");
   start_basic(machine);
   type(machine, "CLOAD\n");
-  machine.run(60);
+  machine.run(120);
   INFO(screen(machine));
   CHECK(shows(machine, "REWIND TAPE"));
   type(machine, "\n");
@@ -225,7 +225,7 @@ TEST_CASE("APF Imagination Machine loads a tape (local)", "[apf]") {
   machine.run(60 * 80);
   CHECK_FALSE(shows(machine, "ERROR"));
   type(machine, "LIST\n");
-  machine.run(120);
+  machine.run(700); // to the end of it
   CHECK(shows(machine, "POKE"));
 }
 
