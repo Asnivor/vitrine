@@ -139,9 +139,9 @@ TEST_CASE("An Atom's disk starts its first program in BASIC", "[typing]") {
   std::ranges::copy(std::string_view("\x00\x29\x00\x29\x00\x01\x00\x03", 8), d.begin() + 264);
   std::ranges::copy(std::string_view("\x00\x29\x86\xCE\x00\x01\x00\x02", 8), d.begin() + 272);
   CHECK(loading("atom", "a.dsk", d) == "~150*DOS\n~50*RUN {Shift+R}{Shift+U}{Shift+N}{Shift+M}{Shift+E}\n");
-  std::ranges::copy(std::string_view("CODE  2 "), d.begin() + 16); // another in code alone: the first of them
+  std::ranges::copy(std::string_view("FIRST   "), d.begin() + 16); // all in code: the first on the disk, last in the catalogue
   d[274] = d[275] = 0;
-  CHECK(loading("atom", "a.dsk", d) == "~150*DOS\n~50*RUN CODE\n");
+  CHECK(loading("atom", "a.dsk", d) == "~150*DOS\n~50*RUN FIRST\n");
   CHECK(loading("atom", "a.dsk", {}) == "~150*DOS\n");
 }
 
