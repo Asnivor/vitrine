@@ -33,7 +33,6 @@ fm7
 fmtowns
 fp1100
 galaksija
-hector
 ibmpc
 jukebox
 kaypro

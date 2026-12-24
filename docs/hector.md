@@ -242,6 +242,10 @@ and the shared `[floppy]`, `[upd765]`, `[wd1793]`, `[osk]` and `[allcores]` tags
 - **CP/M and disk BASIC boot** are untested: there are no disk images in the local media. The
   Disc II controller path is tested only as far as the ROM's disk-boot attempt on a blank
   formatted image and the uPD765's own shared tests; no CP/M or Hector disk was booted.
+- **The Hector 1 runs at 5 MHz**, not the 1.75 MHz said above: only the clock switch, which it hasn't, slows the Z80. Our test
+  ROM counts 0BD0h loops between two interrupts where 0420h are due (found 2026-12-24, not changed).
+- **The Disc II's RAM is the Hector's**: both processors write the same 64K array, though the box has RAM of its own. Our test
+  ROM uses none there (found 2026-12-24, not changed).
 - **Timing accuracy**: the Interact's 8080 is stepped an instruction at a time (the 8080 core
   has no per-T-state bus callbacks); cassette reads are quantised to instruction boundaries there
   (the `.cin` loads still succeed). The Interact's 50 Hz interrupt period and the MAME VBlank
