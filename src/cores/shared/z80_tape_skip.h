@@ -26,12 +26,14 @@ public:
   // A loop that polls the cassette input: its bytes, from the IN to the jump back, and the T-states and opcode
   // fetches of one pass. A loop that times the wait counts its passes in a register (`counter`, its index in
   // Cpu::Regs). One that ends in a JP to its own start leaves the address out of `code` and sets `absolute`.
+  // Where the counter's reaching zero ends the wait too, `step` says which way it counts (1 or -1).
   struct PollLoop {
     std::span<const std::uint8_t> code;
     int cycles;
     int fetches;
     int counter = -1;
     bool absolute = false;
+    int step = 0;
   };
 
   // `window` is how long after a wait for an edge the delay loops still belong to the loader, in ticks of the clock.
@@ -58,11 +60,17 @@ public:
         // yet, because it came after the last look, ends the wait by itself.
         const std::size_t jump = loop.code.size() - (loop.absolute ? 1 : 2);
         if (previous == add(pc, jump) && deck.ear_bit(clock.now) == seen_) {
-          const std::int64_t passes = passes_before_edge(deck, clock, loop.cycles);
+          std::int64_t passes = passes_before_edge(deck, clock, loop.cycles);
+          if (loop.step != 0) {
+            const int counter = cpu.Regs[static_cast<std::size_t>(loop.counter)];
+            const int left = (loop.step > 0 ? 255 - counter : counter + 255) & 0xFF; // the passes that jump back
+            passes = std::min<std::int64_t>(passes, left);
+          }
           skip(cpu, deck, clock, passes, loop.cycles, loop.fetches);
           if (loop.counter >= 0) {
             auto& counter = cpu.Regs[static_cast<std::size_t>(loop.counter)];
-            counter = static_cast<std::remove_reference_t<decltype(counter)>>((counter + passes) & 0xFF);
+            counter = static_cast<std::remove_reference_t<decltype(counter)>>(
+                (counter + (loop.step < 0 ? -passes : passes)) & 0xFF);
           }
         }
         return;

@@ -3221,6 +3221,44 @@ body .dropdown-sheet {
 .osk.pasopia .osk-key.down .osk-label { color: #ffffff; }
 
 /* The PMD 85 (cores/pmd85/keyboard.cpp): dark brown keys, blue ones for functions and red round them. */
+.osk.iq151 { background-color: #c8602af2; border-color: #e07c42; }
+.osk.iq151 .osk-row { height: 46dp; }
+.osk.iq151 .osk-key {
+  height: 42dp; border-radius: 3dp; color: #f4f4f0;
+  background-color: #2b2927; border: 1dp #4c4844; border-bottom-color: #131211; border-right-color: #131211;
+}
+.osk.iq151 .osk-key:hover { background-color: #413d3a; }
+.osk.iq151 .osk-key.modifier { background-color: #cfc8b8; border-color: #e6e0d2; border-bottom-color: #8f897c; border-right-color: #8f897c; }
+.osk.iq151 .osk-key.accent { background-color: #cfc8b8; border-color: #e6e0d2; border-bottom-color: #8f897c; border-right-color: #8f897c; }
+.osk.iq151 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.iq151 .lg-main1 { left: 5dp; bottom: 3dp; font-size: 14dp; font-weight: 700; }
+.osk.iq151 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 9dp; text-align: center; }
+.osk.iq151 .lg-top1 { left: 5dp; top: 3dp; font-size: 10dp; color: #dcdcd4; }
+.osk.iq151 .lg-topright1 { right: 4dp; top: 3dp; font-size: 10dp; color: #dcdcd4; }
+.osk.iq151 .osk-label { color: #f4f4f0; font-size: 12dp; line-height: 14dp; }
+.osk.iq151 .osk-key.modifier .osk-label { color: #26241f; font-size: 10dp; line-height: 12dp; }
+.osk.iq151 .osk-key.accent .osk-label { color: #26241f; font-size: 10dp; line-height: 12dp; }
+.osk.iq151 .osk-key.down .osk-label { color: #ffffff; }
+
+.osk.ondra { background-color: #1c1d20f2; border-color: #3767a8; }
+.osk.ondra .osk-row { height: 52dp; }
+.osk.ondra .osk-key {
+  height: 48dp; border-radius: 3dp; color: #f4f4f0;
+  background-color: #3a3b3f; border: 1dp #5a5c62; border-bottom-color: #1a1b1d; border-right-color: #1a1b1d;
+}
+.osk.ondra .osk-key:hover { background-color: #4b4d52; }
+.osk.ondra .osk-key.modifier { background-color: #d9d2bd; border-color: #eee8d6; border-bottom-color: #99937f; border-right-color: #99937f; }
+.osk.ondra .osk-key.accent { background-color: #d9d2bd; border-color: #eee8d6; border-bottom-color: #99937f; border-right-color: #99937f; }
+.osk.ondra .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.ondra .lg-main1 { left: 5dp; bottom: 3dp; font-size: 14dp; font-weight: 700; }
+.osk.ondra .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 9dp; text-align: center; }
+.osk.ondra .lg-top1 { left: 5dp; top: 3dp; font-size: 10dp; color: #dcdcd4; }
+.osk.ondra .lg-topright1 { right: 4dp; top: 3dp; font-size: 10dp; color: #dcdcd4; }
+.osk.ondra .osk-label { color: #f4f4f0; font-size: 12dp; line-height: 14dp; }
+.osk.ondra .osk-key.modifier .osk-label { color: #26241f; font-size: 10dp; line-height: 12dp; }
+.osk.ondra .osk-key.accent .osk-label { color: #26241f; font-size: 10dp; line-height: 12dp; }
+.osk.ondra .osk-key.down .osk-label { color: #ffffff; }
+
 .osk.pmd85 { background-color: #4b4a45f2; border-color: #6b6a63; }
 .osk.pmd85 .osk-row { height: 46dp; }
 .osk.pmd85 .osk-key {

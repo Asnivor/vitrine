@@ -53,6 +53,7 @@
 #include "devices/storage/snapshot/zx_spectrum/rzx.h"
 #include "devices/storage/snapshot/zx_spectrum/zx_snapshot.h"
 #include "devices/storage/tape/formats/iq151_tape/iq151_tape.h"
+#include "devices/storage/tape/formats/ondra_tap/ondra_tap.h"
 #include "devices/storage/tape/formats/newbrain_tape/newbrain_tape.h"
 #include "devices/storage/tape/formats/oric_tap/oric_tap.h"
 #include "devices/storage/tape/formats/sorcerer_tape/sorcerer_tape.h"
@@ -705,6 +706,12 @@ const auto kFormats = std::to_array<Format>({
              const bool fits = length != 0 && size >= length + 4 && size - length - 4 < kLongestTail;
              return fits && address >= 0200 && address <= 01000 && address % 2 == 0 ? kContents : kNo; },
            "its header fits its size"},
+    Format{"ondratap", "TAP (Ondra)", Kind::Tape, "tap", "ondra", [](Data d, std::uint64_t size) {
+             return d.size() == size && devices::read_ondra_tap_files(d) ? kContents : kNo; },
+           "its blocks' sums are right"},
+    Format{"ondrabin", "BIN (Ondra)", Kind::Tape, "bin", "ondra", [](Data d, std::uint64_t size) {
+             return d.size() == size && devices::read_ondra_program(d) ? kContents : kNo; },
+           "its pieces fill it"},
     Format{"iq151hex", "Machine code as text (IQ 151)", Kind::Tape, "hex mon", "iq151", [](Data d, std::uint64_t size) {
              constexpr std::size_t kLongRecord = 64; // others' Intel hex has shorter lines
              const auto code = d.size() == size ? devices::read_iq151_code(d) : std::nullopt;

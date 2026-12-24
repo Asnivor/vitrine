@@ -5,6 +5,7 @@
 
 #include "devices/storage/tape/formats/newbrain_tape/newbrain_tape.h"
 #include "devices/storage/tape/formats/iq151_tape/iq151_tape.h"
+#include "devices/storage/tape/formats/ondra_tap/ondra_tap.h"
 #include "devices/storage/tape/formats/pmd85_tape/pmd85_tape.h"
 
 #include <algorithm>
@@ -268,6 +269,7 @@ constexpr FolderWord kFolders[] = {
     {"pasopia 7", "pasopia", "pasopia7"},
     {"pasopia7", "pasopia", "pasopia7"},
     {"pasopia", "pasopia", "pasopia"},
+    {"ondra", "ondra"},
     {"iq 151", "iq151"},
     {"iq-151", "iq151"},
     {"iq151", "iq151"},
@@ -435,6 +437,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "com") { // a Z 9001's by its header record or an emulator plug-in's; else a PC's or CP/M's program
     const bool header = starts(d, "COM", 8) && d.size() > 16 && d[16] >= 2 && d[16] <= 4;
     return starts(d, "\xCD\x20" "B:") || header ? std::vector<std::string>{"kc87"} : std::vector<std::string>{};
+  }
+  if ((ext == "tap" && devices::read_ondra_tap_files(d)) || (ext == "bin" && devices::read_ondra_program(d))) {
+    return {"ondra"};
   }
   if (ext == "hex") {
     // Intel hex is anyone's; the IQ 151's monitor writes it with 80 bytes to a line

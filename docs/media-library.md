@@ -271,6 +271,7 @@ block is missing or its check is wrong. What a game's own loader reads has no he
 | PK-01 Lviv | LVT, LVR, LV0 to LV5 |
 | Vector-06C | ROM, R0M, VEC; CAS and BAS |
 | PMD 85 | PTP, PMD, 02B |
+| Ondra | TAP: the ViLi system's files, put together from their blocks; BIN: the pieces of memory in a program for the OndraSD |
 | IQ 151 | HEX and MON: the machine code in a text; its BASIC programs (BAS, TXT) are plain texts |
 | Memotech MTX | MTX |
 | ZX81, ZX80 | P, P81, O |
