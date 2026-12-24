@@ -1,0 +1,1086 @@
+{
+  "core": "rm380z",
+  "firmware": {
+    "rm380z.cos40": {
+      "file": "rm380z.bin",
+      "offset": 4096,
+      "size": 4096
+    },
+    "rm380z.cos34": {
+      "file": "rm380z.bin",
+      "offset": 4096,
+      "size": 4096
+    },
+    "rm380z.cos40_f600": {
+      "file": "rm380z.bin",
+      "offset": 9728,
+      "size": 1024
+    },
+    "rm380z.cos40_1c00": {
+      "file": "rm380z.bin",
+      "offset": 3584,
+      "size": 512
+    },
+    "rm380z.characters": {
+      "file": "rm380z.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "rm380z.cos34_characters": {
+      "file": "rm380z.bin",
+      "offset": 2048,
+      "size": 1280
+    }
+  },
+  "cases": [
+    {
+      "name": "COS 4.0, each key pressed once",
+      "sync": {
+        "model": "cos40"
+      },
+      "frames": 400,
+      "keys": [
+        {
+          "from": 290,
+          "to": 292,
+          "press": [
+            "Key Esc"
+          ]
+        },
+        {
+          "from": 292,
+          "to": 294,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 294,
+          "to": 296,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 296,
+          "to": 298,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 298,
+          "to": 300,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 300,
+          "to": 302,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 302,
+          "to": 304,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 304,
+          "to": 306,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 306,
+          "to": 308,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 308,
+          "to": 310,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 310,
+          "to": 312,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 312,
+          "to": 314,
+          "press": [
+            "Key -"
+          ]
+        },
+        {
+          "from": 314,
+          "to": 316,
+          "press": [
+            "Key ^"
+          ]
+        },
+        {
+          "from": 316,
+          "to": 318,
+          "press": [
+            "Key \\"
+          ]
+        },
+        {
+          "from": 318,
+          "to": 320,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 320,
+          "to": 322,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 322,
+          "to": 324,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 324,
+          "to": 326,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 326,
+          "to": 328,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 328,
+          "to": 330,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 330,
+          "to": 332,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 332,
+          "to": 334,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 334,
+          "to": 336,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 336,
+          "to": 338,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 338,
+          "to": 340,
+          "press": [
+            "Key @"
+          ]
+        },
+        {
+          "from": 340,
+          "to": 342,
+          "press": [
+            "Key ["
+          ]
+        },
+        {
+          "from": 342,
+          "to": 344,
+          "press": [
+            "Key _"
+          ]
+        },
+        {
+          "from": 344,
+          "to": 346,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 346,
+          "to": 348,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 348,
+          "to": 350,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 350,
+          "to": 352,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 352,
+          "to": 354,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 354,
+          "to": 356,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 356,
+          "to": 358,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 358,
+          "to": 360,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 360,
+          "to": 362,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 362,
+          "to": 364,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 364,
+          "to": 366,
+          "press": [
+            "Key ;"
+          ]
+        },
+        {
+          "from": 366,
+          "to": 368,
+          "press": [
+            "Key :"
+          ]
+        },
+        {
+          "from": 368,
+          "to": 370,
+          "press": [
+            "Key ]"
+          ]
+        },
+        {
+          "from": 370,
+          "to": 372,
+          "press": [
+            "Key Delt"
+          ]
+        },
+        {
+          "from": 372,
+          "to": 374,
+          "press": [
+            "Key Line Feed"
+          ]
+        },
+        {
+          "from": 374,
+          "to": 376,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 376,
+          "to": 378,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 378,
+          "to": 380,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 380,
+          "to": 382,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 382,
+          "to": 384,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 384,
+          "to": 386,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 386,
+          "to": 388,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 388,
+          "to": 390,
+          "press": [
+            "Key ,"
+          ]
+        },
+        {
+          "from": 390,
+          "to": 392,
+          "press": [
+            "Key ."
+          ]
+        },
+        {
+          "from": 392,
+          "to": 394,
+          "press": [
+            "Key /"
+          ]
+        },
+        {
+          "from": 394,
+          "to": 396,
+          "press": [
+            "Key Space"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Picture",
+        "wanted": [
+          "TEST ROM - 380Z",
+          "RAM GOOD",
+          "ROM GOOD",
+          "SINGLE STEP 08",
+          "DISK A53C",
+          "DONE",
+          "GRAPHICS MEMORY GOOD",
+          "SOUND: THREE TONES"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "2a07e966cfc2a380",
+        "audio": "f240dab66c19e42c",
+        "memory": "9a89ed5fe7469a5c",
+        "lag_frames": 218
+      }
+    },
+    {
+      "name": "COS 3.4, each key pressed once",
+      "sync": {
+        "model": "cos34"
+      },
+      "frames": 320,
+      "keys": [
+        {
+          "from": 210,
+          "to": 212,
+          "press": [
+            "Key Esc"
+          ]
+        },
+        {
+          "from": 212,
+          "to": 214,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 214,
+          "to": 216,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 216,
+          "to": 218,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 218,
+          "to": 220,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 220,
+          "to": 222,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 222,
+          "to": 224,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 224,
+          "to": 226,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 226,
+          "to": 228,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 228,
+          "to": 230,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 230,
+          "to": 232,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 232,
+          "to": 234,
+          "press": [
+            "Key -"
+          ]
+        },
+        {
+          "from": 234,
+          "to": 236,
+          "press": [
+            "Key ^"
+          ]
+        },
+        {
+          "from": 236,
+          "to": 238,
+          "press": [
+            "Key \\"
+          ]
+        },
+        {
+          "from": 238,
+          "to": 240,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 240,
+          "to": 242,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 242,
+          "to": 244,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 244,
+          "to": 246,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 246,
+          "to": 248,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 248,
+          "to": 250,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 252,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 252,
+          "to": 254,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 254,
+          "to": 256,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 256,
+          "to": 258,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 258,
+          "to": 260,
+          "press": [
+            "Key @"
+          ]
+        },
+        {
+          "from": 260,
+          "to": 262,
+          "press": [
+            "Key ["
+          ]
+        },
+        {
+          "from": 262,
+          "to": 264,
+          "press": [
+            "Key _"
+          ]
+        },
+        {
+          "from": 264,
+          "to": 266,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 266,
+          "to": 268,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 268,
+          "to": 270,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 270,
+          "to": 272,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 272,
+          "to": 274,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 274,
+          "to": 276,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 276,
+          "to": 278,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 278,
+          "to": 280,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 280,
+          "to": 282,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 282,
+          "to": 284,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 284,
+          "to": 286,
+          "press": [
+            "Key ;"
+          ]
+        },
+        {
+          "from": 286,
+          "to": 288,
+          "press": [
+            "Key :"
+          ]
+        },
+        {
+          "from": 288,
+          "to": 290,
+          "press": [
+            "Key ]"
+          ]
+        },
+        {
+          "from": 290,
+          "to": 292,
+          "press": [
+            "Key Delt"
+          ]
+        },
+        {
+          "from": 292,
+          "to": 294,
+          "press": [
+            "Key Line Feed"
+          ]
+        },
+        {
+          "from": 294,
+          "to": 296,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 296,
+          "to": 298,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 298,
+          "to": 300,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 300,
+          "to": 302,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 302,
+          "to": 304,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 304,
+          "to": 306,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 306,
+          "to": 308,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 308,
+          "to": 310,
+          "press": [
+            "Key ,"
+          ]
+        },
+        {
+          "from": 310,
+          "to": 312,
+          "press": [
+            "Key ."
+          ]
+        },
+        {
+          "from": 312,
+          "to": 314,
+          "press": [
+            "Key /"
+          ]
+        },
+        {
+          "from": 314,
+          "to": 316,
+          "press": [
+            "Key Space"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Picture",
+        "wanted": [
+          "TEST ROM - 380Z",
+          "RAM GOOD",
+          "ROM GOOD",
+          "SINGLE STEP 08",
+          "DISK A53C",
+          "DONE",
+          "GRAPHICS MEMORY GOOD",
+          "COUNTER"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "6cabd8b2b9a64fa9",
+        "audio": "6fff06d51f5b8e7d",
+        "memory": "9a89ed5fe7469a5c",
+        "lag_frames": 191
+      }
+    },
+    {
+      "name": "no graphics board",
+      "sync": {
+        "model": "cos40",
+        "graphics": "false"
+      },
+      "frames": 290,
+      "text": {
+        "domain": "Picture",
+        "wanted": [
+          "TEST ROM - 380Z",
+          "RAM GOOD",
+          "ROM GOOD",
+          "SINGLE STEP 08",
+          "DISK A53C",
+          "DONE",
+          "GRAPHICS MEMORY NONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "2939a475ce2cdf3a",
+        "audio": "9689fa8aa82602ed",
+        "memory": "9a89ed5fe7469a5c",
+        "lag_frames": 175
+      }
+    },
+    {
+      "name": "16 colours, page 0",
+      "sync": {
+        "model": "cos40"
+      },
+      "frames": 290,
+      "keys": [
+        {
+          "from": 0,
+          "to": 3,
+          "press": [
+            "Key 1"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Picture",
+        "wanted": [
+          "TEST ROM - 380Z",
+          "RAM GOOD",
+          "ROM GOOD",
+          "SINGLE STEP 08",
+          "DISK A53C",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "b3e9625cfe417a27",
+        "audio": "6b3c9f053f27190d",
+        "memory": "9a89ed5fe7469a5c",
+        "lag_frames": 219
+      }
+    },
+    {
+      "name": "16 colours, page 1",
+      "sync": {
+        "model": "cos40"
+      },
+      "frames": 290,
+      "keys": [
+        {
+          "from": 0,
+          "to": 3,
+          "press": [
+            "Key 2"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Picture",
+        "wanted": [
+          "TEST ROM - 380Z",
+          "RAM GOOD",
+          "ROM GOOD",
+          "SINGLE STEP 08",
+          "DISK A53C",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "051b0da47e70dc77",
+        "audio": "486c5e71b20b4701",
+        "memory": "9a89ed5fe7469a5c",
+        "lag_frames": 219
+      }
+    },
+    {
+      "name": "40 columns",
+      "sync": {
+        "model": "cos40"
+      },
+      "frames": 290,
+      "keys": [
+        {
+          "from": 0,
+          "to": 3,
+          "press": [
+            "Key 3"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Picture",
+        "wanted": [
+          "TEST ROM - 380Z",
+          "RAM GOOD",
+          "ROM GOOD",
+          "SINGLE STEP 08",
+          "DISK A53C",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "3f129cfc107f0f0e",
+        "audio": "ba69388e97c508ec",
+        "memory": "9a89ed5fe7469a5c",
+        "lag_frames": 212
+      }
+    },
+    {
+      "name": "the text scrolled by three rows",
+      "sync": {
+        "model": "cos40"
+      },
+      "frames": 290,
+      "keys": [
+        {
+          "from": 0,
+          "to": 3,
+          "press": [
+            "Key 4"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Picture",
+        "wanted": [
+          "TEST ROM - 380Z",
+          "RAM GOOD",
+          "ROM GOOD",
+          "SINGLE STEP 08",
+          "DISK A53C",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "605f546f996aa501",
+        "audio": "68f5c531a10e56b4",
+        "memory": "9a89ed5fe7469a5c",
+        "lag_frames": 218
+      }
+    },
+    {
+      "name": "one line of each character",
+      "sync": {
+        "model": "cos40"
+      },
+      "frames": 290,
+      "keys": [
+        {
+          "from": 0,
+          "to": 3,
+          "press": [
+            "Key 5"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Picture",
+        "wanted": [
+          "TEST ROM - 380Z",
+          "RAM GOOD",
+          "ROM GOOD",
+          "SINGLE STEP 08",
+          "DISK A53C",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "4126a6b1bf2ae05b",
+        "audio": "68f5c531a10e56b4",
+        "memory": "9a89ed5fe7469a5c",
+        "lag_frames": 218
+      }
+    },
+    {
+      "name": "no text",
+      "sync": {
+        "model": "cos40"
+      },
+      "frames": 290,
+      "keys": [
+        {
+          "from": 0,
+          "to": 3,
+          "press": [
+            "Key 6"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Picture",
+        "wanted": [
+          "TEST ROM - 380Z",
+          "RAM GOOD",
+          "ROM GOOD",
+          "SINGLE STEP 08",
+          "DISK A53C",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "cf3ba31ac07820b9",
+        "audio": "68f5c531a10e56b4",
+        "memory": "9a89ed5fe7469a5c",
+        "lag_frames": 218
+      }
+    }
+  ]
+}

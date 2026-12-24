@@ -304,5 +304,7 @@ what MAME's driver leaves open. The machine has no V9938: the "MSX" in it is MSX
 **Not modelled:** the serial port and its mouse, and the outside "Magic Sound" board. The cassette's motor line does not
 exist on the board: here the deck still follows port C bit 4, as on a CPC, which is where the OS puts it.
 
-**Its disks:** MSX-DOS's are 720K, raw sectors in `.dsk` files or any other format we read. CPC disks go in the same drive.
+**Its disks:** MSX-DOS's are 720K, raw sectors in `.dsk` files or any other format we read. CPC disks go in the same drive. Loaded by
+itself, a disk with COMMAND.COM is left to the machine; for any other, and for a tape, Vitrine holds SHIFT and types BASIC's
+command (seen: Pinball Dreams from disk, Stardust from tape).
 **Start-up keys:** SHIFT for BASIC, CTRL for SETUP, ESC to start from drive A whatever SETUP says.

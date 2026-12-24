@@ -5,6 +5,7 @@
 
 #include "devices/storage/floppy/analysis/gcr_disk_info.h"
 #include "devices/storage/floppy/formats/apple/apple_disk.h"
+#include "devices/storage/floppy/media/amiga_format.h"
 #include "devices/storage/floppy/media/fm_format.h"
 #include "devices/storage/floppy/media/mfm_format.h"
 #include "media/medium/recorded.h"
@@ -45,17 +46,19 @@ std::vector<IdField> id_fields(const devices::MfmTrack& track) {
   devices::WeakBitRng rng(1);
   devices::MfmTrackReader reader(track, rng);
   std::vector<IdField> out;
+  std::vector<int> marks; // of every kind: a game's own format may have none that is an ID's
   int at = 0;
-  for (int turns = 0; turns < 4096; ++turns) {
+  for (int most = 0; most < 4096; ++most) {
     std::uint8_t mark = 0;
     int syncs = 0, start = 0;
     if (!reader.find_address_mark(at, mark, syncs, start)) {
       break;
     }
     start %= std::max(1, track.cell_count());
-    if (std::ranges::find(out, start, &IdField::start) != out.end()) {
+    if (std::ranges::find(marks, start) != marks.end()) {
       break; // round again
     }
+    marks.push_back(start);
     if (mark == 0xFE) {
       const auto id = reader.read_bytes(at, 4);
       const auto check = reader.read_bytes(at, 2);
@@ -70,7 +73,53 @@ std::vector<IdField> id_fields(const devices::MfmTrack& track) {
   return out;
 }
 
+// How thick the bits are round a track. MFM's patterns have a one in every two to four cells, GCR's more.
+constexpr int kSurfaceSteps = 2048;
+template <class Bit> std::vector<std::uint8_t> surface_of(int cells, const Bit& bit) {
+  std::vector<std::uint8_t> out;
+  if (cells < kSurfaceSteps) {
+    return out;
+  }
+  for (int n = 0; n < kSurfaceSteps; ++n) {
+    const auto at = [&](int step) { return static_cast<int>(static_cast<std::int64_t>(step) * cells / kSurfaceSteps); };
+    const int from = at(n), to = at(n + 1);
+    int ones = 0;
+    for (int i = from; i < to; ++i) {
+      ones += bit(i) ? 1 : 0;
+    }
+    const double share = static_cast<double>(ones) / (to - from);
+    out.push_back(static_cast<std::uint8_t>(std::clamp((share - 0.2) / 0.45, 0.0, 1.0) * 255));
+  }
+  return out;
+}
+
 int ahead(int from, int to, int round) { return ((to - from) % round + round) % round; }
+
+MapTrack amiga_track(const devices::MfmTrack& track, const std::vector<devices::SectorLocation>& found) {
+  namespace amiga = devices::amiga_format;
+  const int cells = track.cell_count();
+  MapTrack out;
+  out.encoding = "MFM, the Amiga's";
+  out.bytes = cells / kMfmCells;
+  for (const auto& [s, data] : found) {
+    MapSector m;
+    m.track = s.c;
+    m.head = s.h;
+    m.number = s.r;
+    m.bytes = amiga::kSectorBytes;
+    m.id_ok = s.id_crc_ok;
+    m.data_ok = s.data_crc_ok;
+    const int start = ahead(amiga::kHeaderCells, data, cells);
+    for (int i = 0; i < amiga::kSectorCells && !m.weak; ++i) {
+      m.weak = track.weak((start + i) % cells);
+    }
+    m.start = static_cast<double>(start) / cells;
+    m.length = static_cast<double>(amiga::kSectorCells) / cells;
+    out.sectors.push_back(m);
+  }
+  std::ranges::stable_sort(out.sectors, {}, &MapSector::start);
+  return out;
+}
 
 MapTrack flux_track(const devices::MfmTrack& track) {
   MapTrack out;
@@ -88,6 +137,9 @@ MapTrack flux_track(const devices::MfmTrack& track) {
     found = std::move(single);
     again = devices::fm_format::decode_sector_locations(track, four);
     width = kFmCells;
+  }
+  if (const auto amiga = devices::amiga_format::decode_sector_locations(track); amiga.size() > found.size()) {
+    return amiga_track(track, amiga);
   }
   out.encoding = found.empty() ? "" : width == kMfmCells ? "MFM" : "FM";
   out.bytes = cells / width;
@@ -163,6 +215,9 @@ DiskMap flux_map(const devices::FluxDisk& disk, const std::optional<FluxLayout>&
     for (int side = 0; side < out.sides; ++side) {
       const auto track = disk.track(c, side);
       auto t = track != nullptr ? flux_track(*track) : MapTrack{};
+      if (track != nullptr) {
+        t.surface = surface_of(track->cell_count(), [&](int i) { return track->cell(i); });
+      }
       t.cylinder = c;
       t.side = side;
       t.number = c;
@@ -207,6 +262,10 @@ DiskMap gcr_map(const devices::GcrDisk& disk, bool recorded, bool two_sides, std
       t.encoding = blocks.empty() ? "" : "GCR";
       t.bytes = static_cast<int>(track.bit_count / 8);
       t.unusual = (half & 1) != 0 || number > 35;
+      if (recorded) {
+        t.surface = surface_of(static_cast<int>(track.bit_count),
+                               [&](int i) { return track.bit(static_cast<std::uint32_t>(i)); });
+      }
       std::uint64_t first = side == 0 ? 0 : kSide;
       for (int n = 1; n < number; ++n) {
         first += static_cast<std::uint64_t>(devices::gcr_sectors(n)) * 256;
@@ -536,14 +595,21 @@ void sum_up(DiskMap& map) {
 
 DiskMap disk_map(const Medium& medium) {
   const auto* f = medium.format();
-  if (f == nullptr || f->kind != Kind::Disk || medium.sectors == nullptr) {
+  if (f == nullptr || f->kind != Kind::Disk) {
     throw std::runtime_error("only a floppy disk has tracks to show");
   }
-  if (medium.data == nullptr || medium.sectors->size() > kLargestFloppy) {
+  // A recorded disk has its tracks to show even if nothing on them can be read.
+  const bool flux = is_one_of(f->id, {"edsk", "dsk", "hfe",     "hxcmfm", "scp",  "ipf", "ctraw", "udi", "fdi",
+                                      "td0",  "anadisk", "d88", "pc98fdi", "nfd",    "oric", "stx", "vdk",   "imd", "dim",
+                                      "apd",  "jfd", "dmk",     "jv3",    "jv1",  "sad", "sdf",   "sbt"});
+  if (medium.sectors == nullptr && (!flux || medium.data == nullptr)) {
+    throw std::runtime_error("none of its sectors can be read");
+  }
+  if (medium.data == nullptr || (medium.sectors != nullptr && medium.sectors->size() > kLargestFloppy)) {
     throw std::runtime_error("a hard disk's tracks aren't shown: its drive keeps them to itself");
   }
   DiskMap out;
-  const auto size = medium.sectors->size();
+  const std::uint64_t size = medium.sectors != nullptr ? medium.sectors->size() : 0;
   if (is_one_of(f->id, {"g64", "g71", "p64", "c64nib", "nbz"})) {
     out = gcr_map(recorded_gcr(*f, *medium.data), true, f->id == "g71", size);
   } else if (f->id == "d64" || f->id == "d71") {
@@ -552,10 +618,10 @@ DiskMap disk_map(const Medium& medium) {
     out = commodore_8050_map(*medium.sectors, f->id == "d82" ? 2 : 1);
   } else if (is_one_of(f->id, {"woz", "nib"}) && size <= 163'840) {
     out = apple_map(devices::apple_disk::Image::load(*medium.data, f->id), size);
-  } else if (is_one_of(f->id, {"edsk", "dsk", "hfe",     "hxcmfm", "scp",  "ipf", "ctraw", "udi", "fdi",
-                               "td0",  "d88", "pc98fdi", "nfd",    "oric", "stx", "vdk",   "imd", "dim",
-                               "apd",  "jfd", "dmk",     "jv3",    "jv1",  "sad", "sdf",   "sbt"})) {
-    out = flux_map(recorded_disk(*f, *medium.data), medium.layout);
+  } else if (flux) {
+    const auto disk = recorded_disk(*f, *medium.data);
+    const auto commodore = f->id == "ipf" && !medium.layout ? commodore_from_cells(disk) : std::nullopt;
+    out = commodore ? gcr_map(*commodore, true, false, size) : flux_map(disk, medium.layout);
   } else if (const auto shape = shape_of(f->id, size, *medium.sectors, medium.layout)) {
     out = plain_map(*medium.sectors, *shape);
   } else {

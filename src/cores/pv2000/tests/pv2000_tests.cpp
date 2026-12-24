@@ -6,6 +6,7 @@
 // saved to tape loads back from the same deck, from its CSW and from a WAV.
 
 #include "cores/registry.h"
+#include "cores/shared/tests/local_session.h"
 #include "devices/cpu/z80/z80_disassembler.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "emu/services.h"
@@ -60,7 +61,7 @@ std::unique_ptr<host::Session> boot(
   for (const auto& [k, v] : settings) {
     sync.set_from_string(k, v);
   }
-  return std::make_unique<host::Session>(*f, sync, emu::SettingsValues(f->settings_schema()), o);
+  return cores::start_or_skip(*f, sync, o);
 }
 
 std::vector<std::uint8_t> read_file(const std::filesystem::path& p) {

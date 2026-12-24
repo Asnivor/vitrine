@@ -6,6 +6,7 @@
 // (tests/data/local/firmware/zxspectrum/clones), and skips without them.
 
 #include "cores/registry.h"
+#include "cores/shared/tests/local_session.h"
 #include "emu/services.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/runner.h"
@@ -318,7 +319,7 @@ TEST_CASE("Spectrum clones: the Didaktik M and Kompakt start and answer a typed 
   }
   for (const char* model : {"DidaktikM", "DidaktikKompakt"}) {
     INFO(model);
-    auto session = machine(model, local_options());
+    auto session = cores::start_or_skip(zx(), sync_for(model), local_options());
     run(*session, kBootFrames);
     const auto banner = screen_text(*session, "ROM", "RAM - BANK 0 (Screen)");
     for (const auto& keys : {std::initializer_list<const char*>{"Key P"},

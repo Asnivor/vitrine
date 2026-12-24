@@ -5,6 +5,7 @@
 #include "cores/cbm2/cbm2.h"
 #include "cores/cbm2/machine.h"
 #include "cores/cbm2/media.h"
+#include "cores/shared/tests/local_session.h"
 #include "emu/core.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/input/input_chain.h"
@@ -313,6 +314,7 @@ TEST_CASE("CBM-II state replay is deterministic (local)", "[cbm2]") {
   for (const auto model : {"B128", "CBM610", "B128HP", "P500", "P500P"}) {
     DYNAMIC_SECTION(model) {
       const auto sync = settings(model);
+      (void)cores::start_or_skip(cores::cbm2_factory(), sync, options());
       const auto report = host::verify_determinism(cores::cbm2_factory(), sync, 45, 5, options());
       INFO(report.check << " at " << report.frame << ": " << report.detail);
       CHECK(report.passed);

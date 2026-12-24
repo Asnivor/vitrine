@@ -1,0 +1,277 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Vitrine contributors
+"""A small two-pass assembler for Vitrine's own test ROMs (tests/roms).
+
+    python tools/testrom/asm.py <source.asm> <out.bin> [--size N] [--fill BYTE] [--list <file>]
+
+One instruction a line; `;` starts a comment; `name:` is a label, `.name` one local to the last full label.
+Directives: cpu, org, equ (name equ value), db, dw, dwbe, ds (count[, byte]), align, include.
+Numbers: 10, $1F, 0x1F, %1010, 'A'. Expressions: Python's operators, `$` alone for the current address, lo(x), hi(x).
+The output runs from the first org to the last byte. Each processor's instructions are in cpu_<name>.py.
+"""
+import argparse
+import importlib
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+class AsmError(Exception):
+    pass
+
+
+def split_args(text):
+    """Splits at commas outside quotes and brackets."""
+    out, depth, quote, cur = [], 0, None, ""
+    for ch in text:
+        if quote:
+            cur += ch
+            if ch == quote:
+                quote = None
+            continue
+        if ch in "'\"":
+            quote = ch
+        elif ch in "([":
+            depth += 1
+        elif ch in ")]":
+            depth -= 1
+        elif ch == "," and depth == 0:
+            out.append(cur.strip())
+            cur = ""
+            continue
+        cur += ch
+    if cur.strip() or out:
+        out.append(cur.strip())
+    return out
+
+
+def strip_comment(line):
+    quote = None
+    for i, ch in enumerate(line):
+        if quote:
+            if ch == quote:
+                quote = None
+        elif ch in "'\"":
+            quote = ch
+        elif ch == ";":
+            return line[:i]
+    return line
+
+
+TOKEN = re.compile(r"'(.)'|\$([0-9A-Fa-f]+)\b|%([01]+)\b|0[xX][0-9A-Fa-f]+|\d+|\$|[.A-Za-z_][\w.]*|<<|>>|[-+*/%&|^~()]|\s+")
+FUNCTIONS = {"lo": lambda x: x & 0xFF, "hi": lambda x: (x >> 8) & 0xFF}
+
+
+class Assembler:
+    def __init__(self):
+        self.symbols = {}
+        self.cpu = None
+        self.passno = 1
+        self.pc = 0
+        self.out = {}
+        self.scope = ""
+        self.listing = []
+        self.changed = False
+
+    # ---- values ----
+    def value(self, text):
+        """An expression's value. In the first pass a name not seen yet is taken as the present address."""
+        code, at, operand = "", 0, True  # whether an operand comes next: % and $ mean two things
+        text = text.strip()
+        if not text:
+            raise AsmError("a value is missing")
+        while at < len(text):
+            if not operand and text[at] == "%":
+                code, at, operand = code + "%", at + 1, True
+                continue
+            m = TOKEN.match(text, at)
+            if not m:
+                raise AsmError(f"can't read {text!r}")
+            tok, at = m.group(0), m.end()
+            if tok.isspace():
+                continue
+            if m.group(1) is not None:
+                code += str(ord(m.group(1)))
+            elif m.group(2):
+                code += str(int(m.group(2), 16))
+            elif m.group(3):
+                code += str(int(m.group(3), 2))
+            elif tok == "$":
+                code += str(self.pc)
+            elif tok == "/":
+                code += "//"
+            elif tok in FUNCTIONS:
+                code += tok
+                continue
+            elif re.match(r"[.A-Za-z_]", tok):
+                name = self.scope + tok if tok.startswith(".") else tok
+                if name in self.symbols:
+                    code += f"({self.symbols[name]})"
+                elif self.passno == 1:
+                    code += str(self.pc)
+                else:
+                    raise AsmError(f"{tok} isn't defined")
+            else:
+                code += tok
+            operand = tok in ("(", "+", "-", "*", "/", "&", "|", "^", "~", "<<", ">>")
+        try:
+            return eval(code, {"__builtins__": {}}, FUNCTIONS)  # only numbers, operators and lo/hi get here
+        except (SyntaxError, TypeError, ZeroDivisionError) as e:
+            raise AsmError(f"can't work out {text!r}: {e}") from e
+
+    def byte(self, text, signed=False):
+        v = self.value(text)
+        if self.passno == 2 and not (-128 <= v <= (127 if signed else 255)):
+            raise AsmError(f"{text} = {v} doesn't fit a byte")
+        return v & 0xFF
+
+    def word(self, text):
+        v = self.value(text)
+        if self.passno == 2 and not -32768 <= v <= 65535:
+            raise AsmError(f"{text} = {v} doesn't fit a word")
+        return v & 0xFFFF
+
+    def relative(self, text, length):
+        """A branch's offset, from the end of an instruction of `length` bytes."""
+        v = self.value(text) - (self.pc + length)
+        if self.passno == 2 and not -128 <= v <= 127:
+            raise AsmError(f"{text} is {v} bytes away")
+        return v & 0xFF
+
+    # ---- lines ----
+    def define(self, name, v):
+        if name.startswith("."):
+            name = self.scope + name
+        if self.passno == 1 and name in self.symbols:
+            raise AsmError(f"{name} is defined twice")
+        if self.symbols.get(name) != v:
+            self.changed = True
+        self.symbols[name] = v
+
+    def emit(self, data):
+        for b in data:
+            if self.passno == 2:
+                if self.pc in self.out:
+                    raise AsmError(f"${self.pc:04X} is written twice")
+                self.out[self.pc] = b
+            self.pc += 1
+
+    def data(self, args):
+        out = []
+        for a in args:
+            if len(a) >= 2 and a[0] == a[-1] and a[0] == '"':
+                out += a[1:-1].encode("latin-1")
+            else:
+                out.append(self.byte(a))
+        return out
+
+    def line(self, text, folder):
+        text = strip_comment(text).rstrip()
+        m = re.match(r"\s*([.A-Za-z_][\w.]*)\s+equ\s+(.*)$", text, re.I)
+        if m:
+            self.define(m.group(1), self.value(m.group(2)))
+            return
+        m = re.match(r"\s*([.A-Za-z_]\w*):", text)
+        if m:
+            if not m.group(1).startswith("."):
+                self.scope = m.group(1)
+            self.define(m.group(1), self.pc)
+            text = text[m.end():]
+        text = text.strip()
+        if not text:
+            return
+        op, _, rest = text.partition(" ")
+        op, args = op.lower(), split_args(rest)
+        if op == "cpu":
+            sys.path.insert(0, HERE)
+            self.cpu = importlib.import_module("cpu_" + args[0].lower())
+        elif op == "org":
+            self.pc = self.value(args[0])
+        elif op == "db":
+            self.emit(self.data(args))
+        elif op == "dw":
+            for a in args:
+                v = self.word(a)
+                self.emit([v & 0xFF, v >> 8])
+        elif op == "dwbe":
+            for a in args:
+                v = self.word(a)
+                self.emit([v >> 8, v & 0xFF])
+        elif op == "ds":
+            self.emit([self.byte(args[1]) if len(args) > 1 else 0] * self.value(args[0]))
+        elif op == "align":
+            self.emit([0] * (-self.pc % self.value(args[0])))
+        elif op == "include":
+            self.file(os.path.join(folder, args[0].strip('"')))
+        elif self.cpu is None:
+            raise AsmError("no cpu given")
+        else:
+            code = self.cpu.assemble(self, op, args)
+            if code is None:
+                raise AsmError(f"no such instruction: {text}")
+            self.emit(code)
+
+    def file(self, path):
+        with open(path, encoding="utf-8") as f:
+            for number, text in enumerate(f, 1):
+                start = self.pc
+                try:
+                    self.line(text, os.path.dirname(path))
+                except (AsmError, ValueError) as e:
+                    if e.args and isinstance(e.args[0], str) and not getattr(e, "placed", False):
+                        e = AsmError(f"{path}:{number}: {e}")
+                        e.placed = True
+                    raise e
+                if self.passno == 2:
+                    code = " ".join(f"{self.out[a]:02X}" for a in range(start, min(self.pc, start + 8)) if a in self.out)
+                    self.listing.append(f"{start:04X}  {code:<24} {text.rstrip()}")
+
+    def assemble(self, path):
+        for self.passno in (1, 2):
+            self.pc, self.scope, self.changed = 0, "", False
+            self.file(path)
+        if self.changed:
+            raise AsmError("a label moved between the passes")
+        return self.out
+
+
+def main():
+    p = argparse.ArgumentParser(description="Assembles one of Vitrine's test ROMs.")
+    p.add_argument("source")
+    p.add_argument("out")
+    p.add_argument("--size", type=lambda s: int(s, 0), help="fill the ROM to this many bytes")
+    p.add_argument("--fill", type=lambda s: int(s, 0), default=0xFF)
+    p.add_argument("--halves", action="store_true",
+                   help="after the ROM, its bytes' high halves again, for a machine with a PROM for each half")
+    p.add_argument("--lanes", action="store_true",
+                   help="the even bytes and then the odd ones, for a machine whose sixteen data lines come from two ROMs")
+    p.add_argument("--list")
+    a = p.parse_args()
+    asm = Assembler()
+    try:
+        out = asm.assemble(a.source)
+    except AsmError as e:
+        sys.exit(str(e))
+    if not out:
+        sys.exit("nothing was assembled")
+    first, last = min(out), max(out)
+    size = a.size or last + 1 - first
+    if last + 1 - first > size:
+        sys.exit(f"{last + 1 - first} bytes don't fit in {size}")
+    rom = bytes(out.get(first + i, a.fill) for i in range(size))
+    if a.halves:
+        rom += bytes(b >> 4 for b in rom)
+    if a.lanes:
+        rom = rom[0::2] + rom[1::2]
+    with open(a.out, "wb") as f:
+        f.write(rom)
+    if a.list:
+        with open(a.list, "w", encoding="utf-8", newline="\n") as f:
+            f.write("\n".join(asm.listing) + "\n")
+    print(f"{a.out}: {len(out)} bytes used of {size}, from ${first:04X}")
+
+
+if __name__ == "__main__":
+    main()
