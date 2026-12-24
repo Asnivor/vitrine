@@ -238,6 +238,7 @@ public:
       if (refresh_due_) {
         refresh_due_ = false;
         advance_clock(kRefreshStates * kCpuDivider);
+        refresh_clocks_ += kRefreshStates * kCpuDivider;
       } else {
         state_ = 0;
         waits_ = 0;
@@ -248,7 +249,7 @@ public:
     }
     video_.draw_until(kFrameClocks);
     if (disks_) {
-      disks_->catch_up(clock_ / kCpuDivider);
+      disks_->catch_up(disk_time(clock_));
     }
     return end_frame(flags);
   }
@@ -269,6 +270,7 @@ public:
       archive.sync("disk_rom_on", disk_rom_on_);
       archive.sync("tape_bit", tape_bit_);
       archive.sync("refresh_due", refresh_due_);
+      archive.sync("refresh_clocks", refresh_clocks_);
       cpu_.sync_state(archive);
       ppi_.sync_state(archive);
       graphics_ppi_.sync_state(archive);
@@ -344,7 +346,7 @@ private:
     video_.reset();
     cpu_.reset();
     if (disks_) {
-      disks_->reset(clock_ / kCpuDivider);
+      disks_->reset(disk_time(clock_));
       disks_->set_motors(true); // an 8-inch drive's motor always turns
     }
     port_c_changed();
@@ -353,6 +355,8 @@ private:
 
   // ---- time ----
   // Where the CPU is in the frame, within its instruction.
+  // The disks stand still during a refresh: the program that takes their bytes would else come too late for some.
+  [[nodiscard]] std::int64_t disk_time(std::int64_t clock) const { return (clock - refresh_clocks_) / kCpuDivider; }
   [[nodiscard]] int now() const { return frame_cycle_ + (state_ + waits_) * kCpuDivider; }
 
   // Each line has two events: its start, and the end of its picture.
@@ -488,7 +492,7 @@ private:
     case 0xAA:
     case 0xAB:
       if (disks_) {
-        disks_->catch_up((clock_ + now() - frame_cycle_) / kCpuDivider);
+        disks_->catch_up(disk_time(clock_ + now() - frame_cycle_));
         return port == 0xAA ? disks_->controller().read_status() : disks_->controller().read_data();
       }
       return 0xFF;
@@ -532,7 +536,7 @@ private:
       break;
     case 0xAB:
       if (disks_) {
-        disks_->catch_up((clock_ + now() - frame_cycle_) / kCpuDivider);
+        disks_->catch_up(disk_time(clock_ + now() - frame_cycle_));
         disks_->controller().write_data(value);
       }
       break;
@@ -635,6 +639,7 @@ private:
   bool disk_rom_on_ = false;
   bool tape_bit_ = false;
   bool refresh_due_ = false;
+  std::int64_t refresh_clocks_ = 0; // all of them since the start
   int next_event_ = 0;
   int state_ = 0; // T-states into the instruction, without the waits
   int waits_ = 0; // and the wait states so far

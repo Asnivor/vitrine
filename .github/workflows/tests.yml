@@ -39,6 +39,10 @@ on:
         description: "Linux (Clang)"
         type: boolean
         default: true
+      macos:
+        description: "macOS (the borrowed Mac: release only, without the local test data)"
+        type: boolean
+        default: false
 
 # No concurrency group: each VM's runner takes one job at a time anyway, and a group would hold a
 # Windows run behind a Linux one on the other machine.
@@ -177,7 +181,7 @@ jobs:
 
       - name: Build
         if: ${{ env.WANTED == 'true' }}
-        run: cmake --build --preset "$PRESET"
+        run: cmake --build --preset "$PRESET" -- -k 0  # every error in one run
 
       - name: Test
         if: ${{ env.WANTED == 'true' }}
@@ -188,3 +192,44 @@ jobs:
         run: |
           l="$GITHUB_WORKSPACE/tests/data/local"
           if [ -L "$l" ]; then rm "$l"; fi
+
+  # The Mac is on loan and shared with another project's runner: by hand only, four jobs at most, and no local-only
+  # firmware or media on it, so the local tests skip there.
+  macos:
+    name: macOS AppleClang (release)
+    if: ${{ inputs.macos }}
+    runs-on: [self-hosted, macOS, ARM64, vitrine-mac]
+    timeout-minutes: 300
+    concurrency:
+      group: vitrine-mac
+      cancel-in-progress: true
+    env:
+      PRESET: macos-release
+      VCPKG_MAX_CONCURRENCY: "4"
+      CMAKE_BUILD_PARALLEL_LEVEL: "4"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          clean: false
+
+      - name: Clean (keeping build/)
+        run: git clean -ffdx -e /build/
+
+      - name: vcpkg
+        run: |
+          [ -x "$VCPKG_ROOT/vcpkg" ] || { echo "VCPKG_ROOT isn't a vcpkg (the runner's .env)"; exit 1; }
+          b=$(python3 -c "import json;print(json.load(open('vcpkg.json'))['builtin-baseline'])")
+          git -C "$VCPKG_ROOT" cat-file -e "$b^{commit}" || { echo "this vcpkg doesn't have the manifest's baseline: git pull it"; exit 1; }
+
+      - name: Configure
+        # Without the window for now: the shader compiler's DXC has no macOS version in vcpkg (docs/ci.md).
+        run: >-
+          cmake --preset "$PRESET" -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF
+          -DVITRINE_BUILD_GUI=OFF -DVCPKG_MANIFEST_NO_DEFAULT_FEATURES=ON -DVCPKG_MANIFEST_FEATURES=tests
+
+      - name: Build
+        run: cmake --build --preset "$PRESET" --parallel 4 -- -k 0
+
+      - name: Test
+        run: ctest --preset "$PRESET" --output-on-failure

@@ -383,11 +383,11 @@ private:
   [[nodiscard]] std::span<const std::uint8_t> printed() const override { return printed_; }
 
   static constexpr std::array<Z80TapeSkip::PollLoop, 5> kPollLoops = {{
-      {kMikosWait, 7 + 4 + 10 + 4 + 12, 5, Cpu::B, false, -1},
+      {kMikosWait, 7 + 4 + 10 + 4 + 12, 5, Cpu::B, false, -1, 0, true},
       {kMikosEnd, 7 + 4 + 10, 3, -1, true},
-      {kViliWait25, 7 + 4 + 10 + 13, 4, Cpu::B, false, -1},
-      {kViliWait27, 7 + 4 + 10 + 13, 4, Cpu::B, false, -1},
-      {kViliDelay, 4 + 12, 2, Cpu::A, false, 1},
+      {kViliWait25, 7 + 4 + 10 + 13, 4, Cpu::B, false, -1, 0, true},
+      {kViliWait27, 7 + 4 + 10 + 13, 4, Cpu::B, false, -1, 0, true},
+      {kViliDelay, 4 + 12, 2, Cpu::A, false, 1, 0, true},
   }};
 
   Cpu cpu_;

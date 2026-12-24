@@ -64,7 +64,10 @@ TEST_CASE("Juku EKDOS starts from a disk with each kind of controller (local)", 
       TestMachine machine("juku", "e5104", {{"monitor", std::string(monitor)}});
       machine.insert_file("disk1", kDisks / "ekdos230.juk");
       machine.run(kStartFrames);
-      machine.type("TDD");
+      for (const char* key : {"T", "D", "D"}) { // each question takes a while to come
+        machine.type(key);
+        machine.run(20);
+      }
       CHECK(machine.run_until([&] { return in_cpm(machine); }, 2000));
     }
   }

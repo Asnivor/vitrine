@@ -124,6 +124,13 @@ Movies depend on this.
 - Every model says what it is built from (`CoreFactory::parts()`: processor, video, sound, memory, media), in the same
   change that adds the model. The start screen shows and searches them ("6502"), and a test checks that none is missing.
 
+**Test ROMs**
+- Every core has test ROMs of our own, which stand in for the machine's firmware, so its tests run anywhere without anyone's
+  ROMs (`docs/ci.md`, "Tests without firmware"). They are written or extended **in the same change that adds or updates a core**:
+  a new model, chip or behaviour gets its part in the ROM and in the pinned digests.
+- They are our own code, source beside the binary, GPL like the rest. Never cut one out of a real ROM.
+- Tests with the real firmware and software stay as well: they alone show that real programs run.
+
 **Movies** use a Vitrine-specific extension, `.vtm`, never `.bk2`.
 
 **Firmware**

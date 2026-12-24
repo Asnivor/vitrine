@@ -21,7 +21,9 @@
 #include "cores/atarist/atarist.h"
 #include "cores/atom/atom.h"
 #include "cores/bbcmicro/bbc_micro.h"
+#include "cores/basicmaster/basicmaster.h"
 #include "cores/bk/bk.h"
+#include "cores/bml3/bml3.h"
 #include "cores/c128/c128.h"
 #include "cores/c16/c16.h"
 #include "cores/c64/c64.h"
@@ -32,9 +34,13 @@
 #include "cores/dragonbeta/dragonbeta.h"
 #include "cores/einstein/einstein.h"
 #include "cores/electron/electron.h"
+#include "cores/comx35/comx35.h"
+#include "cores/elf2/elf2.h"
+#include "cores/pecom/pecom.h"
 #include "cores/enterprise/enterprise.h"
 #include "cores/exl100/exl100.h"
 #include "cores/fm7/fm7.h"
+#include "cores/fp1100/fp1100.h"
 #include "cores/fmtowns/fmtowns.h"
 #include "cores/galaksija/galaksija.h"
 #include "cores/hector/hector.h"
@@ -55,10 +61,13 @@
 #include "cores/microtan/microtan.h"
 #include "cores/msx/msx.h"
 #include "cores/mtx/mtx.h"
+#include "cores/multi8/multi8.h"
 #include "cores/mz/mz.h"
 #include "cores/mz2500/mz2500.h"
 #include "cores/mz80b/mz80b.h"
 #include "cores/nascom/nascom.h"
+#include "cores/jr100/jr100.h"
+#include "cores/jr200/jr200.h"
 #include "cores/newbrain/newbrain.h"
 #include "cores/ondra/ondra.h"
 #include "cores/oric/oric.h"
@@ -73,19 +82,24 @@
 #include "cores/pc98/pc98.h"
 #include "cores/pcw/pcw.h"
 #include "cores/pet/pet.h"
+#include "cores/phc25/phc25.h"
 #include "cores/pmd85/pmd85.h"
 #include "cores/primo/primo.h"
 #include "cores/pv2000/pv2000.h"
 #include "cores/ql/ql.h"
 #include "cores/qx10/qx10.h"
 #include "cores/radio86rk/radio86rk.h"
+#include "cores/rx78/rx78.h"
 #include "cores/samcoupe/sam_coupe.h"
 #include "cores/sc3000/sc3000.h"
+#include "cores/smc777/smc777.h"
 #include "cores/sorcerer/sorcerer.h"
 #include "cores/specialist/specialist.h"
 #include "cores/super80/super80.h"
 #include "cores/svi/svi.h"
 #include "cores/testcore/testcore.h"
+#include "cores/telmac/telmac.h"
+#include "cores/tmc600/tmc600.h"
 #include "cores/thomson/thomson.h"
 #include "cores/ti99/ti99.h"
 #include "cores/triton/triton.h"
@@ -95,6 +109,7 @@
 #include "cores/vector06/vector06.h"
 #include "cores/vg5000/vg5000.h"
 #include "cores/vic20/vic20.h"
+#include "cores/vip/vip.h"
 #include "cores/vtech/vtech.h"
 #include "cores/x1/x1.h"
 #include "cores/x68000/x68000.h"
@@ -135,10 +150,12 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &bk_factory(), &newbrain_factory(), &korvet_factory(), &agat_factory(), &uknc_factory(),
       &vector06_factory(), &pmd85_factory(), &pasopia_factory(), &kc87_factory(), &z88_factory(),
       &m100_factory(), &tutor_factory(), &osborne_factory(), &kaypro_factory(), &qx10_factory(),
-      &dai_factory(), &pegasus_factory(),
-      &applix_factory(), &triton_factory(), &cortex_factory(), &poly1_factory(),
-      &iq151_factory(), &ondra_factory(), &juku_factory(), &a5105_factory(), &jukebox_factory(),
-      &testcore_factory(),
+      &dai_factory(), &pegasus_factory(), &applix_factory(), &triton_factory(), &cortex_factory(),
+      &poly1_factory(), &jr100_factory(), &jr200_factory(), &basicmaster_factory(), &bml3_factory(),
+      &vip_factory(), &elf2_factory(), &telmac_factory(), &comx35_factory(), &pecom_factory(),
+      &tmc600_factory(), &phc25_factory(), &rx78_factory(), &smc777_factory(), &fp1100_factory(),
+      &multi8_factory(), &iq151_factory(), &ondra_factory(), &juku_factory(),
+      &a5105_factory(), &jukebox_factory(), &testcore_factory(),
   });
   return kCores;
 }

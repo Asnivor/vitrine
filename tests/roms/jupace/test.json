@@ -1,0 +1,353 @@
+{
+  "core": "jupace",
+  "firmware": {
+    "jupace.rom-a": {
+      "file": "jupace.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "jupace.rom-b": {
+      "file": "jupace.bin",
+      "offset": 4096,
+      "size": 4096
+    }
+  },
+  "cases": [
+    {
+      "name": "the 3K machine, each key pressed once",
+      "sync": {
+        "model": "Ace"
+      },
+      "frames": 200,
+      "keys": [
+        {
+          "from": 100,
+          "to": 102,
+          "press": [
+            "Key Shift"
+          ]
+        },
+        {
+          "from": 102,
+          "to": 104,
+          "press": [
+            "Key Symbol Shift"
+          ]
+        },
+        {
+          "from": 104,
+          "to": 106,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 106,
+          "to": 108,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 108,
+          "to": 110,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 110,
+          "to": 112,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 112,
+          "to": 114,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 114,
+          "to": 116,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 116,
+          "to": 118,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 118,
+          "to": 120,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 120,
+          "to": 122,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 122,
+          "to": 124,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 124,
+          "to": 126,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 126,
+          "to": 128,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 128,
+          "to": 130,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 130,
+          "to": 132,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 132,
+          "to": 134,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 134,
+          "to": 136,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 136,
+          "to": 138,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 138,
+          "to": 140,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 140,
+          "to": 142,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 142,
+          "to": 144,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 144,
+          "to": 146,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 146,
+          "to": 148,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 148,
+          "to": 150,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 152,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 152,
+          "to": 154,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 154,
+          "to": 156,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 156,
+          "to": 158,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 158,
+          "to": 160,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 160,
+          "to": 162,
+          "press": [
+            "Key Enter"
+          ]
+        },
+        {
+          "from": 162,
+          "to": 164,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 164,
+          "to": 166,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 166,
+          "to": 168,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 168,
+          "to": 170,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 170,
+          "to": 172,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 172,
+          "to": 174,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 174,
+          "to": 176,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 176,
+          "to": 178,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 178,
+          "to": 180,
+          "press": [
+            "Key V"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Video RAM",
+        "mask": 127,
+        "wanted": [
+          "USER RAM GOOD  MIRRORS GOOD",
+          "VIDEO RAM GOOD",
+          "RAM PACK, HEX K: 00",
+          "DONE",
+          "11111"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "e1c3c8fbca2bb76a",
+        "audio": "84d1d9e09ab438af",
+        "memory": "90469c09a6c34730",
+        "lag_frames": 7
+      }
+    },
+    {
+      "name": "a 16K RAM pack",
+      "sync": {
+        "model": "Ace16K"
+      },
+      "frames": 200,
+      "keys": [],
+      "text": {
+        "domain": "Video RAM",
+        "mask": 127,
+        "wanted": [
+          "USER RAM GOOD  MIRRORS GOOD",
+          "VIDEO RAM GOOD",
+          "RAM PACK, HEX K: 10",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "c9c725db9e33c5e8",
+        "audio": "fd7f590594a890c2",
+        "memory": "538a1d3573c16bb8",
+        "lag_frames": 7
+      }
+    }
+  ]
+}
