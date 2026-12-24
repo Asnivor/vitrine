@@ -82,7 +82,7 @@ void run(host::Session& session, int frames, std::initializer_list<const char*> 
 }
 
 std::uint8_t peek(host::Session& session, std::uint16_t address) {
-  const auto* domains = session.core().service<emu::MemoryDomains>();
+  auto* domains = session.core().service<emu::MemoryDomains>();
   auto* domain = domains->find(address < 0x4000   ? "RAM - 0000-3FFF"
                                : address < 0x8000 ? "RAM - 4000-7FFF (Screen)"
                                : address < 0xC000 ? "RAM - 8000-BFFF"
