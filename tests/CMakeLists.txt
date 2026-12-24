@@ -230,6 +230,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/specialist/tests/specialist_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/bk/tests/bk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/newbrain/tests/newbrain_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/specnext/tests/specnext_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/tiki100/tests/tiki100_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/alphatronic/tests/alphatronic_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/rm380z/tests/rm380z_tests.cpp

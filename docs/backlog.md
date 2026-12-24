@@ -144,6 +144,7 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | PMD 85 | [pmd85.md](pmd85.md) §9 | The PMD 32 disk unit (no images), the ROM disk, IMS-2, MIF 85, four of the Alfa's keys |
 | Toshiba Pasopia | [pasopia.md](pasopia.md) §9 | The LCD version of the 7 (its character ROM is a bad dump), the printer, the PAC expander, a photograph for the model cards, the keyboards' real rows |
 | Primo | [primo.md](primo.md) §9 | The A series' add-on disk interface and the port &FD memory (no description), the printer, Hammm's joystick |
+| ZX Spectrum Next | [specnext.md](specnext.md) §7 | The SD card, divMMC and NextZXOS (the next stage), the clock chip, the UARTs, port contention |
 | Tiki 100 | [tiki100.md](tiki100.md) §9 | The 8088 card, the hard disk, the serial ports |
 | alphaTronic PC | [alphatronic.md](alphatronic.md) §9 | The serial line, CP/M programs without a disk |
 | Research Machines 380Z | [rm380z.md](rm380z.md) §9 | 8-inch and double-density drives (no disks or ROM), the VDU-40's character generator (no dump) |

@@ -1923,6 +1923,12 @@ has not been found; the PC-8801MA's stands in, with one command added in memory 
 | `ibmpc.vga-bios` | PS/2 Display Adapter BIOS, a VGA for the AT (90X8941) | optional | no | `ibm-vga.bin`, 32768, `dce6491424f1726203776dfae9a967a98a4ba7b5`, ideal |
 | `ibmpc.et4000-bios` | Tseng ET4000AX BIOS | optional | no | `et4000.bin`, 32768, `945d405b0fb4b8f26830d495881f8587d90e5ef9`, ideal |
 
+## ZX Spectrum Next (`specnext`)
+
+The 48K Spectrum's own ROM, until NextZXOS's are used.
+
+| `specnext.rom48` | ZX Spectrum 48K ROM | **required** | yes | `48K ROM`, 16384, `5ea7c2b824672e914525d1d5c419d71b84a426a2`, ideal |
+
 ## Tiki 100 (`tiki100`)
 
 The Kontiki 100 model needs ROM 1.30.

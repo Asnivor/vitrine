@@ -44,6 +44,7 @@ class Z80 {
 public:
   using ushort = std::uint16_t;
   using byte = std::uint8_t;
+  static constexpr bool kNextInstructions = kNext;
 
   // ---- micro-operations ----
   static constexpr ushort IDLE = 0;

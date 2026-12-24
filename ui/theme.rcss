@@ -3314,6 +3314,21 @@ body .dropdown-sheet {
 .osk.newbrain .osk-key.modifier .osk-label, .osk.newbrain .osk-key.shift .osk-label { font-size: 7dp; line-height: 9dp; }
 .osk.newbrain .osk-key.down .osk-label { color: #ffffff; }
 
+/* The ZX Spectrum Next (cores/specnext/keyboard.cpp): black keys with white letters, the symbols above them. */
+.osk.specnext { background-color: #17181af2; border-color: #2c2e33; }
+.osk.specnext .osk-row { height: 48dp; }
+.osk.specnext .osk-key {
+  height: 44dp; border-radius: 4dp; color: #ffffff;
+  background-color: #212226; border: 1dp #3a3c42; border-bottom-color: #0c0c0d; border-right-color: #0c0c0d;
+}
+.osk.specnext .osk-key:hover { background-color: #33353b; }
+.osk.specnext .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.specnext .lg-main1 { left: 0; right: 0; bottom: 3dp; font-size: 15dp; text-align: center; }
+.osk.specnext .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 14dp; font-size: 7dp; text-align: center; }
+.osk.specnext .lg-top1 { left: 0; right: 0; top: 3dp; font-size: 9dp; color: #ffffff; text-align: center; }
+.osk.specnext .osk-label { color: #ffffff; font-size: 12dp; line-height: 14dp; }
+.osk.specnext .osk-key.modifier .osk-label, .osk.specnext .osk-key.shift .osk-label { font-size: 7dp; line-height: 9dp; }
+
 /* The Tiki 100 (cores/tiki100/keyboard.cpp): round cream keys, orange for the functions and red for the cursor. */
 .osk.tiki100 { background-color: #d9d2c4f2; border-color: #efe9dc; }
 .osk.tiki100 .osk-row { height: 46dp; }

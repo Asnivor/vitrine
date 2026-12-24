@@ -329,6 +329,7 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   const std::vector<std::uint8_t> tape{0x00, 0x01, 0x00, 'a', 0x81, 0x1E, 0x01};
   CHECK(first("g/x.bas", tape) == "newbrain");
   CHECK(first("Grundy NewBrain/x.bas", bytes("10 PRINT")).empty());
+  CHECK(first("g/x.nex", bytes("NextV1.2")) == "specnext");
   CHECK(first("Tiki Data Kontiki-100 & Tiki-100/Games/x.dsk", bytes("")) == "tiki100");
   CHECK(first("Triumph-Adler Alphatronic PC/x.td0", bytes("")) == "alphatronic");
   CHECK(first("Research Machines 380Z/x.imd", bytes("")) == "rm380z");
