@@ -694,8 +694,6 @@ target_sources(vitrine_devices PRIVATE
   io/i8155/i8155.h
   io/i8251/i8251.cpp
   io/i8251/i8251.h
-  io/im6402/im6402.cpp
-  io/im6402/im6402.h
   io/mpu401/mpu401.cpp
   io/mpu401/mpu401.h
   io/upd4990a/upd4990a.cpp
