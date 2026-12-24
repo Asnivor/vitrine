@@ -584,7 +584,15 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     return "~450{Key Down}~10{Key Down}~10\n";
   }
   if (core == "ondra") {
-    return tape || one_of(ext, "tap bin") ? "~100{Play}\n" : "";
+    if (!tape && !one_of(ext, "tap bin")) {
+      return "";
+    }
+    const auto rom = sync.get_string("rom");
+    if (rom == "plus") { // the menu's second line
+      return "~100{Key Down}~20\n{Play}";
+    }
+    // MIKOS asks for the deck to be set going, and most of its tapes start by themselves
+    return rom == "tesla" ? "~100L\n~50\n~20{Play}" : "~100{Play}\n";
   }
   if (core == "a5105" && (tape || ext == "bas")) {
     const std::string start = sync.get_bool("disk_unit") ? "~340" : "~200"; // the unit is looked for first
