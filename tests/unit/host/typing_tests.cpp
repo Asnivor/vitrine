@@ -6,6 +6,9 @@
 #include "host/session.h"
 #include "host/typing/loading.h"
 #include "host/typing/typist.h"
+#include "media/create/blank.h"
+#include "media/edit/edit.h"
+#include "media/medium/medium.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -133,6 +136,24 @@ TEST_CASE("A BBC disk's program is found in its catalogue", "[typing]") {
   CHECK(loading("bbcmicro", "a.ssd", disk("ALIEN-I", 0x1900, 0, code)) == "~100*RUN ALIEN-I\n");
 }
 
+TEST_CASE("A Dragon's disk runs its program, or starts itself", "[typing]") {
+  const auto disk = [](std::string_view blank, std::string file, std::vector<std::uint8_t> contents) {
+    media::ImageEdit edit(media::open_medium(media::make_blank(*media::find_blank(blank), {}), "a.vdk"));
+    (void)edit.add(0, "", {std::move(file), std::move(contents), {}, {}});
+    return edit.image();
+  };
+  CHECK(loading("dragon", "a.vdk", disk("dragon", "GAME.BAS", {1, 2, 3})) == "~150RUN\"GAME\n");
+  CHECK(loading("dragon", "a.vdk", disk("dragon", "GAME.BIN", {1, 2, 3})) == "~150RUN\"GAME.BIN\n");
+  CHECK(loading("dragon", "a.vdk", disk("dragon", "NOTES.TXT", {1, 2, 3})) == "~150BOOT\n");
+  auto starts = disk("dragon", "GAME.BAS", {1, 2, 3});
+  starts[12 + 2 * 256] = 'O';
+  starts[12 + 2 * 256 + 1] = 'S';
+  CHECK(loading("dragon", "a.vdk", starts) == "~150BOOT\n");
+  CHECK(loading("dragon", "a.vdk", disk("os9", "game.bas", {1, 2, 3})) == "~150BOOT\n");
+  CHECK(loading("dragon", "a.vdk", disk("os9", "game.bas", {1, 2, 3}), {{"model", "CoCo"}}) == "~150DOS\n");
+  CHECK(loading("dragon", "a.vdk", disk("os9", "game.bas", {1, 2, 3}), {{"model", "DragonPro"}}) == "~100D~60\n");
+}
+
 TEST_CASE("A TR-DOS disk starts from the Pentagon's menu", "[typing]") {
   // 80 tracks, two sides: the catalogue in the first eight sectors, the disk's own data in the ninth
   const auto disk = [](std::string_view file, char type) {
@@ -211,10 +232,10 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   }
   CHECK(loading("trs80", "a.cas", system).find("SYSTEM\n~20GALAXY\n") != std::string::npos);
   // a MULTI 8's monitor its address, and whether there is more after it
-  auto monitor = std::vector<std::uint8_t>{0x3A, 0xC0, 0x00, 0x40, 0x3A, 0x01, 0x05, 0xFA, 0x3A, 0x00, 0x00};
-  CHECK(loading("multi8", "a.cmt", monitor).ends_with("{Tape}GC000\n"));
-  monitor.resize(64, 0x3A);
-  CHECK(loading("multi8", "a.cas", monitor).ends_with("DEFUSR=&HC000:MOTOR:A=USR(0)\n"));
+  auto machine_code = std::vector<std::uint8_t>{0x3A, 0xC0, 0x00, 0x40, 0x3A, 0x01, 0x05, 0xFA, 0x3A, 0x00, 0x00};
+  CHECK(loading("multi8", "a.cmt", machine_code).ends_with("{Tape}GC000\n"));
+  machine_code.resize(64, 0x3A);
+  CHECK(loading("multi8", "a.cas", machine_code).ends_with("DEFUSR=&HC000:MOTOR:A=USR(0)\n"));
   CHECK(loading("multi8", "a.wav", bytes("RIFF")).ends_with("CLOAD\n{Play}{Tape}RUN\n"));
   CHECK(loading("trs80", "a.cas", system, {{"model", "LNW80"}}).starts_with("~150\n~200SYSTEM\n"));
   // a NewBrain's tape stands still for longer; its expansion has a menu first
@@ -255,6 +276,32 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("pmd85", "a.ptp", pmd85('>')).ends_with("RUN\n"));
   // a Lynx's its name and type
   CHECK(loading("lynx", "a.tap", bytes("\"PENGO\"M..")).find("MLOAD\"PENGO\"") != std::string::npos);
+  // a Z 9001's BASIC, which has no name of its own in an SSS, and a program for the operating system
+  CHECK(loading("kc87", "a.sss", bytes("\x10\x04")).find("CLOAD\"A\"\n") != std::string::npos);
+  auto program = bytes(std::string_view("GO\0\0\0\0\0\0COM", 11));
+  program.resize(256);
+  CHECK(loading("kc87", "a.kcc", program) == "~120GO\n~20{Play}\n");
+  CHECK(loading("kc87", "a.rom", program).empty());
+  // a Model 100's listing by the serial port, its machine code from tape
+  CHECK(loading("m100", "a.ba", {}) == "~120\n~60RUN\"COM:98N1E\"\n");
+  CHECK(loading("m100", "a.co", {0x50, 0xC3, 1, 0, 0x52, 0xC3, 0xC9}) ==
+        "~120\n~60CLEAR 256,50000\n~30RUNM\"CAS:\"\n{Play}");
+  CHECK(loading("m100", "a.co", {0x50, 0xC3, 1, 0, 0, 0, 0xC9}) ==
+        "~120\n~60CLEAR 256,50000\n~30CLOADM\n{Play}{Tape}~30CALL 50000\n");
+  // a Z88's card: the letter of its first application, after a Z if a built-in one has it
+  std::vector<std::uint8_t> card(2 * 0x4000, 0xFF);
+  card[0x7FFE] = 'O';
+  card[0x7FFF] = 'Z';
+  const std::vector<std::uint8_t> son = {0x00, 0x01, 0x3E};
+  std::copy(son.begin(), son.end(), card.begin() + 0x7FC6);
+  card[0x0109] = 0x83;
+  card[0x010B] = '@';
+  card[0x010F] = 'J';
+  CHECK(loading("z88", "a.epr", card) == "~300{Square}J");
+  card[0x010F] = 'B';
+  CHECK(loading("z88", "a.epr", card) == "~300{Square}ZB");
+  card[0x7FFE] = 'o'; // files, not programs
+  CHECK(loading("z88", "a.epr", card).empty());
   // the model decides on a Spectrum
   CHECK(loading("zxspectrum", "a.tzx", {}, {{"machine", "ZXSpectrum48"}}).find("J\"\"\n") != std::string::npos);
   CHECK(loading("zxspectrum", "a.tzx", {}, {{"machine", "ZXSpectrum128"}}) == "~160\n{Play}");
