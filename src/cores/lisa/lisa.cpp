@@ -133,6 +133,10 @@ constexpr std::uint8_t kFlatBattery = 0xff;
 constexpr std::uint8_t kContrastMask = 0xfc;
 constexpr std::uint8_t kContrastFull = 0x80;  // the boot ROM's setting; a larger one is darker
 constexpr std::uint32_t kScreenBytes = 0x8000;
+// Both memory boards start where they meet and fill outwards, and a single one is the upper (Lisa Hardware Manual,
+// 1982, 5).
+constexpr std::uint32_t kBoardsMeet = 0x100000;
+constexpr std::uint32_t kSmallestBoard = 0x80000;
 constexpr std::uint8_t kVideoLatchMask = 0x3f;
 
 constexpr std::uint16_t kResetInstruction = 0x4e70;
@@ -437,8 +441,9 @@ public:
   // What a tool sees, as the supervisor.
   [[nodiscard]] std::uint8_t peek(std::uint32_t address) const {
     const Mmu::Place place = mmu_.translate(address, true, false);
-    if (place.space == Mmu::Space::kRam && place.address < ram_.size()) {
-      return ram_[place.address];
+    const std::uint32_t at = place.address - ram_base_;
+    if (place.space == Mmu::Space::kRam && at < ram_.size()) {
+      return ram_[at];
     }
     if (place.space == Mmu::Space::kSpecial && (place.address & kMmuRegisters) == 0) {
       return rom_byte(place.address);
@@ -492,32 +497,34 @@ public:
 
   std::uint16_t ram_read(std::uint32_t address, int lanes) {
     address &= ~1u;
-    note_ram_access(address, false);
-    if (address >= ram_.size()) {
+    const std::uint32_t at = address - ram_base_;  // below the memory it wraps, and is as far out
+    if (at >= ram_.size()) {
       return 0xffff;
     }
+    note_ram_access(at, false);
     if (wrong_parity_ || soft_error_test_ || bad_parity_seen_) {
-      check_parity(address, lanes);
+      check_parity(at, lanes);
     }
-    return static_cast<std::uint16_t>((ram_[address] << 8) | ram_[address + 1]);
+    return static_cast<std::uint16_t>((ram_[at] << 8) | ram_[at + 1]);
   }
   void ram_write(std::uint32_t address, std::uint16_t value, int lanes) {
     address &= ~1u;
-    note_ram_access(address, true);
-    if (address >= ram_.size()) {
+    const std::uint32_t at = address - ram_base_;
+    if (at >= ram_.size()) {
       return;
     }
+    note_ram_access(at, true);
     if (wrong_parity_ || bad_parity_seen_) {
       bad_parity_seen_ = true;
-      auto& bits = bad_parity_[address >> 3];
-      const auto written = static_cast<std::uint8_t>(parity_lanes(lanes) << (address & 7));
+      auto& bits = bad_parity_[at >> 3];
+      const auto written = static_cast<std::uint8_t>(parity_lanes(lanes) << (at & 7));
       bits = static_cast<std::uint8_t>(wrong_parity_ ? bits | written : bits & ~written);
     }
     if ((lanes & 2) != 0) {
-      ram_[address] = static_cast<std::uint8_t>(value >> 8);
+      ram_[at] = static_cast<std::uint8_t>(value >> 8);
     }
     if ((lanes & 1) != 0) {
-      ram_[address + 1] = static_cast<std::uint8_t>(value);
+      ram_[at + 1] = static_cast<std::uint8_t>(value);
     }
   }
 
@@ -526,15 +533,15 @@ public:
   // One circuit makes the parity of what is written and checks what is read, and the test turns it over for both: then
   // a sound byte is an error, and one written so is not. LisaTest checks each, and that the soft errors' test
   // interrupts, though no memory board that can have one was sold. The picture's own reads aren't checked.
-  void check_parity(std::uint32_t address, int lanes) {
-    const int bad = (bad_parity_[address >> 3] >> (address & 7)) & 3;
+  void check_parity(std::uint32_t at, int lanes) {
+    const int bad = (bad_parity_[at >> 3] >> (at & 7)) & 3;
     const bool hard = hard_errors_on_ && ((bad ^ (wrong_parity_ ? 3 : 0)) & parity_lanes(lanes)) != 0;
     const bool soft = soft_errors_on_ && soft_error_test_;
     if (!hard && !soft) {
       return;
     }
     if (!hard_error_ && !soft_error_) {
-      parity_address_ = address;
+      parity_address_ = ram_base_ + at;
     }
     hard_error_ = hard_error_ || hard;
     soft_error_ = soft_error_ || soft;
@@ -623,7 +630,7 @@ public:
   }
 
   [[nodiscard]] std::uint32_t screen_address(std::uint32_t words) const {
-    return (video_latch_ * kScreenBytes + words * 2) & static_cast<std::uint32_t>(ram_.size() - 1);
+    return (video_latch_ * kScreenBytes + words * 2 - ram_base_) & static_cast<std::uint32_t>(ram_.size() - 1);
   }
   [[nodiscard]] std::uint32_t raster_state() const {
     const auto states = static_cast<std::uint32_t>((time() - frame_start_) / Raster::kStateClocks);
@@ -1241,8 +1248,9 @@ private:
     }
     void poke(std::uint64_t address, std::uint8_t value) override {
       const Mmu::Place place = machine_.mmu_.translate(static_cast<std::uint32_t>(address), true, true);
-      if (place.space == Mmu::Space::kRam && place.address < machine_.ram_.size()) {
-        machine_.ram_[place.address] = value;
+      const std::uint32_t at = place.address - machine_.ram_base_;
+      if (place.space == Mmu::Space::kRam && at < machine_.ram_.size()) {
+        machine_.ram_[at] = value;
       }
     }
 
@@ -1252,6 +1260,9 @@ private:
 
   Model model_;
   std::vector<std::uint8_t> ram_;
+  std::uint32_t ram_base_ = ram_.size() == kSmallestBoard
+                                ? kBoardsMeet
+                                : kBoardsMeet - static_cast<std::uint32_t>(ram_.size() / 2);  // its first address
   std::vector<std::uint8_t> rom_;
   Raster raster_;
   std::vector<std::uint32_t> screen_;

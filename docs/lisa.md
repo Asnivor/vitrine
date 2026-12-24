@@ -44,6 +44,12 @@ turns on setup mode, in which every address is in the special space unless line 
 In the special space: 0000-3FFF the boot ROM, 8000 a segment's kind and limit, 8008 its origin. Bit 15 of either
 register is the serial number, a bit at a time from the video PROM as the picture is drawn.
 
+## Memory
+
+Two boards, which start where they meet, at 100000, and fill outwards. One of 512 KB is at 100000 to 17FFFF, two are at
+080000 to 17FFFF, and 2 MB is at 0 to 1FFFFF. The systems ask the boot ROM where it starts. LisaTest looks for each
+board's results by it.
+
 ## I/O space
 
 | Address | What |
@@ -166,7 +172,6 @@ drive's controller. The tests with the real firmware have the disks.
 
 ## Open
 
-- LisaTest's test of the memory boards fails after some minutes; the cause isn't known.
 - Pascal Workshop 1.0's disk 1 doesn't start from the drive: the hourglass stays, with a blank hard disk or without.
 - The Office System's LisaDraw disk for the Lisa 1 ends in error 10735 when it is started from. It is probably not a
   disk to start from.

@@ -18,6 +18,7 @@ setup_off equ $FCE012
 parity_test_off equ $FCE004
 parity_test_on equ $FCE006
 soft_test_off equ $FCE000
+base equ $FCC1F7          ; where the memory starts, over 128 KB
 kept equ $FCC1F9
 marker equ $FCC1FD        ; in the memory that a battery keeps
 soft_test_on equ $FCE002
@@ -70,8 +71,17 @@ start:  move.w #$2700,sr
         moveq #0,d6
         lea .first,a6
         jmp regtest
-.first: lea registers,a0
-        moveq #0,d0
+.first: moveq #0,d2             ; where the memory starts: at 0, 512 KB or 1 MB
+.probe: move.w #$0700,registers
+        move.w d2,registers+8
+        move.w #$55AA,vars
+        cmp.w #$55AA,vars
+        beq .found
+        add.w #$0400,d2
+        cmp.w #$0C00,d2
+        bne .probe
+.found: lea registers,a0
+        move.w d2,d0
         moveq #15,d1
 .map:   move.w #$0700,(a0)
         move.w d0,8(a0)
@@ -80,6 +90,8 @@ start:  move.w #$2700,sr
         dbra d1,.map
         move.w #$0900,$FC8000
         clr.w $FC8008
+        lsr.w #8,d2
+        move.b d2,base
         move.w #$0F00,$FE8000
         clr.w $FE8008
         moveq #1,d6
@@ -170,7 +182,8 @@ start:  move.w #$2700,sr
         move.l #level7,$7C
         move.l #caught,$BC      ; trap 15
         lea stack,sp
-        move.b #screen>>15,screen_latch
+        moveq #screen>>15,d0
+        bsr show
         move.l #text,text_at
         move.l #screen+row_bytes*8+2,line_at
         move.l line_at,at
@@ -527,10 +540,12 @@ parity: tst.b parity_on
         move.w #$1FFF,d1
 .other: move.l #$F0F00F0F,(a0)+
         dbra d1,.other
-        move.b #other_screen>>15,screen_latch
+        moveq #other_screen>>15,d0
+        bsr show
         moveq #4,d1
         bsr pause
-        move.b #screen>>15,screen_latch
+        moveq #screen>>15,d0
+        bsr show
         move.b #$81,cops        ; the keyboard's reset and the hard disk's stay high
         move.b #$8F,cops+4
         move.b #$10,cops+22     ; T2 shifts the register round and round
@@ -595,10 +610,28 @@ regtest: lea registers,a0
         jmp (a6)
 
 ; a0 a segment's registers, d1 its kind and limit, d2 its origin
-set_segment: tst.b setup_on
+set_segment: move.w d2,-(sp)
+        move.w d1,-(sp)
+        moveq #0,d1
+        move.b base,d1
+        lsl.w #8,d1
+        add.w d1,d2
+        move.w (sp)+,d1
+        tst.b setup_on
         move.w d1,(a0)
         move.w d2,8(a0)
         tst.b setup_off
+        move.w (sp)+,d2
+        rts
+
+; d0 which 32 KB of our memory the picture is in: the latch wants the real address
+show:   move.w d1,-(sp)
+        moveq #0,d1
+        move.b base,d1
+        lsl.w #2,d1
+        add.w d1,d0
+        move.b d0,screen_latch
+        move.w (sp)+,d1
         rts
 
 ; Calls a1, and adds one to d4 if it ends in an exception, which comes back to here.
