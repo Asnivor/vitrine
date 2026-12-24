@@ -337,6 +337,9 @@ private:
   void keyboard_click(const std::string& control);
   // This frame's input: the host's, plus any on-screen keyboard presses.
   const emu::InputFrame& latch_input();
+  // A key drawn in the machine's own picture (a single-board computer's), pressed while the mouse is held on it.
+  void press_picture_key(const SDL_MouseButtonEvent& click);
+  void hold_picture_key();
   // The mouse on the machine's axes: a light gun's follow the pointer over the picture, a mouse's
   // (category "Mouse") take its movement since the last frame.
   void pointer_axes();
@@ -569,6 +572,8 @@ private:
   // On-screen keyboard: its layout, and the keys its clicks hold down.
   std::vector<emu::KeyboardRow> keyboard_layout_;
   KeyPresser keyboard_keys_;
+  std::optional<std::size_t> picture_key_;  // the button of the key in the picture that the mouse holds down
+  int picture_key_frames_ = 0;              // and for how long yet, at least
   bool rewind_paused_for_racing_ = false;  // rewind suspended by the "rewind_racing" setting
   bool rewind_suspended_before_racing_ = false;
   double time_debt_ = 0;  // seconds of emulation owed

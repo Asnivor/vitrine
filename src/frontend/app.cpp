@@ -1136,7 +1136,11 @@ void App::handle_event(SDL_Event& event) {
   if ((state_ == State::Running || state_ == State::Halted) && keyboard_event) {
     return;
   }
-  ui_->process_event(event);
+  const bool free = ui_->process_event(event);
+  if (free && event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == SDL_BUTTON_LEFT &&
+      state_ == State::Running) {
+    press_picture_key(event.button);
+  }
 }
 
 // Shift+F7, or a click on the datacorder: the tape panel off, or back where it was.
@@ -3138,8 +3142,51 @@ const emu::InputFrame& App::latch_input() {
       }
     }
   }
+  hold_picture_key();
   pointer_axes();
   return input_chain_.latch(host_state_);
+}
+
+void App::press_picture_key(const SDL_MouseButtonEvent& click) {
+  auto* keyboard = session_ ? session_->core().service<emu::OnScreenKeyboard>() : nullptr;
+  if (keyboard == nullptr) {
+    return;
+  }
+  const auto keys = keyboard->picture_keys();
+  if (keys.empty()) {
+    return;
+  }
+  int w = 0, h = 0;
+  SDL_GetWindowSizeInPixels(window_, &w, &h);
+  const auto& layout = presenter_->bezel_layout();
+  const Rect pic = layout ? layout->screen : presenter_->content_rect(w, h);
+  if (pic.w <= 0 || pic.h <= 0) {
+    return;
+  }
+  const float density = SDL_GetWindowPixelDensity(window_);
+  const float x = (click.x * density - static_cast<float>(pic.x)) / static_cast<float>(pic.w);
+  const float y = (click.y * density - static_cast<float>(pic.y)) / static_cast<float>(pic.h);
+  for (const auto& key : keys) {
+    if (x >= key.x && x < key.x + key.width && y >= key.y && y < key.y + key.height) {
+      constexpr int kLeastFrames = 4;  // a quick click still has to be seen by the machine's keyboard scan
+      picture_key_ = session_->controller().find_button(key.control);
+      picture_key_frames_ = kLeastFrames;
+      return;
+    }
+  }
+}
+
+void App::hold_picture_key() {
+  if (!picture_key_) {
+    return;
+  }
+  const bool held = (SDL_GetMouseState(nullptr, nullptr) & SDL_BUTTON_LMASK) != 0;
+  if (*picture_key_ >= session_->controller().buttons().size() || (!held && picture_key_frames_ <= 0)) {
+    picture_key_.reset();  // let go, or another machine is running
+    return;
+  }
+  picture_key_frames_ = std::max(0, picture_key_frames_ - 1);
+  input_chain_.override_button(*picture_key_, true);
 }
 
 void App::pointer_axes() {

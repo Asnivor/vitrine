@@ -31,6 +31,20 @@ x16 cart * : itself
 # A listing needs BASIC in the module slot, and then loading.cpp types MLOAD; the disk unit's machine comes without
 iq151 tape bas txt : by its contents
 
+# The monitors' tape commands are in the machines' documents; none has been tried with a real tape yet
+sym1 tape * : open
+aim65 tape * : open
+tec1 tape * : open
+pmi80 tape * : open
+lc80 tape * : open
+mk14 tape * : open
+instructor50 tape * : open
+# The monitor starts what is in a socket with a key of its own (5, 6 or N), and only the ROM's owner knows which
+aim65 z26 * : open
+aim65 z25 * : open
+aim65 z24 * : open
+aim65 module * : open
+
 # A cartridge or a ROM is there when the machine is switched on. (Put down by their kind: not each tried.)
 nimbus hard_disk * : itself
 adam cartridge * : itself

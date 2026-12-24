@@ -937,8 +937,34 @@ target_sources(vitrine_devices PRIVATE
   video/tms3556/tms3556.cpp
   video/tms3556/tms3556.h)
 
+# The single-board computers' parts: their processors, ports and display, and the files their programs come in.
+target_sources(vitrine_devices PRIVATE
+  cpu/s2650/s2650.h
+  cpu/s2650/s2650_disassembler.cpp
+  cpu/s2650/s2650_disassembler.h
+  cpu/scmp/scmp.h
+  cpu/scmp/scmp_disassembler.cpp
+  cpu/scmp/scmp_disassembler.h
+  io/ins8154/ins8154.cpp
+  io/ins8154/ins8154.h
+  io/mos6530/mos6530.cpp
+  io/mos6530/mos6530.h
+  storage/program/memory_image/memory_image.cpp
+  storage/program/memory_image/memory_image.h
+  storage/tape/formats/kim_tape/kim_tape.cpp
+  storage/tape/formats/kim_tape/kim_tape.h
+  video/dl1416/dl1416.cpp
+  video/dl1416/dl1416.h)
+
 # Test sources, collected by tests/CMakeLists.txt.
 set(VITRINE_DEVICE_TESTS
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/s2650/tests/s2650_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/scmp/tests/scmp_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/ins8154/tests/ins8154_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/mos6530/tests/mos6530_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/program/memory_image/tests/memory_image_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/kim_tape/tests/kim_tape_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/dl1416/tests/dl1416_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/bus/adamnet/tests/adamnet_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6502/tests/m6502_harte_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6502/tests/m6502_program_tests.cpp

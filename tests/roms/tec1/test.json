@@ -1,0 +1,253 @@
+{
+  "core": "tec1",
+  "firmware": {
+    "tec1.mon1b": {
+      "file": "tec1.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "tec1.mon1": {
+      "file": "tec1.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "tec1.mon1a": {
+      "file": "tec1.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "tec1.mon2": {
+      "file": "tec1.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "tec1.jmon": {
+      "file": "tec1.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "tec1.utilities": {
+      "file": "tec1.bin",
+      "offset": 0,
+      "size": 2048
+    }
+  },
+  "cases": [
+    {
+      "name": "each key pressed once, and 7 again with SHIFT",
+      "sync": {
+        "model": "tec1",
+        "ram": "2"
+      },
+      "frames": 255,
+      "keys": [
+        {
+          "from": 120,
+          "to": 123,
+          "press": [
+            "Key AD"
+          ]
+        },
+        {
+          "from": 125,
+          "to": 128,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 130,
+          "to": 133,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 135,
+          "to": 138,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 140,
+          "to": 143,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 145,
+          "to": 148,
+          "press": [
+            "Key GO"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 153,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 155,
+          "to": 158,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 160,
+          "to": 163,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 165,
+          "to": 168,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 170,
+          "to": 173,
+          "press": [
+            "Key -"
+          ]
+        },
+        {
+          "from": 175,
+          "to": 178,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 180,
+          "to": 183,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 185,
+          "to": 188,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 190,
+          "to": 193,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 195,
+          "to": 198,
+          "press": [
+            "Key +"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 203,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 205,
+          "to": 208,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 210,
+          "to": 213,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 215,
+          "to": 218,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 220,
+          "to": 223,
+          "press": [
+            "Key SHIFT",
+            "Key 7"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD  K 02",
+          "KEYS 1111111S111111111111",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAIL"
+        ]
+      }
+    },
+    {
+      "name": "the TEC-1A",
+      "sync": {
+        "model": "tec1a"
+      },
+      "frames": 180,
+      "keys": [
+        {
+          "from": 120,
+          "to": 123,
+          "press": [
+            "Key AD"
+          ]
+        },
+        {
+          "from": 125,
+          "to": 128,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 130,
+          "to": 133,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 135,
+          "to": 138,
+          "press": [
+            "Key B"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD  K 0C",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAIL"
+        ]
+      }
+    }
+  ]
+}

@@ -313,6 +313,12 @@ the Compis's (looked 2026-12-24). Of the Philips :YES only a photograph under co
 | `laser500/laser-700.png`, `laser500/laser-500.png` | [VtechLaser700.jpg](https://commons.wikimedia.org/wiki/File:VtechLaser700.jpg). Cut out along its edges; the 500, of which no free photograph was found, has the same case and keys under another badge | Shobushin | Public domain |
 | `m20/m20.png` | [Olivetti, personal computer desktop M20, 1982 (fond. natale cappellaro).jpg](https://commons.wikimedia.org/wiki/File:Olivetti,_personal_computer_desktop_M20,_1982_(fond._natale_cappellaro).jpg). An M20 BC with its monitor. Cut out along the case's edges | Sailko | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) |
 | `dai/dai.png`, `dai/indata.png` | [InData DAI computer (overhead view 1) (T Conté).jpg](https://commons.wikimedia.org/wiki/File:InData_DAI_computer_(overhead_view_1)_(T_Cont%C3%A9).jpg). One with InData's badge; the first DAI has the same case, with its own badge and dark keys. Cut out along the case's edges | Thomas Conté | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |
+| `tec1/tec1.png` | [Tec-1 Z80 Computer.jpg](https://commons.wikimedia.org/wiki/File:Tec-1_Z80_Computer.jpg). Cut out along the edges of its box | Otherunicorn | [CC0](https://creativecommons.org/publicdomain/zero/1.0) |
+| `kim1/kim1.png` | [MOS KIM-1 IMG 4211 cropped scale.jpg](https://commons.wikimedia.org/wiki/File:MOS_KIM-1_IMG_4211_cropped_scale.jpg). Cut out along the board's edges | Rama | [CC BY-SA 2.0 fr](https://creativecommons.org/licenses/by-sa/2.0/fr) |
+| `aim65/aim65.png` | [Rockwell AIM-65-IMG 0477-white (cropped).jpg](https://commons.wikimedia.org/wiki/File:Rockwell_AIM-65-IMG_0477-white_(cropped).jpg). In its case; cut out from the white background | Rama | [CC BY-SA 2.0 fr](https://creativecommons.org/licenses/by-sa/2.0/fr) |
+| `lc80/lc80.png`, `lc80/lc80a.png` | [LC80 innen.jpg](https://commons.wikimedia.org/wiki/File:LC80_innen.jpg). The board alone, without its folder; the version with one ROM has the same board | Pontacko | Public domain |
+| `pmi80/pmi80.png` | [PMI-80.jpg](https://commons.wikimedia.org/wiki/File:PMI-80.jpg). The board alone, out of its box; its cable is cut off at the board's edge | Oldsoft | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+| `mk14/mk14.png` | [Science of Cambridge (Sinclair) MK14.jpg](https://commons.wikimedia.org/wiki/File:Science_of_Cambridge_(Sinclair)_MK14.jpg). Cut out along the board's edges. It stands in a perspex holder, which hides the lower left corner (left out) and shows at the bottom | RetroEditor | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 
 Not pictured (2026-12-19), as no usable free photograph was found on Commons: the PC-8001 and PC-8001mkII (the
 PC-8001 file there is credited to another website, so its CC0 claim is doubtful), the PC-8801MH, FA and MA, the
@@ -341,3 +347,6 @@ The Coleco Adam has one model and starts without the picker.
 the Didaktik Kompakt and the first ATM Turbo, of which Commons has no photograph, the Mk 1 of the LINK 480Z, whose metal
 case none shows, and the Acorn Systems 4 and 5, whose rack is twice as high
 as the System 3's. The Coleco Adam has one model and starts without the picker.
+Mk 1 of the LINK 480Z, whose metal case none shows. Of the single-board computers: the SYM-1 (only one
+without its keypad, under cables), the Instructor 50 (none), and the Siemens PC 100, the TEC-1A, the LC 80.2 and the LC 80 chess
+board, whose cases or boards are not those of the ones pictured. The Coleco Adam has one model and starts without the picker.

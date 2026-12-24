@@ -380,6 +380,25 @@ constexpr FolderWord kFolders[] = {
     {"rca vip", "vip"},
     {"vip", "vip"},
     {"chip-8", "vip"},
+    {"kim-1", "kim1"},
+    {"kim1", "kim1"},
+    {"sym-1", "sym1"},
+    {"sym1", "sym1"},
+    {"aim 65", "aim65"},
+    {"aim-65", "aim65"},
+    {"aim65", "aim65"},
+    {"siemens pc100", "aim65", "pc100"},
+    {"tec-1a", "tec1", "tec1a"},
+    {"tec-1", "tec1"},
+    {"tec1", "tec1"},
+    {"pmi-80", "pmi80"},
+    {"pmi80", "pmi80"},
+    {"lc 80", "lc80"},
+    {"lc-80", "lc80"},
+    {"lc80", "lc80"},
+    {"mk-14", "mk14"},
+    {"mk14", "mk14"},
+    {"instructor 50", "instructor50"},
     {"elf ii", "elf2"},
     {"elf2", "elf2"},
     {"netronics", "elf2"},
@@ -1036,6 +1055,9 @@ const std::vector<ExtensionCores>& extensions() {
       {"c8", {"vip", "telmac", "elf2"}},
       {"c8x", {"vip"}},
       {"comx", {"comx35"}},
+      {"kim", {"kim1", "sym1", "aim65"}},
+      {"z26", {"aim65"}},
+      {"pgm", {"instructor50"}},
       {"pecom", {"pecom"}},
       {"tmc600", {"tmc600"}},
       {"dai", {"dai"}},
@@ -1410,6 +1432,12 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
   constexpr std::array<std::string_view, 9> kKeptAsBin = {"tutor", "z88", "rx78", "vip", "elf2", "telmac",
                                                               "astrocade", "apf", "videobrain"};
   const bool kept_so = ext == "bin" && std::ranges::find(kKeptAsBin, folder.core) != kKeptAsBin.end();
+  constexpr std::array<std::string_view, 6> kKeptAsBin = {"tutor", "z88", "rx78", "vip", "elf2", "telmac"};
+  // The single-board computers' programs are bytes or hex.
+  constexpr std::array<std::string_view, 8> kBoards = {"kim1",  "sym1", "aim65", "tec1",
+                                                      "pmi80", "lc80", "mk14",  "instructor50"};
+  const bool boards = (ext == "bin" || ext == "hex") && std::ranges::find(kBoards, folder.core) != kBoards.end();
+  const bool kept_so = boards || (ext == "bin" && std::ranges::find(kKeptAsBin, folder.core) != kKeptAsBin.end());
   // An A 5105's BASIC program is as an MSX's, and hex with short lines is anyone's.
   const bool program = (ext == "bas" && folder.core == "a5105") ||
                        (ext == "hex" && (folder.core == "iq151" || folder.core == "altair"));

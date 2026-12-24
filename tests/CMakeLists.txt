@@ -270,6 +270,15 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/storage/tape/formats/phc_tape/tests/phc_tape_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/vip/tests/vip_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/elf2/tests/elf2_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/panel_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/kim1_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/sym1_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/aim65_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/tec1_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/pmi80_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/lc80_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/mk14_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/instructor50_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/telmac/tests/telmac_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/comx35/tests/comx35_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pecom/tests/pecom_tests.cpp

@@ -342,6 +342,8 @@ A ROM with no mark is known by its name only, so a file of another kind under th
 | Amstrad CPC: a file with its AMSDOS heading (BIN, BAS) | its name and type, where it goes and starts, and its bytes without the heading |
 | TRS-80: CMD | its name, each block of memory, and where it starts |
 | Acorn Atom: ATM; Memotech MTX: RUN; Orion-128: BRU, ORD, ORI, RKO; Super-80: QL; Z 1013: Z80, Z13, TAP | its name and type, where it goes and starts, and its bytes |
+| KIM-1: KIM; KIM-1, SYM-1 and AIM 65: PTP, HEX, TXT (MOS paper tape, Intel's HEX or a plain listing of bytes) | the program and where it goes |
+| Instructor 50: PGM | the bytes, and where it starts |
 | Microbee: BEE, COM, MWB | the bytes, and where the machine puts them (known by the name only) |
 | Luxor ABC 80 and ABC 800: BAC | the program's bytes (known by the name only) |
 | Ohio Scientific: LOD | the memory it types to the monitor, and the rest as text |

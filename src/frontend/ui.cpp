@@ -148,6 +148,8 @@ constexpr KeySize kKeySizes[] = {
     {"excalibur64", 42.0f, 4.0f},
     {"vip", 48.0f, 4.0f},
     {"elf2", 52.0f, 5.0f},
+    {"kim1", 52.0f, 5.0f},       {"sym1", 52.0f, 5.0f},        {"aim65", 44.0f, 4.0f},     {"tec1", 52.0f, 5.0f},
+    {"pmi80", 52.0f, 5.0f},      {"lc80", 52.0f, 5.0f},        {"mk14", 56.0f, 6.0f},      {"instructor50", 52.0f, 5.0f},
     {"nano", 52.0f, 5.0f},
     {"telmac", 48.0f, 4.0f},
     {"comx35", 42.0f, 4.0f},
@@ -1171,7 +1173,7 @@ Ui::~Ui() {
   impl_->render_interface.Shutdown();
 }
 
-void Ui::process_event(SDL_Event& event) { RmlSDL::InputEventHandler(impl_->context, impl_->window, event); }
+bool Ui::process_event(SDL_Event& event) { return RmlSDL::InputEventHandler(impl_->context, impl_->window, event); }
 
 void Ui::update() {
   auto& s = *impl_;

@@ -386,6 +386,13 @@ public:
 
   [[nodiscard]] virtual std::vector<KeyboardRow> keyboard_layout() const = 0;
   [[nodiscard]] virtual KeyboardStyle keyboard_style() const { return {}; }
+  // Keys that are drawn in the machine's own picture (a single-board computer's), and where, as fractions of the
+  // picture's width and height. The frontend presses one for as long as the mouse is held down on it.
+  struct PictureKey {
+    std::string control;
+    float x = 0.0f, y = 0.0f, width = 0.0f, height = 0.0f;
+  };
+  [[nodiscard]] virtual std::vector<PictureKey> picture_keys() const { return {}; }
   // The controls (KeyCap::control names) whose lamp is lit now, for keys with a lamp of their own.
   [[nodiscard]] virtual std::vector<std::string> lit_keys() const { return {}; }
 };

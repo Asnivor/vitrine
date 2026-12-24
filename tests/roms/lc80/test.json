@@ -1,0 +1,285 @@
+{
+  "core": "lc80",
+  "firmware": {
+    "lc80.bm075": {
+      "file": "lc80.bin",
+      "offset": 0,
+      "size": 1024
+    },
+    "lc80.bm076": {
+      "file": "lc80.bin",
+      "offset": 2048,
+      "size": 1024
+    },
+    "lc80.2716": {
+      "file": "lc80.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "lc80.version2": {
+      "file": "lc80.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "lc80.chess_0000": {
+      "file": "lc80.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "lc80.chess_1000": {
+      "file": "lc80.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "lc80.chess_c000": {
+      "file": "lc80.bin",
+      "offset": 0,
+      "size": 4096
+    }
+  },
+  "cases": [
+    {
+      "name": "each key pressed once",
+      "sync": {
+        "model": "lc80",
+        "ram": "1"
+      },
+      "frames": 265,
+      "keys": [
+        {
+          "from": 120,
+          "to": 123,
+          "press": [
+            "Key ADR"
+          ]
+        },
+        {
+          "from": 125,
+          "to": 128,
+          "press": [
+            "Key DAT"
+          ]
+        },
+        {
+          "from": 130,
+          "to": 133,
+          "press": [
+            "Key +"
+          ]
+        },
+        {
+          "from": 135,
+          "to": 138,
+          "press": [
+            "Key -"
+          ]
+        },
+        {
+          "from": 140,
+          "to": 143,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 145,
+          "to": 148,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 153,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 155,
+          "to": 158,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 160,
+          "to": 163,
+          "press": [
+            "Key ST"
+          ]
+        },
+        {
+          "from": 165,
+          "to": 168,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 170,
+          "to": 173,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 175,
+          "to": 178,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 180,
+          "to": 183,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 185,
+          "to": 188,
+          "press": [
+            "Key LD"
+          ]
+        },
+        {
+          "from": 190,
+          "to": 193,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 195,
+          "to": 198,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 203,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 205,
+          "to": 208,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 210,
+          "to": 213,
+          "press": [
+            "Key EX"
+          ]
+        },
+        {
+          "from": 215,
+          "to": 218,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 220,
+          "to": 223,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 225,
+          "to": 228,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 230,
+          "to": 233,
+          "press": [
+            "Key 3"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD  K 01",
+          "HALT GOOD",
+          "KEYS EFFFFF",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAIL"
+        ]
+      }
+    },
+    {
+      "name": "with the monitor in one ROM",
+      "sync": {
+        "model": "lc80a",
+        "ram": "4"
+      },
+      "frames": 150,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD  K 04",
+          "HALT GOOD",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAIL"
+        ]
+      }
+    },
+    {
+      "name": "the LC 80.2",
+      "sync": {
+        "model": "lc80_2",
+        "ram": "4"
+      },
+      "frames": 150,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD  K 04",
+          "HALT GOOD",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAIL"
+        ]
+      }
+    },
+    {
+      "name": "the chess board",
+      "sync": {
+        "model": "lc80e",
+        "ram": "4"
+      },
+      "frames": 150,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD  K 04",
+          "HALT GOOD",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAIL"
+        ]
+      }
+    }
+  ]
+}

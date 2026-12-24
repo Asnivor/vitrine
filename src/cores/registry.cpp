@@ -3,6 +3,14 @@
 
 #include "cores/a5105/a5105.h"
 #include "cores/applix/applix.h"
+#include "cores/boards/aim65.h"
+#include "cores/boards/instructor50.h"
+#include "cores/boards/kim1.h"
+#include "cores/boards/lc80.h"
+#include "cores/boards/mk14.h"
+#include "cores/boards/pmi80.h"
+#include "cores/boards/sym1.h"
+#include "cores/boards/tec1.h"
 #include "cores/cortex/cortex.h"
 #include "cores/dai/dai.h"
 #include "cores/pegasus/pegasus.h"
@@ -193,10 +201,12 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &vip_factory(), &elf2_factory(), &telmac_factory(), &comx35_factory(), &pecom_factory(),
       &tmc600_factory(), &phc25_factory(), &rx78_factory(), &smc777_factory(), &fp1100_factory(),
       &multi8_factory(), &iq151_factory(), &ondra_factory(), &juku_factory(), &a5105_factory(),
-      &apple1_factory(), &apple3_factory(), &lisa_factory(), &m20_factory(), &riscpc_factory(),
-      &acornsys_factory(), &sol20_factory(), &heathkit_factory(), &altair_factory(), &homelab_factory(),
-      &orao_factory(), &abc80_factory(), &abc800_factory(), &astrocade_factory(), &apf_factory(),
-      &compucolor_factory(), &videobrain_factory(), &trs80m2_factory(), &x16_factory(), &jukebox_factory(),
+      &apple1_factory(), &apple3_factory(), &lisa_factory(), &m20_factory(), &kim1_factory(),
+      &sym1_factory(), &aim65_factory(), &mk14_factory(), &tec1_factory(), &pmi80_factory(),
+      &lc80_factory(), &instructor50_factory(), &riscpc_factory(), &acornsys_factory(), &sol20_factory(),
+      &heathkit_factory(), &altair_factory(), &homelab_factory(), &orao_factory(), &abc80_factory(),
+      &abc800_factory(), &astrocade_factory(), &apf_factory(), &compucolor_factory(), &videobrain_factory(),
+      &trs80m2_factory(), &x16_factory(), &jukebox_factory(),
       &testcore_factory(),
   });
   return kCores;
