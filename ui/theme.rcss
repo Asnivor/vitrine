@@ -1552,6 +1552,22 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
 .osk.atm .lg-main1.word { left: 5dp; bottom: 12dp; font-size: 10dp; }
 .osk.atm .lg-top1 { left: 6dp; top: 3dp; font-size: 11dp; }
 
+/* The Elwro 800 Junior: black keys on a black panel, white characters and orange words */
+.osk.elwro { background-color: #1b1b1ef2; border-color: #e6e1d3; }
+.osk.elwro .osk-row { height: 44dp; }
+.osk.elwro .osk-key {
+  height: 40dp; border-radius: 4dp; color: #f2f2f2;
+  background-color: #2f3036; border: 1dp #45464e; border-bottom-color: #0c0c0e; border-right-color: #141417;
+}
+.osk.elwro .osk-key.modifier { color: #d9a05a; }
+.osk.elwro .osk-key.accent { background-color: #d9d4c6; color: #28282a; }
+.osk.elwro .osk-key:hover { background-color: #41424a; }
+.osk.elwro .osk-key.accent:hover { background-color: #f0ecdf; }
+.osk.elwro .osk-key.down { background-color: #4a6cf7; color: #ffffff; }
+.osk.elwro .lg-main1 { left: 0dp; right: 0dp; bottom: 4dp; font-size: 14dp; text-align: center; }
+.osk.elwro .lg-main1.word { left: 0dp; right: 0dp; bottom: 12dp; font-size: 9dp; text-align: center; }
+.osk.elwro .lg-top1 { left: 0dp; right: 0dp; top: 3dp; font-size: 11dp; text-align: center; }
+
 /* The Microbee: a keyed case with dark keys and cream legends, the modifiers darker; the shifted
    symbol top left, the character below it, words small. */
 .osk.microbee { background-color: #b8a98ef2; border-color: #9b8d75; }
@@ -3613,6 +3629,21 @@ body .dropdown-sheet {
 .osk.newbrain .osk-label { color: #f6f1e6; font-size: 12dp; line-height: 14dp; }
 .osk.newbrain .osk-key.modifier .osk-label, .osk.newbrain .osk-key.shift .osk-label { font-size: 7dp; line-height: 9dp; }
 .osk.newbrain .osk-key.down .osk-label { color: #ffffff; }
+
+/* The ZX Spectrum Next (cores/specnext/keyboard.cpp): black keys with white letters, the symbols above them. */
+.osk.specnext { background-color: #17181af2; border-color: #2c2e33; }
+.osk.specnext .osk-row { height: 48dp; }
+.osk.specnext .osk-key {
+  height: 44dp; border-radius: 4dp; color: #ffffff;
+  background-color: #212226; border: 1dp #3a3c42; border-bottom-color: #0c0c0d; border-right-color: #0c0c0d;
+}
+.osk.specnext .osk-key:hover { background-color: #33353b; }
+.osk.specnext .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.specnext .lg-main1 { left: 0; right: 0; bottom: 3dp; font-size: 15dp; text-align: center; }
+.osk.specnext .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 14dp; font-size: 7dp; text-align: center; }
+.osk.specnext .lg-top1 { left: 0; right: 0; top: 3dp; font-size: 9dp; color: #ffffff; text-align: center; }
+.osk.specnext .osk-label { color: #ffffff; font-size: 12dp; line-height: 14dp; }
+.osk.specnext .osk-key.modifier .osk-label, .osk.specnext .osk-key.shift .osk-label { font-size: 7dp; line-height: 9dp; }
 
 /* The Tiki 100 (cores/tiki100/keyboard.cpp): round cream keys, orange for the functions and red for the cursor. */
 .osk.tiki100 { background-color: #d9d2c4f2; border-color: #efe9dc; }

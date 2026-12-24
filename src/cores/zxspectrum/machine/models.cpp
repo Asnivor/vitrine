@@ -6,6 +6,7 @@
 
 #include "cores/zxspectrum/machine/atm_turbo.h"
 #include "cores/zxspectrum/machine/clones.h"
+#include "cores/zxspectrum/machine/elwro.h"
 #include "cores/zxspectrum/machine/hobbit.h"
 #include "cores/zxspectrum/machine/net_random.h"
 #include "cores/zxspectrum/machine/spectrum_base.h"
@@ -670,6 +671,7 @@ std::unique_ptr<SpectrumBase> make_machine(const MachineConfig& config) {
   case MachineType::DidaktikM:
   case MachineType::DidaktikKompakt: return make_clone_machine(config);
   case MachineType::Hobbit: return std::make_unique<Hobbit>(config);
+  case MachineType::Elwro800: return std::make_unique<Elwro800>(config);
   case MachineType::AtmTurbo1:
   case MachineType::AtmTurbo2:
   case MachineType::AtmTurbo2Plus: return make_atm_machine(config);

@@ -2,7 +2,7 @@
 
 The Sinclair ZX Spectrum 16K, 48K, 128K, +2, +2A and +3, the Pentagon 128 and the Scorpion
 ZS-256, Timex's TC2048, TC2068 and TS2068, and the 48K clones (Microdigital's TK90X and TK95, the Inves Spectrum+ and
-the Didaktik Gama), the Didaktik M and Kompakt, the Hobbit and the ATM Turbos: a port of ZXHawk
+the Didaktik Gama), the Didaktik M and Kompakt, the Hobbit, the ATM Turbos and the Elwro 800 Junior: a port of ZXHawk
 (BizHawk's Spectrum core, `src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/`) onto Vitrine's
 shared devices (`src/devices/`). MIT (BizHawk team) for the original; GPL-3.0-or-later for the
 changes.
@@ -18,10 +18,11 @@ changes.
 | `machine/didaktik_m.*` | The Didaktik M's T34VG1 gate array and the Kompakt's 8255 | new |
 | `machine/hobbit.*` | The Hobbit: its ROM banks, shadow system, extra keys and second screen | new; ported from ajfa's Hobbit driver for MAME (BSD-3-Clause) |
 | `machine/atm_turbo.*` | MicroART's ATM Turbo, Turbo 2 and 2+: memory manager, pictures, palette, IDE, the 2+'s keyboard controller | new; the Turbo 2 ported from MAME's `sinclair/atm.cpp` (BSD-3-Clause) |
+| `machine/elwro.*` | The Elwro 800 Junior: its ROMs and RAM below &4000, second screen, 74 keys, 8255 and 8251 | new; ported from MAME's `sinclair/elwro800.cpp` (BSD-3-Clause) |
 | `hardware/timex_dock.*` | `.dck` images of Timex Command Cartridges | new |
 | `hardware/input.h` | keyboard matrix, Kempston, Sinclair and Cursor joysticks; the Fuller Box's joystick (port &7F, active low, bits as Fuse's `joystick.c`) | `Hardware/Input/` (Fuller: new) |
 | `hardware/datacorder.*` | the tape connection: EAR/MIC, tape noise, auto play/stop | `Hardware/Datacorder/DatacorderDevice.cs` |
-| `hardware/disk_controllers.*` | the +3's uPD765 and the Pentagon's Beta 128 | `Hardware/Disk/` |
+| `hardware/disk_controllers.*` | the +3's uPD765, the Pentagon's Beta 128, and the Elwro's uPD765 with two drives | `Hardware/Disk/` |
 | `hardware/zxc_cartridge.*` | Paul Farrow's ZXC2, ZXC3 and ZXC4 banked Interface 2 cartridges (docs/zxc-cartridges.md) | new |
 | `hardware/mgt_interfaces.*` | MGT's +D and DISCiPLE, the Opus Discovery, and the Didaktik 80 (MDOS, and MDOS 2's board with its WD37C65B) | new |
 | `hardware/interface1.*` | Sinclair's Interface 1 and its Microdrives (MDR cartridges) | new; ported from Fuse's `peripherals/if1.c` (GPL-2.0-or-later) |

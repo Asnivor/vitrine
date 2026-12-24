@@ -97,6 +97,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/zxc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/clones_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/clones2_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/elwro_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/timex_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/multiload_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/rzx_tests.cpp
@@ -256,6 +257,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/videobrain/tests/videobrain_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/bk/tests/bk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/newbrain/tests/newbrain_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/specnext/tests/specnext_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/tiki100/tests/tiki100_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/alphatronic/tests/alphatronic_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/rm380z/tests/rm380z_tests.cpp

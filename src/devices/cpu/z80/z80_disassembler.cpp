@@ -74,4 +74,47 @@ Z80Disassembly disassemble_z80(std::uint16_t address, const std::function<std::u
   return {text, static_cast<std::uint16_t>(addr - address)};  // wraps at &FFFF like the CPU
 }
 
+Z80Disassembly disassemble_z80n(std::uint16_t address, const std::function<std::uint8_t(std::uint16_t)>& read) {
+  constexpr std::uint8_t kExtended = 0xED;
+  struct Mnemonic {
+    std::uint8_t opcode;
+    const char* text;
+    int length;
+  };
+  static constexpr Mnemonic kMnemonicsNext[] = {
+      {0x23, "SWAPNIB", 2},    {0x24, "MIRROR A", 2},   {0x27, "TEST ", 3},       {0x28, "BSLA DE, B", 2},
+      {0x29, "BSRA DE, B", 2}, {0x2A, "BSRL DE, B", 2}, {0x2B, "BSRF DE, B", 2},  {0x2C, "BRLC DE, B", 2},
+      {0x30, "MUL D, E", 2},   {0x31, "ADD HL, A", 2},  {0x32, "ADD DE, A", 2},   {0x33, "ADD BC, A", 2},
+      {0x34, "ADD HL, ", 4},   {0x35, "ADD DE, ", 4},   {0x36, "ADD BC, ", 4},    {0x8A, "PUSH ", 4},
+      {0x90, "OUTINB", 2},     {0x91, "NEXTREG ", 4},   {0x92, "NEXTREG ", 3},    {0x93, "PIXELDN", 2},
+      {0x94, "PIXELAD", 2},    {0x95, "SETAE", 2},      {0x98, "JP (C)", 2},      {0xA4, "LDIX", 2},
+      {0xA5, "LDWS", 2},       {0xAC, "LDDX", 2},       {0xB4, "LDIRX", 2},       {0xB7, "LDPIRX", 2},
+      {0xBC, "LDDRX", 2},
+  };
+  if (read(address) != kExtended) {
+    return disassemble_z80(address, read);
+  }
+  const auto byte = [&](int offset) { return unsigned{read(static_cast<std::uint16_t>(address + offset))}; };
+  const auto opcode = byte(1);
+  for (const auto& mnemonic : kMnemonicsNext) {
+    if (mnemonic.opcode != opcode) {
+      continue;
+    }
+    std::string text = mnemonic.text;
+    if (opcode == 0x91) {
+      text += hex(byte(2), 2) + ", " + hex(byte(3), 2);
+    } else if (opcode == 0x92) {
+      text += hex(byte(2), 2) + ", A";
+    } else if (opcode == 0x8A) { // (its high byte comes first)
+      text += hex((byte(2) << 8) | byte(3), 4);
+    } else if (mnemonic.length == 4) {
+      text += hex(byte(2) | (byte(3) << 8), 4);
+    } else if (mnemonic.length == 3) {
+      text += hex(byte(2), 2);
+    }
+    return {text, mnemonic.length};
+  }
+  return disassemble_z80(address, read);
+}
+
 } // namespace vitrine::devices

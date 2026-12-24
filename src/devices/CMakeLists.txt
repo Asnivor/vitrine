@@ -248,6 +248,8 @@ add_library(vitrine_devices STATIC
   storage/program/vz/vz.h
   storage/snapshot/ace/ace_snapshot.cpp
   storage/snapshot/ace/ace_snapshot.h
+  storage/snapshot/nex/nex.cpp
+  storage/snapshot/nex/nex.h
   storage/snapshot/cpc/cpc_snapshot.cpp
   storage/snapshot/cpc/cpc_snapshot.h
   storage/snapshot/galaksija/galaksija_snapshot.cpp
@@ -994,6 +996,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z80/tests/z80_fuse_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/ym2413/tests/ym2413_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z80/tests/z80_interrupt_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z80/tests/z80n_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z80/tests/z80_exerciser_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z80/tests/z80_disassembler_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/tests/sound_tests.cpp

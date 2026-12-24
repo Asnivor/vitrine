@@ -22,5 +22,7 @@ struct Z80Disassembly {
 // Differences: the displacement of "LD (IX+d), n" is read before the immediate (BizHawk swapped
 // them), and opcode 0x69 is "LD L, C".
 [[nodiscard]] Z80Disassembly disassemble_z80(std::uint16_t address, const std::function<std::uint8_t(std::uint16_t)>& read);
+// The same with the ZX Spectrum Next's instructions.
+[[nodiscard]] Z80Disassembly disassemble_z80n(std::uint16_t address, const std::function<std::uint8_t(std::uint16_t)>& read);
 
 } // namespace vitrine::devices

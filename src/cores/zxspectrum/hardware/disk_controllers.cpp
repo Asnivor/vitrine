@@ -85,6 +85,76 @@ void Plus3Disk::sync_state(emu::StateArchive& ar) {
   });
 }
 
+// ---- Elwro 800 Junior ----
+
+namespace {
+
+constexpr std::uint8_t kElwroStatus = 0xEE;
+constexpr std::uint8_t kElwroData = 0xEF;
+constexpr std::uint8_t kElwroLatch = 0xF1;
+constexpr std::uint8_t kElwroMotorA = 0x01;
+constexpr std::uint8_t kElwroMotorB = 0x02;
+constexpr std::uint8_t kElwroTerminalCount = 0x04;
+constexpr std::uint8_t kElwroRun = 0x08; // low: RESET
+
+} // namespace
+
+ElwroDisk::ElwroDisk(std::function<std::int64_t()> cycles, std::int64_t clock_hz) : FloppyController(std::move(cycles)) {
+  drive_ = std::make_unique<devices::FloppyDrive>(devices::FloppyDriveProfile::kFloppy525);
+  fdc_.drives[0] = drive_.get();
+  fdc_.drives[1] = &second_;
+  fdc_.configure_timing(clock_hz);
+  fdc_.reset();
+  last_cycle_ = cycles_();
+}
+
+bool ElwroDisk::read_port(std::uint16_t port, int& value) {
+  catch_up(fdc_);
+  switch (static_cast<std::uint8_t>(port)) {
+  case kElwroStatus: value = fdc_.read_status(); return true;
+  case kElwroData: value = fdc_.read_data(); return true;
+  default: return false;
+  }
+}
+
+bool ElwroDisk::write_port(std::uint16_t port, std::uint8_t value) {
+  catch_up(fdc_);
+  switch (static_cast<std::uint8_t>(port)) {
+  case kElwroData: fdc_.write_data(value); return true;
+  case kElwroLatch: write_latch(value); return true;
+  default: return false;
+  }
+}
+
+void ElwroDisk::write_latch(std::uint8_t value) {
+  const auto raised = static_cast<std::uint8_t>(value & ~latch_);
+  if ((value & kElwroRun) == 0) {
+    fdc_.reset();
+  } else if ((raised & kElwroTerminalCount) != 0) {
+    fdc_.terminal_count();
+  }
+  latch_ = value;
+  drive_->motor_on = (value & kElwroMotorA) != 0;
+  second_.motor_on = (value & kElwroMotorB) != 0;
+  motor_ = drive_->motor_on || second_.motor_on;
+}
+
+void ElwroDisk::reset() {
+  catch_up(fdc_);
+  write_latch(0);
+}
+
+void ElwroDisk::sync_state(emu::StateArchive& ar) {
+  ar.section("ElwroDisk", 1, [&] {
+    ar.sync("motor", motor_);
+    ar.sync("last_cycle", last_cycle_);
+    ar.sync("latch", latch_);
+    fdc_.sync_state(ar);
+    ar.section("drive_a", 1, [&] { drive_->sync_state(ar); });
+    ar.section("drive_b", 1, [&] { second_.sync_state(ar); });
+  });
+}
+
 // ---- Beta 128 ----
 
 void BetaDisk::reset() {

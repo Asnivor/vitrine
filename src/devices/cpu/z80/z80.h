@@ -8,6 +8,7 @@
 
 #include "emu/state_archive.h"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -35,11 +36,15 @@ namespace vitrine::devices {
 //   void IRQCallback();
 //   void NMICallback();
 //   void IRQACKCallback();
-template <class Link>
+// With `kNext`, the processor is the ZX Spectrum Next's Z80N (z80_next.inl), and Link also has:
+//   void WriteNextRegister(std::uint8_t, std::uint8_t);  // NEXTREG
+//   void OnRetn();                                       // as RETN gives the interrupts back
+template <class Link, bool kNext = false>
 class Z80 {
 public:
   using ushort = std::uint16_t;
   using byte = std::uint8_t;
+  static constexpr bool kNextInstructions = kNext;
 
   // ---- micro-operations ----
   static constexpr ushort IDLE = 0;
@@ -124,6 +129,7 @@ public:
   // next instruction. Unlike OP_F there is no memory fetch, and neither PC nor R steps: the opcode came from the bus,
   // and the acknowledge's own refresh has already stepped R.
   static constexpr ushort OP_DB = 77;
+  static constexpr ushort NEXT_OP = 78; // a step of one of the Z80N's own instructions
 
   // ---- register indices into Regs ----
   static constexpr ushort PCl = 0;
@@ -509,6 +515,7 @@ private:
 #include "devices/cpu/z80/z80_tables_direct.inl"
 #include "devices/cpu/z80/z80_tables_indirect.inl"
 #include "devices/cpu/z80/z80_interrupts.inl"
+#include "devices/cpu/z80/z80_next.inl"
 
 public:
 #include "devices/cpu/z80/z80_decode.inl"

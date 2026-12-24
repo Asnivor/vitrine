@@ -1132,7 +1132,8 @@ constexpr std::string_view kTapes = "c10 mtx run tap tzx pzx csw wav cas cdt uef
 constexpr Loading kLoading[] = {
     {"zxspectrum", "ZXSpectrum16 ZXSpectrum48", kTapes, "~110J\"\"\n"},
     // the clones' ROMs keep Sinclair's keywords, and take up to four seconds to test their memory
-    {"zxspectrum", "MicrodigitalTK90X MicrodigitalTK95 InvesSpectrumPlus DidaktikGama DidaktikM DidaktikKompakt", kTapes,
+    {"zxspectrum",
+     "MicrodigitalTK90X MicrodigitalTK95 InvesSpectrumPlus DidaktikGama DidaktikM DidaktikKompakt Elwro800Junior", kTapes,
      "~250J\"\"\n"},
     // from TR-DOS to BASIC, then NEW: TR-DOS's variables move BASIC's programs up, and loaders in them expect their place
     {"zxspectrum", "Hobbit", kTapes, "~350Y\n~50A\n~250J\"\"\n"},
@@ -1283,6 +1284,20 @@ std::string bally_tape(Bytes data, bool program) {
   return script;
 }
 
+// The Elwro 800 Junior's: a system disk starts CP/J (CTRL gives BASIC's E cursor, where ALT and DOS are its word for it);
+// from another, BASIC loads the first program.
+std::string elwro_disk(Bytes data, std::string_view name) {
+  for (const auto& file : disk_files(data, name)) {
+    if (file.extension == "prg" && file.name != "cp/j") {
+      return "~250J{Symbol Shift+B}\"" + file.name + "\"\n";
+    }
+    if (file.extension == "com") {
+      break;
+    }
+  }
+  return "~250{Control}~10{Symbol Shift+Dos}~10\n";
+}
+
 } // namespace
 
 std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsValues& sync, std::string_view name,
@@ -1303,6 +1318,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "zxspectrum" && one_of(model, "Pentagon128 Hobbit AtmTurbo1 AtmTurbo2 AtmTurbo2Plus") &&
       one_of(ext, "trd scl")) {
     return trdos_disk(data, name, model);
+  }
+  if (core == "zxspectrum" && model == "Elwro800Junior" && one_of(ext, "dsk img ima udi fdi hfe scp ipf raw hxcstream ctr")) {
+    return elwro_disk(data, name);
   }
   if (core == "zxspectrum" && one_of(model, "DidaktikM DidaktikKompakt") && one_of(ext, "d80 d40")) {
     return "~250R\n"; // MDOS runs the program that the disk names

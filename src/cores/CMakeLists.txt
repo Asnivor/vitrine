@@ -74,6 +74,8 @@ add_library(vitrine_zxspectrum STATIC
   zxspectrum/machine/clones.h
   zxspectrum/machine/didaktik_m.cpp
   zxspectrum/machine/didaktik_m.h
+  zxspectrum/machine/elwro.cpp
+  zxspectrum/machine/elwro.h
   zxspectrum/machine/hobbit.cpp
   zxspectrum/machine/hobbit.h
   zxspectrum/machine/timex.cpp
@@ -839,6 +841,23 @@ add_library(vitrine_rm480z STATIC
   rm480z/video.h)
 target_link_libraries(vitrine_rm480z PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_rm480z)
+
+add_library(vitrine_specnext STATIC
+  specnext/copper.h
+  specnext/keyboard.cpp
+  specnext/keyboard.h
+  specnext/memory.cpp
+  specnext/memory.h
+  specnext/palette.h
+  specnext/specnext.cpp
+  specnext/specnext.h
+  specnext/sprites.cpp
+  specnext/sprites.h
+  specnext/timing.h
+  specnext/video.cpp
+  specnext/video.h)
+target_link_libraries(vitrine_specnext PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_specnext)
 
 add_library(vitrine_tiki100 STATIC
   tiki100/keyboard.cpp
@@ -2034,6 +2053,7 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_phc25 vitrine_rx78 vitrine_s
 target_link_libraries(vitrine_cores PRIVATE vitrine_iq151 vitrine_ondra vitrine_juku vitrine_a5105)
 target_link_libraries(vitrine_cores PRIVATE vitrine_tiki100 vitrine_alphatronic vitrine_rm380z vitrine_rm480z)
 target_link_libraries(vitrine_cores PRIVATE vitrine_trs80m2 vitrine_astrocade vitrine_apf vitrine_compucolor vitrine_videobrain vitrine_abc80 vitrine_abc800 vitrine_hx20 vitrine_segaai vitrine_spc1000 vitrine_mc1000 vitrine_laser500 vitrine_excalibur64)
+target_link_libraries(vitrine_cores PRIVATE vitrine_specnext vitrine_tiki100 vitrine_alphatronic vitrine_rm380z vitrine_rm480z)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)
 add_library(vitrine_nimbus STATIC

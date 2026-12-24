@@ -100,7 +100,9 @@ public:
   [[nodiscard]] std::string cpu_name() const override { return "Z80"; }
   [[nodiscard]] std::string pc_register() const override { return "PC"; }
   [[nodiscard]] emu::Disassembly disassemble(std::uint64_t address) const override {
-    auto instruction = devices::disassemble_z80(static_cast<std::uint16_t>(address), peek_);
+    const auto at = static_cast<std::uint16_t>(address);
+    auto instruction =
+        Cpu::kNextInstructions ? devices::disassemble_z80n(at, peek_) : devices::disassemble_z80(at, peek_);
     return {std::move(instruction.text), instruction.length};
   }
 

@@ -15,6 +15,7 @@ microbee quickload * : itself
 super80 quickload * : itself
 orion128 program * : itself
 sorcerer snapshot * : itself
+specnext program * : itself
 tiki100 disk1 dsk img td0 imd hfe scp : itself
 tiki100 disk1 com : never, KP/M runs it from drive B with a system disk in drive A
 rm380z disk1 com : never, CP/M runs it from drive B with a system disk in drive A

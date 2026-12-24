@@ -265,7 +265,7 @@ TEST_CASE("A Spectrum's clone gets its own way to load", "[typing]") {
   const std::vector<std::uint8_t> tape(100);
   CHECK(loading("zxspectrum", "a.tap", tape, {{"machine", "ZXSpectrum48"}}) == "~110J\"\"\n{Play}");
   CHECK(loading("zxspectrum", "a.tap", tape, {{"machine", "ZXSpectrum128"}}) == "~160\n{Play}");
-  for (const char* model : {"DidaktikGama", "DidaktikM", "DidaktikKompakt"}) {
+  for (const char* model : {"DidaktikGama", "DidaktikM", "DidaktikKompakt", "Elwro800Junior"}) {
     CHECK(loading("zxspectrum", "a.tap", tape, {{"machine", model}}) == "~250J\"\"\n{Play}");
   }
   CHECK(loading("zxspectrum", "a.tap", tape, {{"machine", "Hobbit"}}) == "~350Y\n~50A\n~250J\"\"\n{Play}");
@@ -277,6 +277,12 @@ TEST_CASE("A Spectrum's clone gets its own way to load", "[typing]") {
   for (const char* model : {"DidaktikM", "DidaktikKompakt"}) {
     CHECK(loading("zxspectrum", "a.d80", tape, {{"machine", model}}) == "~250R\n");
   }
+}
+
+TEST_CASE("An Elwro 800 Junior starts CP/J, or its BASIC loads a disk's first program", "[typing]") {
+  const std::vector<std::pair<std::string, std::string>> elwro{{"machine", "Elwro800Junior"}};
+  const std::vector<std::uint8_t> blank(100);
+  CHECK(loading("zxspectrum", "a.dsk", blank, elwro) == "~250{Control}~10{Symbol Shift+Dos}~10\n");
 }
 
 TEST_CASE("The Aleste starts MSX-DOS by itself, and a CPC's media with SHIFT held", "[typing]") {
