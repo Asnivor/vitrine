@@ -2,12 +2,12 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "devices/storage/tape/formats/ondra_tap/ondra_tap.h"
-
 #include "devices/storage/tape/formats/tape_formats.h"
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <cstdint>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -46,6 +46,18 @@ TEST_CASE("Ondra programs become a tape's blocks and are read back", "[ondra_tap
   CHECK(files->front().name == "MYGAME19.K");
   CHECK(files->front().complete);
   CHECK(files->front().bytes == file);
+}
+
+TEST_CASE("Ondra files are known by their first bytes", "[ondra_tap]") {
+  constexpr std::size_t kStart = 100;
+  const auto file = program(1500);
+  const auto start = std::span(file).first(kStart);
+  CHECK(begins_as_ondra_program(file, file.size()));
+  CHECK(begins_as_ondra_program(start, file.size()));
+  CHECK_FALSE(begins_as_ondra_program(start, file.size() + 1));
+  const auto tap = ondra_tap_of_program(file, "game.bin");
+  CHECK(begins_as_ondra_tap(std::span(tap).first(kStart)));
+  CHECK_FALSE(begins_as_ondra_tap(start));
 }
 
 TEST_CASE("Ondra tapes become a signal", "[ondra_tap]") {

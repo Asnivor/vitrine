@@ -462,13 +462,18 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
     const bool header = starts(d, "COM", 8) && d.size() > 16 && d[16] >= 2 && d[16] <= 4;
     return starts(d, "\xCD\x20" "B:") || header ? std::vector<std::string>{"kc87"} : std::vector<std::string>{};
   }
-  if ((ext == "tap" && devices::read_ondra_tap_files(d)) || (ext == "bin" && devices::read_ondra_program(d))) {
+  if ((ext == "tap" && devices::begins_as_ondra_tap(d)) ||
+      (ext == "bin" && devices::begins_as_ondra_program(d, size))) {
     return {"ondra"};
   }
   if (ext == "hex") {
     // Intel hex is anyone's; the IQ 151's monitor writes it with 80 bytes to a line
     constexpr std::size_t kLongRecord = 64;
-    const auto code = devices::read_iq151_code(d);
+    auto lines = d;
+    while (lines.size() < size && !lines.empty() && lines.back() != '\n' && lines.back() != '\r') {
+      lines = lines.first(lines.size() - 1); // the line that is cut short
+    }
+    const auto code = devices::read_iq151_code(lines);
     if (code && code->longest_record >= kLongRecord) {
       return {"iq151"};
     }
@@ -866,7 +871,9 @@ Recognised recognise(const std::filesystem::path& path, std::string_view name, s
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges are kept so.
   const bool cartridge = ext == "bin" && (folder.core == "tutor" || folder.core == "z88");
-  if (!by_contents && !cartridge && (ext == "bin" || ext == "bas")) {
+  // An A 5105's BASIC program is as an MSX's.
+  const bool program = ext == "bas" && folder.core == "a5105";
+  if (!by_contents && !cartridge && !program && (ext == "bin" || ext == "bas")) {
     return result;
   }
   if (!by_contents) {

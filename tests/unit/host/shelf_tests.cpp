@@ -153,6 +153,14 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("Robotron A5105/x.dump", bytes("")) == "a5105");
   CHECK(first("g/x.iqd", bytes("")) == "iq151");
   CHECK(first("g/x.bin", bytes(std::string_view("\x01\x00\x46\x02\x00\xAA\xBB\x02\x00\x46", 10))) == "ondra");
+  // only a file's first bytes are at hand: here a hex file's second line is cut short
+  const std::string line = ":50600000" + std::string(160, '0') + "50\r\n";
+  const auto hex = recognise("g/x.hex", "x.hex", bytes(line + ":5060"), 4000);
+  REQUIRE(hex.machines.size() == 1);
+  CHECK(hex.machines.front().core == "iq151");
+  // an A 5105's BASIC program begins as an MSX's, so the folder tells
+  CHECK(first("a5105/games/x.bas", bytes("\xFF")) == "a5105");
+  CHECK(first("g/x.bas", bytes("\xFF")).empty());
   const auto pasopia = recognise("Toshiba Pasopia 7 - Games/x.dsk", "x.dsk", {}, 0);
   CHECK(pasopia.machines.front().core == "pasopia");
   CHECK(pasopia.machines.front().preset == "pasopia7");

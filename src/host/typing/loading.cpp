@@ -587,7 +587,8 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     return tape || one_of(ext, "tap bin") ? "~100{Play}\n" : "";
   }
   if (core == "a5105" && (tape || ext == "bas")) {
-    return "~150CLOAD\n{Play}{Tape}RUN\n";
+    const std::string start = sync.get_bool("disk_unit") ? "~340" : "~200"; // the unit is looked for first
+    return start + "CLOAD\n{Play}{Tape}RUN\n";
   }
   if (core == "juku" && ext == "juk") {
     return "~100T~20D~20D";

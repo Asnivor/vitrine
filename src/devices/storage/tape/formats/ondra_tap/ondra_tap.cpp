@@ -60,15 +60,17 @@ void skip_line_end(View& file) {
   }
 }
 
+bool begins_with_header(View file) {
+  return file.size() >= kHeaderSize && file[0] == 'H' && file[kDataMarkAt] == 'D' &&
+         sum_of(file.subspan(1, kSumAt - 1)) == file[kSumAt];
+}
+
 std::optional<Block> take_block(View& file) {
-  if (file.size() < kHeaderSize || file[0] != 'H' || file[kDataMarkAt] != 'D') {
+  if (!begins_with_header(file)) {
     return std::nullopt;
   }
   Block block;
   block.header = file.first(kHeaderSize);
-  if (sum_of(block.header.subspan(1, kSumAt - 1)) != block.header[kSumAt]) {
-    return std::nullopt;
-  }
   const std::size_t size = word(block.header, kSizeAt);
   file = file.subspan(kHeaderSize);
   skip_line_end(file);
@@ -195,6 +197,23 @@ std::optional<OndraProgram> read_ondra_program(View file) {
     file = file.subspan(size);
   }
   return file.empty() && !program.pieces.empty() ? std::optional(std::move(program)) : std::nullopt;
+}
+
+bool begins_as_ondra_tap(View start) { return begins_with_header(start); }
+
+bool begins_as_ondra_program(View start, std::uint64_t size) {
+  if (start.size() >= size) {
+    return read_ondra_program(start).has_value();
+  }
+  // The usual one: a single piece, and where it starts.
+  constexpr std::size_t kPieceHeader = 5;
+  constexpr std::size_t kEntrySize = 3;
+  if (start.size() < kPieceHeader || start[0] != kPieceMark) {
+    return false;
+  }
+  const std::size_t address = word(start, 1);
+  const std::size_t bytes = word(start, 3);
+  return address + bytes <= 0x10000 && kPieceHeader + bytes + kEntrySize == size;
 }
 
 std::vector<std::uint8_t> ondra_tap_of_program(View program, std::string_view name) {

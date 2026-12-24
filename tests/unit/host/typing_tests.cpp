@@ -253,7 +253,8 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("vector06", "a.rom", {}).empty());
   // an IQ 151's machine code is the monitor's, its texts are BASIC's
   CHECK(loading("juku", "a.juk", {}) == "~100T~20D~20D");
-  CHECK(loading("a5105", "a.bas", {}) == "~150CLOAD\n{Play}{Tape}RUN\n");
+  CHECK(loading("a5105", "a.bas", {}) == "~340CLOAD\n{Play}{Tape}RUN\n");
+  CHECK(loading("a5105", "a.bas", {}, {{"disk_unit", "false"}}) == "~200CLOAD\n{Play}{Tape}RUN\n");
   CHECK(loading("iq151", "a.hex", {}) == "~150BYE\n~20L\n{Play}");
   CHECK(loading("iq151", "a.bas", {}) == "~150MLOAD\n{Play}{Tape}RUN\n");
   // a DAI's file says whether BASIC or the utility loads it

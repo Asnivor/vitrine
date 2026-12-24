@@ -38,6 +38,10 @@ struct OndraProgram {
 };
 [[nodiscard]] std::optional<OndraProgram> read_ondra_program(std::span<const std::uint8_t> file);
 
+// Whether a file of `size` bytes begins as one of these: from its first bytes alone, where the rest isn't at hand.
+[[nodiscard]] bool begins_as_ondra_tap(std::span<const std::uint8_t> start);
+[[nodiscard]] bool begins_as_ondra_program(std::span<const std::uint8_t> start, std::uint64_t size);
+
 // The TAP that holds a program, under the name of its file.
 [[nodiscard]] std::vector<std::uint8_t> ondra_tap_of_program(std::span<const std::uint8_t> program,
                                                              std::string_view name);
