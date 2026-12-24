@@ -1957,9 +1957,7 @@ add_library(vitrine_yes STATIC
   yes/yes.h)
 target_link_libraries(vitrine_yes PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_yes)
-target_link_libraries(vitrine_cores PRIVATE vitrine_yes target_link_libraries(vitrine_cores vitrine_altair)
-target_link_libraries(vitrine_cores vitrine_heathkit)
-target_link_libraries(vitrine_cores vitrine_sol20)
+target_link_libraries(vitrine_cores PRIVATE vitrine_yes vitrine_altair vitrine_heathkit vitrine_sol20)
 target_link_libraries(vitrine_cores PRIVATE vitrine_ut88)
 target_link_libraries(vitrine_cores PRIVATE vitrine_a5105 vitrine_agat vitrine_juku vitrine_korvet vitrine_uknc vitrine_dvk)
 add_library(vitrine_mz80b STATIC
