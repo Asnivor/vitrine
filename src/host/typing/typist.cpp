@@ -138,8 +138,8 @@ constexpr AfterKey kAstrocade[] = {
     {'Z', kRed, "4"},    {'!', kBlue, "4"},   {'\'', kRed, "5"},   {'.', kRed, "6"},    {'&', kGreen, "-"},
     {'@', kRed, "-"},    {'*', kBlue, "-"},   {'$', kGreen, "1"},  {',', kRed, "1"},    {'?', kBlue, "1"},
     {'<', kGreen, "2"},  {'"', kRed, "2"},    {'>', kBlue, "2"},   {'(', kGreen, "3"},  {';', kRed, "3"},
-    {')', kBlue, "3"},   {'#', kGreen, "+"},  {'%', kRed, "+"},    {':', kBlue, "+"},   {'/', kGreen, "Up"},
-    {'[', kGreen, "%"},  {']', kBlue, "%"},
+    {')', kBlue, "3"},   {'#', kGreen, "+"},  {'%', kRed, "+"},    {':', kBlue, "+"},   {'/', kRed, "Up"},
+    {'[', kRed, "%"},    {']', kBlue, "%"},
 };
 
 constexpr std::string_view kReturns[] = {"Return", "Enter", "RET", "CR", "NewLine", "New Line"};

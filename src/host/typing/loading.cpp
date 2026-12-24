@@ -473,6 +473,7 @@ constexpr Loading kLoading[] = {
     {"mc10", "", kTapes, "~100CLOAD\n"},
     {"compucolor", "", "ccvf", "~120{Auto}"}, // the key that runs the disk's MENU
     {"apf", "", kTapes, "~120CLOAD\n~90\n"}, // it asks for the tape, and waits for the second Return
+    {"hector", "interact hector1", "cin k7 wav csw", "~120L"}, // the ROM starts the recorder itself
     {"thomson", "TO8 TO8D TO9 TO9+", "fd sap hfe", "~300B"}, // the menu's BASIC 512, which starts AUTO.BAT
     {"thomson", "TO7 TO7/70", "fd sap hfe", "~200{1}"},
     {"vg5000", "", kTapes, "~200CLOAD\n"},
@@ -604,9 +605,7 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
       if (tape || one_of(ext, "p 81 o gtp gal ptp pri")) {
         script += "{Play}";
       }
-      if (one_of(core, "galaksija sc3000 pc88 tvc primo vg5000 apf")) {
-  }
-      if (one_of(core, "galaksija sc3000 pc88 tvc primo vg5000 pasopia")) {
+      if (one_of(core, "galaksija sc3000 pc88 tvc primo vg5000 pasopia apf")) {
         script += "{Tape}RUN\n";
       }
       if (core == "zx81" && !zx81_starts_itself(data)) {
