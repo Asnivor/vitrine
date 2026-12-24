@@ -27,6 +27,7 @@
 #include "cores/shared/z80_debug.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
+#include "devices/storage/tape/formats/tape_formats.h"
 
 #include <algorithm>
 #include <array>

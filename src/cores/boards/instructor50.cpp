@@ -30,6 +30,7 @@
 #include "cores/shared/cassette.h"
 #include "cores/shared/s2650_debug.h"
 #include "devices/cpu/s2650/s2650.h"
+#include "devices/storage/tape/formats/tape_formats.h"
 
 #include <algorithm>
 #include <array>

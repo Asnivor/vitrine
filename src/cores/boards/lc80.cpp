@@ -29,6 +29,7 @@
 #include "devices/io/z80ctc/z80ctc.h"
 #include "devices/io/z80pio/z80pio.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
+#include "devices/storage/tape/formats/tape_formats.h"
 
 #include <algorithm>
 #include <array>

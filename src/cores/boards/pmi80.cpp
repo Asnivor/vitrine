@@ -30,6 +30,7 @@
 #include "cores/shared/i8080_debug.h"
 #include "devices/cpu/i8080/i8080.h"
 #include "devices/io/ppi8255/ppi8255.h"
+#include "devices/storage/tape/formats/tape_formats.h"
 
 #include <algorithm>
 #include <array>
@@ -128,7 +129,7 @@ void draw_board(BoardPanel& panel) {
     board.disc(corner, 5, {90, 90, 94});
   }
   constexpr Colour kSocket{20, 104, 72};
-  const auto socketed = [&board](double x, double y, double width, double height, int pins, const char* name) {
+  const auto socketed = [&board, kSocket](double x, double y, double width, double height, int pins, const char* name) {
     board.box(x - 8, y - 9, width + 16, height + 18, 2, kSocket);
     board.chip(x, y, width, height, pins, name);
   };

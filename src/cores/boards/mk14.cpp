@@ -30,6 +30,7 @@
 #include "devices/cpu/scmp/scmp.h"
 #include "devices/io/ins8154/ins8154.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
+#include "devices/storage/tape/formats/tape_formats.h"
 
 #include <algorithm>
 #include <array>

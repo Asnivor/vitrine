@@ -125,7 +125,7 @@ protected:
   SlotBay bay_;
   // The digits from the left, a byte each, as they were at the end of the last frame.
   std::vector<std::uint8_t> shown_;
-  ByteSpanDomain display_domain_;
+  emu::ByteSpanDomain display_domain_;
 
 private:
   static constexpr int kMonitorFrames = 20; // the monitor is up well before
