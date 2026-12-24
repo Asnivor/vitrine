@@ -13,6 +13,12 @@ condition codes always set, and nothing inside the chip, so all 64K are the mach
 machine when an access falls. The codes without an instruction do nothing for 2 cycles (9Dh and DDh stop a real one);
 the delay after `CLI`, TSC, DBE and HALT are not modelled.
 
+`Mb8861<Link>` is Fujitsu's **MB8861**, the MC6800 of the National JR-100 (`cores/jr100`), with six instructions more:
+`NIM` (71h), `OIM` (72h) and `XIM` (75h) and, or and exclusive-or an immediate byte into an indexed one, `TMM` (7Bh)
+tests one under a mask, and `ADX` (ECh, FCh) adds to X. The data sheet's table gives their operation and cycles but
+not the flags of `TMM` and `ADX`: those here are the IBM 370's `TM`, and what the sum gives. The JR-100's own ROM uses
+none of the six.
+
 Motorola's MC6801 family as the **MC6803**, `M6801<Link>`: the CPU of the Tandy TRS-80 MC-10 and the Matra
 Alice (`cores/mc10`). The MC6803 is an MC6801 without its internal ROM: the 6800 instruction set, the 6801's
 extras, the 128-byte internal RAM and the I/O registers at &0000-&001F.
@@ -55,4 +61,5 @@ addressing modes and branches, subroutines and stacks, SYI/RTI/WAI/NMI/IRQ, inte
 (compare, overflow, input capture, IRQ2 vectors), and the disassembler.
 
 The MC6800's (`[m6800]`): the data sheet's cycles for every instruction, what the 6801's codes do on it, `CPX`, the
-low addresses, `DAA` for every pair of digits, interrupts, `WAI` and the state.
+low addresses, `DAA` for every pair of digits, interrupts, `WAI` and the state. The MB8861's own instructions
+(`[mb8861]`).

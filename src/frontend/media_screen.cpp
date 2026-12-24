@@ -45,6 +45,7 @@ struct SlotView {
   bool show_recent = false;  // the list is open (the Recent button)
   bool protectable = false;  // the inserted medium has a write-protect tab
   bool write_protected = false;
+  bool runnable = false;
 };
 
 Rml::String utf8(const std::filesystem::path& p) {
@@ -121,6 +122,7 @@ MediaScreen::MediaScreen(Rml::Context* context, const std::filesystem::path& ui_
     slot.RegisterMember("show_recent", &SlotView::show_recent);
     slot.RegisterMember("protectable", &SlotView::protectable);
     slot.RegisterMember("write_protected", &SlotView::write_protected);
+    slot.RegisterMember("runnable", &SlotView::runnable);
     slot.RegisterMember("queue", &SlotView::queue);
     slot.RegisterMember("has_queue", &SlotView::has_queue);
     slot.RegisterMember("queues", &SlotView::queues);
@@ -191,6 +193,11 @@ MediaScreen::MediaScreen(Rml::Context* context, const std::filesystem::path& ui_
       s.callbacks.forget(args[0].Get<int>(), args[1].Get<int>());
     }
   });
+  ctor.BindEventCallback("run", [&s](Rml::DataModelHandle, Rml::Event&, Args args) {
+    if (!args.empty() && s.callbacks.run) {
+      s.callbacks.run(args[0].Get<int>());
+    }
+  });
   ctor.BindEventCallback("protect", [&s](Rml::DataModelHandle, Rml::Event&, Args args) {
     if (!args.empty() && s.callbacks.protect) {
       s.callbacks.protect(args[0].Get<int>());
@@ -254,6 +261,7 @@ void MediaScreen::open(std::vector<Slot> slots, Tape tape) {
     view.show_recent = view.has_recent && i == s.recent_open;
     view.protectable = slot.write_protected.has_value();
     view.write_protected = slot.write_protected.value_or(false);
+    view.runnable = filled && slot.runnable;
     s.slots.push_back(std::move(view));
     ++i;
   }

@@ -313,6 +313,7 @@ file can also be chosen by hand for any id.
 | `m5.monitor_jp` | Sord M5 monitor ROM, Japanese (8K: sordjap.ic21) | optional | no | `sordjap.ic21 (MAME's m5)`, 8192, `b0a4b3658fde68cb1f344dfb095bac16a78e9b3e`, ideal |
 | `m5.monitor_eu` | Sord M5 monitor ROM, European (8K: sordint.ic21) | optional | no | `sordint.ic21 (MAME's m5p)`, 8192, `ac042c4ae8272ad6abe09ae83492ef9a0026d0b2`, ideal |
 | `m5.fd5` | FD-5 disk unit ROM (16K: its own Z80, uPD765 and 3-inch drive) | optional | no | `sordfd5.rom (MAME's m5)`, 16384, `b729500d3d2b2e807d384d44b76ea5ad23996f4a`, ideal |
+| `m5.basic_i` | BASIC-I cartridge (8K), put in for a tape that is started | optional | no | `BASIC-I (198x)(Sord)(JP)`, 8192, `d11f7623919ee593e275e9f00f8a4acf7aed3cf5`, ideal |
 
 ## Sinclair ZX80 (`zx80`)
 
@@ -369,6 +370,24 @@ file can also be chosen by hand for any id.
 | `apple2.programmers_aid` | apple2_341-0016-00.d0 | optional | no | `apple2_341-0016-00.d0`, 2048, `c9a81d704dc2f0c3416c20f9c4ab71fedda937ed`, ideal |
 | `apple2.disk2` | a2diskii_341-0027-a.p5 | optional | no | `a2diskii_341-0027-a.p5`, 256, `d4181c9f046aafc3fb326b381baac809d9e38d16`, ideal |
 | `apple2.disk2_sequencer` | a2diskii_341-0028-a.rom | optional | no | `a2diskii_341-0028-a.rom`, 256, `e5c38009b679757b410809bc09a85008ab83212b`, ideal |
+
+## Apple 1 (`apple1`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `apple1.a1` | Apple 1 monitor PROM A1 (low halves) | **required** | no | `apple-a1.a1`, 256, `9deee2d39903209b20c3fc6b58e16372f8efece1`, ideal |
+| `apple1.a2` | Apple 1 monitor PROM A2 (high halves) | **required** | no | `apple-a2.a2`, 256, `b6468b72295b7d8ac288d104d252f24de1f1d611`, ideal |
+| `apple1.s2513` | Apple 1 character generator (Signetics 2513) | **required** | no | `s2513.d2`, 512, `b18aae0a2d4f92f5a7e22640719bbc4652f3f4ee`, ideal |
+| `apple1.a3` | Apple 1 cassette interface PROM A3 (high halves) | **required** | no | `apple-a3.3`, 256, `71906932727ef70952ef6afe6b08708df15cd67d`, ideal |
+| `apple1.a4` | Apple 1 cassette interface PROM A4 (low halves) | **required** | no | `apple-a4.4`, 256, `851f3bd6863859a1a6909179a5e5bf744b3d807e`, ideal |
+| `apple1.basic` | Apple 1 BASIC, as its cassette A1T001X leaves it at E000 | optional | no | `basic.bin`, 4096, `04269c1c66e7d5b4aa5035462c6e612bf2ae9b91`, ideal |
+
+## Apple III (`apple3`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `apple3.rom` | Apple III ROM | **required** | no | `apple3.rom`, 4096, `579ee4cd2b208d62915a0aa482ddc2744ff5e967`, ideal<br>`apple3.rom`, 4096, `8043f914ebdcdab9838dbb78f8a2ee3867d210d2`, ideal |
+| `apple3.sequencer` | Disk II sequencer PROM (341-0028) | optional | no | `341-0028-a.rom`, 256, `e5c38009b679757b410809bc09a85008ab83212b`, ideal |
 
 ## Commodore PET / CBM (`pet`)
 
@@ -475,6 +494,7 @@ file can also be chosen by hand for any id.
 | `sorcerer.exm011_2` | Sorcerer II monitor ROM, second half (&E800-&EFFF) | optional | no | `EXM011 2.2e (exm011-2.2e)`, 2048, `b94127bfe99e5dc1cf5dbbb7d1b099b0ca036cd0`, ideal |
 | `sorcerer.diskboot` | Sorcerer Micropolis disk boot ROM (&BC00-&BCFF) | optional | no | `DiskBoot (1979)(Exidy Inc.)`, 256, `cd1ef5fb0312cd1640e0853d2442d7d858bc3e3b`, ideal |
 | `sorcerer.videodisk` | Sorcerer video/disk unit boot ROM (&BF00-&BFFF) | optional | no | `boot.bin (video/disk unit)`, 256, `99678e3cc4f315a0cf7d52aae511e405dc314190`, ideal |
+| `sorcerer.basic` | Standard BASIC ROM-PAC (8K), put in for a BASIC tape that is started | optional | no | `exidy standard basic v1.rom`, 8192, `d9e6d50b97b6777720ca32c31760ed3d62dbe3fd`, ideal |
 
 ## TRS-80 (`trs80`)
 
@@ -537,6 +557,9 @@ file can also be chosen by hand for any id.
 | `ti99.disk2` | TI-99/4A Disk controller second DSR ROM | optional | no | `Disk controller second DSR ROM`, 4096, `3646c3bcd2dce16b918ee01ea65312f36ae811d2`, ideal |
 | `ti99.bwg` | SNUG BwG disk controller DSR ROM | optional | no | `BwG DSR ROM`, 32768, `6ad77033ed268f986d9a5439e65f7d391c4b7651`, ideal |
 | `ti99.corcomp` | CorComp disk controller DSR ROM | optional | no | `CorComp DSR ROM`, 8192, `17af3130d3631b1bc1aa4d7e32a1b1feb66bbfb6`, ideal |
+| `ti99.xb_c` | TI Extended BASIC v110 module, ROM at &6000 (part C), put in for a disk that is started | optional | no | `phm3026c.bin`, 8192, `d0be337b61552f7ac49d52872f66eb6ef549a774`, ideal |
+| `ti99.xb_d` | TI Extended BASIC v110 module, its second ROM bank (part D) | optional | no | `phm3026d.bin`, 8192, `db2850db78431d89de85dd573e6df76151b25aba`, ideal |
+| `ti99.xb_g` | TI Extended BASIC v110 module, GROMs (part G) | optional | no | `phm3026g.bin`, 32768, `ac30cc0ba075661b9c853b3fda47b4f4accbe25c`, ideal |
 
 ## Jupiter Ace (`jupace`)
 
@@ -785,6 +808,11 @@ file can also be chosen by hand for any id.
 | `mikrosha.chargen` | Mikrosha character generator ROM (mikrosha.fnt, 2K) | optional | no | `Mikrosha character ROM (mikrosha.fnt)`, 2048, `b5bf9abc0fff75b1aba709a7f08b23d4a89bb04b`, ideal |
 | `apogee.bios` | Apogey BK-01 monitor ROM (apogee.rom, 4K) | optional | no | `Apogey BK-01 monitor ROM (apogee.rom)`, 4096, `6a868371c7980f92c2fc9ced921517209f197375`, ideal |
 | `apogee.chargen` | Apogey BK-01 character generator ROM (apogee.fnt, 2K) | optional | no | `Apogey BK-01 character ROM (apogee.fnt)`, 2048, `82c5aca63ada5e4533eb0516384aaa7b77a1f8e2`, ideal |
+| `partner.rom` | Partner 01.01 monitor and assembler ROM (partner.rom, 8K) | optional | no | `Partner 01.01 monitor ROM (partner.rom)`, 8192, `f9658d8055bf434240ec020d7892ea98cb5cbb76`, ideal |
+| `partner.basic` | Partner 01.01 BASIC ROM (basic.rom, 8K) | optional | no | `Partner 01.01 BASIC ROM (basic.rom)`, 8192, `2c431f487cffddaac8413efddfc0527ad595f03b`, ideal |
+| `partner.chargen` | Partner 01.01 character generator ROM (partner.d25, 8K) | optional | no | `Partner 01.01 character ROM (partner.d25)`, 8192, `3d7b33901ef098a405d7ddad924ba9677f6a9b15`, ideal |
+| `partner.fdd` | Partner 01.01 floppy controller ROM (fdd.rom, 2K) | optional | no | `Partner 01.01 floppy ROM (fdd.rom)`, 2048, `76fc92298726fb2840f4c19d7edc860d1ed86356`, ideal |
+| `partner.mcpg` | Partner 01.01 colour board ROM (mcpg.rom, 2K) | optional | no | `Partner 01.01 colour board ROM (mcpg.rom)`, 2048, `6c252393ee73ed1a53d3e583547d86ab6718a533`, ideal |
 
 ## Casio PV-2000 (`pv2000`)
 
@@ -819,6 +847,7 @@ file can also be chosen by hand for any id.
 | `exl100.exeltel.fr` | Exeltel French system ROM v1.4 | optional | no | `exeltel14.bin`, 65536, `2cb4c784fba3aec52770999bb99a9a303269bf89`, ideal |
 | `exl100.exeltel.es` | Exeltel Spanish system ROM (Amper) | optional | no | `amper.bin`, 65536, `3bff16542f8ac55b9841084ea38034132459facb`, ideal |
 | `exl100.speech` | Exeltel system speech ROM (TMS6100) | optional | no | `cm62312.bin`, 16384, `03863087a071b8f22d36a52d18243f1c33e17ff7`, ideal |
+| `exl100.basic` | ExelBASIC cartridge (32K), put in for a tape that is started | optional | no | `exelbasic.bin`, 32256, `96b02b357f647be250603367091055ae7b8b5cc0`, ideal |
 
 ## Commodore CBM-II (`cbm2`)
 
@@ -1329,6 +1358,26 @@ file can also be chosen by hand for any id.
 | `mac.342-0342-a.u8d` | Macintosh Plus and 512Ke (second) ROM, low byte | optional | no | `342-0342-a.u8d`, 65536, `679f529fbfc05f9cc98924c53457d2996dfcb1a7`, ideal |
 | `mac.342-0341-a.u6d` | Macintosh Plus and 512Ke (first) ROM, high byte | optional | no | `342-0341-a.u6d`, 65536, `be780580033d914b5035d60b5ebbd66bd1d28a9b`, ideal |
 
+## Lisa (`lisa`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `lisa.boot_h_high` | Lisa boot ROM, revision H, high byte | **required** | no | `341-0175-h`, 8192, `97a89ce1218b8aa38f69f92f6f363f435c887914`, ideal |
+| `lisa.boot_h_low` | Lisa boot ROM, revision H, low byte | **required** | no | `341-0176-h`, 8192, `2a81e4d483f50ae8a2519621daeb7feb440a3e4d`, ideal |
+| `lisa.cop` | Lisa I/O board's COP421 | **required** | no | `341-0064a.u9f`, 1024, `d46e67df75c9e3e773d20542fb9d5b1d2ac0fb9b`, ideal |
+| `lisa.keyboard` | Lisa keyboard's 8049 | **required** | no | `23-08048-423.bin`, 1024, `6a482a6d1d6b882f9930b16020b8090ff4dd946d`, ideal |
+| `lisa.video` | Lisa video PROM | **required** | no | `341-0229-a.rom`, 256, `3b0023bd90f2ca1be0b099160a566b044856885d`, ideal |
+| `lisa.disk` | Lisa 2/10 and Macintosh XL disk controller | **required** | no | `341-0281-d`, 4096, `a0e484ead2d2315fca261f39fff2f211ff61b0ef`, ideal |
+| `lisa.disk_lite` | Lisa 2/5 disk controller | optional | no | `341-0290-b`, 4096, `f3164923330a51366a06d9d8a4a01ec7b0d3a8aa`, ideal |
+| `lisa.disk_twiggy` | Lisa 1 disk controller | optional | no | `341-0138-f`, 4096, `872211d21386cd9625b3735d7682e2b2ecff05b4`, ideal |
+| `lisa.sequencer` | Lisa 1 and 2/5 disk controllers' PROM | optional | no | `341-0172-a`, 256, `c7d32f091c3a02a0f8159bf51f6c810d23bd7b9f`, ideal |
+| `lisa.boot_f_high` | Lisa boot ROM, revision F, high byte | optional | no | `341-0175-f`, 8192, `b116e5fada7b9a51f1b6e25757b2814d1b2737a5`, ideal |
+| `lisa.boot_f_low` | Lisa boot ROM, revision F, low byte | optional | no | `341-0176-f`, 8192, `ac93e6dbe4ce59396d7d191ee3e3e79a504e518f`, ideal |
+| `lisa.boot_xl_high` | Macintosh XL boot ROM, high byte | optional | no | `341-0347-a`, 8192, `82215688b778d8c712a8186235f7981e3dc4dd7f`, ideal |
+| `lisa.boot_xl_low` | Macintosh XL boot ROM, low byte | optional | no | `341-0346-a`, 8192, `b0388ee8dbbc51a2d628473dc29b65ce913fcd76`, ideal |
+| `lisa.video_xl` | Macintosh XL video PROM | optional | no | `341-0348-a`, 256, `ec2533a6bd9e75d02fa69754fb82c7c28f0366ab`, ideal |
+| `lisa.disk_800k` | Macintosh XL disk controller for an 800K drive | optional | no | `341-8003-c`, 4096, `aa446b0c4acb4cb6c9d0adfbbea900fb8c04c1e9`, ideal |
+
 ## Apple IIGS (`apple2gs`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
@@ -1473,6 +1522,67 @@ The COP420's only dump has lost a bit in two bytes: the core mends them, as MAME
 | `newbrain.e416` | NewBrain expansion ROM E416, issue 3 | optional | no | `NewBrain expansion ROM E416, issue 3`, 8192, `19b0cfce4c8b220eb1648b467f94113bafcb14e0`, ideal |
 | `newbrain.e417` | NewBrain expansion ROM E417, issue 2 | optional | no | `NewBrain expansion ROM E417, issue 2`, 8192, `f90db4f8318777313a862b3d5bab83c2fd260010`, ideal |
 
+## UT-88 and Micro-80 (`ut88`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `ut88.font` | UT-88 character generator | **required** | no | `UT-88 character generator`, 2048, `357efbb295cd9e47fa97d4d03f4f1859a915b5c3`, ideal |
+| `ut88.monitor_f` | UT-88 monitor: Monitor F | **required** | no | `UT-88 monitor: Monitor F`, 2048, `a5808a4f68fb10eb7f17f2a05c3b8479fec0e05d`, ideal |
+| `ut88.monitor_0` | UT-88 first module monitor: Monitor 0 | optional | no | `UT-88 first module monitor: Monitor 0`, 1024, `16b71b3051a800386d664dbcc5983b783475d0c6`, ideal |
+| `ut88.monitor_micro80` | Micro-80 monitor: As published (1983) | optional | no | `Micro-80 monitor: As published (1983)`, 2048, `6bd3e396539a15e2ccffa7486cae06ef6ddd1d03`, ideal |
+| `ut88.monitor_micro80rk` | Micro-80 monitor: The Radio-86RK's, adapted | optional | no | `Micro-80 monitor: The Radio-86RK's, adapted`, 2048, `4c866e7463691b36e3f807620505f5602b154856`, ideal |
+| `ut88.monitor_radio99` | Radio-99DM monitor: Radio-99DM | optional | no | `Radio-99DM monitor: Radio-99DM`, 2048, `c8233c72548bc79846b9d998766a10df349c5bda`, ideal |
+| `ut88.monitor_kristall2` | Kristall-2 monitor: Kristall-2 | optional | no | `Kristall-2 monitor: Kristall-2`, 2048, `8ce5158def7fca91ec7e11efbb10aa5d70b7c36d`, ideal |
+| `ut88.calculator` | UT-88 first module: calculator ROM | optional | no | `UT-88 first module: calculator ROM`, 2048, `36254ad0dae6324c7031a77d094cd8554e0fbee7`, ideal |
+| `ut88.font_micro80` | Micro-80 character generator | optional | no | `Micro-80 character generator`, 2048, `761319cc6747661b33e84aa449cec83800543b5b`, ideal |
+| `ut88.font_kristall2` | Kristall-2 character generator | optional | no | `Kristall-2 character generator`, 2048, `830c38735dcb1c8a271fa0027f94b4e034848fc8`, ideal |
+## Hitachi Basic Master Jr (`basicmaster`)
+
+MAME marks the BASIC and the characters as bad dumps; both work.
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `basicmaster.basic` | Basic Master Jr BASIC | **required** | no | `bas.rom`, 12288, `cdb3535663090f5bcaba20b1dbf1f34724ef6a5f`, bad |
+| `basicmaster.printer` | Basic Master Jr printer ROM | **required** | no | `prt.rom`, 2048, `b8dd5348790d76961b6bdef41cfea371fdbcd93d`, ideal |
+| `basicmaster.monitor` | Basic Master Jr monitor | **required** | no | `mon.rom`, 4096, `be747bc40fdca66b040e0f792b05fcd43a1565ce`, ideal |
+| `basicmaster.font` | Basic Master Jr characters | **required** | no | `font.rom`, 2048, `d7c7dd57d6fc3b3d44f14c32182717a48e24587f`, bad |
+
+## Hitachi Basic Master Level 3 (`bml3`)
+
+The characters' file was drawn from the screen for MAME; the kanji ROM is marked there as a bad dump.
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `bml3.basic1` | Basic Master Level 3 BASIC, first part | **required** | no | `598_p16611.ic3`, 8192, `047948fac6808717c60a1d0ac9205a5725362430`, ideal |
+| `bml3.basic2` | Basic Master Level 3 BASIC, second part | **required** | no | `599_p16561.ic4`, 8192, `94cb616df4caa6415c5076f9acdf675acb7453e2`, ideal |
+| `bml3.basic3` | Basic Master Level 3 BASIC, third part | **required** | no | `600_p16681.ic5`, 8192, `edc732f1cd421e0cf45ffcfc71c5589958ceaae7`, ideal |
+| `bml3.font` | Basic Master Level 3 characters | **required** | no | `font.rom`, 4096, `dc411b447ca414e94843636d8b5f910c954581fb`, bad |
+| `bml3.mp1802` | MP-1802 disk interface | optional | no | `mp1802.rom`, 2048, `92f7d1cebecafa7472e45c4999520de5c01c6dbc`, ideal |
+| `bml3.kanji` | MP-9740 kanji ROM | optional | no | `kanji.rom`, 131072, `65fead5d0d779b242f6e0ac25fcc9899dc343101`, bad |
+| `bml3.s1_basic` | Hitachi S1 BASIC | needed by the S1 | no | `s1bas1.rom`, 32768, `81c926f9fa658012cd04b30176aad800db46594e`, ideal |
+| `bml3.s1_system` | Hitachi S1 system ROM | needed by the S1 | no | `s1rom2.rom`, 32256, `18af24fa8f123960562fbe1c58e209d06d62c205`, ideal |
+| `bml3.s1_vectors` | Hitachi S1 vectors | needed by the S1 | no | `s1romi.rom`, 16, `7e52264e0fdb5cb9a3489c70842f4d12146060ba`, ideal |
+| `bml3.s1_font` | Hitachi S1 characters | needed by the S1 | no | `font.rom`, 4096, `a3abbdea9f6656bd795fd35ee806a54d7be35de0`, ideal |
+
+## National JR-100 (`jr100`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `jr100.rom` | National JR-100 ROM | **required** | no | `jr100.ic5`, 8192, `edae3daaa94924e444bbe485ac2bcd5cb5b22ca2`, ideal |
+| `jr100.export` | Panasonic JR-100U ROM | optional | no | `jr100u.ic5`, 8192, `78a51f2ae055bf4dc1b0887a6277f5dbbd8ba512`, ideal |
+
+## National JR-200 (`jr200`)
+
+The ROM of the keyboard's MN1544 has never been dumped: the core does its work itself.
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `jr200.basic` | National JR-200 BASIC | **required** | no | `rom1.bin`, 8192, `551823e7ca63f459eb46eb4c7a3e1e169fba2ca2`, ideal |
+| `jr200.system` | National JR-200 system ROM | **required** | no | `rom2.bin`, 8192, `5da98d4ce9cba8096d98e6f2de60baa1673406d0`, ideal |
+| `jr200.characters` | National JR-200 characters | **required** | no | `char.rom`, 2048, `6fe890757ebc65bbde67227f9c7c490d8edd84f2`, ideal |
+| `jr200.export_basic` | Panasonic JR-200U BASIC | optional | no | `basic.rom`, 8192, `910927b98a8338ba072173d79613422a8cb796da`, ideal |
+| `jr200.export_system` | Panasonic JR-200U system ROM | optional | no | `jr200u.bin`, 8192, `17d3fdedb4de521da7b10417407fa2b61f01a77a`, ideal |
+
 ## PK-01 Lviv (`lviv`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
@@ -1613,6 +1723,8 @@ The COP420's only dump has lost a bit in two bytes: the core mends them, as MAME
 | `astrocade.arcade` | Bally Professional Arcade ROM | **required** | no | `Bally Professional Arcade ROM`, 8192, `b902c941997c9d150a560435bf517c6a28137ecc`, ideal |
 | `astrocade.home_library` | Bally Home Library Computer ROM | optional | no | `Bally Home Library Computer ROM`, 8192, `6b2bef5d970e54ed204549f58ba6d197a8bfd3cc`, ideal |
 | `astrocade.computer_system` | Bally Computer System ROM | optional | no | `Bally Computer System ROM`, 8192, `d84341feec1a0a0e8aa6151b649bc3cf6ef69fbf`, ideal |
+| `astrocade.bally_basic` | Bally BASIC cartridge (4K), put in for a 300 baud tape that is started | optional | no | `Bally BASIC`, 4096, `abb85bc19419a1d81c698884f81a53d85806885d`, ideal |
+| `astrocade.astrobasic` | AstroBASIC cartridge (4K), put in for a 2000 baud tape that is started | optional | no | `AstroBASIC`, 4096, `a2ac8995a6217b7190aa9b18f49261c0ed3c6b5a`, ideal |
 
 ## APF M-1000 and Imagination Machine (`apf`)
 
@@ -1671,6 +1783,20 @@ The COP420's only dump has lost a bit in two bytes: the core mends them, as MAME
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
 |---|---|---|---|---|
 | `uknc.rom` | UKNC ROM | **required** | no | `UKNC ROM, 32K`, 32768, `b3c7c678c41ffa9b37f654fbf20fef7d19e6407b`, ideal<br>`UKNC ROM, without the last 512 bytes`, 32256, `3009c138715059216db4cc284134713de89c0158`, ideal |
+
+## DVK (`dvk`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `dvk.monitor` | MC1201.02 console and boot ROM (K1801RE2-279) | **required** | no | `K1801RE2-279`, 8192, `d4e54a607bac99661b58cef4e87e8036851c5452`, ideal |
+| `dvk.ksm0` | KSM terminal, first ROM | **required** | no | `KSM D32`, 2048, `20f8f95119bc7fc6e0f16c67864e339a86edb44d`, ideal |
+| `dvk.ksm1` | KSM terminal, second ROM | **required** | no | `KSM D33`, 2048, `1f4f82c2f88f1e8615ec02076559dc606497e654`, ideal |
+| `dvk.ksm_font` | KSM terminal, characters | **required** | no | `KSM D31`, 2048, `c7871a96f135db05c3c8d718fbdf1728e22e72b7`, ideal |
+| `dvk.monitor_vm1` | MC1201.01 console and boot ROM (K1801RE2-000), for the DVK-1 and DVK-2 | optional | no | `K1801RE2-000`, 8192, `8603c99d99237d3dec4a022118f4ad0af358e899`, ideal |
+| `dvk.ie15` | 15IE-00-013 terminal, program, for the DVK-1 and DVK-2 | optional | no | `five chips, the later one`, 4096, `5ac4159fbb1c3b81445605e26cd97a713ae12b5f`, ideal<br>`six chips, the earlier one`, 4096, `2b72dc0594e38a528400cd25aed0c47e0c432895`, ideal |
+| `dvk.ie15_font` | 15IE-00-013 terminal, characters, for the DVK-1 and DVK-2 | optional | no | `15IE characters`, 2048, `6af9fb75f5375943d5c0ce9ed408e0fb4621b17e`, ideal |
+| `dvk.basic` | BASIC in ROM (013), for the DVK-1 and DVK-2 | optional | no | `BASIC 013`, 8192, `f5914b62061674c44dd281ccc829eb1e347faa38`, ideal |
+| `dvk.focal` | FOCAL in ROM (058), for the DVK-1 and DVK-2 | optional | no | `FOCAL 058`, 8192, `4475ec055ceb45d368e1494af020049f2d2d0bd7`, ideal |
 
 ## NEC PC-98 (`pc98`)
 
@@ -1815,6 +1941,49 @@ has not been found; the PC-8801MA's stands in, with one command added in memory 
 | `ibmpc.vga-bios` | PS/2 Display Adapter BIOS, a VGA for the AT (90X8941) | optional | no | `ibm-vga.bin`, 32768, `dce6491424f1726203776dfae9a967a98a4ba7b5`, ideal |
 | `ibmpc.et4000-bios` | Tseng ET4000AX BIOS | optional | no | `et4000.bin`, 32768, `945d405b0fb4b8f26830d495881f8587d90e5ef9`, ideal |
 
+## Tiki 100 (`tiki100`)
+
+The Kontiki 100 model needs ROM 1.30.
+
+| `tiki100.203w` | Tiki 100 monitor ROM 2.03 W | **required** | no | `Tiki 100 monitor ROM 2.03 W`, 8192, `96336633ecaf1b2190c36c43295ac9f785d1f83a`, ideal |
+| `tiki100.135` | Tiki 100 monitor ROM 1.35 | optional | no | `Tiki 100 monitor ROM 1.35`, 8192, `14d622fd843833faec346bf5357d7576061f5a3d`, ideal |
+| `tiki100.130` | Kontiki 100 monitor ROM 1.30 | optional | no | `Kontiki 100 monitor ROM 1.30`, 8192, `d140706bb7fc8b1fbb37180d98921f5bdda73cf9`, ideal |
+
+## Triumph-Adler alphaTronic PC (`alphatronic`)
+
+The American and the international keyboard need the ASCII character ROM; the model with graphics its own three.
+
+| `alphatronic.basic` | alphaTronic PC BASIC 5.11 | **required** | no | `alphaTronic PC BASIC 5.11`, 24576, `b332dea0a2d3bb2978b8422eb0723960388bb467`, ideal |
+| `alphatronic.monitor` | alphaTronic PC monitor | **required** | no | `alphaTronic PC monitor`, 8192, `6010bade6a21975636383179903b58a4ca415e49`, ideal |
+| `alphatronic.german_characters` | alphaTronic PC character ROM, German | **required** | no | `alphaTronic PC character ROM, German`, 4096, `8e70f77cfe3eb2ec2051f660518da5c9d409119a`, ideal |
+| `alphatronic.characters` | alphaTronic PC character ROM, ASCII | optional | no | `alphaTronic PC character ROM, ASCII`, 4096, `35ba31c58a10d5bd1bdb202717792ca021dbe1a8`, ideal |
+| `alphatronic.bicom_basic` | alphaTronic PC BASIC with BiCom graphics | optional | no | `alphaTronic PC BASIC with BiCom graphics`, 32768, `f4727d1c5f1e5a2ce3a72e38aa37680d23b8e050`, ideal |
+| `alphatronic.bicom_monitor` | alphaTronic PC monitor for BiCom graphics | optional | no | `alphaTronic PC monitor for BiCom graphics`, 8192, `ef835ae46b3fdfe6a6f394971396a577528e7b5a`, ideal |
+| `alphatronic.bicom_characters` | alphaTronic PC character ROM for BiCom graphics | optional | no | `alphaTronic PC character ROM for BiCom graphics`, 4096, `3e6c6f8c85d3a5d0735edfec52709c5670ff1646`, ideal |
+
+## Research Machines 380Z (`rm380z`)
+
+The model with COS 3.4 needs its ROM. Its character generator isn't known to have been dumped: without the file the
+core draws the characters from the other board's ROM.
+
+| `rm380z.cos40` | 380Z COS 4.0B/M | **required** | no | `COS 4.0B/M`, 4096, `0b29cb2a3b7eaa3770b34f08c4fd42844f42700f`, ideal |
+| `rm380z.cos40_f600` | 380Z COS 4.0B/M, &F600 | **required** | no | `COS 4.0B/M, &F600`, 1024, `490a0c834b0da392daf782edc7d51ca8f0668b1a`, ideal |
+| `rm380z.cos40_1c00` | 380Z COS 4.0B/M, &1C00 | **required** | no | `COS 4.0B/M, &1C00`, 512, `9689c1c1faa62c56def999cbedbbb0c8d928dcff`, ideal |
+| `rm380z.characters` | 380Z VDU-80 character ROM | **required** | no | `C-GEN-22`, 2048, `289a919871d30c5e832d22244bcac1dcfd544baa`, ideal |
+| `rm380z.cos34` | 380Z COS 3.4E/M | optional | no | `COS 3.4E/M`, 4096, `3177b28793d5a348c94fd0ae6393d74e2e9a8662`, ideal |
+| `rm380z.cos34_characters` | 380Z VDU-40 character generator (SN74S262) | optional | no | `SN74S262, drawn by hand`, 1280, `1234558418a5c7a9823d54a93d0c7f63bd8a490a`, acceptable |
+
+## Research Machines LINK 480Z (`rm480z`)
+
+The Mk 1 needs ROS 1.2B and the three BASIC chips. Their dumps hold the same 8K twice.
+
+| `rm480z.fv20_0` | 480Z firmware 2.0 (ROS 2.2B, BASIC 5.4B), chip 0 | **required** | no | `FV2.0, chip 0`, 16384, `1c063b842699dc0ad85a5a5f337f2864497f9c0f`, ideal |
+| `rm480z.fv20_1` | 480Z firmware 2.0 (ROS 2.2B, BASIC 5.4B), chip 1 | **required** | no | `FV2.0, chip 1`, 16384, `7fdd772d4251dbf951a687d184ed787cfe21212b`, ideal |
+| `rm480z.characters` | 480Z character ROM | **required** | no | `CG06`, 8192, `a7266357eb9be849f77a97ff3013b236c0af8289`, ideal |
+| `rm480z.ros12` | 480Z ROS 1.2B | optional | no | `ROS 1.2B`, 8192, `c96d4b7eedadb0fb8e3732b6ba3e898e123c393f`, ideal |
+| `rm480z.basic54_0` | 480Z BASIC 5.4B, chip 0 | optional | no | `BASIC 5.4B, chip 0`, 16384, `ffce5e59788cd492937e85b368b71e8a5a2aaa9c`, ideal |
+| `rm480z.basic54_1` | 480Z BASIC 5.4B, chip 1 | optional | no | `BASIC 5.4B, chip 1`, 16384, `dc20df0fcfefc5e2682b47e7ce454043dc593cd8`, ideal |
+| `rm480z.basic54_2` | 480Z BASIC 5.4B, chip 2 | optional | no | `BASIC 5.4B, chip 2`, 16384, `04c5f17120ee085c013e600b77ca63cbb138aa4d`, ideal |
 ## Osborne (`osborne`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
@@ -2015,3 +2184,69 @@ has not been found; the PC-8801MA's stands in, with one command added in memory 
 | `poly1.basic30_4` | Poly BASIC 3.0, 4 of 4 (bas4-12-12-84.u89) | optional | no | `Poly BASIC 3.0, 4 of 4 (bas4-12-12-84.u89)`, 4096, `3ec5cc49a426fc921bbadb2bcc1b86b4768627fa`, ideal |
 | `poly1.systemdev` | Poly system ROM of the development Poly (slrt15_00f9.bin) | optional | no | `Poly system ROM of the development Poly (slrt15_00f9.bin)`, 4096, `c5c74b0f66e8969c12db03899244e18228be38eb`, ideal |
 | `poly1.proteus` | Proteus ROM, version 3.0 (proteusv30) | **required** | no | `Proteus ROM, version 3.0 (proteusv30)`, 4096, `b00a4c13cb3bb5b1a7b5eabdc0cb0415de001d4d`, ideal<br>`the same, as read from the chip`, 4096, `f73aff8b3d85448f603a2fe807e3a7e02550db27`, ideal |
+
+## Olivetti M20 (`m20`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `m20.rom20f` | M20 ROM, version 2.0f | **required** | no | `m20-20f.bin`, 8192, `149d8513867081d31c73c2965dabb36d5f308041`, ideal |
+| `m20.rom20d` | M20 ROM, version 2.0d | optional | no | `m20-20d.bin`, 8192, `c7cb9d9900b7b5014fcf1ceb2e45a66a91c564d0`, ideal |
+| `m20.rom10` | M20 ROM, version 1.0 | optional | no | `m20.bin`, 8192, `d51025e087a94c55529d7ee8fd18ff4c46d93230`, ideal |
+| `m20.apb1086` | 8086 card (APB 1086) ROM, version 2.0 | optional | no | `apb-1086-2.0.bin`, 16384, `2bb424afd874cc6562e9642780eaac2391308053`, ideal |
+
+## IQ 151 (`iq151`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `iq151.standard` | IQ 151 monitor: Standard | **required** | no | `IQ 151 monitor: Standard`, 4096, `4d75c73f155ed4dc2ac51a9c22232f869cca95e2`, ideal |
+| `iq151.disassembler` | IQ 151 monitor: With a disassembler | optional | no | `IQ 151 monitor: With a disassembler`, 4096, `703e3271a124c3ef9330ae399308afd903316ab9`, ideal |
+| `iq151.cpm` | IQ 151 monitor: CP/M, 25 September 1987 | optional | no | `IQ 151 monitor: CP/M, 25 September 1987`, 4096, `4df396edc375dd2dd3c82c4d2affb4f5451066f1`, ideal |
+| `iq151.cpm-1988` | IQ 151 monitor: CP/M, 3 January 1988 (Komenium) | optional | no | `IQ 151 monitor: CP/M, 3 January 1988 (Komenium)`, 4096, `ae4f3b1ba2511a1f91c4e8afdfc0e5aeb0fb3a42`, ideal |
+| `iq151.cpm-1988b` | IQ 151 monitor: CP/M, 22 October 1988 | optional | no | `IQ 151 monitor: CP/M, 22 October 1988`, 4096, `aeede77f42999df112f06b63841304c40a1ca278`, ideal |
+| `iq151.cpm-variel` | IQ 151 monitor: CP/M, Variel | optional | no | `IQ 151 monitor: CP/M, Variel`, 4096, `1c4d260b50969bdad7ea9f660129e895900e32b3`, ideal |
+| `iq151.video32` | IQ 151 VIDEO 32 characters | **required** | no | `IQ 151 VIDEO 32 characters`, 1024, `18800543daf4daed3f048193c6ae923b4b0e87db`, ideal |
+| `iq151.video64` | IQ 151 VIDEO 64 characters | optional | no | `IQ 151 VIDEO 64 characters`, 2048, `4b2c1d41838d569228f61568c1a16a8d68b3dadf`, ideal |
+| `iq151.basic6` | IQ 151 BASIC 6 | **required** | no | `IQ 151 BASIC 6`, 8192, `2fa3b142938ed5e8ec7c62a0a14a55cbde231a2e`, ideal |
+| `iq151.basicg` | IQ 151 BASIC G | optional | no | `IQ 151 BASIC G`, 8192, `062a6812b167a8a94ee391a3e73a024b3fab3506`, ideal |
+| `iq151.basicg-graphics` | IQ 151 BASIC G, the graphics | optional | no | `IQ 151 BASIC G, the graphics`, 4096, `0b04458518b3bc23d6af52a373f9f88aa5eb28a6`, ideal |
+| `iq151.amos-pascal` | IQ 151 AMOS, the system and Pascal | optional | no | `IQ 151 AMOS, the system and Pascal`, 16384, `1da85d3382e3313a79b3e1384d60db48ea350d52`, ideal |
+| `iq151.amos-pascal1` | IQ 151 AMOS, Pascal's compiler | optional | no | `IQ 151 AMOS, Pascal's compiler`, 16384, `333340f3e5c20eecd9eb5dcea03b02372e61eeec`, ideal |
+| `iq151.amos-assembler` | IQ 151 AMOS, the assembler | optional | no | `IQ 151 AMOS, the assembler`, 16384, `c531d3d857eea7384ef69c24ce91f576feafa8b0`, ideal |
+| `iq151.disc2` | IQ 151 DISC 2 | optional | no | `IQ 151 DISC 2`, 2048, `3e2ca80934177e7a32d0905f5a0ad14072f9dabf`, ideal |
+
+## Tesla Ondra SPO 186 (`ondra`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `ondra.tesla_a` | Ondra ROM A: Tesla, version 5 (MIKOS) | optional | no | `Ondra ROM A: Tesla, version 5 (MIKOS)`, 2048, `7feb4071d5142e4c2f891747b75fa4d48ccad262`, ideal |
+| `ondra.tesla_b` | Ondra ROM B: Tesla, version 5 (MIKOS) | optional | no | `Ondra ROM B: Tesla, version 5 (MIKOS)`, 2048, `c1eac68b13fedc4d0d6f98b15e2a5397f0139dc3`, ideal |
+| `ondra.basic_a` | Ondra ROM A: Tesla, version 5 with BASIC | optional | no | `Ondra ROM A: Tesla, version 5 with BASIC`, 8192, `bce84ffb76041dcb831d4dbc7d287899aee89b99`, ideal |
+| `ondra.basic_b` | Ondra ROM B: Tesla, version 5 with BASIC | optional | no | `Ondra ROM B: Tesla, version 5 with BASIC`, 8192, `4103e3d29462948943a79ae43752db79073327e8`, ideal |
+| `ondra.vili_a` | Ondra ROM A: ViLi 2.5 | **required** | no | `Ondra ROM A: ViLi 2.5`, 2048, `1f3700f670f158e4bed256aed751e2c1331a28e8`, ideal |
+| `ondra.vili_b` | Ondra ROM B: ViLi 2.5 | **required** | no | `Ondra ROM B: ViLi 2.5`, 2048, `66f198e63f473e09350bcdbb10fe0cf440111bec`, ideal |
+| `ondra.vili27_a` | Ondra ROM A: ViLi 2.7 | optional | no | `Ondra ROM A: ViLi 2.7`, 2048, `32a0d21bb29366f89f22ae4bd87dd6c827703389`, ideal |
+| `ondra.vili27_b` | Ondra ROM B: ViLi 2.7 | optional | no | `Ondra ROM B: ViLi 2.7`, 2048, `c3e6fb6b95a2bcbfc76770dd6753e3d2c71d54ac`, ideal |
+| `ondra.plus_a` | Ondra ROM A: Ondra+ (2021) | optional | no | `Ondra ROM A: Ondra+ (2021)`, 8192, `8ccde3f04c3457933815f66433a6d1c44662a76e`, ideal |
+| `ondra.plus_b` | Ondra ROM B: Ondra+ (2021) | optional | no | `Ondra ROM B: Ondra+ (2021)`, 8192, `f7b0ecc4d3d859442f4e04702010d9871861a60c`, ideal |
+
+## Juku (`juku`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `juku.3.43m-37` | Juku RomBios 3.43m, no. 37 (E5104) | **required** | no | `Juku RomBios 3.43m, no. 37 (E5104)`, 16384, `29366d74c0e27129f2484a973f7a6de659b90cf4`, ideal |
+| `juku.2.43-32` | Juku RomBios 2.43, no. 32 (tape and disk) | optional | no | `Juku RomBios 2.43, no. 32 (tape and disk)`, 16384, `57311d53f6fe1e87e0755990f400253caccd4795`, ideal |
+| `juku.3.3` | Juku Monitor 3.3, with BASIC | optional | no | `Juku Monitor 3.3, with BASIC`, 16384, `76407d99bf83035ef526d980c9468cb04972608c`, ideal |
+| `juku.3.42-24` | Juku RomBios 3.42, no. 24 (for another keyboard) | optional | no | `Juku RomBios 3.42, no. 24 (for another keyboard)`, 16384, `a7185d747c94cd519868692ed3d10fade90dd6d5`, ideal |
+| `juku.3.43-31` | Juku RomBios 3.43, no. 31 | optional | no | `Juku RomBios 3.43, no. 31`, 16384, `73d62c032be1de06c0dd5618f4abccd4d0f3a329`, ideal |
+| `juku.3.43m-35` | Juku RomBios 3.43m, no. 35 | optional | no | `Juku RomBios 3.43m, no. 35`, 16384, `7aa03497d88cfab9315aa3987765bc06ecb70013`, ideal |
+| `juku.2.43m-43` | Juku RomBios 2.43m, no. 43 (for a PC's keyboard) | optional | no | `Juku RomBios 2.43m, no. 43 (for a PC's keyboard)`, 16384, `a7419bfd8249871cc7dbf5c6ea85022d6963fc9a`, ideal |
+| `juku.jbasic` | Juku JBASIC 1.1 cartridge | **required** | no | `Juku JBASIC 1.1 cartridge`, 8192, `27e40395e8b49e2f9febf2b23773fbfe251befcf`, ideal |
+
+## Robotron A 5105 (`a5105`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `a5105.k1505_00` | A 5105 system ROM, &0000 | **required** | no | `A 5105 system ROM, &0000`, 32768, `5c33139db9f59e50da5c76729752f8e653ae34ae`, ideal |
+| `a5105.k1505_80` | A 5105 system ROM, &8000 | **required** | no | `A 5105 system ROM, &8000`, 8192, `7e5b587c59676e8549561117ea0b70234f439a94`, ideal |
+| `a5105.k5651_40` | K 5651 disk unit ROM, &4000 | **required** | no | `K 5651 disk unit ROM, &4000`, 8192, `9a7bbe6f0d180dd513c7854f441cee986c8d9765`, ideal |
+| `a5105.k5651_60` | K 5651 disk unit ROM, &6000 | **required** | no | `K 5651 disk unit ROM, &6000`, 8192, `7c16226be6c4c71013e8008fba9d2e9c5640b6a7`, ideal |

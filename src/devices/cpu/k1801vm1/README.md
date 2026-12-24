@@ -47,6 +47,9 @@ digests, are in the tests. All twenty kinds of instruction in Zaltsman's table g
 - A byte write puts zeros on the other half of the bus.
 - `HALT` and IRQ1 enter the console mode, which writes 177676 and 177674 and then takes a vector at 160002. In a machine
   without memory there it ends in a trap through 4.
+- Bits 10 and 11 of the status, which only a vector of the console mode or START can set: with either, a bus error enters the
+  console through 160002 instead of trapping through 4. Bit 10 also holds up all interrupts and the trace trap, bit 11 IRQ1.
+  From the Verilog model's interrupt matrix; the DVK-1's ROM relies on it (`src/cores/dvk`).
 - `MUL`, `DIV`, `ASH`, `ASHC` and all unknown codes trap through 10: this is the VM1A. A VM1G would have `MUL`; a VM2
   would share the disassembler and the way the bus is timed.
 

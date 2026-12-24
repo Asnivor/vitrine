@@ -1,0 +1,572 @@
+{
+  "core": "jr200",
+  "firmware": {
+    "jr200.basic": {
+      "file": "basic.bin"
+    },
+    "jr200.system": {
+      "file": "jr200.bin"
+    },
+    "jr200.characters": {
+      "file": "characters.bin"
+    },
+    "jr200.export_basic": {
+      "file": "basic.bin"
+    },
+    "jr200.export_system": {
+      "file": "jr200.bin"
+    }
+  },
+  "cases": [
+    {
+      "name": "the JR-200, each key once, then BREAK with the sticks",
+      "sync": {
+        "model": "jr200",
+        "tape_speed": "2400"
+      },
+      "frames": 562,
+      "keys": [
+        {
+          "from": 420,
+          "to": 422,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 422,
+          "to": 424,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 424,
+          "to": 426,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 426,
+          "to": 428,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 428,
+          "to": 430,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 430,
+          "to": 432,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 432,
+          "to": 434,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 434,
+          "to": 436,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 436,
+          "to": 438,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 438,
+          "to": 440,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 440,
+          "to": 442,
+          "press": [
+            "Key -"
+          ]
+        },
+        {
+          "from": 442,
+          "to": 444,
+          "press": [
+            "Key ^"
+          ]
+        },
+        {
+          "from": 444,
+          "to": 446,
+          "press": [
+            "Key Yen"
+          ]
+        },
+        {
+          "from": 446,
+          "to": 448,
+          "press": [
+            "Key Rub Out"
+          ]
+        },
+        {
+          "from": 448,
+          "to": 450,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 450,
+          "to": 452,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 452,
+          "to": 454,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 454,
+          "to": 456,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 456,
+          "to": 458,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 458,
+          "to": 460,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 460,
+          "to": 462,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 462,
+          "to": 464,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 464,
+          "to": 466,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 466,
+          "to": 468,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 468,
+          "to": 470,
+          "press": [
+            "Key @"
+          ]
+        },
+        {
+          "from": 470,
+          "to": 472,
+          "press": [
+            "Key ["
+          ]
+        },
+        {
+          "from": 472,
+          "to": 474,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 474,
+          "to": 476,
+          "press": [
+            "Key Ins"
+          ]
+        },
+        {
+          "from": 476,
+          "to": 478,
+          "press": [
+            "Key Del"
+          ]
+        },
+        {
+          "from": 478,
+          "to": 480,
+          "press": [
+            "Key Ctrl"
+          ]
+        },
+        {
+          "from": 480,
+          "to": 482,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 482,
+          "to": 484,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 484,
+          "to": 486,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 486,
+          "to": 488,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 488,
+          "to": 490,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 490,
+          "to": 492,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 492,
+          "to": 494,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 494,
+          "to": 496,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 496,
+          "to": 498,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 498,
+          "to": 500,
+          "press": [
+            "Key ;"
+          ]
+        },
+        {
+          "from": 500,
+          "to": 502,
+          "press": [
+            "Key :"
+          ]
+        },
+        {
+          "from": 502,
+          "to": 504,
+          "press": [
+            "Key ]"
+          ]
+        },
+        {
+          "from": 504,
+          "to": 506,
+          "press": [
+            "Key Up"
+          ]
+        },
+        {
+          "from": 506,
+          "to": 508,
+          "press": [
+            "Key Shift"
+          ]
+        },
+        {
+          "from": 508,
+          "to": 510,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 510,
+          "to": 512,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 512,
+          "to": 514,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 514,
+          "to": 516,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 516,
+          "to": 518,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 518,
+          "to": 520,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 520,
+          "to": 522,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 522,
+          "to": 524,
+          "press": [
+            "Key ,"
+          ]
+        },
+        {
+          "from": 524,
+          "to": 526,
+          "press": [
+            "Key ."
+          ]
+        },
+        {
+          "from": 526,
+          "to": 528,
+          "press": [
+            "Key /"
+          ]
+        },
+        {
+          "from": 528,
+          "to": 530,
+          "press": [
+            "Key _"
+          ]
+        },
+        {
+          "from": 530,
+          "to": 532,
+          "press": [
+            "Key Left"
+          ]
+        },
+        {
+          "from": 532,
+          "to": 534,
+          "press": [
+            "Key Right"
+          ]
+        },
+        {
+          "from": 534,
+          "to": 536,
+          "press": [
+            "Key Graph Off"
+          ]
+        },
+        {
+          "from": 536,
+          "to": 538,
+          "press": [
+            "Key Graph On"
+          ]
+        },
+        {
+          "from": 538,
+          "to": 540,
+          "press": [
+            "Key Kana"
+          ]
+        },
+        {
+          "from": 540,
+          "to": 542,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 542,
+          "to": 544,
+          "press": [
+            "Key Down"
+          ]
+        },
+        {
+          "from": 548,
+          "to": 556,
+          "press": [
+            "P1 Up",
+            "P1 A",
+            "P2 Left",
+            "P2 B"
+          ]
+        },
+        {
+          "from": 551,
+          "to": 553,
+          "press": [
+            "Key Break"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Video RAM",
+        "wanted": [
+          "RAM GOOD",
+          "VIDEO AND CHARACTER RAM GOOD",
+          "CHARACTERS GOOD  SWITCH 2400",
+          "BASIC ROM STARTS  AND ENDS",
+          "DONE",
+          "BREAKS 01"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "4c730d9cc5f9cc98",
+        "audio": "f2c2c428761a799b",
+        "memory": "205315a5b2f3d864",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "the JR-200U, with the slow cassette",
+      "sync": {
+        "model": "jr200u",
+        "tape_speed": "600"
+      },
+      "frames": 444,
+      "keys": [
+        {
+          "from": 420,
+          "to": 422,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 422,
+          "to": 424,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 424,
+          "to": 426,
+          "press": [
+            "Key Shift",
+            "Key 1"
+          ]
+        },
+        {
+          "from": 430,
+          "to": 438,
+          "press": [
+            "P1 Up",
+            "P1 A",
+            "P2 Left",
+            "P2 B"
+          ]
+        },
+        {
+          "from": 433,
+          "to": 435,
+          "press": [
+            "Key Break"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Video RAM",
+        "wanted": [
+          "RAM GOOD",
+          "VIDEO AND CHARACTER RAM GOOD",
+          "CHARACTERS GOOD  SWITCH 600",
+          "BASIC ROM STARTS  AND ENDS",
+          "DONE",
+          "BREAKS 01"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "4c2e92b462694ad3",
+        "audio": "d9f04c85fab648c6",
+        "memory": "0d5a0e96a96f42d1",
+        "lag_frames": 0
+      }
+    }
+  ]
+}

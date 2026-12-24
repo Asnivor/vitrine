@@ -40,9 +40,12 @@ namespace vitrine::devices {
 // With `Mc6800` it is the MC6800 they all descend from (alias M6800 below): Motorola's cycles for it, CPX setting N
 // and V from the high bytes and leaving C, no 6801 instructions, and none of the memory, ports, timer and serial port
 // inside: every address is the Link's, which needs only read, write, instruction_start and interrupt_taken.
-template <class Link, bool Hd6301 = false, bool Mc6800 = false>
+//
+// With `FujitsuExtras` too it is Fujitsu's MB8861 (alias Mb8861 below): the MC6800 with six more instructions.
+template <class Link, bool Hd6301 = false, bool Mc6800 = false, bool FujitsuExtras = false>
 class M6801 {
   static_assert(!(Hd6301 && Mc6800));
+  static_assert(Mc6800 || !FujitsuExtras);
 
 public:
   static constexpr std::uint16_t kVecSci = 0xFFF0, kVecToi = 0xFFF2, kVecOci = 0xFFF4, kVecIci = 0xFFF6,
@@ -1251,6 +1254,12 @@ private:
 
   // ---- the instructions ----
   int execute(std::uint8_t op) {
+    if constexpr (FujitsuExtras) {
+      if (const int cycles = execute_mb8861(op); cycles != 0) {
+        instruction_cycles_ = cycles;
+        return cycles;
+      }
+    }
     const int cycles = Hd6301 ? kHitachiCycles[op] : Mc6800 ? kMc6800Cycles[op] : kCycles[op];
     if constexpr (Mc6800) {
       instruction_cycles_ = cycles;
@@ -1308,6 +1317,48 @@ private:
     }
     execute_inherent(op);
     return cycles;
+  }
+
+  // The six instructions Fujitsu added, after its data sheet's table: NIM, OIM, XIM and TMM work on an indexed byte
+  // with an immediate one, and ADX adds to the index register. Returns the cycles, or 0 for any other code.
+  int execute_mb8861(std::uint8_t op) {
+    constexpr std::uint8_t kNim = 0x71, kOim = 0x72, kXim = 0x75, kTmm = 0x7B, kAdxImmediate = 0xEC,
+                           kAdxExtended = 0xFC;
+    switch (op) {
+    case kNim:
+    case kOim:
+    case kXim: {
+      const std::uint8_t mask = fetch8();
+      const std::uint16_t address = ea_indexed();
+      const std::uint8_t old = read8(address);
+      const int result = op == kNim ? old & mask : op == kOim ? old | mask : old ^ mask;
+      write8(address, static_cast<std::uint8_t>(result));
+      // N is set by any result but zero, and XIM leaves V
+      clr(op == kXim ? CC_N | CC_Z : CC_N | CC_Z | CC_V);
+      CC |= result == 0 ? CC_Z : CC_N;
+      return 8;
+    }
+    case kTmm: {
+      // The data sheet's table leaves the flags out; these are those of the IBM 370's instruction of the same name.
+      const std::uint8_t mask = fetch8();
+      const int tested = read8(ea_indexed()) & mask;
+      clr(CC_N | CC_Z | CC_V);
+      CC |= tested == 0 ? CC_Z : tested == mask ? CC_V : CC_N;
+      return 7;
+    }
+    case kAdxImmediate:
+    case kAdxExtended: {
+      const std::uint32_t term = op == kAdxImmediate ? fetch8() : read16(ea_extended());
+      const std::uint32_t left = X;
+      const std::uint32_t sum = left + term;
+      clr(CC_N | CC_Z | CC_V | CC_C);
+      set_flags16(left, term, sum);
+      X = static_cast<std::uint16_t>(sum);
+      return op == kAdxImmediate ? 4 : 7;
+    }
+    default:
+      return 0;
+    }
   }
 
   void execute_branch(std::uint8_t op) {
@@ -1692,5 +1743,8 @@ private:
 
 template <class Link>
 using M6800 = M6801<Link, false, true>;
+
+template <class Link>
+using Mb8861 = M6801<Link, false, true, true>;
 
 } // namespace vitrine::devices

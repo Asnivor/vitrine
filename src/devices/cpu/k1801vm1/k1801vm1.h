@@ -135,7 +135,7 @@ public:
     }
     if (trace_now_) {
       pending_ = Pending::TraceUnfetched;
-    } else if ((psw_ & kTrace) != 0 && code != kRttCode) {
+    } else if ((psw_ & (kTrace | kNoInterrupts)) == kTrace && code != kRttCode) {
       pending_ = Pending::Trace;
     } else {
       choose_pending();
@@ -206,6 +206,11 @@ private:
 
   static constexpr std::uint16_t kStartStatus = 0340;
   static constexpr std::uint16_t kRttCode = 0000006;
+  // Two bits of the status that only the console mode's vectors and START can set. With either, a bus error goes to the
+  // console and not through vector 4; the first also holds up every interrupt and the trace trap, the second IRQ1.
+  static constexpr std::uint16_t kNoInterrupts = 0002000;
+  static constexpr std::uint16_t kNoConsoleInterrupt = 0004000;
+  static constexpr std::uint16_t kConsoleStatus = kNoInterrupts | kNoConsoleInterrupt;
   static constexpr std::uint16_t kSystemRegister = 0177716;
   static constexpr std::uint16_t kSavedStatus = 0177676;
   static constexpr std::uint16_t kSavedCounter = 0177674;
@@ -220,6 +225,7 @@ private:
   static constexpr std::uint16_t kTrapVector = 0000034;
   static constexpr std::uint16_t kRadial2Vector = 0000100;
   static constexpr std::uint16_t kRadial3Vector = 0000270;
+  static constexpr std::uint16_t kConsoleVectors = 0160000;
   static constexpr std::uint16_t kHaltVector = 0160002;
   static constexpr std::uint16_t kDoubleErrorVector = 0160006;
 
@@ -401,7 +407,7 @@ private:
   }
 
   // ---- traps ----
-  // Only the low byte of the status comes back from memory; the rest is always zero outside the console mode.
+  // Only the low byte of the status comes back from memory; the console mode's vectors bring two more bits.
   [[nodiscard]] bool enter(std::uint16_t vector, std::int64_t extra = 0) {
     const std::uint16_t status = psw_;
     const std::uint16_t counter = registers_[kProgramCounter];
@@ -430,11 +436,15 @@ private:
     compute();
     compute(kShortStep);
     registers_[kProgramCounter] = counter;
-    psw_ = static_cast<std::uint16_t>(status & 0xFF);
+    psw_ = static_cast<std::uint16_t>(status & (vector >= kConsoleVectors ? kConsoleStatus | 0xFF : 0xFF));
     return fetch_last();
   }
 
   void bus_error() {
+    if ((psw_ & kConsoleStatus) != 0 && save_for_console() && load_vector(kHaltVector, 0)) {
+      after_entry();
+      return;
+    }
     if (!enter(kBusErrorVector)) {
       dead_ = true;
       return;
@@ -442,7 +452,7 @@ private:
     after_entry();
   }
   void after_entry() {
-    if ((psw_ & kTrace) != 0) {
+    if ((psw_ & (kTrace | kNoInterrupts)) == kTrace) {
       pending_ = Pending::Trace;
     } else {
       choose_pending();
@@ -486,10 +496,10 @@ private:
   void choose_pending() {
     pending_ = Pending::None;
     const std::uint8_t requests = link_.interrupt_requests(sample_);
-    if (requests == 0) {
+    if (requests == 0 || (psw_ & kNoInterrupts) != 0) {
       return;
     }
-    if ((requests & kK1801Halt) != 0) {
+    if ((requests & kK1801Halt) != 0 && (psw_ & kNoConsoleInterrupt) == 0) {
       pending_ = Pending::Halt;
     } else if ((psw_ & kPriority) != 0) {
       return;
@@ -1355,7 +1365,7 @@ private:
       return false;
     }
     registers_[kProgramCounter] = counter;
-    psw_ = static_cast<std::uint16_t>(status & 0xFF);
+    psw_ = static_cast<std::uint16_t>(status & (kConsoleStatus | 0xFF));
     return fetch_last();
   }
 

@@ -90,8 +90,8 @@ A tape needs a BASIC cartridge: *Bally BASIC* reads 300 baud tapes and `.prg` fi
 2. Type `:INPUT` and GO: blue, `+` for the colon as the overlay shows, then `=`, `2` and, once the word is printed, `C`.
 3. Press Play. Most `.prg` files end with `:RETURN;RUN` and most 2000 baud tapes start by themselves; after any other type RUN and GO.
 
-There is no typed command for this on the shelf: it can't put a second medium in. As a script, with the cartridge in:
-`--type '~120:INPUT\n~20{Play}'`. BASIC knows its words only by the WORDS key, so text typed by Vitrine presses that for them.
+The shelf and `--game` do all of that: they put in *Bally BASIC* for a `.prg` file or a recording with "300 baud" in its name, else
+*AstroBASIC*, if the firmware folder has them. BASIC knows its words only by the WORDS key, so text typed by Vitrine presses that for them.
 
 The media tool lists a `.prg` as BASIC text.
 

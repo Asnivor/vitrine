@@ -6,6 +6,7 @@
 #include "common/hash.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/d88/d88.h"
+#include "devices/storage/floppy/media/fm_format.h"
 #include "devices/storage/floppy/media/mfm_format.h"
 
 #include <algorithm>
@@ -32,7 +33,9 @@ std::vector<std::uint8_t> raw_from_flux(const devices::FluxDisk& disk, const dev
       }
       const std::size_t base =
           (static_cast<std::size_t>(cylinder) * heads + static_cast<std::size_t>(head)) * sectors * sector_size;
-      for (const auto& sector : devices::mfm_format::decode_sectors(*track, random)) {
+      const auto decoded = geometry.fm ? devices::fm_format::decode_sectors(*track, random)
+                                       : devices::mfm_format::decode_sectors(*track, random);
+      for (const auto& sector : decoded) {
         const int index = sector.r - geometry.first_sector_id;
         if (index < 0 || index >= geometry.sectors_per_track || !sector.has_data) {
           continue;
@@ -192,7 +195,9 @@ Upd765Station::Upd765Station(devices::DiskGeometry geometry, std::vector<std::st
   for (auto& drive : drives_) {
     drive.configure_timing(clock_hz);
   }
-  controller_.drives = {&drives_[0], &drives_[1], nullptr, nullptr};
+  for (std::size_t drive = 0; drive < kDrives; ++drive) {
+    controller_.drives[static_cast<std::size_t>(mechanism.first_unit) + drive] = &drives_[drive];
+  }
   controller_.configure_timing(clock_hz);
   controller_.reset();
 }

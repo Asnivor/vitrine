@@ -30,8 +30,13 @@ public:
   // ---- what the machine calls ----
   // One clock of the CPU, telling whoever watches of the instruction it begins.
   void tick() {
+    decode();
+    cpu_.access();
+  }
+  // Its first half alone, for a machine that holds the CPU before the access: it calls the CPU's access() itself.
+  void decode() {
     if (!watching_ || !cpu_.sync()) {
-      cpu_.tick();
+      cpu_.decode();
       return;
     }
     const std::uint16_t pc = cpu_.address();
@@ -42,7 +47,6 @@ public:
       instruction(pc, interrupt_);
       interrupt_ = false;
     }
-    cpu_.access();
   }
   void ram_access(std::uint16_t address, bool write) {
     if (ram_access_hook_ && !cpu_.sync()) {

@@ -728,11 +728,12 @@ struct Bus6800 {
   void interrupt_taken(std::uint16_t) {}
 };
 
-struct Rig6800 {
+template <class Cpu>
+struct RigOf {
   Bus6800 bus;
-  M6800<Bus6800> cpu{bus};
+  Cpu cpu{bus};
 
-  explicit Rig6800(std::initializer_list<int> program) {
+  explicit RigOf(std::initializer_list<int> program) {
     std::size_t at = 0x1000;
     for (const int byte : program) {
       bus.memory[at++] = static_cast<std::uint8_t>(byte);
@@ -751,6 +752,8 @@ struct Rig6800 {
     return cycles;
   }
 };
+using Rig6800 = RigOf<M6800<Bus6800>>;
+using Rig8861 = RigOf<vitrine::devices::Mb8861<Bus6800>>;
 
 } // namespace
 
@@ -858,4 +861,48 @@ TEST_CASE("MC6800: interrupts, WAI and the state", "[m6800]") {
   rig.cpu.set_nmi(true);
   CHECK(rig.run(1) == 12);
   CHECK(rig.cpu.PC == 0x3000);
+}
+
+TEST_CASE("MB8861: a mask on an indexed byte", "[m6800][mb8861]") {
+  constexpr std::uint8_t kFlags = N | Z | V;
+  Rig8861 rig{0x71, 0x0F, 0x02, 0x72, 0x80, 0x02, 0x75, 0x85, 0x02, 0x7B, 0x03, 0x03, 0x7B, 0x30, 0x03, 0x7B, 0x0C, 0x03};
+  rig.cpu.X = 0x0400;
+  rig.bus.memory[0x0402] = 0xF5;
+  rig.bus.memory[0x0403] = 0x34;
+  CHECK(rig.run(1) == 8);
+  CHECK(rig.bus.memory[0x0402] == 0x05);
+  CHECK((rig.cpu.CC & kFlags) == N);
+  CHECK(rig.run(1) == 8);
+  CHECK(rig.bus.memory[0x0402] == 0x85);
+  CHECK((rig.cpu.CC & kFlags) == N);
+  CHECK(rig.run(1) == 8);
+  CHECK(rig.bus.memory[0x0402] == 0x00);
+  CHECK((rig.cpu.CC & kFlags) == Z);
+  CHECK(rig.run(1) == 7);
+  CHECK((rig.cpu.CC & kFlags) == Z);
+  CHECK(rig.run(1) == 7);
+  CHECK((rig.cpu.CC & kFlags) == V);
+  CHECK(rig.run(1) == 7);
+  CHECK((rig.cpu.CC & kFlags) == N);
+  CHECK(rig.bus.memory[0x0403] == 0x34);
+  CHECK(rig.cpu.PC == 0x1012);
+}
+
+TEST_CASE("MB8861: ADX", "[m6800][mb8861]") {
+  Rig8861 rig{0xEC, 0xFF, 0xFC, 0x04, 0x00};
+  rig.cpu.X = 0x1234;
+  rig.bus.memory[0x0400] = 0xEC;
+  rig.bus.memory[0x0401] = 0xCD;
+  CHECK(rig.run(1) == 4);
+  CHECK(rig.cpu.X == 0x1333);
+  CHECK((rig.cpu.CC & (N | Z | V | C)) == 0);
+  CHECK(rig.run(1) == 7);
+  CHECK(rig.cpu.X == 0x0000);
+  CHECK((rig.cpu.CC & (N | Z | V | C)) == (Z | C));
+}
+
+TEST_CASE("MB8861: the MC6800's instructions are as they were", "[m6800][mb8861]") {
+  Rig8861 rig{0x86, 0x41, 0x4C, 0x71}; // LDA A #41h, INC A
+  CHECK(rig.run(2) == 4);
+  CHECK(rig.cpu.A == 0x42);
 }

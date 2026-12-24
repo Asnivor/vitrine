@@ -3,6 +3,7 @@
 
 #include "host/shelf/start_game.h"
 
+#include "devices/storage/tape/formats/sorcerer_tape/sorcerer_tape.h"
 #include "emu/core.h"
 #include "emu/services.h"
 #include "host/config.h"
@@ -11,7 +12,9 @@
 #include "host/session.h"
 #include "host/typing/loading.h"
 
+#include <algorithm>
 #include <stdexcept>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -36,12 +39,42 @@ Takes takes_game(const emu::CoreFactory& factory, const emu::SettingsValues& syn
   }
 }
 
+// What a kind of file wants, where the first machine that takes it wouldn't start it.
+struct Suits {
+  std::string_view core, extension;
+  std::vector<std::pair<std::string_view, emu::SettingValue>> settings;
+  std::string_view label;
+};
+
+const std::vector<Suits>& suits() {
+  static const std::vector<Suits> kSuits{
+      {"vtech", ".dsk", {{"disk", true}, {"memexp", std::string("16K")}}, "Disk controller, and 16K more memory for its DOS"},
+      // the 56K model shows only its own disks; this one starts those as well
+      {"microbee", ".dsk", {{"model", std::string("mbee128")}}, "Microbee 128K"},
+  };
+  return kSuits;
+}
+
 } // namespace
 
 std::optional<FittedGame> fit_game(const emu::CoreFactory& factory, const emu::SettingsValues& sync,
                                    const SessionOptions& options, std::span<const std::filesystem::path> files) {
   if (files.empty() || takes_game(factory, sync, options, files) != Takes::No) {
     return std::nullopt;
+  }
+  for (const auto& s : suits()) {
+    auto extension = files.front().extension().string();
+    std::ranges::transform(extension, extension.begin(), [](char c) { return c >= 'A' && c <= 'Z' ? c + 32 : c; });
+    if (s.core != factory.info().id || s.extension != extension) {
+      continue;
+    }
+    auto changed = sync;
+    for (const auto& [key, value] : s.settings) {
+      changed.set(key, value);
+    }
+    if (takes_game(factory, changed, options, files) == Takes::Yes) {
+      return FittedGame{std::move(changed), std::string(s.label)};
+    }
   }
   const auto* models = model_field(factory);
   const auto model = models != nullptr ? sync.get_string(models->key) : std::string{};
@@ -93,6 +126,89 @@ emu::SettingsValues game_settings(const Config& config, const emu::CoreFactory& 
   return sync;
 }
 
+namespace {
+
+// A cartridge that a machine's tapes or disks can't start without. The core declares it as optional firmware.
+struct Companion {
+  std::string_view core, slot; // the slot the game goes in
+  std::string_view into;       // the cartridge's own
+  std::vector<std::pair<std::string_view, std::string_view>> parts; // firmware id, and the name it goes in under
+  std::string_view label;
+  bool (*wanted)(Session&, const std::filesystem::path&);
+};
+
+// A program file goes in at 300 baud, and TOSEC's names give a recording's speed. Without one it is AstroBASIC's 2000.
+bool bally_basic_tape(Session& session, const std::filesystem::path& file) {
+  const auto* bay = session.core().service<emu::MediaBay>();
+  const auto slot = media_slot_for(file, *bay);
+  const auto read = slot ? read_media_files(file, *bay, *slot) : std::vector<MediaFile>{};
+  if (read.empty()) {
+    return false;
+  }
+  std::string name = read.front().name;
+  std::ranges::transform(name, name.begin(),
+                         [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c; });
+  return name.ends_with(".prg") || name.find("300 baud") != std::string::npos;
+}
+
+const std::vector<Companion>& companions() {
+  static const std::vector<Companion> kCompanions{
+      {"m5", "tape", "cart", {{"m5.basic_i", "BASIC-I.bin"}}, "BASIC-I", nullptr},
+      // a machine-code tape loads from the monitor, as it does without a ROM-PAC
+      {"sorcerer", "tape", "rom", {{"sorcerer.basic", "Standard BASIC.rom"}}, "Standard BASIC",
+       [](Session& session, const std::filesystem::path& file) {
+         const auto* bay = session.core().service<emu::MediaBay>();
+         const auto slot = media_slot_for(file, *bay);
+         const auto read = slot ? read_media_files(file, *bay, *slot) : std::vector<MediaFile>{};
+         const auto tape = read.empty() ? decltype(devices::sorcerer_tape_files({})){}
+                                        : devices::sorcerer_tape_files(read.front().data);
+         return !tape.empty() && tape.front().basic();
+       }},
+      {"ti99", "dsk1", "cart",
+       {{"ti99.xb_c", "Extended BASIC.c"}, {"ti99.xb_d", "Extended BASIC.d"}, {"ti99.xb_g", "Extended BASIC.g"}},
+       "TI Extended BASIC", nullptr},
+      {"exl100", "tape", "cart", {{"exl100.basic", "ExelBASIC.bin"}}, "ExelBASIC",
+       [](Session& session, const std::filesystem::path&) {
+         return session.sync_settings().get_string("model") == "EXL100"; // the Exeltel has none
+       }},
+      {"astrocade", "tape", "cartridge", {{"astrocade.bally_basic", "Bally BASIC.bin"}}, "Bally BASIC",
+       bally_basic_tape},
+      {"astrocade", "tape", "cartridge", {{"astrocade.astrobasic", "AstroBASIC.bin"}}, "AstroBASIC", nullptr},
+  };
+  return kCompanions;
+}
+
+// Puts in the cartridge that the game in `slot` needs: its label, or nothing.
+std::string insert_companion(Session& session, std::size_t slot, const std::filesystem::path& file) {
+  const auto* bay = session.core().service<emu::MediaBay>();
+  const auto slots = bay->slots();
+  for (const auto& c : companions()) {
+    if (c.core != session.factory().info().id || c.slot != slots[slot].id || !session.options().firmware ||
+        (c.wanted != nullptr && !c.wanted(session, file))) {
+      continue;
+    }
+    const auto it = std::ranges::find(slots, c.into, &emu::MediaSlot::id);
+    if (it == slots.end() || bay->current(static_cast<std::size_t>(it - slots.begin()))) {
+      return {};
+    }
+    std::vector<std::pair<std::string_view, std::vector<std::uint8_t>>> parts;
+    for (const auto& [id, name] : c.parts) {
+      auto data = session.options().firmware(id);
+      if (!data) {
+        return {};
+      }
+      parts.emplace_back(name, std::move(*data));
+    }
+    for (auto& [name, data] : parts) {
+      session.insert_media(static_cast<std::size_t>(it - slots.begin()), std::move(data), std::string(name));
+    }
+    return std::string(c.label);
+  }
+  return {};
+}
+
+} // namespace
+
 MediaSetResult insert_game(Session& session, std::span<const std::filesystem::path> files) {
   const auto* bay = session.core().service<emu::MediaBay>();
   const auto slot = bay != nullptr && !files.empty() ? media_slot_for(files.front(), *bay) : std::nullopt;
@@ -100,7 +216,10 @@ MediaSetResult insert_game(Session& session, std::span<const std::filesystem::pa
     throw std::runtime_error("this machine has nowhere to put " +
                              (files.empty() ? "it" : files.front().filename().string()));
   }
-  return load_media_set(session, *slot, files, false);
+  const auto companion = insert_companion(session, *slot, files.front()); // first: a cartridge restarts the machine
+  auto result = load_media_set(session, *slot, files, false);
+  result.companion = companion;
+  return result;
 }
 
 std::string game_loading(Session& session, std::span<const std::filesystem::path> files) {

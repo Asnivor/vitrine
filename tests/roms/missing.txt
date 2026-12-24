@@ -24,6 +24,7 @@ crvision
 dai
 dragon
 dragonbeta
+dvk
 einstein
 electron
 elf2
@@ -94,6 +95,7 @@ trs80
 tutor
 tvc
 uknc
+ut88
 vector06
 vg5000
 vic20

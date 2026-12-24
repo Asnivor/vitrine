@@ -46,6 +46,7 @@
 #include "cores/jukebox/vgm.h"
 #include "common/compress.h"
 #include "jukebox/track.h"
+#include "host/video/film_look.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/input_generator.h"
 #include "host/movie/movie.h"
@@ -155,7 +156,8 @@ constexpr const char* kUsage = R"(usage:
   vitrine-cli media blocks <tape>              a tape's blocks; `media delete-blocks <tape> <n>...`, `move-blocks <tape>
                                                <n>... <before>`, `fix-blocks`, `pause-block <tape> <n> <ms>` and
                                                `name-block <tape> <n> <name>` change them (--to: a new file)
-  vitrine-cli media map <image>                a floppy disk's tracks and sectors, with what is wrong with each
+  vitrine-cli media map <image> [--to new.png] a floppy disk's tracks and sectors, with what is wrong with each, or a
+                                               picture of the disk with them
   vitrine-cli media bytes <image> [path] [--at N] [--count N]
                                                the bytes of a disk or of a file on it (--blocks: a tape's block, by its
                                                number); `media write-bytes <image> [path] <bytes> --at N` changes them
@@ -2135,7 +2137,7 @@ void choose_game_machine(Args& args) {
   if (args.game.empty()) {
     return;
   }
-  const auto found = host::recognise_file(args.game.front());
+  const auto found = host::recognise_file(args.game.front(), true);
   if (!found) {
     throw UsageError{"--game: not a game Vitrine knows: " + args.game.front()};
   }

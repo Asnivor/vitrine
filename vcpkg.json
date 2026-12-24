@@ -25,7 +25,8 @@
     "tests": {
       "description": "Build the test suite",
       "dependencies": [
-        "catch2"
+        "catch2",
+        "sdl3"
       ]
     },
     "gui": {
@@ -65,7 +66,8 @@
         },
         {
           "name": "sdl3-shadercross",
-          "host": true
+          "host": true,
+          "platform": "!osx"
         }
       ]
     }

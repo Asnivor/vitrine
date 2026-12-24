@@ -535,6 +535,18 @@ public:
          "CorComp disk controller DSR ROM",
          false,
          {{"17af3130d3631b1bc1aa4d7e32a1b1feb66bbfb6", 8192, "CorComp DSR ROM"}}},
+        {"ti99.xb_c",
+         "TI Extended BASIC v110 module, ROM at &6000 (part C), put in for a disk that is started",
+         false,
+         {{"d0be337b61552f7ac49d52872f66eb6ef549a774", 8192, "phm3026c.bin"}}},
+        {"ti99.xb_d",
+         "TI Extended BASIC v110 module, its second ROM bank (part D)",
+         false,
+         {{"db2850db78431d89de85dd573e6df76151b25aba", 8192, "phm3026d.bin"}}},
+        {"ti99.xb_g",
+         "TI Extended BASIC v110 module, GROMs (part G)",
+         false,
+         {{"ac30cc0ba075661b9c853b3fda47b4f4accbe25c", 32768, "phm3026g.bin"}}},
     };
     return kFirmware;
   }

@@ -311,7 +311,7 @@ void Disk2::sync_state(emu::StateArchive& archive) {
     archive.sync("ZeroRun", zero_run_);
     archive.sync("Random", random_);
     archive.sync("WriteLevel", write_level_);
-    for (auto& d : drives_) {
+    for (auto& d : fitted()) {
       archive.sync("Head", d.quarter_track);
       archive.sync("Phases", d.phases);
       archive.sync("Position", d.cell);
@@ -322,7 +322,7 @@ void Disk2::sync_state(emu::StateArchive& archive) {
         throw emu::StateError("Disk II head or rotational position out of range");
       }
     }
-    if (archive.is_reading() && selected_ >= drives_.size()) {
+    if (archive.is_reading() && selected_ >= drive_count_) {
       throw emu::StateError("Disk II drive index out of range");
     }
     if (archive.is_reading() &&

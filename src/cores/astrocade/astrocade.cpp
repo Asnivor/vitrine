@@ -56,6 +56,7 @@ constexpr int kFrameClocks = AstrocadeVideo::kFrameDots;
 constexpr int kVirtualWidth = 322;
 
 constexpr std::size_t kRomSize = 0x2000;
+constexpr std::size_t kBasicSize = 0x1000; // either cartridge
 constexpr std::uint16_t kCartridge = 0x2000;
 constexpr std::uint16_t kRam = 0x4000;
 constexpr std::uint16_t kExpansion = 0x5000;
@@ -490,6 +491,15 @@ public:
          "Bally Computer System ROM",
          false,
          {{"d84341feec1a0a0e8aa6151b649bc3cf6ef69fbf", kRomSize, "Bally Computer System ROM"}}},
+        // the machine has no BASIC of its own: the shelf puts one of these in for a tape (host/shelf/start_game.cpp)
+        {"astrocade.bally_basic",
+         "Bally BASIC cartridge (4K), put in for a 300 baud tape that is started",
+         false,
+         {{"abb85bc19419a1d81c698884f81a53d85806885d", kBasicSize, "Bally BASIC"}}},
+        {"astrocade.astrobasic",
+         "AstroBASIC cartridge (4K), put in for a 2000 baud tape that is started",
+         false,
+         {{"a2ac8995a6217b7190aa9b18f49261c0ed3c6b5a", kBasicSize, "AstroBASIC"}}},
     };
     return kFirmware;
   }

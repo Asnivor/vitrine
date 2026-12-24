@@ -247,6 +247,9 @@ struct MediaTool::Impl {
   Rml::Vector<CopyView> copy;
   Rml::Vector<Rml::String> preview, losses;
   // the closer look
+  bool map_round = false;
+  Rml::String disk_key, disk_back_key;
+  std::shared_ptr<const media::Picture> disk_front, disk_back;
   bool can_map = false, can_compare = false, map_sides = false, map_has_bytes = false, compare_inside = false;
   Rml::String map_about, map_legend, map_selected, bytes_title, bytes_where, bytes_problem, looked_for, compare_first,
       compare_second, compare_about;
@@ -433,6 +436,9 @@ void MediaTool::Impl::bind(Rml::DataModelConstructor& ctor) {
   ctor.Bind("can_map", &can_map);
   ctor.Bind("can_compare", &can_compare);
   ctor.Bind("map_sides", &map_sides);
+  ctor.Bind("map_round", &map_round);
+  ctor.Bind("disk_key", &disk_key);
+  ctor.Bind("disk_back_key", &disk_back_key);
   ctor.Bind("map_has_bytes", &map_has_bytes);
   ctor.Bind("map_about", &map_about);
   ctor.Bind("map_legend", &map_legend);
@@ -522,6 +528,9 @@ void MediaTool::Impl::show_closer(const View& v) {
   can_map = v.can_map;
   can_compare = v.can_compare;
   map_about = v.map.about;
+  map_round = v.map.round;
+  disk_key = picture_key(disk_key, disk_front, v.map.sides[0]);
+  disk_back_key = picture_key(disk_back_key, disk_back, v.map.sides[1]);
   map_legend = v.map.legend;
   map_selected = v.map.selected;
   map_has_bytes = v.map.has_bytes;
@@ -651,6 +660,30 @@ MediaTool::MediaTool(Rml::Context* context, const std::filesystem::path& ui_dir,
     s.desk.act("map_track", static_cast<int>(track));
     if (best >= 0) {
       s.desk.act("map_sector", best);
+    }
+  });
+  // the round drawing clicked: disk_at(side)
+  ctor.BindEventCallback("disk_at", [&s, number](Rml::DataModelHandle, Rml::Event& event, const Rml::VariantList& args) {
+    event.StopPropagation();
+    auto* area = event.GetCurrentElement();
+    const auto width = area->GetClientWidth(), height = area->GetClientHeight();
+    const auto size = std::min(width, height); // it is in the middle, as large as fits
+    if (size <= 0) {
+      return;
+    }
+    const double x = (event.GetParameter<float>("mouse_x", 0) - area->GetAbsoluteLeft() - (width - size) / 2) / size;
+    const double y = (event.GetParameter<float>("mouse_y", 0) - area->GetAbsoluteTop() - (height - size) / 2) / size;
+    media::DiskMap map;
+    map.tracks = s.desk.view().map.tracks;
+    for (const auto& t : map.tracks) {
+      map.cylinders = std::max(map.cylinders, t.cylinder + 1);
+    }
+    const auto place = media::disk_place(map, number(args, 0, 0), x, y);
+    if (place.track >= 0) {
+      s.desk.act("map_track", place.track);
+    }
+    if (place.sector >= 0) {
+      s.desk.act("map_sector", place.sector);
     }
   });
   // a byte clicked: byte_at(row, whether in the text). With Shift all from the last one.
