@@ -205,6 +205,8 @@ jobs:
       cancel-in-progress: true
     env:
       PRESET: macos-release
+      VCPKG_MAX_CONCURRENCY: "4"
+      CMAKE_BUILD_PARALLEL_LEVEL: "4"
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -221,10 +223,12 @@ jobs:
           git -C "$VCPKG_ROOT" cat-file -e "$b^{commit}" || { echo "this vcpkg doesn't have the manifest's baseline: git pull it"; exit 1; }
 
       - name: Configure
-        run: cmake --preset "$PRESET" -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF
+        run: >-
+          cmake --preset "$PRESET" -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF
+          -DVITRINE_BUILD_GUI=ON -DVCPKG_MANIFEST_NO_DEFAULT_FEATURES=OFF -DVCPKG_MANIFEST_FEATURES=
 
       - name: Build
-        run: cmake --build --preset "$PRESET" -- -k 0
+        run: cmake --build --preset "$PRESET" --parallel 4 -- -k 0
 
       - name: Test
         run: ctest --preset "$PRESET" --output-on-failure

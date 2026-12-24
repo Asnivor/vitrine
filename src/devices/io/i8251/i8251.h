@@ -52,6 +52,8 @@ public:
   // The TxD pin in the clock that is running: high unless a character's 0 or a break is on it.
   [[nodiscard]] bool transmit_line() const;
   [[nodiscard]] int command() const { return command_; }
+  // The mode instruction: the clocks of a bit, the length of a character, its parity and stop bits.
+  [[nodiscard]] int mode() const { return mode_; }
   void set_data_set_ready(bool on) { data_set_ready_ = on; }
 
   void sync_state(emu::StateArchive& archive);

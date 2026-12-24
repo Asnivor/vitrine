@@ -243,6 +243,10 @@ def main():
     p.add_argument("out")
     p.add_argument("--size", type=lambda s: int(s, 0), help="fill the ROM to this many bytes")
     p.add_argument("--fill", type=lambda s: int(s, 0), default=0xFF)
+    p.add_argument("--halves", action="store_true",
+                   help="after the ROM, its bytes' high halves again, for a machine with a PROM for each half")
+    p.add_argument("--lanes", action="store_true",
+                   help="the even bytes and then the odd ones, for a machine whose sixteen data lines come from two ROMs")
     p.add_argument("--list")
     a = p.parse_args()
     asm = Assembler()
@@ -256,8 +260,13 @@ def main():
     size = a.size or last + 1 - first
     if last + 1 - first > size:
         sys.exit(f"{last + 1 - first} bytes don't fit in {size}")
+    rom = bytes(out.get(first + i, a.fill) for i in range(size))
+    if a.halves:
+        rom += bytes(b >> 4 for b in rom)
+    if a.lanes:
+        rom = rom[0::2] + rom[1::2]
     with open(a.out, "wb") as f:
-        f.write(bytes(out.get(first + i, a.fill) for i in range(size)))
+        f.write(rom)
     if a.list:
         with open(a.list, "w", encoding="utf-8", newline="\n") as f:
             f.write("\n".join(asm.listing) + "\n")

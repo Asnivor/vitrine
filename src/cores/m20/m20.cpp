@@ -722,18 +722,23 @@ std::uint8_t M20::acknowledge_for_card() {
 
 // ---- ports ----
 
-// The system latch: bits 0 to 2 read as written. The jumpers: bit 3 asks the ROM to run its tests only, 5 is 0 with
-// memory cards of 128K, 6 is 1 with a ROM on the board and 7 is 1 without colour.
+// The system latch: bits 0 to 2 read as written. The jumpers: bit 3 asks the ROM to run its tests only, and bits 5 to 7
+// are what PCOS's guide calls the memory configuration (sset): without colour, 5 with no memory card, 6 with cards of
+// 128K and 7 with cards of 32K. The ROM stops at blocks that this says should be there and aren't.
 std::uint8_t M20::read_latch() const {
   constexpr std::uint8_t kLatched = 0x07;
   constexpr std::uint8_t kTests = 0x08;
-  constexpr std::uint8_t kSmallCards = 0x20;
+  constexpr std::uint8_t kNoLargeCards = 0x20;
+  constexpr std::uint8_t kCards = 0x40;
   std::uint8_t value = 0xFF & ~kLatched;
   if (!old_rom_) { // whose meaning is the other way round
     value &= static_cast<std::uint8_t>(~kTests);
   }
   if (ram_.size() >= 256 * kKilobyte) {
-    value &= static_cast<std::uint8_t>(~kSmallCards);
+    value &= static_cast<std::uint8_t>(~kNoLargeCards);
+  }
+  if (ram_.size() == 128 * kKilobyte) {
+    value &= static_cast<std::uint8_t>(~kCards);
   }
   return static_cast<std::uint8_t>(value | (latch_ & kLatched));
 }
@@ -775,9 +780,16 @@ std::uint16_t M20::read_port(std::uint16_t port) {
 
 void M20::write_port(std::uint16_t port, std::uint16_t word, bool low_half) {
   catch_up();
-  if (port == Card::kStartPort - 0x4000) {
+  constexpr std::uint16_t kCardPorts = 0x4000; // this much below where the card itself has them
+  if (port == Card::kStartPort - kCardPorts) {
     if (card_ != nullptr) {
       card_->start();
+    }
+    return;
+  }
+  if (port == Card::kStopPort - kCardPorts) {
+    if (card_ != nullptr) {
+      card_stopped(); // it answers at once, by which the ROM knows that it is there
     }
     return;
   }
@@ -1089,7 +1101,10 @@ public:
             {"m20-160", "Olivetti M20 (160K)", "The M20 with one 32K card, as many were sold.",
              {{"model", text("m20")}, {"memory", text("160")}}},
             {"m20-8086", "Olivetti M20 with the 8086 card", "The M20 with 512K and the card for MS-DOS and CP/M-86.",
-             {{"model", text("m20")}, {"card8086", SettingValue(true)}, {"rom", text("2.0d")}}}};
+             {{"model", text("m20")}, {"card8086", SettingValue(true)}, {"rom", text("2.0d")}}},
+            {"m20-rom1", "Olivetti M20 (ROM 1.0)",
+             "An early M20, for the first disks of PCOS, which call this ROM's own code.",
+             {{"model", text("m20")}, {"memory", text("160")}, {"rom", text("1.0")}}}};
   }
   [[nodiscard]] const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }

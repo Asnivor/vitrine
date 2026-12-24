@@ -27,6 +27,9 @@ inline constexpr std::size_t kM20LabelSize = 128;
 // The image is of a PCOS disk: its label says so, or its first track is empty and the next is a PCOS disk's.
 [[nodiscard]] bool is_m20_image(std::span<const std::uint8_t> image);
 
+// The image is the size of an MS-DOS disk that the 8086 card can start: 8 or 9 sectors of 512 bytes to a track.
+[[nodiscard]] bool is_m20_dos_image(std::span<const std::uint8_t> image);
+
 [[nodiscard]] FluxDisk flux_from_m20_sectors(std::span<const std::uint8_t> image);
 // nullopt if the disk has more than an image holds.
 [[nodiscard]] std::optional<std::vector<std::uint8_t>> m20_sectors_from_flux(const FluxDisk& disk);

@@ -31,6 +31,12 @@ flag after each eight, the count started again by an access to SR (Rockwell's R6
 keeps the last bit shifted out, by whichever mode did it: the Macintosh's ROM pulls the keyboard's data line low with
 a zero shifted out under phi2, then lets the keyboard clock the command. Off by default, so no other machine changes.
 
+**The handshake's end (2026-12-24, the Lisa), opt-in:** `set_edge_handshake(true)` has Cx1's active edge, rising or
+falling as the PCR chooses, let the handshake output on Cx2 go high again (Rockwell's R6522 data sheet). b2's model
+does it whenever Cx1 is low, which is the same for a line that falls to signal. The Lisa's COP421 signals with a
+rising edge on a line that rests low, and counts CA2's falling edges to know that its byte was read. Off by default, so
+no other machine changes.
+
 ## Not modelled
 
 - With the shift register off (b2's model), it holds what is written and doesn't shift.

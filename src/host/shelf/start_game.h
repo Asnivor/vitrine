@@ -38,8 +38,9 @@ struct FittedGame {
                                                  const SessionOptions& options,
                                                  std::span<const std::filesystem::path> files);
 
-// A game's files into the first slot that takes them, the first of them in and the rest queued. Throws
-// std::runtime_error when the machine has no slot for them.
+// A game's files into the first slot that takes them, the first of them in and the rest queued. A game that needs its
+// machine's BASIC cartridge (a Sord M5's tape) has it put in first, if the core's firmware has it and the slot is empty.
+// Throws std::runtime_error when the machine has no slot for them.
 MediaSetResult insert_game(Session& session, std::span<const std::filesystem::path> files);
 
 // What is typed to load the game once the machine is on, for a Typist (host/typing/loading.h). Empty: nothing.

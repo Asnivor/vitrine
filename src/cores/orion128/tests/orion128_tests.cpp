@@ -165,6 +165,7 @@ TEST_CASE("Orion-128 processors run at their speed (local)", "[orion128][local]"
     machine.run(1);
     return (count() - before) & 0xFFFF;
   };
+  (void)rate("orion-128", {}); // skips without firmware, which a CHECK takes for a failure
   CHECK(rate("orion-128", {}) == Catch::Approx(2.5e6 * 0.019968 / 15).margin(2));
   CHECK(rate("z80-card-2", {{"speed", std::string("2.5")}}) == Catch::Approx(2.5e6 * 0.019968 / 16).margin(2));
   CHECK(rate("z80-card-2", {{"speed", std::string("3.5")}}) == Catch::Approx(3.5e6 * 0.019968 / 16).margin(2));
@@ -188,6 +189,7 @@ TEST_CASE("Orion-128 colour modes show the second plane (local)", "[orion128][lo
     return std::vector<std::uint32_t>{line[0], line[2], line[4], line[6]};
   };
   using Four = std::vector<std::uint32_t>;
+  (void)colours(0); // skips without firmware
   CHECK(colours(0) == Four{0xFF00C000, 0xFF00C000, 0xFF000000, 0xFF000000});
   CHECK(colours(1) == Four{0xFFC0C000, 0xFFC0C000, 0xFF00C0C0, 0xFF00C0C0});
   CHECK(colours(2) == Four{0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000});

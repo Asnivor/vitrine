@@ -27,6 +27,7 @@ request already made. No code was taken.
 - **Counter mode.** Each active edge (falling, or rising with bit 4) of CLK/TRG counts. CLK/TRG is either a level
   (`set_trigger`, `pulse_trigger`: a video interrupt, a tape's edges) or a free-running clock (`set_trigger_clock`:
   the MTX's 4 MHz / 13 baud clock), which counts on a grid like a timer's prescaler without an event per edge.
+  `switch_trigger_clock` changes between the two while the channel counts (the LINK 480Z's tape and timing clock).
 - **The vector** is written to channel 0 (bit 0 clear); a channel's vector is the base with its number in bits 1-2.
 - **The daisy chain.** Channel 0 has the highest priority. `interrupt_request()` is /INT: a channel asks and no
   channel above it is in service. `acknowledge()` puts the highest such channel in service and returns its vector;

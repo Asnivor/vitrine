@@ -34,7 +34,7 @@ struct ShelfChoice {
 
 // A file on disk, looked into: a zip's first game tells for it. Nothing when it isn't a game's. Throws when it can't be
 // read.
-[[nodiscard]] std::optional<Recognised> recognise_file(const std::filesystem::path& path);
+[[nodiscard]] std::optional<Recognised> recognise_file(const std::filesystem::path& path, bool chosen = false);
 
 // The game shelf (docs/game-shelf.md): the games found in the user's folders. Nothing is copied or moved; the shelf
 // keeps the list, and what was chosen for each game, in a file of its own.

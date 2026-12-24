@@ -185,6 +185,14 @@ constexpr TapeDeckStatus::Controls tape_controls() {
   return {"Play Tape", "Stop Tape", "Rewind Tape", "Next Tape Block", "Previous Tape Block", "Record Tape"};
 }
 
+// One of the debugger's registers: its byte or two in the processor's file.
+struct Register {
+  const char* name;
+  std::uint16_t low;
+  std::uint16_t high = 0;
+  std::uint8_t bits = 16;
+};
+
 } // namespace
 
 class JupiterAce;
@@ -1094,12 +1102,6 @@ private:
   std::vector<KeyboardRow> keyboard_layout() const override { return cores::jupace::keyboard_layout(); }
 
   // ---- the debugger ----
-  struct Register {
-    const char* name;
-    std::uint16_t low;
-    std::uint16_t high = 0;
-    std::uint8_t bits = 16;
-  };
   static constexpr Register kRegisters[] = {
       {"AF", Cpu::F, Cpu::A},
       {"BC", Cpu::C, Cpu::B},

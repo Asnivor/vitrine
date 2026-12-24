@@ -65,6 +65,34 @@ TEST_CASE("M20: PCOS starts and answers a command (local)", "[m20][local]") {
   CHECK(lit(*session) > before + 500);
 }
 
+// The disk controller finds its place on the disk again, so the disk has to be there before it is loaded.
+TEST_CASE("M20: a state from the middle of a disk's sector loads into a new machine (local)", "[m20][state][local]") {
+  if (!ready(kSystemDisk)) {
+    SKIP("the M20's ROMs or PCOS 2.0 are not in tests/data/local");
+  }
+  const auto first = start(kSystemDisk);
+  run(*first, 1500); // PCOS is on its way
+  for (int state_number = 0; state_number < 20; ++state_number) {
+    run(*first, 7);
+    const auto state = first->save_state();
+    const auto second = start(kSystemDisk);
+    second->load_state(state);
+    CHECK(second->save_state() == state);
+  }
+}
+
+TEST_CASE("M20: a machine without a memory card passes the ROM's test (local)", "[m20][local]") {
+  if (!have_firmware(kCore, true)) {
+    SKIP("the M20's ROMs are not in tests/data/local/firmware");
+  }
+  for (const char* rom : {"1.0", "2.0d", "2.0f"}) {
+    INFO(rom);
+    const auto session = boot(kCore, {{"rom", rom}, {"memory", "128"}});
+    run(*session, 30 * kFramesPerSecond);
+    CHECK(lit(*session) > 200);
+  }
+}
+
 TEST_CASE("M20: a run is deterministic (local)", "[m20][determinism][local]") {
   if (!ready(kSystemDisk)) {
     SKIP("the M20's ROMs or PCOS 2.0 are not in tests/data/local");

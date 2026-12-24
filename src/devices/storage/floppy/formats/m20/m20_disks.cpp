@@ -99,6 +99,10 @@ bool is_m20_image(std::span<const std::uint8_t> image) {
          is_empty(second.subspan(6, kZerosEnd - 6)) && second[kRunStart] == 0 && second[kRunStart + 1] == 0x11;
 }
 
+bool is_m20_dos_image(std::span<const std::uint8_t> image) {
+  return std::ranges::any_of(kDosSizes, [&](const DosSize& size) { return size.bytes == image.size(); });
+}
+
 FluxDisk flux_from_m20_sectors(std::span<const std::uint8_t> image) {
   if (image.size() != kM20ImageSize) {
     throw DiskFormatError("this isn't an M20 disk image: one has 286,720 bytes");

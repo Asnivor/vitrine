@@ -84,6 +84,16 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     const auto& model = sync.get_string("model");
     return find_bezel(model == "se" ? "macse" : model == "plus" ? "macplus" : "macintosh");
   }
+  if (core == "lisa") {
+    return find_bezel("lisa"); // built in too
+  }
+  if (core == "apple1") {
+    return find_bezel("bwtv"); // its owner's television, through a modulator, or a video monitor
+  }
+  if (core == "apple3") {
+    // Apple's own was the Monitor III, green, whose place its Monitor II takes; in colour, an RGB one
+    return find_bezel(settings.get_string("monitor") == "colour" ? "applergb" : "applemonitor2");
+  }
   if (core == "apple2gs") {
     return find_bezel("applergb"); // the AppleColor RGB Monitor sold with it
   }
@@ -158,7 +168,7 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     // its RGB socket could drive a monitor as well
     return find_bezel("tv");
   }
-  if (core == "pc6001" || core == "pc88" || core == "fm7" || core == "kc85") {
+  if (core == "pc6001" || core == "pc88" || core == "fm7" || core == "kc85" || core == "bml3") {
     return find_bezel("cm8833"); // RGB monitor
   }
   if (core == "microtan") {
@@ -305,6 +315,26 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "newbrain") {
     return find_bezel("bwtv"); // no colour at all: a black-and-white television or a monitor
   }
+  if (core == "rm380z" || core == "rm480z") {
+    const std::string& monitor = settings.get_string("monitor");
+    return find_bezel(monitor == "colour" ? "cub" : "gt65"); // schools had the Cub, and green Sanyo sets before it
+  }
+  if (core == "alphatronic") {
+    return find_bezel(settings.get_string("monitor") == "amber" ? "gt65" : "cm8833"); // a green-screen set, or a colour one
+  }
+  if (core == "tiki100") {
+    return find_bezel("cm8833"); // it was sold with a colour monitor of the Philips family
+  }
+  if (core == "jr100") {
+    return find_bezel("bwtv"); // black and white, through its modulator
+  }
+  if (core == "jr200") {
+    return find_bezel("tv");
+  }
+  if (core == "basicmaster") {
+    // green or white on a monitor or a television; the colour adapter needs a colour television
+    return find_bezel(sync.get_bool("colour") ? "tv" : "bwtv");
+  }
   if (core == "lviv") {
     return find_bezel("tv"); // its own RGB lead went to a colour television
   }
@@ -325,6 +355,18 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   }
   if (core == "vector06") {
     return find_bezel("tv"); // its RGB lead went to a colour television, as the Lviv's
+  }
+  if (core == "a5105") {
+    return find_bezel("tv"); // a colour television, or a monitor on its RGB socket
+  }
+  if (core == "juku") {
+    return find_bezel("ibm5151"); // it came with a monochrome monitor of its own
+  }
+  if (core == "ondra") {
+    return find_bezel("bwtv"); // on a television, through its modulator
+  }
+  if (core == "iq151") {
+    return find_bezel("bwtv"); // black and white only, for a television or a monitor
   }
   if (core == "pmd85") {
     return find_bezel("tv"); // a television, or a colour one with the RGB socket's lead

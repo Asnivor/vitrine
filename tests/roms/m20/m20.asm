@@ -376,13 +376,19 @@ start:  di vi,nvi
         ld r1,#12*64+COLUMN
         ldar rr6,t_card
         calr print
+        out $3FFA,r0            ; it answers with an NMI, by which the firmware finds it
+        nop
+        nop
+        test 0:STOPS
+        jr z,.none
+        clr 0:STOPS
         ld 0:SHARED,#$1234
         out $3FFC,r0            ; the Z8001 stops here, until the card writes to its own port
         nop
         nop
         test 0:STOPS
         jr nz,.card
-        ldar rr6,t_none
+.none:  ldar rr6,t_none
         calr print
         jr .no_card
 .card:  clr r10

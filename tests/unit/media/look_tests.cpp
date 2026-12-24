@@ -11,6 +11,7 @@
 #include "media/look/byte_search.h"
 #include "media/look/compare.h"
 #include "media/look/disk_map.h"
+#include "media/look/disk_picture.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -78,6 +79,19 @@ TEST_CASE("Disk map: a recorded disk's sectors, with what is wrong with each", "
   CHECK(t.sectors[0].good());
   CHECK(t.unusual); // the sector without data
   CHECK_FALSE(map.tracks[4].unusual);
+  // the same drawn round: track 0 outermost, its start at the top, and a place on it leads back to the sector
+  CHECK_FALSE(t.surface.empty());
+  const auto drawn = disk_picture(map, 0, 200);
+  CHECK(drawn.width == 200);
+  REQUIRE(drawn.rgba.size() == 200u * 200u);
+  CHECK(drawn.rgba[0] == 0);                              // nothing outside it
+  CHECK(drawn.rgba[100 * 200 + 100] == 0);                // nor in the hole
+  CHECK(drawn.rgba[100 * 200 + 190] >> 24 == 0xFF);
+  const auto outer = disk_place(map, 0, 0.5 + 0.47, 0.5); // a quarter round
+  CHECK(outer.track == 0);
+  CHECK(outer.sector >= 1);
+  CHECK(outer.sector <= 3);
+  CHECK(disk_place(map, 0, 0.5, 0.5).track == -1);
   // where they are: one after another, with the gap between them
   const auto& u = map.tracks[4];
   for (std::size_t i = 1; i < u.sectors.size(); ++i) {
