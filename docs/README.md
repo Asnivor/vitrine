@@ -229,6 +229,10 @@ into that repo and will drift.
 | [multi8.md](multi8.md) | The Mitsubishi MULTI 8 core (status first): the planes, the interrupts in mode 0, tapes, the keyboard's processor, firmware and the few programs that exist |
 | [vector06.md](vector06.md) | The Vector-06C core (status first): the 8080 locked to the raster, the palette and border written in mid-line, the KR580VI53, six boot ROMs, the RAM disk, AY and Covox, tapes, disks, ROM modules, firmware and compatibility |
 | [pmd85.md](pmd85.md) | The PMD 85 core (status first): the PMD 85-1 to 85-3, the Didaktik Alfas and the MAŤO, the memory's turns, the three displays, tapes and their commands, ROM modules, the 256K board, joysticks, firmware and compatibility |
+| [iq151.md](iq151.md) | The IQ 151 core (status first): the 8080 and its five module slots, two text pictures with GRAFIK's dots, six monitors, BASIC 6 and G, AMOS, tapes, CP/M on 8-inch disks, firmware and compatibility |
+| [ondra.md](ondra.md) | The Ondra SPO 186 core (status first): the Z80 stopped by its own picture, five systems of ROMs, the tone, the Melodik box, tapes and their loaders, firmware and compatibility |
+| [juku.md](juku.md) | The Juku core (status first): the E5101 and E5104, seven monitor ROMs, the BASIC cartridge, the picture out of two timers, the mouse, EKDOS disks, firmware and compatibility |
+| [a5105.md](a5105.md) | The Robotron A 5105 core (status first): the U82720 with the VIS, the SVG's sound and memory slots, RBASIC, cassettes with the MSX's signal, the disk unit with SCPX, firmware and compatibility |
 | [pasopia.md](pasopia.md) | The Toshiba Pasopia and Pasopia 7 core (status first): the two pictures, the sound, the PAC cartridges, tapes, the disk unit, firmware and compatibility |
 | [radio86rk.md](radio86rk.md) | The Radio-86RK family core (status first): the Radio-86RK 32K/16K, Mikrosha and Apogey BK-01, the 8080 at 16 MHz/9, the 8275 CRT controller with 8257 DMA video, the 8255 keyboard, the Apogey 8253 speaker, RK/GAM/WAV/CSW tape loading and recording with loader acceleration, firmware, tests, open items and decisions; [progress log](radio86rk-progress.md) |
 

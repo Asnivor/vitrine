@@ -10,10 +10,10 @@ the list to choose from. Consoles are left out. The IBM PC and its compatibles a
 | --- | --- |
 | UK | Grundy NewBrain; Research Machines 380Z, Link 480Z and Nimbus PC-186; Cambridge Z88; Apricot F1 and kin; Acorn System 1 to 5; Science of Cambridge MK14; PSI Comp 80; Interak |
 | Scandinavia, Benelux, Germany | Luxor ABC 80 and ABC 800; Tiki 100; Compis; Philips :YES; GEM 1000; Triumph-Adler alphaTronic PC; MUPID |
-| Czechoslovakia | Tesla PMD 85 (and the MATO, Didaktik Alpha and Beta); IQ 151; Ondra; PMI-80 |
-| East Germany | Robotron KC 87 (Z 9001) and A 5105; LC 80 |
+| Czechoslovakia | Tesla PMD 85 (and the MATO, Didaktik Alpha and Beta); PMI-80 |
+| East Germany | Robotron KC 87 (Z 9001); LC 80 |
 | Yugoslavia | PEL Galeb and Orao; Ivel Ultra |
-| Romania, Poland, Estonia | CoBra; ComPAN 8; Juku E5101 |
+| Romania, Poland, Estonia | CoBra; ComPAN 8 |
 | USSR | Elektronika BK-0010 and BK-0011M; UKNC and DVK; Vector-06C; Korvet; Agat; UT-88 and Micro-80; Irisha; Partner 01.01 |
 | USA | TRS-80 Model II and Model 100; Compucolor II; Interact; Altair 8800, IMSAI 8080, Sol-20; Heathkit H8; Bally Astrocade; APF Imagination Machine; VideoBrain; KIM-1, SYM-1, AIM-65; Zenith Z-100; Mindset |
 | Japan | Toshiba Pasopia and Pasopia 7; Sony SMC-70 (no ROMs found); Casio FP-1000 (its main ROM isn't dumped); Tomy Tutor; NEC PC-100; Epson HX-20; Sega AI Computer |

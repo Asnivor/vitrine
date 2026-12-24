@@ -99,6 +99,10 @@ Cards: model cards missing ("all": every model has one; "-": no model setting).
 | pegasus | yes | yes | yes | - | 1 missing | Debuggable, Disassembler, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, TapeDeck, Tracer |
 | pet | yes | yes | yes | - | all | Debuggable, Disassembler, DriveActivity, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, TapeDeck, Tracer |
 | pmd85 | yes | yes | yes | - | all | Debuggable, Disassembler, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, TapeDeck, Tracer |
+| iq151 | yes | yes | yes | - | all | Debuggable, Disassembler, DriveActivity, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, TapeDeck, Tracer |
+| ondra | yes | yes | yes | - | all | Debuggable, Disassembler, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, TapeDeck, Tracer |
+| juku | yes | yes | yes | - | all | Debuggable, Disassembler, DriveActivity, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, Tracer |
+| a5105 | yes | yes | yes | - | all | Debuggable, Disassembler, DriveActivity, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, TapeDeck, Tracer |
 | poly1 | yes | yes | yes | - | 5 missing | Debuggable, Disassembler, DiskInfo, DriveActivity, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, Printer, Tracer |
 | primo | yes | yes | yes | - | all | Debuggable, Disassembler, DiskInfo, DriveActivity, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, TapeDeck, Tracer |
 | pv2000 | yes | yes | yes | - | 1 missing | CartridgeInfo, Debuggable, Disassembler, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, SoundChipLog, TapeDeck, Tracer |

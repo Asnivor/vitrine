@@ -17,6 +17,10 @@ orion128 program * : itself
 sorcerer snapshot * : itself
 exl100 tape * : never, it takes the ExelBASIC cartridge as well
 
+a5105 disk1 * : itself
+# A listing needs BASIC in the module slot, and then loading.cpp types MLOAD; the disk unit's machine comes without
+iq151 tape bas txt : by its contents
+
 # A cartridge or a ROM is there when the machine is switched on. (Put down by their kind: not each tried.)
 adam cartridge * : itself
 amstradcpc cartridge * : itself

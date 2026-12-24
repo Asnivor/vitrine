@@ -600,7 +600,7 @@ DiskMap disk_map(const Medium& medium) {
   }
   // A recorded disk has its tracks to show even if nothing on them can be read.
   const bool flux = is_one_of(f->id, {"edsk", "dsk", "hfe",     "hxcmfm", "scp",  "ipf", "ctraw", "udi", "fdi",
-                                      "td0",  "d88", "pc98fdi", "nfd",    "oric", "stx", "vdk",   "imd", "dim",
+                                      "td0",  "anadisk", "d88", "pc98fdi", "nfd",    "oric", "stx", "vdk",   "imd", "dim",
                                       "apd",  "jfd", "dmk",     "jv3",    "jv1",  "sad", "sdf",   "sbt"});
   if (medium.sectors == nullptr && (!flux || medium.data == nullptr)) {
     throw std::runtime_error("none of its sectors can be read");

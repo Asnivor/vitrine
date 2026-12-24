@@ -2074,3 +2074,60 @@ has not been found; the PC-8801MA's stands in, with one command added in memory 
 | `poly1.basic30_4` | Poly BASIC 3.0, 4 of 4 (bas4-12-12-84.u89) | optional | no | `Poly BASIC 3.0, 4 of 4 (bas4-12-12-84.u89)`, 4096, `3ec5cc49a426fc921bbadb2bcc1b86b4768627fa`, ideal |
 | `poly1.systemdev` | Poly system ROM of the development Poly (slrt15_00f9.bin) | optional | no | `Poly system ROM of the development Poly (slrt15_00f9.bin)`, 4096, `c5c74b0f66e8969c12db03899244e18228be38eb`, ideal |
 | `poly1.proteus` | Proteus ROM, version 3.0 (proteusv30) | **required** | no | `Proteus ROM, version 3.0 (proteusv30)`, 4096, `b00a4c13cb3bb5b1a7b5eabdc0cb0415de001d4d`, ideal<br>`the same, as read from the chip`, 4096, `f73aff8b3d85448f603a2fe807e3a7e02550db27`, ideal |
+
+## IQ 151 (`iq151`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `iq151.standard` | IQ 151 monitor: Standard | **required** | no | `IQ 151 monitor: Standard`, 4096, `4d75c73f155ed4dc2ac51a9c22232f869cca95e2`, ideal |
+| `iq151.disassembler` | IQ 151 monitor: With a disassembler | optional | no | `IQ 151 monitor: With a disassembler`, 4096, `703e3271a124c3ef9330ae399308afd903316ab9`, ideal |
+| `iq151.cpm` | IQ 151 monitor: CP/M, 25 September 1987 | optional | no | `IQ 151 monitor: CP/M, 25 September 1987`, 4096, `4df396edc375dd2dd3c82c4d2affb4f5451066f1`, ideal |
+| `iq151.cpm-1988` | IQ 151 monitor: CP/M, 3 January 1988 (Komenium) | optional | no | `IQ 151 monitor: CP/M, 3 January 1988 (Komenium)`, 4096, `ae4f3b1ba2511a1f91c4e8afdfc0e5aeb0fb3a42`, ideal |
+| `iq151.cpm-1988b` | IQ 151 monitor: CP/M, 22 October 1988 | optional | no | `IQ 151 monitor: CP/M, 22 October 1988`, 4096, `aeede77f42999df112f06b63841304c40a1ca278`, ideal |
+| `iq151.cpm-variel` | IQ 151 monitor: CP/M, Variel | optional | no | `IQ 151 monitor: CP/M, Variel`, 4096, `1c4d260b50969bdad7ea9f660129e895900e32b3`, ideal |
+| `iq151.video32` | IQ 151 VIDEO 32 characters | **required** | no | `IQ 151 VIDEO 32 characters`, 1024, `18800543daf4daed3f048193c6ae923b4b0e87db`, ideal |
+| `iq151.video64` | IQ 151 VIDEO 64 characters | optional | no | `IQ 151 VIDEO 64 characters`, 2048, `4b2c1d41838d569228f61568c1a16a8d68b3dadf`, ideal |
+| `iq151.basic6` | IQ 151 BASIC 6 | **required** | no | `IQ 151 BASIC 6`, 8192, `2fa3b142938ed5e8ec7c62a0a14a55cbde231a2e`, ideal |
+| `iq151.basicg` | IQ 151 BASIC G | optional | no | `IQ 151 BASIC G`, 8192, `062a6812b167a8a94ee391a3e73a024b3fab3506`, ideal |
+| `iq151.basicg-graphics` | IQ 151 BASIC G, the graphics | optional | no | `IQ 151 BASIC G, the graphics`, 4096, `0b04458518b3bc23d6af52a373f9f88aa5eb28a6`, ideal |
+| `iq151.amos-pascal` | IQ 151 AMOS, the system and Pascal | optional | no | `IQ 151 AMOS, the system and Pascal`, 16384, `1da85d3382e3313a79b3e1384d60db48ea350d52`, ideal |
+| `iq151.amos-pascal1` | IQ 151 AMOS, Pascal's compiler | optional | no | `IQ 151 AMOS, Pascal's compiler`, 16384, `333340f3e5c20eecd9eb5dcea03b02372e61eeec`, ideal |
+| `iq151.amos-assembler` | IQ 151 AMOS, the assembler | optional | no | `IQ 151 AMOS, the assembler`, 16384, `c531d3d857eea7384ef69c24ce91f576feafa8b0`, ideal |
+| `iq151.disc2` | IQ 151 DISC 2 | optional | no | `IQ 151 DISC 2`, 2048, `3e2ca80934177e7a32d0905f5a0ad14072f9dabf`, ideal |
+
+## Tesla Ondra SPO 186 (`ondra`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `ondra.tesla_a` | Ondra ROM A: Tesla, version 5 (MIKOS) | optional | no | `Ondra ROM A: Tesla, version 5 (MIKOS)`, 2048, `7feb4071d5142e4c2f891747b75fa4d48ccad262`, ideal |
+| `ondra.tesla_b` | Ondra ROM B: Tesla, version 5 (MIKOS) | optional | no | `Ondra ROM B: Tesla, version 5 (MIKOS)`, 2048, `c1eac68b13fedc4d0d6f98b15e2a5397f0139dc3`, ideal |
+| `ondra.basic_a` | Ondra ROM A: Tesla, version 5 with BASIC | optional | no | `Ondra ROM A: Tesla, version 5 with BASIC`, 8192, `bce84ffb76041dcb831d4dbc7d287899aee89b99`, ideal |
+| `ondra.basic_b` | Ondra ROM B: Tesla, version 5 with BASIC | optional | no | `Ondra ROM B: Tesla, version 5 with BASIC`, 8192, `4103e3d29462948943a79ae43752db79073327e8`, ideal |
+| `ondra.vili_a` | Ondra ROM A: ViLi 2.5 | **required** | no | `Ondra ROM A: ViLi 2.5`, 2048, `1f3700f670f158e4bed256aed751e2c1331a28e8`, ideal |
+| `ondra.vili_b` | Ondra ROM B: ViLi 2.5 | **required** | no | `Ondra ROM B: ViLi 2.5`, 2048, `66f198e63f473e09350bcdbb10fe0cf440111bec`, ideal |
+| `ondra.vili27_a` | Ondra ROM A: ViLi 2.7 | optional | no | `Ondra ROM A: ViLi 2.7`, 2048, `32a0d21bb29366f89f22ae4bd87dd6c827703389`, ideal |
+| `ondra.vili27_b` | Ondra ROM B: ViLi 2.7 | optional | no | `Ondra ROM B: ViLi 2.7`, 2048, `c3e6fb6b95a2bcbfc76770dd6753e3d2c71d54ac`, ideal |
+| `ondra.plus_a` | Ondra ROM A: Ondra+ (2021) | optional | no | `Ondra ROM A: Ondra+ (2021)`, 8192, `8ccde3f04c3457933815f66433a6d1c44662a76e`, ideal |
+| `ondra.plus_b` | Ondra ROM B: Ondra+ (2021) | optional | no | `Ondra ROM B: Ondra+ (2021)`, 8192, `f7b0ecc4d3d859442f4e04702010d9871861a60c`, ideal |
+
+## Juku (`juku`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `juku.3.43m-37` | Juku RomBios 3.43m, no. 37 (E5104) | **required** | no | `Juku RomBios 3.43m, no. 37 (E5104)`, 16384, `29366d74c0e27129f2484a973f7a6de659b90cf4`, ideal |
+| `juku.2.43-32` | Juku RomBios 2.43, no. 32 (tape and disk) | optional | no | `Juku RomBios 2.43, no. 32 (tape and disk)`, 16384, `57311d53f6fe1e87e0755990f400253caccd4795`, ideal |
+| `juku.3.3` | Juku Monitor 3.3, with BASIC | optional | no | `Juku Monitor 3.3, with BASIC`, 16384, `76407d99bf83035ef526d980c9468cb04972608c`, ideal |
+| `juku.3.42-24` | Juku RomBios 3.42, no. 24 (for another keyboard) | optional | no | `Juku RomBios 3.42, no. 24 (for another keyboard)`, 16384, `a7185d747c94cd519868692ed3d10fade90dd6d5`, ideal |
+| `juku.3.43-31` | Juku RomBios 3.43, no. 31 | optional | no | `Juku RomBios 3.43, no. 31`, 16384, `73d62c032be1de06c0dd5618f4abccd4d0f3a329`, ideal |
+| `juku.3.43m-35` | Juku RomBios 3.43m, no. 35 | optional | no | `Juku RomBios 3.43m, no. 35`, 16384, `7aa03497d88cfab9315aa3987765bc06ecb70013`, ideal |
+| `juku.2.43m-43` | Juku RomBios 2.43m, no. 43 (for a PC's keyboard) | optional | no | `Juku RomBios 2.43m, no. 43 (for a PC's keyboard)`, 16384, `a7419bfd8249871cc7dbf5c6ea85022d6963fc9a`, ideal |
+| `juku.jbasic` | Juku JBASIC 1.1 cartridge | **required** | no | `Juku JBASIC 1.1 cartridge`, 8192, `27e40395e8b49e2f9febf2b23773fbfe251befcf`, ideal |
+
+## Robotron A 5105 (`a5105`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `a5105.k1505_00` | A 5105 system ROM, &0000 | **required** | no | `A 5105 system ROM, &0000`, 32768, `5c33139db9f59e50da5c76729752f8e653ae34ae`, ideal |
+| `a5105.k1505_80` | A 5105 system ROM, &8000 | **required** | no | `A 5105 system ROM, &8000`, 8192, `7e5b587c59676e8549561117ea0b70234f439a94`, ideal |
+| `a5105.k5651_40` | K 5651 disk unit ROM, &4000 | **required** | no | `K 5651 disk unit ROM, &4000`, 8192, `9a7bbe6f0d180dd513c7854f441cee986c8d9765`, ideal |
+| `a5105.k5651_60` | K 5651 disk unit ROM, &6000 | **required** | no | `K 5651 disk unit ROM, &6000`, 8192, `7c16226be6c4c71013e8008fba9d2e9c5640b6a7`, ideal |

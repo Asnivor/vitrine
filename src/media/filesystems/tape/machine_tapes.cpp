@@ -3,6 +3,9 @@
 
 #include "media/filesystems/tape/tape_list.h"
 
+#include "devices/storage/tape/formats/a5105_tape/a5105_tape.h"
+#include "devices/storage/tape/formats/iq151_tape/iq151_tape.h"
+#include "devices/storage/tape/formats/ondra_tap/ondra_tap.h"
 #include "devices/storage/tape/formats/bmjr_tape/bmjr_tape.h"
 #include "devices/storage/tape/formats/cjr/cjr.h"
 #include "devices/storage/tape/formats/jr100_prg/jr100_prg.h"
@@ -572,6 +575,57 @@ void pmd85(View d, TapeFiles& out) {
   }
 }
 
+void ondra_program(View d, TapeFiles& out) {
+  const auto program = devices::read_ondra_program(d);
+  if (!program) {
+    return;
+  }
+  for (const auto& piece : program->pieces) {
+    FileEntry entry;
+    entry.name = std::format("{:04X}", piece.address);
+    entry.kind = at_address("code", piece.address, program->entry.value_or(piece.address));
+    out.add(std::move(entry), {piece.bytes, {}, {}});
+  }
+}
+
+void ondra_tape(View d, TapeFiles& out) {
+  const auto files = devices::read_ondra_tap_files(d);
+  if (!files) {
+    return;
+  }
+  for (const auto& file : *files) {
+    FileEntry entry;
+    entry.name = file.name;
+    const auto program = devices::read_ondra_program(file.bytes);
+    entry.kind = program ? at_address("program", program->pieces.front().address,
+                                      program->entry.value_or(program->pieces.front().address))
+                         : "data";
+    out.add(std::move(entry), {file.bytes, {}, file.complete ? "" : "its last block isn't on the tape"});
+  }
+}
+
+void iq151(View d, TapeFiles& out) {
+  const auto code = devices::read_iq151_code(d);
+  if (!code) {
+    return;
+  }
+  FileEntry entry;
+  entry.name = "program";
+  entry.kind = at_address("code", code->start, code->entry);
+  out.add(std::move(entry), {code->bytes, {}, {}});
+}
+
+void a5105(View d, TapeFiles& out) {
+  const auto length = devices::a5105_program_length(d);
+  if (!length) {
+    return;
+  }
+  FileEntry entry;
+  entry.name = "program";
+  entry.kind = "RBASIC program";
+  out.add(std::move(entry), {copy(d.first(*length + 1)), {}, {}});
+}
+
 void jr100(View d, TapeFiles& out) {
   try {
     auto program = devices::read_jr100_prg(d);
@@ -676,6 +730,18 @@ bool is_machine_tape(std::string_view format, View d) {
     const auto basic = size >= 128 && d[0] >= 0xD3 && d[0] <= 0xD5 && d[1] == d[0] && d[2] == d[0];
     return basic || (size > 128 && d[16] >= 1 && d[16] <= 10 && word(d, 19) > word(d, 17) &&
                      near(128 + std::size_t{word(d, 19)} - word(d, 17), 256));
+  }
+  if (format == "ondratap") {
+    return devices::read_ondra_tap_files(d).has_value();
+  }
+  if (format == "ondrabin") {
+    return devices::read_ondra_program(d).has_value();
+  }
+  if (format == "iq151hex") {
+    return devices::read_iq151_code(d).has_value();
+  }
+  if (format == "a5105bas") {
+    return devices::a5105_program_length(d).has_value();
   }
   if (format == "pmdtape") {
     return devices::is_pmd85_tape(d);
@@ -844,6 +910,14 @@ std::unique_ptr<TapeFiles> open_machine_tape(std::string_view format, View d) {
     zx80(d, make("ZX80 program"));
   } else if (format == "lvt") {
     lviv(d, make("PK-01 Lviv tape"));
+  } else if (format == "ondratap") {
+    ondra_tape(d, make("Ondra tape"));
+  } else if (format == "ondrabin") {
+    ondra_program(d, make("Ondra program"));
+  } else if (format == "iq151hex") {
+    iq151(d, make("IQ 151 program"));
+  } else if (format == "a5105bas") {
+    a5105(d, make("A 5105 program"));
   } else if (format == "phc") {
     phc25(d, make("PHC-25 tape"));
   } else if (format == "pmdtape") {

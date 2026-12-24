@@ -1093,6 +1093,36 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "newbrain" && sync.get_string("disks") != "0") { // CP/M is the menu's second choice
     return "~450{Key Down}~10{Key Down}~10\n";
   }
+  if (core == "ondra") {
+    if (!tape && !one_of(ext, "tap bin")) {
+      return "";
+    }
+    const auto rom = sync.get_string("rom");
+    if (rom == "plus") { // the menu's second line
+      return "~100{Key Down}~20\n{Play}";
+    }
+    // MIKOS asks for the deck to be set going, and most of its tapes start by themselves
+    return rom == "tesla" ? "~100L\n~50\n~20{Play}" : "~100{Play}\n";
+  }
+  if (core == "a5105" && (tape || ext == "bas")) {
+    const std::string start = sync.get_bool("disk_unit") ? "~340" : "~200"; // the unit is looked for first
+    return start + "CLOAD\n{Play}{Tape}RUN\n";
+  }
+  if (core == "juku") { // it takes nothing but disks
+    return "~100T~20D~20D";
+  }
+  if (core == "iq151") {
+    const auto module = sync.get_string("module");
+    const bool basic = module == "basic6" || module == "basicg";
+    const bool listing = one_of(ext, "bas txt");
+    if (!tape && !listing && !one_of(ext, "hex mon")) { // a disk: the monitor starts CP/M, which asks for the drives' order
+      return one_of(sync.get_string("monitor"), "cpm cpm-1988 cpm-1988b") ? "~150GFFF8\n~50{0}" : "";
+    }
+    if (one_of(ext, "hex mon") || (tape && !basic)) {
+      return basic ? "~150BYE\n~20L\n{Play}" : "~150L\n{Play}"; // the monitor starts it by its last record
+    }
+    return basic ? "~150MLOAD\n{Play}{Tape}RUN\n" : "";
+  }
   if (core == "pmd85" && one_of(ext, "ptp pmd 02b")) {
     if (model == "mato") {
       return {};

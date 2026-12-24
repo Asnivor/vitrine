@@ -20,7 +20,7 @@
 // CP/M's filing system as Amstrad's machines have it: the CPC's data and system formats (told by their sector numbers),
 // and the PCW's and Spectrum +3's, whose first sector describes the disk (the +3 manual's "disk specification"). A disk
 // is blocks of 1K or more after the reserved tracks, the directory in the first of them; a file is one directory entry
-// or several, each with the numbers of up to 16 blocks. The Osborne's, the Kaypros' and the QX-10's disks say nothing
+// or several, each with the numbers of up to 16 blocks. The disks of devices/storage/floppy/formats/cpm say nothing
 // of themselves, so they are told by a directory in the place where theirs is.
 
 namespace vitrine::media {
@@ -488,8 +488,8 @@ private:
 class SkewedSource : public Source {
 public:
   SkewedSource(std::shared_ptr<const Source> whole, const devices::CpmDiskFormat& format)
-      : whole_(std::move(whole)), order_(devices::cpm_sector_order(format)), start_(devices::cpm_data_start(format)),
-        sector_(static_cast<std::uint64_t>(format.sector_size)) {}
+      : whole_(std::move(whole)), format_(format), order_(devices::cpm_sector_order(format)),
+        start_(devices::cpm_data_start(format)), sector_(static_cast<std::uint64_t>(format.sector_size)) {}
   [[nodiscard]] std::uint64_t size() const override { return whole_->size() - std::min(start_, whole_->size()); }
   bool read(std::uint64_t offset, std::span<std::uint8_t> out) const override {
     bool good = true;
@@ -505,12 +505,11 @@ public:
 
 private:
   [[nodiscard]] std::uint64_t place(std::uint64_t offset) const {
-    const std::uint64_t sector = offset / sector_;
-    const std::uint64_t first = sector / order_.size() * order_.size(); // of its track
-    return start_ + (first + order_[static_cast<std::size_t>(sector % order_.size())]) * sector_ + offset % sector_;
+    return devices::cpm_sector_place(format_, order_, static_cast<std::size_t>(offset / sector_)) + offset % sector_;
   }
 
   std::shared_ptr<const Source> whole_;
+  const devices::CpmDiskFormat& format_; // one of the table's
   std::vector<std::size_t> order_;
   std::uint64_t start_, sector_;
 };

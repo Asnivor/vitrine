@@ -174,6 +174,38 @@ TEST_CASE("Media: a Korvet disk's CP/M is found by its boot sector", "[media]") 
   CHECK(m.volumes[0].files->read(list[0]).bytes == all);
 }
 
+TEST_CASE("Media: a Robotron A 5105's disk is CP/M by its directory", "[media]") {
+  constexpr std::size_t kDirectory = 4 * 5120; // after two cylinders
+  constexpr std::size_t kBlock = 2048;
+  Bytes d(819'200, 0xE5);
+  put(d, kDirectory, Bytes(32, 0));
+  put(d, kDirectory + 1, "GAME    BAS");
+  put(d, kDirectory + 15, {24});
+  put(d, kDirectory + 16, {5, 0, 3, 0});
+  const auto all = numbers(24 * 128);
+  std::copy_n(all.begin(), kBlock, d.begin() + kDirectory + 5 * kBlock);
+  std::copy(all.begin() + kBlock, all.end(), d.begin() + kDirectory + 3 * kBlock);
+  // an AnaDisk dump: each sector after eight bytes that say which it is
+  Bytes dump;
+  for (std::size_t sector = 0; sector < d.size() / 1024; ++sector) {
+    const auto cylinder = static_cast<std::uint8_t>(sector / 10);
+    const auto side = static_cast<std::uint8_t>(sector / 5 % 2);
+    const auto number = static_cast<std::uint8_t>(sector % 5 + 1);
+    dump.insert(dump.end(), {cylinder, side, cylinder, side, number, 3, 0, 4});
+    dump.insert(dump.end(), d.begin() + static_cast<std::ptrdiff_t>(sector * 1024),
+                d.begin() + static_cast<std::ptrdiff_t>((sector + 1) * 1024));
+  }
+  const auto m = media::open_medium(dump, "a.dump");
+  REQUIRE(m.volumes.size() == 1);
+  REQUIRE(m.volumes[0].files);
+  CHECK(m.format()->id == "anadisk");
+  CHECK(m.volumes[0].files->name() == "CP/M (Robotron, 800K)");
+  const auto list = m.volumes[0].files->list();
+  REQUIRE(list.size() == 1);
+  CHECK(list[0].name == "GAME.BAS");
+  CHECK(m.volumes[0].files->read(list[0]).bytes == all);
+}
+
 TEST_CASE("Media: an Agat's 840K disk gives its files, with their Russian names", "[media]") {
   constexpr std::size_t kSector = 256, kTrack = 21 * kSector, kTracks = 160;
   Bytes d(kTracks * kTrack, 0);

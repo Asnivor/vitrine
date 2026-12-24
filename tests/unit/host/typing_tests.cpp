@@ -379,6 +379,15 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   // a Vector's boot ROM reads its disk and waits; a program in memory runs
   CHECK(loading("vector06", "a.fdd", {}) == "~100{Lock+Load}~200{Lock+Reset}");
   CHECK(loading("vector06", "a.rom", {}).empty());
+  // an IQ 151's machine code is the monitor's, its texts are BASIC's
+  CHECK(loading("juku", "a.juk", {}) == "~100T~20D~20D");
+  CHECK(loading("a5105", "a.bas", {}) == "~340CLOAD\n{Play}{Tape}RUN\n");
+  CHECK(loading("a5105", "a.bas", {}, {{"disk_unit", "false"}}) == "~200CLOAD\n{Play}{Tape}RUN\n");
+  CHECK(loading("ondra", "a.tap", {}) == "~100{Play}\n");
+  CHECK(loading("ondra", "a.wav", {}, {{"rom", "tesla"}}) == "~100L\n~50\n~20{Play}");
+  CHECK(loading("ondra", "a.tap", {}, {{"rom", "plus"}}) == "~100{Key Down}~20\n{Play}");
+  CHECK(loading("iq151", "a.hex", {}) == "~150BYE\n~20L\n{Play}");
+  CHECK(loading("iq151", "a.bas", {}) == "~150MLOAD\n{Play}{Tape}RUN\n");
   // a DAI's file says whether BASIC or the utility loads it
   const auto dai = [](char type, std::uint16_t address, std::uint16_t text) {
     const auto low = [](std::uint16_t value) { return static_cast<std::uint8_t>(value & 0xFF); };

@@ -10,6 +10,8 @@
 #include "devices/storage/tape/formats/l3_tape/l3_tape.h"
 #include "devices/storage/tape/formats/s1_tape/s1_tape.h"
 #include "devices/storage/tape/formats/newbrain_tape/newbrain_tape.h"
+#include "devices/storage/tape/formats/iq151_tape/iq151_tape.h"
+#include "devices/storage/tape/formats/ondra_tap/ondra_tap.h"
 #include "devices/storage/tape/formats/pmd85_tape/pmd85_tape.h"
 #include "media/registry/formats.h"
 
@@ -321,6 +323,13 @@ constexpr FolderWord kFolders[] = {
     {"pasopia 7", "pasopia", "pasopia7"},
     {"pasopia7", "pasopia", "pasopia7"},
     {"pasopia", "pasopia", "pasopia"},
+    {"ondra", "ondra"},
+    {"juku", "juku"},
+    {"a5105", "a5105"},
+    {"a 5105", "a5105"},
+    {"iq 151", "iq151"},
+    {"iq-151", "iq151"},
+    {"iq151", "iq151"},
     {"pmd 85", "pmd85"},
     {"pmd-85", "pmd85"},
     {"pmd85", "pmd85"},
@@ -564,6 +573,22 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "com") { // a Z 9001's by its header record or an emulator plug-in's; else a PC's or CP/M's program
     const bool header = starts(d, "COM", 8) && d.size() > 16 && d[16] >= 2 && d[16] <= 4;
     return starts(d, "\xCD\x20" "B:") || header ? std::vector<std::string>{"kc87"} : std::vector<std::string>{};
+  }
+  if ((ext == "tap" && devices::begins_as_ondra_tap(d)) ||
+      (ext == "bin" && devices::begins_as_ondra_program(d, size))) {
+    return {"ondra"};
+  }
+  if (ext == "hex") {
+    // Intel hex is anyone's; the IQ 151's monitor writes it with 80 bytes to a line
+    constexpr std::size_t kLongRecord = 64;
+    auto lines = d;
+    while (lines.size() < size && !lines.empty() && lines.back() != '\n' && lines.back() != '\r') {
+      lines = lines.first(lines.size() - 1); // the line that is cut short
+    }
+    const auto code = devices::read_iq151_code(lines);
+    if (code && code->longest_record >= kLongRecord) {
+      return {"iq151"};
+    }
   }
   if (ext == "ptp" && devices::is_pmd85_tape(d)) { // else a Primo's
     return {"pmd85"};
@@ -811,6 +836,11 @@ const std::vector<ExtensionCores>& extensions() {
       {"edd", {"vector06"}},
       {"vec", {"vector06"}},
       {"ptp", {"primo", "pmd85"}},
+      {"iqd", {"iq151"}},
+      {"juk", {"juku"}},
+      {"dump", {"a5105"}}, // an AnaDisk one
+      {"mon", {"iq151"}},
+      {"hex", {}},
       {"pmd", {"pmd85"}},
       {"02b", {"pmd85"}},
       {"rmm", {"pmd85"}},
@@ -880,6 +910,13 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
                        const std::filesystem::path& path, std::span<const std::uint8_t> start, std::uint64_t size) {
   const auto n = lower(name);
   const auto has = [&](const auto& tag) { return n.find(tag) != std::string::npos; };
+  if (core == "iq151" && ext == "iqd") {
+    // The command processor starts on the fourteenth sector with a jump into itself: with 32K it lies below &8000.
+    constexpr std::size_t kSystem = 0x680;
+    constexpr std::uint8_t kJump = 0xC3;
+    const bool small = start.size() >= kSystem + 3 && start[kSystem] == kJump && start[kSystem + 2] < 0x80;
+    return small ? "iq151-disk-32k" : "iq151-disk";
+  }
   if (core == "zxspectrum") {
     if (ext == "dsk") {
       return "plus3";
@@ -1091,7 +1128,9 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
   constexpr std::array<std::string_view, 6> kKeptAsBin = {"tutor", "z88", "rx78", "vip", "elf2", "telmac"};
   const bool kept_so = ext == "bin" && std::ranges::find(kKeptAsBin, folder.core) != kKeptAsBin.end();
-  if (!by_contents && !kept_so && (ext == "bin" || ext == "bas" || ext == "s")) {
+  // An A 5105's BASIC program is as an MSX's, and hex with short lines is anyone's.
+  const bool program = (ext == "bas" && folder.core == "a5105") || (ext == "hex" && folder.core == "iq151");
+  if (!by_contents && !kept_so && !program && (ext == "bin" || ext == "bas" || ext == "s" || ext == "hex")) {
     return result;
   }
   if (ext == "wav") {
