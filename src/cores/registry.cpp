@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "cores/applix/applix.h"
+#include "cores/cortex/cortex.h"
+#include "cores/dai/dai.h"
+#include "cores/pegasus/pegasus.h"
+#include "cores/poly1/poly1.h"
 #include "cores/registry.h"
 
 #include "cores/adam/adam.h"
@@ -25,6 +30,7 @@
 #include "cores/cgenie/cgenie.h"
 #include "cores/crvision/crvision.h"
 #include "cores/dragon/dragon.h"
+#include "cores/dragonbeta/dragonbeta.h"
 #include "cores/einstein/einstein.h"
 #include "cores/electron/electron.h"
 #include "cores/enterprise/enterprise.h"
@@ -77,6 +83,7 @@
 #include "cores/testcore/testcore.h"
 #include "cores/thomson/thomson.h"
 #include "cores/ti99/ti99.h"
+#include "cores/triton/triton.h"
 #include "cores/trs80/trs80.h"
 #include "cores/tvc/tvc.h"
 #include "cores/uknc/uknc.h"
@@ -87,6 +94,10 @@
 #include "cores/x1/x1.h"
 #include "cores/x68000/x68000.h"
 #include "cores/z1013/z1013.h"
+#include "cores/kc87/kc87.h"
+#include "cores/z88/z88.h"
+#include "cores/m100/m100.h"
+#include "cores/tutor/tutor.h"
 #include "cores/zx80/zx80.h"
 #include "cores/zx81/zx81.h"
 #include "cores/zxspectrum/zx_spectrum.h"
@@ -102,6 +113,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
   static const auto kCores = std::to_array<const emu::CoreFactory*>({
       &zxspectrum_factory(), &samcoupe_factory(),   &amstradcpc_factory(), &bbcmicro_factory(), &c64_factory(),
       &atari800_factory(),   &mtx_factory(),        &einstein_factory(),   &oric_factory(),     &dragon_factory(),
+      &dragonbeta_factory(),
       &c16_factory(),        &vic20_factory(),      &electron_factory(),   &msx_factory(),      &m5_factory(),
       &zx80_factory(),       &zx81_factory(),       &apple2_factory(),     &pet_factory(),      &c128_factory(),
       &atom_factory(),       &enterprise_factory(), &pcw_factory(),        &svi_factory(),      &sorcerer_factory(),
@@ -116,7 +128,9 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &apple2gs_factory(),   &z1013_factory(),      &specialist_factory(), &lviv_factory(),     &primo_factory(),
       &orion128_factory(), &pc98_factory(), &pc88va_factory(), &fmtowns_factory(), &ibmpc_factory(),
       &bk_factory(), &newbrain_factory(), &korvet_factory(), &agat_factory(), &uknc_factory(),
-      &vector06_factory(), &pmd85_factory(), &pasopia_factory(), &apple1_factory(), &apple3_factory(),
+      &vector06_factory(), &pmd85_factory(), &pasopia_factory(), &kc87_factory(), &z88_factory(),
+      &m100_factory(), &tutor_factory(), &dai_factory(), &pegasus_factory(), &applix_factory(),
+      &triton_factory(), &cortex_factory(), &poly1_factory(), &apple1_factory(), &apple3_factory(),
       &jukebox_factory(), &testcore_factory(),
   });
   return kCores;

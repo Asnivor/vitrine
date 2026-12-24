@@ -1,0 +1,37 @@
+MAME files for the American games computers:
+  src/mame/bally/astrocde.cpp, astrocde.h, astrocde_v.cpp (Nicola Salmoria, Mike Coates, Frank Palazzolo, Aaron Giles)
+  src/mame/bally/astrohome.cpp (Nicola Salmoria, Mike Coates, Frank Palazzolo, Aaron Giles, Dirk Best)
+  src/devices/sound/astrocde.cpp, astrocde.h (Aaron Giles, Frank Palazzolo)
+  src/devices/bus/astrocde/rom.cpp, ram.cpp (Fabio Priuli), cassette.cpp (Ryan Holtz)
+  src/mame/apf/apf.cpp (Robbbert), src/devices/bus/apf/rom.cpp (Fabio Priuli)
+  src/lib/formats/apf_apt.cpp (Robbbert)
+  src/mame/isc/compucolor.cpp, src/devices/bus/compucolor/floppy.cpp, src/lib/formats/ccvf_dsk.cpp,
+  src/devices/machine/tms5501.cpp (Curt Coder)
+  src/devices/video/tms9927.cpp (Aaron Giles)
+  src/mame/vidbrain/vidbrain.cpp, uv201.cpp, uv201.h, src/devices/bus/vidbrain/*.cpp (Curt Coder)
+  src/devices/cpu/f8/f8.cpp, f8.h, f8dasm.cpp (Juergen Buchmueller)
+  src/devices/machine/f3853.cpp, f3853.h (Wilbert Pol, hap)
+licence: BSD-3-Clause
+
+Redistribution and use in source and binary forms, with or without modification, are permitted
+provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this list of conditions
+   and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions
+   and the following disclaimer in the documentation and/or other materials provided with the
+   distribution.
+
+3. Neither the name of the copyright holder nor the names of its contributors may be used to
+   endorse or promote products derived from this software without specific prior written
+   permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR
+IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER
+IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT
+OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.

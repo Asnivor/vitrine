@@ -63,6 +63,7 @@ private:
 
   std::vector<std::string> names_;
   std::string system_;
+  int hold_; // frames a key is down, and up after it
   const emu::TapeDeckStatus* deck_ = nullptr;
   double tape_at_ = -1;    // where the tape was in the frame before
   bool tape_ran_ = false;
