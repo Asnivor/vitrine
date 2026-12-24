@@ -24,8 +24,8 @@ public:
 
   // The tape's level, looked at often: the bit that ended with it, if one did.
   [[nodiscard]] std::optional<bool> run(bool level, std::int64_t clock);
-  // The tape is taken on, while the clock stands at `clock`, over the `rest` cycles of a half wave to its end. The level
-  // is then `level`.
+  // The tape is taken on, while the clock stands at `clock`, over the `rest` cycles of a half wave to its end. The
+  // level is then `level`.
   [[nodiscard]] std::optional<bool> skip(bool level, std::int64_t rest, std::int64_t clock);
 
   void sync_state(emu::StateArchive& archive);

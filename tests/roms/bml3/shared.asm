@@ -1,7 +1,7 @@
 ; SPDX-License-Identifier: GPL-3.0-or-later
 ; Copyright (C) 2026 Vitrine contributors
-; What the test ROMs of the Basic Master Level 3 and of the S1 have in common: the devices from &FF00. The direct page is at
-; VARIABLES.
+; What the test ROMs of the Basic Master Level 3 and of the S1 have in common: the devices from &FF00. The direct page
+; is at VARIABLES.
 COLUMNS equ 40
 CRTC    equ $FFC6
 SWITCHES equ $FFC9

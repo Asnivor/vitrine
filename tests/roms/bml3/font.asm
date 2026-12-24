@@ -1,9 +1,9 @@
 ; SPDX-License-Identifier: GPL-3.0-or-later
 ; Copyright (C) 2026 Vitrine contributors
-; The characters of the test ROMs of the Basic Master Level 3 and of the S1: those of ../common/font.asm, with patterns for
-; the codes without a letter. In the first 2K each character has 16 bytes: its eight lines, with those of the character 128
-; further on between them, which is the same one inverted. In the second 2K are the upper 128 with 16 lines each, for the
-; interlaced picture: the same ones twice as high.
+; The characters of the test ROMs of the Basic Master Level 3 and of the S1: those of ../common/font.asm, with patterns
+; for the codes without a letter. In the first 2K each character has 16 bytes: its eight lines, with those of the
+; character 128 further on between them, which is the same one inverted. In the second 2K are the upper 128 with 16
+; lines each, for the interlaced picture: the same ones twice as high.
         cpu 6809
         org 0
         db $11,$EE,$11,$EE,$11,$EE,$11,$EE,$11,$EE,$11,$EE,$11,$EE,$11,$EE

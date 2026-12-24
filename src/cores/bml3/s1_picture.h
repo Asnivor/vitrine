@@ -21,8 +21,8 @@ public:
   static constexpr int kDots = 8;           // in one of the CRTC's characters
   using Dots = std::array<std::uint32_t, kDots>;
 
-  // Bits 2, 1 and 0 are green, red and blue, and bit 3 makes them brighter. How bright either is on Hitachi's monitor is
-  // an estimate.
+  // Bits 2, 1 and 0 are green, red and blue, and bit 3 makes them brighter. How bright either is on Hitachi's monitor
+  // is an estimate.
   [[nodiscard]] static constexpr std::uint32_t colour_of(int value) {
     const bool bright = (value & 8) != 0;
     const std::uint32_t on = bright ? 0xFF : 0xAA;

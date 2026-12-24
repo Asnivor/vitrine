@@ -1,7 +1,7 @@
 ; SPDX-License-Identifier: GPL-3.0-or-later
 ; Copyright (C) 2026 Vitrine contributors
-; Words on a screen of COLUMNS at SCREEN, for the test ROMs of the 6809's machines whose codes are ASCII. Each has its own
-; `put`, which writes the character A at CURSOR, moves that on, and keeps B, X, Y and U.
+; Words on a screen of COLUMNS at SCREEN, for the test ROMs of the 6809's machines whose codes are ASCII. Each has its
+; own `put`, which writes the character A at CURSOR, moves that on, and keeps B, X, Y and U.
 CURSOR  equ $80
 LIMIT   equ $82
 NUMBER  equ $84

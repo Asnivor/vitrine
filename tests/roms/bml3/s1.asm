@@ -2,9 +2,9 @@
 ; Copyright (C) 2026 Vitrine contributors
 ;
 ; Vitrine's own test ROM for the Hitachi S1: the 64K from E0000 of its megabyte, in the place of its three ROMs, with
-; font.asm for the characters. Only the last 4K of the processor's addresses are ROM at the start, and the 4K before them
-; RAM, so the program is in those and keeps its variables in these. The planes of dots come first, 640 and 320 in a line,
-; and 80 characters in a row over them; then the words:
+; font.asm for the characters. Only the last 4K of the processor's addresses are ROM at the start, and the 4K before
+; them RAM, so the program is in those and keeps its variables in these. The planes of dots come first, 640 and 320 in a
+; line, and 80 characters in a row over them; then the words:
 ;   row 0       the title
 ;   row 1       the 64K of RAM, of which 4K are tested before there is a stack, and that it is seen again at F0000
 ;   row 2       the three planes; writing them through the kept bytes; the 32K of RAM from B4000
