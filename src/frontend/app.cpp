@@ -495,7 +495,7 @@ App::App(Options options)
               start_model(id, model);
             }
           },
-          [this] { show_firmware(); },
+          [this](bool all) { show_firmware(all ? std::string() : selected_core()); },
           [this](const std::string& id, bool clear) { choose_firmware(id, clear); },
           [this] {
             std::filesystem::create_directories(firmware().user_dir());
@@ -828,7 +828,7 @@ App::App(Options options)
     save_config();
   });
   if (options_.show_firmware) {
-    show_firmware();
+    show_firmware(options_.firmware_one ? selected_core() : std::string());
   }
   if (!options_.search.empty()) {
     ui_->search_launcher(options_.search);
@@ -1464,13 +1464,25 @@ host::FirmwareManager& App::firmware() {
   return *firmware_;
 }
 
-// Opens the page (or, open already, reads it anew). The files are read on a thread of their own, since the first time
+// The cores the firmware page is about: the one it was opened for, or them all.
+std::vector<const emu::CoreFactory*> App::firmware_cores() const {
+  std::vector<const emu::CoreFactory*> cores;
+  for (const auto* factory : cores::all_cores()) {
+    if (firmware_core_.empty() || factory->info().id == firmware_core_) {
+      cores.push_back(factory);
+    }
+  }
+  return cores;
+}
+
+// Opens the page for one core, or for all (or, open already, reads it anew). The files are read on a thread of their own, since the first time
 // every ROM is read whole: update_firmware() shows how far that is, then the list.
-void App::show_firmware() {
+void App::show_firmware(const std::string& core) {
+  firmware_core_ = core;
   firmware_check_.reset(); // (gives up one under way)
   firmware_check_ = std::make_unique<FirmwareCheck>();
   auto& check = *firmware_check_;
-  for (const auto* factory : cores::all_cores()) {
+  for (const auto* factory : firmware_cores()) {
     const auto requirements = factory->firmware();
     check.requirements.insert(check.requirements.end(), requirements.begin(), requirements.end());
   }
@@ -1478,7 +1490,7 @@ void App::show_firmware() {
     return manager.resolve_all(check.requirements, &check.progress);
   });
   if (!ui_->firmware_open()) {
-    ui_->show_firmware({});
+    ui_->show_firmware({}, firmware_core_.empty());
   }
   ui_->show_firmware_check(0, 0);
 }
@@ -1509,7 +1521,7 @@ void App::update_firmware() {
 void App::list_firmware(const std::vector<host::FirmwareResolution>& results) {
   std::vector<Ui::FirmwareSystem> systems;
   std::size_t next = 0;
-  for (const auto* factory : cores::all_cores()) {
+  for (const auto* factory : firmware_cores()) {
     Ui::FirmwareSystem system{factory->info().maker, factory->info().system, {}};
     for (const auto& req : factory->firmware()) {
       const auto& result = results.at(next++);
@@ -1559,11 +1571,11 @@ void App::list_firmware(const std::vector<host::FirmwareResolution>& results) {
       }
       system.rows.push_back(std::move(row));
     }
-    if (!system.rows.empty()) {
+    if (!system.rows.empty() || !firmware_core_.empty()) {
       systems.push_back(std::move(system));
     }
   }
-  ui_->show_firmware(std::move(systems));
+  ui_->show_firmware(std::move(systems), firmware_core_.empty());
 }
 
 void App::choose_firmware(const std::string& id, bool clear) {
@@ -1580,7 +1592,7 @@ void App::choose_firmware(const std::string& id, bool clear) {
     firmware().set_override(id, path);
     config_.set_string_map("firmware/overrides", overrides);
     save_config();
-    show_firmware();
+    show_firmware(firmware_core_);
   };
   if (clear) {
     apply({});
@@ -1622,7 +1634,7 @@ bool App::install_firmware(const std::filesystem::path& path) {
     notify(std::string("Could not install the ROM: ") + e.what());
   }
   if (ui_->firmware_open()) {
-    show_firmware();
+    show_firmware(firmware_core_);
   }
   return true;
 }

@@ -38,7 +38,7 @@ public:
   struct Callbacks {
     // The start screen's Start: a machine, and the model of it chosen there (empty for one without models).
     std::function<void(const std::string& core_id, const std::string& model)> start_machine;
-    std::function<void()> open_firmware;
+    std::function<void(bool all)> open_firmware;  // every machine's, or the selected one's
     std::function<void(const std::string& id, bool clear)> choose_firmware;
     std::function<void()> open_firmware_folder;
     std::function<void()> resume;
@@ -174,7 +174,8 @@ public:
     std::string system;
     std::vector<FirmwareRow> rows;
   };
-  void show_firmware(std::vector<FirmwareSystem> systems);
+  // `all`: every machine's, with their list down the side; else the one machine given.
+  void show_firmware(std::vector<FirmwareSystem> systems, bool all);
   // The same page while the files are still being read: how many of how many (0: not known yet).
   void show_firmware_check(int files, int total);
   void scroll_firmware_to_end();  // dev capture after layout
