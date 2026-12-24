@@ -123,8 +123,16 @@ using Cpu = devices::Z80<Link>;
 
 // The system's wait for the tape's next change, which also looks for ESC. It counts down in E.
 constexpr std::array<std::uint8_t, 11> kWaitChange = {0x1D, 0xDB, 0x1A, 0xFE, 0x1B, 0x28, 0x0F, 0xDB, 0x1D, 0xAA, 0xF2};
-constexpr std::array<Z80TapeSkip::PollLoop, 1> kPollLoops = {
-    {{kWaitChange, 4 + 11 + 7 + 7 + 11 + 4 + 10, 7, Cpu::E, true, -1, 7}}};
+// S-OS SWORD's waits for a rise and for a fall, which look for ESC first.
+constexpr std::array<std::uint8_t, 12> kWaitRise = {0xDB, 0x1A, 0xFE, 0x1B, 0x37, 0xC8,
+                                                    0xDB, 0x1D, 0x2F, 0x07, 0x30, 0xF4};
+constexpr std::array<std::uint8_t, 12> kWaitFall = {0xDB, 0x1A, 0xFE, 0x1B, 0x37, 0xC8,
+                                                    0xDB, 0x1D, 0x2F, 0x07, 0x38, 0xF4};
+constexpr int kSwordCycles = 11 + 7 + 4 + 5 + 11 + 4 + 4 + 12;
+constexpr std::array<Z80TapeSkip::PollLoop, 3> kPollLoops = {
+    {{kWaitChange, 4 + 11 + 7 + 7 + 11 + 4 + 10, 7, Cpu::E, true, -1, 7},
+     {kWaitRise, kSwordCycles, 8, -1, false, 1, 6},
+     {kWaitFall, kSwordCycles, 8, -1, false, 1, 6}}};
 
 class Smc777 final : public MachineBase, private OnScreenKeyboard {
   friend struct Link;

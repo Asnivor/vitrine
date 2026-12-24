@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Vitrine contributors
 
 // The SMC-777: its ROM asks for a disk, the system and BASIC start and work, games of every kind of disk run, the
-// palette board is there or not, a program saved loads again, the kanji ROM is read, the keyboard's processor answers
-// and states replay.
+// palette board is there or not, a program saved to disk or tape loads again, the kanji ROM is read, the keyboard's
+// processor answers and states replay.
 
 #include "cores/shared/tests/test_machine.h"
 
@@ -33,8 +33,8 @@ void type(TestMachine& machine, std::string_view text) {
     char character;
     const char* key;
   };
-  constexpr std::array<Shifted, 5> kShifted = {
-      {{'"', "Key '"}, {'+', "Key ="}, {'*', "Key 8"}, {'(', "Key 9"}, {')', "Key 0"}}};
+  constexpr std::array<Shifted, 6> kShifted = {
+      {{':', "Key ;"}, {'"', "Key '"}, {'+', "Key ="}, {'*', "Key 8"}, {'(', "Key 9"}, {')', "Key 0"}}};
   for (const char character : text) {
     const auto shifted = std::ranges::find(kShifted, character, &Shifted::character);
     if (character == '\n') {
@@ -126,6 +126,24 @@ TEST_CASE("SMC-777 software runs from disk (local)", "[smc777][local]") {
   }
 }
 
+TEST_CASE("SMC-777 runs a program from drive 2 under CP/M (local)", "[smc777][local]") {
+  TestMachine machine("smc777", "smc777c");
+  machine.insert_file("disk1", kSoftware / "cpm22__cpm22.imd");
+  machine.insert_file("disk2", kSoftware / "SMC-777__Cross Chase (2021-05-13)(Caruso, Fabrizio)[turn-based].dsk");
+  machine.run(1500);
+  type(machine, "B:\n");
+  machine.run(100);
+  type(machine, "XCSMC777\n");
+  machine.run(500);
+  std::string text; // 80 columns
+  for (int index = 0; index < 80 * kLines; ++index) {
+    const std::uint8_t character = machine.peek(static_cast<std::uint16_t>(index), "Text");
+    text += character >= 0x20 && character < 0x7F ? static_cast<char>(character) : ' ';
+  }
+  INFO(text);
+  CHECK(text.find("Lure the enemies") != std::string::npos);
+}
+
 TEST_CASE("SMC-777 palette board (local)", "[smc777][local]") {
   // Dragon's Alphabet sets colours that the plain machine doesn't have.
   constexpr std::uint32_t kBackground = 0xFF003333u;
@@ -161,6 +179,58 @@ TEST_CASE("SMC-777 saves a program to disk (local)", "[smc777][local]") {
   second.run(60);
   INFO(screen(second));
   CHECK(shows(second, " 333"));
+}
+
+TEST_CASE("SMC-777 saves to tape and loads again, hurried or not (local)", "[smc777][local]") {
+  // S-OS SWORD has the commands; Sony's own system only converts cassettes to disks.
+  constexpr std::uint16_t kFirst = 0x5000;
+  constexpr int kSize = 0x400;
+  const auto start = [](TestMachine& machine) {
+    machine.insert_file("disk1", kSoftware / "sos22__s-os sword monitor 2.0.1dd");
+    machine.run(1000);
+    machine.press({"Key Cap Lock"}); // it knows capitals only
+    machine.run(20);
+  };
+  const auto expected = [](int index) { return static_cast<std::uint8_t>(index * 7 + (index >> 8)); };
+  std::vector<std::uint8_t> image;
+  {
+    TestMachine machine("smc777", "smc777c");
+    start(machine);
+    auto* ram = machine.session().core().service<emu::MemoryDomains>()->find("RAM");
+    REQUIRE(ram != nullptr);
+    for (int index = 0; index < kSize; ++index) {
+      ram->poke(static_cast<std::uint64_t>(kFirst + index), expected(index));
+    }
+    machine.insert("tape", machine.session().core().service<emu::TapeDeckStatus>()->blank_tape()->image, "blank.csw");
+    machine.press({"Record Tape"});
+    type(machine, "S T:TEST:5000:53FF:5000\n");
+    REQUIRE(machine.run_until([&] { return shows(machine, "Complete"); }, 1500));
+    machine.run(60);
+    const auto written = machine.session().core().service<emu::MediaBay>()->written(machine.slot("tape"), 0);
+    REQUIRE(written.has_value());
+    image = written->image;
+  }
+  std::array<int, 2> frames{};
+  for (const bool hurried : {false, true}) {
+    TestMachine machine("smc777", "smc777c", {{"accelerate", hurried}});
+    start(machine);
+    machine.insert("tape", image, "saved.csw");
+    type(machine, "L T:TEST\n");
+    machine.press({"Play Tape"});
+    int& taken = frames[hurried ? 1 : 0];
+    const std::uint16_t last = kFirst + kSize - 1;
+    while (machine.peek(last, "RAM") != expected(kSize - 1) && taken < 1500) {
+      machine.run(1);
+      ++taken;
+    }
+    int wrong = 0;
+    for (int index = 0; index < kSize; ++index) {
+      wrong += machine.peek(static_cast<std::uint16_t>(kFirst + index), "RAM") != expected(index) ? 1 : 0;
+    }
+    INFO(screen(machine));
+    CHECK(wrong == 0);
+  }
+  CHECK(frames[1] < frames[0]);
 }
 
 TEST_CASE("SMC-777 kanji ROM (local)", "[smc777][local]") {
