@@ -12,7 +12,9 @@ Branch `cl/japanz80`. Removed when the work is finished.
 | Mitsubishi MULTI 8 | The same; TOSEC's Ruptus and Cross Chase are its software. MAME's three tapes are missing |
 
 Documents, READMEs, rows and the on-screen keyboards' styles are written; no card is possible (no free photographs).
-Left: screenshots of the on-screen keyboards, what the documents say was checked, the full suite and the debug build.
+Not built yet: what follows c287a04 (the PHC-25's two screen pages in `loading.cpp`, with its test).
+
+Left: what the build of c287a04 shows; screenshots of the on-screen keyboards, what the documents say was checked, the full suite and the debug build.
 
 All five start in the third build (7539b51): 11 tests failed, whose causes are mended. The SMC-777 saves to tape and
 loads through S-OS SWORD; the skip learnt its two waits.
