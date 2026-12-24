@@ -94,6 +94,7 @@ private:
   void begin_type2(std::uint8_t cmd);
   void begin_type3(std::uint8_t cmd);
   void force_interrupt(std::uint8_t cmd);
+  void watch_index();
   void tick_seek(int cpu_cycles);
   void do_verify();
   void finish_type1();
@@ -149,6 +150,8 @@ private:
   int write_index_ = 0;
   std::vector<std::uint8_t> format_buf_;
   int read_addr_index_ = 0;
+  bool index_interrupts_ = false; // a Force Interrupt asked for one at every index pulse
+  bool index_before_ = false;
 };
 
 } // namespace vitrine::devices

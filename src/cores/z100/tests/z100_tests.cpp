@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-// The Zenith Z-100: the monitor starts on the 8085, goes over to the 8088 and answers the keyboard, Z-DOS, MS-DOS and CP/M
-// start from disks, and states replay.
+// The Zenith Z-100: the monitor starts on the 8085, goes over to the 8088 and answers the keyboard, Z-DOS, MS-DOS and
+// CP/M start from disks, and states replay.
 
 #include "cores/shared/tests/test_machine.h"
 
@@ -31,7 +31,7 @@ int steps(TestMachine& machine) {
 TEST_CASE("Z-100: the monitor starts and its keys are bound", "[z100][local]") {
   TestMachine machine("z100", "z100", {{"start", std::string("monitor")}});
   machine.run(900);
-  CHECK(machine.lit_pixels() > 100);
+  CHECK(machine.lit_pixels() > 50); // its prompt, a pointing hand
   cores::testing::check_controls(machine);
 }
 

@@ -98,6 +98,7 @@ void Wd1793::reset() {
   state_ = State::Idle;
   drq_ = false;
   type1_status_ = true;
+  index_interrupts_ = false;
   xfer_.clear();
   xfer_ptr_ = 0;
   xfer_due_.clear();
@@ -137,6 +138,7 @@ void Wd1793::write_command(std::uint8_t value) {
   if ((status_ & ST_BUSY) != 0) {
     return;
   }
+  index_interrupts_ = false;
   raise_intrq(false);
   if (value < 0x80) {
     begin_type1(value);
@@ -279,6 +281,19 @@ void Wd1793::force_interrupt(std::uint8_t cmd) {
   if ((cmd & 0x08) != 0) {
     raise_intrq(true);  // immediate interrupt
   }
+  // With this bit, each index pulse interrupts until the next command: a turning disk's sign for the Z-100's CP/M.
+  const auto* drive = active_drive();
+  index_interrupts_ = (cmd & 0x04) != 0;
+  index_before_ = drive != nullptr && drive->index();
+}
+
+void Wd1793::watch_index() {
+  const auto* drive = active_drive();
+  const bool index = drive != nullptr && drive->index();
+  if (index && !index_before_) {
+    raise_intrq(true);
+  }
+  index_before_ = index;
 }
 
 void Wd1793::clock(int cpu_cycles) {
@@ -286,6 +301,9 @@ void Wd1793::clock(int cpu_cycles) {
     if (d != nullptr) {
       d->clock(cpu_cycles);
     }
+  }
+  if (index_interrupts_) {
+    watch_index();
   }
   switch (state_) {
   case State::TypeISeek: tick_seek(cpu_cycles); break;
@@ -712,7 +730,7 @@ void Wd1793::raise_drq(bool asserted) {
 }
 
 void Wd1793::sync_state(emu::StateArchive& ar) {
-  ar.section("Wd1793", 4, [&] {
+  ar.section("Wd1793", 5, [&] {
     ar.sync("status", status_);
     ar.sync("command", command_);
     ar.sync("track_reg", track_reg_);
@@ -791,6 +809,10 @@ void Wd1793::sync_state(emu::StateArchive& ar) {
     if (ar.section_version() >= 4) {
       ar.sync("clock_2mhz", clock_2mhz_);
       ar.sync("high_density", high_density_);
+    }
+    if (ar.section_version() >= 5) {
+      ar.sync("index_interrupts", index_interrupts_);
+      ar.sync("index_before", index_before_);
     }
     auto weak_state = weak_rng.state();
     ar.sync("weak_rng", weak_state);
