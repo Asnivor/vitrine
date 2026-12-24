@@ -3,8 +3,8 @@
 
 #pragma once
 
+#include "cores/shared/disk_station.h"
 #include "cores/shared/slot_bay.h"
-#include "cores/shared/upd765_station.h"
 #include "emu/services.h"
 #include "emu/state_archive.h"
 
@@ -35,18 +35,6 @@ public:
 private:
   Upd765Station station_;
   bool in_reset_ = false; // port &E6 holds the controller's reset
-};
-
-// The drive light: the disks' while they work, else the tape's.
-class DriveLights final : public emu::DriveLight {
-public:
-  DriveLights(const emu::DriveLight& tape, const DiskUnit& disks) : tape_(tape), disks_(disks) {}
-  [[nodiscard]] bool light_on() const override { return disks_.busy() || tape_.light_on(); }
-  [[nodiscard]] std::string light_label() const override { return disks_.busy() ? "Disk" : tape_.light_label(); }
-
-private:
-  const emu::DriveLight& tape_;
-  const DiskUnit& disks_;
 };
 
 } // namespace vitrine::cores::pasopia

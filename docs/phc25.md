@@ -5,7 +5,7 @@ Core id `phc25`: Sanyo's home computer of 1982, sold in Japan and, with other RO
 ## 1. Status
 
 Built (2026-12-23):
-- **Models.** The European machine, and the Japanese one if its character ROM is found (section 4).
+- **Models.** The European machine, and the Japanese one, whose software hasn't been tried.
 - **Picture.** An MC6847 with 6K of memory: text and its semigraphics, four colours at 128 x 192 and two at 256 x 192.
 - **Sound.** The PSG-01 add-on: an AY-3-8910 with two joystick sockets.
 - **Tape.** `.phc` files as BASIC's own signal, WAV and CSW; recording. Loads are accelerated by default.
@@ -35,8 +35,7 @@ Both have 16K of RAM, 6K for the picture and 24K of ROM.
 ## 4. Firmware
 
 All local only: no permission to redistribute has been found. The ids, sizes and SHA-1s are in
-[firmware.md](firmware.md). The Japanese machine also needs its character ROM (`022_04a.ic6`, 4096 bytes, SHA-1
-`88b5095a5d3f09f9f508c8779c02823a887b7ba6`), which is not among the files here, so that model has not been run.
+[firmware.md](firmware.md). Each machine has a character ROM of its own; the Japanese one's (`022_04a.ic6`) has kana.
 
 ## 5. Controls
 
@@ -73,7 +72,7 @@ and states.
 
 ## 9. Not done
 
-- **The Japanese model** has not been run, for want of its character ROM.
+- **The Japanese model** has started BASIC and calculated; no tape of its own has been found.
 - **MAP-1010**, a program in the software list, is not among the files.
 - **The loop that polls ESC** while the tape is searched is not accelerated.
 - **A model card.** Commons has no photograph of the machine.

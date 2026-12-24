@@ -24,6 +24,7 @@
 #include "cores/fp1100/video.h"
 #include "cores/shared/bus_domain.h"
 #include "cores/shared/cassette.h"
+#include "cores/shared/disk_station.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/matrix_keyboard.h"
 #include "cores/shared/parallel_printer.h"
@@ -122,7 +123,7 @@ public:
               throw devices::TapeFormatError("The FP-1100 takes tapes as WAV or CSW.");
             },
             clock_, kClockHz),
-        disks_({kDiskGeometry, {"d88", "dsk", "imd", "td0"}, devices::FloppyDriveProfile::kFloppy525Pc360}, kClockHz),
+        disks_(kDiskGeometry, {"d88", "dsk", "imd", "td0"}, kClockHz, {devices::FloppyDriveProfile::kFloppy525Pc360}),
         light_(cassette_, disks_),
         second_(video_, keyboard_, cassette_, printer_, clock_, switches_from(params.sync_settings)),
         debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
@@ -214,23 +215,12 @@ public:
       second_.sync_state(archive);
       bell_.sync_state(archive);
       cassette_.sync_state(archive);
-      archive.section("disks", 1, [&] { disks_.sync_state(archive); });
+      disks_.sync_state(archive);
       printer_.sync_state(archive);
     });
   }
 
 private:
-  class Light final : public DriveLight {
-  public:
-    Light(const Cassette& cassette, const Upd765Station& disks) : cassette_(cassette), disks_(disks) {}
-    [[nodiscard]] bool light_on() const override { return disks_.busy() || cassette_.light_on(); }
-    [[nodiscard]] std::string light_label() const override { return disks_.busy() ? "Disk" : cassette_.light_label(); }
-
-  private:
-    const Cassette& cassette_;
-    const Upd765Station& disks_;
-  };
-
   static void load_rom(const CoreCreateParams& params, const std::string& name, std::span<std::uint8_t> rom) {
     const auto image = params.firmware ? params.firmware(name) : std::nullopt;
     if (!image || image->size() != rom.size()) {
@@ -398,7 +388,7 @@ private:
   MatrixKeyboard keyboard_;
   Cassette cassette_;
   Upd765Station disks_;
-  Light light_;
+  TapeAndDiskLight light_;
   SlotBay bay_;
   ParallelPrinter printer_;
   SecondProcessor second_;

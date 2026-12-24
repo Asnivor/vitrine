@@ -122,9 +122,9 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | Agat | [agat.md](agat.md) | The printer card, the keys К1 to К9, the 140K card's own PROMs, the Agat-7's larger boards |
 | UKNC | [uknc.md](uknc.md) §8 | The IDE hard disk, the AY, the Covox, the mouse |
 | Orion-128 | [orion128.md](orion128.md) §9 | The IDE monitors and clock, Orion-Pro software, CP/M disks that DOS¤ doesn't start |
-| Sanyo PHC-25 | [phc25.md](phc25.md) §9 | The Japanese model has not run (its character ROM is missing), the field rates are a conclusion |
+| Sanyo PHC-25 | [phc25.md](phc25.md) §9 | Software for the Japanese model (none found), the field rates are a conclusion |
 | Bandai RX-78 | [rx78.md](rx78.md) §9 | The second cartridge slot, the line's and field's measured lengths |
-| Sony SMC-777 | [smc777.md](smc777.md) §9 | Loading from tape by its own command, the kanji ROM, Cross Chase; the SMC-70 has no ROM dumps here |
+| Sony SMC-777 | [smc777.md](smc777.md) §9 | Loading from tape by its own command, the kanji board's second ROM, Cross Chase; the SMC-70 has no ROM dumps here |
 | Casio FP-1100 | [fp1100.md](fp1100.md) §9 | The FP-1000 (no main ROM), RAM, ROM and RS-232C packs |
 | Mitsubishi MULTI 8 | [multi8.md](multi8.md) §9 | Software of its own time (none found), disks (no ROM), the keyboard's program (not dumped) |
 | Vector-06C | [vector06.md](vector06.md) §9 | A hard disk, the Vector-06C.02, software for the Covox |

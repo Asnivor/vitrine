@@ -414,8 +414,6 @@ add_library(vitrine_cores_shared STATIC
   shared/matrix_keyboard.h
   shared/parallel_printer.h
   shared/slot_bay.h
-  shared/upd765_station.cpp
-  shared/upd765_station.h
   shared/vp128_station.cpp
   shared/vp128_station.h
   shared/z80_debug.h

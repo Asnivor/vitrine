@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vitrine contributors
 
 // The SMC-777: its ROM asks for a disk, the system and BASIC start and work, games of every kind of disk run, the
-// palette board is there or not, a program saved loads again, the keyboard's processor answers and states replay.
+// palette board is there or not, a program saved loads again, the kanji ROM is read, the keyboard's processor answers
+// and states replay.
 
 #include "cores/shared/tests/test_machine.h"
 
@@ -160,6 +161,30 @@ TEST_CASE("SMC-777 saves a program to disk (local)", "[smc777][local]") {
   second.run(60);
   INFO(screen(second));
   CHECK(shows(second, " 333"));
+}
+
+TEST_CASE("SMC-777 kanji ROM (local)", "[smc777][local]") {
+  if (!std::filesystem::exists(cores::testing::kLocalData / "firmware/smc777/kanjirom.dat")) {
+    SKIP("The kanji ROM is missing");
+  }
+  TestMachine machine("smc777", "smc777c");
+  machine.run(400);
+  // the character &3021, read as BASIC does: its code to the two ports, then its lines with the number in B
+  constexpr std::array<std::uint8_t, 25> kProgram = {0xF3, 0x01, 0x7E, 0x00, 0x3E, 0xB0, 0xED, 0x79, 0x3E,
+                                                     0x21, 0xD3, 0x7F, 0x21, 0x00, 0xD0, 0x3E, 0x20, 0xED,
+                                                     0xA2, 0x04, 0x04, 0x3D, 0x20, 0xF9, 0x76};
+  auto& core = machine.session().core();
+  auto* ram = core.service<emu::MemoryDomains>()->find("RAM");
+  REQUIRE(ram != nullptr);
+  for (std::size_t index = 0; index < kProgram.size(); ++index) {
+    ram->poke(0xC000 + index, kProgram[index]);
+  }
+  REQUIRE(core.service<emu::Debuggable>()->set_register("PC", 0xC000));
+  machine.run(2);
+  // the second line is a stroke from end to end
+  CHECK(machine.peek(0xD001, "RAM") == 0x7F);
+  CHECK(machine.peek(0xD011, "RAM") == 0xFC);
+  CHECK(machine.peek(0xD000, "RAM") == 0x00);
 }
 
 TEST_CASE("SMC-777 states replay (local)", "[smc777][local]") {

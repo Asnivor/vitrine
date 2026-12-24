@@ -25,7 +25,8 @@ class Z80TapeSkip {
 public:
   // A loop that polls the cassette input: its bytes, from the first to the jump back, and the T-states and opcode
   // fetches of one pass. A loop that times the wait counts its passes in a register (`counter`, its index in
-  // Cpu::Regs), by `step` a pass. One that ends in a JP to its own start leaves the address out of `code` and sets `absolute`.
+  // Cpu::Regs), by `step` a pass. One that ends in a JP to its own start leaves the address out of `code` and sets
+  // `absolute`.
   struct PollLoop {
     std::span<const std::uint8_t> code;
     int cycles;

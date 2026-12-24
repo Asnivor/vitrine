@@ -26,18 +26,12 @@ constexpr std::uint8_t kCallSeen = 0x80;
 
 constexpr int kMoreTracks = 80;
 
-Upd765Station::Setup setup(int tracks) {
-  Upd765Station::Setup out;
-  out.geometry = {tracks, 2, 10, 512, 1, 24};
-  out.extensions = {"img", "imd", "td0", "dsk", "hfe"};
-  out.drive =
-      tracks == kMoreTracks ? devices::FloppyDriveProfile::kFloppy525 : devices::FloppyDriveProfile::kFloppy525Pc360;
-  return out;
-}
-
 } // namespace
 
-DiskController::DiskController(int tracks, std::int64_t clock_hz) : station_(setup(tracks), clock_hz) {
+DiskController::DiskController(int tracks, std::int64_t clock_hz)
+    : station_({tracks, 2, 10, 512, 1, 24}, {"img", "imd", "td0", "dsk", "hfe"}, clock_hz,
+               {.profile = tracks == kMoreTracks ? devices::FloppyDriveProfile::kFloppy525
+                                                 : devices::FloppyDriveProfile::kFloppy525Pc360}) {
   station_.controller().clock_8mhz = true;
   station_.controller().ready_tied = true;
 }

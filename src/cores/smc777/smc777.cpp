@@ -44,6 +44,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace vitrine::cores {
@@ -59,6 +60,14 @@ constexpr int kSoundWait = 32;            // the CPU's cycles that the chip's RE
 
 constexpr std::size_t kRomSize = 0x4000;
 constexpr std::uint8_t kFloating = 0xFF;
+
+// The kanji board's ROM: JIS rows from &21, 96 characters to a row, each 16 lines of its left half and 16 of its right.
+constexpr const char* kKanjiRom = "smc777-kanji.rom";
+constexpr std::size_t kKanjiSize = 0x23400;
+constexpr int kFirstKanjiRow = 0x21;
+constexpr int kFirstKanjiColumn = 0x20;
+constexpr int kKanjiColumns = 0x60;
+constexpr int kKanjiBytes = 32;
 
 // The single outputs of port &1C and its twin, by their number; the value is in bit 4.
 enum Output : std::uint8_t {
@@ -143,6 +152,9 @@ public:
       throw std::runtime_error("The SMC-777 needs its ROM (smc777.rom): see the firmware manager.");
     }
     std::ranges::copy(*rom, rom_.begin());
+    if (auto kanji = params.firmware(kKanjiRom); kanji && kanji->size() == kKanjiSize) {
+      kanji_ = std::move(*kanji);
+    }
 
     constexpr std::array<const char*, 6> kContacts = {"Up", "Down", "Left", "Right", "Button 1", "Button 2"};
     for (std::size_t index = 0; index < sticks_.size(); ++index) {
@@ -228,6 +240,7 @@ public:
       archive.sync("field_interrupt", field_interrupt_);
       archive.sync("field_detected", field_detected_);
       archive.sync("stick_outputs", stick_outputs_);
+      archive.sync_array("kanji_code", std::span(kanji_code_));
       archive.sync("printer_took_byte", printer_took_byte_);
       archive.sync("drive", drive_);
       archive.sync("motor_until", motor_until_);
@@ -365,6 +378,17 @@ private:
     }
   }
 
+  // The character chosen by its JIS code, one byte of its picture by the port address's high byte.
+  [[nodiscard]] std::uint8_t read_kanji(int line) const {
+    const int row = kanji_code_[0] - kFirstKanjiRow;
+    const int column = kanji_code_[1] - kFirstKanjiColumn;
+    if (row < 0 || column < 0) {
+      return kFloating;
+    }
+    const auto at = static_cast<std::size_t>((row * kKanjiColumns + column) * kKanjiBytes + line % kKanjiBytes);
+    return at < kanji_.size() ? kanji_[at] : kFloating;
+  }
+
   // ---- ports ----
   // Where a port of the picture's memory is: the low bits of the port above the address's high byte.
   static std::size_t memory_index(std::uint16_t port, int mask) {
@@ -413,6 +437,8 @@ private:
       return read_disk(port);
     case 0x51:
       return read_sticks((address & 0x100) != 0);
+    case 0x7E:
+      return read_kanji(address >> 8);
     default:
       return kFloating;
     }
@@ -468,6 +494,10 @@ private:
       break;
     case 0x51:
       write_stick_output(value & kOutputNumber, (value & kOutputValue) != 0);
+      break;
+    case 0x7E:
+    case 0x7F:
+      kanji_code_[static_cast<std::size_t>(port & 1)] = value & 0x7F;
       break;
     case 0x52:
       video_.set_level(address >> 8 & 0x0F, address >> 12 & 3, static_cast<std::uint8_t>(value >> 4));
@@ -540,6 +570,7 @@ private:
   const bool accelerate_;
   std::array<std::uint8_t, kRomSize> rom_{};
   std::array<std::uint8_t, 0x10000> ram_{};
+  std::vector<std::uint8_t> kanji_; // empty without the board
 
   Cpu cpu_;
   Video video_;
@@ -554,6 +585,7 @@ private:
   std::array<std::size_t, 2 * kStickContacts> sticks_{};
   std::array<std::uint8_t, 2> sticks_down_{};
 
+  std::array<std::uint8_t, 2> kanji_code_{};
   bool rom_selected_ = true;
   bool rom_to_be_ = true;
   std::uint8_t rom_change_ = 0; // the instructions until it takes place
@@ -651,7 +683,11 @@ public:
          "SMC-777 ROM",
          true,
          {{"3c24b742c38bbaac85c0409652ba36e20f4687a1", kRomSize, "SMC-777 ROM"},
-          {"a7396f5c292f11639ffbf0b909e8473c5aa63518", kRomSize, "SMC-777 ROM, second version"}}}};
+          {"a7396f5c292f11639ffbf0b909e8473c5aa63518", kRomSize, "SMC-777 ROM, second version"}}},
+        {kKanjiRom,
+         "SMC-777 kanji ROM (MAME marks it a bad dump)",
+         false,
+         {{"65175c8357bcfc043d312d19cf84ec4cae7369dc", kKanjiSize, "kanjirom.dat", KnownDump::Status::Bad}}}};
     return kFirmware;
   }
 
