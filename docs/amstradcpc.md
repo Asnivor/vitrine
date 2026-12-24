@@ -284,7 +284,8 @@ what MAME's driver leaves open. The machine has no V9938: the "MSX" in it is MSX
   3.333 MHz with /WAIT let go every second clock, the CRTC at 1.667 MHz, the PSG at 833 kHz. The disk controller keeps
   the 16 MHz one.
 - **The two finer modes**, 320 x 200 in 16 colours and 640 x 200 in 4, are the mode register's 3 and 1 with HIGHTX set.
-  Two bytes a character of eight pixels, from 32K: the CRTC's MA10 is the RAM's A14.
+  Two bytes a character of eight pixels, from 32K: the CRTC's MA10 is the RAM's A14. They are 48 us wide and lie to
+  the right of the CPC's picture, so the visible picture is 32 pixels wider here.
 - **HIGHTY** changes over A11 and A14 for the CPU in pages 0 to 3, which gives the makers' order of lines.
 - **The mapper:** four registers of 32 pages at &7Cxx to &7Fxx, readable by any IN with A15 low. With MAPMOD off they
   are one, the 6128's RAM configuration with two more banks.
@@ -295,6 +296,7 @@ what MAME's driver leaves open. The machine has no V9938: the "MSX" in it is MSX
   four-colour modes use the next set of colours (the Power Writer's lines of status).
 - **The clock** (an MC146818) starts at 14 October 1993, 0:00, in every session, as with a flat battery: SETUP's settings
   last as long as the machine is on.
+- **The disk controller's READY** is the motor's latch, not the drive's own line.
 - **The disk controller's INT** is bit 1 of the 8255's port B, which on a CPC is a strap of the maker's name.
 - **The printer** is on the PSG's port B, its strobe on port C bit 4.
 - **The keyboard** has an eleventh line: F1 to F5, HELP, INS, and the hard sign.

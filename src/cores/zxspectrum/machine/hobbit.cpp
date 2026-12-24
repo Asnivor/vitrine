@@ -6,12 +6,15 @@
 #include "cores/zxspectrum/machine/hobbit.h"
 
 #include <algorithm>
+#include <bit>
 #include <string_view>
 
 namespace vitrine::cores::zx {
 
 namespace {
 
+constexpr std::uint8_t kPortRow = 0x05;
+constexpr std::uint8_t kPortBorder = 0x06;
 constexpr std::uint8_t kPortSystem = 0x0F;
 constexpr std::uint8_t kPortNetworkData = 0x34;
 constexpr std::uint8_t kPortNetworkControl = 0x35;
@@ -135,14 +138,19 @@ void Hobbit::write_bus(std::uint16_t addr, std::uint8_t value) {
 }
 
 // The second byte of the shadow system's RETN is the last it fetches: the return address comes from the other memory.
+// (Told by the stack's address, as the tracer and the debugger read the opcode's bytes too. A stack above the ROMs is
+// the same in both, and is not read through here.)
 std::uint8_t Hobbit::read_memory(std::uint16_t addr) {
-  const std::uint8_t value = read_bus(addr);
-  if (leaving_ && addr == kShadowReturn + 1) {
-    leaving_ = false;
-    shadow_ = false;
-    rebuild_memory_map();
+  if (leaving_ && addr == ((cpu_.Regs[Cpu::SPh] << 8) | cpu_.Regs[Cpu::SPl])) {
+    leave_shadow();
   }
-  return value;
+  return read_bus(addr);
+}
+
+void Hobbit::leave_shadow() {
+  leaving_ = false;
+  shadow_ = false;
+  rebuild_memory_map();
 }
 
 // Reads go straight to the memory but in the shadow configurations, whose lowest 16K is half ROM and half RAM.
@@ -179,6 +187,7 @@ void Hobbit::reset_logic() {
   leaving_ = false;
   key_ = 0;
   counter_ = 0;
+  row_ = 0xFF;
   network_.reset();
   next_scan_ = cpu_.TotalExecutedCycles;
   rebuild_memory_map();
@@ -219,6 +228,9 @@ void Hobbit::trap_trdos(std::uint16_t addr) {
   if (cpu_.TotalExecutedCycles >= next_scan_) {
     next_scan_ = cpu_.TotalExecutedCycles + ula_->clock_speed / kScansPerSecond;
     scan_keys();
+  }
+  if (leaving_) {
+    leave_shadow();
   }
   if (addr >= 0x4000) {
     if (shadow_ || dos_) {
@@ -311,11 +323,22 @@ std::uint8_t Hobbit::read_port(std::uint16_t port) {
     if (current_frame_cycle() < kRetraceLines * ula_->scanline_time) {
       result &= ~kRetraceBit;
     }
+    if (!shadow_) {
+      row_ = static_cast<std::uint8_t>(port >> 8);
+    }
     if (has_shadow_ && (system_ & kMaskPortNmi) == 0) {
       raise_nmi();
     }
     return static_cast<std::uint8_t>(result);
   }
+  // (These two are read off the shadow system: it puts an extra key into the answer to the program's own read of the
+  // row its table gives, and sounds its click over the border's colour.)
+  case kPortRow: {
+    constexpr int kRowShift = 5;
+    constexpr int kLastRow = 7;
+    return static_cast<std::uint8_t>((std::min(std::countl_one(row_), kLastRow) << kRowShift) | 0x1F);
+  }
+  case kPortBorder: return last_fe;
   case kPortSystem:
     input_read_ = true;
     if ((key_ & kKeyDown) != 0) {
@@ -371,6 +394,7 @@ void Hobbit::sync_model_state(emu::StateArchive& ar) {
     ar.sync("leaving", leaving_);
     ar.sync("key", key_);
     ar.sync("counter", counter_);
+    ar.sync("row", row_);
     ar.sync("frame_key", frame_key_);
     ar.sync("next_scan", next_scan_);
   });

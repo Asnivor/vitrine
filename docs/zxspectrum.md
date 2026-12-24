@@ -94,8 +94,10 @@ of a ULA, and 48K. The Kompakt (1991) is the same board with a Didaktik 80's con
 - **Port &0F** chooses what is in the lowest 16K (BASIC, DOS, Forth, shadow, or RAM) and reads the last key's code.
 - **Two screens**: &4000, or CP/M's at &E000, by the /DTR of the network's 8251.
 - **Disk**: the Beta 128's controller and ports. `.trd` and the rest, or CP/M's 80 by 2 by 5 by 1024 as a plain `.img`.
-- **Not modelled**: the network, the printer, and the Russian layout's own port (&05), which nobody has worked out. No
-  dump of InterCompex's CP/M disk is known.
+- **Ports &05 and &06** are worked out from the shadow ROM. The first has the number of the row that the program last read
+  from port &FE in its top three bits, 0 for A15's and 7 for A8's. The second gives back what was last written to &FE.
+  The ROM needs them to hand the extra keys to BASIC.
+- **Not modelled**: the network and the printer. No dump of InterCompex's CP/M disk is known.
 
 ## The ATM Turbos
 
@@ -105,16 +107,18 @@ contention. The Turbo 2 and 2+ are ported from MAME; the first Turbo from its do
 | `machine` | | RAM | Its own |
 |---|---|---|---|
 | `AtmTurbo1` | ATM Turbo (v4.x, 1991) | 512K | 7 MHz by a switch (`atm_turbo`); port &FDFD for the upper pages; the address of port &FE chooses the picture and CP/M's map |
-| `AtmTurbo2` | ATM Turbo 2 (v6.x, 1992) | 512K | a memory manager (any page in any window), a text mode, IDE |
+| `AtmTurbo2` | ATM Turbo 2 (v6.x, 1992) | 512K | a memory manager (any page in any window), a text mode, IDE; port &77's bit 5 doesn't switch its interrupt, as the 2+'s does |
 | `AtmTurbo2Plus` | ATM Turbo 2+ (v7.x, 1993) | 1 MB | as the 2, with a microcontroller for the PC's keyboard |
 
 - **Pictures**: the Spectrum's; 320 by 200 with a colour of 16 for every pixel; 640 by 200 with two colours to each eight;
-  and 80 by 25 text (Turbo 2 on) from the character generator (`zx.atmfont`). Sixteen colours come from 64.
+  and 80 by 25 text (Turbo 2 on) from the character generator (`zx.atmfont`). Sixteen colours come from 64; the first
+  Turbo's palette has its bits in another order, taken from what its ROM writes for the Spectrum's colours.
 - **Port &77** (Turbo 2): the picture, the speed, the interrupts; its address switches the memory manager, CP/M and the
   palette. **Port &F7** puts a page in a window. Both answer only while TR-DOS's or CP/M's ROM is in.
 - **Hard disk**: the Turbo 2's IDE, a `.hdf` or raw image in the "Hard disk" slot. What a game writes stays out of the
   file until it is exported, and is in the savestates.
-- **Disk**: TR-DOS's as the Pentagon's, and CP/M's 800K disks (80 by 2 by 5 by 1024) as a plain `.img`.
+- **Disk**: TR-DOS's as the Pentagon's, and CP/M's 800K disks (80 by 2 by 5 by 1024) as a plain `.img`. The 2+'s ROM
+  starts CP/M 2.2 without a disk; the first Turbo's reads it from its system disk, of which no dump is known.
 - **Keyboard**: the 2+'s controller answers its commands on port &FE by a model of its program, not by running it. Its
   clock starts at noon on 1 January 1995 and counts the machine's own frames.
 - **Sound**: the AY at 1.75 MHz, the beeper and the 8-bit DAC at &FB.

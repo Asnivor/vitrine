@@ -52,6 +52,7 @@ private:
 
   [[nodiscard]] int configuration() const;
   [[nodiscard]] std::uint8_t read_low(std::uint16_t addr) const;
+  void leave_shadow();
   void raise_nmi();
   void scan_keys();
   [[nodiscard]] int key_code() const;
@@ -67,6 +68,7 @@ private:
   bool leaving_ = false;                           // in the shadow system's RETN
   std::uint8_t key_ = 0;                           // the last key's code; bit 7 while it is down
   std::uint8_t counter_ = 0;
+  std::uint8_t row_ = 0xFF;                        // the rows the program last read, low for chosen
   std::uint8_t frame_key_ = 0;                     // one of the keys round the Spectrum's, held this frame
   std::int64_t next_scan_ = 0;
 };

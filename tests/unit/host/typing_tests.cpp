@@ -183,6 +183,10 @@ TEST_CASE("A TR-DOS disk starts from the Pentagon's menu", "[typing]") {
   CHECK(loading("zxspectrum", "a.trd", disk("boot    ", 'B'), pentagon).ends_with("\n~150R\n"));
   CHECK(loading("zxspectrum", "a.trd", disk("Ab.1    ", 'B'), pentagon).ends_with("\n~150R\"{Caps Shift+A}b.1\"\n"));
   CHECK(loading("zxspectrum", "a.trd", disk("screen  ", 'C'), pentagon).empty());
+  CHECK(loading("zxspectrum", "a.trd", disk("boot    ", 'B'), {{"machine", "Hobbit"}}) == "~350R\n");
+  CHECK(loading("zxspectrum", "a.trd", disk("game    ", 'B'), {{"machine", "Hobbit"}}) == "~350R\"game\"\n");
+  CHECK(loading("zxspectrum", "a.trd", disk("boot    ", 'B'), {{"machine", "AtmTurbo1"}}) ==
+        "~250{Down Cursor}~10\n~250R\n");
 }
 
 TEST_CASE("A Spectrum's clone gets its own way to load", "[typing]") {
@@ -192,8 +196,14 @@ TEST_CASE("A Spectrum's clone gets its own way to load", "[typing]") {
   for (const char* model : {"DidaktikGama", "DidaktikM", "DidaktikKompakt"}) {
     CHECK(loading("zxspectrum", "a.tap", tape, {{"machine", model}}) == "~250J\"\"\n{Play}");
   }
-  for (const char* model : {"Hobbit", "AtmTurbo1", "AtmTurbo2", "AtmTurbo2Plus"}) {
-    CHECK(loading("zxspectrum", "a.tap", tape, {{"machine", model}}).empty());
+  CHECK(loading("zxspectrum", "a.tap", tape, {{"machine", "Hobbit"}}) == "~350Y\n~50J\"\"\n{Play}");
+  for (const char* model : {"AtmTurbo1", "AtmTurbo2", "AtmTurbo2Plus"}) {
+    const auto script = loading("zxspectrum", "a.tap", tape, {{"machine", model}});
+    CHECK(script.starts_with("~250{Down Cursor}~10{Down Cursor}~10{Down Cursor}~10"));
+    CHECK(script.ends_with("\n~250J\"\"\n{Play}"));
+  }
+  for (const char* model : {"DidaktikM", "DidaktikKompakt"}) {
+    CHECK(loading("zxspectrum", "a.d80", tape, {{"machine", model}}) == "~250R\n");
   }
   // the Aleste starts MSX-DOS by itself
   const std::vector<std::uint8_t> disk(737280);

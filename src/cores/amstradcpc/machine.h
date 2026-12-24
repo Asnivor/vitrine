@@ -501,6 +501,7 @@ private:
   void fdc_catch_up();
   void select_ram_bank();
   void repage_aleste();
+  void wire_fdc_ready();
   void overlay_roms(int lower_slot);
   [[nodiscard]] std::size_t aleste_address(std::uint16_t addr) const;
   void write_extend_port(std::uint8_t value);

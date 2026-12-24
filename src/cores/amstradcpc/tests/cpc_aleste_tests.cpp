@@ -179,11 +179,11 @@ TEST_CASE("Aleste: its own modes run on the slower crystal and show their colour
     REQUIRE(m.ga.high_resolution());
     // 312 lines of 108 characters, two CPU cycles each
     CHECK(m.last_frame_cycles() == 312 * 108 * 2);
-    // 20.2 ms of sound
+    // 20.2 ms of sound at 48 kHz
     m.execute_frame(true);
     const auto samples = m.end_audio_frame().size() / 2;
-    CHECK(samples >= 890);
-    CHECK(samples <= 893);
+    CHECK(samples >= 969);
+    CHECK(samples <= 972);
     const auto seen = colours_of(m);
     const auto count_pens = [&](int pens) {
       int found = 0;
@@ -195,7 +195,8 @@ TEST_CASE("Aleste: its own modes run on the slower crystal and show their colour
       return found;
     };
     CHECK(count_pens(mode == 1 ? 4 : 16) == (mode == 1 ? 3 : 15));
-    // 640 of the line's 864 pixels in the monitor's 1024: the picture's width is that of the CPC's 768 to within a few
+    // 640 pixels are 48 us, 768 of the monitor's 16 to a microsecond (less a black pixel or two of the pattern's), and
+    // both ends of them are within its window
     const int width = m.monitor.width();
     const auto* row = m.monitor.picture().data() + static_cast<std::ptrdiff_t>(m.monitor.height() / 2) * width;
     int left = width;
@@ -206,8 +207,10 @@ TEST_CASE("Aleste: its own modes run on the slower crystal and show their colour
         right = std::max(right, x);
       }
     }
-    CHECK(right - left > 745);
-    CHECK(right - left < 762);
+    CHECK(right - left > 750);
+    CHECK(right - left < 772);
+    CHECK(left > 8);
+    CHECK(right < width - 1);
   }
 }
 

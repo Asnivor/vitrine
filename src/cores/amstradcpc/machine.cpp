@@ -126,9 +126,24 @@ void SpeechUnit::sync_state(emu::StateArchive& ar) {
 
 // ---- the machine ----
 
+namespace {
+
+// The Aleste's finer modes are 48 us of the line, as wide as the whole of the CTM644's window, and lie 1.6 us right of
+// the CPC's picture: its window shows that much more on the right.
+devices::CrtMonitor::Profile monitor_profile(const Config& config) {
+  auto profile = devices::CrtMonitor::Profile::ctm644(config.visible_border);
+  if (config.aleste() && config.visible_border) {
+    constexpr int kMoreOnTheRight = 32;
+    profile.trim_right -= kMoreOnTheRight;
+  }
+  return profile;
+}
+
+} // namespace
+
 Machine::Machine(Config config)
     : cpu(Link{this}), ga(*this, gate_array_for(config.model)), crtc(crtc_type_of(config.crtc_type), ga), ppi(*this),
-      monitor(devices::CrtMonitor::Profile::ctm644(config.visible_border)), synth(8192), config_(std::move(config)) {
+      monitor(monitor_profile(config)), synth(8192), config_(std::move(config)) {
   // RAM0-RAM7, then the memory expansion's banks above the 6128's own second 64K
   ram_.assign(static_cast<std::size_t>(4 + 4 * config_.ram_banks) * kPage, 0);
   cpu.IoOnThirdMicrosecond = true;  // OUT (C),r8's I/O on its 3rd microsecond (ACCC 4.4.3)
@@ -172,6 +187,7 @@ Machine::Machine(Config config)
       fdc_.drives[3] = drive_b_.get();
     }
     fdc_.configure_timing(kCpuHz);
+    fdc_.ready_change_irq = !config_.aleste();  // (see wire_fdc_ready)
     fdc_.fm_reads = false;  // the data separator is MFM only (fdc_gen on a 6128: FM reads find nothing)
     drive_a_.configure_timing(kCpuHz);
     if (drive_b_) {
@@ -470,7 +486,17 @@ void Machine::write_port(std::uint16_t port, std::uint8_t value) {
       if (drive_b_) {
         drive_b_->motor_on = fdc_motor_;
       }
+      wire_fdc_ready();
     }
+  }
+}
+
+// The Aleste's READY is its motor latch (D71), not the drive's own line, so that switching the motor off ends a command
+// that finds no disk (the makers' circuit description). Its MSX-DOS BIOS (788Fh) takes the first interrupt after a SEEK
+// for the seek's: were the change of READY reported too, it would read before the head is there.
+void Machine::wire_fdc_ready() {
+  if (config_.aleste()) {
+    fdc_.ready_tied = fdc_motor_;
   }
 }
 
@@ -967,6 +993,7 @@ void Machine::soft_reset() {
     fdc_catch_up();
     fdc_.reset();
     fdc_motor_ = false;
+    wire_fdc_ready();
     drive_a_.motor_on = false;
     if (drive_b_) {
       drive_b_->motor_on = false;
@@ -1066,6 +1093,7 @@ void Machine::sync_state(emu::StateArchive& ar) {
     ar.sync("tape_motor", tape_motor_);
     ar.sync("coast_until", coast_until_);
     ar.sync("fdc_motor", fdc_motor_);
+    wire_fdc_ready();
     ar.sync("fdc_last_cycle", fdc_last_cycle_);
     cpu.sync_state(ar);
     if (asic_) {

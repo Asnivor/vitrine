@@ -73,6 +73,18 @@ protected:
 private:
   static constexpr std::size_t kColours = 16;
 
+  // Which bits of the palette's byte light a gun.
+  struct GunBits {
+    int strong = 0;
+    int weak = 0;
+  };
+  struct PaletteBits {
+    GunBits red;
+    GunBits green;
+    GunBits blue;
+  };
+  [[nodiscard]] const PaletteBits& palette_bits() const;
+
   void reset_picture();
   void set_colour(std::size_t index);
   [[nodiscard]] std::uint8_t pixel(int half_dot, int line) const;

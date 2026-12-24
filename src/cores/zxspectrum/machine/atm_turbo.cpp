@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <string_view>
+#include <utility>
 
 namespace vitrine::cores::zx {
 
@@ -138,26 +139,36 @@ void AtmTurbo::reset_picture() {
   bright_border_ = false;
   // The registers' power-on contents aren't known: a Spectrum's colours, which is what every ROM sets first.
   for (std::size_t i = 0; i < kColours; ++i) {
-    int lit = ((i & 1) != 0 ? 0x01 : 0) | ((i & 2) != 0 ? 0x02 : 0) | ((i & 4) != 0 ? 0x10 : 0);
-    if ((i & kBright) != 0) {
-      lit |= (lit << 5) & 0x60;
-      lit |= (i & 4) != 0 ? 0x80 : 0;
+    const PaletteBits& bits = palette_bits();
+    int lit = 0;
+    for (const auto& [chosen, gun] : {std::pair{1, bits.blue}, std::pair{2, bits.red}, std::pair{4, bits.green}}) {
+      if ((i & static_cast<std::size_t>(chosen)) != 0) {
+        lit |= 1 << gun.strong;
+        lit |= (i & kBright) != 0 ? 1 << gun.weak : 0;
+      }
     }
     palette_[i] = static_cast<std::uint8_t>(~lit);
     set_colour(i);
   }
 }
 
-// Two bits for each colour, low for lit: green on 4 and 7, red on 1 and 6, blue on 0 and 5, the first of each the
-// stronger.
+// Two bits for each colour, low for lit.
+const AtmTurbo::PaletteBits& AtmTurbo::palette_bits() const {
+  // (the first Turbo's as its ROM sets the Spectrum's colours: &FF to &F8, then &FF, &F6, &ED, &E4...)
+  static constexpr PaletteBits kTurbo1{.red = {1, 4}, .green = {2, 5}, .blue = {0, 3}};
+  static constexpr PaletteBits kTurbo2{.red = {1, 6}, .green = {4, 7}, .blue = {0, 5}};
+  return config_.type == MachineType::AtmTurbo1 ? kTurbo1 : kTurbo2;
+}
+
 void AtmTurbo::set_colour(std::size_t index) {
   constexpr int kStrong = 0xAA;
   constexpr int kWeak = 0x55;
   const int lit = ~palette_[index];
-  const auto level = [&](int strong, int weak) {
-    return static_cast<std::uint32_t>(((lit >> strong) & 1) * kStrong + ((lit >> weak) & 1) * kWeak);
+  const auto level = [&](const GunBits& gun) {
+    return static_cast<std::uint32_t>(((lit >> gun.strong) & 1) * kStrong + ((lit >> gun.weak) & 1) * kWeak);
   };
-  colours_[index] = Ula::rgb(level(1, 6), level(4, 7), level(0, 5));
+  const PaletteBits& bits = palette_bits();
+  colours_[index] = Ula::rgb(level(bits.red), level(bits.green), level(bits.blue));
 }
 
 void AtmTurbo::write_palette(std::uint8_t value) {
@@ -448,7 +459,7 @@ constexpr std::uint16_t kControlNotCpm = 0x0200;
 constexpr std::uint16_t kControlPaletteLocked = 0x4000;
 constexpr std::uint8_t kControlMode = 0x07;
 constexpr std::uint8_t kControlTurbo = 0x08;
-constexpr std::uint8_t kControlInterrupts = 0x20;
+constexpr std::uint8_t kControlInterrupts = 0x20;  // (the 2+'s)
 
 // Port &F7: the page (inverted), and what it is.
 constexpr std::uint8_t kPageBits = 0x3F;
@@ -561,7 +572,7 @@ void AtmTurbo2::reset_paging() {
   control_ = static_cast<std::uint8_t>(Mode::Spectrum);
   ata_high_ = 0;
   set_turbo(false);
-  ula_->display_control = Ula::kInterruptOff;
+  ula_->display_control = config_.type == MachineType::AtmTurbo2Plus ? Ula::kInterruptOff : std::uint8_t{0};
   key_mode_ = KeyMode::Matrix;
   command_next_ = false;
   argument_next_ = false;
@@ -672,7 +683,9 @@ void AtmTurbo2::write_control(std::uint16_t port, std::uint8_t value) {
   default: mode_ = Mode::Spectrum; break;
   }
   set_turbo((value & kControlTurbo) != 0);
-  ula_->display_control = (value & kControlInterrupts) != 0 ? std::uint8_t{0} : Ula::kInterruptOff;
+  // (the first Turbo 2 hasn't the switch: its ROM waits for interrupts with the bit low)
+  const bool interrupts = (value & kControlInterrupts) != 0 || config_.type != MachineType::AtmTurbo2Plus;
+  ula_->display_control = interrupts ? std::uint8_t{0} : Ula::kInterruptOff;
   rebuild_memory_map();
 }
 
