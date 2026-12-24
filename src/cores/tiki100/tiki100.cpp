@@ -251,6 +251,7 @@ private:
     ctc_.reset();
     dart_.reset();
     pio_.reset();
+    printer_.strobe(false); // the port drives nothing
     sound_.update(synth_, static_cast<int>(sound_time()));
     sound_.reset();
     update_scroll();

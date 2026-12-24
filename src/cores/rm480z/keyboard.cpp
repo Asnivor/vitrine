@@ -62,7 +62,7 @@ std::vector<MatrixRow> keyboard_rows() {
         {"Key Up", "↑", "", "", 6, 3, "Up"},
         {"Key F2", "F2", "", "", 6, 6, "Right Alt+F2", 1.0f, kModifier}},
        0.5f},
-      {{{kCapsLock, "CAPS LOCK", "", "", -1, 0, "Caps Lock", 1.0f, kModifier},
+      {{{kCapsLock, "CAPS LOCK", "", "", -1, 0, "CapsLock", 1.0f, kModifier},
         {"Key A", "A", "", "", 5, 5, "A"},
         {"Key S", "S", "", "", 1, 4, "S"},
         {"Key D", "D", "", "", 1, 5, "D"},

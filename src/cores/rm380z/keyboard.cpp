@@ -71,7 +71,7 @@ std::vector<MatrixRow> keyboard_rows() {
         key("Key P", "P", "", 'p', "P"), key("Key @", "@", "`", '@', "["), key("Key [", "[", "{", '[', "]"),
         key("Key _", "_", "", '_', "`"), key("Key Return", "RETURN", "", 0x0D, "Return, Keypad Enter", 1.3f, kModifier)},
        0.6f},
-      {{modifier("Key Caps Lock", "CAPS LOCK", kCapsBit, "Caps Lock", 1.0f, kModifier), key("Key A", "A", "", 'a', "A"),
+      {{modifier("Key Caps Lock", "CAPS LOCK", kCapsBit, "CapsLock", 1.0f, kModifier), key("Key A", "A", "", 'a', "A"),
         key("Key S", "S", "", 's', "S"), key("Key D", "D", "", 'd', "D"), key("Key F", "F", "", 'f', "F"),
         key("Key G", "G", "", 'g', "G"), key("Key H", "H", "", 'h', "H"), key("Key J", "J", "", 'j', "J"),
         key("Key K", "K", "", 'k', "K"), key("Key L", "L", "", 'l', "L"), key("Key ;", ";", "+", ';', ";"),

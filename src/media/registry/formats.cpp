@@ -94,7 +94,11 @@ bool starts(Data d, std::string_view text, std::size_t at = 0) {
   return d.size() >= at + text.size() && std::equal(text.begin(), text.end(), d.begin() + static_cast<std::ptrdiff_t>(at),
                                                     [](char a, std::uint8_t b) { return static_cast<std::uint8_t>(a) == b; });
 }
-bool cpm_sectors(Data d) { return devices::identify_cpm_sectors(d) != nullptr; }
+constexpr std::string_view kCpmDiskMachines = "osborne kaypro qx10"; // the machines whose .cpm files are images of sectors
+bool cpm_sectors(Data d) {
+  const auto* format = devices::identify_cpm_sectors(d);
+  return format != nullptr && kCpmDiskMachines.contains(format->machine);
+}
 bool extended_dsk(Data d) { return starts(d, "EXTENDED"); }
 bool plain_dsk(Data d) { return devices::is_cpc_dsk(d) && !extended_dsk(d); }
 
@@ -423,7 +427,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"microbeedisk", "sectors (Microbee)", Kind::Disk, "ss80 ds40 ds80", "microbee", nullptr, ""},
     Format{"hectordisk", "sectors (Hector)", Kind::Disk, "he2 he7 he8 hmd", "hector", nullptr, ""},
     Format{"mtxdisk", "sectors (Memotech MTX)", Kind::Disk, "mfloppy mfl", "mtx", nullptr, ""},
-    Format{"cpmdisk", "sectors (Osborne, Kaypro, Epson QX-10)", Kind::Disk, "cpm", "osborne kaypro qx10",
+    Format{"cpmdisk", "sectors (Osborne, Kaypro, Epson QX-10)", Kind::Disk, "cpm", kCpmDiskMachines,
            whole<cpm_sectors, kContents>, "it has a CP/M directory where the machine's disks have theirs"},
     Format{"x12d", "2D (Sharp X1)", Kind::Disk, "2d", "x1", nullptr, ""},
     Format{"odi", "ODI (Orion-128, Specialist)", Kind::Disk, "odi", "orion128 specialist", nullptr, ""},

@@ -122,7 +122,7 @@ std::vector<MatrixRow> rows_with(const CountryKeys& country) {
         {"Key Keypad 5", "5", "", "", 0, 5, "Keypad 5"},
         {"Key Keypad 6", "6", "", "", 0, 6, "Keypad 6"}},
        0.5f},
-      {{{"Key Lock", "LOCK", "", "", 9, 5, "Caps Lock", 1.0f, kModifier},
+      {{{"Key Lock", "LOCK", "", "", 9, 5, "CapsLock", 1.0f, kModifier},
         {"Key A", "A", "", "", 2, 1, "A"},
         {"Key S", "S", "", "", 4, 3, "S"},
         {"Key D", "D", "", "", 2, 4, "D"},

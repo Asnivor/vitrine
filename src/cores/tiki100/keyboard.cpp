@@ -74,7 +74,7 @@ const std::vector<MatrixRow>& keyboard_rows() {
         {"Key Keypad %", "%", "", "", 9, 6, ""}},
        0.5f},
       {{{"Key Angre", "ANGRE", "", "", 1, 2, "Delete", 1.0f, kModifier},
-        {"Key Lock", "LOCK", "", "", 1, 7, "Caps Lock"},
+        {"Key Lock", "LOCK", "", "", 1, 7, "CapsLock"},
         {"Key A", "A", "", "", 1, 3, "A"},
         {"Key S", "S", "", "", 2, 2, "S"},
         {"Key D", "D", "", "", 2, 6, "D"},
