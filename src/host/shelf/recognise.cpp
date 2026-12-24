@@ -300,6 +300,8 @@ constexpr FolderWord kFolders[] = {
     {"ms-0511", "uknc"},
     {"ms 0511", "uknc"},
     {"ms0511", "uknc"},
+    {"dvk-3", "dvk"},
+    {"dvk", "dvk"},
     {"partner-01.01", "radio86rk", "Partner 01.01"},
     {"partner 01.01", "radio86rk", "Partner 01.01"},
     {"radio-86rk", "radio86rk"},
@@ -462,6 +464,15 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   }
   if (ext == "msa" && d.size() >= 2 && d[0] == 0x0E && d[1] == 0x0F) {
     return {"atarist"};
+  }
+  // A DVK's system disk: 800K, with NOP first and the address of the disk controller, 172140, in the boot block.
+  constexpr std::string_view kKmdAddress("\x60\xF4", 2);
+  constexpr std::size_t kSector = 512;
+  if ((ext == "dsk" || ext == "img") && size == 819'200 && d.size() >= kSector &&
+      starts(d, std::string_view("\xA0\x00", 2)) &&
+      std::string_view(reinterpret_cast<const char*>(d.data()), kSector).find(kKmdAddress) !=
+          std::string_view::npos) {
+    return {"dvk"};
   }
   // A UKNC's system disk: ten sectors of 512 bytes a track, and a boot block that begins with NOP and BR .+34.
   constexpr std::uint64_t kUkncSide = 80 * 10 * 512;

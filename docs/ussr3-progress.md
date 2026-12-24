@@ -12,11 +12,14 @@ Nothing here has been compiled, run or tested yet.
 - The media tool knows `rku`, `rk8`, `pki` (with its leading E6), `ramdisk` and `cpm`.
 - The Partner 01.01, a model of `radio86rk` (`partner.cpp`, `docs/radio86rk.md` §12), with its tests, shelf and loading lines.
 
+- Core `dvk`: the DVK-3 (`src/cores/dvk`), the KMD (`src/devices/storage/floppy/controllers/kmd`) and RSEL's
+  `select_register()` in the 1801VM2; tests `[dvk]`, `[kmd]`; shelf, typing, key colours, monitor, firmware rows, notices.
+
 ## Next step
 The first build: `[ut88],[radio86rk],[media],[shelf],[typing],[input],[allcores],[presets]`. Look at the Partner's picture (the
 character ROM's bank order is worked out, not seen), its colour tapes and its sound.
 
-Then: DVK-2 and DVK-3, cards, and `ut88`'s §8.
+Then: `[dvk]` and `[kmd]`; the DVK-2 (MC1201.01, 1801VM1) with the BASIC and FOCAL ROMs, cards, and `ut88`'s §8.
 
 ## Open questions
 - The Micro-80's vertical blanking length isn't in the article; 320 lines are assumed.

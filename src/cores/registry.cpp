@@ -24,6 +24,7 @@
 #include "cores/crvision/crvision.h"
 #include "cores/dragon/dragon.h"
 #include "cores/dragonbeta/dragonbeta.h"
+#include "cores/dvk/dvk.h"
 #include "cores/einstein/einstein.h"
 #include "cores/electron/electron.h"
 #include "cores/enterprise/enterprise.h"
@@ -120,7 +121,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &archimedes_factory(), &atarist_factory(),    &x68000_factory(),     &ql_factory(),       &mac_factory(),
       &apple2gs_factory(), &z1013_factory(), &specialist_factory(), &lviv_factory(), &primo_factory(),
       &orion128_factory(), &pc98_factory(), &pc88va_factory(), &fmtowns_factory(), &ibmpc_factory(),
-      &bk_factory(), &newbrain_factory(), &korvet_factory(), &agat_factory(), &uknc_factory(),
+      &bk_factory(), &newbrain_factory(), &korvet_factory(), &agat_factory(), &uknc_factory(), &dvk_factory(),
       &vector06_factory(), &pmd85_factory(), &pasopia_factory(), &kc87_factory(), &z88_factory(),
       &m100_factory(), &tutor_factory(), &ut88_factory(), &jukebox_factory(), &testcore_factory(),
   });

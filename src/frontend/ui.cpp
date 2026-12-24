@@ -138,7 +138,8 @@ constexpr KeySize kKeySizes[] = {
     {"primo-a", 44.0f, 4.0f},        {"primo-b", 44.0f, 4.0f},
     {"orion", 44.0f, 4.0f},          {"ms7007", 42.0f, 4.0f},
     {"korvet", 38.0f, 4.0f},          {"agat7", 40.0f, 4.0f},
-    {"agat9", 40.0f, 4.0f},          {"uknc", 38.0f, 4.0f}};
+    {"agat9", 40.0f, 4.0f},          {"uknc", 38.0f, 4.0f},
+    {"dvk", 36.0f, 4.0f}};
 
 KeySize key_size(std::string_view shape) {
   for (const auto& k : kKeySizes) {

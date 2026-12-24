@@ -623,6 +623,22 @@ add_library(vitrine_uknc STATIC
 target_link_libraries(vitrine_uknc PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_uknc)
 
+add_library(vitrine_dvk STATIC
+  dvk/console.cpp
+  dvk/console.h
+  dvk/disks.cpp
+  dvk/disks.h
+  dvk/dvk.cpp
+  dvk/dvk.h
+  dvk/graphics.cpp
+  dvk/graphics.h
+  dvk/keyboard.cpp
+  dvk/keyboard.h
+  dvk/terminal.cpp
+  dvk/terminal.h)
+target_link_libraries(vitrine_dvk PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_dvk)
+
 add_library(vitrine_korvet STATIC
   korvet/keyboard.cpp
   korvet/keyboard.h
@@ -1262,7 +1278,7 @@ target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)
 target_link_libraries(vitrine_cores PRIVATE vitrine_ut88)
-target_link_libraries(vitrine_cores PRIVATE vitrine_agat vitrine_korvet vitrine_uknc)
+target_link_libraries(vitrine_cores PRIVATE vitrine_agat vitrine_korvet vitrine_uknc vitrine_dvk)
 add_library(vitrine_mz80b STATIC
   mz80b/keyboard.cpp
   mz80b/keyboard.h

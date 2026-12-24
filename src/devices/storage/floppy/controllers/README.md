@@ -7,6 +7,7 @@ This folder groups floppy-controller implementations and their readmes.
 - [`i8271/`](i8271/README.md): Intel 8271 controller used by Acorn and BBC Micro machines.
 - [`iwm/`](iwm/README.md): Apple's IWM, for the Macintosh (and, in time, the Apple IIGS).
 - [`k1801vp128/`](k1801vp128/README.md): the Soviet 1801VP1-128 of the Elektronika BK, a coder of MFM words without commands.
+- [`kmd/`](kmd/README.md): the КМД of the later DVKs, which moves whole files between the disk and memory by itself.
 - [`upd765/`](upd765/README.md): NEC uPD765 family controller used by CPC and PC-compatible-style disk hardware.
 - [`wd1772/`](wd1772/README.md): Western Digital 1772 controller used by several 8-bit machines.
 - [`wd1793/`](wd1793/): Western Digital 1793 controller implementation; it has no README yet.

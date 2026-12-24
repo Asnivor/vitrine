@@ -125,6 +125,10 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   rt11[2] = 0x0D;
   rt11[3] = 0x01;
   CHECK(first("g/x.dsk", rt11) == "uknc");
+  rt11[0x8E] = 0x60; // the DVK's controller's address
+  rt11[0x8F] = 0xF4;
+  CHECK(first("g/x.dsk", rt11) == "dvk");
+  CHECK(first("USSR/DVK-3/x.dsk", bytes("")) == "dvk");
   CHECK(first("USSR/Korvet/x.cas", bytes("")) == "korvet");
   CHECK(first("g/x.81", bytes("")) == "zx81");
   CHECK(first("g/x.k7", bytes("")) == "thomson?");

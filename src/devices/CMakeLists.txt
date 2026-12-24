@@ -612,6 +612,8 @@ target_sources(vitrine_devices PRIVATE
   io/k1801vp014/k1801vp014.h
   storage/floppy/controllers/k1801vp128/k1801vp128.cpp
   storage/floppy/controllers/k1801vp128/k1801vp128.h
+  storage/floppy/controllers/kmd/kmd.cpp
+  storage/floppy/controllers/kmd/kmd.h
   storage/tape/formats/bk_tape/bk_tape.cpp
   storage/tape/formats/bk_tape/bk_tape.h
   video/k1801vp037/k1801vp037.cpp
@@ -795,6 +797,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/k1801vm2/tests/k1801vm2_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/k1801vp014/tests/k1801vp014_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/k1801vp128/tests/k1801vp128_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/kmd/tests/kmd_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/bk_tape/tests/bk_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/newbrain_tape/tests/newbrain_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/k1801vp037/tests/k1801vp037_tests.cpp

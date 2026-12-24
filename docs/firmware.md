@@ -1630,6 +1630,15 @@ The COP420's only dump has lost a bit in two bytes: the core mends them, as MAME
 |---|---|---|---|---|
 | `uknc.rom` | UKNC ROM | **required** | no | `UKNC ROM, 32K`, 32768, `b3c7c678c41ffa9b37f654fbf20fef7d19e6407b`, ideal<br>`UKNC ROM, without the last 512 bytes`, 32256, `3009c138715059216db4cc284134713de89c0158`, ideal |
 
+## DVK (`dvk`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `dvk.monitor` | MC1201.02 console and boot ROM (K1801RE2-279) | **required** | no | `K1801RE2-279`, 8192, `d4e54a607bac99661b58cef4e87e8036851c5452`, ideal |
+| `dvk.ksm0` | KSM terminal, first ROM | **required** | no | `KSM D32`, 2048, `20f8f95119bc7fc6e0f16c67864e339a86edb44d`, ideal |
+| `dvk.ksm1` | KSM terminal, second ROM | **required** | no | `KSM D33`, 2048, `1f4f82c2f88f1e8615ec02076559dc606497e654`, ideal |
+| `dvk.ksm_font` | KSM terminal, characters | **required** | no | `KSM D31`, 2048, `c7871a96f135db05c3c8d718fbdf1728e22e72b7`, ideal |
+
 ## NEC PC-98 (`pc98`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

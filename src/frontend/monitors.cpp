@@ -298,6 +298,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "uknc") {
     return find_bezel("cm8833"); // it was sold with a colour or a monochrome monitor of its own
   }
+  if (core == "dvk") {
+    return find_bezel("bwtv"); // its own monochrome monitor, the Elektronika MS 6105, isn't drawn: a plain set stands in
+  }
   if (core == "korvet") {
     return find_bezel("cm8833"); // it was sold with a colour or monochrome monitor of its own
   }

@@ -122,6 +122,7 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | Korvet | [korvet.md](korvet.md) | Memory waits (no measurement), the classroom network, the serial mouse, the printer |
 | Agat | [agat.md](agat.md) | The printer card, the keys К1 to К9, the 140K card's own PROMs, the Agat-7's larger boards |
 | UKNC | [uknc.md](uknc.md) §8 | The IDE hard disk, the AY, the Covox, the mouse |
+| DVK | [dvk.md](dvk.md) §6 | The DVK-1 and DVK-2, the hard disk, the second serial port, the printer |
 | Orion-128 | [orion128.md](orion128.md) §9 | The IDE monitors and clock, Orion-Pro software, CP/M disks that DOS¤ doesn't start |
 | Vector-06C | [vector06.md](vector06.md) §9 | A hard disk, the Vector-06C.02, software for the Covox |
 | PMD 85 | [pmd85.md](pmd85.md) §9 | The PMD 32 disk unit (no images), the ROM disk, IMS-2, MIF 85, four of the Alfa's keys |
