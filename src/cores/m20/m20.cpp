@@ -141,7 +141,7 @@ public:
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override;
   [[nodiscard]] VideoView video() const override { return video_.view(); }
   [[nodiscard]] AudioView audio() const override { return {audio_}; }
-  [[nodiscard]] Rational refresh_rate() const override { return Rational{kCharacterHz, video_.field_characters()}; }
+  [[nodiscard]] Rational refresh_rate() const override { return Rational{kCharacterHz, static_cast<std::uint64_t>(video_.field_characters())}; }
   [[nodiscard]] FrameCounters counters() const override { return counters_; }
   void reset_counters() override { counters_ = {}; }
   void sync_state(StateArchive& archive) override;
