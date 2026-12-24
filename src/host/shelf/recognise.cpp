@@ -4,6 +4,7 @@
 #include "host/shelf/recognise.h"
 
 #include "devices/storage/tape/formats/newbrain_tape/newbrain_tape.h"
+#include "devices/storage/tape/formats/iq151_tape/iq151_tape.h"
 #include "devices/storage/tape/formats/pmd85_tape/pmd85_tape.h"
 
 #include <algorithm>
@@ -267,6 +268,9 @@ constexpr FolderWord kFolders[] = {
     {"pasopia 7", "pasopia", "pasopia7"},
     {"pasopia7", "pasopia", "pasopia7"},
     {"pasopia", "pasopia", "pasopia"},
+    {"iq 151", "iq151"},
+    {"iq-151", "iq151"},
+    {"iq151", "iq151"},
     {"pmd 85", "pmd85"},
     {"pmd-85", "pmd85"},
     {"pmd85", "pmd85"},
@@ -431,6 +435,14 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "com") { // a Z 9001's by its header record or an emulator plug-in's; else a PC's or CP/M's program
     const bool header = starts(d, "COM", 8) && d.size() > 16 && d[16] >= 2 && d[16] <= 4;
     return starts(d, "\xCD\x20" "B:") || header ? std::vector<std::string>{"kc87"} : std::vector<std::string>{};
+  }
+  if (ext == "hex") {
+    // Intel hex is anyone's; the IQ 151's monitor writes it with 80 bytes to a line
+    constexpr std::size_t kLongRecord = 64;
+    const auto code = devices::read_iq151_code(d);
+    if (code && code->longest_record >= kLongRecord) {
+      return {"iq151"};
+    }
   }
   if (ext == "ptp" && devices::is_pmd85_tape(d)) { // else a Primo's
     return {"pmd85"};
@@ -663,6 +675,8 @@ const std::vector<ExtensionCores>& extensions() {
       {"edd", {"vector06"}},
       {"vec", {"vector06"}},
       {"ptp", {"primo", "pmd85"}},
+      {"iqd", {"iq151"}},
+      {"mon", {"iq151"}},
       {"pmd", {"pmd85"}},
       {"02b", {"pmd85"}},
       {"rmm", {"pmd85"}},

@@ -256,10 +256,20 @@ TEST_CASE("Media: a PMD 85's tape gives its programs' names, kinds and bytes", "
   CHECK(files[1].bytes == numbers(100));
 }
 
+TEST_CASE("Media: an IQ 151's machine code gives its addresses and bytes", "[media][tape]") {
+  Bytes t;
+  constexpr std::string_view kText = ":02100000AABB89\r:01100400CC1F\r:00100001EF\r";
+  t.insert(t.end(), kText.begin(), kText.end());
+  const auto files = files_of(t, "a.mon");
+  REQUIRE(files.size() == 1);
+  CHECK(files[0].name == "program");
+  CHECK(files[0].bytes == Bytes{0xAA, 0xBB, 0, 0, 0xCC});
+}
+
 TEST_CASE("Media: a small machine's tape cut anywhere is never read past its end", "[media][tape]") {
   for (const std::string_view format : {"t64", "p00", "kcc", "kctap", "sss", "k7",  "mzf",   "ptp",   "pri",   "gtp",
                                         "cmt", "t88", "p6",  "rk",    "rko", "mtx", "zx81p", "zx81n", "zx80o", "lvt",
-                                        "pmdtape"}) {
+                                        "pmdtape", "iq151hex"}) {
     for (const int fill : {0x00, 0x01, 0x10, 0x3A, 0x80, 0xD1, 0xD3, 0xFF}) {
       for (std::size_t size = 0; size < 200; ++size) {
         const Bytes image(size, static_cast<std::uint8_t>(fill));

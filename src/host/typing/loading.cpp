@@ -548,6 +548,14 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "newbrain" && sync.get_string("disks") != "0") { // CP/M is the menu's second choice
     return "~450{Key Down}~10{Key Down}~10\n";
   }
+  if (core == "iq151") {
+    const auto module = sync.get_string("module");
+    const bool basic = module == "basic6" || module == "basicg";
+    if (one_of(ext, "hex mon")) {
+      return basic ? "~150BYE\n~20L\n{Play}" : "~150L\n{Play}"; // the monitor starts it by its last record
+    }
+    return basic && (tape || one_of(ext, "bas txt")) ? "~150MLOAD\n{Play}{Tape}RUN\n" : "";
+  }
   if (core == "pmd85" && one_of(ext, "ptp pmd 02b")) {
     if (model == "mato") {
       return {};

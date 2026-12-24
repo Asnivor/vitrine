@@ -3,6 +3,7 @@
 
 #include "media/filesystems/tape/tape_list.h"
 
+#include "devices/storage/tape/formats/iq151_tape/iq151_tape.h"
 #include "devices/storage/tape/formats/pmd85_tape/pmd85_tape.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 
@@ -559,6 +560,17 @@ void pmd85(View d, TapeFiles& out) {
   }
 }
 
+void iq151(View d, TapeFiles& out) {
+  const auto code = devices::read_iq151_code(d);
+  if (!code) {
+    return;
+  }
+  FileEntry entry;
+  entry.name = "program";
+  entry.kind = at_address("code", code->start, code->entry);
+  out.add(std::move(entry), {code->bytes, {}, {}});
+}
+
 void memotech(View d, TapeFiles& out) {
   FileEntry entry;
   entry.name = tape_text(d.subspan(1, 15));
@@ -605,6 +617,9 @@ bool is_machine_tape(std::string_view format, View d) {
     const auto basic = size >= 128 && d[0] >= 0xD3 && d[0] <= 0xD5 && d[1] == d[0] && d[2] == d[0];
     return basic || (size > 128 && d[16] >= 1 && d[16] <= 10 && word(d, 19) > word(d, 17) &&
                      near(128 + std::size_t{word(d, 19)} - word(d, 17), 256));
+  }
+  if (format == "iq151hex") {
+    return devices::read_iq151_code(d).has_value();
   }
   if (format == "pmdtape") {
     return devices::is_pmd85_tape(d);
@@ -754,6 +769,8 @@ std::unique_ptr<TapeFiles> open_machine_tape(std::string_view format, View d) {
     zx80(d, make("ZX80 program"));
   } else if (format == "lvt") {
     lviv(d, make("PK-01 Lviv tape"));
+  } else if (format == "iq151hex") {
+    iq151(d, make("IQ 151 program"));
   } else if (format == "pmdtape") {
     pmd85(d, make("PMD 85 tape"));
   } else if (format == "mtx") {

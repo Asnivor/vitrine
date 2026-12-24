@@ -6,6 +6,7 @@
 #include "common/hash.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/d88/d88.h"
+#include "devices/storage/floppy/media/fm_format.h"
 #include "devices/storage/floppy/media/mfm_format.h"
 
 #include <algorithm>
@@ -32,7 +33,9 @@ std::vector<std::uint8_t> raw_from_flux(const devices::FluxDisk& disk, const dev
       }
       const std::size_t base =
           (static_cast<std::size_t>(cylinder) * heads + static_cast<std::size_t>(head)) * sectors * sector_size;
-      for (const auto& sector : devices::mfm_format::decode_sectors(*track, random)) {
+      const auto decoded = geometry.fm ? devices::fm_format::decode_sectors(*track, random)
+                                       : devices::mfm_format::decode_sectors(*track, random);
+      for (const auto& sector : decoded) {
         const int index = sector.r - geometry.first_sector_id;
         if (index < 0 || index >= geometry.sectors_per_track || !sector.has_data) {
           continue;

@@ -17,22 +17,21 @@
 #include "cores/iq151/iq151.h"
 
 #include "cores/iq151/keyboard.h"
-#include "cores/iq151/text_tape.h"
 #include "cores/iq151/timing.h"
 #include "cores/iq151/video.h"
 #include "cores/shared/bus_domain.h"
 #include "cores/shared/cassette.h"
+#include "cores/shared/disk_station.h"
 #include "cores/shared/i8080_debug.h"
 #include "cores/shared/i8080_tape_skip.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/slot_bay.h"
-#include "cores/shared/upd765_station.h"
 #include "devices/cpu/i8080/i8080.h"
 #include "devices/io/i8259/i8259.h"
 #include "devices/io/ppi8255/ppi8255.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
-#include "devices/storage/floppy/formats/iqd/iqd.h"
+#include "devices/storage/tape/formats/iq151_tape/iq151_tape.h"
 
 #include <algorithm>
 #include <array>
@@ -129,33 +128,11 @@ constexpr RomFile kDisk = {"disc2", "DISC 2", 0x800, "3e2ca80934177e7a32d0905f5a
 
 std::string firmware_id(const RomFile& rom) { return "iq151." + std::string(rom.id); }
 
-// An 8-inch drive, one side of 77 tracks, always turning.
-devices::FloppyDriveProfile drive_profile(const devices::FluxDisk* /*disk*/) {
-  devices::FloppyDriveProfile profile;
-  profile.cylinders = devices::kIqdCylinders;
-  profile.sides = 1;
-  profile.rpm = 360;
-  profile.track_to_track_ms = 3;
-  profile.settle_ms = 15;
-  return profile;
-}
-
-FluxStationSetup disk_setup() {
-  FluxStationSetup setup;
-  setup.clock_hz = kClockHz / kCpuDivider;
-  setup.extensions = {"iqd", "imd", "td0", "hfe", "scp"};
-  setup.load = [](std::span<const std::uint8_t> image, std::string_view /*name*/) {
-    return image.size() == devices::kIqdSize ? devices::flux_from_iqd(image) : devices::load_disk_image(image);
-  };
-  setup.written_as = "iqd";
-  setup.profile = drive_profile;
-  setup.save = [](const devices::FluxDisk& disk, std::string_view name) -> std::optional<MediaBay::Written> {
-    auto written = devices::checked_disk(disk, devices::iqd_from_flux(disk), "iqd", devices::flux_from_iqd);
-    written.converted = written.converted || !(name.ends_with(".iqd") || name.ends_with(".IQD"));
-    return written;
-  };
-  return setup;
-}
+// The disk unit's: one side of 77 tracks in single density. The gaps make a turn of 5208 bytes of 32 us; IBM's gap 3 is
+// 27 bytes, with the rest in one gap before the index hole.
+constexpr devices::DiskGeometry kDiskGeometry = {77, 1, 26, 128, 1, 38, 34, true};
+// The 5.25-inch drives of 500 kbit/s were made to stand in for the 8-inch ones: 360 turns a minute, 3 ms a step.
+constexpr DiskMechanism kDiskMechanism = {devices::FloppyDriveProfile::kFloppy2Hd, "5.25inch"};
 
 class Iq151;
 
@@ -198,7 +175,7 @@ public:
         keyboard_(controller_), monitor_(load_rom(params, monitor_rom(params.sync_settings.get_string("monitor")))),
         video_(params.sync_settings.get_string("video") == "64", params.sync_settings.get_bool("graphics"),
                load_rom(params, params.sync_settings.get_string("video") == "64" ? kWideFont : kNarrowFont)),
-        cassette_({"hex", "bas", "txt", "mon"}, iq151::read_text_tape, clock_, kClockHz),
+        cassette_({"hex", "bas", "txt", "mon"}, devices::read_iq151_text, clock_, kClockHz),
         debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
         bus_([this](std::uint16_t address) { return peek(address); },
              [this](std::uint16_t address, std::uint8_t value) { poke(address, value); }) {
@@ -212,7 +189,9 @@ public:
     cassette_.set_slot_number(bay_.attach(cassette_));
     if (sync.get_bool("disk")) {
       disk_rom_ = load_rom(params, kDisk);
-      disks_ = std::make_unique<Upd765Station>(disk_setup(), "8inch");
+      disks_ = std::make_unique<Upd765Station>(
+          kDiskGeometry, std::vector<std::string>{"iqd", "imd", "td0", "hfe", "scp"}, kClockHz / kCpuDivider,
+          kDiskMechanism);
       disks_->controller().clock_8mhz = true;
       disks_->attach(bay_);
     }
@@ -232,7 +211,8 @@ public:
     if (disks_) {
       offer<DriveActivity>(*disks_);
       offer<DiskInfo>(*disks_);
-      offer<DriveLight>(*disks_);
+      light_ = std::make_unique<TapeAndDiskLight>(cassette_, *disks_);
+      offer<DriveLight>(*light_);
     } else {
       offer<DriveLight>(cassette_);
     }
@@ -347,7 +327,7 @@ private:
     ram_.fill(0xFF); // the monitor takes &FF where BASIC would be to mean that it isn't there
     video_.power_on();
     if (disks_) {
-      disks_->motors(true); // 8-inch drives turn with the mains
+      disks_->set_motors(true);
     }
     reset_line();
   }
@@ -640,6 +620,7 @@ private:
   iq151::Video video_;
   Cassette cassette_;
   std::unique_ptr<Upd765Station> disks_; // none without DISC 2
+  std::unique_ptr<TapeAndDiskLight> light_;
   SlotBay bay_;
   devices::OneBitBeeper beeper_{"beeper"};
   devices::OneBitBeeper tape_sound_{"tape_out"};

@@ -52,6 +52,7 @@
 #include "devices/storage/snapshot/sorcerer/sorcerer_snapshot.h"
 #include "devices/storage/snapshot/zx_spectrum/rzx.h"
 #include "devices/storage/snapshot/zx_spectrum/zx_snapshot.h"
+#include "devices/storage/tape/formats/iq151_tape/iq151_tape.h"
 #include "devices/storage/tape/formats/newbrain_tape/newbrain_tape.h"
 #include "devices/storage/tape/formats/oric_tap/oric_tap.h"
 #include "devices/storage/tape/formats/sorcerer_tape/sorcerer_tape.h"
@@ -414,6 +415,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"hectordisk", "sectors (Hector)", Kind::Disk, "he2 he7 he8 hmd", "hector", nullptr, ""},
     Format{"mtxdisk", "sectors (Memotech MTX)", Kind::Disk, "mfloppy mfl", "mtx", nullptr, ""},
     Format{"x12d", "2D (Sharp X1)", Kind::Disk, "2d", "x1", nullptr, ""},
+    Format{"iqd", "IQD (IQ 151)", Kind::Disk, "iqd", "iq151", sized<256256>, kBySize},
     Format{"odi", "ODI (Orion-128, Specialist)", Kind::Disk, "odi", "orion128 specialist", nullptr, ""},
     Format{"thomsonqd", "QD (Thomson)", Kind::Disk, "qd", "thomson", sized<51200>, kBySize},
     Format{"ddp", "DDP (Adam's digital data pack)", Kind::Disk, "ddp", "adam", sized<262144>, kBySize},
@@ -703,6 +705,12 @@ const auto kFormats = std::to_array<Format>({
              const bool fits = length != 0 && size >= length + 4 && size - length - 4 < kLongestTail;
              return fits && address >= 0200 && address <= 01000 && address % 2 == 0 ? kContents : kNo; },
            "its header fits its size"},
+    Format{"iq151hex", "Machine code as text (IQ 151)", Kind::Tape, "hex mon", "iq151", [](Data d, std::uint64_t size) {
+             constexpr std::size_t kLongRecord = 64; // others' Intel hex has shorter lines
+             const auto code = d.size() == size ? devices::read_iq151_code(d) : std::nullopt;
+             return !code ? kNo : code->longest_record >= kLongRecord ? kContents : kSize; },
+           "it is Intel hex"},
+    Format{"iq151text", "BASIC as text (IQ 151)", Kind::Tape, "bas txt mon", "iq151", nullptr, ""},
     Format{"microtanhex", "HEX program (Microtan 65)", Kind::Program, "hex", "microtan", whole<microtan_text, kContents>,
            "it is addresses and bytes as text"},
     Format{"xex", "Atari 8-bit program", Kind::Program, "xex com exe obx", "atari800", whole<atari_program, kContents>,

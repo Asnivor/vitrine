@@ -549,6 +549,11 @@ target_sources(vitrine_devices PRIVATE
   storage/tape/formats/vector_tape/vector_tape.cpp
   storage/tape/formats/vector_tape/vector_tape.h)
 
+# The IQ 151's: texts.
+target_sources(vitrine_devices PRIVATE
+  storage/tape/formats/iq151_tape/iq151_tape.cpp
+  storage/tape/formats/iq151_tape/iq151_tape.h)
+
 # The PMD 85's and the MATO's.
 target_sources(vitrine_devices PRIVATE
   storage/tape/formats/pmd85_tape/pmd85_tape.cpp
@@ -840,6 +845,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/io/rp5c15/tests/rp5c15_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/rk_cas/tests/rk_cas_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/vector_tape/tests/vector_tape_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/iq151_tape/tests/iq151_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/pmd85_tape/tests/pmd85_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/kc_cas/tests/kc_cas_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/tms9900/tests/tms9995_tests.cpp

@@ -63,7 +63,8 @@ FluxDisk flux_from_raw_sectors(std::span<const std::uint8_t> d, const DiskGeomet
         pos += g.sector_size;
         secs.push_back(std::move(ts));
       }
-      disk.set_track(cyl, head, mfm_format::build_standard_track(secs, g.gap3, g.index_gap));
+      disk.set_track(cyl, head, g.fm ? fm_format::build_standard_track(secs, g.gap3, g.index_gap)
+                                     : mfm_format::build_standard_track(secs, g.gap3, g.index_gap));
     }
   }
   return disk;
