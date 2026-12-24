@@ -908,7 +908,7 @@ struct Loading {
   std::string_view extensions;
   std::string_view script;
 };
-constexpr std::string_view kTapes = "c10 mtx run tap tzx pzx csw wav cas cdt uef tsx k7 k5 t77 p6 p6t t88 cmt mzf mzt m12 mtw";
+constexpr std::string_view kTapes = "c10 mtx run tap tzx pzx csw wav cas cdt uef tsx k7 k5 t77 p6 p6t t88 cmt mzf mzt m12 mtw cpf apt";
 constexpr Loading kLoading[] = {
     {"zxspectrum", "ZXSpectrum16 ZXSpectrum48", kTapes, "~110J\"\"\n"},
     // the clones' ROMs keep Sinclair's keywords, and take up to four seconds to test their memory
@@ -955,6 +955,9 @@ constexpr Loading kLoading[] = {
     {"lynx", "96K 128K", "ldf", "~200XROM\n~100EXT DIR\n"}, // its files: which to load is the user's to say
     {"mz", "", kTapes, "~200L\n"},
     {"mc10", "", kTapes, "~100CLOAD\n"},
+    {"compucolor", "", "ccvf", "~120\n~90{Auto}"}, // to the RAM question, then the key that runs the disk's MENU
+    // the title waits for a controller's key, then CLOAD asks for the tape and waits for Return
+    {"apf", "", kTapes, "~60{P1 Enter}~60CLOAD\n~90\n"},
     {"thomson", "TO8 TO8D TO9 TO9+", "fd sap hfe", "~300B"}, // the menu's BASIC 512, which starts AUTO.BAT
     {"thomson", "TO7 TO7/70", "fd sap hfe", "~200{1}"},
     {"vg5000", "", kTapes, "~200CLOAD\n"},
@@ -1038,6 +1041,19 @@ std::string pc6001_tape(std::string_view name) {
     pages = std::string("{") + name[at + 5] + "}"; // as a key: after ~150 a digit would belong to the wait
   }
   return "~150" + pages + "\n~60CLOAD\n{Tape}RUN\n";
+}
+
+// A Bally BASIC's :INPUT takes a program's characters off the tape as if they were typed, its last lines included: most
+// end with :RETURN and RUN. Where a program file has the first alone, RUN is typed. One BASIC or the other has been put
+// in (host/shelf/start_game.cpp).
+std::string bally_tape(Bytes data, bool program) {
+  std::string script = "~120:INPUT\n~20{Play}";
+  std::string text(data.begin(), data.end());
+  text.erase(text.find_last_not_of("\r\n ") + 1);
+  if (program && text.ends_with(":p")) { // RETURN in BASIC's own code
+    script += "{Tape}RUN\n";
+  }
+  return script;
 }
 
 } // namespace
@@ -1163,6 +1179,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "hector" && (tape || one_of(ext, "cin for"))) {
     return one_of(model, "interact hector1") ? "~150{L}{Play}" : "~150{1}{Play}"; // "L TO LOAD TAPE", or a menu
+  }
+  if (core == "astrocade" && (tape || ext == "prg")) {
+    return bally_tape(data, ext == "prg");
   }
   if (core == "cortex" && tape) {
     return "~150LOAD\n~50Y{Play}{Tape}RUN\n"; // it asks whether the recorder is ready
@@ -1296,7 +1315,7 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
       if (tape || one_of(ext, "cvz p 81 o gtp gal ptp pri caq tap kcc kcb tp2 kcm sss 853 854 855 lod rks rk")) {
         script += "{Play}";
       }
-      if (one_of(core, "galaksija sc3000 pc88 tvc primo vg5000 pasopia phc25 rx78")) {
+      if (one_of(core, "galaksija sc3000 pc88 tvc primo vg5000 pasopia phc25 rx78 apf")) {
         script += "{Tape}RUN\n";
       }
       if (core == "aquarius") {

@@ -23,6 +23,8 @@ made with them; older cores have their own copies of the same code.
 | `z80_debug.h` | Registers, disassembly, tracing and execution hooks over a machine's Z80 |
 | `i8080_cycles.h` | Which opcodes the 8080 fetches in five states, for machines that make it wait in each machine cycle |
 | `i8080_debug.h` | The same over a machine's 8080 |
+| `m6800_debug.h` | The same over a machine's MC6800 |
+| `f8_debug.h` | The same over a machine's F8 |
 | `cpu_debug.h` | What those have in common whatever the CPU, for a new one to add its registers and disassembler to |
 | `m6809_debug.h` | The same over a machine's 6809 |
 | `m68000_debug.h` | The same over a machine's copy of Moira, the 68000 |

@@ -16,6 +16,7 @@
 #include "devices/storage/cartridge/ibm_pcjr/jr_cartridge.h"
 #include "devices/storage/cartridge/ti99_rpk/rpk.h"
 #include "devices/storage/cartridge/timex_dck/dck.h"
+#include "devices/storage/floppy/formats/ccvf/ccvf.h"
 #include "devices/storage/floppy/formats/cgd/cgd.h"
 #include "devices/storage/hard_disk/profile/profile_image.h"
 #include "devices/storage/floppy/formats/cpm/cpm_disks.h"
@@ -717,6 +718,13 @@ const auto kFormats = std::to_array<Format>({
              return d.size() == size && is_small_tape("p2000cas", d) ? p2000_sure(d) : kNo; }, "its records count down to the last"},
     Format{"caq", "CAQ (Aquarius)", Kind::Tape, "caq", "aquarius", [](Data d, std::uint64_t size) {
              return d.size() == size && is_small_tape("caq", d) ? kContents : kNo; }, "it starts as the machine's ROM writes it"},
+    Format{"ccvf", "CCVF (Compucolor)", Kind::Disk, "ccvf", "compucolor", probe<devices::is_ccvf>, kHeader},
+    Format{"apfcas", "CAS, CPF, APT (APF)", Kind::Tape, "cas cpf apt", "apf", [](Data d, std::uint64_t size) {
+             return d.size() != size ? kNo : is_small_tape("apfcas", d) ? kContents : sized<7680, 15872>(d, size); },
+           "it is one block of the machine's length"},
+    Format{"apfdsk", "DSK (APF)", Kind::Disk, "dsk", "apf", sized<69632>, kBySize},
+    Format{"ballyprg", "PRG program (Bally Astrocade)", Kind::Tape, "prg", "astrocade", [](Data d, std::uint64_t size) {
+             return d.size() == size && is_small_tape("ballyprg", d) ? kSize : kNo; }, "it has Bally BASIC's lines and keywords"},
     Format{"hectork7", "K7, CIN (Hector, Interact)", Kind::Tape, "k7 cin", "hector", [](Data d, std::uint64_t size) {
              return d.size() == size && is_small_tape("hectork7", d) ? kContents : kNo; }, "its blocks add up"},
     Format{"hectorforth", "FOR (Hector Forth)", Kind::Tape, "for", "hector", nullptr, ""},

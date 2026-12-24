@@ -190,6 +190,8 @@ Every SHA-1 below was computed with `sha1sum` and matches MAME's `ROM_START` blo
 - Slot `drive_0` on the HRX mini Disc: `.hmd`, `.img`.
 - Slot `program` on every model: `.bin` (raw program at 0x6000).
 
+Loading: on the Interact and the Hector 1 press L; the ROM starts the recorder itself. The shelf types the key and presses Play.
+
 Starting machines: Interact "DEPRESS L TO LOAD TAPE" (L); Hector 1 "TAPEZ L:LECTURE K7
 M:MONITEUR" (L to read a tape, M for the monitor); 2HR and 2HR+ menu (2 then 1 to choose the
 Hector 1 cassette loader; 1 CASSETTE for a Hector 2 cassette; 3 BASIC III on the 2HR+); Victor
@@ -201,6 +203,9 @@ BASIC 3X and MONITRIX).
 
 Run `./scripts/build.ps1 -NoTest -Target vitrine_tests` and
 `./build/win-msvc-debug/tests/vitrine_tests.exe "[hector]"`.
+
+All 28 Interact tapes of MAME's software list were loaded by the shelf's own keys (2026-12-24) and reached their first question
+or their game: the games, *Microsoft BASIC*, *EDU-BASIC*, *Music Maestro* and the diagnostic tape among them.
 
 The suite (`src/cores/hector/tests/hector_tests.cpp`) covers: every model booting to its menu
 with the ROM-font OCR and the border; the keyboard through the controller on every model
@@ -225,6 +230,9 @@ commands and timings); boot screens were dumped for all nine models and viewed, 
 checked with `vitrine-cli` (576,000 stereo frames = 12.0 s at 50 Hz, 480,000 = 10.0 s at 60 Hz),
 and the shared `[floppy]`, `[upd765]`, `[wd1793]`, `[osk]` and `[allcores]` tags passed.
 
+Our own test ROM, `tests/roms/hector/`, runs without anyone's firmware (`[testrom]`): the RAM and its banks, each picture
+mode, the sound, the interrupt loops, the keyboard and controllers, on the Interact and each Hector.
+
 ## Open items
 
 - **Loader acceleration** is not implemented: cassette loads run in real time (about 50 s per game).
@@ -237,12 +245,18 @@ and the shared `[floppy]`, `[upd765]`, `[wd1793]`, `[osk]` and `[allcores]` tags
 - **CP/M and disk BASIC boot** are untested: there are no disk images in the local media. The
   Disc II controller path is tested only as far as the ROM's disk-boot attempt on a blank
   formatted image and the uPD765's own shared tests; no CP/M or Hector disk was booted.
+- **The Hector 1 runs at 5 MHz**, not the 1.75 MHz said above: only the clock switch, which it hasn't, slows the Z80. Our test
+  ROM counts 0BD0h loops between two interrupts where 0420h are due (found 2026-12-24, not changed).
+- **The Disc II's RAM is the Hector's**: both processors write the same 64K array, though the box has RAM of its own. Our test
+  ROM uses none there (found 2026-12-24, not changed).
 - **Timing accuracy**: the Interact's 8080 is stepped an instruction at a time (the 8080 core
   has no per-T-state bus callbacks); cassette reads are quantised to instruction boundaries there
   (the `.cin` loads still succeed). The Interact's 50 Hz interrupt period and the MAME VBlank
   timing are approximate; MAME itself marks the sound timing imperfect.
 - **Sound volume and mix** are the devices' own scales, not measured against a real Hector.
-- The on-screen keyboard's physical rows and wide keys are reconstructed from MAME's key codes
+- **The Interact's host keys** follow the French layout, though the machine is QWERTY: a core has one set of default
+  bindings for all its models. Its on-screen keyboard has its own rows, from a photograph.
+- The other models' on-screen rows and wide keys are reconstructed from MAME's key codes
   and legends; no manual photograph was available to check the keycap shapes and case colour.
 
 ## Decisions

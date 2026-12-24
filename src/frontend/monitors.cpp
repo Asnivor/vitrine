@@ -300,6 +300,18 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     const bool colour = sync.get_string("model") == "specialist-mx" || sync.get_string("colour") != "none";
     return find_bezel(colour ? "tv" : "bwtv");
   }
+  if (core == "videobrain") {
+    return find_bezel("tv"); // an aerial lead
+  }
+  if (core == "compucolor") {
+    return find_bezel("tv"); // built into a 13-inch colour television
+  }
+  if (core == "apf") {
+    return find_bezel("tv"); // an aerial lead, the Imagination Machine's too
+  }
+  if (core == "astrocade") {
+    return find_bezel("tv"); // it had an aerial lead only
+  }
   if (core == "vip") {
     // a black-and-white monitor or television, unless the colour board is in
     return find_bezel(sync.get_bool("colour") ? "tv" : "bwtv");

@@ -35,6 +35,8 @@ iq151 tape bas txt : by its contents
 nimbus hard_disk * : itself
 adam cartridge * : itself
 alphatronic cartridge * : itself
+apf cartridge * : itself
+astrocade cartridge * : itself
 amstradcpc cartridge * : itself
 amstradcpc rom * : itself
 aquarius cartridge * : itself
@@ -75,6 +77,7 @@ tutor cartridge * : itself
 tvc cart * : itself
 vector06 rommodule * : itself
 vic20 cartridge * : itself
+videobrain cartridge * : itself
 x1 rom * : itself
 z1013 rom * : itself
 z88 slot3 * : itself
@@ -140,6 +143,8 @@ z1013 tape csw wav : never, the monitor wants the addresses typed that only the 
 trs80 disk dmk dsk jv1 jv3 : itself
 trs80 disk1 dmk dsk hfe imd jv1 jv3 td0 : itself
 trs80m2 disk1 dmk dsk hfe imd td0 : itself
+
+apf disk1 dsk : never, BASIC's RUN wants the program's name
 
 # The core has a setting for it, on by default, or its document says that they start.
 atari800 program * : itself

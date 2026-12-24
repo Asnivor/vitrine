@@ -114,6 +114,14 @@ TEST_CASE("The typist presses the machine's own keys", "[typing]") {
   // on a Japanese machine it is the plus, and only there is that typed so
   CHECK(typed(pc, "multi8", "+") == "2:Key Left Shift 4:Key Left Shift,Key ; 1:Key Left Shift 4:");
   CHECK(typed(pc, "", "+").empty());
+  // the VideoBrain's SHIFT is a lock, off again at the end
+  Keyboard brain{"Key Shift", "Key D", "Key Next"};
+  CHECK(typed(brain, "videobrain", "D5\n") ==
+        "4:Key D 4: 4:Key Shift 4: 4:Key D 4: 4:Key Next 4: 4:Key Shift 4:");
+  // the Astrocade's words are a key each, and its letters two; a word waits until it is printed
+  Keyboard pad{"Key =", "Key +", "Key 2", "Key 4", "Key CE", "Key 8"};
+  CHECK(typed(pad, "astrocade", "print 0") == "4:Key = 4: 4:Key + 28: 4:Key 2 4:");
+  CHECK(typed(pad, "astrocade", "PP") == "4:Key CE 4: 4:Key 8 4: 4:Key CE 4: 4:Key 8 4:");
   // the COMX-35 has its brackets on < and >, the TMC-600 its equals sign on -
   Keyboard rca{"Key Shift", "Key <", "Key 8", "Key -"};
   CHECK(typed(rca, "comx35", "(") == "2:Key Shift 4:Key Shift,Key < 1:Key Shift 4:");
@@ -501,6 +509,13 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("cortex", "a.dsk", {}) == "~150BOOT\n");
   CHECK(loading("poly1", "a.dsk", {}) == "~600A\n~200\n");
   CHECK(loading("poly1", "a.dsk", {}, {{"model", "poly2"}}) == "~600A");
+  CHECK(loading("apf", "a.wav", {}) == "~60{P1 Enter}~60CLOAD\n~90\n{Play}{Tape}RUN\n");
+  CHECK(loading("compucolor", "a.ccvf", {}) == "~120\n~90{Auto}");
+  CHECK(loading("hector", "a.cin", {}, {{"model", "interact"}}) == "~150{L}{Play}");
+  CHECK(loading("hector", "a.k7", {}, {{"model", "hec2hrp"}}) == "~150{1}{Play}");
+  CHECK(loading("astrocade", "a.wav", {}) == "~120:INPUT\n~20{Play}");
+  CHECK(loading("astrocade", "a.prg", bytes("10 t1\r:p;j\r")) == "~120:INPUT\n~20{Play}");
+  CHECK(loading("astrocade", "a.prg", bytes("10 t1\r:p\r")) == "~120:INPUT\n~20{Play}{Tape}RUN\n");
   // the first Lisa's boot ROM asks which drive to start from; the others start by themselves
   std::vector<std::uint8_t> twiggy(891932);
   std::ranges::copy(std::vector<std::uint8_t>{0x00, 0x0D, 0x4C, 0x00, 0x00, 0x00, 0x4F, 0xC8}, twiggy.begin() + 0x40);

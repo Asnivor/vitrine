@@ -14,12 +14,14 @@
 #include "cores/agat/agat.h"
 #include "cores/amiga/amiga_core.h"
 #include "cores/amstradcpc/amstrad_cpc.h"
+#include "cores/apf/apf.h"
 #include "cores/apple1/apple1.h"
 #include "cores/apple2/apple2.h"
 #include "cores/apple2gs/apple2gs.h"
 #include "cores/apple3/apple3.h"
 #include "cores/aquarius/aquarius.h"
 #include "cores/archimedes/archimedes.h"
+#include "cores/astrocade/astrocade.h"
 #include "cores/atari800/atari800.h"
 #include "cores/atarist/atarist.h"
 #include "cores/atom/atom.h"
@@ -33,6 +35,7 @@
 #include "cores/cbm2/cbm2.h"
 #include "cores/cgenie/cgenie.h"
 #include "cores/compis/compis.h"
+#include "cores/compucolor/compucolor.h"
 #include "cores/crvision/crvision.h"
 #include "cores/dragon/dragon.h"
 #include "cores/dragonbeta/dragonbeta.h"
@@ -123,6 +126,7 @@
 #include "cores/vector06/vector06.h"
 #include "cores/vg5000/vg5000.h"
 #include "cores/vic20/vic20.h"
+#include "cores/videobrain/videobrain.h"
 #include "cores/vip/vip.h"
 #include "cores/vtech/vtech.h"
 #include "cores/x1/x1.h"
@@ -172,8 +176,9 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &jr100_factory(), &jr200_factory(), &basicmaster_factory(), &bml3_factory(),
       &vip_factory(), &elf2_factory(), &telmac_factory(), &comx35_factory(), &pecom_factory(),
       &tmc600_factory(), &phc25_factory(), &rx78_factory(), &smc777_factory(), &fp1100_factory(),
-      &multi8_factory(), &iq151_factory(), &ondra_factory(), &juku_factory(), &a5105_factory(),
-      &apple1_factory(), &apple3_factory(), &lisa_factory(), &m20_factory(), &trs80m2_factory(), &x16_factory(),
+      &multi8_factory(), &astrocade_factory(), &apf_factory(), &compucolor_factory(), &videobrain_factory(),
+      &iq151_factory(), &ondra_factory(), &juku_factory(), &a5105_factory(), &apple1_factory(),
+      &apple3_factory(), &lisa_factory(), &m20_factory(), &trs80m2_factory(), &x16_factory(),
       &jukebox_factory(),
       &testcore_factory(),
   });

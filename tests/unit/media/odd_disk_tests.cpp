@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "devices/storage/floppy/formats/ccvf/ccvf.h"
 #include "devices/storage/floppy/formats/cpm/cpm_disks.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/dti/dti.h"
@@ -8,6 +9,7 @@
 #include "devices/storage/floppy/formats/mac/mac_disk.h"
 #include "devices/storage/floppy/formats/sorcerer/sorcerer_formats.h"
 #include "devices/storage/floppy/formats/vtech/vtech_disk.h"
+#include "devices/storage/floppy/media/flux_disk.h"
 #include "devices/storage/quickdisk/quickdisk.h"
 #include "media/edit/edit.h"
 #include "media/filesystems/filing_system.h"
@@ -251,6 +253,66 @@ TEST_CASE("Media: a Deep Thought disk gives its files", "[media][disk]") {
   CHECK(list[1].name == "hi");
   CHECK(list[1].kind == "dictionary");
   CHECK(files.read(list[1]).bytes == words);
+}
+
+TEST_CASE("Media: a Compucolor's disk gives its files", "[media][disk][ccvf]") {
+  devices::CcvfDisk disk;
+  std::size_t bit = 0; // where on the disk
+  const auto send = [&](const Bytes& characters) {
+    for (const int character : characters) {
+      const int bits = (character << 1) | 0x200; // the start bit first, the stop bit last
+      for (int index = 0; index < 10; ++index, ++bit) {
+        if (((bits >> index) & 1) == 0) {
+          disk.levels[bit / 8] &= static_cast<std::uint8_t>(~(1 << (bit % 8)));
+        }
+      }
+    }
+  };
+  const auto checked = [](Bytes characters) {
+    auto crc = devices::crc16::kInit;
+    for (const auto character : characters) {
+      crc = devices::crc16::update(crc, character);
+    }
+    characters.push_back(static_cast<std::uint8_t>(crc >> 8));
+    characters.push_back(static_cast<std::uint8_t>(crc));
+    return characters;
+  };
+  const auto write = [&](std::size_t block, Bytes data) {
+    const auto track = static_cast<std::uint8_t>(1 + block / 10);
+    const auto sector = static_cast<std::uint8_t>(block % 10);
+    // out of order and not on a byte's edge, as FCS has them
+    bit = track * devices::kCcvfTrackBits + 101 + std::size_t{1506} * ((sector * 7u) % 10);
+    data.resize(devices::kFcsSectorBytes);
+    data.insert(data.begin(), 0x5A);
+    send(checked({0x55, track, sector}));
+    send({0xFF, 0xFF, 0xFF});
+    send(checked(data));
+  };
+  const auto body = numbers(200);
+  Bytes directory{0, 0, 0x41};
+  const auto text = [&](std::string_view characters) {
+    directory.insert(directory.end(), characters.begin(), characters.end());
+  };
+  text("GAMES     ");
+  directory.resize(2 + 21);
+  directory.push_back(3);
+  text("MENU  BAS");
+  for (const int byte : {2, 9, 0, 2, 0, 72, 0x9A, 0x82, 0, 0, 0, 1}) { // blocks 9 and 10; then the free space
+    directory.push_back(static_cast<std::uint8_t>(byte));
+  }
+  write(0, directory);
+  write(9, Bytes(body.begin(), body.begin() + 128));
+  write(10, Bytes(body.begin() + 128, body.end()));
+
+  const auto medium = open(devices::write_ccvf(disk), "games.ccvf", "ccvf");
+  const auto& files = files_of(medium);
+  CHECK(files.name() == "GAMES");
+  const auto list = files.list();
+  REQUIRE(list.size() == 1);
+  CHECK(list[0].name == "MENU.BAS;2");
+  CHECK(list[0].kind == "loads at &829A");
+  CHECK(files.read(list[0]).bytes == body);
+  CHECK(files.read(list[0]).problem.empty());
 }
 
 TEST_CASE("Media: a Larken disk gives its files", "[media][disk]") {

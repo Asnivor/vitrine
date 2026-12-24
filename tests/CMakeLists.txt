@@ -232,6 +232,10 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/uknc/tests/uknc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/dvk/tests/dvk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/specialist/tests/specialist_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/astrocade/tests/astrocade_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/apf/tests/apf_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/compucolor/tests/compucolor_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/videobrain/tests/videobrain_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/bk/tests/bk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/newbrain/tests/newbrain_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/tiki100/tests/tiki100_tests.cpp

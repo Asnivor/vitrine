@@ -515,6 +515,54 @@ add_library(vitrine_z1013 STATIC
 target_link_libraries(vitrine_z1013 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_z1013)
 
+add_library(vitrine_astrocade STATIC
+  astrocade/astrocade.cpp
+  astrocade/astrocade.h
+  astrocade/audio_interface.cpp
+  astrocade/audio_interface.h
+  astrocade/cartridge.cpp
+  astrocade/cartridge.h
+  astrocade/controls.cpp
+  astrocade/controls.h
+  astrocade/expansion.cpp
+  astrocade/expansion.h)
+target_link_libraries(vitrine_astrocade PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_astrocade)
+
+add_library(vitrine_apf STATIC
+  apf/apf.cpp
+  apf/apf.h
+  apf/cartridge.cpp
+  apf/cartridge.h
+  apf/controls.cpp
+  apf/controls.h
+  apf/disks.cpp
+  apf/disks.h
+  apf/video.cpp
+  apf/video.h)
+target_link_libraries(vitrine_apf PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_apf)
+
+add_library(vitrine_compucolor STATIC
+  compucolor/compucolor.cpp
+  compucolor/compucolor.h
+  compucolor/disks.cpp
+  compucolor/disks.h
+  compucolor/keyboard.cpp
+  compucolor/keyboard.h)
+target_link_libraries(vitrine_compucolor PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_compucolor)
+
+add_library(vitrine_videobrain STATIC
+  videobrain/cartridge.cpp
+  videobrain/cartridge.h
+  videobrain/controls.cpp
+  videobrain/controls.h
+  videobrain/videobrain.cpp
+  videobrain/videobrain.h)
+target_link_libraries(vitrine_videobrain PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_videobrain)
+
 add_library(vitrine_vip STATIC
   vip/vip.cpp
   vip/vip.h)
@@ -1735,7 +1783,7 @@ target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_poly1 vi
 target_link_libraries(vitrine_cores PRIVATE vitrine_phc25 vitrine_rx78 vitrine_smc777 vitrine_fp1100 vitrine_multi8 vitrine_vip vitrine_elf2 vitrine_telmac vitrine_comx35 vitrine_pecom vitrine_tmc600 vitrine_dragonbeta vitrine_jr100 vitrine_jr200 vitrine_basicmaster vitrine_bml3)
 target_link_libraries(vitrine_cores PRIVATE vitrine_iq151 vitrine_ondra vitrine_juku vitrine_a5105)
 target_link_libraries(vitrine_cores PRIVATE vitrine_tiki100 vitrine_alphatronic vitrine_rm380z vitrine_rm480z)
-target_link_libraries(vitrine_cores PRIVATE vitrine_trs80m2)
+target_link_libraries(vitrine_cores PRIVATE vitrine_trs80m2 vitrine_astrocade vitrine_apf vitrine_compucolor vitrine_videobrain)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)
 add_library(vitrine_nimbus STATIC

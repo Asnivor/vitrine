@@ -303,6 +303,20 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   woz[21] = 2;
   CHECK(first("g/x.woz", woz) == "apple2gs?");
   CHECK(first("Apple II/x.woz", woz) == "apple2");
+  // a Bally BASIC program among the Commodores' .prg files
+  CHECK(first("g/x.prg", bytes("10 i\r20 t\"HELLO\"\r")) == "astrocade");
+  CHECK(first("g/x.prg", bytes("\x01\x08")) == "c64?");
+  CHECK(first("Bally Professional Arcade & Astrocade - Games/x.prg", bytes("i\r")) == "astrocade");
+  // the cartridges of three consoles, by their folders alone
+  CHECK(first("astrocde/muncher/muncher.bin", bytes("")) == "astrocade");
+  CHECK(first("vidbrain/tennis/tennis.bin", bytes("")) == "videobrain");
+  CHECK(first("muncher/muncher.bin", bytes("")).empty());
+  const auto console = recognise("APF M-1000 - Games/x.bin", "x.bin", {}, 0);
+  REQUIRE_FALSE(console.machines.empty());
+  CHECK(console.machines.front().preset == "m1000");
+  const auto imagination = recognise("APF Imagination Machine - Games/x.cpf", "x.cpf", {}, 0);
+  REQUIRE_FALSE(imagination.machines.empty());
+  CHECK(imagination.machines.front().preset == "imagination");
   // SOS's first block, which an Apple II's disks haven't
   auto sos = bytes("\x4C\x6E\xA0SOS BOOT  1.1", 143'360);
   CHECK(first("g/x.dsk", sos) == "apple3");
@@ -475,6 +489,9 @@ TEST_CASE("The presets the shelf asks for exist", "[shelf]") {
       {"Laser 310/a.vz", "a.vz"},
       {"Laser 110/a.vz", "a.vz"},
       {"Hector/2HR/a.k7", "a.k7"},
+      {"Interact/a.cin", "a.cin"},
+      {"APF M-1000/a.bin", "a.bin"},
+      {"APF Imagination Machine/a.cas", "a.cas"},
       {"g/a_mo5.k7", "a_mo5.k7"},
       {"Thomson/TO8/a.fd", "a.fd"},
       {"Thomson/TO7/a.k7", "a.k7"},
@@ -518,6 +535,30 @@ TEST_CASE("A tape that needs the BASIC cartridge has it put in", "[shelf]") {
   CHECK(start(true) == "BASIC-I");
   CHECK(start(false).empty()); // without the ROM the tape goes in alone
   std::filesystem::remove(file);
+}
+
+TEST_CASE("A Bally tape has the BASIC of its speed put in", "[shelf]") {
+  const auto dir = std::filesystem::temp_directory_path() / "vitrine-shelf-bally";
+  std::filesystem::create_directories(dir);
+  const auto& factory = *cores::find_core("astrocade");
+  SessionOptions options;
+  options.firmware = [](std::string_view id) {
+    return std::optional(std::vector<std::uint8_t>(id.ends_with("basic") ? 4096 : 8192));
+  };
+  std::vector<std::uint8_t> wav(44 + 8000, 0x80);
+  std::ranges::copy(std::string_view("RIFF\x64\x1F\0\0WAVEfmt \x10\0\0\0\1\0\1\0\x40\x1F\0\0\x40\x1F\0\0\1\0\x08\0data\x40\x1F\0\0", 44),
+                    wav.begin());
+  const auto put_in = [&](const char* name, std::span<const std::uint8_t> data) {
+    const auto file = dir / name;
+    write(file, std::as_bytes(data));
+    Session session(factory, emu::SettingsValues(factory.sync_schema()), emu::SettingsValues(factory.settings_schema()),
+                    options);
+    return insert_game(session, std::span(&file, 1)).companion;
+  };
+  CHECK(put_in("a.wav", wav) == "AstroBASIC");
+  CHECK(put_in("a [300 baud].wav", wav) == "Bally BASIC");
+  CHECK(put_in("a.prg", bytes("10 t1\r:p;j\r")) == "Bally BASIC");
+  std::filesystem::remove_all(dir);
 }
 
 TEST_CASE("A machine that can't take a game is fitted for it", "[shelf]") {

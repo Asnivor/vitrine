@@ -6,6 +6,26 @@
 # naming where it came from.
 
 add_library(vitrine_devices STATIC
+  video/astrocade/astrocade_video.cpp
+  video/astrocade/astrocade_video.h
+  sound/astrocade_io/astrocade_sound.cpp
+  sound/astrocade_io/astrocade_sound.h
+  io/ins8154/ins8154.cpp
+  io/ins8154/ins8154.h
+  storage/tape/formats/apf_tape/apf_tape.cpp
+  storage/tape/formats/apf_tape/apf_tape.h
+  storage/tape/formats/bally_prg/bally_prg.cpp
+  storage/tape/formats/bally_prg/bally_prg.h
+  storage/floppy/formats/apf/apf_disk.cpp
+  storage/floppy/formats/apf/apf_disk.h
+  storage/floppy/formats/ccvf/ccvf.cpp
+  storage/floppy/formats/ccvf/ccvf.h
+  video/crt5027/crt5027.h
+  cpu/f8/f8.h
+  cpu/f8/f8_disassembler.cpp
+  cpu/f8/f8_disassembler.h
+  io/f3853/f3853.h
+  video/uv201/uv201.h
   cpu/arm/arm.cpp
   cpu/arm/arm_disasm.cpp
   cpu/mcs48/mcs48_disasm.cpp
@@ -1045,6 +1065,18 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/tms9900/tests/tms9995_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/m100_co/tests/m100_co_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/hector_tape/tests/hector_tape_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/astrocade/tests/astrocade_video_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/astrocade_io/tests/astrocade_sound_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/ins8154/tests/ins8154_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/apf_tape/tests/apf_tape_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/bally_prg/tests/bally_prg_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/apf/tests/apf_disk_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/ccvf/tests/ccvf_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/tms5501/tests/tms5501_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/crt5027/tests/crt5027_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/f8/tests/f8_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/f3853/tests/f3853_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/uv201/tests/uv201_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/sn76477/tests/sn76477_tests.cpp
   PARENT_SCOPE)
 

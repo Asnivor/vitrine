@@ -4,6 +4,7 @@
 #include "media/medium/odd_disks.h"
 
 #include "devices/storage/floppy/formats/acorn/acorn_formats.h"
+#include "devices/storage/floppy/formats/ccvf/ccvf.h"
 #include "devices/storage/floppy/formats/cgd/cgd.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/dti/dti.h"
@@ -214,6 +215,50 @@ OddDisk deep_thought(View data) {
   return disk;
 }
 
+// A Compucolor II's: the File Control System's files. Without its directory, the sectors.
+OddDisk compucolor(View data) {
+  constexpr std::size_t kSize = devices::kFcsSectorBytes;
+  auto sectors = devices::read_fcs_sectors(devices::read_ccvf(data));
+  OddDisk disk;
+  if (const auto directory = devices::read_fcs_directory(sectors)) {
+    auto files = std::make_unique<TapeFiles>(directory->volume);
+    for (const auto& f : directory->files) {
+      FileData contents;
+      const auto body = View(sectors.bytes).subspan(f.first_block * kSize, std::min(f.bytes, f.blocks * kSize));
+      contents.bytes.assign(body.begin(), body.end());
+      for (std::size_t block = 0; block < f.blocks; ++block) {
+        if (!sectors.good[f.first_block + block]) {
+          contents.bad.push_back({block * kSize, kSize});
+          contents.problem = "some of its sectors can't be read";
+        }
+      }
+      FileEntry entry;
+      entry.name = f.name;
+      entry.kind = "loads at " + address(f.load_address);
+      files->add(std::move(entry), std::move(contents));
+    }
+    disk.files = std::move(files);
+    return disk;
+  }
+  std::vector<Range> bad;
+  for (std::size_t block = 0; block < devices::kFcsBlocks; ++block) {
+    if (!sectors.good[block]) {
+      bad.push_back({block * kSize, kSize});
+    }
+  }
+  if (bad.size() == devices::kFcsBlocks) {
+    throw std::runtime_error("no sector on it can be read");
+  }
+  if (!bad.empty()) {
+    disk.problem = kDamaged;
+  }
+  disk.sectors = std::make_shared<MemorySource>(std::move(sectors.bytes), std::move(bad));
+  constexpr int kTracks = static_cast<int>(devices::kCcvfTracks) - 1;
+  disk.layout =
+      FluxLayout{kTracks, 1, static_cast<int>(devices::kFcsSectorsPerTrack), static_cast<int>(kSize), 0};
+  return disk;
+}
+
 OddDisk larken(View data) {
   constexpr std::size_t kTrack = devices::kLarkenTrackBytes, kHeading = 24, kLengthAt = 14;
   if (!devices::is_larken_image(data)) {
@@ -329,9 +374,10 @@ OddDisk quick_disk(View data, std::string_view name) {
 } // namespace
 
 bool is_odd_disk(std::string_view format) {
-  static constexpr std::array<std::string_view, 12> kOthers = {"fsd",         "moof",     "cgd",       "vtechdsk",
+  static constexpr std::array<std::string_view, 13> kOthers = {"fsd",         "moof",     "cgd",       "vtechdsk",
                                                                "sorcererdsk", "dti",      "lark",      "hxcstream",
-                                                               "kfstream",    "pc98disk", "quickdisk", "odi"};
+                                                               "kfstream",    "pc98disk", "quickdisk", "odi",
+                                                               "ccvf"};
   return std::ranges::find(kOthers, format) != kOthers.end() ||
          std::ranges::find(kPlain, format, &Plain::format) != kPlain.end();
 }
@@ -351,6 +397,9 @@ OddDisk open_odd_disk(std::string_view format, View data, std::string_view name)
   }
   if (format == "sorcererdsk") {
     return from_flux(devices::flux_from_sorcerer_disk(data));
+  }
+  if (format == "ccvf") {
+    return compucolor(data);
   }
   if (format == "dti") {
     return deep_thought(data);

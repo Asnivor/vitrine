@@ -121,6 +121,10 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | TRS-80 Model 100 | [m100.md](m100.md) | The modem and dialler, the bar code reader, the disk/video interface; the Olivetti M10, Kyotronic 85 and PC-8201 need their ROMs |
 | Tomy Tutor | [tutor.md](tutor.md) | The Pyuuta Mk II; the device at &E600; software on tape to try |
 | Specialist | [specialist.md](specialist.md) §9 | A ROM disk (no dump), the MX's later controllers, the Lik's own keyboard rows, Pango on the Lik |
+| Bally Astrocade | [astrocade.md](astrocade.md) §9 | The ZGRASS keyboard, the light pen, the rest of the R&L board |
+| APF M-1000 and Imagination Machine | [apf.md](apf.md) §9 | The serial box, the files on a disk in the media tool |
+| Compucolor II | [compucolor.md](compucolor.md) §9 | The serial printer, the add-on sound boxes |
+| VideoBrain | [videobrain.md](videobrain.md) §9 | Expander 1 |
 | PK-01 Lviv | [lviv.md](lviv.md) §9 | Snapshots (none here), the printer, five programs that stop with a BASIC error, seven whose second part doesn't end |
 | UT-88, Micro-80 | [ut88.md](ut88.md) §9 | The Micro-80's vertical blanking, the UT-88's cursor on a real one, the PROM programmer |
 | CDP1802 machines | [vip.md](vip.md) §8, [elf2.md](elf2.md) §8, [telmac.md](telmac.md) §8, [comx35.md](comx35.md) §8, [pecom.md](pecom.md) §8, [tmc600.md](tmc600.md) §8 | The COMX-35's 80-column, printer and F&M cards, the Telmac 1800's own ROM (no dump), the TMC-600's sound filter and clock chip, period tapes for the TMC-600, a free photograph of the ELF II, a closed Pecom and the Nano |

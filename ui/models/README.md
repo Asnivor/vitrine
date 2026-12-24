@@ -286,6 +286,11 @@ the Compis's (looked 2026-12-24). Of the Philips :YES only a photograph under co
 | `archimedes/aa440.png`, `archimedes/aa4101.png`, `archimedes/aa4201.png`, `archimedes/aa4401.png`, `archimedes/aa540.png` | [AcornArchimedes-Wiki.jpg](https://commons.wikimedia.org/wiki/File:AcornArchimedes-Wiki.jpg). An A440 with its monitor, cut out along the case's edges; the A400/1 series and the A540 have the same case | PaulVernon1974 | [CC0](https://creativecommons.org/publicdomain/zero/1.0) |
 | `archimedes/aa3020.png`, `archimedes/aa3010.png` | [Acorn Archimedes A3020 ( Bletchley Park, translucent ).png](https://commons.wikimedia.org/wiki/File:Acorn_Archimedes_A3020_(_Bletchley_Park,_translucent_).png). The keyboard unit alone, cut out along the case's edges; the A3010 has the same case (with green function keys) | Marcin Wichary | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
 | `ql/ql.png`, `ql/ql_us.png`, `ql/ql_de.png`, `ql/ql_es.png`, `ql/ql_it.png`, `ql/ql_gr.png` | [Sinclair QL Top (cutout).png](https://commons.wikimedia.org/wiki/File:Sinclair_QL_Top_(cutout).png), already cut out. A British QL; the US and national ones have the same case with other legends on some keys, and no free photograph of those was found | Ewx; cut out by its Commons uploader | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+| `hector/interact.png` | [Interact One - computer.JPG](https://commons.wikimedia.org/wiki/File:Interact_One_-_computer.JPG). Cut out along the case's edges | Snuci | Public domain |
+| `astrocade/arcade.png`, `astrocade/home-library.png`, `astrocade/computer-system.png` | [Bally-Professional-Arcade-Console-FL.jpg](https://commons.wikimedia.org/wiki/File:Bally-Professional-Arcade-Console-FL.jpg). The three names are of one case. Cut out along the case's edges | Evan-Amos | Public domain |
+| `apf/m1000.png` | [APF-M1000-FL.jpg](https://commons.wikimedia.org/wiki/File:APF-M1000-FL.jpg). The console with its two hand controllers, cut out along their edges | Evan-Amos | Public domain |
+| `compucolor/v879.png`, `compucolor/v678.png` | [Compucolor II Computer.jpg](https://commons.wikimedia.org/wiki/File:Compucolor_II_Computer.jpg). The versions of the ROM share the machine. The modem on top cropped off, and the photograph's red cast corrected. Cut out along the case's edges | Gpremec | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+| `videobrain/101.png` | [VideoBrain Family Computer - Front View.jpg](https://commons.wikimedia.org/wiki/File:VideoBrain_Family_Computer_-_Front_View.jpg). Cut out along the case's edges | Burton2008 | Public domain |
 | `m20/m20.png` | [Olivetti, personal computer desktop M20, 1982 (fond. natale cappellaro).jpg](https://commons.wikimedia.org/wiki/File:Olivetti,_personal_computer_desktop_M20,_1982_(fond._natale_cappellaro).jpg). An M20 BC with its monitor. Cut out along the case's edges | Sailko | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) |
 | `dai/dai.png`, `dai/indata.png` | [InData DAI computer (overhead view 1) (T Conté).jpg](https://commons.wikimedia.org/wiki/File:InData_DAI_computer_(overhead_view_1)_(T_Cont%C3%A9).jpg). One with InData's badge; the first DAI has the same case, with its own badge and dark keys. Cut out along the case's edges | Thomas Conté | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |
 
@@ -297,9 +302,11 @@ opened), the Amiga 4000 (only on cluttered desks, or a later black clone) and th
 labels or its remote on top). Also searched without a usable result: the SX-64 (only on a wooden floor or a
 cloth that GrabCut can't separate cleanly), the TO9 (Commons' "TO9" is a TO9+), the Ohio Scientific Challenger 1P and
 UK101, the CBM P500 and 700 series, the Philips NMS 8245, the Sony HB-F1XD and HB-F1XV, the X1turbo
-(cut off by the frame), the Hector HRX and MX models, the Interact and Victor, and the Microtan's Micron. Added 2026-12-23: the Sanyo PHC-25 (only
+(cut off by the frame), the Hector HRX and MX models, the Victor, and the Microtan's Micron. Added 2026-12-23: the Sanyo PHC-25 (only
 its logo), the Bandai RX-78, the Sony SMC-777 and SMC-777C, the Casio FP-1100 and the Mitsubishi MULTI 8. Added 2026-12-24: the Aamber Pegasus, the
 Applix 1616, the Transam Triton, the Powertran Cortex, the Polycorp Poly, the Aleste 520EX (a board that its buyer cased),
 the Didaktik Kompakt and the first ATM Turbo, of which Commons has no photograph, the Lobo MAX-80 (nor another machine in
 its case), and the Mk 1 of the LINK 480Z, whose metal case none shows. The Coleco Adam has one model and starts without the
 picker.
+Applix 1616, the Transam Triton, the Powertran Cortex and the Polycorp Poly, of which Commons has no photograph,
+the APF Imagination Machine (only the console that plugs into it), and the Mk 1 of the LINK 480Z, whose metal case none shows. The Coleco Adam has one model and starts without the picker.

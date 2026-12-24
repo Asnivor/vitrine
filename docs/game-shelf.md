@@ -65,7 +65,8 @@ off. From the command line, `--game` types by itself, `--type SCRIPT` types some
 **Companion cartridges.** Some machines have no BASIC of their own, and their tapes or disks start only with its cartridge
 in. That is put in first (`companions()` in `src/host/shelf/start_game.cpp`), if the slot is empty and the core's firmware
 has it; the core declares it as optional firmware. They are the Sord M5's BASIC-I, the Sorcerer's Standard BASIC (for a
-BASIC tape; a machine-code one loads from the monitor), TI Extended BASIC for a TI-99's disks, and the EXL 100's ExelBASIC.
+BASIC tape; a machine-code one loads from the monitor), TI Extended BASIC for a TI-99's disks, the EXL 100's ExelBASIC,
+and Bally BASIC or AstroBASIC for an Astrocade's tapes of 300 or 2000 baud.
 
 **Which media start is listed and tested.** `[starts]` (`tests/unit/host/media_starts_tests.cpp`) goes through every core,
 preset, slot and extension. Each needs a script in `src/host/typing/loading.cpp`, or a line in `tests/media/starts.txt`:

@@ -19,7 +19,8 @@ CPU cores used by Vitrine's machines.
 | `cop400/` | National Semiconductor COP420 and COP421 four-bit microcontrollers |
 | `k1801vm1/` | Soviet 1801VM1, a PDP-11 on a chip, with its bus timing, and a PDP-11 disassembler |
 | `m6502/` | 6502 family processors |
-| `m6801/` | MC6801/MC6803 family processors |
+| `f8/` | Fairchild F8 processor (3850) |
+| `m6801/` | MC6801/MC6803 family processors, and the MC6800 |
 | `m6809/` | MC6809E processor |
 | `m740/` | Mitsubishi 740 family processor, and the M50740/M50741 microcontrollers |
 | `mcs48/` | MCS-48 family processors |

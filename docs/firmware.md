@@ -1741,6 +1741,34 @@ The ROM of the keyboard's MN1544 has never been dumped: the core does its work i
 | `orion128.pro1_100` | Orion-128: Orion-Pro BIOS 1.00, ROM 1 | optional | no | `Orion-128: Orion-Pro BIOS 1.00, ROM 1`, 8192, `b0c2e4fb5be5a74a7efa9bba14b746865122af1d`, ideal |
 | `orion128.pro2_100` | Orion-128: Orion-Pro BIOS 1.00, ROM 2 | optional | no | `Orion-128: Orion-Pro BIOS 1.00, ROM 2`, 32768, `169e2acac2d0b382e2d0a144da0af18bfa38db5c`, ideal |
 
+## Bally Astrocade (`astrocade`)
+
+| `astrocade.arcade` | Bally Professional Arcade ROM | **required** | no | `Bally Professional Arcade ROM`, 8192, `b902c941997c9d150a560435bf517c6a28137ecc`, ideal |
+| `astrocade.home_library` | Bally Home Library Computer ROM | optional | no | `Bally Home Library Computer ROM`, 8192, `6b2bef5d970e54ed204549f58ba6d197a8bfd3cc`, ideal |
+| `astrocade.computer_system` | Bally Computer System ROM | optional | no | `Bally Computer System ROM`, 8192, `d84341feec1a0a0e8aa6151b649bc3cf6ef69fbf`, ideal |
+| `astrocade.bally_basic` | Bally BASIC cartridge (4K), put in for a 300 baud tape that is started | optional | no | `Bally BASIC`, 4096, `abb85bc19419a1d81c698884f81a53d85806885d`, ideal |
+| `astrocade.astrobasic` | AstroBASIC cartridge (4K), put in for a 2000 baud tape that is started | optional | no | `AstroBASIC`, 4096, `a2ac8995a6217b7190aa9b18f49261c0ed3c6b5a`, ideal |
+
+## APF M-1000 and Imagination Machine (`apf`)
+
+| `apf.rom` | APF M-1000 ROM (Rocket Patrol) | **required** | no | `APF M-1000 ROM`, 2048, `1110a234bcad99bd0894ad44c591389d16376ca4`, ideal |
+| `apf.basic_low` | APF BASIC cartridge, first part (6800h) | optional | no | `APF BASIC, 6800h`, 4096, `cf11bd975749b88df4d82cd460035cb92563ceff`, ideal |
+| `apf.basic_high` | APF BASIC cartridge, second part (8000h) | optional | no | `APF BASIC, 8000h`, 8192, `7f98aa482589bf7c5a26d338fec105e797ba43f6`, ideal |
+| `apf.rom_modified` | APF ROM modified by W. Lunquist | optional | no | `APF modified ROM`, 4096, `9442349fca8b001a5765e2fe8b84db4ece7886c1`, ideal |
+| `apf.rom_trash` | APF ROM with the game Trash II | optional | no | `APF Trash II ROM`, 4096, `da4cd8163990adbc5acd3eab604b41e1066bb832`, ideal |
+
+## Compucolor II (`compucolor`)
+
+| `compucolor.v879` | Compucolor II ROM V8.79 | **required** | no | `V8.79`, 16384, `e5c55da3ac893b8a5a99c8795af3ca72b1645f3f`, ideal |
+| `compucolor.v678` | Compucolor II ROM V6.78 | optional | no | `V6.78`, 16384, `fe308774aae1294c852fe24017e58d892d880cd3`, ideal |
+| `compucolor.characters` | Compucolor II characters, with graphics | **required** | no | `UF6`, 1024, `be488ef32f54c6e5f551fb84ab12b881aef72dd9`, ideal |
+| `compucolor.characters_lower` | Compucolor II characters, with lower case | optional | no | `UF7`, 1024, `808e0fc6f2332b4297de190eafcf84668703e2f4`, ideal |
+| `compucolor.timing` | Compucolor II picture timing PROM, which V6.78 reads | optional | no | `UA1`, 32, `ccb056fbc1ec2132f2602217af64d77237494afb`, ideal |
+
+## VideoBrain (`videobrain`)
+
+| `videobrain.resident1` | VideoBrain resident ROM 1 | **required** | no | `UVRES 1N`, 2048, `9776f9b18cd4d7142e58eff45ac5ee4bc1fa5a2a`, ideal |
+| `videobrain.resident2` | VideoBrain resident ROM 2 | **required** | no | `RESN2`, 2048, `26c5a25d1289dedf107fa43aa8dfc14692fd9ee6`, ideal |
 ## Korvet (`korvet`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

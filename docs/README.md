@@ -211,6 +211,10 @@ into that repo and will drift.
 | [jr100.md](jr100.md) | The National JR-100 and Panasonic JR-100U core (status first): the MB8861, the 6522, `.prg` tapes and firmware |
 | [jr200.md](jr200.md) | The National JR-200 and Panasonic JR-200U core (status first): the MN1271, the keyboard's processor by what it does, `.cjr` tapes and firmware |
 | [lviv.md](lviv.md) | The PK-01 Lviv core (status first): the production machine and the prototype, three ROMs, the four-colour picture, the waits in RAM, the keyboard, the joystick from a game's own drawing, tapes, firmware and compatibility |
+| [astrocade.md](astrocade.md) | The Bally Astrocade core (status first): three names and ROMs, the custom video and sound chips, banked cartridges, memory boxes, 300 and 2000 baud tapes and how a tape is loaded |
+| [apf.md](apf.md) | The APF M-1000 and Imagination Machine core (status first): the 6800, the MC6847 changed as it draws, the hand controllers and keyboard, cartridges, tapes, disks and what to type |
+| [compucolor.md](compucolor.md) | The Compucolor II core (status first): two ROMs, the character and block picture, the TMS5501 that reads the disks bit by bit, the File Control System and what to type |
+| [videobrain.md](videobrain.md) | The VideoBrain core (status first): the F8 on its own crystal, the UV201's objects, the joysticks' potentiometers, the cartridge boards |
 | [vip.md](vip.md) | The COSMAC VIP core (status first): the VP-711 and VP-111, CHIP-8 and CHIP-8X programs, the colour, sound, BASIC and keyboard boards, tapes, firmware and what was checked |
 | [elf2.md](elf2.md) | The Netronics ELF II core (status first): programs keyed in with the switches, the Giant Board, Tiny BASIC, CHIP-8, tapes |
 | [telmac.md](telmac.md) | The Telmac 1800, Telmac 2000 and Oscom Nano core (status first): the CDP1861 and CDP1864 pictures, colour, monitors, CHIP-8, tapes, what is guessed |

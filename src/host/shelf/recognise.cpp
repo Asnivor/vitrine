@@ -3,6 +3,7 @@
 
 #include "host/shelf/recognise.h"
 
+#include "devices/storage/tape/formats/bally_prg/bally_prg.h"
 #include "devices/storage/floppy/formats/twiggy/twiggy_image.h"
 #include "devices/storage/hard_disk/profile/profile_image.h"
 #include "devices/storage/tape/formats/bmjr_tape/bmjr_tape.h"
@@ -296,6 +297,18 @@ constexpr FolderWord kFolders[] = {
     {"tvc", "tvc"},
     {"primo", "primo"},
     {"lviv", "lviv"},
+    {"interact", "hector", "interact"},
+    {"apf imagination", "apf", "imagination"},
+    {"apfimag", "apf", "imagination"},
+    {"apf m-1000", "apf", "m1000"},
+    {"apfm1000", "apf", "m1000"},
+    {"astrocade", "astrocade"},
+    {"videobrain", "videobrain"},
+    {"vidbrain", "videobrain"},
+    {"compucolor", "compucolor"},
+    {"compclr2", "compucolor"},
+    {"astrocde", "astrocade"},
+    {"professional arcade", "astrocade"},
     {"ut-88", "ut88", "ut-88"},
     {"ut88", "ut88", "ut-88"},
     {"mikro-80", "ut88", "micro-80"},
@@ -654,6 +667,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "ptp" && devices::is_pmd85_tape(d)) { // else a Primo's
     return {"pmd85"};
   }
+  if (ext == "prg" && devices::is_bally_prg(d)) { // else a Commodore's, or a Bally program that isn't a listing
+    return {"astrocade"};
+  }
   if (starts(d, "RSY")) {
     return {"atarist"};
   }
@@ -778,6 +794,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "cas" && d.size() >= 8 && d[0] == 0x1F && d[1] == 0xA6 && d[2] == 0xDE && d[3] == 0xBA) {
     return {"msx"};
   }
+  if (ext == "cas" && size == 7680) { // the one block of an Imagination Machine with 8K
+    return {"apf"};
+  }
   if ((ext == "adf" || ext == "adz") && (starts(d, "DOS") || starts(d, "KICK"))) { // or a Kickstart disk
     return {"amiga"};
   }
@@ -835,7 +854,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"g64", {"c64", "c128", "vic20", "c16"}},
       {"nib", {"c64", "apple2"}},
       {"t64", {"c64"}},
-      {"prg", {"c64", "vic20", "c16", "c128"}},
+      {"prg", {"c64", "vic20", "c16", "c128", "astrocade"}},
       {"crt", {"c64"}},
       {"d81", {"c64", "c128"}},
       {"d71", {"c128", "c64"}},
@@ -975,6 +994,9 @@ const std::vector<ExtensionCores>& extensions() {
       {"im", {"agat"}},
       {"rks", {"specialist"}},
       {"rk", {"radio86rk", "specialist"}},
+      {"ccvf", {"compucolor"}},
+      {"cpf", {"apf"}},
+      {"apt", {"apf"}},
       {"rkp", {"radio86rk"}},
       {"rku", {"ut88"}},
       {"rk8", {"ut88"}},
@@ -1296,7 +1318,8 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
                        !(runs_dos_alone(folder.core) && cores.front() == "ibmpc");
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
-  constexpr std::array<std::string_view, 6> kKeptAsBin = {"tutor", "z88", "rx78", "vip", "elf2", "telmac"};
+  constexpr std::array<std::string_view, 9> kKeptAsBin = {"tutor", "z88", "rx78", "vip", "elf2", "telmac",
+                                                              "astrocade", "apf", "videobrain"};
   const bool kept_so = ext == "bin" && std::ranges::find(kKeptAsBin, folder.core) != kKeptAsBin.end();
   // An A 5105's BASIC program is as an MSX's, and hex with short lines is anyone's.
   const bool program = (ext == "bas" && folder.core == "a5105") || (ext == "hex" && folder.core == "iq151");

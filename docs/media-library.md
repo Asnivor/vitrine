@@ -270,6 +270,8 @@ block is missing or its check is wrong. What a game's own loader reads has no he
 | Galaksija | GTP |
 | PC-8801, PC-6001, MULTI 8 | CMT, T88, P6, P6T and CAS |
 | Radio-86RK and its relatives, Specialist, Orion-128, UT-88 and Micro-80 | RK, RKR, RKA, RKU, RK8, GAM, PKI, RKS, RKO and the like |
+| APF Imagination Machine | CAS, CPF, APT, known by their size and sum |
+| Bally Astrocade | PRG, as a listing |
 | PK-01 Lviv | LVT, LVR, LV0 to LV5 |
 | Sanyo PHC-25 | PHC |
 | DAI | DAI, and the same files as BAS, BIN and TAB |
@@ -356,6 +358,8 @@ ImageDisk, the Commodore's NIB and NBZ, the SAM Coupé's SAD, SDF and SBT, the T
 | Sharp MZ: QD, QDF, MZQ (Quick Disk) | the files with their addresses, each block's sum checked |
 | Acorn DFS: FSD; PC-98: DCP, DCU, FLP, TFD, DUP and D98 | the sectors, and the filing system where it is one above |
 | RM Nimbus: FLP (a header of 13 bytes before the sectors) | the sectors, and the files on them |
+| APF: DSK (69,632 bytes) | the sectors; what BASIC keeps on them isn't read yet |
+| Compucolor II: CCVF | the File Control System's files, read out of the tracks' serial signal |
 | Macintosh: MOOF | the sectors of a 400K or 800K disk, and its files |
 | VTech: DSK, DVZ; Exidy Sorcerer: DSK; Colour Genie: CGD | the sectors without what the format puts round them |
 | Microbee: SS80, DS40, DS80; Hector: HE2, HE7, HE8, HMD; Memotech: MFLOPPY, MFL; Sharp X1: 2D; Orion-128 and Specialist: ODI; Thomson: QD | the sectors, laid out by the name and the size |
