@@ -122,6 +122,10 @@ the Mac goes back: the user, 2026-12-24.) GitHub's runners will never have them 
 the Mac's desktop, and the Mac is not always on. State: the runner `mac-vitrine` is
 there since 2026-12-24 (macOS 15.8, Apple clang 17, CMake 4.5, Command Line Tools only). It needs `pkgconf` from Homebrew for vcpkg.
 
+First pass: 2026-12-24, commit 590233b, 3,595 tests in 4.5 minutes, of which 1,361 skip because the Mac has no original ROMs or media.
+What the first runs found: Clang joins a multiply and an add into one rounding on ARM64, so sound differed (`-ffp-contract=off` for
+every compiler but MSVC); vAmiga opens the Mac's MIDI ports (left out); 21 tests failed instead of skipping without firmware.
+
 The first builds leave out the window (`VITRINE_BUILD_GUI=OFF`): shadercross needs Microsoft's DXC, which vcpkg has for Windows and x64
 Linux only. For the window on macOS the shaders' MSL can be made on Windows or Linux, where shadercross runs, and taken from there.
 
