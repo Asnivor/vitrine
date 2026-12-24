@@ -200,9 +200,60 @@ Ula::Ula(SpectrumBase& machine, MachineType type, BorderType border, bool sixty_
     border_4t = true;
     border_4t_stage = 0;
     break;
+  case MachineType::DidaktikM:
+  case MachineType::DidaktikKompakt:
+    // The T34VG1 with its 8 MHz pixel clock and 4 MHz CPU. No source gives its frame: a television's 64 microsecond
+    // line is 256 T-states, and 312 of them and the 48K's place for the picture are assumed (docs/zxspectrum.md).
+    interrupt_start_time = 3;
+    interrupt_length = 32;
+    render_table_offset = 56;
+    contention_offset = 0;
+    floating_bus_offset = 1;
+    clock_speed = 4'000'000;
+    scanline_time = 256;
+    frame_cycle_length = scanline_time * 312;
+    first_paper_line = 64;
+    first_paper_tstate = 64;
+    border_4t = false;
+    border_4t_stage = 0;
+    // (as much of the line as a television shows: 52 microseconds, 416 of its pixels)
+    border_left_ = 80;
+    border_right_ = 80;
+    break;
+  case MachineType::Hobbit:
+    // Discrete logic at the 48K's frame, without contention.
+    interrupt_start_time = 3;
+    interrupt_length = 32;
+    render_table_offset = 56;
+    contention_offset = 6;
+    floating_bus_offset = 1;
+    clock_speed = 3'500'000;
+    frame_cycle_length = 69888;
+    scanline_time = 224;
+    first_paper_line = 64;
+    first_paper_tstate = 64;
+    border_4t = false;
+    border_4t_stage = 0;
+    break;
+  case MachineType::AtmTurbo1:
+  case MachineType::AtmTurbo2:
+  case MachineType::AtmTurbo2Plus:
+    // 448 by 312 dots at 7 MHz, counted here in the 7 MHz clock whichever speed the CPU runs at. The machine draws
+    // its own picture (machine/atm_turbo.h).
+    interrupt_start_time = 0;
+    interrupt_length = 64;
+    clock_speed = 7'000'000;
+    scanline_time = 448;
+    frame_cycle_length = scanline_time * 312;
+    first_paper_line = 64;
+    first_paper_tstate = 128;
+    border_4t = false;
+    pixel_scale_ = 2;
+    own_picture_ = true;
+    break;
   }
-  border_left_time = 24;
-  border_right_time = 24;
+  border_left_time = border_left_ / 2;
+  border_right_time = border_right_ / 2;
   scanline_width_ = border_left_ + screen_width_ + border_right_;
   buffer_width_ = scanline_width_ * pixel_scale_;
   buffer_height_ = screen_height_ + border_top_ + border_bottom_;
@@ -320,7 +371,18 @@ void Ula::create_contention() {
   case MachineType::ZX128Plus3: pattern = {1, 0, 7, 6, 5, 4, 3, 2}; break;
   case MachineType::Pentagon128:
   case MachineType::Scorpion256:
-  case MachineType::InvesPlus: break;  // none
+  case MachineType::InvesPlus:
+  case MachineType::Hobbit:
+  case MachineType::AtmTurbo1:
+  case MachineType::AtmTurbo2:
+  case MachineType::AtmTurbo2Plus: break;  // none
+  case MachineType::DidaktikM:
+  case MachineType::DidaktikKompakt:
+    // The T34VG1 gives the CPU one access in each group of four T-states, all through the frame.
+    for (int t = 0; t < frame_cycle_length; ++t) {
+      renderer_[static_cast<std::size_t>(t)].contention = static_cast<std::uint8_t>(-t & 3);
+    }
+    return;
   }
   for (int t = 0; t < frame_cycle_length; ++t) {
     int shifted = t + render_table_offset + contention_offset;
@@ -345,8 +407,8 @@ void Ula::create_contention() {
 
 int Ula::fetch_phase(int t) const {
   if (type_ == MachineType::Pentagon128 || type_ == MachineType::Scorpion256 || type_ == MachineType::ZX128Plus2a ||
-      type_ == MachineType::ZX128Plus3 || is_timex(type_) || is_microdigital(type_) ||
-      type_ == MachineType::InvesPlus) {
+      type_ == MachineType::ZX128Plus3 || is_timex(type_) || is_microdigital(type_) || is_didaktik_m(type_) ||
+      is_atm(type_) || type_ == MachineType::InvesPlus || type_ == MachineType::Hobbit) {
     return -1;
   }
   int shifted = (t + render_table_offset + contention_offset) % frame_cycle_length;
@@ -383,6 +445,11 @@ std::uint8_t Ula::snow_read(std::uint16_t addr) const {
     return machine_.ram[static_cast<std::size_t>(snow_page_)][a & 0x3FFF];
   }
   return machine_.fetch_screen_memory(a);
+}
+
+void Ula::end_interrupt() {
+  interrupt_raised_ = false;
+  machine_.cpu().FlagI = false;
 }
 
 void Ula::calc_flash_counter() {
@@ -608,6 +675,14 @@ void Ula::render_screen(int to_cycle) {
     render_timex(to_cycle);
     return;
   }
+  if (own_picture_) {
+    if (to_cycle > last_tstate) {
+      machine_.draw_picture({screen_.data(), buffer_width_, buffer_height_, border_left_, border_top_}, last_tstate,
+                            to_cycle);
+    }
+    last_tstate = to_cycle;
+    return;
+  }
   auto px = [&](int off, std::uint32_t c) { screen_[static_cast<std::size_t>(off)] = c; };
   // the border's colour, looked up again only when the latched border changes (the palette and ULA+
   // only change by port writes, which catch up first)
@@ -761,6 +836,12 @@ void Ula::read_floating_bus(int tstate, int& result, std::uint16_t port) const {
   case MachineType::InvesPlus: break;  // nor here: the bus floats high
   case MachineType::Pentagon128:
   case MachineType::Scorpion256: break;  // ZXHawk gives none: the port reads &FF
+  case MachineType::DidaktikM:
+  case MachineType::DidaktikKompakt:
+  case MachineType::Hobbit:
+  case MachineType::AtmTurbo1:
+  case MachineType::AtmTurbo2:
+  case MachineType::AtmTurbo2Plus: break;  // (the ATM's port &FF is its own: AtmTurbo)
   }
 }
 

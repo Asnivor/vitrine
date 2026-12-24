@@ -19,6 +19,7 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     const auto& display = settings.get_string("display");
     if (display == "Auto") {
       return find_bezel(model == "GX4000"                                 ? "whitetv"
+                        : model == "Aleste520EX"                          ? "tv"  // (its manual: a television)
                         : model == "CPC464Plus" || model == "CPC6128Plus" ? "plus"
                                                                           : "ctm644");
     }
@@ -280,6 +281,19 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   }
   if (core == "atom") {
     return find_bezel("bwtv"); // sold for a black-and-white TV
+  }
+  if (core == "nimbus") {
+    return find_bezel("cm8833"); // an RGB monitor of the kind that schools had with it
+  }
+  if (core == "mindset") {
+    return find_bezel("c1702"); // sold with a monitor of its own and for American televisions
+  }
+  if (core == "compis") {
+    return find_bezel("ibm5151"); // its own monitor was a green one too
+  }
+  if (core == "yes") {
+    const auto& monitor = sync.get_string("monitor");
+    return find_bezel(monitor == "mono" ? "ibm5151" : monitor == "colour" ? "cm8833" : "tv");
   }
   if (core == "specialist") {
     // built for a black-and-white TV; the colour boards and the MX need a colour one

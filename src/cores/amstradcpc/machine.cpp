@@ -23,6 +23,10 @@ constexpr std::size_t kPage = 0x4000;
 // 50 Hz field at 4 MHz) has run: an unprogrammed CRTC (a Plus at reset, before its cartridge has set
 // it up) makes a VSYNC every microsecond or so, which would starve the CPU.
 constexpr std::int64_t kMinFrameCpuCycles = 79872;
+// The Aleste's high resolution slows its CPU to 13.333 MHz / 4, five sixths of 4 MHz: its frame has as many fewer
+// cycles.
+constexpr double kAlesteHighCpuHz = 40'000'000.0 / 12;
+constexpr std::int64_t kMinHighFrameCpuCycles = kMinFrameCpuCycles * 5 / 6;
 // Four fields of Gate Array clocks: a safety net for a CRTC whose VSYNC never falls (and so gives
 // neither way out): far outside anything a program does, and the monitor's own hold range.
 constexpr int kMaxFrameGaClocks = 4 * 312 * 64 * 16;
@@ -36,6 +40,7 @@ GateArrayType gate_array_for(Model m) {
   case Model::Cpc664: return GateArrayType::Amstrad40008;
   case Model::Cpc6128: return GateArrayType::Amstrad40010;
   case Model::KcCompact: return GateArrayType::KcCompactLogic;
+  case Model::Aleste520: return GateArrayType::AlesteLogic;
   default: return GateArrayType::Amstrad40489;
   }
 }
@@ -121,9 +126,24 @@ void SpeechUnit::sync_state(emu::StateArchive& ar) {
 
 // ---- the machine ----
 
+namespace {
+
+// The Aleste's finer modes are 48 us of the line, as wide as the whole of the CTM644's window, and lie 1.6 us right of
+// the CPC's picture: its window shows that much more on the right.
+devices::CrtMonitor::Profile monitor_profile(const Config& config) {
+  auto profile = devices::CrtMonitor::Profile::ctm644(config.visible_border);
+  if (config.aleste() && config.visible_border) {
+    constexpr int kMoreOnTheRight = 32;
+    profile.trim_right -= kMoreOnTheRight;
+  }
+  return profile;
+}
+
+} // namespace
+
 Machine::Machine(Config config)
     : cpu(Link{this}), ga(*this, gate_array_for(config.model)), crtc(crtc_type_of(config.crtc_type), ga), ppi(*this),
-      monitor(devices::CrtMonitor::Profile::ctm644(config.visible_border)), synth(8192), config_(std::move(config)) {
+      monitor(monitor_profile(config)), synth(8192), config_(std::move(config)) {
   // RAM0-RAM7, then the memory expansion's banks above the 6128's own second 64K
   ram_.assign(static_cast<std::size_t>(4 + 4 * config_.ram_banks) * kPage, 0);
   cpu.IoOnThirdMicrosecond = true;  // OUT (C),r8's I/O on its 3rd microsecond (ACCC 4.4.3)
@@ -151,17 +171,23 @@ Machine::Machine(Config config)
     // the floppy unit's drives are 5.25-inch ones, of 80 tracks and two sides
     drive_a_.set_profile(devices::FloppyDriveProfile::kFloppy525);
   }
+  if (config_.aleste()) {
+    aleste_ = std::make_unique<AlesteBoard>(config_.colour_rom);
+    expansion_roms_[3] = config_.boot_rom;
+    drive_a_.set_profile(devices::FloppyDriveProfile::kFloppy35);
+  }
   if (config_.disk_fitted()) {
     fdc_.drives[0] = &drive_a_;
     fdc_.drives[2] = &drive_a_;  // only US0 is wired: unit 2 is drive A again (Kevin Thacker's fdc_gen)
     if (config_.second_drive) {
-      drive_b_ = std::make_unique<devices::FloppyDrive>(config_.kc_compact()
-                                                            ? devices::FloppyDriveProfile::kFloppy525
-                                                            : devices::FloppyDriveProfile::kEme150);
+      drive_b_ = std::make_unique<devices::FloppyDrive>(config_.kc_compact() ? devices::FloppyDriveProfile::kFloppy525
+                                                        : config_.aleste()   ? devices::FloppyDriveProfile::kFloppy35
+                                                                             : devices::FloppyDriveProfile::kEme150);
       fdc_.drives[1] = drive_b_.get();
       fdc_.drives[3] = drive_b_.get();
     }
     fdc_.configure_timing(kCpuHz);
+    fdc_.ready_change_irq = !config_.aleste();  // (see wire_fdc_ready)
     fdc_.fm_reads = false;  // the data separator is MFM only (fdc_gen on a 6128: FM reads find nothing)
     drive_a_.configure_timing(kCpuHz);
     if (drive_b_) {
@@ -245,6 +271,10 @@ void Machine::select_ram_bank() {
 // The CPU's view: the 6128's eight RAM configurations (CPCWiki, "Gate Array: RAM configuration"), the
 // ROMs over the top for reads, and the Plus's register page at &4000.
 void Machine::repage() {
+  if (aleste_) {
+    repage_aleste();
+    return;
+  }
   const int c = config_.ram_banking() ? pal.ram_config() : 0;
   const auto page = [&](int p) { return ram_.data() + static_cast<std::size_t>(p) * kPage; };
   const auto x = [&](int n) { return page(x_pages_[static_cast<std::size_t>(n - 4)]); };
@@ -269,21 +299,53 @@ void Machine::repage() {
     write_[s] = ram[s];
     read_[s] = ram[s];
   }
-  if (lower_rom_paged_ && paged_lower_rom_ != nullptr && lower_slot <= 2) {
-    read_[static_cast<std::size_t>(lower_slot)] = paged_lower_rom_;
-  }
-  if (upper_rom_paged_ && paged_upper_rom_ != nullptr) {
-    read_[3] = paged_upper_rom_;
-  }
+  overlay_roms(lower_slot);
   if (asic_ && asic_->page_mapped) {
     read_[1] = nullptr;
     write_[1] = nullptr;
   }
 }
 
+void Machine::overlay_roms(int lower_slot) {
+  if (lower_rom_paged_ && paged_lower_rom_ != nullptr && lower_slot <= 2) {
+    read_[static_cast<std::size_t>(lower_slot)] = paged_lower_rom_;
+  }
+  if (upper_rom_paged_ && paged_upper_rom_ != nullptr) {
+    read_[3] = paged_upper_rom_;
+  }
+}
+
+// The Aleste's view: its mapper's pages, or the 6128's configurations of them.
+void Machine::repage_aleste() {
+  for (int section = 0; section < 4; ++section) {
+    const auto s = static_cast<std::size_t>(section);
+    write_[s] = aleste_->section_swapped(section)
+                    ? nullptr
+                    : ram_.data() + static_cast<std::size_t>(aleste_->page(section)) * kPage;
+    read_[s] = write_[s];
+  }
+  overlay_roms(0);
+}
+
+// Where in RAM an address lies whose section is read in the high resolution's order.
+std::size_t Machine::aleste_address(std::uint16_t addr) const {
+  const auto page = static_cast<std::size_t>(aleste_->page(addr >> 14));
+  return AlesteBoard::swap_address(page * kPage + (addr & (kPage - 1)));
+}
+
+void Machine::write_extend_port(std::uint8_t value) {
+  fdc_catch_up();  // the CPU's clock may change
+  aleste_->write_extend(value);
+  ga.aleste_port_written();
+  repage();
+}
+
 std::uint8_t Machine::read_memory(std::uint16_t addr) {
   const auto* p = read_[addr >> 14];
-  return p != nullptr ? p[addr & (kPage - 1)] : asic_->read_page(addr);
+  if (p != nullptr) {
+    return p[addr & (kPage - 1)];
+  }
+  return aleste_ ? ram_[aleste_address(addr)] : asic_->read_page(addr);
 }
 
 void Machine::write_memory(std::uint16_t addr, std::uint8_t value) {
@@ -291,6 +353,8 @@ void Machine::write_memory(std::uint16_t addr, std::uint8_t value) {
   auto* p = write_[addr >> 14];
   if (p != nullptr) {
     p[addr & (kPage - 1)] = value;
+  } else if (aleste_) {
+    ram_[aleste_address(addr)] = value;
   } else {
     asic_->write_page(addr, value);
   }
@@ -298,6 +362,9 @@ void Machine::write_memory(std::uint16_t addr, std::uint8_t value) {
 
 std::uint8_t Machine::peek(std::uint16_t addr) const {
   const auto* p = read_[addr >> 14];
+  if (p == nullptr && aleste_) {
+    return ram_[aleste_address(addr)];
+  }
   return p != nullptr ? p[addr & (kPage - 1)] : 0xFF;
 }
 
@@ -339,6 +406,10 @@ std::uint8_t Machine::read_port(std::uint16_t port) {
     }
     response = true;
   }
+  if (aleste_ && (port & 0x8000) == 0) {
+    result |= aleste_->read_page(port);
+    response = true;
+  }
   if (speech_) {
     if (const int s = speech_->read_port(port, frame_cycle(), synth); s >= 0) {
       result = response ? result & s : s;
@@ -369,8 +440,18 @@ void Machine::write_port(std::uint16_t port, std::uint8_t value) {
   if (m4_ && m4_->write_port(port, value, frame_count)) {
     return;  // &FExx and &FCxx decode nothing else on the machine
   }
+  if (aleste_ && aleste_->timer_selected()) {
+    aleste_->write_timer(port, static_cast<std::uint8_t>(ppi.port_a_bus()));
+  }
   if ((port & 0x8000) == 0 && (port & 0x4000) != 0) {
     ga.write_port(port, value);
+  }
+  if (aleste_ && (port & 0x8000) == 0 && (value & 0xC0) == 0xC0) {
+    aleste_->write_page(port, value);
+    repage();
+  }
+  if (aleste_ && AlesteBoard::decodes_extend(port)) {
+    write_extend_port(value);
   }
   if ((port & 0x8000) == 0 && config_.ram_banking() && pal.write(value)) {
     select_ram_bank();
@@ -387,7 +468,7 @@ void Machine::write_port(std::uint16_t port, std::uint8_t value) {
   if ((port & 0x1000) == 0) {
     if (kc_) {
       kc_cio_write(port, value);
-    } else {
+    } else if (!aleste_) {  // (the Aleste's printer is on its PSG's port B)
       printer_write(value);
     }
   }
@@ -405,7 +486,17 @@ void Machine::write_port(std::uint16_t port, std::uint8_t value) {
       if (drive_b_) {
         drive_b_->motor_on = fdc_motor_;
       }
+      wire_fdc_ready();
     }
+  }
+}
+
+// The Aleste's READY is its motor latch (D71), not the drive's own line, so that switching the motor off ends a command
+// that finds no disk (the makers' circuit description). Its MSX-DOS BIOS (788Fh) takes the first interrupt after a SEEK
+// for the seek's: were the change of READY reported too, it would read before the head is there.
+void Machine::wire_fdc_ready() {
+  if (config_.aleste()) {
+    fdc_.ready_tied = fdc_motor_;
   }
 }
 
@@ -559,6 +650,11 @@ int Machine::ppi_port_b_input() {
     // the KC compact's straps (circuit diagram, sheet 1): bits 4 and 3 high, 2 low, 1 /TEST and 5 /EXP, both pulled up
     v = 0x3A | (config_.printer ? 0 : 0x40);
   }
+  if (aleste_) {
+    // bit 1 is the disk controller's INT; bits 2 to 4 are pulled up and bit 5 grounded (D17)
+    fdc_catch_up();
+    v = 0x1C | (fdc_.int_pending() ? 0x02 : 0) | (config_.printer ? 0 : 0x40);
+  }
   if (crtc.vsync()) {
     v |= 0x01;
   }
@@ -580,8 +676,15 @@ int Machine::ppi_port_b_input() {
 void Machine::ppi_port_c_output(int latch, bool lower_out, bool upper_out) {
   if (lower_out) {
     keyboard_line_ = latch & 0x0F;
+    if (aleste_) {
+      aleste_->clock_strobes(latch, ppi.port_a_bus());
+    }
   }
   if (upper_out) {
+    if (aleste_ && config_.printer && (latch & 0x10) != 0 && !tape_motor_ && printed.size() < kPrintedRoom) {
+      constexpr std::size_t kPrinterPort = 15;  // the PSG's port B, taken as bit 4 rises
+      printed.push_back(static_cast<std::uint8_t>(ay.registers()[kPrinterPort]));
+    }
     psg_set_function(latch);
     psg_port_write(ppi.port_a_bus());
     set_tape_motor((latch & 0x10) != 0);
@@ -595,7 +698,7 @@ void Machine::ppi_port_c_output(int latch, bool lower_out, bool upper_out) {
 std::uint8_t Machine::read_keyboard_line() {
   input_read = true;
   std::uint8_t line = 0xFF;
-  if (keyboard_line_ <= 9) {
+  if (keyboard_line_ < (aleste_ ? kKeyLines : kCpcKeyLines)) {
     for (int b = 0; b < 8; ++b) {
       if (key_status[static_cast<std::size_t>(keyboard_line_ * 8 + b)]) {
         line = static_cast<std::uint8_t>(line & ~(1 << b));
@@ -696,6 +799,12 @@ void Machine::feed_beeper(bool level) {
 void Machine::fdc_catch_up() {
   std::int64_t delta = cpu.TotalExecutedCycles - fdc_last_cycle_;
   fdc_last_cycle_ = cpu.TotalExecutedCycles;
+  if (ga.high_resolution()) {
+    // the controller keeps its own clock: 6 of its cycles to 5 of the slowed CPU's
+    const std::int64_t fifths = delta * 6 + fdc_fraction_;
+    delta = fifths / 5;
+    fdc_fraction_ = static_cast<int>(fifths % 5);
+  }
   while (delta > 0) {
     const int step = static_cast<int>(std::min<std::int64_t>(delta, 100'000));
     fdc_.clock(step);
@@ -764,6 +873,9 @@ void Machine::attach_m4(std::function<std::vector<std::string>()> names,
 
 void Machine::execute_frame(bool r) {
   render = r;
+  if (aleste_) {
+    synth.set_rates(ga.high_resolution() ? kAlesteHighCpuHz : static_cast<double>(kCpuHz), emu::kAudioSampleRate);
+  }
   ga.ga_clock_counter = 0;
   ga.frame_end = false;
   monitor.rolled = false;
@@ -777,7 +889,8 @@ void Machine::execute_frame(bool r) {
     // oscillator gave up waiting and retraced by itself (a CRTC programmed to give no VSYNC, ACCC 15.6,
     // 16.3). A CRTC frame that carried too little CPU time is taken with the next.
     if (ga.frame_end || monitor.rolled) {
-      if (cpu.TotalExecutedCycles - frame_start_ >= kMinFrameCpuCycles) {
+      const std::int64_t shortest = ga.high_resolution() ? kMinHighFrameCpuCycles : kMinFrameCpuCycles;
+      if (cpu.TotalExecutedCycles - frame_start_ >= shortest) {
         break;
       }
       ga.frame_end = false;
@@ -798,6 +911,9 @@ void Machine::execute_frame(bool r) {
   ga.interrupts_per_frame = 0;
   last_frame_cycles_ = static_cast<int>(cpu.TotalExecutedCycles - frame_start_);
   monitor.end_frame();
+  if (aleste_) {
+    aleste_->advance_clock(ga.high_resolution() ? last_frame_cycles_ * 3 / 10 : last_frame_cycles_ / 4);
+  }
   ++frame_count;
   ga.ga_clock_counter = 0;
 }
@@ -856,6 +972,9 @@ void Machine::soft_reset() {
   if (kc_) {
     kc_->reset();
   }
+  if (aleste_) {
+    write_extend_port(0);
+  }
   select_ram_bank();
   monitor.reset();
   if (asic_) {
@@ -874,6 +993,7 @@ void Machine::soft_reset() {
     fdc_catch_up();
     fdc_.reset();
     fdc_motor_ = false;
+    wire_fdc_ready();
     drive_a_.motor_on = false;
     if (drive_b_) {
       drive_b_->motor_on = false;
@@ -962,7 +1082,7 @@ void Machine::sync_state(emu::StateArchive& ar) {
     ar.sync("lower_rom_paged", lower_rom_paged_);
     ar.sync("psg_function", psg_function_);
     ar.sync("keyboard_line", keyboard_line_);
-    ar.sync_array("key_status", std::span(key_status));
+    ar.sync_array("key_status", std::span(key_status).first<kCpcKeyLines * 8>());
     ar.sync("printer_level", printer_level_);
     if (ar.section_version() >= 3) {
       amdrum_.sync_state(ar);
@@ -973,6 +1093,7 @@ void Machine::sync_state(emu::StateArchive& ar) {
     ar.sync("tape_motor", tape_motor_);
     ar.sync("coast_until", coast_until_);
     ar.sync("fdc_motor", fdc_motor_);
+    wire_fdc_ready();
     ar.sync("fdc_last_cycle", fdc_last_cycle_);
     cpu.sync_state(ar);
     if (asic_) {
@@ -984,6 +1105,11 @@ void Machine::sync_state(emu::StateArchive& ar) {
     pal.sync_state(ar);
     if (kc_) {
       kc_->sync_state(ar);
+    }
+    if (aleste_) {
+      ar.sync_array("aleste_keys", std::span(key_status).subspan<kCpcKeyLines * 8>());
+      ar.sync("fdc_fraction", fdc_fraction_);
+      aleste_->sync_state(ar);
     }
     // the sideways ROMs fitted (the M4's ROM is RAM on the card): before repaging, so the pointers land
     // on what was loaded

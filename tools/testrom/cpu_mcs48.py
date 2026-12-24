@@ -1,20 +1,25 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Vitrine contributors
-"""Intel's MCS-48 (8048, 8049), the instructions that Vitrine's test ROMs use, for asm.py."""
+"""Intel's MCS-48 (8048, 8049) and UPI-41 (8041, 8042), the instructions that Vitrine's test ROMs use, for asm.py."""
 import re
 
 # with n a register's number, and # or > a byte after the instruction: a value, or an address in the same 256
 TABLE = {
-    "nop": 0x00, "ret": 0x83, "clr a": 0x27, "cpl a": 0x37, "inc a": 0x17, "rr a": 0x77, "rl a": 0xE7, "rrc a": 0x67,
-    "clr c": 0x97, "in a,p1": 0x09, "in a,p2": 0x0A, "outl p1,a": 0x39, "outl p2,a": 0x3A, "anl p2,#": 0x9A,
-    "orl p2,#": 0x8A, "mov a,#": 0x23, "add a,#": 0x03, "anl a,#": 0x53, "orl a,#": 0x43, "xrl a,#": 0xD3,
+    "nop": 0x00, "ret": 0x83, "clr a": 0x27, "cpl a": 0x37, "swap a": 0x47, "inc a": 0x17,
+    "rr a": 0x77, "rl a": 0xE7, "rrc a": 0x67,
+    "clr c": 0x97, "cpl c": 0xA7, "in a,p1": 0x09, "in a,p2": 0x0A, "outl p1,a": 0x39, "outl p2,a": 0x3A,
+    "anl p2,#": 0x9A, "orl p2,#": 0x8A, "mov a,#": 0x23, "add a,#": 0x03, "anl a,#": 0x53, "orl a,#": 0x43, "xrl a,#": 0xD3,
     "jz >": 0xC6, "jnz >": 0x96, "jc >": 0xF6, "jnc >": 0xE6, "jni >": 0x86,
+    "jt0 >": 0x36, "jnt0 >": 0x26, "jt1 >": 0x56, "jnt1 >": 0x46, "jf1 >": 0x76, "ins a,bus": 0x08,
+    "outl bus,a": 0x02,
+    # the UPI-41's alone, in the places of some of the 8048's
+    "in a,dbb": 0x22, "out dbb,a": 0x02, "jobf >": 0x86, "jnibf >": 0xD6,
 }
 REGISTERS = {
     "mov a,r": 0xF8, "mov r,a": 0xA8, "mov r,#": 0xB8, "inc r": 0x18, "djnz r,>": 0xE8, "add a,r": 0x68,
     "anl a,r": 0x58, "orl a,r": 0x48, "xrl a,r": 0xD8, "mov a,@r": 0xF0, "mov @r,a": 0xA0, "xrl a,@r": 0xD0,
 }
-JUMPS = {"jz", "jnz", "jc", "jnc", "jni"}
+JUMPS = {key[:-2] for key in TABLE if key.endswith(" >")}
 
 
 def near(asm, text):

@@ -1,0 +1,189 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "devices/cpu/mcs51/mcs51.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <initializer_list>
+#include <vector>
+
+namespace {
+
+struct Outside {
+  std::array<std::uint8_t, 4> pins{0xFF, 0xFF, 0xFF, 0xFF};
+  std::array<std::uint8_t, 0x100> memory{};
+  std::vector<int> sent;
+};
+
+struct Link {
+  Outside* outside;
+  std::uint8_t port_in(int port) { return outside->pins[static_cast<std::size_t>(port)]; }
+  void port_out(int, std::uint8_t) {}
+  std::uint8_t external_read(std::uint16_t address) { return outside->memory[address & 0xFF]; }
+  void external_write(std::uint16_t address, std::uint8_t value) { outside->memory[address & 0xFF] = value; }
+  void serial_out(std::uint8_t value, bool ninth) { outside->sent.push_back(value | (ninth ? 0x100 : 0)); }
+};
+
+struct Bench {
+  Outside outside;
+  std::vector<std::uint8_t> rom = std::vector<std::uint8_t>(0x1000, 0);
+  vitrine::devices::Mcs51<Link> cpu{Link{&outside}, rom};
+
+  Bench() { cpu.reset(); }
+  void place(std::size_t at, std::initializer_list<int> bytes) {
+    for (const int byte : bytes) {
+      rom[at++] = static_cast<std::uint8_t>(byte);
+    }
+  }
+  // Runs until the program reaches an address; the machine cycles it took.
+  int run_to(std::uint16_t address, int most = 100'000) {
+    int cycles = 0;
+    while (cpu.pc() != address && cycles < most) {
+      cycles += cpu.step();
+    }
+    REQUIRE(cpu.pc() == address);
+    return cycles;
+  }
+};
+
+constexpr std::uint8_t kCarry = 0x80;
+constexpr std::uint8_t kAuxiliary = 0x40;
+constexpr std::uint8_t kOverflow = 0x04;
+constexpr std::uint8_t kParity = 0x01;
+
+} // namespace
+
+TEST_CASE("MCS-51: additions and subtractions with their flags", "[mcs51]") {
+  Bench bench;
+  // The data book's examples.
+  bench.place(0, {0x74, 0xC3, 0x24, 0xAA}); // MOV A,#C3; ADD A,#AA
+  bench.run_to(4);
+  CHECK(bench.cpu.a() == 0x6D);
+  CHECK(bench.cpu.psw() == (kCarry | kOverflow | kParity));
+  bench.place(4, {0x74, 0xC9, 0xD3, 0x94, 0x54}); // MOV A,#C9; SETB C; SUBB A,#54
+  bench.run_to(9);
+  CHECK(bench.cpu.a() == 0x74);
+  CHECK(bench.cpu.psw() == kOverflow);
+  bench.place(9, {0x74, 0x56, 0xD3, 0x34, 0x67, 0xD4}); // 56 + 67 + 1, decimal
+  bench.run_to(15);
+  CHECK(bench.cpu.a() == 0x24);
+  CHECK((bench.cpu.psw() & kCarry) != 0);
+}
+
+TEST_CASE("MCS-51: a product and a quotient", "[mcs51]") {
+  Bench bench;
+  bench.place(0, {0x74, 80, 0x75, 0xF0, 160, 0xA4}); // 80 x 160 = 3200h
+  bench.place(6, {0x74, 251, 0x75, 0xF0, 18, 0x84}); // 251 / 18 = 13, 17 left
+  CHECK(bench.run_to(6) == 1 + 2 + 4);
+  CHECK(bench.cpu.a() == 0x00);
+  CHECK(bench.cpu.b() == 0x32);
+  CHECK((bench.cpu.psw() & kOverflow) != 0);
+  bench.run_to(12);
+  CHECK(bench.cpu.a() == 13);
+  CHECK(bench.cpu.b() == 17);
+  CHECK((bench.cpu.psw() & (kOverflow | kCarry | kAuxiliary)) == 0);
+}
+
+TEST_CASE("MCS-51: register banks, memory through R0 and bits", "[mcs51]") {
+  Bench bench;
+  bench.place(0, {0x75, 0xD0, 0x08});  // MOV PSW,#08: bank 1
+  bench.place(3, {0x78, 0x2F});        // MOV R0,#2F
+  bench.place(5, {0x76, 0x00});        // MOV @R0,#00
+  bench.place(7, {0xD2, 0x7F});        // SETB 7F, the last bit of 2F
+  bench.place(9, {0x20, 0x7F, 0x02});  // JB 7F,+2
+  bench.place(14, {0x86, 0x30});       // MOV 30,@R0
+  bench.place(16, {0x85, 0x30, 0x31}); // MOV 31,30
+  bench.run_to(19);
+  CHECK(bench.cpu.ram()[0x08] == 0x2F);
+  CHECK(bench.cpu.ram()[0x2F] == 0x80);
+  CHECK(bench.cpu.ram()[0x31] == 0x80);
+}
+
+TEST_CASE("MCS-51: calls, the stack and tables", "[mcs51]") {
+  Bench bench;
+  bench.place(0, {0x12, 0x01, 0x00, 0x80, 0xFE});                 // LCALL 0100; SJMP $
+  bench.place(0x100, {0x90, 0x02, 0x00, 0x74, 0x03, 0x93, 0x22}); // MOVC A,@A+DPTR; RET
+  bench.place(0x200, {1, 2, 3, 4});
+  bench.run_to(0x100);
+  CHECK(bench.cpu.sp() == 9);
+  CHECK(bench.cpu.ram()[8] == 3);
+  bench.run_to(3);
+  CHECK(bench.cpu.a() == 4);
+  CHECK(bench.cpu.sp() == 7);
+}
+
+TEST_CASE("MCS-51: DJNZ and CJNE", "[mcs51]") {
+  Bench bench;
+  bench.place(0, {0x7F, 10, 0x04, 0xDF, 0xFD}); // MOV R7,#10; INC A; DJNZ R7,-3
+  CHECK(bench.run_to(5) == 1 + 10 * 3);
+  CHECK(bench.cpu.a() == 10);
+  bench.place(5, {0xB4, 0x20, 0x10}); // CJNE A,#20,+10: less, so the carry is set
+  bench.run_to(0x18);
+  CHECK((bench.cpu.psw() & kCarry) != 0);
+}
+
+TEST_CASE("MCS-51: a port's latch and its pins", "[mcs51]") {
+  Bench bench;
+  bench.outside.pins[1] = 0x0F;
+  bench.place(0, {0xE5, 0x90, 0xD2, 0x90, 0xF5, 0x30}); // MOV A,P1; SETB P1.0; MOV 30,A
+  bench.run_to(6);
+  CHECK(bench.cpu.ram()[0x30] == 0x0F);
+  CHECK(bench.cpu.port(1) == 0xFF); // SETB read the latch
+}
+
+TEST_CASE("MCS-51: timer 0 interrupts, and RETI goes back", "[mcs51]") {
+  Bench bench;
+  bench.place(0, {0x02, 0x00, 0x40});
+  bench.place(0x0B, {0x05, 0x30, 0x32});                                     // INC 30; RETI
+  bench.place(0x40, {0x75, 0x89, 0x02, 0x75, 0x8C, 0x9C, 0x75, 0x8A, 0x9C}); // mode 2, 100 counts
+  bench.place(0x49, {0x75, 0xA8, 0x82, 0xD2, 0x8C, 0x80, 0xFE});             // IE; TR0; SJMP $
+  bench.run_to(0x4E);
+  int cycles = 0;
+  while (cycles < 1000) {
+    cycles += bench.cpu.step();
+  }
+  CHECK(bench.cpu.ram()[0x30] >= 9);
+  CHECK(bench.cpu.ram()[0x30] <= 10);
+  CHECK(bench.cpu.sp() <= 9);
+}
+
+TEST_CASE("MCS-51: the serial port sends at timer 1's rate and receives", "[mcs51]") {
+  Bench bench;
+  bench.place(0, {0x75, 0x89, 0x20, 0x75, 0x8D, 0xFD, 0x75, 0x8B, 0xFD}); // 9600 baud at 11.0592 MHz
+  bench.place(9, {0xD2, 0x8E, 0x75, 0x98, 0x50, 0x75, 0x99, 0x41});       // TR1; mode 1, REN; SBUF
+  bench.place(17, {0x30, 0x99, 0xFD});                                    // JNB TI,$
+  bench.run_to(17);
+  const int cycles = bench.run_to(20);
+  CHECK(cycles > 940); // ten bits of 96 machine cycles
+  CHECK(cycles < 970);
+  REQUIRE(bench.outside.sent.size() == 1);
+  CHECK((bench.outside.sent[0] & 0xFF) == 0x41);
+  bench.cpu.receive(0x55, true);
+  bench.cpu.receive(0x66, true); // lost: the first is still there
+  CHECK(bench.cpu.special(0x99) == 0x55);
+  CHECK((bench.cpu.special(0x98) & 1) != 0);
+}
+
+TEST_CASE("MCS-51: a state comes back as it was", "[mcs51]") {
+  Bench bench;
+  bench.place(0, {0x04, 0x08, 0x80, 0xFC}); // INC A; INC R0; SJMP
+  // whole turns of the loop, so that A and R0 agree
+  for (int i = 0; i < 99; ++i) {
+    (void)bench.cpu.step();
+  }
+  std::vector<std::byte> saved;
+  auto writer = vitrine::emu::StateArchive::writer(saved);
+  bench.cpu.sync_state(writer);
+  const std::uint8_t a = bench.cpu.a();
+  for (int i = 0; i < 30; ++i) {
+    (void)bench.cpu.step();
+  }
+  auto reader = vitrine::emu::StateArchive::reader(saved);
+  bench.cpu.sync_state(reader);
+  CHECK(bench.cpu.a() == a);
+  CHECK(bench.cpu.ram()[0] == a);
+}

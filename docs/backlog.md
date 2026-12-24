@@ -157,7 +157,8 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | Super-80 | [super80.md](super80.md) §10 | Disks (the R and V's WD2793 and Z80DMA), the original's frame rate, a loader acceleration for other loaders |
 | Thomson | [thomson.md](thomson.md) Open items | Light-pen games untested, the on-screen keyboards' spacing, the Quick Disk and CD 90-015, the nanoréseau, speech, MIDI and RS-232, raw-track and FM disks, the 2 MiB Goldorak cartridge |
 | TI-99/4A | [ti99.md](ti99.md) Decisions and open items | DIV timing, GROM READY, FD1771 command details, RPK banks, the CorComp card |
-| TRS-80 | [trs80.md](trs80.md) Open items | `crt_monitor`, printer and UART, the Model 4's hard disk, lower-case modification |
+| TRS-80 | [trs80.md](trs80.md) Open items | `crt_monitor`, printer and UART, the Model 4's hard disk, lower-case modification; the MAX-80's hard disk and a photograph for its card |
+| TRS-80 Model II and 12 | [trs80m2.md](trs80m2.md) Open items | The Model 16's 68000 and Xenix, the hard disk, the waits for the picture's memory, drives 2 and 3 |
 | TRS-80 MC-10 / Alice | [mc10.md](mc10.md) §11 | The MCX-128, printers and the serial port, a TV decode, Alice `.k7` variants, leader acceleration, SCI timing |
 | Videoton TVC | [tvc.md](tvc.md) Status | HBF disks untested (no image), loader acceleration, the joysticks' wiring unverified, the tone generator, the cassette leader's frequency |
 | Philips VG5000 | [vg5000.md](vg5000.md) Open items | Printer service and setting, EF9345 8x80 and 40-column variable modes and KRC commands |

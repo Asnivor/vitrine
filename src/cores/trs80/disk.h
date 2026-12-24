@@ -27,7 +27,8 @@ public:
   // (the Model 4's is the Model III's controller, its drives double sided as the 4D's were)
   // (the LNW80's is the Model I's, with an FD1791 beside the FD1771 for double density)
   // (the Genies' is the Model I's, in EACA's Expander)
-  enum class Machine { ModelI, ModelIII, Model4, Genie, Lnw80 };
+  // (the Aster CT-80's is the Model I's with both chips, for 80-track double-sided drives)
+  enum class Machine { ModelI, ModelIII, Model4, Genie, Lnw80, Aster };
 
   Disk(Machine machine, std::int64_t cpu_hz);
 
@@ -68,16 +69,17 @@ public:
 
 private:
   [[nodiscard]] bool memory_mapped() const {
-    return machine_ == Machine::ModelI || machine_ == Machine::Genie || machine_ == Machine::Lnw80;
+    return machine_ == Machine::ModelI || machine_ == Machine::Genie || two_controllers();
   }
-  // Which of the LNW80's two controllers answers. They are one chip here, whose registers the two then share.
+  [[nodiscard]] bool two_controllers() const { return machine_ == Machine::Lnw80 || machine_ == Machine::Aster; }
+  // Which of the two controllers answers. They are one chip here, whose registers the two then share.
   void set_double_density(bool on);
 
   devices::Wd1772 fdc_;
   std::array<devices::FloppyDrive, 2> drives_;
   int drive_count_ = 1;
   Machine machine_;
-  bool double_density_ = false;  // the LNW80's
+  bool double_density_ = false;  // the LNW80's and the CT-80's
   std::uint8_t select_ = 0;      // its last write to the drive select
   std::int64_t last_ = 0;
 };

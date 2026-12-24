@@ -126,7 +126,9 @@ void GateArray::set_penr(int v) {
 void GateArray::set_inkr(int v) {
   inkr_ = static_cast<std::uint8_t>(v);
   colour_registers_[static_cast<std::size_t>(current_pen_)] = v & 0x1F;
-  if (m_.asic_) {
+  if (aleste_logic()) {
+    pen_argb_[static_cast<std::size_t>(current_pen_)] = m_.aleste_->colour(inkr_);
+  } else if (m_.asic_) {
     m_.asic_->write_cpc_ink(current_pen_, colour_registers_[static_cast<std::size_t>(current_pen_)]);
   } else {
     pen_argb_[static_cast<std::size_t>(current_pen_)] = palette_[static_cast<std::size_t>(v & 0x1F)];
@@ -144,6 +146,11 @@ void GateArray::set_rmr(int v) {
       m_.kc_->write_counter_reset();
       refresh_interrupt();
     }
+    return;
+  }
+  if (aleste_logic()) {
+    // the mode register feeds the pixels' multiplexers directly, and its bits 4 and 5 are keyboard lamps
+    screen_mode_ = static_cast<std::uint8_t>(v & 0x03);
     return;
   }
   // From the HSYNC's 3rd microsecond to the end of HSYNC-GA the Gate Array follows the register, so a
@@ -206,14 +213,17 @@ void GateArray::set_v26(int v) {
 // on CRTC 3 and 4), C-HSYNC off at the 6th.
 void GateArray::set_h06(int v) {
   h06_ = v & 0xFF;
-  if (h06_ == 2) {
+  // the Aleste's faster characters: the same part of the line (its 1.8 to 6 us)
+  const int first = high_resolution_ ? 3 : 2;
+  const int last = high_resolution_ ? 10 : 6;
+  if (h06_ == first) {
     c_hsync_ = true;
     c_hsync_lead_ = kCHsyncLagPixels;
   }
   if (h06_ == mode_latch_start() && !kc_logic()) {
     screen_mode_ = static_cast<std::uint8_t>(rmr_ & 0x03);
   }
-  if (h06_ == 6) {
+  if (h06_ == last) {
     c_hsync_ = false;
     c_hsync_tail_ = kCHsyncLagPixels;
   }
@@ -345,6 +355,10 @@ void GateArray::crtc_hsync_off() {
   c_hsync_lead_ = 0;
   c_hsync_tail_ = 0;
   c_hsync_black_ = false;
+  if (aleste_logic()) {
+    m_.aleste_->hsync_falls();
+    second_colours_ = m_.aleste_->second_colours();
+  }
   if (ga_vsync_) {
     set_v26(v26_ + 1);  // the C-VSYNC window, on every type (ACCC 16.2.2)
   }
@@ -396,6 +410,126 @@ void GateArray::step_cpu() {
   }
 }
 
+void GateArray::aleste_port_written() {
+  high_resolution_wanted_ = m_.aleste_->high_resolution();
+  blanked_ = !m_.aleste_->picture_on();
+}
+
+// The Aleste's own screen modes, on its 13.333 MHz crystal: twice the characters for each CPU clock, each two bytes and
+// eight pixels, and /WAIT let go twice as often. Two characters here to a turn of the counter.
+void GateArray::clock_high_resolution() {
+  switch (xtal_) {
+  case 0:
+  case 8:
+    output_high_resolution();
+    m_.cpu.FlagW = false;
+    m_.crtc.set_clk(false);
+    m_.crtc.clock();
+    m_.aleste_->cursor(m_.crtc.cudisp());
+    step_cpu();
+    break;
+  case 1:
+  case 9: {
+    // V1113 (D38) puts the CRTC's MA10 where the CPC's modes have MA12
+    const int ma = m_.crtc.vma();
+    const int address = ((ma & 0x2000) << 2) | ((ma & 0x0400) << 4) | ((m_.crtc.ra() & 7) << 11) | ((ma & 0x03FF) << 1);
+    latch_video_byte(m_.fetch_screen_memory(static_cast<std::uint16_t>(address)));
+    latch_video_byte(m_.fetch_screen_memory(static_cast<std::uint16_t>(address | 1)));
+    break;
+  }
+  case 4:
+  case 12:
+    m_.cpu.FlagW = true;
+    step_cpu();
+    break;
+  case 7:
+  case 15:
+    if (ga_hsync_) {
+      set_h06(h06_ + 1);
+    }
+    break;
+  default: break;
+  }
+}
+
+// The two shift registers and the multiplexers after them (D50 to D53). Mode 1 shifts at every pixel, mode 3 at every
+// other one; modes 0 and 2, which nothing uses here, would show the first part of each byte.
+void GateArray::output_high_resolution() {
+  const bool vsync = monitor_vsync();
+  if (vsync) {
+    monitor_vsync_clocks_ += 8;
+  }
+  const auto second = static_cast<std::size_t>(video_data_pntr_);
+  const auto first = static_cast<std::size_t>((video_data_pntr_ - 1) & 0x3F);
+  const bool border = !m_.crtc.disptmg();
+  for (int pix = 0; pix < 8; ++pix) {
+    std::uint32_t colour = 0xFF000000u;
+    if (!c_vsync_black_ && !c_hsync_black_ && !blanked_) {
+      int pen = 16;
+      if (!border) {
+        const std::uint8_t data = video_data_buffer_[pix < 4 ? first : second];
+        const int in_byte = pix & 3;
+        switch (screen_mode_) {
+        case 0: pen = decode_pen(0, data, 0); break;
+        case 1: pen = decode_pen(1, data, in_byte * 2) | (second_colours_ ? 4 : 0); break;
+        case 2: pen = decode_pen(2, data, in_byte) | (second_colours_ ? 2 : 0); break;
+        default: pen = decode_pen(0, data, in_byte < 2 ? 0 : 4); break;
+        }
+      }
+      colour = pen_argb_[static_cast<std::size_t>(pen)];
+    }
+    scaled_pixel(colour, vsync);
+  }
+}
+
+// The monitor model's line is 1024 of its pixels whatever the machine's clock: a line here has 864, 27 for every 32,
+// each monitor pixel given the colours that cross it in proportion.
+void GateArray::scaled_pixel(std::uint32_t colour, bool vsync) {
+  constexpr int kPixelParts = 32;
+  constexpr int kMonitorParts = 27;
+  std::uint32_t mixed = colour;
+  if (scaled_fill_ > 0 && scaled_colour_ != colour) {
+    const auto old_parts = static_cast<std::uint32_t>(scaled_fill_);
+    const auto new_parts = static_cast<std::uint32_t>(kMonitorParts - scaled_fill_);
+    const auto mix = [&](int shift) {
+      const std::uint32_t sum = ((scaled_colour_ >> shift) & 0xFF) * old_parts + ((colour >> shift) & 0xFF) * new_parts;
+      return (sum / kMonitorParts) << shift;
+    };
+    mixed = 0xFF000000u | mix(16) | mix(8) | mix(0);
+  }
+  put_pixel(mixed, vsync);
+  int left = kPixelParts - (kMonitorParts - scaled_fill_);
+  if (left >= kMonitorParts) {
+    put_pixel(colour, vsync);
+    left -= kMonitorParts;
+  }
+  scaled_fill_ = left;
+  scaled_colour_ = colour;
+}
+
+void GateArray::put_pixel(std::uint32_t colour, bool vsync) {
+  auto& crt = m_.monitor;
+  crt.video_clock(colour, next_monitor_hsync(), vsync, m_.render);
+  if (crt.light_gun_strobe) {
+    crt.light_gun_strobe = false;
+    m_.light_sensed();
+  }
+}
+
+// The Aleste's pixels in the CPC's modes: the timer's band has the second set of colours, and mode 3 is 16 colours,
+// clocked twice as fast as mode 0 and so past the end of the byte (the shift registers fill with ones).
+int GateArray::aleste_pen(std::uint8_t data, int pix) const {
+  switch (screen_mode_) {
+  case 1: return decode_pen(1, data, pix) | (second_colours_ ? 4 : 0);
+  case 2: return decode_pen(2, data, pix) | (second_colours_ ? 2 : 0);
+  case 3: {
+    const int shifts = pix / 2;
+    return decode_pen(0, static_cast<std::uint8_t>((data << shifts) | ((1 << shifts) - 1)), 0);
+  }
+  default: return decode_pen(0, data, pix);
+  }
+}
+
 // One 16 MHz clock. The phases follow bread80's traces and ACCC 16.2.2: the CRTC is clocked at phase 0,
 // the CPU on 0, 4, 8 and 12 with READY low from 4 to the next 0, video bytes latched at 1 and 11, and
 // eight pixels put out at 0 and at 8.
@@ -413,6 +547,15 @@ void GateArray::clock() {
   if (edge_delay_ > 0 && --edge_delay_ == 0) {
     r52_request_ = true;
     refresh_interrupt();
+  }
+
+  if (xtal_ == 0) {
+    high_resolution_ = high_resolution_wanted_;
+  }
+  if (high_resolution_) {
+    clock_high_resolution();
+    xtal_ = (xtal_ + 1) & 0x0F;
+    return;
   }
 
   switch (xtal_) {
@@ -437,6 +580,9 @@ void GateArray::clock() {
     if (hsync_before && m_.crtc.c0() == 0 && c0_before != 0 && m_.asic_) {
       // an HSYNC carried over the start of a line raises PRI there and then (Arnold, confirmed)
       check_pri();
+    }
+    if (aleste_logic()) {
+      m_.aleste_->cursor(m_.crtc.cudisp());
     }
     step_cpu();
     break;
@@ -509,7 +655,7 @@ void GateArray::output_byte(int first_pixel) {
       ++pen_delay_pos_;
     }
     std::uint32_t colour = 0;
-    if (c_vsync_black_ || c_hsync_black_) {
+    if (c_vsync_black_ || c_hsync_black_ || blanked_) {
       colour = 0xFF000000u;
     } else if (!m_.crtc.disptmg() || extended_border || (first_pixel == 8 && m_.crtc.border_on_second_byte())) {
       colour = pen_argb_[16];
@@ -517,6 +663,7 @@ void GateArray::output_byte(int first_pixel) {
       if (asic == nullptr) {
         // (mode 3 on the KC compact: the stopped shift register, its second line masked as in mode 2)
         pen = kc_logic() && screen_mode_ == 3 ? decode_pen(0, stopped_shift_, 0) & 0x0D
+              : aleste_logic()                ? aleste_pen(data, pix)
                                               : decode_pen(screen_mode_, data, pix);
       }
       colour = pen_argb_[static_cast<std::size_t>(pen)];
@@ -636,6 +783,14 @@ void GateArray::sync_state(emu::StateArchive& ar) {
     ar.sync("interrupts_last_frame", interrupts_last_frame);
     if (kc_logic()) {
       ar.sync("stopped_shift", stopped_shift_);
+    }
+    if (aleste_logic()) {
+      ar.sync("high_resolution_wanted", high_resolution_wanted_);
+      ar.sync("high_resolution", high_resolution_);
+      ar.sync("blanked", blanked_);
+      ar.sync("second_colours", second_colours_);
+      ar.sync("scaled_fill", scaled_fill_);
+      ar.sync("scaled_colour", scaled_colour_);
     }
   });
 }

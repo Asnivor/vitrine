@@ -32,6 +32,7 @@
 #include "cores/c64/c64.h"
 #include "cores/cbm2/cbm2.h"
 #include "cores/cgenie/cgenie.h"
+#include "cores/compis/compis.h"
 #include "cores/crvision/crvision.h"
 #include "cores/dragon/dragon.h"
 #include "cores/dragonbeta/dragonbeta.h"
@@ -65,6 +66,7 @@
 #include "cores/mc10/mc10.h"
 #include "cores/microbee/microbee.h"
 #include "cores/microtan/microtan.h"
+#include "cores/mindset/mindset.h"
 #include "cores/msx/msx.h"
 #include "cores/mtx/mtx.h"
 #include "cores/multi8/multi8.h"
@@ -74,6 +76,7 @@
 #include "cores/nascom/nascom.h"
 #include "cores/jr100/jr100.h"
 #include "cores/jr200/jr200.h"
+#include "cores/nimbus/nimbus.h"
 #include "cores/newbrain/newbrain.h"
 #include "cores/ondra/ondra.h"
 #include "cores/oric/oric.h"
@@ -113,6 +116,7 @@
 #include "cores/tiki100/tiki100.h"
 #include "cores/triton/triton.h"
 #include "cores/trs80/trs80.h"
+#include "cores/trs80m2/trs80m2.h"
 #include "cores/tvc/tvc.h"
 #include "cores/ut88/ut88.h"
 #include "cores/uknc/uknc.h"
@@ -129,6 +133,7 @@
 #include "cores/z88/z88.h"
 #include "cores/m100/m100.h"
 #include "cores/tutor/tutor.h"
+#include "cores/yes/yes.h"
 #include "cores/zx80/zx80.h"
 #include "cores/zx81/zx81.h"
 #include "cores/zxspectrum/zx_spectrum.h"
@@ -162,12 +167,14 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &vector06_factory(), &pmd85_factory(), &pasopia_factory(), &kc87_factory(), &z88_factory(),
       &m100_factory(), &tutor_factory(), &osborne_factory(), &kaypro_factory(), &qx10_factory(),
       &dai_factory(), &pegasus_factory(), &ut88_factory(), &applix_factory(), &triton_factory(), &cortex_factory(),
-      &poly1_factory(), &tiki100_factory(), &alphatronic_factory(), &rm380z_factory(), &rm480z_factory(),
+      &poly1_factory(), &nimbus_factory(), &mindset_factory(), &compis_factory(), &yes_factory(),
+      &tiki100_factory(), &alphatronic_factory(), &rm380z_factory(), &rm480z_factory(),
       &jr100_factory(), &jr200_factory(), &basicmaster_factory(), &bml3_factory(),
       &vip_factory(), &elf2_factory(), &telmac_factory(), &comx35_factory(), &pecom_factory(),
       &tmc600_factory(), &phc25_factory(), &rx78_factory(), &smc777_factory(), &fp1100_factory(),
       &multi8_factory(), &iq151_factory(), &ondra_factory(), &juku_factory(), &a5105_factory(),
-      &apple1_factory(), &apple3_factory(), &lisa_factory(), &m20_factory(), &x16_factory(), &jukebox_factory(),
+      &apple1_factory(), &apple3_factory(), &lisa_factory(), &m20_factory(), &trs80m2_factory(), &x16_factory(),
+      &jukebox_factory(),
       &testcore_factory(),
   });
   return kCores;
