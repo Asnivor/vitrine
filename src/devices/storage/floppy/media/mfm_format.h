@@ -45,7 +45,9 @@ struct SectorLocation {
 // The IBM System-34 MFM track layout: building standard tracks and decoding any track's sectors.
 namespace mfm_format {
 
-[[nodiscard]] std::shared_ptr<const MfmTrack> build_standard_track(const std::vector<TrackSector>& sectors, int gap3 = 78);
+// `index_gap`: no index mark, and this many bytes before the first sector.
+[[nodiscard]] std::shared_ptr<const MfmTrack> build_standard_track(const std::vector<TrackSector>& sectors, int gap3 = 78,
+                                                                   int index_gap = 0);
 // Every sector on the track once, in the order they pass the head from cell 0.
 // `nested` also finds the sectors whose marks lie inside another sector's data field, as a controller searching for one
 // does (Broderbund's protected PC disks).

@@ -4,6 +4,7 @@
 #include "cores/registry.h"
 
 #include "cores/adam/adam.h"
+#include "cores/agat/agat.h"
 #include "cores/amiga/amiga_core.h"
 #include "cores/amstradcpc/amstrad_cpc.h"
 #include "cores/apple2/apple2.h"
@@ -24,6 +25,7 @@
 #include "cores/cgenie/cgenie.h"
 #include "cores/crvision/crvision.h"
 #include "cores/dragon/dragon.h"
+#include "cores/dragonbeta/dragonbeta.h"
 #include "cores/einstein/einstein.h"
 #include "cores/electron/electron.h"
 #include "cores/enterprise/enterprise.h"
@@ -36,6 +38,7 @@
 #include "cores/jukebox/jukebox.h"
 #include "cores/jupace/jupace.h"
 #include "cores/kc85/kc85.h"
+#include "cores/korvet/korvet.h"
 #include "cores/lviv/lviv.h"
 #include "cores/lynx/lynx.h"
 #include "cores/m5/m5.h"
@@ -55,13 +58,13 @@
 #include "cores/orion128/orion128.h"
 #include "cores/osi/osi.h"
 #include "cores/p2000t/p2000t.h"
+#include "cores/pasopia/pasopia.h"
 #include "cores/pc6001/pc6001.h"
 #include "cores/pc88/pc88.h"
 #include "cores/pc88va/pc88va.h"
 #include "cores/pc98/pc98.h"
 #include "cores/pcw/pcw.h"
 #include "cores/pet/pet.h"
-#include "cores/pasopia/pasopia.h"
 #include "cores/pmd85/pmd85.h"
 #include "cores/primo/primo.h"
 #include "cores/pv2000/pv2000.h"
@@ -78,6 +81,7 @@
 #include "cores/ti99/ti99.h"
 #include "cores/trs80/trs80.h"
 #include "cores/tvc/tvc.h"
+#include "cores/uknc/uknc.h"
 #include "cores/vector06/vector06.h"
 #include "cores/vg5000/vg5000.h"
 #include "cores/vic20/vic20.h"
@@ -85,6 +89,10 @@
 #include "cores/x1/x1.h"
 #include "cores/x68000/x68000.h"
 #include "cores/z1013/z1013.h"
+#include "cores/kc87/kc87.h"
+#include "cores/z88/z88.h"
+#include "cores/m100/m100.h"
+#include "cores/tutor/tutor.h"
 #include "cores/zx80/zx80.h"
 #include "cores/zx81/zx81.h"
 #include "cores/zxspectrum/zx_spectrum.h"
@@ -100,6 +108,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
   static const auto kCores = std::to_array<const emu::CoreFactory*>({
       &zxspectrum_factory(), &samcoupe_factory(),   &amstradcpc_factory(), &bbcmicro_factory(), &c64_factory(),
       &atari800_factory(),   &mtx_factory(),        &einstein_factory(),   &oric_factory(),     &dragon_factory(),
+      &dragonbeta_factory(),
       &c16_factory(),        &vic20_factory(),      &electron_factory(),   &msx_factory(),      &m5_factory(),
       &zx80_factory(),       &zx81_factory(),       &apple2_factory(),     &pet_factory(),      &c128_factory(),
       &atom_factory(),       &enterprise_factory(), &pcw_factory(),        &svi_factory(),      &sorcerer_factory(),
@@ -111,11 +120,12 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &adam_factory(),       &fm7_factory(),        &tvc_factory(),        &mz2500_factory(),   &kc85_factory(),
       &amiga_factory(),      &pc6001_factory(),     &microtan_factory(),   &osi_factory(),      &hector_factory(),
       &archimedes_factory(), &atarist_factory(),    &x68000_factory(),     &ql_factory(),       &mac_factory(),
-      &apple2gs_factory(),   &z1013_factory(),      &specialist_factory(), &lviv_factory(),     &primo_factory(),
-      &orion128_factory(),   &pc98_factory(),       &pc88va_factory(),     &fmtowns_factory(),  &ibmpc_factory(),
-      &bk_factory(),         &newbrain_factory(),   &vector06_factory(),   &pmd85_factory(),    &pasopia_factory(),
-      &jr100_factory(),      &basicmaster_factory(), &bml3_factory(),
-      &jukebox_factory(),    &testcore_factory(),
+      &apple2gs_factory(), &z1013_factory(), &specialist_factory(), &lviv_factory(), &primo_factory(),
+      &orion128_factory(), &pc98_factory(), &pc88va_factory(), &fmtowns_factory(), &ibmpc_factory(),
+      &bk_factory(), &newbrain_factory(), &korvet_factory(), &agat_factory(), &uknc_factory(),
+      &vector06_factory(), &pmd85_factory(), &pasopia_factory(), &kc87_factory(), &z88_factory(),
+      &m100_factory(), &tutor_factory(), &jr100_factory(), &basicmaster_factory(), &bml3_factory(),
+      &jukebox_factory(), &testcore_factory(),
   });
   return kCores;
 }

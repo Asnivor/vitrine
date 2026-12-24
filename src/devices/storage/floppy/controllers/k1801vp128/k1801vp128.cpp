@@ -20,11 +20,14 @@ constexpr std::uint16_t kMissingClock = 0x0020;
 
 } // namespace
 
-void K1801Vp128::connect(std::array<FloppyDrive*, kDrives> drives, std::int64_t clock_hz) {
-  drives_ = drives;
-  for (FloppyDrive* drive : drives_) {
-    drive->configure_timing(clock_hz);
+void K1801Vp128::connect(std::span<FloppyDrive* const> drives, std::int64_t clock_hz, Wiring wiring) {
+  drive_count_ = std::min(drives.size(), kMostDrives);
+  wiring_ = wiring;
+  for (std::size_t index = 0; index < drive_count_; ++index) {
+    drives_[index] = drives[index];
+    drives_[index]->configure_timing(clock_hz);
   }
+  drive_ = drive_for(0);
 }
 
 void K1801Vp128::bus_reset(std::int64_t now) {
@@ -34,20 +37,23 @@ void K1801Vp128::bus_reset(std::int64_t now) {
   mode_ = Mode::Search;
   transfer_ = false;
   crc_flag_ = false;
-  for (FloppyDrive* drive : drives_) {
-    drive->motor_on = false;
+  drive_ = drive_for(0);
+  for (std::size_t index = 0; index < drive_count_; ++index) {
+    drives_[index]->motor_on = false;
   }
 }
 
-FloppyDrive* K1801Vp128::selected() const {
-  switch (control_ & kDriveSelect) {
-  case 1:
-    return drives_[0];
-  case 2:
-    return drives_[1];
-  default:
-    return nullptr;
+int K1801Vp128::drive_for(std::uint16_t control) const {
+  int number = kNoDrive;
+  if (wiring_ == Wiring::Decoded) {
+    if ((control & kSelectDrive) == 0) {
+      return drive_;
+    }
+    number = kDriveSelect - (control & kDriveSelect);
+  } else if (const int lines = control & kDriveSelect; lines == 1 || lines == 2) {
+    number = lines - 1;
   }
+  return number < static_cast<int>(drive_count_) ? number : kNoDrive;
 }
 
 int K1801Vp128::cells_on_track() const {
@@ -79,8 +85,8 @@ void K1801Vp128::advance(int clocks) {
   if (drive != nullptr && cells_on_track() != cells_) {
     find_head();
   }
-  for (FloppyDrive* each : drives_) {
-    each->clock(clocks);
+  for (std::size_t index = 0; index < drive_count_; ++index) {
+    drives_[index]->clock(clocks);
   }
   if (drive == nullptr || !drive->motor_on) {
     return;
@@ -247,15 +253,16 @@ std::uint16_t K1801Vp128::read_status(std::int64_t now) {
 
 void K1801Vp128::write_control(std::uint16_t value, std::int64_t now) {
   catch_up(now);
-  constexpr int kPlace = kDriveSelect | kSide;
   const int changed = control_ ^ value;
-  const bool moves = (changed & kPlace) != 0 || (value & kStep) != 0;
+  const bool other_drive = wiring_ == Wiring::Lines ? (changed & kDriveSelect) != 0 : drive_for(value) != drive_;
+  const bool moves = (changed & kSide) != 0 || other_drive || (value & kStep) != 0;
   if (moves || (value & kFindMark) != 0) {
     end_write();
   }
   control_ = value;
-  for (FloppyDrive* drive : drives_) {
-    drive->motor_on = (value & kMotor) != 0;
+  drive_ = drive_for(value);
+  for (std::size_t index = 0; index < drive_count_; ++index) {
+    drives_[index]->motor_on = (value & kMotor) != 0;
   }
   if (FloppyDrive* drive = selected(); drive != nullptr && (value & kStep) != 0) {
     drive->step((value & kInward) != 0);
@@ -265,7 +272,7 @@ void K1801Vp128::write_control(std::uint16_t value, std::int64_t now) {
   }
   if ((value & kFindMark) != 0) {
     mode_ = Mode::Held;
-  } else if ((changed & kFindMark) != 0 || (changed & kDriveSelect) != 0) {
+  } else if ((changed & kFindMark) != 0 || other_drive) {
     mode_ = Mode::Search;
     cells_seen_ = 0;
     transfer_ = false;
@@ -293,6 +300,12 @@ void K1801Vp128::sync_state(emu::StateArchive& archive) {
   archive.section("k1801vp128", 1, [&] {
     archive.sync("caught_up", caught_up_);
     archive.sync("control", control_);
+    if (wiring_ == Wiring::Decoded) {
+      archive.sync("drive", drive_);
+      drive_ = std::clamp(drive_, kNoDrive, static_cast<int>(drive_count_) - 1);
+    } else {
+      drive_ = drive_for(control_);
+    }
     archive.sync("mode", mode_);
     archive.sync("transfer", transfer_);
     archive.sync("crc_flag", crc_flag_);

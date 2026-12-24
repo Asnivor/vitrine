@@ -33,6 +33,8 @@ struct DiskGeometry {
   int sector_size = 512;
   int first_sector_id = 1;
   int gap3 = 78;
+  // For a machine whose tracks have no index mark: the gap before the first sector. 0: IBM's layout, with the mark.
+  int index_gap = 0;
 
   static DiskGeometry plus3() { return {40, 1, 9, 512, 1, 78}; }
   static DiskGeometry trdos() { return {80, 2, 16, 256, 1, 78}; }

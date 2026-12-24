@@ -16,7 +16,6 @@
 
 #include "cores/bk/bk.h"
 
-#include "cores/bk/disks.h"
 #include "cores/bk/keyboard.h"
 #include "cores/shared/bus_domain.h"
 #include "cores/shared/cassette.h"
@@ -24,6 +23,7 @@
 #include "cores/shared/pdp11_debug.h"
 #include "cores/shared/pdp11_tape_skip.h"
 #include "cores/shared/slot_bay.h"
+#include "cores/shared/vp128_station.h"
 #include "devices/cpu/k1801vm1/k1801vm1.h"
 #include "devices/io/k1801vp014/k1801vp014.h"
 #include "devices/sound/ay3891x/ay3891x.h"
@@ -198,7 +198,9 @@ public:
       : MachineBase("Elektronika BK", is_fast(params) ? kFastHz : kSlowHz,
                     half_clocks_per_frame(is_fast(params) ? kFastHz : kSlowHz)),
         fast_(is_fast(params)), membrane_(params.sync_settings.get_string("model") == k0010Model), cpu_(*this),
-        disks_(clock_hz_), keyboard_(controller_, membrane_ ? KeyboardKind::Membrane : KeyboardKind::Mechanical),
+        disks_("bk_disks", devices::K1801Vp128::Wiring::Lines, {"Disk drive A", "Disk drive B"}, {"bkd", "img", "dsk"},
+               clock_hz_),
+        keyboard_(controller_, membrane_ ? KeyboardKind::Membrane : KeyboardKind::Mechanical),
         cassette_({"bin"}, read_tape, clock_, clock_hz_),
         program_slot_(
             {"program", "Program (straight into memory)", {"bin"}, false},
@@ -856,7 +858,7 @@ private:
   const bool fast_; // the BK-0011M
   const bool membrane_;
   Cpu cpu_;
-  bk::Disks disks_;
+  Vp128Station disks_;
   K1801Vp037 video_;
   K1801Vp014 keyboard_chip_;
   bk::Keyboard keyboard_;

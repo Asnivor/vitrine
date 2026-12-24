@@ -21,6 +21,12 @@ a second of silence.
 | `.tp2`, `.853`, `.854`, `.855` | A 16-byte header starting `KC85`, then `[id][128 data][checksum]` records; the checksum byte is taken from the image. |
 | `.kcm` | As `.tp2` without the header. |
 | `.sss` | The raw data missing the first 11 bytes of its header; the header (`D3 D3 D3 20...`, the name byte at index 3 set to `A`) is rebuilt and the result read as `.kcc`. |
+| `.com` | An emulator plug-in's Z 9001 file: `CD 20 B:` begin `E:` end `S:` start in 128 bytes, then the memory. The header record is made from it, under the program's first command name. |
+
+**The Z 9001, KC 85/1 and KC 87** (`KcCasFlavour::z9001()`) write the same records at their own speed: half waves of 64
+(1), 32 (0) and 128 (separator) counts of their CTC at 2.4576 MHz / 16, a first leader of 6000 cycles and 160 before
+each record (their OS from &FED6). Their operating system's programs count from 0, which a `.kcc` doesn't say; BASIC's
+files (three times D3 to D9 at the start) count from 1 as on the KC 85.
 
 The reader emits one deck block per 128-byte record, with the waveform as periods in 3.5 MHz
 T-states. The record's bytes are kept in the block for the loader and the tape panel. MAME's single
