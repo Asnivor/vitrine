@@ -1,6 +1,6 @@
 # IBM PC and compatibles
 
-**Status, 23 December 2026.** Core `ibmpc`. Fifteen machines: the PC, the XT, the PCjr, five Tandy 1000s, the
+**Status, 24 December 2026.** Core `ibmpc`. Fifteen machines: the PC, the XT, the PCjr, five Tandy 1000s, the
 Amstrad PC1512 and PC1640, the Olivetti M24, the AT, and clones with an 80286, an 80386 and an 80486. Section 9 says what has been seen working and
 section 11 what is open.
 
@@ -14,8 +14,8 @@ section 11 what is open.
 | `1000sx` | Tandy 1000 SX (1986) | 8088-2, 7.16 or 4.77 MHz | 256 to 640 KB | two diskette drives | BIOS 01.02.00 |
 | `1000hx` | Tandy 1000 HX (1987) | 8088-2, 7.16 or 4.77 MHz | 256 to 640 KB | a 720 KB drive and a second drive | BIOS 02.00.00, with MS-DOS 2.11 |
 | `1000tx` | Tandy 1000 TX (1987) | 80286, 8 or 4 MHz | 640 or 768 KB | a 720 KB drive and a second drive | BIOS 01.03.00 |
-| `1000tl` | Tandy 1000 TL (1988) | 80286, 8 or 4 MHz | 640 or 768 KB | not changed, nor measured again | ROM 01.04.02, with MS-DOS and DeskMate |
-| `1000sl2` | Tandy 1000 SL/2 (1989) | 8086, 8 or 4 MHz | 512 or 640 KB | not changed, nor measured again | ROM 01.04.04, with MS-DOS and DeskMate |
+| `1000tl` | Tandy 1000 TL (1988) | 80286, 8 or 4 MHz | 640 or 768 KB | a 720 KB drive and a second drive | ROM 01.04.02, with MS-DOS and DeskMate |
+| `1000sl2` | Tandy 1000 SL/2 (1989) | 8086, 8 or 4 MHz | 512 or 640 KB | a 720 KB drive and a second drive | ROM 01.04.04, with MS-DOS and DeskMate |
 | `pc1512` | Amstrad PC1512 (1986) | 8086, 8 MHz | 512 or 640 KB | two diskette drives, a hard disk | Amstrad's of 1986 or 1987 |
 | `pc1640` | Amstrad PC1640 (1987) | 8086, 8 MHz | 512 or 640 KB | two diskette drives, a hard disk | Amstrad's of 1987 or 1988 (two) |
 | `m24` | Olivetti M24 (1984), in America the AT&T 6300 | 8086, 8 MHz | 128 to 640 KB | two diskette drives, a hard disk | Olivetti's 1.43, or AT&T's 1.1 |
@@ -53,6 +53,7 @@ joysticks, and the year at which a machine's clock starts. All are sync settings
 | IBM *Enhanced Graphics Adapter* and *PS/2 Hardware Interface Technical Reference* | The EGA's and VGA's registers | As above |
 | Tseng Labs *ET4000 Graphics Controller* data book | Its banks, extended registers and key | As above |
 | The AT's and the clones' own BIOSes, read | What they keep in the configuration memory, and which chip set registers they look at | - |
+| TOPBENCH's database of real machines (Jim Leonard) | The waits that no manual gives (sections 3 and 10) | Its figures, compared |
 | The Tandys' own BIOSes, read | What A0h's memory bits and the EEPROM's words do | - |
 
 86Box, PCem and DOSBox were not used.
@@ -342,13 +343,17 @@ What a title needs that isn't obvious:
 - *Alley Cat* takes the first key as the end of its title and asks about the joystick only then: press N, wait, and press N again.
 - Archon's disk has ten sectors a track and needs the 1982 BIOS or an older one: the 1986 XT BIOS tells the controller that a
   track ends at sector 9.
-- A disk without DOS on it doesn't start by itself. The `.mfm` of *Defender of the Crown* has none ("Non-System disk"); *Gauntlet*'s and *Rampage*'s
-  only keep the place of IBMBIO.COM and IBMDOS.COM, with zeros or rubbish in them. Start DOS, change disks at its prompt, and type `DOC`, `GAUNTLET` or `RAMPAGE`.
+- A disk without DOS on it doesn't start by itself. The `.mfm`s of *Defender of the Crown* and *Mini-Putt* have none ("Non-System disk"; a PC1512 and
+  a 1000 SX show only a cursor); *Gauntlet*'s and *Rampage*'s
+  only keep the place of IBMBIO.COM and IBMDOS.COM, with zeros or rubbish in them. Start DOS, change disks at its prompt, and type `DOC`, `MP`, `GAUNTLET` or `RAMPAGE`.
   The Tandy HX has a DOS of its own, which Escape in its menu leads to.
 - *Rampage* is a 3.5-inch disk of 720 KB: drive A must be one. On an XT it seems to stop once the display is chosen (nothing for three
   minutes). It slows the timer's channel 1 forty times, by which IBM's BIOS of 1986 counts its waits for the drive's motor. It runs on the Tandy HX.
 - *Crossfire*'s disk is the PCjr's edition. It asks the BIOS for mode 9 without looking which machine it is on. A PC's BIOS has no mode 9 and
   reads past the end of its table, to a value that turns the picture off. The game plays on the PCjr and shows its title on the Tandy.
+- *Dunzhin* stays at "Now Loading" on the PC1512, and should on every machine with an 8086. Its loader writes a far jump over the instructions it is about to
+  run, and the last byte it writes is four bytes ahead: beyond the 8088's queue of four bytes, inside the 8086's of six, which has the
+  old byte by then. It runs on the 5150, the 5160 and the 1000 SX.
 - *Super Sunday*'s original tracks take about 100 seconds to reach the first question on a PC.
 - Rick Dangerous 2 looks where DOS reads its key file from, so MS-DOS's SMARTDRV must not cache drive A (`smartdrv a-`).
 - The ATAPI driver used here (ATAPICD.SYS, 1998) has 386 instructions and hangs on the 286 clone. Its CD-ROM needs an older driver.
