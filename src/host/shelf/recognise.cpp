@@ -3,6 +3,10 @@
 
 #include "host/shelf/recognise.h"
 
+#include "devices/storage/tape/formats/bmjr_tape/bmjr_tape.h"
+#include "devices/storage/tape/formats/cjr/cjr.h"
+#include "devices/storage/tape/formats/l3_tape/l3_tape.h"
+#include "devices/storage/tape/formats/s1_tape/s1_tape.h"
 #include "devices/storage/tape/formats/newbrain_tape/newbrain_tape.h"
 #include "devices/storage/tape/formats/pmd85_tape/pmd85_tape.h"
 
@@ -319,6 +323,14 @@ constexpr FolderWord kFolders[] = {
     {"bk 0011m", "bk"},
     {"bk0011m", "bk"},
     {"newbrain", "newbrain"},
+    {"jr-100", "jr100"},
+    {"jr100", "jr100"},
+    {"jr-200", "jr200"},
+    {"jr200", "jr200"},
+    {"basic master level 3", "bml3", "mb6892"},
+    {"basic master jr. level 3", "bml3", "mb6892"},
+    {"hitachi s1", "bml3", "mbs1"},
+    {"basic master", "basicmaster"},
     {"orion-128", "orion128"},
     {"orion 128", "orion128"},
     {"specialist", "specialist"},
@@ -478,6 +490,21 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   }
   if (ext == "bas" && devices::is_newbrain_tape(d)) {
     return {"newbrain"};
+  }
+  if (ext == "prg" && starts(d, std::string_view("PROG\1\0\0\0", 8))) {
+    return {"jr100"};
+  }
+  if ((ext == "bin" && devices::is_bmjr_tape(d)) || (ext == "s" && devices::is_s_record_program(d))) {
+    return {"basicmaster"};
+  }
+  if (ext == "cjr" && devices::is_cjr(d)) {
+    return {"jr200"};
+  }
+  if (ext == "l3" && devices::is_l3_tape(d)) {
+    return {"bml3"};
+  }
+  if ((ext == "l3b" && devices::is_s1_bits(d)) || (ext == "l3c" && devices::is_s1_levels(d))) {
+    return {"bml3"};
   }
   if (ext == "bin" && d.size() >= 4) {
     // A BK's program: its address and length come first, and little or nothing follows it.
@@ -752,8 +779,13 @@ const std::vector<ExtensionCores>& extensions() {
       {"pac", {"pasopia"}},
       {"bkd", {"bk"}},
       {"nbb", {"newbrain"}},
-      {"bin", {}}, // these two are known by their contents, or not at all
+      {"cjr", {"jr200"}},
+      {"l3", {"bml3"}},
+      {"l3b", {"bml3"}},
+      {"l3c", {"bml3"}},
+      {"bin", {}}, // these three are known by their contents, or not at all
       {"bas", {}},
+      {"s", {}},
       {"ord", {"orion128"}},
       {"kdi", {"korvet"}},
       {"aim", {"agat"}},
@@ -863,6 +895,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     const bool sasi = start.size() > at + 1 && start[at] == 0 && start[at + 1] == 1;
     return sasi ? "fs" : "us";
   }
+  if (core == "bml3") {
+    return ext == "l3b" || ext == "l3c" ? "mbs1" : ext == "l3" ? "mb6892" : "";
+  }
   if (core == "agat") { // collections mark their files "[a7]" and "[a9]"
     return has("[a7]") ? "agat7" : has("[a9]") ? "agat9" : "";
   }
@@ -915,7 +950,7 @@ Recognised recognise(const std::filesystem::path& path, std::string_view name, s
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
   constexpr std::array<std::string_view, 6> kKeptAsBin = {"tutor", "z88", "rx78", "vip", "elf2", "telmac"};
   const bool kept_so = ext == "bin" && std::ranges::find(kKeptAsBin, folder.core) != kKeptAsBin.end();
-  if (!by_contents && !kept_so && (ext == "bin" || ext == "bas")) {
+  if (!by_contents && !kept_so && (ext == "bin" || ext == "bas" || ext == "s")) {
     return result;
   }
   if (!by_contents) {

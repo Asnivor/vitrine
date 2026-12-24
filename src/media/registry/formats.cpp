@@ -56,6 +56,10 @@
 #include "devices/storage/snapshot/sorcerer/sorcerer_snapshot.h"
 #include "devices/storage/snapshot/zx_spectrum/rzx.h"
 #include "devices/storage/snapshot/zx_spectrum/zx_snapshot.h"
+#include "devices/storage/tape/formats/bmjr_tape/bmjr_tape.h"
+#include "devices/storage/tape/formats/cjr/cjr.h"
+#include "devices/storage/tape/formats/l3_tape/l3_tape.h"
+#include "devices/storage/tape/formats/s1_tape/s1_tape.h"
 #include "devices/storage/tape/formats/newbrain_tape/newbrain_tape.h"
 #include "devices/storage/tape/formats/oric_tap/oric_tap.h"
 #include "devices/storage/tape/formats/phc_tape/phc_tape.h"
@@ -617,6 +621,18 @@ const auto kFormats = std::to_array<Format>({
            "its first block's sum is right"},
     Format{"nbb", "NBB (NewBrain)", Kind::Tape, "nbb", "newbrain", whole<devices::is_newbrain_program, kContents>,
            "it is a BASIC program's lines with their end mark"},
+    Format{"jr100prg", "PRG (National JR-100)", Kind::Tape, "prg", "jr100", [](Data d, std::uint64_t size) {
+             return starts(d, std::string_view("PROG\1\0\0\0", 8)) && size > 24 ? kSignature : kNo; }, kHeader},
+    Format{"bmjrtape", "BIN tape (Hitachi Basic Master)", Kind::Tape, "bin", "basicmaster", probe<devices::is_bmjr_tape, kContents>,
+           "its first record's sum is right"},
+    Format{"bmjrsrec", "S-records (Hitachi Basic Master)", Kind::Tape, "s", "basicmaster", nullptr, ""},
+    Format{"cjr", "CJR (National JR-200)", Kind::Tape, "cjr", "jr200", probe<devices::is_cjr, kContents>,
+           "its first block's sum is right"},
+    Format{"l3", "L3 (Hitachi Basic Master Level 3)", Kind::Tape, "l3", "bml3", probe<devices::is_l3_tape, kContents>,
+           "its first header's sum is right"},
+    Format{"l3b", "L3B (Hitachi S1)", Kind::Tape, "l3b", "bml3", probe<devices::is_s1_bits, kContents>,
+           "its bits hold a file's header"},
+    Format{"l3c", "L3C (Hitachi S1)", Kind::Tape, "l3c", "bml3", nullptr, ""},
     Format{"gtp", "GTP (Galaksija)", Kind::Tape, "gtp", "galaksija", [](Data d, std::uint64_t size) {
              return d.size() == size && is_machine_tape("gtp", d) ? kContents : kNo; }, "its files add up to its size"},
     Format{"cmt", "CMT (PC-8801, MULTI 8)", Kind::Tape, "cmt cas", "pc88 multi8", [](Data d, std::uint64_t size) {

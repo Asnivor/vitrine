@@ -196,6 +196,10 @@ into that repo and will drift.
 | [specialist.md](specialist.md) | The Specialist core (status first): the Specialist, Lik, Specialist M and Specialist MX, eleven ROM sets, the 384 x 256 picture and its colour boards, the keyboard read from both sides, tapes, the MX's pages, timer and disks, firmware and compatibility |
 | [bk.md](bk.md) | The Elektronika BK core (status first): BK-0010, BK-0010-01 and BK-0011M, the 1801VM1 and its timing, FOCAL and BASIC, the pages, palettes and frame interrupt, tapes and .bin files, the floppy controller, the AY and the Covox, firmware and compatibility |
 | [newbrain.md](newbrain.md) | The Grundy NewBrain core (status first): models A and AD, the Z80A and the COP420 running their own ROMs, the picture that takes the bus, the fluorescent display, two cassettes, the printer, firmware and compatibility |
+| [basicmaster.md](basicmaster.md) | The Hitachi Basic Master Jr core (status first): the 6800, its colour adapter and monitor, tapes, firmware and what was checked |
+| [bml3.md](bml3.md) | The Hitachi Basic Master Level 3 and S1 core (status first): the Mark 5, its picture with the CRTC, tapes, the MP-1802's disks and firmware |
+| [jr100.md](jr100.md) | The National JR-100 and Panasonic JR-100U core (status first): the MB8861, the 6522, `.prg` tapes and firmware |
+| [jr200.md](jr200.md) | The National JR-200 and Panasonic JR-200U core (status first): the MN1271, the keyboard's processor by what it does, `.cjr` tapes and firmware |
 | [lviv.md](lviv.md) | The PK-01 Lviv core (status first): the production machine and the prototype, three ROMs, the four-colour picture, the waits in RAM, the keyboard, the joystick from a game's own drawing, tapes, firmware and compatibility |
 | [vip.md](vip.md) | The COSMAC VIP core (status first): the VP-711 and VP-111, CHIP-8 and CHIP-8X programs, the colour, sound, BASIC and keyboard boards, tapes, firmware and what was checked |
 | [elf2.md](elf2.md) | The Netronics ELF II core (status first): programs keyed in with the switches, the Giant Board, Tiny BASIC, CHIP-8, tapes |

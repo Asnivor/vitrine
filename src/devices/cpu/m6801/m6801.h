@@ -36,8 +36,17 @@ namespace vitrine::devices {
 //
 // `step()` runs one instruction (an interrupt entry, or one idle cycle in WAI) and returns the CPU cycles it
 // took. The machine advances its clock by that many cycles (each CPU cycle is four E clocks of the crystal).
-template <class Link, bool Hd6301 = false>
+//
+// With `Mc6800` it is the MC6800 they all descend from (alias M6800 below): Motorola's cycles for it, CPX setting N
+// and V from the high bytes and leaving C, no 6801 instructions, and none of the memory, ports, timer and serial port
+// inside: every address is the Link's, which needs only read, write, instruction_start and interrupt_taken.
+//
+// With `FujitsuExtras` too it is Fujitsu's MB8861 (alias Mb8861 below): the MC6800 with six more instructions.
+template <class Link, bool Hd6301 = false, bool Mc6800 = false, bool FujitsuExtras = false>
 class M6801 {
+  static_assert(!(Hd6301 && Mc6800));
+  static_assert(Mc6800 || !FujitsuExtras);
+
 public:
   static constexpr std::uint16_t kVecSci = 0xFFF0, kVecToi = 0xFFF2, kVecOci = 0xFFF4, kVecIci = 0xFFF6,
                                  kVecIrq = 0xFFF8, kVecSwi = 0xFFFA, kVecNmi = 0xFFFC, kVecReset = 0xFFFE;
@@ -49,6 +58,15 @@ public:
     l.serial_rx_at(time);
   };
   static constexpr int kRxQueueSize = 256;
+
+  // Whether the 6801 added this instruction (and 9Dh, its JSR direct: a 6800 stops there; here it does nothing).
+  static constexpr bool added_by_6801(std::uint8_t op) {
+    if (op >= 0x80) {
+      const int low = op & 0x0F;
+      return low == 0x03 || op == 0x9D || (op >= 0xC0 && (low == 0x0C || low == 0x0D));
+    }
+    return op == 0x04 || op == 0x05 || op == 0x38 || op == 0x3A || op == 0x3C || op == 0x3D;
+  }
 
   // The machine calls power_on() once it is ready to be read: the reset vector's fetch goes through the link, which
   // can't be used while the machine that holds this CPU is still being built.
@@ -99,6 +117,9 @@ public:
   }
   [[nodiscard]] bool waiting() const { return waiting_; }
   [[nodiscard]] std::int64_t cycles() const { return cycles_total_; }
+  // MC6800: how many cycles the instruction being run takes in all, for a machine that places its accesses (a store's
+  // is in the last of them).
+  [[nodiscard]] int instruction_cycles() const { return instruction_cycles_; }
   // The time of the receiver's oldest pending sample (or the maximum int64 when none): the machine's serial
   // timeline keeps the events at or before it.
   [[nodiscard]] std::int64_t pending_serial_time() const {
@@ -154,6 +175,9 @@ public:
   // the address is external (the machine answers it).
   // Writes the CPU's internal RAM (for the debugger's System Bus); I/O and external addresses are ignored.
   bool poke_internal(std::uint16_t a, std::uint8_t value) {
+    if constexpr (Mc6800) {
+      return false;
+    }
     if (a >= 0x80 && a <= 0xFF) {
       internal_ram_[static_cast<std::size_t>(a - 0x80)] = value;
       return true;
@@ -161,6 +185,9 @@ public:
     return false;
   }
   [[nodiscard]] bool peek_internal(std::uint16_t a, std::uint8_t& value) const {
+    if constexpr (Mc6800) {
+      return false;
+    }
     if (a < 0x20) {
       value = io_read_peek(a);
       return true;
@@ -205,11 +232,34 @@ public:
     opcode_fetch_ = false;
     const int cycles = execute(op);
     advance_cycles(cycles);
-    process_is3();
+    if constexpr (!Mc6800) {
+      process_is3();
+    }
     return cycles;
   }
 
   void sync_state(emu::StateArchive& ar) {
+    if constexpr (Mc6800) {
+      ar.section("M6800", 1, [&] {
+        ar.sync("a", A);
+        ar.sync("b", B);
+        ar.sync("cc", CC);
+        ar.sync("x", X);
+        ar.sync("s", S);
+        ar.sync("pc", PC);
+        ar.sync("waiting", waiting_);
+        ar.sync("irq", irq_);
+        ar.sync("nmi_level", nmi_level_);
+        ar.sync("nmi_pending", nmi_pending_);
+        ar.sync("cycles_total", cycles_total_);
+      });
+    } else {
+      sync_family_state(ar);
+    }
+  }
+
+private:
+  void sync_family_state(emu::StateArchive& ar) {
     ar.section("M6801", 1, [&] {
       ar.sync("a", A);
       ar.sync("b", B);
@@ -284,7 +334,6 @@ public:
     });
   }
 
-private:
   // ---- timer/serial bits ----
   static constexpr std::uint8_t kTcsrOlvl = 0x01, kTcsrIedg = 0x02, kTcsrEtoi = 0x04, kTcsrEoci = 0x08,
                                 kTcsrEici = 0x10, kTcsrTof = 0x20, kTcsrOcf = 0x40, kTcsrIcf = 0x80;
@@ -323,6 +372,29 @@ private:
       /*D*/ 3, 3, 3, 5, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4,
       /*E*/ 4, 4, 4, 6, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5,
       /*F*/ 4, 4, 4, 6, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5};
+
+  // Motorola's data sheet for the MC6800. A code without an instruction takes 2, as a NOP; the stores to an immediate
+  // operand take what their shape would.
+  static constexpr std::array<std::uint8_t, 256> kMc6800Cycles = {
+      /* 0  1  2  3  4  5  6  7  8  9  A  B  C  D  E  F */
+      /*0*/ 2, 2, 2, 2, 2, 2, 2, 2, 4, 4, 2, 2, 2, 2, 2, 2,
+      /*1*/ 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+      /*2*/ 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
+      /*3*/ 4, 4, 4, 4, 4, 4, 4, 4, 2, 5, 2, 10, 2, 2, 9, 12,
+      /*4*/ 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+      /*5*/ 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+      /*6*/ 7, 2, 2, 7, 7, 2, 7, 7, 7, 7, 7, 2, 7, 7, 4, 7,
+      /*7*/ 6, 2, 2, 6, 6, 2, 6, 6, 6, 6, 6, 2, 6, 6, 3, 6,
+      /*8*/ 2, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 3, 8, 3, 4,
+      /*9*/ 3, 3, 3, 2, 3, 3, 3, 4, 3, 3, 3, 3, 4, 2, 4, 5,
+      /*A*/ 5, 5, 5, 2, 5, 5, 5, 6, 5, 5, 5, 5, 6, 8, 6, 7,
+      /*B*/ 4, 4, 4, 2, 4, 4, 4, 5, 4, 4, 4, 4, 5, 9, 5, 6,
+      /*C*/ 2, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 2, 2, 3, 4,
+      /*D*/ 3, 3, 3, 2, 3, 3, 3, 4, 3, 3, 3, 3, 2, 2, 4, 5,
+      /*E*/ 5, 5, 5, 2, 5, 5, 5, 6, 5, 5, 5, 5, 2, 2, 6, 7,
+      /*F*/ 4, 4, 4, 2, 4, 4, 4, 5, 4, 4, 4, 4, 2, 2, 5, 6};
+
+  static constexpr std::uint8_t kCcAlwaysSet = Mc6800 ? 0xC0 : 0;
 
   // ---- resets ----
   void power_on_registers() {
@@ -395,6 +467,13 @@ private:
     return static_cast<std::uint16_t>((hi << 8) | read8(PC++));
   }
   std::uint8_t read8(std::uint16_t a) {
+    if constexpr (Mc6800) {
+      return link_.read(a);
+    } else {
+      return read_family(a);
+    }
+  }
+  std::uint8_t read_family(std::uint16_t a) {
     if (a < 0x20) {
       return io_read(a, true);
     }
@@ -407,6 +486,13 @@ private:
     return link_.read(a);
   }
   void write8(std::uint16_t a, std::uint8_t v) {
+    if constexpr (Mc6800) {
+      link_.write(a, v);
+    } else {
+      write_family(a, v);
+    }
+  }
+  void write_family(std::uint16_t a, std::uint8_t v) {
     if (a < 0x20) {
       io_write(a, v);
       return;
@@ -646,6 +732,9 @@ private:
       }
       return false;  // MAME: an asserted external IRQ diverts the check from IRQ2
     }
+    if constexpr (Mc6800) {
+      return false;
+    }
     const std::uint16_t vector = irq2_vector();
     if (vector != 0 && (CC & CC_I) == 0) {
       enter_interrupt(vector, from_wai);
@@ -703,6 +792,13 @@ private:
 
   // ---- the timer ----
   void advance_cycles(int cycles) {
+    if constexpr (Mc6800) {
+      cycles_total_ += cycles;
+    } else {
+      advance_timer(cycles);
+    }
+  }
+  void advance_timer(int cycles) {
     for (int i = 0; i < cycles; ++i) {
       ++cycles_total_;
       const bool wrapped = counter_ == 0xFFFF;
@@ -1158,7 +1254,19 @@ private:
 
   // ---- the instructions ----
   int execute(std::uint8_t op) {
-    const int cycles = Hd6301 ? kHitachiCycles[op] : kCycles[op];
+    if constexpr (FujitsuExtras) {
+      if (const int cycles = execute_mb8861(op); cycles != 0) {
+        instruction_cycles_ = cycles;
+        return cycles;
+      }
+    }
+    const int cycles = Hd6301 ? kHitachiCycles[op] : Mc6800 ? kMc6800Cycles[op] : kCycles[op];
+    if constexpr (Mc6800) {
+      instruction_cycles_ = cycles;
+      if (added_by_6801(op)) {
+        return cycles;
+      }
+    }
     if constexpr (Hd6301) {
       if (op == 0x18) { // XGDX
         const auto previous = X;
@@ -1209,6 +1317,48 @@ private:
     }
     execute_inherent(op);
     return cycles;
+  }
+
+  // The six instructions Fujitsu added, after its data sheet's table: NIM, OIM, XIM and TMM work on an indexed byte
+  // with an immediate one, and ADX adds to the index register. Returns the cycles, or 0 for any other code.
+  int execute_mb8861(std::uint8_t op) {
+    constexpr std::uint8_t kNim = 0x71, kOim = 0x72, kXim = 0x75, kTmm = 0x7B, kAdxImmediate = 0xEC,
+                           kAdxExtended = 0xFC;
+    switch (op) {
+    case kNim:
+    case kOim:
+    case kXim: {
+      const std::uint8_t mask = fetch8();
+      const std::uint16_t address = ea_indexed();
+      const std::uint8_t old = read8(address);
+      const int result = op == kNim ? old & mask : op == kOim ? old | mask : old ^ mask;
+      write8(address, static_cast<std::uint8_t>(result));
+      // N is set by any result but zero, and XIM leaves V
+      clr(op == kXim ? CC_N | CC_Z : CC_N | CC_Z | CC_V);
+      CC |= result == 0 ? CC_Z : CC_N;
+      return 8;
+    }
+    case kTmm: {
+      // The data sheet's table leaves the flags out; these are those of the IBM 370's instruction of the same name.
+      const std::uint8_t mask = fetch8();
+      const int tested = read8(ea_indexed()) & mask;
+      clr(CC_N | CC_Z | CC_V);
+      CC |= tested == 0 ? CC_Z : tested == mask ? CC_V : CC_N;
+      return 7;
+    }
+    case kAdxImmediate:
+    case kAdxExtended: {
+      const std::uint32_t term = op == kAdxImmediate ? fetch8() : read16(ea_extended());
+      const std::uint32_t left = X;
+      const std::uint32_t sum = left + term;
+      clr(CC_N | CC_Z | CC_V | CC_C);
+      set_flags16(left, term, sum);
+      X = static_cast<std::uint16_t>(sum);
+      return op == kAdxImmediate ? 4 : 7;
+    }
+    default:
+      return 0;
+    }
   }
 
   void execute_branch(std::uint8_t op) {
@@ -1274,7 +1424,7 @@ private:
       set_d(static_cast<std::uint16_t>(r));
       break;
     }
-    case 0x06: CC = A; break;  // TAP
+    case 0x06: CC = static_cast<std::uint8_t>(A | kCcAlwaysSet); break;  // TAP
     case 0x07: A = CC; break;  // TPA
     case 0x08: {               // INX
       ++X;
@@ -1320,7 +1470,7 @@ private:
     case 0x39: PC = pull16(); break;  // RTS
     case 0x3A: X = static_cast<std::uint16_t>(X + B); break;  // ABX
     case 0x3B: {  // RTI
-      CC = pull8();
+      CC = static_cast<std::uint8_t>(pull8() | kCcAlwaysSet);
       B = pull8();
       A = pull8();
       X = pull16();
@@ -1444,6 +1594,15 @@ private:
       case 0xB: acc = op_add8(acc, operand8(), false); break;
       case 0xC: {  // CPX (16-bit, all flags on the 6803)
         const std::uint16_t t = operand16();
+        if constexpr (Mc6800) {
+          const std::uint32_t left = X >> 8;
+          const std::uint32_t right = t >> 8;
+          clr(CC_N | CC_Z | CC_V);
+          set_n8(left - right);
+          set_v8(left, right, left - right);
+          CC = static_cast<std::uint8_t>(CC | (X == t ? CC_Z : 0));
+          break;
+        }
         const std::uint32_t r = static_cast<std::uint32_t>(X) - t;
         clr(CC_N | CC_Z | CC_V | CC_C);
         set_flags16(X, t, r);
@@ -1576,9 +1735,16 @@ private:
   int tx_ = 1;
   int sci_clocks_ = 0, sci_divisor_ = 0;
   std::int64_t cycles_total_ = 0;
+  int instruction_cycles_ = 0; // (MC6800)
   int last_txd_ = 1;
   std::array<std::int64_t, kRxQueueSize> rx_queue_{};
   int rx_queue_head_ = 0, rx_queue_count_ = 0;
 };
+
+template <class Link>
+using M6800 = M6801<Link, false, true>;
+
+template <class Link>
+using Mb8861 = M6801<Link, false, true, true>;
 
 } // namespace vitrine::devices

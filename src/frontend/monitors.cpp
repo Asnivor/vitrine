@@ -158,7 +158,7 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     // its RGB socket could drive a monitor as well
     return find_bezel("tv");
   }
-  if (core == "pc6001" || core == "pc88" || core == "fm7" || core == "kc85") {
+  if (core == "pc6001" || core == "pc88" || core == "fm7" || core == "kc85" || core == "bml3") {
     return find_bezel("cm8833"); // RGB monitor
   }
   if (core == "microtan") {
@@ -304,6 +304,16 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   }
   if (core == "newbrain") {
     return find_bezel("bwtv"); // no colour at all: a black-and-white television or a monitor
+  }
+  if (core == "jr100") {
+    return find_bezel("bwtv"); // black and white, through its modulator
+  }
+  if (core == "jr200") {
+    return find_bezel("tv");
+  }
+  if (core == "basicmaster") {
+    // green or white on a monitor or a television; the colour adapter needs a colour television
+    return find_bezel(sync.get_bool("colour") ? "tv" : "bwtv");
   }
   if (core == "lviv") {
     return find_bezel("tv"); // its own RGB lead went to a colour television

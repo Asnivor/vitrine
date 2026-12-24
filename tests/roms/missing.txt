@@ -11,8 +11,10 @@ archimedes
 atari800
 atarist
 atom
+basicmaster
 bbcmicro
 bk
+bml3
 c128
 c16
 c64
@@ -35,6 +37,8 @@ fp1100
 galaksija
 hector
 ibmpc
+jr100
+jr200
 jukebox
 kaypro
 kc85
