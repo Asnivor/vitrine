@@ -41,15 +41,15 @@ The MB-6890 (1980) and the MB-6891 (Mark 2, 1982) aren't offered. MAME knows the
 ### The S1
 
 - **Mapper.** Sixteen registers at EFE00 give each 4K of the processor's addresses a page of a megabyte. In the system
-  mode, which its BASIC never leaves, page E is always 84 and page F always EF. RAM is at 80000 (64K), the ROM at E0000,
-  the Level 3's devices at EFF00.
+  mode, which its BASIC never leaves, page E is always 84 and page F always EF. RAM is at 80000 (64K), the ROM at
+  E0000, the Level 3's devices at EFF00.
 - **Speed.** Bit 1 of &FFEB: 2 MHz, or 1 MHz, which the ROM takes to read the joysticks.
-- **Picture.** Characters of their own at BC000, each with a colour, lie over three planes of dots at B0000: 640x200, or
-  two pages of 320x200. Where a character's colour is 0 the dots show through. Behind the 16K that can be shown are 32K
-  more, which Mario Bros. Special uses. EFE28 to EFE2F give each of the eight colours one of sixteen; how bright the dim ones are is an
-  estimate. The CRTC always has 80 characters in a row.
-- **Writing dots.** With EFE21 bit 3 set, a read keeps the three planes' bytes in EFE25 to EFE27, and a write puts them
-  back, with the colour in EFE20 where the byte written has ones.
+- **Picture.** Characters of their own at BC000, each with a colour, lie over three planes of dots at B0000: 640x200,
+  or two pages of 320x200. Where a character's colour is 0 the dots show through. Behind the 16K that can be shown are
+  32K more, which Mario Bros. Special uses. EFE28 to EFE2F give each of the eight colours one of sixteen; how bright
+  the dim ones are is an estimate. The CRTC always has 80 characters in a row.
+- **Writing dots.** With EFE21 bit 3 set, a read keeps the three planes' bytes in EFE25 to EFE27, and a write puts
+  them back, with the colour in EFE20 where the byte written has ones.
 - **Sound.** An AY-3-8910 at &FFE4 and &FFE5, at 1.008 MHz, beside the speaker.
 - **Joysticks.** A PIA at EFE40, whose bit 6 chooses between the two.
 

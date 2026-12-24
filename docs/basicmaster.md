@@ -65,8 +65,8 @@ A Python model with the same memory map, run on the real ROMs before the core wa
 writes and reads its own tapes; the tones of its `SAVE` are the ones the tape files are played with. The core's tests do
 the same and load Ascend (TOSEC, `.bin`), which plays in colour.
 
-By hand with `vitrine-cli`: Ascend from its `.bin`, with its music, and Mazy from its `.s` and its WAV. The sums in TOSEC's
-`.s` files are wrong by one in every line, so they aren't looked at.
+By hand with `vitrine-cli`: Ascend from its `.bin`, with its music, and Mazy from its `.s` and its WAV. The sums in
+TOSEC's `.s` files are wrong by one in every line, so they aren't looked at.
 
 ## 8. Not done
 

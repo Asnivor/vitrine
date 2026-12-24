@@ -39,5 +39,8 @@ Machines: Hitachi Basic Master Jr (`basicmaster`), Level 3 and S1; National JR-1
 - The S1 is written, and all documents, notices and cards of the five machines. merge/night merged up to acf8cf0. Build
   asked for at 68de510.
 
-Next: fix what the build finds; look at the pictures, sound and speed; bring each document's Status and "Checked with" up
-to date; ask for the whole suite and a debug build; and this file goes.
+- First build at c912f90: 286 passed, 11 failed. All were looked into with `vitrine-cli` and mended; real software of
+  every medium runs on each machine. The cards of the MB-6880 went: its case is another.
+
+Next: read the second build; look at Mario Bros. Special and Princess Tomato again (dots under black text, the planes from
+B4000); the whole suite and a debug build; and this file goes.
