@@ -6,6 +6,7 @@ This folder groups the disk-image format implementations and dispatch code.
 - [`apf/`](apf/README.md): the APF Imagination Machine's sector images.
 - [`agat/`](agat/README.md): the Agat's 840K disks, `.dsk`, `.aim` and `.nib`.
 - [`apple/`](apple/README.md): Apple sector and WOZ disk formats.
+- [`apridisk/`](apridisk/README.md): the ACT Apricot's disks.
 - [`atari8/`](atari8/README.md): the Atari 8-bit's ATR, XFD, DCM and ATX.
 - [`ccvf/`](ccvf/README.md): the Compucolor II's CCVF.
 - [`cgd/`](cgd/README.md): the Colour Genie's CGD.
@@ -45,6 +46,7 @@ This folder groups the disk-image format implementations and dispatch code.
 - [`td0/`](td0/): Teledisk TD0 format support.
 - [`trs80/`](trs80/README.md): JV1, JV3 and DMK images of the TRS-80s' disks.
 - [`twiggy/`](twiggy/README.md): the first Lisa's 860K disks.
+- [`victor9000/`](victor9000/README.md): the Victor 9000's variable-speed GCR disks.
 - [`vtech/`](vtech/README.md): the VTech Laser's and VZ's disks.
 - [`x68000/`](x68000/README.md): DIM, XDF, HDM and 2HD images of the X68000's disks.
 

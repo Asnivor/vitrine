@@ -133,6 +133,16 @@ public:
     intr_opcode_ = opcode;
   }
 
+  // INTR where an 8259 supplies a CALL: the machine asks whether the processor would take it now, runs the acknowledge
+  // and gives the address. Returns the T-states.
+  [[nodiscard]] bool accepts_interrupt() const { return IFF && delay_ == 0; }
+  std::uint32_t call_interrupt(std::uint16_t address) {
+    constexpr std::uint32_t kCallCycles = 18;
+    enter(address);
+    cycles += kCallCycles - i8085_detail::kInterruptCycles;
+    return kCallCycles;
+  }
+
   // ---- paired registers ----
   [[nodiscard]] std::uint16_t bc() const { return pair(B, C); }
   [[nodiscard]] std::uint16_t de() const { return pair(D, E); }

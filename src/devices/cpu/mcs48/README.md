@@ -20,13 +20,14 @@ CALL.
 
 The UPI-41 (`Variant::Upi41`, from Intel's *UPI-41A/41AH/42/42AH User's Manual*): the host interface
 (`host_read`/`host_write`: the data bus buffer in and out with IBF and OBF, the status register with F0, F1 set from
-A0 on a host write, and its own four bits from MOV STS,A), OUT DBB,A, IN A,DBB, JOBF, JNIBF, EN DMA and EN FLAGS (no
-effect here), and the IBF interrupt (vector 3) in place of /INT.
+A0 on a host write, and its own four bits from MOV STS,A), OUT DBB,A, IN A,DBB, JOBF, JNIBF, EN DMA (no
+effect here), EN FLAGS (P24 and P25 as `p2_pins()` gives them), and the IBF interrupt (vector 3) in place of /INT.
 
 The 8243 port expander's instructions put the operation, port and data on P2's low half with the PROG strobe when the
 machine's Link has a `prog()` (Luxor's ABC 55 and 77 keyboards latch their matrix row with it); without one, MOVD reads 0.
 
 Not modelled: the 8243 itself, the UPI's DMA and flag outputs, the 8042's larger memories, the
+Not modelled: the 8243 port expander (MOVD reads 0), the UPI's DMA, the 8042's larger memories, the
 single-step and external-access pins, power-down.
 
 `set_timer_read_late` lets MOV A,T see the timer after its own cycle, so that a program can read the 0 of an overflow.

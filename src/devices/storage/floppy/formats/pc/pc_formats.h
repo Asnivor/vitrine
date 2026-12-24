@@ -24,7 +24,7 @@ struct PcDisk {
 [[nodiscard]] bool is_pcm_flp(std::span<const std::uint8_t> start, std::uint64_t size);
 inline constexpr std::size_t kPcmFlpHeader = 13;
 
-// Any image a PC's drive takes: those above, FLP, IMD, HxC's MFM, and everything load_disk_image() knows.
+// Any image a PC's drive takes: those above, FLP, IMD, HxC's MFM, Apridisk, and everything load_disk_image() knows.
 [[nodiscard]] PcDisk load_pc_disk(std::span<const std::uint8_t> image);
 [[nodiscard]] FluxDisk flux_from_pc_sectors(std::span<const std::uint8_t> image, const DiskGeometry& geometry);
 [[nodiscard]] std::vector<std::uint8_t> pc_sectors_from_flux(const FluxDisk& disk, const DiskGeometry& geometry);

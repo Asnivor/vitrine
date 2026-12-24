@@ -17,6 +17,7 @@
 #include "devices/storage/cartridge/ti99_rpk/rpk.h"
 #include "devices/storage/cartridge/timex_dck/dck.h"
 #include "devices/storage/floppy/formats/ccvf/ccvf.h"
+#include "devices/storage/floppy/formats/apridisk/apridisk.h"
 #include "devices/storage/floppy/formats/cgd/cgd.h"
 #include "devices/storage/hard_disk/profile/profile_image.h"
 #include "devices/storage/floppy/formats/cpm/cpm_disks.h"
@@ -45,6 +46,7 @@
 #include "devices/storage/floppy/formats/sorcerer/sorcerer_formats.h"
 #include "devices/storage/floppy/formats/thomson/sap.h"
 #include "devices/storage/floppy/formats/trs80/trs80_formats.h"
+#include "devices/storage/floppy/formats/victor9000/victor_disk.h"
 #include "devices/storage/floppy/formats/vtech/vtech_disk.h"
 #include "devices/storage/floppy/formats/x68000/x68000_formats.h"
 #include "devices/storage/floppy/media/gcr_disk.h"
@@ -378,6 +380,10 @@ const auto kFormats = std::to_array<Format>({
            "its header and its table of tracks agree"},
     Format{"pc98fdi", "FDI (Anex86)", Kind::Disk, "fdi", "pc98", [](Data d, std::uint64_t size) {
              return devices::is_pc98_fdi(d, size) ? kSignature : kNo; }, "its header and its length agree"},
+    Format{"apridisk", "Apridisk (ACT Apricot)", Kind::Disk, "dsk", "apricot", probe<devices::is_apridisk>, kHeader},
+    Format{"victor9000", "Victor 9000 sectors", Kind::Disk, "img", "victor9000",
+           [](Data d, std::uint64_t) { return devices::VictorDisk::is_image(d) ? kContents : kNo; },
+           "its label and its length agree"},
     Format{"nfd", "NFD (T98-Next)", Kind::Disk, "nfd", "pc98", probe<devices::is_nfd>, kHeader},
     Format{"scl", "SCL (TR-DOS files)", Kind::Disk, "scl", "zxspectrum", probe<devices::is_scl>, kHeader},
     Format{"g64", "G64", Kind::Disk, "g64", "c64 c128 c65 vic20 c16", probe<devices::is_g64>, kHeader},

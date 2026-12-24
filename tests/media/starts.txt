@@ -340,3 +340,9 @@ acornsys rom * : open
 riscpc drive_0 * : open
 riscpc hard_disk * : open
 riscpc cdrom * : open
+# The ROMs read drive A by themselves. Seen: the Apricot PC, Xi and Portable, and the Z-100, whose ROM goes to its monitor
+# instead if "At power on" says so. An Apricot disk of files only shows Error 99
+apricot drive_a * : itself
+apricot hard_disk * : open
+z100 drive_a * : itself
+victor9000 drive_a * : open

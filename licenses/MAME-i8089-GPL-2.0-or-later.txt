@@ -1,0 +1,14 @@
+MAME's Intel 8089
+=================
+
+  src/devices/cpu/i8089/i8089.cpp, i8089.h, i8089_channel.cpp, i8089_channel.h
+      license:GPL-2.0+
+      copyright-holders:Dirk Best, Carl
+
+MAME is distributed under the GNU General Public License version 2 or later. Vitrine uses these files under
+GPL-3.0-or-later; the full licence text is the repository's `LICENSE` (GNU GPL version 3).
+
+What was taken: the channels' registers and commands, the instructions, the DMA transfers.
+
+Modified for Vitrine: written again as a template over the machine's bus, with what Intel's manual says of the masked
+compare, the translation and the terminations added.

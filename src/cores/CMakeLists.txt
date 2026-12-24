@@ -492,6 +492,8 @@ add_library(vitrine_cores_shared STATIC
   shared/cassette.h
   shared/cbm_drive.cpp
   shared/cbm_drive.h
+  shared/cell_video.cpp
+  shared/cell_video.h
   shared/cdp1802_debug.h
   shared/cdp1802_tape_skip.h
   shared/comx_programs.h
@@ -518,6 +520,7 @@ add_library(vitrine_cores_shared STATIC
   shared/flux_station.cpp
   shared/flux_station.h
   shared/i8080_debug.h
+  shared/i8086_unit.h
   shared/pdp11_debug.h
   shared/pdp11_tape_skip.h
   shared/i8080_tape_skip.h
@@ -2175,6 +2178,47 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_nabu)
 target_link_libraries(vitrine_cores PRIVATE vitrine_pk8000)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)
+add_library(vitrine_apricot STATIC
+  apricot/apricot.cpp
+  apricot/apricot.h
+  apricot/f1.cpp
+  apricot/f1.h
+  apricot/f1_keyboard.cpp
+  apricot/f1_keyboard.h
+  apricot/keyboard.cpp
+  apricot/keyboard.h
+  apricot/portable.cpp
+  apricot/portable.h
+  apricot/winchester.cpp
+  apricot/winchester.h)
+target_link_libraries(vitrine_apricot PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_apricot)
+target_link_libraries(vitrine_cores PRIVATE vitrine_apricot)
+
+add_library(vitrine_victor9000 STATIC
+  victor9000/drive_slot.cpp
+  victor9000/drive_slot.h
+  victor9000/floppy.cpp
+  victor9000/floppy.h
+  victor9000/keyboard.cpp
+  victor9000/keyboard.h
+  victor9000/victor9000.cpp
+  victor9000/victor9000.h)
+target_link_libraries(vitrine_victor9000 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_victor9000)
+target_link_libraries(vitrine_cores PRIVATE vitrine_victor9000)
+
+add_library(vitrine_z100 STATIC
+  z100/keyboard.cpp
+  z100/keyboard.h
+  z100/video.cpp
+  z100/video.h
+  z100/z100.cpp
+  z100/z100.h)
+target_link_libraries(vitrine_z100 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_z100)
+target_link_libraries(vitrine_cores PRIVATE vitrine_z100)
+
 add_library(vitrine_nimbus STATIC
   nimbus/keyboard.cpp
   nimbus/keyboard.h

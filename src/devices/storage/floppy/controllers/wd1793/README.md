@@ -30,3 +30,6 @@ but no sector is found.
 `unread_address_ends` (off by default; the Korvet turns it on) ends a Read Address command with Lost Data within a
 revolution when the host leaves its bytes unread, as the chip does. The Korvet's CP/M tries the densities in turn and
 takes the one at which the command ends.
+
+A Force Interrupt with bit 2 set (`&D4`) interrupts at every index pulse until the next command. The Zenith Z-100's CP/M
+finds out with it whether a disk is turning.

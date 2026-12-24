@@ -210,6 +210,28 @@ TEST_CASE("WD1793: a Read Address left unread ends only for the machines that as
   }
 }
 
+TEST_CASE("WD1793: a Force Interrupt can ask for an interrupt at each index pulse", "[floppy][wd1793]") {
+  constexpr int kRevolution = 3'546'900 / 5;
+  Rig rig(make_raw());
+  rig.seek(0, 0);
+  const auto interrupts = [&rig] {
+    int count = 0;
+    for (int cycles = 0; cycles < 4 * kRevolution; cycles += 16) {
+      rig.fdc.clock(16);
+      if (rig.fdc.int_request()) {
+        ++count;
+        rig.fdc.read_status();
+      }
+    }
+    return count;
+  };
+  rig.fdc.write_command(0xD4);
+  CHECK_FALSE(rig.fdc.int_request());
+  CHECK(interrupts() == 4);
+  rig.fdc.write_command(0xD0);
+  CHECK(interrupts() == 0);
+}
+
 TEST_CASE("WD1793: a missing sector reports Record Not Found after the search", "[floppy][wd1793]") {
   Rig rig(make_raw());
   rig.seek(0, 0);

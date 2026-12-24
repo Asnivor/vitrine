@@ -142,6 +142,18 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   CHECK(first("g/x.dsk", boot) == "msx"); // the jump to itself
   CHECK(first("MSX/x.dsk", boot) == "msx");
   CHECK(first("IBM PC/x.img", bytes("")) == "ibmpc");
+  // MS-DOS machines that aren't PCs: by their images' header or size, or by the folder
+  CHECK(first("g/x.dsk", bytes("ACT Apricot disk image\x1A\x04")) == "apricot");
+  auto apridisk = bytes("ACT Apricot disk image\x1A\x04", 4096);
+  const std::vector<std::uint8_t> record = {0x01, 0x00, 0x1D, 0xE3, 0x90, 0x9E, 18, 0};
+  std::ranges::copy(record, apridisk.begin() + 128);
+  CHECK(recognise("g/x.dsk", "x.dsk", apridisk, apridisk.size()).machines.front().preset.empty());
+  apridisk[128 + 18 + 11] = 2; // the label: for the later models
+  CHECK(recognise("g/x.dsk", "x.dsk", apridisk, apridisk.size()).machines.front().preset == "portable");
+  auto victor = bytes("", 626688);
+  victor[27] = 2;
+  CHECK(first("g/x.img", victor) == "victor9000");
+  CHECK(first("Zenith Z-100/x.imd", bytes("IMD 1.18")) == "z100");
   // machines that run MS-DOS without being a PC: by their maker's mark, or by the folder
   boot[1] = 0x34;
   CHECK(first("Mindset/x.img", boot) == "mindset");

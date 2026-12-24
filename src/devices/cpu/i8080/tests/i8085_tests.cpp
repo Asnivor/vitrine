@@ -273,3 +273,18 @@ TEST_CASE("8085: the disassembler knows its own instructions", "[i8085]") {
   CHECK(at(5).text == "RIM");
   CHECK(at(6).text == "MOV B, C");
 }
+
+TEST_CASE("8085: an 8259's CALL, once the instruction after EI has run", "[i8085]") {
+  Machine machine({0xFB, 0x00, 0x00}); // EI; NOP; NOP
+  machine.run(1);
+  CHECK_FALSE(machine.cpu.accepts_interrupt());
+  machine.run(1);
+  REQUIRE(machine.cpu.accepts_interrupt());
+  const std::uint64_t before = machine.cpu.cycles;
+  CHECK(machine.cpu.call_interrupt(0x1234) == 18);
+  CHECK(machine.cpu.cycles == before + 18);
+  CHECK(machine.cpu.PC == 0x1234);
+  CHECK(machine.cpu.SP == 0x7FFE);
+  CHECK(machine.bus.memory[0x7FFE] == 0x02);
+  CHECK_FALSE(machine.cpu.accepts_interrupt());
+}

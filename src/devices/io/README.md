@@ -38,6 +38,7 @@ Shared input, output and bus-controller devices.
 | `msm58321/` | OKI MSM58321 real-time clock |
 | `ppi8255/` | Intel 8255 programmable peripheral interface |
 | `f3853/` | Fairchild 3853 memory interface: the F8's timer and interrupts |
+| `scn2661/` | Signetics 2661 enhanced programmable communications interface |
 | `kr2376/` | `Kr2376`: the SMC KR2376-12 keyboard encoder (the Transam Triton) | MAME `kr2376.cpp` (BSD-3); see its README |
 | `tms9902/` | TI TMS9902 UART and timer on the TMS9900's serial I/O bus (the Powertran Cortex) |
 | `tms9911/` | TI TMS9911 DMA controller (the Powertran Cortex) |

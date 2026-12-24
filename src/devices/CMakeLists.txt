@@ -494,11 +494,15 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/atari8/disk_image.h
   storage/floppy/formats/h8d/h8d.cpp
   storage/floppy/formats/h8d/h8d.h
-  storage/floppy/formats/imd/imd.cpp
   storage/floppy/formats/luxor/abc_disk.cpp
   storage/floppy/formats/luxor/abc_disk.h
   storage/floppy/formats/luxor/abc_dos.cpp
   storage/floppy/formats/luxor/abc_dos.h
+  storage/floppy/formats/apridisk/apridisk.cpp
+  storage/floppy/formats/apridisk/apridisk.h
+  storage/floppy/formats/imd/imd.cpp
+  storage/floppy/formats/victor9000/victor_disk.cpp
+  storage/floppy/formats/victor9000/victor_disk.h
   storage/floppy/formats/imd/imd.h
   storage/floppy/formats/imsai_dsk/imsai_dsk.cpp
   storage/floppy/formats/imsai_dsk/imsai_dsk.h
@@ -933,6 +937,11 @@ target_sources(vitrine_devices PRIVATE
   cpu/i8086/i8086.h
   cpu/i8086/i8086_bus.inl
   cpu/i8086/i8086_execute.inl
+  cpu/i8089/i8089.h
+  io/mc6852/mc6852.cpp
+  io/mc6852/mc6852.h
+  sound/hc55516/hc55516.cpp
+  sound/hc55516/hc55516.h
   cpu/v30/v30.h
   cpu/v30/v30_8080.inl
   cpu/v30/v30_bus.inl
@@ -953,7 +962,9 @@ target_sources(vitrine_devices PRIVATE
   io/im6402/im6402.cpp
   io/im6402/im6402.h
   io/ins8250/ins8250.cpp
-  io/ins8250/ins8250.h)
+  io/ins8250/ins8250.h
+  io/scn2661/scn2661.cpp
+  io/scn2661/scn2661.h)
 
 # The NEC PC-98's own chips.
 target_sources(vitrine_devices PRIVATE
@@ -1192,6 +1203,11 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/i80386/tests/test386_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/i8086/tests/i8086_sst_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/i8086/tests/i8086_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/i8089/tests/i8089_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/mc6852/tests/mc6852_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/hc55516/tests/hc55516_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/victor9000/tests/victor_disk_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/apridisk/tests/apridisk_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/v30/tests/v30_sst_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/v30/tests/v30_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8042/tests/i8042_tests.cpp
@@ -1215,6 +1231,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/h8t/tests/h8t_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/terminal/h19/tests/h19_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/vdm1/tests/vdm1_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/scn2661/tests/scn2661_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/harddisk/image/tests/image_store_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8155/tests/i8155_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8251/tests/i8251_tests.cpp

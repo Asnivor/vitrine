@@ -27,6 +27,9 @@ made with them; older cores have their own copies of the same code.
 | `parallel_printer.h` | A printer on a parallel port: a byte and its strobe, for the host to keep |
 | `vdg_screen.h` | An MC6847 on a video RAM of its own: the address counter and the 60 Hz picture |
 | `z80_debug.h` | Registers, disassembly, tracing and execution hooks over a machine's Z80 |
+| `cell_video.h` | The display of the Victor 9000 and the Apricot PC: a 6845 whose cells each point at their dots in the main memory |
+| `i8086_unit.h` | An 8086 or 8088 and the debug services over it; the board gives memory, ports and interrupts, and may take the bus |
+| `pc_drives.h` | Drives for PC disk images, and hard disk images, with their slots and status |
 | `i8080_cycles.h` | Which opcodes the 8080 fetches in five states, for machines that make it wait in each machine cycle |
 | `i8080_debug.h` | The same over a machine's 8080 |
 | `m6800_debug.h` | The same over a machine's MC6800 |

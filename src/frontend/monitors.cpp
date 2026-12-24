@@ -312,6 +312,18 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "atom") {
     return find_bezel("bwtv"); // sold for a black-and-white TV
   }
+  if (core == "apricot" && sync.get_string("model").starts_with("f")) {
+    return find_bezel("tv"); // colour, on ACT's monitor or a TV
+  }
+  if (core == "apricot" && sync.get_string("model") == "portable") {
+    return nullptr; // its own flat display, which hasn't been drawn yet
+  }
+  if (core == "apricot" || core == "victor9000") {
+    return find_bezel("ibm5151"); // their own monitors were green ones too
+  }
+  if (core == "z100") {
+    return find_bezel("tv"); // Zenith's own ZVM-133 colour monitor isn't drawn
+  }
   if (core == "nimbus") {
     return find_bezel("cm8833"); // an RGB monitor of the kind that schools had with it
   }

@@ -33,6 +33,7 @@
 #include "cores/apple1/apple1.h"
 #include "cores/apple2/apple2.h"
 #include "cores/apple2gs/apple2gs.h"
+#include "cores/apricot/apricot.h"
 #include "cores/apple3/apple3.h"
 #include "cores/aquarius/aquarius.h"
 #include "cores/archimedes/archimedes.h"
@@ -160,6 +161,8 @@
 #include "cores/vg5000/vg5000.h"
 #include "cores/vic20/vic20.h"
 #include "cores/videobrain/videobrain.h"
+#include "cores/victor9000/victor9000.h"
+#include "cores/z100/z100.h"
 #include "cores/vip/vip.h"
 #include "cores/vtech/vtech.h"
 #include "cores/x07/x07.h"
@@ -215,13 +218,13 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &vip_factory(), &elf2_factory(), &telmac_factory(), &comx35_factory(), &pecom_factory(),
       &tmc600_factory(), &phc25_factory(), &rx78_factory(), &smc777_factory(), &fp1100_factory(),
       &multi8_factory(), &iq151_factory(), &ondra_factory(), &juku_factory(), &a5105_factory(),
-      &apple1_factory(), &apple3_factory(), &lisa_factory(), &m20_factory(), &c65_factory(),
-      &trs80m2_factory(), &x16_factory(), &atari030_factory(), &falcon030_factory(), &kim1_factory(),
-      &sym1_factory(), &aim65_factory(), &mk14_factory(), &tec1_factory(), &pmi80_factory(),
-      &lc80_factory(), &instructor50_factory(), &riscpc_factory(), &acornsys_factory(), &sol20_factory(),
-      &heathkit_factory(), &altair_factory(), &homelab_factory(), &orao_factory(), &abc80_factory(),
-      &abc800_factory(), &astrocade_factory(), &apf_factory(), &compucolor_factory(), &videobrain_factory(),
-      &jukebox_factory(),
+      &apple1_factory(), &apple3_factory(), &lisa_factory(), &m20_factory(), &trs80m2_factory(),
+      &x16_factory(), &apricot_factory(), &victor9000_factory(), &z100_factory(), &c65_factory(),
+      &atari030_factory(), &falcon030_factory(), &kim1_factory(), &sym1_factory(), &aim65_factory(),
+      &mk14_factory(), &tec1_factory(), &pmi80_factory(), &lc80_factory(), &instructor50_factory(),
+      &riscpc_factory(), &acornsys_factory(), &sol20_factory(), &heathkit_factory(), &altair_factory(),
+      &homelab_factory(), &orao_factory(), &abc80_factory(), &abc800_factory(), &astrocade_factory(),
+      &apf_factory(), &compucolor_factory(), &videobrain_factory(), &jukebox_factory(),
       &testcore_factory(),
   });
   return kCores;

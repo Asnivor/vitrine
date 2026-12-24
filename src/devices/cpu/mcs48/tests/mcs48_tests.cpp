@@ -214,6 +214,24 @@ TEST_CASE("MCS-48: MOVD puts its code, then its data on P2 with PROG low", "[mcs
   CHECK(cpu.a() == 0x09);
 }
 
+TEST_CASE("MCS-48: EN FLAGS puts OBF and IBF on port 2", "[mcs48]") {
+  // MOV A,#7F; OUTL P2,A; EN FLAGS; OUT DBB,A; JMP 005
+  const auto rom = program({{0x000, {0x23, 0x7F, 0x3A, 0xF5, 0x02, 0x04, 0x05}}});
+  Pins pins;
+  Mcs48<TestLink> cpu(TestLink{&pins}, rom, 64, Mcs48<TestLink>::Variant::Upi41);
+  cpu.reset();
+  run(cpu, 4);
+  CHECK(cpu.p2_pins() == 0x7F); // the latch, before EN FLAGS
+  run(cpu, 1);
+  CHECK(cpu.p2_pins() == 0x6F);
+  run(cpu, 1);
+  CHECK(cpu.p2_pins() == 0x7F);
+  CHECK(cpu.host_read(false) == 0x7F);
+  CHECK(cpu.p2_pins() == 0x6F);
+  cpu.host_write(false, 0);
+  CHECK(cpu.p2_pins() == 0x4F);
+}
+
 TEST_CASE("MCS-48: a machine may say how the last cycle found the interrupt's pin", "[mcs48]") {
   struct SampledLink : TestLink {
     bool* sampled;

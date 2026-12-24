@@ -338,6 +338,7 @@ the Compis's (looked 2026-12-24). Of the Philips :YES only a photograph under co
 | `lc80/lc80.png`, `lc80/lc80a.png` | [LC80 innen.jpg](https://commons.wikimedia.org/wiki/File:LC80_innen.jpg). The board alone, without its folder; the version with one ROM has the same board | Pontacko | Public domain |
 | `pmi80/pmi80.png` | [PMI-80.jpg](https://commons.wikimedia.org/wiki/File:PMI-80.jpg). The board alone, out of its box; its cable is cut off at the board's edge | Oldsoft | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
 | `mk14/mk14.png` | [Science of Cambridge (Sinclair) MK14.jpg](https://commons.wikimedia.org/wiki/File:Science_of_Cambridge_(Sinclair)_MK14.jpg). Cut out along the board's edges. It stands in a perspex holder, which hides the lower left corner (left out) and shows at the bottom | RetroEditor | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `apricot/portable.png` | [Apricot portable.JPG](https://commons.wikimedia.org/wiki/File:Apricot_portable.JPG). The computer and its keyboard, without the lead between them | Deep silence (Mikaël Restoux) | [CC BY 2.5](https://creativecommons.org/licenses/by/2.5) |
 
 Not pictured (2026-12-19), as no usable free photograph was found on Commons: the PC-8001 and PC-8001mkII (the
 PC-8001 file there is credited to another website, so its CC0 claim is doubtful), the PC-8801MH, FA and MA, the
@@ -362,10 +363,12 @@ free photograph of the Sega AI Computer.
 Applix 1616, the Transam Triton, the Powertran Cortex and the Polycorp Poly, of which Commons has no photograph; the
 Mk 1 of the LINK 480Z, whose metal case none shows; the Samsung SPC-1000 (Commons' only picture looks like a page of a
 brochure, so its public domain claim is doubtful) and SPC-1500; and the VTech Laser 350, whose keyboard isn't the 500's.
-The Coleco Adam has one model and starts without the picker.
 the Didaktik Kompakt and the first ATM Turbo, of which Commons has no photograph, the Mk 1 of the LINK 480Z, whose metal
 case none shows, and the Acorn Systems 4 and 5, whose rack is twice as high
 as the System 3's. The Coleco Adam has one model and starts without the picker.
 Mk 1 of the LINK 480Z, whose metal case none shows. Of the single-board computers: the SYM-1 (only one
 without its keypad, under cables), the Instructor 50 (none), and the Siemens PC 100, the TEC-1A, the LC 80.2 and the LC 80 chess
 board, whose cases or boards are not those of the ones pictured. The Coleco Adam has one model and starts without the picker.
+its case), and the Mk 1 of the LINK 480Z, whose metal case none shows.
+Nor has it the Apricot PC, Xi, F1 and F2, the Victor 9000 (Sirius 1) and the Zenith Z-100, or a machine with the same case.
+The Coleco Adam has one model and starts without the picker.

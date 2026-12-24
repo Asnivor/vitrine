@@ -529,6 +529,13 @@ constexpr FolderWord kFolders[] = {
     {"orion-128", "orion128"},
     {"orion 128", "orion128"},
     {"specialist", "specialist"},
+    {"apricot", "apricot"},
+    {"victor 9000", "victor9000"},
+    {"victor9000", "victor9000"},
+    {"sirius 1", "victor9000"},
+    {"z-100", "z100"},
+    {"z100", "z100"},
+    {"h-100", "z100"},
     {"nimbus", "nimbus"},
     {"mindset", "mindset"},
     {"compis", "compis"},
@@ -880,7 +887,14 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (starts(d, "AT8X") || starts(d, "CART") || starts(d, "FUJI")) {
     return {"atari800"};
   }
-  // Machines that run MS-DOS without being a PC, by their maker's mark in the boot sector.
+  // Machines that run MS-DOS without being a PC: by an image's header or a disk's label, or by their maker's mark in the
+  // boot sector.
+  if (starts(d, "ACT Apricot disk image")) {
+    return {"apricot"};
+  }
+  if (ext == "img" && (size == 626'688 || size == 1'224'192) && d.size() > 27 && d[26] == 0 && d[27] == 2) {
+    return {"victor9000"}; // the label's sector size, on a disk of a size that only its zones give
+  }
   const auto boot = ext == "flp" && starts(d, "PCM") && d.size() > 13 ? d.subspan(13) : d;
   if (boot.size() >= 16 && (ext == "img" || ext == "dsk" || ext == "flp")) {
     if (starts(boot, "RML$", 3) || starts(boot, "RMX ", 3)) {
@@ -1325,6 +1339,21 @@ bool double_density_trs80(std::string_view ext, std::span<const std::uint8_t> d)
   return jv3 && (d[2] & kDouble) != 0 && (d[5] & kDouble) != 0;
 }
 
+// Whether an Apricot PC's ROM may start an Apridisk image: its label says that a disk is for another model.
+bool by_apricot_pc(std::span<const std::uint8_t> start) {
+  constexpr std::size_t kFirstRecord = 128;
+  constexpr std::size_t kHeaderSize = 6; // where a record says how long its header is
+  constexpr std::size_t kMachine = 11;   // in the label, which is the first sector
+  constexpr std::uint8_t kLaterModels = 2;
+  constexpr std::array<std::uint8_t, 6> kPlainSector = {0x01, 0x00, 0x1D, 0xE3, 0x90, 0x9E};
+  if (!starts(start, "ACT Apricot disk image") || start.size() < kFirstRecord + 512) {
+    return true;
+  }
+  const auto record = start.subspan(kFirstRecord);
+  const std::size_t machine = record[kHeaderSize] + kMachine;
+  return !std::ranges::equal(record.first(kPlainSector.size()), kPlainSector) || record[machine] != kLaterModels;
+}
+
 std::string preset_for(std::string_view core, std::string_view name, std::string_view ext,
                        const std::filesystem::path& path, std::span<const std::uint8_t> start, std::uint64_t size) {
   const auto n = lower(name);
@@ -1407,6 +1436,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   if (core == "amstradcpc" && ext == "cpr") {
     return "gx4000";
   }
+  if (core == "apricot" && !by_apricot_pc(start)) { // its ROM refuses the later machines' system disks
+    return "portable";
+  }
   if (core == "bk") {
     // The programs of the TOSEC's lists start on the BK-0010; the disks are the BK-0011M's.
     return ext == "bkd" || ext == "img" || ext == "dsk" ? "bk-0011m" : "bk-0010-01";
@@ -1488,9 +1520,10 @@ bool names_addresses(std::string_view name) {
   return false;
 }
 
-// Machines that run MS-DOS without being a PC. Nothing on their disks says so, but the folder may.
+// Machines that run MS-DOS without being a PC. Nothing on many of their disks says so, but the folder may.
 bool runs_dos_alone(std::string_view core) {
-  return core == "nimbus" || core == "mindset" || core == "compis" || core == "yes";
+  return core == "nimbus" || core == "mindset" || core == "compis" || core == "yes" ||
+         core == "apricot" || core == "z100";
 }
 
 std::vector<std::string> words(std::string_view text) {
