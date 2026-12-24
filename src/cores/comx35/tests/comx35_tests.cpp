@@ -152,7 +152,7 @@ TEST_CASE("COMX-35 disks are written (local)", "[comx35][local]") {
     CHECK_FALSE(machine.shows("ERR CODE"));
     const auto written = machine.session().core().service<emu::MediaBay>()->written(machine.slot("disk1"), 0);
     REQUIRE(written.has_value());
-    image = written->data;
+    image = written->image;
   }
   Comx machine("comx35p", {{"expansion", std::string("box")}});
   machine.insert("disk1", image, "mine.img");
