@@ -2223,6 +2223,7 @@ add_library(vitrine_victor9000 STATIC
   victor9000/floppy.h
   victor9000/keyboard.cpp
   victor9000/keyboard.h
+  victor9000/via_rest.h
   victor9000/victor9000.cpp
   victor9000/victor9000.h)
 target_link_libraries(vitrine_victor9000 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)

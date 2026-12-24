@@ -28,7 +28,7 @@ TEST_CASE("Victor 9000 ROMs start (local)", "[victor9000][local]") {
     DYNAMIC_SECTION(rom) {
       TestMachine machine("victor9000", "victor9000", {{"rom", std::string(rom)}});
       machine.run(900);
-      CHECK(machine.lit_pixels() > 300);
+      CHECK(machine.lit_pixels() > 100); // an icon, or the ROM's number
     }
   }
 }
@@ -41,7 +41,7 @@ TEST_CASE("Victor 9000 starts MS-DOS and answers its keyboard (local)", "[victor
   const int before = machine.lit_pixels();
   machine.type("\n\nDIR\n", 6, 6);
   machine.run(900);
-  CHECK(machine.lit_pixels() > before + 300);
+  CHECK(machine.lit_pixels() < before / 2); // the bright box at the top has scrolled away
 }
 
 TEST_CASE("Victor 9000 starts CP/M-86 (local)", "[victor9000][local]") {

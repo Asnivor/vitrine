@@ -43,6 +43,9 @@ void FloppyBoard::reset() {
   for (devices::Via6522& via : vias_) {
     via.reset();
   }
+  for (ViaRest& rest : rests_) {
+    rest.wake();
+  }
   speed_.reset();
   speed_held_ = true;
   speed_wait_ = 0;
@@ -59,6 +62,7 @@ std::uint8_t FloppyBoard::read(int chip, int reg) {
     byte_ready_ = false;
   }
   set_pins(); // a 6522 lets go of its pins at the end of each cycle
+  rests_[static_cast<std::size_t>(chip)].wake();
   return vias_[static_cast<std::size_t>(chip)].read(reg);
 }
 
@@ -66,6 +70,7 @@ void FloppyBoard::write(int chip, int reg, std::uint8_t value) {
   if (static_cast<std::size_t>(chip) == kBytes) {
     byte_ready_ = false;
   }
+  rests_[static_cast<std::size_t>(chip)].wake();
   vias_[static_cast<std::size_t>(chip)].write(reg, value);
   read_outputs();
 }
@@ -93,12 +98,26 @@ void FloppyBoard::tick() {
     run_spindle(which);
   }
   run_disk();
-  for (devices::Via6522& via : vias_) {
-    static_cast<void>(via.phi2_leading());
+  run_vias();
+}
+
+// What set_pins() drives into the four lines of each, except from the 6522s' own outputs: a write to those wakes them.
+void FloppyBoard::run_vias() {
+  const int doors = (drives_[0].disk == nullptr ? 1 : 0) | (drives_[1].disk == nullptr ? 2 : 0);
+  // (the 8048's two lines arrive through the pins of the second 6522, which can drive them itself)
+  constexpr int kReadyLines = 0xC0;
+  const int ready = (speed_port2_ & kReadyLines) >> 6 | (outputs(vias_[kLines].b) & 3) << 2 |
+                    (vias_[kLines].b.ddr & 3) << 4;
+  const std::array<int, 3> lines = {doors, 0, ready | (byte_pin_ ? 0x40 : 0)};
+  for (std::size_t chip = 0; chip < vias_.size(); ++chip) {
+    rests_[chip].start(vias_[chip], lines[chip]);
+  }
+  if (std::ranges::all_of(rests_, &ViaRest::resting)) {
+    return;
   }
   set_pins();
-  for (devices::Via6522& via : vias_) {
-    static_cast<void>(via.phi2_trailing());
+  for (std::size_t chip = 0; chip < vias_.size(); ++chip) {
+    rests_[chip].finish(vias_[chip]);
   }
 }
 
@@ -330,6 +349,9 @@ void FloppyBoard::sync_state(emu::StateArchive& archive) {
   archive.section("victor_floppy", 1, [&] {
     for (devices::Via6522& via : vias_) {
       via.sync_state(archive);
+    }
+    for (ViaRest& rest : rests_) {
+      rest.sync_state(archive);
     }
     speed_.sync_state(archive);
     archive.sync("speed_held", speed_held_);

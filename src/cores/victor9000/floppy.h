@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "cores/victor9000/via_rest.h"
 #include "devices/cpu/mcs48/mcs48.h"
 #include "devices/io/via6522/via6522.h"
 #include "devices/storage/floppy/formats/victor9000/victor_disk.h"
@@ -86,6 +87,7 @@ private:
   void run_spindle(std::size_t which);
   void run_disk();
   void clock_bit();
+  void run_vias();
   void set_pins();
   void read_outputs();
   void step(std::size_t which, int phase);
@@ -97,6 +99,7 @@ private:
 
   std::array<std::uint8_t, 0x800> code_table_{};
   std::array<devices::Via6522, 3> vias_;
+  std::array<ViaRest, 3> rests_;
   devices::Mcs48<SpeedLink> speed_;
   bool speed_held_ = true; // in reset
   int speed_wait_ = 0;     // microseconds left of its instruction

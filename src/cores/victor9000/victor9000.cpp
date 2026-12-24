@@ -13,6 +13,9 @@
 //   F0000  the display's cells      E8080  6522: the user port, the codec's clock
 //   FE000  ROM                      E80A0  the three 6522s of the disk controller
 //
+// The page from EF000 is an expansion card's, a hard disk's controller first of all: both ROMs write there to see
+// whether there is one, so the chips below must not answer in it.
+//
 // See docs/victor9000.md.
 
 #include "cores/victor9000/victor9000.h"
@@ -24,6 +27,7 @@
 #include "cores/victor9000/drive_slot.h"
 #include "cores/victor9000/floppy.h"
 #include "cores/victor9000/keyboard.h"
+#include "cores/victor9000/via_rest.h"
 #include "devices/io/i8253/i8253.h"
 #include "devices/io/i8259/i8259.h"
 #include "devices/io/mc6852/mc6852.h"
@@ -56,6 +60,7 @@ constexpr int kFrameClocks = 66'495;
 constexpr std::size_t kKilobyte = 1024;
 constexpr std::size_t kRomBytes = 0x2000;
 constexpr std::uint32_t kChipsStart = 0xE0000;
+constexpr std::uint32_t kChipsEnd = 0xEF000;
 constexpr std::uint32_t kCellsStart = 0xF0000;
 constexpr std::uint32_t kRomStart = 0xF8000;
 
@@ -233,6 +238,9 @@ public:
       parallel_.sync_state(archive);
       panel_.sync_state(archive);
       user_.sync_state(archive);
+      parallel_rest_.sync_state(archive);
+      panel_rest_.sync_state(archive);
+      user_rest_.sync_state(archive);
       synchronous_.sync_state(archive);
       codec_.sync_state(archive);
       for (victor9000::DriveSlot& slot : slots_) {
@@ -248,7 +256,7 @@ public:
 
   // ---- the 8088's board (see I8086Unit) ----
   std::uint16_t read_memory(std::uint32_t address, bool) {
-    if (address < kChipsStart || address >= kCellsStart) {
+    if (address < kChipsStart || address >= kChipsEnd) {
       return peek(address);
     }
     run_to(unit_.now());
@@ -260,7 +268,7 @@ public:
   }
   void write_memory(std::uint32_t address, std::uint16_t value, bool) {
     const auto byte = static_cast<std::uint8_t>(value & 0xFF);
-    if (address < kChipsStart || address >= kCellsStart) {
+    if (address < kChipsStart || address >= kChipsEnd) {
       poke(address, byte);
       return;
     }
@@ -351,6 +359,9 @@ private:
     parallel_.reset();
     panel_.reset();
     user_.reset();
+    parallel_rest_.wake();
+    panel_rest_.wake();
+    user_rest_.wake();
     synchronous_.reset();
     codec_.reset();
     filter_.reset();
@@ -379,12 +390,17 @@ private:
     }
     switch (select) {
     case 0: return (reg & 1) != 0 ? video_.read_data() : std::uint8_t{0xFF};
-    case 1: return parallel_.read(reg);
+    case 1:
+      parallel_rest_.wake();
+      return parallel_.read(reg);
     case 2:
       polled_ = polled_ || reg == kShiftRegister;
+      panel_rest_.wake();
       return panel_.read(reg);
     case 3: return synchronous_.read((reg & 1) != 0);
-    case 4: return user_.read(reg);
+    case 4:
+      user_rest_.wake();
+      return user_.read(reg);
     default: return floppy_.read(select - 5, reg);
     }
   }
@@ -410,10 +426,12 @@ private:
       }
       break;
     case 1:
+      parallel_rest_.wake();
       parallel_.write(reg, value);
       print();
       break;
     case 2:
+      panel_rest_.wake();
       panel_.write(reg, value);
       if (const int light = outputs(panel_.b) >> 2; light != light_) {
         light_ = light;
@@ -421,7 +439,10 @@ private:
       }
       break;
     case 3: synchronous_.write((reg & 1) != 0, value); break;
-    case 4: user_.write(reg, value); break;
+    case 4:
+      user_rest_.wake();
+      user_.write(reg, value);
+      break;
     default: floppy_.write(select - 5, reg, value); break;
     }
   }
@@ -467,13 +488,15 @@ private:
       --acknowledge_left_;
     }
 
-    static_cast<void>(parallel_.phi2_leading());
-    static_cast<void>(panel_.phi2_leading());
-    static_cast<void>(user_.phi2_leading());
-    set_pins();
-    static_cast<void>(parallel_.phi2_trailing());
-    static_cast<void>(panel_.phi2_trailing());
-    static_cast<void>(user_.phi2_trailing());
+    parallel_rest_.start(parallel_, acknowledge_left_ > 0 ? 1 : 0);
+    panel_rest_.start(panel_, (keyboard_.ready_line() ? 1 : 0) | (keyboard_.data_line() ? 2 : 0));
+    user_rest_.start(user_, 0);
+    if (!parallel_rest_.resting() || !panel_rest_.resting() || !user_rest_.resting()) {
+      set_pins();
+      parallel_rest_.finish(parallel_);
+      panel_rest_.finish(panel_);
+      user_rest_.finish(user_);
+    }
     run_sound();
   }
 
@@ -595,6 +618,9 @@ private:
   Via parallel_;
   Via panel_;
   Via user_;
+  victor9000::ViaRest parallel_rest_;
+  victor9000::ViaRest panel_rest_;
+  victor9000::ViaRest user_rest_;
   devices::Mc6852 synchronous_;
   devices::Hc55516 codec_;
   SoundFilter filter_;
