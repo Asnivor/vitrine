@@ -219,7 +219,7 @@ class Assembler:
                 start = self.pc
                 try:
                     self.line(text, os.path.dirname(path))
-                except AsmError as e:
+                except (AsmError, ValueError) as e:
                     if e.args and isinstance(e.args[0], str) and not getattr(e, "placed", False):
                         e = AsmError(f"{path}:{number}: {e}")
                         e.placed = True
