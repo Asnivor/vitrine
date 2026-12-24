@@ -99,6 +99,24 @@ TEST_CASE("MCS-48: the timer interrupts on overflow; RETR returns", "[mcs48]") {
   CHECK(cpu.pc() >= 0x015);
 }
 
+TEST_CASE("MCS-48: a loop that waits for the timer sees its overflow with the late read", "[mcs48]") {
+  // the timer's interrupt sets it to FE and lasts for 38 cycles of the 64; at 025 the program waits for a value that
+  // isn't FF, as the Kaypro's keyboard does
+  const auto rom = program({{0x000, {0x04, 0x20}},
+                            {0x007, {0xD5, 0xAF, 0x23, 0xFE, 0x62, 0xBE, 0x0D, 0xEE, 0x0E, 0xFF, 0x93}},
+                            {0x020, {0x23, 0xFF, 0x62, 0x55, 0x25}},
+                            {0x025, {0x42, 0x03, 0x01, 0xF6, 0x25, 0xBA, 0x01, 0x04, 0x2C}}});
+  for (const bool late : {false, true}) {
+    INFO(late);
+    Pins pins;
+    Mcs48<TestLink> cpu(TestLink{&pins}, rom);
+    cpu.set_timer_read_late(late);
+    cpu.reset();
+    run(cpu, 5000);
+    CHECK(cpu.ram()[2] == (late ? 1 : 0));
+  }
+}
+
 TEST_CASE("MCS-48: ports read their pins ANDed with the latch; BUS and the test pins", "[mcs48]") {
   // OUTL P1,A (A = F0); IN A,P1; MOV R2,A; INS A,BUS; MOV R3,A; JT1 +; MOV R4,#1; JNT0 +; MOV R5,#1; JMP
   const auto rom = program({{0x000,

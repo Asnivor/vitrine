@@ -44,11 +44,14 @@ and A/V dumps come with every system.
 | Dragon Data and Tandy | Dragon 32 and 64; TRS-80 Color Computer and CoCo 3 |
 | EACA | Colour Genie EG2000 (European and New Zealand) |
 | Enterprise | Enterprise 64 and 128 |
+| Epson | QX-10 |
 | Exidy | Sorcerer and Sorcerer II |
 | Jupiter Cantab | Jupiter Ace, with its RAM packs |
+| Kaypro | Kaypro II, 4, 10 and 2X |
 | Mattel | Aquarius and Aquarius II |
 | Memotech | MTX500, MTX512 and RS128 |
 | MSX | MSX (European, US and Japanese) and MSX2 machines (Philips NMS 8245, Sony HB-F1XD and HB-F1XV, Panasonic FS-A1 and FS-A1WX), and C-BIOS |
+| Osborne | Osborne 1, Executive |
 | Oric | Oric-1, Atmos and the Pravetz 8D |
 | SAM | SAM Coupé (256K, 512K and the Elite) |
 | Sharp | MZ-80K, MZ-80A and MZ-700 |

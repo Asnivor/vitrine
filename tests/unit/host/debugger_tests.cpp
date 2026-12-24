@@ -326,7 +326,9 @@ TEST_CASE("Debugger: works on every core, and leaves each exactly as an undistur
         continue;  // (testcore: no CPU)
       }
       const auto idle = plain->make_input();
-      for (int i = 0; i < 30; ++i) {
+      // a Kaypro without a disk soon halts its processor, until the controller has a sector for it: stop it before that
+      const int settling = f->info().id == "kaypro" ? 2 : 30;
+      for (int i = 0; i < settling; ++i) {
         plain->run_frame(idle);
         debugged->run_frame(idle);
       }

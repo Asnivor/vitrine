@@ -8,6 +8,9 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cstddef>
+#include <cstdint>
+#include <string_view>
 #include <vector>
 
 using vitrine::devices::Z80Dart;
@@ -106,4 +109,55 @@ TEST_CASE("Z80 DART: its state round-trips", "[z80dart]") {
   }
   REQUIRE(line2.sent.size() == 1);
   CHECK(line2.sent[0] == 'X');
+}
+
+TEST_CASE("Z80 DART: a channel keeps three received characters where the machine asks for it", "[z80dart]") {
+  for (const bool fifo : {false, true}) {
+    INFO(fifo);
+    Z80Dart d;
+    Line line;
+    d.set_receive_fifo(fifo);
+    setup(d, line);
+    d.write(0, true, 1);
+    d.write(0, true, 0x10); // an interrupt for every character
+    d.write(0, true, 3);
+    d.write(0, true, 0xC1); // the receiver on, 8 bits
+    for (const char letter : std::string_view("ABC")) {
+      d.receive(0, static_cast<std::uint8_t>(letter));
+    }
+    d.write(0, true, 1);
+    CHECK(((d.read(0, true) & 0x20) != 0) == !fifo);
+    if (!fifo) {
+      CHECK(d.read(0, false) == 'C'); // the last one only
+      CHECK((d.read(0, true) & 0x01) == 0);
+      continue;
+    }
+    // a state in the middle keeps them
+    std::vector<std::byte> bytes;
+    auto writer = vitrine::emu::StateArchive::writer(bytes);
+    d.sync_state(writer);
+    Z80Dart later;
+    later.set_receive_fifo(true);
+    auto reader = vitrine::emu::StateArchive::reader(bytes);
+    later.sync_state(reader);
+    for (const char letter : {'A', 'B', 'C'}) {
+      CHECK((later.read(0, true) & 0x01) != 0);
+      CHECK(later.interrupt_request());
+      CHECK(later.read(0, false) == letter);
+    }
+    CHECK((later.read(0, true) & 0x01) == 0);
+    CHECK_FALSE(later.interrupt_request());
+    // a fourth is one too many
+    for (int i = 0; i < 3; ++i) {
+      static_cast<void>(d.read(0, false));
+    }
+    for (const char letter : std::string_view("DEFG")) {
+      d.receive(0, static_cast<std::uint8_t>(letter));
+    }
+    d.write(0, true, 1);
+    CHECK((d.read(0, true) & 0x20) != 0);
+    CHECK(d.read(0, false) == 'D');
+    CHECK(d.read(0, false) == 'E');
+    CHECK(d.read(0, false) == 'G');
+  }
 }
