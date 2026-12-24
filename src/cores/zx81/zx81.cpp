@@ -122,6 +122,14 @@ const SettingsSchema& zx81_sync_schema() {
   return schema;
 }
 
+// One of the debugger's registers: its byte or two in the processor's file.
+struct Register {
+  const char* name;
+  std::uint16_t low;
+  std::uint16_t high = 0;
+  std::uint8_t bits = 16;
+};
+
 class Zx81;
 struct Link {
   Zx81* machine;
@@ -976,12 +984,6 @@ private:
     return rows;
   }
 
-  struct Register {
-    const char* name;
-    std::uint16_t low;
-    std::uint16_t high = 0;
-    std::uint8_t bits = 16;
-  };
   static constexpr Register kRegisters[] = {
       {"AF", Cpu::F, Cpu::A},
       {"BC", Cpu::C, Cpu::B},
