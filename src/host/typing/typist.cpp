@@ -87,6 +87,10 @@ constexpr Shifted kShifted[] = {
     {"dragonbeta", '?', "Shift+Slash"},
     {"dragonbeta", '\\', "Backslash"},
     {"uknc", '+', "Shift+;"}, // BASIC takes no keypad keys
+    {"jis", '+', "Shift+;"},
+    {"jis", '<', "Shift+,"},
+    {"jis", '>', "Shift+."},
+    {"jis", '?', "Shift+/"},
     {"", '"', "Shift+2"},
     {"", '*', "Shift+Colon"},
     {"", '*', "Shift+:"},
@@ -101,10 +105,15 @@ constexpr std::string_view kReturns[] = {"Return", "Enter", "RET", "CR", "NewLin
 constexpr std::string_view kShifts[] = {"Shift", "Left Shift", "SHIFT (L)"};
 
 // Machines with the PC's American layout, and its names for the keys.
-constexpr std::string_view kPcLayouts[] = {"applix", "pegasus"};
+constexpr std::string_view kPcLayouts[] = {"applix", "pegasus", "smc777"};
+// Those with the Japanese one, whose marks have those names too.
+constexpr std::string_view kJapaneseLayouts[] = {"phc25", "rx78", "fp1100", "multi8"};
 
 std::string_view layout_of(std::string_view system) {
-  return std::ranges::find(kPcLayouts, system) != std::end(kPcLayouts) ? "ibmpc" : system;
+  if (std::ranges::find(kPcLayouts, system) != std::end(kPcLayouts)) {
+    return "ibmpc";
+  }
+  return std::ranges::find(kJapaneseLayouts, system) != std::end(kJapaneseLayouts) ? "jis" : system;
 }
 
 bool same(std::string_view a, std::string_view b) {

@@ -50,8 +50,9 @@ devices::CrtMonitor::Profile monitor_profile() {
   profile.buffer_lines = kRowsPerLine * (Video::kLines + 1);
   profile.trim_left = kLeftTrim;
   profile.trim_right = Video::kLineDots - kLeftTrim - kVisibleDots;
-  profile.trim_top = kRowsPerLine * kTopLine;
-  profile.trim_bottom = profile.buffer_lines - kRowsPerLine * (kTopLine + kVisibleLines);
+  // the monitor draws a field that isn't interlaced one row down: this keeps the two rows of a line together
+  profile.trim_top = kRowsPerLine * kTopLine + 1;
+  profile.trim_bottom = profile.buffer_lines - kRowsPerLine * (kTopLine + kVisibleLines) - 1;
   profile.display_aspect = kAspect;
   profile.interlace_rows = true;
   return profile;

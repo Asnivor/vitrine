@@ -437,9 +437,22 @@ std::string pet_disk(Bytes data, std::string_view name) {
 
 // A MULTI 8's CMT: machine code for the monitor, 3A and the address it goes to, high byte first, or BASIC. Where more
 // follows the first part, that part is a loader for the rest, and it is started from BASIC with the motor running.
+// CLOAD has to be given the file's name, which a recording doesn't tell: nothing is typed for one.
 std::string multi8_tape(Bytes data) {
+  constexpr std::size_t kNameAt = 10; // after as many D3s
+  constexpr std::size_t kNameSize = 6;
+  if (data.size() > kNameAt + kNameSize && data[0] == 0xD3) {
+    std::string name;
+    for (const std::uint8_t character : data.subspan(kNameAt, kNameSize)) {
+      if (character == 0) {
+        break;
+      }
+      name += static_cast<char>(character);
+    }
+    return "~200CLOAD\"" + name + "\"\n{Play}{Tape}RUN\n";
+  }
   if (data.size() < 8 || data[0] != 0x3A) {
-    return "~200CLOAD\n{Play}{Tape}RUN\n";
+    return {};
   }
   constexpr std::string_view kDigits = "0123456789ABCDEF";
   std::string address;

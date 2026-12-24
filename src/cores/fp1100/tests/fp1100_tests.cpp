@@ -157,7 +157,7 @@ TEST_CASE("FP-1100 tapes load and run (local)", "[fp1100][local]") {
   // machine code at 1200 baud and at 300, BASIC, and one recorded upside down
   constexpr std::array<Tape, 4> kTapes = {
       {{"renkuzu__renga_kuzushi.wav", "LOADM \"CAS0:(F)\",R\n", 8},
-       {"atkseam__attack_sea_monster.wav", "WIDTH 40\nLOADM \"CAS0:(S)\",R\n", 4},
+       {"atkseam__attack_sea_monster.wav", "LOADM \"CAS0:(S)\",R\n", 4},
        {"moo__moo_game.wav", "RUN \"CAS0:(F)\"\n", 2},
        {"FP-1000__Ganbare Keshigomu-kun (1984-12)(Sasaki, Motoki)(JP)[Micom BASIC].wav", "RUN \"CAS0:(F)\"\n", 2}}};
   for (const Tape& tape : kTapes) {

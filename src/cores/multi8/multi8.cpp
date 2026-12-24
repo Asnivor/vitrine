@@ -442,7 +442,9 @@ private:
       printer_.data(value);
       break;
     case 0x14:
-      printer_.strobe((value & 1) == 0);
+      // The ROM leaves it at 0 when it starts (0C02), then writes 0 and 1 for each byte (51FD): the rise takes the
+      // byte.
+      printer_.strobe((value & 1) != 0);
       break;
     case 0x18:
       psg_.select_register(value & 0x0F);

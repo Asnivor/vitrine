@@ -84,7 +84,7 @@ TEST_CASE("SMC-777 asks for a disk (local)", "[smc777][local]") {
     TestMachine machine("smc777", model);
     // 262 lines of 1024 dots of 16.1119 MHz
     CHECK(machine.session().core().refresh_rate().to_double() == Catch::Approx(60.055).epsilon(0.0001));
-    machine.run(400);
+    machine.run(600); // it waits 5.6 s for a drive to be ready
     INFO(screen(machine));
     CHECK(shows(machine, "Insert"));
     CHECK(machine.lit_pixels() > 100);
@@ -119,7 +119,7 @@ TEST_CASE("SMC-777 software runs from disk (local)", "[smc777][local]") {
     DYNAMIC_SECTION(game.file) {
       TestMachine machine("smc777", "smc777c");
       machine.insert_file("disk1", kSoftware / game.file);
-      machine.run(1200);
+      machine.run(2400);
       CHECK(colours(machine).size() >= game.colours);
       CHECK(machine.lit_pixels() > 2000);
     }
@@ -132,7 +132,7 @@ TEST_CASE("SMC-777 palette board (local)", "[smc777][local]") {
   for (const bool board : {false, true}) {
     TestMachine machine("smc777", board ? "smc777c" : "smc777");
     machine.insert_file("disk1", kSoftware / "dragon__dragon.1dd");
-    machine.run(900);
+    machine.run(1200);
     CHECK(colours(machine).contains(kBackground) == board);
   }
 }

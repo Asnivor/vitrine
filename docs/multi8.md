@@ -64,18 +64,18 @@ monitor's with `3A` and an address.
 
 | Kind | Type |
 |---|---|
-| BASIC | `CLOAD`, Play, then `RUN` |
+| BASIC | `CLOAD"NAME"` with the file's own name, Play, then `RUN` |
 | Machine code (Ruptus) | `MON`, `R`, Play, then `G8000`, the address the file starts with |
 | A loader and its program (Cross Chase) | `MON`, `R`, Play, then Ctrl+B and `DEFUSR=&HC000:MOTOR:A=USR(0)` |
 
-Vitrine types this itself, by what is in the file.
+Vitrine types this itself, by what is in the file; for a recording (`.wav`, `.csw`), which doesn't say, you type it.
 
 ## 8. Checked with
 
 | Program | Result |
 |---|---|
 | Ruptus (Inufuto, 2021) | Loads from its bytes and, the same, from a recording; its game starts |
-| Cross Chase (Fabrizio Caruso, 2018 and 2020) | Load, show their title and start |
+| Cross Chase (Fabrizio Caruso, 2018 and 2020) | Load and show their title, but the picture rolls: they set lines of 8 rows and leave the field's length, which makes 208 lines (76 Hz), too few for a monitor |
 | Cross Chase (2021) | Doesn't run: its loader jumps to the program's start, where the file has no instructions |
 
 Of the machine's own time, MAME's list `multi8_cass` has three tapes, which were not found: the demonstration tape

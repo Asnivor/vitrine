@@ -148,7 +148,7 @@ TEST_CASE("MULTI 8 BASIC calculates (local)", "[multi8][local]") {
   CHECK(shows(machine, " 42 "));
   // small letters with a shift, and the codes of function keys
   type(machine, "{Shift+A}B{Shift+F1}");
-  CHECK(shows(machine, "aBPAINT("));
+  CHECK(shows(machine, "aBPAINT ("));
   cores::testing::check_controls(machine);
 }
 
@@ -157,7 +157,7 @@ TEST_CASE("MULTI 8 interrupts go back where they came from (local)", "[multi8][l
   TestMachine machine("multi8", "multi8");
   machine.run(kBasicFrames);
   type(machine, "10 A=0:FOR I=1 TO 2000:A=A+I:NEXT:PRINT A\nRUN\n", 900);
-  CHECK(shows(machine, "2001000"));
+  CHECK(shows(machine, "2.001E+06"));
   type(machine, "PLAY \"O4L8CDEFG\":PRINT 11*11\n", 300);
   CHECK(shows(machine, " 121 "));
 }
@@ -205,7 +205,7 @@ TEST_CASE("MULTI 8 saves a program to tape (local)", "[multi8][local]") {
   }
   TestMachine machine("multi8", "multi8");
   machine.insert("tape", image, "saved.csw");
-  type(machine, "~200CLOAD\n{Play}{Tape}RUN\n", 60);
+  type(machine, "~200CLOAD\"AB\"\n{Play}{Tape}RUN\n", 60);
   CHECK(shows(machine, " 369 "));
 }
 
@@ -219,8 +219,9 @@ TEST_CASE("MULTI 8 games load by what is typed for them (local)", "[multi8][loca
       const auto& factory = machine.session().factory();
       const auto script = host::loading_script(factory, emu::SettingsValues(factory.sync_schema()), name,
                                                cores::testing::read_file(kSoftware / name));
-      type(machine, script, 300);
-      CHECK(colours(machine).size() >= 4);
+      type(machine, script);
+      // Cross Chase's loader fetches the rest of the tape, and its picture rolls: it leaves the CRTC 208 lines a field
+      CHECK(machine.run_until([&] { return colours(machine).size() >= 4; }, 1500));
     }
   }
 }

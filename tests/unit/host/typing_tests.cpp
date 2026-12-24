@@ -108,6 +108,10 @@ TEST_CASE("The typist presses the machine's own keys", "[typing]") {
   CHECK(typed(pc, "ibmpc", ":") == "2:Key Left Shift 4:Key Left Shift,Key ; 1:Key Left Shift 4:");
   CHECK(typed(pc, "ibmpc", "*") == "2:Key Left Shift 4:Key Left Shift,Key 8 1:Key Left Shift 4:");
   CHECK(typed(pc, "ibmpc", "|") == "2:Key Left Shift 4:Key Left Shift,Key \\ 1:Key Left Shift 4:");
+  CHECK(typed(pc, "smc777", ":") == typed(pc, "ibmpc", ":"));
+  // on a Japanese machine it is the plus, and only there is that typed so
+  CHECK(typed(pc, "multi8", "+") == "2:Key Left Shift 4:Key Left Shift,Key ; 1:Key Left Shift 4:");
+  CHECK(typed(pc, "", "+").empty());
 }
 
 TEST_CASE("A BBC disk's program is found in its catalogue", "[typing]") {
@@ -238,7 +242,10 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("multi8", "a.cmt", machine_code).ends_with("{Tape}GC000\n"));
   machine_code.resize(64, 0x3A);
   CHECK(loading("multi8", "a.cas", machine_code).ends_with("DEFUSR=&HC000:MOTOR:A=USR(0)\n"));
-  CHECK(loading("multi8", "a.wav", bytes("RIFF")).ends_with("CLOAD\n{Play}{Tape}RUN\n"));
+  std::vector<std::uint8_t> basic(10, 0xD3);
+  basic.insert(basic.end(), {'A', 'B', 0, 0, 0, 0, 1, 2, 3});
+  CHECK(loading("multi8", "a.cas", basic).ends_with("CLOAD\"AB\"\n{Play}{Tape}RUN\n"));
+  CHECK(loading("multi8", "a.wav", bytes("RIFF")).empty()); // CLOAD needs the file's name
   CHECK(loading("trs80", "a.cas", system, {{"model", "LNW80"}}).starts_with("~150\n~200SYSTEM\n"));
   // a NewBrain's tape stands still for longer; its expansion has a menu first
   CHECK(loading("newbrain", "a.bas", {}) == "~450LOAD\n{Play}{Tape*400}RUN\n");
