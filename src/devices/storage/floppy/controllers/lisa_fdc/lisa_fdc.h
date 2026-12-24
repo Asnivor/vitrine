@@ -8,6 +8,7 @@
 #include "devices/cpu/m6502/m6502.h"
 #include "devices/storage/floppy/controllers/iwm/iwm.h"
 #include "devices/storage/floppy/drives/sony35/sony35.h"
+#include "devices/storage/floppy/drives/twiggy/twiggy.h"
 #include "emu/state_archive.h"
 
 #include <array>
@@ -26,14 +27,16 @@ public:
   enum class Board : std::uint8_t {
     kIwm,       // the Lisa 2/10's and the Macintosh XL's: an IWM
     kLisaLite,  // the Lisa 2's and 2/5's: a sequencer of discrete parts, and an adapter for the Sony drive
+    kTwiggy,    // the Lisa 1's: the same sequencer, and two Twiggy drives
   };
+  static constexpr int kTwiggyDrives = 2;
   static constexpr std::size_t kRamBytes = 1024;
   static constexpr std::size_t kRomBytes = 4096;
   static constexpr std::size_t kSequencerBytes = 256;
   // What the drives' times count.
   static constexpr std::uint32_t kDriveClock = 8'000'000;
 
-  // `sequencer` is the PROM 341-0172 of the Lisa Lite board.
+  // `sequencer` is the PROM 341-0172 of the boards that have no IWM.
   LisaDiskController(Board board, std::vector<std::uint8_t> rom, std::vector<std::uint8_t> sequencer,
                      std::uint32_t machine_clock);
   LisaDiskController(const LisaDiskController&) = delete;
@@ -41,6 +44,8 @@ public:
 
   // The one drive, or none.
   void connect(Sony35Drive* drive);
+  // The Twiggy board's drives, 0 the upper.
+  void connect(int number, TwiggyDrive* drive);
 
   void reset();
   void run_to(std::uint64_t machine_time);
@@ -83,6 +88,9 @@ private:
   std::uint8_t sequencer_access(int address, bool writing, std::uint8_t value);
   void sequencer_tick(std::uint64_t time);
   void set_phase(int phase, bool on);
+  void set_side(bool line);
+  // The drive that the sequencer's data go to and come from; null for none.
+  [[nodiscard]] IwmDrive* selected();
   void rest_lines();
 
   Board board_;
@@ -95,13 +103,14 @@ private:
   M6502<Bus> cpu_{bus_, M6502Variant::Nmos6502};
   Iwm iwm_;
   Sony35Drive* drive_ = nullptr;
+  std::array<TwiggyDrive*, kTwiggyDrives> twiggy_{};
 
   std::uint64_t cycles_ = 0;
   bool interrupt_ = false;
   bool ready_ = false;
   bool pulse_enabled_ = false;
 
-  // The Lisa Lite board's sequencer.
+  // The sequencer.
   std::uint8_t state_ = 0;
   std::uint8_t data_ = 0;
   std::uint8_t data_bus_ = 0;

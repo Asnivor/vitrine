@@ -133,12 +133,15 @@ constexpr std::size_t kRomHalf = 8 * 1024;
 constexpr std::size_t kCopRom = 1024;
 constexpr std::size_t kKeyboardRom = 1024;
 
-enum class Model : std::uint8_t { k25, k210, kXl };
+enum class Model : std::uint8_t { k1, k25, k210, kXl };
 
 Model model_of(const SettingsValues& sync) {
   const auto name = sync.get_string("model");
-  return name == "2-5" ? Model::k25 : name == "xl" ? Model::kXl : Model::k210;
+  return name == "1" ? Model::k1 : name == "2-5" ? Model::k25 : name == "xl" ? Model::kXl : Model::k210;
 }
+
+// The first two have the first I/O board: its VIAs run at another speed, and it makes its sound another way.
+bool has_first_io_board(Model model) { return model == Model::k1 || model == Model::k25; }
 
 // The firmware, by the numbers on the chips.
 struct Chip {
@@ -163,8 +166,10 @@ constexpr Chip kChips[] = {
      "a0e484ead2d2315fca261f39fff2f211ff61b0ef", devices::LisaDiskController::kRomBytes, true},
     {"lisa.disk_lite", "Lisa 2/5 disk controller", "341-0290-b", "f3164923330a51366a06d9d8a4a01ec7b0d3a8aa",
      devices::LisaDiskController::kRomBytes, false},
-    {"lisa.sequencer", "Lisa 2/5 disk controller's PROM", "341-0172-a", "c7d32f091c3a02a0f8159bf51f6c810d23bd7b9f",
-     devices::LisaDiskController::kSequencerBytes, false},
+    {"lisa.disk_twiggy", "Lisa 1 disk controller", "341-0138-f", "872211d21386cd9625b3735d7682e2b2ecff05b4",
+     devices::LisaDiskController::kRomBytes, false},
+    {"lisa.sequencer", "Lisa 1 and 2/5 disk controllers' PROM", "341-0172-a",
+     "c7d32f091c3a02a0f8159bf51f6c810d23bd7b9f", devices::LisaDiskController::kSequencerBytes, false},
     {"lisa.boot_f_high", "Lisa boot ROM, revision F, high byte", "341-0175-f",
      "b116e5fada7b9a51f1b6e25757b2814d1b2737a5", kRomHalf, false},
     {"lisa.boot_f_low", "Lisa boot ROM, revision F, low byte", "341-0176-f",
@@ -203,6 +208,10 @@ std::vector<std::uint8_t> load_boot_rom(const CoreCreateParams& params, Model mo
 Storage::Fittings storage_fittings(const CoreCreateParams& params, Model model) {
   using Controller = devices::LisaDiskController;
   using Drive = devices::Sony35Drive;
+  if (model == Model::k1) {
+    return {Controller::Board::kTwiggy, Drive::Model::k400K, load_chip(params, "lisa.disk_twiggy"),
+            load_chip(params, "lisa.sequencer"), false};
+  }
   if (model == Model::k25) {
     return {Controller::Board::kLisaLite, Drive::Model::k400K, load_chip(params, "lisa.disk_lite"),
             load_chip(params, "lisa.sequencer"), false};
@@ -300,13 +309,17 @@ public:
         keyboard_(kClock, controller_, params),
         cop_rom_(load_chip(params, "lisa.cop")),
         storage_(kClock, storage_fittings(params, model_)),
-        sound_(kClock, model_ != Model::k25),
-        via_period_(model_ == Model::k25 ? kEClock : kMemoryCycle) {
+        sound_(kClock, !has_first_io_board(model_)),
+        via_period_(has_first_io_board(model_) ? kEClock : kMemoryCycle) {
     const auto start = parse_clock(params.sync_settings.get_string("rtc_start"));
     if (!start) {
       throw std::runtime_error(kClockError);
     }
     clock_start_ = *start;
+    if (model_ == Model::k1) {
+      drive_buttons_ = {controller_.add_button("Drive 1 Button", "Disk Drives"),
+                        controller_.add_button("Drive 2 Button", "Disk Drives")};
+    }
     screen_.assign(static_cast<std::size_t>(raster_.width()) * static_cast<std::size_t>(raster_.height()), kBlack);
     cops_via_.set_shift_register(true);
     cops_via_.set_edge_handshake(true);
@@ -380,7 +393,7 @@ public:
     }
   }
   void wait_for_via() {
-    if (model_ != Model::k25) {
+    if (!has_first_io_board(model_)) {
       cpu_.sync(kMemoryCycle);
       return;
     }
@@ -899,6 +912,9 @@ public:
       stopped_ = true;
     }
     switch_pressed_ = input.pressed(power_switch_);
+    for (std::size_t drive = 0; drive < drive_buttons_.size(); ++drive) {
+      storage_.set_button(static_cast<int>(drive), input.pressed(drive_buttons_[drive]));
+    }
     keyboard_.update(input);
     mouse_button_ = input.pressed(mouse_left_);
     mouse_count_[0] = std::clamp(mouse_count_[0] + input.axis(mouse_x_), -kMouseLimit, kMouseLimit);
@@ -1019,7 +1035,14 @@ public:
   // ---- SaveRam: the parameter memory, which is the battery-backed memory of the disk controller ----
 
   std::string save_ram_name() const override {
-    return std::string("Lisa-") + (model_ == Model::k25 ? "2-5" : model_ == Model::kXl ? "xl" : "2-10") + "-pram";
+    const char* model = "2-10";
+    switch (model_) {
+    case Model::k1: model = "1"; break;
+    case Model::k25: model = "2-5"; break;
+    case Model::kXl: model = "xl"; break;
+    case Model::k210: break;
+    }
+    return std::string("Lisa-") + model + "-pram";
   }
   std::vector<std::uint8_t> save_ram() const override {
     const auto bytes = storage_.controller().ram();
@@ -1159,6 +1182,7 @@ private:
   std::size_t power_switch_ = controller_.add_button("Power Switch", "Power");
   std::size_t reset_ = controller_.add_button("Reset", "Power");
   std::size_t power_ = controller_.add_button("Power", "Power");
+  std::vector<std::size_t> drive_buttons_;  // the Lisa 1's, which ask for a disk
 
   Processor cpu_{*this};
   Mmu mmu_;
@@ -1273,7 +1297,7 @@ public:
                                 "Lisa",
                                 "Lisa",
                                 "Vitrine contributors",
-                                "Apple's Lisa: the 2/5, the 2/10, and the Macintosh XL that it became.",
+                                "Apple's Lisa: the first one, the 2/5, the 2/10, and the Macintosh XL that it became.",
                                 "Apple",
                                 1983};
     return kInfo;
@@ -1283,6 +1307,7 @@ public:
         {"", "Motorola 68000, 5.1 MHz; COP421, 8049 and 6504 for the keyboard, clock and disk",
          "Black and white, 720 x 364, from RAM", "Square wave, 6522 VIA", "512K to 2 MB",
          "3.5-inch 400K disk drive, 10 MB hard disk"},
+        {"1", "", "", "", "", "Two 5.25-inch 860K \"Twiggy\" disk drives, ProFile hard disk"},
         {"2-5", "", "", "", "", "3.5-inch 400K disk drive, ProFile hard disk"},
         {"xl", "", "Black and white, 608 x 431, from RAM", "", "", "3.5-inch disk drive, 10 MB hard disk"},
     };
@@ -1292,13 +1317,13 @@ public:
     static const SettingsSchema kSchema = [] {
       SettingsSchema schema;
       schema.add_enum("model", "Model", "Choose the computer.", "2-10",
-                      {{"2-5", "Lisa 2/5"}, {"2-10", "Lisa 2/10"}, {"xl", "Macintosh XL"}});
+                      {{"1", "Lisa 1"}, {"2-5", "Lisa 2/5"}, {"2-10", "Lisa 2/10"}, {"xl", "Macintosh XL"}});
       schema.add_enum("ram", "Memory", "Choose the memory fitted.", "1024",
                       {{"512", "512 KB"}, {"1024", "1 MB"}, {"2048", "2 MB"}});
       schema
           .add_enum("rom", "Boot ROM", "Choose the revision of the boot ROM.", "h",
                     {{"h", "Revision H (1984)"}, {"f", "Revision F (1983)"}})
-          .for_models({"2-5", "2-10"});
+          .for_models({"1", "2-5", "2-10"});
       schema
           .add_enum("drive", "Disk drive", "Choose the disk drive, with the controller ROM that it needs.", "400k",
                     {{"400k", "400K, single-sided"}, {"800k", "800K, double-sided (Sun Remarketing's)"}})

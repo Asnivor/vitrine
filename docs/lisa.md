@@ -2,12 +2,13 @@
 
 # Apple Lisa and Macintosh XL
 
-The `lisa` core: the Lisa 2/5, the Lisa 2/10 and the Macintosh XL, which is a 2/10 sold as a Macintosh.
+The `lisa` core: the first Lisa, the Lisa 2/5, the Lisa 2/10 and the Macintosh XL, which is a 2/10 sold as a Macintosh.
 
 **Status:** being written; see `lisa-progress.md`.
 
 | Model | Boot ROM | Disk drive | Hard disk | VIAs' clock | Picture |
 |---|---|---|---|---|---|
+| `1` | H or F | two Twiggy drives, 860K, 5.25-inch | ProFile on the parallel port | 0.51 MHz (E) | 720 x 364 |
 | `2-5` | H or F | 400K, on the Lisa 1's controller with an adapter (Lisa Lite) | ProFile on the parallel port | 0.51 MHz (E) | 720 x 364 |
 | `2-10` | H or F | 400K, on an IWM | 10 MB, inside | 1.27 MHz | 720 x 364 |
 | `xl` | 3A (341-0346/0347) | 400K, or 800K with Sun Remarketing's controller ROM | 10 MB, inside | 1.27 MHz | 608 x 431, square dots |
@@ -67,7 +68,7 @@ controller and the vertical retrace.
   one place for a memory cycle to start, so an instruction that would start one between waits.
 - The raster is a walk through a PROM, a state for each sixteen dots. The Lisa's frame is 20,776 states (61.29 Hz), the
   XL's 20,976 (60.71 Hz). The boot ROM and MacWorks read the sync back, so the PROM is played and not summarised.
-- On the 2/5 an access to a VIA waits for the 68000's E clock.
+- On the Lisa 1 and the 2/5 an access to a VIA waits for the 68000's E clock.
 
 ## The disk controller
 

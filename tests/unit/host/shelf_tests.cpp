@@ -172,6 +172,13 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   std::ranges::copy(std::vector<std::uint8_t>{0x46, 0xFC, 0x27, 0x00}, lisa.begin() + 0x54);
   CHECK(first("g/x.image", lisa) == "lisa");
   CHECK(recognise("Macintosh XL/x.image", "x.image", lisa, lisa.size()).machines.front().preset == "xl");
+  // the first Lisa's own 860K disks are its alone
+  auto twiggy = bytes("\x04-Demo", 0x400);
+  std::ranges::copy(std::vector<std::uint8_t>{0x00, 0x0D, 0x4C, 0x00, 0x00, 0x00, 0x4F, 0xC8}, twiggy.begin() + 0x40);
+  twiggy[0x52] = 0x01;
+  const auto first_lisa = recognise("g/x.dc42", "x.dc42", twiggy, 891932);
+  CHECK(first_lisa.machines.front().core == "lisa");
+  CHECK(first_lisa.machines.front().preset == "1");
   auto profile = bytes("", 0x1800);
   CHECK(recognise("g/x.img", "x.img", profile, 9728 * 532).machines.empty());
   CHECK(first("g/x.profile", profile) == "lisa");

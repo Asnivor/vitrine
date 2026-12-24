@@ -221,6 +221,12 @@ add_library(vitrine_devices STATIC
   storage/scsi/ncr5380/ncr5380.h
   storage/floppy/media/sony_disk.cpp
   storage/floppy/media/sony_disk.h
+  storage/floppy/media/twiggy_disk.cpp
+  storage/floppy/media/twiggy_disk.h
+  storage/floppy/formats/twiggy/twiggy_image.cpp
+  storage/floppy/formats/twiggy/twiggy_image.h
+  storage/floppy/drives/twiggy/twiggy.cpp
+  storage/floppy/drives/twiggy/twiggy.h
   storage/floppy/formats/mac/mac_disk.cpp
   storage/floppy/formats/mac/mac_disk.h
   storage/floppy/drives/sony35/sony35.cpp
@@ -737,6 +743,8 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/es5503/tests/es5503_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/iwm/tests/iwm_disk_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/lisa_fdc/tests/lisa_fdc_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/drives/twiggy/tests/twiggy_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/twiggy/tests/twiggy_image_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/mos6525/tests/mos6525_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/via6522/tests/via6522_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/mc6821/tests/mc6821_tests.cpp

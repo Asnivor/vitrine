@@ -10,7 +10,8 @@ ROM on a model of the parts around it, not a model of its behaviour.
 | Board | Machines | ROM | Around the 6504 |
 |---|---|---|---|
 | `kIwm` | Lisa 2/10, Macintosh XL | 341-0281 (400K), 341-8003 (800K) | An IWM at 8 MHz, and a pulse-width register for the drive's speed |
-| `kLisaLite` | Lisa 2, 2/5 | 341-0290 | The Disk II's sequencer in discrete parts at 4 MHz with the PROM 341-0172, and the Lisa Lite adapter, which takes the drive's speed a bit at a time and turns the SEL line over |
+| `kTwiggy` | Lisa 1 | 341-0138 | The Disk II's sequencer in discrete parts at 4 MHz with the PROM 341-0172, and two `TwiggyDrive`s, each with an enable line and a motor line that clocks its speed in |
+| `kLisaLite` | Lisa 2, 2/5 | 341-0290 | The same board as the Lisa 1's, and the Lisa Lite adapter, which takes the drive's speed a bit at a time and turns the SEL line over |
 
 ## Origin
 
@@ -23,7 +24,7 @@ chip.
 ## Not modelled
 
 The line that takes the memory away from the 68000 while the controller is in its tight loops, and the one that stops
-the speed's counter. The drive is a `Sony35Drive`.
+the speed's counter. The other boards' drive is a `Sony35Drive`.
 
 ## Tests
 

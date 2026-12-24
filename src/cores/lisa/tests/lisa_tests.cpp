@@ -157,7 +157,8 @@ TEST_CASE("Lisa: every model passes its own tests and shows its picture (local)"
     int frame_clocks;
   };
   const Case machine =
-      GENERATE(Case{"2-10", 720, 364, 83104}, Case{"xl", 608, 431, 83904}, Case{"2-5", 720, 364, 83104});
+      GENERATE(Case{"2-10", 720, 364, 83104}, Case{"xl", 608, 431, 83904}, Case{"2-5", 720, 364, 83104},
+               Case{"1", 720, 364, 83104});
   CAPTURE(machine.model);
   auto session = make_session(machine.model);
   const auto view = session->core().video();
@@ -199,10 +200,12 @@ TEST_CASE("Lisa: every model starts a disk from its floppy drive (local)", "[lis
   struct Case {
     const char* model;
     const char* disk;
+    const char* key;  // with Command in the boot ROM's menu
   };
   const Case machine =
-      GENERATE(Case{"2-10", "sl/lisa/lofsys31/lod31d1.image"}, Case{"xl", "sl/lisa/macwrk3/boot.image"},
-               Case{"2-5", "sl/lisa/lisatest/testd1.image"});
+      GENERATE(Case{"2-10", "sl/lisa/lofsys31/lod31d1.image", "Key 2"},
+               Case{"xl", "sl/lisa/macwrk3/boot.image", "Key 2"}, Case{"2-5", "sl/lisa/lisatest/testd1.image", "Key 2"},
+               Case{"1", "media/t001.dc42", "Key 1"});
   CAPTURE(machine.model, machine.disk);
   const auto path = local_path(machine.disk);
   const auto disk = read_all(path);
@@ -210,12 +213,12 @@ TEST_CASE("Lisa: every model starts a disk from its floppy drive (local)", "[lis
   CHECK(host::media_slot_for(path, *session->core().service<emu::MediaBay>()) == kFloppy);
   session->insert_media(kFloppy, disk, "disk.image");
 
-  // with no hard disk the boot ROM shows its menu, where Command and 2 mean this drive
+  // with no hard disk the boot ROM shows its menu, where Command and a number mean a drive
   const auto& controls = session->controller();
   auto keys = session->make_input();
   keys.set_pressed(controls.find_button("Key Command").value(), true);
   auto both = keys;
-  both.set_pressed(controls.find_button("Key 2").value(), true);
+  both.set_pressed(controls.find_button(machine.key).value(), true);
   const auto block = std::span(disk).subspan(kDiskCopyHeader);
   constexpr int kLongest = 100;
   bool started = false;

@@ -29,11 +29,13 @@ constexpr int kLatchHead = 5;
 constexpr int kLatchReady = 6;
 constexpr int kLatchInterrupt = 7;
 
-// The Lisa Lite board's lines, by address.
+// The lines of the boards with a sequencer, by address.
 constexpr int kLiteHead = 4;
 constexpr int kLiteQ6 = 6;
 constexpr int kLiteQ7 = 7;
+constexpr int kFirstDrive = 8;
 constexpr int kLiteDrive = 9;
+constexpr int kFirstMotor = 10;
 constexpr int kLiteSpeedClock = 11;
 constexpr int kLiteReady = 14;
 constexpr int kLiteInterrupt = 15;
@@ -65,9 +67,34 @@ void LisaDiskController::connect(Sony35Drive* drive) {
   rest_lines();
 }
 
+void LisaDiskController::connect(int number, TwiggyDrive* drive) {
+  twiggy_[static_cast<std::size_t>(number)] = drive;
+  rest_lines();
+}
+
+IwmDrive* LisaDiskController::selected() {
+  if (board_ != Board::kTwiggy) {
+    return drive_;
+  }
+  for (TwiggyDrive* drive : twiggy_) {
+    if (drive != nullptr && drive->enabled()) {
+      return drive;
+    }
+  }
+  return nullptr;
+}
+
 // The drive's lines as a reset leaves them: every latch low. The strobe is one of the phases, so the first pulse of it
 // after a reset must find it low.
 void LisaDiskController::rest_lines() {
+  for (TwiggyDrive* drive : twiggy_) {
+    if (drive != nullptr) {
+      drive->set_phases(drive_time(), 0);
+      drive->set_side(1);
+      drive->set_motor(false, false, drive_time());
+      drive->set_enabled(drive_time(), false);
+    }
+  }
   if (drive_ == nullptr) {
     return;
   }
@@ -82,8 +109,8 @@ void LisaDiskController::reset() {
   const std::uint64_t now = drive_time();
   if (board_ == Board::kIwm) {
     iwm_.reset(now);
-  } else if (q7_ && drive_ != nullptr) {
-    drive_->end_write(now);
+  } else if (IwmDrive* drive = selected(); q7_ && drive != nullptr) {
+    drive->end_write(now);
   }
   q6_ = false;
   q7_ = false;
@@ -108,7 +135,7 @@ void LisaDiskController::run_to(std::uint64_t machine_time) {
   const std::uint64_t target = machine_time * cycles_multiplier_ / cycles_divider_;
   while (cycles_ < target) {
     cpu_.tick();
-    if (board_ == Board::kLisaLite) {
+    if (board_ != Board::kIwm) {
       const std::uint64_t now = drive_time();
       for (int tick = 0; tick < kSequencerTicks; ++tick) {
         sequencer_tick(now + static_cast<std::uint64_t>(tick) * kUnitsPerTick);
@@ -128,7 +155,7 @@ std::uint8_t LisaDiskController::bus_read(std::uint16_t address) {
   if (address < kRamBytes) {
     return ram_[address];
   }
-  if (board_ == Board::kLisaLite) {
+  if (board_ != Board::kIwm) {
     return address >= kLiteBoardIo && address < kLiteBoardEnd ? sequencer_access(address & 31, false, 0) : kFloating;
   }
   if (address >= kIwmBoardIo && address < kIwmBoardLatch) {
@@ -149,7 +176,7 @@ void LisaDiskController::bus_write(std::uint16_t address, std::uint8_t value) {
   if (address >= kRomStart) {
     return;
   }
-  if (board_ == Board::kLisaLite) {
+  if (board_ != Board::kIwm) {
     if (address >= kLiteBoardIo && address < kLiteBoardEnd) {
       sequencer_access(address & 31, true, value);
     }
@@ -191,7 +218,7 @@ void LisaDiskController::set_speed(std::uint8_t pulse) {
   drive_->set_speed(static_cast<std::uint32_t>(361'000 + above * 362'500 / (816 * kSlots)), drive_time());
 }
 
-// ---- the Lisa Lite board ----
+// ---- the boards with a sequencer ----
 
 void LisaDiskController::set_phase(int phase, bool on) {
   const auto bit = static_cast<std::uint8_t>(1 << phase);
@@ -199,25 +226,48 @@ void LisaDiskController::set_phase(int phase, bool on) {
   if (drive_ != nullptr) {
     drive_->set_phases(drive_time(), phases_);
   }
+  for (TwiggyDrive* drive : twiggy_) {
+    if (drive != nullptr) {
+      drive->set_phases(drive_time(), phases_);
+    }
+  }
+}
+
+void LisaDiskController::set_side(bool line) {
+  if (drive_ != nullptr) {
+    drive_->set_select(!line);  // the adapter turns it over
+  }
+  for (TwiggyDrive* drive : twiggy_) {
+    if (drive != nullptr) {
+      drive->set_side(line ? 0 : 1);
+    }
+  }
 }
 
 std::uint8_t LisaDiskController::sequencer_access(int address, bool writing, std::uint8_t value) {
   const int line = address >> 1;
   const bool on = (address & 1) != 0;
   const std::uint64_t now = drive_time();
+  const bool twiggy = board_ == Board::kTwiggy;
   if (line != kLiteQ6) {
     flux_known_ = false;  // most of the lines change what the head reads
+  }
+  if (twiggy && line >= kFirstDrive && line < kFirstDrive + 2 * kTwiggyDrives) {
+    // an enable line for each drive, and then a motor's
+    const bool motor = line >= kFirstMotor;
+    TwiggyDrive* drive = twiggy_[static_cast<std::size_t>(line - (motor ? kFirstMotor : kFirstDrive))];
+    if (drive != nullptr && motor) {
+      drive->set_motor(on, (phases_ & 1) != 0, now);
+    } else if (drive != nullptr) {
+      drive->set_enabled(now, on);
+    }
   }
   switch (line) {
   case 0:
   case 1:
   case 2:
   case 3: set_phase(line, on); break;
-  case kLiteHead:
-    if (drive_ != nullptr) {
-      drive_->set_select(!on);  // the adapter turns it over
-    }
-    break;
+  case kLiteHead: set_side(on); break;
   case kLiteQ6:
     q6_ = on;
     if (writing && on && q7_) {
@@ -225,13 +275,13 @@ std::uint8_t LisaDiskController::sequencer_access(int address, bool writing, std
     }
     break;
   case kLiteQ7:
-    if (on != q7_ && drive_ != nullptr) {
+    if (IwmDrive* drive = selected(); on != q7_ && drive != nullptr) {
       if (on) {
         write_level_ = (state_ & 8) != 0;
         write_ticks_ = 0;
-        drive_->begin_write(now);
+        drive->begin_write(now);
       } else {
-        drive_->end_write(now);
+        drive->end_write(now);
       }
     }
     q7_ = on;
@@ -263,9 +313,10 @@ std::uint8_t LisaDiskController::sequencer_access(int address, bool writing, std
 // the Lisa's cells.
 void LisaDiskController::sequencer_tick(std::uint64_t time) {
   bool pulse = false;
-  if (drive_ != nullptr && !q7_) {
+  IwmDrive* drive = selected();
+  if (drive != nullptr && !q7_) {
     if (!flux_known_ || next_flux_ < time) {
-      next_flux_ = drive_->next_flux(time, time + kUnitsPerTick);
+      next_flux_ = drive->next_flux(time, time + kUnitsPerTick);
       flux_known_ = true;
     }
     pulse = next_flux_ < time + kUnitsPerTick;
@@ -280,7 +331,7 @@ void LisaDiskController::sequencer_tick(std::uint64_t time) {
   case 14: break;
   case 9: data_ = static_cast<std::uint8_t>(data_ << 1); break;
   case 10:
-    data_ = static_cast<std::uint8_t>((data_ >> 1) | (drive_ == nullptr || drive_->sense(time) ? 0x80 : 0x00));
+    data_ = static_cast<std::uint8_t>((data_ >> 1) | (drive == nullptr || drive->sense(time) ? 0x80 : 0x00));
     break;
   case 11:
   case 15: data_ = data_bus_; break;
@@ -292,8 +343,8 @@ void LisaDiskController::sequencer_tick(std::uint64_t time) {
   if (q7_ && ++write_ticks_ == kTicksPerCell) {
     write_ticks_ = 0;
     const bool level = (state_ & 8) != 0;
-    if (drive_ != nullptr) {
-      drive_->write_cell(time, level != write_level_);
+    if (drive != nullptr) {
+      drive->write_cell(time, level != write_level_);
     }
     write_level_ = level;
   }

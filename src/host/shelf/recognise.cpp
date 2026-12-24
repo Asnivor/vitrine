@@ -3,6 +3,7 @@
 
 #include "host/shelf/recognise.h"
 
+#include "devices/storage/floppy/formats/twiggy/twiggy_image.h"
 #include "devices/storage/hard_disk/profile/profile_image.h"
 #include "devices/storage/tape/formats/newbrain_tape/newbrain_tape.h"
 #include "devices/storage/tape/formats/pmd85_tape/pmd85_tape.h"
@@ -532,7 +533,8 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (starts(d, "XM7 TAPE IMAGE")) { // T77
     return {"fm7"};
   }
-  if (devices::ProfileImage::recognise(d, size) || is_lisa_boot_disk(d, size)) { // a hard disk or a floppy
+  // a hard disk, the Lisa 1's floppy or a later one
+  if (devices::ProfileImage::recognise(d, size) || devices::is_twiggy_image(d, size) || is_lisa_boot_disk(d, size)) {
     return {"lisa"};
   }
   if (starts(d, "2IMG")) { // a disk of 800 KB, or a hard disk, is the GS's
@@ -795,6 +797,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
       return "a3000";
     }
     return has("(aga)") || has("[aga]") || folder.find("aga") != std::string::npos ? "a1200" : "";
+  }
+  if (core == "lisa" && devices::is_twiggy_image(start, size)) { // only the first Lisa has drives for it
+    return "1";
   }
   if (core == "pet") { // the first PETs' BASIC can't load from a disk
     return ext == "d64" || ext == "d80" || ext == "d82" ? "4032" : "";
