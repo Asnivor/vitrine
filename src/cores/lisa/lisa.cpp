@@ -1027,7 +1027,11 @@ public:
     const std::uint32_t before = cpu_.getPC();
     const bool resets = cpu_.getIRD() == kResetInstruction && (cpu_.getSR() & kSupervisor) != 0;
     cpu_.execute_instruction();
-    if (resets && cpu_.getPC() == before + 2) {
+    if (cpu_.isHalted()) {
+      // The board resets a 68000 that a double bus fault has stopped (Lisa Boot ROM Manual, 2.1). The Office System
+      // starts the machine again by it.
+      stopped_ = true;
+    } else if (resets && cpu_.getPC() == before + 2) {
       reset_devices();
     }
   }

@@ -64,6 +64,9 @@ The I/O board decodes no data strobe, so a byte at the even address beside each 
 Interrupts are autovectored: 7 parity error or the NMI key, 6 SCC, 2 the COP421's VIA, 1 the parallel VIA, the disk
 controller and the vertical retrace.
 
+The board resets a 68000 that a double bus fault has stopped. "Start Up" in the Office System's last question is one, on
+purpose.
+
 The parity test turns the parity over both ways: a byte written so is an error when it is read without the test, and a
 sound one is an error when it is read with it. The soft errors' test interrupts as well, though no memory board that has
 such errors was sold. LisaTest checks all of it. The picture's own reads aren't checked.

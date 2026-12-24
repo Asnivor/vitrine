@@ -18,6 +18,7 @@ setup_off equ $FCE012
 parity_test_off equ $FCE004
 parity_test_on equ $FCE006
 soft_test_off equ $FCE000
+marker equ $FCC1FD        ; in the memory that a battery keeps
 soft_test_on equ $FCE002
 soft_off equ $FCE014
 soft_on equ $FCE016
@@ -96,6 +97,14 @@ start:  move.w #$2700,sr
 .fourth: tst.b context_low_off
         tst.b context_high_off
         tst.b setup_off
+
+; the first time through, a double bus fault, which the board makes a reset; without that the machine stops here
+        cmp.b #$5A,marker
+        beq .restarted
+        move.b #$5A,marker
+        lea $1001,sp
+        move.w $1001,d0
+.restarted: clr.b marker
 
 ; the memory: how much, then every long word a different number, turned over, and turned over again
         suba.l a0,a0
