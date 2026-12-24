@@ -62,6 +62,8 @@ public:
   // FDIR: the interrupt to the 68000. DSKDIAG: the controller has passed its own tests.
   [[nodiscard]] bool interrupt() const { return interrupt_; }
   [[nodiscard]] bool ready() const { return ready_; }
+  // DIS: the controller has the shared memory to itself, and the 68000 gets no answer from it.
+  [[nodiscard]] bool locked() const { return locked_; }
   [[nodiscard]] std::uint16_t pc() const { return cpu_.instruction_pc(); }
 
   void sync_state(emu::StateArchive& archive);
@@ -108,6 +110,7 @@ private:
   std::uint64_t cycles_ = 0;
   bool interrupt_ = false;
   bool ready_ = false;
+  bool locked_ = false;
   bool pulse_enabled_ = false;
 
   // The sequencer.

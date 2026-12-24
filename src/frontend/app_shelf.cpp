@@ -334,6 +334,9 @@ void App::start_game(const host::ShelfGame& game, const emu::CoreFactory& factor
     if (r.added > 1) {
       text += "  (+" + std::to_string(r.added - 1) + " more in the queue)";
     }
+    if (!r.companion.empty()) {
+      text += "  ·  with the " + r.companion + " cartridge";
+    }
     if (!fitted.empty()) {
       text += "  ·  fitted for it: " + fitted;
     }

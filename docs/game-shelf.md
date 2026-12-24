@@ -62,6 +62,11 @@ off. From the command line, `--game` types by itself, `--type SCRIPT` types some
   medium only: a disk changed in a game, and anything put in while a movie records or plays, never restarts the machine.
 - **Files dropped on the start screen** start on the machine they are for, a game's disks together.
 
+**Companion cartridges.** Some machines have no BASIC of their own, and their tapes or disks start only with its cartridge
+in. That is put in first (`companions()` in `src/host/shelf/start_game.cpp`), if the slot is empty and the core's firmware
+has it; the core declares it as optional firmware. They are the Sord M5's BASIC-I, the Sorcerer's Standard BASIC (for a
+BASIC tape; a machine-code one loads from the monitor), TI Extended BASIC for a TI-99's disks, and the EXL 100's ExelBASIC.
+
 **Which media start is listed and tested.** `[starts]` (`tests/unit/host/media_starts_tests.cpp`) goes through every core,
 preset, slot and extension. Each needs a script in `src/host/typing/loading.cpp`, or a line in `tests/media/starts.txt`:
 the machine starts it itself, it can't be started and why, or it is still open.

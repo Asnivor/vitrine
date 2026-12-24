@@ -13,6 +13,7 @@ This folder groups the disk-image format implementations and dispatch code.
 - [`d81/`](d81/README.md): Commodore D81 disk images.
 - [`dsk/`](dsk/README.md): CPC DSK and extended DSK images.
 - [`dti/`](dti/README.md): the Jupiter Ace's Deep Thought disks.
+- [`cpm/`](cpm/README.md): the disks of CP/M machines: Osborne, Kaypro, Epson QX-10, Tiki 100 and 380Z.
 - [`flux/`](flux/): KryoFlux/HXC flux stream helpers.
 - [`hfe/`](hfe/): HFE flux container.
 - [`hxc_stream/`](hxc_stream/): HXC stream decoder.
@@ -23,6 +24,7 @@ This folder groups the disk-image format implementations and dispatch code.
 - [`jvc_vdk/`](jvc_vdk/README.md): JVC and VDK sector formats.
 - [`kryoflux/`](kryoflux/): KryoFlux stream decoder.
 - [`larken/`](larken/README.md): the ZX81's Larken LDOS disks.
+- [`m20/`](m20/README.md): the disks of the Olivetti M20.
 - [`mac/`](mac/README.md): Macintosh GCR disks: DiskCopy 4.2, raw sectors and MOOF.
 - [`nib/`](nib/README.md): Commodore NIB images.
 - [`oric/`](oric/README.md): Oric disk formats.

@@ -621,7 +621,7 @@ TEST_CASE("EXL 100 metadata, firmware declarations and media queue", "[exl100]")
   CHECK(std::ranges::find(keys, std::string("bios")) != keys.end());
   CHECK(factory->model_sync_defaults("Exeltel").at("bios") == emu::SettingValue{std::string("FR")});
   const auto& firmware = factory->firmware();
-  CHECK(firmware.size() == 7);
+  CHECK(firmware.size() == 8);
   for (const auto& requirement : firmware) {
     REQUIRE(!requirement.known_dumps.empty());
     for (const auto& dump : requirement.known_dumps) {

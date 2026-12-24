@@ -123,7 +123,7 @@ constexpr KeySize kKeySizes[] = {
     {"sc3000", 44.0f, 4.0f},     {"aquarius", 44.0f, 4.0f},    {"zx80", 44.0f, 4.0f},       {"svi", 44.0f, 4.0f},
     {"apple1", 44.0f, 4.0f}, {"apple3", 40.0f, 4.0f}, {"apple3plus", 40.0f, 4.0f}, {"apple2", 44.0f, 4.0f}, {"apple2e", 44.0f, 4.0f}, {"apple2gs", 42.0f, 4.0f}, {"pravetz82", 46.0f, 4.0f}, {"pravetz8m", 46.0f, 4.0f},
     {"atom", 44.0f, 4.0f}, {"einstein", 44.0f, 4.0f},
-    {"osborne", 44.0f, 4.0f}, {"kaypro", 44.0f, 4.0f}, {"qx10", 36.0f, 4.0f},
+    {"osborne", 44.0f, 4.0f}, {"kaypro", 44.0f, 4.0f}, {"qx10", 36.0f, 4.0f}, {"m20", 44.0f, 4.0f},
     {"m5", 44.0f, 4.0f},         {"trs80", 44.0f, 4.0f},       {"enterprise", 40.0f, 4.0f}, {"pcw", 40.0f, 4.0f},
     {"sorcerer", 44.0f, 4.0f},   {"jupace", 44.0f, 4.0f},      {"vtech", 44.0f, 4.0f},      {"lynx", 44.0f, 4.0f},
     {"cgenie", 44.0f, 4.0f},     {"mc10", 44.0f, 4.0f},        {"alice", 44.0f, 4.0f},      {"vg5000", 44.0f, 4.0f},
@@ -156,13 +156,17 @@ constexpr KeySize kKeySizes[] = {
     {"multi8", 40.0f, 4.0f},
     {"pmd85", 42.0f, 4.0f},          {"didaktik-alfa", 42.0f, 4.0f},  {"pasopia", 40.0f, 4.0f},
     {"bk0010", 42.0f, 4.0f},         {"bk001001", 44.0f, 4.0f},
-    {"newbrain", 44.0f, 4.0f},
+    {"newbrain", 44.0f, 4.0f},       {"tiki100", 38.0f, 4.0f},
+    {"alphatronic", 40.0f, 4.0f},    {"rm380z", 42.0f, 4.0f},
+    {"rm480z", 40.0f, 4.0f},
+    {"ut88", 42.0f, 4.0f},
     {"jr100", 46.0f, 6.0f},          {"jr200", 42.0f, 4.0f},          {"basicmaster", 44.0f, 4.0f},
     {"bml3", 42.0f, 4.0f},
     {"primo-a", 44.0f, 4.0f},        {"primo-b", 44.0f, 4.0f},
     {"orion", 44.0f, 4.0f},          {"ms7007", 42.0f, 4.0f},
     {"korvet", 38.0f, 4.0f},          {"agat7", 40.0f, 4.0f},
-    {"agat9", 40.0f, 4.0f},          {"uknc", 38.0f, 4.0f}};
+    {"agat9", 40.0f, 4.0f},          {"uknc", 38.0f, 4.0f},
+    {"dvk", 36.0f, 4.0f},            {"ie15", 36.0f, 4.0f}};
 
 KeySize key_size(std::string_view shape) {
   for (const auto& k : kKeySizes) {

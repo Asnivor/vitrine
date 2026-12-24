@@ -184,6 +184,10 @@ TEST_CASE("Media: a Radio-86RK program's addresses may have either byte first", 
     add(t, numbers(100));
     word(t, 0);
     check_one(t, low_first ? "a.rks" : "a.rk", "rk", "program", numbers(100));
+    if (!low_first) {
+      t.insert(t.begin(), 0xE6); // the end of the leader, which the UT-88's files keep
+      check_one(t, "a.pki", "rk", "program", numbers(100));
+    }
   }
 }
 

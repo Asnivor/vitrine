@@ -165,6 +165,18 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   rt11[2] = 0x0D;
   rt11[3] = 0x01;
   CHECK(first("g/x.dsk", rt11) == "uknc");
+  rt11[0x8E] = 0x60; // the DVK's controller's address
+  rt11[0x8F] = 0xF4;
+  CHECK(first("g/x.dsk", rt11) == "dvk");
+  CHECK(first("USSR/DVK-3/x.dsk", bytes("")) == "dvk");
+  auto rx01 = bytes("", 256256); // the DVK-2's boot block is on the second track
+  rx01[26 * 128] = 0xA0;
+  rx01[26 * 128 + 2] = 0x0B;
+  rx01[26 * 128 + 3] = 0x01;
+  const auto dx = recognise("g/y.dsk", "y.dsk", rx01, rx01.size());
+  REQUIRE_FALSE(dx.machines.empty());
+  CHECK(dx.machines.front().core == "dvk");
+  CHECK(dx.machines.front().preset == "dvk-2");
   CHECK(first("USSR/Korvet/x.cas", bytes("")) == "korvet");
   CHECK(first("g/x.81", bytes("")) == "zx81");
   CHECK(first("g/x.cas", bytes("SORDM5")) == "m5");
@@ -196,6 +208,7 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("Osborne Computer Corporation/Osborne Executive/x.cpm", bytes("")) == "osborne");
   CHECK(first("Epson QX-10/x.dsk", bytes("")) == "qx10");
   CHECK(first("qx10_flop/x.td0", bytes("")) == "qx10");
+  CHECK(first("Olivetti M20/x.imd", bytes("")) == "m20");
   CHECK(first("Kaypro/x.com", bytes("")) == "kaypro");
   CHECK(first("g/x.com", bytes("")).empty());
   // a game's own folder names no machine
@@ -203,6 +216,9 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   // the Vector's disks and programs, a PMD 85's tape by its folder or its contents, and a Pasopia by its folder
   CHECK(first("g/x.fdd", bytes("")) == "vector06");
   CHECK(first("g/x.r0m", bytes("")) == "vector06");
+  CHECK(first("g/x.rku", bytes("")) == "ut88");
+  CHECK(first("g/x.rkp", bytes("")) == "radio86rk");
+  CHECK(first("Mikro-80/Games/x.rk8", bytes("")) == "ut88");
   CHECK(first("USSR Vector-06C/Games/x.rom", bytes("")) == "vector06");
   CHECK(first("g/x.rmm", bytes("")) == "pmd85");
   CHECK(first("Tesla PMD 85/x.ptp", bytes("")) == "pmd85");
@@ -313,6 +329,10 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   const std::vector<std::uint8_t> tape{0x00, 0x01, 0x00, 'a', 0x81, 0x1E, 0x01};
   CHECK(first("g/x.bas", tape) == "newbrain");
   CHECK(first("Grundy NewBrain/x.bas", bytes("10 PRINT")).empty());
+  CHECK(first("Tiki Data Kontiki-100 & Tiki-100/Games/x.dsk", bytes("")) == "tiki100");
+  CHECK(first("Triumph-Adler Alphatronic PC/x.td0", bytes("")) == "alphatronic");
+  CHECK(first("Research Machines 380Z/x.imd", bytes("")) == "rm380z");
+  CHECK(first("Research Machines 480Z/x.wav", bytes("")).empty()); // a sound recording says nothing of its machine
   CHECK(first("g/x.prg", bytes(std::string_view("PROG\1\0\0\0", 8))) == "jr100");
   CHECK(first("g/x.s", bytes("S107100001020304DE\r\n")) == "basicmaster");
   CHECK(first("g/x.s", bytes("main: movl %eax,%ebx")).empty());
@@ -419,6 +439,31 @@ TEST_CASE("The presets the shelf asks for exist", "[shelf]") {
              std::ranges::any_of(presets, [&](const auto& p) { return p.id == machine.preset; })));
     }
   }
+}
+
+TEST_CASE("A tape that needs the BASIC cartridge has it put in", "[shelf]") {
+  const auto file = std::filesystem::temp_directory_path() / "vitrine-shelf-companion.wav";
+  std::vector<std::uint8_t> wav(44 + 8000, 0x80); // a second of silence, 8 bits at 8 kHz
+  std::ranges::copy(std::string_view("RIFF\x64\x1F\0\0WAVEfmt \x10\0\0\0\1\0\1\0\x40\x1F\0\0\x40\x1F\0\0\1\0\x08\0data\x40\x1F\0\0", 44),
+                    wav.begin());
+  write(file, std::as_bytes(std::span(wav)));
+  const auto& factory = *cores::find_core("m5");
+  const auto start = [&](bool have) {
+    SessionOptions options;
+    options.firmware = [have](std::string_view id) -> std::optional<std::vector<std::uint8_t>> {
+      return id == "m5.fd5" || (id == "m5.basic_i" && !have) ? std::nullopt : std::optional(std::vector<std::uint8_t>(8192));
+    };
+    Session session(factory, emu::SettingsValues(factory.sync_schema()), emu::SettingsValues(factory.settings_schema()),
+                    options);
+    const auto result = insert_game(session, std::span(&file, 1));
+    const auto cart = session.core().service<emu::MediaBay>()->current(0);
+    CHECK(cart.has_value() == have);
+    CHECK(session.core().service<emu::MediaBay>()->current(1).has_value()); // the tape, either way
+    return result.companion;
+  };
+  CHECK(start(true) == "BASIC-I");
+  CHECK(start(false).empty()); // without the ROM the tape goes in alone
+  std::filesystem::remove(file);
 }
 
 TEST_CASE("A machine that can't take a game is fitted for it", "[shelf]") {

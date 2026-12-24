@@ -12,7 +12,7 @@ Within a group the order is easiest and best supplied first, so that whatever is
 | # | Group | Machines | Waits for |
 |---|---|---|---|
 | 1 | [American games computers](#usgames) | Bally Astrocade; APF M-1000 and Imagination Machine; VideoBrain; Interact; Compucolor II | a free place |
-| 2 | [Apple Lisa](#lisa) | Lisa 1, Lisa 2 and 2/10, Macintosh XL | a free place |
+| 2 | [Apple Lisa](#lisa) | Lisa 1, Lisa 2 and 2/10, Macintosh XL | written, see [lisa.md](lisa.md) |
 | 3 | [Luxor ABC family](#abc) | ABC 80; ABC 800 C and M; ABC 802; ABC 806 | a free place |
 | 4 | [Apple III and Apple I](#apple3) | Apple III and III Plus; Apple I | a free place |
 | 5 | [RCA 1802 machines](#cdp1802) | COSMAC VIP; Netronics ELF II; COMX-35; Pecom 32 and 64; Telmac 1800, 2000 and TMC-600 | a free place |
@@ -23,15 +23,15 @@ Within a group the order is easiest and best supplied first, so that whatever is
 | 10 | [Korea, Hong Kong and Brazil](#asia) | Samsung SPC-1000 and SPC-1500; CCE MC-1000 (the GEM 1000); VTech Laser 350, 500 and 700; Excalibur 64 | a free place |
 | 11 | [MS-DOS machines that aren't PC compatible](#dos8088) | ACT Apricot PC, Xi, F1 and Portable; Victor 9000 (Sirius 1); Zenith Z-100; NEC PC-100 | a free place |
 | 12 | [Japanese 6800 and 6809 machines](#japan68) | Hitachi Basic Master Jr and Level 3 and S1; National JR-100 and JR-200 | a free place |
-| 13 | [Czechoslovakia, East Germany and Estonia](#easta) | IQ 151; Ondra; Robotron A 5105; Juku E5101 | a free place |
+| 13 | [Czechoslovakia, East Germany and Estonia](#easta) | IQ 151; Ondra; Robotron A 5105; Juku E5101 | done |
 | 14 | [S-100 and Heathkit machines](#s100) | Processor Technology Sol-20; MITS Altair 8800; IMSAI 8080; Heathkit H8 and H89 | a free place |
-| 15 | [European Z80 school and office machines](#z80eu) | Research Machines 380Z and 480Z; Tiki 100 (Kontiki); Triumph-Adler alphaTronic PC; MUPID II | a free place |
+| 15 | [European Z80 school and office machines](#z80eu) | Research Machines 380Z and 480Z; Tiki 100 (Kontiki); Triumph-Adler alphaTronic PC; MUPID II | done, but for the MUPID (no software) |
 | 16 | [Epson HX-20 and Sega AI Computer](#epsonsega) | Epson HX-20; Sega AI Computer | a free place |
 | 17 | [Single-board computers](#boards) | KIM-1, SYM-1, AIM-65; MK14; TEC-1; PMI-80; LC 80; Signetics Instructor 50 | a free place |
-| 18 | [Soviet machines, second part](#ussr3) | DVK-2 and DVK-3; UT-88; Micro-80; Partner 01.01; Irisha | redlib-a merged (the PDP-11 processor) |
+| 18 | [Soviet machines, second part](#ussr3) | DVK-1 to DVK-3; UT-88; Micro-80; Partner 01.01 | done; the Irisha is left out |
 | 19 | [Hungary, Yugoslavia and Romania](#eastb) | HomeLab 2, 3 and 4 with BraiLab; Galeb; Orao; CoBra | zxclones2 merged, for the CoBra only |
 | 20 | [Last models of existing cores](#models3) | Atari STacy; Macintosh Classic; Apple IIc Plus; Ivel Ultra | falcon, colourmac merged (they change those cores) |
-| 21 | [Olivetti M20](#m20) | Olivetti M20 | a free place |
+| 21 | [Olivetti M20](#m20) | Olivetti M20 | written, see [m20.md](m20.md) |
 | 22 | [Peters Plus Sprinter](#sprinter) | Sprinter Sp2000 | zxclones2 merged |
 | 23 | [Commander X16](#x16) | Commander X16 | a free place |
 | 24 | [ZX Spectrum Next and Elwro 800 Junior](#specnext) | ZX Spectrum Next; Elwro 800 Junior | zxclones2 merged (it changes the Spectrum core) |
@@ -159,9 +159,9 @@ A model that doesn't run real software isn't offered; the machine's document say
 
 ## <a id="ussr3"></a>Soviet machines, second part
 
-- **Machines:** DVK-2 and DVK-3; UT-88; Micro-80; Partner 01.01; Irisha.
+- **Done:** DVK-1 to DVK-3 ([dvk.md](dvk.md)); UT-88, Micro-80, Radio-99DM and Kristall-2 ([ut88.md](ut88.md)); Partner 01.01 ([radio86rk.md](radio86rk.md) §12). **Left out:** the Irisha. MAME has its ROMs, but no software was found.
 - **Hardware:** UT-88, Micro-80 and Partner are relatives of the Radio-86RK core. The DVK needs the BK's PDP-11 processor.
-- **Order and risks:** UT-88, Micro-80 and Partner as the Radio-86RK's neighbours, then the DVK (RT-11 and its games; its ROMs have to be found, as MAME has only the terminal). Irisha only if software turns up: MAME knows of none.
+- **Order and risks:** UT-88, Micro-80 and Partner as the Radio-86RK's neighbours, then the DVK (RT-11 and its games; its ROMs have to be found, as MAME has only the terminal). Irisha only if software turns up: MAME knows of none, and none was found by 2026-12-24, so it is left out.
 - **Waits for:** redlib-a merged (the PDP-11 processor).
 
 ## <a id="eastb"></a>Hungary, Yugoslavia and Romania

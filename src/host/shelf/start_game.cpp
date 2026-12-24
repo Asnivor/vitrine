@@ -3,6 +3,7 @@
 
 #include "host/shelf/start_game.h"
 
+#include "devices/storage/tape/formats/sorcerer_tape/sorcerer_tape.h"
 #include "emu/core.h"
 #include "emu/services.h"
 #include "host/config.h"
@@ -125,6 +126,72 @@ emu::SettingsValues game_settings(const Config& config, const emu::CoreFactory& 
   return sync;
 }
 
+namespace {
+
+// A cartridge that a machine's tapes or disks can't start without. The core declares it as optional firmware.
+struct Companion {
+  std::string_view core, slot; // the slot the game goes in
+  std::string_view into;       // the cartridge's own
+  std::vector<std::pair<std::string_view, std::string_view>> parts; // firmware id, and the name it goes in under
+  std::string_view label;
+  bool (*wanted)(Session&, const std::filesystem::path&);
+};
+
+const std::vector<Companion>& companions() {
+  static const std::vector<Companion> kCompanions{
+      {"m5", "tape", "cart", {{"m5.basic_i", "BASIC-I.bin"}}, "BASIC-I", nullptr},
+      // a machine-code tape loads from the monitor, as it does without a ROM-PAC
+      {"sorcerer", "tape", "rom", {{"sorcerer.basic", "Standard BASIC.rom"}}, "Standard BASIC",
+       [](Session& session, const std::filesystem::path& file) {
+         const auto* bay = session.core().service<emu::MediaBay>();
+         const auto slot = media_slot_for(file, *bay);
+         const auto read = slot ? read_media_files(file, *bay, *slot) : std::vector<MediaFile>{};
+         const auto tape = read.empty() ? decltype(devices::sorcerer_tape_files({})){}
+                                        : devices::sorcerer_tape_files(read.front().data);
+         return !tape.empty() && tape.front().basic();
+       }},
+      {"ti99", "dsk1", "cart",
+       {{"ti99.xb_c", "Extended BASIC.c"}, {"ti99.xb_d", "Extended BASIC.d"}, {"ti99.xb_g", "Extended BASIC.g"}},
+       "TI Extended BASIC", nullptr},
+      {"exl100", "tape", "cart", {{"exl100.basic", "ExelBASIC.bin"}}, "ExelBASIC",
+       [](Session& session, const std::filesystem::path&) {
+         return session.sync_settings().get_string("model") == "EXL100"; // the Exeltel has none
+       }},
+  };
+  return kCompanions;
+}
+
+// Puts in the cartridge that the game in `slot` needs: its label, or nothing.
+std::string insert_companion(Session& session, std::size_t slot, const std::filesystem::path& file) {
+  const auto* bay = session.core().service<emu::MediaBay>();
+  const auto slots = bay->slots();
+  for (const auto& c : companions()) {
+    if (c.core != session.factory().info().id || c.slot != slots[slot].id || !session.options().firmware ||
+        (c.wanted != nullptr && !c.wanted(session, file))) {
+      continue;
+    }
+    const auto it = std::ranges::find(slots, c.into, &emu::MediaSlot::id);
+    if (it == slots.end() || bay->current(static_cast<std::size_t>(it - slots.begin()))) {
+      return {};
+    }
+    std::vector<std::pair<std::string_view, std::vector<std::uint8_t>>> parts;
+    for (const auto& [id, name] : c.parts) {
+      auto data = session.options().firmware(id);
+      if (!data) {
+        return {};
+      }
+      parts.emplace_back(name, std::move(*data));
+    }
+    for (auto& [name, data] : parts) {
+      session.insert_media(static_cast<std::size_t>(it - slots.begin()), std::move(data), std::string(name));
+    }
+    return std::string(c.label);
+  }
+  return {};
+}
+
+} // namespace
+
 MediaSetResult insert_game(Session& session, std::span<const std::filesystem::path> files) {
   const auto* bay = session.core().service<emu::MediaBay>();
   const auto slot = bay != nullptr && !files.empty() ? media_slot_for(files.front(), *bay) : std::nullopt;
@@ -132,7 +199,10 @@ MediaSetResult insert_game(Session& session, std::span<const std::filesystem::pa
     throw std::runtime_error("this machine has nowhere to put " +
                              (files.empty() ? "it" : files.front().filename().string()));
   }
-  return load_media_set(session, *slot, files, false);
+  const auto companion = insert_companion(session, *slot, files.front()); // first: a cartridge restarts the machine
+  auto result = load_media_set(session, *slot, files, false);
+  result.companion = companion;
+  return result;
 }
 
 std::string game_loading(Session& session, std::span<const std::filesystem::path> files) {

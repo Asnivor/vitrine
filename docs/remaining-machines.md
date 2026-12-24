@@ -8,13 +8,13 @@ left out. Who does what, and what is parked, is in [remaining-machines-plan.md](
 
 | Where | Machines |
 | --- | --- |
-| UK | Research Machines 380Z, Link 480Z and Nimbus PC-186; Apricot F1 and kin; Acorn System 1 to 5; Science of Cambridge MK14; PSI Comp 80; Interak |
-| Scandinavia, Benelux, Germany | Luxor ABC 80 and ABC 800; Tiki 100; Compis; Philips :YES; GEM 1000; Triumph-Adler alphaTronic PC; MUPID |
+| UK | Research Machines Nimbus PC-186; Apricot F1 and kin; Acorn System 1 to 5; Science of Cambridge MK14; PSI Comp 80; Interak |
+| Scandinavia, Benelux, Germany | Luxor ABC 80 and ABC 800; Compis; Philips :YES; GEM 1000; MUPID (its ROMs are dumped, but it is a terminal for the Austrian videotex service: its programs came over the line, and none was found) |
 | Czechoslovakia | PMI-80 |
 | East Germany | LC 80 |
 | Yugoslavia | PEL Galeb and Orao; Ivel Ultra |
 | Romania, Poland, Estonia | CoBra; ComPAN 8 |
-| USSR | DVK; UT-88 and Micro-80; Irisha; Partner 01.01 |
+| USSR | Irisha (no software found) |
 | USA | TRS-80 Model II; Compucolor II; Interact; Altair 8800, IMSAI 8080, Sol-20; Heathkit H8; Bally Astrocade; APF Imagination Machine; VideoBrain; KIM-1, SYM-1, AIM-65; Zenith Z-100; Mindset |
 | Japan | Sony SMC-70 (no ROMs found); Casio FP-1000 (its main ROM isn't dumped); NEC PC-100; Epson HX-20; Sega AI Computer |
 | Korea, Hong Kong, Brazil | Samsung SPC-1000 and SPC-1500; CCE MC-1000 (and the Rabbit RX83) |

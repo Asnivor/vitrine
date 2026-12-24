@@ -132,6 +132,19 @@ TEST_CASE("A tape or disk's kind decides its command", "[typing]") {
   CHECK(loading("zxspectrum", "a.mdr", {}, {{"machine", "ZXSpectrum48"}}) == "~120R\n");
 }
 
+TEST_CASE("An Atom's disk starts its first program in BASIC", "[typing]") {
+  std::vector<std::uint8_t> d(40 * 10 * 256); // code, and after it in the catalogue the program that loads it
+  std::ranges::copy(std::string_view("\x92jsw    CODE    runme   "), d.begin());
+  std::ranges::copy(std::string_view("\0\0\0\0\0\x10\x01\x90", 8), d.begin() + 256);
+  std::ranges::copy(std::string_view("\x00\x29\x00\x29\x00\x01\x00\x03", 8), d.begin() + 264);
+  std::ranges::copy(std::string_view("\x00\x29\x86\xCE\x00\x01\x00\x02", 8), d.begin() + 272);
+  CHECK(loading("atom", "a.dsk", d) == "~150*DOS\n~50*RUN {Shift+R}{Shift+U}{Shift+N}{Shift+M}{Shift+E}\n");
+  std::ranges::copy(std::string_view("FIRST   "), d.begin() + 16); // all in code: the first on the disk, last in the catalogue
+  d[274] = d[275] = 0;
+  CHECK(loading("atom", "a.dsk", d) == "~150*DOS\n~50*RUN FIRST\n");
+  CHECK(loading("atom", "a.dsk", {}) == "~150*DOS\n");
+}
+
 TEST_CASE("A BBC disk's program is found in its catalogue", "[typing]") {
   // an 80-track DFS disk: names in sector 0; addresses, lengths and the boot option in sector 1
   const auto disk = [](std::string_view file, std::uint16_t run, int option, std::string_view contents) {
@@ -357,6 +370,11 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   // a NewBrain's tape stands still for longer; its expansion has a menu first
   CHECK(loading("newbrain", "a.bas", {}) == "~450LOAD\n{Play}{Tape*400}RUN\n");
   CHECK(loading("newbrain", "a.nbb", {}, {{"expansion", "true"}}).starts_with("~450\n~150LOAD\n"));
+  // an alphaTronic PC's as any Microsoft BASIC's; a 380Z's monitor starts its disks at a letter
+  CHECK(loading("alphatronic", "a.wav", {}) == "~150CLOAD\n{Play}{Tape}RUN\n");
+  CHECK(loading("alphatronic", "a.td0", {}) == "~450\n");
+  CHECK(loading("rm380z", "a.imd", {}) == "~100B");
+  CHECK(loading("rm380z", "a.com", {}).empty());
   // a JR-100's machine code is called where it begins, and a Basic Master's S-records where they say
   const std::vector<std::uint8_t> prg = {'P', 'R', 'O', 'G', 1, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0x39};
   CHECK(loading("jr100", "a.prg", prg) == "~120MLOAD\n{Play}{Tape}A=USR($0300)\n");
@@ -383,6 +401,21 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("uknc", "a.bin", {}) == "~250{2}\n");
   CHECK(loading("uknc", "a.wav", {}) == "~250{5}\n~50{Play}");
   CHECK(loading("bk", "a.img", {}, {{"model", "bk-0011m"}}).empty());
+  // a UT-88's monitor loads a tape and runs it from its first address; the first module's keypad only loads
+  const std::vector<std::uint8_t> at_3000{0x30, 0x00, 0x30, 0x03, 1, 2, 3, 4};
+  CHECK(loading("ut88", "a.rku", at_3000) == "~60I\n{Play}{Tape}G3000\n");
+  CHECK(loading("ut88", "a.wav", {}) == "~60I\n{Play}");
+  CHECK(loading("radio86rk", "a.rkp", at_3000, {{"model", "Partner 01.01"}}) == "~120I\n{Play}{Tape}G3000\n");
+  CHECK(loading("radio86rk", "a.cpm", {}, {{"model", "Partner 01.01"}}) == "~120E2\n");
+  CHECK(loading("radio86rk", "a.rk", at_3000) == "~150I\n{Play}{Tape}G3000\n"); // the Radio-86RK's own
+  CHECK(loading("ut88", "a.pki", {0xE6, 0xC0, 0x00, 0xC0, 0x01, 1, 2}, {{"model", "ut-88-board"}}) ==
+        "~60{A*10}~10{0*10}~10{0*10}~10{0*10}~10{0*10}~10{Play}{Tape}{6*20}");
+  CHECK(loading("ut88", "a.rom", {}, {{"model", "micro-80"}, {"monitor", "rk"}}) == "~200R7E00,7FFF\nG0\n");
+  CHECK(loading("ut88", "a.rom", {}, {{"model", "micro-80"}}).empty());
+  CHECK(loading("ut88", "a.rk8", at_3000, {{"model", "kristall-2"}, {"monitor", "kristall-2"}}) ==
+        "~60{Play}I\n{Tape}J3000\n");
+  CHECK(loading("ut88", "a.rk8", at_3000, {{"model", "micro-80"}, {"monitor", "rk"}}) ==
+        "~200I\n{Play}{Tape}G3000\n");
   // a Pasopia asks its questions first, the 7 one more
   CHECK(loading("pasopia", "a.wav", {}) == "~300\n~100\n~150CLOAD\n{Play}{Tape}RUN\n");
   CHECK(loading("pasopia", "a.wav", {}, {{"model", "pasopia"}}) == "~300\n~150CLOAD\n{Play}{Tape}RUN\n");
@@ -463,6 +496,10 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("kc87", "a.rom", program).empty());
   // a Sorcerer's monitor: load and go, in capitals
   CHECK(loading("sorcerer", "a.tape", {}) == "~150{Shift+L}{Shift+O}{Shift+G}\n{Play}");
+  // these have their BASIC cartridge put in as well
+  CHECK(loading("m5", "a.cas", {}) == "~200CHAIN\n{Play}");
+  CHECK(loading("ti99", "a.dsk", {}) == "~200 ~100{2}");
+  CHECK(loading("exl100", "a.k7", {}).find("LOAD{SHIFT}{3}1{SHIFT}{3}\n") != std::string::npos);
   // where the file says where or how it starts
   CHECK(loading("radio86rk", "a.rkr", {0x73, 0x00, 0x75, 0xA5}) == "~150I\n{Play}{Tape}G7300\n");
   CHECK(loading("radio86rk", "a.rkr", {0xE6, 0x01, 0x00, 0x02, 0x00}) == "~150I\n{Play}{Tape}G0100\n");
