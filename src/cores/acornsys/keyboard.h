@@ -4,6 +4,7 @@
 #pragma once
 
 #include "emu/services.h"
+#include "emu/state_archive.h"
 
 #include <array>
 #include <cstdint>
