@@ -8,6 +8,7 @@ add_executable(vitrine_tests
   integration/determinism_tests.cpp
   integration/osk_tests.cpp
   integration/preset_tests.cpp
+  integration/test_rom_tests.cpp
   support/crt_reports.cpp
   integration/testcore_tests.cpp
   unit/automation/automation_tests.cpp
