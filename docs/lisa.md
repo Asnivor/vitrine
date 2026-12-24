@@ -93,15 +93,21 @@ right its sectors are. The software list's `macwrkxl` is such an image; `macwrk3
 
 | What | Starts from |
 |---|---|
-| Lisa Office System 2.0, 3.0, 3.1; Workshop 2.0, 3.0, 3.9 | disk 1, which installs it on the hard disk |
+| Lisa Office System 2.0, 3.0, 3.1; Workshop 2.0, 3.0, 3.9 | disk 1, which installs it on the hard disk. Not on the XL, whose picture is narrower than theirs |
 | Office System 1.0 | a hard disk with it installed, on a Lisa 1 only: it knows no other disk controller, and stops on a Lisa 2. Its floppies are the Lisa 1's |
-| MacWorks | its boot disk, which asks for the Macintosh's system disk |
-| Xenix | its boot disk; the others are tar archives that it unpacks |
+| MacWorks | its boot disk, which asks for the Macintosh's system disk after it |
+| SCO Xenix 3.0 | its boot disk, and Return at the prompt. It needs a hard disk, which `hdinit` prepares; the other disks are tar archives that it unpacks |
 | LisaTest, CPU and burn-in tests | their own disks |
 
 With no hard disk a 3.5-inch disk starts by itself. The Lisa 1 shows the boot ROM's menu, where Command and 1 or 2 mean
 the upper or the lower drive; Vitrine types that for a Twiggy disk. With a hard disk attached, Command and a drive's
 number just after the click of the loudspeaker choose it instead.
+
+With a blank hard disk the boot ROM stops at error 84, no boot block. Command and 3 opens its list, and there Command
+and 2 is the floppy drive on a Lisa 2.
+
+A system writes on its disks as it uses them, and knows them by it: when the installer asks for disk 1 again, choose the
+one that is already in the drive's queue. A fresh copy of its image isn't the disk that it knows.
 
 ## Power, clock and controls
 
