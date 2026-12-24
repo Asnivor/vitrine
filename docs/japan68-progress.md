@@ -8,11 +8,11 @@ Machines: Hitachi Basic Master Jr (`basicmaster`), Level 3 and S1; National JR-1
 |---|---|
 | Shared files from other branches (`m6801`, `m6800_debug.h` from cl/usgames; `cpu_debug.h`, `m6809_debug.h`, `flux_station` from cl/oddities) | in, unchanged but for the MB8861's instructions |
 | Tape formats `bmjr_tape`, `jr100_prg`, `fsk_writer.h` | written; first build asked for |
-| Basic Master Jr | core written with its tests and frontend parts; first build asked for; documents and card to do |
+| Basic Master Jr | core written with its tests and frontend parts; first build asked for |
 | JR-100 | the same |
-| Level 3 (`bml3`) | core written with its tests, tape format, MP-1802 disks and frontend parts; proved first on a Python model; documents and card to do |
+| Level 3 (`bml3`) | core written with its tests, tape format, MP-1802 disks and frontend parts; proved first on a Python model |
 | JR-200 | core written with its tests, tape format and frontend parts; proved first on a Python model |
-| S1 | read about only |
+| S1 (`bml3`, model `mbs1`) | board, picture, `.l3b` and `.l3c` tapes, tests, documents and card written; proved first on a Python model |
 
 ## Found by running the ROMs
 
@@ -36,5 +36,8 @@ Machines: Hitachi Basic Master Jr (`basicmaster`), Level 3 and S1; National JR-1
   model loads eleven programs through the tape's signal. Found: some games (TMQ's) start by timer E's interrupt in the
   pause between two blocks, so only a byte's bits are hurried, never the leaders; a later file needs 4 seconds of leader.
 
-Next: fix what the build finds; look at the pictures and the sound of the four cores; then their documents, firmware and
-audit rows, notices and launcher cards; the S1; `docs/remaining-machines.md`; and this file goes.
+- The S1 is written, and all documents, notices and cards of the five machines. merge/night merged up to acf8cf0. Build
+  asked for at 68de510.
+
+Next: fix what the build finds; look at the pictures, sound and speed; bring each document's Status and "Checked with" up
+to date; ask for the whole suite and a debug build; and this file goes.
