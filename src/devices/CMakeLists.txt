@@ -20,7 +20,6 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/apf/apf_disk.h
   storage/floppy/formats/ccvf/ccvf.cpp
   storage/floppy/formats/ccvf/ccvf.h
-  io/tms5501/tms5501.h
   video/crt5027/crt5027.h
   cpu/f8/f8.h
   cpu/f8/f8_disassembler.cpp
