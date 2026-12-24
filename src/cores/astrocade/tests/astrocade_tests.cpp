@@ -8,6 +8,7 @@
 #include "cores/astrocade/cartridge.h"
 #include "cores/astrocade/expansion.h"
 #include "cores/shared/tests/test_machine.h"
+#include "host/typing/typist.h"
 
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -26,7 +27,38 @@ using cores::testing::TestMachine;
 namespace astrocade = cores::astrocade;
 
 const std::filesystem::path kCartridges = cores::testing::kLocalData / "usgames/astrocde";
+const std::filesystem::path kTapes = cores::testing::kLocalData / "usgames/astrocade_tapes/unpacked";
 constexpr int kMenuFrames = 120;
+
+// Types a script, as the command line and the shelf do.
+void type_script(TestMachine& machine, std::string_view script) {
+  host::Typist typist(machine.session().core(), "astrocade");
+  typist.type(script);
+  while (typist.busy()) {
+    auto input = machine.session().make_input();
+    typist.fill(input);
+    machine.session().run_frame(input);
+  }
+}
+
+// The RAM, which has the picture and the program.
+std::vector<std::uint8_t> memory(TestMachine& machine) {
+  const auto* ram = machine.session().core().service<emu::MemoryDomains>()->find("RAM");
+  REQUIRE(ram != nullptr);
+  std::vector<std::uint8_t> bytes;
+  for (std::uint64_t address = 0; address < ram->size(); ++address) {
+    bytes.push_back(ram->peek(address));
+  }
+  return bytes;
+}
+
+std::ptrdiff_t differences(const std::vector<std::uint8_t>& first, const std::vector<std::uint8_t>& second) {
+  std::ptrdiff_t count = 0;
+  for (std::size_t index = 0; index < first.size(); ++index) {
+    count += first[index] != second[index] ? 1 : 0;
+  }
+  return count;
+}
 
 } // namespace
 
@@ -132,4 +164,40 @@ TEST_CASE("Astrocade cartridges start (local)", "[astrocade][local]") {
   machine.insert_file("cartridge", kCartridges / "galaxian/galaxian.bin");
   machine.run(kMenuFrames);
   CHECK(machine.lit_pixels() > 1000);
+}
+
+TEST_CASE("Astrocade cartridges of every kind start (local)", "[astrocade][local]") {
+  TestMachine empty("astrocade", "arcade");
+  empty.run(kMenuFrames);
+  const auto menu = memory(empty);
+  for (const char* const name :
+       {"280zzap", "artiduel", "cosmicrd", "muncher", "seawolf", "treasure", "wizard", "ziggyjx"}) {
+    INFO(name);
+    TestMachine machine("astrocade", "arcade");
+    const auto folder = kCartridges / name;
+    if (!std::filesystem::exists(folder)) {
+      SKIP("Missing local cartridge");
+    }
+    for (const auto& file : std::filesystem::directory_iterator(folder)) {
+      machine.insert_file("cartridge", file.path());
+      break;
+    }
+    machine.run(kMenuFrames);
+    CHECK(differences(memory(machine), menu) > 20); // its name in the menu, or its own picture
+  }
+}
+
+TEST_CASE("Bally BASIC loads a program from a tape (local)", "[astrocade][local]") {
+  TestMachine machine("astrocade", "arcade");
+  machine.insert_file("cartridge", kCartridges / "bbasic/bbasic.bin");
+  machine.insert_file("tape", kTapes / "Life v3.0 (1980)(Keller, Mark)[300 baud].prg");
+  machine.run(kMenuFrames);
+  const auto start = memory(machine);
+  type_script(machine, "{=}{2}\n");
+  const auto* deck = machine.session().core().service<emu::TapeDeckStatus>();
+  REQUIRE(deck->loaded());
+  machine.press({"Play Tape"});
+  CHECK(machine.run_until([&] { return !deck->playing(); }, 60 * 120));
+  machine.run(60);
+  CHECK(differences(memory(machine), start) > 400); // 916 characters
 }
