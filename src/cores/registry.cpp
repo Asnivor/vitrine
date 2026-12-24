@@ -117,6 +117,7 @@
 #include "cores/vic20/vic20.h"
 #include "cores/vip/vip.h"
 #include "cores/vtech/vtech.h"
+#include "cores/x07/x07.h"
 #include "cores/x1/x1.h"
 #include "cores/x68000/x68000.h"
 #include "cores/z1013/z1013.h"
@@ -154,7 +155,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &apple2gs_factory(),   &z1013_factory(),      &specialist_factory(), &lviv_factory(),     &primo_factory(),
       &orion128_factory(), &pc98_factory(), &pc88va_factory(), &fmtowns_factory(), &ibmpc_factory(),
       &bk_factory(), &newbrain_factory(), &korvet_factory(), &agat_factory(), &uknc_factory(),
-      &vector06_factory(), &pmd85_factory(), &pasopia_factory(), &kc87_factory(), &z88_factory(), &nc100_factory(), &px8_factory(), &px4_factory(),
+      &vector06_factory(), &pmd85_factory(), &pasopia_factory(), &kc87_factory(), &z88_factory(), &nc100_factory(), &px8_factory(), &px4_factory(), &x07_factory(),
       &m100_factory(), &tutor_factory(), &osborne_factory(), &kaypro_factory(), &qx10_factory(),
       &dai_factory(), &pegasus_factory(), &applix_factory(), &triton_factory(), &cortex_factory(),
       &poly1_factory(), &jr100_factory(), &jr200_factory(), &basicmaster_factory(), &bml3_factory(),

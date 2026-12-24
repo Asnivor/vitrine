@@ -41,20 +41,26 @@ std::span<const std::uint8_t> EpsonDrives::execute(std::uint8_t function, std::s
   reply_time_ = now + static_cast<std::int64_t>(clock_hz_) * message_ms_ / 1000;
   reply_.clear();
   switch (function) {
-    case kReset:
-      reset();
-      reply_time_ = now + static_cast<std::int64_t>(clock_hz_) * message_ms_ / 1000;
-      reply_.push_back(kGood);
-      break;
-    case kFlush: reply_.push_back(kGood); break;
-    case kRead: {
-      reply_.assign(kRecord, 0);
-      const Result result = read(text);
-      reply_.push_back(result);
-      break;
-    }
-    case kWrite: reply_.push_back(write(text)); break;
-    default: reply_.push_back(kReadError); break;
+  case kReset:
+    reset();
+    reply_time_ = now + static_cast<std::int64_t>(clock_hz_) * message_ms_ / 1000;
+    reply_.push_back(kGood);
+    break;
+  case kFlush:
+    reply_.push_back(kGood);
+    break;
+  case kRead: {
+    reply_.assign(kRecord, 0);
+    const Result result = read(text);
+    reply_.push_back(result);
+    break;
+  }
+  case kWrite:
+    reply_.push_back(write(text));
+    break;
+  default:
+    reply_.push_back(kReadError);
+    break;
   }
   return reply_;
 }
@@ -78,7 +84,8 @@ EpsonDrives::Result EpsonDrives::find(std::span<const std::uint8_t> text, Place&
 void EpsonDrives::go_to(const Place& place) {
   set_motors(true);
   auto& drive = drives_[place.drive];
-  const std::int64_t here = static_cast<std::int64_t>(place.drive) * 4096 + place.track * 64 + place.side * 32 + place.sector;
+  const std::int64_t here =
+      static_cast<std::int64_t>(place.drive) * 4096 + place.track * 64 + place.side * 32 + place.sector;
   int delay = std::abs(place.track - drive.current_cylinder()) * kStepMs;
   delay += here != last_place_ ? kSectorMs : 0;
   last_place_ = here;

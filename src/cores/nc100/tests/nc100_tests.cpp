@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-// The Amstrad NC100, NC150 and NC200: the tone channels, the memory cards, the computer that sends a file by XMODEM, the
-// disk station with one drive, and the machines themselves starting each version of their ROM.
+// The Amstrad NC100, NC150 and NC200: the tone channels, the memory cards, the computer that sends a file by XMODEM,
+// the disk station with one drive, and the machines themselves starting each version of their ROM.
 
 #include "cores/nc100/memory_card.h"
 #include "cores/nc100/tones.h"
@@ -40,8 +40,9 @@ struct Version {
   const char* model;
   const char* rom;
 };
-constexpr Version kVersions[] = {{"NC100", "1.06"}, {"NC100", "1.00"}, {"NC100", "de"},   {"NC100", "dk"}, {"NC100", "sv"},
-                                 {"NC150", "fr"},   {"NC150", "it"},   {"NC200", "2.02"}, {"NC200", "2.01"}};
+constexpr Version kVersions[] = {{"NC100", "1.06"}, {"NC100", "1.00"}, {"NC100", "de"},
+                                 {"NC100", "dk"},   {"NC100", "sv"},   {"NC150", "fr"},
+                                 {"NC150", "it"},   {"NC200", "2.02"}, {"NC200", "2.01"}};
 
 } // namespace
 

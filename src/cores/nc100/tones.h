@@ -13,8 +13,8 @@
 
 namespace vitrine::cores::nc100 {
 
-// The gate array's two tone channels: a square wave each, whose half period is a 15-bit number of 1.6276 us (614,400 Hz,
-// "nciospec"). The top bit of a channel's high byte turns it off.
+// The gate array's two tone channels: a square wave each, whose half period is a 15-bit number of 1.6276 us (614,400
+// Hz, "nciospec"). The top bit of a channel's high byte turns it off.
 class Tones {
 public:
   // `clock_hz`: the clock that run_to()'s times are in.

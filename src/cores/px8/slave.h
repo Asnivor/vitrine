@@ -5,9 +5,9 @@
 // Derived from: MAME src/mame/epson/px8_m.cpp (GPL-2.0-or-later), its HD6303: the commands, their parameters and return
 //               codes, and the display.
 
-// The PX-8's second processor, an HD6303 that has the display, the ROM capsules, the loudspeaker, the microcassette and the
-// serial line to printers and disk drives. The main processor sends it commands. Its program was never dumped, so this does
-// what each command is described to do, or what the main processor's ROM expects of it.
+// The PX-8's second processor, an HD6303 that has the display, the ROM capsules, the loudspeaker, the microcassette and
+// the serial line to printers and disk drives. The main processor sends it commands. Its program was never dumped, so
+// this does what each command is described to do, or what the main processor's ROM expects of it.
 
 #pragma once
 
@@ -104,9 +104,9 @@ private:
   std::uint32_t taken_ = 0;         // of the reply
   std::int64_t ready_ = 0;          // when the reply is there
 
-  std::int32_t text_ = 0;     // where the text and the graphics are
+  std::int32_t text_ = 0; // where the text and the graphics are
   std::int32_t graphics_ = 0;
-  std::int32_t display_ = 0;  // and what is shown
+  std::int32_t display_ = 0; // and what is shown
   std::uint8_t first_user_character_ = 0xE0;
   bool lcd_on_ = true;
   bool text_mode_ = true;

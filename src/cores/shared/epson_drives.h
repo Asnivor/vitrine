@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Vitrine contributors
 
 // Epson's floppy drives with a processor of their own, the TF-20 (two of 5.25") and the PF-10, as the HX-20, PX-8 and
-// PX-4 see them: messages over their serial line, each with a function's number and a text. This carries the messages out
-// on the disks. The drives' own program isn't run: how long a function takes is an estimate.
+// PX-4 see them: messages over their serial line, each with a function's number and a text. This carries the messages
+// out on the disks. The drives' own program isn't run: how long a function takes is an estimate.
 //   0D reset    77 read a record    78 write a record    79 write what is waiting
 // A disk has 40 tracks of two sides with 16 sectors of 256 bytes, which CP/M sees as 64 records of 128 to a track.
 // Written from F. J. Kraan's description of the protocol (electrickery.nl) and from what the PX-8's ROM sends.
@@ -47,7 +47,13 @@ private:
     int sector;         // from 1
     std::size_t offset; // of the record in the sector
   };
-  enum Result : std::uint8_t { kGood = 0x00, kReadError = 0xFA, kWriteError = 0xFB, kNotReady = 0xFC, kProtected = 0xFD };
+  enum Result : std::uint8_t {
+    kGood = 0x00,
+    kReadError = 0xFA,
+    kWriteError = 0xFB,
+    kNotReady = 0xFC,
+    kProtected = 0xFD
+  };
 
   [[nodiscard]] Result find(std::span<const std::uint8_t> text, Place& place) const;
   void go_to(const Place& place);

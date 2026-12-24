@@ -2,12 +2,13 @@
 // Copyright (C) 2026 Vitrine contributors
 // Copyright (C) Dirk Best
 //
-// Derived from: MAME src/mame/epson/px4.cpp (GPL-2.0-or-later): the gate arrays' registers, the interrupts, the capsules'
+// Derived from: MAME src/mame/epson/px4.cpp (GPL-2.0-or-later): the gate arrays' registers, the interrupts, the
+// capsules'
 //               place in memory, the PX-4+'s RAM disk, the DIP switches, the display's colours and the known ROMs.
 
-// The Epson PX-4 (1985; the HC-40 in Japan) and PX-4+: a CMOS Z80 with 64K of RAM that a battery keeps, CP/M in ROM, two ROM
-// capsules and an LCD of 40 by 8 characters that the processor draws itself. A uPD7508 has the keyboard, the clock and the
-// power (../shared/epson_sub_cpu.h):
+// The Epson PX-4 (1985; the HC-40 in Japan) and PX-4+: a CMOS Z80 with 64K of RAM that a battery keeps, CP/M in ROM,
+// two ROM capsules and an LCD of 40 by 8 characters that the processor draws itself. A uPD7508 has the keyboard, the
+// clock and the power (../shared/epson_sub_cpu.h):
 //
 //   port 00-03   the free-running counter, now and when the cassette's signal changed; the serial speed; the cassette
 //   port 04      which interrupts wait, and which are let through
@@ -91,9 +92,15 @@ struct Country {
   std::uint8_t switches;
 };
 constexpr Country kCountries[] = {
-    {"ascii", "United States (ASCII)", 0x0F}, {"uk", "United Kingdom", 0x0C}, {"fr", "France", 0x0E},
-    {"de", "Germany", 0x0D},                  {"dk", "Denmark", 0x0B},        {"se", "Sweden", 0x0A},
-    {"no", "Norway", 0x06},                   {"it", "Italy", 0x09},          {"es", "Spain", 0x08},
+    {"ascii", "United States (ASCII)", 0x0F},
+    {"uk", "United Kingdom", 0x0C},
+    {"fr", "France", 0x0E},
+    {"de", "Germany", 0x0D},
+    {"dk", "Denmark", 0x0B},
+    {"se", "Sweden", 0x0A},
+    {"no", "Norway", 0x06},
+    {"it", "Italy", 0x09},
+    {"es", "Spain", 0x08},
 };
 constexpr std::uint8_t kOtherSwitches = 0x70; // the list device is the printer on the parallel connector
 
@@ -332,8 +339,8 @@ private:
     update_interrupt();
   }
 
-  // The slide switch, which a press moves to its other place. Off only tells the program, which puts things in order and
-  // has the uPD7508 cut the power.
+  // The slide switch, which a press moves to its other place. Off only tells the program, which puts things in order
+  // and has the uPD7508 cut the power.
   void move_switch(bool held) {
     const bool moved = held && !switch_held_;
     switch_held_ = held;
@@ -453,79 +460,116 @@ private:
   // ---- ports ----
   [[nodiscard]] std::uint8_t read_port(std::uint8_t port) {
     switch (port) {
-      case 0x00: captured_ = counter(); return static_cast<std::uint8_t>(captured_);
-      case 0x01: return static_cast<std::uint8_t>(captured_ >> 8);
-      case 0x02: return static_cast<std::uint8_t>(edge_time_);
-      case 0x03:
-        edge_ = false;
-        update_interrupt();
-        return static_cast<std::uint8_t>(edge_time_ >> 8);
-      case 0x04: return waiting();
-      case 0x05: {
-        constexpr std::uint8_t kBarCodeReader = 0x02; // nothing in front of it
-        constexpr std::uint8_t kSubCpuReady = 0x0C;   // it always is
-        return static_cast<std::uint8_t>((bank_ & 0xF0) | kSubCpuReady | kBarCodeReader | (cassette_.ear() ? 1 : 0));
-      }
-      case 0x06: return sub_data_;
-      case 0x14: {
-        const std::uint8_t value = serial_.read_data();
-        update_interrupt();
-        return value;
-      }
-      case 0x15: return serial_.status();
-      case 0x16: {
-        // The printer is ready, the serial lines are at rest, and there is no cartridge.
-        constexpr std::uint8_t kNoUnit = 0x04;
-        constexpr std::uint8_t kReceiveLine = 0x08;
-        return static_cast<std::uint8_t>(kReceiveLine | (drives_ ? 0 : kNoUnit));
-      }
-      case 0x93: return plus_ ? next_of_ram_disk() : std::uint8_t{0xFF};
-      case 0x94: return plus_ ? 0x7F : 0xFF; // bit 7: no RAM disk
-      default: return 0xFF;
+    case 0x00:
+      captured_ = counter();
+      return static_cast<std::uint8_t>(captured_);
+    case 0x01:
+      return static_cast<std::uint8_t>(captured_ >> 8);
+    case 0x02:
+      return static_cast<std::uint8_t>(edge_time_);
+    case 0x03:
+      edge_ = false;
+      update_interrupt();
+      return static_cast<std::uint8_t>(edge_time_ >> 8);
+    case 0x04:
+      return waiting();
+    case 0x05: {
+      constexpr std::uint8_t kBarCodeReader = 0x02; // nothing in front of it
+      constexpr std::uint8_t kSubCpuReady = 0x0C;   // it always is
+      return static_cast<std::uint8_t>((bank_ & 0xF0) | kSubCpuReady | kBarCodeReader | (cassette_.ear() ? 1 : 0));
+    }
+    case 0x06:
+      return sub_data_;
+    case 0x14: {
+      const std::uint8_t value = serial_.read_data();
+      update_interrupt();
+      return value;
+    }
+    case 0x15:
+      return serial_.status();
+    case 0x16: {
+      // The printer is ready, the serial lines are at rest, and there is no cartridge.
+      constexpr std::uint8_t kNoUnit = 0x04;
+      constexpr std::uint8_t kReceiveLine = 0x08;
+      return static_cast<std::uint8_t>(kReceiveLine | (drives_ ? 0 : kNoUnit));
+    }
+    case 0x93:
+      return plus_ ? next_of_ram_disk() : std::uint8_t{0xFF};
+    case 0x94:
+      return plus_ ? 0x7F : 0xFF; // bit 7: no RAM disk
+    default:
+      return 0xFF;
     }
   }
 
   void write_port(std::uint8_t port, std::uint8_t value) {
     switch (port) {
-      case 0x00:
-        control_ = value;
-        serial_.set_speed(value >> 4);
-        break;
-      case 0x01: write_command(value); break;
-      case 0x02:
-        cassette_.output((value & 0x01) != 0);
-        cassette_.motor((value & 0x02) != 0);
-        break;
-      case 0x04: mask_ = value; break;
-      case 0x05:
-        bank_ = value;
-        map_memory();
-        break;
-      case 0x06: sub_data_ = value; break;
-      case 0x08: display_ = value; break;
-      case 0x09: display_line_ = value; break;
-      case 0x14: serial_.write_data(value, clock_); break;
-      case 0x15: serial_.write_mode(value); break;
-      case 0x16: serial_.write_command(value); break;
-      case 0x17: printer_.data(value); break;
-      case 0x18: connections_ = value; break;
-      case 0x19: {
-        constexpr std::uint8_t kStrobe = 0x01;
-        constexpr std::uint8_t kSpeaker = 0x80;
-        printer_.strobe((value & kStrobe) != 0);
-        speaker_.set_level(synth_, sound_time(), (value & kSpeaker) != 0);
-        break;
+    case 0x00:
+      control_ = value;
+      serial_.set_speed(value >> 4);
+      break;
+    case 0x01:
+      write_command(value);
+      break;
+    case 0x02:
+      cassette_.output((value & 0x01) != 0);
+      cassette_.motor((value & 0x02) != 0);
+      break;
+    case 0x04:
+      mask_ = value;
+      break;
+    case 0x05:
+      bank_ = value;
+      map_memory();
+      break;
+    case 0x06:
+      sub_data_ = value;
+      break;
+    case 0x08:
+      display_ = value;
+      break;
+    case 0x09:
+      display_line_ = value;
+      break;
+    case 0x14:
+      serial_.write_data(value, clock_);
+      break;
+    case 0x15:
+      serial_.write_mode(value);
+      break;
+    case 0x16:
+      serial_.write_command(value);
+      break;
+    case 0x17:
+      printer_.data(value);
+      break;
+    case 0x18:
+      connections_ = value;
+      break;
+    case 0x19: {
+      constexpr std::uint8_t kStrobe = 0x01;
+      constexpr std::uint8_t kSpeaker = 0x80;
+      printer_.strobe((value & kStrobe) != 0);
+      speaker_.set_level(synth_, sound_time(), (value & kSpeaker) != 0);
+      break;
+    }
+    case 0x90:
+      ram_disk_address_ = (ram_disk_address_ & 0xFFFF00) | value;
+      break;
+    case 0x91:
+      ram_disk_address_ = (ram_disk_address_ & 0xFF00FF) | value << 8;
+      break;
+    case 0x92:
+      ram_disk_address_ = (ram_disk_address_ & 0x00FFFF) | (value & 0x07) << 16;
+      break;
+    case 0x93:
+      if (static_cast<std::size_t>(ram_disk_address_) < ram_disk_.size()) {
+        ram_disk_[static_cast<std::size_t>(ram_disk_address_)] = value;
       }
-      case 0x90: ram_disk_address_ = (ram_disk_address_ & 0xFFFF00) | value; break;
-      case 0x91: ram_disk_address_ = (ram_disk_address_ & 0xFF00FF) | value << 8; break;
-      case 0x92: ram_disk_address_ = (ram_disk_address_ & 0x00FFFF) | (value & 0x07) << 16; break;
-      case 0x93:
-        if (static_cast<std::size_t>(ram_disk_address_) < ram_disk_.size()) {
-          ram_disk_[static_cast<std::size_t>(ram_disk_address_)] = value;
-        }
-        step_ram_disk();
-        break;
-      default: break;
+      step_ram_disk();
+      break;
+    default:
+      break;
     }
     update_interrupt();
   }
@@ -575,8 +619,8 @@ private:
   [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override { return keyboard_.layout(); }
   [[nodiscard]] KeyboardStyle keyboard_style() const override { return {"px8"}; } // the PX-8's colours
 
-  // What the battery keeps. A machine that has it starts as with its power switch, with its files as they were. The clock
-  // itself starts at the settings' date.
+  // What the battery keeps. A machine that has it starts as with its power switch, with its files as they were. The
+  // clock itself starts at the settings' date.
   [[nodiscard]] std::string save_ram_name() const override { return save_name_; }
   [[nodiscard]] std::vector<std::uint8_t> save_ram() const override {
     std::vector<std::uint8_t> kept(ram_);
@@ -676,16 +720,16 @@ public:
   }
 
   const CoreInfo& info() const override {
-    static const CoreInfo kInfo{
-        "px4",
-        "",
-        "Epson PX-4",
-        "Epson PX-4 and PX-4+",
-        "Vitrine contributors",
-        "The PX-8's small brother: CP/M in ROM on a display of 40 columns that folds up, two ROM capsules, a connector for "
-        "a cassette recorder and files in memory that a battery keeps.",
-        "Epson",
-        1985};
+    static const CoreInfo kInfo{"px4",
+                                "",
+                                "Epson PX-4",
+                                "Epson PX-4 and PX-4+",
+                                "Vitrine contributors",
+                                "The PX-8's small brother: CP/M in ROM on a display of 40 columns that folds up, two "
+                                "ROM capsules, a connector for "
+                                "a cassette recorder and files in memory that a battery keeps.",
+                                "Epson",
+                                1985};
     return kInfo;
   }
 
@@ -708,10 +752,11 @@ public:
       for (const auto& country : kCountries) {
         countries.push_back({country.id, country.label});
       }
-      schema.add_enum("country", "Country",
-                      "The switches that choose the characters and what the keys give. The keyboard on the screen shows the "
-                      "American one's.",
-                      kCountries[0].id, std::move(countries));
+      schema.add_enum(
+          "country", "Country",
+          "The switches that choose the characters and what the keys give. The keyboard on the screen shows the "
+          "American one's.",
+          kCountries[0].id, std::move(countries));
       schema.add_enum("drives", "Disk drives", "What is on the serial line.", "none",
                       {{"none", "None"}, {"tf20", "TF-20 (two 5.25\" drives)"}});
       schema.add_string("clock", "Clock start",
@@ -736,7 +781,8 @@ public:
     static const std::vector<FirmwareRequirement> kFirmware = [] {
       std::vector<FirmwareRequirement> list;
       for (const auto& rom : kSystems) {
-        list.push_back({rom.firmware, std::string("The ROM of the ") + rom.label, false, {{rom.sha1, kRomSize, rom.label}}});
+        list.push_back(
+            {rom.firmware, std::string("The ROM of the ") + rom.label, false, {{rom.sha1, kRomSize, rom.label}}});
       }
       return list;
     }();

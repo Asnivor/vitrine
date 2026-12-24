@@ -6,8 +6,8 @@
 //               switches' countries, the display's colours and the known ROMs.
 
 // The Epson PX-8 (1984; the Geneva in the United States, the HC-80 in Japan): a CMOS Z80 with 64K of RAM that a battery
-// keeps, CP/M in ROM, two ROM capsules that are its drives B: and C:, and an LCD of 80 by 8 characters. Two more processors
-// do the rest (slave.h, ../shared/epson_sub_cpu.h):
+// keeps, CP/M in ROM, two ROM capsules that are its drives B: and C:, and an LCD of 80 by 8 characters. Two more
+// processors do the rest (slave.h, ../shared/epson_sub_cpu.h):
 //
 //   port 00-01   the free-running counter; ROM or RAM at 0000-7FFF; the exchange with the uPD7508
 //   port 02      the lights
@@ -57,10 +57,10 @@ using namespace vitrine::emu;
 constexpr int kClockHz = 2'457'600; // a crystal of 9.8304 MHz
 constexpr int kFramesPerSecond = 60;
 constexpr int kFrameCycles = kClockHz / kFramesPerSecond;
-constexpr int kServiceCycles = 32;  // how often everything but the processor is brought up to date
-constexpr int kCounterCycles = 4;   // to a count of the free-running counter, and to one of the HD6303's cycles
-constexpr int kSerialCycles = 16;   // to a clock of the serial chip, at 9600 baud
-constexpr int kMessageMs = 45;      // a record to or from a disk drive at 38,400 baud, with the protocol round it
+constexpr int kServiceCycles = 32; // how often everything but the processor is brought up to date
+constexpr int kCounterCycles = 4;  // to a count of the free-running counter, and to one of the HD6303's cycles
+constexpr int kSerialCycles = 16;  // to a clock of the serial chip, at 9600 baud
+constexpr int kMessageMs = 45;     // a record to or from a disk drive at 38,400 baud, with the protocol round it
 constexpr std::size_t kRomSize = 32 * 1024;
 constexpr std::size_t kFontSize = 2048;
 
@@ -87,9 +87,15 @@ struct Country {
   std::uint8_t switches;
 };
 constexpr Country kCountries[] = {
-    {"ascii", "United States (ASCII)", 0x2F}, {"uk", "United Kingdom", 0x2C}, {"fr", "France", 0x2E},
-    {"de", "Germany", 0x2D},                  {"dk", "Denmark", 0x2B},        {"se", "Sweden", 0x2A},
-    {"no", "Norway", 0x26},                   {"it", "Italy", 0x29},          {"es", "Spain", 0x28},
+    {"ascii", "United States (ASCII)", 0x2F},
+    {"uk", "United Kingdom", 0x2C},
+    {"fr", "France", 0x2E},
+    {"de", "Germany", 0x2D},
+    {"dk", "Denmark", 0x2B},
+    {"se", "Sweden", 0x2A},
+    {"no", "Norway", 0x26},
+    {"it", "Italy", 0x29},
+    {"es", "Spain", 0x28},
     {"hasci", "HASCI keyboard", 0x60},
 };
 
@@ -106,8 +112,8 @@ constexpr int kHeight = px8::kLcdHeight + 2 * kMargin;
 constexpr std::uint32_t kGlass = 0xFFA5ADA5;
 constexpr std::uint32_t kDark = 0xFF313910;
 
-// A capsule's ROM as the HD6303 reads it. The images of 32K have their halves the other way round, as the capsule's highest
-// address line is wired through an inverter.
+// A capsule's ROM as the HD6303 reads it. The images of 32K have their halves the other way round, as the capsule's
+// highest address line is wired through an inverter.
 void check_capsule(std::span<const std::uint8_t> image, const std::string&) {
   constexpr std::size_t kSmallest = 2 * 1024;
   if (image.size() < kSmallest || image.size() > px8::Slave::kCapsuleSpace || !std::has_single_bit(image.size())) {
@@ -149,8 +155,9 @@ class PX8 final : public MachineBase, private OnScreenKeyboard, private SaveRam 
 public:
   explicit PX8(const CoreCreateParams& params)
       : MachineBase("Epson PX-8", kClockHz, kFrameCycles), cpu_(Link{this}),
-        keyboard_(controller_, epson_keyboard_rows(false)), sub_(EpsonSubCpu::Model::PX8, kClockHz), slave_(kCounterCycles, kClockHz, printer_),
-        capsules_{capsule_slot(0), capsule_slot(1)}, debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
+        keyboard_(controller_, epson_keyboard_rows(false)), sub_(EpsonSubCpu::Model::PX8, kClockHz),
+        slave_(kCounterCycles, kClockHz, printer_), capsules_{capsule_slot(0), capsule_slot(1)},
+        debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
         bus_([this](std::uint16_t address) { return peek(address); },
              [this](std::uint16_t address, std::uint8_t value) { poke(address, value); }) {
     const auto& sync = params.sync_settings;
@@ -301,8 +308,8 @@ private:
     update_interrupt();
   }
 
-  // The slide switch, which a press moves to its other place. Off only tells the program, which puts things in order and
-  // has the uPD7508 cut the power.
+  // The slide switch, which a press moves to its other place. Off only tells the program, which puts things in order
+  // and has the uPD7508 cut the power.
   void move_switch(bool held) {
     const bool moved = held && !switch_held_;
     switch_held_ = held;
@@ -362,42 +369,63 @@ private:
   // ---- ports: the gate array decodes the lowest four bits ----
   [[nodiscard]] std::uint8_t read_port(std::uint8_t port) {
     switch (port & 0x0F) {
-      case 0x0:
-        captured_ = static_cast<std::uint16_t>(clock_ / kCounterCycles);
-        return static_cast<std::uint8_t>(captured_);
-      case 0x1: return static_cast<std::uint8_t>(captured_ >> 8);
-      case 0x4: return waiting();
-      case 0x5: {
-        constexpr std::uint8_t kSubCpuReady = 0x08; // it always is
-        return static_cast<std::uint8_t>(kSubCpuReady | (ram_low_ ? 1 : 0));
-      }
-      case 0x6: return sub_data_;
-      case 0xC: return uart_.read_data();
-      case 0xD: return uart_.status();
-      case 0xE: return slave_.status(clock_);
-      case 0xF: return slave_.read_data(clock_);
-      default: return 0xFF;
+    case 0x0:
+      captured_ = static_cast<std::uint16_t>(clock_ / kCounterCycles);
+      return static_cast<std::uint8_t>(captured_);
+    case 0x1:
+      return static_cast<std::uint8_t>(captured_ >> 8);
+    case 0x4:
+      return waiting();
+    case 0x5: {
+      constexpr std::uint8_t kSubCpuReady = 0x08; // it always is
+      return static_cast<std::uint8_t>(kSubCpuReady | (ram_low_ ? 1 : 0));
+    }
+    case 0x6:
+      return sub_data_;
+    case 0xC:
+      return uart_.read_data();
+    case 0xD:
+      return uart_.status();
+    case 0xE:
+      return slave_.status(clock_);
+    case 0xF:
+      return slave_.read_data(clock_);
+    default:
+      return 0xFF;
     }
   }
 
   void write_port(std::uint8_t port, std::uint8_t value) {
     switch (port & 0x0F) {
-      case 0x0: ram_low_ = (value & 0x01) != 0; break;
-      case 0x1: write_command(value); break;
-      case 0x4: mask_ = value; break;
-      case 0x6: sub_data_ = value; break;
-      case 0xC: uart_.write_data(value); break;
-      case 0xD: uart_.write_control(value); break;
-      case 0xE:
-      case 0xF:
-        slave_.run_sound(synth_, clock_, clock_ - frame_cycle_);
-        if ((port & 1) != 0) {
-          slave_.write_command(value, clock_);
-        } else {
-          slave_.write_data(value, clock_);
-        }
-        break;
-      default: break;
+    case 0x0:
+      ram_low_ = (value & 0x01) != 0;
+      break;
+    case 0x1:
+      write_command(value);
+      break;
+    case 0x4:
+      mask_ = value;
+      break;
+    case 0x6:
+      sub_data_ = value;
+      break;
+    case 0xC:
+      uart_.write_data(value);
+      break;
+    case 0xD:
+      uart_.write_control(value);
+      break;
+    case 0xE:
+    case 0xF:
+      slave_.run_sound(synth_, clock_, clock_ - frame_cycle_);
+      if ((port & 1) != 0) {
+        slave_.write_command(value, clock_);
+      } else {
+        slave_.write_data(value, clock_);
+      }
+      break;
+    default:
+      break;
     }
     update_interrupt();
   }
@@ -429,8 +457,8 @@ private:
   [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override { return keyboard_.layout(); }
   [[nodiscard]] KeyboardStyle keyboard_style() const override { return {"px8"}; }
 
-  // What the battery keeps. A machine that has it starts as with its power switch, with its programs and RAM disk as they
-  // were. The clock itself starts at the settings' date.
+  // What the battery keeps. A machine that has it starts as with its power switch, with its programs and RAM disk as
+  // they were. The clock itself starts at the settings' date.
   [[nodiscard]] std::string save_ram_name() const override { return save_name_; }
   [[nodiscard]] std::vector<std::uint8_t> save_ram() const override { return ram_; }
   void load_save_ram(std::span<const std::uint8_t> data) override {
@@ -464,11 +492,11 @@ private:
   std::size_t power_switch_ = 0;
   bool switch_held_ = false;
   bool on_ = true;
-  bool ram_low_ = false;        // RAM at 0000-7FFF, and not the ROM
-  std::uint8_t mask_ = 0;       // port 4
-  bool overflow_ = false;       // the free-running counter came round
-  std::uint16_t captured_ = 0;  // the counter when port 0 was read
-  std::uint8_t sub_data_ = 0;   // port 6
+  bool ram_low_ = false;       // RAM at 0000-7FFF, and not the ROM
+  std::uint8_t mask_ = 0;      // port 4
+  bool overflow_ = false;      // the free-running counter came round
+  std::uint16_t captured_ = 0; // the counter when port 0 was read
+  std::uint8_t sub_data_ = 0;  // port 6
   std::int64_t next_overflow_ = 0;
   std::int64_t next_service_ = 0;
 
@@ -510,16 +538,16 @@ public:
   }
 
   const CoreInfo& info() const override {
-    static const CoreInfo kInfo{
-        "px8",
-        "",
-        "Epson PX-8",
-        "Epson PX-8 (Geneva)",
-        "Vitrine contributors",
-        "Epson's CP/M laptop: a flat machine with 80 columns, its programs in ROM capsules and its files in memory that a "
-        "battery keeps. Capsules are the drives B: and C:, a TF-20's disks D: and E:.",
-        "Epson",
-        1984};
+    static const CoreInfo kInfo{"px8",
+                                "",
+                                "Epson PX-8",
+                                "Epson PX-8 (Geneva)",
+                                "Vitrine contributors",
+                                "Epson's CP/M laptop: a flat machine with 80 columns, its programs in ROM capsules and "
+                                "its files in memory that a "
+                                "battery keeps. Capsules are the drives B: and C:, a TF-20's disks D: and E:.",
+                                "Epson",
+                                1984};
     return kInfo;
   }
 
@@ -545,10 +573,11 @@ public:
       for (const auto& country : kCountries) {
         countries.push_back({country.id, country.label});
       }
-      schema.add_enum("country", "Country",
-                      "The switches that choose the characters and what the keys give. The keyboard on the screen shows the "
-                      "American one's.",
-                      kCountries[0].id, std::move(countries));
+      schema.add_enum(
+          "country", "Country",
+          "The switches that choose the characters and what the keys give. The keyboard on the screen shows the "
+          "American one's.",
+          kCountries[0].id, std::move(countries));
       schema.add_enum("drives", "Disk drives", "What is on the serial line.", "none",
                       {{"none", "None"}, {"tf20", "TF-20 (two 5.25\" drives, D: and E:)"}});
       schema.add_string("clock", "Clock start",
@@ -576,7 +605,9 @@ public:
         const std::string label = std::string("PX-8, ") + rom.label;
         list.push_back({rom.firmware, "The ROM of the " + label, false, {{rom.sha1, kRomSize, label}}});
       }
-      list.push_back({"px8.font", "The PX-8's characters, from its second processor", false,
+      list.push_back({"px8.font",
+                      "The PX-8's characters, from its second processor",
+                      false,
                       {{kFontSha1, kFontSize, "PX-8 characters"}}});
       return list;
     }();

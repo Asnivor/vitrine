@@ -34,10 +34,18 @@ int all_or(std::uint8_t count) { return count != 0 ? count : 256; }
 
 void combine(std::uint8_t& data, std::uint8_t value, int operation) {
   switch (operation) {
-    case 1: data &= value; break;
-    case 2: data |= value; break;
-    case 3: data ^= value; break;
-    default: data = value; break;
+  case 1:
+    data &= value;
+    break;
+  case 2:
+    data |= value;
+    break;
+  case 3:
+    data ^= value;
+    break;
+  default:
+    data = value;
+    break;
   }
 }
 
@@ -125,52 +133,67 @@ std::size_t Slave::wanted() const {
     return count_ < fixed ? kMore : fixed + static_cast<std::size_t>(length());
   };
   switch (command_) {
-    case 0x11:
-    case 0x12:
-    case 0x15:
-    case 0x16:
-    case 0x19:
-    case 0x1B:
-    case 0x61:
-    case 0x63:
-    case 0x70:
-    case 0x72: return 1;
-    case 0x00:
-    case 0x02:
-    case 0x14:
-    case 0x18:
-    case 0x33:
-    case 0x43:
-    case 0x44:
-    case 0x4D:
-    case 0x55: return 2;
-    case 0x23:
-    case 0x24:
-    case 0x28:
-    case 0x34:
-    case 0x53:
-    case 0x54:
-    case 0x73:
-    case 0x74: return 3;
-    case 0x01:
-    case 0x1A:
-    case 0x22:
-    case 0x27:
-    case 0x71: return 4;
-    case 0x26:
-    case 0x36: return 6;
-    case 0x30: return 9;
-    case 0x29: return 11;
-    case 0x10: return 16;
-    case 0x20: return counted(3, [&] { return parameters_[1] * parameters_[2]; });
-    case 0x21:
-    case 0x31: return counted(1, [&] { return parameters_[0] * 3; });
-    case 0x25: return counted(5, [&] { return parameters_[2] * parameters_[3]; });
-    case 0x35: return counted(3, [&] { return static_cast<int>(parameters_[2]); });
-    case 0x51:
-    case 0x52: return counted(3, [&] { return word(0) != 0 ? word(0) : 0x10000; });
-    case 0x64: return counted(kLongMessage - 1, [&] { return parameters_[5] + 1; });
-    default: return 0;
+  case 0x11:
+  case 0x12:
+  case 0x15:
+  case 0x16:
+  case 0x19:
+  case 0x1B:
+  case 0x61:
+  case 0x63:
+  case 0x70:
+  case 0x72:
+    return 1;
+  case 0x00:
+  case 0x02:
+  case 0x14:
+  case 0x18:
+  case 0x33:
+  case 0x43:
+  case 0x44:
+  case 0x4D:
+  case 0x55:
+    return 2;
+  case 0x23:
+  case 0x24:
+  case 0x28:
+  case 0x34:
+  case 0x53:
+  case 0x54:
+  case 0x73:
+  case 0x74:
+    return 3;
+  case 0x01:
+  case 0x1A:
+  case 0x22:
+  case 0x27:
+  case 0x71:
+    return 4;
+  case 0x26:
+  case 0x36:
+    return 6;
+  case 0x30:
+    return 9;
+  case 0x29:
+    return 11;
+  case 0x10:
+    return 16;
+  case 0x20:
+    return counted(3, [&] { return parameters_[1] * parameters_[2]; });
+  case 0x21:
+  case 0x31:
+    return counted(1, [&] { return parameters_[0] * 3; });
+  case 0x25:
+    return counted(5, [&] { return parameters_[2] * parameters_[3]; });
+  case 0x35:
+    return counted(3, [&] { return static_cast<int>(parameters_[2]); });
+  case 0x51:
+  case 0x52:
+    return counted(3, [&] { return word(0) != 0 ? word(0) : 0x10000; });
+  case 0x64:
+    return counted(kLongMessage - 1, [&] { return parameters_[5] + 1; });
+  default:
+    return 0;
   }
 }
 
@@ -182,12 +205,22 @@ void Slave::answer(std::uint8_t code) {
 
 void Slave::execute(std::int64_t now) {
   switch (command_ >> 4) {
-    case 0x1: execute_screen(); break;
-    case 0x2: execute_graphics(); break;
-    case 0x3: execute_text(); break;
-    case 0x4:
-    case 0x5: execute_cassette(); break;
-    default: execute_other(now); break;
+  case 0x1:
+    execute_screen();
+    break;
+  case 0x2:
+    execute_graphics();
+    break;
+  case 0x3:
+    execute_text();
+    break;
+  case 0x4:
+  case 0x5:
+    execute_cassette();
+    break;
+  default:
+    execute_other(now);
+    break;
   }
 }
 
@@ -196,50 +229,61 @@ void Slave::execute(std::int64_t now) {
 void Slave::execute_screen() {
   answer(kGood);
   switch (command_) {
-    case 0x10:
-      text_ = word(0);
-      graphics_ = word(2);
-      first_user_character_ = parameters_[11];
-      break;
-    case 0x11: lcd_on_ = parameters_[0] != 0; break;
-    case 0x12:
-      text_mode_ = parameters_[0] != 0;
-      display_ = text_mode_ ? text_ + window_y_ * kTextWidth + window_x_ : graphics_;
-      break;
-    case 0x13:
-      add(static_cast<std::uint8_t>(0x80 | ((display_ >> 8) & 0x1F)));
-      add(static_cast<std::uint8_t>(display_));
-      break;
-    case 0x14: display_ = word(0); break;
-    case 0x15: seven_lines_ = parameters_[0] != 0; break;
-    case 0x16: cursor_mode_ = parameters_[0] & 0x07; break;
-    case 0x17:
-      add(cursor_x_);
-      add(cursor_y_);
-      break;
-    case 0x18:
-      cursor_x_ = parameters_[0];
-      cursor_y_ = parameters_[1];
-      break;
-    case 0x19: break; // characters that flash: no program is known to use them
-    case 0x1A: {
-      // Fills lines: of text, or eight dots high of the graphics.
-      const bool text = parameters_[0] != 0;
-      const int width = text ? kTextWidth : kLcdWidth;
-      const int last = std::min(parameters_[2] + all_or(parameters_[3]), text ? kLcdHeight : kLcdHeight / 8);
-      for (int line = parameters_[2]; line < last; ++line) {
-        for (int x = 0; x < width; ++x) {
-          at((text ? text_ : graphics_) + line * width + x) = parameters_[1];
-        }
+  case 0x10:
+    text_ = word(0);
+    graphics_ = word(2);
+    first_user_character_ = parameters_[11];
+    break;
+  case 0x11:
+    lcd_on_ = parameters_[0] != 0;
+    break;
+  case 0x12:
+    text_mode_ = parameters_[0] != 0;
+    display_ = text_mode_ ? text_ + window_y_ * kTextWidth + window_x_ : graphics_;
+    break;
+  case 0x13:
+    add(static_cast<std::uint8_t>(0x80 | ((display_ >> 8) & 0x1F)));
+    add(static_cast<std::uint8_t>(display_));
+    break;
+  case 0x14:
+    display_ = word(0);
+    break;
+  case 0x15:
+    seven_lines_ = parameters_[0] != 0;
+    break;
+  case 0x16:
+    cursor_mode_ = parameters_[0] & 0x07;
+    break;
+  case 0x17:
+    add(cursor_x_);
+    add(cursor_y_);
+    break;
+  case 0x18:
+    cursor_x_ = parameters_[0];
+    cursor_y_ = parameters_[1];
+    break;
+  case 0x19:
+    break; // characters that flash: no program is known to use them
+  case 0x1A: {
+    // Fills lines: of text, or eight dots high of the graphics.
+    const bool text = parameters_[0] != 0;
+    const int width = text ? kTextWidth : kLcdWidth;
+    const int last = std::min(parameters_[2] + all_or(parameters_[3]), text ? kLcdHeight : kLcdHeight / 8);
+    for (int line = parameters_[2]; line < last; ++line) {
+      for (int x = 0; x < width; ++x) {
+        at((text ? text_ : graphics_) + line * width + x) = parameters_[1];
       }
-      break;
     }
-    case 0x1B: {
-      const std::uint8_t* shape = glyph(parameters_[0]);
-      reply_.insert(reply_.end(), shape, shape + 8);
-      break;
-    }
-    default: answer(kUnknown); break;
+    break;
+  }
+  case 0x1B: {
+    const std::uint8_t* shape = glyph(parameters_[0]);
+    reply_.insert(reply_.end(), shape, shape + 8);
+    break;
+  }
+  default:
+    answer(kUnknown);
+    break;
   }
 }
 
@@ -250,63 +294,75 @@ void Slave::execute_graphics() {
   const int column = parameters_[0];
   const int line = parameters_[1];
   switch (command_) {
-    case 0x20: define_pattern(); break;
-    case 0x21: answer(places_valid(kGraphicsWidth, 144) ? kGood : kOutside); break;
-    case 0x22: {
-      const std::uint8_t* shape = glyph(parameters_[3]);
-      for (int dot = 0; dot < 48; ++dot) {
-        const bool set = ((shape[dot / 6] >> (5 - dot % 6)) & 1) != 0;
-        set_point((x + dot % 6) % kLcdWidth, parameters_[2] + dot / 6, set ? 2 : 1);
-      }
-      answer(kGood);
+  case 0x20:
+    define_pattern();
+    break;
+  case 0x21:
+    answer(places_valid(kGraphicsWidth, 144) ? kGood : kOutside);
+    break;
+  case 0x22: {
+    const std::uint8_t* shape = glyph(parameters_[3]);
+    for (int dot = 0; dot < 48; ++dot) {
+      const bool set = ((shape[dot / 6] >> (5 - dot % 6)) & 1) != 0;
+      set_point((x + dot % 6) % kLcdWidth, parameters_[2] + dot / 6, set ? 2 : 1);
+    }
+    answer(kGood);
+    break;
+  }
+  case 0x23:
+    put_pattern();
+    break;
+  case 0x24:
+    if (column >= kGraphicsWidth || line >= kLcdHeight) {
+      answer(kOutside);
       break;
     }
-    case 0x23: put_pattern(); break;
-    case 0x24:
-      if (column >= kGraphicsWidth || line >= kLcdHeight) {
-        answer(kOutside);
-        break;
-      }
-      answer(kGood);
-      for (int i = 0; i < all_or(parameters_[2]); ++i) {
-        add(at(graphics_ + line * kGraphicsWidth + column + i));
-      }
-      break;
-    case 0x25: {
-      const int width = parameters_[2];
-      const int height = parameters_[3];
-      if (width == 0 || height == 0 || width * height > 255 || column >= kGraphicsWidth || line >= kLcdHeight) {
-        answer(kOutside);
-        break;
-      }
-      for (int i = 0; i < width * height; ++i) {
-        const int to_x = column + i % width;
-        const int to_y = line + i / width;
-        if (to_x < kGraphicsWidth && to_y < kLcdHeight) {
-          combine(at(graphics_ + to_y * kGraphicsWidth + to_x), parameters_[static_cast<std::size_t>(5 + i)],
-                  parameters_[4]);
-        }
-      }
-      answer(kGood);
+    answer(kGood);
+    for (int i = 0; i < all_or(parameters_[2]); ++i) {
+      add(at(graphics_ + line * kGraphicsWidth + column + i));
+    }
+    break;
+  case 0x25: {
+    const int width = parameters_[2];
+    const int height = parameters_[3];
+    if (width == 0 || height == 0 || width * height > 255 || column >= kGraphicsWidth || line >= kLcdHeight) {
+      answer(kOutside);
       break;
     }
-    case 0x26: move_block(graphics_, kGraphicsWidth); break;
-    case 0x27:
-    case 0x28:
-      if (x >= kLcdWidth || parameters_[2] >= kLcdHeight) {
-        answer(kOutside);
-        break;
+    for (int i = 0; i < width * height; ++i) {
+      const int to_x = column + i % width;
+      const int to_y = line + i / width;
+      if (to_x < kGraphicsWidth && to_y < kLcdHeight) {
+        combine(at(graphics_ + to_y * kGraphicsWidth + to_x), parameters_[static_cast<std::size_t>(5 + i)],
+                parameters_[4]);
       }
-      answer(kGood);
-      if (command_ == 0x27) {
-        set_point(x, parameters_[2], parameters_[3]);
-      } else {
-        const int data = at(graphics_ + parameters_[2] * kGraphicsWidth + x / 8);
-        add(static_cast<std::uint8_t>((data >> (7 - x % 8)) & 1));
-      }
+    }
+    answer(kGood);
+    break;
+  }
+  case 0x26:
+    move_block(graphics_, kGraphicsWidth);
+    break;
+  case 0x27:
+  case 0x28:
+    if (x >= kLcdWidth || parameters_[2] >= kLcdHeight) {
+      answer(kOutside);
       break;
-    case 0x29: draw_line(); break;
-    default: answer(kUnknown); break;
+    }
+    answer(kGood);
+    if (command_ == 0x27) {
+      set_point(x, parameters_[2], parameters_[3]);
+    } else {
+      const int data = at(graphics_ + parameters_[2] * kGraphicsWidth + x / 8);
+      add(static_cast<std::uint8_t>((data >> (7 - x % 8)) & 1));
+    }
+    break;
+  case 0x29:
+    draw_line();
+    break;
+  default:
+    answer(kUnknown);
+    break;
   }
 }
 
@@ -317,10 +373,17 @@ void Slave::set_point(int x, int y, int operation) {
   std::uint8_t& data = at(graphics_ + y * kGraphicsWidth + x / 8);
   const auto mask = static_cast<std::uint8_t>(0x80 >> (x % 8));
   switch (operation) {
-    case 1: data &= static_cast<std::uint8_t>(~mask); break;
-    case 2: data |= mask; break;
-    case 3: data ^= mask; break;
-    default: break;
+  case 1:
+    data &= static_cast<std::uint8_t>(~mask);
+    break;
+  case 2:
+    data |= mask;
+    break;
+  case 3:
+    data ^= mask;
+    break;
+  default:
+    break;
   }
 }
 
@@ -396,8 +459,8 @@ void Slave::move_block(int base, int width) {
   const int lines = parameters_[3];
   const int to_x = parameters_[4];
   const int to_y = parameters_[5];
-  if (columns == 0 || lines == 0 || from_x + columns > width || from_y + lines > kLcdHeight ||
-      to_x + columns > width || to_y + lines > kLcdHeight) {
+  if (columns == 0 || lines == 0 || from_x + columns > width || from_y + lines > kLcdHeight || to_x + columns > width ||
+      to_y + lines > kLcdHeight) {
     answer(kOutside);
     return;
   }
@@ -437,45 +500,51 @@ const std::uint8_t* Slave::glyph(std::uint8_t code) const {
 void Slave::execute_text() {
   const int place = text_ + parameters_[1] * kTextWidth + parameters_[0];
   switch (command_) {
-    case 0x30:
-      if (parameters_[0] < first_user_character_) {
-        answer(kFixedPattern);
-        break;
-      }
-      for (int line = 0; line < 8; ++line) {
-        at(kUserCharacters + (parameters_[0] - first_user_character_) * 8 + line) =
-            parameters_[static_cast<std::size_t>(1 + line)];
-      }
-      answer(kGood);
+  case 0x30:
+    if (parameters_[0] < first_user_character_) {
+      answer(kFixedPattern);
       break;
-    case 0x31: answer(places_valid(kTextWidth, 40) ? kGood : kOutside); break;
-    case 0x32:
-      answer(kGood);
-      add(window_x_);
-      add(window_y_);
-      break;
-    case 0x33:
-      window_x_ = parameters_[0];
-      window_y_ = parameters_[1];
-      if (text_mode_) {
-        display_ = text_ + window_y_ * kTextWidth + window_x_;
-      }
-      answer(kGood);
-      break;
-    case 0x34:
-      answer(kGood);
-      for (int i = 0; i < all_or(parameters_[2]); ++i) {
-        add(at(place + i));
-      }
-      break;
-    case 0x35:
-      for (int i = 0; i < parameters_[2] && place + i < text_ + kTextWidth * kLcdHeight; ++i) {
-        at(place + i) = parameters_[static_cast<std::size_t>(3 + i)];
-      }
-      answer(kGood);
-      break;
-    case 0x36: move_block(text_, kTextWidth); break;
-    default: answer(kUnknown); break;
+    }
+    for (int line = 0; line < 8; ++line) {
+      at(kUserCharacters + (parameters_[0] - first_user_character_) * 8 + line) =
+          parameters_[static_cast<std::size_t>(1 + line)];
+    }
+    answer(kGood);
+    break;
+  case 0x31:
+    answer(places_valid(kTextWidth, 40) ? kGood : kOutside);
+    break;
+  case 0x32:
+    answer(kGood);
+    add(window_x_);
+    add(window_y_);
+    break;
+  case 0x33:
+    window_x_ = parameters_[0];
+    window_y_ = parameters_[1];
+    if (text_mode_) {
+      display_ = text_ + window_y_ * kTextWidth + window_x_;
+    }
+    answer(kGood);
+    break;
+  case 0x34:
+    answer(kGood);
+    for (int i = 0; i < all_or(parameters_[2]); ++i) {
+      add(at(place + i));
+    }
+    break;
+  case 0x35:
+    for (int i = 0; i < parameters_[2] && place + i < text_ + kTextWidth * kLcdHeight; ++i) {
+      at(place + i) = parameters_[static_cast<std::size_t>(3 + i)];
+    }
+    answer(kGood);
+    break;
+  case 0x36:
+    move_block(text_, kTextWidth);
+    break;
+  default:
+    answer(kUnknown);
+    break;
   }
 }
 
@@ -483,43 +552,49 @@ void Slave::execute_text() {
 
 void Slave::execute_cassette() {
   switch (command_) {
-    case 0x40:
-      answer(kGood);
-      add(tape_protected_ ? 0x01 : 0x00);
-      break;
-    case 0x41: // to the start of the tape, play, record, read and write
-    case 0x43:
-    case 0x44:
-    case 0x45:
-    case 0x47:
-    case 0x51:
-    case 0x52:
-    case 0x53:
-    case 0x54: answer(kNoTape); break;
-    case 0x42:
-    case 0x46:
-    case 0x48:
-    case 0x49:
-    case 0x4A: answer(kGood); break;
-    case 0x4B:
-      answer(kGood);
-      add(0x00);
-      break;
-    case 0x4C:
-      answer(kGood);
-      add(static_cast<std::uint8_t>(tape_counter_ >> 8));
-      add(static_cast<std::uint8_t>(tape_counter_));
-      break;
-    case 0x4D:
-      tape_counter_ = static_cast<std::uint16_t>(word(0));
-      answer(kGood);
-      break;
-    case 0x55:
-    case 0x56:
-      tape_protected_ = command_ == 0x55;
-      answer(kGood);
-      break;
-    default: answer(kUnknown); break;
+  case 0x40:
+    answer(kGood);
+    add(tape_protected_ ? 0x01 : 0x00);
+    break;
+  case 0x41: // to the start of the tape, play, record, read and write
+  case 0x43:
+  case 0x44:
+  case 0x45:
+  case 0x47:
+  case 0x51:
+  case 0x52:
+  case 0x53:
+  case 0x54:
+    answer(kNoTape);
+    break;
+  case 0x42:
+  case 0x46:
+  case 0x48:
+  case 0x49:
+  case 0x4A:
+    answer(kGood);
+    break;
+  case 0x4B:
+    answer(kGood);
+    add(0x00);
+    break;
+  case 0x4C:
+    answer(kGood);
+    add(static_cast<std::uint8_t>(tape_counter_ >> 8));
+    add(static_cast<std::uint8_t>(tape_counter_));
+    break;
+  case 0x4D:
+    tape_counter_ = static_cast<std::uint16_t>(word(0));
+    answer(kGood);
+    break;
+  case 0x55:
+  case 0x56:
+    tape_protected_ = command_ == 0x55;
+    answer(kGood);
+    break;
+  default:
+    answer(kUnknown);
+    break;
   }
 }
 
@@ -528,40 +603,62 @@ void Slave::execute_cassette() {
 void Slave::execute_other(std::int64_t now) {
   constexpr std::uint8_t kPrinterReady = 0x20;
   switch (command_) {
-    case 0x00:
-      answer(kGood);
-      add(at(word(0)));
-      break;
-    case 0x01:
-      combine(at(word(0)), parameters_[2], parameters_[3]);
-      answer(kGood);
-      break;
-    case 0x02: answer(kGood); break; // runs a program in its memory: nothing here could
-    case 0x0A:
-    case 0x0B:
-    case 0x0D:
-    case 0x75: answer(kGood); break;
-    case 0x0C: answer(1); break; // the main processor asks until it hears this, then has the power cut
-    case 0x60:
-      answer(kGood);
-      add(kPrinterReady);
-      break;
-    case 0x61: answer(kGood); break;
-    case 0x62: answer(kNothingSent); break;
-    case 0x63:
-      printer_.data(parameters_[0]);
-      printer_.strobe(true);
-      printer_.strobe(false);
-      answer(kGood);
-      break;
-    case 0x64: send_message(now); break;
-    case 0x65: answer(kNoAnswer); break;
-    case 0x70:
-    case 0x72: // the capsules' and the loudspeaker's power
-    case 0x74: answer(kGood); break;
-    case 0x71: read_capsule(); break;
-    case 0x73: beep(now); break;
-    default: answer(kUnknown); break;
+  case 0x00:
+    answer(kGood);
+    add(at(word(0)));
+    break;
+  case 0x01:
+    combine(at(word(0)), parameters_[2], parameters_[3]);
+    answer(kGood);
+    break;
+  case 0x02:
+    answer(kGood);
+    break; // runs a program in its memory: nothing here could
+  case 0x0A:
+  case 0x0B:
+  case 0x0D:
+  case 0x75:
+    answer(kGood);
+    break;
+  case 0x0C:
+    answer(1);
+    break; // the main processor asks until it hears this, then has the power cut
+  case 0x60:
+    answer(kGood);
+    add(kPrinterReady);
+    break;
+  case 0x61:
+    answer(kGood);
+    break;
+  case 0x62:
+    answer(kNothingSent);
+    break;
+  case 0x63:
+    printer_.data(parameters_[0]);
+    printer_.strobe(true);
+    printer_.strobe(false);
+    answer(kGood);
+    break;
+  case 0x64:
+    send_message(now);
+    break;
+  case 0x65:
+    answer(kNoAnswer);
+    break;
+  case 0x70:
+  case 0x72: // the capsules' and the loudspeaker's power
+  case 0x74:
+    answer(kGood);
+    break;
+  case 0x71:
+    read_capsule();
+    break;
+  case 0x73:
+    beep(now);
+    break;
+  default:
+    answer(kUnknown);
+    break;
   }
 }
 

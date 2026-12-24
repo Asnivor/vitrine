@@ -780,8 +780,58 @@ inline constexpr BezelLabel kPx8Labels[] = {
     {"80", 0.9126f, 0.7160f, 0.0230f, 0x9A9C98, BezelLabel::Small, true},
 };
 
+// The Canon X-07's upper part (1983), measured from a photograph of one from above (Wikimedia Commons, "Canon X-07.jpg"):
+// grey plastic, a black panel with the display, the loudspeaker and the cursor pad, and the row of function keys.
+inline constexpr BezelShape kX07Shapes[] = {
+    {0.0214f, 0.1311f, 0.9822f, 0.8111f, BezelShape::Plate, 0x202325},
+    {0.5710f, 0.5444f, 0.7031f, 0.6933f, BezelShape::Plate, 0xB9B8B3},
+    {0.5710f, 0.5733f, 0.7031f, 0.5800f, BezelShape::Plate, 0x3A3A38},
+    {0.5710f, 0.6022f, 0.7031f, 0.6089f, BezelShape::Plate, 0x3A3A38},
+    {0.5710f, 0.6311f, 0.7031f, 0.6378f, BezelShape::Plate, 0x3A3A38},
+    {0.5710f, 0.6622f, 0.7031f, 0.6689f, BezelShape::Plate, 0x3A3A38},
+    {0.7966f, 0.1889f, 0.8837f, 0.3156f, BezelShape::Plate, 0xDEDAD2},
+    {0.7595f, 0.3044f, 0.7994f, 0.5733f, BezelShape::Plate, 0xDEDAD2},
+    {0.8144f, 0.3600f, 0.8665f, 0.5200f, BezelShape::Plate, 0xDEDAD2},
+    {0.8815f, 0.3044f, 0.9215f, 0.5733f, BezelShape::Plate, 0xDEDAD2},
+    {0.7987f, 0.5667f, 0.8851f, 0.6911f, BezelShape::Plate, 0xDEDAD2},
+    {0.1021f, 0.8267f, 0.4868f, 0.9400f, BezelShape::Plate, 0x2E2F31},
+    {0.1242f, 0.8867f, 0.1513f, 1.0000f, BezelShape::Plate, 0x6B93C4},
+    {0.2020f, 0.8867f, 0.2291f, 1.0000f, BezelShape::Plate, 0x6B93C4},
+    {0.2805f, 0.8867f, 0.3076f, 1.0000f, BezelShape::Plate, 0x6B93C4},
+    {0.3583f, 0.8867f, 0.3854f, 1.0000f, BezelShape::Plate, 0x6B93C4},
+    {0.4368f, 0.8867f, 0.4640f, 1.0000f, BezelShape::Plate, 0x6B93C4},
+    {0.5432f, 0.8711f, 0.5703f, 0.9956f, BezelShape::Plate, 0xDEDAD2},
+    {0.6210f, 0.8711f, 0.6481f, 0.9956f, BezelShape::Plate, 0xDEDAD2},
+    {0.6995f, 0.8711f, 0.7266f, 0.9956f, BezelShape::Plate, 0xDEDAD2},
+    {0.8016f, 0.8711f, 0.8287f, 0.9956f, BezelShape::Plate, 0xDEDAD2},
+    {0.8801f, 0.8667f, 0.9065f, 0.9911f, BezelShape::Plate, 0xF07F1E},
+};
+inline constexpr BezelLabel kX07Labels[] = {
+    {"Canon", 0.6360f, 0.2711f, 0.0620f, 0xD5D8DA, BezelLabel::Badge, true},
+    {"X-07", 0.6374f, 0.4089f, 0.0900f, 0xD5D8DA, BezelLabel::Logo, true},
+    {"HAND HELD COMPUTER", 0.6360f, 0.4867f, 0.0260f, 0xD5D8DA, BezelLabel::Small, true},
+    {"F1", 0.1385f, 0.8578f, 0.0300f, 0xE6E6E4, BezelLabel::Plate, true},
+    {"F2", 0.2163f, 0.8578f, 0.0300f, 0xE6E6E4, BezelLabel::Plate, true},
+    {"F3", 0.2941f, 0.8578f, 0.0300f, 0xE6E6E4, BezelLabel::Plate, true},
+    {"F4", 0.3704f, 0.8578f, 0.0300f, 0xE6E6E4, BezelLabel::Plate, true},
+    {"F5", 0.4497f, 0.8578f, 0.0300f, 0xE6E6E4, BezelLabel::Plate, true},
+    {"INS", 0.5567f, 0.8400f, 0.0300f, 0x3A3A3A, BezelLabel::Plate, true},
+    {"DEL", 0.6345f, 0.8400f, 0.0300f, 0x3A3A3A, BezelLabel::Plate, true},
+    {"HOME/CLR", 0.7138f, 0.8400f, 0.0300f, 0x3A3A3A, BezelLabel::Plate, true},
+    {"OFF", 0.8137f, 0.8400f, 0.0300f, 0x3A3A3A, BezelLabel::Plate, true},
+    {"ON/BREAK", 0.8936f, 0.8400f, 0.0300f, 0x3A3A3A, BezelLabel::Plate, true},
+    {"1", 0.0985f, 0.7400f, 0.0200f, 0xD5D8DA, BezelLabel::Small, true},
+    {"5", 0.1777f, 0.7400f, 0.0200f, 0xD5D8DA, BezelLabel::Small, true},
+    {"10", 0.2784f, 0.7400f, 0.0200f, 0xD5D8DA, BezelLabel::Small, true},
+    {"15", 0.3804f, 0.7400f, 0.0200f, 0xD5D8DA, BezelLabel::Small, true},
+    {"20", 0.4811f, 0.7400f, 0.0200f, 0xD5D8DA, BezelLabel::Small, true},
+};
+
 // The Epson PX-4's display (1985), measured from a photograph of one from the front (Wikimedia Commons, "Epson PX-4 (HC-40,
 // HX-40) (1985) (24493874268).jpg"): a black window with two scales, of 40 columns and of the 16 for Japanese characters.
+inline constexpr BezelShape kPx4Shapes[] = {
+    {0.0720f, 0.1510f, 0.9280f, 0.3000f, BezelShape::Plate, 0x18191A},
+};
 inline constexpr BezelLabel kPx4Labels[] = {
     {"EPSON", 0.1190f, 0.0980f, 0.0640f, 0x1C1B1A, BezelLabel::Logo, false},
     {"1", 0.1518f, 0.7920f, 0.0260f, 0x9A9C98, BezelLabel::Small, true},
@@ -1365,9 +1415,11 @@ inline constexpr BezelModel kBezelModels[] = {
      {BezelTube::Slot, 385.0f, 0.3f}},  // a 14" colour monitor's tube, as the Cub's (an estimate)
     {"z88", "Cambridge Z88", 0.085f, 0.085f, 0.71f, 1.68f, 0.066f, 0.185f, 0.511f, 0.06f, 0.0f,
      0x1D1E20, 0x0D0D0E, bezel_detail::kZ88Shapes, bezel_detail::kZ88Labels, 0.02f, {BezelTube::Lcd}},
-    {"px4", "Epson PX-4", 0.171f, 0.142f, 0.520f, 0.474f, 0.072f, 0.151f, 0.162f, 0.03f, 0.0f,
-     0xE0DED6, 0x18191A, {}, bezel_detail::kPx4Labels, 0.02f, {BezelTube::Lcd}, 0.065f},
-    {"px8", "Epson PX-8", 0.085f, 0.076f, 0.625f, 0.742f, 0.049f, 0.165f, 0.2475f, 0.04f, 0.0f,
+    {"x07", "Canon X-07", 0.2115f, 1.238f, 0.546f, 0.773f, 0.0807f, 0.222f, 0.693f, 0.03f, 0.0f,
+     0xBDBDBB, 0x4A5254, bezel_detail::kX07Shapes, bezel_detail::kX07Labels, 0.02f, {BezelTube::Lcd}, 0.491f},
+    {"px4", "Epson PX-4", 0.171f, 0.142f, 0.520f, 0.474f, 0.072f, 0.240f, 0.838f, 0.03f, 0.0f,
+     0xE0DED6, 0x18191A, bezel_detail::kPx4Shapes, bezel_detail::kPx4Labels, 0.02f, {BezelTube::Lcd}, 0.065f},
+    {"px8", "Epson PX-8", 0.085f, 0.076f, 0.625f, 0.742f, 0.049f, 0.165f, 0.7525f, 0.04f, 0.0f,
      0xD8D0BE, 0x18191A, bezel_detail::kPx8Shapes, bezel_detail::kPx8Labels, 0.02f, {BezelTube::Lcd}, 0.046f},
     {"nc100", "Amstrad NC100", 0.177f, 0.168f, 1.184f, 0.879f, 0.127f, 0.373f, 0.726f, 0.05f, 0.0f,
      0x44464D, 0x0E0F10, bezel_detail::kNc100Shapes, bezel_detail::kNc100Labels, 0.01f, {BezelTube::Lcd}, 0.1205f},

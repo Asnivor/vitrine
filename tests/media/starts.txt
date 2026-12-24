@@ -67,6 +67,7 @@ x1 rom * : itself
 z1013 rom * : itself
 z88 slot3 * : itself
 
+x07 card * : itself
 px4 capsule1 * : itself
 px4 capsule2 * : itself
 px4 disk1 * : by its contents

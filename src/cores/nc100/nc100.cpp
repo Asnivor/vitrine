@@ -70,9 +70,9 @@ using nc100::Country;
 constexpr int kClockHz = 4'608'000;
 constexpr int kFramesPerSecond = 50; // the LCD's own rate isn't known
 constexpr int kFrameCycles = kClockHz / kFramesPerSecond;
-constexpr int kScanCycles = kClockHz / 100;        // the keyboard's
-constexpr int kServiceCycles = 32;                 // how often everything but the processor is brought up to date
-constexpr int kSlowestSerialPeriod = 1920;         // 16 clocks to a bit at 150 baud
+constexpr int kScanCycles = kClockHz / 100;            // the keyboard's
+constexpr int kServiceCycles = 32;                     // how often everything but the processor is brought up to date
+constexpr int kSlowestSerialPeriod = 1920;             // 16 clocks to a bit at 150 baud
 constexpr int kDiskInterruptDelay = kClockHz / 10'000; // MAME's: without it the ROM misses the interrupt
 
 constexpr std::size_t kBankSize = 16 * 1024;
@@ -209,9 +209,8 @@ class NC100 final : public MachineBase, private OnScreenKeyboard, private SaveRa
 public:
   explicit NC100(const CoreCreateParams& params)
       : MachineBase("Amstrad " + params.sync_settings.get_string("model"), kClockHz, kFrameCycles),
-        system_(find_system(params.sync_settings)),
-        nc200_(params.sync_settings.get_string("model") == "NC200"), cpu_(Link{this}),
-        keyboard_(controller_, system_.country, nc200_), card_slot_([this] { card_ = nullptr; }),
+        system_(find_system(params.sync_settings)), nc200_(params.sync_settings.get_string("model") == "NC200"),
+        cpu_(Link{this}), keyboard_(controller_, system_.country, nc200_), card_slot_([this] { card_ = nullptr; }),
         serial_slot_(
             {"serial", "Serial port (a computer, XMODEM)", {"txt", "bas"}, true},
             [](std::span<const std::uint8_t>, const std::string&) {},
@@ -595,30 +594,36 @@ private:
 
   [[nodiscard]] std::uint8_t read_port(std::uint8_t port) {
     switch (port >> 4) {
-      case 0x1: return banks_[port & 3];
-      case 0x8: return nc200_ ? 0x00 : 0xFF; // the NC200's printer isn't busy
-      case 0x9: return static_cast<std::uint8_t>(~status_);
-      case 0xA: return card_and_battery_status();
-      case 0xB: return read_keyboard(port & 0x0F);
-      case 0xC: {
-        run_serial();
-        const std::uint8_t value = (port & 1) != 0 ? uart_.status() : uart_.read_data();
-        watch_serial_lines();
-        return value;
+    case 0x1:
+      return banks_[port & 3];
+    case 0x8:
+      return nc200_ ? 0x00 : 0xFF; // the NC200's printer isn't busy
+    case 0x9:
+      return static_cast<std::uint8_t>(~status_);
+    case 0xA:
+      return card_and_battery_status();
+    case 0xB:
+      return read_keyboard(port & 0x0F);
+    case 0xC: {
+      run_serial();
+      const std::uint8_t value = (port & 1) != 0 ? uart_.status() : uart_.read_data();
+      watch_serial_lines();
+      return value;
+    }
+    case 0xD:
+      if (nc200_) {
+        return (port & 1) != 0 ? mc146818_.read() : 0xFF;
       }
-      case 0xD:
-        if (nc200_) {
-          return (port & 1) != 0 ? mc146818_.read() : 0xFF;
-        }
-        rp5c01_.select(port);
-        return static_cast<std::uint8_t>(0xF0 | rp5c01_.read());
-      case 0xE:
-        if (disk_) {
-          run_disk();
-          return (port & 1) != 0 ? disk_->controller().read_data() : disk_->controller().read_status();
-        }
-        return 0xFF;
-      default: return 0xFF;
+      rp5c01_.select(port);
+      return static_cast<std::uint8_t>(0xF0 | rp5c01_.read());
+    case 0xE:
+      if (disk_) {
+        run_disk();
+        return (port & 1) != 0 ? disk_->controller().read_data() : disk_->controller().read_status();
+      }
+      return 0xFF;
+    default:
+      return 0xFF;
     }
   }
 
@@ -637,43 +642,58 @@ private:
 
   void write_port(std::uint8_t port, std::uint8_t value) {
     switch (port >> 4) {
-      case 0x0: display_ = static_cast<std::uint8_t>(value & (nc200_ ? 0xE0 : 0xF0)); break;
-      case 0x1:
-        banks_[port & 3] = value;
-        map_quarter(port & 3);
-        break;
-      case 0x2: write_card_control(value); break;
-      case 0x3: write_control(value); break;
-      case 0x4: printer_.data(value); break;
-      case 0x5:
-        tones_.run_to(synth_, clock_, clock_ - frame_cycle_);
-        tones_.write(port & 3, value, clock_);
-        break;
-      case 0x6: mask_ = value; break;
-      case 0x7:
-        power_ = value;
-        if ((value & 0x01) == 0) {
-          power_off();
-        }
-        break;
-      case 0x9: status_ &= value; break;
-      case 0xC:
-        run_serial();
-        if ((port & 1) != 0) {
-          uart_.write_control(value);
-        } else {
-          uart_.write_data(value);
-        }
-        watch_serial_lines();
-        break;
-      case 0xD: write_clock(port, value); break;
-      case 0xE:
-        if (disk_ && (port & 1) != 0) {
-          run_disk();
-          disk_->controller().write_data(value);
-        }
-        break;
-      default: break;
+    case 0x0:
+      display_ = static_cast<std::uint8_t>(value & (nc200_ ? 0xE0 : 0xF0));
+      break;
+    case 0x1:
+      banks_[port & 3] = value;
+      map_quarter(port & 3);
+      break;
+    case 0x2:
+      write_card_control(value);
+      break;
+    case 0x3:
+      write_control(value);
+      break;
+    case 0x4:
+      printer_.data(value);
+      break;
+    case 0x5:
+      tones_.run_to(synth_, clock_, clock_ - frame_cycle_);
+      tones_.write(port & 3, value, clock_);
+      break;
+    case 0x6:
+      mask_ = value;
+      break;
+    case 0x7:
+      power_ = value;
+      if ((value & 0x01) == 0) {
+        power_off();
+      }
+      break;
+    case 0x9:
+      status_ &= value;
+      break;
+    case 0xC:
+      run_serial();
+      if ((port & 1) != 0) {
+        uart_.write_control(value);
+      } else {
+        uart_.write_data(value);
+      }
+      watch_serial_lines();
+      break;
+    case 0xD:
+      write_clock(port, value);
+      break;
+    case 0xE:
+      if (disk_ && (port & 1) != 0) {
+        run_disk();
+        disk_->controller().write_data(value);
+      }
+      break;
+    default:
+      break;
     }
     update_interrupt();
   }
@@ -805,15 +825,15 @@ private:
   bool on_ = true;
   std::size_t on_button_ = 0;
   bool on_held_ = false;
-  bool turned_on_ = false; // by the press that isn't over yet
-  std::array<std::uint8_t, 4> banks_{};   // ports 10 to 13
-  std::uint8_t display_ = 0;              // port 00
-  std::uint8_t card_control_ = 0x80;      // port 20
-  std::uint8_t control_ = 0xFF;           // port 30
-  std::uint8_t mask_ = 0;                 // port 60
-  std::uint8_t power_ = 0x01;             // port 70
-  std::uint8_t status_ = 0;               // port 90: a set bit for each source that waits
-  bool receive_ = false;                  // the serial chip's lines when last looked at
+  bool turned_on_ = false;              // by the press that isn't over yet
+  std::array<std::uint8_t, 4> banks_{}; // ports 10 to 13
+  std::uint8_t display_ = 0;            // port 00
+  std::uint8_t card_control_ = 0x80;    // port 20
+  std::uint8_t control_ = 0xFF;         // port 30
+  std::uint8_t mask_ = 0;               // port 60
+  std::uint8_t power_ = 0x01;           // port 70
+  std::uint8_t status_ = 0;             // port 90: a set bit for each source that waits
+  bool receive_ = false;                // the serial chip's lines when last looked at
   bool transmit_ = false;
   std::int64_t next_service_ = 0;
   std::int64_t next_scan_ = kScanCycles;
@@ -900,10 +920,9 @@ public:
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSync = [] {
       SettingsSchema schema;
-      schema.add_enum("model", "Model", "The machine.", "NC100",
-                      {{"NC100", "Amstrad NC100 (1992)"},
-                       {"NC150", "Amstrad NC150 (1992)"},
-                       {"NC200", "Amstrad NC200 (1993)"}});
+      schema.add_enum(
+          "model", "Model", "The machine.", "NC100",
+          {{"NC100", "Amstrad NC100 (1992)"}, {"NC150", "Amstrad NC150 (1992)"}, {"NC200", "Amstrad NC200 (1993)"}});
       std::vector<SettingOption> systems;
       for (const auto& rom : kSystems) {
         systems.push_back({rom.id, rom.label});
@@ -913,16 +932,11 @@ public:
       for (const auto& rom : kSystems) {
         schema.option_models("rom", rom.id, {rom.model});
       }
-      schema.add_enum("card", "Memory card",
-                      "A card that stays in the slot and is kept with the machine's memory. One inserted from a file "
-                      "takes its place.",
-                      "none",
-                      {{"none", "None"},
-                       {"64", "64K"},
-                       {"128", "128K"},
-                       {"256", "256K"},
-                       {"512", "512K"},
-                       {"1024", "1M"}});
+      schema.add_enum(
+          "card", "Memory card",
+          "A card that stays in the slot and is kept with the machine's memory. One inserted from a file "
+          "takes its place.",
+          "none", {{"none", "None"}, {"64", "64K"}, {"128", "128K"}, {"256", "256K"}, {"512", "512K"}, {"1024", "1M"}});
       schema.add_string("clock", "Clock start",
                         "The date and time the clock starts at, as YYYY-MM-DD HH:MM:SS (1980 to 2079). It counts "
                         "emulated time from there, never the computer's, so a run repeats.",
@@ -945,8 +959,8 @@ public:
     static const std::vector<FirmwareRequirement> kFirmware = [] {
       std::vector<FirmwareRequirement> list;
       for (const auto& rom : kSystems) {
-        list.push_back({rom.firmware, std::string("The ROM of the ") + rom.label, false,
-                        {{rom.sha1, rom.size, rom.label}}});
+        list.push_back(
+            {rom.firmware, std::string("The ROM of the ") + rom.label, false, {{rom.sha1, rom.size, rom.label}}});
       }
       return list;
     }();

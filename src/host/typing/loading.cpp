@@ -915,6 +915,7 @@ constexpr Loading kLoading[] = {
     {"tvc", "", kTapes, "~500 ~100 LOAD\n"}, // the title waits for a key; a space before a command does no harm
     {"primo", "", "ptp pri wav csw", "~150LOAD\n"},
     {"rx78", "", "wav csw", "~130MON\n~20L\n~20\n"}, // the monitor's load, for the first file on the tape
+    {"x07", "", "cas k7 wav csw", "~200CLOAD\n"},
     {"phc25", "", "wav csw", "~100{1}\n~100CLOAD\n"}, // to "Screen ?" first
     {"fp1100", "", "wav csw", "~250RUN \"CAS0:(F)\"\n"}, // a BASIC program at 1200 baud; machine code needs LOADM
     // a program file is in memory soon after BASIC has started
@@ -1191,7 +1192,7 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
       if (tape || one_of(ext, "cvz p 81 o gtp gal ptp pri caq tap kcc kcb tp2 kcm sss 853 854 855 lod rks rk")) {
         script += "{Play}";
       }
-      if (one_of(core, "galaksija sc3000 pc88 tvc primo vg5000 pasopia phc25 rx78")) {
+      if (one_of(core, "galaksija sc3000 pc88 tvc primo vg5000 pasopia phc25 rx78 x07")) {
         script += "{Tape}RUN\n";
       }
       if (core == "aquarius") {

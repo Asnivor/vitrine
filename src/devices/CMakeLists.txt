@@ -633,6 +633,8 @@ target_sources(vitrine_devices PRIVATE
   storage/tape/formats/hector_tape/hector_tape.cpp
   storage/tape/formats/nascom_cas/nascom_cas.cpp
   storage/tape/formats/nascom_cas/nascom_cas.h
+  storage/tape/formats/x07_tape/x07_tape.cpp
+  storage/tape/formats/x07_tape/x07_tape.h
   storage/tape/formats/x1_tape/x1_tape.cpp
   storage/tape/formats/x1_tape/x1_tape.h
   storage/tape/formats/hector_tape/hector_tape.h

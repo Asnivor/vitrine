@@ -57,52 +57,53 @@ void EpsonDriveLine::heard(std::uint8_t byte, std::int64_t now) {
     start(State::Idle);
   }
   switch (state_) {
-    case State::Idle:
-      in_.push_back(byte);
-      if (byte == kEnquiry && in_.size() == kCall) {
-        caller_ = in_[3];
-        const bool called = in_[2] == EpsonDrives::kDevice;
-        start(called ? State::Header : State::Idle);
-        if (called) {
-          send(kAcknowledge);
-        }
-      } else if (in_.size() >= kCall) {
-        in_.clear();
+  case State::Idle:
+    in_.push_back(byte);
+    if (byte == kEnquiry && in_.size() == kCall) {
+      caller_ = in_[3];
+      const bool called = in_[2] == EpsonDrives::kDevice;
+      start(called ? State::Header : State::Idle);
+      if (called) {
+        send(kAcknowledge);
       }
-      break;
-    case State::Header:
-      in_.push_back(byte);
-      if (in_.front() != kStartOfHeader) {
-        in_.clear();
-      } else if (in_.size() == kHeader) {
-        take_header();
-      }
-      break;
-    case State::Text:
-      in_.push_back(byte);
-      if (in_.front() != kStartOfText) {
-        in_.clear();
-      } else if (in_.size() == length_ + std::size_t{4}) { // its first byte and the last two, and a length less 1
-        take_text();
-      }
-      break;
-    case State::Turn: break;
-    case State::SentHeader:
-      if (byte == kAcknowledge) {
-        start(State::SentText);
-        send_text();
-      } else if (byte == kRefuse) {
-        send_header();
-      }
-      break;
-    case State::SentText:
-      if (byte == kAcknowledge) {
-        start(State::Idle);
-        send(kEndOfTransmission);
-      } else if (byte == kRefuse) {
-        send_text();
-      }
-      break;
+    } else if (in_.size() >= kCall) {
+      in_.clear();
+    }
+    break;
+  case State::Header:
+    in_.push_back(byte);
+    if (in_.front() != kStartOfHeader) {
+      in_.clear();
+    } else if (in_.size() == kHeader) {
+      take_header();
+    }
+    break;
+  case State::Text:
+    in_.push_back(byte);
+    if (in_.front() != kStartOfText) {
+      in_.clear();
+    } else if (in_.size() == length_ + std::size_t{4}) { // its first byte and the last two, and a length less 1
+      take_text();
+    }
+    break;
+  case State::Turn:
+    break;
+  case State::SentHeader:
+    if (byte == kAcknowledge) {
+      start(State::SentText);
+      send_text();
+    } else if (byte == kRefuse) {
+      send_header();
+    }
+    break;
+  case State::SentText:
+    if (byte == kAcknowledge) {
+      start(State::Idle);
+      send(kEndOfTransmission);
+    } else if (byte == kRefuse) {
+      send_text();
+    }
+    break;
   }
 }
 

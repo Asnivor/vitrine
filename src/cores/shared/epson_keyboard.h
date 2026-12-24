@@ -9,7 +9,8 @@
 
 namespace vitrine::cores {
 
-// The keys of Epson's PX-8 and PX-4 in their places, with the legends of the American machines: nine lines of eight contacts.
+// The keys of Epson's PX-8 and PX-4 in their places, with the legends of the American machines: nine lines of eight
+// contacts.
 [[nodiscard]] std::vector<MatrixRow> epson_keyboard_rows(bool px4);
 
 } // namespace vitrine::cores

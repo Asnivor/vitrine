@@ -5,10 +5,12 @@
 // Derived from: MAME src/mame/epson/px8_m.cpp (GPL-2.0-or-later), its uPD7508: the commands, status bits and key codes.
 
 // The uPD7508 of Epson's PX-8 and PX-4, a 4-bit processor that is always on: it scans the keyboard, keeps the clock,
-// measures the batteries and switches the power. Its program was never dumped, so this does what its commands are described to do.
+// measures the batteries and switches the power. Its program was never dumped, so this does what its commands are
+// described to do.
 
 #pragma once
 
+#include "cores/shared/calendar.h"
 #include "cores/shared/matrix_keyboard.h"
 #include "emu/state_archive.h"
 
@@ -61,10 +63,6 @@ private:
   static constexpr int kRows = 9;
   static constexpr std::uint8_t kNoKey = 0xFF;
 
-  struct Clock {
-    std::uint8_t year = 0, month = 1, day = 1, hour = 0, minute = 0, second = 0, weekday = 0;
-  };
-
   void start_keyboard();
   void execute();
   [[nodiscard]] std::size_t length_of(std::uint8_t command) const;
@@ -75,7 +73,6 @@ private:
   void key(std::uint8_t code);
   void scan(std::int64_t now, const MatrixKeyboard& keyboard);
   void count_second();
-  void count_minute();
 
   const Model model_;
   const int clock_hz_;
@@ -99,7 +96,7 @@ private:
   bool second_interrupts_ = false;
   bool alarm_interrupts_ = false;
 
-  Clock clock_;
+  Calendar clock_;
   std::array<std::uint8_t, 6> alarm_{};
   std::int64_t next_scan_ = 0;
   std::int64_t next_second_ = 0;

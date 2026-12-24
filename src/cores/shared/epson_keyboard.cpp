@@ -8,7 +8,8 @@
 
 namespace vitrine::cores {
 
-// The rows as they are on the machine (photographs, docs/px8.md and docs/px4.md). The third legend is the number pad's, with Num on.
+// The rows as they are on the machine (photographs, docs/px8.md and docs/px4.md). The third legend is the number pad's,
+// with Num on.
 std::vector<MatrixRow> epson_keyboard_rows(bool px4) {
   constexpr auto kModifier = MatrixKey::kModifier;
   constexpr auto kAccent = MatrixKey::kAccent;

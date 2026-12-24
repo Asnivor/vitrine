@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-// The Epson PX-4: its serial unit, Epson's protocol with a disk unit byte by byte, and the machines starting their ROMs.
+// The Epson PX-4: its serial unit, Epson's protocol with a disk unit byte by byte, and the machines starting their
+// ROMs.
 
 #include "cores/px4/serial_unit.h"
 #include "cores/shared/epson_drive_line.h"

@@ -13,6 +13,7 @@
 #include "devices/storage/tape/formats/iq151_tape/iq151_tape.h"
 #include "devices/storage/tape/formats/ondra_tap/ondra_tap.h"
 #include "devices/storage/tape/formats/pmd85_tape/pmd85_tape.h"
+#include "devices/storage/tape/formats/x07_tape/x07_tape.h"
 #include "media/registry/formats.h"
 
 #include <algorithm>
@@ -258,6 +259,9 @@ constexpr FolderWord kFolders[] = {
     {"pyuuta jr", "tutor", "pyuutajr"},
     {"tomy pyuuta", "tutor", "pyuuta"},
     {"pyuuta", "tutor", "pyuuta"},
+    {"canon x-07", "x07"},
+    {"x-07", "x07"},
+    {"x07", "x07"},
     {"epson px-4", "px4"},
     {"px4", "px4"},
     {"epson px-8", "px8"},
@@ -681,6 +685,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "rom" && (starts(d, "AB") || starts(d, "AB", 0x4000))) {
     return {"msx"};
   }
+  if ((ext == "cas" || ext == "k7") && devices::is_x07_tape(d)) { // and others whose BASIC is Microsoft's
+    return {"x07", "pc88", "pc6001"};
+  }
   if (ext == "cas" && starts(d, "SORDM5")) {
     return {"m5"};
   }
@@ -821,7 +828,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"ds80", {"microbee"}},
       {"ss80", {"microbee"}},
       {"ldf", {"lynx"}},
-      {"k7", {"thomson", "vg5000", "mc10", "hector", "exl100"}},
+      {"k7", {"thomson", "vg5000", "mc10", "hector", "exl100", "x07"}},
       {"k5", {"thomson"}},
       {"sap", {"thomson"}},
       {"fd", {"thomson"}},
@@ -1186,7 +1193,7 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
   const bool certain = cores.size() == 1 && ext != "rom" && ext != "tap" && ext != "dsk";
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
-  constexpr std::array<std::string_view, 9> kKeptAsBin = {"tutor", "z88", "nc100", "px8", "px4", "rx78", "vip", "elf2", "telmac"};
+  constexpr std::array<std::string_view, 10> kKeptAsBin = {"tutor", "z88", "nc100", "px8", "px4", "x07", "rx78", "vip", "elf2", "telmac"};
   const bool kept_so = ext == "bin" && std::ranges::find(kKeptAsBin, folder.core) != kKeptAsBin.end();
   // An A 5105's BASIC program is as an MSX's, and hex with short lines is anyone's.
   const bool program = (ext == "bas" && folder.core == "a5105") || (ext == "hex" && folder.core == "iq151");

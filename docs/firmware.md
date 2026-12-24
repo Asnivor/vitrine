@@ -1428,6 +1428,13 @@ The version chosen in the settings is needed.
 | `z88.oz313ch` | Z88: OZ 3.13, Swiss | optional | no | `OZ 3.13, Swiss`, 131072, `c2276a12d457f01a8fd2e2ac238aff2b5c3559d8`, ideal |
 | `z88.oz317tr` | Z88: OZ 3.17, Turkish | optional | no | `OZ 3.17, Turkish`, 131072, `8d76e94f43846c736bf257d15d531c2df1e20fae`, ideal |
 
+## Canon X-07 (`x07`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `x07.rom` | The ROM of the X-07 | **required** | no | `X-07`, 20481, `c53c22d33085ac7d5e490c5d8f41207729e5f08a`, ideal |
+| `x07.font` | The X-07's characters, from its second processor | **required** | no | `X-07 characters`, 2048, `b0c06315a2d5c940a8f288fb6a3428d738696e69`, ideal |
+
 ## Epson PX-4 and PX-4+ (`px4`)
 
 The model's own is needed.

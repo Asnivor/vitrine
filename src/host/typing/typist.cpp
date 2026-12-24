@@ -295,7 +295,7 @@ constexpr std::string_view kShifts[] = {"Shift", "Left Shift", "SHIFT (L)"};
 // Machines with the PC's American layout, and its names for the keys.
 constexpr std::string_view kPcLayouts[] = {"applix", "pegasus", "smc777"};
 // Those with the Japanese one, whose marks have those names too.
-constexpr std::string_view kJapaneseLayouts[] = {"phc25", "rx78", "fp1100", "multi8"};
+constexpr std::string_view kJapaneseLayouts[] = {"phc25", "rx78", "fp1100", "multi8", "x07"};
 
 std::string_view layout_of(std::string_view system) {
   if (std::ranges::find(kPcLayouts, system) != std::end(kPcLayouts)) {

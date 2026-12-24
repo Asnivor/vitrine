@@ -15,8 +15,8 @@ constexpr auto kModifier = MatrixKey::kModifier;
 constexpr auto kShift = MatrixKey::kShift;
 constexpr std::uint8_t kYellow = MatrixKey::kAccent | MatrixKey::kSticky;
 
-// The rows as they are on the machine (photographs, docs/nc100.md). Return is as tall as two of them. The third legend is
-// the green one, for the calculator.
+// The rows as they are on the machine (photographs, docs/nc100.md). Return is as tall as two of them. The third legend
+// is the green one, for the calculator.
 std::vector<MatrixRow> british_rows() {
   return {
       {{{"Key Stop", "Stop", "", "", 1, 2, "Escape", 1.0f, kModifier},

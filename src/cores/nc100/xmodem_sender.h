@@ -12,9 +12,9 @@
 
 namespace vitrine::cores::nc100 {
 
-// Another computer on the RS-232 port that sends a file by XMODEM (Ward Christensen's protocol: blocks of 128 bytes with
-// their number and a checksum, or a CRC where the receiver asks for one with "C"), as the machine's "Receive a file"
-// does. It starts whenever the receiver does.
+// Another computer on the RS-232 port that sends a file by XMODEM (Ward Christensen's protocol: blocks of 128 bytes
+// with their number and a checksum, or a CRC where the receiver asks for one with "C"), as the machine's "Receive a
+// file" does. It starts whenever the receiver does.
 class XmodemSender {
 public:
   void insert(std::span<const std::uint8_t> file);

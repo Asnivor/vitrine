@@ -65,6 +65,7 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   CHECK(first("g/x.st", bytes("")) == "atarist");
   CHECK(first("g/x.txt", bytes("")).empty());
   CHECK(first("g/x.phc", bytes("")) == "phc25");
+  CHECK(first("g/x.cas", bytes(std::string(10, '\xD3') + "GAME  12345678")) == "x07");
   CHECK(first("g/x.1dd", bytes("")) == "smc777");
   CHECK(first("Bandai RX-78/x.bin", bytes("\x01")) == "rx78");
   CHECK(first("Casio FP-1100/x.d88", bytes("DISK")) == "fp1100");

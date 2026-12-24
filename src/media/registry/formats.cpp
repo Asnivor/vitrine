@@ -73,6 +73,7 @@
 #include "devices/storage/tape/formats/sorcerer_tape/sorcerer_tape.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "devices/storage/tape/formats/wavpack/wavpack_format.h"
+#include "devices/storage/tape/formats/x07_tape/x07_tape.h"
 
 #include <algorithm>
 #include <array>
@@ -719,6 +720,8 @@ const auto kFormats = std::to_array<Format>({
              return d.size() == size && is_small_tape("nascomcas", d) ? kSize : kNo; }, "it has the monitor's blocks"},
     Format{"x1tap", "TAP (Sharp X1)", Kind::Tape, "tap", "x1", [](Data d, std::uint64_t size) {
              return d.size() == size && is_small_tape("x1tap", d) ? kSize : kNo; }, "it has the format's own heading"},
+    Format{"x07cas", "CAS, K7 (Canon X-07)", Kind::Tape, "cas k7", "x07", [](Data d, std::uint64_t) {
+             return devices::is_x07_tape(d) ? kSize : kNo; }, "it starts as the machine's ROM writes it"},
     Format{"x1cas", "CAS (Sharp X1)", Kind::Tape, "cas", "x1", [](Data d, std::uint64_t size) {
              return d.size() == size && is_small_tape("x1cas", d) ? kSize : kNo; }, "it is the lengths of the tape's pulses"},
     Format{"sc3000bit", "BIT (SC-3000)", Kind::Tape, "bit", "sc3000", [](Data d, std::uint64_t size) {

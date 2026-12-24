@@ -15,8 +15,8 @@
 
 namespace vitrine::cores::nc100 {
 
-// A PCMCIA memory card (type 1, "Release 1.0"): static RAM with a battery of its own, 16K to 1M, and a switch that keeps
-// it from being written. A smaller one repeats in the megabyte the machine can address.
+// A PCMCIA memory card (type 1, "Release 1.0"): static RAM with a battery of its own, 16K to 1M, and a switch that
+// keeps it from being written. A smaller one repeats in the megabyte the machine can address.
 class MemoryCard {
 public:
   static constexpr std::size_t kLargest = 1024 * 1024;
