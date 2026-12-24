@@ -33,4 +33,4 @@ change, and the pictures are looked at again.
 
 `--halves` adds the bytes' high halves after the ROM, for a machine with a PROM for each half (`apple1/apple1.asm` and `tape.asm`).
 
-`tools/testrom/asm.py` has a file for each processor (`cpu_z80.py`, `cpu_6502.py`); add one for a new processor.
+`tools/testrom/asm.py` has a file for each processor (`cpu_z80.py`, `cpu_6502.py`, `cpu_6800.py`, `cpu_6809.py`); add one for a new processor.

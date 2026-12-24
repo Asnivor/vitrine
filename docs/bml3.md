@@ -45,9 +45,9 @@ The MB-6890 (1980) and the MB-6891 (Mark 2, 1982) aren't offered. MAME knows the
   E0000, the Level 3's devices at EFF00.
 - **Speed.** Bit 1 of &FFEB: 2 MHz, or 1 MHz, which the ROM takes to read the joysticks.
 - **Picture.** Characters of their own at BC000, each with a colour, lie over three planes of dots at B0000: 640x200,
-  or two pages of 320x200. Where a character's colour is 0 the dots show through. Behind the 16K that can be shown are
-  32K more, which Mario Bros. Special uses. EFE28 to EFE2F give each of the eight colours one of sixteen; how bright
-  the dim ones are is an estimate. The CRTC always has 80 characters in a row.
+  or two pages of 320x200. Where a character's colour is 0 the dots show through. EFE28 to EFE2F give each of the
+  eight colours one of sixteen; how bright the dim ones are is an estimate. From B4000 are 32K of plain RAM, whatever
+  planes are selected: Mario Bros. Special keeps its shapes there. The CRTC always has 80 characters in a row.
 - **Writing dots.** With EFE21 bit 3 set, a read keeps the three planes' bytes in EFE25 to EFE27, and a write puts
   them back, with the colour in EFE20 where the byte written has ones.
 - **Sound.** An AY-3-8910 at &FFE4 and &FFE5, at 1.008 MHz, beside the speaker.
@@ -97,6 +97,10 @@ in the Salad Kingdom. The core's tests do the same.
 By hand with `vitrine-cli`: on the Mark 5, Ascend from its `.l3` and its WAV, and the disks of Insect Hunter, Tetris,
 HI-Writer, the Japanese Word Processor and Disk BASIC's utilities; on the S1, the three programs from their files, Mario
 Bros. Special from its WAV too, whose speed changes on the way, with its sound.
+
+Test ROMs of our own (`tests/roms/bml3`), one for each machine, test the memory and the switches or the mapper, every
+kind of picture, the timer, the sound, the keys, and the S1's planes, two speeds and sticks without the firmware. The
+kanji ROM, the cassette and the disks are left to the tests above.
 
 ## 8. Not done
 

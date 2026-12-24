@@ -20,6 +20,7 @@ constexpr std::uint32_t kPageMask = 0xFFF;
 constexpr std::uint32_t kRegistersInPage = 0xE00;
 constexpr std::uint32_t kDevicesInPage = 0xF00;
 constexpr std::uint32_t kVectorsInPage = 0xFF0;
+constexpr std::uint32_t kUpperRam = 0xB4000;
 constexpr std::size_t kSystemBase = 0x8000;
 constexpr std::size_t kVectorsBase = 0xFFF0;
 
@@ -38,6 +39,7 @@ void S1Board::load(std::span<const std::uint8_t> basic, std::span<const std::uin
 
 void S1Board::power_on() {
   ram.fill(0);
+  upper_ram.fill(0);
   picture.power_on();
   reset();
 }
@@ -76,8 +78,11 @@ S1Board::Region S1Board::region_of(std::uint32_t place) {
   if (page >= 0x80 && page < 0x90) {
     return Region::Ram;
   }
-  if (page >= 0xB0 && page < 0xBC) {
+  if (page >= 0xB0 && page < 0xB4) {
     return Region::Planes;
+  }
+  if (page >= 0xB4 && page < 0xBC) {
+    return Region::UpperRam;
   }
   if (page == 0xBC) {
     return Region::Text;
@@ -89,6 +94,8 @@ std::uint8_t S1Board::peek(std::uint32_t place) const {
   switch (region_of(place)) {
   case Region::Ram:
     return ram[place & 0xFFFF];
+  case Region::UpperRam:
+    return upper_ram[place - kUpperRam];
   case Region::Rom:
     return rom[place & 0xFFFF];
   case Region::Planes:
@@ -104,6 +111,9 @@ void S1Board::poke(std::uint32_t place, std::uint8_t value) {
   switch (region_of(place)) {
   case Region::Ram:
     ram[place & 0xFFFF] = value;
+    break;
+  case Region::UpperRam:
+    upper_ram[place - kUpperRam] = value;
     break;
   case Region::Planes:
     picture.write_planes(place - kPlanes, value);
@@ -147,6 +157,7 @@ void S1Board::set_speed(std::uint8_t value) { fast_ = (value & kFast) != 0; }
 void S1Board::sync_state(emu::StateArchive& archive) {
   archive.section("s1_board", 1, [&] {
     archive.sync_array("ram", std::span(ram));
+    archive.sync_array("upper_ram", std::span(upper_ram));
     archive.sync_array("pages", std::span(pages_));
     archive.sync("fast", fast_);
     stick_port_.sync_state(archive);
