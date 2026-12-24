@@ -5,8 +5,7 @@ Core id `apple1`: the board that Steve Wozniak designed and Apple sold from 1976
 ## 1. Status
 
 Works (2026-12-24): of the 43 local tapes whose names have their addresses, all but Star Trek (section 10)
-load by themselves and start; ELIZA needs the correction of 2026-12-24, whose build is still to come. It runs at about
-38 times real time.
+load by themselves and start. It runs at about 38 times real time.
 
 - **Machine.** The 6502 at 1.023 MHz with the refresh's stolen cycles, 4K, 8K or 52K, the monitor, the terminal.
 - **BASIC.** Already in memory at the start, or loaded from its cassette.
@@ -92,7 +91,11 @@ found. `apple1.basic` is what BASIC's cassette leaves at `E000`; without it the 
 codes, the monitor, 60 characters a second, the buttons, BASIC, programs in memory, tapes in real time against accelerated,
 BASIC from its cassette against the file, eight programs from cassettes, a recording read back, and states.
 
-By hand, with pictures (2026-12-24): every local tape with the script that the shelf types; the recorder's signal; the same
+Without anyone's firmware: `tests/roms/apple1`, our own ROM for the monitor's, the cassette interface's and the letters'
+places. It tests the RAM, the terminal, the processor's speed against a frame, the interface's input at rest and every key.
+
+By hand, with pictures (2026-12-24): every local tape with the script that the shelf types; CSW, `.snp`, `.txt`, `.mon` and
+Intel HEX files; the recorder's signal; the same
 input twice (`verify-determinism`).
 
 ## 9. Decisions

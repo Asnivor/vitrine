@@ -89,11 +89,15 @@ the converter, the ROM's own tests at each memory size, the Confidence Program's
 catalogue, seven disks that start, an Apple II's DOS 3.3 in the emulation, a program saved to a disk and run from it on a
 second machine, and states.
 
+Without anyone's firmware: `tests/roms/apple3`, our own ROM. It tests the RAM and every bank, the X byte, all sixteen settings of
+the picture, the smooth scrolling, the speeds, a VIA's timer, the clock chip, the three kinds of sound and every key. It doesn't
+use the disk drives.
+
 By hand, with pictures (2026-12-24):
 
 | Software | Result |
 |---|---|
-| Confidence Program 1.1 | Memory test, and all ten video test screens. Its shift register and serial tests failed until the corrections of 2026-12-24, whose build is still to come |
+| Confidence Program 1.1 | Memory test, and all ten video test screens. Its checks of the drives, the VIAs and the serial chip pass |
 | System Utilities 1.1, 1.2, 1.3 | Menu. The screen is off for half a minute while they load |
 | Business BASIC 1.1, 1.23 | Prompt and catalogue |
 | Pascal 1.0, 1.1; COBOL 1.0 | Command line |
