@@ -349,8 +349,31 @@ What a title needs that isn't obvious:
 | BASIC's `SOUND`, from the timer's third counter | at its pitch | - |
 
 In the sixth start the timer's interrupt lands inside the stretch that *8088 MPH* measures and moves the refreshes. That depends on
-the moment it is started. TOPBENCH, Landmark and CheckIt have not been run: there is no copy of them here. The 286, 386 and 486 clones therefore have
-their speeds from Intel's tables and assumed wait states only.
+the moment it is started.
+
+**TOPBENCH** (its stub, 0.97e) measures five pieces of code in microseconds. Its database has the same figures from real machines. In
+order: block moves in memory, a mixture of instructions, the display's memory, addressing modes, and a 3D game's mixture.
+
+| Model | Here | A real one |
+|---|---|---|
+| 5150, CGA | 3773, 1749, 2712, 1923, 1837 | 3774, 1753, 2648, 1935, 1851 |
+| Tandy 1000 SX, 7.16 MHz | 2458, 1140, 1335, 1251, 1215 | 2732, 1392, 1731, 1584, 1435 |
+| PC1512 | 1901, 755, 2302, 992, 843 | 2024, 787, 2961, 1034, 879 |
+| 5170, 6 MHz, EGA | 1271, 512, 756, 645, 514 | 1245, 542, 1477, 705, 526 |
+| 5170, 8 MHz, EGA | 938, 378, 559, 476, 380 | 923, 397, 1470, 514, 388 |
+| 286 clone, 12 MHz, VGA | 625, 252, 538, 316, 252 | 614 to 641, 264 to 337, 374 to 852, 343 to 424, 260 to 291 |
+| 386 clone, 33 MHz, VGA | 200, 67, 506, 62, 69 | 193 to 204, 76 to 130, 178 to 324, 73 to 154, 91 to 128 |
+| 486 clone, 33 MHz, VGA | 144, 39, 496, 31, 41 | 143, 44, 143, 31, 43 (a local-bus ET4000) |
+
+So the SX's memory at its higher speed, the PC1512's refresh and the EGA's memory are quicker here than they were. The later processors' cores have
+no prefetch queue that runs empty, which shows in short instructions.
+
+**Landmark's** (Supersoft's) ROM diagnostics 1.2, in the BIOS's place, with 640 KB, a CGA and a diskette: the 5150 and 5160 finish a pass without an error.
+The 5170 passes every test and counts two errors a pass. The ROM begins with its beeps for a dead display after every reset of the processor, and a
+reset is how it leaves protected mode; `minuszerodegrees.net` describes the first of the two on good machines. Its test of protected mode takes 22
+seconds here and 25 there.
+
+**CheckIt 3.0** names every part of the 486 clone correctly. It gives 16574 Dhrystones at 33 MHz, the 386 clone 9749 and the 5170 at 6 MHz 1163.
 
 **Speed**, in frames a second of `vitrine-cli run` in the release build, from power-on (the slowest stretch seen on the 486: Wolfenstein 3D
 in play ran at 267). Measured on 23 December 2026, one run each on a Ryzen 7 5800X with no build or test suite running. A model needs
