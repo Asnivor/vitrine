@@ -488,6 +488,28 @@ std::string dragon_disk(Bytes data, std::string_view name, bool coco) {
   return coco ? "~150LOADM\"" + file->name + "\":EXEC\n" : "~150RUN\"" + file->name + ".BIN\n";
 }
 
+// A VZ DOS disk's first BASIC program: its directory starts in the first sector, after the mark &C3 &18 &E7 &FE, with
+// entries of 16 bytes ("T:" and a name for BASIC's).
+std::string vtech_disk(Bytes data) {
+  constexpr std::array<std::uint8_t, 4> kMark{0xC3, 0x18, 0xE7, 0xFE};
+  constexpr std::size_t kSector = 154, kEntry = 16, kEntries = 8, kName = 8;
+  const auto first = data.first(std::min(data.size(), kSector));
+  const auto mark = std::ranges::search(first, kMark);
+  const auto entries = std::span(mark.end(), first.end());
+  for (std::size_t i = 0; i < kEntries && (i + 1) * kEntry <= entries.size(); ++i) {
+    const auto e = entries.subspan(i * kEntry, kEntry);
+    if (e[0] != 'T' || e[1] != ':') {
+      continue;
+    }
+    std::string file(e.begin() + 2, e.begin() + 2 + kName);
+    file.erase(file.find_last_not_of(' ') + 1);
+    if (!file.empty() && std::ranges::all_of(file, [](char c) { return c >= ' ' && c <= 'Z' && c != '"'; })) {
+      return "~250RUN\"" + file + "\"\n";
+    }
+  }
+  return "~250DIR\n";
+}
+
 // An Einstein's disk stops at Xtal DOS's prompt: its game is the one program on it, beside Infocom's two for setting up.
 std::string einstein_disk(Bytes data, std::string_view name) {
   std::string program;
@@ -846,6 +868,9 @@ constexpr Loading kLoading[] = {
     {"pet", "", kTapes, "~200{Left Shift+Run Stop}"},
     {"pet", "", "prg", "~250RUN\n"}, // the core puts it in memory
     {"vtech", "", kTapes, "~120CRUN\n"},
+    {"vtech", "", "cvz", "~120CRUN\n"},
+    {"ql", "", "mdv mdi dsk img hfe scp", "~500{F1}"}, // the monitor, not the television; it then looks for BOOT
+    {"lynx", "96K 128K", "ldf", "~200XROM\n~100EXT DIR\n"}, // its files: which to load is the user's to say
     {"mz", "", kTapes, "~200L\n"},
     {"mc10", "", kTapes, "~100CLOAD\n"},
     {"thomson", "TO8 TO8D TO9 TO9+", "fd sap hfe", "~300B"}, // the menu's BASIC 512, which starts AUTO.BAT
@@ -993,6 +1018,13 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     const auto files = devices::sorcerer_tape_files(data);
     return !files.empty() && files.front().basic() ? "" : "~150{Shift+L}{Shift+O}{Shift+G}\n{Play}";
   }
+  if (core == "sorcerer" && ext == "dsk") {
+    constexpr std::size_t kMicropolisDisk = 332'640;
+    return data.size() == kMicropolisDisk ? "~150{Shift+G}{Shift+O} {Shift+B}{Shift+C}00\n" : ""; // to its boot ROM
+  }
+  if (core == "vtech" && ext == "dsk") {
+    return vtech_disk(data);
+  }
   if (core == "einstein" && one_of(ext, "dsk")) {
     return einstein_disk(data, name);
   }
@@ -1084,7 +1116,7 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   for (const auto& row : kLoading) {
     if (row.core == core && (row.models.empty() || one_of(model, row.models)) && one_of(ext, row.extensions)) {
       std::string script(row.script);
-      if (tape || one_of(ext, "p 81 o gtp gal ptp pri caq tap kcc kcb tp2 kcm sss 853 854 855 lod rks rk")) {
+      if (tape || one_of(ext, "cvz p 81 o gtp gal ptp pri caq tap kcc kcb tp2 kcm sss 853 854 855 lod rks rk")) {
         script += "{Play}";
       }
       if (one_of(core, "galaksija sc3000 pc88 tvc primo vg5000 pasopia phc25 rx78")) {

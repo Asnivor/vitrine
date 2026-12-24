@@ -1,6 +1,7 @@
 # How each core's media start, where Vitrine types nothing for them (src/host/typing/loading.cpp). A line is
 #   <core> <slot> <extensions, or *> : itself            the machine starts it when it is in at power-on
 #   <core> <slot> <extensions, or *> : never, <why>      it isn't something to start, or can't be
+#   <core> <slot> <extensions, or *> : by its contents   loading.cpp has a script, if what is in the file allows one
 #   <core> <slot> <extensions, or *> : open              nobody has written it yet
 # tests/unit/host/media_starts_tests.cpp fails for what isn't here and has no script. Only ever take "open" lines out:
 # a new core, slot or extension gets its script, or one of the first two, in the change that adds it.
@@ -112,36 +113,62 @@ jupace snapshot * : itself
 vtech snapshot * : itself
 zxspectrum snapshot * : itself
 
-# Nobody has written or tried these yet (docs/backlog.md, 52). The test asks with an empty file, so some here have a
-# script already that goes by what is in the file: those lines need a reason in place of "open".
+# The core has a setting for it, on by default, or its document says that they start.
+atari800 program * : itself
+atari800 tape * : itself
+bk program * : itself
+c16 drive8 * : itself
+c16 tape * : itself
+c64 drive8 * : itself
+c64 tape * : itself
+elf2 program * : itself
+microbee disk1 * : itself
+oric drive_0 * : itself
+oric tape * : itself
+primo program * : itself
+specialist disk1 * : itself
+telmac program * : itself
+vic20 drive8 * : itself
+vic20 tape * : itself
+vip program * : itself
+z1013 program * : itself
+zxspectrum rzx * : itself
+
+# loading.cpp goes by what is in the file; the test asks with an empty one.
+apple1 program hex mon snp txt : by its contents
+basicmaster tape bin s : by its contents
+bml3 tape l3 : by its contents
+jr100 tape prg : by its contents
+jr200 tape cjr : by its contents
+kc87 tape 853 com csw kcb kcc kcm sss tap tp2 wav : by its contents
+korvet disk1 kdi : by its contents
+m100 tape co csw wav : by its contents
+multi8 tape cas cmt csw wav : by its contents
+phc25 tape phc : by its contents
+pmd85 tape ptp pmd 02b : by its contents
+sorcerer drive_a dsk : by its contents
+
+# Nobody has written or tried these yet (docs/backlog.md, 52).
 adam ddp1 ddp : open
 agat disk1 aim im : open
 agat tape csw wav : open
 amstradcpc drive_a bas bin ctr fdi hxcstream raw scp td0 udi : open
 amstradcpc drive_b bas ctr fdi hxcstream raw scp td0 udi : open
-apple1 program hex mon snp txt : open
 apple1 tape csw wav : open
 apple2 tape csw wav : open
 applix tape csw wav : open
 aquarius quick_disk_1 mzq qd qdf : open
-atari800 program com exe obx xex : open
-atari800 tape cas wav : open
 atom drive_0 dsk ssd : open
 atom program atm : open
-basicmaster tape bin csw s wav : open
+basicmaster tape csw wav : open
 bbcmicro drive_0 ads hfe ipf raw scp td0 : open
 bk disk1 bkd dsk img : open
-bk program bin : open
 bk tape bin csw wav : open
 bml3 disk1 88d d77 d88 : open
-bml3 tape csw l3 wav : open
+bml3 tape csw wav : open
 c128 disk d64 d71 g64 g71 : open
 c128 program p00 prg : open
 c128 tape csw t64 tap wav : open
-c16 drive8 d64 g64 : open
-c16 tape csw p00 prg tap wav wv : open
-c64 drive8 d64 g64 nbz nib p64 : open
-c64 tape p00 prg t64 tap : open
 cbm2 drive_8 d64 d80 d82 : open
 cgenie disk cgd dsk img td0 : open
 crvision disk dsk img : open
@@ -149,58 +176,42 @@ crvision tape csw wav : open
 dragon drive_1 hfe scp td0 : open
 dragonbeta drive_1 dsk imd scp td0 : open
 electron drive_0 ads fsd hfe ipf scp td0 : open
-elf2 program bin c8 ch8 cos hex ram : open
 elf2 tape csw wav : open
 fp1100 disk1 d88 dsk imd td0 : open
 hector drive_0 he2 he7 he8 hmd img : open
 hector program bin : open
 ibmpc cassette csw tzx wav : open
-jr100 tape csw prg wav : open
-jr200 tape cjr csw wav : open
+jr100 tape csw wav : open
+jr200 tape csw wav : open
 jupace tape csw tap wav : open
 kc87 disk1 dsk edsk hfe imd img td0 : open
-kc87 tape 853 com csw kcb kcc kcm sss tap tp2 wav : open
-korvet disk1 kdi : open
-lynx disk1 ldf : open
-m100 tape co csw wav : open
 m5 disk dsk edsk img : open
 m5 tape cas csw tzx wav : open
-microbee disk1 ds40 ds80 dsk edsk img ss80 : open
 microbee tape csw tap wav : open
 microtan tape csw wav : open
 mtx disk1 dsk img mfl mfloppy : open
-multi8 tape cas cmt csw wav : open
 mz drive_0 dsk : open
 mz quick_disk mzq qd qdf : open
 mz2500 tape csw mtw mzf mzt wav : open
 mz80b tape csw mtw mzf mzt wav : open
 nascom tape cas csw wav : open
-oric drive_0 dsk hfe hxcstream ipf raw scp td0 : open
-oric tape csw ta1 ta2 ta3 ta4 ta5 ta6 ta7 ta8 ta9 tap wav wv : open
 orion128 disk1 odi : open
 orion128 tape csw rk rko wav : open
 pc6001 drive_0 88d d88 dsk img : open
 pc6001 tape cas csw p6 p6t wav : open
 pegasus tape csw wav : open
 pet tape t64 : open
-phc25 tape phc : open
-pmd85 tape 02b csw pmd ptp wav : open
+pmd85 tape csw wav : open
 primo drive8 d64 g64 : open
-primo program pp pss : open
 pv2000 tape csw pzx tap tzx wav : open
-ql flp1 dsk hfe img scp : open
-ql mdv1 mdi mdv : open
 samcoupe disk1 sbt : open
 sc3000 tape bit : open
 smc777 tape csw wav : open
-sorcerer drive_a dsk : open
 sorcerer video_a dsd dsk hfe img ipf scl scp ssd td0 trd : open
-specialist disk1 odi : open
 specialist tape csw rk rks wav : open
 super80 tape csw wav : open
 svi disk1 dsk imd : open
 svi tape cas csw wav : open
-telmac program bin c8 ch8 hex ram : open
 telmac tape csw wav : open
 testcore tape * : never, it is the tests' own machine
 ti99 cs1 csw wav : open
@@ -213,16 +224,9 @@ tvc disk1 dsk img : open
 vector06 program r0m rom vec : open
 vector06 ramdisk edd : open
 vector06 tape bas cas csw r0m rom vec wav : open
-vic20 drive8 d64 g64 : open
-vic20 tape p00 prg t64 tap : open
-vip program bin c8 c8x ch8 hex ram : open
 vip tape csw wav : open
-vtech drive_1 dsk dvz : open
-vtech tape cvz : open
-z1013 program tap z13 z80 : open
 z1013 tape csw tap wav z13 z80 : open
 z88 serial bas cli pd pdd txt : open
 zx81 disk lark : open
 zxspectrum disk ctr dsk fdi hfe hxcstream img ipf mgt raw : open
 zxspectrum mdr1 mdr : open
-zxspectrum rzx rzx : open

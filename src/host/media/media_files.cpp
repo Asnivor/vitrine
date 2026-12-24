@@ -207,9 +207,15 @@ std::optional<std::size_t> media_slot_for(const std::filesystem::path& path, con
   const auto slots = bay.slots();
   if (!is_archive(path)) {
     for (std::size_t i = 0; i < slots.size(); ++i) {
-      if (takes(slots[i], utf8(path.filename()))) {
-        return i;
+      if (!takes(slots[i], utf8(path.filename()))) {
+        continue;
       }
+      // a file that is a tape and a program too: the program's slot starts it at once
+      const auto program = std::ranges::find(slots, "program", &emu::MediaSlot::id);
+      if (slots[i].id == "tape" && program != slots.end() && takes(*program, utf8(path.filename()))) {
+        return static_cast<std::size_t>(program - slots.begin());
+      }
+      return i;
     }
     return std::nullopt;
   }

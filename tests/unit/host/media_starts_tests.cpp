@@ -37,7 +37,7 @@ std::map<std::string, std::set<std::string>> listed() {
     INFO(line);
     REQUIRE(colon != std::string::npos);
     const auto how = line.substr(colon + 3);
-    CHECK((how.starts_with("itself") || how.starts_with("never, ") || how.starts_with("open")));
+    CHECK((how.starts_with("itself") || how.starts_with("never, ") || how.starts_with("open") || how.starts_with("by its contents")));
     std::istringstream words(line.substr(0, colon));
     std::string core, slot;
     words >> core >> slot;

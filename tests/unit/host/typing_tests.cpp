@@ -447,6 +447,18 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("pc6001", "a [Mode 1, Page 2].cas", {}) == "~150{2}\n~60CLOAD\n{Tape}RUN\n");
   CHECK(loading("aquarius", "a.caq", {}) == "~150\n~60CLOAD\n~30\n{Play}{Tape}RUN\n");
   CHECK(loading("specialist", "a.rks", {}) == "~100R\n{Play}");
+  // a Laser's disk: its first BASIC program, from the directory
+  auto vz = bytes("\xC3\x18\xE7\xFE" "B:PICT    ");
+  vz.resize(4 + 16);
+  const auto entry = bytes("T:SPDM 01 ");
+  vz.insert(vz.end(), entry.begin(), entry.end());
+  CHECK(loading("vtech", "a.dsk", vz) == "~250DIR\n"); // cut short
+  vz.resize(154);
+  CHECK(loading("vtech", "a.dsk", vz) == "~250RUN\"SPDM 01\"\n");
+  CHECK(loading("vtech", "a.cvz", {}) == "~120CRUN\n{Play}");
+  CHECK(loading("ql", "a.mdv", {}) == "~500{F1}");
+  CHECK(loading("sorcerer", "a.dsk", std::vector<std::uint8_t>(332'640)).starts_with("~150{Shift+G}{Shift+O} "));
+  CHECK(loading("sorcerer", "a.dsk", {}).empty());
   // a Model 100's listing by the serial port, its machine code from tape
   CHECK(loading("m100", "a.ba", {}) == "~120\n~60RUN\"COM:98N1E\"\n");
   CHECK(loading("m100", "a.co", {0x50, 0xC3, 1, 0, 0x52, 0xC3, 0xC9}) ==
