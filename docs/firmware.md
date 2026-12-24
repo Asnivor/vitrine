@@ -1729,8 +1729,6 @@ has not been found; the PC-8801MA's stands in, with one command added in memory 
 
 The Kontiki 100 model needs ROM 1.30.
 
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
-|---|---|---|---|---|
 | `tiki100.203w` | Tiki 100 monitor ROM 2.03 W | **required** | no | `Tiki 100 monitor ROM 2.03 W`, 8192, `96336633ecaf1b2190c36c43295ac9f785d1f83a`, ideal |
 | `tiki100.135` | Tiki 100 monitor ROM 1.35 | optional | no | `Tiki 100 monitor ROM 1.35`, 8192, `14d622fd843833faec346bf5357d7576061f5a3d`, ideal |
 | `tiki100.130` | Kontiki 100 monitor ROM 1.30 | optional | no | `Kontiki 100 monitor ROM 1.30`, 8192, `d140706bb7fc8b1fbb37180d98921f5bdda73cf9`, ideal |
@@ -1739,8 +1737,6 @@ The Kontiki 100 model needs ROM 1.30.
 
 The American and the international keyboard need the ASCII character ROM; the model with graphics its own three.
 
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
-|---|---|---|---|---|
 | `alphatronic.basic` | alphaTronic PC BASIC 5.11 | **required** | no | `alphaTronic PC BASIC 5.11`, 24576, `b332dea0a2d3bb2978b8422eb0723960388bb467`, ideal |
 | `alphatronic.monitor` | alphaTronic PC monitor | **required** | no | `alphaTronic PC monitor`, 8192, `6010bade6a21975636383179903b58a4ca415e49`, ideal |
 | `alphatronic.german_characters` | alphaTronic PC character ROM, German | **required** | no | `alphaTronic PC character ROM, German`, 4096, `8e70f77cfe3eb2ec2051f660518da5c9d409119a`, ideal |
@@ -1754,8 +1750,6 @@ The American and the international keyboard need the ASCII character ROM; the mo
 The model with COS 3.4 needs its ROM. Its character generator isn't known to have been dumped: without the file the
 core draws the characters from the other board's ROM.
 
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
-|---|---|---|---|---|
 | `rm380z.cos40` | 380Z COS 4.0B/M | **required** | no | `COS 4.0B/M`, 4096, `0b29cb2a3b7eaa3770b34f08c4fd42844f42700f`, ideal |
 | `rm380z.cos40_f600` | 380Z COS 4.0B/M, &F600 | **required** | no | `COS 4.0B/M, &F600`, 1024, `490a0c834b0da392daf782edc7d51ca8f0668b1a`, ideal |
 | `rm380z.cos40_1c00` | 380Z COS 4.0B/M, &1C00 | **required** | no | `COS 4.0B/M, &1C00`, 512, `9689c1c1faa62c56def999cbedbbb0c8d928dcff`, ideal |
@@ -1767,8 +1761,6 @@ core draws the characters from the other board's ROM.
 
 The Mk 1 needs ROS 1.2B and the three BASIC chips. Their dumps hold the same 8K twice.
 
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
-|---|---|---|---|---|
 | `rm480z.fv20_0` | 480Z firmware 2.0 (ROS 2.2B, BASIC 5.4B), chip 0 | **required** | no | `FV2.0, chip 0`, 16384, `1c063b842699dc0ad85a5a5f337f2864497f9c0f`, ideal |
 | `rm480z.fv20_1` | 480Z firmware 2.0 (ROS 2.2B, BASIC 5.4B), chip 1 | **required** | no | `FV2.0, chip 1`, 16384, `7fdd772d4251dbf951a687d184ed787cfe21212b`, ideal |
 | `rm480z.characters` | 480Z character ROM | **required** | no | `CG06`, 8192, `a7266357eb9be849f77a97ff3013b236c0af8289`, ideal |
@@ -1776,6 +1768,37 @@ The Mk 1 needs ROS 1.2B and the three BASIC chips. Their dumps hold the same 8K 
 | `rm480z.basic54_0` | 480Z BASIC 5.4B, chip 0 | optional | no | `BASIC 5.4B, chip 0`, 16384, `ffce5e59788cd492937e85b368b71e8a5a2aaa9c`, ideal |
 | `rm480z.basic54_1` | 480Z BASIC 5.4B, chip 1 | optional | no | `BASIC 5.4B, chip 1`, 16384, `dc20df0fcfefc5e2682b47e7ce454043dc593cd8`, ideal |
 | `rm480z.basic54_2` | 480Z BASIC 5.4B, chip 2 | optional | no | `BASIC 5.4B, chip 2`, 16384, `04c5f17120ee085c013e600b77ca63cbb138aa4d`, ideal |
+## Osborne (`osborne`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `osborne.rom144` | Osborne 1 monitor ROM 1.44 | **required** | no | `3a10082-00rev-e.ud11`, 4096, `ee6a9cc9be3ddc5949d3379351c1d58a175ce9ac`, ideal |
+| `osborne.font` | Osborne 1 character ROM (ROM 1.43 and 1.44) | **required** | no | `7a3007-00.ud15`, 2048, `b04459d377a70abc9155a5486003cb795342c801`, ideal |
+| `osborne.rom143` | Osborne 1 monitor ROM 1.43 | optional | no | `rev1.43.ud11`, 4096, `c37b83f278d21e6e92d80f9c057b11f7f22d88d4`, ideal |
+| `osborne.rom140` | Osborne 1 monitor ROM 1.4 | optional | no | `rev1.40.ud11`, 4096, `0c60b97a3154a75868efc6370d26995eadc7d927`, ideal |
+| `osborne.font140` | Osborne 1 character ROM (ROM 1.4) | optional | no | `char.ua15`, 2048, `e1a59d87edd66e6c226102cb0688e9cb74dbb594`, ideal |
+| `osborne.executive` | Osborne Executive ROM 1.2 | optional (the Executive needs it) | no | `execv12.ud18`, 8192, `2145a72da563bed1d6d455c77e48cc011a5f1153`, ideal |
+
+## Kaypro (`kaypro`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `kaypro.rom149c` | Kaypro II ROM (81-149C) | **required** | no | `81-149c.u47`, 2048, `027fee2f5f17ba71a4738f00188e132e326536ff`, ideal |
+| `kaypro.font` | Kaypro II and 4 character ROM (81-146) | **required** | no | `81-146.u43`, 2048, `5cb880083b94bd8220aac1f87d537db7cfeb9013`, ideal |
+| `kaypro.keyboard` | Kaypro keyboard ROM (8049) | **required** | no | `m5l8049.bin`, 2048, `aa7cd3f476466203294675d56098dff45952b9b0`, ideal |
+| `kaypro.rom232` | Kaypro 4 ROM (81-232) | optional | no | `81-232.u47`, 4096, `cd9f45cc3546bcaad7254b92c5d501c40e2ef0b2`, ideal |
+| `kaypro.font84` | Kaypro 10 and 2X character ROM (81-235) | optional | no | `81-235.u9`, 4096, `8a597000cce1a7e184abfb7bebcb564c6bf24fb7`, ideal |
+| `kaypro.rom188` | Kaypro 10 ROM 1.9 (81-188) | optional | no | `81-188.u42`, 4096, `47004f8c6e17407e4f8d613c9520f9316716d9e2`, ideal |
+| `kaypro.rom292a` | Kaypro 2X ROM (81-292A) | optional | no | `81-292a.u34`, 4096, `82711289d19e9b165e35324da010466d225e503a`, ideal |
+
+## Epson QX-10 (`qx10`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `qx10.ipl006` | QX-10 ROM, version 006 | **required** | no | `ipl006.bin`, 2048, `67cc0ae5055d472aa42eb40cddff6da69ffc6553`, ideal |
+| `qx10.font` | QX-10 character ROM | **required** | no | `qga.2e`, 4096, `9b96f6d78cfd402f8aec7c063ffb70a21b78eff0`, ideal |
+| `qx10.keyboard` | QX-10 keyboard ROM (8049) | **required** | no | `mbl8049h.5a`, 2048, `26b7f447acfe2c605dbe0fc98e6c777f0fa8a94d`, ideal |
+| `qx10.ipl003` | QX-10 ROM, version 003 | optional | no | `ipl003.bin`, 2048, `cc8c7d1aa0cca8f9753d40698b2dc6802fd5f890`, ideal |
 
 ## Jukebox (`jukebox`)
 

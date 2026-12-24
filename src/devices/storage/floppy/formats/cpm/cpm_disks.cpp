@@ -32,24 +32,24 @@ constexpr std::array<std::uint8_t, 10> kTikiOrder = {0, 5, 1, 6, 2, 7, 3, 8, 4, 
 constexpr std::array<std::uint8_t, 18> kTikiSingleOrder = {0, 9, 5, 14, 10, 1, 15, 6, 2, 11, 7, 16, 12, 3, 17, 8, 4, 13};
 
 constexpr auto kFormats = std::to_array<CpmDiskFormat>({
-    {.id = "osborne-dd", .name = "Osborne, double density", .machine = "osborne", .sectors = 5, .sector_size = 1024,
+    {.id = "osborne-dd", .name = "Osborne, double density", .machines = "osborne", .sectors = 5, .sector_size = 1024,
      .reserved_tracks = 3},
-    {.id = "osborne-sd", .name = "Osborne, single density", .machine = "osborne", .sectors = 10, .sector_size = 256,
+    {.id = "osborne-sd", .name = "Osborne, single density", .machines = "osborne", .sectors = 10, .sector_size = 256,
      .fm = true, .reserved_tracks = 3, .skew = 2, .block = 2048, .directory_blocks = 1},
-    {.id = "kaypro-4", .name = "Kaypro 4 and 10, two sides", .machine = "kaypro", .sides = 2, .first_sector = 0,
+    {.id = "kaypro-4", .name = "Kaypro 4 and 10, two sides", .machines = "kaypro", .sides = 2, .first_sector = 0,
      .second_side_first = 10, .second_side_head_0 = true, .order = kKayproOrder, .block = 2048},
-    {.id = "kaypro-2", .name = "Kaypro II, one side", .machine = "kaypro", .first_sector = 0, .order = kKayproOrder,
+    {.id = "kaypro-2", .name = "Kaypro II, one side", .machines = "kaypro", .first_sector = 0, .order = kKayproOrder,
      .directory_blocks = 4},
-    {.id = "qx10", .name = "Epson QX-10", .machine = "qx10", .sides = 2, .order = kQx10Order, .boot_cylinders = 2,
+    {.id = "qx10", .name = "Epson QX-10", .machines = "qx10", .sides = 2, .order = kQx10Order, .boot_cylinders = 2,
      .boot_sectors = 16, .boot_sector_size = 256, .reserved_tracks = 4, .block = 2048, .entries = 128},
-    {.id = "tiki-400k", .name = "Tiki 100, 400K", .machine = "tiki100", .sides = 2, .order = kTikiOrder,
+    {.id = "tiki-400k", .name = "Tiki 100, 400K", .machines = "tiki100", .sides = 2, .order = kTikiOrder,
      .reserved_tracks = 2, .block = 2048, .entries = 128},
-    {.id = "tiki-200k", .name = "Tiki 100, 200K", .machine = "tiki100", .order = kTikiOrder, .reserved_tracks = 2},
-    {.id = "tiki-800k", .name = "Tiki 100, 800K", .machine = "tiki100", .cylinders = 80, .sides = 2,
+    {.id = "tiki-200k", .name = "Tiki 100, 200K", .machines = "tiki100", .order = kTikiOrder, .reserved_tracks = 2},
+    {.id = "tiki-800k", .name = "Tiki 100, 800K", .machines = "tiki100", .cylinders = 80, .sides = 2,
      .order = kTikiOrder, .reserved_tracks = 2, .block = 2048, .entries = 128},
-    {.id = "tiki-90k", .name = "Tiki 100, single density", .machine = "tiki100", .sectors = 18, .sector_size = 128,
+    {.id = "tiki-90k", .name = "Tiki 100, single density", .machines = "tiki100", .sectors = 18, .sector_size = 128,
      .fm = true, .order = kTikiSingleOrder, .reserved_tracks = 3, .skew = 5, .directory_blocks = 1, .entries = 32},
-    {.id = "rm380z-sd", .name = "Research Machines 380Z, single density", .machine = "rm380z", .sectors = 16,
+    {.id = "rm380z-sd", .name = "Research Machines 380Z, single density", .machines = "rm380z", .sectors = 16,
      .sector_size = 128, .fm = true, .reserved_tracks = 3, .skew = 3},
 });
 
@@ -104,6 +104,19 @@ std::string extension_of(std::string_view name) {
     }
   }
   return extension;
+}
+
+// Of two lists of machines, between spaces.
+bool has_common_word(std::string_view first, std::string_view second) {
+  const std::string among = " " + std::string(second) + " ";
+  while (!first.empty()) {
+    const auto word = first.substr(0, first.find(' '));
+    if (!word.empty() && among.find(" " + std::string(word) + " ") != std::string::npos) {
+      return true;
+    }
+    first.remove_prefix(std::min(word.size() + 1, first.size()));
+  }
+  return false;
 }
 
 bool is_name_byte(std::uint8_t value) {
@@ -318,7 +331,7 @@ std::optional<WrittenDisk> write_cpm_disk(const FluxDisk& disk, std::string_view
   const std::string plain(extensions.substr(0, extensions.find(' ')));
   bool single_density = false;
   for (const auto& format : kFormats) {
-    if (format.machine != machine) {
+    if (!has_common_word(format.machines, machine)) {
       continue;
     }
     auto image = cpm_sectors_from_flux(disk, format);
@@ -349,9 +362,9 @@ std::optional<WrittenDisk> write_cpm_disk(const FluxDisk& disk, std::string_view
   });
 }
 
-const CpmDiskFormat* identify_cpm_sectors(std::span<const std::uint8_t> image, std::string_view machine) {
+const CpmDiskFormat* identify_cpm_sectors(std::span<const std::uint8_t> image, std::string_view machines) {
   for (const auto& format : kFormats) {
-    if (!machine.empty() && format.machine != machine) {
+    if (!machines.empty() && !has_common_word(format.machines, machines)) {
       continue;
     }
     // whole, or cut after the last block in use, which a disk written by a tool often is
@@ -364,16 +377,19 @@ const CpmDiskFormat* identify_cpm_sectors(std::span<const std::uint8_t> image, s
   return nullptr;
 }
 
+std::size_t cpm_file_room(const CpmDiskFormat& format) {
+  const std::size_t reserved = cpm_data_start(format) - format.boot_bytes();
+  return ((format.data_bytes() - reserved) / format.block - format.directory_blocks) * format.block;
+}
+
 FluxDisk cpm_disk_with_file(const CpmDiskFormat& format, std::string_view file_name,
                             std::span<const std::uint8_t> file) {
   const std::size_t block = format.block;
   const std::size_t blocks = format.data_bytes() / block;
   const bool wide = blocks > 256;
-  const std::size_t reserved =
-      static_cast<std::size_t>(format.reserved_tracks - format.boot_cylinders * format.sides) * format.track_bytes();
-  const std::size_t usable = (format.data_bytes() - reserved) / block;
+  const std::size_t reserved = cpm_data_start(format) - format.boot_bytes();
   const std::size_t needed = (file.size() + block - 1) / block;
-  if (format.directory_blocks + needed > usable) {
+  if (file.size() > cpm_file_room(format)) {
     throw DiskFormatError("the program is too long for one disk of the machine");
   }
   std::vector<std::uint8_t> data(format.data_bytes() - reserved, kErased);
@@ -470,7 +486,7 @@ FluxDisk load_cpm_disk(std::span<const std::uint8_t> file, std::string_view name
   const bool has_header = is_imd(file) || is_td0(file) || is_cpc_dsk(file);
   if (!has_header) {
     for (const auto& format : kFormats) {
-      if (format.machine == machine && file.size() == format.image_bytes()) {
+      if (has_common_word(format.machines, machine) && file.size() == format.image_bytes()) {
         return flux_from_cpm_sectors(file, format);
       }
     }
