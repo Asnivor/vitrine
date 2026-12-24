@@ -76,6 +76,9 @@ private:
     /// Filter length
     int firN;
 
+    /// Vitrine: both are in 2^-24ths of a cycle, not 1024ths, for a sound that keeps in step with the picture
+    static constexpr int FRACTION_BITS = 24;
+
     const int cyclesPerSample;
 
     int sampleOffset = 0;

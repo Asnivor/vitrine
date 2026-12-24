@@ -51,8 +51,7 @@ int Sid::clock(unsigned cycles, std::int16_t* out) {
   return cycles == 0 ? 0 : impl_->sid.clock(cycles, out);
 }
 
-// The resampler steps in whole 1024ths of a cycle (rounded down), so it makes a little more than the nominal
-// rate: a thousandth's headroom covers it, and a few samples for the filter's start.
+// The nominal count, with a thousandth's headroom and a few samples for the filter's start.
 int Sid::max_samples(unsigned cycles) const {
   return static_cast<int>(std::ceil(static_cast<double>(cycles) * config_.sample_rate / config_.clock_hz * 1.001)) + 8;
 }

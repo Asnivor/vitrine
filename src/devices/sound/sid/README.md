@@ -24,6 +24,8 @@ Each ported file keeps its notice and gains a `Derived from:` line. Vitrine's ch
 - **State:** `State::sync_state` (in `state_sync.cpp`, Vitrine's own) syncs every field `State::saveState`
   copies, field by field, plus the output noise generator (`Noise`, now a friend of `State`).
   `saveState`'s `memcpy` of a struct would put its padding bytes in the state.
+- **The resampler's step** is in 2^-24ths of a cycle. Upstream's 1024ths, rounded down in each of its two passes, made up to
+  0.035% too much sound, over a second an hour: a long recording's sound would run late.
 - **Not ported:** the public `residfp/residfp.{h,cpp}` façade, `version.cc`, and the resampler's test
   program. Vitrine calls `SID` directly.
 

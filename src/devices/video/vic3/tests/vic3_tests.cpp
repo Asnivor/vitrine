@@ -134,7 +134,7 @@ TEST_CASE("VIC-III: 80 columns take half dots and the slow processor's cycles", 
   board.vic.write(0x16, 0x09);  // they come a dot early
   board.frames(2);
   CHECK(board.count(kWhite) == 1);
-  CHECK(board.find(kWhite).x == left);
+  CHECK(board.find(kWhite).x == left + 64 * 8);  // the matrix is at $0000 now, so $0400 is row 12, column 64
   std::fill_n(board.characters.begin() + 8, 8, std::uint8_t{0xFF});
   board.frames(2);
   CHECK(board.count(kWhite) == 8L * 8);

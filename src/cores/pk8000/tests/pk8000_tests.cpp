@@ -236,9 +236,8 @@ TEST_CASE("PK8000 CP/M starts from a card (local)", "[pk8000][local]") {
   machine.press({"Key I"});
   machine.press({"Key R"});
   machine.press({"Key Enter"});
-  machine.run(400);
+  CHECK(machine.run_until([&] { return in_memory(machine, "TETRIS"); }, 1500)); // the directory has been read
   CHECK(machine.lit_pixels() > 5000);
-  CHECK(in_memory(machine, "TETRIS")); // the directory has been read
   cores::testing::check_replay(machine, 120, [](int frame) {
     return frame % 20 < 5 ? std::vector<std::string>{"Key D"} : std::vector<std::string>{};
   });

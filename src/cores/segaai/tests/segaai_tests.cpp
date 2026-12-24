@@ -150,6 +150,9 @@ TEST_CASE("The Sega AI's tape receiver gives the bits back, to an 8251", "[segaa
       serial.receive_clock(*bit);
       if (serial.receive_ready()) {
         read += static_cast<char>(serial.read_data());
+        if (read.ends_with("\xCA\x35")) {
+          serial.write_control(0x14);  // the errors are of the leader, before it was in step
+        }
       }
     }
   }
@@ -380,9 +383,8 @@ TEST_CASE("Every Kumon tape's directory agrees with its sum", "[segaai][local]")
   }
 }
 
-TEST_CASE("The Sega AI finds and plays a tape by itself", "[segaai][local]") {
+TEST_CASE("The Sega AI finds and plays a Kumon tape by itself, with no card", "[segaai][local]") {
   TestMachine machine("segaai", "segaai");
-  machine.insert_file("card", kSoftware / "segacards/alice_world.bin");
   machine.insert_file("tape", kSoftware / "segatapes/alice world (1986).flac");
   auto* light = machine.session().core().service<emu::DriveLight>();
   REQUIRE(light != nullptr);

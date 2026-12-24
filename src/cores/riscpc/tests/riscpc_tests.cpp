@@ -61,7 +61,8 @@ TEST_CASE("Risc PC: each model starts RISC OS (local)", "[riscpc]") {
   const auto video = session->core().video();
   CHECK(video.width >= 640);
   CHECK(colours(video) >= 6); // the desktop's icon bar
-  CHECK_FALSE(session->core().counters().is_lag);
+  // The A7000's mouse sends its movements, so that nothing is read while it rests.
+  CHECK(session->core().counters().is_lag == model.starts_with("a7000"));
 }
 
 TEST_CASE("Risc PC: a saved state replays exactly (local)", "[riscpc]") {

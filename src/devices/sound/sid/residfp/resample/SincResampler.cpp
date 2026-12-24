@@ -192,7 +192,7 @@ SincResampler::SincResampler(
         double clockFrequency,
         double samplingFrequency,
         double highestAccurateFrequency) :
-    cyclesPerSample(static_cast<int>(clockFrequency / samplingFrequency * 1024.))
+    cyclesPerSample(static_cast<int>(clockFrequency / samplingFrequency * (1 << FRACTION_BITS) + 0.5))
 {
 #ifdef __cpp_lib_math_constants
     constexpr double PI = std::numbers::pi;
@@ -313,14 +313,14 @@ bool SincResampler::input(int32_t input)
     sample[sampleIndex] = sample[sampleIndex + RINGSIZE] = input;
     sampleIndex = (sampleIndex + 1) & (RINGSIZE - 1);
 
-    if (unlikely(sampleOffset < 1024))
+    if (unlikely(sampleOffset < (1 << FRACTION_BITS)))
     {
-        outputValue = fir(sampleOffset);
+        outputValue = fir(sampleOffset >> (FRACTION_BITS - 10));
         ready = true;
         sampleOffset += cyclesPerSample;
     }
 
-    sampleOffset -= 1024;
+    sampleOffset -= 1 << FRACTION_BITS;
 
     return ready;
 }

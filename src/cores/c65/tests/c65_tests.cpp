@@ -262,7 +262,7 @@ TEST_CASE("C65: a field's sound is as long as its picture (local)", "[c65]") {
     auto session = machine({{"model", model}});
     std::size_t samples = 0;
     const auto idle = session->make_input();
-    session->run_frame(idle); // a short one, as the machine is switched on near a field's end
+    run(*session, 100); // the first field is a short one, and the ROM changes the picture's kind while it starts
     for (int i = 0; i < 200; ++i) {
       session->run_frame(idle);
       samples += session->core().audio().samples.size() / 2;

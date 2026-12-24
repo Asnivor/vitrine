@@ -9,8 +9,9 @@ A computer for small children, sold in Japan in 1986, to schools and through Kum
 ## Status
 
 Its cards start and play: tried are Okeiko Aiueo, Hanamaru Aiueo, Henshin Kanji, Pinpon Numbers, Eigo no Uta 1, Mozart Academy and AI
-Enikki, and Alice World with its tape, which the card winds and plays by itself. The counts of all sixteen recordings are found.
-A tape does nothing without its card.
+Enikki, and Alice World. Kumon's tapes need no card: the machine finds the program on the tape, loads it and starts it, in about
+two minutes. Alice World's was played as far as its first scene. The English tapes ("Eigo de") need their own card. The counts of
+all sixteen recordings are found.
 
 ## The machine
 
