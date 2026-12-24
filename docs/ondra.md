@@ -78,7 +78,7 @@ joystick, `NMI` the button on the case that stops a program. Then the tape's but
 ## 8. Checked with
 
 - **ViLi:** Jetpac, Galaxians, Jet Set Willy, Tenebra, Falling Blocks, Bratrstvo kočičí pracky and Ondra mezi balvany load
-  from `.tap` or `.wav` and start. The screen is black while a tape loads: the ROM stops the picture.
+  from `.tap` or `.wav` and start, Falling Blocks and Ondra mezi balvany from `.bin` too. The screen is black while a tape loads: the ROM stops the picture.
 - **MIKOS:** BASIC EXP and TEDIT load from recordings and start; Česká abeceda and Balvany load and return to the prompt.
   Tool 80's first part loads, then the screen stays black.
 - **BASIC in ROM** and Ondra+'s menu appear, and Ondra+ loads from tape.
