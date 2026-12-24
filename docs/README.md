@@ -197,6 +197,12 @@ into that repo and will drift.
 | [bk.md](bk.md) | The Elektronika BK core (status first): BK-0010, BK-0010-01 and BK-0011M, the 1801VM1 and its timing, FOCAL and BASIC, the pages, palettes and frame interrupt, tapes and .bin files, the floppy controller, the AY and the Covox, firmware and compatibility |
 | [newbrain.md](newbrain.md) | The Grundy NewBrain core (status first): models A and AD, the Z80A and the COP420 running their own ROMs, the picture that takes the bus, the fluorescent display, two cassettes, the printer, firmware and compatibility |
 | [lviv.md](lviv.md) | The PK-01 Lviv core (status first): the production machine and the prototype, three ROMs, the four-colour picture, the waits in RAM, the keyboard, the joystick from a game's own drawing, tapes, firmware and compatibility |
+| [vip.md](vip.md) | The COSMAC VIP core (status first): the VP-711 and VP-111, CHIP-8 and CHIP-8X programs, the colour, sound, BASIC and keyboard boards, tapes, firmware and what was checked |
+| [elf2.md](elf2.md) | The Netronics ELF II core (status first): programs keyed in with the switches, the Giant Board, Tiny BASIC, CHIP-8, tapes |
+| [telmac.md](telmac.md) | The Telmac 1800, Telmac 2000 and Oscom Nano core (status first): the CDP1861 and CDP1864 pictures, colour, monitors, CHIP-8, tapes, what is guessed |
+| [comx35.md](comx35.md) | The COMX-35 core (status first): PAL and NTSC, the CDP1869 video system, the keyboard encoder, the expansion box with disks and joysticks, tapes |
+| [pecom.md](pecom.md) | The Pecom 32 and 64 core (status first): the ROMs, the refresh that sets the CPU's speed, the keyboard, real tapes |
+| [tmc600.md](tmc600.md) | The Telmac TMC-600 core (status first): a colour for each character, the clock interrupt, the two crystals, the keyboard, tapes |
 | [dai.md](dai.md) | The DAI Personal Computer core (status first): the 8080 and its waits, a picture read from a list in RAM, three voices in stereo, the paddles, `.dai` tapes and how they are loaded, firmware and compatibility |
 | [pegasus.md](pegasus.md) | The Aamber Pegasus core (status first): a 6809 that draws its own picture, eight monitors, programs in ROM sockets, tapes |
 | [applix.md](applix.md) | The Applix 1616 core (status first): the 68000 and its waits, six system ROMs, the 6845's picture, the sound converter, the disk card with its Z80 |

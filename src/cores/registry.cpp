@@ -31,6 +31,9 @@
 #include "cores/dragonbeta/dragonbeta.h"
 #include "cores/einstein/einstein.h"
 #include "cores/electron/electron.h"
+#include "cores/comx35/comx35.h"
+#include "cores/elf2/elf2.h"
+#include "cores/pecom/pecom.h"
 #include "cores/enterprise/enterprise.h"
 #include "cores/exl100/exl100.h"
 #include "cores/fm7/fm7.h"
@@ -87,6 +90,8 @@
 #include "cores/super80/super80.h"
 #include "cores/svi/svi.h"
 #include "cores/testcore/testcore.h"
+#include "cores/telmac/telmac.h"
+#include "cores/tmc600/tmc600.h"
 #include "cores/thomson/thomson.h"
 #include "cores/ti99/ti99.h"
 #include "cores/triton/triton.h"
@@ -96,6 +101,7 @@
 #include "cores/vector06/vector06.h"
 #include "cores/vg5000/vg5000.h"
 #include "cores/vic20/vic20.h"
+#include "cores/vip/vip.h"
 #include "cores/vtech/vtech.h"
 #include "cores/x1/x1.h"
 #include "cores/x68000/x68000.h"
@@ -136,9 +142,10 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &bk_factory(), &newbrain_factory(), &korvet_factory(), &agat_factory(), &uknc_factory(),
       &vector06_factory(), &pmd85_factory(), &pasopia_factory(), &kc87_factory(), &z88_factory(),
       &m100_factory(), &tutor_factory(), &osborne_factory(), &kaypro_factory(), &qx10_factory(),
-      &phc25_factory(), &rx78_factory(), &smc777_factory(), &fp1100_factory(), &multi8_factory(),
-      &dai_factory(), &pegasus_factory(),
-      &applix_factory(), &triton_factory(), &cortex_factory(), &poly1_factory(), &jukebox_factory(),
+      &dai_factory(), &pegasus_factory(), &applix_factory(), &triton_factory(), &cortex_factory(),
+      &poly1_factory(), &vip_factory(), &elf2_factory(), &telmac_factory(), &comx35_factory(),
+      &pecom_factory(), &tmc600_factory(), &phc25_factory(), &rx78_factory(), &smc777_factory(),
+      &fp1100_factory(), &multi8_factory(), &jukebox_factory(),
       &testcore_factory(),
   });
   return kCores;

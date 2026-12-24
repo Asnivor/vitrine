@@ -270,6 +270,24 @@ constexpr FolderWord kFolders[] = {
     {"rx78", "rx78"},
     {"phc-25", "phc25"},
     {"phc25", "phc25"},
+    {"cosmac vip", "vip"},
+    {"rca vip", "vip"},
+    {"vip", "vip"},
+    {"chip-8", "vip"},
+    {"elf ii", "elf2"},
+    {"elf2", "elf2"},
+    {"netronics", "elf2"},
+    {"tmc-600", "tmc600"},
+    {"tmc600", "tmc600"},
+    {"telmac 1800", "telmac", "telmac1800"},
+    {"telmac", "telmac"},
+    {"oscom nano", "telmac", "nano"},
+    {"comx-35", "comx35"},
+    {"comx35", "comx35"},
+    {"comx", "comx35"},
+    {"pecom 32 & 64", "pecom"},
+    {"pecom 32", "pecom", "pecom32"},
+    {"pecom", "pecom"},
     {"dai personal computer", "dai"},
     {"aamber pegasus", "pegasus"},
     {"applix 1616", "applix"},
@@ -716,6 +734,12 @@ const std::vector<ExtensionCores>& extensions() {
       {"z13", {"z1013"}},
       {"lvt", {"lviv"}},
       {"phc", {"phc25"}},
+      {"ch8", {"vip", "telmac", "elf2"}},
+      {"c8", {"vip", "telmac", "elf2"}},
+      {"c8x", {"vip"}},
+      {"comx", {"comx35"}},
+      {"pecom", {"pecom"}},
+      {"tmc600", {"tmc600"}},
       {"dai", {"dai"}},
       {"r0m", {"vector06"}},
       {"fdd", {"vector06"}},
@@ -810,6 +834,12 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   if (core == "pet") { // the first PETs' BASIC can't load from a disk
     return ext == "d64" || ext == "d80" || ext == "d82" ? "4032" : "";
   }
+  if (core == "vip" && ext == "c8x") { // CHIP-8X draws in colour
+    return "vp-711-colour";
+  }
+  if (core == "comx35" && (ext == "img" || ext == "imd" || ext == "td0" || ext == "hfe")) {
+    return "comx35p-box";
+  }
   if (core == "amstradcpc" && ext == "cpr") {
     return "gx4000";
   }
@@ -882,9 +912,10 @@ Recognised recognise(const std::filesystem::path& path, std::string_view name, s
   // C64's TAP, which some programs also wrote for a VIC-20's tape; and a DSK's sectors.
   const bool certain = cores.size() == 1 && ext != "rom" && ext != "tap" && ext != "dsk";
   const bool by_contents = !cores.empty();
-  // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges are kept so.
-  const bool cartridge = ext == "bin" && (folder.core == "tutor" || folder.core == "z88" || folder.core == "rx78");
-  if (!by_contents && !cartridge && (ext == "bin" || ext == "bas")) {
+  // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
+  constexpr std::array<std::string_view, 6> kKeptAsBin = {"tutor", "z88", "rx78", "vip", "elf2", "telmac"};
+  const bool kept_so = ext == "bin" && std::ranges::find(kKeptAsBin, folder.core) != kKeptAsBin.end();
+  if (!by_contents && !kept_so && (ext == "bin" || ext == "bas")) {
     return result;
   }
   if (!by_contents) {

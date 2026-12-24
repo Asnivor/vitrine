@@ -120,6 +120,7 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | Tomy Tutor | [tutor.md](tutor.md) | The Pyuuta Mk II; the device at &E600; software on tape to try |
 | Specialist | [specialist.md](specialist.md) §9 | A ROM disk (no dump), the MX's later controllers, the Lik's own keyboard rows, Pango on the Lik |
 | PK-01 Lviv | [lviv.md](lviv.md) §9 | Snapshots (none here), the printer, five programs that stop with a BASIC error, seven whose second part doesn't end |
+| CDP1802 machines | [vip.md](vip.md) §8, [elf2.md](elf2.md) §8, [telmac.md](telmac.md) §8, [comx35.md](comx35.md) §8, [pecom.md](pecom.md) §8, [tmc600.md](tmc600.md) §8 | The COMX-35's 80-column, printer and F&M cards, the Telmac 1800's own ROM (no dump), the TMC-600's sound filter and clock chip, period tapes for the TMC-600, a free photograph of the ELF II, a closed Pecom and the Nano |
 | DAI | [dai.md](dai.md) §9 | The AM9511, disks and cards on the outside bus, Dai Runner |
 | Aamber Pegasus | [pegasus.md](pegasus.md) §7 | The user port, a photograph for the card |
 | Applix 1616 | [applix.md](applix.md) §7 | The SCSI hard disk, the mouse, more software, a photograph for the card |
