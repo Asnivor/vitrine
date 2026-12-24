@@ -254,20 +254,61 @@ TEST_CASE("Apple III Business BASIC runs a typed line (local)", "[apple3][local]
   CHECK(machine.run_until([&] { return shows(machine, "SOS.KERNEL") || shows(machine, "SOS.INTERP"); }, 20 * kSecond));
 }
 
+TEST_CASE("Apple III passes its Confidence Program's checks (local)", "[apple3][local]") {
+  TestMachine machine(kCore, kCore);
+  boot(machine, "Apple III Confidence Program v1.1 (1981)(Apple)");
+  REQUIRE(machine.run_until([&] { return shows(machine, "Machine Configuration"); }, 60 * kSecond));
+  machine.run(2 * kSecond);
+  type(machine, "\n");
+  REQUIRE(machine.run_until([&] { return shows(machine, "ACIA"); }, 60 * kSecond));
+  machine.run(5 * kSecond);
+  INFO(screen(machine, 80));
+  // The memory, the drives, both VIAs' timers, shift registers and interrupts, and the serial chip.
+  CHECK(shows(machine, "Memory Map good for: 256K"));
+  CHECK_FALSE(shows(machine, " err"));
+  CHECK_FALSE(shows(machine, "detected"));
+}
+
 TEST_CASE("Apple III disks start (local)", "[apple3][local]") {
-  const char* const kNames[] = {"Apple III System Utilities v1.2 (1983)(Apple)", "Atomic Defense (1982)(Hertzfeld, Andy)",
-                                "Apple III System Demonstrations v1.1 (1981-02)(Apple)", "Sandman v1.3 (1986)(On Three)(US)",
-                                "Apple III Confidence Program v1.1 (1981)(Apple)", "Apple II Emulation Mode (19xx)(-)"};
+  const char* const kNames[] = {"Apple III System Utilities v1.2 (1983)(Apple)",
+                                "Atomic Defense (1982)(Hertzfeld, Andy)",
+                                "Apple III System Demonstrations v1.2 (1981)(Apple)",
+                                "Apple Chomp (1984)(Kunesh, Dan A.)",
+                                "Sandman v1.3 (1986)(On Three)(US)",
+                                "Apple III Confidence Program v1.1 (1981)(Apple)",
+                                "Apple II Emulation Mode (19xx)(-)"};
   for (const char* name : kNames) {
     INFO(name);
     TestMachine machine(kCore, kPlus);
     boot(machine, name);
-    machine.run(40 * kSecond);
+    machine.run(45 * kSecond); // past the words that SOS shows as it starts
+    CHECK(machine.run_until([&] { return machine.lit_pixels() > 100; }, 35 * kSecond));
+    machine.run(5 * kSecond);
     INFO(screen(machine, 80));
     CHECK_FALSE(shows(machine, "RETRY"));
     CHECK_FALSE(shows(machine, "I/O ERROR"));
+    CHECK_FALSE(shows(machine, "NOT FOUND"));
+    CHECK_FALSE(shows(machine, "SYSTEM FAILURE"));
     CHECK(machine.lit_pixels() > 100);
   }
+}
+
+TEST_CASE("Apple III becomes an Apple II (local)", "[apple3][local]") {
+  TestMachine machine(kCore, kCore);
+  boot(machine, "Original Apple II Emulation Disk (19xx)(WAP III SIG)(PD)(Side A & B)[3EMM-01]");
+  REQUIRE(machine.run_until([&] { return shows(machine, "SELECT FIRMWARE OPTION"); }, 30 * kSecond));
+  machine.run(kSecond);
+  type(machine, "2"); // Applesoft
+  REQUIRE(machine.run_until([&] { return shows(machine, "AND PRESS THE RETURN KEY"); }, 30 * kSecond));
+  machine.insert_file("disk1", cores::testing::kLocalData / "apple2" / "os" / "Apple DOS v3.3 (1980)(Apple).do");
+  machine.run(kSecond);
+  type(machine, "\n");
+  REQUIRE(machine.run_until([&] { return shows(machine, "DOS VERSION 3.3"); }, 40 * kSecond));
+  machine.run(5 * kSecond);
+  type(machine, "PRINT 6*7\n");
+  machine.run(kSecond);
+  INFO(screen(machine, 40));
+  CHECK(shows(machine, "\n42\n"));
 }
 
 TEST_CASE("Apple III writes to its disks (local)", "[apple3][local]") {
@@ -277,16 +318,21 @@ TEST_CASE("Apple III writes to its disks (local)", "[apple3][local]") {
   auto* bay = machine.session().core().service<emu::MediaBay>();
   REQUIRE(bay != nullptr);
   bay->set_write_protected(machine.slot("disk1"), false);
-  const auto before = bay->written(machine.slot("disk1"), 0);
+  CHECK_FALSE(bay->written(machine.slot("disk1"), 0).has_value()); // nothing has been
   type(machine, "10 PRINT 6*7\nSAVE VITRINE\n");
   machine.run(15 * kSecond);
   type(machine, "CATALOG\n");
-  CHECK(machine.run_until([&] { return shows(machine, "VITRINE  "); }, 20 * kSecond));
+  CHECK(machine.run_until([&] { return shows(machine, "VITRINE         01/24/84 10:0"); }, 20 * kSecond));
   INFO(screen(machine, 80));
   const auto after = bay->written(machine.slot("disk1"), 0);
-  REQUIRE(before.has_value());
   REQUIRE(after.has_value());
-  CHECK(before->image != after->image);
+
+  TestMachine second(kCore, kCore);
+  second.insert("disk1", after->image, "saved.dsk");
+  second.press({"Power"}, 2, 0);
+  REQUIRE(second.run_until([&] { return screen(second, 80).find("\n)") != std::string::npos; }, 60 * kSecond));
+  type(second, "RUN VITRINE\n");
+  CHECK(second.run_until([&] { return shows(second, "\n42\n"); }, 20 * kSecond));
 }
 
 TEST_CASE("Apple III states replay exactly (local)", "[apple3][local]") {

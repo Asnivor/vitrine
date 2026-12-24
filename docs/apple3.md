@@ -4,8 +4,8 @@ Core id `apple3`: Apple's business machine of 1980 and the III Plus of 1983.
 
 ## 1. Status
 
-Written (2026-12-23). **Not yet built or tested**: the first build is asked for. See
-[apple3-progress.md](apple3-progress.md).
+Works (2026-12-24): SOS, Business BASIC, Pascal, COBOL, the utilities, Apple's demonstrations, games in colour, and
+Apple's own Confidence Program. It runs at four to eight times real time.
 
 - **Models.** Apple III and III Plus, with 128K, 256K or 512K.
 - **Picture.** 40 columns in colour, 80 columns, four graphics modes, characters in RAM, smooth scrolling.
@@ -35,6 +35,8 @@ Written (2026-12-23). **Not yet built or tested**: the first build is asked for.
   times a second, thirty with the solid Apple key.
 - **Joysticks.** The converter charges and then runs down at a steady rate; the program counts how long.
 - **Bell.** Any access to `C040`: 1 kHz for a tenth of a second.
+- **Clock chip.** It has no year. SOS keeps the year's two digits in the chip's memory, at 0E and 0F, and finds there the
+  year of `rtc_start`.
 - **Serial port.** The 6551 is there with nothing plugged in. The four slots are empty.
 - **Apple II emulation.** The disk's program clears bit 6 of the bank register, and the VIAs are gone until a reset. The
   picture is then the Apple II core's, with the Apple III's characters.
@@ -44,6 +46,11 @@ Written (2026-12-23). **Not yet built or tested**: the first build is asked for.
 Put the disk in **Disk drive (built in)** and switch on. If the machine already says `RETRY`, press a key or RESET with
 CONTROL. SOS disks start by themselves. For Apple II disks, start the Apple II emulation disk first, choose the slots'
 settings, then change the disk and press Return.
+
+Many images of SOS disks are in files named for the other sector order (`.dsk` for `.po`, or the reverse). Where the
+volume's directory lies in the file settles it, so either name works.
+
+A disk that says `FILE 'SOS.KERNEL' NOT FOUND` holds data or programs only: start another first, then insert it.
 
 ## 4. Settings
 
@@ -78,8 +85,23 @@ approximation; the PROM is the one the Apple II core uses.
 ## 8. Tests
 
 `[apple3]`, in `src/cores/apple3/tests`, `src/devices/rtc/mm58167/tests` and the Disk II's: banks, X bytes, keyboard codes,
-the converter, the ROM's own tests at each memory size, Business BASIC with a typed line and a catalogue, six disks that
-start, a program saved to a disk, and states.
+the converter, the ROM's own tests at each memory size, the Confidence Program's, Business BASIC with a typed line and a
+catalogue, seven disks that start, an Apple II's DOS 3.3 in the emulation, a program saved to a disk and run from it on a
+second machine, and states.
+
+By hand, with pictures (2026-12-24):
+
+| Software | Result |
+|---|---|
+| Confidence Program 1.1 | Memory test, and all ten video test screens. Its shift register and serial tests failed until the corrections of 2026-12-24, whose build is still to come |
+| System Utilities 1.1, 1.2, 1.3 | Menu. The screen is off for half a minute while they load |
+| Business BASIC 1.1, 1.23 | Prompt and catalogue |
+| Pascal 1.0, 1.1; COBOL 1.0 | Command line |
+| Software Revision Utility, BOS, Mail List Manager, Apple Speller III, The Card Machine | Start |
+| System Demonstrations 1.2 | Charts in colour |
+| Sandman, Atomic Defense, Apple Chomp, Tic-Tac-Toe | Start; Sandman in 128K too, and the sound of the first two was measured |
+| Emulation disk with DOS 3.3, and with Choplifter | DOS's catalogue; the game's demonstration in colour |
+| System Demonstrations 1.1 | `SYSTEM FAILURE = $06`: protected, see section 10 |
 
 ## 9. Decisions
 
@@ -88,11 +110,20 @@ start, a program saved to a disk, and states.
 - **80 columns** are white on the colour monitor; MAME has them green.
 - **One phosphor** shows the sixteen colours as shades in the order of their numbers, as the machine's own grey scale
   does.
+- **The sixteen colours** are the same in text and graphics. MAME has a second set for the text, with other shades of
+  magenta, pink, yellow and aqua and the two greys exchanged; the video circuit has one set of four colour lines for
+  both, so Vitrine has one set of colours. That is reasoned, not measured on a machine.
+- **The 6551** has 00 in its command register after a programmed reset, because the Confidence Program tests for it.
 - **Smooth scrolling** moves the graphics only, as in MAME.
 - **The clock chip** is fitted by default, because the software shows dates with it.
 
 ## 10. Open
 
+- About a third of the 190 local SOS disks have been started by hand; the rest have not.
+- **Protected disks.** SOS 1.1 can decrypt a program with the volume numbers that the original disk has in the sector
+  headers of eight tracks. A sector image doesn't hold them, so System Demonstrations 1.1 needs a WOZ.
+- **The local `Apple II Emulation Mode (19xx)(-)`** has blank sectors where five pages of the Apple II's ROM belong: its menu
+  comes, but DOS doesn't start. The Washington Apple Pi's copy, `[3EMM-01]`, is whole.
 - **Hard disk.** The Lisa's branch has a shared `ProfileDrive`, whose lines and exchange (CMD, strobe, busy, 55) are the
   Apple III's too. Its times are counts of the machine's clock, which suits this core. Missing for the Apple III:
   - the interface card in a slot, with its registers and interrupt. Their description hasn't been found; SOS's own

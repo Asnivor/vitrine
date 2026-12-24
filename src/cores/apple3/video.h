@@ -76,7 +76,7 @@ private:
 
   bool emulating_ = false; // the last picture was an Apple II's
   std::array<std::uint8_t, static_cast<std::size_t>(kPictureWidth) * kLines> dots_{};
-  std::array<std::uint32_t, 32> colours_{};
+  std::array<std::uint32_t, 16> colours_{};
   std::array<std::uint32_t, static_cast<std::size_t>(kWidth) * kHeight> image_{};
   apple2::Video apple2_;
 };

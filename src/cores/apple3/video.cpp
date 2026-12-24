@@ -13,23 +13,32 @@ namespace {
 constexpr std::uint32_t kBlackPixel = 0xFF000000u;
 constexpr std::uint8_t kBlack = 0;
 constexpr std::uint8_t kWhite = 15;
-constexpr std::uint8_t kGraphicsColours = 16; // the second half of the palette
-constexpr std::uint8_t kNotInverse = 0x80;    // of a character's code
-constexpr std::uint8_t kFlashing = 0x80;      // of a row of its dots
+constexpr std::uint8_t kNotInverse = 0x80; // of a character's code
+constexpr std::uint8_t kFlashing = 0x80;   // of a row of its dots
 constexpr std::uint8_t kGlyphDots = 0x7F;
 
 constexpr std::size_t kTextPage1 = 0x0400;
 constexpr std::size_t kTextPage2 = 0x0800;
 constexpr std::size_t kGraphicsPage = 0x2000; // in bank 0, whose first byte is at 2000 for the 6502
 
-// The colours as red, green and blue, 0 to 15 each: the text's sixteen, then the graphics'.
-constexpr std::array<std::array<std::uint8_t, 3>, 32> kPalette = {{
-    {0x0, 0x0, 0x0}, {0x5, 0x0, 0x5}, {0x0, 0x0, 0x9}, {0xD, 0x2, 0xD}, {0x0, 0x7, 0x2}, {0xA, 0xA, 0xA},
-    {0x2, 0x2, 0xF}, {0x6, 0xA, 0xF}, {0x8, 0x5, 0x0}, {0xF, 0x6, 0x0}, {0x5, 0x5, 0x5}, {0xF, 0x9, 0xF},
-    {0x1, 0xD, 0x0}, {0xE, 0xE, 0x0}, {0x4, 0xE, 0xD}, {0xF, 0xF, 0xF},
-    {0x0, 0x0, 0x0}, {0xD, 0x0, 0x3}, {0x0, 0x0, 0x9}, {0xD, 0x2, 0xD}, {0x0, 0x7, 0x2}, {0x5, 0x5, 0x5},
-    {0x2, 0x2, 0xF}, {0x6, 0xA, 0xF}, {0x8, 0x5, 0x0}, {0xF, 0x6, 0x0}, {0xA, 0xA, 0xA}, {0xF, 0x9, 0x8},
-    {0x1, 0xD, 0x0}, {0xF, 0xF, 0x0}, {0x4, 0xF, 0x9}, {0xF, 0xF, 0xF},
+// The sixteen colours as red, green and blue, 0 to 15 each.
+constexpr std::array<std::array<std::uint8_t, 3>, 16> kPalette = {{
+    {0x0, 0x0, 0x0},
+    {0xD, 0x0, 0x3},
+    {0x0, 0x0, 0x9},
+    {0xD, 0x2, 0xD},
+    {0x0, 0x7, 0x2},
+    {0x5, 0x5, 0x5},
+    {0x2, 0x2, 0xF},
+    {0x6, 0xA, 0xF},
+    {0x8, 0x5, 0x0},
+    {0xF, 0x6, 0x0},
+    {0xA, 0xA, 0xA},
+    {0xF, 0x9, 0x8},
+    {0x1, 0xD, 0x0},
+    {0xF, 0xF, 0x0},
+    {0x4, 0xF, 0x9},
+    {0xF, 0xF, 0xF},
 }};
 
 constexpr std::uint32_t pixel(int red, int green, int blue) {
@@ -144,8 +153,8 @@ void Video::graphics(Dots dots, int line, int column, std::span<const std::uint8
     }
     return;
   }
-  const auto ink = colour ? static_cast<std::uint8_t>(kGraphicsColours + (second >> 4)) : kWhite;
-  const auto paper = colour ? static_cast<std::uint8_t>(kGraphicsColours + (second & 0x0F)) : kBlack;
+  const auto ink = colour ? static_cast<std::uint8_t>(second >> 4) : kWhite;
+  const auto paper = colour ? static_cast<std::uint8_t>(second & 0x0F) : kBlack;
   for (int dot = 0; dot < kCellDots; ++dot) {
     dots[static_cast<std::size_t>(dot)] = (first >> (dot / 2) & 1) != 0 ? ink : paper;
   }
@@ -200,7 +209,7 @@ void Video::set_monitor(std::string_view name) {
                                                         : std::array{0xFF, 0xFF, 0xFF};
   for (std::size_t index = 0; index < colours_.size(); ++index) {
     const auto& rgb = kPalette[index];
-    const int shade = static_cast<int>(index % 16);
+    const int shade = static_cast<int>(index);
     colours_[index] = colour ? pixel(rgb[0] * kLevel, rgb[1] * kLevel, rgb[2] * kLevel)
                              : pixel(phosphor[0] * shade / 15, phosphor[1] * shade / 15, phosphor[2] * shade / 15);
   }

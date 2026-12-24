@@ -109,6 +109,10 @@ public:
     }
     add_power_buttons();
     drives_.attach(bay_);
+    for (auto* via : {&environment_via_, &bank_via_}) {
+      via->set_shift_register(true);
+      via->set_external_shift_clock(true);
+    }
 
     ram_domain_.rebind(memory_.ram());
     rom_domain_.rebind(memory_.rom());
@@ -197,7 +201,18 @@ private:
   bool start_clock() {
     rtc_ = {};
     rtc_time_ = 0;
-    return rtc_.start(clock_start_);
+    if (!rtc_.start(clock_start_)) {
+      return false;
+    }
+    // The chip has no year. SOS keeps its last two digits in the last two bytes of the chip's memory, which has a
+    // battery: four of their bits in each, and the others set, which match anything when the chip compares.
+    constexpr int kOthers = 0xCC;
+    constexpr int kYearLow = 0x0E;
+    constexpr int kYearHigh = 0x0F;
+    const int year = (clock_start_[2] - '0') << 4 | (clock_start_[3] - '0');
+    rtc_.write(kYearLow, static_cast<std::uint8_t>(year | kOthers));
+    rtc_.write(kYearHigh, static_cast<std::uint8_t>(year >> 2 | kOthers));
+    return true;
   }
   void power_on() override {
     memory_.power_on();
@@ -530,7 +545,7 @@ private:
   Cpu cpu_;
   devices::Via6522 environment_via_; // FFD0: the environment register and the zero page's
   devices::Via6522 bank_via_;        // FFE0: the bank, the sound converter and most interrupts
-  devices::Mos6551 serial_;
+  devices::Mos6551 serial_{0x00};    // C0F0
   devices::Mm58167 rtc_;
   Video video_;
   apple3::Keyboard keyboard_;
