@@ -46,6 +46,7 @@
 #include "cores/jukebox/vgm.h"
 #include "common/compress.h"
 #include "jukebox/track.h"
+#include "host/video/film_look.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/input_generator.h"
 #include "host/movie/movie.h"
