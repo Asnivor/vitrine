@@ -86,6 +86,18 @@ TEST_CASE("Pecom program files run (local)", "[pecom][local]") {
   }
 }
 
+TEST_CASE("Pecom COLOR reaches every line of every character (local)", "[pecom][local]") {
+  // It stores each line as the predisplay signal allows, and the last store before the display comes in the line of
+  // warning. Lopov i Bankar writes in yellow on blue; a line missed stays black.
+  Pecom machine;
+  machine.insert_file("program", kSoftware / "Lopov i Bankar.pecom");
+  machine.run(60);
+  machine.type_text("RUN\n");
+  REQUIRE(machine.wait_for("SU VAM POTREBNA UPUTSTVA", 1200));
+  machine.run(60);
+  CHECK(machine.colours().size() == 2);
+}
+
 TEST_CASE("Pecom tapes of the time load (local)", "[pecom][local]") {
   // Sam Svoj Kompozitor, Ei Racunari, 1985: against the same program as a file
   const auto expected = cores::testing::read_file(kSoftware / "Sam Svoj Kompozitor.pecom");

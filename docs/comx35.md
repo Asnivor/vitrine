@@ -64,6 +64,11 @@ Tests `[comx35]`: the frame rates, BASIC in both versions, program files, the pi
 and loaded in both speeds with the same memory, disks listed, loaded and written, the joysticks, states and replay, with
 a disk working too.
 
+Looked at: the title on both models; twelve games from `.comx` files (Space Invaders, Diver, Cross Bomber, Cross Fire,
+Happiehap 2, T3tri5, Get Your Gadget, Raider, Tennismania, COMX Draak, Cross Horde, Maze Race); a disk's `DOS CAT` and
+Space Invaders run from it. Maze Race is a disk edition whose first line is `DOS NEW`: it needs the box, or `RUN 2`. No
+recording of a real COMX tape was found.
+
 ## 8. Not done
 
 - The 80-column card, the printer cards, the thermal printer and the F&M EPROM boards.

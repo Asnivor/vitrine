@@ -108,6 +108,11 @@ TEST_CASE("The typist presses the machine's own keys", "[typing]") {
   CHECK(typed(pc, "ibmpc", ":") == "2:Key Left Shift 4:Key Left Shift,Key ; 1:Key Left Shift 4:");
   CHECK(typed(pc, "ibmpc", "*") == "2:Key Left Shift 4:Key Left Shift,Key 8 1:Key Left Shift 4:");
   CHECK(typed(pc, "ibmpc", "|") == "2:Key Left Shift 4:Key Left Shift,Key \\ 1:Key Left Shift 4:");
+  // the COMX-35 has its brackets on < and >, the TMC-600 its equals sign on -
+  Keyboard rca{"Key Shift", "Key <", "Key 8", "Key -"};
+  CHECK(typed(rca, "comx35", "(") == "2:Key Shift 4:Key Shift,Key < 1:Key Shift 4:");
+  CHECK(typed(rca, "pecom", "(") == "2:Key Shift 4:Key Shift,Key 8 1:Key Shift 4:");
+  CHECK(typed(rca, "tmc600", "=") == "2:Key Shift 4:Key Shift,Key - 1:Key Shift 4:");
 }
 
 TEST_CASE("A BBC disk's program is found in its catalogue", "[typing]") {

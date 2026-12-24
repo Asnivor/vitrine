@@ -84,6 +84,8 @@ TEST_CASE("CDP1869 predisplay runs from the line before the display to its end",
         first = first < 0 ? line : first;
         last = line;
       }
+      // the first line of it is a warning: the memories are still the CPU's
+      CHECK(chip.displaying() == (line > timing.predisplay_start && line < timing.display_end));
       chip.advance(Chip::kLineDots);
     }
     CHECK(first == timing.predisplay_start);
@@ -185,6 +187,7 @@ TEST_CASE("CDP1869 colours", "[cdp1869]") {
   // display off leaves the background only
   CHECK(colours(0x10 | 0x02) == std::set<int>{2});
   CHECK_FALSE(chip.predisplay());
+  CHECK_FALSE(chip.displaying());
 }
 
 TEST_CASE("CDP1869 access to its memories", "[cdp1869]") {

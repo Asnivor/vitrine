@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <map>
+#include <set>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -44,6 +45,17 @@ public:
     return text;
   }
   [[nodiscard]] bool shows(std::string_view text) { return page_text().find(text) != std::string::npos; }
+
+  // The colours in the picture, the border's included.
+  [[nodiscard]] std::set<std::uint32_t> colours() {
+    const auto video = session().core().video();
+    std::set<std::uint32_t> found;
+    for (int row = 0; row < video.height; ++row) {
+      const auto* line = video.pixels + static_cast<std::ptrdiff_t>(row) * video.pitch;
+      found.insert(line, line + video.width);
+    }
+    return found;
+  }
 
   // How often the sound goes from one side to the other in some frames.
   [[nodiscard]] int crossings(int frames) {

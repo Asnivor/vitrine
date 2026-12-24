@@ -26,7 +26,8 @@ here are a table worked out from the datasheet's luminances (green 59, red 30, b
 luminance losing colour in proportion, to 40 percent at the least, and a gamma of 2.2.
 
 Different from MAME: the picture is drawn as the beam goes, so changes in mid-screen show, and the sound's clock is
-always the CPU's, as the datasheet has it.
+always the CPU's, as the datasheet has it. The CPU keeps the memories during the predisplay line, where MAME already
+shuts it out: the CDP1869 has a DISPLAY input and none for PREDISPLAY, and the Pecom's `COLOR` stores in that line.
 
 ## Tests
 

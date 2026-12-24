@@ -381,7 +381,7 @@ private:
 
   // ---- memory ----
   [[nodiscard]] bool video_hidden(std::uint16_t address) const {
-    return video_mapped_ && address >= kCharacterStart && vis_.predisplay();
+    return video_mapped_ && address >= kCharacterStart && vis_.displaying();
   }
   [[nodiscard]] std::size_t page_index(std::uint16_t address) const {
     return vis_.page_access(static_cast<std::uint16_t>(address & kPageOffset)) % kPageRamSize;

@@ -57,7 +57,12 @@ All local only: no permission to redistribute has been found. The ids, sizes and
 ## 7. Checked with
 
 Tests `[pecom]`: BASIC on both models and both ROMs, CAPS, program files, a tape of 1987 (Sam Svoj Kompozitor) in both
-speeds against the same program as a file, a program saved and loaded back, the pitch of `TONE`, states and replay.
+speeds against the same program as a file, a program saved and loaded back, the colours `COLOR` gives, the pitch of
+`TONE`, states and replay.
+
+Looked at: the character set of the three ROMs (Ž, code 5F, is blank in all of them, so programs show a gap for it); the
+nineteen `.pecom` files in hand; TOSEC's seven tapes, of which six load and run. Suvi Ajnc's ends in `PARITY BAD` in both
+speeds, so the recording is taken to be damaged; the same program runs as a file.
 
 ## 8. Not done
 

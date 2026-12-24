@@ -56,7 +56,9 @@ TEST_CASE("COMX-35 BASIC answers (local)", "[comx35][local]") {
       DYNAMIC_SECTION(model << " BASIC " << version) {
         Comx machine(model, {{"basic", std::string(version)}});
         machine.run(230);
-        CHECK(machine.lit_pixels() > 1000); // the title
+        // the title: COMX in four colours between two lines, which are green on PAL and yellow like the C on NTSC
+        CHECK(machine.lit_pixels() == 624);
+        CHECK(machine.colours().size() == (std::string_view(model) == "comx35p" ? 6 : 5));
         machine.press({"Key Enter"}, 8, 0);
         REQUIRE(machine.wait_for("READY", 200));
         CHECK(machine.shows(std::string("BASIC V") + version));

@@ -32,7 +32,7 @@ inline constexpr Cdp1869Timing kCdp1869Ntsc = {262, 35, 228, 10, 242, 318};
 //
 // The pair owns no memory. It scans a page memory for each character's code and a character memory for its dots, and
 // while it isn't displaying it gives the CPU a way to both. PREDISPLAY, high from one line before the display to its
-// end, says when it is.
+// end, warns the CPU: an access begun just before it still has that line to finish in.
 //
 //   OUT 3           bits 0-2 background, 3 tone on tone, 4 display off, 5-6 colour format, 7 forty characters
 //   OUT 4, address  the tone (Cdp1869Sound)
@@ -106,7 +106,12 @@ public:
     }
   }
 
-  // The CPU has page and character memory while this is false.
+  // The chip has page and character memory while this is true, the CPU while it is false.
+  [[nodiscard]] bool displaying() const {
+    return line_ > timing_.predisplay_start && line_ < timing_.display_end && !display_off_;
+  }
+
+  // The warning, a line early.
   [[nodiscard]] bool predisplay() const {
     return line_ >= timing_.predisplay_start && line_ < timing_.display_end && !display_off_;
   }
@@ -241,8 +246,7 @@ private:
     }
     std::uint8_t* out = pixels_.data() + static_cast<std::ptrdiff_t>(row) * kVisibleDots + dot;
     const int column = cell_ - timing_.first_cell;
-    if (line_ <= timing_.predisplay_start || line_ >= timing_.display_end || display_off_ || column < 0 ||
-        column >= kPictureCells) {
+    if (!displaying() || column < 0 || column >= kPictureCells) {
       std::fill_n(out, kCellDots, background_);
       return;
     }

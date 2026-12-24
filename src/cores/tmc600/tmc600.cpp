@@ -286,12 +286,12 @@ public:
     }
   }
   [[nodiscard]] std::uint8_t read_memory(std::uint16_t address) const {
-    return address >= kPageStart && vis_.predisplay() ? 0xFF : peek(address);
+    return address >= kPageStart && vis_.displaying() ? 0xFF : peek(address);
   }
   void write_memory(std::uint16_t address, std::uint8_t value) {
     if (address < kPageStart) {
       poke(address, value);
-    } else if (!vis_.predisplay()) {
+    } else if (!vis_.displaying()) {
       poke(address, value);
       memories_.colour_ram[page_index(address)] = colour_latch_;
     }
