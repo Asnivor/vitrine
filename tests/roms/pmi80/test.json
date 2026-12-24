@@ -1,0 +1,200 @@
+{
+  "core": "pmi80",
+  "firmware": {
+    "pmi80.monitor": {
+      "file": "pmi80.bin",
+      "offset": 0,
+      "size": 1024
+    }
+  },
+  "cases": [
+    {
+      "name": "each key pressed once, the first for 20 frames",
+      "sync": {},
+      "frames": 247,
+      "keys": [
+        {
+          "from": 80,
+          "to": 100,
+          "press": [
+            "Key EX"
+          ]
+        },
+        {
+          "from": 102,
+          "to": 105,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 107,
+          "to": 110,
+          "press": [
+            "Key BR"
+          ]
+        },
+        {
+          "from": 112,
+          "to": 115,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 117,
+          "to": 120,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 122,
+          "to": 125,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 127,
+          "to": 130,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 132,
+          "to": 135,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 137,
+          "to": 140,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 142,
+          "to": 145,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 147,
+          "to": 150,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 152,
+          "to": 155,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 157,
+          "to": 160,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 162,
+          "to": 165,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 167,
+          "to": 170,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 172,
+          "to": 175,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 177,
+          "to": 180,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 182,
+          "to": 185,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 187,
+          "to": 190,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 192,
+          "to": 195,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 197,
+          "to": 200,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 202,
+          "to": 205,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 207,
+          "to": 210,
+          "press": [
+            "Key ="
+          ]
+        },
+        {
+          "from": 212,
+          "to": 215,
+          "press": [
+            "Key I"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "RST 7 GOOD",
+          "KEYS 677677667",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAIL",
+          "NONE"
+        ]
+      }
+    }
+  ]
+}

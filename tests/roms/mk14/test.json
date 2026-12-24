@@ -1,0 +1,229 @@
+{
+  "core": "mk14",
+  "firmware": {
+    "mk14.scios2": {
+      "file": "mk14.bin",
+      "offset": 0,
+      "size": 512
+    },
+    "mk14.scios1": {
+      "file": "mk14.bin",
+      "offset": 0,
+      "size": 512
+    },
+    "mk14.characters": {
+      "file": "characters.bin",
+      "offset": 0,
+      "size": 512
+    }
+  },
+  "cases": [
+    {
+      "name": "each key pressed once, the first for 20 frames",
+      "sync": {
+        "ram": "640"
+      },
+      "frames": 287,
+      "keys": [
+        {
+          "from": 140,
+          "to": 160,
+          "press": [
+            "Key GO"
+          ]
+        },
+        {
+          "from": 162,
+          "to": 165,
+          "press": [
+            "Key MEM"
+          ]
+        },
+        {
+          "from": 167,
+          "to": 170,
+          "press": [
+            "Key ABORT"
+          ]
+        },
+        {
+          "from": 172,
+          "to": 175,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 177,
+          "to": 180,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 182,
+          "to": 185,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 187,
+          "to": 190,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 192,
+          "to": 195,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 197,
+          "to": 200,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 202,
+          "to": 205,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 207,
+          "to": 210,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 212,
+          "to": 215,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 217,
+          "to": 220,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 222,
+          "to": 225,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 227,
+          "to": 230,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 232,
+          "to": 235,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 237,
+          "to": 240,
+          "press": [
+            "Key TERM"
+          ]
+        },
+        {
+          "from": 242,
+          "to": 245,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 247,
+          "to": 250,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 252,
+          "to": 255,
+          "press": [
+            "Key E"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM + RAM2+ 8154+",
+          "KEYS DDBBA89B",
+          "END"
+        ],
+        "unwanted": []
+      }
+    },
+    {
+      "name": "256 bytes",
+      "sync": {
+        "ram": "256"
+      },
+      "frames": 210,
+      "keys": [
+        {
+          "from": 140,
+          "to": 160,
+          "press": [
+            "Key GO"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM + RAM2- 8154-",
+          "END"
+        ],
+        "unwanted": []
+      }
+    },
+    {
+      "name": "the VDU",
+      "sync": {
+        "ram": "2176",
+        "vdu": "true"
+      },
+      "frames": 210,
+      "keys": [
+        {
+          "from": 140,
+          "to": 160,
+          "press": [
+            "Key GO"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM + RAM2+ 8154+",
+          "END"
+        ],
+        "unwanted": []
+      }
+    }
+  ]
+}
