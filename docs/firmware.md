@@ -313,6 +313,7 @@ file can also be chosen by hand for any id.
 | `m5.monitor_jp` | Sord M5 monitor ROM, Japanese (8K: sordjap.ic21) | optional | no | `sordjap.ic21 (MAME's m5)`, 8192, `b0a4b3658fde68cb1f344dfb095bac16a78e9b3e`, ideal |
 | `m5.monitor_eu` | Sord M5 monitor ROM, European (8K: sordint.ic21) | optional | no | `sordint.ic21 (MAME's m5p)`, 8192, `ac042c4ae8272ad6abe09ae83492ef9a0026d0b2`, ideal |
 | `m5.fd5` | FD-5 disk unit ROM (16K: its own Z80, uPD765 and 3-inch drive) | optional | no | `sordfd5.rom (MAME's m5)`, 16384, `b729500d3d2b2e807d384d44b76ea5ad23996f4a`, ideal |
+| `m5.basic_i` | BASIC-I cartridge (8K), put in for a tape that is started | optional | no | `BASIC-I (198x)(Sord)(JP)`, 8192, `d11f7623919ee593e275e9f00f8a4acf7aed3cf5`, ideal |
 
 ## Sinclair ZX80 (`zx80`)
 
@@ -493,6 +494,7 @@ file can also be chosen by hand for any id.
 | `sorcerer.exm011_2` | Sorcerer II monitor ROM, second half (&E800-&EFFF) | optional | no | `EXM011 2.2e (exm011-2.2e)`, 2048, `b94127bfe99e5dc1cf5dbbb7d1b099b0ca036cd0`, ideal |
 | `sorcerer.diskboot` | Sorcerer Micropolis disk boot ROM (&BC00-&BCFF) | optional | no | `DiskBoot (1979)(Exidy Inc.)`, 256, `cd1ef5fb0312cd1640e0853d2442d7d858bc3e3b`, ideal |
 | `sorcerer.videodisk` | Sorcerer video/disk unit boot ROM (&BF00-&BFFF) | optional | no | `boot.bin (video/disk unit)`, 256, `99678e3cc4f315a0cf7d52aae511e405dc314190`, ideal |
+| `sorcerer.basic` | Standard BASIC ROM-PAC (8K), put in for a BASIC tape that is started | optional | no | `exidy standard basic v1.rom`, 8192, `d9e6d50b97b6777720ca32c31760ed3d62dbe3fd`, ideal |
 
 ## TRS-80 (`trs80`)
 
@@ -555,6 +557,9 @@ file can also be chosen by hand for any id.
 | `ti99.disk2` | TI-99/4A Disk controller second DSR ROM | optional | no | `Disk controller second DSR ROM`, 4096, `3646c3bcd2dce16b918ee01ea65312f36ae811d2`, ideal |
 | `ti99.bwg` | SNUG BwG disk controller DSR ROM | optional | no | `BwG DSR ROM`, 32768, `6ad77033ed268f986d9a5439e65f7d391c4b7651`, ideal |
 | `ti99.corcomp` | CorComp disk controller DSR ROM | optional | no | `CorComp DSR ROM`, 8192, `17af3130d3631b1bc1aa4d7e32a1b1feb66bbfb6`, ideal |
+| `ti99.xb_c` | TI Extended BASIC v110 module, ROM at &6000 (part C), put in for a disk that is started | optional | no | `phm3026c.bin`, 8192, `d0be337b61552f7ac49d52872f66eb6ef549a774`, ideal |
+| `ti99.xb_d` | TI Extended BASIC v110 module, its second ROM bank (part D) | optional | no | `phm3026d.bin`, 8192, `db2850db78431d89de85dd573e6df76151b25aba`, ideal |
+| `ti99.xb_g` | TI Extended BASIC v110 module, GROMs (part G) | optional | no | `phm3026g.bin`, 32768, `ac30cc0ba075661b9c853b3fda47b4f4accbe25c`, ideal |
 
 ## Jupiter Ace (`jupace`)
 
@@ -803,6 +808,11 @@ file can also be chosen by hand for any id.
 | `mikrosha.chargen` | Mikrosha character generator ROM (mikrosha.fnt, 2K) | optional | no | `Mikrosha character ROM (mikrosha.fnt)`, 2048, `b5bf9abc0fff75b1aba709a7f08b23d4a89bb04b`, ideal |
 | `apogee.bios` | Apogey BK-01 monitor ROM (apogee.rom, 4K) | optional | no | `Apogey BK-01 monitor ROM (apogee.rom)`, 4096, `6a868371c7980f92c2fc9ced921517209f197375`, ideal |
 | `apogee.chargen` | Apogey BK-01 character generator ROM (apogee.fnt, 2K) | optional | no | `Apogey BK-01 character ROM (apogee.fnt)`, 2048, `82c5aca63ada5e4533eb0516384aaa7b77a1f8e2`, ideal |
+| `partner.rom` | Partner 01.01 monitor and assembler ROM (partner.rom, 8K) | optional | no | `Partner 01.01 monitor ROM (partner.rom)`, 8192, `f9658d8055bf434240ec020d7892ea98cb5cbb76`, ideal |
+| `partner.basic` | Partner 01.01 BASIC ROM (basic.rom, 8K) | optional | no | `Partner 01.01 BASIC ROM (basic.rom)`, 8192, `2c431f487cffddaac8413efddfc0527ad595f03b`, ideal |
+| `partner.chargen` | Partner 01.01 character generator ROM (partner.d25, 8K) | optional | no | `Partner 01.01 character ROM (partner.d25)`, 8192, `3d7b33901ef098a405d7ddad924ba9677f6a9b15`, ideal |
+| `partner.fdd` | Partner 01.01 floppy controller ROM (fdd.rom, 2K) | optional | no | `Partner 01.01 floppy ROM (fdd.rom)`, 2048, `76fc92298726fb2840f4c19d7edc860d1ed86356`, ideal |
+| `partner.mcpg` | Partner 01.01 colour board ROM (mcpg.rom, 2K) | optional | no | `Partner 01.01 colour board ROM (mcpg.rom)`, 2048, `6c252393ee73ed1a53d3e583547d86ab6718a533`, ideal |
 
 ## Casio PV-2000 (`pv2000`)
 
@@ -837,6 +847,7 @@ file can also be chosen by hand for any id.
 | `exl100.exeltel.fr` | Exeltel French system ROM v1.4 | optional | no | `exeltel14.bin`, 65536, `2cb4c784fba3aec52770999bb99a9a303269bf89`, ideal |
 | `exl100.exeltel.es` | Exeltel Spanish system ROM (Amper) | optional | no | `amper.bin`, 65536, `3bff16542f8ac55b9841084ea38034132459facb`, ideal |
 | `exl100.speech` | Exeltel system speech ROM (TMS6100) | optional | no | `cm62312.bin`, 16384, `03863087a071b8f22d36a52d18243f1c33e17ff7`, ideal |
+| `exl100.basic` | ExelBASIC cartridge (32K), put in for a tape that is started | optional | no | `exelbasic.bin`, 32256, `96b02b357f647be250603367091055ae7b8b5cc0`, ideal |
 
 ## Commodore CBM-II (`cbm2`)
 
@@ -1511,6 +1522,20 @@ The COP420's only dump has lost a bit in two bytes: the core mends them, as MAME
 | `newbrain.e416` | NewBrain expansion ROM E416, issue 3 | optional | no | `NewBrain expansion ROM E416, issue 3`, 8192, `19b0cfce4c8b220eb1648b467f94113bafcb14e0`, ideal |
 | `newbrain.e417` | NewBrain expansion ROM E417, issue 2 | optional | no | `NewBrain expansion ROM E417, issue 2`, 8192, `f90db4f8318777313a862b3d5bab83c2fd260010`, ideal |
 
+## UT-88 and Micro-80 (`ut88`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `ut88.font` | UT-88 character generator | **required** | no | `UT-88 character generator`, 2048, `357efbb295cd9e47fa97d4d03f4f1859a915b5c3`, ideal |
+| `ut88.monitor_f` | UT-88 monitor: Monitor F | **required** | no | `UT-88 monitor: Monitor F`, 2048, `a5808a4f68fb10eb7f17f2a05c3b8479fec0e05d`, ideal |
+| `ut88.monitor_0` | UT-88 first module monitor: Monitor 0 | optional | no | `UT-88 first module monitor: Monitor 0`, 1024, `16b71b3051a800386d664dbcc5983b783475d0c6`, ideal |
+| `ut88.monitor_micro80` | Micro-80 monitor: As published (1983) | optional | no | `Micro-80 monitor: As published (1983)`, 2048, `6bd3e396539a15e2ccffa7486cae06ef6ddd1d03`, ideal |
+| `ut88.monitor_micro80rk` | Micro-80 monitor: The Radio-86RK's, adapted | optional | no | `Micro-80 monitor: The Radio-86RK's, adapted`, 2048, `4c866e7463691b36e3f807620505f5602b154856`, ideal |
+| `ut88.monitor_radio99` | Radio-99DM monitor: Radio-99DM | optional | no | `Radio-99DM monitor: Radio-99DM`, 2048, `c8233c72548bc79846b9d998766a10df349c5bda`, ideal |
+| `ut88.monitor_kristall2` | Kristall-2 monitor: Kristall-2 | optional | no | `Kristall-2 monitor: Kristall-2`, 2048, `8ce5158def7fca91ec7e11efbb10aa5d70b7c36d`, ideal |
+| `ut88.calculator` | UT-88 first module: calculator ROM | optional | no | `UT-88 first module: calculator ROM`, 2048, `36254ad0dae6324c7031a77d094cd8554e0fbee7`, ideal |
+| `ut88.font_micro80` | Micro-80 character generator | optional | no | `Micro-80 character generator`, 2048, `761319cc6747661b33e84aa449cec83800543b5b`, ideal |
+| `ut88.font_kristall2` | Kristall-2 character generator | optional | no | `Kristall-2 character generator`, 2048, `830c38735dcb1c8a271fa0027f94b4e034848fc8`, ideal |
 ## Hitachi Basic Master Jr (`basicmaster`)
 
 MAME marks the BASIC and the characters as bad dumps; both work.
@@ -1730,6 +1755,20 @@ The ROM of the keyboard's MN1544 has never been dumped: the core does its work i
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
 |---|---|---|---|---|
 | `uknc.rom` | UKNC ROM | **required** | no | `UKNC ROM, 32K`, 32768, `b3c7c678c41ffa9b37f654fbf20fef7d19e6407b`, ideal<br>`UKNC ROM, without the last 512 bytes`, 32256, `3009c138715059216db4cc284134713de89c0158`, ideal |
+
+## DVK (`dvk`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `dvk.monitor` | MC1201.02 console and boot ROM (K1801RE2-279) | **required** | no | `K1801RE2-279`, 8192, `d4e54a607bac99661b58cef4e87e8036851c5452`, ideal |
+| `dvk.ksm0` | KSM terminal, first ROM | **required** | no | `KSM D32`, 2048, `20f8f95119bc7fc6e0f16c67864e339a86edb44d`, ideal |
+| `dvk.ksm1` | KSM terminal, second ROM | **required** | no | `KSM D33`, 2048, `1f4f82c2f88f1e8615ec02076559dc606497e654`, ideal |
+| `dvk.ksm_font` | KSM terminal, characters | **required** | no | `KSM D31`, 2048, `c7871a96f135db05c3c8d718fbdf1728e22e72b7`, ideal |
+| `dvk.monitor_vm1` | MC1201.01 console and boot ROM (K1801RE2-000), for the DVK-1 and DVK-2 | optional | no | `K1801RE2-000`, 8192, `8603c99d99237d3dec4a022118f4ad0af358e899`, ideal |
+| `dvk.ie15` | 15IE-00-013 terminal, program, for the DVK-1 and DVK-2 | optional | no | `five chips, the later one`, 4096, `5ac4159fbb1c3b81445605e26cd97a713ae12b5f`, ideal<br>`six chips, the earlier one`, 4096, `2b72dc0594e38a528400cd25aed0c47e0c432895`, ideal |
+| `dvk.ie15_font` | 15IE-00-013 terminal, characters, for the DVK-1 and DVK-2 | optional | no | `15IE characters`, 2048, `6af9fb75f5375943d5c0ce9ed408e0fb4621b17e`, ideal |
+| `dvk.basic` | BASIC in ROM (013), for the DVK-1 and DVK-2 | optional | no | `BASIC 013`, 8192, `f5914b62061674c44dd281ccc829eb1e347faa38`, ideal |
+| `dvk.focal` | FOCAL in ROM (058), for the DVK-1 and DVK-2 | optional | no | `FOCAL 058`, 8192, `4475ec055ceb45d368e1494af020049f2d2d0bd7`, ideal |
 
 ## NEC PC-98 (`pc98`)
 
@@ -2141,6 +2180,15 @@ The Mk 1 needs ROS 1.2B and the three BASIC chips. Their dumps hold the same 8K 
 | `poly1.basic30_4` | Poly BASIC 3.0, 4 of 4 (bas4-12-12-84.u89) | optional | no | `Poly BASIC 3.0, 4 of 4 (bas4-12-12-84.u89)`, 4096, `3ec5cc49a426fc921bbadb2bcc1b86b4768627fa`, ideal |
 | `poly1.systemdev` | Poly system ROM of the development Poly (slrt15_00f9.bin) | optional | no | `Poly system ROM of the development Poly (slrt15_00f9.bin)`, 4096, `c5c74b0f66e8969c12db03899244e18228be38eb`, ideal |
 | `poly1.proteus` | Proteus ROM, version 3.0 (proteusv30) | **required** | no | `Proteus ROM, version 3.0 (proteusv30)`, 4096, `b00a4c13cb3bb5b1a7b5eabdc0cb0415de001d4d`, ideal<br>`the same, as read from the chip`, 4096, `f73aff8b3d85448f603a2fe807e3a7e02550db27`, ideal |
+
+## Olivetti M20 (`m20`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `m20.rom20f` | M20 ROM, version 2.0f | **required** | no | `m20-20f.bin`, 8192, `149d8513867081d31c73c2965dabb36d5f308041`, ideal |
+| `m20.rom20d` | M20 ROM, version 2.0d | optional | no | `m20-20d.bin`, 8192, `c7cb9d9900b7b5014fcf1ceb2e45a66a91c564d0`, ideal |
+| `m20.rom10` | M20 ROM, version 1.0 | optional | no | `m20.bin`, 8192, `d51025e087a94c55529d7ee8fd18ff4c46d93230`, ideal |
+| `m20.apb1086` | 8086 card (APB 1086) ROM, version 2.0 | optional | no | `apb-1086-2.0.bin`, 16384, `2bb424afd874cc6562e9642780eaac2391308053`, ideal |
 
 ## IQ 151 (`iq151`)
 

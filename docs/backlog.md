@@ -122,6 +122,7 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | Tomy Tutor | [tutor.md](tutor.md) | The Pyuuta Mk II; the device at &E600; software on tape to try |
 | Specialist | [specialist.md](specialist.md) §9 | A ROM disk (no dump), the MX's later controllers, the Lik's own keyboard rows, Pango on the Lik |
 | PK-01 Lviv | [lviv.md](lviv.md) §9 | Snapshots (none here), the printer, five programs that stop with a BASIC error, seven whose second part doesn't end |
+| UT-88, Micro-80 | [ut88.md](ut88.md) §9 | The Micro-80's vertical blanking, the UT-88's cursor on a real one, the PROM programmer |
 | CDP1802 machines | [vip.md](vip.md) §8, [elf2.md](elf2.md) §8, [telmac.md](telmac.md) §8, [comx35.md](comx35.md) §8, [pecom.md](pecom.md) §8, [tmc600.md](tmc600.md) §8 | The COMX-35's 80-column, printer and F&M cards, the Telmac 1800's own ROM (no dump), the TMC-600's sound filter and clock chip, period tapes for the TMC-600, a free photograph of the ELF II, a closed Pecom and the Nano |
 | DAI | [dai.md](dai.md) §9 | The AM9511, disks and cards on the outside bus, Dai Runner |
 | Aamber Pegasus | [pegasus.md](pegasus.md) §7 | The user port, a photograph for the card |
@@ -132,6 +133,7 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | Korvet | [korvet.md](korvet.md) | Memory waits (no measurement), the classroom network, the serial mouse, the printer |
 | Agat | [agat.md](agat.md) | The printer card, the keys К1 to К9, the 140K card's own PROMs, the Agat-7's larger boards |
 | UKNC | [uknc.md](uknc.md) §8 | The IDE hard disk, the AY, the Covox, the mouse |
+| DVK | [dvk.md](dvk.md) §6 | An RT-11 disk made for the DVK-2, the hard disk, the second serial port, the printer |
 | Orion-128 | [orion128.md](orion128.md) §9 | The IDE monitors and clock, Orion-Pro software, CP/M disks that DOS¤ doesn't start |
 | Sanyo PHC-25 | [phc25.md](phc25.md) §9 | Software for the Japanese model (none found), the field rates are a conclusion |
 | Bandai RX-78 | [rx78.md](rx78.md) §9 | The second cartridge slot, the line's and field's measured lengths |
@@ -147,7 +149,7 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | Research Machines 380Z | [rm380z.md](rm380z.md) §9 | 8-inch and double-density drives (no disks or ROM), the VDU-40's character generator (no dump) |
 | Research Machines LINK 480Z | [rm480z.md](rm480z.md) §9 | The disk unit and the network (no system disk), ROM packs (no dump) |
 | Sinclair QL | [ql.md](ql.md) §7 | The Gold Card, the Danish, French and Swedish ROMs (undumped) |
-| Radio-86RK / Mikrosha / Apogey | [radio86rk.md](radio86rk.md) §10 | Partner-01.01, the 8276's differences, the Mikrosha's ROM-disk port as a media slot, the CPU's DMA freeze granularity, the 8275 interrupt not wired |
+| Radio-86RK / Mikrosha / Apogey | [radio86rk.md](radio86rk.md) §10 | The 8276's differences, the Mikrosha's ROM-disk port as a media slot, the CPU's DMA freeze granularity, the 8275 interrupt not wired |
 | SAM Coupé | [samcoupe.md](samcoupe.md) Status | The S6 accuracy pass, light pen, the S7 peripherals not yet built |
 | Sega SC-3000 / SF-7000 | [sc3000.md](sc3000.md) §10 | The SF-7000's USART and printer, Othello Multivision, the katakana legends, the SN76489A's ready line |
 | Sorcerer | [sorcerer.md](sorcerer.md) Open items | The video/disk unit's own disks (no local image), monitor variants, Word Processor PAC, tape SAVE, mid-line video |

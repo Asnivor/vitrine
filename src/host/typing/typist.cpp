@@ -19,7 +19,9 @@ namespace {
 constexpr std::size_t kNone = std::string::npos;
 constexpr int kHold = 4; // frames: a keyboard read once a frame, and debounced over two or three
 constexpr int kGap = 4;
-constexpr int kHoldSlow = 6; // a Tandy 200 misses keys held for less, and an Ondra those typed with one of its shifts
+// A Tandy 200 misses keys held for less, an Ondra those typed with one of its shifts, and a UT-88 beeps for eight frames
+// at each key.
+constexpr int kHoldSlow = 6;
 constexpr int kKeepModifiers = 50;
 constexpr int kTapeStill = 60;
 constexpr int kTapeLongest = 60 * 60 * 25; // a tape that never stops isn't waited for beyond this
@@ -154,6 +156,32 @@ constexpr Shifted kShifted[] = {
     {"qx10", ']', "Shift+Greater Than"},
     {"qx10", '[', "Shift+Less Than"},
     {"qx10", '^', "Caret"},
+    {"m20", '"', "Shift+2"},
+    {"m20", '#', "Shift+3"},
+    {"m20", '$', "Shift+4"},
+    {"m20", '%', "Shift+5"},
+    {"m20", '&', "Shift+6"},
+    {"m20", '\'', "Shift+7"},
+    {"m20", '(', "Shift+8"},
+    {"m20", ')', "Shift+9"},
+    {"m20", '_', "Shift+0"},
+    {"m20", '=', "Shift+Minus"},
+    {"m20", '~', "Shift+Caret"},
+    {"m20", '`', "Shift+At"},
+    {"m20", '{', "Shift+Left Bracket"},
+    {"m20", '+', "Shift+Semicolon"},
+    {"m20", '*', "Shift+Colon"},
+    {"m20", '}', "Shift+Right Bracket"},
+    {"m20", '<', "Shift+Comma"},
+    {"m20", '>', "Shift+Period"},
+    {"m20", '?', "Shift+Slash"},
+    {"m20", '|', "Shift+Backslash"},
+    {"m20", '^', "Caret"},
+    {"m20", '@', "At"},
+    {"m20", '[', "Left Bracket"},
+    {"m20", ']', "Right Bracket"},
+    {"m20", ':', "Colon"},
+    {"m20", '\\', "Backslash"},
     {"newbrain", ':', "Shift+;"},
     {"newbrain", '#', "Shift+3"},
     {"newbrain", '<', "Shift+,"},
@@ -208,6 +236,14 @@ constexpr Shifted kShifted[] = {
     {"ondra", '9', "Numbers+O"},
     {"ondra", '0', "Numbers+P"},
     {"uknc", '+', "Shift+;"}, // BASIC takes no keypad keys
+    {"dvk", '+', "Shift+;"},
+    {"dvk", '=', "Shift+-"},
+    {"dvk", '?', "Shift+/"},
+    {"dvk", '<', "Shift+,"},
+    {"dvk", '>', "Shift+."},
+    {"dvk", '#', "Shift+3"},
+    {"dvk", '$', "Shift+4"},
+    {"dvk", '%', "Shift+5"},
     {"jis", '+', "Shift+;"},
     {"jis", '<', "Shift+,"},
     {"jis", '>', "Shift+."},
@@ -279,7 +315,7 @@ bool same(std::string_view a, std::string_view b) {
 } // namespace
 
 Typist::Typist(emu::Core& core, std::string_view system)
-    : system_(layout_of(system)), hold_(system == "m100" || system == "ondra" ? kHoldSlow : kHold),
+    : system_(layout_of(system)), hold_(system == "m100" || system == "ut88" || system == "ondra" ? kHoldSlow : kHold),
       deck_(core.service<emu::TapeDeckStatus>()) {
   for (const auto& button : core.controller().buttons()) {
     names_.push_back(button.name);

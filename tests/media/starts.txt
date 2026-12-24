@@ -115,6 +115,8 @@ pc98 drive_1 * : itself
 pc98 hard_disk_1 * : itself
 pcw drive_a * : itself
 qx10 disk1 * : itself
+# PCOS and CP/M-8000 start themselves; for an MS-DOS disk with the 8086 card, loading.cpp types the ROM's answer
+m20 disk1 * : itself
 sc3000 disk * : itself
 smc777 disk1 * : itself
 x1 drive_0 * : itself
@@ -132,6 +134,7 @@ zxspectrum snapshot * : itself
 c128 program p00 prg : itself
 atom program atm : itself
 z1013 tape tap z13 z80 : itself
+exl100 tape * : never, on an Exeltel, which has no BASIC to load it with; an EXL 100's have a script
 z1013 tape csw wav : never, the monitor wants the addresses typed that only the tape's own header has
 trs80 disk dmk dsk jv1 jv3 : itself
 
@@ -251,3 +254,10 @@ zxspectrum disk scl scp trd udi : open
 # A Lisa 1 with its own 5.25" disk gets a script, for its boot ROM asks which drive to start from (loading.cpp)
 lisa drive_a * : itself
 lisa hard_disk * : itself
+
+# RT-11's disks start themselves. A UT-88's ROM disk has a menu, which only the Micro-80's later monitor can load; its
+# quasi-disk is CP/M's memory of files, and CP/M itself comes from four tapes
+dvk disk1 * : itself
+ut88 tape * : by its contents
+ut88 romdisk * : by its contents
+ut88 quasidisk * : never, it holds CP/M's files but not CP/M, which four tapes load

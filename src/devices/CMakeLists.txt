@@ -368,6 +368,8 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/sam/sam_formats.cpp
   storage/floppy/formats/oric/oric_formats.cpp
   storage/floppy/formats/oric/oric_formats.h
+  storage/floppy/formats/m20/m20_disks.cpp
+  storage/floppy/formats/m20/m20_disks.h
   storage/floppy/formats/sorcerer/sorcerer_formats.cpp
   storage/floppy/formats/sorcerer/sorcerer_formats.h
   storage/floppy/formats/thomson/sap.cpp
@@ -714,6 +716,19 @@ target_sources(vitrine_devices PRIVATE
   cpu/k1801vm1/pdp11_disassembler.cpp
   cpu/k1801vm1/pdp11_disassembler.h)
 
+# Zilog's Z8001 (the Olivetti M20) and its disassembler.
+target_sources(vitrine_devices PRIVATE
+  cpu/z8000/z8000_disassembler.cpp
+  cpu/z8000/z8000_disassembler.h
+  cpu/z8000/z8000_registers.cpp
+  cpu/z8000/z8000_registers.h
+  cpu/z8000/z8001.h
+  cpu/z8000/z8001.inl)
+
+# The 15IE terminal's processor, a board of TTL chips.
+target_sources(vitrine_devices PRIVATE
+  cpu/ie15/ie15.h)
+
 # The 1801VM2, the UKNC's two processors.
 target_sources(vitrine_devices PRIVATE
   cpu/k1801vm2/k1801vm2.h)
@@ -724,6 +739,10 @@ target_sources(vitrine_devices PRIVATE
   io/k1801vp014/k1801vp014.h
   storage/floppy/controllers/k1801vp128/k1801vp128.cpp
   storage/floppy/controllers/k1801vp128/k1801vp128.h
+  storage/floppy/controllers/kmd/kmd.cpp
+  storage/floppy/controllers/kmd/kmd.h
+  storage/floppy/controllers/rx01/rx01.cpp
+  storage/floppy/controllers/rx01/rx01.h
   storage/tape/formats/bk_tape/bk_tape.cpp
   storage/tape/formats/bk_tape/bk_tape.h
   video/k1801vp037/k1801vp037.cpp
@@ -809,6 +828,8 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/w65816/tests/w65816_program_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/w65816/tests/w65816_single_step_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m740/tests/m740_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z8000/tests/z8001_capture_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z8000/tests/z8001_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/upd7801/tests/upd7801_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/adb_gs/tests/adb_gs_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/apple_rtc/tests/apple_rtc_tests.cpp
@@ -925,6 +946,9 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/k1801vm2/tests/k1801vm2_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/k1801vp014/tests/k1801vp014_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/k1801vp128/tests/k1801vp128_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/kmd/tests/kmd_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/rx01/tests/rx01_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/ie15/tests/ie15_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/bk_tape/tests/bk_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/newbrain_tape/tests/newbrain_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/mn1271/tests/mn1271_tests.cpp

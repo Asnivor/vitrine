@@ -25,6 +25,7 @@ This folder groups the disk-image format implementations and dispatch code.
 - [`jvc_vdk/`](jvc_vdk/README.md): JVC and VDK sector formats.
 - [`kryoflux/`](kryoflux/): KryoFlux stream decoder.
 - [`larken/`](larken/README.md): the ZX81's Larken LDOS disks.
+- [`m20/`](m20/README.md): the disks of the Olivetti M20.
 - [`mac/`](mac/README.md): Macintosh GCR disks: DiskCopy 4.2, raw sectors and MOOF.
 - [`nib/`](nib/README.md): Commodore NIB images.
 - [`oric/`](oric/README.md): Oric disk formats.

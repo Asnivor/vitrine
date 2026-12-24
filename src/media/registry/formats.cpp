@@ -29,6 +29,7 @@
 #include "devices/storage/floppy/formats/flex_dsk/flex_dsk.h"
 #include "devices/storage/floppy/formats/jvc_vdk/jvc_vdk.h"
 #include "devices/storage/floppy/formats/larken/larken.h"
+#include "devices/storage/floppy/formats/m20/m20_disks.h"
 #include "devices/storage/floppy/formats/nib/nib.h"
 #include "devices/storage/floppy/formats/oric/oric_formats.h"
 #include "devices/storage/floppy/formats/p64/p64.h"
@@ -464,6 +465,8 @@ const auto kFormats = std::to_array<Format>({
            whole<devices::has_cortex_trailer, kSignature>, "it ends as the machine's images do"},
     Format{"flexdisk", "DSK (FLEX, Polycorp Poly)", Kind::Disk, "dsk", "poly1", whole<devices::is_flex_disk, kContents>,
            "its size is the one it says"},
+    Format{"m20disk", "sectors (Olivetti M20)", Kind::Disk, "img", "m20", whole<devices::is_m20_image, kContents>,
+           "its first track is as PCOS writes it"},
     Format{"applixdisk", "sectors (Applix 1616)", Kind::Disk, "raw", "applix", nullptr, ""},
     Format{"microbeedisk", "sectors (Microbee)", Kind::Disk, "ss80 ds40 ds80", "microbee", nullptr, ""},
     Format{"hectordisk", "sectors (Hector)", Kind::Disk, "he2 he7 he8 hmd", "hector", nullptr, ""},
@@ -471,6 +474,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"cpmdisk", "sectors (Osborne, Kaypro, Epson QX-10)", Kind::Disk, "cpm", kCpmDiskMachines,
            whole<cpm_sectors, kContents>, "it has a CP/M directory where the machine's disks have theirs"},
     Format{"x12d", "2D (Sharp X1)", Kind::Disk, "2d", "x1", nullptr, ""},
+    Format{"partner", "CPM (Partner 01.01)", Kind::Disk, "cpm", "radio86rk", nullptr, ""},
     Format{"juk", "JUK (Juku)", Kind::Disk, "juk", "juku", sized<819200>, kBySize},
     Format{"iqd", "IQD (IQ 151)", Kind::Disk, "iqd", "iq151", sized<256256>, kBySize},
     Format{"odi", "ODI (Orion-128, Specialist)", Kind::Disk, "odi", "orion128 specialist", nullptr, ""},
@@ -479,7 +483,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"pc98disk", "PC-98 disk (DCP, DCU and others)", Kind::Disk, "dcp dcu d98 98d tfd dup flp", "pc98", nullptr, ""},
     Format{"comxdisk", "IMG (COMX-35)", Kind::Disk, "img", "comx35", sized<71680>, kBySize},
     Format{"sectors", "sectors", Kind::Disk, "dsk img ima bin st di1 di2 360 720 144 vfd flp do po xfd jvc xdf hdm 2hd sf7", "",
-           sized<81920, 92160, 143360, 163840, 184320, 204800, 327680, 368640, 409600, 655360, 737280, 819200, 829440, 839680,
+           sized<81920, 92160, 143360, 163840, 184320, 204800, 256256, 327680, 368640, 409600, 655360, 737280, 819200, 829440, 839680,
                  1228800, 1261568, 1310720, 1474560, 2949120>, kBySize},
     // ---- microdrive cartridges
     Format{"mdv", "MDV (QL microdrive)", Kind::Disk, "mdv mdi mdump", "ql", [](Data d, std::uint64_t size) {
@@ -680,7 +684,7 @@ const auto kFormats = std::to_array<Format>({
              return d.size() == size && is_machine_tape("p6", d) ? kContents : kNo; }, "its files add up to its size"},
     Format{"rko", "RKO (Orion-128)", Kind::Tape, "rko", "orion128", [](Data d, std::uint64_t size) {
              return d.size() == size && is_machine_tape("rko", d) ? kContents : kNo; }, "its files add up to its size"},
-    Format{"rk", "RK (Radio-86RK and its kin)", Kind::Tape, "rk rkr rka rku rks rkp rkm rk8 gam g16 pki", "radio86rk specialist", [](Data d, std::uint64_t size) {
+    Format{"rk", "RK (Radio-86RK and its kin)", Kind::Tape, "rk rkr rka rku rks rkp rkm rk8 gam g16 pki", "radio86rk specialist ut88", [](Data d, std::uint64_t size) {
              return d.size() == size && is_machine_tape("rk", d) ? kSize : kNo; }, "its addresses fit its size"},
     Format{"mtx", "MTX", Kind::Tape, "mtx", "mtx", [](Data d, std::uint64_t size) {
              return d.size() == size && is_machine_tape("mtx", d) ? kSize : kNo; }, "its addresses fit its size"},
@@ -746,7 +750,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"qlrom", "QL cartridge ROM", Kind::Cartridge, "rom bin", "ql", whole<is_ql_rom, kContents>, kRomMark},
     Format{"cpcrom", "Amstrad CPC expansion ROM", Kind::Cartridge, "rom", "amstradcpc", cpc_rom, kRomMark},
     Format{"ti99rom", "TI-99/4A command module ROM", Kind::Cartridge, "g c d", "ti99", nullptr, ""},
-    Format{"rom", "ROM, or plain memory", Kind::Cartridge, "rom bin crt cv sg col ccc dgn mx1 mx2 m5 m7 a0 b0 e0 20 40 60 70 f128 pac rmm edd bx epr 63", "",
+    Format{"rom", "ROM, or plain memory", Kind::Cartridge, "rom bin ramdisk crt cv sg col ccc dgn mx1 mx2 m5 m7 a0 b0 e0 20 40 60 70 f128 pac rmm edd bx epr 63", "",
            nullptr, ""},
     // ---- snapshots
     Format{"z80", "Z80 snapshot (ZX Spectrum)", Kind::Snapshot, "z80", "zxspectrum", whole<devices::zx::is_z80, kContents>,

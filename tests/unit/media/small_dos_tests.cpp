@@ -292,6 +292,23 @@ TEST_CASE("Media: an RT-11 disk gives its files, from each part of its directory
   CHECK(list[1].attributes == "protected");
   CHECK(files.read(list[1]).bytes == Bytes(kBlock, 0x41));
 
+  // the same on an RX01's disk, whose image has the sectors as they lie: the first track is left out, every second
+  // sector is used, and each track starts six later
+  constexpr std::size_t kTrack = 26, kSector = 128;
+  Bytes rx01(77 * kTrack * kSector, 0);
+  for (std::size_t sector = 0; sector < 100; ++sector) {
+    const std::size_t track = sector / kTrack, index = sector % kTrack;
+    const std::size_t place = (index < 13 ? 2 * index : 2 * index - 25) + 6 * track;
+    const auto from = d.begin() + static_cast<std::ptrdiff_t>(sector * kSector);
+    std::copy_n(from, kSector,
+                rx01.begin() + static_cast<std::ptrdiff_t>(((track + 1) * kTrack + place % kTrack) * kSector));
+  }
+  const auto small = media::open_medium(rx01, "a.dsk");
+  REQUIRE(small.volumes.size() == 1);
+  REQUIRE(small.volumes[0].files);
+  REQUIRE(small.volumes[0].files->list().size() == 2);
+  CHECK(small.volumes[0].files->read(small.volumes[0].files->list()[0]).bytes == all);
+
   word(kDirectory + 2 * kBlock + 2, 1); // the parts loop
   const auto looped = media::open_medium(d, "a.dsk");
   CHECK((looped.volumes.empty() || !looped.volumes[0].files));
@@ -628,6 +645,37 @@ TEST_CASE("Media: a SpartaDOS disk has folders, dates and files with gaps", "[me
   REQUIRE(inside.size() == 1);
   CHECK(inside[0].name == "EMPTY");
   CHECK(files.read(inside[0]).whole());
+}
+
+TEST_CASE("Media: a PCOS disk gives its files, whose numbers leave the directory's track out", "[media]") {
+  constexpr std::size_t kSector = 256;
+  const auto body = numbers(3 * kSector + 10);
+  Bytes d(35 * 2 * 16 * kSector);
+  put(d, 0x200 * kSector, "WORK");
+  put(d, 0x202 * kSector, {0xFF, 'o', 'l', 'd'}); // deleted
+  put(d, 0x202 * kSector + 18, "prog.bas");
+  put(d, 0x202 * kSector + 18 + 14, {0, 0, 0x01, 0xFE});
+  // the file's first sector, then two of its own there and two after the directory
+  put(d, 0x1FE * kSector, {0, 0, 0x03, 0x0A, 0, 2});
+  put(d, 0x1FE * kSector + 0x18, {0, 0, 0x01, 0xFF, 0, 1, 0, 0, 0x02, 0x00, 0, 3});
+  put(d, 0x1FF * kSector, Bytes(body.begin(), body.begin() + kSector));
+  put(d, 0x210 * kSector, Bytes(body.begin() + kSector, body.end()));
+  const auto check = [&](const Bytes& image, const char* name) {
+    INFO(name);
+    const auto m = media::open_medium(image, name);
+    REQUIRE(m.volumes.size() == 1);
+    REQUIRE(m.volumes[0].files);
+    const auto& files = *m.volumes[0].files;
+    CHECK(files.name() == "PCOS (Olivetti M20)");
+    CHECK(files.label() == "WORK");
+    const auto list = files.list();
+    REQUIRE(list.size() == 1);
+    CHECK(list[0].name == "prog.bas");
+    CHECK(list[0].size == body.size());
+    CHECK(files.read(list[0]).whole());
+    CHECK(files.read(list[0]).bytes == body);
+  };
+  check(d, "a.img");
 }
 
 } // namespace vitrine
