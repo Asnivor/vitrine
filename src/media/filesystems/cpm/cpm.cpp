@@ -29,7 +29,35 @@ struct Shape {
   const char* name = "";
 };
 
+// The Korvet's: the first sector has the parameters CP/M's BIOS keeps for a disk (CP/M 2.2 Alteration Guide, the disk
+// parameter block), from byte 16 on.
+std::optional<Shape> korvet_shape(const Source& source, const FluxLayout& layout) {
+  constexpr std::uint32_t kEntry = 32;
+  if (layout.sectors != 5 || layout.first_sector != 1) {
+    return std::nullopt;
+  }
+  const auto d = source.bytes(0, 32);
+  const std::uint32_t records = le16(d, 16);
+  const std::uint32_t shift = d[18];
+  if (records * 128 != 5 * 1024 || shift < 3 || shift > 5) {
+    return std::nullopt;
+  }
+  Shape s;
+  s.name = "CP/M (Korvet)";
+  s.start = std::uint64_t{le16(d, 29) & 0xFF} * records * 128;
+  s.block = 128u << shift;
+  s.directory = (le16(d, 23) + 1) * kEntry / s.block;
+  if (source.size() <= s.start + s.block || s.directory == 0) {
+    return std::nullopt;
+  }
+  s.blocks = std::min(le16(d, 21) + 1, static_cast<std::uint32_t>((source.size() - s.start) / s.block));
+  return s;
+}
+
 std::optional<Shape> shape_of(const Source& source, const FluxLayout& layout) {
+  if (layout.sector_size == 1024) {
+    return korvet_shape(source, layout);
+  }
   if (layout.sector_size != 512 || layout.sectors == 0) {
     return std::nullopt;
   }

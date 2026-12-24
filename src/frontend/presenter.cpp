@@ -525,7 +525,7 @@ void Presenter::draw_crt(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, std:
   const auto tex_w = static_cast<float>(tex_w_);
   const auto tex_h = static_cast<float>(tex_h_);
   const float shorter = static_cast<float>(std::min(r.w, r.h));
-  const bool crt = style_ == Style::Crt;
+  const bool crt = style_ == Style::Crt && tube_.mask != BezelTube::Lcd;
   CrtUniforms u{};
   u.source_size[0] = tex_w;
   u.source_size[1] = tex_h;

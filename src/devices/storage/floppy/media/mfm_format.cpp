@@ -68,15 +68,20 @@ std::uint16_t id_field_crc(std::uint8_t c, std::uint8_t h, std::uint8_t r, std::
   return crc;
 }
 
-std::shared_ptr<const MfmTrack> build_standard_track(const std::vector<TrackSector>& sectors, int gap3) {
+std::shared_ptr<const MfmTrack> build_standard_track(const std::vector<TrackSector>& sectors, int gap3,
+                                                     int index_gap) {
   MfmTrackWriter w;
-  w.write_bytes(kGapByte, kGap4a);
-  w.write_bytes(kSyncByte, kSync);
-  w.write_sync_c2();
-  w.write_sync_c2();
-  w.write_sync_c2();
-  w.write_byte(kIam);
-  w.write_bytes(kGapByte, kGap1);
+  if (index_gap > 0) {
+    w.write_bytes(kGapByte, index_gap);
+  } else {
+    w.write_bytes(kGapByte, kGap4a);
+    w.write_bytes(kSyncByte, kSync);
+    w.write_sync_c2();
+    w.write_sync_c2();
+    w.write_sync_c2();
+    w.write_byte(kIam);
+    w.write_bytes(kGapByte, kGap1);
+  }
   for (const auto& s : sectors) {
     // ID field: sync, A1 A1 A1 FE C H R N, CRC
     w.write_bytes(kSyncByte, kSync);
