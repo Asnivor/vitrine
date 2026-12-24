@@ -7,7 +7,6 @@
 
 #include "common/version.h"
 #include "cores/registry.h"
-#include "frontend/window_layout.h"
 #include "host/avdump/ffmpeg_tool.h"
 #include "host/core_settings.h"
 #include "window/ui_fonts.h"
