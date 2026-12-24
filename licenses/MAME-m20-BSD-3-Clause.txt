@@ -6,6 +6,10 @@ MAME src/mame/olivetti/m20.cpp
 license:BSD-3-Clause
 copyright-holders:Christian Grossler
 
+MAME src/mame/olivetti/m20_8086.cpp
+license:BSD-3-Clause
+copyright-holders:Carl
+
 MAME src/mame/olivetti/m20_kbd.cpp
 license:BSD-3-Clause
 copyright-holders:Carl, Vas Crabb

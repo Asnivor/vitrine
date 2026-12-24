@@ -354,6 +354,8 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/oric/oric_formats.h
   storage/floppy/formats/cpm/cpm_disks.cpp
   storage/floppy/formats/cpm/cpm_disks.h
+  storage/floppy/formats/m20/m20_disks.cpp
+  storage/floppy/formats/m20/m20_disks.h
   storage/floppy/formats/sorcerer/sorcerer_formats.cpp
   storage/floppy/formats/sorcerer/sorcerer_formats.h
   storage/floppy/formats/thomson/sap.cpp
