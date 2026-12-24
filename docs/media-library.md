@@ -22,7 +22,7 @@ vitrine-cli media copy <tape> <n>... --blocks --to <tape>
 vitrine-cli media blocks <tape>
 vitrine-cli media delete-blocks <tape> <n>... | move-blocks <tape> <n>... <before> | fix-blocks <tape> <n>...
 vitrine-cli media pause-block <tape> <n> <ms> | name-block <tape> <n> <name>       (each with [--to <new file>])
-vitrine-cli media map <image>                               # tracks and sectors, and what is wrong with them
+vitrine-cli media map <image> [--to new.png]                # tracks and sectors, and what is wrong with them; or a picture of the disk
 vitrine-cli media bytes <image> [path] [--at N] [--count N] # a disk's bytes, or a file's; --blocks: a tape block's
 vitrine-cli media write-bytes <image> [path] <bytes> --at N # text, or "A9 00"
 vitrine-cli media find <image> <text or bytes>

@@ -156,7 +156,8 @@ constexpr const char* kUsage = R"(usage:
   vitrine-cli media blocks <tape>              a tape's blocks; `media delete-blocks <tape> <n>...`, `move-blocks <tape>
                                                <n>... <before>`, `fix-blocks`, `pause-block <tape> <n> <ms>` and
                                                `name-block <tape> <n> <name>` change them (--to: a new file)
-  vitrine-cli media map <image>                a floppy disk's tracks and sectors, with what is wrong with each
+  vitrine-cli media map <image> [--to new.png] a floppy disk's tracks and sectors, with what is wrong with each, or a
+                                               picture of the disk with them
   vitrine-cli media bytes <image> [path] [--at N] [--count N]
                                                the bytes of a disk or of a file on it (--blocks: a tape's block, by its
                                                number); `media write-bytes <image> [path] <bytes> --at N` changes them

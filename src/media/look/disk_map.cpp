@@ -71,6 +71,26 @@ std::vector<IdField> id_fields(const devices::MfmTrack& track) {
   return out;
 }
 
+// How thick the bits are round a track. MFM's patterns have a one in every two to four cells, GCR's more.
+constexpr int kSurfaceSteps = 2048;
+template <class Bit> std::vector<std::uint8_t> surface_of(int cells, const Bit& bit) {
+  std::vector<std::uint8_t> out;
+  if (cells < kSurfaceSteps) {
+    return out;
+  }
+  for (int n = 0; n < kSurfaceSteps; ++n) {
+    const auto at = [&](int step) { return static_cast<int>(static_cast<std::int64_t>(step) * cells / kSurfaceSteps); };
+    const int from = at(n), to = at(n + 1);
+    int ones = 0;
+    for (int i = from; i < to; ++i) {
+      ones += bit(i) ? 1 : 0;
+    }
+    const double share = static_cast<double>(ones) / (to - from);
+    out.push_back(static_cast<std::uint8_t>(std::clamp((share - 0.2) / 0.45, 0.0, 1.0) * 255));
+  }
+  return out;
+}
+
 int ahead(int from, int to, int round) { return ((to - from) % round + round) % round; }
 
 MapTrack amiga_track(const devices::MfmTrack& track, const std::vector<devices::SectorLocation>& found) {
@@ -193,6 +213,9 @@ DiskMap flux_map(const devices::FluxDisk& disk, const std::optional<FluxLayout>&
     for (int side = 0; side < out.sides; ++side) {
       const auto track = disk.track(c, side);
       auto t = track != nullptr ? flux_track(*track) : MapTrack{};
+      if (track != nullptr) {
+        t.surface = surface_of(track->cell_count(), [&](int i) { return track->cell(i); });
+      }
       t.cylinder = c;
       t.side = side;
       t.number = c;
@@ -237,6 +260,10 @@ DiskMap gcr_map(const devices::GcrDisk& disk, bool recorded, bool two_sides, std
       t.encoding = blocks.empty() ? "" : "GCR";
       t.bytes = static_cast<int>(track.bit_count / 8);
       t.unusual = (half & 1) != 0 || number > 35;
+      if (recorded) {
+        t.surface = surface_of(static_cast<int>(track.bit_count),
+                               [&](int i) { return track.bit(static_cast<std::uint32_t>(i)); });
+      }
       std::uint64_t first = side == 0 ? 0 : kSide;
       for (int n = 1; n < number; ++n) {
         first += static_cast<std::uint64_t>(devices::gcr_sectors(n)) * 256;
