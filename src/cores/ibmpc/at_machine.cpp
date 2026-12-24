@@ -369,7 +369,7 @@ private:
     if constexpr (Traits::kTandy) {
       cpu_.stall(board_.slow_waits(address, now()));
     } else if (address >= kConventionalEnd && address < kVideoEnd) {
-      cpu_.stall(board_.slot_waits(board_.wide_video()));
+      cpu_.stall(board_.video_waits(now()));
     }
     return now();
   }

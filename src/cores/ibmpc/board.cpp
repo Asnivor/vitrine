@@ -91,23 +91,13 @@ constexpr int kNarrowPortWordWaits = 16;
 constexpr int kM24VideoWaits = 8;
 constexpr std::uint32_t kM24VideoBytes = 0x8000;
 
-// The clocks that a DMA cycle, which is nearly always a refresh, holds the processor. On IBM's boards: the controller's
-// S3 and S4, and the adapters' own timing. The PC1512's and the SL/2's is four clocks of a controller at half the
-// speed. The other two are fitted to TOPBENCH's figures of real machines (docs/ibmpc.md, section 10): an AT&T 6300, and
-// for the PC1640 Amstrad's PC20 and PC2086, which measure alike.
-constexpr int dma_waits_of(Model model) {
-  switch (model) {
-  case Model::kM24:
-    return 18;
-  case Model::kPc1640:
-    return 14;
-  case Model::kPc1512:
-  case Model::kTandy1000Sl2:
-    return 8;
-  default:
-    return 6;
-  }
-}
+// A DMA cycle, which is nearly always a refresh, holds READY low for six clocks of the controller from its S2: its S3
+// and S4, and the adapters' own timing. The controller has the processor's clock at 4.77 MHz, which it keeps in a Tandy
+// that runs at 7.16 (the 1000 SX's manual, "Timing generator"), and half of an 8086's at 8 MHz (the PC1512's manual).
+constexpr int kDmaHold = 6;
+constexpr int kSlowDmaHold = 2 * kDmaHold;
+// The M24's is fitted to TOPBENCH's figures of an AT&T 6300 (docs/ibmpc.md, section 10), and unexplained.
+constexpr int kM24DmaHold = 18;
 constexpr int kCycleClocks = 4;
 constexpr std::size_t kNowhere = ~std::size_t{0};
 
@@ -201,7 +191,6 @@ Board::Board(const BoardConfig& config, RomSet roms, emu::ControllerDefinition& 
     : config_(config), ram_(config.ram_bytes), rom_(kAddressSpace - kRomStart, kOpenBus),
       keyboard_(controller, keyboard_kind(config.model), config.digital_joystick),
       game_port_(controller, config.joysticks), disks_(disks_config(config, controller)), cards_(config.sound, synth_) {
-  dma_waits_ = dma_waits_of(config.model);
   if (config.mouse) {
     mouse_.emplace(controller);
   }
@@ -394,6 +383,7 @@ void Board::reset(std::int64_t time) {
   processor_control_ = {};
   coprocessor_failed_ = false;
   processor_ticks_ = is_fast_8086(config_.model) ? kProcessor8 : kProcessor477;
+  update_waits();
   if (tandy()) {
     const bool fast = config_.model != Model::kTandy1000Sl2;
     tandy_port_c_ = fast ? kTandyFast : 0;
@@ -1138,6 +1128,17 @@ void Board::set_tandy_speed(bool fast) {
   } else {
     processor_ticks_ = fast ? kProcessor716 : kProcessor477;
   }
+  update_waits();
+}
+
+void Board::update_waits() {
+  const bool slow_controller = is_fast_8086(config_.model) || config_.model == Model::kTandy1000Sl2;
+  dma_waits_ = config_.model == Model::kM24 ? kM24DmaHold
+               : slow_controller            ? kSlowDmaHold
+                                            : static_cast<int>(kDmaHold * kProcessor477 / processor_ticks_);
+  // At 7.16 MHz the memory of a Tandy's board can't keep up. "Typically one or two wait cycles", the EX's and HX's
+  // manuals say; one is what TOPBENCH's figures of a 1000 SX come to.
+  memory_waits_ = processor_ticks_ == kProcessor716 ? 1 : 0;
 }
 
 std::uint8_t Board::read_control_port(int port) const {
@@ -1695,6 +1696,7 @@ void Board::sync_state(emu::StateArchive& archive) {
     cards_.sync_state(archive);
   });
   if (archive.is_reading()) {
+    update_waits();
     (void)disks_.take_hard_disk_change();
     attach_fixed_disks();
     if (jr_) {

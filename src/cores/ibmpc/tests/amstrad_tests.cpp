@@ -131,6 +131,14 @@ TEST_CASE("An access to the PC1512's display memory waits 12 to 46 clocks", "[ib
   CHECK(*waits.begin() == 12);
   CHECK(*waits.rbegin() >= 45);
   CHECK(*waits.rbegin() <= 46);
+  // Bytes one after another, as REP MOVSB takes them: each a turn of 64 dots, but at the end of a line.
+  constexpr int kBusCycle = 4;
+  int bytes = 0;
+  for (std::int64_t time = 0; time < 10 * kLine; ++bytes) {
+    time += (kBusCycle + screen.video.wait(time, kProcessor8)) * kProcessor8;
+  }
+  CHECK(bytes >= 10 * (912 / 64));
+  CHECK(bytes <= 10 * (912 / 64 + 1));
 }
 
 TEST_CASE("The Amstrads' mouse is two counters and its clock keeps 50 bytes", "[ibmpc][amstrad]") {

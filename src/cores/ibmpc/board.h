@@ -118,7 +118,7 @@ public:
   void poke(std::uint32_t address, std::uint8_t value);
   // What a display adapter or a narrower bus adds to a memory cycle that starts now, in the processor's clocks.
   [[nodiscard]] int memory_wait(std::uint32_t address, std::int64_t cycle_start, bool word) const {
-    return shared_pages_[address >> kPageBits] ? shared_wait(address, cycle_start, word) : 0;
+    return shared_pages_[address >> kPageBits] ? shared_wait(address, cycle_start, word) : memory_waits_;
   }
   [[nodiscard]] int port_wait(std::uint32_t port, bool write, bool word) const;
   // How long READY is low from the third clock of a DMA cycle.
@@ -239,6 +239,7 @@ protected:
   void write_jr_port_b(std::uint8_t value);
   [[nodiscard]] std::uint8_t read_tandy_port(int port);
   void set_tandy_speed(bool fast);
+  void update_waits();
   // The later Tandys: ports whose address has all its sixteen bits, the converter, and the ROM's page.
   [[nodiscard]] std::uint8_t read_control_port(int port) const;
   void write_control_port(int port, std::uint8_t value);
@@ -272,7 +273,8 @@ protected:
   std::int64_t processor_ticks_ = kProcessor477;
 
   bool refresh_clock_ = false; // the timer's output 1 as the refresh flip-flop has it
-  int dma_waits_ = 0;
+  int dma_waits_ = 0;          // these two follow from the processor's speed
+  int memory_waits_ = 0;
 
   Keyboard keyboard_;
   std::optional<SerialMouse> mouse_;

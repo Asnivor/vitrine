@@ -694,6 +694,20 @@ struct WideBus {
 
 } // namespace
 
+// The EGA notices a request at one of the processor's turns and serves it by the next, and the processor sees that a
+// clock later. That a byte takes two turns is what TOPBENCH's figures of real ATs come to (docs/ibmpc.md, section 10):
+// they are the same at 6 and at 8 MHz.
+int AtBoard::video_waits(std::int64_t time) const {
+  const int slot = slot_waits(wide_video());
+  if (config_.video != AtVideo::kEga) {
+    return slot;
+  }
+  const std::int64_t turn = graphics_->processor_turn();
+  const std::int64_t served = ((time + turn - 1) / turn + 1) * turn;
+  const auto clocks = static_cast<int>((served - time + config_.processor_ticks - 1) / config_.processor_ticks);
+  return std::max(slot, clocks + 1 - kOwnCycle);
+}
+
 // A controller takes the bus between two instructions, and the processor waits for it.
 void AtBoard::run_dma() {
   int clocks = 0;

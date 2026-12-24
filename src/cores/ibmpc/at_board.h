@@ -100,6 +100,8 @@ public:
   void poke(std::uint32_t address, std::uint8_t value) { write_memory(address, value, now_); }
   // What the slots add to an access, in the processor's clocks.
   [[nodiscard]] int slot_waits(bool wide) const { return wide ? wide_waits_ : narrow_waits_; }
+  // The same of a cycle of the display's memory that starts now.
+  [[nodiscard]] int video_waits(std::int64_t time) const;
   [[nodiscard]] bool wide_video() const { return config_.video == AtVideo::kEt4000; }
 
   std::uint8_t read_port(std::uint16_t port, std::int64_t time);

@@ -83,28 +83,37 @@ clock. The board gives it the bus once the processor's cycle is in T3 or later, 
 its S2, so a refresh costs the processor nothing if it isn't at the bus. Channel 2 is the diskettes', channel 3 the hard
 disk's.
 
-**The PCjr and the Tandys** have no refresh by DMA and share their memory with the display, which takes most of its time:
+**The PCjr and the Tandys** share their memory with the display, which takes most of its time:
 the processor gets one access in every 16 dots on the PCjr and one in 8 on the Tandy, and waits for it. That is an
-assumption from the memory's width, not a measurement of a real machine. At 7.16 MHz the Tandy adds a second wait state to
-port accesses, another assumption. The sound chip holds READY for 32 of its own clocks at each write.
+assumption from the memory's width. A PCjr's display refreshes the memory; a Tandy 1000 SX does it by DMA like a PC. Its DMA
+controller stays at 4.77 MHz when the processor runs at 7.16, so there the six clocks are nine of the processor's. At 7.16 MHz
+the board's own memory adds a wait state: the EX's and HX's manuals say "typically one or two", and one is fitted to a real
+SX's figures (section 10). A second wait state for ports at that speed is an assumption. The sound chip holds READY for 32
+of its own clocks at each write.
 
 **The PC1512** has a bus of 16 bits for its memory and ROM, and one of 8 for everything else, with waits its manual gives:
 4 for a byte of memory and 12 for a word, 6 and 16 for ports. Its display's memory makes the processor wait 12 to 46
-clocks. The manual gives those two figures, and that the most happens at most once a line, but not where. We give it a turn every 16 dots and
-none for 48 dots after the sync pulse begins, which comes to the same. The DMA controller runs at half the
-processor's 8 MHz.
+clocks. The manual gives those two figures, and that the most happens at most once a line, but not how they come about. We
+give it a turn every 64 dots, which is fitted to a real one's figures (section 10): the most then happens oftener than the
+manual says. The DMA controller runs at half the processor's 8 MHz, so a refresh holds READY for twelve of its clocks.
 
 **The Tandy TX and TL** (`tandy286_board.cpp`) have the AT's processor on a Tandy's board. Their manuals give the waits at 8 MHz:
-one for the board's own memory, four for a byte in a slot or at a port. Nothing lies beyond the first megabyte, where addresses wrap round.
+one for the board's own memory, four for a byte in a slot or at a port. Real ones are slower than that, evenly over all code:
+13 clocks in every 15 us on the TX and 20 on the TL are fitted to their figures (section 10), and unexplained. Nothing lies beyond the first megabyte, where addresses wrap round.
 
 **The M24's** timer runs at 1.2288 MHz and not the PC's 1.1932, so its BIOS clock gains 3% on a PC's and `SOUND` is as much
-sharper. That is MAME's figure. Its waits in the slots are taken to be the PC1512's, an assumption.
+sharper. That is MAME's figure. Its waits in the slots are taken to be the PC1512's, an assumption. A refresh's 18 clocks, and 8 for the display's memory, are
+fitted to an AT&T 6300's figures (section 10).
 
 **The AT and the clones** (`at_board.cpp`, `at_machine.cpp`) use the later processors' cores, which count an instruction's
 clocks as Intel's tables give them and don't step through a bus cycle ([x86.md](x86.md)). Devices are brought up to the
 moment of each access. Memory has one wait state on the AT, as IBM's has. Its two DMA controllers take the bus for a transfer
 at half the processor's clock. The clones' wait states are assumptions, and no cache is modelled: a 486's own cache is taken
 as always hit.
+
+**The EGA's memory** gives the processor one cycle in five in the modes of full width and three in the others, as IBM's manual
+says of the sequencer's Clocking Mode register. The time from one turn to the next is then that of 16 dots. An access is taken
+to be noticed at one turn and served by the next, which is fitted: it gives a real AT's figures at 6 and at 8 MHz alike.
 
 ## 4. Memory map
 
@@ -354,19 +363,26 @@ the moment it is started.
 **TOPBENCH** (its stub, 0.97e) measures five pieces of code in microseconds. Its database has the same figures from real machines. In
 order: block moves in memory, a mixture of instructions, the display's memory, addressing modes, and a 3D game's mixture.
 
-| Model | Here | A real one |
-|---|---|---|
-| 5150, CGA | 3773, 1749, 2712, 1923, 1837 | 3774, 1753, 2648, 1935, 1851 |
-| Tandy 1000 SX, 7.16 MHz | 2458, 1140, 1335, 1251, 1215 | 2732, 1392, 1731, 1584, 1435 |
-| PC1512 | 1901, 755, 2302, 992, 843 | 2024, 787, 2961, 1034, 879 |
-| 5170, 6 MHz, EGA | 1271, 512, 756, 645, 514 | 1245, 542, 1477, 705, 526 |
-| 5170, 8 MHz, EGA | 938, 378, 559, 476, 380 | 923, 397, 1470, 514, 388 |
-| 286 clone, 12 MHz, VGA | 625, 252, 538, 316, 252 | 614 to 641, 264 to 337, 374 to 852, 343 to 424, 260 to 291 |
-| 386 clone, 33 MHz, VGA | 200, 67, 506, 62, 69 | 193 to 204, 76 to 130, 178 to 324, 73 to 154, 91 to 128 |
-| 486 clone, 33 MHz, VGA | 144, 39, 496, 31, 41 | 143, 44, 143, 31, 43 (a local-bus ET4000) |
+| Model | Database entry | Real | Ours before the fitting |
+|---|---|---|---|
+| 5150, CGA | UID3B8536B | 3774, 1753, 2648, 1935, 1851 | 3773, 1749, 2712, 1923, 1837 |
+| Tandy 1000 SX, 7.16 MHz | UID9890FEE | 2732, 1392, 1731, 1584, 1435 | 2458, 1140, 1335, 1251, 1215 |
+| PC1512 | UIDF341B18 | 2024, 787, 2961, 1034, 879 | 1901, 755, 2302, 992, 843 |
+| PC1640 | none; a PC20 has | 2015, 792, 1976, 1020, 878 | 1901, 753, 1237, 994, 841 |
+| M24 (AT&T 6300) | UID86A252875 | 2143, 838, 1049, 1115, 925 | 1977, 776, 1306, 1018, 868 |
+| Tandy 1000 TX | UIDAFD683E | 1004, 429, 926, 568, 424 | 907, 362, 616, 458, 370 |
+| Tandy 1000 TL | UIDB444D0F28 | 1034, 463, 1029, 598, 456 | - |
+| 5170, 6 MHz, EGA | UID6DBA12B5A1 | 1245, 542, 1477, 705, 526 | 1271, 512, 756, 645, 514 |
+| 5170, 8 MHz, EGA | UID35CB359 | 923, 397, 1470, 514, 388 | 938, 378, 559, 476, 380 |
+| 286 clone, 12 MHz, VGA | several | 614 to 641, 264 to 337, 374 to 852, 343 to 424, 260 to 291 | 625, 252, 538, 316, 252 |
+| 386 clone, 33 MHz, VGA | several | 193 to 204, 76 to 130, 178 to 324, 73 to 154, 91 to 128 | 200, 67, 506, 62, 69 |
+| 486 clone, 33 MHz, VGA | a local-bus ET4000 | 143, 44, 143, 31, 43 | 144, 39, 496, 31, 41 |
 
-So the SX's memory at its higher speed, the PC1512's refresh and the EGA's memory are quicker here than they were. The later processors' cores have
-no prefetch queue that runs empty, which shows in short instructions.
+Section 3 says which waits come from manuals and which are fitted to these figures. Left as they are:
+- the 5150's display memory, 2.4% slow: no reason was found for a shorter wait, and *8088 MPH* and *Area 5150* depend on it;
+- the 5170's instructions, up to 9% fast: the processor's clocks are those of a recorded chip without wait states
+  ([x86.md](x86.md)), so perhaps its prefetching loses more to a wait state than ours does. Nothing here shows it;
+- the clones, as the boards of the time differ more than that.
 
 **Landmark's** (Supersoft's) ROM diagnostics 1.2, in the BIOS's place, with 640 KB, a CGA and a diskette: the 5150 and 5160 finish a pass without an error.
 The 5170 passes every test and counts two errors a pass. The ROM begins with its beeps for a dead display after every reset of the processor, and a
