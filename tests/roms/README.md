@@ -35,5 +35,5 @@ change, and the pictures are looked at again.
 
 `--lanes` puts the even bytes first and then the odd ones, for a 68000's two ROMs (`lisa/lisa.asm`).
 
-`tools/testrom/asm.py` has a file for each processor (`cpu_z80.py`, `cpu_6502.py`, `cpu_6800.py`, `cpu_6809.py`,
+`tools/testrom/asm.py` has a file for each processor (`cpu_z80.py`, `cpu_6502.py`, `cpu_65c02.py`, `cpu_6800.py`, `cpu_6809.py`,
 `cpu_68000.py`, `cpu_mcs48.py`, `cpu_cop400.py`, `cpu_z8000.py`); add one for a new processor. A source without a `cpu` line is a table, such as a PROM's (`lisa/proms.asm`).

@@ -2201,6 +2201,12 @@ The Mk 1 needs ROS 1.2B and the three BASIC chips. Their dumps hold the same 8K 
 | `ondra.plus_a` | Ondra ROM A: Ondra+ (2021) | optional | no | `Ondra ROM A: Ondra+ (2021)`, 8192, `8ccde3f04c3457933815f66433a6d1c44662a76e`, ideal |
 | `ondra.plus_b` | Ondra ROM B: Ondra+ (2021) | optional | no | `Ondra ROM B: Ondra+ (2021)`, 8192, `f7b0ecc4d3d859442f4e04702010d9871861a60c`, ideal |
 
+## Commander X16 (`x16`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `x16.rom` | Commander X16 system ROM | **required** | no | `rom.bin`, 262144, `eaa7b491d412c735a03952405a1112c079948950`, ideal |
+
 ## Juku (`juku`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

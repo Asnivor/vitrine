@@ -33,7 +33,7 @@ Within a group the order is easiest and best supplied first, so that whatever is
 | 20 | [Last models of existing cores](#models3) | Atari STacy; Macintosh Classic; Apple IIc Plus; Ivel Ultra | falcon, colourmac merged (they change those cores) |
 | 21 | [Olivetti M20](#m20) | Olivetti M20 | written, see [m20.md](m20.md) |
 | 22 | [Peters Plus Sprinter](#sprinter) | Sprinter Sp2000 | zxclones2 merged |
-| 23 | [Commander X16](#x16) | Commander X16 | a free place |
+| 23 | [Commander X16](#x16) | Commander X16 | written, see [x16.md](x16.md) |
 | 24 | [ZX Spectrum Next and Elwro 800 Junior](#specnext) | ZX Spectrum Next; Elwro 800 Junior | zxclones2 merged (it changes the Spectrum core) |
 | 25 | [MEGA65](#mega65) | MEGA65 | c65 merged (it is built on that core) |
 | 26 | [More Tandy relatives](#tandy2) | Olivetti M10; NEC PC-8201; Meritum I and II; Prologica CP-500 | trs80b merged, for the Meritums and the CP-500 |

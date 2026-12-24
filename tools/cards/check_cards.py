@@ -31,6 +31,7 @@ ACCEPTED = {
     "acornsys/system4.png": "holes veil: the gap round the ribbon cable",
     "acornsys/system5.png": "holes veil: the gap round the ribbon cable",
     "amiga/cd32.png": "holes veil: the pad's lead",
+    "x16/x16.png": "halo: a pale case and keyboard",
     "pecom/pecom32.png": "halo: a pale case round its board",
     "pecom/pecom64.png": "halo: a pale case round its board",
     "apf/imagination.png": "rough: the controller's lead",

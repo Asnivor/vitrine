@@ -210,7 +210,8 @@ std::vector<emu::KeyboardRow> Keyboard::keyboard_layout() const {
         cap.label = text.empty() ? label : text == " " ? std::string_view{} : text;
         cap.alt = key.alt;
         cap.sticky = key.sticky;
-        cap.modifier = label.size() > 1 && key.number != 61;
+        cap.accent = text == "X16";
+        cap.modifier = !cap.accent && label.size() > 1 && key.number != 61;
       }
       out.keys.push_back(std::move(cap));
     }

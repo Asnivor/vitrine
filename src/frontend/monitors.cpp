@@ -362,6 +362,10 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "a5105") {
     return find_bezel("tv"); // a colour television, or a monitor on its RGB socket
   }
+  if (core == "x16") {
+    // VERA's settings choose the socket: VGA to a computer monitor, which is what it starts with
+    return find_bezel("vga14");
+  }
   if (core == "juku") {
     return find_bezel("ibm5151"); // it came with a monochrome monitor of its own
   }
