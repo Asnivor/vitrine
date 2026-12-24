@@ -53,7 +53,7 @@ struct Ym2151::Engine final : ymfm::ymfm_interface {
       for (int i = 0; i < count; ++i) {
         const int new_left = samples[static_cast<std::size_t>(i)].data[0] * gain / 256;
         const int new_right = samples[static_cast<std::size_t>(i)].data[1] * gain / 256;
-        const std::int64_t at = std::max<std::int64_t>(0, sample_at - frame_start);
+        const std::int64_t at = std::max<std::int64_t>(0, sample_at * synth_clocks / chip_clocks - frame_start);
         synth.add_delta(static_cast<std::uint32_t>(at), new_left - left, new_right - right);
         left = new_left;
         right = new_right;
@@ -81,6 +81,8 @@ struct Ym2151::Engine final : ymfm::ymfm_interface {
   std::int64_t busy_start = 0;
   std::int64_t busy_end = 0;
   std::int64_t sample_at = 0;
+  std::int64_t synth_clocks = 1; // which take as long as this many of the chip's:
+  std::int64_t chip_clocks = 1;
   int left = 0;
   int right = 0;
   int gain = 256;
@@ -117,6 +119,11 @@ bool Ym2151::interrupt() const { return engine_->irq; }
 int Ym2151::outputs() const { return engine_->pins; }
 
 std::int64_t Ym2151::next_event() const { return std::min(engine_->deadline[0], engine_->deadline[1]); }
+
+void Ym2151::set_synth_clock(std::int64_t synth, std::int64_t chip) {
+  engine_->synth_clocks = synth;
+  engine_->chip_clocks = chip;
+}
 
 void Ym2151::set_gain(int gain) { engine_->gain = gain; }
 

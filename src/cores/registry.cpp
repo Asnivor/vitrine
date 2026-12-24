@@ -115,6 +115,7 @@
 #include "cores/vip/vip.h"
 #include "cores/vtech/vtech.h"
 #include "cores/x1/x1.h"
+#include "cores/x16/x16.h"
 #include "cores/x68000/x68000.h"
 #include "cores/z1013/z1013.h"
 #include "cores/kc87/kc87.h"
@@ -158,7 +159,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &vip_factory(), &elf2_factory(), &telmac_factory(), &comx35_factory(), &pecom_factory(),
       &tmc600_factory(), &phc25_factory(), &rx78_factory(), &smc777_factory(), &fp1100_factory(),
       &multi8_factory(), &iq151_factory(), &ondra_factory(), &juku_factory(), &a5105_factory(),
-      &apple1_factory(), &apple3_factory(), &lisa_factory(), &jukebox_factory(), &testcore_factory(),
+      &apple1_factory(), &apple3_factory(), &lisa_factory(), &x16_factory(), &jukebox_factory(), &testcore_factory(),
   });
   return kCores;
 }

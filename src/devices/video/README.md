@@ -27,6 +27,7 @@ Shared video chips, timing devices and CRT presentation.
 | `tv_decoder/` | TV decoder |
 | `upd7220/` | NEC uPD7220 graphics display controller |
 | `v9938/` | Yamaha V9938 and V9958 video display processors |
+| `vera/` | VERA, the Commander X16's video, sound and SPI chip |
 | `sff96364/` | Thomson SF.F96364 / EF9364 text controller |
 | `vdc8563/` | MOS 8563 / 8568 VDC |
 | `vic2/` | VIC-II |
