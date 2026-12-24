@@ -318,9 +318,6 @@ void pc_partitions(const std::shared_ptr<const Source>& disk, std::vector<Volume
   }
 }
 
-constexpr std::string_view kUnread =
-    "some of its sectors can't be read (a protected or damaged disk); they are shown as zeros";
-
 // An Agat's 840K disk that isn't its sectors alone: each track's bytes, or a comment round the sectors.
 std::shared_ptr<const Source> agat_sectors(std::span<const std::uint8_t> data, std::string_view format,
                                            std::string& problem) {
