@@ -66,6 +66,8 @@
 #include "devices/storage/tape/formats/a5105_tape/a5105_tape.h"
 #include "devices/storage/tape/formats/iq151_tape/iq151_tape.h"
 #include "devices/storage/tape/formats/ondra_tap/ondra_tap.h"
+#include "devices/storage/tape/formats/orao_tap/orao_tap.h"
+#include "devices/storage/tape/formats/homelab_htp/homelab_htp.h"
 #include "devices/storage/tape/formats/bmjr_tape/bmjr_tape.h"
 #include "devices/storage/tape/formats/cjr/cjr.h"
 #include "devices/storage/tape/formats/l3_tape/l3_tape.h"
@@ -683,6 +685,10 @@ const auto kFormats = std::to_array<Format>({
            "its first block's sum is right"},
     Format{"nbb", "NBB (NewBrain)", Kind::Tape, "nbb", "newbrain", whole<devices::is_newbrain_program, kContents>,
            "it is a BASIC program's lines with their end mark"},
+    Format{"htp", "HTP (HomeLab)", Kind::Tape, "htp", "homelab", probe<devices::is_homelab_htp, kContents>,
+           "its first file's sum is right"},
+    Format{"oraotap", "TAP (Orao)", Kind::Tape, "tap", "orao", probe<devices::is_orao_tap, kContents>,
+           "it starts with a list of files or a leader"},
     Format{"jr100prg", "PRG (National JR-100)", Kind::Tape, "prg", "jr100", [](Data d, std::uint64_t size) {
              return starts(d, std::string_view("PROG\1\0\0\0", 8)) && size > 24 ? kSignature : kNo; }, kHeader},
     Format{"bmjrtape", "BIN tape (Hitachi Basic Master)", Kind::Tape, "bin", "basicmaster", probe<devices::is_bmjr_tape, kContents>,

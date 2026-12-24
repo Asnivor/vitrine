@@ -747,6 +747,15 @@ target_sources(vitrine_devices PRIVATE
   io/mn1271/mn1271.cpp
   io/mn1271/mn1271.h)
 
+# The BraiLab's speech chip, and the cassette files of the HomeLab and the Orao.
+target_sources(vitrine_devices PRIVATE
+  sound/mea8000/mea8000.cpp
+  sound/mea8000/mea8000.h
+  storage/tape/formats/homelab_htp/homelab_htp.cpp
+  storage/tape/formats/homelab_htp/homelab_htp.h
+  storage/tape/formats/orao_tap/orao_tap.cpp
+  storage/tape/formats/orao_tap/orao_tap.h)
+
 # The cassette files of the National JR-100 and JR-200, the Hitachi Basic Master Jr and the Basic Master Level 3.
 target_sources(vitrine_devices PRIVATE
   storage/tape/formats/bmjr_tape/bmjr_tape.cpp
@@ -1013,6 +1022,9 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/io/mn1271/tests/mn1271_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/bmjr_tape/tests/bmjr_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/cjr/tests/cjr_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/mea8000/tests/mea8000_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/homelab_htp/tests/homelab_htp_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/orao_tap/tests/orao_tap_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/jr100_prg/tests/jr100_prg_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/l3_tape/tests/l3_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/s1_tape/tests/s1_tape_tests.cpp

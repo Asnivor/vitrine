@@ -1587,6 +1587,44 @@ The characters' file was drawn from the screen for MAME; the kanji ROM is marked
 | `bml3.s1_vectors` | Hitachi S1 vectors | needed by the S1 | no | `s1romi.rom`, 16, `7e52264e0fdb5cb9a3489c70842f4d12146060ba`, ideal |
 | `bml3.s1_font` | Hitachi S1 characters | needed by the S1 | no | `font.rom`, 4096, `a3abbdea9f6656bd795fd35ee806a54d7be35de0`, ideal |
 
+## HomeLab and BraiLab (`homelab`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `homelab.hl2_1` | HomeLab 2 ROM, 0000 | needed by the HomeLab 2 | no | `hl2_1.ic2`, 2048, `da93b65befd83513dc762663b234227ba804124d`, ideal |
+| `homelab.hl2_2` | HomeLab 2 ROM, 0800 | needed by the HomeLab 2 | no | `hl2_2.ic3`, 2048, `b53bc6ae2b75975618fc90e7181fa5d21409fce1`, ideal |
+| `homelab.hl2_3` | HomeLab 2 ROM, 1000 | needed by the HomeLab 2 | no | `hl2_3.ic4`, 2048, `e98510abb715dbf513e1b29fb6b09ab54e9483b7`, ideal |
+| `homelab.hl2_4` | HomeLab 2 ROM, 1800 | needed by the HomeLab 2 | no | `hl2_4.ic5`, 2048, `34f0bad41302b059322018abc3d1c2336ecfbea8`, ideal |
+| `homelab.hl2_m` | HomeLab 2 monitor, 2000 | optional | no | `hl2_m.ic6`, 2048, `e121dfb97cc8ea99193a9396a9f7af08585e0ff0`, ideal |
+| `homelab.hl3_1` | HomeLab 3 ROM, 0000 | needed by the HomeLab 3 | no | `hl3_1.ic1`, 4096, `8ac40ca889b8c26cdf74ca309fbafd70dcfdfbec`, ideal |
+| `homelab.hl3_2` | HomeLab 3 ROM, 1000 | needed by the HomeLab 3 | no | `hl3_2.ic2`, 4096, `aff371d17f61cb60c464998e092f04d5d85c4d52`, ideal |
+| `homelab.hl3_3` | HomeLab 3 ROM, 2000 | needed by the HomeLab 3 | no | `hl3_3.ic3`, 4096, `ad74c7793f5dc22061a88ef31d3407267ad08719`, ideal |
+| `homelab.hl3_4` | HomeLab 3 ROM, 3000 | needed by the HomeLab 3 | no | `hl3_4.ic4`, 4096, `2ef5d46f359616e7d0e5a124df528de44f0e850b`, ideal |
+| `homelab.hl4_1` | HomeLab 4 ROM, 0000 | **required** | no | `hl4_1.ic1`, 4096, `90fc5595da8431616aee56eb5143b9f04281e798`, ideal |
+| `homelab.hl4_2` | HomeLab 4 ROM, 1000 | **required** | no | `hl4_2.ic2`, 4096, `d32004bc1553f802b9d3266709552f7d5315fe44`, ideal |
+| `homelab.hl4_3` | HomeLab 4 ROM, 2000 | **required** | no | `hl4_3.ic3`, 4096, `8470cff2e3442101e6a0bc655358b3a6fc1ef944`, ideal |
+| `homelab.hl4_4` | HomeLab 4 ROM, 3000 | **required** | no | `hl4_4.ic4`, 4096, `ffbdb3c1819c7357e2a0fc6317c111a8a7ecfcd5`, ideal |
+| `homelab.brl1` | BraiLab 4 ROM, 0000 | needed by the BraiLab 4 | no | `brl1.ic1`, 4096, `3a2e853e0a39e05a04a8db58e1a76de1eda579c9`, ideal |
+| `homelab.brl2` | BraiLab 4 ROM, 1000 | needed by the BraiLab 4 | no | `brl2.ic2`, 4096, `1c01398e16a1cbe4103e1be769347ceae873e090`, ideal |
+| `homelab.brl3` | BraiLab 4 ROM, 2000 | needed by the BraiLab 4 | no | `brl3.ic3`, 4096, `1a24e6c5f9c370ff6cb25045cb9d95e664467eb5`, ideal |
+| `homelab.brl4` | BraiLab 4 ROM, 3000 | needed by the BraiLab 4 | no | `brl4.ic4`, 4096, `00fe40c4c2c64a49bb429fb2b27cc7e0d0025a85`, ideal |
+| `homelab.brl5` | BraiLab 4 ROM, D000 | needed by the BraiLab 4 | no | `brl5.rom`, 4096, `4b683b9be23b47117901fe874072eb7aa481e4ff`, ideal |
+| `homelab.characters2` | HomeLab 2 characters | needed by the HomeLab 2 | no | `hl2.ic33`, 2048, `639dd82ed29985dc69830aca3b904b6acc8fe54a`, ideal |
+| `homelab.characters3` | HomeLab 3 characters | **required** | no | `hl3.ic21`, 2048, `49399c42d60a11b218a225856da86a9f3975a78a`, ideal |
+| `homelab.characters_1` | HomeLab character ROM 1 | optional | no | `char1.chr`, 2048, `bf4b1ab49dd3fcdedadb58abad59f48e3b895121`, ideal |
+| `homelab.characters_2` | HomeLab character ROM 2 | optional | no | `char2.chr`, 2048, `4d1596019013d88b1732ed961cda431fe69e811e`, ideal |
+| `homelab.characters_3` | HomeLab character ROM 3 | optional | no | `char3.chr`, 2048, `9886e7e6f38f52e4af15f64697c65bef37f54d16`, ideal |
+| `homelab.characters_4` | HomeLab character ROM 4 | optional | no | `char4.chr`, 2048, `bf83350c192351589bb6b3b08db626a030aeebc8`, ideal |
+
+## PEL Orao (`orao`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `orao.basic102` | Orao 102 BASIC | needed by the 102 | no | `bas12.ic5`, 8192, `b9d4a544fae13a9c492af027545178addd557111`, ideal |
+| `orao.monitor102` | Orao 102 monitor | needed by the 102 | no | `crt12.ic6`, 8192, `3959d717f96558823ccc806c842d2fb5ab0c3890`, ideal |
+| `orao.basic103` | Orao 103 BASIC | **required** | no | `bas13.ic5`, 8192, `499c5a4bd930c26ec6226623c2793b4c7f771658`, ideal |
+| `orao.monitor103` | Orao 103 monitor | **required** | no | `crt13.ic6`, 8192, `0e213287b0b520440af6a2a6297788a9356818c2`, ideal |
+
 ## National JR-100 (`jr100`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

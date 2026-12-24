@@ -13,6 +13,7 @@
 #include "devices/storage/tape/formats/newbrain_tape/newbrain_tape.h"
 #include "devices/storage/tape/formats/iq151_tape/iq151_tape.h"
 #include "devices/storage/tape/formats/ondra_tap/ondra_tap.h"
+#include "devices/storage/tape/formats/orao_tap/orao_tap.h"
 #include "devices/storage/tape/formats/pmd85_tape/pmd85_tape.h"
 #include "media/registry/formats.h"
 
@@ -404,6 +405,9 @@ constexpr FolderWord kFolders[] = {
     {"kontiki-100", "tiki100"},
     {"tiki-100", "tiki100"},
     {"tiki100", "tiki100"},
+    {"homelab", "homelab"},
+    {"brailab", "homelab"},
+    {"orao", "orao"},
     {"jr-100", "jr100"},
     {"jr100", "jr100"},
     {"jr-200", "jr200"},
@@ -614,6 +618,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   }
   if (ext == "bas" && devices::is_newbrain_tape(d)) {
     return {"newbrain"};
+  }
+  if (ext == "tap" && devices::is_orao_tap(d)) {
+    return {"orao"};
   }
   if (ext == "prg" && starts(d, std::string_view("PROG\1\0\0\0", 8))) {
     return {"jr100"};
@@ -992,6 +999,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"nbb", {"newbrain"}},
       {"cjr", {"jr200"}},
       {"l3", {"bml3"}},
+      {"htp", {"homelab"}},
       {"l3b", {"bml3"}},
       {"l3c", {"bml3"}},
       {"bin", {}}, // these three are known by their contents, or not at all

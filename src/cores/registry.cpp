@@ -79,7 +79,9 @@
 #include "cores/mz2500/mz2500.h"
 #include "cores/mz80b/mz80b.h"
 #include "cores/nascom/nascom.h"
+#include "cores/homelab/homelab.h"
 #include "cores/jr100/jr100.h"
+#include "cores/orao/orao.h"
 #include "cores/jr200/jr200.h"
 #include "cores/nimbus/nimbus.h"
 #include "cores/newbrain/newbrain.h"
@@ -179,9 +181,10 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &vip_factory(), &elf2_factory(), &telmac_factory(), &comx35_factory(), &pecom_factory(),
       &tmc600_factory(), &phc25_factory(), &rx78_factory(), &smc777_factory(), &fp1100_factory(),
       &multi8_factory(), &iq151_factory(), &ondra_factory(), &juku_factory(), &a5105_factory(),
-      &apple1_factory(), &apple3_factory(), &lisa_factory(), &m20_factory(), &abc80_factory(),
-      &abc800_factory(), &astrocade_factory(), &apf_factory(), &compucolor_factory(), &videobrain_factory(),
-      &trs80m2_factory(), &x16_factory(), &jukebox_factory(), &testcore_factory(),
+      &homelab_factory(), &orao_factory(), &apple1_factory(), &apple3_factory(), &lisa_factory(),
+      &m20_factory(), &abc80_factory(), &abc800_factory(), &astrocade_factory(), &apf_factory(),
+      &compucolor_factory(), &videobrain_factory(), &trs80m2_factory(), &x16_factory(), &jukebox_factory(),
+      &testcore_factory(),
   });
   return kCores;
 }

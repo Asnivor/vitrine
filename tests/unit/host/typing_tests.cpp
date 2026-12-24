@@ -455,6 +455,21 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("alphatronic", "a.td0", {}) == "~450\n");
   CHECK(loading("rm380z", "a.imd", {}) == "~100B");
   CHECK(loading("rm380z", "a.com", {}).empty());
+  // a HomeLab's BASIC starts at 4016; machine code is called where the file's name says, or where it begins
+  std::vector<std::uint8_t> htp = {0, 0xA5, 'A', 0, 0x16, 0x40, 1, 0, 7, 7, 0};
+  CHECK(loading("homelab", "a.htp", htp) == "~200LOAD\n{Play}{Tape}RUN\n");
+  CHECK(loading("homelab", "a (1984)[CALL $5000].htp", htp) == "~200LOAD\n{Play}{Tape}CALL $5000\n");
+  htp[5] = 0x43;
+  CHECK(loading("homelab", "a.htp", htp) == "~200LOAD\n{Play}{Tape}CALL $4316\n");
+  // an Orao's BASIC is run, and its memory starts itself
+  std::vector<std::uint8_t> orao(400, 0);
+  orao[0] = 0x68;
+  orao[1] = 0x01;
+  orao[13] = 'B';
+  orao[360] = 0xFF;
+  CHECK(loading("orao", "a.tap", orao).ends_with("LOAD\"\"\n{Play}{Tape}RUN\n"));
+  orao[13] = 'O';
+  CHECK(loading("orao", "a.tap", orao).ends_with("LMEM\"\"\n{Play}"));
   // a JR-100's machine code is called where it begins, and a Basic Master's S-records where they say
   const std::vector<std::uint8_t> prg = {'P', 'R', 'O', 'G', 1, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0x39};
   CHECK(loading("jr100", "a.prg", prg) == "~120MLOAD\n{Play}{Tape}A=USR($0300)\n");

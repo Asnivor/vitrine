@@ -369,6 +369,11 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("Triumph-Adler Alphatronic PC/x.td0", bytes("")) == "alphatronic");
   CHECK(first("Research Machines 380Z/x.imd", bytes("")) == "rm380z");
   CHECK(first("Research Machines 480Z/x.wav", bytes("")).empty()); // a sound recording says nothing of its machine
+  CHECK(first("g/x.htp", bytes("")) == "homelab");
+  CHECK(first("HomeLab BraiLab/Games/x.htp", bytes("")) == "homelab");
+  std::vector<std::uint8_t> orao(400, 0xFF); // a tape as it was heard
+  orao[0] = 0x4F;
+  CHECK(first("g/x.tap", orao) == "orao");
   CHECK(first("g/x.prg", bytes(std::string_view("PROG\1\0\0\0", 8))) == "jr100");
   CHECK(first("g/x.s", bytes("S107100001020304DE\r\n")) == "basicmaster");
   CHECK(first("g/x.s", bytes("main: movl %eax,%ebx")).empty());

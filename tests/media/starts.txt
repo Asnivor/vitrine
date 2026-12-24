@@ -174,7 +174,9 @@ abc800 disk0 dsk imd img td0 : by its contents
 apple1 program hex mon snp txt : by its contents
 basicmaster tape bin s : by its contents
 bml3 tape l3 : by its contents
+homelab tape htp : by its contents
 jr100 tape prg : by its contents
+orao tape tap : by its contents
 jr200 tape cjr : by its contents
 kc87 tape 853 com csw kcb kcc kcm sss tap tp2 wav : by its contents
 korvet disk1 kdi : by its contents

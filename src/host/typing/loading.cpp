@@ -8,13 +8,16 @@
 #include "devices/storage/program/apple1/apple1_program.h"
 #include "devices/storage/tape/formats/bmjr_tape/bmjr_tape.h"
 #include "devices/storage/tape/formats/cjr/cjr.h"
+#include "devices/storage/tape/formats/homelab_htp/homelab_htp.h"
 #include "devices/storage/tape/formats/jr100_prg/jr100_prg.h"
+#include "devices/storage/tape/formats/orao_tap/orao_tap.h"
 #include "devices/storage/tape/formats/l3_tape/l3_tape.h"
 #include "devices/storage/tape/formats/dai_tape/dai_tape.h"
 #include "devices/storage/tape/formats/kc_cas/kc_cas_format.h"
 #include "devices/storage/tape/formats/phc_tape/phc_tape.h"
 #include "devices/storage/tape/formats/pmd85_tape/pmd85_tape.h"
 #include "devices/storage/tape/formats/sorcerer_tape/sorcerer_tape.h"
+#include "devices/storage/tape/formats/tape_formats.h"
 #include "emu/core.h"
 #include "host/core_settings.h"
 #include "media/medium/medium.h"
@@ -150,6 +153,44 @@ std::string hex_address(int address) {
     text += kDigits[static_cast<std::size_t>((address >> shift) & 0xF)];
   }
   return text;
+}
+
+// A HomeLab's tape: LOAD reads whatever is on it. BASIC is run; machine code is called where the file's name says, as
+// the archives have it ("[CALL $5000]"), or where it begins.
+std::string homelab_loading(Bytes data, std::string_view name) {
+  constexpr std::string_view kCall = "CALL $";
+  constexpr std::size_t kDigits = 4;
+  constexpr int kBasicStart = 0x4016;
+  const std::string load = "~200LOAD\n{Play}{Tape}";
+  if (const auto call = name.find(kCall); call != std::string_view::npos) {
+    const auto address = name.substr(call + kCall.size(), kDigits);
+    if (address.size() == kDigits && address.find_first_not_of("0123456789ABCDEF") == std::string_view::npos) {
+      return load + "CALL $" + std::string(address) + "\n";
+    }
+  }
+  try {
+    const int address = devices::read_homelab_htp(data).front().address;
+    return load + (address == kBasicStart ? std::string("RUN") : "CALL $" + hex_address(address)) + "\n";
+  } catch (const devices::TapeFormatError&) {
+    return {};
+  }
+}
+
+// An Orao's: the monitor's BC starts BASIC, whose two questions are answered with Return. LMEM puts memory where it
+// came from, and most such tapes start by themselves.
+std::string orao_loading(Bytes data, bool second_model) {
+  if (!devices::is_orao_tap(data)) {
+    return {};
+  }
+  try {
+    const std::string basic = "~100BC\n~40\n~20\n~40";
+    if (devices::read_orao_tap(data).front().basic) {
+      return basic + "LOAD\"\"\n{Play}{Tape}RUN\n";
+    }
+    return second_model ? basic + "LMEM\"\"\n{Play}" : std::string{};
+  } catch (const devices::TapeFormatError&) {
+    return {};
+  }
 }
 
 // A JR-100's program: MLOAD and a call for machine code.
@@ -1263,6 +1304,12 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
       return tape ? "~200I\n{Play}" : "~200I\n{Play}{Tape}" + rk_command(data);
     }
     return tape ? "~60I\n{Play}" : "~60I\n{Play}{Tape}" + rk_command(data);
+  }
+  if (core == "homelab" && ext == "htp") {
+    return homelab_loading(data, name);
+  }
+  if (core == "orao" && ext == "tap") {
+    return orao_loading(data, model == "103");
   }
   if (core == "jr100" && ext == "prg") {
     return jr100_loading(data);
