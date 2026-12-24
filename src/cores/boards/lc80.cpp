@@ -100,7 +100,7 @@ std::vector<MatrixRow> keyboard_rows() {
         key("Key 5", "5", 2, 2, "5, Keypad 5"), key("Key 6", "6", 5, 1, "6, Keypad 6"),
         key("Key 7", "7", 2, 0, "7, Keypad 7")},
        0.0f},
-      {{key("Key EX", "EX", 0, 3, "Enter, Keypad Enter", kModifier), key("Key 0", "0", 1, 3, "0, Keypad 0"),
+      {{key("Key EX", "EX", 0, 3, "Return, Keypad Enter", kModifier), key("Key 0", "0", 1, 3, "0, Keypad 0"),
         key("Key 1", "1", 1, 2, "1, Keypad 1"), key("Key 2", "2", 1, 1, "2, Keypad 2"),
         key("Key 3", "3", 1, 0, "3, Keypad 3")},
        0.0f},

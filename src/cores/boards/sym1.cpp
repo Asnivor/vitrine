@@ -98,7 +98,7 @@ std::vector<MatrixRow> keyboard_rows() {
       {{pad("Key GO", "GO", "LD P", 0, 5, "G", kModifier), pad("Key REG", "REG", "SAV P", 1, 5, "R", kModifier),
         pad("Key MEM", "MEM", "WP", 2, 5, "M", kModifier), pad("Key RST", "RST", "", -1, 0, "T", kAccent)},
        0.0f},
-      {{pad("Key CR", "CR", "S DBL", 0, 4, "Enter, Keypad Enter", kModifier),
+      {{pad("Key CR", "CR", "S DBL", 0, 4, "Return, Keypad Enter", kModifier),
         pad("Key -", "-", "+", 1, 4, "-, Keypad -, Up", kModifier),
         pad("Key >", "~", "BACK", 2, 4, "Right, Space, Left", kModifier),
         pad("Key SHIFT", "SHIFT", "", 3, 4, "Left Shift, Right Shift", kAccent | MatrixKey::kSticky)},

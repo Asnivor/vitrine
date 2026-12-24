@@ -101,7 +101,7 @@ std::vector<MatrixRow> keyboard_rows() {
   constexpr auto kModifier = MatrixKey::kModifier;
   constexpr auto kAccent = MatrixKey::kAccent;
   return {
-      {{pad("Key GO", "GO", 2, 1, "Enter, Keypad Enter", kAccent), pad("Key ST", "ST", -1, 0, "S", kModifier),
+      {{pad("Key GO", "GO", 2, 1, "Return, Keypad Enter", kAccent), pad("Key ST", "ST", -1, 0, "S", kModifier),
         pad("Key RS", "RS", -1, 0, "R", kModifier), pad("Switch SST", "SST", -1, 0, "T", kModifier)},
        0.0f},
       {{pad("Key AD", "AD", 2, 4, "Left", kModifier), pad("Key DA", "DA", 2, 3, "Right", kModifier),

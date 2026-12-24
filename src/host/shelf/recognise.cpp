@@ -1656,6 +1656,9 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
       cores = {std::string(folder.core)};
     }
   }
+  if (ext == "fdd" && folder.core == "pk8000") { // a plain image, as the Vector's
+    cores = {"pk8000"};
+  }
   // The PC-88VA has the PC-98's disks, and its images are in the same formats: only a folder can tell them apart.
   if (folder.core == "pc88va" && cores == std::vector<std::string>{"pc98"}) {
     cores.push_back("pc88va");
@@ -1677,8 +1680,8 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
                                                       "pmi80", "lc80", "mk14",  "instructor50"};
   const bool boards = (ext == "bin" || ext == "hex") && std::ranges::find(kBoards, folder.core) != kBoards.end();
   const bool kept_so = boards || (ext == "bin" && std::ranges::find(kKeptAsBin, folder.core) != kKeptAsBin.end());
-  // An A 5105's BASIC program is as an MSX's, and hex with short lines is anyone's.
-  const bool program = (ext == "bas" && folder.core == "a5105") ||
+  // An A 5105's BASIC program is as an MSX's, an HX-20's is text, and hex with short lines is anyone's.
+  const bool program = (ext == "bas" && (folder.core == "a5105" || folder.core == "hx20")) ||
                        (ext == "hex" && (folder.core == "iq151" || folder.core == "altair"));
   if (!by_contents && !kept_so && !program && (ext == "bin" || ext == "bas" || ext == "s" || ext == "hex")) {
     return result;

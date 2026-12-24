@@ -214,6 +214,9 @@ TEST_CASE("WD1793: a Force Interrupt can ask for an interrupt at each index puls
   constexpr int kRevolution = 3'546'900 / 5;
   Rig rig(make_raw());
   rig.seek(0, 0);
+  for (int cycles = 0; cycles < 6 * kRevolution; cycles += 16) {
+    rig.fdc.clock(16); // there are no index pulses until the disk is at its speed, after a second
+  }
   const auto interrupts = [&rig] {
     int count = 0;
     for (int cycles = 0; cycles < 4 * kRevolution; cycles += 16) {

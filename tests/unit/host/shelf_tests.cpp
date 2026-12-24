@@ -210,7 +210,7 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
 }
 
 TEST_CASE("The shelf knows the smaller machines, by their folders and their files", "[shelf]") {
-  CHECK(first("g/x.d77", bytes("")) == "fm7");
+  CHECK(first("g/x.d77", bytes("")) == "fm7?");
   CHECK(first("g/x.kdi", bytes("")) == "korvet");
   CHECK(first("g/x.aim", bytes("")) == "agat");
   const auto agat = recognise("g/x[a9].dsk", "x[a9].dsk", bytes(""), 860164);
@@ -265,7 +265,7 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("RCA/COSMAC VIP/x.bin", bytes("")) == "vip");
   CHECK(first("Telercas/Telmac 1800/x.ch8", bytes("")) == "telmac");
   CHECK(first("g/x.pecom", bytes("")) == "pecom");
-  CHECK(first("g/x.kim", bytes("KIM1")) == "kim1");
+  CHECK(first("g/x.kim", bytes("KIM1")) == "kim1?"); // or a SYM-1's or an AIM 65's
   CHECK(first("MOS/KIM-1/x.hex", bytes("")) == "kim1");
   CHECK(first("Synertek/SYM-1/x.kim", bytes("KIM1")) == "sym1");
   CHECK(first("g/x.z26", bytes("")) == "aim65");
@@ -305,7 +305,7 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("g/x.rkp", bytes("")) == "radio86rk");
   CHECK(first("Mikro-80/Games/x.rk8", bytes("")) == "ut88");
   CHECK(first("USSR Vector-06C/Games/x.rom", bytes("")) == "vector06");
-  CHECK(first("Processor Technology/Sol-20/x.wav", bytes("")) == "sol20");
+  CHECK(first("Processor Technology/Sol-20/x.ent", bytes("")) == "sol20");
   CHECK(first("g/x.svt", bytes("")) == "sol20");
   CHECK(first("Heathkit/HDOS 2.0.h8d", bytes("")) == "heathkit");
   CHECK(first("g/x.h8t", bytes("")) == "heathkit");

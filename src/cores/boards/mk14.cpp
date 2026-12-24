@@ -104,7 +104,7 @@ std::vector<MatrixRow> keyboard_rows() {
       {{key("Key 1", "1", 1, 7, "1, Keypad 1"), key("Key 2", "2", 2, 7, "2, Keypad 2"),
         key("Key 3", "3", 3, 7, "3, Keypad 3"), key("Key D", "d", 3, 4, "D")},
        0.0f},
-      {{key("Key TERM", "Term", 7, 5, "Enter, Keypad Enter"), key("Key 0", "0", 0, 7, "0, Keypad 0"),
+      {{key("Key TERM", "Term", 7, 5, "Return, Keypad Enter"), key("Key 0", "0", 0, 7, "0, Keypad 0"),
         key("Key F", "f", 7, 4, "F"), key("Key E", "e", 6, 4, "E")},
        0.0f},
       {{key("Key RESET", "Reset", -1, 0, "Backspace", MatrixKey::kAccent)}, 3.0f},

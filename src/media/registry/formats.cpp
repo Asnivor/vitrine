@@ -836,7 +836,7 @@ const auto kFormats = std::to_array<Format>({
            "it is a zip with a cartridge's layout"},
     Format{"stc", "STC cartridge (Atari ST)", Kind::Cartridge, "stc", "atarist atari030 falcon030", [](Data d, std::uint64_t size) {
              return size == 131076 && starts(d, std::string_view("\0\0\0\0", 4)) ? kSize : kNo; }, kBySize},
-    Format{"nabu", "NABU network program", Kind::Program, "nabu", "nabu", nullptr, ""},
+    Format{"nabu", "NABU network program", Kind::Program, "nabu pak", "nabu", nullptr, ""},
     Format{"nabucycle", "NABU network programs (zipped)", Kind::Program, "npz", "nabu", nullptr, ""},
     // ---- ROMs with a mark of their own
     Format{"msxrom", "MSX cartridge ROM", Kind::Cartridge, "rom mx1 mx2 bin", "msx", whole<is_msx_rom, kContents>, kRomMark},

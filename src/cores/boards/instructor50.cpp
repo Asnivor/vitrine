@@ -103,7 +103,7 @@ std::vector<MatrixRow> function_rows() {
         key("Key MEM", "MEM", 5, 2, "M", kModifier)},
        0.0f},
       {{key("Key RST", "RST", -1, 0, "Backspace", kAccent), key("Key RUN", "RUN", 4, 3, "G", kModifier),
-        key("Key ENT/NXT", "ENT/NXT", 5, 3, "Enter, Keypad Enter", kModifier)},
+        key("Key ENT/NXT", "ENT/NXT", 5, 3, "Return, Keypad Enter", kModifier)},
        0.0f},
   };
 }
