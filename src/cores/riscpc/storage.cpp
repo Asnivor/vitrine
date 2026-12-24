@@ -87,7 +87,7 @@ std::int64_t Storage::next_event() const {
   return std::min(floppy, ide_.next_event());
 }
 
-// ---- Media ------------------------------------------------------------------------------------------------------------
+// ---- Media ----------------------------------------------------------------------------------------------------------
 
 void Storage::connect_hard_disk() {
   const auto* entry = hard_disks_.current_entry();

@@ -603,7 +603,9 @@ private:
 
   // ---- DriveLight ----
 
-  [[nodiscard]] bool light_on() const override { return machine_->deck.playing() || (machine_->has_disk() && machine_->i8271.busy()); }
+  [[nodiscard]] bool light_on() const override {
+    return machine_->deck.playing() || (machine_->has_disk() && machine_->i8271.busy());
+  }
   [[nodiscard]] std::string light_label() const override {
     return machine_->has_disk() ? "Disk" : "Tape";
   }
@@ -821,7 +823,8 @@ public:
     presets.push_back({"system2-basic",
                        "Acorn System 2 with a BASIC ROM",
                        "The System 2 with its ROM slot at &C000, where BASIC goes.",
-                       {{"model", SettingValue(std::string("system2"))}, {"socket", SettingValue(std::string("C000"))}}});
+                       {{"model", SettingValue(std::string("system2"))},
+                        {"socket", SettingValue(std::string("C000"))}}});
     presets.push_back({"system4-48k",
                        "Acorn System 4 with 48K",
                        "The System 4 with its memory filled up, for BBC BASIC from disk.",

@@ -447,7 +447,7 @@ void Iomd::write(std::uint32_t offset, std::uint32_t value, std::int64_t time) {
   }
 }
 
-// ---- DMA --------------------------------------------------------------------------------------------------------------
+// ---- DMA ------------------------------------------------------------------------------------------------------------
 
 std::uint32_t Iomd::video_run() const {
   // The end is the last transfer's address, of which only these bits are compared.

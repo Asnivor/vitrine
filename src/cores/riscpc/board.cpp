@@ -98,7 +98,7 @@ void Board::reset() {
   update_lines();
 }
 
-// ---- Memory -----------------------------------------------------------------------------------------------------------
+// ---- Memory ---------------------------------------------------------------------------------------------------------
 
 Board::Memory Board::rom_memory(std::uint32_t physical) {
   const int bank = static_cast<int>(physical >> 24 & 1);
@@ -178,7 +178,7 @@ void Board::poke(std::uint32_t address, std::uint8_t value) {
   }
 }
 
-// ---- Devices ----------------------------------------------------------------------------------------------------------
+// ---- Devices --------------------------------------------------------------------------------------------------------
 
 std::uint32_t Board::read_combined(std::uint32_t physical) {
   if (physical >= kFloppyDma) {
@@ -283,7 +283,7 @@ void Board::update_lines() {
   cpu_.stop_at(next_event());
 }
 
-// ---- Time -------------------------------------------------------------------------------------------------------------
+// ---- Time -----------------------------------------------------------------------------------------------------------
 
 std::int64_t Board::next_event() const {
   return std::min({line_end_, input_time_, iomd_.next_event(), storage_.next_event(), vidc_.sound_event()});
@@ -354,7 +354,7 @@ void Board::run_input() {
   cmos_.advance(static_cast<unsigned>(clocks));
 }
 
-// ---- The picture ------------------------------------------------------------------------------------------------------
+// ---- The picture ----------------------------------------------------------------------------------------------------
 
 void Board::fetch_line(int bytes) {
   line_data_.clear();
