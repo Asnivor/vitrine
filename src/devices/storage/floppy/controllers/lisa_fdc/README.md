@@ -24,10 +24,12 @@ chip.
 On the boards with a sequencer the data register is on the bus at every even address, as on the Disk II. The Lisa 1's
 program ends a write by reading 040A, which gives it the write-protect switch's bits, and reports them as the result.
 
+The controller takes the shared memory away from the 68000 while it is busy with a disk (DIS, 0818/0819 or 0418/0419;
+Apple's *Lisa Hardware Manual*, 1982, 6.2.2): `locked()`. The machine gives the 68000 no answer then.
+
 ## Not modelled
 
-The line that takes the memory away from the 68000 while the controller is in its tight loops, and the one that stops
-the speed's counter. The other boards' drive is a `Sony35Drive`.
+The line that stops the speed's counter. The other boards' drive is a `Sony35Drive`.
 
 ## Tests
 

@@ -128,7 +128,7 @@ By hand, with pictures (2026-12-24):
   headers of eight tracks. A sector image doesn't hold them, so System Demonstrations 1.1 needs a WOZ.
 - **The local `Apple II Emulation Mode (19xx)(-)`** has blank sectors where five pages of the Apple II's ROM belong: its menu
   comes, but DOS doesn't start. The Washington Apple Pi's copy, `[3EMM-01]`, is whole.
-- **Hard disk.** The Lisa's branch has a shared `ProfileDrive`, whose lines and exchange (CMD, strobe, busy, 55) are the
+- **Hard disk.** The Lisa has a shared `ProfileDrive`, whose lines and exchange (CMD, strobe, busy, 55) are the
   Apple III's too. Its times are counts of the machine's clock, which suits this core. Missing for the Apple III:
   - the interface card in a slot, with its registers and interrupt. Their description hasn't been found; SOS's own
     `.PROFILE` driver, on the local System Utilities disks, shows how it uses them;

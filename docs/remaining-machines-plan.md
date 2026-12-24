@@ -12,7 +12,7 @@ Within a group the order is easiest and best supplied first, so that whatever is
 | # | Group | Machines | Waits for |
 |---|---|---|---|
 | 1 | [American games computers](#usgames) | Bally Astrocade; APF M-1000 and Imagination Machine; VideoBrain; Interact; Compucolor II | a free place |
-| 2 | [Apple Lisa](#lisa) | Lisa 1, Lisa 2 and 2/10, Macintosh XL | a free place |
+| 2 | [Apple Lisa](#lisa) | Lisa 1, Lisa 2 and 2/10, Macintosh XL | written, see [lisa.md](lisa.md) |
 | 3 | [Luxor ABC family](#abc) | ABC 80; ABC 800 C and M; ABC 802; ABC 806 | a free place |
 | 4 | [Apple III and Apple I](#apple3) | Apple III and III Plus; Apple I | a free place |
 | 5 | [RCA 1802 machines](#cdp1802) | COSMAC VIP; Netronics ELF II; COMX-35; Pecom 32 and 64; Telmac 1800, 2000 and TMC-600 | a free place |

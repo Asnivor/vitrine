@@ -132,6 +132,19 @@ TEST_CASE("A tape or disk's kind decides its command", "[typing]") {
   CHECK(loading("zxspectrum", "a.mdr", {}, {{"machine", "ZXSpectrum48"}}) == "~120R\n");
 }
 
+TEST_CASE("An Atom's disk starts its first program in BASIC", "[typing]") {
+  std::vector<std::uint8_t> d(40 * 10 * 256); // code, and after it in the catalogue the program that loads it
+  std::ranges::copy(std::string_view("\x92jsw    CODE    runme   "), d.begin());
+  std::ranges::copy(std::string_view("\0\0\0\0\0\x10\x01\x90", 8), d.begin() + 256);
+  std::ranges::copy(std::string_view("\x00\x29\x00\x29\x00\x01\x00\x03", 8), d.begin() + 264);
+  std::ranges::copy(std::string_view("\x00\x29\x86\xCE\x00\x01\x00\x02", 8), d.begin() + 272);
+  CHECK(loading("atom", "a.dsk", d) == "~150*DOS\n~50*RUN {Shift+R}{Shift+U}{Shift+N}{Shift+M}{Shift+E}\n");
+  std::ranges::copy(std::string_view("FIRST   "), d.begin() + 16); // all in code: the first on the disk, last in the catalogue
+  d[274] = d[275] = 0;
+  CHECK(loading("atom", "a.dsk", d) == "~150*DOS\n~50*RUN FIRST\n");
+  CHECK(loading("atom", "a.dsk", {}) == "~150*DOS\n");
+}
+
 TEST_CASE("A BBC disk's program is found in its catalogue", "[typing]") {
   // an 80-track DFS disk: names in sector 0; addresses, lengths and the boot option in sector 1
   const auto disk = [](std::string_view file, std::uint16_t run, int option, std::string_view contents) {
@@ -483,6 +496,10 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("kc87", "a.rom", program).empty());
   // a Sorcerer's monitor: load and go, in capitals
   CHECK(loading("sorcerer", "a.tape", {}) == "~150{Shift+L}{Shift+O}{Shift+G}\n{Play}");
+  // these have their BASIC cartridge put in as well
+  CHECK(loading("m5", "a.cas", {}) == "~200CHAIN\n{Play}");
+  CHECK(loading("ti99", "a.dsk", {}) == "~200 ~100{2}");
+  CHECK(loading("exl100", "a.k7", {}).find("LOAD{SHIFT}{3}1{SHIFT}{3}\n") != std::string::npos);
   // where the file says where or how it starts
   CHECK(loading("radio86rk", "a.rkr", {0x73, 0x00, 0x75, 0xA5}) == "~150I\n{Play}{Tape}G7300\n");
   CHECK(loading("radio86rk", "a.rkr", {0xE6, 0x01, 0x00, 0x02, 0x00}) == "~150I\n{Play}{Tape}G0100\n");

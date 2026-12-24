@@ -15,7 +15,6 @@ microbee quickload * : itself
 super80 quickload * : itself
 orion128 program * : itself
 sorcerer snapshot * : itself
-exl100 tape * : never, it takes the ExelBASIC cartridge as well
 tiki100 disk1 dsk img td0 imd hfe scp : itself
 tiki100 disk1 com : never, KP/M runs it from drive B with a system disk in drive A
 rm380z disk1 com : never, CP/M runs it from drive B with a system disk in drive A
@@ -125,6 +124,9 @@ zxspectrum snapshot * : itself
 
 # Tried with real files.
 c128 program p00 prg : itself
+atom program atm : itself
+z1013 tape tap z13 z80 : itself
+z1013 tape csw wav : never, the monitor wants the addresses typed that only the tape's own header has
 trs80 disk dmk dsk jv1 jv3 : itself
 
 # The core has a setting for it, on by default, or its document says that they start.
@@ -176,8 +178,6 @@ apple1 tape csw wav : open
 apple2 tape csw wav : open
 applix tape csw wav : open
 aquarius quick_disk_1 mzq qd qdf : open
-atom drive_0 dsk ssd : open
-atom program atm : open
 basicmaster tape csw wav : open
 bbcmicro drive_0 ads hfe ipf raw scp td0 : open
 bk disk1 bkd dsk img : open
@@ -202,7 +202,6 @@ jr200 tape csw wav : open
 jupace tape csw tap wav : open
 kc87 disk1 dsk edsk hfe imd img td0 : open
 m5 disk dsk edsk img : open
-m5 tape cas csw tzx wav : open
 microbee tape csw tap wav : open
 microtan tape csw wav : open
 mtx disk1 dsk img mfl mfloppy : open
@@ -230,7 +229,6 @@ svi disk1 dsk imd : open
 telmac tape csw wav : open
 testcore tape * : never, it is the tests' own machine
 ti99 cs1 csw wav : open
-ti99 dsk1 dsk : open
 triton tape csw wav : open
 trs80 program cmd : open
 tutor tape csw wav : open
@@ -239,7 +237,6 @@ vector06 program r0m rom vec : open
 vector06 ramdisk edd : open
 vector06 tape bas cas csw r0m rom vec wav : open
 vip tape csw wav : open
-z1013 tape csw tap wav z13 z80 : open
 z88 serial bas cli pd pdd txt : open
 zx81 disk lark : open
 zxspectrum disk ctr dsk fdi hfe hxcstream img ipf mgt raw : open

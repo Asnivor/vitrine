@@ -632,6 +632,36 @@ std::string trdos_disk(Bytes data, std::string_view name) {
   return script + "\"\n";
 }
 
+// An Atom's disk: its DOS is called, and runs the first program in BASIC, which loads the others. Small letters, as in
+// "runme", are typed with Shift.
+std::string atom_disk(Bytes data, std::string_view name) {
+  const std::string dos = "~150*DOS\n";
+  constexpr std::string_view kRunsBasic = "run &CE86";
+  try {
+    const auto medium = media::open_medium({data.begin(), data.end()}, std::string(name));
+    if (medium.volumes.empty() || !medium.volumes.front().files) {
+      return dos;
+    }
+    const auto files = medium.volumes.front().files->list();
+    auto it = std::ranges::find_if(files, [&](const auto& f) { return f.kind.find(kRunsBasic) != std::string::npos; });
+    if (it == files.end()) {
+      it = files.begin();
+    }
+    if (it == files.end()) {
+      return dos;
+    }
+    std::string script = dos + "~50*RUN ";
+    const auto dot = it->name.find('.'); // after the directory, which is a space on the Atom
+    for (const char c : it->name.substr(dot == std::string::npos ? 0 : dot + 1)) {
+      const bool small = c >= 'a' && c <= 'z';
+      script += small ? std::string("{Shift+") + static_cast<char>(c - 'a' + 'A') + "}" : std::string(1, c);
+    }
+    return script + "\n";
+  } catch (const std::exception&) {
+    return dos;
+  }
+}
+
 // A Commodore disk's first program, loaded and run. What is asked for is "*" unless another kind of file comes first.
 std::string commodore_disk(Bytes data, std::string_view name, bool c128) {
   try {
@@ -1012,6 +1042,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "c128" && one_of(ext, "d64 d71 g64 g71")) {
     return commodore_disk(data, name, true);
   }
+  if (core == "atom" && one_of(ext, "dsk ssd")) {
+    return atom_disk(data, name);
+  }
   if (core == "svi" && tape) {
     return svi_tape(data);
   }
@@ -1048,13 +1081,24 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     return dai_command(data);
   }
   if (core == "sorcerer" && (tape || ext == "tape")) {
-    // The monitor's "load and go", which it takes in capitals only. A BASIC program needs the BASIC cartridge.
+    // The monitor's "load and go", which it takes in capitals only. A BASIC program has the BASIC cartridge
+    // put in for it (host/shelf/start_game.cpp).
     const auto files = devices::sorcerer_tape_files(data);
-    return !files.empty() && files.front().basic() ? "" : "~150{Shift+L}{Shift+O}{Shift+G}\n{Play}";
+    return !files.empty() && files.front().basic() ? "~200\n~60CLOAD\n{Play}{Tape}RUN\n" : "~150{Shift+L}{Shift+O}{Shift+G}\n{Play}";
   }
   if (core == "sorcerer" && ext == "dsk") {
     constexpr std::size_t kMicropolisDisk = 332'640;
     return data.size() == kMicropolisDisk ? "~150{Shift+G}{Shift+O} {Shift+B}{Shift+C}00\n" : ""; // to its boot ROM
+  }
+  // these three have their BASIC cartridge put in as well
+  if (core == "m5" && tape) {
+    return "~200CHAIN\n{Play}"; // loads and runs
+  }
+  if (core == "ti99" && ext == "dsk") {
+    return "~200 ~100{2}"; // past the title, and Extended BASIC, which runs the disk's LOAD
+  }
+  if (core == "exl100" && model == "EXL100" && tape) {
+    return "~200LOAD{SHIFT}{3}1{SHIFT}{3}\n~30{ESC}{Play}{Tape}RUN\n"; // its Shift stays until the next key
   }
   if (core == "vtech" && one_of(ext, "dsk dvz")) {
     return vtech_disk(data);

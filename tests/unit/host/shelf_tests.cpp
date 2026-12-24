@@ -440,6 +440,31 @@ TEST_CASE("The presets the shelf asks for exist", "[shelf]") {
   }
 }
 
+TEST_CASE("A tape that needs the BASIC cartridge has it put in", "[shelf]") {
+  const auto file = std::filesystem::temp_directory_path() / "vitrine-shelf-companion.wav";
+  std::vector<std::uint8_t> wav(44 + 8000, 0x80); // a second of silence, 8 bits at 8 kHz
+  std::ranges::copy(std::string_view("RIFF\x64\x1F\0\0WAVEfmt \x10\0\0\0\1\0\1\0\x40\x1F\0\0\x40\x1F\0\0\1\0\x08\0data\x40\x1F\0\0", 44),
+                    wav.begin());
+  write(file, std::as_bytes(std::span(wav)));
+  const auto& factory = *cores::find_core("m5");
+  const auto start = [&](bool have) {
+    SessionOptions options;
+    options.firmware = [have](std::string_view id) -> std::optional<std::vector<std::uint8_t>> {
+      return id == "m5.fd5" || (id == "m5.basic_i" && !have) ? std::nullopt : std::optional(std::vector<std::uint8_t>(8192));
+    };
+    Session session(factory, emu::SettingsValues(factory.sync_schema()), emu::SettingsValues(factory.settings_schema()),
+                    options);
+    const auto result = insert_game(session, std::span(&file, 1));
+    const auto cart = session.core().service<emu::MediaBay>()->current(0);
+    CHECK(cart.has_value() == have);
+    CHECK(session.core().service<emu::MediaBay>()->current(1).has_value()); // the tape, either way
+    return result.companion;
+  };
+  CHECK(start(true) == "BASIC-I");
+  CHECK(start(false).empty()); // without the ROM the tape goes in alone
+  std::filesystem::remove(file);
+}
+
 TEST_CASE("A machine that can't take a game is fitted for it", "[shelf]") {
   const auto dir = std::filesystem::temp_directory_path() / "vitrine-shelf-fit";
   std::filesystem::remove_all(dir);
