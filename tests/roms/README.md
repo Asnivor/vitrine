@@ -9,7 +9,7 @@ cut from a real ROM.
 |---|---|
 | `<core>/<core>.asm`, `.bin` | the source, and the ROM made from it, which is committed so that the tests need no assembler |
 | `<core>/test.json` | which file stands for which firmware, and the cases: settings, frames, keys, the text that must be there, the digests |
-| `common/` | what several ROMs include: our letters (`font.asm`; `font16.asm` for text from a ROM of 16 lines a character), and for Z80 machines a RAM test without a stack and the printing of text; `z80_ram_test.asm`, `z80_port_test.asm` and `z80_report.asm` with `z80_wait.asm` and `z80_ay.asm` are a set for ROMs that show a whole keyboard, count loops and play an AY-3-8910 |
+| `common/` | what several ROMs include: our letters (`font.asm`; `font16.asm` for text from a ROM of 16 lines a character, `font16_small.asm` the same with small letters), for Z80 and 8080 machines a RAM test without a stack and the printing of text (`z80_ram_test.asm`, `z80_port_test.asm` and `z80_report.asm` with `z80_wait.asm` and `z80_ay.asm` are a set for ROMs that show a whole keyboard, count loops and play an AY-3-8910), the same for an 8086 (`ram8086.asm`, `text8086.asm`), and an 80186's own timers, DMA and interrupts (`i80186.asm`) |
 | `missing.txt` | the cores without one. It only gets shorter; a test compares it with the cores there are |
 
 ## What a ROM does

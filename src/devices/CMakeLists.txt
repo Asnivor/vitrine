@@ -902,8 +902,6 @@ target_sources(vitrine_devices PRIVATE
   io/i8042/i8042.cpp
   io/i8042/i8042.h
   io/i8042/scan_codes.h
-  io/ins8154/ins8154.cpp
-  io/ins8154/ins8154.h
   io/ps2_mouse/ps2_mouse.cpp
   io/ps2_mouse/ps2_mouse.h
   io/i8237/i8237.h
@@ -949,8 +947,6 @@ target_sources(vitrine_devices PRIVATE
   cpu/scmp/scmp.h
   cpu/scmp/scmp_disassembler.cpp
   cpu/scmp/scmp_disassembler.h
-  io/ins8154/ins8154.cpp
-  io/ins8154/ins8154.h
   io/mos6530/mos6530.cpp
   io/mos6530/mos6530.h
   storage/program/memory_image/memory_image.cpp
@@ -1195,7 +1191,6 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/hector_tape/tests/hector_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/astrocade/tests/astrocade_video_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/astrocade_io/tests/astrocade_sound_tests.cpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/io/ins8154/tests/ins8154_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/apf_tape/tests/apf_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/bally_prg/tests/bally_prg_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/apf/tests/apf_disk_tests.cpp
