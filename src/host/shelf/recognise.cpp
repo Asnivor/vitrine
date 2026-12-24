@@ -870,9 +870,10 @@ Recognised recognise(const std::filesystem::path& path, std::string_view name, s
   // C64's TAP, which some programs also wrote for a VIC-20's tape; and a DSK's sectors.
   const bool certain = cores.size() == 1 && ext != "rom" && ext != "tap" && ext != "dsk";
   const bool by_contents = !cores.empty();
-  // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges are kept so.
-  const bool cartridge = ext == "bin" && (folder.core == "tutor" || folder.core == "z88");
-  if (!by_contents && !cartridge && (ext == "bin" || ext == "bas")) {
+  // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
+  constexpr std::array<std::string_view, 5> kKeptAsBin = {"tutor", "z88", "vip", "elf2", "telmac"};
+  const bool kept_so = ext == "bin" && std::ranges::find(kKeptAsBin, folder.core) != kKeptAsBin.end();
+  if (!by_contents && !kept_so && (ext == "bin" || ext == "bas")) {
     return result;
   }
   if (!by_contents) {

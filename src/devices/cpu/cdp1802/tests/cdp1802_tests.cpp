@@ -312,7 +312,7 @@ TEST_CASE("CDP1802 input, output and Q", "[cdp1802]") {
   machine.bus.inputs[3] = 0xC3;
   std::uint16_t address_at_output = 0;
   machine.bus.on_output = [&] { address_at_output = machine.cpu.R[4]; };
-  machine.run(); // OUT 3
+  machine.run();                      // OUT 3
   CHECK(address_at_output == 0x2000); // the address is on the bus with the byte
   REQUIRE(machine.bus.outputs.size() == 1);
   CHECK(machine.bus.outputs[0] == std::pair<int, std::uint8_t>{3, 0x5A});

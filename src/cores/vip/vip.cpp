@@ -544,7 +544,7 @@ private:
   devices::OneBitBeeper tape_sound_{"tape_out"};
 
   int start_key_frames_ = 0; // for how long key C is still held after switching on
-  bool starting_ = true; // since the reset, the ROM has answered at every address
+  bool starting_ = true;     // since the reset, the ROM has answered at every address
   std::uint8_t key_latch_ = 0;
   bool fine_colour_ = false;
   std::array<int, kChannels> channel_volumes_{};
