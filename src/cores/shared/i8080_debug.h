@@ -16,7 +16,7 @@
 
 namespace vitrine::cores {
 
-// The debugger's services (registers, disassembly, tracing and the execution hooks) over a machine's one 8080. The
+// The debugger's services (registers, disassembly, tracing and the execution hooks) over a machine's one 8080 or 8085. The
 // machine owns one, hands it out from query_service(), and reports its instructions, data accesses and port writes.
 template <class Cpu>
 class I8080Debug final : public emu::Debuggable, public emu::Disassembler, public emu::Tracer, public emu::ExecHooks {
@@ -69,6 +69,10 @@ public:
       cpu_.HF = (byte & 0x10) != 0;
       cpu_.PF = (byte & 0x04) != 0;
       cpu_.CF = (byte & 0x01) != 0;
+      if constexpr (kIs8085) {
+        cpu_.KF = (byte & 0x20) != 0;
+        cpu_.VF = (byte & 0x02) != 0;
+      }
     } else if (name == "BC") {
       cpu_.set_bc(word);
     } else if (name == "DE") {
@@ -88,16 +92,16 @@ public:
   [[nodiscard]] std::uint64_t total_cycles() const override { return cpu_.cycles; }
 
   // ---- emu::Disassembler ----
-  [[nodiscard]] std::string cpu_name() const override { return "8080"; }
+  [[nodiscard]] std::string cpu_name() const override { return kIs8085 ? "8085" : "8080"; }
   [[nodiscard]] std::string pc_register() const override { return "PC"; }
   [[nodiscard]] emu::Disassembly disassemble(std::uint64_t address) const override {
-    auto instruction = devices::disassemble_i8080(static_cast<std::uint16_t>(address), peek_);
+    auto instruction = instruction_at(static_cast<std::uint16_t>(address));
     return {std::move(instruction.text), instruction.length};
   }
 
   // ---- emu::Tracer ----
   [[nodiscard]] std::string trace_header() const override {
-    return "8080 PC, opcode bytes, instruction; A F BC DE HL SP PC CY";
+    return cpu_name() + " PC, opcode bytes, instruction; A F BC DE HL SP PC CY";
   }
   void set_trace_sink(std::function<void(const emu::TraceLine&)> sink) override {
     trace_sink_ = std::move(sink);
@@ -124,6 +128,12 @@ public:
   }
 
 private:
+  static constexpr bool kIs8085 = requires(Cpu& cpu) { cpu.KF; };
+
+  [[nodiscard]] devices::I8080Disassembly instruction_at(std::uint16_t address) const {
+    return kIs8085 ? devices::disassemble_i8085(address, peek_) : devices::disassemble_i8080(address, peek_);
+  }
+
   static std::string hex(std::uint32_t value, int digits) {
     static constexpr char kDigits[] = "0123456789ABCDEF";
     std::string out(static_cast<std::size_t>(digits), '0');
@@ -143,7 +153,7 @@ private:
       trace_sink_({"====IRQ====", {}});
     }
     constexpr std::size_t kTextColumn = 16;
-    const auto instruction = devices::disassemble_i8080(pc, peek_);
+    const auto instruction = instruction_at(pc);
     std::string line = hex(pc, 4) + " ";
     for (int index = 0; index < instruction.length; ++index) {
       line += " " + hex(peek_(static_cast<std::uint16_t>(pc + index)), 2);

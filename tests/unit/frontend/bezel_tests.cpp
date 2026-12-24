@@ -55,8 +55,8 @@ TEST_CASE("Each bezel's surround encloses its screen and its details sit on the 
     for (const auto& l : m.labels) {
       CHECK(l.x >= 0.0f);
       CHECK(l.x <= 1.0f);
-      // lettering is on the chin, below the picture, or in a column of controls beside it
-      CHECK((l.y > screen_bottom || l.x > screen_right));
+      // lettering is on the chin, below the picture, in a column of controls beside it, or on the case above the surround
+      CHECK((l.y > screen_bottom || l.x > screen_right || l.y < m.recess_top));
       CHECK(l.y < 1.0f);
     }
   }
@@ -128,6 +128,10 @@ TEST_CASE("Every colour monitor's bezel has its tube's mask; the monochrome ones
         id == "macintosh" || id == "macplus" || id == "macse" || id == "ibm5151" ||
         id.starts_with("osborne") || id.starts_with("kaypro") || id == "qx10") {
       CHECK(m.tube.mask == BezelTube::None);  // a monochrome tube
+      continue;
+    }
+    if (id == "z88" || id == "m100" || id == "t102" || id == "t200") {
+      CHECK(m.tube.mask == BezelTube::Lcd);
       continue;
     }
     CHECK(m.tube.mask != BezelTube::None);

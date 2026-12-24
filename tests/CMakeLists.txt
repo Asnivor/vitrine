@@ -206,6 +206,10 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/storage/tape/formats/t77/tests/t77_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/x1/tests/x1_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/z1013/tests/z1013_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/kc87/tests/kc87_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/z88/tests/z88_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/m100/tests/m100_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/tutor/tests/tutor_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/orion128/tests/orion128_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/agat/tests/agat_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/korvet/tests/korvet_tests.cpp
@@ -277,8 +281,10 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/dragon/tests/dragon_boot_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/vtech/tests/vtech_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/dragon/tests/dragon_media_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/dragon/tests/dragon_relatives_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/dragon/tests/coco3_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/dragon/tests/coco3_media_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/dragonbeta/tests/dragonbeta_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/c16/tests/c16_boot_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/c16/tests/c16_media_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/c16/tests/c16_testprogs_tests.cpp

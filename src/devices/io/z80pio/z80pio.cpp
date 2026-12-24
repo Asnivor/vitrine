@@ -97,7 +97,7 @@ void Z80Pio::Port::strobe(bool state) {
   } else {
     switch (mode) {
     case kOutput:
-      if (rdy && !stb && state) {
+      if ((rdy || device->strobes_without_ready) && !stb && state) {
         ip = true;
         device->check_interrupts();
         set_rdy(false);
