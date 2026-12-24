@@ -89,6 +89,7 @@ constexpr Shifted kShifted[] = {
     {"dragonbeta", '>', "Shift+Period"},
     {"dragonbeta", '?', "Shift+Slash"},
     {"dragonbeta", '\\', "Backslash"},
+    {"uknc", '+', "Shift+;"}, // BASIC takes no keypad keys
     {"", '"', "Shift+2"},
     {"", '*', "Shift+Colon"},
     {"", '*', "Shift+:"},

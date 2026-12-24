@@ -259,6 +259,7 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("bk", "a.bin", {}).empty());
   CHECK(loading("uknc", "a.dsk", {}) == "~250{1}\n");
   CHECK(loading("uknc", "a.bin", {}) == "~250{2}\n");
+  CHECK(loading("uknc", "a.wav", {}) == "~250{5}\n~50{Play}");
   CHECK(loading("bk", "a.img", {}, {{"model", "bk-0011m"}}).empty());
   // a Pasopia asks its questions first, the 7 one more
   CHECK(loading("pasopia", "a.wav", {}) == "~300\n~100\n~150CLOAD\n{Play}{Tape}RUN\n");
