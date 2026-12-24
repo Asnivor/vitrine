@@ -23,7 +23,7 @@ namespace vitrine::cores::pk8000 {
 //   port A  the drive's lines: bits 0-2 the register, 3 and 4 the two chip selects, 5 write, 6 read, 7 reset
 //   port B  the data's upper byte      port C  the lower
 //
-// The wiring is the one that the card's own ROM works, and Emu80's configuration (pk8000_hdd.conf) describes.
+// The wiring is the one that the card's own ROM works, and Emu80's pk8000.conf describes.
 class IdeCard final : public QueuedSlot<std::shared_ptr<devices::AtaImage>> {
 public:
   IdeCard() : QueuedSlot({"hdd", "Hard disk or card", {"img", "hdd", "hdf"}}) {}
