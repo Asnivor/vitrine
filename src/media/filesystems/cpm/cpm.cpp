@@ -31,6 +31,7 @@ struct Shape {
   std::uint32_t block = 1024; // bytes
   std::uint32_t blocks = 0;
   std::uint32_t directory = 2; // blocks
+  std::uint32_t entries = 0;   // that the machine uses of it; 0: all
   std::string name;
 };
 
@@ -122,7 +123,7 @@ class Cpm : public FilingSystem {
 public:
   Cpm(std::shared_ptr<const Source> source, const Shape& shape) : source_(std::move(source)), s_(shape) {
     wide_ = s_.blocks > 256;
-    const auto d = source_->bytes(s_.start, std::size_t{s_.directory} * s_.block);
+    const auto d = source_->bytes(s_.start, slots() * 32);
     for (std::size_t i = 0; i + 32 <= d.size(); i += 32) {
       Entry e;
       std::copy_n(d.begin() + static_cast<std::ptrdiff_t>(i), 32, e.begin());
@@ -376,7 +377,10 @@ public:
 private:
   using Name = std::array<std::uint8_t, 11>;
 
-  [[nodiscard]] std::size_t slots() const { return std::size_t{s_.directory} * s_.block / 32; }
+  [[nodiscard]] std::size_t slots() const {
+    const auto room = std::size_t{s_.directory} * s_.block / 32;
+    return s_.entries != 0 ? std::min<std::size_t>(s_.entries, room) : room;
+  }
   [[nodiscard]] std::uint64_t slot(std::size_t n) const { return s_.start + n * 32; }
   [[nodiscard]] static std::string shown(const Name& name) {
     std::string stem(name.begin(), name.begin() + 8), extension(name.begin() + 8, name.end());
@@ -523,6 +527,7 @@ std::unique_ptr<FilingSystem> open_portable_cpm(std::shared_ptr<const Source> so
   shape.block = format->block;
   shape.blocks = static_cast<std::uint32_t>((area->size() + format->block - 1) / format->block);
   shape.directory = format->directory_blocks;
+  shape.entries = format->entries; // a Kaypro's has old sectors after them
   shape.name = "CP/M (" + std::string(format->name) + ")";
   auto cpm = std::make_unique<Cpm>(std::move(area), shape);
   return cpm->plausible() ? std::move(cpm) : nullptr;

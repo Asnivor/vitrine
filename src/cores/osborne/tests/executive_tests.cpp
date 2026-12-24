@@ -42,11 +42,16 @@ std::string screen(host::Session& session) {
 
 bool shows(host::Session& session, std::string_view text) { return screen(session).find(text) != std::string::npos; }
 
-// A machine with a disk in drive A that has been started: RETURN at the ROM's "Insert disk in drive A".
+// Whether the ROM asks for a disk, which it does after its self-test.
+bool asks_for_disk(host::Session& session) {
+  return run_until(session, 15, [&] { return shows(session, "INSERT DISK IN DRIVE A AND PRESS RETURN"); });
+}
+
+// A machine with a disk in drive A that has been started.
 std::unique_ptr<host::Session> start(const std::filesystem::path& disk) {
   auto session = boot_executive();
   insert(*session, 0, disk);
-  run(*session, 200);
+  REQUIRE(asks_for_disk(*session));
   type(*session, kCore, "\n", 60);
   return session;
 }
@@ -62,10 +67,10 @@ TEST_CASE("Osborne Executive: the ROM starts and asks for a disk (local)", "[osb
     SKIP("the Executive's ROM is not in tests/data/local/firmware");
   }
   const auto session = boot_executive();
-  run(*session, 200);
+  const bool asked = asks_for_disk(*session);
   INFO(screen(*session));
+  CHECK(asked);
   CHECK(shows(*session, "EXECUTIVE"));
-  CHECK(shows(*session, "Insert Disk"));
   CHECK(colours(*session) >= 2);
   CHECK(session->core().refresh_rate().to_double() == 60.0);
 }
@@ -92,13 +97,13 @@ TEST_CASE("Osborne Executive: CP/M Plus starts and answers typed commands (local
   CHECK(shows(*session, "Space"));
 }
 
-TEST_CASE("Osborne Executive: the letters, digits and signs are typed as they are (local)", "[osborne][disk][local]") {
+TEST_CASE("Osborne Executive: the letters, digits and signs reach the screen (local)", "[osborne][disk][local]") {
   if (!ready()) {
     SKIP("the Executive's ROM or its system disk are not in tests/data/local");
   }
   const auto session = start(kSystemDisk);
   REQUIRE(prompts(*session));
-  for (const char* line : {"ABCDEFGHIJKLMNOPQRSTUVWXYZ", "0123456789", "-=[;',./\\", "\"*():+?_><"}) {
+  for (const char* line : {"abcdefghijklmnopqrstuvwxyz", "0123456789", "-=[];',./\\", "!@#$%^&\"*():+?_><"}) {
     type(*session, kCore, line, 30);
     INFO(screen(*session));
     CHECK(shows(*session, line));
@@ -121,7 +126,7 @@ TEST_CASE("Osborne Executive: a file renamed on a disk stays renamed (local)", "
 
   auto again = boot_executive();
   again->insert_media(0, written->image, "saved." + written->extension);
-  run(*again, 200);
+  REQUIRE(asks_for_disk(*again));
   type(*again, kCore, "\n", 60);
   REQUIRE(prompts(*again));
   type(*again, kCore, "DIR KEPT.*\n", 600);

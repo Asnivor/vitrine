@@ -1744,10 +1744,9 @@ has not been found; the PC-8801MA's stands in, with one command added in memory 
 | `kaypro.font` | Kaypro II and 4 character ROM (81-146) | **required** | no | `81-146.u43`, 2048, `5cb880083b94bd8220aac1f87d537db7cfeb9013`, ideal |
 | `kaypro.keyboard` | Kaypro keyboard ROM (8049) | **required** | no | `m5l8049.bin`, 2048, `aa7cd3f476466203294675d56098dff45952b9b0`, ideal |
 | `kaypro.rom232` | Kaypro 4 ROM (81-232) | optional | no | `81-232.u47`, 4096, `cd9f45cc3546bcaad7254b92c5d501c40e2ef0b2`, ideal |
-| `kaypro.font84` | Kaypro 10, 2X and 1 character ROM (81-235) | optional | no | `81-235.u9`, 4096, `8a597000cce1a7e184abfb7bebcb564c6bf24fb7`, ideal |
+| `kaypro.font84` | Kaypro 10 and 2X character ROM (81-235) | optional | no | `81-235.u9`, 4096, `8a597000cce1a7e184abfb7bebcb564c6bf24fb7`, ideal |
 | `kaypro.rom188` | Kaypro 10 ROM 1.9 (81-188) | optional | no | `81-188.u42`, 4096, `47004f8c6e17407e4f8d613c9520f9316716d9e2`, ideal |
 | `kaypro.rom292a` | Kaypro 2X ROM (81-292A) | optional | no | `81-292a.u34`, 4096, `82711289d19e9b165e35324da010466d225e503a`, ideal |
-| `kaypro.rom478` | Kaypro 1 ROM 2.01 (81-478) | optional | no | `81-478.u42`, 8192, `c8d6312e6eeb62a53e741f1ff3b878bdcb7b5aaa`, ideal |
 
 ## Epson QX-10 (`qx10`)
 

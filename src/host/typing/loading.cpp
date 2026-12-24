@@ -459,6 +459,7 @@ constexpr Loading kLoading[] = {
     {"msx", "", "dsk", "~600\n"}, // to "Enter date", which a disk without AUTOEXEC asks
     {"tvc", "", kTapes, "~500 ~100 LOAD\n"}, // the title waits for a key; a space before a command does no harm
     {"primo", "", "ptp pri wav csw", "~150LOAD\n"},
+    {"osborne", "executive", "cpm dsk img imd td0 hfe d88 scp", "~350\n"}, // after its self-test
     {"osborne", "", "cpm dsk img imd td0 hfe d88 scp", "~200\n"}, // the ROM asks for Return before it reads drive A
     {"uknc", "", "dsk img", "~250{1}\n"}, // the start menu's disk
     {"uknc", "", "bin rom", "~250{2}\n"}, // and its cartridge

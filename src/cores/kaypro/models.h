@@ -28,7 +28,6 @@ inline constexpr std::array kModels = {
     Model{"kaypro4", "Kaypro 4", "kaypro.rom232", true, false, 2, 2, false, false},
     Model{"kaypro10", "Kaypro 10", "kaypro.rom188", false, false, 1, 2, true, false},
     Model{"kaypro2x", "Kaypro 2X", "kaypro.rom292a", false, false, 2, 2, false, true},
-    Model{"kaypro1", "Kaypro 1", "kaypro.rom478", false, false, 2, 2, false, false},
 };
 
 [[nodiscard]] constexpr const Model& find_model(std::string_view id) {

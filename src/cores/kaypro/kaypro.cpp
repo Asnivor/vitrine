@@ -78,8 +78,7 @@ const SettingsSchema& sync_schema_instance() {
                {{"kaypro2", "Kaypro II"},
                 {"kaypro4", "Kaypro 4"},
                 {"kaypro10", "Kaypro 10 (hard disk)"},
-                {"kaypro2x", "Kaypro 2X"},
-                {"kaypro1", "Kaypro 1"}});
+                {"kaypro2x", "Kaypro 2X"}});
     s.add_bool("printer", "Printer", "A printer on the parallel port. What it prints is kept in a file.", true);
     s.add_string("clock_start", "Clock start",
                  "The date and time the Kaypro 2X's clock starts at, as YYYY-MM-DD HH:MM:SS. It counts emulated time from "
@@ -339,7 +338,7 @@ private:
 
   void load_roms(const CoreCreateParams& params) {
     const std::string id = model_.rom;
-    const std::size_t size = id == "kaypro.rom149c" ? 0x800 : id == "kaypro.rom478" ? 0x2000 : 0x1000;
+    const std::size_t size = id == "kaypro.rom149c" ? 0x800 : 0x1000;
     rom_.fill(0xFF);
     std::ranges::copy(required_rom(params, id, size), rom_.begin());
     if (model_.early) {
@@ -857,7 +856,6 @@ public:
     presets.push_back(preset("kaypro4", "Kaypro 4", "The Kaypro II with double-sided drives (1983)."));
     presets.push_back(preset("kaypro10", "Kaypro 10", "A 10 MB hard disk and a disk drive (1983), at 4 MHz."));
     presets.push_back(preset("kaypro2x", "Kaypro 2X", "The 4 MHz board of 1984 with a clock, and two double-sided drives."));
-    presets.push_back(preset("kaypro1", "Kaypro 1", "The last CP/M Kaypro (1986), with the universal ROM."));
     return presets;
   }
   [[nodiscard]] const CoreInfo& info() const override {
@@ -866,7 +864,7 @@ public:
                                 "Kaypro",
                                 "Kaypro",
                                 "Vitrine contributors",
-                                "The Kaypro II, 4, 10, 2X and 1: portable CP/M computers in a metal case, with an "
+                                "The Kaypro II, 4, 10 and 2X: portable CP/M computers in a metal case, with an "
                                 "80-column screen and two disk drives, or one and a hard disk.",
                                 "Kaypro",
                                 1982};
@@ -881,8 +879,6 @@ public:
         {"kaypro10", "Zilog Z80A, 4 MHz", "Synertek SY6545, 80 columns by 25", "The keyboard's bell", "64K",
          "10 MB hard disk (WD1002), 5.25-inch disk drive (WD1793)"},
         {"kaypro2x", "Zilog Z80A, 4 MHz", "Synertek SY6545, 80 columns by 25", "The keyboard's bell", "64K",
-         "Two 5.25-inch disk drives (WD1793)"},
-        {"kaypro1", "Zilog Z80A, 4 MHz", "Synertek SY6545, 80 columns by 25", "The keyboard's bell", "64K",
          "Two 5.25-inch disk drives (WD1793)"},
     };
     return kParts;
@@ -909,7 +905,7 @@ public:
          false,
          {{"cd9f45cc3546bcaad7254b92c5d501c40e2ef0b2", 4096, "81-232.u47", S::Ideal}}},
         {"kaypro.font84",
-         "Kaypro 10, 2X and 1 character ROM (81-235)",
+         "Kaypro 10 and 2X character ROM (81-235)",
          false,
          {{"8a597000cce1a7e184abfb7bebcb564c6bf24fb7", 4096, "81-235.u9", S::Ideal}}},
         {"kaypro.rom188",
@@ -920,10 +916,6 @@ public:
          "Kaypro 2X ROM (81-292A)",
          false,
          {{"82711289d19e9b165e35324da010466d225e503a", 4096, "81-292a.u34", S::Ideal}}},
-        {"kaypro.rom478",
-         "Kaypro 1 ROM 2.01 (81-478)",
-         false,
-         {{"c8d6312e6eeb62a53e741f1ff3b878bdcb7b5aaa", 8192, "81-478.u42", S::Ideal}}},
     };
     return kFirmware;
   }

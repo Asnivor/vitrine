@@ -47,7 +47,7 @@ and A/V dumps come with every system.
 | Epson | QX-10 |
 | Exidy | Sorcerer and Sorcerer II |
 | Jupiter Cantab | Jupiter Ace, with its RAM packs |
-| Kaypro | Kaypro II, 4, 10, 2X and 1 |
+| Kaypro | Kaypro II, 4, 10 and 2X |
 | Mattel | Aquarius and Aquarius II |
 | Memotech | MTX500, MTX512 and RS128 |
 | MSX | MSX (European, US and Japanese) and MSX2 machines (Philips NMS 8245, Sony HB-F1XD and HB-F1XV, Panasonic FS-A1 and FS-A1WX), and C-BIOS |

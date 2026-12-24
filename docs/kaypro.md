@@ -18,9 +18,10 @@ Written on 2026-12-23. **Not built or run yet**: the first build is asked for. W
 | Kaypro 4 (`kaypro4`) | 1983 | The II with double-sided drives of 390K. ROM 81-232 |
 | Kaypro 10 (`kaypro10`) | 1983 | 4 MHz, an SY6545 for the screen (80 by 25, with attributes and dot graphics), a 10 MB hard disk and one drive. ROM 81-188 (version 1.9) |
 | Kaypro 2X (`kaypro2x`) | 1984 | The board of 1984 with a clock (MM58167) and two double-sided drives. ROM 81-292A |
-| Kaypro 1 (`kaypro1`) | 1986 | The last one: two double-sided drives and the universal ROM 81-478 |
 
 Left out:
+- **The Kaypro 1** (1986), the last one. It has the 2X's board and the universal ROM 81-478, which starts only a disk
+  whose first sector carries a checksum: CP/M 2.2U. No copy of that version was found, so it would run nothing.
 - **The 4 of 1984, the 4X, the "New 2" and the 2 of 1984**: the 2X's board with other drives or without its clock.
 - **The Robie**, with its high-density drives, and the **Plus 88**, with an 8088 board beside the Z80.
 - Other makers' ROMs and boards.
@@ -74,7 +75,7 @@ start from a Kaypro 10 system disk to format it. CP/M calls the hard disk A and 
 ## 7. Firmware
 
 Local only; the SHA-1s are in [firmware.md](firmware.md#kaypro-kaypro). MAME's sets are `kayproii`, `kaypro4`,
-`kaypro10`, `kaypro2x`, `kaypro1` and `kaypro10kbd`.
+`kaypro10`, `kaypro2x` and `kaypro10kbd`.
 
 ## 8. References
 

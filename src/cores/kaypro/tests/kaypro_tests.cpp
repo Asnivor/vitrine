@@ -20,10 +20,9 @@ constexpr const char* kCore = "kaypro";
 const std::filesystem::path kDisks = kMedia / "mame-sl/kaypro/kaypro";
 const std::map<std::string, std::filesystem::path> kSystemDisks = {
     {"kaypro2", kDisks / "cpm22/cp-m 2.2 (19xx)(digital research).imd"},
-    {"kaypro4", kDisks / "cpm22f/k4f-292.td0"},
+    {"kaypro4", kDisks / "kiv22/kiv-22.imd"},
     {"kaypro10", kDisks / "kay10a0s/kay10a0s.imd"},
     {"kaypro2x", kDisks / "cpm22g/kp22gdsd.td0"},
-    {"kaypro1", kDisks / "k28422g/k284-22g.td0"},
 };
 
 // The screen's memory as text: 2K of characters.
@@ -49,7 +48,10 @@ std::unique_ptr<host::Session> start_cpm(const std::string& model) {
   return session;
 }
 
-bool prompts(host::Session& session) { return run_until(session, 60, [&] { return shows(session, "A>"); }); }
+// The later boards' prompt has the user number too.
+bool prompts(host::Session& session) {
+  return run_until(session, 60, [&] { return shows(session, "A>") || shows(session, "A0>"); });
+}
 
 } // namespace
 

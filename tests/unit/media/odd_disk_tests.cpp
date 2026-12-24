@@ -106,8 +106,13 @@ TEST_CASE("Media: the portable CP/M machines' disks are told by their directorie
     INFO(format.id);
     const auto program = numbers(40'064); // more than one directory entry holds
     const auto disk = devices::cpm_disk_with_file(format, "game.com", program);
-    const auto image = devices::cpm_sectors_from_flux(disk, format);
+    auto image = devices::cpm_sectors_from_flux(disk, format);
     REQUIRE(image.has_value());
+    // what the machine doesn't use of the directory's blocks may hold anything
+    const auto start = devices::cpm_data_start(format);
+    for (std::size_t at = format.entries * 32; at < std::size_t{format.directory_blocks} * format.block; ++at) {
+      (*image)[start + at] = static_cast<std::uint8_t>(at * 7);
+    }
 
     const auto medium = open(*image, "a.cpm", "cpmdisk");
     const auto& files = files_of(medium);

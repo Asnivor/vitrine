@@ -7,7 +7,7 @@
 
 namespace vitrine::cores {
 
-// The Kaypro II, 4, 10, 2X and 1 (kaypro).
+// The Kaypro II, 4, 10 and 2X (kaypro).
 [[nodiscard]] const emu::CoreFactory& kaypro_factory();
 
 } // namespace vitrine::cores

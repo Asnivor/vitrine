@@ -43,7 +43,9 @@ Left out:
 - **The picture:** 52 columns of 8 dots by 24 rows of 10 lines, taken from anywhere on a page of 128 by 32; the first
   column and row come from the second 6821. Bit 7 of a character underlines it, and the attribute bit dims it.
 - **Sound:** the beeper's line is let through in four lines out of each row's ten, which gives 2.4 kHz.
-- **Drives:** 40 tracks, one side, 5 ms and more a step. The WD1793's READY is tied.
+- **Drives:** 40 tracks, one side, 5 ms and more a step. The WD1793's READY is tied. A disk turns on for a quarter of a
+  second (an estimate) after its drive is let go: the Executive's ROM lets go of it for some microseconds, several times
+  a second, to see whether the other drive's disk was changed.
 - **The keyboard** is a matrix that the CPU reads through the address lines. ALPHA LOCK stays down until it is pressed again.
 
 ### The Executive

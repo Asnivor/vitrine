@@ -43,7 +43,10 @@ std::unique_ptr<host::Session> start(const std::filesystem::path& disk, Settings
   return session;
 }
 
-bool prompts(host::Session& session) { return run_until(session, 90, [&] { return shows(session, "A>"); }); }
+// CP/M's prompt, with nothing after it: the list of the drives before it begins "A> Left Diskette Drive".
+bool prompts(host::Session& session) {
+  return run_until(session, 90, [&] { return shows(session, "A>        "); });
+}
 
 } // namespace
 
@@ -55,7 +58,12 @@ TEST_CASE("QX-10: the ROM sets up the screen of each video card (local)", "[qx10
     const auto session = boot(kCore, {{"video", card}});
     run(*session, 200);
     INFO(card);
-    CHECK(colours(*session) >= 2); // it asks for a disk
+    // it asks for a disk, but on the colour card, which has no characters: there the ROM leaves every message out
+    if (std::string_view(card) == "mono") {
+      CHECK(colours(*session) >= 2);
+    } else {
+      CHECK(colours(*session) == 1);
+    }
     return session->core().refresh_rate().to_double();
   };
   // 872 dots by 421 lines, and 864 by 441, at 16.67 MHz.
@@ -81,6 +89,14 @@ TEST_CASE("QX-10: CP/M starts and answers a typed command (local)", "[qx10][disk
     INFO(screen(*session));
     CHECK(shows(*session, "COM"));
   }
+}
+
+TEST_CASE("QX-10: CP/M draws its text on the colour card (local)", "[qx10][disk][local]") {
+  if (!ready(kCpmDisk)) {
+    SKIP("the QX-10's ROMs or its system disks are not in tests/data/local");
+  }
+  const auto session = start(kCpmDisk, {{"video", "colour"}});
+  CHECK(run_until(*session, 60, [&] { return colours(*session) >= 2; }));
 }
 
 TEST_CASE("QX-10: Valdocs starts (local)", "[qx10][disk][local]") {

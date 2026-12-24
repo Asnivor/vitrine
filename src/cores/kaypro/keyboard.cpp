@@ -28,6 +28,7 @@ SerialKeyboard::SerialKeyboard(std::vector<std::uint8_t> rom, std::int64_t cpu_h
     : rom_(std::move(rom)), listener_(listener), cycle_length_(cpu_hz * kClocksPerCycle * kScale / kCrystal),
       cpu_(Wiring{this}, rom_, kRamBytes) {
   matrix_.fill(0xFF);
+  cpu_.set_timer_read_late(true);
 }
 
 void SerialKeyboard::reset() {

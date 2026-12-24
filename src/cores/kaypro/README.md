@@ -2,7 +2,7 @@
 
 # Kaypro
 
-The Kaypro II, 4, 10, 2X and 1 (core id `kaypro`): a Z80 with 64K, an 80-column screen, and two drives or one and a hard
+The Kaypro II, 4, 10 and 2X (core id `kaypro`): a Z80 with 64K, an 80-column screen, and two drives or one and a hard
 disk.
 
 - `kaypro.cpp`: the machine, its two boards and its factory.

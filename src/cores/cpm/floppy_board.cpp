@@ -5,14 +5,26 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <span>
 
 namespace vitrine::cores::cpm {
 
-FloppyBoard::FloppyBoard(std::array<devices::FloppyDrive, 2>& drives, std::int64_t cpu_hz) : drives_(drives) {
+namespace {
+
+constexpr std::int64_t kRunDownsPerSecond = 4; // a turn and a quarter: an estimate
+// How long BUSY shows at the least. The ROMs wait for 16 or 45 us before they look for it (the data sheet's times at
+// 1 MHz), and the Executive's takes a restore whose BUSY it never saw for an error.
+constexpr int kShortestCommandUs = 100;
+
+} // namespace
+
+FloppyBoard::FloppyBoard(std::array<devices::FloppyDrive, 2>& drives, std::int64_t cpu_hz)
+    : drives_(drives), run_down_(cpu_hz / kRunDownsPerSecond) {
   fdc_.drives = {&drives_[0], &drives_[1]};
   fdc_.set_1793(true);
   fdc_.set_external_motor(true);
   fdc_.set_force_ready(true);
+  fdc_.set_type1_commit_us(kShortestCommandUs);
   fdc_.configure_timing(cpu_hz);
   fdc_.reset();
   fdc_.select(-1, 0, true);
@@ -21,9 +33,20 @@ FloppyBoard::FloppyBoard(std::array<devices::FloppyDrive, 2>& drives, std::int64
 void FloppyBoard::catch_up(std::int64_t now) {
   constexpr std::int64_t kLongest = 100'000;
   while (last_ < now) {
-    const auto step = std::min(now - last_, kLongest);
+    auto step = std::min(now - last_, kLongest);
+    for (const auto stops_at : stops_at_) {
+      if (stops_at != 0) {
+        step = std::min(step, stops_at - last_);
+      }
+    }
     fdc_.clock(static_cast<int>(step));
     last_ += step;
+    for (std::size_t drive = 0; drive < stops_at_.size(); ++drive) {
+      if (stops_at_[drive] != 0 && last_ >= stops_at_[drive]) {
+        drives_[drive].motor_on = false;
+        stops_at_[drive] = 0;
+      }
+    }
   }
 }
 
@@ -33,10 +56,18 @@ void FloppyBoard::select(int drive, int side, bool double_density, std::int64_t 
 }
 
 void FloppyBoard::set_motor(int drive, bool on, std::int64_t now) {
-  auto& motor = drives_[static_cast<std::size_t>(drive & 1)].motor_on;
-  if (motor != on) {
-    catch_up(now);
-    motor = on;
+  const auto index = static_cast<std::size_t>(drive & 1);
+  auto& turning = drives_[index].motor_on;
+  const bool motor = turning && stops_at_[index] == 0;
+  if (motor == on) {
+    return;
+  }
+  catch_up(now);
+  if (on) {
+    turning = true;
+    stops_at_[index] = 0;
+  } else {
+    stops_at_[index] = now + run_down_;
   }
 }
 
@@ -58,6 +89,7 @@ void FloppyBoard::reset(std::int64_t now) {
 void FloppyBoard::sync_state(emu::StateArchive& ar) {
   ar.section("floppy_board", 1, [&] {
     ar.sync("last", last_);
+    ar.sync_array("stops_at", std::span(stops_at_));
     fdc_.sync_state(ar);
   });
 }

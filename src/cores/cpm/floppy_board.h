@@ -18,7 +18,8 @@ class FloppyBoard {
 public:
   FloppyBoard(std::array<devices::FloppyDrive, 2>& drives, std::int64_t cpu_hz);
 
-  // The latches. `drive` -1: none.
+  // The latches. `drive` -1: none. A motor that is turned off runs on for a moment: the Executive's ROM lets go of the
+  // drive for some microseconds at a time to see whether the other one's disk was changed.
   void select(int drive, int side, bool double_density, std::int64_t now);
   void set_motor(int drive, bool on, std::int64_t now);
 
@@ -38,7 +39,9 @@ public:
 private:
   std::array<devices::FloppyDrive, 2>& drives_;
   devices::Wd1772 fdc_;
+  std::int64_t run_down_; // cycles that a disk turns for without its motor
   std::int64_t last_ = 0;
+  std::array<std::int64_t, 2> stops_at_{}; // when each does; 0: its motor is on, or it has stopped
 };
 
 } // namespace vitrine::cores::cpm
