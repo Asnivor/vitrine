@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "cores/registry.h"
+#include "devices/storage/tape/formats/dai_tape/dai_tape.h"
 #include "emu/core.h"
 #include "host/session.h"
 #include "host/typing/loading.h"
@@ -14,6 +15,7 @@
 #include <cstdint>
 #include <iterator>
 #include <numeric>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -228,6 +230,24 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("vector06", "a.fdd", {}) == "~100{Lock+Load}~200{Lock+Reset}");
   CHECK(loading("vector06", "a.rom", {}).empty());
   // a PMD 85's tape gives its number, and its type says whether BASIC or the monitor loads it
+  const auto dai = [](char type, std::uint8_t low, std::uint8_t high) {
+    std::vector<std::uint8_t> file{
+        static_cast<std::uint8_t>(type), 0, 1, 0, 'A', 0, 0, 2, 0, low, high, 0, 0, 1, 0, 0, 0};
+    file[3] = devices::dai_tape_check(std::span(file).subspan(1, 2));
+    file[5] = devices::dai_tape_check(std::span(file).subspan(4, 1));
+    file[8] = devices::dai_tape_check(std::span(file).subspan(6, 2));
+    file[11] = devices::dai_tape_check(std::span(file).subspan(9, 2));
+    file[14] = devices::dai_tape_check(std::span(file).subspan(12, 2));
+    file[16] = devices::dai_tape_check(std::span(file).subspan(15, 1));
+    return file;
+  };
+  CHECK(loading("dai", "a.dai", dai('0', 0, 0)) == "~150\nLOAD\n{Play}{Tape}RUN\n");
+  CHECK(loading("dai", "a.dai", dai('1', 0x9B, 0x02)) ==
+        "~150\nUT\n~50Z3\n~50R\n{Play}{Tape}~50B\n~50RUN\n"); // over BASIC's program
+  CHECK(loading("dai", "a.dai", dai('1', 0x00, 0x88)) == "~150\nUT\n~50Z3\n~50R\n{Play}");
+  CHECK(loading("cortex", "a.dsk", {}) == "~150BOOT\n");
+  CHECK(loading("cortex", "a.wav", {}) == "~150LOAD\n~50Y{Play}{Tape}RUN\n");
+
   const auto pmd85 = [](char type) {
     std::vector<std::uint8_t> d{63, 0};
     d.insert(d.end(), 16, 0xFF);

@@ -3,6 +3,7 @@
 
 #include "host/typing/loading.h"
 
+#include "devices/storage/tape/formats/dai_tape/dai_tape.h"
 #include "devices/storage/tape/formats/pmd85_tape/pmd85_tape.h"
 #include "emu/core.h"
 #include "host/core_settings.h"
@@ -34,6 +35,18 @@ bool one_of(std::string_view word, std::string_view words) { // words between sp
 }
 
 // ---- what a tape holds ----
+
+// A DAI's: the title page waits for a key. BASIC loads its own programs; the utility loads memory, and what goes where
+// BASIC keeps its program, from &029B, is one with its machine code.
+std::string dai_command(Bytes data) {
+  constexpr std::uint16_t kBasicHeap = 0x029B;
+  const auto files = devices::is_dai_tape(data) ? devices::dai_tape_files(data) : std::vector<devices::DaiFile>{};
+  if (files.empty() || files.front().kind != devices::DaiFile::Kind::Memory) {
+    return "~150\nLOAD\n{Play}{Tape}RUN\n";
+  }
+  const std::string load = "~150\nUT\n~50Z3\n~50R\n{Play}";
+  return files.front().address() == kBasicHeap ? load + "{Tape}~50B\n~50RUN\n" : load;
+}
 
 enum class Program { Unknown, Basic, Text, Code };
 
@@ -369,6 +382,7 @@ constexpr Loading kLoading[] = {
     {"msx", "", "dsk", "~600\n"}, // to "Enter date", which a disk without AUTOEXEC asks
     {"tvc", "", kTapes, "~500 ~100 LOAD\n"}, // the title waits for a key; a space before a command does no harm
     {"primo", "", "ptp pri wav csw", "~150LOAD\n"},
+    {"cortex", "", "dsk", "~150BOOT\n"},
     {"uknc", "", "dsk img", "~250{1}\n"}, // the start menu's disk
     {"uknc", "", "bin rom", "~250{2}\n"}, // and its cartridge
     // Enter answers the questions about disk drives and files
@@ -414,6 +428,12 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "lynx" && tape) {
     const auto command = lynx_command(data);
     return "~150" + command + "\n{Play}" + (command.starts_with("LOAD") ? "{Tape}RUN\n" : "");
+  }
+  if (core == "dai" && (tape || one_of(ext, "dai bas bin tab"))) {
+    return dai_command(data);
+  }
+  if (core == "cortex" && tape) {
+    return "~150LOAD\n~50Y{Play}{Tape}RUN\n"; // it asks whether the recorder is ready
   }
   if (core == "agat") {
     // A machine with both controllers waits for a disk in the 840K drive. A 140K disk is started from the monitor.
