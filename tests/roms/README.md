@@ -9,7 +9,7 @@ cut from a real ROM.
 |---|---|
 | `<core>/<core>.asm`, `.bin` | the source, and the ROM made from it, which is committed so that the tests need no assembler |
 | `<core>/test.json` | which file stands for which firmware, and the cases: settings, frames, keys, the text that must be there, the digests |
-| `common/` | what several ROMs include: our letters (`font.asm`; `font16.asm` for text from a ROM of 16 lines a character, `font16_small.asm` the same with small letters), for Z80 and 8080 machines a RAM test without a stack and the printing of text, the same for an 8086 (`ram8086.asm`, `text8086.asm`), and an 80186's own timers, DMA and interrupts (`i80186.asm`) |
+| `common/` | what several ROMs include: our letters (`font.asm`; `font16.asm` for text from a ROM of 16 lines a character), and for Z80 machines a RAM test without a stack and the printing of text; `z80_ram_test.asm`, `z80_port_test.asm` and `z80_report.asm` with `z80_wait.asm` and `z80_ay.asm` are a set for ROMs that show a whole keyboard, count loops and play an AY-3-8910 |
 | `missing.txt` | the cores without one. It only gets shorter; a test compares it with the cores there are |
 
 ## What a ROM does
@@ -45,3 +45,7 @@ that starts with $CB or $ED. The machines with a serial terminal have a ROM for 
 `tools/testrom/asm.py` has a file for each processor (`cpu_z80.py`, `cpu_6502.py`, `cpu_6809.py`,
 `cpu_68000.py`, `cpu_mcs48.py`, `cpu_cop400.py`, `cpu_z8000.py`,
 `cpu_6800.py`, `cpu_f8.py`); add one for a new processor. A source without a `cpu` line is a table, such as a PROM's (`lisa/proms.asm`).
+The `font` directive puts our letters into a character ROM, whichever way round its dots are (`laser500/laser500.asm`).
+
+`tools/testrom/asm.py` has a file for each processor (`cpu_z80.py`, `cpu_6502.py`, `cpu_6800.py`, `cpu_6809.py`,
+`cpu_68000.py`, `cpu_mcs48.py`, `cpu_cop400.py`, `cpu_z8000.py`); add one for a new processor. A source without a `cpu` line is a table, such as a PROM's (`lisa/proms.asm`).

@@ -12,6 +12,9 @@
 #include "devices/storage/tape/formats/jr100_prg/jr100_prg.h"
 #include "devices/storage/tape/formats/orao_tap/orao_tap.h"
 #include "devices/storage/tape/formats/l3_tape/l3_tape.h"
+#include "devices/storage/tape/formats/mc1000_tape/mc1000_tape.h"
+#include "devices/storage/tape/formats/spc1000_tape/spc1000_tape.h"
+#include "devices/storage/tape/formats/tape_formats.h"
 #include "devices/storage/tape/formats/dai_tape/dai_tape.h"
 #include "devices/storage/tape/formats/kc_cas/kc_cas_format.h"
 #include "devices/storage/tape/formats/phc_tape/phc_tape.h"
@@ -795,6 +798,78 @@ std::string svi_tape(Bytes data) {
   return kind == kText ? "~200RUN\"CAS:\"\n{Play}" : "~200CLOAD\n{Play}{Tape}RUN\n";
 }
 
+// The MC-1000 has a command for BASIC and one for the games, which start themselves.
+std::string mc1000_tape(Bytes d) {
+  std::optional<devices::Mc1000TapeFile> file;
+  try {
+    if (devices::is_wav(d)) {
+      file = devices::decode_mc1000_tape(devices::read_wav(d));
+    } else if (devices::is_mc1000_cas(d)) {
+      file = devices::read_mc1000_cas(d);
+    }
+  } catch (const std::exception&) {
+    file.reset();
+  }
+  return file && !file->is_basic() ? "~150TLOAD\n{Play}" : "~150LOAD\n{Play}{Tape}RUN\n";
+}
+
+// Whether an SPC-1000's BASIC program loads the rest of its tape: by LOAD at the start of a statement, or by the ROM's
+// routines for a heading (&0027) and its data (&002A).
+bool spc1000_loads_more(Bytes program) {
+  constexpr std::uint8_t kLoad = 0xAB;
+  constexpr std::size_t kLineStart = 4;                                       // the line's length and its number
+  constexpr std::array<std::uint8_t, 3> kHeadingRoutine = {0x11, 0x27, 0x00}; // 11: a number in hexadecimal follows
+  constexpr std::array<std::uint8_t, 3> kDataRoutine = {0x11, 0x2A, 0x00};
+  if (!std::ranges::search(program, kHeadingRoutine).empty() && !std::ranges::search(program, kDataRoutine).empty()) {
+    return true;
+  }
+  std::size_t line = 0;
+  while (line + kLineStart < program.size()) {
+    const std::size_t length = program[line] | (std::size_t{program[line + 1]} << 8);
+    if (length <= kLineStart || length > program.size() - line) {
+      break;
+    }
+    for (std::size_t at = line + kLineStart; at < line + length; ++at) {
+      if (program[at] == kLoad && (at == line + kLineStart || program[at - 1] == ':')) {
+        return true;
+      }
+    }
+    line += length;
+  }
+  return false;
+}
+
+// An SPC-1000's tape. LOAD takes one file, whatever its kind, and many games are a BASIC program with its machine code
+// before or after it: all of them have to be in before RUN.
+std::string spc1000_tape(Bytes d) {
+  constexpr std::uint8_t kCode = 1;
+  constexpr std::uint16_t kBasicProgram = 0x7C9D;
+  int loads = 0;
+  bool basic = false;
+  if (devices::spc1000_tape_form(d) != devices::Spc1000TapeForm::None) {
+    for (const auto& file : devices::spc1000_tape_files(devices::spc1000_tape_bits(d))) {
+      if (file.type != kCode) {
+        if (basic) {
+          break; // the next program on the tape
+        }
+        basic = true;
+      }
+      ++loads;
+      if (file.type != kCode && spc1000_loads_more(file.data)) {
+        break;
+      }
+      if (!basic && file.load <= kBasicProgram) {
+        break; // code over BASIC's own memory starts by itself, and loads what else it needs
+      }
+    }
+  }
+  std::string script = "~60B~150LOAD\n{Play}";
+  for (int load = 1; load < loads; ++load) {
+    script += "{Tape}LOAD\n";
+  }
+  return basic || loads == 0 ? script + "{Tape}RUN\n" : script;
+}
+
 // ---- an IBM PC's disks ----
 
 // How many frames a PC takes from power-on until DOS, on the diskette in drive A, asks for the date. The memory test
@@ -1198,6 +1273,21 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if ((core == "dragon" || core == "mc10") && tape) {
     return coco_program(data) == Program::Code ? "~150CLOADM:EXEC\n{Play}" : "~150CLOAD\n{Play}{Tape}RUN\n";
   }
+  if (core == "mc1000" && tape) {
+    return mc1000_tape(data);
+  }
+  if (core == "spc1000" && model == "spc-1500" && (tape || one_of(ext, "tap cas spc"))) {
+    return "~500R~150RUN\"\"\n{Play}"; // R: BASIC, in the menu it starts with
+  }
+  if (core == "spc1000" && (tape || one_of(ext, "tap cas spc"))) {
+    return spc1000_tape(data);
+  }
+  if (core == "excalibur64" && tape) { // past the questions for a disk and the memory's size
+    return "~150\n~60\n~30CLOAD\n{Play}{Tape}RUN\n";
+  }
+  if (core == "laser500" && (tape || ext == "bin")) {
+    return "~150CLOAD\n{Play}{Tape}RUN\n";
+  }
   if (core == "thomson" && tape) {
     const std::string menu = one_of(model, "TO8 TO8D TO9 TO9+") ? "~300C~150" : model.starts_with("TO7") ? "~200{1}~150" : "~200";
     return menu + (thomson_program(data) == Program::Code ? "LOADM\"\",,R\n{Play}" : "RUN\"\n{Play}");
@@ -1416,6 +1506,8 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     if (row.core == core && (row.models.empty() || one_of(model, row.models)) && one_of(ext, row.extensions)) {
       std::string script(row.script);
       if (tape || one_of(ext, "cvz p 81 o gtp gal svt ptp pri caq tap kcc kcb tp2 kcm sss 853 854 855 lod rks rk")) {
+  }
+      if (tape || one_of(ext, "cvz p 81 o gtp gal ptp pri spc caq tap kcc kcb tp2 kcm sss 853 854 855 lod rks rk")) {
         script += "{Play}";
       }
       if (one_of(core, "galaksija sc3000 pc88 tvc primo vg5000 pasopia phc25 rx78 apf")) {

@@ -34,6 +34,7 @@
 #include "devices/storage/floppy/formats/larken/larken.h"
 #include "devices/storage/floppy/formats/luxor/abc_disk.h"
 #include "devices/storage/floppy/formats/mits_dsk/mits_dsk.h"
+#include "devices/storage/floppy/formats/laser_nic/laser_nic.h"
 #include "devices/storage/floppy/formats/m20/m20_disks.h"
 #include "devices/storage/floppy/formats/nib/nib.h"
 #include "devices/storage/floppy/formats/oric/oric_formats.h"
@@ -70,6 +71,7 @@
 #include "devices/storage/snapshot/zx_spectrum/zx_snapshot.h"
 #include "devices/storage/tape/formats/cuts_tape/cuts_tape.h"
 #include "devices/storage/tape/formats/h8t/h8t.h"
+#include "devices/storage/tape/formats/laser500_tape/laser500_tape.h"
 #include "devices/storage/tape/formats/a5105_tape/a5105_tape.h"
 #include "devices/storage/tape/formats/iq151_tape/iq151_tape.h"
 #include "devices/storage/tape/formats/ondra_tap/ondra_tap.h"
@@ -84,6 +86,7 @@
 #include "devices/storage/tape/formats/phc_tape/phc_tape.h"
 #include "devices/storage/tape/formats/dai_tape/dai_tape.h"
 #include "devices/storage/tape/formats/sorcerer_tape/sorcerer_tape.h"
+#include "devices/storage/tape/formats/spc1000_tape/spc1000_tape.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "devices/storage/tape/formats/wavpack/wavpack_format.h"
 #include "devices/storage/tape/recording/flac.h"
@@ -517,6 +520,8 @@ const auto kFormats = std::to_array<Format>({
     Format{"iqd", "IQD (IQ 151)", Kind::Disk, "iqd", "iq151", sized<256256>, kBySize},
     Format{"odi", "ODI (Orion-128, Specialist)", Kind::Disk, "odi", "orion128 specialist", nullptr, ""},
     Format{"thomsonqd", "QD (Thomson)", Kind::Disk, "qd", "thomson", sized<51200>, kBySize},
+    Format{"laser500nic", "NIC (Laser 500)", Kind::Disk, "nic", "laser500", [](Data d, std::uint64_t size) {
+             return d.size() == size && devices::is_laser_nic(d) ? kContents : kNo; }, "it has the disk's own marks"},
     Format{"ddp", "DDP (Adam's digital data pack)", Kind::Disk, "ddp", "adam", sized<262144>, kBySize},
     Format{"pc98disk", "PC-98 disk (DCP, DCU and others)", Kind::Disk, "dcp dcu d98 98d tfd dup flp", "pc98", nullptr, ""},
     Format{"comxdisk", "IMG (COMX-35)", Kind::Disk, "img", "comx35", sized<71680>, kBySize},
@@ -781,6 +786,19 @@ const auto kFormats = std::to_array<Format>({
              return d.size() == size && is_small_tape("sc3000bit", d) ? kContents : kNo; }, "it is the tape's bits as text"},
     Format{"exl100k7", "K7 (EXL 100)", Kind::Tape, "k7", "exl100", [](Data d, std::uint64_t size) {
              return d.size() == size && is_small_tape("exl100k7", d) ? kSize : kNo; }, "it starts with the tape's leader"},
+    Format{"spc1000tap", "TAP (SPC-1000)", Kind::Tape, "tap", "spc1000", [](Data d, std::uint64_t) {
+             return devices::spc1000_tape_form(d) == devices::Spc1000TapeForm::Text ? kContents : kNo; }, "it is the tape's bits as text"},
+    Format{"spc1000cas", "CAS (SPC-1000)", Kind::Tape, "cas", "spc1000", [](Data d, std::uint64_t) {
+             return devices::spc1000_tape_form(d) == devices::Spc1000TapeForm::Packed ? kSignature : kNo; }, kHeader},
+    Format{"spc", "SPC (SPC-1000)", Kind::Tape, "spc", "spc1000", [](Data d, std::uint64_t size) {
+             return d.size() == size && devices::spc1000_tape_form(d) == devices::Spc1000TapeForm::Program ? kSize : kNo; },
+           "it has the machine's heading and its length"},
+    Format{"mc1000cas", "CAS (MC-1000)", Kind::Tape, "cas", "mc1000", [](Data d, std::uint64_t size) {
+             return d.size() == size && is_small_tape("mc1000cas", d) ? kSize : kNo; }, "its addresses add up to its length"},
+    Format{"laser500cas", "CAS (Laser 500)", Kind::Tape, "cas", "laser500", [](Data d, std::uint64_t) {
+             return devices::is_laser500_cas(d) ? kSignature : kNo; }, "it starts with the tape's leader"},
+    Format{"laser500bin", "program (Laser 500)", Kind::Program, "bin", "laser500", [](Data d, std::uint64_t size) {
+             return d.size() == size && devices::is_laser500_program(d) ? kSize : kNo; }, "it starts with a line of BASIC"},
     // ---- cartridges
     Format{"crt", "CRT cartridge (Commodore)", Kind::Cartridge, "crt", "c64 c128 vic20 c16", probe<crt>, kHeader},
     Format{"x16crt", "CRT cartridge (Commander X16)", Kind::Cartridge, "crt", "x16", [](Data d, std::uint64_t) {

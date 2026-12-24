@@ -1740,6 +1740,32 @@ The ROM of the keyboard's MN1544 has never been dumped: the core does its work i
 | `abc800.kb800` | ABC 800 keyboard (8048) | optional | no | `ABC 800 keyboard (8048)`, 1024, `1824c5d304bbd09f97056cfa408e1b18b5219ba2`, ideal |
 | `abc800.kb77` | ABC 77 keyboard, for the ABC 802 and 806 | optional | no | `ABC 77 keyboard, for the ABC 802 and 806`, 2048, `04a30141ac611d0544bbb786061515040c23480c`, ideal |
 | `abc800.fdc` | ABC 830/832/838 disk controller ROM (55 21046) | optional | no | `ABC 830/832/838 disk controller ROM (55 21046)`, 8192, `61ad271de53152c1640c0b364fce46d1b0b4c7e2`, ideal |
+## Samsung SPC-1000 and SPC-1500 (`spc1000`)
+
+| `spc1000.rom` | SPC-1000 ROM | **required** | no | `SPC-1000 ROM (monitor and HuBASIC 1.0)`, 32768, `8eb32e147c17a6d0f947b8bb3c6844750a7b64a8`, ideal |
+| `spc1500-ipl.rom` | SPC-1500 IPL ROM | optional | no | `SPC-1500 IPL ROM`, 32768, `01e4cbe8baad72effbbe01addd477c5b0ec85c16`, ideal |
+| `spc1500-basic.rom` | SPC-1500 BASIC ROM | optional | no | `SPC-1500 BASIC ROM`, 32768, `fb874ea7d20078726682f2d0e03ea0d1f8bdbb07`, ideal |
+| `ss150fnt.bin` | SPC-1500 characters | optional | no | `SPC-1500 characters`, 8192, `2a93582fcccf9e40b99ae238ce585d189afe9a5a`, ideal |
+| `ss151fnt.bin` | SPC-1500 Korean first letters | optional | no | `SPC-1500 Korean first letters`, 8192, `2adf7816206dc74b9f0d32cb3b56cbab31fa6044`, ideal |
+| `ss152fnt.bin` | SPC-1500 Korean vowels | optional | no | `SPC-1500 Korean vowels`, 8192, `c9a02756107083bf602ae7c90cfe29b8b964e0df`, ideal |
+| `ss153fnt.bin` | SPC-1500 Korean last letters | optional | no | `SPC-1500 Korean last letters`, 8192, `34bfacc855c3846744cd586c150c72e5cbe948b0`, ideal |
+
+## Excalibur 64 (`excalibur64`)
+
+| `rom_1.ic17` | BASIC 1.1, first ROM | **required** | no | `Excalibur 64 BASIC 1.1, first ROM`, 16384, `e43ec7d040c2b2e548d22fd6bbc7df8b45a26e5a`, ideal |
+| `rom_2.ic24` | BASIC 1.1, second ROM | **required** | no | `Excalibur 64 BASIC 1.1, second ROM`, 8192, `91c527cce963481b7bebf077e955ca89578bb553`, ideal |
+| `genex_3.ic43` | Characters | **required** | no | `Excalibur 64 characters`, 4096, `2ced636cb7b94ba9d329868d7ecf79963cefe9d9`, ideal |
+| `hm7603.ic55` | Colours | **required** | no | `Excalibur 64 colours`, 32, `331ff3c913846191ddd97cacb80bd19438c1ff71`, ideal |
+
+## VTech Laser 350, 500 and 700 (`laser500`)
+
+| `27-0401-00-00.u6` | BASIC 3.0, the same in all three | **required** | no | `Laser 350/500/700 BASIC 3.0`, 32768, `3210fddfab2f4c7855fa902fb8e2fc18d10d48f1`, ideal |
+| `27-393-00.u10` | The characters, English, French and German | **required** | no | `Laser 350/500/700 characters`, 8192, `4650e8e339aad628c0e5d8a1944b21abff793446`, ideal |
+
+## CCE MC-1000 (`mc1000`)
+
+| `mc1000.ic17` | MC-1000 ROM, &C000 | **required** | no | `MC-1000 ROM, &C000`, 8192, `9480270e67a5db2e7de8bc5c8b9e0bb210d4142b`, ideal |
+| `mc1000.ic12` | MC-1000 ROM, &E000 | **required** | no | `MC-1000 ROM, &E000`, 8192, `fd766f5ea4481ef7fd4df92cf7d8397cc2b5a6c4`, ideal |
 
 ## COSMAC VIP (`vip`)
 

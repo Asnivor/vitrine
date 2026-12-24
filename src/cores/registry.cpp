@@ -71,8 +71,11 @@
 #include "cores/lynx/lynx.h"
 #include "cores/m20/m20.h"
 #include "cores/m5/m5.h"
+#include "cores/excalibur64/excalibur64.h"
+#include "cores/laser500/laser500.h"
 #include "cores/mac/mac.h"
 #include "cores/mc10/mc10.h"
+#include "cores/mc1000/mc1000.h"
 #include "cores/microbee/microbee.h"
 #include "cores/microtan/microtan.h"
 #include "cores/mindset/mindset.h"
@@ -117,6 +120,7 @@
 #include "cores/sol20/sol20.h"
 #include "cores/smc777/smc777.h"
 #include "cores/sorcerer/sorcerer.h"
+#include "cores/spc1000/spc1000.h"
 #include "cores/specialist/specialist.h"
 #include "cores/super80/super80.h"
 #include "cores/svi/svi.h"
@@ -180,9 +184,9 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &vector06_factory(), &pmd85_factory(), &pasopia_factory(), &kc87_factory(), &z88_factory(),
       &m100_factory(), &tutor_factory(), &osborne_factory(), &kaypro_factory(), &qx10_factory(),
       &dai_factory(), &pegasus_factory(), &ut88_factory(), &applix_factory(), &triton_factory(), &cortex_factory(),
-      &poly1_factory(), &tiki100_factory(), &alphatronic_factory(), &rm380z_factory(), &rm480z_factory(),
-      &hx20_factory(), &segaai_factory(), &nimbus_factory(), &mindset_factory(), &compis_factory(),
-      &yes_factory(),
+      &poly1_factory(), &spc1000_factory(), &mc1000_factory(), &laser500_factory(), &excalibur64_factory(),
+      &tiki100_factory(), &alphatronic_factory(), &rm380z_factory(), &rm480z_factory(), &hx20_factory(),
+      &segaai_factory(), &nimbus_factory(), &mindset_factory(), &compis_factory(), &yes_factory(),
       &jr100_factory(), &jr200_factory(), &basicmaster_factory(), &bml3_factory(),
       &vip_factory(), &elf2_factory(), &telmac_factory(), &comx35_factory(), &pecom_factory(),
       &tmc600_factory(), &phc25_factory(), &rx78_factory(), &smc777_factory(), &fp1100_factory(),

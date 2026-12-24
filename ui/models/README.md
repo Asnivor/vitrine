@@ -304,6 +304,9 @@ the Compis's (looked 2026-12-24). Of the Philips :YES only a photograph under co
 | `apf/m1000.png` | [APF-M1000-FL.jpg](https://commons.wikimedia.org/wiki/File:APF-M1000-FL.jpg). The console with its two hand controllers, cut out along their edges | Evan-Amos | Public domain |
 | `compucolor/v879.png`, `compucolor/v678.png` | [Compucolor II Computer.jpg](https://commons.wikimedia.org/wiki/File:Compucolor_II_Computer.jpg). The versions of the ROM share the machine. The modem on top cropped off, and the photograph's red cast corrected. Cut out along the case's edges | Gpremec | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
 | `videobrain/101.png` | [VideoBrain Family Computer - Front View.jpg](https://commons.wikimedia.org/wiki/File:VideoBrain_Family_Computer_-_Front_View.jpg). Cut out along the case's edges | Burton2008 | Public domain |
+| `mc1000/mc-1000.png`, `mc1000/gem-1000.png` | [CCE MC 1000.jpg](https://commons.wikimedia.org/wiki/File:CCE_MC_1000.jpg). Cut out along its edges; the GEM 1000, whose design it is, has the same case under another badge | Sintegrity | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `excalibur64/excalibur-64.png` | [Excalibur 64.jpg](https://commons.wikimedia.org/wiki/File:Excalibur_64.jpg). Cut out along its edges | Excally | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `laser500/laser-700.png`, `laser500/laser-500.png` | [VtechLaser700.jpg](https://commons.wikimedia.org/wiki/File:VtechLaser700.jpg). Cut out along its edges; the 500, of which no free photograph was found, has the same case and keys under another badge | Shobushin | Public domain |
 | `m20/m20.png` | [Olivetti, personal computer desktop M20, 1982 (fond. natale cappellaro).jpg](https://commons.wikimedia.org/wiki/File:Olivetti,_personal_computer_desktop_M20,_1982_(fond._natale_cappellaro).jpg). An M20 BC with its monitor. Cut out along the case's edges | Sailko | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) |
 | `dai/dai.png`, `dai/indata.png` | [InData DAI computer (overhead view 1) (T Conté).jpg](https://commons.wikimedia.org/wiki/File:InData_DAI_computer_(overhead_view_1)_(T_Cont%C3%A9).jpg). One with InData's badge; the first DAI has the same case, with its own badge and dark keys. Cut out along the case's edges | Thomas Conté | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |
 
@@ -327,3 +330,7 @@ Applix 1616, the Transam Triton, the Powertran Cortex and the Polycorp Poly, of 
 Mk 1 of the LINK 480Z, whose metal case none shows, and the HomeLabs and the BraiLab. The Coleco Adam has one model and starts without the picker.
 Mk 1 of the LINK 480Z, whose metal case none shows. The Coleco Adam has one model and starts without the picker. Nor is there a
 free photograph of the Sega AI Computer.
+Applix 1616, the Transam Triton, the Powertran Cortex and the Polycorp Poly, of which Commons has no photograph; the
+Mk 1 of the LINK 480Z, whose metal case none shows; the Samsung SPC-1000 (Commons' only picture looks like a page of a
+brochure, so its public domain claim is doubtful) and SPC-1500; and the VTech Laser 350, whose keyboard isn't the 500's.
+The Coleco Adam has one model and starts without the picker.

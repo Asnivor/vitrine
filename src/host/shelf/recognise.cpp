@@ -5,6 +5,9 @@
 
 #include "devices/storage/tape/formats/bally_prg/bally_prg.h"
 #include "devices/storage/floppy/formats/mits_dsk/mits_dsk.h"
+#include "devices/storage/tape/formats/laser500_tape/laser500_tape.h"
+#include "devices/storage/tape/formats/mc1000_tape/mc1000_tape.h"
+#include "devices/storage/tape/formats/spc1000_tape/spc1000_tape.h"
 #include "devices/storage/floppy/formats/twiggy/twiggy_image.h"
 #include "devices/storage/hard_disk/profile/profile_image.h"
 #include "devices/storage/tape/formats/bmjr_tape/bmjr_tape.h"
@@ -322,6 +325,23 @@ constexpr FolderWord kFolders[] = {
     {"abc802", "abc800", "abc802"},
     {"abc 806", "abc800", "abc806"},
     {"abc806", "abc800", "abc806"},
+    {"spc-1000", "spc1000"},
+    {"spc1000", "spc1000"},
+    {"spc-1500", "spc1000"},
+    {"spc1500", "spc1000"},
+    {"samsung spc", "spc1000"},
+    {"mc-1000", "mc1000"},
+    {"mc1000", "mc1000"},
+    {"gem 1000", "mc1000"},
+    {"gem-1000", "mc1000"},
+    {"laser 350", "laser500"},
+    {"laser 500", "laser500"},
+    {"laser 700", "laser500"},
+    {"laser350", "laser500"},
+    {"laser500", "laser500"},
+    {"laser700", "laser500"},
+    {"excalibur 64", "excalibur64"},
+    {"excalibur64", "excalibur64"},
     {"lviv", "lviv"},
     {"interact", "hector", "interact"},
     {"apf imagination", "apf", "imagination"},
@@ -823,6 +843,18 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "rom" && (starts(d, "AB") || starts(d, "AB", 0x4000))) {
     return {"msx"};
   }
+  if (ext == "tap" && devices::spc1000_tape_form(d) == devices::Spc1000TapeForm::Text) {
+    return {"spc1000"};
+  }
+  if (ext == "cas" && devices::spc1000_tape_form(d) == devices::Spc1000TapeForm::Packed) {
+    return {"spc1000"};
+  }
+  if (ext == "cas" && devices::is_laser500_cas(d)) {
+    return {"laser500"};
+  }
+  if (ext == "cas" && d.size() == size && devices::is_mc1000_cas(d)) {
+    return {"mc1000"};
+  }
   if (ext == "cas" && starts(d, "SORDM5")) {
     return {"m5"};
   }
@@ -993,6 +1025,8 @@ const std::vector<ExtensionCores>& extensions() {
       {"z13", {"z1013"}},
       {"lvt", {"lviv"}},
       {"bac", {"abc80", "abc800"}},
+      {"spc", {"spc1000"}},
+      {"nic", {"laser500"}},
       {"phc", {"phc25"}},
       {"ch8", {"vip", "telmac", "elf2"}},
       {"c8", {"vip", "telmac", "elf2"}},

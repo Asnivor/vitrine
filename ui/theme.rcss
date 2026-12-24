@@ -4328,6 +4328,98 @@ body .dropdown-sheet {
 .osk.primo-b .osk-key.modifier .osk-label, .osk.primo-b .osk-key.shift .osk-label,
 .osk.primo-b .osk-key.down .osk-label { color: #ffffff; }
 
+/* The Samsung SPC-1000 (cores/spc1000/keyboard.cpp): cream keys, grey ones round them, a red IPL key. */
+.osk.spc1000 { background-color: #3a3835f2; border-color: #d8d3c4; }
+.osk.spc1000 .osk-row { height: 48dp; }
+.osk.spc1000 .osk-key {
+  height: 44dp; border-radius: 4dp; color: #1b1b1b;
+  background-color: #ece7d9; border: 1dp #f8f4e8; border-bottom-color: #a7a292; border-right-color: #a7a292;
+}
+.osk.spc1000 .osk-key:hover { background-color: #f8f4e8; }
+.osk.spc1000 .osk-key.modifier { background-color: #8a8780; color: #f6f3ea; border-color: #9f9c94; border-bottom-color: #5d5b55; border-right-color: #5d5b55; }
+.osk.spc1000 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.spc1000 .lg-main1 { left: 0; right: 0; bottom: 5dp; font-size: 16dp; font-weight: 700; text-align: center; }
+.osk.spc1000 .lg-main1.word { top: 0; bottom: 0; padding-top: 16dp; font-size: 9dp; }
+.osk.spc1000 .lg-top1 { left: 0; right: 0; top: 4dp; font-size: 12dp; text-align: center; }
+.osk.spc1000 .osk-label { color: #1b1b1b; font-size: 15dp; line-height: 14dp; }
+.osk.spc1000 .osk-key.modifier .osk-label, .osk.spc1000 .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; color: #f6f3ea; }
+.osk.spc1000 .osk-key.down .osk-label { color: #ffffff; }
+
+.osk.spc1000 .osk-key.accent { background-color: #b8402f; border-color: #d3604f; }
+
+/* The VTech Laser 350 (cores/laser500/keyboard.cpp): the Laser 310's case. */
+.osk.laser350 { background-color: #d9d4c8f2; border-color: #a39e92; }
+.osk.laser350 .osk-row { height: 48dp; }
+.osk.laser350 .osk-key {
+  height: 44dp; border-radius: 4dp; color: #2b2a28;
+  background-color: #ece8dd; border: 1dp #f8f5ec; border-bottom-color: #b3ada0; border-right-color: #b3ada0;
+}
+.osk.laser350 .osk-key:hover { background-color: #f8f5ec; }
+.osk.laser350 .osk-key.modifier { background-color: #8f8b83; color: #f7f5ef; border-color: #a5a199; border-bottom-color: #6b6861; border-right-color: #6b6861; }
+.osk.laser350 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.laser350 .lg-main1 { left: 0; right: 0; bottom: 5dp; font-size: 16dp; font-weight: 700; text-align: center; }
+.osk.laser350 .lg-main1.word { top: 0; bottom: 0; padding-top: 16dp; font-size: 9dp; }
+.osk.laser350 .lg-top1 { left: 0; right: 0; top: 4dp; font-size: 12dp; text-align: center; }
+.osk.laser350 .osk-label { color: #2b2a28; font-size: 15dp; line-height: 14dp; }
+.osk.laser350 .osk-key.modifier .osk-label, .osk.laser350 .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; color: #f7f5ef; }
+.osk.laser350 .osk-key.down .osk-label { color: #ffffff; }
+
+/* The VTech Laser 500 and 700: white letters, grey keys round them. */
+.osk.laser500 { background-color: #d6d0c1f2; border-color: #a39d8e; }
+.osk.laser500 .osk-row { height: 42dp; }
+.osk.laser500 .osk-key {
+  height: 38dp; border-radius: 4dp; color: #2b2a28;
+  background-color: #f1eee4; border: 1dp #fbf9f2; border-bottom-color: #b8b2a3; border-right-color: #b8b2a3;
+}
+.osk.laser500 .osk-key:hover { background-color: #fbf9f2; }
+.osk.laser500 .osk-key.modifier { background-color: #9b968a; color: #ffffff; border-color: #b0ab9f; border-bottom-color: #767167; border-right-color: #767167; }
+.osk.laser500 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.laser500 .lg-main1 { left: 0; right: 0; bottom: 5dp; font-size: 16dp; font-weight: 700; text-align: center; }
+.osk.laser500 .lg-main1.word { top: 0; bottom: 0; padding-top: 16dp; font-size: 9dp; }
+.osk.laser500 .lg-top1 { left: 0; right: 0; top: 4dp; font-size: 12dp; text-align: center; }
+.osk.laser500 .osk-label { color: #2b2a28; font-size: 15dp; line-height: 14dp; }
+.osk.laser500 .osk-key.modifier .osk-label, .osk.laser500 .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; color: #ffffff; }
+.osk.laser500 .osk-key.down .osk-label { color: #ffffff; }
+
+.osk.laser500 .osk-label, .osk.laser500 .lg-main1 { font-size: 13dp; }
+.osk.laser500 .osk-key.accent { background-color: #9b968a; color: #ffffff; border-color: #b0ab9f; border-bottom-color: #767167; border-right-color: #767167; }
+
+/* The Excalibur 64 (cores/excalibur64/keyboard.cpp): grey keys, the others cream. */
+.osk.excalibur64 { background-color: #d9d7b0f2; border-color: #a3a180; }
+.osk.excalibur64 .osk-row { height: 46dp; }
+.osk.excalibur64 .osk-key {
+  height: 42dp; border-radius: 4dp; color: #1f1e1b;
+  background-color: #b9b4a2; border: 1dp #cdc8b6; border-bottom-color: #878270; border-right-color: #878270;
+}
+.osk.excalibur64 .osk-key:hover { background-color: #cdc8b6; }
+.osk.excalibur64 .osk-key.modifier { background-color: #e4e0c4; color: #1f1e1b; border-color: #f3f0da; border-bottom-color: #aaa688; border-right-color: #aaa688; }
+.osk.excalibur64 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.excalibur64 .lg-main1 { left: 0; right: 0; bottom: 5dp; font-size: 16dp; font-weight: 700; text-align: center; }
+.osk.excalibur64 .lg-main1.word { top: 0; bottom: 0; padding-top: 16dp; font-size: 9dp; }
+.osk.excalibur64 .lg-top1 { left: 0; right: 0; top: 4dp; font-size: 12dp; text-align: center; }
+.osk.excalibur64 .osk-label { color: #1f1e1b; font-size: 15dp; line-height: 14dp; }
+.osk.excalibur64 .osk-key.modifier .osk-label, .osk.excalibur64 .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; color: #1f1e1b; }
+.osk.excalibur64 .osk-key.down .osk-label { color: #ffffff; }
+
+/* The CCE MC-1000 (cores/mc1000/keyboard.cpp): small dark keys with white legends, a word of BASIC over the letters. */
+.osk.mc1000 { background-color: #1d1c1bf2; border-color: #8d8a84; }
+.osk.mc1000 .osk-row { height: 48dp; }
+.osk.mc1000 .osk-key {
+  height: 44dp; border-radius: 4dp; color: #f3f1ec;
+  background-color: #3a3937; border: 1dp #4d4c49; border-bottom-color: #232221; border-right-color: #232221;
+}
+.osk.mc1000 .osk-key:hover { background-color: #4d4c49; }
+.osk.mc1000 .osk-key.modifier { background-color: #3a3937; color: #f3f1ec; border-color: #4d4c49; border-bottom-color: #232221; border-right-color: #232221; }
+.osk.mc1000 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.mc1000 .lg-main1 { left: 0; right: 0; bottom: 5dp; font-size: 16dp; font-weight: 700; text-align: center; }
+.osk.mc1000 .lg-main1.word { top: 0; bottom: 0; padding-top: 16dp; font-size: 9dp; }
+.osk.mc1000 .lg-top1 { left: 0; right: 0; top: 4dp; font-size: 12dp; text-align: center; }
+.osk.mc1000 .osk-label { color: #f3f1ec; font-size: 15dp; line-height: 14dp; }
+.osk.mc1000 .osk-key.modifier .osk-label, .osk.mc1000 .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; color: #f3f1ec; }
+.osk.mc1000 .osk-key.down .osk-label { color: #ffffff; }
+.osk.mc1000 .lg-top1 { left: 0; right: 0; top: 3dp; }
+.osk.mc1000 .lg-topright1 { left: 0; right: 0; top: 3dp; font-size: 8dp; text-align: center; color: #d9c9a0; }
+
 /* The Sanyo PHC-25 (cores/phc25/keyboard.cpp): light grey keys on a brown-grey plate, the special ones orange. */
 .osk.phc25 { background-color: #5b544cf2; border-color: #f0eee6; }
 .osk.phc25 .osk-row { height: 48dp; }

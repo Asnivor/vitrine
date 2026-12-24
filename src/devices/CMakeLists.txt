@@ -685,6 +685,23 @@ endif()
 target_link_libraries(vitrine_sid PUBLIC vitrine::emu)
 target_link_libraries(vitrine_devices PUBLIC vitrine_sid)
 
+# The Samsung SPC-1000's tapes.
+target_sources(vitrine_devices PRIVATE
+  storage/tape/formats/spc1000_tape/spc1000_tape.cpp
+  storage/tape/formats/spc1000_tape/spc1000_tape.h)
+
+# The CCE MC-1000's tapes.
+target_sources(vitrine_devices PRIVATE
+  storage/tape/formats/mc1000_tape/mc1000_tape.cpp
+  storage/tape/formats/mc1000_tape/mc1000_tape.h)
+
+# The VTech Laser 350/500/700's tapes and disks.
+target_sources(vitrine_devices PRIVATE
+  storage/tape/formats/laser500_tape/laser500_tape.cpp
+  storage/tape/formats/laser500_tape/laser500_tape.h
+  storage/floppy/formats/laser_nic/laser_nic.cpp
+  storage/floppy/formats/laser_nic/laser_nic.h)
+
 # The Radio-86RK family's RK cassette tape format.
 target_sources(vitrine_devices PRIVATE
   storage/tape/formats/rk_cas/rk_cas_format.cpp)
@@ -1128,6 +1145,10 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8257/tests/i8257_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/rp5c15/tests/rp5c15_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/rk_cas/tests/rk_cas_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/spc1000_tape/tests/spc1000_tape_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/mc1000_tape/tests/mc1000_tape_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/laser500_tape/tests/laser500_tape_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/laser_nic/tests/laser_nic_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/vector_tape/tests/vector_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/a5105_tape/tests/a5105_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/anadisk_tests.cpp

@@ -511,6 +511,7 @@ add_library(vitrine_cores_shared STATIC
   shared/slot_bay.h
   shared/text_crtc.cpp
   shared/text_crtc.h
+  shared/vdg_screen.h
   shared/vp128_station.cpp
   shared/vp128_station.h
   shared/z80_debug.h
@@ -969,6 +970,44 @@ add_library(vitrine_apple3 STATIC
   apple3/video.h)
 target_link_libraries(vitrine_apple3 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_apple3)
+
+add_library(vitrine_spc1000 STATIC
+  spc1000/keyboard.cpp
+  spc1000/keyboard.h
+  spc1000/spc1000.cpp
+  spc1000/spc1000.h
+  spc1000/spc1500.cpp
+  spc1000/spc1500.h
+  spc1000/spc1500_video.cpp
+  spc1000/spc1500_video.h)
+target_link_libraries(vitrine_spc1000 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_spc1000)
+
+add_library(vitrine_excalibur64 STATIC
+  excalibur64/excalibur64.cpp
+  excalibur64/excalibur64.h
+  excalibur64/keyboard.cpp
+  excalibur64/keyboard.h)
+target_link_libraries(vitrine_excalibur64 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_excalibur64)
+
+add_library(vitrine_laser500 STATIC
+  laser500/disk_unit.cpp
+  laser500/disk_unit.h
+  laser500/keyboard.cpp
+  laser500/keyboard.h
+  laser500/laser500.cpp
+  laser500/laser500.h)
+target_link_libraries(vitrine_laser500 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_laser500)
+
+add_library(vitrine_mc1000 STATIC
+  mc1000/keyboard.cpp
+  mc1000/keyboard.h
+  mc1000/mc1000.cpp
+  mc1000/mc1000.h)
+target_link_libraries(vitrine_mc1000 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_mc1000)
 
 add_library(vitrine_phc25 STATIC
   phc25/keyboard.cpp
@@ -1906,7 +1945,7 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_homelab vitrine_orao)
 target_link_libraries(vitrine_cores PRIVATE vitrine_phc25 vitrine_rx78 vitrine_smc777 vitrine_fp1100 vitrine_multi8 vitrine_vip vitrine_elf2 vitrine_telmac vitrine_comx35 vitrine_pecom vitrine_tmc600 vitrine_dragonbeta vitrine_jr100 vitrine_jr200 vitrine_basicmaster vitrine_bml3)
 target_link_libraries(vitrine_cores PRIVATE vitrine_iq151 vitrine_ondra vitrine_juku vitrine_a5105)
 target_link_libraries(vitrine_cores PRIVATE vitrine_tiki100 vitrine_alphatronic vitrine_rm380z vitrine_rm480z)
-target_link_libraries(vitrine_cores PRIVATE vitrine_trs80m2 vitrine_astrocade vitrine_apf vitrine_compucolor vitrine_videobrain vitrine_abc80 vitrine_abc800 vitrine_hx20 vitrine_segaai)
+target_link_libraries(vitrine_cores PRIVATE vitrine_trs80m2 vitrine_astrocade vitrine_apf vitrine_compucolor vitrine_videobrain vitrine_abc80 vitrine_abc800 vitrine_hx20 vitrine_segaai vitrine_spc1000 vitrine_mc1000 vitrine_laser500 vitrine_excalibur64)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)
 add_library(vitrine_nimbus STATIC

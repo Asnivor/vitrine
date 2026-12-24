@@ -25,6 +25,7 @@ made with them; older cores have their own copies of the same code.
 | `usart_port.h/.cpp` | An 8251 with the H19 on its line |
 | `sector_disk_slot.h` | A floppy drive's slot for a controller that works on whole sectors |
 | `parallel_printer.h` | A printer on a parallel port: a byte and its strobe, for the host to keep |
+| `vdg_screen.h` | An MC6847 on a video RAM of its own: the address counter and the 60 Hz picture |
 | `z80_debug.h` | Registers, disassembly, tracing and execution hooks over a machine's Z80 |
 | `i8080_cycles.h` | Which opcodes the 8080 fetches in five states, for machines that make it wait in each machine cycle |
 | `i8080_debug.h` | The same over a machine's 8080 |

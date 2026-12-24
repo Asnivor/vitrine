@@ -239,6 +239,10 @@ into that repo and will drift.
 | [mindset.md](mindset.md) | The Mindset core (status first): the graphics coprocessor, the watched PC ports, the three microcontrollers, firmware and open items |
 | [compis.md](compis.md) | The TeleNova Compis and Compis II core (status first): three ROM versions, the uPD7220 boards, the keyboard's 8748, firmware and software tried |
 | [philips-yes.md](philips-yes.md) | The Philips :YES core (status first): the hardware as worked out from its BIOS, the 8256, the picture modes, DOS Plus, firmware |
+| [spc1000.md](spc1000.md) | The Samsung SPC-1000 and SPC-1500 core (status first): Korea's first home computer, HuBASIC, the MC6847 with characters of its own, the VDP unit, tapes and their three formats; the SPC-1500's picture like the X1's, its Korean characters and its tapes; firmware and compatibility |
+| [mc1000.md](mc1000.md) | The CCE MC-1000 (GEM 1000) core (status first): the Brazilian machine, its BASIC, the 555's interrupt, tapes with LOAD and TLOAD, joysticks, printer, firmware and compatibility |
+| [excalibur64.md](excalibur64.md) | The Excalibur 64 core (status first): the Australian kit, BASIC in ROM, the 6845 with definable characters in colour, CP/M from disks through a Z80 DMA, tapes, firmware and compatibility |
+| [laser500.md](laser500.md) | The VTech Laser 350, 500 and 700 core (status first): the memory banks, six kinds of picture, the wait states, tapes and programs from memory, the disk interface with VT-DOS and CP/M, joysticks, firmware and compatibility |
 | [korvet.md](korvet.md) | The Korvet core (status first): the PK8020 and PK8010, seven ROM sets, 32 memory maps, the picture's colour writes under a text screen, CP/M disks, tapes |
 | [sol20.md](sol20.md) | The Sol-20 core (status first): the personality modules, the VDM-1 picture, the restart logic, CUTS cassettes, programs as text, firmware |
 | [heathkit.md](heathkit.md) | The Heathkit core (status first): the H8 with its front panel, the H88 and H89, the H19 terminal on its own Z80, hard-sectored disks, 300-baud cassettes, firmware |

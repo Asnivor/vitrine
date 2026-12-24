@@ -39,12 +39,19 @@ public:
   };
 
   // `window` is how long after a wait for an edge the delay loops still belong to the loader, in ticks of the clock.
-  Z80TapeSkip(std::span<const PollLoop> loops, std::int64_t window) : loops_(loops), window_(window) {}
+  // `absolute_delays`: the loader's delays are DEC A and a JP back to it. `waits`: the T-states the machine adds to
+  // every access to its memory, which the loops' own cycles already count.
+  Z80TapeSkip(std::span<const PollLoop> loops, std::int64_t window, bool absolute_delays = false, int waits = 0)
+      : loops_(loops), window_(window), absolute_delays_(absolute_delays), waits_(waits) {}
 
-  // The machine's clock, which times the deck: now, and how many of its ticks a T-state is.
+  // The machine's clock, which times the deck: now, and how many of its ticks a T-state is (where the CPU's clock
+  // doesn't divide it, `ticks_per_cycle` for every `cycles`).
   struct Clock {
     std::int64_t now;
     int ticks_per_cycle = 1;
+    int cycles = 1;
+
+    [[nodiscard]] std::int64_t ticks(std::int64_t t_states) const { return t_states * ticks_per_cycle / cycles; }
   };
 
   // At the start of each instruction at `pc`, with the tape playing. `peek` reads memory without side effects.
@@ -93,11 +100,16 @@ public:
   static void delay_loop(Cpu& cpu, devices::TapeDeck& deck, Clock clock, std::uint16_t pc, const Peek& peek) {
     const std::uint8_t opcode = peek(pc);
     if (opcode == kDecrementA && peek(add(pc, 1)) == kJumpNotZero && peek(add(pc, 2)) == kBackThree) {
-      run_down(cpu, deck, clock, cpu.Regs[Cpu::A], kDelayACycles, 2);
+      run_down(cpu, deck, clock, cpu.Regs[Cpu::A], kDelayACycles + 3 * waits_, 2);
+      return;
+    }
+    if (absolute_delays_ && opcode == kDecrementA && peek(add(pc, 1)) == kJumpAbsoluteNotZero &&
+        (peek(add(pc, 2)) | (peek(add(pc, 3)) << 8)) == pc) {
+      run_down(cpu, deck, clock, cpu.Regs[Cpu::A], kDelayAbsoluteCycles + 4 * waits_, 2);
       return;
     }
     if (opcode == kDjnz && peek(add(pc, 1)) == kBackTwo) {
-      run_down(cpu, deck, clock, cpu.Regs[Cpu::B], kDelayBCycles, 1);
+      run_down(cpu, deck, clock, cpu.Regs[Cpu::B], kDelayBCycles + 2 * waits_, 1);
       return;
     }
   }
@@ -119,10 +131,12 @@ private:
   static constexpr std::uint8_t kDecrementA = 0x3D;
   static constexpr std::uint8_t kJumpNotZero = 0x20;
   static constexpr std::uint8_t kBackThree = 0xFD;
+  static constexpr std::uint8_t kJumpAbsoluteNotZero = 0xC2;
   static constexpr std::uint8_t kDjnz = 0x10;
   static constexpr std::uint8_t kBackTwo = 0xFE;
-  static constexpr int kDelayACycles = 16; // DEC A; JR NZ,$-1
-  static constexpr int kDelayBCycles = 13; // DJNZ $
+  static constexpr int kDelayACycles = 16;        // DEC A; JR NZ,$-1
+  static constexpr int kDelayAbsoluteCycles = 14; // DEC A; JP NZ,$-1
+  static constexpr int kDelayBCycles = 13;        // DJNZ $
 
   static std::uint16_t add(std::uint16_t address, std::size_t offset) {
     return static_cast<std::uint16_t>(address + offset);
@@ -142,7 +156,10 @@ private:
   // Whole passes that end before the next edge arrives.
   static std::int64_t passes_before_edge(devices::TapeDeck& deck, Clock clock, int cycles) {
     const std::int64_t edge = deck.cycles_to_next_edge(clock.now);
-    return edge > 0 ? (edge - 1) / (cycles * clock.ticks_per_cycle) : 0;
+    if (edge <= 0) {
+      return 0;
+    }
+    return (edge - 1) * clock.cycles / (static_cast<std::int64_t>(cycles) * clock.ticks_per_cycle);
   }
 
   template <class Cpu, class Register>
@@ -160,13 +177,15 @@ private:
     if (passes <= 0) {
       return;
     }
-    deck.advance(clock.now, passes * cycles * clock.ticks_per_cycle);
+    deck.advance(clock.now, clock.ticks(passes * cycles));
     auto& refresh = cpu.Regs[Cpu::R];
     refresh = static_cast<std::uint8_t>((refresh & 0x80) | ((refresh + passes * fetches) & 0x7F));
   }
 
   std::span<const PollLoop> loops_;
   std::int64_t window_;
+  bool absolute_delays_;
+  int waits_;
   std::int64_t loading_until_ = 0;
   bool looking_ = false;       // the instruction is a loop's look at the tape
   std::uint16_t previous_ = 0; // the instruction before it

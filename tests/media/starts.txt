@@ -129,6 +129,11 @@ x1 drive_0 * : itself
 x68000 drive_0 * : itself
 x68000 hard_disk * : itself
 
+# The Excalibur's needs CP/M on it; without, its BASIC asks for another disk. The Laser's drives are connected if a disk is in
+# at power-on, and the 350 hasn't the memory for VT-DOS.
+excalibur64 disk1 * : itself
+laser500 disk1 * : itself
+
 # Put into memory at once, running. (By their kind: not each tried.)
 altair program * : itself
 amstradcpc snapshot * : itself
