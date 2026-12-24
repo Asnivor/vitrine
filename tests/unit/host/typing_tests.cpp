@@ -103,6 +103,7 @@ TEST_CASE("The typist presses the machine's own keys", "[typing]") {
   CHECK(typed(keys, "", "{Shift*30}") == "30:Key Left SHIFT 4:");
   // what the keyboard hasn't got is left out, and with no tape deck there is nothing to play or wait for
   CHECK(typed(keys, "", "%{F1}") == "");
+  CHECK(typed(keys, "", "~10{}2") == "10: 4:Key 2 4:"); // not 102 frames
   CHECK(typed(keys, "", "{Play}{Tape}a") == "4:Key A 4:");
   // a PC's colon is a shifted semicolon, whatever other machines' twos and eights give
   Keyboard pc{"Key Left Shift", "Key ;", "Key 8", "Key \\"};
@@ -146,6 +147,26 @@ TEST_CASE("A BBC disk's program is found in its catalogue", "[typing]") {
   CHECK(loading("bbcmicro", "a.ssd", disk("STOCK", 0x8023, 0, code)) == "~100CHAIN\"STOCK\"\n");
   CHECK(loading("bbcmicro", "a.ssd", disk("STOCK", 0x1900, 0, basic)) == "~100CHAIN\"STOCK\"\n");
   CHECK(loading("bbcmicro", "a.ssd", disk("ALIEN-I", 0x1900, 0, code)) == "~100*RUN ALIEN-I\n");
+}
+
+TEST_CASE("An Apple 1's tapes load by the addresses in their names", "[typing][apple1]") {
+  CHECK(loading("apple1", "Life (1976)(Apple)[2000.21FFR, 2000R].wav", {}) ==
+        "~60C100R\n~30{}2000.21FFR{Play}~150\n{Tape}~30{}2000R\n");
+  CHECK(loading("apple1", "Maze (19xx)(-)[req BASIC][4A.00FFR300.FFFR. E2B3R].wav", {}) ==
+        "~60C100R\n~30{}004A.00FFR0300.0FFFR{Play}~150\n{Tape}~30{}E2B3R\n~60RUN\n");
+  CHECK(loading("apple1", "Apple 30th (2006)[load at 280.FFFR, enter at 280R].wav", {}) ==
+        "~60C100R\n~30{}0280.0FFFR{Play}~150\n{Tape}~30{}0280R\n");
+  CHECK(loading("apple1", "x (19xx)(-)[300.A00R, 300].csw", {}) ==
+        "~60C100R\n~30{}0300.0A00R{Play}~150\n{Tape}~30{}0300R\n");
+  CHECK(loading("apple1", "Blackjack (19xx)(-)[Req BASIC][4A.FFR800.FFFR, E2B3].wav", {}) ==
+        "~60C100R\n~30{}004A.00FFR0800.0FFFR{Play}~150\n{Tape}~30{}E2B3R\n~60RUN\n");
+  CHECK(loading("apple1", "a recording.wav", {}).empty());
+  CHECK(loading("apple1", "a.txt", bytes("0300: A9 00\n310R\n")) == "~60{}310R\n");
+  CHECK(loading("apple1", "a.txt", bytes("0280: A9 00\n")) == "~60{}280R\n");
+  CHECK(loading("apple1", "a.txt", bytes("004A: 00 08\n0300: 1\n")) == "~60E2B3R\n~60RUN\n");
+  Keyboard keys{"Key -", "Key ;", "Key Shift"};
+  CHECK(typed(keys, "apple1", "=") == "2:Key Shift 4:Key Shift,Key - 1:Key Shift 4:");
+  CHECK(typed(keys, "apple1", "+") == "2:Key Shift 4:Key Shift,Key ; 1:Key Shift 4:");
 }
 
 TEST_CASE("A Dragon's disk runs its program, or starts itself", "[typing]") {

@@ -21,7 +21,8 @@ A game's machine is told by, in this order (`host/shelf/recognise.cpp`):
    (1987)(Dempa)"); nor does a format's ("[M5]").
 
 Every machine Vitrine has is in the tables. A `.rom`, `.img`, `.d88`, `.cue` or `.chd` with nothing in it that tells its
-machine is left out, unless its folder names one.
+machine is left out, unless its folder names one. A `.wav` is a game
+only with an Apple I's addresses in its name, as TOSEC has its tapes ("[2000.21FFR, 2000R]").
 
 Where these leave more than one, the first is marked as a guess ("?"), and the panel on the right offers the others.
 

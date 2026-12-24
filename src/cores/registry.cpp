@@ -12,8 +12,10 @@
 #include "cores/agat/agat.h"
 #include "cores/amiga/amiga_core.h"
 #include "cores/amstradcpc/amstrad_cpc.h"
+#include "cores/apple1/apple1.h"
 #include "cores/apple2/apple2.h"
 #include "cores/apple2gs/apple2gs.h"
+#include "cores/apple3/apple3.h"
 #include "cores/aquarius/aquarius.h"
 #include "cores/archimedes/archimedes.h"
 #include "cores/atari800/atari800.h"
@@ -150,7 +152,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &poly1_factory(), &jr100_factory(), &jr200_factory(), &basicmaster_factory(), &bml3_factory(),
       &vip_factory(), &elf2_factory(), &telmac_factory(), &comx35_factory(), &pecom_factory(),
       &tmc600_factory(), &phc25_factory(), &rx78_factory(), &smc777_factory(), &fp1100_factory(),
-      &multi8_factory(), &jukebox_factory(), &testcore_factory(),
+      &multi8_factory(), &apple1_factory(), &apple3_factory(), &jukebox_factory(), &testcore_factory(),
   });
   return kCores;
 }

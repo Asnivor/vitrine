@@ -174,6 +174,8 @@ add_library(vitrine_devices STATIC
   storage/cartridge/timex_dck/dck.h
   storage/program/amsdos/amsdos.cpp
   storage/program/amsdos/amsdos.h
+  storage/program/apple1/apple1_program.cpp
+  storage/program/apple1/apple1_program.h
   storage/program/atari_dos/atari_program.cpp
   storage/program/atari_dos/atari_program.h
   storage/program/atom_atm/atm.h

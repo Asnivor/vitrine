@@ -3,6 +3,7 @@
 
 #include "host/typing/loading.h"
 
+#include "devices/storage/program/apple1/apple1_program.h"
 #include "devices/storage/tape/formats/bmjr_tape/bmjr_tape.h"
 #include "devices/storage/tape/formats/cjr/cjr.h"
 #include "devices/storage/tape/formats/jr100_prg/jr100_prg.h"
@@ -20,6 +21,7 @@
 #include <cctype>
 #include <charconv>
 #include <exception>
+#include <format>
 #include <optional>
 #include <vector>
 
@@ -235,6 +237,105 @@ std::string pmd85_command(Bytes d, bool monitor, const std::string& wait) {
 bool zx81_starts_itself(Bytes d) {
   const auto word = [&](std::size_t address) { return d[address - 0x4009] | d[address - 0x4008] << 8; };
   return d.size() < 0x80 || word(0x4029) != word(0x400C);
+}
+
+// An Apple 1's monitor takes a tape's length and what to do with it only as addresses, so its tapes have them on the
+// label, and their files in the name: "Life (1976)(Apple)[2000.21FFR, 2000R]", or "[4A.00FFR300.FFFR, E2B3R]" for a
+// BASIC program, whose interpreter goes on at E2B3 with what is in memory.
+struct Apple1Tape {
+  std::string ranges; // what the cassette interface's program is told
+  std::string start;  // what the monitor is told then
+};
+
+constexpr std::string_view kApple1Basic = "E2B3";
+
+// Addresses with their dots and an R, or nothing. Each has four digits: the cassette interface's program shifts them
+// into the address before, so that "4A.FFR" would be 004A to 4AFF.
+std::string apple1_addresses(std::string_view text) {
+  std::string out;
+  for (const char character : text) {
+    const auto letter = static_cast<char>(std::toupper(static_cast<unsigned char>(character)));
+    if (letter != ' ') {
+      out += letter;
+    }
+  }
+  if (out.empty() || out.find_first_not_of("0123456789ABCDEF.R") != std::string::npos ||
+      out.find_first_of("0123456789") == std::string::npos) {
+    return {};
+  }
+  if (out.back() != 'R') {
+    out += 'R';
+  }
+  constexpr std::size_t kDigits = 4;
+  std::string whole;
+  std::string digits;
+  for (const char character : out) {
+    if (character != '.' && character != 'R') {
+      digits += character;
+      continue;
+    }
+    if (!digits.empty() && digits.size() < kDigits) {
+      digits.insert(0, kDigits - digits.size(), '0');
+    }
+    whole += digits + character;
+    digits.clear();
+  }
+  return whole;
+}
+
+Apple1Tape apple1_tape(std::string_view name) {
+  for (auto open = name.find('['); open != std::string_view::npos; open = name.find('[', open + 1)) {
+    const auto close = name.find(']', open);
+    if (close == std::string_view::npos) {
+      break;
+    }
+    std::string label(name.substr(open + 1, close - open - 1));
+    for (const std::string_view words : {"load at ", "enter at "}) {
+      if (const auto at = label.find(words); at != std::string::npos) {
+        label.erase(at, words.size());
+      }
+    }
+    // the two are apart by a comma, or in some names by a full stop and a space
+    const auto comma = std::min(label.find(','), label.find(". "));
+    if (comma == std::string::npos) {
+      continue;
+    }
+    Apple1Tape tape{apple1_addresses(label.substr(0, comma)), apple1_addresses(label.substr(comma + 1))};
+    if (!tape.start.empty() && tape.ranges.find('.') != std::string::npos) {
+      return tape;
+    }
+  }
+  return {};
+}
+
+std::string apple1_script(std::string_view name) {
+  const auto tape = apple1_tape(name);
+  if (tape.ranges.empty()) {
+    return {};
+  }
+  const std::string run = tape.start.starts_with(kApple1Basic) ? "~60RUN\n" : "";
+  // The tape runs before Return is pressed, as by hand: many recordings begin with a click or some noise, which a
+  // program that is already listening takes for data. The tone before the data lasts ten seconds.
+  return "~60C100R\n~30{}" + tape.ranges + "{Play}~150\n{Tape}~30{}" + tape.start + "\n" + run;
+}
+
+// A program put straight into memory only has to be started: where its text says, at BASIC when it has BASIC's zero
+// page, or at its beginning.
+std::string apple1_program_script(Bytes data) {
+  constexpr std::uint16_t kBasicVariables = 0x4A;
+  try {
+    const auto program = devices::read_apple1_program(data);
+    if (program.run) {
+      return std::format("~60{{}}{:X}R\n", *program.run);
+    }
+    if (program.blocks.empty()) {
+      return {};
+    }
+    const auto first = program.blocks.front().load;
+    return first == kBasicVariables ? "~60E2B3R\n~60RUN\n" : std::format("~60{{}}{:X}R\n", first);
+  } catch (const std::exception&) {
+    return {};
+  }
 }
 
 // A Z 9001's: BASIC's file (three equal bytes from D3 to D9, then its name) or one for the operating system, which is
@@ -773,6 +874,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   const auto model = field != nullptr ? sync.get_string(field->key) : std::string{};
   const bool tape = one_of(ext, kTapes);
 
+  if (core == "apple1") {
+    return tape ? apple1_script(name) : apple1_program_script(data);
+  }
   if (core == "amstradcpc" && one_of(ext, "dsk edsk ipf hfe")) {
     return amstrad_disk(data, name);
   }

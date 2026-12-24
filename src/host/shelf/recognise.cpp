@@ -153,6 +153,13 @@ constexpr FolderWord kFolders[] = {
     {"lynx", "lynx"},
     {"jupiter ace", "jupace"},
     {"enterprise", "enterprise"},
+    {"apple iii", "apple3"},
+    {"apple 3", "apple3"},
+    {"apple3", "apple3"},
+    {"apple i", "apple1"},
+    {"apple 1", "apple1"},
+    {"apple1", "apple1"},
+    {"apple-1", "apple1"},
     {"apple ii gs", "apple2gs"},
     {"apple iigs", "apple2gs"},
     {"apple 2gs", "apple2gs"},
@@ -479,6 +486,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (starts(d, "GCR-1541") || starts(d, "GCR-1571") || starts(d, "P64-1541")) {
     return {"c64", "c128", "vic20", "c16"};
   }
+  if (ext == "snp" && starts(d, "LOAD:")) {
+    return {"apple1"};
+  }
   if (starts(d, "MV - SNA")) {
     return {"amstradcpc"};
   }
@@ -569,7 +579,8 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
     return {"agat"};
   }
   if ((ext == "po" || ext == "do" || ext == "dsk") && size == 143'360) {
-    return {"apple2"};
+    // SOS's first block says so after its jump; ProDOS's has the words too, but elsewhere
+    return {starts(d, "SOS BOOT", 3) ? "apple3" : "apple2"};
   }
   if (ext == "dsk" && !starts(d, "MV - CPC") && !starts(d, "EXTENDED CPC DSK")) { // plain sectors: no CPC's or +3's
     if (size == 819'200) {
@@ -785,6 +796,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"l3c", {"bml3"}},
       {"bin", {}}, // these three are known by their contents, or not at all
       {"bas", {}},
+      {"wav", {}}, // an Apple I's tape, by its name; any other is a recording of anything
       {"s", {}},
       {"ord", {"orion128"}},
       {"kdi", {"korvet"}},
@@ -807,7 +819,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"mtx", {"mtx"}},
       {"run", {"mtx"}},
       {"mfloppy", {"mtx"}},
-      {"snp", {"sorcerer"}},
+      {"snp", {"sorcerer", "apple1"}},
       {"nas", {"nascom"}},
       {"m65", {"microtan"}},
       {"jv1", {"trs80"}},
@@ -919,6 +931,27 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   return {};
 }
 
+// Whether a name has the addresses that an Apple I's tape is loaded at, as TOSEC gives them: "[2000.21FFR, 2000R]".
+bool names_addresses(std::string_view name) {
+  constexpr std::string_view kHex = "0123456789ABCDEFabcdef";
+  constexpr std::string_view kWords = "load at ";
+  constexpr std::size_t kLeast = 2; // digits on either side of the dot; "[v1.2]" and "[1.2]" are versions
+  for (auto open = name.find('['); open != std::string_view::npos; open = name.find('[', open + 1)) {
+    auto label = name.substr(open + 1);
+    if (label.starts_with(kWords)) {
+      label.remove_prefix(kWords.size());
+    }
+    const auto dot = label.find_first_not_of(kHex);
+    if (dot == std::string_view::npos || dot < kLeast || label[dot] != '.') {
+      continue;
+    }
+    if (label.substr(dot + 1).find_first_not_of(kHex) >= kLeast) {
+      return true;
+    }
+  }
+  return false;
+}
+
 } // namespace
 
 bool may_be_game(std::string_view name) {
@@ -951,6 +984,13 @@ Recognised recognise(const std::filesystem::path& path, std::string_view name, s
   constexpr std::array<std::string_view, 6> kKeptAsBin = {"tutor", "z88", "rx78", "vip", "elf2", "telmac"};
   const bool kept_so = ext == "bin" && std::ranges::find(kKeptAsBin, folder.core) != kKeptAsBin.end();
   if (!by_contents && !kept_so && (ext == "bin" || ext == "bas" || ext == "s")) {
+    return result;
+  }
+  if (ext == "wav") {
+    if (names_addresses(name)) {
+      result.machines.push_back({"apple1", {}});
+      result.sure = true;
+    }
     return result;
   }
   if (!by_contents) {
