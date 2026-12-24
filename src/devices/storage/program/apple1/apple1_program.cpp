@@ -8,6 +8,7 @@
 #include <stdexcept>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace vitrine::devices {
 namespace {
@@ -125,6 +126,68 @@ private:
   bool fresh_ = false; // an address has just been given
 };
 
+// Intel HEX: lines of ":", a count, an address, a type, the data and a checksum, all in pairs of digits. The monitor's
+// text never begins with a colon, which would have no address to go on from.
+constexpr std::uint8_t kHexData = 0;
+constexpr std::uint8_t kHexEnd = 1;
+constexpr std::size_t kHexOverhead = 5; // the bytes of a line that aren't data
+
+bool is_intel_hex(std::span<const std::uint8_t> text) {
+  const auto first = std::find_if(text.begin(), text.end(), [](std::uint8_t c) { return c > ' '; });
+  return first != text.end() && *first == ':';
+}
+
+std::vector<std::uint8_t> hex_line(std::span<const std::uint8_t> digits) {
+  std::vector<std::uint8_t> bytes;
+  std::uint8_t sum = 0;
+  for (std::size_t at = 0; at + 1 < digits.size(); at += 2) {
+    const int high = hex_digit(digits[at]);
+    const int low = hex_digit(digits[at + 1]);
+    if (high < 0 || low < 0) {
+      throw std::runtime_error("This Intel HEX file has something other than digits in it");
+    }
+    bytes.push_back(static_cast<std::uint8_t>(high << 4 | low));
+    sum = static_cast<std::uint8_t>(sum + bytes.back());
+  }
+  if (digits.size() % 2 != 0 || bytes.size() < kHexOverhead || bytes.size() != bytes[0] + kHexOverhead || sum != 0) {
+    throw std::runtime_error("This Intel HEX file has a line that is damaged");
+  }
+  return bytes;
+}
+
+Apple1Program read_intel_hex(std::span<const std::uint8_t> text) {
+  Apple1Program program;
+  for (auto at = text.begin(); at != text.end();) {
+    if (*at != ':') {
+      ++at;
+      continue;
+    }
+    const auto end = std::find_if(++at, text.end(), [](std::uint8_t c) { return c <= ' '; });
+    const auto line = hex_line({at, end});
+    at = end;
+    if (line[3] == kHexEnd) {
+      break;
+    }
+    if (line[3] != kHexData) {
+      continue; // the addresses of larger machines
+    }
+    const auto load = static_cast<std::size_t>(line[1] << 8 | line[2]);
+    const std::span data(line.data() + kHexOverhead - 1, line[0]);
+    if (load + data.size() > kMemory) {
+      throw std::runtime_error("This Apple 1 program runs past the end of the memory");
+    }
+    if (program.blocks.empty() || program.blocks.back().load + program.blocks.back().data.size() != load) {
+      program.blocks.push_back({static_cast<std::uint16_t>(load), {}});
+    }
+    auto& block = program.blocks.back().data;
+    block.insert(block.end(), data.begin(), data.end());
+  }
+  if (program.blocks.empty()) {
+    throw std::runtime_error("There is no program in this Intel HEX file");
+  }
+  return program;
+}
+
 } // namespace
 
 bool is_apple1_snapshot(std::span<const std::uint8_t> image) {
@@ -138,7 +201,7 @@ Apple1Program read_apple1_program(std::span<const std::uint8_t> image) {
   if (image.size() > kLongestText) {
     throw std::runtime_error("This isn't a program for the Apple 1");
   }
-  return TextReader().read(image);
+  return is_intel_hex(image) ? read_intel_hex(image) : TextReader().read(image);
 }
 
 } // namespace vitrine::devices

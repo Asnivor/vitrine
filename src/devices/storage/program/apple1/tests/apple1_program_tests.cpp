@@ -56,3 +56,19 @@ TEST_CASE("Apple 1 programs are read as the monitor takes them", "[apple1][progr
   CHECK_THROWS(devices::read_apple1_program(bytes("")));
   CHECK_THROWS(devices::read_apple1_program(bytes("FFFF: 1 2\n")));
 }
+
+TEST_CASE("Apple 1 programs are read from Intel HEX", "[apple1][program]") {
+  const auto program =
+      devices::read_apple1_program(bytes(":03030000A9C12070\r\n:0303030020EFFFE9\r\n:01100000608F\r\n:00000001FF\r\n"));
+  REQUIRE(program.blocks.size() == 2);
+  CHECK(program.blocks[0].load == 0x0300);
+  CHECK(program.blocks[0].data == std::vector<std::uint8_t>{0xA9, 0xC1, 0x20, 0x20, 0xEF, 0xFF});
+  CHECK(program.blocks[1].load == 0x1000);
+  CHECK(program.blocks[1].data == std::vector<std::uint8_t>{0x60});
+  CHECK_FALSE(program.run.has_value());
+
+  CHECK_THROWS(devices::read_apple1_program(bytes(":03030000A9C12071\n"))); // its checksum is wrong
+  CHECK_THROWS(devices::read_apple1_program(bytes(":03030000A9C1\n")));     // cut off
+  CHECK_THROWS(devices::read_apple1_program(bytes(":00000001FF\n")));       // nothing in it
+  CHECK_THROWS(devices::read_apple1_program(bytes(":02FFFF000102FD\n")));   // past the end of the memory
+}

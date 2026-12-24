@@ -181,7 +181,8 @@ struct Apple1Tape {
 
 constexpr std::string_view kApple1Basic = "E2B3";
 
-// Addresses with their dots and an R, or nothing.
+// Addresses with their dots and an R, or nothing. Each has four digits: the cassette interface's program shifts them
+// into the address before, so that "4A.FFR" would be 004A to 4AFF.
 std::string apple1_addresses(std::string_view text) {
   std::string out;
   for (const char character : text) {
@@ -194,7 +195,24 @@ std::string apple1_addresses(std::string_view text) {
       out.find_first_of("0123456789") == std::string::npos) {
     return {};
   }
-  return out.back() == 'R' ? out : out + 'R';
+  if (out.back() != 'R') {
+    out += 'R';
+  }
+  constexpr std::size_t kDigits = 4;
+  std::string whole;
+  std::string digits;
+  for (const char character : out) {
+    if (character != '.' && character != 'R') {
+      digits += character;
+      continue;
+    }
+    if (!digits.empty() && digits.size() < kDigits) {
+      digits.insert(0, kDigits - digits.size(), '0');
+    }
+    whole += digits + character;
+    digits.clear();
+  }
+  return whole;
 }
 
 Apple1Tape apple1_tape(std::string_view name) {
@@ -228,7 +246,9 @@ std::string apple1_script(std::string_view name) {
     return {};
   }
   const std::string run = tape.start.starts_with(kApple1Basic) ? "~60RUN\n" : "";
-  return "~60C100R\n~30{}" + tape.ranges + "\n{Play}{Tape}~30{}" + tape.start + "\n" + run;
+  // The tape runs before Return is pressed, as by hand: many recordings begin with a click or some noise, which a
+  // program that is already listening takes for data. The tone before the data lasts ten seconds.
+  return "~60C100R\n~30{}" + tape.ranges + "{Play}~150\n{Tape}~30{}" + tape.start + "\n" + run;
 }
 
 // A program put straight into memory only has to be started: where its text says, at BASIC when it has BASIC's zero

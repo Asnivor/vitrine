@@ -41,6 +41,7 @@ public:
 
 private:
   void turn_over();
+  [[nodiscard]] bool input() const;
 
   Cassette& cassette_;
   const std::array<std::uint8_t, kRomSize>& rom_;

@@ -205,7 +205,7 @@ TEST_CASE("Apple 1 BASIC runs a typed line (local)", "[apple1][local]") {
   type(machine, "10 PRINT \"VITRINE\",6*7\n20 END\nRUN\n");
   machine.run(60);
   INFO(screen(machine));
-  CHECK(shows(machine, "\nVITRINE 42\n"));
+  CHECK(shows(machine, "\nVITRINE         42\n")); // a comma goes to a tab stop
 }
 
 TEST_CASE("Apple 1 programs go straight into memory (local)", "[apple1][local]") {
@@ -258,30 +258,47 @@ TEST_CASE("Apple 1 software from cassettes (local)", "[apple1][local]") {
     const char* shown;
   };
   constexpr Title kTitles[] = {
-      {"Apple 30th (2006)(Schmenk, Dave)[load at 280.FFFR, enter at 280R]", "280.FFFR", "280R", ""},
-      {"Codebreaker (19xx)(-)[280.BFFRE000.EFFFR, 280R]", "280.BFFRE000.EFFFR", "280R", ""},
-      {"Life (1976)(Apple)[2000.21FFR, 2000R]", "2000.21FFR", "2000R", ""},
-      {"Microchess (19xx)(Jennings, Peter)[1000.18FFR, 1000R]", "1000.18FFR", "1000R", ""},
-      {"Applesoft Lite (2008)(Briel, Vince)[6000.7EFFR, 6000R]", "6000.7EFFR", "6000R", ""},
-      {"Blackjack (1976)(Apple)[PN A1T004X][req BASIC][4A.00FFR800.0FFFR, E2B3R]", "4A.00FFR800.0FFFR",
-       "E2B3R\nRUN", ""},
-      {"Hangman (19xx)(-)[req BASIC][4A.00FFR300.3FFFR, E2B3R]", "4A.00FFR300.3FFFR", "E2B3R\nRUN", ""},
+      {"Apple 30th (2006)(Schmenk, Dave)[load at 280.FFFR, enter at 280R]", "280.FFFR", "280R", "@@@@@@@@@@"},
+      {"Codebreaker (19xx)(-)[280.BFFRE000.EFFFR, 280R]", "280.BFFRE000.EFFFR", "280R", "WOULD YOU LIKE TO PLAY"},
+      {"Life (1976)(Apple)[2000.21FFR, 2000R]", "2000.21FFR", "2000R", "CONWAY'S GAME OF LIFE"},
+      {"Microchess (19xx)(Jennings, Peter)[1000.18FFR, 1000R]", "1000.18FFR", "1000R", "SELECT LEVEL"},
+      {"Applesoft Lite (2008)(Briel, Vince)[6000.7EFFR, 6000R]", "6000.7EFFR", "6000R", "\n]"},
+      {"Blackjack (1976)(Apple)[PN A1T004X][req BASIC][4A.00FFR800.0FFFR, E2B3R]", "4A.00FFR800.0FFFR", "E2B3R\nRUN",
+       "WELCOME TO 21"},
+      {"Hangman (19xx)(-)[req BASIC][4A.00FFR300.3FFFR, E2B3R]", "4A.00FFR300.3FFFR", "E2B3R\nRUN",
+       "WHAT IS YOUR GUESS"},
   };
   for (const Title& title : kTitles) {
     DYNAMIC_SECTION(title.name) {
       TestMachine machine(kCore, kCore);
       load_tape(machine, title.name, title.load, 130);
-      const auto before = screen(machine);
       type(machine, std::string(title.start) + "\n");
-      machine.run(300);
+      const bool shown = machine.run_until([&] { return shows(machine, title.shown); }, 60 * 30);
       const auto after = screen(machine);
       INFO(after);
-      CHECK(after != before);
-      // more than what was typed and its echo
-      CHECK(std::ranges::count_if(after, [](char c) { return c != ' ' && c != '\n'; }) > 40);
+      CHECK(shown);
       CHECK(after.find("ERR") == std::string::npos);
     }
   }
+}
+
+TEST_CASE("Apple 1 loads a tape that is cut off at its last wave (local)", "[apple1][local]") {
+  // By hand: the tape runs first, because this one begins with a click.
+  TestMachine machine(kCore, kCore);
+  machine.run(30);
+  type(machine, "C100R\n");
+  machine.run(10);
+  machine.insert_file("tape", tape("ELIZA (19xx)(-)[req BASIC][4A.00FFR300.3FFFR, E2B3R]"));
+  type(machine, "4A.00FFR300.3FFFR");
+  machine.press({"Play Tape"}, 2, 150);
+  type(machine, "\n");
+  const bool done = machine.run_until([&] { return screen(machine).rfind("\n\\") != std::string::npos; }, 130 * 60);
+  INFO(screen(machine));
+  REQUIRE(done);
+  type(machine, "E2B3R\nRUN\n");
+  machine.run(60 * 10);
+  INFO(screen(machine));
+  CHECK(shows(machine, "ELIZA"));
 }
 
 TEST_CASE("Apple 1 records a tape and reads it back (local)", "[apple1][local]") {

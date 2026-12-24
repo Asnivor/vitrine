@@ -4,13 +4,14 @@ Core id `apple1`: the board that Steve Wozniak designed and Apple sold from 1976
 
 ## 1. Status
 
-Written (2026-12-23). **Not yet built or tested**: the first build is asked for. See
-[apple3-progress.md](apple3-progress.md).
+Works (2026-12-24): of the 43 local tapes whose names have their addresses, all but Star Trek (section 10)
+load by themselves and start; ELIZA needs the correction of 2026-12-24, whose build is still to come. It runs at about
+38 times real time.
 
 - **Machine.** The 6502 at 1.023 MHz with the refresh's stolen cycles, 4K, 8K or 52K, the monitor, the terminal.
 - **BASIC.** Already in memory at the start, or loaded from its cassette.
 - **Cassette.** Apple's interface card: WAV and CSW, loading in real time or accelerated, and recording.
-- **Programs.** `.snp` files and monitor text (`.txt`, `.mon`, `.hex`) go straight into memory.
+- **Programs.** `.snp` files and monitor text (`.txt`, `.mon`, `.hex`) and Intel HEX (`.hex`) go straight into memory.
 - **Services.** Memory domains, registers, disassembler, tracer and hooks, on-screen keyboard, tape panel.
 
 ## 2. The hardware as emulated
@@ -47,7 +48,11 @@ Written (2026-12-23). **Not yet built or tested**: the first build is asked for.
 | BASIC's tape | `C100R`, `E000.EFFFR`, **Play**; then `E000R` |
 | `.snp`, `.txt`, `.mon`, `.hex` | It is in memory once it is inserted: type its start and `R` |
 
-The shelf and `run --game` type all this, from the addresses that TOSEC's file names have. A tape whose name has none
+Start the tape a second or two before the Return that ends the addresses: many recordings begin with a click or noise, which
+the program takes for data if it already listens. Give all four digits of an end address below `0100` (`4A.00FFR`): the
+program shifts the digits into the address before, so that `4A.FFR` is `004A` to `4AFF`.
+
+The shelf and `run --game` do all this, from the addresses that TOSEC's file names have. A tape whose name has none
 has to be loaded by hand.
 
 ## 4. Settings
@@ -85,7 +90,10 @@ found. `apple1.basic` is what BASIC's cassette leaves at `E000`; without it the 
 
 `[apple1]`, in `src/cores/apple1/tests` and `src/devices/storage/program/apple1/tests`: the terminal, the keyboard's
 codes, the monitor, 60 characters a second, the buttons, BASIC, programs in memory, tapes in real time against accelerated,
-BASIC from its cassette against the file, seven programs from cassettes, a recording read back, and states.
+BASIC from its cassette against the file, eight programs from cassettes, a recording read back, and states.
+
+By hand, with pictures (2026-12-24): every local tape with the script that the shelf types; the recorder's signal; the same
+input twice (`verify-determinism`).
 
 ## 9. Decisions
 
@@ -97,4 +105,7 @@ BASIC from its cassette against the file, seven programs from cassettes, a recor
 ## 10. Open
 
 - The 6800 that the board could take, and the CFFA1 and Juke-Box cards.
-- Two local tapes whose names have no addresses ("Nightmare #6", one "Hamurabi") have not been identified further.
+- Star Trek (1976)[p] doesn't load: its recording has a drop-out after 30 seconds, and four bits are lost there.
+- Two local tapes of Computerland of Nashua's ("Nightmare #6", one "Hamurabi") have no addresses in their names. Hamurabi's
+  is one block of 117D bytes of BASIC lines, without the zero page that Apple's own tapes put first; how it was loaded
+  isn't known.

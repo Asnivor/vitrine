@@ -23,11 +23,15 @@ constexpr std::int64_t kLineCpuCycles = 61;
 
 std::uint8_t CassetteInterface::peek(std::uint16_t address) const {
   std::size_t offset = address & 0xFF;
-  if ((address & kProgram) == 0 && (address & kTapeInput) != 0 && cassette_.deck().ear_level()) {
+  if ((address & kProgram) == 0 && (address & kTapeInput) != 0 && input()) {
     offset &= ~std::size_t{1};
   }
   return rom_[offset];
 }
+
+// A stopped tape gives no signal, and the input rests. A recording that is cut off at its last wave, as some are, still
+// ends with the edge that the program waits for.
+bool CassetteInterface::input() const { return cassette_.playing() && cassette_.deck().ear_level(); }
 
 std::uint8_t CassetteInterface::read(std::uint16_t address) {
   if ((address & kProgram) == 0) {

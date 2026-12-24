@@ -141,12 +141,15 @@ TEST_CASE("A BBC disk's program is found in its catalogue", "[typing]") {
 
 TEST_CASE("An Apple 1's tapes load by the addresses in their names", "[typing][apple1]") {
   CHECK(loading("apple1", "Life (1976)(Apple)[2000.21FFR, 2000R].wav", {}) ==
-        "~60C100R\n~30{}2000.21FFR\n{Play}{Tape}~30{}2000R\n");
+        "~60C100R\n~30{}2000.21FFR{Play}~150\n{Tape}~30{}2000R\n");
   CHECK(loading("apple1", "Maze (19xx)(-)[req BASIC][4A.00FFR300.FFFR. E2B3R].wav", {}) ==
-        "~60C100R\n~30{}4A.00FFR300.FFFR\n{Play}{Tape}~30{}E2B3R\n~60RUN\n");
+        "~60C100R\n~30{}004A.00FFR0300.0FFFR{Play}~150\n{Tape}~30{}E2B3R\n~60RUN\n");
   CHECK(loading("apple1", "Apple 30th (2006)[load at 280.FFFR, enter at 280R].wav", {}) ==
-        "~60C100R\n~30{}280.FFFR\n{Play}{Tape}~30{}280R\n");
-  CHECK(loading("apple1", "x (19xx)(-)[300.A00R, 300].csw", {}) == "~60C100R\n~30{}300.A00R\n{Play}{Tape}~30{}300R\n");
+        "~60C100R\n~30{}0280.0FFFR{Play}~150\n{Tape}~30{}0280R\n");
+  CHECK(loading("apple1", "x (19xx)(-)[300.A00R, 300].csw", {}) ==
+        "~60C100R\n~30{}0300.0A00R{Play}~150\n{Tape}~30{}0300R\n");
+  CHECK(loading("apple1", "Blackjack (19xx)(-)[Req BASIC][4A.FFR800.FFFR, E2B3].wav", {}) ==
+        "~60C100R\n~30{}004A.00FFR0800.0FFFR{Play}~150\n{Tape}~30{}E2B3R\n~60RUN\n");
   CHECK(loading("apple1", "a recording.wav", {}).empty());
   CHECK(loading("apple1", "a.txt", bytes("0300: A9 00\n310R\n")) == "~60{}310R\n");
   CHECK(loading("apple1", "a.txt", bytes("0280: A9 00\n")) == "~60{}280R\n");
