@@ -159,6 +159,8 @@ add_library(vitrine_devices STATIC
   storage/program/mtx_run/mtx_run.h
   storage/program/ordos/ordos.cpp
   storage/program/ordos/ordos.h
+  storage/program/solos_ent/solos_ent.cpp
+  storage/program/solos_ent/solos_ent.h
   storage/program/super80_ql/super80_ql.cpp
   storage/program/super80_ql/super80_ql.h
   storage/program/trs80_cmd/trs80_cmd.cpp
@@ -244,6 +246,8 @@ add_library(vitrine_devices STATIC
   sound/scc/scc.h
   storage/tape/formats/msx_cas/msx_cas_format.cpp
   storage/tape/formats/svi_cas/svi_cas_format.cpp
+  storage/tape/formats/cuts_tape/cuts_tape.cpp
+  storage/tape/formats/cuts_tape/cuts_tape.h
   storage/tape/formats/sorcerer_tape/sorcerer_tape.cpp
   storage/tape/formats/sorcerer_tape/sorcerer_tape.h
   sound/pokey/pokey.cpp
@@ -472,6 +476,8 @@ target_sources(vitrine_devices PRIVATE
 
 # The VIC-20's chip: the 6560/6561 VIC (its picture, sound, light pen and pots).
 target_sources(vitrine_devices PRIVATE
+  video/vdm1/vdm1.cpp
+  video/vdm1/vdm1.h
   video/vic6560/vic6560.cpp
   video/vic6560/vic6560.h
   video/vic6560/vic6560_palette.cpp
@@ -655,6 +661,10 @@ target_sources(vitrine_devices PRIVATE
   io/i8237/i8237.h
   io/i8259/i8259.cpp
   io/i8259/i8259.h
+  io/cuts/cuts_interface.cpp
+  io/cuts/cuts_interface.h
+  io/im6402/im6402.cpp
+  io/im6402/im6402.h
   io/ins8250/ins8250.cpp
   io/ins8250/ins8250.h)
 
@@ -823,7 +833,12 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/rf5c68/tests/rf5c68_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/ym2612/tests/ym2612_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8259/tests/i8259_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/cuts/tests/cuts_interface_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/im6402/tests/im6402_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/ins8250/tests/ins8250_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/program/solos_ent/tests/solos_ent_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/cuts_tape/tests/cuts_tape_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/vdm1/tests/vdm1_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/harddisk/image/tests/image_store_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8155/tests/i8155_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8251/tests/i8251_tests.cpp

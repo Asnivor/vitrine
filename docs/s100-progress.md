@@ -6,7 +6,7 @@ built or tested yet, and nothing is in any CMakeLists yet.
 ## Done (written, never compiled)
 
 - `src/devices/io/im6402`: taken unchanged from `cl/smallmix` (the Sol's serial UART).
-- `src/devices/io/cuts`: the CUTS cassette interface with its UART. The decoder's method was tried in Python on 38 recordings
+- `src/devices/io/cuts`: the CUTS cassette interface with its UART. The decoder's method was tried in Python on 36 recordings
   of Sol software: every checksum was right.
 - `src/devices/storage/tape/formats/cuts_tape`: SVT images, their files and signal.
 - `src/devices/video/vdm1`: the Sol's display.

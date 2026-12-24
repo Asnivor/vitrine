@@ -249,6 +249,8 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   // a Vector's boot ROM reads its disk and waits; a program in memory runs
   CHECK(loading("vector06", "a.fdd", {}) == "~100{Lock+Load}~200{Lock+Reset}");
   CHECK(loading("vector06", "a.rom", {}).empty());
+  CHECK(loading("sol20", "a.svt", {}) == "~100XE\n{Play}");
+  CHECK(loading("sol20", "a.ent", {}).empty());
   // a PMD 85's tape gives its number, and its type says whether BASIC or the monitor loads it
   const auto pmd85 = [](char type) {
     std::vector<std::uint8_t> d{63, 0};

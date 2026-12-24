@@ -329,6 +329,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     // the Nascoms were usually shown on a monochrome monitor or a portable black-and-white TV
     return find_bezel("bwtv");
   }
+  if (core == "sol20") {
+    return find_bezel("bwtv"); // a small black-and-white video monitor stood on its case
+  }
   if (core == "sorcerer") {
     // Exidy's own monochrome monitor; the nearest case drawn is the period black-and-white set
     return find_bezel("bwtv");

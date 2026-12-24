@@ -131,6 +131,7 @@ constexpr KeySize kKeySizes[] = {
     {"z1013-membrane", 48.0f, 4.0f}, {"z1013-keys", 42.0f, 4.0f}, {"kc87", 42.0f, 4.0f},
     {"z88", 42.0f, 4.0f},        {"m100", 42.0f, 4.0f},       {"tutor", 42.0f, 6.0f},
     {"specialist", 44.0f, 4.0f},     {"lviv", 42.0f, 4.0f},
+    {"sol20", 40.0f, 4.0f},
     {"vector06", 42.0f, 4.0f},
     {"pmd85", 42.0f, 4.0f},          {"didaktik-alfa", 42.0f, 4.0f},  {"pasopia", 40.0f, 4.0f},
     {"bk0010", 42.0f, 4.0f},         {"bk001001", 44.0f, 4.0f},

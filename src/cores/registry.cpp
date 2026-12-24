@@ -69,6 +69,7 @@
 #include "cores/radio86rk/radio86rk.h"
 #include "cores/samcoupe/sam_coupe.h"
 #include "cores/sc3000/sc3000.h"
+#include "cores/sol20/sol20.h"
 #include "cores/sorcerer/sorcerer.h"
 #include "cores/specialist/specialist.h"
 #include "cores/super80/super80.h"
@@ -121,7 +122,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &orion128_factory(), &pc98_factory(), &pc88va_factory(), &fmtowns_factory(), &ibmpc_factory(),
       &bk_factory(), &newbrain_factory(), &korvet_factory(), &agat_factory(), &uknc_factory(),
       &vector06_factory(), &pmd85_factory(), &pasopia_factory(), &kc87_factory(), &z88_factory(),
-      &m100_factory(), &tutor_factory(), &jukebox_factory(), &testcore_factory(),
+      &m100_factory(), &tutor_factory(), &sol20_factory(), &jukebox_factory(), &testcore_factory(),
   });
   return kCores;
 }

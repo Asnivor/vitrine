@@ -41,6 +41,7 @@
 #include "devices/storage/program/headersave/headersave.h"
 #include "devices/storage/program/mtx_run/mtx_run.h"
 #include "devices/storage/program/ordos/ordos.h"
+#include "devices/storage/program/solos_ent/solos_ent.h"
 #include "devices/storage/program/super80_ql/super80_ql.h"
 #include "devices/storage/program/trs80_cmd/trs80_cmd.h"
 #include "devices/storage/program/vz/vz.h"
@@ -52,6 +53,7 @@
 #include "devices/storage/snapshot/sorcerer/sorcerer_snapshot.h"
 #include "devices/storage/snapshot/zx_spectrum/rzx.h"
 #include "devices/storage/snapshot/zx_spectrum/zx_snapshot.h"
+#include "devices/storage/tape/formats/cuts_tape/cuts_tape.h"
 #include "devices/storage/tape/formats/newbrain_tape/newbrain_tape.h"
 #include "devices/storage/tape/formats/oric_tap/oric_tap.h"
 #include "devices/storage/tape/formats/sorcerer_tape/sorcerer_tape.h"
@@ -563,6 +565,7 @@ const auto kFormats = std::to_array<Format>({
            "it starts as the machine's ROM writes it"},
     Format{"sorcerertape", "TAPE (Exidy Sorcerer)", Kind::Tape, "tape tap", "sorcerer", probe<devices::is_sorcerer_tape>,
            "it starts with one of the monitor's headers"},
+    Format{"svt", "SVT (Sol-20)", Kind::Tape, "svt", "sol20", probe<devices::is_svt>, "it starts with SVT, and is text"},
     Format{"t64", "T64", Kind::Tape, "t64", "c64 c128 vic20 c16 pet", [](Data d, std::uint64_t) {
              return (starts(d, "C64S") || starts(d, "C64 tape")) && d.size() >= 128 ? kSignature : kNo; }, kHeader},
     Format{"p00", "P00", Kind::Tape, "p00 p01 p02", "c64 c128 vic20 c16", [](Data d, std::uint64_t) {
@@ -712,6 +715,8 @@ const auto kFormats = std::to_array<Format>({
     Format{"super80ql", "QL program (Super-80)", Kind::Program, "ql bin", "super80", super80, "its header fits its size"},
     Format{"trs80cmd", "/CMD program (TRS-80)", Kind::Program, "cmd", "trs80", trs80_cmd, "its loader's records add up to its size"},
     Format{"atm", "ATM program (Atom)", Kind::Program, "atm tap", "atom", whole<atm, kContents>, "its header fits its size"},
+    Format{"solosent", "ENT program (Sol-20)", Kind::Program, "ent", "sol20", [](Data d, std::uint64_t size) {
+             return d.size() == size && devices::read_solos_ent(d) ? kContents : kNo; }, "it is SOLOS's ENTER and bytes in hexadecimal"},
     Format{"mtxrun", "RUN program (Memotech MTX)", Kind::Program, "run", "mtx", whole<mtx_run>, kBySize},
     Format{"ordos", "ORDOS program (Orion-128)", Kind::Program, "bru ord ori rko", "orion128", whole<ordos>, "its header fits its size"},
     Format{"amsdos", "AMSDOS file (Amstrad CPC)", Kind::Program, "bas bin", "amstradcpc", probe<devices::amsdos_has_header, kContents>,

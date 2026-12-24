@@ -2979,6 +2979,24 @@ body .dropdown-sheet {
 .osk.specialist .osk-key.modifier .osk-label, .osk.specialist .osk-key.accent .osk-label,
 .osk.specialist .osk-key.shift .osk-label, .osk.specialist .osk-key.down .osk-label { color: #ffffff; }
 
+/* The Sol-20 (cores/sol20/keyboard.cpp): grey keys with white letters, black and cream ones round them, in the blue case. */
+.osk.sol20 { background-color: #2f6db8f2; border-color: #6b3a22; }
+.osk.sol20 .osk-row { height: 44dp; }
+.osk.sol20 .osk-key {
+  height: 40dp; border-radius: 4dp; color: #f4f2ea;
+  background-color: #8a8779; border: 1dp #a7a495; border-bottom-color: #56544a; border-right-color: #56544a;
+}
+.osk.sol20 .osk-key:hover { background-color: #a19e8f; }
+.osk.sol20 .osk-key.modifier { background-color: #26282c; border-color: #474a50; border-bottom-color: #101113; border-right-color: #101113; }
+.osk.sol20 .osk-key.accent { background-color: #ece6d2; color: #26282c; border-color: #fbf7e8; border-bottom-color: #a8a390; border-right-color: #a8a390; }
+.osk.sol20 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.sol20 .lg-main1 { left: 0; right: 0; bottom: 3dp; font-size: 13dp; text-align: center; }
+.osk.sol20 .lg-top1 { left: 0; right: 0; top: 3dp; font-size: 11dp; text-align: center; color: #f4f2ea; }
+.osk.sol20 .osk-label { color: #f4f2ea; font-size: 13dp; line-height: 14dp; }
+.osk.sol20 .osk-key.modifier .osk-label, .osk.sol20 .osk-key.shift .osk-label { font-size: 8dp; line-height: 10dp; }
+.osk.sol20 .osk-key.accent .osk-label { color: #26282c; font-size: 8dp; line-height: 10dp; }
+.osk.sol20 .osk-key.down .osk-label { color: #ffffff; }
+
 /* The Orion-128 with the Radio-86RK's keys (cores/orion128/keyboard.cpp): off-white keys in a grey case. */
 .osk.orion { background-color: #8b8a84f2; border-color: #b5b4ad; }
 .osk.orion .osk-row { height: 46dp; }

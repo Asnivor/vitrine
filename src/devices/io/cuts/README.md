@@ -12,7 +12,7 @@ Altair bus: a UART (a TMS6011 in the Sol) whose serial line goes on the tape as 
 
 The machine calls `tick()` 19,200 times a second with the tape's level and records `output()`.
 
-Written for Vitrine from the Sol Systems Manual's description of the audio cassette interface, and checked against 38
+Written for Vitrine from the Sol Systems Manual's description of the audio cassette interface, and checked against 36
 recordings of Sol-20 software, whose every checksum comes out right. The real receiver follows the tape's speed with a
 phase-locked loop; here each interval is measured by itself, which takes any speed within a quarter of the right one.
 
