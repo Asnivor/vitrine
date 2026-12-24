@@ -13,6 +13,8 @@ Shared video chips, timing devices and CRT presentation.
 | `ef9345/` | Thomson EF9345 / TS9347 video controller |
 | `gime/` | Tandy TCC1014 GIME |
 | `gtia/` | CTIA and GTIA (C012295) |
+| `hd44102/` | Hitachi HD44102 LCD column driver |
+| `hd61830/` | Hitachi HD61830 LCD controller |
 | `i8275/` | Intel 8275 CRT controller |
 | `k1801vp037/` | 1801VP1-037, the Elektronika BK's video and memory controller |
 | `mc6847/` | MC6847 VDG |
