@@ -93,6 +93,25 @@ vitrine run alongside a HexBleep one slows both; dispatch when HexBleep has noth
 it's urgent. The Windows VM's Defender excludes `C:\runners`, `C:\vcpkg`, `C:\vcpkg-cache`, the build tools
 and `C:\vitrine-testdata` (added 2026-11-04).
 
+## Tests without firmware (the user's decision, 2026-12-24)
+
+GitHub's runners can never have the local-only firmware and media, and nothing of it is to be uploaded anywhere for them.
+So there are three layers:
+
+1. **On every push, once the repository is public:** all tests that need no local file, about 2,160 of 3,360 at the time.
+2. **Our own test ROMs, in the same runs** (backlog 51). For each core and each model that differs, a small program of ours in the
+   firmware's place exercises memory and banking, video modes, sound, interrupts, timers and the keyboard. After a fixed number of
+   frames the digests of picture, sound and memory are compared with pinned ones, the same on MSVC, GCC, Clang and AppleClang. Free
+   firmware that ships with Vitrine (EmuTOS and others in `firmware/`) serves too. **Adding or updating a core includes its test ROM.**
+3. **The full suite with real firmware and software**, on the user's own machines: at every merge, and before each release on the
+   Linux VM (and the Mac while it is there).
+
+A skipped test must not look like a passed one: CI counts the tests skipped for a missing file and fails if there are more than
+expected, and a release needs a recent run of layer 3 on the same commit. Once the repository is public the user's machines must never
+run other people's pull requests; layer 3 then runs locally or from a private repository.
+
+State: decided, not built.
+
 ## The Mac (2026-12-24)
 
 `tests.yml` has a macOS job too, off unless ticked. It is for a runner of its own (label `vitrine-mac`) on an M4 MacBook Air
