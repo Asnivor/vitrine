@@ -86,6 +86,10 @@ up; the MZ-1E05 boot ROM polls it at &F12C). `set_inverted_bus` complements ever
 as it crosses the interface, as the MZ-1E05's inverted controller data bus does. Both are off by default,
 so the 1770/1772/2797/1771 users are unchanged. The tests are in `../../tests/wd1772_tests.cpp`.
 
+**The drive's READY (2026-12-24):** `set_drive_ready` gives any part the selected drive's READY line, as the Olivetti M20
+wires its FD1797: status bit 7 is 1 while the drive isn't ready, and a Type II or III command then ends at once with
+INTRQ, as Western Digital's data sheet says. `set_1791` alone keeps its older behaviour, where the command waits.
+
 ## Not modelled
 
 - FM (single density): no marks are found, so commands end in Record Not Found.

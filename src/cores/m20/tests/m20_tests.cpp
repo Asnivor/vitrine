@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+// The Olivetti M20 with its ROM and its own software, which are local files: it starts, PCOS starts from its disks and
+// answers, and a run is deterministic.
+
+#include "cores/cpm/tests/cpm_test_support.h"
+
+#include <algorithm>
+#include <cstdint>
+#include <filesystem>
+
+using namespace vitrine;
+using namespace vitrine::cores::cpm_test;
+
+namespace {
+
+constexpr const char* kCore = "m20";
+const std::filesystem::path kDisks = kLocal / "m20/disks";
+const std::filesystem::path kSystemDisk = kDisks / "pcos20h.img";
+constexpr int kFramesPerSecond = 65;
+
+// How many of the picture's 131,072 dots are lit.
+int lit(host::Session& session) {
+  const auto view = session.core().video();
+  const std::uint32_t black = view.pixels[0]; // the border
+  return static_cast<int>(std::count_if(view.pixels, view.pixels + view.pitch * view.height,
+                                        [&](std::uint32_t pixel) { return pixel != black; }));
+}
+
+bool ready(const std::filesystem::path& disk) { return have_firmware(kCore, true) && std::filesystem::exists(disk); }
+
+std::unique_ptr<host::Session> start(const std::filesystem::path& disk, Settings settings = {}) {
+  auto session = boot(kCore, settings);
+  insert(*session, 0, disk);
+  return session;
+}
+
+} // namespace
+
+TEST_CASE("M20: each ROM tests the machine and asks for a disk (local)", "[m20][local]") {
+  if (!have_firmware(kCore, true)) {
+    SKIP("the M20's ROMs are not in tests/data/local/firmware");
+  }
+  for (const char* rom : {"1.0", "2.0d", "2.0f"}) {
+    INFO(rom);
+    const auto session = boot(kCore, {{"rom", rom}});
+    run(*session, 30 * kFramesPerSecond);
+    CHECK(lit(*session) > 200);
+    const double rate = session->core().refresh_rate().to_double();
+    CHECK(rate > 64.0);
+    CHECK(rate < 66.0);
+  }
+}
+
+TEST_CASE("M20: PCOS starts and answers a command (local)", "[m20][local]") {
+  if (!ready(kSystemDisk)) {
+    SKIP("the M20's ROMs or PCOS 2.0 are not in tests/data/local");
+  }
+  const auto session = start(kSystemDisk);
+  run(*session, 60 * kFramesPerSecond);
+  const int before = lit(*session);
+  CHECK(before > 200);
+  type(*session, kCore, "vl\n", 20 * kFramesPerSecond);
+  CHECK(lit(*session) > before + 500);
+}
+
+TEST_CASE("M20: a run is deterministic (local)", "[m20][determinism][local]") {
+  if (!ready(kSystemDisk)) {
+    SKIP("the M20's ROMs or PCOS 2.0 are not in tests/data/local");
+  }
+  check_deterministic([] { return start(kSystemDisk); }, 1200);
+}

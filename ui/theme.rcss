@@ -2207,6 +2207,20 @@ body .dropdown-sheet {
 .osk.qx10 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 13dp; font-size: 7dp; text-align: center; }
 .osk.qx10 .lg-top1 { left: 5dp; top: 2dp; font-size: 8dp; }
 
+/* Olivetti M20: ivory keys, the others brown, in a pale case */
+.osk.m20 { background-color: #d9d3c4f5; border-color: #aca595; }
+.osk.m20 .osk-row { height: 48dp; }
+.osk.m20 .osk-key {
+  height: 44dp; border-radius: 3dp; color: #38332c; background-color: #ede8db;
+  border: 1dp #f8f5ec; border-bottom-color: #aaa392; border-right-color: #c5beae;
+}
+.osk.m20 .osk-key:hover { background-color: #f8f4ea; }
+.osk.m20 .osk-key.modifier { color: #f5f0e4; background-color: #7c6f60; border-color: #968979; border-bottom-color: #54493d; }
+.osk.m20 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.m20 .lg-main1 { left: 6dp; bottom: 4dp; font-size: 14dp; }
+.osk.m20 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 16dp; font-size: 8dp; text-align: center; }
+.osk.m20 .lg-top1 { left: 6dp; top: 3dp; font-size: 10dp; }
+
 /* TI-99/4A brushed aluminium surround and dark keys */
 .osk.ti99 { background-color: #bcbcbaf5; border-color: #464749; }
 .osk.ti99 .osk-row { height: 48dp; }

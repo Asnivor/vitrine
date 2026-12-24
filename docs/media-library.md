@@ -238,6 +238,7 @@ to 64 MB. They have been tried so:
 | TRSDOS | the TRS-80's, single and double density: TRSDOS 2.3 and 6, LDOS, DOSPLUS, MULTIDOS and NEWDOS/80, and the Model III's TRSDOS 1.3 | no |
 | Sega Disk BASIC | the SF-7000's SF7 | no |
 | Lynx | the Camputers Lynx's own disks (LDF) | no |
+| PCOS | the Olivetti M20's own system | no |
 | DragonDOS (and SuperDOS) | the Dragon's VDK, and JVC with or without its header; both copies of the directory are kept | yes |
 | OS-9 (RBF) | the Dragon's and the Color Computer's, NitrOS-9's too: folders, dates and attributes. Disks whose map has a bit for several sectors are read only. A first track with fewer sectors than the others (the Dragon Beta's) is allowed for | yes |
 | Agat DOS | the Agat's 840K disks (DSK, NIB, IM, AIM), Apple DOS 3.3 with 21 sectors, and Russian names | no |

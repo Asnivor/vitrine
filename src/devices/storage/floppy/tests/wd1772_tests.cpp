@@ -704,3 +704,20 @@ TEST_CASE("WD1791 mode puts the drive's READY line in status bit 7 (MZ-1E05)", "
   rig.drive.disk.reset();
   CHECK((rig.fdc.read(0) & kMotor) != 0);  // no disk: not ready
 }
+
+TEST_CASE("A command to a drive that isn't ready ends at once where READY is wired", "[floppy][wd1772]") {
+  Rig rig;
+  rig.fdc.set_2797(true);
+  rig.fdc.set_external_motor(true);
+  rig.fdc.set_drive_ready(true);
+  rig.fdc.select(0, 0);
+  rig.fdc.write(0, 0x88); // read a sector, with the motor off
+  CHECK_FALSE(rig.fdc.busy());
+  CHECK(rig.fdc.intrq());
+  CHECK((rig.fdc.read(0) & kMotor) != 0);
+  rig.drive.motor_on = true;
+  rig.run(ms(1000));
+  rig.fdc.write(0, 0x88);
+  CHECK(rig.fdc.busy());
+  CHECK((rig.fdc.read(0) & kMotor) == 0);
+}

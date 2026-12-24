@@ -49,6 +49,7 @@
 #include "cores/korvet/korvet.h"
 #include "cores/lviv/lviv.h"
 #include "cores/lynx/lynx.h"
+#include "cores/m20/m20.h"
 #include "cores/m5/m5.h"
 #include "cores/mac/mac.h"
 #include "cores/mc10/mc10.h"
@@ -145,7 +146,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &dai_factory(), &pegasus_factory(), &applix_factory(), &triton_factory(), &cortex_factory(),
       &poly1_factory(), &vip_factory(), &elf2_factory(), &telmac_factory(), &comx35_factory(),
       &pecom_factory(), &tmc600_factory(), &phc25_factory(), &rx78_factory(), &smc777_factory(),
-      &fp1100_factory(), &multi8_factory(), &jukebox_factory(),
+      &fp1100_factory(), &multi8_factory(), &m20_factory(), &jukebox_factory(),
       &testcore_factory(),
   });
   return kCores;

@@ -281,6 +281,23 @@ add_library(vitrine_qx10 STATIC
 target_link_libraries(vitrine_qx10 PUBLIC vitrine::emu PRIVATE vitrine_cpm)
 vitrine_target_defaults(vitrine_qx10)
 
+add_library(vitrine_m20 STATIC
+  m20/card8086.h
+  m20/floppy_unit.cpp
+  m20/floppy_unit.h
+  m20/keyboard.cpp
+  m20/keyboard.h
+  m20/m20.cpp
+  m20/m20.h
+  m20/memory_map.cpp
+  m20/memory_map.h
+  m20/printer_port.cpp
+  m20/printer_port.h
+  m20/video.cpp
+  m20/video.h)
+target_link_libraries(vitrine_m20 PUBLIC vitrine::emu PRIVATE vitrine::devices)
+vitrine_target_defaults(vitrine_m20)
+
 add_library(vitrine_mc10 STATIC
   mc10/mc10.cpp
   mc10/mc10.h
@@ -1368,6 +1385,7 @@ add_library(vitrine_ibmpc STATIC
 target_link_libraries(vitrine_ibmpc PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_ibmpc)
 target_link_libraries(vitrine_cores PRIVATE vitrine_ibmpc)
+target_link_libraries(vitrine_cores PRIVATE vitrine_m20)
 
 vitrine_add_moira(vitrine_moira_ql vitrine::cores::ql
   MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_EMULATE_BUS_ERROR=true MOIRA_PRECISE_TIMING=true)

@@ -345,10 +345,12 @@ constexpr FolderWord kFolders[] = {
     {"qx-10", "qx10"},
     {"qx 10", "qx10"},
     {"qx10", "qx10"},
+    {"olivetti m20", "m20"},
     // MAME's names for its software lists
     {"osborne1", "osborne"},
     {"osborne2", "osborne", "executive"},
     {"qx10_flop", "qx10"},
+    {"m20", "m20"},
     {"jupace", "jupace"},
     {"cgenie", "cgenie"},
     {"m5", "m5"},
