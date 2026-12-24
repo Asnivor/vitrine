@@ -276,10 +276,12 @@ TEST_CASE("S1's mapper", "[bml3]") {
   CHECK(board.place_of(0xE123) == 0x84123); // fixed
   CHECK(board.place_of(0xFFFE) == 0xEFFFE);
   CHECK(S1Board::region_of(0xB1123) == S1Board::Region::Planes);
-  CHECK(S1Board::region_of(0xBB123) == S1Board::Region::Planes);
+  CHECK(S1Board::region_of(0xBB123) == S1Board::Region::UpperRam);
   CHECK(S1Board::region_of(0xEFFD8) == S1Board::Region::Devices);
   CHECK(S1Board::region_of(0xEFFFE) == S1Board::Region::Rom);
   CHECK(S1Board::region_of(0x01000) == S1Board::Region::Nothing);
+  board.poke(0xBB123, 0xA5); // the planes have no say in it
+  CHECK(board.peek(0xBB123) == 0xA5);
   board.poke(0x84123, 0x5A);
   CHECK(board.peek(0xF4123) == 0x5A);
 }

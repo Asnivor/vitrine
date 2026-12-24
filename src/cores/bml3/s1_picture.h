@@ -16,7 +16,7 @@ namespace vitrine::cores::bml3 {
 class S1Picture {
 public:
   static constexpr std::size_t kTextSize = 0x1000;
-  static constexpr std::size_t kPlaneSize = 0xC000; // of which the first 16K can be shown
+  static constexpr std::size_t kPlaneSize = 0x4000;
   static constexpr std::size_t kPlanes = 3; // blue, red and green, when the palette is the ROM's
   static constexpr int kDots = 8;           // in one of the CRTC's characters
   using Dots = std::array<std::uint32_t, kDots>;
