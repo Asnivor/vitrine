@@ -67,6 +67,11 @@ x1 rom * : itself
 z1013 rom * : itself
 z88 slot3 * : itself
 
+px8 capsule1 * : itself
+px8 capsule2 * : itself
+px8 disk1 * : by its contents
+px8 disk2 * : never, it is the second drive
+
 # A card or a disk with the ROM's mark for a program gets its keys. Others hold documents, as does the serial port's file
 nc100 card * : by its contents
 nc100 disk1 * : by its contents

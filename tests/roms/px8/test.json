@@ -1,0 +1,591 @@
+{
+  "core": "px8",
+  "firmware": {
+    "px8.rom": {
+      "file": "px8.bin"
+    },
+    "px8.rom830913": {
+      "file": "px8.bin"
+    },
+    "px8.font": {
+      "file": "font.bin"
+    }
+  },
+  "cases": [
+    {
+      "name": "Each key pressed once, then off and on again",
+      "sync": {
+        "model": "PX8",
+        "rom": "840528"
+      },
+      "frames": 1446,
+      "keys": [
+        {
+          "from": 600,
+          "to": 603,
+          "press": [
+            "Key Stop"
+          ]
+        },
+        {
+          "from": 603,
+          "to": 606,
+          "press": [
+            "Key Esc"
+          ]
+        },
+        {
+          "from": 606,
+          "to": 609,
+          "press": [
+            "Key Pause"
+          ]
+        },
+        {
+          "from": 609,
+          "to": 612,
+          "press": [
+            "Key Help"
+          ]
+        },
+        {
+          "from": 612,
+          "to": 615,
+          "press": [
+            "Key PF1"
+          ]
+        },
+        {
+          "from": 615,
+          "to": 618,
+          "press": [
+            "Key PF2"
+          ]
+        },
+        {
+          "from": 618,
+          "to": 621,
+          "press": [
+            "Key PF3"
+          ]
+        },
+        {
+          "from": 621,
+          "to": 624,
+          "press": [
+            "Key PF4"
+          ]
+        },
+        {
+          "from": 624,
+          "to": 627,
+          "press": [
+            "Key PF5"
+          ]
+        },
+        {
+          "from": 627,
+          "to": 630,
+          "press": [
+            "Key ["
+          ]
+        },
+        {
+          "from": 630,
+          "to": 633,
+          "press": [
+            "Key ]"
+          ]
+        },
+        {
+          "from": 633,
+          "to": 636,
+          "press": [
+            "Key Ins"
+          ]
+        },
+        {
+          "from": 636,
+          "to": 639,
+          "press": [
+            "Key Del"
+          ]
+        },
+        {
+          "from": 639,
+          "to": 642,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 642,
+          "to": 645,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 645,
+          "to": 648,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 648,
+          "to": 651,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 651,
+          "to": 654,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 654,
+          "to": 657,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 657,
+          "to": 660,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 660,
+          "to": 663,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 663,
+          "to": 666,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 666,
+          "to": 669,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 669,
+          "to": 672,
+          "press": [
+            "Key -"
+          ]
+        },
+        {
+          "from": 672,
+          "to": 675,
+          "press": [
+            "Key ^"
+          ]
+        },
+        {
+          "from": 675,
+          "to": 678,
+          "press": [
+            "Key Up"
+          ]
+        },
+        {
+          "from": 678,
+          "to": 681,
+          "press": [
+            "Key BS"
+          ]
+        },
+        {
+          "from": 681,
+          "to": 684,
+          "press": [
+            "Key Tab"
+          ]
+        },
+        {
+          "from": 684,
+          "to": 687,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 687,
+          "to": 690,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 690,
+          "to": 693,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 693,
+          "to": 696,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 696,
+          "to": 699,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 699,
+          "to": 702,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 702,
+          "to": 705,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 705,
+          "to": 708,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 708,
+          "to": 711,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 711,
+          "to": 714,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 714,
+          "to": 717,
+          "press": [
+            "Key @"
+          ]
+        },
+        {
+          "from": 717,
+          "to": 720,
+          "press": [
+            "Key Left"
+          ]
+        },
+        {
+          "from": 720,
+          "to": 723,
+          "press": [
+            "Key Down"
+          ]
+        },
+        {
+          "from": 723,
+          "to": 726,
+          "press": [
+            "Key Right"
+          ]
+        },
+        {
+          "from": 726,
+          "to": 729,
+          "press": [
+            "Key Left Ctrl"
+          ]
+        },
+        {
+          "from": 729,
+          "to": 732,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 732,
+          "to": 735,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 735,
+          "to": 738,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 738,
+          "to": 741,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 741,
+          "to": 744,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 744,
+          "to": 747,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 747,
+          "to": 750,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 750,
+          "to": 753,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 753,
+          "to": 756,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 756,
+          "to": 759,
+          "press": [
+            "Key ;"
+          ]
+        },
+        {
+          "from": 759,
+          "to": 762,
+          "press": [
+            "Key :"
+          ]
+        },
+        {
+          "from": 762,
+          "to": 765,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 765,
+          "to": 768,
+          "press": [
+            "Key Backslash"
+          ]
+        },
+        {
+          "from": 768,
+          "to": 771,
+          "press": [
+            "Key Left Shift"
+          ]
+        },
+        {
+          "from": 771,
+          "to": 774,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 774,
+          "to": 777,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 777,
+          "to": 780,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 780,
+          "to": 783,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 783,
+          "to": 786,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 786,
+          "to": 789,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 789,
+          "to": 792,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 792,
+          "to": 795,
+          "press": [
+            "Key ,"
+          ]
+        },
+        {
+          "from": 795,
+          "to": 798,
+          "press": [
+            "Key ."
+          ]
+        },
+        {
+          "from": 798,
+          "to": 801,
+          "press": [
+            "Key /"
+          ]
+        },
+        {
+          "from": 801,
+          "to": 804,
+          "press": [
+            "Key Right Shift"
+          ]
+        },
+        {
+          "from": 804,
+          "to": 807,
+          "press": [
+            "Key Num"
+          ]
+        },
+        {
+          "from": 807,
+          "to": 810,
+          "press": [
+            "Key Caps Lock"
+          ]
+        },
+        {
+          "from": 810,
+          "to": 813,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 813,
+          "to": 816,
+          "press": [
+            "Key Right Ctrl"
+          ]
+        },
+        {
+          "from": 824,
+          "to": 828,
+          "press": [
+            "On/Off"
+          ]
+        },
+        {
+          "from": 840,
+          "to": 844,
+          "press": [
+            "On/Off"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM FROM 80 TO 00 GOOD",
+          "UNDER THE ROM GOOD",
+          "OVERFLOWS 06",
+          "CLOCK 84060109",
+          "SERIAL GOOD",
+          "CAPSULES FFFFFFFFFFFFFFFF FFFFFFFFFFFFFFFF",
+          "PRINTER GOOD",
+          "TONE GOOD",
+          "GRAPHICS GOOD",
+          "DONE",
+          "DISK 3D"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "The ROM of 1983 and a TF-20",
+      "sync": {
+        "model": "PX8",
+        "rom": "830913",
+        "drives": "tf20"
+      },
+      "frames": 600,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM FROM 80 TO 00 GOOD",
+          "UNDER THE ROM GOOD",
+          "OVERFLOWS 06",
+          "CLOCK 84060109",
+          "SERIAL GOOD",
+          "CAPSULES FFFFFFFFFFFFFFFF FFFFFFFFFFFFFFFF",
+          "PRINTER GOOD",
+          "TONE GOOD",
+          "GRAPHICS GOOD",
+          "DONE",
+          "DISK 0000"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    }
+  ]
+}

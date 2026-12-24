@@ -1428,6 +1428,16 @@ The version chosen in the settings is needed.
 | `z88.oz313ch` | Z88: OZ 3.13, Swiss | optional | no | `OZ 3.13, Swiss`, 131072, `c2276a12d457f01a8fd2e2ac238aff2b5c3559d8`, ideal |
 | `z88.oz317tr` | Z88: OZ 3.17, Turkish | optional | no | `OZ 3.17, Turkish`, 131072, `8d76e94f43846c736bf257d15d531c2df1e20fae`, ideal |
 
+## Epson PX-8 (`px8`)
+
+The version chosen in the settings is needed, and the characters.
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `px8.rom` | The ROM of the PX-8, 28 May 1984 | optional | no | `PX-8, 28 May 1984`, 32768, `5c4545fcf1af9931b4699436294d9b6298052a7b`, ideal |
+| `px8.rom830913` | The ROM of the PX-8, 13 September 1983 | optional | no | `PX-8, 13 September 1983`, 32768, `5bd48abd2a563a1ae31ff137280f40c8f756e969`, ideal |
+| `px8.font` | The PX-8's characters, from its second processor | optional | no | `PX-8 characters`, 2048, `38197edf301bb2843bea040536af545f76b3d44f`, ideal |
+
 ## Amstrad NC100, NC150 and NC200 (`nc100`)
 
 The version chosen in the settings is needed.

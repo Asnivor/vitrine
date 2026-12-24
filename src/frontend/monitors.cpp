@@ -389,6 +389,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "nc100") { // its own display; the NC200's is in the lid
     return find_bezel(sync.get_string("model") == "NC200" ? "nc200" : "nc100");
   }
+  if (core == "px8") { // the display in its lid
+    return find_bezel("px8");
+  }
   if (core == "m100") { // their own displays
     const auto model = sync.get_string("model");
     return find_bezel(model == "T200" ? "t200" : model == "T102" ? "t102" : "m100");

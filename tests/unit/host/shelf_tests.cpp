@@ -300,6 +300,7 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   // an NC100's cards and an NC200's disks
   CHECK(first("g/x.rom", bytes(std::string(0x200, ' ') + "NC100PRG")) == "nc100");
   CHECK(first("g/x.img", bytes("abcdNCBOOT")) == "nc100");
+  CHECK(first("g/x.rom", bytes(std::string("\xE5\x37") + "H80BASIC")) == "px8"); // an Epson capsule
   CHECK(recognise("Amstrad NC-200 - Games/x.rom", "x.rom", {}, 0).machines.front().preset == "nc200");
   // a Z88's cards
   CHECK(first("g/x.epr", bytes("")) == "z88");

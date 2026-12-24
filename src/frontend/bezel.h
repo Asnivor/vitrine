@@ -758,6 +758,28 @@ inline constexpr BezelLabel kZ88Labels[] = {
     {"TAB", 0.9064f, 0.6810f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
 };
 
+// The Epson PX-8's lid (1984), measured from a photograph of one from the front (Wikimedia Commons, "Epson PX 8.jpg"): cream
+// plastic, a black window with a scale of the columns, and a brushed strip with the slider for the angle of view.
+inline constexpr BezelShape kPx8Shapes[] = {
+    {0.0650f, 0.7855f, 0.9486f, 0.9600f, BezelShape::Plate, 0x4A4543},
+    {0.1680f, 0.8580f, 0.2800f, 0.9270f, BezelShape::Plate, 0xA79F92},
+    {0.2250f, 0.8580f, 0.2800f, 0.9270f, BezelShape::Plate, 0xCFC8BA},
+};
+inline constexpr BezelLabel kPx8Labels[] = {
+    {"EPSON", 0.0697f, 0.1020f, 0.0680f, 0x1C1B1A, BezelLabel::Logo, false},
+    {"VIEW ANGLE", 0.3030f, 0.8980f, 0.0300f, 0xC8C4BC, BezelLabel::Small, false},
+    {"PX-8", 0.8060f, 0.8750f, 0.0620f, 0xE0DCD4, BezelLabel::Small, false},
+    {"1", 0.0937f, 0.7160f, 0.0230f, 0x9A9C98, BezelLabel::Small, true},
+    {"10", 0.1870f, 0.7160f, 0.0230f, 0x9A9C98, BezelLabel::Small, true},
+    {"20", 0.2907f, 0.7160f, 0.0230f, 0x9A9C98, BezelLabel::Small, true},
+    {"30", 0.3943f, 0.7160f, 0.0230f, 0x9A9C98, BezelLabel::Small, true},
+    {"40", 0.4980f, 0.7160f, 0.0230f, 0x9A9C98, BezelLabel::Small, true},
+    {"50", 0.6016f, 0.7160f, 0.0230f, 0x9A9C98, BezelLabel::Small, true},
+    {"60", 0.7053f, 0.7160f, 0.0230f, 0x9A9C98, BezelLabel::Small, true},
+    {"70", 0.8089f, 0.7160f, 0.0230f, 0x9A9C98, BezelLabel::Small, true},
+    {"80", 0.9126f, 0.7160f, 0.0230f, 0x9A9C98, BezelLabel::Small, true},
+};
+
 // The Amstrad NC100's case above its keys (1992), measured from a photograph of one from above (Wikimedia Commons,
 // "Amstrad nc100.jpg"): dark grey plastic, a black window with a slanted corner round the LCD and the list of what Function
 // and Control do with the top row, the loudspeaker's slots and the On/Off button.
@@ -1328,6 +1350,8 @@ inline constexpr BezelModel kBezelModels[] = {
      {BezelTube::Slot, 385.0f, 0.3f}},  // a 14" colour monitor's tube, as the Cub's (an estimate)
     {"z88", "Cambridge Z88", 0.085f, 0.085f, 0.71f, 1.68f, 0.066f, 0.185f, 0.511f, 0.06f, 0.0f,
      0x1D1E20, 0x0D0D0E, bezel_detail::kZ88Shapes, bezel_detail::kZ88Labels, 0.02f, {BezelTube::Lcd}},
+    {"px8", "Epson PX-8", 0.085f, 0.076f, 0.625f, 0.742f, 0.049f, 0.165f, 0.2475f, 0.04f, 0.0f,
+     0xD8D0BE, 0x18191A, bezel_detail::kPx8Shapes, bezel_detail::kPx8Labels, 0.02f, {BezelTube::Lcd}, 0.046f},
     {"nc100", "Amstrad NC100", 0.177f, 0.168f, 1.184f, 0.879f, 0.127f, 0.373f, 0.726f, 0.05f, 0.0f,
      0x44464D, 0x0E0F10, bezel_detail::kNc100Shapes, bezel_detail::kNc100Labels, 0.01f, {BezelTube::Lcd}, 0.1205f},
     {"nc200", "Amstrad NC200", 0.190f, 0.190f, 0.390f, 0.310f, 0.105f, 0.165f, 0.835f, 0.05f, 0.0f,

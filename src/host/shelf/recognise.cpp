@@ -258,6 +258,8 @@ constexpr FolderWord kFolders[] = {
     {"pyuuta jr", "tutor", "pyuutajr"},
     {"tomy pyuuta", "tutor", "pyuuta"},
     {"pyuuta", "tutor", "pyuuta"},
+    {"epson px-8", "px8"},
+    {"px8", "px8"},
     {"amstrad nc-200", "nc100", "nc200"},
     {"amstrad nc200", "nc100", "nc200"},
     {"nc200", "nc100", "nc200"},
@@ -668,6 +670,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
     return d[21] == 2 ? std::vector<std::string>{"apple2gs", "apple2", "mac"}
                       : std::vector<std::string>{"apple2", "apple2gs"};
   }
+  if (starts(d, "\xE5\x37") || starts(d, "\xE5\x37", 0x4000)) { // an Epson ROM capsule's directory
+    return {"px8"};
+  }
   if (starts(d, "NC100PRG", 0x200) || starts(d, "NCBOOT", 4)) { // a card's program, and a disk that starts an NC200
     return {"nc100"};
   }
@@ -955,6 +960,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     const bool small = start.size() >= kSystem + 3 && start[kSystem] == kJump && start[kSystem + 2] < 0x80;
     return small ? "iq151-disk-32k" : "iq151-disk";
   }
+  if (core == "px8" && ext != "rom" && ext != "bin") {
+    return "px8-tf20"; // its disks need the drives
+  }
   if (core == "nc100" && (ext == "img" || ext == "ima" || ext == "dsk")) {
     return "nc200"; // the one with a drive
   }
@@ -1173,7 +1181,7 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
   const bool certain = cores.size() == 1 && ext != "rom" && ext != "tap" && ext != "dsk";
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
-  constexpr std::array<std::string_view, 7> kKeptAsBin = {"tutor", "z88", "nc100", "rx78", "vip", "elf2", "telmac"};
+  constexpr std::array<std::string_view, 8> kKeptAsBin = {"tutor", "z88", "nc100", "px8", "rx78", "vip", "elf2", "telmac"};
   const bool kept_so = ext == "bin" && std::ranges::find(kKeptAsBin, folder.core) != kKeptAsBin.end();
   // An A 5105's BASIC program is as an MSX's, and hex with short lines is anyone's.
   const bool program = (ext == "bas" && folder.core == "a5105") || (ext == "hex" && folder.core == "iq151");

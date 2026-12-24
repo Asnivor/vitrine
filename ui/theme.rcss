@@ -2956,6 +2956,25 @@ body .dropdown-sheet {
 .osk.z88 .osk-label { color: #f2f2f0; font-size: 14dp; line-height: 14dp; }
 .osk.z88 .osk-key.modifier .osk-label, .osk.z88 .osk-key.shift .osk-label { font-size: 10dp; line-height: 11dp; }
 
+/* The Epson PX-8 (cores/px8/keyboard.cpp): brown-black letters, grey-brown control keys, orange arrows and a red Return and
+   Stop. */
+.osk.px8 { background-color: #cfc8b8f2; border-color: #e6e0d2; }
+.osk.px8 .osk-row { height: 46dp; }
+.osk.px8 .osk-key {
+  height: 42dp; border-radius: 3dp; color: #f2f0ea;
+  background-color: #38322f; border: 1dp #57504b; border-bottom-color: #181513; border-right-color: #181513;
+}
+.osk.px8 .osk-key:hover { background-color: #4a433f; }
+.osk.px8 .osk-key.modifier, .osk.px8 .osk-key.shift { background-color: #766c64; border-color: #968b82; border-bottom-color: #463f3a; border-right-color: #463f3a; }
+.osk.px8 .osk-key.accent { background-color: #c8691c; border-color: #e58d43; border-bottom-color: #7a3c0a; border-right-color: #7a3c0a; }
+.osk.px8 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; }
+.osk.px8 .lg-main1 { left: 6dp; bottom: 4dp; font-size: 14dp; color: #f2f0ea; }
+.osk.px8 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 9dp; text-align: center; }
+.osk.px8 .lg-top1 { left: 6dp; top: 3dp; font-size: 11dp; color: #f2f0ea; }
+.osk.px8 .lg-topright1 { right: 5dp; top: 3dp; font-size: 10dp; color: #f2f0ea; }
+.osk.px8 .osk-label { color: #f2f0ea; font-size: 14dp; line-height: 14dp; }
+.osk.px8 .osk-key.modifier .osk-label, .osk.px8 .osk-key.shift .osk-label { font-size: 10dp; line-height: 11dp; }
+
 /* The Amstrad NC100 and NC200 (cores/nc100/keyboard.cpp): black keys, white legends, the calculator's in green, and yellow
    for Function. */
 .osk.nc100 { background-color: #3d3f46f2; border-color: #575a62; }
