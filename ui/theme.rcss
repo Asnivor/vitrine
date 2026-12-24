@@ -347,6 +347,9 @@ body {
 .fw-sha { color: #c8d1e0; }
 .fw-dump.matched .fw-sha { color: #80dbaf; font-weight: 600; }
 .fw-dump-match { margin-left: 8dp; font-size: 11dp; padding: 1dp 6dp; border-radius: 5dp; color: #80dbaf; background-color: #19362f; }
+.fw-check { width: 420dp; }
+.fw-progress { margin-top: 6dp; height: 4dp; border-radius: 2dp; background-color: #283044; }
+.fw-progress-fill { height: 4dp; border-radius: 2dp; background-color: #5a8dff; }
 .fw-empty { padding: 32dp; text-align: center; color: #a1acc0; }
 .fw-foot { text-align: center; }
 .fw-foot.message { color: #a6c2ff; font-weight: 600; }

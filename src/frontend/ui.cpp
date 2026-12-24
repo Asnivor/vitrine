@@ -466,7 +466,10 @@ struct Ui::Impl {
   std::vector<FirmwareLink> firmware_links;
   std::vector<FirmwareRow> firmware_rows;
   Rml::String firmware_query;
+  bool firmware_all = true; // every machine's, or the selected one's alone
   Rml::String firmware_summary;
+  Rml::String firmware_check;              // what is still being read, or empty
+  Rml::String firmware_check_width = "0%";
   Rml::String firmware_message;
   Uint64 firmware_message_until = 0;
   Rml::String firmware_title;
@@ -517,6 +520,16 @@ struct Ui::Impl {
     }
     firmware_summary = std::to_string(complete) + " of " + std::to_string(systems.size()) +
                        " machines have all required ROMs";
+    if (!firmware_all) {
+      firmware_summary.clear();
+      if (systems.size() == 1 && !systems[0].rows.empty()) {
+        const auto& rows = systems[0].rows;
+        const auto have = std::ranges::count_if(rows, [](const FirmwareRow& r) { return r.state == "ok" || r.state == "warn"; });
+        const auto missing = std::ranges::count_if(rows, [](const FirmwareRow& r) { return r.state == "missing"; });
+        firmware_summary = std::to_string(have) + " of " + std::to_string(rows.size()) + " ROMs installed" +
+                           (missing > 0 ? "  /  " + std::to_string(missing) + " required missing" : "  /  ready to start");
+      }
+    }
     for (auto& link : firmware_links) {
       link.selected = link.index == firmware_index;
     }
@@ -830,7 +843,10 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     ctor.RegisterArray<std::vector<FirmwareLink>>();
     ctor.Bind("firmware_links", &s.firmware_links);
     ctor.Bind("firmware_rows", &s.firmware_rows);
+    ctor.Bind("firmware_all", &s.firmware_all);
     ctor.Bind("firmware_summary", &s.firmware_summary);
+    ctor.Bind("firmware_check", &s.firmware_check);
+    ctor.Bind("firmware_check_width", &s.firmware_check_width);
     ctor.Bind("firmware_message", &s.firmware_message);
     ctor.Bind("firmware_title", &s.firmware_title);
     ctor.Bind("firmware_maker", &s.firmware_maker);
@@ -852,8 +868,8 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
       s.callbacks.choose_firmware(args[0].Get<Rml::String>(), args[1].Get<bool>());
     });
     ctor.Bind("firmware_open", &s.firmware_open);
-    ctor.BindEventCallback("open_firmware", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
-      s.callbacks.open_firmware();
+    ctor.BindEventCallback("open_firmware", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
+      s.callbacks.open_firmware(!args.empty() && args[0].Get<bool>());
     });
     ctor.BindEventCallback("open_media_tool", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
       s.callbacks.open_media_tool();
@@ -1948,8 +1964,30 @@ void Ui::show_machine_screen(const std::filesystem::path& picture, const std::st
   s.launcher_model.DirtyVariable("screen_note");
 }
 
-void Ui::show_firmware(std::vector<FirmwareSystem> systems) {
+void Ui::show_firmware_check(int files, int total) {
   auto& s = *impl_;
+  const Rml::String text = total == 0 ? "Looking for ROM files…"
+                                      : "Checking ROM files: " + std::to_string(files) + " of " + std::to_string(total);
+  if (text == s.firmware_check) {
+    return;
+  }
+  s.firmware_check = text;
+  s.firmware_check_width = std::to_string(total == 0 ? 0 : files * 100 / total) + "%";
+  s.launcher_model.DirtyVariable("firmware_check");
+  s.launcher_model.DirtyVariable("firmware_check_width");
+}
+
+void Ui::show_firmware(std::vector<FirmwareSystem> systems, bool all) {
+  auto& s = *impl_;
+  if (s.firmware_all != all) {
+    s.firmware_all = all;
+    s.firmware_query.clear();
+    s.missing_only = false;
+    s.firmware_index = -1;
+    s.launcher_model.DirtyVariable("firmware_all");
+  }
+  s.firmware_check.clear();
+  s.launcher_model.DirtyVariable("firmware_check");
   std::sort(systems.begin(), systems.end(), [](const FirmwareSystem& left, const FirmwareSystem& right) {
     return lower(left.system) < lower(right.system);
   });
