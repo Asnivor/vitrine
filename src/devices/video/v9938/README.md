@@ -28,6 +28,9 @@ Vitrine's own, written from:
 - **The command engine** runs in the background: each pixel or byte costs the timing table's amount, accrued
   across port accesses, so a program sees CE stay set for as long as the command takes. LMMC, HMMC and LMCM stop
   at each byte (TR) until the CPU writes R44 or reads S7.
+- **The expansion RAM** (64K, off unless the machine asks for it: the Einstein 256 has it): never displayed; R45's MXC
+  points the data port at it, MXS and MXD the commands' source and destination. Its address in Graphic 6 and 7 (halved,
+  as the VRAM's within a bank) and SRCH's use of MXD follow MAME.
 - **WTE** (the V9958's wait): after each VRAM access through the data port the next port access waits an
   estimated 24 dots in the active display, 8 in the blanking; `port_ready()` gives the dot.
 

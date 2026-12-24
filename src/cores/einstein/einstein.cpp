@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-// The Tatung Einstein TC-01, Vitrine's own. Written from the Einstein's hardware and MAME's einstein driver
-// (GPL-2.0-or-later; the port's notices are in THIRD-PARTY-NOTICES.md). See docs/einstein.md.
+// The Tatung Einstein TC-01 and the Einstein 256, Vitrine's own. Written from the Einstein's hardware and MAME's
+// einstein driver (GPL-2.0-or-later; the port's notices are in THIRD-PARTY-NOTICES.md). See docs/einstein.md.
 //
 // The machine: a Z80A at 4 MHz; 64K of RAM, with the MOS ROM at &0000-&3FFF (an 8K ROM mirrored twice) switched
 // out by port &24 to give the full 64K to a program; a TMS9929A (PAL, 50 Hz) on a 10.738635 MHz crystal (its dot
@@ -11,6 +11,10 @@
 // channel 3) for the serial baud clocks and timekeeping; a Z80 PIO for the parallel port; an 8251 USART; an ADC0844
 // for the two analogue joysticks; and a WD1770 floppy controller with one or two 3" single-sided drives. Interrupts
 // are a Z80 daisy chain: the keyboard, the CTC, the ADC, the PIO and the joysticks' fire buttons.
+//
+// The Einstein 256 (TC-256) has a V9938 with 192K of its own in the TMS9929A's place, which interrupts, and a 16K
+// MOS. The PIO and the ADC are gone: two joystick ports double as the printer's, and port &38 answers as the ADC
+// would for switched joysticks. Ports &22 and &26 are new: the ALPHA LOCK lamp, and the switches at the back.
 
 #include "cores/einstein/einstein.h"
 
@@ -27,6 +31,7 @@
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/video/tms9918/tms9918.h"
+#include "devices/video/v9938/v9938.h"
 #include "emu/media_queue.h"
 
 #include <algorithm>
@@ -48,6 +53,7 @@ namespace {
 
 using namespace vitrine::emu;
 using devices::Tms9918;
+using devices::V9938;
 
 // The 10.738635 MHz crystal: the VDP's dot clock is half of it (5.3693175 MHz), the CPU's 8 MHz / 2 (4 MHz).
 constexpr std::int64_t kCpuHz = 4'000'000;
@@ -61,14 +67,20 @@ constexpr std::int64_t kNever = Tms9918::kNever;
 // The keyboard is scanned fifty times a second (MAME's timer; the real interrupt is clocked from the 4 MHz clock).
 constexpr std::int64_t kKeyboardPeriod = kCpuHz / 50;
 
+constexpr const char* kTc01 = "TC-01";
+constexpr const char* kTc256 = "TC-256";
+
 const SettingsSchema& sync_schema_instance() {
   static const SettingsSchema schema = [] {
     SettingsSchema s;
-    s.add_enum("model", "Model", "The machine: the Tatung Einstein TC-01 with its built-in 3-inch drive.",
-               "TC-01", {{"TC-01", "Einstein TC-01"}});
+    s.add_enum("model", "Model",
+               "The machine: the Tatung Einstein TC-01 of 1984, or the Einstein 256 of 1986, with the MSX2's V9938 and "
+               "192K of video memory. Both have a built-in 3-inch drive.",
+               kTc01, {{kTc01, "Einstein TC-01"}, {kTc256, "Einstein 256"}});
     s.add_enum("mos", "MOS version",
                "The MOS ROM in socket i023: 1.2 or 1.21 (their differences are small; both boot the same disks).",
-               "1.2", {{"1.2", "MOS 1.2"}, {"1.21", "MOS 1.21"}});
+               "1.2", {{"1.2", "MOS 1.2"}, {"1.21", "MOS 1.21"}})
+        .for_models({kTc01});
     s.add_enum("disk_drives", "Disk drives",
                "The 3-inch drives: one (the TC-01's own) or two (the second is plugged into the expansion connector).",
                "1", {{"1", "One"}, {"2", "Two"}});
@@ -76,7 +88,16 @@ const SettingsSchema& sync_schema_instance() {
                "How the TMS9929A serves the CPU's VRAM reads and writes: Real, at its own access slots (so a program "
                "that writes faster than the chip allows loses bytes, as on the machine), or Ideal, every access at "
                "once.",
-               "Real", {{"Real", "Real (the chip's access slots)"}, {"Ideal", "Ideal (at once)"}});
+               "Real", {{"Real", "Real (the chip's access slots)"}, {"Ideal", "Ideal (at once)"}})
+        .for_models({kTc01});
+    s.add_enum("line_standard", "Line standard",
+               "The Einstein 256's first switch: 625 lines at 50 Hz, as British sets want, or 525 at 60 Hz.", "625",
+               {{"625", "625 lines, 50 Hz"}, {"525", "525 lines, 60 Hz"}})
+        .for_models({kTc256});
+    s.add_enum("language", "Language", "The Einstein 256's third and fourth switches: its characters and keyboard.",
+               "English",
+               {{"English", "English (ISO 646)"}, {"ASCII", "ASCII"}, {"German", "German"}, {"Spanish", "Spanish"}})
+        .for_models({kTc256});
     return s;
   }();
   return schema;
@@ -86,7 +107,8 @@ const SettingsSchema& settings_schema_instance() {
   static const SettingsSchema schema = [] {
     SettingsSchema s;
     s.add_enum("palette", "Palette",
-               "The TMS9929A's colours: from TI's data manual, MEMU's, or black and white (the luminance).",
+               "The TMS9929A's colours: from TI's data manual, MEMU's, or black and white (the luminance). The Einstein "
+               "256's V9938 has a palette of its own.",
                "Datasheet",
                {{"Datasheet", "TMS9918A data manual"}, {"Memu", "MEMU"}, {"Monochrome", "Black and white"}});
     s.add_int("psg_volume", "PSG volume", "The AY-3-8910's volume.", 75, 0, 100);
@@ -97,8 +119,9 @@ const SettingsSchema& settings_schema_instance() {
 
 // The firmware the machine's MOS comes from.
 struct Setup {
+  bool einstein256 = false;
   bool mos121 = false;
-  std::vector<std::uint8_t> mos; // the 8K MOS ROM (i023)
+  std::vector<std::uint8_t> mos; // the 8K MOS ROM (i023); the 256's 16K one (i008)
 };
 
 const char* mos_id(bool mos121) { return mos121 ? "einstein.mos121" : "einstein.mos12"; }
@@ -107,6 +130,16 @@ Setup make_setup(const CoreCreateParams& params) {
   Setup s;
   s.mos121 = params.sync_settings.get_string("mos") == "1.21";
   const auto get = [&](const char* id) { return params.firmware ? params.firmware(id) : std::nullopt; };
+  s.einstein256 = params.sync_settings.get_string("model") == kTc256;
+  if (s.einstein256) {
+    constexpr const char* kMos = "einstein.mos21";
+    if (auto rom = get(kMos); rom && rom->size() == 0x4000) {
+      s.mos = std::move(*rom);
+      return s;
+    }
+    throw std::runtime_error(std::string("The Einstein 256 needs its MOS ROM (") + kMos +
+                             "): see the firmware manager (firmware/einstein)");
+  }
   if (auto rom = get(mos_id(s.mos121)); rom && rom->size() == 0x2000) {
     s.mos = std::move(*rom);
     return s;
@@ -219,6 +252,10 @@ struct GenericDaisy {
 };
 
 constexpr const char* kAxis[] = {"X", "Y"};
+// The Einstein 256's switched joysticks: a port's bits 0-4, low while pressed.
+constexpr std::array<const char*, 5> kDirections{"Up", "Down", "Left", "Right", "Button 1"};
+constexpr std::uint8_t kUp = 0x01, kDown = 0x02, kLeft = 0x04, kRight = 0x08, kFire = 0x10;
+constexpr std::uint8_t kNoJoystick = 0x1F;
 constexpr std::size_t kJoysticks = 2;
 
 class Einstein final : public Core,
@@ -240,7 +277,14 @@ public:
         controller_def_("Tatung Einstein Controller") {
     const auto& sync = params.sync_settings;
     ram_.assign(0x10000, 0);
-    std::copy(setup_.mos.begin(), setup_.mos.end(), mos_);
+    if (setup_.einstein256) {
+      const bool pal = sync.get_string("line_standard") == "625";
+      constexpr int kVramKb = 128; // and 64K of expansion RAM: 192K
+      v9938_ = std::make_unique<V9938>(V9938::Model::V9938, pal, kVramKb, true);
+      const auto& language = sync.get_string("language");
+      const int characters = language == "ASCII" ? 1 : language == "German" ? 2 : language == "Spanish" ? 3 : 0;
+      switches_ = static_cast<std::uint8_t>((pal ? 0x01 : 0) | (characters << 2)); // (switch 2 off: a parallel printer)
+    }
     vdp_.set_ideal_timing(sync.get_string("vdp_timing") == "Ideal");
 
     disk_ = std::make_unique<einstein::Disk>(kCpuHz);
@@ -262,6 +306,13 @@ public:
     btn_shift_ = controller_def_.add_button("Key Shift", "Keyboard");
     for (std::size_t p = 0; p < kJoysticks; ++p) {
       const auto n = std::string("P") + std::to_string(p + 1) + " ";
+      if (setup_.einstein256) {
+        for (std::size_t d = 0; d < kDirections.size(); ++d) {
+          const std::string category = "Joystick (port " + std::to_string(p + 1) + ")";
+          stick_direction_[p][d] = controller_def_.add_button(n + kDirections[d], category);
+        }
+        continue;
+      }
       for (std::size_t a = 0; a < 2; ++a) {
         stick_axis_[p][a] = controller_def_.add_axis(n + kAxis[a], {0, 255, 128},
                                                     "Joystick (port " + std::to_string(p + 1) + ")");
@@ -275,6 +326,7 @@ public:
     keyboard_daisy_.vector = 0xF7;
     adc_daisy_.vector = 0xFB;
     fire_daisy_.vector = 0xFD;
+    vdp_daisy_.vector = 0xFE;
 
     ctc_.set_zero_count_listener(&Einstein::ctc_zero_count, this);
     for (int ch = 0; ch < 3; ++ch) {
@@ -294,7 +346,7 @@ public:
     psg_.port_b_input = [this] { return keyboard_data(); };
     synth_.set_rates(kCpuHzExact, kAudioSampleRate);
 
-    vdp_frame_end_ = vdp_.frame_dots();
+    vdp_frame_end_ = frame_dots();
     put_settings(params.settings);
     power_on();
   }
@@ -328,12 +380,12 @@ public:
     }
     sync();
     const auto cycles = static_cast<std::uint32_t>(frame_end);
-    vdp_.run_to(vdp_frame_end_);
+    run_vdp(vdp_frame_end_);
     disk_->catch_up(now());
     psg_.end_frame(synth_, static_cast<int>(cycles));
     cpu_.TotalExecutedCycles -= frame_end;
     frame_base_ += frame_end;
-    vdp_frame_end_ += vdp_.frame_dots();
+    vdp_frame_end_ += frame_dots();
     audio_ = synth_.end_frame(cycles);
     if (!flags.render_audio) {
       audio_ = {};
@@ -347,13 +399,20 @@ public:
   }
 
   [[nodiscard]] VideoView video() const override {
+    if (v9938_) {
+      // two rows a line, and half dots: square pixels are 12.27 MHz at 480 lines, 14.75 MHz at 576
+      constexpr int kWidth = V9938::kWidth;
+      const int height = v9938_->visible_lines() * 2;
+      const bool pal = (switches_ & 0x01) != 0;
+      return {v9938_->pixels(), kWidth, height, kWidth, pal ? kWidth * 103 / 75 : kWidth * 8 / 7, height};
+    }
     const int w = Tms9918::kVisibleWidth, h = vdp_.visible_lines();
     // PAL, 50 Hz: a dot is 5.369 MHz, square pixels 14.75 MHz at 576 lines
     return {vdp_.pixels(), w, h, w, w * 206 / 75, h * 2};
   }
   [[nodiscard]] AudioView audio() const override { return {audio_}; }
   [[nodiscard]] Rational refresh_rate() const override {
-    return Rational{10'738'635, 2 * static_cast<std::uint64_t>(vdp_.frame_dots())};
+    return Rational{10'738'635, 2 * static_cast<std::uint64_t>(frame_dots())};
   }
   [[nodiscard]] FrameCounters counters() const override { return counters_; }
   void reset_counters() override { counters_ = {}; }
@@ -402,6 +461,17 @@ public:
       keyboard_daisy_.sync_state(ar, "keyboard_daisy");
       adc_daisy_.sync_state(ar, "adc_daisy");
       fire_daisy_.sync_state(ar, "fire_daisy");
+      if (v9938_) {
+        ar.section("einstein256", 1, [&] {
+          ar.sync("alpha_lock", alpha_lock_);
+          ar.sync("joystick_adc", joystick_adc_);
+          ar.sync("vdp_line", vdp_line_);
+          ar.sync("port_a_interrupt", port_a_interrupt_);
+          ar.sync_array("joystick", std::span(joystick_));
+        });
+        vdp_daisy_.sync_state(ar, "vdp_daisy");
+        v9938_->sync_state(ar);
+      }
       ctc_.sync_state(ar);
       pio_.sync_state(ar);
       adc_.sync_state(ar);
@@ -430,7 +500,7 @@ public:
   [[nodiscard]] std::uint8_t read(std::uint16_t a) const {
     if (a < 0x8000) {
       if (rom_enabled_) {
-        return a < 0x4000 ? mos_[static_cast<std::size_t>(a & 0x1FFF)] : static_cast<std::uint8_t>(0xFF);
+        return a < 0x4000 ? setup_.mos[a & (setup_.mos.size() - 1)] : static_cast<std::uint8_t>(0xFF);
       }
       return ram_[a];
     }
@@ -492,9 +562,102 @@ public:
     return -1;
   }
 
+  // The Einstein 256's own ports, from MAME's einst256_io; nothing for those that are as the TC-01 has them.
+  std::optional<std::uint8_t> in_256(std::uint8_t p, std::int64_t t) {
+    constexpr std::uint8_t kUnmapped = 0xFF;
+    switch (p & 0xF8) {
+    case 0x08: // the V9938's four ports
+      next_sync_ = t;
+      return (p & 3) == 0 ? v9938_->read_data(dot_of(t)) : (p & 3) == 1 ? v9938_->read_status(dot_of(t)) : kUnmapped;
+    case 0x20:
+      if (p == 0x22) {
+        alpha_lock_ = !alpha_lock_;
+        return kUnmapped;
+      }
+      if (p == 0x26) {
+        // the ALPHA LOCK key, the ROM switch, the four switches, no mouse; bit 7, the cassette's input, stays low
+        constexpr std::uint8_t kAlphaLockKey = 0x10, kNoMouse = 0x40;
+        polled_ = true;
+        return static_cast<std::uint8_t>(((matrix_[0] & kAlphaLockKey) == 0 ? 0x01 : 0) | (rom_enabled_ ? 0x02 : 0) |
+                                         (switches_ << 2) | kNoMouse);
+      }
+      return std::nullopt;
+    case 0x30: // the joysticks; the printer's lines (bits 5 and 6) with none there read as on the TC-01, ready
+      if (p != 0x30 && p != 0x32) {
+        return kUnmapped;
+      }
+      polled_ = true;
+      return joystick_[p == 0x30 ? 0 : 1];
+    case 0x38: return joystick_adc_read();
+    default: return std::nullopt;
+    }
+  }
+  bool out_256(std::uint8_t p, std::uint8_t v, std::int64_t t) {
+    switch (p & 0xF8) {
+    case 0x08:
+      switch (p & 3) {
+      case 0: v9938_->write_data(v, dot_of(t)); break;
+      case 1: v9938_->write_control(v, dot_of(t)); break;
+      case 2: v9938_->write_palette(v, dot_of(t)); break;
+      default: v9938_->write_indirect(v, dot_of(t)); break;
+      }
+      next_sync_ = t;
+      return true;
+    case 0x20:
+      if (p == 0x22) {
+        alpha_lock_ = !alpha_lock_;
+      }
+      return p == 0x22;
+    case 0x30: // the printer's data in two halves, and its strobe on bit 4 of the first: nothing prints
+      if (p == 0x30) {
+        centronics_data_ = static_cast<std::uint8_t>((centronics_data_ & 0xF0) | (v & 0x0F));
+      } else if (p == 0x31) {
+        port_a_interrupt_ = v; // (kept only: MAME has no use for it either)
+      } else if (p == 0x32) {
+        centronics_data_ = static_cast<std::uint8_t>((centronics_data_ & 0x0F) | (v << 4));
+      }
+      return true;
+    case 0x38:
+      joystick_adc_ = v;
+      adc_daisy_.state = true; // the answer is there at once
+      next_sync_ = t;
+      return true;
+    case 0x80:
+      if (p == 0x80) {
+        vdp_daisy_.mask = (v & 1) != 0;
+        next_sync_ = t;
+      }
+      return p == 0x80;
+    default: return false;
+    }
+  }
+  // Port &38 answers as the TC-01's ADC would for a joystick pushed right over: bit 1 chooses the port, bit 0 the
+  // axis, bit 2 asks for one stick alone.
+  std::uint8_t joystick_adc_read() {
+    constexpr std::uint8_t kCentre = 0x7F;
+    polled_ = true;
+    adc_daisy_.state = false;
+    next_sync_ = now();
+    const auto held = static_cast<std::uint8_t>(~joystick_[(joystick_adc_ & 2) != 0 ? 0 : 1]);
+    const auto axis = [&](std::uint8_t low, std::uint8_t high) -> std::uint8_t {
+      const bool down = (held & low) != 0, up = (held & high) != 0;
+      return down == up ? kCentre : up ? 0xFF : 0x00;
+    };
+    switch (joystick_adc_ & 5) {
+    case 4: return axis(kLeft, kRight);
+    case 5: return axis(kDown, kUp);
+    default: return kCentre;
+    }
+  }
+
   std::uint8_t in(std::uint16_t port) {
     const auto t = now();
     const auto p = static_cast<std::uint8_t>(port);
+    if (v9938_) {
+      if (const auto v = in_256(p, t)) {
+        return *v;
+      }
+    }
     int low = 0;
     const int block = io_block(p, low);
     switch (block) {
@@ -563,6 +726,9 @@ public:
     }
     const auto t = now();
     const auto p = static_cast<std::uint8_t>(port);
+    if (v9938_ && out_256(p, v, t)) {
+      return;
+    }
     int low = 0;
     const int block = io_block(p, low);
     switch (block) {
@@ -651,11 +817,25 @@ protected:
 private:
   [[nodiscard]] std::int64_t now() const { return frame_base_ + cpu_.TotalExecutedCycles; }
 
+  // ---- the video chip: the TMS9929A, or the Einstein 256's V9938 ----
+  [[nodiscard]] std::int64_t frame_dots() const { return v9938_ ? v9938_->frame_dots() : vdp_.frame_dots(); }
+  void run_vdp(std::int64_t dot) {
+    if (v9938_) {
+      v9938_->run_to(dot);
+    } else {
+      vdp_.run_to(dot);
+    }
+  }
+
   // ---- everything beside the CPU, up to now ----
   void sync() {
     const auto t = now();
     ctc_.run_to(t);
-    vdp_.run_to(dot_of(t));
+    run_vdp(dot_of(t));
+    if (v9938_ && v9938_->interrupt() != vdp_line_) {
+      vdp_line_ = !vdp_line_;
+      vdp_daisy_.state = vdp_line_;
+    }
 
     if (adc_end_ != kNever && t >= adc_end_) {
       for (int i = 0; i < devices::Adc0844::kConversionUs; ++i) {
@@ -673,7 +853,7 @@ private:
     }
 
     cpu_.FlagI = interrupt_line();
-    std::int64_t next = std::min(ctc_.next_event(), cycle_of(vdp_.next_event()));
+    std::int64_t next = std::min(ctc_.next_event(), cycle_of(v9938_ ? v9938_->next_event() : vdp_.next_event()));
     next = std::min(next, next_keyboard_);
     if (adc_end_ != kNever) {
       next = std::min(next, adc_end_);
@@ -682,6 +862,7 @@ private:
   }
 
   // ---- the daisy chain: the keyboard, the CTC, the ADC, the PIO, the fire buttons ----
+  // (on the Einstein 256 the V9938 is where the PIO was; each asks for nothing on the other machine)
   [[nodiscard]] bool interrupt_line() const {
     if (keyboard_daisy_.request()) {
       return true;
@@ -707,7 +888,7 @@ private:
     if (!pio_.ieo(true)) {
       return false;
     }
-    return fire_daisy_.request();
+    return vdp_daisy_.request() || fire_daisy_.request();
   }
 
   void acknowledge() {
@@ -728,6 +909,8 @@ private:
       ack_vector_ = pio_.acknowledge();
     } else if (!pio_.ieo(true)) {
       ack_vector_ = 0xFF;
+    } else if (vdp_daisy_.request()) {
+      ack_vector_ = vdp_daisy_.acknowledge();
     } else if (fire_daisy_.request()) {
       ack_vector_ = fire_daisy_.acknowledge();
     } else {
@@ -763,8 +946,9 @@ private:
     polled_ = true;
     keyboard_daisy_.state = false; // reading the port clears the keyboard interrupt
     std::uint8_t data = 0;
-    data |= static_cast<std::uint8_t>(fire_[0] ? 0 : 0x01);
-    data |= static_cast<std::uint8_t>(fire_[1] ? 0 : 0x02);
+    const std::size_t first = v9938_ ? 1 : 0; // the Einstein 256 has them the other way about
+    data |= static_cast<std::uint8_t>(fire_[first] ? 0 : 0x01);
+    data |= static_cast<std::uint8_t>(fire_[1 - first] ? 0 : 0x02);
     // bits 2-4: the printer's status (no printer: ready, no error)
     return static_cast<std::uint8_t>(data | (graph_ ? 0 : 0x20) | (ctrl_ ? 0 : 0x40) | (shift_ ? 0 : 0x80));
   }
@@ -784,6 +968,16 @@ private:
     ctrl_ = input.pressed(btn_ctrl_);
     shift_ = input.pressed(btn_shift_);
     for (std::size_t p = 0; p < kJoysticks; ++p) {
+      if (v9938_) {
+        joystick_[p] = kNoJoystick;
+        for (std::size_t d = 0; d < kDirections.size(); ++d) {
+          if (input.pressed(stick_direction_[p][d])) {
+            joystick_[p] = static_cast<std::uint8_t>(joystick_[p] & ~(1u << d));
+          }
+        }
+        fire_[p] = (joystick_[p] & kFire) == 0;
+        continue;
+      }
       stick_x_[p] = static_cast<std::uint8_t>(input.axis(stick_axis_[p][0]));
       stick_y_[p] = static_cast<std::uint8_t>(input.axis(stick_axis_[p][1]));
       fire_[p] = input.pressed(stick_button_[p]);
@@ -843,6 +1037,9 @@ private:
     cpu_.Reset();
     cpu_.TotalExecutedCycles = cycles;
     vdp_.power_on();
+    if (v9938_) {
+      v9938_->power_on(vdp_frame_end_ - v9938_->frame_dots());
+    }
     psg_.reset();
     ctc_.reset();
     pio_.reset();
@@ -854,6 +1051,9 @@ private:
   void reset_machine() {
     cpu_.ResetLine();
     vdp_.reset();
+    if (v9938_) {
+      v9938_->reset();
+    }
     psg_.update(synth_, static_cast<int>(std::max<std::int64_t>(cpu_.TotalExecutedCycles, 0)));
     psg_.reset();
     ctc_.reset();
@@ -874,6 +1074,13 @@ private:
     adc_daisy_.mask = true;
     fire_daisy_.state = false;
     fire_daisy_.mask = true;
+    vdp_daisy_.state = false;
+    vdp_daisy_.mask = true;
+    vdp_line_ = false;
+    alpha_lock_ = true;
+    joystick_adc_ = 0;
+    port_a_interrupt_ = 0;
+    joystick_.fill(kNoJoystick);
     adc_end_ = kNever;
     ack_vector_ = 0xFF;
     last_fetch_ = 0;
@@ -1003,8 +1210,13 @@ private:
   }
 
   // ---- OnScreenKeyboard ----
-  [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override { return einstein::keyboard_rows(); }
+  [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override {
+    return einstein::keyboard_rows(setup_.einstein256);
+  }
   [[nodiscard]] KeyboardStyle keyboard_style() const override { return {"einstein"}; }
+  [[nodiscard]] std::vector<std::string> lit_keys() const override {
+    return v9938_ && alpha_lock_ ? std::vector<std::string>{"Key Caps Lock"} : std::vector<std::string>{};
+  }
 
   // ---- Debuggable, Disassembler, Tracer and ExecHooks ----
   [[nodiscard]] std::vector<RegisterValue> registers() const override {
@@ -1131,9 +1343,13 @@ private:
   struct VdpRegsDomain final : MemoryDomain {
     const Einstein* m = nullptr;
     [[nodiscard]] std::string_view name() const override { return "VDP Registers"; }
-    [[nodiscard]] std::uint64_t size() const override { return 9; } // (R0-R7, then the status)
+    // R0-R7, then the status; the V9938's R0-R46, then the status
+    [[nodiscard]] std::uint64_t size() const override { return m->v9938_ ? 48 : 9; }
     [[nodiscard]] bool writable() const override { return false; }
     [[nodiscard]] std::uint8_t peek(std::uint64_t a) const override {
+      if (m->v9938_) {
+        return a < 47 ? m->v9938_->reg(static_cast<int>(a)) : m->v9938_->status();
+      }
       return a < 8 ? m->vdp_.reg(static_cast<int>(a)) : m->vdp_.status();
     }
     void poke(std::uint64_t, std::uint8_t) override {}
@@ -1151,11 +1367,15 @@ private:
   [[nodiscard]] std::span<MemoryDomain* const> domains() override {
     if (domain_ptrs_.empty()) {
       ram_domain_.rebind(ram_);
-      mos_domain_.rebind(mos_);
-      vram_domain_.rebind(vdp_.vram());
+      mos_domain_.rebind(setup_.mos);
+      vram_domain_.rebind(v9938_ ? v9938_->vram() : vdp_.vram());
       bus_domain_.m = this;
       vdp_regs_domain_.m = this;
       domain_ptrs_ = {&ram_domain_, &bus_domain_, &vram_domain_, &mos_domain_, &vdp_regs_domain_};
+      if (v9938_) {
+        expansion_vram_domain_.rebind(v9938_->expansion());
+        domain_ptrs_.push_back(&expansion_vram_domain_);
+      }
     }
     return domain_ptrs_;
   }
@@ -1165,6 +1385,7 @@ private:
   Setup setup_;
   Cpu cpu_;
   Tms9918 vdp_;
+  std::unique_ptr<V9938> v9938_; // the Einstein 256's, in its place
   devices::Ay3891x psg_;
   devices::StereoSynth synth_;
   devices::Z80Ctc ctc_;
@@ -1173,10 +1394,9 @@ private:
   I8251 usart_;
   std::unique_ptr<einstein::Disk> disk_;
   std::vector<std::uint8_t> ram_;
-  std::uint8_t mos_[0x2000]{}; // the 8K MOS, copied into a plain array for the memory domain
 
   // the interrupt daisy chain's plain devices
-  GenericDaisy keyboard_daisy_, adc_daisy_, fire_daisy_;
+  GenericDaisy keyboard_daisy_, adc_daisy_, fire_daisy_, vdp_daisy_;
 
   // the keyboard and joysticks
   std::array<std::array<std::int16_t, 8>, 8> key_index_{};
@@ -1188,6 +1408,13 @@ private:
   std::array<std::uint8_t, kJoysticks> stick_x_{128, 128}, stick_y_{128, 128};
   std::int64_t psg_time_ = 0;
   std::int64_t adc_end_ = kNever;
+
+  // the Einstein 256's own
+  std::uint8_t switches_ = 0; // the four at the back, the first in bit 0 (not state)
+  bool alpha_lock_ = true;    // the lamp
+  bool vdp_line_ = false;     // the V9938's /INT as last seen
+  std::uint8_t joystick_adc_ = 0, port_a_interrupt_ = 0;
+  std::array<std::uint8_t, kJoysticks> joystick_{kNoJoystick, kNoJoystick};
 
   // the PIO's other lines (not state the machine reads, kept for the state's sake)
   std::uint8_t centronics_data_ = 0;
@@ -1217,6 +1444,7 @@ private:
   ControllerDefinition controller_def_;
   std::array<std::array<std::size_t, 2>, kJoysticks> stick_axis_{};
   std::array<std::size_t, kJoysticks> stick_button_{};
+  std::array<std::array<std::size_t, kDirections.size()>, kJoysticks> stick_direction_{}; // the Einstein 256's
   std::size_t btn_graph_ = 0, btn_ctrl_ = 0, btn_shift_ = 0, btn_reset_ = 0, btn_power_ = 0;
 
   // the debug hooks (not state)
@@ -1229,6 +1457,7 @@ private:
 
   ByteSpanDomain ram_domain_{"RAM", {}};
   ByteSpanDomain vram_domain_{"VRAM", {}};
+  ByteSpanDomain expansion_vram_domain_{"Expansion VRAM", {}};
   ByteSpanDomain mos_domain_{"MOS ROM", {}};
   VdpRegsDomain vdp_regs_domain_;
   SystemBusDomain bus_domain_;
@@ -1265,11 +1494,18 @@ public:
     presets.push_back({"einstein",
                        "Tatung Einstein",
                        "The Einstein with its one 3-inch drive.",
-                       {{"disk_drives", emu::SettingValue(std::string("1"))}}});
+                       {{"model", emu::SettingValue(std::string(kTc01))},
+                        {"disk_drives", emu::SettingValue(std::string("1"))}}});
     presets.push_back({"einstein-2",
                        "Tatung Einstein with two drives",
                        "The Einstein with a second 3-inch drive.",
-                       {{"disk_drives", emu::SettingValue(std::string("2"))}}});
+                       {{"model", emu::SettingValue(std::string(kTc01))},
+                        {"disk_drives", emu::SettingValue(std::string("2"))}}});
+    presets.push_back({"einstein256",
+                       "Tatung Einstein 256",
+                       "The Einstein 256 with its one 3-inch drive.",
+                       {{"model", emu::SettingValue(std::string(kTc256))},
+                        {"disk_drives", emu::SettingValue(std::string("1"))}}});
     return presets;
   }
 
@@ -1280,7 +1516,7 @@ public:
                                 "Tatung Einstein",
                                 "Vitrine contributors",
                                 "The Tatung Einstein TC-01: a Z80 with a TMS9929A, an AY-3-8910 and 3-inch disks, "
-                                "running MOS 1.2 or 1.21.",
+                                "running MOS 1.2 or 1.21; and the Einstein 256 of 1986, with a V9938 and MOS 2.1.",
                                 "Tatung", 1984};
     return kInfo;
   }
@@ -1288,6 +1524,7 @@ public:
     static constexpr vitrine::emu::ModelParts kParts[] = {
         {"", "Zilog Z80A, 4 MHz", "Texas Instruments TMS9129", "General Instrument AY-3-8910", "64K",
          "3-inch disk (WD1770)"},
+        {kTc256, "", "Yamaha V9938", "", "64K, and 192K for the picture", ""},
     };
     return kParts;
   }
@@ -1304,6 +1541,10 @@ public:
          "MOS 1.21 (the i023 ROM, 8K)",
          false,
          {{"f75aaaa777d0fd92225acba291f6bf428b341d3e", 8192, "MOS 1.21 (mos121.i023)", S::Ideal}}},
+        {"einstein.mos21",
+         "Einstein 256 MOS 2.1 (the i008 ROM, 16K)",
+         false,
+         {{"9168df70af6746c88748049d1b9d119a29e605de", 16384, "MOS 2.1 (mos21.i008)", S::Ideal}}},
     };
     return kFirmware;
   }
@@ -1348,6 +1589,9 @@ public:
       b[n + "X"] = pad + "LStickLeft, " + pad + "LStickRight";
       b[n + "Y"] = pad + "LStickUp, " + pad + "LStickDown";
       b[n + "Button 1"] = pad + "A";
+      for (const char* direction : {"Up", "Down", "Left", "Right"}) { // the Einstein 256's switched joysticks
+        b[n + direction] = pad + direction + ", " + pad + "LStick" + direction;
+      }
     }
     return b;
   }

@@ -523,6 +523,21 @@ Procedural, in `shaders/bezel.frag.hlsl` like the others.
   state) and on a Model B: a square wave and a channel written over the bus sound on the left and not on the
   right.
 
+- **Torch's Z80 Communicator (2026-12-24):** `second_processor` = "Torch Z80 Communicator" (Model B, B+ and Master 128)
+  puts Torch's card (the ZEP100) in the Tube socket: `src/cores/bbcmicro/torch_card.*`, ported from MAME's
+  `tube_zep100.cpp` (BSD-3).
+  - The card: a Z80 at 4 MHz, 64K, an 8K ROM (CCCP 1.02), and no Tube ULA. A 6522 at &FEE0-&FEEF faces an 8255 in mode 1.
+    CB2 strobes a byte in and CB1 sees it taken; CA1 sees a byte come and CA2 takes it. The Z80 reads its ROM until it
+    reads a port with A2 set. An access at &FEF0 resets it: Torch's ROM reads there, where MAME has writes alone.
+  - The host's ROM, MCP, reads the discs itself, so its version follows the controller: 1.20 for the 8271, 1.21 for the
+    1770, 1.22 for the Master. With Opus's or Watford's interface, or none, the card is left out, and a message says so.
+  - MCP's socket is above the DFS's. The MOS takes the card's VIA for a Tube ULA; MCP answers the start-up call and hides
+    it from the ROMs below. The machine starts in BASIC, and `*CPN` starts CPN, Torch's CP/M.
+  - Its discs are 10 x 256 in FM with CPN's own directory, as `.dsd`, or as an `.ssd` of 400K with one side after the
+    other. The shelf knows one by that directory and picks the preset "Model B with a Torch Z80".
+  - Torch's C-series (a BBC in a case of its own with this card) has no preset: no free photograph of one was found, and
+    its own ROMs weren't looked at.
+
 ### Still to do
 
 - Nothing from b2's own tests.

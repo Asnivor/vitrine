@@ -336,3 +336,39 @@ TEST_CASE("V9938 scroll, interlaced fields and vblank acknowledgement", "[v9938]
   CHECK(rig.chip.pixels()[kRow50] == 0xFFFFFFFFu);
   CHECK(rig.chip.pixels()[kRow50 + V9938::kWidth] == 0xFF24DA24u);
 }
+
+// The 64K of expansion RAM: MXC points the port at it, MXD and MXS the commands; the VRAM keeps what it has, and without
+// the RAM fitted the bits do nothing.
+TEST_CASE("V9938 expansion RAM through the port and the commands", "[v9938]") {
+  for (const bool fitted : {true, false}) {
+    INFO(fitted);
+    V9938 chip(V9938::Model::V9938, true, 128, fitted);
+    CHECK(chip.expansion().size() == (fitted ? 0x10000u : 0u));
+    int dot = 0;
+    const auto write_register = [&](int r, int value) {
+      chip.write_control(static_cast<std::uint8_t>(value), dot);
+      chip.write_control(static_cast<std::uint8_t>(0x80 | r), dot);
+    };
+    write_register(0, 6);     // Graphic 4
+    write_register(45, 0x40); // MXC
+    chip.write_control(0x00, dot);
+    chip.write_control(0x40, dot); // write from address 0
+    chip.write_data(0x5A, dot);
+    CHECK(chip.vram()[0] == (fitted ? 0x00 : 0x5A));
+    // HMMM: the byte at (0, 0) of the expansion RAM to (4, 0) of the VRAM
+    write_register(36, 4);    // DX
+    write_register(40, 2);    // NX
+    write_register(42, 1);    // NY
+    write_register(45, 0x10); // MXS
+    write_register(46, 0xD0);
+    chip.run_to(dot += 400);
+    CHECK(chip.vram()[2] == 0x5A);
+    // PSET with MXD
+    write_register(36, 0);
+    write_register(38, 0); // DY, which HMMM left a row on
+    write_register(44, 0x0C);
+    write_register(45, 0x20);
+    write_register(46, 0x50);
+    CHECK((fitted ? chip.expansion()[0] : chip.vram()[0]) == 0xCA);
+  }
+}

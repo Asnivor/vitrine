@@ -161,3 +161,40 @@ TEST_CASE("Acorn FSD: sector IDs, deleted data, CRC errors, weak bits, unformatt
   CHECK(std::vector<std::uint8_t>(a[0].data.begin() + 24, a[0].data.end()) !=
         std::vector<std::uint8_t>(b[0].data.begin() + 24, b[0].data.end()));
 }
+
+TEST_CASE("Acorn DFS: an .ssd of two sides has one after the other, and goes back as a .dsd", "[floppy][acorn]") {
+  constexpr std::size_t kTrack = 10 * 256, kSide = 80 * kTrack;
+  std::vector<std::uint8_t> ssd(2 * kSide);
+  for (std::size_t i = 0; i < ssd.size(); ++i) {
+    ssd[i] = static_cast<std::uint8_t>(i / kTrack + (i % 251));
+  }
+  const auto disk = load_acorn_disc("torch.ssd", ssd);
+  CHECK(disk.sides() == 2);
+  const auto dsd = acorn_disc_from_flux(disk, "torch.dsd");
+  REQUIRE(dsd.size() == ssd.size());
+  const auto same = [&](std::size_t in_dsd, std::size_t in_ssd) {
+    return std::equal(dsd.begin() + static_cast<std::ptrdiff_t>(in_dsd * kTrack),
+                      dsd.begin() + static_cast<std::ptrdiff_t>((in_dsd + 1) * kTrack),
+                      ssd.begin() + static_cast<std::ptrdiff_t>(in_ssd * kTrack));
+  };
+  CHECK(same(0, 0));     // track 0, the first side
+  CHECK(same(1, 80));    // and the second
+  CHECK(same(158, 79));  // track 79
+  CHECK(same(159, 159));
+}
+
+TEST_CASE("Torch CPN: the directory in a disc's first sectors, and its programs", "[floppy][acorn]") {
+  std::vector<std::uint8_t> disc(0x800, 0xE5);
+  const auto entry = [&](std::size_t i, std::uint8_t start, const std::string& name) {
+    const std::uint8_t head[] = {start, static_cast<std::uint8_t>(start == 0xFF ? 0xFF : 0), 5, 0, 0};
+    std::copy(std::begin(head), std::end(head), disc.begin() + static_cast<std::ptrdiff_t>(i * 16));
+    std::copy(name.begin(), name.end(), disc.begin() + static_cast<std::ptrdiff_t>(i * 16 + 5));
+  };
+  entry(0, 0x20, "READ    ME ");
+  entry(1, 0x30, "ADV     COM");
+  entry(2, 0xFF, "OLD     COM");
+  CHECK(is_torch_cpn_disc(disc));
+  CHECK(torch_cpn_programs(disc) == std::vector<std::string>{"ADV"});
+  CHECK_FALSE(is_torch_cpn_disc(make_ssd({{"PROG", false, 0x31900, 0x38023, 0x0F00, 2}}))); // a DFS catalogue
+  CHECK_FALSE(is_torch_cpn_disc({}));
+}

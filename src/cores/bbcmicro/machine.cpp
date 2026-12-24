@@ -102,6 +102,9 @@ Machine::Machine(Config config)
   if (!config_.tube_rom.empty()) {
     parasite = std::make_unique<SecondProcessor>(config_.tube_rom, tube);
   }
+  if (!config_.torch_rom.empty()) {
+    torch = std::make_unique<TorchCard>(config_.torch_rom);
+  }
   // the battery's RAM (the Compact's EEPROM), from the defaults the first time only: a power cycle keeps
   // it (and the clock)
   if (config_.model == Model::MasterCompact) {
@@ -132,6 +135,9 @@ void Machine::power_on() {
   if (parasite) {
     tube.reset();
     parasite->power_on();
+  }
+  if (torch) {
+    torch->power_on();
   }
   system_via.reset();
   user_via.reset();
@@ -185,6 +191,9 @@ void Machine::set_break(bool down) {
     // BREAK resets the Tube too, and the second processor with it: back to its boot ROM
     tube.reset();
     parasite->hold_reset();
+  }
+  if (!down && torch) {
+    torch->reset();
   }
   if (!down) {
     cpu.reset_now();  // BREAK resets the 6502 alone: the VIAs keep their state, which is how the MOS tells
@@ -427,6 +436,9 @@ std::uint8_t Machine::read_io(std::uint16_t a) {
   if (r >= 0xE0 && tube_accessible()) {
     return tube.host_read(r & 7);
   }
+  if (r >= 0xE0 && torch_accessible()) {
+    return torch->host_read(r & 0x1F);
+  }
   return 0;  // nothing answers (the ACIA and Serial ULA come with the tape)
 }
 
@@ -513,6 +525,10 @@ void Machine::write_io(std::uint16_t a, std::uint8_t v) {
     tube.host_write(r & 7, v);
     return;
   }
+  if (r >= 0xE0 && torch_accessible()) {
+    torch->host_write(r & 0x1F, v);
+    return;
+  }
 }
 
 // ---- the cycle ----
@@ -590,6 +606,9 @@ void Machine::cycle(bool render) {
       parasite->tick();
     }
   }
+  if (torch) {
+    torch->tick();
+  }
 
   video_cycle(odd, render);
 
@@ -612,7 +631,7 @@ void Machine::cycle(bool render) {
         cpu.set_nmi(fdc.intrq() || fdc.drq());
       }
     }
-    cpu.set_irq(system_irq_ || user_irq_ || acia.irq() || (tube_accessible() && tube.host_irq()));
+    cpu.set_irq(system_irq_ || user_irq_ || acia.irq() || (tube_accessible() && tube.host_irq()) || (torch && torch->irq()));
   } else {
     system_irq_ = system_via.phi2_leading();
     user_irq_ = user_via.phi2_leading();
@@ -1151,6 +1170,9 @@ void Machine::sync_state(emu::StateArchive& ar) {
       parasite->sync_state(ar);
       ar.sync("parasite_phase", parasite_phase_);
     }
+    if (torch) {
+      torch->sync_state(ar);
+    }
     deck.sync_state(ar);
     ar.sync("serial_control", serial_control_);
     ar.sync("motor", motor_);
@@ -1246,8 +1268,8 @@ void Machine::sync_state(emu::StateArchive& ar) {
 }
 
 // The Tube on the host's bus: on the Master only while ACCCON's ITU bit picks the external one (clear)
-bool Machine::tube_accessible() const {
-  return parasite != nullptr && !(is_master(config_.model) && (acccon_ & 0x10) != 0);
-}
+bool Machine::external_tube_selected() const { return !is_master(config_.model) || (acccon_ & 0x10) == 0; }
+bool Machine::tube_accessible() const { return parasite != nullptr && external_tube_selected(); }
+bool Machine::torch_accessible() const { return torch != nullptr && external_tube_selected(); }
 
 } // namespace vitrine::cores::bbc

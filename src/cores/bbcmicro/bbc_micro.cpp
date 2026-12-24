@@ -57,8 +57,12 @@ const SettingsSchema& sync_schema_instance() {
     s.add_enum("second_processor", "Second processor",
                "A second processor on the Tube: Acorn's 6502 Second Processor (a 65C02 at 3 MHz with 64K of its "
                "own), which the co-processor versions of Elite and other games need. Its client ROM, Tube 1.10, "
-               "is needed then.",
-               "None", {{"None", "None"}, {"6502", "6502 Second Processor"}});
+               "is needed then. Or Torch's Z80 Communicator in the Tube's socket (a Z80 at 4 MHz with 64K), which "
+               "runs CP/M's programs under Torch's own CPN from Torch's own discs: *CPN starts it. It needs Acorn's "
+               "1770 or 8271 disc interface, its own ROM and the MCP ROM for that interface.",
+               "None",
+               {{"None", "None"}, {"6502", "6502 Second Processor"}, {"TorchZ80", "Torch Z80 Communicator"}})
+        .option_models("second_processor", "TorchZ80", {"B", "BPlus", "Master128"});
     s.add_enum("disc_interface", "Disc interface",
                "The disc interface fitted to a Model A or B, with its filing system ROM: Acorn's 1770 board (DFS "
                "2.26), the original Intel 8271 (DFS 0.90: for discs whose protection needs the 8271), Opus's "
@@ -282,6 +286,9 @@ public:
         config.cmos[15] |= 0x01;  // *CONFIGURE TUBE (the Masters' default is NOTUBE)
       }
     }
+    if (sync.get_string("second_processor") == "TorchZ80") {
+      fit_torch_card(config, firmware);
+    }
     machine_ = std::make_unique<bbc::Machine>(std::move(config));
     machine_->printed.reserve(bbc::Machine::kPrintedRoom);
     build_controller();
@@ -420,6 +427,32 @@ protected:
   }
 
 private:
+  // Torch's Z80 Communicator, with the version of its host's ROM, MCP, that knows the disc controller: MCP reads the
+  // discs itself. Its socket is above the DFS's, as it hides the Tube's start-up call from the ROMs below it (the
+  // MOS takes the card's VIA for a Tube ULA); BASIC stays the language at power-on.
+  template <class Firmware>
+  void fit_torch_card(bbc::Config& config, const Firmware& firmware) const {
+    constexpr std::size_t kDfsSocket = 14, kFreeSocket = 13, kMasterSocket = 8;
+    std::vector<std::uint8_t> mcp;
+    if (config.model == Model::Master128) {
+      mcp = firmware("bbc.torch_mcp122abm", "Torch MCP 1.22 ROM (Master 128)");
+    } else if (config.disc == bbc::DiscInterface::Acorn8271) {
+      mcp = firmware("bbc.torch_mcp120cbl", "Torch MCP 1.20 ROM (8271)");
+    } else if (config.disc == bbc::DiscInterface::Acorn1770) {
+      mcp = firmware("bbc.torch_mcp121abw", "Torch MCP 1.21 ROM (1770)");
+    } else {
+      say("The Torch Z80 Communicator needs Acorn's 1770 or 8271 disc interface: left out");
+      return;
+    }
+    config.torch_rom = firmware("bbc.torch_cccp102", "Torch Z80 Communicator ROM (CCCP 1.02)");
+    if (config.model == Model::Master128) {
+      config.roms[kMasterSocket] = std::move(mcp);
+      return;
+    }
+    config.roms[kFreeSocket] = std::move(config.roms[kDfsSocket]);
+    config.roms[kDfsSocket] = std::move(mcp);
+  }
+
   void say(const std::string& text) const {
     if (message_) {
       message_(text);
@@ -903,6 +936,10 @@ private:
     if (domain_ptrs_.empty()) {
       ram_domain_.rebind(std::span(machine_->ram).first(model_ == Model::A ? 0x4000 : 0x8000));
       domain_ptrs_ = {&ram_domain_, &bus_domain_};
+      if (machine_->torch) {
+        torch_domain_.rebind(machine_->torch->ram());
+        domain_ptrs_.push_back(&torch_domain_);
+      }
     }
     return domain_ptrs_;
   }
@@ -940,6 +977,7 @@ private:
   std::function<void(const Step&)> step_hook_;
 
   ByteSpanDomain ram_domain_{"RAM", {}};
+  ByteSpanDomain torch_domain_{"Torch Z80 RAM", {}};
   // The 6502's view: RAM (shadow as the running code sees it), the paged ROM, the MOS and the I/O
   // registers, read without side effects; writes go to RAM only.
   class BusDomain final : public MemoryDomain {
@@ -982,6 +1020,10 @@ public:
          "Model B with a 6502 Second Processor",
          "The Model B with Acorn's 6502 Second Processor on the Tube.",
          {{"machine", s("B")}, {"second_processor", s("6502")}}},
+        {"b-torch",
+         "Model B with a Torch Z80",
+         "The Model B with Torch's Z80 Communicator: *CPN starts its CP/M.",
+         {{"machine", s("B")}, {"second_processor", s("TorchZ80")}}},
         {"b-music5000",
          "Model B with the Music 5000",
          "The Model B with Hybrid Music's Music 5000 synthesiser.",
@@ -1028,6 +1070,10 @@ public:
         {"bbc.dfs090", "Acorn DFS 0.90 (the 8271)", false, {{"5cc0f14b8f46855c70eaa653cca4ad079b458732", 8192, "DFS 0.90", S::Ideal}}},
         {"bbc.phrom_a", "Acorn speech system PHROM A (TMS6100, CM62024)", false, {{"b369809275cb67dfd8a749265e91adb2d2558ae6", 16384, "PHROM A", S::Ideal}}},
         {"bbc.tube110", "6502 Second Processor client ROM (Tube 1.10)", false, {{"5f461811edd22c08d5fb0e13a7bae99ee571c9f6", 2048, "Tube 1.10", S::Ideal}}},
+        {"bbc.torch_cccp102", "Torch Z80 Communicator ROM (CCCP 1.02)", false, {{"e6ee738e5f2f8556002b79d18caa8ef21f14e08d", 8192, "CCCP 1.02", S::Ideal}}},
+        {"bbc.torch_mcp120cbl", "Torch MCP 1.20 (Model B with the 8271)", false, {{"2e54ef15692ba7dd9fcfd1ef0d660464a772b156", 16384, "MCP 1.20 CBL", S::Ideal}}},
+        {"bbc.torch_mcp121abw", "Torch MCP 1.21 (Model B and B+ with the 1770)", false, {{"27172e29f1020147c7ae52111b4234ee4a22e627", 16384, "MCP 1.21 ABW", S::Ideal}}},
+        {"bbc.torch_mcp122abm", "Torch MCP 1.22 (Master 128)", false, {{"35843ace281494ab40463a69a263244d0cb0ecd6", 16384, "MCP 1.22 ABM", S::Ideal}}},
         {"bbc.dfs226", "Acorn 1770 DFS 2.26", true, {{"cf2ebc422a8d24ec6f1a0320520c38a0e704109a", 16384, "DFS 2.26", S::Ideal}}},
         {"bbc.opus_ddos345", "Opus DDOS 3.45", false, {{"1c5a68e08abbb7ffe663151c59088f750d2287a9", 16384, "DDOS 3.45", S::Ideal}}},
         {"bbc.watford_ddfs153", "Watford DDFS 1.53", false, {{"6719dc958f2631e6dc8f045429797b289bfe649a", 16384, "DDFS 1.53", S::Ideal}}},

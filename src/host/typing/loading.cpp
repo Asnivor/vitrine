@@ -3,6 +3,7 @@
 
 #include "host/typing/loading.h"
 
+#include "devices/storage/floppy/formats/acorn/acorn_formats.h"
 #include "devices/storage/floppy/formats/m20/m20_disks.h"
 #include "devices/storage/floppy/formats/twiggy/twiggy_image.h"
 #include "devices/storage/program/apple1/apple1_program.h"
@@ -530,6 +531,13 @@ std::string vtech_disk(Bytes data) {
     }
   }
   return "~250DIR\n";
+}
+
+// A disc for the Torch Z80 Communicator: *CPN starts its CP/M, at whose prompt the one program, if there is only one, is
+// named.
+std::string torch_disc(Bytes data) {
+  const auto programs = devices::torch_cpn_programs(data);
+  return "~100*CPN\n" + (programs.size() == 1 ? "~250" + programs.front() + "\n" : std::string{});
 }
 
 // An Einstein's disk stops at Xtal DOS's prompt: its game is the one program on it, beside Infocom's two for setting up.
@@ -1081,6 +1089,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "svi" && tape) {
     return svi_tape(data);
+  }
+  if (core == "bbcmicro" && sync.get_string("second_processor") == "TorchZ80" && devices::is_torch_cpn_disc(data)) {
+    return torch_disc(data);
   }
   if ((core == "bbcmicro" || core == "electron") && one_of(ext, "ssd dsd img")) {
     return acorn_disk(data, name);

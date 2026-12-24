@@ -24,6 +24,7 @@
 #include "devices/video/crtc6845/crtc6845.h"
 #include "devices/video/saa5050/saa5050.h"
 #include "cores/bbcmicro/second_processor.h"
+#include "cores/bbcmicro/torch_card.h"
 #include "cores/bbcmicro/video_ula.h"
 #include "emu/services.h"
 #include "emu/state_archive.h"
@@ -61,6 +62,8 @@ struct Config {
   DiscInterface disc = DiscInterface::None;
   // a 6502 Second Processor on the Tube, with its client ROM (2K); empty: none
   std::vector<std::uint8_t> tube_rom;
+  // Torch's Z80 Communicator in the Tube socket instead, with its 8K ROM (CCCP); empty: none
+  std::vector<std::uint8_t> torch_rom;
   // Acorn's speech system (the Model B and B+): its PHROM, the TMS6100 speech ROM (16K); empty: none
   std::vector<std::uint8_t> phrom;
   // a Music 500 or 5000 synthesiser on the 1 MHz bus
@@ -195,8 +198,10 @@ public:
   devices::Pcd8572 eeprom;  // the Master Compact's settings
   devices::TubeUla tube;    // the Tube (with a second processor)
   std::unique_ptr<SecondProcessor> parasite;
+  std::unique_ptr<TorchCard> torch; // in the Tube socket, with no Tube ULA
   [[nodiscard]] bool has_tube() const { return parasite != nullptr; }
   [[nodiscard]] bool tube_accessible() const;
+  [[nodiscard]] bool torch_accessible() const;
   devices::Mc6850 acia;   // the cassette and RS423 port
   devices::CrtMonitor monitor;
   devices::StereoSynth synth;
@@ -225,6 +230,7 @@ private:
   [[nodiscard]] std::uint8_t read_io(std::uint16_t a);
   void write_io(std::uint16_t a, std::uint8_t v);
   [[nodiscard]] bool stretches(std::uint16_t a) const;
+  [[nodiscard]] bool external_tube_selected() const;
   // the analogue port: the B, B+ and Master 128 (not the A, nor the Compact's digital joystick)
   [[nodiscard]] bool has_adc() const {
     return config_.model == Model::B || config_.model == Model::BPlus || config_.model == Model::Master128;

@@ -42,7 +42,9 @@ public:
   static constexpr int kWidth = 568;    // 26 dots of left border, the 512-dot display, 30 of right border
   static constexpr int kMaxLines = 306; // the most visible lines a frame has (313 at 50 Hz, less 7)
 
-  explicit V9938(Model model = Model::V9938, bool pal = false, int vram_kb = 128);
+  // `expansion`: the chip's 64K of expansion RAM fitted beside the VRAM. It is never shown: R45's MXC points the data
+  // port at it, MXS and MXD the commands.
+  explicit V9938(Model model = Model::V9938, bool pal = false, int vram_kb = 128, bool expansion = false);
 
   [[nodiscard]] Model model() const { return model_; }
   [[nodiscard]] bool v9958() const { return model_ == Model::V9958; }
@@ -83,6 +85,7 @@ public:
   [[nodiscard]] std::uint8_t reg(int r) const { return regs_[static_cast<std::size_t>(r & 63)]; }
   [[nodiscard]] std::uint8_t status() const { return status_[0]; }
   [[nodiscard]] std::vector<std::uint8_t>& vram() { return vram_; }
+  [[nodiscard]] std::vector<std::uint8_t>& expansion() { return expansion_; } // empty: none fitted
 
   void sync_state(emu::StateArchive& ar);
 
@@ -141,9 +144,16 @@ private:
   }
 
   std::uint8_t& vram_at(int address) { return vram_[static_cast<unsigned>(address) & (vram_.size() - 1)]; }
-  // The byte holding pixel (x, y) of a bitmap mode, and the pixel's value.
-  std::uint8_t& bitmap_byte(int mode, int x, int y);
-  int read_pixel(int mode, int x, int y);
+  // R45's bits that choose the expansion RAM.
+  static constexpr int kPortExpansion = 0x40, kDestExpansion = 0x20, kSourceExpansion = 0x10; // MXC, MXD, MXS
+  [[nodiscard]] bool uses_expansion(int bit) const { return (regs_[45] & bit) != 0 && !expansion_.empty(); }
+  // Its address: the bitmap address, halved in the interleaved modes, which leaves out their second bank.
+  std::uint8_t& expansion_at(int mode, int address) {
+    return expansion_[static_cast<unsigned>(is_interleaved(mode) ? address >> 1 : address) & (expansion_.size() - 1)];
+  }
+  // The byte holding pixel (x, y) of a bitmap mode, and the pixel's value; in the expansion RAM for the commands.
+  std::uint8_t& bitmap_byte(int mode, int x, int y, bool expansion = false);
+  int read_pixel(int mode, int x, int y, bool expansion = false);
   // A command's write of one pixel, through R46's logical operation (and its transparency bit).
   void write_pixel(int x, int y, int value);
 
@@ -172,6 +182,7 @@ private:
   Model model_;
   bool pal_;
   std::vector<std::uint8_t> vram_;
+  std::vector<std::uint8_t> expansion_;
   std::vector<Pixel> frame_;
   std::array<std::uint8_t, 64> regs_{};
   std::array<std::uint8_t, 16> status_{};

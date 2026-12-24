@@ -289,7 +289,8 @@ the Compis's (looked 2026-12-24). Of the Philips :YES only a photograph under co
 | `m20/m20.png` | [Olivetti, personal computer desktop M20, 1982 (fond. natale cappellaro).jpg](https://commons.wikimedia.org/wiki/File:Olivetti,_personal_computer_desktop_M20,_1982_(fond._natale_cappellaro).jpg). An M20 BC with its monitor. Cut out along the case's edges | Sailko | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) |
 | `dai/dai.png`, `dai/indata.png` | [InData DAI computer (overhead view 1) (T Conté).jpg](https://commons.wikimedia.org/wiki/File:InData_DAI_computer_(overhead_view_1)_(T_Cont%C3%A9).jpg). One with InData's badge; the first DAI has the same case, with its own badge and dark keys. Cut out along the case's edges | Thomas Conté | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |
 
-Not pictured (2026-12-19), as no usable free photograph was found on Commons: the PC-8001 and PC-8001mkII (the
+Not pictured (2026-12-19), as no usable free photograph was found on Commons: the Einstein 256 (2026-12-24: a black case
+unlike the TC-01's), the PC-8001 and PC-8001mkII (the
 PC-8001 file there is credited to another website, so its CC0 claim is doubtful), the PC-8801MH, FA and MA, the
 FM-77AV, the Sharp MZ-2500 and MZ-2520, the Casio PV-2000, the Philips VG5000 (only close-ups), the Exelvision EXL 100
 (only edge-on under its monitor) and Exeltel. Added 2026-12-21: the Archimedes A5000 and A4000 (only close-ups and the case

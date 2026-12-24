@@ -3,6 +3,7 @@
 
 #include "host/shelf/recognise.h"
 
+#include "devices/storage/floppy/formats/acorn/acorn_formats.h"
 #include "devices/storage/floppy/formats/twiggy/twiggy_image.h"
 #include "devices/storage/hard_disk/profile/profile_image.h"
 #include "devices/storage/tape/formats/bmjr_tape/bmjr_tape.h"
@@ -174,6 +175,8 @@ constexpr FolderWord kFolders[] = {
     {"oric", "oric"},
     {"memotech", "mtx"},
     {"mtx", "mtx"},
+    {"einstein 256", "einstein", "einstein256"},
+    {"einst256", "einstein", "einstein256"},
     {"einstein", "einstein"},
     {"lynx", "lynx"},
     {"jupiter ace", "jupace"},
@@ -1056,6 +1059,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     constexpr std::uint8_t kJump = 0xC3;
     const bool small = start.size() >= kSystem + 3 && start[kSystem] == kJump && start[kSystem + 2] < 0x80;
     return small ? "iq151-disk-32k" : "iq151-disk";
+  }
+  if (core == "bbcmicro" && (ext == "ssd" || ext == "dsd") && devices::is_torch_cpn_disc(start)) {
+    return "b-torch";
   }
   if (core == "zxspectrum") {
     if (ext == "dsk") {
