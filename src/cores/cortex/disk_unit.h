@@ -29,6 +29,7 @@ public:
   [[nodiscard]] std::optional<emu::MediaBay::Written> written(std::size_t index) const override;
   [[nodiscard]] std::optional<bool> write_protected() const override;
   bool set_write_protected(bool on) override;
+  [[nodiscard]] std::string current_name() const;
   void sync_state(emu::StateArchive& archive);
 
 private:
@@ -39,7 +40,7 @@ private:
 
 // The Cortex's disk interface: a TMS9909 and two 5.25-inch drives of 80 tracks and two sides. A drive's motor starts
 // when the controller selects it and runs for five seconds after; for its first second the drive isn't ready.
-class DiskUnit final : public emu::DriveActivity, public emu::DriveLight {
+class DiskUnit final : public emu::DriveActivity, public emu::DiskInfo, public emu::DriveLight {
 public:
   static constexpr int kDrives = 2;
 
@@ -52,12 +53,23 @@ public:
 
   void sync_state(emu::StateArchive& archive);
 
-  // ---- emu::DriveActivity and emu::DriveLight ----
+  // ---- emu::DriveActivity, emu::DiskInfo and emu::DriveLight ----
   [[nodiscard]] std::vector<Drive> drives() const override;
+  [[nodiscard]] int disk_drives() const override { return kDrives; }
+  [[nodiscard]] Live disk_live(int drive) const override;
+  [[nodiscard]] std::optional<Report> disk_report(int drive) const override;
+  [[nodiscard]] std::string drive_slot_id(int drive) const override { return "disk" + std::to_string(drive); }
   [[nodiscard]] bool light_on() const override { return controller_.busy(); }
   [[nodiscard]] std::string light_label() const override { return "Disk"; }
 
 private:
+  // What is known of a drive's disk, until it changes.
+  struct CachedReport {
+    const devices::FluxDisk* disk = nullptr;
+    std::uint64_t changes = 0;
+    std::optional<Report> report;
+  };
+
   void set_motor(bool on);
 
   int clock_hz_;
@@ -68,6 +80,7 @@ private:
   bool motor_ = false;
   std::int64_t running_ = 0; // since the motor started
   std::int64_t unused_ = 0;  // since a drive was selected
+  mutable std::array<CachedReport, kDrives> reports_;
 };
 
 } // namespace vitrine::cores::cortex

@@ -242,6 +242,7 @@ private:
     offer<OnScreenKeyboard>(*this);
     offer<TapeDeckStatus>(cassette_);
     offer<DriveActivity>(disks_);
+    offer<DiskInfo>(disks_);
     offer<DriveLight>(disks_);
     offer<Printer>(*this);
     offer_debugger(debug_);

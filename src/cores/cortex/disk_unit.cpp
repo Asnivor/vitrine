@@ -4,6 +4,7 @@
 #include "cores/cortex/disk_unit.h"
 
 #include "common/hash.h"
+#include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/cortex_dsk/cortex_dsk.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 
@@ -49,6 +50,11 @@ bool DiskSlot::set_write_protected(bool on) {
   }
   entry->value->write_protected = on;
   return true;
+}
+
+std::string DiskSlot::current_name() const {
+  const auto* entry = queue_.current_entry();
+  return entry != nullptr ? entry->name : std::string{};
 }
 
 void DiskSlot::changed(bool /*restored*/) {
@@ -154,6 +160,25 @@ std::vector<emu::DriveActivity::Drive> DiskUnit::drives() const {
     out.push_back(activity);
   }
   return out;
+}
+
+emu::DiskInfo::Live DiskUnit::disk_live(int drive) const {
+  return {drives_[static_cast<std::size_t>(drive) % drives_.size()].current_cylinder(), motor_};
+}
+
+std::optional<emu::DiskInfo::Report> DiskUnit::disk_report(int drive) const {
+  const std::size_t index = static_cast<std::size_t>(drive) % drives_.size();
+  const devices::FluxDisk* disk = drives_[index].disk.get();
+  if (disk == nullptr) {
+    return std::nullopt;
+  }
+  CachedReport& cached = reports_[index];
+  if (disk != cached.disk || disk->changes() != cached.changes) {
+    cached.disk = disk;
+    cached.changes = disk->changes();
+    cached.report = devices::disk_info_report(devices::analyse_disk(*disk), slots_[index].current_name());
+  }
+  return cached.report;
 }
 
 } // namespace vitrine::cores::cortex

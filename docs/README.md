@@ -188,6 +188,12 @@ into that repo and will drift.
 | [bk.md](bk.md) | The Elektronika BK core (status first): BK-0010, BK-0010-01 and BK-0011M, the 1801VM1 and its timing, FOCAL and BASIC, the pages, palettes and frame interrupt, tapes and .bin files, the floppy controller, the AY and the Covox, firmware and compatibility |
 | [newbrain.md](newbrain.md) | The Grundy NewBrain core (status first): models A and AD, the Z80A and the COP420 running their own ROMs, the picture that takes the bus, the fluorescent display, two cassettes, the printer, firmware and compatibility |
 | [lviv.md](lviv.md) | The PK-01 Lviv core (status first): the production machine and the prototype, three ROMs, the four-colour picture, the waits in RAM, the keyboard, the joystick from a game's own drawing, tapes, firmware and compatibility |
+| [dai.md](dai.md) | The DAI Personal Computer core (status first): the 8080 and its waits, a picture read from a list in RAM, three voices in stereo, the paddles, `.dai` tapes and how they are loaded, firmware and compatibility |
+| [pegasus.md](pegasus.md) | The Aamber Pegasus core (status first): a 6809 that draws its own picture, eight monitors, programs in ROM sockets, tapes |
+| [applix.md](applix.md) | The Applix 1616 core (status first): the 68000 and its waits, six system ROMs, the 6845's picture, the sound converter, the disk card with its Z80 |
+| [triton.md](triton.md) | The Transam Triton core (status first): four levels of ROMs, the SF.F96364's picture, the panel, tapes at 300 baud, how each level is used |
+| [cortex.md](cortex.md) | The Powertran Cortex core (status first): the TMS9995, BASIC and Forth, the TMS9909's disks with CDOS and MDEX, tapes |
+| [poly1.md](poly1.md) | The Polycorp Poly core (status first): the Poly-1, Poly-2 and the development Poly, teletext and graphics pages, the network and its server, the Proteus, FLEX disks |
 | [primo.md](primo.md) | The Primo core (status first): the A, B and colour C series, the touch plate and the keys, the RAM shared with the picture, the colour adapter, joysticks, tapes the machine starts itself, a Commodore 1541 with CDOS, snapshots, firmware and compatibility |
 | [korvet.md](korvet.md) | The Korvet core (status first): the PK8020 and PK8010, seven ROM sets, 32 memory maps, the picture's colour writes under a text screen, CP/M disks, tapes |
 | [agat.md](agat.md) | The Agat core (status first): the Agat-7 and Agat-9, their pictures, memory windows and cards, the Apple II mode, 840K and 140K disks, tapes |
