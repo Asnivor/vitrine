@@ -27,7 +27,7 @@ TEST_CASE("Compis ROMs start (local)", "[compis][local]") {
     DYNAMIC_SECTION(rom) {
       TestMachine machine("compis", "compis", {{"rom", std::string(rom)}});
       machine.run(600);
-      CHECK(machine.lit_pixels() > 300);
+      CHECK(machine.lit_pixels() > 200); // ROM 2.0 writes only its name
     }
   }
 }

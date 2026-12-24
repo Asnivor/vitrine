@@ -8,6 +8,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -17,6 +18,17 @@ using namespace vitrine;
 using cores::testing::TestMachine;
 
 const std::filesystem::path kDosPlus = cores::testing::kLocalData / "philips-yes/dosplus/dosplus.img";
+
+// The characters of the last 64K, where the picture's text is: each has its attribute after it.
+std::string screen_memory(TestMachine& machine) {
+  const auto* ram = machine.session().core().service<emu::MemoryDomains>()->find("RAM");
+  REQUIRE(ram != nullptr);
+  std::string text;
+  for (std::uint64_t address = ram->size() - 0x10000; address < ram->size(); address += 2) {
+    text += static_cast<char>(ram->peek(address));
+  }
+  return text;
+}
 
 } // namespace
 
@@ -39,11 +51,11 @@ TEST_CASE(":YES starts DOS Plus and answers its keyboard (local)", "[yes][local]
   machine.session().set_write_protected(machine.slot("drive_a"), true);
   machine.run(2500);
   CHECK(machine.session().core().service<emu::DriveActivity>()->drives().front().steps > 5);
-  REQUIRE(machine.lit_pixels() > 300);
-  const auto before = machine.picture();
+  CHECK(screen_memory(machine).find("Put an EMPTY DISK into drive B and press any key") != std::string::npos);
+  CHECK(screen_memory(machine).find("Reading master disk") == std::string::npos);
   machine.type(" ", 6, 6);
   machine.run(500);
-  CHECK(machine.rows_changed(before) > 30); // more than a cursor
+  CHECK(screen_memory(machine).find("Reading master disk") != std::string::npos);
 }
 
 TEST_CASE(":YES states replay (local)", "[yes][local]") {

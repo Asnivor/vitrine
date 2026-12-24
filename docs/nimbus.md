@@ -5,7 +5,8 @@ isn't an IBM PC: picture, keyboard, disks and sound are its own, and a PC's prog
 
 ## 1. Status
 
-<!-- status -->
+Works: MS-DOS 3.10, RM's own programs and IBM ones under `SETPC`, sound, and a hard disk as far as its format. About six times
+real time. The network and a hard disk that starts the machine are open.
 
 ## 2. The machine
 
@@ -64,12 +65,22 @@ A disk with a system starts by itself. There is no BASIC in ROM: without a disk 
 
 ## 8. Checked with
 
-<!-- checked -->
+| Software | Seen |
+|---|---|
+| MS-DOS 3.10 (releases 2.06C and 3.02A) | Starts, asks for the date and time, `DIR` |
+| Welcome disks 2.00B and 3.00C | The menus, the help pages, the "3D Nimbus" demonstration's title |
+| RM BASIC 1.0F | Calculates; `NOTE` is heard |
+| `SETPC /C`, then Topologika's Acheton from drive B | Plays |
+| `HDFORM` with a hard disk of 21,363,200 bytes, as a Seagate ST225N | Formats, tests and writes; before the list of defects was there it stopped at that |
+
+Topologika's games are for the IBM PC. Started without `SETPC`, as their disks do, they wait for a key behind a blank picture.
+The BBC BASIC 1.10a disk says "Incorrect computer system"; why isn't known.
 
 ## 9. Not done
 
 - **The network** (RM's, on the 8031) and what is stored on a server.
-- **Formatting a hard disk with `HDFORM`**: it reads the drive's list of defects, which the SCSI disk doesn't have.
+- **A hard disk to its end**: `HDFORM` takes only the exact sizes of the drives it knows. `FORMAT` after it, and starting from
+  the disk, haven't been tried.
 - **The 562-line screen** of 80 columns by 25 rows in a taller cell: its registers are kept, its timing isn't.
 - **The serial port and the printer** have nothing plugged in.
 

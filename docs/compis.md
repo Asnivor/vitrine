@@ -5,7 +5,8 @@ of 1986. It ran CP/M-86 under Intel's iRMX, and later MS-DOS.
 
 ## 1. Status
 
-<!-- status -->
+Works: CP/M-86 with its Swedish menu and TeleNova's MS-DOS 3.20, the three ROMs and both graphics boards. About seven times real
+time.
 
 ## 2. The machines
 
@@ -29,7 +30,7 @@ ROM 2.0 is four chips and has another map than the later ones.
   dots; UHRG has 128K and 1280 by 800, interlaced: two fields of 400 lines, drawn here in one go. The raster follows the number of lines the chip was given. One colour: green,
   amber or white.
 - **Keyboard.** An 8748 with its real program, on a serial line to an 8251, bit by bit. Its loudspeaker is the machine's.
-- **Clock.** An MM58174, which starts at noon on 1 January 1986, so that runs repeat.
+- **Clock.** An MM58174, which starts at noon on 1 January, so that runs repeat. The chip keeps no year: MS-DOS says 1987.
 - **Disks.** An Intel 8272 with two 5.25-inch drives of 80 tracks, 720K.
 - **Serial ports.** An Intel 8274; the Z80 DART's part of it is there. **Printer** on the 8255.
 
@@ -61,7 +62,11 @@ system starts by itself. The disks of system 2, which is CP/M-86, have no FAT di
 
 ## 8. Checked with
 
-<!-- checked -->
+| Software | Seen |
+|---|---|
+| ROM 2.0, 3.02, 3.03 without a disk | The name of 2.0; "Please insert a diskette" of the others, on HRG and (3.03) UHRG |
+| System 2 (CP/M-86, START 2.1) | The menu, chosen from with the keyboard; the lists of programs and files; the keyboard's sound |
+| MS-DOS 3.20 (June 1987) on the Compis II | Starts, asks for the date and time, takes what is typed |
 
 ## 9. Not done
 

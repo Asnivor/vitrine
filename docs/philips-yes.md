@@ -5,7 +5,7 @@ MS-DOS and CP/M-86 programs that keep to the system's calls; its hardware isn't 
 
 ## 1. Status
 
-<!-- status -->
+Works, at about seven times real time: DOS Plus starts from its disk, takes commands and lists its files. No other software for the machine has been found.
 
 ## 2. The hardware as emulated
 
@@ -56,7 +56,9 @@ The DOS Plus master disk begins by making a system disk of itself, and goes on o
 
 ## 7. Checked with
 
-<!-- checked -->
+The ROM without a disk, on each monitor and with 128K and 640K. The DOS Plus master disk: its program for making a system disk
+reads the master and asks for the empty one. A copy without that program (`AUTOCONF.EXE`): `A>`, `DIR` of its 62 files, and the
+status line's clock.
 
 ## 8. Not done
 

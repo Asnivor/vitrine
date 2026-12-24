@@ -171,7 +171,8 @@ TEST_CASE("MCS-51: the serial port sends at timer 1's rate and receives", "[mcs5
 TEST_CASE("MCS-51: a state comes back as it was", "[mcs51]") {
   Bench bench;
   bench.place(0, {0x04, 0x08, 0x80, 0xFC}); // INC A; INC R0; SJMP
-  for (int i = 0; i < 100; ++i) {
+  // whole turns of the loop, so that A and R0 agree
+  for (int i = 0; i < 99; ++i) {
     (void)bench.cpu.step();
   }
   std::vector<std::byte> saved;

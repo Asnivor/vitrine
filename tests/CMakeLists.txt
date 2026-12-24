@@ -204,6 +204,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/sound/msm6258/tests/msm6258_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/hd63450/tests/hd63450_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/scsi/controllers/mb89352/tests/mb89352_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/scsi/disk/tests/scsi_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/scsi/controllers/wd33c93/tests/wd33c93_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/z8530/tests/z8530_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/z8536/tests/z8536_tests.cpp

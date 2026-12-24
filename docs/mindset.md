@@ -5,7 +5,8 @@ the Amiga's would a year later. It runs MS-DOS and part of IBM's software.
 
 ## 1. Status
 
-<!-- status -->
+Works: Vyper, the only software found for it, plays from its disk. About five times real time. No MS-DOS disk of the machine's
+own has been found, so that is untried.
 
 ## 2. The hardware as emulated
 
@@ -52,7 +53,9 @@ Vitrine types them when it loads a disk itself.
 
 ## 7. Checked with
 
-<!-- checked -->
+The BIOS (1.07): settings, diagnostics and the turning logo, with sound. **Vyper**: title, and the game with its panel, from
+`.imd` and `.scp`. After "PRESS ANY KEY" the title stays for about a minute, while the game reads one sector in each turn of
+the disk.
 
 ## 8. Not done
 

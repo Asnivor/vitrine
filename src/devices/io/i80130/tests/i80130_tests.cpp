@@ -27,8 +27,9 @@ void start_timer(I80130& chip, int channel, int mode, int count) {
 TEST_CASE("80130: SYSTICK's one-clock pulses interrupt, however far the time jumps", "[i80130]") {
   I80130 chip(3, 7);
   chip.reset();
-  start_interrupts(chip);
+  // The mode takes the output high, which is an edge: the interrupts are set up after it, and forget what came before.
   start_timer(chip, I80130::kSystick, 2, 1000);
+  start_interrupts(chip);
   chip.run_to(500);
   CHECK_FALSE(chip.interrupt());
   chip.run_to(1900); // over the pulse's end
