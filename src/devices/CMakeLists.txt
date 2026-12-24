@@ -18,6 +18,8 @@ add_library(vitrine_devices STATIC
   storage/hard_disk/disk_image.cpp
   storage/hard_disk/at_fixed_disk/at_fixed_disk.cpp
   storage/hard_disk/at_fixed_disk/at_fixed_disk.h
+  storage/hard_disk/wd1002/wd1002.cpp
+  storage/hard_disk/wd1002/wd1002.h
   storage/hard_disk/xt_fixed_disk/xt_fixed_disk.cpp
   storage/tape/formats/pc88_tape/pc88_tape.cpp
   storage/tape/formats/kc_cas/kc_cas_format.cpp
@@ -91,6 +93,19 @@ add_library(vitrine_devices STATIC
   io/mc6846/mc6846.h
   io/mc6821/mc6821.cpp
   io/mc6821/mc6821.h
+  io/kr2376/kr2376.cpp
+  io/kr2376/kr2376.h
+  video/sff96364/sff96364.cpp
+  video/sff96364/sff96364.h
+  io/tms9902/tms9902.cpp
+  io/tms9902/tms9902.h
+  io/tms9911/tms9911.cpp
+  io/tms9911/tms9911.h
+  io/mc6840/mc6840.cpp
+  io/mc6840/mc6840.h
+  io/mc6854/mc6854.cpp
+  io/mc6854/mc6854.h
+  io/tms5501/tms5501.h
   io/i8253/i8253.cpp
   io/i8253/i8253.h
   io/ppi8255/ppi8255.h
@@ -117,6 +132,8 @@ add_library(vitrine_devices STATIC
   printer/cbm_serial_printer/cbm_serial_printer.h
   printer/serial_printer/serial_printer.cpp
   printer/serial_printer/serial_printer.h
+  rtc/mm58167/mm58167.cpp
+  rtc/mm58167/mm58167.h
   rtc/msm6242/msm6242.cpp
   rtc/msm6242/msm6242.h
   rtc/mc146818/mc146818.cpp
@@ -244,6 +261,8 @@ add_library(vitrine_devices STATIC
   sound/scc/scc.h
   storage/tape/formats/msx_cas/msx_cas_format.cpp
   storage/tape/formats/svi_cas/svi_cas_format.cpp
+  storage/tape/formats/dai_tape/dai_tape.cpp
+  storage/tape/formats/dai_tape/dai_tape.h
   storage/tape/formats/sorcerer_tape/sorcerer_tape.cpp
   storage/tape/formats/sorcerer_tape/sorcerer_tape.h
   sound/pokey/pokey.cpp
@@ -281,6 +300,8 @@ add_library(vitrine_devices STATIC
   storage/floppy/controllers/wd1793/wd1793.h
   storage/floppy/controllers/i8271/i8271.cpp
   storage/floppy/controllers/i8271/i8271.h
+  storage/floppy/controllers/tms9909/tms9909.cpp
+  storage/floppy/controllers/tms9909/tms9909.h
   storage/floppy/controllers/wd1772/wd1772.cpp
   storage/floppy/controllers/wd1772/wd1772.h
   storage/floppy/drives/floppy_drive.cpp
@@ -323,6 +344,8 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/sam/sam_formats.cpp
   storage/floppy/formats/oric/oric_formats.cpp
   storage/floppy/formats/oric/oric_formats.h
+  storage/floppy/formats/cpm/cpm_disks.cpp
+  storage/floppy/formats/cpm/cpm_disks.h
   storage/floppy/formats/sorcerer/sorcerer_formats.cpp
   storage/floppy/formats/sorcerer/sorcerer_formats.h
   storage/floppy/formats/thomson/sap.cpp
@@ -428,6 +451,10 @@ target_sources(vitrine_devices PRIVATE
   io/mos6551/mos6551.h
   logic/mc6883/mc6883.cpp
   logic/mc6883/mc6883.h
+  storage/floppy/formats/cortex_dsk/cortex_dsk.cpp
+  storage/floppy/formats/cortex_dsk/cortex_dsk.h
+  storage/floppy/formats/flex_dsk/flex_dsk.cpp
+  storage/floppy/formats/flex_dsk/flex_dsk.h
   storage/floppy/formats/jvc_vdk/jvc_vdk.cpp
   storage/floppy/formats/jvc_vdk/jvc_vdk.h
   storage/tape/formats/cas/cas_format.cpp
@@ -753,6 +780,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/dac/tests/dac8_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/reverb/tests/freeverb_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/synth/tests/band_limited_synth_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/rtc/mm58167/tests/mm58167_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/rtc/msm6242/tests/msm6242_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/rtc/ds17887/tests/ds17887_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/ata/tests/ata_tests.cpp

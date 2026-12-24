@@ -104,6 +104,10 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/samcoupe/tests/samcoupe_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/galaksija/tests/galaksija_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/einstein/tests/einstein_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/osborne/tests/executive_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/osborne/tests/osborne_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/kaypro/tests/kaypro_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/qx10/tests/qx10_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/i8253/tests/i8253_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/mc6846/tests/mc6846_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/thomson/tests/thomson_tests.cpp
@@ -166,6 +170,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/nvram/nmc93c46/tests/nmc93c46_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/hard_disk/tests/hard_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/hard_disk/tests/at_fixed_disk_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/hard_disk/wd1002/tests/wd1002_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/pc/tests/pc_formats_tests.cpp
 
   ${PROJECT_SOURCE_DIR}/src/cores/mac/tests/mac_tests.cpp
@@ -218,6 +223,12 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/bml3/tests/bml3_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/shared/tests/cassette_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/lviv/tests/lviv_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/poly1/tests/poly1_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/cortex/tests/cortex_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/triton/tests/triton_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/applix/tests/applix_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/pegasus/tests/pegasus_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/dai/tests/dai_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/vector06/tests/vector06_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pasopia/tests/pasopia_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pmd85/tests/pmd85_tests.cpp
@@ -249,6 +260,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/atom/tests/atom_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/controllers/disk2/tests/disk2_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/apple/tests/apple_disk_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/cpm/tests/cpm_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/sorcerer/tests/sorcerer_format_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/z80ctc/tests/z80ctc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/z80dart/tests/z80dart_tests.cpp
@@ -256,6 +268,18 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/storage/archive/lha/tests/lha_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/program/trs80_cmd/tests/trs80_cmd_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/tape/formats/sorcerer_tape/tests/sorcerer_tape_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/tape/formats/dai_tape/tests/dai_tape_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/io/tms5501/tests/tms5501_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/cpu/tms9900/tests/tms9995_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/io/tms9902/tests/tms9902_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/io/tms9911/tests/tms9911_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/io/mc6840/tests/mc6840_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/io/mc6854/tests/mc6854_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/controllers/tms9909/tests/tms9909_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/tests/cortex_dsk_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/tests/flex_dsk_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/io/kr2376/tests/kr2376_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/video/sff96364/tests/sff96364_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/quickdisk/tests/quickdisk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/mc6850/tests/mc6850_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/mos6551/tests/mos6551_tests.cpp

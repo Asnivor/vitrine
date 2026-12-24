@@ -350,6 +350,36 @@ TEST_CASE("WD1772 writes a sector that reads back; Lost Data if the first byte d
   CHECK(rig.read_bytes()[0] == pattern(4, 0, 6, 0));
 }
 
+TEST_CASE("WD1772 a Force Interrupt after a write's last byte keeps the sector only where asked", "[floppy][wd1772]") {
+  for (const bool keeps : {false, true}) {
+    for (const int bytes : {512, 511}) { // all of the sector, and all but one byte
+      INFO(keeps << " " << bytes);
+      Rig rig;
+      rig.fdc.set_force_keeps_whole_sector(keeps);
+      rig.ready_at(4);
+      rig.fdc.write(2, 5);
+      rig.command(0xB8);  // write several sectors, h = 1
+      int given = 0;
+      while (given < bytes) {
+        if ((rig.fdc.read(0) & kDrq) != 0) {
+          rig.fdc.write(3, static_cast<std::uint8_t>(0xC0 ^ given++));
+        }
+        rig.run(16, 16);
+        REQUIRE((rig.fdc.read(0) & kBusy) != 0);
+      }
+      rig.command(0xD0);
+      CHECK((rig.fdc.read(0) & kBusy) == 0);
+      rig.command(0x88);
+      const auto back = rig.read_bytes();
+      REQUIRE(back.size() == 512u);
+      const bool written = keeps && bytes == 512;
+      CHECK(back[0] == (written ? 0xC0 : pattern(4, 0, 5, 0)));
+      CHECK(back[511] == (written ? static_cast<std::uint8_t>(0xC0 ^ 511) : pattern(4, 0, 5, 511)));
+      CHECK((rig.fdc.read(0) & kCrc) == 0);
+    }
+  }
+}
+
 TEST_CASE("WD1772 writes deleted data with a0, and a protected disk ends a write at once", "[floppy][wd1772]") {
   Rig rig;
   rig.ready_at(2);

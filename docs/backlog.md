@@ -81,6 +81,7 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | Amstrad CPC | [amstradcpc.md](amstradcpc.md) §7 | Mostly done; see the section |
 | VTech CreatiVision / Laser 2001 | [crvision.md](crvision.md) Open items | The Laser tape loads its own recordings only at 107% speed (a timing or polarity fault to find), Laser DOS needs a good disk image (the Kaarme dump's catalogue is empty) and disk writes are unverified, no commercial cassettes, the printer, the RAM expansions |
 | Dragon / CoCo | [dragon.md](dragon.md) §10, §6.8 | PAK snapshots, Delta DOS, 3rd/4th drives, CoCo RS-232, the D64's ACIA, cartridge sound, Lode Runner |
+| Osborne, Kaypro, QX-10 | [osborne.md](osborne.md), [kaypro.md](kaypro.md), [qx10.md](qx10.md) §9 | Serial ports with something on them, the QX-10's ASCII keyboard and option cards |
 | Einstein | [einstein.md](einstein.md) §10 | 80-column card, the 8251 and printer, tape, Ctrl-Break, the remaining game survey, XtalDOS coverage, the AY write log |
 | Electron | [electron.md](electron.md) §10 | Plus 2 and other expansions, the Cumana catalogue, ULA fine timing, survey failures |
 | Enterprise | [enterprise.md](enterprise.md) Open items | **key labels** (`Key 1` and `Key 0` included), wait states, tape loading/acceleration needs a real recording, more loader media |
@@ -118,6 +119,12 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | Tomy Tutor | [tutor.md](tutor.md) | The Pyuuta Mk II; the device at &E600; software on tape to try |
 | Specialist | [specialist.md](specialist.md) §9 | A ROM disk (no dump), the MX's later controllers, the Lik's own keyboard rows, Pango on the Lik |
 | PK-01 Lviv | [lviv.md](lviv.md) §9 | Snapshots (none here), the printer, five programs that stop with a BASIC error, seven whose second part doesn't end |
+| DAI | [dai.md](dai.md) §9 | The AM9511, disks and cards on the outside bus, Dai Runner |
+| Aamber Pegasus | [pegasus.md](pegasus.md) §7 | The user port, a photograph for the card |
+| Applix 1616 | [applix.md](applix.md) §7 | The SCSI hard disk, the mouse, more software, a photograph for the card |
+| Transam Triton | [triton.md](triton.md) §9 | The disk system (no ROMs), 8K BASIC's `SAVE`, a photograph for the cards |
+| Powertran Cortex | [cortex.md](cortex.md) §7 | The V9938 and TMS2797 boards, the memory mapper, a photograph for the card |
+| Polycorp Poly | [poly1.md](poly1.md) §8 | The Proteus's Z80 and CP/M, a second Poly on the network, a photograph for the cards |
 | Korvet | [korvet.md](korvet.md) | Memory waits (no measurement), the classroom network, the serial mouse, the printer |
 | Agat | [agat.md](agat.md) | The printer card, the keys К1 to К9, the 140K card's own PROMs, the Agat-7's larger boards |
 | UKNC | [uknc.md](uknc.md) §8 | The IDE hard disk, the AY, the Covox, the mouse |

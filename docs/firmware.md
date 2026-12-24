@@ -1772,6 +1772,38 @@ has not been found; the PC-8801MA's stands in, with one command added in memory 
 | `ibmpc.vga-bios` | PS/2 Display Adapter BIOS, a VGA for the AT (90X8941) | optional | no | `ibm-vga.bin`, 32768, `dce6491424f1726203776dfae9a967a98a4ba7b5`, ideal |
 | `ibmpc.et4000-bios` | Tseng ET4000AX BIOS | optional | no | `et4000.bin`, 32768, `945d405b0fb4b8f26830d495881f8587d90e5ef9`, ideal |
 
+## Osborne (`osborne`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `osborne.rom144` | Osborne 1 monitor ROM 1.44 | **required** | no | `3a10082-00rev-e.ud11`, 4096, `ee6a9cc9be3ddc5949d3379351c1d58a175ce9ac`, ideal |
+| `osborne.font` | Osborne 1 character ROM (ROM 1.43 and 1.44) | **required** | no | `7a3007-00.ud15`, 2048, `b04459d377a70abc9155a5486003cb795342c801`, ideal |
+| `osborne.rom143` | Osborne 1 monitor ROM 1.43 | optional | no | `rev1.43.ud11`, 4096, `c37b83f278d21e6e92d80f9c057b11f7f22d88d4`, ideal |
+| `osborne.rom140` | Osborne 1 monitor ROM 1.4 | optional | no | `rev1.40.ud11`, 4096, `0c60b97a3154a75868efc6370d26995eadc7d927`, ideal |
+| `osborne.font140` | Osborne 1 character ROM (ROM 1.4) | optional | no | `char.ua15`, 2048, `e1a59d87edd66e6c226102cb0688e9cb74dbb594`, ideal |
+| `osborne.executive` | Osborne Executive ROM 1.2 | optional (the Executive needs it) | no | `execv12.ud18`, 8192, `2145a72da563bed1d6d455c77e48cc011a5f1153`, ideal |
+
+## Kaypro (`kaypro`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `kaypro.rom149c` | Kaypro II ROM (81-149C) | **required** | no | `81-149c.u47`, 2048, `027fee2f5f17ba71a4738f00188e132e326536ff`, ideal |
+| `kaypro.font` | Kaypro II and 4 character ROM (81-146) | **required** | no | `81-146.u43`, 2048, `5cb880083b94bd8220aac1f87d537db7cfeb9013`, ideal |
+| `kaypro.keyboard` | Kaypro keyboard ROM (8049) | **required** | no | `m5l8049.bin`, 2048, `aa7cd3f476466203294675d56098dff45952b9b0`, ideal |
+| `kaypro.rom232` | Kaypro 4 ROM (81-232) | optional | no | `81-232.u47`, 4096, `cd9f45cc3546bcaad7254b92c5d501c40e2ef0b2`, ideal |
+| `kaypro.font84` | Kaypro 10 and 2X character ROM (81-235) | optional | no | `81-235.u9`, 4096, `8a597000cce1a7e184abfb7bebcb564c6bf24fb7`, ideal |
+| `kaypro.rom188` | Kaypro 10 ROM 1.9 (81-188) | optional | no | `81-188.u42`, 4096, `47004f8c6e17407e4f8d613c9520f9316716d9e2`, ideal |
+| `kaypro.rom292a` | Kaypro 2X ROM (81-292A) | optional | no | `81-292a.u34`, 4096, `82711289d19e9b165e35324da010466d225e503a`, ideal |
+
+## Epson QX-10 (`qx10`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `qx10.ipl006` | QX-10 ROM, version 006 | **required** | no | `ipl006.bin`, 2048, `67cc0ae5055d472aa42eb40cddff6da69ffc6553`, ideal |
+| `qx10.font` | QX-10 character ROM | **required** | no | `qga.2e`, 4096, `9b96f6d78cfd402f8aec7c063ffb70a21b78eff0`, ideal |
+| `qx10.keyboard` | QX-10 keyboard ROM (8049) | **required** | no | `mbl8049h.5a`, 2048, `26b7f447acfe2c605dbe0fc98e6c777f0fa8a94d`, ideal |
+| `qx10.ipl003` | QX-10 ROM, version 003 | optional | no | `ipl003.bin`, 2048, `cc8c7d1aa0cca8f9753d40698b2dc6802fd5f890`, ideal |
+
 ## Jukebox (`jukebox`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
@@ -1781,3 +1813,118 @@ has not been found; the PC-8801MA's stands in, with one command added in memory 
 | `c64.chargen` | C64 character ROM | optional | yes | `Character ROM 901225-01`, 4096, `adc7c31e18c7c7413d54802ef2f4193da14711aa`, ideal<br>`MEGA65 Open ROMs character set`, 4096, `466e399a5e994b52f6cef6019b32b9f6b504cd14`, acceptable |
 | `c64.openroms_kernal` | MEGA65 Open ROMs KERNAL | optional | yes | `Open ROMs KERNAL (generic)`, 8192, `2ecf1bf1553bf77ba8a007a18a1a7c291d215b33`, acceptable |
 | `c64.openroms_basic` | MEGA65 Open ROMs BASIC | optional | yes | `Open ROMs BASIC (generic)`, 8192, `4468852d4fde3394ca750f45d1c83914e218dac5`, acceptable |
+
+## DAI (`dai`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `dai.rom` | DAI BASIC V1.1, &C000 | **required** | no | `DAI BASIC V1.1, &C000`, 8192, `6bbe2336c717354beab2ae201debeb4fd055bdcb`, ideal |
+| `dai.bank0` | DAI BASIC V1.1, bank 0 | **required** | no | `DAI BASIC V1.1, bank 0`, 4096, `3d1824a1f273882f934249ef3cb1b38ef99de7b9`, ideal |
+| `dai.bank1` | DAI BASIC V1.1, bank 1 | **required** | no | `DAI BASIC V1.1, bank 1`, 4096, `523656f0a9d98888cd3e2bd66886c589e9ae75b4`, ideal |
+| `dai.bank2` | DAI BASIC V1.1, bank 2 | **required** | no | `DAI BASIC V1.1, bank 2`, 4096, `573d65dc82321970dcaf81d7638a02252ea18a7a`, ideal |
+| `dai.bank3` | DAI BASIC V1.1, bank 3 | **required** | no | `DAI BASIC V1.1, bank 3`, 4096, `96fc3cc4b8a2873f0d044bd8033d1e7b7197dd97`, ideal |
+| `dai.characters` | DAI character generator | **required** | no | `DAI character generator`, 4096, `24119b2984ab4e50dc0dabae1065ff6d6c1f237d`, ideal |
+
+## Aamber Pegasus (`pegasus`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `pegasus.mon11` | Aamber Pegasus Monitor 1.1 (machine 2674) | **required** | no | `Aamber Pegasus Monitor 1.1 (machine 2674)`, 4096, `8199643749fb40fb8be05e9f311c75620ca939b1`, ideal |
+| `pegasus.mon23a` | Aamber Pegasus Monitor 2.3A (machine 2569) | optional | no | `Aamber Pegasus Monitor 2.3A (machine 2569)`, 4096, `adbde27e69b38b29ff89bacf28d0240a8e5d90f3`, ideal |
+| `pegasus.mon23` | Aamber Pegasus Monitor 2.3 (machine 2601) | optional | no | `Aamber Pegasus Monitor 2.3 (machine 2601)`, 4096, `9950cba08996931b9d5a3368b44c7309638b4e08`, ideal |
+| `pegasus.mon22b` | Aamber Pegasus Monitor 2.2B (machine 2856) | optional | no | `Aamber Pegasus Monitor 2.2B (machine 2856)`, 4096, `f215e51aa8df6aed99c10f3df6a3589cb9f63d46`, ideal |
+| `pegasus.mon22` | Aamber Pegasus Monitor 2.2 (machine 2856) | optional | no | `Aamber Pegasus Monitor 2.2 (machine 2856)`, 4096, `3719eecc347e158dd027ea7aa8a068cdafc00d9b`, ideal |
+| `pegasus.mon11b` | Aamber Pegasus Monitor 1.1 (machine 2669) | optional | no | `Aamber Pegasus Monitor 1.1 (machine 2669)`, 4096, `3ac96935668f5e53799c90db5140393c2ef9ce36`, ideal |
+| `pegasus.mon11a` | Aamber Pegasus Monitor 1.1 (machine 2569) | optional | no | `Aamber Pegasus Monitor 1.1 (machine 2569)`, 4096, `3c434601120870c888944ecd9ade5186432ddbc2`, ideal |
+| `pegasus.mon10` | Aamber Pegasus Monitor 1.0 (machine 2569) | optional | no | `Aamber Pegasus Monitor 1.0 (machine 2569)`, 4096, `a4f6bbe5def0268cc49ee7045616a39017dd8052`, ideal |
+| `pegasus.characters` | Aamber Pegasus character generator (MCM66710) | **required** | no | `Aamber Pegasus character generator (MCM66710)`, 2048, `7b9fee0c8ef2605b85d12b6d9fe8feb82418c63a`, ideal |
+
+## Applix 1616 (`applix`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `applix.45a.even` | Applix 1616/OS 4.5a, even bytes | **required** | no | `Applix 1616/OS 4.5a`, 65536, `5223833a357f90b147f25826c01713269fc1945f`, ideal |
+| `applix.45a.odd` | Applix 1616/OS 4.5a, odd bytes | **required** | no | `Applix 1616/OS 4.5a`, 65536, `e0a38c8d0d38d84955c1de3f6a7d56ce06b063f6`, ideal |
+| `applix.44a.even` | Applix 1616/OS 4.4a, even bytes | optional | no | `Applix 1616/OS 4.4a`, 65536, `4df504bbf6fc5dad76c29e9657bfa556500420a6`, ideal |
+| `applix.44a.odd` | Applix 1616/OS 4.4a, odd bytes | optional | no | `Applix 1616/OS 4.4a`, 65536, `ff16fe9e2c99a1ffc855baf89278a97a2a2e881a`, ideal |
+| `applix.43a.even` | Applix 1616/OS 4.3a, even bytes | optional | no | `Applix 1616/OS 4.3a`, 65536, `c46f2a98470d2d09cf9f9eec0f4096ab762407b5`, ideal |
+| `applix.43a.odd` | Applix 1616/OS 4.3a, odd bytes | optional | no | `Applix 1616/OS 4.3a`, 65536, `42c4cc6e3e78b6a5320f9d9c858fc9f4e6220857`, ideal |
+| `applix.40c.even` | Applix 1616/OS 4.0c, even bytes | optional | no | `Applix 1616/OS 4.0c`, 65536, `e0f4eba0cb8d273ba681b9d2c6d4b1beff9ef325`, ideal |
+| `applix.40c.odd` | Applix 1616/OS 4.0c, odd bytes | optional | no | `Applix 1616/OS 4.0c`, 65536, `d7d329aa7fe9f4418de0cdf813b61e70243e0e77`, ideal |
+| `applix.30b.even` | Applix 1616/OS 3.0b, even bytes | optional | no | `Applix 1616/OS 3.0b`, 65536, `e0e7a1dd176c1cbed063df1c405821c261d48f3a`, ideal |
+| `applix.30b.odd` | Applix 1616/OS 3.0b, odd bytes | optional | no | `Applix 1616/OS 3.0b`, 65536, `3451b2cae87a9ccee5f579fd1d49cf52d9f97b83`, ideal |
+| `applix.24a.even` | Applix 1616/OS 2.4a, even bytes | optional | no | `Applix 1616/OS 2.4a`, 32768, `b32db6a06c8a3c544210ba9faba7c49497c504fb`, ideal |
+| `applix.24a.odd` | Applix 1616/OS 2.4a, odd bytes | optional | no | `Applix 1616/OS 2.4a`, 32768, `07111f46386494ed3f426c1e50308f0209587f06`, ideal |
+| `applix.ssdcc` | Applix disk controller card 2.2 | **required** | no | `Applix disk controller card 2.2`, 32768, `fc27d92c34f231345a387b06670f36f8c1705856`, ideal |
+
+## Transam Triton (`triton`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `triton.vducontrol` | Triton VDU control PROM | **required** | no | `Triton VDU control PROM`, 256, `3db409fe7e3e9fc350acd5500594965c5f2bb5be`, ideal |
+| `triton.characters` | Triton character generator (RO-3-2513) | **required** | no | `Triton character generator (RO-3-2513)`, 512, `b18aae0a2d4f92f5a7e22640719bbc4652f3f4ee`, ideal |
+| `triton.graphics` | Triton graphics PROM | **required** | no | `Triton graphics PROM`, 512, `b6ec6543acacab544e8568f700a1b581025897a1`, ideal |
+| `triton.lowercase` | Triton lower case PROM | **required** | no | `Triton lower case PROM`, 512, `7d5a907f97df1f7f7379df3eedbd36c5c071abd1`, ideal |
+| `triton.monitor72a` | Triton monitor 7.2, first half | **required** | no | `Triton monitor 7.2, first half`, 1024, `40fd2d435879dbb4931eec1c091c8c7531a1a96f`, ideal |
+| `triton.monitor72b` | Triton monitor 7.2, second half | **required** | no | `Triton monitor 7.2, second half`, 1024, `bfc9c68dc8e86503c5ecacd454b633f95b407727`, ideal |
+| `triton.trap21a` | Triton TRAP 2.1, part 1 | **required** | no | `Triton TRAP 2.1, part 1`, 1024, `6b7a5b9f75432c012f1cc37ad3fe82d92adcd1e7`, ideal |
+| `triton.basic72a` | Triton BASIC 7.2, part 1 | **required** | no | `Triton BASIC 7.2, part 1`, 1024, `f56ad2af91f25b86737f70c25e08d3aa358eb009`, ideal |
+| `triton.trap21b` | Triton TRAP 2.1, part 2 | **required** | no | `Triton TRAP 2.1, part 2`, 1024, `e89b087630bf1deb4542a2ab6d697047430bd8a1`, ideal |
+| `triton.basic72b` | Triton BASIC 7.2, part 2 | **required** | no | `Triton BASIC 7.2, part 2`, 1024, `103cbf0a9f8706cf6a8e0e759bab587636a4fff6`, ideal |
+| `triton.trap21c` | Triton TRAP 2.1, part 3 | **required** | no | `Triton TRAP 2.1, part 3`, 1024, `95dac006c1e22bb9e820d9aee9b0ab0fdc745045`, ideal |
+| `triton.basic72c` | Triton BASIC 7.2, part 3 | **required** | no | `Triton BASIC 7.2, part 3`, 1024, `6cb76813a3604c4fcc689fdf861b9e1de361f3fa`, ideal |
+| `triton.trap21d` | Triton TRAP 2.1, part 4 | **required** | no | `Triton TRAP 2.1, part 4`, 1024, `9ad965f17589490753fb81e7781dc1bf4c82663d`, ideal |
+| `triton.basic72d` | Triton BASIC 7.2, part 4 | **required** | no | `Triton BASIC 7.2, part 4`, 1024, `da0b185707fe30596b25a560709a1eeb535070ed`, ideal |
+| `triton.trap21e` | Triton TRAP 2.1, part 5 | **required** | no | `Triton TRAP 2.1, part 5`, 1024, `e4cbd7b852ecd4fe46557efa0b3b2db24f83d5a1`, ideal |
+| `triton.basic72e` | Triton BASIC 7.2, part 5 | **required** | no | `Triton BASIC 7.2, part 5`, 1024, `5d1758a4cf6741e1e5ef6f655f21a4704ac72125`, ideal |
+| `triton.trap21f` | Triton TRAP 2.1, part 6 | **required** | no | `Triton TRAP 2.1, part 6`, 1024, `4218328b697d52a5b85cf3c0280e0e097af3bf44`, ideal |
+| `triton.basic72f` | Triton BASIC 7.2, part 6 | **required** | no | `Triton BASIC 7.2, part 6`, 1024, `146ff347d893d4aba4148fc2ce88bbe08abab479`, ideal |
+| `triton.trap21g` | Triton TRAP 2.1, part 7 | **required** | no | `Triton TRAP 2.1, part 7`, 1024, `17e01b3a9b0a358cc483952d25a92823ced15698`, ideal |
+| `triton.basic72g` | Triton BASIC 7.2, part 7 | **required** | no | `Triton BASIC 7.2, part 7`, 1024, `dde0d26713b3a346c8bbcff9c40e2c1d448fb8d5`, ideal |
+| `triton.trap21h` | Triton TRAP 2.1, part 8 | **required** | no | `Triton TRAP 2.1, part 8`, 1024, `fdae9a762d10be5a69e0c5f889ffc86d370b2ae4`, ideal |
+| `triton.basic72h` | Triton BASIC 7.2, part 8 | **required** | no | `Triton BASIC 7.2, part 8`, 1024, `7f18375147eb18f90b15606cd9b1578fd3fb3e76`, ideal |
+| `triton.monitor41` | Triton monitor 4.1 | optional | no | `Triton monitor 4.1`, 1024, `0e92fa1c0a1327dd77b6f9403a5f34aa8b464e9b`, ideal |
+| `triton.basic41a` | Triton BASIC 4.1, first half | optional | no | `Triton BASIC 4.1, first half`, 1024, `bcd2705be359eb727f00ae54562afd75028ee34f`, ideal |
+| `triton.basic41b` | Triton BASIC 4.1, second half | optional | no | `Triton BASIC 4.1, second half`, 1024, `a49bf12a1f11d9c04ef30b4ca0278782e93bd95c`, ideal |
+| `triton.humbug51a` | Triton Humbug 5.1, first half | optional | no | `Triton Humbug 5.1, first half`, 1024, `b2e4dc177676c528c5f11518e0d0d4b40385be25`, ideal |
+| `triton.basic51a` | Triton BASIC 5.1, first half | optional | no | `Triton BASIC 5.1, first half`, 1024, `1467e35aa8e4d5c7e73a7b5bc0d1ef06ef1e0b4b`, ideal |
+| `triton.basic51b` | Triton BASIC 5.1, second half | optional | no | `Triton BASIC 5.1, second half`, 1024, `a7aa5b900f33a4e7e973ccf4fc07cc7b02dbd336`, ideal |
+| `triton.humbug51b` | Triton Humbug 5.1, second half | optional | no | `Triton Humbug 5.1, second half`, 1024, `c672ce87944a91f481c66202b7f1109348c3c6d1`, ideal |
+| `triton.humbug52a` | Triton Humbug 5.2, first half | optional | no | `Triton Humbug 5.2, first half`, 1024, `ad0561c51b20684e49b180fb5d2535e2cf0e05e7`, ideal |
+| `triton.humbug52b` | Triton Humbug 5.2, second half | optional | no | `Triton Humbug 5.2, second half`, 1024, `37f5c09e43f84227e6b4b76e02ba95721dcbf2f1`, ideal |
+
+## Powertran Cortex (`cortex`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `cortex.basic1` | Cortex BASIC, IC47 | **required** | no | `Cortex BASIC, IC47`, 8192, `340829dcb7a65f2e830fd5aff82a312e3ed7918f`, ideal |
+| `cortex.basic2` | Cortex BASIC, IC46 | **required** | no | `Cortex BASIC, IC46`, 8192, `00a42fe556d4ffe1f85b2ce369f544b07fbd06d9`, ideal |
+| `cortex.basic3` | Cortex BASIC, IC45 | **required** | no | `Cortex BASIC, IC45`, 8192, `4e20c3f0b7546b803da4805cd3b8616f96c3d923`, ideal |
+| `cortex.forth1` | Cortex FIG-Forth, IC47 | optional | no | `Cortex FIG-Forth, IC47`, 8192, `0dcc7404c38aa0ae913101eb0aa98da82104b5d4`, ideal |
+| `cortex.forth2` | Cortex FIG-Forth, IC46 | optional | no | `Cortex FIG-Forth, IC46`, 8192, `0f1680e941ef60bb9bde9a4b843b78f30dff3202`, ideal |
+
+## Polycorp Poly (`poly1`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `poly1.system34` | Poly system ROM of BASIC 3.4 (bios.u86) | **required** | no | `Poly system ROM of BASIC 3.4 (bios.u86)`, 4096, `103dce01a86a47e7e235c9d2f820fa1501ab9800`, ideal |
+| `poly1.basic34_1` | Poly BASIC 3.4, 1 of 4 (bas1.u92) | **required** | no | `Poly BASIC 3.4, 1 of 4 (bas1.u92)`, 4096, `8d2d0980afb8c447cf235325e4dc15ed2a200f16`, ideal |
+| `poly1.basic34_2` | Poly BASIC 3.4, 2 of 4 (bas2.u91) | **required** | no | `Poly BASIC 3.4, 2 of 4 (bas2.u91)`, 4096, `0b37f2dfa241fac1bf06ca93b19e44a660c7758e`, ideal |
+| `poly1.basic34_3` | Poly BASIC 3.4, 3 of 4 (bas3.u90) | **required** | no | `Poly BASIC 3.4, 3 of 4 (bas3.u90)`, 4096, `d22edea312567596b4ef92290ffe52a25de01487`, ideal |
+| `poly1.basic34_4` | Poly BASIC 3.4, 4 of 4 (bas4.u89) | **required** | no | `Poly BASIC 3.4, 4 of 4 (bas4.u89)`, 4096, `4e41ea2ec127b9ed277f5a62d52cb3432d64aa84`, ideal |
+| `poly1.system23` | Poly system ROM of BASIC 2.3 (plrt16v3e9.u86) | optional | no | `Poly system ROM of BASIC 2.3 (plrt16v3e9.u86)`, 4096, `b642c281e54ad9698cfaec19508ae8b4df50c296`, ideal |
+| `poly1.basic23_1` | Poly BASIC 2.3, 1 of 4 (v3bas1.u92) | optional | no | `Poly BASIC 2.3, 1 of 4 (v3bas1.u92)`, 4096, `af1a73434c9f5524c5a1a5e19d06500ad1b643d1`, ideal |
+| `poly1.basic23_2` | Poly BASIC 2.3, 2 of 4 (v3bas2.u91) | optional | no | `Poly BASIC 2.3, 2 of 4 (v3bas2.u91)`, 4096, `54e71e34b55a5ee41a9e0da05d9c9cbcb2fb80c2`, ideal |
+| `poly1.basic23_3` | Poly BASIC 2.3, 3 of 4 (v3bas3.u90) | optional | no | `Poly BASIC 2.3, 3 of 4 (v3bas3.u90)`, 4096, `214aab19e096ddfd417993d48c11f81ec139fef3`, ideal |
+| `poly1.basic23_4` | Poly BASIC 2.3, 4 of 4 (v3bas4.u89) | optional | no | `Poly BASIC 2.3, 4 of 4 (v3bas4.u89)`, 4096, `41482517a5dfc64f3728732b3907cee636674de4`, ideal |
+| `poly1.system31` | Poly system ROM of BASIC 3.1 (sys31.u86) | optional | no | `Poly system ROM of BASIC 3.1 (sys31.u86)`, 4096, `934f84a7a99a76b0a017379a6ecd8a8e444cd085`, ideal |
+| `poly1.basic31_1` | Poly BASIC 3.1, 1 of 4 (bas1.u92) | optional | no | `Poly BASIC 3.1, 1 of 4 (bas1.u92)`, 4096, `330d31b5c90c82c08c62e2df40669ca62c8fffed`, ideal |
+| `poly1.basic31_2` | Poly BASIC 3.1, 2 of 4 (bas2.u91) | optional | no | `Poly BASIC 3.1, 2 of 4 (bas2.u91)`, 4096, `7da2663f253031a587705b9db9a18e93ba4db2cf`, ideal |
+| `poly1.basic31_3` | Poly BASIC 3.0 and 3.1, 3 of 4 (bas3.u90) | optional | no | `Poly BASIC 3.0 and 3.1, 3 of 4 (bas3.u90)`, 4096, `7912a9da29d682bb5922f3adf6136b4efc0494dc`, ideal |
+| `poly1.basic31_4` | Poly BASIC 3.1, 4 of 4 (bas4.u89) | optional | no | `Poly BASIC 3.1, 4 of 4 (bas4.u89)`, 4096, `d413490d043845ce4a9cf5cc70bd92ddc931c837`, ideal |
+| `poly1.system30` | Poly system ROM of BASIC 3.0 (plrt17-5-11-84.u86) | optional | no | `Poly system ROM of BASIC 3.0 (plrt17-5-11-84.u86)`, 4096, `005584310f1c689a9b1bb549989c5fedabead6c4`, ideal |
+| `poly1.basic30_1` | Poly BASIC 3.0, 1 of 4 (bas1-12-12-84.u92) | optional | no | `Poly BASIC 3.0, 1 of 4 (bas1-12-12-84.u92)`, 4096, `e801db28419eedf6eebdbb5a7eb551ba36c43cd6`, ideal |
+| `poly1.basic30_2` | Poly BASIC 3.0, 2 of 4 (bas2-12-12-84.u91) | optional | no | `Poly BASIC 3.0, 2 of 4 (bas2-12-12-84.u91)`, 4096, `71c47a0d3dba096a6a79300edf56ffedce276ac6`, ideal |
+| `poly1.basic30_4` | Poly BASIC 3.0, 4 of 4 (bas4-12-12-84.u89) | optional | no | `Poly BASIC 3.0, 4 of 4 (bas4-12-12-84.u89)`, 4096, `3ec5cc49a426fc921bbadb2bcc1b86b4768627fa`, ideal |
+| `poly1.systemdev` | Poly system ROM of the development Poly (slrt15_00f9.bin) | optional | no | `Poly system ROM of the development Poly (slrt15_00f9.bin)`, 4096, `c5c74b0f66e8969c12db03899244e18228be38eb`, ideal |
+| `poly1.proteus` | Proteus ROM, version 3.0 (proteusv30) | **required** | no | `Proteus ROM, version 3.0 (proteusv30)`, 4096, `b00a4c13cb3bb5b1a7b5eabdc0cb0415de001d4d`, ideal<br>`the same, as read from the chip`, 4096, `f73aff8b3d85448f603a2fe807e3a7e02550db27`, ideal |

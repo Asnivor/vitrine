@@ -268,6 +268,18 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     const bool colour = sync.get_string("model") == "specialist-mx" || sync.get_string("colour") != "none";
     return find_bezel(colour ? "tv" : "bwtv");
   }
+  if (core == "dai") {
+    return find_bezel("tv"); // its modulator went to a colour television
+  }
+  if (core == "applix") {
+    return find_bezel("c1084s"); // an RGB monitor of the time, on its RGBI connector
+  }
+  if (core == "triton") {
+    return find_bezel("bwtv"); // the kit has a modulator, for a black-and-white TV
+  }
+  if (core == "pegasus") {
+    return find_bezel("bwtv"); // a black-and-white picture for a television or a monitor
+  }
   if (core == "bk") {
     return find_bezel("tv"); // its colour output went to a television with an RGB input
   }
@@ -345,6 +357,17 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   }
   if (core == "einstein") {
     return find_bezel("tatung"); // Tatung's colour monitor, sold beside it
+  }
+  if (core == "osborne") {
+    // the machine's own front, its tube built in
+    return find_bezel(sync.get_string("model") == "executive" ? "osborneexec" : "osborne1");
+  }
+  if (core == "kaypro") {
+    const auto& model = sync.get_string("model");
+    return find_bezel(model == "kaypro4" ? "kaypro2" : model.c_str()); // the 4 has the II's front
+  }
+  if (core == "qx10") {
+    return find_bezel(sync.get_string("video") == "colour" ? "cm8833" : "qx10");
   }
   if (core == "lynx") {
     // the Lynx had an aerial lead and an RGB socket; most were tuned into a television (the manual's first

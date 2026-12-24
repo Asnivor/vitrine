@@ -7,6 +7,7 @@ This folder groups the disk-image format implementations and dispatch code.
 - [`apple/`](apple/README.md): Apple sector and WOZ disk formats.
 - [`atari8/`](atari8/README.md): the Atari 8-bit's ATR, XFD, DCM and ATX.
 - [`cgd/`](cgd/README.md): the Colour Genie's CGD.
+- [`cpm/`](cpm/README.md): the disks of the portable CP/M machines (Osborne, Kaypro, Epson QX-10).
 - [`ct_raw/`](ct_raw/): SPS CT Raw flux format.
 - [`d81/`](d81/README.md): Commodore D81 disk images.
 - [`dsk/`](dsk/README.md): CPC DSK and extended DSK images.
@@ -16,6 +17,8 @@ This folder groups the disk-image format implementations and dispatch code.
 - [`hxc_stream/`](hxc_stream/): HXC stream decoder.
 - [`imd/`](imd/README.md): ImageDisk IMD images.
 - [`ipf/`](ipf/): SPS IPF container.
+- [`cortex_dsk/`](cortex_dsk/README.md): the Powertran Cortex's sector images.
+- [`flex_dsk/`](flex_dsk/README.md): FLEX and POLYSYS disks, in FM (the Polycorp Poly).
 - [`jvc_vdk/`](jvc_vdk/README.md): JVC and VDK sector formats.
 - [`kryoflux/`](kryoflux/): KryoFlux stream decoder.
 - [`larken/`](larken/README.md): the ZX81's Larken LDOS disks.
