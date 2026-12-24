@@ -10,6 +10,7 @@
 #include "cores/registry.h"
 
 #include "cores/adam/adam.h"
+#include "cores/alphatronic/alphatronic.h"
 #include "cores/agat/agat.h"
 #include "cores/amiga/amiga_core.h"
 #include "cores/amstradcpc/amstrad_cpc.h"
@@ -93,6 +94,8 @@
 #include "cores/ql/ql.h"
 #include "cores/qx10/qx10.h"
 #include "cores/radio86rk/radio86rk.h"
+#include "cores/rm380z/rm380z.h"
+#include "cores/rm480z/rm480z.h"
 #include "cores/rx78/rx78.h"
 #include "cores/samcoupe/sam_coupe.h"
 #include "cores/sc3000/sc3000.h"
@@ -106,6 +109,7 @@
 #include "cores/tmc600/tmc600.h"
 #include "cores/thomson/thomson.h"
 #include "cores/ti99/ti99.h"
+#include "cores/tiki100/tiki100.h"
 #include "cores/triton/triton.h"
 #include "cores/trs80/trs80.h"
 #include "cores/tvc/tvc.h"
@@ -156,7 +160,8 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &vector06_factory(), &pmd85_factory(), &pasopia_factory(), &kc87_factory(), &z88_factory(),
       &m100_factory(), &tutor_factory(), &osborne_factory(), &kaypro_factory(), &qx10_factory(),
       &dai_factory(), &pegasus_factory(), &ut88_factory(), &applix_factory(), &triton_factory(), &cortex_factory(),
-      &poly1_factory(), &jr100_factory(), &jr200_factory(), &basicmaster_factory(), &bml3_factory(),
+      &poly1_factory(), &tiki100_factory(), &alphatronic_factory(), &rm380z_factory(), &rm480z_factory(),
+      &jr100_factory(), &jr200_factory(), &basicmaster_factory(), &bml3_factory(),
       &vip_factory(), &elf2_factory(), &telmac_factory(), &comx35_factory(), &pecom_factory(),
       &tmc600_factory(), &phc25_factory(), &rx78_factory(), &smc777_factory(), &fp1100_factory(),
       &multi8_factory(), &iq151_factory(), &ondra_factory(), &juku_factory(), &a5105_factory(),

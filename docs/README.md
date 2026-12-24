@@ -200,6 +200,10 @@ into that repo and will drift.
 | [specialist.md](specialist.md) | The Specialist core (status first): the Specialist, Lik, Specialist M and Specialist MX, eleven ROM sets, the 384 x 256 picture and its colour boards, the keyboard read from both sides, tapes, the MX's pages, timer and disks, firmware and compatibility |
 | [bk.md](bk.md) | The Elektronika BK core (status first): BK-0010, BK-0010-01 and BK-0011M, the 1801VM1 and its timing, FOCAL and BASIC, the pages, palettes and frame interrupt, tapes and .bin files, the floppy controller, the AY and the Covox, firmware and compatibility |
 | [newbrain.md](newbrain.md) | The Grundy NewBrain core (status first): models A and AD, the Z80A and the COP420 running their own ROMs, the picture that takes the bus, the fluorescent display, two cassettes, the printer, firmware and compatibility |
+| [tiki100.md](tiki100.md) | The Tiki 100 core (status first): Kontiki 100 and Tiki 100, the picture of 1024 dots, KP/M and TIKO disks of every size, sound, firmware and compatibility |
+| [alphatronic.md](alphatronic.md) | The Triumph-Adler alphaTronic PC core (status first): European, American and BiCom graphics models, cassettes, cartridges, the floppy unit, firmware and compatibility |
+| [rm380z.md](rm380z.md) | The Research Machines 380Z core (status first): COS 4.0 with 80 columns and COS 3.4 with 40, the graphics board, single-density disks, cassettes, firmware and compatibility |
+| [rm480z.md](rm480z.md) | The Research Machines LINK 480Z core (status first): both marks, BASIC in ROM, colour graphics, cassettes, why it has no disk unit, firmware and compatibility |
 | [basicmaster.md](basicmaster.md) | The Hitachi Basic Master Jr core (status first): the 6800, its colour adapter and monitor, tapes, firmware and what was checked |
 | [bml3.md](bml3.md) | The Hitachi Basic Master Level 3 and S1 core (status first): the Mark 5, its picture with the CRTC, tapes, the MP-1802's disks and firmware |
 | [jr100.md](jr100.md) | The National JR-100 and Panasonic JR-100U core (status first): the MB8861, the 6522, `.prg` tapes and firmware |

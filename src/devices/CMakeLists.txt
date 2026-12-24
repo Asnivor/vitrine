@@ -350,6 +350,8 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/vtech/vtech_disk.h
   storage/floppy/formats/d88/d88.cpp
   storage/floppy/formats/d88/d88.h
+  storage/floppy/formats/cpm/cpm_disks.cpp
+  storage/floppy/formats/cpm/cpm_disks.h
   storage/floppy/formats/disk_formats.h
   storage/floppy/formats/dsk/dsk_format.cpp
   storage/floppy/formats/ct_raw/ct_raw_format.cpp
@@ -366,8 +368,6 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/sam/sam_formats.cpp
   storage/floppy/formats/oric/oric_formats.cpp
   storage/floppy/formats/oric/oric_formats.h
-  storage/floppy/formats/cpm/cpm_disks.cpp
-  storage/floppy/formats/cpm/cpm_disks.h
   storage/floppy/formats/sorcerer/sorcerer_formats.cpp
   storage/floppy/formats/sorcerer/sorcerer_formats.h
   storage/floppy/formats/thomson/sap.cpp

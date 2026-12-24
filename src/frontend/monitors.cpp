@@ -315,6 +315,16 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "newbrain") {
     return find_bezel("bwtv"); // no colour at all: a black-and-white television or a monitor
   }
+  if (core == "rm380z" || core == "rm480z") {
+    const std::string& monitor = settings.get_string("monitor");
+    return find_bezel(monitor == "colour" ? "cub" : "gt65"); // schools had the Cub, and green Sanyo sets before it
+  }
+  if (core == "alphatronic") {
+    return find_bezel(settings.get_string("monitor") == "amber" ? "gt65" : "cm8833"); // a green-screen set, or a colour one
+  }
+  if (core == "tiki100") {
+    return find_bezel("cm8833"); // it was sold with a colour monitor of the Philips family
+  }
   if (core == "jr100") {
     return find_bezel("bwtv"); // black and white, through its modulator
   }

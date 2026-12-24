@@ -109,7 +109,10 @@ bool starts(Data d, std::string_view text, std::size_t at = 0) {
 }
 // The machines whose .cpm files are images of sectors. The table of CP/M disks may have others' formats too.
 constexpr std::string_view kCpmDiskMachines = "osborne kaypro qx10";
-bool cpm_sectors(Data d) { return devices::identify_cpm_sectors(d, kCpmDiskMachines) != nullptr; }
+bool cpm_sectors(Data d) {
+  const auto* format = devices::identify_cpm_sectors(d); // of all, or another machine's disk could pass for one of these
+  return format != nullptr && kCpmDiskMachines.find(format->machines) != std::string_view::npos;
+}
 bool extended_dsk(Data d) { return starts(d, "EXTENDED"); }
 bool plain_dsk(Data d) { return devices::is_cpc_dsk(d) && !extended_dsk(d); }
 
@@ -477,8 +480,8 @@ const auto kFormats = std::to_array<Format>({
     Format{"pc98disk", "PC-98 disk (DCP, DCU and others)", Kind::Disk, "dcp dcu d98 98d tfd dup flp", "pc98", nullptr, ""},
     Format{"comxdisk", "IMG (COMX-35)", Kind::Disk, "img", "comx35", sized<71680>, kBySize},
     Format{"sectors", "sectors", Kind::Disk, "dsk img ima bin st di1 di2 360 720 144 vfd flp do po xfd jvc xdf hdm 2hd sf7", "",
-           sized<143360, 163840, 184320, 256256, 327680, 368640, 409600, 655360, 737280, 819200, 829440, 839680, 1228800, 1261568,
-                 1310720, 1474560, 2949120>, kBySize},
+           sized<81920, 92160, 143360, 163840, 184320, 204800, 256256, 327680, 368640, 409600, 655360, 737280, 819200, 829440, 839680,
+                 1228800, 1261568, 1310720, 1474560, 2949120>, kBySize},
     // ---- microdrive cartridges
     Format{"mdv", "MDV (QL microdrive)", Kind::Disk, "mdv mdi mdump", "ql", [](Data d, std::uint64_t size) {
              return starts(d, "Mdv") && starts(d, "Dump", 4) ? kSignature

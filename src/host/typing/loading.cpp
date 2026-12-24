@@ -909,6 +909,9 @@ constexpr Loading kLoading[] = {
     {"msx", "", "dsk", "~600\n"}, // to "Enter date", which a disk without AUTOEXEC asks
     {"tvc", "", kTapes, "~500 ~100 LOAD\n"}, // the title waits for a key; a space before a command does no harm
     {"primo", "", "ptp pri wav csw", "~150LOAD\n"},
+    {"alphatronic", "", kTapes, "~150CLOAD\n"},
+    {"alphatronic", "", "dsk img td0 imd hfe", "~450\n"}, // Disk BASIC asks "How many files"; CP/M takes an empty line
+    {"rm380z", "", "img dsk imd td0 hfe scp", "~100B"},
     {"rx78", "", "wav csw", "~130MON\n~20L\n~20\n"}, // the monitor's load, for the first file on the tape
     {"phc25", "", "wav csw", "~100{1}\n~100CLOAD\n"}, // to "Screen ?" first
     {"fp1100", "", "wav csw", "~250RUN \"CAS0:(F)\"\n"}, // a BASIC program at 1200 baud; machine code needs LOADM
@@ -1216,7 +1219,7 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
       if (core == "aquarius") {
         script += "{Tape}RUN\n";
       }
-      if (tape && one_of(core, "comx35 pecom tmc600")) {
+      if (tape && one_of(core, "alphatronic comx35 pecom tmc600")) {
         script += "{Tape}RUN\n";
       }
       if (core == "zx81" && !zx81_starts_itself(data)) {

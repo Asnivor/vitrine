@@ -51,6 +51,12 @@ TEST_CASE("CP/M disks: their sizes", "[cpm-disk]") {
   CHECK(cpm_disk_format("kaypro-2").image_bytes() == 204800);
   CHECK(cpm_disk_format("kaypro-4").image_bytes() == 409600);
   CHECK(cpm_disk_format("qx10").image_bytes() == 405504);
+  CHECK(cpm_disk_format("tiki-90k").image_bytes() == 92160);
+  CHECK(cpm_disk_format("tiki-200k").image_bytes() == 204800);
+  CHECK(cpm_disk_format("tiki-400k").image_bytes() == 409600);
+  CHECK(cpm_disk_format("tiki-800k").image_bytes() == 819200);
+  CHECK(cpm_disk_format("rm380z-sd").image_bytes() == 81920);
+  CHECK(cpm_disk_format("alphatronic").image_bytes() == 327680);
   CHECK(cpm_disk_format("iq151").image_bytes() == 256256);
   CHECK(cpm_disk_format("robotron-800").image_bytes() == 819200);
   CHECK(cpm_disk_format("juku").image_bytes() == 819200);

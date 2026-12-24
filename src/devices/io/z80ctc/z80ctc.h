@@ -69,6 +69,8 @@ public:
   // CLK/TRG driven by a free-running clock: an active edge every `period` cycles, the first at `phase`
   // (0 period: back to a level input). Fixed wiring, so not part of the state.
   void set_trigger_clock(int channel, int period, std::int64_t phase);
+  // The same for a machine that switches what drives the input while it runs: a counter goes on from where it was.
+  void switch_trigger_clock(int channel, int period, std::int64_t phase, std::int64_t cycle);
 
   // Runs the channels up to `cycle`: every zero count at or before it, in order.
   void run_to(std::int64_t cycle);
