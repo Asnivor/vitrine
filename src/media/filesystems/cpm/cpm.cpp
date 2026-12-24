@@ -496,7 +496,7 @@ std::unique_ptr<FilingSystem> open_cpm_copy(std::shared_ptr<const Source> source
   }
   shape.blocks = static_cast<std::uint32_t>((source->size() - start) / shape.block);
   auto cpm = std::make_unique<CpmCopy>(std::move(source), shape);
-  return cpm->plausible() && !cpm->list().empty() ? std::move(cpm) : nullptr;
+  return cpm->plausible() && !cpm->list(nullptr).empty() ? std::move(cpm) : nullptr;
 }
 
 } // namespace vitrine::media

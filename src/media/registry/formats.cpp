@@ -25,6 +25,7 @@
 #include "devices/storage/floppy/formats/imsai_dsk/imsai_dsk.h"
 #include "devices/storage/floppy/formats/cortex_dsk/cortex_dsk.h"
 #include "devices/storage/floppy/formats/flex_dsk/flex_dsk.h"
+#include "devices/storage/floppy/formats/h8d/h8d.h"
 #include "devices/storage/floppy/formats/jvc_vdk/jvc_vdk.h"
 #include "devices/storage/floppy/formats/larken/larken.h"
 #include "devices/storage/floppy/formats/mits_dsk/mits_dsk.h"
