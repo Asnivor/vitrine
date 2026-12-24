@@ -89,7 +89,7 @@ const std::vector<Row>& rows() {
         both("Key Pad 8", "8", '8', "Keypad 8", 1.0f, kPlain),
         both("Key Pad 9", "9", '9', "Keypad 9", 1.0f, kPlain)}},
       {{silent("Key Ctrl", "CTRL", "Left Ctrl, Right Ctrl", 1.0f, kShift),
-        silent("Key Shift Lock", "SHIFT LOCK", "Caps Lock", 1.5f, kPlain),
+        silent("Key Shift Lock", "SHIFT LOCK", "CapsLock", 1.5f, kPlain),
         letter("Key A", "A"),
         letter("Key S", "S"),
         letter("Key D", "D"),
@@ -132,7 +132,7 @@ const std::vector<Row>& rows() {
         both("Key Home", "HOME CURSOR", 0x8E, "Home", 1.25f, kModifier),
         both("Key Clear", "CLEAR", 0x8B, "Keypad =", 1.25f, kModifier), gap(1.0f),
         both("Key Pad 0", "0", '0', "Keypad 0", 1.0f, kPlain), both("Key Pad .", ".", '.', "Keypad .", 1.0f, kModifier),
-        both("Key Pad +", "+", '+', "Keypad +", 1.0f, kModifier)}},
+        both("Key Pad +", "+", '+', "Keypad Plus", 1.0f, kModifier)}},
   };
   return kRows;
 }
