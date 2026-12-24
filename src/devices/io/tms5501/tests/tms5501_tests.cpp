@@ -118,3 +118,23 @@ TEST_CASE("TMS5501 serial port", "[tms5501]") {
   receiver.run_to(110'000);
   CHECK((receiver.read(3, 110'000) & 0x09) == 0x09);
 }
+
+TEST_CASE("TMS5501 input 7 interrupts in timer 5's place", "[tms5501]") {
+  Lines lines;
+  Chip chip(lines, kClock);
+  chip.power_on(0);
+  chip.write(8, 0x80, 0);
+  chip.write(4, 0x08, 0);
+  chip.set_input7(true);
+  CHECK_FALSE(chip.interrupt()); // the timer has the place
+  chip.set_input7(false);
+
+  chip.write(4, 0x0C, 0);
+  chip.write(13, 1, 0);
+  chip.run_to(1000);
+  CHECK_FALSE(chip.interrupt()); // and now the input
+  chip.set_input7(true);
+  CHECK(chip.acknowledge() == 0xFF);
+  chip.set_input7(true);
+  CHECK_FALSE(chip.interrupt()); // only its rise
+}

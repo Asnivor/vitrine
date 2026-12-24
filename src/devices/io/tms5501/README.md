@@ -6,6 +6,8 @@ Texas Instruments' TMS5501 multifunction input/output controller, an 8080's comp
 eight outputs, five interval timers of 128 clocks a count, and an interrupt controller with a mask that puts the RST
 instructions on the bus. The Compucolor II (`src/cores/compucolor/`) has one, and drives its disks through the serial
 port.
+instructions on the bus. The Compucolor II (`src/cores/compucolor/`) drives its disks through the serial port; the DAI
+(`src/cores/dai/`) reads its keyboard and takes its picture's interrupt through the inputs.
 
 ## Origin
 

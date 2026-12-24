@@ -3,7 +3,8 @@
 // Derived from: MAME src/devices/machine/tms5501.cpp, tms5501.h
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors.
 //   A template over its machine, driven by the times of its events instead of MAME's timers and serial interface;
-//   the receiver samples the middle of each bit; a change of the clock test bit changes the bit rate at once.
+//   the receiver samples the middle of each bit; a change of the clock test bit changes the bit rate at once; input
+//   7 interrupts.
 
 #pragma once
 
@@ -124,6 +125,13 @@ public:
     }
     sense_ = level;
   }
+  // Input 7, whose rising edge interrupts in timer 5's place when a command asks for it.
+  void set_input7(bool level) {
+    if (level && !input7_ && (command_ & kInput7Interrupts) != 0) {
+      pending_ |= kTimerInterrupts.back();
+    }
+    input7_ = level;
+  }
   // The receiver's pin changes at `now`.
   void serial_input(bool level, std::int64_t now) {
     run_to(now);
@@ -163,6 +171,7 @@ public:
       archive.sync("mask", mask_);
       archive.sync("pending", pending_);
       archive.sync("sense", sense_);
+      archive.sync("input7", input7_);
       archive.sync_array("timers", std::span(timer_due_));
       archive.sync("transmit_buffer", transmit_buffer_);
       archive.sync("transmit_full", transmit_full_);
@@ -329,6 +338,7 @@ private:
   std::uint8_t mask_ = 0;
   std::uint8_t pending_ = 0;
   bool sense_ = false;
+  bool input7_ = false;
   std::array<std::int64_t, kTimers> timer_due_ = [] {
     std::array<std::int64_t, kTimers> none{};
     none.fill(kNever);

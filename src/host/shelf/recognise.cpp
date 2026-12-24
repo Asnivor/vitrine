@@ -100,12 +100,33 @@ constexpr FolderWord kFolders[] = {
     {"color computer", "dragon", "coco"},
     {"colour computer", "dragon", "coco"},
     {"coco", "dragon", "coco"},
+    {"dragon beta", "dragonbeta"},
+    {"dragon 128", "dragonbeta"},
+    {"dragon alpha", "dragon", "dragonpro"},
+    {"dragon professional", "dragon", "dragonpro"},
+    {"dragon 200-e", "dragon", "dragon200e"},
+    {"dragon 200e", "dragon", "dragon200e"},
+    {"dragon200e", "dragon", "dragon200e"},
+    {"dragon 200", "dragon", "dragon200"},
+    {"tano dragon", "dragon", "tanodragon"},
+    {"cp 400", "dragon", "cp400"},
+    {"cp-400", "dragon", "cp400"},
+    {"cp400", "dragon", "cp400"},
+    {"mx-1600", "dragon", "mx1600"},
+    {"mx1600", "dragon", "mx1600"},
+    {"cd-6809", "dragon", "cd6809"},
+    {"cd6809", "dragon", "cd6809"},
+    {"micro-sep", "dragon", "microsep"},
     {"dragon data", "dragon"},
     {"dragon", "dragon"},
     {"mc-10", "mc10"},
     {"mc10", "mc10"},
     {"matra alice", "mc10"},
     {"colour genie", "cgenie"},
+    {"trs-80 model 100", "m100"},
+    {"trs 80 model 100", "m100"},
+    {"tandy 102", "m100", "t102"},
+    {"tandy 200", "m100", "t200"},
     {"video genie", "trs80", "videogenie"},
     {"system 80", "trs80", "videogenie"},
     {"system-80", "trs80", "videogenie"},
@@ -214,6 +235,19 @@ constexpr FolderWord kFolders[] = {
     {"super 80", "super80"},
     {"microbee", "microbee"},
     {"galaksija", "galaksija"},
+    {"tomy tutor", "tutor"},
+    {"tomy pyuuta jr", "tutor", "pyuutajr"},
+    {"pyuuta jr", "tutor", "pyuutajr"},
+    {"tomy pyuuta", "tutor", "pyuuta"},
+    {"pyuuta", "tutor", "pyuuta"},
+    {"cambridge z88", "z88"},
+    {"z88", "z88"},
+    {"z9001", "kc87"},
+    {"z 9001", "kc87"},
+    {"kc87", "kc87"},
+    {"kc 87", "kc87"},
+    {"kc85-1", "kc87"},
+    {"kc 85-1", "kc87"},
     {"kc85", "kc85"},
     {"kc 85", "kc85"},
     {"robotron kc", "kc85"},
@@ -236,6 +270,14 @@ constexpr FolderWord kFolders[] = {
     {"compclr2", "compucolor"},
     {"astrocde", "astrocade"},
     {"professional arcade", "astrocade"},
+    {"dai personal computer", "dai"},
+    {"aamber pegasus", "pegasus"},
+    {"applix 1616", "applix"},
+    {"transam triton", "triton"},
+    {"powertran cortex", "cortex"},
+    {"polycorp poly", "poly1"},
+    {"applix", "applix"},
+    {"indata dai", "dai"},
     {"vector-06c", "vector06"},
     {"vector 06c", "vector06"},
     {"vector06c", "vector06"},
@@ -401,6 +443,14 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   }
   if (ext == "z80" && starts(d, "\xD3\xD3\xD3", 13)) { // Headersave, the Z 1013's own
     return {"z1013"};
+  }
+  // A Z 9001's program counts its records from 0, a KC 85/2's from 1; BASIC's files do on both.
+  if (starts(d, "KC-TAPE by AF", 1) && d.size() > 16) {
+    return d[16] == 0 ? std::vector<std::string>{"kc87"} : std::vector<std::string>{"kc85", "kc87"};
+  }
+  if (ext == "com") { // a Z 9001's by its header record or an emulator plug-in's; else a PC's or CP/M's program
+    const bool header = starts(d, "COM", 8) && d.size() > 16 && d[16] >= 2 && d[16] <= 4;
+    return starts(d, "\xCD\x20" "B:") || header ? std::vector<std::string>{"kc87"} : std::vector<std::string>{};
   }
   if (ext == "ptp" && devices::is_pmd85_tape(d)) { // else a Primo's
     return {"pmd85"};
@@ -613,7 +663,13 @@ const std::vector<ExtensionCores>& extensions() {
       {"c10", {"mc10"}},
       {"ddp", {"adam"}},
       {"col", {"adam", "pv2000"}},
-      {"kcc", {"kc85"}},
+      {"kcc", {"kc85", "kc87"}},
+      {"sss", {"kc85", "kc87"}},
+      {"ba", {"m100"}},
+      {"co", {"m100"}},
+      {"epr", {"z88"}},
+      {"63", {"z88"}},
+      {"com", {}},
       {"tp2", {"kc85"}},
       {"853", {"kc85"}},
       {"rpk", {"ti99"}},
@@ -625,6 +681,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"po", {}},
       {"z13", {"z1013"}},
       {"lvt", {"lviv"}},
+      {"dai", {"dai"}},
       {"r0m", {"vector06"}},
       {"fdd", {"vector06"}},
       {"edd", {"vector06"}},
@@ -667,7 +724,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"m65", {"microtan"}},
       {"jv1", {"trs80"}},
       {"jv3", {"trs80"}},
-      {"dmk", {"trs80"}},
+      {"dmk", {"trs80", "dragonbeta"}},
       {"cmd", {}},
       {"sbt", {"samcoupe"}},
       {"sdf", {"samcoupe"}},
@@ -786,7 +843,9 @@ Recognised recognise(const std::filesystem::path& path, std::string_view name, s
   // C64's TAP, which some programs also wrote for a VIC-20's tape; and a DSK's sectors.
   const bool certain = cores.size() == 1 && ext != "rom" && ext != "tap" && ext != "dsk";
   const bool by_contents = !cores.empty();
-  if (!by_contents && (ext == "bin" || ext == "bas")) {
+  // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges are kept so.
+  const bool cartridge = ext == "bin" && (folder.core == "tutor" || folder.core == "z88");
+  if (!by_contents && !cartridge && (ext == "bin" || ext == "bas")) {
     return result;
   }
   if (!by_contents) {

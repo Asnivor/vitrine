@@ -238,6 +238,8 @@ to 64 MB. They have been tried so:
 | TRSDOS | the TRS-80's, single and double density: TRSDOS 2.3 and 6, LDOS, DOSPLUS, MULTIDOS and NEWDOS/80, and the Model III's TRSDOS 1.3 | no |
 | Sega Disk BASIC | the SF-7000's SF7 | no |
 | Lynx | the Camputers Lynx's own disks (LDF) | no |
+| DragonDOS (and SuperDOS) | the Dragon's VDK, and JVC with or without its header; both copies of the directory are kept | yes |
+| OS-9 (RBF) | the Dragon's and the Color Computer's, NitrOS-9's too: folders, dates and attributes. Disks whose map has a bit for several sectors are read only. A first track with fewer sectors than the others (the Dragon Beta's) is allowed for | yes |
 | Agat DOS | the Agat's 840K disks (DSK, NIB, IM, AIM), Apple DOS 3.3 with 21 sectors, and Russian names | no |
 | RT-11 | the disks of the UKNC and the BK (DSK, IMG, BKD) in DEC's system, FODOS and RAFOS too | no |
 | Microsoft's disk BASICs | the Color Computer's Disk BASIC, Thomson's DOS (each side a volume of its own), F-BASIC on the FM-7, N88-BASIC and N-BASIC on the PC-88 and PC-98; one reader with a table of layouts | no |
@@ -268,6 +270,7 @@ block is missing or its check is wrong. What a game's own loader reads has no he
 | Radio-86RK and its relatives, Specialist, Orion-128 | RK, RKR, RKA, GAM, RKS, RKO and the like |
 | APF Imagination Machine | CAS, CPF, APT, known by their size |
 | PK-01 Lviv | LVT, LVR, LV0 to LV5 |
+| DAI | DAI, and the same files as BAS, BIN and TAB |
 | Vector-06C | ROM, R0M, VEC; CAS and BAS |
 | PMD 85 | PTP, PMD, 02B |
 | Memotech MTX | MTX |
