@@ -15,7 +15,7 @@ left out. Who does what, and what is parked, is in [remaining-machines-plan.md](
 | Yugoslavia | PEL Galeb and Orao; Ivel Ultra |
 | Romania, Poland, Estonia | CoBra; ComPAN 8 |
 | USSR | Irisha (no software found) |
-| USA | TRS-80 Model II; Compucolor II; Interact; Altair 8800, IMSAI 8080, Sol-20; Heathkit H8; Bally Astrocade; APF Imagination Machine; VideoBrain; KIM-1, SYM-1, AIM-65; Zenith Z-100; Mindset |
+| USA | Compucolor II; Interact; Altair 8800, IMSAI 8080, Sol-20; Heathkit H8; Bally Astrocade; APF Imagination Machine; VideoBrain; KIM-1, SYM-1, AIM-65; Zenith Z-100; Mindset |
 | Japan | Sony SMC-70 (no ROMs found); Casio FP-1000 (its main ROM isn't dumped); NEC PC-100; Epson HX-20; Sega AI Computer |
 | Korea, Hong Kong, Brazil | Samsung SPC-1000 and SPC-1500; CCE MC-1000 (and the Rabbit RX83) |
 | Australia, New Zealand | TEC-1; Baby 2650 |
@@ -26,7 +26,7 @@ left out. Who does what, and what is parked, is in [remaining-machines-plan.md](
 - **Macintosh:** SE/30, Classic, II, LC and later. **Apple II:** IIc Plus, and clones beyond the Pravetz.
 - **MSX:** more makers' MSX2 machines. **NEC:** more PC-98s.
 - **Commodore:** C65 (a prototype).
-- **TRS-80:** MAX-80, Aster CT-80.
+- **TRS-80:** Model 16 (its 68000 and Xenix).
 - VTech Laser 350, 500 and 700.
 
 ## Not in any plan yet

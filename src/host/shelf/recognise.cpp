@@ -153,6 +153,18 @@ constexpr FolderWord kFolders[] = {
     {"genie", "trs80", "geniei"},
     {"lnw80", "trs80", "lnw80"},
     {"lnw-80", "trs80", "lnw80"},
+    {"aster ct-80", "trs80", "ct80"},
+    {"aster ct80", "trs80", "ct80"},
+    {"ct-80", "trs80", "ct80"},
+    {"max-80", "trs80", "max80"},
+    {"lobo max80", "trs80", "max80"},
+    {"trs-80 model iii", "trs80", "modeliii"},
+    {"trs-80 model ii", "trs80m2", "model2"},
+    {"trs-80 model 2", "trs80m2", "model2"},
+    {"trs-80 model 12", "trs80m2", "model12"},
+    {"trs-80 model 16", "trs80m2", "model12"},
+    {"trs80m2", "trs80m2", "model2"},
+    {"trs80m12", "trs80m2", "model12"},
     {"trs 80", "trs80"},
     {"alice 32", "mc10", "alice32"},
     {"alice 90", "mc10", "alice90"},
@@ -527,6 +539,13 @@ bool is_lisa_boot_disk(std::span<const std::uint8_t> d, std::uint64_t size) {
   return office || own;
 }
 
+// A DMK says how long its tracks are. One of 8 inches or high density has over 10,000 bytes, a TRS-80's own 6,400.
+bool has_long_dmk_tracks(std::span<const std::uint8_t> d) {
+  constexpr std::size_t kHeader = 16;
+  constexpr int kLong = 10'000;
+  return d.size() >= kHeader && (d[2] | d[3] << 8) >= kLong;
+}
+
 // The contents' machines, or nothing where they don't tell.
 std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const std::uint8_t> d, std::uint64_t size) {
   if (starts(d, "C64-TAPE-RAW") && d.size() > 13) {
@@ -689,6 +708,21 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   }
   if (ext == "cmd") { // a TRS-80 program: a name (05h) or a block to load (01h); not a Windows script
     return !d.empty() && (d[0] == 0x05 || d[0] == 0x01) ? std::vector<std::string>{"trs80"} : std::vector<std::string>{};
+  }
+  // 77 long tracks are a Model II's (or a MAX-80's), 80 a Dragon Beta's.
+  if (ext == "dmk" && has_long_dmk_tracks(d)) {
+    if (d[1] == 77) {
+      return {"trs80m2", "trs80"};
+    }
+    if (d[1] == 80) {
+      return {"dragonbeta", "trs80"};
+    }
+  }
+  if (ext == "imd") { // the two words a TRS-80 Model II's boot ROM looks for on track 0
+    const std::string_view text(reinterpret_cast<const char*>(d.data()), std::min<std::size_t>(d.size(), 4096));
+    if (text.find("BOOT") != std::string_view::npos && text.find("DIAG") != std::string_view::npos) {
+      return {"trs80m2"};
+    }
   }
   if (starts(d, "SYSTEME D'ARCHIVAGE PUKALL", 1)) { // SAP
     return {"thomson"};
@@ -937,7 +971,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"m65", {"microtan"}},
       {"jv1", {"trs80"}},
       {"jv3", {"trs80"}},
-      {"dmk", {"trs80", "dragonbeta"}},
+      {"dmk", {"trs80", "dragonbeta", "trs80m2"}},
       {"cmd", {}},
       {"sbt", {"samcoupe"}},
       {"sdf", {"samcoupe"}},
@@ -1028,8 +1062,17 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   if (core == "pet") { // the first PETs' BASIC can't load from a disk
     return ext == "d64" || ext == "d80" || ext == "d82" ? "4032" : "";
   }
-  if (core == "trs80" && double_density_trs80(ext, start)) { // the Model I starts from single density only
-    return "model4";
+  if (core == "trs80") {
+    const auto folder = folder_core(path);
+    if (folder.core == core && (folder.preset == "ct80" || folder.preset == "max80" || folder.preset == "modeliii")) {
+      return std::string(folder.preset); // they start from double density too
+    }
+    if (ext == "dmk" && has_long_dmk_tracks(start)) { // only the MAX-80 has drives for it
+      return "max80";
+    }
+    if (double_density_trs80(ext, start)) { // the Model I starts from single density only
+      return "model4";
+    }
   }
   if (core == "vip" && ext == "c8x") { // CHIP-8X draws in colour
     return "vp-711-colour";

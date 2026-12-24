@@ -52,6 +52,8 @@ enum Command {
 constexpr int kSourceA = 4;
 constexpr int kIo = 8;
 constexpr int kInterruptEnable = 0x20;
+constexpr int kStatusAffectsVector = 0x20; // in the interrupt control byte
+constexpr int kNoMatch = 0x10;             // in the status
 
 void advance(std::uint16_t& address, int port) {
   if ((port & 0x20) == 0) { // fixed address takes precedence over increment
@@ -205,7 +207,12 @@ int Z80Dma::complete(std::uint8_t data) {
 
 std::uint8_t Z80Dma::acknowledge() {
   pending_ = false;
-  return registers_[kVector];
+  std::uint8_t vector = registers_[kVector];
+  if ((registers_[kInterrupt] & kStatusAffectsVector) != 0) {
+    // two of its bits say why: here it is always the end of the block, perhaps with a match in it
+    vector = static_cast<std::uint8_t>((vector & 0xF9) | 0x04 | ((status_ & kNoMatch) == 0 ? 0x02 : 0));
+  }
+  return vector;
 }
 
 void Z80Dma::sync_state(emu::StateArchive& archive) {

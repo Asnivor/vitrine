@@ -2830,6 +2830,54 @@ body .dropdown-sheet {
 .osk.trs80 .lg-main1 { left: 0; right: 0; bottom: 5dp; font-size: 14dp; text-align: center; }
 .osk.trs80 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 8dp; text-align: center; }
 
+/* The Lobo MAX-80 (cores/trs80/max80.cpp): dark grey keys, beige ones round them, in a beige case. */
+.osk.max80 { background-color: #cbbfa9f2; border-color: #e2d8c5; }
+.osk.max80 .osk-row { height: 48dp; }
+.osk.max80 .osk-key {
+  height: 44dp; border-radius: 3dp; color: #f1efe9;
+  background-color: #55535a; border: 1dp #747279; border-bottom-color: #333137; border-right-color: #3a383e;
+}
+.osk.max80 .osk-key:hover { background-color: #64626a; }
+.osk.max80 .osk-key.modifier { background-color: #b9ab93; border-color: #d3c7b1; border-bottom-color: #857a66; color: #2b2824; }
+.osk.max80 .osk-key.modifier:hover { background-color: #c6b9a2; }
+.osk.max80 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.max80 .osk-label { font-size: 14dp; }
+.osk.max80 .osk-key.modifier .osk-label { color: #2b2824; font-size: 9dp; }
+.osk.max80 .osk-key.down .osk-label { color: #ffffff; }
+.osk.max80 .lg-top1 { left: 0; right: 0; top: 4dp; font-size: 12dp; text-align: center; }
+.osk.max80 .lg-main1 { left: 0; right: 0; bottom: 4dp; font-size: 14dp; text-align: center; }
+.osk.max80 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 9dp; text-align: center; }
+
+/* The TRS-80 Model II's keyboard (cores/trs80m2/keyboard.cpp): cream keys, and black ones round them. */
+.osk.trs80m2 { background-color: #3a3835f2; border-color: #d8d6d0; }
+.osk.trs80m2 .osk-row { height: 48dp; }
+.osk.trs80m2 .osk-key {
+  height: 44dp; border-radius: 3dp; color: #1d1b18;
+  background-color: #d9d2b9; border: 1dp #f0ead6; border-bottom-color: #9b947c; border-right-color: #9b947c;
+}
+.osk.trs80m2 .osk-key.modifier { background-color: #2a2827; border-color: #4a4745; border-bottom-color: #121110; border-right-color: #121110; color: #f1efe9; }
+.osk.trs80m2 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.trs80m2 .osk-label { color: #1d1b18; font-size: 14dp; }
+.osk.trs80m2 .osk-key.modifier .osk-label { color: #f1efe9; font-size: 9dp; line-height: 11dp; }
+.osk.trs80m2 .osk-key.down .osk-label { color: #ffffff; }
+.osk.trs80m2 .lg-top1 { left: 0; right: 0; top: 4dp; font-size: 12dp; text-align: center; }
+.osk.trs80m2 .lg-main1 { left: 0; right: 0; bottom: 4dp; font-size: 14dp; text-align: center; }
+
+/* The Model 12's and 16's: the same keys in the opposite colours. */
+.osk.trs80m12 { background-color: #3b413ff2; border-color: #e6e2d2; }
+.osk.trs80m12 .osk-row { height: 48dp; }
+.osk.trs80m12 .osk-key {
+  height: 44dp; border-radius: 3dp; color: #f3f3ee;
+  background-color: #232524; border: 1dp #444846; border-bottom-color: #0d0e0e; border-right-color: #0d0e0e;
+}
+.osk.trs80m12 .osk-key.modifier { background-color: #ece5cd; border-color: #fbf7e8; border-bottom-color: #a8a28b; border-right-color: #a8a28b; color: #23211c; }
+.osk.trs80m12 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.trs80m12 .osk-label { color: #f3f3ee; font-size: 14dp; }
+.osk.trs80m12 .osk-key.modifier .osk-label { color: #23211c; font-size: 9dp; line-height: 11dp; }
+.osk.trs80m12 .osk-key.down .osk-label { color: #ffffff; }
+.osk.trs80m12 .lg-top1 { left: 0; right: 0; top: 4dp; font-size: 12dp; text-align: center; }
+.osk.trs80m12 .lg-main1 { left: 0; right: 0; bottom: 4dp; font-size: 14dp; text-align: center; }
+
 /* The VTech Laser/VZ keyboard (cores/vtech/keyboard.cpp): a black case with grey keys, the BASIC keywords above
    them in orange (the VZ-200 prints them in orange) and the CTRL functions below in a paler grey. */
 .osk.vtech { background-color: #1a1b1df2; border-color: #3c3e42; }

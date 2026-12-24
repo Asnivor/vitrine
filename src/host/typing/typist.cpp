@@ -71,6 +71,12 @@ constexpr Shifted kShifted[] = {
     {"amstradcpc", '|', "Shift+@"},
     {"cbm2", '"', "Shift+Apostrophe"},
     {"ibmpc", '"', "Shift+'"},
+    {"ibmpc", '#', "Shift+3"},
+    {"ibmpc", '$', "Shift+4"},
+    {"ibmpc", '%', "Shift+5"},
+    {"ibmpc", '&', "Shift+7"},
+    {"ibmpc", '@', "Shift+2"},
+    {"ibmpc", '^', "Shift+6"},
     {"ibmpc", ':', "Shift+;"},
     {"ibmpc", '*', "Shift+8"},
     {"ibmpc", '(', "Shift+9"},
@@ -191,6 +197,15 @@ constexpr Shifted kShifted[] = {
     {"dragonbeta", '>', "Shift+Period"},
     {"dragonbeta", '?', "Shift+Slash"},
     {"dragonbeta", '\\', "Backslash"},
+    {"trs80", '#', "Shift+3"},
+    {"trs80", '$', "Shift+4"},
+    {"trs80", '%', "Shift+5"},
+    {"trs80", '\'', "Shift+7"},
+    {"trs80", '=', "Shift+Minus"},
+    {"trs80", '+', "Shift+Semicolon"},
+    {"trs80", '<', "Shift+Comma"},
+    {"trs80", '>', "Shift+Period"},
+    {"trs80", '?', "Shift+Slash"},
     {"iq151", '=', "Shift+-"},
     {"iq151", '+', "Shift+;"},
     {"iq151", '$', "Shift+4"},
@@ -285,7 +300,7 @@ constexpr std::string_view kReturns[] = {"Return", "Enter", "RET", "CR", "NewLin
 constexpr std::string_view kShifts[] = {"Shift", "Left Shift", "SHIFT (L)"};
 
 // Machines with the PC's American layout, and its names for the keys.
-constexpr std::string_view kPcLayouts[] = {"applix", "pegasus", "smc777"};
+constexpr std::string_view kPcLayouts[] = {"applix", "pegasus", "smc777", "trs80m2"};
 // Those with the Japanese one, whose marks have those names too.
 constexpr std::string_view kJapaneseLayouts[] = {"phc25", "rx78", "fp1100", "multi8"};
 

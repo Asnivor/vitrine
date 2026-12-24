@@ -93,6 +93,7 @@ ti99
 tmc600
 triton
 trs80
+trs80m2
 tutor
 tvc
 uknc

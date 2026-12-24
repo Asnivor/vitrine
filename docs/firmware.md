@@ -535,6 +535,9 @@ file can also be chosen by hand for any id.
 | `trs80.lnw_c` | LNW80 BASIC ROM C (2K, U80) | optional | no | `lnw_c.u80`, 2048, `232efbe23c3f5c2c6655466ebc0a51cf3697be9b`, ideal |
 | `trs80.lnw_c1` | LNW80 BASIC ROM C1 (2K, U77) | optional | no | `lnw_c1.u77`, 2048, `20102de89a3ee4a65366bc2d62be94da984a156b`, ideal |
 | `trs80.lnw_chargen` | LNW80 character generator (2K, U100) | optional | no | `lnw_chr.u100`, 2048, `be2a009a07e4378d070002a558705e9a0de59389`, ideal |
+| `trs80.aster` | Aster CT-80 ROM (14K: BASIC, then the boot ROM) | optional | no | `aster.rom`, 14336, `4d0a45d5a282b9f29aef8ecb3cdf6d1ca3c8cffd`, ideal |
+| `trs80.aster_chargen` | Aster CT-80 character generator (8K) | optional | no | `aster_chargen.bin`, 8192, `d3b36e232c529b95038d5ff3690a52045ba519e8`, ideal |
+| `trs80.max80` | Lobo MAX-80 boot ROM (512 bytes, E12) | optional | no | `max80.e12`, 512, `78663711c6100a67ef18382284565feda2bbbf77`, ideal |
 
 ## Colour Genie EG2000 (`cgenie`)
 
@@ -617,6 +620,17 @@ file can also be chosen by hand for any id.
 | `mz.80kv44` | MZ-80K monitor ROM (V4.4) | optional | no | `MZ-80K monitor ROM (V4.4)`, 4096, `718904c011dfcfcfabbb7dbdaaa35b9f3ac41baf`, ideal |
 | `mz.80kfd` | MZ-80K floppy interface ROM (MZ-80FD) | optional | no | `MZ-80K floppy interface ROM (MZ-80FD)`, 1024, `1f60027e8739313962a37edbf98172df7062df49`, ideal |
 | `mz.1e05` | MZ-700 floppy interface ROM (MZ-1E05) | optional | no | `MZ-700 floppy interface ROM (MZ-1E05)`, 4096, `8e9ba9ae25b1e527857862656f626fcf2d015401`, ideal |
+
+## TRS-80 Model II and 12 (`trs80m2`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `trs80m2.rom5` | TRS-80 Model II boot ROM: Version 5 (July 1983) | **required** | no | `u54.u11`, 2048, `aee0625bcbd8620b28ab705e15ad9bea804c8476`, ideal |
+| `trs80m2.rom3b` | TRS-80 Model II boot ROM: Version 3, another (May 1982) | optional | no | `cpu_11be.u11`, 2048, `3d797acedd8a71a82c695129ca764f85aa9022b2`, ideal |
+| `trs80m2.rom3` | TRS-80 Model II boot ROM: Version 3 (May 1982) | optional | no | `cpu_2119.u11`, 2048, `f308439ce266df717bfe79adcdad6024b4faa141`, ideal |
+| `trs80m2.rom2` | TRS-80 Model II boot ROM: Version 2 (July 1981) | optional | no | `8047316.u11`, 2048, `7107e2cbbe769851a4460680c2deff8e76a101b5`, ideal |
+| `trs80m2.rom1` | TRS-80 Model II boot ROM: Version 1, from floppy disks only | optional | no | `8043216.u11`, 2048, `1c7127fcc99fc351a40d3a3199ba478e783c452e`, ideal |
+| `trs80m2.characters` | TRS-80 Model II characters | **required** | no | `8043316.u9`, 2048, `32a29dc202b7fcf21838289cc3bffc51ef943dab`, ideal |
 
 ## TRS-80 MC-10 & Matra Alice (`mc10`)
 

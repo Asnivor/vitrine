@@ -1153,6 +1153,8 @@ target_link_libraries(vitrine_cgenie PUBLIC vitrine::emu PRIVATE vitrine::device
 vitrine_target_defaults(vitrine_cgenie)
 
 add_library(vitrine_trs80 STATIC
+  trs80/aster_video.cpp
+  trs80/aster_video.h
   trs80/disk.cpp
   trs80/disk.h
   trs80/graphics_board.cpp
@@ -1160,14 +1162,24 @@ add_library(vitrine_trs80 STATIC
   trs80/graphics_board.h
   trs80/keyboard.cpp
   trs80/keyboard.h
+  trs80/max80.cpp
+  trs80/max80.h
   trs80/tape.cpp
   trs80/tape.h
   trs80/trs80.cpp
   trs80/trs80.h
   trs80/video.cpp
   trs80/video.h)
-target_link_libraries(vitrine_trs80 PUBLIC vitrine::emu PRIVATE vitrine::devices)
+target_link_libraries(vitrine_trs80 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_trs80)
+
+add_library(vitrine_trs80m2 STATIC
+  trs80m2/keyboard.cpp
+  trs80m2/keyboard.h
+  trs80m2/trs80m2.cpp
+  trs80m2/trs80m2.h)
+target_link_libraries(vitrine_trs80m2 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_trs80m2)
 
 add_library(vitrine_m5 STATIC
   m5/keyboard.cpp
@@ -1720,6 +1732,7 @@ target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_poly1 vi
 target_link_libraries(vitrine_cores PRIVATE vitrine_phc25 vitrine_rx78 vitrine_smc777 vitrine_fp1100 vitrine_multi8 vitrine_vip vitrine_elf2 vitrine_telmac vitrine_comx35 vitrine_pecom vitrine_tmc600 vitrine_dragonbeta vitrine_jr100 vitrine_jr200 vitrine_basicmaster vitrine_bml3)
 target_link_libraries(vitrine_cores PRIVATE vitrine_iq151 vitrine_ondra vitrine_juku vitrine_a5105)
 target_link_libraries(vitrine_cores PRIVATE vitrine_tiki100 vitrine_alphatronic vitrine_rm380z vitrine_rm480z)
+target_link_libraries(vitrine_cores PRIVATE vitrine_trs80m2)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)
 target_link_libraries(vitrine_cores PRIVATE vitrine_ut88)

@@ -113,7 +113,12 @@ int Wd1772::cell_count() const {
   if (t && !((phase_ == Phase::WriteTrack || phase_ == Phase::WriteTrackIndex) && other_density(*t))) {
     return t->cell_count();
   }
-  return fast() ? 200'000 : 100'000;  // an unformatted track, or one to be formatted anew
+  // an unformatted track, or one to be formatted anew
+  const auto* d = drive();
+  if (fast() && d != nullptr && d->profile().rpm > 0) {
+    return 60'000'000 / d->profile().rpm; // a cell a microsecond, for as long as a turn takes
+  }
+  return fast() ? 200'000 : 100'000;
 }
 
 int Wd1772::current_cell() const {

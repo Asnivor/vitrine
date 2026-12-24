@@ -8,7 +8,8 @@
   Only the sectors that the table lists are put on the disk.
 - **DMK**: each track as it was, with a table of where its sector headings are. Single-density bytes are doubled unless
   its flags say otherwise. The track goes on the disk as it is: gaps, sums and data marks too, with single and double
-  density on one track where the dump has both.
+  density on one track where the dump has both. A dump whose reader found its place late in the bytes before a mark has
+  rubbish for the first of them; those are put right, so that the controller finds the mark.
 - `trs80_disk_from_flux` writes a single-density disk back as JV1 and any other as an extended DSK.
 
 Derived from MAME `src/lib/formats/trs80_dsk.cpp` and `dmk_dsk.cpp` (BSD-3-Clause; Dirk Best, Wilbert Pol, tim lindner).
