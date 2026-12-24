@@ -427,8 +427,14 @@ const auto kFormats = std::to_array<Format>({
            "its boot sector is MDOS's"},
     Format{"opd", "OPD (Opus Discovery)", Kind::Disk, "opd opu", "zxspectrum", whole<devices::is_opd_size>, kBySize},
     Format{"abc", "Luxor ABC disk", Kind::Disk, "dsk img", "abc80 abc800", [](Data d, std::uint64_t size) {
-             return !devices::is_abc_disk_size(static_cast<std::size_t>(size)) ? kNo
-                    : d.size() == size && devices::abc_sector_order(d) ? kContents : kSize; },
+             if (!devices::is_abc_disk_size(static_cast<std::size_t>(size))) {
+               return kNo;
+             }
+             if (d.size() != size) {
+               return kSize; // not all of it is here to be looked at
+             }
+             constexpr std::uint64_t kAbc838 = 1'025'024; // the other sizes are many machines'
+             return devices::abc_sector_order(d) ? kContents : size == kAbc838 ? kSize : kNo; },
            "its directory, or only its size, is that of a Luxor ABC disk"},
     Format{"ssd", "SSD (Acorn DFS)", Kind::Disk, "ssd", "bbcmicro electron atom", sized<102400, 204800>, kBySize},
     Format{"dsd", "DSD (Acorn DFS)", Kind::Disk, "dsd", "bbcmicro electron", sized<204800, 409600>, kBySize},

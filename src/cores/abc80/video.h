@@ -22,7 +22,7 @@ namespace vitrine::cores::abc80 {
 class Video {
 public:
   static constexpr int kLines = 313;
-  static constexpr int kCells = 64;    // in a line; the 80-column picture has twice as many
+  static constexpr int kCells = 64; // in a line; the 80-column picture has twice as many
   static constexpr int kCellDots = 6;
   static constexpr int kLeftDots = 30; // before the visible part of a line
   static constexpr int kTopLines = 15;

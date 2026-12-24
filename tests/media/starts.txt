@@ -154,6 +154,9 @@ z1013 program * : itself
 zxspectrum rzx * : itself
 
 # loading.cpp goes by what is in the file; the test asks with an empty one.
+# (an ABC's disk: its one BASIC program, or the one named START, MENY, MENU or LIB. A CP/M disk starts itself on an ABC 806)
+abc80 disk0 dsk imd img td0 : by its contents
+abc800 disk0 dsk imd img td0 : by its contents
 apple1 program hex mon snp txt : by its contents
 basicmaster tape bin s : by its contents
 bml3 tape l3 : by its contents
