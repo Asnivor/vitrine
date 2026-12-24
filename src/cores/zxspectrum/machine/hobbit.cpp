@@ -265,9 +265,8 @@ int Hobbit::key_code() const {
     return kKeyDown | frame_key_;
   }
   for (int line = 0; line < 8; ++line) {
-    const int keys = keyboard_.line(line);
     for (int bit = 0; bit < 5; ++bit) {
-      if ((keys & (1 << bit)) == 0) {
+      if (keyboard_.key(line * 5 + bit)) {
         return kKeyDown | (((7 - line) >> 1) << 4) | ((line & 1) != 0 ? 5 - bit : 13 - bit);
       }
     }
