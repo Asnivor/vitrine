@@ -125,7 +125,7 @@ std::vector<MatrixRow> keyboard_rows() {
         letter("Key P", "P"),
         {"Key Esc", "ESC", "", "", 1, 0, "Escape", 1.0f, Key::kModifier}},
        0.25f},
-      {{{"Key Caps", "CAPS", "", "", -1, 0, "Caps Lock", 1.5f, Key::kModifier},
+      {{{"Key Caps", "CAPS", "", "", -1, 0, "CapsLock", 1.5f, Key::kModifier},
         letter("Key A", "A"),
         letter("Key S", "S"),
         letter("Key D", "D"),
@@ -325,7 +325,9 @@ public:
     case 0:
       return vis_.predisplay() || keyboard_.pressed(control_key_);
     case kTapeFlag:
-      return tape_low() || keyboard_.pressed(shift_key_);
+      // Down while the recorded output was high. The loader times that half of a wave, whose lengths are far apart; the
+      // other's differ with the program's own work, and a tape saved here then loads with errors.
+      return (cassette_.playing() && cassette_.ear()) || keyboard_.pressed(shift_key_);
     case 2:
       return !small_letters_;
     default:

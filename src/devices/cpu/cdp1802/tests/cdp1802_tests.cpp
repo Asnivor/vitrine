@@ -13,6 +13,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <initializer_list>
 #include <string>
 #include <utility>
@@ -30,6 +31,7 @@ struct Bus {
   std::array<bool, 4> flags{};
   std::array<std::uint8_t, 8> inputs{};
   std::vector<std::pair<int, std::uint8_t>> outputs;
+  std::function<void()> on_output;
   std::vector<std::uint8_t> displayed;
   std::uint8_t switches = 0;
   int dma_in_left = 0;
@@ -44,7 +46,12 @@ struct Bus {
   std::uint8_t read(std::uint16_t address) { return memory[address]; }
   void write(std::uint16_t address, std::uint8_t value) { memory[address] = value; }
   std::uint8_t input(int port) { return inputs[static_cast<std::size_t>(port)]; }
-  void output(int port, std::uint8_t value) { outputs.emplace_back(port, value); }
+  void output(int port, std::uint8_t value) {
+    outputs.emplace_back(port, value);
+    if (on_output) {
+      on_output();
+    }
+  }
   std::uint8_t dma_in() {
     --dma_in_left;
     return switches;
@@ -303,7 +310,10 @@ TEST_CASE("CDP1802 input, output and Q", "[cdp1802]") {
   machine.cpu.R[4] = 0x2000;
   machine.bus.memory[0x2000] = 0x5A;
   machine.bus.inputs[3] = 0xC3;
+  std::uint16_t address_at_output = 0;
+  machine.bus.on_output = [&] { address_at_output = machine.cpu.R[4]; };
   machine.run(); // OUT 3
+  CHECK(address_at_output == 0x2000); // the address is on the bus with the byte
   REQUIRE(machine.bus.outputs.size() == 1);
   CHECK(machine.bus.outputs[0] == std::pair<int, std::uint8_t>{3, 0x5A});
   CHECK(machine.cpu.R[4] == 0x2001);

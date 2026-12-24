@@ -85,7 +85,7 @@ std::vector<MatrixRow> keyboard_rows(bool ascii) {
         pad_key("Pad B", "B", 0xB, "R"), gap(0.5f), panel_key("Load", "LOAD", "End", kModifier)},
        0.0f},
       {{pad_key("Pad 4", "4", 0x4, "A"), pad_key("Pad 5", "5", 0x5, "S"), pad_key("Pad 6", "6", 0x6, "D"),
-        pad_key("Pad 7", "7", 0x7, "F"), gap(0.5f), panel_key("Memory Protect", "M/P", "Page Down", kModifier)},
+        pad_key("Pad 7", "7", 0x7, "F"), gap(0.5f), panel_key("Memory Protect", "M/P", "PageDown", kModifier)},
        0.0f},
       {{pad_key("Pad 0", "0", 0x0, "Z"), pad_key("Pad 1", "1", 0x1, "X"), pad_key("Pad 2", "2", 0x2, "C"),
         pad_key("Pad 3", "3", 0x3, "V"), gap(0.5f), panel_key("Input", "IN", "Keypad Enter, Insert", kAccent)},

@@ -343,8 +343,8 @@ private:
       ++R[X];
     } else if (n < kInput) {
       const std::uint8_t value = link_.read(R[X]);
+      link_.output(n, value); // with R(X) still on the address bus, where the CDP1869 reads it
       ++R[X];
-      link_.output(n, value);
     } else {
       // INP: the bus goes to memory as well as D. (68 is not an instruction of the 1802; the bus floats.)
       D = link_.input(n - kInput);

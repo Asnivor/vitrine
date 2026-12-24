@@ -113,11 +113,22 @@ TEST_CASE("CDP1869 character sizes", "[cdp1869]") {
     CHECK(found.colours == std::set<int>{1});
   }
   SECTION("eight lines") {
+    // 24 rows of these fill an NTSC display
+    Chip ntsc(memory, kCdp1869Ntsc);
+    ntsc.restart();
+    ntsc.write(3, kFortyColumns, 0);
+    ntsc.write(5, 0, kSingleLines | kEightLines);
+    run_frame(ntsc, kCdp1869Ntsc);
+    const int ntsc_top = kCdp1869Ntsc.predisplay_start + 1 - Chip::kFirstVisibleLine;
+    CHECK(lit(ntsc).top == ntsc_top + 8);
+    CHECK(lit(ntsc).bottom == ntsc_top + 15);
+  }
+  SECTION("eight lines on a PAL display, whose last three rows show the first three again") {
     chip.write(3, kFortyColumns, 0);
     chip.write(5, 0, kSingleLines | kEightLines);
     run_frame(chip, kCdp1869Pal);
     CHECK(lit(chip).top == top + 8);
-    CHECK(lit(chip).bottom == top + 15);
+    CHECK(lit(chip).bottom == top + 25 * 8 + 7);
   }
   SECTION("twenty columns, every line twice") {
     chip.write(3, 0, 0);

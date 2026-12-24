@@ -26,6 +26,10 @@ const std::filesystem::path kSoftware = kLocal / "emma02/data/Pecom";
 const std::map<char, char> kShifted = {{'"', '2'}, {'(', '8'}, {')', '9'}, {'*', ':'},
                                        {'+', ';'}, {'-', '='}, {'<', ','}, {'>', '.'}};
 
+// A key that is down while BASIC still works on the line before is taken for one with CTRL: both are on EF1, with the
+// predisplay signal.
+constexpr int kAfterLine = 20;
+
 struct Pecom : VisMachine {
   explicit Pecom(const std::string& model = "pecom64", const Sync& sync = {})
       : VisMachine("pecom", model, kShifted, sync) {
@@ -109,17 +113,18 @@ TEST_CASE("Pecom tapes of the time load (local)", "[pecom][local]") {
 TEST_CASE("Pecom saves to tape and loads it again (local)", "[pecom][local]") {
   Pecom machine;
   machine.type_text("10 PRINT 1234*5\n");
+  machine.run(kAfterLine);
   const auto program = machine.memory(0x200, 32);
   machine.press({"Record Tape"}, 1, 0);
   machine.type_text("PSAVE\n");
-  machine.run(1500);
+  machine.run(2800); // each of its two leaders takes eighteen seconds
   machine.press({"Stop Tape"}, 1, 1);
   machine.press({"Rewind Tape"}, 1, 1);
   machine.type_text("NEW\n");
-  machine.run(10);
+  machine.run(kAfterLine);
   machine.type_text("PLOAD\n");
   machine.press({"Play Tape"}, 1, 0);
-  REQUIRE(machine.run_until([&] { return !machine.tape_playing(); }, 3000));
+  REQUIRE(machine.run_until([&] { return !machine.tape_playing(); }, 4000));
   machine.run(20);
   CHECK(machine.memory(0x200, 32) == program);
   machine.type_text("RUN\n");

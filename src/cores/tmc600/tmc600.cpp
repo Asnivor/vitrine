@@ -134,7 +134,7 @@ std::vector<MatrixRow> keyboard_rows() {
         {"Key Right", "\u2192", "", "", 7, 4, "Right"},
         {"Key E2", "E2", "", "", 6, 3, "Right Alt", 1.0f, Key::kModifier}},
        0.5f},
-      {{{"Key Shift Lock", "LOCK", "", "", 7, 0, "Caps Lock", 1.0f, Key::kModifier},
+      {{{"Key Shift Lock", "LOCK", "", "", 7, 0, "CapsLock", 1.0f, Key::kModifier},
         letter("Key A", "A"),
         letter("Key S", "S"),
         letter("Key D", "D"),

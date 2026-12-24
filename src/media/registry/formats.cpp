@@ -742,7 +742,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"tmc600", "TMC600 program (TMC-600)", Kind::Program, "tmc600", "tmc600",
            probe<comx_program<devices::kTmc600Format>>, kHeader},
     Format{"chip8", "CHIP-8 program", Kind::Program, "ch8 c8 c8x", "vip telmac elf2", nullptr, ""},
-    Format{"cosmac", "CDP1802 program", Kind::Program, "hex ram cos bin", "vip elf2 telmac comx35 pecom tmc600", nullptr, ""},
+    Format{"cosmac", "CDP1802 program", Kind::Program, "hex ram cos", "vip elf2 telmac comx35 pecom tmc600", nullptr, ""},
     Format{"prg", "PRG program (Commodore)", Kind::Program, "prg", "c64 c128 vic20 c16 pet cbm2", nullptr, ""},
     Format{"microbee", "Microbee program", Kind::Program, "bee com mwb", "microbee", nullptr, ""},
     // ---- music

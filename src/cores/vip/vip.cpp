@@ -184,6 +184,7 @@ public:
     // The RUN switch is down while Reset is held.
     cpu_.set_mode(reset_held_ ? devices::Cdp1802Mode::Reset : devices::Cdp1802Mode::Run);
     run_cpu();
+    start_key_frames_ = std::max(start_key_frames_ - 1, 0);
     for (devices::Cdp1863& tone : tones_) {
       tone.end_frame(synth_, static_cast<std::uint32_t>(kFrameClocks));
     }
@@ -207,6 +208,7 @@ public:
       archive.sync_array("ram", std::span(ram_));
       archive.sync_array("colour_ram", std::span(colour_ram_));
       archive.sync("starting", starting_);
+      archive.sync("start_key_frames", start_key_frames_);
       archive.sync("key_latch", key_latch_);
       archive.sync("fine_colour", fine_colour_);
       archive.sync_array("channel_volumes", std::span(channel_volumes_));
@@ -335,7 +337,8 @@ public:
       return tape_low();
     case 2:
       polled_ = true;
-      return ((keyboard_.line(kPadLine) >> key_latch_) & 1) != 0;
+      return ((keyboard_.line(kPadLine) >> key_latch_) & 1) != 0 ||
+             (start_key_frames_ > 0 && key_latch_ == kOperatingSystemKey);
     default:
       polled_ = true;
       if (ascii_) {
@@ -357,6 +360,8 @@ public:
 private:
   static constexpr int kChannels = 2;
   static constexpr int kFullVolume = 15;
+  static constexpr int kStartKeyFrames = 10;
+  static constexpr std::uint8_t kOperatingSystemKey = 0xC;
 
   static std::vector<devices::TapeBlock> no_other_tapes(std::span<const std::uint8_t> /*image*/,
                                                         std::string_view /*name*/) {
@@ -414,8 +419,12 @@ private:
     cpu_.power_on();
     programs_.write_to(ram_);
     reset_line();
+    // Memory without a program would stop the CPU at once, so then the machine is switched on as its manual says for
+    // entering one: with key C held, for the operating system.
+    start_key_frames_ = programs_.loaded() || basic_board_ ? 0 : kStartKeyFrames;
   }
   void reset_line() override {
+    start_key_frames_ = 0;
     starting_ = true;
     key_latch_ = 0;
     fine_colour_ = false;
@@ -534,6 +543,7 @@ private:
   std::array<devices::Cdp1863, kChannels> tones_ = {devices::Cdp1863{"a", kClockHz}, devices::Cdp1863{"b", kClockHz}};
   devices::OneBitBeeper tape_sound_{"tape_out"};
 
+  int start_key_frames_ = 0; // for how long key C is still held after switching on
   bool starting_ = true; // since the reset, the ROM has answered at every address
   std::uint8_t key_latch_ = 0;
   bool fine_colour_ = false;

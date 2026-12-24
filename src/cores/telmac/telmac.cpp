@@ -56,6 +56,9 @@ constexpr std::size_t kColourRamSize = 512;
 constexpr std::uint16_t kRomSelect = 0x8000;
 
 constexpr int kKeyLines = 8; // of eight keys each
+constexpr int kPadLines = 2; // the Nano's
+constexpr int kStartKeyFrames = 10;
+constexpr std::uint8_t kMonitorKey = 0x0C;
 
 // The CDP1864's tone: the clock by 8, by 4, by the latch plus one, and by 2.
 constexpr int kTonePrescaler = 32;
@@ -196,6 +199,7 @@ public:
     }
     cpu_.set_mode(reset_held_ || monitor ? devices::Cdp1802Mode::Reset : devices::Cdp1802Mode::Run);
     run_cpu();
+    start_key_frames_ = std::max(start_key_frames_ - 1, 0);
     tone_.end_frame(synth_, static_cast<std::uint32_t>(frame_cycles_));
     return end_frame(flags);
   }
@@ -214,6 +218,7 @@ public:
       archive.sync_array("ram", std::span(ram_));
       archive.sync_array("colour_ram", std::span(colour_ram_));
       archive.sync("starting", starting_);
+      archive.sync("start_key_frames", start_key_frames_);
       archive.sync("colour_page", colour_page_);
       archive.sync("key_latch", key_latch_);
       archive.sync("monitor_held", monitor_held_);
@@ -351,12 +356,17 @@ private:
   void power_on() override {
     std::fill(ram_.begin(), ram_.end(), std::uint8_t{0});
     colour_ram_.fill(0);
-    from_monitor_key_ = false;
     cpu_.power_on();
     programs_.write_to(ram_);
     reset_line();
+    // Memory without a program would stop the CPU at once, so then the machine starts in its monitor: the Nano as if by
+    // its MONITOR key, the others with key C held.
+    const bool monitor = !programs_.loaded();
+    from_monitor_key_ = monitor;
+    start_key_frames_ = monitor && facts_.model != Model::Nano ? kStartKeyFrames : 0;
   }
   void reset_line() override {
+    start_key_frames_ = 0;
     starting_ = true;
     colour_page_ = false;
     key_latch_ = 0;
@@ -386,16 +396,14 @@ private:
   }
 
   [[nodiscard]] bool key_down() const {
-    const int contact = key_latch_ & 7;
-    std::uint32_t keys = 0;
-    if (facts_.model == Model::Nano) {
-      // The keypad's two halves have a line each, pulled low; both at once are read together.
-      keys |= (key_latch_ & 0x08) == 0 ? keyboard_.line(0) : 0;
-      keys |= (key_latch_ & 0x10) == 0 ? keyboard_.line(1) : 0;
-    } else {
-      keys = keyboard_.line(static_cast<std::size_t>(key_latch_ >> 3) % kKeyLines);
+    if (start_key_frames_ > 0 && key_latch_ == kMonitorKey) {
+      return true;
     }
-    return ((keys >> contact) & 1) != 0;
+    // The Nano's pad: bit 3 alone chooses its half. MAME enables each half with a bit of its own, 3 and 4; but the
+    // monitor and CHIP-8 leave bit 4 low while they look at 0 to 7, and would then take 8 to F for keys eight lower.
+    const int contact = key_latch_ & 7;
+    const int lines = facts_.model == Model::Nano ? kPadLines : kKeyLines;
+    return ((keyboard_.line(static_cast<std::size_t>((key_latch_ >> 3) % lines)) >> contact) & 1) != 0;
   }
 
   // ---- emu::OnScreenKeyboard ----
@@ -414,6 +422,7 @@ private:
   devices::Cdp1863 tone_{"tone", kClockHz};
   devices::OneBitBeeper tape_sound_{"tape_out"};
 
+  int start_key_frames_ = 0; // for how long key C is still held after switching on
   bool starting_ = true; // since the reset, the ROM has answered at every address
   bool colour_page_ = false;
   std::uint8_t key_latch_ = 0;
