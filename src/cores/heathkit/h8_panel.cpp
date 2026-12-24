@@ -31,8 +31,8 @@ std::vector<MatrixRow> rows() {
         key("Panel -", "-", "", 1, 3)}},
       {{key("Panel 1", "1", "SP", 0, 1), key("Panel 2", "2", "AF", 0, 2), key("Panel 3", "3", "BC", 0, 3),
         key("Panel Cancel", "*", "CANCEL", 1, 4)}},
-      {{key("Panel 0", "0", "", 0, 0), key("Panel Alter", "/", "ALTER", 1, 5), key("Panel Memory", "#", "MEM", 1, 6),
-        key("Panel Register", ".", "REG", 1, 7)}},
+      {{key("Panel 0", "0", "", 0, 0), key("Panel Register", ".", "REG", 1, 7), key("Panel Memory", "#", "MEM", 1, 6),
+        key("Panel Alter", "/", "ALTER", 1, 5)}},
   };
 }
 
