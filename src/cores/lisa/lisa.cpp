@@ -193,7 +193,7 @@ std::vector<std::uint8_t> load_chip(const CoreCreateParams& params, std::string_
   const auto* chip = std::ranges::find_if(kChips, [&](const Chip& known) { return id == known.id; });
   auto bytes = params.firmware ? params.firmware(std::string(id)) : std::nullopt;
   if (!bytes || bytes->size() != chip->size) {
-    throw std::runtime_error(std::format("This machine needs the {} ({}).", chip->what, chip->file));
+    throw std::runtime_error(std::format("Firmware is missing: the {} ({}).", chip->what, chip->file));
   }
   return std::move(*bytes);
 }

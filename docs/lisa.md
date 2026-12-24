@@ -4,7 +4,8 @@
 
 The `lisa` core: the first Lisa, the Lisa 2/5, the Lisa 2/10 and the Macintosh XL, which is a 2/10 sold as a Macintosh.
 
-**Status:** being written; see `lisa-progress.md`.
+**Status:** being written; see `lisa-progress.md`. It has no test ROM of our own yet (`tests/roms/missing.txt`): that takes programs for
+its 68000, COP421, 8049 and 6504, and a video PROM, so without the local firmware none of its machine tests run.
 
 | Model | Boot ROM | Disk drive | Hard disk | VIAs' clock | Picture |
 |---|---|---|---|---|---|

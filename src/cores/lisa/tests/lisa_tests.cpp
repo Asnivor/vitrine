@@ -4,6 +4,7 @@
 #include "cores/lisa/lisa.h"
 #include "cores/lisa/mmu.h"
 #include "cores/lisa/video.h"
+#include "cores/shared/tests/local_session.h"
 #include "host/core_settings.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/media/media_files.h"
@@ -38,11 +39,7 @@ std::unique_ptr<host::Session> make_session(const std::string& model) {
   emu::SettingsValues sync(factory.sync_schema());
   sync.set("model", model);
   host::apply_model_defaults(factory, sync);
-  try {
-    return std::make_unique<host::Session>(factory, sync, emu::SettingsValues(factory.settings_schema()), options);
-  } catch (const std::exception& error) {
-    SKIP(std::string("No local Lisa ROMs: ") + error.what());
-  }
+  return start_or_skip(factory, sync, options);
 }
 
 void wait(host::Session& session, int frames) {
@@ -251,8 +248,8 @@ TEST_CASE("Lisa: the Office System's hard disk starts by itself (local)", "[lisa
   CHECK(host::media_slot_for(path, *session->core().service<emu::MediaBay>()) == kHardDisk);
   CHECK_THROWS(session->insert_media(kFloppy, disk, "office.img"));
   session->insert_media(kHardDisk, disk, "office.img");
-  // Two pages of the loader, one after the other in memory, are there only if every block came from its right place. The
-  // image's first block describes the drive, and the loader's page 1 is the disk's block 9.
+  // Two pages of the loader, one after the other in memory, are there only if every block came from its right place.
+  // The image's first block describes the drive, and the loader's page 1 is the disk's block 9.
   constexpr std::size_t kPage = 512;
   constexpr std::size_t kFirst = 1 + 10;
   std::vector<std::uint8_t> pages(disk.begin() + kFirst * kBlock, disk.begin() + kFirst * kBlock + kPage);

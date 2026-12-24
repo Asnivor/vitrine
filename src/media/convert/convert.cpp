@@ -12,6 +12,7 @@
 #include "devices/storage/floppy/formats/jvc_vdk/jvc_vdk.h"
 #include "devices/storage/floppy/formats/oric/oric_formats.h"
 #include "devices/storage/floppy/formats/p64/p64.h"
+#include "devices/storage/floppy/media/amiga_format.h"
 #include "devices/storage/floppy/media/fm_format.h"
 #include "devices/storage/floppy/media/gcr_disk.h"
 #include "devices/storage/floppy/media/mfm_format.h"
@@ -42,6 +43,7 @@ constexpr auto kTargets = std::to_array<Target>({
     {"mgt", "mgt", "MGT", "+D, DISCiPLE and SAM Coupé; ten sectors a track"},
     {"img", "img", "MGT, side by side", "the same, one whole side and then the other"},
     {"opd", "opd", "OPD", "Opus Discovery"},
+    {"adf", "adf", "ADF", "Amiga; sectors only"},
     {"st", "st", "ST", "Atari ST; sectors only"},
     {"msa", "msa", "MSA", "Atari ST; the same, made smaller"},
     {"ssd", "ssd", "SSD", "BBC Micro and Electron DFS, one side"},
@@ -75,6 +77,9 @@ FluxDisk flux_of(const Medium& medium, View data) {
   if (is_one_of(id, {"edsk", "dsk", "hfe", "hxcmfm", "scp", "ipf", "ctraw", "udi", "fdi", "td0", "d88", "pc98fdi",
                      "nfd", "scl", "trd"})) {
     return devices::load_disk_image(data);
+  }
+  if (id == "adf") {
+    return devices::amiga_format::disk_from_adf(data);
   }
   if (id == "oric") {
     return devices::load_oric_disk(data);
@@ -121,7 +126,16 @@ Sectors sectors_on(const FluxDisk& disk, int cylinder, int side) {
     const auto decode = [&](std::uint64_t seed) {
       devices::WeakBitRng rng(seed);
       auto list = devices::mfm_format::decode_sectors(*track, rng);
-      return list.empty() ? devices::fm_format::decode_sectors(*track, rng) : list;
+      if (list.empty()) {
+        list = devices::fm_format::decode_sectors(*track, rng);
+      }
+      if (auto amiga = devices::amiga_format::decode_sector_locations(*track); amiga.size() > list.size()) {
+        list.clear();
+        for (auto& found : amiga) {
+          list.push_back(std::move(found.sector));
+        }
+      }
+      return list;
     };
     s.list = decode(1);
     devices::WeakBitRng rng(1);
@@ -243,6 +257,16 @@ Conversion convert_flux(const FluxDisk& disk, std::string_view id) {
        {[](const FluxDisk& d) { return devices::mgt_from_flux(d, true); },
         [](View d) { return devices::flux_from_mgt(d, true); }}},
       {"opd", {devices::opd_from_flux, devices::flux_from_opd}},
+      {"adf",
+       {[](const FluxDisk& d) {
+          const auto flat = flat_image(d);
+          if (flat.source == nullptr || flat.layout.sector_size != 512 || flat.layout.first_sector != 0 ||
+              flat.layout.sectors % 11 != 0) {
+            throw std::runtime_error("an ADF holds an Amiga's tracks, of eleven sectors");
+          }
+          return flat.source->bytes(0, static_cast<std::size_t>(flat.source->size()));
+        },
+        devices::amiga_format::disk_from_adf}},
       {"st", st("st")},
       {"msa", st("msa")},
       {"ssd", acorn("disk.ssd")},

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Wilbert Pol
-// Derived from: MAME src/mame/tandy/pc_t1t.cpp (github.com/mamedev/mame): the two gate arrays' registers, how the page
+// Derived from: MAME src/mame/pc/pc_t1t.cpp (github.com/mamedev/mame): the two gate arrays' registers, how the page
 //   register splits the memory's address, and the pixel formats
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
@@ -27,7 +27,12 @@ namespace vitrine::cores::ibmpc {
 // in the middle of a character shows from the dot it is made at.
 class JrVideo {
 public:
-  enum class Kind : std::uint8_t { kPcjr, kTandy, kTandyX };
+  enum class Kind : std::uint8_t {
+    kPcjr,
+    kTandy,
+    kTandyX, // the 1000 TX's, with an extended page register
+    kTandyE  // the 1000 TL's and SL's, with 640 dots of sixteen colours
+  };
   using Output = ColorMonitor::Output;
 
   static constexpr std::uint32_t kWindowBytes = 0x8000;
@@ -48,6 +53,12 @@ public:
     return (static_cast<std::uint32_t>(page_ >> 3 & 7) << 14 | (address & (kWindowBytes - 1))) & memory_mask_;
   }
 
+  // The later Tandys' mode of 64 KB has a window of its own at A0000h.
+  [[nodiscard]] bool wide_window() const { return (mode_selection_ & 2) != 0; }
+  [[nodiscard]] std::uint32_t wide_window_address(std::uint32_t address) const {
+    return (static_cast<std::uint32_t>(page_ >> 5 & 1) << 16 | (address & 0xFFFF)) & memory_mask_;
+  }
+
   [[nodiscard]] bool vsync() const { return crtc_vsync_; }
   // When the CRTC next starts a line, on which alone its vertical pulse changes.
   [[nodiscard]] std::int64_t next_line() const;
@@ -66,13 +77,16 @@ public:
   bool crtc_has_split() const { return false; }
 
 private:
-  enum class Format : std::uint8_t { kText, kTwoColor, kFourColor, kFourColorWide, kSixteenColor };
+  enum class Format : std::uint8_t { kText, kTwoColor, kFourColor, kFourColorWide, kSixteenColor, kSixteenColorWide };
 
   void apply_mode();
   void write_gate_array(std::uint8_t value);
+  void write_crtc(std::uint8_t value);
+  [[nodiscard]] bool extended_addressing() const;
   void update_addressing();
   [[nodiscard]] std::uint32_t fetch_address() const;
   void fetch();
+  void fetch_wide();
   void decode();
   void decode_text();
   void draw_to(int dot);
@@ -101,6 +115,9 @@ private:
   std::array<std::uint8_t, 16> palette_{};
   std::uint8_t page_ = 0;
   std::uint8_t extended_page_ = 0;
+  std::uint8_t extended_mode_ = 0;  // the later Tandys' gate array's 5
+  std::uint8_t mode_selection_ = 0; // and its 8
+  std::uint8_t crtc_index_ = 0;
   bool light_pen_latched_ = false;
 
   // What the registers come to.

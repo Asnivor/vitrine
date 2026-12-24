@@ -236,6 +236,7 @@ TEST_CASE("Via6522: the handshake output ends at CA1's active edge when asked to
     via.write(kPcr, kHandshakeOnRise);
     via.read(1);
     CHECK(via.a.c2 == 0);
+    via.a.c1 = 0;  // held low: each cycle lets the line go high again
     c.us();
     CHECK(via.a.c2 == (edge ? 0 : 1));
     via.a.c1 = 1;

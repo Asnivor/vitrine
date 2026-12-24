@@ -38,9 +38,13 @@ TEST_CASE("The AT's BIOSes start BASIC on every display (local)", "[ibmpc][at]")
   if (!has_at_firmware()) {
     SKIP("Local AT ROMs unavailable");
   }
-  for (const auto& [bios, display] : {std::pair{"1984", "cga"}, std::pair{"1985", "ega"}, std::pair{"1985", "vga"},
-                                      std::pair{"1985", "hercules"}, std::pair{"1984", "mda"}}) {
+  for (const auto& [bios, display] :
+       {std::pair{"1984", "cga"}, std::pair{"1985", "ega"}, std::pair{"1985", "vga"}, std::pair{"1985", "hercules"},
+        std::pair{"1984", "mda"}, std::pair{"1985-11", "ega"}}) {
     CAPTURE(bios, display);
+    if (std::string_view(bios) == "1985-11" && !options().firmware("ibmpc.5170-bios-1985-11-even")) {
+      continue;
+    }
     auto session = make({{"model", "5170"}, {"bios_5170", bios}, {"video_5170", display}, {"ram_5170", "512"}});
     const int columns = std::string_view(display) == "mda" || std::string_view(display) == "hercules" ? 80 : 40;
     REQUIRE(run_until(*session, "Ok", 4000, columns));
@@ -95,13 +99,62 @@ TEST_CASE("The clones start DOS from an IDE disk and answer a typed line (local)
   }
 }
 
+TEST_CASE("The clones start with 16 MB, the last of it under the BIOS (local)", "[ibmpc][at]") {
+  auto session = has_at_firmware() ? make({{"model", "at486"}, {"ram_486", "16384"}, {"drive_a_386", "360"}}) : nullptr;
+  if (session == nullptr || !insert(*session, 0, "ibm5150/pcdos21.zip", "")) {
+    SKIP("Local AT ROMs or diskettes unavailable");
+  }
+  const bool started = run_until(*session, "Enter new date", 4000);
+  INFO(screen(*session, 80));
+  CHECK(started);
+}
+
+TEST_CASE("The 486 with Award's BIOS has a PS/2 mouse (local)", "[ibmpc][at]") {
+  if (!options().firmware("ibmpc.at486-award-bios") || !has_at_firmware() || !std::filesystem::exists(kHardDisk)) {
+    SKIP("Local AT ROMs or hard disk unavailable");
+  }
+  auto session = make({{"model", "at486"}, {"bios_at486", "award"}});
+  insert_hard_disk(*session, 1);
+  const bool started = run_until(*session, "SMARTDRV", 6000);
+  INFO(screen(*session, 80));
+  REQUIRE(started);
+  run(*session, 200);
+  // The BIOS's own calls: start the mouse with packets of three bytes, give it a routine to call (a RETF at 200h),
+  // without which it answers with error 5, and turn it on.
+  type(*session, "CLS\nDEBUG\nE 200 CB\nA\nMOV AX,C205\nMOV BH,3\nINT 15\nMOV AX,C207\nMOV BX,200\nINT 15\n"
+                 "MOV AX,C200\nMOV BH,1\nINT 15\nINT 3\n\nG\n");
+  const bool answered = run_until(*session, "INT     3", 600);
+  INFO(screen(*session, 80));
+  REQUIRE(answered);
+  CHECK(screen(*session, 80).find("AX=00") != std::string::npos);
+  CHECK(screen(*session, 80).find(" NC\n") != std::string::npos);
+}
+
+TEST_CASE("The UltraSound is at 240h beside the Sound Blaster (local)", "[ibmpc][at]") {
+  if (!has_at_firmware() || !std::filesystem::exists(kHardDisk)) {
+    SKIP("Local AT ROMs or hard disk unavailable");
+  }
+  auto session = make({{"model", "at486"}, {"ultrasound", "true"}});
+  insert_hard_disk(*session, 1);
+  REQUIRE(run_until(*session, "SMARTDRV", 7000));
+  run(*session, 200);
+  // A byte in its memory, as every program looks for it.
+  type(*session, "CLS\nDEBUG\nO 343 4C\nO 345 1\nO 343 43\nO 344 12\nO 345 0\nO 343 44\nO 345 0\nO 347 5A\nI 347\n");
+  const bool found = run_until(*session, "-i 347\n5A", 400);
+  INFO(screen(*session, 80));
+  CHECK(found);
+}
+
 TEST_CASE("The AT and the clones replay exactly from a state (local)", "[ibmpc][at]") {
   if (!has_at_firmware() || !std::filesystem::exists(kHardDisk)) {
     SKIP("Local AT ROMs or hard disk unavailable");
   }
   for (const std::string_view model : {"5170", "at286", "at386", "at486"}) {
     CAPTURE(model);
-    auto session = make({{"model", model.data()}, {"coprocessor_at", "fitted"}, {"serial", "mouse"}});
+    auto session = make({{"model", model.data()},
+                         {"coprocessor_at", "fitted"},
+                         {"serial", "mouse"},
+                         {"ultrasound", model == "at386" ? "true" : "false"}});
     insert_hard_disk(*session, 1);
     run(*session, 1500);
     const auto state = session->save_state();

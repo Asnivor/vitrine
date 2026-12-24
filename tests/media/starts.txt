@@ -1,0 +1,20 @@
+# How each core's media start, where Vitrine types nothing for them (src/host/typing/loading.cpp). A line is
+#   <core> <slot> <extensions, or *> : itself            the machine starts it when it is in at power-on
+#   <core> <slot> <extensions, or *> : never, <why>      it isn't something to start, or can't be
+#   <core> <slot> <extensions, or *> : open              nobody has written it yet
+# tests/unit/host/media_starts_tests.cpp fails for what isn't here and has no script. Only ever take "open" lines out:
+# a new core, slot or extension gets its script, or one of the first two, in the change that adds it.
+
+# Seen to start with a real file, 24 December 2026
+p2000t tape * : itself
+x1 tape * : itself
+microtan snapshot * : itself
+microtan program * : itself
+microbee quickload * : itself
+super80 quickload * : itself
+orion128 program * : itself
+sorcerer snapshot * : itself
+exl100 tape * : never, it takes the ExelBASIC cartridge as well
+# A Lisa 1 with its own 5.25" disk gets a script, for its boot ROM asks which drive to start from (loading.cpp)
+lisa drive_a * : itself
+lisa hard_disk * : itself

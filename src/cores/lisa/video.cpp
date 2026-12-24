@@ -44,13 +44,17 @@ Raster::Raster(std::span<const std::uint8_t> prom) {
   std::uint16_t address = 0;
   Line line{0, 0, -1};
   int visible = 0;
+  bool picture_over = false; // from the vertical sync on: the PROM's visible bit is set again in lines after it
   for (;;) {
     const int index = counter | ((address & kRowAddress) != 0 ? 0x40 : 0) | ((address & kFrameAddress) != 0 ? 0x80 : 0);
     const int value = prom[static_cast<std::size_t>(index)];
     if ((value & kNoInterrupt) == 0 && retrace_ == 0) {
       retrace_ = states();
     }
-    if (counter == kJudged && (value & kVisible) != 0 && (value & kNoVerticalSync) != 0) {
+    if ((value & kNoVerticalSync) == 0) {
+      picture_over = true;
+    }
+    if (counter == kJudged && (value & kVisible) != 0 && !picture_over) {
       line.row = height_;
       ++height_;
     }

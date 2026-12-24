@@ -543,7 +543,17 @@ A3000_PATCHES = [
      'bool\nRamsey::isPresent() const\n'),
 ]
 
-PATCHES = [
+# The Amiga never opens the computer's own MIDI ports.
+MIDI_PATCHES = [
+    ('Ports/MidiManager.cpp',
+     '#ifdef __APPLE__\n#define MIDI_SUPPORT\n#endif\n',
+     "// Vitrine: no CoreMIDI on macOS either: the Amiga never reads the computer's MIDI ports, so a run repeats\n"),
+    ('Ports/MidiManager.h',
+     '#ifdef __APPLE__\n#include <CoreMIDI/CoreMIDI.h>\n#else\n',
+     "// Vitrine: no CoreMIDI on macOS either: the Amiga never reads the computer's MIDI ports, so a run repeats\n#if 0\n#include <CoreMIDI/CoreMIDI.h>\n#else\n"),
+]
+
+PATCHES = MIDI_PATCHES + [
     # The Amiga without RetroShell, the remote servers and the GDB server.
     ("Components/Amiga.h", '#include "GdbServer.h"\n', ''),
     ("Components/Amiga.h", '#include "RemoteManager.h"\n#include "RetroShell.h"\n#include "RshServer.h"\n',

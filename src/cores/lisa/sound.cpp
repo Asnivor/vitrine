@@ -31,8 +31,8 @@ void Sound::set_volume(int volume, std::uint64_t time) {
 }
 
 void Sound::set_level(std::uint64_t time) {
-  // A transistor pulls the volume's voltage to the ground for one half of the wave, so a silent speaker doesn't hear the
-  // volume change.
+  // A transistor pulls the volume's voltage to the ground for one half of the wave, so a silent speaker doesn't hear
+  // the volume change.
   const int level = output_ ? volume_ * kVolumeStep : 0;
   if (level != level_) {
     const auto offset = static_cast<std::uint32_t>(time > start_ ? time - start_ : 0);

@@ -37,6 +37,25 @@ void write(const std::filesystem::path& path, std::span<const std::byte> data) {
 
 } // namespace
 
+TEST_CASE("What the shelf's own tables don't know, the media tool's formats tell", "[shelf]") {
+  // an Exidy Sorcerer's tape: a leader, a 1, the header "GALX", its check
+  std::vector<std::uint8_t> tape(100);
+  const std::vector<std::uint8_t> header{'G', 'A', 'L', 'X', ' ', 0x55, 'F', 1, 0x1F, 0, 1, 0, 1, 0, 0, 0};
+  tape.push_back(1);
+  tape.insert(tape.end(), header.begin(), header.end());
+  tape.push_back(0xE7);
+  tape.resize(400);
+  CHECK(first("roms/Galaxians (19xx)(-).tape", tape) == "sorcerer");
+  CHECK(may_be_game("Galaxians (19xx)(-).tape"));
+  CHECK(first("a.p81", bytes("", 100)) == "zx81");
+  CHECK(first("a.moof", bytes("", 100)) == "mac");
+  // names that say nothing
+  CHECK(first("a.raw", bytes("", 100)).empty());
+  CHECK(first("notes.txt", bytes("Remember the milk")).empty());
+  CHECK_FALSE(may_be_game("notes.txt"));
+  CHECK_FALSE(may_be_game("setup.exe"));
+}
+
 TEST_CASE("A game's machine is told by its contents, its extension and its folder", "[shelf]") {
   CHECK(first("g/Elite.tzx", bytes("ZXTape!\x1A")) == "zxspectrum");
   CHECK(first("g/Elite.cdt", bytes("ZXTape!\x1A")) == "amstradcpc");
@@ -45,6 +64,11 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   CHECK(recognise("g/k.adf", "k.adf", bytes("KICKSUP0"), 901120).machines.front().preset == "a3000-superkickstart");
   CHECK(first("g/x.st", bytes("")) == "atarist");
   CHECK(first("g/x.txt", bytes("")).empty());
+  CHECK(first("g/x.phc", bytes("")) == "phc25");
+  CHECK(first("g/x.1dd", bytes("")) == "smc777");
+  CHECK(first("Bandai RX-78/x.bin", bytes("\x01")) == "rx78");
+  CHECK(first("Casio FP-1100/x.d88", bytes("DISK")) == "fp1100");
+  CHECK(first("Mitsubishi Multi 8/x.cmt", bytes(":")) == "multi8");
   // one extension, several machines
   std::vector<std::uint8_t> tap = bytes("C64-TAPE-RAW", 20);
   CHECK(first("g/x.tap", tap) == "c64");
@@ -70,6 +94,22 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   CHECK(model(1228800) == "at286");
   CHECK(model(1474560) == "at486");
   CHECK(model(368640).empty());
+  // or by its folder, where such a drive is not the wrong one
+  const auto in_folder = [&](const std::filesystem::path& path, std::size_t size) {
+    boot.resize(size);
+    return recognise(path, path.filename().string(), boot, size).machines.front().preset;
+  };
+  CHECK(in_folder("Olivetti M24/x.img", 1228800) == "at286");
+  CHECK(in_folder("Tandy 1000/x.img", 737280) == "1000tl");
+  CHECK(in_folder("Tandy 1000/x.img", 368640) == "1000sx");
+  CHECK(in_folder("Amstrad PC1640/x.img", 368640) == "pc1640");
+  CHECK(in_folder("Olivetti M24/x.img", 368640) == "m24");
+  auto flux = bytes("HXCMFM", 1024);
+  flux[7] = 84;
+  flux[12] = 0xF9;
+  CHECK(recognise("IBM PC/x.mfm", "x.mfm", flux, flux.size()).machines.front().preset == "at486");
+  flux[7] = 42;
+  CHECK(recognise("IBM PC/x.mfm", "x.mfm", flux, flux.size()).machines.front().preset.empty());
   boot[1] = 0xFE;
   CHECK(first("g/x.dsk", boot) == "msx"); // the jump to itself
   CHECK(first("MSX/x.dsk", boot) == "msx");
@@ -129,6 +169,12 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("g/x.81", bytes("")) == "zx81");
   CHECK(first("g/x.k7", bytes("")) == "thomson?");
   CHECK(first("Philips/VG 5000/x.k7", bytes("")) == "vg5000");
+  CHECK(first("g/x.comx", bytes("")) == "comx35");
+  CHECK(first("COMX/COMX-35/Disks/x.img", bytes("")) == "comx35");
+  CHECK(first("RCA/COSMAC VIP/x.ch8", bytes("")) == "vip");
+  CHECK(first("RCA/COSMAC VIP/x.bin", bytes("")) == "vip");
+  CHECK(first("Telercas/Telmac 1800/x.ch8", bytes("")) == "telmac");
+  CHECK(first("g/x.pecom", bytes("")) == "pecom");
   CHECK(first("NEC/PC-8801/Games/x.d88", bytes("")) == "pc88");
   CHECK(first("Sharp/X1/Games/x.d88", bytes("")) == "x1");
   CHECK(first("Enterprise/64 & 128/x.dsk", bytes("")) == "enterprise");
@@ -189,6 +235,18 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   woz[21] = 2;
   CHECK(first("g/x.woz", woz) == "apple2gs?");
   CHECK(first("Apple II/x.woz", woz) == "apple2");
+  // SOS's first block, which an Apple II's disks haven't
+  auto sos = bytes("\x4C\x6E\xA0SOS BOOT  1.1", 143'360);
+  CHECK(first("g/x.dsk", sos) == "apple3");
+  CHECK(first("g/x.dsk", bytes("\x01", 143'360)) == "apple2");
+  CHECK(first("Apple/Apple III/x.dsk", bytes("\x01", 143'360)) == "apple3");
+  CHECK(first("Apple/Apple II/x.dsk", bytes("\x01", 143'360)) == "apple2");
+  CHECK(first("Apple/Apple I/x.wav", bytes("")).empty()); // a recording is no game by itself
+  CHECK(first("g/Life (1976)(Apple)[2000.21FFR, 2000R].wav", bytes("")) == "apple1"); // but its addresses tell
+  CHECK(first("g/Hangman (19xx)(-)[req BASIC][4A.00FFR300.3FFFR, E2B3R].wav", bytes("")) == "apple1");
+  CHECK(first("g/Apple 30th (2006)(Schmenk, Dave)[load at 280.FFFR, enter at 280R].wav", bytes("")) == "apple1");
+  CHECK(first("g/Song [1.2][v2.10].wav", bytes("")).empty());
+  CHECK(first("g/x.snp", bytes("LOAD:\x02\x80")) == "apple1");
   // a TRS-80 program, and a Windows script of the same extension
   CHECK(first("g/x.cmd", bytes("\x05\x06")) == "trs80");
   CHECK(first("g/x.cmd", bytes("@echo off")).empty());
@@ -225,6 +283,35 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   const std::vector<std::uint8_t> tape{0x00, 0x01, 0x00, 'a', 0x81, 0x1E, 0x01};
   CHECK(first("g/x.bas", tape) == "newbrain");
   CHECK(first("Grundy NewBrain/x.bas", bytes("10 PRINT")).empty());
+  CHECK(first("g/x.prg", bytes(std::string_view("PROG\1\0\0\0", 8))) == "jr100");
+  CHECK(first("g/x.s", bytes("S107100001020304DE\r\n")) == "basicmaster");
+  CHECK(first("g/x.s", bytes("main: movl %eax,%ebx")).empty());
+  std::vector<std::uint8_t> level3(90, 0xFF);
+  for (const int value : std::initializer_list<int>{1, 0x3C, 0, 0x14, 'M', 'A', 'Z', 'Y', ' ', ' ', ' ', ' ', 2}) {
+    level3.push_back(static_cast<std::uint8_t>(value));
+  }
+  level3.resize(level3.size() + 11);
+  level3.push_back(0xD7);
+  CHECK(first("g/x.l3", level3) == "bml3");
+  // an S1's bits begin with the same header, each byte with a zero before it and two ones behind
+  std::string bits;
+  for (const std::uint8_t value : level3) {
+    bits += '0';
+    for (int number = 0; number < 8; ++number) {
+      bits += ((value >> number) & 1) != 0 ? '1' : '0';
+    }
+    bits += "11";
+  }
+  const auto s1 = recognise("g/x.l3b", "x.l3b", bytes(bits), bits.size());
+  REQUIRE(s1.machines.size() == 1);
+  CHECK(s1.machines.front().core == "bml3");
+  CHECK(s1.machines.front().preset == "mbs1");
+  CHECK(first("g/x.l3c", bytes("0110HHLL01")) == "bml3");
+  CHECK(recognise("Hitachi S1/x.hfe", "x.hfe", {}, 0).machines.front().preset == "mbs1");
+  const std::vector<std::uint8_t> cjr = {0x02, 0x2A, 0x00, 0x02, 0x01, 0x02, 0x10, 0x20, 0x61};
+  CHECK(first("g/x.cjr", cjr) == "jr200");
+  CHECK(first("Hitachi Basic Master Jr. Level 3 - Games - [L3]/x.hfe", bytes("")) == "bml3");
+  CHECK(first("Hitachi Basic Master Jr. Level 2 - Games - [S]/x.hfe", bytes("")) == "basicmaster");
   // a folder may name the model
   const auto coco = recognise("Tandy TRS 80 Color Computer/x.cas", "x.cas", {}, 0);
   CHECK(coco.machines.front().core == "dragon");

@@ -40,6 +40,8 @@ add_library(vitrine_media STATIC
   look/compare.h
   look/disk_map.cpp
   look/disk_map.h
+  look/disk_picture.cpp
+  look/disk_picture.h
   medium/recorded.h
   preview/basic_listing.cpp
   preview/basic_listing.h

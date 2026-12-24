@@ -5,8 +5,13 @@
 
 #include "devices/storage/floppy/formats/twiggy/twiggy_image.h"
 #include "devices/storage/hard_disk/profile/profile_image.h"
+#include "devices/storage/tape/formats/bmjr_tape/bmjr_tape.h"
+#include "devices/storage/tape/formats/cjr/cjr.h"
+#include "devices/storage/tape/formats/l3_tape/l3_tape.h"
+#include "devices/storage/tape/formats/s1_tape/s1_tape.h"
 #include "devices/storage/tape/formats/newbrain_tape/newbrain_tape.h"
 #include "devices/storage/tape/formats/pmd85_tape/pmd85_tape.h"
+#include "media/registry/formats.h"
 
 #include <algorithm>
 #include <array>
@@ -151,6 +156,13 @@ constexpr FolderWord kFolders[] = {
     {"lynx", "lynx"},
     {"jupiter ace", "jupace"},
     {"enterprise", "enterprise"},
+    {"apple iii", "apple3"},
+    {"apple 3", "apple3"},
+    {"apple3", "apple3"},
+    {"apple i", "apple1"},
+    {"apple 1", "apple1"},
+    {"apple1", "apple1"},
+    {"apple-1", "apple1"},
     {"apple ii gs", "apple2gs"},
     {"apple iigs", "apple2gs"},
     {"apple 2gs", "apple2gs"},
@@ -262,6 +274,36 @@ constexpr FolderWord kFolders[] = {
     {"tvc", "tvc"},
     {"primo", "primo"},
     {"lviv", "lviv"},
+    {"multi 8", "multi8"},
+    {"multi-8", "multi8"},
+    {"multi8", "multi8"},
+    {"fp-1100", "fp1100"},
+    {"fp1100", "fp1100"},
+    {"fp-1000", "fp1100"},
+    {"smc-777", "smc777"},
+    {"smc777", "smc777"},
+    {"rx-78", "rx78"},
+    {"rx78", "rx78"},
+    {"phc-25", "phc25"},
+    {"phc25", "phc25"},
+    {"cosmac vip", "vip"},
+    {"rca vip", "vip"},
+    {"vip", "vip"},
+    {"chip-8", "vip"},
+    {"elf ii", "elf2"},
+    {"elf2", "elf2"},
+    {"netronics", "elf2"},
+    {"tmc-600", "tmc600"},
+    {"tmc600", "tmc600"},
+    {"telmac 1800", "telmac", "telmac1800"},
+    {"telmac", "telmac"},
+    {"oscom nano", "telmac", "nano"},
+    {"comx-35", "comx35"},
+    {"comx35", "comx35"},
+    {"comx", "comx35"},
+    {"pecom 32 & 64", "pecom"},
+    {"pecom 32", "pecom", "pecom32"},
+    {"pecom", "pecom"},
     {"dai personal computer", "dai"},
     {"aamber pegasus", "pegasus"},
     {"applix 1616", "applix"},
@@ -293,6 +335,14 @@ constexpr FolderWord kFolders[] = {
     {"bk 0011m", "bk"},
     {"bk0011m", "bk"},
     {"newbrain", "newbrain"},
+    {"jr-100", "jr100"},
+    {"jr100", "jr100"},
+    {"jr-200", "jr200"},
+    {"jr200", "jr200"},
+    {"basic master level 3", "bml3", "mb6892"},
+    {"basic master jr. level 3", "bml3", "mb6892"},
+    {"hitachi s1", "bml3", "mbs1"},
+    {"basic master", "basicmaster"},
     {"orion-128", "orion128"},
     {"orion 128", "orion128"},
     {"specialist", "specialist"},
@@ -338,6 +388,29 @@ constexpr FolderWord kFolders[] = {
     {"mz700", "mz"},
     {"mz2500", "mz2500"},
     {"exl100", "exl100"},
+    {"pcjr", "ibmpc", "pcjr"},
+    {"ibmpcjr", "ibmpc", "pcjr"},
+    {"ibm5160", "ibmpc", "5160"},
+    {"ibm5170", "ibmpc", "5170"},
+    {"ibm5150", "ibmpc", "5150"},
+    {"tandy 1000tx", "ibmpc", "1000tx"},
+    {"tandy 1000 tx", "ibmpc", "1000tx"},
+    {"tandy 1000tl", "ibmpc", "1000tl"},
+    {"tandy 1000 tl", "ibmpc", "1000tl"},
+    {"tandy 1000sl", "ibmpc", "1000sl2"},
+    {"tandy 1000 sl", "ibmpc", "1000sl2"},
+    {"tandy 1000hx", "ibmpc", "1000hx"},
+    {"tandy 1000 hx", "ibmpc", "1000hx"},
+    {"tandy 1000", "ibmpc", "1000sx"},
+    {"tandy 1000sx", "ibmpc", "1000sx"},
+    {"t1000", "ibmpc", "1000sx"},
+    {"pc1512", "ibmpc", "pc1512"},
+    {"pc-1512", "ibmpc", "pc1512"},
+    {"pc1640", "ibmpc", "pc1640"},
+    {"pc-1640", "ibmpc", "pc1640"},
+    {"olivetti m24", "ibmpc", "m24"},
+    {"m24", "ibmpc", "m24"},
+    {"at&t 6300", "ibmpc", "m24"},
     {"ibm pc", "ibmpc"},
     {"ibm-pc", "ibmpc"},
     {"ibmpc", "ibmpc"},
@@ -435,6 +508,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (starts(d, "GCR-1541") || starts(d, "GCR-1571") || starts(d, "P64-1541")) {
     return {"c64", "c128", "vic20", "c16"};
   }
+  if (ext == "snp" && starts(d, "LOAD:")) {
+    return {"apple1"};
+  }
   if (starts(d, "MV - SNA")) {
     return {"amstradcpc"};
   }
@@ -446,6 +522,21 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   }
   if (ext == "bas" && devices::is_newbrain_tape(d)) {
     return {"newbrain"};
+  }
+  if (ext == "prg" && starts(d, std::string_view("PROG\1\0\0\0", 8))) {
+    return {"jr100"};
+  }
+  if ((ext == "bin" && devices::is_bmjr_tape(d)) || (ext == "s" && devices::is_s_record_program(d))) {
+    return {"basicmaster"};
+  }
+  if (ext == "cjr" && devices::is_cjr(d)) {
+    return {"jr200"};
+  }
+  if (ext == "l3" && devices::is_l3_tape(d)) {
+    return {"bml3"};
+  }
+  if ((ext == "l3b" && devices::is_s1_bits(d)) || (ext == "l3c" && devices::is_s1_levels(d))) {
+    return {"bml3"};
   }
   if (ext == "bin" && d.size() >= 4) {
     // A BK's program: its address and length come first, and little or nothing follows it.
@@ -510,7 +601,8 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
     return {"agat"};
   }
   if ((ext == "po" || ext == "do" || ext == "dsk") && size == 143'360) {
-    return {"apple2"};
+    // SOS's first block says so after its jump; ProDOS's has the words too, but elsewhere
+    return {starts(d, "SOS BOOT", 3) ? "apple3" : "apple2"};
   }
   if (ext == "dsk" && !starts(d, "MV - CPC") && !starts(d, "EXTENDED CPC DSK")) { // plain sectors: no CPC's or +3's
     if (size == 819'200) {
@@ -639,6 +731,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"mfm", {}},
       {"scp", {}},
       {"d88", {}},
+      {"1dd", {"smc777"}},
       {"xdf", {"x68000", "pc98"}},
       {"hdm", {"pc98", "x68000"}},
       {"nfd", {"pc98"}},
@@ -654,7 +747,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"t77", {"fm7"}},
       {"88d", {"pc88", "pc6001"}},
       {"t88", {"pc88"}},
-      {"cmt", {"pc88"}},
+      {"cmt", {"pc88", "multi8"}},
       {"2d", {"x1"}},
       {"p6", {"pc6001"}},
       {"p6t", {"pc6001"}},
@@ -705,6 +798,13 @@ const std::vector<ExtensionCores>& extensions() {
       {"po", {}},
       {"z13", {"z1013"}},
       {"lvt", {"lviv"}},
+      {"phc", {"phc25"}},
+      {"ch8", {"vip", "telmac", "elf2"}},
+      {"c8", {"vip", "telmac", "elf2"}},
+      {"c8x", {"vip"}},
+      {"comx", {"comx35"}},
+      {"pecom", {"pecom"}},
+      {"tmc600", {"tmc600"}},
       {"dai", {"dai"}},
       {"r0m", {"vector06"}},
       {"fdd", {"vector06"}},
@@ -717,8 +817,14 @@ const std::vector<ExtensionCores>& extensions() {
       {"pac", {"pasopia"}},
       {"bkd", {"bk"}},
       {"nbb", {"newbrain"}},
-      {"bin", {}}, // these two are known by their contents, or not at all
+      {"cjr", {"jr200"}},
+      {"l3", {"bml3"}},
+      {"l3b", {"bml3"}},
+      {"l3c", {"bml3"}},
+      {"bin", {}}, // these three are known by their contents, or not at all
       {"bas", {}},
+      {"wav", {}}, // an Apple I's tape, by its name; any other is a recording of anything
+      {"s", {}},
       {"ord", {"orion128"}},
       {"kdi", {"korvet"}},
       {"aim", {"agat"}},
@@ -740,7 +846,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"mtx", {"mtx"}},
       {"run", {"mtx"}},
       {"mfloppy", {"mtx"}},
-      {"snp", {"sorcerer"}},
+      {"snp", {"sorcerer", "apple1"}},
       {"nas", {"nascom"}},
       {"m65", {"microtan"}},
       {"jv1", {"trs80"}},
@@ -804,6 +910,12 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   if (core == "pet") { // the first PETs' BASIC can't load from a disk
     return ext == "d64" || ext == "d80" || ext == "d82" ? "4032" : "";
   }
+  if (core == "vip" && ext == "c8x") { // CHIP-8X draws in colour
+    return "vp-711-colour";
+  }
+  if (core == "comx35" && (ext == "img" || ext == "imd" || ext == "td0" || ext == "hfe")) {
+    return "comx35p-box";
+  }
   if (core == "amstradcpc" && ext == "cpr") {
     return "gx4000";
   }
@@ -827,6 +939,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     const bool sasi = start.size() > at + 1 && start[at] == 0 && start[at + 1] == 1;
     return sasi ? "fs" : "us";
   }
+  if (core == "bml3") {
+    return ext == "l3b" || ext == "l3c" ? "mbs1" : ext == "l3" ? "mb6892" : "";
+  }
   if (core == "agat") { // collections mark their files "[a7]" and "[a9]"
     return has("[a7]") ? "agat7" : has("[a9]") ? "agat9" : "";
   }
@@ -835,7 +950,12 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     constexpr std::uint64_t kThreeInch = 737280;
     constexpr std::uint64_t kHighDensityThreeInch = 1474560;
     constexpr std::uint64_t kHighDensityFiveInch = 1228800;
-    if (size == kThreeInch || size == kHighDensityThreeInch || has("[3.5hd]") || has("[3.5dd]")) {
+    const bool double_density = size == kThreeInch || has("[3.5dd]") || (starts(start, "HXCMFM") && start.size() > 13 &&
+                                                                         start[7] >= 79 && (start[12] | start[13] << 8) < 400);
+    if (double_density && folder_core(path).preset.starts_with("1000")) {
+      return "1000tl"; // the Tandys had such a drive before the AT's clones
+    }
+    if (double_density || size == kHighDensityThreeInch || has("[3.5hd]")) {
       return "at486";
     }
     return size == kHighDensityFiveInch || has("[5.25hd]") ? "at286" : "";
@@ -843,14 +963,109 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   return {};
 }
 
-} // namespace
-
-bool may_be_game(std::string_view name) {
-  const auto ext = extension_of(name);
-  return std::ranges::any_of(extensions(), [&](const auto& e) { return e.extension == ext; });
+// Whether a name has the addresses that an Apple I's tape is loaded at, as TOSEC gives them: "[2000.21FFR, 2000R]".
+bool names_addresses(std::string_view name) {
+  constexpr std::string_view kHex = "0123456789ABCDEFabcdef";
+  constexpr std::string_view kWords = "load at ";
+  constexpr std::size_t kLeast = 2; // digits on either side of the dot; "[v1.2]" and "[1.2]" are versions
+  for (auto open = name.find('['); open != std::string_view::npos; open = name.find('[', open + 1)) {
+    auto label = name.substr(open + 1);
+    if (label.starts_with(kWords)) {
+      label.remove_prefix(kWords.size());
+    }
+    const auto dot = label.find_first_not_of(kHex);
+    if (dot == std::string_view::npos || dot < kLeast || label[dot] != '.') {
+      continue;
+    }
+    if (label.substr(dot + 1).find_first_not_of(kHex) >= kLeast) {
+      return true;
+    }
+  }
+  return false;
 }
 
-Recognised recognise(const std::filesystem::path& path, std::string_view name, std::span<const std::uint8_t> start,
+std::vector<std::string> words(std::string_view text) {
+  std::vector<std::string> out;
+  while (!text.empty()) {
+    const auto end = std::min(text.find(' '), text.size());
+    if (end != 0) {
+      out.emplace_back(text.substr(0, end));
+    }
+    text.remove_prefix(std::min(end + 1, text.size()));
+  }
+  return out;
+}
+
+// Extensions that say nothing of a machine, or that files of every sort have: only their contents count, and a folder
+// isn't searched for them.
+bool says_nothing(std::string_view ext) {
+  static const std::set<std::string_view> kThese = {
+      "raw", "hda", "hdd", "hdf", "hds", "h0",  "cf",  "vhd", "hd",  "exe", "txt", "hex", "mon", "dat", "for", "tab",
+      "c",   "d",   "g",   "m",   "o",   "80",  "bit", "app", "com", "flp", "vfd", "xfd", "720", "144", "2hd", "di1",
+      "di2", "jvc", "udi", "csw", "wv",  "a0",  "e0",  "image"};
+  return kThese.contains(ext);
+}
+
+// The machines whose files alone have this extension, as the media registry knows them. Empty if it says too little.
+std::vector<std::string> cores_by_registry_name(std::string_view ext) {
+  std::vector<std::string> cores;
+  if (ext.empty() || says_nothing(ext)) {
+    return cores;
+  }
+  for (const auto& format : media::formats()) {
+    const auto its = words(format.extensions);
+    if (std::ranges::find(its, ext) == its.end()) {
+      continue;
+    }
+    if (format.machines.empty() || format.kind == media::Kind::Archive || format.kind == media::Kind::Music) {
+      return {};
+    }
+    for (auto& core : words(format.machines)) {
+      if (std::ranges::find(cores, core) == cores.end()) {
+        cores.push_back(std::move(core));
+      }
+    }
+  }
+  return cores;
+}
+
+// What the tables here don't know, the media registry may: by what is in the file, or by a name only one kind has.
+Recognised by_registry(const std::filesystem::path& path, std::string_view name, std::span<const std::uint8_t> start,
+                       std::uint64_t size) {
+  Recognised result;
+  const auto ext = extension_of(name);
+  std::vector<std::string> cores;
+  for (const auto& match : media::identify(start, size, name)) {
+    if (match.certainty < media::Certainty::Contents) {
+      break; // the likeliest come first
+    }
+    for (auto& core : words(match.format->machines)) {
+      if (std::ranges::find(cores, core) == cores.end()) {
+        cores.push_back(std::move(core));
+      }
+    }
+  }
+  if (cores.empty()) {
+    cores = cores_by_registry_name(ext);
+  }
+  const auto folder = folder_core(path);
+  const auto at = std::ranges::find(cores, folder.core);
+  const bool told = at != cores.end();
+  if (told) {
+    std::rotate(cores.begin(), at, at + 1);
+  }
+  for (const auto& core : cores) {
+    auto preset = preset_for(core, name, ext, path, start, size);
+    if (preset.empty() && core == folder.core) {
+      preset = folder.preset;
+    }
+    result.machines.push_back({core, std::move(preset)});
+  }
+  result.sure = cores.size() == 1 || told;
+  return result;
+}
+
+Recognised by_tables(const std::filesystem::path& path, std::string_view name, std::span<const std::uint8_t> start,
                      std::uint64_t size) {
   Recognised result;
   const auto ext = extension_of(name);
@@ -871,9 +1086,17 @@ Recognised recognise(const std::filesystem::path& path, std::string_view name, s
   // C64's TAP, which some programs also wrote for a VIC-20's tape; and a DSK's sectors.
   const bool certain = cores.size() == 1 && ext != "rom" && ext != "tap" && ext != "dsk";
   const bool by_contents = !cores.empty();
-  // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges are kept so.
-  const bool cartridge = ext == "bin" && (folder.core == "tutor" || folder.core == "z88");
-  if (!by_contents && !cartridge && (ext == "bin" || ext == "bas")) {
+  // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
+  constexpr std::array<std::string_view, 6> kKeptAsBin = {"tutor", "z88", "rx78", "vip", "elf2", "telmac"};
+  const bool kept_so = ext == "bin" && std::ranges::find(kKeptAsBin, folder.core) != kKeptAsBin.end();
+  if (!by_contents && !kept_so && (ext == "bin" || ext == "bas" || ext == "s")) {
+    return result;
+  }
+  if (ext == "wav") {
+    if (names_addresses(name)) {
+      result.machines.push_back({"apple1", {}});
+      result.sure = true;
+    }
     return result;
   }
   if (!by_contents) {
@@ -898,6 +1121,20 @@ Recognised recognise(const std::filesystem::path& path, std::string_view name, s
   }
   result.sure = !cores.empty() && (cores.size() == 1 || told);
   return result;
+}
+
+} // namespace
+
+bool may_be_game(std::string_view name) {
+  const auto ext = extension_of(name);
+  return std::ranges::any_of(extensions(), [&](const auto& e) { return e.extension == ext; }) ||
+         !cores_by_registry_name(ext).empty();
+}
+
+Recognised recognise(const std::filesystem::path& path, std::string_view name, std::span<const std::uint8_t> start,
+                     std::uint64_t size) {
+  auto result = by_tables(path, name, start, size);
+  return result.known() ? result : by_registry(path, name, start, size);
 }
 
 GameName game_name(std::string_view file_name) {

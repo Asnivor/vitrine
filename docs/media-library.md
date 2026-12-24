@@ -22,7 +22,7 @@ vitrine-cli media copy <tape> <n>... --blocks --to <tape>
 vitrine-cli media blocks <tape>
 vitrine-cli media delete-blocks <tape> <n>... | move-blocks <tape> <n>... <before> | fix-blocks <tape> <n>...
 vitrine-cli media pause-block <tape> <n> <ms> | name-block <tape> <n> <name>       (each with [--to <new file>])
-vitrine-cli media map <image>                               # tracks and sectors, and what is wrong with them
+vitrine-cli media map <image> [--to new.png]                # tracks and sectors, and what is wrong with them; or a picture of the disk
 vitrine-cli media bytes <image> [path] [--at N] [--count N] # a disk's bytes, or a file's; --blocks: a tape block's
 vitrine-cli media write-bytes <image> [path] <bytes> --at N # text, or "A9 00"
 vitrine-cli media find <image> <text or bytes>
@@ -223,7 +223,7 @@ to 64 MB. They have been tried so:
 | PFS3 | Amiga partitions, with superindexes, links and large files ([pfs3.md](pfs3.md)) | no |
 | FAT12, FAT16, FAT32 | with long names; Atari ST, MSX, Enterprise and PC, floppies and partitions | yes |
 | Human68k | the X68000's disks (DIM, XDF), with their longer names; kana as they are, a kanji by its number | yes |
-| CP/M | the CPC's data and system formats, the +3's and the PCW's, the Lynx's 200 KB disks, the Korvet's (KDI), and the Osborne 1's (both densities), the Kaypros' and the Epson QX-10's, told by a directory in the place where theirs is; +3DOS and AMSDOS headers are explained | yes |
+| CP/M | the CPC's data and system formats, the +3's and the PCW's, the Lynx's 200 KB disks, the Korvet's (KDI), the Tatung Einstein's (Xtal DOS, one side), and the Osborne 1's (both densities), the Kaypros' and the Epson QX-10's, told by a directory in the place where theirs is; +3DOS and AMSDOS headers are explained | yes |
 | TR-DOS | TRD and SCL, and any dump of one | yes |
 | +D, DISCiPLE, SAM DOS | sides by turns or one after the other; files come off without their nine-byte headers | yes |
 | Acorn DFS | BBC Micro, Electron and Atom; each side of a DSD is a volume | yes |
@@ -266,12 +266,15 @@ block is missing or its check is wrong. What a game's own loader reads has no he
 | Sharp MZ | MZF, MZT, M12 |
 | Primo | PTP, PRI |
 | Galaksija | GTP |
-| PC-8801, PC-6001 | CMT, T88, P6, P6T and CAS |
+| PC-8801, PC-6001, MULTI 8 | CMT, T88, P6, P6T and CAS |
 | Radio-86RK and its relatives, Specialist, Orion-128 | RK, RKR, RKA, GAM, RKS, RKO and the like |
 | PK-01 Lviv | LVT, LVR, LV0 to LV5 |
+| Sanyo PHC-25 | PHC |
 | DAI | DAI, and the same files as BAS, BIN and TAB |
 | Vector-06C | ROM, R0M, VEC; CAS and BAS |
 | PMD 85 | PTP, PMD, 02B |
+| National JR-100, JR-200 | PRG; CJR |
+| Hitachi Basic Master Jr, Level 3 | BIN and S-records (S); L3 |
 | Memotech MTX | MTX |
 | ZX81, ZX80 | P, P81, O |
 | Exidy Sorcerer | TAPE, TAP: the monitor's own files, with their addresses |

@@ -36,6 +36,8 @@ struct MapTrack {
   int bytes = 0;        // its length, if known
   bool unusual = false; // its sectors aren't as most tracks have them
   std::vector<MapSector> sectors;
+  // Round the track in equal steps: how thick the recorded bits are, 0 to 255. Empty if the image hasn't got them.
+  std::vector<std::uint8_t> surface;
 };
 
 struct DiskMap {
