@@ -118,6 +118,64 @@ std::vector<KeyboardRow> kc_compact_keyboard_rows() {
   };
 }
 
+namespace {
+
+// A key of the Aleste's: its control, the Latin character, the one above it with SHIFT, and the Russian letter.
+KeyCap aleste_key(std::string control, std::string latin, std::string shifted, std::string russian) {
+  auto k = key(std::move(control), std::move(latin), std::move(shifted));
+  if (!russian.empty()) {
+    k.legends.push_back({Place::BottomRight, std::move(russian)});
+  }
+  return k;
+}
+
+KeyCap reset_key(float width) {
+  auto k = word("RESET", "RES", width);
+  k.control = "Reset";
+  return k;
+}
+
+} // namespace
+
+// Widths from the manual's character drawings, a key being four characters. The left and right cursor keys are two rows
+// tall there: here they are on the lower one.
+std::vector<KeyboardRow> aleste_keyboard_rows() {
+  constexpr float kPadGap = 0.75f;
+  return {
+      row({word("PF1", "F1", 1.5f), word("PF2", "F2", 1.5f), word("PF3", "F3", 1.5f), word("PF4", "F4", 1.5f),
+           word("PF5", "F5", 1.5f), gap(4.0f), word("HELP", "HELP", 1.5f), word("INS", "INS", 1.5f),
+           word("DEL", "DEL", 1.5f), gap(kPadGap + 1.5f), reset_key(1.5f)}),
+      row({word("ESC", "ESC", 1.5f), aleste_key("SemiColon", ";", "+", {}), aleste_key("1", "1", "!", {}),
+           aleste_key("2", "2", "\"", {}), aleste_key("3", "3", "#", {}), aleste_key("4", "4", "$", {}),
+           aleste_key("5", "5", "%", {}), aleste_key("6", "6", "&", {}), aleste_key("7", "7", "'", {}),
+           aleste_key("8", "8", "(", {}), aleste_key("9", "9", ")", {}), aleste_key("0", "0", "_", {}),
+           aleste_key("Dash", "-", "=", {}), aleste_key("HARDSIGN", "_", {}, "Ъ"), word("CLR", "BS", 1.5f),
+           gap(kPadGap + 3.0f)}),
+      row({word("TAB", "TAB", 2.0f), aleste_key("J", "J", {}, "Й"), aleste_key("C", "C", {}, "Ц"),
+           aleste_key("U", "U", {}, "У"), aleste_key("K", "K", {}, "К"), aleste_key("E", "E", {}, "Е"),
+           aleste_key("N", "N", {}, "Н"), aleste_key("G", "G", {}, "Г"), aleste_key("LeftBracket", "[", "{", "Ш"),
+           aleste_key("RightBracket", "]", "}", "Щ"), aleste_key("Z", "Z", {}, "З"), aleste_key("H", "H", {}, "Х"),
+           aleste_key("Colon", ":", "*", {}), aleste_key("ForwardSlash", "/", "?", {}), word("RETURN", "", 1.0f),
+           gap(kPadGap), key("F7", "7"), key("F8", "8"), key("F9", "9")}),
+      row({word("CONTROL", "CTRL", 2.25f, true), aleste_key("F", "F", {}, "Ф"), aleste_key("Y", "Y", {}, "Ы"),
+           aleste_key("W", "W", {}, "В"), aleste_key("A", "A", {}, "А"), aleste_key("P", "P", {}, "П"),
+           aleste_key("R", "R", {}, "Р"), aleste_key("O", "O", {}, "О"), aleste_key("L", "L", {}, "Л"),
+           aleste_key("D", "D", {}, "Д"), aleste_key("V", "V", {}, "Ж"), aleste_key("BackSlash", "\\", {}, "Э"),
+           aleste_key("Period", ".", ">", {}), word("RETURN", "RETURN", 1.75f), gap(kPadGap), key("F4", "4"),
+           key("F5", "5"), key("F6", "6")}),
+      row({word("CAPSLOCK", "CAPS", 1.25f), word("RUSLAT", "R/L", 1.5f), aleste_key("Q", "Q", {}, "Я"),
+           aleste_key("Hat", "^", {}, "Ч"), aleste_key("S", "S", {}, "С"), aleste_key("M", "M", {}, "М"),
+           aleste_key("I", "I", {}, "И"), aleste_key("T", "T", {}, "Т"), aleste_key("X", "X", {}, "Ь"),
+           aleste_key("B", "B", {}, "Б"), aleste_key("@", "@", "|", "Ю"), aleste_key("Comma", ",", "<", {}),
+           gap(1.25f), word("CURUP", "\xE2\x86\x91", 1.0f), gap(1.0f + kPadGap), key("F1", "1"), key("F2", "2"),
+           key("F3", "3")}),
+      row({word("SHIFT", "SHIFT", 2.25f, true), word("COPY", "ALT", 1.5f), key("SPACE", "", {}, 7.25f),
+           word("SHIFT", "SHIFT", 2.0f, true), word("CURLEFT", "\xE2\x86\x90", 1.0f),
+           word("CURDOWN", "\xE2\x86\x93", 1.0f), word("CURRIGHT", "\xE2\x86\x92", 1.0f), gap(kPadGap),
+           key("F0", "0"), key("FDOT", "."), word("ENTER", "ENT", 1.0f)}),
+  };
+}
+
 bool kc_compact_has_key(std::string_view control) {
   return !(control.size() == 6 && control.starts_with("Key F") && control[5] >= '5' && control[5] <= '9');
 }

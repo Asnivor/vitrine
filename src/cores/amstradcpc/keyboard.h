@@ -24,4 +24,7 @@ namespace vitrine::cores::cpc {
 [[nodiscard]] std::vector<emu::KeyboardRow> kc_compact_keyboard_rows();
 [[nodiscard]] bool kc_compact_has_key(std::string_view control);
 
+// The Aleste 520EX's, from its manual's drawings: Russian and Latin in the ЙЦУКЕН order, the function keys above.
+[[nodiscard]] std::vector<emu::KeyboardRow> aleste_keyboard_rows();
+
 } // namespace vitrine::cores::cpc

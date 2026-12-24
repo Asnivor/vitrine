@@ -470,6 +470,18 @@ std::string amstrad_disk(Bytes data, std::string_view name) {
   return file == nullptr ? std::string{} : "~150RUN\"" + file->name + "\n";
 }
 
+// The Aleste starts MSX-DOS by itself; SHIFT held at the start gives Amstrad's BASIC, for a CPC's disk.
+std::string aleste_disk(Bytes data, std::string_view name) {
+  for (const auto& file : disk_files(data, name)) {
+    if (lower(file.name) == "command" && file.extension == "com") {
+      return {};
+    }
+  }
+  constexpr std::string_view kWait = "~150";
+  const auto script = amstrad_disk(data, name);
+  return script.starts_with(kWait) ? "{SHIFT*150}~20" + script.substr(kWait.size()) : script;
+}
+
 // `coco`: a Color Computer or a clone of it, with Disk BASIC; else a Dragon with DragonDOS, whose RUN starts machine
 // code as well. A disk of OS-9's, and a Dragon's with "OS" at its third sector, start with the DOS's own command.
 std::string dragon_disk(Bytes data, std::string_view name, bool coco) {
@@ -605,12 +617,17 @@ std::string acorn_disk(Bytes data, std::string_view name) {
 
 // A Commodore disk's first program: the first of its files, or by its name where a file that is no program comes first.
 // The Pentagon's menu ends with TR-DOS, whose RUN alone starts the file "boot". Capitals count in its names.
-std::string trdos_disk(Bytes data, std::string_view name) {
-  std::string script = "~350";
-  for (int line = 0; line < 4; ++line) {
-    script += "{Caps Shift+6}~10";
+std::string trdos_disk(Bytes data, std::string_view name, std::string_view model) {
+  std::string script = "~350"; // the Hobbit starts at TR-DOS's prompt
+  if (model == "Pentagon128") {
+    for (int line = 0; line < 4; ++line) {
+      script += "{Caps Shift+6}~10";
+    }
+    script += "\n~150";
+  } else if (model != "Hobbit") {
+    script = "~250{Down Cursor}~10\n~250"; // the ATM Turbos' menu: its second line
   }
-  script += "\n~150R";
+  script += 'R';
   std::string first;
   for (const auto& file : disk_files(data, name)) {
     if (file.extension != "b") {
@@ -895,13 +912,22 @@ constexpr std::string_view kTapes = "c10 mtx run tap tzx pzx csw wav cas cdt uef
 constexpr Loading kLoading[] = {
     {"zxspectrum", "ZXSpectrum16 ZXSpectrum48", kTapes, "~110J\"\"\n"},
     // the clones' ROMs keep Sinclair's keywords, and take up to four seconds to test their memory
-    {"zxspectrum", "MicrodigitalTK90X MicrodigitalTK95 InvesSpectrumPlus DidaktikGama", kTapes, "~250J\"\"\n"},
+    {"zxspectrum", "MicrodigitalTK90X MicrodigitalTK95 InvesSpectrumPlus DidaktikGama DidaktikM DidaktikKompakt", kTapes,
+     "~250J\"\"\n"},
+    // from TR-DOS to BASIC, then NEW: TR-DOS's variables move BASIC's programs up, and loaders in them expect their place
+    {"zxspectrum", "Hobbit", kTapes, "~350Y\n~50A\n~250J\"\"\n"},
+    // the Turbos' menus: the 48K's BASIC is the last line
+    {"zxspectrum", "AtmTurbo1", kTapes,
+     "~250{Down Cursor}~10{Down Cursor}~10{Down Cursor}~10{Down Cursor}~10\n~250J\"\"\n"},
+    {"zxspectrum", "AtmTurbo2 AtmTurbo2Plus", kTapes,
+     "~250{Down Cursor}~10{Down Cursor}~10{Down Cursor}~10\n~250J\"\"\n"},
     {"zxspectrum", "ZXSpectrum16 ZXSpectrum48", "mdr", "~120R\n"}, // RUN: the Interface 1 loads "run" from Microdrive 1
     {"zxspectrum", "", kTapes, "~160\n"}, // the menu's first line: Tape Loader
     {"zxspectrum", "ZXSpectrum128Plus3", "dsk ipf hfe scp fdi", "~160\n"},
     {"samcoupe", "", "dsk mgt sad sdf td0 img", "~150{F9}"},
     {"samcoupe", "", kTapes, "~150{F7}"},
     {"amstradcpc", "CPC464 CPC464Plus", kTapes, "~150RUN\"\n~30 "},
+    {"amstradcpc", "Aleste520EX", kTapes, "{SHIFT*150}~20|TAPE\nRUN\"\n~30 "}, // SHIFT: Amstrad's BASIC
     {"amstradcpc", "", kTapes, "~150|TAPE\nRUN\"\n~30 "}, // away from its disk drive
     {"bbcmicro", "", "adf adl adm fsd", "~60{Shift+Break+}"},
     {"bbcmicro", "", kTapes, "~100*TAPE\nCHAIN\"\"\n"},
@@ -1029,10 +1055,14 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     return tape ? apple1_script(name) : apple1_program_script(data);
   }
   if (core == "amstradcpc" && one_of(ext, "dsk edsk ipf hfe")) {
-    return amstrad_disk(data, name);
+    return model == "Aleste520EX" ? aleste_disk(data, name) : amstrad_disk(data, name);
   }
-  if (core == "zxspectrum" && model == "Pentagon128" && one_of(ext, "trd scl")) {
-    return trdos_disk(data, name);
+  if (core == "zxspectrum" && one_of(model, "Pentagon128 Hobbit AtmTurbo1 AtmTurbo2 AtmTurbo2Plus") &&
+      one_of(ext, "trd scl")) {
+    return trdos_disk(data, name, model);
+  }
+  if (core == "zxspectrum" && one_of(model, "DidaktikM DidaktikKompakt") && one_of(ext, "d80 d40")) {
+    return "~250R\n"; // MDOS runs the program that the disk names
   }
   if (core == "ibmpc" && one_of(ext, "img ima dsk 360 vfd flp imd td0 hfe mfm scp ipf fdi")) {
     return pc_disk(data, name, sync, model);

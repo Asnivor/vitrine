@@ -45,6 +45,13 @@ file can also be chosen by hand for any id.
 | `zx.romtk95` | Microdigital TK95 ROM (for the TK95 model) | optional | no | `TK95 ROM`, 16384, `94edc401d43b0e9a9cdc1d35de4b6462dc414ab3`, ideal |
 | `zx.rominves` | Inves Spectrum+ ROM (for the Inves Spectrum+ model) | optional | no | `Inves Spectrum+ ROM`, 16384, `d020440638aff4d39467128413ef795677be9c23`, ideal |
 | `zx.romdidaktikgama` | Didaktik Gama ROM (for the Didaktik Gama model) | optional | no | `Didaktik Gama 1989 ROM`, 16384, `8466a9da0169666210ccff5d43376d70bae0ae9b`, ideal<br>`Didaktik Gama 1988 ROM`, 16384, `09a91f85e82efa7f974d1b88c69636a02063d563`, acceptable<br>`Didaktik Gama 1987 ROM`, 16384, `f62d1f3f35fda467cae468e890995614f6ec2357`, acceptable |
+| `zx.romdidaktikm` | Didaktik M ROM (for the Didaktik M model) | optional | no | `Didaktik M 1992 ROM`, 16384, `23644fe949cbf527747959d07b72db01de378c4c`, ideal<br>`Didaktik M 1993 ROM`, 16384, `a3470d8d1a996ee2a1ffff8bd8044da6e907e07e`, acceptable<br>`Didaktik M 1991 ROM`, 16384, `71d4d1a05fb936f616bcb05c3a276f79343ecd4d`, acceptable<br>`Didaktik M 1990 ROM`, 16384, `daee355a8ee58bc406873c1dd81eecb6161dd4bd`, acceptable |
+| `zx.romdidaktikkompakt` | Didaktik Kompakt ROM (for the Didaktik Kompakt model, with zx.d80) | optional | no | `Didaktik Kompakt ROM`, 16384, `cba35517d33a5c97e3d9110f12a417c6c5cdeca8`, ideal |
+| `zx.romhobbit` | Hobbit ROM (for the Hobbit model) | optional | no | `Hobbit ROM with TR-DOS 5.03`, 65536, `dc5289d9467d87dd53b8c2017aa621b62ba33619`, ideal<br>`Hobbit ROM with InterCompex's DOS (1991)`, 65536, `a7effcb1394e9190a68e2b6a649fda2ae3fadccf`, acceptable<br>`Hobbit BASIC ROM, English`, 16384, `f5e06db506a77a0dabb25152b3016a6e43e8d149`, acceptable |
+| `zx.romatm1` | ATM Turbo ROM (for the ATM Turbo model) | optional | no | `ATM Turbo ROM v1.03 (MAME)`, 65536, `a4adff05bb215dd126c47201b36956115b8fed76`, ideal<br>`ATM Turbo ROM v1.03 with the resident`, 65536, `08190807c6b110cb2e657d8e7d0ad18668915375`, acceptable<br>`ATM Turbo ROM v1.03 (TOSEC)`, 65536, `315a020ec7e325ab780af57b86ac1ff3514810ac`, acceptable<br>`ATM Turbo ROM v1.04`, 65536, `67e6b771530df2f0f662b89a313ad0a8865fa892`, acceptable |
+| `zx.romatm2` | ATM Turbo 2 ROM (for the ATM Turbo 2 model) | optional | no | `ATM Turbo 2 ROM v1.06.12`, 65536, `2afc9994f026645c74b6c4b35bcee2e0bc0d6edc`, ideal |
+| `zx.romatm2plus` | ATM Turbo 2+ ROM (for the ATM Turbo 2+ model) | optional | no | `ATM Turbo 2+ ROM v1.07.13`, 65536, `8f0af0f3c0ff1644535f20545c73d01576d6e52f`, ideal<br>`ATM Turbo 2+ ROM v1.07.12`, 65536, `71ed9864e7aa85131de97cf1e53dc152e7c79488`, acceptable<br>`ATM Turbo 2+ ROM v1.37`, 131072, `3fbb9ace7cb031e7365c19e4f8b67ed366e24064`, acceptable |
+| `zx.atmfont` | ATM Turbo 2 character generator (for the ATM Turbo 2 and 2+ models) | optional | no | `ATM Turbo character generator`, 2048, `93b3774dc8a486643a1bdd48c606b0c84fa0e22b`, ideal |
 | `zx.plusd` | MGT +D ROM (for the +D disk interface) | optional | no | `+D ROM 1.A`, 8192, `6b841dc5797ef7eb219ad455cd1e434ca3b9d30d`, ideal |
 | `zx.disciple` | MGT DISCiPLE ROM (for the DISCiPLE disk interface) | optional | no | `DISCiPLE ROM (GDOS)`, 8192, `9a75ed4b293f968985be4c9aa893cd88276d1ced`, ideal |
 | `zx.plusd.unidos` | UNI-DOS ROM for the +D (for the +D with UNI-DOS) | optional | no | `+D UNI-DOS ROM`, 8192, `399c8c7c8335bc59849a2182c32347603fd0288a`, ideal |
@@ -81,6 +88,8 @@ file can also be chosen by hand for any id.
 | `cpc.amsdos` | AMSDOS ROM | **required** | yes | `AMSDOS 0.5`, 16384, `39102c8e9cb55fcc0b9b62098780ed4a3cb6a4bb`, ideal |
 | `cpc.kccompact_os` | KC compact operating system ROM (`kccos.rom`) | for the KC compact | no | `KC compact OS`, 16384, `f828045e98e767f737fd93df0af03917f936ad08`, ideal |
 | `cpc.kccompact_colour` | KC compact colour ROM (`farben.rom`) | for the KC compact | no | `KC compact colours`, 2048, `2f229ac9f62d56973139dad9992c208421bc0f51`, ideal |
+| `cpc.aleste` | Aleste 520EX ROM (`al512.bin`) | for the Aleste 520EX | no | `Aleste 520EX`, 65536, `ad5827582cb19eaaae1b76e67df62d96da6ad96b`, ideal |
+| `cpc.aleste_colour` | Aleste 520EX colour PROM (`rfcoldat.bin`) | for the Aleste 520EX | no | `RFCOLDAT`, 2048, `2f4c51fcfaacb8deed68f6ae9388b870bc962cef`, ideal |
 | `cpc.m4rom` | M4 Board ROM | optional | no | `M4ROM 2.0.6`, 16384, `05f9447d307ab17eae9e2100f91c36b0c9560d4b`, ideal |
 | `cpc.sp0256al2` | SP0256-AL2 speech ROM | optional | no | `SP0256-AL2`, 2048, `e60fcb5fa16ff3f3b69d36c7a6e955744d3feafc`, ideal |
 

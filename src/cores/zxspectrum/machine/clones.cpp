@@ -6,6 +6,7 @@
 
 #include "cores/zxspectrum/machine/clones.h"
 
+#include "cores/zxspectrum/machine/didaktik_m.h"
 #include "cores/zxspectrum/machine/net_random.h"
 
 #include <algorithm>
@@ -257,6 +258,8 @@ std::unique_ptr<SpectrumBase> make_clone_machine(const MachineConfig& config) {
   switch (config.type) {
   case MachineType::InvesPlus: return std::make_unique<InvesSpectrum>(config);
   case MachineType::DidaktikGama: return std::make_unique<DidaktikGama>(config);
+  case MachineType::DidaktikM: return std::make_unique<DidaktikM>(config);
+  case MachineType::DidaktikKompakt: return std::make_unique<DidaktikKompakt>(config);
   default: return std::make_unique<Clone48>(config);
   }
 }
