@@ -4,7 +4,7 @@ The worker's log for `cl/s100`; it goes when the work is finished. Nothing here 
 
 ## Done, not built
 
-- Sol-20 (`src/cores/sol20`, [sol20.md](sol20.md) to come) with its devices: `io/cuts`, `video/vdm1`, `storage/tape/formats/cuts_tape`,
+- Sol-20 (`src/cores/sol20`, [sol20.md](sol20.md)) with its devices: `io/cuts`, `video/vdm1`, `storage/tape/formats/cuts_tape`,
   `storage/program/solos_ent`; `io/im6402` is taken unchanged from `cl/smallmix`.
 - Heathkit (`src/cores/heathkit`), first stage: the H88 (MTR-88, two cassette recorders) and the H89 (MTR-89, three H-17
   hard-sector drives), with `terminal/h19`, `storage/floppy/controllers/h17`, `storage/floppy/formats/h8d`,
@@ -13,7 +13,7 @@ The worker's log for `cl/s100`; it goes when the work is finished. Nothing here 
 ## Next
 
 1. The first build, and what it shows.
-2. Both cores' documents, READMEs, firmware rows, notices and cards.
+2. Both cores' rows in core-audit.md, once vitrine-cli can say what they have; the documents' status after it.
 3. The Z-90's soft-sectored controller (Z37), HDOS's files in the media tool.
 4. Altair 8800 and IMSAI 8080: a serial terminal, front panels, the 88-DCDD, the FIF.
 5. The H8 with its front panel.

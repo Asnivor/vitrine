@@ -274,6 +274,7 @@ block is missing or its check is wrong. What a game's own loader reads has no he
 | Memotech MTX | MTX |
 | ZX81, ZX80 | P, P81, O |
 | Sol-20 | SVT: the text form of its tapes, with their addresses |
+| Heathkit | H8T: listed as a tape, its records not yet read as files |
 | Exidy Sorcerer | TAPE, TAP: the monitor's own files, with their addresses |
 | Sord M5, VTech Laser and VZ, Colour Genie, TVC, P2000T, Nascom | CAS (and the VTech's CVZ): the files with their addresses, their sums checked where the format has them |
 | VG 5000, Hector and Interact | K7, CIN; and the Hector's Forth screens (FOR) |
