@@ -81,6 +81,7 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | Amstrad CPC | [amstradcpc.md](amstradcpc.md) §7 | Mostly done; see the section |
 | VTech CreatiVision / Laser 2001 | [crvision.md](crvision.md) Open items | The Laser tape loads its own recordings only at 107% speed (a timing or polarity fault to find), Laser DOS needs a good disk image (the Kaarme dump's catalogue is empty) and disk writes are unverified, no commercial cassettes, the printer, the RAM expansions |
 | Dragon / CoCo | [dragon.md](dragon.md) §10, §6.8 | PAK snapshots, Delta DOS, 3rd/4th drives, CoCo RS-232, the D64's ACIA, cartridge sound, Lode Runner |
+| Osborne, Kaypro, QX-10 | [osborne.md](osborne.md), [kaypro.md](kaypro.md), [qx10.md](qx10.md) §9 | Serial ports with something on them, the QX-10's ASCII keyboard and option cards |
 | Einstein | [einstein.md](einstein.md) §10 | 80-column card, the 8251 and printer, tape, Ctrl-Break, the remaining game survey, XtalDOS coverage, the AY write log |
 | Electron | [electron.md](electron.md) §10 | Plus 2 and other expansions, the Cumana catalogue, ULA fine timing, survey failures |
 | Enterprise | [enterprise.md](enterprise.md) Open items | **key labels** (`Key 1` and `Key 0` included), wait states, tape loading/acceleration needs a real recording, more loader media |
@@ -132,6 +133,11 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | Agat | [agat.md](agat.md) | The printer card, the keys К1 to К9, the 140K card's own PROMs, the Agat-7's larger boards |
 | UKNC | [uknc.md](uknc.md) §8 | The IDE hard disk, the AY, the Covox, the mouse |
 | Orion-128 | [orion128.md](orion128.md) §9 | The IDE monitors and clock, Orion-Pro software, CP/M disks that DOS¤ doesn't start |
+| Sanyo PHC-25 | [phc25.md](phc25.md) §9 | Software for the Japanese model (none found), the field rates are a conclusion |
+| Bandai RX-78 | [rx78.md](rx78.md) §9 | The second cartridge slot, the line's and field's measured lengths |
+| Sony SMC-777 | [smc777.md](smc777.md) §9 | Loading from tape by its own command, the kanji board's second ROM, Cross Chase; the SMC-70 has no ROM dumps here |
+| Casio FP-1100 | [fp1100.md](fp1100.md) §9 | The FP-1000 (no main ROM), RAM, ROM and RS-232C packs |
+| Mitsubishi MULTI 8 | [multi8.md](multi8.md) §9 | Software of its own time (none found), disks (no ROM), the keyboard's program (not dumped) |
 | Vector-06C | [vector06.md](vector06.md) §9 | A hard disk, the Vector-06C.02, software for the Covox |
 | PMD 85 | [pmd85.md](pmd85.md) §9 | The PMD 32 disk unit (no images), the ROM disk, IMS-2, MIF 85, four of the Alfa's keys |
 | Toshiba Pasopia | [pasopia.md](pasopia.md) §9 | The LCD version of the 7 (its character ROM is a bad dump), the printer, the PAC expander, a photograph for the model cards, the keyboards' real rows |

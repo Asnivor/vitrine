@@ -40,8 +40,8 @@ public:
   void write_control(std::uint8_t value);
   void write_data(std::uint8_t value);
 
-  // A character has arrived.
-  void receive(std::uint8_t value);
+  // A character has arrived; `framing_error` says that its stop bit was low.
+  void receive(std::uint8_t value, bool framing_error = false);
   // One that has been sent since this was last called, or -1.
   int take_sent();
 

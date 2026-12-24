@@ -2,6 +2,8 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "devices/storage/floppy/formats/ccvf/ccvf.h"
+#include "devices/storage/floppy/formats/cpm/cpm_disks.h"
+#include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/dti/dti.h"
 #include "devices/storage/floppy/formats/larken/larken.h"
 #include "devices/storage/floppy/formats/mac/mac_disk.h"
@@ -9,6 +11,7 @@
 #include "devices/storage/floppy/formats/vtech/vtech_disk.h"
 #include "devices/storage/floppy/media/flux_disk.h"
 #include "devices/storage/quickdisk/quickdisk.h"
+#include "media/edit/edit.h"
 #include "media/filesystems/filing_system.h"
 #include "media/medium/medium.h"
 
@@ -98,6 +101,51 @@ TEST_CASE("Media: a disk of plain sectors is laid out by its name and its size",
   }
   CHECK_FALSE(open(numbers(1000), "short.2d", "x12d").problem.empty());
   CHECK(sectors_of(open(numbers(262144), "tape.ddp", "ddp")).size() == 262144);
+}
+
+TEST_CASE("Media: the portable CP/M machines' disks are told by their directories", "[media][disk]") {
+  for (const auto& format : devices::cpm_disk_formats()) {
+    INFO(format.id);
+    const auto program = numbers(40'064); // more than one directory entry holds
+    const auto disk = devices::cpm_disk_with_file(format, "game.com", program);
+    auto image = devices::cpm_sectors_from_flux(disk, format);
+    REQUIRE(image.has_value());
+    // what the machine doesn't use of the directory's blocks may hold anything
+    const auto start = devices::cpm_data_start(format);
+    for (std::size_t at = format.entries * 32; at < std::size_t{format.directory_blocks} * format.block; ++at) {
+      (*image)[start + at] = static_cast<std::uint8_t>(at * 7);
+    }
+
+    const auto medium = open(*image, "a.cpm", "cpmdisk");
+    const auto& files = files_of(medium);
+    CHECK(files.name() == "CP/M (" + std::string(format.name) + ")");
+    const auto list = files.list();
+    REQUIRE(list.size() == 1);
+    CHECK(list[0].name == "GAME.COM");
+    CHECK(files.read(list[0]).bytes == program);
+
+    // a file put on it goes to the right sectors
+    media::ImageEdit edit(medium);
+    const auto letter = numbers(5'120, 9);
+    edit.add(0, "", {"letter.txt", letter, {}, {}});
+    const auto changed = edit.image();
+    CHECK(changed.size() == image->size());
+    const auto again = open(changed, "a.cpm", "cpmdisk");
+    const auto both = files_of(again).list();
+    REQUIRE(both.size() == 2);
+    CHECK(files_of(again).read(both[0]).bytes == program);
+    CHECK(files_of(again).read(both[1]).bytes == letter);
+
+    if (!format.fm) { // an Extended DSK has every sector's own number and size
+      const auto saved = devices::write_disk_image(disk, "a.dsk", "dsk");
+      REQUIRE(saved.has_value());
+      const auto recorded = media::open_medium(saved->image, "a." + saved->extension);
+      const auto same = files_of(recorded).list();
+      REQUIRE(same.size() == 1);
+      CHECK(files_of(recorded).read(same[0]).bytes == program);
+      CHECK(recorded.problem.empty());
+    }
+  }
 }
 
 TEST_CASE("Media: a Colour Genie's CGD gives its sectors", "[media][disk]") {

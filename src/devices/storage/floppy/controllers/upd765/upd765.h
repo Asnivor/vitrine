@@ -74,6 +74,10 @@ public:
   // Wiring: the chip is clocked at 8 MHz for 500 kbit/s, as the X68000's is: SPECIFY's times are the datasheet's, half
   // those at 4 MHz, and so is every other time the chip counts itself.
   bool clock_8mhz = false;
+  // FORMAT leaves the gap after each sector that the command asks for (GPL), and a write leaves the track within a
+  // revolution. Off, every track is laid out with the PC's usual gap. Sixteen sectors of 256 bytes, which the QX-10
+  // formats, are then longer than a revolution, and FORMAT writes over the first. Off by default.
+  bool uses_format_gap = false;
   // The chip is a uPD72065, a uPD765A with three commands more: 34 (leave standby), 35 (standby) and 36 (software
   // reset). None has a result.
   bool upd72065 = false;
@@ -168,6 +172,7 @@ private:
   void commit_written_sectors(int bytes, std::uint8_t fill);
   bool write_sector_boundary(int bytes, std::uint8_t& next_r);
   void finalize_format();
+  [[nodiscard]] int revolution_cells(const FloppyDrive& drive) const;
   void do_read_track();
   void do_scan(ScanCondition condition);
   void finalize_scan_sector();
@@ -220,7 +225,7 @@ private:
   std::vector<int> pace_cell_;
   std::vector<int> seg_end_;          // where each read sector ends in exec_
   std::vector<std::uint8_t> seg_r_;   // its R
-  std::vector<std::uint8_t> seg_crc_; // whether its data CRC failed (0/1)
+  std::vector<std::uint8_t> seg_crc_; // bit 0: its data CRC failed; bit 1: SK skipped a sector before it
   [[nodiscard]] std::int64_t overrun_cycles() const { return chip_time(256); }
 
   std::optional<std::vector<TrackSector>> write_list_;

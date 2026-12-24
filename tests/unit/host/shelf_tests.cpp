@@ -45,6 +45,11 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   CHECK(recognise("g/k.adf", "k.adf", bytes("KICKSUP0"), 901120).machines.front().preset == "a3000-superkickstart");
   CHECK(first("g/x.st", bytes("")) == "atarist");
   CHECK(first("g/x.txt", bytes("")).empty());
+  CHECK(first("g/x.phc", bytes("")) == "phc25");
+  CHECK(first("g/x.1dd", bytes("")) == "smc777");
+  CHECK(first("Bandai RX-78/x.bin", bytes("\x01")) == "rx78");
+  CHECK(first("Casio FP-1100/x.d88", bytes("DISK")) == "fp1100");
+  CHECK(first("Mitsubishi Multi 8/x.cmt", bytes(":")) == "multi8");
   // one extension, several machines
   std::vector<std::uint8_t> tap = bytes("C64-TAPE-RAW", 20);
   CHECK(first("g/x.tap", tap) == "c64");
@@ -70,6 +75,22 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   CHECK(model(1228800) == "at286");
   CHECK(model(1474560) == "at486");
   CHECK(model(368640).empty());
+  // or by its folder, where such a drive is not the wrong one
+  const auto in_folder = [&](const std::filesystem::path& path, std::size_t size) {
+    boot.resize(size);
+    return recognise(path, path.filename().string(), boot, size).machines.front().preset;
+  };
+  CHECK(in_folder("Olivetti M24/x.img", 1228800) == "at286");
+  CHECK(in_folder("Tandy 1000/x.img", 737280) == "1000tl");
+  CHECK(in_folder("Tandy 1000/x.img", 368640) == "1000sx");
+  CHECK(in_folder("Amstrad PC1640/x.img", 368640) == "pc1640");
+  CHECK(in_folder("Olivetti M24/x.img", 368640) == "m24");
+  auto flux = bytes("HXCMFM", 1024);
+  flux[7] = 84;
+  flux[12] = 0xF9;
+  CHECK(recognise("IBM PC/x.mfm", "x.mfm", flux, flux.size()).machines.front().preset == "at486");
+  flux[7] = 42;
+  CHECK(recognise("IBM PC/x.mfm", "x.mfm", flux, flux.size()).machines.front().preset.empty());
   boot[1] = 0xFE;
   CHECK(first("g/x.dsk", boot) == "msx"); // the jump to itself
   CHECK(first("MSX/x.dsk", boot) == "msx");
@@ -134,6 +155,12 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("Enterprise/64 & 128/x.dsk", bytes("")) == "enterprise");
   CHECK(first("g/x.d88", bytes("")).empty());
   CHECK(first("g/x.img", bytes("")).empty());
+  CHECK(first("Osborne Computer Corporation/Osborne 1/Games/x.cpm", bytes("")) == "osborne");
+  CHECK(first("Osborne Computer Corporation/Osborne Executive/x.cpm", bytes("")) == "osborne");
+  CHECK(first("Epson QX-10/x.dsk", bytes("")) == "qx10");
+  CHECK(first("qx10_flop/x.td0", bytes("")) == "qx10");
+  CHECK(first("Kaypro/x.com", bytes("")) == "kaypro");
+  CHECK(first("g/x.com", bytes("")).empty());
   // a game's own folder names no machine
   CHECK(first("Fujitsu/FM-7/Dragon Buster (1987)(Dempa)/x.d88", bytes("")) == "fm7");
   // the Vector's disks and programs, a PMD 85's tape by its folder or its contents, and a Pasopia by its folder
@@ -242,6 +269,9 @@ TEST_CASE("The presets the shelf asks for exist", "[shelf]") {
       {"CoCo 3/a.dsk", "a.dsk"},
       {"Color Computer/a.dsk", "a.dsk"},
       {"MSX2/a.dsk", "a.dsk"},
+      {"Kaypro II/a.cpm", "a.cpm"},
+      {"Kaypro 4/a.cpm", "a.cpm"},
+      {"Kaypro 10/a.cpm", "a.cpm"},
       {"Alice 32/a.k7", "a.k7"},
       {"Alice 90/a.k7", "a.k7"},
       {"FM77-AV/a.d77", "a.d77"},

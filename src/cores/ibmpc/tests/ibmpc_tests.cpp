@@ -238,14 +238,20 @@ TEST_CASE("The XT starts DOS from its hard disk (local)", "[ibmpc]") {
   if (!has_firmware() || !std::filesystem::exists(disk)) {
     SKIP("Local PC ROMs or hard disk unavailable");
   }
-  auto session = make({{"model", "5160"}, {"ram", "128"}, {"hard_disk", "wd1002"}});
-  auto& bay = *session->core().service<emu::MediaBay>();
-  for (auto& file : host::read_media_files(disk, bay, 2)) {
-    session->insert_media(2, std::move(file));
+  for (const char* adapter : {"wd1002", "ibm-1985"}) {
+    CAPTURE(adapter);
+    if (std::string_view(adapter) == "ibm-1985" && !options().firmware("ibmpc.fixed-disk-ibm-1985")) {
+      continue;
+    }
+    auto session = make({{"model", "5160"}, {"ram", "128"}, {"hard_disk", adapter}});
+    auto& bay = *session->core().service<emu::MediaBay>();
+    for (auto& file : host::read_media_files(disk, bay, 2)) {
+      session->insert_media(2, std::move(file));
+    }
+    const bool started = run_until(*session, "Enter new date", 6000);
+    INFO(screen(*session, 80));
+    CHECK(started);
   }
-  const bool started = run_until(*session, "Enter new date", 6000);
-  INFO(screen(*session, 80));
-  CHECK(started);
 }
 
 TEST_CASE("The PC's start-up screen is taken after its memory test (local)", "[ibmpc]") {
@@ -344,17 +350,20 @@ TEST_CASE("The Amstrad PC1512 passes its self-test and starts DOS (local)", "[ib
 
 TEST_CASE("The PCjr, the Tandys and the Amstrad replay exactly from a state (local)", "[ibmpc][pcjr][tandy][amstrad]") {
   if (!options().firmware("ibmpc.pcjr-bios") || !options().firmware("ibmpc.1000hx-bios") ||
-      !options().firmware("ibmpc.pc1512-bios-1987-even")) {
+      !options().firmware("ibmpc.pc1512-bios-1987-even") || !options().firmware("ibmpc.pc1640-iga-bios") ||
+      !options().firmware("ibmpc.1000tx-bios") || !options().firmware("ibmpc.1000tl-rom-even") ||
+      !options().firmware("ibmpc.1000sl2-rom-even")) {
     SKIP("Local ROMs unavailable");
   }
-  for (const std::string_view model : {"pcjr", "1000hx", "pc1512"}) {
+  for (const std::string_view model : {"pcjr", "1000hx", "1000tx", "1000tl", "1000sl2", "pc1512", "pc1640"}) {
     CAPTURE(model);
     auto session = make({{"model", model.data()}});
     (void)insert(*session, 0,
-                 model == "pcjr"     ? "ibmpcjr_flop/kingqst.zip"
-                 : model == "1000hx" ? "t1000/kingqst.zip"
-                                     : "ibm5150/alleycat.zip",
-                 "");
+                 model == "pcjr"             ? "ibmpcjr_flop/kingqst.zip"
+                 : model == "1000hx"         ? "t1000/kingqst.zip"
+                 : model.starts_with("1000") ? "t1000/msdos32tx.zip"
+                                             : "ibm5150/alleycat.zip",
+                 model.starts_with("1000") && model != "1000hx" ? "tandy_1000" : "");
     run(*session, 1500);
     const auto state = session->save_state();
     const std::uint64_t first = replay_hash(*session);

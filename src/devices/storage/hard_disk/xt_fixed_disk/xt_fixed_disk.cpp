@@ -77,7 +77,8 @@ std::uint8_t XtFixedDisk::peek(int port) const {
     case Phase::kIdle:
       break;
     case Phase::kCommand:
-      status |= kBusyBit | kCommandOrStatus | kRequest;
+      // A drive's shape, after the command's own six bytes, is data. The adapter's ROM of 1985 waits to see that.
+      status |= kBusyBit | kRequest | (received_ < kCommandBytes ? kCommandOrStatus : 0);
       break;
     case Phase::kBusy:
       status |= kBusyBit;
