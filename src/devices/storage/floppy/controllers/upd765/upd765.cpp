@@ -1166,11 +1166,20 @@ void Upd765::do_read_data(bool read_deleted) {
   std::uint8_t st1 = 0, st2 = 0;
   std::uint8_t cur_r = sector;
   bool skipped = false; // a sector since the last one read
+  int bad_id_cell = -1;
   for (;;) {
     const auto* s = locate_sector(sectors, cyl, head, cur_r, n, st2);
     if (s == nullptr) {
       st1 |= ST1_ND;
       st0 |= ST0_IC_ABTERM;
+      break;
+    }
+    const auto index = static_cast<std::size_t>(s - sectors.data());
+    const int cell_here = locations[index].data_start_cell;
+    if (!s->id_crc_ok) {
+      // A CRC error in the ID ends the command there (the data sheet): DE alone, no data and nothing of its mark.
+      st1 |= ST1_DE;
+      bad_id_cell = cell_here;
       break;
     }
     const bool mark_mismatch = s->deleted != read_deleted;
@@ -1185,9 +1194,6 @@ void Upd765::do_read_data(bool read_deleted) {
       ++cur_r;
       continue;
     }
-    if (!s->id_crc_ok) {
-      st1 |= ST1_DE;
-    }
     if (!s->data_crc_ok) {
       st1 |= ST1_DE;
       st2 |= ST2_DD;
@@ -1195,8 +1201,6 @@ void Upd765::do_read_data(bool read_deleted) {
     if (mark_mismatch) {
       st2 |= ST2_CM;
     }
-    const auto index = static_cast<std::size_t>(s - sectors.data());
-    const int cell_here = locations[index].data_start_cell;
     if (first_cell < 0) {
       first_cell = cell_here;
     }
@@ -1248,6 +1252,9 @@ void Upd765::do_read_data(bool read_deleted) {
     // Not on the track at all: the chip gives up after the index hole passes twice.
     const auto hlt = head_load_cycles();
     begin_search(cycles_until_second_index(hlt), hlt, true);
+  } else if (bad_id_cell >= 0) {
+    const auto hlt = head_load_cycles();
+    begin_search(cycles_until_cell(track.get(), bad_id_cell, hlt), hlt, true);
   } else {
     enter_result_prepared();
   }
@@ -1740,6 +1747,11 @@ void Upd765::terminal_count() {
     if (!seg_r_.empty()) {
       result_[5] = seg_r_.back();
     }
+  } else if (!exec_write_ && exec_ptr_ > 0 && (result_[1] & ST1_DE) != 0 && !seg_r_.empty() &&
+             result_[5] != seg_r_.back()) {
+    // Nor does it get to the damaged ID after the last sector read.
+    result_[1] = u8(result_[1] & ~ST1_DE);
+    result_[5] = seg_r_.back();
   }
   if (!exec_write_ && sk_ && exec_ptr_ > 0 && !seg_end_.empty()) {
     // With SK, CM tells of the sectors skipped up to the one being read, not of those the chip never gets to.

@@ -91,6 +91,11 @@ bool is_jv3(std::span<const std::uint8_t> data) {
   if (data[1] >= 19) {
     return false;
   }
+  // a disk of another machine that begins with zeros isn't one: the table names a sector once
+  const auto entry = [&](std::size_t i) { return data[3 * i] << 8 | data[3 * i + 1]; };
+  if (entry(0) == entry(1) || entry(1) == entry(2) || entry(0) == entry(2)) {
+    return false;
+  }
   // DMK's own header has zeros here; JV3 has descriptors.
   std::uint8_t probe = 0;
   for (int i = 5; i < 16; ++i) {

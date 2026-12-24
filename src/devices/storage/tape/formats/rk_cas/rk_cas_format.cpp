@@ -71,6 +71,8 @@ int bitsize_of(RkFormat format) {
   switch (format) {
   case RkFormat::Rk22: return 22;
   case RkFormat::Rk60: return 60;
+  case RkFormat::Rk14: return 14;
+  case RkFormat::Rk10: return 10;
   case RkFormat::Rk20:
   case RkFormat::Gam:
   default: return 20;

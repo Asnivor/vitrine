@@ -187,7 +187,7 @@ AtBoard::AtBoard(const AtConfig& config, RomSet roms, emu::ControllerDefinition&
     serial_.plug_mouse(controller);
   } else if (config.ps2_mouse) {
     constexpr int kMost = 127;
-    pointer_.emplace();
+    pointer_ = Pointer{};
     pointer_->left = controller.add_button("Mouse Left", "Mouse");
     pointer_->right = controller.add_button("Mouse Right", "Mouse");
     pointer_->axis_x = controller.add_axis("Mouse X", {-kMost, kMost, 0}, "Mouse");

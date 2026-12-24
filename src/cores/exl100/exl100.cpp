@@ -459,6 +459,10 @@ public:
          "Exeltel system speech ROM (TMS6100)",
          false,
          {{"03863087a071b8f22d36a52d18243f1c33e17ff7", 16384, "cm62312.bin"}}},
+        {"exl100.basic",
+         "ExelBASIC cartridge (32K), put in for a tape that is started",
+         false,
+         {{"96b02b357f647be250603367091055ae7b8b5cc0", 32256, "exelbasic.bin"}}},
     };
     return kFirmware;
   }

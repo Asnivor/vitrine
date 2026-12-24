@@ -562,8 +562,7 @@ std::uint8_t Wd1772::status() const {
   }
   if (ready_from_drive_) {
     // The WD1791's READY line: the selected drive has a disk in it and its motor is up to speed.
-    const bool ready = d != nullptr && d->disk != nullptr && d->motor_on && d->at_speed();
-    s = ready ? static_cast<std::uint8_t>(s & ~S_MO) : static_cast<std::uint8_t>(s | S_MO);
+    s = drive_ready() ? static_cast<std::uint8_t>(s & ~S_MO) : static_cast<std::uint8_t>(s | S_MO);
   }
   return s;
 }
@@ -676,6 +675,10 @@ void Wd1772::command(std::uint8_t cmd) {
 void Wd1772::begin_after_spin_up() {
   if (type1_) {
     begin_type1();
+    return;
+  }
+  if (needs_ready_ && !drive_ready()) {
+    finish();
     return;
   }
   after_settle_ = (command_ & 0x40) == 0 ? 1 : 2;  // Type II or III

@@ -6,3 +6,4 @@
 - 2026-12-24: merge/night merged by the main session and checked; DMK disks told apart by their shape; the MAX-80's stand-in card removed, as its case is its own.
 - 2026-12-24: the first build's six failures looked into with real software: the DMA's vector, DMK marks, the MAX-80's
   RAM behind its block, and what three tests typed or waited for.
+- 2026-12-24: merge/night merged again; ways to start, the missing test ROM and the shelf's folders added for its new tests.
