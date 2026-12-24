@@ -69,9 +69,10 @@ The title page waits for a key. Then:
 
 - **BASIC programs** (`.dai` files that start with 0): `LOAD`, Enter, Play, then `RUN`.
 - **Machine code** (1): `UT`, then `Z3` and `R`, each with Enter, and Play. `B` goes back to BASIC. If the file goes to
-  &029B, where BASIC keeps its programs, `RUN` starts it. The file's number and name are printed when it is found.
+  &029B and has a BASIC program in it, `RUN` starts it. Another is started from the utility at its own address: `G9C5` for
+  Asteroids. The file's type and name are printed when it is found.
 
-The game shelf types these by itself.
+The game shelf types these by itself, but for the `G`, whose address isn't in the file.
 
 ## 8. Checked with
 
@@ -79,8 +80,8 @@ The game shelf types these by itself.
 |---|---|
 | Cobra, Driver, La cage aux Androïdes, Alien, Morpion (a recording) | Load with `LOAD` and run; Cobra looked at in play, with its sound |
 | Acrobates, Breakout | Load in the utility, then `RUN`; Acrobates looked at in play |
-| Asteroids | Loads, then `RUN` had not started it 19 seconds later; not explained |
-| Dai Runner, first part | Loads; stops with "OUT OF STRING SPACE", with `CLEAR` tried too |
+| Asteroids | Loads in the utility and starts with `G9C5` |
+| Dai Runner, first part | Loads; stops with "OUT OF STRING SPACE", with `CLEAR 5000` before it too; not explained |
 
 Tests: `[dai]` (`src/cores/dai/tests/`), those marked "(local)" with the firmware: the picture's modes, BASIC's answers,
 the paddles, a `.dai` file loaded accelerated and not, states and replay. `[dai_tape]`'s tests are with the tape format.
@@ -89,7 +90,7 @@ the paddles, a `.dai` file loaded accelerated and not, states and replay. `[dai_
 
 - **AM9511.** The mathematics chip, an option BASIC uses if it is there.
 - **Disk drives** and other cards on the outside bus, and the serial port's printer.
-- **The two programs above** that don't start.
+- **Dai Runner**, above.
 
 ## 10. References
 

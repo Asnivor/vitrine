@@ -36,16 +36,26 @@ bool one_of(std::string_view word, std::string_view words) { // words between sp
 
 // ---- what a tape holds ----
 
-// A DAI's: the title page waits for a key. BASIC loads its own programs; the utility loads memory, and what goes where
-// BASIC keeps its program, from &029B, is one with its machine code.
+// Whether a DAI's memory file is a BASIC program with its machine code: it goes over BASIC's own variables from &029B,
+// and the start of the program's text, which one of them gives, is in it.
+bool dai_basic_in_memory(const devices::DaiFile& file) {
+  constexpr std::uint16_t kVariables = 0x029B;
+  constexpr std::size_t kTextStart = 4;
+  if (file.address() != kVariables || file.second.size() < kTextStart + 2) {
+    return false;
+  }
+  const int text = file.second[kTextStart] | file.second[kTextStart + 1] << 8;
+  return text >= kVariables && text < kVariables + static_cast<int>(file.second.size());
+}
+
+// A DAI's: the title page waits for a key. BASIC loads its own programs and the utility loads memory.
 std::string dai_command(Bytes data) {
-  constexpr std::uint16_t kBasicHeap = 0x029B;
   const auto files = devices::is_dai_tape(data) ? devices::dai_tape_files(data) : std::vector<devices::DaiFile>{};
   if (files.empty() || files.front().kind != devices::DaiFile::Kind::Memory) {
     return "~150\nLOAD\n{Play}{Tape}RUN\n";
   }
   const std::string load = "~150\nUT\n~50Z3\n~50R\n{Play}";
-  return files.front().address() == kBasicHeap ? load + "{Tape}~50B\n~50RUN\n" : load;
+  return dai_basic_in_memory(files.front()) ? load + "{Tape}~50B\n~50RUN\n" : load;
 }
 
 enum class Program { Unknown, Basic, Text, Code };
