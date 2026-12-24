@@ -5,6 +5,9 @@ Two 5.25-inch drives share Q6, Q7, the data latch and the motor enable. The phas
 selected head in half and quarter tracks. The motor remains active for one second after the off
 switch. Drive position and registers are serialised separately from mounted media.
 
+A machine can have up to four drives: the number is the constructor's, and `select()` chooses one where the machine has
+lines of its own for it (the Apple III). With two, the savestate is as it was.
+
 ## The logic state sequencer
 
 With the 341-0028 sequencer PROM loaded (`set_sequencer`), the card runs the PROM's logic state

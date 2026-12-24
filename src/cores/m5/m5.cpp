@@ -1707,6 +1707,10 @@ public:
          "FD-5 disk unit ROM (16K: its own Z80, uPD765 and 3-inch drive)",
          false,
          {{"b729500d3d2b2e807d384d44b76ea5ad23996f4a", 16384, "sordfd5.rom (MAME's m5)", S::Ideal}}},
+        {"m5.basic_i",
+         "BASIC-I cartridge (8K), put in for a tape that is started",
+         false,
+         {{"d11f7623919ee593e275e9f00f8a4acf7aed3cf5", 8192, "BASIC-I (198x)(Sord)(JP)", S::Ideal}}},
     };
     return kFirmware;
   }

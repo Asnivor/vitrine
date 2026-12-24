@@ -57,6 +57,8 @@ applies Vitrine's edits (its `PATCHES` list) and writes `vamiga.cmake`. To chang
   0xB8 page (`vitrineAkiko`, plain function pointers), and a hook at the end of every line (`vitrineLineHook`).
 - `Peripherals/Joystick/Joystick.h`, `.cpp`, `Components/Paula/PaulaRegs.cpp`, `Components/CIA/CIA.cpp`: the CD32 pad
   (`vitrineCd32`), after the Minimig's `userio.v` (GPL-3.0-or-later), its register in the snapshot.
+- `Ports/MidiManager.h`, `.cpp`: no CoreMIDI on macOS: the stand-in the other systems use, so the Amiga never reads the
+  computer's MIDI ports.
 - `Infrastructure/CoreComponent.cpp`: snapshots are saved without vAmiga's per-component FNV checksum (it hashed every
   byte, a byte at a time, and made rewind's captures slower than a frame); one saved without it loads unchecked, an
   older one with it is still checked.

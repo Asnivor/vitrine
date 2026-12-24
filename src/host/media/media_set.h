@@ -32,6 +32,7 @@ struct MediaSetResult {
   std::size_t already = 0;       // chosen media that were already in the queue (same SHA-1), not added again
   std::string first;             // the name of the medium that went in (or would have, if only adding)
   std::vector<std::string> errors;  // files that could not be read, with why
+  std::string companion;         // the cartridge put in for them (insert_game): "BASIC-I"
 };
 
 // Reads `paths` (files or zips) for `slot`, orders the media, and puts them in through the Session so

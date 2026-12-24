@@ -49,7 +49,8 @@ Disks::DriveType Disks::drive_type(std::string_view name) {
                           : DriveType::kNone;
 }
 
-Disks::Disks(const Config& config) : pcjr_(config.pcjr), at_(config.at), types_(config.drives) {
+Disks::Disks(const Config& config)
+    : pcjr_(config.pcjr), at_(config.at), change_line_(config.at || config.change_line), types_(config.drives) {
   static const std::vector<std::string> kFloppyFiles{"img", "ima", "dsk", "360", "vfd", "flp", "imd",
                                                      "mfm", "td0", "ipf", "hfe", "scp", "fdi", "raw"};
   static const std::vector<std::string> kHardDiskFiles{"hdd", "hdi", "vhd", "chd", "img"};
@@ -139,7 +140,7 @@ std::uint8_t Disks::read_port(int port, std::int64_t time) {
   case 5:
     return controller_.read_data();
   case 7: {
-    if (!at_) {
+    if (!change_line_) {
       return 0xFF;
     }
     // A drive of 40 tracks has no such line. The fixed disk's adapter gives the other bits.

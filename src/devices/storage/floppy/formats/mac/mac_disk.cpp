@@ -649,8 +649,27 @@ MacDisk load_mac_disk(std::span<const std::uint8_t> image, bool superdrive) {
 }
 
 std::vector<std::optional<MacSector>> read_mac_track(const SonyDisk& disk, int cylinder, int side) {
-  std::vector<std::optional<MacSector>> sectors(static_cast<std::size_t>(SonyDisk::sectors(cylinder)));
-  const std::vector<std::uint8_t> bytes = track_bytes(disk.track(cylinder, side));
+  return read_mac_sectors(disk.track(cylinder, side), static_cast<std::size_t>(SonyDisk::sectors(cylinder)));
+}
+
+std::vector<std::uint8_t> encode_mac_header(unsigned cylinder, unsigned sector, unsigned high, unsigned format) {
+  TrackWriter out;
+  for (const unsigned value : {cylinder, sector, high, format, cylinder ^ sector ^ high ^ format}) {
+    out.gcr(value);
+  }
+  return out.take().bits;
+}
+
+std::vector<std::uint8_t> encode_mac_data(unsigned sector, std::span<const std::uint8_t> contents) {
+  TrackWriter out;
+  out.gcr(sector);
+  write_data_field(out, contents);
+  return out.take().bits;
+}
+
+std::vector<std::optional<MacSector>> read_mac_sectors(const SonyDisk::Track& track, std::size_t count) {
+  std::vector<std::optional<MacSector>> sectors(count);
+  const std::vector<std::uint8_t> bytes = track_bytes(track);
   constexpr std::size_t kHeaderBytes = 7;  // cylinder, sector, side, format, checksum, DE AA
   std::uint32_t mark = 0;
   for (std::size_t at = 0; at + kHeaderBytes < bytes.size(); ++at) {
@@ -765,7 +784,12 @@ WrittenMacDisk write_mac_disk(const MacDisk& source) {
   if (source.format == MacDiskFormat::kRaw) {
     return {std::move(data), "dsk"};
   }
+  const auto encoding = static_cast<std::uint8_t>(disk.high_density() ? 3 : mfm ? 2 : disk.double_sided ? 1 : 0);
+  return {write_disk_copy(source.header, data, tags, encoding), "dc42"};
+}
 
+std::vector<std::uint8_t> write_disk_copy(std::span<const std::uint8_t> header, std::span<const std::uint8_t> data,
+                                          std::span<const std::uint8_t> tags, std::uint8_t encoding) {
   // DiskCopy's checksum: big-endian words added and the sum turned right a bit each time. The tags' leaves out the
   // first sector's.
   const auto checksum = [](std::span<const std::uint8_t> bytes) {
@@ -775,18 +799,18 @@ WrittenMacDisk write_mac_disk(const MacDisk& source) {
     }
     return sum;
   };
-  std::vector<std::uint8_t> out = source.header;
+  std::vector<std::uint8_t> out(header.begin(), header.end());
   out.resize(kDiskCopyHeader, 0);
   put_be32(out, kDiskCopyDataSize, static_cast<std::uint32_t>(data.size()));
   put_be32(out, kDiskCopyTagSize, static_cast<std::uint32_t>(tags.size()));
   put_be32(out, kDiskCopyDataSum, checksum(data));
-  put_be32(out, kDiskCopyTagSum, tags.empty() ? 0 : checksum(std::span(tags).subspan(kMacTagBytes)));
-  out[kDiskCopyEncoding] = disk.high_density() ? 3 : mfm ? 2 : disk.double_sided ? 1 : 0;
+  put_be32(out, kDiskCopyTagSum, tags.empty() ? 0 : checksum(tags.subspan(kMacTagBytes)));
+  out[kDiskCopyEncoding] = encoding;
   out[kDiskCopyMagic] = 1;
   out[kDiskCopyMagic + 1] = 0;
   out.insert(out.end(), data.begin(), data.end());
   out.insert(out.end(), tags.begin(), tags.end());
-  return {std::move(out), "dc42"};
+  return out;
 }
 
 } // namespace vitrine::devices

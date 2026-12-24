@@ -6,6 +6,7 @@
 #pragma once
 
 #include "cores/mac/mac.h"
+#include "cores/shared/tests/local_session.h"
 #include "host/core_settings.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/session.h"
@@ -57,11 +58,7 @@ inline std::unique_ptr<host::Session> make_session(const std::string& model, con
   for (const auto& [key, value] : fitted) {
     sync.set(key, value);
   }
-  try {
-    return std::make_unique<host::Session>(factory, sync, emu::SettingsValues(factory.settings_schema()), options);
-  } catch (const std::exception& error) {
-    SKIP(std::string("No local Macintosh ROMs: ") + error.what());
-  }
+  return start_or_skip(factory, sync, options);
 }
 
 // Somebody at the machine.

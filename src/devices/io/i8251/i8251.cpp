@@ -134,12 +134,15 @@ void I8251::write_data(std::uint8_t value) {
   start_sending();
 }
 
-void I8251::receive(std::uint8_t value) {
+void I8251::receive(std::uint8_t value, bool framing_error) {
   if (expecting_ != Expecting::Command || (command_ & kReceiveEnable) == 0) {
     return;
   }
   if (received_) {
     errors_ |= kOverrun;
+  }
+  if (framing_error) {
+    errors_ |= kFramingError;
   }
   receive_data_ = value;
   received_ = true;

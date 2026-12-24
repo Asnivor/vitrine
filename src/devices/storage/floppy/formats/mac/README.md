@@ -22,6 +22,9 @@ round to the first ones, and the first reading in which every sector is good is 
 The 720K and 1.44 MB sizes are MFM, with 9 and 18 sectors to a track as IBM's: they are refused unless the caller has a
 SuperDrive (`superdrive`).
 
+The parts that the first Lisa's disks share (the header's and data field's codes, reading a track's sectors, DiskCopy's
+wrapping) are functions of their own, which [`twiggy`](../twiggy/README.md) uses.
+
 ## Origin
 
 MAME `src/lib/formats/ap_dsk35.cpp` (sector layout, GCR, DiskCopy), `as_dsk.cpp` (MOOF) and `flopimg.cpp`
@@ -29,7 +32,7 @@ MAME `src/lib/formats/ap_dsk35.cpp` (sector layout, GCR, DiskCopy), `as_dsk.cpp`
 
 ## Not modelled
 
-- The Apple II and Lisa layouts, and an A2R of an MFM disk.
+- The Apple II's layout, and an A2R of an MFM disk.
 - NDIF and UDIF images (DiskCopy 6).
 
 ## Tests

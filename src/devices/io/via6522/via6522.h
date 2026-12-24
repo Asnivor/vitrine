@@ -49,10 +49,12 @@ public:
 
   void reset() {
     const bool sr = shift_register_, pb7 = pb7_on_acr_, external = external_shift_clock_;
+    const bool edge_handshake = edge_handshake_;
     *this = Via6522();
     shift_register_ = sr;
     external_shift_clock_ = external;
     pb7_on_acr_ = pb7;
+    edge_handshake_ = edge_handshake;
   }
   // The shift register's shifting (off: b2's model, the register holds what is written). On, after VICE's viacore.c:
   // its eight modes (ACR bits 2-4), T2's low byte an 8-bit counter in the T2 modes, the bits on CB2, the SR flag
@@ -66,6 +68,9 @@ public:
   // T1's PB7 output set high as ACR bit 7 is set (VICE's via_pb7 tests, measured on a VIC-20); off: b2's model, where
   // only starting T1 (low) and its time-outs (a toggle) move it. Stays set through reset().
   void set_pb7_high_on_acr(bool on) { pb7_on_acr_ = on; }
+  // The handshake output on Cx2 (mode 100) let go by Cx1's active edge, whichever PCR chooses, as the data sheet has it;
+  // off: b2's model, where a low Cx1 lets it go. A Lisa's Cx1 rests low. Stays set through reset().
+  void set_edge_handshake(bool on) { edge_handshake_ = on; }
 
   // A register access (the low four address bits). Reads have side effects (flags cleared, handshakes).
   std::uint8_t read(int reg);
@@ -111,6 +116,7 @@ private:
   bool shift_register_ = false;
   bool pb7_on_acr_ = false;
   bool external_shift_clock_ = false;
+  bool edge_handshake_ = false;
   std::uint8_t sr_state_ = 16;   // 0-15 the half-bits done, 16 finished
   std::uint8_t sr_phi2_delay_ = 0;  // the phi2 modes: the first shift a cycle after the access
   bool t2_reload_low_ = false;   // T2's low byte ran out: reloaded from the latch next, then a shift

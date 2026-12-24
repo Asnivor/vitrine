@@ -6,10 +6,14 @@
   cells and optional timing: a flux capture's time at every 64th cell) and written-track savestate data. Weak cells and
   areas without flux read evenly unless the machine calls `WeakBitRng::set_ones_of_16`: the PC does, since *Lemmings*'
   protection wants such an area to be mostly ones.
+- `amiga_format.h`, `amiga_format.cpp`: the Amiga's own track layout, reading and building it; from the Amiga Hardware
+  Reference Manual.
 - `fm_format.h`, `fm_format.cpp`: FM track writing and sector decoding.
 - `gcr_disk.h`, `gcr_disk.cpp`: Commodore GCR half-tracks, D64/D71/G64/G71 loading and writing.
 - `sony_disk.h`, `sony_disk.cpp`: the Macintosh's 3.5" disk, GCR or MFM, as rings of flux cells, with its
   written tracks in the state.
+- `twiggy_disk.h`, `twiggy_disk.cpp`: the first Lisa's 5.25" disk, whose two sides run opposite ways, as rings of flux
+  cells.
 - `mfm_format.h`, `mfm_format.cpp`: MFM sector structures, track building and sector decoding.
 
 ## Used by

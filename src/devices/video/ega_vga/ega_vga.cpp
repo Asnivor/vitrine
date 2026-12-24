@@ -160,6 +160,9 @@ void EgaVga::update_timing() {
   const int repeat = (sequencer_[kClocking] & 0x08) != 0 ? 2 : 1;
   character_dots_ = dots * repeat;
   character_ticks_ = std::max<std::int64_t>(1, dot_ticks_[clock] * character_dots_);
+  constexpr int kFiveCycles = 16; // dots of the undivided clock
+  processor_turn_ =
+      std::max<std::int64_t>(1, dot_ticks_[clock] * kFiveCycles / ((sequencer_[kClocking] & 0x02) != 0 ? 3 : 1));
   line_characters_ = crtc_[kHorizontalTotal] + (extended(kExtendedHorizontal, 0) << 8) + (vga() ? 5 : 2);
   columns_ = std::min(crtc_[kHorizontalEnd] + 1, line_characters_);
   line_ticks_ = character_ticks_ * line_characters_;
