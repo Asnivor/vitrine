@@ -22,6 +22,8 @@ public:
   void reset();
   // Counts cycles of the enable clock.
   void advance(int cycles);
+  // A falling edge on a timer's own clock input, which counts for one that isn't on the enable clock.
+  void clock_input(int timer);
 
   // Eight registers. A read of the status or a counter can clear an interrupt.
   std::uint8_t read(int reg);
