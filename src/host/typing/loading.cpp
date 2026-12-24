@@ -1049,6 +1049,9 @@ constexpr Loading kLoading[] = {
     {"dragonbeta", "", "dmk vdk hfe", "~900{8}4/12/01 10:00:00\n"}, // OS-9 loads by itself, and asks the time
     {"msx", "", "dsk", "~600\n"}, // to "Enter date", which a disk without AUTOEXEC asks
     {"tvc", "", kTapes, "~500 ~100 LOAD\n"}, // the title waits for a key; a space before a command does no harm
+    {"heathkit", "h8", "h8d", "~150{Panel 1}"}, // XCON-8's "primary boot"
+    {"heathkit", "", "h8d", "~150B\n"}, // the monitor's "Boot"
+    {"sol20", "", "svt wav csw", "~100XE\n"}, // SOLOS runs the tape's motor
     {"primo", "", "ptp pri wav csw", "~150LOAD\n"},
     {"abc80", "", kTapes, "~150RUN CAS:\n"},
     {"abc80", "", "bac", "~200RUN\n"},
@@ -1363,6 +1366,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     const std::string start = sync.get_bool("disk_unit") ? "~340" : "~200"; // the unit is looked for first
     return start + "CLOAD\n{Play}{Tape}RUN\n";
   }
+  if (core == "heathkit" && (tape || ext == "h8t")) { // the monitor's Load, and its Go to where the tape says
+    return model == "h8" ? "~150{Panel 8}{Play}{Tape}{Panel 4}" : "~150L\n{Play}{Tape}G\n";
+  }
   if (core == "juku") { // it takes nothing but disks
     return "~100T~20D~20D";
   }
@@ -1409,7 +1415,7 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   for (const auto& row : kLoading) {
     if (row.core == core && (row.models.empty() || one_of(model, row.models)) && one_of(ext, row.extensions)) {
       std::string script(row.script);
-      if (tape || one_of(ext, "cvz p 81 o gtp gal ptp pri caq tap kcc kcb tp2 kcm sss 853 854 855 lod rks rk")) {
+      if (tape || one_of(ext, "cvz p 81 o gtp gal svt ptp pri caq tap kcc kcb tp2 kcm sss 853 854 855 lod rks rk")) {
         script += "{Play}";
       }
       if (one_of(core, "galaksija sc3000 pc88 tvc primo vg5000 pasopia phc25 rx78 apf")) {

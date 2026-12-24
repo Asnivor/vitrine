@@ -518,6 +518,13 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   // a Vector's boot ROM reads its disk and waits; a program in memory runs
   CHECK(loading("vector06", "a.fdd", {}) == "~100{Lock+Load}~200{Lock+Reset}");
   CHECK(loading("vector06", "a.rom", {}).empty());
+  CHECK(loading("heathkit", "a.h8d", {}) == "~150B\n");
+  CHECK(loading("heathkit", "a.h8d", {}, {{"model", "h8"}}) == "~150{Panel 1}");
+  CHECK(loading("heathkit", "a.h8t", {}, {{"model", "h88"}}) == "~150L\n{Play}{Tape}G\n");
+  CHECK(loading("heathkit", "a.wav", {}, {{"model", "h8"}}) == "~150{Panel 8}{Play}{Tape}{Panel 4}");
+  CHECK(loading("altair", "a.dsk", {}).empty()); // its boot loader starts the disk
+  CHECK(loading("sol20", "a.svt", {}) == "~100XE\n{Play}");
+  CHECK(loading("sol20", "a.ent", {}).empty());
   // an IQ 151's machine code is the monitor's, its texts are BASIC's
   CHECK(loading("juku", "a.juk", {}) == "~100T~20D~20D");
   CHECK(loading("a5105", "a.bas", {}) == "~340CLOAD\n{Play}{Tape}RUN\n");

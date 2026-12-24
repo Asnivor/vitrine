@@ -4,6 +4,7 @@
 #include "host/shelf/recognise.h"
 
 #include "devices/storage/tape/formats/bally_prg/bally_prg.h"
+#include "devices/storage/floppy/formats/mits_dsk/mits_dsk.h"
 #include "devices/storage/floppy/formats/twiggy/twiggy_image.h"
 #include "devices/storage/hard_disk/profile/profile_image.h"
 #include "devices/storage/tape/formats/bmjr_tape/bmjr_tape.h"
@@ -248,6 +249,17 @@ constexpr FolderWord kFolders[] = {
     {"ti-99", "ti99"},
     {"creativision", "crvision"},
     {"aquarius", "aquarius"},
+    {"altair", "altair"},
+    {"imsai", "altair"},
+    {"heathkit", "heathkit"},
+    {"heath h8", "heathkit"},
+    {"heath-zenith", "heathkit"},
+    {"zenith data systems", "heathkit"},
+    {"hdos", "heathkit"},
+    {"sol-20", "sol20"},
+    {"sol 20", "sol20"},
+    {"sol20", "sol20"},
+    {"processor technology", "sol20"},
     {"sorcerer", "sorcerer"},
     {"nascom", "nascom"},
     {"microtan", "microtan"},
@@ -587,6 +599,9 @@ bool has_long_dmk_tracks(std::span<const std::uint8_t> d) {
 
 // The contents' machines, or nothing where they don't tell.
 std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const std::uint8_t> d, std::uint64_t size) {
+  if (ext == "dsk" && devices::is_mits_disk_size(size) && devices::is_mits_disk(d)) {
+    return {"altair"};
+  }
   if (starts(d, "C64-TAPE-RAW") && d.size() > 13) {
     return {d[13] == 1 ? "vic20" : d[13] == 2 ? "c16" : "c64"};
   }
@@ -899,7 +914,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"sad", {"samcoupe"}},
       {"tap", {"zxspectrum", "oric", "c64"}},
       {"profile", {"lisa"}},
-      {"dsk", {"amstradcpc", "zxspectrum", "msx", "apple2", "samcoupe", "oric"}},
+      {"dsk", {"amstradcpc", "zxspectrum", "msx", "apple2", "samcoupe", "oric", "altair"}},
       {"sna", {"zxspectrum", "amstradcpc"}},
       {"ipf", {"amiga", "atarist", "amstradcpc", "zxspectrum"}},
       {"rom", {}},
@@ -1043,6 +1058,10 @@ const std::vector<ExtensionCores>& extensions() {
       {"run", {"mtx"}},
       {"mfloppy", {"mtx"}},
       {"snp", {"sorcerer", "apple1"}},
+      {"h8d", {"heathkit"}},
+      {"h8t", {"heathkit"}},
+      {"svt", {"sol20"}},
+      {"ent", {"sol20"}},
       {"nas", {"nascom"}},
       {"m65", {"microtan"}},
       {"jv1", {"trs80"}},
@@ -1132,6 +1151,12 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
       return "a3000";
     }
     return has("(aga)") || has("[aga]") || folder.find("aga") != std::string::npos ? "a1200" : "";
+  }
+  if (core == "altair") { // told by the folders' names
+    return lower(path.string()).find("imsai") != std::string::npos || has("imsai") ? "imsai8080" : "altair8800";
+  }
+  if (core == "heathkit") {
+    return ext == "h8d" ? "h89" : "h88"; // disks, or the cassette interface; the H8 has both, and is for the user to pick
   }
   if (core == "lisa" && devices::is_twiggy_image(start, size)) { // only the first Lisa has drives for it
     return "1";
@@ -1348,7 +1373,8 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
                                                               "astrocade", "apf", "videobrain"};
   const bool kept_so = ext == "bin" && std::ranges::find(kKeptAsBin, folder.core) != kKeptAsBin.end();
   // An A 5105's BASIC program is as an MSX's, and hex with short lines is anyone's.
-  const bool program = (ext == "bas" && folder.core == "a5105") || (ext == "hex" && folder.core == "iq151");
+  const bool program = (ext == "bas" && folder.core == "a5105") ||
+                       (ext == "hex" && (folder.core == "iq151" || folder.core == "altair"));
   if (!by_contents && !kept_so && !program && (ext == "bin" || ext == "bas" || ext == "s" || ext == "hex")) {
     return result;
   }

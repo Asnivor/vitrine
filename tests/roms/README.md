@@ -9,7 +9,7 @@ cut from a real ROM.
 |---|---|
 | `<core>/<core>.asm`, `.bin` | the source, and the ROM made from it, which is committed so that the tests need no assembler |
 | `<core>/test.json` | which file stands for which firmware, and the cases: settings, frames, keys, the text that must be there, the digests |
-| `common/` | what several ROMs include: our letters (`font.asm`; `font16.asm` for text from a ROM of 16 lines a character), for Z80 machines a RAM test without a stack and the printing of text, the same for an 8086 (`ram8086.asm`, `text8086.asm`), and an 80186's own timers, DMA and interrupts (`i80186.asm`) |
+| `common/` | what several ROMs include: our letters (`font.asm`; `font16.asm` for text from a ROM of 16 lines a character, `font16_small.asm` the same with small letters), and for Z80 and 8080 machines a RAM test without a stack and the printing of text |
 | `missing.txt` | the cores without one. It only gets shorter; a test compares it with the cores there are |
 
 ## What a ROM does
@@ -30,6 +30,10 @@ vitrine-cli test-rom tests/roms/<core> --update            # writes the digests
 The digests are of every frame's picture and sound, and of the main memory at the end. They must be the same with every compiler. When
 one platform alone differs, something platform-dependent is in the emulation: mend that, not the digest. `--update` is for a deliberate
 change, and the pictures are looked at again.
+
+An 8080's ROM is written in the Z80's names with only the 8080's instructions: no `jr`, `djnz`, `ex af`, `exx`, `ix`, `iy` and nothing
+that starts with $CB or $ED. The machines with a serial terminal have a ROM for the terminal too (`heathkit/h19.asm`), which
+`altair/test.json` takes from there.
 
 `--halves` adds the bytes' high halves after the ROM, for a machine with a PROM for each half (`apple1/apple1.asm` and `tape.asm`).
 

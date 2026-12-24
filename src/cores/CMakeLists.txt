@@ -479,6 +479,10 @@ add_library(vitrine_cores_shared STATIC
   shared/disk_station.h
   shared/i80186_unit.h
   shared/hd6301_debug.h
+  shared/h19_console.cpp
+  shared/h19_console.h
+  shared/h19_keyboard.cpp
+  shared/h19_keyboard.h
   shared/flux_station.cpp
   shared/flux_station.h
   shared/i8080_debug.h
@@ -495,6 +499,12 @@ add_library(vitrine_cores_shared STATIC
   shared/matrix_keyboard.h
   shared/pc_drives.cpp
   shared/pc_drives.h
+  shared/panel_strip.cpp
+  shared/panel_strip.h
+  shared/sector_disk_slot.cpp
+  shared/sector_disk_slot.h
+  shared/usart_port.cpp
+  shared/usart_port.h
   shared/pixie_screen.h
   shared/vis_screen.h
   shared/parallel_printer.h
@@ -1231,6 +1241,46 @@ add_library(vitrine_sc3000 STATIC
 target_link_libraries(vitrine_sc3000 PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_sc3000)
 
+add_library(vitrine_altair STATIC
+  altair/acia_port.cpp
+  altair/acia_port.h
+  altair/altair.cpp
+  altair/altair.h
+  altair/disk_drives.cpp
+  altair/disk_drives.h
+  altair/front_panel.cpp
+  altair/front_panel.h
+  altair/s100_machine.cpp
+  altair/s100_machine.h)
+target_link_libraries(vitrine_altair PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_altair)
+
+add_library(vitrine_heathkit STATIC
+  heathkit/cassette_card.cpp
+  heathkit/cassette_card.h
+  heathkit/h17_drives.cpp
+  heathkit/h17_drives.h
+  heathkit/h89.cpp
+  heathkit/h89.h
+  heathkit/h8.cpp
+  heathkit/h8.h
+  heathkit/h8_panel.cpp
+  heathkit/h8_panel.h
+  heathkit/heathkit.cpp
+  heathkit/heathkit.h
+  heathkit/serial_console.cpp
+  heathkit/serial_console.h)
+target_link_libraries(vitrine_heathkit PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_heathkit)
+
+add_library(vitrine_sol20 STATIC
+  sol20/keyboard.cpp
+  sol20/keyboard.h
+  sol20/sol20.cpp
+  sol20/sol20.h)
+target_link_libraries(vitrine_sol20 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_sol20)
+
 add_library(vitrine_sorcerer STATIC
   sorcerer/keyboard.cpp
   sorcerer/keyboard.h
@@ -1907,7 +1957,9 @@ add_library(vitrine_yes STATIC
   yes/yes.h)
 target_link_libraries(vitrine_yes PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_yes)
-target_link_libraries(vitrine_cores PRIVATE vitrine_yes)
+target_link_libraries(vitrine_cores PRIVATE vitrine_yes target_link_libraries(vitrine_cores vitrine_altair)
+target_link_libraries(vitrine_cores vitrine_heathkit)
+target_link_libraries(vitrine_cores vitrine_sol20)
 target_link_libraries(vitrine_cores PRIVATE vitrine_ut88)
 target_link_libraries(vitrine_cores PRIVATE vitrine_a5105 vitrine_agat vitrine_juku vitrine_korvet vitrine_uknc vitrine_dvk)
 add_library(vitrine_mz80b STATIC

@@ -26,11 +26,14 @@
 #include "devices/storage/floppy/formats/d88/d88.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/dti/dti.h"
+#include "devices/storage/floppy/formats/imsai_dsk/imsai_dsk.h"
 #include "devices/storage/floppy/formats/cortex_dsk/cortex_dsk.h"
 #include "devices/storage/floppy/formats/flex_dsk/flex_dsk.h"
+#include "devices/storage/floppy/formats/h8d/h8d.h"
 #include "devices/storage/floppy/formats/jvc_vdk/jvc_vdk.h"
 #include "devices/storage/floppy/formats/larken/larken.h"
 #include "devices/storage/floppy/formats/luxor/abc_disk.h"
+#include "devices/storage/floppy/formats/mits_dsk/mits_dsk.h"
 #include "devices/storage/floppy/formats/m20/m20_disks.h"
 #include "devices/storage/floppy/formats/nib/nib.h"
 #include "devices/storage/floppy/formats/oric/oric_formats.h"
@@ -50,8 +53,10 @@
 #include "devices/storage/program/atom_atm/atm.h"
 #include "devices/storage/program/comx/comx_program.h"
 #include "devices/storage/program/headersave/headersave.h"
+#include "devices/storage/program/intel_hex/intel_hex.h"
 #include "devices/storage/program/mtx_run/mtx_run.h"
 #include "devices/storage/program/ordos/ordos.h"
+#include "devices/storage/program/solos_ent/solos_ent.h"
 #include "devices/storage/program/super80_ql/super80_ql.h"
 #include "devices/storage/program/trs80_cmd/trs80_cmd.h"
 #include "devices/storage/program/vz/vz.h"
@@ -63,6 +68,8 @@
 #include "devices/storage/snapshot/sorcerer/sorcerer_snapshot.h"
 #include "devices/storage/snapshot/zx_spectrum/rzx.h"
 #include "devices/storage/snapshot/zx_spectrum/zx_snapshot.h"
+#include "devices/storage/tape/formats/cuts_tape/cuts_tape.h"
+#include "devices/storage/tape/formats/h8t/h8t.h"
 #include "devices/storage/tape/formats/a5105_tape/a5105_tape.h"
 #include "devices/storage/tape/formats/iq151_tape/iq151_tape.h"
 #include "devices/storage/tape/formats/ondra_tap/ondra_tap.h"
@@ -164,6 +171,7 @@ bool microtan_text(Data d) {
   const auto dump = devices::read_microtan_hex(d);
   return std::ranges::count_if(dump, [](std::uint8_t b) { return b != 0; }) >= 16;
 }
+bool intel_hex(Data d) { return devices::read_intel_hex(d).has_value(); }
 bool crt(Data d) { return devices::is_crt(d); }
 bool dck(Data d) {
   try {
@@ -456,6 +464,10 @@ const auto kFormats = std::to_array<Format>({
     Format{"ldf", "LDF (Lynx)", Kind::Disk, "ldf", "lynx", [](Data d, std::uint64_t size) {
              return size != 204800 && size != 819200 ? kNo : starts(d, "Lynx disks", 20) ? kSignature : kSize; },
            "its size fits a Lynx disk"},
+    Format{"h8d", "H8D (Heathkit)", Kind::Disk, "h8d", "heathkit", [](Data d, std::uint64_t size) {
+             // HDOS's first sector is all that is certain: a CP/M disk is only known by its size
+             return !devices::is_h8d_size(size) ? kNo : devices::is_hdos_disk(d) ? kContents : kSize; },
+           "its size fits a hard-sectored Heath disk"},
     Format{"kdi", "KDI (Korvet)", Kind::Disk, "kdi", "korvet", [](Data d, std::uint64_t size) {
              // the boot sector describes the disk: 40 records a track, blocks of 2K. Some images lack their last sectors.
              constexpr std::uint64_t kWhole = 819'200;
@@ -477,6 +489,10 @@ const auto kFormats = std::to_array<Format>({
            "it starts with a sector as the machine's DOS writes it"},
     Format{"sorcererdsk", "DSK (Exidy Sorcerer)", Kind::Disk, "dsk", "sorcerer", whole<devices::is_sorcerer_disk, kContents>,
            "its sectors are numbered as the machine's controller does"},
+    Format{"mitsdsk", "DSK (Altair 88-DCDD)", Kind::Disk, "dsk", "altair", [](Data d, std::uint64_t size) {
+             return !devices::is_mits_disk_size(size) ? kNo : devices::is_mits_disk(d) ? kContents : kSize; },
+           "its size fits an Altair's hard-sectored disk"},
+    Format{"imsaidsk", "DSK (IMSAI FIF)", Kind::Disk, "dsk", "altair", sized<devices::kImsaiDiskSize>, kBySize},
     Format{"dti", "DTI (Jupiter Ace, Deep Thought)", Kind::Disk, "dti", "jupace", probe<devices::is_dti>, kHeader},
     Format{"lark", "LARK (ZX81, Larken LDOS)", Kind::Disk, "lark", "zx81", whole<devices::is_larken_image>, kBySize},
     Format{"hxcstream", "HxC flux stream (one track)", Kind::Disk, "hxcstream", "amstradcpc oric zxspectrum",
@@ -651,6 +667,8 @@ const auto kFormats = std::to_array<Format>({
            "it starts as the machine's ROM writes it"},
     Format{"sorcerertape", "TAPE (Exidy Sorcerer)", Kind::Tape, "tape tap", "sorcerer", probe<devices::is_sorcerer_tape>,
            "it starts with one of the monitor's headers"},
+    Format{"h8t", "H8T (Heathkit)", Kind::Tape, "h8t", "heathkit", probe<devices::is_h8t>, "it starts with a Heath record's characters"},
+    Format{"svt", "SVT (Sol-20)", Kind::Tape, "svt", "sol20", probe<devices::is_svt>, "it starts with SVT, and is text"},
     Format{"daitape", "DAI tape file", Kind::Tape, "dai bas bin tab", "dai", probe<devices::is_dai_tape>,
            "it starts with one of the machine's headers"},
     Format{"t64", "T64", Kind::Tape, "t64", "c64 c128 vic20 c16 pet", [](Data d, std::uint64_t) {
@@ -848,6 +866,8 @@ const auto kFormats = std::to_array<Format>({
     Format{"iq151text", "BASIC as text (IQ 151)", Kind::Tape, "bas txt mon", "iq151", nullptr, ""},
     Format{"microtanhex", "HEX program (Microtan 65)", Kind::Program, "hex", "microtan", whole<microtan_text, kContents>,
            "it is addresses and bytes as text"},
+    Format{"altairhex", "HEX program (Altair, IMSAI)", Kind::Program, "hex", "altair", whole<intel_hex>,
+           "it is in Intel's hexadecimal format"},
     Format{"xex", "Atari 8-bit program", Kind::Program, "xex com exe obx", "atari800", whole<atari_program, kContents>,
            "it is an Atari DOS program's segments"},
     Format{"headersave", "Headersave program (Z 1013)", Kind::Program, "z80 z13 tap", "z1013", headersave,
@@ -855,6 +875,8 @@ const auto kFormats = std::to_array<Format>({
     Format{"super80ql", "QL program (Super-80)", Kind::Program, "ql bin", "super80", super80, "its header fits its size"},
     Format{"trs80cmd", "/CMD program (TRS-80)", Kind::Program, "cmd", "trs80", trs80_cmd, "its loader's records add up to its size"},
     Format{"atm", "ATM program (Atom)", Kind::Program, "atm tap", "atom", whole<atm, kContents>, "its header fits its size"},
+    Format{"solosent", "ENT program (Sol-20)", Kind::Program, "ent", "sol20", [](Data d, std::uint64_t size) {
+             return d.size() == size && devices::read_solos_ent(d) ? kContents : kNo; }, "it is SOLOS's ENTER and bytes in hexadecimal"},
     Format{"mtxrun", "RUN program (Memotech MTX)", Kind::Program, "run", "mtx", whole<mtx_run>, kBySize},
     Format{"ordos", "ORDOS program (Orion-128)", Kind::Program, "bru ord ori rko", "orion128", whole<ordos>, "its header fits its size"},
     Format{"amsdos", "AMSDOS file (Amstrad CPC)", Kind::Program, "bas bin", "amstradcpc", probe<devices::amsdos_has_header, kContents>,

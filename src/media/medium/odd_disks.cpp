@@ -284,6 +284,65 @@ OddDisk larken(View data) {
   return disk;
 }
 
+// ---- the Heathkit's and the IMSAI's: sectors as they lie on the disk, which their CP/Ms number in another order
+
+// The sectors of each track from `reserved` on put into CP/M's order, `apart` sectors from one to the next.
+Bytes in_cpm_order(View data, std::size_t sectors, std::size_t sector_size, std::size_t apart, std::size_t reserved) {
+  Bytes ordered(data.begin(), data.end());
+  const std::size_t track_size = sectors * sector_size;
+  for (std::size_t track = reserved; (track + 1) * track_size <= data.size(); ++track) {
+    std::vector<bool> taken(sectors);
+    std::size_t place = 0;
+    for (std::size_t number = 0; number < sectors; ++number) {
+      while (taken[place]) {
+        place = (place + 1) % sectors;
+      }
+      taken[place] = true;
+      const auto from = data.subspan(track * track_size + place * sector_size, sector_size);
+      std::ranges::copy(from, ordered.begin() + static_cast<std::ptrdiff_t>(track * track_size + number * sector_size));
+      place = (place + apart) % sectors;
+    }
+  }
+  return ordered;
+}
+
+OddDisk heathkit(View data) {
+  constexpr std::size_t kSectors = 10;
+  constexpr std::size_t kSectorSize = 256;
+  constexpr std::size_t kApart = 4;
+  constexpr std::size_t kReserved = 3;
+  OddDisk disk;
+  auto sectors = std::make_shared<MemorySource>(Bytes(data.begin(), data.end()));
+  disk.files = open_hdos(sectors);
+  constexpr std::size_t kOneSide = std::size_t{40} * 10 * 256;
+  if (disk.files == nullptr && data.size() == kOneSide) {
+    disk.files = open_cpm_copy(
+        std::make_shared<MemorySource>(in_cpm_order(data, kSectors, kSectorSize, kApart, kReserved)),
+        kReserved * kSectors * kSectorSize);
+  }
+  if (disk.files == nullptr) {
+    disk.sectors = std::move(sectors);
+    disk.problem = "it has no files that Vitrine can read";
+  }
+  return disk;
+}
+
+OddDisk imsai(View data) {
+  constexpr std::size_t kSectors = 26;
+  constexpr std::size_t kSectorSize = 128;
+  constexpr std::size_t kApart = 6;
+  constexpr std::size_t kReserved = 2;
+  OddDisk disk;
+  disk.files = open_cpm_copy(
+      std::make_shared<MemorySource>(in_cpm_order(data, kSectors, kSectorSize, kApart, kReserved)),
+      kReserved * kSectors * kSectorSize);
+  if (disk.files == nullptr) {
+    // others have disks of this size too, such as a DVK-2's, and the sectors are looked at for their systems next
+    disk.sectors = std::make_shared<MemorySource>(Bytes(data.begin(), data.end()));
+  }
+  return disk;
+}
+
 // ---- the Sharp MZ's Quick Disk: blocks after a sync and a mark, each a file's heading or its bytes, with a CRC
 
 OddDisk quick_disk(View data, std::string_view name) {
@@ -378,6 +437,10 @@ bool is_odd_disk(std::string_view format) {
                                                                "sorcererdsk", "dti",      "lark",      "hxcstream",
                                                                "kfstream",    "pc98disk", "quickdisk", "odi",
                                                                "ccvf"};
+  static constexpr std::array<std::string_view, 14> kOthers = {"fsd",         "moof",     "cgd",       "vtechdsk",
+                                                               "sorcererdsk", "dti",      "lark",      "hxcstream",
+                                                               "kfstream",    "pc98disk", "quickdisk", "odi", "h8d",
+                                                               "imsaidsk"};
   return std::ranges::find(kOthers, format) != kOthers.end() ||
          std::ranges::find(kPlain, format, &Plain::format) != kPlain.end();
 }
@@ -406,6 +469,12 @@ OddDisk open_odd_disk(std::string_view format, View data, std::string_view name)
   }
   if (format == "lark") {
     return larken(data);
+  }
+  if (format == "h8d") {
+    return heathkit(data);
+  }
+  if (format == "imsaidsk") {
+    return imsai(data);
   }
   if (format == "hxcstream") {
     return one_track(devices::decode_hxc_stream_track(data));

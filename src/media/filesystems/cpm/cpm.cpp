@@ -484,6 +484,14 @@ private:
   int wrong_ = 0;
 };
 
+// Its source isn't the disk itself, so nothing may be written to it.
+class CpmCopy final : public Cpm {
+public:
+  using Cpm::Cpm;
+  [[nodiscard]] bool can_change() const override { return false; }
+  [[nodiscard]] bool can_check() const override { return false; }
+};
+
 // A disk's data area with each track's sectors in the filing system's order.
 class SkewedSource : public Source {
 public:
@@ -546,6 +554,18 @@ std::unique_ptr<FilingSystem> open_cpm(std::shared_ptr<const Source> source, con
   }
   auto cpm = std::make_unique<Cpm>(std::move(source), *shape);
   return cpm->plausible() ? std::move(cpm) : nullptr;
+}
+
+std::unique_ptr<FilingSystem> open_cpm_copy(std::shared_ptr<const Source> source, std::uint64_t start) {
+  Shape shape;
+  shape.name = "CP/M";
+  shape.start = start;
+  if (source->size() <= start + std::uint64_t{shape.directory} * shape.block) {
+    return nullptr;
+  }
+  shape.blocks = static_cast<std::uint32_t>((source->size() - start) / shape.block);
+  auto cpm = std::make_unique<CpmCopy>(std::move(source), shape);
+  return cpm->plausible() && !cpm->list(nullptr).empty() ? std::move(cpm) : nullptr;
 }
 
 } // namespace vitrine::media

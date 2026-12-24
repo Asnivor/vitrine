@@ -18,6 +18,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <initializer_list>
 #include <string>
@@ -335,6 +336,55 @@ TEST_CASE("Media: a Larken disk gives its files", "[media][disk]") {
   const auto& files = files_of(medium);
   REQUIRE(files.list().size() == 1);
   CHECK(files.list()[0].name == "GAME");
+  CHECK(files.read(files.list()[0]).bytes == body);
+}
+
+TEST_CASE("Media: a Heathkit's HDOS disk gives its files", "[media][disk]") {
+  constexpr std::size_t kSector = 256;
+  Bytes image(400 * kSector);
+  put(image, 9 * kSector, Bytes{1, 0, 0, 100, 0, 110, 0, 2}); // the directory, the table, sectors to a group
+  put(image, 9 * kSector + 0x11, Bytes{'G', 'A', 'M', 'E', 'S', ' ', ' '});
+  put(image, 110 * kSector + 20, Bytes{30, 0}); // group 20 goes on in 30
+  put(image, 110 * kSector + 30, Bytes{0});
+  Bytes directory(2 * kSector, 0xFF);
+  put(directory, 0, Bytes{'P', 'L', 'A', 'Y', 0, 0, 0, 0, 'A', 'B', 'S', 0, 0, 0, 0x20, 0, 20, 30, 1, 0x63,
+                          0x15, 0x63, 0x15});
+  put(directory, 506, Bytes{0, 23, 100, 0, 0, 0});
+  put(image, 100 * kSector, directory);
+  const auto body = numbers(3 * kSector);
+  put(image, 40 * kSector, Bytes(body.begin(), body.begin() + 2 * kSector));
+  put(image, 60 * kSector, Bytes(body.begin() + 2 * kSector, body.end()));
+
+  const auto medium = open(image, "games.h8d", "h8d");
+  const auto& files = files_of(medium);
+  REQUIRE(files.list().size() == 1);
+  CHECK(files.label() == "GAMES");
+  CHECK(files.list()[0].name == "PLAY.ABS");
+  CHECK(files.list()[0].date == "1980-11-03");
+  CHECK(files.list()[0].attributes == "read-only");
+  CHECK(files.read(files.list()[0]).bytes == body);
+}
+
+TEST_CASE("Media: an IMSAI's CP/M disk gives its files", "[media][disk]") {
+  constexpr std::size_t kSector = 128;
+  constexpr std::size_t kTrack = 26 * kSector;
+  Bytes image(77 * kTrack, 0xE5);
+  // one record more than a block, in blocks 2 and 3
+  put(image, 2 * kTrack, Bytes{0, 'P', 'L', 'A', 'Y', ' ', ' ', ' ', ' ', 'C', 'O', 'M', 0, 0, 0, 9, 2, 3, 0, 0,
+                               0, 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0});
+  const auto body = numbers(9 * kSector);
+  // records 16 to 24 of the track, by CP/M's usual table of places
+  const std::array<std::size_t, 9> places = {19, 25, 5, 11, 17, 23, 3, 9, 15};
+  for (std::size_t record = 0; record < places.size(); ++record) {
+    const auto from = body.begin() + static_cast<std::ptrdiff_t>(record * kSector);
+    put(image, 2 * kTrack + places[record] * kSector, Bytes(from, from + kSector));
+  }
+
+  const auto medium = open(image, "cpm.dsk", "imsaidsk");
+  const auto& files = files_of(medium);
+  REQUIRE(files.list().size() == 1);
+  CHECK(files.list()[0].name == "PLAY.COM");
+  CHECK_FALSE(files.can_change());
   CHECK(files.read(files.list()[0]).bytes == body);
 }
 

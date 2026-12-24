@@ -86,6 +86,7 @@ zxspectrum cartridge * : itself
 
 # These machines start a disk, a hard disk or a CD that is in at power-on. (By their kind: not each tried.)
 adam disk1 * : itself
+altair disk1 * : itself
 amiga cd * : itself
 amiga df0 * : itself
 amiga dh0 * : itself
@@ -129,9 +130,11 @@ x68000 drive_0 * : itself
 x68000 hard_disk * : itself
 
 # Put into memory at once, running. (By their kind: not each tried.)
+altair program * : itself
 amstradcpc snapshot * : itself
 jukebox ay * : itself
 jupace snapshot * : itself
+sol20 program * : itself
 vtech snapshot * : itself
 zxspectrum snapshot * : itself
 

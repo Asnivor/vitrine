@@ -244,6 +244,8 @@ to 64 MB. They have been tried so:
 | Agat DOS | the Agat's 840K disks (DSK, NIB, IM, AIM), Apple DOS 3.3 with 21 sectors, and Russian names | no |
 | ABC-DOS, UFD-DOS | the Luxor ABC 80 and ABC 800's disks (ABC 830, 832 and 838), whichever order the image has their sectors in; the lengths are whole sectors, as the DOS keeps no others | no |
 | RT-11 | the disks of the UKNC, the DVK and the BK (DSK, IMG, BKD) in DEC's system, FODOS and RAFOS too; and an RX01's 8-inch disk, whose image has its sectors as they lie | no |
+| HDOS | the Heathkit's hard-sectored disks (H8D) | no |
+| CP/M on the Heathkit's and the IMSAI's disks | H8D and the IMSAI's DSK, their sectors put in CP/M's order | no |
 | Microsoft's disk BASICs | the Color Computer's Disk BASIC, Thomson's DOS (each side a volume of its own), F-BASIC on the FM-7, N88-BASIC and N-BASIC on the PC-88 and PC-98; one reader with a table of layouts | no |
 | Macintosh MFS and HFS | names in UTF-8; a resource fork is listed beside its file as `name.rsrc` | no |
 | ISO 9660 | CDs as ISO, CHD, or a cue sheet with its tracks beside it, with Joliet's long names | no |
@@ -287,6 +289,8 @@ block is missing or its check is wrong. What a game's own loader reads has no he
 | Hitachi Basic Master Jr, Level 3 | BIN and S-records (S); L3 |
 | Memotech MTX | MTX |
 | ZX81, ZX80 | P, P81, O |
+| Sol-20 | SVT: the text form of its tapes, with their addresses |
+| Heathkit | H8T: listed as a tape, its records not yet read as files |
 | Exidy Sorcerer | TAPE, TAP: the monitor's own files, with their addresses |
 | Sord M5, VTech Laser and VZ, Colour Genie, TVC, P2000T, Nascom | CAS (and the VTech's CVZ): the files with their addresses, their sums checked where the format has them |
 | VG 5000, Hector and Interact | K7, CIN; and the Hector's Forth screens (FOR) |

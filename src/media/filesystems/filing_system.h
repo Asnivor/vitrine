@@ -117,12 +117,16 @@ open_apple_dos(std::shared_ptr<const Source> source); // sectors in either order
 [[nodiscard]] std::unique_ptr<FilingSystem> open_os9_rbf(std::shared_ptr<const Source> source);    // the 6809's OS-9
 [[nodiscard]] std::unique_ptr<FilingSystem> open_sega_dos(std::shared_ptr<const Source> source); // the SF-7000's
 [[nodiscard]] std::unique_ptr<FilingSystem> open_abc_dos(std::shared_ptr<const Source> source);  // the Luxor ABCs'
+[[nodiscard]] std::unique_ptr<FilingSystem> open_hdos(std::shared_ptr<const Source> source);     // Heath's
 [[nodiscard]] std::unique_ptr<FilingSystem> open_rt11(std::shared_ptr<const Source> source);     // the PDP-11s'
 // An Atari 8-bit's disk, all of its sectors of one size (the first three padded).
 [[nodiscard]] std::unique_ptr<FilingSystem> open_atari_dos(std::shared_ptr<const Source> source, std::size_t sector);
 [[nodiscard]] std::unique_ptr<FilingSystem> open_sparta_dos(std::shared_ptr<const Source> source, std::size_t sector);
 // `layout`: the disk's sectors, when they are known; the CPC's formats go by their numbers.
 [[nodiscard]] std::unique_ptr<FilingSystem> open_cpm(std::shared_ptr<const Source> source, const FluxLayout& layout);
+// CP/M on a disk whose sectors have been put in the order it numbers them in, with blocks of 1K and a directory of two:
+// only to be read, as the source isn't the disk itself. `start`: of the first block.
+[[nodiscard]] std::unique_ptr<FilingSystem> open_cpm_copy(std::shared_ptr<const Source> source, std::uint64_t start);
 // The Osborne's, the Kaypros' and the Epson QX-10's, whose directories tell them.
 [[nodiscard]] std::unique_ptr<FilingSystem> open_portable_cpm(std::shared_ptr<const Source> source);
 // The TRS-80's, by the same.

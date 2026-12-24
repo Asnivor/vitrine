@@ -240,6 +240,9 @@ into that repo and will drift.
 | [compis.md](compis.md) | The TeleNova Compis and Compis II core (status first): three ROM versions, the uPD7220 boards, the keyboard's 8748, firmware and software tried |
 | [philips-yes.md](philips-yes.md) | The Philips :YES core (status first): the hardware as worked out from its BIOS, the 8256, the picture modes, DOS Plus, firmware |
 | [korvet.md](korvet.md) | The Korvet core (status first): the PK8020 and PK8010, seven ROM sets, 32 memory maps, the picture's colour writes under a text screen, CP/M disks, tapes |
+| [sol20.md](sol20.md) | The Sol-20 core (status first): the personality modules, the VDM-1 picture, the restart logic, CUTS cassettes, programs as text, firmware |
+| [heathkit.md](heathkit.md) | The Heathkit core (status first): the H8 with its front panel, the H88 and H89, the H19 terminal on its own Z80, hard-sectored disks, 300-baud cassettes, firmware |
+| [altair.md](altair.md) | The Altair 8800 and IMSAI 8080 core (status first): the front panel, the serial terminal, hard-sectored and FIF disks, HEX programs, firmware |
 | [agat.md](agat.md) | The Agat core (status first): the Agat-7 and Agat-9, their pictures, memory windows and cards, the Apple II mode, 840K and 140K disks, tapes |
 | [uknc.md](uknc.md) | The UKNC core (status first): the Elektronika MS 0511's two 1801VM2s, the channels between them, the list of lines and its palettes, disks, tape and cartridges |
 | [dvk.md](dvk.md) | The DVK core (status first): the DVK-3's 1801VM2 board and its HALT mode, the KSM terminal run from its own ROMs, the KMD disks and the KGD graphics; the DVK-1 and DVK-2's 1801VM1 board, the 15IE terminal, BASIC and FOCAL in ROM and the RX01 |

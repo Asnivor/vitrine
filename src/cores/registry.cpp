@@ -14,6 +14,7 @@
 #include "cores/adam/adam.h"
 #include "cores/alphatronic/alphatronic.h"
 #include "cores/agat/agat.h"
+#include "cores/altair/altair.h"
 #include "cores/amiga/amiga_core.h"
 #include "cores/amstradcpc/amstrad_cpc.h"
 #include "cores/apf/apf.h"
@@ -53,6 +54,7 @@
 #include "cores/fp1100/fp1100.h"
 #include "cores/fmtowns/fmtowns.h"
 #include "cores/galaksija/galaksija.h"
+#include "cores/heathkit/heathkit.h"
 #include "cores/hector/hector.h"
 #include "cores/hx20/hx20.h"
 #include "cores/segaai/segaai.h"
@@ -112,6 +114,7 @@
 #include "cores/rx78/rx78.h"
 #include "cores/samcoupe/sam_coupe.h"
 #include "cores/sc3000/sc3000.h"
+#include "cores/sol20/sol20.h"
 #include "cores/smc777/smc777.h"
 #include "cores/sorcerer/sorcerer.h"
 #include "cores/specialist/specialist.h"
@@ -184,10 +187,10 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &vip_factory(), &elf2_factory(), &telmac_factory(), &comx35_factory(), &pecom_factory(),
       &tmc600_factory(), &phc25_factory(), &rx78_factory(), &smc777_factory(), &fp1100_factory(),
       &multi8_factory(), &iq151_factory(), &ondra_factory(), &juku_factory(), &a5105_factory(),
-      &homelab_factory(), &orao_factory(), &apple1_factory(), &apple3_factory(), &lisa_factory(),
-      &m20_factory(), &abc80_factory(), &abc800_factory(), &astrocade_factory(), &apf_factory(),
-      &compucolor_factory(), &videobrain_factory(), &trs80m2_factory(), &x16_factory(), &jukebox_factory(),
-      &testcore_factory(),
+      &apple1_factory(), &apple3_factory(), &lisa_factory(), &m20_factory(), &sol20_factory(),
+      &heathkit_factory(), &altair_factory(), &homelab_factory(), &orao_factory(), &abc80_factory(),
+      &abc800_factory(), &astrocade_factory(), &apf_factory(), &compucolor_factory(), &videobrain_factory(),
+      &trs80m2_factory(), &x16_factory(), &jukebox_factory(), &testcore_factory(),
   });
   return kCores;
 }

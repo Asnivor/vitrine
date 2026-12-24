@@ -2091,6 +2091,33 @@ has not been found; the PC-8801MA's stands in, with one command added in memory 
 | `ibmpc.vga-bios` | PS/2 Display Adapter BIOS, a VGA for the AT (90X8941) | optional | no | `ibm-vga.bin`, 32768, `dce6491424f1726203776dfae9a967a98a4ba7b5`, ideal |
 | `ibmpc.et4000-bios` | Tseng ET4000AX BIOS | optional | no | `et4000.bin`, 32768, `945d405b0fb4b8f26830d495881f8587d90e5ef9`, ideal |
 
+## Sol-20 (`sol20`)
+
+| `sol20.solos` | Sol-20: SOLOS | **required** | no | `Sol-20: SOLOS`, 2048, `ac4510c3380ed4a31ccf4f538af3cb66b76701ef`, ideal |
+| `sol20.consol` | Sol-20: CONSOL | optional | no | `Sol-20: CONSOL`, 1024, `84b81c60bb08a3a5435ec1be56a67aa695bce099`, ideal |
+| `sol20.dpmon` | Sol-20: DPMON | optional | no | `Sol-20: DPMON`, 2048, `60ff6e38082c50afcf0f40707ef65668a411008b`, ideal |
+| `sol20.6574` | Sol-20: character generator MCM6574 | **required** | no | `Sol-20: character generator MCM6574`, 2048, `4d09aae2f933478532b7d3d1a2dee7123d9828ca`, ideal |
+| `sol20.6575` | Sol-20: character generator MCM6575 | optional | no | `Sol-20: character generator MCM6575`, 2048, `ab00798161d13f07bee3cf0e0070a2f0a805591f`, ideal |
+
+## Heathkit H8, H88 and H89 (`heathkit`)
+
+| `heathkit.h19_program` | Heathkit H19: terminal program | **required** | no | `Heath 444-46`, 4096, `fb4093d5b763be21a9580a0defebed664b1f7a7b`, ideal |
+| `heathkit.h19_font` | Heathkit H19: characters | **required** | no | `Heath 444-29`, 2048, `130fb4ea8754106340c318592eec2d8a0deaf3d0`, ideal |
+| `heathkit.h19_keys` | Heathkit H19: keyboard | **required** | no | `Heath 444-37`, 2048, `df49ce64ae48652346a91648c58178a34fb37d3c`, ideal |
+| `heathkit.mtr89` | Heathkit H89: MTR-89 monitor | **required** | no | `Heath 444-62`, 2048, `ac6c6c1344ee4e09fb60d53c85c9b761217fe9dc`, ideal |
+| `heathkit.h17` | Heathkit H89: disk ROM | **required** | no | `Heath 444-19`, 2048, `0c0ee95d7cb1a760f924769e10c0db1678f2435c`, ideal |
+| `heathkit.mtr88` | Heathkit H88: MTR-88 monitor | optional | no | `Heath 444-40`, 2048, `bcc1569ad9da7babf0a4199cab96d8cd59b2dd78`, ideal |
+| `heathkit.xcon8` | Heathkit H8: XCON-8 monitor | optional | no | `Heath 444-70`, 4096, `965244277a3a8039a987e4c3593b52196e39b7e7`, ideal |
+| `heathkit.pam8` | Heathkit H8: PAM-8 monitor | optional | no | `Heath 444-13`, 1024, `0e170077b6086be4e5cd10c17e012c0647688c39`, ideal<br>`Heath 444-13, PAM-8GO`, 1024, `72421102b881706877f50537625fc2ab0b507752`, ideal |
+
+## Altair 8800 and IMSAI 8080 (`altair`)
+
+The terminal's three ROMs are the Heathkit's: `heathkit.h19_program`, `heathkit.h19_font` and `heathkit.h19_keys`, all required.
+
+| `altair.turnmon` | Altair 8800: turnkey monitor | **required** | no | `MITS Turnmon`, 256, `7007516178017ede524ea497f05f726249a666f5`, ideal<br>`MITS Turnmon, another version`, 256, `125c76216954b681721fff84a3aca05094b21a28`, ideal |
+| `altair.dbl` | Altair 8800: disk boot loader | **required** | no | `MITS disk boot loader 4.1`, 256, `def83ce7bbf16960a87228d6ce94b192a2012c97`, ideal<br>`MITS disk boot loader, an earlier one`, 256, `24f940ad70ad2829e1bc800c6790b6e993e6ebf6`, ideal |
+| `altair.imsai_monitor` | IMSAI 8080: monitor 1.0 | optional | no | `IMSAI monitor 1.0`, 1920, `cee70984aefec98974629d20d06808a654bd41c2`, ideal |
+
 ## Tiki 100 (`tiki100`)
 
 The Kontiki 100 model needs ROM 1.30.

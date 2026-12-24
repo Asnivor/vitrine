@@ -17,6 +17,7 @@ This folder groups the disk-image format implementations and dispatch code.
 - [`dti/`](dti/README.md): the Jupiter Ace's Deep Thought disks.
 - [`cpm/`](cpm/README.md): the disks of CP/M machines: Osborne, Kaypro, Epson QX-10, Tiki 100 and 380Z.
 - [`flux/`](flux/): KryoFlux/HXC flux stream helpers.
+- [`h8d/`](h8d/README.md): H8D, the hard-sectored disks of Heath's H8 and H89.
 - [`hfe/`](hfe/): HFE flux container.
 - [`hxc_stream/`](hxc_stream/): HXC stream decoder.
 - [`imd/`](imd/README.md): ImageDisk IMD images.
