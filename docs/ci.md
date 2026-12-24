@@ -126,8 +126,9 @@ First pass: 2026-12-24, commit 590233b, 3,595 tests in 4.5 minutes, of which 1,3
 What the first runs found: Clang joins a multiply and an add into one rounding on ARM64, so sound differed (`-ffp-contract=off` for
 every compiler but MSVC); vAmiga opens the Mac's MIDI ports (left out); 21 tests failed instead of skipping without firmware.
 
-The first builds leave out the window (`VITRINE_BUILD_GUI=OFF`): shadercross needs Microsoft's DXC, which vcpkg has for Windows and x64
-Linux only. For the window on macOS the shaders' MSL can be made on Windows or Linux, where shadercross runs, and taken from there.
+The shaders: shadercross needs Microsoft's DXC, which vcpkg has for Windows and x64 Linux only, so macOS takes their Metal version from
+`shaders/msl/`. After changing a shader, build the target `vitrine_msl` on Windows or Linux and commit it; the configure step says when
+one is out of date.
 
 ## While private: one manual workflow
 
