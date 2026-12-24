@@ -290,7 +290,10 @@ void Machine::update_ports() {
     ins8154_.port_a_in = static_cast<std::uint8_t>(0x47 | (~(rows << 3) & 0x38) | (cassette_in_ ? 0x80 : 0));
     return;
   }
-  ins8154_.port_a_in = static_cast<std::uint8_t>(0x7F | (cassette_in_ ? 0x80 : 0));
+  // COS waits for A5 to stay low for a second or so, and then for a start bit on A7. That is how the top bit of the
+  // counter behaves (cassette_cycle): the leader's short waves never set it, and in silence it goes round. Worked out
+  // from the ROM, not from a circuit diagram.
+  ins8154_.port_a_in = static_cast<std::uint8_t>(0x5F | ((wave_count() & 0x40) >> 1) | (cassette_in_ ? 0x80 : 0));
   ins8154_.port_b_in = keyboard.read(cycles_);
 }
 
@@ -348,8 +351,7 @@ void Machine::cassette_cycle() {
   if (level && !tape_level_) {
     // Another counter, of seven bits, runs at three pulses every 26 cycles from one rise of the wave to the next: at
     // 64 or over the wave was a long one.
-    const std::int64_t count = (cycles_ - tape_rise_) * 3 / 26;
-    cassette_in_ = (count & 0x40) == 0;
+    cassette_in_ = (wave_count() & 0x40) == 0;
     tape_rise_ = cycles_;
   }
   tape_level_ = level;
@@ -425,9 +427,9 @@ void Machine::cycle(bool render) {
   if (has_vdu80()) {
     // the keyboard is on the VIA's port A, and its BLANK key on CA1
     via_.phi2_leading();
-    via_.a.p = static_cast<std::uint8_t>(via_.a.p & keyboard.read(cycles_));
     via_.a.c1 = keyboard.blank() ? 0 : 1;
-    via_.phi2_trailing();
+    via_.phi2_trailing(); // which lets the pins go
+    via_.a.p = static_cast<std::uint8_t>(via_.a.p & keyboard.read(cycles_));
     cpu.set_irq(via_.irq());
   } else if (has_tape()) {
     cassette_cycle();

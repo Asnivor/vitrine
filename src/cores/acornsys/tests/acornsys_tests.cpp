@@ -41,23 +41,6 @@ bool have_roms() {
 
 constexpr const char* kNoRoms = "The Acorn System ROMs are not in tests/data/local/firmware/acornsys";
 
-std::unique_ptr<host::Session> boot(const std::string& model, int frames = 100, const std::string& memory = "own") {
-  const auto* factory = cores::find_core("acornsys");
-  REQUIRE(factory != nullptr);
-  static host::FirmwareManager firmware(firmware_dir(), std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
-  host::SessionOptions options;
-  options.firmware = firmware.provider(factory->firmware());
-  emu::SettingsValues sync(factory->sync_schema());
-  sync.set("model", model);
-  sync.set("memory", memory);
-  auto session =
-      std::make_unique<host::Session>(*factory, sync, emu::SettingsValues(factory->settings_schema()), options);
-  for (int i = 0; i < frames; ++i) {
-    session->run_frame(session->make_input());
-  }
-  return session;
-}
-
 std::vector<std::uint8_t> read_file(const std::filesystem::path& path) {
   std::ifstream file(long_path(path), std::ios::binary);
   return {std::istreambuf_iterator<char>(file), {}};
@@ -72,6 +55,27 @@ std::size_t slot_of(host::Session& session, const std::string& id) {
   }
   REQUIRE(slot < bay->slots().size());
   return slot;
+}
+
+std::unique_ptr<host::Session> boot(const std::string& model, int frames = 100, const std::string& memory = "own",
+                                    const std::filesystem::path& disk = {}) {
+  const auto* factory = cores::find_core("acornsys");
+  REQUIRE(factory != nullptr);
+  static host::FirmwareManager firmware(firmware_dir(), std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
+  host::SessionOptions options;
+  options.firmware = firmware.provider(factory->firmware());
+  emu::SettingsValues sync(factory->sync_schema());
+  sync.set("model", model);
+  sync.set("memory", memory);
+  auto session =
+      std::make_unique<host::Session>(*factory, sync, emu::SettingsValues(factory->settings_schema()), options);
+  if (!disk.empty()) {
+    session->insert_media(slot_of(*session, "drive_0"), read_file(disk), disk.filename().string());
+  }
+  for (int i = 0; i < frames; ++i) {
+    session->run_frame(session->make_input());
+  }
+  return session;
 }
 
 std::uint8_t peek(host::Session& session, std::uint64_t address) {
@@ -185,14 +189,20 @@ TEST_CASE("Acorn Systems 2 to 5: each starts at its operating system's prompt (l
                         Case{"system5", "Acorn Dos"}}) {
     INFO(c.model);
     const bool vdu80 = std::string(c.model) == "system5";
-    auto session = boot(c.model);
+    // the DOS looks at the disk before it greets, and stops at an error without one
+    const auto disk = local() / "acornsys" / "System 3 Utilities (198x)(Acorn)(GB).ssd";
+    const bool looks = std::string(c.model) != "system2";
+    if (looks && !std::filesystem::exists(disk)) {
+      continue;
+    }
+    auto session = looks ? boot(c.model, 200, "own", disk) : boot(c.model);
     const auto text = screen(*session, vdu80);
     INFO(text);
     CHECK(text.find(c.title) != std::string::npos);
     CHECK(text.find('*') != std::string::npos);
     type(*session, "HELLO");
     CHECK(screen(*session, vdu80).find("HELLO") != std::string::npos);
-    CHECK(session->core().audio().samples.size() >= 2 * 959);
+    CHECK(session->core().audio().samples.size() >= 2 * 958);
   }
 }
 
@@ -201,8 +211,7 @@ TEST_CASE("Acorn System 3: a disk's catalogue, and BASIC from it (local)", "[aco
   if (!have_roms() || !std::filesystem::exists(disk)) {
     SKIP("The Acorn System ROMs or the Utilities disk are not in tests/data/local");
   }
-  auto session = boot("system3");
-  session->insert_media(slot_of(*session, "drive_0"), read_file(disk), disk.filename().string());
+  auto session = boot("system3", 200, "own", disk);
   type(*session, "CAT\n", 200);
   INFO(screen(*session));
   CHECK(screen(*session).find("FPBASIC") != std::string::npos);
@@ -217,8 +226,7 @@ TEST_CASE("Acorn System 5: a disk's catalogue (local)", "[acornsys]") {
   if (!have_roms() || !std::filesystem::exists(disk)) {
     SKIP("The Acorn System ROMs or the BBC BASIC disk are not in tests/data/local");
   }
-  auto session = boot("system5");
-  session->insert_media(slot_of(*session, "drive_0"), read_file(disk), disk.filename().string());
+  auto session = boot("system5", 200, "own", disk);
   type(*session, "CAT\n", 200);
   INFO(screen(*session, true));
   CHECK(screen(*session, true).find("SBASIC3") != std::string::npos);

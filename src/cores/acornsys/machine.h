@@ -144,6 +144,7 @@ private:
   // ---- the System 1's display ----
   void light_display();
   // ---- the cassette interface ----
+  [[nodiscard]] std::int64_t wave_count() const { return (cycles_ - tape_rise_) * 3 / 26; }
   void cassette_cycle();
   // ---- TapeHost ----
   [[nodiscard]] std::int64_t total_cycles() const override { return cycles_; }
