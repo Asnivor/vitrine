@@ -48,6 +48,7 @@ public:
   // A byte is ready, or wanted: the processor's TEST pin, which its WAIT instruction watches.
   [[nodiscard]] bool byte_ready() const { return byte_ready_; }
   [[nodiscard]] bool light(int drive) const;
+  [[nodiscard]] bool turning() const { return drives_[0].motor || drives_[1].motor; }
 
   [[nodiscard]] std::array<Drive, 2>& drives() { return drives_; }
   [[nodiscard]] const std::array<Drive, 2>& drives() const { return drives_; }

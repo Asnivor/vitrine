@@ -58,6 +58,7 @@ std::uint8_t FloppyBoard::read(int chip, int reg) {
   if (static_cast<std::size_t>(chip) == kBytes) {
     byte_ready_ = false;
   }
+  set_pins(); // a 6522 lets go of its pins at the end of each cycle
   return vias_[static_cast<std::size_t>(chip)].read(reg);
 }
 

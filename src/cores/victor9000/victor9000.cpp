@@ -252,6 +252,7 @@ public:
       return peek(address);
     }
     run_to(unit_.now());
+    set_pins(); // a 6522 lets go of its pins at the end of each cycle
     const std::uint8_t value = read_chip(address);
     update_lines();
     unit_.settle();
@@ -311,7 +312,12 @@ public:
     update_lines();
   }
 
-  [[nodiscard]] std::int64_t next_event() const { return (microseconds_ + 1) * kClocksPerMicrosecond; }
+  // Every microsecond while a disk turns, as its bytes are on the processor's TEST pin. Otherwise only interrupts wait
+  // for this, as the processor's accesses to the chips bring them up to date themselves.
+  [[nodiscard]] std::int64_t next_event() const {
+    constexpr int kQuietMicroseconds = 4;
+    return (microseconds_ + (floppy_.turning() ? 1 : kQuietMicroseconds)) * kClocksPerMicrosecond;
+  }
 
 private:
   using Via = devices::Via6522;
@@ -457,6 +463,9 @@ private:
     keyboard_.set_acknowledge(heard ? answers : keyboard_.ready_line());
     keyboard_.tick();
     floppy_.tick();
+    if (acknowledge_left_ > 0) {
+      --acknowledge_left_;
+    }
 
     static_cast<void>(parallel_.phi2_leading());
     static_cast<void>(panel_.phi2_leading());
@@ -473,9 +482,6 @@ private:
     constexpr int kBusy = 0x20;
     constexpr int kAcknowledge = 0x40;
     constexpr int kSelected = 0x80;
-    if (acknowledge_left_ > 0) {
-      --acknowledge_left_;
-    }
     const int printer = 0xFF & ~kBusy & (acknowledge_left_ > 0 ? ~kAcknowledge : 0xFF);
     parallel_.a.p = pins(parallel_.a, 0xFF);
     parallel_.b.p = pins(parallel_.b, printer);
