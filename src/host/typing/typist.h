@@ -29,6 +29,7 @@ namespace vitrine::host {
 //   {Shift*200}   a control held for 200 frames
 //   {Play}        the tape deck's Play, unless it is playing already
 //   {Tape}        nothing until the tape has run and then stood still for a second: the program is in
+//   {Tape*400}    the same for 400 frames, for a machine that stops its tape for longer between two blocks
 class Typist {
 public:
   // `system` is the core's id, for the characters that aren't on the same key everywhere. The core must outlive this.
@@ -50,16 +51,18 @@ private:
     int frames = 1;
     std::vector<std::size_t> held;
     Kind kind = Kind::Keys;
+    int still = 0; // for how many frames the tape must have stood
   };
 
   [[nodiscard]] std::size_t find(std::string_view control) const; // npos: there is none
   [[nodiscard]] std::vector<std::size_t> keys_for(char c) const;
   [[nodiscard]] std::vector<std::size_t> chord(std::string_view names) const;
-  [[nodiscard]] bool tape_done();
+  [[nodiscard]] bool tape_done(int still);
   void press(const std::vector<std::size_t>& keys, bool keep_modifiers = false);
 
   std::vector<std::string> names_;
   std::string system_;
+  int hold_; // frames a key is down, and up after it
   const emu::TapeDeckStatus* deck_ = nullptr;
   double tape_at_ = -1;    // where the tape was in the frame before
   bool tape_ran_ = false;

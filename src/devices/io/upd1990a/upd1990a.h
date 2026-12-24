@@ -14,6 +14,10 @@ public:
   void advance(int cycles, int frequency);
   void pins(int data, bool strobe, bool clock);
   bool output() const { return (shift_ & 1) != 0; }
+  // The five bytes of the date, for a machine that reads them through a sub-CPU or keeps them by a battery: the month
+  // and weekday (a digit each), the day, the hour, the minute and the second, in BCD, the month highest.
+  [[nodiscard]] std::uint64_t calendar() const { return calendar_; }
+  void set_calendar(std::uint64_t value) { calendar_ = value; }
   void sync_state(emu::StateArchive& archive);
 
 private:

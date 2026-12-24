@@ -13,13 +13,16 @@ Shared input, output and bus-controller devices.
 | `cia6526/` | MOS 6526/8521 complex interface adapter |
 | `hd63450/` | Hitachi HD63450 (MC68450) DMA controller |
 | `i8042/` | Intel 8042 as the PC AT's keyboard controller, and the keyboard |
+| `i8155/` | Intel 8155 ports and timer |
 | `ps2_mouse/` | IBM PS/2 mouse, on the 8042's second port |
 | `i8237/` | Intel 8237A DMA controller |
 | `i8251/` | Intel 8251A serial interface |
+| `k1801vp014/` | 1801VP1-014, the Elektronika BK's keyboard controller |
 | `mpu401/` | Roland MPU-401 MIDI interface |
 | `i8253/` | Intel 8253 and 8254 programmable interval timers |
 | `i8257/` | Intel 8257 DMA controller |
 | `i8259/` | Intel 8259A interrupt controller |
+| `im6402/` | Intersil IM6402 UART |
 | `ins8250/` | National INS8250, 16450 and 16550A serial ports |
 | `mc6821/` | Motorola MC6821 peripheral interface adapter |
 | `mc6846/` | Motorola MC6846 programmable communications interface |

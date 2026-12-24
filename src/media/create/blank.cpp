@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <array>
+#include <initializer_list>
 #include <stdexcept>
 #include <string>
 
@@ -41,6 +42,9 @@ constexpr auto kBlanks = std::to_array<Blank>({
     {"apple2", "do", "Apple II disk, DOS 3.3", "for files; it doesn't start a machine; 140K"},
     {"prodos", "po", "Apple II disk, ProDOS", "5.25-inch, for files; 140K", true},
     {"prodos-800", "po", "Apple II or IIGS disk, ProDOS", "3.5-inch, for files; 800K", true},
+    {"dragon", "vdk", "Dragon disk", "DragonDOS and SuperDOS, 40 tracks, one side; 175K"},
+    {"dragon-ds", "vdk", "Dragon disk, both sides", "DragonDOS and SuperDOS, 80 tracks; 720K"},
+    {"os9", "vdk", "OS-9 disk", "Dragon and Color Computer, for files, 40 tracks, two sides; 360K", true},
     {"atari", "atr", "Atari 8-bit disk, DOS 2", "single density, for files; 90K"},
     {"tap", "tap", "Spectrum tape", "TAP"},
     {"tzx", "tzx", "Spectrum tape", "TZX"},
@@ -48,8 +52,12 @@ constexpr auto kBlanks = std::to_array<Blank>({
     {"uef", "uef", "BBC Micro or Electron tape", "UEF"},
     {"c64-tape", "tap", "Commodore 64 tape", "TAP"},
     {"st-hard-disk", "hd", "Atari ST hard disk", "partitioned and formatted; Atari's TOS needs a driver put on it",
-     true, true},
-    {"hard-disk", "img", "Hard disk", "raw and not partitioned: the machine's own tools do that", false, true},
+     true, true, 5, 1024},
+    {"pc-hard-disk", "img", "PC hard disk", "partitioned and formatted for DOS or Windows; SYS makes it start", true, true, 5,
+     131072, 4},
+    {"amiga-hard-disk", "hdf", "Amiga hard disk", "partitioned and formatted (FFS), for Kickstart 2 on", true, true, 5, 4095, 10},
+    {"prodos-hard-disk", "hdv", "Apple II hard disk, ProDOS", "one volume of up to 32 MB", true, true, 1, 32},
+    {"hard-disk", "img", "Hard disk", "raw and not partitioned: the machine's own tools do that", false, true, 1, 2048},
 });
 
 void text(Bytes& d, std::size_t at, std::string_view s, std::size_t size, char pad) {
@@ -211,6 +219,89 @@ Bytes amiga(const BlankOptions& o, bool fast) {
   return d;
 }
 
+// ---- the Dragon's ----
+
+constexpr std::size_t kVdkHeader = 12, kDragonSector = 256, kDragonSectors = 18;
+
+// A VDK's header, and room for the sectors after it.
+Bytes vdk(std::size_t cylinders, std::size_t sides) {
+  Bytes d(kVdkHeader + cylinders * sides * kDragonSectors * kDragonSector);
+  text(d, 0, "dk", 2, ' ');
+  le16(d, 2, kVdkHeader);
+  d[4] = d[5] = 0x10; // the format's version
+  d[6] = 'V';
+  d[8] = static_cast<std::uint8_t>(cylinders);
+  d[9] = static_cast<std::uint8_t>(sides);
+  return d;
+}
+
+// As DSKINIT leaves it: the directory on track 20, its copy on track 16, and their own sectors taken.
+Bytes dragon_dos(bool two_sides) {
+  constexpr std::size_t kEntry = 25, kMapBytes = 0xB4;
+  const std::size_t cylinders = two_sides ? 80 : 40;
+  const std::size_t track_sectors = two_sides ? 2 * kDragonSectors : kDragonSectors;
+  auto d = vdk(cylinders, two_sides ? 2 : 1);
+  for (const std::size_t track : {std::size_t{16}, std::size_t{20}}) {
+    const auto start = kVdkHeader + track * track_sectors * kDragonSector;
+    for (std::size_t sector = 0; sector < cylinders * track_sectors; ++sector) {
+      const auto on = sector / track_sectors;
+      const auto within = sector % track_sectors;
+      if ((on == 16 || on == 20) && within < kDragonSectors) {
+        continue;
+      }
+      const auto byte = sector / 8;
+      d[start + (byte < kMapBytes ? byte : kDragonSector + byte - kMapBytes)] |=
+          static_cast<std::uint8_t>(1u << (sector % 8));
+    }
+    d[start + 0xFC] = static_cast<std::uint8_t>(cylinders);
+    d[start + 0xFD] = static_cast<std::uint8_t>(track_sectors);
+    d[start + 0xFE] = static_cast<std::uint8_t>(~cylinders);
+    d[start + 0xFF] = static_cast<std::uint8_t>(~track_sectors);
+    for (std::size_t sector = 2; sector < kDragonSectors; ++sector) {
+      for (std::size_t n = 0; n < 10; ++n) {
+        d[start + sector * kDragonSector + n * kEntry] = 0x89; // never used, and the directory's end
+      }
+    }
+  }
+  return d;
+}
+
+// OS-9's, as its FORMAT makes a Dragon's: the first track kept for starting the machine, then the top directory.
+Bytes os9(const BlankOptions& o) {
+  constexpr std::size_t kTotal = 1440, kDescriptor = 18, kDirectorySectors = 7;
+  auto d = vdk(40, 2);
+  const auto put = [&](std::size_t at, std::initializer_list<unsigned> bytes) {
+    at += kVdkHeader;
+    for (const auto b : bytes) {
+      d[at++] = static_cast<std::uint8_t>(b);
+    }
+  };
+  const auto name = [&](std::size_t at, std::string_view letters) {
+    text(d, kVdkHeader + at, letters, letters.size(), ' ');
+    d[kVdkHeader + at + letters.size() - 1] |= 0x80;
+  };
+  // the sectors, a track's, the map's bytes, a bit's sectors, the top directory; its owner; everyone may use it
+  put(0, {0, kTotal >> 8, kTotal & 0xFF, 18, 0, kTotal / 8, 0, 1, 0, 0, kDescriptor, 0, 0, 0xFF});
+  put(14, {o.serial >> 8 & 0xFF, o.serial & 0xFF, 3, 0, 18}); // the disk's number; double density, two sides
+  std::string label(o.label);
+  std::erase_if(label, [](char c) { return c < ' ' || c > '~'; });
+  label.resize(std::min<std::size_t>(label.size(), 32));
+  name(0x1F, label.empty() ? std::string_view("Files") : std::string_view(label));
+  // the drive it was made in: RBF, a 5.25-inch one of 40 tracks and two sides, its interleave and segment size
+  put(0x3F, {1, 1, 0, 0x20, 1, 0, 40, 2, 0, 0, 18, 0, 18, 2, 8});
+  for (std::size_t s = 0; s < kDescriptor + 1 + kDirectorySectors; ++s) {
+    d[kVdkHeader + kDragonSector + s / 8] |= static_cast<std::uint8_t>(0x80 >> (s % 8));
+  }
+  put(kDescriptor * kDragonSector, {0xBF, 0, 0, 80, 1, 1, 0, 0, 2, 0, 0, 0, 64, 80, 1, 1, 0, 0, kDescriptor + 1, 0,
+                                    kDirectorySectors});
+  const auto directory = (kDescriptor + 1) * kDragonSector;
+  name(directory, "..");
+  put(directory + 31, {kDescriptor});
+  name(directory + 32, ".");
+  put(directory + 63, {kDescriptor});
+  return d;
+}
+
 // ---- DOS, TOS and MSX-DOS ----
 
 struct Fat {
@@ -241,20 +332,7 @@ Bytes fat(const Fat& f, const BlankOptions& o) {
     d[1] = 0x3C;
     d[2] = 0x90;
     text(d, 3, "VITRINE", 8, ' ');
-    // print the message below, wait for a key and try again
-    constexpr std::string_view kMessage = "This disk doesn't start a computer. Change it and press a key.\r\n";
-    constexpr auto kCode = std::to_array<std::uint8_t>({
-        0xFA, 0x31, 0xC0, 0x8E, 0xD0, 0xBC, 0x00, 0x7C, 0xFB, // cli; xor ax,ax; mov ss,ax; mov sp,7C00; sti
-        0x8E, 0xD8, 0xBE, 0x63, 0x7C, 0xFC,                   // mov ds,ax; mov si,7C63; cld
-        0xAC, 0x08, 0xC0, 0x74, 0x09,                         // next: lodsb; or al,al; jz done
-        0xB4, 0x0E, 0xBB, 0x07, 0x00, 0xCD, 0x10, 0xEB, 0xF2, // mov ah,0E; mov bx,7; int 10; jmp next
-        0x31, 0xC0, 0xCD, 0x16, 0xCD, 0x19,                   // done: xor ax,ax; int 16; int 19
-    });
-    static_assert(0x3E + kCode.size() <= 0x63);
-    std::ranges::copy(kCode, d.begin() + 0x3E);
-    std::ranges::copy(kMessage, d.begin() + 0x63);
-    d[510] = 0x55;
-    d[511] = 0xAA;
+    put_boot_message(std::span(d).first(kSector), 0x3E, 0x63);
   } else if (f.id.starts_with("msx")) {
     d[0] = 0xEB;
     d[1] = 0xFE;
@@ -426,7 +504,8 @@ Bytes prodos(const BlankOptions& o, unsigned blocks) {
   d[header + 32] = 0x0D;
   le16(d, header + 35, 6);
   le16(d, header + 37, blocks);
-  for (unsigned b = 7; b < blocks; ++b) {
+  const unsigned first = 6 + (blocks + 4095) / 4096; // after the map
+  for (unsigned b = first; b < blocks; ++b) {
     d[6 * 512 + b / 8] |= static_cast<std::uint8_t>(0x80 >> (b % 8));
   }
   return d;
@@ -459,6 +538,28 @@ std::span<const Blank> blanks() { return kBlanks; }
 const Blank* find_blank(std::string_view id) {
   const auto it = std::ranges::find(kBlanks, id, &Blank::id);
   return it != kBlanks.end() ? &*it : nullptr;
+}
+
+SparseImage blank_image(const Blank& blank, const BlankOptions& o) {
+  if (blank.partitions == 0) {
+    SparseImage out;
+    if (blank.id == "hard-disk" && o.megabytes >= 1 && o.megabytes <= 2048) {
+      out.size = std::uint64_t{o.megabytes} << 20;
+      return out;
+    }
+    auto image = make_blank(blank, o);
+    out.size = image.size();
+    out.pieces.emplace_back(0, std::move(image));
+    return out;
+  }
+  NewHardDisk disk{o.megabytes, {o.partitions.begin(), o.partitions.end()}, o.serial};
+  if (disk.partitions.empty()) {
+    disk.partitions.emplace_back();
+  }
+  if (disk.partitions.front().name.empty()) {
+    disk.partitions.front().name = o.label;
+  }
+  return blank.id == "amiga-hard-disk" ? amiga_hard_disk(disk) : pc_hard_disk(disk);
 }
 
 std::vector<std::uint8_t> make_blank(const Blank& blank, const BlankOptions& o) {
@@ -497,6 +598,12 @@ std::vector<std::uint8_t> make_blank(const Blank& blank, const BlankOptions& o) 
   if (id == "prodos" || id == "prodos-800") {
     return prodos(o, id == "prodos" ? 280 : 1600);
   }
+  if (id == "dragon" || id == "dragon-ds") {
+    return dragon_dos(id == "dragon-ds");
+  }
+  if (id == "os9") {
+    return os9(o);
+  }
   if (id == "atari") {
     return atari_dos();
   }
@@ -511,6 +618,19 @@ std::vector<std::uint8_t> make_blank(const Blank& blank, const BlankOptions& o) 
   }
   if (id == "c64-tape") {
     return bytes("C64-TAPE-RAW\x01\0\0\0\0\0\0\0"sv);
+  }
+  if (id == "prodos-hard-disk") {
+    if (o.megabytes < 1 || o.megabytes > 32) {
+      throw std::runtime_error("a ProDOS volume can be 1 to 32 MB");
+    }
+    constexpr unsigned kMost = 65535;
+    return prodos(o, std::min(o.megabytes << 11, kMost));
+  }
+  if (blank.partitions != 0) {
+    if (o.megabytes > 2048) {
+      throw std::runtime_error("that is too large to be held in memory");
+    }
+    return blank_image(blank, o).whole();
   }
   if (id == "st-hard-disk") {
     return atari_hard_disk(o);

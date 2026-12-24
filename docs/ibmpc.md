@@ -341,21 +341,21 @@ the moment it is started. TOPBENCH, Landmark and CheckIt have not been run: ther
 their speeds from Intel's tables and assumed wait states only.
 
 **Speed**, in frames a second of `vitrine-cli run` in the release build, from power-on (the slowest stretch seen on the 486: Wolfenstein 3D
-in play ran at 267). These were taken with other builds and tests running, so they are low; they are to be measured again on
-a quiet machine. A model needs one and a half times its own picture rate.
+in play ran at 267). Measured on 23 December 2026, one run each on a Ryzen 7 5800X with no build or test suite running. A model needs
+one and a half times its own picture rate.
 
 | Model | Frames a second | Needed |
 |---|---|---|
-| 5150 | 148 | 90 |
-| 5160 | 147 | 90 |
-| PCjr | 134 | 90 |
-| Tandy 1000 SX | 108 | 90 |
-| Tandy 1000 HX | 119 | 90 |
-| PC1512 | 147 | 90 |
-| 5170 | 203 | 90 |
-| 286 clone | 169 | 105 |
-| 386 clone | 123 | 105 |
-| 486 clone | 76 (103 by processor time) | 105 |
+| 5150 | 171 | 90 |
+| 5160 | 178 | 90 |
+| PCjr | 207 | 90 |
+| Tandy 1000 SX | 148 | 90 |
+| Tandy 1000 HX | 131 | 90 |
+| PC1512 | 142 | 90 |
+| 5170 | 393 | 90 |
+| 286 clone | 290 | 105 |
+| 386 clone | 180 | 105 |
+| 486 clone | 135 | 105 |
 
 ## 11. Open
 

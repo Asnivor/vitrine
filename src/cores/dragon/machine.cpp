@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright 2003-2026 Ciaran Anscomb
-// Derived from: XRoar src/dragon/dragon.c, dragon32.c, dragon64.c, coco.c, src/vdg_pal.c, src/sound.c, src/dragondos.c,
-// src/rsdos.c,
+// Derived from: XRoar src/dragon/dragon.c, dragon32.c, dragon64.c, dragonpro.c, coco.c, src/vdg_pal.c,
+// src/sound.c, src/dragondos.c, src/rsdos.c,
 // src/ram.c (the power-on pattern), src/vdg_palette.c (the Dragon 64's measured palette) and src/tape.c (its fast
 // loading: the ROM's BITIN and CBIN run outside the CPU) (XRoar, a Dragon/Tandy
 // CoCo emulator, GPL-3.0-or-later)
@@ -104,6 +104,9 @@ constexpr int kSourceGain[4][3] = {{4500, 2840, 3400}, {500, 400, 500}, {4700, 2
 constexpr int kSourceOffset[4][3] = {{200, 180, 1300}, {2050, 1600, 2350}, {0, 180, 1300}, {0, 0, 0}};
 constexpr int kSingleBitOffset[3] = {0, 0, 3900};
 
+// The Professional's sound chip runs at 1 MHz (XRoar's dragonpro.c).
+constexpr int kPsgHz = 1'000'000;
+
 } // namespace
 
 Machine::Machine(Config config)
@@ -117,6 +120,21 @@ Machine::Machine(Config config)
   config_.rom0.resize(coco3() ? 0x8000 : 0x4000, 0xFF);
   if (dragon64()) {
     config_.rom1.resize(0x4000, 0xFF);
+  }
+  if (professional()) {
+    // the boot ROM's 8K answers through the whole 16K
+    config_.rom1.resize(0x2000, 0xFF);
+    const std::vector<std::uint8_t> boot = config_.rom1;
+    config_.rom1.insert(config_.rom1.end(), boot.begin(), boot.end());
+    psg.set_variant(devices::Ay3891x::Variant::AY_3_8912);
+    psg.set_pan(devices::Ay3891x::Pan::Mono);
+    psg.init_variable(kPsgHz, static_cast<int>(tick_hz()));
+  }
+  if (config_.model == Model::Dragon200E) {
+    config_.chargen.resize(0x1000, 0xFF);
+  }
+  if (!config_.upper_rom.empty()) {
+    config_.upper_rom.resize(0x1000, 0xFF);
   }
   if (!config_.cart_rom.empty() && !coco3()) {
     // a cartridge smaller than its 16K window appears again through the rest (a 4K or 8K ROM sees only the low
@@ -161,6 +179,7 @@ Machine::Machine(Config config)
   picture_.assign(static_cast<std::size_t>(kPictureWidth) * kPictureHeight, 0xFF000000u);
   colours_.assign(picture_.size(), static_cast<std::uint8_t>(devices::Vdg6847Colour::Black));
   set_palette(0);
+  set_volume(volume_);
   power_on();
 }
 
@@ -196,6 +215,7 @@ void Machine::fill_power_on_ram() {
 void Machine::reset_chips() {
   pia0.reset();
   pia1.reset();
+  pia2.reset();
   // the PIAs' wiring: nothing driven from outside (inputs read high), then each machine's own
   pia0.b.in_source = pia1.b.in_source = 0;
   pia0.a.in_sink = pia0.b.in_sink = 0xFF;
@@ -207,7 +227,7 @@ void Machine::reset_chips() {
   }
   pia1.set_cx1(pia1.a, true, now_);  // ACK idle (high)
   ack_clear_at_ = Pia6821::kNever;
-  if (dragon64()) {
+  if (has_acia()) {
     pia1.b.in_source |= 0x04;  // PB2 pulled up: ROMSEL (32K BASIC until the program drives it low)
   } else if (coco() || coco3()) {
     // a 64K CoCo links PIA0 PB6 to PIA1 PB2 (keyboard_update and PIA1's reads follow it); no Centronics port (the
@@ -223,7 +243,7 @@ void Machine::reset_chips() {
     fdc.reset();
     if (rsdos()) {
       rs_latch(0);
-    } else {
+    } else if (dragondos()) {
       dos_latch(0);
     }
   }
@@ -235,6 +255,13 @@ void Machine::reset_chips() {
   }
   cpu.reset();
   acia.reset();
+  if (professional()) {
+    psg.update(synth, psg_time());
+    psg.reset();
+    psg_bus_ = -1;
+    psg_port_changed(true);
+    pia2_changed();
+  }
   pal_scanline_ = 0;
   pal_count_ = 0;
   pal_rise_at_ = pal_fall_at_ = Pia6821::kNever;
@@ -259,7 +286,8 @@ void Machine::reset_button() { reset_chips(); }
 void Machine::reschedule() {
   // the CoCo 3 has no VDG (the GIME makes its video, its HS and its field sync); the others have no GIME
   const std::int64_t video_event = coco3() ? gime.next_event() : vdg.next_event();
-  next_event_ = std::min({video_event, pal_rise_at_, pal_fall_at_, ack_clear_at_, pia0.next_event(), pia1.next_event()});
+  next_event_ = std::min({video_event, pal_rise_at_, pal_fall_at_, ack_clear_at_, pia0.next_event(), pia1.next_event(),
+                          pia2.next_event()});
 }
 
 void Machine::run_events_at(std::int64_t t) {
@@ -285,6 +313,10 @@ void Machine::run_events_at(std::int64_t t) {
     if (pia1.next_event() == t) {
       pia1.run_events(t);
       pia1_changed();
+    }
+    if (pia2.next_event() == t) {
+      pia2.run_events(t);
+      pia2_changed();
     }
   }
   reschedule();
@@ -324,6 +356,10 @@ void Machine::execute_frame(bool render) {
 }
 
 std::span<const std::int16_t> Machine::end_audio_frame() {
+  if (professional()) {
+    psg.end_frame(synth, last_frame_ticks_);
+    frame_start_ = now_;  // (a reset before the next frame starts is at its beginning)
+  }
   return synth.end_frame(static_cast<std::uint32_t>(last_frame_ticks_));
 }
 
@@ -356,7 +392,7 @@ std::uint8_t Machine::cpu_cycle(bool rnw, std::uint16_t a, std::uint8_t d) {
   const int ticks = sam.mem_cycle(rnw, a);
   advance(ticks);
   cpu.irq = pia0.irqa() || pia0.irqb();
-  cpu.firq = pia1.irqa() || pia1.irqb();
+  cpu.firq = pia1.irqa() || pia1.irqb() || pia2.irqa() || pia2.irqb();
 
   std::uint8_t dread = 0xFF;
   if (sam.nWE) {
@@ -371,14 +407,17 @@ std::uint8_t Machine::cpu_cycle(bool rnw, std::uint16_t a, std::uint8_t d) {
     bus_ = d;
   }
   // the Dragon 32's PIAs answer anywhere in their 32 bytes; the Dragon 64 decodes A2 (its ACIA sits there)
-  const bool relaxed = !dragon64();  // (the Dragon 32 and the CoCo)
+  const bool relaxed = !has_acia();  // (the Dragon 32 and the CoCo)
+  const unsigned pia1_select = professional() ? 0x0C : 0x04;  // (the Professional's modem sits at &FF28)
   if (rnw) {
     switch (sam.S) {
     case 0: bus_ = dread; break;
     case 1:
     case 2: bus_ = (rom1_selected_ ? config_.rom1 : config_.rom0)[a & 0x3FFF]; break;
     case 3:
-      if (config_.cart != CartKind::None && !config_.cart_rom.empty()) {
+      if (a >= 0xF000 && !config_.upper_rom.empty()) {
+        bus_ = config_.upper_rom[a & 0x0FFF];
+      } else if (config_.cart != CartKind::None && !config_.cart_rom.empty()) {
         bus_ = config_.cart_rom[a & 0x3FFF];
       }
       break;
@@ -399,7 +438,7 @@ std::uint8_t Machine::cpu_cycle(bool rnw, std::uint16_t a, std::uint8_t d) {
       }
       break;
     case 5:
-      if (relaxed || (a & 4) == 0) {
+      if (relaxed || (a & pia1_select) == 0) {
         const int reg = a & 3;
         if (reg == 0 && (pia1.a.control & 0x04) != 0) {
           // the cassette's comparator (PA0): high in the signal's low half
@@ -414,6 +453,17 @@ std::uint8_t Machine::cpu_cycle(bool rnw, std::uint16_t a, std::uint8_t d) {
         }
         bus_ = pia1.read(reg, now_);
         pia1_changed();
+      } else if (professional()) {
+        if ((a & 0x04) == 0) {
+          bus_ = 0xFF;  // &FF28-&FF2B: the modem, not fitted
+        } else if ((a & 0x08) != 0) {
+          fdc_catch_up();
+          bus_ = fdc.read(~a & 3);  // (its registers run the other way: &FF2C the data, &FF2F the command)
+        } else {
+          bus_ = pia2.read(a & 3, now_);
+          pia2_changed();
+          reschedule();
+        }
       }
       break;
     case 6:
@@ -422,7 +472,7 @@ std::uint8_t Machine::cpu_cycle(bool rnw, std::uint16_t a, std::uint8_t d) {
           fdc_catch_up();
           bus_ = fdc.read(a & 3);
         }
-      } else if (has_dos() && (a & 0x0C) == 0) {
+      } else if (dragondos() && (a & 0x0C) == 0) {
         fdc_catch_up();
         bus_ = fdc.read(a & 3);
         fdc_lines();
@@ -442,9 +492,18 @@ std::uint8_t Machine::cpu_cycle(bool rnw, std::uint16_t a, std::uint8_t d) {
       if (io_write_hook) io_write_hook(a, d);
       break;
     case 5:
-      if (relaxed || (a & 4) == 0) {
+      if (relaxed || (a & pia1_select) == 0) {
         pia1.write(a & 3, d, now_);
         pia1_changed();
+      } else if (professional() && (a & 0x04) != 0) {
+        if ((a & 0x08) != 0) {
+          fdc_catch_up();
+          fdc.write(~a & 3, d);
+        } else {
+          pia2.write(a & 3, d, now_);
+          pia2_changed();
+          reschedule();
+        }
       }
       if (io_write_hook) io_write_hook(a, d);
       break;
@@ -457,7 +516,7 @@ std::uint8_t Machine::cpu_cycle(bool rnw, std::uint16_t a, std::uint8_t d) {
           fdc_catch_up();
           rs_latch(d);
         }
-      } else if (has_dos()) {
+      } else if (dragondos()) {
         fdc_catch_up();
         if ((a & 0x0C) == 0) {
           fdc.write(a & 3, d);
@@ -497,10 +556,18 @@ std::uint8_t Machine::peek(std::uint16_t a) const {
   }
   case 1:
   case 2: return (rom1_selected_ ? config_.rom1 : config_.rom0)[a & 0x3FFF];
-  case 3: return config_.cart_rom.empty() ? 0xFF : config_.cart_rom[a & 0x3FFF];
+  case 3:
+    if (a >= 0xF000 && !config_.upper_rom.empty()) {
+      return config_.upper_rom[a & 0x0FFF];
+    }
+    return config_.cart_rom.empty() ? 0xFF : config_.cart_rom[a & 0x3FFF];
   case 4: return pia0.peek(a & 3);
-  case 5: return pia1.peek(a & 3);
-  case 6: return has_dos() && (a & 0x0C) == 0 ? fdc.peek(a & 3) : 0xFF;
+  case 5:
+    if (professional() && (a & 0x0C) != 0) {
+      return (a & 0x04) == 0 ? 0xFF : (a & 0x08) != 0 ? fdc.peek(~a & 3) : pia2.peek(a & 3);
+    }
+    return pia1.peek(a & 3);
+  case 6: return (dragondos() || rsdos()) && (a & 0x0C) == 0 ? fdc.peek(a & 3) : 0xFF;
   default: return 0xFF;
   }
 }
@@ -597,12 +664,12 @@ void Machine::pia1_changed() {
 void Machine::update_vdg_mode() {
   unsigned vmode = (pia1.b.out_source & pia1.b.out_sink) & 0xF8u;
   if (vmode != vdg_mode_) {
-    vdg_mode_ = vmode;
     if (coco3()) {
       gime.set_vdg_mode(vmode);  // the CoCo 1/2's video, as the GIME makes it
     } else {
-      vdg.set_mode(vmode, now_);
+      vdg.set_mode(vmode, now_);  // (which draws the line so far in the old mode: vdg_mode_ still has it)
     }
+    vdg_mode_ = vmode;
   }
 }
 
@@ -614,6 +681,15 @@ void Machine::update_sound() {
   const bool sbs_enabled = (pia1.b.direction & 0x02) != 0;
   const bool sbs_level = (pia1.b.out_source & pia1.b.out_sink & 0x02) != 0;
   const unsigned sindex = sbs_enabled ? (sbs_level ? 2 : 1) : 0;
+  if (professional()) {
+    // the sound chip is the multiplexer's fourth input
+    const bool heard = mux_enabled && source == 3;
+    if (heard != psg_heard_) {
+      psg.update(synth, psg_time());
+      psg.set_output_connected(heard);
+      psg_heard_ = heard;
+    }
+  }
   int mv;
   if (mux_enabled) {
     int raw = 0;  // 0-1000
@@ -689,7 +765,7 @@ void Machine::on_vdg_hs(bool level) {
   if (!level) {
     line_chores();
     // the PAL circuit counts lines from FS and stops the VDG twice a frame for 25 lines (the Dragons')
-    if (coco()) {
+    if (!pal_circuit()) {
       reschedule();
       return;
     }
@@ -714,14 +790,14 @@ void Machine::pal_hs_fall(std::int64_t at) {
     return b;
   }();
   on_vdg_render_line(kBlank.data());
-  if (!dragon64()) {
+  if (!has_acia()) {
     dragon_hs(false);
   }
   line_chores();
   if (--pal_count_ == 0) {
     vdg.unpause(at);
   } else {
-    pal_rise_at_ = dragon64() ? Pia6821::kNever : at + devices::vdg::kHsRisingEdge;
+    pal_rise_at_ = has_acia() ? Pia6821::kNever : at + devices::vdg::kHsRisingEdge;
     pal_fall_at_ = at + kLineTicks;
   }
   reschedule();
@@ -741,6 +817,7 @@ void Machine::on_vdg_fs(bool level) {
 void Machine::on_vdg_fetch(int nbytes, std::uint16_t* dest) {
   // GM0 drives INT/EXT; D7 and D6 drive A/S and INV
   const auto attr = static_cast<std::uint16_t>((pia1.value_b() & 0x10) << 6);
+  const bool spanish_text = config_.model == Model::Dragon200E && (vdg_mode_ & 0x80) == 0;
   while (nbytes > 0) {
     const int n = sam.vdg_bytes(nbytes);
     for (int i = 0; i < n; ++i) {
@@ -748,7 +825,16 @@ void Machine::on_vdg_fetch(int nbytes, std::uint16_t* dest) {
       const unsigned off = static_cast<unsigned>(i);
       const unsigned row = sam.Vrow + off;
       const auto* p = ram_at(0, row, sam.Vcol);
-      std::uint16_t v = static_cast<std::uint16_t>((p != nullptr ? *p : 0xFF) | attr);
+      const std::uint8_t byte = p != nullptr ? *p : 0xFF;
+      if (spanish_text) {
+        // D7 is semigraphics as ever; the other 128 codes are looked up in the character ROM, by GM0's half of it and
+        // the row, and reach the VDG as external characters, INV tied high (the board's link LK1)
+        const unsigned glyph = (vdg.row << 8) | ((vdg_mode_ & 0x10) << 3) | (byte & 0x7Fu);
+        *dest++ = (byte & 0x80) != 0 ? static_cast<std::uint16_t>(0x200 | byte)
+                                     : static_cast<std::uint16_t>(0x500 | config_.chargen[glyph & 0x0FFF]);
+        continue;
+      }
+      std::uint16_t v = static_cast<std::uint16_t>(byte | attr);
       v = static_cast<std::uint16_t>(v | ((v & 0xC0) << 2));
       *dest++ = v;
     }
@@ -757,7 +843,7 @@ void Machine::on_vdg_fetch(int nbytes, std::uint16_t* dest) {
 }
 
 void Machine::on_vdg_render_line(const std::uint8_t* colours) {
-  const int y = out_line_ - (coco() ? kNtscPictureTop : kPictureTop);
+  const int y = out_line_ - (pal_circuit() ? kPictureTop : kNtscPictureTop);
   ++out_line_;
   if (!render_ || y < 0 || y >= picture_height()) {
     return;
@@ -990,8 +1076,71 @@ void Machine::on_fdc_data_request(bool on) {
     rs_halt();
     return;
   }
-  pia1.set_cx1(pia1.b, on, now_);
+  if (professional()) {
+    pia2.set_cx1(pia2.b, on, now_);
+  } else {
+    pia1.set_cx1(pia1.b, on, now_);
+  }
   reschedule();
+}
+
+// ---- the Dragon Professional (XRoar's dragonpro.c, from Phill Harvey-Smith's tracing of a real one) ----
+
+void Machine::set_volume(int v) {
+  volume_ = v;
+  if (professional()) {
+    // the multiplexer gives the sound chip 4.7 V full scale, as much as the DAC's 4.5: in the chip's own scale
+    psg.set_volume(v * 85 / 100);
+  }
+}
+
+// PIA2: PA0 the sound chip's BDIR, PA1 its BC1, PA2 the ROM at &8000 (high: the boot ROM), port B the chip's data, CA2
+// the disk controller's NMI enable, CB1 its DRQ.
+void Machine::pia2_changed() {
+  const unsigned out = pia2.value_a();
+  rom1_selected_ = (out & 0x04) != 0;
+  dos_nmi_enable_ = pia2.ca2();
+  const bool bdir = (out & 0x01) != 0;
+  const bool bc1 = (out & 0x02) != 0;
+  if (!bdir) {
+    // reading a register, or the chip off the bus (nothing drives it)
+    const std::uint8_t data = bc1 ? static_cast<std::uint8_t>(psg.read()) : 0xFF;
+    pia2.b.in_sink = pia2.b.in_source = data;
+    psg_bus_ = -1;
+    return;
+  }
+  pia2.b.in_sink = pia2.b.in_source = 0xFF;
+  const std::uint8_t data = pia2.value_b();
+  const int bus = (bc1 ? 0x100 : 0) | data;
+  if (bus == psg_bus_) {
+    return;
+  }
+  psg_bus_ = bus;
+  if (bc1) {
+    psg.select_register(data);
+    return;
+  }
+  psg.update(synth, psg_time());
+  psg.write(data);
+  psg_port_changed(false);
+}
+
+// The sound chip's port A: bits 0-3 the drive, 4 the motors, 5 single density, 6 write precompensation, 7 an 8-inch
+// drive. As inputs its pins are pulled high.
+void Machine::psg_port_changed(bool force) {
+  const auto& regs = psg.registers();
+  const auto v = static_cast<std::uint8_t>((regs[7] & 0x40) != 0 ? regs[14] : 0xFF);
+  if (v == dos_latch_ && !force) {
+    return;
+  }
+  fdc_catch_up();
+  dos_latch_ = v;
+  dos_motor_ = (v & 0x10) != 0;
+  for (auto& d : drives_) {
+    d.motor_on = dos_motor_;
+  }
+  const int drive = (v & 0x01) != 0 ? 0 : (v & 0x02) != 0 ? 1 : -1;
+  fdc.select(drive, fdc.selected_side(), (v & 0x20) == 0);
 }
 
 // RS-DOS's latch (XRoar's rsdos.c): bits 0-2 and 6 the drive (1, 2, 3; bit 6 also drive 4), 3 the motor, 5
@@ -1206,6 +1355,13 @@ void Machine::sync_state(emu::StateArchive& ar) {
       ar.sync("rs_halt", rs_halt_enable_);
       ar.sync("rs_density", rs_density_);
       ar.sync("fdc_pending", fdc_pending_);
+    }
+    if (professional()) {
+      pia2.sync_state(ar);
+      psg.sync_state(ar);
+      ar.sync("psg_bus", psg_bus_);
+      ar.sync("psg_heard", psg_heard_);
+      psg.set_output_connected(psg_heard_);
     }
     synth.sync_state(ar);
     if (ar.is_reading()) {

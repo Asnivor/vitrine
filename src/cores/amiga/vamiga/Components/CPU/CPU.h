@@ -204,6 +204,19 @@ public:
     // Resynchronizes an overclocked CPU with the Agnus clock
     void resyncOverclockedCpu();
 
+    /* Vitrine: the clock of a CPU that is not locked to the chipset's (the A3000's 16 or 25 MHz) in Hz, 0 on the
+     * other machines. While it is set, it takes the place of the overclocking factor (which must be non-zero), and
+     * the A3000's bus timing applies. Not part of the snapshot: the machine is always built with it.
+     */
+    i64 vitrineHz = 0;
+    i64 vitrineDmaHz = 1; // the DMA cycles in a second, which it is measured against
+
+    // Vitrine: set while the cache fills the rest of a line in burst mode
+    bool vitrineBurst = false;
+
+    // Vitrine: holds up the CPU for some of its own cycles (wait states, another bus master)
+    void vitrineStall(i64 cycles) { if (vitrineHz) debt += cycles * vitrineDmaHz; }
+
 
     //
     // Frame boundaries

@@ -285,7 +285,7 @@ void Board::map_cartridges() {
   }
   rom_ = system_roms_;
   for (std::size_t slot = 0; slot < Disks::kCartridges; ++slot) {
-    if (const JrCartridge* cartridge = disks_.cartridge(slot); cartridge != nullptr) {
+    if (const devices::JrCartridge* cartridge = disks_.cartridge(slot); cartridge != nullptr) {
       std::copy(cartridge->bytes.begin(), cartridge->bytes.end(),
                 rom_.begin() + static_cast<std::ptrdiff_t>(cartridge->address - kRomStart));
     }

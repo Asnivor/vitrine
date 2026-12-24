@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright 2003-2026 Ciaran Anscomb
-// Derived from: XRoar src/dragon/dragon.c, dragon32.c, dragon64.c, src/vdg_pal.c, src/sound.c (the mux's
+// Derived from: XRoar src/dragon/dragon.c, dragon32.c, dragon64.c, dragonpro.c, src/vdg_pal.c, src/sound.c (the mux's
 // measured levels) and src/dragondos.c (XRoar, a Dragon/Tandy CoCo emulator, GPL-3.0-or-later)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Vitrine's own machine around the
 // ported chips: one clock of 14.218 MHz ticks, events run as the CPU's cycles pass, no delegates.
@@ -12,6 +12,7 @@
 #include "devices/io/mc6821/pia6821.h"
 #include "devices/io/mos6551/mos6551.h"
 #include "devices/logic/mc6883/mc6883.h"
+#include "devices/sound/ay3891x/ay3891x.h"
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/floppy/controllers/wd1772/wd1772.h"
 #include "devices/storage/floppy/drives/floppy_drive.h"
@@ -30,8 +31,50 @@
 namespace vitrine::cores::dragon {
 
 // The Dragons (PAL), and the Tandy Color Computer 2 and 3 they were built from: the CoCo 2 NTSC, the CoCo 3 in its
-// NTSC and PAL versions.
-enum class Model : int { Dragon32, Dragon64, CoCo, CoCo3, CoCo3PAL };
+// NTSC and PAL versions. Then the Dragon 64's relatives: Eurohard's Dragon 200 and 200-E (Spain), the Tano Dragon (the
+// American, NTSC, Dragon 64) and the Dragon Professional (the "Alpha" prototype); and the CoCo 2's clones: Prologica's
+// CP 400 and CP 400 Color II, Dynacom's MX-1600, LZ's Color 64 and Codimex's CD-6809 (Brazil), and the Micro-SEP 1600
+// (Mexico).
+enum class Model : int {
+  Dragon32,
+  Dragon64,
+  CoCo,
+  CoCo3,
+  CoCo3PAL,
+  Dragon200,
+  Dragon200E,
+  TanoDragon,
+  DragonPro,
+  CP400,
+  CP400II,
+  MX1600,
+  LZColor64,
+  CD6809,
+  MicroSep,
+};
+
+[[nodiscard]] constexpr bool is_coco3(Model m) { return m == Model::CoCo3 || m == Model::CoCo3PAL; }
+// A board after the Color Computer 1's and 2's: Tandy's own or a clone.
+[[nodiscard]] constexpr bool is_coco_board(Model m) {
+  switch (m) {
+  case Model::CoCo:
+  case Model::CP400:
+  case Model::CP400II:
+  case Model::MX1600:
+  case Model::LZColor64:
+  case Model::CD6809:
+  case Model::MicroSep: return true;
+  default: return false;
+  }
+}
+// A board after the Dragon 64's: two BASICs that PIA1 PB2 picks from, 64K and the ACIA.
+[[nodiscard]] constexpr bool is_dragon64_board(Model m) {
+  return m == Model::Dragon64 || m == Model::Dragon200 || m == Model::Dragon200E || m == Model::TanoDragon;
+}
+// The machines whose VDG runs its own 262 lines at the NTSC rate; the other Dragons have the PAL circuit.
+[[nodiscard]] constexpr bool is_60hz(Model m) {
+  return is_coco_board(m) || m == Model::TanoDragon || m == Model::CoCo3;
+}
 
 // The cartridge port: a DOS cartridge (its ROM and a WD2797 or WD1793 with its drives), a plain ROM cartridge, or
 // nothing. DragonDOS (and SuperDOS) has the FDC at &FF40 and its latch at &FF48; RS-DOS (Tandy's Disk BASIC) its
@@ -44,7 +87,10 @@ struct Config {
   // 16K at &8000: BASIC (the Dragon 64's 32K-mode BASIC; the CoCo's Extended and Color BASIC); the CoCo 3's whole
   // 32K ROM, its MMU's blocks 56-63
   std::vector<std::uint8_t> rom0;
-  std::vector<std::uint8_t> rom1;  // 16K: the Dragon 64's 64K-mode BASIC (PIA1 PB2 low picks it)
+  // 16K: the Dragon 64's 64K-mode BASIC (PIA1 PB2 low picks it); the Professional's 8K boot ROM (PIA2 PA2 high)
+  std::vector<std::uint8_t> rom1;
+  std::vector<std::uint8_t> chargen;   // 4K: the Dragon 200-E's character generator, outside its VDG
+  std::vector<std::uint8_t> upper_rom;  // 4K: the Micro-SEP's own, at &F000 over the cartridge's window
   int ram_kb = 32;                 // 32, 64, or the CoCo 3's 128 or 512
   CartKind cart = CartKind::None;
   std::vector<std::uint8_t> cart_rom;  // 8K or 16K at &C000
@@ -95,10 +141,9 @@ public:
   static constexpr int kCoco3PalFrameLines = 312;
   [[nodiscard]] static std::int64_t tick_hz_of(Model m) {
     switch (m) {
-    case Model::CoCo: return kNtscTickHz;
     case Model::CoCo3: return kCoco3TickHz;
     case Model::CoCo3PAL: return kCoco3PalTickHz;
-    default: return kTickHz;
+    default: return is_60hz(m) ? kNtscTickHz : kTickHz;
     }
   }
   [[nodiscard]] std::int64_t tick_hz() const { return tick_hz_of(config_.model); }
@@ -106,7 +151,7 @@ public:
     if (coco3()) {
       return kLineTicks * (config_.model == Model::CoCo3PAL ? kCoco3PalFrameLines : kCoco3FrameLines);
     }
-    return coco() ? kNtscFrameTicks : kFrameTicks;
+    return pal_circuit() ? kFrameTicks : kNtscFrameTicks;
   }
   // The picture kept: the active area with its borders round it (as a PAL TV shows), in VDG half-pixels.
   static constexpr int kPictureWidth = 720;
@@ -120,7 +165,7 @@ public:
   static constexpr int kNtscPictureTop = 14;
   static constexpr int kNtscPictureHeight = 240;
   [[nodiscard]] int picture_height() const {
-    return coco3() ? devices::Gime::kPictureHeight : coco() ? kNtscPictureHeight : kPictureHeight;
+    return coco3() ? devices::Gime::kPictureHeight : pal_circuit() ? kPictureHeight : kNtscPictureHeight;
   }
 
   explicit Machine(Config config);
@@ -130,9 +175,13 @@ public:
 
   [[nodiscard]] const Config& config() const { return config_; }
   [[nodiscard]] Model model() const { return config_.model; }
-  [[nodiscard]] bool dragon64() const { return config_.model == Model::Dragon64; }
-  [[nodiscard]] bool coco() const { return config_.model == Model::CoCo; }
-  [[nodiscard]] bool coco3() const { return config_.model == Model::CoCo3 || config_.model == Model::CoCo3PAL; }
+  [[nodiscard]] bool dragon64() const { return is_dragon64_board(config_.model); }
+  [[nodiscard]] bool professional() const { return config_.model == Model::DragonPro; }
+  [[nodiscard]] bool has_acia() const { return dragon64() || professional(); }
+  [[nodiscard]] bool coco() const { return is_coco_board(config_.model); }
+  [[nodiscard]] bool coco3() const { return is_coco3(config_.model); }
+  // The circuit that adds 50 lines to the VDG's frame for a PAL television.
+  [[nodiscard]] bool pal_circuit() const { return !coco3() && !is_60hz(config_.model); }
   [[nodiscard]] bool coco3_pal() const { return config_.model == Model::CoCo3PAL; }
 
   // ---- running ----
@@ -159,7 +208,9 @@ public:
   [[nodiscard]] bool tape_motor() const { return motor_; }
   void insert_disk(int drive, std::shared_ptr<devices::FluxDisk> disk);
   [[nodiscard]] const devices::FloppyDrive& drive(int d) const { return drives_[static_cast<std::size_t>(d & 3)]; }
-  [[nodiscard]] bool has_dos() const { return config_.cart == CartKind::DragonDos || config_.cart == CartKind::RsDos; }
+  // A disk controller: a DOS cartridge's, or the Professional's own.
+  [[nodiscard]] bool has_dos() const { return dragondos() || rsdos() || professional(); }
+  [[nodiscard]] bool dragondos() const { return config_.cart == CartKind::DragonDos; }
   [[nodiscard]] bool rsdos() const { return config_.cart == CartKind::RsDos; }
   [[nodiscard]] bool fdc_active() const { return has_dos() && (fdc.busy() || dos_motor_); }
 
@@ -168,7 +219,7 @@ public:
   static constexpr std::size_t kPrintedRoom = 32768;
 
   // ---- settings (cosmetic) ----
-  void set_volume(int v) { volume_ = v; }
+  void set_volume(int v);
   void set_palette(int which);  // 0 the Dragon 64's measured, 1 the data sheet's
 
   // ---- the picture ----
@@ -204,6 +255,8 @@ public:
   VdgLink vdg_link;
   Vdg vdg;
   devices::Mos6551 acia;  // the Dragon 64's serial port
+  devices::Pia6821 pia2;  // the Professional's third PIA: its sound chip, the ROM select, the disk's DRQ and NMI
+  devices::Ay3891x psg;   // the Professional's AY-3-8912, its port the disk drives' control lines
   devices::Wd1772 fdc;    // a DragonDOS cartridge's WD2797
   devices::Gime gime;  // the CoCo 3's SAM, VDG, MMU and palette (the SAM and VDG below are the other models')
   devices::StereoSynth synth;
@@ -241,6 +294,10 @@ private:
   std::uint8_t peek_coco3(std::uint16_t a) const;
   void run_gime_event(std::int64_t t);
   void update_sound();
+  // ---- the Professional (machine.cpp) ----
+  void pia2_changed();
+  void psg_port_changed(bool force);
+  [[nodiscard]] int psg_time() const { return static_cast<int>(now_ - frame_start_); }
   void set_motor(bool on);
   // ---- loader acceleration (machine.cpp; after XRoar's fast loading) ----
   void accelerate_tape(std::uint16_t pc);
@@ -290,7 +347,7 @@ private:
 
   // the bus
   std::uint8_t bus_ = 0xFF;  // what the data bus last carried (an unmapped read sees it)
-  bool rom1_selected_ = false;  // the Dragon 64's 64K-mode BASIC (PIA1 PB2 low)
+  bool rom1_selected_ = false;  // the Dragon 64's 64K-mode BASIC (PIA1 PB2 low), the Professional's boot ROM
   // inputs
   Matrix matrix_{};
   // outputs derived from the PIAs (as last applied)
@@ -308,7 +365,9 @@ private:
   std::array<devices::FloppyDrive, 4> drives_{
       devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy525), devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy525),
       devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy525), devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy525)};
-  std::uint8_t dos_latch_ = 0;
+  std::uint8_t dos_latch_ = 0;  // DragonDOS's or RS-DOS's latch, or the Professional's sound chip's port
+  int psg_bus_ = -1;            // what PIA2 last did to the sound chip: BDIR and BC1, and a write's data
+  bool psg_heard_ = false;      // the sound multiplexer's fourth input
   bool dos_motor_ = false, dos_nmi_enable_ = false;
   bool fdc_drq_ = false, fdc_intrq_ = false;
   int fdc_pending_ = 0;  // ticks not yet given to an idle FDC (it is clocked in batches while it waits)

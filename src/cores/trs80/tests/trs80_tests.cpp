@@ -18,6 +18,7 @@
 #include <initializer_list>
 #include <iterator>
 #include <fstream>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -437,6 +438,56 @@ TEST_CASE("TRS-80: a BASIC SAVE to a blank tape loads back on a fresh machine (l
         }
       }
     }
+  }
+}
+
+TEST_CASE("TRS-80: a /CMD put into a running machine starts at its first instruction (local)", "[trs80][local]") {
+  // DI; LD A,&55; LD (&9000),A; LD HL,&9001; loop: INC (HL); JR loop. The bytes at &9000 load as zeros.
+  const std::vector<std::uint8_t> program = {0x01, 0x04, 0x00, 0x90, 0x00, 0x00,                     // &9000
+                                             0x01, 0x0E, 0x00, 0x80, 0xF3, 0x3E, 0x55, 0x32, 0x00,   // &8000
+                                             0x90, 0x21, 0x01, 0x90, 0x34, 0x18, 0xFD,               //
+                                             0x02, 0x02, 0x00, 0x80};                                // starts at &8000
+  auto s = boot("LevelII", {{"expansion_interface", "true"}, {"disk_drives", "None"}});
+  to_basic(*s);
+  const auto at_prompt = s->save_state();
+  // each frame ends at another point of the ROM's keyboard scan, mostly within an instruction
+  for (int frames = 0; frames < 12; ++frames) {
+    auto t = boot("LevelII", {{"expansion_interface", "true"}, {"disk_drives", "None"}});
+    t->load_state(at_prompt);
+    run(*t, frames);
+    t->insert_media(1, program, "TEST.CMD");
+    run(*t, 2);
+    INFO(frames);
+    CHECK(domain(*t, "System Bus")->peek(0x9000) == 0x55);
+
+    // a state loaded where the program isn't the slot's current one carries on; the program is not loaded over it
+    const auto running = t->save_state();
+    auto u = boot("LevelII", {{"expansion_interface", "true"}, {"disk_drives", "None"}});
+    u->insert_media(1, program, "TEST.CMD");
+    u->core().service<emu::MediaBay>()->select(1, std::nullopt);
+    u->load_state(running);
+    CHECK(u->save_state() == running);
+  }
+}
+
+TEST_CASE("TRS-80: LPRINT finds the printer ready and prints (local)", "[trs80][local]") {
+  for (const char* model : {"LevelII", "ModelIII"}) {
+    INFO(model);
+    auto s = boot(model, {{"expansion_interface", "true"}, {"disk_drives", "None"}, {"printer", "true"}});
+    to_basic(*s, std::string(model) == "ModelIII");
+    type(*s, "LPRINT 6*7");
+    auto* printer = s->core().service<emu::Printer>();
+    REQUIRE(printer != nullptr);
+    auto enter = s->make_input();
+    enter.set_pressed(*s->controller().find_button("Key Enter"), true);
+    std::string text;
+    for (int frame = 0; frame < 40; ++frame) {
+      s->run_frame(frame < 6 ? enter : s->make_input());
+      for (const auto c : printer->printed()) {
+        text += static_cast<char>(c);
+      }
+    }
+    CHECK(text.find("42") != std::string::npos);
   }
 }
 

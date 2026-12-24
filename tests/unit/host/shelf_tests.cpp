@@ -41,6 +41,8 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   CHECK(first("g/Elite.tzx", bytes("ZXTape!\x1A")) == "zxspectrum");
   CHECK(first("g/Elite.cdt", bytes("ZXTape!\x1A")) == "amstradcpc");
   CHECK(first("g/x.adf", bytes("DOS")) == "amiga");
+  CHECK(first("g/kickstart.adf", bytes("KICKSUP0")) == "amiga"); // the A3000's SuperKickstart disk
+  CHECK(recognise("g/k.adf", "k.adf", bytes("KICKSUP0"), 901120).machines.front().preset == "a3000-superkickstart");
   CHECK(first("g/x.st", bytes("")) == "atarist");
   CHECK(first("g/x.txt", bytes("")).empty());
   // one extension, several machines
@@ -114,6 +116,8 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   fdi[24] = 2;
   fdi[28] = 77;
   CHECK(first("g/x.fdi", fdi) == "pc98");
+  CHECK(first("NEC/PC-88VA/x.fdi", fdi) == "pc88va");
+  CHECK(first("NEC/PC-88VA/x.d88", bytes("")) == "pc88va");
   CHECK(first("g/x.fdi", bytes("FDI")) == "zxspectrum");
   CHECK(first("g/x.nfd", bytes("T98FDDIMAGE.R0")) == "pc98");
   // and its hard disks, whose sectors tell the model
@@ -126,6 +130,18 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
 
 TEST_CASE("The shelf knows the smaller machines, by their folders and their files", "[shelf]") {
   CHECK(first("g/x.d77", bytes("")) == "fm7");
+  CHECK(first("g/x.kdi", bytes("")) == "korvet");
+  CHECK(first("g/x.aim", bytes("")) == "agat");
+  const auto agat = recognise("g/x[a9].dsk", "x[a9].dsk", bytes(""), 860164);
+  CHECK(agat.machines.front().core == "agat");
+  CHECK(agat.machines.front().preset == "agat9");
+  CHECK(first("USSR/Agat-7/x.dsk", bytes("")) == "agat");
+  CHECK(first("USSR/UKNC/x.dsk", bytes("")) == "uknc");
+  auto rt11 = bytes("\xA0", 819200); // NOP and a branch, at the start of a boot block
+  rt11[2] = 0x0D;
+  rt11[3] = 0x01;
+  CHECK(first("g/x.dsk", rt11) == "uknc");
+  CHECK(first("USSR/Korvet/x.cas", bytes("")) == "korvet");
   CHECK(first("g/x.81", bytes("")) == "zx81");
   CHECK(first("g/x.k7", bytes("")) == "thomson?");
   CHECK(first("Philips/VG 5000/x.k7", bytes("")) == "vg5000");
@@ -136,6 +152,15 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("g/x.img", bytes("")).empty());
   // a game's own folder names no machine
   CHECK(first("Fujitsu/FM-7/Dragon Buster (1987)(Dempa)/x.d88", bytes("")) == "fm7");
+  // the Vector's disks and programs, a PMD 85's tape by its folder or its contents, and a Pasopia by its folder
+  CHECK(first("g/x.fdd", bytes("")) == "vector06");
+  CHECK(first("g/x.r0m", bytes("")) == "vector06");
+  CHECK(first("USSR Vector-06C/Games/x.rom", bytes("")) == "vector06");
+  CHECK(first("g/x.rmm", bytes("")) == "pmd85");
+  CHECK(first("Tesla PMD 85/x.ptp", bytes("")) == "pmd85");
+  const auto pasopia = recognise("Toshiba Pasopia 7 - Games/x.dsk", "x.dsk", {}, 0);
+  CHECK(pasopia.machines.front().core == "pasopia");
+  CHECK(pasopia.machines.front().preset == "pasopia7");
   // sectors numbered from 1 are many machines'
   auto dsk = bytes("EXTENDED CPC DSK File\r\nDisk-Info\r\n", 0x300);
   std::ranges::copy(bytes("Track-Info\r\n"), dsk.begin() + 0x100);
@@ -154,11 +179,60 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   // a TRS-80 program, and a Windows script of the same extension
   CHECK(first("g/x.cmd", bytes("\x05\x06")) == "trs80");
   CHECK(first("g/x.cmd", bytes("@echo off")).empty());
+  // the two East German families share their tape files; a program's first record tells them apart
+  auto kc_tape = bytes("\xC3KC-TAPE by AF. ", 145);
+  CHECK(first("g/x.tap", kc_tape) == "kc87");
+  kc_tape[16] = 1;
+  CHECK(first("g/x.tap", kc_tape) == "kc85?");
+  CHECK(first("Robotron/KC 87/x.tap", kc_tape) == "kc87");
+  CHECK(first("Robotron KC 85-3/x.kcc", bytes("")) == "kc85");
+  CHECK(first("VEB Robotron Z9001/x.sss", bytes("")) == "kc87");
+  CHECK(first("g/x.com", bytes("\xCD\x20" "B:")) == "kc87");
+  CHECK(first("g/x.com", bytes("\xE9\x10\x01")).empty());
+  // a Model 100's programs, and a Tandy 200's
+  CHECK(first("g/x.ba", bytes("10 REM")) == "m100");
+  CHECK(first("Tandy Radio Shack TRS-80 Model 100 - Games/x.do", bytes("10 REM")) == "m100");
+  CHECK(recognise("Tandy 200/x.co", "x.co", {}, 0).machines.front().preset == "t200");
+  CHECK(first("Tandy TRS-80 Model III/x.cas", bytes("")) == "trs80");
+  CHECK(first("Tomy Tutor & Pyuuta - Games/x.bin", bytes("")) == "tutor");
+  CHECK(recognise("Tomy Pyuuta/x.bin", "x.bin", {}, 0).machines.front().preset == "pyuuta");
+  // a Z88's cards
+  CHECK(first("g/x.epr", bytes("")) == "z88");
+  CHECK(first("Cambridge Z88/x.bin", bytes("")) == "z88");
+  // a BK's program, by the address and the length it begins with; any other .bin is no game of the shelf's
+  auto program = bytes("", 0x204);
+  program[1] = 0x02;
+  program[3] = 0x02;
+  CHECK(first("g/x.bin", program) == "bk");
+  program[1] = 0x90;
+  CHECK(first("Elektronika BK-0010/x.bin", program).empty());
+  CHECK(first("g/x.bkd", bytes("")) == "bk");
+  CHECK(first("Elektronika BK-0011M/x.img", bytes("")) == "bk");
+  // a NewBrain's tape begins with a block of its name, whose sum must be right; any other .bas is a listing
+  const std::vector<std::uint8_t> tape{0x00, 0x01, 0x00, 'a', 0x81, 0x1E, 0x01};
+  CHECK(first("g/x.bas", tape) == "newbrain");
+  CHECK(first("Grundy NewBrain/x.bas", bytes("10 PRINT")).empty());
   // a folder may name the model
   const auto coco = recognise("Tandy TRS 80 Color Computer/x.cas", "x.cas", {}, 0);
   CHECK(coco.machines.front().core == "dragon");
   CHECK(coco.machines.front().preset == "coco");
   CHECK(coco.sure);
+  for (const auto& [folder, preset] : std::vector<std::pair<std::string, std::string>>{
+           {"Dragon Data Dragon Alpha - Demos (TOSEC-v2018-03-08)", "dragonpro"},
+           {"Eurohard Dragon 200-E", "dragon200e"},
+           {"Eurohard Dragon 200", "dragon200"},
+           {"Prologica CP-400", "cp400"},
+           {"Dynacom MX-1600", "mx1600"}}) {
+    INFO(folder);
+    const auto relative = recognise(folder + "/x.vdk", "x.vdk", {}, 0);
+    CHECK(relative.machines.front().core == "dragon");
+    CHECK(relative.machines.front().preset == preset);
+  }
+}
+
+TEST_CASE("The shelf tells a Dragon Beta's disk by its folder", "[shelf]") {
+  const auto beta = recognise("Dragon Data Dragon Beta/x.dmk", "x.dmk", {}, 0);
+  CHECK(beta.machines.front().core == "dragonbeta");
 }
 
 TEST_CASE("The presets the shelf asks for exist", "[shelf]") {
@@ -173,6 +247,8 @@ TEST_CASE("The presets the shelf asks for exist", "[shelf]") {
       {"g/a.cpr", "a.cpr"},
       {"g/a.hdi", "a.hdi"},
       {"g/a.ccc", "a.ccc"},
+      {"g/a.bkd", "a.bkd"},
+      {"Elektronika BK-0010/a.wav", "a.wav"},
       {"CoCo 3/a.dsk", "a.dsk"},
       {"Color Computer/a.dsk", "a.dsk"},
       {"MSX2/a.dsk", "a.dsk"},

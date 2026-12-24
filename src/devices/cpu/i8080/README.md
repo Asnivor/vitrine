@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
-# Intel 8080
+# Intel 8080 and 8085
 
 The Intel 8080A of the Radio-86RK family (`src/cores/radio86rk`). `I8080<Link>` is a class template
 over the machine's bus: no function pointers and no virtual calls per instruction.
@@ -24,6 +24,18 @@ a parity table, savestates in Vitrine's archive, and a disassembler of its own.
   is superzazu's and passes its four exercisers.
 - `i8080_disassembler.*`: Vitrine's own, Intel syntax (`MOV A, B`, `LXI H, 1234h`, `OUT 12h`, RST n).
 
+## The 8085
+
+`i8085.h` is the 8085A (and 80C85) as a second class, so that nothing about the 8080 changes. It has the 8080's
+instructions with the 8085's T-states, RIM and SIM with the serial pins, TRAP and RST 5.5, 6.5 and 7.5, the ten
+instructions Intel didn't document, and the V and K flags. The T-states, interrupts and undocumented instructions follow
+**MAME's** `src/devices/cpu/i8085/i8085.cpp` (BSD-3-Clause, `licenses/MAME-kyocera-BSD-3-Clause.txt`); the two flags
+follow the measurements of W. Dehnhardt and V. Sorensen (*Electronics*, January 1979): V is a signed overflow, and K the
+sign without one, or a carry out of INX and DCX. What DAD does to K and the logical instructions to both isn't
+measured there: DAD leaves K, and logic has no overflow.
+
+`I8080Debug` (`cores/shared`) serves both processors.
+
 ## The bus (`Link`)
 
 ```cpp
@@ -33,7 +45,13 @@ void write(std::uint16_t address, std::uint8_t value);
 std::uint8_t input(std::uint8_t port);               // IN
 void output(std::uint8_t port, std::uint8_t value);  // OUT
 void instruction_start(std::uint16_t pc, bool interrupt); // before each instruction's fetch
+std::uint8_t interrupt_acknowledge();                // optional: an INTA pulse, for a machine with an 8259
+// optional, for a machine that decodes the status byte's STACK bit (the Vector-06C's RAM disk):
+std::uint8_t read_stack(std::uint16_t address);
+void write_stack(std::uint16_t address, std::uint8_t value);
 ```
+
+The 8085 also asks for `bool serial_in()` and calls `void serial_out(bool)`.
 
 ## Tests
 
@@ -44,3 +62,6 @@ void instruction_start(std::uint16_t pc, bool interrupt); // before each instruc
   `tests/data/local/radio86rk/cpu_tests/` and skip if missing; 8080EXM is hidden as `[.slow]`;
 - cycle counts, flags, PSW, EI's delay and interrupt entry; HLT and HOLD/HLDA;
 - the disassembler; the state round-trip.
+
+`tests/i8085_tests.cpp` (`[i8085]`): TST8080 and CPUTEST again, the T-states, the interrupts with their masks and order,
+RIM and SIM, the undocumented instructions and flags, and the state.

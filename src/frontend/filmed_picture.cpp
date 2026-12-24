@@ -147,7 +147,8 @@ void FilmedPicture::set_look(const host::FilmLook& look, const BezelModel* monit
   s.presenter.set_integer_scaling(look.integer_scaling);
   s.presenter.set_style(picture_style(look.style));
   s.presenter.set_bezel(s.monitor, true, bezel_fit(look.fit));
-  s.presenter.set_tube(monitor != nullptr && look.tube_mask ? monitor->tube : BezelTube{});
+  const bool tube_shown = monitor != nullptr && (look.tube_mask || monitor->tube.mask == BezelTube::Lcd);
+  s.presenter.set_tube(tube_shown ? monitor->tube : BezelTube{});
 }
 
 emu::VideoView FilmedPicture::film(const emu::VideoView& video) {
@@ -190,25 +191,6 @@ emu::VideoView FilmedPicture::film(const emu::VideoView& video) {
   std::memcpy(s.pixels.data(), bytes, s.pixels.size() * 4);
   SDL_UnmapGPUTransferBuffer(s.device, s.buffer);
   return {s.pixels.data(), s.width, s.height, s.width, s.width, s.height};
-}
-
-std::filesystem::path find_ui_dir() {
-  if (const char* base = SDL_GetBasePath()) {
-    // beside the program (Windows, portable), or an installed tree's share/vitrine (Linux)
-    for (const auto& dir : {std::filesystem::path(base) / "ui", std::filesystem::path(base) / "../share/vitrine/ui"}) {
-      if (std::filesystem::exists(dir / "launcher.rml")) {
-        return dir.lexically_normal();
-      }
-    }
-  }
-  const std::filesystem::path source(VITRINE_SOURCE_UI_DIR);
-  if (!source.empty() && std::filesystem::exists(source / "launcher.rml")) {
-    return source;
-  }
-  // a build folder copied elsewhere: its source tree is gone
-  throw std::runtime_error("could not find the ui/ directory beside the program.\n\n"
-                           "A build folder only runs where it was built. For a copy that runs anywhere, "
-                           "use the folder made by scripts/package.ps1 or scripts/package.sh (in dist/).");
 }
 
 FilmDevice::FilmDevice() {
