@@ -36,7 +36,7 @@ Not there: the hard disk cartridge, the AY and Covox boards, the mouse, the netw
 ## 3. Starting
 
 The ROM shows a menu. `1` and Enter starts the disk in drive 1, `2` and Enter a cartridge, `5` and Enter a tape (then press
-Play); `7` tests the machine. Vitrine's typed loading does the first two. УСТ (Print Screen on the host) opens the machine's
+Play); `7` tests the machine. Vitrine's typed loading does all three. УСТ (Print Screen on the host) opens the machine's
 own settings, ИСП leaves them.
 
 RT-11 asks for a date: `01-01-99`, then Enter. FODOS also asks for the time and a file to start with: Enter passes both.
@@ -71,8 +71,6 @@ No source settles these:
 
 ## 8. Open
 
-- The typist's `+` does nothing in BASIC, as it presses the keypad's key. `{Shift+;}` types one.
-- Typed loading doesn't start a tape (§3).
 - A tape loads in real time. The ROM's loop that waits for an edge goes round only a few times in a pulse, so taking its
   passes out, as other cores do, would save little.
 - The IDE hard disk, the AY, the Covox, the mouse and `.rtd` images.
