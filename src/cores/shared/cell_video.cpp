@@ -74,10 +74,10 @@ void CellVideo::next_cell() {
     crtc_.clock();
   }
   cell_dots_ = wide_cells() ? kGraphicsDots : kTextDots;
-  if (crtc_.hsync() && !hsync_) {
+  // Not at the horizontal sync, which the Apricot's ROM puts on the last character shown.
+  if (drawn_ && !crtc_.disptmg()) {
     end_line();
   }
-  hsync_ = crtc_.hsync();
   if (crtc_.vsync() && !vsync_) {
     end_field();
   }
@@ -159,9 +159,7 @@ void CellVideo::draw_cell() {
 }
 
 void CellVideo::end_line() {
-  if (drawn_) {
-    ++line_;
-  }
+  ++line_;
   drawn_ = false;
   x_ = 0;
 }
@@ -197,7 +195,6 @@ void CellVideo::sync_state(emu::StateArchive& archive) {
     archive.sync("line", line_);
     archive.sync("raster", raster_);
     archive.sync("drawn", drawn_);
-    archive.sync("hsync", hsync_);
     archive.sync("vsync", vsync_);
     sync_dots(archive, "screen", screen_);
     sync_dots(archive, "shown_screen", shown_screen_);

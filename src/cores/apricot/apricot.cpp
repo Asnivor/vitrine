@@ -400,8 +400,10 @@ private:
   }
 
   // ---- ports ----
+  // With no hard disk image in, the Xi's controller is left out too: its ROM would wait for the disk and never try the
+  // floppy drive.
   [[nodiscard]] int read_port(int port) {
-    if (has_hard_disk_ && apricot::Winchester::decodes(port)) {
+    if (connected_disk_ != nullptr && apricot::Winchester::decodes(port)) {
       return winchester_.read(port);
     }
     switch (port >> 3) {
@@ -421,7 +423,7 @@ private:
   }
 
   void write_port(int port, std::uint8_t value) {
-    if (has_hard_disk_ && apricot::Winchester::decodes(port)) {
+    if (connected_disk_ != nullptr && apricot::Winchester::decodes(port)) {
       winchester_.write(port, value);
       return;
     }

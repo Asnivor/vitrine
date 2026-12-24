@@ -2,19 +2,22 @@
 
 A working log for the branch `cl/dos8088`; it goes when the work is done.
 
-- [ ] ACT Apricot PC, Xi, F1, F2, Portable: `src/cores/apricot`. Written with its document, none of it built yet. To
-  come: what the first build shows. The F1 may start disks whose label says 2 or 5 at byte 11 (`netf13` A, C,
-  D). The Portable's ROM and disks came on 2026-12-24.
-- [ ] Victor 9000 (Sirius 1): `src/cores/victor9000`. Written with its document, none of it built yet. To come: what the
-  first build shows, and perhaps the hard disk (MAME's `victor9k_hdc.cpp`).
-- [ ] Zenith Z-100: `src/cores/z100`. Written with its document, none of it built yet. To come: what the first build
-  shows. Its disks are in `tests/data/local/z100/unpacked`. If none of them starts, it isn't offered, and goes back
-  into `remaining-machines.md`.
+First built at da6c192. "Seen" is with that build, "to see" waits for the next one.
+
+- [ ] ACT Apricot PC, Xi, F1, F2, Portable: `src/cores/apricot`. Seen on the PC: MS-DOS 2.0, 2.11 and 3.10, Quest (keys,
+  sound), the demonstration pictures, SuperCalc's disk in drive B, replays. On the Xi with a blank hard disk: Quest and
+  MS-DOS 3.10. On the Portable, with its ROM patched in memory as the core now is: MS-DOS 3.10. To see: the last column,
+  the Xi with no hard disk, the F1 and F2 (their interrupts and colours were wrong), SuperCalc itself (`B:` first).
+- [ ] Victor 9000 (Sirius 1): `src/cores/victor9000`. The ROM hung on pins that read high; to see: everything, and the
+  speed (95 to 114 frames a second of 76 before). Perhaps the hard disk (MAME's `victor9k_hdc.cpp`).
+- [ ] Zenith Z-100: `src/cores/z100`. Seen: Z-DOS, MS-DOS 2.21 and 3.10, CP/M Plus on the 8085, Zenith's diagnostics, both
+  drives, typing, the bell, replays; about 170 frames a second. To see: CP/M-85 and CP/M-86, which needed the WD1793's
+  interrupt at the index pulse, then the games on CP/M disks.
 - [ ] NEC PC-100: only if real software is found; none is here.
 - [ ] `docs/media-library.md`: which of these disks' files the media tool reads, once there is a build to try.
 - Not offered: the Apricot F10 (its hard disk's controller isn't known).
 - Shared additions: `Z80Dart`'s synchronous modes, `Scn2661` (new), `I8085::call_interrupt()`, `Mcs48::p2_pins()`,
-  `I8086Unit`'s optional `bus_ready()`.
+  `I8086Unit`'s optional `bus_ready()`, `Wd1793`'s Force Interrupt at the index pulse.
 - Cards: the Portable has its own. The PC, Xi, F1, F2, Victor 9000 and Z-100
   have none: Commons has no photograph of them (`ui/models/README.md`).
 - To watch in the first run: whether the PC's ROM setting up its 8255 leaves a stray character in the printer's output.

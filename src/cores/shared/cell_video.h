@@ -102,7 +102,6 @@ private:
   int line_ = 0;                // of the field, counted from the first that shows
   int raster_ = 0;              // the raster address of the line being drawn
   bool drawn_ = false;          // something has been, on this line
-  bool hsync_ = false;
   bool vsync_ = false;
   std::array<std::uint32_t, 3> colours_{0xFF000000, 0xFF1FA63A, 0xFF62FF7E};
   std::vector<std::uint8_t> screen_;       // colour numbers, as the beam draws them

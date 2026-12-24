@@ -28,12 +28,15 @@ Written (2026-12-23); see [dos8088-progress.md](dos8088-progress.md) for what ha
 - **Interrupts.** An 8259. The SIO has no way to ask it for a vector, so a locked read of its port is the acknowledge.
 - **Keyboard.** A serial device at 7800 baud, with the clock and the mouse in it. Its display of two lines isn't shown.
 - **Xi's hard disk.** A WD1010 with 8K of memory, which the ROM fills or empties up to 16 sectors at a time. Tracks have
-  16 sectors of 512 bytes; the disk's label says how many heads there are.
+  16 sectors of 512 bytes; the disk's label says how many heads there are. With no image in the slot the controller is
+  left out, or the ROM would wait for the disk and never try the floppy drive.
+- **Error 29** on the start screen means no disk in a drive; **Error 99** a disk for another machine (below).
 
 **F1 and F2** (from ACT's Technical Reference)
 - **Display.** Out of the first 256K of memory. A table at &1E00 says where each line starts, and a palette at &E0000
   gives each of 16 numbers a colour. 256 lines at 50 Hz or 200 at 60 Hz. MAME has these two the wrong way round, and
-  hides the palette's first colour, which is like any other. A frame here is always 1/50 s, so 200 lines at 60 Hz are
+  hides the palette's first colour, which is like any other. In 80 columns a dot's two bits are the palette's address
+  lines 3 and 1, and the next dot's are on lines 2 and 0. The start screen is dark on white. A frame here is always 1/50 s, so 200 lines at 60 Hz are
   shown at 50.
 - **Waits.** While a line is shown the processor has one memory cycle in 16 dots (40 to a line); otherwise it runs
   freely. Where in the 16 dots its cycle falls isn't known.
@@ -59,7 +62,7 @@ Written (2026-12-23); see [dos8088-progress.md](dos8088-progress.md) for what ha
 ## 4. Media
 
 - **Disks:** Apridisk (`.dsk`), IMD and plain sector images, reading and writing. The label's byte 11 says which ROM a
-  disk is for: 1 the PC and Xi, 2 any, 4 the Portable, 5 the F series.
+  disk is for: 1 the PC and Xi, which take no other, 2 the F1, F2 and Portable; 0 is a disk of files.
 - **Hard disk (Xi):** a plain image of sectors.
 
 A disk that can start does so when the machine is turned on. The ROM looks at the drives by itself: nothing is typed.

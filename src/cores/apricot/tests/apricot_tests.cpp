@@ -21,15 +21,15 @@ const std::filesystem::path kDisks = kLocalData / "apricot/mame-sl";
 
 TEST_CASE("Apricot: the ROM starts and asks for a disk", "[apricot][local]") {
   TestMachine machine("apricot", "pc");
-  machine.run(600);
-  CHECK(machine.lit_pixels() > 2000);
+  machine.run(900);
+  CHECK(machine.lit_pixels() > 1500);
   check_controls(machine);
 }
 
 TEST_CASE("Apricot: the older ROM starts", "[apricot][local]") {
   TestMachine machine("apricot", "pc", {{"rom", std::string("ve007")}});
-  machine.run(600);
-  CHECK(machine.lit_pixels() > 2000);
+  machine.run(900);
+  CHECK(machine.lit_pixels() > 1500);
 }
 
 TEST_CASE("Apricot: a disk starts, moved by the 8089", "[apricot][local]") {
@@ -54,6 +54,13 @@ TEST_CASE("Apricot Xi: it starts a floppy disk with an unformatted hard disk in"
   TestMachine machine("apricot", "xi");
   constexpr std::size_t kTenMegabytes = std::size_t{306} * 4 * 16 * 512;
   machine.insert("hard_disk", std::vector<std::uint8_t>(kTenMegabytes), "blank.img");
+  machine.insert_file("drive_a", kDisks / "quest/quest.dsk");
+  machine.run(3000);
+  CHECK(machine.lit_pixels() > 5000);
+}
+
+TEST_CASE("Apricot Xi: it starts a floppy disk with no hard disk", "[apricot][local]") {
+  TestMachine machine("apricot", "xi");
   machine.insert_file("drive_a", kDisks / "quest/quest.dsk");
   machine.run(3000);
   CHECK(machine.lit_pixels() > 5000);

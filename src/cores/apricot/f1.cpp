@@ -169,6 +169,8 @@ public:
       archive.sync("speaker_bit", speaker_bit_);
       archive.sync("sound_level", sound_level_);
       archive.sync("interrupt_end", interrupt_end_);
+      archive.sync("vector", vector_);
+      archive.sync("vector_waits", vector_waits_);
       keyboard_.sync_state(archive);
       timers_.sync_state(archive);
       serial_.sync_state(archive);
@@ -241,15 +243,22 @@ public:
     }
     update_lines();
   }
+  // The 8086 acknowledges in two cycles and takes the vector from the second, where a Z80 has only one: the chips
+  // answer the first, and what they said is there for the second.
   std::uint8_t acknowledge_interrupt() {
-    std::uint8_t vector = 0xFF;
+    if (vector_waits_) {
+      vector_waits_ = false;
+      return vector_;
+    }
+    vector_waits_ = true;
+    vector_ = 0xFF;
     if (serial_.interrupt_request()) {
-      vector = serial_.acknowledge();
+      vector_ = serial_.acknowledge();
     } else if (timers_.interrupt_request()) {
-      vector = timers_.acknowledge();
+      vector_ = timers_.acknowledge();
     }
     update_lines();
-    return vector;
+    return vector_;
   }
 
   void run_to(std::int64_t now) {
@@ -292,6 +301,7 @@ private:
     lines_.fill(0);
     acknowledge_until_ = 0;
     interrupt_end_ = false;
+    vector_waits_ = false;
     side_ = 0;
     speaker_bit_ = 0;
     timers_.reset();
@@ -440,8 +450,15 @@ private:
     for (int column = 0; column < kWords; ++column) {
       const int data = video_word(start + static_cast<std::uint32_t>(column) * 2);
       if (lines_[kWide] != 0) {
-        for (int bit = 7; bit >= 0; --bit) {
-          *out++ = colours[static_cast<std::size_t>((data >> (bit + 8) & 1) << 1 | (data >> bit & 1))];
+        // The shift registers are wired for 40 columns, so a dot has the palette's address lines 3 and 1, and the dot
+        // after it is on lines 2 and 0. Programs give the colours that differ only by those the same value.
+        constexpr int kOwnLines = 0x8080;
+        constexpr int kNextLines = 0x4040;
+        for (int shifted = data, dot = 0; dot < 8; ++dot, shifted = (shifted & 0x7F7F) << 1) {
+          const int own = shifted & kOwnLines;
+          const int next = shifted & kNextLines;
+          const int entry = (own >> 12 & 8) | (own >> 6 & 2) | (next >> 12 & 4) | (next >> 6 & 1);
+          *out++ = colours[static_cast<std::size_t>(entry)];
         }
       } else {
         for (int bit = 6; bit >= 0; bit -= 2) {
@@ -540,6 +557,8 @@ private:
   std::vector<std::uint8_t> printed_;
   std::int64_t acknowledge_until_ = 0;
   bool interrupt_end_ = false;
+  std::uint8_t vector_ = 0xFF;  // from the interrupt acknowledge's first cycle
+  bool vector_waits_ = false;   // for the second
 
   int line_ = 0;                // the one the display is on
   std::int64_t line_start_ = 0; // in dots

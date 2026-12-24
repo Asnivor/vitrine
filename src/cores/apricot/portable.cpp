@@ -531,7 +531,10 @@ private:
   void select_drive() { floppy_.set_system(lines_[kDriveA] != 0 ? 0 : 1, side_, true); }
 
   [[nodiscard]] std::uint32_t dma_address(int channel, std::uint16_t address) const {
-    return static_cast<std::uint32_t>(pages_[static_cast<std::size_t>(channel)]) << 16 | address;
+    // The ROM writes the floppy disk's page to the third latch, so the first two channels' acknowledge lines, which are
+    // low when active, seem to be what chooses one. Nothing here uses the other channels.
+    const std::size_t latch = channel == kFloppyChannel ? 2 : channel == 0 ? 1 : 3;
+    return static_cast<std::uint32_t>(pages_[latch]) << 16 | address;
   }
 
   void update_lines() {
