@@ -21,7 +21,8 @@ namespace vitrine::devices {
 //   std::uint8_t dma_read(std::uint32_t address, bool io);
 //   void dma_write(std::uint32_t address, bool io, std::uint8_t value);
 //
-// Addresses are 23 bits; with `io` the low 12 are an address from $D000.
+// Addresses are 23 bits. `io` is the bank byte's I/O bit: the machine shows its registers at $D000-$DFFF, and memory
+// everywhere else.
 class F018 {
 public:
   enum class Revision : std::uint8_t {

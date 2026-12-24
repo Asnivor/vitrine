@@ -428,15 +428,21 @@ void Machine::bus_write(std::uint16_t address, std::uint8_t value, bool hooks) {
   physical_write(full, value);
 }
 
+// The DMA controller's I/O bit shows it what a processor sees with the I/O switched in: the registers at $D000-$DFFF,
+// and memory everywhere else. BASIC 10's BLOAD counts on it, storing each byte with the bit set (its bank 128).
+static bool in_io_area(std::uint32_t address) {
+  return (address & 0xF000) == 0xD000;
+}
+
 std::uint8_t Machine::dma_read(std::uint32_t address, bool io) {
-  if (io) {
+  if (io && in_io_area(address)) {
     return io_read(static_cast<std::uint16_t>(0xD000 | (address & 0xFFF)));
   }
   return physical_read(address & 0xFFFFF);
 }
 
 void Machine::dma_write(std::uint32_t address, bool io, std::uint8_t value) {
-  if (io) {
+  if (io && in_io_area(address)) {
     const auto port = static_cast<std::uint16_t>(0xD000 | (address & 0xFFF));
     if (port_write) {
       port_write(port, value);

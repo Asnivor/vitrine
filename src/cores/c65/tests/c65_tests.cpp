@@ -185,6 +185,17 @@ TEST_CASE("C65: a disk in a drive on the serial bus lists its name (local)", "[c
   }
 }
 
+TEST_CASE("C65: with its I/O bit the DMA controller still reaches the memory below $D000 (local)", "[c65]") {
+  auto session = machine();
+  REQUIRE(ready(*session));
+  run(*session, 60);
+  // $402F has the low digits of $D02F, the key to the VIC-III's registers: written there, they would close
+  type(*session, "DMA 3,1,55,0,DEC(\"402F\"),128\nPRINT PEEK(DEC(\"402F\"))*101\n");
+  const bool stored = until(*session, screen65, " 5555 ", 900);
+  INFO(screen65(*session));
+  CHECK(stored);
+}
+
 TEST_CASE("C65: a program is put into memory and run, in the mode it is for (local)", "[c65]") {
   // 10 PRINT 5555, at BASIC 2's address and at BASIC 10's
   for (const int start : {0x0801, 0x2001}) {
