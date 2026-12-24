@@ -185,6 +185,18 @@ void Via6522::write(int reg, std::uint8_t value) {
   }
 }
 
+int Via6522::quiet_cycles() const {
+  const auto still = [](const Port& port) {
+    return port.c1 != 0 && port.old_c1 != 0 && port.c2 == port.old_c2 && port.pulse == 0;
+  };
+  constexpr int kCountPulses = 0x20;
+  if (t1_reload_ || t1_timeout_ || t2_reload_ || t2_timeout_ || shift_register_ || (acr_ & kCountPulses) != 0 ||
+      !still(a) || !still(b)) {
+    return 0;
+  }
+  return t1_ < t2_ ? t1_ : t2_;
+}
+
 bool Via6522::phi2_leading() {
   if (t1_timeout_) {
     t1_pending_ = (acr_ & 0x40) != 0;

@@ -19,18 +19,18 @@ using Bytes = std::vector<std::uint8_t>;
 
 constexpr std::string_view kStartFile = "AUTOBOOT.X16";
 // Copies under names that BASIC can type, whatever the program's own is.
-constexpr std::string_view kProgramCopy = "VITRINE.PRG";
+constexpr std::string_view kProgramCopy = "VITRINE.BIN";
 constexpr std::string_view kScriptCopy = "VITRINE.TXT";
 constexpr std::string_view kSourceCopy = "VITRINE.BASL";
 constexpr int kBasicStart = 0x0801;
+// Of the 64 that every machine has. BASLOAD works in the first ones, so its script waits out of its way.
+constexpr int kFarBank = 60;
 
 // BASIC's words, as numbers; the X16's own come after CE.
-constexpr char kIf = '\x8B';
-constexpr char kThen = '\xA7';
-constexpr char kLoad = '\x93';
+constexpr std::string_view kBload = "\xCE\x95";
+constexpr std::string_view kExec = "\xCE\xB8";
 constexpr char kSys = '\x9E';
 constexpr char kNew = '\xA2';
-constexpr char kEquals = '\xB2';
 
 std::string lower(std::string_view text) {
   std::string out(text);
@@ -80,22 +80,20 @@ private:
 
 std::string quoted(std::string_view name) { return "\"" + std::string(name) + "\""; }
 
-// Machine code somewhere else than at BASIC's start. LOAD in a program runs the program again.
+// Machine code somewhere else than at BASIC's start.
 Bytes loader_for(int address) {
   BasicProgram program;
-  program.line(10, std::string{kIf} + "A" + kEquals + "0" + kThen + "A" + kEquals + "1:" + kLoad +
-                       quoted(kProgramCopy) + ",8,1");
+  program.line(10, std::string(kBload) + quoted(kProgramCopy) + ",8,1," + std::to_string(address));
   program.line(20, std::string{kSys} + std::to_string(address));
   return program.take();
 }
 
 // Types the script file into BASIC's editor, as the reference guide does it (EXEC).
-Bytes script_player() {
-  constexpr std::string_view kBload = "\xCE\x95";
-  constexpr std::string_view kExec = "\xCE\xB8";
+Bytes script_player(int bank) {
+  const std::string number = std::to_string(bank);
   BasicProgram program;
-  program.line(10, std::string(kBload) + quoted(kScriptCopy) + ",8,1,$A000");
-  program.line(20, std::string(kExec) + "$A000,1");
+  program.line(10, std::string(kBload) + quoted(kScriptCopy) + ",8," + number + ",$A000");
+  program.line(20, std::string(kExec) + "$A000," + number);
   program.line(30, std::string{kNew});
   return program.take();
 }
@@ -150,24 +148,26 @@ void add_starter(std::vector<CardFile>& files, const CardFile& program) {
     return;
   }
   if (!is_text_name(program.name)) {
-    Bytes copy = program.data;
-    put(kProgramCopy, std::move(copy));
+    Bytes copy(program.data.begin() + std::min<std::ptrdiff_t>(2, std::ssize(program.data)), program.data.end());
+    put(kProgramCopy, std::move(copy)); // without its address, which BLOAD doesn't look for
     put(kStartFile, loader_for(address));
     return;
   }
   Bytes script;
+  int bank = 1;
   if (has_line_numbers(program.data)) {
     script = typed(program.data);
   } else {
     Bytes copy = program.data;
     put(kSourceCopy, std::move(copy));
+    bank = kFarBank;
     script = bytes_of("BASLOAD" + quoted(kSourceCopy));
   }
   constexpr std::string_view kRun = "\rRUN\r";
   script.insert(script.end(), kRun.begin(), kRun.end());
   script.push_back(0);
   put(kScriptCopy, std::move(script));
-  put(kStartFile, script_player());
+  put(kStartFile, script_player(bank));
 }
 
 } // namespace
@@ -178,7 +178,7 @@ bool is_card_image(std::span<const std::uint8_t> bytes) {
 }
 
 bool is_program_name(std::string_view name) {
-  static constexpr std::array<std::string_view, 4> kEndings{".prg", ".cx16", ".bas", ".basl"};
+  static constexpr std::array<std::string_view, 5> kEndings{".prg", ".cx16", ".bas", ".basl", ".x16"};
   return ends_with_any(name, kEndings);
 }
 

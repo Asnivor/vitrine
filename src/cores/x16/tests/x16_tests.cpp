@@ -263,8 +263,8 @@ TEST_CASE("X16: the pads reach BASIC", "[x16]") {
   TestMachine machine("x16", "x16");
   REQUIRE(ready(machine));
   type(machine, "10 PRINT JOY(1):GOTO 10\nRUN\n");
-  machine.press({"P1 Start", "P1 A"}, 20, 0);
-  CHECK(shows(machine, " 144")); // 16 and 128
+  machine.press({"P1 Start", "P1 A"}, 60, 0);
+  CHECK(shows(machine, " 2064")); // 16 and 2048
 }
 
 TEST_CASE("X16: a state comes back exactly", "[x16]") {

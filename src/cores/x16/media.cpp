@@ -39,7 +39,7 @@ void Media::load_card() {
 }
 
 std::span<const emu::MediaSlot> Media::slots() const {
-  static const std::array<emu::MediaSlot, 2> kSlots{{{"sd", "SD card", {"img", "prg", "cx16", "bas", "basl"}},
+  static const std::array<emu::MediaSlot, 2> kSlots{{{"sd", "SD card", {"img", "prg", "cx16", "bas", "basl", "x16"}},
                                                      {"cart", "Cartridge", {"crt"}}}};
   return kSlots;
 }

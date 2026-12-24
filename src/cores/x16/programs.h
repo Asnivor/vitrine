@@ -19,7 +19,7 @@ namespace vitrine::cores::x16 {
 // A card's image: whole blocks, with a partition table or a boot sector at the front.
 [[nodiscard]] bool is_card_image(std::span<const std::uint8_t> bytes);
 
-// A program (.prg, or .cx16) or BASIC as text (.bas, .basl), by its name's ending.
+// A program (.prg, .cx16, or AUTOBOOT.X16 itself) or BASIC as text (.bas, .basl), by its name's ending.
 [[nodiscard]] bool is_program_name(std::string_view name);
 
 // A card with these files, which starts the first program of them, those in the topmost folder before others. If they

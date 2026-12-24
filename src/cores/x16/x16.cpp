@@ -163,6 +163,7 @@ public:
   void put_settings(const SettingsValues& /*settings*/) override {}
 
   void sync_state(StateArchive& archive) override {
+    catch_up_vias();
     sync_base(archive);
     archive.section("x16", 1, [&] {
       archive.sync("powered", powered_);
@@ -192,6 +193,7 @@ public:
       keyboard_.sync_state(archive);
     });
     if (archive.is_reading()) {
+      vias_quiet_ = 0;
       after_vera();
       after_fm();
     }
@@ -273,6 +275,8 @@ private:
   void reset_devices() {
     ram_bank_ = 0;
     rom_bank_ = 0;
+    vias_behind_ = 0;
+    vias_quiet_ = 0;
     via_1_.reset();
     via_2_.reset();
     catch_up_fm();
@@ -304,6 +308,7 @@ private:
       pad_buttons_[pad] = static_cast<std::uint16_t>(held);
     }
     nmi_held_ = input.pressed(nmi_button_);
+    vias_quiet_ = 0;
     ports_written_ = true; // a pad whose latch is held shows its first button all the time
   }
 
@@ -347,23 +352,23 @@ private:
   }
 
   void run_cycle() {
-    const bool interrupt_1 = via_1_.phi2_leading();
-    const bool interrupt_2 = via_2_.phi2_leading();
+    vias_asleep_ = vias_quiet_ > 0;
+    if (vias_asleep_) {
+      --vias_quiet_;
+      ++vias_behind_;
+    } else {
+      wake_vias();
+    }
     if (wait_ > 0) {
       --wait_;
     } else {
-      cpu_.set_irq(interrupt_1 || interrupt_2 || vera_interrupt_ || (fm_interrupt_ && fm_.interrupt()));
+      cpu_.set_irq(via_interrupt_ || vera_interrupt_ || (fm_interrupt_ && fm_.interrupt()));
       cpu_.set_nmi(nmi_held_ || nmi_cycles_ > 0);
       debug_.tick();
     }
-    static_cast<void>(via_1_.phi2_trailing());
-    static_cast<void>(via_2_.phi2_trailing());
-    if (ports_written_) {
-      ports_written_ = false;
-      move_lines();
+    if (!vias_asleep_) {
+      end_via_cycle();
     }
-    via_1_.a.p &= static_cast<std::uint8_t>(~port_a_pull_);
-    via_1_.b.p &= static_cast<std::uint8_t>(~port_b_pull_);
     advance_clock(1);
     if (clock_ >= next_event_) {
       run_vera();
@@ -372,6 +377,43 @@ private:
       if (nmi_cycles_ > 0) {
         --nmi_cycles_;
       }
+    }
+  }
+
+  // ---- the 6522s ----
+  // At 8 MHz they take most of the time if each cycle is run, and nearly all the time they only count. So they are left
+  // alone until something is due in them, and caught up before anybody looks.
+  void catch_up_vias() {
+    via_1_.skip(vias_behind_);
+    via_2_.skip(vias_behind_);
+    vias_behind_ = 0;
+  }
+  // The first half of a cycle that isn't skipped.
+  void wake_vias() {
+    catch_up_vias();
+    vias_asleep_ = false;
+    vias_quiet_ = 0;
+    const bool first = via_1_.phi2_leading();
+    const bool second = via_2_.phi2_leading();
+    via_interrupt_ = first || second;
+  }
+  void end_via_cycle() {
+    const bool first = via_1_.phi2_trailing();
+    const bool second = via_2_.phi2_trailing();
+    via_interrupt_ = first || second;
+    if (ports_written_) {
+      ports_written_ = false;
+      move_lines();
+    }
+    via_1_.a.p &= static_cast<std::uint8_t>(~port_a_pull_);
+    via_1_.b.p &= static_cast<std::uint8_t>(~port_b_pull_);
+    vias_quiet_ = std::min(via_1_.quiet_cycles(), via_2_.quiet_cycles());
+  }
+  // The 65C02 uses one in the middle of a cycle, which is then not to be skipped.
+  void use_vias() {
+    if (vias_asleep_) {
+      --vias_behind_;
+      wake_vias();
     }
   }
 
@@ -468,6 +510,9 @@ private:
       return byte != nullptr ? *byte : static_cast<std::uint8_t>(address >> 8);
     }
     const int port = address & 0xFF;
+    if (port < 0x20) {
+      catch_up_vias();
+    }
     if (port < 0x10) {
       return via_1_.peek(port);
     }
@@ -533,6 +578,9 @@ private:
 
   std::uint8_t read_port(int port) {
     add_wait(port);
+    if (port < 0x20) {
+      use_vias();
+    }
     if (port < 0x10) {
       const std::uint8_t value = via_1_.read(port);
       ports_written_ = ports_written_ || port < 2;
@@ -558,6 +606,9 @@ private:
 
   void write_port(int port, std::uint8_t value) {
     add_wait(port);
+    if (port < 0x20) {
+      use_vias();
+    }
     if (port < 0x10) {
       via_1_.write(port, value);
       ports_written_ = true;
@@ -633,6 +684,11 @@ private:
   int wait_ = 0; // cycles the 65C02 still stands still
   bool nmi_held_ = false;
   int nmi_cycles_ = 0;
+
+  bool vias_asleep_ = false; // in this cycle
+  bool via_interrupt_ = false;
+  int vias_quiet_ = 0;  // cycles that can still be skipped
+  int vias_behind_ = 0; // ...and those that were
 
   bool vera_interrupt_ = false;
   bool vera_ended_ = false;
