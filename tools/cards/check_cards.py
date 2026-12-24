@@ -31,7 +31,6 @@ ACCEPTED = {
     "acornsys/system4.png": "holes veil: the gap round the ribbon cable",
     "acornsys/system5.png": "holes veil: the gap round the ribbon cable",
     "amiga/cd32.png": "holes veil: the pad's lead",
-    "apf/imagination.png": "rough: the controller's lead",
     "apf/m1000.png": "rough: the controller's lead",
     "apple2gs/rom00.png": "rough: the gaps between the monitor, drives and keyboard",
     "apple2gs/rom01.png": "veil: a soft shadow",
