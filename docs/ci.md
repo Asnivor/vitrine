@@ -119,7 +119,11 @@ as the pattern; `tests/roms/missing.txt` lists the cores without one.
 that the user has on loan and that another project's runner shares. So it is started by hand, uses four jobs at most, and
 **gets no copy of `tests/data/local`**: the tests that need local firmware or media skip. (Once it builds, the files the tests use may be copied there for a full run or two, and deleted before
 the Mac goes back: the user, 2026-12-24.) GitHub's runners will never have them either: backlog 51. The runner needs somebody logged in at
-the Mac's desktop, and the Mac is not always on. State: the runner was asked for on 2026-12-24.
+the Mac's desktop, and the Mac is not always on. State: the runner `mac-vitrine` is
+there since 2026-12-24 (macOS 15.8, Apple clang 17, CMake 4.5, Command Line Tools only). It needs `pkgconf` from Homebrew for vcpkg.
+
+The first builds leave out the window (`VITRINE_BUILD_GUI=OFF`): shadercross needs Microsoft's DXC, which vcpkg has for Windows and x64
+Linux only. For the window on macOS the shaders' MSL can be made on Windows or Linux, where shadercross runs, and taken from there.
 
 ## While private: one manual workflow
 
