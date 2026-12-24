@@ -9,3 +9,4 @@ says how it works, what was checked and what is open.
 - `excalibur64.cpp`: the memory, the ports, the disk board, the picture and the factory.
 - `keyboard.cpp`: the matrix, and the keys as they lie on the machine.
 - `tests/`: every key, tapes in real time and accelerated, CP/M with a game, writing a disk, and states.
+- `tests/roms/excalibur64/`: our own ROM, characters and colours, run in the place of its four chips.

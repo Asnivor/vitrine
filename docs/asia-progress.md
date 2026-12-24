@@ -10,4 +10,6 @@
 - Excalibur 64: core, card (its own photograph), docs, tests written from a prototype that ran BASIC, tapes, CP/M and
   Cross Chase; not yet built.
 - SPC-1500: a model of spc1000, from a prototype that ran its four known tapes; tests written, not yet built.
+- Test ROMs of our own for the four cores (`tests/roms/`): written, run in the prototypes, digests to add once there is
+  a build and their pictures have been looked at.
 - For all: `docs/remaining-machines.md`, the first build (asked for on 2026-12-23), then the debug build and the suite.

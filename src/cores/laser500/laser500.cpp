@@ -290,6 +290,7 @@ private:
   // ---- power and reset ----
   void power_on() override {
     ram_.assign(ram_.size(), 0);
+    two_colours_ = 0;
     disks_asked_ = false;
     reset_line();
   }

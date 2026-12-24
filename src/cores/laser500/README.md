@@ -12,5 +12,6 @@ works, what was checked and what is open.
 - `keyboard.cpp`: the matrix, and the keys as they lie on the machines.
 - `tests/`: the three models, every key, tapes in real time and accelerated, programs, disks read and written, the
   joysticks, printer and states.
+- `tests/roms/laser500/`: our own ROM and characters for the three models, run in the place of theirs.
 
 The tapes are `devices/storage/tape/formats/laser500_tape/`, the disks `devices/storage/floppy/formats/laser_nic/`.

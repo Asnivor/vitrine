@@ -10,5 +10,6 @@ what was checked and what is open.
 - `spc1500.cpp`, `spc1500_video.cpp`: the SPC-1500, ported from MAME's `spc1500.cpp` (BSD-3-Clause, Miso Kim).
 - `keyboard.cpp`: both matrices, and the keys as they lie on the machines.
 - `tests/`: every key, tapes in real time and accelerated, saving, the VDP unit, joystick, printer and states.
+- `tests/roms/spc1000/`: our own ROMs for both machines, run in the place of theirs.
 
 The picture is `cores/shared/vdg_screen.h`; the tapes are `devices/storage/tape/formats/spc1000_tape/`.

@@ -5,7 +5,9 @@
     python tools/testrom/asm.py <source.asm> <out.bin> [--size N] [--fill BYTE] [--list <file>]
 
 One instruction a line; `;` starts a comment; `name:` is a label, `.name` one local to the last full label.
-Directives: cpu, org, equ (name equ value), db, dw, dwbe, ds (count[, byte]), align, include.
+Directives: cpu, org, equ (name equ value), db, dw, dwbe, ds (count[, byte]), align, include, font.
+`font stride[, inverse][, mirror][, tall]` puts our 64 letters (tests/roms/common/font.asm) there, `stride` bytes each.
+inverse: ones for the paper; mirror: bit 0 for the leftmost dot; tall: every line twice.
 Numbers: 10, $1F, 0x1F, %1010, 'A'. Expressions: Python's operators, `$` alone for the current address, lo(x), hi(x).
 The output runs from the first org to the last byte. Each processor's instructions are in cpu_<name>.py.
 """
@@ -62,6 +64,14 @@ def strip_comment(line):
 
 TOKEN = re.compile(r"'(.)'|\$([0-9A-Fa-f]+)\b|%([01]+)\b|0[xX][0-9A-Fa-f]+|\d+|\$|[.A-Za-z_][\w.]*|<<|>>|[-+*/%&|^~()]|\s+")
 FUNCTIONS = {"lo": lambda x: x & 0xFF, "hi": lambda x: (x >> 8) & 0xFF}
+
+
+def our_letters():
+    """The bytes of common/font.asm."""
+    path = os.path.join(HERE, "..", "..", "tests", "roms", "common", "font.asm")
+    with open(path, encoding="utf-8") as f:
+        lines = [line for line in f if line.strip().startswith("db")]
+    return [int(value, 16) for line in lines for value in re.findall(r"\$(\w\w)", line)[:8]]
 
 
 class Assembler:
@@ -140,6 +150,23 @@ class Assembler:
             raise AsmError(f"{text} is {v} bytes away")
         return v & 0xFF
 
+    def font(self, args):
+        stride, marks = self.value(args[0]), {a.lower() for a in args[1:]}
+        if marks - {"inverse", "mirror", "tall"}:
+            raise AsmError("font takes a stride, inverse, mirror and tall")
+        letters, out = our_letters(), []
+        for at in range(0, len(letters), 8):
+            rows = letters[at:at + 8]
+            if "tall" in marks:
+                rows = [row for row in rows for _ in range(2)]
+            if len(rows) > stride:
+                raise AsmError(f"a letter of {len(rows)} bytes doesn't fit in {stride}")
+            rows += [0] * (stride - len(rows))
+            if "mirror" in marks:
+                rows = [int(f"{row:08b}"[::-1], 2) for row in rows]
+            out += [row ^ 0xFF for row in rows] if "inverse" in marks else rows
+        return out
+
     # ---- lines ----
     def define(self, name, v):
         if name.startswith("."):
@@ -203,6 +230,8 @@ class Assembler:
             self.emit([self.byte(args[1]) if len(args) > 1 else 0] * self.value(args[0]))
         elif op == "align":
             self.emit([0] * (-self.pc % self.value(args[0])))
+        elif op == "font":
+            self.emit(self.font(args))
         elif op == "include":
             self.file(os.path.join(folder, args[0].strip('"')))
         elif self.cpu is None:
