@@ -4,8 +4,7 @@
 
 The `lisa` core: the first Lisa, the Lisa 2/5, the Lisa 2/10 and the Macintosh XL, which is a 2/10 sold as a Macintosh.
 
-**Status:** being written; see `lisa-progress.md`. It has no test ROM of our own yet (`tests/roms/missing.txt`): that takes programs for
-its 68000, COP421, 8049 and 6504, and a video PROM, so without the local firmware none of its machine tests run.
+**Status:** being written; see `lisa-progress.md`.
 
 | Model | Boot ROM | Disk drive | Hard disk | VIAs' clock | Picture |
 |---|---|---|---|---|---|
@@ -123,6 +122,22 @@ once more, after putting its files away. Vitrine presses it when a machine start
 | Power | the plug pulled out and put back |
 
 The COP421's clock starts from the setting *Clock start*. It counts sixteen years from 1980.
+
+## Our own test ROMs
+
+`tests/roms/lisa` stands in for all of the firmware, so that the machine is tested without Apple's. `vitrine-cli test-rom`
+runs it on each model.
+
+| File | In place of | What it does |
+|---|---|---|
+| `main.asm`, with `lisa.asm` and `xl.asm` | the boot ROM | tests the segments' registers and all of the memory without a stack, the processor and its exceptions, the segments' kinds and a user's context, a parity error, both VIAs' timers and interrupts, the retrace, the sync and the serial number's bit, the SCC's registers, the disk controller's order and interrupt, the clock, the contrast, the screen's latch and the speaker; then it shows each byte from the keyboard |
+| `cop.asm` | the COP421 | the switch, the bytes to the 68000 with their handshake, the order 02 (read the clock) and the keyboard's line |
+| `keyboard.asm` | the 8049 | the reset's two bytes and each contact's; its numbers are not Apple's codes, nor is its protocol with the COP421 |
+| `disk.asm` | the 6504 on every board | an order in the shared memory and the interrupt |
+| `proms.asm` | the video PROMs and the sequencer | the two rasters, made from their timing; the sequencer does nothing |
+
+Not in them: the disk drives and the hard disk, the mouse, the clock as it runs, turning the machine off, and the 800K
+drive's controller. The tests with the real firmware have the disks.
 
 ## Sources
 

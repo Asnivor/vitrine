@@ -861,6 +861,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"hdv", {"apple2gs"}},
       {"dc42", {"mac", "apple2gs", "lisa"}},
       {"image", {"mac", "apple2gs", "lisa"}},
+      {"moof", {"mac"}}, // a Lisa reads them too, but nobody makes them of its disks: a folder can say so
       {"cpm", {}},
       {"com", {}},
       {"img", {}},
@@ -1045,7 +1046,8 @@ Recognised by_registry(const std::filesystem::path& path, std::string_view name,
       }
     }
   }
-  if (cores.empty()) {
+  // a name the tables have, and left without an answer, says too little by itself
+  if (cores.empty() && std::ranges::find(extensions(), ext, &ExtensionCores::extension) == extensions().end()) {
     cores = cores_by_registry_name(ext);
   }
   const auto folder = folder_core(path);

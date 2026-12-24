@@ -44,7 +44,6 @@ kaypro
 kc85
 kc87
 korvet
-lisa
 lviv
 lynx
 m100
