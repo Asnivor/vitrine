@@ -86,7 +86,7 @@ std::uint8_t Slave::status(std::int64_t now) const {
   if (taken_ >= reply_.size() || now < ready_) {
     return 0;
   }
-  return taken_ == 0 ? kOutput | kIsReturnCode : kOutput;
+  return static_cast<std::uint8_t>(taken_ == 0 ? kOutput | kIsReturnCode : kOutput);
 }
 
 std::uint8_t Slave::read_data(std::int64_t now) {
@@ -301,7 +301,8 @@ void Slave::execute_graphics() {
       if (command_ == 0x27) {
         set_point(x, parameters_[2], parameters_[3]);
       } else {
-        add((at(graphics_ + parameters_[2] * kGraphicsWidth + x / 8) >> (7 - x % 8)) & 1);
+        const int data = at(graphics_ + parameters_[2] * kGraphicsWidth + x / 8);
+        add(static_cast<std::uint8_t>((data >> (7 - x % 8)) & 1));
       }
       break;
     case 0x29: draw_line(); break;
