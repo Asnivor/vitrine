@@ -201,6 +201,12 @@ into that repo and will drift.
 | [rm380z.md](rm380z.md) | The Research Machines 380Z core (status first): COS 4.0 with 80 columns and COS 3.4 with 40, the graphics board, single-density disks, cassettes, firmware and compatibility |
 | [rm480z.md](rm480z.md) | The Research Machines LINK 480Z core (status first): both marks, BASIC in ROM, colour graphics, cassettes, why it has no disk unit, firmware and compatibility |
 | [lviv.md](lviv.md) | The PK-01 Lviv core (status first): the production machine and the prototype, three ROMs, the four-colour picture, the waits in RAM, the keyboard, the joystick from a game's own drawing, tapes, firmware and compatibility |
+| [vip.md](vip.md) | The COSMAC VIP core (status first): the VP-711 and VP-111, CHIP-8 and CHIP-8X programs, the colour, sound, BASIC and keyboard boards, tapes, firmware and what was checked |
+| [elf2.md](elf2.md) | The Netronics ELF II core (status first): programs keyed in with the switches, the Giant Board, Tiny BASIC, CHIP-8, tapes |
+| [telmac.md](telmac.md) | The Telmac 1800, Telmac 2000 and Oscom Nano core (status first): the CDP1861 and CDP1864 pictures, colour, monitors, CHIP-8, tapes, what is guessed |
+| [comx35.md](comx35.md) | The COMX-35 core (status first): PAL and NTSC, the CDP1869 video system, the keyboard encoder, the expansion box with disks and joysticks, tapes |
+| [pecom.md](pecom.md) | The Pecom 32 and 64 core (status first): the ROMs, the refresh that sets the CPU's speed, the keyboard, real tapes |
+| [tmc600.md](tmc600.md) | The Telmac TMC-600 core (status first): a colour for each character, the clock interrupt, the two crystals, the keyboard, tapes |
 | [dai.md](dai.md) | The DAI Personal Computer core (status first): the 8080 and its waits, a picture read from a list in RAM, three voices in stereo, the paddles, `.dai` tapes and how they are loaded, firmware and compatibility |
 | [pegasus.md](pegasus.md) | The Aamber Pegasus core (status first): a 6809 that draws its own picture, eight monitors, programs in ROM sockets, tapes |
 | [applix.md](applix.md) | The Applix 1616 core (status first): the 68000 and its waits, six system ROMs, the 6845's picture, the sound converter, the disk card with its Z80 |
@@ -212,6 +218,11 @@ into that repo and will drift.
 | [agat.md](agat.md) | The Agat core (status first): the Agat-7 and Agat-9, their pictures, memory windows and cards, the Apple II mode, 840K and 140K disks, tapes |
 | [uknc.md](uknc.md) | The UKNC core (status first): the Elektronika MS 0511's two 1801VM2s, the channels between them, the list of lines and its palettes, disks, tape and cartridges |
 | [orion128.md](orion128.md) | The Orion-128 core (status first): the 8080 machine, the Z80 Card II and the Orion-Pro, fifteen ROM sets, the picture modes, two keyboards, the AY, the ROM disk with ORDOS, tapes, disks, firmware and compatibility |
+| [phc25.md](phc25.md) | The Sanyo PHC-25 core (status first): the European and Japanese machines, the MC6847, the PSG-01 add-on, `.phc` tapes, firmware and compatibility |
+| [rx78.md](rx78.md) | The Bandai RX-78 core (status first): the six planes, cartridges, BS-BASIC, tapes, the interrupts worked out from the software, firmware and compatibility |
+| [smc777.md](smc777.md) | The Sony SMC-777 core (status first): the SMC-777 and 777C, the picture and palette board, the keyboard's processor, disks, firmware and compatibility |
+| [fp1100.md](fp1100.md) | The Casio FP-1100 core (status first): its two processors, the picture, tapes at two speeds and what each needs typed, disks, firmware and compatibility |
+| [multi8.md](multi8.md) | The Mitsubishi MULTI 8 core (status first): the planes, the interrupts in mode 0, tapes, the keyboard's processor, firmware and the few programs that exist |
 | [vector06.md](vector06.md) | The Vector-06C core (status first): the 8080 locked to the raster, the palette and border written in mid-line, the KR580VI53, six boot ROMs, the RAM disk, AY and Covox, tapes, disks, ROM modules, firmware and compatibility |
 | [pmd85.md](pmd85.md) | The PMD 85 core (status first): the PMD 85-1 to 85-3, the Didaktik Alfas and the MAŤO, the memory's turns, the three displays, tapes and their commands, ROM modules, the 256K board, joysticks, firmware and compatibility |
 | [pasopia.md](pasopia.md) | The Toshiba Pasopia and Pasopia 7 core (status first): the two pictures, the sound, the PAC cartridges, tapes, the disk unit, firmware and compatibility |

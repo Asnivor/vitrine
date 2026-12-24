@@ -258,6 +258,36 @@ constexpr FolderWord kFolders[] = {
     {"tvc", "tvc"},
     {"primo", "primo"},
     {"lviv", "lviv"},
+    {"multi 8", "multi8"},
+    {"multi-8", "multi8"},
+    {"multi8", "multi8"},
+    {"fp-1100", "fp1100"},
+    {"fp1100", "fp1100"},
+    {"fp-1000", "fp1100"},
+    {"smc-777", "smc777"},
+    {"smc777", "smc777"},
+    {"rx-78", "rx78"},
+    {"rx78", "rx78"},
+    {"phc-25", "phc25"},
+    {"phc25", "phc25"},
+    {"cosmac vip", "vip"},
+    {"rca vip", "vip"},
+    {"vip", "vip"},
+    {"chip-8", "vip"},
+    {"elf ii", "elf2"},
+    {"elf2", "elf2"},
+    {"netronics", "elf2"},
+    {"tmc-600", "tmc600"},
+    {"tmc600", "tmc600"},
+    {"telmac 1800", "telmac", "telmac1800"},
+    {"telmac", "telmac"},
+    {"oscom nano", "telmac", "nano"},
+    {"comx-35", "comx35"},
+    {"comx35", "comx35"},
+    {"comx", "comx35"},
+    {"pecom 32 & 64", "pecom"},
+    {"pecom 32", "pecom", "pecom32"},
+    {"pecom", "pecom"},
     {"dai personal computer", "dai"},
     {"aamber pegasus", "pegasus"},
     {"applix 1616", "applix"},
@@ -343,6 +373,29 @@ constexpr FolderWord kFolders[] = {
     {"mz700", "mz"},
     {"mz2500", "mz2500"},
     {"exl100", "exl100"},
+    {"pcjr", "ibmpc", "pcjr"},
+    {"ibmpcjr", "ibmpc", "pcjr"},
+    {"ibm5160", "ibmpc", "5160"},
+    {"ibm5170", "ibmpc", "5170"},
+    {"ibm5150", "ibmpc", "5150"},
+    {"tandy 1000tx", "ibmpc", "1000tx"},
+    {"tandy 1000 tx", "ibmpc", "1000tx"},
+    {"tandy 1000tl", "ibmpc", "1000tl"},
+    {"tandy 1000 tl", "ibmpc", "1000tl"},
+    {"tandy 1000sl", "ibmpc", "1000sl2"},
+    {"tandy 1000 sl", "ibmpc", "1000sl2"},
+    {"tandy 1000hx", "ibmpc", "1000hx"},
+    {"tandy 1000 hx", "ibmpc", "1000hx"},
+    {"tandy 1000", "ibmpc", "1000sx"},
+    {"tandy 1000sx", "ibmpc", "1000sx"},
+    {"t1000", "ibmpc", "1000sx"},
+    {"pc1512", "ibmpc", "pc1512"},
+    {"pc-1512", "ibmpc", "pc1512"},
+    {"pc1640", "ibmpc", "pc1640"},
+    {"pc-1640", "ibmpc", "pc1640"},
+    {"olivetti m24", "ibmpc", "m24"},
+    {"m24", "ibmpc", "m24"},
+    {"at&t 6300", "ibmpc", "m24"},
     {"ibm pc", "ibmpc"},
     {"ibm-pc", "ibmpc"},
     {"ibmpc", "ibmpc"},
@@ -622,6 +675,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"mfm", {}},
       {"scp", {}},
       {"d88", {}},
+      {"1dd", {"smc777"}},
       {"xdf", {"x68000", "pc98"}},
       {"hdm", {"pc98", "x68000"}},
       {"nfd", {"pc98"}},
@@ -637,7 +691,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"t77", {"fm7"}},
       {"88d", {"pc88", "pc6001"}},
       {"t88", {"pc88"}},
-      {"cmt", {"pc88"}},
+      {"cmt", {"pc88", "multi8"}},
       {"2d", {"x1"}},
       {"p6", {"pc6001"}},
       {"p6t", {"pc6001"}},
@@ -688,6 +742,13 @@ const std::vector<ExtensionCores>& extensions() {
       {"po", {}},
       {"z13", {"z1013"}},
       {"lvt", {"lviv"}},
+      {"phc", {"phc25"}},
+      {"ch8", {"vip", "telmac", "elf2"}},
+      {"c8", {"vip", "telmac", "elf2"}},
+      {"c8x", {"vip"}},
+      {"comx", {"comx35"}},
+      {"pecom", {"pecom"}},
+      {"tmc600", {"tmc600"}},
       {"dai", {"dai"}},
       {"r0m", {"vector06"}},
       {"fdd", {"vector06"}},
@@ -782,6 +843,12 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   if (core == "pet") { // the first PETs' BASIC can't load from a disk
     return ext == "d64" || ext == "d80" || ext == "d82" ? "4032" : "";
   }
+  if (core == "vip" && ext == "c8x") { // CHIP-8X draws in colour
+    return "vp-711-colour";
+  }
+  if (core == "comx35" && (ext == "img" || ext == "imd" || ext == "td0" || ext == "hfe")) {
+    return "comx35p-box";
+  }
   if (core == "amstradcpc" && ext == "cpr") {
     return "gx4000";
   }
@@ -813,7 +880,12 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     constexpr std::uint64_t kThreeInch = 737280;
     constexpr std::uint64_t kHighDensityThreeInch = 1474560;
     constexpr std::uint64_t kHighDensityFiveInch = 1228800;
-    if (size == kThreeInch || size == kHighDensityThreeInch || has("[3.5hd]") || has("[3.5dd]")) {
+    const bool double_density = size == kThreeInch || has("[3.5dd]") || (starts(start, "HXCMFM") && start.size() > 13 &&
+                                                                         start[7] >= 79 && (start[12] | start[13] << 8) < 400);
+    if (double_density && folder_core(path).preset.starts_with("1000")) {
+      return "1000tl"; // the Tandys had such a drive before the AT's clones
+    }
+    if (double_density || size == kHighDensityThreeInch || has("[3.5hd]")) {
       return "at486";
     }
     return size == kHighDensityFiveInch || has("[5.25hd]") ? "at286" : "";
@@ -849,9 +921,10 @@ Recognised recognise(const std::filesystem::path& path, std::string_view name, s
   // C64's TAP, which some programs also wrote for a VIC-20's tape; and a DSK's sectors.
   const bool certain = cores.size() == 1 && ext != "rom" && ext != "tap" && ext != "dsk";
   const bool by_contents = !cores.empty();
-  // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges are kept so.
-  const bool cartridge = ext == "bin" && (folder.core == "tutor" || folder.core == "z88");
-  if (!by_contents && !cartridge && (ext == "bin" || ext == "bas")) {
+  // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
+  constexpr std::array<std::string_view, 6> kKeptAsBin = {"tutor", "z88", "rx78", "vip", "elf2", "telmac"};
+  const bool kept_so = ext == "bin" && std::ranges::find(kKeptAsBin, folder.core) != kKeptAsBin.end();
+  if (!by_contents && !kept_so && (ext == "bin" || ext == "bas")) {
     return result;
   }
   if (!by_contents) {
