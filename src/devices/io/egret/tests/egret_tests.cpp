@@ -59,7 +59,7 @@ TEST_CASE("The Egret's state replays", "[egret]") {
   Egret egret(kClock, program(), dfac);
   egret.power_on(0);
   egret.run_to(kClock);
-  std::vector<std::uint8_t> state;
+  std::vector<std::byte> state;
   auto writer = vitrine::emu::StateArchive::writer(state);
   egret.sync_state(writer);
   egret.run_to(2 * kClock);
