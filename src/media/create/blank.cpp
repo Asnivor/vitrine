@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <array>
+#include <initializer_list>
 #include <stdexcept>
 #include <string>
 
@@ -41,6 +42,9 @@ constexpr auto kBlanks = std::to_array<Blank>({
     {"apple2", "do", "Apple II disk, DOS 3.3", "for files; it doesn't start a machine; 140K"},
     {"prodos", "po", "Apple II disk, ProDOS", "5.25-inch, for files; 140K", true},
     {"prodos-800", "po", "Apple II or IIGS disk, ProDOS", "3.5-inch, for files; 800K", true},
+    {"dragon", "vdk", "Dragon disk", "DragonDOS and SuperDOS, 40 tracks, one side; 175K"},
+    {"dragon-ds", "vdk", "Dragon disk, both sides", "DragonDOS and SuperDOS, 80 tracks; 720K"},
+    {"os9", "vdk", "OS-9 disk", "Dragon and Color Computer, for files, 40 tracks, two sides; 360K", true},
     {"atari", "atr", "Atari 8-bit disk, DOS 2", "single density, for files; 90K"},
     {"tap", "tap", "Spectrum tape", "TAP"},
     {"tzx", "tzx", "Spectrum tape", "TZX"},
@@ -212,6 +216,89 @@ Bytes amiga(const BlankOptions& o, bool fast) {
     }
   }
   checksum(kRoot + 1, 0);
+  return d;
+}
+
+// ---- the Dragon's ----
+
+constexpr std::size_t kVdkHeader = 12, kDragonSector = 256, kDragonSectors = 18;
+
+// A VDK's header, and room for the sectors after it.
+Bytes vdk(std::size_t cylinders, std::size_t sides) {
+  Bytes d(kVdkHeader + cylinders * sides * kDragonSectors * kDragonSector);
+  text(d, 0, "dk", 2, ' ');
+  le16(d, 2, kVdkHeader);
+  d[4] = d[5] = 0x10; // the format's version
+  d[6] = 'V';
+  d[8] = static_cast<std::uint8_t>(cylinders);
+  d[9] = static_cast<std::uint8_t>(sides);
+  return d;
+}
+
+// As DSKINIT leaves it: the directory on track 20, its copy on track 16, and their own sectors taken.
+Bytes dragon_dos(bool two_sides) {
+  constexpr std::size_t kEntry = 25, kMapBytes = 0xB4;
+  const std::size_t cylinders = two_sides ? 80 : 40;
+  const std::size_t track_sectors = two_sides ? 2 * kDragonSectors : kDragonSectors;
+  auto d = vdk(cylinders, two_sides ? 2 : 1);
+  for (const std::size_t track : {std::size_t{16}, std::size_t{20}}) {
+    const auto start = kVdkHeader + track * track_sectors * kDragonSector;
+    for (std::size_t sector = 0; sector < cylinders * track_sectors; ++sector) {
+      const auto on = sector / track_sectors;
+      const auto within = sector % track_sectors;
+      if ((on == 16 || on == 20) && within < kDragonSectors) {
+        continue;
+      }
+      const auto byte = sector / 8;
+      d[start + (byte < kMapBytes ? byte : kDragonSector + byte - kMapBytes)] |=
+          static_cast<std::uint8_t>(1u << (sector % 8));
+    }
+    d[start + 0xFC] = static_cast<std::uint8_t>(cylinders);
+    d[start + 0xFD] = static_cast<std::uint8_t>(track_sectors);
+    d[start + 0xFE] = static_cast<std::uint8_t>(~cylinders);
+    d[start + 0xFF] = static_cast<std::uint8_t>(~track_sectors);
+    for (std::size_t sector = 2; sector < kDragonSectors; ++sector) {
+      for (std::size_t n = 0; n < 10; ++n) {
+        d[start + sector * kDragonSector + n * kEntry] = 0x89; // never used, and the directory's end
+      }
+    }
+  }
+  return d;
+}
+
+// OS-9's, as its FORMAT makes a Dragon's: the first track kept for starting the machine, then the top directory.
+Bytes os9(const BlankOptions& o) {
+  constexpr std::size_t kTotal = 1440, kDescriptor = 18, kDirectorySectors = 7;
+  auto d = vdk(40, 2);
+  const auto put = [&](std::size_t at, std::initializer_list<unsigned> bytes) {
+    at += kVdkHeader;
+    for (const auto b : bytes) {
+      d[at++] = static_cast<std::uint8_t>(b);
+    }
+  };
+  const auto name = [&](std::size_t at, std::string_view letters) {
+    text(d, kVdkHeader + at, letters, letters.size(), ' ');
+    d[kVdkHeader + at + letters.size() - 1] |= 0x80;
+  };
+  // the sectors, a track's, the map's bytes, a bit's sectors, the top directory; its owner; everyone may use it
+  put(0, {0, kTotal >> 8, kTotal & 0xFF, 18, 0, kTotal / 8, 0, 1, 0, 0, kDescriptor, 0, 0, 0xFF});
+  put(14, {o.serial >> 8 & 0xFF, o.serial & 0xFF, 3, 0, 18}); // the disk's number; double density, two sides
+  std::string label(o.label);
+  std::erase_if(label, [](char c) { return c < ' ' || c > '~'; });
+  label.resize(std::min<std::size_t>(label.size(), 32));
+  name(0x1F, label.empty() ? std::string_view("Files") : std::string_view(label));
+  // the drive it was made in: RBF, a 5.25-inch one of 40 tracks and two sides, its interleave and segment size
+  put(0x3F, {1, 1, 0, 0x20, 1, 0, 40, 2, 0, 0, 18, 0, 18, 2, 8});
+  for (std::size_t s = 0; s < kDescriptor + 1 + kDirectorySectors; ++s) {
+    d[kVdkHeader + kDragonSector + s / 8] |= static_cast<std::uint8_t>(0x80 >> (s % 8));
+  }
+  put(kDescriptor * kDragonSector, {0xBF, 0, 0, 80, 1, 1, 0, 0, 2, 0, 0, 0, 64, 80, 1, 1, 0, 0, kDescriptor + 1, 0,
+                                    kDirectorySectors});
+  const auto directory = (kDescriptor + 1) * kDragonSector;
+  name(directory, "..");
+  put(directory + 31, {kDescriptor});
+  name(directory + 32, ".");
+  put(directory + 63, {kDescriptor});
   return d;
 }
 
@@ -510,6 +597,12 @@ std::vector<std::uint8_t> make_blank(const Blank& blank, const BlankOptions& o) 
   }
   if (id == "prodos" || id == "prodos-800") {
     return prodos(o, id == "prodos" ? 280 : 1600);
+  }
+  if (id == "dragon" || id == "dragon-ds") {
+    return dragon_dos(id == "dragon-ds");
+  }
+  if (id == "os9") {
+    return os9(o);
   }
   if (id == "atari") {
     return atari_dos();

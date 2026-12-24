@@ -201,6 +201,28 @@ file can also be chosen by hand for any id.
 | `coco.disk11` | Disk BASIC 1.1 (RS-DOS, Tandy Color Computer) | optional | no | `disk11.rom`, 8192, `10bdc5aa2d7d7f205f67b47b19003a4bd89defd1`, ideal |
 | `coco3.coco3` | Color Computer 3 Super Extended BASIC (NTSC) | optional | no | `coco3.rom`, 32768, `e0d82953fb6fd03768604933df1ce8bc51fc427d`, ideal |
 | `coco3.coco3p` | Color Computer 3 Super Extended BASIC (PAL) | optional | no | `coco3p.rom`, 32768, `631e383068b1f52a8f419f4114b69501b21cf379`, ideal |
+| `dragon.alpha_ba` | Dragon 64 BASIC, 32K mode, later version (Dragon 200, Tano Dragon, Dragon Professional) | optional | no | `alpha_ba.rom`, 16384, `1983b4fb398e3dd9668d424c666c5a0b3f1e2b69`, ideal |
+| `dragon.d200e_1` | Dragon 200-E BASIC (32K mode) | optional | no | `d200e_1.rom`, 16384, `628543ee8b47a56df2b2175cfb763c0051517b90`, ideal |
+| `dragon.d200e_2` | Dragon 200-E BASIC (64K mode) | optional | no | `d200e_2.rom`, 16384, `c25632f3c2cfd1af3ee26b2f233a1ce1eccc365d`, ideal |
+| `dragon.d200e_chars` | Dragon 200-E character generator | optional | no | `d200e_chars.rom`, 4096, `da5b756ba2a9c9ecebaa7daa8ba8bfd984d56a6f`, ideal |
+| `dragon.alpha_boot` | Dragon Professional (Alpha) boot ROM | optional | no | `alpha_bt_10.rom`, 8192, `4a5851aa66eb426e9bb0bba196f1e02d48156068`, ideal<br>`alpha_bt_04.rom`, 8192, `69ea376dbc7418f69e9e809b448d22a4de012344`, acceptable |
+| `coco.cp400` | Prologica CP 400 BASIC | optional | no | `cp400bas.rom`, 16384, `292c545da3c77978e043b00a3dbc317201d18c3b`, ideal |
+| `coco.cp450` | Prologica CP 450 Basic Disco 1.0 | optional | no | `cp450dsk.rom`, 8192, `827697fa5b755f5dc1efb054cdbbeb04e405405b`, ideal |
+| `coco.mx1600_bas` | Dynacom MX-1600 BASIC | optional | no | `mx1600bas.rom`, 8192, `70a464edf3a654ed4ffe687e6dee4f0d2acc758b`, ideal |
+| `coco.mx1600_ext` | Dynacom MX-1600 Extended BASIC | optional | no | `mx1600extbas.rom`, 8192, `9079a477c3f22e46cebb1e68b61df5bd607c71a4`, ideal |
+| `coco.lz64_bas` | LZ Color 64 BASIC | optional | no | `lzcolor64bas.rom`, 8192, `ad1beef9d6f095ada69f91d0b8ad75985172d86f`, ideal |
+| `coco.lz64_ext` | LZ Color 64 Extended BASIC | optional | no | `lzcolor64extbas.rom`, 8192, `7252de9df405ade453282e992eb1f1910adc8e50`, ideal |
+| `coco.cd6809_bas` | Codimex CD-6809 BASIC (1984) | optional | no | `cd6809bas84.rom`, 8192, `5cb5f1ffc983a85ba92af68b1d571b270f6db559`, ideal<br>`cd6809bas83.rom`, 8192, `c0fd689119e2619ec226a2d67aeeb32070c14e38`, acceptable |
+| `coco.cd6809_ext` | Codimex CD-6809 Extended BASIC (1984) | optional | no | `cd6809extbas84.rom`, 8192, `d572ce4497c115af53d2b0feeb52d3c7a7fec175`, ideal<br>`cd6809extbas83.rom`, 8192, `0cd4a3d9e4af1d0176964e35e3d15a9fa0e68ac4`, acceptable |
+| `coco.cd6809_disk` | Codimex CD-6809 Disk BASIC | optional | no | `cd6809dsk.rom`, 8192, `9b2eec25188bed4326b84739a666435884e4ddf4`, ideal |
+| `coco.ms1600` | Micro-SEP 1600 BASIC | optional | no | `ms1600.rom`, 32768, `6e709b8b44aa34a3235a889eb1c3615c0235c3d0`, ideal |
+
+## Dragon Beta (`dragonbeta`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `dragonbeta.boot` | Dragon Beta boot ROM (OS-9, 15.6.84) | **required** | no | `beta_bt.rom`, 16384, `141d9fcd2d187c305dff83fce2902a30072aed76`, ideal |
+| `dragonbeta.chars` | Dragon Beta character generator | **required** | no | `betachar.rom`, 8192, `8e2090d471dd97a53785a7f44a49d3c8c85b41f2`, ideal |
 
 ## Commodore 16/Plus 4 (`c16`)
 
@@ -1350,6 +1372,61 @@ file can also be chosen by hand for any id.
 | `z1013.mon_s6009` | Z 1013: Z1013+S6009/2.028 RB | optional | no | `Z1013+S6009/2.028 RB`, 4096, `ce2e69af5378d39284e8b3be23da50416a0b0fbe`, ideal |
 | `z1013.font` | Z 1013 character ROM | **required** | no | `Z 1013 character ROM`, 2048, `8b197a51c070efeba173d10be197bd41e764358c`, ideal |
 | `z1013.font2` | Z 1013 second character ROM (the 64-character board) | optional | no | `Z 1013 second character ROM`, 2048, `d0b9b0751cc1e91be731547f6442c649b6dd6979`, ideal |
+
+## Robotron Z 9001, KC 85/1 and KC 87 (`kc87`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `kc87.os11` | KC 87: OS 1.1 | optional | no | `OS 1.1`, 4096, `181403b4b374828e6a087dc88b68f08d4552fb61`, ideal |
+| `kc87.os12` | KC 87: OS 1.2 | optional | no | `OS 1.2`, 4096, `553609631f5eaa7d6758a73f56c613e280a5b310`, ideal |
+| `kc87.os13` | KC 87: OS 1.3 | optional | no | `OS 1.3`, 4096, `b1df6b499517c8366a0795030ee800e8a258e938`, ideal |
+| `kc87.basic85` | KC 87: BASIC (KC 87.10) | optional | no | `BASIC (KC 87.10)`, 10240, `ea85b53e21429c4cb85cdb81b92f278a8f4eb574`, ideal |
+| `kc87.basic86` | KC 87: Plotter-BASIC (KC 87.20) | optional | no | `Plotter-BASIC (KC 87.20)`, 10240, `8ffecc64ba35c953c93738f8568c83dc6af1ae72`, ideal |
+| `kc87.font` | Z 9001 and KC 85/1 character ROM | optional | no | `Z 9001 character ROM`, 2048, `2e4928ba7161f5cce7173b7d2ded3d6596ae2aa2`, ideal |
+| `kc87.font87` | KC 87 character ROM | optional | no | `KC 87 character ROM`, 2048, `b378d321a62f43234ed1667a37169035edd64365`, ideal |
+| `kc87.font_umlaut` | Z 9001 character ROM with a second, German set | optional | no | `Z 9001 character ROM, two sets`, 4096, `6f834e70966580e30ef7e315db1ab30d6dc3bd51`, ideal |
+| `kc87.boot` | KC 87 boot module (for the floppy module) | optional | no | `KC 87 boot module`, 1280, `19278338b99c45bd0545bf6cb484a1d9b06f2dba`, ideal |
+
+## Cambridge Z88 (`z88`)
+
+The version chosen in the settings is needed.
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `z88.oz400` | Z88: OZ 4.0, British | optional | no | `OZ 4.0, British`, 131072, `23c63ceced72d0a9031cba08d2ebc72ca336921d`, ideal |
+| `z88.oz300` | Z88: OZ 3.0, British | optional | no | `OZ 3.0, British`, 131072, `ceb688025b79454cf229cae4dbd0449df2747f79`, ideal |
+| `z88.oz220` | Z88: OZ 2.2, British | optional | no | `OZ 2.2, British`, 131072, `5d89e8d98d2cc0acb8cd42dbfca601b7bd09c51e`, ideal |
+| `z88.oz321dk` | Z88: OZ 3.21, Danish | optional | no | `OZ 3.21, Danish`, 131072, `7b0d44af2688d0fe47667e0424860aafa0948dae`, ideal |
+| `z88.oz401fi` | Z88: OZ 4.01, Finnish | optional | no | `OZ 4.01, Finnish`, 131072, `bf8d3e083f1959e5a0d7e9c8d2ad0c14abd46381`, ideal |
+| `z88.oz326fr` | Z88: OZ 3.26, French | optional | no | `OZ 3.26, French`, 131072, `6e4c590f40f5b14d66e6559807f538fb5fa91474`, ideal |
+| `z88.oz318de` | Z88: OZ 3.18, German | optional | no | `OZ 3.18, German`, 131072, `5acbfa324e2a6582ffd1af5f2e28086318d2ed27`, ideal |
+| `z88.oz323it` | Z88: OZ 3.23, Italian | optional | no | `OZ 3.23, Italian`, 131072, `29bda04ae803f2dff6357d81b3894db669d12dbf`, ideal |
+| `z88.oz260no` | Z88: OZ 2.60, Norwegian | optional | no | `OZ 2.60, Norwegian`, 131072, `b68b8f5bb1f69fe7a24897933b1464dc79e96d80`, ideal |
+| `z88.oz319es` | Z88: OZ 3.19, Spanish | optional | no | `OZ 3.19, Spanish`, 131072, `a99a7581f47a032e1ec3b4f534c06f00f67647df`, ideal |
+| `z88.oz250se` | Z88: OZ 2.50, Swedish | optional | no | `OZ 2.50, Swedish`, 131072, `3825eee346b692b16215a500250cc0c76d2d8f0b`, ideal |
+| `z88.oz313ch` | Z88: OZ 3.13, Swiss | optional | no | `OZ 3.13, Swiss`, 131072, `c2276a12d457f01a8fd2e2ac238aff2b5c3559d8`, ideal |
+| `z88.oz317tr` | Z88: OZ 3.17, Turkish | optional | no | `OZ 3.17, Turkish`, 131072, `8d76e94f43846c736bf257d15d531c2df1e20fae`, ideal |
+
+## TRS-80 Model 100 (`m100`)
+
+The model's own ROM is needed.
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `m100.rom` | TRS-80 Model 100: the ROM | optional | no | `Model 100 (m100rom.m12)`, 32768, `094dbc4ac5a4ea5cdf51a1ac581a40a9622bb25d`, ideal |
+| `m100.rom102` | Tandy 102: the ROM | optional | no | `Tandy 102 (m102rom.m12)`, 32768, `b6ede7735a361c80419f4c9c0e36e7d480c36d11`, ideal |
+| `m100.rom200` | Tandy 200: the ROM | optional | no | `Tandy 200 (t200rom.bin)`, 73728, `35d4e6a5fb8fc584419f57ec12b423f6021c0991`, ideal |
+
+## Tomy Tutor (`tutor`)
+
+The model's own ROM is needed; the Tutor's BASIC is a second one.
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `tutor.rom` | Tomy Tutor: the system ROM | optional | no | `Tutor system (tutor1.bin)`, 32768, `ce60607c3038895e31915d41bb5cf71cb8522d7a`, ideal |
+| `tutor.pyuuta` | Tomy Pyuuta: the system ROM | optional | no | `Pyuuta system (tomy29.7)`, 32768, `fa41c45cb6d3daf7435f2a82f77dfa286003255e`, ideal |
+| `tutor.pyuutajr` | Tomy Pyuuta Jr: the system ROM | optional | no | `Pyuuta Jr system (ipl.rom)`, 16384, `eebdc5c37d3b532edd5e5ca65eb785269ebd1ac0`, ideal |
+| `tutor.basic` | Tomy Tutor: the BASIC ROM | optional | no | `Tutor BASIC (tutor2.bin)`, 16384, `46a14a45f6f9e2c30663a2b87ce60c42768a78d0`, ideal |
 
 ## Specialist (`specialist`)
 

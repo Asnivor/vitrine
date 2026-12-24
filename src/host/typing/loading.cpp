@@ -3,6 +3,7 @@
 
 #include "host/typing/loading.h"
 
+#include "devices/storage/tape/formats/kc_cas/kc_cas_format.h"
 #include "devices/storage/tape/formats/pmd85_tape/pmd85_tape.h"
 #include "emu/core.h"
 #include "host/core_settings.h"
@@ -145,6 +146,75 @@ bool zx81_starts_itself(Bytes d) {
   return d.size() < 0x80 || word(0x4029) != word(0x400C);
 }
 
+// A Z 9001's: BASIC's file (three equal bytes from D3 to D9, then its name) or one for the operating system, which is
+// loaded and started by typing its name. Either then asks for the tape to be started, and waits for Enter.
+std::string kc87_tape(Bytes data, std::string_view name) {
+  std::vector<std::uint8_t> contents;
+  try {
+    contents = devices::kc_cas_contents(data, name);
+  } catch (const std::exception&) {
+    return {}; // inserting it said why
+  }
+  if (contents.size() < 16) {
+    return {};
+  }
+  const bool basic = contents[0] >= 0xD3 && contents[0] <= 0xD9 && contents[1] == contents[0];
+  std::string file;
+  for (std::size_t i = basic ? 3 : 0; file.size() < 8 && contents[i] > ' ' && contents[i] < 0x7F; ++i) {
+    file += static_cast<char>(contents[i]);
+  }
+  if (basic) {
+    return "~120BASIC\n~60\n~60CLOAD\"" + file + "\"\n~20{Play}\n{Tape}~30RUN\n";
+  }
+  return "~120" + (file.empty() ? "PROGRAM" : file) + "\n~20{Play}\n";
+}
+
+// A Z88's card: the square key and the letter of its first application, which the card's front DOR (at 3FC0 in the last
+// bank) leads to. A letter one of the built-in applications has already needs a Z before it.
+std::string z88_card(Bytes data) {
+  constexpr std::size_t kBank = 0x4000;
+  constexpr std::size_t kFrontDor = 0x3FC0;
+  constexpr std::string_view kBuiltIn = "ABCDEFPRSTVX";
+  const std::size_t banks = data.size() / kBank; // a bank file has a few bytes more
+  if (banks == 0 || data[banks * kBank - 2] != 'O' || data[banks * kBank - 1] != 'Z') {
+    return {};
+  }
+  const std::size_t son = (banks - 1) * kBank + kFrontDor + 6;
+  const std::size_t offset = (data[son] | (data[son + 1] << 8)) & (kBank - 1);
+  const std::size_t from_top = 0x3F - (data[son + 2] & 0x3Fu);
+  if (from_top >= banks) {
+    return {};
+  }
+  const std::size_t dor = (banks - 1 - from_top) * kBank + offset;
+  constexpr std::size_t kKeyLetter = 15;
+  if (dor + kKeyLetter >= data.size() || data[dor + 9] != 0x83 || data[dor + 11] != '@') {
+    return {};
+  }
+  const char letter = static_cast<char>(data[dor + kKeyLetter]);
+  if (letter < 'A' || letter > 'Z') {
+    return {};
+  }
+  const bool taken = kBuiltIn.find(letter) != std::string_view::npos;
+  return std::string("~300{Square}") + (taken ? "Z" : "") + letter;
+}
+
+// A Model 100's files, from its menu, where BASIC is the first choice: a listing comes from the computer on its serial
+// port at 19200 baud, and machine code from tape, once BASIC has left it room.
+std::string m100_file(std::string_view ext, std::string_view model, Bytes data) {
+  if (ext != "co") {
+    return std::string("~120\n~60RUN\"COM:98N1E") + (model == "T200" ? "NN" : "") + "\"\n";
+  }
+  constexpr std::size_t kHeader = 6;
+  if (data.size() < kHeader) {
+    return {};
+  }
+  const int load = data[0] | (data[1] << 8);
+  const int start = data[4] | (data[5] << 8);
+  const std::string room = "~120\n~60CLEAR 256," + std::to_string(load) + "\n~30";
+  return start != 0 ? room + "RUNM\"CAS:\"\n{Play}"
+                    : room + "CLOADM\n{Play}{Tape}~30CALL " + std::to_string(load) + "\n";
+}
+
 // ---- what a disk holds ----
 
 struct DiskFile {
@@ -197,13 +267,32 @@ std::string amstrad_disk(Bytes data, std::string_view name) {
   return file == nullptr ? std::string{} : "~150RUN\"" + file->name + "\n";
 }
 
-std::string dragon_disk(Bytes data, std::string_view name) {
+// `coco`: a Color Computer or a clone of it, with Disk BASIC; else a Dragon with DragonDOS, whose RUN starts machine
+// code as well. A disk of OS-9's, and a Dragon's with "OS" at its third sector, start with the DOS's own command.
+std::string dragon_disk(Bytes data, std::string_view name, bool coco) {
+  const std::string start = coco ? "~150DOS\n" : "~150BOOT\n";
+  try {
+    const auto medium = media::open_medium({data.begin(), data.end()}, std::string(name));
+    if (!medium.volumes.empty() && medium.volumes.front().files) {
+      constexpr std::uint64_t kStartSector = 2 * 256;
+      const auto& volume = medium.volumes.front();
+      const auto mark = volume.source->bytes(kStartSector, 2);
+      if (volume.files->name().starts_with("OS-9") || (!coco && mark[0] == 'O' && mark[1] == 'S')) {
+        return start;
+      }
+    }
+  } catch (const std::exception&) {
+    return start; // no disk that can be read
+  }
   const auto files = disk_files(data, name);
   const auto* file = main_file(files, "bas", "bin", "autoexec");
   if (file == nullptr) {
-    return "~150BOOT\n";
+    return start;
   }
-  return file->extension == "bin" ? "~150LOADM\"" + file->name + "\":EXEC\n" : "~150RUN\"" + file->name + "\n";
+  if (file->extension != "bin") {
+    return "~150RUN\"" + file->name + "\n";
+  }
+  return coco ? "~150LOADM\"" + file->name + "\":EXEC\n" : "~150RUN\"" + file->name + ".BIN\n";
 }
 
 // A Korvet's disk starts its CP/M by itself; the one program on it, if there is only one, is then named at the prompt.
@@ -385,11 +474,13 @@ constexpr Loading kLoading[] = {
     {"sc3000", "", kTapes, "~150LOAD\n"},
     {"pc88", "", kTapes, "~200CLOAD\n"},
     {"fm7", "", kTapes, "~200RUN\"\"\n"},
+    {"dragonbeta", "", "dmk vdk hfe", "~900{8}4/12/01 10:00:00\n"}, // OS-9 loads by itself, and asks the time
     {"msx", "", "dsk", "~600\n"}, // to "Enter date", which a disk without AUTOEXEC asks
     {"tvc", "", kTapes, "~500 ~100 LOAD\n"}, // the title waits for a key; a space before a command does no harm
     {"primo", "", "ptp pri wav csw", "~150LOAD\n"},
     {"uknc", "", "dsk img", "~250{1}\n"}, // the start menu's disk
     {"uknc", "", "bin rom", "~250{2}\n"}, // and its cartridge
+    {"uknc", "", "wav csw", "~250{5}\n~50"}, // and its tape
     // Enter answers the questions about disk drives and files
     {"pasopia", "pasopia7", kTapes, "~300\n~100\n~150CLOAD\n"},
     {"pasopia", "", kTapes, "~300\n~150CLOAD\n"},
@@ -424,7 +515,10 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     return acorn_disk(data, name);
   }
   if (core == "dragon" && one_of(ext, "dsk vdk jvc")) {
-    return dragon_disk(data, name);
+    if (model == "DragonPro") {
+      return "~100D~60\n"; // the boot ROM's menu: D for a system disk, then Enter once it is in
+    }
+    return dragon_disk(data, name, !one_of(model, "Dragon32 Dragon64 Dragon200 Dragon200E TanoDragon"));
   }
   if ((core == "dragon" || core == "mc10") && tape) {
     return coco_program(data) == Program::Code ? "~150CLOADM:EXEC\n{Play}" : "~150CLOAD\n{Play}{Tape}RUN\n";
@@ -432,6 +526,15 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "thomson" && tape) {
     const std::string menu = one_of(model, "TO8 TO8D TO9 TO9+") ? "~300C~150" : model.starts_with("TO7") ? "~200{1}~150" : "~200";
     return menu + (thomson_program(data) == Program::Code ? "LOADM\"\",,R\n{Play}" : "RUN\"\n{Play}");
+  }
+  if (core == "kc87" && one_of(ext, "tap kcc kcb sss com tp2 kcm 853")) {
+    return kc87_tape(data, name);
+  }
+  if (core == "m100" && one_of(ext, "ba do bas txt co")) {
+    return m100_file(ext, model, data);
+  }
+  if (core == "z88" && one_of(ext, "epr 63 bin rom")) {
+    return z88_card(data);
   }
   if (core == "lynx" && tape) {
     const auto command = lynx_command(data);
@@ -462,8 +565,11 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "newbrain" && (tape || one_of(ext, "bas dat nbb"))) {
     // the power settles for 9 seconds; the tape stands still while each block is compiled
-    const std::string menu = sync.get_bool("expansion") ? "~450\n~150" : "~450";
+    const std::string menu = sync.get_bool("expansion") || sync.get_string("disks") != "0" ? "~450\n~150" : "~450";
     return menu + "LOAD\n{Play}{Tape*400}RUN\n";
+  }
+  if (core == "newbrain" && sync.get_string("disks") != "0") { // CP/M is the menu's second choice
+    return "~450{Key Down}~10{Key Down}~10\n";
   }
   if (core == "pmd85" && one_of(ext, "ptp pmd 02b")) {
     if (model == "mato") {
