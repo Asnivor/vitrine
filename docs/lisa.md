@@ -80,6 +80,22 @@ tachometer. See `src/devices/storage/floppy/controllers/lisa_fdc/README.md`.
 The 2/10 and the XL have Apple's Widget inside, on the same connector as the ProFile. Vitrine answers as a ProFile of
 the image's size in every model, which all the software takes. A blank one is `media create profile-10`.
 
+## Software
+
+Boot blocks are told by their tag, whose fifth and sixth bytes are AAAA: an image without tags doesn't start, however
+right its sectors are. The software list's `macwrkxl` is such an image; `macwrk3` has its tags.
+
+| What | Starts from |
+|---|---|
+| Lisa Office System 2.0, 3.0, 3.1; Workshop 2.0, 3.0, 3.9 | disk 1, which installs it on the hard disk |
+| Office System 1.0 | a hard disk with it installed; its floppies are the Lisa 1's |
+| MacWorks | its boot disk, which asks for the Macintosh's system disk |
+| Xenix | its boot disk; the others are tar archives that it unpacks |
+| LisaTest, CPU and burn-in tests | their own disks |
+
+With no hard disk the boot ROM ends in its menu, where Command and 2 mean the floppy drive. With one, Command and 2 just
+after the click of the loudspeaker do the same.
+
 ## Power, clock and controls
 
 The front button only asks the COP421, which turns the machine on; the system turns it off again when it is pressed

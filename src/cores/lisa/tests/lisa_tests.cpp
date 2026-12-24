@@ -6,6 +6,7 @@
 #include "cores/lisa/video.h"
 #include "host/core_settings.h"
 #include "host/firmware/firmware_manager.h"
+#include "host/media/media_files.h"
 #include "host/session.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -14,7 +15,10 @@
 #include <algorithm>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <memory>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -56,6 +60,34 @@ int lit(host::Session& session) {
     count += std::ranges::count_if(row, [](std::uint32_t pixel) { return pixel != kBlack; });
   }
   return static_cast<int>(count * 1000 / (std::int64_t{view.width} * view.height));
+}
+
+constexpr std::size_t kFloppy = 0;
+constexpr std::size_t kHardDisk = 1;
+constexpr std::size_t kDiskCopyHeader = 84;
+constexpr std::size_t kBlock = 532;
+
+std::filesystem::path local_path(const std::string& name) {
+  auto path = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/lisa/extracted" / name;
+  if (!std::filesystem::exists(path)) {
+    SKIP("No local file " + name);
+  }
+  return path;
+}
+std::vector<std::uint8_t> read_all(const std::filesystem::path& path) {
+  std::ifstream file(path, std::ios::binary);
+  return {std::istreambuf_iterator<char>(file), {}};
+}
+
+// Whether the start of a boot block is in the memory.
+bool in_memory(host::Session& session, std::span<const std::uint8_t> block) {
+  constexpr std::size_t kEnough = 64;
+  const auto* memory = session.core().service<emu::MemoryDomains>()->main_memory();
+  std::vector<std::uint8_t> bytes(static_cast<std::size_t>(memory->size()));
+  for (std::size_t i = 0; i < bytes.size(); ++i) {
+    bytes[i] = memory->peek(i);
+  }
+  return !std::ranges::search(bytes, block.first(kEnough)).empty();
 }
 
 } // namespace
@@ -150,6 +182,58 @@ TEST_CASE("Lisa: every model passes its own tests and shows its picture (local)"
   session->load_state(state);
   wait(*session, 120);
   CHECK(session->digest() == digest);
+}
+
+TEST_CASE("Lisa: every model starts a disk from its floppy drive (local)", "[lisa]") {
+  struct Case {
+    const char* model;
+    const char* disk;
+  };
+  const Case machine =
+      GENERATE(Case{"2-10", "sl/lisa/lofsys31/lod31d1.image"}, Case{"xl", "sl/lisa/macwrk3/boot.image"},
+               Case{"2-5", "sl/lisa/lisatest/testd1.image"});
+  CAPTURE(machine.model, machine.disk);
+  const auto path = local_path(machine.disk);
+  const auto disk = read_all(path);
+  auto session = make_session(machine.model);
+  CHECK(host::media_slot_for(path, *session->core().service<emu::MediaBay>()) == kFloppy);
+  session->insert_media(kFloppy, disk, "disk.image");
+
+  // with no hard disk the boot ROM shows its menu, where Command and 2 mean this drive
+  const auto& controls = session->controller();
+  auto keys = session->make_input();
+  keys.set_pressed(controls.find_button("Key Command").value(), true);
+  auto both = keys;
+  both.set_pressed(controls.find_button("Key 2").value(), true);
+  const auto block = std::span(disk).subspan(kDiskCopyHeader);
+  constexpr int kLongest = 100;
+  bool started = false;
+  for (int second = 0; second < kLongest && !started; ++second) {
+    session->run_frame(keys, {});
+    session->run_frame(keys, {});
+    for (int i = 0; i < 4; ++i) {
+      session->run_frame(both, {});
+    }
+    wait(*session, 54);
+    started = in_memory(*session, block);
+  }
+  CHECK(started);
+}
+
+TEST_CASE("Lisa: the Office System's hard disk starts by itself (local)", "[lisa]") {
+  const auto path = local_path("media/los1.0_noTools.img");
+  const auto disk = read_all(path);
+  auto session = make_session("2-5");
+  CHECK(host::media_slot_for(path, *session->core().service<emu::MediaBay>()) == kHardDisk);
+  CHECK_THROWS(session->insert_media(kFloppy, disk, "office.img"));
+  session->insert_media(kHardDisk, disk, "office.img");
+  const auto block = std::span(disk).subspan(kBlock);  // the first describes the drive
+  bool started = false;
+  for (int i = 0; i < 300 && !started; ++i) {
+    wait(*session, 20);
+    started = in_memory(*session, block);
+  }
+  CHECK(started);
 }
 
 } // namespace vitrine::cores

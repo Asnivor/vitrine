@@ -83,6 +83,7 @@ private:
   std::uint8_t sequencer_access(int address, bool writing, std::uint8_t value);
   void sequencer_tick(std::uint64_t time);
   void set_phase(int phase, bool on);
+  void rest_lines();
 
   Board board_;
   std::vector<std::uint8_t> rom_;

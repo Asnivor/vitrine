@@ -172,6 +172,7 @@ TEST_CASE("ProFile images: raw, DiskCopy and BLU", "[profile]") {
     format = ProfileFormat::kRaw;
     block = 700;
     file = ProfileImage::blank(kBlocks);
+    file[4] = file[5] = 0xaa;
     place(block * 532, block * 532 + 20);
   }
   SECTION("raw, tags last") {
@@ -218,5 +219,10 @@ TEST_CASE("ProFile images: raw, DiskCopy and BLU", "[profile]") {
 
 TEST_CASE("ProFile images: anything else is refused", "[profile]") {
   CHECK_FALSE(ProfileImage::recognise(std::vector<std::uint8_t>(1024), 819200));
+  CHECK_FALSE(ProfileImage::fits(std::vector<std::uint8_t>(1024), 819200));
+  // a blank one has only its size, which another machine's file may have as well
+  const auto blank = ProfileImage::blank(ProfileImage::kBlocks5Mb);
+  CHECK(ProfileImage::fits(blank, blank.size()));
+  CHECK_FALSE(ProfileImage::recognise(blank, blank.size()));
   CHECK_THROWS_AS(ProfileImage(std::vector<std::uint8_t>(5 * 1024 * 1024)), vitrine::devices::ProfileImageError);
 }

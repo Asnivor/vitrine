@@ -357,13 +357,16 @@ const auto kFormats = std::to_array<Format>({
     // before DiskCopy, which can hold one
     Format{"profile", "ProFile hard disk (Lisa)", Kind::HardDisk, "profile dc42 image img", "lisa",
            [](Data d, std::uint64_t size) {
-             return devices::ProfileImage::recognise(d, size) ? kSignature : kNo; }, "it has the drive's blocks of 532 bytes"},
+             if (devices::ProfileImage::recognise(d, size)) {
+               return kSignature;
+             }
+             return devices::ProfileImage::fits(d, size) ? kSize : kNo; }, "the drive's blocks of 532 bytes fit it"},
     Format{"dc42", "DiskCopy 4.2", Kind::Disk, "image img dc42 dsk", "mac apple2gs lisa", [](Data d, std::uint64_t size) {
              const auto long_at = [&](std::size_t at) {
                return static_cast<std::uint64_t>(d[at]) << 24 | static_cast<std::uint64_t>(d[at + 1]) << 16 |
                       static_cast<std::uint64_t>(d[at + 2]) << 8 | d[at + 3];
              };
-             return d.size() > 84 && d[0] >= 1 && d[0] <= 63 && d[82] == 1 && d[83] == 0 &&
+             return d.size() > 84 && d[0] <= 63 && d[82] == 1 && d[83] == 0 &&
                             84 + long_at(64) + long_at(68) == size
                         ? kSignature : kNo; }, "its header and its length agree"},
     Format{"2mg", "2IMG", Kind::Disk, "2mg 2img", "apple2 apple2gs", [](Data d, std::uint64_t) {

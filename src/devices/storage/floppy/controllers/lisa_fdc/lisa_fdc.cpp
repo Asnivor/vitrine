@@ -62,6 +62,20 @@ void LisaDiskController::connect(Sony35Drive* drive) {
   if (board_ == Board::kIwm) {
     iwm_.connect(kDriveSelect, drive, drive_time());
   }
+  rest_lines();
+}
+
+// The drive's lines as a reset leaves them: every latch low. The strobe is one of the phases, so the first pulse of it
+// after a reset must find it low.
+void LisaDiskController::rest_lines() {
+  if (drive_ == nullptr) {
+    return;
+  }
+  drive_->set_select(board_ == Board::kLisaLite);  // whose adapter turns it over
+  if (board_ == Board::kLisaLite) {
+    drive_->set_phases(drive_time(), 0);
+    drive_->set_enabled(drive_time(), false);
+  }
 }
 
 void LisaDiskController::reset() {
@@ -78,6 +92,8 @@ void LisaDiskController::reset() {
   interrupt_ = false;
   ready_ = false;
   pulse_enabled_ = false;
+  flux_known_ = false;
+  rest_lines();
   cpu_.reset_now();
 }
 

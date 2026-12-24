@@ -107,8 +107,17 @@ std::vector<std::uint8_t> ProfileImage::blank(std::uint32_t blocks) {
   return std::vector<std::uint8_t>(blocks * kBlockBytes, 0);
 }
 
-bool ProfileImage::recognise(std::span<const std::uint8_t> head, std::uint64_t size) {
+bool ProfileImage::fits(std::span<const std::uint8_t> head, std::uint64_t size) {
   return find_shape(head, size).has_value();
+}
+
+bool ProfileImage::recognise(std::span<const std::uint8_t> head, std::uint64_t size) {
+  const auto shape = find_shape(head, size);
+  if (!shape) {
+    return false;
+  }
+  return shape->format != ProfileFormat::kRaw ||
+         (head.size() >= kBlockBytes && (is_boot_tag(head, 0) || is_boot_tag(head, kDataBytes)));
 }
 
 ProfileImage::Place ProfileImage::place(std::uint32_t block) const {
