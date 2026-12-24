@@ -332,12 +332,9 @@ private:
   static constexpr devices::X86Isa kIsa = devices::X86Isa::k8086;
   static constexpr std::uint32_t kConventionalEnd = 0xA0000;
   static constexpr std::uint32_t kPageMask = (1U << Board::kPageBits) - 1;
-  // READY is low for six clocks from the third of a DMA cycle: the controller's S3 and S4, and the adapters' own
-  // timing.
   static constexpr bool kWordBus = Processor::kQueueSize == 6;
-  // The controller's clock is the processor's, or half an 8086's at 8 MHz, whose board holds it for four of them.
+  // The controller's clock is the processor's, or half an 8086's at 8 MHz.
   static constexpr int kDmaClocks = kWordBus ? 2 : 1;
-  static constexpr int kDmaWaits = kWordBus ? 8 : 6;
   // From a request at the 8259 to the processor: up to 350 ns in the chip, then the processor's synchroniser.
   static constexpr int kInterruptDelay = 4;
 
@@ -366,7 +363,7 @@ private:
     dma.clock(board_);
     board_.after_dma_clock();
     if (before == State::k1 && dma.state() == State::k2) {
-      dma_waits_ = kDmaWaits;
+      dma_waits_ = board_.dma_waits();
     }
     if (!dma.hrq()) {
       holding_ = false;

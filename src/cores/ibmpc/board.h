@@ -121,6 +121,8 @@ public:
     return shared_pages_[address >> kPageBits] ? shared_wait(address, cycle_start, word) : 0;
   }
   [[nodiscard]] int port_wait(std::uint32_t port, bool write, bool word) const;
+  // How long READY is low from the third clock of a DMA cycle.
+  [[nodiscard]] int dma_waits() const { return dma_waits_; }
 
   std::uint8_t read_port(std::uint16_t port, std::int64_t time);
   void write_port(std::uint16_t port, std::uint8_t value, std::int64_t time);
@@ -270,6 +272,7 @@ protected:
   std::int64_t processor_ticks_ = kProcessor477;
 
   bool refresh_clock_ = false; // the timer's output 1 as the refresh flip-flop has it
+  int dma_waits_ = 0;
 
   Keyboard keyboard_;
   std::optional<SerialMouse> mouse_;

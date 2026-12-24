@@ -17,6 +17,12 @@ constexpr int kDmaClock = 2;     // the controller has half the processor's cloc
 constexpr int kMostDmaClocks = 1000;
 // The sound chip holds the processor for 32 of its clocks while it takes a byte (SN76496 data sheet, READY).
 constexpr std::int64_t kToneWait = 32 * SoundCards::kSoundTicks;
+// The memory is refreshed by the board and not by DMA. How long that holds the processor isn't in the manuals: these
+// are fitted to TOPBENCH's figures of a real TX and a real TL (docs/ibmpc.md, section 10), with the PC's time between
+// two.
+constexpr std::int64_t kRefreshPeriod = 15 * kMicrosecond;
+constexpr std::int64_t kTxRefresh = 13 * kProcessor8;
+constexpr std::int64_t kTlRefresh = 20 * kProcessor8;
 
 } // namespace
 
@@ -25,11 +31,15 @@ void Tandy286Board::reset(std::int64_t time, bool cold) {
     clear_memory();
   }
   stall_ = 0;
+  refresh_event_ = time + kRefreshPeriod;
   Board::reset(time);
 }
 
 void Tandy286Board::run_events(std::int64_t time) {
   Board::run_events(time);
+  if (refresh_event_ <= time) {
+    run_refresh();
+  }
   if (dma_.active()) {
     run_dma();
     schedule();
@@ -50,6 +60,15 @@ void Tandy286Board::run_dma() {
   }
   dma_.set_hlda(false);
   stall_ += clocks * kDmaClock;
+}
+
+// The timer has an event more often than this, so the refreshes need none of their own.
+void Tandy286Board::run_refresh() {
+  const std::int64_t held = config_.model == Model::kTandy1000Tx ? kTxRefresh : kTlRefresh;
+  do {
+    refresh_event_ += kRefreshPeriod;
+    stall_ += static_cast<int>(held / processor_ticks_);
+  } while (refresh_event_ <= now_);
 }
 
 bool Tandy286Board::take_processor_reset() {
@@ -111,7 +130,10 @@ void Tandy286Board::write_port(std::uint16_t port, std::uint8_t value, std::int6
 
 void Tandy286Board::sync_state(emu::StateArchive& archive) {
   Board::sync_state(archive);
-  archive.section("tandy286", 1, [&] { archive.sync("stall", stall_); });
+  archive.section("tandy286", 2, [&] {
+    archive.sync("stall", stall_);
+    archive.sync("refresh_event", refresh_event_);
+  });
 }
 
 } // namespace vitrine::cores::ibmpc

@@ -59,8 +59,10 @@ public:
 private:
   [[nodiscard]] static std::uint32_t wrapped(std::uint32_t address) { return address & (kAddressSpace - 1); }
   void run_dma();
+  void run_refresh();
 
   int stall_ = 0;
+  std::int64_t refresh_event_ = 0;
 };
 
 } // namespace vitrine::cores::ibmpc

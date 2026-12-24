@@ -86,6 +86,28 @@ constexpr int kNarrowMemoryWaits = 4;
 constexpr int kNarrowMemoryWordWaits = 12;
 constexpr int kNarrowPortWaits = 6;
 constexpr int kNarrowPortWordWaits = 16;
+// The M24's display has the whole of the bus. This is what brings TOPBENCH's figure for a display's memory to the one
+// that its author measured on an AT&T 6300.
+constexpr int kM24VideoWaits = 8;
+constexpr std::uint32_t kM24VideoBytes = 0x8000;
+
+// The clocks that a DMA cycle, which is nearly always a refresh, holds the processor. On IBM's boards: the controller's
+// S3 and S4, and the adapters' own timing. The PC1512's and the SL/2's is four clocks of a controller at half the
+// speed. The other two are fitted to TOPBENCH's figures of real machines (docs/ibmpc.md, section 10): an AT&T 6300, and
+// for the PC1640 Amstrad's PC20 and PC2086, which measure alike.
+constexpr int dma_waits_of(Model model) {
+  switch (model) {
+  case Model::kM24:
+    return 18;
+  case Model::kPc1640:
+    return 14;
+  case Model::kPc1512:
+  case Model::kTandy1000Sl2:
+    return 8;
+  default:
+    return 6;
+  }
+}
 constexpr int kCycleClocks = 4;
 constexpr std::size_t kNowhere = ~std::size_t{0};
 
@@ -179,6 +201,7 @@ Board::Board(const BoardConfig& config, RomSet roms, emu::ControllerDefinition& 
     : config_(config), ram_(config.ram_bytes), rom_(kAddressSpace - kRomStart, kOpenBus),
       keyboard_(controller, keyboard_kind(config.model), config.digital_joystick),
       game_port_(controller, config.joysticks), disks_(disks_config(config, controller)), cards_(config.sound, synth_) {
+  dma_waits_ = dma_waits_of(config.model);
   if (config.mouse) {
     mouse_.emplace(controller);
   }
@@ -823,6 +846,9 @@ void Board::poke(std::uint32_t address, std::uint8_t value) {
 
 int Board::shared_wait(std::uint32_t address, std::int64_t cycle_start, bool word) const {
   if (is_fast_8086(config_.model)) {
+    if (m24_video_ && address >= kColorMemory && address < kColorMemory + kM24VideoBytes) {
+      return kM24VideoWaits;
+    }
     if (!amstrad_video_ || address < kColorMemory || address >= kColorMemory + AmstradVideo::kWindowBytes) {
       return word ? kNarrowMemoryWordWaits : kNarrowMemoryWaits;
     }
@@ -842,7 +868,8 @@ int Board::shared_wait(std::uint32_t address, std::int64_t cycle_start, bool wor
     // The display takes most of the memory's time: the processor has one access in 16 dots on the PCjr, whose memory is
     // half as wide, and one in 8 on the Tandy. The request is seen 6 dots into the cycle, and the byte is there 5 after
     // its turn begins, by when an undisturbed cycle has 6 to go.
-    const std::int64_t period = pcjr() ? 16 : 8;
+    // A TX or TL has as few turns as a PCjr, going by TOPBENCH's figures of real ones.
+    const std::int64_t period = pcjr() || is_tandy_286(config_.model) ? 16 : 8;
     const std::int64_t seen = cycle_start / kDotTicks + 6;
     const std::int64_t turn = (period - seen % period) % period;
     ticks = std::max<std::int64_t>(0, turn + 5 - 6) * kDotTicks;
