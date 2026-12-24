@@ -6,7 +6,7 @@
 namespace vitrine::cores::lisa {
 namespace {
 
-constexpr int kVolumeStep = 1700;  // half the swing of the quietest; three resistors, each half the last, make the rest
+constexpr int kVolumeStep = 3400;  // the swing of the quietest; three resistors, each half the last, make the rest
 
 } // namespace
 
@@ -18,7 +18,7 @@ void Sound::set_tone(bool high, std::uint64_t time) {
   }
   tone_ = high;
   if (!halved_) {
-    output_ = high;
+    output_ = !high;  // the line rests high
   } else if (high) {
     output_ = !output_;
   }
@@ -31,7 +31,9 @@ void Sound::set_volume(int volume, std::uint64_t time) {
 }
 
 void Sound::set_level(std::uint64_t time) {
-  const int level = output_ ? volume_ * kVolumeStep : -volume_ * kVolumeStep;
+  // A transistor pulls the volume's voltage to the ground for one half of the wave, so a silent speaker doesn't hear the
+  // volume change.
+  const int level = output_ ? volume_ * kVolumeStep : 0;
   if (level != level_) {
     const auto offset = static_cast<std::uint32_t>(time > start_ ? time - start_ : 0);
     synth_.add_delta(offset, level - level_, level - level_);
