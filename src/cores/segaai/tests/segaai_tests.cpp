@@ -20,6 +20,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <filesystem>
+#include <numeric>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -80,7 +81,16 @@ std::vector<int> data_track(const std::vector<bool>& bits, double half_cell_seco
     }
     track[sample] = static_cast<int>(sum / kParts);
   }
-  return track;
+  // A tape rounds the edges.
+  constexpr std::size_t kRounded = 4; // samples
+  std::vector<int> rounded(track.size());
+  for (std::size_t sample = 0; sample < track.size(); ++sample) {
+    const std::size_t from = sample >= kRounded - 1 ? sample - (kRounded - 1) : 0;
+    rounded[sample] = std::accumulate(track.begin() + static_cast<std::ptrdiff_t>(from),
+                                      track.begin() + static_cast<std::ptrdiff_t>(sample) + 1, 0) /
+                      static_cast<int>(kRounded);
+  }
+  return rounded;
 }
 
 // A WAV with the track on the right and a steady level on the left.

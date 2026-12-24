@@ -34,7 +34,7 @@ Vitrine's own, written from:
 ## Tests
 
 `tests/v9938_tests.cpp` (`[v9938]`): every command and logical operation, the bitmap modes' pixel packing, the
-line interrupt, the ports and the 64K bank carry, the pattern and text modes with the blink, sprite mode 2 with
+line interrupt (also below the picture, where the count goes on), the ports and the 64K bank carry, the pattern and text modes with the blink, sprite mode 2 with
 CC and the ninth-sprite flag, YJK, YAE, the mask and the two-page scroll, a command saved and replayed part way
 through, and interlace with even/odd pages. The MSX core's `[msx2]` tests run real software on it.
 
