@@ -360,6 +360,8 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/imd/imd.cpp
   storage/floppy/formats/luxor/abc_disk.cpp
   storage/floppy/formats/luxor/abc_disk.h
+  storage/floppy/formats/luxor/abc_dos.cpp
+  storage/floppy/formats/luxor/abc_dos.h
   storage/floppy/formats/imd/imd.h
   storage/floppy/formats/td0/td0_format.cpp
   storage/floppy/media/flux_disk.cpp

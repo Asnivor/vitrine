@@ -118,8 +118,8 @@ private:
 
 std::unique_ptr<FilingSystem> filing_system(const std::shared_ptr<const Source>& source,
                                             const std::optional<FluxLayout>& layout) {
-  // these two have marks that nothing else does; a disk with both starts OS-9 and keeps its files under DragonDOS
-  for (const auto open : {open_dragon_dos, open_os9_rbf}) {
+  // these have marks that nothing else does; a disk of the first two starts OS-9 and keeps its files under DragonDOS
+  for (const auto open : {open_dragon_dos, open_os9_rbf, open_abc_dos}) {
     if (auto files = open(source)) {
       return files;
     }
@@ -454,7 +454,7 @@ void settle(Medium& m) {
   }
   const auto files = m.volumes.front().files->name();
   const auto fits = [&](const Format& f) {
-    static constexpr std::array<std::pair<std::string_view, std::string_view>, 17> kUsual = {
+    static constexpr std::array<std::pair<std::string_view, std::string_view>, 18> kUsual = {
         {{"Commodore", "d64 d71 d81 d80 d82"},
          {"AmigaDOS", "adf hdf"},
          {"PFS3", "hdf"},
@@ -471,6 +471,7 @@ void settle(Medium& m) {
          {"ISO 9660", "iso"},
          {"Agat DOS", "agat aim"},
          {"RT-11", "sectors bkd"},
+         {"Luxor", "abc"},
          {"", "sectors hdf"}}};
     const auto usual = std::ranges::find_if(kUsual, [&](const auto& u) { return files.starts_with(u.first); });
     return usual->second.find(f.id) != std::string_view::npos;

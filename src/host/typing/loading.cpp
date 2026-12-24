@@ -333,6 +333,30 @@ std::string korvet_disk(Bytes data, std::string_view name) {
   return program.empty() ? std::string{} : "~800" + program + "\n";
 }
 
+// A Luxor ABC's: the only BASIC program on the disk, or the one that a disk of several starts with, or the one that lists
+// its files. A disk without ABC-DOS's directory (CP/M's) starts by itself.
+std::string abc_disk(Bytes data, std::string_view name, bool abc80) {
+  const auto files = disk_files(data, name);
+  std::vector<const DiskFile*> programs;
+  for (const auto& file : files) {
+    const bool plain = std::ranges::all_of(file.name, [](unsigned char c) { return std::isalnum(c) != 0; });
+    if (plain && file.extension == "bac") {
+      programs.push_back(&file);
+    }
+  }
+  const DiskFile* chosen = programs.size() == 1 ? programs.front() : nullptr;
+  for (const std::string_view choice : {"start", "meny", "menu", "lib"}) {
+    const auto found = std::ranges::find_if(programs, [&](const DiskFile* file) { return lower(file->name) == choice; });
+    if (chosen == nullptr && found != programs.end()) {
+      chosen = *found;
+    }
+  }
+  if (chosen == nullptr) {
+    return {};
+  }
+  return abc80 ? "~200RUN \"" + chosen->name + "\"\n" : "~300RUN " + chosen->name + "\n";
+}
+
 // The words in brackets of a TOSEC name, which for a BBC disk say what to run: "(1984)(Micro Power)[a][STOCK]".
 bool named_by(std::string_view name, std::string_view file) {
   const auto dot = file.rfind('.'); // "D.STOCK" is in the directory D
@@ -562,6 +586,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
       return {};
     }
     return model == "agat9" ? "~100{Ctrl+Reset}~50C600G\n" : "~100{Ctrl+Reset}~50C300G\n";
+  }
+  if ((core == "abc80" || core == "abc800") && one_of(ext, "img dsk td0 imd")) {
+    return abc_disk(data, name, core == "abc80");
   }
   if (core == "korvet" && ext == "kdi") {
     return korvet_disk(data, name);

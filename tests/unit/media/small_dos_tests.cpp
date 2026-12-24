@@ -216,6 +216,45 @@ TEST_CASE("Media: an Agat's 840K disk gives its files, with their Russian names"
   }
 }
 
+TEST_CASE("Media: a Luxor ABC disk gives its files, whatever the image is called", "[media]") {
+  Bytes d(80 * 2 * 16 * 256, 0xE5);
+  // the directory at sector 16; the file's list of parts and its first sectors in the cluster at 36, the rest at 72
+  put(d, 16 * 256 + 0x10, {1, 0x20, 6, 0});
+  put(d, 16 * 256 + 0x14, "R[KNA   BAC\xFF");
+  put(d, 36 * 256, {0x10, 0, 0, 0xFF, 1, 0x20, 2, 0x40, 0xFF, 0xFF});
+  for (unsigned n = 1; n <= 5; ++n) {
+    const std::size_t sector = n < 4 ? 36 + n : 72 + n - 4;
+    put(d, sector * 256, {0x10, n, 0});
+    put(d, sector * 256 + 3, Bytes(253, static_cast<std::uint8_t>(n)));
+  }
+  // an entry whose first sector is another file's is none of the disk's
+  put(d, 16 * 256 + 0x20, {1, 0x20, 6, 0});
+  put(d, 16 * 256 + 0x24, "OLD     BAC\xFF");
+  for (const auto* name : {"a.img", "a.xyz"}) {
+    INFO(name);
+    const auto m = media::open_medium(d, name);
+    REQUIRE(m.volumes.size() == 1);
+    REQUIRE(m.volumes[0].files);
+    const auto& files = *m.volumes[0].files;
+    CHECK(files.name() == "Luxor ABC-DOS");
+    const auto list = files.list();
+    REQUIRE(list.size() == 1);
+    CHECK(list[0].name == "RÄKNA.BAC");
+    CHECK(list[0].size == 5 * 253);
+    const auto data = files.read(list[0]);
+    CHECK(data.whole());
+    REQUIRE(data.bytes.size() == 5 * 253);
+    CHECK(data.bytes[0] == 1);
+    CHECK(data.bytes[4 * 253] == 5);
+  }
+  put(d, 73 * 256, {0x20}); // its last sector is no longer its own
+  const auto m = media::open_medium(d, "a.img");
+  REQUIRE(m.volumes[0].files);
+  const auto data = m.volumes[0].files->read(m.volumes[0].files->list().at(0));
+  CHECK_FALSE(data.whole());
+  CHECK(data.bytes.size() == 4 * 253);
+}
+
 TEST_CASE("Media: an RT-11 disk gives its files, from each part of its directory", "[media]") {
   constexpr std::size_t kBlock = 512, kDirectory = 6 * kBlock;
   Bytes d(800 * kBlock, 0);

@@ -165,8 +165,15 @@ Keyboard::Keyboard(emu::ControllerDefinition& controller, Kind kind, std::vector
 std::map<std::string, std::string> Keyboard::bindings() { return MatrixKeyboard::bindings(rows(Kind::Abc77)); }
 
 void Keyboard::power_on() {
+  credit_ = 0;
+  port_1_ = 0xFF;
+  port_2_ = 0xFF;
   strobe_ = true;
   row_ = 0;
+  key_down_line_ = true;
+  from_keyboard_line_ = true;
+  receive_shift_ = 0;
+  character_ = 0;
   serial_cycle_ = 0;
   serial_clock_ = false;
   clocks_ = 0;

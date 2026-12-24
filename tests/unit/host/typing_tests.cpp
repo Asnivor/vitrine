@@ -212,6 +212,31 @@ TEST_CASE("A Korvet's disk names its one program", "[typing]") {
   CHECK(loading("korvet", "a.kdi", disk).empty());
 }
 
+TEST_CASE("A Luxor ABC's disk runs its one program, or the one that starts it", "[typing]") {
+  std::vector<std::uint8_t> disk(80 * 2 * 16 * 256, 0xE5);
+  const auto add = [&](std::size_t index, std::string_view name) {
+    // the directory is at sector 16, and each file has a cluster of its own from sector 36 on
+    const std::size_t entry = 16 * 256 + 16 * (index + 1);
+    const auto number = static_cast<std::uint8_t>(16 * (index + 1));
+    const auto place = static_cast<std::uint8_t>(0x20 * (index + 1));
+    const std::vector<std::uint8_t> where{1, place, 1, 0};
+    const std::vector<std::uint8_t> parts{number, 0, 0, 0xFF, 1, place, 0xFF};
+    std::ranges::copy(where, disk.begin() + static_cast<std::ptrdiff_t>(entry));
+    std::ranges::copy(name, disk.begin() + static_cast<std::ptrdiff_t>(entry + 4));
+    disk[entry + 15] = 0xFF;
+    std::ranges::copy(parts, disk.begin() + static_cast<std::ptrdiff_t>((36 + 4 * index) * 256));
+  };
+  CHECK(loading("abc800", "a.img", disk).empty()); // CP/M's, perhaps
+  add(0, "SKOLBAS BAC");
+  add(1, "CMDINT  SYS");
+  CHECK(loading("abc800", "a.img", disk) == "~300RUN SKOLBAS\n");
+  add(2, "LIB     BAC");
+  CHECK(loading("abc800", "a.img", disk) == "~300RUN LIB\n");
+  add(3, "START   BAC");
+  CHECK(loading("abc80", "a.img", disk) == "~200RUN \"START\"\n");
+  CHECK(loading("abc80", "a.wav", {}) == "~150RUN CAS:\n{Play}");
+}
+
 TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   // a Dragon's machine code and BASIC
   const auto code = bytes(std::string_view("\x55\x3C\x00\x0FGAME    \x02\x00\x00\x00\x00\x00\x00", 19));

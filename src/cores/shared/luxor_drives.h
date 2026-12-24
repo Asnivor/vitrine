@@ -6,6 +6,7 @@
 #include "cores/shared/slot_bay.h"
 #include "devices/storage/drives/luxor_55_21046/luxor_55_21046.h"
 #include "devices/storage/floppy/drives/floppy_drive.h"
+#include "devices/storage/floppy/formats/luxor/abc_dos.h"
 #include "devices/storage/floppy/media/flux_disk.h"
 #include "emu/core.h"
 #include "emu/services.h"
@@ -57,7 +58,7 @@ public:
 private:
   struct Medium {
     std::shared_ptr<devices::FluxDisk> disk;
-    bool interleaved = false;
+    devices::AbcSectorOrder order; // of the image it came from
   };
 
   // One drive's queue of disks.

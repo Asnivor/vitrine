@@ -105,7 +105,7 @@ std::size_t LuxorDrives::Slot::add(std::vector<std::uint8_t> image, std::string 
   } catch (const devices::DiskFormatError& error) {
     throw std::runtime_error(error.what());
   }
-  medium.interleaved = devices::is_interleaved_abc_disk(image);
+  medium.order = devices::abc_sector_order(image).value_or(devices::AbcSectorOrder{});
   drives_.check_unit(*medium.disk);
   const std::uint64_t hash = fnv1a64(std::as_bytes(std::span(image)));
   return enqueue(std::move(name), hash, std::move(medium));
@@ -119,7 +119,7 @@ std::optional<emu::MediaBay::Written> LuxorDrives::Slot::written(std::size_t ind
   if (!entry.value.disk->has_writes()) {
     return std::nullopt;
   }
-  return devices::write_abc_disk(*entry.value.disk, entry.name, entry.value.interleaved);
+  return devices::write_abc_disk(*entry.value.disk, entry.name, entry.value.order);
 }
 
 std::optional<bool> LuxorDrives::Slot::write_protected() const {
