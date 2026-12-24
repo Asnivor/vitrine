@@ -5,6 +5,7 @@
 
 #include "devices/storage/floppy/analysis/gcr_disk_info.h"
 #include "devices/storage/floppy/formats/apple/apple_disk.h"
+#include "devices/storage/floppy/media/amiga_format.h"
 #include "devices/storage/floppy/media/fm_format.h"
 #include "devices/storage/floppy/media/mfm_format.h"
 #include "media/medium/recorded.h"
@@ -72,6 +73,32 @@ std::vector<IdField> id_fields(const devices::MfmTrack& track) {
 
 int ahead(int from, int to, int round) { return ((to - from) % round + round) % round; }
 
+MapTrack amiga_track(const devices::MfmTrack& track, const std::vector<devices::SectorLocation>& found) {
+  namespace amiga = devices::amiga_format;
+  const int cells = track.cell_count();
+  MapTrack out;
+  out.encoding = "MFM, the Amiga's";
+  out.bytes = cells / kMfmCells;
+  for (const auto& [s, data] : found) {
+    MapSector m;
+    m.track = s.c;
+    m.head = s.h;
+    m.number = s.r;
+    m.bytes = amiga::kSectorBytes;
+    m.id_ok = s.id_crc_ok;
+    m.data_ok = s.data_crc_ok;
+    const int start = ahead(amiga::kHeaderCells, data, cells);
+    for (int i = 0; i < amiga::kSectorCells && !m.weak; ++i) {
+      m.weak = track.weak((start + i) % cells);
+    }
+    m.start = static_cast<double>(start) / cells;
+    m.length = static_cast<double>(amiga::kSectorCells) / cells;
+    out.sectors.push_back(m);
+  }
+  std::ranges::stable_sort(out.sectors, {}, &MapSector::start);
+  return out;
+}
+
 MapTrack flux_track(const devices::MfmTrack& track) {
   MapTrack out;
   const int cells = track.cell_count();
@@ -88,6 +115,9 @@ MapTrack flux_track(const devices::MfmTrack& track) {
     found = std::move(single);
     again = devices::fm_format::decode_sector_locations(track, four);
     width = kFmCells;
+  }
+  if (const auto amiga = devices::amiga_format::decode_sector_locations(track); amiga.size() > found.size()) {
+    return amiga_track(track, amiga);
   }
   out.encoding = found.empty() ? "" : width == kMfmCells ? "MFM" : "FM";
   out.bytes = cells / width;
@@ -536,14 +566,21 @@ void sum_up(DiskMap& map) {
 
 DiskMap disk_map(const Medium& medium) {
   const auto* f = medium.format();
-  if (f == nullptr || f->kind != Kind::Disk || medium.sectors == nullptr) {
+  if (f == nullptr || f->kind != Kind::Disk) {
     throw std::runtime_error("only a floppy disk has tracks to show");
   }
-  if (medium.data == nullptr || medium.sectors->size() > kLargestFloppy) {
+  // A recorded disk has its tracks to show even if nothing on them can be read.
+  const bool flux = is_one_of(f->id, {"edsk", "dsk", "hfe",     "hxcmfm", "scp",  "ipf", "ctraw", "udi", "fdi",
+                                      "td0",  "d88", "pc98fdi", "nfd",    "oric", "stx", "vdk",   "imd", "dim",
+                                      "apd",  "jfd", "dmk",     "jv3",    "jv1",  "sad", "sdf",   "sbt"});
+  if (medium.sectors == nullptr && (!flux || medium.data == nullptr)) {
+    throw std::runtime_error("none of its sectors can be read");
+  }
+  if (medium.data == nullptr || (medium.sectors != nullptr && medium.sectors->size() > kLargestFloppy)) {
     throw std::runtime_error("a hard disk's tracks aren't shown: its drive keeps them to itself");
   }
   DiskMap out;
-  const auto size = medium.sectors->size();
+  const std::uint64_t size = medium.sectors != nullptr ? medium.sectors->size() : 0;
   if (is_one_of(f->id, {"g64", "g71", "p64", "c64nib", "nbz"})) {
     out = gcr_map(recorded_gcr(*f, *medium.data), true, f->id == "g71", size);
   } else if (f->id == "d64" || f->id == "d71") {
@@ -552,10 +589,10 @@ DiskMap disk_map(const Medium& medium) {
     out = commodore_8050_map(*medium.sectors, f->id == "d82" ? 2 : 1);
   } else if (is_one_of(f->id, {"woz", "nib"}) && size <= 163'840) {
     out = apple_map(devices::apple_disk::Image::load(*medium.data, f->id), size);
-  } else if (is_one_of(f->id, {"edsk", "dsk", "hfe",     "hxcmfm", "scp",  "ipf", "ctraw", "udi", "fdi",
-                               "td0",  "d88", "pc98fdi", "nfd",    "oric", "stx", "vdk",   "imd", "dim",
-                               "apd",  "jfd", "dmk",     "jv3",    "jv1",  "sad", "sdf",   "sbt"})) {
-    out = flux_map(recorded_disk(*f, *medium.data), medium.layout);
+  } else if (flux) {
+    const auto disk = recorded_disk(*f, *medium.data);
+    const auto commodore = f->id == "ipf" && !medium.layout ? commodore_from_cells(disk) : std::nullopt;
+    out = commodore ? gcr_map(*commodore, true, false, size) : flux_map(disk, medium.layout);
   } else if (const auto shape = shape_of(f->id, size, *medium.sectors, medium.layout)) {
     out = plain_map(*medium.sectors, *shape);
   } else {

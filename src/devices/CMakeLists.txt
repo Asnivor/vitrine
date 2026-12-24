@@ -376,6 +376,8 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/td0/td0_format.cpp
   storage/floppy/media/flux_disk.cpp
   storage/floppy/media/flux_disk.h
+  storage/floppy/media/amiga_format.cpp
+  storage/floppy/media/amiga_format.h
   storage/floppy/media/fm_format.cpp
   storage/floppy/media/fm_format.h
   storage/floppy/media/mfm_format.cpp
