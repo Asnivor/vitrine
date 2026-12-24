@@ -31,7 +31,7 @@ TEST_CASE("MK14 keys, display and running a program", "[mk14]") {
     TestMachine machine("mk14", "mk14", {{"monitor", monitor}});
     cores::testing::check_board(machine);
     machine.run(30);
-    press_keys(machine, "MEM 0 F 2 0 TERM C 4 TERM MEM", 10, 10);
+    press_keys(machine, monitor == "2" ? "0 F 2 0 TERM C 4 TERM" : "MEM 0 F 2 0 TERM C 4 TERM MEM", 10, 10);
     CHECK(machine.peek(0xF20) == 0xC4);
     machine.press({"Key RESET"});
     machine.insert("program", kCounter, "counter.bin");
@@ -43,7 +43,7 @@ TEST_CASE("MK14 keys, display and running a program", "[mk14]") {
 
 TEST_CASE("MK14 with its VDU runs Falling Man (local)", "[mk14][local]") {
   TestMachine machine("mk14", "mk14", {{"vdu", true}, {"ram", std::string("2176")}});
-  machine.run(5);
+  machine.run(30);
   const int before = machine.lit_pixels();
   machine.insert_file("program", kSoftware / "fallman/fallman.bin");
   machine.run(5);

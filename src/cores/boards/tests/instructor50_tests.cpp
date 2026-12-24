@@ -30,9 +30,10 @@ TEST_CASE("Instructor 50 keys, display and running a program", "[instructor50]")
   machine.run(30);
   press_keys(machine, "MEM 0 ENT/NXT 0 C ENT/NXT 0 1 ENT/NXT 0 0 ENT/NXT");
   CHECK(machine.memory(0, 3) == std::vector<std::uint8_t>{0x0C, 0x01, 0x00});
+  press_keys(machine, "MON"); // (it keeps the place that it stops at, so the program and its own come after)
   machine.insert("program", kCounter, "counter.bin");
   machine.run(3);
-  press_keys(machine, "MON RUN");
+  press_keys(machine, "RUN");
   machine.run(5);
   CHECK(machine.peek(0x100) != 0);
   press_keys(machine, "MON");

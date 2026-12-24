@@ -84,6 +84,7 @@ protected:
     int width;       // of the picture
     int height;
     Colour board;
+    int monitor_frames = 20; // from a power-on until the monitor has cleared its memory and takes keys
   };
   // A program and where it starts. The machine's monitor is left ready to run it.
   using Program = devices::MemoryImage;
@@ -128,8 +129,6 @@ protected:
   emu::ByteSpanDomain display_domain_;
 
 private:
-  static constexpr int kMonitorFrames = 20; // the monitor is up well before
-
   // ---- emu::OnScreenKeyboard ----
   [[nodiscard]] std::vector<emu::KeyboardRow> keyboard_layout() const override { return keyboard_.layout(); }
   [[nodiscard]] emu::KeyboardStyle keyboard_style() const override { return {style_}; }
@@ -143,7 +142,9 @@ private:
   std::vector<bool> down_;
 
   Program program_;
-  int program_wait_ = 0; // frames until the program goes in; 0 when there is nothing to do
+  int monitor_frames_;
+  int monitor_wait_ = 0;       // frames until the monitor is up
+  bool program_waits_ = false; // the program goes in then
   ImageSlot program_slot_;
 };
 

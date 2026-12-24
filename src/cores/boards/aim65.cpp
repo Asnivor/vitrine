@@ -121,7 +121,7 @@ std::vector<MatrixRow> keyboard_rows() {
         key("Key O", "O", "", 3, 3, "O", 1.0f, MatrixKey::kPlain),
         key("Key P", "P", "", 2, 2, "P", 1.0f, MatrixKey::kPlain),
         key("Key -", "-", "=", 3, 2, "-", 1.0f, MatrixKey::kPlain), key("Key F2", "F2", "[", 6, 7, "]", 1.0f, kAccent),
-        key("Key RETURN", "RETURN", "", 3, 0, "Return, Keypad Enter", 1.4f, kModifier)},
+        key("Key RETURN", "RETURN", "", 3, 0, "Return, Keypad Enter", 1.3f, kModifier)},
        0.0f},
       {{key("Key CTRL", "CTRL", "", 4, 0, "Left Ctrl, Right Ctrl", 1.0f, kShift),
         key("Key A", "A", "", 1, 6, "A", 1.0f, MatrixKey::kPlain),

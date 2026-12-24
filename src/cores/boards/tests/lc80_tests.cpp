@@ -29,7 +29,7 @@ TEST_CASE("LC 80 keys, display and running a program", "[lc80]") {
     INFO(model);
     TestMachine machine("lc80", model, {{"ram", std::string("4")}});
     cores::testing::check_board(machine);
-    machine.run(200);
+    machine.run(800); // its tune and its greeting
     press_keys(machine, "ADR 2 0 0 0 DAT 2 1 + 8 0 + 2 0 + 3 4 + 1 8 + F D");
     CHECK(machine.memory(0x2000, 6) == kCounter);
     press_keys(machine, "ADR 2 0 0 0 EX");
@@ -41,7 +41,7 @@ TEST_CASE("LC 80 keys, display and running a program", "[lc80]") {
 TEST_CASE("LC 80 programs from files start with EX", "[lc80]") {
   TestMachine machine("lc80", "lc80");
   machine.insert("program", kCounter, "counter.bin");
-  machine.run(200);
+  machine.run(800);
   CHECK(machine.memory(0x2000, 6) == kCounter);
   press_keys(machine, "EX");
   machine.run(5);

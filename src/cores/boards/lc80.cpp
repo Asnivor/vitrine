@@ -35,6 +35,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <map>
 #include <memory>
 #include <span>
 #include <stdexcept>
@@ -239,6 +240,8 @@ Model model_of(const SettingsValues& settings) {
          : model == "lc80e"  ? Model::Chess
                              : Model::TwoRoms;
 }
+// The monitor tests the memory, then plays its tune and greets its user before it takes a key; version 2 is quick.
+int monitor_frames(const SettingsValues& settings) { return model_of(settings) == Model::Version2 ? 160 : 750; }
 int clock_of(const SettingsValues& settings) { return model_of(settings) == Model::Chess ? kChessClockHz : kClockHz; }
 
 // A piece of a model's ROM.
@@ -282,7 +285,8 @@ class Lc80 final : public BoardMachine {
 public:
   explicit Lc80(const CoreCreateParams& params)
       : BoardMachine({"LC 80", "lc80", clock_of(params.sync_settings), clock_of(params.sync_settings) / kFramesASecond,
-                      kDigits, static_cast<int>(kDigits) + 1, kPictureWidth, kPictureHeight, kBoardBrown},
+                      kDigits, static_cast<int>(kDigits) + 1, kPictureWidth, kPictureHeight, kBoardBrown,
+                      monitor_frames(params.sync_settings)},
                      keyboard_rows(), {"hex", "txt", "bin"}, read_program),
         decoded_(model_of(params.sync_settings) == Model::Chess ? 0x7FFF : 0x3FFF),
         ram_size_(static_cast<std::size_t>(std::stoi(params.sync_settings.get_string("ram"))) * 1024), link_{this},
@@ -657,6 +661,11 @@ public:
          {{"2f7b3fd046c965185606253f6cd9372da289ca6f", 0x1000, "chess, C000"}}},
     };
     return kFirmware;
+  }
+
+  std::vector<std::string> per_model_sync_keys() const override { return {"ram"}; }
+  std::map<std::string, SettingValue> model_sync_defaults(std::string_view model) const override {
+    return {{"ram", std::string(model == "lc80_2" || model == "lc80e" ? "4" : "1")}}; // four chips
   }
 
   std::map<std::string, std::string> default_bindings() const override {

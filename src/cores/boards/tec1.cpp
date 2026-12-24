@@ -441,8 +441,8 @@ private:
     update_outputs();
   }
   void update_outputs() {
-    // The digits' lines run from the right: bit 0 is the last of the address, bit 4 the last of the data.
-    constexpr std::array<std::uint8_t, kDigits> kDigitOf{3, 2, 1, 0, 5, 4};
+    // The digits' lines run from the right: bit 0 is the last of the data, bit 2 the last of the address.
+    constexpr std::array<std::uint8_t, kDigits> kDigitOf{5, 4, 3, 2, 1, 0};
     // Segments a to g and the point, as the port has them: a, f, g, b, point, c, e, d.
     constexpr std::array<std::uint8_t, 8> kSegmentOf{0, 5, 6, 1, 7, 2, 4, 3};
     std::uint32_t digits = 0;

@@ -28,9 +28,9 @@ TEST_CASE("PMI-80 keys, display and running a program", "[pmi80]") {
   TestMachine machine("pmi80", "pmi80");
   cores::testing::check_board(machine);
   machine.run(20);
-  press_keys(machine, "RE M 1 C 0 0 = 2 1 = 8 0 = 1 C = 3 4 = C 3 = 0 3 = 1 C =");
+  press_keys(machine, "RE M M 1 C 0 0 = 2 1 = 8 0 = 1 C = 3 4 = C 3 = 0 3 = 1 C =");
   CHECK(machine.memory(0x1C00, 7) == kCounter);
-  press_keys(machine, "RE EX 1 C 0 0 =");
+  press_keys(machine, "RE EX EX 1 C 0 0 =");
   machine.run(5);
   CHECK(machine.peek(0x1C80) != 0);
 }

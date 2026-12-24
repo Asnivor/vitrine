@@ -40,6 +40,7 @@ BoardMachine::BoardMachine(const Description& description, std::vector<MatrixRow
       keyboard_(controller_, std::move(rows)), digits_(description.digits, description.digit_share),
       panel_(description.width, description.height, description.board), shown_(description.digits),
       display_domain_("Display", std::span(shown_), false), style_(description.style),
+      monitor_frames_(description.monitor_frames),
       program_slot_(
           {"program", "Program (straight into memory)", std::move(program_types), false},
           [reader](std::span<const std::uint8_t> image, const std::string& name) {
@@ -48,7 +49,7 @@ BoardMachine::BoardMachine(const Description& description, std::vector<MatrixRow
           [this, reader](std::span<const std::uint8_t> image, const std::string& name, bool restored) {
             program_ = image.empty() ? Program{} : reader(image, name);
             if (!restored) {
-              program_wait_ = program_.blocks.empty() ? 0 : program_wait_ > 0 ? program_wait_ : 1;
+              program_waits_ = !program_.blocks.empty();
             }
           }) {}
 
@@ -78,11 +79,12 @@ void BoardMachine::set_switch(std::string_view control, bool on) {
 void BoardMachine::begin_board_frame(const emu::InputFrame& input) {
   keyboard_.sample(input);
   begin_frame(input);
-  if (program_wait_ > 0) {
-    --program_wait_;
-    if (program_wait_ == 0) {
-      put_program(program_);
-    }
+  if (monitor_wait_ > 0) {
+    --monitor_wait_;
+  }
+  if (program_waits_ && monitor_wait_ == 0) {
+    program_waits_ = false;
+    put_program(program_);
   }
 }
 
@@ -102,12 +104,16 @@ emu::FrameResult BoardMachine::end_board_frame(emu::RunFlags flags, std::span<co
 
 void BoardMachine::restart_board() {
   digits_.clear();
-  program_wait_ = program_.blocks.empty() ? 0 : kMonitorFrames;
+  monitor_wait_ = monitor_frames_;
+  program_waits_ = !program_.blocks.empty();
 }
 
 void BoardMachine::sync_board(emu::StateArchive& archive) {
   sync_base(archive);
-  archive.section("board", 1, [&] { archive.sync("program_wait", program_wait_); });
+  archive.section("board", 1, [&] {
+    archive.sync("monitor_wait", monitor_wait_);
+    archive.sync("program_waits", program_waits_);
+  });
   digits_.sync_state(archive, "digits");
   program_slot_.sync_state(archive);
 }
