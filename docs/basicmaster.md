@@ -68,6 +68,9 @@ the same and load Ascend (TOSEC, `.bin`), which plays in colour.
 By hand with `vitrine-cli`: Ascend from its `.bin`, with its music, and Mazy from its `.s` and its WAV. The sums in
 TOSEC's `.s` files are wrong by one in every line, so they aren't looked at.
 
+Test ROMs of our own (`tests/roms/basicmaster`) test the memory and what lies under the ROMs, the pages of dots, the
+colour adapter, the timer, the trace interrupt, the converter and the keys without the firmware.
+
 ## 8. Not done
 
 - **The printer**, and the other cards of the expansion connector.

@@ -98,6 +98,10 @@ By hand with `vitrine-cli`: on the Mark 5, Ascend from its `.l3` and its WAV, an
 HI-Writer, the Japanese Word Processor and Disk BASIC's utilities; on the S1, the three programs from their files, Mario
 Bros. Special from its WAV too, whose speed changes on the way, with its sound.
 
+Test ROMs of our own (`tests/roms/bml3`), one for each machine, test the memory and the switches or the mapper, every
+kind of picture, the timer, the sound, the keys, and the S1's planes, two speeds and sticks without the firmware. The
+kanji ROM, the cassette and the disks are left to the tests above.
+
 ## 8. Not done
 
 - **The MP-1805** interface for 3-inch disks with its MC6843, the PSG card and the clock card. No program is known here
