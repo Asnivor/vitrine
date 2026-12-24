@@ -302,6 +302,17 @@ void ScsiDisk::execute(std::int64_t clock, ScsiMedium* medium) {
     enter(kDataIn, 8, clock, byte_ * 16);
     break;
   }
+  case 0x37: { // READ DEFECT DATA: the lists and the format asked for, and no defects
+    buffer_.fill(0);
+    buffer_[1] = command_[2] & 0x1F;
+    const int wanted = static_cast<int>(std::min<std::uint32_t>(long_count, 4));
+    if (wanted == 0) {
+      finish(kGood, clock);
+    } else {
+      enter(kDataIn, wanted, clock, byte_ * 16);
+    }
+    break;
+  }
   default: fail(kIllegalRequest, kInvalidCommand, clock); break;
   }
 }

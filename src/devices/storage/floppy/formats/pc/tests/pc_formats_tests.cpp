@@ -34,6 +34,21 @@ TEST_CASE("Plain PC diskette images of every size go to tracks and back", "[flop
   }
 }
 
+TEST_CASE("An FLP is plain sectors after its header", "[floppy][pc]") {
+  std::vector<std::uint8_t> sectors(737280);
+  for (std::size_t i = 0; i < sectors.size(); ++i) {
+    sectors[i] = static_cast<std::uint8_t>(i * 5 + i / 512);
+  }
+  std::vector<std::uint8_t> image{'P', 'C', 'M', 0, 0, 2, 0, 80, 0, 9, 0, 0, 2};
+  image.insert(image.end(), sectors.begin(), sectors.end());
+  CHECK(is_pcm_flp(image, image.size()));
+  CHECK_FALSE(is_pcm_flp(image, image.size() - 1));
+  CHECK_FALSE(is_pcm_flp(sectors, sectors.size()));
+  const PcDisk disk = load_pc_disk(image);
+  REQUIRE(disk.geometry.has_value());
+  CHECK(pc_sectors_from_flux(disk.disk, *disk.geometry) == sectors);
+}
+
 TEST_CASE("An IMD's tracks keep their sectors' numbers and data", "[floppy][pc]") {
   std::vector<std::uint8_t> image;
   for (const char letter : std::string("IMD 1.18: 01/01/2026 00:00:00\r\nTest\x1A")) {

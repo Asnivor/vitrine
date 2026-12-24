@@ -389,6 +389,11 @@ constexpr FolderWord kFolders[] = {
     {"orion-128", "orion128"},
     {"orion 128", "orion128"},
     {"specialist", "specialist"},
+    {"nimbus", "nimbus"},
+    {"mindset", "mindset"},
+    {"compis", "compis"},
+    {"philips yes", "yes"},
+    {"philips :yes", "yes"},
     {"agat-7", "agat", "agat7"},
     {"agat7", "agat", "agat7"},
     {"agat-9", "agat", "agat9"},
@@ -650,6 +655,19 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   }
   if (starts(d, "AT8X") || starts(d, "CART") || starts(d, "FUJI")) {
     return {"atari800"};
+  }
+  // Machines that run MS-DOS without being a PC, by their maker's mark in the boot sector.
+  const auto boot = ext == "flp" && starts(d, "PCM") && d.size() > 13 ? d.subspan(13) : d;
+  if (boot.size() >= 16 && (ext == "img" || ext == "dsk" || ext == "flp")) {
+    if (starts(boot, "RML$", 3) || starts(boot, "RMX ", 3)) {
+      return {"nimbus"};
+    }
+    if (starts(boot, "R7TA8", 2) || starts(boot, "R7TA8", 4)) {
+      return {"compis"};
+    }
+    if (starts(boot, "YES     ", 4)) { // Philips's; the byte before it is 0
+      return {"yes"};
+    }
   }
   // A PC's boot sector: a jump, and what DOS says of the disk where it says it. An MSX's has the same layout, but its
   // jump goes to itself.
@@ -986,6 +1004,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"com", {}},
       {"img", {}},
       {"imd", {}},
+      {"flp", {}},
       {"td0", {}},
       {"chd", {}},
       {"cue", {}},
@@ -1157,6 +1176,11 @@ bool names_addresses(std::string_view name) {
   return false;
 }
 
+// Machines that run MS-DOS without being a PC. Nothing on their disks says so, but the folder may.
+bool runs_dos_alone(std::string_view core) {
+  return core == "nimbus" || core == "mindset" || core == "compis" || core == "yes";
+}
+
 std::vector<std::string> words(std::string_view text) {
   std::vector<std::string> out;
   while (!text.empty()) {
@@ -1258,7 +1282,8 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
   }
   // One machine's own format. Not so sure: a cartridge's "AB", two bytes that another machine's may begin with too; a
   // C64's TAP, which some programs also wrote for a VIC-20's tape; and a DSK's sectors.
-  const bool certain = cores.size() == 1 && ext != "rom" && ext != "tap" && ext != "dsk";
+  const bool certain = cores.size() == 1 && ext != "rom" && ext != "tap" && ext != "dsk" &&
+                       !(runs_dos_alone(folder.core) && cores.front() == "ibmpc");
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
   constexpr std::array<std::string_view, 6> kKeptAsBin = {"tutor", "z88", "rx78", "vip", "elf2", "telmac"};

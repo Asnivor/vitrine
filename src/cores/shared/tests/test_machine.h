@@ -12,6 +12,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <cstdint>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <functional>
@@ -155,6 +156,30 @@ public:
       for (int x = 0; x < video.width; ++x) {
         count += video.pixels[static_cast<std::ptrdiff_t>(y) * video.pitch + x] != video.pixels[0] ? 1 : 0;
       }
+    }
+    return count;
+  }
+
+  // The picture as it is, to compare a later one with.
+  [[nodiscard]] std::vector<std::uint32_t> picture() {
+    const auto video = session_->core().video();
+    std::vector<std::uint32_t> copy;
+    for (int y = 0; y < video.height; ++y) {
+      const auto row = video.row(y);
+      copy.insert(copy.end(), row.begin(), row.end());
+    }
+    return copy;
+  }
+  // How many of its rows are now others. A cursor that blinks changes a few; an answer changes many.
+  [[nodiscard]] int rows_changed(const std::vector<std::uint32_t>& before) {
+    const auto now = picture();
+    const auto width = static_cast<std::size_t>(session_->core().video().width);
+    if (now.size() != before.size()) {
+      return session_->core().video().height;
+    }
+    int count = 0;
+    for (std::size_t at = 0; at < now.size(); at += width) {
+      count += std::memcmp(&now[at], &before[at], width * sizeof(now[at])) != 0 ? 1 : 0;
     }
     return count;
   }

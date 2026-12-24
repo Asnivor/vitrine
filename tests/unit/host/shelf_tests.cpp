@@ -115,6 +115,20 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   CHECK(first("g/x.dsk", boot) == "msx"); // the jump to itself
   CHECK(first("MSX/x.dsk", boot) == "msx");
   CHECK(first("IBM PC/x.img", bytes("")) == "ibmpc");
+  // machines that run MS-DOS without being a PC: by their maker's mark, or by the folder
+  boot[1] = 0x34;
+  CHECK(first("Mindset/x.img", boot) == "mindset");
+  CHECK(first("RM Nimbus/x.img", boot) == "nimbus");
+  std::ranges::copy(std::string_view("RML$"), boot.begin() + 3);
+  CHECK(first("g/x.img", boot) == "nimbus");
+  auto flp = bytes("PCM", 13);
+  flp.insert(flp.end(), boot.begin(), boot.end());
+  CHECK(first("g/x.flp", flp) == "nimbus");
+  std::ranges::copy(std::string_view("R7TA8F$"), boot.begin() + 2);
+  CHECK(first("g/x.img", boot) == "compis");
+  std::ranges::copy(std::string_view("\x90\0YES     ", 10), boot.begin() + 2);
+  CHECK(first("g/x.img", boot) == "yes");
+  std::ranges::copy(std::string_view("\x34\x90PCDOS"), boot.begin() + 1);
   // the nearest folder that names a machine; not a word inside another
   CHECK(first("Amstrad CPC/Commodore C64/x.d64", bytes("")) == "c64");
   CHECK(first("ABCPC/x.dsk", bytes("")) == "amstradcpc?");

@@ -477,6 +477,7 @@ add_library(vitrine_cores_shared STATIC
   shared/cpu_debug.h
   shared/disk_station.cpp
   shared/disk_station.h
+  shared/i80186_unit.h
   shared/flux_station.cpp
   shared/flux_station.h
   shared/i8080_debug.h
@@ -489,6 +490,8 @@ add_library(vitrine_cores_shared STATIC
   shared/machine_base.h
   shared/matrix_keyboard.cpp
   shared/matrix_keyboard.h
+  shared/pc_drives.cpp
+  shared/pc_drives.h
   shared/pixie_screen.h
   shared/vis_screen.h
   shared/parallel_printer.h
@@ -1735,6 +1738,55 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_tiki100 vitrine_alphatronic 
 target_link_libraries(vitrine_cores PRIVATE vitrine_trs80m2)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)
+add_library(vitrine_nimbus STATIC
+  nimbus/keyboard.cpp
+  nimbus/keyboard.h
+  nimbus/nimbus.cpp
+  nimbus/nimbus.h
+  nimbus/peripheral_controller.cpp
+  nimbus/peripheral_controller.h
+  nimbus/storage.cpp
+  nimbus/storage.h
+  nimbus/video.cpp
+  nimbus/video.h)
+target_link_libraries(vitrine_nimbus PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_nimbus)
+target_link_libraries(vitrine_cores PRIVATE vitrine_nimbus)
+
+add_library(vitrine_mindset STATIC
+  mindset/coprocessor.cpp
+  mindset/coprocessor.h
+  mindset/display.cpp
+  mindset/display.h
+  mindset/keyboard.cpp
+  mindset/keyboard.h
+  mindset/mindset.cpp
+  mindset/mindset.h)
+target_link_libraries(vitrine_mindset PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_mindset)
+target_link_libraries(vitrine_cores PRIVATE vitrine_mindset)
+
+add_library(vitrine_compis STATIC
+  compis/compis.cpp
+  compis/compis.h
+  compis/keyboard.cpp
+  compis/keyboard.h
+  compis/video.cpp
+  compis/video.h)
+target_link_libraries(vitrine_compis PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_compis)
+target_link_libraries(vitrine_cores PRIVATE vitrine_compis)
+
+add_library(vitrine_yes STATIC
+  yes/keyboard.cpp
+  yes/keyboard.h
+  yes/video.cpp
+  yes/video.h
+  yes/yes.cpp
+  yes/yes.h)
+target_link_libraries(vitrine_yes PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_yes)
+target_link_libraries(vitrine_cores PRIVATE vitrine_yes)
 target_link_libraries(vitrine_cores PRIVATE vitrine_ut88)
 target_link_libraries(vitrine_cores PRIVATE vitrine_a5105 vitrine_agat vitrine_juku vitrine_korvet vitrine_uknc vitrine_dvk)
 add_library(vitrine_mz80b STATIC

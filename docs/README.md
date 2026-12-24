@@ -224,6 +224,10 @@ into that repo and will drift.
 | [cortex.md](cortex.md) | The Powertran Cortex core (status first): the TMS9995, BASIC and Forth, the TMS9909's disks with CDOS and MDEX, tapes |
 | [poly1.md](poly1.md) | The Polycorp Poly core (status first): the Poly-1, Poly-2 and the development Poly, teletext and graphics pages, the network and its server, the Proteus, FLEX disks |
 | [primo.md](primo.md) | The Primo core (status first): the A, B and colour C series, the touch plate and the keys, the RAM shared with the picture, the colour adapter, joysticks, tapes the machine starts itself, a Commodore 1541 with CDOS, snapshots, firmware and compatibility |
+| [nimbus.md](nimbus.md) | The RM Nimbus PC-186 core (status first): six BIOSes, the video gate array, the 8031, sound and speech, disks, SCSI, firmware and software tried |
+| [mindset.md](mindset.md) | The Mindset core (status first): the graphics coprocessor, the watched PC ports, the three microcontrollers, firmware and open items |
+| [compis.md](compis.md) | The TeleNova Compis and Compis II core (status first): three ROM versions, the uPD7220 boards, the keyboard's 8748, firmware and software tried |
+| [philips-yes.md](philips-yes.md) | The Philips :YES core (status first): the hardware as worked out from its BIOS, the 8256, the picture modes, DOS Plus, firmware |
 | [korvet.md](korvet.md) | The Korvet core (status first): the PK8020 and PK8010, seven ROM sets, 32 memory maps, the picture's colour writes under a text screen, CP/M disks, tapes |
 | [agat.md](agat.md) | The Agat core (status first): the Agat-7 and Agat-9, their pictures, memory windows and cards, the Apple II mode, 840K and 140K disks, tapes |
 | [uknc.md](uknc.md) | The UKNC core (status first): the Elektronika MS 0511's two 1801VM2s, the channels between them, the list of lines and its palettes, disks, tape and cartridges |

@@ -17,6 +17,8 @@ made with them; older cores have their own copies of the same code.
 | `vp128_station.h` | An 1801VP1-128 with two or four drives, their slots and status |
 | `z80_tape_skip.h` | Loader acceleration: whole passes of a loader's waiting loop taken out of the tape |
 | `matrix_keyboard.h` | A keyboard from one table: buttons, matrix, on-screen keyboard and default bindings |
+| `i80186_unit.h` | An 80186 with its own peripherals and the debug services over it; the board gives memory, ports and interrupts |
+| `pc_drives.h` | Drives for PC disk images, and SCSI-sized hard disk images, with their slots and status |
 | `parallel_printer.h` | A printer on a parallel port: a byte and its strobe, for the host to keep |
 | `z80_debug.h` | Registers, disassembly, tracing and execution hooks over a machine's Z80 |
 | `i8080_cycles.h` | Which opcodes the 8080 fetches in five states, for machines that make it wait in each machine cycle |

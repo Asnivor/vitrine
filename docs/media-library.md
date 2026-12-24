@@ -221,7 +221,7 @@ to 64 MB. They have been tried so:
 | Commodore DOS | 1541 (35, 40 and 42 tracks), 1571, 1581, 8050, 8250 | yes |
 | AmigaDOS | OFS and FFS, floppies and partitions | yes, but not with a directory cache |
 | PFS3 | Amiga partitions, with superindexes, links and large files ([pfs3.md](pfs3.md)) | no |
-| FAT12, FAT16, FAT32 | with long names; Atari ST, MSX, Enterprise and PC, floppies and partitions | yes |
+| FAT12, FAT16, FAT32 | with long names; Atari ST, MSX, Enterprise and PC, floppies and partitions; the MS-DOS disks of the RM Nimbus, the Mindset and the Compis, and the Philips :YES's DOS Plus ones | yes |
 | Human68k | the X68000's disks (DIM, XDF), with their longer names; kana as they are, a kanji by its number | yes |
 | CP/M | the CPC's data and system formats, the +3's and the PCW's, the Lynx's 200 KB disks, the Korvet's (KDI), the Tatung Einstein's (Xtal DOS, one side), and the Osborne 1's (both densities), the Kaypros', the Epson QX-10's, the IQ 151's, the Juku's and the Robotron A 5105's 800K, the Tiki 100's, the 380Z's and the alphaTronic PC's, told by a directory in the place where theirs is; +3DOS and AMSDOS headers are explained | yes |
 | TR-DOS | TRD and SCL, and any dump of one | yes |
@@ -355,6 +355,7 @@ ImageDisk, the Commodore's NIB and NBZ, the SAM Coupé's SAD, SDF and SBT, the T
 | Jupiter Ace: DTI (Deep Thought); ZX81: LARK (Larken LDOS) | their files, by the DOS's own catalogue |
 | Sharp MZ: QD, QDF, MZQ (Quick Disk) | the files with their addresses, each block's sum checked |
 | Acorn DFS: FSD; PC-98: DCP, DCU, FLP, TFD, DUP and D98 | the sectors, and the filing system where it is one above |
+| RM Nimbus: FLP (a header of 13 bytes before the sectors) | the sectors, and the files on them |
 | Macintosh: MOOF | the sectors of a 400K or 800K disk, and its files |
 | VTech: DSK, DVZ; Exidy Sorcerer: DSK; Colour Genie: CGD | the sectors without what the format puts round them |
 | Microbee: SS80, DS40, DS80; Hector: HE2, HE7, HE8, HMD; Memotech: MFLOPPY, MFL; Sharp X1: 2D; Orion-128 and Specialist: ODI; Thomson: QD | the sectors, laid out by the name and the size |
