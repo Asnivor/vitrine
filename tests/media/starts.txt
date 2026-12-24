@@ -1,0 +1,6 @@
+# How each core's media start, where Vitrine types nothing for them (src/host/typing/loading.cpp). A line is
+#   <core> <slot> <extensions, or *> : itself            the machine starts it when it is in at power-on
+#   <core> <slot> <extensions, or *> : never, <why>      it isn't something to start, or can't be
+#   <core> <slot> <extensions, or *> : open              nobody has written it yet
+# tests/unit/host/media_starts_tests.cpp fails for what isn't here and has no script. Only ever take "open" lines out:
+# a new core, slot or extension gets its script, or one of the first two, in the change that adds it.

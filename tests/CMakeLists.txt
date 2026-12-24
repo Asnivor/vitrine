@@ -68,6 +68,7 @@ add_executable(vitrine_tests
   unit/media/small_dos_tests.cpp
   unit/host/timeline_tests.cpp
   unit/host/debugger_tests.cpp
+  unit/host/media_starts_tests.cpp
   unit/jukebox/player_tests.cpp
   unit/jukebox/ripper_tests.cpp
   unit/jukebox/sid_ripper_tests.cpp
