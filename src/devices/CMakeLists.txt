@@ -843,6 +843,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z80/tests/z80_fuse_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/ym2413/tests/ym2413_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z80/tests/z80_interrupt_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z80/tests/z80n_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z80/tests/z80_exerciser_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z80/tests/z80_disassembler_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/tests/sound_tests.cpp

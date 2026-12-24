@@ -622,7 +622,14 @@ void FetchInstruction()
       case 0xB9: CP_OP_R(DEC16, 1);            break; // CPDR
       case 0xBA: IN_OP_R(DEC16, 1);            break; // INDR
       case 0xBB: OUT_OP_R(DEC16, 1);            break; // OTDR
-      default: NOP_();                  break; // NOP
+      default:
+        if constexpr (kNext) {
+          if (DecodeNext()) {
+            break;
+          }
+        }
+        NOP_();
+        break; // NOP
     }
   }
   else if (IX_prefix)
