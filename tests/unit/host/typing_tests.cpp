@@ -180,6 +180,21 @@ TEST_CASE("A TR-DOS disk starts from the Pentagon's menu", "[typing]") {
   CHECK(loading("zxspectrum", "a.trd", disk("screen  ", 'C'), pentagon).empty());
 }
 
+TEST_CASE("A Spectrum's clone gets its own way to load", "[typing]") {
+  const std::vector<std::uint8_t> tape(100);
+  CHECK(loading("zxspectrum", "a.tap", tape, {{"machine", "ZXSpectrum48"}}) == "~110J\"\"\n{Play}");
+  CHECK(loading("zxspectrum", "a.tap", tape, {{"machine", "ZXSpectrum128"}}) == "~160\n{Play}");
+  for (const char* model : {"DidaktikGama", "DidaktikM", "DidaktikKompakt"}) {
+    CHECK(loading("zxspectrum", "a.tap", tape, {{"machine", model}}) == "~250J\"\"\n{Play}");
+  }
+  for (const char* model : {"Hobbit", "AtmTurbo1", "AtmTurbo2", "AtmTurbo2Plus"}) {
+    CHECK(loading("zxspectrum", "a.tap", tape, {{"machine", model}}).empty());
+  }
+  // the Aleste starts MSX-DOS by itself
+  const std::vector<std::uint8_t> disk(737280);
+  CHECK(loading("amstradcpc", "a.dsk", disk, {{"machine", "Aleste520EX"}}).empty());
+}
+
 TEST_CASE("An Agat starts a 140K disk from its monitor", "[typing]") {
   const std::vector<std::uint8_t> small(143360);
   const std::vector<std::uint8_t> large(860160);

@@ -28,7 +28,11 @@ public:
   explicit AlesteBoard(std::vector<std::uint8_t> colour_rom);
 
   // RESET reaches the extend port only: the mapper is a RAM, and the clock has its battery.
-  void reset() { extend_ = 0; }
+  // The port at 0 also takes the clock's strobes away.
+  void reset() {
+    extend_ = 0;
+    strobes_ = 0;
+  }
   void sync_state(emu::StateArchive& ar);
 
   // ---- the extend port (D32) ----

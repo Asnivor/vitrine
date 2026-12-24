@@ -447,7 +447,8 @@ constexpr std::string_view kTapes = "c10 mtx run tap tzx pzx csw wav cas cdt uef
 constexpr Loading kLoading[] = {
     {"zxspectrum", "ZXSpectrum16 ZXSpectrum48", kTapes, "~110J\"\"\n"},
     // the clones' ROMs keep Sinclair's keywords, and take up to four seconds to test their memory
-    {"zxspectrum", "MicrodigitalTK90X MicrodigitalTK95 InvesSpectrumPlus DidaktikGama", kTapes, "~250J\"\"\n"},
+    {"zxspectrum", "MicrodigitalTK90X MicrodigitalTK95 InvesSpectrumPlus DidaktikGama DidaktikM DidaktikKompakt", kTapes,
+     "~250J\"\"\n"},
     {"zxspectrum", "", kTapes, "~160\n"}, // the menu's first line: Tape Loader
     {"zxspectrum", "ZXSpectrum128Plus3", "dsk ipf hfe scp fdi", "~160\n"},
     {"samcoupe", "", "dsk mgt sad sdf td0 img", "~150{F9}"},
@@ -506,8 +507,14 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   const auto model = field != nullptr ? sync.get_string(field->key) : std::string{};
   const bool tape = one_of(ext, kTapes);
 
+  if (core == "amstradcpc" && model == "Aleste520EX") {
+    return {}; // MSX-DOS starts by itself; Amstrad's BASIC wants SHIFT held at the start
+  }
   if (core == "amstradcpc" && one_of(ext, "dsk edsk ipf hfe")) {
     return amstrad_disk(data, name);
+  }
+  if (core == "zxspectrum" && one_of(model, "Hobbit AtmTurbo1 AtmTurbo2 AtmTurbo2Plus")) {
+    return {}; // menus of their own, not worked out yet
   }
   if (core == "zxspectrum" && model == "Pentagon128" && one_of(ext, "trd scl")) {
     return trdos_disk(data, name);
