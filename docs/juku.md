@@ -67,7 +67,7 @@ the mouse. Then `Reset` and `Power`.
 - `T`, `D`, `D` at the monitor's prompt starts a disk.
 - A disk has 80 tracks on two sides, ten sectors of 512 bytes. A `.juk` has a cylinder's two sides together, but CP/M uses
   all of side 0 and then side 1: two tracks reserved, blocks of 4K, 128 names, and every other sector first. The media tool
-  does not list the files yet (section 9).
+  lists the files.
 
 ## 8. Checked with
 
@@ -82,8 +82,6 @@ Tests: `[juku]` (`src/cores/juku/tests/`). Those marked "(local)" need the firmw
   wired, so there is no tape slot.
 - **Single-sided disks** of 409600 bytes: none was found to try.
 - **The school's network** on the serial port, and the printer: nothing is on either.
-- **Files on disks.** The table of `cpm_disks.cpp` (the portable CP/M machines' work) needs a flag for sides one after the
-  other, and then a row, once that is merged.
 
 ## 10. References
 

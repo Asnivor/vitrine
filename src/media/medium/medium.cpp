@@ -14,6 +14,7 @@
 #include "devices/storage/floppy/formats/atari8/disk_image.h"
 #include "devices/storage/floppy/formats/atarist/st.h"
 #include "devices/storage/floppy/formats/atarist/stx.h"
+#include "devices/storage/floppy/formats/cpm/cpm_disks.h"
 #include "devices/storage/floppy/formats/d88/d88.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/jvc_vdk/jvc_vdk.h"
@@ -44,6 +45,9 @@ extern "C" unsigned short extractDMS(const unsigned char* in, std::size_t in_siz
 
 namespace vitrine::media {
 namespace {
+
+constexpr std::string_view kUnread =
+    "some of its sectors can't be read (a protected or damaged disk); they are shown as zeros";
 
 bool is_one_of(std::string_view id, std::initializer_list<std::string_view> ids) {
   return std::ranges::find(ids, id) != ids.end();
@@ -146,7 +150,23 @@ std::unique_ptr<FilingSystem> filing_system(const std::shared_ptr<const Source>&
       return files;
     }
   }
-  return nullptr;
+  return open_portable_cpm(source);
+}
+
+// The sectors of a disk whose tracks aren't all alike, as a Kaypro 4's (its second side has other numbers) and a
+// QX-10's (its boot tracks have smaller sectors): false if it is no such disk.
+bool decode_uneven(Medium& m, const devices::FluxDisk& disk) {
+  const auto cpm = devices::read_cpm_disk(disk);
+  if (!cpm) {
+    return false;
+  }
+  auto image = devices::cpm_sectors_from_flux(disk, *cpm->format);
+  if (!image) {
+    m.problem = "some of its sectors can't be read (a damaged disk); they are shown as an empty disk's";
+    image = devices::cpm_sectors_from_flux(disk, *cpm->format, true);
+  }
+  m.sectors = std::make_shared<MemorySource>(std::move(*image));
+  return true;
 }
 
 // Volumes from an Amiga's Rigid Disk Block: partitions in a chain, each with its place in cylinders.
@@ -304,9 +324,6 @@ void pc_partitions(const std::shared_ptr<const Source>& disk, std::vector<Volume
   }
 }
 
-constexpr std::string_view kUnread =
-    "some of its sectors can't be read (a protected or damaged disk); they are shown as zeros";
-
 // An Agat's 840K disk that isn't its sectors alone: each track's bytes, or a comment round the sectors.
 std::shared_ptr<const Source> agat_sectors(std::span<const std::uint8_t> data, std::string_view format,
                                            std::string& problem) {
@@ -423,9 +440,13 @@ void decode(Medium& m, const Format& f, const std::vector<std::uint8_t>& data) {
     }
     return;
   }
-  auto flux = flat_image(recorded_disk(f, data));
+  const auto disk = recorded_disk(f, data);
+  auto flux = flat_image(disk);
   if (flux.source == nullptr) {
     m.problem = "no sector on it can be read";
+    return;
+  }
+  if (flux.layout.odd_sectors != 0 && decode_uneven(m, disk)) {
     return;
   }
   m.sectors = flux.source;

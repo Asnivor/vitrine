@@ -42,6 +42,7 @@
 #include "cores/iq151/iq151.h"
 #include "cores/jukebox/jukebox.h"
 #include "cores/jupace/jupace.h"
+#include "cores/kaypro/kaypro.h"
 #include "cores/kc85/kc85.h"
 #include "cores/juku/juku.h"
 #include "cores/korvet/korvet.h"
@@ -62,6 +63,7 @@
 #include "cores/ondra/ondra.h"
 #include "cores/oric/oric.h"
 #include "cores/orion128/orion128.h"
+#include "cores/osborne/osborne.h"
 #include "cores/osi/osi.h"
 #include "cores/p2000t/p2000t.h"
 #include "cores/pasopia/pasopia.h"
@@ -75,6 +77,7 @@
 #include "cores/primo/primo.h"
 #include "cores/pv2000/pv2000.h"
 #include "cores/ql/ql.h"
+#include "cores/qx10/qx10.h"
 #include "cores/radio86rk/radio86rk.h"
 #include "cores/samcoupe/sam_coupe.h"
 #include "cores/sc3000/sc3000.h"
@@ -131,7 +134,8 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &orion128_factory(), &pc98_factory(), &pc88va_factory(), &fmtowns_factory(), &ibmpc_factory(),
       &bk_factory(), &newbrain_factory(), &korvet_factory(), &agat_factory(), &uknc_factory(),
       &vector06_factory(), &pmd85_factory(), &pasopia_factory(), &kc87_factory(), &z88_factory(),
-      &m100_factory(), &tutor_factory(), &dai_factory(), &pegasus_factory(),
+      &m100_factory(), &tutor_factory(), &osborne_factory(), &kaypro_factory(), &qx10_factory(),
+      &dai_factory(), &pegasus_factory(),
       &applix_factory(), &triton_factory(), &cortex_factory(), &poly1_factory(),
       &iq151_factory(), &ondra_factory(), &juku_factory(), &a5105_factory(), &jukebox_factory(),
       &testcore_factory(),

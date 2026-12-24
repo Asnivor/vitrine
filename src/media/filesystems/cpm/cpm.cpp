@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "devices/storage/floppy/formats/cpm/cpm_disks.h"
 #include "media/check/faults.h"
 #include "media/filesystems/filing_system.h"
 #include "media/volume/edit_source.h"
@@ -12,11 +13,15 @@
 #include <numeric>
 #include <optional>
 #include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
 
 // CP/M's filing system as Amstrad's machines have it: the CPC's data and system formats (told by their sector numbers),
 // and the PCW's and Spectrum +3's, whose first sector describes the disk (the +3 manual's "disk specification"). A disk
 // is blocks of 1K or more after the reserved tracks, the directory in the first of them; a file is one directory entry
-// or several, each with the numbers of up to 16 blocks.
+// or several, each with the numbers of up to 16 blocks. The disks of devices/storage/floppy/formats/cpm say nothing
+// of themselves, so they are told by a directory in the place where theirs is.
 
 namespace vitrine::media {
 namespace {
@@ -26,7 +31,8 @@ struct Shape {
   std::uint32_t block = 1024; // bytes
   std::uint32_t blocks = 0;
   std::uint32_t directory = 2; // blocks
-  const char* name = "";
+  std::uint32_t entries = 0;   // that the machine uses of it; 0: all
+  std::string name;
 };
 
 // The Korvet's: the first sector has the parameters CP/M's BIOS keeps for a disk (CP/M 2.2 Alteration Guide, the disk
@@ -54,37 +60,9 @@ std::optional<Shape> korvet_shape(const Source& source, const FluxLayout& layout
   return s;
 }
 
-// The Robotron A 5105's, which it shares with the other East German machines' 800K: nothing describes it, so its
-// directory must look like one.
-std::optional<Shape> robotron_shape(const Source& source, const FluxLayout& layout) {
-  constexpr std::uint32_t kTrack = 5 * 1024;
-  constexpr std::uint32_t kReserved = 4 * kTrack;
-  constexpr std::size_t kEntry = 32;
-  constexpr std::uint8_t kFree = 0xE5;
-  if (layout.sectors != 5 || layout.first_sector != 1 || layout.sides != 2 || source.size() < 160 * kTrack) {
-    return std::nullopt;
-  }
-  Shape s;
-  s.name = "CP/M (Robotron)";
-  s.start = kReserved;
-  s.block = 2048;
-  s.blocks = static_cast<std::uint32_t>((source.size() - s.start) / s.block);
-  const auto directory = source.bytes(s.start, std::size_t{s.directory} * s.block);
-  for (std::size_t entry = 0; entry + kEntry <= directory.size(); entry += kEntry) {
-    const std::uint8_t user = directory[entry];
-    const auto name = std::span(directory).subspan(entry + 1, 11);
-    if (user != kFree &&
-        (user >= 16 || !std::ranges::all_of(name, [](std::uint8_t c) { return (c & 0x7F) >= 0x20 && c != 0x7F; }))) {
-      return std::nullopt;
-    }
-  }
-  return s;
-}
-
 std::optional<Shape> shape_of(const Source& source, const FluxLayout& layout) {
   if (layout.sector_size == 1024) {
-    const auto described = korvet_shape(source, layout);
-    return described ? described : robotron_shape(source, layout);
+    return korvet_shape(source, layout);
   }
   if (layout.sector_size != 512 || layout.sectors == 0) {
     return std::nullopt;
@@ -145,7 +123,7 @@ class Cpm : public FilingSystem {
 public:
   Cpm(std::shared_ptr<const Source> source, const Shape& shape) : source_(std::move(source)), s_(shape) {
     wide_ = s_.blocks > 256;
-    const auto d = source_->bytes(s_.start, std::size_t{s_.directory} * s_.block);
+    const auto d = source_->bytes(s_.start, slots() * 32);
     for (std::size_t i = 0; i + 32 <= d.size(); i += 32) {
       Entry e;
       std::copy_n(d.begin() + static_cast<std::ptrdiff_t>(i), 32, e.begin());
@@ -399,7 +377,10 @@ public:
 private:
   using Name = std::array<std::uint8_t, 11>;
 
-  [[nodiscard]] std::size_t slots() const { return std::size_t{s_.directory} * s_.block / 32; }
+  [[nodiscard]] std::size_t slots() const {
+    const auto room = std::size_t{s_.directory} * s_.block / 32;
+    return s_.entries != 0 ? std::min<std::size_t>(s_.entries, room) : room;
+  }
   [[nodiscard]] std::uint64_t slot(std::size_t n) const { return s_.start + n * 32; }
   [[nodiscard]] static std::string shown(const Name& name) {
     std::string stem(name.begin(), name.begin() + 8), extension(name.begin() + 8, name.end());
@@ -496,7 +477,60 @@ private:
   int wrong_ = 0;
 };
 
+// A disk's data area with each track's sectors in the filing system's order.
+class SkewedSource : public Source {
+public:
+  SkewedSource(std::shared_ptr<const Source> whole, const devices::CpmDiskFormat& format)
+      : whole_(std::move(whole)), format_(format), order_(devices::cpm_sector_order(format)),
+        start_(devices::cpm_data_start(format)), sector_(static_cast<std::uint64_t>(format.sector_size)) {}
+  [[nodiscard]] std::uint64_t size() const override { return whole_->size() - std::min(start_, whole_->size()); }
+  bool read(std::uint64_t offset, std::span<std::uint8_t> out) const override {
+    bool good = true;
+    while (!out.empty()) {
+      const auto count = static_cast<std::size_t>(std::min<std::uint64_t>(out.size(), sector_ - offset % sector_));
+      good = whole_->read(place(offset), out.first(count)) && good;
+      offset += count;
+      out = out.subspan(count);
+    }
+    return good;
+  }
+  [[nodiscard]] std::uint64_t where(std::uint64_t offset) const override { return whole_->where(place(offset)); }
+
+private:
+  [[nodiscard]] std::uint64_t place(std::uint64_t offset) const {
+    return devices::cpm_sector_place(format_, order_, static_cast<std::size_t>(offset / sector_)) + offset % sector_;
+  }
+
+  std::shared_ptr<const Source> whole_;
+  const devices::CpmDiskFormat& format_; // one of the table's
+  std::vector<std::size_t> order_;
+  std::uint64_t start_, sector_;
+};
+
 } // namespace
+
+std::unique_ptr<FilingSystem> open_portable_cpm(std::shared_ptr<const Source> source) {
+  std::uint64_t largest = 0;
+  for (const auto& format : devices::cpm_disk_formats()) {
+    largest = std::max<std::uint64_t>(largest, format.image_bytes());
+  }
+  if (source->size() > largest) {
+    return nullptr;
+  }
+  const auto* format = devices::identify_cpm_sectors(source->bytes(0, static_cast<std::size_t>(source->size())));
+  if (format == nullptr) {
+    return nullptr;
+  }
+  auto area = std::make_shared<SkewedSource>(std::move(source), *format);
+  Shape shape;
+  shape.block = format->block;
+  shape.blocks = static_cast<std::uint32_t>((area->size() + format->block - 1) / format->block);
+  shape.directory = format->directory_blocks;
+  shape.entries = format->entries; // a Kaypro's has old sectors after them
+  shape.name = "CP/M (" + std::string(format->name) + ")";
+  auto cpm = std::make_unique<Cpm>(std::move(area), shape);
+  return cpm->plausible() ? std::move(cpm) : nullptr;
+}
 
 std::unique_ptr<FilingSystem> open_cpm(std::shared_ptr<const Source> source, const FluxLayout& layout) {
   const auto shape = shape_of(*source, layout);

@@ -199,7 +199,7 @@ TEST_CASE("Media: a Robotron A 5105's disk is CP/M by its directory", "[media]")
   REQUIRE(m.volumes.size() == 1);
   REQUIRE(m.volumes[0].files);
   CHECK(m.format()->id == "anadisk");
-  CHECK(m.volumes[0].files->name() == "CP/M (Robotron)");
+  CHECK(m.volumes[0].files->name() == "CP/M (Robotron, 800K)");
   const auto list = m.volumes[0].files->list();
   REQUIRE(list.size() == 1);
   CHECK(list[0].name == "GAME.BAS");
