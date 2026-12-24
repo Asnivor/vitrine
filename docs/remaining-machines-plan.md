@@ -40,7 +40,7 @@ Within a group the order is easiest and best supplied first, so that whatever is
 | 27 | [6502 relatives and the Micro-Professors](#six502b) | Oric Telestrat; Laser 128; Micro-Professor MPF-II; Micro-Professor MPF-I (and MPF-IP) | boards merged, for the MPF-I; models3 after it, for the Laser 128 (both change apple2) |
 | 28 | [Z80 portables with an LCD](#z80lcd) | Epson PX-8 and PX-4; Amstrad NC100 and NC200; Canon X-07 | a free place |
 | 29 | [Machines round a TMS9918-like picture](#vdp3) | NABU PC; PK8000 (Vesta, Hobby); TI-99/8 | a free place |
-| 30 | [Fujitsu FM-11](#fm11) | Fujitsu FM-11 (EX, AD2) | a free place |
+| 30 | [Fujitsu FM-11](#fm11) | Fujitsu FM-11 (EX, AD2) | built, see [fm11.md](fm11.md) |
 
 Rows 23 to 30 were asked for on 2026-12-24.
 
@@ -244,8 +244,7 @@ A model that doesn't run real software isn't offered; the machine's document say
 
 - **Machines:** Fujitsu FM-11 (EX, AD2).
 - **Hardware:** The FM-7's business sister: two 6809s (OS-9), an 8088 card (CP/M-86), 640 by 400 colour and big floppies.
-- **Order and risks:** Extends the FM-7 family's sub-CPU and drives. Boot to F-BASIC, OS-9, then the 8088. Look for software first: offer it only if something real runs.
-- **Waits for:** a free place.
+- **Built**, a core of its own: [fm11.md](fm11.md). An F-BASIC disk is still wanted.
 
 ## Parked: no ROM found
 

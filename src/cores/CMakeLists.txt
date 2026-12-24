@@ -422,6 +422,7 @@ target_link_libraries(vitrine_fm7 PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_fm7)
 
 add_library(vitrine_fm11 STATIC
+  fm11/card8088.h
   fm11/display.cpp
   fm11/display.h
   fm11/fm11.cpp

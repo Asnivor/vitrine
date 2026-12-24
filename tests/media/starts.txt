@@ -350,4 +350,4 @@ sprinter disk1 * : open
 sprinter hdd1 * : open
 sprinter cdrom * : open
 sprinter tape * : open
-fm11 drive_0 * : open
+fm11 disk1 * : open

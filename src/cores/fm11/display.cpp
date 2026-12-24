@@ -175,6 +175,7 @@ void Display::reset() {
   busy_ = true;
   cancel_ = false;
   acknowledged_ = false;
+  call_read_ = false;
   buzzer_ = false;
   events_ = 0;
 }
@@ -195,11 +196,17 @@ void Display::control(std::uint8_t value) {
   cancel_ = (value & kCancel) != 0;
 }
 
-std::uint8_t Display::take_events() { return std::exchange(events_, std::uint8_t{0}); }
+std::uint8_t Display::take_events() {
+  if ((events_ & kAttention) != 0) {
+    call_read_ = true;
+  }
+  return std::exchange(events_, std::uint8_t{0});
+}
 
 void Display::acknowledge() {
   events_ = static_cast<std::uint8_t>(events_ & ~kAttention);
   acknowledged_ = true;
+  call_read_ = false;
 }
 
 // The display's program asks whether its call was heard. If nobody has it still, the call is made again.
@@ -326,6 +333,7 @@ std::uint8_t Display::read_device(int port) {
     break;
   case kCallMain:
     acknowledged_ = false;
+    call_read_ = false;
     events_ |= kAttention;
     break;
   case kKeyStatus:
@@ -499,7 +507,7 @@ std::uint8_t Display::glyph_line(std::uint8_t character) const {
   if (line >= lines) {
     return 0;
   }
-  const int place = character * lines + line;
+  const int place = character * kTallLines + line; // the short ones have as much room
   return font_[(high_resolution_ ? kTallFont : 0) + static_cast<std::size_t>(place)];
 }
 
@@ -574,6 +582,7 @@ void Display::sync_state(emu::StateArchive& archive) {
     archive.sync("busy", busy_);
     archive.sync("cancel", cancel_);
     archive.sync("acknowledged", acknowledged_);
+    archive.sync("call_read", call_read_);
     archive.sync("buzzer", buzzer_);
     archive.sync("events", events_);
     archive.sync_array("messages", std::span(messages_));

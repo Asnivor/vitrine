@@ -25,6 +25,7 @@ using cores::testing::kLocalData;
 using cores::testing::TestMachine;
 
 constexpr const char* kModel = "ad2";
+constexpr const char* kExModel = "ex";
 const std::filesystem::path kDisks = kLocalData / "fm11";
 
 // The text on the screen, whose memory goes round as it scrolls.
@@ -78,6 +79,40 @@ TEST_CASE("FM-11: NitrOS-9 starts from both kinds of disk (local)", "[fm11][loca
       CHECK(shows(machine, "CMDS"));
     }
   }
+}
+
+TEST_CASE("FM-11: CP/M-86 and MS-DOS start on the 8088 (local)", "[fm11][local]") {
+  struct Disk {
+    const char* disks;
+    const char* file;
+    const char* wanted;
+  };
+  constexpr Disk kStarts[] = {{"2hd", "fm11_cpm86_2hd_v0.6.d88", "CP/M-86"},
+                              {"2d", "fm11_cpm86_2d_v0.6.d88", "CP/M-86"},
+                              {"2hd", "fm11_msdos2_2hd_v0.3.d88", "MS-DOS"},
+                              {"2d", "fm11_msdos2_2d_v0.3.d88", "MS-DOS"}};
+  for (const Disk& disk : kStarts) {
+    DYNAMIC_SECTION(disk.file) {
+      TestMachine machine("fm11", kExModel, {{"disks", std::string(disk.disks)}});
+      machine.insert_file("disk1", kDisks / "releases" / disk.file);
+      const bool started = machine.run_until([&] { return shows(machine, disk.wanted); }, 1500);
+      INFO(text(machine));
+      CHECK(started);
+      machine.run(300);
+      type(machine, "dir\n");
+      machine.run(300);
+      INFO(text(machine));
+      CHECK(shows(machine, "COM"));
+    }
+  }
+}
+
+TEST_CASE("FM-11: the 8088's states replay (local)", "[fm11][local]") {
+  TestMachine machine("fm11", kExModel);
+  machine.insert_file("disk1", kDisks / "releases/fm11_cpm86_2hd_v0.6.d88");
+  cores::testing::check_replay(machine, 400, [](int frame) {
+    return frame % 20 < 5 ? std::vector<std::string>{"Key A"} : std::vector<std::string>{};
+  });
 }
 
 TEST_CASE("FM-11: states replay (local)", "[fm11][local]") {

@@ -1024,6 +1024,17 @@ file can also be chosen by hand for any id.
 | `adam.fdc.mihddd` | Adam 1.44M 3.5" controller ROM, Micro Innovations HD-DD (4K) | optional | no | `1440k micro innovations hd-dd.u10`, 4096, `f6df22339c93dca938b65d0cbe23abcad89ec230`, ideal |
 | `adam.fdc.doug` | Adam disk controller ROM (doug, 4K) | optional | no | `adam_fdc_doug.u10`, 4096, `e40304cbb6b9f174d9f5762d920983c79c899b3e`, ideal |
 
+## FM-11 (`fm11`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `fm11.boot6809` | FM-11 boot ROM of the 6809 card | with the 6809 | no | `fm11_boot6809.rom`, 4096, `4aa30314994c256d37ee01d11ec2bf4df3bc8cde`, ideal |
+| `fm11.boot8088` | FM-11 boot ROM of the 8088 card | with the 8088 | no | `fm11_boot8088.rom`, 4096, `f9bd95b3b8184d0e04fba9b50f273dbb8823be77`, ideal |
+| `fm11.subsys` | FM-11 display ROM | **required** | no | `fm11_subsys.rom`, 16384, `cd508e3e8f79737afb4384ea4b278eddf0ce935d`, ideal |
+| `fm11.subsys_e` | FM-11 display ROM extension | FM-11AD2 | no | `fm11_subsys_e.rom`, 4096, `86a275c27bc99985bef7a51bdab2e47d68e31c6c`, ideal |
+| `fm11.font` | FM-11 characters (TR11-11.M71) | **required** | no | `fm11_font.rom`, 8192, `63e161635b137568709d7201d5b8cb092e094246`, ideal |
+| `fm11.kanji` | FM-11 level 1 kanji | optional | no | `fm11_kanji.rom`, 131072, `bf52d22b119d54410dad4949b0687bb0edf3e143`, ideal |
+
 ## FM-7 (`fm7`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

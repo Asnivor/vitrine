@@ -542,6 +542,7 @@ const auto kFormats = std::to_array<Format>({
              return d.size() == size && devices::is_laser_nic(d) ? kContents : kNo; }, "it has the disk's own marks"},
     Format{"ddp", "DDP (Adam's digital data pack)", Kind::Disk, "ddp", "adam", sized<262144>, kBySize},
     Format{"pc98disk", "PC-98 disk (DCP, DCU and others)", Kind::Disk, "dcp dcu d98 98d tfd dup flp", "pc98", nullptr, ""},
+    Format{"fm11disk", "sectors (FM-11)", Kind::Disk, "img", "fm11", sized<327'680, 1'021'696, 1'025'024>, kBySize},
     Format{"comxdisk", "IMG (COMX-35)", Kind::Disk, "img", "comx35", sized<71680>, kBySize},
     Format{"ncboot", "IMG that an NC200 starts from", Kind::Disk, "img ima dsk", "nc100", [](Data d, std::uint64_t) {
              constexpr std::size_t kMark = 4;

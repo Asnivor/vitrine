@@ -253,6 +253,8 @@ constexpr FolderWord kFolders[] = {
     {"fm towns", "fmtowns"},
     {"fmtowns", "fmtowns"},
     {"fm-7", "fm7"},
+    {"fm-11", "fm11"},
+    {"fm11", "fm11"},
     {"fm7", "fm7"},
     {"fm77-av", "fm7", "fm77av"},
     {"fm77av", "fm7", "fm77av"},
@@ -998,6 +1000,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (starts(d, "SYSTEME D'ARCHIVAGE PUKALL", 1)) { // SAP
     return {"thomson"};
   }
+  if (ext == "img" && size == 1'021'696) { // an FM-11 2HD disk's sectors, whose first track is shorter
+    return {"fm11"};
+  }
   if (starts(d, "XM7 TAPE IMAGE")) { // T77
     return {"fm7"};
   }
@@ -1157,7 +1162,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"dim", {"x68000", "atarist"}},
       {"lha", {"amiga"}},
       // Those with no machine need a folder that names one.
-      {"d77", {"fm7"}},
+      {"d77", {"fm7", "fm11"}},
       {"t77", {"fm7"}},
       {"88d", {"pc88", "pc6001"}},
       {"t88", {"pc88"}},
@@ -1359,6 +1364,19 @@ bool by_apricot_pc(std::span<const std::uint8_t> start) {
   return !std::ranges::equal(record.first(kPlainSector.size()), kPlainSector) || record[machine] != kLaterModels;
 }
 
+// An FM-11's disk drives and processor: by a D88's kind of disk, and by the jump that the first sector begins with.
+std::string fm11_preset(std::string_view ext, std::span<const std::uint8_t> start) {
+  constexpr std::size_t kD88Kind = 0x1B;
+  constexpr std::size_t kD88Sector = 0x2C0;
+  constexpr std::uint8_t kShortJump = 0xEB; // the 8088's
+  constexpr std::uint8_t kJump = 0xE9;
+  const bool d88 = ext != "img" && start.size() > kD88Sector;
+  const std::size_t sector = d88 ? kD88Sector : 0;
+  const bool intel = start.size() > sector && (start[sector] == kShortJump || start[sector] == kJump);
+  const bool small = d88 && start[kD88Kind] == 0;
+  return std::string(intel ? "ex" : "ad2") + (small ? "-2d" : "");
+}
+
 std::string preset_for(std::string_view core, std::string_view name, std::string_view ext,
                        const std::filesystem::path& path, std::span<const std::uint8_t> start, std::uint64_t size) {
   const auto n = lower(name);
@@ -1375,6 +1393,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   }
   if (core == "px8" && ext != "rom" && ext != "bin") {
     return "px8-tf20"; // its disks need the drives
+  }
+  if (core == "fm11") {
+    return fm11_preset(ext, start);
   }
   if (core == "nc100" && (ext == "img" || ext == "ima" || ext == "dsk")) {
     return "nc200"; // the one with a drive

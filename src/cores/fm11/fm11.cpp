@@ -16,10 +16,13 @@
 //   FC80  the 128 bytes that the display processor sees too
 //   FD00  the devices
 //
+// Or an 8088 card (card8088.h) runs it instead, with CP/M-86 and MS-DOS.
+//
 // Written with the facts of sueyasu's emulator and what the machine's own ROMs do. See docs/fm11.md.
 
 #include "cores/fm11/fm11.h"
 
+#include "cores/fm11/card8088.h"
 #include "cores/fm11/display.h"
 #include "cores/fm11/keyboard.h"
 #include "cores/shared/bus_domain.h"
@@ -57,6 +60,9 @@ using namespace vitrine::emu;
 using fm11::Display;
 
 constexpr const char* kAd2 = "ad2";
+constexpr const char* kEx = "ex";
+constexpr const char* k6809 = "6809";
+constexpr const char* k8088 = "8088";
 constexpr const char* k2Hd = "2hd";
 
 constexpr int kClockHz = 2'000'000; // E, of both 68B09Es
@@ -143,6 +149,7 @@ constexpr std::uint8_t kNoDrive = 0x40;
 constexpr std::uint8_t kMotor = 0x80;         // of the mini disks
 constexpr std::uint8_t kDoubleDensity = 0x40; // of the large ones
 constexpr std::uint8_t kDiskReset = 0x80;
+constexpr int kDiskData = 3;              // the controller's data register
 constexpr std::uint8_t kFinished = 0x40;  // INTRQ
 constexpr std::uint8_t kDataWaits = 0x80; // DRQ
 constexpr std::uint8_t kLargeSenseIdle = 0xC0;
@@ -168,6 +175,8 @@ constexpr RomPart kUpperRom{"fm11.subsys", "FM-11 display ROM", Display::kUpperR
                             "cd508e3e8f79737afb4384ea4b278eddf0ce935d", true};
 constexpr RomPart kLowerRom{"fm11.subsys_e", "FM-11AD2 display ROM extension", Display::kLowerRomSize,
                             "86a275c27bc99985bef7a51bdab2e47d68e31c6c", true};
+constexpr RomPart kBoot8088{"fm11.boot8088", "FM-11 boot ROM of the 8088 card", kBootSize,
+                            "f9bd95b3b8184d0e04fba9b50f273dbb8823be77", true};
 constexpr RomPart kFont{"fm11.font", "FM-11 characters", Display::kFontSize, "63e161635b137568709d7201d5b8cb092e094246",
                         true};
 constexpr RomPart kKanji{"fm11.kanji", "FM-11 level 1 kanji", Display::kKanjiSize,
@@ -236,15 +245,23 @@ public:
   explicit Fm11(const CoreCreateParams& params)
       : MachineBase("Fujitsu FM-11", kClockHz, kFrameCycles),
         large_disks_(params.sync_settings.get_string("disks") == k2Hd),
+        starts_8088_(params.sync_settings.get_string("cpu") == k8088),
         display_(kClockHz, params.sync_settings.get_string("monitor") == "400"), keyboard_(controller_),
         disks_(disk_setup(large_disks_)),
         ram_(static_cast<std::size_t>(std::stoi(params.sync_settings.get_string("memory"))) * 1024),
         debug_(main_, clock_, [this](std::uint16_t address) { return peek(address); }),
         bus_([this](std::uint16_t address) { return peek(address); },
              [this](std::uint16_t address, std::uint8_t value) { write(address, value); }) {
-    const auto boot = load_rom(params, kBoot6809);
-    std::copy(boot.begin(), boot.end(), boot_.begin());
-    display_.load_roms(load_rom(params, kUpperRom), load_rom(params, kLowerRom), load_rom(params, kFont),
+    // Of the two cards' ROMs, only the one that runs is needed.
+    if (starts_8088_) {
+      card_.load_rom(load_rom(params, kBoot8088));
+    } else {
+      const auto boot = load_rom(params, kBoot6809);
+      std::copy(boot.begin(), boot.end(), boot_.begin());
+    }
+    const bool extended = params.sync_settings.get_string("model") == kAd2;
+    display_.load_roms(load_rom(params, kUpperRom),
+                       extended ? load_rom(params, kLowerRom) : std::vector<std::uint8_t>{}, load_rom(params, kFont),
                        load_rom(params, kKanji));
     disks_.controller().set_1791(true); // the MB8877A: a WD1793 with the drive's READY
     disks_.controller().set_high_density(large_disks_);
@@ -252,17 +269,23 @@ public:
     add_power_buttons();
     disks_.attach(bay_);
     add_domain(ram_domain_);
-    add_domain(bus_);
+    add_domain(starts_8088_ ? card_.unit().bus_domain() : bus_);
     add_domain(planes_domain_);
     add_domain(work_domain_);
-    add_domain(boot_domain_);
+    if (!starts_8088_) {
+      add_domain(boot_domain_);
+    }
     offer<MediaBay>(bay_);
     offer<DriveActivity>(disks_);
     offer<DiskInfo>(disks_);
     offer<DriveLight>(disks_);
     offer<OnScreenKeyboard>(*this);
     offer<Printer>(printer_);
-    offer_debugger(debug_);
+    if (starts_8088_) {
+      offer_debugger(card_.unit());
+    } else {
+      offer_debugger(debug_);
+    }
     put_settings(params.settings);
     power_on();
   }
@@ -321,6 +344,7 @@ public:
       archive.sync("display_cycles", display_bus_.cycles);
       main_.sync_state(archive);
       archive.section("display_cpu", 1, [&] { display_cpu_.sync_state(archive); });
+      card_.sync_state(archive);
       display_.sync_state(archive);
       keyboard_.sync_state(archive);
       timer_.sync_state(archive);
@@ -339,6 +363,7 @@ private:
     display_.power_on();
     main_.power_on();
     display_cpu_.power_on();
+    card_.power_on();
     reset_line();
   }
 
@@ -377,6 +402,7 @@ private:
     display_bus_.cycles = 0;
     main_.reset();
     display_cpu_.reset();
+    card_.reset();
   }
 
   // ---- time ----
@@ -405,12 +431,11 @@ private:
     if (reset_held_) {
       return field;
     }
-    while (main_bus_.cycles == 0) {
-      main_.irq = irq_causes() != 0;
-      main_.firq = display_.events() != 0;
-      main_.step();
+    if (starts_8088_) {
+      card_.run_cycle();
+    } else {
+      run_6809();
     }
-    --main_bus_.cycles;
     while (display_bus_.cycles == 0) {
       display_cpu_.halt = display_.halted();
       display_cpu_.irq = display_.irq();
@@ -419,6 +444,15 @@ private:
     }
     --display_bus_.cycles;
     return field;
+  }
+
+  void run_6809() {
+    while (main_bus_.cycles == 0) {
+      main_.irq = irq_causes() != 0;
+      main_.firq = display_.events() != 0;
+      main_.step();
+    }
+    --main_bus_.cycles;
   }
 
   // Fifty times a second: the display's NMI, and the keyboard's next code.
@@ -482,6 +516,47 @@ private:
       causes |= kTimerCause;
     }
     return static_cast<std::uint8_t>(causes);
+  }
+
+  // ---- the 8088's card ----
+  friend class fm11::Card8088<Fm11>;
+
+  [[nodiscard]] std::span<std::uint8_t> memory() { return ram_; }
+  // The DMA controller and the page table are the 6809 card's own.
+  [[nodiscard]] static bool is_card_port(int port) {
+    return (port >= kDma && port <= kDmaTaken) || (port >= kPageTable && port < kPalette);
+  }
+  std::uint8_t card_read(int port) {
+    const bool key = port == kKeyData && key_waiting_;
+    const std::uint8_t value = is_card_port(port) ? std::uint8_t{0xFF} : read_port(port);
+    if (key) {
+      card_.drop_key_request();
+    }
+    return value;
+  }
+  void card_write(int port, std::uint8_t value) {
+    if (!is_card_port(port)) {
+      write_port(port, value);
+    }
+  }
+  [[nodiscard]] std::uint8_t card_shared(std::size_t place) const { return display_.shared(place); }
+  void card_write_shared(std::size_t place, std::uint8_t value) { display_.write_shared(place, value); }
+  std::uint8_t disk_byte() { return disks_.controller().read(kDiskData); }
+  void write_disk_byte(std::uint8_t value) { disks_.controller().write(kDiskData, value); }
+
+  [[nodiscard]] int card_requests() const {
+    enum Line { kTimerLine, kKeyLine, kHardDiskLine, kCallLine, kSerialLine, kLargeDiskLine, kMiniDiskLine };
+    const int causes = irq_causes();
+    const auto line = [causes](int cause, int number) { return (causes & cause) != 0 ? 1 << number : 0; };
+    int lines = line(kTimerCause, kTimerLine) | line(kKeyCause, kKeyLine) | line(kSerialCause, kSerialLine) |
+                line(kLargeDiskCause, kLargeDiskLine) | line(kMiniDiskCause, kMiniDiskLine);
+    if ((display_.events() & Display::kBreak) != 0) {
+      lines |= 1 << kKeyLine;
+    }
+    if (display_.calling()) {
+      lines |= 1 << kCallLine;
+    }
+    return lines;
   }
 
   // ---- memory ----
@@ -821,14 +896,18 @@ private:
   void run_disks() {
     disks_.catch_up(clock_);
     const int channel = large_disks_ ? 1 : 0;
+    if (starts_8088_) {
+      while (disks_.controller().drq() && card_.move_byte(channel)) {
+      }
+      return;
+    }
     while (disks_.controller().drq() && dma_.wants(channel)) {
-      constexpr int kData = 3;
       const std::size_t bank = dma_banks_[static_cast<std::size_t>(channel)];
       const std::size_t place = (bank << 16 | dma_.address(channel)) % ram_.size();
       if (dma_.to_memory(channel)) {
-        ram_[place] = disks_.controller().read(kData);
+        ram_[place] = disk_byte();
       } else {
-        disks_.controller().write(kData, ram_[place]);
+        write_disk_byte(ram_[place]);
       }
       dma_.moved(channel);
     }
@@ -845,10 +924,12 @@ private:
   [[nodiscard]] std::vector<std::string> lit_keys() const override { return keyboard_.lit_keys(); }
 
   const bool large_disks_;
+  const bool starts_8088_;
   Bus6809 main_bus_{*this, false};
   Bus6809 display_bus_{*this, true};
   Cpu main_{main_bus_};
   Cpu display_cpu_{display_bus_};
+  fm11::Card8088<Fm11> card_{*this};
   Display display_;
   fm11::Keyboard keyboard_;
   SlotBay bay_;
@@ -929,26 +1010,51 @@ void Bus6809::interrupt_taken(std::uint16_t /*vector*/) {
 class Fm11Factory final : public CoreFactory {
 public:
   [[nodiscard]] std::vector<MachinePreset> presets() const override {
-    return model_presets(sync_schema(), "model", "Fujitsu ");
+    const std::string small = "2d";
+    return {
+        {"ex",
+         "Fujitsu FM-11EX",
+         "Started by its 8088, for CP/M-86 and MS-DOS.",
+         {{"model", std::string(kEx)}, {"cpu", std::string(k8088)}}},
+        {"ad2",
+         "Fujitsu FM-11AD2",
+         "Started by its 6809, for OS-9.",
+         {{"model", std::string(kAd2)}, {"cpu", std::string(k6809)}}},
+        {"ex-2d",
+         "Fujitsu FM-11EX with 2D drives",
+         "The same with drives of 320K.",
+         {{"model", std::string(kEx)}, {"cpu", std::string(k8088)}, {"disks", small}}},
+        {"ad2-2d",
+         "Fujitsu FM-11AD2 with 2D drives",
+         "The same with drives of 320K.",
+         {{"model", std::string(kAd2)}, {"cpu", std::string(k6809)}, {"disks", small}}},
+    };
   }
 
   const CoreInfo& info() const override {
-    static const CoreInfo kInfo{"fm11",
-                                "",
-                                "Fujitsu FM-11",
-                                "Fujitsu FM-11",
-                                "Vitrine contributors",
-                                "Fujitsu's business machine beside the FM-7: OS-9 on a 6809 with up to a megabyte, a "
-                                "second 6809 for the picture, and 640 by 400 dots.",
-                                "Fujitsu",
-                                1984};
+    static const CoreInfo kInfo{
+        "fm11",
+        "",
+        "Fujitsu FM-11",
+        "Fujitsu FM-11",
+        "Vitrine contributors",
+        "Fujitsu's business machine beside the FM-7: OS-9 on a 6809 with up to a megabyte, or "
+        "CP/M-86 and MS-DOS on an 8088, and a 6809 of its own for the picture of 640 by 400 dots.",
+        "Fujitsu",
+        1982};
     return kInfo;
   }
 
   [[nodiscard]] std::span<const ModelParts> parts() const override {
+    static constexpr std::string_view kVideo = "HD46505 (Motorola 6845) and discrete logic, 640x400, 8 of 16 colours";
+    static constexpr std::string_view kSound = "1-bit speaker (Motorola MC6840)";
+    static constexpr std::string_view kMemory = "128K to 1M";
+    static constexpr std::string_view kMedia = "5.25-inch disk (Fujitsu MB8877A, a WD1793)";
     static constexpr ModelParts kParts[] = {
-        {"", "two Motorola 68B09E, 2 MHz", "HD46505 (Motorola 6845) and discrete logic, 640x400, 8 of 16 colours",
-         "1-bit speaker (Motorola MC6840)", "128K to 1M", "5.25-inch disk (Fujitsu MB8877A, a WD1793)"},
+        {kEx, "Intel 8088, 8 MHz, and Motorola 68B09E, 2 MHz; a 68B09E for the display", kVideo, kSound, kMemory,
+         kMedia},
+        {kAd2, "Motorola 68B09E, 2 MHz, or an Intel 8088 card, 8 MHz; a 68B09E for the display", kVideo, kSound,
+         kMemory, kMedia},
     };
     return kParts;
   }
@@ -956,7 +1062,10 @@ public:
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSync = [] {
       SettingsSchema schema;
-      schema.add_enum("model", "Model", "The FM-11 to be.", kAd2, {{kAd2, "FM-11AD2"}});
+      schema.add_enum("model", "Model", "The FM-11 to be.", kEx, {{kEx, "FM-11EX"}, {kAd2, "FM-11AD2"}});
+      schema.add_enum("cpu", "Processor",
+                      "The card that starts the machine: OS-9 is for the 6809, CP/M-86 and MS-DOS for the 8088.", k8088,
+                      {{k8088, "8088"}, {k6809, "6809"}});
       schema.add_enum(
           "disks", "Disk drives",
           "Two drives of a megabyte (2HD) or of 320K (2D). The machine starts from the first, and each kind "
@@ -973,6 +1082,10 @@ public:
     return kSync;
   }
 
+  [[nodiscard]] std::map<std::string, SettingValue> model_sync_defaults(std::string_view model) const override {
+    return {{"cpu", std::string(model == kAd2 ? k6809 : k8088)}};
+  }
+
   const SettingsSchema& settings_schema() const override {
     static const SettingsSchema kSettings = [] {
       SettingsSchema schema;
@@ -985,7 +1098,7 @@ public:
   std::span<const FirmwareRequirement> firmware() const override {
     static const std::vector<FirmwareRequirement> kFirmware = [] {
       std::vector<FirmwareRequirement> list;
-      for (const RomPart& part : {kBoot6809, kUpperRom, kLowerRom, kFont, kKanji}) {
+      for (const RomPart& part : {kBoot6809, kBoot8088, kUpperRom, kLowerRom, kFont, kKanji}) {
         list.push_back({part.firmware, part.label, part.required, {{part.sha1, part.size, part.label}}});
       }
       return list;

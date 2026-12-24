@@ -82,6 +82,8 @@ public:
   // FD04: a read takes the events, a write acknowledges the attention.
   [[nodiscard]] std::uint8_t events() const { return events_; }
   std::uint8_t take_events();
+  // The display calls, and its call hasn't been read: one that is repeated afterwards isn't a new one.
+  [[nodiscard]] bool calling() const { return (events_ & kAttention) != 0 && !call_read_; }
   void acknowledge();
   void break_pressed() { events_ |= kBreak; }
   // FD20-FD22, which the display's program writes.
@@ -187,6 +189,7 @@ private:
   bool busy_ = true;
   bool cancel_ = false;
   bool acknowledged_ = false;
+  bool call_read_ = false;
   bool buzzer_ = false;
   std::uint8_t events_ = 0;
   std::array<std::uint8_t, 3> messages_{};
