@@ -62,6 +62,7 @@ into that repo and will drift.
 | [re-shoot.md](re-shoot.md) | A recording filmed again in other looks: the machine's monitor, sizes up to 4K, vertical; the off-screen drawing shared by the window and `vitrine-cli --film` |
 | [remaining-machines.md](remaining-machines.md) | Home and personal computers Vitrine has no core for, and models missing from the cores it has: a list to choose from. |
 | [remaining-machines-plan.md](remaining-machines-plan.md) | Those machines researched and grouped: 22 groups, one agent each, in order, with what each needs and its risks. |
+| [machine-checklist.md](machine-checklist.md) | Machines not scheduled yet, to tick off, with the firmware, software and documents found for each: the United Kingdom's looked into, the others by name |
 | [game-shelf.md](game-shelf.md) | The game shelf (backlog 41): games from the user's folders on the start screen, how each one's machine is told, what is kept for a game, the command line. |
 | [crt-motion.md](crt-motion.md) | CRT-like motion (backlog 42): each display refresh shows what a tube's beam lights in that time; the sum, the clock, what is untested. |
 | [media-library.md](media-library.md) | The media library and `vitrine-cli media` (backlog 45): what an image is, the files on it, changing them, converting and making images. |
