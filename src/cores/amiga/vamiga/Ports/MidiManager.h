@@ -16,7 +16,8 @@
 #include <vector>
 #include <string>
 
-#ifdef __APPLE__
+// Vitrine: no CoreMIDI on macOS either: the Amiga never reads the computer's MIDI ports, so a run repeats
+#if 0
 #include <CoreMIDI/CoreMIDI.h>
 #else
 

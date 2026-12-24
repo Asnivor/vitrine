@@ -14,18 +14,6 @@ constexpr int kShownShift = 5;
 constexpr std::uint8_t kSecondPage = 0x02;
 constexpr int kPageSize = 0x2000;
 
-// Bits 2, 1 and 0 are green, red and blue, and bit 3 makes them brighter. How bright either is on Hitachi's monitor is
-// an estimate.
-constexpr std::uint32_t colour_of(std::uint8_t value) {
-  const bool bright = (value & 8) != 0;
-  const std::uint32_t on = bright ? 0xFF : 0xAA;
-  const std::uint32_t off = value == 8 ? 0x55 : 0x00;
-  const std::uint32_t red = (value & 2) != 0 ? on : off;
-  const std::uint32_t green = (value & 4) != 0 ? on : off;
-  const std::uint32_t blue = (value & 1) != 0 ? on : off;
-  return 0xFF000000 | red << 16 | green << 8 | blue;
-}
-
 } // namespace
 
 void S1Picture::power_on() {

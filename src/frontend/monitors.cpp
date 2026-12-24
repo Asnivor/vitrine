@@ -84,6 +84,16 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     const auto& model = sync.get_string("model");
     return find_bezel(model == "se" ? "macse" : model == "plus" ? "macplus" : "macintosh");
   }
+  if (core == "lisa") {
+    return find_bezel("lisa"); // built in too
+  }
+  if (core == "apple1") {
+    return find_bezel("bwtv"); // its owner's television, through a modulator, or a video monitor
+  }
+  if (core == "apple3") {
+    // Apple's own was the Monitor III, green, whose place its Monitor II takes; in colour, an RGB one
+    return find_bezel(settings.get_string("monitor") == "colour" ? "applergb" : "applemonitor2");
+  }
   if (core == "apple2gs") {
     return find_bezel("applergb"); // the AppleColor RGB Monitor sold with it
   }

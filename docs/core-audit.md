@@ -38,6 +38,8 @@ Cards: model cards missing ("all": every model has one; "-": no model setting).
 | amiga | yes | yes | yes | yes | 2 missing | Debuggable, Disassembler, DriveActivity, DriveLight, MediaBay, MemoryDomains, OnScreenKeyboard, SaveRam |
 | amstradcpc | yes | yes | yes | - | all | CartridgeInfo, Debuggable, Disassembler, DiskInfo, DriveActivity, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, Printer, SoundChipLog, TapeDeck, Tracer |
 | apple2 | yes | yes | yes | - | all | Debuggable, Disassembler, DiskInfo, DriveActivity, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, TapeDeck, Tracer |
+| apple1 | yes | yes | yes | yes | all | Debuggable, Disassembler, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, TapeDeck, Tracer |
+| apple3 | yes | yes | yes | yes | all | Debuggable, Disassembler, DiskInfo, DriveActivity, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, Tracer |
 | applix | yes | yes | yes | - | 1 missing | Debuggable, Disassembler, DiskInfo, DriveActivity, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, Printer, TapeDeck, Tracer |
 | aquarius | yes | yes | yes | - | all | Debuggable, Disassembler, DriveActivity, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, TapeDeck, Tracer |
 | archimedes | yes | yes | yes | - | 2 missing | Debuggable, Disassembler, DriveActivity, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, Tracer |

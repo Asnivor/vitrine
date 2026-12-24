@@ -335,11 +335,13 @@ void Via6522::shift_on_cb1(bool falling, bool rising, bool cb2) {
 
 void Via6522::tick_control(Port& port, bool latching, int pcr_bits, std::uint8_t cx2_mask) {
   // Cx1: the active edge (PCR bit 0: rising) sets its flag and latches the port
+  bool active_edge = false;
   {
     const std::uint8_t old_c1 = port.old_c1;
     port.old_c1 = port.c1;
     const int code = (port.c1 | (old_c1 << 1) | (pcr_bits << 2)) & 7;
     if (code == 2 || code == 5) {
+      active_edge = true;
       ifr |= static_cast<std::uint8_t>(cx2_mask << 1);
       if (latching) {
         port.p_latch = port.p;
@@ -376,7 +378,7 @@ void Via6522::tick_control(Port& port, bool latching, int pcr_bits, std::uint8_t
     case kOutHigh: port.c2 = 1; break;
     case kOutLow: port.c2 = 0; break;
     case kOutHandshake:
-      if (port.c1 == 0) {
+      if (edge_handshake_ ? active_edge : port.c1 == 0) {
         port.c2 = 1;  // data taken: not data ready
       }
       break;

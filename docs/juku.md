@@ -90,6 +90,7 @@ test ROM, which needs none.
 
 - **Cassettes.** The ROM no. 32 has routines for them, but no image was found and no document says how the interface is
   wired, so there is no tape slot.
+- **The RAM disk** that Digger stops for the want of: open.
 - **Single-sided disks** of 409600 bytes: none was found to try.
 - **The school's network** on the serial port, and the printer: nothing is on either.
 

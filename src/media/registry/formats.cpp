@@ -17,6 +17,7 @@
 #include "devices/storage/cartridge/ti99_rpk/rpk.h"
 #include "devices/storage/cartridge/timex_dck/dck.h"
 #include "devices/storage/floppy/formats/cgd/cgd.h"
+#include "devices/storage/hard_disk/profile/profile_image.h"
 #include "devices/storage/floppy/formats/cpm/cpm_disks.h"
 #include "devices/storage/harddisk/chd/chd_disk.h"
 #include "devices/storage/floppy/formats/d81/d81.h"
@@ -40,6 +41,7 @@
 #include "devices/storage/floppy/formats/x68000/x68000_formats.h"
 #include "devices/storage/floppy/media/gcr_disk.h"
 #include "devices/storage/program/amsdos/amsdos.h"
+#include "devices/storage/program/apple1/apple1_program.h"
 #include "devices/storage/program/atari_dos/atari_program.h"
 #include "devices/storage/program/atom_atm/atm.h"
 #include "devices/storage/program/comx/comx_program.h"
@@ -74,6 +76,7 @@
 
 #include <algorithm>
 #include <array>
+#include <exception>
 #include <stdexcept>
 
 namespace vitrine::media {
@@ -121,6 +124,23 @@ bool nascom_text(Data d) {
     bytes += line.bytes.size();
   }
   return bytes >= 16 && bytes * 8 > d.size();
+}
+// What an Apple 1's monitor is typed: mostly bytes, with an address now and then.
+bool apple1_text(Data d) {
+  constexpr std::size_t kLeastBytes = 8;
+  constexpr std::size_t kMostCharacters = 8; // a byte's share of the text
+  if (d.size() > 1u << 20 || devices::is_apple1_snapshot(d)) {
+    return false;
+  }
+  try {
+    std::size_t bytes = 0;
+    for (const auto& block : devices::read_apple1_program(d).blocks) {
+      bytes += block.data.size();
+    }
+    return bytes >= kLeastBytes && bytes * kMostCharacters > d.size();
+  } catch (const std::exception&) {
+    return false;
+  }
 }
 // The Zillion emulator's hexadecimal: what isn't between braces is remarks. Or Intel's.
 bool microtan_text(Data d) {
@@ -350,7 +370,7 @@ const auto kFormats = std::to_array<Format>({
              return starts(d, "AT8X") ? kSignature : kNo; }, kHeader},
     Format{"imd", "ImageDisk", Kind::Disk, "imd", "", [](Data d, std::uint64_t) {
              return starts(d, "IMD ") ? kSignature : kNo; }, kHeader},
-    Format{"woz", "WOZ", Kind::Disk, "woz", "apple2 apple2gs", [](Data d, std::uint64_t) {
+    Format{"woz", "WOZ", Kind::Disk, "woz", "apple2 apple2gs apple3", [](Data d, std::uint64_t) {
              return starts(d, "WOZ1") || starts(d, "WOZ2") ? kSignature : kNo; }, kHeader},
     Format{"sad", "SAD", Kind::Disk, "sad", "samcoupe", probe<devices::is_sad>, kHeader},
     Format{"sdf", "SDF (SAM Coupé)", Kind::Disk, "sdf", "samcoupe", whole<devices::is_sdf_size>, kBySize},
@@ -366,16 +386,23 @@ const auto kFormats = std::to_array<Format>({
     Format{"c64nib", "NIB (Commodore)", Kind::Disk, "nib", "c64", probe<devices::is_nib>, kHeader},
     Format{"nbz", "NBZ (Commodore)", Kind::Disk, "nbz", "c64", probe<devices::is_nbz>, kHeader},
     Format{"dim", "DIM (DIFC.X)", Kind::Disk, "dim", "x68000", probe<devices::is_dim>, kHeader},
-    Format{"nib", "NIB (Apple II)", Kind::Disk, "nib", "apple2", sized<232960>, kBySize},
+    Format{"nib", "NIB (Apple II)", Kind::Disk, "nib", "apple2 apple3", sized<232960>, kBySize},
     Format{"dcm", "DCM (a compressed ATR)", Kind::Disk, "dcm", "atari800", [](Data d, std::uint64_t) {
              return d.size() > 5 && (d[0] == 0xF9 || d[0] == 0xFA) && (d[1] & 0x1F) == 1 ? kContents : kNo; },
            "it starts as a DCM does"},
-    Format{"dc42", "DiskCopy 4.2", Kind::Disk, "image img dc42 dsk", "mac apple2gs", [](Data d, std::uint64_t size) {
+    // before DiskCopy, which can hold one
+    Format{"profile", "ProFile hard disk (Lisa)", Kind::HardDisk, "profile dc42 image img", "lisa",
+           [](Data d, std::uint64_t size) {
+             if (devices::ProfileImage::recognise(d, size)) {
+               return kSignature;
+             }
+             return devices::ProfileImage::fits(d, size) ? kSize : kNo; }, "the drive's blocks of 532 bytes fit it"},
+    Format{"dc42", "DiskCopy 4.2", Kind::Disk, "image img dc42 dsk", "mac apple2gs lisa", [](Data d, std::uint64_t size) {
              const auto long_at = [&](std::size_t at) {
                return static_cast<std::uint64_t>(d[at]) << 24 | static_cast<std::uint64_t>(d[at + 1]) << 16 |
                       static_cast<std::uint64_t>(d[at + 2]) << 8 | d[at + 3];
              };
-             return d.size() > 84 && d[0] >= 1 && d[0] <= 63 && d[82] == 1 && d[83] == 0 &&
+             return d.size() > 84 && d[0] <= 63 && d[82] == 1 && d[83] == 0 &&
                             84 + long_at(64) + long_at(68) == size
                         ? kSignature : kNo; }, "its header and its length agree"},
     Format{"2mg", "2IMG", Kind::Disk, "2mg 2img", "apple2 apple2gs", [](Data d, std::uint64_t) {
@@ -417,7 +444,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"bkd", "BKD (Elektronika BK)", Kind::Disk, "bkd", "bk", sized<409600, 719872, 778240, 819200>, kBySize},
     Format{"fsd", "FSD (Acorn DFS)", Kind::Disk, "fsd", "bbcmicro electron", [](Data d, std::uint64_t) {
              return starts(d, "FSD") && d.size() > 9 ? kContents : kNo; }, kHeader},
-    Format{"moof", "MOOF (Macintosh)", Kind::Disk, "moof", "mac", [](Data d, std::uint64_t) {
+    Format{"moof", "MOOF (Macintosh)", Kind::Disk, "moof", "mac lisa", [](Data d, std::uint64_t) {
              return starts(d, "MOOF") ? kSignature : kNo; }, kHeader},
     Format{"cgd", "CGD (Colour Genie)", Kind::Disk, "cgd", "cgenie", probe<devices::is_cgd>, kHeader},
     Format{"vtechdsk", "DSK (VTech Laser and VZ)", Kind::Disk, "dsk dvz", "vtech", probe<devices::is_vtech_disk>,
@@ -739,6 +766,9 @@ const auto kFormats = std::to_array<Format>({
              return d.size() == size && devices::is_vz(d) &&
                             (starts(d, "VZF") || starts(d, std::string_view("  \0\0", 4))) ? kSignature : kNo; }, kHeader},
     Format{"pp", "PP program (Primo)", Kind::Program, "pp", "primo", nullptr, ""},
+    Format{"apple1snp", "SNP memory (Apple 1)", Kind::Program, "snp", "apple1", probe<devices::is_apple1_snapshot>, kHeader},
+    Format{"apple1hex", "Monitor text (Apple 1)", Kind::Program, "txt mon hex", "apple1", whole<apple1_text, kContents>,
+           "it is what the monitor is given: addresses and bytes"},
     Format{"m100prg", "Model 100 program or text", Kind::Program, "ba co do", "m100", nullptr, ""},
     Format{"z88file", "File for the Z88 by its serial port", Kind::Program, "txt bas pdd pd cli", "z88 m100", nullptr, ""},
     Format{"vectorprg", "Vector-06C program", Kind::Program, "r0m vec", "vector06", nullptr, ""},

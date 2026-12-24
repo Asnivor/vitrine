@@ -19,8 +19,8 @@ namespace vitrine::cores::bml3 {
 // ROM in it, its picture's memory, the processor's two speeds, and two joysticks.
 //
 //   80000  RAM, 64K, seen again at F0000
-//   B0000  the picture's three planes, one behind the other: 16K that can be shown and 32K beyond, in which Mario Bros.
-//          Special keeps a picture
+//   B0000  the picture's three planes, one behind the other
+//   B4000  32K more RAM: Mario Bros. Special keeps its shapes there, and reads them whatever planes are selected
 //   BC000  the characters
 //   BD000  the characters a program draws (the picture's)
 //   E0000  ROM; at EFE00 the S1's registers, and at EFF00 the devices of the Level 3
@@ -35,7 +35,7 @@ public:
   static constexpr std::uint32_t kPlanes = 0xB0000;
 
   // What lies at a place.
-  enum class Region : std::uint8_t { Nothing, Ram, Rom, Planes, Text, Patterns, Registers, Devices };
+  enum class Region : std::uint8_t { Nothing, Ram, UpperRam, Rom, Planes, Text, Patterns, Registers, Devices };
 
   void load(std::span<const std::uint8_t> basic, std::span<const std::uint8_t> system,
             std::span<const std::uint8_t> vectors);
@@ -67,6 +67,7 @@ public:
 
   S1Picture picture;
   std::array<std::uint8_t, 0x10000> ram{};
+  std::array<std::uint8_t, 0x8000> upper_ram{}; // from B4000
   std::vector<std::uint8_t> rom = std::vector<std::uint8_t>(0x10000, std::uint8_t{0xFF});
 
 private:

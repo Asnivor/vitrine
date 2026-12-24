@@ -63,10 +63,12 @@ add_executable(vitrine_tests
   unit/media/tape_sound_tests.cpp
   unit/media/transfer_tests.cpp
   unit/media/tape_edit_tests.cpp
+  unit/media/ipf_tests.cpp
   unit/media/local_media_tests.cpp
   unit/media/small_dos_tests.cpp
   unit/host/timeline_tests.cpp
   unit/host/debugger_tests.cpp
+  unit/host/media_starts_tests.cpp
   unit/jukebox/player_tests.cpp
   unit/jukebox/ripper_tests.cpp
   unit/jukebox/sid_ripper_tests.cpp
@@ -176,6 +178,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/storage/hard_disk/wd1002/tests/wd1002_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/pc/tests/pc_formats_tests.cpp
 
+  ${PROJECT_SOURCE_DIR}/src/cores/lisa/tests/lisa_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/mac/tests/mac_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/archimedes/tests/vidc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/archimedes/tests/archimedes_tests.cpp
@@ -275,7 +278,10 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/enterprise/tests/enterprise_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pcw/tests/pcw_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zx80/tests/zx80_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/apple1/tests/apple1_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/program/apple1/tests/apple1_program_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/apple2/tests/apple2_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/apple3/tests/apple3_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/apple2/tests/pravetz_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/apple2gs/tests/apple2gs_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/atom/tests/atom_tests.cpp

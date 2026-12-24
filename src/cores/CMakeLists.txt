@@ -744,6 +744,34 @@ add_library(vitrine_lviv STATIC
 target_link_libraries(vitrine_lviv PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_lviv)
 
+add_library(vitrine_apple1 STATIC
+  apple1/apple1.cpp
+  apple1/apple1.h
+  apple1/cassette_interface.cpp
+  apple1/cassette_interface.h
+  apple1/keyboard.cpp
+  apple1/keyboard.h
+  apple1/terminal.cpp
+  apple1/terminal.h)
+target_link_libraries(vitrine_apple1 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_apple1)
+
+add_library(vitrine_apple3 STATIC
+  apple3/apple3.cpp
+  apple3/apple3.h
+  apple3/disk_drives.cpp
+  apple3/disk_drives.h
+  apple3/game_port.cpp
+  apple3/game_port.h
+  apple3/keyboard.cpp
+  apple3/keyboard.h
+  apple3/memory.cpp
+  apple3/memory.h
+  apple3/video.cpp
+  apple3/video.h)
+target_link_libraries(vitrine_apple3 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_apple3)
+
 add_library(vitrine_phc25 STATIC
   phc25/keyboard.cpp
   phc25/keyboard.h
@@ -1498,6 +1526,25 @@ target_link_libraries(vitrine_mac PUBLIC vitrine::emu PRIVATE vitrine::devices v
 vitrine_target_defaults(vitrine_mac)
 target_link_libraries(vitrine_cores PRIVATE vitrine_mac)
 
+vitrine_add_moira(vitrine_moira_lisa vitrine::cores::lisa
+  MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_EMULATE_BUS_ERROR=true MOIRA_PRECISE_TIMING=true)
+add_library(vitrine_lisa STATIC
+  lisa/keyboard.cpp
+  lisa/keyboard.h
+  lisa/lisa.cpp
+  lisa/lisa.h
+  lisa/mmu.cpp
+  lisa/mmu.h
+  lisa/sound.cpp
+  lisa/sound.h
+  lisa/storage.cpp
+  lisa/storage.h
+  lisa/video.cpp
+  lisa/video.h)
+target_link_libraries(vitrine_lisa PUBLIC vitrine::emu PRIVATE vitrine::devices vitrine_moira_lisa)
+vitrine_target_defaults(vitrine_lisa)
+target_link_libraries(vitrine_cores PRIVATE vitrine_lisa)
+
 add_library(vitrine_archimedes STATIC
   archimedes/floppy.cpp
   archimedes/floppy.h
@@ -1557,7 +1604,7 @@ add_library(vitrine_hector STATIC
 target_link_libraries(vitrine_hector PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_hector)
 
-target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_poly1 vitrine_cortex vitrine_triton vitrine_applix vitrine_pegasus vitrine_dai vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro vitrine_c64 vitrine_mtx vitrine_msx vitrine_oric vitrine_atari800 vitrine_dragon vitrine_thomson vitrine_c16 vitrine_vic20 vitrine_electron vitrine_zx80 vitrine_zx81 vitrine_apple2 vitrine_apple2gs vitrine_pet vitrine_cbm2 vitrine_c128 vitrine_atom vitrine_einstein vitrine_osborne vitrine_kaypro vitrine_qx10 vitrine_m5 vitrine_enterprise vitrine_pcw vitrine_svi vitrine_sorcerer vitrine_trs80 vitrine_jupace vitrine_vtech vitrine_lynx vitrine_aquarius vitrine_cgenie vitrine_vg5000 vitrine_p2000t vitrine_galaksija vitrine_super80 vitrine_microbee vitrine_sc3000 vitrine_radio86rk vitrine_pv2000 vitrine_nascom vitrine_crvision vitrine_x1 vitrine_pc88 vitrine_fm7 vitrine_mz2500 vitrine_kc85 vitrine_amiga vitrine_osi vitrine_hector vitrine_primo vitrine_z1013 vitrine_z88 vitrine_m100 vitrine_tutor vitrine_kc87 vitrine_specialist vitrine_lviv vitrine_orion128 vitrine_bk vitrine_newbrain vitrine_vector06 vitrine_pmd85 vitrine_pasopia vitrine_dragonbeta)
+target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_poly1 vitrine_cortex vitrine_triton vitrine_applix vitrine_pegasus vitrine_dai vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro vitrine_c64 vitrine_mtx vitrine_msx vitrine_oric vitrine_atari800 vitrine_dragon vitrine_thomson vitrine_c16 vitrine_vic20 vitrine_electron vitrine_zx80 vitrine_zx81 vitrine_apple1 vitrine_apple2 vitrine_apple3 vitrine_apple2gs vitrine_pet vitrine_cbm2 vitrine_c128 vitrine_atom vitrine_einstein vitrine_osborne vitrine_kaypro vitrine_qx10 vitrine_m5 vitrine_enterprise vitrine_pcw vitrine_svi vitrine_sorcerer vitrine_trs80 vitrine_jupace vitrine_vtech vitrine_lynx vitrine_aquarius vitrine_cgenie vitrine_vg5000 vitrine_p2000t vitrine_galaksija vitrine_super80 vitrine_microbee vitrine_sc3000 vitrine_radio86rk vitrine_pv2000 vitrine_nascom vitrine_crvision vitrine_x1 vitrine_pc88 vitrine_fm7 vitrine_mz2500 vitrine_kc85 vitrine_amiga vitrine_osi vitrine_hector vitrine_primo vitrine_z1013 vitrine_z88 vitrine_m100 vitrine_tutor vitrine_kc87 vitrine_specialist vitrine_lviv vitrine_orion128 vitrine_bk vitrine_newbrain vitrine_vector06 vitrine_pmd85 vitrine_pasopia vitrine_dragonbeta)
 target_link_libraries(vitrine_cores PRIVATE vitrine_phc25 vitrine_rx78 vitrine_smc777 vitrine_fp1100 vitrine_multi8 vitrine_vip vitrine_elf2 vitrine_telmac vitrine_comx35 vitrine_pecom vitrine_tmc600 vitrine_dragonbeta vitrine_jr100 vitrine_jr200 vitrine_basicmaster vitrine_bml3)
 target_link_libraries(vitrine_cores PRIVATE vitrine_iq151 vitrine_ondra vitrine_juku vitrine_a5105)
 vitrine_target_defaults(vitrine_cores)

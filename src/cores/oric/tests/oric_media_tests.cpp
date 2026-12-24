@@ -5,6 +5,7 @@
 // Microdisc (local media, skipping without it).
 
 #include "cores/registry.h"
+#include "cores/shared/tests/local_session.h"
 #include "devices/storage/floppy/formats/oric/oric_formats.h"
 #include "devices/storage/floppy/media/mfm_format.h"
 #include "devices/storage/tape/formats/oric_tap/oric_tap.h"
@@ -167,7 +168,7 @@ std::unique_ptr<host::Session> boot_with(const std::string& iface) {
   o.firmware = fw.provider(f->firmware());
   emu::SettingsValues sync(f->sync_schema());
   sync.set("disk_interface", iface);
-  return std::make_unique<host::Session>(*f, sync, emu::SettingsValues(f->settings_schema()), o);
+  return cores::start_or_skip(*f, sync, o);
 }
 
 std::string screen_text(host::Session& s) {

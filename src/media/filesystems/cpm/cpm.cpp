@@ -32,6 +32,7 @@ struct Shape {
   std::uint32_t blocks = 0;
   std::uint32_t directory = 2; // blocks
   std::uint32_t entries = 0;   // that the machine uses of it; 0: all
+  bool words = false;          // a block's number has two bytes, few as they are
   std::string name;
 };
 
@@ -70,7 +71,13 @@ std::optional<Shape> shape_of(const Source& source, const FluxLayout& layout) {
   const std::uint64_t track = static_cast<std::uint64_t>(layout.sectors) * 512;
   Shape s;
   std::uint64_t size = source.size();
-  if (layout.first_sector == 0xC1) {
+  if (layout.first_sector == 0 && layout.sectors == 10 && layout.sides == 1) {
+    s.name = "Xtal DOS (Tatung Einstein)"; // CP/M's directory after two tracks; block numbers as on its larger disks
+    s.start = 2 * track;
+    s.block = 2048;
+    s.directory = 1;
+    s.words = true;
+  } else if (layout.first_sector == 0xC1) {
     s.name = "CP/M (CPC data format)";
   } else if (layout.first_sector == 0x41) {
     s.name = "CP/M (CPC system format)";
@@ -122,7 +129,7 @@ std::optional<Shape> shape_of(const Source& source, const FluxLayout& layout) {
 class Cpm : public FilingSystem {
 public:
   Cpm(std::shared_ptr<const Source> source, const Shape& shape) : source_(std::move(source)), s_(shape) {
-    wide_ = s_.blocks > 256;
+    wide_ = s_.words || s_.blocks > 256;
     const auto d = source_->bytes(s_.start, slots() * 32);
     for (std::size_t i = 0; i + 32 <= d.size(); i += 32) {
       Entry e;

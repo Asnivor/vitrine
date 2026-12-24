@@ -13,8 +13,10 @@
 #include "cores/agat/agat.h"
 #include "cores/amiga/amiga_core.h"
 #include "cores/amstradcpc/amstrad_cpc.h"
+#include "cores/apple1/apple1.h"
 #include "cores/apple2/apple2.h"
 #include "cores/apple2gs/apple2gs.h"
+#include "cores/apple3/apple3.h"
 #include "cores/aquarius/aquarius.h"
 #include "cores/archimedes/archimedes.h"
 #include "cores/atari800/atari800.h"
@@ -51,6 +53,7 @@
 #include "cores/kaypro/kaypro.h"
 #include "cores/kc85/kc85.h"
 #include "cores/juku/juku.h"
+#include "cores/lisa/lisa.h"
 #include "cores/korvet/korvet.h"
 #include "cores/lviv/lviv.h"
 #include "cores/lynx/lynx.h"
@@ -154,8 +157,8 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &poly1_factory(), &jr100_factory(), &jr200_factory(), &basicmaster_factory(), &bml3_factory(),
       &vip_factory(), &elf2_factory(), &telmac_factory(), &comx35_factory(), &pecom_factory(),
       &tmc600_factory(), &phc25_factory(), &rx78_factory(), &smc777_factory(), &fp1100_factory(),
-      &multi8_factory(), &iq151_factory(), &ondra_factory(), &juku_factory(),
-      &a5105_factory(), &jukebox_factory(), &testcore_factory(),
+      &multi8_factory(), &iq151_factory(), &ondra_factory(), &juku_factory(), &a5105_factory(),
+      &apple1_factory(), &apple3_factory(), &lisa_factory(), &jukebox_factory(), &testcore_factory(),
   });
   return kCores;
 }

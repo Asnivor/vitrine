@@ -684,7 +684,14 @@ std::uint8_t Link::interrupt_acknowledge() {
 class Iq151Factory final : public CoreFactory {
 public:
   [[nodiscard]] std::vector<MachinePreset> presets() const override {
-    return model_presets(sync_schema(), "model", "");
+    auto presets = model_presets(sync_schema(), "model", "");
+    auto small = model_sync_defaults(kDiskModel);
+    small["model"] = std::string(kDiskModel);
+    small["ram"] = std::string("32");
+    presets.push_back({"iq151-disk-32k", "IQ 151 with the disk unit (32K)",
+                       "For the disks whose CP/M was made for 32K: each system lies where the memory ends.",
+                       std::move(small)});
+    return presets;
   }
 
   const CoreInfo& info() const override {

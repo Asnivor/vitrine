@@ -37,6 +37,25 @@ void write(const std::filesystem::path& path, std::span<const std::byte> data) {
 
 } // namespace
 
+TEST_CASE("What the shelf's own tables don't know, the media tool's formats tell", "[shelf]") {
+  // an Exidy Sorcerer's tape: a leader, a 1, the header "GALX", its check
+  std::vector<std::uint8_t> tape(100);
+  const std::vector<std::uint8_t> header{'G', 'A', 'L', 'X', ' ', 0x55, 'F', 1, 0x1F, 0, 1, 0, 1, 0, 0, 0};
+  tape.push_back(1);
+  tape.insert(tape.end(), header.begin(), header.end());
+  tape.push_back(0xE7);
+  tape.resize(400);
+  CHECK(first("roms/Galaxians (19xx)(-).tape", tape) == "sorcerer");
+  CHECK(may_be_game("Galaxians (19xx)(-).tape"));
+  CHECK(first("a.p81", bytes("", 100)) == "zx81");
+  CHECK(first("a.moof", bytes("", 100)) == "mac");
+  // names that say nothing
+  CHECK(first("a.raw", bytes("", 100)).empty());
+  CHECK(first("notes.txt", bytes("Remember the milk")).empty());
+  CHECK_FALSE(may_be_game("notes.txt"));
+  CHECK_FALSE(may_be_game("setup.exe"));
+}
+
 TEST_CASE("A game's machine is told by its contents, its extension and its folder", "[shelf]") {
   CHECK(first("g/Elite.tzx", bytes("ZXTape!\x1A")) == "zxspectrum");
   CHECK(first("g/Elite.cdt", bytes("ZXTape!\x1A")) == "amstradcpc");
@@ -179,6 +198,11 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("g/x.juk", bytes("")) == "juku");
   CHECK(first("Robotron A5105/x.dump", bytes("")) == "a5105");
   CHECK(first("g/x.iqd", bytes("")) == "iq151");
+  const auto iqd = [&](const char* jump) { // the system's first bytes, on the fourteenth sector
+    return recognise("g/x.iqd", "x.iqd", bytes(std::string(0x680, '\0') + jump), 256256).machines.front().preset;
+  };
+  CHECK(iqd("\xC3\x5C\x6B") == "iq151-disk-32k");
+  CHECK(iqd("\xC3\x5C\xD3") == "iq151-disk");
   CHECK(first("g/x.bin", bytes(std::string_view("\x01\x00\x46\x02\x00\xAA\xBB\x02\x00\x46", 10))) == "ondra");
   // only a file's first bytes are at hand: here a hex file's second line is cut short
   const std::string line = ":50600000" + std::string(160, '0') + "50\r\n";
@@ -201,11 +225,46 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("g/x.rom", bytes("AB")) == "msx");
   CHECK(first("g/x.rom", bytes("\xF3")).empty());
   CHECK(first("Coleco Adam/x.rom", bytes("\xF3")) == "adam");
+  // a Lisa's disks: the Office System's, MacWorks', one that doesn't start, and a ProFile's
+  auto lisa = bytes("\x16-not a Macintosh disk-", 419284);
+  lisa[0x52] = 0x01;
+  CHECK(first("g/x.image", lisa) == "mac?");
+  CHECK(first("Apple Lisa - Applications/x.image", lisa) == "lisa");
+  std::ranges::copy(std::vector<std::uint8_t>{0x4E, 0xFA, 0x00, 0x0E, 0xAA, 0xAA}, lisa.begin() + 0x54);
+  CHECK(first("g/x.image", lisa) == "lisa");
+  CHECK(first("g/x.dc42", lisa) == "lisa");
+  std::ranges::copy(std::vector<std::uint8_t>{0x46, 0xFC, 0x27, 0x00}, lisa.begin() + 0x54);
+  CHECK(first("g/x.image", lisa) == "lisa");
+  CHECK(recognise("Macintosh XL/x.image", "x.image", lisa, lisa.size()).machines.front().preset == "xl");
+  // the first Lisa's own 860K disks are its alone
+  auto twiggy = bytes("\x04-Demo", 0x400);
+  std::ranges::copy(std::vector<std::uint8_t>{0x00, 0x0D, 0x4C, 0x00, 0x00, 0x00, 0x4F, 0xC8}, twiggy.begin() + 0x40);
+  twiggy[0x52] = 0x01;
+  const auto first_lisa = recognise("g/x.dc42", "x.dc42", twiggy, 891932);
+  CHECK(first_lisa.machines.front().core == "lisa");
+  CHECK(first_lisa.machines.front().preset == "1");
+  auto profile = bytes("", 0x1800);
+  CHECK(recognise("g/x.img", "x.img", profile, 9728 * 532).machines.empty());
+  CHECK(first("g/x.profile", profile) == "lisa");
+  profile[4] = profile[5] = 0xAA;
+  CHECK(recognise("g/x.img", "x.img", profile, 9728 * 532).machines.front().core == "lisa");
   // a WOZ disk of 3.5 inches
   auto woz = bytes("WOZ2", 100);
   woz[21] = 2;
   CHECK(first("g/x.woz", woz) == "apple2gs?");
   CHECK(first("Apple II/x.woz", woz) == "apple2");
+  // SOS's first block, which an Apple II's disks haven't
+  auto sos = bytes("\x4C\x6E\xA0SOS BOOT  1.1", 143'360);
+  CHECK(first("g/x.dsk", sos) == "apple3");
+  CHECK(first("g/x.dsk", bytes("\x01", 143'360)) == "apple2");
+  CHECK(first("Apple/Apple III/x.dsk", bytes("\x01", 143'360)) == "apple3");
+  CHECK(first("Apple/Apple II/x.dsk", bytes("\x01", 143'360)) == "apple2");
+  CHECK(first("Apple/Apple I/x.wav", bytes("")).empty()); // a recording is no game by itself
+  CHECK(first("g/Life (1976)(Apple)[2000.21FFR, 2000R].wav", bytes("")) == "apple1"); // but its addresses tell
+  CHECK(first("g/Hangman (19xx)(-)[req BASIC][4A.00FFR300.3FFFR, E2B3R].wav", bytes("")) == "apple1");
+  CHECK(first("g/Apple 30th (2006)(Schmenk, Dave)[load at 280.FFFR, enter at 280R].wav", bytes("")) == "apple1");
+  CHECK(first("g/Song [1.2][v2.10].wav", bytes("")).empty());
+  CHECK(first("g/x.snp", bytes("LOAD:\x02\x80")) == "apple1");
   // a TRS-80 program, and a Windows script of the same extension
   CHECK(first("g/x.cmd", bytes("\x05\x06")) == "trs80");
   CHECK(first("g/x.cmd", bytes("@echo off")).empty());
@@ -266,7 +325,9 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(s1.machines.front().core == "bml3");
   CHECK(s1.machines.front().preset == "mbs1");
   CHECK(first("g/x.l3c", bytes("0110HHLL01")) == "bml3");
-  CHECK(recognise("Hitachi S1/x.hfe", "x.hfe", {}, 0).machines.front().preset == "mbs1");
+  const auto s1_disk = recognise("Hitachi S1/x.hfe", "x.hfe", {}, 0);
+  REQUIRE(s1_disk.machines.size() == 1);
+  CHECK(s1_disk.machines.front().preset == "mbs1");
   const std::vector<std::uint8_t> cjr = {0x02, 0x2A, 0x00, 0x02, 0x01, 0x02, 0x10, 0x20, 0x61};
   CHECK(first("g/x.cjr", cjr) == "jr200");
   CHECK(first("Hitachi Basic Master Jr. Level 3 - Games - [L3]/x.hfe", bytes("")) == "bml3");
@@ -307,6 +368,7 @@ TEST_CASE("The presets the shelf asks for exist", "[shelf]") {
       {"g/a.hdi", "a.hdi"},
       {"g/a.ccc", "a.ccc"},
       {"g/a.bkd", "a.bkd"},
+      {"g/a.iqd", "a.iqd"},
       {"Elektronika BK-0010/a.wav", "a.wav"},
       {"CoCo 3/a.dsk", "a.dsk"},
       {"Color Computer/a.dsk", "a.dsk"},

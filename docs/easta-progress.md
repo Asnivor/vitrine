@@ -9,14 +9,10 @@ Working document of branch `cl/easta`; removed in its last commit.
 
 **Shared changes:** `DiskGeometry::fm`; `Z80TapeSkip::PollLoop::step`; `DiskLight` in `disk_station.h`; the AnaDisk reader; CP/M of Robotron's 800K disks.
 
-**Built last:** 6158cba: 504 passed, 4 failed. All four are mended since, merge/night (96c3030) is merged, and each core has
-its test ROM (`tests/roms/<core>`), run so far only with a patched scratch copy of that program.
+**Built last:** d0abf4e: 551 passed, 2 failed (the digests, recorded since; the CP/M test, whose disk is made for 32K while the
+test had 64K). Since then merge/night is merged again and the shelf picks the RAM by the disk.
 
-**To do:**
-
-1. With the next build: `vitrine-cli test-rom tests/roms/<core> --update` for the four, after a look at the pictures.
-2. The IQ 151's CP/M disks, whose reads overran because the disks went on turning during a refresh.
-3. `docs/firmware.md` with `vitrine-cli firmware --markdown`, the Status lines, then the `suite` and `debug` builds.
+**To do:** the `suite` and `debug` builds.
 
 **Taken from other branches unchanged:** `tools/testrom/cpu_8080.py` (cl/boards), `tests/roms/common/ram8080.asm` and
 `text8080.asm` (cl/s100). New and shared: `common/lowram.asm`, `common/screen8080.asm`.

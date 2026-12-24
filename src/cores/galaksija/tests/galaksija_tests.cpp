@@ -7,6 +7,7 @@
 
 #include "cores/galaksija/galaksija.h"
 #include "cores/galaksija/tape.h"
+#include "cores/shared/tests/local_session.h"
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "cores/registry.h"
@@ -49,7 +50,7 @@ std::unique_ptr<host::Session> boot(const std::string& model = "Galaksija",
   for (const auto& [k, v] : settings) {
     sync.set_from_string(k, v);
   }
-  return std::make_unique<host::Session>(*f, sync, emu::SettingsValues(f->settings_schema()), o);
+  return cores::start_or_skip(*f, sync, o);
 }
 
 void run(host::Session& session, int frames) {

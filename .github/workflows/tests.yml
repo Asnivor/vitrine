@@ -223,10 +223,9 @@ jobs:
           git -C "$VCPKG_ROOT" cat-file -e "$b^{commit}" || { echo "this vcpkg doesn't have the manifest's baseline: git pull it"; exit 1; }
 
       - name: Configure
-        # Without the window for now: the shader compiler's DXC has no macOS version in vcpkg (docs/ci.md).
         run: >-
           cmake --preset "$PRESET" -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF
-          -DVITRINE_BUILD_GUI=OFF -DVCPKG_MANIFEST_NO_DEFAULT_FEATURES=ON -DVCPKG_MANIFEST_FEATURES=tests
+          -DVITRINE_BUILD_GUI=ON -DVCPKG_MANIFEST_NO_DEFAULT_FEATURES=OFF -DVCPKG_MANIFEST_FEATURES=
 
       - name: Build
         run: cmake --build --preset "$PRESET" --parallel 4 -- -k 0

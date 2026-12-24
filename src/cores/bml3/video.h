@@ -95,6 +95,7 @@ private:
   void draw_s1_character(std::uint32_t* out);
   [[nodiscard]] std::size_t pattern_colour(std::uint8_t value, int line, int dot) const;
   void draw_pattern(std::uint32_t* out, int dot_width, std::uint8_t value, int line) const;
+  void sync_fields(emu::StateArchive& archive);
   [[nodiscard]] bool interlaced() const { return (crtc_.reg(kInterlaceRegister) & 3) == 3; }
 
   static constexpr int kInterlaceRegister = 8;

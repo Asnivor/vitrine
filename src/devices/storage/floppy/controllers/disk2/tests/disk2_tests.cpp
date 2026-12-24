@@ -224,3 +224,25 @@ TEST_CASE("Disk II weak bits repeat and survive a savestate (local)", "[apple2][
   const auto after = sample(*first, 400);
   CHECK(after == sample(*restored, 400));
 }
+
+TEST_CASE("Disk II controller with four drives", "[disk2][apple3]") {
+  Disk2 controller(false, 4);
+  std::array<std::optional<Image>, 4> images;
+  for (unsigned drive = 0; drive < images.size(); ++drive) {
+    images[drive].emplace(Image::load(std::vector<std::uint8_t>(143'360, 0), "dsk"));
+    controller.mount(drive, &*images[drive]);
+  }
+  controller.access(9, 0xff);
+  controller.select(3);
+  CHECK(controller.motor(3));
+  CHECK_FALSE(controller.motor(0));
+  // Phases 1, 2 and 3 in turn move that drive's head and no other's.
+  for (const unsigned phase : {1u, 2u, 3u}) {
+    controller.access(phase * 2 + 1, 0xff);
+    controller.access(phase * 2, 0xff);
+  }
+  CHECK(controller.drive(3).quarter_track != 0);
+  CHECK(controller.drive(0).quarter_track == 0);
+  controller.access(10, 0xff);
+  CHECK(controller.motor(0));
+}

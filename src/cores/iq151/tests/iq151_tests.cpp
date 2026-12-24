@@ -8,6 +8,7 @@
 
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include <cstdint>
 #include <cstdio>
@@ -153,8 +154,13 @@ TEST_CASE("IQ 151 AMOS starts (local)", "[iq151][local]") {
 }
 
 TEST_CASE("IQ 151 CP/M starts from a disk (local)", "[iq151][local]") {
-  TestMachine machine("iq151", "iq151-disk");
-  machine.insert_file("disk1", kData / "disk/System-CPM.IQD");
+  struct Disk {
+    const char* file;
+    const char* ram; // each disk's system is made for one size: with another the ROM offers to write it anew
+  };
+  const auto disk = GENERATE(Disk{"disk/System-CPM.IQD", "32"}, Disk{"disk/felnet_pascal.IQD", "64"});
+  TestMachine machine("iq151", "iq151-disk", {{"ram", std::string(disk.ram)}});
+  machine.insert_file("disk1", kData / disk.file);
   machine.run(kStartFrames);
   machine.type("GFFF8\n");
   machine.run(50);

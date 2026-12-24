@@ -8,6 +8,7 @@
 #include "media/medium/odd_disks.h"
 
 #include "common/compress.h"
+#include "devices/storage/floppy/analysis/gcr_disk_info.h"
 #include "devices/storage/floppy/formats/acorn/archimedes_formats.h"
 #include "devices/storage/floppy/formats/agat/agat_disk.h"
 #include "devices/storage/floppy/formats/apple/apple_disk.h"
@@ -418,6 +419,35 @@ devices::FluxDisk recorded_disk(const Format& f, const std::vector<std::uint8_t>
                                                   : devices::load_disk_image(data);
 }
 
+std::optional<devices::GcrDisk> commodore_from_cells(const devices::FluxDisk& disk) {
+  devices::GcrDisk out;
+  int recorded = 0, own = 0;
+  for (int cylinder = 0; cylinder < disk.cylinders(); ++cylinder) {
+    const auto track = disk.track(cylinder, 0);
+    if (track == nullptr || track->cell_count() == 0) {
+      continue;
+    }
+    ++recorded;
+    devices::GcrDisk::Track to;
+    to.bit_count = static_cast<std::uint32_t>(track->cell_count());
+    to.bits.resize((to.bit_count + 7) / 8);
+    for (std::uint32_t i = 0; i < to.bit_count; ++i) {
+      to.set_bit(i, track->cell(static_cast<int>(i)));
+    }
+    // its sectors' headers say which track it is, however the image counts them
+    const auto blocks = devices::gcr_track_blocks(to);
+    const auto header = std::ranges::find_if(blocks, &devices::GcrBlock::header_ok);
+    if (header == blocks.end() || header->header_track < 1 ||
+        header->header_track * 2 > devices::GcrDisk::kHalfTracks) {
+      continue;
+    }
+    ++own;
+    to.zone = static_cast<std::uint8_t>(devices::gcr_zone(header->header_track));
+    out.tracks[static_cast<std::size_t>(header->header_track - 1) * 2] = std::move(to);
+  }
+  return own * 2 > recorded ? std::optional(std::move(out)) : std::nullopt;
+}
+
 namespace {
 
 // The disk's sectors as a plain image, from any format that isn't one already.
@@ -442,8 +472,17 @@ void decode(Medium& m, const Format& f, const std::vector<std::uint8_t>& data) {
   }
   const auto disk = recorded_disk(f, data);
   auto flux = flat_image(disk);
+  if (flux.source == nullptr && f.id == "ipf") {
+    if (const auto commodore = commodore_from_cells(disk)) {
+      m.sectors = std::make_shared<MemorySource>(devices::to_d64(*commodore));
+      if (!devices::sectors_all_read(*commodore)) {
+        m.problem = kUnread;
+      }
+      return;
+    }
+  }
   if (flux.source == nullptr) {
-    m.problem = "no sector on it can be read";
+    m.problem = "no sector on it can be read: it is blank, or its tracks are of its own kind";
     return;
   }
   if (flux.layout.odd_sectors != 0 && decode_uneven(m, disk)) {

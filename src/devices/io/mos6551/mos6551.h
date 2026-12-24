@@ -19,7 +19,10 @@ namespace vitrine::devices {
 // printer's), up to a limit; nothing is ever received.
 class Mos6551 {
 public:
-  Mos6551() {
+  // `reset_command` is what a programmed reset leaves in the command register's low five bits: 02 in Rockwell's
+  // part, which switches its receiver's interrupt off, and 00 in Synertek's.
+  Mos6551() : Mos6551(0x02) {}
+  explicit Mos6551(std::uint8_t reset_command) : reset_command_(reset_command) {
     sent.reserve(kSentRoom);  // (room set aside: run_frame allocates nothing)
     reset();
   }
@@ -54,7 +57,7 @@ public:
       if (sent.size() < kSentRoom) sent.push_back(v);
       break;
     case 1:  // programmed reset
-      command_ = static_cast<std::uint8_t>((command_ & ~0x1F) | 0x02);
+      command_ = static_cast<std::uint8_t>((command_ & ~0x1F) | reset_command_);
       break;
     case 2: command_ = v; break;
     default: control_ = v; break;
@@ -74,6 +77,7 @@ public:
   }
 
 private:
+  std::uint8_t reset_command_;
   std::uint8_t status_ = 0x10, command_ = 0, control_ = 0;
 };
 
