@@ -107,9 +107,20 @@ OddDisk one_track(std::shared_ptr<const devices::MfmTrack> track) {
   return disk;
 }
 
-// A Macintosh's 400K or 800K: the outer tracks hold more sectors than the inner ones.
+// A Macintosh's 400K or 800K: the outer tracks hold more sectors than the inner ones. A SuperDrive's 720K or 1.44 MB has
+// a PC's sectors.
 OddDisk macintosh(View data) {
-  const auto image = devices::load_mac_disk(data);
+  auto image = devices::load_mac_disk(data, true);
+  if (image.disk.kind() != devices::SonyDisk::Kind::kGcr) {
+    image.format = devices::MacDiskFormat::kRaw;
+    auto written = devices::write_mac_disk(image);
+    if (written.extension != "dsk") {
+      throw std::runtime_error("some of its sectors can't be read");
+    }
+    OddDisk disk;
+    disk.sectors = std::make_shared<MemorySource>(std::move(written.bytes));
+    return disk;
+  }
   Bytes bytes;
   std::vector<Range> bad;
   bool second_side = false;
@@ -327,9 +338,10 @@ OddDisk quick_disk(View data, std::string_view name) {
 } // namespace
 
 bool is_odd_disk(std::string_view format) {
-  static constexpr std::array<std::string_view, 12> kOthers = {"fsd",         "moof",     "cgd",       "vtechdsk",
+  static constexpr std::array<std::string_view, 13> kOthers = {"fsd",         "moof",     "cgd",       "vtechdsk",
                                                                "sorcererdsk", "dti",      "lark",      "hxcstream",
-                                                               "kfstream",    "pc98disk", "quickdisk", "odi"};
+                                                               "kfstream",    "pc98disk", "quickdisk", "odi",
+                                                               "a2r"};
   return std::ranges::find(kOthers, format) != kOthers.end() ||
          std::ranges::find(kPlain, format, &Plain::format) != kPlain.end();
 }
@@ -338,7 +350,7 @@ OddDisk open_odd_disk(std::string_view format, View data, std::string_view name)
   if (format == "fsd") {
     return from_flux(devices::load_acorn_disc("disk.fsd", data));
   }
-  if (format == "moof") {
+  if (format == "moof" || format == "a2r") {
     return macintosh(data);
   }
   if (format == "cgd") {

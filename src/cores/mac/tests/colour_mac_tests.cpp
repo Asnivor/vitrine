@@ -143,6 +143,27 @@ TEST_CASE("Macintosh SE/30, IIx, IIcx and LC: the SuperDrive starts them from 1.
   CHECK(colours(*session) >= 2);
 }
 
+TEST_CASE("Macintosh II and LC: the Finder shows an A2R's disk in the second drive (local)", "[mac]") {
+  const std::string model = GENERATE("ii", "lc");
+  CAPTURE(model);
+  auto session = make_session(model);
+  session->insert_media(kDriveA, local_file(model == "lc" ? std::string(kSystem608) : system_disk()), "system.img");
+  User user(*session);
+  REQUIRE(user.wait_for("Finder", kStart));
+  constexpr std::uint32_t kFirstVolume = 0x358; // the queue of the disks known (Inside Macintosh volume II, "VCBQHdr")
+  const auto address = [&](std::uint32_t place) {
+    return ((static_cast<std::uint32_t>(user.word(place)) << 16) |
+            (static_cast<std::uint32_t>(user.word(place + 2)) & 0xffff)) &
+           0xffffff;
+  };
+  REQUIRE(address(kFirstVolume) != 0);
+  CHECK(address(address(kFirstVolume)) == 0); // the start-up disk alone
+  const std::string name = "Lemmings (USA, Europe) (Program Disk)";
+  session->insert_media(kDriveB, local_file("colour/games/a2r/" + name + "/" + name + ".a2r"), "lemmings.a2r");
+  user.wait(1200);
+  CHECK(address(address(kFirstVolume)) != 0);
+}
+
 TEST_CASE("Macintosh LC: the keyboard and mouse work, and it repeats itself from a state (local)", "[mac]") {
   const std::string monitor = GENERATE("rgb13", "rgb12");
   CAPTURE(monitor);

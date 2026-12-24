@@ -168,6 +168,13 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(high_density.machines.front().preset == "iicx");
   CHECK(first("g/x.moof", bytes("MOOF", 100)) == "mac");
   CHECK(first("g/x.hda", bytes("ER", 512)) == "mac");
+  CHECK(first("g/x.dc42", bytes("")) == "mac?"); // or an Apple IIGS's
+  CHECK(first("g/x.image", bytes("")) == "mac?");
+  auto flux = bytes("A2R2", 100); // of a 5.25-inch disk, then of a 3.5-inch one
+  flux[49] = 1;
+  CHECK(first("g/x.a2r", flux).empty());
+  flux[49] = 2;
+  CHECK(first("g/x.a2r", flux) == "mac");
   // a WOZ disk of 3.5 inches
   auto woz = bytes("WOZ2", 100);
   woz[21] = 2;

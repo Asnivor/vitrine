@@ -1113,7 +1113,8 @@ public:
                                 "Macintosh",
                                 "Macintosh",
                                 "Vitrine contributors",
-                                "The first Macintoshes, from the 128K to the SE, and the first in colour: the II, IIx, IIcx, IIci, LC and LC II, with the SE/30.",
+                                "The first Macintoshes, from the 128K to the SE, and the first in colour: the II, IIx, "
+                                "IIcx, IIci, LC and LC II, with the SE/30.",
                                 "Apple",
                                 1984};
     return kInfo;

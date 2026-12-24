@@ -402,6 +402,14 @@ const auto kFormats = std::to_array<Format>({
              return starts(d, "FSD") && d.size() > 9 ? kContents : kNo; }, kHeader},
     Format{"moof", "MOOF (Macintosh)", Kind::Disk, "moof", "mac", [](Data d, std::uint64_t) {
              return starts(d, "MOOF") ? kSignature : kNo; }, kHeader},
+    // Applesauce images 5.25-inch disks so as well, which are an Apple II's
+    Format{"a2r", "A2R flux (Macintosh)", Kind::Disk, "a2r", "mac", [](Data d, std::uint64_t) {
+             constexpr std::size_t kDrive = 49;
+             constexpr std::uint8_t kApple35 = 2;
+             return (starts(d, "A2R2") || starts(d, "A2R3")) && starts(d, "INFO", 8) && d.size() > kDrive &&
+                            d[kDrive] == kApple35
+                        ? kSignature
+                        : kNo; }, "it is of a 3.5-inch disk, in Apple's format"},
     Format{"cgd", "CGD (Colour Genie)", Kind::Disk, "cgd", "cgenie", probe<devices::is_cgd>, kHeader},
     Format{"vtechdsk", "DSK (VTech Laser and VZ)", Kind::Disk, "dsk dvz", "vtech", probe<devices::is_vtech_disk>,
            "it starts with a sector as the machine's DOS writes it"},

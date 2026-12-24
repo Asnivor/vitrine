@@ -476,6 +476,10 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (starts(d, "MOOF") || (starts(d, "ER") && (ext == "hda" || ext == "img"))) { // ER: a hard disk's driver map
     return {"mac"};
   }
+  constexpr std::size_t kA2rDrive = 49;
+  if (starts(d, "A2R") && d.size() > kA2rDrive && d[kA2rDrive] == 2) { // 3.5 inches; a 5.25-inch one is an Apple II's
+    return {"mac"};
+  }
   if ((ext == "img" || ext == "dsk" || ext == "image" || ext == "dc42") && is_macintosh_disk(d)) {
     return {"mac"};
   }
@@ -742,8 +746,8 @@ const std::vector<ExtensionCores>& extensions() {
       {"cv", {"crvision"}},
       {"hdv", {"apple2gs"}},
       {"moof", {"mac"}},
-      {"dc42", {"mac"}},
-      {"image", {"mac"}},
+      {"dc42", {"mac", "apple2gs"}},
+      {"image", {"mac", "apple2gs"}},
       {"hda", {"mac"}},
       {"a2r", {}},
       {"img", {}},

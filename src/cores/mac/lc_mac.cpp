@@ -140,6 +140,7 @@ public:
   void switch_on() {
     std::ranges::fill(ram_, std::uint8_t{0});
     std::ranges::fill(video_memory_, std::uint8_t{0});
+    dfac_.reset();
     restart();
   }
   // The whole board, with the Egret, which holds the processor until it is ready.
@@ -590,6 +591,7 @@ public:
     if (held_) {
       held_ = false;
       cpu_.reset();
+      cpu_.setIPL(static_cast<std::uint8_t>(level_)); // the reset forgets the lines
     }
     cpu_.execute_instruction();
   }

@@ -7,3 +7,5 @@ Branch `cl/colourmac`, tree `G:\Repos\vitrine-wt\w-colourmac`. Remove this file 
 - Written: II, IIx, IIcx, SE/30 and IIci (`colour_mac.cpp`), LC, LC II (`lc_mac.cpp`), what they share (`board.h`), SWIM,
   SuperDrive, A2R, ASC, NuBus, the two cards, 68HC05, Egret, pseudo-VIA, Ariel, DFAC. Not yet compiled as of this line.
 - To do: first build and boot; games; `docs/mac.md`, `docs/README.md`.
+- 2026-12-24: merged with merge/night (fa73597), compared; the media tool reads A2R and 1.44 MB MOOFs; the shelf's `dc42` and
+  `image` rows get "lisa" when that core is there, and its boot disk test must come before `is_macintosh_disk`.

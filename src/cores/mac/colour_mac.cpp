@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (C) Nathan Woods, Raphael Nabet, R. Belmont, O. Galibert
-// Derived from: MAME src/mame/apple/macii.cpp and maciici.cpp (the wiring and the memory maps), rbv.cpp and src/devices/cpu/m68000/m68kmmu.h
+// Derived from: MAME src/mame/apple/macii.cpp and maciici.cpp (the wiring and the memory maps), rbv.cpp
+// Derived from: MAME src/devices/cpu/m68000/m68kmmu.h
 //               (the address translation unit), BSD-3-Clause
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
@@ -128,7 +129,8 @@ Display make_display(Model model, const CoreCreateParams& params) {
     return Display(Display::Kind::kSe30, mac::load_colour_rom(params, mac::kRomSe30Video), Monitor::kRgb13);
   }
   if (model == Model::kIici) {
-    return Display(Display::Kind::kIici, {}, has_small_monitor(params.sync_settings) ? Monitor::kRgb12 : Monitor::kRgb13);
+    const Monitor monitor = has_small_monitor(params.sync_settings) ? Monitor::kRgb12 : Monitor::kRgb13;
+    return Display(Display::Kind::kIici, {}, monitor);
   }
   if (params.sync_settings.get_string("display_card") == "toby") {
     return Display(Display::Kind::kToby, mac::load_colour_rom(params, mac::kRomToby), Monitor::kRgb13);
@@ -162,7 +164,8 @@ public:
 // chips happens at its instruction's start, plus the waits. See docs/mac.md.
 class Machine final : public mac::Board<Machine, Processor> {
 public:
-  explicit Machine(const CoreCreateParams& params) : Machine(params, model_of(params.sync_settings.get_string("model"))) {}
+  explicit Machine(const CoreCreateParams& params)
+      : Machine(params, model_of(params.sync_settings.get_string("model"))) {}
 
 private:
   Machine(const CoreCreateParams& params, Model model)
@@ -213,6 +216,7 @@ public:
   void restart() {
     reset_devices();
     cpu_.reset();
+    cpu_.setIPL(static_cast<std::uint8_t>(level_)); // the reset forgets the lines
   }
   // The board's reset line, which the processor's RESET instruction pulls too. The serial chip has no such pin, and the
   // sound chip isn't on it (MAME's macii.cpp, from the schematics).
