@@ -3,6 +3,7 @@
 
 #include "host/typing/loading.h"
 
+#include "devices/storage/tape/formats/dai_tape/dai_tape.h"
 #include "devices/storage/tape/formats/kc_cas/kc_cas_format.h"
 #include "devices/storage/tape/formats/pmd85_tape/pmd85_tape.h"
 #include "emu/core.h"
@@ -35,6 +36,28 @@ bool one_of(std::string_view word, std::string_view words) { // words between sp
 }
 
 // ---- what a tape holds ----
+
+// Whether a DAI's memory file is a BASIC program with its machine code: it goes over BASIC's own variables from &029B,
+// and the start of the program's text, which one of them gives, is in it.
+bool dai_basic_in_memory(const devices::DaiFile& file) {
+  constexpr std::uint16_t kVariables = 0x029B;
+  constexpr std::size_t kTextStart = 4;
+  if (file.address() != kVariables || file.second.size() < kTextStart + 2) {
+    return false;
+  }
+  const int text = file.second[kTextStart] | file.second[kTextStart + 1] << 8;
+  return text >= kVariables && text < kVariables + static_cast<int>(file.second.size());
+}
+
+// A DAI's: the title page waits for a key. BASIC loads its own programs and the utility loads memory.
+std::string dai_command(Bytes data) {
+  const auto files = devices::is_dai_tape(data) ? devices::dai_tape_files(data) : std::vector<devices::DaiFile>{};
+  if (files.empty() || files.front().kind != devices::DaiFile::Kind::Memory) {
+    return "~150\nLOAD\n{Play}{Tape}RUN\n";
+  }
+  const std::string load = "~150\nUT\n~50Z3\n~50R\n{Play}";
+  return dai_basic_in_memory(files.front()) ? load + "{Tape}~50B\n~50RUN\n" : load;
+}
 
 enum class Program { Unknown, Basic, Text, Code };
 
@@ -478,6 +501,9 @@ constexpr Loading kLoading[] = {
     {"msx", "", "dsk", "~600\n"}, // to "Enter date", which a disk without AUTOEXEC asks
     {"tvc", "", kTapes, "~500 ~100 LOAD\n"}, // the title waits for a key; a space before a command does no harm
     {"primo", "", "ptp pri wav csw", "~150LOAD\n"},
+    {"cortex", "", "dsk", "~150BOOT\n"},
+    {"poly1", "poly1-34 polydev", "dsk", "~600A\n~200\n"}, // any initials and no password
+    {"poly1", "", "dsk", "~600A"},
     {"uknc", "", "dsk img", "~250{1}\n"}, // the start menu's disk
     {"uknc", "", "bin rom", "~250{2}\n"}, // and its cartridge
     {"uknc", "", "wav csw", "~250{5}\n~50"}, // and its tape
@@ -539,6 +565,12 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "lynx" && tape) {
     const auto command = lynx_command(data);
     return "~150" + command + "\n{Play}" + (command.starts_with("LOAD") ? "{Tape}RUN\n" : "");
+  }
+  if (core == "dai" && (tape || one_of(ext, "dai bas bin tab"))) {
+    return dai_command(data);
+  }
+  if (core == "cortex" && tape) {
+    return "~150LOAD\n~50Y{Play}{Tape}RUN\n"; // it asks whether the recorder is ready
   }
   if (core == "agat") {
     // A machine with both controllers waits for a disk in the 840K drive. A 140K disk is started from the monitor.
