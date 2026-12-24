@@ -50,7 +50,7 @@ and PAM-8 for the H8. XCON-8 has the disk's ROM in it.
 | Slot | Files | |
 |---|---|---|
 | Disk 1 to 3 | `.h8d` | `B` at the monitor's `H:`, or `1` on the H8's panel, starts disk 1. HDOS asks for the date |
-| Tape | `.h8t`, `.wav`, `.csw` | H88: `L` loads, `G` starts |
+| Tape | `.h8t`, `.wav`, `.csw` | H88: `L` loads, `G` starts. H8: `8` (LOAD) on the panel, then `4` (GO) |
 | Tape 2 | records | H88: `D` saves |
 
 An H8D is a disk's sectors alone. HDOS's own disks carry their volume number in the label, which goes into each sector's

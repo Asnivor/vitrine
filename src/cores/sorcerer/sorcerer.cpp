@@ -2097,6 +2097,10 @@ public:
          "Sorcerer video/disk unit boot ROM (&BF00-&BFFF)",
          false,
          {{"99678e3cc4f315a0cf7d52aae511e405dc314190", 256, "boot.bin (video/disk unit)", KnownDump::Status::Ideal}}},
+        {"sorcerer.basic",
+         "Standard BASIC ROM-PAC (8K), put in for a BASIC tape that is started",
+         false,
+         {{"d9e6d50b97b6777720ca32c31760ed3d62dbe3fd", 8192, "exidy standard basic v1.rom", KnownDump::Status::Ideal}}},
     };
     return kFirmware;
   }

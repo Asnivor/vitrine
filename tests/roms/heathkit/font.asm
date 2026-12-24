@@ -4,4 +4,4 @@
 ; In the place of the H19's character generator, 444-29.
         cpu z80
         org 0
-        include "../common/font16.asm"
+        include "../common/font16_small.asm"

@@ -20,7 +20,7 @@
 // CP/M's filing system as Amstrad's machines have it: the CPC's data and system formats (told by their sector numbers),
 // and the PCW's and Spectrum +3's, whose first sector describes the disk (the +3 manual's "disk specification"). A disk
 // is blocks of 1K or more after the reserved tracks, the directory in the first of them; a file is one directory entry
-// or several, each with the numbers of up to 16 blocks. The Osborne's, the Kaypros' and the QX-10's disks say nothing
+// or several, each with the numbers of up to 16 blocks. The disks of devices/storage/floppy/formats/cpm say nothing
 // of themselves, so they are told by a directory in the place where theirs is.
 
 namespace vitrine::media {
@@ -32,6 +32,7 @@ struct Shape {
   std::uint32_t blocks = 0;
   std::uint32_t directory = 2; // blocks
   std::uint32_t entries = 0;   // that the machine uses of it; 0: all
+  bool words = false;          // a block's number has two bytes, few as they are
   std::string name;
 };
 
@@ -70,7 +71,13 @@ std::optional<Shape> shape_of(const Source& source, const FluxLayout& layout) {
   const std::uint64_t track = static_cast<std::uint64_t>(layout.sectors) * 512;
   Shape s;
   std::uint64_t size = source.size();
-  if (layout.first_sector == 0xC1) {
+  if (layout.first_sector == 0 && layout.sectors == 10 && layout.sides == 1) {
+    s.name = "Xtal DOS (Tatung Einstein)"; // CP/M's directory after two tracks; block numbers as on its larger disks
+    s.start = 2 * track;
+    s.block = 2048;
+    s.directory = 1;
+    s.words = true;
+  } else if (layout.first_sector == 0xC1) {
     s.name = "CP/M (CPC data format)";
   } else if (layout.first_sector == 0x41) {
     s.name = "CP/M (CPC system format)";
@@ -122,7 +129,7 @@ std::optional<Shape> shape_of(const Source& source, const FluxLayout& layout) {
 class Cpm : public FilingSystem {
 public:
   Cpm(std::shared_ptr<const Source> source, const Shape& shape) : source_(std::move(source)), s_(shape) {
-    wide_ = s_.blocks > 256;
+    wide_ = s_.words || s_.blocks > 256;
     const auto d = source_->bytes(s_.start, slots() * 32);
     for (std::size_t i = 0; i + 32 <= d.size(); i += 32) {
       Entry e;
@@ -489,8 +496,8 @@ public:
 class SkewedSource : public Source {
 public:
   SkewedSource(std::shared_ptr<const Source> whole, const devices::CpmDiskFormat& format)
-      : whole_(std::move(whole)), order_(devices::cpm_sector_order(format)), start_(devices::cpm_data_start(format)),
-        sector_(static_cast<std::uint64_t>(format.sector_size)) {}
+      : whole_(std::move(whole)), format_(format), order_(devices::cpm_sector_order(format)),
+        start_(devices::cpm_data_start(format)), sector_(static_cast<std::uint64_t>(format.sector_size)) {}
   [[nodiscard]] std::uint64_t size() const override { return whole_->size() - std::min(start_, whole_->size()); }
   bool read(std::uint64_t offset, std::span<std::uint8_t> out) const override {
     bool good = true;
@@ -506,12 +513,11 @@ public:
 
 private:
   [[nodiscard]] std::uint64_t place(std::uint64_t offset) const {
-    const std::uint64_t sector = offset / sector_;
-    const std::uint64_t first = sector / order_.size() * order_.size(); // of its track
-    return start_ + (first + order_[static_cast<std::size_t>(sector % order_.size())]) * sector_ + offset % sector_;
+    return devices::cpm_sector_place(format_, order_, static_cast<std::size_t>(offset / sector_)) + offset % sector_;
   }
 
   std::shared_ptr<const Source> whole_;
+  const devices::CpmDiskFormat& format_; // one of the table's
   std::vector<std::size_t> order_;
   std::uint64_t start_, sector_;
 };

@@ -20,6 +20,10 @@ The worker's log for `cl/s100`; it goes when the work is finished. Nothing here 
 - Test ROMs of our own for all three cores (`tests/roms/{sol20,heathkit,altair}`). They have run in a small 8080 simulator in
   Python only; their digests wait for a build (`vitrine-cli test-rom ... --pictures`, look, `--update`).
 
+- merge/night 9f05648 is merged. Its rule that all media start: the disks and programs start themselves
+  (`tests/media/starts.txt`), the tapes have scripts (`loading.cpp`). The H8's (LOAD, then GO on the panel) and the H88's
+  Go after the load are read out of the monitors' code, and not tried yet.
+
 ## Next
 
 1. The first build, and what it shows.

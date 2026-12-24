@@ -60,6 +60,8 @@ constexpr auto kPlain = std::to_array<Plain>({
     {"mtxdisk", "", 327680, {40, 2, 16, 256, 1}},
     {"mtxdisk", "", 655360, {80, 2, 16, 256, 1}},
     {"x12d", "", 327680, {40, 2, 16, 256, 1}},
+    {"juk", "", 819200, {80, 2, 10, 512, 1}},
+    {"iqd", "", 256256, {77, 1, 26, 128, 1}},
     {"odi", "", 819200, {80, 2, 5, 1024, 1}},
     {"odi", "", 829440, {81, 2, 5, 1024, 1}},
     {"odi", "", 839680, {82, 2, 5, 1024, 1}},
@@ -290,8 +292,8 @@ OddDisk imsai(View data) {
       std::make_shared<MemorySource>(in_cpm_order(data, kSectors, kSectorSize, kApart, kReserved)),
       kReserved * kSectors * kSectorSize);
   if (disk.files == nullptr) {
+    // others have disks of this size too, such as a DVK-2's, and the sectors are looked at for their systems next
     disk.sectors = std::make_shared<MemorySource>(Bytes(data.begin(), data.end()));
-    disk.problem = "it has no files that Vitrine can read";
   }
   return disk;
 }

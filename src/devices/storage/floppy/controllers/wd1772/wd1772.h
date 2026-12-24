@@ -109,6 +109,12 @@ public:
     is_2797_ = on;
     ready_from_drive_ = on;
   }
+  // READY comes from the selected drive (the Olivetti M20's one-shot on its index pulses): status bit 7 is its inverse
+  // as with set_1791, and a Type II or III command to a drive that isn't ready ends at once.
+  void set_drive_ready(bool on) {
+    ready_from_drive_ = on;
+    needs_ready_ = on;
+  }
   // The controller's data bus is inverted between the host and the chip (the MZ-1E05): every
   // register read and write is complemented as it crosses the interface.
   void set_inverted_bus(bool on) { inverted_bus_ = on; }
@@ -177,6 +183,11 @@ private:
   [[nodiscard]] FloppyDrive* drive() const {
     return drive_ >= 0 && drive_ < 2 ? drives[static_cast<std::size_t>(drive_)] : nullptr;
   }
+  // The drive's READY: a disk in it, and its motor up to speed.
+  [[nodiscard]] bool drive_ready() const {
+    const auto* d = drive();
+    return d != nullptr && d->disk != nullptr && d->motor_on && d->at_speed();
+  }
   [[nodiscard]] FluxDisk::Track track() const;
   [[nodiscard]] bool spinning() const;
   [[nodiscard]] int cell_count() const;
@@ -242,6 +253,7 @@ private:
   bool is_1793_ = false;
   bool is_1771_ = false;
   bool ready_from_drive_ = false;  // WD1791/MB8876: status bit 7 is the drive's READY line
+  bool needs_ready_ = false;       // set_drive_ready
   bool inverted_bus_ = false;      // the interface complements the data bus
   bool external_motor_ = false;
   bool force_ready_ = false;

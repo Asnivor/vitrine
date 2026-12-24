@@ -7,6 +7,7 @@
 
 #include "cores/galaksija/galaksija.h"
 #include "cores/galaksija/tape.h"
+#include "cores/shared/tests/local_session.h"
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "cores/registry.h"
@@ -49,7 +50,7 @@ std::unique_ptr<host::Session> boot(const std::string& model = "Galaksija",
   for (const auto& [k, v] : settings) {
     sync.set_from_string(k, v);
   }
-  return std::make_unique<host::Session>(*f, sync, emu::SettingsValues(f->settings_schema()), o);
+  return cores::start_or_skip(*f, sync, o);
 }
 
 void run(host::Session& session, int frames) {
@@ -279,15 +280,9 @@ TEST_CASE("Galaksija OLD loads a TOSEC program (local)", "[galaksija]") {
   const auto slot = slot_of(*session, "tape");
   std::vector<std::uint8_t> image;
   {
-    FILE* file = nullptr;
-    fopen_s(&file, path.string().c_str(), "rb");
-    REQUIRE(file != nullptr);
-    std::fseek(file, 0, SEEK_END);
-    const auto size = std::ftell(file);
-    std::fseek(file, 0, SEEK_SET);
-    image.resize(static_cast<std::size_t>(size));
-    REQUIRE(std::fread(image.data(), 1, image.size(), file) == image.size());
-    std::fclose(file);
+    std::ifstream file(path, std::ios::binary);
+    image.assign(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+    REQUIRE_FALSE(image.empty());
   }
   session->insert_media(slot, std::move(image), path.filename().string(), path.string());
   run(*session, 150);

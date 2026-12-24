@@ -8,6 +8,7 @@
 #include "cores/exl100/keyboard.h"
 #include "cores/exl100/tms7042.h"
 #include "cores/registry.h"
+#include "cores/shared/tests/local_session.h"
 #include "emu/services.h"
 #include "host/frame_digest.h"
 #include "host/firmware/firmware_manager.h"
@@ -82,7 +83,7 @@ std::unique_ptr<host::Session> boot(const std::string& model = "EXL100", const s
   }
   sync.set("model", model);
   sync.set("bios", bios);
-  return std::make_unique<host::Session>(*factory, sync, emu::SettingsValues(factory->settings_schema()), options);
+  return cores::start_or_skip(*factory, sync, options);
 }
 
 void run(host::Session& session, int frames) {
@@ -620,7 +621,7 @@ TEST_CASE("EXL 100 metadata, firmware declarations and media queue", "[exl100]")
   CHECK(std::ranges::find(keys, std::string("bios")) != keys.end());
   CHECK(factory->model_sync_defaults("Exeltel").at("bios") == emu::SettingValue{std::string("FR")});
   const auto& firmware = factory->firmware();
-  CHECK(firmware.size() == 7);
+  CHECK(firmware.size() == 8);
   for (const auto& requirement : firmware) {
     REQUIRE(!requirement.known_dumps.empty());
     for (const auto& dump : requirement.known_dumps) {

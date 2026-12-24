@@ -3,6 +3,7 @@
 
 #include "media/volume/source.h"
 
+#include "devices/storage/floppy/media/amiga_format.h"
 #include "devices/storage/floppy/media/flux_disk.h"
 #include "devices/storage/floppy/media/fm_format.h"
 #include "devices/storage/floppy/media/mfm_format.h"
@@ -129,10 +130,14 @@ std::uint64_t AppleOrderSource::where(std::uint64_t offset) const {
   return whole_->where((offset / 4096 * 16 + from) * 256 + offset % 256);
 }
 
+// Every Amiga disk is 80 cylinders of two sides, whatever a protection adds outside them or leaves unreadable within.
+constexpr FluxLayout amiga_layout(int sectors) { return {80, 2, sectors > 11 ? 22 : 11, 512, 0, 0}; }
+
 FluxImage flat_image(const devices::FluxDisk& disk) {
   struct Track {
     int cylinder, side;
     std::vector<devices::DecodedSector> sectors;
+    bool amiga = false;
   };
   std::vector<Track> tracks;
   std::map<std::tuple<int, int, int>, int> shapes; // sectors, size, first number: how many tracks are so
@@ -154,6 +159,15 @@ FluxImage flat_image(const devices::FluxDisk& disk) {
       }
       sectors.insert(sectors.end(), std::make_move_iterator(single.begin()), std::make_move_iterator(single.end()));
       std::erase_if(sectors, [](const auto& x) { return !x.id_crc_ok; });
+      auto own = devices::amiga_format::decode_sector_locations(*track);
+      std::erase_if(own, [](const auto& x) { return !x.sector.id_crc_ok; });
+      const bool amiga = own.size() > sectors.size();
+      if (amiga) {
+        sectors.clear();
+        for (auto& found : own) {
+          sectors.push_back(std::move(found.sector));
+        }
+      }
       if (sectors.empty()) {
         continue;
       }
@@ -162,7 +176,7 @@ FluxImage flat_image(const devices::FluxDisk& disk) {
         first = std::min<int>(first, x.r);
       }
       ++shapes[{static_cast<int>(sectors.size()), sectors.front().size_bytes(), first}];
-      tracks.push_back({c, s, std::move(sectors)});
+      tracks.push_back({c, s, std::move(sectors), amiga});
     }
   }
   if (tracks.empty()) {
@@ -175,12 +189,21 @@ FluxImage flat_image(const devices::FluxDisk& disk) {
     layout.cylinders = std::max(layout.cylinders, t.cylinder + 1);
     layout.sides = std::max(layout.sides, t.side + 1);
   }
+  // A few disks carry both an Amiga's tracks and a PC's or an ST's: the kind most tracks are of is the disk.
+  const auto amiga_tracks = static_cast<std::size_t>(std::ranges::count_if(tracks, &Track::amiga));
+  const bool amiga = amiga_tracks * 2 > tracks.size();
+  if (amiga) {
+    layout = amiga_layout(layout.sectors);
+  }
   const auto size = static_cast<std::size_t>(layout.sector_size);
   const auto total = static_cast<std::size_t>(layout.cylinders) * static_cast<std::size_t>(layout.sides) *
                      static_cast<std::size_t>(layout.sectors);
   std::vector<std::uint8_t> image(total * size);
   std::vector<bool> good(total);
   for (const auto& t : tracks) {
+    if (t.amiga != amiga || t.cylinder >= layout.cylinders || t.side >= layout.sides) {
+      continue;
+    }
     for (const auto& x : t.sectors) {
       const int n = x.r - layout.first_sector;
       if (n < 0 || n >= layout.sectors || x.size_bytes() != layout.sector_size || !x.has_data) {

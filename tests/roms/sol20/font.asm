@@ -4,4 +4,4 @@
 ; In the place of the Sol-20's character generators, MCM6574 and MCM6575.
         cpu z80
         org 0
-        include "../common/font16.asm"
+        include "../common/font16_small.asm"
