@@ -261,6 +261,35 @@ TEST_CASE("uPD765 READ A TRACK on an unformatted track reports a missing address
   CHECK((r[1] & 0x01) != 0);  // MA
 }
 
+TEST_CASE("uPD765 FORMAT leaves the gap it is asked for, where the machine uses it", "[floppy][upd765]") {
+  for (const bool uses_gap : {false, true}) {
+    INFO(uses_gap);
+    Rig rig;
+    rig.fdc.uses_format_gap = uses_gap;
+    rig.send({0x4D, 0x00, 1, 16, 0x36, 0xE5}); // sixteen sectors of 256 bytes, GPL 36h
+    std::vector<std::uint8_t> ids;
+    for (int r = 1; r <= 16; ++r) {
+      ids.insert(ids.end(), {0, 0, static_cast<std::uint8_t>(r), 1});
+    }
+    rig.write_exec(ids);
+    CHECK((rig.result()[0] & 0xC0) == 0);
+    WeakBitRng rng;
+    const auto track = rig.drive.disk->track(0, 0);
+    CHECK(track->cell_count() <= 100'000);
+    CHECK((mfm_format::decode_sectors(*track, rng).size() == 16) == uses_gap);
+    if (uses_gap) {
+      rig.send({0x45, 0x00, 0, 0, 1, 1, 1, 0x0E, 0xFF}); // write sector 1
+      rig.write_exec(fill(256, 0x5A));
+      const auto written = rig.drive.disk->track(0, 0);
+      CHECK(written->cell_count() <= 100'000);
+      const auto sectors = mfm_format::decode_sectors(*written, rng);
+      REQUIRE(sectors.size() == 16);
+      CHECK(sectors[0].data == fill(256, 0x5A));
+      CHECK(sectors[15].data == fill(256, 0xE5));
+    }
+  }
+}
+
 TEST_CASE("uPD765 SCAN EQUAL sets SH on a match", "[floppy][upd765]") {
   Rig rig;
   rig.send({kScanEqual, 0x00, 0, 0, 0x41, 2, 0x41, 0x2A, 1});  // unit/head, C, H, R, N, EOT, GPL, STP
