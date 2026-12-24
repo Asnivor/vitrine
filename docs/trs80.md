@@ -218,7 +218,7 @@ the TRS-80's keyboard matrix and runs LDOS, but none of the Model I's circuits, 
   main keys' contacts.
 
 Not modelled: the hard disk interface (UVC and SASI), wait states of the slow RAM at &x700, the jumper that makes HALT an
-NMI, and drives 2 and 3.
+NMI, and drives 2 and 3. It has no launcher card: Commons has no photograph of one, and no other machine has its case.
 
 Sources: Lobo's Technical Reference Manual, Operation Manual and schematics, and the source of its boot ROM 1.3 and CP/M 3
 (all on [Tim Mann's](https://www.tim-mann.org/max80.html) and Lobo collectors' pages); MAME's `max80.cpp` (BSD-3-Clause,

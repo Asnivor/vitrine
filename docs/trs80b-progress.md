@@ -3,3 +3,4 @@
 - 2026-12-23: the CT-80 written, a model of the `trs80` core, with its tests; not yet built.
 - 2026-12-23: the MAX-80 written on new shared parts (`TextCrtc`, `FluxStation`, `Msm5832`), not yet built.
 - 2026-12-23: the Model II and Model 12 written, a core of their own (`trs80m2`), not yet built.
+- 2026-12-24: merge/night merged by the main session and checked; DMK disks told apart by their shape; the MAX-80's stand-in card removed, as its case is its own.

@@ -220,6 +220,22 @@ TEST_CASE("The shelf tells a Dragon Beta's disk by its folder", "[shelf]") {
   CHECK(beta.machines.front().core == "dragonbeta");
 }
 
+TEST_CASE("The shelf tells the machines that share DMK images by the disk's shape and folder", "[shelf]") {
+  const auto dmk = [](int tracks, int length) {
+    std::vector<std::uint8_t> header(16);
+    header[1] = static_cast<std::uint8_t>(tracks);
+    header[2] = static_cast<std::uint8_t>(length & 0xFF);
+    header[3] = static_cast<std::uint8_t>(length >> 8);
+    return header;
+  };
+  CHECK(first("g/x.dmk", dmk(40, 0x1900)) == "trs80?");
+  CHECK(first("g/x.dmk", dmk(77, 0x2940)) == "trs80m2?");
+  CHECK(first("g/x.dmk", dmk(80, 0x2980)) == "dragonbeta?");
+  CHECK(first("Tandy TRS-80 Model II/x.dmk", dmk(77, 0x2940)) == "trs80m2");
+  CHECK(first("Lobo MAX-80/x.dmk", dmk(77, 0x2940)) == "trs80");
+  CHECK(first("Tandy TRS-80 Model III/x.dmk", dmk(40, 0x1900)) == "trs80");
+}
+
 TEST_CASE("The presets the shelf asks for exist", "[shelf]") {
   const std::vector<std::pair<std::string, std::string>> names{
       {"g/a.tzx", "a.tzx"},
@@ -238,6 +254,11 @@ TEST_CASE("The presets the shelf asks for exist", "[shelf]") {
       {"Color Computer/a.dsk", "a.dsk"},
       {"MSX2/a.dsk", "a.dsk"},
       {"Alice 32/a.k7", "a.k7"},
+      {"Aster CT-80/a.dmk", "a.dmk"},
+      {"Lobo MAX-80/a.dmk", "a.dmk"},
+      {"Tandy TRS-80 Model II/a.dmk", "a.dmk"},
+      {"Tandy TRS-80 Model III/a.dmk", "a.dmk"},
+      {"Tandy TRS-80 Model 12/a.dmk", "a.dmk"},
       {"Alice 90/a.k7", "a.k7"},
       {"FM77-AV/a.d77", "a.d77"},
       {"MZ-700/a.mzf", "a.mzf"},

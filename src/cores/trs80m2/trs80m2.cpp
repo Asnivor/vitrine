@@ -335,7 +335,9 @@ private:
     ctc_.reset();
     serial_.reset();
     dma_.reset();
+    pio_.strobe_b(true); // the printer's acknowledgement rests high (the reset forgets the edge)
     pio_.reset();
+    printer_strobe_ = false;
     disks_.controller().reset();
     rom_on_ = true;
     pages_swapped_ = false;
@@ -350,7 +352,6 @@ private:
     wait_states_ = 0;
     dma_wait_ = 0;
     disk_interrupt_ = false;
-    printer_strobe_ = false;
     last_fetch_ = 0;
     update_interrupt();
   }

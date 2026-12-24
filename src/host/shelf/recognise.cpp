@@ -505,6 +505,16 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "cmd") { // a TRS-80 program: a name (05h) or a block to load (01h); not a Windows script
     return !d.empty() && (d[0] == 0x05 || d[0] == 0x01) ? std::vector<std::string>{"trs80"} : std::vector<std::string>{};
   }
+  // A DMK says how many tracks its disk has and how long they are. A track of 8 inches or high density is over 10,000
+  // bytes, a TRS-80's own 6,400: 77 of them are a Model II's (or a MAX-80's), 80 a Dragon Beta's.
+  if (ext == "dmk" && d.size() >= 16 && (d[2] | d[3] << 8) >= 10'000) {
+    if (d[1] == 77) {
+      return {"trs80m2", "trs80"};
+    }
+    if (d[1] == 80) {
+      return {"dragonbeta", "trs80"};
+    }
+  }
   if (ext == "imd") { // the two words a TRS-80 Model II's boot ROM looks for on track 0
     const std::string_view text(reinterpret_cast<const char*>(d.data()), std::min<std::size_t>(d.size(), 4096));
     if (text.find("BOOT") != std::string_view::npos && text.find("DIAG") != std::string_view::npos) {
@@ -724,7 +734,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"m65", {"microtan"}},
       {"jv1", {"trs80"}},
       {"jv3", {"trs80"}},
-      {"dmk", {"trs80", "dragonbeta"}},
+      {"dmk", {"trs80", "dragonbeta", "trs80m2"}},
       {"cmd", {}},
       {"sbt", {"samcoupe"}},
       {"sdf", {"samcoupe"}},
