@@ -5,6 +5,7 @@
 
 #include "cores/shared/tests/test_machine.h"
 
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 #include <cctype>
@@ -77,12 +78,14 @@ TEST_CASE("380Z: each monitor starts", "[rm380z]") {
     machine.run(kStartFrames);
     shows(machine, "COS 4.0B/M");
     CHECK(machine.lit_pixels() > 200);
+    CHECK(machine.session().core().refresh_rate().to_double() == Catch::Approx(4e6 / (312 * 256)));
   }
   SECTION("COS 3.4") {
     TestMachine machine("rm380z", "cos34");
     machine.run(kStartFrames);
     shows(machine, "COS 3.4");
     CHECK(machine.lit_pixels() > 200);
+    CHECK(machine.session().core().refresh_rate().to_double() == Catch::Approx(4e6 / (312 * 256)));
   }
 }
 

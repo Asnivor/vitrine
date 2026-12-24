@@ -5,7 +5,7 @@ objected to the name; then the firm and the machine became Tiki.
 
 ## 1. Status
 
-@STATUS@
+Runs (2026-12-24): its disks start by themselves, under KP/M and TIKO. What was tried is in section 8; what is missing in section 9.
 
 ## 2. The machines
 
@@ -60,7 +60,14 @@ itself in drive B.
 
 ## 8. Checked with
 
-@CHECKED@
+With the machine's own ROMs, by hand and in the tests `[tiki100]`, which are skipped without the local files:
+
+- Disks from TOSEC's set: Tiki-Artist, Tre-Spill II, Farge, Brum-II, Tiki-Invaders, KP/M with Kontiki-BASIC, TIKO with
+  Turbo Pascal.
+- Each model's start, a typed line, the controls, the refresh rate, a replay and a state halfway.
+
+A test ROM of our own (`tests/roms/tiki100`) needs nobody's firmware: it tests the RAM and the
+picture's memory, the three modes, the scroll, the sound chip and every key.
 
 ## 9. Not done
 

@@ -6,6 +6,7 @@
 #include "cores/shared/tests/test_machine.h"
 #include "cores/tiki100/video.h"
 
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 #include <cstddef>
@@ -90,6 +91,7 @@ TEST_CASE("Tiki 100: every ROM starts and draws", "[tiki100]") {
     INFO(model);
     CHECK(machine.lit_pixels() > 200);
     CHECK(machine.session().core().video().width == 1024);
+    CHECK(machine.session().core().refresh_rate().to_double() == Catch::Approx(4e6 / (312 * 256)));
   };
   SECTION("Kontiki 100") {
     starts("kontiki100", {});
@@ -127,6 +129,18 @@ TEST_CASE("Tiki 100: disks of every size start", "[tiki100]") {
   SECTION("90K, single density") {
     starts(tosec("Applications (TOSEC-v2011-05-13)", "Kontiki-BASIC v1.1 (1982)(Russell, R.T.)"));
   }
+}
+
+TEST_CASE("Tiki 100: KP/M answers a typed line", "[tiki100]") {
+  TestMachine machine("tiki100", "tiki100");
+  machine.insert_file("disk1", tosec(kSystems, "KPM v1.17 (19xx)(Orkim Data)(NO)"));
+  machine.run(kDiskFrames);
+  const int before = machine.lit_pixels();
+  for (const char* key : {"Key D", "Key I", "Key R", "Key Return"}) {
+    machine.press({key});
+  }
+  machine.run(200);
+  CHECK(machine.lit_pixels() > before * 2); // the disk's files
 }
 
 TEST_CASE("Tiki 100: states replay", "[tiki100]") {

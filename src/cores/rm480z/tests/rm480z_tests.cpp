@@ -5,6 +5,7 @@
 
 #include "cores/shared/tests/test_machine.h"
 
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 #include <cctype>
@@ -73,6 +74,7 @@ TEST_CASE("480Z: each machine starts, and its BASIC calculates", "[rm480z]") {
     INFO(model);
     shows(machine, "LINK 480Z");
     CHECK(machine.lit_pixels() > 200);
+    CHECK(machine.session().core().refresh_rate().to_double() == Catch::Approx(4e6 / (312 * 256)));
     type(machine, "r");
     machine.run(100);
     shows(machine, "BASIC in ROM");

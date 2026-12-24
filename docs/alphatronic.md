@@ -5,7 +5,8 @@ as the Royal alphaTronic PC. It shares its name, and nothing else, with the firm
 
 ## 1. Status
 
-@STATUS@
+Runs (2026-12-24): BASIC, cartridges, tapes, Disk BASIC and CP/M. What was tried is in section 8; what is missing in
+section 9.
 
 ## 2. The machines
 
@@ -69,7 +70,14 @@ and `Power`.
 
 ## 8. Checked with
 
-@CHECKED@
+With the machine's own ROMs, by hand and in the tests `[alphatronic]`, which are skipped without the local files:
+
+- The cartridge Cross Chase; the CP/M 2.2 system disk, with `DIR`; Disk BASIC 5.26B; BiCom's disk of examples, to BASIC's
+  `Ok`. A BASIC program saved to tape, loaded again and run. No tape made at the time was found.
+- Each model's start, a typed line on each keyboard, the controls, the refresh rate, a replay and a state halfway.
+
+A test ROM of our own (`tests/roms/alphatronic`) needs nobody's firmware: it tests the RAM, both halves
+of the monitor's place, BiCom's 64K, the colours, the beep, the frame's interrupt and every key.
 
 ## 9. Not done
 

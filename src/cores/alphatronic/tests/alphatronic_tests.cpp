@@ -7,6 +7,7 @@
 #include "cores/alphatronic/tape_line.h"
 #include "cores/shared/tests/test_machine.h"
 
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 #include <cctype>
@@ -114,6 +115,8 @@ TEST_CASE("alphaTronic PC: every model starts in BASIC and calculates", "[alphat
     machine.run(20);
     CHECK(shows(machine, "\n 42"));
     CHECK(machine.lit_pixels() > 200);
+    const int cycles = model == "ntsc" ? 68834 : model == "bicom" ? 79492 : 79756;
+    CHECK(machine.session().core().refresh_rate().to_double() == Catch::Approx(4e6 / cycles));
   };
   SECTION("European") {
     calculates("pal", {});
