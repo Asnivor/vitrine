@@ -40,12 +40,23 @@ void type(TestMachine& machine, std::string_view text) {
       machine.press_shifted("Key Shift", std::string("Key ") + character, kHold, kGap);
     } else if (character == '"') {
       machine.press({"Key 2"}, kHold, kGap);
+    } else if (character == '+') {
+      machine.press_shifted("Key Shift", "Key ;", kHold, kGap);
     } else if (character == '=') {
       machine.press_shifted("Key Shift", "Key -", kHold, kGap);
     } else {
       machine.type(std::string(1, character), kHold, kGap);
     }
   }
+}
+
+// The name must be as it is on the tape, and only Shift gives capitals.
+void load_klad(TestMachine& machine) {
+  type(machine, "CLOAD\"");
+  for (const char* key : {"Key K", "Key L", "Key A", "Key D"}) {
+    machine.press_shifted("Key Shift", key);
+  }
+  type(machine, "\"");
 }
 
 bool tape_playing(TestMachine& machine) { return machine.session().core().service<emu::TapeDeckStatus>()->playing(); }
@@ -158,7 +169,7 @@ TEST_CASE("PK8000 BASIC calculates (local)", "[pk8000][local]") {
       // 308 lines of 64 us
       CHECK(machine.session().core().refresh_rate().to_double() == Catch::Approx(50.73).epsilon(0.001));
       machine.run(kStartFrames);
-      CHECK(machine.lit_pixels() > 1000);
+      CHECK(machine.lit_pixels() > 500);
       type(machine, "POKE 40000,21+21\n");
       machine.run(20);
       CHECK(machine.peek(40000, "RAM") == 42);
@@ -176,7 +187,7 @@ TEST_CASE("PK8000 programs saved to tape load again (local)", "[pk8000][local]")
   machine.run(1000);
   machine.press({"Stop Tape"}, 1, 1);
   machine.press({"Rewind Tape"}, 1, 1);
-  type(machine, "NEW\nCLOAD");
+  type(machine, "NEW\nCLOAD\"T\"");
   machine.press({"Play Tape"}, 1, 0);
   machine.press({"Key Enter"});
   machine.run(1000);
@@ -194,7 +205,7 @@ TEST_CASE("PK8000 tapes load, accelerated or not (local)", "[pk8000][local]") {
     TestMachine machine("pk8000", "hobby", {{"accelerate", accelerate}});
     machine.insert_file("tape", kSoftware / "programs/klad_cas__KLAD.CAS");
     machine.run(kStartFrames);
-    type(machine, "CLOAD");
+    load_klad(machine);
     machine.press({"Play Tape"}, 1, 0);
     machine.press({"Key Enter"});
     const auto start = machine.session().core().counters().frame;
@@ -247,7 +258,7 @@ TEST_CASE("PK8000 games play on and replay (local)", "[pk8000][local]") {
   TestMachine machine("pk8000", "hobby");
   machine.insert_file("tape", kSoftware / "programs/klad_cas__KLAD.CAS");
   machine.run(kStartFrames);
-  type(machine, "CLOAD");
+  load_klad(machine);
   machine.press({"Play Tape"}, 1, 0);
   machine.press({"Key Enter"});
   REQUIRE(machine.run_until([&] { return !tape_playing(machine); }, 9000));

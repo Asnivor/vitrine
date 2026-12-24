@@ -490,11 +490,14 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("radio86rk", "a.rkr", {0xE6, 0x01, 0x00, 0x02, 0x00}) == "~150I\n{Play}{Tape}G0100\n");
   CHECK(loading("lviv", "a.lvt", bytes("LVOV/2.0/\xD0")) == "~400BLOAD\"\",R\n{Play}");
   CHECK(loading("lviv", "a.lvt", bytes("LVOV/2.0/\xD3")) == "~400CLOAD\"\"\n{Play}{Tape}RUN\n");
-  const std::string cas = "\x1F\xA6\xDE\xBA\xCC\x13\x7D\x74";
-  CHECK(loading("pk8000", "a.cas", bytes(cas + "\xD3")).starts_with("~150BLOAD")); // cut short
-  CHECK(loading("pk8000", "a.cas", bytes(cas + std::string(16, '\xD3'))) == "~150CLOAD\n{Play}{Tape}RUN\n");
-  CHECK(loading("pk8000", "a.cas", bytes(cas + std::string(16, '\xD0'))) == "~150BLOAD\"CAS:\",R\n{Play}");
-  CHECK(loading("pk8000", "a.cas", bytes(cas + std::string(16, '\xEA'))) == "~150RUN\"CAS:\"\n{Play}");
+  const auto cas = [](char type, const std::string& name) {
+    return bytes("\x1F\xA6\xDE\xBA\xCC\x13\x7D\x74" + std::string(10, type) + name);
+  };
+  CHECK(loading("pk8000", "a.cas", cas('\xD3', "KLAD2 ")) ==
+        "~150CLOAD\"{Shift+K}{Shift+L}{Shift+A}{Shift+D}2\"\n{Play}{Tape}RUN\n");
+  CHECK(loading("pk8000", "a.cas", cas('\xD0', "\xF0\xC9    ")) == "~150BLOAD\"{Alf+Shift+P}{Alf+I}\",R\n{Play}");
+  CHECK(loading("pk8000", "a.cas", cas('\xEA', "a     ")) == "~150LOAD\"a\"\n{Play}{Tape*300}RUN\n");
+  CHECK(loading("pk8000", "a.wav", {}).empty()); // its name isn't known
   CHECK(loading("nascom", "a.nas", bytes("1000 21 00")) == "~150E1000\n");
   CHECK(loading("nascom", "a.nas", bytes("D000 21 00")).empty()); // BASIC's place
   CHECK(loading("pc6001", "a [Mode 1, Page 2].cas", {}) == "~150{2}\n~60CLOAD\n{Tape}RUN\n");

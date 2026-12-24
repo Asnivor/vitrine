@@ -97,6 +97,47 @@ Program msx_program(Bytes d) {
   return Program::Unknown;
 }
 
+// A PK8000's tape is an MSX's, but its BASIC wants the file's name as it is written, capitals, Cyrillic and all: the type
+// is ten bytes, and the name six, in KOI-8. Shift gives capitals, and the key АЛФ held down the Cyrillic letter that
+// shares a key with a Latin one.
+std::string pk8000_tape(Bytes d) {
+  constexpr std::size_t kName = 18; // after the mark and the type
+  constexpr std::size_t kNameLength = 6;
+  const Program program = msx_program(d);
+  if (program == Program::Unknown || d.size() < kName + kNameLength) {
+    return "";
+  }
+  std::string name;
+  for (const std::uint8_t code : d.subspan(kName, kNameLength)) {
+    if (code == 0) {
+      break;
+    }
+    const auto letter = static_cast<char>(0x40 | (code & 0x1F));
+    if (code >= 0xE0) {
+      name += std::format("{{Alf+Shift+{}}}", letter);
+    } else if (code >= 0xC0) {
+      name += std::format("{{Alf+{}}}", letter);
+    } else if (code >= 'A' && code <= 'Z') {
+      name += std::format("{{Shift+{}}}", letter);
+    } else if (code >= ' ' && code < 0x7F && code != '"' && code != '{' && code != '~') {
+      name += static_cast<char>(code);
+    } else {
+      return ""; // it can't be typed
+    }
+  }
+  name.erase(name.find_last_not_of(' ') + 1);
+  switch (program) {
+  case Program::Basic: return "~150CLOAD\"" + name + "\"\n{Play}{Tape}RUN\n";
+  case Program::Text: {
+    // After the tape BASIC puts the lines in one by one, longer for each, and forgets what is typed meanwhile: 435 lines
+    // take 75 seconds.
+    const auto lines = std::ranges::count(d, std::uint8_t{'\n'});
+    return std::format("~150LOAD\"{}\"\n{{Play}}{{Tape*{}}}RUN\n", name, 300 + lines * lines / 40);
+  }
+  default: return "~150BLOAD\"" + name + "\",R\n{Play}";
+  }
+}
+
 // A TRS-80's or Colour Genie's CAS: after the leader and its sync byte, 55 and a name of six letters is a program for
 // SYSTEM; D3 (three of them on a TRS-80) is BASIC's.
 struct SystemTape {
@@ -1130,11 +1171,7 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     return korvet_disk(data, name);
   }
   if (core == "pk8000" && tape) {
-    switch (msx_program(data)) {
-    case Program::Basic: return "~150CLOAD\n{Play}{Tape}RUN\n";
-    case Program::Text: return "~150RUN\"CAS:\"\n{Play}";
-    default: return "~150BLOAD\"CAS:\",R\n{Play}";
-    }
+    return pk8000_tape(data);
   }
   if (core == "korvet" && tape) {
     return "~500RUN \"CAS:\"\n{Play}";

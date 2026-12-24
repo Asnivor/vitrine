@@ -494,7 +494,7 @@ std::optional<int> dsk_first_sector(std::span<const std::uint8_t> d) {
 }
 
 // An MSX's CAS that is a PK8000's: BASIC and machine code go to the memory from &4000, where an MSX has its ROM. A
-// program in BASIC starts with the address of its second line, and code with its own.
+// program in BASIC is at &4001 and starts with the address of its second line, and code starts with its own.
 bool is_pk8000_tape(std::span<const std::uint8_t> d) {
   constexpr std::size_t kMark = 8;
   constexpr std::size_t kHeader = 16; // ten bytes of the type, and the name
@@ -508,7 +508,15 @@ bool is_pk8000_tape(std::span<const std::uint8_t> d) {
          !std::equal(d.begin(), d.begin() + kMark, d.begin() + static_cast<std::ptrdiff_t>(next))) {
     next += kMark;
   }
-  return next + kMark + 1 < d.size() && (d[next + kMark + 1] & 0xC0) == 0x40;
+  if (next + kMark + 1 >= d.size()) {
+    return false;
+  }
+  const int address = d[next + kMark] | (d[next + kMark + 1] << 8);
+  constexpr int kFirstLine = 0x4001;
+  constexpr int kLongestLine = 0x0105; // 255 characters, the next line's address, its own number and a zero
+  constexpr int kPastCode = 0x8000;
+  return d[kMark] == kBasic ? address > kFirstLine && address <= kFirstLine + kLongestLine
+                            : address >= kFirstLine - 1 && address < kPastCode;
 }
 
 // A Lisa's disk that starts: its boot block begins with a jump over the operating system's mark, or, on a disk that
@@ -871,7 +879,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"tmc600", {"tmc600"}},
       {"dai", {"dai"}},
       {"r0m", {"vector06"}},
-      {"fdd", {"vector06", "pk8000"}},
+      {"fdd", {"vector06"}},
       {"edd", {"vector06"}},
       {"vec", {"vector06"}},
       {"ptp", {"primo", "pmd85"}},

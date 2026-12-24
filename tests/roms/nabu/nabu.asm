@@ -40,6 +40,7 @@ F_VIDEO equ VARS+6
 HEAD    equ VARS+7              ; where the next character goes in QUEUE
 TAIL    equ VARS+8
 QUEUE   equ $F100
+ANSWER  equ $F300               ; what the adapter says, up to 255 bytes
 VECTORS equ $F200
 
         org $0000
@@ -446,6 +447,7 @@ answers:
         call sound
         ld a,15
         out (SELECT),a
+        ld hl,ANSWER            ; they come faster than they can be shown
 .first: ld bc,3000
 .wait:  in a,(SOUND)
         rrca
@@ -454,9 +456,18 @@ answers:
         ld a,b
         or c
         jr nz,.wait
-        ret
-.there: in a,(NET)
+        ld b,l                  ; how many there were
+        ld hl,ANSWER
+        inc b
+.show:  dec b
+        ret z
+        ld a,(hl)
+        inc hl
         call hex
+        jr .show
+.there: in a,(NET)
+        ld (hl),a
+        inc l
         jr .first
 
 frame:  push af

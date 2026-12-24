@@ -81,7 +81,7 @@ constexpr int kRamPage = 3;
 // The first PPI's port C.
 constexpr std::uint8_t kKeyboardLine = 0x0F;
 constexpr std::uint8_t kTapeMotor = 0x10;
-constexpr std::uint8_t kShiftLamp = 0x20;
+constexpr std::uint8_t kGraphicsLamp = 0x20;
 constexpr std::uint8_t kTapeOut = 0x40;
 constexpr std::uint8_t kSpeaker = 0x80;
 // The second's.
@@ -665,11 +665,11 @@ private:
   // ---- emu::OnScreenKeyboard ----
   [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override { return keyboard_.layout(); }
   [[nodiscard]] KeyboardStyle keyboard_style() const override { return {"pk8000"}; }
-  // The lamps above the keys: capitals and Cyrillic.
+  // The lamps above the keys: ГР and РУС.
   [[nodiscard]] std::vector<std::string> lit_keys() const override {
     std::vector<std::string> lit;
-    if ((system_port_c() & kShiftLamp) != 0) {
-      lit.emplace_back("Key Shift");
+    if ((system_port_c() & kGraphicsLamp) != 0) {
+      lit.emplace_back("Key Graf");
     }
     if ((picture_port_c() & kCyrillicLamp) != 0) {
       lit.emplace_back("Key Alf");
@@ -788,7 +788,7 @@ public:
         models.push_back({model.id, model.label});
       }
       schema.add_enum("model", "Model",
-                      "The Hobby, with BASIC 1.2 (the Sura is the same machine), or the Vesta with an earlier ROM.",
+                      "The Hobby, with BASIC 1.2 (the Sura is the same machine), or the Vesta, with BASIC 1.1.",
                       "hobby", std::move(models));
       schema.add_enum(
           "interface", "First slot",

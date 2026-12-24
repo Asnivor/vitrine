@@ -166,11 +166,13 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   rt11[3] = 0x01;
   CHECK(first("g/x.dsk", rt11) == "uknc");
   CHECK(first("USSR/Korvet/x.cas", bytes("")) == "korvet");
-  CHECK(first("USSR/PK8000/x.wav", bytes("")) == "pk8000");
+  CHECK(first("USSR/PK8000/x.cas", bytes("")) == "pk8000");
   const std::string mark = "\x1F\xA6\xDE\xBA\xCC\x13\x7D\x74";
   const std::string listing = mark + std::string(10, '\xD3') + "GAME  " + mark;
   CHECK(first("g/x.cas", bytes(listing + "\x18\x40\x01")) == "pk8000"); // BASIC's program from &4001
   CHECK(first("g/x.cas", bytes(listing + "\x18\x80\x01")) == "msx");    // and from &8001
+  CHECK(first("g/x.cas", bytes(listing + "\xDA\x7D\x01")) == "msx");    // no line is as long as that
+  CHECK(first("USSR/PK8000/x.fdd", bytes("")) == "pk8000");
   CHECK(first("g/x.81", bytes("")) == "zx81");
   CHECK(first("g/x.cas", bytes("SORDM5")) == "m5");
   CHECK(first("g/x.cas", bytes(std::string(16, 'U') + "\x7F\xD3")) == "svi");

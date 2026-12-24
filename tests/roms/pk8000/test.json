@@ -611,7 +611,7 @@
     {
       "name": "no sound card",
       "sync": {
-        "ay": false
+        "ay": "false"
       },
       "frames": 470,
       "text": {

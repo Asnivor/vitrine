@@ -42,8 +42,9 @@ constexpr std::uint8_t kStartUp = 0x83;
 constexpr std::uint8_t kGetPacket = 0x84;
 constexpr std::uint8_t kSetChannel = 0x85;
 
-// A character's time on the line: ten bits of sixteen clocks, each two of the processor's cycles.
-constexpr std::int64_t kCharacterCycles = std::int64_t{10} * 16 * 2;
+// A character's time on the line: eleven bits of sixteen clocks, each two of the processor's cycles. The adapter sends
+// two stop bits, as nabud's documentation says serial leads must: the ROM's loop takes 326 cycles for a character.
+constexpr std::int64_t kCharacterCycles = std::int64_t{11} * 16 * 2;
 constexpr std::int64_t kAnswerCycles = 1000; // a guess: the adapter's own processor has to look first
 
 std::string lower(std::string_view text) {

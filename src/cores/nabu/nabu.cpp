@@ -95,8 +95,13 @@ FluxStationSetup disk_setup() {
   setup.written_as = "img";
   setup.profile = [](const devices::FluxDisk* disk) {
     constexpr int kMost40TrackCylinders = 42;
-    return disk != nullptr && disk->cylinders() > kMost40TrackCylinders ? devices::FloppyDriveProfile::kFloppy35
-                                                                        : devices::FloppyDriveProfile::kFloppy525Pc360;
+    // CP/M gives the motor 0.6 s from its start to the first index hole.
+    constexpr int kSpinUp = 250;
+    devices::FloppyDriveProfile profile = disk != nullptr && disk->cylinders() > kMost40TrackCylinders
+                                              ? devices::FloppyDriveProfile::kFloppy35
+                                              : devices::FloppyDriveProfile::kFloppy525Pc360;
+    profile.spin_up_ms = kSpinUp;
+    return profile;
   };
   setup.save = [](const devices::FluxDisk& disk, std::string_view /*name*/) {
     MediaBay::Written written;

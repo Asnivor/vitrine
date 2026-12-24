@@ -163,7 +163,7 @@ TEST_CASE("NABU: the later ROMs ask where to load from", "[nabu]") {
   for (const char* rom : {"ver14", "ver17", "revb", "ver29"}) {
     INFO(rom);
     TestMachine machine("nabu", "nabu", {{"rom", std::string(rom)}});
-    CHECK(machine.run_until([&] { return shows(machine, "2. FLOPPY DISK"); }, 600));
+    CHECK(machine.run_until([&] { return shows(machine, "2. FLOPPY DISK"); }, 1000)); // the later ones test for longer
   }
 }
 
@@ -172,7 +172,7 @@ TEST_CASE("NABU: programs come from the network", "[nabu]") {
     INFO(name);
     TestMachine machine("nabu", "nabu");
     machine.insert_file("network", kMedia / "programs" / name);
-    machine.run(1200);
+    machine.run(1800);
     CHECK_FALSE(shows(machine, "PLEASE WAIT"));
     CHECK_FALSE(shows(machine, "FAILURE"));
     CHECK(machine.lit_pixels() > 1000);
