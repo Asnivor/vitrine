@@ -4,7 +4,7 @@
 
 The `lisa` core: the first Lisa, the Lisa 2/5, the Lisa 2/10 and the Macintosh XL, which is a 2/10 sold as a Macintosh.
 
-**Status:** being written; see `lisa-progress.md`.
+**Status:** all four models start and run real software. What was tried, and what is open, is below.
 
 | Model | Boot ROM | Disk drive | Hard disk | VIAs' clock | Picture |
 |---|---|---|---|---|---|
@@ -116,6 +116,21 @@ number just after the click of the loudspeaker choose it instead.
 With a blank hard disk the boot ROM stops at error 84, no boot block. Command and 3 opens its list, and there Command
 and 2 is the floppy drive on a Lisa 2.
 
+What was tried, on 2026-12-24 unless it says otherwise:
+
+| Model | What | How far it came |
+|---|---|---|
+| `1` | Office System 1.0 on a ProFile | the desktop; the front switch puts everything away and turns the machine off, and starts it again |
+| `1` | its LisaDraw master, a Twiggy disk | shown on that desktop |
+| `1` | Pascal Workshop 1.0, disk 1 of 3 | the Office System calls it damaged, repairs it when asked, and then shows it |
+| `2-5` | Office System 2.0, Workshop 2.0 | start (an earlier build) |
+| `2-10` | Office System 3.1 | installs from its five disks and reaches the desktop (an earlier build) |
+| `2-10` | Workshop 3.0 | installs with a hard disk; stopped by hand after its second disk of nine |
+| `2-10` | Xenix 3.0 | `hdinit` prepares the hard disk, `pf(0,0)xenix` starts from it, and it asks for its distribution disks, which weren't tried |
+| `xl` | MacWorks XL 3.0 | the Finder, with the 400K drive and with the 800K one, both from 400K disks |
+| `xl` | its Hard Disk Install | completes, and MacWorks then starts from the hard disk. The System Folder has to be copied there by hand, which wasn't tried: without it, the Macintosh's error 0F0064 |
+| `2-10` | LisaTest 3.0 | its menus work and the diskette drive's test passes; see *Open* for the boards' tests |
+
 A system writes on its disks as it uses them, and knows them by it: when the installer asks for disk 1 again, choose the
 one that is already in the drive's queue. A fresh copy of its image isn't the disk that it knows.
 
@@ -148,6 +163,24 @@ runs it on each model.
 
 Not in them: the disk drives and the hard disk, the mouse, the clock as it runs, turning the machine off, and the 800K
 drive's controller. The tests with the real firmware have the disks.
+
+## Open
+
+- LisaTest's test of the memory boards fails after some minutes; the cause isn't known.
+- Pascal Workshop 1.0's disk 1 doesn't start from the drive: the hourglass stays, with a blank hard disk or without.
+- The Office System's LisaDraw disk for the Lisa 1 ends in error 10735 when it is started from. It is probably not a
+  disk to start from.
+- Workshop 3.0 ends in error 10735 without a hard disk; the other set of it, `lworkbs3`, does so with a blank one too.
+- The list's `macwrkxl` and the first disk of Larix end in error 38: their images have no tags.
+- Office System 3.0's picture is garbled on the XL.
+- An 800K disk in the XL's 800K drive hasn't been tried.
+- The Lisa's expansion slots are empty: no parallel card, so one hard disk.
+
+## Speed
+
+6,000 frames (100 seconds) of the boot ROM with no disk took 23 s on the Lisa 1, 25 s on the 2/10 and 26 s on the XL,
+and 25 s with Office System 1.0 starting: about four times real time. The computer's sixteen threads were all busy with
+other work, so an idle one is faster.
 
 ## Sources
 
