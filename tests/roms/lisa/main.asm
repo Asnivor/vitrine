@@ -18,6 +18,7 @@ setup_off equ $FCE012
 parity_test_off equ $FCE004
 parity_test_on equ $FCE006
 soft_test_off equ $FCE000
+kept equ $FCC1F9
 marker equ $FCC1FD        ; in the memory that a battery keeps
 soft_test_on equ $FCE002
 soft_off equ $FCE014
@@ -102,6 +103,15 @@ start:  move.w #$2700,sr
         cmp.b #$5A,marker
         beq .restarted
         move.b #$5A,marker
+        lea kept,a1             ; the keyboard says who it is only once
+        moveq #1,d1
+.byte:  btst #1,cops+26
+        beq .byte
+        moveq #30,d0
+.settle: dbra d0,.settle
+        move.b cops+2,(a1)
+        addq.l #2,a1
+        dbra d1,.byte
         lea $1001,sp
         move.w $1001,d0
 .restarted: clr.b marker
@@ -437,12 +447,19 @@ parity: tst.b parity_on
         move.w ticks_disk,d0
         bsr hex2
         moveq #0,d4             ; it keeps the memory for a while: no answer
-        lea disk,a2
+        lea disk-1,a2
         move.b #3,disk
         moveq #20,d1
 .locks: dbra d1,.locks
         bsr try_read
-        bsr next_frame
+        btst #3,status          ; the status says so,
+        bne .unsaid
+        addq.w #1,d4
+.unsaid: tst.w parity_address   ; until this is read
+        btst #3,status
+        beq .kept
+        addq.w #1,d4
+.kept:  bsr next_frame
         bsr try_read            ; and gives it back
         move.w d4,d0
         bsr hex2
@@ -458,9 +475,9 @@ parity: tst.b parity_on
 ; ---- the COP421: what the keyboard said first, and the clock ----
         lea t_keyboard,a0
         bsr print
-        bsr get_byte
+        move.b kept,d0
         bsr hex2
-        bsr get_byte
+        move.b kept+2,d0
         bsr hex2
         bsr newline
         lea t_clock,a0

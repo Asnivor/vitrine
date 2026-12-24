@@ -87,6 +87,7 @@ constexpr int kStatusNoSoftError = 0x01;
 constexpr std::uint32_t kParityVideo = 1;  // the address latch's lowest bit: the picture's access, not the processor's
 constexpr int kStatusNoHardError = 0x02;
 constexpr int kStatusNoRetrace = 0x04;
+constexpr int kStatusNoBusTimeout = 0x08;
 constexpr int kStatusVideo = 0x10;
 constexpr int kStatusSync = 0x20;
 constexpr int kStatusUnused = 0x80;
@@ -376,6 +377,7 @@ public:
     hard_error_ = false;
     hard_errors_on_ = false;
     wrong_parity_ = false;
+    bus_timeout_ = false;
     soft_error_ = false;
     soft_errors_on_ = false;
     soft_error_test_ = false;
@@ -428,6 +430,7 @@ public:
       }
       cpu_.sync(kMemoryCycle);
     }
+    bus_timeout_ = true;
     return false;
   }
 
@@ -548,6 +551,7 @@ public:
       return status();
     }
     if (address >= kParityAddress) {
+      bus_timeout_ = false;  // reading the latch clears it (Lisa Hardware Manual, 1982, 4.7.4)
       return static_cast<std::uint16_t>((parity_address_ >> kParityShift) & ~kParityVideo);
     }
     if (address >= kVideoLatch) {
@@ -634,6 +638,7 @@ public:
     value |= soft_error_ ? 0 : kStatusNoSoftError;
     value |= hard_error_ ? 0 : kStatusNoHardError;
     value |= retrace_ ? 0 : kStatusNoRetrace;
+    value |= bus_timeout_ ? 0 : kStatusNoBusTimeout;
     value |= (pixels & kStatusPixel) != 0 ? kStatusVideo : 0;
     value |= state.sync ? kStatusSync : 0;
     return static_cast<std::uint16_t>(value);
@@ -1082,6 +1087,7 @@ public:
       archive.sync("WrongParity", wrong_parity_);
       archive.sync_array("BadParity", std::span(bad_parity_));
       archive.sync("BadParitySeen", bad_parity_seen_);
+      archive.sync("BusTimeout", bus_timeout_);
       archive.sync("SoftError", soft_error_);
       archive.sync("SoftErrorsOn", soft_errors_on_);
       archive.sync("SoftErrorTest", soft_error_test_);
@@ -1306,6 +1312,7 @@ private:
   bool wrong_parity_ = false;  // the test: writes store it, and reads expect it
   std::vector<std::uint8_t> bad_parity_;  // a bit for each byte of the memory
   bool bad_parity_seen_ = false;          // whether any was ever written, so that the rest costs nothing until then
+  bool bus_timeout_ = false;
   bool soft_error_ = false;
   bool soft_errors_on_ = false;
   bool soft_error_test_ = false;

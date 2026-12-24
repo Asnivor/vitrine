@@ -57,7 +57,7 @@ register is the serial number, a bit at a time from the video PROM as the pictur
 | E000-E01F | sixteen switches, thrown by any access: parity tests, context, setup, retrace interrupt, parity interrupt |
 | E800 | where the picture is, in 32 KB steps |
 | F000 | the address of a parity error, over 32 |
-| F801 | status: parity error, retrace, the picture's and the sync's level now |
+| F801 | status: parity error, retrace, bus timeout (cleared by reading F000), the picture's and the sync's level now |
 
 The I/O board decodes no data strobe, so a byte at the even address beside each of these reaches the same chip.
 
