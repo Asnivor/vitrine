@@ -190,3 +190,26 @@ TEST_CASE("MCS-48: EN FLAGS puts OBF and IBF on port 2", "[mcs48]") {
   cpu.host_write(false, 0);
   CHECK(cpu.p2_pins() == 0x4F);
 }
+
+TEST_CASE("MCS-48: a machine may say how the last cycle found the interrupt's pin", "[mcs48]") {
+  struct SampledLink : TestLink {
+    bool* sampled;
+    bool irq_sampled() { return *sampled; }
+  };
+  // EN I, then a loop; the interrupt's routine sets A
+  const auto rom = program({{0x000, {0x05, 0x04, 0x01}}, {0x003, {0x23, 0x77, 0x04, 0x05}}});
+  Pins pins;
+  bool sampled = false;
+  Mcs48<SampledLink> cpu(SampledLink{{&pins}, &sampled}, rom);
+  cpu.reset();
+  pins.irq_line = true;
+  for (int i = 0; i < 10; ++i) {
+    cpu.step();
+  }
+  CHECK(cpu.a() == 0);
+  sampled = true;
+  for (int i = 0; i < 3; ++i) {
+    cpu.step();
+  }
+  CHECK(cpu.a() == 0x77);
+}

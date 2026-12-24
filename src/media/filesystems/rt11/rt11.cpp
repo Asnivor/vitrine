@@ -58,6 +58,46 @@ std::string date_of(unsigned word) {
   return month < 1 || month > 12 || day == 0 ? std::string{} : std::format("{}-{:02}-{:02}", year, month, day);
 }
 
+// An RX01's disk, whose image has its sectors as they lie on the disk: 77 tracks of 26 sectors of 128 bytes. RT-11
+// leaves out the first track, puts a file's next sector two further on, and starts each track six sectors later than
+// the last.
+class Rx01Source final : public Source {
+public:
+  static constexpr std::uint64_t kDisk = 77 * 26 * 128;
+
+  explicit Rx01Source(std::shared_ptr<const Source> disk) : disk_(std::move(disk)) {}
+
+  [[nodiscard]] std::uint64_t size() const override { return kDisk - kTrack * kSector; }
+  bool read(std::uint64_t offset, std::span<std::uint8_t> out) const override {
+    bool good = true;
+    while (!out.empty()) {
+      const auto count = static_cast<std::size_t>(std::min<std::uint64_t>(out.size(), kSector - offset % kSector));
+      if (offset < size()) {
+        good = disk_->read(where(offset), out.first(count)) && good;
+      } else {
+        std::ranges::fill(out.first(count), std::uint8_t{0});
+        good = false;
+      }
+      offset += count;
+      out = out.subspan(count);
+    }
+    return good;
+  }
+  [[nodiscard]] std::uint64_t where(std::uint64_t offset) const override {
+    constexpr std::uint64_t kSkew = 6;
+    const std::uint64_t track = offset / kSector / kTrack;
+    const std::uint64_t index = offset / kSector % kTrack;
+    const std::uint64_t place = 2 * index + (2 * index >= kTrack ? 1 : 0);
+    return ((track + 1) * kTrack + (place + kSkew * track) % kTrack) * kSector + offset % kSector;
+  }
+
+private:
+  static constexpr std::uint64_t kTrack = 26;
+  static constexpr std::uint64_t kSector = 128;
+
+  std::shared_ptr<const Source> disk_;
+};
+
 class Rt11 final : public FilingSystem {
 public:
   explicit Rt11(std::shared_ptr<const Source> source) : source_(std::move(source)) { good_ = read_directory(); }
@@ -167,6 +207,9 @@ std::unique_ptr<FilingSystem> open_rt11(std::shared_ptr<const Source> source) {
   constexpr std::uint64_t kLeast = 8 * kBlock;
   if (source->size() < kLeast) {
     return nullptr;
+  }
+  if (source->size() == Rx01Source::kDisk) {
+    source = std::make_shared<Rx01Source>(std::move(source));
   }
   auto files = std::make_unique<Rt11>(std::move(source));
   return files->plausible() ? std::move(files) : nullptr;

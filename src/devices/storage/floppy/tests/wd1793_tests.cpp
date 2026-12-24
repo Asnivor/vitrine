@@ -411,6 +411,11 @@ TEST_CASE("WD1793: a paced read nobody keeps up with ends in Lost Data", "[flopp
   rig.fdc.write_command(0x80);
   rig.run_until_idle(); // never reads the data register
   CHECK((rig.fdc.read_status() & kLostData) != 0);
+  // the last byte still asks to be read, and reading it ends that: a DMA chip on the line would go on for ever
+  // otherwise
+  CHECK(rig.fdc.data_request());
+  static_cast<void>(rig.fdc.read_data());
+  CHECK_FALSE(rig.fdc.data_request());
 }
 
 TEST_CASE("WD1793: a paced read takes as long as the flux track's timing says", "[floppy][wd1793]") {

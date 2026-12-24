@@ -440,6 +440,26 @@ TEST_CASE("uPD765 Read Data with SK skips a deleted sector and still sets Contro
   CHECK(r[2] == 0x40);
 }
 
+TEST_CASE("uPD765 Read Data of a sector whose ID has a CRC error ends there with Data Error alone", "[floppy][upd765]") {
+  // The data sheet: DE without DD, and the command ends. Electronic Arts' loader wants ST0 &40, ST1 &20, ST2 0 of a
+  // deleted sector whose ID and data are both damaged.
+  auto bad = sector(2, 0x22, true);
+  bad.id_crc_error = true;
+  bad.data_crc_error = true;
+  Rig rig({sector(1, 0x11), bad, sector(3, 0x33)});
+  rig.send({0x66, 0x00, 0, 0, 2, 2, 3, 0x2A, 0xFF});
+  CHECK(rig.result() == std::vector<std::uint8_t>{0x40, 0x20, 0x00, 0, 0, 2, 2});
+  // reached after a good sector: that one's data, then the error
+  rig.send({0x66, 0x00, 0, 0, 1, 2, 3, 0x2A, 0xFF});
+  CHECK(rig.read_exec(512)[0] == 0x11);
+  CHECK(rig.result() == std::vector<std::uint8_t>{0x40, 0x20, 0x00, 0, 0, 2, 2});
+  // and not reached when TC ends the command first
+  rig.send({0x66, 0x00, 0, 0, 1, 2, 3, 0x2A, 0xFF});
+  (void)rig.read_exec(512);
+  rig.fdc.terminal_count();
+  CHECK(rig.result() == std::vector<std::uint8_t>{0x00, 0x00, 0x00, 0, 0, 2, 2});
+}
+
 TEST_CASE("uPD765 Write Data round-trips through the flux", "[floppy][upd765]") {
   Rig rig;
   rig.send({0x45, 0x00, 0, 0, 1, 2, 1, 0x2A, 0xFF});

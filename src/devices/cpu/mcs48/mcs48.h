@@ -32,6 +32,8 @@ namespace vitrine::devices {
 //   void bus_out(std::uint8_t v);              // OUTL BUS,A and MOVX (with /WR)
 //   bool t0();  bool t1();                     // the test inputs' levels
 //   bool irq();                                // the /INT pin is low (asserted)
+//   bool irq_sampled();                        // optional: /INT as the last instruction's last cycle found it, by which
+//                                              // the interrupt is taken; without it, irq() as the next one starts
 // (A UPI-41 calls neither bus function nor irq().)
 template <class Link>
 class Mcs48 {
@@ -77,7 +79,7 @@ public:
   int step() {
     // interrupts are taken between instructions: the external one first, then the timer's
     if (!in_irq_) {
-      if (upi_ ? int_enabled_ && ibf_irq_ : int_enabled_ && link_.irq()) {
+      if (upi_ ? int_enabled_ && ibf_irq_ : int_enabled_ && interrupt_pin()) {
         ibf_irq_ = false;
         return take_interrupt(3);
       }
@@ -171,6 +173,14 @@ public:
   }
 
 private:
+  [[nodiscard]] bool interrupt_pin() {
+    if constexpr (requires { link_.irq_sampled(); }) {
+      return link_.irq_sampled();
+    } else {
+      return link_.irq();
+    }
+  }
+
   static constexpr std::uint8_t kMoveTimer = 0x42; // MOV A,T
   static constexpr std::uint8_t kCarry = 0x80, kAux = 0x40, kF0 = 0x20, kBank = 0x10;
 

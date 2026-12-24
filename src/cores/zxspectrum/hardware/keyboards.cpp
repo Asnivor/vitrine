@@ -3,6 +3,7 @@
 
 #include "cores/zxspectrum/hardware/keyboards.h"
 
+#include <span>
 #include <string>
 
 namespace vitrine::cores::zx {
@@ -480,6 +481,267 @@ std::vector<KeyboardRow> didaktik_gama() {
   return rows;
 }
 
+KeyCap gap(float width) { return KeyCap{{}, {}, {}, width, false, {}}; }
+
+// The machine's own RESET, which isn't in the matrix.
+KeyCap reset_key(const char* printed) {
+  auto cap = key("", {text(Place::Main, printed)});
+  cap.control = "Reset";
+  return cap;
+}
+
+// The Didaktik M: the Gama's forty keys in cream, four cursor keys and RESET (from a photograph).
+std::vector<KeyboardRow> didaktik_m() {
+  auto rows = didaktik_gama();
+  rows[0].indent = 0.05f;
+  rows[1].indent = 0.55f;
+  rows[2].indent = 1.05f;
+  const auto arrow = [](const char* control, const char* printed) {
+    auto cap = key(control, {text(Place::Main, printed)});
+    cap.accent = true;
+    return cap;
+  };
+  // (8 and 9 have the ROM's flash and bright switches, F.B.OFF and F.B.ON, where the 48K has nothing)
+  rows[0].keys[7].legends.push_back(text(Place::TopRight, "F.B.OFF"));
+  rows[0].keys[8].legends.push_back(text(Place::TopRight, "F.B.ON"));
+  auto reset = reset_key("RESET");
+  reset.accent = true;
+  rows[0].keys.push_back(gap(4.2f));
+  rows[0].keys.push_back(std::move(reset));
+  rows[2].keys.push_back(gap(1.65f));
+  rows[2].keys.push_back(arrow("Up Cursor", "\xE2\x86\x91"));
+  rows[3].keys.push_back(gap(0.7f));
+  rows[3].keys.push_back(arrow("Left Cursor", "\xE2\x86\x90"));
+  rows[3].keys.push_back(arrow("Down Cursor", "\xE2\x86\x93"));
+  rows[3].keys.push_back(arrow("Right Cursor", "\xE2\x86\x92"));
+  return rows;
+}
+
+// The Hobbit (from a photograph): on each key its character, the Cyrillic letter in the same place, and two of the
+// Spectrum's words.
+struct HobbitKey {
+  const char* control;
+  const char* label;
+  const char* corner;  // the Cyrillic letter, or the shifted character
+  const char* first;
+  const char* second;
+  float width = 1.0f;
+  bool grey = false;
+};
+
+KeyCap hobbit_key(const HobbitKey& printed) {
+  std::vector<KeyLegend> legends{text(Place::Main, printed.label)};
+  if (printed.corner != nullptr) {
+    legends.push_back(text(Place::TopRight, printed.corner));
+  }
+  if (printed.first != nullptr) {
+    legends.push_back(text(Place::Middle, printed.first));
+  }
+  if (printed.second != nullptr) {
+    legends.push_back(text(Place::BottomRight, printed.second));
+  }
+  const std::string_view control = printed.control;
+  auto cap = key(printed.control, std::move(legends), printed.width, control == "Caps Shift" || control == "Symbol Shift");
+  cap.modifier = printed.grey;
+  return cap;
+}
+
+constexpr HobbitKey kHobbitTop[] = {
+    {"Paper", "PAPER", nullptr, nullptr, "INK", 1.4f, true},
+    {"Bright", "BRIGHT", nullptr, nullptr, "FLASH", 1.4f, true},
+    {"Over", "OVER", nullptr, nullptr, "INVERSE", 1.4f, true},
+    {"Verify", "VERIFY", nullptr, nullptr, "MERGE", 1.4f, true},
+    {"LPrint", "LPRINT", nullptr, nullptr, "LLIST", 1.4f, true},
+    {"", "", nullptr, nullptr, nullptr, 3.1f},
+    {"Move", "MOVE", nullptr, nullptr, "ERASE", 1.4f, true},
+    {"Open", "OPEN#", nullptr, nullptr, "CLOSE#", 1.4f, true},
+    {"Cat", "CAT", nullptr, nullptr, "FORMAT", 1.4f, true},
+    {"", "", nullptr, nullptr, nullptr, 0.75f},
+    {"Shadow", "PAGE", nullptr, nullptr, "SHADOW", 1.4f, true},
+};
+constexpr HobbitKey kHobbitNumbers[] = {
+    {"Delete", "DEL", "!", nullptr, nullptr, 1.0f, true},
+    {"Colon", ":", "?", nullptr, nullptr},
+    {"1", "1", nullptr, nullptr, "BLUE"},
+    {"2", "2", nullptr, nullptr, "RED"},
+    {"3", "3", nullptr, nullptr, "MAGENTA"},
+    {"4", "4", nullptr, nullptr, "GREEN"},
+    {"5", "5", nullptr, nullptr, "CYAN"},
+    {"6", "6", nullptr, nullptr, "YELLOW"},
+    {"7", "7", nullptr, nullptr, "WHITE"},
+    {"8", "8", nullptr, nullptr, "BRIGHT"},
+    {"9", "9", nullptr, nullptr, "FLASH"},
+    {"0", "0", nullptr, nullptr, "BLACK"},
+    {"Left Paren", "(", nullptr, nullptr, "INVERSE"},
+    {"Right Paren", ")", "%", nullptr, nullptr},
+    {"Break", "BREAK", nullptr, nullptr, "GRAPH", 1.45f, true},
+    {"", "", nullptr, nullptr, nullptr, 0.75f},
+    {"Plus", "+", nullptr, nullptr, "SIN"},
+    {"Minus", "-", nullptr, nullptr, "COS"},
+    {"Asterisk", "*", nullptr, nullptr, "TAN"},
+};
+constexpr HobbitKey kHobbitQ[] = {
+    {"Edit", "EDIT", ";", nullptr, nullptr, 1.45f, true},
+    {"Q", "Q", "\xD0\x99", "PLOT", "POINT"},
+    {"W", "W", "\xD0\xA6", "DRAW", "CIRCLE"},
+    {"E", "E", "\xD0\xA3", "REM", "PI"},
+    {"R", "R", "\xD0\x9A", "RUN", "READ"},
+    {"T", "T", "\xD0\x95", "RAND", "RND"},
+    {"Y", "Y", "\xD0\x9D", "RETURN", "ATTR"},
+    {"U", "U", "\xD0\x93", "IF", "THEN"},
+    {"I", "I", "\xD0\xA8", "INPUT", "INKEY$"},
+    {"O", "O", "\xD0\xA9", "POKE", "PEEK"},
+    {"P", "P", "\xD0\x97", "PRINT", "AT"},
+    {"Out", "\xD0\xA5", nullptr, "OUT", "IN"},
+    {"Left Bracket", "[", "{", nullptr, nullptr},
+    {"Right Bracket", "]", "}", nullptr, nullptr},
+    {"Return", "ENTER", nullptr, nullptr, nullptr, 1.0f, true},
+    {"", "", nullptr, nullptr, nullptr, 0.75f},
+    {"Slash", "/", nullptr, nullptr, "ASN"},
+    {"Caret", "\xE2\x86\x91", nullptr, nullptr, "ACS"},
+    {"Period", ".", nullptr, nullptr, "ATN"},
+};
+constexpr HobbitKey kHobbitA[] = {
+    {"Rus Lat", "RUS/LAT", nullptr, nullptr, nullptr, 1.6f, true},
+    {"A", "A", "\xD0\xA4", "NEW", "RESTR"},
+    {"S", "S", "\xD0\xAB", "SAVE", "LINE"},
+    {"D", "D", "\xD0\x92", "DIM", "DATA"},
+    {"F", "F", "\xD0\x90", "FOR", "TO"},
+    {"G", "G", "\xD0\x9F", "GO TO", "STEP"},
+    {"H", "H", "\xD0\xA0", "GOSUB", "TAB"},
+    {"J", "J", "\xD0\x9E", "LOAD", "CODE"},
+    {"K", "K", "\xD0\x9B", "LIST", "BIN"},
+    {"L", "L", "\xD0\x94", "LET", "USR"},
+    {"Beep", "\xD0\x96", nullptr, nullptr, "BEEP"},
+    {"Quote", "\"", "\xD0\xAD", nullptr, "_"},
+    {"Ampersand", "&", "|", nullptr, nullptr},
+    {"Return", "ENTER", nullptr, nullptr, nullptr, 1.85f, true},
+    {"", "", nullptr, nullptr, nullptr, 0.75f},
+    {"Comma", ",", nullptr, nullptr, "LN"},
+    {"Equals", "=", nullptr, nullptr, "EXP"},
+    {"Greater", ">", nullptr, nullptr, "SQR"},
+};
+constexpr HobbitKey kHobbitZ[] = {
+    {"Caps Lock", "C LOCK", nullptr, nullptr, "FN", 1.0f, true},
+    {"Register", "C SHIFT", nullptr, nullptr, "DEF FN", 1.0f, true},
+    {"Z", "Z", "\xD0\xAF", "COPY", "VAL"},
+    {"X", "X", "\xD0\xA7", "CLEAR", "VAL$"},
+    {"C", "C", "\xD0\xA1", "CONT", "CHR$"},
+    {"V", "V", "\xD0\x9C", "CLS", "LEN"},
+    {"B", "B", "\xD0\x98", "BORDER", "STR$"},
+    {"N", "N", "\xD0\xA2", "NEXT", "SCREEN$"},
+    {"M", "M", "\xD0\xAC", "PAUSE", "STOP"},
+    {"Pound", "\xC2\xA3", "\xD0\x91", nullptr, "\\"},
+    {"At", "@", "\xD0\xAE", nullptr, "\xC2\xA9"},
+    {"Apostrophe", "'", "\xD0\xAA", nullptr, "~"},
+    {"", "", nullptr, nullptr, nullptr, 1.25f},
+    {"Up Cursor", "\xE2\x86\x91", nullptr, nullptr, nullptr, 1.0f, true},
+    {"", "", nullptr, nullptr, nullptr, 1.95f},
+    {"Less", "<", nullptr, nullptr, "INT"},
+    {"Greater Equal", ">=", nullptr, nullptr, "ABS"},
+    {"Less Equal", "<=", nullptr, nullptr, "SGN"},
+};
+constexpr HobbitKey kHobbitSpace[] = {
+    {"Caps Shift", "\xE2\x87\xA9", nullptr, nullptr, nullptr, 1.8f, true},
+    {"Symbol Shift", "SIMBOL SHIFT", nullptr, nullptr, nullptr, 1.2f, true},
+    {"Space", "", nullptr, nullptr, nullptr, 7.0f},
+    {"Caps Shift", "\xE2\x87\xA9", nullptr, nullptr, nullptr, 2.0f, true},
+    {"Left Cursor", "\xE2\x86\x90", nullptr, nullptr, nullptr, 1.25f, true},
+    {"Down Cursor", "\xE2\x86\x93", nullptr, nullptr, nullptr, 1.0f, true},
+    {"Right Cursor", "\xE2\x86\x92", nullptr, nullptr, nullptr, 1.2f, true},
+    {"", "", nullptr, nullptr, nullptr, 0.75f},
+    {"Not Equal", "<>", nullptr, nullptr, "AND"},
+    {"Dollar", "$", nullptr, nullptr, "OR"},
+    {"Hash", "#", nullptr, nullptr, "NOT"},
+};
+
+std::vector<KeyboardRow> hobbit() {
+  const auto row = [](std::span<const HobbitKey> keys, float indent = 0.0f) {
+    KeyboardRow out{{}, indent};
+    for (const auto& printed : keys) {
+      out.keys.push_back(*printed.control == '\0' ? gap(printed.width) : hobbit_key(printed));
+    }
+    return out;
+  };
+  std::vector<KeyboardRow> rows{row(kHobbitTop, 0.4f), row(kHobbitNumbers), row(kHobbitQ),
+                                row(kHobbitA),         row(kHobbitZ),       row(kHobbitSpace)};
+  auto reset = reset_key("RESET");
+  reset.width = 1.4f;
+  reset.accent = true;
+  rows[0].keys.push_back(std::move(reset));
+  return rows;
+}
+
+// The PC's 84-key keyboard, which an ATM Turbo 2's socket took.
+std::vector<KeyboardRow> atm_pc() {
+  const auto word = [](const char* control, const char* label, float width, bool sticky = false) {
+    auto cap = key(control, {text(Place::Main, label)}, width, sticky);
+    cap.modifier = true;
+    return cap;
+  };
+  const auto shifted = [](const char* control, const char* plain, const char* shift) {
+    return key(control, {text(Place::Main, plain), text(Place::Top, shift)});
+  };
+  const auto letters = [](KeyboardRow& row, std::string_view names) {
+    for (const char c : names) {
+      const std::string name(1, c);
+      row.keys.push_back(key(name, {text(Place::Main, name)}));
+    }
+  };
+  std::vector<KeyboardRow> rows(6);
+  rows[0].keys.push_back(word("Escape", "Esc", 1.0f));
+  rows[0].keys.push_back(gap(1.0f));
+  for (int i = 1; i <= 10; ++i) {
+    const std::string name = "F" + std::to_string(i);
+    rows[0].keys.push_back(word(name.c_str(), name.c_str(), 1.0f));
+    if (i == 4 || i == 8) {
+      rows[0].keys.push_back(gap(0.5f));
+    }
+  }
+  constexpr std::string_view kDigits = "1234567890";
+  constexpr std::string_view kOverDigits = "!@#$%^&*()";
+  rows[1].indent = 1.0f;
+  for (std::size_t i = 0; i < kDigits.size(); ++i) {
+    const std::string digit(1, kDigits[i]);
+    const std::string over(1, kOverDigits[i]);
+    rows[1].keys.push_back(shifted(digit.c_str(), digit.c_str(), over.c_str()));
+  }
+  rows[1].keys.push_back(shifted("Minus", "-", "_"));
+  rows[1].keys.push_back(shifted("Equals", "=", "+"));
+  rows[1].keys.push_back(word("Delete", "\xE2\x86\x90", 2.0f));
+  rows[2].keys.push_back(word("Tab", "Tab", 1.5f));
+  letters(rows[2], "QWERTYUIOP");
+  rows[2].keys.push_back(shifted("Left Bracket", "[", "{"));
+  rows[2].keys.push_back(shifted("Right Bracket", "]", "}"));
+  rows[2].keys.push_back(shifted("Backslash", "\\", "|"));
+  rows[2].keys.push_back(gap(0.75f));
+  rows[2].keys.push_back(word("Page Up", "PgUp", 1.0f));
+  rows[3].keys.push_back(word("Caps Lock", "Caps Lock", 1.75f));
+  letters(rows[3], "ASDFGHJKL");
+  rows[3].keys.push_back(shifted("Semi-Colon", ";", ":"));
+  rows[3].keys.push_back(shifted("Quote", "'", "\""));
+  rows[3].keys.push_back(word("Return", "Enter", 2.25f));
+  rows[3].keys.push_back(gap(0.25f));
+  rows[3].keys.push_back(word("Page Down", "PgDn", 1.0f));
+  rows[4].keys.push_back(word("Caps Shift", "Shift", 2.25f, true));
+  letters(rows[4], "ZXCVBNM");
+  rows[4].keys.push_back(shifted("Comma", ",", "<"));
+  rows[4].keys.push_back(shifted("Period", ".", ">"));
+  rows[4].keys.push_back(shifted("Slash", "/", "?"));
+  rows[4].keys.push_back(word("Caps Shift", "Shift", 1.75f, true));
+  rows[4].keys.push_back(gap(0.25f));
+  rows[4].keys.push_back(word("Up Cursor", "\xE2\x86\x91", 1.0f));
+  rows[5].keys.push_back(word("Control", "Ctrl", 1.5f, true));
+  rows[5].keys.push_back(word("Alt", "Alt", 1.5f, true));
+  rows[5].keys.push_back(key("Space", {text(Place::Main, "")}, 6.75f));
+  rows[5].keys.push_back(word("Symbol Shift", "Ctrl", 2.5f, true));
+  rows[5].keys.push_back(gap(0.75f));
+  rows[5].keys.push_back(word("Left Cursor", "\xE2\x86\x90", 1.0f));
+  rows[5].keys.push_back(word("Down Cursor", "\xE2\x86\x93", 1.0f));
+  rows[5].keys.push_back(word("Right Cursor", "\xE2\x86\x92", 1.0f));
+  return rows;
+}
+
 // The Inves: the Spectrum+'s keys, its own words in Spanish.
 std::vector<KeyboardRow> inves() {
   auto rows = keys58(KeyboardModel::Plus);
@@ -541,6 +803,9 @@ std::vector<emu::KeyboardRow> keyboard_rows(KeyboardModel keyboard) {
   case KeyboardModel::TK95: return tk95();
   case KeyboardModel::Inves: return inves();
   case KeyboardModel::DidaktikGama: return didaktik_gama();
+  case KeyboardModel::DidaktikM: return didaktik_m();
+  case KeyboardModel::Hobbit: return hobbit();
+  case KeyboardModel::AtmPc: return atm_pc();
   default: return keys58(keyboard);
   }
 }
@@ -557,6 +822,9 @@ std::string_view keyboard_shape(KeyboardModel keyboard) {
   case KeyboardModel::TK95: return "tk95";
   case KeyboardModel::Inves: return "zx-plus";
   case KeyboardModel::DidaktikGama: return "didaktik-gama";
+  case KeyboardModel::DidaktikM: return "didaktik-m";
+  case KeyboardModel::Hobbit: return "hobbit";
+  case KeyboardModel::AtmPc: return "atm";
   }
   return {};
 }

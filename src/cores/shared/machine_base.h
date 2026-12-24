@@ -62,16 +62,18 @@ protected:
     polled_ = false;
   }
 
-  emu::FrameResult end_frame(emu::RunFlags flags) {
-    frame_cycle_ -= frame_cycles_;
-    const auto samples = synth_.end_frame(static_cast<std::uint32_t>(frame_cycles_));
+  emu::FrameResult end_frame(emu::RunFlags flags) { return end_frame(flags, frame_cycles_); }
+  // The same after `cycles`, for a machine whose picture's sync ends its frames.
+  emu::FrameResult end_frame(emu::RunFlags flags, int cycles) {
+    frame_cycle_ -= cycles;
+    const auto samples = synth_.end_frame(static_cast<std::uint32_t>(cycles));
     audio_ = flags.render_audio ? samples : std::span<const std::int16_t>{};
     ++counters_.frame;
     counters_.is_lag = !polled_;
     if (counters_.is_lag) {
       ++counters_.lag_count;
     }
-    return {counters_.is_lag, static_cast<std::uint64_t>(frame_cycles_)};
+    return {counters_.is_lag, static_cast<std::uint64_t>(cycles)};
   }
 
   void advance_clock(int cycles) {

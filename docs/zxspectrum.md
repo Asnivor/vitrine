@@ -13,8 +13,9 @@ class structure are kept, so movies' input logs and fixes carry across. Where ZX
 disagree, Vitrine follows the hardware; movies need not sync with AIHawk's.
 
 **Models** (`machine`): the 16K, 48K, 128K, +2, +2A and +3, the Pentagon 128 and the Scorpion ZS-256 (decision 13),
-Timex's TC2048, TC2068 and TS2068 ([below](#the-timex-machines)), and the TK90X, TK95, Inves Spectrum+ and Didaktik
-Gama ([below](#the-48k-clones)).
+Timex's TC2048, TC2068 and TS2068 ([below](#the-timex-machines)), the TK90X, TK95, Inves Spectrum+ and Didaktik
+Gama ([below](#the-48k-clones)), the [Didaktik M and Kompakt](#the-didaktik-m-and-kompakt), the [Hobbit](#the-hobbit) and
+the [ATM Turbo, Turbo 2 and 2+](#the-atm-turbos).
 The Amstrad ROMs ship in `firmware/zxspectrum/`; the Pentagon, Scorpion, Timex, clones' and TR-DOS ROMs come
 from the user.
 
@@ -67,7 +68,61 @@ machines; the ports of the Gama's 8255 are Didaktik's.
   the 32K at &8000: `OUT 127,128` then `OUT 95,1` brings in the second, `OUT 95,0` the first. The printer on its other pins
   isn't modelled, nor are the 8255's modes 1 and 2. The Didaktik 40/80 disk interface fits it; the Fuller Box doesn't,
   as its ports clash. A snapshot of a Gama holds the 48K paged in.
-- **Not offered**: the Didaktik M, whose own ULA's frame timing no source gives.
+## The Didaktik M and Kompakt
+
+`machine/didaktik_m.*`, `machine/ula.*`. Didaktik Skalica's own board of 1990 with Angstrem's T34VG1 gate array in place
+of a ULA, and 48K. The Kompakt (1991) is the same board with a Didaktik 80's controller and a 3.5-inch drive in the case.
+
+- **Clocks**: a 4 MHz Z80A and an 8 MHz pixel clock, so the picture is seven eighths as wide as a Spectrum's.
+- **The frame is inferred.** No source found gives the T34VG1's: 256 T-states to a line (a television's 64 microseconds)
+  and 312 lines, 50.08 Hz, with the interrupt and the picture's first line where a 48K has them. A program timed to the
+  picture may be out by a line or two until somebody measures one.
+- **Waiting**: the gate array gives the CPU one access to memory in every four T-states, all through the frame and for
+  the ROM too, and to its own port. There is no floating bus.
+- **Joystick**: a Kempston at any port with A7 low and A0 high.
+- **The Kompakt's 8255** is at &1F, &3F, &5F and &7F, as a Gama's; its printer isn't modelled. The Didaktik 80 is always
+  fitted (`disk_interface` chooses MDOS 2's board in its place). The Didaktik M takes either from the same setting.
+
+## The Hobbit
+
+`machine/hobbit.*`, from ajfa's driver for MAME and its notes. InterCompex's 64K Spectrum (Leningrad, 1990) at the
+48K's timing, with no contention.
+
+- **ROM**: 64K, in 16K banks: BASIC, a DOS (InterCompex's or TR-DOS), Forth or LOGO, and two halves of a "shadow" system.
+  The hardware enters that by NMI, from the keys round the Spectrum's forty and at 28 addresses of the BASIC ROM, and
+  leaves it at its RETN.
+- **Port &0F** chooses what is in the lowest 16K (BASIC, DOS, Forth, shadow, or RAM) and reads the last key's code.
+- **Two screens**: &4000, or CP/M's at &E000, by the /DTR of the network's 8251.
+- **Disk**: the Beta 128's controller and ports. `.trd` and the rest, or CP/M's 80 by 2 by 5 by 1024 as a plain `.img`.
+- **Ports &05 and &06** are worked out from the shadow ROM. The first has the number of the row that the program last read
+  from port &FE in its top three bits, 0 for A15's and 7 for A8's. The second gives back what was last written to &FE.
+  The ROM needs them to hand the extra keys to BASIC.
+- **Not modelled**: the network and the printer. No dump of InterCompex's CP/M disk is known.
+
+## The ATM Turbos
+
+`machine/atm_turbo.*`. MicroART's machines (Moscow, 1991 on), counted in a 7 MHz clock: 448 dots by 312 lines, no
+contention. The Turbo 2 and 2+ are ported from MAME; the first Turbo from its documents, as MAME has none that works.
+
+| `machine` | | RAM | Its own |
+|---|---|---|---|
+| `AtmTurbo1` | ATM Turbo (v4.x, 1991) | 512K | 7 MHz by a switch (`atm_turbo`); port &FDFD for the upper pages; the address of port &FE chooses the picture and CP/M's map |
+| `AtmTurbo2` | ATM Turbo 2 (v6.x, 1992) | 512K | a memory manager (any page in any window), a text mode, IDE; port &77's bit 5 doesn't switch its interrupt, as the 2+'s does |
+| `AtmTurbo2Plus` | ATM Turbo 2+ (v7.x, 1993) | 1 MB | as the 2, with a microcontroller for the PC's keyboard |
+
+- **Pictures**: the Spectrum's; 320 by 200 with a colour of 16 for every pixel; 640 by 200 with two colours to each eight;
+  and 80 by 25 text (Turbo 2 on) from the character generator (`zx.atmfont`). Sixteen colours come from 64; the first
+  Turbo's palette has its bits in another order, taken from what its ROM writes for the Spectrum's colours.
+- **Port &77** (Turbo 2): the picture, the speed, the interrupts; its address switches the memory manager, CP/M and the
+  palette. **Port &F7** puts a page in a window. Both answer only while TR-DOS's or CP/M's ROM is in.
+- **Hard disk**: the Turbo 2's IDE, a `.hdf` or raw image in the "Hard disk" slot. What a game writes stays out of the
+  file until it is exported, and is in the savestates.
+- **Disk**: TR-DOS's as the Pentagon's, and CP/M's 800K disks (80 by 2 by 5 by 1024) as a plain `.img`. The 2+'s ROM
+  starts CP/M 2.2 without a disk; the first Turbo's reads it from its system disk, of which no dump is known.
+- **Keyboard**: the 2+'s controller answers its commands on port &FE by a model of its program, not by running it. Its
+  clock starts at noon on 1 January 1995 and counts the machine's own frames.
+- **Sound**: the AY at 1.75 MHz, the beeper and the 8-bit DAC at &FB.
+- **Not modelled**: the modem and the 2+'s serial port, the analogue inputs, the hardware's vertical scroll.
 
 ## The Timex machines
 

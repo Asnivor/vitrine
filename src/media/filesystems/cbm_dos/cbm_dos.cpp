@@ -563,7 +563,7 @@ private:
     std::uint64_t last = 0; // the DOS knows nothing of what is after its map
     for (const auto& [t, map] : old) {
       const auto first = static_cast<std::size_t>(index(t, 0));
-      std::ranges::copy(map, free.begin() + static_cast<std::ptrdiff_t>(first));
+      std::copy(map.begin(), map.end(), free.begin() + static_cast<std::ptrdiff_t>(first)); // vector<bool>: not std::ranges
       last = first + map.size();
       const auto m = *map_of(t);
       const auto x = sector(m.map.first, m.map.second);

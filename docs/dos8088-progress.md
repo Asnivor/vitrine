@@ -22,3 +22,6 @@ First built at da6c192. "Seen" is with that build, "to see" waits for the next o
   have none: Commons has no photograph of them (`ui/models/README.md`).
 - To watch in the first run: whether the PC's ROM setting up its 8255 leaves a stray character in the printer's output.
 - A merge fault cost the builds asked for before 824ce9a: `src/cores/CMakeLists.txt` had two lines joined.
+- Merged merge/night at e21876e. `tests/media/starts.txt` has `open` for the Victor's drive and the Xi's hard disk: settle
+  them with the next build. The test ROMs are still to be written (`tests/roms/missing.txt`): the assembler has no 8086.
+- `docs/remaining-machines.md` still names the Apricot F1, until it has started a disk.

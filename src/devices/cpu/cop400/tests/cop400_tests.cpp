@@ -1,0 +1,172 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "devices/cpu/cop400/cop400.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <algorithm>
+#include <initializer_list>
+#include <vector>
+
+namespace {
+
+struct Pins {
+  std::uint8_t g = 15;
+  std::uint8_t l = 0;
+  std::uint8_t in = 0;
+  bool si = false;
+  int d_out = -1;
+  int g_out = -1;
+};
+
+struct TestLink {
+  Pins* pins;
+  std::uint8_t g_in() { return pins->g; }
+  std::uint8_t l_in() { return pins->l; }
+  std::uint8_t in_in() { return pins->in; }
+  bool si() { return pins->si; }
+  void d_out(std::uint8_t value) { pins->d_out = value; }
+  void g_out(std::uint8_t value) { pins->g_out = value; }
+};
+
+struct Bench {
+  explicit Bench(std::initializer_list<std::uint8_t> program) {
+    std::ranges::copy(program, rom.begin());
+    cpu.set_rom(rom);
+    cpu.reset();
+  }
+  void run(int cycles) {
+    for (int i = 0; i < cycles; ++i) {
+      cpu.step();
+    }
+  }
+  Pins pins;
+  std::vector<std::uint8_t> rom = std::vector<std::uint8_t>(1024, 0x44);
+  vitrine::devices::Cop420<TestLink> cpu{TestLink{&pins}};
+};
+
+} // namespace
+
+TEST_CASE("COP420: AISC skips the next instruction on a carry", "[cop400]") {
+  // CLRA; AISC 9; AISC 8 (carries); CLRA (skipped); AISC 3
+  Bench bench{0x00, 0x59, 0x58, 0x00, 0x53};
+  bench.run(5);
+  CHECK(bench.cpu.a() == 4);
+  CHECK(bench.cpu.pc() == 5);
+}
+
+TEST_CASE("COP420: a skip passes over both bytes of a long instruction", "[cop400]") {
+  // SC; SKC; JMP 200; CLRA; AISC 7
+  Bench bench{0x22, 0x20, 0x62, 0x00, 0x00, 0x57};
+  bench.run(6);
+  CHECK(bench.cpu.pc() == 6);
+  CHECK(bench.cpu.a() == 7);
+}
+
+TEST_CASE("COP420: only the first LBI of a run counts", "[cop400]") {
+  // LBI 0,9; LBI 3,12; LBI 2,2 (long); STII 5
+  Bench bench{0x08, 0x3b, 0x33, 0xa2, 0x75};
+  bench.run(5);
+  CHECK(bench.cpu.ram()[0x09] == 5);
+  CHECK(bench.cpu.b() == 0x0a);
+}
+
+TEST_CASE("COP420: XIS and XDS skip when the digit wraps", "[cop400]") {
+  // LBI 0,15; CLRA; AISC 6; XIS 1; CLRA (skipped); AISC 1
+  Bench bench{0x0e, 0x00, 0x56, 0x14, 0x00, 0x51};
+  bench.run(6);
+  CHECK(bench.cpu.ram()[0x0f] == 6);
+  CHECK(bench.cpu.b() == 0x10);
+  CHECK(bench.cpu.a() == 1);
+}
+
+TEST_CASE("COP420: subroutines, and JSRP into page 2", "[cop400]") {
+  // JSR 100; AISC 1; JSRP 085; AISC 1
+  Bench bench{0x69, 0x00, 0x51, 0x85, 0x51};
+  bench.rom[0x100] = 0x52;
+  bench.rom[0x101] = 0x48;
+  bench.rom[0x085] = 0x54;
+  bench.rom[0x086] = 0x48;
+  bench.run(9);
+  CHECK(bench.cpu.a() == 8);
+  CHECK(bench.cpu.pc() == 5);
+}
+
+TEST_CASE("COP420: JID and LQID go by A and RAM", "[cop400]") {
+  // LBI 0,0; STII 4; LBI 0,0; AISC 3; LQID; JID
+  Bench bench{0x0f, 0x74, 0x0f, 0x53, 0xbf, 0xff};
+  bench.rom[0x34] = 0x5a;
+  bench.run(6);
+  CHECK(bench.cpu.l_out() == 0x5a);
+  CHECK(bench.cpu.pc() == 5);
+  bench.run(2);
+  CHECK(bench.cpu.pc() == 0x5a);
+}
+
+TEST_CASE("COP420: the timer carries every 1,024 cycles", "[cop400]") {
+  // SKT; JP 3; (3) SKT; JP 3; AISC 1
+  Bench bench{0x41, 0xc3, 0x44, 0x41, 0xc3, 0x51};
+  bench.run(1000);
+  CHECK(bench.cpu.a() == 0);
+  bench.run(40);
+  CHECK(bench.cpu.a() == 1);
+}
+
+TEST_CASE("COP420: the ports", "[cop400]") {
+  // OGI 11; ING; LBI 0,9; OBD; INL; CAMQ; LEI 4
+  Bench bench{0x33, 0x5b, 0x33, 0x2a, 0x08, 0x33, 0x3e, 0x33, 0x2e, 0x33, 0x3c, 0x33, 0x64};
+  bench.pins.g = 0b1101;
+  bench.pins.l = 0xc7;
+  bench.run(4);
+  CHECK(bench.pins.g_out == 11);
+  CHECK(bench.cpu.a() == 0b1001);  // the latch and the pins
+  bench.run(3);
+  CHECK(bench.pins.d_out == 9);
+  bench.run(4);
+  CHECK(bench.cpu.a() == 7);
+  CHECK(bench.cpu.l_out() == 0x7c);
+  CHECK_FALSE(bench.cpu.l_enabled());
+  bench.run(2);
+  CHECK(bench.cpu.l_enabled());
+}
+
+TEST_CASE("COP420: SIO shifts, or counts falling edges", "[cop400]") {
+  // LEI 1; CLRA; XAS; then NOPs
+  Bench counter{0x33, 0x61, 0x00, 0x4f};
+  counter.pins.si = true;
+  counter.run(6);
+  counter.pins.si = false;
+  counter.run(3);
+  counter.rom[9] = 0x4f;
+  counter.run(1);
+  CHECK(counter.cpu.a() == 15);
+
+  // LEI 8; CLRA; AISC 8; XAS: the top bit comes out on SO
+  Bench shifter{0x33, 0x68, 0x00, 0x58, 0x4f};
+  shifter.run(5);
+  CHECK(shifter.cpu.so());
+  shifter.run(1);
+  CHECK_FALSE(shifter.cpu.so());
+}
+
+TEST_CASE("COP420: XAS puts the carry on SK while SIO counts", "[cop400]") {
+  // LEI 1; SC; XAS; RC; XAS
+  Bench bench{0x33, 0x61, 0x22, 0x4f, 0x32, 0x4f};
+  bench.run(4);
+  CHECK(bench.cpu.sk());
+  bench.run(2);
+  CHECK_FALSE(bench.cpu.sk());
+}
+
+TEST_CASE("COP420: IN1 falling interrupts, and RET takes the next instruction up", "[cop400]") {
+  // LEI 2; AISC 1 ... ; the handler at 0FF is a NOP, then RET
+  Bench bench{0x33, 0x62, 0x51, 0x51, 0x51, 0x51, 0x51, 0x51};
+  bench.rom[0x100] = 0x48;
+  bench.pins.in = 2;
+  bench.run(3);
+  bench.pins.in = 0;
+  bench.run(8);
+  CHECK(bench.cpu.pc() == 8);
+  CHECK(bench.cpu.a() == 6);
+}
