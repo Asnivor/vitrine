@@ -467,6 +467,18 @@ int pc_frames_to_dos(const emu::SettingsValues& sync, std::string_view model) {
   if (model == "at386" || model == "at486") {
     return 1500;
   }
+  if (model == "1000tx") {
+    return 1200;
+  }
+  if (model == "1000tl" || model == "1000sl2") {
+    return 900;
+  }
+  if (model == "pc1640") {
+    return 1900 + disk_adapter;
+  }
+  if (model == "m24") {
+    return 1400 + disk_adapter;
+  }
   return 4500 + disk_adapter; // the slowest of them
 }
 

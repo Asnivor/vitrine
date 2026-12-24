@@ -235,6 +235,11 @@ TEST_CASE("A PC's disk has DOS on it or needs it, and its program is found by na
   // the memory test decides how long it takes
   CHECK(loading("ibmpc", "gauntlet.img", disk({bios, command, game}), {{"model", "at286"}, {"ram_at", "4096"}})
             .starts_with("~2960\n"));
+  for (const auto& [model, wait] : {std::pair{"1000tx", "~1200\n"}, std::pair{"1000tl", "~900\n"},
+                                    std::pair{"1000sl2", "~900\n"}, std::pair{"pc1640", "~1900\n"},
+                                    std::pair{"m24", "~1400\n"}}) {
+    CHECK(loading("ibmpc", "gauntlet.img", disk({bios, command, game}), {{"model", model}}).starts_with(wait));
+  }
 }
 
 TEST_CASE("An Agat starts a 140K disk from its monitor", "[typing]") {

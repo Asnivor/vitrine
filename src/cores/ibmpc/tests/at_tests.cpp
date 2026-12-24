@@ -127,7 +127,7 @@ TEST_CASE("The 486 with Award's BIOS has a PS/2 mouse (local)", "[ibmpc][at]") {
   INFO(screen(*session, 80));
   REQUIRE(answered);
   CHECK(screen(*session, 80).find("AX=00") != std::string::npos);
-  CHECK(screen(*session, 80).find(" NC ") != std::string::npos);
+  CHECK(screen(*session, 80).find(" NC\n") != std::string::npos);
 }
 
 TEST_CASE("The UltraSound is at 240h beside the Sound Blaster (local)", "[ibmpc][at]") {
