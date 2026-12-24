@@ -8,6 +8,7 @@ add_executable(vitrine_tests
   integration/determinism_tests.cpp
   integration/osk_tests.cpp
   integration/preset_tests.cpp
+  integration/test_rom_tests.cpp
   support/crt_reports.cpp
   integration/testcore_tests.cpp
   unit/automation/automation_tests.cpp
@@ -167,6 +168,8 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/ibmpc/tests/at_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/ibmpc/tests/ibmpc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/ibmpc/tests/jr_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/ibmpc/tests/m24_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/ibmpc/tests/tandy_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/nvram/nmc93c46/tests/nmc93c46_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/hard_disk/tests/hard_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/hard_disk/tests/at_fixed_disk_tests.cpp
@@ -189,6 +192,8 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/sound/ymopn/tests/ymopn_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/sound/ym2151/tests/ym2151_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/sound/ymopl/tests/ymopl_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/sound/gf1/tests/gravis_ultrasound_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/sound/pssj/tests/pssj_dac_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/sound/sound_blaster/tests/sound_blaster_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/optical/atapi_drive/tests/atapi_drive_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/sound/msm6258/tests/msm6258_tests.cpp
@@ -226,6 +231,18 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/newbrain/tests/newbrain_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/shared/tests/cassette_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/lviv/tests/lviv_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/phc25/tests/phc25_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/rx78/tests/rx78_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/smc777/tests/smc777_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/fp1100/tests/fp1100_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/multi8/tests/multi8_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/tape/formats/phc_tape/tests/phc_tape_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/vip/tests/vip_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/elf2/tests/elf2_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/telmac/tests/telmac_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/comx35/tests/comx35_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/pecom/tests/pecom_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/tmc600/tests/tmc600_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/poly1/tests/poly1_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/cortex/tests/cortex_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/triton/tests/triton_tests.cpp
