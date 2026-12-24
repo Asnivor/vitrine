@@ -48,7 +48,7 @@ register is the serial number, a bit at a time from the video PROM as the pictur
 
 Two boards, which start where they meet, at 100000, and fill outwards. One of 512 KB is at 100000 to 17FFFF, two are at
 080000 to 17FFFF, and 2 MB is at 0 to 1FFFFF. The systems ask the boot ROM where it starts. LisaTest looks for each
-board's results by it.
+board's results by it. States saved before the memory was there (section version 1 and 2) are refused.
 
 ## I/O space
 
@@ -89,7 +89,10 @@ While the disk controller has its memory to itself the 68000 waits for an answer
   and not summarised. The PROM alone would end the frame eight lines sooner; the end also waits for a line of the
   picture's address, chosen because it gives exactly the 379 lines and the 60 Hz of Apple's *Lisa Hardware Manual*
   (1982). The processor board's drawing hasn't been seen, so the XL's length rests on the same rule and isn't confirmed.
-- On the Lisa 1 and the 2/5 an access to a VIA waits for the 68000's E clock.
+- An I/O access takes four clocks more than a memory one, as the address is decoded too late for the 68000 to go on
+  without a wait. LisaTest counts how often it can read the status register in a frame, and wants the 2122 times that
+  this and a frame of 379 lines give.
+- On the Lisa 1 and the 2/5 an access to a VIA waits for the 68000's E clock instead.
 
 ## The disk controller
 
@@ -161,7 +164,7 @@ runs it on each model.
 
 | File | In place of | What it does |
 |---|---|---|
-| `main.asm`, with `lisa.asm` and `xl.asm` | the boot ROM | tests the segments' registers and all of the memory without a stack, the processor and its exceptions, the segments' kinds and a user's context, a parity error, both VIAs' timers and interrupts, the retrace, the sync and the serial number's bit, the SCC's registers, the disk controller's order and interrupt, the clock, the contrast, the screen's latch and the speaker; then it shows each byte from the keyboard |
+| `main.asm`, with `lisa.asm` and `xl.asm` | the boot ROM | tests the segments' registers and all of the memory without a stack, the processor and its exceptions, the segments' kinds and a user's context, a parity error, both VIAs' timers and interrupts, the retrace, how many memory loops and how many reads of the status register a frame has, the sync and the serial number's bit, the SCC's registers, the disk controller's order and interrupt, the clock, the contrast, the screen's latch and the speaker; then it shows each byte from the keyboard |
 | `cop.asm` | the COP421 | the switch, the bytes to the 68000 with their handshake, the order 02 (read the clock) and the keyboard's line |
 | `keyboard.asm` | the 8049 | the reset's two bytes and each contact's; its numbers are not Apple's codes, nor is its protocol with the COP421 |
 | `disk.asm` | the 6504 on every board | an order in the shared memory and the interrupt |

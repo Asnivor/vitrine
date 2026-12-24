@@ -396,7 +396,8 @@ parity: tst.b parity_on
         bsr hex2
         bsr newline
 
-; ---- the retrace: a frame in loops, then how often the sync and the serial number's bit are high ----
+; ---- the retrace: a frame in loops, then in loops that read the I/O space, which waits; then how often the sync and the
+; serial number's bit are high ----
         lea t_retrace,a0
         bsr print
         tst.b retrace_on
@@ -408,6 +409,16 @@ parity: tst.b parity_on
 .count: addq.w #1,d1
         cmp.l frames,d2
         bne .count
+        move.w d1,d0
+        bsr hex4
+        bsr next_frame
+        move.l frames,d2
+        addq.l #1,d2
+        moveq #0,d1
+.reads: addq.w #1,d1
+        tst.b status
+        cmp.l frames,d2
+        bne .reads
         move.w d1,d0
         bsr hex4
         bsr next_frame
@@ -799,7 +810,7 @@ t_segments: db "SEGMENTS AND CONTEXTS ",0
 t_parity: db "PARITY ",0
 t_vias: db "VIA TIMERS ",0
 t_interrupts: db "INTERRUPTS ",0
-t_retrace: db "FRAME SYNC SERIAL ",0
+t_retrace: db "FRAME STATUS SYNC SERIAL ",0
 t_scc: db "SCC ",0
 t_disk: db "DISK CONTROLLER ",0
 t_connected: db "WITH HARD DISK",0

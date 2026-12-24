@@ -412,8 +412,13 @@ public:
       cpu_.sync(wait);
     }
   }
-  void wait_for_via() {
-    if (!has_first_io_board(model_)) {
+
+  // An I/O address is decoded in the 68000's state S5 (Lisa Hardware Manual, 1982, chapter 3), too late to answer without
+  // a wait, so the next memory cycle ends the access. LisaTest's video test counts how often it can read the status
+  // register in a frame, and wants the 2122 times that this gives.
+  void wait_for_io(std::uint32_t address) {
+    const bool is_via = address >= kParallel && address < kSwitches;
+    if (!is_via || !has_first_io_board(model_)) {
       cpu_.sync(kMemoryCycle);
       return;
     }
@@ -461,6 +466,7 @@ public:
       if (!wait_for_disk_memory(place.address & kIoMask)) {
         break;
       }
+      wait_for_io(place.address & kIoMask);
       return io_read(place.address & kIoMask);
     case Mmu::Space::kSpecial:
       if ((place.address & kMmuRegisters) != 0) {
@@ -482,6 +488,7 @@ public:
       if (!wait_for_disk_memory(place.address & kIoMask)) {
         break;
       }
+      wait_for_io(place.address & kIoMask);
       io_write(place.address & kIoMask, value, lanes);
       return;
     case Mmu::Space::kSpecial:
@@ -571,11 +578,9 @@ public:
     // The I/O board decodes no data strobe (Apple's drawing 050-4033, sheet 2): an even byte's access reaches the chips
     // as well. LisaTest times the VIAs with a loop that reads one, and gives the disk controller its orders at one.
     if (address >= kCops) {
-      wait_for_via();
       return both(read_cops_via(static_cast<int>(address >> 1) & 15));
     }
     if (address >= kParallel) {
-      wait_for_via();
       return both(read_parallel_via(static_cast<int>(address >> 3) & 15));
     }
     if (address >= kSerial) {
@@ -608,12 +613,10 @@ public:
     }
     const auto byte = static_cast<std::uint8_t>(value);  // an even byte as well: write8 has it on both halves
     if (address >= kCops) {
-      wait_for_via();
       cops_via_.write(static_cast<int>(address >> 1) & 15, byte);
       apply_cops_ports(time());
       update_interrupts();
     } else if (address >= kParallel) {
-      wait_for_via();
       write_parallel_via(static_cast<int>(address >> 3) & 15, byte);
     } else if (address >= kSerial) {
       const int channel = (address & 2) != 0 ? devices::Z8530::kChannelA : devices::Z8530::kChannelB;
@@ -1062,7 +1065,12 @@ public:
   void put_settings(const SettingsValues&) override {}
 
   void sync_state(StateArchive& archive) override {
-    archive.section("Lisa", 2, [&] {
+    // 3: the memory starts where it does in the machine, so an older state's segments point elsewhere.
+    constexpr std::uint16_t kStateVersion = 3;
+    archive.section("Lisa", kStateVersion, [&] {
+      if (archive.section_version() < kStateVersion) {
+        throw StateError("The state is of an older Lisa core, with its memory elsewhere. It can't be loaded.");
+      }
       CpuArchive adapter{archive};
       cpu_.serialize(adapter);
       archive.sync("Frame", counters_.frame);
