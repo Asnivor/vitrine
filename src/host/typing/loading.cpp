@@ -692,8 +692,6 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
       if (tape || one_of(ext, "p 81 o gtp gal ptp pri spc")) {
         script += "{Play}";
       }
-      if (one_of(core, "galaksija sc3000 pc88 tvc primo vg5000")) {
-  }
       if (one_of(core, "galaksija sc3000 pc88 tvc primo vg5000 pasopia")) {
         script += "{Tape}RUN\n";
       }
