@@ -230,7 +230,8 @@ TEST_CASE("Media: a Heathkit's HDOS disk gives its files", "[media][disk]") {
   put(image, 110 * kSector + 20, Bytes{30, 0}); // group 20 goes on in 30
   put(image, 110 * kSector + 30, Bytes{0});
   Bytes directory(2 * kSector, 0xFF);
-  put(directory, 0, Bytes{'P', 'L', 'A', 'Y', 0, 0, 0, 0, 'A', 'B', 'S', 0, 0, 0, 0x20, 0, 20, 30, 1, 0x63, 0x15, 0x63, 0x15});
+  put(directory, 0, Bytes{'P', 'L', 'A', 'Y', 0, 0, 0, 0, 'A', 'B', 'S', 0, 0, 0, 0x20, 0, 20, 30, 1, 0x63,
+                          0x15, 0x63, 0x15});
   put(directory, 506, Bytes{0, 23, 100, 0, 0, 0});
   put(image, 100 * kSector, directory);
   const auto body = numbers(3 * kSector);
