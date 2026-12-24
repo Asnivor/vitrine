@@ -17,12 +17,11 @@ constexpr int kDmaClock = 2;     // the controller has half the processor's cloc
 constexpr int kMostDmaClocks = 1000;
 // The sound chip holds the processor for 32 of its clocks while it takes a byte (SN76496 data sheet, READY).
 constexpr std::int64_t kToneWait = 32 * SoundCards::kSoundTicks;
-// The memory is refreshed by the board and not by DMA. How long that holds the processor isn't in the manuals: these
-// are fitted to TOPBENCH's figures of a real TX and a real TL (docs/ibmpc.md, section 10), with the PC's time between
-// two.
-constexpr std::int64_t kRefreshPeriod = 15 * kMicrosecond;
-constexpr std::int64_t kTxRefresh = 13 * kProcessor8;
-constexpr std::int64_t kTlRefresh = 20 * kProcessor8;
+// Real ones are slower still. By TOPBENCH's figures of a TX and a TL (docs/ibmpc.md, section 10) the processor loses
+// this much more in the time between two refreshes, evenly over all kinds of code. The manuals don't say to what.
+constexpr std::int64_t kLossPeriod = 15 * kMicrosecond;
+constexpr std::int64_t kTxLoss = 13 * kProcessor8;
+constexpr std::int64_t kTlLoss = 20 * kProcessor8;
 
 } // namespace
 
@@ -31,14 +30,14 @@ void Tandy286Board::reset(std::int64_t time, bool cold) {
     clear_memory();
   }
   stall_ = 0;
-  refresh_event_ = time + kRefreshPeriod;
+  loss_event_ = time + kLossPeriod;
   Board::reset(time);
 }
 
 void Tandy286Board::run_events(std::int64_t time) {
   Board::run_events(time);
-  if (refresh_event_ <= time) {
-    run_refresh();
+  if (loss_event_ <= time) {
+    lose_time();
   }
   if (dma_.active()) {
     run_dma();
@@ -62,13 +61,13 @@ void Tandy286Board::run_dma() {
   stall_ += clocks * kDmaClock;
 }
 
-// The timer has an event more often than this, so the refreshes need none of their own.
-void Tandy286Board::run_refresh() {
-  const std::int64_t held = config_.model == Model::kTandy1000Tx ? kTxRefresh : kTlRefresh;
+// The timer has an event more often than this, so this needs none of its own.
+void Tandy286Board::lose_time() {
+  const std::int64_t held = config_.model == Model::kTandy1000Tx ? kTxLoss : kTlLoss;
   do {
-    refresh_event_ += kRefreshPeriod;
+    loss_event_ += kLossPeriod;
     stall_ += static_cast<int>(held / processor_ticks_);
-  } while (refresh_event_ <= now_);
+  } while (loss_event_ <= now_);
 }
 
 bool Tandy286Board::take_processor_reset() {
@@ -132,7 +131,7 @@ void Tandy286Board::sync_state(emu::StateArchive& archive) {
   Board::sync_state(archive);
   archive.section("tandy286", 2, [&] {
     archive.sync("stall", stall_);
-    archive.sync("refresh_event", refresh_event_);
+    archive.sync("loss_event", loss_event_);
   });
 }
 
