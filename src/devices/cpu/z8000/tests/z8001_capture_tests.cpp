@@ -150,7 +150,7 @@ std::string check(const std::vector<std::string>& fields) {
     board.cpu.set_word_register(index, expected[index]);
   }
   for (const auto& [address, value] : pairs(fields[4])) {
-    board.put(address & 0x1FFF, value);
+    board.put(address & 0x1FFE, value); // some captures name an odd address: the bus writes the word below it
   }
   board.ports.fill(kInitialPort);
   for (const auto& [index, value] : pairs(fields[5])) {

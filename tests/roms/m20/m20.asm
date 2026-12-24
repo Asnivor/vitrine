@@ -75,7 +75,7 @@ start:  di vi,nvi
         ldl rr14,#$80000000+STACK
         ld 0:FAULTS,r6
 
-; ---- the picture: 40 characters by 18 rows of 16 lines, of which 32 by 16 show ----
+; ---- the picture: 40 characters by 275 lines, of which 32 by 256 show, as the firmware sets it ----
         ldar rr6,crtc_values
         clr r4
 .crtc:  outb CRTC,rl4
@@ -644,7 +644,7 @@ status_area:                    ; a new FCW and address for each
         dwbe $8400,on_key,$8400,on_stray,$8400,on_stray,$8400,on_stray
 status_end:
 
-crtc_values: db 39,32,33,$04,17,0,16,16,0,15,$20,0,0,0,0,0
+crtc_values: db 39,32,34,5,16,3,16,16,0,15,$20,0,0,0,0,0
 ; the motherboard's blocks that a program can run in, then the cards'
 always: db $00,$01,$02,$03,$04,$05,$06,$08,$09,$0A,$0C,$18,$19,$1A,$20,$21,$24,$25,$28,$29,$FF
         db $0B,$22,$23,$26,$27,$2A,$2B,$2C,$2D,$2E,$2F,$30,$31,$32,$33,$34,$35,$36

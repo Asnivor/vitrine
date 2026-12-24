@@ -18,7 +18,7 @@ namespace {
 constexpr const char* kCore = "m20";
 const std::filesystem::path kDisks = kLocal / "m20/disks";
 const std::filesystem::path kSystemDisk = kDisks / "pcos20h.img";
-constexpr int kFramesPerSecond = 65;
+constexpr int kFramesPerSecond = 68;
 
 // How many of the picture's 131,072 dots are lit.
 int lit(host::Session& session) {
@@ -48,8 +48,8 @@ TEST_CASE("M20: each ROM tests the machine and asks for a disk (local)", "[m20][
     run(*session, 30 * kFramesPerSecond);
     CHECK(lit(*session) > 200);
     const double rate = session->core().refresh_rate().to_double();
-    CHECK(rate > 64.0);
-    CHECK(rate < 66.0);
+    CHECK(rate > 68.1); // 750 kHz over the 40 characters by 275 lines that every ROM sets
+    CHECK(rate < 68.3);
   }
 }
 

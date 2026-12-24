@@ -39,8 +39,10 @@ void Z8000Registers::sync_registers(emu::StateArchive& archive) {
   archive.sync("other_stack_offset", other_stack_offset_);
 }
 
-void Z8000Registers::set_fcw(std::uint16_t value) {
-  const std::uint16_t changed = value ^ fcw_;
+void Z8000Registers::set_fcw(std::uint16_t new_value) {
+  constexpr std::uint16_t kImplemented = 0xF8FC; // the reserved bits read as zeros (measured)
+  const auto value = static_cast<std::uint16_t>(new_value & kImplemented);
+  const auto changed = static_cast<std::uint16_t>(value ^ fcw_);
   if ((changed & kSystem) != 0) {
     std::swap(registers_[15], other_stack_offset_);
   }
@@ -151,11 +153,11 @@ Value Z8000Registers::logical(Value result) {
 
 std::uint8_t Z8000Registers::decimal_adjust(std::uint8_t value) {
   const bool subtracted = flag(kDecimalAdjust);
+  const bool high = flag(kCarry) || value > 0x99; // judged before the low digit is put right (measured)
   unsigned result = value;
   if (flag(kHalfCarry) || (result & 0x0F) > 9) {
     result = (subtracted ? result - 0x06 : result + 0x06) & 0xFF;
   }
-  const bool high = flag(kCarry) || (result >> 4) > 9;
   if (high) {
     result = (subtracted ? result - 0x60 : result + 0x60) & 0xFF;
   }

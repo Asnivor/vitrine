@@ -9,16 +9,16 @@
 namespace vitrine::cores::m20 {
 namespace {
 
-// The window, from the starts of the syncs. With the ROM's settings a line of 40 characters begins its 32 of picture 7
-// after its sync, and a field of 288 lines its 256 lines 32 after its own.
-constexpr int kFirstColumn = 6;
+// The window, from the starts of the syncs. With the ROM's settings a line of 40 characters begins its 32 of picture 6
+// after its sync, and a field of 275 lines its 256 lines 19 after its own.
+constexpr int kFirstColumn = 5;
 constexpr int kColumns = 34;
-constexpr int kFirstLine = 20;
-constexpr int kLines = 280;
+constexpr int kFirstLine = 13;
+constexpr int kLines = 268;
 constexpr int kWidth = kColumns * Video::kDots;
 
-// The ROM's 40 characters by 288 lines.
-constexpr int kUsualField = 40 * 288;
+// The ROM's 40 characters by 275 lines.
+constexpr int kUsualField = 40 * 275;
 // A monitor holds its picture between these: a sync that comes sooner is ignored, and without one the field ends.
 constexpr int kShortestField = 8'000;
 constexpr int kLongestField = 16'000;

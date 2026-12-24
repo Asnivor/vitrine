@@ -64,7 +64,7 @@ public:
 
   [[nodiscard]] std::uint16_t fcw() const { return fcw_; }
   // Writes the FCW with what follows from it: a change between system and normal mode exchanges the stack pointers.
-  void set_fcw(std::uint16_t value);
+  void set_fcw(std::uint16_t new_value);
   [[nodiscard]] bool segmented() const { return (fcw_ & kSegmented) != 0; }
   [[nodiscard]] bool system_mode() const { return (fcw_ & kSystem) != 0; }
   // The other mode's stack pointer.

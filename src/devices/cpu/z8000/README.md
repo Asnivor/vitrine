@@ -17,7 +17,8 @@ is a class template over the machine's bus, without virtual calls.
   set's encodings and the trap mechanism.
 - Zilog, *Z8000 CPU Reference Manual* (1982): the clocks of each addressing mode, and the disassembler's notation.
 - github.com/tpaxia/z8000_test (MIT): what a real Z8001 did with some two thousand short programs. Flags that the manual
-  calls undefined follow these.
+  calls undefined follow these, and so do odd addresses: a word at an odd address or port is the one below it, while an odd
+  stack pointer stays odd through PUSH, POP and traps.
 
 ## How it is timed
 

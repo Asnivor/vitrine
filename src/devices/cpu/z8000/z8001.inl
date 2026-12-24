@@ -169,15 +169,14 @@ void Z8001<Link>::write(const Operand& operand, Value value) {
   }
 }
 
-// A word at an odd port has its bytes exchanged (measured).
+// A word at an odd port is the one at the even port below it.
 template <class Link>
 template <class Value>
 Value Z8001<Link>::input(std::uint16_t port, bool special) {
   if constexpr (sizeof(Value) == 1) {
     return link_.input_byte(port, special);
   } else {
-    const std::uint16_t value = link_.input_word(static_cast<std::uint16_t>(port & 0xFFFE), special);
-    return (port & 1) != 0 ? std::rotl(value, 8) : value;
+    return link_.input_word(static_cast<std::uint16_t>(port & 0xFFFE), special);
   }
 }
 
@@ -187,8 +186,7 @@ void Z8001<Link>::output(std::uint16_t port, bool special, Value value) {
   if constexpr (sizeof(Value) == 1) {
     link_.output_byte(port, special, value);
   } else {
-    link_.output_word(static_cast<std::uint16_t>(port & 0xFFFE), special,
-                      (port & 1) != 0 ? std::rotl(value, 8) : value);
+    link_.output_word(static_cast<std::uint16_t>(port & 0xFFFE), special, value);
   }
 }
 
@@ -216,21 +214,19 @@ void Z8001<Link>::set(unsigned index, Value value) {
   }
 }
 
-// An odd stack pointer becomes even on the way (measured).
+// An odd stack pointer stays odd: only the bus leaves out its lowest bit (measured).
 template <class Link>
 template <class Value>
 void Z8001<Link>::push(unsigned index, Value value) {
-  const unsigned offset = segmented() ? index | 1 : index;
-  step_register(index, -static_cast<int>(sizeof(Value)) - (word_register(offset) & 1));
+  step_register(index, -static_cast<int>(sizeof(Value)));
   write<Value>(register_operand(index), value);
 }
 
 template <class Link>
 template <class Value>
 Value Z8001<Link>::pop(unsigned index) {
-  const unsigned offset = segmented() ? index | 1 : index;
   const Value value = read<Value>(register_operand(index));
-  step_register(index, static_cast<int>(sizeof(Value)) - (word_register(offset) & 1));
+  step_register(index, static_cast<int>(sizeof(Value)));
   return value;
 }
 
@@ -1144,8 +1140,10 @@ void Z8001<Link>::translate_operation() {
   } else {
     write<std::uint8_t>(register_operand(text), found);
   }
-  set_byte_register(1, found); // RH1; the translating forms leave it there too
   step_register(text, (operation & 8) != 0 ? -1 : 1);
+  // RH1, after the step, which shows where R1 is the text's address too (measured). The translating forms leave the
+  // character there as well.
+  set_byte_register(1, found);
   const bool finished = count_down(extension >> 8);
   if ((operation & 4) != 0 && !finished && (!test || found == 0)) {
     repeat();
@@ -1167,7 +1165,7 @@ void Z8001<Link>::control_operation() {
   case 0x7: set_word_register(index, other_stack_offset_); break;
   case 0xA: set_fcw(value); break;
   case 0xB: refresh_ = value; break;
-  case 0xC: program_status_segment_ = value; break;
+  case 0xC: program_status_segment_ = static_cast<std::uint16_t>(value & 0xFF00); break;
   case 0xD: program_status_offset_ = value & 0xFF00; break;
   case 0xE: other_stack_segment_ = value; break;
   case 0xF: other_stack_offset_ = value; break;

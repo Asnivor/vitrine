@@ -141,7 +141,9 @@ public:
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override;
   [[nodiscard]] VideoView video() const override { return video_.view(); }
   [[nodiscard]] AudioView audio() const override { return {audio_}; }
-  [[nodiscard]] Rational refresh_rate() const override { return Rational{kCharacterHz, static_cast<std::uint64_t>(video_.field_characters())}; }
+  [[nodiscard]] Rational refresh_rate() const override {
+    return Rational{kCharacterHz, static_cast<std::uint64_t>(video_.field_characters())};
+  }
   [[nodiscard]] FrameCounters counters() const override { return counters_; }
   void reset_counters() override { counters_ = {}; }
   void sync_state(StateArchive& archive) override;
@@ -863,9 +865,7 @@ void M20::sync_state(StateArchive& archive) {
     printer_.sync_state(archive);
     buzzer_.sync_state(archive);
     synth_.sync_state(archive);
-    floppies_.sync_state(archive);
     for (std::size_t drive = 0; drive < drives_.size(); ++drive) {
-      drives_[drive].sync_state(archive);
       disks_[drive].sync_state(archive, "disk" + std::to_string(drive + 1));
       if (archive.is_reading()) {
         load_drive(drive);
@@ -873,7 +873,9 @@ void M20::sync_state(StateArchive& archive) {
       for (auto& entry : disks_[drive].entries()) {
         entry.value->sync_writes(archive);
       }
+      drives_[drive].sync_state(archive);
     }
+    floppies_.sync_state(archive); // last: it finds its place on the disk again
   });
 }
 
