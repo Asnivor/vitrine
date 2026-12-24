@@ -73,7 +73,9 @@ A `.com` file gets a disk of its own. Put a system disk in drive A and the progr
 name.
 
 **The Kaypro 10's hard disk:** make an empty image of 10,653,696 bytes with the media tool ("Hard disk"), put it in, and
-start from a Kaypro 10 system disk to format it. CP/M calls the hard disk A and B, and the disk drive C.
+start from a Kaypro 10 system disk. The hard disk is then B: copy files to it with PIP, and put CP/M on it with `PUTSYS`.
+Take the disk out and press Reset, and the machine starts from the hard disk, which CP/M now calls A and B, with the
+disk drive as C.
 
 ## 7. Firmware
 

@@ -186,6 +186,26 @@ TEST_CASE("Kaypro: a .COM program gets a disk of its own (local)", "[kaypro][dis
   }
 }
 
+TEST_CASE("Kaypro 10: CP/M is put on a new hard disk and starts from it (local)", "[kaypro][disk][local]") {
+  if (!ready("kaypro10")) {
+    SKIP("the Kaypro's ROMs or its system disks are not in tests/data/local");
+  }
+  constexpr std::size_t kHardDiskBytes = 306 * 4 * 17 * 512;
+  const auto session = start_cpm("kaypro10");
+  session->insert_media(1, std::vector<std::uint8_t>(kHardDiskBytes, 0xE5), "new.img");
+  REQUIRE(prompts(*session));
+  type(*session, kCore, "PIP B:=STAT.COM\n", 500); // the hard disk is B while the system came from the floppy
+  type(*session, kCore, "PUTSYS\n", 1500);
+  INFO(screen(*session));
+  CHECK(shows(*session, "PUTSYS VER"));
+
+  session->eject_media(0);
+  type(*session, kCore, "{Reset}", 1000);
+  type(*session, kCore, "\nDIR\n", 200);
+  INFO(screen(*session));
+  CHECK(shows(*session, "STAT     COM"));
+}
+
 TEST_CASE("Kaypro: what a program prints reaches the printer (local)", "[kaypro][local]") {
   if (!ready("kaypro2")) {
     SKIP("the Kaypro's ROMs or its system disks are not in tests/data/local");
