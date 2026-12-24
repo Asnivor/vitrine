@@ -91,6 +91,19 @@ add_library(vitrine_devices STATIC
   io/mc6846/mc6846.h
   io/mc6821/mc6821.cpp
   io/mc6821/mc6821.h
+  io/kr2376/kr2376.cpp
+  io/kr2376/kr2376.h
+  video/sff96364/sff96364.cpp
+  video/sff96364/sff96364.h
+  io/tms9902/tms9902.cpp
+  io/tms9902/tms9902.h
+  io/tms9911/tms9911.cpp
+  io/tms9911/tms9911.h
+  io/mc6840/mc6840.cpp
+  io/mc6840/mc6840.h
+  io/mc6854/mc6854.cpp
+  io/mc6854/mc6854.h
+  io/tms5501/tms5501.h
   io/i8253/i8253.cpp
   io/i8253/i8253.h
   io/ppi8255/ppi8255.h
@@ -260,6 +273,8 @@ add_library(vitrine_devices STATIC
   storage/tape/formats/h8t/h8t.h
   storage/tape/formats/cuts_tape/cuts_tape.cpp
   storage/tape/formats/cuts_tape/cuts_tape.h
+  storage/tape/formats/dai_tape/dai_tape.cpp
+  storage/tape/formats/dai_tape/dai_tape.h
   storage/tape/formats/sorcerer_tape/sorcerer_tape.cpp
   storage/tape/formats/sorcerer_tape/sorcerer_tape.h
   sound/pokey/pokey.cpp
@@ -297,6 +312,8 @@ add_library(vitrine_devices STATIC
   storage/floppy/controllers/wd1793/wd1793.h
   storage/floppy/controllers/i8271/i8271.cpp
   storage/floppy/controllers/i8271/i8271.h
+  storage/floppy/controllers/tms9909/tms9909.cpp
+  storage/floppy/controllers/tms9909/tms9909.h
   storage/floppy/controllers/wd1772/wd1772.cpp
   storage/floppy/controllers/wd1772/wd1772.h
   storage/floppy/drives/floppy_drive.cpp
@@ -450,6 +467,10 @@ target_sources(vitrine_devices PRIVATE
   io/mos6551/mos6551.h
   logic/mc6883/mc6883.cpp
   logic/mc6883/mc6883.h
+  storage/floppy/formats/cortex_dsk/cortex_dsk.cpp
+  storage/floppy/formats/cortex_dsk/cortex_dsk.h
+  storage/floppy/formats/flex_dsk/flex_dsk.cpp
+  storage/floppy/formats/flex_dsk/flex_dsk.h
   storage/floppy/formats/jvc_vdk/jvc_vdk.cpp
   storage/floppy/formats/jvc_vdk/jvc_vdk.h
   storage/tape/formats/cas/cas_format.cpp
