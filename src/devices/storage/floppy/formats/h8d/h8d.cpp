@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-// The layout of a sector is what the H-17's ROM writes and reads: fifteen or so zeroes, a sync character with the volume,
-// track, sector and check after it, twelve zeroes, another sync character, the data and its check.
+// The layout of a sector is what the H-17's ROM writes and reads: fifteen or so zeroes, a sync character with the
+// volume, track, sector and check after it, twelve zeroes, another sync character, the data and its check.
 
 #include "devices/storage/floppy/formats/h8d/h8d.h"
 
@@ -25,14 +25,6 @@ constexpr std::size_t kTracks40 = std::size_t{40} * kH8dSectors * kH8dSectorSize
 
 constexpr std::size_t kLabel = 0x900; // HDOS's label sector
 
-// HDOS's boot code, version 1 and then 2 and 3.
-bool is_hdos(std::span<const std::uint8_t> image) {
-  constexpr std::array<std::uint8_t, 4> kFirst = {0xAF, 0xD3, 0x7D, 0xCD};
-  constexpr std::array<std::uint8_t, 3> kLater = {0xC3, 0xA0, 0x22};
-  return image.size() >= kLabel + kH8dSectorSize &&
-         (std::ranges::equal(image.first(kFirst.size()), kFirst) || std::ranges::equal(image.first(kLater.size()), kLater));
-}
-
 HardSectorDisk::Layout layout_of(std::span<const std::uint8_t> image) {
   constexpr std::size_t kLabelFlags = kLabel + 0x10;
   constexpr int kTwoSides = 0x01;
@@ -42,7 +34,7 @@ HardSectorDisk::Layout layout_of(std::span<const std::uint8_t> image) {
     layout.cylinders = 80;
     layout.sides = 2;
   } else if (image.size() == 2 * kTracks40) {
-    const int flags = is_hdos(image) ? image[kLabelFlags] : kTwoSides;
+    const int flags = is_hdos_disk(image) ? image[kLabelFlags] : kTwoSides;
     if ((flags & kTwoSides) == 0 && (flags & kEightyTracks) != 0) {
       layout.cylinders = 80;
     } else {
@@ -53,7 +45,8 @@ HardSectorDisk::Layout layout_of(std::span<const std::uint8_t> image) {
 }
 
 // A sector's bytes from the bit a sync character ends on, or nothing.
-std::optional<std::vector<std::uint8_t>> after_sync(std::span<const std::uint8_t> cells, int& position, std::size_t size) {
+std::optional<std::vector<std::uint8_t>> after_sync(std::span<const std::uint8_t> cells, int& position,
+                                                    std::size_t size) {
   const int end = static_cast<int>(cells.size()) * 8;
   const auto next = [&] {
     const int bit = (cells[static_cast<std::size_t>(position / 8)] >> (position % 8)) & 1;
@@ -88,7 +81,13 @@ std::uint8_t h17_check(std::span<const std::uint8_t> bytes) {
 
 bool is_h8d_size(std::size_t size) { return size == kTracks40 || size == 2 * kTracks40 || size == 4 * kTracks40; }
 
-bool is_h8d(std::span<const std::uint8_t> image) { return is_h8d_size(image.size()) && is_hdos(image); }
+// HDOS's boot code, version 1 and then 2 and 3.
+bool is_hdos_disk(std::span<const std::uint8_t> image) {
+  constexpr std::array<std::uint8_t, 4> kFirst = {0xAF, 0xD3, 0x7D, 0xCD};
+  constexpr std::array<std::uint8_t, 3> kLater = {0xC3, 0xA0, 0x22};
+  return image.size() >= kLabel + kH8dSectorSize && (std::ranges::equal(image.first(kFirst.size()), kFirst) ||
+                                                     std::ranges::equal(image.first(kLater.size()), kLater));
+}
 
 HardSectorDisk read_h8d(std::span<const std::uint8_t> image) {
   if (!is_h8d_size(image.size())) {
@@ -97,7 +96,7 @@ HardSectorDisk read_h8d(std::span<const std::uint8_t> image) {
   const HardSectorDisk::Layout layout = layout_of(image);
   HardSectorDisk disk(layout);
   // HDOS numbers its disks, in the label and in the header of every sector but the first track's.
-  const std::uint8_t volume = is_hdos(image) ? image[kLabel] : std::uint8_t{0};
+  const std::uint8_t volume = is_hdos_disk(image) ? image[kLabel] : std::uint8_t{0};
   std::size_t at = 0;
   for (int cylinder = 0; cylinder < layout.cylinders; ++cylinder) {
     for (int side = 0; side < layout.sides; ++side) {

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-// The Sol-20: its monitors boot and answer the keyboard, tapes load through SOLOS in real time and accelerated, recordings
-// read back, programs go into memory, the printer prints and states replay.
+// The Sol-20: its monitors boot and answer the keyboard, tapes load through SOLOS in real time and accelerated,
+// recordings read back, programs go into memory, the printer prints and states replay.
 
 #include "cores/shared/tests/test_machine.h"
 #include "devices/storage/tape/formats/cuts_tape/cuts_tape.h"
@@ -237,6 +237,7 @@ TEST_CASE("Sol-20 states round-trip and replay (local)", "[sol20][local]") {
   type(machine, "GE DATA\n");
   cores::testing::check_replay(machine, 500, [](int number) -> std::vector<std::string> {
     const bool down = number > 300 && (number / 6) % 3 == 0;
-    return down ? std::vector<std::string>{(number / 18) % 2 == 0 ? "Key D" : "Key Return"} : std::vector<std::string>{};
+    return down ? std::vector<std::string>{(number / 18) % 2 == 0 ? "Key D" : "Key Return"}
+                : std::vector<std::string>{};
   });
 }

@@ -97,8 +97,9 @@ std::uint8_t H17Controller::read(int address) {
     available_ = false;
     return received_;
   case 1: {
-    const auto status = static_cast<std::uint8_t>((available_ ? 0x01 : 0) | (overrun_ ? 0x02 : 0) | (sync_found_ ? 0x08 : 0) |
-                                                  (fill_sent_ ? 0x40 : 0) | (holding_empty_ ? 0x80 : 0));
+    const auto status =
+        static_cast<std::uint8_t>((available_ ? 0x01 : 0) | (overrun_ ? 0x02 : 0) | (sync_found_ ? 0x08 : 0) |
+                                  (fill_sent_ ? 0x40 : 0) | (holding_empty_ ? 0x80 : 0));
     fill_sent_ = false;
     overrun_ = false;
     sync_found_ = false;

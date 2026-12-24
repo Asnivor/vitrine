@@ -204,6 +204,10 @@ constexpr FolderWord kFolders[] = {
     {"ti-99", "ti99"},
     {"creativision", "crvision"},
     {"aquarius", "aquarius"},
+    {"heathkit", "heathkit"},
+    {"heath-zenith", "heathkit"},
+    {"zenith data systems", "heathkit"},
+    {"hdos", "heathkit"},
     {"sol-20", "sol20"},
     {"sol 20", "sol20"},
     {"sol20", "sol20"},
@@ -697,6 +701,8 @@ const std::vector<ExtensionCores>& extensions() {
       {"run", {"mtx"}},
       {"mfloppy", {"mtx"}},
       {"snp", {"sorcerer"}},
+      {"h8d", {"heathkit"}},
+      {"h8t", {"heathkit"}},
       {"svt", {"sol20"}},
       {"ent", {"sol20"}},
       {"nas", {"nascom"}},
@@ -751,6 +757,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
       return "a3000";
     }
     return has("(aga)") || has("[aga]") || folder.find("aga") != std::string::npos ? "a1200" : "";
+  }
+  if (core == "heathkit") {
+    return ext == "h8d" ? "h89" : "h88"; // disks, or the cassette interface
   }
   if (core == "pet") { // the first PETs' BASIC can't load from a disk
     return ext == "d64" || ext == "d80" || ext == "d82" ? "4032" : "";

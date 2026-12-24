@@ -46,8 +46,8 @@ void Vdm1::draw_line(int line, std::uint32_t ink, std::uint32_t paper, std::uint
   const int row = line / kCellHeight;
   const int first_row = scroll_ & 0x0F;
   const int dark_rows = scroll_ >> 4;
-  const bool cursor_on = switches_.cursor == Cursor::Solid ||
-                         (switches_.cursor == Cursor::Blinking && frame_ / kBlinkFrames % 2 == 0);
+  const bool cursor_on =
+      switches_.cursor == Cursor::Solid || (switches_.cursor == Cursor::Blinking && frame_ / kBlinkFrames % 2 == 0);
   const std::size_t text = static_cast<std::size_t>((first_row + row) % kRows) * kColumns;
   for (std::size_t column = 0; column < kColumns; ++column) {
     std::uint16_t pattern = 0;

@@ -14,7 +14,8 @@ namespace vitrine::devices {
 // tape's level at 19,200 Hz, sixteen times in a bit at 1200 baud.
 //
 // At 1200 baud the signal changes at the start of each bit, and for a 1 also in its middle: a cycle of 1200 Hz is a 1,
-// half of one of 600 Hz a 0. At 300 baud (the Kansas City standard) a 1 is eight cycles of 2400 Hz, a 0 four of 1200 Hz.
+// half of one of 600 Hz a 0. At 300 baud (the Kansas City standard) a 1 is eight cycles of 2400 Hz, a 0 four of 1200
+// Hz.
 class CutsInterface {
 public:
   static constexpr int kTicksPerSecond = 19'200;

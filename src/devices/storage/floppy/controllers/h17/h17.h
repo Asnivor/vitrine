@@ -13,9 +13,9 @@
 
 namespace vitrine::devices {
 
-// Heath's H-17 disk controller, the H-88-1 card of the H89 and the WH8-17's half in the H8: a shift register that knows one
-// sync character (AMI's S2350), a latch for the drives' wires, and nothing else. The computer's ROM counts the holes and
-// checks the sectors itself. Up to three 5.25-inch drives of ten hard sectors.
+// Heath's H-17 disk controller, the H-88-1 card of the H89 and the WH8-17's half in the H8: a shift register that knows
+// one sync character (AMI's S2350), a latch for the drives' wires, and nothing else. The computer's ROM counts the
+// holes and checks the sectors itself. Up to three 5.25-inch drives of ten hard sectors.
 //
 // It is run in clocks of the computer, 2.048 MHz, sixteen to a bit.
 class H17Controller {

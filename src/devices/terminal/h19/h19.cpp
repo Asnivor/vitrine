@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Vitrine contributors
 
 // The memory map, the ports, the keyboard's flags and the lengths of the click and the bell are described by MAME's
-// terminal logic board (src/devices/bus/heathzenith/h19/tlbbase.cpp, BSD-3-Clause, Mark Garlanger). The places of the keys
-// were read off the keyboard ROM itself.
+// terminal logic board (src/devices/bus/heathzenith/h19/tlbbase.cpp, BSD-3-Clause, Mark Garlanger). The places of the
+// keys were read off the keyboard ROM itself.
 
 #include "devices/terminal/h19/h19.h"
 
@@ -110,7 +110,9 @@ void H19Terminal::run_uart() {
   schedule_uart();
 }
 
-void H19Terminal::schedule_uart() { next_uart_ = (uart_clock_ + std::max<std::int64_t>(1, uart_.next_event())) * kUartClocks; }
+void H19Terminal::schedule_uart() {
+  next_uart_ = (uart_clock_ + std::max<std::int64_t>(1, uart_.next_event())) * kUartClocks;
+}
 
 void H19Terminal::receive(std::uint8_t value) {
   run_uart();
@@ -216,10 +218,12 @@ void H19Terminal::draw_character() {
   }
   constexpr std::uint8_t kReverse = 0x80;
   const std::uint8_t character = display_[static_cast<std::size_t>(crtc_.vma()) % display_.size()];
-  const std::size_t shape = static_cast<std::size_t>(character & 0x7F) * 16 + static_cast<std::size_t>(crtc_.ra() & 0x0F);
+  const std::size_t shape =
+      static_cast<std::size_t>(character & 0x7F) * 16 + static_cast<std::size_t>(crtc_.ra() & 0x0F);
   const bool reversed = ((character & kReverse) != 0) != crtc_.cudisp();
   const auto dots = static_cast<std::uint8_t>(font_[shape] ^ (reversed ? 0xFF : 0));
-  std::uint8_t* out = drawn_.data() + static_cast<std::ptrdiff_t>(line_) * kWidth + static_cast<std::ptrdiff_t>(column_) * 8;
+  std::uint8_t* out =
+      drawn_.data() + static_cast<std::ptrdiff_t>(line_) * kWidth + static_cast<std::ptrdiff_t>(column_) * 8;
   for (int dot = 0; dot < 8; ++dot) {
     out[dot] = (dots >> (7 - dot)) & 1;
   }

@@ -37,9 +37,7 @@ struct Row {
 
 constexpr int kNone = -1;
 
-Key letter(const char* control, const char* label) {
-  return {control, label, "", label[0] + 0x20, label[0], label};
-}
+Key letter(const char* control, const char* label) { return {control, label, "", label[0] + 0x20, label[0], label}; }
 Key both(const char* control, const char* label, int code, const char* host, float width, std::uint8_t look) {
   return {control, label, "", code, code, host, width, look};
 }
@@ -128,17 +126,12 @@ const std::vector<Row>& rows() {
         both("Key Pad 1", "1", '1', "Keypad 1", 1.0f, kPlain),
         both("Key Pad 2", "2", '2', "Keypad 2", 1.0f, kPlain),
         both("Key Pad 3", "3", '3', "Keypad 3", 1.0f, kPlain)}},
-      {{silent("Key Local", "LOCAL", "PageDown", 1.5f, kAccent),
-        both("Key Up", "↑", 0x97, "Up", 1.0f, kModifier),
-        both("Key Left", "←", 0x81, "Left", 1.0f, kModifier),
-        both("Key Space", "", ' ', "Space", 8.0f, kPlain),
-        both("Key Right", "→", 0x93, "Right", 1.0f, kModifier),
-        both("Key Down", "↓", 0x9A, "Down", 1.0f, kModifier),
+      {{silent("Key Local", "LOCAL", "PageDown", 1.5f, kAccent), both("Key Up", "↑", 0x97, "Up", 1.0f, kModifier),
+        both("Key Left", "←", 0x81, "Left", 1.0f, kModifier), both("Key Space", "", ' ', "Space", 8.0f, kPlain),
+        both("Key Right", "→", 0x93, "Right", 1.0f, kModifier), both("Key Down", "↓", 0x9A, "Down", 1.0f, kModifier),
         both("Key Home", "HOME CURSOR", 0x8E, "Home", 1.25f, kModifier),
-        both("Key Clear", "CLEAR", 0x8B, "Keypad =", 1.25f, kModifier),
-        gap(1.0f),
-        both("Key Pad 0", "0", '0', "Keypad 0", 1.0f, kPlain),
-        both("Key Pad .", ".", '.', "Keypad .", 1.0f, kModifier),
+        both("Key Clear", "CLEAR", 0x8B, "Keypad =", 1.25f, kModifier), gap(1.0f),
+        both("Key Pad 0", "0", '0', "Keypad 0", 1.0f, kPlain), both("Key Pad .", ".", '.', "Keypad .", 1.0f, kModifier),
         both("Key Pad +", "+", '+', "Keypad +", 1.0f, kModifier)}},
   };
   return kRows;

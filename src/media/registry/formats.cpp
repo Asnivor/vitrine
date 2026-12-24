@@ -54,6 +54,7 @@
 #include "devices/storage/snapshot/zx_spectrum/rzx.h"
 #include "devices/storage/snapshot/zx_spectrum/zx_snapshot.h"
 #include "devices/storage/tape/formats/cuts_tape/cuts_tape.h"
+#include "devices/storage/tape/formats/h8t/h8t.h"
 #include "devices/storage/tape/formats/newbrain_tape/newbrain_tape.h"
 #include "devices/storage/tape/formats/oric_tap/oric_tap.h"
 #include "devices/storage/tape/formats/sorcerer_tape/sorcerer_tape.h"
@@ -385,6 +386,10 @@ const auto kFormats = std::to_array<Format>({
     Format{"ldf", "LDF (Lynx)", Kind::Disk, "ldf", "lynx", [](Data d, std::uint64_t size) {
              return size != 204800 && size != 819200 ? kNo : starts(d, "Lynx disks", 20) ? kSignature : kSize; },
            "its size fits a Lynx disk"},
+    Format{"h8d", "H8D (Heathkit)", Kind::Disk, "h8d", "heathkit", [](Data d, std::uint64_t size) {
+             // HDOS's first sector is all that is certain: a CP/M disk is only known by its size
+             return !devices::is_h8d_size(size) ? kNo : devices::is_hdos_disk(d) ? kContents : kSize; },
+           "its size fits a hard-sectored Heath disk"},
     Format{"kdi", "KDI (Korvet)", Kind::Disk, "kdi", "korvet", [](Data d, std::uint64_t size) {
              // the boot sector describes the disk: 40 records a track, blocks of 2K. Some images lack their last sectors.
              constexpr std::uint64_t kWhole = 819'200;
@@ -565,6 +570,7 @@ const auto kFormats = std::to_array<Format>({
            "it starts as the machine's ROM writes it"},
     Format{"sorcerertape", "TAPE (Exidy Sorcerer)", Kind::Tape, "tape tap", "sorcerer", probe<devices::is_sorcerer_tape>,
            "it starts with one of the monitor's headers"},
+    Format{"h8t", "H8T (Heathkit)", Kind::Tape, "h8t", "heathkit", probe<devices::is_h8t>, "it starts with a Heath record's characters"},
     Format{"svt", "SVT (Sol-20)", Kind::Tape, "svt", "sol20", probe<devices::is_svt>, "it starts with SVT, and is text"},
     Format{"t64", "T64", Kind::Tape, "t64", "c64 c128 vic20 c16 pet", [](Data d, std::uint64_t) {
              return (starts(d, "C64S") || starts(d, "C64 tape")) && d.size() >= 128 ? kSignature : kNo; }, kHeader},

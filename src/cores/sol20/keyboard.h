@@ -16,8 +16,8 @@
 
 namespace vitrine::cores::sol20 {
 
-// The Sol-20's keyboard: an encoder that sends a character and a strobe for each key pressed, with three keys that latch
-// and light, and a REPEAT key. The port holds the character until the program reads it.
+// The Sol-20's keyboard: an encoder that sends a character and a strobe for each key pressed, with three keys that
+// latch and light, and a REPEAT key. The port holds the character until the program reads it.
 class Keyboard {
 public:
   explicit Keyboard(emu::ControllerDefinition& controller);

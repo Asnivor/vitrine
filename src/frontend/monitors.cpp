@@ -329,6 +329,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     // the Nascoms were usually shown on a monochrome monitor or a portable black-and-white TV
     return find_bezel("bwtv");
   }
+  if (core == "heathkit") {
+    return nullptr; // the screen is built into the machine
+  }
   if (core == "sol20") {
     return find_bezel("bwtv"); // a small black-and-white video monitor stood on its case
   }

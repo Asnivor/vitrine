@@ -2979,6 +2979,22 @@ body .dropdown-sheet {
 .osk.specialist .osk-key.modifier .osk-label, .osk.specialist .osk-key.accent .osk-label,
 .osk.specialist .osk-key.shift .osk-label, .osk.specialist .osk-key.down .osk-label { color: #ffffff; }
 
+/* The H19's keyboard, in the H88 and H89 (cores/heathkit/keyboard.cpp): black keys with white letters in a grey-brown case,
+   the function keys lighter. */
+.osk.heathkit { background-color: #8d8578f2; border-color: #5c564c; }
+.osk.heathkit .osk-row { height: 44dp; }
+.osk.heathkit .osk-key {
+  height: 40dp; border-radius: 4dp; color: #f2f0ea;
+  background-color: #232427; border: 1dp #45474c; border-bottom-color: #0f1012; border-right-color: #0f1012;
+}
+.osk.heathkit .osk-key:hover { background-color: #383a3f; }
+.osk.heathkit .osk-key.accent { background-color: #4b4c50; border-color: #6b6d73; }
+.osk.heathkit .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.heathkit .lg-main1 { left: 0; right: 0; bottom: 3dp; font-size: 13dp; text-align: center; }
+.osk.heathkit .lg-top1 { left: 0; right: 0; top: 3dp; font-size: 11dp; text-align: center; color: #f2f0ea; }
+.osk.heathkit .osk-label { color: #f2f0ea; font-size: 13dp; line-height: 14dp; }
+.osk.heathkit .osk-key.modifier .osk-label, .osk.heathkit .osk-key.shift .osk-label { font-size: 7.5dp; line-height: 9dp; }
+
 /* The Sol-20 (cores/sol20/keyboard.cpp): grey keys with white letters, black and cream ones round them, in the blue case. */
 .osk.sol20 { background-color: #2f6db8f2; border-color: #6b3a22; }
 .osk.sol20 .osk-row { height: 44dp; }

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-// Processor Technology's Sol-20 of 1976, the first complete personal computer with a keyboard and a picture: an 8080 on one
-// board with a VDM-1 display, a CUTS cassette interface for two recorders, a serial and a parallel port, and an S-100 bus for
-// its memory.
+// Processor Technology's Sol-20 of 1976, the first complete personal computer with a keyboard and a picture: an 8080 on
+// one board with a VDM-1 display, a CUTS cassette interface for two recorders, a serial and a parallel port, and an
+// S-100 bus for its memory.
 //
 //   &0000  RAM on S-100 cards, up to 48K; after a restart the personality module until the CPU has gone to it
 //   &C000  the personality module: 2K of ROM, SOLOS
@@ -518,8 +518,8 @@ private:
       program_wait_ = static_cast<int>(std::max<std::int64_t>(1, kProgramWaitFrames - clock_ / frame_cycles_));
     }
   }
-  // As SOLOS's ENTER and EXEC would: the program runs from its first byte with the module's address in HL, and returns to
-  // the command loop.
+  // As SOLOS's ENTER and EXEC would: the program runs from its first byte with the module's address in HL, and returns
+  // to the command loop.
   void load_program() {
     if (!program_) {
       return;
@@ -646,10 +646,11 @@ public:
       for (const RomSet& set : kRomSets) {
         monitors.push_back({set.id, set.label});
       }
-      schema.add_enum("monitor", "Personality module",
-                      "The ROM on its plug-in card. SOLOS has the cassette commands; CONSOL is the plain terminal's; DPMON "
-                      "is an owner's own monitor.",
-                      "solos", std::move(monitors));
+      schema.add_enum(
+          "monitor", "Personality module",
+          "The ROM on its plug-in card. SOLOS has the cassette commands; CONSOL is the plain terminal's; DPMON "
+          "is an owner's own monitor.",
+          "solos", std::move(monitors));
       schema.add_enum("ram", "Memory", "The RAM on S-100 cards. 60K has 12K above the display as well.", "48",
                       {{"8", "8K"}, {"16", "16K"}, {"32", "32K"}, {"48", "48K"}, {"60", "60K"}});
       std::vector<SettingOption> fonts;
@@ -666,10 +667,11 @@ public:
                      255);
       schema.add_bool("upper_case", "Upper Case key down at power-on",
                       "SOLOS's commands are capitals. The key itself lets go of it at any time.", true);
-      schema.add_bool("accelerate", "Accelerate cassette loading",
-                      "While a program waits for the tape's next character, the tape is moved on to it. Off, a tape loads "
-                      "in real time.",
-                      true);
+      schema.add_bool(
+          "accelerate", "Accelerate cassette loading",
+          "While a program waits for the tape's next character, the tape is moved on to it. Off, a tape loads "
+          "in real time.",
+          true);
       return schema;
     }();
     return kSync;
@@ -699,7 +701,9 @@ public:
       }
       for (const FontRom& font : kFonts) {
         const std::string label = std::string("Sol-20: character generator MCM") + font.id;
-        list.push_back({font.firmware, label, std::string_view(font.id) == "6574",
+        list.push_back({font.firmware,
+                        label,
+                        std::string_view(font.id) == "6574",
                         {{font.sha1, devices::Vdm1::kFontSize, label}}});
       }
       return list;

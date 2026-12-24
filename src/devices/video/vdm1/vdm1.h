@@ -14,8 +14,8 @@
 namespace vitrine::devices {
 
 // Processor Technology's video display, sold as the VDM-1 card and built into the Sol-20: 16 lines of 64 characters
-// from 1K of memory, each character in a cell of 9 dots by 13 lines, with a register that says which line of memory is at
-// the top. The machine asks for the picture a scan line at a time.
+// from 1K of memory, each character in a cell of 9 dots by 13 lines, with a register that says which line of memory is
+// at the top. The machine asks for the picture a scan line at a time.
 class Vdm1 {
 public:
   static constexpr int kColumns = 64;

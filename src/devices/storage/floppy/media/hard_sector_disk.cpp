@@ -25,11 +25,13 @@ void HardSectorDisk::write_bit(int cylinder, int side, int position, bool value)
 }
 
 std::span<const std::uint8_t> HardSectorDisk::sector(int cylinder, int side, int number) const {
-  return std::span(bytes_).subspan(sector_start(cylinder, side, number), static_cast<std::size_t>(layout_.sector_bytes));
+  return std::span(bytes_).subspan(sector_start(cylinder, side, number),
+                                   static_cast<std::size_t>(layout_.sector_bytes));
 }
 
 std::span<std::uint8_t> HardSectorDisk::sector_to_fill(int cylinder, int side, int number) {
-  return std::span(bytes_).subspan(sector_start(cylinder, side, number), static_cast<std::size_t>(layout_.sector_bytes));
+  return std::span(bytes_).subspan(sector_start(cylinder, side, number),
+                                   static_cast<std::size_t>(layout_.sector_bytes));
 }
 
 bool HardSectorDisk::has_writes() const {
@@ -44,7 +46,8 @@ void HardSectorDisk::sync_writes(emu::StateArchive& archive) {
     }
     for (std::size_t track = 0; track < written_.size(); ++track) {
       if (written_[track] != 0) {
-        archive.sync_array("track" + std::to_string(track), std::span(bytes_).subspan(track * track_size(), track_size()));
+        archive.sync_array("track" + std::to_string(track),
+                           std::span(bytes_).subspan(track * track_size(), track_size()));
       }
     }
   });

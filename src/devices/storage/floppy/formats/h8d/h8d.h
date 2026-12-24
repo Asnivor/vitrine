@@ -12,16 +12,16 @@
 
 namespace vitrine::devices {
 
-// H8D: a disk of Heath's H-17 drives, ten hard sectors of 256 bytes to a track. The image is the sectors' data alone, track
-// by track with the sides together; the headers are made again from it.
+// H8D: a disk of Heath's H-17 drives, ten hard sectors of 256 bytes to a track. The image is the sectors' data alone,
+// track by track with the sides together; the headers are made again from it.
 
 inline constexpr int kH8dSectors = 10;
 inline constexpr std::size_t kH8dSectorSize = 256;
 
 // Whether it is one of the sizes the drives came in: 40 or 80 tracks, on one side or both.
 [[nodiscard]] bool is_h8d_size(std::size_t size);
-// Whether an HDOS or CP/M disk's first sector is Heath's, in an image of that size.
-[[nodiscard]] bool is_h8d(std::span<const std::uint8_t> image);
+// Whether an image begins as Heath's own system, HDOS, writes it. `start` is its first 4K or more.
+[[nodiscard]] bool is_hdos_disk(std::span<const std::uint8_t> start);
 
 // Throws DiskFormatError.
 [[nodiscard]] HardSectorDisk read_h8d(std::span<const std::uint8_t> image);

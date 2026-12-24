@@ -200,12 +200,16 @@ add_library(vitrine_devices STATIC
   storage/scsi/bus_disk/scsi_bus_disk.h
   storage/scsi/ncr5380/ncr5380.cpp
   storage/scsi/ncr5380/ncr5380.h
+  storage/floppy/media/hard_sector_disk.cpp
+  storage/floppy/media/hard_sector_disk.h
   storage/floppy/media/sony_disk.cpp
   storage/floppy/media/sony_disk.h
   storage/floppy/formats/mac/mac_disk.cpp
   storage/floppy/formats/mac/mac_disk.h
   storage/floppy/drives/sony35/sony35.cpp
   storage/floppy/drives/sony35/sony35.h
+  storage/floppy/controllers/h17/h17.cpp
+  storage/floppy/controllers/h17/h17.h
   storage/floppy/controllers/iwm/iwm.cpp
   storage/floppy/controllers/iwm/iwm.h
   rtc/macrtc/macrtc.cpp
@@ -246,6 +250,8 @@ add_library(vitrine_devices STATIC
   sound/scc/scc.h
   storage/tape/formats/msx_cas/msx_cas_format.cpp
   storage/tape/formats/svi_cas/svi_cas_format.cpp
+  storage/tape/formats/h8t/h8t.cpp
+  storage/tape/formats/h8t/h8t.h
   storage/tape/formats/cuts_tape/cuts_tape.cpp
   storage/tape/formats/cuts_tape/cuts_tape.h
   storage/tape/formats/sorcerer_tape/sorcerer_tape.cpp
@@ -342,6 +348,8 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/p64/p64.h
   storage/floppy/formats/atari8/disk_image.cpp
   storage/floppy/formats/atari8/disk_image.h
+  storage/floppy/formats/h8d/h8d.cpp
+  storage/floppy/formats/h8d/h8d.h
   storage/floppy/formats/imd/imd.cpp
   storage/floppy/formats/imd/imd.h
   storage/floppy/formats/td0/td0_format.cpp
@@ -476,6 +484,8 @@ target_sources(vitrine_devices PRIVATE
 
 # The VIC-20's chip: the 6560/6561 VIC (its picture, sound, light pen and pots).
 target_sources(vitrine_devices PRIVATE
+  terminal/h19/h19.cpp
+  terminal/h19/h19.h
   video/vdm1/vdm1.cpp
   video/vdm1/vdm1.h
   video/vic6560/vic6560.cpp
@@ -837,7 +847,11 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/io/im6402/tests/im6402_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/ins8250/tests/ins8250_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/program/solos_ent/tests/solos_ent_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/h17/tests/h17_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/h8d/tests/h8d_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/cuts_tape/tests/cuts_tape_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/h8t/tests/h8t_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/terminal/h19/tests/h19_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/vdm1/tests/vdm1_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/harddisk/image/tests/image_store_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8155/tests/i8155_tests.cpp

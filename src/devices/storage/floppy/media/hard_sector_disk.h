@@ -12,9 +12,9 @@
 
 namespace vitrine::devices {
 
-// A hard-sectored disk, whose sectors begin at holes punched in it. Its controllers have no formatting to look for and no
-// clock to find in the signal: each reads the bits that pass at its own rate from the hole on. So a track is kept as its
-// data bits, sector after sector, the lowest bit of a byte first.
+// A hard-sectored disk, whose sectors begin at holes punched in it. Its controllers have no formatting to look for and
+// no clock to find in the signal: each reads the bits that pass at its own rate from the hole on. So a track is kept as
+// its data bits, sector after sector, the lowest bit of a byte first.
 class HardSectorDisk {
 public:
   struct Layout {
@@ -56,7 +56,8 @@ private:
     return static_cast<std::size_t>(layout_.sectors) * static_cast<std::size_t>(layout_.sector_bytes);
   }
   [[nodiscard]] std::size_t track_index(int cylinder, int side) const {
-    return static_cast<std::size_t>(cylinder) * static_cast<std::size_t>(layout_.sides) + static_cast<std::size_t>(side);
+    return static_cast<std::size_t>(cylinder) * static_cast<std::size_t>(layout_.sides) +
+           static_cast<std::size_t>(side);
   }
   [[nodiscard]] std::size_t start(int cylinder, int side) const { return track_index(cylinder, side) * track_size(); }
   [[nodiscard]] std::size_t sector_start(int cylinder, int side, int number) const {

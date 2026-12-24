@@ -11,6 +11,8 @@ Floppy disks as the drive head sees them, the drives, and the controllers of the
 | `drives/apple/` | Apple's 5.25" and 800K 3.5" drives, and the turning track of flux cells they read | the 3.5" drive's registers from MAME (BSD-3): its README |
 | `controllers/upd765/` | the uPD765A | ported from the author's C# |
 | `controllers/wd1793/` | the WD1793 | ported from the author's C# |
+| `controllers/h17/` | Heath's H-17, for ten hard sectors | new: its README |
+| `media/hard_sector_disk.*` | `HardSectorDisk`: a hard-sectored disk's tracks as data bits, for controllers that count holes | new |
 | `controllers/i8271/` | the Intel 8271 (the BBC Model B's), from its decapped microcode | beebjit (Chris Evans), GPL-3.0: its README |
 | `formats/dsk/` | `.dsk` and extended `.dsk`, with Speedlock's weak sector recreated from a plain dump; `edsk_from_flux` writes a disk back as an extended `.dsk` (IDs, data, weak copies, FDC status bytes) | ported from the author's C# |
 | `formats/sector_formats.cpp` | raw sector images, TR-DOS `.trd` and `.scl`, the Didaktik's `.d80`/`.d40` (`flux_from_d80`, geometry from its boot sector; `d80_from_flux`), `.udi`, `.fdi`, and `load_disk_image` (identifies every format below by content); the writers `trd_from_flux`, `mgt_from_flux` and `write_disk_image`, which picks a written disk's format from its name, or the machine's (decision 20) | ported from the author's C# |

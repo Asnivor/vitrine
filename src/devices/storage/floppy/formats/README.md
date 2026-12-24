@@ -12,6 +12,7 @@ This folder groups the disk-image format implementations and dispatch code.
 - [`dsk/`](dsk/README.md): CPC DSK and extended DSK images.
 - [`dti/`](dti/README.md): the Jupiter Ace's Deep Thought disks.
 - [`flux/`](flux/): KryoFlux/HXC flux stream helpers.
+- [`h8d/`](h8d/README.md): H8D, the hard-sectored disks of Heath's H8 and H89.
 - [`hfe/`](hfe/): HFE flux container.
 - [`hxc_stream/`](hxc_stream/): HXC stream decoder.
 - [`imd/`](imd/README.md): ImageDisk IMD images.

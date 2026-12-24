@@ -16,16 +16,16 @@
 
 namespace vitrine::devices {
 
-// Heath's H19 video terminal, sold by Zenith as the Z-19, and the same board inside the H88, H89 and Z-89: a Z80 at 2.048
-// MHz with its own program, 2K of display memory, a 6845, an INS8250 to the computer and a keyboard encoder. It shows 24
-// lines of 80 characters, and a 25th that a program can turn on.
+// Heath's H19 video terminal, sold by Zenith as the Z-19, and the same board inside the H88, H89 and Z-89: a Z80
+// at 2.048 MHz with its own program, 2K of display memory, a 6845, an INS8250 to the computer and a keyboard encoder.
+// It shows 24 lines of 80 characters, and a 25th that a program can turn on.
 //
 // It is run in clocks of its crystal, which are the display's dots. The characters on the serial line pass whole.
 class H19Terminal {
 public:
   static constexpr int kClockHz = 12'288'000;
-  static constexpr int kCpuClocks = 6;                 // of a Z80 T-state
-  static constexpr int kFrameClocks60 = 97 * 8 * 264;  // as its program sets the 6845
+  static constexpr int kCpuClocks = 6;                // of a Z80 T-state
+  static constexpr int kFrameClocks60 = 97 * 8 * 264; // as its program sets the 6845
   static constexpr int kFrameClocks50 = 97 * 8 * 317;
   static constexpr std::size_t kProgramSize = 4096;
   static constexpr std::size_t kFontSize = 2048;
@@ -34,20 +34,85 @@ public:
   static constexpr int kWidth = kColumns * 8;
   static constexpr int kHeight = 25 * 10;
 
-  // Where each key is in the keyboard ROM: what the MM5740 encoder makes of its place in the matrix. The ROM turns it into
-  // the character. The keys not here have their own wires (Lines).
+  // Where each key is in the keyboard ROM: what the MM5740 encoder makes of its place in the matrix. The ROM turns it
+  // into the character. The keys not here have their own wires (Lines).
   enum Key : std::uint8_t {
-    kKeySlash = 0x00, kKeyG = 0x01, kKeyEquals = 0x02, kKeyPad1 = 0x04, kKey1 = 0x05, kKeyGray = 0x06, kKeyEnter = 0x08,
-    kKeyE = 0x09, kKeyF1 = 0x0A, kKeyDelete = 0x0C, kKey9 = 0x0D, kKeyM = 0x0E, kKeyJ = 0x11, kKeyBackSpace = 0x12,
-    kKeyPad3 = 0x14, kKey3 = 0x15, kKeyZ = 0x16, kKeySemicolon = 0x18, kKeyT = 0x19, kKeyF3 = 0x1A, kKeyPad4 = 0x1C,
-    kKeyStop = 0x1E, kKeyH = 0x21, kKeyAccent = 0x22, kKeyPad2 = 0x24, kKey2 = 0x25, kKeyR = 0x29, kKeyF2 = 0x2A,
-    kKeyEscape = 0x2D, kKeyComma = 0x2E, kKeyK = 0x31, kKey4 = 0x35, kKeyX = 0x36, kKeyQuote = 0x38, kKeyY = 0x39,
-    kKeyF4 = 0x3A, kKeyPad5 = 0x3C, kKeySpace = 0x3E, kKeyL = 0x41, kKeyPad7 = 0x42, kKeyP = 0x44, kKey5 = 0x45,
-    kKeyC = 0x46, kKeyBrace = 0x48, kKeyU = 0x49, kKeyF5 = 0x4A, kKeyPad6 = 0x4C, kKeyA = 0x4E, kKeyPad0 = 0x50,
-    kKeyQ = 0x51, kKeyPad9 = 0x52, kKeyBackslash = 0x54, kKey7 = 0x55, kKeyB = 0x56, kKeyO = 0x59, kKeyBlue = 0x5A,
-    kKey0 = 0x5C, kKeyD = 0x5E, kKeyScroll = 0x61, kKeyPad8 = 0x62, kKeyBracket = 0x64, kKey6 = 0x65, kKeyV = 0x66,
-    kKeyReturn = 0x68, kKeyI = 0x69, kKeyErase = 0x6A, kKeyS = 0x6E, kKeyPadStop = 0x70, kKeyW = 0x71, kKeyLineFeed = 0x74,
-    kKey8 = 0x75, kKeyN = 0x76, kKeyTab = 0x79, kKeyRed = 0x7A, kKeyMinus = 0x7C, kKeyF = 0x7E
+    kKeySlash = 0x00,
+    kKeyG = 0x01,
+    kKeyEquals = 0x02,
+    kKeyPad1 = 0x04,
+    kKey1 = 0x05,
+    kKeyGray = 0x06,
+    kKeyEnter = 0x08,
+    kKeyE = 0x09,
+    kKeyF1 = 0x0A,
+    kKeyDelete = 0x0C,
+    kKey9 = 0x0D,
+    kKeyM = 0x0E,
+    kKeyJ = 0x11,
+    kKeyBackSpace = 0x12,
+    kKeyPad3 = 0x14,
+    kKey3 = 0x15,
+    kKeyZ = 0x16,
+    kKeySemicolon = 0x18,
+    kKeyT = 0x19,
+    kKeyF3 = 0x1A,
+    kKeyPad4 = 0x1C,
+    kKeyStop = 0x1E,
+    kKeyH = 0x21,
+    kKeyAccent = 0x22,
+    kKeyPad2 = 0x24,
+    kKey2 = 0x25,
+    kKeyR = 0x29,
+    kKeyF2 = 0x2A,
+    kKeyEscape = 0x2D,
+    kKeyComma = 0x2E,
+    kKeyK = 0x31,
+    kKey4 = 0x35,
+    kKeyX = 0x36,
+    kKeyQuote = 0x38,
+    kKeyY = 0x39,
+    kKeyF4 = 0x3A,
+    kKeyPad5 = 0x3C,
+    kKeySpace = 0x3E,
+    kKeyL = 0x41,
+    kKeyPad7 = 0x42,
+    kKeyP = 0x44,
+    kKey5 = 0x45,
+    kKeyC = 0x46,
+    kKeyBrace = 0x48,
+    kKeyU = 0x49,
+    kKeyF5 = 0x4A,
+    kKeyPad6 = 0x4C,
+    kKeyA = 0x4E,
+    kKeyPad0 = 0x50,
+    kKeyQ = 0x51,
+    kKeyPad9 = 0x52,
+    kKeyBackslash = 0x54,
+    kKey7 = 0x55,
+    kKeyB = 0x56,
+    kKeyO = 0x59,
+    kKeyBlue = 0x5A,
+    kKey0 = 0x5C,
+    kKeyD = 0x5E,
+    kKeyScroll = 0x61,
+    kKeyPad8 = 0x62,
+    kKeyBracket = 0x64,
+    kKey6 = 0x65,
+    kKeyV = 0x66,
+    kKeyReturn = 0x68,
+    kKeyI = 0x69,
+    kKeyErase = 0x6A,
+    kKeyS = 0x6E,
+    kKeyPadStop = 0x70,
+    kKeyW = 0x71,
+    kKeyLineFeed = 0x74,
+    kKey8 = 0x75,
+    kKeyN = 0x76,
+    kKeyTab = 0x79,
+    kKeyRed = 0x7A,
+    kKeyMinus = 0x7C,
+    kKeyF = 0x7E
   };
   // The keys the program reads for itself, true while down (or latched down).
   struct Lines {
