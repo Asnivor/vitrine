@@ -18,4 +18,6 @@ of the keyboards, and what the documents say was checked.
 Missing: any SMC-70 ROM. The first build of the merged branch is to check that the Japanese PHC-25 starts, and the
 SMC-777's kanji ROM.
 
+The second build (280a9bc): all five start, 17 tests failed. Their causes are mended and wait for the third build.
+
 Test media: `tests/data/local/japanz80/<machine>/`, unpacked from the archives beside them.
