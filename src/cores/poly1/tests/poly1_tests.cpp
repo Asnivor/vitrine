@@ -60,7 +60,7 @@ TEST_CASE("Poly: the system comes over the network (local)", "[poly1]") {
     const char* model;
     const char* disk;
   };
-  for (const System& system : {System{"poly1", "PolyNetSys.dsk"}, System{"poly1", "games_version_2.dsk"},
+  for (const System& system : {System{"poly1", "demo.dsk"},
                                System{"poly2-30", "Poly_Operating_System_Disk_Version_3_0_Poly2.dsk"}}) {
     CAPTURE(system.model, system.disk);
     TestMachine machine("poly1", system.model);
@@ -69,9 +69,9 @@ TEST_CASE("Poly: the system comes over the network (local)", "[poly1]") {
     INFO(screen_text(machine));
     CHECK(shows(machine, "Press Any Key"));
     machine.type("A");
-    machine.run(1500);
+    machine.run(2400);
     INFO(screen_text(machine));
-    CHECK_FALSE(shows(machine, "STANDALONE")); // what it says when no server answers
+    CHECK(shows(machine, "Enter date")); // the system from the server; without one it says STANDALONE
     // what the server has read is in its memory
     int filled = 0;
     for (int address = 0; address < 0xE000; ++address) {

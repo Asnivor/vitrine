@@ -15,6 +15,7 @@ namespace vitrine::cores::poly1 {
 namespace {
 
 constexpr auto kModifier = MatrixKey::kModifier;
+constexpr std::uint8_t kLevel = 0x80; // the strobe, which is bit 7 as well as CB1
 
 struct SymbolCode {
   const char* control;
@@ -154,16 +155,19 @@ Keyboard::Keyboard(emu::ControllerDefinition& controller, bool second_model)
   }
 }
 
+void Keyboard::release(devices::Mc6821& port) {
+  held_ = kNone;
+  port.input_b = static_cast<std::uint8_t>(port.input_b & ~kLevel);
+  port.set_cb1(false);
+}
+
 void Keyboard::sample(const emu::InputFrame& input, devices::Mc6821& port) {
-  constexpr std::uint8_t kLevel = 0x80;
   keys_.sample(input);
   const bool caps = keys_.pressed(caps_lock_);
   caps_ = caps_ != (caps && !caps_held_);
   caps_held_ = caps;
   if (held_ != kNone && !keys_.pressed(codes_[static_cast<std::size_t>(held_)].key)) {
-    held_ = kNone;
-    port.input_b = static_cast<std::uint8_t>(port.input_b & ~kLevel);
-    port.set_cb1(false);
+    release(port);
     return; // the encoder's next code comes a scan later
   }
   if (held_ != kNone) {

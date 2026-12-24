@@ -345,6 +345,7 @@ private:
   void reset_line() override {
     video_port_.reset();
     keyboard_port_.reset();
+    keyboard_.release(keyboard_port_);
     timer_.reset();
     network_.reset();
     user_mode_ = false;

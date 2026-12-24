@@ -23,6 +23,8 @@ public:
 
   // Once a frame: the code and the level go to the port.
   void sample(const emu::InputFrame& input, devices::Mc6821& port);
+  // No key's code is out: the strobe is low, so that the first key makes an edge.
+  void release(devices::Mc6821& port);
   [[nodiscard]] std::vector<emu::KeyboardRow> layout() const { return keys_.layout(); }
   void sync_state(emu::StateArchive& archive);
 
