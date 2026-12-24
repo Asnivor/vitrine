@@ -32,7 +32,7 @@ using Bytes = std::vector<std::uint8_t>;
 struct SubBench {
   Bytes font = Bytes(cores::x07::kFontSize, 0xA8); // three dots to a character's line
   T6834 sub{font, kClockHz};
-  emu::ControllerDefinition controller;
+  emu::ControllerDefinition controller{"X-07"};
   cores::MatrixKeyboard keyboard{controller, cores::x07::keyboard_rows()};
   std::int64_t now = 0;
 
