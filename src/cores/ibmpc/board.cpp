@@ -168,6 +168,7 @@ Disks::Config disks_config(const BoardConfig& config, emu::ControllerDefinition&
   result.drives = config.drives;
   result.hard_disks = config.fixed_disk != FixedDiskAdapter::kNone ? 1 : 0;
   result.pcjr = config.model == Model::kPcjr;
+  result.change_line = config.model == Model::kTandy1000Tl || config.model == Model::kTandy1000Sl2;
   result.cassette = config.model == Model::kPc5150 || result.pcjr ? &controller : nullptr;
   return result;
 }

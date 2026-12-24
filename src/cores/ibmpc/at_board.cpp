@@ -81,6 +81,11 @@ constexpr int kChipSetIndex = 0x22;
 // The 386's BIOS opens line A20 for its block moves through this register of the chip set, whose make isn't known.
 constexpr std::uint8_t kChipSetA20Register = 0x87;
 constexpr int kChipSetA20 = 0x02;
+// Award's BIOS was made for VIA's VT82C486A, which has its registers here. The one read below says what is shadow
+// memory.
+constexpr int kViaData = 0xA9;
+constexpr int kViaIndex = 0xA8;
+constexpr std::uint8_t kViaShadowRegister = 0x32;
 
 // CMOS registers beyond the clock's own.
 enum Cmos : std::size_t {
@@ -1010,6 +1015,9 @@ std::uint8_t AtBoard::read_board_port(int port) {
       // No shadow memory, for a BIOS that would keep a disk's shape in it.
       return chip_set_index_ == kChipSetA20Register ? chip_set_a20_ : std::uint8_t{0};
     }
+    if (port == kViaData && config_.award && chip_set_index_ == kViaShadowRegister) {
+      return 0; // none, for the same reason
+    }
     return port == kSystemPort && has_system_port() ? system_port_ : kOpenBus;
   }
   if (port < 0x20) {
@@ -1060,7 +1068,7 @@ void AtBoard::write_board_port(int port, std::uint8_t value) {
       reset_requested_ = reset_requested_ || (value & ~system_port_ & kFastReset) != 0;
       system_port_ = value;
       update_a20();
-    } else if (config_.model == Model::kAt386 && port == kChipSetIndex) {
+    } else if ((config_.model == Model::kAt386 && port == kChipSetIndex) || (config_.award && port == kViaIndex)) {
       chip_set_index_ = value;
     } else if (config_.model == Model::kAt386 && port == kChipSetData && chip_set_index_ == kChipSetA20Register) {
       chip_set_a20_ = value;

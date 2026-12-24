@@ -156,7 +156,7 @@ Ten address lines are decoded.
 | 378-37B | Printer (with a CGA) |
 | 3B0-3BF | MDA or Hercules, with its printer port at 3BC |
 | 3D0-3DF | CGA |
-| 3F0-3F7 | Diskette adapter: 3F2 the drive select, motors, reset and DMA gate; 3F4, 3F5 the uPD765 |
+| 3F0-3F7 | Diskette adapter: 3F2 the drive select, motors, reset and DMA gate; 3F4, 3F5 the uPD765; in the 1000 TL and SL/2, 3F7 the drives' changed line |
 | 3F8-3FF | COM1 |
 
 The PCjr differs: 060-067 the 8255A with the keyboard's line and latch, 0A0 the NMI mask (reading it clears the latch),
@@ -172,6 +172,13 @@ the clock (an MC146818, interrupt 2), 078 and 07A the mouse's counters, and 3DD 
 The M24 has at 060 to 064 a controller that takes commands and has its own program, at 066 and 067 its switches, and at 070 to 07F a
 clock that knows no year (MM58174). Both microcontrollers of its keyboard, a TMS7000 and an 8049, run their own ROMs, and
 the mouse is plugged into the keyboard.
+
+AT&T's BIOS 1.1 (the same bytes as Olivetti's 1.1) starts DOS 2.1 and 3.1, and not 3.2 or 3.3. Its INT 15h handler ends, at
+F85Ch, in a near return where a far one belongs, and DOS calls that interrupt as it starts from 3.2 on. Olivetti put the byte
+right in 1.21.
+
+Award's BIOS was made for VIA's VT82C486A. It reads that chip set's register 32h, through A8h and A9h, to learn whether a hard
+disk's shape can be kept in shadow memory. The clone answers that there is none, and the BIOS keeps the shape in RAM.
 
 The AT and the clones have a second 8259A at 0A0 and a second 8237A at 0C0 (its channels carry words), the keyboard
 controller (an 8042) at 060 and 064, the clock and configuration memory (MC146818) at 070 and 071 with the NMI mask in
