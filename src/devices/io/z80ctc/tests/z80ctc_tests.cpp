@@ -113,6 +113,27 @@ TEST_CASE("Z80 CTC: a clocked trigger counts on its grid", "[z80ctc]") {
   CHECK(ctc.read(1, 13 * 64 + 13 * 10) == 54);
 }
 
+TEST_CASE("Z80 CTC: a counter whose clock is taken away counts edges, and goes on when it is back", "[z80ctc]") {
+  // the LINK 480Z's channel 1: 125 kHz, or a tape's signal
+  Z80Ctc ctc;
+  ctc.set_trigger_clock(1, 32, 0);
+  ctc.write(1, kCounter, 0);
+  ctc.write(1, 10, 0);
+  CHECK(ctc.read(1, 32 * 4) == 6);
+  ctc.switch_trigger_clock(1, 0, 0, 32 * 4);
+  CHECK(ctc.next_event() == Z80Ctc::kNever);
+  CHECK(ctc.read(1, 32 * 100) == 6);
+  for (int edge = 0; edge < 5; ++edge) {
+    ctc.pulse_trigger(1, 32 * 100 + edge);
+  }
+  CHECK(ctc.read(1, 32 * 101) == 1);
+  CHECK_FALSE(ctc.interrupt_request());
+  ctc.switch_trigger_clock(1, 32, 0, 32 * 101);
+  CHECK(ctc.next_event() == 32 * 102);
+  ctc.run_to(32 * 102);
+  CHECK(ctc.interrupt_request());
+}
+
 TEST_CASE("Z80 CTC: a software reset stops a channel; turning its interrupt off withdraws the request",
           "[z80ctc]") {
   Z80Ctc ctc;

@@ -34,6 +34,7 @@ public:
     std::vector<std::vector<std::filesystem::path>> recent;
     // The inserted medium's write-protect tab (a disk's), or nullopt where it has none.
     std::optional<bool> write_protected;
+    bool runnable = false; // the inserted medium came from a file: the machine can restart and start it
   };
   // A tape deck's transport, shown under its slot.
   struct Tape {
@@ -55,6 +56,7 @@ public:
     std::function<void(int slot, int entry)> remove;
     std::function<void(int slot, int entry)> recent;  // insert that recent file
     std::function<void(int slot, int entry)> forget;  // take it off the recent list
+    std::function<void(int slot)> run;                 // restart the machine and start what is in
     std::function<void(int slot)> protect;             // flip the inserted medium's write-protect tab
     std::function<void()> close;
   };

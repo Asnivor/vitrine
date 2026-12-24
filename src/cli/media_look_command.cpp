@@ -8,6 +8,7 @@
 #include "host/media/image_tool.h"
 #include "media/look/compare.h"
 #include "media/look/disk_map.h"
+#include "media/look/disk_picture.h"
 #include "media/sound/sample.h"
 #include "media/sound/tape_sound.h"
 
@@ -60,6 +61,23 @@ std::size_t volume_of(const host::OpenMedium& medium, int part) {
 
 int map(const MediaLookOptions& o) {
   const auto m = media::disk_map(host::open_image(host::to_path(o.file)));
+  if (!o.to.empty()) { // the sides drawn round, next to each other
+    constexpr int kSize = 900;
+    const int sides = std::min(m.sides, 2);
+    media::Picture both;
+    both.width = kSize * sides;
+    both.height = kSize;
+    both.rgba.resize(static_cast<std::size_t>(both.width) * static_cast<std::size_t>(kSize));
+    for (int side = 0; side < sides; ++side) {
+      const auto one = media::disk_picture(m, side, kSize);
+      for (int y = 0; y < kSize; ++y) {
+        std::copy_n(one.rgba.begin() + static_cast<std::ptrdiff_t>(y) * kSize, kSize,
+                    both.rgba.begin() + static_cast<std::ptrdiff_t>(y) * both.width + static_cast<std::ptrdiff_t>(side) * kSize);
+      }
+    }
+    host::save_new_file(host::to_path(o.to), media::png_file(both));
+    return 0;
+  }
   if (o.json) {
     json tracks = json::array();
     for (const auto& t : m.tracks) {

@@ -154,9 +154,9 @@ using Cpu = devices::Z80<Link>;
 
 // Each pass with the machine's wait states in it.
 constexpr std::array<Z80TapeSkip::PollLoop, 4> kPollLoops = {{{kWaitLow, 24 + 5, 3},
-                                                              {kWaitEdge, 62 + 16, 8, Cpu::C, false, -1, 1},
-                                                              {kMeasureHigh, 32 + 7, 4, Cpu::B, false, -1},
-                                                              {kMeasureLow, 32 + 7, 4, Cpu::B, false, -1}}};
+                                                              {kWaitEdge, 62 + 16, 8, Cpu::C, false, -1, 1, true},
+                                                              {kMeasureHigh, 32 + 7, 4, Cpu::B, false, -1, 0, true},
+                                                              {kMeasureLow, 32 + 7, 4, Cpu::B, false, -1, 0, true}}};
 
 bool is_350(const SettingsValues& sync) { return sync.get_string("model") == "laser-350"; }
 

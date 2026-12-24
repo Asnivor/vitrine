@@ -25,9 +25,8 @@ class Z80TapeSkip {
 public:
   // A loop that polls the cassette input: its bytes, from the first to the jump back, and the T-states and opcode
   // fetches of one pass. A loop that times the wait counts its passes in a register (`counter`, its index in
-  // Cpu::Regs), by `step` a pass. One that ends in a JP to its own start leaves the address out of `code` and sets
-  // `absolute`. A `step` below nought counts down, and is
-  // never taken past nought at once, for that ends some of the waits.
+  // Cpu::Regs), by `step` a pass; with `ends_at_zero` its reaching zero ends the wait too. One that ends in a JP to its
+  // own start leaves the address out of `code` and sets `absolute`.
   struct PollLoop {
     std::span<const std::uint8_t> code;
     int cycles;
@@ -36,6 +35,7 @@ public:
     bool absolute = false;
     int step = 1;
     std::size_t look = 0; // where in `code` the IN is, if it doesn't come first
+    bool ends_at_zero = false; // `step` is then 1 or -1
   };
 
   // `window` is how long after a wait for an edge the delay loops still belong to the loader, in ticks of the clock.
@@ -70,8 +70,10 @@ public:
         const std::size_t jump = loop.code.size() - (loop.absolute ? 1 : 2);
         if (previous == add(pc, jump) && deck.ear_bit(clock.now) == seen_) {
           std::int64_t passes = passes_before_edge(deck, clock, loop.cycles);
-          if (loop.step < 0) {
-            passes = std::min<std::int64_t>(passes, (cpu.Regs[static_cast<std::size_t>(loop.counter)] + 255) & 0xFF);
+          if (loop.ends_at_zero) {
+            const int counter = cpu.Regs[static_cast<std::size_t>(loop.counter)];
+            const int left = (loop.step > 0 ? 255 - counter : counter + 255) & 0xFF; // the passes that jump back
+            passes = std::min<std::int64_t>(passes, left);
           }
           skip(cpu, deck, clock, passes, loop.cycles, loop.fetches);
           if (loop.counter >= 0) {
