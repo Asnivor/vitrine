@@ -667,6 +667,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "5cadac4c8ada2811",
+        "audio": "e16bcdb30a0c168e",
+        "memory": "159cbf53ad817ced",
+        "lag_frames": 286
       }
     },
     {
@@ -687,6 +693,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "a4430afb77995368",
+        "audio": "7bb9aa7e625aea19",
+        "memory": "b0683875bec98c1c",
+        "lag_frames": 286
       }
     },
     {
@@ -703,7 +715,13 @@
             "Key 1"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "fba4c402431a8642",
+        "audio": "d994da9c321ec1d6",
+        "memory": "b930b4ea9618c7f8",
+        "lag_frames": 329
+      }
     },
     {
       "name": "512 dots in four colours",
@@ -719,7 +737,13 @@
             "Key 2"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "9320076bf4578ffe",
+        "audio": "d994da9c321ec1d6",
+        "memory": "d3322e8d630c1f60",
+        "lag_frames": 329
+      }
     },
     {
       "name": "256 dots in sixteen colours",
@@ -735,7 +759,13 @@
             "Key 3"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "cb4f838f6950aa29",
+        "audio": "d994da9c321ec1d6",
+        "memory": "d446b0b7c4a08b9e",
+        "lag_frames": 329
+      }
     },
     {
       "name": "the picture scrolled by 64 lines",
@@ -764,6 +794,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "84413a03f9ab3828",
+        "audio": "7bb9aa7e625aea19",
+        "memory": "1940c84ff7e70d03",
+        "lag_frames": 309
       }
     }
   ]

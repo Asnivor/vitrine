@@ -427,6 +427,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "2a07e966cfc2a380",
+        "audio": "f240dab66c19e42c",
+        "memory": "9a89ed5fe7469a5c",
+        "lag_frames": 218
       }
     },
     {
@@ -823,13 +829,19 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "6cabd8b2b9a64fa9",
+        "audio": "6fff06d51f5b8e7d",
+        "memory": "9a89ed5fe7469a5c",
+        "lag_frames": 191
       }
     },
     {
       "name": "no graphics board",
       "sync": {
         "model": "cos40",
-        "graphics": false
+        "graphics": "false"
       },
       "frames": 290,
       "text": {
@@ -846,6 +858,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "2939a475ce2cdf3a",
+        "audio": "9689fa8aa82602ed",
+        "memory": "9a89ed5fe7469a5c",
+        "lag_frames": 175
       }
     },
     {
@@ -876,6 +894,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "b3e9625cfe417a27",
+        "audio": "6b3c9f053f27190d",
+        "memory": "9a89ed5fe7469a5c",
+        "lag_frames": 219
       }
     },
     {
@@ -906,6 +930,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "051b0da47e70dc77",
+        "audio": "486c5e71b20b4701",
+        "memory": "9a89ed5fe7469a5c",
+        "lag_frames": 219
       }
     },
     {
@@ -936,6 +966,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "3f129cfc107f0f0e",
+        "audio": "ba69388e97c508ec",
+        "memory": "9a89ed5fe7469a5c",
+        "lag_frames": 212
       }
     },
     {
@@ -966,6 +1002,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "605f546f996aa501",
+        "audio": "68f5c531a10e56b4",
+        "memory": "9a89ed5fe7469a5c",
+        "lag_frames": 218
       }
     },
     {
@@ -996,6 +1038,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "4126a6b1bf2ae05b",
+        "audio": "68f5c531a10e56b4",
+        "memory": "9a89ed5fe7469a5c",
+        "lag_frames": 218
       }
     },
     {
@@ -1026,6 +1074,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "cf3ba31ac07820b9",
+        "audio": "68f5c531a10e56b4",
+        "memory": "9a89ed5fe7469a5c",
+        "lag_frames": 218
       }
     }
   ]
