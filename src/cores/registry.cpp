@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "cores/applix/applix.h"
+#include "cores/cortex/cortex.h"
+#include "cores/dai/dai.h"
+#include "cores/pegasus/pegasus.h"
+#include "cores/poly1/poly1.h"
 #include "cores/registry.h"
 
 #include "cores/adam/adam.h"
@@ -77,6 +82,7 @@
 #include "cores/testcore/testcore.h"
 #include "cores/thomson/thomson.h"
 #include "cores/ti99/ti99.h"
+#include "cores/triton/triton.h"
 #include "cores/trs80/trs80.h"
 #include "cores/tvc/tvc.h"
 #include "cores/ut88/ut88.h"
@@ -119,11 +125,13 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &adam_factory(),       &fm7_factory(),        &tvc_factory(),        &mz2500_factory(),   &kc85_factory(),
       &amiga_factory(),      &pc6001_factory(),     &microtan_factory(),   &osi_factory(),      &hector_factory(),
       &archimedes_factory(), &atarist_factory(),    &x68000_factory(),     &ql_factory(),       &mac_factory(),
-      &apple2gs_factory(), &z1013_factory(), &specialist_factory(), &lviv_factory(), &primo_factory(),
+      &apple2gs_factory(),   &z1013_factory(),      &specialist_factory(), &lviv_factory(),     &primo_factory(),
       &orion128_factory(), &pc98_factory(), &pc88va_factory(), &fmtowns_factory(), &ibmpc_factory(),
       &bk_factory(), &newbrain_factory(), &korvet_factory(), &agat_factory(), &uknc_factory(), &dvk_factory(),
       &vector06_factory(), &pmd85_factory(), &pasopia_factory(), &kc87_factory(), &z88_factory(),
-      &m100_factory(), &tutor_factory(), &ut88_factory(), &jukebox_factory(), &testcore_factory(),
+      &m100_factory(), &tutor_factory(), &ut88_factory(), &dai_factory(), &pegasus_factory(),
+      &applix_factory(), &triton_factory(), &cortex_factory(), &poly1_factory(), &jukebox_factory(),
+      &testcore_factory(),
   });
   return kCores;
 }

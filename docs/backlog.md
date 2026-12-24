@@ -119,6 +119,12 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | Specialist | [specialist.md](specialist.md) §9 | A ROM disk (no dump), the MX's later controllers, the Lik's own keyboard rows, Pango on the Lik |
 | PK-01 Lviv | [lviv.md](lviv.md) §9 | Snapshots (none here), the printer, five programs that stop with a BASIC error, seven whose second part doesn't end |
 | UT-88, Micro-80 | [ut88.md](ut88.md) §9 | The Micro-80's vertical blanking, the UT-88's cursor on a real one, the PROM programmer |
+| DAI | [dai.md](dai.md) §9 | The AM9511, disks and cards on the outside bus, Dai Runner |
+| Aamber Pegasus | [pegasus.md](pegasus.md) §7 | The user port, a photograph for the card |
+| Applix 1616 | [applix.md](applix.md) §7 | The SCSI hard disk, the mouse, more software, a photograph for the card |
+| Transam Triton | [triton.md](triton.md) §9 | The disk system (no ROMs), 8K BASIC's `SAVE`, a photograph for the cards |
+| Powertran Cortex | [cortex.md](cortex.md) §7 | The V9938 and TMS2797 boards, the memory mapper, a photograph for the card |
+| Polycorp Poly | [poly1.md](poly1.md) §8 | The Proteus's Z80 and CP/M, a second Poly on the network, a photograph for the cards |
 | Korvet | [korvet.md](korvet.md) | Memory waits (no measurement), the classroom network, the serial mouse, the printer |
 | Agat | [agat.md](agat.md) | The printer card, the keys К1 to К9, the 140K card's own PROMs, the Agat-7's larger boards |
 | UKNC | [uknc.md](uknc.md) §8 | The IDE hard disk, the AY, the Covox, the mouse |
