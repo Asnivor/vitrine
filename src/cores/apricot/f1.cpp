@@ -38,14 +38,17 @@ using namespace vitrine::emu;
 
 constexpr int kClockHz = 4'666'667; // 14 MHz / 3
 
-// 312 lines of 896 dots at 14 MHz.
-constexpr int kLines = 312;
+// Lines of 896 dots at 14 MHz: 312 of them, or 260 when 200 are shown. A frame here is the longer one's.
 constexpr int kLineDots = 896;
 constexpr int kDotsPerClock = 3;
-constexpr int kFrameClocks = kLines * kLineDots / kDotsPerClock;
 constexpr int kWidth = 640;
+constexpr int kBlankDots = kLineDots - kWidth; // at the start of each line
 constexpr int kHeight = 256;
+constexpr int kLines = 312;
 constexpr int kShortHeight = 200;
+constexpr int kShortLines = 260;
+constexpr int kFrameClocks = kLines * kLineDots / kDotsPerClock;
+constexpr std::size_t kSharedBytes = 256 * 1024; // the memory that the display reads
 
 constexpr std::uint32_t kPaletteStart = 0xE0000;
 constexpr std::uint32_t kPaletteEnd = 0xE0020;
@@ -135,14 +138,13 @@ public:
     keyboard_.sample(input);
     unit_.run(clock_ - frame_cycle_ + frame_cycles_);
     run_to(unit_.now());
-    next_line_ = 0;
     return end_frame(flags);
   }
 
   [[nodiscard]] VideoView video() const override {
     constexpr int kVirtualWidth = 640;
     constexpr int kVirtualHeight = 480;
-    return {picture_.data(), kWidth, short_picture_ ? kShortHeight : kHeight, kWidth, kVirtualWidth, kVirtualHeight};
+    return {picture_.data(), kWidth, height(), kWidth, kVirtualWidth, kVirtualHeight};
   }
 
   void put_settings(const SettingsValues& settings) override {
@@ -158,7 +160,8 @@ public:
       archive.sync("printer_data", printer_data_);
       archive.sync("acknowledge_until", acknowledge_until_);
       archive.sync("side", side_);
-      archive.sync("next_line", next_line_);
+      archive.sync("line", line_);
+      archive.sync("line_start", line_start_);
       archive.sync("short_picture", short_picture_);
       archive.sync("baud_pulses", baud_pulses_);
       archive.sync("floppy_time", floppy_time_);
@@ -207,8 +210,19 @@ public:
       palette_[address - kPaletteStart] = value;
     }
   }
-  // The display takes its memory cycles between the processor's; what that costs it isn't known.
-  [[nodiscard]] static int memory_wait(std::uint32_t) { return 0; }
+  // While a line is shown, the display leaves the processor one memory cycle in every 16 dots.
+  [[nodiscard]] int memory_wait(std::uint32_t address) const {
+    constexpr int kSlotDots = 16;
+    if (address >= kSharedBytes || line_ >= height()) {
+      return 0;
+    }
+    const std::int64_t dot = unit_.now() * kDotsPerClock - line_start_;
+    if (dot < kBlankDots || dot >= kLineDots) {
+      return 0;
+    }
+    const auto past = static_cast<int>(dot % kSlotDots);
+    return past == 0 ? 0 : (kSlotDots - past + kDotsPerClock - 1) / kDotsPerClock;
+  }
   [[nodiscard]] static int io_wait(std::uint16_t) { return 0; }
 
   std::uint16_t read_io(std::uint16_t port, bool word) {
@@ -265,7 +279,7 @@ private:
   static constexpr std::int64_t kClocksPerTimerClock = 2;
 
   // The eight lines by their addresses.
-  enum Line : std::uint8_t { kDriveA, kHeadLoad, kMotor, kShort, kWide, kLight0, kLight1, kStrobe, kLineCount };
+  enum Line : std::uint8_t { kDriveA, kHeadLoad, kMotor, kTall, kWide, kLight0, kLight1, kStrobe, kLineCount };
 
   void power_on() override {
     std::ranges::fill(ram_, std::uint8_t{0});
@@ -381,30 +395,30 @@ private:
   // ---- the display ----
   // A table in memory says where each line starts. A word gives eight dots of two bits or, in 40 columns, four of four.
   void run_video() {
-    while (next_line_ < kLines && next_line_ * kLineDots <= frame_cycle_ * kDotsPerClock) {
-      const int height = lines_[kShort] != 0 ? kShortHeight : kHeight;
-      if (next_line_ == 0) {
-        short_picture_ = height == kShortHeight;
+    while (line_start_ + kLineDots <= clock_ * kDotsPerClock) {
+      if (line_ < height()) {
+        draw_line(line_);
       }
-      if (next_line_ < height) {
-        draw_line(next_line_);
-      } else if (next_line_ == height) {
+      line_start_ += kLineDots;
+      ++line_;
+      if (line_ == height()) {
         timers_.pulse_trigger(kFrameTimer, clock_ / kClocksPerTimerClock);
       }
-      ++next_line_;
+      if (line_ >= (short_picture_ ? kShortLines : kLines)) {
+        line_ = 0;
+        short_picture_ = lines_[kTall] == 0;
+      }
     }
   }
+  [[nodiscard]] int height() const { return short_picture_ ? kShortHeight : kHeight; }
 
   [[nodiscard]] int video_word(std::uint32_t address) const {
-    const std::size_t at = address % (256 * 1024);
+    const std::size_t at = address % kSharedBytes;
     return ram_[at] | ram_[at + 1] << 8;
   }
 
   // Each colour is a bit for each gun and one for all three.
   [[nodiscard]] std::uint32_t colour(int index) const {
-    if (index == 0) {
-      return 0xFF000000; // the ROM sets it to white and nothing on the screen is: it must be the border's or unused
-    }
     const int value = palette_[static_cast<std::size_t>(index) * 2];
     const int bright = value & 1;
     const auto gun = [&](int bit) {
@@ -466,7 +480,8 @@ private:
   }
 
   // The loudspeaker is on the SIO's data line. Channel A is synchronous, so with nothing to send the chip repeats its
-  // synchronising character, which the ROM has set to 01010101: a tone. Two modem lines set how loud it is.
+  // synchronising character, which the ROM has set to 01010101: a tone. A program can send other patterns as data. Two
+  // modem lines set how loud it is.
   void clock_speaker(std::int64_t time) {
     constexpr int kSyncCharacter = 6;
     constexpr int kTransmitControl = 5;
@@ -474,10 +489,12 @@ private:
     constexpr int kSofter = 0x80;  // DTR
     constexpr int kTransmits = 0x08;
     constexpr int kLoudest = 6000;
-    speaker_bit_ = static_cast<std::uint8_t>((speaker_bit_ + 1) & 7);
+    const bool sending = serial_.tx_busy(kKeyboardChannel);
+    speaker_bit_ = sending ? std::uint8_t{7} : static_cast<std::uint8_t>((speaker_bit_ + 1) & 7);
     const int control = serial_.wr(kKeyboardChannel, kTransmitControl);
-    const bool high =
-        (control & kTransmits) == 0 || (serial_.wr(kKeyboardChannel, kSyncCharacter) >> speaker_bit_ & 1) != 0;
+    const bool pattern = sending ? serial_.synchronous_bit(kKeyboardChannel)
+                                 : (serial_.wr(kKeyboardChannel, kSyncCharacter) >> speaker_bit_ & 1) != 0;
+    const bool high = (control & kTransmits) == 0 || pattern;
     const int quieter = ((control & kSofter) != 0 ? 2 : 0) + ((control & kSoftest) != 0 ? 1 : 0);
     const int level = high ? 0 : (kLoudest >> quieter) * volume_ / 100;
     if (level != sound_level_) {
@@ -489,7 +506,7 @@ private:
 
   void run_keyboard() {
     constexpr std::int64_t kCrystalHz = 32'768;
-    constexpr std::int64_t kCharacterClocks = kClockHz / 500; // the real rate isn't known
+    constexpr std::int64_t kCharacterClocks = std::int64_t{kClockHz} * 8 * 260 / 1'000'000; // bits of 260 us
     keyboard_.run_clock_to(clock_ / kClockHz * kCrystalHz + clock_ % kClockHz * kCrystalHz / kClockHz);
     if (keyboard_.waiting() && clock_ >= key_time_) {
       key_time_ = clock_ + kCharacterClocks;
@@ -524,7 +541,8 @@ private:
   std::int64_t acknowledge_until_ = 0;
   bool interrupt_end_ = false;
 
-  int next_line_ = 0;
+  int line_ = 0;                // the one the display is on
+  std::int64_t line_start_ = 0; // in dots
   bool short_picture_ = false;
   std::int64_t baud_pulses_ = 0;
   std::int64_t key_time_ = 0;

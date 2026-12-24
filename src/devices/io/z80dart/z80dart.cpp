@@ -38,10 +38,19 @@ int Z80Dart::char_pulses(const Channel& c) const {
   static constexpr int kData[4] = {5, 7, 6, 8};
   const int data = kData[(c.wr[5] >> 5) & 3];
   const int parity = (c.wr[4] & 1) != 0 ? 1 : 0;
+  if ((c.wr[4] & 0x0C) == 0) {
+    return data + parity;  // an SIO's synchronous modes: a clock a bit, and nothing round the character
+  }
   const int stop2 = ((c.wr[4] >> 2) & 3) == 3 ? 4 : ((c.wr[4] >> 2) & 3) == 2 ? 3 : 2;  // in half bits
   static constexpr int kDivisor[4] = {1, 16, 32, 64};
   const int divisor = kDivisor[(c.wr[4] >> 6) & 3];
   return ((2 * (1 + data + parity) + stop2) * divisor + 1) / 2;
+}
+
+bool Z80Dart::synchronous_bit(int channel) const {
+  const auto& c = ch_[ch(channel)];
+  const int sent = char_pulses(c) - c.tx_count;
+  return sent < 0 || sent > 7 || ((c.tx_shift >> sent) & 1) != 0;
 }
 
 void Z80Dart::start_tx(Channel& c) {

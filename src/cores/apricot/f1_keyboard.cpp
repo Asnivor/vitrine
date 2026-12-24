@@ -34,9 +34,10 @@ constexpr int kControl = 0x58;
 constexpr std::array<std::uint8_t, 16> kNibbles = {0x80, 0x07, 0x19, 0x9E, 0x2A, 0xAD, 0xB3, 0x34,
                                                    0xCB, 0x4C, 0x52, 0xD5, 0x61, 0xE6, 0xF8, 0x7F};
 
-// In frames; the real keyboard's speed isn't known.
+// In frames. The manual gives the two rates, 125 and 55 ms, but not how long the first repeat takes.
 constexpr std::uint16_t kFirstRepeat = 25;
-constexpr std::uint16_t kNextRepeat = 4;
+constexpr std::uint16_t kSlowRepeat = 6;
+constexpr std::uint16_t kFastRepeat = 3;
 
 int place_of(int key) {
   const auto found = std::ranges::find(kPlaces, static_cast<std::uint8_t>(key));
@@ -49,7 +50,8 @@ int place_of(int key) {
 
 bool is_shift(int key) { return key == kShiftLeft || key == kShiftRight || key == kControl; }
 
-// The PC's keys, less those that this keyboard hasn't got. The key for the time has the place of one of them.
+// The PC's keys, less those that this keyboard hasn't got. The clock's keys and the one for
+// the speed of the repeat have the places of three of them.
 std::vector<MatrixRow> rows() {
   constexpr int kFunction2 = 0x0A;
   std::vector<MatrixRow> rows = keyboard_rows();
@@ -61,7 +63,11 @@ std::vector<MatrixRow> rows() {
         key = MatrixKey{};
         key.width = width;
         if (code == kFunction2) {
-          key = {"Key Time", "TIME", "", "", -1, 0, "Right Alt + 8", width, MatrixKey::kAccent};
+          key = {"Key Time", "TIME DATE", "", "", -1, 0, "Right Alt + 8", width, MatrixKey::kAccent};
+        } else if (code == kFunction2 + 1) {
+          key = {"Key Set Time", "SET TIME", "", "", -1, 0, "Right Alt + 9", width, MatrixKey::kAccent};
+        } else if (code == kFunction2 + 2) {
+          key = {"Key Repeat Rate", "RPT RATE", "", "", -1, 0, "Right Alt + 0", width, MatrixKey::kAccent};
         }
       }
     }
@@ -72,7 +78,8 @@ std::vector<MatrixRow> rows() {
 } // namespace
 
 F1Keyboard::F1Keyboard(emu::ControllerDefinition& controller)
-    : matrix_(controller, rows()), time_(matrix_.key_index("Key Time")) {}
+    : matrix_(controller, rows()), time_(matrix_.key_index("Key Time")),
+      set_time_(matrix_.key_index("Key Set Time")), repeat_rate_(matrix_.key_index("Key Repeat Rate")) {}
 
 std::map<std::string, std::string> F1Keyboard::bindings() { return MatrixKeyboard::bindings(rows()); }
 
@@ -83,6 +90,11 @@ void F1Keyboard::power_on() {
   held_ = 0;
   wait_ = 0;
   time_down_ = false;
+  set_time_down_ = false;
+  repeat_rate_down_ = false;
+  fast_ = false;
+  setting_ = false;
+  digit_count_ = 0;
 }
 
 void F1Keyboard::sample(const emu::InputFrame& input) {
@@ -101,7 +113,7 @@ void F1Keyboard::sample(const emu::InputFrame& input) {
       const int key = static_cast<int>(line) * 8 + bit;
       const int place = place_of(key);
       if ((pressed >> bit & 1) != 0 && place >= 0) {
-        send(shifts, place);
+        press(key, shifts);
         held_ = static_cast<std::uint8_t>(key);
         wait_ = kFirstRepeat;
       }
@@ -114,7 +126,7 @@ void F1Keyboard::sample(const emu::InputFrame& input) {
     --wait_;
     if (wait_ == 0) {
       send(shifts | kRepeated, place_of(held_));
-      wait_ = kNextRepeat;
+      wait_ = fast_ ? kFastRepeat : kSlowRepeat;
     }
   }
 
@@ -123,6 +135,61 @@ void F1Keyboard::sample(const emu::InputFrame& input) {
     send_time();
   }
   time_down_ = time;
+
+  const bool setting = matrix_.pressed(set_time_);
+  if (setting && !set_time_down_) {
+    constexpr int kSetTime = 0x1C;
+    send(shifts, kSetTime);
+    setting_ = true;
+    digit_count_ = 0;
+  }
+  set_time_down_ = setting;
+
+  const bool rate = matrix_.pressed(repeat_rate_);
+  if (rate && !repeat_rate_down_) {
+    fast_ = !fast_;
+  }
+  repeat_rate_down_ = rate;
+}
+
+void F1Keyboard::press(int key, int shifts) {
+  if (setting_) {
+    set_time(key);
+  }
+  send(shifts, place_of(key));
+}
+
+// The keypad's ten digits, then any key to start the clock from them. Any other key before that leaves it as it was.
+void F1Keyboard::set_time(int key) {
+  constexpr std::array<int, 10> kKeypad = {0x5E, 0x54, 0x55, 0x56, 0x43, 0x44, 0x45, 0x31, 0x32, 0x33};
+  const auto digit = std::ranges::find(kKeypad, key);
+  if (digit_count_ < digits_.size() && digit != kKeypad.end()) {
+    digits_[digit_count_] = static_cast<std::uint8_t>(digit - kKeypad.begin());
+    ++digit_count_;
+    return;
+  }
+  setting_ = false;
+  if (digit_count_ < digits_.size()) {
+    return;
+  }
+  constexpr std::array<std::uint8_t, 10> kRegisters = {5, 4, 3, 2, 8, 7, 10, 9, 12, 11}; // tens before units
+  constexpr std::uint8_t kSeconds = 0;
+  constexpr std::uint8_t kTensOfSeconds = 1;
+  constexpr std::uint8_t kTensOfHours = 5;
+  constexpr std::uint8_t kTensOfDays = 8;
+  constexpr int kCounts24 = 8;
+  const int year = digits_[8] * 10 + digits_[9];
+  const int leap_years = (4 - year % 4) % 4 << 2; // which the clock is told beside the tens of days
+  for (std::size_t index = 0; index < digits_.size(); ++index) {
+    const std::uint8_t reg = kRegisters[index];
+    const int flags = reg == kTensOfHours ? kCounts24 : reg == kTensOfDays ? leap_years : 0;
+    clock_.write_address(reg);
+    clock_.write(static_cast<std::uint8_t>(digits_[index] | flags));
+  }
+  for (const std::uint8_t reg : {kSeconds, kTensOfSeconds}) {
+    clock_.write_address(reg);
+    clock_.write(0);
+  }
 }
 
 // Fifteen numbers after a header, each with its place: a zero, hours, minutes, seconds, day, month, year and two more.
@@ -130,6 +197,7 @@ void F1Keyboard::send_time() {
   constexpr int kHeader = 0x13;
   constexpr int kTimeDigit = 4;
   constexpr int kTensOfHours = 5;
+  constexpr int kTensOfDays = 8;
   constexpr std::array<int, 12> kDigits = {5, 4, 3, 2, 1, 0, 8, 7, 10, 9, 12, 11}; // the clock's registers
   send(0, kHeader);
   for (int place = 1; place <= 15; ++place) {
@@ -138,8 +206,8 @@ void F1Keyboard::send_time() {
       const int reg = kDigits[static_cast<std::size_t>(place - 2)];
       clock_.write_address(static_cast<std::uint8_t>(reg));
       digit = clock_.read();
-      if (reg == kTensOfHours) {
-        digit &= 3; // the rest says that it counts 24
+      if (reg == kTensOfHours || reg == kTensOfDays) {
+        digit &= 3; // the rest says that it counts 24, and which years are leap ones
       }
     }
     send(kTimeDigit, digit << 4 | place);
@@ -172,6 +240,12 @@ void F1Keyboard::sync_state(emu::StateArchive& archive) {
     archive.sync("held", held_);
     archive.sync("wait", wait_);
     archive.sync("time_down", time_down_);
+    archive.sync("set_time_down", set_time_down_);
+    archive.sync("repeat_rate_down", repeat_rate_down_);
+    archive.sync("fast", fast_);
+    archive.sync("setting", setting_);
+    archive.sync("digit_count", digit_count_);
+    archive.sync_array("digits", std::span(digits_));
     clock_.sync_state(archive);
   });
 }

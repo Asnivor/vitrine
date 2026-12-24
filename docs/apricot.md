@@ -30,15 +30,21 @@ Written (2026-12-23); see [dos8088-progress.md](dos8088-progress.md) for what ha
 - **Xi's hard disk.** A WD1010 with 8K of memory, which the ROM fills or empties up to 16 sectors at a time. Tracks have
   16 sectors of 512 bytes; the disk's label says how many heads there are.
 
-**F1 and F2**
-- **Display.** Out of the main memory. A table at &1E00 says where each line starts. The palette has 16 entries at
-  &E0000; the first isn't seen, as in MAME.
+**F1 and F2** (from ACT's Technical Reference)
+- **Display.** Out of the first 256K of memory. A table at &1E00 says where each line starts, and a palette at &E0000
+  gives each of 16 numbers a colour. 256 lines at 50 Hz or 200 at 60 Hz. MAME has these two the wrong way round, and
+  hides the palette's first colour, which is like any other. A frame here is always 1/50 s, so 200 lines at 60 Hz are
+  shown at 50.
+- **Waits.** While a line is shown the processor has one memory cycle in 16 dots (40 to a line); otherwise it runs freely.
+  Where in the 16 dots its cycle falls isn't known.
 - **Disks.** No DMA: the WD2797's data request releases the processor's `WAIT`, and its interrupt is the NMI.
 - **Timers and serial lines.** A Z80 CTC and SIO. The program tells them that an interrupt has ended by writing a Z80's
   RETI to port &30.
-- **Sound.** The SIO's data line drives the loudspeaker: it repeats 01010101 at a speed the CTC sets.
-- **Keyboard.** Infra-red, one way. Its codes were read from the ROM: three numbers of four bits a key. `Key Time` sends
-  the date and time; the ROM waits ten seconds for it before it starts a disk.
+- **Sound.** The SIO's data line drives the loudspeaker: it repeats a pattern, 01010101 from the ROM, or sends a program's
+  own, at a speed the CTC sets and with one of four volumes.
+- **Keyboard.** Infra-red, one way, at 3.85 kbit/s: four bytes a key, the last three in a Hamming code. It repeats keys
+  itself, 8 or 18 times a second (`Key Repeat Rate` changes it). `Key Time` sends the date and time; the ROM waits ten
+  seconds for it before it starts a disk. `Key Set Time`, ten digits on the keypad (HHMMDDMMYY) and any key set the clock.
 
 ## 4. Media
 
@@ -55,11 +61,11 @@ is chosen; the F1 and F2 need theirs.
 
 ## 6. Not known, or not done
 
-- What the F1's display costs its processor; how fast its keyboard sends and repeats; its trackball's messages.
+- How long the F1's keyboard waits before it repeats a key; its mouse's messages.
 - The RS-232 ports have nothing connected. The printer is always ready, and what is printed is kept.
 - The Xi's floppy and hard disk times are typical, not measured.
 
 ## 7. Sources
 
-MAME's `apricot.cpp`, `apricotf.cpp`, `winchester.cpp` and `hle.cpp` (Dirk Best, GPL-2.0-or-later), Intel's 8089 manual,
+ACT's *Apricot F1 Technical Reference* and MAME's `apricot.cpp`, `apricotf.cpp`, `winchester.cpp` and `hle.cpp` (Dirk Best, GPL-2.0-or-later), Intel's 8089 manual,
 and the ROMs, disassembled.

@@ -107,3 +107,20 @@ TEST_CASE("Z80 DART: its state round-trips", "[z80dart]") {
   REQUIRE(line2.sent.size() == 1);
   CHECK(line2.sent[0] == 'X');
 }
+
+TEST_CASE("Z80 DART: an SIO's synchronous character is eight clocks, its bits alone", "[z80dart]") {
+  Z80Dart d;
+  Line line;
+  setup(d, line);
+  d.write(0, true, 0x04);
+  d.write(0, true, 0x00);
+  d.write(0, false, 0xA3);
+  int bits = 0;
+  for (int i = 0; i < 8; ++i) {
+    CHECK(line.sent.empty());
+    bits |= d.synchronous_bit(0) ? 1 << i : 0;
+    d.clock(0);
+  }
+  CHECK(bits == 0xA3);
+  REQUIRE(line.sent.size() == 1);
+}

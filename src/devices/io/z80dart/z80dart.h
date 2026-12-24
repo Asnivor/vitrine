@@ -55,6 +55,9 @@ public:
   [[nodiscard]] std::uint8_t wr(int channel, int r) const { return ch_[ch(channel)].wr[static_cast<std::size_t>(r & 7)]; }
   [[nodiscard]] bool tx_busy(int channel) const { return ch_[ch(channel)].tx_shifting; }
 
+  // The transmit line's bit now, for a channel in a synchronous mode with a character going out.
+  [[nodiscard]] bool synchronous_bit(int channel) const;
+
   void sync_state(emu::StateArchive& ar);
 
 private:
