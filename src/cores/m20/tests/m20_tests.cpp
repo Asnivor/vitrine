@@ -85,7 +85,8 @@ TEST_CASE("M20: a machine without a memory card passes the ROM's test (local)", 
   if (!have_firmware(kCore, true)) {
     SKIP("the M20's ROMs are not in tests/data/local/firmware");
   }
-  for (const char* rom : {"1.0", "2.0d", "2.0f"}) {
+  // Not ROM 1.0: each of its tables of the memory (at 07CE) wants the first card's block at <<2>>C000.
+  for (const char* rom : {"2.0d", "2.0f"}) {
     INFO(rom);
     const auto session = boot(kCore, {{"rom", rom}, {"memory", "128"}});
     run(*session, 30 * kFramesPerSecond);

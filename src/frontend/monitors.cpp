@@ -338,6 +338,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "lviv") {
     return find_bezel("tv"); // its own RGB lead went to a colour television
   }
+  if (core == "ut88") {
+    return find_bezel("bwtv"); // their builders' own black-and-white televisions
+  }
   if (core == "rx78") {
     return find_bezel("tv"); // its picture went to a television, by RF or composite video
   }
@@ -382,6 +385,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   }
   if (core == "uknc") {
     return find_bezel("cm8833"); // it was sold with a colour or a monochrome monitor of its own
+  }
+  if (core == "dvk") {
+    return find_bezel("bwtv"); // its own monochrome monitor, the Elektronika MS 6105, isn't drawn: a plain set is
   }
   if (core == "korvet") {
     return find_bezel("cm8833"); // it was sold with a colour or monochrome monitor of its own

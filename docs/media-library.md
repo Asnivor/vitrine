@@ -242,7 +242,7 @@ to 64 MB. They have been tried so:
 | DragonDOS (and SuperDOS) | the Dragon's VDK, and JVC with or without its header; both copies of the directory are kept | yes |
 | OS-9 (RBF) | the Dragon's and the Color Computer's, NitrOS-9's too: folders, dates and attributes. Disks whose map has a bit for several sectors are read only. A first track with fewer sectors than the others (the Dragon Beta's) is allowed for | yes |
 | Agat DOS | the Agat's 840K disks (DSK, NIB, IM, AIM), Apple DOS 3.3 with 21 sectors, and Russian names | no |
-| RT-11 | the disks of the UKNC and the BK (DSK, IMG, BKD) in DEC's system, FODOS and RAFOS too | no |
+| RT-11 | the disks of the UKNC, the DVK and the BK (DSK, IMG, BKD) in DEC's system, FODOS and RAFOS too; and an RX01's 8-inch disk, whose image has its sectors as they lie | no |
 | Microsoft's disk BASICs | the Color Computer's Disk BASIC, Thomson's DOS (each side a volume of its own), F-BASIC on the FM-7, N88-BASIC and N-BASIC on the PC-88 and PC-98; one reader with a table of layouts | no |
 | Macintosh MFS and HFS | names in UTF-8; a resource fork is listed beside its file as `name.rsrc` | no |
 | ISO 9660 | CDs as ISO, CHD, or a cue sheet with its tracks beside it, with Joliet's long names | no |
@@ -269,7 +269,7 @@ block is missing or its check is wrong. What a game's own loader reads has no he
 | Primo | PTP, PRI |
 | Galaksija | GTP |
 | PC-8801, PC-6001, MULTI 8 | CMT, T88, P6, P6T and CAS |
-| Radio-86RK and its relatives, Specialist, Orion-128 | RK, RKR, RKA, GAM, RKS, RKO and the like |
+| Radio-86RK and its relatives, Specialist, Orion-128, UT-88 and Micro-80 | RK, RKR, RKA, RKU, RK8, GAM, PKI, RKS, RKO and the like |
 | PK-01 Lviv | LVT, LVR, LV0 to LV5 |
 | Sanyo PHC-25 | PHC |
 | DAI | DAI, and the same files as BAS, BIN and TAB |

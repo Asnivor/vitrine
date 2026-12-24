@@ -401,6 +401,21 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("uknc", "a.bin", {}) == "~250{2}\n");
   CHECK(loading("uknc", "a.wav", {}) == "~250{5}\n~50{Play}");
   CHECK(loading("bk", "a.img", {}, {{"model", "bk-0011m"}}).empty());
+  // a UT-88's monitor loads a tape and runs it from its first address; the first module's keypad only loads
+  const std::vector<std::uint8_t> at_3000{0x30, 0x00, 0x30, 0x03, 1, 2, 3, 4};
+  CHECK(loading("ut88", "a.rku", at_3000) == "~60I\n{Play}{Tape}G3000\n");
+  CHECK(loading("ut88", "a.wav", {}) == "~60I\n{Play}");
+  CHECK(loading("radio86rk", "a.rkp", at_3000, {{"model", "Partner 01.01"}}) == "~120I\n{Play}{Tape}G3000\n");
+  CHECK(loading("radio86rk", "a.cpm", {}, {{"model", "Partner 01.01"}}) == "~120E2\n");
+  CHECK(loading("radio86rk", "a.rk", at_3000) == "~150I\n{Play}{Tape}G3000\n"); // the Radio-86RK's own
+  CHECK(loading("ut88", "a.pki", {0xE6, 0xC0, 0x00, 0xC0, 0x01, 1, 2}, {{"model", "ut-88-board"}}) ==
+        "~60{A*10}~10{0*10}~10{0*10}~10{0*10}~10{0*10}~10{Play}{Tape}{6*20}");
+  CHECK(loading("ut88", "a.rom", {}, {{"model", "micro-80"}, {"monitor", "rk"}}) == "~200R7E00,7FFF\nG0\n");
+  CHECK(loading("ut88", "a.rom", {}, {{"model", "micro-80"}}).empty());
+  CHECK(loading("ut88", "a.rk8", at_3000, {{"model", "kristall-2"}, {"monitor", "kristall-2"}}) ==
+        "~60{Play}I\n{Tape}J3000\n");
+  CHECK(loading("ut88", "a.rk8", at_3000, {{"model", "micro-80"}, {"monitor", "rk"}}) ==
+        "~200I\n{Play}{Tape}G3000\n");
   // a Pasopia asks its questions first, the 7 one more
   CHECK(loading("pasopia", "a.wav", {}) == "~300\n~100\n~150CLOAD\n{Play}{Tape}RUN\n");
   CHECK(loading("pasopia", "a.wav", {}, {{"model", "pasopia"}}) == "~300\n~150CLOAD\n{Play}{Tape}RUN\n");

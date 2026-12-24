@@ -32,6 +32,7 @@ enum K1801Vm2Request : std::uint8_t {
 //   static constexpr std::uint16_t kSelect;   // the "non-addressable register": its high byte is where the HALT mode's
 //                                             // vectors begin; bit 7 set says that there is no program for the FIS
 //                                             codes
+//   std::uint16_t select_register();          // optional: what RSEL reads, if switches set its low bits
 //   bool read_word(std::uint16_t address, bool halt, std::uint16_t& value);      // the address is even
 //   bool write_word(std::uint16_t address, bool halt, std::uint16_t value);
 //   bool write_byte(std::uint16_t address, bool halt, std::uint8_t value);
@@ -1118,7 +1119,11 @@ private:
       single_step_ = code >= 014;
       refill();
     } else if (code == 020) { // RSEL
-      result = Link::kSelect;
+      if constexpr (requires(Link& link) { link.select_register(); }) {
+        result = link_.select_register();
+      } else {
+        result = Link::kSelect;
+      }
     } else if (code == 021) { // MFUS: MOV (R5)+,R0 from the USER mode's space
       const std::uint16_t address = registers_[5];
       registers_[5] = static_cast<std::uint16_t>(address + 2);

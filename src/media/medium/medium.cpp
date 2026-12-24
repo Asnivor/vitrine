@@ -515,7 +515,7 @@ void settle(Medium& m) {
   }
   const auto files = m.volumes.front().files->name();
   const auto fits = [&](const Format& f) {
-    static constexpr std::array<std::pair<std::string_view, std::string_view>, 18> kUsual = {
+    static constexpr std::array<std::pair<std::string_view, std::string_view>, 19> kUsual = {
         {{"Commodore", "d64 d71 d81 d80 d82"},
          {"AmigaDOS", "adf hdf"},
          {"PFS3", "hdf"},
@@ -533,6 +533,7 @@ void settle(Medium& m) {
          {"Agat DOS", "agat aim"},
          {"RT-11", "sectors bkd"},
          {"CP/M (Juku)", "juk"},
+         {"CP/M (IQ 151)", "iqd"},
          {"", "sectors hdf"}}};
     const auto usual = std::ranges::find_if(kUsual, [&](const auto& u) { return files.starts_with(u.first); });
     return usual->second.find(f.id) != std::string_view::npos;
