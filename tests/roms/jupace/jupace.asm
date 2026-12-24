@@ -199,6 +199,8 @@ start:
         call hex
 
 ; ---- the frame interrupt ----
+; It lasts eight lines, 1664 cycles, and this handler is shorter, so FRAMES goes up by sixteen or so each time and the
+; count is of what is left of the frame: 35 cycles a loop, about 1806.
         ei
         ld hl,(FRAMES)
 .sync:  ld a,(FRAMES)
