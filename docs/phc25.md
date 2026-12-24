@@ -72,7 +72,8 @@ and states.
 
 ## 9. Not done
 
-- **The Japanese model** has started BASIC and calculated; no tape of its own has been found.
+- **The Japanese model** has not been run yet (its character ROM was found last); a test starts its BASIC. No tape of its
+  own has been found.
 - **MAP-1010**, a program in the software list, is not among the files.
 - **The loop that polls ESC** while the tape is searched is not accelerated.
 - **A model card.** Commons has no photograph of the machine.
