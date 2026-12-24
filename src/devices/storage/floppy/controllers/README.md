@@ -2,6 +2,7 @@
 
 This folder groups floppy-controller implementations and their readmes.
 
+- [`agat840/`](agat840/README.md): the Agat's 840K controller, two 8255s and an MFM coder that a 6502 drives a byte at a time.
 - [`disk2/`](disk2/README.md): Apple Disk II/IWM and its quarter-track, motor and weak-bit behaviour.
 - [`i8271/`](i8271/README.md): Intel 8271 controller used by Acorn and BBC Micro machines.
 - [`iwm/`](iwm/README.md): Apple's IWM, for the Macintosh (and, in time, the Apple IIGS).

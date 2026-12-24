@@ -112,8 +112,15 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | Commodore PET | [pet.md](pet.md) Open items | 8296 PLA, SuperPET, snow and geometry measurements, more DOS commands, IEEE printers |
 | Casio PV-2000 | [pv2000.md](pv2000.md) §10 | Loader acceleration, the matrix's unknown bits, the printer, a TV decode, no commercial tapes local |
 | Robotron Z 1013 | [z1013.md](z1013.md) §9 | KC-ROM-BASIC and disk boards (no dumps), the real rows of three keyboards |
+| Robotron Z 9001, KC 87 | [kc87.md](kc87.md) Left out | The printer modules, the 80-column board, other character sets, the plotter pen's polarity unmeasured |
+| Cambridge Z88 | [z88.md](z88.md) Left out | The keyboard read's delay, the battery-low line, serial speeds unmeasured |
+| TRS-80 Model 100 | [m100.md](m100.md) | The modem and dialler, the bar code reader, the disk/video interface; the Olivetti M10, Kyotronic 85 and PC-8201 need their ROMs |
+| Tomy Tutor | [tutor.md](tutor.md) | The Pyuuta Mk II; the device at &E600; software on tape to try |
 | Specialist | [specialist.md](specialist.md) §9 | A ROM disk (no dump), the MX's later controllers, the Lik's own keyboard rows, Pango on the Lik |
 | PK-01 Lviv | [lviv.md](lviv.md) §9 | Snapshots (none here), the printer, five programs that stop with a BASIC error, seven whose second part doesn't end |
+| Korvet | [korvet.md](korvet.md) | Memory waits (no measurement), the classroom network, the serial mouse, the printer |
+| Agat | [agat.md](agat.md) | The printer card, the keys К1 to К9, the 140K card's own PROMs, the Agat-7's larger boards |
+| UKNC | [uknc.md](uknc.md) §8 | The IDE hard disk, the AY, the Covox, the mouse |
 | Orion-128 | [orion128.md](orion128.md) §9 | The IDE monitors and clock, Orion-Pro software, CP/M disks that DOS¤ doesn't start |
 | Vector-06C | [vector06.md](vector06.md) §9 | A hard disk, the Vector-06C.02, software for the Covox |
 | PMD 85 | [pmd85.md](pmd85.md) §9 | The PMD 32 disk unit (no images), the ROM disk, IMS-2, MIF 85, four of the Alfa's keys |

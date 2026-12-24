@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
-# The Dragon core: the Dragon 32 and 64, and the Tandy Color Computers 2 and 3
+# The Dragon core: the Dragon 32 and 64, the Tandy Color Computers 2 and 3, and their relatives
 
 Core id `dragon`, in `src/cores/dragon/`. Built overnight on 2026-12-11/12. Launcher maker: Dragon Data.
 
@@ -54,7 +54,8 @@ the 6809, the SAM, the VDG, the PIA, the GIME); 37 of 42 surveyed TOSEC tapes re
   Cloned from www.6809.org.uk/git/xroar.git (0b5fe36a, 2026-12-07) into `G:\Repos\vitrine-wt\tools\dragon\xroar`
   (reference only). Every ported file carries XRoar's notice and a `Derived from:` line (THIRD-PARTY-NOTICES).
 - **mc6809-core** by Martin Åkesson (Apache-2.0): its integration test suite, vendored as test data.
-- MAME's dragon/coco drivers: not used for code (XRoar covers everything); its ROM set confirmed the firmware's
+- MAME's dragon/coco drivers (BSD-3-Clause, Nathan Woods and others): the facts of the relatives in section 11 (the
+  200-E's character ROM, the CP 400 Color II's keys, the Micro-SEP's memory map); its ROM set confirmed the firmware's
   SHA-1s.
 - Stewart Orchard's timing test (tmgtest 1.3), which XRoar passes, is not public (the World of Dragon thread asking
   for it, 2023, has no attachment); not run.
@@ -120,7 +121,7 @@ cassette keys. Lag = the keyboard was not scanned this frame. The on-screen keyb
 
 ## 7. Settings
 
-Sync: `model` (Dragon32, Dragon64, CoCo), `dos` (DragonDOS, SuperDOS, RSDOS, None; per model: DragonDOS on a Dragon,
+Sync: `model` (Dragon32, Dragon64, CoCo, CoCo3, CoCo3PAL, and the relatives of section 11), `dos` (DragonDOS, SuperDOS, RSDOS, None; per model: DragonDOS on a Dragon,
 RSDOS on the CoCo, as XRoar fits one; a Dragon given RSDOS takes DragonDOS and the other way round), `auto_tape`,
 `printer`. Cosmetic: `volume`, `palette` (the Dragon 64's measured colours, or the data sheet's), `signal` (Auto:
 a Dragon clean, the CoCo composite; Clean; Composite), `artefact` (the CoCo's phase: KBRW, XRoar's default, or KRBW).
@@ -333,3 +334,54 @@ loads. `src/devices/video/gime/tests/gime_tests.cpp` has nine cases on the chip 
    the CPU once a revolution after a load.
 6. **`ram` is a sync setting** and a per-model one, so a movie records the RAM size; the firmware is two ids (one
    for each model).
+
+## 11. The relatives and the clones
+
+Added 2026-12-23. The ROMs are local only, from MAME's sets, in `tests/data/local/firmware/dragon/`
+([firmware.md](firmware.md) has the file names and SHA-1s).
+
+| Model | What it is | What differs from its parent |
+|---|---|---|
+| `Dragon200` | Eurohard, Spain, about 1984: the Dragon 64 in a new case | The later 32K-mode BASIC (two bytes of it differ) |
+| `Dragon200E` | The Dragon 200 for Spain | BASIC 1.4 in both ROMs, a character ROM outside the VDG, Spanish key legends |
+| `TanoDragon` | Tano, America: the NTSC Dragon 64 | 14.31818 MHz, 262 lines, no PAL circuit; the later BASIC |
+| `DragonPro` | The Dragon Professional, the prototype known as the Alpha | Section 11.2 |
+| `CP400`, `CP400II` | Prologica, Brazil, 1984 and 1985 | A BASIC with Portuguese messages; the CP 450's Basic Disco; the Color II has four more keys |
+| `MX1600` | Dynacom, Brazil | Its own copy of Color BASIC and Extended BASIC 1.1 |
+| `LZColor64` | LZ and Novo Tempo, Brazil | Its own Color BASIC 1.1 and Extended BASIC 1.0 |
+| `CD6809` | Codimex, Brazil | Its own BASIC and Disk BASIC |
+| `MicroSep` | Mexico's schools (ILCE and SEP), 1987 | A 32K ROM: BASIC, and 4K at &F000 over the cartridge's window |
+
+The clones are Color Computer 2 boards here: 64K, the same keyboard wiring, the RS-DOS controller, NTSC timing. The
+Brazilian machines made PAL-M pictures (the NTSC line and frame rates, with PAL's colour). MAME runs them at the NTSC
+clock and so does Vitrine, with NTSC's artefact colours; what a PAL-M television made of the high-resolution patterns
+isn't modelled.
+
+### 11.1 The 200-E's text
+
+In the text modes a byte with bit 7 set is semigraphics, as ever. Any other byte is looked up in a 4K character ROM, at
+`row << 8 | GM0 << 7 | code`, and the VDG takes the result as an external character with INV high (the board's link LK1
+in its "normal" place). GM0 is PIA1 PB4. With it low, codes &00-&1F are lower case, &20-&3F accents and symbols,
+&40-&5F capitals and &60-&7F figures and punctuation; with it high the set is the VDG's own, inverse half included. The
+graphics modes are untouched. The keyboard's matrix is the Dragon's, so its controls keep the Dragon's names: `Key At`
+types `;` and `Key SemiColon` types N with a tilde. The on-screen keyboard has the Spanish legends.
+
+### 11.2 The Professional (Alpha)
+
+XRoar's `dragonpro.c`, from Phill Harvey-Smith's tracing of a real one:
+- a Dragon 64's board, with an 8K boot ROM at &8000 (seen twice) when PIA2 PA2 is high, as it is at power-on, and
+  BASIC when it is low;
+- PIA2 at &FF24: PA0 and PA1 are the sound chip's BDIR and BC1, port B its data; CA2 lets the disk controller's INTRQ
+  through as the NMI, and its DRQ is CB1. Both of the PIA's interrupts are FIRQs;
+- an AY-3-8912 at 1 MHz, heard through the sound multiplexer's fourth input. Its port drives the disks: bits 0-3 the
+  drive, 4 the motors, 5 single density, 6 precompensation;
+- a WD2797 at &FF2C-&FF2F with its registers in reverse order (&FF2F the command);
+- a modem at &FF28, not fitted here: it reads &FF.
+
+It takes no DOS cartridge, as the controller is its own. The boot ROM's menu wants `D` for a system disk (then Enter
+once it is in the right-hand drive) or `B` for BASIC.
+
+### 11.3 Loading
+
+What the game shelf types (`src/host/typing/loading.cpp`): on the Professional `D` and Enter; on the others as on their
+parents. Folders named after a machine ("Dragon Alpha", "Dragon 200-E", "CP 400", "MX-1600"...) pick it.
