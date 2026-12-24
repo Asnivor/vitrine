@@ -121,6 +121,8 @@ open_apple_dos(std::shared_ptr<const Source> source); // sectors in either order
 [[nodiscard]] std::unique_ptr<FilingSystem> open_sparta_dos(std::shared_ptr<const Source> source, std::size_t sector);
 // `layout`: the disk's sectors, when they are known; the CPC's formats go by their numbers.
 [[nodiscard]] std::unique_ptr<FilingSystem> open_cpm(std::shared_ptr<const Source> source, const FluxLayout& layout);
+// The Osborne's, the Kaypros' and the Epson QX-10's, whose directories tell them.
+[[nodiscard]] std::unique_ptr<FilingSystem> open_portable_cpm(std::shared_ptr<const Source> source);
 // The TRS-80's, by the same.
 [[nodiscard]] std::unique_ptr<FilingSystem> open_trs_dos(std::shared_ptr<const Source> source,
                                                          const FluxLayout& layout);

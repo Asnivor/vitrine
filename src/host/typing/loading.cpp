@@ -490,6 +490,8 @@ constexpr Loading kLoading[] = {
     {"pecom", "", kTapes, "~100PLOAD\n"},
     {"tmc600", "", "tmc600 hex", "~110C~120RUN\n"}, // C: a cold start
     {"tmc600", "", kTapes, "~110C~60PLOAD\n"},
+    {"osborne", "executive", "cpm dsk img imd td0 hfe d88 scp", "~350\n"}, // after its self-test
+    {"osborne", "", "cpm dsk img imd td0 hfe d88 scp", "~200\n"}, // the ROM asks for Return before it reads drive A
     {"cortex", "", "dsk", "~150BOOT\n"},
     {"poly1", "poly1-34 polydev", "dsk", "~600A\n~200\n"}, // any initials and no password
     {"poly1", "", "dsk", "~600A"},
