@@ -988,6 +988,57 @@ std::string spc1000_tape(Bytes d) {
   return basic || loads == 0 ? script + "{Tape}RUN\n" : script;
 }
 
+// The Commodore 65 runs a disk's AUTOBOOT.C65 by itself. From any other disk, its first program: BASIC 10's RUN takes
+// a name.
+std::string c65_disk(Bytes data, std::string_view name) {
+  try {
+    const auto medium = media::open_medium({data.begin(), data.end()}, std::string(name));
+    if (medium.volumes.empty() || !medium.volumes.front().files) {
+      return {};
+    }
+    const auto files = medium.volumes.front().files->list();
+    if (std::ranges::any_of(files, [](const auto& file) { return lower(file.name).starts_with("autoboot.c6"); })) {
+      return {};
+    }
+    const auto first = std::ranges::find(files, "PRG", &media::FileEntry::kind);
+    if (first == files.end() || first->name.find('{') != std::string::npos) {  // (a sign that can't be typed)
+      return {};
+    }
+    return "~400RUN\"" + first->name + "\"\n";
+  } catch (const std::exception&) {
+    return {};
+  }
+}
+
+// A 1541's disk, in the C65's serial drive. Such disks are mostly the C64's, so they run in C64 mode; BASIC 10 runs a
+// program that starts where its own programs do.
+std::string c65_serial_disk(Bytes data, std::string_view name, const std::string& unit) {
+  std::string first = "*";
+  bool basic10 = false;
+  try {
+    const auto medium = media::open_medium({data.begin(), data.end()}, std::string(name));
+    if (!medium.volumes.empty() && medium.volumes.front().files) {
+      const auto& volume = *medium.volumes.front().files;
+      const auto files = volume.list();
+      const auto program = std::ranges::find(files, "PRG", &media::FileEntry::kind);
+      if (program == files.end()) {
+        return {};
+      }
+      if (program != files.begin() && program->name.find('{') == std::string::npos) {
+        first = program->name;
+      }
+      const auto start = volume.read(*program).bytes;
+      basic10 = start.size() > 2 && start[0] == 0x01 && start[1] == 0x20;
+    }
+  } catch (const std::exception&) {
+    return {};
+  }
+  if (basic10) {
+    return "~400RUN\"" + first + "\",U" + unit + "\n";
+  }
+  return "~400GO64\n~60Y\n~200LOAD\"" + first + "\"," + unit + ",1\n~300RUN\n";
+}
+
 // ---- an IBM PC's disks ----
 
 // How many frames a PC takes from power-on until DOS, on the diskette in drive A, asks for the date. The memory test
@@ -1398,6 +1449,12 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "svi" && tape) {
     return svi_tape(data);
+  }
+  if (core == "c65" && ext == "d81") {
+    return c65_disk(data, name);
+  }
+  if (core == "c65" && one_of(ext, "d64 g64")) {
+    return c65_serial_disk(data, name, sync.get_string("drive_unit"));
   }
   if ((core == "bbcmicro" || core == "electron") && one_of(ext, "ssd dsd img")) {
     return acorn_disk(data, name);

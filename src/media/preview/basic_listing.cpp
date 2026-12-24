@@ -665,6 +665,14 @@ const Dialect kCommodore7{"Commodore BASIC 7",
 // Commodore's versions share their first words: BASIC 4 has others from CCh on.
 const Dialect kCommodore4{"Commodore BASIC 4", &basic::kCommodore, Characters::Petscii, false, Numbers::Text, false, {},
                           &basic::kBasic4};
+const Dialect kCommodore10{"Commodore BASIC 10",
+                           &basic::kCommodore,
+                           Characters::Petscii,
+                           false,
+                           Numbers::Text,
+                           false,
+                           {{{0xCE, &basic::kBasic10Functions}, {0xFE, &basic::kBasic10Commands}, {}}},
+                           &basic::kBasic10};
 const Dialect kApplesoft{"Applesoft BASIC", &basic::kApplesoft, Characters::Apple, false, Numbers::Text, true};
 const Dialect kOric{"Oric BASIC", &basic::kOric, Characters::Ascii};
 const Dialect kTrs80{"TRS-80 BASIC", &basic::kTrs80, Characters::Ascii};
@@ -725,6 +733,7 @@ std::optional<Listing> commodore(Data d, const std::string& kind, bool sure, std
   }
   return linked(d, at,
                 address == 0x1C01 || address == 0x4001 ? kCommodore7
+                : address == 0x2001                    ? kCommodore10
                 : address == 0x0401                    ? kCommodore4
                                                        : kCommodore35,
                 sure, most);

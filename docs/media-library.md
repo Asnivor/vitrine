@@ -313,7 +313,7 @@ Files that are no disk or tape show their parts as files, and what they say of t
 
 | Cartridges and ROMs | What is shown |
 |---|---|
-| Commodore: CRT (C64, C128, VIC-20, C16, CBM-II) | the kind of cartridge, its name, and each chip with its bank and address |
+| Commodore: CRT (C64, C128, C65, VIC-20, C16, CBM-II) | the kind of cartridge, its name, and each chip with its bank and address |
 | Atari 8-bit: CAR | the board, whether its sum is right, and the ROM |
 | Amstrad Plus and GX4000: CPR | each 16K bank |
 | Timex 2068: DCK | each 8K of the dock, and whether it is ROM or RAM |
@@ -460,8 +460,8 @@ lost) or a cue sheet with one BIN beside it that holds every track. The subcode 
 its type, the disk's machine) and from what the bytes themselves say. `host::FileView` puts the ways together for the
 window and for `media view`.
 
-- **BASIC listings** (`basic_listing`): the Spectrum's, SAM's, the ZX81's, Commodore's (2, 3.5, 4 and 7), Applesoft and
-  Integer BASIC, the BBC's (V's words too), Locomotive's, MSX's, GW-BASIC, the Dragon's and the Color Computer's, the
+- **BASIC listings** (`basic_listing`): the Spectrum's, SAM's, the ZX81's, Commodore's (2, 3.5, 4, 7 and the C65's 10),
+  Applesoft and Integer BASIC, the BBC's (V's words too), Locomotive's, MSX's, GW-BASIC, the Dragon's and the Color Computer's, the
   Oric's, Atari's, the TRS-80's and Thomson's. The words are in `basic_words`. A program is one only if its whole
   structure agrees, unless its disk says that it is; protected ones aren't listed. A bare number such as `{93}` is a
   code that can't be shown. Not listed yet: NEC's, Fujitsu's, Sharp's and the KC 85's.

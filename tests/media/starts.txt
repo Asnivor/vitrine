@@ -189,6 +189,9 @@ zxspectrum snapshot * : itself
 
 # Tried with real files.
 c128 program p00 prg : itself
+# (The C65's by its document: not each tried with a real file. A cartridge starts C64 mode; a program runs where it loads.)
+c65 cartridge * : itself
+c65 program p00 prg : itself
 atom program atm : itself
 z1013 tape tap z13 z80 : itself
 exl100 tape * : never, on an Exeltel, which has no BASIC to load it with; an EXL 100's have a script
@@ -226,6 +229,7 @@ abc80 disk0 dsk imd img td0 : by its contents
 abc800 disk0 dsk imd img td0 : by its contents
 apple1 program hex mon snp txt : by its contents
 basicmaster tape bin s : by its contents
+c65 disk d81 : by its contents
 bml3 tape l3 : by its contents
 homelab tape htp : by its contents
 jr100 tape prg : by its contents

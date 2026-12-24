@@ -1,0 +1,669 @@
+{
+  "core": "c65",
+  "firmware": {
+    "c65.rom.911001": {
+      "file": "c65.bin",
+      "offset": 0,
+      "size": 131072
+    },
+    "c65.rom.910429": {
+      "file": "c65.bin",
+      "offset": 0,
+      "size": 131072
+    }
+  },
+  "cases": [
+    {
+      "name": "NTSC, each key pressed once",
+      "sync": {
+        "model": "C65Ntsc",
+        "rom": "911001",
+        "expansion": "0",
+        "drive": "none"
+      },
+      "frames": 396,
+      "keys": [
+        {
+          "from": 230,
+          "to": 232,
+          "press": [
+            "Key Left Arrow"
+          ]
+        },
+        {
+          "from": 232,
+          "to": 234,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 234,
+          "to": 236,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 236,
+          "to": 238,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 238,
+          "to": 240,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 240,
+          "to": 242,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 242,
+          "to": 244,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 244,
+          "to": 246,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 246,
+          "to": 248,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 248,
+          "to": 250,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 252,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 252,
+          "to": 254,
+          "press": [
+            "Key Plus"
+          ]
+        },
+        {
+          "from": 254,
+          "to": 256,
+          "press": [
+            "Key Minus"
+          ]
+        },
+        {
+          "from": 256,
+          "to": 258,
+          "press": [
+            "Key Pound"
+          ]
+        },
+        {
+          "from": 258,
+          "to": 260,
+          "press": [
+            "Key Clear/Home"
+          ]
+        },
+        {
+          "from": 260,
+          "to": 262,
+          "press": [
+            "Key Insert/Delete"
+          ]
+        },
+        {
+          "from": 262,
+          "to": 264,
+          "press": [
+            "Key Control"
+          ]
+        },
+        {
+          "from": 264,
+          "to": 266,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 266,
+          "to": 268,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 268,
+          "to": 270,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 270,
+          "to": 272,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 272,
+          "to": 274,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 274,
+          "to": 276,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 276,
+          "to": 278,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 278,
+          "to": 280,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 280,
+          "to": 282,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 282,
+          "to": 284,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 284,
+          "to": 286,
+          "press": [
+            "Key At"
+          ]
+        },
+        {
+          "from": 286,
+          "to": 288,
+          "press": [
+            "Key Asterisk"
+          ]
+        },
+        {
+          "from": 288,
+          "to": 290,
+          "press": [
+            "Key Up Arrow"
+          ]
+        },
+        {
+          "from": 290,
+          "to": 292,
+          "press": [
+            "Key Run/Stop"
+          ]
+        },
+        {
+          "from": 292,
+          "to": 294,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 294,
+          "to": 296,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 296,
+          "to": 298,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 298,
+          "to": 300,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 300,
+          "to": 302,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 302,
+          "to": 304,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 304,
+          "to": 306,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 306,
+          "to": 308,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 308,
+          "to": 310,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 310,
+          "to": 312,
+          "press": [
+            "Key Colon"
+          ]
+        },
+        {
+          "from": 312,
+          "to": 314,
+          "press": [
+            "Key Semicolon"
+          ]
+        },
+        {
+          "from": 314,
+          "to": 316,
+          "press": [
+            "Key Equal"
+          ]
+        },
+        {
+          "from": 316,
+          "to": 318,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 318,
+          "to": 320,
+          "press": [
+            "Key Commodore"
+          ]
+        },
+        {
+          "from": 320,
+          "to": 322,
+          "press": [
+            "Key Left Shift"
+          ]
+        },
+        {
+          "from": 322,
+          "to": 324,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 324,
+          "to": 326,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 326,
+          "to": 328,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 328,
+          "to": 330,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 330,
+          "to": 332,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 332,
+          "to": 334,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 334,
+          "to": 336,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 336,
+          "to": 338,
+          "press": [
+            "Key Comma"
+          ]
+        },
+        {
+          "from": 338,
+          "to": 340,
+          "press": [
+            "Key Period"
+          ]
+        },
+        {
+          "from": 340,
+          "to": 342,
+          "press": [
+            "Key Slash"
+          ]
+        },
+        {
+          "from": 342,
+          "to": 344,
+          "press": [
+            "Key Right Shift"
+          ]
+        },
+        {
+          "from": 344,
+          "to": 346,
+          "press": [
+            "Key Cursor Up/Down"
+          ]
+        },
+        {
+          "from": 346,
+          "to": 348,
+          "press": [
+            "Key Cursor Left/Right"
+          ]
+        },
+        {
+          "from": 348,
+          "to": 350,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 350,
+          "to": 352,
+          "press": [
+            "Key F1"
+          ]
+        },
+        {
+          "from": 352,
+          "to": 354,
+          "press": [
+            "Key F3"
+          ]
+        },
+        {
+          "from": 354,
+          "to": 356,
+          "press": [
+            "Key F5"
+          ]
+        },
+        {
+          "from": 356,
+          "to": 358,
+          "press": [
+            "Key F7"
+          ]
+        },
+        {
+          "from": 358,
+          "to": 360,
+          "press": [
+            "Key No Scroll"
+          ]
+        },
+        {
+          "from": 360,
+          "to": 362,
+          "press": [
+            "Key Tab"
+          ]
+        },
+        {
+          "from": 362,
+          "to": 364,
+          "press": [
+            "Key Alt"
+          ]
+        },
+        {
+          "from": 364,
+          "to": 366,
+          "press": [
+            "Key Help"
+          ]
+        },
+        {
+          "from": 366,
+          "to": 368,
+          "press": [
+            "Key F9"
+          ]
+        },
+        {
+          "from": 368,
+          "to": 370,
+          "press": [
+            "Key F11"
+          ]
+        },
+        {
+          "from": 370,
+          "to": 372,
+          "press": [
+            "Key F13"
+          ]
+        },
+        {
+          "from": 372,
+          "to": 374,
+          "press": [
+            "Key Esc"
+          ]
+        },
+        {
+          "from": 374,
+          "to": 376,
+          "press": [
+            "Key Caps Lock"
+          ]
+        },
+        {
+          "from": 376,
+          "to": 378,
+          "press": [
+            "Key Cursor Up"
+          ]
+        },
+        {
+          "from": 378,
+          "to": 380,
+          "press": [
+            "Key Cursor Left"
+          ]
+        },
+        {
+          "from": 380,
+          "to": 382,
+          "press": [
+            "Key Restore"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM Bank 0",
+        "mask": 127,
+        "wanted": [
+          "PAGES 0 AND 1 GOOD    RAM BANK 0 GOOD    RAM BANK 1 GOOD",
+          "PROCESSOR GOOD        MAP GOOD           ROMS AT $D030 GOOD",
+          "CIA 1 IRQ GOOD        CIA 2 NMI GOOD",
+          "RIGHT SID GOOD        LEFT SID GOOD",
+          "SPRITES GOOD          BITPLANES GOOD",
+          "EXPANSION RAM, HEX K: 0000",
+          "DMA GOOD              F018B",
+          "LAST LINE 105",
+          "KEYS 0-4 11111111 11111111 11111111 11111111 11111111",
+          "KEYS 5-8 11111111 11111111 11111111 11111111",
+          "CAPS LOCK 1  RESTORE 1",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "PAL, a 512K expansion",
+      "sync": {
+        "model": "C65Pal",
+        "rom": "911001",
+        "expansion": "512",
+        "drive": "none"
+      },
+      "frames": 230,
+      "keys": [],
+      "text": {
+        "domain": "RAM Bank 0",
+        "mask": 127,
+        "wanted": [
+          "PAGES 0 AND 1 GOOD    RAM BANK 0 GOOD    RAM BANK 1 GOOD",
+          "PROCESSOR GOOD        MAP GOOD           ROMS AT $D030 GOOD",
+          "CIA 1 IRQ GOOD        CIA 2 NMI GOOD",
+          "RIGHT SID GOOD        LEFT SID GOOD",
+          "SPRITES GOOD          BITPLANES GOOD",
+          "EXPANSION RAM, HEX K: 0200",
+          "DMA GOOD              F018B",
+          "LAST LINE 137",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "a 1M expansion",
+      "sync": {
+        "model": "C65Ntsc",
+        "rom": "911001",
+        "expansion": "1024",
+        "drive": "none"
+      },
+      "frames": 230,
+      "keys": [],
+      "text": {
+        "domain": "RAM Bank 0",
+        "mask": 127,
+        "wanted": [
+          "PAGES 0 AND 1 GOOD    RAM BANK 0 GOOD    RAM BANK 1 GOOD",
+          "PROCESSOR GOOD        MAP GOOD           ROMS AT $D030 GOOD",
+          "CIA 1 IRQ GOOD        CIA 2 NMI GOOD",
+          "RIGHT SID GOOD        LEFT SID GOOD",
+          "SPRITES GOOD          BITPLANES GOOD",
+          "EXPANSION RAM, HEX K: 0400",
+          "DMA GOOD              F018B",
+          "LAST LINE 105",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "a ROM of the first F018",
+      "sync": {
+        "model": "C65Ntsc",
+        "rom": "910429",
+        "expansion": "0",
+        "drive": "none"
+      },
+      "frames": 230,
+      "keys": [],
+      "text": {
+        "domain": "RAM Bank 0",
+        "mask": 127,
+        "wanted": [
+          "PAGES 0 AND 1 GOOD    RAM BANK 0 GOOD    RAM BANK 1 GOOD",
+          "PROCESSOR GOOD        MAP GOOD           ROMS AT $D030 GOOD",
+          "CIA 1 IRQ GOOD        CIA 2 NMI GOOD",
+          "RIGHT SID GOOD        LEFT SID GOOD",
+          "SPRITES GOOD          BITPLANES GOOD",
+          "EXPANSION RAM, HEX K: 0000",
+          "DMA GOOD              F018 ",
+          "LAST LINE 105",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    }
+  ]
+}

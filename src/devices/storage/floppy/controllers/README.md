@@ -4,6 +4,7 @@ This folder groups floppy-controller implementations and their readmes.
 
 - [`agat840/`](agat840/README.md): the Agat's 840K controller, two 8255s and an MFM coder that a 6502 drives a byte at a time.
 - [`disk2/`](disk2/README.md): Apple Disk II/IWM and its quarter-track, motor and weak-bit behaviour.
+- [`f011/`](f011/README.md): the Commodore 65's CSG 4171-F011, with its 512-byte buffer.
 - [`i8271/`](i8271/README.md): Intel 8271 controller used by Acorn and BBC Micro machines.
 - [`iwm/`](iwm/README.md): Apple's IWM, for the Macintosh (and, in time, the Apple IIGS).
 - [`lisa_fdc/`](lisa_fdc/README.md): the Apple Lisa's controller: a 6504 with an IWM, or with a Disk II's sequencer.
@@ -15,7 +16,7 @@ This folder groups floppy-controller implementations and their readmes.
 - [`wd1772/`](wd1772/README.md): Western Digital 1772 controller used by several 8-bit machines.
 - [`wd1793/`](wd1793/): Western Digital 1793 controller implementation; it has no README yet.
 
-The controllers are used by amstradcpc, apple2, atom, bbcmicro, bk, cgenie, dragon, electron, enterprise, msx, mtx, mz, oric,
+The controllers are used by amstradcpc, apple2, atom, bbcmicro, bk, c65, cgenie, dragon, electron, enterprise, msx, mtx, mz, oric,
 pcw, samcoupe, sorcerer, svi, ti99, trs80, vic20, x68000 and zxspectrum machine configurations.
 
 Tests are in `src/devices/storage/floppy/tests/` (WD1772, WD1793 and uPD765 suites) and

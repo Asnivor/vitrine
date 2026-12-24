@@ -195,6 +195,38 @@ TEST_CASE("An Acorn System's disk starts itself, or its BASIC is run", "[typing]
   CHECK(loading("riscpc", "a.adf", {}).empty()); // the desktop needs nothing typed
 }
 
+TEST_CASE("A C65 disk runs its first program, unless it starts by itself", "[typing][c65]") {
+  const auto disk = [](std::string_view file) {
+    auto d = media::make_blank(*media::find_blank("1581"), {"Demo", 65});
+    constexpr std::size_t kDirectory = (39 * 40 + 3) * 256;  // track 40, sector 3
+    constexpr std::uint8_t kPrg = 0x82, kPadding = 0xA0;
+    d[kDirectory + 2] = kPrg;
+    d[kDirectory + 3] = 1;
+    std::fill_n(d.begin() + kDirectory + 5, 16, kPadding);
+    std::ranges::copy(file, d.begin() + kDirectory + 5);
+    d[kDirectory + 30] = 1;
+    return d;
+  };
+  CHECK(loading("c65", "a.d81", disk("SLIDESHOW")) == "~400RUN\"SLIDESHOW\"\n");
+  CHECK(loading("c65", "a.d81", disk("AUTOBOOT.C65")).empty());
+  CHECK(loading("c65", "a.d81", disk("AUTOBOOT.C64DX")).empty());
+  CHECK(loading("c65", "a.d81", {}).empty());
+  CHECK(loading("c65", "a.prg", {}).empty());  // the core puts it in memory and runs it
+  // the serial drive's are the C64's
+  CHECK(loading("c65", "a.d64", {}) == "~400GO64\n~60Y\n~200LOAD\"*\",9,1\n~300RUN\n");
+  // ...except for a program at BASIC 10's address
+  auto d64 = media::make_blank(*media::find_blank("c64"), {"Demo", 65});
+  constexpr std::size_t kDirectory = (17 * 21 + 1) * 256;  // track 18, sector 1
+  constexpr std::uint8_t kPrg = 0x82, kPadding = 0xA0;
+  d64[kDirectory + 2] = kPrg;
+  d64[kDirectory + 3] = 1;  // track 1, sector 0
+  std::fill_n(d64.begin() + kDirectory + 5, 16, kPadding);
+  d64[kDirectory + 5] = 'A';
+  d64[kDirectory + 30] = 1;
+  std::ranges::copy(std::string_view("\x00\x09\x01\x20\x00\x00\x00\x00\x00\x00", 10), d64.begin());
+  CHECK(loading("c65", "a.d64", d64, {{"drive_unit", "10"}}) == "~400RUN\"*\",U10\n");
+}
+
 TEST_CASE("An Apple 1's tapes load by the addresses in their names", "[typing][apple1]") {
   CHECK(loading("apple1", "Life (1976)(Apple)[2000.21FFR, 2000R].wav", {}) ==
         "~60C100R\n~30{}2000.21FFR{Play}~150\n{Tape}~30{}2000R\n");

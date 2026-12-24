@@ -11,6 +11,7 @@ Shared input, output and bus-controller devices.
 | `adb_gs/` | Apple Desktop Bus keyboard and mouse at the level of the wire, as the Apple IIGS uses them; `adb/` takes whole transactions |
 | `apple_rtc/` | Apple 343-0042 clock and battery RAM |
 | `cia6526/` | MOS 6526/8521 complex interface adapter |
+| `f018/` | CSG F018 "DMAgic", the Commodore 65's DMA controller |
 | `hd63450/` | Hitachi HD63450 (MC68450) DMA controller |
 | `i80130/` | Intel 80130 operating system processor: its interrupt controller, timers and baud rate generator |
 | `i80186_peripherals/` | The 80186's own interrupt controller, timers, DMA channels and chip selects |
@@ -44,6 +45,7 @@ Shared input, output and bus-controller devices.
 | `mc6854/` | Motorola MC6854 data-link controller: HDLC frames, and its loop mode (the Poly's network) |
 | `tms5501/` | TI TMS5501 multifunction I/O controller: serial port, timers and interrupts |
 | `tube/` | Acorn Tube ULA |
+| `uart4510/` | The UART in the Commodore 65's CSG 4510 |
 | `upd4990a/` | NEC uPD4990A serial calendar |
 | `upd71071/` | NEC uPD71071 DMA controller |
 | `upd7002/` | NEC uPD7002 analogue-to-digital converter |

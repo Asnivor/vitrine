@@ -51,3 +51,5 @@ The `font` directive puts our letters into a character ROM, whichever way round 
 `cpu_68000.py`, `cpu_mcs48.py`, `cpu_cop400.py`, `cpu_z8000.py`, `cpu_arm.py`); add one for a new processor. A source without a `cpu` line is a table, such as a PROM's (`lisa/proms.asm`).
 `cpu_68000.py`, `cpu_mcs48.py`, `cpu_cop400.py`, `cpu_z8000.py`, `cpu_8080.py`,
 `cpu_scmp.py`, `cpu_2650.py`); add one for a new processor. A source without a `cpu` line is a table, such as a PROM's (`lisa/proms.asm`).
+`tools/testrom/asm.py` has a file for each processor (`cpu_z80.py`, `cpu_6502.py`, `cpu_65ce02.py`, `cpu_6800.py`, `cpu_6809.py`,
+`cpu_68000.py`, `cpu_mcs48.py`, `cpu_cop400.py`, `cpu_z8000.py`); add one for a new processor. A source without a `cpu` line is a table, such as a PROM's (`lisa/proms.asm`).

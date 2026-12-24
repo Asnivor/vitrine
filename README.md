@@ -40,7 +40,7 @@ and A/V dumps come with every system.
 | Apple | Apple II, II+, IIe, enhanced IIe and IIc |
 | Atari | 400, 800, 600XL, 800XL, 1200XL, 65XE, 130XE, 800XE and XEGS |
 | Camputers | Lynx 48K, 96K and 128K |
-| Commodore | PET 2001 to 8096, VIC-20, C64 (PAL, NTSC, C64C, SX-64, C64GS), C16, C116 and Plus/4, C128 and C128D |
+| Commodore | PET 2001 to 8096, VIC-20, C64 (PAL, NTSC, C64C, SX-64, C64GS), C16, C116 and Plus/4, C128 and C128D, C65 (the prototype) |
 | Dragon Data and Tandy | Dragon 32 and 64; TRS-80 Color Computer and CoCo 3 |
 | EACA | Colour Genie EG2000 (European and New Zealand) |
 | Enterprise | Enterprise 64 and 128 |

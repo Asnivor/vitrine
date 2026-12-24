@@ -98,6 +98,7 @@ constexpr KeySize kKeySizes[] = {
     {"didaktik-m", 56.0f, 4.0f}, {"hobbit", 44.0f, 3.0f},      {"atm", 42.0f, 4.0f},       {"elwro", 42.0f, 4.0f},
     {"kccompact", 44.0f, 4.0f}, {"aleste", 44.0f, 4.0f},
     {"cpc664", 44.0f, 4.0f},     {"bbc", 44.0f, 4.0f},         {"master", 44.0f, 4.0f},     {"compact", 44.0f, 4.0f},
+    {"c65", 42.0f, 4.0f},
     {"c64", 44.0f, 4.0f},        {"c64c", 44.0f, 4.0f},        {"cmax", 44.0f, 6.0f},
     {"vic20", 44.0f, 4.0f},      {"pet", 38.0f, 6.0f},
     {"pet-travel", 42.0f, 4.0f}, {"cbm2", 40.0f, 4.0f},        {"c128", 38.0f, 4.0f},       {"atari400", 44.0f, 4.0f},
