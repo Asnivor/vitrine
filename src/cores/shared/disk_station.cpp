@@ -120,8 +120,8 @@ DiskDrives::DiskDrives(devices::DiskGeometry geometry, std::vector<std::string> 
 }
 
 void DiskDrives::attach(SlotBay& bay) {
-  for (DiskSlot& slot : slots_) {
-    bay.attach(slot);
+  for (std::size_t drive = 0; drive < fitted(); ++drive) {
+    bay.attach(slots_[drive]);
   }
 }
 
@@ -133,7 +133,8 @@ void DiskDrives::set_motors(bool on) {
 
 std::vector<emu::DriveActivity::Drive> DiskDrives::drives() const {
   std::vector<Drive> out;
-  for (const auto& drive : drives_) {
+  for (std::size_t index = 0; index < fitted(); ++index) {
+    const auto& drive = drives_[index];
     Drive activity;
     activity.kind = mechanism_.kind;
     activity.motor = drive.motor_on;
@@ -170,7 +171,7 @@ std::optional<emu::DiskInfo::Report> DiskDrives::disk_report(int drive) const {
 DiskStation::DiskStation(devices::DiskGeometry geometry, std::vector<std::string> extensions, std::int64_t clock_hz,
                          DiskMechanism mechanism)
     : DiskDrives(geometry, std::move(extensions), mechanism) {
-  controller_.drives = {&drives_[0], &drives_[1]};
+  controller_.drives = {&drives_[0], mechanism.drives > 1 ? &drives_[1] : nullptr};
   controller_.paced_reads = true;
   controller_.configure_timing(clock_hz);
   controller_.reset();
@@ -195,7 +196,7 @@ Upd765Station::Upd765Station(devices::DiskGeometry geometry, std::vector<std::st
   for (auto& drive : drives_) {
     drive.configure_timing(clock_hz);
   }
-  for (std::size_t drive = 0; drive < kDrives; ++drive) {
+  for (std::size_t drive = 0; drive < static_cast<std::size_t>(mechanism.drives); ++drive) {
     controller_.drives[static_cast<std::size_t>(mechanism.first_unit) + drive] = &drives_[drive];
   }
   controller_.configure_timing(clock_hz);

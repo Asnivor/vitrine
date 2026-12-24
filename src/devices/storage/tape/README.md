@@ -12,6 +12,7 @@ A cassette deck and the tape image formats, shared by the Spectrum, the CPC, the
 | `formats/csw/` | `.csw` v1 and v2 (RLE, Z-RLE via miniz) | BizHawk `.../Tape/CSW/CswConverter.cs` |
 | `formats/wav/` | `.wav` recordings, sliced with adaptive thresholds | BizHawk `Tapes/WavTapeDecoder.cs` (the shared decoder, which the CPC uses; the Spectrum's older WAV converter is not ported) |
 | `formats/uef/` | `.uef` (gzipped or not), the Acorn machines' tapes, as the FSK signal they carry: a 1 is two cycles of 2400 Hz and a 0 one of 1200 Hz at 1200 baud (four times as many at 300), with carrier tones, gaps, security cycles and the base frequency. Each data chunk is a block named by its BBC file and block number | Vitrine's own; which chunks matter and MakeUEF's parity mix-up (before V2.4) from beebjit's `tape_uef.c` (GPL-3.0) |
+| `formats/x07_tape/` | The Canon X-07's `.cas` and `.k7`: the bytes of its `CSAVE`, as the signal | Vitrine's own; see its README |
 | `formats/sorcerer_tape/` | The Exidy Sorcerer's `.tape` and `.tap`: its monitor's bytes, as files and as the signal | Vitrine's own; see its README |
 | `formats/hector_tape/` | The Micronique Hector and Interact `.k7`/`.cin`/`.for` tapes: byte blocks as the ROM loader's pulse-width signal | MAME `src/lib/formats/hect_tap.cpp` (JJ Stacino, BSD-3-Clause); see its README |
 | `recording/` | `TapeRecording`: a FLAC or WAV file's two tracks as they are, for the Sega AI Computer's tapes; its own FLAC reader | Vitrine's own; see its README |

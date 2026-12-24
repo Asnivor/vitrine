@@ -92,6 +92,7 @@
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "devices/storage/tape/formats/wavpack/wavpack_format.h"
 #include "devices/storage/tape/recording/flac.h"
+#include "devices/storage/tape/formats/x07_tape/x07_tape.h"
 
 #include <algorithm>
 #include <array>
@@ -528,6 +529,9 @@ const auto kFormats = std::to_array<Format>({
     Format{"ddp", "DDP (Adam's digital data pack)", Kind::Disk, "ddp", "adam", sized<262144>, kBySize},
     Format{"pc98disk", "PC-98 disk (DCP, DCU and others)", Kind::Disk, "dcp dcu d98 98d tfd dup flp", "pc98", nullptr, ""},
     Format{"comxdisk", "IMG (COMX-35)", Kind::Disk, "img", "comx35", sized<71680>, kBySize},
+    Format{"ncboot", "IMG that an NC200 starts from", Kind::Disk, "img ima dsk", "nc100", [](Data d, std::uint64_t) {
+             constexpr std::size_t kMark = 4;
+             return starts(d, "NCBOOT", kMark) ? kSignature : kNo; }, kHeader},
     Format{"sectors", "sectors", Kind::Disk, "dsk img ima bin st di1 di2 360 720 144 vfd flp do po xfd jvc xdf hdm 2hd sf7", "",
            sized<81920, 92160, 143360, 163840, 184320, 204800, 256256, 327680, 368640, 409600, 655360, 737280, 819200, 829440, 839680,
                  1228800, 1261568, 1310720, 1474560, 2949120>, kBySize},
@@ -783,6 +787,8 @@ const auto kFormats = std::to_array<Format>({
              return d.size() == size && is_small_tape("nascomcas", d) ? kSize : kNo; }, "it has the monitor's blocks"},
     Format{"x1tap", "TAP (Sharp X1)", Kind::Tape, "tap", "x1", [](Data d, std::uint64_t size) {
              return d.size() == size && is_small_tape("x1tap", d) ? kSize : kNo; }, "it has the format's own heading"},
+    Format{"x07cas", "CAS, K7 (Canon X-07)", Kind::Tape, "cas k7", "x07", [](Data d, std::uint64_t) {
+             return devices::is_x07_tape(d) ? kSize : kNo; }, "it starts as the machine's ROM writes it"},
     Format{"x1cas", "CAS (Sharp X1)", Kind::Tape, "cas", "x1", [](Data d, std::uint64_t size) {
              return d.size() == size && is_small_tape("x1cas", d) ? kSize : kNo; }, "it is the lengths of the tape's pulses"},
     Format{"sc3000bit", "BIT (SC-3000)", Kind::Tape, "bit", "sc3000", [](Data d, std::uint64_t size) {
@@ -828,6 +834,15 @@ const auto kFormats = std::to_array<Format>({
     Format{"cpcrom", "Amstrad CPC expansion ROM", Kind::Cartridge, "rom", "amstradcpc", cpc_rom, kRomMark},
     Format{"ti99rom", "TI-99/4A command module ROM", Kind::Cartridge, "g c d", "ti99", nullptr, ""},
     Format{"rom", "ROM, or plain memory", Kind::Cartridge, "rom bin ramdisk crt cv sg col ccc dgn mx1 mx2 m5 m7 a0 b0 e0 20 40 60 70 f128 pac rmm edd bx epr 63 z26 z25 z24 z12 z13 z14 z15", "",
+  }
+    Format{"px8capsule", "Epson ROM capsule (PX-8, PX-4)", Kind::Cartridge, "rom bin", "px8 px4", [](Data d, std::uint64_t) {
+             constexpr std::size_t kSecondHalf = 0x4000;
+             return starts(d, "\xE5\x37") || starts(d, "\xE5\x37", kSecondHalf) ? kSignature : kNo; }, kRomMark},
+    Format{"nc100prg", "NC100 program on a memory card", Kind::Cartridge, "rom bin crd", "nc100", [](Data d, std::uint64_t) {
+             constexpr std::size_t kMark = 0x200;
+             return starts(d, "NC100PRG", kMark) ? kSignature : kNo; }, kRomMark},
+    Format{"crd", "Memory card (NC100)", Kind::Cartridge, "crd", "nc100", nullptr, ""},
+    Format{"rom", "ROM, or plain memory", Kind::Cartridge, "rom bin crt cv sg col ccc dgn mx1 mx2 m5 m7 a0 b0 e0 20 40 60 70 f128 pac rmm edd bx epr 63", "",
            nullptr, ""},
     // ---- snapshots
     Format{"z80", "Z80 snapshot (ZX Spectrum)", Kind::Snapshot, "z80", "zxspectrum", whole<devices::zx::is_z80, kContents>,
@@ -859,7 +874,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"apple1hex", "Monitor text (Apple 1)", Kind::Program, "txt mon hex", "apple1", whole<apple1_text, kContents>,
            "it is what the monitor is given: addresses and bytes"},
     Format{"m100prg", "Model 100 program or text", Kind::Program, "ba co do", "m100", nullptr, ""},
-    Format{"z88file", "File for the Z88 by its serial port", Kind::Program, "txt bas pdd pd cli", "z88 m100", nullptr, ""},
+    Format{"z88file", "File for the Z88 by its serial port", Kind::Program, "txt bas pdd pd cli", "z88 m100 nc100", nullptr, ""},
     Format{"vectorprg", "Vector-06C program", Kind::Program, "r0m vec", "vector06", nullptr, ""},
     Format{"bkbin", "BIN program (Elektronika BK)", Kind::Program, "bin", "bk", [](Data d, std::uint64_t size) {
              constexpr std::uint64_t kLongestTail = 512; // of the last sector it was read from

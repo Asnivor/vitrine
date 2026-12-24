@@ -13,8 +13,11 @@
 #include "cores/boards/tec1.h"
 #include "cores/cortex/cortex.h"
 #include "cores/dai/dai.h"
+#include "cores/nc100/nc100.h"
 #include "cores/pegasus/pegasus.h"
 #include "cores/poly1/poly1.h"
+#include "cores/px4/px4.h"
+#include "cores/px8/px8.h"
 #include "cores/registry.h"
 
 #include "cores/abc80/abc80.h"
@@ -156,6 +159,7 @@
 #include "cores/videobrain/videobrain.h"
 #include "cores/vip/vip.h"
 #include "cores/vtech/vtech.h"
+#include "cores/x07/x07.h"
 #include "cores/x1/x1.h"
 #include "cores/x16/x16.h"
 #include "cores/x68000/x68000.h"
@@ -195,8 +199,9 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &archimedes_factory(), &atarist_factory(),    &x68000_factory(),     &ql_factory(),       &mac_factory(),
       &apple2gs_factory(),   &z1013_factory(),      &specialist_factory(), &lviv_factory(),     &primo_factory(),
       &orion128_factory(), &pc98_factory(), &pc88va_factory(), &fmtowns_factory(), &ibmpc_factory(),
-      &bk_factory(), &newbrain_factory(), &korvet_factory(), &agat_factory(), &uknc_factory(), &dvk_factory(),
+      &bk_factory(), &newbrain_factory(), &korvet_factory(), &agat_factory(), &uknc_factory(),
       &vector06_factory(), &pmd85_factory(), &pasopia_factory(), &kc87_factory(), &z88_factory(),
+      &nc100_factory(), &px8_factory(), &px4_factory(), &x07_factory(), &dvk_factory(),
       &m100_factory(), &tutor_factory(), &osborne_factory(), &kaypro_factory(), &qx10_factory(),
       &dai_factory(), &pegasus_factory(), &ut88_factory(), &applix_factory(), &triton_factory(), &cortex_factory(),
       &specnext_factory(), &poly1_factory(), &tiki100_factory(), &alphatronic_factory(), &rm380z_factory(),

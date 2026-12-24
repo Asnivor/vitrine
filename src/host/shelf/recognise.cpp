@@ -19,6 +19,7 @@
 #include "devices/storage/tape/formats/ondra_tap/ondra_tap.h"
 #include "devices/storage/tape/formats/orao_tap/orao_tap.h"
 #include "devices/storage/tape/formats/pmd85_tape/pmd85_tape.h"
+#include "devices/storage/tape/formats/x07_tape/x07_tape.h"
 #include "media/registry/formats.h"
 
 #include <algorithm>
@@ -312,6 +313,20 @@ constexpr FolderWord kFolders[] = {
     {"pyuuta jr", "tutor", "pyuutajr"},
     {"tomy pyuuta", "tutor", "pyuuta"},
     {"pyuuta", "tutor", "pyuuta"},
+    {"canon x-07", "x07"},
+    {"x-07", "x07"},
+    {"x07", "x07"},
+    {"epson px-4", "px4"},
+    {"px4", "px4"},
+    {"epson px-8", "px8"},
+    {"px8", "px8"},
+    {"amstrad nc-200", "nc100", "nc200"},
+    {"amstrad nc200", "nc100", "nc200"},
+    {"nc200", "nc100", "nc200"},
+    {"amstrad nc-100", "nc100"},
+    {"amstrad nc100", "nc100"},
+    {"nc100", "nc100"},
+    {"nc150", "nc100", "nc150"},
     {"cambridge z88", "z88"},
     {"z88", "z88"},
     {"z9001", "kc87"},
@@ -904,6 +919,12 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
     return d[21] == 2 ? std::vector<std::string>{"apple2gs", "apple2", "mac"}
                       : std::vector<std::string>{"apple2", "apple2gs"};
   }
+  if (starts(d, "\xE5\x37") || starts(d, "\xE5\x37", 0x4000)) { // an Epson ROM capsule's directory
+    return {"px8", "px4"};
+  }
+  if (starts(d, "NC100PRG", 0x200) || starts(d, "NCBOOT", 4)) { // a card's program, and a disk that starts an NC200
+    return {"nc100"};
+  }
   if (ext == "rom" && (starts(d, "AB") || starts(d, "AB", 0x4000))) {
     return {"msx"};
   }
@@ -918,6 +939,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   }
   if (ext == "cas" && d.size() == size && devices::is_mc1000_cas(d)) {
     return {"mc1000"};
+  }
+  if ((ext == "cas" || ext == "k7") && devices::is_x07_tape(d)) { // NEC's have the same ten bytes
+    return {"pc88", "pc6001", "x07"};
   }
   if (ext == "cas" && starts(d, "SORDM5")) {
     return {"m5"};
@@ -1067,7 +1091,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"ds80", {"microbee"}},
       {"ss80", {"microbee"}},
       {"ldf", {"lynx"}},
-      {"k7", {"thomson", "vg5000", "mc10", "hector", "exl100"}},
+      {"k7", {"thomson", "vg5000", "mc10", "hector", "exl100", "x07"}},
       {"k5", {"thomson"}},
       {"sap", {"thomson"}},
       {"fd", {"thomson"}},
@@ -1081,6 +1105,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"co", {"m100"}},
       {"epr", {"z88"}},
       {"63", {"z88"}},
+      {"crd", {"nc100"}},
       {"com", {}},
       {"tp2", {"kc85"}},
       {"853", {"kc85"}},
@@ -1229,6 +1254,15 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     constexpr std::uint8_t kJump = 0xC3;
     const bool small = start.size() >= kSystem + 3 && start[kSystem] == kJump && start[kSystem + 2] < 0x80;
     return small ? "iq151-disk-32k" : "iq151-disk";
+  }
+  if (core == "px4" && ext != "rom" && ext != "bin" && ext != "wav" && ext != "csw") {
+    return "px4-tf20";
+  }
+  if (core == "px8" && ext != "rom" && ext != "bin") {
+    return "px8-tf20"; // its disks need the drives
+  }
+  if (core == "nc100" && (ext == "img" || ext == "ima" || ext == "dsk")) {
+    return "nc200"; // the one with a drive
   }
   if (core == "zxspectrum") {
     if (ext == "dsk") {
@@ -1489,6 +1523,7 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
   constexpr std::array<std::string_view, 9> kKeptAsBin = {"tutor", "z88", "rx78", "vip", "elf2", "telmac",
                                                               "astrocade", "apf", "videobrain"};
+  constexpr std::array<std::string_view, 10> kKeptAsBin = {"tutor", "z88", "nc100", "px8", "px4", "x07", "rx78", "vip", "elf2", "telmac"};
   const bool kept_so = ext == "bin" && std::ranges::find(kKeptAsBin, folder.core) != kKeptAsBin.end();
   constexpr std::array<std::string_view, 6> kKeptAsBin = {"tutor", "z88", "rx78", "vip", "elf2", "telmac"};
   // The single-board computers' programs are bytes or hex.

@@ -237,6 +237,11 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/z1013/tests/z1013_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/kc87/tests/kc87_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/z88/tests/z88_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/nc100/tests/nc100_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/px8/tests/px8_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/px4/tests/px4_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/x07/tests/x07_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/tape/formats/x07_tape/tests/x07_tape_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/m100/tests/m100_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/hx20/tests/hx20_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/segaai/tests/segaai_tests.cpp

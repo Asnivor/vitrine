@@ -1517,6 +1517,48 @@ The version chosen in the settings is needed.
 | `z88.oz313ch` | Z88: OZ 3.13, Swiss | optional | no | `OZ 3.13, Swiss`, 131072, `c2276a12d457f01a8fd2e2ac238aff2b5c3559d8`, ideal |
 | `z88.oz317tr` | Z88: OZ 3.17, Turkish | optional | no | `OZ 3.17, Turkish`, 131072, `8d76e94f43846c736bf257d15d531c2df1e20fae`, ideal |
 
+## Canon X-07 (`x07`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `x07.rom` | The ROM of the X-07 | **required** | no | `X-07`, 20481, `c53c22d33085ac7d5e490c5d8f41207729e5f08a`, ideal |
+| `x07.font` | The X-07's characters, from its second processor | **required** | no | `X-07 characters`, 2048, `b0c06315a2d5c940a8f288fb6a3428d738696e69`, ideal |
+
+## Epson PX-4 and PX-4+ (`px4`)
+
+The model's own is needed.
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `px4.rom` | The ROM of the PX-4 | optional | no | `PX-4`, 32768, `3d32ec79a317de7c84c378302e95f48d56505502`, ideal |
+| `px4.plus` | The ROM of the PX-4+ | optional | no | `PX-4+`, 32768, `baceee076c12f5a16f7a26000e9bc395d021c455`, ideal |
+
+## Epson PX-8 (`px8`)
+
+The version chosen in the settings is needed, and the characters.
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `px8.rom` | The ROM of the PX-8, 28 May 1984 | optional | no | `PX-8, 28 May 1984`, 32768, `5c4545fcf1af9931b4699436294d9b6298052a7b`, ideal |
+| `px8.rom830913` | The ROM of the PX-8, 13 September 1983 | optional | no | `PX-8, 13 September 1983`, 32768, `5bd48abd2a563a1ae31ff137280f40c8f756e969`, ideal |
+| `px8.font` | The PX-8's characters, from its second processor | optional | no | `PX-8 characters`, 2048, `38197edf301bb2843bea040536af545f76b3d44f`, ideal |
+
+## Amstrad NC100, NC150 and NC200 (`nc100`)
+
+The version chosen in the settings is needed.
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `nc100.v106` | The ROM of the NC100, 1.06, British | optional | no | `NC100, 1.06, British`, 262144, `ff030dd334ca867d620ee4a94b142ef0d93b69b6`, ideal |
+| `nc100.v100` | The ROM of the NC100, 1.00, British | optional | no | `NC100, 1.00, British`, 262144, `ce217d5a298b959ccc3d7bc5c93b1dba043f1339`, ideal |
+| `nc100.de` | The ROM of the NC100, German | optional | no | `NC100, German`, 262144, `2efb26911832bf1456d76d2508e24c0733dc216d`, ideal |
+| `nc100.dk` | The ROM of the NC100, Danish | optional | no | `NC100, Danish`, 262144, `30321011384c5e10204b9a837430c36fc63580d2`, ideal |
+| `nc100.sv` | The ROM of the NC100, Swedish | optional | no | `NC100, Swedish`, 262144, `1ca716c46400e2acfc4665c8e12acc3762f1e401`, ideal |
+| `nc100.nc150fr` | The ROM of the NC150, French | optional | no | `NC150, French`, 524288, `f141d409dc72dc1e6662c21a147231c4df3be6b8`, ideal |
+| `nc100.nc150it` | The ROM of the NC150, Italian | optional | no | `NC150, Italian`, 524288, `67eb6bce0b0d4668401d9c8f5a900dc6bd135c21`, ideal |
+| `nc100.nc200v202` | The ROM of the NC200, 2.02 | optional | no | `NC200, 2.02`, 524288, `d849fb808a84b6f73a7d5d2676d35c3629809764`, ideal |
+| `nc100.nc200v201` | The ROM of the NC200, 2.01 | optional | no | `NC200, 2.01`, 524288, `fb5c93b0a3e199202c6a12548d2617f7a09bae47`, ideal |
+
 ## TRS-80 Model 100 (`m100`)
 
 The model's own ROM is needed.

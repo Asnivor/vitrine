@@ -3127,6 +3127,61 @@ body .dropdown-sheet {
 .osk.z88 .osk-label { color: #f2f2f0; font-size: 14dp; line-height: 14dp; }
 .osk.z88 .osk-key.modifier .osk-label, .osk.z88 .osk-key.shift .osk-label { font-size: 10dp; line-height: 11dp; }
 
+/* The Epson PX-8 and PX-4 (cores/shared/epson_keyboard.cpp): brown-black letters, grey-brown control keys, orange arrows and a red Return and
+   Stop. */
+.osk.px8 { background-color: #cfc8b8f2; border-color: #e6e0d2; }
+.osk.px8 .osk-row { height: 46dp; }
+.osk.px8 .osk-key {
+  height: 42dp; border-radius: 3dp; color: #f2f0ea;
+  background-color: #38322f; border: 1dp #57504b; border-bottom-color: #181513; border-right-color: #181513;
+}
+.osk.px8 .osk-key:hover { background-color: #4a433f; }
+.osk.px8 .osk-key.modifier, .osk.px8 .osk-key.shift { background-color: #766c64; border-color: #968b82; border-bottom-color: #463f3a; border-right-color: #463f3a; }
+.osk.px8 .osk-key.accent { background-color: #c8691c; border-color: #e58d43; border-bottom-color: #7a3c0a; border-right-color: #7a3c0a; }
+.osk.px8 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; }
+.osk.px8 .lg-main1 { left: 6dp; bottom: 4dp; font-size: 14dp; color: #f2f0ea; }
+.osk.px8 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 9dp; text-align: center; }
+.osk.px8 .lg-top1 { left: 6dp; top: 3dp; font-size: 11dp; color: #f2f0ea; }
+.osk.px8 .lg-topright1 { right: 5dp; top: 3dp; font-size: 10dp; color: #f2f0ea; }
+.osk.px8 .osk-label { color: #f2f0ea; font-size: 14dp; line-height: 14dp; }
+.osk.px8 .osk-key.modifier .osk-label, .osk.px8 .osk-key.shift .osk-label { font-size: 10dp; line-height: 11dp; }
+
+/* The Canon X-07 (cores/x07/keyboard.cpp): flat white keys on grey, with blue function keys and Return. */
+.osk.x07 { background-color: #b4b4b1f2; border-color: #d6d6d3; }
+.osk.x07 .osk-row { height: 46dp; }
+.osk.x07 .osk-key {
+  height: 42dp; border-radius: 2dp; color: #2b2b2c;
+  background-color: #e6e3dc; border: 1dp #f6f4ef; border-bottom-color: #77756f; border-right-color: #77756f;
+}
+.osk.x07 .osk-key:hover { background-color: #f3f1eb; }
+.osk.x07 .osk-key.accent { background-color: #6b93c4; border-color: #8fb0d8; border-bottom-color: #3b5d88; border-right-color: #3b5d88; }
+.osk.x07 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; }
+.osk.x07 .lg-main1 { left: 6dp; bottom: 4dp; font-size: 14dp; color: #2b2b2c; }
+.osk.x07 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 10dp; text-align: center; }
+.osk.x07 .lg-top1 { left: 6dp; top: 3dp; font-size: 11dp; color: #6d6b66; }
+.osk.x07 .lg-topright1 { right: 5dp; top: 3dp; font-size: 10dp; color: #6d6b66; }
+.osk.x07 .osk-label { color: #2b2b2c; font-size: 14dp; line-height: 14dp; }
+.osk.x07 .osk-key.modifier .osk-label, .osk.x07 .osk-key.shift .osk-label { font-size: 10dp; line-height: 11dp; }
+
+/* The Amstrad NC100 and NC200 (cores/nc100/keyboard.cpp): black keys, white legends, the calculator's in green, and yellow
+   for Function. */
+.osk.nc100 { background-color: #3d3f46f2; border-color: #575a62; }
+.osk.nc100 .osk-row { height: 46dp; }
+.osk.nc100 .osk-key {
+  height: 42dp; border-radius: 4dp; color: #f2f2f0;
+  background-color: #25262a; border: 1dp #45474d; border-bottom-color: #0d0d0f; border-right-color: #0d0d0f;
+}
+.osk.nc100 .osk-key:hover { background-color: #36373c; }
+.osk.nc100 .osk-key.accent { background-color: #f0d02c; border-color: #f8e27a; border-bottom-color: #a08a14; border-right-color: #a08a14; }
+.osk.nc100 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; }
+.osk.nc100 .lg-main1 { left: 6dp; bottom: 4dp; font-size: 14dp; color: #f2f2f0; }
+.osk.nc100 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 9dp; text-align: center; }
+.osk.nc100 .lg-top1 { left: 6dp; top: 3dp; font-size: 11dp; color: #f2f2f0; }
+.osk.nc100 .lg-topright1 { right: 5dp; top: auto; bottom: 4dp; font-size: 11dp; color: #57d06a; }
+.osk.nc100 .osk-label { color: #f2f2f0; font-size: 14dp; line-height: 14dp; }
+.osk.nc100 .osk-key.modifier .osk-label, .osk.nc100 .osk-key.shift .osk-label { font-size: 10dp; line-height: 11dp; }
+.osk.nc100 .osk-key.accent .osk-label { font-size: 11dp; color: #26262a; }
+
 /* The Tomy Tutor and the Pyuuta (cores/tutor/keyboard.cpp): white rubber keys on a blue panel, red words. */
 .osk.tutor { background-color: #547bb0f2; border-color: #efefec; }
 .osk.tutor .osk-row { height: 48dp; }

@@ -661,6 +661,16 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
         "~120\n~60CLEAR 256,50000\n~30RUNM\"CAS:\"\n{Play}");
   CHECK(loading("m100", "a.co", {0x50, 0xC3, 1, 0, 0, 0, 0xC9}) ==
         "~120\n~60CLEAR 256,50000\n~30CLOADM\n{Play}{Tape}~30CALL 50000\n");
+  // an NC100's card with a program that says so
+  std::vector<std::uint8_t> nc_card(0x400, 0);
+  constexpr std::string_view kMark = "NC100PRG";
+  std::copy(kMark.begin(), kMark.end(), nc_card.begin() + 0x200);
+  CHECK(loading("nc100", "a.rom", nc_card) == "~300{Function+X}");
+  nc_card[0x200] = 0;
+  CHECK(loading("nc100", "a.rom", nc_card).empty());
+  // a PX-8's capsule is in the menu, and its disk is a drive to change to
+  CHECK(loading("px8", "a.rom", {}) == "~1400\n");
+  CHECK(loading("px8", "a.d88", {}) == "~1400{Esc}~100D:\n~200DIR\n");
   // a Z88's card: the letter of its first application, after a Z if a built-in one has it
   std::vector<std::uint8_t> card(2 * 0x4000, 0xFF);
   card[0x7FFE] = 'O';

@@ -99,6 +99,18 @@ videobrain cartridge * : itself
 x1 rom * : itself
 z1013 rom * : itself
 z88 slot3 * : itself
+
+x07 card * : itself
+px4 capsule1 * : itself
+px4 capsule2 * : itself
+px4 disk1 * : by its contents
+px4 disk2 * : never, it is the second drive
+px4 tape * : never, no program on one is known: what is on it says how it is read
+
+# A card or a disk with the ROM's mark for a program gets its keys. Others hold documents, as does the serial port's file
+nc100 card * : by its contents
+nc100 disk1 * : by its contents
+nc100 serial bas txt : never, it is a document: List, then Menu and the transfer by XMODEM take it
 zxspectrum cartridge * : itself
 
 # These machines start a disk, a hard disk or a CD that is in at power-on. (By their kind: not each tried.)

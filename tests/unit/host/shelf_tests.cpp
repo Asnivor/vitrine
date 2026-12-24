@@ -90,6 +90,9 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   CHECK(first("g/x.txt", bytes("")).empty());
   CHECK(first("g/x.imd", bytes("IMD 1.18: BOOT and then DIAG")) == "trs80m2");
   CHECK(first("g/x.phc", bytes("")) == "phc25");
+  const std::string basic_tape = std::string(10, '\xD3') + "GAME  12345678"; // NEC's and Canon's have the same mark
+  CHECK(first("g/x.cas", bytes(basic_tape)) == "pc88?");
+  CHECK(first("Canon X-07/x.cas", bytes(basic_tape)) == "x07");
   CHECK(first("g/x.1dd", bytes("")) == "smc777");
   CHECK(first("Bandai RX-78/x.bin", bytes("\x01")) == "rx78");
   CHECK(first("Casio FP-1100/x.d88", bytes("DISK")) == "fp1100");
@@ -400,6 +403,12 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("Tandy TRS-80 Model III/x.cas", bytes("")) == "trs80");
   CHECK(first("Tomy Tutor & Pyuuta - Games/x.bin", bytes("")) == "tutor");
   CHECK(recognise("Tomy Pyuuta/x.bin", "x.bin", {}, 0).machines.front().preset == "pyuuta");
+  // an NC100's cards and an NC200's disks
+  CHECK(first("g/x.rom", bytes(std::string(0x200, ' ') + "NC100PRG")) == "nc100");
+  CHECK(first("g/x.img", bytes("abcdNCBOOT")) == "nc100");
+  CHECK(first("g/x.rom", bytes(std::string("\xE5\x37") + "H80BASIC")) == "px8?"); // an Epson capsule, or a PX-4's
+  CHECK(first("Epson PX-4/x.rom", bytes(std::string("\xE5\x37") + "H80BASIC")) == "px4");
+  CHECK(recognise("Amstrad NC-200 - Games/x.rom", "x.rom", {}, 0).machines.front().preset == "nc200");
   // a Z88's cards
   CHECK(first("g/x.epr", bytes("")) == "z88");
   CHECK(first("Cambridge Z88/x.bin", bytes("")) == "z88");
