@@ -82,6 +82,8 @@ const emu::TapeDeckStatus& deck(TestMachine& machine) {
 TEST_CASE("RX-78 starts in its monitor without BASIC (local)", "[rx78][local]") {
   TestMachine machine("rx78", "rx78", {{"basic", false}});
   machine.run(kStartFrames);
+  // it offers "L", to load a tape, which has to be rubbed out
+  machine.press({"Key Inst Del"}, 6, 6);
   type(machine, "D0000 0008\n");
   machine.run(20);
   // the ROM's first bytes in the monitor's dump
@@ -160,16 +162,23 @@ TEST_CASE("RX-78 refuses half a cartridge (local)", "[rx78][local]") {
 }
 
 TEST_CASE("RX-78 a game answers its joystick (local)", "[rx78][local]") {
-  // Gundam waits at "Start push FIRE!" for the button; the same run without it goes another way
-  std::uint64_t digests[2] = {};
+  // Gundam takes the stick's left for one player, then waits at "Start push FIRE!" for the second button
+  int lit[2] = {};
   for (const bool fire : {false, true}) {
     TestMachine machine("rx78", "rx78");
     machine.insert_file("cartridge", kSoftware / "gundam__3128c76-3k1.ic1.bin");
     machine.run(300);
-    machine.press({fire ? "P1 Button 1" : "P2 Up"}, 10, 200);
-    digests[fire ? 1 : 0] = static_cast<std::uint64_t>(machine.lit_pixels());
+    const int title = machine.lit_pixels();
+    machine.press({"P1 Left"}, 20, 180);
+    CHECK(machine.lit_pixels() < title / 2); // the table of the scores
+    if (fire) {
+      machine.press({"P1 Button 2"}, 30, 70);
+    } else {
+      machine.run(100);
+    }
+    lit[fire ? 1 : 0] = machine.lit_pixels();
   }
-  CHECK(digests[0] != digests[1]);
+  CHECK(lit[0] != lit[1]);
 }
 
 TEST_CASE("RX-78 tapes load, accelerated or not (local)", "[rx78][local]") {
@@ -190,9 +199,10 @@ TEST_CASE("RX-78 tapes load, accelerated or not (local)", "[rx78][local]") {
     machine.run(10);
     INFO(screen(machine));
     CHECK_FALSE(shows(machine, "ERROR"));
-    loaded[index] = machine.memory(0xB000, 0x3700);
+    loaded[index] = machine.memory(0xB000, 0x2D00); // below the stack and the clock, which differ
   }
-  CHECK(loaded[0] == loaded[1]);
+  const bool same = loaded[0] == loaded[1];
+  CHECK(same);
   CHECK(frames[1] * 3 < frames[0] * 2);
 }
 
