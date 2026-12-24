@@ -4,6 +4,7 @@
 #include "host/typing/loading.h"
 
 #include "devices/storage/tape/formats/mc1000_tape/mc1000_tape.h"
+#include "devices/storage/tape/formats/spc1000_tape/spc1000_tape.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "devices/storage/tape/formats/dai_tape/dai_tape.h"
 #include "devices/storage/tape/formats/kc_cas/kc_cas_format.h"
@@ -452,6 +453,63 @@ std::string mc1000_tape(Bytes d) {
   return file && !file->is_basic() ? "~150TLOAD\n{Play}" : "~150LOAD\n{Play}{Tape}RUN\n";
 }
 
+// Whether an SPC-1000's BASIC program loads the rest of its tape: by LOAD at the start of a statement, or by the ROM's
+// routines for a heading (&0027) and its data (&002A).
+bool spc1000_loads_more(Bytes program) {
+  constexpr std::uint8_t kLoad = 0xAB;
+  constexpr std::size_t kLineStart = 4;                                       // the line's length and its number
+  constexpr std::array<std::uint8_t, 3> kHeadingRoutine = {0x11, 0x27, 0x00}; // 11: a number in hexadecimal follows
+  constexpr std::array<std::uint8_t, 3> kDataRoutine = {0x11, 0x2A, 0x00};
+  if (!std::ranges::search(program, kHeadingRoutine).empty() && !std::ranges::search(program, kDataRoutine).empty()) {
+    return true;
+  }
+  std::size_t line = 0;
+  while (line + kLineStart < program.size()) {
+    const std::size_t length = program[line] | (std::size_t{program[line + 1]} << 8);
+    if (length <= kLineStart || length > program.size() - line) {
+      break;
+    }
+    for (std::size_t at = line + kLineStart; at < line + length; ++at) {
+      if (program[at] == kLoad && (at == line + kLineStart || program[at - 1] == ':')) {
+        return true;
+      }
+    }
+    line += length;
+  }
+  return false;
+}
+
+// An SPC-1000's tape. LOAD takes one file, whatever its kind, and many games are a BASIC program with its machine code
+// before or after it: all of them have to be in before RUN.
+std::string spc1000_tape(Bytes d) {
+  constexpr std::uint8_t kCode = 1;
+  constexpr std::uint16_t kBasicProgram = 0x7C9D;
+  int loads = 0;
+  bool basic = false;
+  if (devices::spc1000_tape_form(d) != devices::Spc1000TapeForm::None) {
+    for (const auto& file : devices::spc1000_tape_files(devices::spc1000_tape_bits(d))) {
+      if (file.type != kCode) {
+        if (basic) {
+          break; // the next program on the tape
+        }
+        basic = true;
+      }
+      ++loads;
+      if (file.type != kCode && spc1000_loads_more(file.data)) {
+        break;
+      }
+      if (!basic && file.load <= kBasicProgram) {
+        break; // code over BASIC's own memory starts by itself, and loads what else it needs
+      }
+    }
+  }
+  std::string script = "~60B~150LOAD\n{Play}";
+  for (int load = 1; load < loads; ++load) {
+    script += "{Tape}LOAD\n";
+  }
+  return basic || loads == 0 ? script + "{Tape}RUN\n" : script;
+}
+
 // ---- the plain cases ----
 
 struct Loading {
@@ -499,7 +557,6 @@ constexpr Loading kLoading[] = {
     {"msx", "", "dsk", "~600\n"}, // to "Enter date", which a disk without AUTOEXEC asks
     {"tvc", "", kTapes, "~500 ~100 LOAD\n"}, // the title waits for a key; a space before a command does no harm
     {"primo", "", "ptp pri wav csw", "~150LOAD\n"},
-    {"spc1000", "", "tap cas spc wav csw", "~60B~150LOAD\n"},
     {"cortex", "", "dsk", "~150BOOT\n"},
     {"poly1", "poly1-34 polydev", "dsk", "~600A\n~200\n"}, // any initials and no password
     {"poly1", "", "dsk", "~600A"},
@@ -550,6 +607,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "spc1000" && model == "spc-1500" && (tape || one_of(ext, "tap cas spc"))) {
     return "~500R~150RUN\"\"\n{Play}"; // R: BASIC, in the menu it starts with
+  }
+  if (core == "spc1000" && (tape || one_of(ext, "tap cas spc"))) {
+    return spc1000_tape(data);
   }
   if (core == "excalibur64" && tape) { // past the questions for a disk and the memory's size
     return "~150\n~60\n~30CLOAD\n{Play}{Tape}RUN\n";
@@ -632,7 +692,7 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
       if (tape || one_of(ext, "p 81 o gtp gal ptp pri spc")) {
         script += "{Play}";
       }
-      if (one_of(core, "galaksija sc3000 pc88 tvc primo vg5000 spc1000")) {
+      if (one_of(core, "galaksija sc3000 pc88 tvc primo vg5000")) {
   }
       if (one_of(core, "galaksija sc3000 pc88 tvc primo vg5000 pasopia")) {
         script += "{Tape}RUN\n";

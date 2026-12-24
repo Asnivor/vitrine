@@ -3,6 +3,7 @@
 
 #include "cores/registry.h"
 #include "devices/storage/tape/formats/dai_tape/dai_tape.h"
+#include "devices/storage/tape/formats/spc1000_tape/spc1000_tape.h"
 #include "emu/core.h"
 #include "host/session.h"
 #include "host/typing/loading.h"
@@ -323,6 +324,37 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("z88", "a.epr", card) == "~300{Square}ZB");
   card[0x7FFE] = 'o'; // files, not programs
   CHECK(loading("z88", "a.epr", card).empty());
+  // an SPC-1000's BASIC program alone, one with machine code after it, and one that loads its code itself
+  const auto spc1000 = [](std::uint8_t type, std::uint16_t load, std::vector<std::uint8_t> data) {
+    std::vector<std::uint8_t> image(128);
+    image[0] = type;
+    image[1] = 'A';
+    image[0x12] = static_cast<std::uint8_t>(data.size());
+    image[0x14] = static_cast<std::uint8_t>(load & 0xFF);
+    image[0x15] = static_cast<std::uint8_t>(load >> 8);
+    image.insert(image.end(), data.begin(), data.end());
+    std::vector<std::uint8_t> text;
+    for (const auto bit : devices::spc1000_tape_bits(image)) {
+      text.push_back(static_cast<std::uint8_t>('0' + bit));
+    }
+    return text;
+  };
+  const auto together = [](std::vector<std::uint8_t> first, const std::vector<std::uint8_t>& second) {
+    first.insert(first.end(), second.begin(), second.end());
+    return first;
+  };
+  const auto plain = spc1000(2, 0x7C9D, {6, 0, 10, 0, 0x81, 0, 0, 0});
+  const auto loader = spc1000(2, 0x7C9D, {8, 0, 10, 0, 0x81, ':', 0xAB, 0, 0, 0});
+  const auto caller = spc1000(2, 0x7C9D, {14, 0, 10, 0, 0xB9, 0x11, 0x27, 0, ':', 0xB9, 0x11, 0x2A, 0, 0, 0, 0});
+  const auto code = spc1000(1, 0xC000, {0xC9});
+  CHECK(loading("spc1000", "a.tap", plain) == "~60B~150LOAD\n{Play}{Tape}RUN\n");
+  CHECK(loading("spc1000", "a.tap", together(plain, code)) == "~60B~150LOAD\n{Play}{Tape}LOAD\n{Tape}RUN\n");
+  CHECK(loading("spc1000", "a.tap", together(code, plain)) == "~60B~150LOAD\n{Play}{Tape}LOAD\n{Tape}RUN\n");
+  CHECK(loading("spc1000", "a.tap", together(loader, code)) == "~60B~150LOAD\n{Play}{Tape}RUN\n");
+  CHECK(loading("spc1000", "a.tap", together(caller, code)) == "~60B~150LOAD\n{Play}{Tape}RUN\n");
+  CHECK(loading("spc1000", "a.tap", together(plain, plain)) == "~60B~150LOAD\n{Play}{Tape}RUN\n");
+  CHECK(loading("spc1000", "a.tap", together(spc1000(1, 0x1462, {0xC3, 0, 0xA0}), code)) == "~60B~150LOAD\n{Play}");
+  CHECK(loading("spc1000", "a.wav", {}) == "~60B~150LOAD\n{Play}{Tape}RUN\n");
   // the model decides on a Spectrum
   CHECK(loading("zxspectrum", "a.tzx", {}, {{"machine", "ZXSpectrum48"}}).find("J\"\"\n") != std::string::npos);
   CHECK(loading("zxspectrum", "a.tzx", {}, {{"machine", "ZXSpectrum128"}}) == "~160\n{Play}");
