@@ -145,6 +145,8 @@ void Keyboard::power_on(std::uint64_t now) {
   held_ = false;
   column_ = 0;
   computer_low_ = false;
+  reached_ = 0;
+  computer_changed_ = 0;
   std::ranges::fill(cpu_.ram(), std::uint8_t{0});
   cpu_.reset();
   keyboard_low_ = false;
@@ -165,9 +167,25 @@ void Keyboard::update(const emu::InputFrame& input) {
   }
 }
 
+void Keyboard::set_computer_low(bool low) {
+  if (low != computer_low_) {
+    computer_low_ = low;
+    computer_changed_ = reached_;
+  }
+}
+
+bool Keyboard::line_was_low() const {
+  const bool by_computer = cycles_ > computer_changed_ ? computer_low_ : !computer_low_;
+  return by_computer || keyboard_low_;
+}
+
+// The COP421 asks for a byte with a pulse of eight cycles. The program answers it in an interrupt, where a JNI that
+// still finds the line low takes it for a reset and stops. It depends on when the 8049 looks at the pin: for the
+// interrupt as an instruction's last cycle starts, for the JNI in its second cycle.
 void Keyboard::run_to(std::uint64_t now) {
   const std::uint64_t target = (now - start_) * kCycleRate / clock_;
-  while (cycles_ < target) {
+  reached_ = target;
+  while (cycles_ + 1 < target) {
     // The bits are six or seven cycles long and the COP421 reads each near its end, so that it matters that an
     // instruction changes its port in its last cycle.
     keyboard_low_ = next_keyboard_low_;
@@ -189,6 +207,9 @@ void Keyboard::run_to(std::uint64_t now) {
         next_keyboard_low_ = false;
       }
     }
+  }
+  if (cycles_ < target) {
+    keyboard_low_ = next_keyboard_low_;
   }
 }
 
@@ -257,6 +278,8 @@ void Keyboard::sync_state(emu::StateArchive& archive) {
     archive.sync("KeyboardLow", keyboard_low_);
     archive.sync("NextKeyboardLow", next_keyboard_low_);
     archive.sync("ComputerLow", computer_low_);
+    archive.sync("Reached", reached_);
+    archive.sync("ComputerChanged", computer_changed_);
   });
 }
 

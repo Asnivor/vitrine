@@ -265,4 +265,31 @@ TEST_CASE("Lisa: the Office System's hard disk starts by itself (local)", "[lisa
   CHECK(started);
 }
 
+// The keyboard and the COP421 each have a program that times the line between them, so one key in eight was lost while
+// the 8049 looked at the line a cycle too soon.
+TEST_CASE("Lisa: every key typed arrives (local)", "[lisa]") {
+  const auto path = local_path("sl/lisa/xenixos/boot.image");
+  auto session = make_session("2-10");
+  session->insert_media(kFloppy, read_all(path), "boot.image");
+  constexpr int kUntilPrompt = 6000;
+  wait(*session, kUntilPrompt);
+
+  const std::string line = "qwertyuiopasdfghjklzxcvbnmpoiuytrewqlkjhgfdsamnbvcxz";
+  const auto& controls = session->controller();
+  int gap = 0;
+  for (const char letter : line) {
+    auto keys = session->make_input();
+    const std::string name = std::string("Key ") + static_cast<char>(letter - 'a' + 'A');
+    keys.set_pressed(controls.find_button(name).value(), true);
+    for (int i = 0; i < 5; ++i) {
+      session->run_frame(keys, {});
+    }
+    wait(*session, 5 + gap);
+    gap = (gap + 1) % 4;
+  }
+  wait(*session, 30);
+  const std::vector<std::uint8_t> bytes(line.begin(), line.end());
+  CHECK(in_memory(*session, bytes, bytes.size()));
+}
+
 } // namespace vitrine::cores

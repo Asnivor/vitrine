@@ -27,7 +27,7 @@ public:
   void update(const emu::InputFrame& input);
   // Runs it up to a time on the machine's clock, with the line as the computer has held it since the last.
   void run_to(std::uint64_t now);
-  void set_computer_low(bool low) { computer_low_ = low; }
+  void set_computer_low(bool low);
   [[nodiscard]] bool line_low() const { return computer_low_ || keyboard_low_; }
 
   [[nodiscard]] static std::map<std::string, std::string> bindings();
@@ -48,8 +48,11 @@ private:
     bool t0() { return true; }
     bool t1() { return true; }
     bool irq() { return board->line_low(); }
+    bool irq_sampled() { return board->line_was_low(); }
   };
 
+  // The line at the start of the cycle before.
+  [[nodiscard]] bool line_was_low() const;
   [[nodiscard]] std::uint8_t port_in(int port) const;
   void port_out(int port, std::uint8_t value);
 
@@ -67,6 +70,8 @@ private:
   bool keyboard_low_ = false;
   bool next_keyboard_low_ = false;  // as the instruction running will leave it when it ends
   bool computer_low_ = false;
+  std::uint64_t reached_ = 0;           // the cycle that it was last run up to
+  std::uint64_t computer_changed_ = 0;  // and that of the computer's last change of the line
 };
 
 } // namespace vitrine::cores::lisa
