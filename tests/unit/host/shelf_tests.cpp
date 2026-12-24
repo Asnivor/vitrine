@@ -160,6 +160,12 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   woz[21] = 2;
   CHECK(first("g/x.woz", woz) == "apple2gs?");
   CHECK(first("Apple II/x.woz", woz) == "apple2");
+  // a Bally BASIC program among the Commodores' .prg files
+  CHECK(first("g/x.prg", bytes("10 i\r20 t\"HELLO\"\r")) == "astrocade");
+  CHECK(first("g/x.prg", bytes("\x01\x08")) == "c64?");
+  CHECK(first("Bally Professional Arcade & Astrocade - Games/x.prg", bytes("i\r")) == "astrocade");
+  CHECK(recognise("APF M-1000 - Games/x.bin", "x.bin", {}, 0).machines.front().preset == "m1000");
+  CHECK(recognise("APF Imagination Machine - Games/x.wav", "x.wav", {}, 0).machines.front().preset == "imagination");
   // a TRS-80 program, and a Windows script of the same extension
   CHECK(first("g/x.cmd", bytes("\x05\x06")) == "trs80");
   CHECK(first("g/x.cmd", bytes("@echo off")).empty());
@@ -249,6 +255,9 @@ TEST_CASE("The presets the shelf asks for exist", "[shelf]") {
       {"Laser 310/a.vz", "a.vz"},
       {"Laser 110/a.vz", "a.vz"},
       {"Hector/2HR/a.k7", "a.k7"},
+      {"Interact/a.cin", "a.cin"},
+      {"APF M-1000/a.bin", "a.bin"},
+      {"APF Imagination Machine/a.cas", "a.cas"},
       {"g/a_mo5.k7", "a_mo5.k7"},
       {"Thomson/TO8/a.fd", "a.fd"},
       {"Thomson/TO7/a.k7", "a.k7"},

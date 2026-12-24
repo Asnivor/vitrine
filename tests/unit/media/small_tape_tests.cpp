@@ -220,6 +220,33 @@ TEST_CASE("Media: a Level I TRS-80 tape gives its programs", "[media][tape]") {
   CHECK(files[1].bytes == body);
 }
 
+TEST_CASE("Media: an APF tape gives its screen and memory", "[media][tape]") {
+  const auto body = numbers(0x1E00 - 1);
+  Tape t;
+  t.add(body).sum(0);
+  for (const bool apt : {false, true}) {
+    Tape file;
+    if (apt) {
+      file.fill(100, 0xFF).bytes({0xFE}).add(t.data()).fill(30, 0);
+    }
+    const auto files = files_of(apt ? file.data() : t.data(), apt ? "zap.apt" : "zap.cas", "apfcas");
+    REQUIRE(files.size() == 2);
+    CHECK(files[0].bytes == Bytes(body.begin(), body.begin() + 0x200));
+    CHECK(files[1].name == "memory-A400");
+    CHECK(files[1].bytes == Bytes(body.begin() + 0x200, body.end()));
+    CHECK(files[1].problem.empty());
+  }
+  t.data().back() ^= 1;
+  CHECK(files_of(t.data(), "zap.cas", "apfcas").at(1).problem == "a check on the tape is wrong");
+}
+
+TEST_CASE("Media: a Bally BASIC program is listed", "[media][tape]") {
+  Tape t;
+  t.text("10 i\r20 t\"HELLO\"\r30 n20\r");
+  const std::string listing = "10 CLEAR \n20 PRINT \"HELLO\"\n30 GOTO 20\n";
+  check_only(t.data(), "hello.prg", "ballyprg", {"listing.txt", "BASIC as text", {listing.begin(), listing.end()}, ""});
+}
+
 TEST_CASE("Media: a Hector tape gives what it loads", "[media][tape]") {
   const auto body = numbers(300);
   Tape t;

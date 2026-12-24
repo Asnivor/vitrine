@@ -58,3 +58,17 @@ TEST_CASE("What is no Bally BASIC program", "[bally_prg]") {
   CHECK_THROWS_AS(devices::read_bally_prg(std::vector<std::uint8_t>(0x10000, 0x0D), "a.prg"),
                   devices::TapeFormatError);
 }
+
+TEST_CASE("A Bally BASIC program is known by its lines", "[bally_prg]") {
+  const auto bytes = [](std::string_view text) { return std::vector<std::uint8_t>(text.begin(), text.end()); };
+  const auto program = bytes("  10 i;t\"HELLO\"\r  20 rA=1w8;B=Ab2\r:p;j\r");
+  CHECK_FALSE(devices::is_bally_prg(program)); // two lines of three
+  const auto longer = bytes("  10 i;t\"HELLO\"\r  20 rA=1w8;B=Ab2\r  30 kA\r:p;j\r");
+  CHECK(devices::is_bally_prg(longer));
+  CHECK(devices::bally_listing(longer) == "  10 CLEAR ;PRINT \"HELLO\"\n  20 FOR A=1TO 8;B=A\u00D72\n  30 NEXT A\n"
+                                         ":RETURN ;RUN \n");
+  // another machine's listing, a Commodore's program and an Atari ST's
+  CHECK_FALSE(devices::is_bally_prg(bytes("10 PRINT \"HELLO\"\r20 GOTO 10\r")));
+  CHECK_FALSE(devices::is_bally_prg(std::vector<std::uint8_t>{0x01, 0x08, 0x07, 0x08, 10, 0, 0x99, 0, 0, 0}));
+  CHECK_FALSE(devices::is_bally_prg({}));
+}

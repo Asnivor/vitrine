@@ -725,6 +725,8 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
         m.layout = FluxLayout{large ? 80 : 40, large ? 2 : 1, 10, 512, 1, 0};
       } else if (f->id == "kdi") {
         m.layout = FluxLayout{80, 2, 5, 1024, 1, 0};
+      } else if (f->id == "apfdsk") {
+        m.layout = FluxLayout{34, 1, 8, 256, 1, 0};
       }
     }
   } catch (const std::exception& e) {

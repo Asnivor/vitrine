@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "devices/storage/tape/formats/bally_prg/bally_prg.h"
 #include "devices/storage/tape/formats/nascom_cas/nascom_cas.h"
 #include "devices/storage/tape/formats/x1_tape/x1_tape.h"
 #include "media/filesystems/tape/tape_list.h"
@@ -695,6 +696,38 @@ bool exelvision(View d, TapeFiles& out) {
   return true;
 }
 
+// APF Imagination Machine: one block with the screen, the memory from A400h and a sum. An .apt has a leader before it.
+bool apf(View d, TapeFiles& out) {
+  constexpr std::size_t kScreen = 0x200;
+  constexpr std::size_t kBlock8K = 0x1E00;
+  constexpr std::size_t kBlock16K = 0x3E00;
+  const auto leader = run_of(d, 0, 0xFF);
+  if (leader != 0 && byte(d, leader) == 0xFE) {
+    d = part(d, leader + 1, d.size() - leader - 1 >= kBlock16K ? kBlock16K : kBlock8K);
+  }
+  if (d.size() != kBlock8K && d.size() != kBlock16K) {
+    return false;
+  }
+  const auto body = part(d, 0, d.size() - 1);
+  const bool good = (sum_of(body) & 0xFF) == d.back() && run_of(d, 0, d.front()) < d.size();
+  File screen{"screen", "the text screen", {}, 0};
+  screen.append(part(body, 0, kScreen));
+  add(out, std::move(screen));
+  File memory{"memory-A400", "BASIC and its program, &A400", {}, 0};
+  memory.append(part(body, kScreen, body.size()));
+  memory.bad_sum = !good;
+  add(out, std::move(memory));
+  return good;
+}
+
+// Bally BASIC: the characters of a 300 baud tape.
+bool bally(View d, TapeFiles& out) {
+  const auto text = devices::bally_listing(d);
+  File listing{"listing.txt", "BASIC as text", {text.begin(), text.end()}, 0};
+  add(out, std::move(listing));
+  return devices::is_bally_prg(d);
+}
+
 struct Reader {
   std::string_view format;
   const char* name;
@@ -718,6 +751,8 @@ constexpr auto kReaders = std::to_array<Reader>({
     {"x1cas", "Sharp X1 tape", x1_cas},
     {"sc3000bit", "SC-3000 tape", sc3000_bits},
     {"exl100k7", "EXL 100 tape", exelvision},
+    {"apfcas", "APF tape", apf},
+    {"ballyprg", "Bally BASIC program", bally},
 });
 
 const Reader* reader_for(std::string_view format) {

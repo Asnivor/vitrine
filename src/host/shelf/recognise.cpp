@@ -3,6 +3,7 @@
 
 #include "host/shelf/recognise.h"
 
+#include "devices/storage/tape/formats/bally_prg/bally_prg.h"
 #include "devices/storage/tape/formats/newbrain_tape/newbrain_tape.h"
 #include "devices/storage/tape/formats/pmd85_tape/pmd85_tape.h"
 
@@ -454,6 +455,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   }
   if (ext == "ptp" && devices::is_pmd85_tape(d)) { // else a Primo's
     return {"pmd85"};
+  }
+  if (ext == "prg" && devices::is_bally_prg(d)) { // else a Commodore's, or a Bally program that isn't a listing
+    return {"astrocade"};
   }
   if (starts(d, "RSY")) {
     return {"atarist"};
