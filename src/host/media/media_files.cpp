@@ -317,7 +317,7 @@ std::optional<std::string> sampled_sha1(const std::filesystem::path& path) {
   for (std::uint64_t i = 0; i < kSamples; ++i) {
     const std::uint64_t at = span * i / (kSamples - 1);
     in.seekg(static_cast<std::streamoff>(at));
-    in.read(block.data(), static_cast<std::streamsize>(std::min<std::uint64_t>(kBlock, size - std::min(at, size))));
+    in.read(block.data(), static_cast<std::streamsize>(std::min<std::uint64_t>(kBlock, size - std::min<std::uint64_t>(at, size))));
     if (in.bad()) {
       return std::nullopt;
     }
