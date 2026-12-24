@@ -148,6 +148,7 @@ void Keyboard::power_on(std::uint64_t now) {
   std::ranges::fill(cpu_.ram(), std::uint8_t{0});
   cpu_.reset();
   keyboard_low_ = false;
+  next_keyboard_low_ = false;
 }
 
 void Keyboard::update(const emu::InputFrame& input) {
@@ -167,6 +168,9 @@ void Keyboard::update(const emu::InputFrame& input) {
 void Keyboard::run_to(std::uint64_t now) {
   const std::uint64_t target = (now - start_) * kCycleRate / clock_;
   while (cycles_ < target) {
+    // The bits are six or seven cycles long and the COP421 reads each near its end, so that it matters that an
+    // instruction changes its port in its last cycle.
+    keyboard_low_ = next_keyboard_low_;
     int cycles = 1;
     if (!held_) {
       cycles = cpu_.step();
@@ -182,6 +186,7 @@ void Keyboard::run_to(std::uint64_t now) {
       if (low_cycles_ >= kResetCycles) {
         held_ = true;
         keyboard_low_ = false;  // its ports go high
+        next_keyboard_low_ = false;
       }
     }
   }
@@ -196,7 +201,7 @@ std::uint8_t Keyboard::port_in(int port) const {
 
 void Keyboard::port_out(int port, std::uint8_t value) {
   if (port == 2) {
-    keyboard_low_ = (value & kLineBit) == 0;
+    next_keyboard_low_ = (value & kLineBit) == 0;
   } else if (value != 0xff) {
     // it puts a column's number out for the matrix's driver to latch, then lets the port go to read the rows
     column_ = value;
@@ -250,6 +255,7 @@ void Keyboard::sync_state(emu::StateArchive& archive) {
     archive.sync("Held", held_);
     archive.sync("Column", column_);
     archive.sync("KeyboardLow", keyboard_low_);
+    archive.sync("NextKeyboardLow", next_keyboard_low_);
     archive.sync("ComputerLow", computer_low_);
   });
 }

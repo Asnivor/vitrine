@@ -17,6 +17,7 @@ constexpr std::uint32_t kThroughSetup = 0x4000;  // the address line that reache
 constexpr std::uint32_t kOriginRegister = 0x8;
 constexpr int kPageShift = 9;
 constexpr std::uint32_t kPages = 0x100;
+constexpr std::uint32_t kPlaceMask = 0x1fffff;  // the sum has twelve bits of pages: it wraps
 
 // A segment's kinds. Any other faults.
 constexpr int kReadOnlyStack = 4;
@@ -59,7 +60,7 @@ Mmu::Place Mmu::translate(std::uint32_t address, bool supervisor, bool write) co
     if ((write && kind == kReadOnlyStack) || place < origin + ((kPages - 1 - length) << kPageShift)) {
       return {Space::kFault, address};
     }
-    return {Space::kRam, place};
+    return {Space::kRam, place & kPlaceMask};
   case kReadOnly:
   case kReadWrite:
   case kIoSpace:
@@ -67,7 +68,7 @@ Mmu::Place Mmu::translate(std::uint32_t address, bool supervisor, bool write) co
     if ((write && kind == kReadOnly) || place >= origin + ((kPages - length) << kPageShift)) {
       return {Space::kFault, address};
     }
-    return {kind == kIoSpace ? Space::kIo : kind == kSpecialSpace ? Space::kSpecial : Space::kRam, place};
+    return {kind == kIoSpace ? Space::kIo : kind == kSpecialSpace ? Space::kSpecial : Space::kRam, place & kPlaceMask};
   default: return {Space::kFault, address};
   }
 }

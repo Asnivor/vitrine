@@ -222,3 +222,29 @@ TEST_CASE("Via6522: the shift register under a clock on CB1 takes and sends a by
   CHECK(sent == kByte);
   CHECK((via.ifr & Via6522::kSr) != 0);
 }
+
+TEST_CASE("Via6522: the handshake output ends at CA1's active edge when asked to", "[via6522]") {
+  constexpr int kPcr = 12;
+  constexpr std::uint8_t kHandshakeOnRise = 0x09;
+  for (const bool edge : {false, true}) {
+    Via6522 via;
+    Clock c{via};
+    via.set_edge_handshake(edge);
+    via.reset();  // which keeps it
+    via.a.c1 = 0;
+    c.us();
+    via.write(kPcr, kHandshakeOnRise);
+    via.read(1);
+    CHECK(via.a.c2 == 0);
+    c.us();
+    CHECK(via.a.c2 == (edge ? 0 : 1));
+    via.a.c1 = 1;
+    c.us();
+    CHECK(via.a.c2 == 1);
+    CHECK((via.ifr & Via6522::kCa1) != 0);
+    via.a.c1 = 0;
+    c.us();
+    via.read(1);
+    CHECK(via.a.c2 == 0);
+  }
+}

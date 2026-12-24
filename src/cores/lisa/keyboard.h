@@ -65,6 +65,7 @@ private:
   bool held_ = false;         // in reset
   std::uint8_t column_ = 0;
   bool keyboard_low_ = false;
+  bool next_keyboard_low_ = false;  // as the instruction running will leave it when it ends
   bool computer_low_ = false;
 };
 

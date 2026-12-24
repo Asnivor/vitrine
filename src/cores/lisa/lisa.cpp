@@ -116,6 +116,10 @@ constexpr int kNmiClocks = 256;       // long enough for the processor to see it
 constexpr int kMouseCycles = 246;     // of the COP: a step each way at most every millisecond
 constexpr int kMouseLimit = 512;
 
+// The parameter memory before the machine has written any. Its checksum has to be wrong, for a machine whose battery
+// ran out: all zeros would be right, and would name the first floppy drive to start from.
+constexpr std::uint8_t kFlatBattery = 0xff;
+
 constexpr std::uint8_t kContrastMask = 0xfc;
 constexpr std::uint8_t kContrastFull = 0x80;  // the boot ROM's setting; a larger one is darker
 constexpr std::uint32_t kScreenBytes = 0x8000;
@@ -305,6 +309,8 @@ public:
     clock_start_ = *start;
     screen_.assign(static_cast<std::size_t>(raster_.width()) * static_cast<std::size_t>(raster_.height()), kBlack);
     cops_via_.set_shift_register(true);
+    cops_via_.set_edge_handshake(true);
+    std::ranges::fill(storage_.controller().ram(), kFlatBattery);
     cop_.set_rom(cop_rom_);
     raster_time_ = std::uint64_t{raster_.lines().front().end} * Raster::kStateClocks;
     plug_in();
@@ -1024,7 +1030,7 @@ public:
     if (data.size() == bytes.size()) {
       std::ranges::copy(data, bytes.begin());
     } else {
-      std::ranges::fill(bytes, std::uint8_t{0});
+      std::ranges::fill(bytes, kFlatBattery);
     }
   }
 

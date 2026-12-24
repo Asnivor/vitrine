@@ -129,6 +129,12 @@ TEST_CASE("Lisa: the memory management unit's segments, contexts and faults", "[
   CHECK(mmu.translate(0x8d901, true, false).space == Mmu::Space::kIo);
   CHECK(mmu.translate(0xa0000, true, false).space == Mmu::Space::kFault);
 
+  // the Office System's loader puts a segment below the start of the memory, for its later pages to be at the start
+  set(6, 0x0fe4, 0x07db);
+  CHECK(mmu.translate(0xc4000, true, true).space == Mmu::Space::kRam);
+  CHECK(mmu.translate(0xc4000, true, true).address == 0x800);
+  CHECK(mmu.translate(0xc4a00, true, true).space == Mmu::Space::kFault);
+
   // a user has the context chosen, and the supervisor the first
   mmu.set_context_bit(0, true);
   CHECK(mmu.translate(0x20000, true, false).address == 0x2000);
@@ -175,6 +181,11 @@ TEST_CASE("Lisa: every model passes its own tests and shows its picture (local)"
 
   wait(*session, 3000);
   CHECK(lit(*session) > 300);
+  // the keyboard's own number reached the boot ROM, through both of the microcontrollers
+  constexpr std::uint64_t kKeyboardId = 0x1b2;
+  constexpr int kUnitedStates = 0xbf;
+  auto* memory = session->core().service<emu::MemoryDomains>();
+  CHECK(memory->domains().front()->peek(kKeyboardId) == kUnitedStates);
 
   const auto state = session->save_state();
   wait(*session, 120);
