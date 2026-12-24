@@ -19,14 +19,14 @@ Written (2026-12-24); its first build is asked for. What a Python model of the m
 |---|---|---|
 | `mb6885` | 1982 | Basic Master Jr, with the Level 2 BASIC |
 
-The MB-6880 of 1978 and the Level 2 models after it aren't offered: their ROMs have not been preserved. TOSEC's
-programs "for the Level 2" run on the Jr.
+The MB-6880 of 1978 and the Level 2 models after it aren't offered: their ROMs have not been preserved. TOSEC's programs
+"for the Level 2" run on the Jr.
 
 ## 3. The hardware as emulated
 
 - **Clock.** 48 cycles a line, 262 lines, 60 Hz: 754,560 Hz. A character of the picture takes one cycle.
-- **Picture.** Characters at &0100, or dots from one of sixteen pages from &0900 that &EFE0 chooses. The colour adapter keeps a colour
-  and a paper for each character, taken from its latch at &E890 as the character is written.
+- **Picture.** Characters at &0100, or dots from one of sixteen pages from &0900 that &EFE0 chooses. The colour adapter
+  keeps a colour and a paper for each character, taken from its latch at &E890 as the character is written.
 - **Timer.** An interrupt 60 times a second, as the picture ends.
 - **Trace.** The non-maskable interrupt that &EF40 asks for comes one instruction of the program later. The monitor's G
   command steps over the first instruction with it to set its breakpoints, so nothing starts without it.

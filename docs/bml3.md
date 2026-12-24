@@ -29,12 +29,12 @@ The MB-6890 (1980) and the MB-6891 (Mark 2, 1982) aren't offered. MAME knows the
 - **Clock.** 32.256 MHz divided by 32; 64 cycles a line, 262 and a half lines a field.
 - **Picture.** An HD46505. Beside each byte of the picture's 16K lies a colour, which is written with the byte from the
   register at &FFD8, and read back into it unless bit 7 says to leave it.
-- **Keyboard.** A counter looks at one key every two lines and stops at one that is pressed. The place of each key in its
-  count comes from the ROM's table, with the legends as on a JIS keyboard.
+- **Keyboard.** A counter looks at one key every two lines and stops at one that is pressed. The place of each key in
+  its count comes from the ROM's table, with the legends as on a JIS keyboard.
 - **ROMs.** Three of 8K from &A000. The PIA's port A and the registers at &FFE8 to &FFEA take them away or put RAM under
   them. The MP-1802's ROM lies over the last 2K and the vectors.
-- **Disk interface.** Fujitsu's MB8866, which is a WD1791 with inverted data. Its INTRQ is read inverted at bit 6 in MAME
-  and at bit 0 in Sasaji's notes; the core gives it at both.
+- **Disk interface.** Fujitsu's MB8866, which is a WD1791 with inverted data. Its INTRQ is read inverted at bit 6 in
+  MAME and at bit 0 in Sasaji's notes; the core gives it at both.
 
 ## 4. Firmware
 
@@ -64,10 +64,10 @@ from the screen for MAME, and MAME marks the kanji ROM as a bad dump.
 ## 7. Checked with
 
 A Python model with the same devices, run on the real ROMs before the core was written: it starts with 40 and 80
-columns, every key gives its character, a game loads from its `.l3`, and these disks start: Disk BASIC's utilities, HI-Writer,
-the Japanese Word Processor, Insect Hunter, Submarine Treasures Pick Up, Tetris and FCG6890. The core's tests start the machine
-with and without the interface, load Ascend (TOSEC, `.l3`), write a tape and read it back, start Insect Hunter, and save
-and load a program with Disk BASIC.
+columns, every key gives its character, a game loads from its `.l3`, and these disks start: Disk BASIC's utilities,
+HI-Writer, the Japanese Word Processor, Insect Hunter, Submarine Treasures Pick Up, Tetris and FCG6890. The core's tests
+start the machine with and without the interface, load Ascend (TOSEC, `.l3`), write a tape and read it back, start
+Insect Hunter, and save and load a program with Disk BASIC.
 
 ## 8. Not done
 
