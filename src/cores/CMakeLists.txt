@@ -1276,6 +1276,17 @@ target_link_libraries(vitrine_victor9000 PUBLIC vitrine::emu PRIVATE vitrine_cor
 vitrine_target_defaults(vitrine_victor9000)
 target_link_libraries(vitrine_cores PRIVATE vitrine_victor9000)
 
+add_library(vitrine_z100 STATIC
+  z100/keyboard.cpp
+  z100/keyboard.h
+  z100/video.cpp
+  z100/video.h
+  z100/z100.cpp
+  z100/z100.h)
+target_link_libraries(vitrine_z100 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_z100)
+target_link_libraries(vitrine_cores PRIVATE vitrine_z100)
+
 target_link_libraries(vitrine_cores PRIVATE vitrine_agat vitrine_korvet vitrine_uknc)
 add_library(vitrine_mz80b STATIC
   mz80b/keyboard.cpp

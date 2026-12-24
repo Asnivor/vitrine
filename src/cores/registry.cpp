@@ -84,6 +84,7 @@
 #include "cores/vg5000/vg5000.h"
 #include "cores/vic20/vic20.h"
 #include "cores/victor9000/victor9000.h"
+#include "cores/z100/z100.h"
 #include "cores/vtech/vtech.h"
 #include "cores/x1/x1.h"
 #include "cores/x68000/x68000.h"
@@ -123,7 +124,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &orion128_factory(), &pc98_factory(), &pc88va_factory(), &fmtowns_factory(), &ibmpc_factory(),
       &bk_factory(), &newbrain_factory(), &korvet_factory(), &agat_factory(), &uknc_factory(),
       &vector06_factory(), &pmd85_factory(), &pasopia_factory(), &kc87_factory(), &z88_factory(),
-      &m100_factory(), &tutor_factory(), &apricot_factory(), &victor9000_factory(),
+      &m100_factory(), &tutor_factory(), &apricot_factory(), &victor9000_factory(), &z100_factory(),
       &jukebox_factory(), &testcore_factory(),
   });
   return kCores;

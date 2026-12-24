@@ -2,12 +2,19 @@
 
 A working log for the branch `cl/dos8088`; it goes when the work is done.
 
-- [ ] ACT Apricot PC, Xi, F1, F2: `src/cores/apricot`. Written with its document, none of it built yet. To come: what the
-  first build shows, the cards. The F1 may start disks whose label says 2 or 5 at byte 11 (`netf13` A, C, D).
+- [ ] ACT Apricot PC, Xi, F1, F2, Portable: `src/cores/apricot`. Written with its document, none of it built yet. To
+  come: what the first build shows, the cards. The F1 may start disks whose label says 2 or 5 at byte 11 (`netf13` A, C,
+  D). The Portable's ROM and disks came on 2026-12-24.
 - [ ] Victor 9000 (Sirius 1): `src/cores/victor9000`. Written with its document, none of it built yet. To come: what the
-  first build shows, the card, its rows in `docs/firmware.md`, and perhaps the hard disk (MAME's `victor9k_hdc.cpp`).
-- [ ] Zenith Z-100, NEC PC-100: only if real software starts; no disk of either is here.
-- Not offered: the Apricot Portable (no ROM here) and the F10 (its hard disk's controller isn't known).
-- Cards: Commons' search answered "too busy" all evening of 2026-12-23. By category and by name it has no Apricot PC, F1
-  or Victor 9000, only an Apricot XEN-i and a NEC PC-100. Try its search again.
-- First build asked for: b7c7697.
+  first build shows, the card, and perhaps the hard disk (MAME's `victor9k_hdc.cpp`).
+- [ ] Zenith Z-100: `src/cores/z100`. Written with its document, none of it built yet. To come: what the first build
+  shows, the card. Its disks are in `tests/data/local/z100/unpacked`. If none of them starts, it isn't offered, and goes back
+  into `remaining-machines.md`.
+- [ ] NEC PC-100: only if real software is found; none is here.
+- [ ] `docs/media-library.md`: which of these disks' files the media tool reads, once there is a build to try.
+- Not offered: the Apricot F10 (its hard disk's controller isn't known).
+- Shared additions: `Z80Dart`'s synchronous modes, `Scn2661` (new), `I8085::call_interrupt()`, `Mcs48::p2_pins()`,
+  `I8086Unit`'s optional `bus_ready()`.
+- Cards: Commons' search answers "too busy". By category it has no Apricot PC, F1 or Portable and no Victor 9000, only
+  an Apricot XEN-xi, a NEC PC-100, and Zenith's and Heathkit's categories.
+- A merge fault cost the builds asked for before 824ce9a: `src/cores/CMakeLists.txt` had two lines joined.

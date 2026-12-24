@@ -36,6 +36,10 @@ namespace vitrine::cores {
 //
 //   bool clock_bus_master(bool granted);
 //
+// and, where a chip holds READY for as long as it needs, after the wait states; it must not be for ever:
+//
+//   bool bus_ready();
+//
 // run_to() is called before a port is used, so a device sees the time of each access. The board drives cpu()'s lines.
 template <class Board, bool kWordBus = true>
 class I8086Unit final : public emu::Debuggable, public emu::Disassembler, public emu::Tracer, public emu::ExecHooks {
@@ -93,7 +97,11 @@ public:
       --waits_;
       return false;
     }
-    return true;
+    if constexpr (requires { board_.bus_ready(); }) {
+      return board_.bus_ready();
+    } else {
+      return true;
+    }
   }
   std::uint16_t bus_read(BusCycle kind, std::uint32_t address, bool word) {
     switch (kind) {

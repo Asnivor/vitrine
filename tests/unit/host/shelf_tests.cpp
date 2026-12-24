@@ -79,6 +79,7 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   auto victor = bytes("", 626688);
   victor[27] = 2;
   CHECK(first("g/x.img", victor) == "victor9000");
+  CHECK(first("Zenith Z-100/x.imd", bytes("IMD 1.18")) == "z100");
   // the nearest folder that names a machine; not a word inside another
   CHECK(first("Amstrad CPC/Commodore C64/x.d64", bytes("")) == "c64");
   CHECK(first("ABCPC/x.dsk", bytes("")) == "amstradcpc?");

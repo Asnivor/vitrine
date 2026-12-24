@@ -665,7 +665,9 @@ target_sources(vitrine_devices PRIVATE
   io/i8259/i8259.cpp
   io/i8259/i8259.h
   io/ins8250/ins8250.cpp
-  io/ins8250/ins8250.h)
+  io/ins8250/ins8250.h
+  io/scn2661/scn2661.cpp
+  io/scn2661/scn2661.h)
 
 # The NEC PC-98's own chips.
 target_sources(vitrine_devices PRIVATE
@@ -838,6 +840,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/ym2612/tests/ym2612_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8259/tests/i8259_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/ins8250/tests/ins8250_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/scn2661/tests/scn2661_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/harddisk/image/tests/image_store_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8155/tests/i8155_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8251/tests/i8251_tests.cpp

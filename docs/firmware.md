@@ -1738,6 +1738,27 @@ has not been found; the PC-8801MA's stands in, with one command added in memory 
 | `apricot.portable.low` | Apricot Portable: ROM 3.1 (September 1985), low bytes | optional | no | `Apricot Portable: ROM 3.1 (September 1985), low bytes`, 16384, `c7ab0e5ced477802e37f9232b5673f276b8f5623`, ideal |
 | `apricot.portable.high` | Apricot Portable: ROM 3.1 (September 1985), high bytes | optional | no | `Apricot Portable: ROM 3.1 (September 1985), high bytes`, 16384, `8418682dcc0c52416d7d851760fea44a3cf2f914`, ideal |
 
+## Victor 9000 (Sirius 1) (`victor9000`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `victor9000.universal.fe` | Victor 9000: ROM Universal (F3F7), at FE000 | **required** | no | `Victor 9000: ROM Universal (F3F7), at FE000`, 4096, `8784e9aa7eb9439f81e18b8e223c94714e033911`, ideal |
+| `victor9000.universal.ff` | Victor 9000: ROM Universal (F3F7), at FF000 | **required** | no | `Victor 9000: ROM Universal (F3F7), at FF000`, 4096, `eccf428f62ef94ab85f4a43ba59ae6a066244a66`, ideal |
+| `victor9000.old.fe` | Victor 9000: ROM The first, at FE000 | optional | no | `Victor 9000: ROM The first, at FE000`, 4096, `b22f7e5d66404185395d8effbf57efded0079a92`, ideal |
+| `victor9000.old.ff` | Victor 9000: ROM The first, at FF000 | optional | no | `Victor 9000: ROM The first, at FF000`, 4096, `3ee8e0c15186bbd5768b550ecc1fa3b6b1dbb928`, ideal |
+| `victor9000.motor` | Victor 9000: the disk motors' 8048 (36080) | **required** | no | `Victor 9000: the disk motors' 8048 (36080)`, 1024, `b3a11bb65105db66ae1985b6f482aab6ea1da38b`, ideal |
+| `victor9000.gcr` | Victor 9000: the disk controller's GCR table (100836-001) | **required** | no | `Victor 9000: the disk controller's GCR table (100836-001)`, 2048, `6eeff3d2063ae2d97452101aa61e27ef83a467e5`, ideal |
+| `victor9000.keyboard` | Victor 9000: the keyboard's 8021 (20-8021-139) | **required** | no | `Victor 9000: the keyboard's 8021 (20-8021-139)`, 1024, `61d92ba90f98f8978bbd9303c1ac3134cde8cdcb`, ideal |
+
+## Zenith Z-100 (Heathkit H-100) (`z100`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `z100.monitor` | Zenith Z-100: monitor ROM | **required** | no | `Zenith Z-100: monitor ROM`, 16384, `69e492891cceb143a685315efe0752981a2d8143`, ideal |
+| `z100.keyboard` | Zenith Z-100: the keyboard's 8041A (444-109) | **required** | no | `Zenith Z-100: the keyboard's 8041A (444-109)`, 1024, `0e89649364d25cf2d8669d2a293ee162e274cb64`, ideal |
+| `z100.memory` | Zenith Z-100: memory decoder PROM (444-104) | **required** | no | `Zenith Z-100: memory decoder PROM (444-104)`, 256, `5d4bafeaa4593e419bf94dba9e44c8b2be58727b`, ideal |
+| `z100.video` | Zenith Z-100: video RAM mapping PROM (444-127) | **required** | no | `Zenith Z-100: video RAM mapping PROM (444-127)`, 256, `217673d679d5b12ab9e8b5fd302585b58a44aca1`, ideal<br>`Zenith Z-100: video RAM mapping PROM (444-127), an older dump`, 256, `2b62b939d704d90edf59923a8a1a51ef1902f4d7`, acceptable |
+
 ## Jukebox (`jukebox`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

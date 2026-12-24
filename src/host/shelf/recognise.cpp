@@ -288,6 +288,9 @@ constexpr FolderWord kFolders[] = {
     {"victor 9000", "victor9000"},
     {"victor9000", "victor9000"},
     {"sirius 1", "victor9000"},
+    {"z-100", "z100"},
+    {"z100", "z100"},
+    {"h-100", "z100"},
     {"agat-7", "agat", "agat7"},
     {"agat7", "agat", "agat7"},
     {"agat-9", "agat", "agat9"},
@@ -809,7 +812,7 @@ bool may_be_game(std::string_view name) {
 namespace {
 
 // Machines that run MS-DOS without being a PC. Nothing on many of their disks says so, but the folder may.
-bool runs_dos_alone(std::string_view core) { return core == "apricot"; }
+bool runs_dos_alone(std::string_view core) { return core == "apricot" || core == "z100"; }
 
 } // namespace
 

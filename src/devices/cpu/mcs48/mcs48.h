@@ -62,6 +62,7 @@ public:
     prescaler_ = 0;
     obf_ = ibf_ = ibf_irq_ = false;
     sts_ = 0;
+    flags_enabled_ = false;
     p1_ = p2_ = 0xFF;
     link_.port_out(1, p1_);
     link_.port_out(2, p2_);
@@ -117,9 +118,16 @@ public:
                                      (obf_ ? 0x01 : 0));
   }
   void set_a(std::uint8_t a) { a_ = a; }
+  // Port 2's pins: once EN FLAGS has run, P24 is OBF and P25 the opposite of IBF, each only while its latch is high.
+  [[nodiscard]] std::uint8_t p2_pins() const {
+    constexpr int kObfPin = 0x10;
+    constexpr int kIbfPin = 0x20;
+    const int low = flags_enabled_ ? (obf_ ? 0 : kObfPin) | (ibf_ ? kIbfPin : 0) : 0;
+    return static_cast<std::uint8_t>(p2_ & ~low);
+  }
 
   void sync_state(emu::StateArchive& ar) {
-    ar.section("Mcs48", 1, [&] {
+    ar.section("Mcs48", 2, [&] {
       ar.sync("pc", pc_);
       ar.sync("a", a_);
       ar.sync("psw", psw_);
@@ -146,6 +154,9 @@ public:
       ar.sync("ibf", ibf_);
       ar.sync("ibf_irq", ibf_irq_);
       ar.sync_vector("ram", ram_);
+      if (ar.section_version() >= 2) {
+        ar.sync("flags_enabled", flags_enabled_);
+      }
     });
   }
 
@@ -264,7 +275,7 @@ private:
     case 0x86: return jump_if(obf_); // JOBF
     case 0xD6: return jump_if(!ibf_); // JNIBF
     case 0xE5: return 1; // EN DMA (no DMA here)
-    case 0xF5: return 1; // EN FLAGS (P2's OBF and IBF outputs: unused here)
+    case 0xF5: flags_enabled_ = true; return 1; // EN FLAGS (see p2_pins())
     case 0x08: case 0x80: case 0x81: case 0x91: return 1; // (no bus, no external memory)
     case 0x88: case 0x98: fetch(); return 2;
     default: done = false; return 0;
@@ -456,6 +467,7 @@ private:
   bool upi_ = false;
   std::uint8_t dbb_in_ = 0, dbb_out_ = 0, sts_ = 0;
   bool obf_ = false, ibf_ = false, ibf_irq_ = false;
+  bool flags_enabled_ = false;
 };
 
 } // namespace vitrine::devices

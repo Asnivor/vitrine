@@ -30,6 +30,7 @@ Shared input, output and bus-controller devices.
 | `mos6551/` | MOS 6551 ACIA |
 | `msm58321/` | OKI MSM58321 real-time clock |
 | `ppi8255/` | Intel 8255 programmable peripheral interface |
+| `scn2661/` | Signetics 2661 enhanced programmable communications interface |
 | `tube/` | Acorn Tube ULA |
 | `upd4990a/` | NEC uPD4990A serial calendar |
 | `upd71071/` | NEC uPD71071 DMA controller |

@@ -186,6 +186,7 @@ into that repo and will drift.
 | [ti99.md](ti99.md) | Texas Instruments TI-99/4A models, firmware, bus, input, command modules, disk, speech, cassette, results and [progress log](ti99-progress.md) |
 | [apricot.md](apricot.md) | The ACT Apricot core (status first): the PC, Xi, F1, F2 and Portable, their displays, the 8089, the Xi's hard disk, the F1's infra-red keyboard, disks, firmware and what isn't known |
 | [victor9000.md](victor9000.md) | The Victor 9000 / Sirius 1 core (status first): the 8088, the cell display, the GCR drives of varying speed with their 8048, the codec, disks and firmware |
+| [z100.md](z100.md) | The Zenith Z-100 / Heathkit H-100 core (status first): the 8085 and the 8088 on one bus, the colour planes behind their PROM, disks, firmware and what isn't done |
 | [dos8088-progress.md](dos8088-progress.md) | The progress log of the MS-DOS machines that aren't PC compatible |
 | [z1013.md](z1013.md) | The Robotron Z 1013 core (status first): the four boards, seven monitors with their keyboards, the picture from the schematic's counters, Headersave tapes, programs straight into memory, joysticks, firmware and compatibility |
 | [kc87.md](kc87.md) | The Robotron Z 9001, KC 85/1 and KC 87 core (status first): the four models, the picture from the schematic's counters, the colour card and graphics boards, the interrupt chain, tapes, ROM modules, the 64K and floppy modules with CP/M, the plotter, firmware and compatibility |

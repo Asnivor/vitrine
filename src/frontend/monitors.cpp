@@ -272,6 +272,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "apricot" || core == "victor9000") {
     return find_bezel("ibm5151"); // their own monitors were green ones too
   }
+  if (core == "z100") {
+    return find_bezel("tv"); // Zenith's own ZVM-133 colour monitor isn't drawn
+  }
   if (core == "specialist") {
     // built for a black-and-white TV; the colour boards and the MX need a colour one
     const bool colour = sync.get_string("model") == "specialist-mx" || sync.get_string("colour") != "none";

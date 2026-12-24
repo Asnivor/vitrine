@@ -3039,6 +3039,26 @@ body .dropdown-sheet {
 .osk.victor9000 .osk-key.modifier .osk-label, .osk.victor9000 .osk-key.shift .osk-label { font-size: 8dp; line-height: 10dp; }
 .osk.victor9000 .osk-key.down .osk-label { color: #ffffff; }
 
+/* The Z-100's (cores/z100/keyboard.cpp): white keys, and grey ones round them. */
+.osk.z100 { background-color: #b5ada0f2; border-color: #d8d2c6; }
+.osk.z100 .osk-row { height: 38dp; }
+.osk.z100 .osk-key {
+  height: 32dp; border-radius: 3dp; color: #1f1e1b;
+  background-color: #f0ece2; border: 1dp #fffdf6; border-bottom-color: #a8a294; border-right-color: #a8a294;
+}
+.osk.z100 .osk-key:hover { background-color: #fffdf6; }
+.osk.z100 .osk-key.modifier { background-color: #a5a39d; }
+.osk.z100 .osk-key.shift { background-color: #a5a39d; }
+.osk.z100 .osk-key.accent { background-color: #c4c0b6; }
+.osk.z100 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.z100 .lg-main1 { left: 5dp; bottom: 3dp; font-size: 12dp; font-weight: 700; }
+.osk.z100 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 9dp; font-size: 9dp; text-align: center; }
+.osk.z100 .lg-top1 { left: 5dp; top: 3dp; font-size: 10dp; color: #5b574e; }
+.osk.z100 .lg-topright1 { right: 4dp; top: 3dp; font-size: 11dp; color: #5b574e; }
+.osk.z100 .osk-label { color: #1f1e1b; font-size: 12dp; line-height: 14dp; }
+.osk.z100 .osk-key.modifier .osk-label, .osk.z100 .osk-key.shift .osk-label { font-size: 8dp; line-height: 10dp; }
+.osk.z100 .osk-key.down .osk-label { color: #ffffff; }
+
 /* The Agat-7 (cores/agat/keyboard.cpp): cream keys with red ones at their ends, in a beige case. */
 .osk.agat7 { background-color: #a39b84f2; border-color: #c2baa2; }
 .osk.agat7 .osk-row { height: 42dp; }
