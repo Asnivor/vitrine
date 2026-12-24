@@ -1062,6 +1062,15 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "einstein" && one_of(ext, "dsk")) {
     return einstein_disk(data, name);
   }
+  if (core == "radio86rk" && model == "Partner 01.01") {
+    if (ext == "cpm") {
+      return "~120E2\n"; // the second module's program, which starts the disk
+    }
+    if (tape) {
+      return "~120I\n{Play}";
+    }
+    return one_of(ext, "rkp rk gam") ? "~120I\n{Play}{Tape}" + rk_command(data) : std::string{};
+  }
   if (core == "radio86rk" && (tape || one_of(ext, "rk rkr rka rku rkp rkm rk8 gam g16 pki"))) {
     return radio86rk_tape(data);
   }
@@ -1107,14 +1116,6 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     // the power settles for 9 seconds; the tape stands still while each block is compiled
     const std::string menu = sync.get_bool("expansion") || sync.get_string("disks") != "0" ? "~450\n~150" : "~450";
     return menu + "LOAD\n{Play}{Tape*400}RUN\n";
-  }
-  if (core == "radio86rk" && model == "Partner 01.01") {
-    if (ext == "cpm") {
-      return "~120E2\n"; // the second module's program, which starts the disk
-    }
-    return tape                                 ? "~120I\n{Play}"
-           : one_of(ext, "rkp rk gam") ? "~120I\n{Play}{Tape}" + rk_command(data)
-                                                : std::string{};
   }
   if (core == "ut88" && ext == "rom" && model == "micro-80" && sync.get_string("monitor") == "rk") {
     return "~200R7E00,7FFF\nG0\n"; // the ROM disk's menu
