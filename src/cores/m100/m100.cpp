@@ -788,8 +788,11 @@ class M100Factory final : public CoreFactory {
 public:
   [[nodiscard]] std::vector<MachinePreset> presets() const override {
     return {
-        {"m100", "TRS-80 Model 100", "With the 32K most programs want.", {}},
-        {"m100-8k", "TRS-80 Model 100, 8K", "As the cheaper one was sold in 1983.", {{"ram", std::string("8")}}},
+        {"m100", "TRS-80 Model 100", "With the 32K most programs want.", {{"model", std::string("M100")}}},
+        {"m100-8k",
+         "TRS-80 Model 100, 8K",
+         "As the cheaper one was sold in 1983.",
+         {{"model", std::string("M100")}, {"ram", std::string("8")}}},
         {"t102", "Tandy 102", "The thinner successor of 1986.", {{"model", std::string("T102")}}},
         {"t200",
          "Tandy 200",

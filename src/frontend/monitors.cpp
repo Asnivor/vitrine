@@ -276,6 +276,18 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     const bool colour = sync.get_string("model") == "specialist-mx" || sync.get_string("colour") != "none";
     return find_bezel(colour ? "tv" : "bwtv");
   }
+  if (core == "dai") {
+    return find_bezel("tv"); // its modulator went to a colour television
+  }
+  if (core == "applix") {
+    return find_bezel("c1084s"); // an RGB monitor of the time, on its RGBI connector
+  }
+  if (core == "triton") {
+    return find_bezel("bwtv"); // the kit has a modulator, for a black-and-white TV
+  }
+  if (core == "pegasus") {
+    return find_bezel("bwtv"); // a black-and-white picture for a television or a monitor
+  }
   if (core == "bk") {
     return find_bezel("tv"); // its colour output went to a television with an RGB input
   }
