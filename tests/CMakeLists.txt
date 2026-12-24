@@ -277,6 +277,8 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/juku/tests/juku_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/a5105/tests/a5105_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/primo/tests/primo_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/abc80/tests/abc80_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/abc800/tests/abc800_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/msx/tests/msx_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/crvision/tests/crvision_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/sc3000/tests/sc3000_tests.cpp

@@ -242,6 +242,7 @@ to 64 MB. They have been tried so:
 | DragonDOS (and SuperDOS) | the Dragon's VDK, and JVC with or without its header; both copies of the directory are kept | yes |
 | OS-9 (RBF) | the Dragon's and the Color Computer's, NitrOS-9's too: folders, dates and attributes. Disks whose map has a bit for several sectors are read only. A first track with fewer sectors than the others (the Dragon Beta's) is allowed for | yes |
 | Agat DOS | the Agat's 840K disks (DSK, NIB, IM, AIM), Apple DOS 3.3 with 21 sectors, and Russian names | no |
+| ABC-DOS, UFD-DOS | the Luxor ABC 80 and ABC 800's disks (ABC 830, 832 and 838), whichever order the image has their sectors in; the lengths are whole sectors, as the DOS keeps no others | no |
 | RT-11 | the disks of the UKNC, the DVK and the BK (DSK, IMG, BKD) in DEC's system, FODOS and RAFOS too; and an RX01's 8-inch disk, whose image has its sectors as they lie | no |
 | Microsoft's disk BASICs | the Color Computer's Disk BASIC, Thomson's DOS (each side a volume of its own), F-BASIC on the FM-7, N88-BASIC and N-BASIC on the PC-88 and PC-98; one reader with a table of layouts | no |
 | Macintosh MFS and HFS | names in UTF-8; a resource fork is listed beside its file as `name.rsrc` | no |
@@ -336,6 +337,7 @@ A ROM with no mark is known by its name only, so a file of another kind under th
 | TRS-80: CMD | its name, each block of memory, and where it starts |
 | Acorn Atom: ATM; Memotech MTX: RUN; Orion-128: BRU, ORD, ORI, RKO; Super-80: QL; Z 1013: Z80, Z13, TAP | its name and type, where it goes and starts, and its bytes |
 | Microbee: BEE, COM, MWB | the bytes, and where the machine puts them (known by the name only) |
+| Luxor ABC 80 and ABC 800: BAC | the program's bytes (known by the name only) |
 | Ohio Scientific: LOD | the memory it types to the monitor, and the rest as text |
 | Amiga: programs | each hunk, with its kind of memory |
 | Atari ST: PRG, TOS, TTP, APP | the code and the data, and the sizes of the rest |

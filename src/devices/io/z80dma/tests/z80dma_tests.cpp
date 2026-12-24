@@ -40,3 +40,50 @@ TEST_CASE("Z80 DMA says in the vector that a block has ended, where asked to", "
     CHECK_FALSE(dma.interrupt());
   }
 }
+
+TEST_CASE("Z80 DMA keeps its addresses and length through a reset command", "[z80dma][abc80][abc800]") {
+  vitrine::devices::Z80Dma dma;
+  // As the Luxor disk card sets it up: WR0 with all of its bytes, reset, WR1, WR2, WR4, WR5, load, B to A, load,
+  // enable.
+  for (int value :
+       {0x7D, 0x00, 0x22, 0x01, 0x00, 0xC3, 0x14, 0x28, 0x95, 0x6B, 0x02, 0x8A, 0xCF, 0x01, 0xAF, 0xCF, 0x87}) {
+    dma.write(static_cast<std::uint8_t>(value));
+  }
+  REQUIRE(dma.ready(true));
+  CHECK(dma.source_io());
+  CHECK(dma.source() == 0x006B);
+  CHECK(dma.destination() == 0x2200);
+  static_cast<void>(dma.complete(1));
+  REQUIRE(dma.ready(true));
+  CHECK(dma.destination() == 0x2201);
+  static_cast<void>(dma.complete(2));
+  CHECK_FALSE(dma.ready(true));
+  CHECK_FALSE(dma.interrupt());
+}
+
+TEST_CASE("Z80 DMA interrupts as RDY becomes active, once each time", "[z80dma][abc80][abc800]") {
+  vitrine::devices::Z80Dma dma;
+  // Interrupts enabled (WR3), on ready (WR4's control byte), ready active high (WR5)
+  for (int value : {0xA0, 0x91, 0x40, 0x8A}) {
+    dma.write(static_cast<std::uint8_t>(value));
+  }
+  dma.watch_ready(false);
+  CHECK_FALSE(dma.interrupt());
+  dma.watch_ready(true);
+  CHECK(dma.interrupt());
+  static_cast<void>(dma.acknowledge());
+  dma.watch_ready(true);
+  CHECK_FALSE(dma.interrupt());
+  dma.watch_ready(false);
+  dma.watch_ready(true);
+  CHECK(dma.interrupt());
+}
+
+TEST_CASE("Z80 DMA leaves RDY alone unless its interrupt is asked for", "[z80dma][abc80][abc800]") {
+  vitrine::devices::Z80Dma dma;
+  for (int value : {0x80, 0x91, 0x40, 0x8A}) {
+    dma.write(static_cast<std::uint8_t>(value));
+  }
+  dma.watch_ready(true);
+  CHECK_FALSE(dma.interrupt());
+}

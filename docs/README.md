@@ -215,6 +215,8 @@ into that repo and will drift.
 | [apf.md](apf.md) | The APF M-1000 and Imagination Machine core (status first): the 6800, the MC6847 changed as it draws, the hand controllers and keyboard, cartridges, tapes, disks and what to type |
 | [compucolor.md](compucolor.md) | The Compucolor II core (status first): two ROMs, the character and block picture, the TMS5501 that reads the disks bit by bit, the File Control System and what to type |
 | [videobrain.md](videobrain.md) | The VideoBrain core (status first): the F8 on its own crystal, the UV201's objects, the joysticks' potentiometers, the cartridge boards |
+| [abc80.md](abc80.md) | The Luxor ABC 80 core (status first): three BASIC versions, the picture from its PROMs, the SN76477, tapes, the ABC 830, 832 and 838 disk units with their own processor, the TKN80 card, firmware and open items |
+| [abc800.md](abc800.md) | The Luxor ABC 800 core (status first): the ABC 800 C and M, 802 and 806, their four pictures, the keyboards' own processors, tapes, the same disk units, the ABC 806's paged memory and clock, firmware and open items |
 | [vip.md](vip.md) | The COSMAC VIP core (status first): the VP-711 and VP-111, CHIP-8 and CHIP-8X programs, the colour, sound, BASIC and keyboard boards, tapes, firmware and what was checked |
 | [elf2.md](elf2.md) | The Netronics ELF II core (status first): programs keyed in with the switches, the Giant Board, Tiny BASIC, CHIP-8, tapes |
 | [telmac.md](telmac.md) | The Telmac 1800, Telmac 2000 and Oscom Nano core (status first): the CDP1861 and CDP1864 pictures, colour, monitors, CHIP-8, tapes, what is guessed |

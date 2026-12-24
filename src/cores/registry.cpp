@@ -9,6 +9,8 @@
 #include "cores/poly1/poly1.h"
 #include "cores/registry.h"
 
+#include "cores/abc80/abc80.h"
+#include "cores/abc800/abc800.h"
 #include "cores/adam/adam.h"
 #include "cores/alphatronic/alphatronic.h"
 #include "cores/agat/agat.h"
@@ -176,11 +178,10 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &jr100_factory(), &jr200_factory(), &basicmaster_factory(), &bml3_factory(),
       &vip_factory(), &elf2_factory(), &telmac_factory(), &comx35_factory(), &pecom_factory(),
       &tmc600_factory(), &phc25_factory(), &rx78_factory(), &smc777_factory(), &fp1100_factory(),
-      &multi8_factory(), &astrocade_factory(), &apf_factory(), &compucolor_factory(), &videobrain_factory(),
-      &iq151_factory(), &ondra_factory(), &juku_factory(), &a5105_factory(), &apple1_factory(),
-      &apple3_factory(), &lisa_factory(), &m20_factory(), &trs80m2_factory(), &x16_factory(),
-      &jukebox_factory(),
-      &testcore_factory(),
+      &multi8_factory(), &iq151_factory(), &ondra_factory(), &juku_factory(), &a5105_factory(),
+      &apple1_factory(), &apple3_factory(), &lisa_factory(), &m20_factory(), &abc80_factory(),
+      &abc800_factory(), &astrocade_factory(), &apf_factory(), &compucolor_factory(), &videobrain_factory(),
+      &trs80m2_factory(), &x16_factory(), &jukebox_factory(), &testcore_factory(),
   });
   return kCores;
 }

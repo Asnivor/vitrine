@@ -484,6 +484,8 @@ add_library(vitrine_cores_shared STATIC
   shared/pdp11_debug.h
   shared/pdp11_tape_skip.h
   shared/i8080_tape_skip.h
+  shared/luxor_drives.cpp
+  shared/luxor_drives.h
   shared/m6800_debug.h
   shared/m6809_debug.h
   shared/m68000_debug.h
@@ -862,6 +864,26 @@ add_library(vitrine_lviv STATIC
   lviv/lvt.h)
 target_link_libraries(vitrine_lviv PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_lviv)
+
+add_library(vitrine_abc80 STATIC
+  abc80/abc80.cpp
+  abc80/abc80.h
+  abc80/keyboard.cpp
+  abc80/keyboard.h
+  abc80/video.cpp
+  abc80/video.h)
+target_link_libraries(vitrine_abc80 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_abc80)
+
+add_library(vitrine_abc800 STATIC
+  abc800/abc800.cpp
+  abc800/abc800.h
+  abc800/keyboard.cpp
+  abc800/keyboard.h
+  abc800/video.cpp
+  abc800/video.h)
+target_link_libraries(vitrine_abc800 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_abc800)
 
 add_library(vitrine_ut88 STATIC
   ut88/keyboard.cpp
@@ -1783,7 +1805,7 @@ target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_poly1 vi
 target_link_libraries(vitrine_cores PRIVATE vitrine_phc25 vitrine_rx78 vitrine_smc777 vitrine_fp1100 vitrine_multi8 vitrine_vip vitrine_elf2 vitrine_telmac vitrine_comx35 vitrine_pecom vitrine_tmc600 vitrine_dragonbeta vitrine_jr100 vitrine_jr200 vitrine_basicmaster vitrine_bml3)
 target_link_libraries(vitrine_cores PRIVATE vitrine_iq151 vitrine_ondra vitrine_juku vitrine_a5105)
 target_link_libraries(vitrine_cores PRIVATE vitrine_tiki100 vitrine_alphatronic vitrine_rm380z vitrine_rm480z)
-target_link_libraries(vitrine_cores PRIVATE vitrine_trs80m2 vitrine_astrocade vitrine_apf vitrine_compucolor vitrine_videobrain)
+target_link_libraries(vitrine_cores PRIVATE vitrine_trs80m2 vitrine_astrocade vitrine_apf vitrine_compucolor vitrine_videobrain vitrine_abc80 vitrine_abc800)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)
 add_library(vitrine_nimbus STATIC

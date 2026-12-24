@@ -84,6 +84,14 @@ public:
     if (clock.now >= loading_until_) {
       return;
     }
+    delay_loop(cpu, deck, clock, pc, peek);
+  }
+
+  // The delay loops alone, for a machine that knows by other means that it is loading: one whose tape input
+  // interrupts, so that no loop of its loader looks at it.
+  template <class Cpu, class Peek>
+  static void delay_loop(Cpu& cpu, devices::TapeDeck& deck, Clock clock, std::uint16_t pc, const Peek& peek) {
+    const std::uint8_t opcode = peek(pc);
     if (opcode == kDecrementA && peek(add(pc, 1)) == kJumpNotZero && peek(add(pc, 2)) == kBackThree) {
       run_down(cpu, deck, clock, cpu.Regs[Cpu::A], kDelayACycles, 2);
       return;

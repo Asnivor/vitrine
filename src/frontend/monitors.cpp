@@ -279,6 +279,14 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     const auto& model = sync.get_string("model");
     return find_bezel(model == "PCW8256" ? "pcw8256" : model == "PCW8512" ? "pcw8512" : "pcw9512");
   }
+  if (core == "abc80") {
+    return find_bezel("bwtv"); // its monitor was one of Luxor's black-and-white televisions without the tuner
+  }
+  if (core == "abc800") {
+    // Luxor's own monitors, the colour ABC 812 and the yellow ABC 815, have no drawing: the nearest cases stand in
+    const auto& model = sync.get_string("model");
+    return find_bezel(model == "abc800c" || model == "abc806" ? "cm8833" : "ibm5151");
+  }
   if (core == "atom") {
     return find_bezel("bwtv"); // sold for a black-and-white TV
   }

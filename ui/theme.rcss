@@ -4100,6 +4100,42 @@ body .dropdown-sheet {
 .osk.primo-a .osk-key.modifier .osk-label, .osk.primo-a .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
 .osk.primo-a .osk-key.down .osk-label { color: #ffffff; }
 
+/* The Luxor ABC 80 (cores/abc80/keyboard.cpp): white keys in a sand-coloured case, the modifiers and RETURN red. */
+.osk.abc80 { background-color: #a89878f2; border-color: #d8ccb0; }
+.osk.abc80 .osk-row { height: 48dp; }
+.osk.abc80 .osk-key {
+  height: 44dp; border-radius: 4dp; color: #1b1b1b;
+  background-color: #f1efe8; border: 1dp #ffffff; border-bottom-color: #aaa596; border-right-color: #aaa596;
+}
+.osk.abc80 .osk-key:hover { background-color: #ffffff; }
+.osk.abc80 .osk-key.modifier { background-color: #d2492a; color: #ffffff; border-color: #e6765a; border-bottom-color: #8e2c16; border-right-color: #8e2c16; }
+.osk.abc80 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.abc80 .lg-main1 { left: 0; right: 0; bottom: 5dp; font-size: 16dp; font-weight: 700; text-align: center; }
+.osk.abc80 .lg-main1.word { top: 0; bottom: 0; padding-top: 16dp; font-size: 9dp; }
+.osk.abc80 .lg-top1 { left: 0; right: 0; top: 4dp; font-size: 12dp; text-align: center; }
+.osk.abc80 .osk-label { color: #1b1b1b; font-size: 15dp; line-height: 14dp; }
+.osk.abc80 .osk-key.modifier .osk-label, .osk.abc80 .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
+.osk.abc80 .osk-key.modifier .osk-label, .osk.abc80 .osk-key.shift .osk-label,
+.osk.abc80 .osk-key.down .osk-label { color: #ffffff; }
+
+/* The Luxor ABC 800 and ABC 77 (cores/abc800/keyboard.cpp): cream keys in a sand-coloured case, the others orange. */
+.osk.abc800 { background-color: #a89878f2; border-color: #d8ccb0; }
+.osk.abc800 .osk-row { height: 44dp; }
+.osk.abc800 .osk-key {
+  height: 40dp; border-radius: 4dp; color: #1b1b1b;
+  background-color: #efe5c8; border: 1dp #fbf5e0; border-bottom-color: #aaa596; border-right-color: #aaa596;
+}
+.osk.abc800 .osk-key:hover { background-color: #ffffff; }
+.osk.abc800 .osk-key.modifier { background-color: #d8653a; color: #ffffff; border-color: #e6765a; border-bottom-color: #8e2c16; border-right-color: #8e2c16; }
+.osk.abc800 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.abc800 .lg-main1 { left: 0; right: 0; bottom: 5dp; font-size: 14dp; font-weight: 700; text-align: center; }
+.osk.abc800 .lg-main1.word { top: 0; bottom: 0; padding-top: 14dp; font-size: 9dp; }
+.osk.abc800 .lg-top1 { left: 0; right: 0; top: 4dp; font-size: 12dp; text-align: center; }
+.osk.abc800 .osk-label { color: #1b1b1b; font-size: 15dp; line-height: 14dp; }
+.osk.abc800 .osk-key.modifier .osk-label, .osk.abc800 .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
+.osk.abc800 .osk-key.modifier .osk-label, .osk.abc800 .osk-key.shift .osk-label,
+.osk.abc800 .osk-key.down .osk-label { color: #ffffff; }
+
 /* The Apple 1 (cores/apple1/keyboard.cpp): an ASCII keyboard of 1976 as Datanetics made them, brown keys with white
    legends on a bare metal frame; RESET and CLEAR SCREEN are the two that are wired to the board. */
 .osk.apple1 { background-color: #3a3c3af2; border-color: #8d918c; }

@@ -18,6 +18,9 @@ public:
   std::uint8_t read();
   bool enabled() const { return enabled_; }
   bool ready(bool pin) const;
+  // Interrupt on RDY (WR4's interrupt control byte, bit 6), for a host that programs it: call it with the pin as it
+  // stands. The request is raised as the pin becomes active, whether or not transfers are enabled.
+  void watch_ready(bool pin);
   bool source_io() const;
   bool destination_io() const;
   std::uint16_t source() const;
@@ -31,11 +34,13 @@ public:
 private:
   void follow(int index, int mask, int bits);
   void load();
+  void reset_modes();
   std::array<std::uint8_t, 24> registers_{};
   std::array<int, 4> next_{};
   int count_ = 0, index_ = 0, read_index_ = 0;
   std::uint16_t address_a_ = 0, address_b_ = 0, transferred_ = 0;
   bool enabled_ = false, forced_ = false, pending_ = false;
+  bool ready_seen_ = false;
   std::uint8_t status_ = 0x38;
 };
 

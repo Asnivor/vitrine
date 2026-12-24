@@ -9,7 +9,7 @@ left out. Who does what, and what is parked, is in [remaining-machines-plan.md](
 | Where | Machines |
 | --- | --- |
 | UK | Apricot F1 and kin; Acorn System 1 to 5; Science of Cambridge MK14; PSI Comp 80; Interak |
-| Scandinavia, Benelux, Germany | Luxor ABC 80 and ABC 800; GEM 1000; MUPID (its ROMs are dumped, but it is a terminal for the Austrian videotex service: its programs came over the line, and none was found) |
+| Scandinavia, Benelux, Germany | GEM 1000; MUPID (its ROMs are dumped, but it is a terminal for the Austrian videotex service: its programs came over the line, and none was found) |
 | Czechoslovakia | PMI-80 |
 | East Germany | LC 80 |
 | Yugoslavia | PEL Galeb and Orao; Ivel Ultra |

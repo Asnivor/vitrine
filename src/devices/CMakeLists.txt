@@ -96,6 +96,8 @@ add_library(vitrine_devices STATIC
   storage/harddisk/image/hard_disk_image.h
   storage/harddisk/image/image_store.cpp
   storage/harddisk/image/image_store.h
+  io/e0516/e0516.cpp
+  io/e0516/e0516.h
   io/msm58321/msm58321.cpp
   io/msm58321/msm58321.h
   io/upd71071/upd71071.cpp
@@ -432,6 +434,10 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/atari8/disk_image.cpp
   storage/floppy/formats/atari8/disk_image.h
   storage/floppy/formats/imd/imd.cpp
+  storage/floppy/formats/luxor/abc_disk.cpp
+  storage/floppy/formats/luxor/abc_disk.h
+  storage/floppy/formats/luxor/abc_dos.cpp
+  storage/floppy/formats/luxor/abc_dos.h
   storage/floppy/formats/imd/imd.h
   storage/floppy/formats/anadisk/anadisk.cpp
   storage/floppy/formats/anadisk/anadisk.h
@@ -458,6 +464,8 @@ add_library(vitrine_devices STATIC
   storage/tape/formats/c64tap/c64tap_format.cpp
   storage/floppy/media/gcr_disk.cpp
   storage/floppy/media/gcr_disk.h
+  storage/drives/luxor_55_21046/luxor_55_21046.cpp
+  storage/drives/luxor_55_21046/luxor_55_21046.h
   storage/drives/cbm1541/cbm1541.cpp
   storage/drives/cbm1541/cbm1541.h
   storage/drives/cbm1541/gcr_head.cpp
@@ -927,6 +935,8 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/ata/tests/ata_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/ide/tests/ide_channel_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/printer/cbm_serial_printer/tests/cbm_serial_printer_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/drives/luxor_55_21046/tests/luxor_55_21046_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/luxor/tests/abc_disk_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/drives/cbm1541/tests/cbm1541_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/drives/cbm1551/tests/cbm1551_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/drives/cbm1571/tests/cbm1571_tests.cpp
@@ -1034,6 +1044,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8042/tests/i8042_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/ps2_mouse/tests/ps2_mouse_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8237/tests/i8237_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/e0516/tests/e0516_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/msm58321/tests/msm58321_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/upd71071/tests/upd71071_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/rf5c68/tests/rf5c68_tests.cpp

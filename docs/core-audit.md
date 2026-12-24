@@ -33,6 +33,8 @@ Cards: model cards missing ("all": every model has one; "-": no model setting).
 
 | Core | README | Doc | Tests | Presets | Cards | Services |
 |---|---|---|---|---|---|---|
+| abc80 | yes | yes | yes | - | all | Debuggable, Disassembler, DiskInfo, DriveActivity, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, TapeDeck, Tracer |
+| abc800 | yes | yes | yes | - | all | Debuggable, Disassembler, DiskInfo, DriveActivity, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, TapeDeck, Tracer |
 | adam | yes | yes | yes | - | - | CartridgeInfo, Debuggable, Disassembler, DiskInfo, DriveActivity, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, SoundChipLog, Tracer |
 | agat | yes | yes | yes | - | all | Debuggable, Disassembler, DiskInfo, DriveActivity, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, TapeDeck, Tracer |
 | amiga | yes | yes | yes | yes | 2 missing | Debuggable, Disassembler, DriveActivity, DriveLight, MediaBay, MemoryDomains, OnScreenKeyboard, SaveRam |

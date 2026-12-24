@@ -23,7 +23,8 @@ namespace vitrine::devices {
 // same core with a host interface in place of the bus (Intel's "UPI-41A/41AH/42/42AH User's Manual"): the data bus
 // buffer in and out (DBB, IBF and OBF), the status register (STS: OBF, IBF, F0, F1 and four bits of its own), F1 set
 // from the host's A0 on a write, OUT DBB,A, IN A,DBB, MOV STS,A, JOBF, JNIBF, EN DMA, EN FLAGS, and the IBF
-// interrupt in place of /INT. The 8243 port expander is not modelled (MOVD reads 0, writes go nowhere).
+// interrupt in place of /INT. The 8243 port expander's instructions (MOVD, ORLD, ANLD) put their code and data on P2's low
+// half with the PROG strobe for a Link that has prog(); for one without it they read 0 and write nowhere.
 //
 // Link is the machine's wiring, called directly (no virtual dispatch):
 //   std::uint8_t port_in(int port);            // P1 (1) or P2 (2): the pins as the outside world drives them
@@ -32,6 +33,7 @@ namespace vitrine::devices {
 //   void bus_out(std::uint8_t v);              // OUTL BUS,A and MOVX (with /WR)
 //   bool t0();  bool t1();                     // the test inputs' levels
 //   bool irq();                                // the /INT pin is low (asserted)
+//   void prog(bool level);                     // optional: the PROG pin, low while an expander's data is on P2
 //   bool irq_sampled();                        // optional: /INT as the last instruction's last cycle found it, by which
 //                                              // the interrupt is taken; without it, irq() as the next one starts
 // (A UPI-41 calls neither bus function nor irq().)
@@ -254,6 +256,29 @@ private:
     link_.port_out(port, v);
   }
 
+  // The 8243's instructions: the operation and the port go out on P2's low half before PROG falls, the data while it
+  // is low.
+  static constexpr std::uint8_t kExpanderRead = 0x00;
+  static constexpr std::uint8_t kExpanderWrite = 0x04;
+  static constexpr std::uint8_t kExpanderOr = 0x08;
+  static constexpr std::uint8_t kExpanderAnd = 0x0C;
+  int expander(std::uint8_t op, std::uint8_t operation) {
+    if constexpr (requires { link_.prog(true); }) {
+      port_write(2, static_cast<std::uint8_t>((p2_ & 0xF0) | operation | (op & 3)));
+      link_.prog(false);
+      if (operation == kExpanderRead) {
+        port_write(2, static_cast<std::uint8_t>(p2_ | 0x0F));
+        a_ = static_cast<std::uint8_t>(port_read(2) & 0x0F);
+      } else {
+        port_write(2, static_cast<std::uint8_t>((p2_ & 0xF0) | (a_ & 0x0F)));
+      }
+      link_.prog(true);
+    } else if (operation == kExpanderRead) {
+      a_ = 0;
+    }
+    return 2;
+  }
+
   // A conditional jump within the page of its address byte.
   int jump_if(bool cond) {
     const auto page = static_cast<std::uint16_t>(pc_ & 0xF00);
@@ -310,7 +335,7 @@ private:
     case 0x08: a_ = link_.bus_in(); return 2; // INS A,BUS
     case 0x09: a_ = port_read(1); return 2; // IN A,P1
     case 0x0A: a_ = port_read(2); return 2; // IN A,P2
-    case 0x0C: case 0x0D: case 0x0E: case 0x0F: a_ = 0; return 2; // MOVD A,Pp (no 8243)
+    case 0x0C: case 0x0D: case 0x0E: case 0x0F: return expander(op, kExpanderRead); // MOVD A,Pp
     case 0x10: case 0x11: ++at(op & 1); return 1; // INC @Rr
     case 0x13: add(fetch(), true); return 2; // ADDC A,#
     case 0x15: int_enabled_ = false; return 1; // DIS I
@@ -341,7 +366,7 @@ private:
     case 0x37: a_ = static_cast<std::uint8_t>(~a_); return 1; // CPL A
     case 0x39: port_write(1, a_); return 2; // OUTL P1,A
     case 0x3A: port_write(2, a_); return 2; // OUTL P2,A
-    case 0x3C: case 0x3D: case 0x3E: case 0x3F: return 2; // MOVD Pp,A
+    case 0x3C: case 0x3D: case 0x3E: case 0x3F: return expander(op, kExpanderWrite); // MOVD Pp,A
     case 0x40: case 0x41: a_ |= at(op & 1); return 1; // ORL A,@Rr
     case 0x42: a_ = timer_; return 1; // MOV A,T
     case 0x43: a_ |= fetch(); return 2; // ORL A,#
@@ -388,7 +413,7 @@ private:
     case 0x88: bus_ |= fetch(); link_.bus_out(bus_); return 2; // ORL BUS,#
     case 0x89: port_write(1, static_cast<std::uint8_t>(p1_ | fetch())); return 2; // ORL P1,#
     case 0x8A: port_write(2, static_cast<std::uint8_t>(p2_ | fetch())); return 2; // ORL P2,#
-    case 0x8C: case 0x8D: case 0x8E: case 0x8F: return 2; // ORLD Pp,A
+    case 0x8C: case 0x8D: case 0x8E: case 0x8F: return expander(op, kExpanderOr); // ORLD Pp,A
     case 0x90: case 0x91: link_.bus_out(a_); return 2; // MOVX @Rr,A
     case 0x93: pull(true); in_irq_ = false; return 2; // RETR
     case 0x95: psw_ ^= kF0; return 1; // CPL F0
@@ -397,7 +422,7 @@ private:
     case 0x98: bus_ &= fetch(); link_.bus_out(bus_); return 2; // ANL BUS,#
     case 0x99: port_write(1, static_cast<std::uint8_t>(p1_ & fetch())); return 2; // ANL P1,#
     case 0x9A: port_write(2, static_cast<std::uint8_t>(p2_ & fetch())); return 2; // ANL P2,#
-    case 0x9C: case 0x9D: case 0x9E: case 0x9F: return 2; // ANLD Pp,A
+    case 0x9C: case 0x9D: case 0x9E: case 0x9F: return expander(op, kExpanderAnd); // ANLD Pp,A
     case 0xA0: case 0xA1: at(op & 1) = a_; return 1; // MOV @Rr,A
     case 0xA3: a_ = rom(static_cast<std::uint16_t>((pc_ & 0xF00) | a_)); return 2; // MOVP A,@A
     case 0xA5: f1_ = false; return 1; // CLR F1

@@ -137,6 +137,8 @@ constexpr KeySize kKeySizes[] = {
     {"apfimag", 44.0f, 4.0f},
     {"compucolor", 38.0f, 4.0f},
     {"videobrain", 50.0f, 5.0f},
+    {"abc80", 44.0f, 4.0f},
+    {"abc800", 40.0f, 4.0f},
     {"vip", 48.0f, 4.0f},
     {"elf2", 52.0f, 5.0f},
     {"nano", 52.0f, 5.0f},

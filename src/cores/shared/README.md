@@ -10,7 +10,8 @@ made with them; older cores have their own copies of the same code.
 | `slot_bay.h` | A `MediaBay` made of slot devices, each with its own queue; `ImageSlot` for ROM modules and programs |
 | `cassette.h` | A cassette recorder: slot, deck, transport buttons, optional motor relay, status, recordings kept as CSW |
 | `cbm_drive.h` | A Commodore 1541 as device 8 on a serial bus, with its slot, status and firmware list |
-| `flux_station.h` | A WD177x or WD179x controller with two drives and their slots that reads tracks as flux: FM and MFM, any sector or disk size, protected disks |
+| `luxor_drives.h` | Luxor's disk units on the ABC bus, for the ABC 80 and ABC 800: the card, two slots and their status |
+| `flux_station.h` | A WD1772 family controller with two drives that read tracks as flux: single density, any sector sizes, protected disks |
 | `parallel_printer.h` | What a printer on a parallel port hears: data and a strobe |
 | `text_crtc.h` | An MC6845's registers and what they say of a text picture that is drawn a whole frame at once |
 | `disk_station.h` | Two floppy drives with their slots and status, on a WD1793 (`DiskStation`) or a uPD765 (`Upd765Station`); disks written back in the machine's raw format or as D88 |

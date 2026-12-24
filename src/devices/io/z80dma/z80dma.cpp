@@ -65,6 +65,15 @@ void advance(std::uint16_t& address, int port) {
 
 void Z80Dma::reset() { *this = Z80Dma{}; }
 
+// The reset command leaves the addresses and the block's length as they were: the Luxor disk card sends it after them.
+void Z80Dma::reset_modes() {
+  const auto before = registers_;
+  reset();
+  for (const int kept : {kLowA, kHighA, kLengthLow, kLengthHigh, kLowB, kHighB}) {
+    registers_[kept] = before[kept];
+  }
+}
+
 // Each set option bit consumes one more byte in ascending register order.
 void Z80Dma::follow(int index, int mask, int bits) {
   count_ = index_ = 0;
@@ -113,7 +122,7 @@ void Z80Dma::write(std::uint8_t value) {
   } else {
     switch (value) {
     case kReset:
-      reset();
+      reset_modes();
       break;
     case kResetA:
     case kResetB:
@@ -173,6 +182,16 @@ std::uint8_t Z80Dma::read() {
 
 bool Z80Dma::ready(bool pin) const { return enabled_ && (forced_ || pin == ((registers_[kReady] & 8) != 0)); }
 
+void Z80Dma::watch_ready(bool pin) {
+  constexpr int kInterruptOnReady = 0x40;
+  const bool active = pin == ((registers_[kReady] & 8) != 0);
+  if (active && !ready_seen_ && (registers_[kSearch] & kInterruptEnable) != 0 &&
+      (registers_[kInterrupt] & kInterruptOnReady) != 0) {
+    pending_ = true;
+  }
+  ready_seen_ = active && (registers_[kSearch] & kInterruptEnable) != 0;
+}
+
 bool Z80Dma::source_io() const {
   return (registers_[(registers_[kMode] & kSourceA) != 0 ? kPortA : kPortB] & kIo) != 0;
 }
@@ -216,7 +235,7 @@ std::uint8_t Z80Dma::acknowledge() {
 }
 
 void Z80Dma::sync_state(emu::StateArchive& archive) {
-  archive.section("z80dma", 1, [&] {
+  archive.section("z80dma", 2, [&] {
     archive.sync_array("registers", std::span(registers_));
     archive.sync_array("next", std::span(next_));
     archive.sync("count", count_);
@@ -229,6 +248,9 @@ void Z80Dma::sync_state(emu::StateArchive& archive) {
     archive.sync("forced", forced_);
     archive.sync("pending", pending_);
     archive.sync("status", status_);
+    if (archive.section_version() >= 2) {
+      archive.sync("ready_seen", ready_seen_);
+    }
   });
 }
 
