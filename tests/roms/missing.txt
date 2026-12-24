@@ -6,7 +6,6 @@ amstradcpc
 apple2
 apple2gs
 applix
-apricot
 aquarius
 archimedes
 atari800
@@ -102,12 +101,10 @@ ut88
 vector06
 vg5000
 vic20
-victor9000
 vip
 vtech
 x1
 x68000
-z100
 z1013
 z88
 zx80

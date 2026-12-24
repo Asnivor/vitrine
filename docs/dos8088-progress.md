@@ -23,5 +23,8 @@ First built at da6c192. "Seen" is with that build, "to see" waits for the next o
 - To watch in the first run: whether the PC's ROM setting up its 8255 leaves a stray character in the printer's output.
 - A merge fault cost the builds asked for before 824ce9a: `src/cores/CMakeLists.txt` had two lines joined.
 - Merged merge/night at e21876e. `tests/media/starts.txt` has `open` for the Victor's drive and the Xi's hard disk: settle
-  them with the next build. The test ROMs are still to be written (`tests/roms/missing.txt`): the assembler has no 8086.
+  them with the next build.
+- Merged merge/night again at faf080c. The three cores have test ROMs (`tests/roms`), tried with the program of da6c192. They
+  have no digests yet: `vitrine-cli test-rom tests/roms/<core> --pictures out`, look, then `--update`, with the next build. New
+  in it: the Victor's picture count, motor controller and GCR table, and the F1's interrupts, which that program can't do.
 - `docs/remaining-machines.md` still names the Apricot F1, until it has started a disk.

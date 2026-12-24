@@ -28,6 +28,10 @@ in drive A by itself: nothing is typed.
 All local only: two versions of the boot ROM (`universal`, the default, and `old`), the 8048's, the GCR decoder and the
 keyboard's. The ids, sizes and SHA-1s are in [firmware.md](firmware.md).
 
+Our own test ROM (`tests/roms/victor9000`) needs nobody's. It tests RAM, the display's memory in both kinds of cell, the
+brightness, the codec, and shows the keys. The two small processors have programs of ours and the disk controller a table of
+ours, so what their real ones do isn't tested by it, only the wiring.
+
 ## 5. Not done
 
 - The hard disk (MAME's `victor9k_hdc.cpp`), the IEEE-488 port's devices, recording with the codec.

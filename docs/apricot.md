@@ -72,6 +72,10 @@ A disk that can start does so when the machine is turned on. The ROM looks at th
 All local only. The ids, sizes and SHA-1s are in [firmware.md](firmware.md). The PC and Xi need Ve009, or Ve007 when it
 is chosen; the F1 and F2, and the Portable, need theirs.
 
+Our own test ROMs (`tests/roms/apricot`) need nobody's. `apricot.asm` is the PC's and Xi's, `f1.asm` and `portable.asm` the
+others'. They test RAM and the display's memory, show a picture and text, count loops between two interrupts, play tones and show
+the keys; the PC's also has the 8089 write a byte and reads the keyboard's clock.
+
 ## 6. Not known, or not done
 
 - How long the F1's keyboard waits before it repeats a key; its mouse's messages.
