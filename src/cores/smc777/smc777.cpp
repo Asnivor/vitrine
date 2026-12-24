@@ -99,7 +99,6 @@ constexpr int kGraphicsPalette = 7;
 // Port &34.
 constexpr std::uint8_t kDiskInterrupt = 0x80;
 constexpr std::uint8_t kNoDataRequest = 0x40;
-constexpr int kMotorSeconds = 3; // it runs on after the last command; how long is a guess
 
 constexpr std::int64_t kLoaderWindow = kClockHz / 50;
 
@@ -243,7 +242,6 @@ public:
       archive.sync_array("kanji_code", std::span(kanji_code_));
       archive.sync("printer_took_byte", printer_took_byte_);
       archive.sync("drive", drive_);
-      archive.sync("motor_until", motor_until_);
       archive.sync("stall", stall_);
       archive.sync("sound_ticks", sound_ticks_);
       cpu_.sync_state(archive);
@@ -283,7 +281,6 @@ private:
     field_detected_ = false;
     stick_outputs_ = 0xFF;
     drive_ = 0;
-    motor_until_ = 0;
     stall_ = 0;
     disks_.reset(clock_);
     video_.set_blank(false);
@@ -296,7 +293,6 @@ private:
   void run_line() {
     keyboard_.catch_up(clock_);
     disks_.catch_up(clock_);
-    select_drive();
   }
 
   void instruction_start(std::uint16_t pc) {
@@ -335,7 +331,9 @@ private:
   }
 
   // ---- the disk controller ----
-  void select_drive() { disks_.select(drive_, 0, true, clock_ < motor_until_ || disks_.busy()); }
+  // Selecting a drive starts its motor: the ROM writes port &34, then waits for the drive to be ready before its first
+  // command (3BB3). Nothing it does stops the motor again.
+  void select_drive() { disks_.select(drive_, 0, true, true); }
   [[nodiscard]] std::uint8_t read_disk(int port) {
     disks_.catch_up(clock_);
     auto& controller = disks_.controller();
@@ -358,8 +356,6 @@ private:
     auto& controller = disks_.controller();
     switch (port) {
     case 0x30:
-      motor_until_ = clock_ + std::int64_t{kClockHz} * kMotorSeconds;
-      select_drive();
       controller.write_command(value);
       break;
     case 0x31:
@@ -596,7 +592,6 @@ private:
   std::uint8_t stick_outputs_ = 0xFF;
   bool printer_took_byte_ = false;
   std::uint8_t drive_ = 0;
-  std::int64_t motor_until_ = 0;
   int stall_ = 0;       // cycles the CPU waits for the sound chip
   int sound_ticks_ = 0; // of the frame, to which the sound chip has run
   int next_line_ = 0;   // of the frame, when run_line() is due
