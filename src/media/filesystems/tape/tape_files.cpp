@@ -4,6 +4,7 @@
 #include "common/compress.h"
 #include "devices/storage/tape/formats/c64tap/cbm_tape.h"
 #include "devices/storage/tape/formats/oric_tap/oric_tap.h"
+#include "devices/storage/tape/formats/dai_tape/dai_tape.h"
 #include "devices/storage/tape/formats/sorcerer_tape/sorcerer_tape.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "media/filesystems/tape/tape_list.h"
@@ -874,6 +875,30 @@ std::unique_ptr<TapeFiles> sorcerer(View data) {
   return files;
 }
 
+// ---- the DAI's ----
+
+std::unique_ptr<TapeFiles> dai(View data) {
+  auto files = std::make_unique<TapeFiles>("DAI tape");
+  for (devices::DaiFile& f : devices::dai_tape_files(data)) {
+    FileEntry entry;
+    entry.name = f.name;
+    entry.kind = f.kind == devices::DaiFile::Kind::Basic   ? "BASIC"
+                 : f.kind == devices::DaiFile::Kind::Array ? "array"
+                                                           : std::format("code &{:04X}", f.address().value_or(0));
+    FileData file;
+    file.problem = f.cut_short           ? "the tape ends before the file does"
+                   : f.bad_checks != 0 ? std::format("{} of its checks are wrong", f.bad_checks)
+                                         : "";
+    // a program is no use without its symbols, which follow it
+    file.bytes = std::move(f.second);
+    if (f.kind == devices::DaiFile::Kind::Basic) {
+      file.bytes.insert(file.bytes.begin(), f.first.begin(), f.first.end());
+    }
+    files->add(std::move(entry), std::move(file));
+  }
+  return files;
+}
+
 } // namespace
 
 std::unique_ptr<FilingSystem> open_tape(std::string_view format, View data) {
@@ -909,6 +934,8 @@ std::unique_ptr<FilingSystem> open_tape(std::string_view format, View data) {
     files = atom(data);
   } else if (format == "c64tap") {
     files = commodore(data);
+  } else if (format == "daitape") {
+    files = dai(data);
   } else if (format == "sorcerertape") {
     files = sorcerer(data);
   } else {

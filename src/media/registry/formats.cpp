@@ -17,11 +17,14 @@
 #include "devices/storage/cartridge/ti99_rpk/rpk.h"
 #include "devices/storage/cartridge/timex_dck/dck.h"
 #include "devices/storage/floppy/formats/cgd/cgd.h"
+#include "devices/storage/floppy/formats/cpm/cpm_disks.h"
 #include "devices/storage/harddisk/chd/chd_disk.h"
 #include "devices/storage/floppy/formats/d81/d81.h"
 #include "devices/storage/floppy/formats/d88/d88.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/dti/dti.h"
+#include "devices/storage/floppy/formats/cortex_dsk/cortex_dsk.h"
+#include "devices/storage/floppy/formats/flex_dsk/flex_dsk.h"
 #include "devices/storage/floppy/formats/jvc_vdk/jvc_vdk.h"
 #include "devices/storage/floppy/formats/larken/larken.h"
 #include "devices/storage/floppy/formats/nib/nib.h"
@@ -54,6 +57,7 @@
 #include "devices/storage/snapshot/zx_spectrum/zx_snapshot.h"
 #include "devices/storage/tape/formats/newbrain_tape/newbrain_tape.h"
 #include "devices/storage/tape/formats/oric_tap/oric_tap.h"
+#include "devices/storage/tape/formats/dai_tape/dai_tape.h"
 #include "devices/storage/tape/formats/sorcerer_tape/sorcerer_tape.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "devices/storage/tape/formats/wavpack/wavpack_format.h"
@@ -91,6 +95,9 @@ bool starts(Data d, std::string_view text, std::size_t at = 0) {
   return d.size() >= at + text.size() && std::equal(text.begin(), text.end(), d.begin() + static_cast<std::ptrdiff_t>(at),
                                                     [](char a, std::uint8_t b) { return static_cast<std::uint8_t>(a) == b; });
 }
+// The machines whose .cpm files are images of sectors. The table of CP/M disks may have others' formats too.
+constexpr std::string_view kCpmDiskMachines = "osborne kaypro qx10";
+bool cpm_sectors(Data d) { return devices::identify_cpm_sectors(d, kCpmDiskMachines) != nullptr; }
 bool extended_dsk(Data d) { return starts(d, "EXTENDED"); }
 bool plain_dsk(Data d) { return devices::is_cpc_dsk(d) && !extended_dsk(d); }
 
@@ -411,9 +418,16 @@ const auto kFormats = std::to_array<Format>({
            probe<devices::is_hxc_stream>, kHeader},
     Format{"kfstream", "KryoFlux stream (one track)", Kind::Disk, "raw", "amstradcpc oric zxspectrum",
            probe<devices::is_kryoflux_stream, kContents>, kHeader},
+    Format{"cortexdisk", "DSK (Powertran Cortex)", Kind::Disk, "dsk", "cortex",
+           whole<devices::has_cortex_trailer, kSignature>, "it ends as the machine's images do"},
+    Format{"flexdisk", "DSK (FLEX, Polycorp Poly)", Kind::Disk, "dsk", "poly1", whole<devices::is_flex_disk, kContents>,
+           "its size is the one it says"},
+    Format{"applixdisk", "sectors (Applix 1616)", Kind::Disk, "raw", "applix", nullptr, ""},
     Format{"microbeedisk", "sectors (Microbee)", Kind::Disk, "ss80 ds40 ds80", "microbee", nullptr, ""},
     Format{"hectordisk", "sectors (Hector)", Kind::Disk, "he2 he7 he8 hmd", "hector", nullptr, ""},
     Format{"mtxdisk", "sectors (Memotech MTX)", Kind::Disk, "mfloppy mfl", "mtx", nullptr, ""},
+    Format{"cpmdisk", "sectors (Osborne, Kaypro, Epson QX-10)", Kind::Disk, "cpm", kCpmDiskMachines,
+           whole<cpm_sectors, kContents>, "it has a CP/M directory where the machine's disks have theirs"},
     Format{"x12d", "2D (Sharp X1)", Kind::Disk, "2d", "x1", nullptr, ""},
     Format{"odi", "ODI (Orion-128, Specialist)", Kind::Disk, "odi", "orion128 specialist", nullptr, ""},
     Format{"thomsonqd", "QD (Thomson)", Kind::Disk, "qd", "thomson", sized<51200>, kBySize},
@@ -565,6 +579,8 @@ const auto kFormats = std::to_array<Format>({
            "it starts as the machine's ROM writes it"},
     Format{"sorcerertape", "TAPE (Exidy Sorcerer)", Kind::Tape, "tape tap", "sorcerer", probe<devices::is_sorcerer_tape>,
            "it starts with one of the monitor's headers"},
+    Format{"daitape", "DAI tape file", Kind::Tape, "dai bas bin tab", "dai", probe<devices::is_dai_tape>,
+           "it starts with one of the machine's headers"},
     Format{"t64", "T64", Kind::Tape, "t64", "c64 c128 vic20 c16 pet", [](Data d, std::uint64_t) {
              return (starts(d, "C64S") || starts(d, "C64 tape")) && d.size() >= 128 ? kSignature : kNo; }, kHeader},
     Format{"p00", "P00", Kind::Tape, "p00 p01 p02", "c64 c128 vic20 c16", [](Data d, std::uint64_t) {
