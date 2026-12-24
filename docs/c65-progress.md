@@ -8,4 +8,7 @@ For a fresh agent. Remove at the end (its row in docs/README.md too).
 - ROMs are in `tests/data/local/firmware/c65/c65-<version>.rom`.
 - Test disks: `tests/data/local/c65/*.d81`, made from TOSEC's loose files (types guessed: PRG), and MAME's demo.
 - Card, firmware rows, README rows done. Build 1 asked for at bebade6.
-- To do: that build's faults; pictures and software; docs/c65.md; suite and debug builds; report.
+- Merged merge/night b0ccba6 (888bce9). docs/c65.md, the device READMEs' rows, the notice for the card, the media tool's formats and its
+  BASIC 10 listing written since.
+- To do: the first build's faults; pictures and software (every ROM, the demos, C64 games in C64 mode), sound, speed;
+  docs/c65.md's Status; GUI screenshots of the keyboard; suite and debug builds; report.

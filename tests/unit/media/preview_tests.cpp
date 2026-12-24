@@ -66,6 +66,12 @@ TEST_CASE("Preview: Commodore BASIC, by its address", "[media][preview]") {
   file = {0x01, 0x04};
   add(file, linked(0x0401, {{10, {0xD5, '"', 'A', '"'}}}));
   CHECK(listed(file, disk) == Lines{"10 DSAVE\"a\""});
+  // the C65's has more of them, and words of its own among BASIC 7's
+  file = {0x01, 0x20};
+  add(file, linked(0x2001, {{10, {0xFE, 0x2E, '0', ':', 0xE5, '1', ':', 0xDE, '1'}},
+                            {20, {'A', 0xB2, 0xCE, 0x0B, ':', 0xEE, 0xFE, 0x29, ':', 0xEE}}}));
+  CHECK(listed(file, disk) == Lines{"10 SCREEN0:LINE1:GRAPHIC1", "20 a=MOD:DIRECTORY:DIR"});
+  CHECK(list_basic(file, disk)->language == "Commodore BASIC 10");
   // machine code isn't one
   CHECK_FALSE(list_basic(Bytes{0x00, 0xC0, 0xA9, 0x00, 0x8D, 0x20, 0xD0, 0x60}, disk));
 }

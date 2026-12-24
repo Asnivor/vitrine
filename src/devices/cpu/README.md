@@ -14,6 +14,7 @@ CPU cores used by Vitrine's machines.
 | `x86/` | What the x86 processors share: flags, disassembler, test reader, and in `core/` the CPU behind the 80186 to 80486 (docs/x86.md) |
 | `x87/` | The 8087, 80287, 80387 and 80486's mathematics coprocessor, without host floating point |
 | `cop400/` | National Semiconductor COP420 microcontroller, and its disassembler |
+| `csg4510/` | CSG 4510, the Commodore 65's 65CE02 with a memory mapper, and its disassembler |
 | `i8080/` | Intel 8080-compatible processor |
 | `k1801vm1/` | Soviet 1801VM1, a PDP-11 on a chip, with its bus timing, and a PDP-11 disassembler |
 | `m6502/` | 6502 family processors |

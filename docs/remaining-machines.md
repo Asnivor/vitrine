@@ -25,7 +25,7 @@ the list to choose from. Consoles are left out. The IBM PC and its compatibles a
 - **Amiga:** A3000. **Atari:** TT030, Falcon030, STacy. **Archimedes:** Risc PC, A7000.
 - **Macintosh:** SE/30, Classic, II, LC and later. **Apple II:** IIc Plus, and clones beyond the Pravetz.
 - **MSX:** turbo R, and more makers' MSX2 machines. **NEC:** PC-6601, PC-88VA, more PC-98s.
-- **Commodore:** MAX Machine, C65 (a prototype). **Dragon family:** Dragon 200, Prologica CP-400.
+- **Commodore:** MAX Machine. **Dragon family:** Dragon 200, Prologica CP-400.
 - **TRS-80:** Video Genie, LNW80, MAX-80, Aster CT-80. **Spectrum:** ATM Turbo, Hobbit, Didaktik Gama and M, Brazil's TK90X and TK95,
   Spain's Inves Spectrum+.
 - **KC compact** (a CPC), Aleste 520EX (a CPC), VTech Laser 350, 500 and 700.

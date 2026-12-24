@@ -11,6 +11,7 @@ Shared input, output and bus-controller devices.
 | `adb_gs/` | Apple Desktop Bus keyboard and mouse at the level of the wire, as the Apple IIGS uses them; `adb/` takes whole transactions |
 | `apple_rtc/` | Apple 343-0042 clock and battery RAM |
 | `cia6526/` | MOS 6526/8521 complex interface adapter |
+| `f018/` | CSG F018 "DMAgic", the Commodore 65's DMA controller |
 | `hd63450/` | Hitachi HD63450 (MC68450) DMA controller |
 | `i8042/` | Intel 8042 as the PC AT's keyboard controller, and the keyboard |
 | `i8155/` | Intel 8155 ports and timer |
@@ -31,6 +32,7 @@ Shared input, output and bus-controller devices.
 | `msm58321/` | OKI MSM58321 real-time clock |
 | `ppi8255/` | Intel 8255 programmable peripheral interface |
 | `tube/` | Acorn Tube ULA |
+| `uart4510/` | The UART in the Commodore 65's CSG 4510 |
 | `upd4990a/` | NEC uPD4990A serial calendar |
 | `upd71071/` | NEC uPD71071 DMA controller |
 | `upd7002/` | NEC uPD7002 analogue-to-digital converter |

@@ -310,7 +310,7 @@ const auto kFormats = std::to_array<Format>({
              return devices::is_pc98_fdi(d, size) ? kSignature : kNo; }, "its header and its length agree"},
     Format{"nfd", "NFD (T98-Next)", Kind::Disk, "nfd", "pc98", probe<devices::is_nfd>, kHeader},
     Format{"scl", "SCL (TR-DOS files)", Kind::Disk, "scl", "zxspectrum", probe<devices::is_scl>, kHeader},
-    Format{"g64", "G64", Kind::Disk, "g64", "c64 c128 vic20 c16", probe<devices::is_g64>, kHeader},
+    Format{"g64", "G64", Kind::Disk, "g64", "c64 c128 c65 vic20 c16", probe<devices::is_g64>, kHeader},
     Format{"g71", "G71", Kind::Disk, "g71", "c128", probe<devices::is_g71>, kHeader},
     Format{"p64", "P64 flux", Kind::Disk, "p64", "c64 c128", [](Data d, std::uint64_t) {
              return devices::is_p64(d) ? kSignature : kNo; }, kHeader},
@@ -361,7 +361,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"2mg", "2IMG", Kind::Disk, "2mg 2img", "apple2 apple2gs", [](Data d, std::uint64_t) {
              return d.size() > 64 && starts(d, "2IMG") ? kSignature : kNo; }, kHeader},
     // ---- floppies that are only sectors
-    Format{"d64", "D64", Kind::Disk, "d64", "c64 c128 vic20 c16 pet cbm2", whole<devices::is_d64>, kBySize},
+    Format{"d64", "D64", Kind::Disk, "d64", "c64 c128 c65 vic20 c16 pet cbm2", whole<devices::is_d64>, kBySize},
     Format{"d71", "D71", Kind::Disk, "d71", "c128", whole<devices::is_d71>, kBySize},
     Format{"d81", "D81", Kind::Disk, "d81", "c64 c128 c65", whole<devices::is_d81>, kBySize},
     Format{"d80", "D80", Kind::Disk, "d80", "pet cbm2", sized<533248>, kBySize},
@@ -647,7 +647,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"exl100k7", "K7 (EXL 100)", Kind::Tape, "k7", "exl100", [](Data d, std::uint64_t size) {
              return d.size() == size && is_small_tape("exl100k7", d) ? kSize : kNo; }, "it starts with the tape's leader"},
     // ---- cartridges
-    Format{"crt", "CRT cartridge (Commodore)", Kind::Cartridge, "crt", "c64 c128 vic20 c16", probe<crt>, kHeader},
+    Format{"crt", "CRT cartridge (Commodore)", Kind::Cartridge, "crt", "c64 c128 c65 vic20 c16", probe<crt>, kHeader},
     Format{"car", "CAR cartridge (Atari 8-bit)", Kind::Cartridge, "car", "atari800", probe<devices::is_car>, kHeader},
     Format{"cpr", "CPR cartridge (Amstrad Plus)", Kind::Cartridge, "cpr", "amstradcpc", probe<devices::is_cpr>, kHeader},
     Format{"dck", "DCK cartridge (Timex 2068)", Kind::Cartridge, "dck", "zxspectrum", whole<dck, kContents>,
@@ -660,7 +660,7 @@ const auto kFormats = std::to_array<Format>({
     // ---- ROMs with a mark of their own
     Format{"msxrom", "MSX cartridge ROM", Kind::Cartridge, "rom mx1 mx2 bin", "msx", whole<is_msx_rom, kContents>, kRomMark},
     Format{"colrom", "ColecoVision cartridge ROM", Kind::Cartridge, "col rom bin", "adam", whole<is_coleco_rom, kContents>, kRomMark},
-    Format{"cbmrom", "Commodore cartridge ROM", Kind::Cartridge, "bin rom prg crt a0 e0", "c64 c128 vic20", whole<is_cbm_rom, kContents>, kRomMark},
+    Format{"cbmrom", "Commodore cartridge ROM", Kind::Cartridge, "bin rom prg crt a0 e0", "c64 c128 c65 vic20", whole<is_cbm_rom, kContents>, kRomMark},
     Format{"bbcrom", "Acorn sideways ROM", Kind::Cartridge, "rom bin", "bbcmicro electron", whole<is_acorn_rom, kContents>, kRomMark},
     Format{"qlrom", "QL cartridge ROM", Kind::Cartridge, "rom bin", "ql", whole<is_ql_rom, kContents>, kRomMark},
     Format{"cpcrom", "Amstrad CPC expansion ROM", Kind::Cartridge, "rom", "amstradcpc", cpc_rom, kRomMark},
@@ -723,7 +723,7 @@ const auto kFormats = std::to_array<Format>({
                             std::uint64_t{28} + be32(d, 2) + be32(d, 6) + be32(d, 14) <= size ? kSignature : kNo; }, kHeader},
     Format{"osilod", "LOD program (Ohio Scientific)", Kind::Program, "lod", "osi", probe<osi_text, kContents>,
            "it is what is typed to the monitor"},
-    Format{"prg", "PRG program (Commodore)", Kind::Program, "prg", "c64 c128 vic20 c16 pet cbm2", nullptr, ""},
+    Format{"prg", "PRG program (Commodore)", Kind::Program, "prg", "c64 c128 c65 vic20 c16 pet cbm2", nullptr, ""},
     Format{"microbee", "Microbee program", Kind::Program, "bee com mwb", "microbee", nullptr, ""},
     // ---- music
     Format{"ay", "AY music (ZX Spectrum, Amstrad CPC)", Kind::Music, "ay", "jukebox", [](Data d, std::uint64_t) {

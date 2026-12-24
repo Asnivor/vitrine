@@ -29,4 +29,5 @@ Shared video chips, timing devices and CRT presentation.
 | `v9938/` | Yamaha V9938 and V9958 video display processors |
 | `vdc8563/` | MOS 8563 / 8568 VDC |
 | `vic2/` | VIC-II |
+| `vic3/` | VIC-III (CSG 4567), the Commodore 65's |
 | `vic6560/` | VIC (6560 / 6561) |
