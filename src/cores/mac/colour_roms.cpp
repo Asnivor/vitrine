@@ -27,7 +27,7 @@ constexpr RomFile kRomFiles[] = {
     {kRomIici[2], "Macintosh IIci ROM, third byte", "e11ca97181faf26cd0d05bd639d65998805c7822", 128 * kKilobyte},
     {kRomIici[3], "Macintosh IIci ROM, fourth byte", "fecf849c9ac9717c18c13184e24a471888028e46", 128 * kKilobyte},
     {kRomLc, "Macintosh LC ROM", "6bef5853ae736f3f06c2b4e79772f65910c3b7d4", 512 * kKilobyte},
-    {kRomEgret, "Macintosh LC and LC II Egret", "95e08ba0c5d4b242f115f104aba9905dbd3fd87c", 0x1100},
+    {kRomEgret, "Macintosh LC and LC II Egret ROM", "95e08ba0c5d4b242f115f104aba9905dbd3fd87c", 0x1100},
     {kRomLc2[0], "Macintosh LC II ROM, first byte", "e4e8c883d7f2e002a3f7b7aefaa3840991e57025", 128 * kKilobyte},
     {kRomLc2[1], "Macintosh LC II ROM, second byte", "0b82d8fac570270db9774f6254017d28611ae756", 128 * kKilobyte},
     {kRomLc2[2], "Macintosh LC II ROM, third byte", "876850df61d0233c1dd3c00d48d8d6690186b164", 128 * kKilobyte},

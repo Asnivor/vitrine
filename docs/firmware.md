@@ -1368,7 +1368,7 @@ file can also be chosen by hand for any id.
 | `mac.342-0734.um10` | Macintosh IIci ROM, third byte | optional | no | `342-0734.um10`, 131072, `e11ca97181faf26cd0d05bd639d65998805c7822`, ideal |
 | `mac.342-0733.um9` | Macintosh IIci ROM, fourth byte | optional | no | `342-0733.um9`, 131072, `fecf849c9ac9717c18c13184e24a471888028e46`, ideal |
 | `mac.350eacf0.rom` | Macintosh LC ROM | optional | no | `350eacf0.rom`, 524288, `6bef5853ae736f3f06c2b4e79772f65910c3b7d4`, ideal |
-| `mac.341s0850.bin` | Macintosh LC and LC II Egret | optional | no | `341s0850.bin`, 4352, `95e08ba0c5d4b242f115f104aba9905dbd3fd87c`, ideal |
+| `mac.341s0850.bin` | Macintosh LC and LC II Egret ROM | optional | no | `341s0850.bin`, 4352, `95e08ba0c5d4b242f115f104aba9905dbd3fd87c`, ideal |
 | `mac.341-0476_ue2-hh.bin` | Macintosh LC II ROM, first byte | optional | no | `341-0476_ue2-hh.bin`, 131072, `e4e8c883d7f2e002a3f7b7aefaa3840991e57025`, ideal |
 | `mac.341-0475_ud2-mh.bin` | Macintosh LC II ROM, second byte | optional | no | `341-0475_ud2-mh.bin`, 131072, `0b82d8fac570270db9774f6254017d28611ae756`, ideal |
 | `mac.341-0474_uc2-ml.bin` | Macintosh LC II ROM, third byte | optional | no | `341-0474_uc2-ml.bin`, 131072, `876850df61d0233c1dd3c00d48d8d6690186b164`, ideal |
