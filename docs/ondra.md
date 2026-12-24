@@ -4,8 +4,8 @@ Core id `ondra`: the small school and home computer that Tesla Liberec made in C
 
 ## 1. Status
 
-Written 2026-12-24. **Not yet compiled or run**: what follows is what the code does by design, and section 8 fills once
-it runs.
+Written and first run 2026-12-24. Tapes of ViLi, MIKOS and Ondra+ load. No machine was at hand to compare with.
+
 - **Systems.** Tesla's MIKOS, also with BASIC in ROM, ViLi in two versions, and Ondra+.
 - **Picture.** 320 dots by up to 255 lines, read out of the memory while the CPU stands.
 - **Sound.** The seven tones, and the Melodik box.
@@ -68,21 +68,28 @@ joystick, `NMI` the button on the case that stops a program. Then the tape's but
 |---|---|
 | Tape | `.tap` (ViLi's blocks), `.bin` (a program for the OndraSD card reader), `.wav`, `.csw` |
 
-- **ViLi:** Play and any key. This is what the shelf types for every ROM, and it is not yet tried.
-- **MIKOS:** as its ROM reads, `L` and Enter, Enter again when it asks, then `G` and the address. The shelf doesn't do this
-  yet.
+- **ViLi:** Play and any key.
+- **Ondra+:** the menu's second line, Enter and Play.
+- **MIKOS:** `L` and Enter, Enter again when it asks, and Play. A program that doesn't start by itself needs `G` and its
+  address, which the shelf doesn't know.
+- The shelf types each of these by the ROM.
 - MIKOS's tapes are kept as recordings: its blocks have no file format here.
 
 ## 8. Checked with
 
-Nothing yet: the core has not run.
+- **ViLi:** Jetpac, Galaxians, Jet Set Willy, Tenebra, Falling Blocks, Bratrstvo kočičí pracky and Ondra mezi balvany load
+  from `.tap` or `.wav` and start. The screen is black while a tape loads: the ROM stops the picture.
+- **MIKOS:** BASIC EXP and TEDIT load from recordings and start; Česká abeceda and Balvany load and return to the prompt.
+  Tool 80's first part loads, then the screen stays black.
+- **BASIC in ROM** and Ondra+'s menu appear, and Ondra+ loads from tape.
+
 
 Tests: `[ondra]` (`src/cores/ondra/tests/`) and `[ondra_tap]`. Those marked "(local)" need the firmware.
 
 ## 9. Not done
 
-- **Loading keys** for MIKOS and Ondra+, and typed digits and signs, which are on the letters' keys.
-- **The polarity of recordings** is assumed.
+- **Typed signs** other than digits, which are on the letters' keys.
+- **Tool 80** for MIKOS stops with a black screen after its first part.
 - **The network** that ViLi and OndraSD load through, and the 4 MHz modification that Ondra+ knows.
 
 ## 10. References

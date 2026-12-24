@@ -23,14 +23,11 @@ Working document of branch `cl/easta`; removed in its last commit.
   `?14` without end with it in. 43 needs a PC's keyboard, which isn't emulated.
 - A 5105: games from tape, SCP disks, BASIC disks and Cross Chase run.
 
-**To do, in this order:**
+**Since then, by hand with the same program:** a dozen IQ 151 games from hex, AMOS, MIKOS and Ondra+ tapes, the A 5105's
+notes (section 8 of each document). The shelf's recognition and typed loading are corrected.
 
-1. `src/host/typing/loading.cpp`: the A 5105 is ready at about frame 340 with the disk unit, not 150; look without it.
-2. `src/host/shelf/recognise.cpp`: it sees only a file's first bytes, so the IQ 151's `.hex` and larger Ondra `.bin` and
-   `.tap` files fail their whole-file checks. Read the hex to its last complete line. A `.BAS` in an A 5105 folder isn't
-   taken either; an MSX's looks the same, so go by the folder.
-3. Ask for the build: `[iq151],[iq151_tape],[ondra],[ondra_tap],[juku],[a5105],[a5105_tape],[anadisk],[cpm-disk],[osborne],
-   [kaypro],[qx10],[media],[typing],[shelf],[allcores],[input],[presets],[z1013],[d88],[bk],[pasopia],[newbrain],[floppy]`.
+**To do, in this order:** (the build is asked for, 1 to 3 are done)
+
 4. With it: the IQ 151's CP/M disks, hex games and AMOS; the Ondra's `.bin`; the E5101's disks; typed characters.
 5. The documents' Status lines, section 8 and `docs/firmware.md`; then `suite` and `debug` builds.
 

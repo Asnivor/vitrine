@@ -5,8 +5,9 @@ in Narva from 1988.
 
 ## 1. Status
 
-Written 2026-12-24. **Not yet compiled or run**: what follows is what the code does by design, and section 8 fills once
-it runs.
+Written and first run 2026-12-24. BASIC and EKDOS with its programs run on the E5104. No machine was at hand to compare
+with.
+
 - **Models.** The E5104 of Baltijets and the first, the E5101, with any of seven monitors.
 - **Picture.** 320 x 240 dots, or whatever a program makes of the two timers.
 - **BASIC.** JBASIC's cartridge.
@@ -36,7 +37,9 @@ with the cartridge.
 - **Interrupts (&00).** An 8259: serial (2, 3), frame (5) and mouse (6).
 - **Keyboard.** A decoder chooses one of 16 columns, and an encoder gives the number of the key in it.
 - **Mouse (&80).** An interrupt for each step or button; the port says which.
-- **Disks (&1C).** A KR1818VG93 (WD1793). Its data register stops the CPU until the byte is there.
+- **Disks (&1C).** A KR1818VG93 (WD1793). Its data register stops the CPU until the byte is there. The monitor chooses the
+  controller: nos. 24 and 3.3 turn every byte over, as for a 1791 or 1792, and nos. 32 and 43 look for it on a card, at &30
+  to &33 with a latch at &34. No document of that card was found: it follows the monitor's code.
 
 ## 4. Firmware
 
@@ -71,8 +74,14 @@ the mouse. Then `Reset` and `Power`.
 
 ## 8. Checked with
 
-Nothing yet: the core has not run. The layout of the disks was checked with a script on the nine images here: with the sides
-one after the other, programs begin where the directory says.
+- **BASIC** calculates on both models.
+- **EKDOS 2.29 and 2.30** start on the E5104 and list their files. Arkanoid, Robbo, Boulder and Indiana Jones run, the last
+  with sound; Tetris and Xonix reach their menus. Digger stops for want of a RAM disk.
+- **The other monitors:** no. 31 starts EKDOS; no. 24 is for another keyboard; 3.3 runs its own BASIC with the cartridge
+  out, and with it in prints `?14` without end; no. 43 is for a PC's keyboard, which isn't emulated.
+- The layout of the disks was checked with a script on the nine images here: with the sides one after the other, programs
+  begin where the directory says.
+
 
 Tests: `[juku]` (`src/cores/juku/tests/`). Those marked "(local)" need the firmware.
 
