@@ -23,6 +23,8 @@
           <div class="row-desc">{{ slot.formats }}</div>
         </div>
         <div class="button" data-event-click="insert(slot.index)">Insert…</div>
+        <div class="button secondary" data-if="slot.runnable" title="Restart the machine and start what is in"
+             data-event-click="run(slot.index)">Restart and run</div>
         <div class="button secondary" data-if="slot.has_recent" data-class-open="slot.show_recent"
              data-event-click="toggle_recent(slot.index)">Recent</div>
         <div class="button secondary" data-if="slot.queues" data-event-click="add(slot.index)">Add to queue…</div>

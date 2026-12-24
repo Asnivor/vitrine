@@ -54,6 +54,18 @@ input, so it plays back without any of this.
 Any key of the machine's pressed by the user stops the typing. Settings > Vitrine > "Start a shelf game by itself" turns it
 off. From the command line, `--game` types by itself, `--type SCRIPT` types something else, and `--type ""` nothing.
 
+## Starting what is put into a machine
+
+- **The media screen's "Restart and run"** restarts the machine as it is set up, with what is in that slot, and types what
+  starts it, whatever the setting above says. It shows for media that came from a file.
+- **Settings > Vitrine > "Media you insert":** "Insert only" (the default), or "Restart and run it". That goes for the first
+  medium only: a disk changed in a game, and anything put in while a movie records or plays, never restarts the machine.
+- **Files dropped on the start screen** start on the machine they are for, a game's disks together.
+
+**Which media start is listed and tested.** `[starts]` (`tests/unit/host/media_starts_tests.cpp`) goes through every core,
+preset, slot and extension. Each needs a script in `src/host/typing/loading.cpp`, or a line in `tests/media/starts.txt`:
+the machine starts it itself, it can't be started and why, or it is still open.
+
 ## What is kept for a game
 
 Picking a machine or a model for a game on the start screen, or changing the machine's settings while it plays, is kept for

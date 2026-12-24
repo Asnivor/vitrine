@@ -26,6 +26,18 @@ std::string utf8(const std::filesystem::path& path) {
   return {u.begin(), u.end()};
 }
 
+// Files opened by themselves, as a game of the shelf's.
+host::ShelfGame game_of(const std::vector<std::filesystem::path>& files) {
+  host::ShelfGame game;
+  const auto name = host::game_name(utf8(files.front().filename()));
+  game.title = name.title;
+  game.year = name.year;
+  game.publisher = name.publisher;
+  game.version = name.version;
+  game.files = files;
+  return game;
+}
+
 } // namespace
 
 host::GameShelf& App::shelf() {
@@ -226,6 +238,42 @@ void App::play_game() {
   start_game(game, *selected_factory_, *selected_sync_);
 }
 
+void App::run_files(const std::vector<std::filesystem::path>& files) {
+  if (session_ && !files.empty()) {
+    const auto& factory = session_->factory();
+    auto sync = session_->sync_settings();
+    start_game(game_of(files), factory, std::move(sync), true);
+  }
+}
+
+std::vector<std::filesystem::path> App::slot_files(std::size_t slot) const {
+  std::vector<std::filesystem::path> files;
+  const auto* bay = session_ ? session_->core().service<emu::MediaBay>() : nullptr;
+  const auto in = bay != nullptr ? bay->current(slot) : std::nullopt;
+  if (!in) {
+    return files;
+  }
+  const auto sources = session_->queue_sources(slot);
+  const auto& media = session_->media();
+  for (std::size_t i = 0; i < sources.size(); ++i) {
+    const auto source = sources[(*in + i) % sources.size()];
+    std::string_view from = source < media.size() ? std::string_view(media[source].path) : std::string_view{};
+    from = from.substr(0, from.find('|')); // a zip's: what follows is the file in it
+    const std::filesystem::path file(std::u8string(from.begin(), from.end()));
+    std::error_code ec;
+    if (file.empty() || !std::filesystem::is_regular_file(file, ec)) {
+      if (i == 0) {
+        return {};
+      }
+    } else if (std::ranges::find(files, file) == files.end()) { // (a disk's two sides are two entries)
+      files.push_back(file);
+    }
+  }
+  return files;
+}
+
+void App::run_slot(std::size_t slot) { run_files(slot_files(slot)); }
+
 void App::play_files(const std::vector<std::filesystem::path>& files) {
   if (jukebox::is_music_file(files.front())) { // a tune, and not a game: the jukebox has it
     if (!session_ || session_->factory().info().id != "jukebox") {
@@ -237,7 +285,7 @@ void App::play_files(const std::vector<std::filesystem::path>& files) {
     }
     return;
   }
-  host::ShelfGame game;
+  auto game = game_of(files);
   const emu::CoreFactory* factory = nullptr;
   try {
     if (const auto known = host::recognise_file(files.front(), true)) {
@@ -248,12 +296,6 @@ void App::play_files(const std::vector<std::filesystem::path>& files) {
     notify(std::string("Could not open it: ") + e.what());
     return;
   }
-  const auto name = host::game_name(utf8(files.front().filename()));
-  game.title = name.title;
-  game.year = name.year;
-  game.publisher = name.publisher;
-  game.version = name.version;
-  game.files = files;
   const auto choice = shelf().choice(game);
   const host::Recognised::Machine* machine = nullptr;
   for (const auto& m : game.machines) {
@@ -270,7 +312,7 @@ void App::play_files(const std::vector<std::filesystem::path>& files) {
   start_game(game, *factory, host::game_settings(config_, *factory, *machine, choice));
 }
 
-void App::start_game(const host::ShelfGame& game, const emu::CoreFactory& factory, emu::SettingsValues sync) {
+void App::start_game(const host::ShelfGame& game, const emu::CoreFactory& factory, emu::SettingsValues sync, bool type) {
   const auto core = factory.info().id;
   std::string fitted; // what the machine was given for this game
   if (!shelf().choice(game)) { // (as the user set it up for this game, it stays)
@@ -296,7 +338,7 @@ void App::start_game(const host::ShelfGame& game, const emu::CoreFactory& factor
       text += "  ·  fitted for it: " + fitted;
     }
     notify(text);
-    if (host_settings_.get_bool("type_loading")) {
+    if (type || host_settings_.get_bool("type_loading")) {
       type_script(host::game_loading(*session_, game.files));
     }
   } catch (const emu::MediaNeedsConfig& need) {

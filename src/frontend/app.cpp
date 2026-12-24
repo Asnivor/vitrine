@@ -114,6 +114,10 @@ const emu::SettingsSchema& host_schema() {
                true);
     s.add_bool("keep_sessions", "Keep sessions as movies",
                "Save each session as a movie in the sessions folder when the machine stops. The last 20 are kept.", true);
+    s.add_enum("insert_media", "Media you insert",
+               "What happens when a tape, disk or cartridge is put into a machine that has none in. Changing a disk, and "
+               "anything put in while a movie records or plays, never restarts it.",
+               "insert", {{"insert", "Insert only"}, {"run", "Restart and run it"}});
     s.add_bool("type_loading", "Start a shelf game by itself",
                "Type what loads the game when one is picked on the start screen (LOAD \"\", RUN and the like, on the machine's own "
                "keyboard), and press Play on its tape deck. Pressing any key of the machine's stops it.",
@@ -614,8 +618,9 @@ App::App(Options options)
               [this](int slot, int entry) {
                 if (const auto* files = recent_entry(slot, entry)) {
                   auto set = *files; // open_media() relists
-                  insert_media_files(static_cast<std::size_t>(slot), std::move(set));
-                  open_media();
+                  if (!put_in(static_cast<std::size_t>(slot), std::move(set))) {
+                    open_media();
+                  }
                 }
               },
               [this](int slot, int entry) {
@@ -625,6 +630,7 @@ App::App(Options options)
                   open_media();
                 }
               },
+              [this](int slot) { run_slot(static_cast<std::size_t>(slot)); },
               [this](int slot) {
                 if (!session_) {
                   return;
@@ -2161,7 +2167,7 @@ void App::open_media() {
     }
     const auto in = bay->current(i);
     slots.push_back({info.label, bay->inserted(i).value_or(""), formats, bay->queue(i), in ? static_cast<int>(*in) : -1,
-                     info.queues, recent_shown_[i], bay->write_protected(i)});
+                     info.queues, recent_shown_[i], bay->write_protected(i), !slot_files(i).empty()});
   }
   MediaScreen::Tape tape;
   if (const auto* deck = session_->core().service<emu::TapeDeckStatus>(); deck != nullptr && deck->loaded()) {
@@ -3491,7 +3497,11 @@ void App::choose_media_file(int slot, bool add_only) {
   // A slot with a queue takes several at once: a game's tapes or disks (host::load_media_set).
   auto chosen = [this, slot, key, add_only](std::vector<std::filesystem::path> paths) {
     config_.set_string(key, paths.front().parent_path().string());
-    insert_media_files(static_cast<std::size_t>(slot), std::move(paths), add_only);
+    if (add_only) {
+      insert_media_files(static_cast<std::size_t>(slot), std::move(paths), true);
+    } else if (put_in(static_cast<std::size_t>(slot), std::move(paths))) {
+      return;
+    }
     open_media();
   };
   std::vector<FileDialogs::Filter> filters{{info.label, pattern}, {"All files", "*"}};
@@ -3510,6 +3520,22 @@ void App::choose_media_file(int slot, bool add_only) {
     dialogs_->open(filters, config_.get_string(key, ""),
                    [chosen](const std::filesystem::path& p) { chosen({p}); });
   }
+}
+
+bool App::put_in(std::size_t slot, std::vector<std::filesystem::path> paths) {
+  const auto* bay = session_ ? session_->core().service<emu::MediaBay>() : nullptr;
+  // Only the first medium starts the machine again: a disk changed in a game is no new game. Nor is a movie cut short.
+  bool run = bay != nullptr && host_settings_.get_string("insert_media") == "run" && session_->movie() == nullptr &&
+             session_->factory().info().id != "jukebox" && host::media_slot_for(paths.front(), *bay) == slot;
+  for (std::size_t i = 0; run && i < bay->slots().size(); ++i) {
+    run = !bay->current(i);
+  }
+  if (run) {
+    run_files(paths);
+  } else {
+    insert_media_files(slot, std::move(paths));
+  }
+  return run;
 }
 
 // Files (and every medium in a zip) into a slot's queue, in the media's own order: the first goes in
@@ -3598,6 +3624,7 @@ void App::offer_preset_for_media(std::size_t slot, std::vector<std::filesystem::
 void App::handle_dropped_files(const std::vector<std::filesystem::path>& paths) {
   std::map<std::size_t, std::vector<std::filesystem::path>> sets;  // by slot, in slot order
   std::vector<std::filesystem::path> dropped_games;  // on the jukebox
+  std::vector<std::filesystem::path> games;          // on the start screen: the machine for them starts
   for (const auto& path : paths) {
     std::string ext = path.extension().string();
     if (!ext.empty()) {
@@ -3616,7 +3643,7 @@ void App::handle_dropped_files(const std::vector<std::filesystem::path>& paths) 
       continue;
     }
     if (!session_) {
-      notify("Start a machine first, then drop media onto it");
+      games.push_back(path);
       continue;
     }
     if (session_->factory().info().id == "jukebox" && !jukebox::is_music_file(path) &&
@@ -3639,8 +3666,14 @@ void App::handle_dropped_files(const std::vector<std::filesystem::path>& paths) 
                                   : "This machine doesn't take ." + ext + " files");
   }
   start_music_scan(std::move(dropped_games));
+  if (!games.empty()) {
+    std::ranges::sort(games); // a game's disks, in order
+    play_files(games);
+  }
   for (auto& [slot, set] : sets) {
-    insert_media_files(slot, std::move(set));
+    if (put_in(slot, std::move(set))) {
+      break; // it restarted
+    }
   }
 }
 
@@ -4345,6 +4378,8 @@ void App::run_frames(int count, bool with_audio, bool direct, bool racing) {
       } else if (options_.pause_screen.starts_with("media:recent:")) {
         open_media();
         ui_->media().open_recent(std::atoi(options_.pause_screen.c_str() + 13));
+      } else if (options_.pause_screen.starts_with("media:run:")) { // as its Restart and run button does
+        run_slot(static_cast<std::size_t>(std::atoi(options_.pause_screen.c_str() + 10)));
       } else if (options_.pause_screen.starts_with("reshoot:")) {  // with that movie
         open_reshoot(options_.pause_screen.substr(8));
       } else if (options_.pause_screen.starts_with("tapedisk")) {
