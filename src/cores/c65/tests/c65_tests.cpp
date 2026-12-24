@@ -190,7 +190,7 @@ TEST_CASE("C65: with its I/O bit the DMA controller still reaches the memory bel
   REQUIRE(ready(*session));
   run(*session, 60);
   // $402F has the low digits of $D02F, the key to the VIC-III's registers: written there, they would close
-  type(*session, "DMA 3,1,55,0,DEC(\"402F\"),128\nPRINT PEEK(DEC(\"402F\"))*101\n");
+  type(*session, "DMA 3,1,55,0,DEC(\"402F\"),128\nBANK 0:PRINT PEEK(DEC(\"402F\"))*101\n");
   const bool stored = until(*session, screen65, " 5555 ", 900);
   INFO(screen65(*session));
   CHECK(stored);
