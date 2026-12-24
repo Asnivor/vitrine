@@ -313,7 +313,10 @@ All in the release build, on the RGB monitor or the VGA's unless said. "In play"
   King's Quest, Crossfire, Demon Attack, Mouser, Pitfall II, ScubaVenture, Fraction Fever. To the title or menu: River Raid, Mine Shaft,
   Microsurgeon, Touchdown Football.
 - **Tandy**: MS-DOS 3.30 (SX), MS-DOS 3.20 and the DOS in the ROM (HX); King's Quest in play; Operation Wolf to its title in 16
-  colours; Transylvania to its first question.
+  colours; Transylvania to its first question. TX: MS-DOS 3.20, Personal DeskMate 2's desktop in 640 dots, King's Quest in play.
+- **PC1640**: MS-DOS from its own system disk, with the mouse driver; Chip 'n Dale: Rescue Rangers' story in the EGA's 16 colours;
+  Revenge of Doh to its choice of controls; Zaxxon to its choice of players.
+- **M24**: PC DOS 2.10 and 3.10; Alley Cat to its instructions.
 - **PC1512**: the self-test, which looks at the display's timing, the clock, the mouse's counters and the serial and printer ports;
   MS-DOS 3.20 with Amstrad's mouse driver; DOS Plus 1.2 and GEM's desktop in 16 colours. In play: Psi-5 Trading Company, Commando.
   To the title or a question: Alley Cat, Tag Team Wrestling, Dig Dug.
@@ -336,6 +339,7 @@ All in the release build, on the RGB monitor or the VGA's unless said. "In play"
 
 What a title needs that isn't obvious:
 
+- *Alley Cat* takes the first key as the end of its title and asks about the joystick only then: press N, wait, and press N again.
 - Archon's disk has ten sectors a track and needs the 1982 BIOS or an older one: the 1986 XT BIOS tells the controller that a
   track ends at sector 9.
 - A disk without DOS on it doesn't start by itself. The `.mfm` of *Defender of the Crown* has none ("Non-System disk"); *Gauntlet*'s and *Rampage*'s
