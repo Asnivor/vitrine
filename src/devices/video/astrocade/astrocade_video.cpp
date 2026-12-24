@@ -86,10 +86,7 @@ void AstrocadeVideo::reset() {
   feedback_ = 0;
   interrupt_mode_ = 0;
   interrupt_line_ = 0;
-  request_ = false;
-  discard_ = false;
-  seen_ = false;
-  vector_ = 0;
+  clear_requests();
   pen_line_ = 0;
   pen_dot_ = 0;
 }
@@ -118,18 +115,18 @@ void AstrocadeVideo::write_port(std::uint16_t port, std::uint8_t value) {
     rotate_count_ = 0;
     previous_ = 0;
     break;
-  // Each of the interrupt registers takes a waiting request away.
+  // Each of the interrupt registers takes the waiting requests away.
   case kFeedback:
     feedback_ = value;
-    request_ = false;
+    clear_requests();
     break;
   case kInterruptMode:
     interrupt_mode_ = value;
-    request_ = false;
+    clear_requests();
     break;
   case kInterruptLine:
     interrupt_line_ = value;
-    request_ = false;
+    clear_requests();
     break;
   default:
     colours_[reg & 7] = value;
@@ -251,17 +248,23 @@ void AstrocadeVideo::run_to(int dot) {
 
 // ---- interrupts ----
 
-void AstrocadeVideo::request(std::uint8_t vector, bool discard) {
-  request_ = true;
-  discard_ = discard;
-  seen_ = false;
-  vector_ = vector;
+void AstrocadeVideo::clear_requests() {
+  line_request_ = {};
+  pen_request_ = {};
+}
+
+void AstrocadeVideo::sync(emu::StateArchive& archive, const char* name, Request& request) {
+  archive.section(name, 1, [&] {
+    archive.sync("waiting", request.waiting);
+    archive.sync("discard", request.discard);
+    archive.sync("seen", request.seen);
+  });
 }
 
 void AstrocadeVideo::line_end(int line) {
   const int picture_line = (line - kTopBorder + kLines) % kLines;
   if ((interrupt_mode_ & kLineEnabled) != 0 && picture_line == interrupt_line_) {
-    request(feedback_, (interrupt_mode_ & kLineDiscards) != 0);
+    line_request_ = {.waiting = true, .discard = (interrupt_mode_ & kLineDiscards) != 0};
   }
 }
 
@@ -273,9 +276,7 @@ void AstrocadeVideo::light_pen(int dot) {
   const int column = dot % kLineDots - kLeftBorder;
   pen_line_ = static_cast<std::uint8_t>(line & 0xFE);
   pen_dot_ = static_cast<std::uint8_t>(column / kDotWidth + kPenDelay);
-  if (!request_) { // the line's interrupt goes first
-    request(feedback_ & 0xF0, (interrupt_mode_ & kPenDiscards) != 0);
-  }
+  pen_request_ = {.waiting = true, .discard = (interrupt_mode_ & kPenDiscards) != 0};
 }
 
 void AstrocadeVideo::sync_state(emu::StateArchive& archive) {
@@ -296,10 +297,8 @@ void AstrocadeVideo::sync_state(emu::StateArchive& archive) {
     archive.sync("feedback", feedback_);
     archive.sync("interrupt_mode", interrupt_mode_);
     archive.sync("interrupt_line", interrupt_line_);
-    archive.sync("request", request_);
-    archive.sync("discard", discard_);
-    archive.sync("seen", seen_);
-    archive.sync("vector", vector_);
+    sync(archive, "line_request", line_request_);
+    sync(archive, "pen_request", pen_request_);
     archive.sync("pen_line", pen_line_);
     archive.sync("pen_dot", pen_dot_);
   });

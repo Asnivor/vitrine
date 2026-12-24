@@ -81,15 +81,20 @@ public:
   void light_pen(int dot);
   // A request of the kind that is discarded lasts for one whole instruction after the one it came in.
   void opcode_fetch() {
-    if (request_ && discard_) {
-      request_ = !seen_;
-      seen_ = true;
+    for (Request* const request : {&line_request_, &pen_request_}) {
+      if (request->waiting && request->discard) {
+        request->waiting = !request->seen;
+        request->seen = true;
+      }
     }
   }
-  [[nodiscard]] bool interrupt() const { return request_; }
+  [[nodiscard]] bool interrupt() const { return line_request_.waiting || pen_request_.waiting; }
   // The byte on the bus when the CPU takes it, which takes the request away.
-  [[nodiscard]] std::uint8_t vector() const { return vector_; }
-  void acknowledge() { request_ = false; }
+  // When both wait, the line's goes first and the light pen's after it.
+  [[nodiscard]] std::uint8_t vector() const {
+    return line_request_.waiting ? feedback_ : static_cast<std::uint8_t>(feedback_ & 0xF0);
+  }
+  void acknowledge() { (line_request_.waiting ? line_request_ : pen_request_).waiting = false; }
 
   [[nodiscard]] const std::uint32_t* pixels() const { return framebuffer_.data(); }
   void sync_state(emu::StateArchive& archive);
@@ -97,7 +102,13 @@ public:
 private:
   static constexpr int kRotateBytes = 4;
 
-  void request(std::uint8_t vector, bool discard);
+  struct Request {
+    bool waiting = false;
+    bool discard = false; // it lasts one instruction
+    bool seen = false;    // and that has begun
+  };
+  void clear_requests();
+  static void sync(emu::StateArchive& archive, const char* name, Request& request);
 
   std::span<std::uint8_t, kRamSize> ram_;
   std::array<std::uint32_t, 256> palette_{};
@@ -121,10 +132,8 @@ private:
   std::uint8_t feedback_ = 0;
   std::uint8_t interrupt_mode_ = 0;
   std::uint8_t interrupt_line_ = 0;
-  bool request_ = false;
-  bool discard_ = false; // the request lasts one instruction
-  bool seen_ = false;    // and that has begun
-  std::uint8_t vector_ = 0;
+  Request line_request_;
+  Request pen_request_;
   std::uint8_t pen_line_ = 0;
   std::uint8_t pen_dot_ = 0;
 };

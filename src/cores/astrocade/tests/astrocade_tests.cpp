@@ -190,14 +190,40 @@ TEST_CASE("Astrocade cartridges of every kind start (local)", "[astrocade][local
 TEST_CASE("Bally BASIC loads a program from a tape (local)", "[astrocade][local]") {
   TestMachine machine("astrocade", "arcade");
   machine.insert_file("cartridge", kCartridges / "bbasic/bbasic.bin");
-  machine.insert_file("tape", kTapes / "Life v3.0 (1980)(Keller, Mark)[300 baud].prg");
+  machine.insert_file("tape", kTapes / "Life v3.0 (1980)(Keller_ Mark)[300 baud].prg");
   machine.run(kMenuFrames);
   const auto start = memory(machine);
-  type_script(machine, "{=}{2}\n");
+  type_script(machine, ":INPUT\n");
   const auto* deck = machine.session().core().service<emu::TapeDeckStatus>();
   REQUIRE(deck->loaded());
   machine.press({"Play Tape"});
   CHECK(machine.run_until([&] { return !deck->playing(); }, 60 * 120));
   machine.run(60);
   CHECK(differences(memory(machine), start) > 400); // 916 characters
+}
+
+TEST_CASE("AstroBASIC loads a program from a 2000 baud tape (local)", "[astrocade][local]") {
+  TestMachine machine("astrocade", "arcade");
+  machine.insert_file("cartridge", kCartridges / "astrobas/astrobas.bin");
+  machine.insert_file("tape", kTapes / "missile_defense.wav");
+  machine.run(kMenuFrames);
+  const auto start = memory(machine);
+  type_script(machine, ":INPUT\n~20{Play}{Tape}");
+  machine.run(300);
+  CHECK(differences(memory(machine), start) > 1000);
+}
+
+TEST_CASE("Bally BASIC answers a typed line (local)", "[astrocade][local]") {
+  // the same answer from a sum and from its result: only the line's own echo differs
+  const auto answer = [](std::string_view line) {
+    TestMachine machine("astrocade", "arcade");
+    machine.insert_file("cartridge", kCartridges / "bbasic/bbasic.bin");
+    machine.run(kMenuFrames);
+    type_script(machine, line);
+    machine.run(60);
+    return machine.lit_pixels();
+  };
+  const auto sum = answer("CLEAR;PRINT 12+34\n");
+  CHECK(sum == answer("CLEAR;PRINT 40+6 \n"));
+  CHECK(sum != answer("CLEAR;PRINT 40+7 \n"));
 }

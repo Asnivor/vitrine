@@ -166,6 +166,17 @@ TEST_CASE("Astrocade interrupts", "[astrocade_video]") {
     CHECK(f.video.read_port(Video::kLightPenLine) == 50);
     CHECK(f.video.read_port(Video::kLightPenDot) == 48);
   }
+  SECTION("both wait, whichever came first, and the line's goes first") {
+    f.video.write_port(Video::kInterruptMode, 0x0A);
+    f.video.light_pen((kFirstLine + 50) * Video::kLineDots + Video::kLeftBorder + 80);
+    f.video.line_end(kFirstLine + 100);
+    CHECK(f.video.vector() == 0x5C);
+    f.video.acknowledge();
+    CHECK(f.video.interrupt());
+    CHECK(f.video.vector() == 0x50);
+    f.video.acknowledge();
+    CHECK_FALSE(f.video.interrupt());
+  }
 }
 
 TEST_CASE("Astrocade video state", "[astrocade_video]") {
