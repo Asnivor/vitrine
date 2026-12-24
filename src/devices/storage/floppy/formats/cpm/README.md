@@ -13,6 +13,9 @@ their sectors, and the filing system's shape on them. The cores and the media to
 
 - **Where it was read from**: the machines' own system disks (ImageDisk images of Osborne's CP/M 2.2, Kaypro's CP/M 2.2F
   and 2.2G, and Epson's CP/M 2.2 of 1983). The sectors' order round the track is those disks'.
+- **Each format names its machines** (`machines`, between spaces), and a core and `media/registry` look only among
+  their own. A new machine's row changes nothing for the others there. `read_cpm_disk` and the media tool look through all
+  of them, and the first whose directory fits is taken.
 - **A plain image** has the sectors alone, a cylinder at a time with side 0 first, in the order of their numbers. Some
   end after the last block in use: the rest is read as `&E5`, a formatted disk's filler.
 - **`load_cpm_disk`** is what a drive takes: those images, every format in `disk_formats.h`, or one `.COM` program,

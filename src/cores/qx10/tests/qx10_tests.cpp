@@ -19,6 +19,7 @@ constexpr const char* kCore = "qx10";
 const std::filesystem::path kDisks = kMedia / "mame-sl/qx10_flop/qx10_flop";
 const std::filesystem::path kCpmDisk = kDisks / "cpm22/epsnqx10.td0";
 const std::filesystem::path kLaterCpmDisk = kDisks / "cpm22_83/qx10_cpm.imd";
+const std::filesystem::path kDiagnosticDisk = kDisks / "cpm22mf/q10diags.td0";
 const std::filesystem::path kValdocsDisk = kDisks / "tmp2/epsnvldc.td0";
 
 // The monochrome card's text, from the start of its memory: a character in the low byte of each word.
@@ -171,6 +172,22 @@ TEST_CASE("QX-10: a program put in drive B runs, and the disk keeps what is writ
   type(*again, kCore, "DIR B:\n", 400);
   INFO(screen(*again));
   CHECK(shows(*again, "KEPT"));
+}
+
+// It formats each track, writes it, and checks its CRCs with the DMA controller's verify transfers.
+TEST_CASE("QX-10: Epson's own floppy test finds no fault (local)", "[qx10][disk][local]") {
+  if (!ready(kDiagnosticDisk)) {
+    SKIP("Epson's diagnostic disk is not in tests/data/local");
+  }
+  const auto session = start(kDiagnosticDisk);
+  type(*session, kCore, "~2050{Key 1}23456789RYN\n~200{Key 3}", 300); // the key test comes first, then the menu
+  const std::vector<std::uint8_t> program(100, 0xC9);
+  session->insert_media(0, program, "SCRATCH.COM"); // on a formatted disk
+  type(*session, kCore, "~250\n~300 ~300\n", 1200);
+  INFO(screen(*session));
+  CHECK(shows(*session, "FLOPPY TEST"));
+  CHECK_FALSE(shows(*session, "DIAGNOSTIC CODE"));
+  CHECK_FALSE(shows(*session, "Current Track    0 ")); // it has gone on to others
 }
 
 TEST_CASE("QX-10: a run is deterministic and a savestate halfway replays it (local)", "[qx10][local]") {

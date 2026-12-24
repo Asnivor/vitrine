@@ -29,15 +29,15 @@ constexpr std::array<std::uint8_t, 10> kQx10Order = {0, 7, 4, 1, 8, 5, 2, 9, 6, 
 constexpr std::array<std::uint8_t, 16> kQx10BootOrder = {0, 4, 8, 12, 1, 5, 9, 13, 2, 6, 10, 14, 3, 7, 11, 15};
 
 constexpr auto kFormats = std::to_array<CpmDiskFormat>({
-    {.id = "osborne-dd", .name = "Osborne, double density", .machine = "osborne", .sectors = 5, .sector_size = 1024,
+    {.id = "osborne-dd", .name = "Osborne, double density", .machines = "osborne", .sectors = 5, .sector_size = 1024,
      .reserved_tracks = 3},
-    {.id = "osborne-sd", .name = "Osborne, single density", .machine = "osborne", .sectors = 10, .sector_size = 256,
+    {.id = "osborne-sd", .name = "Osborne, single density", .machines = "osborne", .sectors = 10, .sector_size = 256,
      .fm = true, .reserved_tracks = 3, .skew = 2, .block = 2048, .directory_blocks = 1},
-    {.id = "kaypro-4", .name = "Kaypro 4 and 10, two sides", .machine = "kaypro", .sides = 2, .first_sector = 0,
+    {.id = "kaypro-4", .name = "Kaypro 4 and 10, two sides", .machines = "kaypro", .sides = 2, .first_sector = 0,
      .second_side_first = 10, .second_side_head_0 = true, .order = kKayproOrder, .block = 2048},
-    {.id = "kaypro-2", .name = "Kaypro II, one side", .machine = "kaypro", .first_sector = 0, .order = kKayproOrder,
+    {.id = "kaypro-2", .name = "Kaypro II, one side", .machines = "kaypro", .first_sector = 0, .order = kKayproOrder,
      .directory_blocks = 4},
-    {.id = "qx10", .name = "Epson QX-10", .machine = "qx10", .sides = 2, .order = kQx10Order, .boot_cylinders = 2,
+    {.id = "qx10", .name = "Epson QX-10", .machines = "qx10", .sides = 2, .order = kQx10Order, .boot_cylinders = 2,
      .boot_sectors = 16, .boot_sector_size = 256, .reserved_tracks = 4, .block = 2048, .entries = 128},
 });
 
@@ -92,6 +92,19 @@ std::string extension_of(std::string_view name) {
     }
   }
   return extension;
+}
+
+// Of two lists of machines, between spaces.
+bool has_common_word(std::string_view first, std::string_view second) {
+  const std::string among = " " + std::string(second) + " ";
+  while (!first.empty()) {
+    const auto word = first.substr(0, first.find(' '));
+    if (!word.empty() && among.find(" " + std::string(word) + " ") != std::string::npos) {
+      return true;
+    }
+    first.remove_prefix(std::min(word.size() + 1, first.size()));
+  }
+  return false;
 }
 
 bool is_name_byte(std::uint8_t value) {
@@ -306,7 +319,7 @@ std::optional<WrittenDisk> write_cpm_disk(const FluxDisk& disk, std::string_view
   const std::string plain(extensions.substr(0, extensions.find(' ')));
   bool single_density = false;
   for (const auto& format : kFormats) {
-    if (format.machine != machine) {
+    if (!has_common_word(format.machines, machine)) {
       continue;
     }
     auto image = cpm_sectors_from_flux(disk, format);
@@ -337,9 +350,9 @@ std::optional<WrittenDisk> write_cpm_disk(const FluxDisk& disk, std::string_view
   });
 }
 
-const CpmDiskFormat* identify_cpm_sectors(std::span<const std::uint8_t> image, std::string_view machine) {
+const CpmDiskFormat* identify_cpm_sectors(std::span<const std::uint8_t> image, std::string_view machines) {
   for (const auto& format : kFormats) {
-    if (!machine.empty() && format.machine != machine) {
+    if (!machines.empty() && !has_common_word(format.machines, machines)) {
       continue;
     }
     // whole, or cut after the last block in use, which a disk written by a tool often is
@@ -461,7 +474,7 @@ FluxDisk load_cpm_disk(std::span<const std::uint8_t> file, std::string_view name
   const bool has_header = is_imd(file) || is_td0(file) || is_cpc_dsk(file);
   if (!has_header) {
     for (const auto& format : kFormats) {
-      if (format.machine == machine && file.size() == format.image_bytes()) {
+      if (has_common_word(format.machines, machine) && file.size() == format.image_bytes()) {
         return flux_from_cpm_sectors(file, format);
       }
     }

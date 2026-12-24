@@ -13,7 +13,8 @@ All four models start their system disks and run real software (2026-12-24). The
 - **Kaypro II:** CP/M 2.2, WordStar 3.3, Perfect Calc, Blorp! and CP/Mish (2020-07-08). The CP/Mish disk of 2023-12-12
   in TOSEC doesn't start: its BIOS lies 100h bytes below the address that its own boot sector jumps to.
 - **Kaypro 4:** the KIV-22 disk and Hibernated.
-- **Kaypro 10:** CP/M 2.2F, Ladder, and CP/M put on a new hard disk and started from it.
+- **Kaypro 10:** CP/M 2.2F, Ladder, and CP/M put on a new hard disk and started from it. Its CP/M parks the hard
+  disk's head after some seconds without a key, and looks for no keys meanwhile (200 ms): the serial chip keeps them.
 - **Kaypro 2X:** CP/M 2.2G and Microsoft BASIC.
 
 ## 2. The machines

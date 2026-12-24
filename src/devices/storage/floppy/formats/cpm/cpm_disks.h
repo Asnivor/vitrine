@@ -19,7 +19,7 @@ namespace vitrine::devices {
 struct CpmDiskFormat {
   std::string_view id;      // "osborne-dd"
   std::string_view name;    // "Osborne, double density"
-  std::string_view machine; // the core: "osborne"
+  std::string_view machines; // the cores that have it, between spaces: "osborne"
   int cylinders = 40;
   int sides = 1;
   int sectors = 10; // on a track of the data area
@@ -76,9 +76,9 @@ struct CpmDisk {
 };
 // What a disk is, by its tracks and its directory; nothing if it is none of these formats.
 [[nodiscard]] std::optional<CpmDisk> read_cpm_disk(const FluxDisk& disk);
-// The same of an image of sectors; `machine` empty for any machine's.
+// The same of an image of sectors, among the formats of these machines (between spaces; empty for any machine's).
 [[nodiscard]] const CpmDiskFormat* identify_cpm_sectors(std::span<const std::uint8_t> image,
-                                                        std::string_view machine = {});
+                                                        std::string_view machines = {});
 
 // How long a file cpm_disk_with_file has room for.
 [[nodiscard]] std::size_t cpm_file_room(const CpmDiskFormat& format);

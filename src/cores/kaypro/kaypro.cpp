@@ -350,6 +350,8 @@ private:
 
   void wire_chips() {
     sio_.set_transmit_listener(&Kaypro::serial_sent, this);
+    sio_.set_receive_fifo(true);
+    second_sio_.set_receive_fifo(true);
     if (model_.early) {
       system_pio_.in_pa = [this] {
         return static_cast<std::uint8_t>(has_printer_ ? 0x88 : 0x80); // bit 3: the printer is ready; 7 is pulled up

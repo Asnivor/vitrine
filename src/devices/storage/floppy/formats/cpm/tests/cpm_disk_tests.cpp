@@ -38,7 +38,7 @@ TEST_CASE("CP/M disks: every format goes to flux and back", "[cpm-disk]") {
     const auto back = cpm_sectors_from_flux(disk, format);
     REQUIRE(back.has_value());
     CHECK(*back == image);
-    const auto saved = write_cpm_disk(disk, "a disk.img", format.machine, "img");
+    const auto saved = write_cpm_disk(disk, "a disk.img", format.machines, "img");
     REQUIRE(saved.has_value());
     CHECK(saved->image == image);
     CHECK_FALSE(saved->converted);
@@ -76,6 +76,9 @@ TEST_CASE("CP/M disks: an image that ends early", "[cpm-disk]") {
   const std::vector<std::uint8_t> cut(image->begin(), image->begin() + 61'440);
   CHECK(identify_cpm_sectors(cut, "kaypro") == &format);
   CHECK(identify_cpm_sectors(cut, "qx10") == nullptr);
+  CHECK(identify_cpm_sectors(cut, "osborne qx10") == nullptr);
+  CHECK(identify_cpm_sectors(cut, "osborne kaypro qx10") == &format);
+  CHECK(identify_cpm_sectors(cut, "kay") == nullptr);
   const auto disk = load_cpm_disk(cut, "a.cpm", "kaypro", "kaypro-2");
   CHECK(cpm_sectors_from_flux(disk, format) == image);
 }

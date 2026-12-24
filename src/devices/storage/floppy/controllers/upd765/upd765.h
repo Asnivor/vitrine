@@ -172,6 +172,7 @@ private:
   void commit_written_sectors(int bytes, std::uint8_t fill);
   bool write_sector_boundary(int bytes, std::uint8_t& next_r);
   void finalize_format();
+  [[nodiscard]] int revolution_cells(const FloppyDrive& drive) const;
   void do_read_track();
   void do_scan(ScanCondition condition);
   void finalize_scan_sector();

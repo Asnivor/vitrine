@@ -165,6 +165,7 @@ public:
     fdc_.uses_format_gap = true;
     fdc_.drives = {&drives_[0], &drives_[1], nullptr, nullptr};
     sio_.set_transmit_listener(&Qx10::serial_sent, this);
+    sio_.set_receive_fifo(true);
     for (int channel = 0; channel < 4; ++channel) {
       dma_.set_dreq(channel, true);
       option_dma_.set_dreq(channel, true);
@@ -326,6 +327,9 @@ public:
     request_dma();
     return value;
   }
+  // A verify transfer: the floppy controller hands the byte over, and nothing stores it. Epson's diagnostic disk checks
+  // a track so, for its CRCs alone.
+  void dma_device_verify(int channel) { static_cast<void>(dma_device_read(channel)); }
   void dma_device_write(int channel, std::uint8_t value) {
     if (channel == kFloppyChannel) {
       fdc_.dma_write(value);

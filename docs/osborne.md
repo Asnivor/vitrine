@@ -11,8 +11,8 @@ Both models start their system disks and run real software (2026-12-24). The tes
 Looked at by hand:
 
 - **Osborne 1:** CP/M 2.2 from single and double-density disks, WordStar, Microsoft BASIC, Cross Chase and Hibernated.
-  Osborne's own diagnostic disk (X2.04) passes its memory and parallel port tests; its serial test waits for a plug that
-  isn't there.
+  Osborne's own diagnostic disk (X2.04) passes its memory and parallel port tests, and its drive test (format, move,
+  write and read, seek) finds no error in either density; its serial test waits for a plug that isn't there.
 - **Executive:** CP/M Plus, the UCSD p-System (its first screen) and Blorp!.
 
 Letters typed while a disk is being read can be lost: on the Executive, `STORY` typed one second after `B:` arrived as

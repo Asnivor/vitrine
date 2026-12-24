@@ -3,7 +3,6 @@
 
 #include "devices/storage/floppy/controllers/upd765/upd765.h"
 
-#include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/media/fm_format.h"
 
 #include <algorithm>
@@ -137,6 +136,17 @@ std::shared_ptr<const MfmTrack> build_track(bool mfm, const std::vector<TrackSec
 }
 std::shared_ptr<const MfmTrack> build_track(bool mfm, const std::vector<TrackSector>& sectors, int gap) {
   return mfm ? mfm_format::build_standard_track(sectors, gap) : fm_format::build_standard_track(sectors, gap);
+}
+// With the widest gap, up to the usual one, that leaves the track within a revolution. (build_fitting_track doesn't
+// count the gap at the track's end, and sixteen sectors of 256 bytes come out 32 bytes too long.)
+std::shared_ptr<const MfmTrack> build_track_within(bool mfm, const std::vector<TrackSector>& sectors,
+                                                   int revolution_cells) {
+  if (sectors.empty()) {
+    return build_track(mfm, sectors);
+  }
+  const int cells_per_byte = mfm ? 16 : FmTrackWriter::kCellsPerByte;
+  const int bytes_free = (revolution_cells - build_track(mfm, sectors, 0)->cell_count()) / cells_per_byte;
+  return build_track(mfm, sectors, std::clamp(bytes_free / static_cast<int>(sectors.size()), 1, mfm ? 78 : 21));
 }
 
 // A FORMAT that doesn't fit one revolution. The chip doesn't look at the index hole while it writes a
@@ -1404,7 +1414,7 @@ void Upd765::commit_written_sectors(int bytes, std::uint8_t fill) {
     offset += ts.size_bytes();
   }
   if (auto* d = active_drive()) {
-    auto track = uses_format_gap ? build_fitting_track(*list, !mf_, clock_8mhz) : build_track(mf_, *list);
+    auto track = uses_format_gap ? build_track_within(mf_, *list, revolution_cells(*d)) : build_track(mf_, *list);
     if (clock_8mhz && mf_ && d->current_track(side_)) {
       track = keep_length(std::move(track), d->current_track(side_)->cell_count());
     }
@@ -1432,6 +1442,10 @@ bool Upd765::write_sector_boundary(int bytes, std::uint8_t& next_r) {
   return false;
 }
 
+int Upd765::revolution_cells(const FloppyDrive& drive) const {
+  return 60'000'000 / std::max(1, drive.profile().rpm) / (clock_8mhz ? 1 : 2);
+}
+
 void Upd765::finalize_format() {
   const std::size_t sc = exec_.size() / 4;
   std::vector<TrackSector> list;
@@ -1456,8 +1470,7 @@ void Upd765::finalize_format() {
   }
   if (auto* d = active_drive()) {
     const auto track = uses_format_gap ? build_track(mf_, list, write_gpl_) : build_track(mf_, list);
-    const int revolution_cells = 60'000'000 / std::max(1, d->profile().rpm) / (clock_8mhz ? 1 : 2);
-    d->write_track(side_, wrap_format(mf_, track, revolution_cells));
+    d->write_track(side_, wrap_format(mf_, track, revolution_cells(*d)));
   }
   result_[3] = last_c;
   result_[4] = last_h;
