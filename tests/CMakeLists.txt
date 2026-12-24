@@ -224,6 +224,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/sc3000/tests/sc3000_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/adam/tests/adam_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/radio86rk/tests/radio86rk_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/radio86rk/tests/partner_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/aquarius/tests/aquarius_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/svi/tests/svi_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/trs80/tests/trs80_tests.cpp

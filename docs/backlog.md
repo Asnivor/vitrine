@@ -128,7 +128,7 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | Toshiba Pasopia | [pasopia.md](pasopia.md) §9 | The LCD version of the 7 (its character ROM is a bad dump), the printer, the PAC expander, a photograph for the model cards, the keyboards' real rows |
 | Primo | [primo.md](primo.md) §9 | The A series' add-on disk interface and the port &FD memory (no description), the printer, Hammm's joystick |
 | Sinclair QL | [ql.md](ql.md) §7 | The Gold Card, the Danish, French and Swedish ROMs (undumped) |
-| Radio-86RK / Mikrosha / Apogey | [radio86rk.md](radio86rk.md) §10 | Partner-01.01, the 8276's differences, the Mikrosha's ROM-disk port as a media slot, the CPU's DMA freeze granularity, the 8275 interrupt not wired |
+| Radio-86RK / Mikrosha / Apogey | [radio86rk.md](radio86rk.md) §10 | The 8276's differences, the Mikrosha's ROM-disk port as a media slot, the CPU's DMA freeze granularity, the 8275 interrupt not wired |
 | SAM Coupé | [samcoupe.md](samcoupe.md) Status | The S6 accuracy pass, light pen, the S7 peripherals not yet built |
 | Sega SC-3000 / SF-7000 | [sc3000.md](sc3000.md) §10 | The SF-7000's USART and printer, Othello Multivision, the katakana legends, the SN76489A's ready line |
 | Sorcerer | [sorcerer.md](sorcerer.md) Open items | The video/disk unit's own disks (no local image), monitor variants, Word Processor PAC, tape SAVE, mid-line video |

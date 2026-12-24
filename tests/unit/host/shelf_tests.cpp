@@ -140,6 +140,7 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("g/x.fdd", bytes("")) == "vector06");
   CHECK(first("g/x.r0m", bytes("")) == "vector06");
   CHECK(first("g/x.rku", bytes("")) == "ut88");
+  CHECK(first("g/x.rkp", bytes("")) == "radio86rk");
   CHECK(first("Mikro-80/Games/x.rk8", bytes("")) == "ut88");
   CHECK(first("USSR Vector-06C/Games/x.rom", bytes("")) == "vector06");
   CHECK(first("g/x.rmm", bytes("")) == "pmd85");

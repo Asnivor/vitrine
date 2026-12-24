@@ -147,7 +147,7 @@ bool zx81_starts_itself(Bytes d) {
   return d.size() < 0x80 || word(0x4029) != word(0x400C);
 }
 
-// A UT-88's or Micro-80's tape: the monitor's command to run what it loaded, which starts at its first address.
+// A UT-88's, Micro-80's or Partner's tape: the monitor's command to run what it loaded, which starts at its first address.
 std::string rk_command(Bytes d) {
   constexpr std::uint8_t kSync = 0xE6; // some files keep the end of the leader
   const std::size_t at = !d.empty() && d[0] == kSync ? 1 : 0;
@@ -553,6 +553,14 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     // the power settles for 9 seconds; the tape stands still while each block is compiled
     const std::string menu = sync.get_bool("expansion") || sync.get_string("disks") != "0" ? "~450\n~150" : "~450";
     return menu + "LOAD\n{Play}{Tape*400}RUN\n";
+  }
+  if (core == "radio86rk" && model == "Partner 01.01") {
+    if (ext == "cpm") {
+      return "~120E2\n"; // the second module's program, which starts the disk
+    }
+    return tape                                 ? "~120I\n{Play}"
+           : one_of(ext, "rkp rk gam") ? "~120I\n{Play}{Tape}" + rk_command(data)
+                                                : std::string{};
   }
   if (core == "ut88" && (tape || one_of(ext, "rku rk8 rk pki gam"))) {
     if (model == "ut-88-board") {

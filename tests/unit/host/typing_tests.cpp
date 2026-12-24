@@ -246,6 +246,9 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   const std::vector<std::uint8_t> at_3000{0x30, 0x00, 0x30, 0x03, 1, 2, 3, 4};
   CHECK(loading("ut88", "a.rku", at_3000) == "~60I\n{Play}{Tape}G3000\n");
   CHECK(loading("ut88", "a.wav", {}) == "~60I\n{Play}");
+  CHECK(loading("radio86rk", "a.rkp", at_3000, {{"model", "Partner 01.01"}}) == "~120I\n{Play}{Tape}G3000\n");
+  CHECK(loading("radio86rk", "a.cpm", {}, {{"model", "Partner 01.01"}}) == "~120E2\n");
+  CHECK(loading("radio86rk", "a.rk", at_3000).empty());
   CHECK(loading("ut88", "a.pki", {0xE6, 0xC0, 0x00, 0xC0, 0x01, 1, 2}, {{"model", "ut-88-board"}}) == "~60A0000{Play}");
   // a Pasopia asks its questions first, the 7 one more
   CHECK(loading("pasopia", "a.wav", {}) == "~300\n~100\n~150CLOAD\n{Play}{Tape}RUN\n");

@@ -785,6 +785,11 @@ file can also be chosen by hand for any id.
 | `mikrosha.chargen` | Mikrosha character generator ROM (mikrosha.fnt, 2K) | optional | no | `Mikrosha character ROM (mikrosha.fnt)`, 2048, `b5bf9abc0fff75b1aba709a7f08b23d4a89bb04b`, ideal |
 | `apogee.bios` | Apogey BK-01 monitor ROM (apogee.rom, 4K) | optional | no | `Apogey BK-01 monitor ROM (apogee.rom)`, 4096, `6a868371c7980f92c2fc9ced921517209f197375`, ideal |
 | `apogee.chargen` | Apogey BK-01 character generator ROM (apogee.fnt, 2K) | optional | no | `Apogey BK-01 character ROM (apogee.fnt)`, 2048, `82c5aca63ada5e4533eb0516384aaa7b77a1f8e2`, ideal |
+| `partner.rom` | Partner 01.01 monitor and assembler ROM (partner.rom, 8K) | optional | no | `Partner 01.01 monitor ROM (partner.rom)`, 8192, `f9658d8055bf434240ec020d7892ea98cb5cbb76`, ideal |
+| `partner.basic` | Partner 01.01 BASIC ROM (basic.rom, 8K) | optional | no | `Partner 01.01 BASIC ROM (basic.rom)`, 8192, `2c431f487cffddaac8413efddfc0527ad595f03b`, ideal |
+| `partner.chargen` | Partner 01.01 character generator ROM (partner.d25, 8K) | optional | no | `Partner 01.01 character ROM (partner.d25)`, 8192, `3d7b33901ef098a405d7ddad924ba9677f6a9b15`, ideal |
+| `partner.fdd` | Partner 01.01 floppy controller ROM (fdd.rom, 2K) | optional | no | `Partner 01.01 floppy ROM (fdd.rom)`, 2048, `76fc92298726fb2840f4c19d7edc860d1ed86356`, ideal |
+| `partner.mcpg` | Partner 01.01 colour board ROM (mcpg.rom, 2K) | optional | no | `Partner 01.01 colour board ROM (mcpg.rom)`, 2048, `6c252393ee73ed1a53d3e583547d86ab6718a533`, ideal |
 
 ## Casio PV-2000 (`pv2000`)
 

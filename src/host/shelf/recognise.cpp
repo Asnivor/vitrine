@@ -300,6 +300,8 @@ constexpr FolderWord kFolders[] = {
     {"ms-0511", "uknc"},
     {"ms 0511", "uknc"},
     {"ms0511", "uknc"},
+    {"partner-01.01", "radio86rk", "Partner 01.01"},
+    {"partner 01.01", "radio86rk", "Partner 01.01"},
     {"radio-86rk", "radio86rk"},
     {"radio 86rk", "radio86rk"},
     // MAME's names for its software lists
@@ -682,6 +684,8 @@ const std::vector<ExtensionCores>& extensions() {
       {"im", {"agat"}},
       {"rks", {"specialist"}},
       {"rk", {"radio86rk", "specialist"}},
+      {"rkp", {"radio86rk"}},
+      {"cpm", {"radio86rk"}},
       {"rku", {"ut88"}},
       {"rk8", {"ut88"}},
       {"pki", {"radio86rk", "ut88"}},

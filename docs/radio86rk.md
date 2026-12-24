@@ -1,6 +1,7 @@
 # Radio-86RK and its family
 
-Core id `radio86rk` supports the Radio-86RK (32K and 16K RAM), the Mikrosha and the Apogey BK-01.
+Core id `radio86rk` supports the Radio-86RK (32K and 16K RAM), the Mikrosha, the Apogey BK-01 and the Partner 01.01, which
+has a section of its own (§12).
 
 ## 1. Status
 
@@ -41,8 +42,8 @@ Built (2026-12-14):
 - **Services.** MemoryDomains (RAM, ROM, Character ROM and System Bus), Debuggable, Disassembler
   ("8080"), Tracer, ExecHooks (exec, step, port-write, RAM-access data reads/writes only),
   OnScreenKeyboard, TapeDeck, DriveLight, MediaBay. Versioned savestates replay deterministically.
-- **Not done / open items.** Partner-01.01 (and the Radio-86RK 4K/Spektr/MS7007/KR-03/Impuls/Mikron
-  MAME variants) are not built. The 8276 differences and double-spaced rows are not in the shared
+- **Not done / open items.** MAME's variants Radio-86RK 4K, Spektr, MS7007, KR-03, Impuls and Mikron
+  are not built. The 8276 differences and double-spaced rows are not in the shared
   8275. The Mikrosha cartridge/ROM-disk port is not built. The CPU is instruction-stepped (superzazu's
   model) with its T-state counts; HOLD freezes it between instructions rather than mid-instruction.
 
@@ -173,8 +174,8 @@ CSW through `MediaBay::written`.
 
 ## 10. Open items
 
-1. Partner-01.01 (the floppy and BASIC design) is not implemented; nor are the MAME variants Radio-86RK
-   4K, Spektr-001, MS7007, Mikron-2, KR-03 and Impuls-03.
+1. The MAME variants Radio-86RK 4K, Spektr-001, MS7007, Mikron-2, KR-03 and Impuls-03 are not
+   implemented.
 2. The shared 8275 does not model the 8276's differences or double-spaced rows.
 3. The Mikrosha's cartridge/ROM-disk port (PPI2) is not exposed as a MediaBay slot.
 4. The CPU is instruction-stepped with the superzazu T-state counts; HOLD/DMA freezes it between
@@ -196,3 +197,51 @@ CSW through `MediaBay::written`.
   reads every transition from the signal; only the waiting passes are folded and the tape moved.
 - **Recording writes CSW**: the shared tape writer; the Radio-86RK `O` command's bit stream is
   recorded from port C bit 0.
+
+## 12. The Partner 01.01
+
+The Partner 01.01 (1987) has 64K of RAM, a monitor, an assembler and BASIC in ROM, and slots for modules. It is a class of its
+own, `src/cores/radio86rk/partner.cpp`, built from `src/cores/shared`; the other models' code is unchanged.
+
+**Status:** written, waiting for its first build. Nothing below has been checked against a real machine.
+
+- **Clocks.** The 8080 and the colour board's 8253 run at 2 MHz, the 8275 and the 8257 at 1.5 MHz. A frame ends as the 8275's
+  vertical retrace begins, so its length follows what the program sets: 49.4 Hz from the monitor (98 characters by 310
+  lines), 50.1 Hz from the colour board's ROM (96 by 312). `refresh_rate()` follows it.
+- **Memory.** Bits 4 to 7 of &DA00 choose one of the address PROM's maps. "Module ROM" and "module RAM" are the windows of
+  the module chosen at &DE00.
+
+| Map | What the CPU sees, each range up to the next |
+|---|---|
+| 0 | 0000 ROM 2, 0800 RAM 1, 8000 RAM 2, D800 ports, E000 module ROM, E800 ROM 2 |
+| 1 | 0000 RAM 1, 8000 RAM 2, D800 ports, E000 ROM 2 |
+| 2 | 0000 RAM 1, 8000 RAM 2, D800 ports, E000 module ROM, E800 ROM 2 |
+| 3 | 0000 RAM 1, 8000 RAM 2, D800 ports, E000 module ROM |
+| 4 | 0000 RAM 1, 8000 RAM 2, B800 module RAM, C000 RAM 2, D800 ports, E000 module ROM |
+| 5 | 0000 RAM 1, 8000 module RAM, C000 RAM 2, D800 ports, E000 module ROM |
+| 6 | 0000 RAM 1, 8000 RAM 2, A000 ROM 1, C000 RAM 2, D800 ports, E000 module ROM, E800 ROM 2 |
+| 7 | 0000 RAM 2, 8000 RAM 1, D800 ports, E000 module ROM, E800 ROM 2 |
+| 8 | 0000 RAM 1, 8000 module ROM, A000 ROM 1, C000 ROM 2, C800 module RAM, D800 ports, E000 module ROM, E800 ROM 2 |
+| 9 | 0000 RAM 1, 8000 module ROM, A000 RAM 2, C800 module RAM, D800 ports, E000 module ROM, E800 RAM 2 |
+| 10 | 0000 RAM 1, 4000 module ROM, 6000 RAM 1, 8000 module RAM, C000 ROM 2, C800 RAM 2, D800 ports, E000 module ROM, E800 ROM 2 |
+| 11 to 13 | nothing |
+| 14 | 0000 RAM 2, 7800 module RAM, B800 module ROM, D800 ports, E000 ROM 2 |
+| 15 | 0000 RAM 2, 8000 RAM 1, F800 ROM 2 |
+
+- **Ports.** &D800 8275, &D900 8255 (the Radio-86RK's keyboard, with the shifts a bit lower and the tape on bit 7), &DA00 the
+  map, &DB00 8257, &DC00 to &DDFF the module's own, &DE00 the module, by its lowest low bit: 1 the disks, 2 the colour board.
+- **8257.** Channel 0 moves the disks' bytes, 2 the picture's, and 3 refreshes the RAM every 18 CPU clocks.
+- **Interrupt.** The 8275's vertical retrace gives RST 6.
+- **Disks** (sync setting `disks`). A WD1793 at &DC00 with two drives of 80 tracks, two sides and five sectors of 1024 bytes;
+  &DD00 bit 3 is the drive and bit 7 the side. The boot program reads 128 bytes of a sector and expects Lost Data, so the
+  sectors' bytes come at the disk's speed.
+- **Colour board, the MCPG** (sync setting `colour_board`). 4K of RAM holds two sets of 128 characters, four wide dots by
+  eight lines in eight colours. The 8275's attributes give the background, and one of them shows the machine's own picture
+  through. Its 8253 has three voices.
+- **Sound.** The beeper is bit 2 of the 8275's line counter, gated by port C bit 1.
+- **Loading.** A tape: `I`, start the tape, then `G` and the program's first address. BASIC: `B`. A disk: `E2` starts CP/M.
+- **Media.** Tapes as `.rkp`; disks as `.cpm`, the 819,200 bytes of the sectors in order, side by side.
+- **Not built:** the later SD card, and MAME's variants of the machine with other graphics boards.
+- **References:** Emu80 (GPL-3.0-or-later) for the PROM's maps, the modules' ports and the colour board; MAME's `partner.cpp`
+  (BSD-3-Clause) for the ROMs and the wiring; the machine's own ROMs.
+- **Tests:** `src/cores/radio86rk/tests/partner_tests.cpp` (`[partner]`), with local media in `tests/data/local/radio86rk/partner`.

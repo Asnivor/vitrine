@@ -997,9 +997,11 @@ vitrine_target_defaults(vitrine_cbm2)
 add_library(vitrine_radio86rk STATIC
   radio86rk/keyboard.cpp
   radio86rk/keyboard.h
+  radio86rk/partner.cpp
+  radio86rk/partner.h
   radio86rk/radio86rk.cpp
   radio86rk/radio86rk.h)
-target_link_libraries(vitrine_radio86rk PUBLIC vitrine::emu PRIVATE vitrine::devices)
+target_link_libraries(vitrine_radio86rk PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_radio86rk)
 
 vitrine_add_moira(vitrine_moira_st vitrine::cores::atarist
