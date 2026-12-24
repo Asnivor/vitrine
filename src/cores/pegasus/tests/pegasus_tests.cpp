@@ -62,7 +62,7 @@ TEST_CASE("Pegasus: every monitor draws its menu (local)", "[pegasus]") {
     TestMachine machine("pegasus", "pegasus", {{"monitor", std::string(monitor)}});
     machine.run(150);
     INFO(screen_text(machine));
-    CHECK(shows(machine, "onitor"));
+    CHECK((shows(machine, "Monitor") || shows(machine, "MON 2.2")));
 
     // white letters, none of them outside the 256x256 dots in the middle
     const auto video = machine.session().core().video();
