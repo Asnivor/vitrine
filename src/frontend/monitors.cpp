@@ -354,6 +354,17 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "einstein") {
     return find_bezel("tatung"); // Tatung's colour monitor, sold beside it
   }
+  if (core == "osborne") {
+    // the machine's own front, its tube built in
+    return find_bezel(sync.get_string("model") == "executive" ? "osborneexec" : "osborne1");
+  }
+  if (core == "kaypro") {
+    const auto& model = sync.get_string("model");
+    return find_bezel(model == "kaypro4" ? "kaypro2" : model.c_str()); // the 4 has the II's front
+  }
+  if (core == "qx10") {
+    return find_bezel(sync.get_string("video") == "colour" ? "cm8833" : "qx10");
+  }
   if (core == "lynx") {
     // the Lynx had an aerial lead and an RGB socket; most were tuned into a television (the manual's first
     // chapter is all tuning), and Camputers sold a monitor for the 512-pixel 128K picture
