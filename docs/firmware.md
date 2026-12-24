@@ -1828,16 +1828,16 @@ has not been found; the PC-8801MA's stands in, with one command added in memory 
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
 |---|---|---|---|---|
-| `poly1.system23` | Poly system ROM of BASIC 2.3 (plrt16v3e9.u86) | **required** | no | `Poly system ROM of BASIC 2.3 (plrt16v3e9.u86)`, 4096, `b642c281e54ad9698cfaec19508ae8b4df50c296`, ideal |
-| `poly1.basic23_1` | Poly BASIC 2.3, 1 of 4 (v3bas1.u92) | **required** | no | `Poly BASIC 2.3, 1 of 4 (v3bas1.u92)`, 4096, `af1a73434c9f5524c5a1a5e19d06500ad1b643d1`, ideal |
-| `poly1.basic23_2` | Poly BASIC 2.3, 2 of 4 (v3bas2.u91) | **required** | no | `Poly BASIC 2.3, 2 of 4 (v3bas2.u91)`, 4096, `54e71e34b55a5ee41a9e0da05d9c9cbcb2fb80c2`, ideal |
-| `poly1.basic23_3` | Poly BASIC 2.3, 3 of 4 (v3bas3.u90) | **required** | no | `Poly BASIC 2.3, 3 of 4 (v3bas3.u90)`, 4096, `214aab19e096ddfd417993d48c11f81ec139fef3`, ideal |
-| `poly1.basic23_4` | Poly BASIC 2.3, 4 of 4 (v3bas4.u89) | **required** | no | `Poly BASIC 2.3, 4 of 4 (v3bas4.u89)`, 4096, `41482517a5dfc64f3728732b3907cee636674de4`, ideal |
-| `poly1.system34` | Poly system ROM of BASIC 3.4 (bios.u86) | optional | no | `Poly system ROM of BASIC 3.4 (bios.u86)`, 4096, `103dce01a86a47e7e235c9d2f820fa1501ab9800`, ideal |
-| `poly1.basic34_1` | Poly BASIC 3.4, 1 of 4 (bas1.u92) | optional | no | `Poly BASIC 3.4, 1 of 4 (bas1.u92)`, 4096, `8d2d0980afb8c447cf235325e4dc15ed2a200f16`, ideal |
-| `poly1.basic34_2` | Poly BASIC 3.4, 2 of 4 (bas2.u91) | optional | no | `Poly BASIC 3.4, 2 of 4 (bas2.u91)`, 4096, `0b37f2dfa241fac1bf06ca93b19e44a660c7758e`, ideal |
-| `poly1.basic34_3` | Poly BASIC 3.4, 3 of 4 (bas3.u90) | optional | no | `Poly BASIC 3.4, 3 of 4 (bas3.u90)`, 4096, `d22edea312567596b4ef92290ffe52a25de01487`, ideal |
-| `poly1.basic34_4` | Poly BASIC 3.4, 4 of 4 (bas4.u89) | optional | no | `Poly BASIC 3.4, 4 of 4 (bas4.u89)`, 4096, `4e41ea2ec127b9ed277f5a62d52cb3432d64aa84`, ideal |
+| `poly1.system34` | Poly system ROM of BASIC 3.4 (bios.u86) | **required** | no | `Poly system ROM of BASIC 3.4 (bios.u86)`, 4096, `103dce01a86a47e7e235c9d2f820fa1501ab9800`, ideal |
+| `poly1.basic34_1` | Poly BASIC 3.4, 1 of 4 (bas1.u92) | **required** | no | `Poly BASIC 3.4, 1 of 4 (bas1.u92)`, 4096, `8d2d0980afb8c447cf235325e4dc15ed2a200f16`, ideal |
+| `poly1.basic34_2` | Poly BASIC 3.4, 2 of 4 (bas2.u91) | **required** | no | `Poly BASIC 3.4, 2 of 4 (bas2.u91)`, 4096, `0b37f2dfa241fac1bf06ca93b19e44a660c7758e`, ideal |
+| `poly1.basic34_3` | Poly BASIC 3.4, 3 of 4 (bas3.u90) | **required** | no | `Poly BASIC 3.4, 3 of 4 (bas3.u90)`, 4096, `d22edea312567596b4ef92290ffe52a25de01487`, ideal |
+| `poly1.basic34_4` | Poly BASIC 3.4, 4 of 4 (bas4.u89) | **required** | no | `Poly BASIC 3.4, 4 of 4 (bas4.u89)`, 4096, `4e41ea2ec127b9ed277f5a62d52cb3432d64aa84`, ideal |
+| `poly1.system23` | Poly system ROM of BASIC 2.3 (plrt16v3e9.u86) | optional | no | `Poly system ROM of BASIC 2.3 (plrt16v3e9.u86)`, 4096, `b642c281e54ad9698cfaec19508ae8b4df50c296`, ideal |
+| `poly1.basic23_1` | Poly BASIC 2.3, 1 of 4 (v3bas1.u92) | optional | no | `Poly BASIC 2.3, 1 of 4 (v3bas1.u92)`, 4096, `af1a73434c9f5524c5a1a5e19d06500ad1b643d1`, ideal |
+| `poly1.basic23_2` | Poly BASIC 2.3, 2 of 4 (v3bas2.u91) | optional | no | `Poly BASIC 2.3, 2 of 4 (v3bas2.u91)`, 4096, `54e71e34b55a5ee41a9e0da05d9c9cbcb2fb80c2`, ideal |
+| `poly1.basic23_3` | Poly BASIC 2.3, 3 of 4 (v3bas3.u90) | optional | no | `Poly BASIC 2.3, 3 of 4 (v3bas3.u90)`, 4096, `214aab19e096ddfd417993d48c11f81ec139fef3`, ideal |
+| `poly1.basic23_4` | Poly BASIC 2.3, 4 of 4 (v3bas4.u89) | optional | no | `Poly BASIC 2.3, 4 of 4 (v3bas4.u89)`, 4096, `41482517a5dfc64f3728732b3907cee636674de4`, ideal |
 | `poly1.system31` | Poly system ROM of BASIC 3.1 (sys31.u86) | optional | no | `Poly system ROM of BASIC 3.1 (sys31.u86)`, 4096, `934f84a7a99a76b0a017379a6ecd8a8e444cd085`, ideal |
 | `poly1.basic31_1` | Poly BASIC 3.1, 1 of 4 (bas1.u92) | optional | no | `Poly BASIC 3.1, 1 of 4 (bas1.u92)`, 4096, `330d31b5c90c82c08c62e2df40669ca62c8fffed`, ideal |
 | `poly1.basic31_2` | Poly BASIC 3.1, 2 of 4 (bas2.u91) | optional | no | `Poly BASIC 3.1, 2 of 4 (bas2.u91)`, 4096, `7da2663f253031a587705b9db9a18e93ba4db2cf`, ideal |

@@ -271,6 +271,8 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("dai", "a.dai", dai('1', 0x029B, 0x3D84)) == "~150\nUT\n~50Z3\n~50R\n{Play}");
   CHECK(loading("dai", "a.dai", dai('1', 0x8800, 0)) == "~150\nUT\n~50Z3\n~50R\n{Play}");
   CHECK(loading("cortex", "a.dsk", {}) == "~150BOOT\n");
+  CHECK(loading("poly1", "a.dsk", {}) == "~600A\n~200\n");
+  CHECK(loading("poly1", "a.dsk", {}, {{"model", "poly2"}}) == "~600A");
   CHECK(loading("cortex", "a.wav", {}) == "~150LOAD\n~50Y{Play}{Tape}RUN\n");
 
   // a PMD 85's tape gives its number, and its type says whether BASIC or the monitor loads it

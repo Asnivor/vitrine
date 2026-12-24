@@ -483,6 +483,8 @@ constexpr Loading kLoading[] = {
     {"tvc", "", kTapes, "~500 ~100 LOAD\n"}, // the title waits for a key; a space before a command does no harm
     {"primo", "", "ptp pri wav csw", "~150LOAD\n"},
     {"cortex", "", "dsk", "~150BOOT\n"},
+    {"poly1", "poly1-34 polydev", "dsk", "~600A\n~200\n"}, // any initials and no password
+    {"poly1", "", "dsk", "~600A"},
     {"uknc", "", "dsk img", "~250{1}\n"}, // the start menu's disk
     {"uknc", "", "bin rom", "~250{2}\n"}, // and its cartridge
     {"uknc", "", "wav csw", "~250{5}\n~50"}, // and its tape

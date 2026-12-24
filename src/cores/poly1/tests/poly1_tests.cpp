@@ -60,8 +60,8 @@ TEST_CASE("Poly: the system comes over the network (local)", "[poly1]") {
     const char* model;
     const char* disk;
   };
-  for (const System& system : {System{"poly1", "demo.dsk"},
-                               System{"poly2-30", "Poly_Operating_System_Disk_Version_3_0_Poly2.dsk"}}) {
+  for (const System& system :
+       {System{"poly1", "demo.dsk"}, System{"poly2-30", "Poly_Operating_System_Disk_Version_3_0_Poly2.dsk"}}) {
     CAPTURE(system.model, system.disk);
     TestMachine machine("poly1", system.model);
     machine.insert_file("disk1", kDisks / system.disk);
@@ -81,12 +81,32 @@ TEST_CASE("Poly: the system comes over the network (local)", "[poly1]") {
   }
 }
 
+// The later ROM asks for initials and a password first; these disks take any and none.
+TEST_CASE("Poly: a user logs on to the later system (local)", "[poly1]") {
+  TestMachine machine("poly1", "poly1-34");
+  machine.insert_file("disk1", kDisks / "games_version_2.dsk");
+  machine.run(600);
+  INFO(screen_text(machine));
+  CHECK(shows(machine, "Type Your INITIALS"));
+  machine.type("A\n");
+  machine.run(200);
+  CHECK(shows(machine, "Type Your PASSWORD"));
+  machine.type("\n");
+  machine.run(1500);
+  INFO(screen_text(machine));
+  CHECK(shows(machine, "Enter date"));
+}
+
 TEST_CASE("Poly: the development model reads its own drives (local)", "[poly1]") {
   TestMachine machine("poly1", "polydev");
   machine.insert_file("disk1", kSmallDisks / "polysys5.dsk");
-  machine.run(1500);
+  machine.run(600);
+  machine.type("A\n");
+  machine.run(200);
+  machine.type("\n");
+  machine.run(700);
   INFO(screen_text(machine));
-  CHECK(shows(machine, "O"));
+  CHECK(shows(machine, "WP-SAFLEX"));
 }
 
 TEST_CASE("Poly: states replay (local)", "[poly1]") {

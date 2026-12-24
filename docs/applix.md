@@ -10,7 +10,7 @@ Built (2026-12-23):
 - **Sound.** The 8-bit converter's two loudspeaker channels.
 - **Disks.** The disk card with its own Z80 and 1772: two 3.5-inch drives, read and written.
 - **Keyboard**, an XT one, with an on-screen one; joystick; printer.
-- **Tape.** WAV and CSW, recording and loading. Not yet checked with a round trip.
+- **Tape.** WAV and CSW, recording and loading.
 - **Services.** Memory domains, registers, 68000 disassembler, tracer and hooks, drive lights, tape panel.
 
 ## 2. The hardware as emulated
@@ -47,7 +47,7 @@ All local only. The ids, sizes and SHA-1s are in [firmware.md](firmware.md).
 | Tape | `.wav`, `.csw` |
 
 A disk in drive 1 starts by itself. Without one the system looks for it for about half a minute and then gives its
-prompt, `/rd>`, on the RAM disk. `dir`, `cd /f0` (drive 1), `help`; a program is started by its name.
+prompt, `/rd>`, on the RAM disk. `dir`, `cd /f0` (drive 1), `help`; a program is started by its name. On tape, `tsave name` and `tload`.
 
 ## 6. Checked with
 
@@ -55,6 +55,7 @@ prompt, `/rd>`, on the RAM disk. `dir`, `cd /f0` (drive 1), `help`; a program is
 |---|---|
 | Every system ROM, every size of memory | Start |
 | MAME's software list's disk (`applix_001.raw`), the only one found | Boots, loads its drivers, runs its start-up file |
+| `tsave` and `tload` | A file goes to tape and comes back |
 
 Tests: `[applix]` (`src/cores/applix/tests/`).
 
