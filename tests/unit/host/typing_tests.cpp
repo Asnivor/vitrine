@@ -229,7 +229,7 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   // a Vector's boot ROM reads its disk and waits; a program in memory runs
   CHECK(loading("vector06", "a.fdd", {}) == "~100{Lock+Load}~200{Lock+Reset}");
   CHECK(loading("vector06", "a.rom", {}).empty());
-  // a PMD 85's tape gives its number, and its type says whether BASIC or the monitor loads it
+  // a DAI's file says whether BASIC or the utility loads it
   const auto dai = [](char type, std::uint16_t address, std::uint16_t text) {
     const auto low = [](std::uint16_t value) { return static_cast<std::uint8_t>(value & 0xFF); };
     const auto high = [](std::uint16_t value) { return static_cast<std::uint8_t>(value >> 8); };
@@ -251,6 +251,7 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("cortex", "a.dsk", {}) == "~150BOOT\n");
   CHECK(loading("cortex", "a.wav", {}) == "~150LOAD\n~50Y{Play}{Tape}RUN\n");
 
+  // a PMD 85's tape gives its number, and its type says whether BASIC or the monitor loads it
   const auto pmd85 = [](char type) {
     std::vector<std::uint8_t> d{63, 0};
     d.insert(d.end(), 16, 0xFF);
