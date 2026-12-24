@@ -80,8 +80,8 @@ Port &C063's bit 7 is set while the keyboard is in ЛАТ; the Agat-9's monitor 
 
 - **Agat-9, 840K.** ИКП's colour menu, РАПИРА-АГАТ 1.3, Super DOS by Dvijer, "Агат-Apple" and the menus of nine game
   collections. From one of them Swashbuckler plays in the Apple II mode, with its title picture.
-- **Agat-7, 140K.** Ten of eleven system disks run (Школьница, AGAWT, ALV's DOS and graphics, an assembler, SCHM, SYS7, a
-  toolkit, a memory test, a word processor). A game collection by Biss answers "access closed": the copy lacks its protection.
+- **Agat-7, 140K.** All eleven system disks run (Школьница, AGAWT, ALV's DOS and graphics, an assembler, ИКП, SCHM, SYS7,
+  a toolkit, a memory test, a word processor). A game collection by Biss answers "access closed": the copy lacks its protection.
 - **Protected disks.** Two makers of collections marked their disks in the address fields: Serge's have the sector's number in
   place of the volume's, the Volzhsky ones another end byte. `.nib` and `.aim` files keep that. A `.dsk` can't, so
   `aplgams1.dsk` and its like stop at the start, on blue stripes.
