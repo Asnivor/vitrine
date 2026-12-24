@@ -5,6 +5,7 @@
 
 #include "devices/storage/tape/formats/dai_tape/dai_tape.h"
 #include "devices/storage/tape/formats/kc_cas/kc_cas_format.h"
+#include "devices/storage/tape/formats/phc_tape/phc_tape.h"
 #include "devices/storage/tape/formats/pmd85_tape/pmd85_tape.h"
 #include "emu/core.h"
 #include "host/core_settings.h"
@@ -435,6 +436,192 @@ std::string pet_disk(Bytes data, std::string_view name) {
   return "~200LOAD\"*\",8\n~300RUN\n";
 }
 
+// ---- an IBM PC's disks ----
+
+// How many frames a PC takes from power-on until DOS, on the diskette in drive A, asks for the date. The memory test
+// takes the most of it. Each is somewhat more than was seen with vitrine-cli, since what is typed too early is lost.
+int pc_frames_to_dos(const emu::SettingsValues& sync, std::string_view model) {
+  const auto number = [&](const char* key) { return std::stoi(sync.get_string(key)); };
+  const bool searches_disk = one_of(model, "5150 5160 pc1512 pc1640 m24") && sync.get_string("hard_disk") != "none";
+  const int disk_adapter = searches_disk ? 2000 : 0;
+  if (model == "5150") {
+    return 4500 + disk_adapter;
+  }
+  if (model == "5160") {
+    return (sync.get_string("bios_5160") == "1986" ? 3000 : 4500) + disk_adapter;
+  }
+  if (model == "pcjr") {
+    return 1200 + number("ram_pcjr") * 5 / 2;
+  }
+  if (model == "1000sx") {
+    return 2300;
+  }
+  if (model == "pc1512") {
+    return 2400 + disk_adapter;
+  }
+  if (model == "5170") {
+    return 1300 + number("ram_5170") * 4 / 5;
+  }
+  if (model == "at286") {
+    return 400 + number("ram_at") * 5 / 8;
+  }
+  if (model == "at386" || model == "at486") {
+    return 1500;
+  }
+  if (model == "1000tx") {
+    return 1200;
+  }
+  if (model == "1000tl" || model == "1000sl2") {
+    return 900;
+  }
+  if (model == "pc1640") {
+    return 1900 + disk_adapter;
+  }
+  if (model == "m24") {
+    return 1400 + disk_adapter;
+  }
+  return 4500 + disk_adapter; // the slowest of them
+}
+
+// Whether a disk has DOS on it. Some games only keep its two files' places, with zeros in them or what starts with the
+// INT 20h that ends a program.
+bool has_dos(const media::FilingSystem& disk, const std::vector<media::FileEntry>& files) {
+  bool command = false;
+  bool bios = false;
+  for (const auto& file : files) {
+    const std::string name = lower(file.name);
+    command = command || name == "command.com";
+    if (name == "ibmbio.com" || name == "io.sys" || name == "ibmio.com" || name == "msbio.com") {
+      const auto start = disk.read(file).bytes;
+      bios = start.size() > 1 && start[0] != 0 && !(start[0] == 0xCD && start[1] == 0x20);
+    }
+  }
+  return command && bios;
+}
+
+// What one would type at DOS's prompt: the program that the image is named for, or the only one there is. Nothing if
+// that doesn't settle it: the prompt is there for the user.
+std::string pc_program(const std::vector<media::FileEntry>& files, std::string_view image) {
+  constexpr std::string_view kNotTheGame = "command ibmbio ibmdos ibmio msbio msdos install uninstal setup config";
+  const auto letters = [](std::string_view text) {
+    std::string out;
+    for (const char c : lower(text)) {
+      if (std::isalnum(static_cast<unsigned char>(c)) != 0) {
+        out += c;
+      }
+    }
+    return out;
+  };
+  const std::string title = letters(image);
+  std::string named;
+  std::string only;
+  int programs = 0;
+  for (const auto& file : files) {
+    const auto dot = file.name.rfind('.');
+    if (file.folder || dot == std::string::npos || !one_of(lower(file.name.substr(dot + 1)), "bat com exe")) {
+      continue;
+    }
+    const std::string program = file.name.substr(0, dot);
+    if (one_of(lower(program), kNotTheGame)) {
+      continue;
+    }
+    if (program != only) { // a batch file beside the program of its name is the same one to DOS
+      ++programs;
+      only = program;
+    }
+    constexpr std::size_t kTelling = 3; // letters
+    if (program.size() >= kTelling && program.size() > named.size() && title.starts_with(letters(program))) {
+      named = program;
+    }
+  }
+  return !named.empty() ? named : programs == 1 ? only : std::string{};
+}
+
+// DOS starts by itself from a disk that has it, and asks for the date and the time where no AUTOEXEC.BAT is there to be
+// done instead. The Tandy 1000 HX has a DOS in its ROM, so there any disk will do.
+std::string pc_disk(Bytes data, std::string_view name, const emu::SettingsValues& sync, std::string_view model) {
+  try {
+    const auto medium = media::open_medium({data.begin(), data.end()}, std::string(name));
+    if (medium.volumes.empty() || !medium.volumes.front().files ||
+        !medium.volumes.front().files->name().starts_with("FAT")) {
+      return {}; // one that starts in its own way
+    }
+    const auto& disk = *medium.volumes.front().files;
+    const auto files = disk.list();
+    const std::string program = pc_program(files, name);
+    const std::string run = program.empty() ? std::string{} : program + "\n";
+    if (model == "1000hx") {
+      return "~1700{Esc}~100 " + run; // a menu, which Escape leaves for the prompt; a space there does no harm
+    }
+    const bool automatic =
+        std::ranges::any_of(files, [](const media::FileEntry& f) { return lower(f.name) == "autoexec.bat"; });
+    if (automatic || !has_dos(disk, files)) {
+      return {};
+    }
+    return "~" + std::to_string(pc_frames_to_dos(sync, model)) + "\n~60\n~60 " + run;
+  } catch (const std::exception&) {
+    return {}; // no disk that can be read: nothing to go by
+  }
+}
+
+// A MULTI 8's CMT: machine code for the monitor, 3A and the address it goes to, high byte first, or BASIC. Where more
+// follows the first part, that part is a loader for the rest, and it is started from BASIC with the motor running.
+// CLOAD has to be given the file's name, which a recording doesn't tell: nothing is typed for one.
+std::string multi8_tape(Bytes data) {
+  constexpr std::size_t kNameAt = 10; // after as many D3s
+  constexpr std::size_t kNameSize = 6;
+  if (data.size() > kNameAt + kNameSize && data[0] == 0xD3) {
+    std::string name;
+    for (const std::uint8_t character : data.subspan(kNameAt, kNameSize)) {
+      if (character == 0) {
+        break;
+      }
+      name += static_cast<char>(character);
+    }
+    return "~200CLOAD\"" + name + "\"\n{Play}{Tape}RUN\n";
+  }
+  if (data.size() < 8 || data[0] != 0x3A) {
+    return {};
+  }
+  constexpr std::string_view kDigits = "0123456789ABCDEF";
+  std::string address;
+  for (const std::uint8_t byte : data.subspan(1, 2)) {
+    address += kDigits[byte >> 4];
+    address += kDigits[byte & 0x0F];
+  }
+  std::size_t end = 4;
+  while (end + 1 < data.size() && data[end + 1] != 0) {
+    end += std::size_t{data[end + 1]} + 3;
+  }
+  const bool more = end + 3 + 16 < data.size();
+  return "~200MON\n~20R\n{Play}{Tape}" +
+         (more ? "{Ctrl+B}~30DEFUSR=&H" + address + ":MOTOR:A=USR(0)\n" : "G" + address + "\n");
+}
+
+// A PHC-25's CSAVE file. The machine first asks how many pages the screen has. A program that names page 2 in its
+// SCREEN commands, after the mode, stops with an error if it has only one. A file of another kind is not a program but
+// one's picture or data.
+std::string phc25_file(Bytes data) {
+  constexpr std::uint8_t kScreenCommand = 0x9F;
+  if (data.size() < devices::kPhcHeaderSize || data[0] != devices::kPhcBasic) {
+    return {};
+  }
+  bool second_page = false;
+  bool parameters = false;
+  bool after_mode = false;
+  for (const std::uint8_t byte : data.subspan(devices::kPhcHeaderSize)) {
+    if (byte == kScreenCommand) {
+      parameters = true;
+      after_mode = false;
+      continue;
+    }
+    parameters = parameters && (byte == ' ' || byte == ',' || (byte >= '0' && byte <= '9'));
+    after_mode = parameters && (after_mode || byte == ',');
+    second_page = second_page || (after_mode && byte == '2');
+  }
+  return std::string("~100{") + (second_page ? "2" : "1") + "}\n~100CLOAD\n{Play}{Tape}RUN\n";
+}
+
 // ---- the plain cases ----
 
 struct Loading {
@@ -483,6 +670,9 @@ constexpr Loading kLoading[] = {
     {"msx", "", "dsk", "~600\n"}, // to "Enter date", which a disk without AUTOEXEC asks
     {"tvc", "", kTapes, "~500 ~100 LOAD\n"}, // the title waits for a key; a space before a command does no harm
     {"primo", "", "ptp pri wav csw", "~150LOAD\n"},
+    {"rx78", "", "wav csw", "~130MON\n~20L\n~20\n"}, // the monitor's load, for the first file on the tape
+    {"phc25", "", "wav csw", "~100{1}\n~100CLOAD\n"}, // to "Screen ?" first
+    {"fp1100", "", "wav csw", "~250RUN \"CAS0:(F)\"\n"}, // a BASIC program at 1200 baud; machine code needs LOADM
     {"osborne", "executive", "cpm dsk img imd td0 hfe d88 scp", "~350\n"}, // after its self-test
     {"osborne", "", "cpm dsk img imd td0 hfe d88 scp", "~200\n"}, // the ROM asks for Return before it reads drive A
     {"cortex", "", "dsk", "~150BOOT\n"},
@@ -520,6 +710,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "zxspectrum" && model == "Pentagon128" && one_of(ext, "trd scl")) {
     return trdos_disk(data, name);
+  }
+  if (core == "ibmpc" && one_of(ext, "img ima dsk 360 vfd flp imd td0 hfe mfm scp ipf fdi")) {
+    return pc_disk(data, name, sync, model);
   }
   if (core == "pet" && one_of(ext, "d64 d80 d82")) {
     return pet_disk(data, name);
@@ -605,13 +798,19 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     return start + (found.program == Program::Code ? "SYSTEM\n~20" + found.name + "\n{Play}{Tape}/\n"
                                                    : "CLOAD\n{Play}{Tape}RUN\n");
   }
+  if (core == "phc25" && ext == "phc") {
+    return phc25_file(data);
+  }
+  if (core == "multi8" && tape) {
+    return multi8_tape(data);
+  }
   for (const auto& row : kLoading) {
     if (row.core == core && (row.models.empty() || one_of(model, row.models)) && one_of(ext, row.extensions)) {
       std::string script(row.script);
       if (tape || one_of(ext, "p 81 o gtp gal ptp pri")) {
         script += "{Play}";
       }
-      if (one_of(core, "galaksija sc3000 pc88 tvc primo vg5000 pasopia")) {
+      if (one_of(core, "galaksija sc3000 pc88 tvc primo vg5000 pasopia phc25 rx78")) {
         script += "{Tape}RUN\n";
       }
       if (core == "zx81" && !zx81_starts_itself(data)) {

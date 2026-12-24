@@ -266,6 +266,18 @@ constexpr FolderWord kFolders[] = {
     {"tvc", "tvc"},
     {"primo", "primo"},
     {"lviv", "lviv"},
+    {"multi 8", "multi8"},
+    {"multi-8", "multi8"},
+    {"multi8", "multi8"},
+    {"fp-1100", "fp1100"},
+    {"fp1100", "fp1100"},
+    {"fp-1000", "fp1100"},
+    {"smc-777", "smc777"},
+    {"smc777", "smc777"},
+    {"rx-78", "rx78"},
+    {"rx78", "rx78"},
+    {"phc-25", "phc25"},
+    {"phc25", "phc25"},
     {"dai personal computer", "dai"},
     {"aamber pegasus", "pegasus"},
     {"applix 1616", "applix"},
@@ -342,6 +354,29 @@ constexpr FolderWord kFolders[] = {
     {"mz700", "mz"},
     {"mz2500", "mz2500"},
     {"exl100", "exl100"},
+    {"pcjr", "ibmpc", "pcjr"},
+    {"ibmpcjr", "ibmpc", "pcjr"},
+    {"ibm5160", "ibmpc", "5160"},
+    {"ibm5170", "ibmpc", "5170"},
+    {"ibm5150", "ibmpc", "5150"},
+    {"tandy 1000tx", "ibmpc", "1000tx"},
+    {"tandy 1000 tx", "ibmpc", "1000tx"},
+    {"tandy 1000tl", "ibmpc", "1000tl"},
+    {"tandy 1000 tl", "ibmpc", "1000tl"},
+    {"tandy 1000sl", "ibmpc", "1000sl2"},
+    {"tandy 1000 sl", "ibmpc", "1000sl2"},
+    {"tandy 1000hx", "ibmpc", "1000hx"},
+    {"tandy 1000 hx", "ibmpc", "1000hx"},
+    {"tandy 1000", "ibmpc", "1000sx"},
+    {"tandy 1000sx", "ibmpc", "1000sx"},
+    {"t1000", "ibmpc", "1000sx"},
+    {"pc1512", "ibmpc", "pc1512"},
+    {"pc-1512", "ibmpc", "pc1512"},
+    {"pc1640", "ibmpc", "pc1640"},
+    {"pc-1640", "ibmpc", "pc1640"},
+    {"olivetti m24", "ibmpc", "m24"},
+    {"m24", "ibmpc", "m24"},
+    {"at&t 6300", "ibmpc", "m24"},
     {"ibm pc", "ibmpc"},
     {"ibm-pc", "ibmpc"},
     {"ibmpc", "ibmpc"},
@@ -621,6 +656,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"mfm", {}},
       {"scp", {}},
       {"d88", {}},
+      {"1dd", {"smc777"}},
       {"xdf", {"x68000", "pc98"}},
       {"hdm", {"pc98", "x68000"}},
       {"nfd", {"pc98"}},
@@ -636,7 +672,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"t77", {"fm7"}},
       {"88d", {"pc88", "pc6001"}},
       {"t88", {"pc88"}},
-      {"cmt", {"pc88"}},
+      {"cmt", {"pc88", "multi8"}},
       {"2d", {"x1"}},
       {"p6", {"pc6001"}},
       {"p6t", {"pc6001"}},
@@ -687,6 +723,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"po", {}},
       {"z13", {"z1013"}},
       {"lvt", {"lviv"}},
+      {"phc", {"phc25"}},
       {"dai", {"dai"}},
       {"r0m", {"vector06"}},
       {"fdd", {"vector06"}},
@@ -812,7 +849,12 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     constexpr std::uint64_t kThreeInch = 737280;
     constexpr std::uint64_t kHighDensityThreeInch = 1474560;
     constexpr std::uint64_t kHighDensityFiveInch = 1228800;
-    if (size == kThreeInch || size == kHighDensityThreeInch || has("[3.5hd]") || has("[3.5dd]")) {
+    const bool double_density = size == kThreeInch || has("[3.5dd]") || (starts(start, "HXCMFM") && start.size() > 13 &&
+                                                                         start[7] >= 79 && (start[12] | start[13] << 8) < 400);
+    if (double_density && folder_core(path).preset.starts_with("1000")) {
+      return "1000tl"; // the Tandys had such a drive before the AT's clones
+    }
+    if (double_density || size == kHighDensityThreeInch || has("[3.5hd]")) {
       return "at486";
     }
     return size == kHighDensityFiveInch || has("[5.25hd]") ? "at286" : "";
@@ -849,7 +891,7 @@ Recognised recognise(const std::filesystem::path& path, std::string_view name, s
   const bool certain = cores.size() == 1 && ext != "rom" && ext != "tap" && ext != "dsk";
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges are kept so.
-  const bool cartridge = ext == "bin" && (folder.core == "tutor" || folder.core == "z88");
+  const bool cartridge = ext == "bin" && (folder.core == "tutor" || folder.core == "z88" || folder.core == "rx78");
   if (!by_contents && !cartridge && (ext == "bin" || ext == "bas")) {
     return result;
   }

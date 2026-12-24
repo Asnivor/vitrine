@@ -225,7 +225,11 @@ Neither have the Toshiba Pasopia and Pasopia 7, for the same reason.
 | `ibmpc/pcjr.png` | [Ibm pcjr with display transparent.png](https://commons.wikimedia.org/wiki/File:Ibm_pcjr_with_display_transparent.png). Already cut out on Commons; scaled | Rik Myslewski | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `ibmpc/1000sx.png` | [Tandy 1000 computer no background.png](https://commons.wikimedia.org/wiki/File:Tandy_1000_computer_no_background.png), the first Tandy 1000, whose case the SX kept with grey drives. Table and cable removed; scaled | Jud McCranie | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `ibmpc/1000hx.png` | [Tandy 1000HX booting DOS 2.11 from ROM](https://commons.wikimedia.org/wiki/File:Tandy_1000HX_booting_DOS_2.11_from_ROM_(32891606958).jpg). Cut out and scaled | Blake Patterson | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| `ibmpc/1000tx.png` | The same picture as `1000sx.png`: the TX has the SX's case, with a 3.5-inch drive. No free photograph of a TX was found | Jud McCranie | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `ibmpc/1000tl.png`, `ibmpc/1000sl2.png` | [Tandy 1000 rl 1.jpg](https://commons.wikimedia.org/wiki/File:Tandy_1000_rl_1.jpg), a later and smaller Tandy 1000 that stands in for both, of which no free photograph was found. Cut out along its edges, without its cable; scaled | Plasticboob | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
 | `ibmpc/pc1512.png` | [Schneider Amstrad PC 1512 DD Transparent BG.png](https://commons.wikimedia.org/wiki/File:Schneider_Amstrad_PC_1512_DD_Transparent_BG.png), as Schneider sold it in Germany. Already cut out on Commons; scaled | KoS, Ubcule | Public domain |
+| `ibmpc/pc1640.png` | The same picture as `pc1512.png`, whose case the PC1640 kept. No free photograph of a PC1640 was found | KoS, Ubcule | Public domain |
+| `ibmpc/m24.png` | [Olivetti M24 (1987 - 1988).jpg](https://commons.wikimedia.org/wiki/File:Olivetti_M24_(1987_-_1988).jpg). Cut out along its edges, without its mouse; scaled | Federigo Federighi | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | `ibmpc/5170.png` | [IBM PC AT.jpg](https://commons.wikimedia.org/wiki/File:IBM_PC_AT.jpg). Cut out along its edges, without its mouse and mains lead; scaled | MBlairMartin | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | `ibmpc/at286.png` | [American 286.jpg](https://commons.wikimedia.org/wiki/File:American_286.jpg), one of the many clones. Cut out along its edges, without its mouse; scaled | American Computer and Peripheral | Public domain |
 | `ibmpc/at386.png` | [Compaq Deskpro 386 16Mhz edit.jpg](https://commons.wikimedia.org/wiki/File:Compaq_Deskpro_386_16Mhz_edit.jpg), the first 386; it stands in for the clone. Cut out from its white background by a flood fill; scaled | Tecnoxarxa | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
@@ -262,6 +266,7 @@ opened), the Amiga 4000 (only on cluttered desks, or a later black clone) and th
 labels or its remote on top). Also searched without a usable result: the SX-64 (only on a wooden floor or a
 cloth that GrabCut can't separate cleanly), the TO9 (Commons' "TO9" is a TO9+), the Ohio Scientific Challenger 1P and
 UK101, the CBM P500 and 700 series, the Philips NMS 8245, the Sony HB-F1XD and HB-F1XV, the X1turbo
-(cut off by the frame), the Hector HRX and MX models, the Interact and Victor, and the Microtan's Micron. Added 2026-12-24: the Aamber Pegasus, the
-Applix 1616, the Transam Triton, the Powertran Cortex and the Polycorp Poly, the Aleste 520EX
+(cut off by the frame), the Hector HRX and MX models, the Interact and Victor, and the Microtan's Micron. Added 2026-12-23: the Sanyo PHC-25 (only
+its logo), the Bandai RX-78, the Sony SMC-777 and SMC-777C, the Casio FP-1100 and the Mitsubishi MULTI 8. Added 2026-12-24: the Aamber Pegasus, the
+Applix 1616, the Transam Triton, the Powertran Cortex the Polycorp Poly, the Aleste 520EX
 (a board that its buyer cased), the Didaktik Kompakt and the first ATM Turbo, of which Commons has no photograph. The Coleco Adam has one model and starts without the picker.

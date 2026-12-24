@@ -93,12 +93,20 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   }
   if (core == "ibmpc") {
     const auto& model = sync.get_string("model");
-    if (model == "pcjr" || model == "1000sx" || model == "1000hx") {
+    if (model == "pcjr" || model.starts_with("1000")) {
       // IBM's 4863 and Tandy's CM-5 were 5153s in other cases.
       return find_bezel(sync.get_string("video_jr") == "cga" ? "ibm5153" : "c1702");
     }
     if (model == "pc1512") {
       return find_bezel("ibm5153"); // the nearest there is to Amstrad's own PC-CM
+    }
+    if (model == "m24") {
+      return find_bezel("ibm5153"); // a colour monitor of 400 lines, whose case is not modelled
+    }
+    if (model == "pc1640") {
+      // The same goes for its PC-ECD, PC-MD and PC-CD.
+      const auto& display = sync.get_string("video_pc1640");
+      return find_bezel(display == "ecd" ? "ibm5154" : display == "hercules" ? "ibm5151" : "ibm5153");
     }
     const bool clone = model == "at286" || model == "at386" || model == "at486";
     const auto& video = sync.get_string(clone ? "video_at" : model == "5170" ? "video_5170" : "video");
@@ -289,6 +297,21 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   }
   if (core == "lviv") {
     return find_bezel("tv"); // its own RGB lead went to a colour television
+  }
+  if (core == "rx78") {
+    return find_bezel("tv"); // its picture went to a television, by RF or composite video
+  }
+  if (core == "multi8") {
+    return find_bezel("cm8833"); // its colours came out of an RGB socket
+  }
+  if (core == "fp1100") {
+    return find_bezel("cm8833"); // Casio sold its own RGB monitor with it
+  }
+  if (core == "smc777") {
+    return find_bezel("tv"); // a television with RGB or composite sockets, as Sony's own were
+  }
+  if (core == "phc25") {
+    return find_bezel("tv"); // Sanyo sold it for a television, by RF in Japan and by its RGB lead in France
   }
   if (core == "vector06") {
     return find_bezel("tv"); // its RGB lead went to a colour television, as the Lviv's
