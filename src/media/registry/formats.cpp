@@ -384,9 +384,9 @@ const auto kFormats = std::to_array<Format>({
              return devices::is_p64(d) ? kSignature : kNo; }, kHeader},
     Format{"vdk", "VDK", Kind::Disk, "vdk", "dragon coco", probe<devices::is_vdk>, kHeader},
     Format{"oric", "Oric disk", Kind::Disk, "dsk", "oric", probe<devices::is_oric_disk>, kHeader},
-    Format{"stx", "Pasti STX", Kind::Disk, "stx", "atarist", [](Data d, std::uint64_t) {
+    Format{"stx", "Pasti STX", Kind::Disk, "stx", "atarist atari030 falcon030", [](Data d, std::uint64_t) {
              return starts(d, std::string_view("RSY\0", 4)) ? kSignature : kNo; }, kHeader},
-    Format{"msa", "MSA", Kind::Disk, "msa", "atarist", [](Data d, std::uint64_t size) {
+    Format{"msa", "MSA", Kind::Disk, "msa", "atarist atari030 falcon030", [](Data d, std::uint64_t size) {
              return d.size() > 10 && d[0] == 0x0E && d[1] == 0x0F && d[2] == 0 && d[5] <= 1 && size < 2'000'000
                         ? kSignature : kNo; }, kHeader},
     Format{"adz", "ADZ (a compressed ADF)", Kind::Disk, "adz", "amiga", nullptr, ""},
@@ -588,7 +588,7 @@ const auto kFormats = std::to_array<Format>({
                used += d[p + 4] != 0 ? 1 : 0;
              }
              return used > 0 ? kContents : kNo; }, "it has a PC partition table"},
-    Format{"ahdi", "hard disk (Atari ST partitions)", Kind::HardDisk, "hd ahd img hda raw", "atarist",
+    Format{"ahdi", "hard disk (Atari ST partitions)", Kind::HardDisk, "hd ahd img hda raw", "atarist atari030 falcon030",
            [](Data d, std::uint64_t size) {
              // each of the four is off, or has one of Atari's names and lies on the disk
              int used = 0;
@@ -812,7 +812,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"jrc", "JRC cartridge (IBM PCjr)", Kind::Cartridge, "jrc", "ibmpc", probe<devices::is_jr_cartridge>, kHeader},
     Format{"rpk", "RPK command module (TI-99/4A)", Kind::Cartridge, "rpk", "ti99", whole<devices::is_rpk, kSignature>,
            "it is a zip with a cartridge's layout"},
-    Format{"stc", "STC cartridge (Atari ST)", Kind::Cartridge, "stc", "atarist", [](Data d, std::uint64_t size) {
+    Format{"stc", "STC cartridge (Atari ST)", Kind::Cartridge, "stc", "atarist atari030 falcon030", [](Data d, std::uint64_t size) {
              return size == 131076 && starts(d, std::string_view("\0\0\0\0", 4)) ? kSize : kNo; }, kBySize},
     // ---- ROMs with a mark of their own
     Format{"msxrom", "MSX cartridge ROM", Kind::Cartridge, "rom mx1 mx2 bin", "msx", whole<is_msx_rom, kContents>, kRomMark},
@@ -903,8 +903,9 @@ const auto kFormats = std::to_array<Format>({
            "its AMSDOS header's checksum is right"},
     Format{"hunk", "Amiga program", Kind::Program, "exe", "amiga", [](Data d, std::uint64_t) {
              return starts(d, std::string_view("\0\0\3\xF3", 4)) && d.size() > 24 ? kSignature : kNo; }, kHeader},
-    Format{"stprg", "Atari ST program", Kind::Program, "prg tos ttp app", "atarist", [](Data d, std::uint64_t size) {
-             return d.size() >= 28 && d[0] == 0x60 && d[1] == 0x1A &&
+    Format{"stprg", "Atari ST program", Kind::Program, "prg tos ttp app", "atarist atari030 falcon030", [](Data d, std::uint64_t size) {
+             // a program has code; a Commodore PRG loaded at 1A60h begins alike
+             return d.size() >= 28 && d[0] == 0x60 && d[1] == 0x1A && be32(d, 2) != 0 &&
                             std::uint64_t{28} + be32(d, 2) + be32(d, 6) + be32(d, 14) <= size ? kSignature : kNo; }, kHeader},
     Format{"osilod", "LOD program (Ohio Scientific)", Kind::Program, "lod", "osi", probe<osi_text, kContents>,
            "it is what is typed to the monitor"},

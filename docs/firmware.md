@@ -1260,8 +1260,6 @@ file can also be chosen by hand for any id.
 
 ## Risc PC and A7000 (`riscpc`)
 
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
-|---|---|---|---|---|
 | `riscpc.350.0` | 0277,521-01.bin | **required** | no | `0277,521-01.bin`, 1048576, `d419cae91ad4e040861cf749f60d6f747eabe9ff`, ideal<br>`0277,521-01.bin`, 1048576, `1b31d7a6e924bef0e0056c3a00a3fed95e55b175`, ideal (the ROM cut in halves) |
 | `riscpc.350.1` | 0277,522-01.bin | **required** | no | `0277,522-01.bin`, 1048576, `0d204cbe433ab2a7a0962288f34c4f6829ad1dd5`, ideal<br>`0277,522-01.bin`, 1048576, `f8c6e2a1deb4fda48aac2e9fa21b9e01955331cf`, ideal (the ROM cut in halves) |
 | `riscpc.360.0` | 1203,101-01.bin | optional | no | `1203,101-01.bin`, 2097152, `7217f942cdac55033b9a8eec4a89faa2dd63cd68`, ideal |
@@ -1277,13 +1275,42 @@ file can also be chosen by hand for any id.
 
 ## Acorn System 1 to 5 (`acornsys`)
 
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
-|---|---|---|---|---|
 | `acornsys.dos` | Acorn DOS (Systems 3 and 4) | **required** | no | `tosdos-s3.ic7`, 4096, `4cb322dadcfba9c452797d6cc2096f0c92e8792c`, ideal |
 | `acornsys.monitor` | System 1 monitor | optional | no | `acrnsys1.bin`, 512, `b987354c55beb5e2ced761970c3339b895a8c09d`, ideal |
 | `acornsys.cos` | Acorn COS (System 2) | optional | no | `cos.ic7`, 2048, `c587da5dcc6878dcd0bc823c508472d38296003e`, ideal<br>`syscos40.ic7` (COS 4.0), 2048, `c8c1fbfb8d2e8aa0fdf8e3dc80993ad404cc943d`, acceptable |
 | `acornsys.dos5` | Acorn DOS (System 5) | optional | no | `sys5f_iss1.ic11`, 8192, `e588298239b5360b5d1e15d5cd9f7fe2b1693e5d`, ideal |
 | `acornsys.characters` | 80-column character generator (System 5) | optional: a drawn one stands in | no | `80chvdu.ic13`, 2048, `04c326a745ba6a78185ebc2adeecb53a166a6ab3`, ideal |
+## Atari TT030 (`atari030`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `atarist.keyboard` | Atari ST keyboard | optional | no | `keyboard.u1`, 4096, `1102f20d38f333234041c13687d82528b7cde2e1`, ideal |
+| `atari030.tos306.bin` | tos306.bin | optional | no | `tos306.bin`, 524288, `b15948786278e1f2abc4effbb6d40786620acbe8`, ideal |
+| `atari030.tos306uk.bin` | tos306uk.bin | optional | no | `tos306uk.bin`, 524288, `6325bdfd83f1b4d3afddb2b470a19428ca79478b`, ideal |
+| `atari030.tos306de.bin` | tos306de.bin | optional | no | `tos306de.bin`, 524288, `80af04499d1c3b8551fc4d72142ff02c2182e64a`, ideal |
+| `atari030.tos306fr.bin` | tos306fr.bin | optional | no | `tos306fr.bin`, 524288, `6bb19874e1e97dba17215d4f84b992c224a81b95`, ideal |
+| `atari030.tos306pl.bin` | tos306pl.bin | optional | no | `tos306pl.bin`, 524288, `d122b8ceb202b52754ff0d442b1c81f8b4de3436`, ideal |
+| `atari030.etos512us.img` | etos512us.img | optional | yes | `etos512us.img`, 524288, `7d28ee58f00854954073198983572e6921b87a21`, ideal |
+| `atari030.etos512uk.img` | etos512uk.img | optional | yes | `etos512uk.img`, 524288, `56217918c60079059ea569d1d79d9dea69216d74`, ideal |
+| `atari030.etos512de.img` | etos512de.img | optional | yes | `etos512de.img`, 524288, `0a65f49d98896ad3e769be5f038a8d3086c00316`, ideal |
+| `atari030.etos512fr.img` | etos512fr.img | optional | yes | `etos512fr.img`, 524288, `44a1444ccd2d4920af2e142dc28a36b02a424bda`, ideal |
+| `atari030.etos512se.img` | etos512se.img | optional | yes | `etos512se.img`, 524288, `bd8c4d3d166bdaaba44b87f5594d7faedac10776`, ideal |
+| `atari030.etos512sg.img` | etos512sg.img | optional | yes | `etos512sg.img`, 524288, `de5da1564eca64152f7703bfdba48af79e1798af`, ideal |
+| `atari030.etos512es.img` | etos512es.img | optional | yes | `etos512es.img`, 524288, `09f42f4d584de9f49ad065fbcbeab5ca8d1990b1`, ideal |
+| `atari030.etos512nl.img` | etos512nl.img | optional | yes | `etos512nl.img`, 524288, `ddc6014792d6be4f764be5c484430195b9635dcb`, ideal |
+| `atari030.etos512it.img` | etos512it.img | optional | yes | `etos512it.img`, 524288, `9826a04979c1d36407383b4b97714d636d663acd`, ideal |
+
+## Atari Falcon030 (`falcon030`)
+
+Its EmuTOS images are the TT030's, `atari030.etos512*.img`.
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `atarist.keyboard` | Atari ST keyboard | optional | no | `keyboard.u1`, 4096, `1102f20d38f333234041c13687d82528b7cde2e1`, ideal |
+| `falcon030.tos400.bin` | tos400.bin | optional | no | `tos400.bin`, 524288, `aed6e21226544a5b5ea4eaa0fad4d4c31767cbe9`, ideal |
+| `falcon030.tos401.bin` | tos401.bin | optional | no | `tos401.bin`, 524288, `7157f6a8aff275cfbb5ea6aa8e788dda8a977e56`, ideal |
+| `falcon030.tos402.bin` | tos402.bin | optional | no | `tos402.bin`, 524288, `75de588f6bbc630fa9c814f738195da23b972cc6`, ideal |
+| `falcon030.tos404.bin` | tos404.bin | optional | no | `tos404.bin`, 524288, `27dcdb31b0951af99023b2fb8c370d8447ba6ebc`, ideal |
 
 ## Atari ST (`atarist`)
 

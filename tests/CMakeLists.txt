@@ -153,6 +153,14 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/sound/lmc1992/tests/lmc1992_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/mc68901/tests/mc68901_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/atarist/tests/st_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/atari030/tests/atari030_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/atari030/tests/table_walk_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/atari030/tests/tt_scsi_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/atari030/tests/tt_video_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/falcon030/tests/crossbar_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/falcon030/tests/falcon030_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/falcon030/tests/storage_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/falcon030/tests/videl_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/atarist/tests/atarist_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pc98/tests/pc98_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pc98/tests/pegc_tests.cpp
@@ -367,6 +375,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/io/mos6551/tests/mos6551_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/rtc/mc146818/tests/mc146818_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/cpu/tms9900/tests/tms9900_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/cpu/dsp56001/tests/dsp56001_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/video/tms9918/tests/tms9918_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/video/ef9345/tests/ef9345_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/vg5000/tests/vg5000_tests.cpp

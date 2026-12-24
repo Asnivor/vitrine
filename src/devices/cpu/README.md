@@ -6,6 +6,7 @@ CPU cores used by Vitrine's machines.
 
 | Folder | What |
 |---|---|
+| `dsp56001/` | Motorola DSP56001 signal processor, with its host and serial ports |
 | `i8086/` | Intel 8086 and 8088, clock-accurate |
 | `i80186/` | Intel 80186 and 80188 |
 | `i80286/` | Intel 80286, with protected mode |

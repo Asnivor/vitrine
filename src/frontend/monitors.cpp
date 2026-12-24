@@ -77,6 +77,14 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "atarist") {
     return find_bezel(sync.get_string("monitor") == "mono" ? "sm124" : "sc1224");
   }
+  if (core == "atari030") {
+    return find_bezel("vga14"); // Atari's PTC1426 was a 14-inch VGA monitor from another maker
+  }
+  if (core == "falcon030") {
+    // Atari's colour monitor of the time was the SC1435, the SC1224's successor
+    const auto& monitor = sync.get_string("monitor");
+    return find_bezel(monitor == "vga" ? "vga14" : monitor == "mono" ? "sm124" : monitor == "tv" ? "tv" : "sc1224");
+  }
   if (core == "archimedes") {
     return find_bezel("akf12");
   }

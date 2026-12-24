@@ -191,6 +191,11 @@ TEST_CASE("Media: .prg is a Commodore's program or an Atari ST's", "[media][prog
   const auto n = open(st, "game.prg", "stprg");
   CHECK(part(n, "text.bin") == Bytes{1, 2, 3, 4});
   CHECK(part(n, "data.bin") == Bytes{5, 6});
+  // a Commodore's, loaded at 1A60h: no lengths that the file has room for, or none at all
+  st[5] = 100;
+  open(st, "game.prg", "prg", media::Certainty::Name);
+  st[5] = 0;
+  open(st, "game.prg", "prg", media::Certainty::Name);
 }
 
 TEST_CASE("Media: an Amiga's program shows its hunks", "[media][program]") {

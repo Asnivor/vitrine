@@ -10,6 +10,7 @@ apple2gs
 applix
 aquarius
 archimedes
+atari030
 atari800
 atarist
 atom
@@ -32,6 +33,7 @@ electron
 elf2
 enterprise
 exl100
+falcon030
 fm7
 fmtowns
 fp1100

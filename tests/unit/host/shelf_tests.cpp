@@ -63,6 +63,30 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   CHECK(first("g/kickstart.adf", bytes("KICKSUP0")) == "amiga"); // the A3000's SuperKickstart disk
   CHECK(recognise("g/k.adf", "k.adf", bytes("KICKSUP0"), 901120).machines.front().preset == "a3000-superkickstart");
   CHECK(first("g/x.st", bytes("")) == "atarist");
+  CHECK(first("g/x.msa", bytes("\x0E\x0F")) == "atarist");
+  // the TT's and the Falcon's disks are an ST's by all but the name or the folder
+  CHECK(first("g/x (1994)(-)(Falcon030).st", bytes("")) == "falcon030");
+  CHECK(first("Atari Falcon/x.st", bytes("")) == "falcon030");
+  CHECK(first("Atari Falcon/x.msa", bytes("\x0E\x0F")) == "falcon030");
+  auto program = bytes("\x60\x1A", 128);
+  program[5] = 100;
+  CHECK(first("g/x.prg", program) == "atarist");
+  CHECK(first("Atari Falcon030/x.prg", program) == "falcon030");
+  CHECK(first("g/x (1994)(-)(Falcon030).prg", program) == "falcon030");
+  CHECK(first("g/x.tos", program) == "atarist");
+  CHECK(first("Commodore C64/x.prg", program) == "atarist");
+  program[5] = 101; // longer than the file: a Commodore's, loaded at 1A60h
+  CHECK(first("g/x.prg", program) == "c64?");
+  CHECK(first("Commodore C64/x.prg", program) == "c64");
+  CHECK(first("Commodore VIC-20/x.prg", program) == "vic20");
+  program[5] = 100;
+  program[9] = 1; // the same with its data's length
+  CHECK(first("Commodore C64/x.prg", program) == "c64");
+  CHECK(first("Commodore C64/x.prg", bytes("\x01\x08\x0B\x08")) == "c64"); // a BASIC program
+  CHECK(first("Commodore C16/x.prg", bytes("\x01\x10\x0B\x10")) == "c16");
+  CHECK(first("Atari TT030/x.st", bytes("")) == "atari030");
+  CHECK(first("Atari ST/x (1991)(-)(TT).st", bytes("")) == "atari030");
+  CHECK(first("Atari ST/x.st", bytes("")) == "atarist");
   CHECK(first("g/x.txt", bytes("")).empty());
   CHECK(first("g/x.imd", bytes("IMD 1.18: BOOT and then DIAG")) == "trs80m2");
   CHECK(first("g/x.phc", bytes("")) == "phc25");

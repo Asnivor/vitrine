@@ -99,6 +99,10 @@ constexpr FolderWord kFolders[] = {
     {"cbm-ii", "cbm2"},
     {"cbm2", "cbm2"},
     {"amiga", "amiga"},
+    {"atari falcon", "falcon030"},
+    {"falcon030", "falcon030"},
+    {"atari tt", "atari030"},
+    {"tt030", "atari030"},
     {"atari st", "atarist"},
     {"atarist", "atarist"},
     {"atari 8bit", "atari800"},
@@ -754,6 +758,23 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (starts(d, "RSY")) {
     return {"atarist"};
   }
+  if (ext == "prg" || ext == "tos") {
+    // A TOS program: 601Ah, then the lengths of its text, data and symbols, which the file has room for. A Commodore's
+    // PRG begins with its load address, so one for 1A60h has the same first two bytes and seldom the rest.
+    if (starts(d, "\x60\x1A") && d.size() >= 28) {
+      const auto length = [&](std::size_t at) {
+        std::uint64_t value = 0;
+        for (std::size_t i = 0; i < 4; ++i) {
+          value = value << 8 | d[at + i];
+        }
+        return value;
+      };
+      const auto text = length(2);
+      if (text != 0 && 28 + text + length(6) + length(14) <= size) {
+        return {"atarist"};
+      }
+    }
+  }
   if (d.size() >= 16 && d[0] == 0x96 && d[1] == 0x02 && ((d[4] == 128 && d[5] == 0) || (d[4] == 0 && d[5] <= 2))) { // ATR
     return {"atari800"};
   }
@@ -956,6 +977,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"adz", {"amiga"}},
       {"dms", {"amiga"}},
       {"st", {"atarist"}},
+      {"tos", {"atarist", "falcon030", "atari030"}},
       {"msa", {"atarist"}},
       {"stx", {"atarist"}},
       {"ssd", {"bbcmicro", "electron", "acornsys"}},
@@ -1416,6 +1438,18 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
   }
   const auto folder = folder_core(path);
   auto cores = cores_by_contents(ext, start, size);
+  if (cores.empty() ? entry->cores == std::vector<std::string>{"atarist"} : cores.front() == "atarist") {
+    // The TT's and the Falcon's disks are an ST's in every byte but the program: TOSEC's names say which, or the folder.
+    const auto low = lower(name);
+    const auto has = [&](std::string_view tag) { return low.find(tag) != std::string::npos; };
+    if (has("(falcon030)") || has("(falcon)")) {
+      cores = {"falcon030"};
+    } else if (has("(tt030)") || has("(tt)")) {
+      cores = {"atari030"};
+    } else if (folder.core == "falcon030" || folder.core == "atari030") {
+      cores = {std::string(folder.core)};
+    }
+  }
   // The PC-88VA has the PC-98's disks, and its images are in the same formats: only a folder can tell them apart.
   if (folder.core == "pc88va" && cores == std::vector<std::string>{"pc98"}) {
     cores.push_back("pc88va");

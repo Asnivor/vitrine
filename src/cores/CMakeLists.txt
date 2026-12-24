@@ -1659,6 +1659,51 @@ target_link_libraries(vitrine_atarist PUBLIC vitrine::emu PRIVATE vitrine::devic
 vitrine_target_defaults(vitrine_atarist)
 target_link_libraries(vitrine_cores PRIVATE vitrine_atarist)
 
+# The TT030 and the Falcon030: cores of their own over the ST's parts, each with its own copy of the processor, a 68030.
+vitrine_add_moira(vitrine_moira_atari030 vitrine::cores::atari030
+  MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_EMULATE_BUS_ERROR=true MOIRA_PRECISE_TIMING=true)
+add_library(vitrine_atari030 STATIC
+  atari030/atari030.cpp
+  atari030/atari030.h
+  atari030/clocks.h
+  atari030/firmware.cpp
+  atari030/firmware.h
+  atari030/nvram.cpp
+  atari030/nvram.h
+  atari030/storage.cpp
+  atari030/storage.h
+  atari030/table_walk.h
+  atari030/tt_scsi.cpp
+  atari030/tt_scsi.h
+  atari030/tt_video.cpp
+  atari030/tt_video.h)
+target_link_libraries(vitrine_atari030 PUBLIC vitrine::emu PRIVATE vitrine_atarist vitrine::devices
+                                                                   vitrine_moira_atari030)
+vitrine_target_defaults(vitrine_atari030)
+target_link_libraries(vitrine_cores PRIVATE vitrine_atari030)
+
+vitrine_add_moira(vitrine_moira_falcon030 vitrine::cores::falcon030
+  MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_EMULATE_BUS_ERROR=true MOIRA_PRECISE_TIMING=true)
+add_library(vitrine_falcon030 STATIC
+  falcon030/crossbar.cpp
+  falcon030/crossbar.h
+  falcon030/falcon030.cpp
+  falcon030/falcon030.h
+  falcon030/falcon_scsi.cpp
+  falcon030/falcon_scsi.h
+  falcon030/firmware.cpp
+  falcon030/firmware.h
+  falcon030/pads.cpp
+  falcon030/pads.h
+  falcon030/storage.cpp
+  falcon030/storage.h
+  falcon030/videl.cpp
+  falcon030/videl.h)
+target_link_libraries(vitrine_falcon030 PUBLIC vitrine::emu PRIVATE vitrine_atari030 vitrine_atarist vitrine::devices
+                                                                    vitrine_moira_falcon030)
+vitrine_target_defaults(vitrine_falcon030)
+target_link_libraries(vitrine_cores PRIVATE vitrine_falcon030)
+
 add_library(vitrine_pc98 STATIC
   pc98/board.cpp
   pc98/board.h
