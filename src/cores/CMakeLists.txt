@@ -1167,7 +1167,6 @@ target_link_libraries(vitrine_acornsys PUBLIC vitrine::emu PRIVATE vitrine::devi
 vitrine_target_defaults(vitrine_acornsys)
 target_link_libraries(vitrine_cores PRIVATE vitrine_acornsys)
 
-add_library(vitrine_pc6001 STATIC pc6001/cassette.cpp pc6001/cassette.h pc6001/pc6001.cpp pc6001/pc6001.h pc6001/firmware.inc)
 add_library(vitrine_pc6001 STATIC pc6001/cassette.cpp pc6001/cassette.h pc6001/internal_disk.cpp
   pc6001/internal_disk.h pc6001/pc6001.cpp pc6001/pc6001.h pc6001/firmware.inc)
 target_link_libraries(vitrine_pc6001 PUBLIC vitrine::emu PRIVATE vitrine::devices)
