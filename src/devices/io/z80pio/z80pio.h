@@ -37,6 +37,10 @@ public:
   std::function<std::uint8_t()> in_pa, in_pb;    // the pins read
   std::function<void(std::uint8_t)> out_pa, out_pb;  // the data driven
   std::function<void(bool)> out_ardy, out_brdy;  // the ready lines
+  // Whether a strobe in output mode asks for an interrupt even when the last one has not been answered with new data.
+  // Zilog's manual has the strobe's rising edge do so whatever READY says, and the Z 9001 counts on it: it times its
+  // tape by strobes alone (its OS at &FFBD). Off keeps what MAME does, which the other machines were checked with.
+  bool strobes_without_ready = false;
 
   void reset();
 

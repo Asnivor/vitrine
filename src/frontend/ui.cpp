@@ -7,7 +7,6 @@
 
 #include "common/version.h"
 #include "cores/registry.h"
-#include "frontend/window_layout.h"
 #include "host/avdump/ffmpeg_tool.h"
 #include "host/core_settings.h"
 #include "window/ui_fonts.h"
@@ -117,7 +116,7 @@ constexpr KeySize kKeySizes[] = {
     {"mz80k", 44.0f, 4.0f},
     {"microbee", 44.0f, 4.0f},   {"ti99", 44.0f, 4.0f},        {"exl100", 40.0f, 4.0f},     {"oric1", 44.0f, 4.0f},
     {"pravetz", 44.0f, 4.0f}, {"mtx", 44.0f, 4.0f}, {"zx81", 54.0f, 3.0f}, {"lambda8300", 52.0f, 6.0f},
-    {"dragon", 44.0f, 4.0f},
+    {"dragon", 44.0f, 4.0f}, {"dragonpro", 44.0f, 4.0f}, {"dragonbeta", 42.0f, 4.0f}, {"cp400", 44.0f, 4.0f},
     {"coco3", 44.0f, 4.0f},      {"c16", 44.0f, 4.0f},         {"plus4", 44.0f, 4.0f},      {"c116", 42.0f, 6.0f},
     {"electron", 44.0f, 4.0f},   {"msx", 44.0f, 4.0f},         {"crvision", 42.0f, 4.0f},   {"laser2001", 44.0f, 4.0f},
     {"sc3000", 44.0f, 4.0f},     {"aquarius", 44.0f, 4.0f},    {"zx80", 44.0f, 4.0f},       {"svi", 44.0f, 4.0f},
@@ -129,10 +128,17 @@ constexpr KeySize kKeySizes[] = {
     {"p2000t", 44.0f, 4.0f},     {"galaksija", 44.0f, 4.0f},   {"super80", 44.0f, 4.0f},    {"radio86rk", 44.0f, 4.0f},
     {"pv2000", 44.0f, 4.0f},     {"nascom", 44.0f, 4.0f},      {"tvc", 44.0f, 4.0f},        {"kc85", 44.0f, 4.0f},
     {"amiga", 36.0f, 4.0f},      {"microtan", 40.0f, 4.0f},    {"osi", 44.0f, 4.0f},        {"hector", 44.0f, 4.0f},
-    {"z1013-membrane", 48.0f, 4.0f}, {"z1013-keys", 42.0f, 4.0f},
     {"abc80", 44.0f, 4.0f},
     {"abc800", 40.0f, 4.0f},
-    {"specialist", 44.0f, 4.0f},     {"lviv", 42.0f, 4.0f},           {"vector06", 42.0f, 4.0f},
+    {"poly1", 38.0f, 4.0f},
+    {"cortex", 40.0f, 4.0f},
+    {"triton", 40.0f, 4.0f},
+    {"pegasus", 42.0f, 4.0f},
+    {"dai", 44.0f, 4.0f},
+    {"z1013-membrane", 48.0f, 4.0f}, {"z1013-keys", 42.0f, 4.0f}, {"kc87", 42.0f, 4.0f},
+    {"z88", 42.0f, 4.0f},        {"m100", 42.0f, 4.0f},       {"tutor", 42.0f, 6.0f},
+    {"specialist", 44.0f, 4.0f},     {"lviv", 42.0f, 4.0f},
+    {"vector06", 42.0f, 4.0f},
     {"pmd85", 42.0f, 4.0f},          {"didaktik-alfa", 42.0f, 4.0f},  {"pasopia", 40.0f, 4.0f},
     {"bk0010", 42.0f, 4.0f},         {"bk001001", 44.0f, 4.0f},
     {"newbrain", 44.0f, 4.0f},
