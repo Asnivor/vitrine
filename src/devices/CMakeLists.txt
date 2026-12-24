@@ -18,6 +18,8 @@ add_library(vitrine_devices STATIC
   storage/hard_disk/disk_image.cpp
   storage/hard_disk/at_fixed_disk/at_fixed_disk.cpp
   storage/hard_disk/at_fixed_disk/at_fixed_disk.h
+  storage/hard_disk/wd1002/wd1002.cpp
+  storage/hard_disk/wd1002/wd1002.h
   storage/hard_disk/xt_fixed_disk/xt_fixed_disk.cpp
   storage/tape/formats/pc88_tape/pc88_tape.cpp
   storage/tape/formats/kc_cas/kc_cas_format.cpp
@@ -344,6 +346,8 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/sam/sam_formats.cpp
   storage/floppy/formats/oric/oric_formats.cpp
   storage/floppy/formats/oric/oric_formats.h
+  storage/floppy/formats/cpm/cpm_disks.cpp
+  storage/floppy/formats/cpm/cpm_disks.h
   storage/floppy/formats/sorcerer/sorcerer_formats.cpp
   storage/floppy/formats/sorcerer/sorcerer_formats.h
   storage/floppy/formats/thomson/sap.cpp
