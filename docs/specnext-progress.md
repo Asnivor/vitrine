@@ -8,4 +8,5 @@ Working notes for the branch `cl/specnext`; removed when the work is done.
   the test ROM's digests.
 - **ZX Spectrum Next** (`src/cores/specnext`): the first stage is written, not yet built or run ([specnext.md](specnext.md)).
   Then: the test ROM's pictures and digests, the programs in `tests/data/local/specnext/nex`, the speed at 28 MHz.
-- **Next stage**: the SD card, divMMC and the ROMs of System/Next 26.11a (`tests/data/local/specnext/sd`).
+- **Second stage**: the SD card, divMMC, the Multiface, NMIs and the start of NextZXOS are written, not yet built or run. Then:
+  System/Next 26.11a (`tests/data/local/specnext/sd`) by both starts, its browser, a `.nex` program from the card.

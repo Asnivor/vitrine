@@ -66,6 +66,24 @@ public:
   [[nodiscard]] std::uint8_t alternative_rom() const { return alternative_rom_; }
   void set_machine(int type); // register &03: how many ROMs there are to page
 
+  // ---- what comes before all of that in the lowest 16K ----
+  // The FPGA's own 8K of ROM, twice, from power-on until a program writes register &03.
+  void load_boot_rom(std::span<const std::uint8_t> image);
+  void set_boot_rom(bool on);
+  [[nodiscard]] bool boot_rom() const { return boot_rom_in_; }
+  // While the machine is being set up, any 16K of the memory instead of a ROM, to read and to write.
+  void set_config(bool on, std::uint8_t bank);
+  // divMMC's ROM and RAM, and the Multiface's.
+  void set_divmmc(bool in, bool ram_for_rom, int page);
+  void set_multiface(bool in);
+  // Whether the 48K's ROM is read there.
+  [[nodiscard]] bool rom3(std::uint16_t address) const { return rom3_[address >> 13]; }
+
+  [[nodiscard]] std::uint8_t port_7ffd() const { return port_7ffd_; }
+  [[nodiscard]] std::uint8_t port_dffd() const { return port_dffd_; }
+  [[nodiscard]] std::uint8_t port_1ffd() const { return port_1ffd_; }
+  [[nodiscard]] std::uint8_t port_eff7() const { return port_eff7_; }
+
   // Layer 2 over the CPU's memory: port &123B, and its two banks of 16K (registers &12 and &13).
   void write_123b(std::uint8_t value);
   [[nodiscard]] std::uint8_t read_123b(bool layer2_shown) const;
@@ -83,6 +101,10 @@ private:
   void set_bank(int slot, int bank);
   void map();
   void map_slot(int slot);
+  void map_low() {
+    map_slot(0);
+    map_slot(1);
+  }
 
   std::vector<std::uint8_t> memory_;
   std::array<std::uint8_t, kPageSize> nothing_{}; // reads as FF
@@ -91,6 +113,16 @@ private:
   std::array<std::uint8_t*, 8> write_{};
   std::array<bool, 8> shows_{};
   std::array<int, 8> ram_page_{};
+  std::array<bool, 8> rom3_{};
+
+  std::array<std::uint8_t, kPageSize> boot_rom_{};
+  bool boot_rom_in_ = false;
+  bool config_ = false;
+  std::uint8_t config_bank_ = 0;
+  bool divmmc_in_ = false;
+  bool divmmc_ram_for_rom_ = false;
+  int divmmc_page_ = 0;
+  bool multiface_in_ = false;
 
   std::array<std::uint8_t, 8> pages_{};
   std::uint8_t port_7ffd_ = 0;

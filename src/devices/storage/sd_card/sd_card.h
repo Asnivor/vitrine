@@ -37,6 +37,7 @@ private:
   void answer(std::initializer_list<int> bytes);
   void answer_status() { answer({idle_ ? 0x01 : 0x00}); }
   void answer_capacity();
+  void answer_identity();
   void answer_block();
   void write_block();
 

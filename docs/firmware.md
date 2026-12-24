@@ -2369,9 +2369,11 @@ The terminal's three ROMs are the Heathkit's: `heathkit.h19_program`, `heathkit.
 | `altair.imsai_monitor` | IMSAI 8080: monitor 1.0 | optional | no | `IMSAI monitor 1.0`, 1920, `cee70984aefec98974629d20d06808a654bd41c2`, ideal |
 ## ZX Spectrum Next (`specnext`)
 
-The 48K Spectrum's own ROM, until NextZXOS's are used.
+The 48K Spectrum's own ROM, for a start without an SD card. NextZXOS's ROMs are read from the card that is in
+([specnext.md](specnext.md), section 5).
 
 | `specnext.rom48` | ZX Spectrum 48K ROM | **required** | yes | `48K ROM`, 16384, `5ea7c2b824672e914525d1d5c419d71b84a426a2`, ideal |
+| `specnext.boot` | ZX Spectrum Next boot ROM, for the full start | optional | no | `3.02.04, a release candidate`, 8192, `acf5112e831be8c73952b8513fab33a427e88cf8`, ideal |
 
 ## Tiki 100 (`tiki100`)
 

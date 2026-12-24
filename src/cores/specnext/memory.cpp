@@ -10,7 +10,11 @@
 namespace vitrine::cores::specnext {
 namespace {
 
+constexpr std::size_t kDivMmcRomPage = 8;
+constexpr std::size_t kMultifacePage = 10; // its ROM, and then its RAM
 constexpr std::size_t kFirstAlternativePage = 12;
+constexpr std::size_t kDivMmcRamPage = 16;
+constexpr int kDivMmcKeptPage = 3; // of its RAM, the one that may be in the ROM's place
 
 // Port &1FFD
 constexpr int kSpecial = 0x01;
@@ -43,7 +47,10 @@ Memory::Memory() : memory_(kSize) {
 }
 
 void Memory::power_on() {
-  std::ranges::fill(ram(), std::uint8_t{0});
+  std::ranges::fill(memory_, std::uint8_t{0}); // the ROMs too: they are put in the same chips at every start
+  boot_rom_in_ = false;
+  config_ = false;
+  config_bank_ = 0;
   mapping_mode_ = 0;
   alternative_rom_ = 0;
   machine_ = kMachinePlus3;
@@ -51,6 +58,10 @@ void Memory::power_on() {
 }
 
 void Memory::reset() {
+  divmmc_in_ = false;
+  divmmc_ram_for_rom_ = false;
+  divmmc_page_ = 0;
+  multiface_in_ = false;
   port_7ffd_ = 0;
   port_dffd_ = 0;
   port_1ffd_ = 0;
@@ -68,6 +79,33 @@ void Memory::reset() {
 void Memory::load_rom(int number, std::span<const std::uint8_t> image) {
   const std::size_t size = std::min(image.size(), kRomSize);
   std::copy_n(image.begin(), size, memory_.begin() + static_cast<std::ptrdiff_t>(number * 0x4000));
+}
+
+void Memory::load_boot_rom(std::span<const std::uint8_t> image) {
+  std::copy_n(image.begin(), std::min(image.size(), kPageSize), boot_rom_.begin());
+}
+
+void Memory::set_boot_rom(bool on) {
+  boot_rom_in_ = on;
+  map_low();
+}
+
+void Memory::set_config(bool on, std::uint8_t bank) {
+  config_ = on;
+  config_bank_ = bank & 0x7F;
+  map_low();
+}
+
+void Memory::set_divmmc(bool in, bool ram_for_rom, int page) {
+  divmmc_in_ = in;
+  divmmc_ram_for_rom_ = ram_for_rom;
+  divmmc_page_ = page;
+  map_low();
+}
+
+void Memory::set_multiface(bool in) {
+  multiface_in_ = in;
+  map_low();
 }
 
 // ---- the paging ports ----
@@ -222,11 +260,16 @@ void Memory::map_slot(int slot) {
   std::uint8_t* writes = discarded_.data();
   int ram_page = -1;
   std::size_t written = 0;
+  bool rom3 = false;
 
   if (pages_[at] < kRamPages) {
     written = kFirstRamPage + pages_[at];
     ram_page = pages_[at];
     writes = &memory_[written * kPageSize];
+    reads = writes;
+  } else if (pages_[at] == kRomPage && slot < 2 && config_) {
+    const std::size_t page = static_cast<std::size_t>(config_bank_) * 2 + odd;
+    writes = &memory_[page * kPageSize];
     reads = writes;
   } else if (pages_[at] == kRomPage && slot < 2) {
     const int locked_rom = (alternative_rom_ >> 4) & 3;
@@ -253,6 +296,8 @@ void Memory::map_slot(int slot) {
     const bool alternative = (alternative_rom_ & kAlternativeOn) != 0;
     const bool takes_writes = (alternative_rom_ & kAlternativeWrites) != 0;
     reads = &memory_[(alternative && !takes_writes ? alternative_page : rom_page) * kPageSize];
+    const bool last_rom = machine_ == kMachine48K || rom == (machine_ == kMachinePlus3 ? 3 : 1);
+    rom3 = alternative && !takes_writes ? second : last_rom;
     if (alternative && takes_writes) {
       writes = &memory_[alternative_page * kPageSize];
     }
@@ -267,12 +312,38 @@ void Memory::map_slot(int slot) {
     if ((layer2_port_ & kLayer2Reads) != 0) {
       reads = page < kPages ? &memory_[page * kPageSize] : nothing_.data();
       ram_page = page < kPages ? static_cast<int>(page - kFirstRamPage) : -1;
+      rom3 = false;
     }
     if ((layer2_port_ & kLayer2Writes) != 0) {
       writes = page < kPages ? &memory_[page * kPageSize] : discarded_.data();
       written = page;
     }
   }
+  if (slot < 2) {
+    const bool divmmc_ram = odd != 0 || divmmc_ram_for_rom_;
+    if (boot_rom_in_) {
+      reads = boot_rom_.data();
+      writes = discarded_.data();
+    } else if (multiface_in_) {
+      reads = &memory_[(kMultifacePage + odd) * kPageSize];
+      writes = odd != 0 ? &memory_[(kMultifacePage + odd) * kPageSize] : discarded_.data();
+    } else if (divmmc_in_ && divmmc_ram) {
+      const int page = odd != 0 ? divmmc_page_ : kDivMmcKeptPage;
+      const bool fixed = odd == 0 || (divmmc_ram_for_rom_ && page == kDivMmcKeptPage);
+      std::uint8_t* const ram = &memory_[(kDivMmcRamPage + static_cast<std::size_t>(page)) * kPageSize];
+      reads = ram;
+      writes = fixed ? discarded_.data() : ram;
+    } else if (divmmc_in_) {
+      reads = &memory_[kDivMmcRomPage * kPageSize];
+      writes = discarded_.data();
+    }
+    if (boot_rom_in_ || multiface_in_ || divmmc_in_) {
+      ram_page = -1;
+      written = 0;
+      rom3 = rom3 && !boot_rom_in_ && !multiface_in_; // divMMC itself still asks which ROM is behind it
+    }
+  }
+  rom3_[at] = rom3;
   read_[at] = reads;
   write_[at] = writes;
   ram_page_[at] = ram_page;
@@ -292,6 +363,13 @@ void Memory::sync_state(emu::StateArchive& archive) {
     archive.sync("mapping_mode", mapping_mode_);
     archive.sync("alternative_rom", alternative_rom_);
     archive.sync("machine", machine_);
+    archive.sync("boot_rom_in", boot_rom_in_);
+    archive.sync("config", config_);
+    archive.sync("config_bank", config_bank_);
+    archive.sync("divmmc_in", divmmc_in_);
+    archive.sync("divmmc_ram_for_rom", divmmc_ram_for_rom_);
+    archive.sync("divmmc_page", divmmc_page_);
+    archive.sync("multiface_in", multiface_in_);
     archive.sync("layer2_port", layer2_port_);
     archive.sync("layer2_offset", layer2_offset_);
     archive.sync("layer2_bank", layer2_bank_);

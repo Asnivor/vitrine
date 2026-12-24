@@ -5,8 +5,9 @@ an FPGA in the place of its chips.
 
 ## 1. Status
 
-First stage (2026-12-24): written, **not yet built or tried with real programs**. `.nex` programs go straight into the
-memory. The SD card, divMMC and NextZXOS are the next stage; what else is missing is in section 7.
+Two stages (2026-12-24), both written and **not yet built or tried with real programs**: the machine with `.nex` programs
+that go straight into the memory; and the SD card, divMMC, the Multiface and the start of NextZXOS. What is missing is
+in section 7.
 
 ## 2. The machine
 
@@ -15,6 +16,7 @@ One model, `next`: the Next of the first Kickstarter campaigns with all of its 2
 | Setting | Kind | Default | |
 |---|---|---|---|
 | `refresh` | sync | 50 | 50 or 60 Hz at power-on (register &05 bit 2) |
+| `start` | sync | fast | How it comes to the card's operating system: at once, or through the boot ROM (section 5) |
 | `joystick_1`, `joystick_2` | sync | Kempston 1, Sinclair 2 | What each socket is until a program sets it (register &05) |
 | `volume`, `beeper_volume`, `dac_volume` | setting | 45, 40, 60 | |
 
@@ -32,6 +34,11 @@ One model, `next`: the Next of the first Kickstarter campaigns with all of its 2
 - **Mixing.** The six orders and the two that add colours, the stencil, and Layer 2's colours that go in front.
 - **Copper.** 1024 instructions. Its writes fall where the beam is, within a line too.
 - **DMA.** Port &6B as the Next's own and &0B as Zilog's, with the prescaler and burst mode.
+- **SD card.** On the SPI ports &E7 and &EB. The second socket is empty.
+- **divMMC.** Its 8K of ROM and 128K of RAM come into the lowest 16K by port &E3, or by themselves at the addresses that
+  registers &B8 to &BB choose. The Multiface has its ROM, its RAM and the ports of its three versions.
+- **NMIs.** From the case's two buttons (`NMI Button`, `Drive Button`) and register &02; without the stack too (register
+  &C0 bit 3).
 - **Interrupts.** The ULA's, one at any line, and four timers' (ports &183B to &1B3B); as a pulse, or with a vector for
   each (register &C0).
 - **Sound.** Three AYs or YMs on ports &FFFD and &BFFD, in stereo or mono; four DACs on the ports of the Soundrive,
@@ -50,12 +57,27 @@ The format is as the SpecNext wiki describes it. The description leaves open the
 choice: 28 MHz and register &08 at &DA (contention off, DACs and three AYs on) at the start, interrupts off in mode 1,
 and IY at BASIC's variables. A file cut short before one of its banks is refused.
 
-A program that reads more from its own file or from the card can't yet: nothing answers its calls to esxDOS.
+A program that reads more from its own file or from the card can't when it is started so: nothing answers its calls to
+esxDOS. Start it from NextZXOS's browser instead, from the card.
 
-## 5. Firmware
+## 5. The SD card, NextZXOS and the firmware
 
-`specnext.rom48`: the 48K Spectrum's ROM, which comes with Vitrine. It stands in for all four ROMs until NextZXOS is
-there.
+A card's image (`.img`, with one FAT32 partition) goes in slot `sd`. It stays in its file: what the machine writes is
+kept beside it, as for a hard disk, and goes into the image only when the user asks.
+
+- **`start` = fast.** The machine takes its ROMs from the card, from `machines/next`: `enNextZX.rom` (64K, the four ROMs) and
+  `enNxtmmc.rom` (8K, divMMC's), and if they are there `enNextMf.rom` (the Multiface's) and `enAltZX.rom`. So the ROMs always
+  fit the card's system. The registers are set as the firmware sets them. A card without the first two files leaves the
+  48K's BASIC running, with the card in its socket.
+- **`start` = full.** The FPGA's own boot ROM (`specnext.boot`) reads `TBBLUE.FW` from the card, and that puts the ROMs in the
+  memory itself, as in the real machine. The only dump at hand is the release candidate of 3.02.04.
+- **Without a card**, and under a `.nex` program from slot `program`, the ROM is the 48K Spectrum's (`specnext.rom48`), which comes
+  with Vitrine.
+
+A card put in while NextZXOS runs doesn't start the machine again.
+
+NextZXOS's ROMs are Amstrad's and Sky's, and the distribution may only be passed on whole, so nothing of it comes with
+Vitrine.
 
 ## 6. Software to try, and its terms
 
@@ -71,7 +93,7 @@ Kept in `tests/data/local/specnext`, never committed. All came from public pages
 
 ## 7. Not done
 
-- **The SD card, divMMC, NextZXOS, the Multiface and NMIs**: the next stage.
+- **The second SD socket, and the flash memory** behind port &E7: nothing answers, so a core can't be updated.
 - **The clock chip, the UARTs (WiFi and the Pi), the expansion bus**: nothing answers there.
 - **Contention** at 3.5 MHz is for memory only, not for ports.
 - **The tape**: no input.

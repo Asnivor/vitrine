@@ -4,7 +4,8 @@
 ; Vitrine's own test ROM for the ZX Spectrum Next: 16K, in the 48K Spectrum's ROM's place. It writes what it finds on
 ; the screen and, as characters, in RAM at LOG:
 ;   the RAM that it sees, tested before anything is drawn, and all 224 pages; the Z80N's own instructions; a copy by the
-;   DMA; a timer; loops counted between two interrupts at each of the four speeds; then a picture with every layer in
+;   DMA; divMMC's RAM, and an empty card socket; a timer;
+;   loops counted between two interrupts at each of the four speeds; then a picture with every layer in
 ;   it: Layer 2, sprites, tiles, and a border whose colours the copper changes; the three sound chips, a DAC and the
 ;   beeper; then the keys, each kept once it has been seen.
         cpu z80
@@ -98,6 +99,10 @@ begin:  db $ED,$91,$07,3        ; NEXTREG $07,3: 28 MHz
         call print
         call dma_copy
         call verdict
+        ld hl,t_divmmc
+        call print
+        call divmmc
+        call verdict
         ld hl,t_timer
         call print
         call timer
@@ -155,7 +160,7 @@ keys:   halt
         ld (hl),a
         ld hl,(LOGP)
         push hl
-        ld a,12
+        ld a,13
         ld (CURY),a
         xor a
         ld (CURX),a
@@ -275,6 +280,63 @@ dma_copy:
         db $AD,$00,$A0          ; without a pause, B = $A000
         db $82                  ; and stop
         db $CF,$87              ; load, go
+.end:
+
+; ---- divMMC's RAM comes into the lowest 16K, so this works from a copy of itself; and no card answers ----
+divmmc: ld hl,.program
+        ld de,COPY+$200
+        ld bc,.end-.program
+        ldir
+        jp COPY+$200
+.program:
+        ld c,0
+        ld a,$85                ; its page 5 at $2000
+        out ($E3),a
+        ld hl,$2000
+        ld (hl),$55
+        ld a,$83                ; page 3
+        out ($E3),a
+        ld (hl),$33
+        ld a,$85
+        out ($E3),a
+        ld a,(hl)
+        cp $55
+        jr z,.kept
+        inc c
+.kept:  ld a,$C3                ; page 3 instead of the ROM as well, and neither takes writes now
+        out ($E3),a
+        ld (hl),$11
+        ld a,($0000)
+        cp $33
+        jr z,.there
+        inc c
+.there: xor a                   ; the ROM's place stays taken only while divMMC is in
+        out ($E3),a
+        in a,($E3)
+        cp $40
+        jr z,.stays
+        inc c
+.stays: db $ED,$91,$09,$08      ; NEXTREG $09,$08: no longer
+        in a,($E3)
+        or a
+        jr z,.gone
+        inc c
+.gone:  ld a,($0000)
+        cp $F3                  ; this ROM's first instruction
+        jr z,.rom
+        inc c
+.rom:   ld a,$FE
+        out ($E7),a
+        ld a,$40
+        out ($EB),a
+        in a,($EB)
+        inc a
+        jr z,.none
+        inc c
+.none:  ld a,$FF
+        out ($E7),a
+        ld a,c
+        ret
 .end:
 
 ; ---- the first timer: it counts down, and starts again ----
@@ -572,6 +634,7 @@ t_ram:  db "RAM FROM 4000 ",0
 t_pages: db 10,"224 PAGES ",0
 t_cpu:  db 10,"Z80N ",0
 t_dma:  db 10,"DMA ",0
+t_divmmc: db 10,"DIVMMC ",0
 t_timer: db 10,"TIMER ",0
 t_loops: db 10,"LOOPS A FRAME ",10,0
 t_sound: db 10,"SOUND: THREE CHIPS, DAC, BEEPER",0

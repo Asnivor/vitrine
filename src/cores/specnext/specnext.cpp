@@ -8,20 +8,23 @@
 // a DMA and three sound chips. Everything is behind the Next's own registers: port &243B chooses one, &253B is its
 // value, and NEXTREG writes one at once.
 //
-// This is its first stage: a .nex program goes straight into the memory, and the ROMs are the 48K Spectrum's. The SD
-// card, divMMC and NextZXOS come next. See docs/specnext.md.
+// It starts NextZXOS from the SD card, whose own files are its ROMs. Without a card its ROM is the 48K Spectrum's, and
+// a .nex program goes straight into the memory. See docs/specnext.md.
 //
 // The clock counts 28 MHz, which everything in the Next divides.
 
 #include "cores/specnext/specnext.h"
 
 #include "cores/shared/bus_domain.h"
+#include "cores/shared/image_file_slot.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/slot_bay.h"
 #include "cores/shared/z80_debug.h"
 #include "cores/specnext/copper.h"
+#include "cores/specnext/divmmc.h"
 #include "cores/specnext/keyboard.h"
 #include "cores/specnext/memory.h"
+#include "cores/specnext/multiface.h"
 #include "cores/specnext/timing.h"
 #include "cores/specnext/video.h"
 #include "devices/cpu/z80/z80.h"
@@ -30,6 +33,9 @@
 #include "devices/sound/ay3891x/ay3891x.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
 #include "devices/sound/dac/dac8.h"
+#include "devices/storage/hard_disk/disk_image.h"
+#include "devices/storage/sd_card/fat32_files.h"
+#include "devices/storage/sd_card/sd_card.h"
 #include "devices/storage/snapshot/nex/nex.h"
 
 #include <algorithm>
@@ -44,6 +50,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace vitrine::cores {
@@ -52,6 +59,7 @@ namespace {
 using namespace vitrine::emu;
 using devices::NexProgram;
 using specnext::Copper;
+using specnext::DivMmc;
 using specnext::kMasterHz;
 using specnext::Memory;
 using specnext::Palette;
@@ -87,6 +95,7 @@ enum Reg : std::uint8_t {
   kRegVersion = 0x01,
   kRegReset = 0x02,
   kRegMachine = 0x03,
+  kRegConfigBank = 0x04,
   kRegPeripheral1 = 0x05,
   kRegPeripheral2 = 0x06,
   kRegSpeed = 0x07,
@@ -95,6 +104,7 @@ enum Reg : std::uint8_t {
   kRegPeripheral5 = 0x0A,
   kRegSubVersion = 0x0E,
   kRegBoard = 0x0F,
+  kRegCore = 0x10,
   kRegLayer2Bank = 0x12,
   kRegLayer2ShadowBank = 0x13,
   kRegTransparent = 0x14,
@@ -144,7 +154,10 @@ enum Reg : std::uint8_t {
   kRegMapping = 0x8F,
   kRegKeys0 = 0xB0,
   kRegKeys1 = 0xB1,
+  kRegDivMmcRestarts = 0xB8, // to &BB: where it comes in by itself
   kRegInterruptControl = 0xC0,
+  kRegNmiReturnLow = 0xC2,
+  kRegNmiReturnHigh = 0xC3,
   kRegInterruptEnable = 0xC4,
   kRegCtcEnable = 0xC5,
   kRegInterruptStatus = 0xC8,
@@ -160,6 +173,15 @@ constexpr int kDacsOn = 0x08;
 constexpr int kTimexReads = 0x04;
 constexpr int kThreeAys = 0x02;
 
+// Register &02, asked for or going on
+constexpr int kMultifaceNmi = 0x08;
+constexpr int kDivMmcNmi = 0x04;
+// Register &06: the buttons that may ask for them
+constexpr int kDriveButtonOn = 0x10;
+constexpr int kNmiButtonOn = 0x08;
+constexpr int kEntersByItself = 0x10; // register &0A: divMMC
+constexpr int kStacklessNmi = 0x08;   // register &C0
+
 // Registers &82 to &85: a bit for each kind of port, on when set.
 enum PortKind {
   kPortTimex = 0,
@@ -169,7 +191,10 @@ enum PortKind {
   kPortDma = 5,
   kPortJoystick1 = 6,
   kPortJoystick2 = 7,
+  kPortDivMmc = 8,
+  kPortMultiface = 9,
   kPortI2c = 10,
+  kPortSpi = 11,
   kPortUart = 12,
   kPortMouse = 13,
   kPortSprites = 14,
@@ -240,14 +265,14 @@ struct Link {
   std::uint8_t FetchDB();
   void OnExecFetch(std::uint16_t /*address*/) {}
   void IRQCallback() {}
-  void NMICallback() {}
+  void NMICallback();
   void IRQACKCallback();
   void WriteNextRegister(std::uint8_t number, std::uint8_t value);
-  void OnRetn() {}
+  void OnRetn();
 };
 using Cpu = devices::Z80<Link, true>;
 
-class SpecNext final : public MachineBase, private OnScreenKeyboard {
+class SpecNext final : public MachineBase, private OnScreenKeyboard, private DriveLight {
   friend struct Link;
 
 public:
@@ -261,21 +286,31 @@ public:
                       [this](std::span<const std::uint8_t> image, const std::string&, bool restored) {
                         change_program(image, restored);
                       }),
+        card_slot_({"sd", "SD card", {"img"}, false},
+                   [this](std::shared_ptr<devices::DiskImage> image, bool restored) {
+                     change_card(std::move(image), restored);
+                   }),
         debug_(cpu_, [this](std::uint16_t address) { return memory_.read(address); }),
         bus_([this](std::uint16_t address) { return memory_.read(address); },
              [this](std::uint16_t address, std::uint8_t value) { memory_.write(address, value); }) {
     load_roms(params);
     sixty_hz_ = params.sync_settings.get_string("refresh") == "60";
+    full_start_ = params.sync_settings.get_string("start") == "full";
+    if (full_start_ && !has_boot_rom_) {
+      throw std::runtime_error("This start needs the ZX Spectrum Next's boot ROM: see the firmware manager.");
+    }
     joystick_modes_ = {joystick_mode(params.sync_settings.get_string("joystick_1")),
                        joystick_mode(params.sync_settings.get_string("joystick_2"))};
     add_controls();
     wire_chips();
+    bay_.attach(card_slot_);
     bay_.attach(program_slot_);
 
     add_domain(ram_domain_);
     add_domain(bus_);
     offer<MediaBay>(bay_);
     offer<OnScreenKeyboard>(*this);
+    offer<DriveLight>(*this);
     offer_debugger(debug_);
     put_settings(params.settings);
     power_on();
@@ -286,6 +321,7 @@ public:
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
     begin_frame(input);
     sample_controls(input);
+    card_used_ = false;
     begin_picture(flags.render_video);
     if (start_in_ > 0 && --start_in_ == 0) {
       start_program();
@@ -337,6 +373,7 @@ public:
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
     program_slot_.sync_state(archive);
+    card_slot_.sync_state(archive);
     archive.section("specnext", 1, [&] {
       archive.sync_array("registers", std::span(registers_));
       archive.sync("register", register_);
@@ -345,6 +382,19 @@ public:
       archive.sync("frame_lines", timing_.lines);
       archive.sync("reset_kind", reset_kind_);
       archive.sync("start_in", start_in_);
+      archive.sync("has_system", has_system_);
+      archive.sync("machine_type", machine_type_);
+      archive.sync("timing_locked", timing_locked_);
+      archive.sync("setting_up", setting_up_);
+      archive.sync("nmi", nmi_);
+      archive.sync("nmi_bytes", nmi_bytes_);
+      archive.sync("nmi_stackless", nmi_stackless_);
+      archive.sync("nmi_buttons", nmi_held_);
+      archive.sync("card_byte", card_byte_);
+      archive.sync("card_used", card_used_);
+      divmmc_.sync_state(archive);
+      multiface_.sync_state(archive);
+      card_.sync_state(archive);
       archive.sync("stall", stall_);
       archive.sync("last_fetch", last_fetch_);
       archive.sync("timex", timex_);
@@ -381,6 +431,7 @@ public:
     });
     if (archive.is_reading()) {
       set_speed();
+      update_divmmc();
       set_sound_mode();
       dma_.set_exact_length(dma_exact_);
       update_interrupt();
@@ -396,12 +447,54 @@ private:
     if (!rom || rom->size() != Memory::kRomSize) {
       throw std::runtime_error("The ZX Spectrum Next needs the 48K Spectrum's ROM: see the firmware manager.");
     }
-    // Without NextZXOS there is one ROM: it is in the places of all four, and of both alternatives.
-    for (int number = 0; number < 8; ++number) {
-      if (number != 4 && number != 5) { // divMMC's and the Multiface's
-        memory_.load_rom(number, *rom);
+    basic_ = *rom;
+    const auto boot = params.firmware("specnext.boot");
+    has_boot_rom_ = boot && boot->size() == Memory::kPageSize;
+    if (has_boot_rom_) {
+      memory_.load_boot_rom(*boot);
+    }
+  }
+
+  // Puts the ROMs in the memory, as the Next's firmware does at every start. Without NextZXOS there is one ROM: it is
+  // in the places of all four, and of both alternatives.
+  void place_roms() {
+    has_system_ = program_.empty() && (full_start_ ? card_.inserted() : place_system());
+    for (int number = 0; number < 8 && !has_system_; ++number) {
+      if (number != kDivMmcRom && number != kMultifaceRom) {
+        memory_.load_rom(number, basic_);
       }
     }
+  }
+
+  // The ROMs from the card, where NextZXOS and its emulators have them. The Multiface's and the alternative ones may be
+  // missing.
+  bool place_system() {
+    const devices::DiskImage* card = card_slot_.image();
+    if (card == nullptr) {
+      return false;
+    }
+    const auto file = [card](std::string_view name, std::size_t size) {
+      auto bytes = devices::read_fat32_file(*card, "machines/next/" + std::string(name), size);
+      bytes.resize(bytes.size() == size ? size : 0);
+      return bytes;
+    };
+    const auto system = file("enNextZX.rom", 4 * Memory::kRomSize);
+    const auto divmmc = file("enNxtmmc.rom", Memory::kPageSize);
+    if (system.empty() || divmmc.empty()) {
+      return false;
+    }
+    const std::span<const std::uint8_t> roms(system);
+    for (int number = 0; number < 4; ++number) {
+      memory_.load_rom(number, roms.subspan(static_cast<std::size_t>(number) * Memory::kRomSize, Memory::kRomSize));
+    }
+    memory_.load_rom(kDivMmcRom, divmmc);
+    memory_.load_rom(kMultifaceRom, file("enNextMf.rom", Memory::kPageSize));
+    const auto alternative = file("enAltZX.rom", 2 * Memory::kRomSize);
+    if (!alternative.empty()) {
+      memory_.load_rom(6, std::span(alternative).first(Memory::kRomSize));
+      memory_.load_rom(7, std::span(alternative).last(Memory::kRomSize));
+    }
+    return true;
   }
 
   void wire_chips() {
@@ -419,6 +512,7 @@ private:
 
   void power_on() override {
     memory_.power_on();
+    place_roms();
     video_.palette().reset();
     registers_.fill(0);
     registers_[kRegPeripheral1] = static_cast<std::uint8_t>(joystick_bits() | (sixty_hz_ ? 0x04 : 0));
@@ -429,7 +523,17 @@ private:
     registers_[0x89] = 0x8F;
     registers_[0x8A] = 0x3F;
     std::fill_n(registers_.begin() + kRegBusPorts, 3, std::uint8_t{0xFF});
+    setting_up_ = full_start_ && has_system_;
+    if (has_system_ && !setting_up_) { // what the firmware sets from the card's CONFIG.INI
+      registers_[kRegPeripheral2] |= kDriveButtonOn | kNmiButtonOn;
+      registers_[kRegPeripheral3] |= kDacsOn | kTimexReads | kThreeAys;
+    } else if (!has_system_) {
+      registers_[kRegPeripheral5] = 0x01; // no divMMC to come in
+    }
     machine_timing_ = specnext::kTimingPlus3;
+    machine_type_ = specnext::kTimingPlus3;
+    timing_locked_ = false;
+    multiface_.set_type(specnext::Multiface::kPlus3);
     mouse_x_ = 0;
     mouse_y_ = 0;
     set_standard_palettes();
@@ -438,11 +542,15 @@ private:
   void reset_line() override { restart(ResetKind::kSoft); }
 
   void restart(ResetKind kind) {
-    reset_kind_ = kind == ResetKind::kHard ? 2 : 1;
+    if (kind == ResetKind::kHard) {
+      reset_kind_ = setting_up_ ? 4 : 2; // with the firmware's part done, the reset after it is done too
+    } else {
+      reset_kind_ = reset_kind_ == 4 ? 2 : 1;
+    }
     // kept over a reset: the settings of the machine, not of the program
     const auto before = registers_;
     registers_.fill(0);
-    for (const int kept : {0x05, 0x06, 0x08, 0x09, 0x0A, 0x7F, 0x80, 0x81, 0x86, 0x87, 0x88, 0x89, 0x8A}) {
+    for (const int kept : {0x04, 0x05, 0x06, 0x08, 0x09, 0x0A, 0x7F, 0x80, 0x81, 0x86, 0x87, 0x88, 0x89, 0x8A}) {
       registers_[static_cast<std::size_t>(kept)] = before[static_cast<std::size_t>(kept)];
     }
     registers_[kRegPeripheral3] &= static_cast<std::uint8_t>(~kNoContention);
@@ -459,8 +567,23 @@ private:
     registers_[kRegTilesBase] = 0x0C;
     std::fill_n(registers_.begin() + kRegPorts, 3, std::uint8_t{0xFF});
     registers_[kRegPorts + 3] = 0x8F;
+    registers_[kRegDivMmcRestarts] = 0x83;
+    registers_[kRegDivMmcRestarts + 1] = 0x01;
+    registers_[kRegDivMmcRestarts + 3] = 0xCD;
 
     memory_.reset();
+    memory_.set_machine(machine_type_);
+    memory_.set_config(setting_up_, registers_[kRegConfigBank]);
+    memory_.set_boot_rom(setting_up_);
+    divmmc_.reset();
+    multiface_.reset();
+    card_.select(false);
+    card_byte_ = kFloating;
+    nmi_ = 0;
+    nmi_bytes_ = 0;
+    nmi_stackless_ = false;
+    cpu_.SetNonMaskableInterrupt(false);
+    update_divmmc();
     video_.reset();
     copper_.reset();
     ctc_.reset();
@@ -490,7 +613,7 @@ private:
     set_sound_mode();
     start_in_ = 0;
     if (!program_.empty()) {
-      // there is no card with an operating system: a reset starts the program again
+      // it runs without an operating system: a reset starts the program again
       registers_[kRegSpeed] = kFastest;
       set_speed();
       start_in_ = kStartFrames;
@@ -551,6 +674,110 @@ private:
       power_on();
     }
   }
+
+  // ---- the SD card ----
+  // A card with an operating system starts it, unless one is running already: then it is a card like any other.
+  void change_card(std::shared_ptr<devices::DiskImage> image, bool restored) {
+    const bool starts = image != nullptr && !restored && !has_system_ && program_.empty();
+    card_.insert(std::move(image));
+    if (starts) {
+      power_on();
+    }
+  }
+
+  // Port &E7 chooses what the SPI bus reaches: FE is the card. The second socket is empty.
+  void select_card(std::uint8_t value) {
+    const bool swapped = (registers_[kRegPeripheral5] & 0x20) != 0;
+    card_.select((value & 3) == (swapped ? 1 : 2));
+  }
+  // A read of port &EB gives the byte that came with the last one sent, and sends FF for the next.
+  std::uint8_t exchange(std::uint8_t value) {
+    card_used_ = true;
+    return std::exchange(card_byte_, card_.exchange(value));
+  }
+
+  // ---- divMMC, the Multiface and NMIs ----
+  void update_divmmc() {
+    const bool there = port_on(kPortDivMmc);
+    divmmc_enters_ = there && (registers_[kRegPeripheral5] & kEntersByItself) != 0;
+    if (!divmmc_enters_) {
+      divmmc_.leave();
+    }
+    memory_.set_divmmc(there && divmmc_.in(), divmmc_.ram_for_rom(), divmmc_.page());
+  }
+  void update_multiface() { memory_.set_multiface(multiface_.in()); }
+
+  // The rest of a fetch below &4000, where divMMC and the Multiface come in and go out.
+  std::uint8_t fetch_low(std::uint16_t address) {
+    if (address == 0x0066 && !multiface_.in()) {
+      multiface_.fetch_nmi();
+      update_multiface();
+    }
+    if (!divmmc_enters_) {
+      return memory_.read(address);
+    }
+    const DivMmc::EntryPoints entries{registers_[kRegDivMmcRestarts], registers_[kRegDivMmcRestarts + 1],
+                                      registers_[kRegDivMmcRestarts + 2], registers_[kRegDivMmcRestarts + 3]};
+    if (divmmc_.begin_fetch(address, entries, memory_.rom3(address))) {
+      update_divmmc();
+    }
+    const std::uint8_t opcode = memory_.read(address);
+    if (divmmc_.end_fetch()) {
+      update_divmmc();
+    }
+    return opcode;
+  }
+
+  void ask_nmi(int which) {
+    if (setting_up_ || nmi_ != 0) {
+      return;
+    }
+    nmi_ = static_cast<std::uint8_t>(which);
+    if (which == kMultifaceNmi) {
+      multiface_.press();
+    } else {
+      divmmc_.press_button();
+    }
+    cpu_.SetNonMaskableInterrupt(true);
+  }
+
+  // Register &C0 bit 3: the address to go back to is in registers &C2 and &C3, and the stack isn't touched.
+  void accept_nmi() {
+    nmi_stackless_ = (registers_[kRegInterruptControl] & kStacklessNmi) != 0;
+    nmi_bytes_ = nmi_stackless_ ? 2 : 0;
+  }
+  void return_from_nmi() {
+    nmi_ = 0;
+    nmi_stackless_ = false;
+    cpu_.SetNonMaskableInterrupt(false);
+    multiface_.leave();
+    divmmc_.leave();
+    update_multiface();
+    update_divmmc();
+  }
+
+  // What the Multiface reads of the paging ports.
+  [[nodiscard]] std::uint8_t multiface_answer(std::uint16_t port) const {
+    if (multiface_.type() != specnext::Multiface::kPlus3) {
+      return static_cast<std::uint8_t>(((memory_.port_7ffd() & 8) << 4) | 0x7F);
+    }
+    switch (port >> 12) {
+    case 0x1:
+      return memory_.port_1ffd();
+    case 0x7:
+      return memory_.port_7ffd();
+    case 0xD:
+      return memory_.port_dffd();
+    case 0xE:
+      return memory_.port_eff7() & 0xC0;
+    default:
+      return static_cast<std::uint8_t>(video_.border());
+    }
+  }
+
+  // ---- emu::DriveLight ----
+  [[nodiscard]] bool light_on() const override { return card_used_; }
+  [[nodiscard]] std::string light_label() const override { return "SD card"; }
 
   // Does what NextZXOS's loader does, at once.
   void start_program() {
@@ -818,9 +1045,12 @@ private:
 
   std::uint8_t fetch(std::uint16_t address) {
     wait_for_memory(address);
-    const std::uint8_t opcode = memory_.read(address);
+    const std::uint8_t opcode = address < 0x4000 ? fetch_low(address) : memory_.read(address);
     if (last_fetch_ == 0xED && opcode == 0x4D) {
       return_from_interrupt();
+    }
+    if (nmi_stackless_ && last_fetch_ == 0xED && opcode == 0x45) {
+      nmi_bytes_ = 2;
     }
     last_fetch_ = opcode;
     return opcode;
@@ -958,6 +1188,14 @@ private:
 
   std::uint8_t read_port(std::uint16_t port) {
     const int low = port & 0xFF;
+    if ((low & 0x5F) == 0x1F && port_on(kPortMultiface)) { // 1F, 3F, 9F or BF
+      const bool answers = low == multiface_.port_in() && multiface_.answers();
+      multiface_.read_port(low);
+      update_multiface();
+      if (answers) {
+        return multiface_answer(port);
+      }
+    }
     if ((port & 1) == 0) {
       polled_ = true;
       const int keys = keyboard_.read(static_cast<std::uint8_t>(port >> 8));
@@ -977,8 +1215,10 @@ private:
       return port_on(low == 0x6B ? kPortDma : kPortZ80Dma) ? dma_.read() : kFloating;
     case 0xDF:
       return read_mouse(port);
-    case 0xE3: // divMMC, not there yet
-      return 0;
+    case 0xE3:
+      return port_on(kPortDivMmc) ? divmmc_.read() : std::uint8_t{0};
+    case 0xEB:
+      return port_on(kPortSpi) ? exchange(0xFF) : kFloating;
     default:
       break;
     }
@@ -1026,9 +1266,29 @@ private:
       write_ula(value);
       return;
     }
+    if ((low & 0x5F) == 0x1F && port_on(kPortMultiface)) {
+      multiface_.write_port(low);
+    }
     switch (low) {
     case 0x3B:
       write_next_port(port, value);
+      return;
+    case 0xE3:
+      if (port_on(kPortDivMmc)) {
+        divmmc_.write(value);
+        update_divmmc();
+      }
+      return;
+    case 0xE7:
+      if (port_on(kPortSpi)) {
+        select_card(value);
+      }
+      return;
+    case 0xEB:
+      if (port_on(kPortSpi)) {
+        card_byte_ = kFloating;
+        static_cast<void>(exchange(value));
+      }
       return;
     case 0xFF:
       if (port_on(kPortTimex)) {
@@ -1227,10 +1487,29 @@ private:
     case kRegReset:
       if ((value & 3) != 0) {
         reset_wanted_ = (value & 2) != 0 ? ResetKind::kHard : ResetKind::kSoft;
+      } else if ((value & (kMultifaceNmi | kDivMmcNmi)) != 0) {
+        ask_nmi((value & kMultifaceNmi) != 0 ? kMultifaceNmi : kDivMmcNmi);
       }
       return;
     case kRegMachine:
-      set_machine_timing(value);
+      choose_machine(value);
+      return;
+    case kRegConfigBank:
+      registers_[index] = value & 0x7F;
+      memory_.set_config(setting_up_, value);
+      return;
+    case kRegPeripheral5:
+      // what the Multiface is and which socket is first are only for the menu before the machine starts
+      registers_[index] = static_cast<std::uint8_t>(setting_up_ ? value : (registers_[index] & 0xE0) | (value & 0x1F));
+      multiface_.set_type(registers_[index] >> 6);
+      update_divmmc();
+      return;
+    case kRegPorts:
+    case kRegPorts + 1:
+    case kRegPorts + 2:
+    case kRegPorts + 3:
+      registers_[index] = value;
+      update_divmmc();
       return;
     case kRegPeripheral2:
     case kRegPeripheral4:
@@ -1238,6 +1517,10 @@ private:
       registers_[index] = value;
       set_sound_mode();
       video_.sprites().set_tied((registers_[kRegPeripheral4] & 0x10) != 0);
+      if (number == kRegPeripheral4 && (value & 0x08) != 0) {
+        divmmc_.release_ram();
+        update_divmmc();
+      }
       return;
     case kRegSpeed:
       registers_[index] = value & 3;
@@ -1384,10 +1667,12 @@ private:
     case kRegSubVersion:
       return kCoreSubVersion;
     case kRegReset:
-      return reset_kind_;
+      return static_cast<std::uint8_t>(nmi_ | (reset_kind_ & 3));
+    case kRegCore: // the two buttons on the case
+      return nmi_held_;
     case kRegMachine:
       return static_cast<std::uint8_t>((palette_second_byte_ ? 0x80 : 0) | (machine_timing_ << 4) |
-                                       specnext::kTimingPlus3);
+                                       (timing_locked_ ? 0x08 : 0) | machine_type_);
     case kRegSpeed:
       return static_cast<std::uint8_t>(registers_[index] * 0x11);
     case kRegPeripheral3:
@@ -1443,12 +1728,28 @@ private:
     }
   }
 
-  // Bits 6-4 choose the timing, if bit 7 is set. The rest is for the menu before the machine starts.
-  void set_machine_timing(std::uint8_t value) {
-    if ((value & 0x80) == 0) {
-      return;
+  // Register &03: bits 6-4 choose the timing, if bit 7 is set, and bit 3 locks it or lets it go. Before the machine
+  // starts bits 2-0 are the machine, which ends the setting up; 7 begins it again.
+  void choose_machine(std::uint8_t value) {
+    memory_.set_boot_rom(false);
+    if ((value & 0x88) == 0x80 && !timing_locked_) {
+      set_machine_timing((value >> 4) & 7);
     }
-    const int wanted = (value >> 4) & 7;
+    if ((value & 0x08) != 0) {
+      timing_locked_ = !timing_locked_;
+    }
+    const int machine = value & 7;
+    if (setting_up_ && machine >= 1 && machine <= 4) {
+      machine_type_ = static_cast<std::uint8_t>(machine);
+      memory_.set_machine(machine);
+    }
+    if (machine != 0) {
+      setting_up_ = machine == 7;
+      memory_.set_config(setting_up_, registers_[kRegConfigBank]);
+    }
+  }
+
+  void set_machine_timing(int wanted) {
     machine_timing_ = static_cast<std::uint8_t>(wanted == 0   ? specnext::kTiming48K
                                                 : wanted <= 4 ? wanted
                                                               : specnext::kTimingPlus3);
@@ -1530,6 +1831,8 @@ private:
     mouse_buttons_[0] = controller_.add_button("Mouse Right", "Mouse");
     mouse_buttons_[1] = controller_.add_button("Mouse Left", "Mouse");
     mouse_buttons_[2] = controller_.add_button("Mouse Middle", "Mouse");
+    nmi_buttons_[0] = controller_.add_button("NMI Button", "Case");
+    nmi_buttons_[1] = controller_.add_button("Drive Button", "Case");
     add_power_buttons();
   }
 
@@ -1543,6 +1846,7 @@ private:
       pad_down_[player] = static_cast<std::uint8_t>(down);
       press_pad_keys(pad_mode(player), down);
     }
+    sample_nmi_buttons(input);
     mouse_x_ = static_cast<std::uint8_t>(mouse_x_ + input.axis(mouse_axes_[0]));
     mouse_y_ = static_cast<std::uint8_t>(mouse_y_ - input.axis(mouse_axes_[1])); // it counts upwards
     mouse_down_ = 0;
@@ -1550,6 +1854,18 @@ private:
       if (input.pressed(mouse_buttons_[button])) {
         mouse_down_ = static_cast<std::uint8_t>(mouse_down_ | (1 << button));
       }
+    }
+  }
+
+  void sample_nmi_buttons(const InputFrame& input) {
+    const int before = nmi_held_;
+    nmi_held_ = static_cast<std::uint8_t>((input.pressed(nmi_buttons_[0]) ? 1 : 0) |
+                                          (input.pressed(nmi_buttons_[1]) ? 2 : 0));
+    const int pressed = nmi_held_ & ~before;
+    if ((pressed & 1) != 0 && (registers_[kRegPeripheral2] & kNmiButtonOn) != 0) {
+      ask_nmi(kMultifaceNmi);
+    } else if ((pressed & 2) != 0 && (registers_[kRegPeripheral2] & kDriveButtonOn) != 0) {
+      ask_nmi(kDivMmcNmi);
     }
   }
 
@@ -1608,6 +1924,9 @@ private:
   [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override { return keyboard_.layout(); }
   [[nodiscard]] KeyboardStyle keyboard_style() const override { return {"specnext"}; }
 
+  static constexpr int kDivMmcRom = 4;
+  static constexpr int kMultifaceRom = 5;
+
   // ---- the parts ----
   specnext::Registers registers_{};
   Memory memory_;
@@ -1621,10 +1940,17 @@ private:
   devices::Dac8 dac_ad_{"ad"};
   devices::Dac8 dac_bc_{"bc"};
   devices::OneBitBeeper beeper_{"speaker"};
+  DivMmc divmmc_;
+  specnext::Multiface multiface_;
+  devices::SdCard card_;
   SlotBay bay_;
   ImageSlot program_slot_;
+  ImageFileSlot card_slot_;
   std::vector<std::uint8_t> program_; // the .nex that is in
   NexProgram nex_;                    // what is in it
+  std::vector<std::uint8_t> basic_;   // the 48K's ROM
+  bool has_boot_rom_ = false;
+  bool full_start_ = false; // through the boot ROM and the firmware on the card
 
   // ---- time ----
   Timing timing_ = specnext::timing_for(specnext::kTimingPlus3, false);
@@ -1643,6 +1969,17 @@ private:
   std::uint8_t reset_kind_ = 2; // register &02: 1 after a soft reset, 2 after power-on
   ResetKind reset_wanted_ = ResetKind::kNone;
   int start_in_ = 0; // frames until the program starts
+  bool has_system_ = false; // the ROMs are the card's, or its firmware puts them in
+  std::uint8_t machine_type_ = specnext::kTimingPlus3; // register &03, with the numbers of the timings
+  bool timing_locked_ = false;
+  bool setting_up_ = false; // the firmware's part, before the machine starts
+  bool divmmc_enters_ = false; // by itself: worked out from the registers
+  std::uint8_t nmi_ = 0; // which one is going on, as in register &02
+  int nmi_bytes_ = 0; // of the address to go back to, still to be kept in or read from the registers
+  bool nmi_stackless_ = false;
+  std::uint8_t nmi_held_ = 0;
+  std::uint8_t card_byte_ = kFloating; // the last that the card sent
+  bool card_used_ = false; // in this frame
   std::uint8_t last_fetch_ = 0;
   std::uint8_t timex_ = 0;
   bool ear_ = false;
@@ -1670,6 +2007,7 @@ private:
   std::array<std::uint8_t, 2> pad_down_{};
   std::array<std::size_t, 2> mouse_axes_{};
   std::array<std::size_t, 3> mouse_buttons_{};
+  std::array<std::size_t, 2> nmi_buttons_{};
   std::uint8_t mouse_x_ = 0;
   std::uint8_t mouse_y_ = 0;
   std::uint8_t mouse_down_ = 0;
@@ -1683,6 +2021,9 @@ std::uint8_t Link::FetchMemory(std::uint16_t address) { return machine_->fetch(a
 std::uint8_t Link::ReadMemory(std::uint16_t address) {
   machine_->debug_.ram_access(address, false);
   machine_->wait_for_memory(address);
+  if (machine_->nmi_bytes_ != 0) {
+    return machine_->registers_[--machine_->nmi_bytes_ == 1 ? kRegNmiReturnLow : kRegNmiReturnHigh];
+  }
   return machine_->memory_.read(address);
 }
 void Link::WriteMemory(std::uint16_t address, std::uint8_t value) {
@@ -1690,11 +2031,17 @@ void Link::WriteMemory(std::uint16_t address, std::uint8_t value) {
   if (machine_->step_ != 1) {
     machine_->wait_for_memory(address);
   }
+  if (machine_->nmi_bytes_ != 0) {
+    machine_->registers_[--machine_->nmi_bytes_ == 1 ? kRegNmiReturnHigh : kRegNmiReturnLow] = value;
+    return;
+  }
   machine_->store(address, value);
 }
 std::uint8_t Link::ReadHardware(std::uint16_t port) { return machine_->read_port(port); }
 void Link::WriteHardware(std::uint16_t port, std::uint8_t value) { machine_->write_port(port, value); }
 std::uint8_t Link::FetchDB() { return machine_->vector_; }
+void Link::NMICallback() { machine_->accept_nmi(); }
+void Link::OnRetn() { machine_->return_from_nmi(); }
 void Link::IRQACKCallback() { machine_->acknowledge_interrupt(); }
 void Link::WriteNextRegister(std::uint8_t number, std::uint8_t value) {
   machine_->write_register(number, value, machine_->clock_);
@@ -1713,7 +2060,8 @@ public:
                                 "SpecNext ZX Spectrum Next",
                                 "MAME and Vitrine contributors",
                                 "The Spectrum taken further: up to 28 MHz, hardware sprites, 256-colour layers, a "
-                                "copper, a DMA and three sound chips. It runs .nex programs.",
+                                "copper, a DMA and three sound chips. It starts NextZXOS from an SD card, and .nex "
+                                "programs.",
                                 "SpecNext",
                                 2020};
     return kInfo;
@@ -1723,7 +2071,7 @@ public:
     static constexpr emu::ModelParts kParts[] = {
         {"", "Z80N (in an FPGA), 3.5 to 28 MHz",
          "ULA with Timex's modes and ULA+; Layer 2 up to 640x256; tilemap; 128 sprites; 512 colours",
-         "Three AY-3-8912 or YM2149, four 8-bit DACs, beeper", "2 MB", ".nex programs"},
+         "Three AY-3-8912 or YM2149, four 8-bit DACs, beeper", "2 MB", "SD card, .nex programs"},
     };
     return kParts;
   }
@@ -1735,6 +2083,9 @@ public:
                       {{"next", "ZX Spectrum Next"}});
       schema.add_enum("refresh", "Picture", "Pictures a second at power-on. A program may change it.", "50",
                       {{"50", "50 Hz"}, {"60", "60 Hz"}});
+      schema.add_enum("start", "Start", "How the machine comes to the SD card's operating system.", "fast",
+                      {{"fast", "At once, with the ROMs that are on the card"},
+                       {"full", "Through the boot ROM and the card's firmware"}});
       std::vector<SettingOption> modes;
       for (const JoystickMode& mode : kJoystickModes) {
         modes.push_back({mode.id, mode.name});
@@ -1764,7 +2115,11 @@ public:
         {"specnext.rom48",
          "ZX Spectrum 48K ROM",
          true,
-         {{"5ea7c2b824672e914525d1d5c419d71b84a426a2", Memory::kRomSize, "48K ROM"}}}};
+         {{"5ea7c2b824672e914525d1d5c419d71b84a426a2", Memory::kRomSize, "48K ROM"}}},
+        {"specnext.boot",
+         "ZX Spectrum Next boot ROM, for the full start",
+         false,
+         {{"acf5112e831be8c73952b8513fab33a427e88cf8", Memory::kPageSize, "3.02.04, a release candidate"}}}};
     return kFirmware;
   }
 

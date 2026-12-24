@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "devices/storage/sd_card/fat32_card.h"
+#include "devices/storage/sd_card/fat32_files.h"
 #include "devices/storage/sd_card/sd_card.h"
 #include "media/filesystems/filing_system.h"
 #include "media/medium/medium.h"
@@ -19,6 +20,7 @@ namespace {
 using vitrine::devices::CardFile;
 using vitrine::devices::DiskImage;
 using vitrine::devices::make_fat32_card;
+using vitrine::devices::read_fat32_file;
 using vitrine::devices::SdCard;
 using vitrine::emu::StateArchive;
 
@@ -110,6 +112,53 @@ TEST_CASE("SD card: it starts up, and reads, writes and streams blocks", "[x16]"
   skip(card, 2);
   CHECK(command(card, 17, kSectors) == 0x00);
   CHECK(card.exchange(0xFF) == 0x08); // past the end
+}
+
+TEST_CASE("SD card: blocks written one after another, and its name", "[x16][specnext]") {
+  const auto image = DiskImage::open(numbered_sectors());
+  SdCard card;
+  card.insert(image);
+  start(card);
+  CHECK(command(card, 10) == 0x00);
+  CHECK(next_byte(card) == 0xFE);
+  skip(card, 3);
+  CHECK(card.exchange(0xFF) == 'V');
+  skip(card, 14);
+
+  CHECK(command(card, 25, 20) == 0x00);
+  for (const int value : {0x21, 0x22}) {
+    static_cast<void>(card.exchange(0xFC));
+    for (int index = 0; index < 514; ++index) {
+      static_cast<void>(card.exchange(static_cast<std::uint8_t>(value)));
+    }
+    CHECK(card.exchange(0xFF) == 0x05);
+    skip(card, 2);
+  }
+  static_cast<void>(card.exchange(0xFD));
+  skip(card, 2);
+  CHECK(command(card, 13) == 0x00);
+  DiskImage::Sector sector{};
+  REQUIRE(image->read(20, sector));
+  CHECK(sector[511] == 0x21);
+  REQUIRE(image->read(21, sector));
+  CHECK(sector[0] == 0x22);
+  REQUIRE(image->read(22, sector));
+  CHECK(sector[0] == 22);
+}
+
+TEST_CASE("SD card: a file out of its image", "[x16][specnext]") {
+  std::vector<std::uint8_t> tiles(70000);
+  for (std::size_t index = 0; index < tiles.size(); ++index) {
+    tiles[index] = static_cast<std::uint8_t>(index * 7 >> 3);
+  }
+  const std::vector<CardFile> files{{"machines/next/a Long Name.rom", tiles}, {"TOP.BIN", {1, 2, 3}}};
+  const auto card = DiskImage::open(make_fat32_card(files));
+  CHECK(read_fat32_file(*card, "Machines/NEXT/a long name.ROM", 70000) == tiles);
+  CHECK(read_fat32_file(*card, "top.bin", 100) == files[1].data);
+  CHECK(read_fat32_file(*card, "machines/next/a long name.rom", 69999).empty());
+  CHECK(read_fat32_file(*card, "machines/other/x", 100).empty());
+  CHECK(read_fat32_file(*card, "machines/next", 100).empty());
+  CHECK(read_fat32_file(*DiskImage::open(numbered_sectors()), "top.bin", 100).empty());
 }
 
 TEST_CASE("SD card: a state in the middle of a block", "[x16]") {
