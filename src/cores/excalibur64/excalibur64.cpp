@@ -302,6 +302,7 @@ private:
   void reset_line() override {
     cpu_.ResetLine();
     ppi_.reset();
+    printer_.strobe(false); // its port is an input until the ROM sets the chip
     serial_.reset();
     dma_.reset();
     dma_wait_ = 0;

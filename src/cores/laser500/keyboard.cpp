@@ -120,7 +120,7 @@ std::vector<MatrixRow> rows_500() {
                         key(10, 1, "Key Right", "→", "", "Right", 1.5f, kModifier)});
 
   append(rows[5].keys, {key(-1, 0, "Key Reset", "RESET", "", "End", 1.5f, kModifier), gap(0.5f),
-                        key(10, 6, "Key Caps Lock", "CAP LOCK", "", "Caps Lock", 1.5f, kModifier), kSpace, gap(4.8f),
+                        key(10, 6, "Key Caps Lock", "CAP LOCK", "", "CapsLock", 1.5f, kModifier), kSpace, gap(4.8f),
                         key(10, 0, "Key Down", "↓", "", "Down", 1.0f, kModifier)});
   return rows;
 }

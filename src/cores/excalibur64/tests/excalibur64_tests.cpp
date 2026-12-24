@@ -71,6 +71,21 @@ void start_basic(TestMachine& machine) {
   machine.run(10);
 }
 
+// What Return, after `line`, sends to the printer.
+std::string printed_by(TestMachine& machine, std::string_view line) {
+  type(machine, line);
+  std::string printed;
+  const auto idle = machine.session().make_input();
+  auto enter = machine.session().make_input();
+  enter.set_pressed(*machine.session().controller().find_button("Key Return"), true);
+  for (int frame = 0; frame < 60; ++frame) {
+    machine.session().run_frame(frame < 4 ? enter : idle);
+    const auto bytes = machine.session().core().service<emu::Printer>()->printed();
+    printed.append(bytes.begin(), bytes.end());
+  }
+  return printed;
+}
+
 } // namespace
 
 TEST_CASE("Excalibur 64 starts BASIC (local)", "[excalibur64][local]") {
@@ -118,6 +133,12 @@ TEST_CASE("Excalibur 64 speaker (local)", "[excalibur64][local]") {
     lowest = std::min(lowest, sample);
   }
   CHECK(highest - lowest > 1000);
+}
+
+TEST_CASE("Excalibur 64 printer (local)", "[excalibur64][local]") {
+  TestMachine machine("excalibur64", "excalibur-64");
+  start_basic(machine);
+  CHECK(printed_by(machine, "LPRINT \"HI\"") == "HI\r\n");
 }
 
 TEST_CASE("Excalibur 64 saves a program and loads it back (local)", "[excalibur64][local]") {

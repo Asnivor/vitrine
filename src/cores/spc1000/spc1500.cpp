@@ -67,7 +67,7 @@ constexpr std::uint8_t kMotorPulse = 0x80;
 constexpr int kTapeOut = 0x01;
 constexpr int kFortyColumns = 0x04;
 constexpr int kOnePlane = 0x20;
-constexpr int kPrinterStrobe = 0x80;
+constexpr int kPrinterStrobe = 0x80; // low
 
 constexpr int kPortA = 14;
 constexpr std::size_t kKeyLines = 10;
@@ -275,6 +275,7 @@ private:
     several_planes_ = false;
     port_c_ = 0;
     ppi_.reset();
+    printer_.strobe(false); // its port is an input until the ROM sets the chip
     sound_.update(synth_, static_cast<int>(sound_time()));
     sound_.reset();
     port_b_ = kIplRom;
@@ -425,7 +426,7 @@ private:
     const bool level = (latch & kTapeOut) == 0;
     cassette_.output(level);
     tape_sound_.set_level(synth_, sound_time(), level);
-    printer_.strobe((latch & kPrinterStrobe) != 0);
+    printer_.strobe((latch & kPrinterStrobe) == 0);
   }
   [[nodiscard]] int ppi_port_c_pins() { return 0xFF; }
 

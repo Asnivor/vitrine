@@ -40,7 +40,7 @@ std::vector<MatrixRow> keyboard_rows() {
         key(5, 0, "Key [", "[", "{", "["), key(5, 2, "Key ]", "]", "}", "]")},
        0.2f},
       {{key(1, 4, "Key Ctrl", "CTRL", "", "Left Ctrl, Right Ctrl", 1.2f, kShift),
-        key(-1, 0, "Key Caps Lock", "CAP LOCK", "", "Caps Lock", 1.6f, kModifier), key(0, 6, "Key A", "A", "", "A"),
+        key(-1, 0, "Key Caps Lock", "CAP LOCK", "", "CapsLock", 1.6f, kModifier), key(0, 6, "Key A", "A", "", "A"),
         key(6, 5, "Key S", "S", "", "S"), key(6, 4, "Key D", "D", "", "D"), key(6, 0, "Key F", "F", "", "F"),
         key(3, 5, "Key G", "G", "", "G"), key(3, 7, "Key H", "H", "", "H"), key(3, 4, "Key J", "J", "", "J"),
         key(3, 6, "Key K", "K", "", "K"), key(3, 1, "Key L", "L", "", "L"), key(3, 3, "Key ;", ";", ":", ";"),

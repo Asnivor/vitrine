@@ -245,7 +245,7 @@ Neither have the Toshiba Pasopia and Pasopia 7, for the same reason.
 | `ql/ql.png`, `ql/ql_us.png`, `ql/ql_de.png`, `ql/ql_es.png`, `ql/ql_it.png`, `ql/ql_gr.png` | [Sinclair QL Top (cutout).png](https://commons.wikimedia.org/wiki/File:Sinclair_QL_Top_(cutout).png), already cut out. A British QL; the US and national ones have the same case with other legends on some keys, and no free photograph of those was found | Ewx; cut out by its Commons uploader | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
 | `mc1000/mc-1000.png`, `mc1000/gem-1000.png` | [CCE MC 1000.jpg](https://commons.wikimedia.org/wiki/File:CCE_MC_1000.jpg). Cut out along its edges; the GEM 1000, whose design it is, has the same case under another badge | Sintegrity | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | `excalibur64/excalibur-64.png` | [Excalibur 64.jpg](https://commons.wikimedia.org/wiki/File:Excalibur_64.jpg). Cut out along its edges | Excally | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
-| `laser500/laser-700.png`, `laser500/laser-500.png`, `laser500/laser-350.png` | [VtechLaser700.jpg](https://commons.wikimedia.org/wiki/File:VtechLaser700.jpg). Cut out along its edges; it stands in for the 500 and 350, of which no free photograph was found | Shobushin | Public domain |
+| `laser500/laser-700.png`, `laser500/laser-500.png` | [VtechLaser700.jpg](https://commons.wikimedia.org/wiki/File:VtechLaser700.jpg). Cut out along its edges; the 500, of which no free photograph was found, has the same case and keys under another badge | Shobushin | Public domain |
 | `dai/dai.png`, `dai/indata.png` | [InData DAI computer (overhead view 1) (T Conté).jpg](https://commons.wikimedia.org/wiki/File:InData_DAI_computer_(overhead_view_1)_(T_Cont%C3%A9).jpg). One with InData's badge; the first DAI has the same case, with its own badge and dark keys. Cut out along the case's edges | Thomas Conté | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |
 
 Not pictured (2026-12-19), as no usable free photograph was found on Commons: the PC-8001 and PC-8001mkII (the
@@ -256,8 +256,6 @@ opened), the Amiga 4000 (only on cluttered desks, or a later black clone) and th
 labels or its remote on top). Also searched without a usable result: the SX-64 (only on a wooden floor or a
 cloth that GrabCut can't separate cleanly), the TO9 (Commons' "TO9" is a TO9+), the Ohio Scientific Challenger 1P and
 UK101, the CBM P500 and 700 series, the Philips NMS 8245, the Sony HB-F1XD and HB-F1XV, the X1turbo
-(cut off by the frame), the Hector HRX and MX models, the Interact and Victor, and the Microtan's Micron. The Coleco Adam has one model and starts without the picker.
-Added 2026-12-23: the Samsung SPC-1000 (Commons' only picture looks like a page of a brochure, so its public domain
-claim is doubtful).
 (cut off by the frame), the Hector HRX and MX models, the Interact and Victor, and the Microtan's Micron. Added 2026-12-24: the Aamber Pegasus, the
-Applix 1616, the Transam Triton, the Powertran Cortex and the Polycorp Poly, of which Commons has no photograph. The Coleco Adam has one model and starts without the picker.
+Applix 1616, the Transam Triton, the Powertran Cortex and the Polycorp Poly, of which Commons has no photograph; the Samsung SPC-1000 (Commons' only picture looks like a page of a brochure, so its
+public domain claim is doubtful) and SPC-1500, and the VTech Laser 350, whose keyboard isn't the 500's. The Coleco Adam has one model and starts without the picker.

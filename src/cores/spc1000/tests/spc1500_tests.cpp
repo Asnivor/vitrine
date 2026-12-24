@@ -119,6 +119,24 @@ TEST_CASE("SPC-1500 switches (local)", "[spc1000][spc1500][local]") {
   CHECK(fine.lit_pixels() > 500);
 }
 
+TEST_CASE("SPC-1500 printer (local)", "[spc1000][spc1500][local]") {
+  TestMachine machine("spc1000", "spc-1500");
+  start_basic(machine);
+  type(machine, "LPRINT \"HI\"");
+  std::string printed;
+  const auto idle = machine.session().make_input();
+  auto enter = machine.session().make_input();
+  enter.set_pressed(*machine.session().controller().find_button("Key Return"), true);
+  for (int frame = 0; frame < 60; ++frame) {
+    machine.session().run_frame(frame < 4 ? enter : idle);
+    const auto bytes = machine.session().core().service<emu::Printer>()->printed();
+    printed.append(bytes.begin(), bytes.end());
+  }
+  // characters go as pictures: ESC L, how many columns, and the columns
+  CHECK(printed.starts_with(std::string("\x1BL\x12\0\xFF", 5)));
+  CHECK(printed.ends_with("\r"));
+}
+
 TEST_CASE("SPC-1500 saves a program and loads it back (local)", "[spc1000][spc1500][local]") {
   int real_time = 0;
   for (const bool accelerate : {false, true}) {
