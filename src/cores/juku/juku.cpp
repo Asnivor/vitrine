@@ -81,6 +81,16 @@ constexpr int kFrameChannel = 2;
 constexpr int kBaudClocks = 8;
 constexpr int kBaudStates = 13;
 
+// The disk controller on a card of its own, for the monitors that look for it there: ports &30 to &33 are the chip's,
+// &34 is a latch, and &35 is the data register without the wait for a byte. Nothing documents the card: this is how the
+// monitor no. 32 uses it (&E5C0 to &E7E6, as it runs).
+constexpr int kCardLatch = 4;
+constexpr int kCardDataNoWait = 5;
+constexpr int kCardMotor = 0x04;
+constexpr int kCardSingleDensity = 0x10;
+constexpr int kCardSecondDrive = 0x20;
+constexpr int kCardSecondSide = 0x40;
+
 constexpr int kMouseLines = 26; // it looks at the ball 600 times a second
 
 constexpr int kHeldStates = 16; // one step while Reset is down
@@ -88,20 +98,33 @@ constexpr int kHeldStates = 16; // one step while Reset is down
 constexpr const char* kDefaultModel = "e5104";
 constexpr const char* kFirstModel = "e5101";
 
+// The disk controllers a monitor may expect.
+enum class DiskPlace : std::uint8_t {
+  MainBoard,
+  MainBoardInverted, // a KR1818VG91 (1791) or a 1792, whose data lines are the other way up: these monitors turn every
+                     // byte
+  Card,
+};
+
 struct RomFile {
   const char* id; // its firmware's, and a setting's value
   const char* label;
   std::size_t size;
   const char* sha1;
+  DiskPlace disk = DiskPlace::MainBoard; // where it looks for the disk controller
 };
 constexpr std::array<RomFile, 7> kMonitors = {{
     {"3.43m-37", "RomBios 3.43m, no. 37 (E5104)", kRomSize, "29366d74c0e27129f2484a973f7a6de659b90cf4"},
-    {"2.43-32", "RomBios 2.43, no. 32 (tape and disk)", kRomSize, "57311d53f6fe1e87e0755990f400253caccd4795"},
-    {"3.3", "Monitor 3.3, with BASIC", kRomSize, "76407d99bf83035ef526d980c9468cb04972608c"},
-    {"3.42-24", "RomBios 3.42, no. 24", kRomSize, "a7185d747c94cd519868692ed3d10fade90dd6d5"},
+    {"2.43-32", "RomBios 2.43, no. 32 (tape and disk)", kRomSize, "57311d53f6fe1e87e0755990f400253caccd4795",
+     DiskPlace::Card},
+    {"3.3", "Monitor 3.3, with BASIC", kRomSize, "76407d99bf83035ef526d980c9468cb04972608c",
+     DiskPlace::MainBoardInverted},
+    {"3.42-24", "RomBios 3.42, no. 24 (for another keyboard)", kRomSize, "a7185d747c94cd519868692ed3d10fade90dd6d5",
+     DiskPlace::MainBoardInverted},
     {"3.43-31", "RomBios 3.43, no. 31", kRomSize, "73d62c032be1de06c0dd5618f4abccd4d0f3a329"},
     {"3.43m-35", "RomBios 3.43m, no. 35", kRomSize, "7aa03497d88cfab9315aa3987765bc06ecb70013"},
-    {"2.43m-43", "RomBios 2.43m, no. 43 (for a PC's keyboard)", kRomSize, "a7419bfd8249871cc7dbf5c6ea85022d6963fc9a"},
+    {"2.43m-43", "RomBios 2.43m, no. 43 (for a PC's keyboard)", kRomSize, "a7419bfd8249871cc7dbf5c6ea85022d6963fc9a",
+     DiskPlace::Card},
 }};
 constexpr RomFile kBasic = {"jbasic", "JBASIC 1.1 cartridge", 0x2000, "27e40395e8b49e2f9febf2b23773fbfe251befcf"};
 
@@ -150,6 +173,7 @@ public:
       : MachineBase("Juku", kClockHz, kFrameStates), link_{this}, cpu_(link_), ppi_(lines_),
         printer_ppi_(printer_lines_), keyboard_(controller_), mouse_(controller_),
         monitor_(load_rom(params, monitor_rom(params.sync_settings.get_string("monitor")))),
+        disk_place_(monitor_rom(params.sync_settings.get_string("monitor")).disk),
         disks_(kDiskGeometry, {"juk", "imd", "td0", "hfe", "scp"}, kClockHz), light_(disks_),
         debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
         bus_([this](std::uint16_t address) { return peek(address); },
@@ -351,12 +375,17 @@ private:
 
   void port_c_changed(int value) {
     mode_ = value & kMode;
-    disks_.catch_up(now());
-    disks_.select((value & kSecondDrive) != 0 ? 1 : 0, (value & kSecondSide) != 0 ? 1 : 0,
-                  (value & kSingleDensity) == 0, (value & kMotor) != 0);
+    if (disk_place_ != DiskPlace::Card) {
+      disks_.catch_up(now());
+      disks_.select((value & kSecondDrive) != 0 ? 1 : 0, (value & kSecondSide) != 0 ? 1 : 0,
+                    (value & kSingleDensity) == 0, (value & kMotor) != 0);
+    }
   }
 
   // ---- ports ----
+  [[nodiscard]] std::uint8_t main_board_inversion() const {
+    return disk_place_ == DiskPlace::MainBoardInverted ? 0xFF : 0;
+  }
   // The disk controller's data register stops the CPU until it wants the byte: here the instruction runs again.
   [[nodiscard]] bool wait_for_disk(bool reading) {
     bool waits = false;
@@ -411,7 +440,10 @@ private:
     case 0x18:
       return timer_.read(port & 3);
     case 0x1C:
-      return read_disk(port & 3);
+      return disk_place_ == DiskPlace::Card ? std::uint8_t{0xFF}
+                                            : static_cast<std::uint8_t>(read_disk(port & 3) ^ main_board_inversion());
+    case 0x30:
+      return disk_place_ == DiskPlace::Card ? read_disk(port & 3) : std::uint8_t{0xFF};
     default:
       if (port == 0x80) {
         polled_ = true;
@@ -456,7 +488,15 @@ private:
       update_sound();
       break;
     case 0x1C:
-      write_disk(port & 3, value);
+      if (disk_place_ != DiskPlace::Card) {
+        write_disk(port & 3, static_cast<std::uint8_t>(value ^ main_board_inversion()));
+      }
+      break;
+    case 0x30:
+    case 0x34:
+      if (disk_place_ == DiskPlace::Card) {
+        write_disk(port & 7, value);
+      }
       break;
     default:
       break;
@@ -491,6 +531,13 @@ private:
     case 2:
       controller.write_sector(value);
       break;
+    case kCardLatch:
+      disks_.select((value & kCardSecondDrive) != 0 ? 1 : 0, (value & kCardSecondSide) != 0 ? 1 : 0,
+                    (value & kCardSingleDensity) == 0, (value & kCardMotor) != 0);
+      break;
+    case kCardDataNoWait:
+      controller.write_data(value);
+      break;
     default:
       if (!wait_for_disk(false)) {
         controller.write_data(value);
@@ -517,6 +564,7 @@ private:
   juku::Video video_;
   std::vector<std::uint8_t> monitor_;
   std::vector<std::uint8_t> cartridge_; // empty without one
+  const DiskPlace disk_place_;
   DiskStation disks_;
   DiskLight light_;
   SlotBay bay_;
@@ -600,7 +648,7 @@ public:
         monitors.push_back({rom.id, rom.label});
       }
       schema.add_enum("monitor", "Monitor ROM", "", kMonitors[0].id, std::move(monitors));
-      schema.add_bool("basic", "BASIC cartridge", "JBASIC, which A at the monitor's prompt starts.", true);
+      schema.add_bool("basic", "BASIC cartridge", "JBASIC, which A at the monitor's prompt starts. Not for the monitor 3.3.", true);
       return schema;
     }();
     return kSync;

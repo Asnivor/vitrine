@@ -57,12 +57,17 @@ TEST_CASE("Juku BASIC calculates (local)", "[juku][local]") {
   CHECK(machine.peek(30000) == 42);
 }
 
-TEST_CASE("Juku EKDOS starts from a disk and runs a program (local)", "[juku][local]") {
-  TestMachine machine("juku", "e5104");
-  machine.insert_file("disk1", kDisks / "ekdos230.juk");
-  machine.run(kStartFrames);
-  machine.type("TDD");
-  CHECK(machine.run_until([&] { return in_cpm(machine); }, 2000));
+TEST_CASE("Juku EKDOS starts from a disk with each kind of controller (local)", "[juku][local]") {
+  // on the main board and on a card
+  for (const char* monitor : {"3.43m-37", "2.43-32"}) {
+    DYNAMIC_SECTION(monitor) {
+      TestMachine machine("juku", "e5104", {{"monitor", std::string(monitor)}});
+      machine.insert_file("disk1", kDisks / "ekdos230.juk");
+      machine.run(kStartFrames);
+      machine.type("TDD");
+      CHECK(machine.run_until([&] { return in_cpm(machine); }, 2000));
+    }
+  }
 }
 
 TEST_CASE("Juku states round-trip and replay (local)", "[juku][local]") {
