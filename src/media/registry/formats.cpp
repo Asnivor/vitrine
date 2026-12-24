@@ -416,6 +416,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"hectordisk", "sectors (Hector)", Kind::Disk, "he2 he7 he8 hmd", "hector", nullptr, ""},
     Format{"mtxdisk", "sectors (Memotech MTX)", Kind::Disk, "mfloppy mfl", "mtx", nullptr, ""},
     Format{"x12d", "2D (Sharp X1)", Kind::Disk, "2d", "x1", nullptr, ""},
+    Format{"juk", "JUK (Juku)", Kind::Disk, "juk", "juku", sized<819200>, kBySize},
     Format{"iqd", "IQD (IQ 151)", Kind::Disk, "iqd", "iq151", sized<256256>, kBySize},
     Format{"odi", "ODI (Orion-128, Specialist)", Kind::Disk, "odi", "orion128 specialist", nullptr, ""},
     Format{"thomsonqd", "QD (Thomson)", Kind::Disk, "qd", "thomson", sized<51200>, kBySize},

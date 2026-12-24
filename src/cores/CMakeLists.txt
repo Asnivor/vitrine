@@ -533,6 +533,18 @@ add_library(vitrine_ondra STATIC
 target_link_libraries(vitrine_ondra PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_ondra)
 
+add_library(vitrine_juku STATIC
+  juku/juku.cpp
+  juku/juku.h
+  juku/keyboard.cpp
+  juku/keyboard.h
+  juku/mouse.cpp
+  juku/mouse.h
+  juku/video.cpp
+  juku/video.h)
+target_link_libraries(vitrine_juku PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_juku)
+
 add_library(vitrine_pmd85 STATIC
   pmd85/keyboard.cpp
   pmd85/keyboard.h
@@ -1263,7 +1275,7 @@ vitrine_target_defaults(vitrine_hector)
 target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro vitrine_c64 vitrine_mtx vitrine_msx vitrine_oric vitrine_atari800 vitrine_dragon vitrine_thomson vitrine_c16 vitrine_vic20 vitrine_electron vitrine_zx80 vitrine_zx81 vitrine_apple2 vitrine_apple2gs vitrine_pet vitrine_cbm2 vitrine_c128 vitrine_atom vitrine_einstein vitrine_m5 vitrine_enterprise vitrine_pcw vitrine_svi vitrine_sorcerer vitrine_trs80 vitrine_jupace vitrine_vtech vitrine_lynx vitrine_aquarius vitrine_cgenie vitrine_vg5000 vitrine_p2000t vitrine_galaksija vitrine_super80 vitrine_microbee vitrine_sc3000 vitrine_radio86rk vitrine_pv2000 vitrine_nascom vitrine_crvision vitrine_x1 vitrine_pc88 vitrine_fm7 vitrine_mz2500 vitrine_kc85 vitrine_amiga vitrine_osi vitrine_hector vitrine_primo vitrine_z1013 vitrine_z88 vitrine_m100 vitrine_tutor vitrine_kc87 vitrine_specialist vitrine_lviv vitrine_orion128 vitrine_bk vitrine_newbrain vitrine_vector06 vitrine_pmd85 vitrine_iq151 vitrine_ondra vitrine_pasopia vitrine_dragonbeta)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)
-target_link_libraries(vitrine_cores PRIVATE vitrine_agat vitrine_korvet vitrine_uknc)
+target_link_libraries(vitrine_cores PRIVATE vitrine_agat vitrine_juku vitrine_korvet vitrine_uknc)
 add_library(vitrine_mz80b STATIC
   mz80b/keyboard.cpp
   mz80b/keyboard.h

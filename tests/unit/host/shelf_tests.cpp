@@ -143,6 +143,7 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("g/x.rmm", bytes("")) == "pmd85");
   CHECK(first("Tesla PMD 85/x.ptp", bytes("")) == "pmd85");
   // the IQ 151's disks by their name, an Ondra's program by its contents
+  CHECK(first("g/x.juk", bytes("")) == "juku");
   CHECK(first("g/x.iqd", bytes("")) == "iq151");
   CHECK(first("g/x.bin", bytes(std::string_view("\x01\x00\x46\x02\x00\xAA\xBB\x02\x00\x46", 10))) == "ondra");
   const auto pasopia = recognise("Toshiba Pasopia 7 - Games/x.dsk", "x.dsk", {}, 0);

@@ -219,6 +219,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/pmd85/tests/pmd85_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/iq151/tests/iq151_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/ondra/tests/ondra_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/juku/tests/juku_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/primo/tests/primo_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/msx/tests/msx_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/crvision/tests/crvision_tests.cpp

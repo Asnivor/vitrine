@@ -551,6 +551,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "ondra") {
     return tape || one_of(ext, "tap bin") ? "~100{Play}\n" : "";
   }
+  if (core == "juku" && ext == "juk") {
+    return "~100T~20D~20D";
+  }
   if (core == "iq151") {
     const auto module = sync.get_string("module");
     const bool basic = module == "basic6" || module == "basicg";

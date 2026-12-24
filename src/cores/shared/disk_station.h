@@ -161,6 +161,17 @@ private:
   devices::Upd765 controller_;
 };
 
+// The drive light of a machine with disks and nothing else.
+class DiskLight final : public emu::DriveLight {
+public:
+  explicit DiskLight(const DiskDrives& disks) : disks_(disks) {}
+  [[nodiscard]] bool light_on() const override { return disks_.busy(); }
+  [[nodiscard]] std::string light_label() const override { return "Disk"; }
+
+private:
+  const DiskDrives& disks_;
+};
+
 // The drive light of a machine with a cassette recorder and disks: the disks' while they work, else the tape's.
 class TapeAndDiskLight final : public emu::DriveLight {
 public:
