@@ -18,6 +18,7 @@ namespace {
 constexpr int kStepMilliseconds = 6;
 constexpr std::int64_t kLongestClock = 1'000'000;
 constexpr std::uint8_t kSecondDrive = 0x08; // in the latch, where any other bit turns the motors
+constexpr int kShortestCommandUs = 100; // an estimate: the ROM waits to see BUSY, after a restore on track 0 too
 constexpr const char* kExtension = "dsk";
 
 emu::MediaSlot drive_slot(const char* id, const char* name) { return {id, name, {kExtension}}; }
@@ -93,6 +94,7 @@ DiskInterface::DiskInterface(std::int64_t clock_hz)
   controller_.drives = {&drives_[0], &drives_[1]};
   controller_.set_1771(true);
   controller_.set_inverted_bus(true);
+  controller_.set_type1_commit_us(kShortestCommandUs);
   controller_.configure_timing(clock_hz);
   controller_.reset();
 }

@@ -39,6 +39,13 @@ void skip_without_basic(TestMachine& machine) {
   }
 }
 
+// The title waits for a key of a hand controller, then BASIC starts.
+void start_basic(TestMachine& machine) {
+  machine.run(kStartFrames);
+  machine.press({"P1 Enter"});
+  machine.run(60);
+}
+
 // The text screen's 16 rows of 32 characters.
 std::string screen(TestMachine& machine) {
   constexpr int kColumns = 32;
@@ -175,7 +182,7 @@ TEST_CASE("APF M-1000 replays (local)", "[apf]") {
 TEST_CASE("APF BASIC answers a line (local)", "[apf]") {
   TestMachine machine("apf", kComputer);
   skip_without_basic(machine);
-  machine.run(kStartFrames);
+  start_basic(machine);
   cores::testing::check_controls(machine);
   type(machine, "PRINT 12+34\n");
   machine.run(30);
@@ -187,7 +194,7 @@ TEST_CASE("APF BASIC keeps a program on a disk (local)", "[apf]") {
   TestMachine machine("apf", kComputer);
   skip_without_basic(machine);
   machine.insert("disk1", std::vector<std::uint8_t>(devices::kApfDiskTracks * devices::kApfTrackSize, 0xE5), "new.dsk");
-  machine.run(kStartFrames);
+  start_basic(machine);
   type(machine, "INIT\n");
   machine.run(60 * 60);
   INFO(screen(machine));
@@ -206,7 +213,7 @@ TEST_CASE("APF Imagination Machine loads a tape (local)", "[apf]") {
   TestMachine machine("apf", kComputer);
   skip_without_basic(machine);
   machine.insert_file("tape", kLocal / "apfimag_cass/zap/r_eisman_zap.wav");
-  machine.run(kStartFrames);
+  start_basic(machine);
   type(machine, "CLOAD\n");
   machine.run(60);
   INFO(screen(machine));
