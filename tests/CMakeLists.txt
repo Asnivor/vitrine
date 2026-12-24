@@ -193,6 +193,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/osi/tests/osi_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/hector/tests/hector_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/fm7/tests/fm7_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/fm11/tests/fm11_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pc88/tests/pc88_timing_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/drives/pc80s31/tests/pc80s31_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/sound/ymopn/tests/ymopn_tests.cpp
@@ -353,6 +354,8 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/io/tms9902/tests/tms9902_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/tms9911/tests/tms9911_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/mc6840/tests/mc6840_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/io/mc6844/tests/mc6844_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/fm11/tests/fm11_raw_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/mc6854/tests/mc6854_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/controllers/tms9909/tests/tms9909_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/tests/cortex_dsk_tests.cpp

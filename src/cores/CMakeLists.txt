@@ -409,6 +409,16 @@ add_library(vitrine_fm7 STATIC
 target_link_libraries(vitrine_fm7 PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_fm7)
 
+add_library(vitrine_fm11 STATIC
+  fm11/display.cpp
+  fm11/display.h
+  fm11/fm11.cpp
+  fm11/fm11.h
+  fm11/keyboard.cpp
+  fm11/keyboard.h)
+target_link_libraries(vitrine_fm11 PUBLIC vitrine::emu PRIVATE vitrine::devices)
+vitrine_target_defaults(vitrine_fm11)
+
 add_library(vitrine_pc88 STATIC
   pc88/cassette.cpp
   pc88/cassette.h
@@ -1974,7 +1984,7 @@ add_library(vitrine_orao STATIC
 target_link_libraries(vitrine_orao PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_orao)
 
-target_link_libraries(vitrine_cores PRIVATE vitrine_homelab vitrine_orao)
+target_link_libraries(vitrine_cores PRIVATE vitrine_homelab vitrine_orao vitrine_fm11 vitrine_dragonbeta)
 target_link_libraries(vitrine_cores PRIVATE vitrine_phc25 vitrine_rx78 vitrine_smc777 vitrine_fp1100 vitrine_multi8 vitrine_vip vitrine_elf2 vitrine_telmac vitrine_comx35 vitrine_pecom vitrine_tmc600 vitrine_dragonbeta vitrine_jr100 vitrine_jr200 vitrine_basicmaster vitrine_bml3)
 target_link_libraries(vitrine_cores PRIVATE vitrine_iq151 vitrine_ondra vitrine_juku vitrine_a5105)
 target_link_libraries(vitrine_cores PRIVATE vitrine_tiki100 vitrine_alphatronic vitrine_rm380z vitrine_rm480z)

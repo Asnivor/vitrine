@@ -72,6 +72,22 @@ void Mc6840::advance(int cycles) {
   }
 }
 
+void Mc6840::clock_input(int timer) {
+  constexpr int kPrescale = 8;
+  const Timer& unit = at(timer);
+  if (held() || (unit.control & kInternalClock) != 0) {
+    return;
+  }
+  if (timer == 2 && (unit.control & 1) != 0) {
+    ++prescaler_;
+    if (prescaler_ < kPrescale) {
+      return;
+    }
+    prescaler_ = 0;
+  }
+  count(timer, 1);
+}
+
 void Mc6840::count(int timer, std::int64_t clocks) {
   Timer& unit = at(timer);
   if (unit.gate || clocks == 0) {

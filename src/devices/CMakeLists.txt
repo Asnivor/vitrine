@@ -135,6 +135,8 @@ add_library(vitrine_devices STATIC
   io/tms9911/tms9911.h
   io/mc6840/mc6840.cpp
   io/mc6840/mc6840.h
+  io/mc6844/mc6844.cpp
+  io/mc6844/mc6844.h
   io/mc6854/mc6854.cpp
   io/mc6854/mc6854.h
   io/tms5501/tms5501.h
@@ -416,6 +418,8 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/vtech/vtech_disk.h
   storage/floppy/formats/d88/d88.cpp
   storage/floppy/formats/d88/d88.h
+  storage/floppy/formats/fm11/fm11_raw.cpp
+  storage/floppy/formats/fm11/fm11_raw.h
   storage/floppy/formats/cpm/cpm_disks.cpp
   storage/floppy/formats/cpm/cpm_disks.h
   storage/floppy/formats/disk_formats.h
