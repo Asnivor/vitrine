@@ -221,7 +221,7 @@ std::map<std::string, std::string> bindings() {
       {"Key Colon", "'"},
       {"Key Semicolon", ";"},
       {"Key Caret", "="},
-      {"Key At", "Backquote"},
+      {"Key At", "`"},
       {"Key Backslash", "\\"},
       {"Key Left Bracket", "["},
       {"Key Right Bracket", "]"},

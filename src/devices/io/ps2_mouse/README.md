@@ -1,9 +1,16 @@
-<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # PS/2 mouse
 
-The three-button mouse of a PS/2 port, at the level of its bytes: the self-test, the commands (reset, enable, sample
-rate, resolution, scaling, status, remote and wrap modes) and the three-byte reports, as often as its rate allows.
-Vitrine's own, from IBM's *PS/2 Hardware Interface Technical Reference*. Used by the Risc PC core's A7000 models.
+The mouse of IBM's PS/2 and of every PC with a mouse port: three buttons, and a packet of three bytes when it has moved.
 
-Scaling is remembered and told, but the movement is not scaled. The machine gives it movement in counts, up being
-positive, calls `advance()`, and moves the bytes through its own port.
+## Origin
+
+Vitrine's own, from the commands and packets in IBM's *PS/2 Mouse Technical Reference*.
+
+## In Vitrine
+
+- **`Ps2Mouse`** has the commands (the rate, the resolution, the scale, streaming and remote mode, wrap mode, the status and
+  the reset with its self-test) and nothing of the wire: `../i8042` times the bytes, and the machine carries them between the
+  two.
+- **The resolution** is kept and reported, but doesn't change how far a movement of the host's mouse goes.
+
+`tests/ps2_mouse_tests.cpp` checks the reset, the packets, the rate, the status and a saved state.

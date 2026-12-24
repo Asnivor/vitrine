@@ -346,8 +346,7 @@ void Board::run_input() {
   if (model_.risc_pc()) {
     iomd_.move_mouse(movement.x, movement.y);
   } else {
-    ps2_mouse_.move(movement.x, movement.y);
-    ps2_mouse_.set_buttons(keyboard_.buttons());
+    ps2_mouse_.move(movement.x, -movement.y, keyboard_.buttons()); // it counts down as positive
     ps2_mouse_.advance(kMicroseconds);
   }
   const std::int64_t clocks = (cpu_.time() - cmos_time_) / kCmosClock;

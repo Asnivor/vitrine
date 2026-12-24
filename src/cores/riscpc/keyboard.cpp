@@ -231,6 +231,7 @@ std::map<std::string, std::string> Keyboard::bindings() {
       }
     }
   }
+  result["Key KP +"] = "Keypad Plus";
   result["Key Copy"] = "End";
   result["Key Print"] = "PrintScreen";
   result["Key Break"] = "Pause";
