@@ -68,8 +68,14 @@ add_library(vitrine_zxspectrum STATIC
   zxspectrum/machine/net_random.h
   zxspectrum/machine/spectrum_base.cpp
   zxspectrum/machine/spectrum_base.h
+  zxspectrum/machine/atm_turbo.cpp
+  zxspectrum/machine/atm_turbo.h
   zxspectrum/machine/clones.cpp
   zxspectrum/machine/clones.h
+  zxspectrum/machine/didaktik_m.cpp
+  zxspectrum/machine/didaktik_m.h
+  zxspectrum/machine/hobbit.cpp
+  zxspectrum/machine/hobbit.h
   zxspectrum/machine/timex.cpp
   zxspectrum/machine/timex.h
   zxspectrum/machine/ula.cpp
@@ -97,6 +103,7 @@ target_link_libraries(vitrine_enterprise PUBLIC vitrine::emu PRIVATE vitrine::de
 vitrine_target_defaults(vitrine_enterprise)
 
 add_library(vitrine_amstradcpc STATIC
+  amstradcpc/aleste.cpp
   amstradcpc/amstrad_cpc.cpp
   amstradcpc/amstrad_cpc.h
   amstradcpc/asic.cpp

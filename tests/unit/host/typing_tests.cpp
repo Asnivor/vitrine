@@ -246,6 +246,53 @@ TEST_CASE("A TR-DOS disk starts from the Pentagon's menu", "[typing]") {
   CHECK(loading("zxspectrum", "a.trd", disk("boot    ", 'B'), pentagon).ends_with("\n~150R\n"));
   CHECK(loading("zxspectrum", "a.trd", disk("Ab.1    ", 'B'), pentagon).ends_with("\n~150R\"{Caps Shift+A}b.1\"\n"));
   CHECK(loading("zxspectrum", "a.trd", disk("screen  ", 'C'), pentagon).empty());
+  CHECK(loading("zxspectrum", "a.trd", disk("boot    ", 'B'), {{"machine", "Hobbit"}}) == "~350R\n");
+  CHECK(loading("zxspectrum", "a.trd", disk("game    ", 'B'), {{"machine", "Hobbit"}}) == "~350R\"game\"\n");
+  CHECK(loading("zxspectrum", "a.trd", disk("boot    ", 'B'), {{"machine", "AtmTurbo1"}}) ==
+        "~250{Down Cursor}~10\n~250R\n");
+}
+
+TEST_CASE("A Spectrum's clone gets its own way to load", "[typing]") {
+  const std::vector<std::uint8_t> tape(100);
+  CHECK(loading("zxspectrum", "a.tap", tape, {{"machine", "ZXSpectrum48"}}) == "~110J\"\"\n{Play}");
+  CHECK(loading("zxspectrum", "a.tap", tape, {{"machine", "ZXSpectrum128"}}) == "~160\n{Play}");
+  for (const char* model : {"DidaktikGama", "DidaktikM", "DidaktikKompakt"}) {
+    CHECK(loading("zxspectrum", "a.tap", tape, {{"machine", model}}) == "~250J\"\"\n{Play}");
+  }
+  CHECK(loading("zxspectrum", "a.tap", tape, {{"machine", "Hobbit"}}) == "~350Y\n~50A\n~250J\"\"\n{Play}");
+  for (const char* model : {"AtmTurbo1", "AtmTurbo2", "AtmTurbo2Plus"}) {
+    const auto script = loading("zxspectrum", "a.tap", tape, {{"machine", model}});
+    CHECK(script.starts_with("~250{Down Cursor}~10{Down Cursor}~10{Down Cursor}~10"));
+    CHECK(script.ends_with("\n~250J\"\"\n{Play}"));
+  }
+  for (const char* model : {"DidaktikM", "DidaktikKompakt"}) {
+    CHECK(loading("zxspectrum", "a.d80", tape, {{"machine", model}}) == "~250R\n");
+  }
+}
+
+TEST_CASE("The Aleste starts MSX-DOS by itself, and a CPC's media with SHIFT held", "[typing]") {
+  const std::vector<std::pair<std::string, std::string>> aleste{{"machine", "Aleste520EX"}};
+  const std::vector<std::uint8_t> blank(100);
+  CHECK(loading("amstradcpc", "a.cdt", blank, aleste) == "{SHIFT*150}~20|TAPE\nRUN\"\n~30 {Play}");
+  CHECK(loading("amstradcpc", "a.dsk", blank, aleste) == "{SHIFT*150}~20|CPM\n");
+  // 720 KB of FAT12: the boot sector's parameters, two tables of three sectors, and the folder with one file
+  std::vector<std::uint8_t> disk(737280);
+  constexpr std::array<std::uint8_t, 24> kStart{0xEB, 0xFE, 0x90, 'M', 'S', 'X', ' ', ' ', ' ', ' ', ' ', 0x00,
+                                                0x02, 2,    1,    0,   2,   112, 0,   0xA0, 0x05, 0xF9, 3, 0};
+  std::ranges::copy(kStart, disk.begin());
+  disk[24] = 9; // sectors a track
+  disk[26] = 2; // sides
+  for (const std::size_t table : {std::size_t{512}, std::size_t{4 * 512}}) {
+    disk[table] = 0xF9;
+    disk[table + 1] = disk[table + 2] = disk[table + 3] = 0xFF;
+    disk[table + 4] = 0x0F; // the file's one cluster
+  }
+  constexpr std::string_view kFile = "COMMAND COM";
+  constexpr std::size_t kFolder = 7 * 512;
+  std::ranges::copy(kFile, disk.begin() + kFolder);
+  disk[kFolder + 26] = 2; // its first cluster
+  disk[kFolder + 28] = 1; // its length
+  CHECK(loading("amstradcpc", "a.dsk", disk, aleste).empty());
 }
 
 TEST_CASE("A PC's disk has DOS on it or needs it, and its program is found by name", "[typing]") {

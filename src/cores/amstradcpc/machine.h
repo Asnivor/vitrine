@@ -16,6 +16,7 @@
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/floppy/controllers/upd765/upd765.h"
 #include "devices/storage/floppy/drives/floppy_drive.h"
+#include "cores/amstradcpc/aleste.h"
 #include "cores/amstradcpc/kc_compact.h"
 #include "cores/amstradcpc/loader_accel.h"
 #include "devices/storage/snapshot/cpc/cpc_snapshot.h"
@@ -36,15 +37,19 @@
 
 namespace vitrine::cores::cpc {
 
-// The models, in CPCHawk's order (its MachineType), which movies and settings use, then Robotron's clone.
-enum class Model : int { Cpc464, Cpc6128, Cpc464Plus, Cpc6128Plus, Gx4000, Cpc664, KcCompact };
+// The models, in CPCHawk's order (its MachineType), which movies and settings use, then the clones: Robotron's and
+// Patisonic's.
+enum class Model : int { Cpc464, Cpc6128, Cpc464Plus, Cpc6128Plus, Gx4000, Cpc664, KcCompact, Aleste520 };
 enum class LightGun : int { None, Trojan, Magnum, WestPhaser, GunStick };
 enum class Speech : int { None, Ssa1, Dktronics };
-// The KC compact has no Gate Array: TTL parts, a colour ROM and its CIO do the same work.
-enum class GateArrayType : int { Amstrad40007, Amstrad40008, Amstrad40010, Amstrad40489, KcCompactLogic };
+// The KC compact has no Gate Array: TTL parts, a colour ROM and its CIO do the same work. Nor has the Aleste, whose TTL
+// parts have a second, faster clock for its own screen modes.
+enum class GateArrayType : int { Amstrad40007, Amstrad40008, Amstrad40010, Amstrad40489, KcCompactLogic, AlesteLogic };
 
 [[nodiscard]] inline bool is_plus(Model m) { return m == Model::Cpc464Plus || m == Model::Cpc6128Plus || m == Model::Gx4000; }
-[[nodiscard]] inline bool has_disk(Model m) { return m == Model::Cpc6128 || m == Model::Cpc6128Plus || m == Model::Cpc664; }
+[[nodiscard]] inline bool has_disk(Model m) {
+  return m == Model::Cpc6128 || m == Model::Cpc6128Plus || m == Model::Cpc664 || m == Model::Aleste520;
+}
 [[nodiscard]] inline bool has_pal(Model m) { return m == Model::Cpc6128 || m == Model::Cpc6128Plus; }
 
 // What a machine is built with: fixed for its life (the sync settings, resolved).
@@ -52,7 +57,7 @@ struct Config {
   Model model = Model::Cpc6128;
   int crtc_type = 1;            // 0-4, or 5 for 1-B
   bool visible_border = true;   // the CTM's visible window; false: the whole signal
-  int ram_banks = 1;            // 64K banks of the 6128's upper RAM: 1, 4 (320K) or 8 (576K)
+  int ram_banks = 1;            // 64K banks of the 6128's upper RAM: 1, 4 (320K) or 8 (576K); the Aleste's 7 (512K)
   bool power_on_zeroed = false;
   bool second_drive = false;
   // a 3.5" 80-track double-sided drive fitted in place of the 3" (the aftermarket mod); a disc wider
@@ -68,9 +73,11 @@ struct Config {
   bool kc_disk_unit = false;    // the KC compact's floppy unit: a controller, two drives, 64K more RAM, ROM 7
   // firmware (16K each; empty where the model has none)
   std::vector<std::uint8_t> os_rom, basic_rom, amsdos_rom, m4_rom, sp0256_rom;
-  std::vector<std::uint8_t> colour_rom;  // the KC compact's
+  std::vector<std::uint8_t> colour_rom;  // the KC compact's or the Aleste's
+  std::vector<std::uint8_t> boot_rom;    // the Aleste's, in upper ROM position 3
 
   [[nodiscard]] bool kc_compact() const { return model == Model::KcCompact; }
+  [[nodiscard]] bool aleste() const { return model == Model::Aleste520; }
   [[nodiscard]] bool disk_fitted() const { return has_disk(model) || (kc_compact() && kc_disk_unit); }
   // eight pages of RAM and the register that arranges them: the 6128's PAL, or the KC compact's floppy unit
   [[nodiscard]] bool ram_banking() const { return has_pal(model) || (kc_compact() && kc_disk_unit); }
@@ -142,7 +149,17 @@ public:
   bool gate_array_unlocked = false;  // the ASIC's extra Gate Array function (RMR2) is open
   int last_frame_monitor_vsync_clocks = 0;
 
+  // the Aleste: its extend port has been written
+  void aleste_port_written();
+  // Its logic runs on the 13.333 MHz crystal: the CPU at 3.333 MHz, the CRTC at 1.667 MHz.
+  [[nodiscard]] bool high_resolution() const { return high_resolution_; }
+
 private:
+  void clock_high_resolution();
+  void output_high_resolution();
+  void scaled_pixel(std::uint32_t colour, bool vsync);
+  void put_pixel(std::uint32_t colour, bool vsync);
+  [[nodiscard]] int aleste_pen(std::uint8_t data, int pix) const;
   void set_penr(int v);
   void set_inkr(int v);
   void set_rmr(int v);
@@ -159,6 +176,7 @@ private:
   void hsync_off_counting();
   void step_cpu();
   [[nodiscard]] bool kc_logic() const { return type_ == GateArrayType::KcCompactLogic; }
+  [[nodiscard]] bool aleste_logic() const { return type_ == GateArrayType::AlesteLogic; }
   void latch_kc_mode();
   void latch_video_byte(std::uint8_t data) {
     video_data_pntr_ = (video_data_pntr_ + 1) & 0x3F;
@@ -191,6 +209,13 @@ private:
   bool first_display_char_ = false, last_char_displayed_ = false;
   std::array<int, 32> pen_delay_{};
   int pen_delay_pos_ = 0;
+  // the Aleste's: the mode its extend port asks for, the mode the clocks run in, its picture held black, the colours'
+  // second set, and the part of a monitor pixel its faster pixels have filled so far
+  bool high_resolution_wanted_ = false, high_resolution_ = false;
+  bool blanked_ = false;
+  bool second_colours_ = false;
+  int scaled_fill_ = 0;
+  std::uint32_t scaled_colour_ = 0;
 };
 
 using Crtc = devices::Crtc6845<GateArray>;
@@ -327,7 +352,9 @@ public:
   void soft_reset();
 
   // ---- input, set before each frame ----
-  std::array<bool, 80> key_status{};  // the matrix: line * 8 + bit
+  static constexpr int kKeyLines = 11;  // (the last is the Aleste's)
+  static constexpr int kCpcKeyLines = 10;
+  std::array<bool, kKeyLines * 8> key_status{};  // the matrix: line * 8 + bit
   bool input_read = false;            // the keyboard was read this frame
   bool gun_trigger = false;
   void aim_light_gun(int x, int y, int max) { monitor.aim_light_gun(x, y, max); }
@@ -410,7 +437,9 @@ public:
 
   // ---- the PPI's Listener ----
   void ppi_port_a_output(int value) { psg_port_write(value); }
-  int ppi_port_a_input() { return psg_port_read(); }
+  int ppi_port_a_input() {
+    return aleste_ && aleste_->clock_drives_port_a() ? aleste_->read_clock() : psg_port_read();
+  }
   int ppi_port_b_input();
   void ppi_port_c_output(int latch, bool lower_out, bool upper_out);
   int ppi_port_c_pins() const { return 0x2F | (tape_motor_ ? 0x10 : 0); }
@@ -429,6 +458,7 @@ public:
   devices::StereoSynth synth;
   std::unique_ptr<Asic> asic_;
   std::unique_ptr<KcCompactInterrupts> kc_;  // the KC compact's CIO and what hangs on it
+  std::unique_ptr<AlesteBoard> aleste_;
   bool render = true;
   std::uint8_t last_bus_read = 0;
   // RAM: 64K, then the 6128's second 64K, then a memory expansion's banks (RAM0-RAM7, then 4 pages a bank)
@@ -470,6 +500,11 @@ private:
   void kc_cio_write(std::uint16_t port, std::uint8_t value);
   void fdc_catch_up();
   void select_ram_bank();
+  void repage_aleste();
+  void wire_fdc_ready();
+  void overlay_roms(int lower_slot);
+  [[nodiscard]] std::size_t aleste_address(std::uint16_t addr) const;
+  void write_extend_port(std::uint8_t value);
   void refresh_paged_roms();
   void fill_power_on_ram();
   [[nodiscard]] const std::uint8_t* bank(int slot) const;
@@ -487,7 +522,8 @@ private:
   int upper_rom_position_ = 0;
   // the 64K bank the MMR selects for RAM4-7 (page index into ram_)
   std::array<int, 4> x_pages_{4, 5, 6, 7};
-  // the CPU's view: a 16K page per section (nullptr: the ASIC page)
+  // the CPU's view: a 16K page per section (nullptr: the ASIC page, or an Aleste's video page read in its high
+  // resolution's order)
   std::array<const std::uint8_t*, 4> read_{};
   std::array<std::uint8_t*, 4> write_{};
 
@@ -514,6 +550,7 @@ private:
   std::unique_ptr<devices::FloppyDrive> drive_b_;
   bool fdc_motor_ = false;
   std::int64_t fdc_last_cycle_ = 0;
+  int fdc_fraction_ = 0;  // the Aleste's: fifths of a controller cycle left over
 
   std::unique_ptr<M4Board> m4_;
 

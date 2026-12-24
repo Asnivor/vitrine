@@ -20,7 +20,7 @@ A working note for picking the job up again. It goes when the job is done.
 
 ## Next, 2026-12-24
 
-- `merge/night` (9f05648) is merged and compared line by line. Nothing on the branch has been compiled or run yet.
+- `merge/night` (e21876e) is merged and compared. Nothing on the branch has been compiled or run yet.
 - Both cores' test ROMs are written, with `test.json` and without digests: `[testrom][golden]` fails until
   `vitrine-cli test-rom tests/roms/<core> --pictures <dir>` has been looked at and `--update` run.
 - `tests/media/starts.txt`: the five "open" and "by its contents" lines are to be tried with real files.

@@ -105,7 +105,7 @@ std::vector<std::uint8_t> load_rom(const CoreCreateParams& params, const Model& 
     const bool fits = bytes && bytes->size() >= kSmallestChip && bytes->size() <= set.size &&
                       std::has_single_bit(bytes->size()) && (i == 0 || bytes->size() == chips[0].size());
     if (!fits) {
-      throw std::runtime_error(std::format("The {} needs {}, of {}.", model.label, set.files[i], set.label));
+      throw std::runtime_error(std::format("The {} needs the ROM {}, of {}.", model.label, set.files[i], set.label));
     }
     chips[i] = std::move(*bytes);
   }
