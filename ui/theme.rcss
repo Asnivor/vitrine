@@ -3296,6 +3296,40 @@ body .dropdown-sheet {
 .osk.rm380z .osk-key.down .osk-label { color: #ffffff; }
 .osk.rm480z .osk-key.down .osk-label { color: #ffffff; }
 
+/* The HomeLabs and the BraiLab (cores/homelab/keyboard.cpp): owners fitted what they found; dark keys on grey. */
+.osk.homelab { background-color: #8b8f8cf2; border-color: #b4b8b4; }
+.osk.homelab .osk-row { height: 48dp; }
+.osk.homelab .osk-key {
+  height: 40dp; border-radius: 3dp; color: #f4f6ee;
+  background-color: #33363a; border: 1dp #565a60; border-bottom-color: #1b1d20; border-right-color: #1b1d20;
+}
+.osk.homelab .osk-key:hover { background-color: #4a4e54; }
+.osk.homelab .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.homelab .lg-main1 { left: 5dp; bottom: 3dp; font-size: 15dp; }
+.osk.homelab .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 14dp; font-size: 8dp; text-align: center; }
+.osk.homelab .lg-top1 { left: 5dp; top: 3dp; font-size: 10dp; color: #f4f6ee; }
+.osk.homelab .lg-topright1 { right: 4dp; top: 3dp; font-size: 10dp; color: #f1dc9a; }
+.osk.homelab .osk-label { color: #f4f6ee; font-size: 13dp; line-height: 14dp; }
+.osk.homelab .osk-key.modifier .osk-label, .osk.homelab .osk-key.shift .osk-label { font-size: 8dp; line-height: 10dp; }
+.osk.homelab .osk-key.down .osk-label { color: #ffffff; }
+
+/* The PEL Orao (cores/orao/keyboard.cpp): black keys on a white panel. */
+.osk.orao { background-color: #e9ebe8f2; border-color: #ffffff; }
+.osk.orao .osk-row { height: 48dp; }
+.osk.orao .osk-key {
+  height: 40dp; border-radius: 3dp; color: #f4f6ee;
+  background-color: #1e1f22; border: 1dp #3c3e43; border-bottom-color: #0a0a0c; border-right-color: #0a0a0c;
+}
+.osk.orao .osk-key:hover { background-color: #34363b; }
+.osk.orao .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.orao .lg-main1 { left: 5dp; bottom: 3dp; font-size: 15dp; }
+.osk.orao .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 14dp; font-size: 8dp; text-align: center; }
+.osk.orao .lg-top1 { left: 5dp; top: 3dp; font-size: 10dp; color: #f4f6ee; }
+.osk.orao .lg-topright1 { right: 4dp; top: 3dp; font-size: 10dp; color: #f1dc9a; }
+.osk.orao .osk-label { color: #f4f6ee; font-size: 13dp; line-height: 14dp; }
+.osk.orao .osk-key.modifier .osk-label, .osk.orao .osk-key.shift .osk-label { font-size: 8dp; line-height: 10dp; }
+.osk.orao .osk-key.down .osk-label { color: #ffffff; }
+
 /* The National JR-100 (cores/jr100/keyboard.cpp): green rubber keys, well apart, on a cream case. */
 .osk.jr100 { background-color: #e6dfcaf2; border-color: #f6f1e2; }
 .osk.jr100 .osk-row { height: 48dp; }

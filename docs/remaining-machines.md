@@ -12,7 +12,7 @@ left out. Who does what, and what is parked, is in [remaining-machines-plan.md](
 | Scandinavia, Benelux, Germany | Luxor ABC 80 and ABC 800; Compis; Philips :YES; GEM 1000; MUPID (its ROMs are dumped, but it is a terminal for the Austrian videotex service: its programs came over the line, and none was found) |
 | Czechoslovakia | PMI-80 |
 | East Germany | LC 80 |
-| Yugoslavia | PEL Galeb and Orao; Ivel Ultra |
+| Yugoslavia | PEL Galeb (its ROMs are dumped, but no software was found, not even in TOSEC or MAME's lists); Ivel Ultra |
 | Romania, Poland, Estonia | CoBra; ComPAN 8 |
 | USSR | Irisha (no software found) |
 | USA | TRS-80 Model II; Compucolor II; Interact; Altair 8800, IMSAI 8080, Sol-20; Heathkit H8; Bally Astrocade; APF Imagination Machine; VideoBrain; KIM-1, SYM-1, AIM-65; Zenith Z-100; Mindset |

@@ -278,6 +278,8 @@ block is missing or its check is wrong. What a game's own loader reads has no he
 | alphaTronic PC, 380Z, LINK 480Z | sound recordings only: WAV, CSW, WavPack |
 | Ondra | TAP: the ViLi system's files, put together from their blocks; BIN: the pieces of memory in a program for the OndraSD |
 | IQ 151 | HEX and MON: the machine code in a text; its BASIC programs (BAS, TXT) are plain texts |
+| HomeLab | HTP |
+| Orao | TAP |
 | National JR-100, JR-200 | PRG; CJR |
 | Hitachi Basic Master Jr, Level 3 | BIN and S-records (S); L3 |
 | Memotech MTX | MTX |

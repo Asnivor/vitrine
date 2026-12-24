@@ -325,6 +325,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "tiki100") {
     return find_bezel("cm8833"); // it was sold with a colour monitor of the Philips family
   }
+  if (core == "homelab" || core == "orao") {
+    return find_bezel("bwtv"); // black and white, through a television or a monitor
+  }
   if (core == "jr100") {
     return find_bezel("bwtv"); // black and white, through its modulator
   }

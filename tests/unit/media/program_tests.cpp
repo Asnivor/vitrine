@@ -254,6 +254,11 @@ TEST_CASE("Media: a BK's program and a NewBrain's tape are known by their first 
   CHECK(format_of(Bytes(records.begin(), records.end()), "game.s") == "bmjrsrec");
   Bytes prg = {'P', 'R', 'O', 'G', 1, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0x39};
   CHECK(format_of(prg, "game.prg") == "jr100prg");
+  // a HomeLab's tape, with its sum, and an Orao's
+  CHECK(format_of(Bytes{0, 0xA5, 'A', 0, 0x16, 0x40, 1, 0, 7, 7, 0}, "game.htp") == "htp");
+  Bytes orao(400, 0xFF);
+  orao[0] = 0x4F;
+  CHECK(format_of(orao, "game.tap") == "oraotap");
 }
 
 } // namespace vitrine
