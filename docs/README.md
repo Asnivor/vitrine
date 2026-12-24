@@ -199,6 +199,14 @@ into that repo and will drift.
 | [lviv.md](lviv.md) | The PK-01 Lviv core (status first): the production machine and the prototype, three ROMs, the four-colour picture, the waits in RAM, the keyboard, the joystick from a game's own drawing, tapes, firmware and compatibility |
 | [vip.md](vip.md) | The COSMAC VIP core (status first): the VP-711 and VP-111, CHIP-8 and CHIP-8X programs, the colour, sound, BASIC and keyboard boards, tapes, firmware and what was checked |
 | [elf2.md](elf2.md) | The Netronics ELF II core (status first): programs keyed in with the switches, the Giant Board, Tiny BASIC, CHIP-8, tapes |
+| [kim1.md](kim1.md) | The MOS KIM-1 core: the drawn board, keying in, single steps, tapes |
+| [sym1.md](sym1.md) | The Synertek SYM-1 core: SUPERMON, files, write protection |
+| [aim65.md](aim65.md) | The Rockwell AIM 65 and Siemens PC 100 core: the display, the printer, the languages |
+| [tec1.md](tec1.md) | The TEC-1 and TEC-1A core: five monitors, their programs, JMON |
+| [pmi80.md](pmi80.md) | The Tesla PMI-80 core |
+| [lc80.md](lc80.md) | The LC 80 core: four versions, the chess board |
+| [mk14.md](mk14.md) | The Science of Cambridge MK14 core: SCIOS, the VDU |
+| [instructor50.md](instructor50.md) | The Signetics Instructor 50 core: USE, the ports, breakpoints and steps |
 | [telmac.md](telmac.md) | The Telmac 1800, Telmac 2000 and Oscom Nano core (status first): the CDP1861 and CDP1864 pictures, colour, monitors, CHIP-8, tapes, what is guessed |
 | [comx35.md](comx35.md) | The COMX-35 core (status first): PAL and NTSC, the CDP1869 video system, the keyboard encoder, the expansion box with disks and joysticks, tapes |
 | [pecom.md](pecom.md) | The Pecom 32 and 64 core (status first): the ROMs, the refresh that sets the CPU's speed, the keyboard, real tapes |

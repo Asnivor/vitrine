@@ -1493,6 +1493,71 @@ The COP420's only dump has lost a bit in two bytes: the core mends them, as MAME
 | `giantboard` | Giant Board monitor, as Intel HEX | **required** | no | `Giant Board monitor`, 733, `6f6e2bb58a84493a34b3f2e8a9d10859c0c10123`, ideal |
 | `elf_chip8` | CHIP-8 interpreter for the ELF II, for .ch8 programs | optional | no | `ELF II CHIP-8 interpreter`, 1728, `4e1f5b6068e8fe2dba4270b756dba5e3627ad84f`, ideal |
 
+## MOS KIM-1 (`kim1`)
+
+| `kim1.6530_002` | 6530-002: the keypad and display monitor | **required** | no | `6530-002`, 1024, `054f7f6989af3a59462ffb0372b6f56f307b5362`, ideal |
+| `kim1.6530_003` | 6530-003: the cassette routines | **required** | no | `6530-003`, 1024, `60b6e48f35fe4899e29166641bac3e81e3b9d220`, ideal |
+
+## Synertek SYM-1 (`sym1`)
+
+| `sym1.mon11` | SUPERMON 1.1 | **required** | no | `SUPERMON 1.1`, 4096, `cebdf815105592658cfb7af262f2101d2aeab786`, ideal |
+| `sym1.mon10` | SUPERMON 1.0 | optional | no | `SUPERMON 1.0`, 4096, `6ac52c54adb7a086d51bc7f6d55dd30ab3a0a331`, ideal |
+| `sym1.bas_c000` | BASIC, C000 | optional | no | `BASIC, C000`, 4096, `7447a5e229140cbbde4cf90886966a5d93aa24e1`, ideal |
+| `sym1.bas_d000` | BASIC, D000 | optional | no | `BASIC, D000`, 4096, `240301bf8bb8ddb99b65a585f17895e1ad872631`, ideal |
+| `sym1.rae_b000` | RAE-1, B000 | optional | no | `RAE-1, B000`, 4096, `6f2f10649b54f54217bb35c8c453b5d05434bd86`, ideal |
+| `sym1.rae_e000` | RAE-1, E000 | optional | no | `RAE-1, E000`, 4096, `c7dd812962c2e2edd2faa7055e9cce4e769c0388`, ideal |
+
+## Rockwell AIM 65 (`aim65`)
+
+| `aim65.mon_e000` | Monitor, Z23 | **required** | no | `Monitor, Z23`, 4096, `78e38601edf6bfc787b58750555a636b0cf74c5c`, ideal |
+| `aim65.mon_f000` | Monitor, Z22 | **required** | no | `Monitor, Z22`, 4096, `e5b5ddd4cd43cce073a718ee4ba5221f2bc84eaf`, ideal |
+| `aim65.pc100_f000` | Siemens PC100 monitor, Z22 | optional | no | `Siemens PC100 monitor, Z22`, 4096, `3b9bee24a00cf23b7b50cee97ccc12e3fa9da1ea`, ideal |
+| `aim65.basic_b000` | BASIC 1.1, Z26 | optional | no | `BASIC 1.1, Z26`, 4096, `f5ce0126cb594a565e730973fd140d03c298cefa`, ideal |
+| `aim65.basic_c000` | BASIC 1.1, Z25 | optional | no | `BASIC 1.1, Z25`, 4096, `4bbdb28d332429825adea0266ed9192786d9e392`, ideal |
+| `aim65.assembler` | Assembler, Z24 | optional | no | `Assembler, Z24`, 4096, `483e92b57d64be51643a9f6490521a8572aa2f68`, ideal |
+| `aim65.forth_b000` | FORTH 1.3, Z26 | optional | no | `FORTH 1.3, Z26`, 4096, `42a2e8c86829a2fe48090e6665ff9fe25b12b070`, ideal |
+| `aim65.forth_c000` | FORTH 1.3, Z25 | optional | no | `FORTH 1.3, Z25`, 4096, `dd2a1613e435c833634100cf4a22c6cff70c7a26`, ideal |
+| `aim65.pl65_b000` | PL/65 1.0, Z26 | optional | no | `PL/65 1.0, Z26`, 4096, `6df5e3125bebefac80d51d9337555f54bdf0d8ea`, ideal |
+| `aim65.pl65_c000` | PL/65 1.0, Z25 | optional | no | `PL/65 1.0, Z25`, 4096, `e937c54ed109401f796640cd45b27dfefb76667e`, ideal |
+| `aim65.pascal_b000` | Instant Pascal 1.0, Z26 | optional | no | `Instant Pascal 1.0, Z26`, 4096, `fd4c28675920d464ca3e97578c2fd9536299bf44`, ideal |
+| `aim65.pascal_4000` | Instant Pascal 1.0, Z12 | optional | no | `Instant Pascal 1.0, Z12`, 4096, `a0c08648af48d766e53b04cc04bbfa3502b85beb`, ideal |
+| `aim65.pascal_5000` | Instant Pascal 1.0, Z13 | optional | no | `Instant Pascal 1.0, Z13`, 4096, `fd9e549d8c3e14ec1ba22e87260b65d38f9a3be5`, ideal |
+| `aim65.pascal_6000` | Instant Pascal 1.0, Z14 | optional | no | `Instant Pascal 1.0, Z14`, 4096, `9b5737625a54b041dfd432fff3dafef6e80ce640`, ideal |
+| `aim65.pascal_7000` | Instant Pascal 1.0, Z15 | optional | no | `Instant Pascal 1.0, Z15`, 4096, `68fd30893e05d1ea7f0a0cf497470506e8b94cbe`, ideal |
+
+## TEC-1 (`tec1`)
+
+| `tec1.mon1b` | MON-1B | **required** | no | `MON-1B`, 2048, `2cec14a24fae769f22f6598b5a63fc79d90db394`, ideal |
+| `tec1.mon1` | MON-1 | optional | no | `MON-1`, 2048, `5c810885a3f0d03c54aea74aaaa8fae8a2fd9ad4`, ideal |
+| `tec1.mon1a` | MON-1A | optional | no | `MON-1A`, 2048, `18aabc68d473206b7fc4e365c6b57a4e218482c3`, ideal |
+| `tec1.mon2` | MON-2 | optional | no | `MON-2`, 2048, `7659add30ca22b15a03d1cbac0892a5c25e47ecd`, ideal |
+| `tec1.jmon` | JMON (TEC-1A) | optional | no | `JMON`, 2048, `701588ec5640d633d90d94b2ccd6f65422e19a70`, ideal |
+| `tec1.utilities` | JMON's utilities (TEC-1A) | optional | no | `JMON's utilities`, 2048, `dc5b3ade66bb11c54430056966ed99cdd299d82b`, ideal |
+
+## Tesla PMI-80 (`pmi80`)
+
+| `pmi80.monitor` | Monitor | **required** | no | `PMI-80 monitor`, 1024, `43153441070ed0572f33d2815635eb7bae878e38`, ideal |
+
+## LC 80 (`lc80`)
+
+| `lc80.bm075` | Monitor, 0000 | **required** | no | `BM075`, 1024, `044440b13e62addbc3f6a77369cfd16f99b39752`, ideal |
+| `lc80.bm076` | Monitor, 0800 | **required** | no | `BM076`, 1024, `3a6cbd0c57c38eadb7055dca4b396c348567d1d5`, ideal |
+| `lc80.2716` | Monitor in one ROM | optional | no | `2716`, 2048, `6fff953f0f1eee829fd774366313ab7e8053468c`, ideal |
+| `lc80.version2` | LC 80.2 monitor | optional | no | `LC 80.2`, 4096, `d9cddaf847831e4ab21854c0f895348b7fda20b8`, ideal |
+| `lc80.chess_0000` | Chess board's monitor, 0000 | optional | no | `chess, 0000`, 4096, `f2be3f2a9d3780d59657e49b3abeffb0fc13db89`, ideal |
+| `lc80.chess_1000` | Chess board's monitor, 1000 | optional | no | `chess, 1000`, 4096, `0ea019b0944736ae5b842bf9aa3537300f259b98`, ideal |
+| `lc80.chess_c000` | Chess program, C000 | optional | no | `chess, C000`, 4096, `2f7b3fd046c965185606253f6cd9372da289ca6f`, ideal |
+
+## Science of Cambridge MK14 (`mk14`)
+
+| `mk14.scios2` | SCIOS V2 monitor | **required** | no | `V2`, 512, `802dc637ce5391a2a6627f76f919b12a869b56ef`, ideal |
+| `mk14.scios1` | SCIOS V1 monitor | optional | no | `V1`, 512, `795829a2025e24d87a413e245d72a284f872e0db`, ideal |
+| `mk14.characters` | The VDU's character generator (DM8678CAB) | optional | no | `DM8678CAB`, 512, `30d2dd9658823cdc2b2f6ef37f5a05d6f3e0db76`, ideal |
+
+## Signetics Instructor 50 (`instructor50`)
+
+| `instructor50.use` | USE monitor | **required** | no | `USE`, 2048, `4930b87d09046113ab172ba3fb31f5e455068ec7`, ideal |
+
 ## Telmac (`telmac`)
 
 | `telmac.rom` | Telmac 1800 and 2000 monitor | **required** | no | `Telmac 2000 monitor`, 512, `008da3ef4f69ab1a493362dfca856375b19c94bd`, ideal |

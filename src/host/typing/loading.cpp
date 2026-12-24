@@ -60,6 +60,47 @@ std::string dai_command(Bytes data) {
   return dai_basic_in_memory(files.front()) ? load + "{Tape}~50B\n~50RUN\n" : load;
 }
 
+// The single-board computers: a program file stands in memory by itself, and its start in the monitor's place for it.
+std::string board_command(std::string_view core, std::string_view ext, Bytes data) {
+  if (core == "kim1" && one_of(ext, "kim wav csw")) {
+    // the decimal mode off, any program's number, and the monitor's own loader
+    std::string script = "~60{AD}00{F}1{DA}00{AD}17{F}9{DA}00{AD}1873{GO}{Play}{Tape}";
+    constexpr std::size_t kStart = 5; // after KIM1 and the number
+    if (ext == "kim" && data.size() > kStart + 1) {
+      constexpr std::string_view kFigures = "0123456789ABCDEF";
+      script += "{AD}";
+      for (const std::uint8_t byte : {data[kStart + 1], data[kStart]}) {
+        for (const std::size_t figure : {std::size_t{byte} >> 4, std::size_t{byte} & 0x0F}) {
+          script += std::string("{") + kFigures[figure] + "}";
+        }
+      }
+      script += "{GO}";
+    }
+    return script;
+  }
+  struct Board {
+    std::string_view core;
+    std::string_view extensions;
+    std::string_view script;
+  };
+  static constexpr Board kBoards[] = {
+      {"kim1", "hex ptp txt bin prg", "~60{GO}"},
+      {"sym1", "kim hex ptp txt bin prg", "~60{CR}{GO}{CR}"},
+      {"aim65", "kim hex ptp txt bin prg", "~400{G}{RETURN}"},
+      {"tec1", "hex txt bin", "~150{GO}"},
+      {"pmi80", "hex txt bin", "~60{EX}{=}"},
+      {"lc80", "hex txt bin", "~200{EX}"},
+      {"mk14", "hex txt bin", "~60{GO}{TERM}"},
+      {"instructor50", "pgm hex txt bin", "~60{RUN}"},
+  };
+  for (const Board& board : kBoards) {
+    if (board.core == core && one_of(ext, board.extensions)) {
+      return std::string(board.script);
+    }
+  }
+  return {};
+}
+
 enum class Program { Unknown, Basic, Text, Code };
 
 // A Color Computer's, Dragon's or MC-10's CAS: the tape's bits. The first block of a file is 55 3C 00 0F, a name of
@@ -804,6 +845,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "multi8" && tape) {
     return multi8_tape(data);
+  }
+  if (const auto board = board_command(core, ext, data); !board.empty()) {
+    return board;
   }
   for (const auto& row : kLoading) {
     if (row.core == core && (row.models.empty() || one_of(model, row.models)) && one_of(ext, row.extensions)) {

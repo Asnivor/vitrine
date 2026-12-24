@@ -156,6 +156,14 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("RCA/COSMAC VIP/x.bin", bytes("")) == "vip");
   CHECK(first("Telercas/Telmac 1800/x.ch8", bytes("")) == "telmac");
   CHECK(first("g/x.pecom", bytes("")) == "pecom");
+  CHECK(first("g/x.kim", bytes("KIM1")) == "kim1");
+  CHECK(first("MOS/KIM-1/x.wav", bytes("")) == "kim1");
+  CHECK(first("Synertek/SYM-1/x.kim", bytes("KIM1")) == "sym1");
+  CHECK(first("g/x.z26", bytes("")) == "aim65");
+  CHECK(first("Talking Electronics/TEC-1/x.bin", bytes("")) == "tec1");
+  CHECK(first("Tesla/PMI-80/x.hex", bytes("")) == "pmi80");
+  CHECK(first("Science of Cambridge/MK14/x.bin", bytes("")) == "mk14");
+  CHECK(first("g/x.pgm", bytes("\xC5")) == "instructor50");
   CHECK(first("NEC/PC-8801/Games/x.d88", bytes("")) == "pc88");
   CHECK(first("Sharp/X1/Games/x.d88", bytes("")) == "x1");
   CHECK(first("Enterprise/64 & 128/x.dsk", bytes("")) == "enterprise");

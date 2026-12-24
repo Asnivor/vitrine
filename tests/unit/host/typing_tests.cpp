@@ -387,6 +387,10 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("lynx", "a.tap", bytes("\"PENGO\"M..")).find("MLOAD\"PENGO\"") != std::string::npos);
   // a CDP1802 machine's program file is in memory by itself, and a tape has to end before RUN
   CHECK(loading("comx35", "a.comx", {}) == "~230\n~120RUN\n");
+  CHECK(loading("kim1", "a.hex", {}) == "~60{GO}");
+  CHECK(loading("kim1", "a.kim", {'K', 'I', 'M', '1', 1, 0xA0, 0x02, 0xEA}).ends_with("{Play}{Tape}{AD}{0}{2}{A}{0}{GO}"));
+  CHECK(loading("mk14", "a.bin", {}) == "~60{GO}{TERM}");
+  CHECK(loading("instructor50", "a.pgm", {}) == "~60{RUN}");
   CHECK(loading("pecom", "a.wav", {}) == "~100PLOAD\n{Play}{Tape}RUN\n");
   CHECK(loading("tmc600", "a.tmc600", {}) == "~110C~120RUN\n");
   // a Z 9001's BASIC, which has no name of its own in an SSS, and a program for the operating system
