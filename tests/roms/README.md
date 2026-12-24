@@ -9,7 +9,7 @@ cut from a real ROM.
 |---|---|
 | `<core>/<core>.asm`, `.bin` | the source, and the ROM made from it, which is committed so that the tests need no assembler |
 | `<core>/test.json` | which file stands for which firmware, and the cases: settings, frames, keys, the text that must be there, the digests |
-| `common/` | what several ROMs include: our letters |
+| `common/` | what several ROMs include: our letters (`font.asm`; `font16.asm` for text from a ROM of 16 lines a character), and for Z80 machines a RAM test without a stack and the printing of text |
 | `missing.txt` | the cores without one. It only gets shorter; a test compares it with the cores there are |
 
 ## What a ROM does

@@ -225,6 +225,12 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/specialist/tests/specialist_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/bk/tests/bk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/newbrain/tests/newbrain_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/tiki100/tests/tiki100_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/alphatronic/tests/alphatronic_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/rm380z/tests/rm380z_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/rm480z/tests/rm480z_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/shared/tests/text_crtc_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/cpm/tests/cpm_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/jr100/tests/jr100_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/jr200/tests/jr200_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/basicmaster/tests/basicmaster_tests.cpp
@@ -287,7 +293,6 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/atom/tests/atom_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/controllers/disk2/tests/disk2_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/apple/tests/apple_disk_tests.cpp
-  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/cpm/tests/cpm_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/sorcerer/tests/sorcerer_format_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/z80ctc/tests/z80ctc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/z80dart/tests/z80dart_tests.cpp

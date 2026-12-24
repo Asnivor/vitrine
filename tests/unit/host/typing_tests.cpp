@@ -132,6 +132,19 @@ TEST_CASE("A tape or disk's kind decides its command", "[typing]") {
   CHECK(loading("zxspectrum", "a.mdr", {}, {{"machine", "ZXSpectrum48"}}) == "~120R\n");
 }
 
+TEST_CASE("An Atom's disk starts its first program in BASIC", "[typing]") {
+  std::vector<std::uint8_t> d(40 * 10 * 256); // code, and after it in the catalogue the program that loads it
+  std::ranges::copy(std::string_view("\x92jsw    CODE    runme   "), d.begin());
+  std::ranges::copy(std::string_view("\0\0\0\0\0\x10\x01\x90", 8), d.begin() + 256);
+  std::ranges::copy(std::string_view("\x00\x29\x00\x29\x00\x01\x00\x03", 8), d.begin() + 264);
+  std::ranges::copy(std::string_view("\x00\x29\x86\xCE\x00\x01\x00\x02", 8), d.begin() + 272);
+  CHECK(loading("atom", "a.dsk", d) == "~150*DOS\n~50*RUN {Shift+R}{Shift+U}{Shift+N}{Shift+M}{Shift+E}\n");
+  std::ranges::copy(std::string_view("CODE  2 "), d.begin() + 16); // another in code alone: the first of them
+  d[274] = d[275] = 0;
+  CHECK(loading("atom", "a.dsk", d) == "~150*DOS\n~50*RUN CODE\n");
+  CHECK(loading("atom", "a.dsk", {}) == "~150*DOS\n");
+}
+
 TEST_CASE("A BBC disk's program is found in its catalogue", "[typing]") {
   // an 80-track DFS disk: names in sector 0; addresses, lengths and the boot option in sector 1
   const auto disk = [](std::string_view file, std::uint16_t run, int option, std::string_view contents) {
@@ -357,6 +370,11 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   // a NewBrain's tape stands still for longer; its expansion has a menu first
   CHECK(loading("newbrain", "a.bas", {}) == "~450LOAD\n{Play}{Tape*400}RUN\n");
   CHECK(loading("newbrain", "a.nbb", {}, {{"expansion", "true"}}).starts_with("~450\n~150LOAD\n"));
+  // an alphaTronic PC's as any Microsoft BASIC's; a 380Z's monitor starts its disks at a letter
+  CHECK(loading("alphatronic", "a.wav", {}) == "~150CLOAD\n{Play}{Tape}RUN\n");
+  CHECK(loading("alphatronic", "a.td0", {}) == "~450\n");
+  CHECK(loading("rm380z", "a.imd", {}) == "~100B");
+  CHECK(loading("rm380z", "a.com", {}).empty());
   // a JR-100's machine code is called where it begins, and a Basic Master's S-records where they say
   const std::vector<std::uint8_t> prg = {'P', 'R', 'O', 'G', 1, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0x39};
   CHECK(loading("jr100", "a.prg", prg) == "~120MLOAD\n{Play}{Tape}A=USR($0300)\n");
