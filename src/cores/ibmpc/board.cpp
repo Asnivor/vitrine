@@ -854,9 +854,19 @@ int Board::shared_wait(std::uint32_t address, std::int64_t cycle_start, bool wor
     return word ? 2 * programmed + kCycleClocks : programmed;
   }
   std::int64_t ticks = 0;
-  if (jr_) {
+  if (config_.model == Model::kTandy1000Sx || config_.model == Model::kTandy1000Hx) {
+    // One turn in 8 dots, which the HX's manual bears out: its video chip's VIDWAIT is low for 35 to 600 ns. It comes
+    // up to 150 ns after the memory command, which is given a clock into the cycle, and has to be over by the end of
+    // the second.
+    constexpr int kTurnDots = 8;
+    constexpr std::int64_t kRequested = 2 * kDotTicks;
+    constexpr std::int64_t kReleased = kDotTicks / 2; // after the turn, and as long before the processor looks
+    const std::int64_t seen = cycle_start + processor_ticks_ + kRequested;
+    const std::int64_t turn = (seen + kTurnDots * kDotTicks - 1) / (kTurnDots * kDotTicks) * (kTurnDots * kDotTicks);
+    ticks = std::max<std::int64_t>(0, turn + 2 * kReleased - (cycle_start + 2 * processor_ticks_));
+  } else if (jr_) {
     // The display takes most of the memory's time: the processor has one access in 16 dots on the PCjr, whose memory is
-    // half as wide, and one in 8 on the Tandy. The request is seen 6 dots into the cycle, and the byte is there 5 after
+    // half as wide, and one in 8 on the SL/2. The request is seen 6 dots into the cycle, and the byte is there 5 after
     // its turn begins, by when an undisturbed cycle has 6 to go.
     // A TX or TL has as few turns as a PCjr, going by TOPBENCH's figures of real ones.
     const std::int64_t period = pcjr() || is_tandy_286(config_.model) ? 16 : 8;

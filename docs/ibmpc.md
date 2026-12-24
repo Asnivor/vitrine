@@ -84,8 +84,9 @@ its S2, so a refresh costs the processor nothing if it isn't at the bus. Channel
 disk's.
 
 **The PCjr and the Tandys** share their memory with the display, which takes most of its time:
-the processor gets one access in every 16 dots on the PCjr and one in 8 on the Tandy, and waits for it. That is an
-assumption from the memory's width. A PCjr's display refreshes the memory; a Tandy 1000 SX does it by DMA like a PC. Its DMA
+the processor gets one access in every 16 dots on the PCjr and one in 8 on the Tandy, and waits for it. For the PCjr that is an
+assumption from the memory's width. The Tandy's follows the HX's manual, whose video chip holds its wait line low for 35 to 600 ns,
+from up to 150 ns after the command. A PCjr's display refreshes the memory; a Tandy 1000 SX does it by DMA like a PC. Its DMA
 controller stays at 4.77 MHz when the processor runs at 7.16, so there the six clocks are nine of the processor's. At 7.16 MHz
 the board's own memory adds a wait state: the EX's and HX's manuals say "typically one or two", and one is fitted to a real
 SX's figures (section 10). A second wait state for ports at that speed is an assumption. The sound chip holds READY for 32
