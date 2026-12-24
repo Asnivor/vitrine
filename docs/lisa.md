@@ -171,9 +171,11 @@ drive's controller. The tests with the real firmware have the disks.
 - The Office System's LisaDraw disk for the Lisa 1 ends in error 10735 when it is started from. It is probably not a
   disk to start from.
 - Workshop 3.0 ends in error 10735 without a hard disk; the other set of it, `lworkbs3`, does so with a blank one too.
-- The list's `macwrkxl` and the first disk of Larix end in error 38: their images have no tags.
+- The list's `macwrkxl` ends in error 38, as its image has no tags. The first disk of Larix does too; why wasn't looked
+  into.
 - Office System 3.0's picture is garbled on the XL.
-- An 800K disk in the XL's 800K drive hasn't been tried.
+- No 800K disk has been read in the XL's 800K drive: MacWorks XL 3.0 didn't start System 3.0's. Whether the drive or
+  this MacWorks is the reason isn't known.
 - The Lisa's expansion slots are empty: no parallel card, so one hard disk.
 
 ## Speed
