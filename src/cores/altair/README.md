@@ -14,3 +14,5 @@ what is open is in [`docs/altair.md`](../../../docs/altair.md).
 
 The terminal is `H19Console` in `src/cores/shared/`. MAME's drivers (BSD-3-Clause) were read for the port maps; no code was
 taken from them.
+
+Our own test ROMs (no firmware needed) are in `tests/roms/altair`: one for each machine, on the terminal's ROM from `tests/roms/heathkit`.

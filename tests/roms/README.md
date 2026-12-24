@@ -9,7 +9,7 @@ cut from a real ROM.
 |---|---|
 | `<core>/<core>.asm`, `.bin` | the source, and the ROM made from it, which is committed so that the tests need no assembler |
 | `<core>/test.json` | which file stands for which firmware, and the cases: settings, frames, keys, the text that must be there, the digests |
-| `common/` | what several ROMs include: our letters |
+| `common/` | what several ROMs include: our letters, also as a character generator (`font16.asm`), and for an 8080 the memory test and words and numbers (`ram8080.asm`, `text8080.asm`) |
 | `missing.txt` | the cores without one. It only gets shorter; a test compares it with the cores there are |
 
 ## What a ROM does
@@ -30,5 +30,9 @@ vitrine-cli test-rom tests/roms/<core> --update            # writes the digests
 The digests are of every frame's picture and sound, and of the main memory at the end. They must be the same with every compiler. When
 one platform alone differs, something platform-dependent is in the emulation: mend that, not the digest. `--update` is for a deliberate
 change, and the pictures are looked at again.
+
+An 8080's ROM is written in the Z80's names with only the 8080's instructions: no `jr`, `djnz`, `ex af`, `exx`, `ix`, `iy` and nothing
+that starts with $CB or $ED. The machines with a serial terminal have a ROM for the terminal too (`heathkit/h19.asm`), which
+`altair/test.json` takes from there.
 
 `tools/testrom/asm.py` has a file for each processor (`cpu_z80.py`, `cpu_6502.py`); add one for a new processor.

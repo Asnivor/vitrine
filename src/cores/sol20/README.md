@@ -10,3 +10,5 @@ Processor Technology's Sol Terminal Computer of 1976. What it does, how it was c
 | `tests/` | `[sol20]`; they need the firmware, and some of them tapes |
 
 The hardware follows MAME's Sol-20 driver (BSD-3-Clause). No code was taken from it.
+
+Our own test ROMs (no firmware needed) are in `tests/roms/sol20`: the RAM, the display with its scroll register, the interfaces' speeds, the loudspeaker and the keyboard.

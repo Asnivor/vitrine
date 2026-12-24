@@ -17,6 +17,9 @@ The worker's log for `cl/s100`; it goes when the work is finished. Nothing here 
 
 - The media tool reads HDOS and CP/M on H8D disks, and CP/M on the IMSAI's (`filesystems/hdos`, `open_cpm_copy`).
 
+- Test ROMs of our own for all three cores (`tests/roms/{sol20,heathkit,altair}`). They have run in a small 8080 simulator in
+  Python only; their digests wait for a build (`vitrine-cli test-rom ... --pictures`, look, `--update`).
+
 ## Next
 
 1. The first build, and what it shows.

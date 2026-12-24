@@ -17,3 +17,5 @@ Heath's H8 of 1977 and its All-in-One computers of 1979, the H88 and the H89. Wh
 The terminal, its keyboard and its picture are `H19Console` in `src/cores/shared/`.
 
 The hardware follows MAME's Heath and Zenith drivers (BSD-3-Clause) and what the ROMs do. No code was taken from them.
+
+Our own test ROMs (no firmware needed) are in `tests/roms/heathkit`: one for the terminal and one for each monitor.
