@@ -76,8 +76,7 @@ const std::vector<MatrixRow>& keyboard_rows() {
         {"Key /", "/", "?", "", 7, 1, "/"},
         {"Key Shift", "SHIFT", "", "", 7, 6, "Right Shift", 1.8f, MatrixKey::kShift}},
        0.7f},
-      {{{"Key Space", "", "", "", 5, 5, "Space", 8.4f}},
-       3.7f}};
+      {{{"Key Space", "", "", "", 5, 5, "Space", 8.4f}}, 3.7f}};
   return kRows;
 }
 

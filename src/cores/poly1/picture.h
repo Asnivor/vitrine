@@ -24,8 +24,8 @@ public:
 
   // The memory it is made from and the video port's two outputs.
   struct Source {
-    std::span<const std::uint8_t> text;             // two pages, 1K each
-    std::span<const std::uint8_t> graphics;         // the first page
+    std::span<const std::uint8_t> text;     // two pages, 1K each
+    std::span<const std::uint8_t> graphics; // the first page
     std::span<const std::uint8_t> second_graphics;
     std::uint8_t port_a = 0;
     std::uint8_t port_b = 0;

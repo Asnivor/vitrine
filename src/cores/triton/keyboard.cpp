@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-// The contacts are documented by MAME's driver (src/mame/transam/triton.cpp, BSD-3-Clause, Nigel Barnes). The keyboard is
-// GRI's model 756; the four buttons above it are on the computer's panel, on the ninth line here.
+// The contacts are documented by MAME's driver (src/mame/transam/triton.cpp, BSD-3-Clause, Nigel Barnes). The keyboard
+// is GRI's model 756; the four buttons above it are on the computer's panel, on the ninth line here.
 
 #include "cores/triton/keyboard.h"
 
@@ -92,8 +92,7 @@ const std::vector<MatrixRow>& keyboard_rows() {
         {"Key /", "/", "?", "", 7, 1, "/"},
         {"Key Shift", "SHIFT", "", "", 8, 0, "Right Shift", 1.75f, MatrixKey::kShift}},
        0.6f},
-      {{{"Key Space", "", "", "", 3, 9, "Space", 8.0f}},
-       2.5f}};
+      {{{"Key Space", "", "", "", 3, 9, "Space", 8.0f}}, 2.5f}};
   return kRows;
 }
 

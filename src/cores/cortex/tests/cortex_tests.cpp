@@ -32,9 +32,7 @@ std::string video_text(TestMachine& machine) {
   }
   return text;
 }
-bool shows(TestMachine& machine, std::string_view text) {
-  return video_text(machine).find(text) != std::string::npos;
-}
+bool shows(TestMachine& machine, std::string_view text) { return video_text(machine).find(text) != std::string::npos; }
 
 } // namespace
 

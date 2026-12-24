@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-// The Aamber Pegasus: each monitor draws its picture with the CPU, ROMs start from the menu, a program comes back from a
-// tape, and states replay.
+// The Aamber Pegasus: each monitor draws its picture with the CPU, ROMs start from the menu, a program comes back from
+// a tape, and states replay.
 
 #include "cores/shared/tests/test_machine.h"
 
@@ -37,9 +37,7 @@ std::string screen_text(TestMachine& machine) {
   }
   return text;
 }
-bool shows(TestMachine& machine, std::string_view text) {
-  return screen_text(machine).find(text) != std::string::npos;
-}
+bool shows(TestMachine& machine, std::string_view text) { return screen_text(machine).find(text) != std::string::npos; }
 
 void type(TestMachine& machine, std::string_view text) {
   for (const char character : text) {

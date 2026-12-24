@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-// The Polycorp Poly (New Zealand, 1981), made for schools: a 6809 at 1 MHz with BASIC in ROM, colour teletext and graphics
-// and no disks, for those are at the other end of its network, in the Proteus (proteus.h). A classroom's Polys share one
-// Proteus; here there is one Poly and its server.
+// The Polycorp Poly (New Zealand, 1981), made for schools: a 6809 at 1 MHz with BASIC in ROM, colour teletext and
+// graphics and no disks, for those are at the other end of its network, in the Proteus (proteus.h). A classroom's Polys
+// share one Proteus; here there is one Poly and its server.
 //
 // The 6809 is in one of two modes, each with its own memory. In system mode, which every interrupt and SWI enters:
 //
@@ -23,7 +23,8 @@
 // In user mode it is all RAM and BASIC, through the map: 48K of RAM with the graphics in it, 16K of ROM, 64K more RAM.
 //
 // From the Poly-1 Technical Manual (Polycorp, 1982), with MAME's driver (src/mame/skeleton/poly.cpp, BSD-3-Clause,
-// Robbbert and Nigel Barnes) and the Poly Preservation Project's listings of the ROMs for what it leaves out. See docs/poly1.md.
+// Robbbert and Nigel Barnes) and the Poly Preservation Project's listings of the ROMs for what it leaves out. See
+// docs/poly1.md.
 
 #include "cores/poly1/poly1.h"
 
@@ -220,8 +221,9 @@ class Poly final : public MachineBase, private OnScreenKeyboard {
 
 public:
   explicit Poly(const CoreCreateParams& params)
-      : MachineBase("Polycorp Poly", kClockHz, kFrameCycles), model_(model_of(params.sync_settings.get_string("model"))),
-        link_{this}, cpu_(link_), keyboard_(controller_, model_.second),
+      : MachineBase("Polycorp Poly", kClockHz, kFrameCycles),
+        model_(model_of(params.sync_settings.get_string("model"))), link_{this}, cpu_(link_),
+        keyboard_(controller_, model_.second),
         debug_(cpu_, clock_, [this](std::uint16_t address) { return peek(address); }),
         bus_([this](std::uint16_t address) { return peek(address); },
              [this](std::uint16_t address, std::uint8_t value) { poke(address, value); }) {
@@ -370,18 +372,25 @@ private:
       return text_[address - kTextBase];
     }
     switch (address & 0x7FC) {
-    case 0x000: return video_port_.read(address & 3);
-    case 0x004: return address < kSystemPorts + 6 ? serial_.peek(address & 1) : 0;
-    case 0x00C: return keyboard_port_.read(address & 3);
+    case 0x000:
+      return video_port_.read(address & 3);
+    case 0x004:
+      return address < kSystemPorts + 6 ? serial_.peek(address & 1) : 0;
+    case 0x00C:
+      return keyboard_port_.read(address & 3);
     case 0x020:
-    case 0x024: return timer_.peek(address & 7);
+    case 0x024:
+      return timer_.peek(address & 7);
     case 0x030:
-    case 0x034: return network_.peek((address & 7) / 2);
+    case 0x034:
+      return network_.peek((address & 7) / 2);
     case 0x050:
     case 0x054:
     case 0x058:
-    case 0x05C: return map_[address & 0x0F];
-    default: return 0;
+    case 0x05C:
+      return map_[address & 0x0F];
+    default:
+      return 0;
     }
   }
   void poke(std::uint16_t address, std::uint8_t value) {
@@ -401,8 +410,10 @@ private:
       return peek(address);
     }
     switch (address & 0x7FC) {
-    case 0x000: return video_port_.read_access(address & 3);
-    case 0x004: return address < kSystemPorts + 6 ? serial_.read(address & 1) : 0;
+    case 0x000:
+      return video_port_.read_access(address & 3);
+    case 0x004:
+      return address < kSystemPorts + 6 ? serial_.read(address & 1) : 0;
     case 0x00C:
       polled_ = polled_ || (address & 3) == 2;
       return keyboard_port_.read_access(address & 3);
@@ -413,10 +424,13 @@ private:
       }
       return 0;
     case 0x020:
-    case 0x024: return timer_.read(address & 7);
+    case 0x024:
+      return timer_.read(address & 7);
     case 0x030:
-    case 0x034: return network_.read((address & 7) / 2);
-    default: return peek(address);
+    case 0x034:
+      return network_.read((address & 7) / 2);
+    default:
+      return peek(address);
     }
   }
   void write_bus(std::uint16_t address, std::uint8_t value) {
@@ -436,8 +450,12 @@ private:
         serial_.write(address & 1, value);
       }
       break;
-    case 0x00C: keyboard_port_.write(address & 3, value); break;
-    case 0x014: select_drive(value); break;
+    case 0x00C:
+      keyboard_port_.write(address & 3, value);
+      break;
+    case 0x014:
+      select_drive(value);
+      break;
     case 0x018:
       if (drives_ != nullptr) {
         drives_->catch_up(clock_);
@@ -445,17 +463,30 @@ private:
       }
       break;
     case 0x020:
-    case 0x024: timer_.write(address & 7, value); break;
+    case 0x024:
+      timer_.write(address & 7, value);
+      break;
     case 0x030:
-    case 0x034: network_.write((address & 7) / 2, value); break;
-    case 0x040: leaving_ = 2; break;
+    case 0x034:
+      network_.write((address & 7) / 2, value);
+      break;
+    case 0x040:
+      leaving_ = 2;
+      break;
     case 0x050:
     case 0x054:
     case 0x058:
-    case 0x05C: map_[address & 0x0F] = static_cast<std::uint8_t>(value & 0x0F); break;
-    case 0x060: second_map_ = false; break;
-    case 0x070: second_map_ = true; break;
-    default: break;
+    case 0x05C:
+      map_[address & 0x0F] = static_cast<std::uint8_t>(value & 0x0F);
+      break;
+    case 0x060:
+      second_map_ = false;
+      break;
+    case 0x070:
+      second_map_ = true;
+      break;
+    default:
+      break;
     }
   }
 
@@ -638,11 +669,12 @@ public:
         }
       }
       const char* label = "Proteus ROM, version 3.0 (proteusv30)";
-      list.push_back({kServerFirmware,
-                      label,
-                      true,
-                      {{"b00a4c13cb3bb5b1a7b5eabdc0cb0415de001d4d", poly1::kRomSize, label},
-                       {"f73aff8b3d85448f603a2fe807e3a7e02550db27", poly1::kRomSize, "the same, as read from the chip"}}});
+      list.push_back(
+          {kServerFirmware,
+           label,
+           true,
+           {{"b00a4c13cb3bb5b1a7b5eabdc0cb0415de001d4d", poly1::kRomSize, label},
+            {"f73aff8b3d85448f603a2fe807e3a7e02550db27", poly1::kRomSize, "the same, as read from the chip"}}});
       return list;
     }();
     return kFirmware;
@@ -652,9 +684,7 @@ public:
     return MatrixKeyboard::bindings(poly1::keyboard_rows());
   }
 
-  std::unique_ptr<Core> create(const CoreCreateParams& params) const override {
-    return std::make_unique<Poly>(params);
-  }
+  std::unique_ptr<Core> create(const CoreCreateParams& params) const override { return std::make_unique<Poly>(params); }
 };
 
 } // namespace

@@ -37,7 +37,7 @@ private:
   ibmpc::Keyboard& keyboard_;
   int code_ = 0;
   int bits_left_ = 0;
-  int phase_ = 0;  // in the bit
+  int phase_ = 0;   // in the bit
   int resting_ = 0; // until the keyboard sends the next code
   bool counting_ = false;
   bool cb1_ = false;

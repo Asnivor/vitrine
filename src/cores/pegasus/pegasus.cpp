@@ -14,13 +14,13 @@
 //   &F000  the monitor
 //
 // There is no video chip: the CPU makes the picture. A field interrupt takes it to a routine that, for each of the
-// 256 lines, sets the line of the characters and jumps into &F600 to &F7FF, where every 32 bytes of ROM are instructions
-// of no effect that take 32 cycles, one for each address. Those addresses are what fetches the 32 characters of the
-// line from the picture's RAM. So a program has about a fifth of the CPU's time, or all of it when the monitor's count
-// of rows is zero, which blanks the screen.
+// 256 lines, sets the line of the characters and jumps into &F600 to &F7FF, where every 32 bytes of ROM are
+// instructions of no effect that take 32 cycles, one for each address. Those addresses are what fetches the 32
+// characters of the line from the picture's RAM. So a program has about a fifth of the CPU's time, or all of it when
+// the monitor's count of rows is zero, which blanks the screen.
 //
-// The connections are documented by MAME's driver (src/mame/tab.nz/pegasus.cpp, BSD-3-Clause, Robbbert), which draws the
-// picture by other means; the way above was read from the monitors themselves. See docs/pegasus.md.
+// The connections are documented by MAME's driver (src/mame/tab.nz/pegasus.cpp, BSD-3-Clause, Robbbert), which draws
+// the picture by other means; the way above was read from the monitors themselves. See docs/pegasus.md.
 
 #include "cores/pegasus/pegasus.h"
 
@@ -292,9 +292,8 @@ private:
           throw std::runtime_error("A Pegasus ROM is of 4K; a program in several can be one file in the first socket");
         }
       };
-      const auto apply = [this, index](std::span<const std::uint8_t> image, const std::string& /*name*/, bool restored) {
-        socket_changed(index, image, restored);
-      };
+      const auto apply = [this, index](std::span<const std::uint8_t> image, const std::string& /*name*/,
+                                       bool restored) { socket_changed(index, image, restored); };
       const std::string number = std::to_string(index + 1);
       sockets_.emplace_back(MediaSlot{"rom" + number, "ROM socket " + number, {"bin", "rom"}, false}, check, apply);
     }

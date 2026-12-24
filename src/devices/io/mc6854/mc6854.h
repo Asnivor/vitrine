@@ -14,8 +14,8 @@ namespace vitrine::devices {
 // which a station passes on what it hears until the line falls idle and it has something to send. Vitrine's own, from
 // Motorola's data sheet.
 //
-// It works a byte at a time: a line carries one Symbol each eight bits, and the check bytes are only counted, as no line
-// here loses a bit. The bits stuffed into the data aren't timed.
+// It works a byte at a time: a line carries one Symbol each eight bits, and the check bytes are only counted, as no
+// line here loses a bit. The bits stuffed into the data aren't timed.
 class Mc6854 {
 public:
   enum class Kind : std::uint8_t { Idle, Flag, Data, Check, Abort };

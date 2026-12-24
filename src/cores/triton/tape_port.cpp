@@ -7,14 +7,14 @@ namespace vitrine::cores::triton {
 namespace {
 
 constexpr int kBaud = 300;
-constexpr int kHalfWaves = 4800;               // a second, of the high tone
+constexpr int kHalfWaves = 4800; // a second, of the high tone
 constexpr int kBitWaves = kHalfWaves / kBaud;
-constexpr int kSamples = 38'400;               // a second
+constexpr int kSamples = 38'400; // a second
 constexpr int kBitSamples = kSamples / kBaud;
 constexpr int kDataBits = 8;
 constexpr int kStopBits = 2;
 // Between the half waves of the two tones, 208 and 417 us.
-constexpr int kLongHalfWave = 3200;            // a second
+constexpr int kLongHalfWave = 3200; // a second
 
 } // namespace
 

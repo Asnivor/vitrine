@@ -40,9 +40,7 @@ std::string screen_text(TestMachine& machine) {
   }
   return text;
 }
-bool shows(TestMachine& machine, std::string_view text) {
-  return screen_text(machine).find(text) != std::string::npos;
-}
+bool shows(TestMachine& machine, std::string_view text) { return screen_text(machine).find(text) != std::string::npos; }
 
 } // namespace
 

@@ -136,8 +136,8 @@ void Picture::draw_line(int line, const Source& source) {
   const bool mix = (source.port_a & kMix) != 0;
   const std::uint32_t background = colour_of(source.port_b >> 4, kDim);
   for (std::size_t half = 0; half < 2; ++half) {
-    std::uint32_t* out = pixels_.data() +
-                         static_cast<std::ptrdiff_t>((line + kTopBorder) * 2 + static_cast<int>(half)) * kWidth + kLeft;
+    std::uint32_t* out =
+        pixels_.data() + static_cast<std::ptrdiff_t>((line + kTopBorder) * 2 + static_cast<int>(half)) * kWidth + kLeft;
     for (std::size_t dot = 0; dot < graphics.size(); ++dot) {
       const int second = second_text_on ? text[1][half][dot] : 0;
       int colour = text_on ? text[0][half][dot] : 0;

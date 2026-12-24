@@ -23,8 +23,8 @@ inline constexpr std::size_t kRomSize = 0x1000;
 using Rom = std::array<std::uint8_t, kRomSize>;
 
 // The Proteus, the Polys' disk unit and server: a second 6809 at 1 MHz with 56K of RAM, two 8-inch drives and the
-// controller of the network, whose clock is its timer's third output. It has a Z80 as well, for CP/M at a terminal of its
-// own, which isn't here.
+// controller of the network, whose clock is its timer's third output. It has a Z80 as well, for CP/M at a terminal of
+// its own, which isn't here.
 class Proteus {
 public:
   static constexpr int kClockHz = 1'000'000;
@@ -73,8 +73,8 @@ private:
 
   std::array<std::uint8_t, 0xE000> ram_{};
   std::int64_t clock_ = 0;
-  int edges_ = 0;          // of the network's clock, in this byte
-  int until_printed_ = 0;  // cycles until the printer has taken its byte
+  int edges_ = 0;         // of the network's clock, in this byte
+  int until_printed_ = 0; // cycles until the printer has taken its byte
   std::uint8_t selected_ = 0;
   std::array<bool, FluxStation::kDrives> changed_{}; // the disk, since its drive was last selected
   std::array<const devices::FluxDisk*, FluxStation::kDrives> seen_{};

@@ -756,7 +756,8 @@ private:
   std::vector<std::uint8_t> expansion_;
   Processor cpu_{*this};
   devices::Via6522 via_;
-  devices::Z8530 serial_{devices::Z8530::Clocks{.machine = kClockHz, .scale = 1, .pclk = kClockHz / 2, .rtxc = kClockHz / 2}};
+  devices::Z8530 serial_{
+      devices::Z8530::Clocks{.machine = kClockHz, .scale = 1, .pclk = kClockHz / 2, .rtxc = kClockHz / 2}};
   Video video_;
   DiskCard card_;
   ibmpc::Keyboard keyboard_;

@@ -14,8 +14,8 @@
 
 namespace vitrine::cores::applix {
 
-// The 1616's picture: a 6845 at 1.875 MHz fetches a word for every eight dots, from any 32K of the board's RAM. The dots
-// are 640 across in four colours chosen from sixteen, or 320 in sixteen; around them is a border of any colour.
+// The 1616's picture: a 6845 at 1.875 MHz fetches a word for every eight dots, from any 32K of the board's RAM. The
+// dots are 640 across in four colours chosen from sixteen, or 320 in sixteen; around them is a border of any colour.
 //
 // The picture is drawn as the beam goes over a monitor with a fixed window, and shown when the field ends, so programs
 // that set the 6845 for other sizes are shown too, as far as they fit.

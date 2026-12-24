@@ -37,8 +37,8 @@ private:
   devices::FloppyDrive& drive_;
 };
 
-// The Cortex's disk interface: a TMS9909 and two 5.25-inch drives of 80 tracks and two sides. A drive's motor starts when
-// the controller selects it and runs for five seconds after; for its first second the drive isn't ready.
+// The Cortex's disk interface: a TMS9909 and two 5.25-inch drives of 80 tracks and two sides. A drive's motor starts
+// when the controller selects it and runs for five seconds after; for its first second the drive isn't ready.
 class DiskUnit final : public emu::DriveActivity, public emu::DriveLight {
 public:
   static constexpr int kDrives = 2;

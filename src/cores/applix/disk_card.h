@@ -80,7 +80,7 @@ private:
   std::uint8_t drive_control_ = 0;
   std::uint8_t to_card_ = 0;
   std::uint8_t to_computer_ = 0;
-  bool given_ = false;     // the computer gave a byte that the card hasn't read
+  bool given_ = false; // the computer gave a byte that the card hasn't read
   bool is_command_ = false;
   bool taken_ = true;      // the computer has read the card's last byte
   bool is_status_ = false; // which of its two ports the card sent it by

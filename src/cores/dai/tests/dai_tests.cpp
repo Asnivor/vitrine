@@ -51,16 +51,15 @@ std::string screen_text(TestMachine& machine) {
   std::string text;
   for (int row = 0; row < kRows; ++row) {
     for (int column = 0; column < kColumns; ++column) {
-      const std::uint8_t code = machine.peek(static_cast<std::uint16_t>(kFirstLine - row * kLineBytes - 2 - column * 2));
+      const std::uint8_t code =
+          machine.peek(static_cast<std::uint16_t>(kFirstLine - row * kLineBytes - 2 - column * 2));
       text += code >= 0x20 && code < 0x7F ? static_cast<char>(code) : ' ';
     }
     text += '\n';
   }
   return text;
 }
-bool shows(TestMachine& machine, std::string_view text) {
-  return screen_text(machine).find(text) != std::string::npos;
-}
+bool shows(TestMachine& machine, std::string_view text) { return screen_text(machine).find(text) != std::string::npos; }
 
 void start_basic(TestMachine& machine) {
   machine.run(kStartFrames);

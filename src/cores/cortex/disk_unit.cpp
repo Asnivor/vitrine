@@ -73,9 +73,8 @@ void DiskSlot::sync_state(emu::StateArchive& archive) {
 // ---- DiskUnit ----
 
 DiskUnit::DiskUnit(devices::Tms9909::Dma& dma, int clock_hz)
-    : clock_hz_(clock_hz), controller_(dma),
-      drives_{devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy525),
-              devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy525)},
+    : clock_hz_(clock_hz), controller_(dma), drives_{devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy525),
+                                                     devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy525)},
       slots_{DiskSlot({"disk0", "Disk drive 0", {"dsk"}, true}, drives_[0]),
              DiskSlot({"disk1", "Disk drive 1", {"dsk"}, true}, drives_[1])} {
   controller_.drives = {&drives_[0], &drives_[1], nullptr, nullptr};

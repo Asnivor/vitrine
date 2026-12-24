@@ -10,8 +10,8 @@
 
 namespace vitrine::devices {
 
-// Motorola's MC6840 programmable timer: three counters of 16 bits, or two of 8, each with a clock, a gate and an output.
-// Vitrine's own, from Motorola's data sheet.
+// Motorola's MC6840 programmable timer: three counters of 16 bits, or two of 8, each with a clock, a gate and an
+// output. Vitrine's own, from Motorola's data sheet.
 //
 // The timers count down in the continuous and the single-shot modes. In the two modes that measure an outside signal
 // they only run on.
@@ -48,7 +48,7 @@ private:
     bool level = false;
     bool flag = false;
     bool gate = false;
-    bool finished = false; // a single shot has been given
+    bool finished = false;     // a single shot has been given
     std::uint32_t changes = 0; // (it may go round)
   };
 

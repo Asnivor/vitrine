@@ -15,8 +15,8 @@ namespace vitrine::cores::poly1 {
 
 [[nodiscard]] const std::vector<MatrixRow>& keyboard_rows();
 
-// The Poly's keyboard: an encoder gives a code for the first key down, and a level for as long as it is held. The Poly 2's
-// has other codes for the keys that aren't on a typewriter.
+// The Poly's keyboard: an encoder gives a code for the first key down, and a level for as long as it is held. The Poly
+// 2's has other codes for the keys that aren't on a typewriter.
 class Keyboard {
 public:
   Keyboard(emu::ControllerDefinition& controller, bool second_model);

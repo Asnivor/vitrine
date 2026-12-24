@@ -13,8 +13,8 @@ namespace vitrine::cores::triton {
 // The Triton's cassette interface: an AY-5-1013 UART and a modem of tones, 2400 Hz for a one and 1200 Hz for a zero, at
 // 300 bits a second. A character is a start bit, eight of data and two stop bits.
 //
-// It is brought up to the CPU's time when the program looks at it and once a frame, and after every instruction while the
-// tape moves.
+// It is brought up to the CPU's time when the program looks at it and once a frame, and after every instruction while
+// the tape moves.
 class TapePort {
 public:
   TapePort(Cassette& cassette, int clock_hz);
@@ -32,7 +32,7 @@ public:
   void sync_state(emu::StateArchive& archive);
 
 private:
-  void half_wave();       // the transmitter's clock, 4800 Hz
+  void half_wave(); // the transmitter's clock, 4800 Hz
   void next_sent_bit();
   void sample(std::int64_t now); // the receiver's, faster
   void receive_bit(bool level);
@@ -47,7 +47,7 @@ private:
 
   std::uint8_t waiting_ = 0;
   bool is_waiting_ = false;
-  int sending_ = 0;    // the bits still to go, the next at the bottom
+  int sending_ = 0; // the bits still to go, the next at the bottom
   int bits_left_ = 0;
   int waves_left_ = 0; // of this bit
   bool sent_bit_ = true;
@@ -56,9 +56,9 @@ private:
 
   bool input_ = false;
   std::int64_t last_edge_ = 0;
-  bool line_ = true;    // what the modem makes of the tones
-  int receiving_ = -1;  // the next bit, or -1 while there is no character
-  int until_bit_ = 0;   // samples
+  bool line_ = true;   // what the modem makes of the tones
+  int receiving_ = -1; // the next bit, or -1 while there is no character
+  int until_bit_ = 0;  // samples
   std::uint8_t shifter_ = 0;
   std::uint8_t received_ = 0;
   bool available_ = false;

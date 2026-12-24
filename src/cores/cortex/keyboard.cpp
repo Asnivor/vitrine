@@ -88,8 +88,7 @@ const std::vector<MatrixRow>& keyboard_rows() {
         {"Key Graph", "GRAPH", "", "", 8, 3, "Page Down", 1.25f, MatrixKey::kShift},
         {"Key Repeat", "REPT", "", "", 8, 4, "Right Alt", 1.25f, MatrixKey::kShift}},
        0.0f},
-      {{{"Key Space", "", "", "", 2, 8, "Space", 8.0f}},
-       3.0f}};
+      {{{"Key Space", "", "", "", 2, 8, "Space", 8.0f}}, 3.0f}};
   return kRows;
 }
 

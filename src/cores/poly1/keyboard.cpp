@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-// The keys and their contacts are on the Poly-1's keyboard circuit (Poly-1 Technical Manual); the codes are those that the
-// machine's ROMs take, as listed by the Poly Preservation Project. The places of the keys beside the letters are a guess.
+// The keys and their contacts are on the Poly-1's keyboard circuit (Poly-1 Technical Manual); the codes are those that
+// the machine's ROMs take, as listed by the Poly Preservation Project. The places of the keys beside the letters are a
+// guess.
 
 #include "cores/poly1/keyboard.h"
 
@@ -21,11 +22,11 @@ struct SymbolCode {
   std::uint8_t shifted;
 };
 constexpr std::array<SymbolCode, 19> kSymbols = {{
-    {"Key 1", '1', '!'},     {"Key 2", '2', '"'},     {"Key 3", '3', '#'}, {"Key 4", '4', '$'}, {"Key 5", '5', '%'},
-    {"Key 6", '6', '&'},     {"Key 7", '7', '\''},    {"Key 8", '8', '('}, {"Key 9", '9', ')'}, {"Key 0", '0', '0'},
-    {"Key -", '-', '='},     {"Key ;", ';', '+'},     {"Key :", ':', '*'}, {"Key ,", ',', '<'}, {"Key .", '.', '>'},
-    {"Key /", '/', '?'},     {"Key Space", ' ', ' '}, {"Key Enter", 0x0D, 0x0D},
-    {"Key EXP", 0x60, 0x40},
+    {"Key 1", '1', '!'},     {"Key 2", '2', '"'},       {"Key 3", '3', '#'},     {"Key 4", '4', '$'},
+    {"Key 5", '5', '%'},     {"Key 6", '6', '&'},       {"Key 7", '7', '\''},    {"Key 8", '8', '('},
+    {"Key 9", '9', ')'},     {"Key 0", '0', '0'},       {"Key -", '-', '='},     {"Key ;", ';', '+'},
+    {"Key :", ':', '*'},     {"Key ,", ',', '<'},       {"Key .", '.', '>'},     {"Key /", '/', '?'},
+    {"Key Space", ' ', ' '}, {"Key Enter", 0x0D, 0x0D}, {"Key EXP", 0x60, 0x40},
 }};
 
 // The others, of the Poly 1 and of the Poly 2.
@@ -132,8 +133,7 @@ const std::vector<MatrixRow>& keyboard_rows() {
         {"Key Keypad 0", "0", "", "", -1, 0, "Keypad 0", 2.0f},
         {"Key Keypad .", ".", "", "", -1, 0, "Keypad ."}},
        0.0f},
-      {{{"Key Space", "", "", "", -1, 0, "Space", 7.0f}},
-       3.0f}};
+      {{{"Key Space", "", "", "", -1, 0, "Space", 7.0f}}, 3.0f}};
   return kRows;
 }
 
@@ -142,7 +142,8 @@ Keyboard::Keyboard(emu::ControllerDefinition& controller, bool second_model)
       caps_lock_(keys_.key_index("Key Caps Lock")) {
   for (char letter = 'A'; letter <= 'Z'; ++letter) {
     const auto capital = static_cast<std::uint8_t>(letter);
-    codes_.push_back({keys_.key_index("Key " + std::string(1, letter)), static_cast<std::uint8_t>(capital | 0x20), capital});
+    codes_.push_back(
+        {keys_.key_index("Key " + std::string(1, letter)), static_cast<std::uint8_t>(capital | 0x20), capital});
   }
   for (const SymbolCode& symbol : kSymbols) {
     codes_.push_back({keys_.key_index(symbol.control), symbol.plain, symbol.shifted});

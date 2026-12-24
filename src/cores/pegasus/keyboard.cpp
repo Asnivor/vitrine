@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-// The contacts and legends are those of MAME's Pegasus driver (src/mame/tab.nz/pegasus.cpp, BSD-3-Clause, Robbbert); the
-// places of the keys are an ordinary terminal keyboard's.
+// The contacts and legends are those of MAME's Pegasus driver (src/mame/tab.nz/pegasus.cpp, BSD-3-Clause, Robbbert);
+// the places of the keys are an ordinary terminal keyboard's.
 
 #include "cores/pegasus/keyboard.h"
 

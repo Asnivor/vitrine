@@ -18,8 +18,8 @@
 // A push anywhere from &F000 to &F7FF, below the stack, interrupts: that is how BASIC hears of an overflow.
 //
 // The CPU and the picture share the RAM in turns, so a RAM access waits one or two states. The wiring and the times are
-// from the machine's circuit diagrams and reference manual (Data Applications International, 1980) and MAME's DAI driver
-// (src/mame/dai/, BSD-3-Clause, Krzysztof Strzecha, Nathan Woods). See docs/dai.md.
+// from the machine's circuit diagrams and reference manual (Data Applications International, 1980) and MAME's DAI
+// driver (src/mame/dai/, BSD-3-Clause, Krzysztof Strzecha, Nathan Woods). See docs/dai.md.
 
 #include "cores/dai/dai.h"
 
@@ -149,8 +149,8 @@ public:
       : MachineBase("DAI Personal Computer", kClockHz, kFrameClocks), link_{this}, cpu_(link_),
         ram_(static_cast<std::size_t>(std::stoi(params.sync_settings.get_string("ram"))) * 1024),
         characters_(firmware(params, kRoms[kCharacterRom])),
-        video_(ram_, characters_, static_cast<std::uint16_t>(ram_.size() - 1)),
-        controller_chip_(chip_lines_, kCpuHz), outside_bus_(outside_lines_), keyboard_(controller_, dai::keyboard_rows()),
+        video_(ram_, characters_, static_cast<std::uint16_t>(ram_.size() - 1)), controller_chip_(chip_lines_, kCpuHz),
+        outside_bus_(outside_lines_), keyboard_(controller_, dai::keyboard_rows()),
         cassette_({"dai", "bas", "bin", "tab"}, read_tape, clock_, kClockHz),
         debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
         bus_([this](std::uint16_t address) { return peek(address); },
@@ -220,8 +220,13 @@ public:
   }
 
   [[nodiscard]] VideoView video() const override {
-    return {video_.pixels(),          dai::Video::kVisibleWidth, dai::Video::kVisibleLines, dai::Video::kVisibleWidth,
-            dai::Video::kVirtualWidth, dai::Video::kVisibleLines, 1};
+    return {video_.pixels(),
+            dai::Video::kVisibleWidth,
+            dai::Video::kVisibleLines,
+            dai::Video::kVisibleWidth,
+            dai::Video::kVirtualWidth,
+            dai::Video::kVisibleLines,
+            1};
   }
 
   void put_settings(const SettingsValues& settings) override {
@@ -485,8 +490,7 @@ private:
     }
     for (int player = 1; player <= 2; ++player) {
       for (const char* direction : {"Left", "Right", "Up", "Down"}) {
-        paddle_directions_.push_back(
-            controller_.add_button("P" + std::to_string(player) + " " + direction, "Paddles"));
+        paddle_directions_.push_back(controller_.add_button("P" + std::to_string(player) + " " + direction, "Paddles"));
       }
     }
     button_controls_ = {controller_.add_button("P1 Button", "Paddles"), controller_.add_button("P2 Button", "Paddles")};
@@ -604,15 +608,16 @@ public:
   }
 
   const CoreInfo& info() const override {
-    static const CoreInfo kInfo{"dai",
-                                "",
-                                "DAI",
-                                "DAI",
-                                "Vitrine contributors",
-                                "The DAI Personal Computer: an 8080 with a fast BASIC, sixteen colours and stereo sound, "
-                                "made in Brussels.",
-                                "DAI",
-                                1980};
+    static const CoreInfo kInfo{
+        "dai",
+        "",
+        "DAI",
+        "DAI",
+        "Vitrine contributors",
+        "The DAI Personal Computer: an 8080 with a fast BASIC, sixteen colours and stereo sound, "
+        "made in Brussels.",
+        "DAI",
+        1980};
     return kInfo;
   }
 
@@ -627,8 +632,9 @@ public:
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSync = [] {
       SettingsSchema schema;
-      schema.add_enum("model", "Model", "The machine as Data Applications International made it, or as Indata did later.",
-                      kDefaultModel, {{"dai", "DAI Personal Computer"}, {"indata", "Indata DAI"}});
+      schema.add_enum("model", "Model",
+                      "The machine as Data Applications International made it, or as Indata did later.", kDefaultModel,
+                      {{"dai", "DAI Personal Computer"}, {"indata", "Indata DAI"}});
       schema.add_enum("ram", "Memory", "In K. The smaller machines have fewer of the picture's modes.", "48",
                       {{"8", "8K"}, {"12", "12K"}, {"32", "32K"}, {"36", "36K"}, {"48", "48K"}});
       schema.add_bool("paddles", "Paddles", "Two sticks of three paddles and a button, in the DIN sockets.", true);

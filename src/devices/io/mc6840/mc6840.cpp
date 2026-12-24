@@ -133,12 +133,16 @@ void Mc6840::set_level(int timer, bool level) {
 
 std::uint8_t Mc6840::peek(int reg) const {
   switch (reg & 7) {
-  case 0: return 0;
-  case 1: return status();
+  case 0:
+    return 0;
+  case 1:
+    return status();
   case 2:
   case 4:
-  case 6: return static_cast<std::uint8_t>(at((reg & 7) / 2 - 1).count >> 8);
-  default: return low_;
+  case 6:
+    return static_cast<std::uint8_t>(at((reg & 7) / 2 - 1).count >> 8);
+  default:
+    return low_;
   }
 }
 

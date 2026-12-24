@@ -74,9 +74,12 @@ bool Mc6854::interrupt() const {
 
 std::uint8_t Mc6854::peek(int reg) const {
   switch (reg & 3) {
-  case 0: return status1();
-  case 1: return status2();
-  default: return in_.entries[0].value;
+  case 0:
+    return status1();
+  case 1:
+    return status2();
+  default:
+    return in_.entries[0].value;
   }
 }
 
@@ -95,7 +98,9 @@ std::uint8_t Mc6854::read(int reg) {
 
 void Mc6854::write(int reg, std::uint8_t value) {
   switch (reg & 3) {
-  case 0: write_control1(value); break;
+  case 0:
+    write_control1(value);
+    break;
   case 1:
     if ((control1_ & kAlternate) != 0) {
       control3_ = value;
@@ -103,7 +108,9 @@ void Mc6854::write(int reg, std::uint8_t value) {
       write_control2(value);
     }
     break;
-  case 2: queue(value); break;
+  case 2:
+    queue(value);
+    break;
   default:
     if ((control1_ & kAlternate) != 0) {
       control4_ = value;
@@ -197,9 +204,14 @@ Mc6854::Symbol Mc6854::send() {
     }
     return {Kind::Data, entry.value};
   }
-  case Sending::FirstCheck: sending_ = Sending::SecondCheck; return {Kind::Check, 0};
-  case Sending::SecondCheck: sending_ = Sending::Closing; return {Kind::Check, 0};
-  case Sending::Closing: break;
+  case Sending::FirstCheck:
+    sending_ = Sending::SecondCheck;
+    return {Kind::Check, 0};
+  case Sending::SecondCheck:
+    sending_ = Sending::Closing;
+    return {Kind::Check, 0};
+  case Sending::Closing:
+    break;
   }
   sending_ = Sending::Nothing;
   complete_ = true;
@@ -253,7 +265,8 @@ void Mc6854::receive(Symbol in) {
     in_frame_ = false;
     discarding_ = false;
     break;
-  default: break;
+  default:
+    break;
   }
 }
 

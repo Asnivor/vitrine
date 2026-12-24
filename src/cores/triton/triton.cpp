@@ -152,17 +152,13 @@ struct Level {
   bool trap;
   bool large_basic;
 };
-constexpr int kSlowClockHz = 800'000;  // 7.2 MHz by 9
+constexpr int kSlowClockHz = 800'000;   // 7.2 MHz by 9
 constexpr int kFastClockHz = 2'000'000; // 18 MHz by 9
 constexpr std::array<Level, 4> kLevels = {{
-    {"l4.1", "Triton L4.1", kSlowClockHz,
-     {&kMonitor41, &kBasic41a, &kBasic41b, nullptr}, false, false},
-    {"l5.1", "Triton L5.1", kSlowClockHz,
-     {&kHumbug51a, &kBasic51a, &kBasic51b, &kHumbug51b}, false, false},
-    {"l5.2", "Triton L5.2", kFastClockHz,
-     {&kHumbug52a, &kBasic51a, &kBasic51b, &kHumbug52b}, true, false},
-    {"l7.2", "Triton L7.2", kFastClockHz,
-     {&kMonitor72a, nullptr, nullptr, &kMonitor72b}, true, true},
+    {"l4.1", "Triton L4.1", kSlowClockHz, {&kMonitor41, &kBasic41a, &kBasic41b, nullptr}, false, false},
+    {"l5.1", "Triton L5.1", kSlowClockHz, {&kHumbug51a, &kBasic51a, &kBasic51b, &kHumbug51b}, false, false},
+    {"l5.2", "Triton L5.2", kFastClockHz, {&kHumbug52a, &kBasic51a, &kBasic51b, &kHumbug52b}, true, false},
+    {"l7.2", "Triton L7.2", kFastClockHz, {&kMonitor72a, nullptr, nullptr, &kMonitor72b}, true, true},
 }};
 
 const Level& level_of(std::string_view id) {
@@ -200,7 +196,8 @@ class Triton final : public MachineBase, private OnScreenKeyboard, private Print
   friend struct Link;
 
 public:
-  explicit Triton(const CoreCreateParams& params) : Triton(params, level_of(params.sync_settings.get_string("model"))) {}
+  explicit Triton(const CoreCreateParams& params)
+      : Triton(params, level_of(params.sync_settings.get_string("model"))) {}
 
   // ---- emu::Core ----
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
@@ -266,8 +263,7 @@ private:
   Triton(const CoreCreateParams& params, const Level& level)
       : MachineBase("Transam Triton", level.clock_hz, frame_states(level.clock_hz)), link_{this}, cpu_(link_),
         keyboard_(controller_, triton::keyboard_rows()), cassette_({}, no_tape_format, clock_, level.clock_hz),
-        tape_port_(cassette_, level.clock_hz),
-        printer_(static_cast<std::uint32_t>(level.clock_hz), kPrinterBaud),
+        tape_port_(cassette_, level.clock_hz), printer_(static_cast<std::uint32_t>(level.clock_hz), kPrinterBaud),
         card_ram_(static_cast<std::size_t>(std::stoi(std::string(params.sync_settings.get_string("ram_cards")))) *
                   kCardSize),
         debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
@@ -335,7 +331,8 @@ private:
           throw std::runtime_error("not a Triton EPROM: they hold up to 1K");
         }
       };
-      const auto apply = [this, index](std::span<const std::uint8_t> image, const std::string& /*name*/, bool restored) {
+      const auto apply = [this, index](std::span<const std::uint8_t> image, const std::string& /*name*/,
+                                       bool restored) {
         const auto at = static_cast<std::ptrdiff_t>(index) * static_cast<std::ptrdiff_t>(kEpromSize);
         std::copy_n(built_in_.begin() + at, kEpromSize, roms_.begin() + at);
         std::copy(image.begin(), image.end(), roms_.begin() + at);
@@ -541,7 +538,8 @@ private:
     constexpr int kCursorLine = 7;
     for (int line = 0; line < kRowLines; ++line) {
       std::uint32_t* out = framebuffer_.data() +
-                           static_cast<std::ptrdiff_t>(kTopBorder + row * kRowLines + line) * kVisibleWidth + kLeftBorder;
+                           static_cast<std::ptrdiff_t>(kTopBorder + row * kRowLines + line) * kVisibleWidth +
+                           kLeftBorder;
       for (int column = 0; column < kColumns; ++column) {
         const std::size_t character = picture_[video_.address(row, column)] & 0x7F;
         // The four lines below a character show its first again, which is blank in letters and joins graphics up.
@@ -668,8 +666,9 @@ public:
         models.push_back({level.id, level.name});
       }
       schema.add_enum("model", "Model",
-                      "The level: the ROMs. 5.2 and 7.2 are of the faster machine and have the TRAP assembler; 7.2 has an 8K BASIC.", kLevels.back().id,
-                      std::move(models));
+                      "The level: the ROMs. 5.2 and 7.2 are of the faster machine and have the TRAP assembler; 7.2 has "
+                      "an 8K BASIC.",
+                      kLevels.back().id, std::move(models));
       schema.add_enum("ram_cards", "RAM cards", "8K each, from &2000, beside the board's own 3K.", "5",
                       {{"0", "None"}, {"1", "8K"}, {"2", "16K"}, {"3", "24K"}, {"4", "32K"}, {"5", "40K"}});
       return schema;

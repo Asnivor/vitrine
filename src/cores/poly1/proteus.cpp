@@ -122,26 +122,35 @@ void Proteus::write(std::uint16_t address, std::uint8_t value) {
 std::uint8_t Proteus::read_port(std::uint16_t address) {
   constexpr std::uint8_t kChanged = 0x02;
   switch (address & 0xFFC) {
-  case 0x000: return port_.read_access(address & 3);
+  case 0x000:
+    return port_.read_access(address & 3);
   case 0x004:
   case 0x008:
-  case 0x00C: return (address & 2) == 0 ? serial_[serial_port_of(address)].read(address & 1) : 0;
+  case 0x00C:
+    return (address & 2) == 0 ? serial_[serial_port_of(address)].read(address & 1) : 0;
   case 0x014: {
     const std::size_t drive = selected_ & kDriveBits;
     return drive < changed_.size() && changed_[drive] ? kChanged : 0;
   }
-  case 0x018: disks_.catch_up(clock_); return disks_.controller().read(address & 3);
+  case 0x018:
+    disks_.catch_up(clock_);
+    return disks_.controller().read(address & 3);
   case 0x020:
-  case 0x024: return timer_.read(address & 7);
+  case 0x024:
+    return timer_.read(address & 7);
   case 0x030:
-  case 0x034: return network_.read((address & 7) / 2);
-  default: return 0;
+  case 0x034:
+    return network_.read((address & 7) / 2);
+  default:
+    return 0;
   }
 }
 
 void Proteus::write_port(std::uint16_t address, std::uint8_t value) {
   switch (address & 0xFFC) {
-  case 0x000: port_.write(address & 3, value); break;
+  case 0x000:
+    port_.write(address & 3, value);
+    break;
   case 0x004:
   case 0x008:
   case 0x00C:
@@ -149,16 +158,23 @@ void Proteus::write_port(std::uint16_t address, std::uint8_t value) {
       serial_[serial_port_of(address)].write(address & 1, value);
     }
     break;
-  case 0x014: select_drive(value); break;
+  case 0x014:
+    select_drive(value);
+    break;
   case 0x018:
     disks_.catch_up(clock_);
     disks_.controller().write(address & 3, value);
     break;
   case 0x020:
-  case 0x024: timer_.write(address & 7, value); break;
+  case 0x024:
+    timer_.write(address & 7, value);
+    break;
   case 0x030:
-  case 0x034: network_.write((address & 7) / 2, value); break;
-  default: break;
+  case 0x034:
+    network_.write((address & 7) / 2, value);
+    break;
+  default:
+    break;
   }
 }
 

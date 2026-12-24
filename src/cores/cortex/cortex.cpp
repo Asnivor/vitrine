@@ -180,7 +180,7 @@ public:
     bell_.set_volume(static_cast<int>(settings.get_int("volume")));
     tape_sound_.set_volume(static_cast<int>(settings.get_int("tape_volume")));
     video_.set_palette(settings.get_string("palette") == "datasheet" ? Tms9918::Palette::Datasheet
-                                                                      : Tms9918::Palette::Memu);
+                                                                     : Tms9918::Palette::Memu);
   }
 
   void sync_state(StateArchive& archive) override {
@@ -438,11 +438,18 @@ private:
     }
     const int in_slot = bit & 31;
     switch (bit >> 5) {
-    case kFlagsSlot: return read_flag(in_slot);
-    case kSerialSlot: serial_.advance(clock_); return serial_.read(in_slot);
-    case kTapeSlot: tape_uart_.advance(clock_); return tape_uart_.read(in_slot);
-    case kDmaSlot: return dma_.read(in_slot);
-    default: return true;
+    case kFlagsSlot:
+      return read_flag(in_slot);
+    case kSerialSlot:
+      serial_.advance(clock_);
+      return serial_.read(in_slot);
+    case kTapeSlot:
+      tape_uart_.advance(clock_);
+      return tape_uart_.read(in_slot);
+    case kDmaSlot:
+      return dma_.read(in_slot);
+    default:
+      return true;
     }
   }
 
@@ -455,13 +462,22 @@ private:
       return (code >> (bit - kKeyboardData) & 1) != 0;
     }
     switch (bit) {
-    case 0: return strobe_;
-    case 2: return false; // the first drive's size: 5.25 inches
-    case 3: return double_density_boot_;
-    case 4: disks_.catch_up(clock_); return !disks_.controller().interrupt();
-    case 5: polled_ = true; return !key_waiting_;
-    case 6: return !video_.interrupt();
-    default: return true;
+    case 0:
+      return strobe_;
+    case 2:
+      return false; // the first drive's size: 5.25 inches
+    case 3:
+      return double_density_boot_;
+    case 4:
+      disks_.catch_up(clock_);
+      return !disks_.controller().interrupt();
+    case 5:
+      polled_ = true;
+      return !key_waiting_;
+    case 6:
+      return !video_.interrupt();
+    default:
+      return true;
     }
   }
 
@@ -472,7 +488,9 @@ private:
     }
     const int in_slot = bit & 31;
     switch (bit >> 5) {
-    case kFlagsSlot: write_control(in_slot & 15, level); break;
+    case kFlagsSlot:
+      write_control(in_slot & 15, level);
+      break;
     case kSerialSlot:
       serial_.advance(clock_);
       serial_.write(in_slot, level);
@@ -486,7 +504,8 @@ private:
       disks_.catch_up(clock_);
       dma_.write(in_slot, level);
       break;
-    default: break;
+    default:
+      break;
     }
     update_interrupts();
   }
