@@ -19,6 +19,10 @@ public:
     table_ = kNone;
   }
 
+  // A longword of the tables, on a bus of sixteen bits: there Moira reads the program's by the word, and only the
+  // tables' by the longword.
+  void table_cycle(std::uint32_t address) { table_ = address; }
+
   // A bus cycle about to be made: true for the tables'.
   template <int kBytes>
   bool reads(std::uint32_t address) {

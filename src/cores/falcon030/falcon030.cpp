@@ -497,13 +497,20 @@ public:
 
   void program_cycle(std::uint32_t address) { walk_.program_cycle(address); }
 
+  std::uint32_t read_table(std::uint32_t address) {
+    walk_.table_cycle(address);
+    const auto high = read<2, true>(address);
+    return high << 16 | read<2, true>(address + 2);
+  }
+
   void watch(std::uint32_t address, bool write) {
     if (ram_hook_ && data_access()) {
       ram_hook_(address, write);
     }
   }
 
-  template <int kBytes>
+  // `kTable`: the processor reads its translation tables, which is allowed anywhere whatever the program is.
+  template <int kBytes, bool kTable = false>
   std::uint32_t read(std::uint32_t full) {
     const auto address = full & kAddressMask;
     const auto get = [](const std::uint8_t* from) {
@@ -515,7 +522,7 @@ public:
     };
     if (address < kRom) {
       if (address < kProtected) {
-        if (user() && !walk_.reads<kBytes>(full)) {
+        if (!kTable && user()) {
           throw BusError(full);
         }
         if (address < 8) {
@@ -1262,8 +1269,8 @@ std::uint16_t Moira::read16(std::uint32_t address) const {
   return static_cast<std::uint16_t>(board(*this).read<2>(address));
 }
 std::uint32_t Moira::read32(std::uint32_t address) const {
-  const auto high = board(*this).read<2>(address);
-  return high << 16 | board(*this).read<2>(address + 2);
+  // only for the translation tables: the program's longwords come by the word (dsack())
+  return board(*this).read_table(address);
 }
 void Moira::write8(std::uint32_t address, std::uint8_t value) const { board(*this).write<1>(address, value); }
 void Moira::write16(std::uint32_t address, std::uint16_t value) const { board(*this).write<2>(address, value); }

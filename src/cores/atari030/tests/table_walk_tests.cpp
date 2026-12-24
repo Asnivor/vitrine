@@ -23,6 +23,9 @@ TEST_CASE("68030 table walk: its cycles are told from the program's", "[atari030
   CHECK(walk.reads<4>(0x750));
   CHECK(walk.reads<4>(0x754));
   CHECK(walk.writes<2>(0x752));
+  // on a sixteen-bit bus the table is named
+  walk.table_cycle(0x760);
+  CHECK(walk.writes<2>(0x762));
   // and the program's next cycle ends it
   walk.program_cycle(0x742);
   CHECK_FALSE(walk.writes<2>(0x742));
