@@ -41,6 +41,8 @@ public:
 
   explicit Vic3(bool pal);
 
+  // As reset(), with the palette's RAM empty.
+  void power_on();
   void reset();
   void set_bus(const Bus& bus) { bus_ = bus; }
   void set_bank(int bank) { bank_ = bank & 3; }

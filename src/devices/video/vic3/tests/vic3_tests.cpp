@@ -230,3 +230,22 @@ TEST_CASE("VIC-III: the raster's interrupt", "[c65][vic3]") {
   board.vic.write(0x19, 0x01);
   CHECK_FALSE(board.vic.irq());
 }
+
+TEST_CASE("VIC-III: the palette's RAM stays through a reset, and is empty when the power comes on", "[c65][vic3]") {
+  constexpr int kEntry = 2;  // the border's
+  constexpr std::uint16_t kGreen = 0x0F0;
+  Board board;
+  const auto border = [&] {
+    board.new_mode();
+    board.vic.write(0x30, 0x04);  // the first sixteen colours from the RAM
+    board.vic.write(0x20, kEntry);
+    board.frames(3);
+    return board.vic.row(0, 0, false)[0];
+  };
+  board.vic.write_palette(1, kEntry, 0x0F);
+  CHECK(border() == kGreen);
+  board.vic.reset();
+  CHECK(border() == kGreen);
+  board.vic.power_on();
+  CHECK(border() == kBlack);
+}

@@ -115,6 +115,11 @@ void Vic3::build_slots() {
   }
 }
 
+void Vic3::power_on() {
+  palette_.fill(0);
+  reset();
+}
+
 void Vic3::reset() {
   registers_.fill(0);
   registers_[kKey] = 0xFF;

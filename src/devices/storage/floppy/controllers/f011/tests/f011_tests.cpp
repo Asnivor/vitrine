@@ -214,3 +214,19 @@ TEST_CASE("F011: a track formatted by the program", "[c65][f011]") {
   CHECK(sectors[0].r == 1);
   CHECK(sectors[0].data == std::vector<std::uint8_t>(512, 0x55));
 }
+
+TEST_CASE("F011: RES ends a command and leaves the motor on; the power stops it", "[c65][f011]") {
+  Board board;
+  board.find(0, 3, 0);
+  board.fdc.write(kCommand, 0x40);
+  CHECK((board.fdc.peek(kStatusA) & kBusy) != 0);
+  board.fdc.reset();
+  CHECK((board.fdc.peek(kStatusA) & kBusy) == 0);
+  CHECK_FALSE(board.fdc.irq());
+  CHECK(board.drive.motor_on);
+  board.fdc.power_on();
+  CHECK_FALSE(board.drive.motor_on);
+  CHECK(board.fdc.peek(kControl) == 0);
+  CHECK(board.fdc.peek(kTrack) == 0);
+  CHECK(board.fdc.peek(kStep) == 0xFF);
+}

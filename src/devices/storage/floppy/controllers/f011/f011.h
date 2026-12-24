@@ -27,6 +27,8 @@ public:
 
   // The rate at which clock() is called.
   void configure_timing(std::int64_t hz);
+  // The registers and the buffer as when the power comes on: the drive stands still.
+  void power_on();
   // RES: a command under way ends. The control register stays.
   void reset();
   void clock();

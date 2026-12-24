@@ -95,6 +95,10 @@ void Machine::power_on() {
   if (drive1581) {
     drive1581->power_on();
   }
+  vic.power_on();
+  fdc.power_on();
+  cpu.A = cpu.X = cpu.Y = 0;
+  cpu.SP = 0x01FF;
   reset();
 }
 

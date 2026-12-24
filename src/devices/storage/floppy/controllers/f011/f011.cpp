@@ -58,6 +58,19 @@ void F011::configure_timing(std::int64_t hz) {
   drive_.configure_timing(hz);
 }
 
+void F011::power_on() {
+  control_ = command_ = track_register_ = sector_register_ = side_register_ = 0;
+  clock_register_ = step_register_ = 0xFF;
+  buffer_.fill(0);
+  cpu_pointer_ = disk_pointer_ = 0;
+  drq_ = record_not_found_ = crc_error_ = lost_ = false;
+  index_timer_ = 0;
+  blink_ = 0;
+  drive_.motor_on = false;
+  reset();
+  refresh_track();
+}
+
 void F011::reset() {
   phase_ = Phase::Idle;
   irq_ = false;
