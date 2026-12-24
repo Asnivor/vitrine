@@ -6,9 +6,9 @@
 // columns that looks at 128 columns of memory, and two 5.25-inch drives, for CP/M. docs/osborne.md has the details.
 //
 // Three "banks" share the addresses: the RAM; the monitor ROM at &0000 with the devices from &2000, in front of the RAM
-// below &4000; and at &F000 the ninth bit of the screen's memory, a bright-or-dim bit for each character. A write to one
-// of four ports changes them, and so do the CPU's own opcode fetches: after an interrupt or an NMI the ROM comes in by
-// itself, as three flip-flops count the fetches.
+// below &4000; and at &F000 the ninth bit of the screen's memory, a bright-or-dim bit for each character. A write to
+// one of four ports changes them, and so do the CPU's own opcode fetches: after an interrupt or an NMI the ROM comes in
+// by itself, as three flip-flops count the fetches.
 
 #include "cores/osborne/osborne.h"
 

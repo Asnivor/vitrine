@@ -7,8 +7,14 @@ Non-Linear Systems' portable CP/M computers: core id `kaypro`. What they share w
 
 ## 1. Status
 
-Written on 2026-12-23. **Not built or run yet**: the first build is asked for. What the tests check is in
-`src/cores/kaypro/tests/`.
+All four models start their system disks and run real software (2026-12-24). The tests are in
+`src/cores/kaypro/tests/`. Looked at by hand:
+
+- **Kaypro II:** CP/M 2.2, WordStar 3.3, Perfect Calc, Blorp! and CP/Mish (2020-07-08). The CP/Mish disk of 2023-12-12
+  in TOSEC doesn't start: its BIOS lies 100h bytes below the address that its own boot sector jumps to.
+- **Kaypro 4:** the KIV-22 disk and Hibernated.
+- **Kaypro 10:** CP/M 2.2F, Ladder, and CP/M put on a new hard disk and started from it.
+- **Kaypro 2X:** CP/M 2.2G and Microsoft BASIC.
 
 ## 2. The machines
 
@@ -30,8 +36,8 @@ Every model has the ROM of the Kaypro 10's keyboard (an 8049).
 
 ## 3. The hardware, as emulated
 
-- **Clocks:** the II and 4 run at 2.5 MHz, with 896 dots a line at 13.9776 MHz and 260 lines: 60 Hz. The later boards run
-  at 4 MHz; their ROMs set the SY6545 to 107 characters of 8 dots and 426 lines at 18 MHz: 49.4 Hz.
+- **Clocks:** the II and 4 run at 2.5 MHz, with 896 dots a line at 13.9776 MHz and 260 lines: 60 Hz. The later boards
+  run at 4 MHz; their ROMs set the SY6545 to 107 characters of 8 dots and 426 lines at 18 MHz: 49.4 Hz.
 - **Memory:** 64K of RAM. Bit 7 of the system port puts the ROM at &0000 and, on the II and 4, the screen's memory at
   &3000, in place of the first 16K. On the later boards the CPU reaches the screen's memory through the SY6545.
 - **The disks:** the CPU moves each byte itself and waits for it with HALT. While it is halted, the WD1793's requests
@@ -73,9 +79,10 @@ A `.com` file gets a disk of its own. Put a system disk in drive A and the progr
 name.
 
 **The Kaypro 10's hard disk:** make an empty image of 10,653,696 bytes with the media tool ("Hard disk"), put it in, and
-start from a Kaypro 10 system disk. The hard disk is then B: copy files to it with PIP, and put CP/M on it with `PUTSYS`.
-Take the disk out and press Reset, and the machine starts from the hard disk, which CP/M now calls A and B, with the
-disk drive as C.
+start from a Kaypro 10 system disk. The hard disk is then B: copy files to it with PIP, and put CP/M on it with
+`PUTSYS`. Take the disk out and press Reset, and the machine starts from the hard disk, which CP/M now calls A and B,
+with the disk drive as C. An image with nothing but zeroes in it is taken as a new, formatted drive (E5h throughout),
+since CP/M would read zeroes as a directory full of nameless files.
 
 ## 7. Firmware
 

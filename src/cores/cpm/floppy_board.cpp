@@ -25,6 +25,7 @@ FloppyBoard::FloppyBoard(std::array<devices::FloppyDrive, 2>& drives, std::int64
   fdc_.set_external_motor(true);
   fdc_.set_force_ready(true);
   fdc_.set_type1_commit_us(kShortestCommandUs);
+  fdc_.set_force_keeps_whole_sector(true);
   fdc_.configure_timing(cpu_hz);
   fdc_.reset();
   fdc_.select(-1, 0, true);

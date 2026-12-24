@@ -162,6 +162,7 @@ public:
     has_printer_ = params.sync_settings.get_bool("printer");
 
     fdc_.configure_timing(kCpuHz);
+    fdc_.uses_format_gap = true;
     fdc_.drives = {&drives_[0], &drives_[1], nullptr, nullptr};
     sio_.set_transmit_listener(&Qx10::serial_sent, this);
     for (int channel = 0; channel < 4; ++channel) {

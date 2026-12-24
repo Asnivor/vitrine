@@ -2,13 +2,21 @@
 
 # Osborne 1 and Executive
 
-Osborne Computer Corporation's portable CP/M computers of 1981 and 1983: core id `osborne`. What it shares with the Kaypro and the
-QX-10 is in `src/cores/cpm/`.
+Osborne Computer Corporation's portable CP/M computers of 1981 and 1983: core id `osborne`. What it shares with the
+Kaypro and the QX-10 is in `src/cores/cpm/`.
 
 ## 1. Status
 
-Written on 2026-12-23. **Not built or run yet**: the first build is asked for. What the tests check is in
-`src/cores/osborne/tests/`.
+Both models start their system disks and run real software (2026-12-24). The tests are in `src/cores/osborne/tests/`.
+Looked at by hand:
+
+- **Osborne 1:** CP/M 2.2 from single and double-density disks, WordStar, Microsoft BASIC, Cross Chase and Hibernated.
+  Osborne's own diagnostic disk (X2.04) passes its memory and parallel port tests; its serial test waits for a plug that
+  isn't there.
+- **Executive:** CP/M Plus, the UCSD p-System (its first screen) and Blorp!.
+
+Letters typed while a disk is being read can be lost: on the Executive, `STORY` typed one second after `B:` arrived as
+`ORY`. Whether the real machine loses as many hasn't been compared. Typed scripts should wait for the prompt.
 
 ## 2. The machine
 
@@ -17,8 +25,8 @@ Written on 2026-12-23. **Not built or run yet**: the first build is asked for. W
 | Osborne 1 (`osborne1`) | A Z80A at 4 MHz, 64K, 4K of ROM, a 5-inch screen of 52 columns by 24 on a page of 128, two single-sided drives, 100K or 200K a disk |
 | Osborne Executive (`executive`) | A Z80A at 4 MHz, 128K, 8K of ROM, a 7-inch amber screen of 80 columns by 24, two half-height single-sided drives, for CP/M Plus |
 
-The Osborne 1's ROM version is a setting (`rom`), because each was sold in the same machine: 1.44 (the default) and 1.43 read
-double-density disks; 1.4 goes with the first character set.
+The Osborne 1's ROM version is a setting (`rom`), because each was sold in the same machine: 1.44 (the default) and 1.43
+read double-density disks; 1.4 goes with the first character set.
 
 **The SCREEN-PAC** (`screen_pac`, and a preset of its own) is Osborne's board that lets the page be shown with 80 or 104
 columns. A program asks for it: SETUP on a version 1.4 system disk turns it on.
@@ -34,44 +42,46 @@ Left out:
 - **Clock:** one crystal of 15.9744 MHz, a quarter of it for the CPU (3.9936 MHz) and half for the dots. A line lasts
   256 CPU cycles and a frame 260 lines: exactly 60 Hz.
 - **Memory:** 64K of RAM. In "bank 2" the ROM (&0000), the I/O devices (&2000) and a screen attribute bit (one for each
-  character of &F000-&FFFF, on the data bus's bit 7) replace the first 16K and the attributes. An access to ports 0 to 3 changes the
-  banks, whatever is written. An interrupt, or the RESET key's NMI, brings the ROM in for the handler: three flip-flops
-  count the CPU's opcode fetches, and those are emulated one by one.
+  character of &F000-&FFFF, on the data bus's bit 7) replace the first 16K and the attributes. An access to ports 0 to 3
+  changes the banks, whatever is written. An interrupt, or the RESET key's NMI, brings the ROM in for the handler: three
+  flip-flops count the CPU's opcode fetches, and those are emulated one by one.
 - **The devices** are in memory, and each looks at two address bits only. Several may answer at once; the bus then has
-  the AND of them. They are the WD1793 (&2100), the keyboard (&2200), a 6821 for the IEEE-488 (&2900), a 6850 for the serial port
-  (&2A00), and a second 6821 for the screen and the drives (&2C00).
+  the AND of them. They are the WD1793 (&2100), the keyboard (&2200), a 6821 for the IEEE-488 (&2900), a 6850 for the
+  serial port (&2A00), and a second 6821 for the screen and the drives (&2C00).
 - **The picture:** 52 columns of 8 dots by 24 rows of 10 lines, taken from anywhere on a page of 128 by 32; the first
   column and row come from the second 6821. Bit 7 of a character underlines it, and the attribute bit dims it.
 - **Sound:** the beeper's line is let through in four lines out of each row's ten, which gives 2.4 kHz.
 - **Drives:** 40 tracks, one side, 5 ms and more a step. The WD1793's READY is tied. A disk turns on for a quarter of a
   second (an estimate) after its drive is let go: the Executive's ROM lets go of it for some microseconds, several times
   a second, to see whether the other drive's disk was changed.
-- **The keyboard** is a matrix that the CPU reads through the address lines. ALPHA LOCK stays down until it is pressed again.
+- **The keyboard** is a matrix that the CPU reads through the address lines. ALPHA LOCK stays down until it is pressed
+  again.
 
 ### The Executive
 
 MAME's driver is marked as not working, so the ROM was read beside it.
 
-- **Clock:** one crystal of 23.9616 MHz, a sixth of it for the CPU and half for the dots. A line lasts 256 CPU cycles and a
-  frame 260 lines: 60 Hz.
+- **Clock:** one crystal of 23.9616 MHz, a sixth of it for the CPU and half for the dots. A line lasts 256 CPU cycles
+  and a frame 260 lines: 60 Hz.
 - **Memory:** port A of the first 6821 (ports &00-&03) banks it. Bit 7 puts the ROM at &0000 and 8K of RAM of its own at
   &2000; bit 6 puts the screen at &C000; bit 0 chooses the second 64K. &F000-&FFFF is always the first bank's. A reset
   leaves the port's lines high, which brings the ROM in.
 - **The picture:** 80 characters by 24 rows of 10 lines, a row every 128 bytes. The attributes are 4K further on: bright
-  (bit 7), underlined (6), flashing (5), the second character set (4). A read of a character latches its attribute, and a
-  write of a character writes the latch. Bit 7 of a character inverts it.
+  (bit 7), underlined (6), flashing (5), the second character set (4). A read of a character latches its attribute, and
+  a write of a character writes the latch. Bit 7 of a character inverts it.
 - **The characters** are in 4K of RAM that is written through the ROM: two sets of 128.
 - **The devices:** the 6821 also has the drives (port B: density, the two drives), the speaker's line and the frame's
   interrupt; an 8253 (&04) clocks the serial ports; the MB8877 is at &08, the SIO at &0C, the 6821 of the IEEE-488 or
-  Centronics port at &10, the keyboard (chosen by the high half of the address) at &14, and a counter of frames at &18, which
-  is the machine's only clock.
+  Centronics port at &10, the keyboard (chosen by the high half of the address) at &14, and a counter of frames at &18,
+  which is the machine's only clock.
 - **Interrupts:** mode 2. The SIO gives its vector; anything else reads &FE.
 - **Printing** works through the Centronics port and through the serial printer port: whatever is sent is the host's.
 
 ## 4. Controls
 
-Both machines have the same keys: `Key 0` to `Key 9`, `Key A` to `Key Z` and the rest by their legends, plus `Reset` (the RESET button: an NMI on the Osborne 1, a reset on the Executive) and `Power`.
-The on-screen keyboard (shape `osborne`) has the machine's rows and its number pad.
+Both machines have the same keys: `Key 0` to `Key 9`, `Key A` to `Key Z` and the rest by their legends, plus `Reset`
+(the RESET button: an NMI on the Osborne 1, a reset on the Executive) and `Power`. The on-screen keyboard (shape
+`osborne`) has the machine's rows and its number pad.
 
 ## 5. Settings
 
@@ -85,8 +95,8 @@ The on-screen keyboard (shape `osborne`) has the machine's rows and its number p
 
 ## 6. Media
 
-Two disk drives. IMD, Teledisk (TD0), DSK and Extended DSK, HFE and SCP; and CPM, IMG and DSK files that hold the sectors
-alone (102,400 bytes in single density, 204,800 in double). The layouts are in
+Two disk drives. IMD, Teledisk (TD0), DSK and Extended DSK, HFE and SCP; and CPM, IMG and DSK files that hold the
+sectors alone (102,400 bytes in single density, 204,800 in double). The layouts are in
 `src/devices/storage/floppy/formats/cpm/`, and the media tool lists and changes the files on such disks.
 
 A `.com` file gets a disk of its own in the drive it is put in. That disk has no system on it, so put a system disk in
@@ -99,8 +109,8 @@ DSK.
 
 ## 7. Firmware
 
-Local only; the SHA-1s are in [firmware.md](firmware.md#osborne-osborne). MAME's sets are `osborne1` and `osbexec`. The Executive
-needs only `osborne.executive`.
+Local only; the SHA-1s are in [firmware.md](firmware.md#osborne-osborne). MAME's sets are `osborne1` and `osbexec`. The
+Executive needs only `osborne.executive`.
 
 ## 8. References
 
@@ -111,10 +121,10 @@ needs only `osborne.executive`.
 
 ## 9. Open items
 
-- The Executive's 50 Hz picture (the first 6821's CB2, as its interrupt handler reads it) isn't modelled: it always runs at
-  60 Hz. The modem's clocks aren't either.
-- The Osborne 1's serial port and the IEEE-488 are there for the CPU, with nothing connected. Printing isn't possible on it, as it
-  prints through either of them.
+- The Executive's 50 Hz picture (the first 6821's CB2, as its interrupt handler reads it) isn't modelled: it always runs
+  at 60 Hz. The modem's clocks aren't either.
+- The Osborne 1's serial port and the IEEE-488 are there for the CPU, with nothing connected. Printing isn't possible on
+  it, as it prints through either of them.
 - Wait states: none are modelled, as in MAME.
 
 ## 10. Decisions
@@ -122,4 +132,5 @@ needs only `osborne.executive`.
 - The ROM's version is a setting and not a model, as the machine is the same.
 - A `.com` file becomes a formatted disk, and not a program loaded into memory: CP/M has to be running first. On the
   Osborne 1 the disk is single density, as the CP/M of a machine without the double-density board reads no other
-  ("Bdos Err On B: Bad Sector"); a program of more than 90K gets a double-density one. The Executive's is double density.
+  ("Bdos Err On B: Bad Sector"); a program of more than 90K gets a double-density one. The Executive's is double
+  density.

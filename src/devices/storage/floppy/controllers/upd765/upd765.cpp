@@ -3,6 +3,7 @@
 
 #include "devices/storage/floppy/controllers/upd765/upd765.h"
 
+#include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/media/fm_format.h"
 
 #include <algorithm>
@@ -133,6 +134,9 @@ std::vector<TrackSector> track_sectors(bool mfm, const MfmTrack& track, WeakBitR
 
 std::shared_ptr<const MfmTrack> build_track(bool mfm, const std::vector<TrackSector>& sectors) {
   return mfm ? mfm_format::build_standard_track(sectors) : fm_format::build_standard_track(sectors);
+}
+std::shared_ptr<const MfmTrack> build_track(bool mfm, const std::vector<TrackSector>& sectors, int gap) {
+  return mfm ? mfm_format::build_standard_track(sectors, gap) : fm_format::build_standard_track(sectors, gap);
 }
 
 // A FORMAT that doesn't fit one revolution. The chip doesn't look at the index hole while it writes a
@@ -1323,6 +1327,9 @@ void Upd765::do_format() {
   // SC 0 takes 1,024 ID bytes). As for any SC, the chip asks for every ID even when the track can't hold
   // them all.
   const int sc = params_[2] == 0 ? 256 : params_[2];
+  if (uses_format_gap) {
+    write_gpl_ = params_[3];
+  }
   format_filler_ = params_[4];
   format_n_ = n;
   auto* d = active_drive();
@@ -1397,7 +1404,7 @@ void Upd765::commit_written_sectors(int bytes, std::uint8_t fill) {
     offset += ts.size_bytes();
   }
   if (auto* d = active_drive()) {
-    auto track = build_track(mf_, *list);
+    auto track = uses_format_gap ? build_fitting_track(*list, !mf_, clock_8mhz) : build_track(mf_, *list);
     if (clock_8mhz && mf_ && d->current_track(side_)) {
       track = keep_length(std::move(track), d->current_track(side_)->cell_count());
     }
@@ -1448,7 +1455,9 @@ void Upd765::finalize_format() {
     list.push_back(std::move(s));
   }
   if (auto* d = active_drive()) {
-    d->write_track(side_, wrap_format(mf_, build_track(mf_, list), 60'000'000 / std::max(1, d->profile().rpm) / (clock_8mhz ? 1 : 2)));
+    const auto track = uses_format_gap ? build_track(mf_, list, write_gpl_) : build_track(mf_, list);
+    const int revolution_cells = 60'000'000 / std::max(1, d->profile().rpm) / (clock_8mhz ? 1 : 2);
+    d->write_track(side_, wrap_format(mf_, track, revolution_cells));
   }
   result_[3] = last_c;
   result_[4] = last_h;

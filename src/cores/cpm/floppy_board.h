@@ -12,8 +12,8 @@
 
 namespace vitrine::cores::cpm {
 
-// The floppy side of the Osborne's and the Kaypro's boards: a WD1793 (or Fujitsu's MB8877, the same chip) at 1 MHz whose
-// READY is tied, with latches that choose the drive, the side, the density and the motors.
+// The floppy side of the Osborne's and the Kaypro's boards: a WD1793 (or Fujitsu's MB8877, the same chip) at 1 MHz
+// whose READY is tied, with latches that choose the drive, the side, the density and the motors.
 class FloppyBoard {
 public:
   FloppyBoard(std::array<devices::FloppyDrive, 2>& drives, std::int64_t cpu_hz);

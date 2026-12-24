@@ -74,6 +74,10 @@ public:
   // Wiring: the chip is clocked at 8 MHz for 500 kbit/s, as the X68000's is: SPECIFY's times are the datasheet's, half
   // those at 4 MHz, and so is every other time the chip counts itself.
   bool clock_8mhz = false;
+  // FORMAT leaves the gap after each sector that the command asks for (GPL), and a write leaves the track within a
+  // revolution. Off, every track is laid out with the PC's usual gap. Sixteen sectors of 256 bytes, which the QX-10
+  // formats, are then longer than a revolution, and FORMAT writes over the first. Off by default.
+  bool uses_format_gap = false;
   // The chip is a uPD72065, a uPD765A with three commands more: 34 (leave standby), 35 (standby) and 36 (software
   // reset). None has a result.
   bool upd72065 = false;

@@ -6,7 +6,8 @@
 // of 80 columns whose characters are in RAM, and two half-height drives. docs/osborne.md has the details.
 //
 // Its devices are on I/O ports, and port A of its first 6821 banks the memory: bit 7 puts the ROM at &0000 with 8K of
-// RAM of its own after it, bit 6 the screen at &C000, and bit 0 the second 64K. The last 4K are the first bank's always.
+// RAM of its own after it, bit 6 the screen at &C000, and bit 0 the second 64K. The last 4K are the first bank's
+// always.
 
 #include "cores/osborne/executive.h"
 

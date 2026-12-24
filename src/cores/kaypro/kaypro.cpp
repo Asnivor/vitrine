@@ -5,9 +5,9 @@
 // The Kaypro: Non-Linear Systems' portable CP/M computers. A Z80 with 64K, an 80-column screen of 9 inches and two disk
 // drives, or one and a hard disk, in a metal case. docs/kaypro.md has the details.
 //
-// Below &4000 there is either RAM, or the ROM and the screen's memory. The CPU moves each byte of a disk itself, waiting
-// for it with HALT: while it is halted, the disk controller's requests are NMIs. The keyboard is a computer of its own
-// on a serial line.
+// Below &4000 there is either RAM, or the ROM and the screen's memory. The CPU moves each byte of a disk itself,
+// waiting for it with HALT: while it is halted, the disk controller's requests are NMIs. The keyboard is a computer of
+// its own on a serial line.
 
 #include "cores/kaypro/kaypro.h"
 
@@ -745,6 +745,11 @@ private:
       return Base::add(slot, std::move(image), std::move(name));
     }
     const auto hash = fnv1a64(std::as_bytes(std::span(image)));
+    // A new image is all zeroes. A new drive had been formatted, which fills it with E5h, and only so is CP/M's
+    // directory empty.
+    if (std::ranges::all_of(image, [](std::uint8_t value) { return value == 0; })) {
+      std::ranges::fill(image, std::uint8_t{0xE5});
+    }
     const auto index = hard_disks_.add(std::move(name), hash, devices::DiskImage::open(std::move(image)));
     if (!hard_disks_.current()) {
       select(slot, index);

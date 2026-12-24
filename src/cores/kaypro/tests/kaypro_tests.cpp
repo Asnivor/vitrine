@@ -192,7 +192,7 @@ TEST_CASE("Kaypro 10: CP/M is put on a new hard disk and starts from it (local)"
   }
   constexpr std::size_t kHardDiskBytes = 306 * 4 * 17 * 512;
   const auto session = start_cpm("kaypro10");
-  session->insert_media(1, std::vector<std::uint8_t>(kHardDiskBytes, 0xE5), "new.img");
+  session->insert_media(1, std::vector<std::uint8_t>(kHardDiskBytes), "new.img"); // as the media tool makes one
   REQUIRE(prompts(*session));
   type(*session, kCore, "PIP B:=STAT.COM\n", 500); // the hard disk is B while the system came from the floppy
   type(*session, kCore, "PUTSYS\n", 1500);

@@ -9,6 +9,6 @@ disk.
 - `keyboard.{h,cpp}`: the keyboard, a computer of its own that runs its real ROM, and the on-screen keyboard.
 - `tests/`: needs the local ROMs and disks, and is skipped without them.
 
-What it shares with the other portable CP/M machines is in [`src/cores/cpm`](../cpm/README.md). The design, settings, media,
-firmware and open items are in [`docs/kaypro.md`](../../../docs/kaypro.md). Parts are ported from MAME (BSD-3-Clause); see
-`THIRD-PARTY-NOTICES.md`.
+What it shares with the other portable CP/M machines is in [`src/cores/cpm`](../cpm/README.md). The design, settings,
+media, firmware and open items are in [`docs/kaypro.md`](../../../docs/kaypro.md). Parts are ported from MAME
+(BSD-3-Clause); see `THIRD-PARTY-NOTICES.md`.
