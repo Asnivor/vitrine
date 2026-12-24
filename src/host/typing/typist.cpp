@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cctype>
 #include <charconv>
+#include <iterator>
 #include <utility>
 
 namespace vitrine::host {
@@ -18,6 +19,7 @@ namespace {
 constexpr std::size_t kNone = std::string::npos;
 constexpr int kHold = 4; // frames: a keyboard read once a frame, and debounced over two or three
 constexpr int kGap = 4;
+constexpr int kHoldSlow = 6; // a Tandy 200 misses keys held for less
 constexpr int kKeepModifiers = 50;
 constexpr int kTapeStill = 60;
 constexpr int kTapeLongest = 60 * 60 * 25; // a tape that never stops isn't waited for beyond this
@@ -67,7 +69,24 @@ constexpr Shifted kShifted[] = {
     {"ibmpc", '>', "Shift+."},
     {"ibmpc", '<', "Shift+,"},
     {"ibmpc", '|', "Shift+\\"},
+    {"newbrain", ':', "Shift+;"},
+    {"newbrain", '#', "Shift+3"},
+    {"newbrain", '<', "Shift+,"},
+    {"newbrain", '^', "Shift++"},
     {"oric", '"', "Left Shift+Quote"},
+    {"m100", '"', "Shift+'"},
+    {"m100", ':', "Shift+;"},
+    {"m100", '*', "Shift+8"},
+    {"m100", '(', "Shift+9"},
+    {"m100", ')', "Shift+0"},
+    {"dragonbeta", '=', "Shift+Minus"},
+    {"dragonbeta", '+', "Shift+SemiColon"},
+    {"dragonbeta", '_', "Shift+0"},
+    {"dragonbeta", '<', "Shift+Comma"},
+    {"dragonbeta", '>', "Shift+Period"},
+    {"dragonbeta", '?', "Shift+Slash"},
+    {"dragonbeta", '\\', "Backslash"},
+    {"uknc", '+', "Shift+;"}, // BASIC takes no keypad keys
     {"", '"', "Shift+2"},
     {"", '*', "Shift+Colon"},
     {"", '*', "Shift+:"},
@@ -79,6 +98,13 @@ constexpr Shifted kShifted[] = {
 constexpr std::string_view kReturns[] = {"Return", "Enter", "RET", "CR", "NewLine", "New Line"};
 constexpr std::string_view kShifts[] = {"Shift", "Left Shift", "SHIFT (L)"};
 
+// Machines with the PC's American layout, and its names for the keys.
+constexpr std::string_view kPcLayouts[] = {"applix", "pegasus"};
+
+std::string_view layout_of(std::string_view system) {
+  return std::ranges::find(kPcLayouts, system) != std::end(kPcLayouts) ? "ibmpc" : system;
+}
+
 bool same(std::string_view a, std::string_view b) {
   return std::ranges::equal(a, b, [](unsigned char x, unsigned char y) { return std::tolower(x) == std::tolower(y); });
 }
@@ -86,7 +112,8 @@ bool same(std::string_view a, std::string_view b) {
 } // namespace
 
 Typist::Typist(emu::Core& core, std::string_view system)
-    : system_(system), deck_(core.service<emu::TapeDeckStatus>()) {
+    : system_(layout_of(system)), hold_(system == "m100" ? kHoldSlow : kHold),
+      deck_(core.service<emu::TapeDeckStatus>()) {
   for (const auto& button : core.controller().buttons()) {
     names_.push_back(button.name);
   }
@@ -170,11 +197,11 @@ void Typist::press(const std::vector<std::size_t>& keys, bool keep_modifiers) {
   if (!modifiers.empty()) {
     steps_.push_back({2, modifiers});
   }
-  steps_.push_back({kHold, keys});
+  steps_.push_back({hold_, keys});
   if (!modifiers.empty()) {
     steps_.push_back({keep_modifiers ? kKeepModifiers : 1, modifiers});
   }
-  steps_.push_back({kGap, {}});
+  steps_.push_back({std::max(kGap, hold_), {}});
 }
 
 void Typist::type(std::string_view script) {

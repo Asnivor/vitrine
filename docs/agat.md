@@ -80,13 +80,16 @@ Port &C063's bit 7 is set while the keyboard is in ЛАТ; the Agat-9's monitor 
 
 - **Agat-9, 840K.** ИКП's colour menu, РАПИРА-АГАТ 1.3, Super DOS by Dvijer, "Агат-Apple" and the menus of nine game
   collections. From one of them Swashbuckler plays in the Apple II mode, with its title picture.
-- **Agat-7, 140K.** Ten of eleven system disks run (Школьница, AGAWT, ALV's DOS and graphics, an assembler, SCHM, SYS7, a
-  toolkit, a memory test, a word processor). A game collection by Biss answers "access closed": the copy lacks its protection.
+- **Agat-7, 140K.** All eleven system disks run (Школьница, AGAWT, ALV's DOS and graphics, an assembler, ИКП, SCHM, SYS7,
+  a toolkit, a memory test, a word processor). A game collection by Biss answers "access closed": the copy lacks its protection.
 - **Protected disks.** Two makers of collections marked their disks in the address fields: Serge's have the sector's number in
   place of the volume's, the Volzhsky ones another end byte. `.nib` and `.aim` files keep that. A `.dsk` can't, so
   `aplgams1.dsk` and its like stop at the start, on blue stripes.
-- **Don't run.** ИКП's 140K editions (M033, M040) show stripes: the images are damaged. `KAR_KN.DSK`, `BABA_YGA.DSK` and
-  `eim.dsk` stop; why isn't known. Groom starts with its own operating system and can't read its dialogue file.
+- **The 32K card in slot 4.** Karateka (`KAR_KN.DSK`), `BLACKBLT.DSK`, ИКП's 140K editions (M033V2, M040V2) and a word
+  processor look for it there. With the card in slot 6, ИКП shows stripes and Karateka crashes.
+- **Don't run.** `BABA_YGA.DSK` and `eim.dsk` stop in the monitor, and four of the Volzhsky collections' `.nib` files
+  (`A038`, `A041`, `A042`, `A048`) after the machine's name, though those tried as `.aim` start: why isn't known. Groom starts
+  with its own operating system and can't read its dialogue file.
 
 ## 9. Sources
 

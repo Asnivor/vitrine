@@ -13,4 +13,6 @@ handshake, and its Z80 daisy-chain interrupt logic.
 - The machine supplies the ports' pins through the callbacks and reads/writes registers with either the standard
   order (C/D on address bit 1, B/A on bit 0) or the alternate one (C/D on bit 0, B/A on bit 1), as the system
   wires the chip's B/A and C/D pins.
+- `strobes_without_ready`: a strobe takes data in even when the CPU hasn't read the last, for machines that use one only
+  as an edge interrupt (the KC 87's tape). Off unless the machine sets it.
 - Tests: `tests/z80pio_tests.cpp`, tag `[z80pio]`.

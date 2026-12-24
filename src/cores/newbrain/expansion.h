@@ -25,7 +25,7 @@ public:
   static constexpr std::size_t kRamSize = 0x10000;
   static constexpr std::size_t kRomSize = 3 * kPageSize; // pages 2, 3 and 4
 
-  enum class Memory { Nothing, MachineRam, MachineRom, Ram, Rom };
+  enum class Memory { Nothing, MachineRam, MachineRom, Ram, Rom, Card }; // Card: a further one's, with page 8
   struct Place {
     Memory memory = Memory::Nothing;
     std::size_t at = 0;
@@ -47,27 +47,17 @@ public:
   void write_control(std::uint8_t value) { control_ = value; }
 
   [[nodiscard]] Place find(std::uint16_t address) const {
-    constexpr std::size_t kMachineRamPages = 0x14;
+    if ((control_ & kPagingOn) != 0) {
+      return find_in_set(address, (control_ & kSecondSet) != 0 ? 1 : 0);
+    }
     constexpr std::size_t kFirstUpper = 4;
     const std::size_t block = address / kPageSize;
-    const std::size_t offset = address % kPageSize;
-    std::size_t page = block < kFirstUpper ? kMachineRamPages + block : block;
-    if ((control_ & kPagingOn) != 0) {
-      page = pages_[block + ((control_ & kSecondSet) != 0 ? kSetSize : 0)] & kPageBits;
-    }
-    if (page >= kMachineRamPages && page < kMachineRamPages + 4) {
-      return {Memory::MachineRam, (page - kMachineRamPages) * kPageSize + offset};
-    }
-    if (page >= 0x18 && page < 0x20) {
-      return {Memory::Ram, (page - 0x18) * kPageSize + offset};
-    }
-    if (page >= 2 && page <= 4) {
-      return {Memory::Rom, (page - 2) * kPageSize + offset};
-    }
-    if (page > 4 && page < 8) {
-      return {Memory::MachineRom, (page - 5) * kPageSize + offset};
-    }
-    return {};
+    return place(block < kFirstUpper ? kMachineRamPages + block : block, address % kPageSize);
+  }
+  // Through one set of registers, whether or not the processor's own accesses go through them now.
+  [[nodiscard]] Place find_in_set(std::uint16_t address, int set) const {
+    const std::size_t at = address / kPageSize + (set != 0 ? kSetSize : 0);
+    return place(pages_[at] & kPageBits, address % kPageSize);
   }
 
   [[nodiscard]] std::span<std::uint8_t> ram() { return ram_; }
@@ -84,6 +74,27 @@ private:
   static constexpr std::uint8_t kPageBits = 0x7F;
   static constexpr std::uint8_t kPagingOn = 0x01;
   static constexpr std::uint8_t kSecondSet = 0x04;
+
+  static constexpr std::size_t kMachineRamPages = 0x14;
+
+  [[nodiscard]] static Place place(std::size_t page, std::size_t offset) {
+    if (page >= kMachineRamPages && page < kMachineRamPages + 4) {
+      return {Memory::MachineRam, (page - kMachineRamPages) * kPageSize + offset};
+    }
+    if (page >= 0x18 && page < 0x20) {
+      return {Memory::Ram, (page - 0x18) * kPageSize + offset};
+    }
+    if (page >= 2 && page <= 4) {
+      return {Memory::Rom, (page - 2) * kPageSize + offset};
+    }
+    if (page > 4 && page < 8) {
+      return {Memory::MachineRom, (page - 5) * kPageSize + offset};
+    }
+    if (page == 8) {
+      return {Memory::Card, offset};
+    }
+    return {};
+  }
 
   std::array<std::uint8_t, kRamSize> ram_{};
   std::array<std::uint8_t, 2 * kSetSize> pages_{};
