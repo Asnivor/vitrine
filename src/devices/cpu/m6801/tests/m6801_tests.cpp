@@ -9,9 +9,12 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <initializer_list>
+#include <iterator>
 #include <vector>
 
 namespace {
@@ -65,6 +68,127 @@ struct Bus {
   }
   void io_write(std::uint16_t, std::uint8_t) {}
 };
+
+TEST_CASE("HD6301: its own instructions are disassembled", "[m6801]") {
+  const std::vector<std::uint8_t> code = {0x72, 0x04, 0x03, 0x6B, 0x80, 0x05, 0x18, 0x1A, 0x86, 0x12};
+  const auto peek = [&](std::uint16_t address) { return address < code.size() ? code[address] : std::uint8_t{0}; };
+  CHECK(disassemble_hd6301(0, peek).text == "OIM #$04,$03");
+  CHECK(disassemble_hd6301(0, peek).length == 3);
+  CHECK(disassemble_hd6301(3, peek).text == "TIM #$80,$05,X");
+  CHECK(disassemble_hd6301(6, peek).text == "XGDX");
+  CHECK(disassemble_hd6301(7, peek).text == "SLP");
+  CHECK(disassemble_hd6301(8, peek).text == "LDA #$12");
+  CHECK(disassemble_m6801(0, peek).text == "ILLEGAL");
+}
+
+struct ExternalPageBus : Bus {
+  static constexpr bool kExternalPage = true;
+};
+
+TEST_CASE("M6801: a machine can answer the page below the internal RAM", "[m6801]") {
+  // LDAA <40, STAA <7F, STAA <80
+  constexpr std::uint8_t kProgram[] = {0x96, 0x40, 0x97, 0x7F, 0x97, 0x80};
+  ExternalPageBus external;
+  external.mem[0x40] = 0x5A;
+  std::copy(std::begin(kProgram), std::end(kProgram), external.mem.begin() + 0x1000);
+  M6801<ExternalPageBus, true> cpu(external);
+  cpu.power_on();
+  for (int count = 0; count < 3; ++count) {
+    cpu.step();
+  }
+  CHECK(cpu.A == 0x5A);
+  CHECK(external.mem[0x7F] == 0x5A);
+  CHECK(external.mem[0x80] == 0); // the chip's own
+  std::uint8_t value = 0;
+  CHECK_FALSE(cpu.peek_internal(0x40, value));
+  CHECK(cpu.peek_internal(0x80, value));
+  CHECK(value == 0x5A);
+
+  Bus internal;
+  internal.mem[0x40] = 0x5A;
+  std::copy(std::begin(kProgram), std::end(kProgram), internal.mem.begin() + 0x1000);
+  M6801<Bus, true> other(internal);
+  other.power_on();
+  other.step();
+  CHECK(other.A == 0xFF);
+  CHECK(other.peek_internal(0x40, value));
+}
+
+// The HD6303X's six ports.
+struct ExtendedBus {
+  std::vector<std::uint8_t> mem = std::vector<std::uint8_t>(65536, 0x01); // NOPs
+  std::array<std::uint8_t, 6> in{};
+  std::array<std::uint8_t, 6> out{};
+  std::uint16_t last_vector = 0;
+
+  ExtendedBus() {
+    for (std::size_t vector = 0xFFE0; vector < 0x10000; vector += 2) {
+      mem[vector] = 0x10;
+      mem[vector + 1] = 0x00;
+    }
+  }
+  std::uint8_t read(std::uint16_t address) { return mem[address]; }
+  void write(std::uint16_t address, std::uint8_t value) { mem[address] = value; }
+  void instruction_start(std::uint16_t /*pc*/) {}
+  void interrupt_taken(std::uint16_t vector) { last_vector = vector; }
+  std::uint8_t port_in(int port) { return in[static_cast<std::size_t>(port)]; }
+  void port_out(int port, std::uint8_t value, std::uint8_t /*direction*/) {
+    out[static_cast<std::size_t>(port)] = value;
+  }
+  void io_write(std::uint16_t /*address*/, std::uint8_t /*value*/) {}
+};
+
+void run_hd6303x(ExtendedBus& bus, Hd6303x<ExtendedBus>& cpu, std::initializer_list<std::uint8_t> program) {
+  std::copy(program.begin(), program.end(), bus.mem.begin() + 0x1000);
+  cpu.power_on();
+  const auto end = static_cast<std::uint16_t>(0x1000 + program.size());
+  for (int count = 0; count < 100 && cpu.PC != end; ++count) {
+    cpu.step();
+  }
+  CHECK(cpu.PC == end);
+}
+
+TEST_CASE("HD6303X: its memory and ports", "[m6801][psion2]") {
+  ExtendedBus bus;
+  Hd6303x<ExtendedBus> cpu(bus);
+  bus.in[4] = 0x5A;
+  // LDAA #A5; STAA <40; LDAA #02; STAA <01; LDAA #C1; STAA <03; LDAA #0F; STAA <16; LDAA #36; STAA <17; LDAB <15
+  run_hd6303x(bus, cpu, {0x86, 0xA5, 0x97, 0x40, 0x86, 0x02, 0x97, 0x01, 0x86, 0xC1, 0x97, 0x03,
+                         0x86, 0x0F, 0x97, 0x16, 0x86, 0x36, 0x97, 0x17, 0xD6, 0x15});
+  std::uint8_t value = 0;
+  CHECK(cpu.peek_internal(0x40, value));
+  CHECK(value == 0xA5);
+  CHECK(bus.mem[0x40] == 0x01);
+  CHECK(bus.out[1] == 0xC1);
+  CHECK(bus.out[5] == 0xF6);
+  CHECK(cpu.B == 0x5A);
+}
+
+TEST_CASE("HD6303X: the 8-bit timer interrupts at its constant", "[m6801][psion2]") {
+  ExtendedBus bus;
+  Hd6303x<ExtendedBus> cpu(bus);
+  // LDS #2000; LDAA #09; STAA <1C; LDAA #50 (E, interrupt); STAA <1B; CLI
+  run_hd6303x(bus, cpu, {0x8E, 0x20, 0x00, 0x86, 0x09, 0x97, 0x1C, 0x86, 0x50, 0x97, 0x1B, 0x0E});
+  for (int count = 0; count < 12 && bus.last_vector != 0xFFEC; ++count) {
+    cpu.step();
+  }
+  CHECK(bus.last_vector == 0xFFEC);
+}
+
+TEST_CASE("HD6303X: an interrupt pin needs its enable, and wakes it from sleep", "[m6801][psion2]") {
+  ExtendedBus bus;
+  Hd6303x<ExtendedBus> cpu(bus);
+  // LDS #2000; CLI; SLP
+  run_hd6303x(bus, cpu, {0x8E, 0x20, 0x00, 0x0E, 0x1A});
+  cpu.set_irq2(true);
+  cpu.step();
+  CHECK(cpu.PC == 0x1005);
+  // LDS #2000; LDAA #42; STAA <14; CLI
+  run_hd6303x(bus, cpu, {0x8E, 0x20, 0x00, 0x86, 0x42, 0x97, 0x14, 0x0E});
+  cpu.set_irq2(true);
+  cpu.step();
+  CHECK(bus.last_vector == 0xFFEA);
+}
 
 TEST_CASE("HD6301 bit operations, exchange and sleep", "[m6801][atarist]") {
   Bus bus;

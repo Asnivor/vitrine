@@ -41,15 +41,23 @@ namespace vitrine::devices {
 // and V from the high bytes and leaving C, no 6801 instructions, and none of the memory, ports, timer and serial port
 // inside: every address is the Link's, which needs only read, write, instruction_start and interrupt_taken.
 //
+// With `ExtendedIo` (alias Hd6303x below) it is the HD6301X0 or HD6303X: 192 bytes of RAM from &0040, a second output
+// compare, an 8-bit timer, ports 5 and 6 (port_in() and port_out() number them 4 and 5) and a second interrupt line.
+// Ports 1, 3, 4 and 7 are its buses: &0004 to &0007 and &0018 aren't modelled as the machine's.
+//
 // With `FujitsuExtras` too it is Fujitsu's MB8861 (alias Mb8861 below): the MC6800 with six more instructions.
-template <class Link, bool Hd6301 = false, bool Mc6800 = false, bool FujitsuExtras = false>
+template <class Link, bool Hd6301 = false, bool Mc6800 = false, bool FujitsuExtras = false,
+          bool ExtendedIo = false>
 class M6801 {
   static_assert(!(Hd6301 && Mc6800));
   static_assert(Mc6800 || !FujitsuExtras);
+  static_assert(Hd6301 || !ExtendedIo);
 
 public:
   static constexpr std::uint16_t kVecSci = 0xFFF0, kVecToi = 0xFFF2, kVecOci = 0xFFF4, kVecIci = 0xFFF6,
                                  kVecIrq = 0xFFF8, kVecSwi = 0xFFFA, kVecNmi = 0xFFFC, kVecReset = 0xFFFE;
+  static constexpr std::uint16_t kVecIrq2 = 0xFFEA, kVecCmi = 0xFFEC; // (ExtendedIo)
+  static constexpr std::uint16_t kRamStart = ExtendedIo ? 0x40 : 0x80;
   static constexpr std::uint8_t CC_H = 0x20, CC_I = 0x10, CC_N = 0x08, CC_Z = 0x04, CC_V = 0x02, CC_C = 0x01;
   // A Link with these two hooks gets cycle-timestamped serial transmissions and deferred serial samples, so
   // devices on a shared serial line exchange bits at exact times despite instruction-stepped CPUs.
@@ -58,6 +66,9 @@ public:
     l.serial_rx_at(time);
   };
   static constexpr int kRxQueueSize = 256;
+  // A Link with `static constexpr bool kExternalPage = true` answers &0020-&007F too: in its expanded modes the chip
+  // leaves them to the machine (the Epson HX-20's ports and clock are there). Otherwise they read &FF.
+  static constexpr std::uint16_t kInternalEnd = requires { requires Link::kExternalPage; } ? 0x20 : kRamStart;
 
   // Whether the 6801 added this instruction (and 9Dh, its JSR direct: a 6800 stops there; here it does nothing).
   static constexpr bool added_by_6801(std::uint8_t op) {
@@ -86,6 +97,8 @@ public:
 
   // ---- the lines ----
   void set_irq(bool level) { irq_ = level; }
+  // ExtendedIo: the IRQ2 pin, P51.
+  void set_irq2(bool level) { irq2_ = level; }
   void set_nmi(bool level) {
     if (level && !nmi_level_) {
       nmi_pending_ = true;
@@ -161,6 +174,7 @@ public:
   void reset() {
     reset_io();
     irq_ = false;
+    irq2_ = false;
     nmi_pending_ = false;
     nmi_level_ = false;
     tin_level_ = false;
@@ -178,8 +192,8 @@ public:
     if constexpr (Mc6800) {
       return false;
     }
-    if (a >= 0x80 && a <= 0xFF) {
-      internal_ram_[static_cast<std::size_t>(a - 0x80)] = value;
+    if (a >= kRamStart && a <= 0xFF) {
+      internal_ram_[static_cast<std::size_t>(a - kRamStart)] = value;
       return true;
     }
     return false;
@@ -192,11 +206,11 @@ public:
       value = io_read_peek(a);
       return true;
     }
-    if (a >= 0x80 && a <= 0xFF) {
-      value = internal_ram_[static_cast<std::size_t>(a - 0x80)];
+    if (a >= kRamStart && a <= 0xFF) {
+      value = internal_ram_[static_cast<std::size_t>(a - kRamStart)];
       return true;
     }
-    if (a < 0x80) {
+    if (a < kInternalEnd) {
       value = 0xFF;  // unmapped in the MC6803's internal map
       return true;
     }
@@ -207,7 +221,7 @@ public:
   int step() {
     if constexpr (Hd6301) {
       // SLP stops instruction fetch without stacking the registers as WAI does.
-      if (sleeping_ && !irq_ && !nmi_pending_ && irq2_vector() == 0) {
+      if (sleeping_ && !interrupt_requested() && !nmi_pending_ && irq2_vector() == 0) {
         advance_cycles(1);
         return 1;
       }
@@ -270,6 +284,15 @@ private:
       ar.sync("waiting", waiting_);
       if constexpr (Hd6301) {
         ar.sync("Sleeping", sleeping_);
+      }
+      if constexpr (ExtendedIo) {
+        ar.sync("irq2", irq2_);
+        ar.sync("tcsr2", tcsr2_);
+        ar.sync("pending_tcsr2", pending_tcsr2_);
+        ar.sync("output_compare_2", output_compare_2_);
+        ar.sync("tcsr3", tcsr3_);
+        ar.sync("timer_2", timer_2_);
+        ar.sync("timer_2_limit", timer_2_limit_);
       }
       ar.sync("irq", irq_);
       ar.sync("nmi_level", nmi_level_);
@@ -340,6 +363,13 @@ private:
   static constexpr std::uint8_t kTrcsrRdrf = 0x80, kTrcsrOrfe = 0x40, kTrcsrTdre = 0x20, kTrcsrRie = 0x10,
                                 kTrcsrRe = 0x08, kTrcsrTie = 0x04, kTrcsrTe = 0x02, kTrcsrWu = 0x01;
   static constexpr std::uint8_t kP3csrLe = 0x08, kP3csrOss = 0x10, kP3csrIs3Enable = 0x40, kP3csrIs3Flag = 0x80;
+  // ExtendedIo: the second compare, the 8-bit timer and the RAM control register's interrupt enables.
+  static constexpr std::uint8_t kTcsr2Oe1 = 0x01, kTcsr2Oe2 = 0x02, kTcsr2Olvl2 = 0x04, kTcsr2Eoci2 = 0x08,
+                                kTcsr2Ocf2 = 0x20;
+  static constexpr std::uint8_t kTcsr3Clock = 0x03, kTcsr3Output = 0x0C, kTcsr3Enable = 0x10, kTcsr3Ecmi = 0x40,
+                                kTcsr3Cmf = 0x80;
+  static constexpr std::uint8_t kRcrIrq1Enable = 0x01, kRcrIrq2Enable = 0x02;
+  static constexpr std::uint8_t kRmcrTimer2 = 0x20; // the serial port is clocked by the 8-bit timer
   static constexpr int kTxStateInit = 0, kTxStateReady = 1;
   static constexpr int kSerialStart = 0, kSerialStop = 9;
 
@@ -432,6 +462,15 @@ private:
     last_txd_ = 1;
     rx_queue_head_ = 0;
     rx_queue_count_ = 0;
+    reset_extended_io();
+  }
+  void reset_extended_io() {
+    tcsr2_ = 0;
+    pending_tcsr2_ = 0;
+    output_compare_2_ = 0xFFFF;
+    tcsr3_ = 0;
+    timer_2_ = 0;
+    timer_2_limit_ = 0xFF;
   }
   void reset_io() {
     port_ddr_.fill(0);
@@ -446,7 +485,13 @@ private:
     counter_ = 0;
     output_compare_ = 0xFFFF;
     input_capture_ = 0;
-    ram_ctrl_ |= 0x40;
+    if constexpr (ExtendedIo) {
+      ram_ctrl_ = static_cast<std::uint8_t>((ram_ctrl_ & 0x80) | 0x7C);
+      rmcr_ = 0;
+    } else {
+      ram_ctrl_ |= 0x40;
+    }
+    reset_extended_io();
     latch09_ = 0;
     trcsr_ = kTrcsrTdre;
     txstate_ = kTxStateInit;
@@ -477,10 +522,10 @@ private:
     if (a < 0x20) {
       return io_read(a, true);
     }
-    if (a >= 0x80 && a <= 0xFF) {
-      return internal_ram_[static_cast<std::size_t>(a - 0x80)];
+    if (a >= kRamStart && a <= 0xFF) {
+      return internal_ram_[static_cast<std::size_t>(a - kRamStart)];
     }
-    if (a < 0x80) {
+    if (a < kInternalEnd) {
       return 0xFF;
     }
     return link_.read(a);
@@ -497,11 +542,11 @@ private:
       io_write(a, v);
       return;
     }
-    if (a >= 0x80 && a <= 0xFF) {
-      internal_ram_[static_cast<std::size_t>(a - 0x80)] = v;
+    if (a >= kRamStart && a <= 0xFF) {
+      internal_ram_[static_cast<std::size_t>(a - kRamStart)] = v;
       return;
     }
-    if (a < 0x80) {
+    if (a < kInternalEnd) {
       return;
     }
     link_.write(a, v);
@@ -719,13 +764,19 @@ private:
   }
 
   // ---- interrupts ----
+  [[nodiscard]] bool interrupt_requested() const {
+    if constexpr (ExtendedIo) {
+      return irq_ && (ram_ctrl_ & kRcrIrq1Enable) != 0;
+    }
+    return irq_;
+  }
   bool take_pending_interrupt(bool from_wai) {
     if (nmi_pending_) {
       nmi_pending_ = false;
       enter_interrupt(kVecNmi, from_wai);
       return true;
     }
-    if (irq_) {
+    if (interrupt_requested()) {
       if ((CC & CC_I) == 0) {
         enter_interrupt(kVecIrq, from_wai);
         return true;
@@ -752,8 +803,21 @@ private:
     if ((tcsr_ & (kTcsrEoci | kTcsrOcf)) == (kTcsrEoci | kTcsrOcf)) {
       return kVecOci;
     }
+    if constexpr (ExtendedIo) {
+      if ((tcsr2_ & (kTcsr2Eoci2 | kTcsr2Ocf2)) == (kTcsr2Eoci2 | kTcsr2Ocf2)) {
+        return kVecOci;
+      }
+    }
     if ((tcsr_ & (kTcsrEtoi | kTcsrTof)) == (kTcsrEtoi | kTcsrTof)) {
       return kVecToi;
+    }
+    if constexpr (ExtendedIo) {
+      if ((tcsr3_ & (kTcsr3Ecmi | kTcsr3Cmf)) == (kTcsr3Ecmi | kTcsr3Cmf)) {
+        return kVecCmi;
+      }
+      if (irq2_ && (ram_ctrl_ & kRcrIrq2Enable) != 0) {
+        return kVecIrq2;
+      }
     }
     if (((trcsr_ & (kTrcsrRie | kTrcsrRdrf)) == (kTrcsrRie | kTrcsrRdrf)) ||
         ((trcsr_ & (kTrcsrRie | kTrcsrOrfe)) == (kTrcsrRie | kTrcsrOrfe)) ||
@@ -808,6 +872,10 @@ private:
         pending_tcsr_ |= kTcsrOcf;
         output_compare_changed();
       }
+      if constexpr (ExtendedIo) {
+        check_second_compare();
+        clock_timer_2();
+      }
       if (wrapped) {
         tcsr_ |= kTcsrTof;
         pending_tcsr_ |= kTcsrTof;
@@ -821,8 +889,55 @@ private:
       }
     }
   }
+  void check_second_compare() {
+    if (counter_ != output_compare_2_) {
+      return;
+    }
+    tcsr2_ |= kTcsr2Ocf2;
+    pending_tcsr2_ |= kTcsr2Ocf2;
+    if ((tcsr2_ & kTcsr2Oe2) != 0) {
+      set_port2_bit(0x20, (tcsr2_ & kTcsr2Olvl2) != 0);
+    }
+  }
+  // The 8-bit timer counts E, E/8 or E/128 up to its constant.
+  void clock_timer_2() {
+    static constexpr std::array<std::int64_t, 4> kPrescaler = {0, 7, 127, -1}; // 3: the external clock, not modelled
+    const std::int64_t mask = kPrescaler[tcsr3_ & kTcsr3Clock];
+    if ((tcsr3_ & kTcsr3Enable) == 0 || mask < 0 || (cycles_total_ & mask) != 0) {
+      return;
+    }
+    if (timer_2_ != timer_2_limit_) {
+      ++timer_2_;
+      return;
+    }
+    timer_2_ = 0;
+    tcsr3_ |= kTcsr3Cmf;
+    switch ((tcsr3_ & kTcsr3Output) >> 2) {
+    case 1: set_port2_bit(0x40, (port_data_[1] & 0x40) == 0); break;
+    case 2: set_port2_bit(0x40, false); break;
+    case 3: set_port2_bit(0x40, true); break;
+    default: break;
+    }
+    constexpr int kSerialPeriods = 32;
+    if ((rmcr_ & kRmcrTimer2) != 0 && (trcsr_ & (kTrcsrTe | kTrcsrRe)) != 0) {
+      ++sci_clocks_;
+      if (sci_clocks_ >= kSerialPeriods) {
+        sci_clocks_ = 0;
+        sci_tick();
+      }
+    }
+  }
+  void set_port2_bit(std::uint8_t bit, bool high) {
+    port_data_[1] = static_cast<std::uint8_t>(high ? port_data_[1] | bit : port_data_[1] & ~bit);
+    port2_written_ = true;
+    write_port2();
+  }
   void output_compare_changed() {
-    if ((port_ddr_[1] & 0x02) != 0) {
+    if constexpr (ExtendedIo) {
+      if ((tcsr2_ & kTcsr2Oe1) != 0) {
+        set_port2_bit(0x02, (tcsr_ & kTcsrOlvl) != 0);
+      }
+    } else if ((port_ddr_[1] & 0x02) != 0) {
       port_data_[1] = static_cast<std::uint8_t>((port_data_[1] & ~0x02) | ((tcsr_ & kTcsrOlvl) << 1));
       port2_written_ = true;
       write_port2();
@@ -868,15 +983,16 @@ private:
       return;
     }
     std::uint8_t data = port_data_[1];
-    std::uint8_t ddr = static_cast<std::uint8_t>(port_ddr_[1] & 0x1F);
-    if (ddr != 0x1F && ddr != 0) {
+    constexpr std::uint8_t kPins = ExtendedIo ? 0xFF : 0x1F;
+    std::uint8_t ddr = static_cast<std::uint8_t>(port_ddr_[1] & kPins);
+    if (ddr != kPins && ddr != 0) {
       data = static_cast<std::uint8_t>((port_data_[1] & ddr) | (ddr ^ 0xFF));
     }
     if ((trcsr_ & kTrcsrTe) != 0) {
       data = static_cast<std::uint8_t>((data & 0xEF) | (tx_ << 4));
       ddr = static_cast<std::uint8_t>(ddr | 0x10);
     }
-    data = static_cast<std::uint8_t>(data & 0x1F);
+    data = static_cast<std::uint8_t>(data & kPins);
     if constexpr (kTimedSerial) {
       const bool high = (data & 0x10) != 0;
       if (static_cast<int>(high) != last_txd_) {
@@ -959,6 +1075,27 @@ private:
     }
     return tcsr_;
   }
+  // ExtendedIo: it shows the first timer's capture and compare flags too, and a look at them counts here as there.
+  std::uint8_t tcsr2_r(bool effects) {
+    if (effects) {
+      pending_tcsr_ = static_cast<std::uint8_t>(pending_tcsr_ & ~(kTcsrIcf | kTcsrOcf));
+      pending_tcsr2_ = 0;
+    }
+    return peek_tcsr2();
+  }
+  [[nodiscard]] std::uint8_t peek_tcsr2() const {
+    return static_cast<std::uint8_t>(tcsr2_ | (tcsr_ & (kTcsrIcf | kTcsrOcf)) | 0x10);
+  }
+  void write_second_compare(std::uint16_t value) {
+    if ((pending_tcsr2_ & kTcsr2Ocf2) == 0) {
+      tcsr2_ = static_cast<std::uint8_t>(tcsr2_ & ~kTcsr2Ocf2);
+    }
+    output_compare_2_ = value;
+  }
+  // Its flag can only be cleared.
+  void tcsr3_w(std::uint8_t data) {
+    tcsr3_ = static_cast<std::uint8_t>((data & 0x7F) | (tcsr3_ & data & kTcsr3Cmf));
+  }
   void tcsr_w(std::uint8_t data) {
     data = static_cast<std::uint8_t>(data & 0x1F);
     tcsr_ = static_cast<std::uint8_t>(data | (tcsr_ & 0xE0));
@@ -1016,6 +1153,11 @@ private:
     default:
       sci_divisor_ = 0;
       break;
+    }
+    if constexpr (ExtendedIo) {
+      if ((rmcr_ & kRmcrTimer2) != 0) {
+        sci_divisor_ = 0;
+      }
     }
     sci_clocks_ = 0;
   }
@@ -1161,6 +1303,17 @@ private:
 
   // ---- the I/O registers (MAME's m6803 map) ----
   std::uint8_t io_read(std::uint16_t a, bool effects) {
+    if constexpr (ExtendedIo) {
+      switch (a) {
+      case 0x0F: return tcsr2_r(effects);
+      case 0x15: return link_.port_in(4);
+      case 0x17: return static_cast<std::uint8_t>((link_.port_in(5) & ~port_ddr_[5]) | (port_data_[5] & port_ddr_[5]));
+      default: break;
+      }
+      if (std::uint8_t value = 0; peek_extended_io(a, value)) {
+        return value;
+      }
+    }
     switch (a) {
     case 0x00: return 0xFF;  // port 1 DDR is write-only
     case 0x01: return 0xFF;  // port 2 DDR
@@ -1186,7 +1339,29 @@ private:
     default: return 0xFF;
     }
   }
+  // The ExtendedIo registers that a read doesn't change.
+  [[nodiscard]] bool peek_extended_io(std::uint16_t a, std::uint8_t& value) const {
+    switch (a) {
+    case 0x14: value = static_cast<std::uint8_t>(ram_ctrl_ | 0x30); return true;
+    case 0x19: value = static_cast<std::uint8_t>(output_compare_2_ >> 8); return true;
+    case 0x1A: value = static_cast<std::uint8_t>(output_compare_2_ & 0xFF); return true;
+    case 0x1B: value = tcsr3_; return true;
+    case 0x1D: value = timer_2_; return true;
+    default: return false;
+    }
+  }
   [[nodiscard]] std::uint8_t io_read_peek(std::uint16_t a) const {
+    if constexpr (ExtendedIo) {
+      if (a == 0x0F) {
+        return peek_tcsr2();
+      }
+      if (a == 0x17) {
+        return port_data_[5];
+      }
+      if (std::uint8_t value = 0; peek_extended_io(a, value)) {
+        return value;
+      }
+    }
     switch (a) {
     case 0x02: return static_cast<std::uint8_t>((port_data_[0] & port_ddr_[0]) | (port_ddr_[0] ^ 0xFF));
     case 0x03: return static_cast<std::uint8_t>((port_data_[1] & port_ddr_[1]) | (port_ddr_[1] ^ 0xFF));
@@ -1209,6 +1384,11 @@ private:
   }
   void io_write(std::uint16_t a, std::uint8_t v) {
     link_.io_write(a, v);
+    if constexpr (ExtendedIo) {
+      if (write_extended_io(a, v)) {
+        return;
+      }
+    }
     switch (a) {
     case 0x00:
       if (port_ddr_[0] != v) {
@@ -1250,6 +1430,43 @@ private:
     case 0x14: ram_ctrl_ = v; break;
     default: break;
     }
+  }
+
+  // The registers that only the ExtendedIo chips have, or that differ there.
+  bool write_extended_io(std::uint16_t a, std::uint8_t v) {
+    switch (a) {
+    case 0x01: { // one bit for port 2's bit 0, one for all the others
+      const auto direction = static_cast<std::uint8_t>(((v & 1) != 0 ? 0x01 : 0) | ((v & 2) != 0 ? 0xFE : 0));
+      if (port_ddr_[1] != direction) {
+        port_ddr_[1] = direction;
+        port2_written_ = true;
+        write_port2();
+      }
+      return true;
+    }
+    case 0x0F:
+      tcsr2_ = static_cast<std::uint8_t>((v & 0x0F) | (tcsr2_ & kTcsr2Ocf2));
+      pending_tcsr2_ = static_cast<std::uint8_t>(pending_tcsr2_ & tcsr2_);
+      return true;
+    case 0x16:
+      port_ddr_[5] = v;
+      write_port_6();
+      return true;
+    case 0x17:
+      port_data_[5] = v;
+      write_port_6();
+      return true;
+    case 0x19: write_second_compare(static_cast<std::uint16_t>((v << 8) | (output_compare_2_ & 0xFF))); return true;
+    case 0x1A: write_second_compare(static_cast<std::uint16_t>((output_compare_2_ & 0xFF00) | v)); return true;
+    case 0x1B: tcsr3_w(v); return true;
+    case 0x1C: timer_2_limit_ = v; return true;
+    case 0x1D: timer_2_ = v; return true;
+    default: return false;
+    }
+  }
+  void write_port_6() {
+    const std::uint8_t direction = port_ddr_[5];
+    link_.port_out(5, static_cast<std::uint8_t>((port_data_[5] & direction) | ~direction), direction);
   }
 
   // ---- the instructions ----
@@ -1712,15 +1929,17 @@ private:
   }
 
   Link& link_;
-  std::array<std::uint8_t, 128> internal_ram_{};
+  std::array<std::uint8_t, 0x100 - kRamStart> internal_ram_{};
   bool waiting_ = false;
   bool sleeping_ = false;
   bool opcode_fetch_ = false;
   bool irq_ = false;
+  bool irq2_ = false; // (ExtendedIo)
   bool nmi_level_ = false, nmi_pending_ = false;
   bool tin_level_ = false;
-  std::array<std::uint8_t, 4> port_ddr_{};
-  std::array<std::uint8_t, 4> port_data_{};
+  static constexpr std::size_t kPorts = ExtendedIo ? 6 : 4;
+  std::array<std::uint8_t, kPorts> port_ddr_{};
+  std::array<std::uint8_t, kPorts> port_data_{};
   bool port2_written_ = false;
   std::uint8_t p3csr_ = 0;
   bool pending_isf_clear_ = false, port3_latched_ = false;
@@ -1729,6 +1948,8 @@ private:
   std::uint8_t tcsr_ = 0, pending_tcsr_ = 0;
   std::uint16_t counter_ = 0, output_compare_ = 0xFFFF, input_capture_ = 0;
   std::uint8_t latch09_ = 0, ram_ctrl_ = 0;
+  std::uint8_t tcsr2_ = 0, pending_tcsr2_ = 0, tcsr3_ = 0, timer_2_ = 0, timer_2_limit_ = 0xFF; // (ExtendedIo)
+  std::uint16_t output_compare_2_ = 0xFFFF;
   std::uint8_t rmcr_ = 0, trcsr_ = 0, rdr_ = 0, tdr_ = 0, rsr_ = 0, tshr_ = 0;
   int rxbits_ = 0, txbits_ = 0, txstate_ = kTxStateInit;
   bool trcsr_read_tdre_ = false, trcsr_read_orfe_ = false, trcsr_read_rdrf_ = false;
@@ -1746,5 +1967,8 @@ using M6800 = M6801<Link, false, true>;
 
 template <class Link>
 using Mb8861 = M6801<Link, false, true, true>;
+
+template <class Link>
+using Hd6303x = M6801<Link, true, false, false, true>;
 
 } // namespace vitrine::devices

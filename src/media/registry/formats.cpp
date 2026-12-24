@@ -742,6 +742,9 @@ const auto kFormats = std::to_array<Format>({
              return starts(d, "CX16 CARTRIDGE") ? kSignature : kNo; }, kHeader},
     Format{"car", "CAR cartridge (Atari 8-bit)", Kind::Cartridge, "car", "atari800", probe<devices::is_car>, kHeader},
     Format{"cpr", "CPR cartridge (Amstrad Plus)", Kind::Cartridge, "cpr", "amstradcpc", probe<devices::is_cpr>, kHeader},
+    Format{"opk", "Psion Datapak (Organiser II)", Kind::Cartridge, "opk", "psion2", [](Data d, std::uint64_t) {
+             return starts(d, "OPK") ? kSignature : kNo; }, kHeader},
+    Format{"op1", "Psion Datapak (Organiser I)", Kind::Cartridge, "op1", "psion2", nullptr, ""},
     Format{"dck", "DCK cartridge (Timex 2068)", Kind::Cartridge, "dck", "zxspectrum", whole<dck, kContents>,
            "its banks add up to its size"},
     Format{"jrc", "JRC cartridge (IBM PCjr)", Kind::Cartridge, "jrc", "ibmpc", probe<devices::is_jr_cartridge>, kHeader},
@@ -787,6 +790,7 @@ const auto kFormats = std::to_array<Format>({
            "it is what the monitor is given: addresses and bytes"},
     Format{"m100prg", "Model 100 program or text", Kind::Program, "ba co do", "m100", nullptr, ""},
     Format{"z88file", "File for the Z88 by its serial port", Kind::Program, "txt bas pdd pd cli", "z88 m100", nullptr, ""},
+    Format{"huskyfile", "File for a Husky by its serial port", Kind::Program, "hba com bas txt hex dat", "husky", nullptr, ""},
     Format{"vectorprg", "Vector-06C program", Kind::Program, "r0m vec", "vector06", nullptr, ""},
     Format{"bkbin", "BIN program (Elektronika BK)", Kind::Program, "bin", "bk", [](Data d, std::uint64_t size) {
              constexpr std::uint64_t kLongestTail = 512; // of the last sector it was read from

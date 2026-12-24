@@ -49,6 +49,7 @@
 #include "cores/fmtowns/fmtowns.h"
 #include "cores/galaksija/galaksija.h"
 #include "cores/hector/hector.h"
+#include "cores/husky/husky.h"
 #include "cores/ibmpc/ibmpc.h"
 #include "cores/iq151/iq151.h"
 #include "cores/jukebox/jukebox.h"
@@ -94,6 +95,7 @@
 #include "cores/phc25/phc25.h"
 #include "cores/pmd85/pmd85.h"
 #include "cores/primo/primo.h"
+#include "cores/psion2/psion2.h"
 #include "cores/pv2000/pv2000.h"
 #include "cores/ql/ql.h"
 #include "cores/qx10/qx10.h"
@@ -174,6 +176,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &tmc600_factory(), &phc25_factory(), &rx78_factory(), &smc777_factory(), &fp1100_factory(),
       &multi8_factory(), &iq151_factory(), &ondra_factory(), &juku_factory(), &a5105_factory(),
       &apple1_factory(), &apple3_factory(), &lisa_factory(), &m20_factory(), &trs80m2_factory(), &x16_factory(),
+      &husky_factory(), &psion2_factory(),
       &jukebox_factory(),
       &testcore_factory(),
   });

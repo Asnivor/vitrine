@@ -335,6 +335,11 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("Tandy TRS-80 Model III/x.cas", bytes("")) == "trs80");
   CHECK(first("Tomy Tutor & Pyuuta - Games/x.bin", bytes("")) == "tutor");
   CHECK(recognise("Tomy Pyuuta/x.bin", "x.bin", {}, 0).machines.front().preset == "pyuuta");
+  // Datapaks, and a Husky's programs
+  CHECK(first("g/x.opk", bytes("OPK")) == "psion2");
+  CHECK(recognise("Psion Organiser I/x.op1", "x.op1", {}, 0).machines.front().preset == "org1");
+  CHECK(first("g/x.hba", bytes("\xF1")) == "husky");
+  CHECK(recognise("Husky Hunter 2/x.hba", "x.hba", {}, 0).machines.front().preset == "hunter2");
   // a Z88's cards
   CHECK(first("g/x.epr", bytes("")) == "z88");
   CHECK(first("Cambridge Z88/x.bin", bytes("")) == "z88");

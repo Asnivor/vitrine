@@ -118,6 +118,8 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | Robotron Z 1013 | [z1013.md](z1013.md) §9 | KC-ROM-BASIC and disk boards (no dumps), the real rows of three keyboards |
 | Robotron Z 9001, KC 87 | [kc87.md](kc87.md) Left out | The printer modules, the 80-column board, other character sets, the plotter pen's polarity unmeasured |
 | Cambridge Z88 | [z88.md](z88.md) Left out | The keyboard read's delay, the battery-low line, serial speeds unmeasured |
+| Husky and Hunters | [husky.md](husky.md) Left out | The Hunter 16 and its kin (an NEC V25), the bar code reader, the parallel ports and converter |
+| Psion Organisers | [psion.md](psion.md) Left out | Comms Link and the other top slot devices, flash packs |
 | TRS-80 Model 100 | [m100.md](m100.md) | The modem and dialler, the bar code reader, the disk/video interface; the Olivetti M10, Kyotronic 85 and PC-8201 need their ROMs |
 | Tomy Tutor | [tutor.md](tutor.md) | The Pyuuta Mk II; the device at &E600; software on tape to try |
 | Specialist | [specialist.md](specialist.md) §9 | A ROM disk (no dump), the MX's later controllers, the Lik's own keyboard rows, Pango on the Lik |

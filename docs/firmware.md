@@ -1442,6 +1442,79 @@ file can also be chosen by hand for any id.
 | `kc87.font_umlaut` | Z 9001 character ROM with a second, German set | optional | no | `Z 9001 character ROM, two sets`, 4096, `6f834e70966580e30ef7e315db1ab30d6dc3bd51`, ideal |
 | `kc87.boot` | KC 87 boot module (for the floppy module) | optional | no | `KC 87 boot module`, 1280, `19278338b99c45bd0545bf6cb484a1d9b06f2dba`, ideal |
 
+## Husky and Husky Hunter (`husky`)
+
+The chips of the version chosen in the settings are needed.
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `husky.hc19jul.0` | Husky: HC19JUL, chip 0 | optional | no | `Husky: HC19JUL, chip 0`, 8192, `7f3d5a581a8f4a7ea6ef1eb93881f64dbb6af65b`, ideal |
+| `husky.hc19jul.1` | Husky: HC19JUL, chip 1 | optional | no | `Husky: HC19JUL, chip 1`, 8192, `5a594820753a1389999d5c21dd7c9c01672d92f2`, ideal |
+| `husky.hc19jul.2` | Husky: HC19JUL, chip 2 | optional | no | `Husky: HC19JUL, chip 2`, 8192, `fef28f00767cb4d52e56fe7ee993fa92a2c77a1f`, ideal |
+| `husky.hc19jul.3` | Husky: HC19JUL, chip 3 | optional | no | `Husky: HC19JUL, chip 3`, 8192, `252d4cdff1ac19c4b1dc2d6dcf13f108d485bd4c`, ideal |
+| `husky.hs19jul.0` | Husky: HS19JUL, chip 0 | optional | no | `Husky: HS19JUL, chip 0`, 8192, `36dff5a25212c19fd8b88fe7288012ba6015fd31`, ideal |
+| `husky.hs19jul.1` | Husky: HS19JUL, chip 1 | optional | no | `Husky: HS19JUL, chip 1`, 8192, `fd29ea1d2e9de094d2974bbc0fe47c4f2e99e43f`, ideal |
+| `husky.hs19jul.2` | Husky: HS19JUL, chip 2 | optional | no | `Husky: HS19JUL, chip 2`, 8192, `26e79a1382fc051f84c46f6add223ffe46a22036`, ideal |
+| `husky.hs19jul.3` | Husky: HS19JUL, chip 3 | optional | no | `Husky: HS19JUL, chip 3`, 8192, `dd445c8af2315e6fe02e7e7a4a0dcc0f22778b7c`, ideal |
+| `husky.hc03jun.0` | Husky: HC03JUN, chip 0 | optional | no | `Husky: HC03JUN, chip 0`, 8192, `5c34da226a93b414fadadc7fa3fadaa2c11bb34a`, ideal |
+| `husky.hc03jun.1` | Husky: HC03JUN, chip 1 | optional | no | `Husky: HC03JUN, chip 1`, 8192, `2f51bd07245118d03524684ceb63df97f11bffcb`, ideal |
+| `husky.hc03jun.2` | Husky: HC03JUN, chip 2 | optional | no | `Husky: HC03JUN, chip 2`, 8192, `3a7b49ec83e6612ac23149ea1f0ae4ff7a90a258`, ideal |
+| `husky.hc03jun.3` | Husky: HC03JUN, chip 3 | optional | no | `Husky: HC03JUN, chip 3`, 8192, `ef2821c9ce1c1375326d80cad3bfc74e75548172`, ideal |
+| `husky.hunter.9g06h.0` | Husky Hunter: DEMOS 2.2, 9G06h, chip 0 | optional | no | `Husky Hunter: DEMOS 2.2, 9G06h, chip 0`, 32768, `917d0d7983ab735b24e36b1e75b948c444105f28`, ideal |
+| `husky.hunter.9g06h.1` | Husky Hunter: DEMOS 2.2, 9G06h, chip 1 | optional | no | `Husky Hunter: DEMOS 2.2, 9G06h, chip 1`, 32768, `734d37505cf4c3c8effc75dedd129311a9b20a38`, ideal |
+| `husky.hunter.9gplus.0` | Husky Hunter: DEMOS 2.2, 9G+, chip 0 | optional | no | `Husky Hunter: DEMOS 2.2, 9G+, chip 0`, 32768, `b0240ecfc95d32e960179af2bfa97fe5b38f7440`, ideal |
+| `husky.hunter.9gplus.1` | Husky Hunter: DEMOS 2.2, 9G+, chip 1 | optional | no | `Husky Hunter: DEMOS 2.2, 9G+, chip 1`, 32768, `5debc00037259be0d017c34e54ef4992cd6c0b38`, ideal |
+| `husky.hunter.v08c.0` | Husky Hunter: DEMOS 2.2, V08C, chip 0 | optional | no | `Husky Hunter: DEMOS 2.2, V08C, chip 0`, 8192, `1679e1aa78d822da57f59f1eb5560c96794a199f`, ideal |
+| `husky.hunter.v08c.1` | Husky Hunter: DEMOS 2.2, V08C, chip 1 | optional | no | `Husky Hunter: DEMOS 2.2, V08C, chip 1`, 8192, `f9a197bfc9e5800910ba71b5c4e8d810320a7a43`, ideal |
+| `husky.hunter.v08c.2` | Husky Hunter: DEMOS 2.2, V08C, chip 2 | optional | no | `Husky Hunter: DEMOS 2.2, V08C, chip 2`, 8192, `79e49d37ae710790c29bc49e2ec7c9c113a36561`, ideal |
+| `husky.hunter.v08c.3` | Husky Hunter: DEMOS 2.2, V08C, chip 3 | optional | no | `Husky Hunter: DEMOS 2.2, V08C, chip 3`, 8192, `e3d3364b4083f312031e96b340fbda763b310d28`, ideal |
+| `husky.hunter.v08c.4` | Husky Hunter: DEMOS 2.2, V08C, chip 4 | optional | no | `Husky Hunter: DEMOS 2.2, V08C, chip 4`, 8192, `7d5d5297ee9db348566b8f717942bde0eb67d058`, ideal |
+| `husky.hunter.v08c.5` | Husky Hunter: DEMOS 2.2, V08C, chip 5 | optional | no | `Husky Hunter: DEMOS 2.2, V08C, chip 5`, 8192, `b9f3ce9a172ab29672026912e96c4a838cbddb46`, ideal |
+| `husky.hunter2.9g08h.0` | Husky Hunter 2: DEMOS 2.21, 9G08h V4, chip 0 | optional | no | `Husky Hunter 2: DEMOS 2.21, 9G08h V4, chip 0`, 32768, `b11dbf24faf648596d92b1823e25a8e4fb7f542c`, ideal |
+| `husky.hunter2.9g08h.1` | Husky Hunter 2: DEMOS 2.21, 9G08h V4, chip 1 | optional | no | `Husky Hunter 2: DEMOS 2.21, 9G08h V4, chip 1`, 32768, `d84f2bbd2e9e052bd161a313c240a67918f774ad`, ideal |
+
+## Psion Organiser (`psion2`)
+
+The version chosen in the settings is needed, and the character generator of its display: the LZ's for the LZ and LZ64,
+the HD44780's for the others.
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `psion2.font` | Organiser: HD44780 character generator (hd44780_a00.bin) | optional | no | `HD44780 character generator (hd44780_a00.bin)`, 4096, `65cf075a988cdcbb316b9afdd0529b374a1a65ec`, ideal |
+| `psion2.font.lz` | Organiser: LZ character generator (psion_lz_charset.bin) | optional | no | `LZ character generator (psion_lz_charset.bin)`, 4096, `aef544548b783d608a7d55456f6c46f421a11ed7`, ideal |
+| `psion2.cm.24` | Organiser II CM (1986): Version 2.4, English | optional | no | `Organiser II CM (1986): Version 2.4, English`, 32768, `736997f0db9a9ee50d6785636bdc3f8ff1c33c66`, ideal |
+| `psion2.cm.26` | Organiser II CM (1986): Version 2.6, English | optional | no | `Organiser II CM (1986): Version 2.6, English`, 32768, `e0a3168c96a3f0b37b8698e86574e40597fe3c62`, ideal |
+| `psion2.cm.33` | Organiser II CM (1986): Version 3.3, English | optional | no | `Organiser II CM (1986): Version 3.3, English`, 32768, `6deea00fe648bddae1d61a22858023bc80277ea0`, ideal |
+| `psion2.cm.33f` | Organiser II CM (1986): Version 3.3, French | optional | no | `Organiser II CM (1986): Version 3.3, French`, 32768, `82b96f11a0abfc1931b6022b84733d975ad7ab2b`, ideal |
+| `psion2.cm.36f` | Organiser II CM (1986): Version 3.6, French | optional | no | `Organiser II CM (1986): Version 3.6, French`, 32768, `a5ef3bb92190a257cb0e94d58b2c23935436edeb`, ideal |
+| `psion2.cm.37m` | Organiser II CM (1986): Version 3.7, eleven languages | optional | no | `Organiser II CM (1986): Version 3.7, eleven languages`, 65536, `34a6d9e2bb4941740b8bcf6b9b46a34b0ae0be5a`, ideal |
+| `psion2.xp.24` | Organiser II XP (1986): Version 2.4, English | optional | no | `Organiser II XP (1986): Version 2.4, English`, 32768, `c3818f3f0865cc235905bd7ef6cba325e44fa076`, ideal |
+| `psion2.xp.26` | Organiser II XP (1986): Version 2.6, English | optional | no | `Organiser II XP (1986): Version 2.6, English`, 32768, `af72d94ccee1fa1dade8776bdbd39920665a68b7`, ideal |
+| `psion2.xp.31` | Organiser II XP (1986): Version 3.1, English | optional | no | `Organiser II XP (1986): Version 3.1, English`, 32768, `af5e82f62a149ff0dfa6e60414c928649a2abaaa`, ideal |
+| `psion2.la.30hp` | Organiser II LA (1986): Version 3.0, Hand Held Products | optional | no | `Organiser II LA (1986): Version 3.0, Hand Held Products`, 32768, `c556d53f70bf5ecae756b2ebfc6d954912316bbe`, ideal |
+| `psion2.la.33` | Organiser II LA (1986): Version 3.3, English | optional | no | `Organiser II LA (1986): Version 3.3, English`, 32768, `e5d4ee6b1cde310a2970ffcc6f29a0ce09b08c46`, ideal |
+| `psion2.la.34g` | Organiser II LA (1986): Version 3.4, German | optional | no | `Organiser II LA (1986): Version 3.4, German`, 32768, `dab8bd6a41a5fd509c5ad4b0b0ab80d14f2c421a`, ideal |
+| `psion2.la.36` | Organiser II LA (1986): Version 3.6, English | optional | no | `Organiser II LA (1986): Version 3.6, English`, 32768, `94f15bd06bd750be70fa4a4ab588237c5a703f65`, ideal |
+| `psion2.la.36f` | Organiser II LA (1986): Version 3.6, French | optional | no | `Organiser II LA (1986): Version 3.6, French`, 32768, `98f303273e570e94a1e25a58cf1ffcec0db32165`, ideal |
+| `psion2.la.36g` | Organiser II LA (1986): Version 3.6, German | optional | no | `Organiser II LA (1986): Version 3.6, German`, 32768, `81d665ce0fa325996d52004655349162093d60a6`, ideal |
+| `psion2.la.37m` | Organiser II LA (1986): Version 3.7, eleven languages | optional | no | `Organiser II LA (1986): Version 3.7, eleven languages`, 65536, `c7fbd6c8e47c9b7d5f636e9f56e911b363d6796b`, ideal |
+| `psion2.lz.42` | Organiser II LZ (1989): Version 4.2, English, French, German | optional | no | `Organiser II LZ (1989): Version 4.2, English, French, German`, 65536, `ee8315ae872463068d805c6e0b71f62ae8eb65be`, ideal |
+| `psion2.lz.44` | Organiser II LZ (1989): Version 4.4, English, French, German | optional | no | `Organiser II LZ (1989): Version 4.4, English, French, German`, 65536, `dde0ba69a4a7f02b610ad6bd69a8b8552b060223`, ideal |
+| `psion2.lz.45` | Organiser II LZ (1989): Version 4.5, English, French, German | optional | no | `Organiser II LZ (1989): Version 4.5, English, French, German`, 65536, `cb64152c2418bf730c89999d1b13c1d1ada1f082`, ideal |
+| `psion2.lz.45i` | Organiser II LZ (1989): Version 4.5, English, Spanish, Italian | optional | no | `Organiser II LZ (1989): Version 4.5, English, Spanish, Italian`, 65536, `39f061c4b94a1371bfe62484828a8ce424d7315c`, ideal |
+| `psion2.lz.45s` | Organiser II LZ (1989): Version 4.5, English, Swedish, Danish | optional | no | `Organiser II LZ (1989): Version 4.5, English, Swedish, Danish`, 65536, `fcd00864a0cc617e61997240945ea70a8e9fa211`, ideal |
+| `psion2.lz.46` | Organiser II LZ (1989): Version 4.6, English, French, German | optional | no | `Organiser II LZ (1989): Version 4.6, English, French, German`, 65536, `cf460c81cadb53eddb7afd8dadecbe8c38ea3fc2`, ideal |
+| `psion2.lz.46i` | Organiser II LZ (1989): Version 4.6, English, Spanish, Italian | optional | no | `Organiser II LZ (1989): Version 4.6, English, Spanish, Italian`, 65536, `f1821ad179b018d6b22129ef4e8e8b23f452b2f6`, ideal |
+| `psion2.lz64.42` | Organiser II LZ64 (1989): Version 4.2, English, French, German | optional | no | `Organiser II LZ64 (1989): Version 4.2, English, French, German`, 65536, `4255bc2abfc6f6cb666c0464a86d4ac98050268e`, ideal |
+| `psion2.lz64.43` | Organiser II LZ64 (1989): Version 4.3, English, French, German | optional | no | `Organiser II LZ64 (1989): Version 4.3, English, French, German`, 65536, `46c2da1cfe991c0c1f2486e4aa28388767937ddd`, ideal |
+| `psion2.lz64.44` | Organiser II LZ64 (1989): Version 4.4, English, French, German | optional | no | `Organiser II LZ64 (1989): Version 4.4, English, French, German`, 65536, `5a44390f63fc8c1bc94299ab2eb291bc3a5b989a`, ideal |
+| `psion2.lz64.45` | Organiser II LZ64 (1989): Version 4.5, English, French, German | optional | no | `Organiser II LZ64 (1989): Version 4.5, English, French, German`, 65536, `43f97549d2060840aa6313d526000530f384a08f`, ideal |
+| `psion2.lz64.46a` | Organiser II LZ64 (1989): Version 4.6a, English, French, German | optional | no | `Organiser II LZ64 (1989): Version 4.6a, English, French, German`, 65536, `f1cdd6ef43cd65ef18e148deca0500f0c1ad2f80`, ideal |
+| `psion2.lz64.46b` | Organiser II LZ64 (1989): Version 4.6b, English, French, German | optional | no | `Organiser II LZ64 (1989): Version 4.6b, English, French, German`, 65536, `eddd0c3a2881667a1485b0d66f82f8c7792995c2`, ideal |
+| `psion2.lz64.46i` | Organiser II LZ64 (1989): Version 4.6, English, Spanish, Italian | optional | no | `Organiser II LZ64 (1989): Version 4.6, English, Spanish, Italian`, 65536, `1b4af43657bbd3ecd92f370762bde166047b85e2`, ideal |
+| `psion2.lz64.46s` | Organiser II LZ64 (1989): Version 4.6, English, Swedish, Danish | optional | no | `Organiser II LZ64 (1989): Version 4.6, English, Swedish, Danish`, 65536, `7f9e2d591d59ecfb0822d7067c2fe59542ea16dd`, ideal |
+| `psion2.org1.1` | Organiser (1984): The Organiser I's | optional | no | `Organiser (1984): The Organiser I's`, 4096, `a3320ea8ac3ab9e0039ee16f7c571731adde5869`, ideal |
+
 ## Cambridge Z88 (`z88`)
 
 The version chosen in the settings is needed.

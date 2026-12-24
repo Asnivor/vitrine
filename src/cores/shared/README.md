@@ -25,6 +25,7 @@ made with them; older cores have their own copies of the same code.
 | `i8080_debug.h` | The same over a machine's 8080 |
 | `cpu_debug.h` | What those have in common whatever the CPU, for a new one to add its registers and disassembler to |
 | `m6809_debug.h` | The same over a machine's 6809 |
+| `hd6301_debug.h` | The same over a machine's HD6301 or HD6303, or another of the 6801 family |
 | `m68000_debug.h` | The same over a machine's copy of Moira, the 68000 |
 | `flux_station.h` | A WD177x or WD179x that follows the disk's cells, with two drives and their slots: FM and MFM, disks of any format or size |
 | `parallel_printer.h` | A printer on a parallel port: a byte and its strobe, for the host to keep |
@@ -38,6 +39,7 @@ made with them; older cores have their own copies of the same code.
 | `pixie_screen.h` | What a television shows of a CDP1861's or CDP1864's raster |
 | `ascii_keyboard.h` | A keyboard that sends ASCII with a strobe |
 | `machine_base.h` | What every core has: Reset and Power, frame and lag counters, sound, domains, services |
+| `calendar.h` | A date and time that counts emulated seconds, read from a setting |
 | `bus_domain.h` | The "System Bus" memory domain |
 | `comx_programs.h` | A program file put in memory once COMX's, Pecom's or TMC-600's BASIC is ready |
 | `vis_screen.h` | What a television shows of a CDP1869's raster |
