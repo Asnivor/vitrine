@@ -12,6 +12,7 @@
 #include "devices/storage/tape/formats/kc_cas/kc_cas_format.h"
 #include "devices/storage/tape/formats/phc_tape/phc_tape.h"
 #include "devices/storage/tape/formats/pmd85_tape/pmd85_tape.h"
+#include "devices/storage/tape/formats/sorcerer_tape/sorcerer_tape.h"
 #include "emu/core.h"
 #include "host/core_settings.h"
 #include "media/medium/medium.h"
@@ -920,6 +921,11 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "dai" && (tape || one_of(ext, "dai bas bin tab"))) {
     return dai_command(data);
+  }
+  if (core == "sorcerer" && (tape || ext == "tape")) {
+    // The monitor's "load and go", which it takes in capitals only. A BASIC program needs the BASIC cartridge.
+    const auto files = devices::sorcerer_tape_files(data);
+    return !files.empty() && files.front().basic() ? "" : "~150{Shift+L}{Shift+O}{Shift+G}\n{Play}";
   }
   if (core == "cortex" && tape) {
     return "~150LOAD\n~50Y{Play}{Tape}RUN\n"; // it asks whether the recorder is ready

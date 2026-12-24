@@ -240,7 +240,7 @@ void App::play_files(const std::vector<std::filesystem::path>& files) {
   host::ShelfGame game;
   const emu::CoreFactory* factory = nullptr;
   try {
-    if (const auto known = host::recognise_file(files.front())) {
+    if (const auto known = host::recognise_file(files.front(), true)) {
       game.machines = known->machines;
       game.sure = known->sure;
     }

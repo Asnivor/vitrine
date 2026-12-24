@@ -9,6 +9,7 @@
 #include "devices/storage/tape/formats/s1_tape/s1_tape.h"
 #include "devices/storage/tape/formats/newbrain_tape/newbrain_tape.h"
 #include "devices/storage/tape/formats/pmd85_tape/pmd85_tape.h"
+#include "media/registry/formats.h"
 
 #include <algorithm>
 #include <array>
@@ -952,14 +953,88 @@ bool names_addresses(std::string_view name) {
   return false;
 }
 
-} // namespace
-
-bool may_be_game(std::string_view name) {
-  const auto ext = extension_of(name);
-  return std::ranges::any_of(extensions(), [&](const auto& e) { return e.extension == ext; });
+std::vector<std::string> words(std::string_view text) {
+  std::vector<std::string> out;
+  while (!text.empty()) {
+    const auto end = std::min(text.find(' '), text.size());
+    if (end != 0) {
+      out.emplace_back(text.substr(0, end));
+    }
+    text.remove_prefix(std::min(end + 1, text.size()));
+  }
+  return out;
 }
 
-Recognised recognise(const std::filesystem::path& path, std::string_view name, std::span<const std::uint8_t> start,
+// Extensions that say nothing of a machine, or that files of every sort have: only their contents count, and a folder
+// isn't searched for them.
+bool says_nothing(std::string_view ext) {
+  static const std::set<std::string_view> kThese = {
+      "raw", "hda", "hdd", "hdf", "hds", "h0",  "cf",  "vhd", "hd",  "exe", "txt", "hex", "mon", "dat", "for", "tab",
+      "c",   "d",   "g",   "m",   "o",   "80",  "bit", "app", "com", "flp", "vfd", "xfd", "720", "144", "2hd", "di1",
+      "di2", "jvc", "udi", "csw", "wv",  "a0",  "e0",  "image"};
+  return kThese.contains(ext);
+}
+
+// The machines whose files alone have this extension, as the media registry knows them. Empty if it says too little.
+std::vector<std::string> cores_by_registry_name(std::string_view ext) {
+  std::vector<std::string> cores;
+  if (ext.empty() || says_nothing(ext)) {
+    return cores;
+  }
+  for (const auto& format : media::formats()) {
+    const auto its = words(format.extensions);
+    if (std::ranges::find(its, ext) == its.end()) {
+      continue;
+    }
+    if (format.machines.empty() || format.kind == media::Kind::Archive || format.kind == media::Kind::Music) {
+      return {};
+    }
+    for (auto& core : words(format.machines)) {
+      if (std::ranges::find(cores, core) == cores.end()) {
+        cores.push_back(std::move(core));
+      }
+    }
+  }
+  return cores;
+}
+
+// What the tables here don't know, the media registry may: by what is in the file, or by a name only one kind has.
+Recognised by_registry(const std::filesystem::path& path, std::string_view name, std::span<const std::uint8_t> start,
+                       std::uint64_t size) {
+  Recognised result;
+  const auto ext = extension_of(name);
+  std::vector<std::string> cores;
+  for (const auto& match : media::identify(start, size, name)) {
+    if (match.certainty < media::Certainty::Contents) {
+      break; // the likeliest come first
+    }
+    for (auto& core : words(match.format->machines)) {
+      if (std::ranges::find(cores, core) == cores.end()) {
+        cores.push_back(std::move(core));
+      }
+    }
+  }
+  if (cores.empty()) {
+    cores = cores_by_registry_name(ext);
+  }
+  const auto folder = folder_core(path);
+  const auto at = std::ranges::find(cores, folder.core);
+  const bool told = at != cores.end();
+  if (told) {
+    std::rotate(cores.begin(), at, at + 1);
+  }
+  for (const auto& core : cores) {
+    auto preset = preset_for(core, name, ext, path, start, size);
+    if (preset.empty() && core == folder.core) {
+      preset = folder.preset;
+    }
+    result.machines.push_back({core, std::move(preset)});
+  }
+  result.sure = cores.size() == 1 || told;
+  return result;
+}
+
+Recognised by_tables(const std::filesystem::path& path, std::string_view name, std::span<const std::uint8_t> start,
                      std::uint64_t size) {
   Recognised result;
   const auto ext = extension_of(name);
@@ -1015,6 +1090,20 @@ Recognised recognise(const std::filesystem::path& path, std::string_view name, s
   }
   result.sure = !cores.empty() && (cores.size() == 1 || told);
   return result;
+}
+
+} // namespace
+
+bool may_be_game(std::string_view name) {
+  const auto ext = extension_of(name);
+  return std::ranges::any_of(extensions(), [&](const auto& e) { return e.extension == ext; }) ||
+         !cores_by_registry_name(ext).empty();
+}
+
+Recognised recognise(const std::filesystem::path& path, std::string_view name, std::span<const std::uint8_t> start,
+                     std::uint64_t size) {
+  auto result = by_tables(path, name, start, size);
+  return result.known() ? result : by_registry(path, name, start, size);
 }
 
 GameName game_name(std::string_view file_name) {

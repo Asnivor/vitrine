@@ -2137,7 +2137,7 @@ void choose_game_machine(Args& args) {
   if (args.game.empty()) {
     return;
   }
-  const auto found = host::recognise_file(args.game.front());
+  const auto found = host::recognise_file(args.game.front(), true);
   if (!found) {
     throw UsageError{"--game: not a game Vitrine knows: " + args.game.front()};
   }

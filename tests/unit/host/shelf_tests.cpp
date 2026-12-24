@@ -37,6 +37,25 @@ void write(const std::filesystem::path& path, std::span<const std::byte> data) {
 
 } // namespace
 
+TEST_CASE("What the shelf's own tables don't know, the media tool's formats tell", "[shelf]") {
+  // an Exidy Sorcerer's tape: a leader, a 1, the header "GALX", its check
+  std::vector<std::uint8_t> tape(100);
+  const std::vector<std::uint8_t> header{'G', 'A', 'L', 'X', ' ', 0x55, 'F', 1, 0x1F, 0, 1, 0, 1, 0, 0, 0};
+  tape.push_back(1);
+  tape.insert(tape.end(), header.begin(), header.end());
+  tape.push_back(0xE7);
+  tape.resize(400);
+  CHECK(first("roms/Galaxians (19xx)(-).tape", tape) == "sorcerer");
+  CHECK(may_be_game("Galaxians (19xx)(-).tape"));
+  CHECK(first("a.p81", bytes("", 100)) == "zx81");
+  CHECK(first("a.moof", bytes("", 100)) == "mac");
+  // names that say nothing
+  CHECK(first("a.raw", bytes("", 100)).empty());
+  CHECK(first("notes.txt", bytes("Remember the milk")).empty());
+  CHECK_FALSE(may_be_game("notes.txt"));
+  CHECK_FALSE(may_be_game("setup.exe"));
+}
+
 TEST_CASE("A game's machine is told by its contents, its extension and its folder", "[shelf]") {
   CHECK(first("g/Elite.tzx", bytes("ZXTape!\x1A")) == "zxspectrum");
   CHECK(first("g/Elite.cdt", bytes("ZXTape!\x1A")) == "amstradcpc");

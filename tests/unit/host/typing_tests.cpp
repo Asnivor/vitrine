@@ -435,6 +435,8 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   program.resize(256);
   CHECK(loading("kc87", "a.kcc", program) == "~120GO\n~20{Play}\n");
   CHECK(loading("kc87", "a.rom", program).empty());
+  // a Sorcerer's monitor: load and go, in capitals
+  CHECK(loading("sorcerer", "a.tape", {}) == "~150{Shift+L}{Shift+O}{Shift+G}\n{Play}");
   // a Model 100's listing by the serial port, its machine code from tape
   CHECK(loading("m100", "a.ba", {}) == "~120\n~60RUN\"COM:98N1E\"\n");
   CHECK(loading("m100", "a.co", {0x50, 0xC3, 1, 0, 0x52, 0xC3, 0xC9}) ==

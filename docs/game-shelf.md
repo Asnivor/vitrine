@@ -24,6 +24,11 @@ Every machine Vitrine has is in the tables. A `.rom`, `.img`, `.d88`, `.cue` or 
 machine is left out, unless its folder names one. A `.wav` is a game
 only with an Apple I's addresses in its name, as TOSEC has its tapes ("[2000.21FFR, 2000R]").
 
+4. **What the media tool knows** (`media/registry/formats.h`), where those tables have no answer: by the file's contents,
+   or by an extension only one kind of file has. So a format added to the media tool starts its machine too. A name such
+   as `.raw`, `.hdf` or `.txt` says nothing by itself: a file called that is judged by its contents, when it is opened by
+   itself, and is passed over in a folder.
+
 Where these leave more than one, the first is marked as a guess ("?"), and the panel on the right offers the others.
 
 The model comes from the name's tags: "(128K)" starts a 128, "(AGA)" an Amiga 1200, a Spectrum `.dsk` a +3, `.trd` and
