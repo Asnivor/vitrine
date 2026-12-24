@@ -44,6 +44,11 @@ public:
     rom_mask_ = rom.empty() ? 0 : static_cast<std::uint16_t>(rom.size() - 1);
   }
 
+  // MOV A,T reads the timer at the end of its cycle, so that it can see the 0 of an overflow before the interrupt is
+  // taken. Off: at the start. The Kaypro's keyboard waits for any value but FF, and the interrupt's routine lasts for
+  // all of the FE.
+  void set_timer_read_late(bool on) { timer_read_late_ = on; }
+
   void set_rom(std::span<const std::uint8_t> rom) {
     rom_ = rom;
     rom_mask_ = rom.empty() ? 0 : static_cast<std::uint16_t>(rom.size() - 1);
@@ -81,6 +86,11 @@ public:
       }
     }
     const std::uint8_t op = fetch();
+    if (op == kMoveTimer && timer_read_late_) {
+      clock_timer(1);
+      a_ = timer_;
+      return 1;
+    }
     const int cycles = execute(op);
     clock_timer(cycles);
     return cycles;
@@ -150,6 +160,7 @@ public:
   }
 
 private:
+  static constexpr std::uint8_t kMoveTimer = 0x42; // MOV A,T
   static constexpr std::uint8_t kCarry = 0x80, kAux = 0x40, kF0 = 0x20, kBank = 0x10;
 
   [[nodiscard]] std::uint8_t rom(std::uint16_t a) const { return rom_.empty() ? 0xFF : rom_[a & rom_mask_]; }
@@ -450,6 +461,7 @@ private:
   int prescaler_ = 0;
   bool timer_running_ = false, counter_running_ = false;
   bool timer_flag_ = false, timer_irq_ = false;
+  bool timer_read_late_ = false; // (configuration, not state)
   bool t1_last_ = true;
   std::uint8_t p1_ = 0xFF, p2_ = 0xFF, bus_ = 0xFF;
   // the UPI-41's host interface
