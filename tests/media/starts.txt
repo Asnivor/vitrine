@@ -52,6 +52,12 @@ adam cartridge * : itself
 alphatronic cartridge * : itself
 apf cartridge * : itself
 astrocade cartridge * : itself
+nabu network * : itself
+pk8000 tape cas : by its contents
+pk8000 tape wav csw : never, BASIC wants the name of what is on the tape
+# its BASIC has no command for disks: they and the cards start it with CP/M
+pk8000 disk1 * : itself
+pk8000 hdd * : itself
 amstradcpc cartridge * : itself
 amstradcpc rom * : itself
 aquarius cartridge * : itself

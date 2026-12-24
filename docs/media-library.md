@@ -258,7 +258,7 @@ block is missing or its check is wrong. What a game's own loader reads has no he
 | ZX Spectrum | TAP, TZX, PZX |
 | Amstrad CPC | CDT |
 | BBC Micro, Electron, Atom | UEF, and the Atom's own TAP |
-| MSX, Korvet, A 5105, Spectravideo | CAS; an MSX's TZX (TSX) too |
+| MSX, Korvet, A 5105, PK8000, Spectravideo | CAS; an MSX's TZX (TSX) too |
 | A 5105 | BAS: a program as its disks have it, which goes into the machine as a recording |
 | Dragon, Color Computer | CAS, whichever bit its bytes start at |
 | Oric | TAP, and TA1 to TA9 |
@@ -281,6 +281,7 @@ block is missing or its check is wrong. What a game's own loader reads has no he
 | Vector-06C | ROM, R0M, VEC; CAS and BAS |
 | PMD 85 | PTP, PMD, 02B |
 | alphaTronic PC, 380Z, LINK 480Z | sound recordings only: WAV, CSW, WavPack |
+| NABU PC | the network's programs: NABU, PAK, NPZ |
 | Ondra | TAP: the ViLi system's files, put together from their blocks; BIN: the pieces of memory in a program for the OndraSD |
 | IQ 151 | HEX and MON: the machine code in a text; its BASIC programs (BAS, TXT) are plain texts |
 | HomeLab | HTP |

@@ -223,7 +223,7 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     // a TV, as most were; Philips' MSX computers came with its colour monitor in Europe
     return find_bezel(settings.get_string("display") == "Monitor" ? "cm8833" : "tv");
   }
-  if (core == "sc3000" || core == "crvision") {
+  if (core == "sc3000" || core == "crvision" || core == "nabu") {
     // Sega's computer and consoles, and the CreatiVision family, went through the aerial socket to the family
     // television
     return find_bezel("tv");
@@ -390,7 +390,7 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     // green or white on a monitor or a television; the colour adapter needs a colour television
     return find_bezel(sync.get_bool("colour") ? "tv" : "bwtv");
   }
-  if (core == "lviv") {
+  if (core == "lviv" || core == "pk8000") {
     return find_bezel("tv"); // its own RGB lead went to a colour television
   }
   if (core == "ut88") {

@@ -1043,15 +1043,20 @@ void Wd1772::begin_read_track() {
   }
   MfmTrackReader reader(*t, weak_rng);
   int pos = 0;
+  bool mark = false; // the last byte was a sync
   while (pos + 16 <= n) {
-    // a sync starting within this byte's cells moves the byte boundary to it
+    // A sync starting within this byte's cells moves the byte boundary to it. An A1 and the 4E after it have a C2's
+    // cells across them: the 2797 can't take that for one, as the NABU's CP/M reads the bytes after two A1s.
     for (int k = 1; k < 16 && pos + k + 16 <= n; ++k) {
       const auto w = t->window16(pos + k);
-      if (w == MfmTrackWriter::kSyncA1 || w == MfmTrackWriter::kSyncC2) {
+      const bool across_mark = is_2797_ && mark && w == MfmTrackWriter::kSyncC2;
+      if ((w == MfmTrackWriter::kSyncA1 || w == MfmTrackWriter::kSyncC2) && !across_mark) {
         pos += k;
         break;
       }
     }
+    const auto cells = t->window16(pos);
+    mark = cells == MfmTrackWriter::kSyncA1 || cells == MfmTrackWriter::kSyncC2;
     buffer_.push_back(reader.read_byte_at(pos));
     pos += 16;
     stream_cells_.push_back(pos);

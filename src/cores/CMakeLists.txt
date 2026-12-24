@@ -872,6 +872,30 @@ add_library(vitrine_alphatronic STATIC
 target_link_libraries(vitrine_alphatronic PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_alphatronic)
 
+add_library(vitrine_nabu STATIC
+  nabu/keyboard.cpp
+  nabu/keyboard.h
+  nabu/nabu.cpp
+  nabu/nabu.h
+  nabu/network_adapter.cpp
+  nabu/network_adapter.h)
+target_link_libraries(vitrine_nabu PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_nabu)
+
+add_library(vitrine_pk8000 STATIC
+  pk8000/ide_card.cpp
+  pk8000/ide_card.h
+  pk8000/keyboard.cpp
+  pk8000/keyboard.h
+  pk8000/picture.cpp
+  pk8000/picture.h
+  pk8000/pk8000.cpp
+  pk8000/pk8000.h
+  pk8000/waits.cpp
+  pk8000/waits.h)
+target_link_libraries(vitrine_pk8000 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_pk8000)
+
 add_library(vitrine_rm380z STATIC
   rm380z/keyboard.cpp
   rm380z/keyboard.h
@@ -2105,6 +2129,8 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_iq151 vitrine_ondra vitrine_
 target_link_libraries(vitrine_cores PRIVATE vitrine_tiki100 vitrine_alphatronic vitrine_rm380z vitrine_rm480z)
 target_link_libraries(vitrine_cores PRIVATE vitrine_trs80m2 vitrine_astrocade vitrine_apf vitrine_compucolor vitrine_videobrain vitrine_abc80 vitrine_abc800 vitrine_hx20 vitrine_segaai vitrine_spc1000 vitrine_mc1000 vitrine_laser500 vitrine_excalibur64)
 target_link_libraries(vitrine_cores PRIVATE vitrine_specnext vitrine_tiki100 vitrine_alphatronic vitrine_rm380z vitrine_rm480z)
+target_link_libraries(vitrine_cores PRIVATE vitrine_nabu)
+target_link_libraries(vitrine_cores PRIVATE vitrine_pk8000)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)
 add_library(vitrine_nimbus STATIC

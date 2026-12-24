@@ -655,7 +655,7 @@ const auto kFormats = std::to_array<Format>({
              return blocks > 0 && (at == size || blocks >= 2) ? kContents : kNo; }, "its blocks add up"},
     Format{"orictap", "TAP (Oric)", Kind::Tape, "tap ta1 ta2 ta3 ta4 ta5 ta6 ta7 ta8 ta9", "oric", probe<devices::is_oric_tap, kContents>,
            "it starts with an Oric header"},
-    Format{"msxcas", "CAS (MSX, Korvet, A 5105)", Kind::Tape, "cas", "msx korvet a5105", probe<devices::is_msx_cas>,
+    Format{"msxcas", "CAS (MSX, Korvet, A 5105, PK8000)", Kind::Tape, "cas", "msx korvet a5105 pk8000", probe<devices::is_msx_cas>,
            "it has the MSX's markers"},
     Format{"svicas", "CAS (Spectravideo)", Kind::Tape, "cas", "svi", probe<devices::is_svi_cas>,
            "it has the SVI's markers"},
@@ -820,6 +820,9 @@ const auto kFormats = std::to_array<Format>({
     Format{"rpk", "RPK command module (TI-99/4A)", Kind::Cartridge, "rpk", "ti99", whole<devices::is_rpk, kSignature>,
            "it is a zip with a cartridge's layout"},
     Format{"stc", "STC cartridge (Atari ST)", Kind::Cartridge, "stc", "atarist atari030 falcon030", [](Data d, std::uint64_t size) {
+    Format{"nabu", "NABU network program", Kind::Program, "nabu", "nabu", nullptr, ""},
+    Format{"nabucycle", "NABU network programs (zipped)", Kind::Program, "npz", "nabu", nullptr, ""},
+    Format{"stc", "STC cartridge (Atari ST)", Kind::Cartridge, "stc", "atarist", [](Data d, std::uint64_t size) {
              return size == 131076 && starts(d, std::string_view("\0\0\0\0", 4)) ? kSize : kNo; }, kBySize},
     // ---- ROMs with a mark of their own
     Format{"msxrom", "MSX cartridge ROM", Kind::Cartridge, "rom mx1 mx2 bin", "msx", whole<is_msx_rom, kContents>, kRomMark},

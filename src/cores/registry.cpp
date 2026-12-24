@@ -100,6 +100,7 @@
 #include "cores/mz/mz.h"
 #include "cores/mz2500/mz2500.h"
 #include "cores/mz80b/mz80b.h"
+#include "cores/nabu/nabu.h"
 #include "cores/nascom/nascom.h"
 #include "cores/homelab/homelab.h"
 #include "cores/jr100/jr100.h"
@@ -121,6 +122,7 @@
 #include "cores/pcw/pcw.h"
 #include "cores/pet/pet.h"
 #include "cores/phc25/phc25.h"
+#include "cores/pk8000/pk8000.h"
 #include "cores/pmd85/pmd85.h"
 #include "cores/primo/primo.h"
 #include "cores/pv2000/pv2000.h"
@@ -204,10 +206,10 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &nc100_factory(), &px8_factory(), &px4_factory(), &x07_factory(), &dvk_factory(),
       &m100_factory(), &tutor_factory(), &osborne_factory(), &kaypro_factory(), &qx10_factory(),
       &dai_factory(), &pegasus_factory(), &ut88_factory(), &applix_factory(), &triton_factory(), &cortex_factory(),
-      &specnext_factory(), &poly1_factory(), &tiki100_factory(), &alphatronic_factory(), &rm380z_factory(),
-      &rm480z_factory(), &spc1000_factory(), &mc1000_factory(), &laser500_factory(), &excalibur64_factory(),
-      &hx20_factory(), &segaai_factory(), &nimbus_factory(), &mindset_factory(), &compis_factory(),
-      &yes_factory(),
+      &poly1_factory(), &tiki100_factory(), &alphatronic_factory(), &nabu_factory(), &rm380z_factory(),
+      &rm480z_factory(), &pk8000_factory(), &specnext_factory(), &spc1000_factory(), &mc1000_factory(),
+      &laser500_factory(), &excalibur64_factory(), &hx20_factory(), &segaai_factory(), &nimbus_factory(),
+      &mindset_factory(), &compis_factory(), &yes_factory(),
       &jr100_factory(), &jr200_factory(), &basicmaster_factory(), &bml3_factory(),
       &vip_factory(), &elf2_factory(), &telmac_factory(), &comx35_factory(), &pecom_factory(),
       &tmc600_factory(), &phc25_factory(), &rx78_factory(), &smc777_factory(), &fp1100_factory(),

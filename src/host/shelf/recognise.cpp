@@ -383,6 +383,9 @@ constexpr FolderWord kFolders[] = {
     {"compclr2", "compucolor"},
     {"astrocde", "astrocade"},
     {"professional arcade", "astrocade"},
+    {"pk8000", "pk8000"},
+    {"pk 8000", "pk8000"},
+    {"pk-8000", "pk8000"},
     {"ut-88", "ut88", "ut-88"},
     {"ut88", "ut88", "ut-88"},
     {"mikro-80", "ut88", "micro-80"},
@@ -485,6 +488,7 @@ constexpr FolderWord kFolders[] = {
     {"rm380z", "rm380z"},
     {"alphatronic pc", "alphatronic"},
     {"alphatro", "alphatronic"},
+    {"nabu", "nabu"},
     {"kontiki-100", "tiki100"},
     {"tiki-100", "tiki100"},
     {"tiki100", "tiki100"},
@@ -653,6 +657,32 @@ bool is_elwro_disk(std::span<const std::uint8_t> d) {
     }
   }
   return true;
+}
+
+// An MSX's CAS that is a PK8000's: BASIC and machine code go to the memory from &4000, where an MSX has its ROM. A
+// program in BASIC is at &4001 and starts with the address of its second line, and code starts with its own.
+bool is_pk8000_tape(std::span<const std::uint8_t> d) {
+  constexpr std::size_t kMark = 8;
+  constexpr std::size_t kHeader = 16; // ten bytes of the type, and the name
+  constexpr std::uint8_t kCode = 0xD0;
+  constexpr std::uint8_t kBasic = 0xD3;
+  if (d.size() <= kMark || (d[kMark] != kCode && d[kMark] != kBasic)) {
+    return false;
+  }
+  std::size_t next = kMark + kHeader;
+  while (next + kMark + 1 < d.size() &&
+         !std::equal(d.begin(), d.begin() + kMark, d.begin() + static_cast<std::ptrdiff_t>(next))) {
+    next += kMark;
+  }
+  if (next + kMark + 1 >= d.size()) {
+    return false;
+  }
+  const int address = d[next + kMark] | (d[next + kMark + 1] << 8);
+  constexpr int kFirstLine = 0x4001;
+  constexpr int kLongestLine = 0x0105; // 255 characters, the next line's address, its own number and a zero
+  constexpr int kPastCode = 0x8000;
+  return d[kMark] == kBasic ? address > kFirstLine && address <= kFirstLine + kLongestLine
+                            : address >= kFirstLine - 1 && address < kPastCode;
 }
 
 // A Lisa's disk that starts: its boot block begins with a jump over the operating system's mark, or, on a disk that
@@ -950,7 +980,7 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
     return {"svi"};
   }
   if (ext == "cas" && d.size() >= 8 && d[0] == 0x1F && d[1] == 0xA6 && d[2] == 0xDE && d[3] == 0xBA) {
-    return {"msx"};
+    return {is_pk8000_tape(d) ? "pk8000" : "msx"};
   }
   if (ext == "cas" && size == 7680) { // the one block of an Imagination Machine with 8K
     return {"apf"};
@@ -1104,6 +1134,8 @@ const std::vector<ExtensionCores>& extensions() {
       {"asc", {"hx20"}},
       {"co", {"m100"}},
       {"epr", {"z88"}},
+      {"nabu", {"nabu"}},
+      {"npz", {"nabu"}},
       {"63", {"z88"}},
       {"crd", {"nc100"}},
       {"com", {}},
