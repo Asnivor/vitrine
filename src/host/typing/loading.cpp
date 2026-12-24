@@ -1023,7 +1023,7 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     constexpr std::size_t kMicropolisDisk = 332'640;
     return data.size() == kMicropolisDisk ? "~150{Shift+G}{Shift+O} {Shift+B}{Shift+C}00\n" : ""; // to its boot ROM
   }
-  if (core == "vtech" && ext == "dsk") {
+  if (core == "vtech" && one_of(ext, "dsk dvz")) {
     return vtech_disk(data);
   }
   if (core == "einstein" && one_of(ext, "dsk")) {
