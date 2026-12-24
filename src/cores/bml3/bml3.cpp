@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-// The Hitachi Basic Master Level 3: a 6809 at 1 MHz with a 24K Microsoft BASIC, in 1980 the first home computer sold
-// with that processor. This is the last of the line, the MB-6892 or Mark 5 of 1983, whose ROMs are the ones preserved.
+// The Hitachi Basic Master Level 3 and the S1. The Level 3 is a 6809 at 1 MHz with a 24K Microsoft BASIC, in 1980 the
+// first home computer sold with that processor. This is the last of the line, the MB-6892 or Mark 5 of 1983, whose ROMs
+// are the ones preserved.
 //
 //   0000  RAM; the picture at 0400 to 43FF, with a colour beside each byte
 //   A000  BASIC, and RAM under it
 //   FF00  the devices
 //   FFF0  the processor's vectors
+//
+// The S1 of 1984 (s1_board.h) has a mapper, twice the speed, planes of dots behind the characters and an AY-3-8910
+// beside the same devices, and a BASIC of its own.
 //
 // The MP-1802 disk interface puts a ROM of its own over BASIC's last part, from F800, and over the vectors.
 //
@@ -17,6 +21,7 @@
 #include "cores/bml3/bml3.h"
 
 #include "cores/bml3/keyboard.h"
+#include "cores/bml3/s1_board.h"
 #include "cores/bml3/tape_line.h"
 #include "cores/bml3/video.h"
 #include "cores/shared/bus_domain.h"
@@ -29,9 +34,11 @@
 #include "devices/cpu/m6809/m6809.h"
 #include "devices/io/mc6821/mc6821.h"
 #include "devices/io/mc6850/mc6850.h"
+#include "devices/sound/ay3891x/ay3891x.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
 #include "devices/storage/floppy/formats/d88/d88.h"
 #include "devices/storage/tape/formats/l3_tape/l3_tape.h"
+#include "devices/storage/tape/formats/s1_tape/s1_tape.h"
 
 #include <algorithm>
 #include <array>
@@ -50,9 +57,15 @@ namespace vitrine::cores {
 namespace {
 
 using namespace vitrine::emu;
+using bml3::S1Board;
+using devices::Ay3891x;
 
-// Everything runs from a crystal of 32.256 MHz.
+constexpr const char* kMark5 = "mb6892";
+constexpr const char* kS1 = "mbs1";
+
+// Everything runs from a crystal of 32.256 MHz. An S1's processor can go twice as fast, and its clock here does.
 constexpr int kClockHz = 32'256'000 / 32;
+constexpr int kS1Speed = 2;
 constexpr int kCyclesPerLine = 64;
 constexpr int kFrameCycles = kCyclesPerLine * 525 / 2;
 constexpr int kLongestFrame = kFrameCycles * 5 / 4; // when the CRTC gives no sync
@@ -93,9 +106,12 @@ constexpr std::uint16_t kInterlace = 0xFFD6;
 constexpr std::uint16_t kTapeSpeed = 0xFFD7;
 constexpr std::uint16_t kColour = 0xFFD8;
 constexpr std::uint16_t kKeyboard = 0xFFE0;
+constexpr std::uint16_t kMusicData = 0xFFE4; // of the S1's AY-3-8910
+constexpr std::uint16_t kMusicRegister = 0xFFE5;
 constexpr std::uint16_t kUpperBanks = 0xFFE8;
 constexpr std::uint16_t kPatternMode = 0xFFE9;
 constexpr std::uint16_t kPatternColours = 0xFFEA;
+constexpr std::uint16_t kSpeed = 0xFFEB; // of the S1
 
 constexpr std::uint8_t kTopBit = 0x80;
 
@@ -160,16 +176,31 @@ constexpr RomPart kFont{"bml3.font", "Basic Master Level 3 characters", bml3::Vi
                         "dc411b447ca414e94843636d8b5f910c954581fb", true};
 constexpr RomPart kDiskRom{"bml3.mp1802", "MP-1802 disk interface", kDiskRomSize, kDiskRomBase,
                            "92f7d1cebecafa7472e45c4999520de5c01c6dbc", false};
+constexpr RomPart kS1Basic{"bml3.s1_basic", "Hitachi S1 BASIC", S1Board::kBasicSize, 0,
+                           "81c926f9fa658012cd04b30176aad800db46594e", false};
+constexpr RomPart kS1System{"bml3.s1_system", "Hitachi S1 system ROM", S1Board::kSystemSize, 0,
+                            "18af24fa8f123960562fbe1c58e209d06d62c205", false};
+constexpr RomPart kS1Vectors{"bml3.s1_vectors", "Hitachi S1 vectors", S1Board::kVectorsSize, 0,
+                             "7e52264e0fdb5cb9a3489c70842f4d12146060ba", false};
+constexpr RomPart kS1Font{"bml3.s1_font", "Hitachi S1 characters", bml3::Video::kFontSize, 0,
+                          "a3abbdea9f6656bd795fd35ee806a54d7be35de0", false};
 constexpr RomPart kKanji{"bml3.kanji", "MP-9740 kanji ROM", kKanjiSize, 0,
                          "65fead5d0d779b242f6e0ac25fcc9899dc343101", false};
 
-std::vector<devices::TapeBlock> read_tape(std::span<const std::uint8_t> image, std::string_view /*name*/) {
+std::vector<devices::TapeBlock> read_tape(std::span<const std::uint8_t> image, std::string_view name) {
+  if (devices::is_s1_bits(image)) {
+    return devices::read_s1_bits(image);
+  }
+  const std::string_view extension = name.substr(std::min(name.size(), name.rfind('.') + 1));
+  if (extension == "l3c" || extension == "L3C") {
+    return devices::read_s1_levels(image);
+  }
   return devices::read_l3_tape(image);
 }
 
-FluxStationSetup disk_setup() {
+FluxStationSetup disk_setup(int clock_hz) {
   FluxStationSetup setup;
-  setup.clock_hz = kClockHz;
+  setup.clock_hz = clock_hz;
   setup.extensions = {"d88", "88d", "d77"};
   setup.written_as = "d88";
   setup.load = [](std::span<const std::uint8_t> image, std::string_view /*name*/) {
@@ -179,23 +210,41 @@ FluxStationSetup disk_setup() {
   return setup;
 }
 
-// The machine. Its one clock is the processor's; the picture has one character in each cycle, or two.
+constexpr std::array<const char*, 5> kStickContacts = {"Up", "Down", "Left", "Right", "Fire"};
+constexpr std::array<int, 5> kStickBits = {0x01, 0x02, 0x04, 0x08, S1Board::kStickButton};
+constexpr std::size_t kSticks = 2;
+
+std::string stick_name(std::size_t stick, const char* contact) {
+  return "P" + std::to_string(stick + 1) + " " + contact;
+}
+
+bool is_s1(const CoreCreateParams& params) { return params.sync_settings.get_string("model") == kS1; }
+
+// The machine. Its one clock is the processor's; the picture has one character in each cycle, or two. An S1's clock is
+// that of its processor at full speed, two to a microsecond.
 class BasicMasterLevel3 final : public MachineBase, private OnScreenKeyboard {
   using Cpu = devices::M6809<BasicMasterLevel3>;
   friend Cpu;
 
 public:
   explicit BasicMasterLevel3(const CoreCreateParams& params)
-      : MachineBase("Hitachi Basic Master Level 3", kClockHz, kFrameCycles), cpu_(*this),
-        keyboard_(controller_, bml3::keyboard_rows()), cassette_({"l3"}, read_tape, clock_, kClockHz),
+      : MachineBase(is_s1(params) ? "Hitachi S1" : "Hitachi Basic Master Level 3",
+                    is_s1(params) ? kClockHz * kS1Speed : kClockHz,
+                    is_s1(params) ? kFrameCycles * kS1Speed : kFrameCycles),
+        speed_(clock_hz_ / kClockHz), cpu_(*this), keyboard_(controller_, bml3::keyboard_rows()),
+        cassette_({"l3", "l3b", "l3c"}, read_tape, clock_, clock_hz_), tape_reader_(clock_hz_), tape_writer_(clock_hz_),
         debug_(cpu_, clock_, [this](std::uint16_t address) { return peek(address); }),
         bus_([this](std::uint16_t address) { return peek(address); },
              [this](std::uint16_t address, std::uint8_t value) { poke(address, value); }) {
-    for (const RomPart& part : kRoms) {
-      const auto data = load_rom(params, part);
-      std::copy(data.begin(), data.end(), rom_.begin() + part.address);
+    if (is_s1(params)) {
+      fit_s1(params);
+    } else {
+      for (const RomPart& part : kRoms) {
+        const auto data = load_rom(params, part);
+        std::copy(data.begin(), data.end(), rom_.begin() + part.address);
+      }
+      video_.load_font(load_rom(params, kFont));
     }
-    video_.load_font(load_rom(params, kFont));
     kanji_ = load_rom(params, kKanji);
     if (params.sync_settings.get_string("disk") == "mp1802") {
       fit_disks(load_rom(params, kDiskRom));
@@ -209,6 +258,13 @@ public:
     accelerate_ = params.sync_settings.get_bool("accelerate");
 
     break_ = keyboard_.key_index(bml3::kBreakKey);
+    if (s1_) {
+      for (std::size_t button = 0; button < stick_buttons_.size(); ++button) {
+        const std::size_t contact = button % kStickContacts.size();
+        const std::size_t stick = button / kStickContacts.size();
+        stick_buttons_[button] = controller_.add_button(stick_name(stick, kStickContacts[contact]), "Joysticks");
+      }
+    }
     cassette_.add_buttons(controller_);
     add_power_buttons();
     cassette_.set_slot_number(bay_.attach(cassette_));
@@ -221,11 +277,11 @@ public:
       offer<DriveLight>(cassette_);
     }
 
-    add_domain(ram_domain_);
+    for (ByteSpanDomain& domain : memory_domains()) {
+      memory_domains_.push_back(std::make_unique<ByteSpanDomain>(std::move(domain)));
+      add_domain(*memory_domains_.back());
+    }
     add_domain(bus_);
-    add_domain(picture_domain_);
-    add_domain(colour_domain_);
-    add_domain(rom_domain_);
     offer<MediaBay>(bay_);
     offer<OnScreenKeyboard>(*this);
     offer<TapeDeckStatus>(cassette_);
@@ -239,6 +295,7 @@ public:
     begin_frame(input);
     keyboard_.sample(input);
     cassette_.sample(input);
+    sample_sticks(input);
     const bool breaking = keyboard_.pressed(break_);
     if (breaking && !breaking_ && (keyboard_mode_ & kBreakInterrupts) != 0) {
       cpu_.nmi = true;
@@ -246,7 +303,7 @@ public:
     breaking_ = breaking;
     polled_ = (keyboard_mode_ & kKeyInterrupts) != 0; // the keyboard's own counter looks
     field_over_ = false;
-    while (!field_over_ && frame_cycle_ < kLongestFrame) {
+    while (!field_over_ && frame_cycle_ < kLongestFrame * speed_) {
       if (reset_held_) {
         tick();
       } else {
@@ -254,13 +311,18 @@ public:
       }
     }
     catch_up_disks();
-    return end_frame(flags, frame_cycle_);
+    const int cycles = frame_cycle_;
+    if (s1_) {
+      music_.end_frame(synth_, cycles);
+    }
+    return end_frame(flags, cycles);
   }
 
   [[nodiscard]] VideoView video() const override { return video_.view(); }
 
   void put_settings(const SettingsValues& settings) override {
     speaker_.set_volume(static_cast<int>(settings.get_int("volume")));
+    music_.set_volume(static_cast<int>(settings.get_int("music_volume")));
   }
 
   void sync_state(StateArchive& archive) override {
@@ -293,6 +355,11 @@ public:
       if (disks_) {
         disks_->sync_state(archive);
       }
+      if (s1_) {
+        archive.sync("half_cycle", half_cycle_);
+        s1_->sync_state(archive);
+        music_.sync_state(archive);
+      }
     });
   }
 
@@ -304,20 +371,42 @@ private:
       return {data->begin(), data->end()};
     }
     if (part.required) {
-      throw std::runtime_error(std::string("The Basic Master Level 3 needs its firmware (") + part.label +
-                               "): see the firmware manager.");
+      throw missing(part);
     }
     return {};
   }
+  [[nodiscard]] static std::runtime_error missing(const RomPart& part) {
+    return std::runtime_error(std::string("This machine needs its firmware (") + part.label +
+                              "): see the firmware manager.");
+  }
+
+  void fit_s1(const CoreCreateParams& params) {
+    const auto load = [&params](const RomPart& part) {
+      auto data = load_rom(params, part);
+      if (data.empty()) {
+        throw missing(part);
+      }
+      return data;
+    };
+    s1_ = std::make_unique<S1Board>();
+    s1_->load(load(kS1Basic), load(kS1System), load(kS1Vectors));
+    video_.load_font(load(kS1Font));
+    video_.use(s1_->picture);
+    music_.set_variant(Ay3891x::Variant::AY_3_8910);
+    music_.init_variable(kClockHz, clock_hz_);
+    music_.set_pan(Ay3891x::Pan::Mono);
+  }
 
   void fit_disks(const std::vector<std::uint8_t>& rom) {
-    if (rom.empty()) {
-      return; // no ROM, no interface
+    if (rom.empty() && !s1_) {
+      return; // no ROM, no interface; the S1's own ROM starts its disks
     }
-    const auto vectors = rom.begin() + kDiskRomVectors;
-    std::copy(rom.begin(), rom.begin() + (kDeviceBase - kDiskRomBase), rom_.begin() + kDiskRomBase);
-    std::copy(vectors, rom.end(), rom_.begin() + kVectors);
-    disks_ = std::make_unique<FluxStation>(disk_setup());
+    if (!s1_) {
+      const auto vectors = rom.begin() + kDiskRomVectors;
+      std::copy(rom.begin(), rom.begin() + (kDeviceBase - kDiskRomBase), rom_.begin() + kDiskRomBase);
+      std::copy(vectors, rom.end(), rom_.begin() + kVectors);
+    }
+    disks_ = std::make_unique<FluxStation>(disk_setup(clock_hz_));
     disks_->controller().set_1791(true);
     disks_->controller().set_inverted_bus(true);
   }
@@ -328,12 +417,21 @@ private:
     colour_ = 0;
     acia_.power_on();
     video_.power_on();
+    if (s1_) {
+      s1_->power_on();
+    }
     reset_line();
     cpu_.power_on();
   }
   void reset_line() override {
     video_.reset();
     pia_.reset();
+    if (s1_) {
+      s1_->reset();
+      music_.update(synth_, frame_cycle_);
+      music_.reset();
+    }
+    half_cycle_ = false;
     mode_ = 0;
     upper_banks_ = 0;
     timer_ = false;
@@ -357,9 +455,20 @@ private:
   }
 
   // ---- time ----
-  // One cycle of the processor, which every one of its accesses takes.
+  // One cycle of the processor, which every one of its accesses takes. An S1's fast ones are half a slow one.
   void tick() {
-    advance_clock(1);
+    if (s1_ && s1_->fast()) {
+      advance_clock(1);
+      half_cycle_ = !half_cycle_;
+      if (half_cycle_) {
+        return;
+      }
+    } else {
+      advance_clock(speed_);
+    }
+    slow_tick();
+  }
+  void slow_tick() {
     if (video_.clock()) {
       field_over_ = true;
       timer_ = timer_ || !timer_masked_;
@@ -372,7 +481,7 @@ private:
         look_at_next_key();
       }
     }
-    if (clock_ % kSlowCycles == 0) {
+    if (clock_ / speed_ % kSlowCycles == 0) {
       run_cassette();
       if (disks_ && (disks_->controller().busy() || disk_finished_)) {
         catch_up_disks();
@@ -485,6 +594,9 @@ private:
 
   // Without the effects that reading has.
   [[nodiscard]] std::uint8_t peek(std::uint16_t address) const {
+    if (s1_) {
+      return s1_->peek(s1_->place_of(address));
+    }
     if (is_device(address)) {
       return 0xFF;
     }
@@ -494,6 +606,10 @@ private:
     return is_rom(address) ? rom_[address] : ram_[address];
   }
   void poke(std::uint16_t address, std::uint8_t value) {
+    if (s1_) {
+      s1_->poke(s1_->place_of(address), value);
+      return;
+    }
     if (is_device(address)) {
       return;
     }
@@ -507,6 +623,9 @@ private:
   // ---- the processor's bus ----
   [[nodiscard]] std::uint8_t read(std::uint16_t address) {
     tick();
+    if (s1_) {
+      return cpu_.data_cycle() ? read_s1(address) : peek(address);
+    }
     if (is_device(address)) {
       return cpu_.data_cycle() ? read_device(address) : std::uint8_t{0xFF};
     }
@@ -520,6 +639,10 @@ private:
   }
   void write(std::uint16_t address, std::uint8_t value) {
     tick();
+    if (s1_) {
+      write_s1(address, value);
+      return;
+    }
     if (is_device(address)) {
       debug_.port_write(address, value);
       write_device(address, value);
@@ -535,6 +658,59 @@ private:
       video_.colours[address - kPicture] = colour_ & bml3::Video::kColourBits;
     }
   }
+
+  // The same through the S1's mapper.
+  [[nodiscard]] static std::uint16_t device_at(std::uint32_t place) {
+    return static_cast<std::uint16_t>(kDeviceBase | (place & 0xFF));
+  }
+  [[nodiscard]] std::uint8_t read_s1(std::uint16_t address) {
+    const std::uint32_t place = s1_->place_of(address);
+    switch (S1Board::region_of(place)) {
+    case S1Board::Region::Devices:
+      return read_device(device_at(place));
+    case S1Board::Region::Registers: {
+      const int number = static_cast<int>(place & 0xFF);
+      polled_ = polled_ || S1Board::is_stick_register(number);
+      return s1_->read_register(number);
+    }
+    case S1Board::Region::Planes:
+      return s1_->picture.read_planes(place);
+    case S1Board::Region::Text:
+      if ((colour_ & kColourKept) == 0) {
+        colour_ = s1_->picture.text_colours[place % bml3::S1Picture::kTextSize];
+      }
+      break;
+    default:
+      break;
+    }
+    debug_.ram_access(address, false);
+    return s1_->peek(place);
+  }
+  void write_s1(std::uint16_t address, std::uint8_t value) {
+    const std::uint32_t place = s1_->place_of(address);
+    const S1Board::Region region = S1Board::region_of(place);
+    if (region == S1Board::Region::Devices) {
+      debug_.port_write(address, value);
+      write_device(device_at(place), value);
+      return;
+    }
+    if (region == S1Board::Region::Registers) {
+      debug_.port_write(address, value);
+      s1_->write_register(static_cast<int>(place & 0xFF), value);
+      return;
+    }
+    debug_.ram_access(address, true);
+    const bool text = region == S1Board::Region::Text;
+    if (region == S1Board::Region::Patterns || (text && video_.pattern_writing())) {
+      video_.write_pattern(place % bml3::Video::kPatternSize, value);
+      return;
+    }
+    s1_->poke(place, value);
+    if (text) {
+      s1_->picture.text_colours[place % bml3::S1Picture::kTextSize] = colour_ & bml3::Video::kColourBits;
+    }
+  }
+
   void instruction_start(std::uint16_t address) {
     debug_.instruction(address, interrupted_);
     interrupted_ = false;
@@ -547,6 +723,12 @@ private:
     }
     if (address >= kPia && address < kAcia) {
       return pia_.read_access(address - kPia);
+    }
+    if (s1_ && address == kSpeed) {
+      return s1_->speed();
+    }
+    if (s1_ && address == kMusicData) {
+      return static_cast<std::uint8_t>(music_.read());
     }
     switch (address) {
     case kKanjiHigh:
@@ -614,6 +796,9 @@ private:
       pia_.write(address - kPia, value);
       return;
     }
+    if (s1_ && write_s1_device(address, value)) {
+      return;
+    }
     switch (address) {
     case kKanjiHigh:
       kanji_address_ = static_cast<std::uint16_t>((kanji_address_ & 0x00FF) | (value << 8));
@@ -673,21 +858,79 @@ private:
     }
   }
 
+  // Whether it is one of the S1's own.
+  bool write_s1_device(std::uint16_t address, std::uint8_t value) {
+    switch (address) {
+    case kMusicRegister:
+      music_.select_register(value);
+      return true;
+    case kMusicData:
+      music_.update(synth_, frame_cycle_);
+      music_.write(value);
+      return true;
+    case kSpeed:
+      s1_->set_speed(value);
+      return true;
+    default:
+      return false;
+    }
+  }
+
+  void sample_sticks(const InputFrame& input) {
+    if (!s1_) {
+      return;
+    }
+    for (std::size_t stick = 0; stick < kSticks; ++stick) {
+      int contacts = 0;
+      for (std::size_t contact = 0; contact < kStickBits.size(); ++contact) {
+        const std::size_t button = stick * kStickBits.size() + contact;
+        contacts |= input.pressed(stick_buttons_[button]) ? kStickBits[contact] : 0;
+      }
+      s1_->set_stick(stick, contacts);
+    }
+  }
+
+  // Each machine's own, the main memory first.
+  [[nodiscard]] std::vector<ByteSpanDomain> memory_domains() {
+    std::vector<ByteSpanDomain> domains;
+    const auto add = [&domains](const char* name, std::span<std::uint8_t> bytes, bool writable = true) {
+      domains.emplace_back(name, bytes, writable);
+    };
+    if (s1_) {
+      add("RAM", s1_->ram);
+      add("Text RAM", s1_->picture.text);
+      add("Text colours", s1_->picture.text_colours);
+      add("Blue plane", s1_->picture.planes[0]);
+      add("Red plane", s1_->picture.planes[1]);
+      add("Green plane", s1_->picture.planes[2]);
+      add("ROM", s1_->rom, false);
+    } else {
+      add("RAM", ram_);
+      add("Video RAM", video_.memory);
+      add("Colour RAM", video_.colours);
+      add("ROM", rom_, false);
+    }
+    return domains;
+  }
+
   // ---- emu::OnScreenKeyboard ----
   [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override { return keyboard_.layout(); }
   [[nodiscard]] KeyboardStyle keyboard_style() const override { return {"bml3"}; }
 
+  const int speed_; // of the clock, in cycles of the Level 3's
   Cpu cpu_;
+  std::unique_ptr<S1Board> s1_; // on an S1
   MatrixKeyboard keyboard_;
   Cassette cassette_;
   SlotBay bay_;
   std::unique_ptr<FluxStation> disks_; // with the disk interface
   bml3::Video video_;
-  bml3::TapeReader tape_reader_{kClockHz};
-  bml3::TapeWriter tape_writer_{kClockHz};
+  bml3::TapeReader tape_reader_;
+  bml3::TapeWriter tape_writer_;
   devices::Mc6821 pia_;
   devices::Mc6850 acia_;
   devices::OneBitBeeper speaker_{"speaker"};
+  Ay3891x music_; // the S1's
 
   std::array<std::uint8_t, 0x10000> ram_{};
   std::vector<std::uint8_t> rom_ = std::vector<std::uint8_t>(0x10000, std::uint8_t{0xFF});
@@ -696,6 +939,8 @@ private:
   bool accelerate_ = true;
   std::uint8_t switches_ = kSwitchBasic;
   std::size_t break_ = 0;
+  std::array<std::size_t, kSticks * kStickContacts.size()> stick_buttons_{};
+  bool half_cycle_ = false; // the first of an S1's two fast cycles has passed
 
   std::uint8_t colour_ = 0; // the colour that goes with the next byte written to the picture
   std::uint8_t mode_ = 0;
@@ -717,10 +962,7 @@ private:
 
   M6809Debug<Cpu> debug_;
   BusDomain bus_;
-  ByteSpanDomain ram_domain_{"RAM", std::span<std::uint8_t>(ram_)};
-  ByteSpanDomain picture_domain_{"Video RAM", std::span<std::uint8_t>(video_.memory)};
-  ByteSpanDomain colour_domain_{"Colour RAM", std::span<std::uint8_t>(video_.colours)};
-  ByteSpanDomain rom_domain_{"ROM", std::span<std::uint8_t>(rom_), false};
+  std::vector<std::unique_ptr<ByteSpanDomain>> memory_domains_;
 };
 
 class BasicMasterLevel3Factory final : public CoreFactory {
@@ -735,8 +977,8 @@ public:
                                 "Hitachi Basic Master Level 3",
                                 "Hitachi Basic Master Level 3",
                                 "Vitrine contributors",
-                                "In 1980 the first home computer with a 6809: Microsoft's BASIC, 640x200 dots in "
-                                "eight colours, and disks. This is its last model, the Mark 5.",
+                                "In 1980 the first home computer with a 6809. Here are its last model, the Mark 5, and "
+                                "the S1 of 1984, with twice the speed and more colours and sound.",
                                 "Hitachi",
                                 1983};
     return kInfo;
@@ -744,8 +986,11 @@ public:
 
   [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
     static constexpr emu::ModelParts kParts[] = {
-        {"", "Hitachi HD6809E (Motorola 6809), 1 MHz", "HD46505 (Motorola 6845), 640x200, 8 colours", "1-bit speaker",
-         "64K", "cassette, 5.25\" disk (MP-1802)"},
+        {"mbs1", "Hitachi HD68B09E (Motorola 6809), 2 MHz",
+         "HD46505 (Motorola 6845) and gate arrays, 640x200, 8 of 16 colours", "AY-3-8910, 1-bit speaker", "64K",
+         "cassette"},
+        {"mb6892", "Hitachi HD6809E (Motorola 6809), 1 MHz", "HD46505 (Motorola 6845), 640x200, 8 colours",
+         "1-bit speaker", "64K", "cassette, 5.25\" disk (MP-1802)"},
     };
     return kParts;
   }
@@ -753,11 +998,13 @@ public:
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSync = [] {
       SettingsSchema schema;
-      schema.add_enum("model", "Model", "The MB-6892. The ROMs of the two models before it are not at hand.", "mb6892",
-                      {{"mb6892", "Basic Master Level 3 Mark 5 (MB-6892)"}});
+      schema.add_enum("model", "Model",
+                      "The Mark 5, or the S1, in the mode of its own BASIC. The ROMs of the Mark 5's two forerunners "
+                      "are not at hand.",
+                      kMark5, {{kMark5, "Basic Master Level 3 Mark 5 (MB-6892)"}, {kS1, "S1 (MB-S1)"}});
       schema.add_enum("disk", "Disk interface",
-                      "The MP-1802 with two drives of 320K, if its ROM is there. With it the machine takes a second "
-                      "longer to start, and BASIC has less memory.",
+                      "The MP-1802 with two drives of 320K, if its ROM is there. With it a Mark 5 takes a second "
+                      "longer to start, and its BASIC has less memory.",
                       "mp1802", {{"none", "None"}, {"mp1802", "MP-1802"}});
       schema.add_enum("columns", "Columns at the start", "The machine's MODE switch. WIDTH changes them in BASIC.",
                       "40", {{"40", "40"}, {"80", "80"}});
@@ -778,6 +1025,7 @@ public:
     static const SettingsSchema kSettings = [] {
       SettingsSchema schema;
       schema.add_int("volume", "Sound volume", "The speaker.", 75, 0, 100);
+      schema.add_int("music_volume", "AY volume", "The S1's AY-3-8910.", 75, 0, 100);
       return schema;
     }();
     return kSettings;
@@ -795,13 +1043,24 @@ public:
       add(kFont);
       add(kDiskRom);
       add(kKanji);
+      for (const RomPart& part : {kS1Basic, kS1System, kS1Vectors, kS1Font}) {
+        add(part);
+      }
       return list;
     }();
     return kFirmware;
   }
 
   std::map<std::string, std::string> default_bindings() const override {
-    return MatrixKeyboard::bindings(bml3::keyboard_rows());
+    auto bindings = MatrixKeyboard::bindings(bml3::keyboard_rows());
+    for (std::size_t stick = 0; stick < kSticks; ++stick) {
+      const std::string pad = "Pad" + std::to_string(stick + 1) + " ";
+      for (const char* direction : {"Up", "Down", "Left", "Right"}) {
+        bindings[stick_name(stick, direction)] = pad + direction + ", " + pad + "LStick" + direction;
+      }
+      bindings[stick_name(stick, "Fire")] = pad + "A";
+    }
+    return bindings;
   }
 
   std::unique_ptr<Core> create(const CoreCreateParams& params) const override {

@@ -17,7 +17,7 @@ is four waves of 2400 Hz and a zero two of 1200 Hz.
 ## Where it comes from
 
 Written for Vitrine from what the BASIC ROM writes and reads, Sasaji's notes on the machine and the `.l3` files in
-TOSEC. The `.l3b` and `.l3c` files there keep the bits of an S1's tapes as characters, and are not read.
+TOSEC. The S1's own `.l3b` and `.l3c` files are `formats/s1_tape`.
 
 ## Tests
 

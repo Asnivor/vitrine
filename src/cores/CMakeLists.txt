@@ -583,6 +583,10 @@ add_library(vitrine_bml3 STATIC
   bml3/bml3.h
   bml3/keyboard.cpp
   bml3/keyboard.h
+  bml3/s1_board.cpp
+  bml3/s1_board.h
+  bml3/s1_picture.cpp
+  bml3/s1_picture.h
   bml3/tape_line.cpp
   bml3/tape_line.h
   bml3/video.cpp

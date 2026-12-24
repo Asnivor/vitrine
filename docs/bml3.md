@@ -1,7 +1,7 @@
-# Hitachi Basic Master Level 3
+# Hitachi Basic Master Level 3 and S1
 
 Core id `bml3`: the MB-6892 or Mark 5 of 1983, the last of the line that brought the first home computer with a 6809 in
-1980.
+1980, and the MB-S1 of 1984.
 
 ## 1. Status
 
@@ -12,6 +12,7 @@ Written (2026-12-24); its first build is asked for. What a Python model of the m
 - **Memory.** 64K, with the switches between RAM and ROM.
 - **Cassette.** 600 and 1200 baud through the ACIA: `.l3` files, WAV, CSW, and recording.
 - **Disks.** The MP-1802 interface with its ROM and two drives of 320K.
+- **The S1.** Its mapper, 2 MHz, planes of dots, AY-3-8910 and joysticks, with its own BASIC; `.l3b` and `.l3c` tapes.
 - **Kanji.** The MP-9740's ROM, if it is there.
 - **Services.** Memory domains, registers, disassembler, tracer and hooks, on-screen keyboard, tape and disk panels.
 
@@ -20,6 +21,7 @@ Written (2026-12-24); its first build is asked for. What a Python model of the m
 | `model` | Year | |
 |---|---|---|
 | `mb6892` | 1983 | Level 3 Mark 5 |
+| `mbs1` | 1984 | S1, in its own mode. The Level 3 mode, in which it takes that machine's programs, isn't offered |
 
 The MB-6890 (1980) and the MB-6891 (Mark 2, 1982) aren't offered. MAME knows the MB-6890's ROM (`l3bas.rom`, 24K, SHA-1
 `a8fd6b29...`), but there is no copy of it here; the MB-6891's isn't known to be preserved.
@@ -36,6 +38,22 @@ The MB-6890 (1980) and the MB-6891 (Mark 2, 1982) aren't offered. MAME knows the
 - **Disk interface.** Fujitsu's MB8866, which is a WD1791 with inverted data. Its INTRQ is read inverted at bit 6 in
   MAME and at bit 0 in Sasaji's notes; the core gives it at both.
 
+### The S1
+
+- **Mapper.** Sixteen registers at EFE00 give each 4K of the processor's addresses a page of a megabyte. In the system
+  mode, which its BASIC never leaves, page E is always 84 and page F always EF. RAM is at 80000 (64K), the ROM at E0000,
+  the Level 3's devices at EFF00.
+- **Speed.** Bit 1 of &FFEB: 2 MHz, or 1 MHz, which the ROM takes to read the joysticks.
+- **Picture.** Characters of their own at BC000, each with a colour, lie over three planes of dots at B0000: 640x200, or
+  two pages of 320x200. EFE28 to EFE2F give each of the eight colours one of sixteen; how bright the dim ones are is an
+  estimate. The CRTC always has 80 characters in a row.
+- **Writing dots.** With EFE21 bit 3 set, a read keeps the three planes' bytes in EFE25 to EFE27, and a write puts them
+  back, with the colour in EFE20 where the byte written has ones.
+- **Sound.** An AY-3-8910 at &FFE4 and &FFE5, at 1.008 MHz, beside the speaker.
+- **Joysticks.** A PIA at EFE40, whose bit 6 chooses between the two.
+
+These facts come from MAME's driver, the pages on the S1 named below, and what the ROM and the programs do.
+
 ## 4. Firmware
 
 All local only; the ids, sizes and SHA-1s are in [firmware.md](firmware.md). The character ROM's file was drawn by hand
@@ -49,17 +67,19 @@ from the screen for MAME, and MAME marks the kanji ROM as a bad dump.
 | `columns` | sync | `40` | The MODE switch at the start: 40 or 80 |
 | `interlace` | sync | off | The MODE switch's other choice: 400 lines in two fields |
 | `accelerate` | sync | on | A playing tape goes on to the next byte as soon as the program looks for it |
-| `volume` | cosmetic | 75 | |
+| `volume` | cosmetic | 75 | The speaker |
+| `music_volume` | cosmetic | 75 | The S1's AY-3-8910 |
 
 ## 6. Media
 
 | Slot | Files |
 |---|---|
-| Tape | `.l3`, `.wav`, `.csw` |
+| Tape | `.l3`, `.l3b` and `.l3c` (the S1's), `.wav`, `.csw` |
 | Disk 1 and 2 | `.d88`, `.88d`, `.d77` and any image of sectors or tracks, 40 tracks of 16 sectors on two sides |
 
 - **A disk** starts by itself when it is in drive 1 as the machine is switched on.
-- **A tape**: `LOAD`, RETURN and Play, then `RUN`; for machine code `LOADM` and `EXEC`.
+- **A tape**: `LOAD`, RETURN and Play, then `RUN`; for machine code `LOADM` and `EXEC`. The S1's
+  three programs are `LOAD` and `RUN`, with the tape left playing.
 
 ## 7. Checked with
 
@@ -69,14 +89,23 @@ HI-Writer, the Japanese Word Processor, Insect Hunter, Submarine Treasures Pick 
 start the machine with and without the interface, load Ascend (TOSEC, `.l3`), write a tape and read it back, start
 Insect Hunter, and save and load a program with Disk BASIC.
 
+A model of the S1 on its ROMs started its BASIC, drew lines in the right colours, and loaded and ran the three programs
+of TOSEC: Nuts & Milk, "Super Mario Bros. Special" (which is Mario Bros. Special) and the first tape of Princess Tomato
+in the Salad Kingdom. The core's tests do the same.
+
 ## 8. Not done
 
 - **The MP-1805** interface for 3-inch disks with its MC6843, the PSG card and the clock card. No program is known here
   that needs one of them.
 - **The RS-232C** has nobody at the other end, and there is no printer or light pen.
 
+- **The S1's** Level 3 mode, expansion RAM, dictionary ROM (not preserved), second AY-3-8910, mouse and OS-9 card, and
+  the joystick buttons' interrupt. Its ROM looks for a disk interface, but no S1 disk is at hand to try.
+
 ## 9. References
 
 - Sasaji's notes on the MB-6892. Only his documents were read, not his programs' sources.
 - MAME `src/mame/hitachi/bml3.cpp` and `src/devices/bus/bml3` (GPL-2.0 or later, Angelo Salese, Jonathan Edwards,
   Christopher Edwards, Robbbert): facts. No code was taken.
+- MAME `src/mame/hitachi/mbs1.cpp` and `mbs1_mmu.cpp` (BSD-3-Clause, Angelo Salese): facts.
+- The notes on the S1's mapper at haserin09.la.coocan.jp.

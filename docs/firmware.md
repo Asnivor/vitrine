@@ -1496,6 +1496,10 @@ The characters' file was drawn from the screen for MAME; the kanji ROM is marked
 | `bml3.font` | Basic Master Level 3 characters | **required** | no | `font.rom`, 4096, `dc411b447ca414e94843636d8b5f910c954581fb`, bad |
 | `bml3.mp1802` | MP-1802 disk interface | optional | no | `mp1802.rom`, 2048, `92f7d1cebecafa7472e45c4999520de5c01c6dbc`, ideal |
 | `bml3.kanji` | MP-9740 kanji ROM | optional | no | `kanji.rom`, 131072, `65fead5d0d779b242f6e0ac25fcc9899dc343101`, bad |
+| `bml3.s1_basic` | Hitachi S1 BASIC | needed by the S1 | no | `s1bas1.rom`, 32768, `81c926f9fa658012cd04b30176aad800db46594e`, ideal |
+| `bml3.s1_system` | Hitachi S1 system ROM | needed by the S1 | no | `s1rom2.rom`, 32256, `18af24fa8f123960562fbe1c58e209d06d62c205`, ideal |
+| `bml3.s1_vectors` | Hitachi S1 vectors | needed by the S1 | no | `s1romi.rom`, 16, `7e52264e0fdb5cb9a3489c70842f4d12146060ba`, ideal |
+| `bml3.s1_font` | Hitachi S1 characters | needed by the S1 | no | `font.rom`, 4096, `a3abbdea9f6656bd795fd35ee806a54d7be35de0`, ideal |
 
 ## National JR-100 (`jr100`)
 

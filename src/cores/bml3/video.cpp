@@ -43,6 +43,7 @@ void Video::power_on() {
   first_line_ = 0;
   shown_lines_ = 0;
   place_ = 0;
+  cursor_ = false;
   reset();
 }
 
@@ -110,7 +111,7 @@ int Video::buffer_row() const {
 
 void Video::clock_character() {
   crtc_.clock();
-  const int width = (mode_ & kWide) != 0 ? 1 : 2;
+  const int width = narrow_characters() ? 1 : 2;
   if (crtc_.disptmg()) {
     if (!displayed_) {
       displayed_ = true;
@@ -121,7 +122,12 @@ void Video::clock_character() {
     const int row = buffer_row();
     const int place = place_ - kFirstPlace;
     if (row >= 0 && place >= 0 && place + width <= kPlaces) {
-      draw_character(pixels_.data() + static_cast<std::ptrdiff_t>(row) * kWidth + place * kDots, width);
+      std::uint32_t* const out = pixels_.data() + static_cast<std::ptrdiff_t>(row) * kWidth + place * kDots;
+      if (s1_ != nullptr) {
+        draw_s1_character(out);
+      } else {
+        draw_character(out, width);
+      }
     }
   }
   place_ += width;
@@ -156,6 +162,39 @@ void Video::draw_character(std::uint32_t* out, int dot_width) {
   }
 }
 
+// The characters lie over the planes. With 40 in a row each takes two of the CRTC's.
+void Video::draw_s1_character(std::uint32_t* out) {
+  const int raster = crtc_.ra();
+  const int line = (two_fields_ ? raster >> 1 : raster) & 7;
+  const int address = crtc_.vma();
+  const bool wide_text = s1_->wide_text();
+  const bool second_half = !wide_text && (address & 1) != 0;
+  const auto cell = static_cast<std::size_t>(wide_text ? address : address >> 1) % S1Picture::kTextSize;
+  const std::uint8_t value = s1_->text[cell];
+  const std::uint8_t colour = s1_->text_colours[cell];
+  const bool pattern = pattern_fitted_ && (colour & kPattern) != 0;
+
+  cursor_ = crtc_.cudisp() || (second_half && cursor_);
+  int dots = pattern ? 0 : dots_of(value, colour, line, raster & 1);
+  if (!pattern && ((colour & kReversed) != 0) != cursor_) {
+    dots = ~dots;
+  }
+  S1Picture::Dots shown = s1_->dots(address, line);
+  for (int number = 0; number < kDots; ++number) {
+    const int dot = wide_text ? number : (number + (second_half ? kDots : 0)) / 2;
+    std::size_t ink = ((dots << dot) & 0x80) != 0 ? colour & 7 : 0;
+    bool lit = ((dots << dot) & 0x80) != 0;
+    if (pattern) {
+      ink = pattern_colour(value, line, dot);
+      lit = ink != 0;
+    }
+    if (lit) {
+      shown[static_cast<std::size_t>(number)] = kColours[ink];
+    }
+  }
+  std::copy(shown.begin(), shown.end(), out);
+}
+
 int Video::dots_of(std::uint8_t value, std::uint8_t colour, int line, int half) const {
   if ((colour & kGraphics) != 0) {
     // In the coarse picture bits 4-7 are the left half's four blocks and bits 0-3 the right half's, from the top.
@@ -170,15 +209,21 @@ int Video::dots_of(std::uint8_t value, std::uint8_t colour, int line, int half) 
 }
 
 void Video::draw_pattern(std::uint32_t* out, int dot_width, std::uint8_t value, int line) const {
-  const auto place = static_cast<std::size_t>(value * kDots + line);
   for (int dot = 0; dot < kDots; ++dot) {
-    std::size_t colour = 0;
-    for (std::size_t plane = 0; plane < patterns_.size(); ++plane) {
-      colour |= static_cast<std::size_t>((patterns_[plane][place] >> (7 - dot)) & 1) << plane;
-    }
-    // While a program writes them they show as white squares (Sasaji's notes on the Mark 5).
-    out = std::fill_n(out, dot_width, kColours[pattern_writing_ ? 7 : colour]);
+    out = std::fill_n(out, dot_width, kColours[pattern_colour(value, line, dot)]);
   }
+}
+
+std::size_t Video::pattern_colour(std::uint8_t value, int line, int dot) const {
+  if (pattern_writing_) {
+    return 7; // while a program writes them they show as white squares (Sasaji's notes on the Mark 5)
+  }
+  const auto place = static_cast<std::size_t>(value * kDots + line);
+  std::size_t colour = 0;
+  for (std::size_t plane = 0; plane < patterns_.size(); ++plane) {
+    colour |= static_cast<std::size_t>((patterns_[plane][place] >> (7 - dot)) & 1) << plane;
+  }
+  return colour;
 }
 
 emu::VideoView Video::view() const {
@@ -205,6 +250,7 @@ void Video::sync_state(emu::StateArchive& archive) {
     archive.sync("first_line", first_line_);
     archive.sync("shown_lines", shown_lines_);
     archive.sync("place", place_);
+    archive.sync("cursor", cursor_);
     crtc_.sync_state(archive);
   });
 }

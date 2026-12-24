@@ -609,7 +609,9 @@ target_sources(vitrine_devices PRIVATE
   storage/tape/formats/jr100_prg/jr100_prg.cpp
   storage/tape/formats/jr100_prg/jr100_prg.h
   storage/tape/formats/l3_tape/l3_tape.cpp
-  storage/tape/formats/l3_tape/l3_tape.h)
+  storage/tape/formats/l3_tape/l3_tape.h
+  storage/tape/formats/s1_tape/s1_tape.cpp
+  storage/tape/formats/s1_tape/s1_tape.h)
 
 # The 1801VM1, the PDP-11 on a chip of the Elektronika BK, and the PDP-11 disassembler.
 target_sources(vitrine_devices PRIVATE
@@ -819,6 +821,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/cjr/tests/cjr_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/jr100_prg/tests/jr100_prg_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/l3_tape/tests/l3_tape_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/s1_tape/tests/s1_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/k1801vp037/tests/k1801vp037_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/x86/tests/at_post_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/x86/tests/moo_reader.cpp

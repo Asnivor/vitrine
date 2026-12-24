@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "cores/bml3/s1_picture.h"
 #include "devices/video/crtc6845/crtc6845.h"
 #include "emu/state_archive.h"
 #include "emu/types.h"
@@ -16,7 +17,8 @@
 namespace vitrine::cores::bml3 {
 
 // The Level 3's picture: an HD46505, 16K of memory with a colour beside each byte, and a byte shown as a character, as
-// eight dots, as eight blocks of a 160x100 picture or, on the Mark 5, as a character drawn by the program.
+// eight dots, as eight blocks of a 160x100 picture or, on the Mark 5, as a character drawn by the program. The S1 keeps
+// all of it, with memory of its own for the characters and more dots behind them.
 class Video {
 public:
   static constexpr std::size_t kMemorySize = 0x4000;
@@ -32,6 +34,8 @@ public:
   Video();
 
   void load_font(std::span<const std::uint8_t> font) { font_.assign(font.begin(), font.end()); }
+  // The S1's memory instead of the Level 3's. It must outlive this.
+  void use(const S1Picture& picture) { s1_ = &picture; }
   void power_on();
   void reset();
 
@@ -52,7 +56,7 @@ public:
   [[nodiscard]] bool clock() {
     field_ = false;
     clock_character();
-    if ((mode_ & kWide) != 0) {
+    if (narrow_characters()) {
       clock_character();
     }
     return field_;
@@ -81,11 +85,15 @@ private:
   [[nodiscard]] int crtc_split_address(int /*row*/, int /*line*/) const { return -1; }
   [[nodiscard]] bool crtc_has_split() const { return false; }
 
+  // The S1's CRTC has 80 in a row whatever the width of the text.
+  [[nodiscard]] bool narrow_characters() const { return s1_ != nullptr || (mode_ & kWide) != 0; }
   void clock_character();
   void clear_line();
   [[nodiscard]] int buffer_row() const;
   void draw_character(std::uint32_t* out, int dot_width);
   [[nodiscard]] int dots_of(std::uint8_t value, std::uint8_t colour, int line, int half) const;
+  void draw_s1_character(std::uint32_t* out);
+  [[nodiscard]] std::size_t pattern_colour(std::uint8_t value, int line, int dot) const;
   void draw_pattern(std::uint32_t* out, int dot_width, std::uint8_t value, int line) const;
   [[nodiscard]] bool interlaced() const { return (crtc_.reg(kInterlaceRegister) & 3) == 3; }
 
@@ -95,6 +103,7 @@ private:
   std::vector<std::uint8_t> font_ = std::vector<std::uint8_t>(kFontSize);
   std::array<std::array<std::uint8_t, kPatternSize>, 3> patterns_{}; // blue, red, green
   std::vector<std::uint32_t> pixels_;
+  const S1Picture* s1_ = nullptr;
 
   std::uint8_t mode_ = 0;
   bool tall_characters_ = false;
@@ -109,6 +118,7 @@ private:
   int first_line_ = 0;      // the one the picture begins on
   int shown_lines_ = 0;     // since that one, in this field
   int place_ = 0;           // since the line's sync, in characters of the 80
+  bool cursor_ = false;     // on the first half of an S1's wide character
 };
 
 } // namespace vitrine::cores::bml3

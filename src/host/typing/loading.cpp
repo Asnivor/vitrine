@@ -624,6 +624,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "bml3" && ext == "l3") {
     return bml3_loading(data);
   }
+  if (core == "bml3" && one_of(ext, "l3b l3c")) {
+    return "~400LOAD\n{Play}{Tape}RUN\n";
+  }
   if (core == "newbrain" && sync.get_string("disks") != "0") { // CP/M is the menu's second choice
     return "~450{Key Down}~10{Key Down}~10\n";
   }
