@@ -576,8 +576,10 @@ void Link::output(std::uint8_t port, std::uint8_t value) {
 void Link::instruction_start(std::uint16_t pc, bool interrupt) {
   machine_->state_ = 0;
   if (machine_->accelerate_ && machine_->cassette_.playing()) {
-    machine_->tape_skip_.at_instruction(machine_->cpu_, machine_->cassette_.deck(), machine_->clock_, pc,
-                                        [this](std::uint16_t at) { return machine_->peek(at); });
+    const auto peek = [this](std::uint16_t at) { return machine_->peek(at); };
+    auto& deck = machine_->cassette_.deck();
+    machine_->tape_skip_.at_instruction(machine_->cpu_, deck, machine_->clock_, pc, peek);
+    machine_->tape_skip_.at_refreshing_instruction(machine_->cpu_, deck, machine_->clock_, pc, peek);
   }
   machine_->debug_.instruction(pc, interrupt);
 }

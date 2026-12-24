@@ -60,7 +60,8 @@ void load_tape(TestMachine& machine, int frames = 20000, bool tape_first = false
     machine.press({"Play Tape"}, 1, 0);
   }
   REQUIRE(machine.run_until([&] { return !tape_playing(machine); }, frames));
-  machine.run(30);
+  constexpr int kSumFrames = 60; // the Kristall-2 adds a program's bytes up only when the tape is over
+  machine.run(kSumFrames);
 }
 
 std::vector<std::uint8_t> program(std::uint16_t first, const std::vector<std::uint8_t>& bytes) {
