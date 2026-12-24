@@ -406,9 +406,9 @@ const auto kFormats = std::to_array<Format>({
     Format{"jv3", "JV3", Kind::Disk, "jv3 dsk", "trs80", [](Data d, std::uint64_t) {
              return d.size() > 8704 && devices::is_jv3(d) ? kSize : kNo; }, "it starts with a table of sectors"},
     Format{"jv1", "JV1", Kind::Disk, "jv1", "trs80", sized<89600, 102400, 204800>, kBySize},
-    Format{"apd", "APD (Archimedes)", Kind::Disk, "apd", "archimedes", [](Data d, std::uint64_t) {
+    Format{"apd", "APD (Archimedes)", Kind::Disk, "apd", "archimedes riscpc", [](Data d, std::uint64_t) {
              return starts(d, "APDX0001") ? kSignature : kNo; }, kHeader},
-    Format{"jfd", "JFD (Archimedes)", Kind::Disk, "jfd", "archimedes", [](Data d, std::uint64_t) {
+    Format{"jfd", "JFD (Archimedes)", Kind::Disk, "jfd", "archimedes riscpc", [](Data d, std::uint64_t) {
              return starts(d, "JFDI") ? kSignature : kNo; }, kHeader},
     Format{"c64nib", "NIB (Commodore)", Kind::Disk, "nib", "c64", probe<devices::is_nib>, kHeader},
     Format{"nbz", "NBZ (Commodore)", Kind::Disk, "nbz", "c64", probe<devices::is_nbz>, kHeader},
@@ -459,8 +459,9 @@ const auto kFormats = std::to_array<Format>({
              return devices::abc_sector_order(d) ? kContents : size == kAbc838 ? kSize : kNo; },
            "its directory, or only its size, is that of a Luxor ABC disk"},
     Format{"ssd", "SSD (Acorn DFS)", Kind::Disk, "ssd", "bbcmicro electron atom", sized<102400, 204800>, kBySize},
+    Format{"ssd", "SSD (Acorn DFS)", Kind::Disk, "ssd", "bbcmicro electron atom acornsys", sized<102400, 204800>, kBySize},
     Format{"dsd", "DSD (Acorn DFS)", Kind::Disk, "dsd", "bbcmicro electron", sized<204800, 409600>, kBySize},
-    Format{"adfs", "ADFS", Kind::Disk, "adf adl ads adm", "bbcmicro electron archimedes",
+    Format{"adfs", "ADFS", Kind::Disk, "adf adl ads adm", "bbcmicro electron archimedes riscpc",
            sized<163840, 327680, 655360, 819200, 1638400>, kBySize},
     Format{"sap", "SAP (Thomson)", Kind::Disk, "sap", "thomson", probe<devices::is_sap>, kHeader},
     Format{"fd", "FD (Thomson)", Kind::Disk, "fd", "thomson", sized<81920, 163840, 327680, 655360, 1310720>, kBySize},
@@ -498,7 +499,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"imsaidsk", "DSK (IMSAI FIF)", Kind::Disk, "dsk", "altair", sized<devices::kImsaiDiskSize>, kBySize},
     Format{"dti", "DTI (Jupiter Ace, Deep Thought)", Kind::Disk, "dti", "jupace", probe<devices::is_dti>, kHeader},
     Format{"lark", "LARK (ZX81, Larken LDOS)", Kind::Disk, "lark", "zx81", whole<devices::is_larken_image>, kBySize},
-    Format{"hxcstream", "HxC flux stream (one track)", Kind::Disk, "hxcstream", "amstradcpc oric zxspectrum",
+    Format{"hxcstream", "HxC flux stream (one track)", Kind::Disk, "hxcstream", "amstradcpc oric zxspectrum archimedes riscpc",
            probe<devices::is_hxc_stream>, kHeader},
     Format{"kfstream", "KryoFlux stream (one track)", Kind::Disk, "raw", "amstradcpc oric zxspectrum",
            probe<devices::is_kryoflux_stream, kContents>, kHeader},
@@ -624,7 +625,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"wav", "WAV sound", Kind::Tape, "wav", "", probe<devices::is_wav>, kHeader},
     Format{"flac", "FLAC sound", Kind::Tape, "flac", "segaai", probe<devices::is_flac>, kHeader},
     Format{"wv", "WavPack sound", Kind::Tape, "wv", "", probe<devices::is_wavpack>, kHeader},
-    Format{"uef", "UEF", Kind::Tape, "uef", "bbcmicro electron atom", probe<devices::is_uef>, kHeader},
+    Format{"uef", "UEF", Kind::Tape, "uef", "bbcmicro electron atom acornsys", probe<devices::is_uef>, kHeader},
     Format{"c64tap", "C64 TAP", Kind::Tape, "tap", "c64 c128 vic20 c16 pet", probe<devices::is_c64_tap>, kHeader},
     Format{"tap", "TAP (ZX Spectrum)", Kind::Tape, "tap", "zxspectrum", [](Data d, std::uint64_t size) {
              // blocks: a length, then as many bytes, whose exclusive-or is 0

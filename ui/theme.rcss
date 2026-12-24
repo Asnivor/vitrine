@@ -2494,6 +2494,27 @@ body .dropdown-sheet {
 .osk.archimedes .osk-key.accent { background-color: #b52c26; color: #ffffff; }
 .osk.archimedes .osk-key:hover { background-color: #82af9e; }
 .osk.archimedes .osk-key.down { background-color: #205d46; color: #ffffff; }
+.osk.riscpc { background-color: #dcdacf; border-color: #97978e; }
+.osk.riscpc .osk-row { height: 44dp; }
+.osk.riscpc .osk-key { background-color: #f0efe8; color: #262829; border-color: #abaca3; }
+.osk.riscpc .osk-key.modifier { background-color: #c3c4bd; color: #262829; }
+.osk.riscpc .osk-key:hover { background-color: #9dbfae; }
+.osk.riscpc .osk-key.down { background-color: #205d46; color: #ffffff; }
+
+/* The Acorn Systems: the System 1's yellow keys on a white panel, and the later ones' black keys in a cream case. */
+.osk.acornsys1 { background-color: #dfe0e6; border-color: #0e7452; }
+.osk.acornsys1 .osk-row { height: 44dp; }
+.osk.acornsys1 .osk-key { background-color: #faec86; color: #1c1c1e; border-color: #b0a054; }
+.osk.acornsys1 .osk-key:hover { background-color: #fff6b0; }
+.osk.acornsys1 .osk-key.down { background-color: #c9b95a; color: #1c1c1e; }
+.osk.acornsys { background-color: #d9cda8f5; border-color: #a79a74; }
+.osk.acornsys .osk-row { height: 46dp; }
+.osk.acornsys .osk-key { background-color: #23272a; border: 1dp #3b4144; border-bottom-color: #0f1112; color: #ecebe4; }
+.osk.acornsys .osk-key:hover { background-color: #3a4044; }
+.osk.acornsys .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.acornsys .lg-top1 { left: 7dp; top: 3dp; font-size: 10dp; }
+.osk.acornsys .lg-main1 { left: 7dp; bottom: 5dp; font-size: 14dp; }
+.osk.acornsys .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 14dp; font-size: 7dp; text-align: center; }
 
 .osk.pc6001 { background-color: #c44432; border-color: #898579; }
 .osk.pc6001 .osk-row { height: 48dp; }

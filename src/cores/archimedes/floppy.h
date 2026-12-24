@@ -44,6 +44,9 @@ public:
   bool set_write_protected(std::size_t slot, bool on) override;
   std::optional<Written> written(std::size_t slot, std::size_t index) const override;
   std::vector<Drive> drives() const override;
+  // A flux dump's file for each track makes one disc.
+  std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
+                                                       std::span<const emu::NamedFile> files) const override;
 
 private:
   void update_lines();

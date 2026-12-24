@@ -226,8 +226,8 @@ to 64 MB. They have been tried so:
 | CP/M | the CPC's data and system formats, the +3's and the PCW's, the Lynx's 200 KB disks, the Korvet's (KDI), the Tatung Einstein's (Xtal DOS, one side), and the Osborne 1's (both densities), the Kaypros', the Epson QX-10's, the IQ 151's, the Juku's and the Robotron A 5105's 800K, the Tiki 100's, the 380Z's and the alphaTronic PC's, told by a directory in the place where theirs is; +3DOS and AMSDOS headers are explained | yes |
 | TR-DOS | TRD and SCL, and any dump of one | yes |
 | +D, DISCiPLE, SAM DOS | sides by turns or one after the other; files come off without their nine-byte headers | yes |
-| Acorn DFS | BBC Micro, Electron and Atom; each side of a DSD is a volume | yes |
-| Acorn ADFS | S, M, L, D, E and F disks and hard disks, old map and new, long names too; BBC Master, Electron and Archimedes, with RISC OS's file types and dates | no |
+| Acorn DFS | BBC Micro, Electron, Atom and Acorn Systems 3 to 5; each side of a DSD is a volume | yes |
+| Acorn ADFS | S, M, L, D, E and F disks and hard disks, old map and new, long names too; BBC Master, Electron, Archimedes, Risc PC and A7000, with RISC OS's file types and dates | no |
 | QDOS, SMSQ/E | the QL's 720K and high-density floppies and its microdrive cartridges (MDV, MDI, Mdump) | no |
 | ZX Microdrive | the Spectrum's cartridges (MDR), with what SAVE says of each file | no |
 | Apple DOS 3.3, ProDOS | 5.25-inch images in either sector order; ProDOS on any disk, with resource forks | yes |

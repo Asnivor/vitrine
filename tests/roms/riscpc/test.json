@@ -1,0 +1,285 @@
+{
+  "core": "riscpc",
+  "firmware": {
+    "riscpc.350.0": {
+      "file": "riscpc.bin",
+      "offset": 0,
+      "size": 8192
+    },
+    "riscpc.350.1": {
+      "file": "riscpc.bin",
+      "offset": 8192,
+      "size": 8192
+    },
+    "riscpc.360.0": {
+      "file": "riscpc.bin",
+      "offset": 0,
+      "size": 8192
+    },
+    "riscpc.360.1": {
+      "file": "riscpc.bin",
+      "offset": 8192,
+      "size": 8192
+    },
+    "riscpc.371.0": {
+      "file": "riscpc.bin",
+      "offset": 0,
+      "size": 8192
+    },
+    "riscpc.371.1": {
+      "file": "riscpc.bin",
+      "offset": 8192,
+      "size": 8192
+    }
+  },
+  "cases": [
+    {
+      "name": "Risc PC 600",
+      "sync": {
+        "model": "rpc600"
+      },
+      "frames": 320,
+      "keys": [
+        {
+          "from": 250,
+          "to": 254,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 258,
+          "to": 262,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 266,
+          "to": 270,
+          "press": [
+            "Mouse Left"
+          ]
+        },
+        {
+          "from": 272,
+          "to": 276,
+          "press": [
+            "Mouse Middle"
+          ]
+        },
+        {
+          "from": 278,
+          "to": 282,
+          "press": [
+            "Mouse Right"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "DRAM",
+        "mask": 255,
+        "wanted": [
+          "MACHINE 41560610 D4E7",
+          "DRAM GOOD  MB 008",
+          "VRAM GOOD  BLOCKS 004",
+          "TRAPS GOOD",
+          "KEYS AA FA FA 1C F0 1C 5A F0 5A ",
+          "BUTTONS 7",
+          "DONE"
+        ],
+        "unwanted": [
+          "DRAM FAULT",
+          "VRAM FAULT",
+          "TRAPS FAULT"
+        ]
+      }
+    },
+    {
+      "name": "Risc PC 700",
+      "sync": {
+        "model": "rpc700"
+      },
+      "frames": 320,
+      "keys": [
+        {
+          "from": 250,
+          "to": 254,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 258,
+          "to": 262,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 266,
+          "to": 270,
+          "press": [
+            "Mouse Left"
+          ]
+        },
+        {
+          "from": 272,
+          "to": 276,
+          "press": [
+            "Mouse Middle"
+          ]
+        },
+        {
+          "from": 278,
+          "to": 282,
+          "press": [
+            "Mouse Right"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "DRAM",
+        "mask": 255,
+        "wanted": [
+          "MACHINE 41047100 D4E7",
+          "DRAM GOOD  MB 008",
+          "VRAM GOOD  BLOCKS 004",
+          "TRAPS GOOD",
+          "KEYS AA FA FA 1C F0 1C 5A F0 5A ",
+          "BUTTONS 7",
+          "DONE"
+        ],
+        "unwanted": [
+          "DRAM FAULT",
+          "VRAM FAULT",
+          "TRAPS FAULT"
+        ]
+      }
+    },
+    {
+      "name": "A7000",
+      "sync": {
+        "model": "a7000"
+      },
+      "frames": 320,
+      "keys": [
+        {
+          "from": 250,
+          "to": 254,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 258,
+          "to": 262,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 266,
+          "to": 270,
+          "press": [
+            "Mouse Left"
+          ]
+        },
+        {
+          "from": 272,
+          "to": 276,
+          "press": [
+            "Mouse Middle"
+          ]
+        },
+        {
+          "from": 278,
+          "to": 282,
+          "press": [
+            "Mouse Right"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "DRAM",
+        "mask": 255,
+        "wanted": [
+          "MACHINE 41027100 5B98",
+          "DRAM GOOD  MB 004",
+          "VRAM NONE",
+          "TRAPS GOOD",
+          "KEYS AA FA FA 1C F0 1C 5A F0 5A ",
+          "BUTTONS 7",
+          "DONE"
+        ],
+        "unwanted": [
+          "DRAM FAULT",
+          "VRAM FAULT",
+          "TRAPS FAULT"
+        ]
+      }
+    },
+    {
+      "name": "A7000+",
+      "sync": {
+        "model": "a7000p"
+      },
+      "frames": 320,
+      "keys": [
+        {
+          "from": 250,
+          "to": 254,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 258,
+          "to": 262,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 266,
+          "to": 270,
+          "press": [
+            "Mouse Left"
+          ]
+        },
+        {
+          "from": 272,
+          "to": 276,
+          "press": [
+            "Mouse Middle"
+          ]
+        },
+        {
+          "from": 278,
+          "to": 282,
+          "press": [
+            "Mouse Right"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "DRAM",
+        "mask": 255,
+        "wanted": [
+          "MACHINE 41077100 AA7C",
+          "DRAM GOOD  MB 008",
+          "VRAM NONE",
+          "TRAPS GOOD",
+          "KEYS AA FA FA 1C F0 1C 5A F0 5A ",
+          "BUTTONS 7",
+          "DONE"
+        ],
+        "unwanted": [
+          "DRAM FAULT",
+          "VRAM FAULT",
+          "TRAPS FAULT"
+        ]
+      }
+    }
+  ]
+}

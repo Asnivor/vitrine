@@ -28,8 +28,6 @@ LIMITS = {"holes": 12, "veil": 60, "stray": 8, "rough": 12.0, "halo": 12.0}
 ACCEPTED = {
     "acornsys/system2.png": "holes veil: the gap round the ribbon cable",
     "acornsys/system3.png": "holes veil: the gap round the ribbon cable",
-    "acornsys/system4.png": "holes veil: the gap round the ribbon cable",
-    "acornsys/system5.png": "holes veil: the gap round the ribbon cable",
     "amiga/cd32.png": "holes veil: the pad's lead",
     "x16/x16.png": "halo: a pale case and keyboard",
     "pecom/pecom32.png": "halo: a pale case round its board",

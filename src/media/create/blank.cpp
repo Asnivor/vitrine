@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <initializer_list>
 #include <stdexcept>
 #include <string>
@@ -58,6 +59,7 @@ constexpr auto kBlanks = std::to_array<Blank>({
      131072, 4},
     {"amiga-hard-disk", "hdf", "Amiga hard disk", "partitioned and formatted (FFS), for Kickstart 2 on", true, true, 5, 4095, 10},
     {"prodos-hard-disk", "hdv", "Apple II hard disk, ProDOS", "one volume of up to 32 MB", true, true, 1, 32},
+    {"adfs-hard-disk", "hdf", "Risc PC hard disk", "formatted for ADFS (E format): Risc PC and A7000", true, true, 10, 500},
     {"profile-5", "profile", "Lisa hard disk, 5 MB", "a ProFile; the Office System's installer formats it"},
     {"profile-10", "profile", "Lisa hard disk, 10 MB", "as inside a 2/10; not formatted"},
     {"hard-disk", "img", "Hard disk", "raw and not partitioned: the machine's own tools do that", false, true, 1, 2048},
@@ -426,6 +428,166 @@ Bytes atari_hard_disk(const BlankOptions& o) {
   return d;
 }
 
+// A hard disk for Acorn's ADFS as RISC OS 3 formats one: FileCore's new map with an E-format root directory (RISC OS 3
+// Programmer's Reference Manual, volume 2, "FileCore": disc records, the boot block, the new map and directories).
+class AdfsHardDisk {
+public:
+  explicit AdfsHardDisk(const BlankOptions& o) {
+    if (o.megabytes < 10 || o.megabytes > 500) {
+      throw std::runtime_error("a Risc PC hard disk can be 10 to 500 MB");
+    }
+    unit_shift_ = o.megabytes > 250 ? 10 : 9;
+    const std::uint64_t wanted = std::uint64_t{o.megabytes} << 20;
+    zones_ = static_cast<std::uint32_t>(((wanted >> unit_shift_) + kRecordBits) / kZoneUnits);
+    const std::uint64_t size = std::uint64_t{zones_ * kZoneUnits - kRecordBits} << unit_shift_;
+    const std::uint64_t cylinder = std::uint64_t{kSectors} * kHeads * kSector;
+    data_.resize(static_cast<std::size_t>((size + cylinder - 1) / cylinder * cylinder));
+    root_ = kSystemObject << 8 | (1 + 2 * zones_); // in sectors, from one, inside the object that holds the map
+
+    std::string name = plain(o.label, 10);
+    if (name.empty()) {
+      name = "HardDisc";
+    }
+    record_[0x00] = 9; // log2 of a sector's size
+    record_[0x01] = kSectors;
+    record_[0x02] = kHeads;
+    record_[0x04] = kIdBits;
+    record_[0x05] = static_cast<std::uint8_t>(unit_shift_);
+    record_[0x09] = static_cast<std::uint8_t>(zones_);
+    le16(record_, 0x0A, kHeaderBits); // the bits of a zone's map that aren't for allocation
+    le32(record_, 0x0C, root_);
+    le32(record_, 0x10, static_cast<std::uint32_t>(size));
+    le16(record_, 0x14, o.serial & 0xFFFF);
+    text(record_, 0x16, name, 10, ' ');
+  }
+
+  Bytes make() {
+    boot_block();
+    map();
+    root_directory();
+    return std::move(data_);
+  }
+
+private:
+  static constexpr std::uint32_t kSector = 512;
+  static constexpr std::uint32_t kSectors = 63;
+  static constexpr std::uint32_t kHeads = 16;
+  static constexpr std::uint32_t kIdBits = 15;                              // of a fragment's number
+  static constexpr std::uint32_t kHeaderBits = 32;                          // the zone's checks and free link
+  static constexpr std::uint32_t kRecordBits = 60 * 8;                      // zone 0's map also has the disc record
+  static constexpr std::uint32_t kZoneUnits = kSector * 8 - kHeaderBits;    // a zone's allocation units
+  static constexpr std::uint32_t kSystemObject = 2;                         // the boot block, the map and the root
+  static constexpr std::size_t kBootBlock = 0xC00;
+  static constexpr std::size_t kDirectory = 0x800;
+
+  static void le32(Bytes& d, std::size_t at, std::uint32_t v) {
+    for (std::size_t i = 0; i < 4; ++i) {
+      d[at + i] = static_cast<std::uint8_t>(v >> (8 * i));
+    }
+  }
+  static std::uint32_t word(const Bytes& d, std::size_t at) {
+    return d[at] | static_cast<std::uint32_t>(d[at + 1]) << 8 | static_cast<std::uint32_t>(d[at + 2]) << 16 |
+           static_cast<std::uint32_t>(d[at + 3]) << 24;
+  }
+  static std::uint8_t fold(std::uint32_t v) { return static_cast<std::uint8_t>(v ^ v >> 8 ^ v >> 16 ^ v >> 24); }
+
+  // Where the first copy of the map starts: at the beginning of the middle zone.
+  [[nodiscard]] std::size_t map_place() const {
+    return static_cast<std::size_t>(zones_ / 2 * kZoneUnits - kRecordBits) << unit_shift_;
+  }
+
+  void boot_block() {
+    le32(data_, kBootBlock, 0x20000000); // the end of the list of defects, of which there are none
+    std::ranges::copy(record_, data_.begin() + kBootBlock + 0x1C0);
+    std::uint32_t sum = 0;
+    for (std::size_t i = kSector - 1; i-- > 0;) {
+      sum = (sum & 0xFF) + (sum >> 8) + data_[kBootBlock + i];
+    }
+    data_[kBootBlock + kSector - 1] = static_cast<std::uint8_t>(sum);
+  }
+
+  // A fragment: its number (or, in a free one, the way to the next) in its first bits, and a one in its last.
+  static void fragment(Bytes& zone, std::uint32_t bit, std::uint32_t length, std::uint32_t id) {
+    for (std::uint32_t i = 0; i < kIdBits; ++i) {
+      if ((id >> i & 1) != 0) {
+        zone[(bit + i) / 8] |= static_cast<std::uint8_t>(1u << ((bit + i) % 8));
+      }
+    }
+    const std::uint32_t last = bit + length - 1;
+    zone[last / 8] |= static_cast<std::uint8_t>(1u << (last % 8));
+  }
+
+  [[nodiscard]] std::uint32_t units(std::size_t bytes) const {
+    const auto needed = static_cast<std::uint32_t>((bytes + (std::size_t{1} << unit_shift_) - 1) >> unit_shift_);
+    return std::max(needed, kIdBits + 1);
+  }
+
+  void map() {
+    for (std::uint32_t number = 0; number < zones_; ++number) {
+      Bytes zone(kSector);
+      std::uint32_t bit = kHeaderBits;
+      if (number == 0) {
+        std::ranges::copy(record_, zone.begin() + 4);
+        bit += kRecordBits;
+        zone[3] = 0xFF; // these bytes of all the zones make &FF together
+      }
+      std::uint32_t used = 0;
+      if (number == 0) {
+        used = units(kBootBlock + kSector);
+      } else if (number == zones_ / 2) {
+        used = units(std::size_t{2} * zones_ * kSector + kDirectory);
+      }
+      if (used != 0) {
+        fragment(zone, bit, used, kSystemObject);
+        bit += used;
+      }
+      fragment(zone, bit, kSector * 8 - bit, 0);
+      le16(zone, 1, 0x8000 | (bit - 8)); // to the first free fragment, counted from here
+      std::uint64_t sum = 0;
+      for (std::size_t at = kSector; at > 0;) {
+        at -= 4;
+        sum = (sum & 0xFFFFFFFF) + (sum >> 32) + word(zone, at);
+      }
+      zone[0] = fold(static_cast<std::uint32_t>(sum));
+      for (std::uint32_t copy = 0; copy < 2; ++copy) {
+        const std::size_t place = map_place() + std::size_t{copy * zones_ + number} * kSector;
+        std::ranges::copy(zone, data_.begin() + static_cast<std::ptrdiff_t>(place));
+      }
+    }
+  }
+
+  void root_directory() {
+    constexpr std::size_t kTail = kDirectory - 41;
+    Bytes d(kDirectory);
+    text(d, 1, "Nick", 4, ' ');
+    d[kTail + 3] = static_cast<std::uint8_t>(root_);
+    d[kTail + 4] = static_cast<std::uint8_t>(root_ >> 8);
+    d[kTail + 5] = static_cast<std::uint8_t>(root_ >> 16);
+    d[kTail + 6] = '$';
+    d[kTail + 25] = '$';
+    text(d, kTail + 36, "Nick", 4, ' ');
+    // the check byte is over the entries that there are and the tail, up to its last word
+    std::uint32_t check = 0;
+    const auto add = [&check](std::uint32_t value) { check = std::rotr(check, 13) ^ value; };
+    add(word(d, 0));
+    add(d[4]);
+    for (std::size_t at = kTail + 1; at < kDirectory - 4; at += 4) {
+      add(word(d, at));
+    }
+    d[kDirectory - 1] = fold(check);
+    const std::size_t place = map_place() + std::size_t{2} * zones_ * kSector;
+    std::ranges::copy(d, data_.begin() + static_cast<std::ptrdiff_t>(place));
+  }
+
+  Bytes data_;
+  Bytes record_ = Bytes(60);
+  std::uint32_t unit_shift_ = 9; // log2 of the bytes that a bit of the map stands for
+  std::uint32_t zones_ = 0;
+  std::uint32_t root_ = 0;
+};
+
+Bytes adfs_hard_disk(const BlankOptions& o) { return AdfsHardDisk(o).make(); }
+
 // ---- the Spectrum's, the CPC's, the SAM's, the BBC's ----
 
 Bytes trdos(const BlankOptions& o) {
@@ -637,6 +799,9 @@ std::vector<std::uint8_t> make_blank(const Blank& blank, const BlankOptions& o) 
   }
   if (id == "st-hard-disk") {
     return atari_hard_disk(o);
+  }
+  if (id == "adfs-hard-disk") {
+    return adfs_hard_disk(o);
   }
   if (id == "profile-5" || id == "profile-10") {
     using devices::ProfileImage;

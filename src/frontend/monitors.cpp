@@ -80,6 +80,13 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "archimedes") {
     return find_bezel("akf12");
   }
+  if (core == "acornsys") {
+    // the System 1's picture is its own front; the others had whatever monitor was to hand
+    return find_bezel(sync.get_string("model") == "system1" ? "off" : "cub");
+  }
+  if (core == "riscpc") {
+    return find_bezel("vga14"); // the later AKF monitors were other makers' VGA ones
+  }
   if (core == "mac") {
     // the screen is built into the machine: its own face
     const auto& model = sync.get_string("model");

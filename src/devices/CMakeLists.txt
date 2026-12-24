@@ -27,6 +27,8 @@ add_library(vitrine_devices STATIC
   io/f3853/f3853.h
   video/uv201/uv201.h
   cpu/arm/arm.cpp
+  cpu/arm/arm32.cpp
+  cpu/arm/arm32_disasm.cpp
   cpu/arm/arm_disasm.cpp
   cpu/mcs48/mcs48_disasm.cpp
   storage/optical/cd_image/cd_bundle.cpp
@@ -896,6 +898,8 @@ target_sources(vitrine_devices PRIVATE
   io/i8042/i8042.cpp
   io/i8042/i8042.h
   io/i8042/scan_codes.h
+  io/ins8154/ins8154.cpp
+  io/ins8154/ins8154.h
   io/ps2_mouse/ps2_mouse.cpp
   io/ps2_mouse/ps2_mouse.h
   io/i8237/i8237.h

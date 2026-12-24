@@ -653,6 +653,29 @@ bool named_by(std::string_view name, std::string_view file) {
          (dot != std::string_view::npos && named_by(name, file.substr(dot + 1)));
 }
 
+// An Acorn System's disk, laid out as the BBC's: Break starts one that has a boot option; from another, its BASIC is
+// run, or without one its catalogue is shown.
+std::string acorn_system_disk(Bytes data) {
+  constexpr std::size_t kCount = 0x105;  // eight times the files that there are
+  constexpr std::size_t kOption = 0x106; // in bits 5 and 4
+  if (data.size() < 0x200) {
+    return {};
+  }
+  if ((data[kOption] >> 4 & 3) != 0) {
+    return "~60{Break}";
+  }
+  for (std::size_t at = 8; at <= data[kCount] && at + 8 <= 0x100; at += 8) {
+    std::string name;
+    for (std::size_t i = 0; i < 7 && data[at + i] > ' ' && data[at + i] < 0x7F; ++i) {
+      name += static_cast<char>(data[at + i]);
+    }
+    if (name == "FPBASIC" || name == "SBASIC1") {
+      return "~100" + name + "\n";
+    }
+  }
+  return "~100CAT\n";
+}
+
 // Acorn's DFS. Break with Shift runs !BOOT, if the disk has one and its option says so.
 std::string acorn_disk(Bytes data, std::string_view name) {
   const std::string boot = "~60{Shift+Break+}";
@@ -1263,6 +1286,13 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if ((core == "bbcmicro" || core == "electron") && one_of(ext, "ssd dsd img")) {
     return acorn_disk(data, name);
+  }
+  if (core == "acornsys" && one_of(ext, "ssd dsk")) {
+    return acorn_system_disk(data);
+  }
+  if (core == "acornsys" && tape) {
+    // the System 1's L loads whatever comes; COS and DOS ask for the tape to be played, and wait for a key
+    return model == "system1" ? "~60L{Play}" : "~100RUN \"\"\n~30{Play} ";
   }
   if (core == "dragon" && one_of(ext, "dsk vdk jvc")) {
     if (model == "DragonPro") {

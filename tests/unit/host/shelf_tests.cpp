@@ -341,6 +341,10 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   // a TRS-80 program, and a Windows script of the same extension
   CHECK(first("g/x.cmd", bytes("\x05\x06")) == "trs80");
   CHECK(first("g/x.cmd", bytes("@echo off")).empty());
+  // Acorn's others
+  CHECK(first("Acorn/System 3/x.ssd", bytes("")) == "bbcmicro?");
+  CHECK(first("Acorn System 3/x.ssd", bytes("")) == "acornsys");
+  CHECK(first("Acorn/Risc PC/x.adf", bytes("")) == "riscpc");
   // the two East German families share their tape files; a program's first record tells them apart
   auto kc_tape = bytes("\xC3KC-TAPE by AF. ", 145);
   CHECK(first("g/x.tap", kc_tape) == "kc87");
@@ -517,6 +521,8 @@ TEST_CASE("The presets the shelf asks for exist", "[shelf]") {
       {"Thomson/TO7/a.k7", "a.k7"},
       {"Thomson/TO9/a.fd", "a.fd"},
       {"Thomson/MO6/a.k7", "a.k7"},
+      {"Acorn A7000/a.adf", "a.adf"},
+      {"Risc PC/a.adf", "a.adf"},
   };
   for (const auto& [path, name] : names) {
     for (const auto& machine : recognise(path, name, {}, 0).machines) {

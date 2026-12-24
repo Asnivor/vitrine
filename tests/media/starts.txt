@@ -285,3 +285,10 @@ dvk disk1 * : itself
 ut88 tape * : by its contents
 ut88 romdisk * : by its contents
 ut88 quasidisk * : never, it holds CP/M's files but not CP/M, which four tapes load
+
+# The Acorn Systems' and the Risc PC's: the scripts are written from the ROMs, and nothing has been tried yet
+acornsys drive_0 * : by its contents
+acornsys rom * : open
+riscpc drive_0 * : open
+riscpc hard_disk * : open
+riscpc cdrom * : open

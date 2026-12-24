@@ -1881,6 +1881,39 @@ target_link_libraries(vitrine_archimedes PUBLIC vitrine::emu PRIVATE vitrine::de
 vitrine_target_defaults(vitrine_archimedes)
 target_link_libraries(vitrine_cores PRIVATE vitrine_archimedes)
 
+add_library(vitrine_riscpc STATIC
+  riscpc/board.cpp
+  riscpc/board.h
+  riscpc/iomd.cpp
+  riscpc/iomd.h
+  riscpc/keyboard.cpp
+  riscpc/keyboard.h
+  riscpc/riscpc.cpp
+  riscpc/riscpc.h
+  riscpc/storage.cpp
+  riscpc/storage.h
+  riscpc/super_io.cpp
+  riscpc/super_io.h
+  riscpc/time.h
+  riscpc/vidc20.cpp
+  riscpc/vidc20.h)
+target_link_libraries(vitrine_riscpc PUBLIC vitrine::emu PRIVATE vitrine::devices vitrine_archimedes)
+vitrine_target_defaults(vitrine_riscpc)
+target_link_libraries(vitrine_cores PRIVATE vitrine_riscpc)
+
+add_library(vitrine_acornsys STATIC
+  acornsys/acornsys.cpp
+  acornsys/acornsys.h
+  acornsys/front_panel.cpp
+  acornsys/front_panel.h
+  acornsys/keyboard.cpp
+  acornsys/keyboard.h
+  acornsys/machine.cpp
+  acornsys/machine.h)
+target_link_libraries(vitrine_acornsys PUBLIC vitrine::emu PRIVATE vitrine::devices)
+vitrine_target_defaults(vitrine_acornsys)
+target_link_libraries(vitrine_cores PRIVATE vitrine_acornsys)
+
 add_library(vitrine_pc6001 STATIC pc6001/cassette.cpp pc6001/cassette.h pc6001/internal_disk.cpp
   pc6001/internal_disk.h pc6001/pc6001.cpp pc6001/pc6001.h pc6001/firmware.inc)
 target_link_libraries(vitrine_pc6001 PUBLIC vitrine::emu PRIVATE vitrine::devices)
