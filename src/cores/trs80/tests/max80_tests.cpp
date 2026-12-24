@@ -75,14 +75,15 @@ TEST_CASE("MAX-80: with no disk it beeps, and starts from one put in later (loca
   TestMachine machine("trs80", "MAX80");
   machine.run(120);
   int loud = 0;
-  for (int frame = 0; frame < 120; ++frame) {
+  // the first beep says that it is on; the next, eight seconds later, that the drive didn't answer
+  for (int frame = 0; frame < 600; ++frame) {
     machine.run(1);
     const auto samples = machine.session().core().audio().samples;
     loud += std::any_of(samples.begin(), samples.end(), [](std::int16_t sample) { return sample != 0; }) ? 1 : 0;
   }
   CHECK(loud > 0);
-  machine.insert_file("disk1", kDisks / kCpmDisk);
-  CHECK(wait_for(machine, "A>", 3000));
+  machine.insert_file("disk1", kDisks / kLdosDisk); // (without a disk it had taken the drive for a 5.25-inch one)
+  CHECK(wait_for(machine, "LDOS", 3000));
 }
 
 TEST_CASE("MAX-80: a savestate halfway into CP/M replays the run (local)", "[trs80][max80][local]") {

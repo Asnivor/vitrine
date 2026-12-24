@@ -180,14 +180,25 @@ FluxDisk load_jv3(std::span<const std::uint8_t> data, std::uint8_t directory_mar
 // bytes. Single density stores each byte twice; a pointer's top bit says that the field is MFM. The track goes on the
 // disk as it is, gaps, sums and all, each part in its own density.
 
+// The bytes before a mark: 00s in single density and A1s in double. A dump whose reader found its place in the bits
+// only there has the first of them, or in single density the last, wrong (dumps of 8-inch disks have 28 A1 A1 FE).
+bool before_mark(const std::uint8_t* raw, int mark, bool mfm, int stride) {
+  if (mark < 0x80 + 3 * stride) {
+    return false;
+  }
+  if (mfm) {
+    return raw[mark - 1] == 0xA1 && raw[mark - 2] == 0xA1;
+  }
+  return raw[mark - 2 * stride] == 0 && raw[mark - 3 * stride] == 0;
+}
+
 // Where the data mark of the ID at `id` is, before `limit`; 0 if it has none.
 int data_mark(const std::uint8_t* raw, int id, int limit, bool mfm, int stride) {
   for (int i = id + 7 * stride; i + stride < limit; i += stride) {
     if (raw[i] < 0xF8 || raw[i] > 0xFB) {
       continue;
     }
-    if (mfm ? raw[i - 1] == 0xA1 && raw[i - 2] == 0xA1 && raw[i - 3] == 0xA1
-            : raw[i - stride] == 0 && raw[i - 2 * stride] == 0 && raw[i - 3 * stride] == 0) {
+    if (before_mark(raw, i, mfm, stride)) {
       return i;
     }
   }
@@ -245,18 +256,25 @@ std::shared_ptr<const MfmTrack> dmk_track(const std::uint8_t* raw, int size, int
     if (at > fields.back().end && w.cell_count() >= kRevolution) {
       break; // the dump runs on a little past the turn
     }
-    const auto value = raw[at];
+    auto value = raw[at];
+    bool sync = false; // part of what stands before a mark
+    const int stride = f.mfm ? 1 : fm_stride;
+    for (int n = 1; n <= (f.mfm ? 3 : 1); ++n) {
+      const int mark = at + n * stride;
+      sync = sync || ((mark == f.id || (f.mark != 0 && mark == f.mark)) && before_mark(raw, mark, f.mfm, fm_stride));
+    }
+    if (sync) {
+      value = f.mfm ? 0xA1 : 0x00;
+    }
     if (f.mfm) {
-      int ahead = 0; // to the mark that this byte is part of the sync of
+      bool before_index = false;
       for (int n = 1; n <= 3 && at + n < size; ++n) {
-        const bool index = value == 0xC2 && raw[at + n] == 0xFC && at < f.id;
-        if ((at + n == f.id || (f.mark != 0 && at + n == f.mark) || index) && three(at + n, value)) {
-          ahead = n;
-        }
+        before_index =
+            before_index || (value == 0xC2 && raw[at + n] == 0xFC && at < f.id && three(at + n, value));
       }
-      if (ahead != 0 && value == 0xA1) {
+      if (sync) {
         w.write_sync_a1();
-      } else if (ahead != 0 && value == 0xC2) {
+      } else if (before_index) {
         w.write_sync_c2();
       } else {
         w.write_byte(value);

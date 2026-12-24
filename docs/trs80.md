@@ -204,7 +204,9 @@ the TRS-80's keyboard matrix and runs LDOS, but none of the Model I's circuits, 
 
 - **Memory**: four 32K chunks, one for each half of the address space, picked by the PIO's port A. The devices, the
   keyboard, half the video RAM and a swapped 1K are in one 4K block, which the video latch (&x7DC) puts at any of sixteen
-  places. The swapped 1K is the 512-byte boot ROM, RAM, the other half of the video RAM or the character RAM.
+  places. The swapped 1K is the 512-byte boot ROM, RAM, the other half of the video RAM or the character RAM. The RAM
+  that shows through the block, and the copies of what the latches were sent, are always in bank A, in whichever half of it
+  the PIO has at that address; CP/M 3 relies on this.
 - **Picture**: a 6845 with a fixed character clock of 1.9 MHz and characters drawn in RAM: 128 of 8 lines and 64 of 16.
   LDOS sets 64 or 80 columns, CP/M 80 x 24. A latch bit doubles the width. 768 x 240 dots are shown, once a frame.
 - **Disks**: an MB8876 (a WD1791 with an inverted bus) for two drives of either size. The disk says which: 8-inch at

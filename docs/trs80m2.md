@@ -33,8 +33,9 @@ idle it is a Model II, so its TRSDOS-II disks start here.
 
 | Disk | What to type |
 |---|---|
-| TRSDOS-II (Scripsit, Profile, BASIC) | The date as `MM/DD/YYYY` and ENTER, ENTER for the time, then a program's name: `BASIC` |
-| CP/M | A program's name |
+| TRSDOS 1.2 and 2.0 (Scripsit, Profile, BASIC) | CAPS, as it knows commands in capitals only; the date as `MM/DD/YYYY` and ENTER, ENTER for the time, then a program's name: `BASIC` |
+| TRSDOS-II 4.2 (a Model 16 disk) | The same, on a Model 12 with `memory` at 80: it needs page 15, and hangs without it |
+| CP/M (Pickles & Trout) | `EX` and ENTER to leave its menu, then a program's name |
 | LS-DOS 6.3.1 | The date as `MM/DD/YY` and ENTER, then a program's name |
 
 ## Settings

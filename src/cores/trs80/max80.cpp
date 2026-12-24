@@ -62,7 +62,8 @@ constexpr std::uint32_t kBlack = 0xFF000000;
 
 constexpr std::size_t kBootRomBytes = 0x200;
 constexpr std::size_t kChunkBytes = 0x8000;
-constexpr std::size_t kRamBytes = 4 * kChunkBytes;
+constexpr std::size_t kBankBytes = 2 * kChunkBytes;
+constexpr std::size_t kRamBytes = 2 * kBankBytes;
 constexpr std::size_t kVideoRamBytes = 0x800;
 constexpr std::size_t kCharacterRamBytes = 0x800;
 constexpr std::size_t kTallCharacters = 0x400; // of the character RAM: the short ones come first
@@ -328,6 +329,11 @@ private:
     return ((address >> 8) & kBlockBits) == (video_latch_ & kBlockBits);
   }
 
+  // The RAM that shows through the block: always bank A's, in the half of it that the parallel chip has put at this
+  // address. (The manual says "the corresponding address in Bank A"; CP/M 3 has bank A's first half at &8000, and loses
+  // its latches' copies if they are kept in the second.)
+  [[nodiscard]] std::uint8_t& block_ram(std::uint16_t address) { return ram_[ram_offset(address) % kBankBytes]; }
+
   // What the block's first 1K is, where it isn't the ROM or bank A's RAM.
   [[nodiscard]] std::uint8_t* swapped_byte(std::size_t offset) {
     if ((video_latch_ & 0x04) != 0) {
@@ -344,14 +350,14 @@ private:
         return nullptr;
       }
       std::uint8_t* const swapped = swapped_byte(offset);
-      return swapped != nullptr ? swapped : &ram_[address];
+      return swapped != nullptr ? swapped : &block_ram(address);
     }
     if (offset >= 0xC00) {
       return &video_ram_[offset - 0xC00];
     }
     // the four latches (&7D0 to &7DF) can only be written: they read as the RAM behind them
     const bool device = offset >= 0x7E0 && offset < 0x900;
-    return device ? nullptr : &ram_[address];
+    return device ? nullptr : &block_ram(address);
   }
 
   std::uint8_t read(std::uint16_t address) {
@@ -528,8 +534,8 @@ private:
     return clock_ / kTicksPerCharacter % frame;
   }
 
-  // The switches, which the owner sets for the drive they have. "auto" follows the disk: the boot ROM reads them
-  // again on every attempt.
+  // The switches, which the owner sets for the drive they have. "auto" follows the disk that is in when the boot
+  // ROM reads them, once.
   [[nodiscard]] std::uint8_t boot_switches() const {
     const bool eight = boot_from_ == "8" || (boot_from_ == "auto" && eight_inch(disks_.disk(0)));
     return eight ? kBootEightInch : kBootMini;

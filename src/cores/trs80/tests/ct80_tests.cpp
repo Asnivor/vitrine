@@ -139,7 +139,7 @@ const std::filesystem::path kCpmDisk = kLocal / "trs80/aster/astercpm-ssd.dmk";
 void to_cpm(host::Session& s) {
   s.insert_media(2, read_file(kCpmDisk), "astercpm-ssd.dmk");
   INFO(screen(s, true));
-  REQUIRE(wait_for(s, "A>", 1800, true));
+  REQUIRE(wait_for(s, "A0>", 1800, true)); // (the user number is in the prompt)
   run(s, 30);
 }
 

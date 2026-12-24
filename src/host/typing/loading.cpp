@@ -786,8 +786,8 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if ((core == "trs80" || core == "cgenie") && tape) {
     const auto found = trs80_program(data);
-    // the LNW80 spells its name out, letter by letter, before BASIC is ready
-    const std::string start = model == "LNW80" ? "~150\n~200" : "~150\n~60";
+    // the LNW80 spells its name out, letter by letter, before BASIC is ready, and the CT-80 takes as long
+    const std::string start = one_of(model, "LNW80 CT80") ? "~150\n~200" : "~150\n~60";
     return start + (found.program == Program::Code ? "SYSTEM\n~20" + found.name + "\n{Play}{Tape}/\n"
                                                    : "CLOAD\n{Play}{Tape}RUN\n");
   }

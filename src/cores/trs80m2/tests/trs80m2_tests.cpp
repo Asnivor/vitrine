@@ -48,6 +48,42 @@ TEST_CASE("TRS-80 Model II: every key has a control (local)", "[trs80m2][local]"
   cores::testing::check_controls(machine);
 }
 
+TEST_CASE("TRS-80 Model 12: port A0 sounds its beeper, which the Model II lacks (local)", "[trs80m2][local]") {
+  const std::string model = GENERATE("model2", "model12");
+  TestMachine machine("trs80m2", model);
+  machine.run(30);
+  // DI : LD A,1 : OUT (A0),A : JR self
+  const std::uint8_t program[] = {0xF3, 0x3E, 0x01, 0xD3, 0xA0, 0x18, 0xFE};
+  auto* bus = machine.session().core().service<emu::MemoryDomains>()->find("System Bus");
+  for (std::size_t i = 0; i < std::size(program); ++i) {
+    bus->poke(0x4000 + i, program[i]);
+  }
+  REQUIRE(machine.session().core().service<emu::Debuggable>()->set_register("PC", 0x4000));
+  machine.run(30);
+  std::vector<int> left;
+  constexpr int kFrames = 60;
+  for (int frame = 0; frame < kFrames; ++frame) {
+    machine.run(1);
+    const auto samples = machine.session().core().audio().samples;
+    for (std::size_t i = 0; i < samples.size(); i += 2) {
+      left.push_back(samples[i]);
+    }
+  }
+  const auto [lowest, highest] = std::ranges::minmax(left);
+  const int middle = (lowest + highest) / 2;
+  int turns = 0;
+  for (std::size_t i = 1; i < left.size(); ++i) {
+    turns += (left[i] > middle) != (left[i - 1] > middle) ? 1 : 0;
+  }
+  INFO(model << ": " << turns);
+  if (model == "model12") {
+    CHECK(turns > 2 * 1500); // 1558 Hz, for a second
+    CHECK(turns < 2 * 1620);
+  } else {
+    CHECK(turns == 0);
+  }
+}
+
 TEST_CASE("TRS-80 Model II and 12: TRSDOS 2.0 starts, takes the date and lists its disk (local)", "[trs80m2][local]") {
   const std::string model = GENERATE("model2", "model12");
   TestMachine machine("trs80m2", model);
@@ -56,6 +92,7 @@ TEST_CASE("TRS-80 Model II and 12: TRSDOS 2.0 starts, takes the date and lists i
   INFO(model << ": " << screen(machine));
   REQUIRE(asked);
   machine.run(30);
+  machine.press({"Key Caps"}); // TRSDOS knows its commands in capitals only
   machine.type("12/31/1980\n");
   REQUIRE(wait_for(machine, "Enter Time", 600));
   machine.run(30);
@@ -63,15 +100,18 @@ TEST_CASE("TRS-80 Model II and 12: TRSDOS 2.0 starts, takes the date and lists i
   REQUIRE(wait_for(machine, "TRSDOS READY", 1200));
   machine.run(30);
   machine.type("DIR\n");
-  CHECK(wait_for(machine, "BASIC", 1200));
+  CHECK(wait_for(machine, "PRTBKSP", 1200));
 }
 
 TEST_CASE("TRS-80 Model II: CP/M 2.2 starts and lists its disk (local)", "[trs80m2][local]") {
   TestMachine machine("trs80m2", "model2");
   machine.insert_file("disk1", kDisks / "cpm22.imd");
-  const bool started = wait_for(machine, "A>", 3000);
+  const bool started = wait_for(machine, "Selection?", 3000);
   INFO(screen(machine));
   REQUIRE(started);
+  machine.run(30);
+  machine.type("EX\n"); // out of Pickles & Trout's menu
+  REQUIRE(wait_for(machine, "A>", 600));
   machine.run(30);
   machine.type("DIR\n");
   CHECK(wait_for(machine, "COM", 1200));
