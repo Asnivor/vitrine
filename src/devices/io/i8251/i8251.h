@@ -67,7 +67,6 @@ private:
   void start_sending();
   // The stop bits may be one and a half.
   [[nodiscard]] int character_half_bits() const;
-  [[nodiscard]] int clocks_per_bit() const;
   [[nodiscard]] int character_clocks() const { return character_half_bits() * clocks_per_bit() / 2; }
 
   Expecting expecting_ = Expecting::Mode;
