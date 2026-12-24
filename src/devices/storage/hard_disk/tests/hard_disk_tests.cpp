@@ -97,8 +97,8 @@ TEST_CASE("The XT's fixed disk adapter reads, writes and reports errors", "[hard
   computer.command({0x00, 0, 0, 0, 0, 0});
   CHECK(computer.status() == 0);
 
-  // A drive's shape goes over as data, after the command: 306 cylinders, 4 heads, write current from 306, precompensation
-  // from 0, bursts of 11 bits.
+  // A drive's shape goes over as data, after the command: 306 cylinders, 4 heads, write current from 306,
+  // precompensation from 0, bursts of 11 bits.
   computer.command({0x0C, 0, 0, 0, 0, 0});
   for (const int value : {1, 0x32, 4, 1, 0x32, 0, 0, 11}) {
     REQUIRE(computer.wait_for_request());

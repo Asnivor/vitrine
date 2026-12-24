@@ -131,8 +131,8 @@ TEST_CASE("The M24 starts DOS with the BIOS of AT&T's PC 6300 (local)", "[ibmpc]
     SKIP("Local AT&T ROMs unavailable");
   }
   auto session = make({{"model", "m24"}, {"ram_m24", "256"}, {"bios_m24", "att-1.1"}});
-  // Not DOS 3.2 or 3.3: this ROM's INT 15h ends in a near return where a far one belongs (F85Ch, C2h for CAh, put right in
-  // 1.21), so a program that calls it, as DOS does from 3.2, never comes back.
+  // Not DOS 3.2 or 3.3: this ROM's INT 15h ends in a near return where a far one belongs (F85Ch, C2h for CAh, put right
+  // in 1.21), so a program that calls it, as DOS does from 3.2, never comes back.
   if (!insert(*session, 0, "ibm5150/pcdos31.zip", "Disk01")) {
     SKIP("Local DOS unavailable");
   }
