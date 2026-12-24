@@ -5,7 +5,6 @@
 
 #include "devices/storage/tape/formats/tape_formats.h"
 
-
 namespace vitrine::cores::ut88 {
 namespace {
 
