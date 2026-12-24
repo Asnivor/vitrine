@@ -28,6 +28,10 @@ R8 bits 6-7 delay it by 0-2 characters, or turn it off (3), on the parts with th
 `ra()` gives the raster address presented with the video pointer, for a machine (the BBC) that forms
 its own fetch address.
 
+## Rows of eight bits (added for the Tandy 1000 TL)
+
+`set_eight_bit_rows()` gives R4, R6, R7 and the row counter an eighth bit, which later work-alikes have for modes whose
+rows are a line high.
 
 ## The SY6545-1 (added for the Microbee)
 

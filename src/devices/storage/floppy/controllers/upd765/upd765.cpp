@@ -25,6 +25,9 @@ constexpr std::uint8_t ST2_MD = 0x01, ST2_BC = 0x02, ST2_SN = 0x04, ST2_SH = 0x0
 // ST3
 constexpr std::uint8_t ST3_TS = 0x08, ST3_T0 = 0x10, ST3_RY = 0x20, ST3_WP = 0x40, ST3_FT = 0x80;
 
+// What `seg_crc_` holds of each sector read.
+constexpr std::uint8_t kSegmentCrcError = 0x01, kSegmentAfterSkip = 0x02;
+
 // Opcodes (low 5 bits of the command byte).
 constexpr int CmdReadData = 0x06, CmdReadId = 0x0A, CmdSpecify = 0x03, CmdSeek = 0x0F, CmdRecalibrate = 0x07,
               CmdSenseInt = 0x08, CmdSenseDrive = 0x04, CmdWriteData = 0x05, CmdWriteDeleted = 0x09, CmdFormat = 0x0D,
@@ -507,7 +510,7 @@ void Upd765::overrun() {
       continue;
     }
     result_[5] = seg_r_[i];
-    if (seg_crc_[i] != 0) {
+    if ((seg_crc_[i] & kSegmentCrcError) != 0) {
       st1 = u8((st1 & ~ST1_OR) | ST1_DE);
       st2 = u8(st2 | ST2_DD);
     }
@@ -1162,6 +1165,8 @@ void Upd765::do_read_data(bool read_deleted) {
   std::vector<std::uint8_t> seg_r, seg_crc;
   std::uint8_t st1 = 0, st2 = 0;
   std::uint8_t cur_r = sector;
+  bool skipped = false; // a sector since the last one read
+  int bad_id_cell = -1;
   for (;;) {
     const auto* s = locate_sector(sectors, cyl, head, cur_r, n, st2);
     if (s == nullptr) {
@@ -1169,18 +1174,25 @@ void Upd765::do_read_data(bool read_deleted) {
       st0 |= ST0_IC_ABTERM;
       break;
     }
+    const auto index = static_cast<std::size_t>(s - sectors.data());
+    const int cell_here = locations[index].data_start_cell;
+    if (!s->id_crc_ok) {
+      // A CRC error in the ID ends the command there (the data sheet): DE alone, no data and nothing of its mark.
+      st1 |= ST1_DE;
+      bad_id_cell = cell_here;
+      break;
+    }
     const bool mark_mismatch = s->deleted != read_deleted;
     if (mark_mismatch && sk_) {
-      // SK: skip a wrong-mark sector without transferring it
+      // SK: skip a wrong-mark sector without transferring it. CM is set all the same (the data sheet).
+      st2 |= ST2_CM;
+      skipped = true;
       if (cur_r == eot) {
         st1 |= ST1_EN;
         break;
       }
       ++cur_r;
       continue;
-    }
-    if (!s->id_crc_ok) {
-      st1 |= ST1_DE;
     }
     if (!s->data_crc_ok) {
       st1 |= ST1_DE;
@@ -1189,8 +1201,6 @@ void Upd765::do_read_data(bool read_deleted) {
     if (mark_mismatch) {
       st2 |= ST2_CM;
     }
-    const auto index = static_cast<std::size_t>(s - sectors.data());
-    const int cell_here = locations[index].data_start_cell;
     if (first_cell < 0) {
       first_cell = cell_here;
     }
@@ -1202,7 +1212,8 @@ void Upd765::do_read_data(bool read_deleted) {
     data.insert(data.end(), s->data.begin(), s->data.begin() + static_cast<std::ptrdiff_t>(take));
     seg_end.push_back(static_cast<int>(data.size()));
     seg_r.push_back(cur_r);
-    seg_crc.push_back(s->data_crc_ok ? 0 : 1);
+    seg_crc.push_back(u8((s->data_crc_ok ? 0 : kSegmentCrcError) | (skipped ? kSegmentAfterSkip : 0)));
+    skipped = false;
     // A CRC error stops on this sector without EN, as does a control mark in READ DATA (a deleted
     // sector). READ DELETED DATA reading a normal sector sets CM but carries on to EOT: Speedlock's 1989
     // disc protection reads its next stage as one READ DELETED DATA over sectors of both kinds (Chase
@@ -1241,6 +1252,9 @@ void Upd765::do_read_data(bool read_deleted) {
     // Not on the track at all: the chip gives up after the index hole passes twice.
     const auto hlt = head_load_cycles();
     begin_search(cycles_until_second_index(hlt), hlt, true);
+  } else if (bad_id_cell >= 0) {
+    const auto hlt = head_load_cycles();
+    begin_search(cycles_until_cell(track.get(), bad_id_cell, hlt), hlt, true);
   } else {
     enter_result_prepared();
   }
@@ -1725,6 +1739,7 @@ void Upd765::terminal_count() {
     return;
   }
   tc_ = true;
+  std::uint8_t control_mark = 0;
   if (!exec_write_ && exec_ptr_ > 0 && (result_[1] & ST1_ND) != 0) {
     // The sector that isn't there is one the chip never gets to: a PC asks for up to EOT and stops with TC.
     result_[1] = u8(result_[1] & ~ST1_ND);
@@ -1732,6 +1747,25 @@ void Upd765::terminal_count() {
     if (!seg_r_.empty()) {
       result_[5] = seg_r_.back();
     }
+  } else if (!exec_write_ && exec_ptr_ > 0 && (result_[1] & ST1_DE) != 0 && !seg_r_.empty() &&
+             result_[5] != seg_r_.back()) {
+    // Nor does it get to the damaged ID after the last sector read.
+    result_[1] = u8(result_[1] & ~ST1_DE);
+    result_[5] = seg_r_.back();
+  }
+  if (!exec_write_ && sk_ && exec_ptr_ > 0 && !seg_end_.empty()) {
+    // With SK, CM tells of the sectors skipped up to the one being read, not of those the chip never gets to.
+    result_[2] = u8(result_[2] & ~ST2_CM);
+    for (std::size_t i = 0; i < seg_end_.size(); ++i) {
+      if ((seg_crc_[i] & kSegmentAfterSkip) != 0) {
+        control_mark = ST2_CM;
+      }
+      if (exec_ptr_ <= seg_end_[i]) {
+        result_[5] = seg_r_[i];
+        break;
+      }
+    }
+    result_[2] |= control_mark;
   }
   if (second_side_) {
     // The last byte of side 0 was the last wanted: the command ends before anything of side 1 moves.
@@ -1757,6 +1791,7 @@ void Upd765::terminal_count() {
         break;
       }
     }
+    result_[2] |= control_mark;
     exec_.resize(static_cast<std::size_t>(exec_ptr_));
     begin_post();
   } else if (exec_write_ && exec_ptr_ > 0 && exec_ptr_ < static_cast<int>(exec_.size())) {
@@ -1785,7 +1820,8 @@ void Upd765::terminal_count() {
 bool Upd765::continue_on_second_side() {
   const bool read = opcode_ == CmdReadData || opcode_ == CmdReadDeleted;
   const bool write = opcode_ == CmdWriteData || opcode_ == CmdWriteDeleted;
-  if (!mt_ || side_ != 0 || tc_ || (!read && !write) || result_[1] != ST1_EN || result_[2] != 0) {
+  if (!mt_ || side_ != 0 || tc_ || (!read && !write) || result_[1] != ST1_EN ||
+      (result_[2] & (sk_ ? ~ST2_CM : 0xFF)) != 0) {
     return false;
   }
   params_[0] |= 0x04;
