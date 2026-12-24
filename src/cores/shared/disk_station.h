@@ -29,6 +29,7 @@ struct DiskMechanism {
   // Disks of 40 tracks are read two steps to a track, as their makers' own loaders did in a drive of 80 (the SMC-777).
   bool two_steps_for_40_tracks = false;
   int first_unit = 0; // the number by which a uPD765 selects the first drive
+  int drives = 2;     // how many are fitted: one (the NC200) or two
 };
 
 // One floppy drive's slot: its disks, the one in, and each written disk back as an image of the machine's own raw
@@ -58,7 +59,7 @@ private:
   const bool two_steps_for_40_tracks_;
 };
 
-// Two floppy drives with their slots, and what the frontend shows of them, whatever controller they are on.
+// One or two floppy drives with their slots, and what the frontend shows of them, whatever controller they are on.
 class DiskDrives : public emu::DriveActivity, public emu::DiskInfo {
 public:
   static constexpr std::size_t kDrives = 2;
@@ -68,10 +69,11 @@ public:
   [[nodiscard]] virtual bool busy() const = 0;
   // The motors turn together.
   void set_motors(bool on);
+  [[nodiscard]] const devices::FloppyDrive& drive(std::size_t index) const { return drives_[index]; }
 
   // ---- emu::DriveActivity and emu::DiskInfo ----
   [[nodiscard]] std::vector<Drive> drives() const override;
-  [[nodiscard]] int disk_drives() const override { return static_cast<int>(kDrives); }
+  [[nodiscard]] int disk_drives() const override { return mechanism_.drives; }
   [[nodiscard]] Live disk_live(int drive) const override;
   [[nodiscard]] std::optional<Report> disk_report(int drive) const override;
   [[nodiscard]] std::string drive_slot_id(int drive) const override { return slot_id(static_cast<std::size_t>(drive)); }
@@ -114,6 +116,7 @@ private:
     std::optional<Report> report;
   };
 
+  [[nodiscard]] std::size_t fitted() const { return static_cast<std::size_t>(mechanism_.drives); }
   static std::string slot_id(std::size_t drive) { return "disk" + std::to_string(drive + 1); }
 
   const DiskMechanism mechanism_;

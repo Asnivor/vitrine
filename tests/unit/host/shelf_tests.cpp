@@ -297,6 +297,10 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("Tandy TRS-80 Model III/x.cas", bytes("")) == "trs80");
   CHECK(first("Tomy Tutor & Pyuuta - Games/x.bin", bytes("")) == "tutor");
   CHECK(recognise("Tomy Pyuuta/x.bin", "x.bin", {}, 0).machines.front().preset == "pyuuta");
+  // an NC100's cards and an NC200's disks
+  CHECK(first("g/x.rom", bytes(std::string(0x200, ' ') + "NC100PRG")) == "nc100");
+  CHECK(first("g/x.img", bytes("abcdNCBOOT")) == "nc100");
+  CHECK(recognise("Amstrad NC-200 - Games/x.rom", "x.rom", {}, 0).machines.front().preset == "nc200");
   // a Z88's cards
   CHECK(first("g/x.epr", bytes("")) == "z88");
   CHECK(first("Cambridge Z88/x.bin", bytes("")) == "z88");

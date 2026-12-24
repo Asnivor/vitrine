@@ -66,6 +66,11 @@ vic20 cartridge * : itself
 x1 rom * : itself
 z1013 rom * : itself
 z88 slot3 * : itself
+
+# A card or a disk with the ROM's mark for a program gets its keys. Others hold documents, as does the serial port's file
+nc100 card * : by its contents
+nc100 disk1 * : by its contents
+nc100 serial bas txt : never, it is a document: List, then Menu and the transfer by XMODEM take it
 zxspectrum cartridge * : itself
 
 # These machines start a disk, a hard disk or a CD that is in at power-on. (By their kind: not each tried.)

@@ -1428,6 +1428,22 @@ The version chosen in the settings is needed.
 | `z88.oz313ch` | Z88: OZ 3.13, Swiss | optional | no | `OZ 3.13, Swiss`, 131072, `c2276a12d457f01a8fd2e2ac238aff2b5c3559d8`, ideal |
 | `z88.oz317tr` | Z88: OZ 3.17, Turkish | optional | no | `OZ 3.17, Turkish`, 131072, `8d76e94f43846c736bf257d15d531c2df1e20fae`, ideal |
 
+## Amstrad NC100, NC150 and NC200 (`nc100`)
+
+The version chosen in the settings is needed.
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `nc100.v106` | The ROM of the NC100, 1.06, British | optional | no | `NC100, 1.06, British`, 262144, `ff030dd334ca867d620ee4a94b142ef0d93b69b6`, ideal |
+| `nc100.v100` | The ROM of the NC100, 1.00, British | optional | no | `NC100, 1.00, British`, 262144, `ce217d5a298b959ccc3d7bc5c93b1dba043f1339`, ideal |
+| `nc100.de` | The ROM of the NC100, German | optional | no | `NC100, German`, 262144, `2efb26911832bf1456d76d2508e24c0733dc216d`, ideal |
+| `nc100.dk` | The ROM of the NC100, Danish | optional | no | `NC100, Danish`, 262144, `30321011384c5e10204b9a837430c36fc63580d2`, ideal |
+| `nc100.sv` | The ROM of the NC100, Swedish | optional | no | `NC100, Swedish`, 262144, `1ca716c46400e2acfc4665c8e12acc3762f1e401`, ideal |
+| `nc100.nc150fr` | The ROM of the NC150, French | optional | no | `NC150, French`, 524288, `f141d409dc72dc1e6662c21a147231c4df3be6b8`, ideal |
+| `nc100.nc150it` | The ROM of the NC150, Italian | optional | no | `NC150, Italian`, 524288, `67eb6bce0b0d4668401d9c8f5a900dc6bd135c21`, ideal |
+| `nc100.nc200v202` | The ROM of the NC200, 2.02 | optional | no | `NC200, 2.02`, 524288, `d849fb808a84b6f73a7d5d2676d35c3629809764`, ideal |
+| `nc100.nc200v201` | The ROM of the NC200, 2.01 | optional | no | `NC200, 2.01`, 524288, `fb5c93b0a3e199202c6a12548d2617f7a09bae47`, ideal |
+
 ## TRS-80 Model 100 (`m100`)
 
 The model's own ROM is needed.

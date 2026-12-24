@@ -363,6 +363,19 @@ std::string kc87_tape(Bytes data, std::string_view name) {
   return "~120" + (file.empty() ? "PROGRAM" : file) + "\n~20{Play}\n";
 }
 
+// An NC100's card with a program, and a disk that an NC200's ROM starts: each has a mark, and the ROM a key with Function.
+std::string nc100_media(Bytes data) {
+  const auto marked = [&](std::size_t at, std::string_view mark) {
+    return data.size() >= at + mark.size() && std::equal(mark.begin(), mark.end(), data.begin() + static_cast<std::ptrdiff_t>(at));
+  };
+  constexpr std::size_t kCardMark = 0x200;
+  constexpr std::size_t kDiskMark = 4;
+  if (marked(kCardMark, "NC100PRG")) {
+    return "~300{Function+X}";
+  }
+  return marked(kDiskMark, "NCBOOT") ? "~300{Function+R}" : "";
+}
+
 // A Z88's card: the square key and the letter of its first application, which the card's front DOR (at 3FC0 in the last
 // bank) leads to. A letter one of the built-in applications has already needs a Z before it.
 std::string z88_card(Bytes data) {
@@ -1025,6 +1038,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "m100" && one_of(ext, "ba do bas txt co")) {
     return m100_file(ext, model, data);
+  }
+  if (core == "nc100") {
+    return nc100_media(data);
   }
   if (core == "z88" && one_of(ext, "epr 63 bin rom")) {
     return z88_card(data);

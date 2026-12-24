@@ -258,6 +258,13 @@ constexpr FolderWord kFolders[] = {
     {"pyuuta jr", "tutor", "pyuutajr"},
     {"tomy pyuuta", "tutor", "pyuuta"},
     {"pyuuta", "tutor", "pyuuta"},
+    {"amstrad nc-200", "nc100", "nc200"},
+    {"amstrad nc200", "nc100", "nc200"},
+    {"nc200", "nc100", "nc200"},
+    {"amstrad nc-100", "nc100"},
+    {"amstrad nc100", "nc100"},
+    {"nc100", "nc100"},
+    {"nc150", "nc100", "nc150"},
     {"cambridge z88", "z88"},
     {"z88", "z88"},
     {"z9001", "kc87"},
@@ -661,6 +668,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
     return d[21] == 2 ? std::vector<std::string>{"apple2gs", "apple2", "mac"}
                       : std::vector<std::string>{"apple2", "apple2gs"};
   }
+  if (starts(d, "NC100PRG", 0x200) || starts(d, "NCBOOT", 4)) { // a card's program, and a disk that starts an NC200
+    return {"nc100"};
+  }
   if (ext == "rom" && (starts(d, "AB") || starts(d, "AB", 0x4000))) {
     return {"msx"};
   }
@@ -817,6 +827,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"co", {"m100"}},
       {"epr", {"z88"}},
       {"63", {"z88"}},
+      {"crd", {"nc100"}},
       {"com", {}},
       {"tp2", {"kc85"}},
       {"853", {"kc85"}},
@@ -943,6 +954,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     constexpr std::uint8_t kJump = 0xC3;
     const bool small = start.size() >= kSystem + 3 && start[kSystem] == kJump && start[kSystem + 2] < 0x80;
     return small ? "iq151-disk-32k" : "iq151-disk";
+  }
+  if (core == "nc100" && (ext == "img" || ext == "ima" || ext == "dsk")) {
+    return "nc200"; // the one with a drive
   }
   if (core == "zxspectrum") {
     if (ext == "dsk") {
@@ -1159,7 +1173,7 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
   const bool certain = cores.size() == 1 && ext != "rom" && ext != "tap" && ext != "dsk";
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
-  constexpr std::array<std::string_view, 6> kKeptAsBin = {"tutor", "z88", "rx78", "vip", "elf2", "telmac"};
+  constexpr std::array<std::string_view, 7> kKeptAsBin = {"tutor", "z88", "nc100", "rx78", "vip", "elf2", "telmac"};
   const bool kept_so = ext == "bin" && std::ranges::find(kKeptAsBin, folder.core) != kKeptAsBin.end();
   // An A 5105's BASIC program is as an MSX's, and hex with short lines is anyone's.
   const bool program = (ext == "bas" && folder.core == "a5105") || (ext == "hex" && folder.core == "iq151");

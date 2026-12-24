@@ -492,6 +492,12 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("m100", "a.co", {0x50, 0xC3, 1, 0, 0, 0, 0xC9}) ==
         "~120\n~60CLEAR 256,50000\n~30CLOADM\n{Play}{Tape}~30CALL 50000\n");
   // a Z88's card: the letter of its first application, after a Z if a built-in one has it
+  std::vector<std::uint8_t> program(0x400, 0);
+  constexpr std::string_view kMark = "NC100PRG";
+  std::copy(kMark.begin(), kMark.end(), program.begin() + 0x200);
+  CHECK(loading("nc100", "a.rom", program) == "~300{Function+X}");
+  program[0x200] = 0;
+  CHECK(loading("nc100", "a.rom", program).empty());
   std::vector<std::uint8_t> card(2 * 0x4000, 0xFF);
   card[0x7FFE] = 'O';
   card[0x7FFF] = 'Z';
