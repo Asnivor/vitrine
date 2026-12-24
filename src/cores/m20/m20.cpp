@@ -269,8 +269,8 @@ private:
   }
 
   // The picture takes the memory for about 350 ns of every character, and an access that comes then has its T3
-  // stretched by steps of 62.5 ns until it is over. Where in the character the memory is taken isn't known, nor where in an
-  // instruction its accesses fall, which are taken to follow one another: the total is right on average.
+  // stretched by steps of 62.5 ns until it is over. Where in the character the memory is taken isn't known, nor where in
+  // an instruction its accesses fall, which are taken to follow one another: the total is right on average.
   void wait_for_memory() {
     constexpr int kUnitsPerCycle = 12; // of 48 MHz
     constexpr int kUnitsPerAccess = 3 * kUnitsPerCycle;

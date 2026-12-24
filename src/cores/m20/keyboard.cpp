@@ -143,12 +143,18 @@ void Keyboard::sync_state(emu::StateArchive& archive) {
 
 std::vector<emu::KeyboardRow> keyboard_rows() {
   using cpm::gap;
-  using cpm::grey;
   using cpm::key;
-  using cpm::shift;
   constexpr float kKeypadGap = 0.6f;
+  const auto wide = [](const char* control, const char* label, float width) { return key(control, label, "", width); };
+  const auto shift = [](const char* control, const char* label, float width) {
+    auto cap = cpm::shift(control, label, width);
+    cap.modifier = false; // of the letters' colour
+    return cap;
+  };
+  auto command = shift("Key Command", "COMMAND", 1.5f);
+  command.accent = true; // the yellow key; CTRL is light blue
   std::vector<emu::KeyboardRow> rows(5);
-  rows[0].keys = {grey("Key Reset", "RESET"),
+  rows[0].keys = {key("Key Reset", "RESET"),
                   key("Key 1", "1", "!"),
                   key("Key 2", "2", "\""),
                   key("Key 3", "3", "#"),
@@ -161,13 +167,13 @@ std::vector<emu::KeyboardRow> keyboard_rows() {
                   key("Key 0", "0", "_"),
                   key("Key Minus", "-", "="),
                   key("Key Caret", "^", "~"),
-                  grey("Key S2", "S2", 2.0f),
+                  wide("Key S2", "S2", 2.0f),
                   gap(kKeypadGap),
                   key("Key Pad 7", "7"),
                   key("Key Pad 8", "8", cpm::kArrowUp),
                   key("Key Pad 9", "9"),
-                  grey("Key Pad Plus", "+")};
-  rows[1].keys = {shift("Key Command", "COMMAND", 1.5f),
+                  key("Key Pad Plus", "+")};
+  rows[1].keys = {command,
                   key("Key Q", "Q"),
                   key("Key W", "W"),
                   key("Key E", "E"),
@@ -180,14 +186,14 @@ std::vector<emu::KeyboardRow> keyboard_rows() {
                   key("Key P", "P"),
                   key("Key At", "@", "`"),
                   key("Key Left Bracket", "[", "{"),
-                  grey("Key S1", "S1", 1.5f),
+                  wide("Key S1", "S1", 1.5f),
                   gap(kKeypadGap),
                   key("Key Pad 4", "4", cpm::kArrowLeft),
                   key("Key Pad 5", "5", "HOME"),
                   key("Key Pad 6", "6", cpm::kArrowRight),
-                  grey("Key Pad Minus", "-")};
+                  key("Key Pad Minus", "-")};
   rows[2].indent = 0.75f;
-  rows[2].keys = {shift("Key Ctrl", "CTRL", 1.0f),
+  rows[2].keys = {cpm::shift("Key Ctrl", "CTRL", 1.0f),
                   key("Key A", "A"),
                   key("Key S", "S"),
                   key("Key D", "D"),
@@ -200,12 +206,12 @@ std::vector<emu::KeyboardRow> keyboard_rows() {
                   key("Key Semicolon", ";", "+"),
                   key("Key Colon", ":", "*"),
                   key("Key Right Bracket", "]", "}"),
-                  grey("Key Return", "\xE2\x86\xB5", 1.25f),
+                  wide("Key Return", "\xE2\x86\xB5", 1.25f),
                   gap(kKeypadGap),
                   key("Key Pad 1", "1"),
                   key("Key Pad 2", "2", cpm::kArrowDown),
                   key("Key Pad 3", "3"),
-                  grey("Key Pad Multiply", "*")};
+                  key("Key Pad Multiply", "*")};
   rows[3].keys = {shift("Key Left Shift", "SHIFT", 1.25f),
                   key("Key Backslash", "\\", "|"),
                   key("Key Z", "Z"),
@@ -223,7 +229,7 @@ std::vector<emu::KeyboardRow> keyboard_rows() {
                   key("Key Pad Period", "."),
                   key("Key Pad 0", "0"),
                   key("Key Pad 00", "00"),
-                  grey("Key Pad Divide", "/")};
+                  key("Key Pad Divide", "/")};
   rows[4].indent = 2.75f;
   rows[4].keys = {key("Key Space", "", "", 7.0f)};
   return rows;

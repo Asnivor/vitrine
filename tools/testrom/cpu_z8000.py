@@ -115,7 +115,7 @@ def assemble(asm, op, args):
             return None if m is None else form(0x0C + wide, m, 1) + words(*number(asm, a[1][1:], size))
         return None
     if op in LONG and n == 2:
-        to, source = {"multl": ("q", "l"), "divl": ("q", "l"), "mult": ("l", "w"), "div": ("l", "w")}.get(op, ("l", "l"))
+        to, source = {"multl": "ql", "divl": "ql", "mult": "lw", "div": "lw"}.get(op, "ll")
         d = of_size(a[0], to)
         if d is not None:
             s = operand(asm, a[1], source)
@@ -272,7 +272,8 @@ def others(asm, op, a):
     name, size = split_size(op, ("adc", "sbc"))
     if name and n == 2:
         d, s = of_size(a[0], size), of_size(a[1], size)
-        return None if d is None or s is None else words((0xB4 if name == "adc" else 0xB6) + (size == "w") << 8 | s << 4 | d)
+        code = (0xB4 if name == "adc" else 0xB6) + (size == "w")
+        return None if d is None or s is None else words(code << 8 | s << 4 | d)
     if op in ("extsb", "exts", "extsl") and n == 1:
         size, low = {"extsb": ("w", 0), "exts": ("l", 10), "extsl": ("q", 7)}[op]
         r = of_size(a[0], size)

@@ -165,6 +165,7 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("Osborne Computer Corporation/Osborne Executive/x.cpm", bytes("")) == "osborne");
   CHECK(first("Epson QX-10/x.dsk", bytes("")) == "qx10");
   CHECK(first("qx10_flop/x.td0", bytes("")) == "qx10");
+  CHECK(first("Olivetti M20/x.imd", bytes("")) == "m20");
   CHECK(first("Kaypro/x.com", bytes("")) == "kaypro");
   CHECK(first("g/x.com", bytes("")).empty());
   // a game's own folder names no machine
