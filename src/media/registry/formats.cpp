@@ -572,7 +572,9 @@ const auto kFormats = std::to_array<Format>({
              return starts(d, "PC-8801 Tape Image(T88)") ? kSignature : kNo; }, kHeader},
     Format{"lvt", "LVT (PK-01 Lviv)", Kind::Tape, "lvt lvr lv0 lv1 lv2 lv3 lv4 lv5", "lviv", [](Data d, std::uint64_t) {
              return starts(d, "LVOV/2.0/") && d.size() > 16 ? kSignature : kNo; }, kHeader},
-    Format{"phc", "PHC (Sanyo PHC-25)", Kind::Tape, "phc", "phc25", probe<devices::is_phc_tape>,
+    Format{"phc", "PHC (Sanyo PHC-25)", Kind::Tape, "phc", "phc25", [](Data d, std::uint64_t) {
+             // a file that starts with D3s is a PC-6001's or another NEC machine's, which start so too
+             return devices::is_phc_tape(d) && d[0] != devices::kPhcOther ? kSignature : kNo; },
            "it starts as the machine's ROM writes it"},
     Format{"t77", "T77", Kind::Tape, "t77", "fm7", [](Data d, std::uint64_t) {
              return starts(d, "XM7 TAPE IMAGE 0") ? kSignature : kNo; }, kHeader},
