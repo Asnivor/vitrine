@@ -414,6 +414,32 @@ TEST_CASE("uPD765 Read Deleted Data reads on through normal sectors to EOT; Read
   CHECK(r2[5] == 3);
 }
 
+TEST_CASE("uPD765 Read Data with SK skips a deleted sector and still sets Control Mark", "[floppy][upd765]") {
+  // The data sheet's table for SK = 1: a deleted sector isn't read, CM is set, and the command goes on. Electronic
+  // Arts' loader (Super Boulder Dash, IBM PC) asks the BIOS for a deleted sector and looks for CM.
+  Rig rig({sector(1, 0x11), sector(2, 0x22, true), sector(3, 0x33), sector(4, 0x44, true)});
+  const auto read_until_tc = [&](std::uint8_t first) {
+    rig.send({0x66, 0x00, 0, 0, first, 2, 4, 0x2A, 0xFF});
+    const auto data = rig.read_exec(512);
+    rig.fdc.terminal_count();
+    auto r = rig.result();
+    r.push_back(data[0]);
+    return r;
+  };
+  // sector 2 is skipped, 3 read in its place
+  CHECK(read_until_tc(2) == std::vector<std::uint8_t>{0x00, 0x00, 0x40, 0, 0, 4, 2, 0x33});
+  // the deleted sectors after the one wanted are never reached
+  CHECK(read_until_tc(1) == std::vector<std::uint8_t>{0x00, 0x00, 0x00, 0, 0, 2, 2, 0x11});
+  CHECK(read_until_tc(3) == std::vector<std::uint8_t>{0x00, 0x00, 0x00, 0, 0, 4, 2, 0x33});
+  // without TC, to EOT
+  rig.send({0x66, 0x00, 0, 0, 1, 2, 4, 0x2A, 0xFF});
+  const auto data = rig.read_exec(2 * 512);
+  CHECK(data[512] == 0x33);
+  const auto r = rig.result();
+  CHECK(r[1] == kSt1En);
+  CHECK(r[2] == 0x40);
+}
+
 TEST_CASE("uPD765 Write Data round-trips through the flux", "[floppy][upd765]") {
   Rig rig;
   rig.send({0x45, 0x00, 0, 0, 1, 2, 1, 0x2A, 0xFF});

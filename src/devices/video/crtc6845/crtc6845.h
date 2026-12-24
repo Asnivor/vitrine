@@ -60,6 +60,9 @@ public:
     return static_cast<std::uint16_t>((s_.clk ? 1 : 0) | ((s_.ma & 0x3FF) << 1) | ((ra & 0x07) << 11) | ((s_.ma & 0x3000) << 2));
   }
 
+  // A later work-alike of types 1 and 2 whose rows, and the registers that count them, have eight bits where the 6845's
+  // have seven (the Tandy 1000 TL's video chip). Fixed per instance, not state.
+  void set_eight_bit_rows() { row_mask_ = 0xFF; }
   // The Plus ASIC's vertical soft scroll (SSCR bits 6-4); 0 elsewhere.
   void set_soft_scroll_rows(int rows) { s_.soft_scroll_rows = rows; }
   // The second byte of the current character is border though DISPTMG is on (ACCC 17.6.2, 18.3.2).
@@ -365,8 +368,8 @@ private:
   void set_hcc(int v) { s_.hcc = v & 0xFF; }
   [[nodiscard]] int hsc() const { return s_.hsc & 0x0F; }
   void set_hsc(int v) { s_.hsc = v & 0x0F; }
-  [[nodiscard]] int vcc() const { return s_.vcc & 0x7F; }
-  void set_vcc(int v) { s_.vcc = v & 0x7F; }
+  [[nodiscard]] int vcc() const { return s_.vcc & row_mask_; }
+  void set_vcc(int v) { s_.vcc = v & row_mask_; }
   [[nodiscard]] int vsc() const { return s_.vsc & 0x0F; }
   void set_vsc(int v) { s_.vsc = v & 0x0F; }
   [[nodiscard]] int vlc() const { return s_.vlc & 0x1F; }
@@ -478,6 +481,7 @@ private:
   Type type_;
   Listener& l_;
   Traits t_;
+  int row_mask_ = 0x7F;
   State s_;
   State before_wrap_;
   bool has_before_wrap_ = false;

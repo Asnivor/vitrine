@@ -12,4 +12,7 @@ its compatibles.
   the size.
 - **Writes** stay in memory beside the image: it is what a savestate carries, and `contents()` puts them in.
 
+The controllers that use it have folders of their own: `at_fixed_disk/`, `xt_fixed_disk/` and `wd1002/` (the Kaypro
+10's).
+
 Written for Vitrine; nothing is ported. Tests are in `tests/`.

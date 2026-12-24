@@ -42,13 +42,12 @@ enum Register {
   kLightPenLow = 17
 };
 
-// "The total number of 125nS wait states will range from a minimum of 12 to a maximum of 46", the most once a line. The
-// manual doesn't say how that comes about. A turn every sixteen dots, with none for a while in each line, gives both.
+// "The total number of 125nS wait states will range from a minimum of 12 to a maximum of 46." The manual doesn't say
+// how that comes about. A turn every 64 dots gives both, and TOPBENCH's figure of a real one (docs/ibmpc.md, section
+// 10): a byte after another takes two turns of 32 dots, or one of 64.
 constexpr int kLeastWait = 12;
 constexpr int kMostWait = 46;
-constexpr int kTurnDots = 16;
-constexpr int kNoTurnStart = kHorizontalSync;
-constexpr int kNoTurnEnd = kNoTurnStart + 3 * kTurnDots;
+constexpr int kTurnDots = 64;
 
 } // namespace
 
@@ -123,10 +122,7 @@ bool AmstradVideo::on_cursor() const {
 
 int AmstradVideo::wait(std::int64_t time, std::int64_t clock_ticks) const {
   const std::int64_t dot = (time / kDotTicks - character_start_ + line_dot_) % kLineDots;
-  std::int64_t turn = (dot + kTurnDots - 1) / kTurnDots * kTurnDots;
-  if (turn >= kNoTurnStart && turn < kNoTurnEnd) {
-    turn = kNoTurnEnd;
-  }
+  const std::int64_t turn = std::min<std::int64_t>((dot + kTurnDots - 1) / kTurnDots * kTurnDots, kLineDots);
   return std::min(kMostWait, kLeastWait + static_cast<int>((turn - dot) * kDotTicks / clock_ticks));
 }
 
