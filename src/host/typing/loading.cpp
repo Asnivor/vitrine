@@ -3,6 +3,7 @@
 
 #include "host/typing/loading.h"
 
+#include "devices/storage/floppy/formats/m20/m20_disks.h"
 #include "devices/storage/floppy/formats/twiggy/twiggy_image.h"
 #include "devices/storage/program/apple1/apple1_program.h"
 #include "devices/storage/tape/formats/bmjr_tape/bmjr_tape.h"
@@ -1245,6 +1246,10 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "lisa" && model == "1" && devices::is_twiggy_image(data, data.size())) {
     return "~1600{Key Command+Key 1}"; // the boot ROM's menu, whose first entry is the upper drive
+  }
+  if (core == "m20" && !tape && sync.get_bool("card8086") && devices::is_m20_dos_image(data)) {
+    // "Select Alternate CPU (y/n)?": the 8086, whose ROM starts the disk. The memory's test comes first.
+    return std::format("~{}y", 100 + 2 * std::stoi(sync.get_string("memory")));
   }
   if (core == "phc25" && ext == "phc") {
     return phc25_file(data);

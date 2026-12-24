@@ -2157,6 +2157,15 @@ The Mk 1 needs ROS 1.2B and the three BASIC chips. Their dumps hold the same 8K 
 | `poly1.systemdev` | Poly system ROM of the development Poly (slrt15_00f9.bin) | optional | no | `Poly system ROM of the development Poly (slrt15_00f9.bin)`, 4096, `c5c74b0f66e8969c12db03899244e18228be38eb`, ideal |
 | `poly1.proteus` | Proteus ROM, version 3.0 (proteusv30) | **required** | no | `Proteus ROM, version 3.0 (proteusv30)`, 4096, `b00a4c13cb3bb5b1a7b5eabdc0cb0415de001d4d`, ideal<br>`the same, as read from the chip`, 4096, `f73aff8b3d85448f603a2fe807e3a7e02550db27`, ideal |
 
+## Olivetti M20 (`m20`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `m20.rom20f` | M20 ROM, version 2.0f | **required** | no | `m20-20f.bin`, 8192, `149d8513867081d31c73c2965dabb36d5f308041`, ideal |
+| `m20.rom20d` | M20 ROM, version 2.0d | optional | no | `m20-20d.bin`, 8192, `c7cb9d9900b7b5014fcf1ceb2e45a66a91c564d0`, ideal |
+| `m20.rom10` | M20 ROM, version 1.0 | optional | no | `m20.bin`, 8192, `d51025e087a94c55529d7ee8fd18ff4c46d93230`, ideal |
+| `m20.apb1086` | 8086 card (APB 1086) ROM, version 2.0 | optional | no | `apb-1086-2.0.bin`, 16384, `2bb424afd874cc6562e9642780eaac2391308053`, ideal |
+
 ## IQ 151 (`iq151`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

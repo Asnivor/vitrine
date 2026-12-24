@@ -29,6 +29,7 @@
 #include "devices/storage/floppy/formats/flex_dsk/flex_dsk.h"
 #include "devices/storage/floppy/formats/jvc_vdk/jvc_vdk.h"
 #include "devices/storage/floppy/formats/larken/larken.h"
+#include "devices/storage/floppy/formats/m20/m20_disks.h"
 #include "devices/storage/floppy/formats/nib/nib.h"
 #include "devices/storage/floppy/formats/oric/oric_formats.h"
 #include "devices/storage/floppy/formats/p64/p64.h"
@@ -464,6 +465,8 @@ const auto kFormats = std::to_array<Format>({
            whole<devices::has_cortex_trailer, kSignature>, "it ends as the machine's images do"},
     Format{"flexdisk", "DSK (FLEX, Polycorp Poly)", Kind::Disk, "dsk", "poly1", whole<devices::is_flex_disk, kContents>,
            "its size is the one it says"},
+    Format{"m20disk", "sectors (Olivetti M20)", Kind::Disk, "img", "m20", whole<devices::is_m20_image, kContents>,
+           "its first track is as PCOS writes it"},
     Format{"applixdisk", "sectors (Applix 1616)", Kind::Disk, "raw", "applix", nullptr, ""},
     Format{"microbeedisk", "sectors (Microbee)", Kind::Disk, "ss80 ds40 ds80", "microbee", nullptr, ""},
     Format{"hectordisk", "sectors (Hector)", Kind::Disk, "he2 he7 he8 hmd", "hector", nullptr, ""},

@@ -109,6 +109,8 @@ pc98 drive_1 * : itself
 pc98 hard_disk_1 * : itself
 pcw drive_a * : itself
 qx10 disk1 * : itself
+# PCOS and CP/M-8000 start themselves; for an MS-DOS disk with the 8086 card, loading.cpp types the ROM's answer
+m20 disk1 * : itself
 sc3000 disk * : itself
 smc777 disk1 * : itself
 x1 drive_0 * : itself

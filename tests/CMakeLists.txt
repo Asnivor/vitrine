@@ -111,6 +111,8 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/osborne/tests/osborne_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/kaypro/tests/kaypro_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/qx10/tests/qx10_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/m20/tests/m20_board_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/m20/tests/m20_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/i8253/tests/i8253_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/mc6846/tests/mc6846_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/thomson/tests/thomson_tests.cpp
@@ -296,6 +298,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/atom/tests/atom_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/controllers/disk2/tests/disk2_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/apple/tests/apple_disk_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/m20/tests/m20_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/sorcerer/tests/sorcerer_format_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/z80ctc/tests/z80ctc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/z80dart/tests/z80dart_tests.cpp

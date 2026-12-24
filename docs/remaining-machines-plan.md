@@ -31,7 +31,7 @@ Within a group the order is easiest and best supplied first, so that whatever is
 | 18 | [Soviet machines, second part](#ussr3) | DVK-1 to DVK-3; UT-88; Micro-80; Partner 01.01 | done; the Irisha is left out |
 | 19 | [Hungary, Yugoslavia and Romania](#eastb) | HomeLab 2, 3 and 4 with BraiLab; Galeb; Orao; CoBra | zxclones2 merged, for the CoBra only |
 | 20 | [Last models of existing cores](#models3) | Atari STacy; Macintosh Classic; Apple IIc Plus; Ivel Ultra | falcon, colourmac merged (they change those cores) |
-| 21 | [Olivetti M20](#m20) | Olivetti M20 | a free place |
+| 21 | [Olivetti M20](#m20) | Olivetti M20 | written, see [m20.md](m20.md) |
 | 22 | [Peters Plus Sprinter](#sprinter) | Sprinter Sp2000 | zxclones2 merged |
 | 23 | [Commander X16](#x16) | Commander X16 | a free place |
 | 24 | [ZX Spectrum Next and Elwro 800 Junior](#specnext) | ZX Spectrum Next; Elwro 800 Junior | zxclones2 merged (it changes the Spectrum core) |

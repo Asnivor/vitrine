@@ -368,6 +368,8 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/sam/sam_formats.cpp
   storage/floppy/formats/oric/oric_formats.cpp
   storage/floppy/formats/oric/oric_formats.h
+  storage/floppy/formats/m20/m20_disks.cpp
+  storage/floppy/formats/m20/m20_disks.h
   storage/floppy/formats/sorcerer/sorcerer_formats.cpp
   storage/floppy/formats/sorcerer/sorcerer_formats.h
   storage/floppy/formats/thomson/sap.cpp
@@ -712,6 +714,15 @@ target_sources(vitrine_devices PRIVATE
   cpu/k1801vm1/pdp11_disassembler.cpp
   cpu/k1801vm1/pdp11_disassembler.h)
 
+# Zilog's Z8001 (the Olivetti M20) and its disassembler.
+target_sources(vitrine_devices PRIVATE
+  cpu/z8000/z8000_disassembler.cpp
+  cpu/z8000/z8000_disassembler.h
+  cpu/z8000/z8000_registers.cpp
+  cpu/z8000/z8000_registers.h
+  cpu/z8000/z8001.h
+  cpu/z8000/z8001.inl)
+
 # The 15IE terminal's processor, a board of TTL chips.
 target_sources(vitrine_devices PRIVATE
   cpu/ie15/ie15.h)
@@ -815,6 +826,8 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/w65816/tests/w65816_program_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/w65816/tests/w65816_single_step_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m740/tests/m740_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z8000/tests/z8001_capture_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z8000/tests/z8001_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/upd7801/tests/upd7801_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/adb_gs/tests/adb_gs_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/apple_rtc/tests/apple_rtc_tests.cpp

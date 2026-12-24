@@ -441,6 +441,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "qx10") {
     return find_bezel(sync.get_string("video") == "colour" ? "cm8833" : "qx10");
   }
+  if (core == "m20") {
+    return find_bezel("m20");
+  }
   if (core == "lynx") {
     // the Lynx had an aerial lead and an RGB socket; most were tuned into a television (the manual's first
     // chapter is all tuning), and Camputers sold a monitor for the 512-pixel 128K picture
