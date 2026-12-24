@@ -110,8 +110,11 @@ constexpr int kCopReady = 0x08;
 constexpr int kCopNoNmi = 0x04;
 constexpr int kCopSwitchUp = 0x08;
 
-constexpr int kPowerSettle = 5;       // milliseconds for which the switch reads as pressed after the power comes on
-constexpr int kFirstPress = 100;      // and for which it is pressed to start the machine
+// How long the switch reads as pressed after the power comes on, in milliseconds. A capacitor (C33 of the drawing
+// 050-4033, 47 uF into about 5K) holds the line low as long as it charges, by which the COP421's program notices that
+// its own alarm turned the machine on: the Office System starts again so.
+constexpr int kPowerSettle = 500;
+constexpr int kFirstPress = 100;      // milliseconds for which it is pressed to start the machine
 constexpr int kNmiClocks = 256;       // long enough for the processor to see it
 constexpr int kMouseCycles = 246;     // of the COP: a step each way at most every millisecond
 constexpr int kMouseLimit = 512;
