@@ -15,6 +15,7 @@ A working log for the branch `cl/dos8088`; it goes when the work is done.
 - Not offered: the Apricot F10 (its hard disk's controller isn't known).
 - Shared additions: `Z80Dart`'s synchronous modes, `Scn2661` (new), `I8085::call_interrupt()`, `Mcs48::p2_pins()`,
   `I8086Unit`'s optional `bus_ready()`.
-- Cards: done for the Apricots (the Portable its own, a XEN-xi for the others) and the Z-100 (a Z-89). None for the
-  Victor 9000: Commons has no photograph of one, nor of anything that looks like it, so the launcher shows its name.
+- Cards: the Portable has its own, and a later XEN-xi stands in for the PC and the Xi. The F1, F2, Victor 9000 and Z-100
+  have none: Commons has no photograph of them (`ui/models/README.md`).
+- To watch in the first run: whether the PC's ROM setting up its 8255 leaves a stray character in the printer's output.
 - A merge fault cost the builds asked for before 824ce9a: `src/cores/CMakeLists.txt` had two lines joined.

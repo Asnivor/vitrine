@@ -315,7 +315,7 @@ const auto kFormats = std::to_array<Format>({
              return devices::is_pc98_fdi(d, size) ? kSignature : kNo; }, "its header and its length agree"},
     Format{"apridisk", "Apridisk (ACT Apricot)", Kind::Disk, "dsk", "apricot", probe<devices::is_apridisk>, kHeader},
     Format{"victor9000", "Victor 9000 sectors", Kind::Disk, "img", "victor9000",
-           [](Data d, std::uint64_t) { return devices::VictorDisk::is_image(d) ? kSignature : kNo; },
+           [](Data d, std::uint64_t) { return devices::VictorDisk::is_image(d) ? kContents : kNo; },
            "its label and its length agree"},
     Format{"nfd", "NFD (T98-Next)", Kind::Disk, "nfd", "pc98", probe<devices::is_nfd>, kHeader},
     Format{"scl", "SCL (TR-DOS files)", Kind::Disk, "scl", "zxspectrum", probe<devices::is_scl>, kHeader},
