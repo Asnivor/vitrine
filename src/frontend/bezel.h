@@ -62,6 +62,7 @@ struct BezelTube {
     Slot = 1,      // in-line guns behind a slot mask: RGB stripes broken into staggered slots
     Aperture = 2,  // an aperture grille: unbroken RGB stripes
     Dot = 3,       // a delta-gun shadow mask: RGB dots in triangles
+    Lcd = 4,       // no tube but a liquid crystal panel: flat, without a beam's lines
   };
   Mask mask = None;
   float triads_across = 0;  // phosphor triads across the picture
@@ -671,6 +672,156 @@ inline constexpr BezelLabel kLisaLabels[] = {
     {"VITRINE", 0.880f, 0.900f, 0.022f, 0x5A5340, BezelLabel::Plate, true},
 };
 
+// The Cambridge Z88's lid (1988), measured from a photograph of one from above (Wikimedia Commons, "Cambridge Z88
+// (1988) (24493869868).jpg"): black plastic, the display let into it, and on the silver strip below the display the
+// keys PipeDream uses.
+inline constexpr BezelShape kZ88Shapes[] = {
+    {0.063f, 0.511f, 0.937f, 0.708f, BezelShape::Plate, 0xA9AEB1},
+    {0.1905f, 0.522f, 0.1913f, 0.697f, BezelShape::Plate, 0x3A3D40},
+    {0.3195f, 0.522f, 0.3203f, 0.697f, BezelShape::Plate, 0x3A3D40},
+    {0.4405f, 0.522f, 0.4413f, 0.697f, BezelShape::Plate, 0x3A3D40},
+    {0.5625f, 0.522f, 0.5633f, 0.697f, BezelShape::Plate, 0x3A3D40},
+    {0.6885f, 0.522f, 0.6893f, 0.697f, BezelShape::Plate, 0x3A3D40},
+    {0.8095f, 0.522f, 0.8103f, 0.697f, BezelShape::Plate, 0x3A3D40},
+    {0.0f, 0.722f, 1.0f, 0.934f, BezelShape::Plate, 0x2A2B2D}, // the coarse band above the hinge
+};
+inline constexpr BezelLabel kZ88Labels[] = {
+    {"Z88", 0.092f, 0.128f, 0.050f, 0xE4E6E8, BezelLabel::Small, false},
+    {"ON/OFF: both SHIFT keys", 0.0700f, 0.5390f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"Insert character", 0.0700f, 0.5745f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"◇ U", 0.1654f, 0.5745f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"Insert reference", 0.0700f, 0.6100f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"◇ K", 0.1654f, 0.6100f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"Insert/overtype", 0.0700f, 0.6455f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"◇ V", 0.1654f, 0.6455f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"Insert row", 0.0700f, 0.6810f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"◇ N", 0.1654f, 0.6810f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"Delete last character", 0.1950f, 0.5390f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"DEL", 0.2894f, 0.5390f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"Delete character", 0.1950f, 0.5745f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"◇ G", 0.2894f, 0.5745f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"Delete to end of line", 0.1950f, 0.6100f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"◇ D", 0.2894f, 0.6100f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"Delete word", 0.1950f, 0.6455f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"◇ T", 0.2894f, 0.6455f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"Delete row", 0.1950f, 0.6810f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"◇ Y", 0.2894f, 0.6810f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"Escape (abort)", 0.3240f, 0.5390f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"ESC", 0.4154f, 0.5390f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"Delete character", 0.3240f, 0.5745f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"SHIFT DEL", 0.3782f, 0.5745f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"Mark", 0.3240f, 0.6100f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"◇ Z", 0.4154f, 0.6100f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"Clear marks", 0.3240f, 0.6455f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"◇ Q", 0.4154f, 0.6455f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"Delete row", 0.3240f, 0.6810f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"◇ DEL", 0.4030f, 0.6810f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"Edit expression", 0.4450f, 0.5390f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"◇ X", 0.5354f, 0.5390f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"Column width", 0.4450f, 0.5745f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"◇ W", 0.5354f, 0.5745f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"Reformat paragraph", 0.4450f, 0.6100f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"◇ R", 0.5354f, 0.6100f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"Swap case", 0.4450f, 0.6455f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"◇ S", 0.5354f, 0.6455f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"Next option", 0.4450f, 0.6810f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"◇ J", 0.5354f, 0.6810f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"Options", 0.5670f, 0.5390f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"◇ O", 0.6584f, 0.5390f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"Recalculate", 0.5670f, 0.5745f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"◇ A", 0.6584f, 0.5745f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"Set margin", 0.5670f, 0.6100f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"◇ H", 0.6584f, 0.6100f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"Margin left", 0.5670f, 0.6455f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"□ ←", 0.6584f, 0.6455f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"Margin right", 0.5670f, 0.6810f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"□ →", 0.6584f, 0.6810f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"Previous word", 0.6930f, 0.5390f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"SHIFT ←", 0.7586f, 0.5390f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"Next word", 0.6930f, 0.5745f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"SHIFT →", 0.7586f, 0.5745f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"Screen up", 0.6930f, 0.6100f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"SHIFT ↑", 0.7586f, 0.6100f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"Screen down", 0.6930f, 0.6455f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"SHIFT ↓", 0.7586f, 0.6455f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"Previous column", 0.6930f, 0.6810f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"SHIFT TAB", 0.7462f, 0.6810f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"Beginning of line", 0.8140f, 0.5390f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"◇ ←", 0.9064f, 0.5390f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"End of line", 0.8140f, 0.5745f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"◇ →", 0.9064f, 0.5745f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"Top of column", 0.8140f, 0.6100f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"◇ ↑", 0.9064f, 0.6100f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"Bottom of column", 0.8140f, 0.6455f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"◇ ↓", 0.9064f, 0.6455f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"Next column", 0.8140f, 0.6810f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+    {"TAB", 0.9064f, 0.6810f, 0.0165f, 0x1E2022, BezelLabel::Small, false},
+};
+
+// The TRS-80 Model 100's case above its keys (1983), measured from a photograph of one from above (Wikimedia Commons,
+// "Radio Shack TRS-80 Model 100.jpg"): beige plastic, the LCD deep in a black frame with the numbers of the function keys
+// under it, and at the right the plate and the low-battery lamp. The Tandy 102's has another plate.
+inline constexpr BezelShape kModel100Shapes[] = {
+    {0.846f, 0.214f, 0.955f, 0.652f, BezelShape::Plate, 0x17181A},
+    {0.850f, 0.226f, 0.951f, 0.640f, BezelShape::Plate, 0xB9BBBE},
+    {0.854f, 0.236f, 0.947f, 0.368f, BezelShape::Plate, 0x1B1C1F},
+    {0.854f, 0.460f, 0.947f, 0.628f, BezelShape::Plate, 0x1B1C1F},
+    {0.867f, 0.740f, 0.878f, 0.776f, BezelShape::RoundButton, 0x5A1A1C},
+};
+inline constexpr BezelLabel kModel100Labels[] = {
+    {"= 1 =", 0.1683f, 0.8340f, 0.0190f, 0xD8D6CC, BezelLabel::Small, true},
+    {"= 2 =", 0.2492f, 0.8340f, 0.0190f, 0xD8D6CC, BezelLabel::Small, true},
+    {"= 3 =", 0.3301f, 0.8340f, 0.0190f, 0xD8D6CC, BezelLabel::Small, true},
+    {"= 4 =", 0.4110f, 0.8340f, 0.0190f, 0xD8D6CC, BezelLabel::Small, true},
+    {"= 5 =", 0.4919f, 0.8340f, 0.0190f, 0xD8D6CC, BezelLabel::Small, true},
+    {"= 6 =", 0.5728f, 0.8340f, 0.0190f, 0xD8D6CC, BezelLabel::Small, true},
+    {"= 7 =", 0.6537f, 0.8340f, 0.0190f, 0xD8D6CC, BezelLabel::Small, true},
+    {"= 8 =", 0.7346f, 0.8340f, 0.0190f, 0xD8D6CC, BezelLabel::Small, true},
+    {"VITRINE", 0.9005f, 0.302f, 0.046f, 0xF0F0EE, BezelLabel::Plate, true},
+    {"TRS-80", 0.9005f, 0.416f, 0.030f, 0x1B1C1F, BezelLabel::Plate, true},
+    {"MODEL 100", 0.9005f, 0.500f, 0.027f, 0xF0F0EE, BezelLabel::Plate, true},
+    {"PORTABLE", 0.9005f, 0.544f, 0.027f, 0xF0F0EE, BezelLabel::Plate, true},
+    {"COMPUTER", 0.9005f, 0.588f, 0.027f, 0xF0F0EE, BezelLabel::Plate, true},
+};
+inline constexpr BezelShape kTandy102Shapes[] = {
+    {0.853f, 0.214f, 0.955f, 0.560f, BezelShape::Plate, 0xA08F70},
+    {0.856f, 0.224f, 0.952f, 0.550f, BezelShape::Plate, 0x2B2C2B},
+    {0.872f, 0.640f, 0.883f, 0.676f, BezelShape::RoundButton, 0x5A1A1C},
+};
+inline constexpr BezelLabel kTandy102Labels[] = {
+    {"= 1 =", 0.1683f, 0.8340f, 0.0190f, 0xD8D6CC, BezelLabel::Small, true},
+    {"= 2 =", 0.2492f, 0.8340f, 0.0190f, 0xD8D6CC, BezelLabel::Small, true},
+    {"= 3 =", 0.3301f, 0.8340f, 0.0190f, 0xD8D6CC, BezelLabel::Small, true},
+    {"= 4 =", 0.4110f, 0.8340f, 0.0190f, 0xD8D6CC, BezelLabel::Small, true},
+    {"= 5 =", 0.4919f, 0.8340f, 0.0190f, 0xD8D6CC, BezelLabel::Small, true},
+    {"= 6 =", 0.5728f, 0.8340f, 0.0190f, 0xD8D6CC, BezelLabel::Small, true},
+    {"= 7 =", 0.6537f, 0.8340f, 0.0190f, 0xD8D6CC, BezelLabel::Small, true},
+    {"= 8 =", 0.7346f, 0.8340f, 0.0190f, 0xD8D6CC, BezelLabel::Small, true},
+    {"VITRINE", 0.904f, 0.292f, 0.042f, 0xC0AE8A, BezelLabel::Plate, true},
+    {"102", 0.904f, 0.362f, 0.046f, 0xC0AE8A, BezelLabel::Plate, true},
+    {"PORTABLE", 0.904f, 0.448f, 0.026f, 0xC0AE8A, BezelLabel::Plate, true},
+    {"COMPUTER", 0.904f, 0.494f, 0.026f, 0xC0AE8A, BezelLabel::Plate, true},
+};
+
+// The Tandy 200's lid (1984), measured from a photograph (Wikimedia Commons, "Tandy 102 and 200.jpg"): the larger LCD in a
+// grey-green frame, and the two rubber feet that meet the case when it is closed.
+inline constexpr BezelShape kTandy200Shapes[] = {
+    {0.008f, 0.014f, 0.030f, 0.056f, BezelShape::RoundButton, 0x9A958E},
+    {0.970f, 0.014f, 0.992f, 0.056f, BezelShape::RoundButton, 0x9A958E},
+    {0.030f, 0.066f, 0.970f, 0.070f, BezelShape::Groove, 0},
+    {0.030f, 0.950f, 0.970f, 0.954f, BezelShape::Groove, 0},
+};
+inline constexpr BezelLabel kTandy200Labels[] = {
+    {"= 1 =", 0.2088f, 0.8830f, 0.0130f, 0xC9C8B8, BezelLabel::Small, true},
+    {"= 2 =", 0.2916f, 0.8830f, 0.0130f, 0xC9C8B8, BezelLabel::Small, true},
+    {"= 3 =", 0.3744f, 0.8830f, 0.0130f, 0xC9C8B8, BezelLabel::Small, true},
+    {"= 4 =", 0.4573f, 0.8830f, 0.0130f, 0xC9C8B8, BezelLabel::Small, true},
+    {"= 5 =", 0.5401f, 0.8830f, 0.0130f, 0xC9C8B8, BezelLabel::Small, true},
+    {"= 6 =", 0.6229f, 0.8830f, 0.0130f, 0xC9C8B8, BezelLabel::Small, true},
+    {"= 7 =", 0.7057f, 0.8830f, 0.0130f, 0xC9C8B8, BezelLabel::Small, true},
+    {"= 8 =", 0.7885f, 0.8830f, 0.0130f, 0xC9C8B8, BezelLabel::Small, true},
+};
+
 // Tatung's colour monitor, as sold beside the Einstein, from a photograph (Wikimedia Commons, "Tatung RGB
 // monitor.jpg"): a dark brown-black case, a deep stepped black surround, and on the chin the badge (VITRINE
 // here) at the right, "RGB Monitor" lettered in red at the lower left, the flap and the power button.
@@ -903,6 +1054,17 @@ inline constexpr BezelModel kBezelModels[] = {
     {"cm8", "Tandy CM-8 colour monitor", 0.145f, 0.155f, 0.185f, 0.21f, 0.030f, 0.048f, 0.905f, 0.02f, 0.06f,
      0xD5D1C6, 0x232326, bezel_detail::kCubShapes, bezel_detail::kCm8Labels, -1.0f,
      {BezelTube::Slot, 385.0f, 0.3f}},  // a 14" colour monitor's tube, as the Cub's (an estimate)
+    {"z88", "Cambridge Z88", 0.085f, 0.085f, 0.71f, 1.68f, 0.066f, 0.185f, 0.511f, 0.06f, 0.0f,
+     0x1D1E20, 0x0D0D0E, bezel_detail::kZ88Shapes, bezel_detail::kZ88Labels, 0.02f, {BezelTube::Lcd}},
+    {"m100", "TRS-80 Model 100", 0.203f, 0.3245f, 0.302f, 0.298f, 0.0876f, 0.136f, 0.857f, 0.05f, 0.0f,
+     0xD9D6C9, 0x151517, bezel_detail::kModel100Shapes, bezel_detail::kModel100Labels, 0.02f, {BezelTube::Lcd},
+     0.1676f},
+    {"t102", "Tandy 102", 0.203f, 0.3245f, 0.302f, 0.298f, 0.0876f, 0.136f, 0.857f, 0.05f, 0.0f,
+     0xD9D6C9, 0x151517, bezel_detail::kTandy102Shapes, bezel_detail::kTandy102Labels, 0.02f, {BezelTube::Lcd},
+     0.1676f},
+    {"t200", "Tandy 200", 0.243f, 0.25f, 0.24f, 0.19f, 0.059f, 0.139f, 0.899f, 0.03f, 0.0f,
+     0xD8D5CC, 0x5C5D52, bezel_detail::kTandy200Shapes, bezel_detail::kTandy200Labels, 0.01f, {BezelTube::Lcd},
+     0.075f},
     {"tatung", "Tatung colour monitor", 0.12f, 0.12f, 0.12f, 0.30f, 0.045f, 0.045f, 0.84f, 0.015f, 0.05f,
      0x262322, 0x151312, bezel_detail::kTatungShapes, bezel_detail::kTatungLabels, -1.0f,
      {BezelTube::Slot, 400.0f, 0.3f}},  // a 14" colour monitor's tube (an estimate)
