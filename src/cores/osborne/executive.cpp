@@ -29,6 +29,7 @@
 #include <span>
 #include <stdexcept>
 #include <string>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -281,7 +282,7 @@ private:
   }
   // What an address reaches, leaving out the ROM. Machine is const or not.
   template <class Machine>
-  [[nodiscard]] static auto& place(Machine& m, std::uint16_t address) {
+  [[nodiscard]] static std::conditional_t<std::is_const_v<Machine>, const std::uint8_t&, std::uint8_t&> place(Machine& m, std::uint16_t address) {
     if (address >= kCommonStart) {
       return m.ram_[address];
     }

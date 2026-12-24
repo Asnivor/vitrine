@@ -964,3 +964,13 @@ one that TC stops in don't count, and MT still goes on to the second side.
 
 **Evidence:** *Super Boulder Dash* (Electronic Arts, IBM PC) reads a random deleted sector through the BIOS, which sets SK, and looks for CM.
 `[upd765]` "uPD765 Read Data with SK skips a deleted sector and still sets Control Mark".
+
+## 2026-12-24 06:27 +0000: the uPD765 ends READ DATA at an ID with a CRC error
+
+A sector whose ID has a CRC error had its data transferred, and its data field's error and mark reported too. The data sheet has the command
+end there: DE without DD, no data.
+
+**Vitrine:** `src/devices/storage/floppy/controllers/upd765/upd765.cpp`.
+
+**Evidence:** Electronic Arts' loader (*Super Boulder Dash*, *One-on-One*, IBM PC) wants ST0 40h, ST1 20h, ST2 0 of such sectors.
+`[upd765]` "uPD765 Read Data of a sector whose ID has a CRC error ends there with Data Error alone".

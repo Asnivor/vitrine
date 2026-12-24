@@ -8,6 +8,7 @@
 #include "media/medium/odd_disks.h"
 
 #include "common/compress.h"
+#include "devices/storage/floppy/analysis/gcr_disk_info.h"
 #include "devices/storage/floppy/formats/acorn/archimedes_formats.h"
 #include "devices/storage/floppy/formats/agat/agat_disk.h"
 #include "devices/storage/floppy/formats/apple/apple_disk.h"
@@ -139,7 +140,8 @@ std::unique_ptr<FilingSystem> filing_system(const std::shared_ptr<const Source>&
   // the surest marks first; DFS has the least of one
   for (const auto open :
        {open_iso9660, open_mac, open_amiga_dos, open_pfs3, open_adfs, open_qdos, open_prodos, open_apple_dos, open_mdos,
-        open_opus_dos, open_lynx_dos, open_rt11, open_sega_dos, open_trdos, +[](std::shared_ptr<const Source> s) { return open_mgt(std::move(s)); },
+        open_opus_dos, open_lynx_dos, open_pcos, open_rt11, open_sega_dos, open_trdos,
+        +[](std::shared_ptr<const Source> s) { return open_mgt(std::move(s)); },
         open_cbm_dos, open_fat, +[](std::shared_ptr<const Source> s) { return open_acorn_dfs(std::move(s)); }}) {
     if (open == static_cast<decltype(open)>(open_trdos)) { // its table is a surer mark than those from here on
       if (auto files = open_disk_basic(source, layout)) {
@@ -418,6 +420,35 @@ devices::FluxDisk recorded_disk(const Format& f, const std::vector<std::uint8_t>
                                                   : devices::load_disk_image(data);
 }
 
+std::optional<devices::GcrDisk> commodore_from_cells(const devices::FluxDisk& disk) {
+  devices::GcrDisk out;
+  int recorded = 0, own = 0;
+  for (int cylinder = 0; cylinder < disk.cylinders(); ++cylinder) {
+    const auto track = disk.track(cylinder, 0);
+    if (track == nullptr || track->cell_count() == 0) {
+      continue;
+    }
+    ++recorded;
+    devices::GcrDisk::Track to;
+    to.bit_count = static_cast<std::uint32_t>(track->cell_count());
+    to.bits.resize((to.bit_count + 7) / 8);
+    for (std::uint32_t i = 0; i < to.bit_count; ++i) {
+      to.set_bit(i, track->cell(static_cast<int>(i)));
+    }
+    // its sectors' headers say which track it is, however the image counts them
+    const auto blocks = devices::gcr_track_blocks(to);
+    const auto header = std::ranges::find_if(blocks, &devices::GcrBlock::header_ok);
+    if (header == blocks.end() || header->header_track < 1 ||
+        header->header_track * 2 > devices::GcrDisk::kHalfTracks) {
+      continue;
+    }
+    ++own;
+    to.zone = static_cast<std::uint8_t>(devices::gcr_zone(header->header_track));
+    out.tracks[static_cast<std::size_t>(header->header_track - 1) * 2] = std::move(to);
+  }
+  return own * 2 > recorded ? std::optional(std::move(out)) : std::nullopt;
+}
+
 namespace {
 
 // The disk's sectors as a plain image, from any format that isn't one already.
@@ -442,8 +473,17 @@ void decode(Medium& m, const Format& f, const std::vector<std::uint8_t>& data) {
   }
   const auto disk = recorded_disk(f, data);
   auto flux = flat_image(disk);
+  if (flux.source == nullptr && f.id == "ipf") {
+    if (const auto commodore = commodore_from_cells(disk)) {
+      m.sectors = std::make_shared<MemorySource>(devices::to_d64(*commodore));
+      if (!devices::sectors_all_read(*commodore)) {
+        m.problem = kUnread;
+      }
+      return;
+    }
+  }
   if (flux.source == nullptr) {
-    m.problem = "no sector on it can be read";
+    m.problem = "no sector on it can be read: it is blank, or its tracks are of its own kind";
     return;
   }
   if (flux.layout.odd_sectors != 0 && decode_uneven(m, disk)) {
@@ -475,7 +515,7 @@ void settle(Medium& m) {
   }
   const auto files = m.volumes.front().files->name();
   const auto fits = [&](const Format& f) {
-    static constexpr std::array<std::pair<std::string_view, std::string_view>, 18> kUsual = {
+    static constexpr std::array<std::pair<std::string_view, std::string_view>, 20> kUsual = {
         {{"Commodore", "d64 d71 d81 d80 d82"},
          {"AmigaDOS", "adf hdf"},
          {"PFS3", "hdf"},
@@ -493,6 +533,8 @@ void settle(Medium& m) {
          {"Agat DOS", "agat aim"},
          {"RT-11", "sectors bkd"},
          {"Luxor", "abc"},
+         {"CP/M (Juku)", "juk"},
+         {"CP/M (IQ 151)", "iqd"},
          {"", "sectors hdf"}}};
     const auto usual = std::ranges::find_if(kUsual, [&](const auto& u) { return files.starts_with(u.first); });
     return usual->second.find(f.id) != std::string_view::npos;
@@ -638,7 +680,7 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
             return track.bytes(0, static_cast<std::size_t>(track.size()));
           }));
     } else if (is_one_of(f->id,
-                         {"edsk", "dsk", "hfe", "hxcmfm", "scp", "ipf", "ctraw", "udi", "fdi", "td0", "d88",    "pc98fdi", "nfd",
+                         {"edsk", "dsk", "hfe", "hxcmfm", "scp", "ipf", "ctraw", "udi", "fdi", "td0", "anadisk", "d88",    "pc98fdi", "nfd",
                           "scl",  "trd", "g64", "g71", "p64", "oric",  "msa", "stx", "imd",    "woz",     "nib",
                           "dim",  "apd", "jfd", "dmk", "jv3", "jv1",   "sad", "sdf", "sbt", "c64nib", "nbz"})) {
       if (data != nullptr) {

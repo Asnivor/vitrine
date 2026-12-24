@@ -286,8 +286,10 @@ TEST_CASE("Video Genie: the 1980 machine has no lower case, the Genie I has (loc
     run(*s, 1);
     return bus.peek(kScreen);
   };
-  CHECK(stored("VideoGenie") == 0x21);
-  CHECK(stored("GenieI") == kSmallA);
+  const auto genie_1980 = stored("VideoGenie"); // (outside CHECK, which takes a skip for a failure)
+  const auto genie_i = stored("GenieI");
+  CHECK(genie_1980 == 0x21);
+  CHECK(genie_i == kSmallA);
 }
 
 TEST_CASE("Video Genie: the extension ROM's monitor starts from SYSTEM (local)", "[trs80][genie][local]") {

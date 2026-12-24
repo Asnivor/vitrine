@@ -72,6 +72,10 @@ TEST_CASE("RK tape: GAM has no sync byte and the RKM/RK8 half-bits are longer", 
   const std::int64_t rkm_samples = (256 + 1 + 2) * 8 * 2 * 22;
   CHECK(total_periods(rkm[0]) == rkm_samples * 3500000LL / 44000);
 
+  const auto rk14 = read_rk_cas(image, RkFormat::Rk14);
+  const auto rk10 = read_rk_cas(image, RkFormat::Rk10);
+  CHECK(rk14[0].periods.size() == rk10[0].periods.size());
+  CHECK(rk14[0].periods[1] > rk10[0].periods[1]);
   const auto rk8 = read_rk_cas(image, RkFormat::Rk60);
   check_first_bit(rk8[0], 60);
   const std::int64_t rk8_samples = (256 + 1 + 2) * 8 * 2 * 60;

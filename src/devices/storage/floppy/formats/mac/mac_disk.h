@@ -55,4 +55,15 @@ struct WrittenMacDisk {
 [[nodiscard]] WrittenMacDisk write_mac_disk(const MacDisk& disk);
 [[nodiscard]] std::vector<std::uint8_t> write_moof(const SonyDisk& disk);
 
+// The parts that the first Lisa's disks share with the Macintosh's: a header's five codes, a data field's (the sector's
+// number, its 524 bytes and their checksums), the sectors that a track holds, and a DiskCopy 4.2 image around sectors
+// and tags (`header` gives its name and format).
+[[nodiscard]] std::vector<std::uint8_t> encode_mac_header(unsigned cylinder, unsigned sector, unsigned high,
+                                                          unsigned format);
+[[nodiscard]] std::vector<std::uint8_t> encode_mac_data(unsigned sector, std::span<const std::uint8_t> contents);
+[[nodiscard]] std::vector<std::optional<MacSector>> read_mac_sectors(const SonyDisk::Track& track, std::size_t count);
+[[nodiscard]] std::vector<std::uint8_t> write_disk_copy(std::span<const std::uint8_t> header,
+                                                        std::span<const std::uint8_t> data,
+                                                        std::span<const std::uint8_t> tags, std::uint8_t encoding);
+
 } // namespace vitrine::devices

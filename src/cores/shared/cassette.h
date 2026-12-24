@@ -13,6 +13,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace vitrine::cores {
@@ -39,6 +40,10 @@ public:
   void add_buttons(emu::ControllerDefinition& controller);
   // The buttons pressed this frame.
   void sample(const emu::InputFrame& input);
+
+  // Something to do to each tape as it is read, whatever its format.
+  using Amend = std::function<void(std::vector<devices::TapeBlock>&)>;
+  void amend_with(Amend amend) { amend_ = std::move(amend); }
 
   [[nodiscard]] bool ear() { return deck_.ear_bit(clock_); }
   void output(bool level) { deck_.record_level(level, clock_); }
@@ -81,6 +86,7 @@ private:
   [[nodiscard]] std::string button_name(Button button) const;
 
   Reader reader_;
+  Amend amend_;
   int number_;
   const std::int64_t& clock_;
   std::int64_t run_down_;     // how long the motor takes to stop

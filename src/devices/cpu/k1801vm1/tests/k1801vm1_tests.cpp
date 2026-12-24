@@ -46,6 +46,8 @@ struct Bus {
   std::uint8_t requests = 0;
   std::uint16_t vector = 0060;
   int resets = 0;
+  std::uint16_t hole = 0170000; // nothing replies here either
+  bool memory_at_top = false; // with it the console mode has somewhere to save its state
 
   static constexpr std::uint16_t kTop = 0170000;
 
@@ -76,7 +78,7 @@ struct Bus {
   }
 
   std::int64_t reply(std::uint16_t address, std::int64_t strobe, std::int64_t at_once) const {
-    if (address >= kTop) {
+    if ((address >= kTop && !memory_at_top) || address == hole) {
       return kK1801NoReply;
     }
     if (memory != Memory::Rom && address < 0x8000) {
@@ -101,7 +103,7 @@ struct Bus {
     return reply(address, strobe, K1801Vm1<Bus>::kWriteAtOnce);
   }
   std::uint16_t read_word(std::uint16_t address, std::int64_t time) {
-    if (address >= kTop) {
+    if (address >= kTop && !memory_at_top) {
       log.push_back({false, address, time - K1801Vm1<Bus>::kReadAtOnce});
       return (address & 0xFFFE) == kSystemRegister ? 0100200 : 0;
     }
@@ -109,7 +111,7 @@ struct Bus {
   }
   void write_word(std::uint16_t address, std::uint16_t value, std::int64_t time) {
     log.push_back({true, address, time, value});
-    if (address < kTop) {
+    if (address < kTop || memory_at_top) {
       put(address & 0xFFFE, value);
     }
   }
@@ -431,6 +433,42 @@ TEST_CASE("1801VM1: traps, interrupts and the console mode", "[k1801vm1]") {
     machine.steps(1);
     CHECK(machine.cpu.instruction_address() == 0120000);
     CHECK(machine.bus.get(0774) == kProgramInRom + 2);
+  }
+  SECTION("with memory for it the console mode saves its state and holds up interrupts") {
+    constexpr std::uint16_t kSavedCounter = 0177674;
+    constexpr std::uint16_t kSavedStatus = 0177676;
+    machine.bus.memory_at_top = true;
+    machine.bus.put(kSystemRegister, 0100000);
+    machine.program(0160002, {0120000, 02340});
+    machine.program(0120000, {0000012}); // START
+    machine.program(kProgramInRom, {0000000, 0000240, 0000240});
+    machine.begin(kProgramInRom, kRegisters);
+    machine.steps(1);
+    CHECK(machine.cpu.instruction_address() == 0120000);
+    CHECK(machine.cpu.psw() == 02340);
+    CHECK(machine.bus.get(kSavedCounter) == kProgramInRom + 2);
+    CHECK(machine.bus.get(kSavedStatus) == 0340);
+    CHECK((machine.bus.get(kSystemRegister) & 010) != 0);
+    machine.bus.requests = kK1801Halt; // held up by the status
+    machine.steps(1);
+    CHECK(machine.cpu.instruction_address() == kProgramInRom + 2);
+    CHECK(machine.cpu.psw() == 0340);
+    CHECK((machine.bus.get(kSystemRegister) & 010) == 0);
+  }
+  SECTION("a status with bit 10 or 11 sends a bus error to the console") {
+    machine.bus.memory_at_top = true;
+    machine.bus.hole = 0140000;
+    machine.bus.put(kSystemRegister, 0100000);
+    machine.bus.put(0177674, 0120400);
+    machine.bus.put(0177676, 02340);
+    machine.program(0160002, {0120000, 02340});
+    machine.program(0120400, {0005037, 0140000}); // CLR @#140000
+    machine.program(kProgramInRom, {0000012});
+    machine.begin(kProgramInRom, kRegisters);
+    machine.steps(1);
+    CHECK(machine.cpu.instruction_address() == 0120400);
+    machine.steps(1);
+    CHECK(machine.cpu.instruction_address() == 0120000);
   }
   SECTION("a stack that isn't there is the end") {
     machine.program(kProgramInRom, {0104000});
