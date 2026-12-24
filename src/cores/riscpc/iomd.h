@@ -104,6 +104,8 @@ public:
   [[nodiscard]] SerialPort& mouse() { return mouse_; }
 
   // The speeds that the program has set.
+  // The video memory is taken for 64 bits wide, which it is when both its banks are fitted.
+  [[nodiscard]] bool wide_video_ram() const { return (refresh_ & 0x40) != 0; }
   [[nodiscard]] std::uint8_t rom_control(int bank) const { return rom_control_[static_cast<std::size_t>(bank)]; }
   [[nodiscard]] std::uint8_t clock_control() const { return clock_control_; }
 
@@ -179,6 +181,8 @@ private:
   std::uint32_t video_current_ = 0;
   std::uint32_t video_end_ = 0;
   std::uint32_t video_start_ = 0;
+  std::uint32_t video_current_low_ = 0; // the low four bits, which only the ROM's self-test looks at
+  std::uint32_t video_start_low_ = 0;
   std::uint32_t video_init_ = 0;
   std::uint8_t video_control_ = 0;
 

@@ -18,6 +18,8 @@ public:
   static constexpr unsigned kLatchA = 0x03350040;
   static constexpr unsigned kLatchB = 0x03350018;
   explicit Floppy(bool super_io = false);
+  // The combined chip is a later one, whose floppy controller has the 82077's commands (the Risc PC's).
+  void use_82077() { pc_.i82077 = true; }
 
   // The drive's light, lit while its motor runs (as the drive's own LED follows its motor-on line).
   [[nodiscard]] bool light_on() const override { return drive_.motor_on; }

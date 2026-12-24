@@ -104,6 +104,7 @@ void Arm32<Link>::run(std::int64_t until) {
     std::uint32_t instruction;
     if (pipeline_count_ > 0) [[unlikely]] {
       instruction = pipeline_[0];
+      time_ += clock_;
       pipeline_[0] = pipeline_[1];
       --pipeline_count_;
       update_attention();

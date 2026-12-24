@@ -389,6 +389,8 @@ TEST_CASE("The Next without a program shows the 48K's BASIC", "[specnext]") {
   TestMachine machine("specnext", "next");
   machine.run(150);
   CHECK(machine.lit_pixels() > 100);
+  machine.press({"Key Return"}); // the ROM waits for a key under its copyright line
+  machine.run(20);
   CHECK(machine.peek(0x5C3A) == 0xFF); // BASIC's variables: no error
 }
 

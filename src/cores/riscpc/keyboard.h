@@ -32,6 +32,8 @@ public:
   Movement take_movement(int most);
   [[nodiscard]] std::uint8_t buttons() const { return mouse_buttons_; }
 
+  // Delete held by the machine itself, for a first start (Machine::set_up).
+  void hold_delete(bool on) { delete_held_ = on; }
   [[nodiscard]] devices::AtKeyboard& keyboard() { return keyboard_; }
   void sync_state(emu::StateArchive& archive);
 
@@ -52,6 +54,7 @@ private:
   int x_ = 0;
   int y_ = 0;
   std::uint8_t mouse_buttons_ = 0;
+  bool delete_held_ = false;
 };
 
 } // namespace vitrine::cores::riscpc

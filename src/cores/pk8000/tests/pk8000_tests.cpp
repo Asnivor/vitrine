@@ -231,7 +231,13 @@ TEST_CASE("PK8000 CP/M starts from a card (local)", "[pk8000][local]") {
   TestMachine machine("pk8000", "hobby");
   machine.insert_file("hdd", kSoftware / "disks/emu80-cf.img");
   machine.run(500);
-  CHECK(machine.lit_pixels() > 200);
+  CHECK(machine.lit_pixels() > 100); // its name and the prompt
+  machine.press({"Key D"});
+  machine.press({"Key I"});
+  machine.press({"Key R"});
+  machine.press({"Key Enter"});
+  machine.run(400);
+  CHECK(machine.lit_pixels() > 5000);
   CHECK(in_memory(machine, "TETRIS")); // the directory has been read
   cores::testing::check_replay(machine, 120, [](int frame) {
     return frame % 20 < 5 ? std::vector<std::string>{"Key D"} : std::vector<std::string>{};

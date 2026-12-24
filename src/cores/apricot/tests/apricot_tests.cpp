@@ -73,10 +73,10 @@ TEST_CASE("Apricot F1: the ROM starts, and a workstation disk after it", "[apric
   CHECK(machine.lit_pixels() > 1000);
   check_controls(machine);
   // The ROM waits ten seconds for the keyboard to send the time.
-  const std::vector<std::uint8_t> before = machine.memory(0x4000, 0x400);
+  const std::vector<std::uint8_t> before = machine.memory(0x8000, 0x400);
   machine.press({"Key Time"});
   machine.run(1500);
-  CHECK(machine.memory(0x4000, 0x400) != before);
+  CHECK(machine.memory(0x8000, 0x400) != before);
 }
 
 TEST_CASE("Apricot F2: a run goes on from a savestate as it went", "[apricot][local]") {

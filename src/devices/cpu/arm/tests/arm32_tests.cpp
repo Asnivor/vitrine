@@ -89,9 +89,10 @@ TEST_CASE_METHOD(Machine, "ARM32 starts as a 26-bit processor", "[arm32]") {
            0,
            0xE33FF102}); // TEQP PC, #&80000000
   cpu.reset();
-  step(3);
+  step(2);
   CHECK(cpu.reg(1) == 0x0C00000B); // PC with I, F and the supervisor's mode
   CHECK(cpu.reg(14) == 0x0C00000B);
+  step();
   CHECK(cpu.cpsr() == 0x80000000); // User26, interrupts on
   CHECK(cpu.user());
 }

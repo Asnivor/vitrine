@@ -34,6 +34,7 @@ constexpr std::uint32_t kVideoSpace = 0x03400000;
 constexpr std::uint32_t kVideoEnd = 0x03800000;
 constexpr std::uint32_t kRomControlFirst = 0x80;
 constexpr std::uint32_t kRomControlLast = 0x84;
+constexpr std::uint32_t kRefresh = 0x8C;
 constexpr std::uint32_t kPortRegister = 0x00;
 constexpr std::uint32_t kRequestA = 0x14;
 
@@ -135,7 +136,8 @@ Board::Memory Board::memory(std::uint32_t physical) {
   case 1:
     return rom_memory(physical);
   case 2:
-    if (video_ram_.empty()) {
+    // One bank alone answers for every other word of the wide setting. The ROM tries that first, to learn the size.
+    if (video_ram_.empty() || (video_ram_.size() == kMegabyte && iomd_.wide_video_ram())) {
       return {nothing_.data(), false, kDramFirst, kDramNext};
     }
     return {video_ram_.data() + (physical & (video_ram_.size() - 1) & ~std::size_t{kPage - 1}), true, kDramFirst,
@@ -234,8 +236,10 @@ std::uint32_t Board::read_device(std::uint32_t physical, bool /*byte*/) {
     value = iomd_.read(offset, cpu_.time());
   } else if ((physical & kPeripheral) == kButtonSpace) {
     // The Risc PC's mouse buttons in bits 6 to 4, low when down, and a VGA monitor's identity in bit 0.
+    // Bit 7 is held low by the link that protects the CMOS memory. RISC OS puts its own settings there, when the sum is
+    // wrong or Delete is held at power-on, only with the link away.
     const std::uint8_t buttons = keyboard_.buttons();
-    value = 0xFFFFFF7E;
+    value = 0xFFFFFFFE;
     if (model_.risc_pc()) {
       value &= ~(((buttons & devices::Ps2Mouse::kLeft) != 0 ? 0x40u : 0u) |
                  ((buttons & devices::Ps2Mouse::kMiddle) != 0 ? 0x20u : 0u) |
@@ -258,7 +262,7 @@ void Board::write_device(std::uint32_t physical, std::uint32_t value, bool /*byt
     iomd_.write(offset, value, cpu_.time());
     if (offset == kPortRegister) {
       cmos_.drive(iomd_.i2c_pins());
-    } else if (offset == kRomControlFirst || offset == kRomControlLast) {
+    } else if (offset == kRomControlFirst || offset == kRomControlLast || offset == kRefresh) {
       cpu_.memory_changed();
     }
   } else if (physical >= kCombinedStart && physical < kCombinedEnd) {

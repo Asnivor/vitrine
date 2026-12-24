@@ -307,11 +307,11 @@ std::uint32_t Iomd::read(std::uint32_t offset, std::int64_t time) {
   case kCursorInit:
     return cursor_init_;
   case kVideoCurrent:
-    return video_current_ & kPhysical;
+    return video_current_ | video_current_low_;
   case kVideoEnd:
     return video_end_;
   case kVideoStart:
-    return video_start_;
+    return video_start_ | video_start_low_;
   case kVideoInit:
     return video_init_;
   case kVideoControl:
@@ -418,12 +418,14 @@ void Iomd::write(std::uint32_t offset, std::uint32_t value, std::int64_t time) {
     break;
   case kVideoCurrent:
     video_current_ = value & kPhysical;
+    video_current_low_ = value & 0xF;
     break;
   case kVideoEnd:
     video_end_ = value & 0x00FFFFF0;
     break;
   case kVideoStart:
     video_start_ = value & kPhysical;
+    video_start_low_ = value & 0xF;
     break;
   case kVideoInit:
     video_init_ = value & kPhysical;
@@ -539,6 +541,8 @@ void Iomd::sync_state(emu::StateArchive& archive) {
     archive.sync("VideoCurrent", video_current_);
     archive.sync("VideoEnd", video_end_);
     archive.sync("VideoStart", video_start_);
+    archive.sync("VideoCurrentLow", video_current_low_);
+    archive.sync("VideoStartLow", video_start_low_);
     archive.sync("VideoInit", video_init_);
     archive.sync("VideoControl", video_control_);
     for (Buffer& buffer : sound_) {

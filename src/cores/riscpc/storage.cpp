@@ -58,6 +58,7 @@ void HardDisk::write_sector(std::uint32_t block, std::span<const std::uint8_t, k
 }
 
 Storage::Storage(bool cdrom) : cdrom_(cdrom) {
+  floppy_.use_82077();
   slots_.push_back(floppy_.slots()[0]);
   slots_.push_back({"hard_disk", "Hard disk", {"hdf", "img", "hda", "chd"}});
   if (cdrom) {

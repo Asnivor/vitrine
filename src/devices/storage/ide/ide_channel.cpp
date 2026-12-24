@@ -156,8 +156,10 @@ void IdeChannel::fail(Unit& unit, int error) {
 // ---- registers ----
 
 std::uint8_t IdeChannel::alternate_status() const {
-  // Drive 0 answers for a drive 1 that is not there, with nothing.
-  return selected().status;
+  // Drive 0 answers for a drive 1 that is not there, with nothing. For a missing drive 0 nobody answers, and the cable
+  // pulls line 7 down: not busy, so that nobody waits a minute for it (RISC OS's ADFS did).
+  const Unit& unit = selected();
+  return unit.kind == Kind::None && &unit == &units_[0] ? 0x7F : unit.status;
 }
 
 std::uint8_t IdeChannel::read(int reg) {

@@ -133,6 +133,7 @@ constexpr Key kRow5[] = {{"Left Ctrl", "Ctrl", "", 0x14, 1.5f},
                          {"KP 0", "0", "", 0x70, 2},
                          {"KP .", ".", "", 0x71, 1}};
 
+constexpr std::uint16_t kDelete = 0xE071;
 constexpr std::array<std::span<const Key>, 6> kRows = {kRow0, kRow1, kRow2, kRow3, kRow4, kRow5};
 
 std::string control(const Key& key) { return "Key " + std::string(key.name); }
@@ -160,13 +161,16 @@ Keyboard::Keyboard(emu::ControllerDefinition& controller) {
 }
 
 void Keyboard::update(const emu::InputFrame& input) {
+  // A key held through the keyboard's self-test is sent when that ends: how RISC OS sees the Delete, or R or T, that is
+  // held while the machine is switched on. Until then every key is let go, which a testing keyboard doesn't report.
   std::size_t index = 0;
   for (const auto& row : kRows) {
     for (const Key& key : row) {
       if (key.name.empty()) {
         continue;
       }
-      const bool down = input.pressed(controls_[index]);
+      const bool down = !keyboard_.self_testing() &&
+                        (input.pressed(controls_[index]) || (delete_held_ && key.code == kDelete));
       if (down != down_[index]) {
         down_[index] = down;
         keyboard_.key(key.code, down);
@@ -253,6 +257,7 @@ void Keyboard::sync_state(emu::StateArchive& archive) {
     archive.sync("X", x_);
     archive.sync("Y", y_);
     archive.sync("MouseButtons", mouse_buttons_);
+    archive.sync("DeleteHeld", delete_held_);
   });
 }
 

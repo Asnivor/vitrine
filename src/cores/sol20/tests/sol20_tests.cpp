@@ -47,6 +47,8 @@ void type(TestMachine& machine, std::string_view text) {
       machine.press({"Key Return"});
     } else if (character == '+') {
       machine.press({"Key Pad +"});
+    } else if (character == '=') {
+      machine.press({"Key Shift", "Key -"});
     } else {
       machine.type(std::string_view(&character, 1));
     }
@@ -86,8 +88,7 @@ TEST_CASE("Sol-20 personality modules boot to a prompt (local)", "[sol20][local]
   for (const char* monitor : {"solos", "consol", "dpmon"}) {
     DYNAMIC_SECTION(monitor) {
       TestMachine machine("sol20", "sol-20", {{"monitor", std::string(monitor)}});
-      machine.run(kBootFrames);
-      CHECK(machine.lit_pixels() > 5); // a prompt
+      CHECK(machine.run_until([&] { return machine.lit_pixels() > 5; }, 200)); // a prompt, or CONSOL's cursor alone
       cores::testing::check_controls(machine);
     }
   }

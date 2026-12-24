@@ -13,6 +13,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <numeric>
 #include <stdexcept>
 #include <utility>
 
@@ -155,10 +156,13 @@ public:
   const ControllerDefinition& controller() const override { return controller_; }
   FrameResult run_frame(const InputFrame& input, RunFlags) override {
     if (input.pressed(power_)) {
+      count_hard_disks();
       board_->power_on();
     } else if (input.pressed(reset_)) {
+      count_hard_disks();
       board_->reset();
     }
+    set_up();
     board_->keyboard().update(input);
     board_->controller().clear_polled();
     const std::int64_t start = board_->cpu().time();
@@ -194,9 +198,65 @@ public:
       archive.sync("Lag", counters_.lag_count);
       archive.sync("IsLag", counters_.is_lag);
       archive.sync("Interrupt", interrupt_);
+      archive.sync("SetUp", set_up_frames_);
+      archive.sync("Settled", settled_frames_);
+      archive.sync("SettingsSeen", settings_seen_);
       board_->sync_state(archive);
       monitor_.sync_state(archive);
     });
+  }
+
+  // ---- The CMOS memory's settings ----
+  static constexpr std::size_t kSettings = 0x10; // the clock's registers come before them
+  static constexpr std::size_t kChecksum = 0x3F;
+  static constexpr std::size_t kDrives = 0xC7;       // ADFS's: bits 7 and 6 count the IDE disks
+  static constexpr std::size_t kStart = 0x50;
+  static constexpr int kStartFromDisk = 0x10;
+  static constexpr std::uint8_t kChecksumStart = 1;
+  [[nodiscard]] std::uint8_t settings_sum() const {
+    const auto& bytes = board_->cmos().bytes_;
+    const int sum = std::accumulate(bytes.begin() + kSettings, bytes.end(), int{kChecksumStart}) - bytes[kChecksum];
+    return static_cast<std::uint8_t>(sum);
+  }
+  // ADFS waits a minute for each disk it was told of and can't find, and looks for no others: its owner would say
+  // *Configure IDEDiscs after fitting or removing one, and *Configure NoBoot without one, as the later RISC OSes stop with
+  // a message when they can't start from it.
+  void count_hard_disks() {
+    auto& bytes = board_->cmos().bytes_;
+    if (bytes[kChecksum] != settings_sum()) {
+      return;
+    }
+    const int count = board_->storage().hard_disk_fitted() ? std::max(bytes[kDrives] >> 6, 1) : 0;
+    if (count != bytes[kDrives] >> 6) {
+      bytes[kStart] = static_cast<std::uint8_t>((bytes[kStart] & ~kStartFromDisk) | (count != 0 ? kStartFromDisk : 0));
+    }
+    bytes[kDrives] = static_cast<std::uint8_t>((bytes[kDrives] & 0x3F) | count << 6);
+    bytes[kChecksum] = settings_sum();
+  }
+  // A machine whose CMOS memory has never been filled starts at the Supervisor with a picture for a television. Its owner
+  // would switch it on once with Delete held, which puts Acorn's settings in, then set the number of hard disks and start
+  // it again: so does this, by itself. (RISC OS keeps a copy of the settings in its memory, so a change needs the start.)
+  void set_up() {
+    constexpr int kSettled = 25; // frames without a change, when RISC OS has written them all
+    if (set_up_frames_ == 0) {
+      return;
+    }
+    const auto& bytes = board_->cmos().bytes_;
+    const bool filled = bytes[kChecksum] == settings_sum();
+    if (counters_.frame == 0 && filled) {
+      set_up_frames_ = 0;
+      count_hard_disks();
+      return;
+    }
+    settled_frames_ = filled && bytes[kChecksum] == settings_seen_ ? settled_frames_ + 1 : 0;
+    settings_seen_ = bytes[kChecksum];
+    --set_up_frames_;
+    if (settled_frames_ == kSettled) {
+      set_up_frames_ = 0;
+      count_hard_disks();
+      board_->reset();
+    }
+    board_->keyboard().hold_delete(set_up_frames_ > 0 && !filled);
   }
 
   // ---- SaveRam: the CMOS memory, with its clock ----
@@ -375,6 +435,9 @@ private:
   devices::MultisyncTimebase monitor_{devices::MonitorScan::akf18()};
   AudioView audio_{};
   bool interrupt_ = false; // one has just been taken
+  int set_up_frames_ = 500; // how many more a first start may take
+  int settled_frames_ = 0;
+  std::uint8_t settings_seen_ = 0;
   BusDomain bus_{*this};
   ByteSpanDomain ram_domain_{"DRAM", board_->ram()};
   ByteSpanDomain video_ram_domain_{"VRAM", board_->video_ram()};

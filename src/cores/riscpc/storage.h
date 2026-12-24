@@ -56,6 +56,7 @@ public:
   [[nodiscard]] std::int64_t next_event() const;
 
   [[nodiscard]] archimedes::Floppy& floppy() { return floppy_; }
+  [[nodiscard]] bool hard_disk_fitted() const { return hard_disks_.current_entry() != nullptr; }
   [[nodiscard]] devices::IdeChannel& ide() { return ide_; }
   // The CD's sound, a pair at 44,100 Hz.
   [[nodiscard]] bool cd_playing() { return cdrom_ && ide_.cd(1).playing(); }

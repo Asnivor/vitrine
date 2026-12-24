@@ -35,6 +35,12 @@ cards, the network, and the A7000+'s floating-point unit (RISC OS uses its own e
 `vitrine-cli media create adfs-hard-disk new.hdf --size 100` makes a hard disk that is formatted already. The media tool
 in the program offers the same.
 
+**The first start** takes about five seconds longer. A machine whose CMOS memory has never been filled comes up at the
+Supervisor, without colours; its owner would switch it on once with Delete held, which puts Acorn's settings in, then tell it how many
+hard disks it has and start it again. The core does that by itself. The CMOS memory is saved with the machine, and at each switching
+on or reset the number of hard disks in it is made that of the ones fitted: ADFS waits a minute for a disk that isn't there. Without
+one, starting from disk is switched off as well, as RISC OS 3.60 and 3.71 stop with a message when they can't.
+
 RISC OS is in ROM and starts at its desktop. A disk's files open with a click on its drive's picture and a double click;
 nothing is typed.
 
