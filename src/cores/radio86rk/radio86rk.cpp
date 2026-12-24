@@ -1300,7 +1300,8 @@ public:
         "Radio-86RK",
         "Radio-86RK",
         "Vitrine contributors",
-        "The Soviet 8080-based home computer family: the Radio-86RK (32K and 16K), Mikrosha, Apogey BK-01 and Partner 01.01, "
+        "The Soviet 8080-based home computer family: the Radio-86RK (32K and 16K), Mikrosha, Apogey BK-01 and "
+        "Partner 01.01, "
         "with the 8275 CRT controller and 8257 DMA display and cassette tape loading.",
         "Radio magazine", 1986};
     return kInfo;
@@ -1322,7 +1323,8 @@ public:
     static const SettingsSchema kSync = [] {
       SettingsSchema schema;
       schema.add_enum("model", "Model",
-                      "The machine: the Radio-86RK (32K, the default; 16K), the Mikrosha, the Apogey BK-01 or the Partner 01.01.",
+                      "The machine: the Radio-86RK (32K, the default; 16K), the Mikrosha, the Apogey BK-01 or "
+                      "the Partner 01.01.",
                       "Radio-86RK",
                       {{"Radio-86RK", "Radio-86RK (32K)"},
                        {"Radio-86RK 16K", "Radio-86RK (16K)"},

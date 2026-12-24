@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-// What is where on the card, how the picture is laid out and how the line's speed is chosen are as MAME's dvk_ksm.cpp has
-// them (BSD-3-Clause, Sergey Svishchev).
+// What is where on the card, how the picture is laid out and how the line's speed is chosen are as MAME's dvk_ksm.cpp
+// has them (BSD-3-Clause, Sergey Svishchev).
 
 #include "cores/dvk/terminal.h"
 

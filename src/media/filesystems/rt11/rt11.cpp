@@ -58,8 +58,9 @@ std::string date_of(unsigned word) {
   return month < 1 || month > 12 || day == 0 ? std::string{} : std::format("{}-{:02}-{:02}", year, month, day);
 }
 
-// An RX01's disk, whose image has its sectors as they lie on the disk: 77 tracks of 26 sectors of 128 bytes. RT-11 leaves
-// out the first track, puts a file's next sector two further on, and starts each track six sectors later than the last.
+// An RX01's disk, whose image has its sectors as they lie on the disk: 77 tracks of 26 sectors of 128 bytes. RT-11
+// leaves out the first track, puts a file's next sector two further on, and starts each track six sectors later than
+// the last.
 class Rx01Source final : public Source {
 public:
   static constexpr std::uint64_t kDisk = 77 * 26 * 128;

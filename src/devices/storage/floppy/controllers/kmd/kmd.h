@@ -22,9 +22,9 @@ public:
   virtual bool kmd_write(std::uint32_t address, std::uint16_t value) = 0;
 };
 
-// The КМД, the floppy controller of the later DVKs, whose disks RT-11 calls MY. A program writes a command, waits for the
-// request for data and writes the address of four words that say the rest; the controller then does all of it by itself
-// and moves the data straight to and from memory.
+// The КМД, the floppy controller of the later DVKs, whose disks RT-11 calls MY. A program writes a command, waits for
+// the request for data and writes the address of four words that say the rest; the controller then does all of it by
+// itself and moves the data straight to and from memory.
 //
 // Written from descriptions of the registers in simh-dvk's pdp11_kmd.c (Serge Vakulenko, GPL-2.0-or-later) and dvk-fpga
 // (AGPL-3.0, read for facts), and from what the MC1201.02's ROM and RT-11's MY.SYS do with them.

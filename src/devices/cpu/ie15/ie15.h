@@ -15,8 +15,8 @@
 namespace vitrine::devices {
 
 // The processor of the 15IE-00-013 terminal, which has no name of its own: a board of TTL chips with an accumulator,
-// two banks of sixteen registers, 4K of program and no stack. A subroutine's return address is kept in a register, so the
-// registers have the 12 bits of an address, of which the arithmetic uses the low 8. Its zero flag means "all ones".
+// two banks of sixteen registers, 4K of program and no stack. A subroutine's return address is kept in a register, so
+// the registers have the 12 bits of an address, of which the arithmetic uses the low 8. Its zero flag means "all ones".
 //
 // What it asks of the terminal:
 //   std::uint8_t fetch(std::uint16_t address);          // of the 4K

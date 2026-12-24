@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-// The codes and what they mean were read out of the КСМ's ROM, which has a table of them; the places of the keys are the
-// LK201's, whose copy the keyboard is, with the Soviet standard's letters.
+// The codes and what they mean were read out of the КСМ's ROM, which has a table of them; the places of the keys are
+// the LK201's, whose copy the keyboard is, with the Soviet standard's letters.
 
 #include "cores/dvk/keyboard.h"
 

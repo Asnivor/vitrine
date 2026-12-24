@@ -49,8 +49,8 @@ bool tape_playing(TestMachine& machine) { return machine.session().core().servic
 
 void type(TestMachine& machine, std::string_view text) { machine.type(text, kKeyFrames, kKeyFrames); }
 
-// The monitor's command, and the tape started when it waits for one. The Kristall-2 gives up if it hears nothing, so there
-// the tape runs first.
+// The monitor's command, and the tape started when it waits for one. The Kristall-2 gives up if it hears nothing, so
+// there the tape runs first.
 void load_tape(TestMachine& machine, int frames = 20000, bool tape_first = false) {
   if (tape_first) {
     machine.press({"Play Tape"}, 1, 0);
@@ -233,7 +233,8 @@ TEST_CASE("Micro-80 programs start (local)", "[ut88][local]") {
   constexpr const char* kBasic = "Mikro-80 BASIC (1984)(-).rk8";
   constexpr const char* kCrossChase = "Cross Chase (2021-05-13)(Caruso, Fabrizio).rk8";
   for (const Case& one : {Case{"micro-80", "original", kBasic, "BASIC"},
-                          Case{"micro-80", "original", kCrossChase, "C R O S S"}, Case{"micro-80", "rk", kBasic, "BASIC"},
+                          Case{"micro-80", "original", kCrossChase, "C R O S S"},
+                          Case{"micro-80", "rk", kBasic, "BASIC"},
                           Case{"radio-99dm", "radio-99dm", kBasic, "BASIC"},
                           Case{"kristall-2", "kristall-2", kBasic, "BASIC"},
                           Case{"kristall-2", "kristall-2", kCrossChase, "C R O S S"}}) {

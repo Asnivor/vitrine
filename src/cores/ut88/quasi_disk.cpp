@@ -46,7 +46,8 @@ std::size_t QuasiDisk::add(std::vector<std::uint8_t> image, std::string name) {
   }
   const std::uint64_t hash = fnv1a64(std::as_bytes(std::span(image)));
   image.resize(own_.bytes.size(), 0);
-  return enqueue(std::move(name), hash, std::make_shared<QuasiDiskContents>(QuasiDiskContents{std::move(image), false}));
+  return enqueue(std::move(name), hash,
+                 std::make_shared<QuasiDiskContents>(QuasiDiskContents{std::move(image), false}));
 }
 
 std::optional<emu::MediaBay::Written> QuasiDisk::written(std::size_t index) const {

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-// The DVK: its console line, its graphics card and its keyboards by themselves, and with the ROMs the console, BASIC and
-// FOCAL in ROM, RT-11 from both kinds of disk with its commands typed, and states that replay.
+// The DVK: its console line, its graphics card and its keyboards by themselves, and with the ROMs the console, BASIC
+// and FOCAL in ROM, RT-11 from both kinds of disk with its commands typed, and states that replay.
 
 #include "cores/dvk/console.h"
 #include "cores/dvk/graphics.h"

@@ -15,11 +15,11 @@
 namespace vitrine::devices {
 
 // DEC's RX11 with its RX01, two 8-inch drives of 77 tracks and 26 sectors of 128 bytes, and the Soviet controllers
-// that behave as it does: RT-11's DX. The controller has a buffer of one sector. A program fills or empties it a byte at a
-// time, and has it written to the disk or read from it by giving a sector and a track.
+// that behave as it does: RT-11's DX. The controller has a buffer of one sector. A program fills or empties it a byte
+// at a time, and has it written to the disk or read from it by giving a sector and a track.
 //
-// Written from the registers as DEC's RX01 documents describe them, and from what the MC1201.01's ROM and RT-11's DX.SYS
-// do with them.
+// Written from the registers as DEC's RX01 documents describe them, and from what the MC1201.01's ROM and RT-11's
+// DX.SYS do with them.
 class Rx01 {
 public:
   static constexpr std::size_t kDrives = 2;

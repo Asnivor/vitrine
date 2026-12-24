@@ -510,11 +510,14 @@ public:
       schema.option_models("start", "rom", {dvk::kModel1, dvk::kModel2});
       schema
           .add_enum("rom", "Language in ROM",
-                    "It takes the place of 8K of the memory, which RT-11 then can't use: leave it out to start a disk.", "none",
+                    "It takes the place of 8K of the memory, which RT-11 then can't use: leave it out to start a disk.",
+                    "none",
                     {{"basic", "BASIC"}, {"focal", "FOCAL"}, {"none", "None"}})
           .for_models({dvk::kModel1, dvk::kModel2});
       schema.add_bool("timer", "50 Hz timer",
-                      "The switch for the clock's interrupts. BASIC in ROM needs it off: its own code lies at their vector.", true);
+                      "The switch for the clock's interrupts. BASIC in ROM needs it off: "
+                      "its own code lies at their vector.",
+                      true);
       schema.add_bool("graphics", "Graphics card", "The KGD, 400x286 dots over the text.", true)
           .for_models({dvk::kModel3});
       return schema;

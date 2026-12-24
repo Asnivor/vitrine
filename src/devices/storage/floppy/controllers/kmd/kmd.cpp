@@ -208,7 +208,8 @@ void Kmd::find_sector() {
         continue;
       }
       const std::int64_t revolution = drive().cycles_per_revolution();
-      const std::int64_t end = (found.data_start_cell + kSectorBytes * kCellsPerByte) * revolution / track->cell_count();
+      const std::int64_t end =
+          (found.data_start_cell + kSectorBytes * kCellsPerByte) * revolution / track->cell_count();
       const std::int64_t length = std::int64_t{kSectorBytes} * kCellsPerByte * revolution / track->cell_count();
       std::int64_t wait = (end - drive().rotation_cycles()) % revolution;
       if (wait < length) {

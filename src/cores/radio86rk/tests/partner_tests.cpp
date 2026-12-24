@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-// The Partner 01.01 (local firmware): its monitor, BASIC in ROM, a tape, CP/M from a disk, the colour board, and states.
+// The Partner 01.01 (local firmware): its monitor, BASIC in ROM, a tape, CP/M from a disk, the colour board, and
+// states.
 
 #include "cores/radio86rk/partner.h"
 #include "cores/registry.h"
@@ -125,7 +126,8 @@ std::size_t slot_taking(host::Session& session, std::string_view extension) {
 
 std::size_t colours_shown(host::Session& session) {
   const auto view = session.core().video();
-  const std::set<std::uint32_t> colours(view.pixels, view.pixels + static_cast<std::ptrdiff_t>(view.width) * view.height);
+  const std::set<std::uint32_t> colours(view.pixels,
+                                        view.pixels + static_cast<std::ptrdiff_t>(view.width) * view.height);
   return colours.size();
 }
 

@@ -170,7 +170,8 @@ bool zx81_starts_itself(Bytes d) {
   return d.size() < 0x80 || word(0x4029) != word(0x400C);
 }
 
-// A UT-88's, Micro-80's or Partner's tape: the monitor's command to run what it loaded, which starts at its first address.
+// A UT-88's, Micro-80's or Partner's tape: the monitor's command to run what it loaded, which starts at its first
+// address.
 std::string rk_command(Bytes d) {
   constexpr std::uint8_t kSync = 0xE6; // some files keep the end of the leader
   const std::size_t at = !d.empty() && d[0] == kSync ? 1 : 0;

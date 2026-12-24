@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-// The Partner 01.01 (Партнер 01.01, 1987), the Radio-86RK's relative with 64K of RAM, BASIC and an assembler in ROM, and
-// slots for modules: here the floppy controller and the МЦПГ, the colour board. A PROM sends each 2K of the CPU's
+// The Partner 01.01 (Партнер 01.01, 1987), the Radio-86RK's relative with 64K of RAM, BASIC and an assembler in ROM,
+// and slots for modules: here the floppy controller and the МЦПГ, the colour board. A PROM sends each 2K of the CPU's
 // addresses to a memory or to a module's window, by the map a port has chosen.
 //
 //   &D800  8275       &D900  8255      &DA00  the map (bits 4 to 7)     &DB00  8257
@@ -727,7 +727,8 @@ private:
     std::uint32_t* out = framebuffer_.data() + static_cast<std::ptrdiff_t>(y) * kWidth + column * kCellPixels;
 
     // the character ROM's banks, by its address lines
-    const int bank = (pin(attributes::kHlgt) ? 1 : 0) | (pin(attributes::kGpa0) ? 2 : 0) | (pin(attributes::kGpa1) ? 4 : 0);
+    const int bank = (pin(attributes::kHlgt) ? 1 : 0) | (pin(attributes::kGpa0) ? 2 : 0) |
+                       (pin(attributes::kGpa1) ? 4 : 0);
     constexpr int kBankSize = 0x400;
     int dots = ~characters_[static_cast<std::size_t>(bank * kBankSize + character * 8 + line)];
     dots = pin(attributes::kVsp) ? 0 : dots;
@@ -838,7 +839,8 @@ void Link::write(std::uint16_t address, std::uint8_t value) {
   machine_->tape_skip_.wrote(address, value);
   machine_->write_memory(address, value);
 }
-// The ports are memory: IN and OUT reach them with the port's number in both halves of the address, as on the Radio-86RK.
+// The ports are memory: IN and OUT reach them with the port's number in both halves of the address, as on the
+// Radio-86RK.
 std::uint8_t Link::input(std::uint8_t port) {
   return machine_->read_memory(static_cast<std::uint16_t>((port << 8) | port));
 }
