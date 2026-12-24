@@ -235,7 +235,6 @@ zx81 disk lark : open
 zxspectrum disk ctr dsk fdi hfe hxcstream img ipf mgt raw : open
 zxspectrum mdr1 mdr : open
 zxspectrum disk scl scp trd udi : open
-zxspectrum rzx rzx : open
 
 # A Lisa 1 with its own 5.25" disk gets a script, for its boot ROM asks which drive to start from (loading.cpp)
 lisa drive_a * : itself
