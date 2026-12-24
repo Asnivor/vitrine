@@ -57,6 +57,10 @@ The BIOS (1.07): settings, diagnostics and the turning logo, with sound. **Vyper
 `.imd` and `.scp`. After "PRESS ANY KEY" the title stays for about a minute, while the game reads one sector in each turn of
 the disk.
 
+Our own test ROM (`tests/roms/mindset`) tests RAM, the video memory, each picture mode, the coprocessor, the
+mailboxes, both sound channels, the record of a PC's ports and every key, with programs of ours for the controllers
+too.
+
 ## 8. Not done
 
 - **Cartridges**: no dump of one is known.

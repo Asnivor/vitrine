@@ -7,7 +7,7 @@ For whoever goes on with this work (branch `cl/i186`). Removed when it is finish
 | Nimbus, Mindset, Compis, :YES | run their software; see each one's document |
 | Nimbus's hard disk: `HDFORM` with the empty list of defects, `FORMAT`, starting from it | to try with the next build |
 | On-screen keyboards and bezels in the GUI | to look at |
-| Test ROMs of our own | none: `tools/testrom` has no 8086 assembler |
+| Test ROMs of our own | all four, with `tools/testrom/cpu_8086.py`; run with the program of 9ea7d07, their digests from it |
 | Debug build, full suite, removal of this file | last |
 
 - MM58174 (`src/devices/rtc/mm58174`) is `cl/pcfam`'s, unchanged: a merge takes either.

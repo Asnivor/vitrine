@@ -68,6 +68,10 @@ system starts by itself. The disks of system 2, which is CP/M-86, have no FAT di
 | System 2 (CP/M-86, START 2.1) | The menu, chosen from with the keyboard; the lists of programs and files; the keyboard's sound |
 | MS-DOS 3.20 (June 1987) on the Compis II | Starts, asks for the date and time, takes what is typed |
 
+Our own test ROM (`tests/roms/compis`) tests RAM, the graphics chip's memory and figures on both boards, all the
+timers, the 8255, the 8274, the clock, the 8087, the keyboard both ways and every key, with a program of ours in the
+keyboard.
+
 ## 9. Not done
 
 - **The cassette port** and **the hard disk** (a SASI board).
