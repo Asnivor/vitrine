@@ -244,7 +244,6 @@ Neither have the Toshiba Pasopia and Pasopia 7, for the same reason.
 | `archimedes/aa3020.png`, `archimedes/aa3010.png` | [Acorn Archimedes A3020 ( Bletchley Park, translucent ).png](https://commons.wikimedia.org/wiki/File:Acorn_Archimedes_A3020_(_Bletchley_Park,_translucent_).png). The keyboard unit alone, cut out along the case's edges; the A3010 has the same case (with green function keys) | Marcin Wichary | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
 | `ql/ql.png`, `ql/ql_us.png`, `ql/ql_de.png`, `ql/ql_es.png`, `ql/ql_it.png`, `ql/ql_gr.png` | [Sinclair QL Top (cutout).png](https://commons.wikimedia.org/wiki/File:Sinclair_QL_Top_(cutout).png), already cut out. A British QL; the US and national ones have the same case with other legends on some keys, and no free photograph of those was found | Ewx; cut out by its Commons uploader | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
 | `dai/dai.png`, `dai/indata.png` | [InData DAI computer (overhead view 1) (T Conté).jpg](https://commons.wikimedia.org/wiki/File:InData_DAI_computer_(overhead_view_1)_(T_Cont%C3%A9).jpg). One with InData's badge; the first DAI has the same case, with its own badge and dark keys. Cut out along the case's edges | Thomas Conté | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |
-| `apricot/pc.png`, `apricot/xi.png` | [Apricot XEN-xi, Seattle, 2023-09-30.jpg](https://commons.wikimedia.org/wiki/File:Apricot_XEN-xi,_Seattle,_2023-09-30.jpg). A later Apricot, whose case differs, stands in for both, as no free photograph of either was found. Manuals that stood on its case hide a part of the top, which is left out | Sleeps-Darkly | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | `apricot/portable.png` | [Apricot portable.JPG](https://commons.wikimedia.org/wiki/File:Apricot_portable.JPG). The computer and its keyboard, without the lead between them | Deep silence (Mikaël Restoux) | [CC BY 2.5](https://creativecommons.org/licenses/by/2.5) |
 
 Not pictured (2026-12-19), as no usable free photograph was found on Commons: the PC-8001 and PC-8001mkII (the
@@ -257,5 +256,5 @@ cloth that GrabCut can't separate cleanly), the TO9 (Commons' "TO9" is a TO9+), 
 UK101, the CBM P500 and 700 series, the Philips NMS 8245, the Sony HB-F1XD and HB-F1XV, the X1turbo
 (cut off by the frame), the Hector HRX and MX models, the Interact and Victor, and the Microtan's Micron. Added 2026-12-24: the Aamber Pegasus, the
 Applix 1616, the Transam Triton, the Powertran Cortex and the Polycorp Poly, of which Commons has no photograph; also
-the Apricot F1 and F2, the Victor 9000 (Sirius 1) and the Zenith Z-100, of which it has none either, nor of a machine
+the Apricot PC, Xi, F1 and F2, the Victor 9000 (Sirius 1) and the Zenith Z-100, of which it has none either, nor of a machine
 with the same case. The Coleco Adam has one model and starts without the picker.
