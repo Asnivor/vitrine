@@ -143,4 +143,27 @@ I8080Disassembly disassemble_i8080(std::uint16_t address, const std::function<st
   return {text, length};
 }
 
+I8080Disassembly disassemble_i8085(std::uint16_t address, const std::function<std::uint8_t(std::uint16_t)>& read) {
+  const auto next = [&](int offset) {
+    return static_cast<unsigned>(read(static_cast<std::uint16_t>(address + offset)));
+  };
+  const auto byte_operand = [&] { return " " + hex(next(1), 2) + "h"; };
+  const auto word_operand = [&] { return " " + hex(next(1) | (next(2) << 8), 4) + "h"; };
+  switch (read(address)) {
+  case 0x08: return {"DSUB", 1};
+  case 0x10: return {"ARHL", 1};
+  case 0x18: return {"RDEL", 1};
+  case 0x20: return {"RIM", 1};
+  case 0x28: return {"LDHI" + byte_operand(), 2};
+  case 0x30: return {"SIM", 1};
+  case 0x38: return {"LDSI" + byte_operand(), 2};
+  case 0xCB: return {"RSTV", 1};
+  case 0xD9: return {"SHLX", 1};
+  case 0xDD: return {"JNK" + word_operand(), 3};
+  case 0xED: return {"LHLX", 1};
+  case 0xFD: return {"JK" + word_operand(), 3};
+  default: return disassemble_i8080(address, read);
+  }
+}
+
 } // namespace vitrine::devices

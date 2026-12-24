@@ -8,3 +8,13 @@ clock phases, HOLD or pin waveforms. DIV estimates variable timing from the
 quotient. Nested X is bounded to keep recursive guest code from hanging a step.
 
 Run vitrine_tests "[tms9900]" for instruction, status, timing, bus and listing tests.
+
+## TMS9995
+
+`tms9995.h/.cpp` is the TMS9995 of the Tomy Tutor: the same instructions and LST, LWP, MPYS and DIVS, an eight-bit bus,
+256 bytes of RAM and a decrementer on the chip, sixteen flags and two interrupt pins. It shares the TMS9900's decoding,
+status bits and listings. Each instruction's machine cycles, and how the interrupts are latched, are from MAME's
+`tms9995.cpp` (Michael Zapf, BSD-3-Clause, `licenses/MAME-tms9995-BSD-3-Clause.txt`). NMI, HOLD, wait states and the
+arithmetic overflow interrupt are left out: the machines here don't use them. How long a division takes is a guess.
+
+Tests: `[tms9995]`.

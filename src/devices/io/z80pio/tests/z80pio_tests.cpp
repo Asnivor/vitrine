@@ -88,3 +88,20 @@ TEST_CASE("Z80 PIO: the control register reads the interrupt words", "[z80pio]")
   pio.write_alt(0x03, 0xC7); // port B: enabled
   CHECK(pio.control_read() == 0x8C);
 }
+
+TEST_CASE("Z80 PIO: strobes in output mode without new data interrupt only where asked", "[z80pio]") {
+  for (const bool always : {false, true}) {
+    Z80Pio pio;
+    pio.strobes_without_ready = always;
+    pio.write(2, 0x0A); // the vector
+    pio.write(2, 0x87); // interrupts on
+    pio.write(2, 0x0F); // output mode
+    pio.strobe_a(true);
+    CHECK(pio.interrupt_request());
+    CHECK(pio.acknowledge() == 0x0A);
+    pio.reti();
+    pio.strobe_a(false);
+    pio.strobe_a(true);
+    CHECK(pio.interrupt_request() == always);
+  }
+}

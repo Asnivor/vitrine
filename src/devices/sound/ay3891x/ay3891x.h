@@ -54,6 +54,11 @@ public:
   void set_channel_gain(int channel, int percent);
   [[nodiscard]] int channel_gain(int channel) const { return channel_gain_[static_cast<std::size_t>(channel % 3)]; }
 
+  // Whether the chip's output reaches the synth at all: a machine that switches it with an analogue multiplexer (the
+  // Dragon Professional). The generators run on while it is off. Call update() first; the step is heard at the next
+  // base tick. Not state: the machine sets it again from its own after loading one.
+  void set_output_connected(bool on) { output_connected_ = on; }
+
   void reset();
 
   // ---- the bus ----
@@ -86,6 +91,7 @@ private:
   Pan pan_ = Pan::ABC;
   int volume_ = 75;
   std::array<int, 3> channel_gain_{100, 100, 100};
+  bool output_connected_ = true;
   int frame_length_ = 1;
   int base_ticks_per_frame_ = 1;
   std::array<std::array<std::uint32_t, 32>, 6> volume_tables_{};
