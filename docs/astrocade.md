@@ -5,7 +5,7 @@ cartridge, sold as the Astrocade from 1981.
 
 ## 1. Status
 
-Written, but **not yet run**: the first build is waiting. What is here:
+Working: its cartridges and both kinds of BASIC tape run. What is here:
 - **Models.** The console under its three names, each with its own version of the ROM.
 - **Picture.** 160 x 102 dots in four colours at a time, of 256, with the left and right halves in colours of their own, the
   screen interrupt at a chosen line, and changes in the middle of a line.
@@ -87,18 +87,30 @@ A cartridge starts by itself or adds its name to the menu, where the keypad choo
 
 A tape needs a BASIC cartridge: *Bally BASIC* reads 300 baud tapes and `.prg` files, *AstroBASIC* 2000 baud ones.
 1. Put the cartridge in and choose BASIC.
-2. Type `:INPUT` and GO: blue, `+` for the colon as the overlay shows, then `=`, `2` and `C`.
-3. Press Play. Most `.prg` files end with `:RETURN;RUN` and start by themselves; after a 2000 baud tape type RUN and GO.
+2. Type `:INPUT` and GO: blue, `+` for the colon as the overlay shows, then `=`, `2` and, once the word is printed, `C`.
+3. Press Play. Most `.prg` files end with `:RETURN;RUN` and most 2000 baud tapes start by themselves; after any other type RUN and GO.
 
 There is no typed command for this on the shelf: it can't put a second medium in. As a script, with the cartridge in:
-`--type '~120:{=}{2}\n{Play}'`.
+`--type '~120:INPUT\n~20{Play}'`. BASIC knows its words only by the WORDS key, so text typed by Vitrine presses that for them.
 
 The media tool lists a `.prg` as BASIC text.
 
 ## 8. Checked with
 
-Nothing has been run yet. By reading only: the keyword table against the ROM's, 618 of TOSEC's 735 `.prg` files known by their
-lines, and one 300 baud recording that holds its `.prg` byte for byte.
+All 100 cartridges of MAME's software list were started, and some thirty played into: among them *Galaxian*, *The Incredible
+Wizard*, *Muncher*, *Treasure Cove*, *Cosmic Raiders*, *Solar Conqueror*, *Space Fortress*, *Amazing Maze*, *Space Invaders*
+and *Seawolf*. Exceptions:
+- *ICBM Attack* calls the ROM before it has set the stack, and starts only where there is RAM at the top of memory: with
+  `ram` at `rl64`. Its prototype starts anywhere, with the second player's trigger.
+- *Connect 4 / Simon* and *Outpost 19* ask for the cartridge to be changed while they run; that wasn't tried.
+
+Tapes: with *AstroBASIC*, *Missile Defense*, *Castle Bally*, *Chicken*, *Life* and *Nam-Cap* at 2000 baud; with *Bally
+BASIC*, *Life* and *Diamonds* as `.prg` files and *Arabic Language Quiz* as a 300 baud recording. In these a character in a
+few hundred came out as `?`: an interrupt for the tape was lost when the picture's came with it. Both now wait their turn.
+
+By reading only: the keyword table against the ROM's, and 618 of TOSEC's 735 `.prg` files known by their lines.
+
+Speed: 11 to 15 times the machine's.
 
 Tests: `[astrocade]` (`src/cores/astrocade/tests/`), those marked "(local)" with the firmware, `[astrocade_video]`,
 `[astrocade_sound]` and `[bally_prg]`.

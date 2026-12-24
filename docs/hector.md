@@ -204,6 +204,9 @@ BASIC 3X and MONITRIX).
 Run `./scripts/build.ps1 -NoTest -Target vitrine_tests` and
 `./build/win-msvc-debug/tests/vitrine_tests.exe "[hector]"`.
 
+All 28 Interact tapes of MAME's software list were loaded by the shelf's own keys (2026-12-24) and reached their first question
+or their game: the games, *Microsoft BASIC*, *EDU-BASIC*, *Music Maestro* and the diagnostic tape among them.
+
 The suite (`src/cores/hector/tests/hector_tests.cpp`) covers: every model booting to its menu
 with the ROM-font OCR and the border; the keyboard through the controller on every model
 including BASIC III `PRINT 6*7` -> 42; both resolutions, the palette register and the BR switch;

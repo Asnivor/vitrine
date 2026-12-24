@@ -5,7 +5,7 @@ cartridges.
 
 ## 1. Status
 
-Written, but **not yet run**: the first build is waiting. What is here:
+Working: its cartridges run. What is here:
 - **Model.** The one there was, the Model 101.
 - **Picture.** The UV201 and UV202: sixteen objects read from memory line by line, in sixteen colours.
 - **Timing.** The CPU on its own crystal, waiting for its turn on the video chip's bus.
@@ -58,15 +58,23 @@ A cartridge starts by itself. The boards with more ROM or RAM (*Timeshare*, *Mon
 
 ## 8. Checked with
 
-Nothing has been run yet.
+All 18 cartridges of MAME's software list were started. *Tennis*, *Gladiator*, *Checkers*, *Blackjack*, *Lemonade Stand*, the
+demonstration and the built in text program were played or used; *Tennis* and *Pinball* have sound. Exceptions:
+- *Timeshare* shows nothing and *Information Manager* says `I/O ERR`: they probably want the modem and the recorder of the
+  Expander 1, which isn't there.
 
-Tests: `[videobrain]` (`src/cores/videobrain/tests/`), those marked "(local)" with the firmware: the cartridge boards, the start,
-cartridges, states and replay; `[f8]`, `[f3853]` and `[uv201]`.
+Everything stood 27 dots to the right of where it does now, as in MAME, which cut words at the right edge. The place of the
+first dot is taken from the software: *Tennis* has a net in the middle of its court. No measurement of a real machine was at
+hand.
+
+Speed: 9 to 14 times the machine's.
+
+Tests: `[videobrain]` (`src/cores/videobrain/tests/`), those marked "(local)" with the firmware: the cartridge boards, the
+start, cartridges, states and replay; `[f8]`, `[f3853]` and `[uv201]`.
 
 ## 9. Not done
 
 - **Expander 1**, with its two cassette sockets and serial port. Its ROM is here, but no tape is.
-- **Text typed by Vitrine** (`--type`) knows the unshifted keys only, as SHIFT is a switch.
 
 ## 10. References
 

@@ -5,7 +5,7 @@ when it slides into a base with a keyboard, a cassette deck and BASIC.
 
 ## 1. Status
 
-Written, but **not yet run**: the first build is waiting. What is here:
+Working: cartridges, BASIC and tapes run; for the disks see section 8. What is here:
 - **Models.** The console alone, and the Imagination Machine with 8K or 16K.
 - **Picture.** The MC6847 in text, semigraphics and graphics, with its mode changed while the picture is drawn.
 - **Sound.** The console's one bit speaker, and the tape's.
@@ -21,7 +21,7 @@ Written, but **not yet run**: the first build is waiting. What is here:
 | `model` | RAM | |
 |---|---|---|
 | `m1000` | 1K, which is also the picture | Starts Rocket Patrol, the game in its ROM |
-| `imagination` | 8K or 16K more | Starts in BASIC |
+| `imagination` | 8K or 16K more | Shows its title until a key of a hand controller is pressed, then BASIC |
 
 ## 3. The hardware as emulated
 
@@ -65,19 +65,34 @@ ESC is Tab, RUB OUT Backspace, LINE FEED Insert, REPT PageDown, BREAK End and HE
 | Disk drive 0, Disk drive 1 | `.dsk` (69,632 bytes: 34 tracks of eight 256-byte sectors), and images that say how their tracks are laid out |
 
 - **Cartridge:** starts by itself.
-- **Tape:** `CLOAD` and Return. At `REWIND TAPE, PRESS PLAY THEN RETURN KEY!` press Play and Return; when it has loaded, type
+- **BASIC:** press a key of a hand controller at the title.
+- **Tape:** in BASIC, `CLOAD` and Return. At `REWIND TAPE, PRESS PLAY THEN RETURN KEY!` press Play and Return; when it has loaded, type
   `RUN`. The shelf does so.
-- **Disk:** from BASIC, with its `INIT`, `SAVE`, `RUN` and `DIR`; the words are the ROM's, their use isn't tried yet.
+- **Disk:** from BASIC, with its `INIT`, `SAVE`, `RUN` and `DIR`.
 
 A tape holds the screen and all of the RAM, not a program by itself, so the media tool shows those two parts, with the sum
 checked. It shows a disk's sectors, not yet its files.
 
 ## 8. Checked with
 
-Nothing has been run yet.
+Cartridges: those of MAME's software list start (*Columns* in the Imagination Machine), among them *Backgammon*, *Baseball*,
+*Blackjack*, *Bowling*, *Boxing*, *Brickdown*, *Casino*, *Catena*, *Hangman*, *Pinball*, *Space Destroyers* (its two ROMs as
+one file) and *UFO*, and *Rocket Patrol* and *Trash II* from the console's own ROMs. BASIC and Extended BASIC answer.
 
-Tests: `[apf]` (`src/cores/apf/tests/`), those marked "(local)" with the firmware: Rocket Patrol, cartridges, BASIC, a program
-kept on a disk, a tape, states and replay; `[apf_tape]`, `[apf_disk]` and `[m6800]`.
+Tapes: *Artist & Easel*, *Choplifter*, *Defender*, *Donkey Kong*, *Escape*, *Frogger*, *Pakman*, *Space Destroyers* and
+*Super Frogger* load with the right sum and run, and *Missile Impact* with 16K. Five of the recordings are in stereo with
+something else on the right track, which made them unreadable as an average of the two: Vitrine now reads the stronger track
+alone.
+
+`CSAVE` on a recording tape, `CLOAD` and `RUN` give the program back.
+
+Disks: no disk image has turned up. `INIT` waited for ever, as it looks for the controller to be busy after a restore that
+has nothing to do; that is changed, and the disk test covers it.
+
+Speed: 18 to 25 times the machine's.
+
+Tests: `[apf]` (`src/cores/apf/tests/`), those marked "(local)" with the firmware: Rocket Patrol, cartridges, BASIC, a
+program kept on a disk, a tape, states and replay; `[apf_tape]`, `[apf_disk]` and `[m6800]`.
 
 ## 9. Not done
 

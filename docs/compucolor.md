@@ -5,7 +5,7 @@ disk drive in the case of a television.
 
 ## 1. Status
 
-Written, but **not yet run**: the first build is waiting. What is here:
+Working: BASIC, the File Control System and the disks run with both ROMs. What is here:
 - **Models.** The machine with either version of its ROM, and 8K, 16K or 32K of RAM.
 - **Picture.** 64 x 32 characters in eight colours, single or double height, blinking, and blocks of 2 x 4 in each cell.
 - **Keyboard.** All the deluxe keyboard's keys, in its rows.
@@ -59,23 +59,29 @@ command keys have no key of their own: they are on the on-screen keyboard, and a
 |---|---|
 | Disk drive CD0, Disk drive CD1 | `.ccvf` (Compucolor Virtual Floppy) |
 
-- **A disk with a menu:** press AUTO, which runs its program MENU. The shelf does so.
-- **By hand:** ESC D enters the File Control System, `DIR` lists the disk, `RUN NAME` runs a `.PRG` file. ESC W starts BASIC, where
-  `LOAD "NAME"` and `RUN` do the same for a `.BAS` file.
-- **A new disk:** `INI CD0:NAME` in the File Control System.
+The machine starts in BASIC, which asks how much RAM it may use: Return is all of it.
+- **A disk with a menu:** Return, then AUTO, which runs its program MENU. The shelf does so.
+- **By hand:** ESC D enters the File Control System, `DIR` lists the disk, `RUN NAME` runs a `.PRG` file. ESC E goes back to
+  BASIC, where `LOAD "NAME"` and `RUN` do the same for a `.BAS` file.
+- **A new disk:** `INI CD0:NAME 10` in the File Control System, where 10 is the number of blocks for the directory.
 
 The media tool lists a disk's files with their versions and load addresses.
 
 ## 8. Checked with
 
-Nothing has been run yet. The reading of a disk's files was tried outside Vitrine on the 266 images of MAME's software list: 249
-have no bad sector, and the rest are damaged or have data in another form.
+With both ROMs: the start, a directory, a disk initialized and *Space Invaders*. With V8.79 the menus of some twenty disks,
+and in play or at their first question *Air Raid*, *Asteroids*, *Backgammon*, *Blackjack*, *Chess*, *Galaxian*, *Lunar
+Lander*, *Othello*, *Shark*, *Solitaire*, *Star Trek* and *Swarms*. A BASIC program was saved, loaded and run.
 
-Tests: `[compucolor]` (`src/cores/compucolor/tests/`), those marked "(local)" with the firmware: the drive's stepping, reading
-and writing, BASIC, a disk's directory, a disk written, states and replay; `[tms5501]`, `[crt5027]` and `[ccvf]`.
+Speed: 28 times the machine's.
 
-To look at first when it runs: the order of the blocks within a cell and the blink bit, which come from the machine's
-manual as remembered and not from a reference at hand.
+The reading of a disk's files was tried outside Vitrine on the 266 images of MAME's software list: 249 have no bad sector,
+and the rest are damaged or have data in another form.
+
+Tests: `[compucolor]` (`src/cores/compucolor/tests/`), those marked "(local)" with the firmware: the drive's stepping,
+reading and writing, BASIC, a disk's directory, a disk written, states and replay; `[tms5501]`, `[crt5027]` and `[ccvf]`.
+
+The order of the blocks within a cell is confirmed by the lines and shapes that these programs draw.
 
 ## 9. Not done
 
