@@ -500,7 +500,7 @@ int Display::shown_offset() const {
   return shown_offset_ + (doubled ? shown_line_ / 2 : shown_line_) * kBytesPerLine + column_;
 }
 
-// A glyph's dots in this line, the leftmost in bit 0.
+// A glyph's dots in this line, the leftmost in bit 7.
 std::uint8_t Display::glyph_line(std::uint8_t character) const {
   const int line = crtc_.ra();
   const int lines = high_resolution_ ? kTallLines : kShortLines;
@@ -533,7 +533,7 @@ void Display::draw_character(std::uint32_t* out, int dot_width) {
       const std::uint8_t green = planes[2 * kPlaneSize + address];
       ++offset;
       for (int dot = 0; dot < kGlyphDots; ++dot) {
-        const int glyph_dot = (byte * kGlyphDots + dot) / dot_width;
+        const int glyph_dot = kGlyphDots - 1 - (byte * kGlyphDots + dot) / dot_width;
         const int shift = kGlyphDots - 1 - dot;
         const int lit = ((blue >> shift) & 1) | ((red >> shift) & 1) << 1 | ((green >> shift) & 1) << 2;
         const int pen = lit & shown_options_ & kShownPlanes;

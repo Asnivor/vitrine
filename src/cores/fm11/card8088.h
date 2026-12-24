@@ -191,7 +191,7 @@ public:
     served(channel);
     machine_.write_disk_byte(value);
   }
-  void dma_end(int /*channel*/) {}
+  void dma_end(int /*channel*/) { machine_.end_disk_transfer(); }
 
 private:
   static constexpr std::uint32_t kRomBase = 0xFF000;

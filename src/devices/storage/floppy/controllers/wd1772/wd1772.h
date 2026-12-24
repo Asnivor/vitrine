@@ -146,6 +146,14 @@ public:
 
   [[nodiscard]] bool intrq() const { return intrq_; }
   [[nodiscard]] bool drq() const { return drq_; }
+
+  // For a machine that ends a multiple-sector command when its DMA controller's count is out: the sector under way is
+  // the last, and the command finishes after it without an error.
+  void end_with_this_sector() {
+    if ((command_ & 0xC0) == 0x80) {
+      command_ &= 0xEF;
+    }
+  }
   [[nodiscard]] bool busy() const { return busy_; }
   [[nodiscard]] bool motor_on() const { return motor_; }
   [[nodiscard]] std::uint8_t track_register() const { return track_; }
@@ -192,6 +200,7 @@ private:
   [[nodiscard]] bool spinning() const;
   [[nodiscard]] int cell_count() const;
   // the track is recorded at the speed set_high_density didn't choose
+  void restore_marks();
   [[nodiscard]] bool other_density(const MfmTrack& track) const;
   [[nodiscard]] int current_cell() const;
   [[nodiscard]] std::int64_t cycles_to_cell(int cell) const;
@@ -299,6 +308,7 @@ private:
   // the track under the head while a command looks at it (rebuilt as needed, not saved)
   std::vector<Mark> marks_;
   bool marks_valid_ = false;
+  bool marks_lost_ = false;  // a state has been loaded: they are to be found again before the chip runs on
   int pending_id_ = -1;         // the mark index whose end the search waits for
 
   // a transfer in progress

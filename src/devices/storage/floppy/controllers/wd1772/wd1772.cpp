@@ -288,7 +288,19 @@ void Wd1772::set_drq(bool on) {
 
 // ---- the clock ----
 
+// After a state was loaded: the marks of the ID that it was waiting for.
+void Wd1772::restore_marks() {
+  marks_lost_ = false;
+  scan_marks();
+  if (pending_id_ >= static_cast<int>(marks_.size())) { // a state of another disk
+    wait_for_next_id();
+  }
+}
+
 void Wd1772::clock(int cpu_cycles) {
+  if (marks_lost_) {
+    restore_marks();
+  }
   if (intrq_delay_ > 0 && (intrq_delay_ -= cpu_cycles) <= 0) {
     intrq_delay_ = 0;
     set_intrq(true);  // the immediate Force Interrupt's, once the chip has acted on it
@@ -1249,11 +1261,10 @@ void Wd1772::sync_state(emu::StateArchive& ar) {
       ar.sync("high_density", *high_density_);
     }
     if (ar.is_reading()) {
-      // the marks are found again on the track as it is (the same disk, the same writes)
+      // The marks are found again on the track as it is (the same disk, the same writes), but not yet: most machines
+      // restore the drives after this chip, and until then another track is under the head.
       marks_valid_ = false;
-      if (pending_id_ >= 0) {
-        scan_marks();
-      }
+      marks_lost_ = pending_id_ >= 0;
     }
   });
 }

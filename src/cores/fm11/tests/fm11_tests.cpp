@@ -58,6 +58,7 @@ TEST_CASE("FM-11: Fujitsu's OS-9 Level II starts from a 2HD disk (local)", "[fm1
   const bool started = machine.run_until([&] { return shows(machine, "OS-9"); }, 1500);
   INFO(text(machine));
   CHECK(started);
+  machine.run(200);
   CHECK(machine.lit_pixels() > 300);
   cores::testing::check_controls(machine);
 }
@@ -99,10 +100,16 @@ TEST_CASE("FM-11: CP/M-86 and MS-DOS start on the 8088 (local)", "[fm11][local]"
       INFO(text(machine));
       CHECK(started);
       machine.run(300);
+      if (disk.wanted == std::string_view("MS-DOS")) { // which asks for the date and the time
+        type(machine, "\n");
+        machine.run(60);
+        type(machine, "\n");
+        machine.run(120);
+      }
       type(machine, "dir\n");
       machine.run(300);
       INFO(text(machine));
-      CHECK(shows(machine, "COM"));
+      CHECK(shows(machine, "ASM86    CMD") != shows(machine, "COM")); // CP/M-86's programs, or MS-DOS's
     }
   }
 }

@@ -542,6 +542,7 @@ private:
   [[nodiscard]] std::uint8_t card_shared(std::size_t place) const { return display_.shared(place); }
   void card_write_shared(std::size_t place, std::uint8_t value) { display_.write_shared(place, value); }
   std::uint8_t disk_byte() { return disks_.controller().read(kDiskData); }
+  void end_disk_transfer() { disks_.controller().end_with_this_sector(); }
   void write_disk_byte(std::uint8_t value) { disks_.controller().write(kDiskData, value); }
 
   [[nodiscard]] int card_requests() const {
@@ -910,6 +911,9 @@ private:
         write_disk_byte(ram_[place]);
       }
       dma_.moved(channel);
+      if (!dma_.wants(channel)) {
+        disks_.controller().end_with_this_sector();
+      }
     }
     const bool asks = dma_.interrupt();
     if (asks && !dma_asks_) {
@@ -1082,6 +1086,7 @@ public:
     return kSync;
   }
 
+  [[nodiscard]] std::vector<std::string> per_model_sync_keys() const override { return {"cpu"}; }
   [[nodiscard]] std::map<std::string, SettingValue> model_sync_defaults(std::string_view model) const override {
     return {{"cpu", std::string(model == kAd2 ? k6809 : k8088)}};
   }
