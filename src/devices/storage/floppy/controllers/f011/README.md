@@ -23,4 +23,4 @@ precision below 62.5 microseconds.
 ## Tests
 
 `tests/f011_tests.cpp`: a sector read and written, unbuffered reading, a sector that isn't there, write protection, a track
-formatted by its own program, stepping, and the two pointers.
+formatted by its own program, stepping, the two pointers, and what RES and the power leave.
