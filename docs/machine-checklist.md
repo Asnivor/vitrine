@@ -112,7 +112,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 | Done | Machine | Verdict | Firmware | Software | Documents | What we have for it |
 |---|---|---|---|---|---|---|
 | [ ] | SWTPC 6800 and 6809 | **ready** | yes: seven sets work (`swtpc`, `swtpc09`...) | yes: FLEX 1, 2 and 3 disks ([deramp.com](https://deramp.com/swtpc.com/)) | yes: 62 on Bitsavers, 17 on archive.org | the 6800 and 6809; needs a terminal |
-| [ ] | North Star Horizon | **ready** | yes (`nshrz`) | yes: 260 disks (MAME `horizon`), 87 TOSEC files | yes: 13 on Bitsavers | the Altair's S-100 parts; needs a terminal |
+| [ ] | North Star Horizon | **ready** | yes: it starts from its disk card's PROM (`s100_nsmdsad`); only an optional one of its own is undumped (`nshrz`) | yes: 260 disks (MAME `horizon`), 87 TOSEC files | yes: 13 on Bitsavers | the Altair's S-100 parts; needs a terminal |
 | [ ] | Poly-88 and 8813 | **ready** | yes: both work (`poly88`, `poly8813`) | yes: tapes, disks and CP/M ([deramp.com](https://deramp.com/polymorphic-computers/)) | yes: 11 on Bitsavers | the 8080 and the Altair's S-100 parts |
 | [ ] | Geneve 9640 | **ready** | yes (`geneve`, `genmod`) | yes: MDOS ([Ninerpedia](https://ninerpedia.org/wiki/GeneveOS)) and most TI-99 programs | yes: Ninerpedia and the MDOS manual | the TI-99's parts, the TMS9995 and the V9938 |
 | [ ] | Franklin Ace | **ready** | yes: four work (`ace100` to `ace2200`) | yes: the Apple II's | yes: [the 1000's technical manual](https://osiweb.org/other/franklin-ace1000.pdf) | the `apple2` core: new models |
