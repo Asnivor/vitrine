@@ -173,6 +173,10 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("Apple/Apple III/x.dsk", bytes("\x01", 143'360)) == "apple3");
   CHECK(first("Apple/Apple II/x.dsk", bytes("\x01", 143'360)) == "apple2");
   CHECK(first("Apple/Apple I/x.wav", bytes("")).empty()); // a recording is no game by itself
+  CHECK(first("g/Life (1976)(Apple)[2000.21FFR, 2000R].wav", bytes("")) == "apple1"); // but its addresses tell
+  CHECK(first("g/Hangman (19xx)(-)[req BASIC][4A.00FFR300.3FFFR, E2B3R].wav", bytes("")) == "apple1");
+  CHECK(first("g/Apple 30th (2006)(Schmenk, Dave)[load at 280.FFFR, enter at 280R].wav", bytes("")) == "apple1");
+  CHECK(first("g/Song [1.2][v2.10].wav", bytes("")).empty());
   CHECK(first("g/x.snp", bytes("LOAD:\x02\x80")) == "apple1");
   // a TRS-80 program, and a Windows script of the same extension
   CHECK(first("g/x.cmd", bytes("\x05\x06")) == "trs80");

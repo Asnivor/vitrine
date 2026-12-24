@@ -704,6 +704,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"nbb", {"newbrain"}},
       {"bin", {}}, // these two are known by their contents, or not at all
       {"bas", {}},
+      {"wav", {}}, // an Apple I's tape, by its name; any other is a recording of anything
       {"ord", {"orion128"}},
       {"kdi", {"korvet"}},
       {"aim", {"agat"}},
@@ -823,6 +824,27 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   return {};
 }
 
+// Whether a name has the addresses that an Apple I's tape is loaded at, as TOSEC gives them: "[2000.21FFR, 2000R]".
+bool names_addresses(std::string_view name) {
+  constexpr std::string_view kHex = "0123456789ABCDEFabcdef";
+  constexpr std::string_view kWords = "load at ";
+  constexpr std::size_t kLeast = 2; // digits on either side of the dot; "[v1.2]" and "[1.2]" are versions
+  for (auto open = name.find('['); open != std::string_view::npos; open = name.find('[', open + 1)) {
+    auto label = name.substr(open + 1);
+    if (label.starts_with(kWords)) {
+      label.remove_prefix(kWords.size());
+    }
+    const auto dot = label.find_first_not_of(kHex);
+    if (dot == std::string_view::npos || dot < kLeast || label[dot] != '.') {
+      continue;
+    }
+    if (label.substr(dot + 1).find_first_not_of(kHex) >= kLeast) {
+      return true;
+    }
+  }
+  return false;
+}
+
 } // namespace
 
 bool may_be_game(std::string_view name) {
@@ -854,6 +876,13 @@ Recognised recognise(const std::filesystem::path& path, std::string_view name, s
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges are kept so.
   const bool cartridge = ext == "bin" && (folder.core == "tutor" || folder.core == "z88");
   if (!by_contents && !cartridge && (ext == "bin" || ext == "bas")) {
+    return result;
+  }
+  if (ext == "wav") {
+    if (names_addresses(name)) {
+      result.machines.push_back({"apple1", {}});
+      result.sure = true;
+    }
     return result;
   }
   if (!by_contents) {
