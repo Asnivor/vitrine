@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cctype>
 #include <charconv>
+#include <iterator>
 #include <utility>
 
 namespace vitrine::host {
@@ -99,6 +100,13 @@ constexpr Shifted kShifted[] = {
 constexpr std::string_view kReturns[] = {"Return", "Enter", "RET", "CR", "NewLine", "New Line"};
 constexpr std::string_view kShifts[] = {"Shift", "Left Shift", "SHIFT (L)"};
 
+// Machines with the PC's American layout, and its names for the keys.
+constexpr std::string_view kPcLayouts[] = {"applix", "pegasus"};
+
+std::string_view layout_of(std::string_view system) {
+  return std::ranges::find(kPcLayouts, system) != std::end(kPcLayouts) ? "ibmpc" : system;
+}
+
 bool same(std::string_view a, std::string_view b) {
   return std::ranges::equal(a, b, [](unsigned char x, unsigned char y) { return std::tolower(x) == std::tolower(y); });
 }
@@ -106,7 +114,8 @@ bool same(std::string_view a, std::string_view b) {
 } // namespace
 
 Typist::Typist(emu::Core& core, std::string_view system)
-    : system_(system), hold_(system == "m100" ? kHoldSlow : kHold), deck_(core.service<emu::TapeDeckStatus>()) {
+    : system_(layout_of(system)), hold_(system == "m100" ? kHoldSlow : kHold),
+      deck_(core.service<emu::TapeDeckStatus>()) {
   for (const auto& button : core.controller().buttons()) {
     names_.push_back(button.name);
   }

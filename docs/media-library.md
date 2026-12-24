@@ -270,6 +270,7 @@ block is missing or its check is wrong. What a game's own loader reads has no he
 | Radio-86RK and its relatives, Specialist, Orion-128 | RK, RKR, RKA, GAM, RKS, RKO and the like |
 | PK-01 Lviv | LVT, LVR, LV0 to LV5 |
 | Sanyo PHC-25 | PHC |
+| DAI | DAI, and the same files as BAS, BIN and TAB |
 | Vector-06C | ROM, R0M, VEC; CAS and BAS |
 | PMD 85 | PTP, PMD, 02B |
 | Memotech MTX | MTX |
