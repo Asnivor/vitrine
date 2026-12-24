@@ -190,6 +190,8 @@ Every SHA-1 below was computed with `sha1sum` and matches MAME's `ROM_START` blo
 - Slot `drive_0` on the HRX mini Disc: `.hmd`, `.img`.
 - Slot `program` on every model: `.bin` (raw program at 0x6000).
 
+Loading: on the Interact and the Hector 1 press L; the ROM starts the recorder itself, and the shelf types the key.
+
 Starting machines: Interact "DEPRESS L TO LOAD TAPE" (L); Hector 1 "TAPEZ L:LECTURE K7
 M:MONITEUR" (L to read a tape, M for the monitor); 2HR and 2HR+ menu (2 then 1 to choose the
 Hector 1 cassette loader; 1 CASSETTE for a Hector 2 cassette; 3 BASIC III on the 2HR+); Victor

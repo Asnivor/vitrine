@@ -117,6 +117,10 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | TRS-80 Model 100 | [m100.md](m100.md) | The modem and dialler, the bar code reader, the disk/video interface; the Olivetti M10, Kyotronic 85 and PC-8201 need their ROMs |
 | Tomy Tutor | [tutor.md](tutor.md) | The Pyuuta Mk II; the device at &E600; software on tape to try |
 | Specialist | [specialist.md](specialist.md) §9 | A ROM disk (no dump), the MX's later controllers, the Lik's own keyboard rows, Pango on the Lik |
+| Bally Astrocade | [astrocade.md](astrocade.md) §9 | Not yet run; the ZGRASS keyboard, the light pen, the rest of the R&L board |
+| APF M-1000 and Imagination Machine | [apf.md](apf.md) §9 | Not yet run; the serial box, the files on a disk in the media tool |
+| Compucolor II | [compucolor.md](compucolor.md) §9 | Not yet run; the serial printer, the add-on sound boxes |
+| VideoBrain | [videobrain.md](videobrain.md) §9 | Not yet run; Expander 1, shifted characters typed by Vitrine |
 | PK-01 Lviv | [lviv.md](lviv.md) §9 | Snapshots (none here), the printer, five programs that stop with a BASIC error, seven whose second part doesn't end |
 | DAI | [dai.md](dai.md) §9 | The AM9511, disks and cards on the outside bus, Dai Runner |
 | Aamber Pegasus | [pegasus.md](pegasus.md) §7 | The user port, a photograph for the card |

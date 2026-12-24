@@ -194,6 +194,10 @@ into that repo and will drift.
 | [bk.md](bk.md) | The Elektronika BK core (status first): BK-0010, BK-0010-01 and BK-0011M, the 1801VM1 and its timing, FOCAL and BASIC, the pages, palettes and frame interrupt, tapes and .bin files, the floppy controller, the AY and the Covox, firmware and compatibility |
 | [newbrain.md](newbrain.md) | The Grundy NewBrain core (status first): models A and AD, the Z80A and the COP420 running their own ROMs, the picture that takes the bus, the fluorescent display, two cassettes, the printer, firmware and compatibility |
 | [lviv.md](lviv.md) | The PK-01 Lviv core (status first): the production machine and the prototype, three ROMs, the four-colour picture, the waits in RAM, the keyboard, the joystick from a game's own drawing, tapes, firmware and compatibility |
+| [astrocade.md](astrocade.md) | The Bally Astrocade core (status first): three names and ROMs, the custom video and sound chips, banked cartridges, memory boxes, 300 and 2000 baud tapes and how a tape is loaded |
+| [apf.md](apf.md) | The APF M-1000 and Imagination Machine core (status first): the 6800, the MC6847 changed as it draws, the hand controllers and keyboard, cartridges, tapes, disks and what to type |
+| [compucolor.md](compucolor.md) | The Compucolor II core (status first): two ROMs, the character and block picture, the TMS5501 that reads the disks bit by bit, the File Control System and what to type |
+| [videobrain.md](videobrain.md) | The VideoBrain core (status first): the F8 on its own crystal, the UV201's objects, the joysticks' potentiometers, the cartridge boards |
 | [dai.md](dai.md) | The DAI Personal Computer core (status first): the 8080 and its waits, a picture read from a list in RAM, three voices in stereo, the paddles, `.dai` tapes and how they are loaded, firmware and compatibility |
 | [pegasus.md](pegasus.md) | The Aamber Pegasus core (status first): a 6809 that draws its own picture, eight monitors, programs in ROM sockets, tapes |
 | [applix.md](applix.md) | The Applix 1616 core (status first): the 68000 and its waits, six system ROMs, the 6845's picture, the sound converter, the disk card with its Z80 |
