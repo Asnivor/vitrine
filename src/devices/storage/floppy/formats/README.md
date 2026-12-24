@@ -16,6 +16,8 @@ This folder groups the disk-image format implementations and dispatch code.
 - [`hxc_stream/`](hxc_stream/): HXC stream decoder.
 - [`imd/`](imd/README.md): ImageDisk IMD images.
 - [`ipf/`](ipf/): SPS IPF container.
+- [`cortex_dsk/`](cortex_dsk/README.md): the Powertran Cortex's sector images.
+- [`flex_dsk/`](flex_dsk/README.md): FLEX and POLYSYS disks, in FM (the Polycorp Poly).
 - [`jvc_vdk/`](jvc_vdk/README.md): JVC and VDK sector formats.
 - [`kryoflux/`](kryoflux/): KryoFlux stream decoder.
 - [`mac/`](mac/README.md): Macintosh disks: DiskCopy 4.2, raw sectors, MOOF, and Applesauce's A2R through `a2r/`.

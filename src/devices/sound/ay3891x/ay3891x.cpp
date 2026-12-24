@@ -258,8 +258,11 @@ void Ay3891x::update(StereoSynth& out, int host_time) {
     const auto mix_a = static_cast<std::size_t>(((e_mask_a_ & e_state_) | v_a_) & ((bit_a_ | bit0_) & (bit_n_ | bit3_)));
     const auto mix_b = static_cast<std::size_t>(((e_mask_b_ & e_state_) | v_b_) & ((bit_b_ | bit1_) & (bit_n_ | bit4_)));
     const auto mix_c = static_cast<std::size_t>(((e_mask_c_ & e_state_) | v_c_) & ((bit_c_ | bit2_) & (bit_n_ | bit5_)));
-    const int l = static_cast<int>(volume_tables_[0][mix_a] + volume_tables_[2][mix_b] + volume_tables_[4][mix_c]);
-    const int r = static_cast<int>(volume_tables_[1][mix_a] + volume_tables_[3][mix_b] + volume_tables_[5][mix_c]);
+    int l = static_cast<int>(volume_tables_[0][mix_a] + volume_tables_[2][mix_b] + volume_tables_[4][mix_c]);
+    int r = static_cast<int>(volume_tables_[1][mix_a] + volume_tables_[3][mix_b] + volume_tables_[5][mix_c]);
+    if (!output_connected_) {
+      l = r = 0;
+    }
     if (l != last_l_ || r != last_r_) {
       // The tick's moment in host time.
       const auto t = variable_ ? static_cast<std::uint32_t>(

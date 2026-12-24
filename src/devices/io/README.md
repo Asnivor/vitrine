@@ -13,6 +13,7 @@ Shared input, output and bus-controller devices.
 | `cia6526/` | MOS 6526/8521 complex interface adapter |
 | `hd63450/` | Hitachi HD63450 (MC68450) DMA controller |
 | `i8042/` | Intel 8042 as the PC AT's keyboard controller, and the keyboard |
+| `i8155/` | Intel 8155 ports and timer |
 | `i8237/` | Intel 8237A DMA controller |
 | `i8251/` | Intel 8251A serial interface |
 | `k1801vp014/` | 1801VP1-014, the Elektronika BK's keyboard controller |
@@ -20,6 +21,7 @@ Shared input, output and bus-controller devices.
 | `i8253/` | Intel 8253 and 8254 programmable interval timers |
 | `i8257/` | Intel 8257 DMA controller |
 | `i8259/` | Intel 8259A interrupt controller |
+| `im6402/` | Intersil IM6402 UART |
 | `ins8250/` | National INS8250, 16450 and 16550A serial ports |
 | `mc6821/` | Motorola MC6821 peripheral interface adapter |
 | `mc6846/` | Motorola MC6846 programmable communications interface |
@@ -28,6 +30,12 @@ Shared input, output and bus-controller devices.
 | `mos6551/` | MOS 6551 ACIA |
 | `msm58321/` | OKI MSM58321 real-time clock |
 | `ppi8255/` | Intel 8255 programmable peripheral interface |
+| `kr2376/` | `Kr2376`: the SMC KR2376-12 keyboard encoder (the Transam Triton) | MAME `kr2376.cpp` (BSD-3); see its README |
+| `tms9902/` | TI TMS9902 UART and timer on the TMS9900's serial I/O bus (the Powertran Cortex) |
+| `tms9911/` | TI TMS9911 DMA controller (the Powertran Cortex) |
+| `mc6840/` | Motorola MC6840 programmable timer (the Polycorp Poly and Proteus) |
+| `mc6854/` | Motorola MC6854 data-link controller: HDLC frames, and its loop mode (the Poly's network) |
+| `tms5501/` | TI TMS5501 multifunction I/O controller: serial port, timers and interrupts |
 | `tube/` | Acorn Tube ULA |
 | `upd4990a/` | NEC uPD4990A serial calendar |
 | `upd71071/` | NEC uPD71071 DMA controller |

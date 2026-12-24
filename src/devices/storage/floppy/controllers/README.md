@@ -9,6 +9,7 @@ This folder groups floppy-controller implementations and their readmes.
 - [`swim/`](swim/README.md): Apple's SWIM, an IWM that also reads and writes MFM (the later Macintoshes).
 - [`k1801vp128/`](k1801vp128/README.md): the Soviet 1801VP1-128 of the Elektronika BK, a coder of MFM words without commands.
 - [`upd765/`](upd765/README.md): NEC uPD765 family controller used by CPC and PC-compatible-style disk hardware.
+- [`tms9909/`](tms9909/README.md): Texas Instruments TMS9909, told each disk's format by the program (the Powertran Cortex).
 - [`wd1772/`](wd1772/README.md): Western Digital 1772 controller used by several 8-bit machines.
 - [`wd1793/`](wd1793/): Western Digital 1793 controller implementation; it has no README yet.
 
