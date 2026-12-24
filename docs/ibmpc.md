@@ -18,8 +18,8 @@ section 11 what is open.
 | `1000sl2` | Tandy 1000 SL/2 (1989) | 8086, 8 or 4 MHz | 512 or 640 KB | the same | ROM 01.04.04, with MS-DOS and DeskMate |
 | `pc1512` | Amstrad PC1512 (1986) | 8086, 8 MHz | 512 or 640 KB | two diskette drives, a hard disk | Amstrad's of 1986 or 1987 |
 | `pc1640` | Amstrad PC1640 (1987) | 8086, 8 MHz | 512 or 640 KB | two diskette drives, a hard disk | Amstrad's of 1987 or 1988 (two) |
-| `m24` | Olivetti M24 (1984), in America the AT&T 6300 | 8086, 8 MHz | 128 to 640 KB | two diskette drives, a hard disk | Olivetti's 1.43 |
-| `5170` | IBM PC AT (1984) | 80286, 6 MHz | 512 KB to 3 MB | a 1.2 MB drive and a second drive, one or two hard disks | BIOS of 10 January 1984 or 10 June 1985, with BASIC C1.10 |
+| `m24` | Olivetti M24 (1984), in America the AT&T 6300 | 8086, 8 MHz | 128 to 640 KB | two diskette drives, a hard disk | Olivetti's 1.43, or AT&T's 1.1 |
+| `5170` | IBM PC AT (1984) | 80286, 6 MHz, or 8 MHz with the last BIOS | 512 KB to 3 MB | a 1.2 MB drive and a second drive, one or two hard disks | BIOS of 10 January 1984, 10 June 1985 or 15 November 1985, with BASIC C1.10 |
 | `at286` | A clone with AMI's D286-6061 BIOS | 80286, 10 or 12 MHz | 1 to 16 MB | as the AT, with IDE disks and CD-ROM | AMI, 9 April 1990 |
 | `at386` | A clone with AMI's BIOS of 1992 | 80386SX, 16 MHz, or DX, 25 or 33 MHz | 1 to 16 MB | a 1.44 MB drive and a second drive, one or two IDE disks, CD-ROM | AMI, 6 June 1992 |
 | `at486` | A clone with AMI's BIOS of 1991, or Award's | 80486DX, 25 or 33 MHz | 4 to 16 MB | a 1.44 MB drive and a second drive, one or two IDE disks, CD-ROM | AMI, 7 July 1991, or Award 4.50G, which has a PS/2 mouse |
@@ -273,9 +273,14 @@ leave it, with everything at the top. The FM chips are ymfm's.
 
 ## 8. Firmware
 
-The ROMs are IBM's and Western Digital's and are not shipped. `docs/firmware.md` lists every file with its SHA-1. IBM's
-own hard disk ROMs (5000059 and 62X0822) have no local copy, so its adapter isn't offered. Nor is there one of the AT's BIOS of 15 November 1985, for the 8 MHz model: the two files that carry
-its chips' names here hold a diagnostics program instead. So the AT is the one of 6 MHz.
+The ROMs are their makers' and are not shipped. `docs/firmware.md` lists every file with its SHA-1.
+
+- **The hard disk adapter** of the XT and its like has a Western Digital ROM or either of IBM's: 5000059 of 1982 (6359121 is the
+  same), which knows drives of 5 to 21 MB but not the usual 20 MB one of 615 cylinders, and 62X0822 of 1985, which does.
+- **The AT's BIOS of 15 November 1985** is that of the 8 MHz model, so choosing it sets the speed. Its two dumps differ in their part numbers
+  only; 61X9266 and 61X9265 are the ones looked for.
+- **Supersoft/Landmark diagnostics 1.2** can stand in the BIOS's place on the 5150, the 5160 and the 5170, as they did in a workshop.
+- **The Award BIOS** takes hard disks of types 48 and 49 with their shapes at 1Eh and 26h of the configuration memory, and clears a type 47.
 
 ## 9. What has been seen working
 
@@ -370,7 +375,7 @@ one and a half times its own picture rate.
 - AMI's BIOSes of the 386 and 486 clones know a PS/2 mouse, but their maker's option (bit 4 of F000:0280) has it off, as boards without the
   socket had. So the mouse comes with Award's BIOS only.
 - The MPU-401 has only its UART mode, not its own sequencer.
-- IBM's own hard disk ROMs are missing, so the adapter is Western Digital's.
+- The hard disk adapter is modelled by its commands. The Z80 programs of IBM's two (104648D and 104839E) are kept with the local ROMs but not run.
 - The PCjr's and Tandy's waits for shared memory are worked out, not measured (section 3).
 - The PC1512's image of *Bruce Lee* runs into nothing, on the 5150 too; the 5150's own image runs.
 - A second serial port, a second printer port and memory beyond 640 KB aren't offered.
