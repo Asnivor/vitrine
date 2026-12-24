@@ -413,9 +413,9 @@ public:
     }
   }
 
-  // An I/O address is decoded in the 68000's state S5 (Lisa Hardware Manual, 1982, chapter 3), too late to answer without
-  // a wait, so the next memory cycle ends the access. LisaTest's video test counts how often it can read the status
-  // register in a frame, and wants the 2122 times that this gives.
+  // An I/O address is decoded in the 68000's state S5 (Lisa Hardware Manual, 1982, chapter 3), too late to answer
+  // without a wait, so the next memory cycle ends the access. LisaTest's video test counts how often it can read the
+  // status register in a frame, and wants the 2122 times that this gives.
   void wait_for_io(std::uint32_t address) {
     const bool is_via = address >= kParallel && address < kSwitches;
     if (!is_via || !has_first_io_board(model_)) {
