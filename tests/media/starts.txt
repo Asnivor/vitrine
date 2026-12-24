@@ -95,18 +95,18 @@ apple3 disk1 * : itself
 applix disk1 * : itself
 archimedes drive_0 * : itself
 atari800 disk * : itself
-# EmuTOS and TOS run a program disk's or an AUTO folder's program, and a hard disk's by its desktop file; SCSI not tried yet
+# EmuTOS and TOS run a program disk's or an AUTO folder's program, and a hard disk's by its desktop file
 atari030 drive_a * : itself
 atari030 drive_b * : itself
 atari030 hard_disk * : itself
-atari030 scsi_disk * : open
+atari030 scsi_disk * : itself
 atarist drive_a * : itself
 atarist drive_b * : itself
 atarist hard_disk * : itself
 falcon030 drive_a * : itself
 falcon030 drive_b * : itself
 falcon030 ide_disk * : itself
-falcon030 scsi_disk * : open
+falcon030 scsi_disk * : itself
 fm7 drive_0 * : itself
 fmtowns cd * : itself
 fmtowns drive_0 * : itself
