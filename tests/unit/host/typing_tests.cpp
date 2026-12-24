@@ -196,7 +196,7 @@ TEST_CASE("A Spectrum's clone gets its own way to load", "[typing]") {
   for (const char* model : {"DidaktikGama", "DidaktikM", "DidaktikKompakt"}) {
     CHECK(loading("zxspectrum", "a.tap", tape, {{"machine", model}}) == "~250J\"\"\n{Play}");
   }
-  CHECK(loading("zxspectrum", "a.tap", tape, {{"machine", "Hobbit"}}) == "~350Y\n~50J\"\"\n{Play}");
+  CHECK(loading("zxspectrum", "a.tap", tape, {{"machine", "Hobbit"}}) == "~350Y\n~50A\n~250J\"\"\n{Play}");
   for (const char* model : {"AtmTurbo1", "AtmTurbo2", "AtmTurbo2Plus"}) {
     const auto script = loading("zxspectrum", "a.tap", tape, {{"machine", model}});
     CHECK(script.starts_with("~250{Down Cursor}~10{Down Cursor}~10{Down Cursor}~10"));

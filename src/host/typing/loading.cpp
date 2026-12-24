@@ -641,7 +641,8 @@ constexpr Loading kLoading[] = {
     // the clones' ROMs keep Sinclair's keywords, and take up to four seconds to test their memory
     {"zxspectrum", "MicrodigitalTK90X MicrodigitalTK95 InvesSpectrumPlus DidaktikGama DidaktikM DidaktikKompakt", kTapes,
      "~250J\"\"\n"},
-    {"zxspectrum", "Hobbit", kTapes, "~350Y\n~50J\"\"\n"}, // from TR-DOS to BASIC
+    // from TR-DOS to BASIC, then NEW: TR-DOS's variables move BASIC's programs up, and loaders in them expect their place
+    {"zxspectrum", "Hobbit", kTapes, "~350Y\n~50A\n~250J\"\"\n"},
     // the Turbos' menus: the 48K's BASIC is the last line
     {"zxspectrum", "AtmTurbo1", kTapes,
      "~250{Down Cursor}~10{Down Cursor}~10{Down Cursor}~10{Down Cursor}~10\n~250J\"\"\n"},
