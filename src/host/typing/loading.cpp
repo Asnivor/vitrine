@@ -488,6 +488,21 @@ std::string dragon_disk(Bytes data, std::string_view name, bool coco) {
   return coco ? "~150LOADM\"" + file->name + "\":EXEC\n" : "~150RUN\"" + file->name + ".BIN\n";
 }
 
+// An Einstein's disk stops at Xtal DOS's prompt: its game is the one program on it, beside Infocom's two for setting up.
+std::string einstein_disk(Bytes data, std::string_view name) {
+  std::string program;
+  for (const auto& file : disk_files(data, name)) {
+    if (file.extension != "com" || file.name == "SEIN40" || file.name == "SEIN80") {
+      continue;
+    }
+    if (!program.empty()) {
+      return {}; // a collection: its user chooses
+    }
+    program = file.name;
+  }
+  return program.empty() ? std::string{} : "~1500" + program + "\n";
+}
+
 // A Korvet's disk starts its CP/M by itself; the one program on it, if there is only one, is then named at the prompt.
 std::string korvet_disk(Bytes data, std::string_view name) {
   std::string program;
@@ -977,6 +992,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     // The monitor's "load and go", which it takes in capitals only. A BASIC program needs the BASIC cartridge.
     const auto files = devices::sorcerer_tape_files(data);
     return !files.empty() && files.front().basic() ? "" : "~150{Shift+L}{Shift+O}{Shift+G}\n{Play}";
+  }
+  if (core == "einstein" && one_of(ext, "dsk")) {
+    return einstein_disk(data, name);
   }
   if (core == "radio86rk" && (tape || one_of(ext, "rk rkr rka rku rkp rkm rk8 gam g16 pki"))) {
     return radio86rk_tape(data);
