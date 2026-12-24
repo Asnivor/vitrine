@@ -2234,6 +2234,50 @@ body .dropdown-sheet {
 .osk.einstein .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 14dp; font-size: 8dp; text-align: center; }
 .osk.einstein .lg-top1 { left: 6dp; top: 3dp; font-size: 9dp; }
 
+/* The Osborne 1's lid: warm brown-grey keys with white legends in a dark brown plate, the case cream around it */
+.osk.osborne { background-color: #4a3f36f5; border-color: #d9d0b9; }
+.osk.osborne .osk-row { height: 46dp; }
+.osk.osborne .osk-key {
+  height: 42dp; border-radius: 4dp; color: #f7f3e8; background-color: #6f6256;
+  border: 1dp #887a6c; border-bottom-color: #3f362e; border-right-color: #52473d;
+}
+.osk.osborne .osk-key:hover { background-color: #7f7164; }
+.osk.osborne .osk-key.modifier { background-color: #564a40; border-color: #706254; border-bottom-color: #332b24; }
+.osk.osborne .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.osborne .lg-main1 { left: 6dp; bottom: 4dp; font-size: 15dp; }
+.osk.osborne .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 14dp; font-size: 8dp; text-align: center; }
+.osk.osborne .lg-top1 { left: 6dp; top: 3dp; font-size: 9dp; }
+
+/* The Kaypros': black keys with white legends in the silver-grey steel case, the number pad blue */
+.osk.kaypro { background-color: #b9bbb8f5; border-color: #7f8380; }
+.osk.kaypro .osk-row { height: 46dp; }
+.osk.kaypro .osk-key {
+  height: 42dp; border-radius: 4dp; color: #f4f4f2; background-color: #2a2b2e;
+  border: 1dp #45474b; border-bottom-color: #141517; border-right-color: #1e1f21;
+}
+.osk.kaypro .osk-key:hover { background-color: #3b3d41; }
+.osk.kaypro .osk-key.modifier { background-color: #3a3c40; border-color: #55585d; border-bottom-color: #202124; }
+.osk.kaypro .osk-key.accent { background-color: #2f86b8; border-color: #58a8d6; border-bottom-color: #1d5a7d; }
+.osk.kaypro .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.kaypro .lg-main1 { left: 6dp; bottom: 4dp; font-size: 15dp; }
+.osk.kaypro .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 14dp; font-size: 8dp; text-align: center; }
+.osk.kaypro .lg-top1 { left: 6dp; top: 3dp; font-size: 9dp; }
+
+/* Epson's HASCI keyboard: cream keys in a beige case, the named function keys grey-brown and STOP red */
+.osk.qx10 { background-color: #cfc6b0f5; border-color: #a79d86; }
+.osk.qx10 .osk-row { height: 42dp; }
+.osk.qx10 .osk-key {
+  height: 38dp; border-radius: 3dp; color: #3a352c; background-color: #ece6d6;
+  border: 1dp #f7f3e8; border-bottom-color: #a89f8b; border-right-color: #c2b9a4;
+}
+.osk.qx10 .osk-key:hover { background-color: #f7f2e5; }
+.osk.qx10 .osk-key.modifier { color: #f7f3e8; background-color: #8b8070; border-color: #a29786; border-bottom-color: #5f5648; }
+.osk.qx10 .osk-key.accent { color: #ffffff; background-color: #b5382c; border-color: #d0614f; border-bottom-color: #7a2219; }
+.osk.qx10 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.qx10 .lg-main1 { left: 5dp; bottom: 3dp; font-size: 13dp; }
+.osk.qx10 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 13dp; font-size: 7dp; text-align: center; }
+.osk.qx10 .lg-top1 { left: 5dp; top: 2dp; font-size: 8dp; }
+
 /* TI-99/4A brushed aluminium surround and dark keys */
 .osk.ti99 { background-color: #bcbcbaf5; border-color: #464749; }
 .osk.ti99 .osk-row { height: 48dp; }
