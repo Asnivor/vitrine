@@ -447,7 +447,7 @@ class TutorFactory final : public CoreFactory {
 public:
   [[nodiscard]] std::vector<MachinePreset> presets() const override {
     return {
-        {"tutor", "Tomy Tutor", "The American one, with BASIC.", {}},
+        {"tutor", "Tomy Tutor", "The American one, with BASIC.", {{"model", std::string("Tutor")}}},
         {"pyuuta", "Tomy Pyuuta", "The first, for Japan: G-BASIC in katakana.", {{"model", std::string("Pyuuta")}}},
         {"pyuutajr", "Tomy Pyuuta Jr", "The console, with twelve buttons.", {{"model", std::string("PyuutaJr")}}},
     };
