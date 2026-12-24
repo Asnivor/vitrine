@@ -321,7 +321,7 @@ A ROM with no mark is known by its name only, so a file of another kind under th
 | ZX Spectrum: SCR | a screen by itself |
 | ZX Spectrum: RZX | who made it, how long it runs, and each snapshot in it |
 | Amstrad CPC: SNA | the version, registers and each 64K of memory |
-| Jupiter Ace: ACE; Galaksija: GAL; Exidy Sorcerer: SNP; Microtan 65: M65, DMP; Primo: PSS | the registers and the memory |
+| Jupiter Ace: ACE; Galaksija: GAL; Exidy Sorcerer: SNP; Microtan 65: M65, DMP; Primo: PSS; ZX Spectrum Next: NEX | the registers and the memory |
 | Nascom: NAS | memory as text: each run of addresses. Files whose lines end in 1F are read too |
 
 | Programs | What is shown |
