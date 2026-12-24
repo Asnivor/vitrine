@@ -95,7 +95,7 @@ and scaled it to 480 pixels wide. Those changes are Vitrine's, and each derivati
 The Pentagon 128 has no picture: Commons has no freely licensed photograph of one.
 Neither have the Toshiba Pasopia and Pasopia 7, for the same reason.
 Nor has the RM Nimbus PC-186 (those on Flickr forbid commercial use), nor the Compis II, whose case couldn't be compared with
-the Compis's (looked 2026-12-24).
+the Compis's (looked 2026-12-24). Of the Philips :YES only a photograph under copyright was found (2026-12-24).
 
 | `c16/C16.png`, `c16/C16Ntsc.png`, `c16/C16_64K.png` | [Commodore 16 002a.png](https://commons.wikimedia.org/wiki/File:Commodore_16_002a.png). NTSC and PAL, and the 64K expanded C16, share the case; already cut out by its author | Cbmeeks (English Wikipedia); derivative work by Ubcule | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
 | `c16/C116.png` | [Commodore 116 Conté (transparent bg) (no shadow).png](https://commons.wikimedia.org/wiki/File:Commodore_116_Cont%C3%A9_(transparent_bg)_(no_shadow).png). Already cut out by its author | Thomas Conté | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |

@@ -221,7 +221,7 @@ to 64 MB. They have been tried so:
 | Commodore DOS | 1541 (35, 40 and 42 tracks), 1571, 1581, 8050, 8250 | yes |
 | AmigaDOS | OFS and FFS, floppies and partitions | yes, but not with a directory cache |
 | PFS3 | Amiga partitions, with superindexes, links and large files ([pfs3.md](pfs3.md)) | no |
-| FAT12, FAT16, FAT32 | with long names; Atari ST, MSX, Enterprise and PC, floppies and partitions; the RM Nimbus's, Mindset's and Compis's MS-DOS disks | yes |
+| FAT12, FAT16, FAT32 | with long names; Atari ST, MSX, Enterprise and PC, floppies and partitions; the MS-DOS disks of the RM Nimbus, the Mindset and the Compis, and the Philips :YES's DOS Plus ones | yes |
 | Human68k | the X68000's disks (DIM, XDF), with their longer names; kana as they are, a kanji by its number | yes |
 | CP/M | the CPC's data and system formats, the +3's and the PCW's, the Lynx's 200 KB disks, the Korvet's (KDI); +3DOS and AMSDOS headers are explained | yes |
 | TR-DOS | TRD and SCL, and any dump of one | yes |

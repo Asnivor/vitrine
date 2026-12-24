@@ -209,6 +209,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/nimbus/tests/nimbus_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/mindset/tests/mindset_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/compis/tests/compis_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/yes/tests/yes_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/agat/tests/agat_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/korvet/tests/korvet_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/uknc/tests/uknc_tests.cpp

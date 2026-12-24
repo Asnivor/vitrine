@@ -3059,6 +3059,26 @@ body .dropdown-sheet {
 .osk.compis .osk-key.modifier .osk-label, .osk.compis .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
 .osk.compis .osk-key.down .osk-label { color: #ffffff; }
 
+/* The Philips :YES's (cores/yes/keyboard.cpp): cream keys in a light grey case. */
+.osk.yes { background-color: #a89d98f2; border-color: #cfc5c0; }
+.osk.yes .osk-row { height: 38dp; }
+.osk.yes .osk-key {
+  height: 38dp; border-radius: 3dp; color: #1d1d1b;
+  background-color: #e9dfd9; border: 1dp #fbf4ef; border-bottom-color: #9c918b; border-right-color: #9c918b;
+}
+.osk.yes .osk-key:hover { background-color: #ffffff; }
+.osk.yes .osk-key.modifier { background-color: #d3c8c2; }
+.osk.yes .osk-key.shift { background-color: #d3c8c2; }
+.osk.yes .osk-key.accent { background-color: #c3b4ac; }
+.osk.yes .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.yes .lg-main1 { left: 5dp; bottom: 3dp; font-size: 12dp; font-weight: 700; }
+.osk.yes .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 12dp; font-size: 9dp; text-align: center; }
+.osk.yes .lg-top1 { left: 5dp; top: 3dp; font-size: 10dp; color: #5b5b58; }
+.osk.yes .lg-topright1 { right: 4dp; top: 3dp; font-size: 11dp; color: #8a2b22; }
+.osk.yes .osk-label { color: #1d1d1b; font-size: 12dp; line-height: 14dp; }
+.osk.yes .osk-key.modifier .osk-label, .osk.yes .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
+.osk.yes .osk-key.down .osk-label { color: #ffffff; }
+
 /* The Agat-7 (cores/agat/keyboard.cpp): cream keys with red ones at their ends, in a beige case. */
 .osk.agat7 { background-color: #a39b84f2; border-color: #c2baa2; }
 .osk.agat7 .osk-row { height: 42dp; }

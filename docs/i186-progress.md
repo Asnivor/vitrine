@@ -8,7 +8,7 @@ For whoever goes on with this work (branch `cl/i186`). Removed when it is finish
 | RM Nimbus (`src/cores/nimbus`) | written, not yet compiled |
 | Mindset (`src/cores/mindset`) | written, not yet compiled |
 | Compis and Compis II (`src/cores/compis`) | written, not yet compiled |
-| Philips :YES | a system disk was found (`tests/data/local/philips-yes/dosplus`): being worked out from its ROM |
+| Philips :YES (`src/cores/yes`), 8256 | written, not yet compiled |
 | Cards, key styles, bezels, shelf, typing, media registry (FLP) | done, not yet compiled |
 | `merge/night` 8976d9b merged; Nimbus and Compis II have no card | done |
 | Documents, `docs/firmware.md` (from `vitrine-cli firmware --markdown`) | to do |

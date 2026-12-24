@@ -85,6 +85,8 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   CHECK(first("g/x.flp", flp) == "nimbus");
   std::ranges::copy(std::string_view("R7TA8F$"), boot.begin() + 2);
   CHECK(first("g/x.img", boot) == "compis");
+  std::ranges::copy(std::string_view("\x90\0YES     ", 10), boot.begin() + 2);
+  CHECK(first("g/x.img", boot) == "yes");
   std::ranges::copy(std::string_view("\x34\x90PCDOS"), boot.begin() + 1);
   // the nearest folder that names a machine; not a word inside another
   CHECK(first("Amstrad CPC/Commodore C64/x.d64", bytes("")) == "c64");

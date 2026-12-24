@@ -295,6 +295,8 @@ constexpr FolderWord kFolders[] = {
     {"nimbus", "nimbus"},
     {"mindset", "mindset"},
     {"compis", "compis"},
+    {"philips yes", "yes"},
+    {"philips :yes", "yes"},
     {"agat-7", "agat", "agat7"},
     {"agat7", "agat", "agat7"},
     {"agat-9", "agat", "agat9"},
@@ -463,6 +465,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
     }
     if (starts(boot, "R7TA8", 2) || starts(boot, "R7TA8", 4)) {
       return {"compis"};
+    }
+    if (starts(boot, "YES     ", 4)) { // Philips's; the byte before it is 0
+      return {"yes"};
     }
   }
   // A PC's boot sector: a jump, and what DOS says of the disk where it says it. An MSX's has the same layout, but its
@@ -821,7 +826,9 @@ bool may_be_game(std::string_view name) {
 namespace {
 
 // Machines that run MS-DOS without being a PC. Nothing on their disks says so, but the folder may.
-bool runs_dos_alone(std::string_view core) { return core == "nimbus" || core == "mindset" || core == "compis"; }
+bool runs_dos_alone(std::string_view core) {
+  return core == "nimbus" || core == "mindset" || core == "compis" || core == "yes";
+}
 
 } // namespace
 

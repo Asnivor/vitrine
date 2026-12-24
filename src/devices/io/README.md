@@ -21,6 +21,7 @@ Shared input, output and bus-controller devices.
 | `k1801vp014/` | 1801VP1-014, the Elektronika BK's keyboard controller |
 | `mpu401/` | Roland MPU-401 MIDI interface |
 | `i8253/` | Intel 8253 and 8254 programmable interval timers |
+| `i8256/` | Intel 8256AH MUART: a serial port, two parallel ports, five timers and an interrupt controller |
 | `i8257/` | Intel 8257 DMA controller |
 | `i8259/` | Intel 8259A interrupt controller |
 | `im6402/` | Intersil IM6402 UART |

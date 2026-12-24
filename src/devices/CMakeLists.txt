@@ -116,6 +116,8 @@ add_library(vitrine_devices STATIC
   io/adb/adb_transceiver.h
   io/i80130/i80130.cpp
   io/i80130/i80130.h
+  io/i8256/i8256.cpp
+  io/i8256/i8256.h
   io/i80186_peripherals/i80186_peripherals.cpp
   io/i80186_peripherals/i80186_peripherals.h
   io/via6522/via6522.cpp
@@ -840,6 +842,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/i80186/tests/i80186_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/mcs51/tests/mcs51_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i80130/tests/i80130_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/i8256/tests/i8256_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i80186_peripherals/tests/i80186_peripherals_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/rtc/mm58174/tests/mm58174_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/msm5205/tests/msm5205_tests.cpp

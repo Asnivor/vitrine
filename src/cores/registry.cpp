@@ -99,6 +99,7 @@
 #include "cores/z88/z88.h"
 #include "cores/m100/m100.h"
 #include "cores/tutor/tutor.h"
+#include "cores/yes/yes.h"
 #include "cores/zx80/zx80.h"
 #include "cores/zx81/zx81.h"
 #include "cores/zxspectrum/zx_spectrum.h"
@@ -132,7 +133,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &vector06_factory(), &pmd85_factory(), &pasopia_factory(), &kc87_factory(), &z88_factory(),
       &m100_factory(), &tutor_factory(), &dai_factory(), &pegasus_factory(),
       &applix_factory(), &triton_factory(), &cortex_factory(), &poly1_factory(), &nimbus_factory(),
-      &mindset_factory(), &compis_factory(), &jukebox_factory(),
+      &mindset_factory(), &compis_factory(), &yes_factory(), &jukebox_factory(),
       &testcore_factory(),
   });
   return kCores;

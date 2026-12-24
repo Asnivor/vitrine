@@ -1,29 +1,67 @@
 # Philips :YES
 
-Not offered. Looked at on 2026-12-23, with the other 80186 machines.
+Core id `yes`: Philips Austria's computer (P2056) of April 1985. It has Digital Research's DOS Plus in its ROM and runs those
+MS-DOS and CP/M-86 programs that keep to the system's calls; its hardware isn't a PC's.
 
-## Why not
+## 1. Status
 
-- **No software is here.** The local collections have no disk for it and MAME has no software list. The machine isn't a PC (its
-  chips and ports are others), so a PC's system disk can't be expected to start; that wasn't tried.
-- **MAME's driver doesn't work**, so there is nothing to compare with: it has the memory, the ROMs and a few of the chips.
+<!-- status -->
 
-A machine that starts and then asks for a disk nobody has isn't worth offering.
+## 2. The hardware as emulated
 
-## What is known
+MAME's driver doesn't run, and no technical manual was found. How the parts are wired was read from the BIOS, with John
+Elliott's description of the machine.
 
-| Part | |
-|---|---|
-| Processor | 80186, 8 MHz |
-| Memory | RAM from 0 to AFFFFh in MAME's driver; ROM at F0000h |
-| Serial port, timers, interrupts | Intel 8256 MUART at port 400h |
-| Disks | WD2793 at port 480h |
-| Picture | HD6845 at ports 500h and 502h |
-| ROMs | MAME's `yes` set: two of 32K and one of 8K |
+- **Processor.** 80186 at 8 MHz with its own interrupt controller, timers and DMA. Timer 0 gives the 100 Hz clock; timer 1 holds
+  the disk motors on.
+- **Memory.** 128K, or 256K and 640K with the Professional Expansion Board. The last 64K hold the picture and the BIOS's variables.
+- **Intel 8256** (port 400h): printer, serial port, and the interrupts of the keyboard and the vertical sync.
+- **Picture** (ports 500h, 5C0h, 5E0h). An HD6845S and a palette of sixteen entries. Text of 40 or 80 columns with two sets of
+  256 characters; 640 by 252 in four colours, 320 by 252 in sixteen, 160 by 252 in sixteen, and 640 by 352 on the monochrome
+  monitor.
+- **Monitor.** The BIOS reads which of four is connected and gives each its own timing. The CRTC's clock isn't known: 14.31818 MHz
+  over sixteen is assumed, since it gives a television exactly its 312 lines at 50 Hz.
+- **Keyboard** (port 5A0h). Its processor isn't dumped, so it is emulated by what the BIOS expects: a code for each key that goes
+  down, a byte for the shifts and locks, and a repeat of its own (half a second, then twelve a second: estimates).
+- **Disks.** A WD2797 (port 480h) with two 3.5-inch drives of 720K, over DMA.
+- **Beeper.** One bit of port 5E0h.
 
-The 80186, the WD2793 and the 6845 are here; the 8256 isn't. The boards of the RM Nimbus and the Compis
-(`src/cores/shared/i80186_unit.h`) are the place to start from.
+## 3. Firmware
 
-## What would change this
+All three files are needed: the ROM's two halves and the characters. All local only: no permission to redistribute has been found.
+See [firmware.md](firmware.md).
 
-A system disk. If one turns up, the 8256 and the board are what is to be written.
+## 4. Controls
+
+"Key ..." buttons carry the British keyboard's legends. F1 to F12 on the host are Vitrine's own, so the :YES's F1 to F10 have left
+Alt with 1 to 0; Esc is left Alt with E. "Key Do" (End) goes back to the BIOS's menu. The names of that key and of "Key Undo"
+are ours: no photograph shows their legends.
+
+## 5. Settings
+
+| Setting | Kind | Default | |
+|---|---|---|---|
+| `memory` | sync | 640 | 128K, 256K or 640K |
+| `monitor` | sync | `colour` | `mono`, `composite`, `scart` |
+| `volume` | cosmetic | 50 | |
+| `phosphor` | cosmetic | green | Of the monochrome monitor: amber, white |
+
+## 6. Media
+
+Drives A and B take 720K disks as `.img`, `.imd`, `.td0`, `.scp`, `.hfe`, `.mfm` and the other PC disk formats. A disk whose boot
+sector names the :YES starts by itself; without one the ROM starts DOS Plus.
+
+## 7. Checked with
+
+<!-- checked -->
+
+## 8. Not done
+
+- **The expansion board's clock, mouse and hard disk.** The BIOS finds them absent.
+- **Anything on the serial port.** What is sent goes nowhere.
+
+## 9. References
+
+- John Elliott, https://seasip.info/VintagePC/yes.html: the memory, the ports and the BIOS's variables.
+- MAME `src/mame/skeleton/yes.cpp` (BSD-3-Clause): the ports and the ROMs' places.
+- Intel, 8256AH data sheet and AP-153.

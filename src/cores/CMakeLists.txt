@@ -1359,6 +1359,17 @@ add_library(vitrine_compis STATIC
 target_link_libraries(vitrine_compis PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_compis)
 target_link_libraries(vitrine_cores PRIVATE vitrine_compis)
+
+add_library(vitrine_yes STATIC
+  yes/keyboard.cpp
+  yes/keyboard.h
+  yes/video.cpp
+  yes/video.h
+  yes/yes.cpp
+  yes/yes.h)
+target_link_libraries(vitrine_yes PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_yes)
+target_link_libraries(vitrine_cores PRIVATE vitrine_yes)
 target_link_libraries(vitrine_cores PRIVATE vitrine_agat vitrine_korvet vitrine_uknc)
 
 add_library(vitrine_mz80b STATIC

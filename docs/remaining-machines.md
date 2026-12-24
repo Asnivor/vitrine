@@ -9,7 +9,7 @@ the list to choose from. Consoles are left out. The IBM PC and its compatibles a
 | Where | Machines |
 |---|---|
 | UK | Grundy NewBrain; Research Machines 380Z and Link 480Z; Cambridge Z88; Apricot F1 and kin; Acorn System 1 to 5; Science of Cambridge MK14; PSI Comp 80; Interak |
-| Scandinavia, Benelux, Germany | Luxor ABC 80 and ABC 800; Tiki 100; Philips :YES; GEM 1000; Triumph-Adler alphaTronic PC; MUPID |
+| Scandinavia, Benelux, Germany | Luxor ABC 80 and ABC 800; Tiki 100; GEM 1000; Triumph-Adler alphaTronic PC; MUPID |
 | Czechoslovakia | Tesla PMD 85 (and the MATO, Didaktik Alpha and Beta); IQ 151; Ondra; PMI-80 |
 | East Germany | Robotron KC 87 (Z 9001) and A 5105; LC 80 |
 | Yugoslavia | PEL Galeb and Orao; Pecom 32 and 64; Ivel Ultra |
