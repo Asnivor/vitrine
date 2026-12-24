@@ -106,6 +106,44 @@ TEST_CASE("TRS-80 disks: a DMK track of both densities, as it was on the disk", 
   }
 }
 
+TEST_CASE("TRS-80 disks: a DMK whose reader found its place late in the bytes before a mark", "[floppy][trs80]") {
+  const auto shift_before_marks = [](Bytes& track) {
+    const Bytes was = track;
+    for (std::size_t i = 128 + 8; i < was.size(); ++i) {
+      if (was[i] == 0xFE || was[i] == 0xFB) {
+        if (was[i - 1] == 0xA1 && was[i - 3] == 0xA1) {
+          track[i - 3] = 0x68;
+          track[i - 4] = 0x28;
+        } else if (was[i - 1] == 0 && was[i - 2] == 0 && was[i - 3] == 0) {
+          track[i - 1] = track[i - 2] = 0x3F;
+        }
+      }
+    }
+  };
+  Dump dump;
+  dump.put(Bytes(16, 0xFF), false);
+  dump.sector(false, 6, 0, 0xFB, 0x11);
+  dump.sector(true, 12, 7, 0xFB, 0x33);
+  dump.track.resize(0x1900, 0x4E);
+  shift_before_marks(dump.track);
+  Bytes image(16, 0);
+  image[1] = 1;
+  image[2] = static_cast<std::uint8_t>(dump.track.size());
+  image[3] = static_cast<std::uint8_t>(dump.track.size() >> 8);
+  image[4] = 0x10;
+  image.insert(image.end(), dump.track.begin(), dump.track.end());
+  const auto disk = load_trs80_disk(image, "a.dmk");
+  const auto track = disk.track(0, 0);
+  REQUIRE(track);
+  WeakBitRng rng(1);
+  const auto single = fm_format::decode_sectors(*track, rng);
+  const auto twice = mfm_format::decode_sectors(*track, rng);
+  REQUIRE(single.size() == 1);
+  REQUIRE(twice.size() == 1);
+  CHECK((single[0].id_crc_ok && single[0].data_crc_ok && single[0].data == Bytes(256, 0x11)));
+  CHECK((twice[0].id_crc_ok && twice[0].data_crc_ok && twice[0].data == Bytes(256, 0x33)));
+}
+
 TEST_CASE("TRS-80 disks: a JV3's sectors are those it lists, in their order", "[floppy][trs80]") {
   Bytes image(8704, 0xFF), data;
   const std::vector<std::uint8_t> order{1, 4, 2, 5, 3};

@@ -22,10 +22,14 @@ rm380z tape * : never, COS's L wants the file's name, and only puts it into memo
 rm480z tape * : never, BASIC's LOAD wants the program's name
 
 a5105 disk1 * : itself
+nimbus drive_a * : itself
+compis drive_a * : itself
+yes drive_a * : itself
 # A listing needs BASIC in the module slot, and then loading.cpp types MLOAD; the disk unit's machine comes without
 iq151 tape bas txt : by its contents
 
 # A cartridge or a ROM is there when the machine is switched on. (Put down by their kind: not each tried.)
+nimbus hard_disk * : itself
 adam cartridge * : itself
 alphatronic cartridge * : itself
 amstradcpc cartridge * : itself
@@ -131,6 +135,8 @@ z1013 tape tap z13 z80 : itself
 exl100 tape * : never, on an Exeltel, which has no BASIC to load it with; an EXL 100's have a script
 z1013 tape csw wav : never, the monitor wants the addresses typed that only the tape's own header has
 trs80 disk dmk dsk jv1 jv3 : itself
+trs80 disk1 dmk dsk hfe imd jv1 jv3 td0 : itself
+trs80m2 disk1 dmk dsk hfe imd td0 : itself
 
 # The core has a setting for it, on by default, or its document says that they start.
 atari800 program * : itself

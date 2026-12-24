@@ -191,6 +191,72 @@ std::vector<KeyboardRow> lnw80_keyboard_rows() {
   return rows;
 }
 
+std::span<const Key> aster_keys() {
+  static const std::vector<Key> kAsterKeys = [] {
+    std::vector<Key> made(std::begin(kKeys), std::end(kKeys));
+    for (Key& k : made) {
+      k.row2 = 0xFF;
+    }
+    // (Fred Jan Kraan's ports_MMDevices.txt; the boot ROM reads CTRL on bit 4)
+    made.insert(made.end(), {{"Key Left Bracket", 3, 3},
+                             {"Key Backslash", 3, 4},
+                             {"Key Right Bracket", 3, 5},
+                             {"Key Caret", 3, 6},
+                             {"Key Escape", 7, 1},
+                             {"Key F1", 7, 2},
+                             {"Key F2", 7, 3},
+                             {"Key Control", 7, 4},
+                             {"Key F3", 7, 5},
+                             {"Key F4", 7, 6}});
+    return made;
+  }();
+  return kAsterKeys;
+}
+
+// From photographs of the CT-80's keyboard. TAB is taken to be a second right arrow and DEL the underscore, whose codes
+// those are; the blank key beside the 1 is left out, as nothing found says what it does.
+std::vector<KeyboardRow> aster_keyboard_rows() {
+  const auto gap = [](float width) {
+    KeyCap k;
+    k.width = width;
+    return k;
+  };
+  KeyCap reset;
+  reset.control = "Reset";
+  reset.label = "RESET";
+  reset.legends.push_back({Place::Main, reset.label});
+  reset.modifier = true;
+  const KeyCap up = key("Up", "\xE2\x86\x91");
+  const KeyCap down = key("Down", "\xE2\x86\x93");
+  const KeyCap left = key("Left", "\xE2\x86\x90");
+  const KeyCap right = key("Right", "\xE2\x86\x92");
+  std::vector<KeyboardRow> rows;
+  rows.push_back({{reset, gap(1.0f), key("1", "1", "!"), key("2", "2", "\""), key("3", "3", "#"), key("4", "4", "$"),
+                   key("5", "5", "%"), key("6", "6", "&"), key("7", "7", "'"), key("8", "8", "("), key("9", "9", ")"),
+                   key("0", "0"), key("Colon", ":", "*"), key("Backslash", "\\", "|"), word("Clear", "CLEAR"),
+                   word("Break", "BREAK"), reset, gap(1.0f), key("7", "7"), key("8", "8"), key("9", "9"),
+                   word("F1", "F1")},
+                  0.0f});
+  rows.push_back({{up, word("Right", "TAB"), key("Q", "Q"), key("W", "W"), key("E", "E"), key("R", "R"), key("T", "T"),
+                   key("Y", "Y"), key("U", "U"), key("I", "I"), key("O", "O"), key("P", "P"), key("@", "@", "`"),
+                   key("Caret", "^", "~"), left, right, gap(1.5f), key("4", "4"), key("5", "5"), key("6", "6"),
+                   word("F2", "F2")},
+                  0.5f});
+  rows.push_back({{down, word("Control", "CTRL"), key("A", "A"), key("S", "S"), key("D", "D"), key("F", "F"),
+                   key("G", "G"), key("H", "H"), key("J", "J"), key("K", "K"), key("L", "L"), key("Minus", "-", "="),
+                   key("Semicolon", ";", "+"), word("Underscore", "DEL"), word("Enter", "", 2.0f), gap(1.5f),
+                   key("1", "1"), key("2", "2"), key("3", "3"), word("F3", "F3")},
+                  0.5f});
+  rows.push_back({{word("Shift Lock", "LOCK"), word("Shift", "SHIFT", 1.5f), key("Z", "Z"), key("X", "X"),
+                   key("C", "C"), key("V", "V"), key("B", "B"), key("N", "N"), key("M", "M"), key("Comma", ",", "<"),
+                   key("Period", ".", ">"), key("Slash", "/", "?"), word("Shift", "SHIFT", 1.5f),
+                   key("Left Bracket", "[", "{"), key("Right Bracket", "]", "}"), gap(1.5f), key("0", "0"),
+                   key("Period", "."), word("Enter", ""), word("F4", "F4")},
+                  0.5f});
+  rows.push_back({{word("Escape", "ESC"), word("Space", "", 8.0f)}, 3.0f});
+  return rows;
+}
+
 // From the keyboard map in the Model 4 Technical Reference Manual (Appendix D): the Model III's main keys and keypad,
 // the keypad a row lower with F1 to F3 above it, and CTRL and CAPS either side of the space bar.
 std::vector<KeyboardRow> model4_keyboard_rows() {

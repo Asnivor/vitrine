@@ -29,6 +29,20 @@ TEST_CASE("The 8251 sends a character in its own time", "[devices][i8251]") {
   CHECK((serial.status() & I8251::kTransmitEmpty) != 0);
 }
 
+TEST_CASE("The 8251 says how its mode lays out a character", "[devices][i8251]") {
+  I8251 serial;
+  serial.reset();
+  serial.write_control(0x4E); // a clock of 16, 8 bits, no parity
+  CHECK(serial.clocks_per_bit() == 16);
+  CHECK(serial.data_bits() == 8);
+  CHECK_FALSE(serial.parity());
+  serial.write_control(0x40); // reset
+  serial.write_control(0x5B); // a clock of 64, 7 bits, parity
+  CHECK(serial.clocks_per_bit() == 64);
+  CHECK(serial.data_bits() == 7);
+  CHECK(serial.parity());
+}
+
 TEST_CASE("The 8251 receives, and says when it was too late", "[devices][i8251]") {
   I8251 serial;
   serial.reset();

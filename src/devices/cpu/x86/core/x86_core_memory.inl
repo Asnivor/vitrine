@@ -405,7 +405,7 @@ T X86Core<Link, kModel>::transfer_in(std::uint32_t address) {
     if (static_cast<int>(sizeof(T)) <= kBusBytes && (address & (sizeof(T) - 1)) == 0) {
       if constexpr (sizeof(T) == 2) {
         return kPort ? link_.in16(port) : link_.read16(address);
-      } else {
+      } else if constexpr (kBusBytes >= 4) { // a link with a narrower bus has no 32-bit calls
         return kPort ? link_.in32(port) : link_.read32(address);
       }
     }
@@ -428,7 +428,7 @@ void X86Core<Link, kModel>::transfer_out(std::uint32_t address, T value) {
     if (static_cast<int>(sizeof(T)) <= kBusBytes && (address & (sizeof(T) - 1)) == 0) {
       if constexpr (sizeof(T) == 2) {
         kPort ? link_.out16(port, value) : link_.write16(address, value);
-      } else {
+      } else if constexpr (kBusBytes >= 4) { // a link with a narrower bus has no 32-bit calls
         kPort ? link_.out32(port, value) : link_.write32(address, value);
       }
       return;

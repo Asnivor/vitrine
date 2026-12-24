@@ -836,6 +836,22 @@ TEST_CASE("Media: a FAT disk's files, and damage that is told", "[media]") {
   CHECK(files.free_bytes().value() > 700'000);
 }
 
+TEST_CASE("Media: an FLP's files are those of the sectors after its header", "[media]") {
+  const auto program = tos_program(5000);
+  std::vector<std::uint8_t> image{'P', 'C', 'M', 0, 0, 2, 0, 80, 0, 9, 0, 0, 2};
+  const auto sectors = devices::st_program_disc(program);
+  REQUIRE(sectors.size() == 737280);
+  image.insert(image.end(), sectors.begin(), sectors.end());
+  const auto m = media::open_medium(image, "x.flp");
+  CHECK(m.format()->id == "pcmflp");
+  const auto& files = files_of(m);
+  const auto top = files.list();
+  REQUIRE(top.size() == 1);
+  const auto inside = files.list(&top[0]);
+  REQUIRE(inside.size() == 1);
+  CHECK(files.read(inside[0]).bytes == program);
+}
+
 TEST_CASE("Media: Microsoft's disk BASICs", "[media]") {
   // A Color Computer's disk: HELLO.BAS in blocks 33 and 34 (which lie either side of the directory's track), ten
   // sectors, the last with 7 bytes in use.

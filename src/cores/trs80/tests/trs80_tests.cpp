@@ -149,6 +149,21 @@ void type(host::Session& s, const std::string& text) {
     case '"':
       press(s, {"Key Shift", "Key 2"}); // (Shift+7 is the apostrophe)
       break;
+    case '(':
+      press(s, {"Key Shift", "Key 8"});
+      break;
+    case ')':
+      press(s, {"Key Shift", "Key 9"});
+      break;
+    case '+':
+      press(s, {"Key Shift", "Key Semicolon"});
+      break;
+    case ',':
+      press(s, {"Key Comma"});
+      break;
+    case '-':
+      press(s, {"Key Minus"});
+      break;
     default:
       press(s, {std::string("Key ") + c});
       break;
@@ -579,6 +594,34 @@ TEST_CASE("TRS-80: the Model III boots TRSDOS from a DMK (local)", "[trs80][loca
       CHECK(ready);
     }
   }
+}
+
+// The Expansion Interface can be bought without drives, and then its FD1771 socket is empty: the ROM's test of the
+// status register at &37EC sees the open bus's &FF and goes to BASIC. The interface's own latch, clock interrupt
+// and memory are still there.
+TEST_CASE("TRS-80: the Expansion Interface works with no disk controller in it (local)", "[trs80][local]") {
+  auto s = boot("LevelII", {{"expansion_interface", "true"}, {"disk_drives", "None"}});
+  to_basic(*s);
+  auto* bus = domain(*s, "System Bus");
+  REQUIRE(bus != nullptr);
+  for (std::uint64_t a = 0x37EC; a <= 0x37EF; ++a) {
+    CHECK(bus->peek(a) == 0xFF);
+  }
+  // a drive selected and a command given to nothing
+  type(*s, "POKE 14304,1:POKE 14316,3:PRINT PEEK(14316)\n");
+  run(*s, 60);
+  INFO(screen_chars(*s));
+  CHECK(screen_chars(*s).find(" 255") != std::string::npos);
+  // the clock interrupt's flag, bit 7 of &37E0: the ROM's BASIC keeps interrupts off, so it waits to be read
+  CHECK((bus->peek(0x37E0) & 0x80) != 0);
+  type(*s, "PRINT PEEK(14304)\n");
+  run(*s, 60);
+  CHECK(screen_chars(*s).find(" 128") != std::string::npos);
+  // the interface's own memory, above the keyboard's 16K
+  type(*s, "POKE -32768,90:PRINT PEEK(-32768)+1000\n");
+  run(*s, 60);
+  INFO(screen_chars(*s));
+  CHECK(screen_chars(*s).find(" 1090") != std::string::npos);
 }
 
 // A survey (hidden): each model's screen after a while, and the disk boots, for looking at the machine.

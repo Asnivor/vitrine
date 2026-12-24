@@ -26,17 +26,6 @@ int I8251::character_half_bits() const {
   return (1 + data + parity) * 2 + half_stops;
 }
 
-int I8251::clocks_per_bit() const {
-  switch (mode_ & 3) {
-  case 2:
-    return 16;
-  case 3:
-    return 64;
-  default:
-    return 1;
-  }
-}
-
 bool I8251::transmit_line() const {
   if (send_end_ == INT64_MAX) {
     return (command_ & kSendBreak) == 0;

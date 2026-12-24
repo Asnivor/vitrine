@@ -126,6 +126,7 @@ constexpr KeySize kKeySizes[] = {
     {"atom", 44.0f, 4.0f}, {"einstein", 44.0f, 4.0f},
     {"osborne", 44.0f, 4.0f}, {"kaypro", 44.0f, 4.0f}, {"qx10", 36.0f, 4.0f}, {"m20", 44.0f, 4.0f},
     {"m5", 44.0f, 4.0f},         {"trs80", 44.0f, 4.0f},       {"enterprise", 40.0f, 4.0f}, {"pcw", 40.0f, 4.0f},
+    {"max80", 44.0f, 4.0f},      {"trs80m2", 44.0f, 4.0f},    {"trs80m12", 44.0f, 4.0f},
     {"sorcerer", 44.0f, 4.0f},   {"jupace", 44.0f, 4.0f},      {"vtech", 44.0f, 4.0f},      {"lynx", 44.0f, 4.0f},
     {"cgenie", 44.0f, 4.0f},     {"mc10", 44.0f, 4.0f},        {"alice", 44.0f, 4.0f},      {"vg5000", 44.0f, 4.0f},
     {"p2000t", 44.0f, 4.0f},     {"galaksija", 44.0f, 4.0f},   {"super80", 44.0f, 4.0f},    {"radio86rk", 44.0f, 4.0f},
@@ -168,6 +169,10 @@ constexpr KeySize kKeySizes[] = {
     {"apricot", 38.0f, 4.0f},
     {"victor9000", 36.0f, 4.0f},
     {"z100", 38.0f, 4.0f},
+    {"nimbus", 38.0f, 4.0f},
+    {"mindset", 40.0f, 4.0f},
+    {"compis", 36.0f, 4.0f},
+    {"yes", 40.0f, 4.0f},
     {"korvet", 38.0f, 4.0f},          {"agat7", 40.0f, 4.0f},
     {"agat9", 40.0f, 4.0f},          {"uknc", 38.0f, 4.0f},
     {"dvk", 36.0f, 4.0f},            {"ie15", 36.0f, 4.0f}};
