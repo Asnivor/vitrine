@@ -112,7 +112,7 @@ TEST_CASE("Cortex: a program goes to tape and comes back (local)", "[cortex]") {
   machine.run(900);
   machine.type("RUN\n");
   machine.run(50);
-  INFO(screen_text(machine));
+  INFO(video_text(machine));
   CHECK(shows(machine, "42"));
 }
 
