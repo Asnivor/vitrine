@@ -94,6 +94,20 @@ TEST_CASE("Firmware resolves by SHA-1, best status first, user before bundled", 
   r = fw.resolve(req);
   CHECK(r.source == host::FirmwareResolution::Source::User);  // same status: the user's wins
 
+  // Many at once give the same, with a count of the files read.
+  emu::FirmwareRequirement other = req;
+  other.id = "test.other";
+  other.known_dumps = {{sha(blob(512, 9)), 512, "none", emu::KnownDump::Status::Ideal}};
+  const std::vector<emu::FirmwareRequirement> both{other, req};
+  host::FirmwareManager::Progress progress;
+  const auto many = fw.resolve_all(both, &progress);
+  REQUIRE(many.size() == 2);
+  CHECK_FALSE(many[0].found());
+  CHECK(many[1].source == r.source);
+  CHECK(many[1].path == r.path);
+  CHECK(progress.total == 4);
+  CHECK(progress.files == 4);
+
   // An explicit choice wins whatever it is.
   fw.set_override("test.rom", user.path / "whatever.bin");
   r = fw.resolve(req);

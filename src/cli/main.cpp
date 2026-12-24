@@ -961,8 +961,11 @@ int cmd_firmware(const Args& args) {
     if (!args.core.empty() && f->info().id != args.core) {
       continue;
     }
-    for (const auto& req : f->firmware()) {
-      const auto r = fw.resolve(req);
+    const auto requirements = f->firmware();
+    const auto results = fw.resolve_all(requirements);
+    for (std::size_t i = 0; i < requirements.size(); ++i) {
+      const auto& req = requirements[i];
+      const auto& r = results[i];
       missing = missing || (req.required && !r.found());
       std::printf("%-12s %s\n", f->info().id.c_str(), host::describe(req, r).c_str());
     }

@@ -833,9 +833,6 @@ App::App(Options options)
   if (!options_.search.empty()) {
     ui_->search_launcher(options_.search);
   }
-  if (options_.firmware_end) {
-    ui_->scroll_firmware_to_end();
-  }
   if (!options_.drop.empty()) {
     handle_dropped_files(options_.drop);  // --drop given several times: one drop of them all
   }
@@ -1009,6 +1006,7 @@ int App::run() {
     }
     update_startup_screen();
     update_shelf();
+    update_firmware();
     ui_->update();
     debug_->build(state_ != State::Running, data_dir("paths/traces", "traces"));
     render();
@@ -1466,12 +1464,55 @@ host::FirmwareManager& App::firmware() {
   return *firmware_;
 }
 
+// Opens the page (or, open already, reads it anew). The files are read on a thread of their own, since the first time
+// every ROM is read whole: update_firmware() shows how far that is, then the list.
 void App::show_firmware() {
+  firmware_check_.reset(); // (gives up one under way)
+  firmware_check_ = std::make_unique<FirmwareCheck>();
+  auto& check = *firmware_check_;
+  for (const auto* factory : cores::all_cores()) {
+    const auto requirements = factory->firmware();
+    check.requirements.insert(check.requirements.end(), requirements.begin(), requirements.end());
+  }
+  check.results = std::async(std::launch::async, [&check, &manager = firmware()] {
+    return manager.resolve_all(check.requirements, &check.progress);
+  });
+  if (!ui_->firmware_open()) {
+    ui_->show_firmware({});
+  }
+  ui_->show_firmware_check(0, 0);
+}
+
+// Once a loop, while the firmware page's files are being read.
+void App::update_firmware() {
+  if (!firmware_check_) {
+    return;
+  }
+  if (!ui_->firmware_open()) {
+    firmware_check_.reset(); // closed before the end
+    return;
+  }
+  auto& check = *firmware_check_;
+  if (check.results.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
+    ui_->show_firmware_check(check.progress.files, check.progress.total);
+    return;
+  }
+  const auto results = check.results.get();
+  firmware_check_.reset();
+  list_firmware(results);
+  if (options_.firmware_end) {
+    ui_->scroll_firmware_to_end();
+  }
+}
+
+// `results` are in the order of the cores and of their requirements.
+void App::list_firmware(const std::vector<host::FirmwareResolution>& results) {
   std::vector<Ui::FirmwareSystem> systems;
+  std::size_t next = 0;
   for (const auto* factory : cores::all_cores()) {
     Ui::FirmwareSystem system{factory->info().maker, factory->info().system, {}};
     for (const auto& req : factory->firmware()) {
-      const auto result = firmware().resolve(req);
+      const auto& result = results.at(next++);
       Ui::FirmwareRow row;
       row.id = req.id;
       row.description = req.description;

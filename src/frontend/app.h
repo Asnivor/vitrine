@@ -385,6 +385,8 @@ private:
   void start_model(const std::string& core_id, const std::string& model);
   host::FirmwareManager& firmware();
   void show_firmware();
+  void update_firmware();
+  void list_firmware(const std::vector<host::FirmwareResolution>& results);
   void choose_firmware(const std::string& id, bool clear);
   // A dropped file that is a known ROM is installed; returns true if it was one.
   bool install_firmware(const std::filesystem::path& path);
@@ -551,6 +553,13 @@ private:
   std::filesystem::path printout_path_;
   std::uint64_t printout_saved_frame_ = 0;
   std::unique_ptr<host::FirmwareManager> firmware_;
+  struct FirmwareCheck {
+    ~FirmwareCheck() { progress.stop = true; }
+    std::vector<emu::FirmwareRequirement> requirements;
+    host::FirmwareManager::Progress progress;
+    std::future<std::vector<host::FirmwareResolution>> results; // (last: it is waited for before the rest goes)
+  };
+  std::unique_ptr<FirmwareCheck> firmware_check_; // while the page's files are read (after the manager it uses)
   std::filesystem::path dump_path_;
   Uint64 movie_saved_at_ = 0;
   bool frame_advance_pending_ = false;

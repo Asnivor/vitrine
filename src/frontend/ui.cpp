@@ -436,6 +436,8 @@ struct Ui::Impl {
   std::vector<FirmwareRow> firmware_rows;
   Rml::String firmware_query;
   Rml::String firmware_summary;
+  Rml::String firmware_check;              // what is still being read, or empty
+  Rml::String firmware_check_width = "0%";
   Rml::String firmware_message;
   Uint64 firmware_message_until = 0;
   Rml::String firmware_title;
@@ -800,6 +802,8 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     ctor.Bind("firmware_links", &s.firmware_links);
     ctor.Bind("firmware_rows", &s.firmware_rows);
     ctor.Bind("firmware_summary", &s.firmware_summary);
+    ctor.Bind("firmware_check", &s.firmware_check);
+    ctor.Bind("firmware_check_width", &s.firmware_check_width);
     ctor.Bind("firmware_message", &s.firmware_message);
     ctor.Bind("firmware_title", &s.firmware_title);
     ctor.Bind("firmware_maker", &s.firmware_maker);
@@ -1917,8 +1921,23 @@ void Ui::show_machine_screen(const std::filesystem::path& picture, const std::st
   s.launcher_model.DirtyVariable("screen_note");
 }
 
+void Ui::show_firmware_check(int files, int total) {
+  auto& s = *impl_;
+  const Rml::String text = total == 0 ? "Looking for ROM files…"
+                                      : "Checking ROM files: " + std::to_string(files) + " of " + std::to_string(total);
+  if (text == s.firmware_check) {
+    return;
+  }
+  s.firmware_check = text;
+  s.firmware_check_width = std::to_string(total == 0 ? 0 : files * 100 / total) + "%";
+  s.launcher_model.DirtyVariable("firmware_check");
+  s.launcher_model.DirtyVariable("firmware_check_width");
+}
+
 void Ui::show_firmware(std::vector<FirmwareSystem> systems) {
   auto& s = *impl_;
+  s.firmware_check.clear();
+  s.launcher_model.DirtyVariable("firmware_check");
   std::sort(systems.begin(), systems.end(), [](const FirmwareSystem& left, const FirmwareSystem& right) {
     return lower(left.system) < lower(right.system);
   });

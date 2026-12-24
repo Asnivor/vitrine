@@ -99,7 +99,11 @@
     <div class="fw-bar">
       <div class="fw-grow">
         <div class="fw-heading">Firmware</div>
-        <div class="fw-muted">{{ firmware_summary }}</div>
+        <div class="fw-muted" data-if="firmware_check == ''">{{ firmware_summary }}</div>
+        <div class="fw-check" data-if="firmware_check != ''">
+          <div class="fw-muted">{{ firmware_check }}</div>
+          <div class="fw-progress"><div class="fw-progress-fill" data-style-width="firmware_check_width"/></div>
+        </div>
       </div>
       <div class="fw-button" data-event-click="open_firmware_folder()">Open firmware folder</div>
       <div class="fw-button primary" data-event-click="close_firmware()">Close</div>
@@ -124,7 +128,7 @@
         </div>
       </div>
       <div class="fw-content">
-        <div class="fw-empty" data-if="firmware_empty">No machines match. Try another search or select All machines.</div>
+        <div class="fw-empty" data-if="firmware_empty &amp;&amp; firmware_check == ''">No machines match. Try another search or select All machines.</div>
         <div class="fw-title" data-if="!firmware_empty">
           <div class="panel-kicker">{{ firmware_maker }}</div>
           <div class="fw-heading">{{ firmware_title }}</div>
