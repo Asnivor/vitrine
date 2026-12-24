@@ -364,7 +364,7 @@ private:
     look_at_tape();
     // An interrupt that waits is taken after this instruction: a delay cut short here would put it off.
     if (accelerate_ && !cpu_.FlagI) {
-      Z80TapeSkip::delay_loop(cpu_, cassette_.deck(), {clock_, 1}, pc,
+      Z80TapeSkip({}, 0).delay_loop(cpu_, cassette_.deck(), {clock_, 1}, pc,
                               [this](std::uint16_t address) { return peek(address); });
     }
   }
