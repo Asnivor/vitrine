@@ -15,6 +15,7 @@ CPU cores used by Vitrine's machines.
 | `x87/` | The 8087, 80287, 80387 and 80486's mathematics coprocessor, without host floating point |
 | `cop400/` | National Semiconductor COP420 microcontroller, and its disassembler |
 | `i8080/` | Intel 8080-compatible processor |
+| `ie15/` | The processor of the Soviet 15IE-00-013 terminal, a board of TTL chips |
 | `k1801vm1/` | Soviet 1801VM1, a PDP-11 on a chip, with its bus timing, and a PDP-11 disassembler |
 | `m6502/` | 6502 family processors |
 | `m6801/` | MC6801/MC6803 family processors |

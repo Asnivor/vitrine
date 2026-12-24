@@ -260,6 +260,23 @@ TEST_CASE("Media: an RT-11 disk gives its files, from each part of its directory
   CHECK(list[1].attributes == "protected");
   CHECK(files.read(list[1]).bytes == Bytes(kBlock, 0x41));
 
+  // the same on an RX01's disk, whose image has the sectors as they lie: the first track is left out, every second
+  // sector is used, and each track starts six later
+  constexpr std::size_t kTrack = 26, kSector = 128;
+  Bytes rx01(77 * kTrack * kSector, 0);
+  for (std::size_t sector = 0; sector < 100; ++sector) {
+    const std::size_t track = sector / kTrack, index = sector % kTrack;
+    const std::size_t place = (index < 13 ? 2 * index : 2 * index - 25) + 6 * track;
+    const auto from = d.begin() + static_cast<std::ptrdiff_t>(sector * kSector);
+    std::copy_n(from, kSector,
+                rx01.begin() + static_cast<std::ptrdiff_t>(((track + 1) * kTrack + place % kTrack) * kSector));
+  }
+  const auto small = media::open_medium(rx01, "a.dsk");
+  REQUIRE(small.volumes.size() == 1);
+  REQUIRE(small.volumes[0].files);
+  REQUIRE(small.volumes[0].files->list().size() == 2);
+  CHECK(small.volumes[0].files->read(small.volumes[0].files->list()[0]).bytes == all);
+
   word(kDirectory + 2 * kBlock + 2, 1); // the parts loop
   const auto looped = media::open_medium(d, "a.dsk");
   CHECK((looped.volumes.empty() || !looped.volumes[0].files));

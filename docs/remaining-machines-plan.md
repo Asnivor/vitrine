@@ -151,7 +151,7 @@ A model that doesn't run real software isn't offered; the machine's document say
 
 - **Machines:** DVK-2 and DVK-3; UT-88; Micro-80; Partner 01.01; Irisha.
 - **Hardware:** UT-88, Micro-80 and Partner are relatives of the Radio-86RK core. The DVK needs the BK's PDP-11 processor.
-- **Order and risks:** UT-88, Micro-80 and Partner as the Radio-86RK's neighbours, then the DVK (RT-11 and its games; its ROMs have to be found, as MAME has only the terminal). Irisha only if software turns up: MAME knows of none.
+- **Order and risks:** UT-88, Micro-80 and Partner as the Radio-86RK's neighbours, then the DVK (RT-11 and its games; its ROMs have to be found, as MAME has only the terminal). Irisha only if software turns up: MAME knows of none, and none was found by 2026-12-24, so it is left out.
 - **Waits for:** redlib-a merged (the PDP-11 processor).
 
 ## <a id="eastb"></a>Hungary, Yugoslavia and Romania

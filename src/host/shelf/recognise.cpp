@@ -308,7 +308,9 @@ constexpr FolderWord kFolders[] = {
     {"ms-0511", "uknc"},
     {"ms 0511", "uknc"},
     {"ms0511", "uknc"},
-    {"dvk-3", "dvk"},
+    {"dvk-1", "dvk", "dvk-1"},
+    {"dvk-2", "dvk", "dvk-2"},
+    {"dvk-3", "dvk", "dvk-3"},
     {"dvk", "dvk"},
     {"partner-01.01", "radio86rk", "Partner 01.01"},
     {"partner 01.01", "radio86rk", "Partner 01.01"},
@@ -480,6 +482,13 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
       starts(d, std::string_view("\xA0\x00", 2)) &&
       std::string_view(reinterpret_cast<const char*>(d.data()), kSector).find(kKmdAddress) !=
           std::string_view::npos) {
+    return {"dvk"};
+  }
+  // A DVK-2's: an 8-inch disk, whose first track is left out, with NOP and a branch at the start of the second.
+  constexpr std::uint64_t kRx01Disk = 77 * 26 * 128;
+  constexpr std::size_t kSecondTrack = 26 * 128;
+  if ((ext == "dsk" || ext == "img") && size == kRx01Disk && d.size() > kSecondTrack + 4 &&
+      starts(d.subspan(kSecondTrack), std::string_view("\xA0\x00", 2)) && d[kSecondTrack + 3] == 1) {
     return {"dvk"};
   }
   // A UKNC's system disk: ten sectors of 512 bytes a track, and a boot block that begins with NOP and BR .+34.
@@ -803,6 +812,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     const std::size_t at = ext == "hdi" ? 0x10 : 0x11C;
     const bool sasi = start.size() > at + 1 && start[at] == 0 && start[at + 1] == 1;
     return sasi ? "fs" : "us";
+  }
+  if (core == "dvk" && size == 77 * 26 * 128) { // the DVK-2's 8-inch disk
+    return "dvk-2";
   }
   if (core == "agat") { // collections mark their files "[a7]" and "[a9]"
     return has("[a7]") ? "agat7" : has("[a9]") ? "agat9" : "";

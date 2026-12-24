@@ -1638,6 +1638,11 @@ The COP420's only dump has lost a bit in two bytes: the core mends them, as MAME
 | `dvk.ksm0` | KSM terminal, first ROM | **required** | no | `KSM D32`, 2048, `20f8f95119bc7fc6e0f16c67864e339a86edb44d`, ideal |
 | `dvk.ksm1` | KSM terminal, second ROM | **required** | no | `KSM D33`, 2048, `1f4f82c2f88f1e8615ec02076559dc606497e654`, ideal |
 | `dvk.ksm_font` | KSM terminal, characters | **required** | no | `KSM D31`, 2048, `c7871a96f135db05c3c8d718fbdf1728e22e72b7`, ideal |
+| `dvk.monitor_vm1` | MC1201.01 console and boot ROM (K1801RE2-000), for the DVK-1 and DVK-2 | optional | no | `K1801RE2-000`, 8192, `8603c99d99237d3dec4a022118f4ad0af358e899`, ideal |
+| `dvk.ie15` | 15IE-00-013 terminal, program, for the DVK-1 and DVK-2 | optional | no | `five chips, the later one`, 4096, `5ac4159fbb1c3b81445605e26cd97a713ae12b5f`, ideal<br>`six chips, the earlier one`, 4096, `2b72dc0594e38a528400cd25aed0c47e0c432895`, ideal |
+| `dvk.ie15_font` | 15IE-00-013 terminal, characters, for the DVK-1 and DVK-2 | optional | no | `15IE characters`, 2048, `6af9fb75f5375943d5c0ce9ed408e0fb4621b17e`, ideal |
+| `dvk.basic` | BASIC in ROM (013), for the DVK-1 and DVK-2 | optional | no | `BASIC 013`, 8192, `f5914b62061674c44dd281ccc829eb1e347faa38`, ideal |
+| `dvk.focal` | FOCAL in ROM (058), for the DVK-1 and DVK-2 | optional | no | `FOCAL 058`, 8192, `4475ec055ceb45d368e1494af020049f2d2d0bd7`, ideal |
 
 ## NEC PC-98 (`pc98`)
 

@@ -707,10 +707,18 @@ add_library(vitrine_dvk STATIC
   dvk/disks.h
   dvk/dvk.cpp
   dvk/dvk.h
+  dvk/dvk1.cpp
+  dvk/dvk1.h
   dvk/graphics.cpp
   dvk/graphics.h
+  dvk/ie15.cpp
+  dvk/ie15.h
+  dvk/ie15_keyboard.cpp
+  dvk/ie15_keyboard.h
   dvk/keyboard.cpp
   dvk/keyboard.h
+  dvk/roms.cpp
+  dvk/roms.h
   dvk/terminal.cpp
   dvk/terminal.h)
 target_link_libraries(vitrine_dvk PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)

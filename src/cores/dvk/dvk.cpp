@@ -7,13 +7,19 @@
 // The processor has two address spaces:
 //   USER mode   000000 RAM, 56K; 160000 device registers
 //   HALT mode   140000 the console's program, in ROM; 160000 RAM of its own. Nothing replies below.
+//
+// The DVK-1 and DVK-2 are other boards: dvk1.cpp. The factory at the end is for all three.
 
 #include "cores/dvk/dvk.h"
 
 #include "cores/dvk/console.h"
 #include "cores/dvk/disks.h"
+#include "cores/dvk/dvk1.h"
 #include "cores/dvk/graphics.h"
+#include "cores/dvk/ie15.h"
+#include "cores/dvk/ie15_keyboard.h"
 #include "cores/dvk/keyboard.h"
+#include "cores/dvk/roms.h"
 #include "cores/dvk/terminal.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/pdp11_debug.h"
@@ -26,11 +32,9 @@
 #include <cstdint>
 #include <map>
 #include <memory>
-#include <optional>
 #include <span>
-#include <stdexcept>
 #include <string>
-#include <utility>
+#include <string_view>
 #include <vector>
 
 namespace vitrine::cores {
@@ -64,24 +68,10 @@ constexpr std::uint16_t kDiskVector = 0170;
 constexpr std::uint16_t kStartConsole = 1;
 constexpr std::uint16_t kStartDisk = 2;
 
-constexpr const char* kModel = "dvk-3";
-constexpr const char* kMonitorRom = "dvk.monitor";
-constexpr const char* kTerminalRom0 = "dvk.ksm0";
-constexpr const char* kTerminalRom1 = "dvk.ksm1";
-constexpr const char* kTerminalFont = "dvk.ksm_font";
-
-std::vector<std::uint8_t> load_rom(const CoreCreateParams& params, const char* id, std::size_t size) {
-  auto rom = params.firmware ? params.firmware(id) : std::nullopt;
-  if (!rom || rom->size() != size) {
-    throw std::runtime_error("The DVK needs its firmware (" + std::string(id) + "): see the firmware manager.");
-  }
-  return std::move(*rom);
-}
-
 std::vector<std::uint8_t> load_terminal_program(const CoreCreateParams& params) {
   constexpr std::size_t kHalf = dvk::Terminal::kProgramSize / 2;
-  auto program = load_rom(params, kTerminalRom0, kHalf);
-  const auto second = load_rom(params, kTerminalRom1, kHalf);
+  auto program = dvk::load_rom(params, dvk::kTerminalRom0, kHalf);
+  const auto second = dvk::load_rom(params, dvk::kTerminalRom1, kHalf);
   program.insert(program.end(), second.begin(), second.end());
   return program;
 }
@@ -120,11 +110,11 @@ class Dvk final : public MachineBase, private OnScreenKeyboard, private devices:
 
 public:
   explicit Dvk(const CoreCreateParams& params)
-      : MachineBase("DVK", kClockHz, kFrameClocks), monitor_(load_rom(params, kMonitorRom, kMonitorSize)),
+      : MachineBase("DVK", kClockHz, kFrameClocks), monitor_(dvk::load_rom(params, dvk::kMonitorRom, kMonitorSize)),
         start_(params.sync_settings.get_string("start") == "disk" ? kStartDisk : kStartConsole),
         timer_on_(params.sync_settings.get_bool("timer")), has_graphics_(params.sync_settings.get_bool("graphics")),
         cpu_(bus_), terminal_(load_terminal_program(params),
-                              load_rom(params, kTerminalFont, dvk::Terminal::kCharactersSize)),
+                              dvk::load_rom(params, dvk::kTerminalFont, dvk::Terminal::kCharactersSize)),
         keyboard_(controller_), disks_(*this, kClockHz / kDiskDivider),
         debug_(cpu_, "1801VM2", [this](std::uint16_t address) { return peek(address); }) {
     halt_button_ = controller_.add_button("Halt", "Power");
@@ -263,7 +253,9 @@ private:
   }
 
   // ---- the address spaces ----
-  static std::uint16_t word(std::uint8_t low, std::uint8_t high) { return static_cast<std::uint16_t>(low | (high << 8)); }
+  static std::uint16_t word(std::uint8_t low, std::uint8_t high) {
+    return static_cast<std::uint16_t>(low | (high << 8));
+  }
 
   bool read_halt(std::uint16_t address, std::uint16_t& value) {
     value = 0;
@@ -483,18 +475,23 @@ public:
                                 "DVK",
                                 "DVK",
                                 "Vitrine contributors",
-                                "The DVK-3, a Soviet PDP-11 on a desk: an 1801VM2 with 56K, a text terminal on a card of "
-                                "its own, two 800K drives and 400x286 graphics. It runs RT-11.",
+                                "Soviet PDP-11s on a desk. The DVK-1 has a terminal beside it and BASIC or FOCAL in "
+                                "ROM, the DVK-2 two 8-inch drives too, the DVK-3 a faster processor, two 800K drives "
+                                "and 400x286 graphics. They run RT-11.",
                                 "Elektronika",
-                                1984};
+                                1982};
     return kInfo;
   }
 
   [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
     static constexpr emu::ModelParts kParts[] = {
         {"", "Soviet 1801VM2 (DEC PDP-11), 8 MHz; an 8080 in the terminal",
-         "terminal card, 80x24 characters; graphics card, 400x286 in one colour", "none", "56K",
+         "terminal card, 80x24 characters; graphics card, 400x286 in one colour", "", "56K",
          "floppy disk (KMD, 800K)"},
+        {"dvk-1|dvk-2", "Soviet 1801VM1 (DEC PDP-11), 5 MHz; the terminal's own of TTL chips",
+         "15IE-00-013 terminal, 80x24 characters", "a beeper in the terminal", "56K", ""},
+        {"dvk-1", "", "", "", "", "BASIC or FOCAL in ROM"},
+        {"dvk-2", "", "", "", "", "8-inch floppy disk (RX01, 256K); BASIC or FOCAL in ROM"},
     };
     return kParts;
   }
@@ -502,13 +499,23 @@ public:
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSync = [] {
       SettingsSchema schema;
-      schema.add_enum("model", "Model", "The machine.", kModel, {{kModel, "DVK-3"}});
+      schema.add_enum("model", "Model", "The machine.", dvk::kModel3,
+                      {{dvk::kModel1, "DVK-1"}, {dvk::kModel2, "DVK-2"}, {dvk::kModel3, "DVK-3"}});
       schema.add_enum("start", "At power-on",
-                      "The switches on the processor's board: start the disk in drive A, waiting for one, or stop in the "
-                      "console, whose B command starts a disk.",
-                      "disk", {{"disk", "Start the disk"}, {"console", "Console"}});
+                      "The switches on the processor's board: start the disk in drive A, waiting for one, start the "
+                      "language in ROM, or stop in the console.",
+                      "disk",
+                      {{"disk", "Start the disk"}, {"rom", "Start the language in ROM"}, {"console", "Console"}});
+      schema.option_models("start", "disk", {dvk::kModel2, dvk::kModel3});
+      schema.option_models("start", "rom", {dvk::kModel1, dvk::kModel2});
+      schema
+          .add_enum("rom", "Language in ROM",
+                    "It takes the place of 8K of the memory, which RT-11 then can't use: leave it out to start a disk.", "none",
+                    {{"basic", "BASIC"}, {"focal", "FOCAL"}, {"none", "None"}})
+          .for_models({dvk::kModel1, dvk::kModel2});
       schema.add_bool("timer", "50 Hz timer", "The switch for the clock's interrupts.", true);
-      schema.add_bool("graphics", "Graphics card", "The KGD, 400x286 dots over the text.", true);
+      schema.add_bool("graphics", "Graphics card", "The KGD, 400x286 dots over the text.", true)
+          .for_models({dvk::kModel3});
       return schema;
     }();
     return kSync;
@@ -519,6 +526,8 @@ public:
       SettingsSchema schema;
       schema.add_enum("phosphor", "Phosphor", "The monitor's colour.", "green",
                       {{"green", "Green"}, {"white", "White"}});
+      schema.add_int("volume", "Beeper volume", "The beeper in the terminal.", 50, 0, 100)
+          .for_models({dvk::kModel1, dvk::kModel2});
       return schema;
     }();
     return kSettings;
@@ -526,28 +535,68 @@ public:
 
   std::span<const FirmwareRequirement> firmware() const override {
     static const std::vector<FirmwareRequirement> kList = {
-        {kMonitorRom,
+        {dvk::kMonitorRom,
          "MC1201.02 console and boot ROM (K1801RE2-279)",
          true,
          {{"d4e54a607bac99661b58cef4e87e8036851c5452", kMonitorSize, "K1801RE2-279"}}},
-        {kTerminalRom0,
+        {dvk::kTerminalRom0,
          "KSM terminal, first ROM",
          true,
          {{"20f8f95119bc7fc6e0f16c67864e339a86edb44d", 0x800, "KSM D32"}}},
-        {kTerminalRom1,
+        {dvk::kTerminalRom1,
          "KSM terminal, second ROM",
          true,
          {{"1f4f82c2f88f1e8615ec02076559dc606497e654", 0x800, "KSM D33"}}},
-        {kTerminalFont,
+        {dvk::kTerminalFont,
          "KSM terminal, characters",
          true,
-         {{"c7871a96f135db05c3c8d718fbdf1728e22e72b7", 0x800, "KSM D31"}}}};
+         {{"c7871a96f135db05c3c8d718fbdf1728e22e72b7", 0x800, "KSM D31"}}},
+        {dvk::kFirstMonitorRom,
+         "MC1201.01 console and boot ROM (K1801RE2-000), for the DVK-1 and DVK-2",
+         false,
+         {{"8603c99d99237d3dec4a022118f4ad0af358e899", kMonitorSize, "K1801RE2-000"}}},
+        {dvk::kIe15Rom,
+         "15IE-00-013 terminal, program, for the DVK-1 and DVK-2",
+         false,
+         {{"5ac4159fbb1c3b81445605e26cd97a713ae12b5f", dvk::Ie15Terminal::kProgramSize, "five chips, the later one"},
+          {"2b72dc0594e38a528400cd25aed0c47e0c432895", dvk::Ie15Terminal::kProgramSize, "six chips, the earlier one"}}},
+        {dvk::kIe15Font,
+         "15IE-00-013 terminal, characters, for the DVK-1 and DVK-2",
+         false,
+         {{"6af9fb75f5375943d5c0ce9ed408e0fb4621b17e", dvk::Ie15Terminal::kCharactersSize, "15IE characters"}}},
+        {dvk::kBasicRom,
+         "BASIC in ROM (013), for the DVK-1 and DVK-2",
+         false,
+         {{"f5914b62061674c44dd281ccc829eb1e347faa38", kMonitorSize, "BASIC 013"}}},
+        {dvk::kFocalRom,
+         "FOCAL in ROM (058), for the DVK-1 and DVK-2",
+         false,
+         {{"4475ec055ceb45d368e1494af020049f2d2d0bd7", kMonitorSize, "FOCAL 058"}}}};
     return kList;
   }
 
-  std::map<std::string, std::string> default_bindings() const override { return dvk::Keyboard::bindings(); }
+  std::map<std::string, std::string> default_bindings() const override {
+    auto bindings = dvk::Ie15Keyboard::bindings();
+    for (const auto& [control, host] : dvk::Keyboard::bindings()) {
+      bindings[control] = host;
+    }
+    return bindings;
+  }
 
-  std::unique_ptr<Core> create(const CoreCreateParams& params) const override { return std::make_unique<Dvk>(params); }
+  std::vector<std::string> per_model_sync_keys() const override { return {"rom", "start"}; }
+  std::map<std::string, SettingValue> model_sync_defaults(std::string_view model) const override {
+    if (model == dvk::kModel1) {
+      return {{"rom", SettingValue(std::string("basic"))}, {"start", SettingValue(std::string("rom"))}};
+    }
+    return {};
+  }
+
+  std::unique_ptr<Core> create(const CoreCreateParams& params) const override {
+    if (params.sync_settings.get_string("model") != dvk::kModel3) {
+      return dvk::create_dvk1(params);
+    }
+    return std::make_unique<Dvk>(params);
+  }
 };
 
 } // namespace

@@ -129,6 +129,14 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   rt11[0x8F] = 0xF4;
   CHECK(first("g/x.dsk", rt11) == "dvk");
   CHECK(first("USSR/DVK-3/x.dsk", bytes("")) == "dvk");
+  auto rx01 = bytes("", 256256); // the DVK-2's boot block is on the second track
+  rx01[26 * 128] = 0xA0;
+  rx01[26 * 128 + 2] = 0x0B;
+  rx01[26 * 128 + 3] = 0x01;
+  const auto dx = recognise("g/y.dsk", "y.dsk", rx01, rx01.size());
+  REQUIRE_FALSE(dx.machines.empty());
+  CHECK(dx.machines.front().core == "dvk");
+  CHECK(dx.machines.front().preset == "dvk-2");
   CHECK(first("USSR/Korvet/x.cas", bytes("")) == "korvet");
   CHECK(first("g/x.81", bytes("")) == "zx81");
   CHECK(first("g/x.k7", bytes("")) == "thomson?");

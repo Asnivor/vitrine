@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-// The DVK: its console line, its graphics card and its keyboard by themselves, and with the ROMs the console, RT-11 from
-// disk with its commands typed, and states that replay.
+// The DVK: its console line, its graphics card and its keyboards by themselves, and with the ROMs the console, BASIC and
+// FOCAL in ROM, RT-11 from both kinds of disk with its commands typed, and states that replay.
 
 #include "cores/dvk/console.h"
 #include "cores/dvk/graphics.h"
+#include "cores/dvk/ie15.h"
+#include "cores/dvk/ie15_keyboard.h"
 #include "cores/dvk/keyboard.h"
 #include "cores/dvk/terminal.h"
 #include "cores/shared/tests/test_machine.h"
@@ -14,8 +16,11 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
+#include <initializer_list>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace {
@@ -38,6 +43,23 @@ std::string screen(TestMachine& machine) {
 }
 
 bool shows(TestMachine& machine, std::string_view text) { return screen(machine).find(text) != std::string::npos; }
+
+// The 15IE's: all of its memory, without the bit that marks the other alphabet.
+std::string ie15_screen(TestMachine& machine) {
+  constexpr std::uint16_t kEnd = 0x1000;
+  std::string text;
+  for (std::uint16_t address = 0; address < kEnd; ++address) {
+    const int character = machine.peek(address, "Terminal") & 0x7F;
+    text += character >= 0x20 && character < 0x7F ? static_cast<char>(character) : ' ';
+  }
+  return text;
+}
+
+bool ie15_shows(TestMachine& machine, std::string_view text) {
+  return ie15_screen(machine).find(text) != std::string::npos;
+}
+
+const std::filesystem::path kDxDisk = cores::testing::kLocalData / "dvk/disks/rt11sj-dx.dsk";
 
 } // namespace
 
@@ -105,6 +127,104 @@ TEST_CASE("DVK keyboard sends a shift before its key and says when all are up", 
   static_cast<void>(keyboard.next());
   keyboard.sample(emu::InputFrame(controller));
   CHECK(keyboard.next() == 0xB3);
+}
+
+TEST_CASE("DVK's 15IE keyboard gives the PROM's codes, by the alphabet and the shifts", "[dvk]") {
+  emu::ControllerDefinition controller("DVK");
+  cores::dvk::Ie15Keyboard keyboard(controller);
+  const auto code = [&](std::initializer_list<const char*> names, bool latin) {
+    keyboard.reset();
+    emu::InputFrame input(controller);
+    for (const char* name : names) {
+      input.set_pressed(*controller.find_button(name), true);
+    }
+    keyboard.sample(input, latin);
+    return keyboard.next();
+  };
+  CHECK(code({"Key A"}, true) == 'A');
+  CHECK(code({"Key A"}, false) == 'a');
+  CHECK(code({"Key A", "Key Shift"}, true) == 'a');
+  CHECK(code({"Key C", "Key Ctrl"}, true) == 3);
+  CHECK(code({"Key 1", "Key Shift"}, true) == '!');
+  CHECK(code({"Key Enter"}, true) == 0x0D);
+  CHECK(code({"Key Keypad 7"}, true) == ('7' | cores::dvk::Ie15Terminal::kKeypadKey));
+  CHECK(code({"Key Up"}, true) == (0x1C | cores::dvk::Ie15Terminal::kKeypadKey));
+  // a key held repeats, after a while
+  emu::InputFrame held(controller);
+  held.set_pressed(*controller.find_button("Key B"), true);
+  keyboard.reset();
+  keyboard.sample(held, true);
+  CHECK(keyboard.next() == 'B');
+  for (int frame = 0; frame < 20; ++frame) {
+    keyboard.sample(held, true);
+  }
+  CHECK(keyboard.next() == -1);
+  for (int frame = 0; frame < 20; ++frame) {
+    keyboard.sample(held, true);
+  }
+  CHECK(keyboard.next() == 'B');
+}
+
+TEST_CASE("DVK-1 starts BASIC in ROM and does a sum (local)", "[dvk][local]") {
+  TestMachine machine("dvk", "dvk-1");
+  const auto video = machine.session().core().video();
+  CHECK(video.width == 800);
+  CHECK(video.height == 275);
+  const bool started = machine.run_until([&] { return ie15_shows(machine, "dwk nc"); }, 500);
+  INFO(ie15_screen(machine));
+  REQUIRE(started);
+  cores::testing::check_controls(machine);
+  machine.run(20);
+  machine.type("\n");
+  machine.run(100);
+  machine.type("PRINT 86/2\n");
+  const bool done = machine.run_until([&] { return ie15_shows(machine, " 43 "); }, 200);
+  INFO(ie15_screen(machine));
+  CHECK(done);
+}
+
+TEST_CASE("DVK-1 starts FOCAL in ROM (local)", "[dvk][local]") {
+  TestMachine machine("dvk", "dvk-1", {{"rom", "focal"}});
+  const bool started = machine.run_until([&] { return ie15_shows(machine, "gotownostx"); }, 1000);
+  INFO(ie15_screen(machine));
+  CHECK(started);
+}
+
+TEST_CASE("DVK-1 stops in its console and echoes what is typed (local)", "[dvk][local]") {
+  TestMachine machine("dvk", "dvk-1", {{"start", "console"}});
+  machine.run(150);
+  machine.type("1000/");
+  machine.run(20);
+  INFO(ie15_screen(machine));
+  CHECK(ie15_shows(machine, "1000/"));
+}
+
+TEST_CASE("DVK-2 starts RT-11 from an 8-inch disk and lists it (local)", "[dvk][local]") {
+  TestMachine machine("dvk", "dvk-2");
+  machine.insert_file("disk1", kDxDisk);
+  const bool started = machine.run_until([&] { return ie15_shows(machine, "RT-11"); }, 2000);
+  INFO(ie15_screen(machine));
+  REQUIRE(started);
+  machine.run(500);
+  machine.type("DIR\n");
+  const bool listed = machine.run_until([&] { return ie15_shows(machine, "Free blocks"); }, 4000);
+  INFO(ie15_screen(machine));
+  CHECK(listed);
+}
+
+TEST_CASE("DVK-1 and DVK-2 states replay the same (local)", "[dvk][local]") {
+  const auto play = [](int frame) -> std::vector<std::string> {
+    return frame > 250 && frame < 290 ? std::vector<std::string>{"Key D"} : std::vector<std::string>{};
+  };
+  SECTION("BASIC") {
+    TestMachine machine("dvk", "dvk-1");
+    cores::testing::check_replay(machine, 500, play);
+  }
+  SECTION("a disk") {
+    TestMachine machine("dvk", "dvk-2");
+    machine.insert_file("disk1", kDxDisk);
+    cores::testing::check_replay(machine, 500, play);
+  }
 }
 
 TEST_CASE("DVK stops in its console and echoes what is typed (local)", "[dvk][local]") {
