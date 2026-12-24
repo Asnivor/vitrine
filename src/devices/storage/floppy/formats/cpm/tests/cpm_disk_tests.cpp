@@ -56,6 +56,7 @@ TEST_CASE("CP/M disks: their sizes", "[cpm-disk]") {
   CHECK(cpm_disk_format("tiki-400k").image_bytes() == 409600);
   CHECK(cpm_disk_format("tiki-800k").image_bytes() == 819200);
   CHECK(cpm_disk_format("rm380z-sd").image_bytes() == 81920);
+  CHECK(cpm_disk_format("alphatronic").image_bytes() == 327680);
 }
 
 TEST_CASE("CP/M disks: a program on a disk of its own", "[cpm-disk]") {

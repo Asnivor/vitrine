@@ -92,8 +92,11 @@ constexpr std::uint8_t kUpperMonitor = 0x40;
 
 constexpr std::uint8_t kVerticalSync = 0x02; // of port &30
 constexpr std::uint8_t kDiskMotor = 0x01;    // of port &F0
-constexpr std::uint8_t kDiskRun = 0x80;      // 0 holds the uPD765 in reset; CP/M stops the motors with &80, and goes on
+constexpr std::uint8_t kDiskRun = 0x80;      // 0 holds the uPD765 in reset
 constexpr std::uint8_t kMotorsStopped = 0x80; // of port &F0, read: CP/M gives the motors time first
+// CP/M lets the motors go with &80 after every read and looks at that bit before the next, so they must run on for a
+// while. How long isn't known.
+constexpr std::int64_t kMotorRunOn = std::int64_t{2} * kClockHz;
 constexpr std::uint8_t kDiskWaits = 0x40;    // of port &F0, read: no interrupt from the uPD765
 
 constexpr std::size_t kKeyboardLines = 12;
@@ -218,6 +221,8 @@ public:
       archive.sync("control", control_);
       archive.sync("banks", banks_);
       archive.sync("disk_control", disk_control_);
+      archive.sync("motors", motors_);
+      archive.sync("motors_stop_at", motors_stop_at_);
       archive.sync("disks_fitted", disks_fitted_);
       archive.sync("vector_left", vector_left_);
       archive.sync("serial_clock", serial_clock_);
@@ -319,6 +324,10 @@ private:
   }
 
   void run_devices() {
+    if (motors_ && (disk_control_ & kDiskMotor) == 0 && clock_ >= motors_stop_at_) {
+      disks_.catch_up(clock_);
+      turn_motors(false);
+    }
     if (disks_.busy()) {
       disks_.catch_up(clock_);
       request_transfer();
@@ -443,7 +452,7 @@ private:
     case 0xF0:
       disks_.catch_up(clock_);
       return static_cast<std::uint8_t>((disks_.controller().int_pending() ? 0 : kDiskWaits) |
-                                       ((disk_control_ & kDiskMotor) != 0 ? 0 : kMotorsStopped));
+                                       (motors_ ? 0 : kMotorsStopped));
     case 0xF8:
       return read_disk_data();
     case 0xF9:
@@ -548,8 +557,16 @@ private:
     if ((value & kDiskRun) != 0 && (disk_control_ & kDiskRun) == 0) {
       disks_.controller().reset();
     }
-    disks_.set_motors((value & kDiskMotor) != 0);
+    if ((value & kDiskMotor) != 0) {
+      turn_motors(true);
+    } else if ((disk_control_ & kDiskMotor) != 0) {
+      motors_stop_at_ = clock_ + kMotorRunOn;
+    }
     disk_control_ = value;
+  }
+  void turn_motors(bool on) {
+    motors_ = on;
+    disks_.set_motors(on);
   }
 
   // ---- emu::OnScreenKeyboard and emu::DriveLight ----
@@ -598,6 +615,8 @@ private:
   std::uint8_t control_ = 0;      // port &10
   std::uint8_t banks_ = 0;        // port &20
   std::uint8_t disk_control_ = 0; // port &F0
+  bool motors_ = false;
+  std::int64_t motors_stop_at_ = 0; // once they are let go
   bool disks_fitted_ = false;     // the floppy unit was on at the last reset
   bool interrupt_ = false;
   int vector_left_ = 0;           // bytes of the interrupt's CALL still to come

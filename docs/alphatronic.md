@@ -28,7 +28,8 @@ All have 64K of RAM, 4K for the picture and 32K of ROM.
 - **Floppy unit.** A uPD765 and an 8257, two drives of 40 tracks, two sides, 16 sectors of 256 bytes. The monitor looks
   for the unit after a reset, and with one it starts from a disk or not at all. The setting `disks` therefore switches
   it on only if drive A has a disk then. Port &F0 starts the motors with bit 0 and holds the uPD765 in reset while bit
-  7 is 0; read, bit 7 says that the motors stand still (from what CP/M does with it, no circuit diagram was found).
+  7 is 0; read, bit 7 says that the motors stand still. They run on for two seconds after the program lets them go. All of this
+  is from what CP/M does with the port, and the two seconds are a guess: no circuit diagram was found.
 - **Beeper.** 2.4 kHz, on or off.
 - **Printer.** On port &30 with its strobe.
 - **Serial line.** Its place on the 8251 is there with nothing connected.

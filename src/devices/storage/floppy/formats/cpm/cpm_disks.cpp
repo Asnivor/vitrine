@@ -52,6 +52,8 @@ constexpr auto kFormats = std::to_array<CpmDiskFormat>({
      .fm = true, .order = kTikiSingleOrder, .reserved_tracks = 3, .skew = 5, .directory_blocks = 1, .entries = 32},
     {.id = "rm380z-sd", .name = "Research Machines 380Z, single density", .machines = "rm380z", .sectors = 16,
      .sector_size = 128, .fm = true, .reserved_tracks = 3, .skew = 3},
+    {.id = "alphatronic", .name = "alphaTronic PC", .machines = "alphatronic", .sides = 2, .sectors = 16,
+     .sector_size = 256, .reserved_tracks = 4, .block = 2048, .entries = 128},
 });
 
 // One track's shape.
