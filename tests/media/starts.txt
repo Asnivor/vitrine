@@ -16,6 +16,11 @@ super80 quickload * : itself
 orion128 program * : itself
 sorcerer snapshot * : itself
 exl100 tape * : never, it takes the ExelBASIC cartridge as well
+tiki100 disk1 dsk img td0 imd hfe scp : itself
+tiki100 disk1 com : never, KP/M runs it from drive B with a system disk in drive A
+rm380z disk1 com : never, CP/M runs it from drive B with a system disk in drive A
+rm380z tape * : never, COS's L wants the file's name, and only puts it into memory
+rm480z tape * : never, BASIC's LOAD wants the program's name
 
 a5105 disk1 * : itself
 # A listing needs BASIC in the module slot, and then loading.cpp types MLOAD; the disk unit's machine comes without
@@ -23,6 +28,7 @@ iq151 tape bas txt : by its contents
 
 # A cartridge or a ROM is there when the machine is switched on. (Put down by their kind: not each tried.)
 adam cartridge * : itself
+alphatronic cartridge * : itself
 amstradcpc cartridge * : itself
 amstradcpc rom * : itself
 aquarius cartridge * : itself

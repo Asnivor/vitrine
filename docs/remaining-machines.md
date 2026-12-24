@@ -8,8 +8,8 @@ left out. Who does what, and what is parked, is in [remaining-machines-plan.md](
 
 | Where | Machines |
 | --- | --- |
-| UK | Research Machines 380Z, Link 480Z and Nimbus PC-186; Apricot F1 and kin; Acorn System 1 to 5; Science of Cambridge MK14; PSI Comp 80; Interak |
-| Scandinavia, Benelux, Germany | Luxor ABC 80 and ABC 800; Tiki 100; Compis; Philips :YES; GEM 1000; Triumph-Adler alphaTronic PC; MUPID |
+| UK | Research Machines Nimbus PC-186; Apricot F1 and kin; Acorn System 1 to 5; Science of Cambridge MK14; PSI Comp 80; Interak |
+| Scandinavia, Benelux, Germany | Luxor ABC 80 and ABC 800; Compis; Philips :YES; GEM 1000; MUPID (its ROMs are dumped, but it is a terminal for the Austrian videotex service: its programs came over the line, and none was found) |
 | Czechoslovakia | PMI-80 |
 | East Germany | LC 80 |
 | Yugoslavia | PEL Galeb and Orao; Ivel Ultra |
