@@ -155,7 +155,12 @@ TEST_CASE("Excalibur 64 saves a program and loads it back (local)", "[excalibur6
     type(machine, "NEW\nCLS\nCLOAD\n");
     machine.press({"Play Tape"});
     int frames = 0;
-    while (frames < 2000 && !shows(machine, "READY")) {
+    // the prompt above the command, and the one after the program
+    const auto loaded = [&] {
+      const std::string text = screen(machine);
+      return text.find("READY") != text.rfind("READY");
+    };
+    while (frames < 2000 && !loaded()) {
       machine.run(1);
       ++frames;
     }

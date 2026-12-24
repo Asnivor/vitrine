@@ -141,6 +141,10 @@ TEST_CASE("Astrocade ROMs reach the menu (local)", "[astrocade][local]") {
       CHECK(machine.session().core().refresh_rate().to_double() == Catch::Approx(60.05).margin(0.01));
       machine.run(kMenuFrames);
       CHECK(machine.lit_pixels() > 1000);
+      const auto menu = memory(machine);
+      machine.press({"Key 1"}); // Gunfight
+      machine.run(120);
+      CHECK(differences(memory(machine), menu) > 100);
       cores::testing::check_controls(machine);
     }
   }

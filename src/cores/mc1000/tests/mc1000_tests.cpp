@@ -153,7 +153,7 @@ TEST_CASE("MC-1000 saves a program and loads it back (local)", "[mc1000][local]"
   machine.press({"Stop Tape"});
   machine.press({"Rewind Tape"});
   type(machine, "NEW\n");
-  load(machine, "LOAD\n");
+  load(machine, "LOAD A\n"); // without the name it passes it by
   type(machine, "RUN\n");
   machine.run(20);
   CHECK(machine.peek(kFree) == 77);

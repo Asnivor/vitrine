@@ -192,6 +192,7 @@ public:
       archive.sync_array("ram", std::span(ram_));
       archive.sync("line", line_);
       archive.sync("waits", waits_);
+      archive.sync("vector", vector_);
       archive.sync("protected", protected_);
       archive.sync("protect_held", protect_held_);
       cpu_.sync_state(archive);
@@ -394,6 +395,7 @@ private:
   SlotBay bay_;
 
   int line_ = 0;  // the next one to end
+  std::uint8_t vector_ = 0; // of the interrupt last taken
   int waits_ = 0; // cycles the CPU has yet to stand still
   std::size_t protect_button_ = 0;
   bool protect_held_ = false;
@@ -410,9 +412,10 @@ std::uint8_t Link::ReadMemory(std::uint16_t address) { return machine_->read_mem
 void Link::WriteMemory(std::uint16_t address, std::uint8_t value) { machine_->write_memory(address, value); }
 std::uint8_t Link::ReadHardware(std::uint16_t port) { return machine_->read_port(static_cast<std::uint8_t>(port)); }
 void Link::WriteHardware(std::uint16_t port, std::uint8_t value) { machine_->write_port(port, value); }
-std::uint8_t Link::FetchDB() { return machine_->video_.vector(); }
+std::uint8_t Link::FetchDB() { return machine_->vector_; }
 void Link::OnExecFetch(std::uint16_t /*address*/) { machine_->instruction_start(); }
 void Link::IRQACKCallback() {
+  machine_->vector_ = machine_->video_.vector(); // the CPU reads it a little later, when the request has gone
   machine_->video_.acknowledge();
   machine_->update_interrupt();
 }
