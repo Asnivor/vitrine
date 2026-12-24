@@ -20,6 +20,7 @@
 #include "cores/apricot/f1.h"
 #include "cores/apricot/f1_keyboard.h"
 #include "cores/apricot/keyboard.h"
+#include "cores/apricot/portable.h"
 #include "cores/apricot/winchester.h"
 #include "cores/shared/cell_video.h"
 #include "cores/shared/i8086_unit.h"
@@ -627,6 +628,8 @@ public:
          "256K to 768K", "3.5\" floppy disk (WD2797)"},
         {"f2", "Intel 8086, 4.67 MHz", "16 colours: 640x256 in 4, 320x256 in 16", "One tone, from the Z80 SIO",
          "256K to 768K", "Two 3.5\" floppy disks (WD2797)"},
+        {"portable", "Intel 8086, 5 MHz", "Liquid crystal, 640x200", "TI SN76489", "256K to 768K, 16K video",
+         "3.5\" floppy disk (WD2797)"},
     };
     return kParts;
   }
@@ -634,14 +637,21 @@ public:
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSync = [] {
       SettingsSchema schema;
-      schema.add_enum("model", "Model", "The Apricot PC of 1983, the Xi of 1984 with its hard disk, or the F1 and F2 of 1984 with "
-                      "their colours and one or two floppy disks.",
-                      "pc", {{"pc", "Apricot PC"}, {"xi", "Apricot Xi"}, {"f1", "Apricot F1"}, {"f2", "Apricot F2"}});
+      schema.add_enum("model", "Model",
+                      "The Apricot PC of 1983, the Xi of 1984 with its hard disk, the F1 and F2 of 1984 with their colours and "
+                      "one or two floppy disks, or the Portable of 1984 with its flat display.",
+                      "pc",
+                      {{"pc", "Apricot PC"},
+                       {"xi", "Apricot Xi"},
+                       {"f1", "Apricot F1"},
+                       {"f2", "Apricot F2"},
+                       {"portable", "Apricot Portable"}});
       std::vector<SettingOption> versions;
       for (const RomVersion& version : kVersions) {
         versions.push_back({version.id, version.label});
       }
-      schema.add_enum("rom", "ROM", "The version of the PC's and Xi's ROMs.", kVersions.front().id, std::move(versions));
+      schema.add_enum("rom", "ROM", "The version of the PC's and Xi's ROMs.",
+                      kVersions.front().id, std::move(versions));
       schema.add_enum("memory", "RAM", "256K is on the main board; the rest is on expansion cards.", "256",
                       {{"256", "256K"}, {"384", "384K"}, {"512", "512K"}, {"640", "640K"}, {"768", "768K"}});
       return schema;
@@ -681,6 +691,14 @@ public:
                         false,
                         {{apricot::kF1Sha1[half], apricot::kF1RomBytes / 2, description}}});
       }
+      for (std::size_t half = 0; half < apricot::kPortableFirmware.size(); ++half) {
+        const std::string description =
+            std::string("Apricot Portable: ROM 3.1 (September 1985)") + (half == 0 ? ", low bytes" : ", high bytes");
+        list.push_back({apricot::kPortableFirmware[half],
+                        description,
+                        false,
+                        {{apricot::kPortableSha1[half], apricot::kPortableRomBytes / 2, description}}});
+      }
       return list;
     }();
     return kFirmware;
@@ -696,6 +714,9 @@ public:
     const std::string model = params.sync_settings.get_string("model");
     if (model == "f1" || model == "f2") {
       return apricot::make_f1(params);
+    }
+    if (model == "portable") {
+      return apricot::make_portable(params);
     }
     return std::make_unique<Apricot>(params);
   }

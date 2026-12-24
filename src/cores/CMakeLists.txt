@@ -1255,6 +1255,8 @@ add_library(vitrine_apricot STATIC
   apricot/f1_keyboard.h
   apricot/keyboard.cpp
   apricot/keyboard.h
+  apricot/portable.cpp
+  apricot/portable.h
   apricot/winchester.cpp
   apricot/winchester.h)
 target_link_libraries(vitrine_apricot PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)

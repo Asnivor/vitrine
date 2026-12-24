@@ -1735,6 +1735,8 @@ has not been found; the PC-8801MA's stands in, with one command added in memory 
 | `apricot.ve007.high` | Apricot PC: ROM Ve007 (April 1984), high bytes | optional | no | `Apricot PC: ROM Ve007 (April 1984), high bytes`, 8192, `cc2b2392f1b4c04bb6ec8ee26f8122242c02e572`, ideal |
 | `apricot.f1.low` | Apricot F1 and F2: ROM 1.6 (November 1984), low bytes | optional | no | `Apricot F1 and F2: ROM 1.6 (November 1984), low bytes`, 16384, `80b97f5b2111daf112c69b3f58d1541a4ba69da0`, ideal |
 | `apricot.f1.high` | Apricot F1 and F2: ROM 1.6 (November 1984), high bytes | optional | no | `Apricot F1 and F2: ROM 1.6 (November 1984), high bytes`, 16384, `e62bed409eb3198f4848f85fccd171cd0745c7c0`, ideal |
+| `apricot.portable.low` | Apricot Portable: ROM 3.1 (September 1985), low bytes | optional | no | `Apricot Portable: ROM 3.1 (September 1985), low bytes`, 16384, `c7ab0e5ced477802e37f9232b5673f276b8f5623`, ideal |
+| `apricot.portable.high` | Apricot Portable: ROM 3.1 (September 1985), high bytes | optional | no | `Apricot Portable: ROM 3.1 (September 1985), high bytes`, 16384, `8418682dcc0c52416d7d851760fea44a3cf2f914`, ideal |
 
 ## Jukebox (`jukebox`)
 

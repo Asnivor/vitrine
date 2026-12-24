@@ -266,6 +266,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "apricot" && sync.get_string("model").starts_with("f")) {
     return find_bezel("tv"); // colour, on ACT's monitor or a TV
   }
+  if (core == "apricot" && sync.get_string("model") == "portable") {
+    return nullptr; // its own flat display, which hasn't been drawn yet
+  }
   if (core == "apricot" || core == "victor9000") {
     return find_bezel("ibm5151"); // their own monitors were green ones too
   }

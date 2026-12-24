@@ -79,3 +79,25 @@ TEST_CASE("Apricot F2: a run goes on from a savestate as it went", "[apricot][lo
     return frame % 60 < 5 ? std::vector<std::string>{"Key A"} : std::vector<std::string>{};
   });
 }
+
+TEST_CASE("Apricot Portable: the ROM finds nothing wrong, and a disk starts", "[apricot][local]") {
+  TestMachine machine("apricot", "portable");
+  machine.run(500);
+  CHECK(machine.lit_pixels() > 1000);
+  constexpr std::uint32_t kTestResult = 0x2800 + 0x30; // where the ROM's tests leave a number
+  CHECK(machine.memory(kTestResult, 2) == std::vector<std::uint8_t>{0, 0});
+  check_controls(machine);
+  machine.insert_file("drive_a", kDisks / "netf13/anwkfu02p.dsk");
+  const std::vector<std::uint8_t> before = machine.memory(0x8000, 0x400);
+  machine.press({"Key Time"});
+  machine.run(1500);
+  CHECK(machine.memory(0x8000, 0x400) != before);
+}
+
+TEST_CASE("Apricot Portable: a run goes on from a savestate as it went", "[apricot][local]") {
+  TestMachine machine("apricot", "portable");
+  machine.insert_file("drive_a", kDisks / "netf13/anwkfu02p.dsk");
+  check_replay(machine, 900, [](int frame) -> std::vector<std::string> {
+    return frame % 60 < 5 ? std::vector<std::string>{"Key A"} : std::vector<std::string>{};
+  });
+}
