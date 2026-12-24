@@ -24,16 +24,18 @@ constexpr std::array<TextModel, 4> kTextModels = {{
 }};
 
 constexpr std::array<Monitor, 6> kMonitors = {{
-    {"f", "ut-88", "Monitor F", "ut88.monitor_f", kMonitorSize, "a5808a4f68fb10eb7f17f2a05c3b8479fec0e05d"},
-    {"0", "ut-88-board", "Monitor 0", "ut88.monitor_0", 0x400, "16b71b3051a800386d664dbcc5983b783475d0c6"},
+    {"f", "ut-88", "Monitor F", "ut88.monitor_f", kMonitorSize,
+     "a5808a4f68fb10eb7f17f2a05c3b8479fec0e05d", TapeKind::Ut88},
+    {"0", "ut-88-board", "Monitor 0", "ut88.monitor_0", 0x400,
+     "16b71b3051a800386d664dbcc5983b783475d0c6", TapeKind::Ut88Board},
     {"original", "micro-80", "As published (1983)", "ut88.monitor_micro80", kMonitorSize,
-     "6bd3e396539a15e2ccffa7486cae06ef6ddd1d03"},
+     "6bd3e396539a15e2ccffa7486cae06ef6ddd1d03", TapeKind::Micro80},
     {"rk", "micro-80", "The Radio-86RK's, adapted", "ut88.monitor_micro80rk", kMonitorSize,
-     "4c866e7463691b36e3f807620505f5602b154856"},
+     "4c866e7463691b36e3f807620505f5602b154856", TapeKind::Radio86},
     {"radio-99dm", "radio-99dm", "Radio-99DM", "ut88.monitor_radio99", kMonitorSize,
-     "c8233c72548bc79846b9d998766a10df349c5bda"},
+     "c8233c72548bc79846b9d998766a10df349c5bda", TapeKind::Radio86},
     {"kristall-2", "kristall-2", "Kristall-2", "ut88.monitor_kristall2", kMonitorSize,
-     "8ce5158def7fca91ec7e11efbb10aa5d70b7c36d"},
+     "8ce5158def7fca91ec7e11efbb10aa5d70b7c36d", TapeKind::Kristall2},
 }};
 
 } // namespace

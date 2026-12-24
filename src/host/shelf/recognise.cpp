@@ -750,7 +750,6 @@ const std::vector<ExtensionCores>& extensions() {
       {"rks", {"specialist"}},
       {"rk", {"radio86rk", "specialist"}},
       {"rkp", {"radio86rk"}},
-      {"cpm", {"radio86rk"}},
       {"rku", {"ut88"}},
       {"rk8", {"ut88"}},
       {"pki", {"radio86rk", "ut88"}},

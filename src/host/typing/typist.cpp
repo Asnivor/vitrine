@@ -19,7 +19,7 @@ namespace {
 constexpr std::size_t kNone = std::string::npos;
 constexpr int kHold = 4; // frames: a keyboard read once a frame, and debounced over two or three
 constexpr int kGap = 4;
-constexpr int kHoldSlow = 6; // a Tandy 200 misses keys held for less
+constexpr int kHoldSlow = 6; // a Tandy 200 misses keys held for less, and a UT-88 beeps for eight frames at each
 constexpr int kKeepModifiers = 50;
 constexpr int kTapeStill = 60;
 constexpr int kTapeLongest = 60 * 60 * 25; // a tape that never stops isn't waited for beyond this
@@ -183,7 +183,7 @@ bool same(std::string_view a, std::string_view b) {
 } // namespace
 
 Typist::Typist(emu::Core& core, std::string_view system)
-    : system_(layout_of(system)), hold_(system == "m100" ? kHoldSlow : kHold),
+    : system_(layout_of(system)), hold_(system == "m100" || system == "ut88" ? kHoldSlow : kHold),
       deck_(core.service<emu::TapeDeckStatus>()) {
   for (const auto& button : core.controller().buttons()) {
     names_.push_back(button.name);

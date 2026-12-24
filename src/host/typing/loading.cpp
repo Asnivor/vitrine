@@ -729,7 +729,16 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "ut88" && (tape || one_of(ext, "rku rk8 rk pki gam"))) {
     if (model == "ut-88-board") {
-      return "~60A0000{Play}"; // the keypad: its command A and an offset of 0000
+      // the keypad: its command A and an offset of 0000. It looks at a key a third of a second after the one before
+      return "~60{A*10}~10{0*10}~10{0*10}~10{0*10}~10{0*10}~10{Play}";
+    }
+    if (model == "kristall-2") { // it waits for a signal only shortly, so the tape runs first; and J starts a program
+      auto start = rk_command(data);
+      start[0] = 'J';
+      return tape ? "~60{Play}I\n" : "~60{Play}I\n{Tape}" + start;
+    }
+    if (sync.get_string("monitor") == "rk") { // it tests all the memory first
+      return tape ? "~200I\n{Play}" : "~200I\n{Play}{Tape}" + rk_command(data);
     }
     return tape ? "~60I\n{Play}" : "~60I\n{Play}{Tape}" + rk_command(data);
   }

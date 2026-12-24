@@ -196,6 +196,7 @@ TEST_CASE("The Partner starts CP/M from its disk", "[radio86rk][partner][local]"
   run(*session, 120);
   type(*session, "E2\n");
   run(*session, 700);
+  INFO(screen_text(*session));
   // CP/M's jump to its warm start, and the BDOS's
   constexpr int kJump = 0xC3;
   CHECK(bus(*session).peek(0) == kJump);

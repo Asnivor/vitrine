@@ -39,6 +39,7 @@
 #include <span>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace vitrine::cores::ut88 {
@@ -124,7 +125,12 @@ public:
         traits_(chosen_model(params)), model_(traits_.model), line_clocks_(traits_.line_dots * kDotClocks),
         top_border_((traits_.visible_lines - traits_.rows * kRowLines) / 2), link_{this}, cpu_(link_),
         keyboard_ppi_(keyboard_lines_), rom_disk_ppi_(rom_disk_lines_), keyboard_(controller_),
-        cassette_(tape_extensions(), read_tape, clock_, kClockHz), quasi_disk_(quasi_disk_banks(params, model_)),
+        cassette_(
+            tape_extensions(),
+            [kind = find_monitor(chosen_model(params).id, params.sync_settings.get_string("monitor")).tape](
+                std::span<const std::uint8_t> image, std::string_view name) { return read_tape(image, name, kind); },
+            clock_, kClockHz),
+        quasi_disk_(quasi_disk_banks(params, model_)),
         rom_disk_slot_({"romdisk", "ROM disk", {"rom", "bin"}, false}, check_rom_disk,
                        [this](std::span<const std::uint8_t> image, const std::string&, bool /*restored*/) {
                          rom_disk_.assign(image.begin(), image.end());
@@ -256,7 +262,7 @@ private:
     }
   }
 
-  [[nodiscard]] bool has_rom_disk() const { return model_ == Model::Ut88 || model_ == Model::Micro80; }
+  [[nodiscard]] bool has_rom_disk() const { return model_ == Model::Micro80; }
 
   // ---- power and reset ----
   void power_on() override {
@@ -333,9 +339,6 @@ private:
       if (port == 0xA1) {
         return tape_input();
       }
-      if (port >= 0xF8 && port <= 0xFB) {
-        return static_cast<std::uint8_t>(rom_disk_ppi_.read(port & 3));
-      }
       break;
     case Model::Micro80:
       if (port >= 0x04 && port <= 0x07) {
@@ -384,7 +387,7 @@ private:
         quasi_disk_.write_port(value);
       } else if (port == (model_ == Model::Ut88 ? 0xA1 : 0x01)) {
         tape_output((value & kTapeBit) != 0);
-      } else if ((port & 0xFC) == (model_ == Model::Ut88 ? 0xF8 : 0xA0)) {
+      } else if (has_rom_disk() && (port & 0xFC) == 0xA0) {
         rom_disk_ppi_.write(port & 3, value);
       }
       break;

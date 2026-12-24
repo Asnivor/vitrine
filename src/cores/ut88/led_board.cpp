@@ -33,6 +33,7 @@
 #include <cstdint>
 #include <span>
 #include <string>
+#include <string_view>
 
 namespace vitrine::cores::ut88 {
 namespace {
@@ -96,7 +97,12 @@ class LedBoard final : public MachineBase, private OnScreenKeyboard {
 public:
   explicit LedBoard(const CoreCreateParams& params)
       : MachineBase("UT-88 first module", kClockHz, kFrameClocks), link_{this}, cpu_(link_), keypad_(controller_),
-        cassette_(tape_extensions(), read_tape, clock_, kClockHz),
+        cassette_(
+            tape_extensions(),
+            [](std::span<const std::uint8_t> image, std::string_view name) {
+              return read_tape(image, name, TapeKind::Ut88Board);
+            },
+            clock_, kClockHz),
         debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
         bus_([this](std::uint16_t address) { return peek(address); },
              [this](std::uint16_t address, std::uint8_t value) { poke(address, value); }) {

@@ -313,7 +313,12 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("radio86rk", "a.rkp", at_3000, {{"model", "Partner 01.01"}}) == "~120I\n{Play}{Tape}G3000\n");
   CHECK(loading("radio86rk", "a.cpm", {}, {{"model", "Partner 01.01"}}) == "~120E2\n");
   CHECK(loading("radio86rk", "a.rk", at_3000).empty());
-  CHECK(loading("ut88", "a.pki", {0xE6, 0xC0, 0x00, 0xC0, 0x01, 1, 2}, {{"model", "ut-88-board"}}) == "~60A0000{Play}");
+  CHECK(loading("ut88", "a.pki", {0xE6, 0xC0, 0x00, 0xC0, 0x01, 1, 2}, {{"model", "ut-88-board"}}) ==
+        "~60{A*10}~10{0*10}~10{0*10}~10{0*10}~10{0*10}~10{Play}");
+  CHECK(loading("ut88", "a.rk8", at_3000, {{"model", "kristall-2"}, {"monitor", "kristall-2"}}) ==
+        "~60{Play}I\n{Tape}J3000\n");
+  CHECK(loading("ut88", "a.rk8", at_3000, {{"model", "micro-80"}, {"monitor", "rk"}}) ==
+        "~200I\n{Play}{Tape}G3000\n");
   // a Pasopia asks its questions first, the 7 one more
   CHECK(loading("pasopia", "a.wav", {}) == "~300\n~100\n~150CLOAD\n{Play}{Tape}RUN\n");
   CHECK(loading("pasopia", "a.wav", {}, {{"model", "pasopia"}}) == "~300\n~150CLOAD\n{Play}{Tape}RUN\n");

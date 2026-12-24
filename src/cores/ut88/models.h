@@ -28,6 +28,15 @@ struct TextModel {
 [[nodiscard]] const TextModel* find_text_model(std::string_view id);
 
 // A monitor a model can have.
+// How a monitor has a program on tape: its speed, and what follows the bytes.
+enum class TapeKind {
+  Ut88,      // two zeros, a sync byte and the sum of the bytes
+  Ut88Board, // faster, and the sum is only shown
+  Micro80,   // a third of the speed, and no sum is looked for
+  Radio86,   // as the UT-88's, with the Radio-86RK's sum
+  Kristall2, // faster, with a name before the bytes and a sum of its own right after them
+};
+
 struct Monitor {
   const char* id;    // the setting's value
   const char* model; // the model it is for
@@ -35,6 +44,7 @@ struct Monitor {
   const char* firmware;
   std::size_t size;
   const char* sha1;
+  TapeKind tape;
 };
 [[nodiscard]] std::span<const Monitor> monitors();
 [[nodiscard]] const Monitor& find_monitor(std::string_view model, std::string_view id);
