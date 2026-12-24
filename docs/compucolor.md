@@ -83,6 +83,9 @@ reading and writing, BASIC, a disk's directory, a disk written, states and repla
 
 The order of the blocks within a cell is confirmed by the lines and shapes that these programs draw.
 
+Our own test ROM, `tests/roms/compucolor/`, runs without anyone's firmware (`[testrom]`):
+the RAM, the screen's colours and both character ROMs, the TMS5501's timers and serial port, the keyboard.
+
 ## 9. Not done
 
 - **The serial printer** on the port that the disks share.

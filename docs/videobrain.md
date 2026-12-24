@@ -72,6 +72,9 @@ Speed: 9 to 14 times the machine's.
 Tests: `[videobrain]` (`src/cores/videobrain/tests/`), those marked "(local)" with the firmware: the cartridge boards, the
 start, cartridges, states and replay; `[f8]`, `[f3853]` and `[uv201]`.
 
+Our own test ROM, `tests/roms/videobrain/`, runs without anyone's firmware (`[testrom]`):
+the RAM and scratchpad, the UV201's objects, zooms and lists, three tones, the interrupt and timer loops, every key, the joysticks.
+
 ## 9. Not done
 
 - **Expander 1**, with its two cassette sockets and serial port. Its ROM is here, but no tape is.

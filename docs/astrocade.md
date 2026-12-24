@@ -115,6 +115,9 @@ Speed: 11 to 15 times the machine's.
 Tests: `[astrocade]` (`src/cores/astrocade/tests/`), those marked "(local)" with the firmware, `[astrocade_video]`,
 `[astrocade_sound]` and `[bally_prg]`.
 
+Our own test ROM, `tests/roms/astrocade/`, runs without anyone's firmware (`[testrom]`):
+the memory boxes, the split picture's colours, the three voices and noise, the interrupt loops, the keypad and hand controls.
+
 ## 9. Not done
 
 - **The ZGRASS keyboard** and the add-ons with a processor of their own.

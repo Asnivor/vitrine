@@ -94,6 +94,9 @@ Speed: 18 to 25 times the machine's.
 Tests: `[apf]` (`src/cores/apf/tests/`), those marked "(local)" with the firmware: Rocket Patrol, cartridges, BASIC, a
 program kept on a disk, a tape, states and replay; `[apf_tape]`, `[apf_disk]` and `[m6800]`.
 
+Our own test ROM, `tests/roms/apf/`, runs without anyone's firmware (`[testrom]`):
+the RAM, text and both graphics modes, three tones, the interrupt loops, the keyboard and keypads.
+
 ## 9. Not done
 
 - **The serial box** (&6400).

@@ -230,6 +230,9 @@ commands and timings); boot screens were dumped for all nine models and viewed, 
 checked with `vitrine-cli` (576,000 stereo frames = 12.0 s at 50 Hz, 480,000 = 10.0 s at 60 Hz),
 and the shared `[floppy]`, `[upd765]`, `[wd1793]`, `[osk]` and `[allcores]` tags passed.
 
+Our own test ROM, `tests/roms/hector/`, runs without anyone's firmware (`[testrom]`): the RAM and its banks, each picture
+mode, the sound, the interrupt loops, the keyboard and controllers, on the Interact and each Hector.
+
 ## Open items
 
 - **Loader acceleration** is not implemented: cassette loads run in real time (about 50 s per game).

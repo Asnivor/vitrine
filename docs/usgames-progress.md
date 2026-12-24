@@ -10,4 +10,6 @@ Changed since, and to look at in the next build:
   zap, missimpa).
 - VideoBrain: the picture 27 dots further left; *Tennis* and *Lemonade Stand* whole; SHIFT typed as a lock.
 - Compucolor and APF by `--game`: the new typed lines. The three consoles' `.bin` cartridges by `--game`.
+- Test ROMs (`tests/roms/{astrocade,apf,compucolor,videobrain,hector}`), tried with a patched copy of the first build: look at
+  `vitrine-cli test-rom ... --pictures`, then `--update` for the digests, and commit them.
 Then: the full suite, the debug build, this file removed, the report.
