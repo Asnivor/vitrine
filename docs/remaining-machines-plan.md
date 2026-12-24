@@ -16,7 +16,7 @@ Within a group the order is easiest and best supplied first, so that whatever is
 | 3 | [Luxor ABC family](#abc) | ABC 80; ABC 800 C and M; ABC 802; ABC 806 | a free place |
 | 4 | [Apple III and Apple I](#apple3) | Apple III and III Plus; Apple I | a free place |
 | 5 | [RCA 1802 machines](#cdp1802) | COSMAC VIP; Netronics ELF II; COMX-35; Pecom 32 and 64; Telmac 1800, 2000 and TMC-600 | a free place |
-| 6 | [Portable CP/M machines](#cpm) | Osborne 1 and Executive; Kaypro II, 4 and 10; Epson QX-10 | a free place |
+| 6 | [Portable CP/M machines](#cpm) | Osborne 1 and Executive; Kaypro II, 4 and 10; Epson QX-10 | written, see [osborne.md](osborne.md), [kaypro.md](kaypro.md) and [qx10.md](qx10.md) |
 | 7 | [80186 machines](#i186) | RM Nimbus PC-186; TeleNova Compis; Mindset; Philips :YES | a free place |
 | 8 | [Japanese Z80 machines](#japanz80) | Sony SMC-777 (and SMC-70 if its ROMs turn up); Casio FP-1000 and FP-1100; Sanyo PHC-25; Bandai RX-78; Mitsubishi Multi 8 | a free place |
 | 9 | [One-offs from Belgium, the UK, Australia and New Zealand](#oddities) | DAI; Applix 1616; Powertran Cortex; Transam Triton; Aamber Pegasus; Poly-1 | a free place |
