@@ -36,8 +36,11 @@ constexpr std::size_t kTrackBytes = 10 * kSectorBytes;
 std::string screen(TestMachine& machine) {
   constexpr std::size_t kSize = 64 * 16;
   constexpr std::uint16_t kScreen = 0x3C00;
-  const auto memory = machine.memory(kScreen, kSize);
-  return {memory.begin(), memory.end()};
+  std::string text;
+  for (const std::uint8_t code : machine.memory(kScreen, kSize)) {
+    text += static_cast<char>(code < 0x20 ? code + 0x40 : code); // capitals, whose bit 6 the ROMs leave out
+  }
+  return text;
 }
 
 bool shows(TestMachine& machine, std::string_view text) { return screen(machine).find(text) != std::string::npos; }

@@ -27,6 +27,10 @@ using cores::testing::TestMachine;
 
 constexpr const char* kModels[] = {"homelab2", "homelab3", "homelab4", "brailab4"};
 constexpr int kStartFrames = 200;
+constexpr int kSpeechFrames = 1000; // the BraiLab speaks all that it shows, and takes no keys meanwhile
+
+int start_frames(std::string_view model) { return model == "brailab4" ? kSpeechFrames : kStartFrames; }
+int answer_frames(std::string_view model) { return model == "brailab4" ? kSpeechFrames : 20; }
 
 const std::filesystem::path kGames = kLocalData / "eastb/work/tosec/HomeLab HomeLab - Games (TOSEC-v2021-07-25)";
 
@@ -78,11 +82,11 @@ TEST_CASE("HomeLab boots and calculates (local)", "[homelab][local]") {
   for (const char* model : kModels) {
     DYNAMIC_SECTION(model) {
       TestMachine machine("homelab", model);
-      machine.run(kStartFrames);
+      machine.run(start_frames(model));
       CHECK(machine.lit_pixels() > 100);
       cores::testing::check_controls(machine);
       type(machine, "PRINT 6*7\n");
-      machine.run(20);
+      machine.run(answer_frames(model));
       CHECK(shows(machine, model, "42"));
     }
   }
@@ -105,7 +109,7 @@ TEST_CASE("HomeLab loads memory from a tape (local)", "[homelab][local]") {
       DYNAMIC_SECTION(model << (accelerate ? ", accelerated" : ", in real time")) {
         TestMachine machine("homelab", model, {{"accelerate", accelerate}});
         machine.insert("tape", htp_file(0x6000, data), "test.htp");
-        machine.run(kStartFrames);
+        machine.run(start_frames(model));
         type(machine, "LOAD\n");
         machine.press({"Play Tape"});
         const auto loaded = [&] {
@@ -117,9 +121,9 @@ TEST_CASE("HomeLab loads memory from a tape (local)", "[homelab][local]") {
           return true;
         };
         CHECK(machine.run_until(loaded, accelerate ? 500 : 1500));
-        machine.run(100);
+        machine.run(model == std::string_view("brailab4") ? kSpeechFrames : 100);
         type(machine, "PRINT 6*7\n");
-        machine.run(20);
+        machine.run(answer_frames(model));
         CHECK(shows(machine, model, "42"));
       }
     }

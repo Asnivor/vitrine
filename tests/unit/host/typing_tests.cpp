@@ -499,7 +499,7 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("multi8", "a.cas", saved_basic).ends_with("CLOAD\"AB\"\n{Play}{Tape}RUN\n"));
   CHECK(loading("multi8", "a.wav", bytes("RIFF")).empty()); // CLOAD needs the file's name
   CHECK(loading("trs80", "a.cas", system, {{"model", "LNW80"}}).starts_with("~150\n~200SYSTEM\n"));
-  CHECK(loading("trs80", "a.cas", system, {{"model", "CP500"}}).starts_with("~150S~90L~60\n~60SYSTEM\n"));
+  CHECK(loading("trs80", "a.cas", system, {{"model", "CP500"}}).starts_with("~1{Break*150}~150S~90B~60\n~60SYSTEM\n"));
   CHECK(loading("trs80", "a.cas", system, {{"model", "MeritumI"}}).starts_with("~150\n~60SYSTEM\n"));
   // a NewBrain's tape stands still for longer; its expansion has a menu first
   CHECK(loading("newbrain", "a.bas", {}) == "~450LOAD\n{Play}{Tape*400}RUN\n");

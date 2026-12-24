@@ -242,16 +242,19 @@ std::string hex_address(int address) {
 
 // A HomeLab's tape: LOAD reads whatever is on it. BASIC is run; machine code is called where the file's name says, as
 // the archives have it ("[CALL $5000]"), or where it begins.
-std::string homelab_loading(Bytes data, std::string_view name) {
+std::string homelab_loading(Bytes data, std::string_view name, bool speaks, bool recording) {
   constexpr std::string_view kCall = "CALL $";
   constexpr std::size_t kDigits = 4;
   constexpr int kBasicStart = 0x4016;
-  const std::string load = "~200LOAD\n{Play}{Tape}";
+  const std::string load = std::string(speaks ? "~1000" : "~200") + "LOAD\n{Play}{Tape}"; // the BraiLab speaks first
   if (const auto call = name.find(kCall); call != std::string_view::npos) {
     const auto address = name.substr(call + kCall.size(), kDigits);
     if (address.size() == kDigits && address.find_first_not_of("0123456789ABCDEF") == std::string_view::npos) {
       return load + "CALL $" + std::string(address) + "\n";
     }
+  }
+  if (recording) {
+    return load + "RUN\n"; // what is on it isn't known, and most are BASIC
   }
   try {
     const int address = devices::read_homelab_htp(data).front().address;
@@ -1659,8 +1662,8 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     }
     return tape ? "~60I\n{Play}" : "~60I\n{Play}{Tape}" + rk_command(data);
   }
-  if (core == "homelab" && ext == "htp") {
-    return homelab_loading(data, name);
+  if (core == "homelab" && (ext == "htp" || tape)) {
+    return homelab_loading(data, name, model == "brailab4", tape);
   }
   if (core == "orao" && ext == "tap") {
     return orao_loading(data, model == "103");
@@ -1729,10 +1732,11 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     // the LNW80 spells its name out, letter by letter, before BASIC is ready, and the CT-80 takes as long
     std::string start = one_of(model, "LNW80 CT80") ? "~150\n~200" : "~150\n~60";
     if (model == "CP500") {
-      // "BASIC (S ou N)", then "Cass?": 1500 baud for a tape in the Model III's format, or 500
+      // Break keeps it from asking for a disk. "BASIC (S ou N)", then "Cass?": 1500 baud ("alta") for a tape in the
+      // Model III's format, or 500 ("baixa")
       constexpr std::uint8_t kFastLeader = 0x55;
       const bool fast = !data.empty() && data[0] == kFastLeader;
-      start = std::string("~150S~90") + (fast ? "H" : "L") + "~60\n~60";
+      start = std::string("~1{Break*150}~150S~90") + (fast ? "A" : "B") + "~60\n~60";
     }
     return start + (found.program == Program::Code ? "SYSTEM\n~20" + found.name + "\n{Play}{Tape}/\n"
                                                    : "CLOAD\n{Play}{Tape}RUN\n");

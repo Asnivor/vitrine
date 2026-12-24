@@ -61,7 +61,7 @@ TEST_CASE("MEA 8000 speaks, fades and stops", "[mea8000]") {
     send(chip, {60, 0xFF, 0x90, 0x87, 0x80 | step, 0xFF, 0x90, 0x87, 0x80 | step});
     (void)run(chip, kFrameSamples);
     CHECK(loudest(run(chip, kFrameSamples)) > 1000);
-    CHECK(chip.status() == kReady);
+    CHECK(chip.status() == 0); // it takes nothing while it fades
     (void)run(chip, kFrameSamples); // the fading frame
     CHECK(loudest(run(chip, kFrameSamples)) == 0);
     CHECK(chip.status() == kReady);

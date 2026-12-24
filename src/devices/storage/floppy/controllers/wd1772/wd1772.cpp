@@ -1189,7 +1189,7 @@ std::uint16_t Wd1772::field_crc(std::uint8_t mark, const std::uint8_t* bytes, st
 // ---- state ----
 
 void Wd1772::sync_state(emu::StateArchive& ar) {
-  ar.section("Wd1772", 2, [&] {
+  ar.section("Wd1772", 3, [&] {
     ar.sync("status", status_);
     ar.sync("command", command_);
     ar.sync("track", track_);
@@ -1238,7 +1238,14 @@ void Wd1772::sync_state(emu::StateArchive& ar) {
     auto weak = weak_rng.state();
     ar.sync("weak_rng", weak);
     weak_rng.set_state(weak);
-    if (high_density_) {
+    if (ar.section_version() >= 3) {
+      // Whether the machine has said anything of the density yet can change during a run, so the state says that too.
+      bool told = high_density_.has_value();
+      bool high = high_density_.value_or(false);
+      ar.sync("density_told", told);
+      ar.sync("high_density", high);
+      high_density_ = told ? std::optional(high) : std::nullopt;
+    } else if (high_density_) {
       ar.sync("high_density", *high_density_);
     }
     if (ar.is_reading()) {

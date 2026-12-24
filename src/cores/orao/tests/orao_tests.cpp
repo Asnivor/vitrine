@@ -89,14 +89,14 @@ std::vector<std::uint8_t> memory_tape(int address, const std::vector<std::uint8_
     image[at + 1] = static_cast<std::uint8_t>(value >> 8);
   };
   const std::string name = "TEST      ";
-  const int last = static_cast<int>(data.size()) - 1;
+  const int count = static_cast<int>(data.size()) + 1; // as the ROM writes it in a heading; the block has one more
   put_word(0, 360);
   for (std::size_t index = 0; index < name.size(); ++index) {
     image[3 + index] = static_cast<std::uint8_t>(name[index]);
   }
   image[13] = 'O';
   put_word(14, address);
-  put_word(16, last);
+  put_word(16, count);
   const auto add_leader = [&image] {
     image.insert(image.end(), 256, 0xFF);
     image.push_back(0x7F);
@@ -107,11 +107,11 @@ std::vector<std::uint8_t> memory_tape(int address, const std::vector<std::uint8_
   image.push_back(0);
   image.insert(image.end(), 4, 0);
   put_word(image.size() - 4, address);
-  put_word(image.size() - 2, last);
+  put_word(image.size() - 2, count);
   image.resize(360 + 257 + 256, 0); // the heading fills a page
   add_leader();
-  image.push_back(static_cast<std::uint8_t>(last & 0xFF));
-  image.push_back(static_cast<std::uint8_t>((last >> 8) + 1));
+  image.push_back(static_cast<std::uint8_t>((count + 1) & 0xFF));
+  image.push_back(static_cast<std::uint8_t>(((count + 1) >> 8) + 1));
   image.insert(image.end(), data.begin(), data.end());
   return image;
 }
@@ -127,13 +127,13 @@ TEST_CASE("Orao boots and calculates (local)", "[orao][local]") {
       CHECK(machine.session().core().refresh_rate().to_double() == Catch::Approx(50.08).margin(0.01));
       cores::testing::check_controls(machine);
       type(machine, "BC\n");
-      machine.run(40);
-      type(machine, "\n");
-      machine.run(20);
-      type(machine, "\n");
-      machine.run(40);
+      for (int question = 0; question < 3; ++question) { // the memory's size, and the 102's lines' length
+        machine.run(60);
+        type(machine, "\n");
+      }
+      machine.run(60);
       type(machine, "PRINT 6*7\n");
-      machine.run(20);
+      machine.run(40);
       CHECK(shows(machine, "42"));
       CHECK(machine.lit_pixels() > 300);
     }

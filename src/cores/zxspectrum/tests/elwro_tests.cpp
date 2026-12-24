@@ -182,7 +182,7 @@ TEST_CASE("Elwro 800 Junior: BASIC starts and answers a typed line (local)", "[z
   run(*session, 20);
   const auto text = screen_text(*session, 0x4000);
   INFO("at the start:\n" << banner << "\nthen:\n" << text);
-  CHECK(text.starts_with("42 "));
+  CHECK(text.find("42 ") != std::string::npos); // below the banner, which stays
 }
 
 TEST_CASE("Elwro 800 Junior: CP/J starts from its disk (local)", "[zx][elwro][local]") {
@@ -206,7 +206,8 @@ TEST_CASE("Elwro 800 Junior: CP/J starts from its disk (local)", "[zx][elwro][lo
   }
   const auto text = screen_text(*session, 0xE000);
   INFO(text);
-  CHECK(text.find("A>") != std::string::npos);
+  CHECK(text.find("CP/J wersja 2.23") != std::string::npos);
+  CHECK(text.find('>') != std::string::npos); // its A is in a shape of its own
 }
 
 TEST_CASE("Elwro 800 Junior: deterministic (local)", "[zx][elwro][determinism][local]") {

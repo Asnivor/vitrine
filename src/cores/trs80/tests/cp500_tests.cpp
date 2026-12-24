@@ -34,12 +34,18 @@ void wait_for(TestMachine& machine, std::string_view text, int frames = 600) {
   machine.run(20);
 }
 
+// Break, held from the start, keeps the ROM from asking for a disk.
+void to_question(TestMachine& machine) {
+  machine.press({"Key Break"}, 150);
+  wait_for(machine, "BASIC (S ou N)");
+}
+
 void to_basic(TestMachine& machine) {
-  wait_for(machine, "MONITOR VERSAO 1.1");
+  to_question(machine);
   machine.press({"Key S"});
   wait_for(machine, "Cass?");
-  machine.press({"Key L"});
-  machine.run(60);
+  machine.press({"Key B"}); // "baixa": 500 baud
+  wait_for(machine, "Mem. usada");
   machine.press({"Key Enter"});
   wait_for(machine, "READY");
 }
@@ -61,8 +67,9 @@ TEST_CASE("CP-500: S answers the ROM's question with BASIC", "[trs80][cp500][loc
 
 TEST_CASE("CP-500: N answers it with the monitor", "[trs80][cp500][local]") {
   TestMachine machine("trs80", "CP500");
-  wait_for(machine, "MONITOR VERSAO 1.1");
+  to_question(machine);
   machine.press({"Key N"});
+  wait_for(machine, "MONITOR VERSAO 1.1");
   wait_for(machine, ">");
   CHECK_FALSE(shows(machine, "Cass?"));
 }
