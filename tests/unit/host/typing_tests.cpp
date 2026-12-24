@@ -481,6 +481,10 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("kc87", "a.rom", program).empty());
   // a Sorcerer's monitor: load and go, in capitals
   CHECK(loading("sorcerer", "a.tape", {}) == "~150{Shift+L}{Shift+O}{Shift+G}\n{Play}");
+  // these have their BASIC cartridge put in as well
+  CHECK(loading("m5", "a.cas", {}) == "~200CHAIN\n{Play}");
+  CHECK(loading("ti99", "a.dsk", {}) == "~200 ~100{2}");
+  CHECK(loading("exl100", "a.k7", {}).find("LOAD{SHIFT}{3}1{SHIFT}{3}\n") != std::string::npos);
   // where the file says where or how it starts
   CHECK(loading("radio86rk", "a.rkr", {0x73, 0x00, 0x75, 0xA5}) == "~150I\n{Play}{Tape}G7300\n");
   CHECK(loading("radio86rk", "a.rkr", {0xE6, 0x01, 0x00, 0x02, 0x00}) == "~150I\n{Play}{Tape}G0100\n");

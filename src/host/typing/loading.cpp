@@ -1073,13 +1073,24 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     return dai_command(data);
   }
   if (core == "sorcerer" && (tape || ext == "tape")) {
-    // The monitor's "load and go", which it takes in capitals only. A BASIC program needs the BASIC cartridge.
+    // The monitor's "load and go", which it takes in capitals only. A BASIC program has the BASIC cartridge
+    // put in for it (host/shelf/start_game.cpp).
     const auto files = devices::sorcerer_tape_files(data);
-    return !files.empty() && files.front().basic() ? "" : "~150{Shift+L}{Shift+O}{Shift+G}\n{Play}";
+    return !files.empty() && files.front().basic() ? "~200\n~60CLOAD\n{Play}{Tape}RUN\n" : "~150{Shift+L}{Shift+O}{Shift+G}\n{Play}";
   }
   if (core == "sorcerer" && ext == "dsk") {
     constexpr std::size_t kMicropolisDisk = 332'640;
     return data.size() == kMicropolisDisk ? "~150{Shift+G}{Shift+O} {Shift+B}{Shift+C}00\n" : ""; // to its boot ROM
+  }
+  // these three have their BASIC cartridge put in as well
+  if (core == "m5" && tape) {
+    return "~200CHAIN\n{Play}"; // loads and runs
+  }
+  if (core == "ti99" && ext == "dsk") {
+    return "~200 ~100{2}"; // past the title, and Extended BASIC, which runs the disk's LOAD
+  }
+  if (core == "exl100" && model == "EXL100" && tape) {
+    return "~200LOAD{SHIFT}{3}1{SHIFT}{3}\n~30{ESC}{Play}{Tape}RUN\n"; // its Shift stays until the next key
   }
   if (core == "vtech" && one_of(ext, "dsk dvz")) {
     return vtech_disk(data);
