@@ -1,0 +1,770 @@
+{
+  "core": "compis",
+  "firmware": {
+    "compis.rom303.ic39": {
+      "file": "compis.bin",
+      "offset": 0,
+      "size": 32768
+    },
+    "compis.rom303.ic35": {
+      "file": "compis.bin",
+      "offset": 32768,
+      "size": 32768
+    },
+    "compis.rom302.ic39": {
+      "file": "compis.bin",
+      "offset": 0,
+      "size": 32768
+    },
+    "compis.rom302.ic35": {
+      "file": "compis.bin",
+      "offset": 32768,
+      "size": 32768
+    },
+    "compis.rom20.ic40": {
+      "file": "compis.bin",
+      "offset": 0,
+      "size": 16384
+    },
+    "compis.rom20.ic39": {
+      "file": "compis.bin",
+      "offset": 16384,
+      "size": 16384
+    },
+    "compis.rom20.ic36": {
+      "file": "compis.bin",
+      "offset": 32768,
+      "size": 16384
+    },
+    "compis.rom20.ic35": {
+      "file": "compis.bin",
+      "offset": 49152,
+      "size": 16384
+    },
+    "compis.keyboard": {
+      "file": "keyboard.bin"
+    }
+  },
+  "cases": [
+    {
+      "name": "256K, every key",
+      "sync": {},
+      "frames": 690,
+      "keys": [
+        {
+          "from": 500,
+          "to": 501,
+          "press": [
+            "Key Esc"
+          ]
+        },
+        {
+          "from": 502,
+          "to": 503,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 504,
+          "to": 505,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 506,
+          "to": 507,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 508,
+          "to": 509,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 510,
+          "to": 511,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 512,
+          "to": 513,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 514,
+          "to": 515,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 516,
+          "to": 517,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 518,
+          "to": 519,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 520,
+          "to": 521,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 522,
+          "to": 523,
+          "press": [
+            "Key +"
+          ]
+        },
+        {
+          "from": 524,
+          "to": 525,
+          "press": [
+            "Key ´"
+          ]
+        },
+        {
+          "from": 526,
+          "to": 527,
+          "press": [
+            "Key Backspace"
+          ]
+        },
+        {
+          "from": 528,
+          "to": 529,
+          "press": [
+            "Key Inpassa"
+          ]
+        },
+        {
+          "from": 530,
+          "to": 531,
+          "press": [
+            "Key Sök"
+          ]
+        },
+        {
+          "from": 532,
+          "to": 533,
+          "press": [
+            "Key Utplåna"
+          ]
+        },
+        {
+          "from": 534,
+          "to": 535,
+          "press": [
+            "Key F1"
+          ]
+        },
+        {
+          "from": 536,
+          "to": 537,
+          "press": [
+            "Key F2"
+          ]
+        },
+        {
+          "from": 538,
+          "to": 539,
+          "press": [
+            "Key Compis S"
+          ]
+        },
+        {
+          "from": 540,
+          "to": 541,
+          "press": [
+            "Keypad C"
+          ]
+        },
+        {
+          "from": 542,
+          "to": 543,
+          "press": [
+            "Key Tab"
+          ]
+        },
+        {
+          "from": 544,
+          "to": 545,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 546,
+          "to": 547,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 548,
+          "to": 549,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 550,
+          "to": 551,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 552,
+          "to": 553,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 554,
+          "to": 555,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 556,
+          "to": 557,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 558,
+          "to": 559,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 560,
+          "to": 561,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 562,
+          "to": 563,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 564,
+          "to": 565,
+          "press": [
+            "Key Å"
+          ]
+        },
+        {
+          "from": 566,
+          "to": 567,
+          "press": [
+            "Key Ü"
+          ]
+        },
+        {
+          "from": 568,
+          "to": 569,
+          "press": [
+            "Key Enter"
+          ]
+        },
+        {
+          "from": 570,
+          "to": 571,
+          "press": [
+            "Key Start-Stop"
+          ]
+        },
+        {
+          "from": 572,
+          "to": 573,
+          "press": [
+            "Key Up"
+          ]
+        },
+        {
+          "from": 574,
+          "to": 575,
+          "press": [
+            "Key Avbryt"
+          ]
+        },
+        {
+          "from": 576,
+          "to": 577,
+          "press": [
+            "Keypad 7"
+          ]
+        },
+        {
+          "from": 578,
+          "to": 579,
+          "press": [
+            "Keypad 8"
+          ]
+        },
+        {
+          "from": 580,
+          "to": 581,
+          "press": [
+            "Keypad 9"
+          ]
+        },
+        {
+          "from": 582,
+          "to": 583,
+          "press": [
+            "Keypad ,"
+          ]
+        },
+        {
+          "from": 584,
+          "to": 585,
+          "press": [
+            "Key Caps Lock"
+          ]
+        },
+        {
+          "from": 586,
+          "to": 587,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 588,
+          "to": 589,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 590,
+          "to": 591,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 592,
+          "to": 593,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 594,
+          "to": 595,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 596,
+          "to": 597,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 598,
+          "to": 599,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 600,
+          "to": 601,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 602,
+          "to": 603,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 604,
+          "to": 605,
+          "press": [
+            "Key Ö"
+          ]
+        },
+        {
+          "from": 606,
+          "to": 607,
+          "press": [
+            "Key Ä"
+          ]
+        },
+        {
+          "from": 608,
+          "to": 609,
+          "press": [
+            "Key '"
+          ]
+        },
+        {
+          "from": 610,
+          "to": 611,
+          "press": [
+            "Key Left"
+          ]
+        },
+        {
+          "from": 612,
+          "to": 613,
+          "press": [
+            "Key Compis +"
+          ]
+        },
+        {
+          "from": 614,
+          "to": 615,
+          "press": [
+            "Key Right"
+          ]
+        },
+        {
+          "from": 616,
+          "to": 617,
+          "press": [
+            "Keypad 4"
+          ]
+        },
+        {
+          "from": 618,
+          "to": 619,
+          "press": [
+            "Keypad 5"
+          ]
+        },
+        {
+          "from": 620,
+          "to": 621,
+          "press": [
+            "Keypad 6"
+          ]
+        },
+        {
+          "from": 622,
+          "to": 623,
+          "press": [
+            "Keypad -"
+          ]
+        },
+        {
+          "from": 624,
+          "to": 625,
+          "press": [
+            "Key Shift"
+          ]
+        },
+        {
+          "from": 626,
+          "to": 627,
+          "press": [
+            "Key <"
+          ]
+        },
+        {
+          "from": 628,
+          "to": 629,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 630,
+          "to": 631,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 632,
+          "to": 633,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 634,
+          "to": 635,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 636,
+          "to": 637,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 638,
+          "to": 639,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 640,
+          "to": 641,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 642,
+          "to": 643,
+          "press": [
+            "Key ,"
+          ]
+        },
+        {
+          "from": 644,
+          "to": 645,
+          "press": [
+            "Key ."
+          ]
+        },
+        {
+          "from": 646,
+          "to": 647,
+          "press": [
+            "Key -"
+          ]
+        },
+        {
+          "from": 648,
+          "to": 649,
+          "press": [
+            "Key TabL"
+          ]
+        },
+        {
+          "from": 650,
+          "to": 651,
+          "press": [
+            "Key Down"
+          ]
+        },
+        {
+          "from": 652,
+          "to": 653,
+          "press": [
+            "Key TabR"
+          ]
+        },
+        {
+          "from": 654,
+          "to": 655,
+          "press": [
+            "Keypad 1"
+          ]
+        },
+        {
+          "from": 656,
+          "to": 657,
+          "press": [
+            "Keypad 2"
+          ]
+        },
+        {
+          "from": 658,
+          "to": 659,
+          "press": [
+            "Keypad 3"
+          ]
+        },
+        {
+          "from": 660,
+          "to": 661,
+          "press": [
+            "Keypad +"
+          ]
+        },
+        {
+          "from": 662,
+          "to": 663,
+          "press": [
+            "Key Shift Shift"
+          ]
+        },
+        {
+          "from": 664,
+          "to": 665,
+          "press": [
+            "Key Ctrl"
+          ]
+        },
+        {
+          "from": 666,
+          "to": 667,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 668,
+          "to": 669,
+          "press": [
+            "Key Compis !"
+          ]
+        },
+        {
+          "from": 670,
+          "to": 671,
+          "press": [
+            "Key Compis ?"
+          ]
+        },
+        {
+          "from": 672,
+          "to": 673,
+          "press": [
+            "Key Compis |"
+          ]
+        },
+        {
+          "from": 674,
+          "to": 675,
+          "press": [
+            "Keypad 0"
+          ]
+        },
+        {
+          "from": 676,
+          "to": 677,
+          "press": [
+            "Keypad 00"
+          ]
+        },
+        {
+          "from": 678,
+          "to": 679,
+          "press": [
+            "Keypad 000"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM 00256 GOOD",
+          "VIDEO MEMORY GOOD",
+          "DMA GOOD",
+          "8255 GOOD",
+          "8274 GOOD",
+          "KEYBOARD GOOD",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "89ee3fd03a635db5",
+        "audio": "c6ef6fc5c8bf8d8d",
+        "memory": "50f05626a4eda6c5",
+        "lag_frames": 23
+      }
+    },
+    {
+      "name": "the four small ROMs, 128K",
+      "sync": {
+        "rom": "2.0",
+        "memory": "128"
+      },
+      "frames": 500,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM 00128 GOOD",
+          "VIDEO MEMORY GOOD",
+          "DMA GOOD",
+          "8255 GOOD",
+          "8274 GOOD",
+          "KEYBOARD GOOD",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "f7b7fda1c6f1b9cf",
+        "audio": "8e0637a940831c99",
+        "memory": "70bb5ad944330e31",
+        "lag_frames": 23
+      }
+    },
+    {
+      "name": "the Compis II, 512K, the ultra graphics board",
+      "sync": {
+        "model": "compis2",
+        "rom": "3.02",
+        "memory": "512",
+        "graphics": "uhrg",
+        "coprocessor": "true"
+      },
+      "frames": 500,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM 00512 GOOD",
+          "8087 GOOD",
+          "VIDEO MEMORY GOOD",
+          "DMA GOOD",
+          "8255 GOOD",
+          "8274 GOOD",
+          "KEYBOARD GOOD",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "ce365c4a4d3d8163",
+        "audio": "d18f957c954ddcf7",
+        "memory": "e645447459e1e1a5",
+        "lag_frames": 22
+      }
+    }
+  ]
+}

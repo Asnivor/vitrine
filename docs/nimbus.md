@@ -76,6 +76,9 @@ A disk with a system starts by itself. There is no BASIC in ROM: without a disk 
 Topologika's games are for the IBM PC. Started without `SETPC`, as their disks do, they wait for a key behind a blank picture.
 The BBC BASIC 1.10a disk says "Incorrect computer system"; why isn't known.
 
+Our own test ROM (`tests/roms/nimbus`) tests every bank of RAM in both maps, the video memory, each mode and update,
+the timers, DMA, the 8031's mailbox, the sound and the voice chip, and every key.
+
 ## 9. Not done
 
 - **The network** (RM's, on the 8031) and what is stored on a server.

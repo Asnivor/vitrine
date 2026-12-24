@@ -60,6 +60,9 @@ The ROM without a disk, on each monitor and with 128K and 640K. The DOS Plus mas
 reads the master and asks for the empty one. A copy without that program (`AUTOCONF.EXE`): `A>`, `DIR` of its 62 files, and the
 status line's clock.
 
+Our own test ROM (`tests/roms/yes`) tests RAM, the four kinds of picture on three monitors, the timers of both chips,
+DMA, the disk controller's registers, the beeper and every key.
+
 ## 8. Not done
 
 - **The expansion board's clock, mouse and hard disk.** The BIOS finds them absent.
