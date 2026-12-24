@@ -97,7 +97,8 @@ and `C:\vitrine-testdata` (added 2026-11-04).
 
 `tests.yml` has a macOS job too, off unless ticked. It is for a runner of its own (label `vitrine-mac`) on an M4 MacBook Air
 that the user has on loan and that another project's runner shares. So it is started by hand, uses four jobs at most, and
-**gets no copy of `tests/data/local`**: the tests that need local firmware or media skip. The runner needs somebody logged in at
+**gets no copy of `tests/data/local`**: the tests that need local firmware or media skip. (Once it builds, the files the tests use may be copied there for a full run or two, and deleted before
+the Mac goes back: the user, 2026-12-24.) GitHub's runners will never have them either: backlog 51. The runner needs somebody logged in at
 the Mac's desktop, and the Mac is not always on. State: the runner was asked for on 2026-12-24.
 
 ## While private: one manual workflow
