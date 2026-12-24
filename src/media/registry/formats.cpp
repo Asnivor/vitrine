@@ -718,7 +718,8 @@ const auto kFormats = std::to_array<Format>({
     Format{"ondrabin", "BIN (Ondra)", Kind::Tape, "bin", "ondra", [](Data d, std::uint64_t size) {
              return d.size() == size && devices::read_ondra_program(d) ? kContents : kNo; },
            "its pieces fill it"},
-    Format{"a5105bas", "BAS program (A 5105)", Kind::Tape, "bas", "a5105", [](Data d, std::uint64_t size) {
+    // (an MSX keeps its programs in the same way, and nothing in one says whose it is)
+    Format{"a5105bas", "BAS program (A 5105, MSX)", Kind::Tape, "bas", "a5105", [](Data d, std::uint64_t size) {
              return d.size() == size && devices::a5105_program_length(d) ? kSize : kNo; }, "its lines lead to its end"},
     Format{"iq151hex", "Machine code as text (IQ 151)", Kind::Tape, "hex mon", "iq151", [](Data d, std::uint64_t size) {
              constexpr std::size_t kLongRecord = 64; // others' Intel hex has shorter lines
