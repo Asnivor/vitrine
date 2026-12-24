@@ -17,6 +17,10 @@ setup_on equ $FCE010
 setup_off equ $FCE012
 parity_test_off equ $FCE004
 parity_test_on equ $FCE006
+soft_test_off equ $FCE000
+soft_test_on equ $FCE002
+soft_off equ $FCE014
+soft_on equ $FCE016
 retrace_off equ $FCE018
 retrace_on equ $FCE01A
 parity_off equ $FCE01C
@@ -303,6 +307,18 @@ parity: tst.b parity_on
         bsr hex2
         move.w fault_a,d0
         bsr hex4
+        tst.b parity_test_on    ; now a sound word is an error
+        tst.b parity_on
+        move.w scratch+$1236,d0
+        nop
+        tst.b parity_test_off
+        tst.b soft_test_on      ; and the soft errors' test
+        tst.b soft_on
+        move.w scratch+$1236,d0
+        nop
+        tst.b soft_test_off
+        move.w nmis,d0
+        bsr hex2
         bsr newline
 
 ; ---- the VIAs: loops while a timer runs, then its interrupt ----
@@ -410,6 +426,16 @@ parity: tst.b parity_on
         move.b disk+6,d0
         bsr hex2
         move.w ticks_disk,d0
+        bsr hex2
+        moveq #0,d4             ; it keeps the memory for a while: no answer
+        lea disk,a2
+        move.b #3,disk
+        moveq #20,d1
+.locks: dbra d1,.locks
+        bsr try_read
+        bsr next_frame
+        bsr try_read            ; and gives it back
+        move.w d4,d0
         bsr hex2
         move.b parallel,d0
         and.w #1,d0
@@ -588,8 +614,10 @@ level2: tst.b cops+8
         addq.w #1,ticks_a
         rte
 level7: move.w parity_address,fault_a
+        tst.b parity_test_off
         addq.w #1,nmis
         tst.b parity_off
+        tst.b soft_off
         rte
 unexpected: move.w #$2700,sr
         lea t_unexpected,a0

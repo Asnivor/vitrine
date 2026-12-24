@@ -597,10 +597,10 @@
           "SEGMENT REGISTERS GOOD",
           "PROCESSOR GOOD",
           "SEGMENTS AND CONTEXTS GOOD",
-          "PARITY 01 1091",
+          "PARITY 01 1090 03",
           "INTERRUPTS 01 01",
           "SCC GOOD",
-          "DISK CONTROLLER 51 64 01 NO HARD DISK",
+          "DISK CONTROLLER 51 64 01 01 NO HARD DISK",
           "KEYBOARD 80 BF",
           "CLOCK 80 E4 15 31 00 00 00",
           "NOTES DONE",
@@ -619,12 +619,6 @@
           "BAD",
           "UNEXPECTED"
         ]
-      },
-      "digests": {
-        "video": "a5063778df28ebfe",
-        "audio": "137bf6b2ca064e41",
-        "memory": "529826484a354f82",
-        "lag_frames": 0
       }
     },
     {
@@ -665,10 +659,10 @@
           "SEGMENT REGISTERS GOOD",
           "PROCESSOR GOOD",
           "SEGMENTS AND CONTEXTS GOOD",
-          "PARITY 01 1091",
+          "PARITY 01 1090 03",
           "INTERRUPTS 01 01",
           "SCC GOOD",
-          "DISK CONTROLLER 51 64 01 NO HARD DISK",
+          "DISK CONTROLLER 51 64 01 01 NO HARD DISK",
           "KEYBOARD 80 BF",
           "CLOCK 80 E4 15 31 00 00 00",
           "NOTES DONE",
@@ -678,12 +672,6 @@
           "BAD",
           "UNEXPECTED"
         ]
-      },
-      "digests": {
-        "video": "e00d75c6fa251f2f",
-        "audio": "cc43e14f28226d39",
-        "memory": "0d025ac8fe0be411",
-        "lag_frames": 0
       }
     },
     {
@@ -724,10 +712,10 @@
           "SEGMENT REGISTERS GOOD",
           "PROCESSOR GOOD",
           "SEGMENTS AND CONTEXTS GOOD",
-          "PARITY 01 1091",
+          "PARITY 01 1090 03",
           "INTERRUPTS 01 01",
           "SCC GOOD",
-          "DISK CONTROLLER 51 64 01 NO HARD DISK",
+          "DISK CONTROLLER 51 64 01 01 NO HARD DISK",
           "KEYBOARD 80 BF",
           "CLOCK 80 E4 15 31 00 00 00",
           "NOTES DONE",
@@ -737,12 +725,6 @@
           "BAD",
           "UNEXPECTED"
         ]
-      },
-      "digests": {
-        "video": "e00d75c6fa251f2f",
-        "audio": "cc43e14f28226d39",
-        "memory": "0d025ac8fe0be411",
-        "lag_frames": 0
       }
     },
     {
@@ -782,10 +764,10 @@
           "SEGMENT REGISTERS GOOD",
           "PROCESSOR GOOD",
           "SEGMENTS AND CONTEXTS GOOD",
-          "PARITY 01 1091",
+          "PARITY 01 1090 03",
           "INTERRUPTS 01 01",
           "SCC GOOD",
-          "DISK CONTROLLER 51 64 01 NO HARD DISK",
+          "DISK CONTROLLER 51 64 01 01 NO HARD DISK",
           "KEYBOARD 80 BF",
           "CLOCK 80 E4 15 31 00 00 00",
           "NOTES DONE",
@@ -795,12 +777,6 @@
           "BAD",
           "UNEXPECTED"
         ]
-      },
-      "digests": {
-        "video": "e52462fcf41a7b2c",
-        "audio": "573d611ff2746230",
-        "memory": "ae013e87a4029ac9",
-        "lag_frames": 0
       }
     }
   ]

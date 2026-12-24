@@ -64,6 +64,13 @@ The I/O board decodes no data strobe, so a byte at the even address beside each 
 Interrupts are autovectored: 7 parity error or the NMI key, 6 SCC, 2 the COP421's VIA, 1 the parallel VIA, the disk
 controller and the vertical retrace.
 
+The parity test turns the parity over both ways: a byte written so is an error when it is read without the test, and a
+sound one is an error when it is read with it. The soft errors' test interrupts as well, though no memory board that has
+such errors was sold. LisaTest checks all of it. The picture's own reads aren't checked.
+
+While the disk controller has its memory to itself the 68000 waits for an answer, and gets a bus error after 100 us
+(Apple's manual gives 30 to 300).
+
 ## Timing
 
 - A crystal of 20.37504 MHz gives the dots; the 68000 has a quarter of it. Every four clocks are one video fetch and

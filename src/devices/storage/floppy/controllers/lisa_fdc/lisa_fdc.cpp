@@ -25,6 +25,7 @@ constexpr std::uint16_t kLiteBoardEnd = 0x0420;
 
 // The IWM board's latch: MT1 lets the speed's pulses out, HDS is the drive's SEL.
 constexpr int kLatchPulses = 3;
+constexpr int kLatchLock = 4;
 constexpr int kLatchHead = 5;
 constexpr int kLatchReady = 6;
 constexpr int kLatchInterrupt = 7;
@@ -37,6 +38,7 @@ constexpr int kFirstDrive = 8;
 constexpr int kLiteDrive = 9;
 constexpr int kFirstMotor = 10;
 constexpr int kLiteSpeedClock = 11;
+constexpr int kLiteLock = 12;
 constexpr int kLiteReady = 14;
 constexpr int kLiteInterrupt = 15;
 
@@ -118,6 +120,7 @@ void LisaDiskController::reset() {
   phases_ = 0;
   interrupt_ = false;
   ready_ = false;
+  locked_ = false;
   pulse_enabled_ = false;
   flux_known_ = false;
   rest_lines();
@@ -200,9 +203,10 @@ void LisaDiskController::set_line(int line, bool on) {
       drive_->set_select(on);
     }
     break;
+  case kLatchLock: locked_ = on; break;
   case kLatchReady: ready_ = on; break;
   case kLatchInterrupt: interrupt_ = on; break;
-  default: break;  // the speed counter's start, and whether the 68000 may have the memory
+  default: break;  // the speed counter's start
   }
 }
 
@@ -298,6 +302,7 @@ std::uint8_t LisaDiskController::sequencer_access(int address, bool writing, std
       set_speed(speed_shift_);
     }
     break;
+  case kLiteLock: locked_ = on; break;
   case kLiteReady: ready_ = on; break;
   case kLiteInterrupt: interrupt_ = on; break;
   default: break;
@@ -353,12 +358,13 @@ void LisaDiskController::sequencer_tick(std::uint64_t time) {
 
 void LisaDiskController::sync_state(emu::StateArchive& archive) {
   flux_known_ = false;
-  archive.section("LisaDiskController", 1, [&] {
+  archive.section("LisaDiskController", 2, [&] {
     cpu_.sync_state(archive);
     archive.sync_array("RAM", std::span(ram_));
     archive.sync("Cycles", cycles_);
     archive.sync("Interrupt", interrupt_);
     archive.sync("Ready", ready_);
+    archive.sync("Locked", locked_);
     archive.sync("PulseEnabled", pulse_enabled_);
     if (board_ == Board::kIwm) {
       iwm_.sync_state(archive);
