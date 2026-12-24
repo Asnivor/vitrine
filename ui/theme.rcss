@@ -2385,6 +2385,11 @@ body .dropdown-sheet {
 .osk.mac-m0110 .osk-label, .osk.mac-m0110 .osk-alt { color: #262219; }
 .osk.mac-m0110 .osk-key:hover { background-color: #cbbd9f; }
 .osk.mac-m0110 .osk-key.down { background-color: #75b5cf; }
+.osk.lisa { background-color: #d9d2b8; border-color: #9f9880; }
+.osk.lisa .osk-key { background-color: #a79c80; color: #221f17; border-color: #7a7159; }
+.osk.lisa .osk-label, .osk.lisa .osk-alt { color: #221f17; }
+.osk.lisa .osk-key:hover { background-color: #bfb498; }
+.osk.lisa .osk-key.down { background-color: #75b5cf; }
 .osk.mac-m0110a { background-color: #d8d4ca; border-color: #9b978d; }
 .osk.mac-m0110a .osk-key { background-color: #8f8a7f; color: #ffffff; border-color: #68645b; }
 .osk.mac-m0110a .osk-label, .osk.mac-m0110a .osk-alt { color: #ffffff; }

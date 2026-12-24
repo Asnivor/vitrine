@@ -3,6 +3,7 @@
 
 #include "host/typing/loading.h"
 
+#include "devices/storage/floppy/formats/twiggy/twiggy_image.h"
 #include "devices/storage/program/apple1/apple1_program.h"
 #include "devices/storage/tape/formats/bmjr_tape/bmjr_tape.h"
 #include "devices/storage/tape/formats/cjr/cjr.h"
@@ -1106,6 +1107,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     const std::string start = model == "LNW80" ? "~150\n~200" : "~150\n~60";
     return start + (found.program == Program::Code ? "SYSTEM\n~20" + found.name + "\n{Play}{Tape}/\n"
                                                    : "CLOAD\n{Play}{Tape}RUN\n");
+  }
+  if (core == "lisa" && model == "1" && devices::is_twiggy_image(data, data.size())) {
+    return "~1600{Key Command+Key 1}"; // the boot ROM's menu, whose first entry is the upper drive
   }
   if (core == "phc25" && ext == "phc") {
     return phc25_file(data);

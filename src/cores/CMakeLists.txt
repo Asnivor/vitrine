@@ -1482,6 +1482,25 @@ target_link_libraries(vitrine_mac PUBLIC vitrine::emu PRIVATE vitrine::devices v
 vitrine_target_defaults(vitrine_mac)
 target_link_libraries(vitrine_cores PRIVATE vitrine_mac)
 
+vitrine_add_moira(vitrine_moira_lisa vitrine::cores::lisa
+  MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_EMULATE_BUS_ERROR=true MOIRA_PRECISE_TIMING=true)
+add_library(vitrine_lisa STATIC
+  lisa/keyboard.cpp
+  lisa/keyboard.h
+  lisa/lisa.cpp
+  lisa/lisa.h
+  lisa/mmu.cpp
+  lisa/mmu.h
+  lisa/sound.cpp
+  lisa/sound.h
+  lisa/storage.cpp
+  lisa/storage.h
+  lisa/video.cpp
+  lisa/video.h)
+target_link_libraries(vitrine_lisa PUBLIC vitrine::emu PRIVATE vitrine::devices vitrine_moira_lisa)
+vitrine_target_defaults(vitrine_lisa)
+target_link_libraries(vitrine_cores PRIVATE vitrine_lisa)
+
 add_library(vitrine_archimedes STATIC
   archimedes/floppy.cpp
   archimedes/floppy.h

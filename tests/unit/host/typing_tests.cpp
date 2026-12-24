@@ -401,6 +401,12 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("cortex", "a.dsk", {}) == "~150BOOT\n");
   CHECK(loading("poly1", "a.dsk", {}) == "~600A\n~200\n");
   CHECK(loading("poly1", "a.dsk", {}, {{"model", "poly2"}}) == "~600A");
+  // the first Lisa's boot ROM asks which drive to start from; the others start by themselves
+  std::vector<std::uint8_t> twiggy(891932);
+  std::ranges::copy(std::vector<std::uint8_t>{0x00, 0x0D, 0x4C, 0x00, 0x00, 0x00, 0x4F, 0xC8}, twiggy.begin() + 0x40);
+  twiggy[0x52] = 0x01;
+  CHECK(loading("lisa", "a.dc42", twiggy, {{"model", "1"}}) == "~1600{Key Command+Key 1}");
+  CHECK(loading("lisa", "a.image", {}, {{"model", "2-10"}}).empty());
   CHECK(loading("cortex", "a.wav", {}) == "~150LOAD\n~50Y{Play}{Tape}RUN\n");
 
   // a PMD 85's tape gives its number, and its type says whether BASIC or the monitor loads it

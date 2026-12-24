@@ -207,6 +207,29 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("g/x.rom", bytes("AB")) == "msx");
   CHECK(first("g/x.rom", bytes("\xF3")).empty());
   CHECK(first("Coleco Adam/x.rom", bytes("\xF3")) == "adam");
+  // a Lisa's disks: the Office System's, MacWorks', one that doesn't start, and a ProFile's
+  auto lisa = bytes("\x16-not a Macintosh disk-", 419284);
+  lisa[0x52] = 0x01;
+  CHECK(first("g/x.image", lisa) == "mac?");
+  CHECK(first("Apple Lisa - Applications/x.image", lisa) == "lisa");
+  std::ranges::copy(std::vector<std::uint8_t>{0x4E, 0xFA, 0x00, 0x0E, 0xAA, 0xAA}, lisa.begin() + 0x54);
+  CHECK(first("g/x.image", lisa) == "lisa");
+  CHECK(first("g/x.dc42", lisa) == "lisa");
+  std::ranges::copy(std::vector<std::uint8_t>{0x46, 0xFC, 0x27, 0x00}, lisa.begin() + 0x54);
+  CHECK(first("g/x.image", lisa) == "lisa");
+  CHECK(recognise("Macintosh XL/x.image", "x.image", lisa, lisa.size()).machines.front().preset == "xl");
+  // the first Lisa's own 860K disks are its alone
+  auto twiggy = bytes("\x04-Demo", 0x400);
+  std::ranges::copy(std::vector<std::uint8_t>{0x00, 0x0D, 0x4C, 0x00, 0x00, 0x00, 0x4F, 0xC8}, twiggy.begin() + 0x40);
+  twiggy[0x52] = 0x01;
+  const auto first_lisa = recognise("g/x.dc42", "x.dc42", twiggy, 891932);
+  CHECK(first_lisa.machines.front().core == "lisa");
+  CHECK(first_lisa.machines.front().preset == "1");
+  auto profile = bytes("", 0x1800);
+  CHECK(recognise("g/x.img", "x.img", profile, 9728 * 532).machines.empty());
+  CHECK(first("g/x.profile", profile) == "lisa");
+  profile[4] = profile[5] = 0xAA;
+  CHECK(recognise("g/x.img", "x.img", profile, 9728 * 532).machines.front().core == "lisa");
   // a WOZ disk of 3.5 inches
   auto woz = bytes("WOZ2", 100);
   woz[21] = 2;

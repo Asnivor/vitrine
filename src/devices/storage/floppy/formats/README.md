@@ -34,6 +34,7 @@ This folder groups the disk-image format implementations and dispatch code.
 - [`sorcerer/`](sorcerer/README.md): Sorcerer disk formats.
 - [`td0/`](td0/): Teledisk TD0 format support.
 - [`trs80/`](trs80/README.md): JV1, JV3 and DMK images of the TRS-80s' disks.
+- [`twiggy/`](twiggy/README.md): the first Lisa's 860K disks.
 - [`vtech/`](vtech/README.md): the VTech Laser's and VZ's disks.
 - [`x68000/`](x68000/README.md): DIM, XDF, HDM and 2HD images of the X68000's disks.
 

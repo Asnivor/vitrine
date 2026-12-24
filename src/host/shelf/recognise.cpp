@@ -3,6 +3,8 @@
 
 #include "host/shelf/recognise.h"
 
+#include "devices/storage/floppy/formats/twiggy/twiggy_image.h"
+#include "devices/storage/hard_disk/profile/profile_image.h"
 #include "devices/storage/tape/formats/bmjr_tape/bmjr_tape.h"
 #include "devices/storage/tape/formats/cjr/cjr.h"
 #include "devices/storage/tape/formats/l3_tape/l3_tape.h"
@@ -169,6 +171,8 @@ constexpr FolderWord kFolders[] = {
     {"apple ii", "apple2"},
     {"apple 2", "apple2"},
     {"apple2", "apple2"},
+    {"apple lisa", "lisa"},
+    {"macintosh xl", "lisa", "xl"},
     {"macintosh", "mac"},
     {"x68000", "x68000"},
     {"x68k", "x68000"},
@@ -467,6 +471,23 @@ std::optional<int> dsk_first_sector(std::span<const std::uint8_t> d) {
   return first;
 }
 
+// A Lisa's disk that starts: its boot block begins with a jump over the operating system's mark, or, on a disk that
+// brings its own system (MacWorks, Xenix, LisaTest), with MOVE #2700,SR. A Macintosh's begins "LK". Most images have
+// DiskCopy 4.2's header first.
+bool is_lisa_boot_disk(std::span<const std::uint8_t> d, std::uint64_t size) {
+  constexpr std::size_t kHeader = 0x54;
+  constexpr std::size_t kCode = 12;
+  constexpr std::uint64_t kDisk = 409600;
+  const bool disk_copy = d.size() > kHeader + kCode && d[0] < 64 && d[0x52] == 0x01 && d[0x53] == 0x00;
+  if (!disk_copy && (size != kDisk || d.size() < kCode)) {
+    return false;
+  }
+  const std::size_t at = disk_copy ? kHeader : 0;
+  const bool office = d[at] == 0x4E && d[at + 1] == 0xFA && d[at + 4] == 0xAA && d[at + 5] == 0xAA;
+  const bool own = d[at] == 0x46 && d[at + 1] == 0xFC && d[at + 2] == 0x27 && d[at + 3] == 0x00;
+  return office || own;
+}
+
 // The contents' machines, or nothing where they don't tell.
 std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const std::uint8_t> d, std::uint64_t size) {
   if (starts(d, "C64-TAPE-RAW") && d.size() > 13) {
@@ -604,6 +625,10 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (starts(d, "XM7 TAPE IMAGE")) { // T77
     return {"fm7"};
   }
+  // a hard disk, the Lisa 1's floppy or a later one
+  if (devices::ProfileImage::recognise(d, size) || devices::is_twiggy_image(d, size) || is_lisa_boot_disk(d, size)) {
+    return {"lisa"};
+  }
   if (starts(d, "2IMG")) { // a disk of 800 KB, or a hard disk, is the GS's
     return size > 200'000 ? std::vector<std::string>{"apple2gs", "apple2"} : std::vector<std::string>{"apple2"};
   }
@@ -695,6 +720,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"mgt", {"samcoupe", "zxspectrum"}},
       {"sad", {"samcoupe"}},
       {"tap", {"zxspectrum", "oric", "c64"}},
+      {"profile", {"lisa"}},
       {"dsk", {"amstradcpc", "zxspectrum", "msx", "apple2", "samcoupe", "oric"}},
       {"sna", {"zxspectrum", "amstradcpc"}},
       {"ipf", {"amiga", "atarist", "amstradcpc", "zxspectrum"}},
@@ -833,6 +859,9 @@ const std::vector<ExtensionCores>& extensions() {
       {"jfd", {"archimedes"}},
       {"cv", {"crvision"}},
       {"hdv", {"apple2gs"}},
+      {"dc42", {"mac", "apple2gs", "lisa"}},
+      {"image", {"mac", "apple2gs", "lisa"}},
+      {"moof", {"mac"}}, // a Lisa reads them too, but nobody makes them of its disks: a folder can say so
       {"cpm", {}},
       {"com", {}},
       {"img", {}},
@@ -875,6 +904,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
       return "a3000";
     }
     return has("(aga)") || has("[aga]") || folder.find("aga") != std::string::npos ? "a1200" : "";
+  }
+  if (core == "lisa" && devices::is_twiggy_image(start, size)) { // only the first Lisa has drives for it
+    return "1";
   }
   if (core == "pet") { // the first PETs' BASIC can't load from a disk
     return ext == "d64" || ext == "d80" || ext == "d82" ? "4032" : "";
