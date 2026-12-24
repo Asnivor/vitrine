@@ -53,6 +53,44 @@ TEST_CASE("Triton: every level starts (local)", "[triton]") {
   }
 }
 
+TEST_CASE("Triton: a program goes to tape and comes back (local)", "[triton]") {
+  TestMachine machine("triton", "l4.1");
+  const auto to_monitor = [&] {
+    machine.press({"Key Ctrl", "Key C"});
+    machine.run(100);
+  };
+  machine.run(500);
+  machine.type("T"); // BASIC
+  machine.run(200);
+  machine.type("10 PRINT 45-3\n");
+  to_monitor();
+  machine.type("O");
+  machine.run(100);
+  machine.press({"Record Tape"});
+  machine.type("T\n");
+  machine.run(900);
+  machine.press({"Stop Tape"});
+  machine.type("T");
+  machine.run(200);
+  machine.type("NEW\nLIST\n");
+  machine.run(50);
+  CHECK_FALSE(shows(machine, "PRINT 45-3"));
+  to_monitor();
+  machine.type("I");
+  machine.run(100);
+  machine.type("T\n");
+  machine.press({"Rewind Tape"});
+  machine.press({"Play Tape"});
+  machine.run(1200);
+  INFO(screen_text(machine));
+  machine.type("T");
+  machine.run(200);
+  machine.type("LIST\n");
+  machine.run(100);
+  INFO(screen_text(machine));
+  CHECK(shows(machine, "PRINT 45-3"));
+}
+
 TEST_CASE("Triton: states replay (local)", "[triton]") {
   TestMachine machine("triton", "l7.2");
   machine.run(100);

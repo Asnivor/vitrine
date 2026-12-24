@@ -135,6 +135,33 @@ TEST_CASE("Pegasus: a program in three ROMs is one file (local)", "[pegasus]") {
   CHECK(shows(machine, "42"));
 }
 
+TEST_CASE("Pegasus: a program goes to tape and comes back (local)", "[pegasus]") {
+  TestMachine machine("pegasus", "pegasus");
+  machine.insert_file("rom1", kRoms / "basic11_2569.bin");
+  machine.run(150);
+  type(machine, "B");
+  machine.run(150);
+  type(machine, "10 PRINT 6*7\n");
+  machine.press({"Record Tape"});
+  type(machine, "SAVE\n");
+  machine.run(20);
+  type(machine, "T\n");
+  machine.run(900); // the picture is off while the tape moves
+  machine.press({"Stop Tape"});
+  type(machine, "NEW\n");
+  machine.press({"Rewind Tape"});
+  type(machine, "LOAD\n");
+  machine.run(20);
+  type(machine, "T\n");
+  machine.press({"Play Tape"});
+  machine.run(1100);
+  type(machine, "RUN\n");
+  machine.run(50);
+  INFO(screen_text(machine));
+  CHECK(shows(machine, "T LOADED"));
+  CHECK(shows(machine, "42"));
+}
+
 TEST_CASE("Pegasus: states replay (local)", "[pegasus]") {
   TestMachine machine("pegasus", "pegasus");
   machine.insert_file("rom1", kRoms / "invaders12.bin");

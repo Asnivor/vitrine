@@ -215,6 +215,9 @@ public:
       const bool halted = reset_held_ || (keyboard_.line(kOtherKeys) & kPause) != 0;
       advance_clock(halted ? kIdleStates : static_cast<int>(cpu_.step()));
       update_tone();
+      if (cassette_.light_on()) {
+        tape_port_.advance(clock_); // the tape's edges are seen, or made, when they come
+      }
       draw_rows(frame_cycle_);
     }
     draw_rows(frame_cycles_);

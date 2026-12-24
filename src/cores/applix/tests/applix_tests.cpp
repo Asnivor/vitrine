@@ -47,6 +47,17 @@ TEST_CASE("Applix: a disk is read (local)", "[applix]") {
   CHECK(drives->drives().front().steps > 0);
 }
 
+// The disk's start-up file makes a file on it.
+TEST_CASE("Applix: a disk is written (local)", "[applix]") {
+  TestMachine machine("applix", "1616");
+  machine.insert_file("disk1", kDisk);
+  auto* bay = machine.session().core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  CHECK_FALSE(bay->written(machine.slot("disk1"), 0).has_value());
+  machine.run(2400);
+  CHECK(bay->written(machine.slot("disk1"), 0).has_value());
+}
+
 TEST_CASE("Applix: states replay (local)", "[applix]") {
   TestMachine machine("applix", "1616");
   machine.insert_file("disk1", kDisk);

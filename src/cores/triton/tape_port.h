@@ -13,7 +13,8 @@ namespace vitrine::cores::triton {
 // The Triton's cassette interface: an AY-5-1013 UART and a modem of tones, 2400 Hz for a one and 1200 Hz for a zero, at
 // 300 bits a second. A character is a start bit, eight of data and two stop bits.
 //
-// It is brought up to the CPU's time when the program looks at it, and once a frame.
+// It is brought up to the CPU's time when the program looks at it and once a frame, and after every instruction while the
+// tape moves.
 class TapePort {
 public:
   TapePort(Cassette& cassette, int clock_hz);

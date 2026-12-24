@@ -26,6 +26,9 @@ constexpr std::uint8_t kSmallDevices = 0xF8;
 constexpr std::uint8_t kLargeDevices = 0xE0;
 constexpr std::uint8_t kStatusDataPort = 0x04; // A2 of the data port: the byte is a status
 
+constexpr std::uint8_t kNotReady = 0x01;   // read: the selected drive has no turning disk
+constexpr std::uint8_t kNotChanged = 0x02; // read: always high here, and the card's program doesn't look at it
+constexpr std::uint8_t kFromDrive = kNotReady | kNotChanged;
 constexpr std::uint8_t kFirstDrive = 0x04;
 constexpr std::uint8_t kSecondDrive = 0x08;
 constexpr std::uint8_t kMotor = 0x10;
@@ -120,8 +123,7 @@ std::uint8_t DiskCard::read_port(std::uint16_t port) {
                                      kNoTest);
   }
   case kDrivePort:
-    // The two lines that come from the drive, ready and disk changed, are read as high.
-    return static_cast<std::uint8_t>(drive_control_ | 0x03);
+    return static_cast<std::uint8_t>((drive_control_ & ~kFromDrive) | drive_lines());
   case kDataPort:
     given_ = false;
     return to_card_;
@@ -151,16 +153,24 @@ void DiskCard::write_port(std::uint16_t port, std::uint8_t value) {
   }
 }
 
+int DiskCard::selected_drive() const {
+  if ((drive_control_ & kSecondDrive) != 0) {
+    return 1;
+  }
+  return (drive_control_ & kFirstDrive) != 0 ? 0 : -1;
+}
+
+// The card waits for the ready line before it writes, whenever it finds the disk standing still.
+std::uint8_t DiskCard::drive_lines() {
+  const int drive = selected_drive();
+  const bool ready = drive >= 0 && drives_.drive(drive).disk != nullptr && drives_.drive(drive).motor_on;
+  return static_cast<std::uint8_t>(kNotChanged | (ready ? 0 : kNotReady));
+}
+
 void DiskCard::select_drive(std::uint8_t value) {
   drives_.catch_up(clock_);
   drive_control_ = value;
-  int drive = -1;
-  if ((value & kSecondDrive) != 0) {
-    drive = 1;
-  } else if ((value & kFirstDrive) != 0) {
-    drive = 0;
-  }
-  drives_.controller().select(drive, (value & kSide) != 0 ? 1 : 0);
+  drives_.controller().select(selected_drive(), (value & kSide) != 0 ? 1 : 0);
   for (int index = 0; index < FluxStation::kDrives; ++index) {
     drives_.drive(index).motor_on = (value & kMotor) != 0;
   }

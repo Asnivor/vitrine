@@ -67,6 +67,8 @@ private:
   void write(std::uint16_t address, std::uint8_t value);
   std::uint8_t read_port(std::uint16_t port);
   void write_port(std::uint16_t port, std::uint8_t value);
+  [[nodiscard]] int selected_drive() const;
+  [[nodiscard]] std::uint8_t drive_lines();
   void select_drive(std::uint8_t value);
   [[nodiscard]] std::size_t ram_offset(std::uint16_t address) const;
 

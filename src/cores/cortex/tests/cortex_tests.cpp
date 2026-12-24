@@ -86,6 +86,38 @@ TEST_CASE("Cortex: CDOS loads from a disk (local)", "[cortex]") {
   CHECK(shows(machine, "CORTEX DISK OPERATING SYSTEM 1.20"));
 }
 
+TEST_CASE("Cortex: a program goes to tape and comes back (local)", "[cortex]") {
+  TestMachine machine("cortex", "cortex");
+  const auto type_name = [&](const char* command) {
+    machine.type(command);
+    machine.press_shifted("Key Shift", "Key 2");
+    machine.type("T");
+    machine.press_shifted("Key Shift", "Key 2");
+    machine.type("\n");
+    machine.run(100);
+  };
+  machine.run(150);
+  machine.type("10 PRINT 45-3\n");
+  machine.press({"Record Tape"});
+  type_name("SAVE ");
+  machine.type("N"); // run by itself?
+  machine.run(100);
+  machine.type("Y"); // cassette ready?
+  machine.run(900);
+  machine.press({"Stop Tape"});
+  machine.type("NEW\n");
+  machine.run(50);
+  machine.press({"Rewind Tape"});
+  type_name("LOAD ");
+  machine.type("Y");
+  machine.press({"Play Tape"});
+  machine.run(900);
+  machine.type("RUN\n");
+  machine.run(50);
+  INFO(screen_text(machine));
+  CHECK(shows(machine, "42"));
+}
+
 TEST_CASE("Cortex: states replay (local)", "[cortex]") {
   TestMachine machine("cortex", "cortex");
   machine.insert_file("disk0", kDisks / "CDOS 1.20 Master Release.dsk");
