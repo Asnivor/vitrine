@@ -4,6 +4,7 @@
 #include "cores/ibmpc/at_machine.h"
 
 #include "cores/ibmpc/at_board.h"
+#include "cores/ibmpc/tandy286_board.h"
 #include "devices/cpu/i80286/i80286.h"
 #include "devices/cpu/i80386/i80386.h"
 #include "devices/cpu/x86/x86_trace.h"
@@ -28,7 +29,8 @@ struct ProcessorSpeed {
   int waits; // of the board's memory, for each cycle
 };
 // By the settings' names. A later board's cache or interleaved memory keeps up with its processor.
-constexpr std::array<ProcessorSpeed, 8> kSpeeds{{{"286-6", 4200, 1},
+constexpr std::array<ProcessorSpeed, 9> kSpeeds{{{"286-6", 4200, 1},
+                                                 {"286-8", 3150, 1},
                                                  {"286-10", 2520, 1},
                                                  {"286-12", 2100, 1},
                                                  {"386sx-16", 1575, 1},
@@ -50,7 +52,7 @@ AtVideo video_from(std::string_view name) {
 std::string processor_name(const SettingsValues& settings) {
   switch (model_from(settings.get_string("model"))) {
   case Model::kAt5170:
-    return "286-6";
+    return settings.get_string("bios_5170") == "1985-11" ? "286-8" : "286-6"; // which each BIOS was sold with
   case Model::kAt286:
     return settings.get_string("processor_286");
   case Model::kAt386:
@@ -83,13 +85,33 @@ AtConfig at_config(const SettingsValues& settings) {
   config.sound = SoundCards::config(settings, config.ide);
   config.coprocessor = config.model == Model::kAt486 || settings.get_string("coprocessor_at") == "fitted";
   config.mouse = settings.get_string("serial") == "mouse";
+  config.award = config.model == Model::kAt486 && settings.get_string("bios_at486") == "award";
+  config.ps2_mouse = config.award && !config.mouse;
   config.joysticks = std::stoi(settings.get_string("joysticks"));
   config.clock_year = std::stoi(settings.get_string("clock_year"));
   return config;
 }
 
+// What the machines built around those boards differ in.
+struct AtTraits {
+  using Board = AtBoard;
+  using Config = AtConfig;
+  static Config config(const SettingsValues& settings) { return at_config(settings); }
+  static constexpr const char* kController = "IBM PC AT";
+  static constexpr bool kTandy = false;
+};
+// A Tandy's programs can change the processor's speed, its display is in the memory, and its coprocessor's errors are
+// NMIs.
+struct TandyTraits {
+  using Board = Tandy286Board;
+  using Config = BoardConfig;
+  static Config config(const SettingsValues& settings) { return board_config(settings); }
+  static constexpr const char* kController = "Tandy 1000";
+  static constexpr bool kTandy = true;
+};
+
 // The processor's side of the board: instructions one after another up to the board's next event.
-template <template <class> class Cpu>
+template <template <class> class Cpu, class Traits = AtTraits>
 class AtMachine final : public emu::Core,
                         public MemoryDomains,
                         public Debuggable,
@@ -98,7 +120,7 @@ class AtMachine final : public emu::Core,
                         public ExecHooks {
 public:
   explicit AtMachine(const CoreCreateParams& params)
-      : config_(at_config(params.sync_settings)), board_(config_, load_roms(config_.model, params), controller_),
+      : config_(Traits::config(params.sync_settings)), board_(config_, load_roms(config_.model, params), controller_),
         reset_(controller_.add_button("Reset", "Power")), power_(controller_.add_button("Power", "Power")) {
     ram_domain_.rebind(board_.ram());
     video_domain_.rebind(board_.video_memory());
@@ -123,6 +145,7 @@ public:
     return board_.read_memory(address, time);
   }
   std::uint16_t read16(std::uint32_t address) {
+    second_cycle(address);
     const auto low = read8(address);
     return static_cast<std::uint16_t>(low | read8(address + 1) << 8);
   }
@@ -138,6 +161,7 @@ public:
     board_.write_memory(address, value, time);
   }
   void write16(std::uint32_t address, std::uint16_t value) {
+    second_cycle(address);
     write8(address, static_cast<std::uint8_t>(value));
     write8(address + 1, static_cast<std::uint8_t>(value >> 8));
   }
@@ -257,6 +281,11 @@ public:
       archive.sync("is_lag", counters_.is_lag);
       archive.sync("shut_down", shut_down_);
       archive.sync("field", field_);
+      if constexpr (Traits::kTandy) {
+        archive.sync("processor_ticks", processor_ticks_);
+        archive.sync("speed_time", speed_time_);
+        archive.sync("speed_clock", speed_clock_);
+      }
     });
     if (archive.is_reading()) {
       (void)board_.take_map_change();
@@ -312,15 +341,49 @@ private:
   static constexpr std::uint32_t kConventionalEnd = 0xA0000;
   static constexpr std::uint32_t kVideoEnd = 0xC0000;
 
-  [[nodiscard]] std::int64_t now() const { return static_cast<std::int64_t>(cpu_.cycles()) * config_.processor_ticks; }
+  [[nodiscard]] std::int64_t now() const {
+    if constexpr (Traits::kTandy) {
+      return speed_time_ + static_cast<std::int64_t>(cpu_.cycles() - speed_clock_) * processor_ticks_;
+    } else {
+      return static_cast<std::int64_t>(cpu_.cycles()) * config_.processor_ticks;
+    }
+  }
+  // The clock by which a halted processor has reached `time`.
+  [[nodiscard]] std::uint64_t clock_after(std::int64_t time) const {
+    if constexpr (Traits::kTandy) {
+      return speed_clock_ + static_cast<std::uint64_t>((time - speed_time_) / processor_ticks_) + 1;
+    } else {
+      return static_cast<std::uint64_t>(time / config_.processor_ticks) + 1;
+    }
+  }
+  // A word that the bus takes in two halves, where the processor counts one cycle.
+  void second_cycle(std::uint32_t address) {
+    if constexpr (Traits::kTandy) {
+      constexpr int kCycleClocks = 2;
+      if (board_.narrow(address)) {
+        cpu_.stall(kCycleClocks);
+      }
+    }
+  }
   std::int64_t access(std::uint32_t address, int) {
-    if (address >= kConventionalEnd && address < kVideoEnd) {
-      cpu_.stall(board_.slot_waits(board_.wide_video()));
+    if constexpr (Traits::kTandy) {
+      cpu_.stall(board_.slow_waits(address, now()));
+    } else if (address >= kConventionalEnd && address < kVideoEnd) {
+      cpu_.stall(board_.video_waits(now()));
     }
     return now();
   }
   void after_access() {
     reset_due_ = true;
+    if constexpr (Traits::kTandy) {
+      if (const std::int64_t ticks = board_.processor_ticks(); ticks != processor_ticks_) {
+        speed_time_ = now();
+        speed_clock_ = cpu_.cycles();
+        processor_ticks_ = ticks;
+      }
+      cpu_.stall(board_.take_stall());
+      cpu_.set_nmi(board_.nmi());
+    }
     if (board_.take_map_change()) {
       cpu_.flush_pages();
     }
@@ -348,7 +411,7 @@ private:
       // A port access can bring the event forward.
       while (now() < board_.next_event()) {
         if (cpu_.halted() && !board_.interrupt()) {
-          cpu_.skip_to(static_cast<std::uint64_t>(event / config_.processor_ticks) + 1);
+          cpu_.skip_to(clock_after(event));
           break;
         }
         cpu_.step();
@@ -403,7 +466,11 @@ private:
     case ServiceId::MidiOut:
       return board_.sound_cards().has_midi() ? static_cast<MidiOut*>(&board_.sound_cards()) : nullptr;
     case ServiceId::SaveRam:
-      return static_cast<SaveRam*>(&board_);
+      if constexpr (Traits::kTandy) {
+        return board_.keeps_settings() ? static_cast<SaveRam*>(&board_) : nullptr;
+      } else {
+        return static_cast<SaveRam*>(&board_);
+      }
     case ServiceId::MemoryDomains:
       return static_cast<MemoryDomains*>(this);
     case ServiceId::Debuggable:
@@ -424,7 +491,7 @@ private:
   public:
     explicit BusDomain(AtMachine& machine) : machine_(machine) {}
     std::string_view name() const override { return "System Bus"; }
-    std::uint64_t size() const override { return AtBoard::kAddressSpace; }
+    std::uint64_t size() const override { return Traits::Board::kAddressSpace; }
     std::uint8_t peek(std::uint64_t address) const override {
       return machine_.peek_linear(static_cast<std::uint32_t>(address));
     }
@@ -439,15 +506,19 @@ private:
     AtMachine& machine_;
   };
 
-  AtConfig config_;
-  ControllerDefinition controller_{"IBM PC AT"};
-  AtBoard board_;
+  typename Traits::Config config_;
+  ControllerDefinition controller_{Traits::kController};
+  typename Traits::Board board_;
   std::size_t reset_;
   std::size_t power_;
   FrameCounters counters_{};
   bool shut_down_ = false;
   bool reset_due_ = false; // to be looked at after this instruction, which has used a port or shut the processor down
   std::uint32_t field_ = 0;
+  // A Tandy's speed, and when it last changed.
+  std::int64_t processor_ticks_ = kProcessor8;
+  std::int64_t speed_time_ = 0;
+  std::uint64_t speed_clock_ = 0;
   AudioView audio_{};
   std::function<void(std::uint64_t)> exec_;
   std::function<void(const Step&)> step_;
@@ -465,6 +536,9 @@ private:
 } // namespace
 
 std::unique_ptr<emu::Core> make_at_machine(const CoreCreateParams& params) {
+  if (is_tandy_286(model_from(params.sync_settings.get_string("model")))) {
+    return std::make_unique<AtMachine<devices::I80286, TandyTraits>>(params);
+  }
   const std::string processor = processor_name(params.sync_settings);
   if (processor.starts_with("286")) {
     return std::make_unique<AtMachine<devices::I80286>>(params);

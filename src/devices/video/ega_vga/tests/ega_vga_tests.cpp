@@ -325,6 +325,14 @@ TEST_CASE("EGA: 350 lines have 64 colours and 200 have sixteen", "[ega_vga]") {
   CHECK(card.read_port(0x3D5) == 0);
 }
 
+TEST_CASE("The EGA's memory gives the processor one cycle in five, or three", "[ega_vga]") {
+  Bench bench(EgaVga::Kind::kEga);
+  bench.indexed(0x3C4, 1, 0x01); // 80 columns
+  CHECK(bench.card.processor_turn() == 16 * kDot);
+  bench.indexed(0x3C4, 1, 0x0B); // 40, at half the clock
+  CHECK(bench.card.processor_turn() == 16 * kDot / 3);
+}
+
 TEST_CASE("ET4000: banks of 64 KB and a byte for a dot", "[ega_vga]") {
   EgaVga::Config wanted = config(EgaVga::Kind::kEt4000);
   wanted.memory = 0x100000;

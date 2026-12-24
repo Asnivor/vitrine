@@ -32,3 +32,5 @@ Shared video chips, timing devices and CRT presentation.
 | `vic2/` | VIC-II |
 | `vic3/` | VIC-III (CSG 4567), the Commodore 65's |
 | `vic6560/` | VIC (6560 / 6561) |
+| `cdp1861/` | RCA CDP1861, CDP1864 and CDP1862: bit-mapped video through the CPU's DMA, and colour |
+| `cdp1869/` | RCA CDP1869 and CDP1870 video system, with its sound |

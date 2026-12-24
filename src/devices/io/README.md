@@ -15,6 +15,7 @@ Shared input, output and bus-controller devices.
 | `hd63450/` | Hitachi HD63450 (MC68450) DMA controller |
 | `i8042/` | Intel 8042 as the PC AT's keyboard controller, and the keyboard |
 | `i8155/` | Intel 8155 ports and timer |
+| `ps2_mouse/` | IBM PS/2 mouse, on the 8042's second port |
 | `i8237/` | Intel 8237A DMA controller |
 | `i8251/` | Intel 8251A serial interface |
 | `k1801vp014/` | 1801VP1-014, the Elektronika BK's keyboard controller |
@@ -49,3 +50,4 @@ Shared input, output and bus-controller devices.
 | `z80pio/` | Zilog Z80 PIO |
 | `z80sio/` | Z80 SIO synchronous serial interface |
 | `z8530/` | Zilog Z8530 serial communications controller |
+| `cdp1871/` | RCA CDP1871 keyboard encoder |
