@@ -83,7 +83,8 @@ the mouse. Then `Reset` and `Power`.
   begin where the directory says.
 
 
-Tests: `[juku]` (`src/cores/juku/tests/`). Those marked "(local)" need the firmware.
+Tests: `[juku]` (`src/cores/juku/tests/`). Those marked "(local)" need the firmware. `tests/roms/juku` is our own
+test ROM, which needs none.
 
 ## 9. Not done
 

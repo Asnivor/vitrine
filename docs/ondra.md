@@ -84,7 +84,8 @@ joystick, `NMI` the button on the case that stops a program. Then the tape's but
 - **BASIC in ROM** and Ondra+'s menu appear, and Ondra+ loads from tape.
 
 
-Tests: `[ondra]` (`src/cores/ondra/tests/`) and `[ondra_tap]`. Those marked "(local)" need the firmware.
+Tests: `[ondra]` (`src/cores/ondra/tests/`) and `[ondra_tap]`. Those marked "(local)" need the firmware. `tests/roms/ondra` is our own
+test ROM, which needs none.
 
 ## 9. Not done
 
