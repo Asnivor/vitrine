@@ -5,6 +5,7 @@
 
 #include "devices/storage/tape/formats/dai_tape/dai_tape.h"
 #include "devices/storage/tape/formats/kc_cas/kc_cas_format.h"
+#include "devices/storage/tape/formats/phc_tape/phc_tape.h"
 #include "devices/storage/tape/formats/pmd85_tape/pmd85_tape.h"
 #include "emu/core.h"
 #include "host/core_settings.h"
@@ -563,6 +564,64 @@ std::string pc_disk(Bytes data, std::string_view name, const emu::SettingsValues
   }
 }
 
+// A MULTI 8's CMT: machine code for the monitor, 3A and the address it goes to, high byte first, or BASIC. Where more
+// follows the first part, that part is a loader for the rest, and it is started from BASIC with the motor running.
+// CLOAD has to be given the file's name, which a recording doesn't tell: nothing is typed for one.
+std::string multi8_tape(Bytes data) {
+  constexpr std::size_t kNameAt = 10; // after as many D3s
+  constexpr std::size_t kNameSize = 6;
+  if (data.size() > kNameAt + kNameSize && data[0] == 0xD3) {
+    std::string name;
+    for (const std::uint8_t character : data.subspan(kNameAt, kNameSize)) {
+      if (character == 0) {
+        break;
+      }
+      name += static_cast<char>(character);
+    }
+    return "~200CLOAD\"" + name + "\"\n{Play}{Tape}RUN\n";
+  }
+  if (data.size() < 8 || data[0] != 0x3A) {
+    return {};
+  }
+  constexpr std::string_view kDigits = "0123456789ABCDEF";
+  std::string address;
+  for (const std::uint8_t byte : data.subspan(1, 2)) {
+    address += kDigits[byte >> 4];
+    address += kDigits[byte & 0x0F];
+  }
+  std::size_t end = 4;
+  while (end + 1 < data.size() && data[end + 1] != 0) {
+    end += std::size_t{data[end + 1]} + 3;
+  }
+  const bool more = end + 3 + 16 < data.size();
+  return "~200MON\n~20R\n{Play}{Tape}" +
+         (more ? "{Ctrl+B}~30DEFUSR=&H" + address + ":MOTOR:A=USR(0)\n" : "G" + address + "\n");
+}
+
+// A PHC-25's CSAVE file. The machine first asks how many pages the screen has. A program that names page 2 in its
+// SCREEN commands, after the mode, stops with an error if it has only one. A file of another kind is not a program but
+// one's picture or data.
+std::string phc25_file(Bytes data) {
+  constexpr std::uint8_t kScreenCommand = 0x9F;
+  if (data.size() < devices::kPhcHeaderSize || data[0] != devices::kPhcBasic) {
+    return {};
+  }
+  bool second_page = false;
+  bool parameters = false;
+  bool after_mode = false;
+  for (const std::uint8_t byte : data.subspan(devices::kPhcHeaderSize)) {
+    if (byte == kScreenCommand) {
+      parameters = true;
+      after_mode = false;
+      continue;
+    }
+    parameters = parameters && (byte == ' ' || byte == ',' || (byte >= '0' && byte <= '9'));
+    after_mode = parameters && (after_mode || byte == ',');
+    second_page = second_page || (after_mode && byte == '2');
+  }
+  return std::string("~100{") + (second_page ? "2" : "1") + "}\n~100CLOAD\n{Play}{Tape}RUN\n";
+}
+
 // ---- the plain cases ----
 
 struct Loading {
@@ -610,6 +669,17 @@ constexpr Loading kLoading[] = {
     {"msx", "", "dsk", "~600\n"}, // to "Enter date", which a disk without AUTOEXEC asks
     {"tvc", "", kTapes, "~500 ~100 LOAD\n"}, // the title waits for a key; a space before a command does no harm
     {"primo", "", "ptp pri wav csw", "~150LOAD\n"},
+    {"rx78", "", "wav csw", "~130MON\n~20L\n~20\n"}, // the monitor's load, for the first file on the tape
+    {"phc25", "", "wav csw", "~100{1}\n~100CLOAD\n"}, // to "Screen ?" first
+    {"fp1100", "", "wav csw", "~250RUN \"CAS0:(F)\"\n"}, // a BASIC program at 1200 baud; machine code needs LOADM
+    // a program file is in memory soon after BASIC has started
+    {"comx35", "", "comx hex", "~230\n~120RUN\n"}, // a key ends the title
+    {"comx35", "", "img imd td0 hfe", "~230\n~60DOS CAT\n"},
+    {"comx35", "", kTapes, "~230\n~60PLOAD\n"},
+    {"pecom", "", "pecom hex", "~150RUN\n"},
+    {"pecom", "", kTapes, "~100PLOAD\n"},
+    {"tmc600", "", "tmc600 hex", "~110C~120RUN\n"}, // C: a cold start
+    {"tmc600", "", kTapes, "~110C~60PLOAD\n"},
     {"osborne", "executive", "cpm dsk img imd td0 hfe d88 scp", "~350\n"}, // after its self-test
     {"osborne", "", "cpm dsk img imd td0 hfe d88 scp", "~200\n"}, // the ROM asks for Return before it reads drive A
     {"cortex", "", "dsk", "~150BOOT\n"},
@@ -729,13 +799,22 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     return start + (found.program == Program::Code ? "SYSTEM\n~20" + found.name + "\n{Play}{Tape}/\n"
                                                    : "CLOAD\n{Play}{Tape}RUN\n");
   }
+  if (core == "phc25" && ext == "phc") {
+    return phc25_file(data);
+  }
+  if (core == "multi8" && tape) {
+    return multi8_tape(data);
+  }
   for (const auto& row : kLoading) {
     if (row.core == core && (row.models.empty() || one_of(model, row.models)) && one_of(ext, row.extensions)) {
       std::string script(row.script);
       if (tape || one_of(ext, "p 81 o gtp gal ptp pri")) {
         script += "{Play}";
       }
-      if (one_of(core, "galaksija sc3000 pc88 tvc primo vg5000 pasopia")) {
+      if (one_of(core, "galaksija sc3000 pc88 tvc primo vg5000 pasopia phc25 rx78")) {
+        script += "{Tape}RUN\n";
+      }
+      if (tape && one_of(core, "comx35 pecom tmc600")) {
         script += "{Tape}RUN\n";
       }
       if (core == "zx81" && !zx81_starts_itself(data)) {

@@ -267,6 +267,8 @@ add_library(vitrine_devices STATIC
   sound/scc/scc.h
   storage/tape/formats/msx_cas/msx_cas_format.cpp
   storage/tape/formats/svi_cas/svi_cas_format.cpp
+  storage/tape/formats/phc_tape/phc_tape.cpp
+  storage/tape/formats/phc_tape/phc_tape.h
   storage/tape/formats/dai_tape/dai_tape.cpp
   storage/tape/formats/dai_tape/dai_tape.h
   storage/tape/formats/sorcerer_tape/sorcerer_tape.cpp
@@ -485,6 +487,11 @@ target_sources(vitrine_devices PRIVATE
   storage/floppy/formats/apple/two_img.cpp
   storage/floppy/formats/apple/two_img.h)
 
+# The uPD7801, of the Casio FP-1100.
+target_sources(vitrine_devices PRIVATE
+  cpu/upd7801/upd7801.h
+  cpu/upd7801/upd7801.inl)
+
 # The Apple IIGS's own chips: its sound chip, the keyboard's microcontroller, the clock, the serial ports, and the IWM
 # with Apple's drives.
 target_sources(vitrine_devices PRIVATE
@@ -616,6 +623,23 @@ target_sources(vitrine_devices PRIVATE
   cpu/i8080/i8080_disassembler.h
   cpu/i8080/i8085.h)
 
+# The RCA CDP1802, its video chips and what else its machines have.
+target_sources(vitrine_devices PRIVATE
+  cpu/cdp1802/cdp1802.h
+  cpu/cdp1802/cdp1802_disassembler.cpp
+  cpu/cdp1802/cdp1802_disassembler.h
+  io/cdp1871/cdp1871.h
+  sound/cdp1863/cdp1863.h
+  storage/floppy/formats/comx/comx_disk.cpp
+  storage/floppy/formats/comx/comx_disk.h
+  storage/program/comx/comx_program.cpp
+  storage/program/comx/comx_program.h
+  storage/program/cosmac/cosmac_program.cpp
+  storage/program/cosmac/cosmac_program.h
+  video/cdp1861/cdp1861.h
+  video/cdp1861/cdp1862.h
+  video/cdp1869/cdp1869.h
+  video/cdp1869/cdp1869_sound.h)
 # National Semiconductor's COP420 (the Grundy NewBrain's keyboard, tape and display) and its disassembler.
 target_sources(vitrine_devices PRIVATE
   cpu/cop400/cop400_disassembler.cpp
@@ -730,6 +754,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/w65816/tests/w65816_program_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/w65816/tests/w65816_single_step_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m740/tests/m740_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/upd7801/tests/upd7801_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/adb_gs/tests/adb_gs_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/apple_rtc/tests/apple_rtc_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/es5503/tests/es5503_tests.cpp
@@ -825,6 +850,14 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/io/z80pio/tests/z80pio_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/wavpack_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/i8080/tests/i8080_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/cdp1802/tests/cdp1802_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/cdp1863/tests/cdp1863_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/program/cosmac/tests/cosmac_program_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/cdp1861/tests/cdp1861_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/cdp1869/tests/cdp1869_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/cdp1871/tests/cdp1871_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/program/comx/tests/comx_program_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/comx/tests/comx_disk_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/i8080/tests/i8085_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/cop400/tests/cop420_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/k1801vm1/tests/k1801vm1_factory_tests.cpp

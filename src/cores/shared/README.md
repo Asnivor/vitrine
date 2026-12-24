@@ -1,8 +1,9 @@
 # Parts shared by the cores
 
 Building blocks a core puts together, so that a new machine is mostly its own hardware. They hold no machine
-knowledge. The Robotron Z 1013, Specialist, PK-01 Lviv, Primo and Orion-128 cores are made with them; older cores have
-their own copies of the same code.
+knowledge. The Robotron Z 1013, Specialist, PK-01 Lviv, Primo, Orion-128, Sanyo PHC-25, Bandai RX-78, Sony SMC-777,
+Casio FP-1100, Mitsubishi MULTI 8, COSMAC VIP, ELF II and Telmac cores are made with them; older cores have their own
+copies of the same code.
 
 | File | What it is |
 |---|---|
@@ -13,6 +14,7 @@ their own copies of the same code.
 | `vp128_station.h` | An 1801VP1-128 with two or four drives, their slots and status |
 | `z80_tape_skip.h` | Loader acceleration: whole passes of a loader's waiting loop taken out of the tape |
 | `matrix_keyboard.h` | A keyboard from one table: buttons, matrix, on-screen keyboard and default bindings |
+| `parallel_printer.h` | A printer on a parallel port: a byte and its strobe, for the host to keep |
 | `z80_debug.h` | Registers, disassembly, tracing and execution hooks over a machine's Z80 |
 | `i8080_cycles.h` | Which opcodes the 8080 fetches in five states, for machines that make it wait in each machine cycle |
 | `i8080_debug.h` | The same over a machine's 8080 |
@@ -24,7 +26,15 @@ their own copies of the same code.
 | `m6502_debug.h` | The same over a machine's 6502 |
 | `pdp11_debug.h` | The same over a machine's 1801VM1 or 1801VM2 |
 | `i8080_tape_skip.h` | Loader acceleration on the 8080, for any loader: a loop whose tape reads find nothing changed |
+| `cosmac_machine.h` | A CDP1802 machine: the CPU, its bus, a cassette recorder on a flag line and the debugger |
+| `cdp1802_debug.h` | Registers, disassembly, tracing and execution hooks over a machine's CDP1802 |
+| `cdp1802_tape_skip.h` | Loader acceleration on the CDP1802: a loop that waits for the tape's flag, and the delays between |
+| `cosmac_programs.h` | A program file kept in memory over a power cycle, with the CHIP-8 interpreter it needs |
+| `pixie_screen.h` | What a television shows of a CDP1861's or CDP1864's raster |
+| `ascii_keyboard.h` | A keyboard that sends ASCII with a strobe |
 | `machine_base.h` | What every core has: Reset and Power, frame and lag counters, sound, domains, services |
 | `bus_domain.h` | The "System Bus" memory domain |
+| `comx_programs.h` | A program file put in memory once COMX's, Pecom's or TMC-600's BASIC is ready |
+| `vis_screen.h` | What a television shows of a CDP1869's raster |
 
 All are written for Vitrine (GPL-3.0-or-later).

@@ -45,6 +45,11 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   CHECK(recognise("g/k.adf", "k.adf", bytes("KICKSUP0"), 901120).machines.front().preset == "a3000-superkickstart");
   CHECK(first("g/x.st", bytes("")) == "atarist");
   CHECK(first("g/x.txt", bytes("")).empty());
+  CHECK(first("g/x.phc", bytes("")) == "phc25");
+  CHECK(first("g/x.1dd", bytes("")) == "smc777");
+  CHECK(first("Bandai RX-78/x.bin", bytes("\x01")) == "rx78");
+  CHECK(first("Casio FP-1100/x.d88", bytes("DISK")) == "fp1100");
+  CHECK(first("Mitsubishi Multi 8/x.cmt", bytes(":")) == "multi8");
   // one extension, several machines
   std::vector<std::uint8_t> tap = bytes("C64-TAPE-RAW", 20);
   CHECK(first("g/x.tap", tap) == "c64");
@@ -145,6 +150,12 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("g/x.81", bytes("")) == "zx81");
   CHECK(first("g/x.k7", bytes("")) == "thomson?");
   CHECK(first("Philips/VG 5000/x.k7", bytes("")) == "vg5000");
+  CHECK(first("g/x.comx", bytes("")) == "comx35");
+  CHECK(first("COMX/COMX-35/Disks/x.img", bytes("")) == "comx35");
+  CHECK(first("RCA/COSMAC VIP/x.ch8", bytes("")) == "vip");
+  CHECK(first("RCA/COSMAC VIP/x.bin", bytes("")) == "vip");
+  CHECK(first("Telercas/Telmac 1800/x.ch8", bytes("")) == "telmac");
+  CHECK(first("g/x.pecom", bytes("")) == "pecom");
   CHECK(first("NEC/PC-8801/Games/x.d88", bytes("")) == "pc88");
   CHECK(first("Sharp/X1/Games/x.d88", bytes("")) == "x1");
   CHECK(first("Enterprise/64 & 128/x.dsk", bytes("")) == "enterprise");

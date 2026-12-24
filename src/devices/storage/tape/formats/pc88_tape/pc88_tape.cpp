@@ -66,6 +66,24 @@ private:
   std::int64_t ticks_ = 0;
 };
 
+// Where the monitor's file that `image` starts with ends, or its whole size: 3A, the address and its checksum, then
+// blocks of 3A, a count, the bytes and theirs, to one of no bytes. The machine stops the tape after it.
+std::size_t monitor_file_end(std::span<const std::uint8_t> image) {
+  constexpr std::uint8_t kMark = 0x3A;
+  if (image.size() < 8 || image[0] != kMark || static_cast<std::uint8_t>(image[1] + image[2] + image[3]) != 0) {
+    return image.size();
+  }
+  std::size_t at = 4;
+  while (at + 2 < image.size() && image[at] == kMark) {
+    const std::size_t count = image[at + 1];
+    at += count + 3;
+    if (count == 0) {
+      return at;
+    }
+  }
+  return image.size();
+}
+
 int word(std::span<const std::uint8_t> bytes, int offset) { return bytes[offset] | (bytes[offset + 1] << 8); }
 } // namespace
 
@@ -112,6 +130,11 @@ std::vector<TapeBlock> read_pc88_tape(std::span<const std::uint8_t> image, std::
       signal.bytes(image.first(16), mode);
       signal.tone(true, kTicks);
       image = image.subspan(16);
+    }
+    for (auto end = monitor_file_end(image); end < image.size(); end = monitor_file_end(image)) {
+      signal.bytes(image.first(end), mode);
+      signal.tone(true, kTicks * 2);
+      image = image.subspan(end);
     }
     signal.bytes(image, mode);
     signal.tone(true, kTicks);

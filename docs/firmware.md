@@ -1481,6 +1481,42 @@ The COP420's only dump has lost a bit in two bytes: the core mends them, as MAME
 | `lviv.rom2` | PK-01 Lviv BASIC: Production, second version | optional | no | `PK-01 Lviv BASIC: Production, second version`, 16384, `b225f3542b029d767b7db9dce562e8a3f77f92a2`, ideal |
 | `lviv.prototype` | PK-01 Lviv BASIC: Prototype | optional | no | `PK-01 Lviv BASIC: Prototype`, 16384, `c7dc2bdb02400e6b5cdcc50040eb06f506a7ed84`, ideal |
 
+## COSMAC VIP (`vip`)
+
+| `vip.rom` | COSMAC VIP operating system | **required** | no | `COSMAC VIP operating system`, 512, `20c9bf689766c09611547db4b3c7a6911c3eb381`, ideal |
+| `chip8` | CHIP-8 interpreter, for .ch8 programs | optional | no | `RCA CHIP-8 interpreter`, 512, `8aa634c239004ff041c9adbf9144bd315ab5fc77`, ideal |
+| `chip8x` | CHIP-8X interpreter, for .c8x programs | optional | no | `RCA CHIP-8X interpreter`, 768, `91f126c0bedea2aa5760b15f4dc67f3eeb384f89`, ideal<br>`RCA CHIP-8X interpreter (MAME's dump)`, 768, `ed438747b577399f6ccbf20fe14156f768842898`, ideal |
+| `vp700.rom` | VP-700 Tiny BASIC | optional | no | `VP-700 Tiny BASIC`, 4096, `8fa88740cae82d8d62ea34891a657d3ca1fb732a`, ideal |
+
+## Netronics ELF II (`elf2`)
+
+| `giantboard` | Giant Board monitor, as Intel HEX | **required** | no | `Giant Board monitor`, 733, `6f6e2bb58a84493a34b3f2e8a9d10859c0c10123`, ideal |
+| `elf_chip8` | CHIP-8 interpreter for the ELF II, for .ch8 programs | optional | no | `ELF II CHIP-8 interpreter`, 1728, `4e1f5b6068e8fe2dba4270b756dba5e3627ad84f`, ideal |
+
+## Telmac (`telmac`)
+
+| `telmac.rom` | Telmac 1800 and 2000 monitor | **required** | no | `Telmac 2000 monitor`, 512, `008da3ef4f69ab1a493362dfca856375b19c94bd`, ideal |
+| `nano.rom` | Oscom Nano monitor | optional | no | `Oscom Nano monitor`, 512, `ac41f5e38bcd4b80bd7a5b277a2c600899fd5fb8`, ideal |
+| `chip8` | CHIP-8 interpreter, for .ch8 programs | optional | no | `RCA CHIP-8 interpreter`, 512, `8aa634c239004ff041c9adbf9144bd315ab5fc77`, ideal |
+
+## COMX-35 (`comx35`)
+
+| `comx35-1.01.rom` | COMX-35 BASIC V1.01 | **required** | no | `COMX BASIC V1.01`, 16384, `799646810510d8236fbfafaff7a73d5170990f16`, ideal |
+| `comx35-1.00.rom` | COMX-35 BASIC V1.00 | optional | no | `COMX BASIC V1.00`, 16384, `062328361629019ceed9375afac18e2b7849ce47`, ideal |
+| `comx35-box.rom` | Expansion box | optional | no | `COMX expansion box`, 4096, `3f9a3d9940b36d4fee5eca9f1359c99d7ed545b9`, ideal |
+| `comx35-dos.rom` | Floppy disk card, DOS V1.2 | optional | no | `COMX DOS V1.2`, 8192, `290e19bdc89e3c8059e63d5ae3cca4daa194e1fe`, ideal |
+
+## Pecom (`pecom`)
+
+| `pecom64-4.rom` | Pecom 64, version 4 | **required** | no | `Pecom 64 ROM version 4`, 32768, `6746449531bbd9e2301041e644c702779a91dab4`, ideal |
+| `pecom64-1.rom` | Pecom 64, version 1 | optional | no | `Pecom 64 ROM version 1`, 32768, `2738a02c69cc390a00bd38f767534de9c74db34d`, ideal |
+| `pecom32.rom` | Pecom 32 | optional | no | `Pecom 32 ROM`, 16384, `de69f22568161ced801973345fa39d6d207b9e8c`, ideal |
+
+## Telmac TMC-600 (`tmc600`)
+
+| `tmc600.rom` | TMC-600 BASIC | **required** | no | `TMC-600 BASIC, version 3 (SB30 to SB33)`, 16384, `4e8ee752c062f3e8f71e07ce652a52e7b12f3f11`, ideal |
+| `tmc600-extension.rom` | TMC-600 BASIC extension | **required** | no | `TMC-600 extension 151182`, 4096, `4552e1f06d0e338ba7b0f1c3a20b8a51c27dafde`, ideal |
+| `tmc600-characters.rom` | TMC-600 characters | **required** | no | `TMC-600 character ROM`, 4096, `371156fb38fa5319c6fde537ccf14eed94e7adfb`, ideal |
 ## Vector-06C (`vector06`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
@@ -1794,6 +1830,50 @@ has not been found; the PC-8801MA's stands in, with one command added in memory 
 | `c64.chargen` | C64 character ROM | optional | yes | `Character ROM 901225-01`, 4096, `adc7c31e18c7c7413d54802ef2f4193da14711aa`, ideal<br>`MEGA65 Open ROMs character set`, 4096, `466e399a5e994b52f6cef6019b32b9f6b504cd14`, acceptable |
 | `c64.openroms_kernal` | MEGA65 Open ROMs KERNAL | optional | yes | `Open ROMs KERNAL (generic)`, 8192, `2ecf1bf1553bf77ba8a007a18a1a7c291d215b33`, acceptable |
 | `c64.openroms_basic` | MEGA65 Open ROMs BASIC | optional | yes | `Open ROMs BASIC (generic)`, 8192, `4468852d4fde3394ca750f45d1c83914e218dac5`, acceptable |
+
+## Sanyo PHC-25 (`phc25`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `phc25.rom0` | PHC-25 BASIC, Europe, part 1 | **required** | no | `PHC-25 BASIC, Europe, part 1`, 8192, `582376bee455e124de24ba4ac02326c8a592fa5a`, ideal |
+| `phc25.rom1` | PHC-25 BASIC, Europe, part 2 | **required** | no | `PHC-25 BASIC, Europe, part 2`, 8192, `dc3db78c0cdc89f1605200d39535be65a4091705`, ideal |
+| `phc25.rom2` | PHC-25 BASIC, Europe, part 3 | **required** | no | `PHC-25 BASIC, Europe, part 3`, 8192, `1587827fe9438780b50164727ce3fdea1b98078a`, ideal |
+| `phc25.font` | PHC-25 characters, Europe | **required** | no | `PHC-25 characters, Europe`, 4096, `6fc388c17fb43debfbc1464f767d0ce1375ce27b`, ideal |
+| `phc25.j_rom0` | PHC-25 BASIC, Japan, part 1 | optional | no | `PHC-25 BASIC, Japan, part 1`, 8192, `9fe960a8245f28efc04defeeeaceb1e5ec6793b8`, ideal |
+| `phc25.j_rom1` | PHC-25 BASIC, Japan, part 2 | optional | no | `PHC-25 BASIC, Japan, part 2`, 8192, `5d44b883b6264cb5d2e21b2269308630c62e0e56`, ideal |
+| `phc25.j_rom2` | PHC-25 BASIC, Japan, part 3 | optional | no | `PHC-25 BASIC, Japan, part 3`, 8192, `6121e85947921e434d0157c378de3d81537f6b9f`, ideal |
+| `phc25.j_font` | PHC-25 characters, Japan | optional | no | `PHC-25 characters, Japan`, 4096, `88b5095a5d3f09f9f508c8779c02823a887b7ba6`, ideal |
+
+## Bandai RX-78 GUNDAM (`rx78`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `rx78.rom` | RX-78 monitor | **required** | no | `RX-78 monitor`, 8192, `ba39e73e6eb7cbb8906fff1f81a98964cd62af0d`, ideal |
+| `rx78.basic` | BS-BASIC V1.0 cartridge | optional | no | `BS-BASIC V1.0 cartridge`, 16384, `6ebbff7eb718822cad3c1216882df5d9f2d3a03f`, ideal |
+
+## Sony SMC-777 and SMC-777C (`smc777`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `smc777.rom` | SMC-777 ROM | **required** | no | `SMC-777 ROM`, 16384, `3c24b742c38bbaac85c0409652ba36e20f4687a1`, ideal<br>`SMC-777 ROM, second version`, 16384, `a7396f5c292f11639ffbf0b909e8473c5aa63518`, ideal |
+| `smc777-kanji.rom` | SMC-777 kanji ROM (MAME marks it a bad dump) | optional | no | `kanjirom.dat`, 144384, `65175c8357bcfc043d312d19cf84ec4cae7369dc`, bad |
+
+## Casio FP-1100 (`fp1100`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `fp1100-basic.rom` | FP-1100 BASIC | **required** | no | `C82-BASIC 1.1`, 36864, `985757b9c62abd17b0bd77db751d7782f2710ec3`, ideal |
+| `fp1100-sub1.rom` | FP-1100 ROM inside the uPD7801G-101 | **required** | no | `uPD7801G-101`, 4096, `917d5b398b9e7b9a6bfa5e2f88c5b99923c3c2a3`, ideal |
+| `fp1100-sub2.rom` | FP-1100 second processor's ROM | **required** | no | `FP-1100`, 4096, `0188d5a7b859075cb156ee55318611bd004128d7`, ideal |
+| `fp1100-sub3.rom` | FP-1100 characters | **required** | no | `FP-1100`, 3968, `a9ae6b03e06ea2f5db30dfd51ebf5aede01d9672`, ideal |
+
+## Mitsubishi MULTI 8 (`multi8`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `multi8-basic.rom` | MULTI 8 BASIC | **required** | no | `M-BASIC 80 1.0`, 32768, `0f5a565ecfbf79237badbf9011dcb374abe74a57`, ideal |
+| `multi8-font.rom` | MULTI 8 characters (MAME marks it a bad dump) | **required** | no | `font.rom`, 2048, `57480510fb30af1372df5a44b23066ca61c6f0d9`, bad |
+| `multi8-kanji.rom` | MULTI 8 kanji ROM (MAME marks it a bad dump) | optional | no | `kanji.rom`, 131072, `7173cc5053a281d73cfecfacd31442e21ee7474a`, bad |
 
 ## DAI (`dai`)
 
