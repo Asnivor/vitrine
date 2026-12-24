@@ -149,6 +149,10 @@ public:
     }
     domains_.push_back(&rom_domain_);
     board_->cmos().initialise_calendar();
+    constexpr std::size_t kSmallestRiscOs = std::size_t{2} << 20;
+    if (board_->rom().size() < kSmallestRiscOs) {
+      set_up_frames_ = 0; // our own test ROM, which has no settings
+    }
     put_settings(params.settings);
   }
 

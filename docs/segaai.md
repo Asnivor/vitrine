@@ -8,7 +8,9 @@ A computer for small children, sold in Japan in 1986, to schools and through Kum
 
 ## Status
 
-Written, with its tests; not yet built or run.
+Its cards start and play: tried are Okeiko Aiueo, Hanamaru Aiueo, Henshin Kanji, Pinpon Numbers, Eigo no Uta 1, Mozart Academy and AI
+Enikki, and Alice World with its tape, which the card winds and plays by itself. The counts of all sixteen recordings are found.
+A tape does nothing without its card.
 
 ## The machine
 

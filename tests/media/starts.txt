@@ -94,6 +94,8 @@ ql rom * : itself
 rx78 cartridge * : itself
 sc3000 cartridge * : itself
 segaai card * : itself
+# With its card, which plays it
+segaai tape * : itself
 sorcerer rom * : itself
 svi cart * : itself
 thomson cartridge * : itself
@@ -303,7 +305,6 @@ primo drive8 d64 g64 : open
 pv2000 tape csw pzx tap tzx wav : open
 samcoupe disk1 sbt : open
 sc3000 tape bit : open
-segaai tape flac wav : open
 smc777 tape csw wav : open
 sorcerer video_a dsd dsk hfe img ipf scl scp ssd td0 trd : open
 specialist tape csw rk rks wav : open
