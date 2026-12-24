@@ -41,7 +41,7 @@ struct Config {
   std::size_t expansion = 0;             // 0, 512K or 1M
   std::vector<std::uint8_t> dos1541;     // 16K: fits a 1541 on the serial bus
   std::vector<std::uint8_t> dos1581;     // 32K: fits a 1581
-  int drive_unit = 9;
+  int drive_unit = 10;
 };
 
 class Machine;

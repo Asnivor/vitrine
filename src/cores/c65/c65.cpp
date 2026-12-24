@@ -94,9 +94,10 @@ constexpr std::array kRoms{
                DmaRevision::F018},
 };
 
-// The 64K ROM of 1990 fills the upper half of the space: the C64's BASIC, the screen editor's and the KERNAL's come
-// first in it, and the C65's own code is at its own addresses. Worked out from the ROM.
-constexpr RomLayout kEarlyLayout{0x30000, 0x30000, 0x34000, 0x33000, 0x33000, 0x3C000};
+// The 64K ROM of 1990 fills the upper half of the space: the C65's own code is at its addresses there, and is what a machine
+// without a map shows. The C64's BASIC and Kernal are in its lower half, and the ROM goes to C64 mode by mapping them in
+// (MAP, then a jump through the reset vector). Worked out from the ROM.
+constexpr RomLayout kEarlyLayout{0x30000, 0x3A000, 0x3E000, 0x3D000, 0x33000, 0x3C000};
 
 [[nodiscard]] const RomVersion& rom_version(std::string_view id) {
   const auto found = std::ranges::find_if(kRoms, [&](const RomVersion& rom) { return id == rom.id; });
@@ -845,7 +846,7 @@ public:
           .add_enum("drive", "Serial drive", "A drive on the serial bus, besides the built-in one", "1541",
                     {{"none", "None"}, {"1541", "Commodore 1541-II"}, {"1581", "Commodore 1581"}})
           .add_enum("drive_unit", "Serial drive's number",
-                    "The built-in drive is 8 in C65 mode, so that a second one is 9 there", "9",
+                    "In C65 mode the built-in DOS keeps 8 for its own drive and 9 for a 1565", "10",
                     {{"8", "8"}, {"9", "9"}, {"10", "10"}});
     }();
     return schema;

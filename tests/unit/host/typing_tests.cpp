@@ -213,7 +213,7 @@ TEST_CASE("A C65 disk runs its first program, unless it starts by itself", "[typ
   CHECK(loading("c65", "a.d81", {}).empty());
   CHECK(loading("c65", "a.prg", {}).empty());  // the core puts it in memory and runs it
   // the serial drive's are the C64's
-  CHECK(loading("c65", "a.d64", {}) == "~400GO64\n~60Y\n~200LOAD\"*\",9,1\n~300RUN\n");
+  CHECK(loading("c65", "a.d64", {}) == "~400GO64\n~60Y\n~200LOAD\"*\",10,1\n~300RUN\n");
   // ...except for a program at BASIC 10's address
   auto d64 = media::make_blank(*media::find_blank("c64"), {"Demo", 65});
   constexpr std::size_t kDirectory = (17 * 21 + 1) * 256;  // track 18, sector 1

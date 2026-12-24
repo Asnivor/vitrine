@@ -13,7 +13,8 @@ It works on the cells of the track under the head (`media/flux_disk.h`), at the 
 them one at a time, a header is compared as it passes, and a sector's data field is laid into the track where the head is.
 The buffer is a ring with a pointer for the processor and one for the disk.
 
-- The motor, light and side go to drive 0. Drives 1 to 7, on the expansion port, aren't there.
+- The motor, light and side go to drive 0. Drives 1 to 7, on the expansion port, aren't there: they read as
+  being at track 0, by which the C65's ROM knows (it steps the first one in and looks).
 - Commands that find nothing end after six turns of the disk with "record not found". With no disk turning, six turns' time.
 - "Write track" goes from index to index, with the clock register leaving out the syncs' clocks. The software supplies the CRCs.
 

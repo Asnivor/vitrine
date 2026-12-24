@@ -487,7 +487,7 @@ std::uint8_t F011::status_a() const {
   value |= crc_error_ ? kCrcError : 0;
   value |= lost_ ? kLost : 0;
   value |= local() && drive_.write_protected() ? kProtected : 0;
-  value |= local() && drive_.track0() ? kTrack0 : 0;
+  value |= !local() || drive_.track0() ? kTrack0 : 0; // (see Drives 1 to 7 in f011.h)
   return static_cast<std::uint8_t>(value);
 }
 

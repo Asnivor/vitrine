@@ -82,8 +82,8 @@ TEST_CASE("VIC-III: a field's length, and the processor's share of it", "[c65][v
     const long lines = pal ? 312 : 262;
     CHECK(cycles == lines * (pal ? 908 : 910) / 4);
     CHECK(slow == lines * 65);
-    CHECK(fast > cycles * 3 / 4);
-    CHECK(fast < cycles);
+    // Each of 40 cells takes two cycles, on every one of the 200 lines, and each line's refresh six.
+    CHECK(fast == cycles - lines * 6 - 200L * 40 * 2);
   }
 }
 
@@ -125,12 +125,16 @@ TEST_CASE("VIC-III: the new registers need their keys", "[c65][vic3]") {
 TEST_CASE("VIC-III: 80 columns take half dots and the slow processor's cycles", "[c65][vic3]") {
   Board board;
   board.new_mode();
-  board.vic.write(0x31, 0x80);
   std::fill_n(board.bank0.begin() + 0x400, 0x800, std::uint8_t{0});
   board.bank0[0x400] = 1;
   board.characters[8] = 0x80;
   board.frames(2);
+  const int left = board.find(kWhite).x;
+  board.vic.write(0x31, 0x80);
+  board.vic.write(0x16, 0x09);  // they come a dot early
+  board.frames(2);
   CHECK(board.count(kWhite) == 1);
+  CHECK(board.find(kWhite).x == left);
   std::fill_n(board.characters.begin() + 8, 8, std::uint8_t{0xFF});
   board.frames(2);
   CHECK(board.count(kWhite) == 8L * 8);

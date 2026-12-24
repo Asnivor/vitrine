@@ -26,6 +26,7 @@ bitplanes up to 1280x400, a palette of 256 colours out of 4096, and the sharing 
 - The raster number changes about five of the C64's cycles earlier against the picture than on a C64, by the
   specification's table.
 - Leaving the new mode leaves its registers working, as Xemu and MAME have it. The specification only says "disabled".
+- 80 columns are shown a dot further left than 40, which every ROM makes up for with the scroll in $D016.
 - The external sync and the genlock's colour bit do nothing.
 
 ## Tests

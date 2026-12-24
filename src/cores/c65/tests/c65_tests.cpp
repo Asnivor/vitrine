@@ -177,7 +177,7 @@ TEST_CASE("C65: a disk in a drive on the serial bus lists its name (local)", "[c
                                                     std::string("test.") + std::string(blank->extension));
       REQUIRE(ready(*session));
       run(*session, 60);
-      type(*session, "DIR U9\n");
+      type(*session, "DIR U10\n");
       const bool listed = until(*session, screen65, "SERIAL", 900);
       INFO(screen65(*session));
       CHECK(listed);
@@ -251,6 +251,7 @@ TEST_CASE("C65: a field's sound is as long as its picture (local)", "[c65]") {
     auto session = machine({{"model", model}});
     std::size_t samples = 0;
     const auto idle = session->make_input();
+    session->run_frame(idle); // a short one, as the machine is switched on near a field's end
     for (int i = 0; i < 200; ++i) {
       session->run_frame(idle);
       samples += session->core().audio().samples.size() / 2;

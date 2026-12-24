@@ -499,7 +499,9 @@ void Vic3::output(int cycle) {
 }
 
 void Vic3::fetch_cell(int number) {
-  const int half_dot = 2 * (kDisplayLeft + kDotsPerCell * number + (registers_[kControl2] & 7));
+  // 80 columns come a dot early: every ROM adds 1 to the scroll with them, and takes it off again for 40.
+  const int early = (mode_ & kH640) != 0 ? 1 : 0;
+  const int half_dot = 2 * (kDisplayLeft - early + kDotsPerCell * number + (registers_[kControl2] & 7));
   if ((mode_ & kBitplanes) != 0) {
     draw_bitplanes(number, half_dot);
   } else {

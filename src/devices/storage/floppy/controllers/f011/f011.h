@@ -20,7 +20,8 @@ namespace vitrine::devices {
 // a sector by its header, and lays what it writes into the track where the head is. The buffer has a pointer for the
 // processor and one for the disk; an "unbuffered" command keeps both at zero, so that the buffer is one register.
 //
-// Drives 1 to 7 of the serial expansion port are not there: selected, they answer with no status at all.
+// Drives 1 to 7 of the serial expansion port are not there: selected, they answer with track 0 alone. The ROM steps drive 1
+// in and reports "NO C1565 DRIVE" if it is at track 0 then.
 class F011 {
 public:
   explicit F011(FloppyDrive& drive) : drive_(drive) {}
