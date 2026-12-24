@@ -158,7 +158,8 @@ TEST_CASE("alphaTronic PC: a program goes to tape and back", "[alphatronic]") {
   second.run(300);
   type(second, "run\n");
   second.run(30);
-  CHECK(shows(second, "\nhello"));
+  // the lines are of 40 characters, so it may stand anywhere in the 80 that are read together
+  CHECK(shows(second, "hello"));
 }
 
 TEST_CASE("alphaTronic PC: a cartridge starts", "[alphatronic]") {
