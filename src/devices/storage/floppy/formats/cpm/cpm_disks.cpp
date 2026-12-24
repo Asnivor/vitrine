@@ -22,6 +22,7 @@ namespace {
 constexpr std::uint8_t kErased = 0xE5;
 constexpr std::size_t kEntryBytes = 32;
 constexpr std::size_t kRecordBytes = 128;
+constexpr int kSpareCylinders = 5; // fewer than this many past a disk's last may be recorded too
 
 // The order in which the sectors of a freshly formatted disk pass the head, as the machines' own system disks have it.
 constexpr std::array<std::uint8_t, 10> kKayproOrder = {0, 8, 3, 6, 1, 9, 4, 7, 2, 5};
@@ -307,17 +308,21 @@ bool is_cpm_directory(std::span<const std::uint8_t> data_area, const CpmDiskForm
 }
 
 std::optional<CpmDisk> read_cpm_disk(const FluxDisk& disk) {
-  for (const auto& format : kFormats) {
-    if (disk.sides() < format.sides) {
-      continue;
-    }
-    const auto image = cpm_sectors_from_flux(disk, format, true);
-    if (!image) {
-      continue;
-    }
-    auto data = cpm_data_area(*image, format);
-    if (is_cpm_directory(data, format)) {
-      return CpmDisk{&format, std::move(data)};
+  // First a format that every track fits, for another's directory may look right in most of its sectors
+  for (const bool damaged : {false, true}) {
+    for (const auto& format : kFormats) {
+      const bool same_size = disk.sides() == format.sides && disk.cylinders() < format.cylinders + kSpareCylinders;
+      if (damaged ? disk.sides() < format.sides : !same_size) {
+        continue;
+      }
+      const auto image = cpm_sectors_from_flux(disk, format, damaged);
+      if (!image) {
+        continue;
+      }
+      auto data = cpm_data_area(*image, format);
+      if (is_cpm_directory(data, format)) {
+        return CpmDisk{&format, std::move(data)};
+      }
     }
   }
   return std::nullopt;
@@ -363,15 +368,17 @@ std::optional<WrittenDisk> write_cpm_disk(const FluxDisk& disk, std::string_view
 }
 
 const CpmDiskFormat* identify_cpm_sectors(std::span<const std::uint8_t> image, std::string_view machines) {
-  for (const auto& format : kFormats) {
-    if (!machines.empty() && !has_common_word(format.machines, machines)) {
-      continue;
-    }
-    // whole, or cut after the last block in use, which a disk written by a tool often is
-    const bool whole = image.size() == format.image_bytes();
-    const bool cut = image.size() < format.image_bytes() && image.size() % 1024 == 0;
-    if ((whole || cut) && is_cpm_directory(cpm_data_area(image, format), format)) {
-      return &format;
+  // whole, or cut after the last block in use, which a disk written by a tool often is
+  for (const bool cut : {false, true}) {
+    for (const auto& format : kFormats) {
+      if (!machines.empty() && !has_common_word(format.machines, machines)) {
+        continue;
+      }
+      const bool fits = cut ? image.size() < format.image_bytes() && image.size() % 1024 == 0
+                            : image.size() == format.image_bytes();
+      if (fits && is_cpm_directory(cpm_data_area(image, format), format)) {
+        return &format;
+      }
     }
   }
   return nullptr;

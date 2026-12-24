@@ -92,6 +92,8 @@ constexpr std::uint8_t kUpperMonitor = 0x40;
 
 constexpr std::uint8_t kVerticalSync = 0x02; // of port &30
 constexpr std::uint8_t kDiskMotor = 0x01;    // of port &F0
+constexpr std::uint8_t kDiskRun = 0x80;      // 0 holds the uPD765 in reset; CP/M stops the motors with &80, and goes on
+constexpr std::uint8_t kMotorsStopped = 0x80; // of port &F0, read: CP/M gives the motors time first
 constexpr std::uint8_t kDiskWaits = 0x40;    // of port &F0, read: no interrupt from the uPD765
 
 constexpr std::size_t kKeyboardLines = 12;
@@ -185,6 +187,9 @@ public:
 
   // ---- emu::Core ----
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
+    if (clock_ == 0) {
+      look_for_disks(); // one may have been put in before the machine is first on
+    }
     begin_frame(input);
     keyboard_.sample(input);
     cassette_.sample(input);
@@ -284,11 +289,15 @@ private:
     video_.reset();
     vector_left_ = 0;
     interrupt_ = false;
-    disks_fitted_ = disk_unit_ == DiskUnit::kOn ||
-                    (disk_unit_ == DiskUnit::kAutomatic && disks_.controller().drives[0]->disk != nullptr);
+    look_for_disks();
     write_control(0);
     write_banks(0);
     write_disk_control(0);
+  }
+
+  void look_for_disks() {
+    disks_fitted_ = disk_unit_ == DiskUnit::kOn ||
+                    (disk_unit_ == DiskUnit::kAutomatic && disks_.controller().drives[0]->disk != nullptr);
   }
 
   void run_whole_frame() {
@@ -433,7 +442,8 @@ private:
       return interrupts_.read(port & 1);
     case 0xF0:
       disks_.catch_up(clock_);
-      return disks_.controller().int_pending() ? std::uint8_t{0} : kDiskWaits;
+      return static_cast<std::uint8_t>((disks_.controller().int_pending() ? 0 : kDiskWaits) |
+                                       ((disk_control_ & kDiskMotor) != 0 ? 0 : kMotorsStopped));
     case 0xF8:
       return read_disk_data();
     case 0xF9:
@@ -535,11 +545,10 @@ private:
   }
   void write_disk_control(std::uint8_t value) {
     disks_.catch_up(clock_);
-    const bool on = (value & kDiskMotor) != 0;
-    if (on && (disk_control_ & kDiskMotor) == 0) {
+    if ((value & kDiskRun) != 0 && (disk_control_ & kDiskRun) == 0) {
       disks_.controller().reset();
     }
-    disks_.set_motors(on);
+    disks_.set_motors((value & kDiskMotor) != 0);
     disk_control_ = value;
   }
 

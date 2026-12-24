@@ -27,7 +27,8 @@ All have 64K of RAM, 4K for the picture and 32K of ROM.
 - **Cassette.** An 8251 behind logic that makes and tells two waves of 2400 Hz from one of 1200, at 1200 bits a second.
 - **Floppy unit.** A uPD765 and an 8257, two drives of 40 tracks, two sides, 16 sectors of 256 bytes. The monitor looks
   for the unit after a reset, and with one it starts from a disk or not at all. The setting `disks` therefore switches
-  it on only if drive A has a disk then.
+  it on only if drive A has a disk then. Port &F0 starts the motors with bit 0 and holds the uPD765 in reset while bit
+  7 is 0; read, bit 7 says that the motors stand still (from what CP/M does with it, no circuit diagram was found).
 - **Beeper.** 2.4 kHz, on or off.
 - **Printer.** On port &30 with its strobe.
 - **Serial line.** Its place on the 8251 is there with nothing connected.
@@ -61,7 +62,7 @@ and `Power`.
 | Tape | `.wav`, `.csw` |
 | Drives A and B | `.td0`, `.dsk`, `.img`, `.imd`, `.hfe` |
 
-- **Disk**: put it in drive A and press `Reset`.
+- **Disk**: put it in drive A before the machine is on, or press `Reset` after.
 - **Cartridge**: put it in and press `Reset`.
 - **Tape**: `CLOAD`, Return, Play; then `RUN`, Return.
 

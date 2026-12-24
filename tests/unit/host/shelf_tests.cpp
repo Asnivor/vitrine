@@ -205,7 +205,7 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("Tiki Data Kontiki-100 & Tiki-100/Games/x.dsk", bytes("")) == "tiki100");
   CHECK(first("Triumph-Adler Alphatronic PC/x.td0", bytes("")) == "alphatronic");
   CHECK(first("Research Machines 380Z/x.imd", bytes("")) == "rm380z");
-  CHECK(first("Research Machines 480Z/x.wav", bytes("")) == "rm480z");
+  CHECK(first("Research Machines 480Z/x.wav", bytes("")).empty()); // a sound recording says nothing of its machine
   // a folder may name the model
   const auto coco = recognise("Tandy TRS 80 Color Computer/x.cas", "x.cas", {}, 0);
   CHECK(coco.machines.front().core == "dragon");

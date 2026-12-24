@@ -96,7 +96,10 @@ bool starts(Data d, std::string_view text, std::size_t at = 0) {
 }
 // The machines whose .cpm files are images of sectors. The table of CP/M disks may have others' formats too.
 constexpr std::string_view kCpmDiskMachines = "osborne kaypro qx10";
-bool cpm_sectors(Data d) { return devices::identify_cpm_sectors(d, kCpmDiskMachines) != nullptr; }
+bool cpm_sectors(Data d) {
+  const auto* format = devices::identify_cpm_sectors(d); // of all, or another machine's disk could pass for one of these
+  return format != nullptr && kCpmDiskMachines.find(format->machines) != std::string_view::npos;
+}
 bool extended_dsk(Data d) { return starts(d, "EXTENDED"); }
 bool plain_dsk(Data d) { return devices::is_cpc_dsk(d) && !extended_dsk(d); }
 

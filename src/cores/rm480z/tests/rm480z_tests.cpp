@@ -82,6 +82,17 @@ TEST_CASE("480Z: each machine starts, and its BASIC calculates", "[rm480z]") {
   }
 }
 
+TEST_CASE("480Z: Shift counts when it goes down in the same frame as the key", "[rm480z]") {
+  TestMachine machine("rm480z", "mark2");
+  start_basic(machine);
+  type(machine, "print ");
+  machine.press({"Key Shift", "Key 2"});
+  machine.press({"Key A"});
+  machine.press({"Key Shift", "Key 2"});
+  machine.run(20);
+  shows(machine, "PRINT \"A\"");
+}
+
 TEST_CASE("480Z: controls", "[rm480z]") {
   TestMachine machine("rm480z", "mark2");
   cores::testing::check_controls(machine);
@@ -91,6 +102,9 @@ TEST_CASE("480Z: a program goes to tape and back", "[rm480z]") {
   TestMachine machine("rm480z", "mark2");
   start_basic(machine);
   type(machine, "10 print \"hello\"\n");
+  const auto blank = machine.session().core().service<emu::TapeDeckStatus>()->blank_tape();
+  REQUIRE(blank.has_value());
+  machine.insert("tape", blank->image, "blank.csw");
   machine.press({"Record Tape"});
   type(machine, "save \"a\"\n");
   machine.run(1000);
@@ -107,7 +121,7 @@ TEST_CASE("480Z: a program goes to tape and back", "[rm480z]") {
   second.run(400);
   type(second, "run\n");
   second.run(30);
-  shows(second, "\nhello");
+  shows(second, "\nHELLO"); // Caps Lock is down at power-on
 }
 
 TEST_CASE("480Z: states replay", "[rm480z]") {

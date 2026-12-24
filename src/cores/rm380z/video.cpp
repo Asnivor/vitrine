@@ -250,8 +250,8 @@ Video::Cell Video::cell_at(int line, int column) const {
   if (board_ == Board::kVdu40) {
     const int dot_line = line % kRowLines;
     if (code < 128) {
-      // five dots, with one to the left of them and two to the right
-      cell.dots = static_cast<std::uint8_t>(small_rom_[code * 10u + static_cast<std::size_t>(dot_line)] & 0x7C);
+      // the chip's five dots, with one to the left of them and two to the right; its stand-in's letters are wider
+      cell.dots = small_rom_[code * 10u + static_cast<std::size_t>(dot_line)];
     } else {
       // blocks of 4x4, 4x3 and 4x3 dots
       const int block = dot_line < 4 ? 0 : dot_line < 7 ? 2 : 4;

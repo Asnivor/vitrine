@@ -65,7 +65,7 @@ constexpr std::uint8_t kFloating = 0xFF;
 
 // Port &19.
 constexpr std::uint8_t kPageMask = 0x03;
-constexpr std::uint8_t kSingleStepOff = 0x04;
+constexpr std::uint8_t kSingleStep = 0x04;
 constexpr std::uint8_t kKeyboardOn = 0x40;
 constexpr int kAllRam = 3;
 // Port &1A.
@@ -75,6 +75,7 @@ constexpr std::uint8_t kWriteMotorOff = 0x04;
 constexpr std::uint8_t kSpeaker = 0x20;
 constexpr std::uint8_t kSecondCharacters = 0x40;
 constexpr std::uint8_t kEightyColumns = 0x80;
+constexpr std::uint8_t kTapeOutput = 0x20; // port &19, read: the signal to the recorder, so that a program knows its phase
 // Port &1A, read: the tape, and lines that nothing is on.
 constexpr std::uint8_t kTapeSignal = 0x01;
 constexpr std::uint8_t kTapeQuiet = 0x02;
@@ -227,7 +228,7 @@ public:
     });
     if (archive.is_reading()) {
       map_page();
-      connect_tape_channel();
+      timers_.set_trigger_clock(kTapeChannel, tape_channel_period(), 0);
       chips_touched();
     }
   }
@@ -364,7 +365,7 @@ private:
   // ---- the cassette ----
   [[nodiscard]] bool tape_reads() const { return (output_control_ & kReadMotorOff) == 0; }
   // The recorder's signal and a clock share the channel: the signal has it while its motor is on.
-  void connect_tape_channel() { timers_.set_trigger_clock(kTapeChannel, tape_reads() ? 0 : kTimingClock, 0); }
+  [[nodiscard]] int tape_channel_period() const { return tape_reads() ? 0 : kTimingClock; }
   void look_at_tape() {
     if (tape_reads() && cassette_.playing()) {
       timers_.set_trigger(kTapeChannel, cassette_.ear(), clock_);
@@ -411,7 +412,7 @@ private:
   }
   std::uint8_t fetch(std::uint16_t address) {
     ++stall_; // the board lengthens every access to memory by a cycle
-    if ((page_control_ & kSingleStepOff) == 0) {
+    if ((page_control_ & kSingleStep) != 0) {
       ++step_count_;
     }
     cpu_.SetNonMaskableInterrupt(step_count_ == kStepInstructions);
@@ -446,7 +447,7 @@ private:
     case 0x19:
       return static_cast<std::uint8_t>((Video::line_blanking(frame_cycle_) ? 0 : 0x01) |
                                        (Video::frame_blanking(frame_cycle_) ? 0x02 : 0) |
-                                       (scanner_.waiting() ? 0 : 0x04));
+                                       (scanner_.waiting() ? 0 : 0x04) | (tape_level_ ? kTapeOutput : 0));
     case 0x1A:
       return read_inputs();
     case 0x1B:
@@ -504,7 +505,7 @@ private:
   }
   void write_page_control(std::uint8_t value) {
     page_control_ = value;
-    if ((value & kSingleStepOff) != 0) {
+    if ((value & kSingleStep) == 0) {
       step_count_ = 0;
     }
     scanner_.hold((value & kKeyboardOn) == 0);
@@ -513,7 +514,7 @@ private:
   void write_output_control(std::uint8_t value) {
     timers_.run_to(clock_);
     output_control_ = value;
-    connect_tape_channel();
+    timers_.switch_trigger_clock(kTapeChannel, tape_channel_period(), 0, clock_);
     cassette_.motor((value & (kReadMotorOff | kWriteMotorOff)) != (kReadMotorOff | kWriteMotorOff));
     beeper_.set_level(synth_, sound_time(), (value & kSpeaker) != 0);
     video_.set_text_mode(frame_cycle_, (value & kEightyColumns) != 0, (value & kSecondCharacters) != 0);

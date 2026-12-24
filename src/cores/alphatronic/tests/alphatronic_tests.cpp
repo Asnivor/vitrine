@@ -140,6 +140,9 @@ TEST_CASE("alphaTronic PC: a program goes to tape and back", "[alphatronic]") {
   TestMachine machine("alphatronic", "pal");
   machine.run(kStartFrames);
   type(machine, "10 print \"hello\"\n");
+  const auto blank = machine.session().core().service<emu::TapeDeckStatus>()->blank_tape();
+  REQUIRE(blank.has_value());
+  machine.insert("tape", blank->image, "blank.csw");
   machine.press({"Record Tape"});
   type(machine, "csave \"a\"\n");
   machine.run(500);
@@ -180,6 +183,9 @@ TEST_CASE("alphaTronic PC: disks start", "[alphatronic]") {
     machine.insert_file("disk1", tosec(kSystem, "Disk-Basic Ver. 5.26B (1984)(Microsoft)", "td0"));
     machine.press({"Reset"});
     machine.run(kDiskFrames);
+    CHECK(shows(machine, "How many files"));
+    type(machine, "\n");
+    machine.run(200);
     CHECK(shows(machine, "5.26"));
   }
 }

@@ -17,6 +17,9 @@ constexpr auto kShift = MatrixKey::kShift;
 
 constexpr std::size_t kCapsLine = 5;
 constexpr std::uint8_t kCapsMask = 0x10;
+constexpr std::size_t kShiftLine = 3;
+constexpr std::size_t kControlLine = 5;
+constexpr std::uint8_t kShiftMask = 0x01; // both
 
 constexpr MatrixKey gap(float width) {
   MatrixKey key;
@@ -103,8 +106,17 @@ std::vector<MatrixRow> keyboard_rows() {
 }
 
 void KeyScanner::sample(const MatrixKeyboard& keys, bool caps_lock) {
+  const auto shifts = [](const auto& line) {
+    return static_cast<unsigned>((line(kShiftLine) & kShiftMask) | (line(kControlLine) & kShiftMask) << 1);
+  };
+  const unsigned before = shifts([&](std::size_t line) { return static_cast<unsigned>(down_[line]); });
+  const unsigned now = shifts([&](std::size_t line) { return static_cast<unsigned>(keys.line(line)); });
+  // The machine works out a shifted character from which key went down first. When both came in one frame, Shift did.
+  const bool shift_first = (now & ~before) != 0;
   for (std::size_t line = 0; line < down_.size(); ++line) {
-    down_[line] = static_cast<std::uint8_t>(keys.line(line));
+    const auto pressed = static_cast<std::uint8_t>(keys.line(line));
+    const std::uint8_t shift = line == kShiftLine || line == kControlLine ? kShiftMask : 0;
+    down_[line] = shift_first ? static_cast<std::uint8_t>(pressed & (down_[line] | shift)) : pressed;
   }
   if (caps_lock) {
     down_[kCapsLine] |= kCapsMask;

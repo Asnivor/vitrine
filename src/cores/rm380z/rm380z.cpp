@@ -270,6 +270,7 @@ public:
       disks_.sync_state(archive);
       beeper_.sync_state(archive);
       if (cos34_) {
+        archive.sync("relays_used", relays_used_);
         cassette_.sync_state(archive);
       }
     });
@@ -300,7 +301,10 @@ private:
     load_rom(params, "rm380z.cos34", rom_);
     const auto own = params.firmware("rm380z.cos34_characters");
     if (own && own->size() == Video::kSmallCharacterSize) {
-      video_.set_small_characters(std::span(*own).first<Video::kSmallCharacterSize>());
+      std::array<std::uint8_t, Video::kSmallCharacterSize> dots{};
+      std::ranges::transform(*own, dots.begin(),
+                             [](std::uint8_t line) { return static_cast<std::uint8_t>(line & 0x7C); });
+      video_.set_small_characters(dots);
     } else {
       video_.set_small_characters(stand_in_characters(characters));
     }
@@ -345,7 +349,9 @@ private:
     port0_ = 0;
     drives_ = 0;
     disks_.controller().select(-1, 0, false);
-    cassette_.motor(false);
+    if (relays_used_) {
+      cassette_.motor(false);
+    }
   }
 
   // ---- memory ----
@@ -500,7 +506,12 @@ private:
       if ((value & kClearCounter) != 0) {
         counter_start_ = clock_;
       }
-      cassette_.motor((value & kMotorsOff) != kMotorsOff);
+      // COS 3.4E/M never closes a relay, so its recorder is worked by hand until a program does.
+      const bool closed = (value & kMotorsOff) != kMotorsOff;
+      relays_used_ = relays_used_ || closed;
+      if (relays_used_) {
+        cassette_.motor(closed);
+      }
     }
     video_.set_control(frame_cycle_, value);
   }
@@ -585,6 +596,7 @@ private:
   std::uint8_t port0_ = 0;
   std::uint8_t drives_ = 0;
   bool motors_ = false;
+  bool relays_used_ = false; // the recorder's
   std::uint8_t key_code_ = 0;
   bool key_struck_ = false;
   int step_count_ = 0;             // instructions since the single step was asked for
