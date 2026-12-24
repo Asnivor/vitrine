@@ -287,6 +287,17 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("g/x.com", bytes("")).empty());
   // a game's own folder names no machine
   CHECK(first("Fujitsu/FM-7/Dragon Buster (1987)(Dempa)/x.d88", bytes("")) == "fm7");
+  // an FM-11's disk by its folder or its size, with the drives and the processor that it is for
+  const auto fm11 = [](std::uint8_t kind, std::uint8_t jump) {
+    std::vector<std::uint8_t> image(0x400);
+    image[0x1B] = kind;
+    image[0x2C0] = jump;
+    return recognise("Fujitsu FM-11/x.d88", "x.d88", image, image.size()).machines.front();
+  };
+  CHECK(fm11(0x20, 0x20).core == "fm11");
+  CHECK(fm11(0x20, 0x20).preset == "ad2");
+  CHECK(fm11(0x00, 0xEB).preset == "ex-2d");
+  CHECK(recognise("g/x.img", "x.img", bytes(" 7"), 1'021'696).machines.front().core == "fm11");
   // the Vector's disks and programs, a PMD 85's tape by its folder or its contents, and a Pasopia by its folder
   CHECK(first("g/x.fdd", bytes("")) == "vector06");
   CHECK(first("g/x.r0m", bytes("")) == "vector06");

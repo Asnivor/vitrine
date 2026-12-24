@@ -34,7 +34,6 @@ elf2
 enterprise
 exl100
 falcon030
-fm11
 fm7
 fmtowns
 fp1100

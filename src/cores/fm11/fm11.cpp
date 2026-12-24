@@ -1010,7 +1010,25 @@ void Bus6809::interrupt_taken(std::uint16_t /*vector*/) {
 class Fm11Factory final : public CoreFactory {
 public:
   [[nodiscard]] std::vector<MachinePreset> presets() const override {
-    return model_presets(sync_schema(), "model", "Fujitsu ");
+    const std::string small = "2d";
+    return {
+        {"ex",
+         "Fujitsu FM-11EX",
+         "Started by its 8088, for CP/M-86 and MS-DOS.",
+         {{"model", std::string(kEx)}, {"cpu", std::string(k8088)}}},
+        {"ad2",
+         "Fujitsu FM-11AD2",
+         "Started by its 6809, for OS-9.",
+         {{"model", std::string(kAd2)}, {"cpu", std::string(k6809)}}},
+        {"ex-2d",
+         "Fujitsu FM-11EX with 2D drives",
+         "The same with drives of 320K.",
+         {{"model", std::string(kEx)}, {"cpu", std::string(k8088)}, {"disks", small}}},
+        {"ad2-2d",
+         "Fujitsu FM-11AD2 with 2D drives",
+         "The same with drives of 320K.",
+         {{"model", std::string(kAd2)}, {"cpu", std::string(k6809)}, {"disks", small}}},
+    };
   }
 
   const CoreInfo& info() const override {

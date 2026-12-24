@@ -507,7 +507,7 @@ std::uint8_t Display::glyph_line(std::uint8_t character) const {
   if (line >= lines) {
     return 0;
   }
-  const int place = character * lines + line;
+  const int place = character * kTallLines + line; // the short ones have as much room
   return font_[(high_resolution_ ? kTallFont : 0) + static_cast<std::size_t>(place)];
 }
 

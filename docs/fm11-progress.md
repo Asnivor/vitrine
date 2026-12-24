@@ -3,9 +3,7 @@
 
 Branch `cl/fm11`. Removed when the core is finished.
 
-- Stage 1, written: the AD2 with its 6809, 2HD or 2D disks, 400 or 200 lines, keyboard, speaker and printer; the MC6844,
-  the MC6840's outside clocks, the 2HD sector images. Not built yet.
-- Stage 2: the EX with the 8088 card, for CP/M-86 and MS-DOS.
-- Stage 3: card, bezel, on-screen keyboard's style, shelf, starts, media registry, docs, test ROMs, full suite.
-- Local: `tests/data/local/fm11/` (`releases/`, `roug/`), firmware in `tests/data/local/firmware/fm11/`.
+- Written, never run: the AD2, the EX with its 8088 card, the test ROMs, shelf, media registry, on-screen keyboard, monitor, docs.
+- With the first program: run `test-rom tests/roms/fm11 --pictures`, mend, `--update`; run each disk in
+  `tests/data/local/fm11`; then `tests/media/starts.txt` (its `open` line) and the Status in `docs/fm11.md`.
 - Wanted: an F-BASIC disk, the original CP/M-86 disk, any commercial program.

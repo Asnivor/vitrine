@@ -140,6 +140,7 @@ into that repo and will drift.
 | [pc6001.md](pc6001.md) | NEC PC-6001, Trek, mkII and mkIISR, [progress](pc6001-progress.md) |
 | [amiga.md](amiga.md) | The Commodore Amiga core (status first): the A500, A500 Plus, A600, A2000, A1000, A3000, A1200, A4000, CD32 and CDTV on vAmiga's emulation, vendored (MPL-2.0); ADF, DMS, extended ADF and IPF floppies (IPF through Vitrine's decoder), an HDF hard disk, savestates that restore byte for byte (vAmiga's audio, input and clock state patched in); the models, the chips, sources and licences (WinUAE GPL-2.0 only, not portable), vAmigaTS and SingleStepTests as test data, the design in Vitrine, open items |
 | [microtan.md](microtan.md) | Tangerine Microtan 65 and Micron, TANEX, snapshots, `.hex` programs and cassettes, [progress](microtan-progress.md) |
+| [fm11.md](fm11.md) | The Fujitsu FM-11 core (status first): the EX and AD2, their 6809 and 8088, the display processor, disks and what isn't known |
 | [fm7.md](fm7.md) | Fujitsu FM-7, FM-NEW7, FM-77AV and FM-8, [progress](fm7-progress.md) |
 | [pc88-accuracy.md](pc88-accuracy.md) | PC-88 timing review: measured real-hardware figures against the core |
 | [x1.md](x1.md) | Sharp X1 and X1 turbo models 40 and 10, IPL, cassette and floppy software, firmware and compatibility |

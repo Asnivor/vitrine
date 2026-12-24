@@ -33,7 +33,7 @@ Drawn up on 2026-12-24 from memory and checked against every core and every bran
 MAME's sets of 2026-12 have ROMs under the name tried; for the others nobody has looked further. Consoles are left out.
 Queued since, with their groups in [the plan](remaining-machines-plan.md), rows 24 to 30: ZX Spectrum Next, MEGA65,
 Telestrat, Elwro 800 Junior, Meritum, CP-500, Olivetti M10, PC-8201, Laser 128, Epson PX-4 and PX-8, NC100 and NC200, NABU PC, PK8000,
-Micro-Professors, FM-11, TI-99/8 and Canon X-07.
+Micro-Professors, TI-99/8 and Canon X-07.
 
 - **New machines with old ideas:** ZX Spectrum Next, MEGA65, Foenix (C256, F256K), Agon Light, Aquarius+,
   ZX Evolution (TS-Conf), ZX-Uno, eLeMeNt ZX, Cerberus 2080 and 2100, Gigatron, Neo6502, Zeal 8-bit, X65, Colour Maximite,
@@ -47,7 +47,7 @@ Micro-Professors, FM-11, TI-99/8 and Canon X-07.
   **Ampro**, **Zorba**, **Osborne Vixen**, **Otrona Attache**, **NCR Decision Mate V**, Morrow, Eagle, **Canon Cat**, **Dimension 68000**,
   **Sage II**, **Fortune 32:16**, Corvus Concept, **Unistar**, **Heathkit ET-3400**, H11, **MMD-1**, GRiD Compass, SuperPET, ICON, MCM/70.
 - **Japan:** **Epson PX-4 and PX-8**, **Canon X-07**, AS-100 and BX-1, **Casio FP-200**, **Sanyo MBC-200 and MBC-55x**, **Oki if800**,
-  **NEC TK-80 and TK-80BS**, **PC-8201** and **PC-8500**, **Fujitsu FM-11 and FM-16 beta**, FM R, LKIT-16, **Sharp MZ-3500, MZ-5500 and MZ-6500**,
+  **NEC TK-80 and TK-80BS**, **PC-8201** and **PC-8500**, **Fujitsu FM-16 beta**, FM R, LKIT-16, **Sharp MZ-3500, MZ-5500 and MZ-6500**,
   MZ-2800, Sord M23, M68 and M100, Mitsubishi Multi 16, National JR-300, JR-800 and Mybrain, Hitachi B16, Family BASIC.
 - **Germany, Benelux, France, Italy:** Robotron PC 1715, **A 7150**, **MC 80**, NDR-Klein-Computer, Triumph-Adler P2 and P3, **Olympia Boss** and
   People, Genie III, Philips P2000C, Holborn 6100, **Tulip System I**, **Goupil G1 and G2**, G3, **Squale**, **Micral 80-22G**, Thomson TO16,
