@@ -11,7 +11,8 @@ The bytes of a cassette as the machine writes them, its leaders included, with n
 - **machine code's data**: 00h, the size, the address, the bytes, then FFh, 0000h and the start.
 
 `read_l3_tape()` plays them at the 600 baud the machine starts with: a zero, eight bits from the lowest, two ones; a one
-is four waves of 2400 Hz and a zero two of 1200 Hz. `l3_tape_file()` reads the first header, and `l3_tape_files()` puts every file together.
+is four waves of 2400 Hz and a zero two of 1200 Hz.
+`l3_tape_file()` reads the first header, and `l3_tape_files()` puts every file together.
 
 ## Where it comes from
 

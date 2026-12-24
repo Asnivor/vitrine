@@ -74,6 +74,8 @@ constexpr Shifted kShifted[] = {
     {"newbrain", '^', "Shift++"},
     {"oric", '"', "Left Shift+Quote"},
     {"jr100", '=', "Shift+-"},
+    {"jr200", '=', "Shift+-"},
+    {"jr200", '$', "Shift+4"},
     {"jr100", '$', "Shift+4"},
     {"m100", '"', "Shift+'"},
     {"m100", ':', "Shift+;"},

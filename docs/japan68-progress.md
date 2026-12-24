@@ -11,7 +11,8 @@ Machines: Hitachi Basic Master Jr (`basicmaster`), Level 3 and S1; National JR-1
 | Basic Master Jr | core written with its tests and frontend parts; first build asked for; documents and card to do |
 | JR-100 | the same |
 | Level 3 (`bml3`) | core written with its tests, tape format, MP-1802 disks and frontend parts; proved first on a Python model; documents and card to do |
-| S1, JR-200 | read about only |
+| JR-200 | core written with its tests, tape format and frontend parts; proved first on a Python model |
+| S1 | read about only |
 
 ## Found by running the ROMs
 
@@ -28,19 +29,12 @@ Machines: Hitachi Basic Master Jr (`basicmaster`), Level 3 and S1; National JR-1
   first header is always at 600 baud, its byte 17 gives the speed of the rest (0: 2400); C807 bit 6 high runs the motor;
   bytes go out lowest bit first; each access to the main RAM costs the CPU a cycle more (kameli.net).
 
-### Paused on 2026-12-23; the next step
+## 2026-12-24
 
-Waiting for the build of 04c951e (three cores, their tapes, the media tool). Then:
+- merge/night merged up to c675312.
+- JR-200: core, `devices/io/mn1271`, `.cjr` tapes, media list, typing, shelf and tests written; not compiled yet. The Python
+  model loads eleven programs through the tape's signal. Found: some games (TMQ's) start by timer E's interrupt in the
+  pause between two blocks, so only a byte's bits are hurried, never the leaders; a later file needs 4 seconds of leader.
 
-1. Fix what the build finds; look at the dumped pictures and sound of the three cores.
-2. JR-200: nothing of the core is written yet. First see that the games run in the Python model (`sim/f200.py` in the
-   scratch folder reads a folder's `.cjr` files through the ROM's own byte reader). Vortex shows its title and then waits
-   for its last file: find out why. Then `src/devices/io/mn1271`, the `.cjr` format with its media entry and file list, and
-   `src/cores/jr200` (models `jr200`, `jr200u`).
-3. JR-200 facts, from the ROM, the JR-200U's manual (archive.org `jr200umanual`, page 10 has the keyboard) and
-   kameli.net: CTRL with a key types a BASIC word and a space, or does CLS, HOME, L.INS, CANCEL, BREAK, HCOPY; a joystick
-   byte is FFh less 1 up, 2 down, 4 left, 8 right, 16 and 32 the buttons; STICK takes about a quarter of a frame; a LOAD
-   needs over 1.8 seconds of leader; reading CA00h gives the attribute being shown. The width of the picture in the
-   line (the dot clock) is not known yet.
-4. The three cores' documents, firmware and audit rows, notices and launcher cards; then the S1; then
-   `docs/remaining-machines.md`, and this file goes.
+Next: fix what the build finds; look at the pictures and the sound of the four cores; then their documents, firmware and
+audit rows, notices and launcher cards; the S1; `docs/remaining-machines.md`; and this file goes.

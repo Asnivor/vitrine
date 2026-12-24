@@ -4,6 +4,7 @@
 #include "host/typing/loading.h"
 
 #include "devices/storage/tape/formats/bmjr_tape/bmjr_tape.h"
+#include "devices/storage/tape/formats/cjr/cjr.h"
 #include "devices/storage/tape/formats/jr100_prg/jr100_prg.h"
 #include "devices/storage/tape/formats/l3_tape/l3_tape.h"
 #include "devices/storage/tape/formats/kc_cas/kc_cas_format.h"
@@ -132,6 +133,19 @@ std::string jr100_loading(Bytes data) {
     return "~120LOAD\n{Play}{Tape}RUN\n";
   }
   return "~120MLOAD\n{Play}{Tape}A=USR($" + hex_address(program.address) + ")\n";
+}
+
+// A JR-200's: machine code that writes over the ROM's hooks starts itself. The keys are small letters without SHIFT.
+std::string jr200_loading(Bytes data) {
+  const auto files = devices::cjr_files(data);
+  if (files.empty()) {
+    return {};
+  }
+  if (!files.front().machine_code) {
+    return "~120load\n{Play}{Tape}run\n";
+  }
+  const std::string load = "~120mload\n{Play}{Tape}";
+  return files.front().patches_system ? load : load + "a=usr($" + hex_address(files.front().address) + ")\n";
 }
 
 // A Basic Master's: BASIC loads its own programs, the monitor the others. A tape of machine code doesn't say where it
@@ -600,6 +614,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "jr100" && ext == "prg") {
     return jr100_loading(data);
+  }
+  if (core == "jr200" && ext == "cjr") {
+    return jr200_loading(data);
   }
   if (core == "basicmaster" && one_of(ext, "bin s")) {
     return basic_master_loading(data, name.substr(0, dot));

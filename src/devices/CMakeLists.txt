@@ -594,10 +594,17 @@ target_sources(vitrine_devices PRIVATE
   storage/tape/formats/newbrain_tape/newbrain_tape.cpp
   storage/tape/formats/newbrain_tape/newbrain_tape.h)
 
-# The cassette files of the National JR-100, the Hitachi Basic Master Jr and the Basic Master Level 3.
+# The National JR-200's I/O chip.
+target_sources(vitrine_devices PRIVATE
+  io/mn1271/mn1271.cpp
+  io/mn1271/mn1271.h)
+
+# The cassette files of the National JR-100 and JR-200, the Hitachi Basic Master Jr and the Basic Master Level 3.
 target_sources(vitrine_devices PRIVATE
   storage/tape/formats/bmjr_tape/bmjr_tape.cpp
   storage/tape/formats/bmjr_tape/bmjr_tape.h
+  storage/tape/formats/cjr/cjr.cpp
+  storage/tape/formats/cjr/cjr.h
   storage/tape/formats/fsk_writer.h
   storage/tape/formats/jr100_prg/jr100_prg.cpp
   storage/tape/formats/jr100_prg/jr100_prg.h
@@ -807,7 +814,9 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/k1801vp128/tests/k1801vp128_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/bk_tape/tests/bk_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/newbrain_tape/tests/newbrain_tape_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/mn1271/tests/mn1271_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/bmjr_tape/tests/bmjr_tape_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/cjr/tests/cjr_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/jr100_prg/tests/jr100_prg_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/l3_tape/tests/l3_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/k1801vp037/tests/k1801vp037_tests.cpp

@@ -4,6 +4,7 @@
 #include "media/filesystems/tape/tape_list.h"
 
 #include "devices/storage/tape/formats/bmjr_tape/bmjr_tape.h"
+#include "devices/storage/tape/formats/cjr/cjr.h"
 #include "devices/storage/tape/formats/jr100_prg/jr100_prg.h"
 #include "devices/storage/tape/formats/l3_tape/l3_tape.h"
 #include "devices/storage/tape/formats/pmd85_tape/pmd85_tape.h"
@@ -593,6 +594,15 @@ void s_records(View d, TapeFiles& out) {
   }
 }
 
+void jr200(View d, TapeFiles& out) {
+  for (auto& found : devices::cjr_files(d)) {
+    FileEntry entry;
+    entry.name = found.name.empty() ? "part" : found.name;
+    entry.kind = found.machine_code ? at_address("code", found.address, found.address) : std::string("BASIC");
+    out.add(std::move(entry), {std::move(found.data), {}, std::move(found.problem)});
+  }
+}
+
 // A Basic Master Level 3's: machine code has its size and address before its bytes and its start behind them.
 void basic_master_level_3(View d, TapeFiles& out) {
   constexpr std::size_t kBefore = 5, kBehind = 5;
@@ -669,6 +679,9 @@ bool is_machine_tape(std::string_view format, View d) {
   }
   if (format == "bmjrsrec") {
     return devices::is_s_record_program(d);
+  }
+  if (format == "cjr") {
+    return devices::is_cjr(d);
   }
   if (format == "l3") {
     return devices::is_l3_tape(d);
@@ -826,6 +839,8 @@ std::unique_ptr<TapeFiles> open_machine_tape(std::string_view format, View d) {
     basic_master(d, make("Basic Master tape"));
   } else if (format == "bmjrsrec") {
     s_records(d, make("S-records"));
+  } else if (format == "cjr") {
+    jr200(d, make("JR-200 tape"));
   } else if (format == "l3") {
     basic_master_level_3(d, make("Basic Master Level 3 tape"));
   } else if (format == "mtx") {

@@ -206,6 +206,8 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   level3.resize(level3.size() + 11);
   level3.push_back(0xD7);
   CHECK(first("g/x.l3", level3) == "bml3");
+  const std::vector<std::uint8_t> cjr = {0x02, 0x2A, 0x00, 0x02, 0x01, 0x02, 0x10, 0x20, 0x61};
+  CHECK(first("g/x.cjr", cjr) == "jr200");
   CHECK(first("Hitachi Basic Master Jr. Level 3 - Games - [L3]/x.wav", bytes("")) == "bml3");
   CHECK(first("Hitachi Basic Master Jr. Level 2 - Games - [S]/x.wav", bytes("")) == "basicmaster");
   // a folder may name the model

@@ -249,6 +249,10 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   level3.push_back(0xD7);
   CHECK(loading("bml3", "a.l3", level3) == "~300LOADM\n{Play}{Tape}EXEC\n");
   CHECK(loading("bml3", "a.d88", {}).empty());
+  const std::vector<std::uint8_t> cjr = {0x02, 0x2A, 0x01, 0x02, 0x09, 0x00, 0x10, 0x20, 0x68};
+  CHECK(loading("jr200", "a.cjr", cjr) == "~120mload\n{Play}{Tape}a=usr($0900)\n");
+  const std::vector<std::uint8_t> hooked = {0x02, 0x2A, 0x00, 0x02, 0x01, 0x02, 0x10, 0x20, 0x61};
+  CHECK(loading("jr200", "a.cjr", hooked) == "~120mload\n{Play}{Tape}");
   // a BK-0010's monitor starts the disk's ROM, and its programs start themselves
   CHECK(loading("bk", "a.bkd", {}) == "~250S160000\n");
   CHECK(loading("bk", "a.bin", {}).empty());

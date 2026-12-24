@@ -53,6 +53,7 @@
 #include "devices/storage/snapshot/zx_spectrum/rzx.h"
 #include "devices/storage/snapshot/zx_spectrum/zx_snapshot.h"
 #include "devices/storage/tape/formats/bmjr_tape/bmjr_tape.h"
+#include "devices/storage/tape/formats/cjr/cjr.h"
 #include "devices/storage/tape/formats/l3_tape/l3_tape.h"
 #include "devices/storage/tape/formats/newbrain_tape/newbrain_tape.h"
 #include "devices/storage/tape/formats/oric_tap/oric_tap.h"
@@ -600,6 +601,8 @@ const auto kFormats = std::to_array<Format>({
     Format{"bmjrtape", "BIN tape (Hitachi Basic Master)", Kind::Tape, "bin", "basicmaster", probe<devices::is_bmjr_tape, kContents>,
            "its first record's sum is right"},
     Format{"bmjrsrec", "S-records (Hitachi Basic Master)", Kind::Tape, "s", "basicmaster", nullptr, ""},
+    Format{"cjr", "CJR (National JR-200)", Kind::Tape, "cjr", "jr200", probe<devices::is_cjr, kContents>,
+           "its first block's sum is right"},
     Format{"l3", "L3 (Hitachi Basic Master Level 3)", Kind::Tape, "l3", "bml3", probe<devices::is_l3_tape, kContents>,
            "its first header's sum is right"},
     Format{"gtp", "GTP (Galaksija)", Kind::Tape, "gtp", "galaksija", [](Data d, std::uint64_t size) {

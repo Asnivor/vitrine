@@ -277,6 +277,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "jr100") {
     return find_bezel("bwtv"); // black and white, through its modulator
   }
+  if (core == "jr200") {
+    return find_bezel("tv");
+  }
   if (core == "basicmaster") {
     // green or white on a monitor or a television; the colour adapter needs a colour television
     return find_bezel(sync.get_bool("colour") ? "tv" : "bwtv");

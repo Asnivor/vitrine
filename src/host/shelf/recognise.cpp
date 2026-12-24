@@ -4,6 +4,7 @@
 #include "host/shelf/recognise.h"
 
 #include "devices/storage/tape/formats/bmjr_tape/bmjr_tape.h"
+#include "devices/storage/tape/formats/cjr/cjr.h"
 #include "devices/storage/tape/formats/l3_tape/l3_tape.h"
 #include "devices/storage/tape/formats/newbrain_tape/newbrain_tape.h"
 #include "devices/storage/tape/formats/pmd85_tape/pmd85_tape.h"
@@ -285,6 +286,8 @@ constexpr FolderWord kFolders[] = {
     {"newbrain", "newbrain"},
     {"jr-100", "jr100"},
     {"jr100", "jr100"},
+    {"jr-200", "jr200"},
+    {"jr200", "jr200"},
     {"basic master level 3", "bml3"},
     {"basic master jr. level 3", "bml3"},
     {"basic master", "basicmaster"},
@@ -417,6 +420,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   }
   if ((ext == "bin" && devices::is_bmjr_tape(d)) || (ext == "s" && devices::is_s_record_program(d))) {
     return {"basicmaster"};
+  }
+  if (ext == "cjr" && devices::is_cjr(d)) {
+    return {"jr200"};
   }
   if (ext == "l3" && devices::is_l3_tape(d)) {
     return {"bml3"};

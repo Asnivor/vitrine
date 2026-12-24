@@ -53,6 +53,7 @@
 #include "cores/mz80b/mz80b.h"
 #include "cores/nascom/nascom.h"
 #include "cores/jr100/jr100.h"
+#include "cores/jr200/jr200.h"
 #include "cores/newbrain/newbrain.h"
 #include "cores/oric/oric.h"
 #include "cores/orion128/orion128.h"
@@ -124,7 +125,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &orion128_factory(), &pc98_factory(), &pc88va_factory(), &fmtowns_factory(), &ibmpc_factory(),
       &bk_factory(), &newbrain_factory(), &korvet_factory(), &agat_factory(), &uknc_factory(),
       &vector06_factory(), &pmd85_factory(), &pasopia_factory(), &kc87_factory(), &z88_factory(),
-      &m100_factory(), &tutor_factory(), &jr100_factory(), &basicmaster_factory(), &bml3_factory(),
+      &m100_factory(), &tutor_factory(), &jr100_factory(), &jr200_factory(), &basicmaster_factory(), &bml3_factory(),
       &jukebox_factory(), &testcore_factory(),
   });
   return kCores;

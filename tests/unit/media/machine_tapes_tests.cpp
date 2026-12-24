@@ -297,6 +297,37 @@ TEST_CASE("Media: a Basic Master's tape gives its files, put together from their
   CHECK(files[0].problem == "a record's sum is wrong");
 }
 
+TEST_CASE("Media: a JR-200's tape gives its files, put together from their blocks", "[media][tape]") {
+  const auto block = [](Bytes& t, std::uint8_t number, unsigned address, const Bytes& data) {
+    Bytes b = {0x02, 0x2A, number, static_cast<std::uint8_t>(data.size() & 0xFF),
+               static_cast<std::uint8_t>(address >> 8), static_cast<std::uint8_t>(address & 0xFF)};
+    b.insert(b.end(), data.begin(), data.end());
+    int sum = 0;
+    for (const auto value : b) {
+      sum += value;
+    }
+    b.push_back(static_cast<std::uint8_t>(sum));
+    t.insert(t.end(), b.begin(), b.end());
+  };
+  Bytes header(26, 0xFF);
+  std::fill_n(header.begin(), 18, std::uint8_t{0});
+  std::copy_n("GAME", 4, header.begin());
+  header[16] = 1;
+  const auto all = numbers(300);
+  Bytes t;
+  block(t, 0, 0xFFFF, header);
+  block(t, 1, 0x0900, {all.begin(), all.begin() + 256});
+  block(t, 2, 0x0A00, {all.begin() + 256, all.end()});
+  add(t, {0x02, 0x2A, 0xFF, 0xFF, 0x0A, 0x2C});
+  const auto files = files_of(t, "a.cjr");
+  REQUIRE(files.size() == 1);
+  CHECK(files[0].format == "cjr");
+  CHECK(files[0].name == "GAME");
+  CHECK(files[0].kind.starts_with("code &0900"));
+  CHECK(files[0].bytes == all);
+  CHECK(files[0].problem.empty());
+}
+
 TEST_CASE("Media: S-records give their bytes and where they start", "[media][tape]") {
   Bytes t;
   text(t, "S1051000010 2E7\r\nS9031001EB\r\n");
@@ -345,7 +376,7 @@ TEST_CASE("Media: a Basic Master Level 3's tape gives its files without their fr
 TEST_CASE("Media: a small machine's tape cut anywhere is never read past its end", "[media][tape]") {
   for (const std::string_view format : {"t64", "p00", "kcc", "kctap", "sss", "k7",  "mzf",   "ptp",   "pri",   "gtp",
                                         "cmt", "t88", "p6",  "rk",    "rko", "mtx", "zx81p", "zx81n", "zx80o", "lvt",
-                                        "pmdtape", "jr100prg", "bmjrtape", "bmjrsrec", "l3"}) {
+                                        "pmdtape", "jr100prg", "bmjrtape", "bmjrsrec", "l3", "cjr"}) {
     for (const int fill : {0x00, 0x01, 0x10, 0x3A, 0x80, 0xD1, 0xD3, 0xFF}) {
       for (std::size_t size = 0; size < 200; ++size) {
         const Bytes image(size, static_cast<std::uint8_t>(fill));
