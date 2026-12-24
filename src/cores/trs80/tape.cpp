@@ -24,6 +24,8 @@ constexpr int kSlowHigh = 6;
 
 class Builder {
 public:
+  explicit Builder(double speed) : tape_hz_(static_cast<long long>(kTapeHz / speed)) {}
+
   void add(int samples, bool level) {
     if (samples <= 0) {
       return;
@@ -42,9 +44,9 @@ public:
     block.initial_level = false;
     block.add_info(devices::TapeInfo::DataBytes, std::to_string(bytes));
     for (std::size_t i = 0; i < periods_.size(); ++i) {
-      const long long from = static_cast<long long>(samples_) * kTapeHz;
+      const long long from = static_cast<long long>(samples_) * tape_hz_;
       samples_ += periods_[i];
-      const long long to = static_cast<long long>(samples_) * kTapeHz;
+      const long long to = static_cast<long long>(samples_) * tape_hz_;
       const int period = static_cast<int>((to + kSampleHz / 2) / kSampleHz - (from + kSampleHz / 2) / kSampleHz);
       block.add_period(period > 0 ? period : 1, levels_[i] != 0);
     }
@@ -55,6 +57,7 @@ private:
   std::vector<int> periods_;
   std::vector<bool> levels_;
   long long samples_ = 0;
+  long long tape_hz_;
 };
 
 bool fast_format(std::span<const std::uint8_t> data) { return !data.empty() && data[0] == 0x55; }
@@ -80,12 +83,12 @@ bool is_trs80_cas(std::span<const std::uint8_t> data, bool& model_iii) {
   return i < data.size() && data[i] == 0xA5;
 }
 
-std::vector<devices::TapeBlock> read_trs80_cas(std::span<const std::uint8_t> data) {
+std::vector<devices::TapeBlock> read_trs80_cas(std::span<const std::uint8_t> data, double speed) {
   bool fast = false;
   if (!is_trs80_cas(data, fast)) {
     throw std::runtime_error("Not a TRS-80 .cas tape: it has neither the A5 nor the 55 leader");
   }
-  Builder b;
+  Builder b(speed);
   bool after_leader = false;
   for (std::size_t i = 0; i < data.size(); ++i) {
     const std::uint8_t byte = data[i];

@@ -887,6 +887,8 @@ const auto kFormats = std::to_array<Format>({
            "it is what the monitor is given: addresses and bytes"},
     Format{"m100prg", "Model 100 program or text", Kind::Program, "ba co do", "m100", nullptr, ""},
     Format{"z88file", "File for the Z88 by its serial port", Kind::Program, "txt bas pdd pd cli", "z88 m100 nc100", nullptr, ""},
+    Format{"m100prg", "Model 100, M10 or PC-8201 program or text", Kind::Program, "ba co do", "m100", nullptr, ""},
+    Format{"z88file", "File for the Z88 by its serial port", Kind::Program, "txt bas pdd pd cli", "z88 m100", nullptr, ""},
     Format{"vectorprg", "Vector-06C program", Kind::Program, "r0m vec", "vector06", nullptr, ""},
     Format{"bkbin", "BIN program (Elektronika BK)", Kind::Program, "bin", "bk", [](Data d, std::uint64_t size) {
              constexpr std::uint64_t kLongestTail = 512; // of the last sector it was read from

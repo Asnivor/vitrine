@@ -1061,6 +1061,53 @@ inline constexpr BezelLabel kHx20Labels[] = {
     {"PUSH", 0.0241f, 0.4766f, 0.0191f, 0x6E6B66, BezelLabel::Small, true},
     {"MICRO CASSETTE DRIVE", 0.8552f, 0.8362f, 0.0277f, 0x2A2A2C, BezelLabel::Small, true},
     {"REC", 0.9193f, 0.9255f, 0.0234f, 0x2A2A2C, BezelLabel::Small, true},
+}
+
+// The Olivetti M10's lid (1983), measured from a photograph (Wikimedia Commons, "Olivetti M10 in museum.jpg"): olive,
+// under a clear cover, with the numbers of the function keys under the display.
+inline constexpr BezelShape kOlivettiM10Shapes[] = {
+    {0.004f, 0.012f, 0.996f, 0.016f, BezelShape::Groove, 0},
+    {0.914f, 0.770f, 0.924f, 0.800f, BezelShape::RoundButton, 0x3A1214},
+};
+inline constexpr BezelLabel kOlivettiM10Labels[] = {
+    {"F1", 0.1910f, 0.8620f, 0.0220f, 0xE4E6D4, BezelLabel::Small, true},
+    {"F2", 0.2807f, 0.8620f, 0.0220f, 0xE4E6D4, BezelLabel::Small, true},
+    {"F3", 0.3704f, 0.8620f, 0.0220f, 0xE4E6D4, BezelLabel::Small, true},
+    {"F4", 0.4601f, 0.8620f, 0.0220f, 0xE4E6D4, BezelLabel::Small, true},
+    {"F5", 0.5498f, 0.8620f, 0.0220f, 0xE4E6D4, BezelLabel::Small, true},
+    {"F6", 0.6395f, 0.8620f, 0.0220f, 0xE4E6D4, BezelLabel::Small, true},
+    {"F7", 0.7292f, 0.8620f, 0.0220f, 0xE4E6D4, BezelLabel::Small, true},
+    {"F8", 0.8189f, 0.8620f, 0.0220f, 0xE4E6D4, BezelLabel::Small, true},
+    {"VITRINE", 0.9130f, 0.2620f, 0.0620f, 0xEEF0E2, BezelLabel::Plate, true},
+    {"M10", 0.9130f, 0.3450f, 0.0500f, 0xEEF0E2, BezelLabel::Plate, true},
+    {"BATTERY LOW", 0.9190f, 0.8500f, 0.0200f, 0xE4E6D4, BezelLabel::Small, true},
+};
+
+// The NEC PC-8201's top half (1983), measured from a photograph (Wikimedia Commons, "NEC PC-8201A -- top.jpg"):
+// off-white, the display in a green frame, and the function keys under it.
+inline constexpr BezelShape kPc8201Shapes[] = {
+    {0.0025f, 0.1137f, 0.0911f, 0.1206f, BezelShape::Groove, 0},
+    {0.8454f, 0.1137f, 0.9967f, 0.1206f, BezelShape::Groove, 0},
+    {0.0025f, 0.7262f, 0.0911f, 0.7332f, BezelShape::Groove, 0},
+    {0.8454f, 0.7262f, 0.9983f, 0.7332f, BezelShape::Groove, 0},
+    {0.0702f, 0.9049f, 0.1236f, 0.9675f, BezelShape::Plate, 0x8C8279},
+    {0.1520f, 0.9049f, 0.2306f, 0.9675f, BezelShape::Plate, 0x8C8279},
+    {0.2456f, 0.9049f, 0.3241f, 0.9675f, BezelShape::Plate, 0x8C8279},
+    {0.3392f, 0.9049f, 0.4177f, 0.9675f, BezelShape::Plate, 0x8C8279},
+    {0.4336f, 0.9049f, 0.5121f, 0.9675f, BezelShape::Plate, 0x8C8279},
+    {0.5255f, 0.9049f, 0.6048f, 0.9675f, BezelShape::Plate, 0x8C8279},
+    {0.8747f, 0.6265f, 0.8981f, 0.6520f, BezelShape::Plate, 0x4A2030},
+};
+inline constexpr BezelLabel kPc8201Labels[] = {
+    {"STOP", 0.0986f, 0.8724f, 0.0220f, 0x3A3835, BezelLabel::Small, true},
+    {"f·1", 0.1921f, 0.8724f, 0.0220f, 0x3A3835, BezelLabel::Small, true},
+    {"f·2", 0.2857f, 0.8724f, 0.0220f, 0x3A3835, BezelLabel::Small, true},
+    {"f·3", 0.3784f, 0.8724f, 0.0220f, 0x3A3835, BezelLabel::Small, true},
+    {"f·4", 0.4720f, 0.8724f, 0.0220f, 0x3A3835, BezelLabel::Small, true},
+    {"f·5", 0.5647f, 0.8724f, 0.0220f, 0x3A3835, BezelLabel::Small, true},
+    {"VITRINE", 0.9181f, 0.1833f, 0.0460f, 0x2A2927, BezelLabel::Plate, true},
+    {"PC-8201", 0.9181f, 0.2506f, 0.0360f, 0x2A2927, BezelLabel::Plate, true},
+    {"LOW BATTERY", 0.9156f, 0.6984f, 0.0220f, 0x3A3835, BezelLabel::Small, true},
 };
 
 // The Tandy 200's lid (1984), measured from a photograph (Wikimedia Commons, "Tandy 102 and 200.jpg"): the larger LCD in a
@@ -1471,6 +1518,12 @@ inline constexpr BezelModel kBezelModels[] = {
     {"t102", "Tandy 102", 0.203f, 0.3245f, 0.302f, 0.298f, 0.0876f, 0.136f, 0.857f, 0.05f, 0.0f,
      0xD9D6C9, 0x151517, bezel_detail::kTandy102Shapes, bezel_detail::kTandy102Labels, 0.02f, {BezelTube::Lcd},
      0.1676f},
+    {"m10", "Olivetti M10", 0.280f, 0.2825f, 0.420f, 0.413f, 0.1590f, 0.185f, 0.825f, 0.03f, 0.0f,
+     0x9DA083, 0x5A6052, bezel_detail::kOlivettiM10Shapes, bezel_detail::kOlivettiM10Labels, 0.02f, {BezelTube::Lcd},
+     0.1650f},
+    {"pc8201", "NEC PC-8201", 0.203f, 0.2986f, 0.330f, 0.594f, 0.0910f, 0.118f, 0.7285f, 0.02f, 0.0f,
+     0xDAD6C8, 0x5F7565, bezel_detail::kPc8201Shapes, bezel_detail::kPc8201Labels, 0.01f, {BezelTube::Lcd},
+     0.1546f},
     {"t200", "Tandy 200", 0.243f, 0.25f, 0.24f, 0.19f, 0.059f, 0.139f, 0.899f, 0.03f, 0.0f,
      0xD8D5CC, 0x5C5D52, bezel_detail::kTandy200Shapes, bezel_detail::kTandy200Labels, 0.01f, {BezelTube::Lcd},
      0.075f},

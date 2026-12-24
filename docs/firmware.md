@@ -556,6 +556,21 @@ file can also be chosen by hand for any id.
 | `trs80.aster` | Aster CT-80 ROM (14K: BASIC, then the boot ROM) | optional | no | `aster.rom`, 14336, `4d0a45d5a282b9f29aef8ecb3cdf6d1ca3c8cffd`, ideal |
 | `trs80.aster_chargen` | Aster CT-80 character generator (8K) | optional | no | `aster_chargen.bin`, 8192, `d3b36e232c529b95038d5ff3690a52045ba519e8`, ideal |
 | `trs80.max80` | Lobo MAX-80 boot ROM (512 bytes, E12) | optional | no | `max80.e12`, 512, `78663711c6100a67ef18382284565feda2bbbf77`, ideal |
+| `trs80.cp500` | Prologica CP-500 BASIC and monitor ROM (16K, CI111) | optional | no | `s_8407_cn62516n_cp500a_prologica_83.ci111`, 16384, `0eb07baee80f1ee1f28a609eb63a9245dcb68adb`, ideal |
+| `trs80.cp500_chargen` | Prologica CP-500 character generator (2K, CI36) | optional | no | `100.105.ci36`, 2048, `49176ceea6cc003efa04fad2f31829b9432fe10f`, ideal |
+| `trs80.meritum_0` | Meritum I BASIC ROM 0 (2K, IC7) | optional | no | `meritum rom_0.ic7`, 2048, `e91cedfe2ce7636d37d5b765e5bbc8168deaba77`, ideal |
+| `trs80.meritum_1` | Meritum BASIC ROM 1 (2K, IC8) | optional | no | `meritum rom_1.ic8`, 2048, `ccf31d3f9d02c3b68a0ee3be4984424df0e83ab0`, ideal |
+| `trs80.meritum_2` | Meritum BASIC ROM 2 (2K, IC9) | optional | no | `meritum rom_2.ic9`, 2048, `6dfdf3806ed2b6502e09a1b6922f21494134cc05`, ideal |
+| `trs80.meritum_3` | Meritum I BASIC ROM 3 (2K, IC10) | optional | no | `meritum rom_3.ic10`, 2048, `8c489670977892d7f2bfb098f5df0b4dfa8fbba6`, ideal |
+| `trs80.meritum_4` | Meritum I BASIC ROM 4 (2K, IC11) | optional | no | `meritum rom_4.ic11`, 2048, `232efbe23c3f5c2c6655466ebc0a51cf3697be9b`, ideal |
+| `trs80.meritum_5` | Meritum BASIC ROM 5 (2K, IC12) | optional | no | `meritum rom_5.ic12`, 2048, `20102de89a3ee4a65366bc2d62be94da984a156b`, ideal |
+| `trs80.meritum_6` | Meritum I extension ROM (2K, IC13) | optional | no | `meritum rom_6.ic13`, 2048, `05f67fed3c3f69ad210823460bacf40166cbf06e`, ideal |
+| `trs80.meritum_chargen` | Meritum I character generator (2K, IC72) | optional | no | `meritum char_gen.ic72`, 2048, `1274d14efad46e5397bd9952e1277ebee44e0491`, ideal |
+| `trs80.meritum2_0` | Meritum II BASIC ROM 0 (2K, IC7) | optional | no | `meritum2 01.ic7`, 2048, `dae8b14eb2ddb2a8b4458215180ebc0fb781816a`, ideal |
+| `trs80.meritum2_3` | Meritum II BASIC ROM 3 (2K, IC10) | optional | no | `meritum2 04.ic10`, 2048, `602f0ba1e1267f24620f993acac019ac6342a594`, ideal |
+| `trs80.meritum2_4` | Meritum II BASIC ROM 4 (2K, IC11) | optional | no | `meritum2 05.ic11`, 2048, `bd19187dd992168af43bd68055343d515f152624`, ideal |
+| `trs80.meritum2_6` | Meritum II disk ROM (2K, IC13) | optional | no | `meritum2 07.ic13`, 2048, `faace7353ffbef6587b1b9e7f8b312e0892e3427`, ideal |
+| `trs80.meritum2_chargen` | Meritum II character generator (4K, IC72) | optional | no | `meritum2 chargen.ic72`, 4096, `6e45a27f68c3491c403b4eafe45a108f348dd2fd`, ideal |
 
 ## Colour Genie EG2000 (`cgenie`)
 
@@ -1601,6 +1616,9 @@ The model's own ROM is needed.
 | `m100.rom` | TRS-80 Model 100: the ROM | optional | no | `Model 100 (m100rom.m12)`, 32768, `094dbc4ac5a4ea5cdf51a1ac581a40a9622bb25d`, ideal |
 | `m100.rom102` | Tandy 102: the ROM | optional | no | `Tandy 102 (m102rom.m12)`, 32768, `b6ede7735a361c80419f4c9c0e36e7d480c36d11`, ideal |
 | `m100.rom200` | Tandy 200: the ROM | optional | no | `Tandy 200 (t200rom.bin)`, 73728, `35d4e6a5fb8fc584419f57ec12b423f6021c0991`, ideal |
+| `m100.rom_m10` | Olivetti M10: the ROM | optional | no | `Olivetti M10 (m10rom.m12)`, 32768, `d58867276213116a79f7074109b7d7ce02e8a3af`, ideal |
+| `m100.rom_pc8201a` | NEC PC-8201A: the ROM | optional | no | `NEC PC-8201A (pc8201rom.rom)`, 32768, `96f33ff235db3028bf5296052acedbc94437c596`, ideal |
+| `m100.rom_pc8201` | NEC PC-8201: the ROM | optional | no | `NEC PC-8201 (3256a41-3b1 n 82 basic.rom0)`, 32768, `9886a973faa639ca9e0ba478790bab20e5163495`, ideal |
 
 ## Epson HX-20 (`hx20`)
 

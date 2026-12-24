@@ -19,6 +19,8 @@
 // the EG3014 expander's manual and MAME's drivers).
 // The LNW80 is LNW Research's: a Model I with its interface built in, a Z80A at 4 MHz or 1.77 MHz, 480 x 192 graphics and
 // colour at port &FE, and a second disk controller for double density (its technical and operations manuals).
+// The CP-500 is Prologica's Model III, with a machine code monitor in its ROM beneath the keyboard and the screen. The
+// Meritum I and II are Mera-Elzab's Model I's with a 2.5 MHz U880 and the boards in meritum.h.
 
 #include "cores/trs80/trs80.h"
 
@@ -29,6 +31,7 @@
 #include "cores/trs80/keyboard.h"
 #include "cores/trs80/lnw80_video.h"
 #include "cores/trs80/max80.h"
+#include "cores/trs80/meritum.h"
 #include "cores/trs80/tape.h"
 #include "cores/trs80/video.h"
 #include "devices/cpu/z80/z80.h"
@@ -93,6 +96,11 @@ constexpr std::int64_t kLnw80AutoLowTicks = kLnw80Hz;
 // 6845 makes 314 lines of 64 us, 49.8 Hz.
 constexpr int kAsterFastHz = 3'548'150;
 constexpr int kAsterFrameTicks = 71'304;
+// The Meritums count their picture and their processor from one 10 MHz crystal: 107 cells of 6 dots by 312 lines, and a
+// quarter of it (MAME's meritum.cpp).
+constexpr int kMeritumDotsPerCycle = 4;
+constexpr int kMeritumHz = 10'000'000 / kMeritumDotsPerCycle;
+constexpr int kMeritumFrameCycles = 107 * 6 * 312 / kMeritumDotsPerCycle;
 constexpr std::int64_t kNever = std::numeric_limits<std::int64_t>::max();
 
 enum class Machine {
@@ -107,7 +115,10 @@ enum class Machine {
   HT1080Z,
   HT1080Z2,
   LNW80,
-  CT80
+  CT80,
+  CP500,
+  MeritumI,
+  MeritumII
 };
 
 Machine machine_of(const std::string& value) {
@@ -144,6 +155,15 @@ Machine machine_of(const std::string& value) {
   if (value == "CT80") {
     return Machine::CT80;
   }
+  if (value == "CP500") {
+    return Machine::CP500;
+  }
+  if (value == "MeritumI") {
+    return Machine::MeritumI;
+  }
+  if (value == "MeritumII") {
+    return Machine::MeritumII;
+  }
   return Machine::LevelII;
 }
 
@@ -161,7 +181,9 @@ const SettingsSchema& sync_schema_instance() {
                "interface built in, a 4 MHz clock, and 480 x 192 graphics with eight colours. The Aster CT-80 is Dutch: "
                "64K, 80-track drives, and a second memory map with an 80 x 25 screen for CP/M. The Lobo MAX-80 is American, with "
                "128K, a 5 MHz Z80B, an 80 x 24 screen and drives of both sizes: it has no BASIC in ROM, and starts from an "
-               "LDOS or CP/M disk of its own.",
+               "LDOS or CP/M disk of its own. The CP-500 is Prologica's Model III from Brazil, with a machine code "
+               "monitor. The Meritum I and II are Polish, from Mera-Elzab: Model I's with a 2.5 MHz processor, a "
+               "printer port and Polish letters, the II with 48K and a disk unit.",
                "LevelII", {{"LevelI", "Model I (Level I BASIC, 4K)"},
                            {"LevelII", "Model I (Level II BASIC, 16K)"},
                            {"ModelIII", "Model III (48K)"},
@@ -174,7 +196,10 @@ const SettingsSchema& sync_schema_instance() {
                            {"HT1080Z2", "HT-1080Z Series II"},
                            {"LNW80", "LNW Research LNW80"},
                            {"CT80", "Aster CT-80"},
-                           {"MAX80", "Lobo MAX-80"}});
+                           {"MAX80", "Lobo MAX-80"},
+                           {"CP500", "Prologica CP-500"},
+                           {"MeritumI", "Mera-Elzab Meritum I"},
+                           {"MeritumII", "Mera-Elzab Meritum II"}});
     s.add_bool("expansion_interface", "Expansion Interface",
                "The Model I's Expansion Interface: 32K more RAM (48K in all), the 25 ms interrupt, the "
                "FD1771 disk controller and the printer port. Without it the Model I has 16K, no disks and "
@@ -255,12 +280,13 @@ struct Setup {
   int frame_cycles = kModelIFrameCycles;
   int ram_kb = 16;
   bool graphics_board = false;
-  std::vector<std::uint8_t> rom;      // 0x3800 bytes, &FF where the machine has none
+  std::vector<std::uint8_t> rom;      // 0x3800 bytes (the CP-500 0x4000), &FF where the machine has none
   std::vector<std::uint8_t> chargen;  // 1K (Model I) or 2K (Model III, HT-1080Z)
   bool pal = false;                   // a Video Genie with a 50 Hz picture
 
   // The Model III and its successors, whose ports, keyboard and interrupts are the Model III's.
-  [[nodiscard]] bool model_iii() const { return machine == Machine::ModelIII || model_4(); }
+  [[nodiscard]] bool model_iii() const { return machine == Machine::ModelIII || cp500() || model_4(); }
+  [[nodiscard]] bool cp500() const { return machine == Machine::CP500; }
   // The Model 4 and the 4P: the options register, 80 columns, the fast clock and the sound port.
   [[nodiscard]] bool model_4() const { return machine == Machine::Model4 || model_4p(); }
   [[nodiscard]] bool model_4p() const { return machine == Machine::Model4P; }
@@ -275,6 +301,8 @@ struct Setup {
   // A CPU clock that a program or a key changes: time is counted in ticks of a faster one.
   [[nodiscard]] bool variable_clock() const { return model_4() || lnw80() || aster(); }
   [[nodiscard]] bool aster() const { return machine == Machine::CT80; }
+  [[nodiscard]] bool meritum() const { return machine == Machine::MeritumI || meritum_ii(); }
+  [[nodiscard]] bool meritum_ii() const { return machine == Machine::MeritumII; }
   [[nodiscard]] bool takes_expansion() const { return machine == Machine::LevelII || genie(); }
   [[nodiscard]] bool seven_bit() const { return machine == Machine::LevelII || genie(); }
   // The Video Genie of 1980 has seven video RAMs: bit 6 is not stored, and there is no lower case.
@@ -283,6 +311,7 @@ struct Setup {
     return model_iii() ? Rational{60, 1}
            : lnw80()   ? Rational{kLnw80Hz, kLnw80FrameTicks}
            : aster()   ? Rational{kAsterFastHz, kAsterFrameTicks}
+           : meritum() ? Rational{kMeritumHz, kMeritumFrameCycles}
            : pal ? Rational{10'480'000, 209'664} : Rational{10'644'500, 177'408};
   }
 };
@@ -374,6 +403,33 @@ Setup make_setup(const CoreCreateParams& params) {
     s.frame_cycles = kModel4FrameTicks;
     s.ram_kb = sync.get_string("model4_memory") == "128" ? 128 : 64;
     s.graphics_board = sync.get_bool("graphics_board");
+  } else if (s.meritum()) {
+    constexpr std::size_t kRomBytes = 0x800;
+    static constexpr const char* kMeritumI[] = {"trs80.meritum_0", "trs80.meritum_1", "trs80.meritum_2",
+                                                "trs80.meritum_3", "trs80.meritum_4", "trs80.meritum_5",
+                                                "trs80.meritum_6"};
+    static constexpr const char* kMeritumII[] = {"trs80.meritum2_0", "trs80.meritum_1",  "trs80.meritum_2",
+                                                 "trs80.meritum2_3", "trs80.meritum2_4", "trs80.meritum_5",
+                                                 "trs80.meritum2_6"};
+    std::size_t at = 0;
+    for (const char* id : s.meritum_ii() ? kMeritumII : kMeritumI) {
+      const auto part = require_firmware(params, id, kRomBytes);
+      std::copy(part.begin(), part.end(), s.rom.begin() + static_cast<std::ptrdiff_t>(at));
+      at += kRomBytes;
+    }
+    s.chargen = s.meritum_ii() ? require_firmware(params, "trs80.meritum2_chargen", 0x1000)
+                               : require_firmware(params, "trs80.meritum_chargen", 0x800);
+    s.cpu_hz = kMeritumHz;
+    s.cpu_hz_exact = kMeritumHz;
+    s.frame_cycles = kMeritumFrameCycles;
+    s.ram_kb = s.meritum_ii() ? 48 : 16;
+  } else if (s.cp500()) {
+    s.rom = require_firmware(params, "trs80.cp500", 0x4000);
+    s.chargen = require_firmware(params, "trs80.cp500_chargen", 0x800);
+    s.cpu_hz = kModelIIICpuHz;
+    s.cpu_hz_exact = kModelIIICpuHz;
+    s.frame_cycles = kModelIIIFrameCycles;
+    s.ram_kb = 48;
   } else {
     auto a = require_firmware(params, "trs80.m3a", 0x2000);
     auto b = require_firmware(params, "trs80.m3b", 0x1000);
@@ -389,7 +445,7 @@ Setup make_setup(const CoreCreateParams& params) {
   }
   const auto& drives = sync.get_string("disk_drives");
   s.drive_count = drives == "None" ? 0 : drives == "1" ? 1 : 2;
-  if (s.machine == Machine::LevelI || (s.takes_expansion() && !s.expansion)) {
+  if (s.machine == Machine::LevelI || s.machine == Machine::MeritumI || (s.takes_expansion() && !s.expansion)) {
     s.drive_count = 0;
   }
   return s;
@@ -430,7 +486,10 @@ class Trs80 final : public Core,
 public:
   explicit Trs80(const CoreCreateParams& params)
       : setup_(make_setup(params)), cpu_(Link{this}),
-        video_(setup_.model_iii() ? Video::Machine::ModelIII : Video::Machine::ModelI, setup_.chargen),
+        video_(setup_.model_iii() ? Video::Machine::ModelIII
+               : setup_.meritum() ? Video::Machine::Meritum
+                                  : Video::Machine::ModelI,
+               setup_.chargen),
         lnw80_video_(setup_.chargen), aster_video_(setup_.chargen), controller_def_("TRS-80 Controller"), synth_(4096) {
     const auto& sync = params.sync_settings;
     ram_.assign(static_cast<std::size_t>(setup_.ram_kb) * 1024, 0);
@@ -445,7 +504,8 @@ public:
     for (const auto& k : setup_.genie()   ? trs80::genie_keys(setup_.machine == Machine::GenieII)
                          : setup_.lnw80() ? trs80::lnw80_keys()
                          : setup_.aster() ? trs80::aster_keys()
-                                          : trs80::keys()) {
+                         : setup_.meritum() ? trs80::meritum_keys()
+                                            : trs80::keys()) {
       Contact c;
       c.index = controller_def_.add_button(k.control, "Keyboard");
       c.row = k.row;
@@ -488,6 +548,10 @@ public:
       if (sync.get_bool("ct80_ram_disk")) {
         ram_disk_.assign(kAsterRamDiskBytes, 0);
       }
+    }
+    if (setup_.meritum()) {
+      btn_nmi_ = controller_def_.add_button("Key NMI", "Keyboard");
+      fit_meritum_boards();
     }
     btn_reset_ = controller_def_.add_button("Reset", "Power");
     btn_power_ = controller_def_.add_button("Power", "Power");
@@ -570,6 +634,11 @@ public:
       const int width = aster_width_;
       return {picture_.data(), width, trs80::AsterVideo::kHeight, width, 800, 600, 1};
     }
+    if (setup_.meritum()) {
+      // the screen is 38.4 of the line's 52 us that show, and 192 of 288 lines: a tube's 4:3
+      return {picture_.data(), framed_width(wide_), kFramedHeight, framed_width(wide_), framed_width(false),
+              kMeritumScreenHeight * kFramedHeight / Video::kHeight, 1};
+    }
     // the screen in its black border, the aspect as the screen alone had it (366 or 436 virtual lines for its
     // 192), scaled to the framed picture
     const int width = framed_width(wide_);
@@ -581,6 +650,7 @@ public:
   // The picture is the 64 x 16 screen inside the black border a monitor shows round it: an eighth of the screen's
   // width either side and 24 lines above and below (the TRS-80 draws no border colour; its tube is black there).
   static constexpr int kBorderLines = 24;
+  static constexpr int kMeritumScreenHeight = 260;  // what its 384 dots' width makes of the 192 lines
   static constexpr int kFramedHeight = Video::kHeight + 2 * kBorderLines;
   static constexpr int kLnw80Border = trs80::Lnw80Video::kWidth / 8;
   static constexpr int kLnw80FramedWidth = trs80::Lnw80Video::kWidth + 2 * kLnw80Border;
@@ -669,6 +739,9 @@ public:
       }
       alpha_lock_held_ = lock;
     }
+    if (meritum_) {
+      meritum_->nmi_key(input.pressed(btn_nmi_));
+    }
     read_controls(input);
     polled_ = false;
     update_irq();
@@ -690,7 +763,11 @@ public:
         set_frame_time(frame_end);  // the reset button holds the CPU; the rest of the machine runs
         break;
       }
+      const auto before = cpu_.TotalExecutedCycles;
       cpu_.ExecuteOne();
+      if (meritum_) {
+        meritum_->run(static_cast<int>(cpu_.TotalExecutedCycles - before));
+      }
       if (cpu_.FlagW && disk_) {
         disk_->catch_up(now());  // the disk runs while /WAIT holds the CPU
         if (setup_.model_4() && wait_on_ && now() >= wait_until_) {
@@ -736,6 +813,9 @@ public:
     } else if (flags.render_video && setup_.genie()) {
       wide_ = video_cut_;
       video_.render_genie(video_ram_.data(), {video_cut_, page_, setup_.capitals_only()}, screen_.data());
+      frame_screen();
+    } else if (flags.render_video && setup_.meritum()) {
+      video_.render_meritum(video_ram_.data(), wide_, screen_.data());
       frame_screen();
     } else if (flags.render_video) {
       video_.render(video_ram_.data(), wide_, setup_.seven_bit(), screen_.data());
@@ -1064,6 +1144,12 @@ public:
     }
   }
 
+  // The CP-500 reads the second half of each 4K of its ROM while a flip-flop holds address line 11 up: how the monitor
+  // beneath the keyboard and the screen is copied into RAM.
+  [[nodiscard]] std::uint8_t model3_rom(std::uint16_t a) const {
+    return setup_.rom[a | (rom_shifted_ ? 0x800u : 0u)];
+  }
+
   [[nodiscard]] std::uint8_t read(std::uint16_t a) {
     if (setup_.model_4()) {
       return read_model4(a);
@@ -1090,7 +1176,7 @@ public:
       return keyboard_read(static_cast<std::uint8_t>(a));
     }
     if (setup_.model_iii()) {
-      return a == 0x37E8 || a == 0x37E9 ? printer_status() : setup_.rom[a];
+      return a == 0x37E8 || a == 0x37E9 ? printer_status() : model3_rom(a);
     }
     if (setup_.expansion && a >= 0x37E0 && a <= 0x37EF) {
       return interface_read(a);
@@ -1149,7 +1235,7 @@ public:
       return keyboard_peek(a);
     }
     if (setup_.model_iii()) {
-      return a == 0x37E8 || a == 0x37E9 ? printer_status() : setup_.rom[a];
+      return a == 0x37E8 || a == 0x37E9 ? printer_status() : model3_rom(a);
     }
     if (setup_.expansion && a >= 0x37E0 && a <= 0x37EF) {
       return interface_peek(a);
@@ -1225,6 +1311,9 @@ public:
         p = static_cast<std::uint8_t>(p & 0xFC);  // (four addresses each)
       }
     }
+    if (meritum_ && p != 0xFF) {
+      return meritum_->read(p);
+    }
     if (!setup_.model_iii()) {
       if (setup_.lnw80() && p == 0xFE) {
         return port_fe_;
@@ -1266,6 +1355,7 @@ public:
     case 0xF5:
     case 0xF6:
     case 0xF7:
+      rom_shifted_ = setup_.cp500() && !rom_shifted_;
       return 0xFF;
     case 0xF8:
     case 0xF9:
@@ -1289,6 +1379,8 @@ public:
     if (!setup_.model_iii()) {
       if (p == 0xFF) {
         port_ff_write_model1(v);
+      } else if (meritum_) {
+        meritum_->write(p, v);
       } else if (setup_.genie()) {
         out_genie(p, v);
       } else if (setup_.lnw80() && p == 0xFE) {
@@ -1657,6 +1749,26 @@ public:
     }
   }
 
+  // ---- the Meritum's boards ----
+
+  void fit_meritum_boards() {
+    trs80::Meritum::Events events;
+    events.non_maskable = [this](bool on) { cpu_.SetNonMaskableInterrupt(on); };
+    events.interrupt = [this](bool on) {
+      irq_latch_ = static_cast<std::uint8_t>(on ? 1 : 0);
+      update_irq();
+    };
+    events.print = [this](std::uint8_t v) { printer_write(v); };
+    meritum_ = std::make_unique<trs80::Meritum>(kMeritumDotsPerCycle, std::move(events));
+    meritum_->set_printer(printer_fitted_);
+    if (setup_.drive_count > 0) {
+      // (its drives are held where the other machines' are)
+      meritum_->connect(std::make_unique<trs80::MeritumDiskUnit>(setup_.cpu_hz, [this](int unit) {
+        return disk_ && unit < disk_->drive_count() ? &disk_->drive(unit) : nullptr;
+      }));
+    }
+  }
+
   // ---- the printer ----
 
   // Bit 7 busy, 6 out of paper, 5 selected, 4 no fault: every Level II ROM prints when it finds &3x (&05D1).
@@ -1898,9 +2010,13 @@ public:
       ram_disk_address_ = 0;
       aster_video_.reset();
     }
-    rtc_next_ = now() + rtc_interval_;
+    rom_shifted_ = false;
+    rtc_next_ = meritum_ ? kNever : now() + rtc_interval_;
     if (disk_) {
       disk_->reset(now());
+    }
+    if (meritum_) {
+      meritum_->reset();
     }
     deck_.stop(false);
     deck2_.stop(false);
@@ -1982,6 +2098,10 @@ public:
     }
     schedule_tape();
   }
+  // A Meritum's tapes run as much faster as its processor does, since the ROM's timing loops are the Model I's.
+  [[nodiscard]] double cassette_speed() const {
+    return setup_.meritum() ? setup_.cpu_hz_exact / kModelICpuHzExact : 1.0;
+  }
   void load_tape(std::size_t d) {
     in_deck_[d] = tapes_[d].current();
     const auto* e = tapes_[d].current_entry();
@@ -2051,7 +2171,7 @@ public:
     try {
       const bool cas =
           name.size() >= 4 && (name.ends_with(".cas") || name.ends_with(".CAS")) && trs80::is_trs80_cas(image, fast);
-      blocks = cas ? trs80::read_trs80_cas(image) : devices::read_tape(image);
+      blocks = cas ? trs80::read_trs80_cas(image, cassette_speed()) : devices::read_tape(image);
     } catch (const devices::TapeFormatError& e) {
       throw std::runtime_error(e.what());
     }
@@ -2294,8 +2414,9 @@ public:
 
   // ---- DriveLight, DriveActivity, DiskInfo ----
 
-  [[nodiscard]] bool light_on() const override { return deck_.playing() || deck2_.playing() || (disk_ && disk_->busy()); }
-  [[nodiscard]] std::string light_label() const override { return disk_ && disk_->busy() ? "Disk" : "Tape"; }
+  [[nodiscard]] bool disk_busy() const { return (disk_ && disk_->busy()) || (meritum_ && meritum_->disk_busy()); }
+  [[nodiscard]] bool light_on() const override { return deck_.playing() || deck2_.playing() || disk_busy(); }
+  [[nodiscard]] std::string light_label() const override { return disk_busy() ? "Disk" : "Tape"; }
   [[nodiscard]] std::vector<DriveActivity::Drive> drives() const override {
     std::vector<DriveActivity::Drive> out;
     if (!disk_) {
@@ -2354,6 +2475,9 @@ public:
     }
     if (setup_.aster()) {
       return trs80::aster_keyboard_rows();
+    }
+    if (setup_.meritum()) {
+      return trs80::meritum_keyboard_rows();
     }
     return setup_.model_4() ? trs80::model4_keyboard_rows() : trs80::keyboard_rows(setup_.model_iii());
   }
@@ -2647,6 +2771,12 @@ public:
           }
         });
       }
+      if (setup_.cp500()) {
+        ar.section("cp500", 1, [&] { ar.sync("rom_shifted", rom_shifted_); });
+      }
+      if (meritum_) {
+        meritum_->sync_state(ar);
+      }
       ar.section("cpu", 1, [&] { cpu_.sync_state(ar); });
       ar.section("tape", 1, [&] {
         tapes_[0].sync_state(ar, "trs80/tape");
@@ -2699,7 +2829,10 @@ public:
   static constexpr std::size_t kFirstDeckButtons = 6;
   std::array<bool, 10> tape_held_{};  // the first deck's buttons, then the second's
   std::size_t btn_reset_ = 0, btn_power_ = 0, btn_page_ = 0, btn_video_cut_ = 0, btn_speed_ = 0,
-              btn_alpha_lock_ = 0;
+              btn_alpha_lock_ = 0, btn_nmi_ = 0;
+
+  bool rom_shifted_ = false;  // the CP-500's flip-flop, which every read of its disk's select port turns over
+  std::unique_ptr<trs80::Meritum> meritum_;
 
   // the Aster CT-80
   std::vector<std::uint8_t> ram_disk_;  // empty when the board isn't fitted
@@ -2868,7 +3001,8 @@ public:
       constexpr std::string_view kMaker = "TRS-80 ";
       const auto name = preset.label.substr(kMaker.size());
       if (name.starts_with("EACA") || name.starts_with("HT-") || name.starts_with("LNW") ||
-          name.starts_with("Aster") || name.starts_with("Lobo")) {
+          name.starts_with("Aster") || name.starts_with("Lobo") || name.starts_with("Prologica") ||
+          name.starts_with("Mera-Elzab")) {
         preset.label = name;
       }
     }
@@ -2901,7 +3035,8 @@ public:
                                 "Interface), Model III, Model 4 and Model 4P: BASIC, cassette and disks. With them "
                                 "EACA's compatibles: the Video Genie, sold as Dick Smith's System 80 and the PMC-80, "
                                 "the Genie I and II, and Hungary's HT-1080Z; LNW Research's LNW80; and the Dutch "
-                                "Aster CT-80 and Lobo's MAX-80, which run CP/M too.",
+                                "Aster CT-80 and Lobo's MAX-80, which run CP/M too. From further off come Prologica's "
+                                "CP-500, Brazil's Model III, and Poland's Meritum I and II.",
                                 "Tandy", 1977};
     return kInfo;
   }
@@ -2919,6 +3054,9 @@ public:
         {"MAX80", "Zilog Z80B, 5.07 MHz", "Motorola 6845 CRTC", "beeper", "128K",
          "5.25-inch and 8-inch disk (Fujitsu MB8876)"},
         {"HT1080Z|HT1080Z2", "Zilog Z80, 1.75 MHz", "", "AY-3-8910", "16K or 48K", ""},
+        {"CP500", "Zilog Z80, 2.03 MHz", "", "", "48K", "cassette, 5.25-inch disk (WD1793)"},
+        {"MeritumI", "MME U880, 2.5 MHz", "", "", "16K", "cassette"},
+        {"MeritumII", "MME U880, 2.5 MHz", "", "", "48K", "cassette, 5.25-inch disk"},
     };
     return kParts;
   }
@@ -3050,6 +3188,67 @@ public:
          "Lobo MAX-80 boot ROM (512 bytes, E12)",
          false,
          {{"78663711c6100a67ef18382284565feda2bbbf77", 512, "max80.e12", S::Ideal}}},
+        {"trs80.cp500",
+         "Prologica CP-500 BASIC and monitor ROM (16K, CI111)",
+         false,
+         {{"0eb07baee80f1ee1f28a609eb63a9245dcb68adb", 16384, "s_8407_cn62516n_cp500a_prologica_83.ci111",
+           S::Ideal}}},
+        {"trs80.cp500_chargen",
+         "Prologica CP-500 character generator (2K, CI36)",
+         false,
+         {{"49176ceea6cc003efa04fad2f31829b9432fe10f", 2048, "100.105.ci36", S::Ideal}}},
+        {"trs80.meritum_0",
+         "Meritum I BASIC ROM 0 (2K, IC7)",
+         false,
+         {{"e91cedfe2ce7636d37d5b765e5bbc8168deaba77", 2048, "meritum rom_0.ic7", S::Ideal}}},
+        {"trs80.meritum_1",
+         "Meritum BASIC ROM 1 (2K, IC8)",
+         false,
+         {{"ccf31d3f9d02c3b68a0ee3be4984424df0e83ab0", 2048, "meritum rom_1.ic8", S::Ideal}}},
+        {"trs80.meritum_2",
+         "Meritum BASIC ROM 2 (2K, IC9)",
+         false,
+         {{"6dfdf3806ed2b6502e09a1b6922f21494134cc05", 2048, "meritum rom_2.ic9", S::Ideal}}},
+        {"trs80.meritum_3",
+         "Meritum I BASIC ROM 3 (2K, IC10)",
+         false,
+         {{"8c489670977892d7f2bfb098f5df0b4dfa8fbba6", 2048, "meritum rom_3.ic10", S::Ideal}}},
+        {"trs80.meritum_4",
+         "Meritum I BASIC ROM 4 (2K, IC11)",
+         false,
+         {{"232efbe23c3f5c2c6655466ebc0a51cf3697be9b", 2048, "meritum rom_4.ic11", S::Ideal}}},
+        {"trs80.meritum_5",
+         "Meritum BASIC ROM 5 (2K, IC12)",
+         false,
+         {{"20102de89a3ee4a65366bc2d62be94da984a156b", 2048, "meritum rom_5.ic12", S::Ideal}}},
+        {"trs80.meritum_6",
+         "Meritum I extension ROM (2K, IC13)",
+         false,
+         {{"05f67fed3c3f69ad210823460bacf40166cbf06e", 2048, "meritum rom_6.ic13", S::Ideal}}},
+        {"trs80.meritum_chargen",
+         "Meritum I character generator (2K, IC72)",
+         false,
+         {{"1274d14efad46e5397bd9952e1277ebee44e0491", 2048, "meritum char_gen.ic72", S::Ideal}}},
+        {"trs80.meritum2_0",
+         "Meritum II BASIC ROM 0 (2K, IC7)",
+         false,
+         {{"dae8b14eb2ddb2a8b4458215180ebc0fb781816a", 2048, "meritum2 01.ic7", S::Ideal}}},
+        {"trs80.meritum2_3",
+         "Meritum II BASIC ROM 3 (2K, IC10)",
+         false,
+         {{"602f0ba1e1267f24620f993acac019ac6342a594", 2048, "meritum2 04.ic10", S::Ideal}}},
+        {"trs80.meritum2_4",
+         "Meritum II BASIC ROM 4 (2K, IC11)",
+         false,
+         {{"bd19187dd992168af43bd68055343d515f152624", 2048, "meritum2 05.ic11", S::Ideal}}},
+        {"trs80.meritum2_6",
+         "Meritum II disk ROM (2K, IC13)",
+         false,
+         {{"faace7353ffbef6587b1b9e7f8b312e0892e3427", 2048, "meritum2 07.ic13", S::Ideal}}},
+        {"trs80.meritum2_chargen",
+         "Meritum II character generator (4K, IC72)",
+         false,
+         {{"6e45a27f68c3491c403b4eafe45a108f348dd2fd", 4096, "meritum2 chargen.ic72", S::Ideal}}},
     };
     return kFirmware;
   }
@@ -3092,6 +3291,7 @@ public:
         {"Key Caret", "'"},
         {"Key Escape", "`"},
         {"Key Shift Lock", "Caps Lock"},
+        {"Key NMI", "Insert"},
     };
     for (char c = '0'; c <= '9'; ++c) {
       b[std::string("Key ") + c] = std::string(1, c);

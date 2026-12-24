@@ -430,6 +430,9 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   card[2] = 0x55;
   card[3] = 0xAA;
   CHECK(first("g/x.bin", card) == "segaai");
+  CHECK(recognise("Olivetti M10/x.co", "x.co", {}, 0).machines.front().preset == "m10");
+  CHECK(recognise("NEC PC-8201A/x.ba", "x.ba", {}, 0).machines.front().preset == "pc8201a");
+  CHECK(recognise("NEC PC-8201/x.ba", "x.ba", {}, 0).machines.front().preset == "pc8201");
   CHECK(first("Tandy TRS-80 Model III/x.cas", bytes("")) == "trs80");
   CHECK(first("Tomy Tutor & Pyuuta - Games/x.bin", bytes("")) == "tutor");
   CHECK(recognise("Tomy Pyuuta/x.bin", "x.bin", {}, 0).machines.front().preset == "pyuuta");
@@ -544,6 +547,8 @@ TEST_CASE("The shelf tells the machines that share DMK images by the disk's shap
   CHECK(preset("Tandy TRS-80 Model III", dmk(40, 0x1900)) == "modeliii");
   CHECK(preset("Aster CT-80", dmk(80, 0x1900)) == "ct80");
   CHECK(preset("Lobo MAX-80", dmk(77, 0x2940)) == "max80");
+  CHECK(preset("Prologica CP-500", dmk(40, 0x1900)) == "cp500");
+  CHECK(preset("Mera-Elzab Meritum II", dmk(40, 0x1900)) == "meritumii");
 }
 
 TEST_CASE("The presets the shelf asks for exist", "[shelf]") {

@@ -3,6 +3,8 @@
 
 #include "cores/m100/serial_computer.h"
 
+#include "cores/m100/nec_basic.h"
+
 #include <algorithm>
 #include <array>
 
@@ -85,13 +87,13 @@ std::optional<std::string> list_program(std::span<const std::uint8_t> file, std:
   return out;
 }
 
-void SerialComputer::insert(std::span<const std::uint8_t> file, std::span<const std::uint8_t> rom) {
+void SerialComputer::insert(std::span<const std::uint8_t> file, std::span<const std::uint8_t> rom, bool nec) {
   text_.clear();
   rewind();
   if (file.empty()) {
     return;
   }
-  const auto listing = list_program(file, rom);
+  const auto listing = nec ? list_nec_program(file, rom) : list_program(file, rom);
   const auto send = [&](std::uint8_t byte) {
     if (byte != kLineFeed && byte != kEndOfFile) {
       text_.push_back(byte);

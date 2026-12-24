@@ -7,12 +7,14 @@
 
 #include <cstddef>
 #include <deque>
+#include <map>
 #include <string>
 #include <string_view>
 #include <vector>
 
 namespace vitrine::emu {
 class Core;
+class OnScreenKeyboard;
 class TapeDeckStatus;
 } // namespace vitrine::emu
 
@@ -62,7 +64,10 @@ private:
   void press(const std::vector<std::size_t>& keys, bool keep_modifiers = false);
 
   std::vector<std::string> names_;
+  void learn_legends(const emu::OnScreenKeyboard* keyboard);
+
   std::string system_;
+  std::map<char, std::vector<std::size_t>> legends_; // for a keyboard that says itself what is where
   int hold_; // frames a key is down, and up after it
   const emu::TapeDeckStatus* deck_ = nullptr;
   double tape_at_ = -1;    // where the tape was in the frame before

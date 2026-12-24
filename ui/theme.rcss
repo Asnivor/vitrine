@@ -3246,6 +3246,41 @@ body .dropdown-sheet {
 .osk.hx20 .osk-label { color: #f2efe8; font-size: 14dp; line-height: 14dp; }
 .osk.hx20 .osk-key.modifier .osk-label, .osk.hx20 .osk-key.shift .osk-label { font-size: 10dp; line-height: 11dp; }
 
+/* The Olivetti M10 (cores/m100/keyboard.cpp): grey keys in a brown case. */
+.osk.m10 { background-color: #5a5248f2; border-color: #776e62; }
+.osk.m10 .osk-row { height: 46dp; }
+.osk.m10 .osk-key {
+  height: 42dp; border-radius: 4dp; color: #f2f2f0;
+  background-color: #46474a; border: 1dp #66686c; border-bottom-color: #232426; border-right-color: #232426;
+}
+.osk.m10 .osk-key:hover { background-color: #585a5e; }
+.osk.m10 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; }
+.osk.m10 .lg-main1 { left: 6dp; bottom: 4dp; font-size: 14dp; color: #f2f2f0; }
+.osk.m10 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 9dp; text-align: center; }
+.osk.m10 .lg-top1 { left: 6dp; top: 3dp; font-size: 11dp; color: #f2f2f0; }
+.osk.m10 .lg-topright1 { right: 5dp; top: auto; bottom: 4dp; font-size: 10dp; color: #46474a; background-color: #f2f2f0; }
+.osk.m10 .osk-label { color: #f2f2f0; font-size: 14dp; line-height: 14dp; }
+.osk.m10 .osk-key.modifier .osk-label, .osk.m10 .osk-key.shift .osk-label { font-size: 10dp; line-height: 11dp; }
+
+/* The NEC PC-8201 (cores/m100/keyboard.cpp): grey-brown keys, the letters' lighter, in an off-white case. */
+.osk.pc8201 { background-color: #d8d4c6f2; border-color: #f3f1e8; }
+.osk.pc8201 .osk-row { height: 46dp; }
+.osk.pc8201 .osk-key {
+  height: 42dp; border-radius: 4dp; color: #26231f;
+  background-color: #b5aa9b; border: 1dp #cbc1b3; border-bottom-color: #7c7266; border-right-color: #7c7266;
+}
+.osk.pc8201 .osk-key:hover { background-color: #c6bcae; }
+.osk.pc8201 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; }
+.osk.pc8201 .lg-main1 { left: 6dp; bottom: 4dp; font-size: 14dp; color: #26231f; }
+.osk.pc8201 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 9dp; text-align: center; }
+.osk.pc8201 .lg-top1 { left: 6dp; top: 3dp; font-size: 11dp; color: #26231f; }
+.osk.pc8201 .lg-topright1 { right: 5dp; top: auto; bottom: 4dp; font-size: 10dp; color: #b5aa9b; background-color: #26231f; }
+.osk.pc8201 .osk-label { color: #26231f; font-size: 14dp; line-height: 14dp; }
+.osk.pc8201 .osk-key.modifier .osk-label, .osk.pc8201 .osk-key.shift .osk-label { font-size: 10dp; line-height: 11dp; }
+.osk.pc8201 .osk-key.modifier, .osk.pc8201 .osk-key.shift { background-color: #766a5e; border-color: #8f8376; }
+.osk.pc8201 .osk-key.modifier .osk-label, .osk.pc8201 .osk-key.shift .osk-label, .osk.pc8201 .osk-key.modifier .lg-main1, .osk.pc8201 .osk-key.modifier .lg-top1 { color: #f2f0ea; }
+.osk.pc8201 .osk-key.modifier.down, .osk.pc8201 .osk-key.shift.down { background-color: #4a6cf7; border-color: #7f9bff; }
+
 /* The Z 9001 and KC 87 (cores/kc87/keyboard.cpp): small black keys and beige ones on a silver panel. */
 .osk.kc87 { background-color: #b9b7b4f2; border-color: #e6e6e4; }
 .osk.kc87 .osk-row { height: 46dp; }

@@ -338,6 +338,8 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/trs80/tests/lnw80_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/trs80/tests/ct80_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/trs80/tests/max80_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/trs80/tests/cp500_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/trs80/tests/meritum_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/trs80m2/tests/trs80m2_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/cgenie/tests/cgenie_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/tests/trs80_format_tests.cpp

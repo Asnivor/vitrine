@@ -22,7 +22,12 @@ struct M100Program {
 };
 [[nodiscard]] std::optional<M100Program> read_m100_program(std::span<const std::uint8_t> file);
 
-// The program as CSAVEM would have recorded it, for CLOADM and RUNM "CAS:". Throws TapeFormatError for anything else.
-[[nodiscard]] std::vector<TapeBlock> read_m100_co(std::span<const std::uint8_t> file, std::string_view name);
+// Whose tape: the Model 100's and the Olivetti M10's, or the NEC PC-8201's, whose bits are longer and have pilot tones.
+enum class M100Tape : std::uint8_t { Tandy, Nec };
+
+// The program as CSAVEM (or the PC-8201's BSAVE "CAS:") would have recorded it, for CLOADM and RUNM "CAS:" (or BLOAD).
+// Throws TapeFormatError for anything else.
+[[nodiscard]] std::vector<TapeBlock> read_m100_co(std::span<const std::uint8_t> file, std::string_view name,
+                                                  M100Tape tape = M100Tape::Tandy);
 
 } // namespace vitrine::devices

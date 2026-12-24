@@ -171,6 +171,11 @@ constexpr FolderWord kFolders[] = {
     {"hx20", "hx20"},
     {"sega ai", "segaai"},
     {"segaai", "segaai"},
+    {"olivetti m10", "m100", "m10"},
+    {"pc-8201a", "m100", "pc8201a"},
+    {"pc8201a", "m100", "pc8201a"},
+    {"pc-8201", "m100", "pc8201"},
+    {"pc8201", "m100", "pc8201"},
     {"video genie", "trs80", "videogenie"},
     {"system 80", "trs80", "videogenie"},
     {"system-80", "trs80", "videogenie"},
@@ -185,6 +190,11 @@ constexpr FolderWord kFolders[] = {
     {"ct-80", "trs80", "ct80"},
     {"max-80", "trs80", "max80"},
     {"lobo max80", "trs80", "max80"},
+    {"cp-500", "trs80", "cp500"},
+    {"cp500", "trs80", "cp500"},
+    {"meritum ii", "trs80", "meritumii"},
+    {"meritum 2", "trs80", "meritumii"},
+    {"meritum", "trs80", "meritumi"},
     {"trs-80 model iii", "trs80", "modeliii"},
     {"trs-80 model ii", "trs80m2", "model2"},
     {"trs-80 model 2", "trs80m2", "model2"},
@@ -1377,7 +1387,8 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   }
   if (core == "trs80") {
     const auto folder = folder_core(path);
-    if (folder.core == core && (folder.preset == "ct80" || folder.preset == "max80" || folder.preset == "modeliii")) {
+    if (folder.core == core && (folder.preset == "ct80" || folder.preset == "max80" || folder.preset == "modeliii" ||
+                                folder.preset == "cp500" || folder.preset == "meritumii")) {
       return std::string(folder.preset); // they start from double density too
     }
     if (ext == "dmk" && has_long_dmk_tracks(start)) { // only the MAX-80 has drives for it
