@@ -62,7 +62,7 @@ TEST_CASE("Cortex: BASIC runs a program (local)", "[cortex]") {
   machine.run(150);
   INFO(video_text(machine));
   CHECK(shows(machine, "BASIC"));
-  machine.type("10 PRINT 6*7;\"!\"\n");
+  machine.type("10 PRINT 45-3\n");
   machine.type("RUN\n");
   machine.run(50);
   INFO(video_text(machine));
@@ -83,7 +83,7 @@ TEST_CASE("Cortex: CDOS loads from a disk (local)", "[cortex]") {
   machine.type("BOOT\n");
   machine.run(500);
   INFO(video_text(machine));
-  CHECK(shows(machine, "CDOS Ver 1.20"));
+  CHECK(shows(machine, "CORTEX DISK OPERATING SYSTEM 1.20"));
 }
 
 TEST_CASE("Cortex: states replay (local)", "[cortex]") {

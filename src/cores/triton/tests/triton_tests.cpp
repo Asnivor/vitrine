@@ -39,12 +39,17 @@ bool shows(TestMachine& machine, std::string_view text) {
 } // namespace
 
 TEST_CASE("Triton: every level starts (local)", "[triton]") {
-  for (const char* level : {"l4.1", "l5.1", "l5.2", "l7.2"}) {
-    CAPTURE(level);
-    TestMachine machine("triton", level);
-    machine.run(200);
+  struct Level {
+    const char* id;
+    const char* banner;
+  };
+  for (const Level& level : {Level{"l4.1", "TRITON READY"}, Level{"l5.1", "HUMBUG V5.1"}, Level{"l5.2", "HUMBUG V5.2"},
+                             Level{"l7.2", "TRITON V7.2"}}) {
+    CAPTURE(level.id);
+    TestMachine machine("triton", level.id);
+    machine.run(400); // the first monitor tests all the memory, at 0.8 MHz
     INFO(screen_text(machine));
-    CHECK(shows(machine, "TRITON"));
+    CHECK(shows(machine, level.banner));
   }
 }
 

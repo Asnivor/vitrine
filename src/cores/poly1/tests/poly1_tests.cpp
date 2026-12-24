@@ -66,11 +66,14 @@ TEST_CASE("Poly: the system comes over the network (local)", "[poly1]") {
                                System{"poly2-30", "Poly_Operating_System_Disk_Version_3_0_Poly2.dsk"}}) {
     CAPTURE(system.model, system.disk);
     TestMachine machine("poly1", system.model);
-    const std::string before = screen_text(machine);
     machine.insert_file("disk1", kDisks / system.disk);
+    machine.run(600);
+    INFO(screen_text(machine));
+    CHECK(shows(machine, "Press Any Key"));
+    machine.type("A");
     machine.run(1500);
     INFO(screen_text(machine));
-    CHECK(screen_text(machine) != before);
+    CHECK_FALSE(shows(machine, "STANDALONE")); // what it says when no server answers
     // what the server has read is in its memory
     int filled = 0;
     for (int address = 0; address < 0xE000; ++address) {

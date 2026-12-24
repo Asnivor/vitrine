@@ -32,8 +32,7 @@ FluxStationSetup disk_setup(std::int64_t clock_hz, bool eight_inch) {
 
 void start_disks(FluxStation& disks, bool eight_inch) {
   devices::Wd1772& controller = disks.controller();
-  controller.set_1771(true);
-  controller.set_inverted_bus(true);
+  controller.set_1771(true); // (its data lines are inverted, and the board inverts them back)
   controller.set_high_density(eight_inch);
   controller.reset();
   controller.select(0, 0, false);

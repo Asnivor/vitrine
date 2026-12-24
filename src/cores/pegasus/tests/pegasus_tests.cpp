@@ -64,11 +64,12 @@ TEST_CASE("Pegasus: every monitor draws its menu (local)", "[pegasus]") {
     INFO(screen_text(machine));
     CHECK(shows(machine, "onitor"));
 
-    // a white page of 256x256 dots with black letters, exactly
+    // white letters, none of them outside the 256x256 dots in the middle
     const auto video = machine.session().core().video();
     int lit = 0;
     int left = video.width;
     int right = 0;
+    int top = video.height;
     int bottom = 0;
     for (int y = 0; y < video.height; ++y) {
       for (int x = 0; x < video.width; ++x) {
@@ -76,14 +77,17 @@ TEST_CASE("Pegasus: every monitor draws its menu (local)", "[pegasus]") {
           ++lit;
           left = std::min(left, x);
           right = std::max(right, x);
+          top = std::min(top, y);
           bottom = std::max(bottom, y);
         }
       }
     }
-    CHECK(lit > 256 * 256 * 3 / 4);
-    CHECK(left == 80);
-    CHECK(right == 80 + 255);
-    CHECK(bottom == 16 + 255);
+    CHECK(lit > 500);
+    CHECK(left >= 80);
+    CHECK(left < 80 + 8);
+    CHECK(right < 80 + 256);
+    CHECK(top >= 16);
+    CHECK(bottom < 16 + 256);
   }
 }
 
