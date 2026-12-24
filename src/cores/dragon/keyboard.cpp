@@ -35,6 +35,11 @@ constexpr std::array<Key, 4> kCoco3Keys = {{
     {"Key ALT", 6, 3}, {"Key CTRL", 6, 4}, {"Key F1", 6, 5}, {"Key F2", 6, 6},
 }};
 
+// Prologica's CP 400 Color II has four keys on the same crosspoints.
+constexpr std::array<Key, 4> kCp400iiKeys = {{
+    {"Key CTRL", 6, 3}, {"Key PA1", 6, 4}, {"Key PA2", 6, 5}, {"Key PA3", 6, 6},
+}};
+
 emu::KeyCap key(const char* control, std::string label, float width = 1.0f, std::string alt = {}) {
   emu::KeyCap k;
   k.control = control;
@@ -50,7 +55,43 @@ std::span<const Key> keys() { return std::span(kKeys).first(52); }
 
 std::span<const Key> coco3_keys() { return kCoco3Keys; }
 
-std::vector<emu::KeyboardRow> keyboard_rows(bool coco3) {
+std::span<const Key> cp400ii_keys() { return kCp400iiKeys; }
+
+namespace {
+
+// The Dragon 200-E's keyboard: the Dragon's matrix with Spanish legends. The key beside L is N with a tilde, and the
+// semicolon has moved to the at sign's (what its BASIC's key table and character ROM make of them).
+void label_spanish(std::vector<emu::KeyboardRow>& rows) {
+  struct Legend {
+    const char* control;
+    const char* label;
+    const char* alt;
+  };
+  static constexpr Legend kLegends[] = {
+      {"Key 0", "0", "\xC3\x87"},                  // C cedilla
+      {"Key SemiColon", "\xC3\x91", ""},           // N tilde
+      {"Key At", ";", "+"},
+      {"Key Down", "\xE2\x86\x93", "\xC2\xA1"},    // the inverted exclamation mark
+      {"Key Right", "\xE2\x86\x92", "\xC2\xBF"},   // the inverted question mark
+      {"Key CLEAR", "CLEAR", "@"},
+      {"Key BREAK", "BREAK", "\xC3\xBC"},          // u diaeresis
+      {"Key SPACE", "", "\xC2\xA7"},               // the section sign
+  };
+  for (auto& row : rows) {
+    for (auto& cap : row.keys) {
+      for (const auto& legend : kLegends) {
+        if (cap.control == legend.control) {
+          cap.label = legend.label;
+          cap.alt = legend.alt;
+        }
+      }
+    }
+  }
+}
+
+} // namespace
+
+std::vector<emu::KeyboardRow> keyboard_rows(KeyboardLook look) {
   // The Dragon 32's and 64's keyboard (the CoCo's has the same keys, its legends a little different).
   std::vector<emu::KeyboardRow> rows;
   rows.push_back({{key("Key 1", "1", 1, "!"), key("Key 2", "2", 1, "\""), key("Key 3", "3", 1, "#"),
@@ -75,12 +116,19 @@ std::vector<emu::KeyboardRow> keyboard_rows(bool coco3) {
                    key("Key B", "B"), key("Key N", "N"), key("Key M", "M"), key("Key Comma", ",", 1, "<"),
                    key("Key Period", ".", 1, ">"), key("Key Slash", "/", 1, "?"), shift},
                   0.5f});
-  if (coco3) {
+  if (look == KeyboardLook::CP400II) {
+    rows.push_back({{key("Key CTRL", "CTRL", 1.5f), key("Key PA1", "PA1"), key("Key SPACE", "", 6.0f),
+                     key("Key PA2", "PA2"), key("Key PA3", "PA3")},
+                    1.5f});
+  } else if (look == KeyboardLook::CoCo3) {
     rows.push_back({{key("Key CTRL", "CTRL", 1.5f), key("Key ALT", "ALT", 1.5f), key("Key SPACE", "", 5.0f),
                      key("Key F1", "F1"), key("Key F2", "F2")},
                     0.5f});
   } else {
     rows.push_back({{key("Key SPACE", "", 8.0f)}, 3.0f});
+  }
+  if (look == KeyboardLook::Spanish) {
+    label_spanish(rows);
   }
   return rows;
 }

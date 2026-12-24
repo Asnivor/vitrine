@@ -73,6 +73,8 @@ add_library(vitrine_media STATIC
   filesystems/lynx_dos/lynx_dos.cpp
   filesystems/rt11/rt11.cpp
   filesystems/disk_basic/disk_basic.cpp
+  filesystems/dragon_dos/dragon_dos.cpp
+  filesystems/os9_rbf/os9_rbf.cpp
   filesystems/sega_dos/sega_dos.cpp
   filesystems/trs_dos/trs_dos.cpp
   filesystems/qdos/qdos.cpp

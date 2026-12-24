@@ -8,6 +8,7 @@
 #include "devices/storage/floppy/formats/d88/d88.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/flux/flux_tools.h"
+#include "devices/storage/floppy/formats/flex_dsk/flex_dsk.h"
 #include "devices/storage/floppy/formats/imd/imd.h"
 #include "devices/storage/floppy/formats/pc98/pc98_formats.h"
 #include "devices/storage/floppy/formats/sorcerer/sorcerer_formats.h"
@@ -271,6 +272,9 @@ std::optional<WrittenDisk> write_disk_image(const FluxDisk& disk, std::string_vi
     }
     if (e == "d80" || e == "d40") {
       return checked_disk(disk, d80_from_flux(disk), e, flux_from_d80);
+    }
+    if (e == "flex") {
+      return WrittenDisk{flex_from_flux(disk), "dsk"};
     }
     if (e == "d81") {
       return checked_disk(disk, to_d81(disk), "d81", load_d81);

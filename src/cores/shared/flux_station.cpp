@@ -34,7 +34,7 @@ std::optional<emu::MediaBay::Written> FluxSlot::written(std::size_t index) const
   const auto& entry = queue_.entries()[index];
   // Always in the machine's own format, as a ".dsk" may be any of several; a file of another format is kept.
   auto image = devices::write_disk_image(*entry.value, {}, setup_.written_as);
-  if (image && !entry.name.ends_with("." + setup_.written_as)) {
+  if (image && !entry.name.ends_with("." + image->extension)) {
     image->converted = true;
   }
   return image;
