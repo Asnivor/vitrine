@@ -328,6 +328,48 @@ TEST_CASE("The Sega AI replays exactly from a state", "[segaai][local]") {
   });
 }
 
+TEST_CASE("Every Kumon tape's directory agrees with its sum", "[segaai][local]") {
+  constexpr std::size_t kDirectorySize = 0x11FE;
+  for (const char* name :
+       {"alice world (1986)", "andersen dream (1987)", "arabian night (1987)", "cinderella labyrinth (1986)",
+        "columbus map (1987)", "cosmic train (1987)", "gulliver pocket (1986)", "mozart academy (1986)",
+        "ocean fantasy (1987)", "robinson land (1987)"}) {
+    const auto path = kSoftware / "segatapes" / (std::string(name) + ".flac");
+    if (!std::filesystem::exists(path)) {
+      SKIP("no local Sega AI tapes");
+    }
+    devices::TapeRecording recording(cores::testing::read_file(path));
+    const std::int64_t rate = recording.rate();
+    devices::I8251 serial;
+    serial.reset();
+    serial.write_control(0x4D);
+    serial.write_control(0x04);
+    TapeReceiver receiver(static_cast<int>(rate));
+    std::string read;
+    // The directory is between a minute and 85 seconds in.
+    for (std::int64_t sample = 59 * rate; sample < 85 * rate; ++sample) {
+      const auto bit = receiver.feed(recording.at(sample).right);
+      if (!bit.has_value()) {
+        continue;
+      }
+      serial.receive_clock(*bit);
+      if (serial.receive_ready()) {
+        read += static_cast<char>(serial.read_data());
+      }
+    }
+    const std::size_t start = read.find("DIRECTORY");
+    INFO(name << ": " << read.size() << " characters, the directory at " << start);
+    REQUIRE(start != std::string::npos);
+    REQUIRE(read.size() >= start + kDirectorySize + 2);
+    const auto byte = [&](std::size_t at) { return static_cast<int>(static_cast<std::uint8_t>(read[start + at])); };
+    int sum = 0;
+    for (std::size_t at = 0; at < kDirectorySize; ++at) {
+      sum += byte(at);
+    }
+    CHECK((sum & 0xFFFF) == byte(kDirectorySize) + byte(kDirectorySize + 1) * 0x100);
+  }
+}
+
 TEST_CASE("The Sega AI finds and plays a tape by itself", "[segaai][local]") {
   TestMachine machine("segaai", "segaai");
   machine.insert_file("card", kSoftware / "segacards/alice_world.bin");

@@ -30,8 +30,8 @@ Working notes for the branch `cl/epsonsega`; removed in its last commit.
 ## Next
 
 1. HX-20: read the build's results; run real programs (`tests/data/local/epsonsega/flashx20`).
-2. Sega AI: read the build's results, then run every card and tape. The receiver, tried in Python first, doesn't read the
-   directories of Arabian Night, Ocean Fantasy and Cosmic Train, nor anything of Columbus Map.
+2. Sega AI: read the build's results, then run every card and tape. The receiver, tried in Python first, reads every
+   tape's directory with a good sum, and every English burst.
 
 ## Open questions
 

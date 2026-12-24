@@ -49,8 +49,10 @@ MAME's driver plays no tape title. All of this was worked out here.
   the second follows it for 13; to rewind, the first is held for 13; to stop, the first is held for 6 with the motor off.
 - **The reel** changes bit 7 of port B at each count. The ROM counts both edges, forwards or backwards, winds until it is near a
   count and plays from there. After 200 frames without a change it takes the tape to be at its end.
-- **The data track** (right): an edge between two bits that are alike and one in the middle of each, and where the data changes one
-  edge a quarter into the new bit instead. 7,100 bits a second on Kumon's tapes, 4,800 on the English ones, after a tone.
+- **The data track** (right): Manchester code, an edge in the middle of each bit whose direction is the bit, and one between two
+  that are alike. 7,100 bits a second on Kumon's tapes, 4,800 on the English ones, after a tone. On the recordings a change's first
+  edge comes early, by an amount that differs from tape to tape, and a few come much too early or are lost, so the receiver learns
+  each tape's and corrects itself (`tape_receiver.*`). All ten Kumon directories then agree with their sums.
 - **What is on it**: Kumon's tapes have a directory at count 66 and files, each with a start and an end count, each a record of
   FF, CA, 35, the data and a sum, in characters of 8 bits without parity. The English ones have bursts of eight frames that name the
   tape, a file and the count, in 8 bits with odd parity, which the cards read while they talk.
