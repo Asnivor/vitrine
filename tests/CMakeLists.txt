@@ -148,6 +148,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/io/mc68901/tests/mc68901_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/atarist/tests/st_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/atari030/tests/atari030_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/atari030/tests/table_walk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/atari030/tests/tt_scsi_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/atari030/tests/tt_video_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/falcon030/tests/crossbar_tests.cpp

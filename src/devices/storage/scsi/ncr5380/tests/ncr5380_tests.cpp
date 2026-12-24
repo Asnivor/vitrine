@@ -201,6 +201,27 @@ TEST_CASE("NCR 5380: sectors are written and read back", "[scsi]") {
   CHECK(bench.complete() == 0);
 }
 
+TEST_CASE("NCR 5380: the end of a transfer interrupts once its last byte has been taken", "[scsi]") {
+  Bench bench = make_bench();
+  REQUIRE(bench.select(kId));
+  bench.send_by_hand(kCommandPhase, {0x12, 0, 0, 0, 5, 0});
+  REQUIRE(bench.wait(kStatus, 0x20, 0x20));
+  bench.write(kTarget, kDataInPhase);
+  bench.write(kMode, 2);
+  bench.write(kStartReceive, 0);
+  for (int i = 0; i < 5; ++i) {
+    REQUIRE(bench.wait(kBusAndStatus, 0x40, 0x40));
+    CHECK(bench.phase() == kDataInPhase);
+    CHECK_FALSE(bench.chip.interrupt());
+    bench.now += 20;
+    bench.chip.dma_read(bench.now);
+  }
+  REQUIRE(bench.wait(kBusAndStatus, 0x10, 0x10));
+  CHECK(bench.phase() == kStatusPhase);
+  bench.write(kMode, 0);
+  CHECK(bench.complete() == 0);
+}
+
 TEST_CASE("NCR 5380: a sector past the end is refused, and the sense says why", "[scsi]") {
   Bench bench = make_bench();
   REQUIRE(bench.select(kId));

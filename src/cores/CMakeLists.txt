@@ -1179,6 +1179,7 @@ add_library(vitrine_atari030 STATIC
   atari030/nvram.h
   atari030/storage.cpp
   atari030/storage.h
+  atari030/table_walk.h
   atari030/tt_scsi.cpp
   atari030/tt_scsi.h
   atari030/tt_video.cpp

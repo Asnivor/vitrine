@@ -8,6 +8,7 @@
 #include "cores/atari030/firmware.h"
 #include "cores/atari030/nvram.h"
 #include "cores/atari030/storage.h"
+#include "cores/atari030/table_walk.h"
 #include "cores/atari030/tt_scsi.h"
 #include "cores/atari030/tt_video.h"
 #include "cores/atarist/dma_sound.h"
@@ -89,11 +90,13 @@ constexpr int kRamWait = 2;
 constexpr int kTtRamWait = 5;
 constexpr int kTtRamBurstWait = 1;
 constexpr int kRomWait = 6;
+constexpr int kFastRomWait = 4;                  // with the memory register's top bit set,
+constexpr std::uint8_t kRomWaitStatesOff = 0x80; // as Atari's TT field diagnostic cartridge tests
 constexpr int kCartridgeWait = 14;
 constexpr int kAcknowledge = 24; // an interrupt's vector, over the 8 MHz bus
 
 // The board's side, in its own cycles.
-constexpr int kChunk = 32;    // the parts that count time are never further behind than this
+constexpr int kChunk = 96;    // the parts that count time are never further behind than this
 constexpr int kBusyChunk = 8; // while a hard disk sends its bytes
 constexpr int kIoWait = 4;    // a bus cycle on the 8 MHz side
 constexpr int kChipWait = 4;  // the MFPs, the DMA chip and the YM2149 hold the processor for another
@@ -407,6 +410,8 @@ public:
     }
   }
 
+  [[nodiscard]] int rom_wait() const { return (configuration_ & kRomWaitStatesOff) != 0 ? kFastRomWait : kRomWait; }
+
   void wait_st_ram() { cpu_.elapse(static_cast<int>(-now_ & (kRamTurn - 1)) + kRamWait); }
 
   void wait_tt_ram(std::uint32_t address) {
@@ -422,6 +427,8 @@ public:
     return address >= 0xff000000 ? address & (kLowEnd - 1) : address;
   }
 
+  void program_cycle(std::uint32_t address) { walk_.program_cycle(address); }
+
   void watch(std::uint32_t address, bool write) {
     if (ram_hook_ && (cpu_.getFC() & 3) == 1) {
       ram_hook_(address, write);
@@ -433,11 +440,11 @@ public:
     const auto address = folded(full);
     if (address < kStEnd) {
       if (address < kProtected) {
-        if (user()) {
+        if (user() && !walk_.reads<kBytes>(full)) {
           throw BusError(full);
         }
         if (address < 8) {
-          cpu_.elapse(kRomWait);
+          cpu_.elapse(rom_wait());
           return get<kBytes>(&rom_[address]);
         }
       }
@@ -459,7 +466,7 @@ public:
       return get<kBytes>(&tt_ram_[offset]);
     }
     if (address - kRom < rom_.size()) {
-      cpu_.elapse(kRomWait);
+      cpu_.elapse(rom_wait());
       return get<kBytes>(&rom_[address - kRom]);
     }
     if (address >= kCartridge && address < kCartridgeEnd) {
@@ -486,7 +493,7 @@ public:
   void write(std::uint32_t full, std::uint32_t value) {
     const auto address = folded(full);
     if (address < kStEnd) {
-      if (address < 8 || (address < kProtected && user())) {
+      if (address < 8 || (address < kProtected && user() && !walk_.writes<kBytes>(full))) {
         throw BusError(full);
       }
       const auto offset = physical(address);
@@ -862,6 +869,7 @@ public:
       archive.sync("Configuration", configuration_);
       archive.sync("TtAddress", tt_address_);
       archive.sync("TtTime", tt_time_);
+      walk_.sync_state(archive);
       archive.sync("PsgRegister", psg_register_);
       archive.sync("PortB", port_b_);
       archive.sync("ShownHigh", shown_high_);
@@ -1017,6 +1025,7 @@ private:
   std::int64_t mfp_phase_ = 0;
   std::uint32_t tt_address_ = 0; // the TT RAM's last access, for its bursts
   std::int64_t tt_time_ = -1;
+  TableWalk walk_;
 
   int pending_ = 0;
   int main_pins_ = -1;
@@ -1085,7 +1094,10 @@ bool narrow(std::uint32_t address) {
   address = Machine::folded(address);
   return address >= kCartridge && address < kLowEnd;
 }
-std::uint8_t Moira::dsack(std::uint32_t address) const { return narrow(address) ? DSACK_16 : DSACK_32; }
+std::uint8_t Moira::dsack(std::uint32_t address) const {
+  board(*this).program_cycle(address);
+  return narrow(address) ? DSACK_16 : DSACK_32;
+}
 bool Moira::ciin(std::uint32_t address) const { return narrow(address); }
 void Moira::didExecute(const char*, Instr instruction, Mode, Size, std::uint16_t) {
   if (instruction == Instr::RESET) {

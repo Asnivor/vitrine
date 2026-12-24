@@ -7,6 +7,7 @@
 #include "cores/atari030/clocks.h"
 #include "cores/atari030/firmware.h"
 #include "cores/atari030/nvram.h"
+#include "cores/atari030/table_walk.h"
 #include "cores/atarist/blitter.h"
 #include "cores/atarist/ikbd.h"
 #include "cores/atarist/ports.h"
@@ -121,7 +122,7 @@ constexpr int kRomWait = 2; // the ROM's own, on top of those
 constexpr int kAcknowledge = 24;
 
 // The board's side, in its own cycles of 8 MHz.
-constexpr int kChunk = 32;     // the parts that count time are never further behind than this
+constexpr int kChunk = 96;     // the parts that count time are never further behind than this
 constexpr int kBusyChunk = 8;  // while a hard disk sends its bytes
 constexpr int kIoWait = 4;     // a bus cycle on the 8 MHz side
 constexpr int kFastIoWait = 1; // and to the Videl, the crossbar and the DSP
@@ -493,6 +494,8 @@ public:
     last_time_ = now_;
   }
 
+  void program_cycle(std::uint32_t address) { walk_.program_cycle(address); }
+
   void watch(std::uint32_t address, bool write) {
     if (ram_hook_ && data_access()) {
       ram_hook_(address, write);
@@ -511,7 +514,7 @@ public:
     };
     if (address < kRom) {
       if (address < kProtected) {
-        if (user()) {
+        if (user() && !walk_.reads<kBytes>(full)) {
           throw BusError(full);
         }
         if (address < 8) {
@@ -561,7 +564,8 @@ public:
   void write(std::uint32_t full, std::uint32_t value) {
     const auto address = full & kAddressMask;
     if (address < kRom) {
-      if (address < 8 || (address < kProtected && user()) || address + kBytes > ram_.size()) {
+      if (address < 8 || (address < kProtected && user() && !walk_.writes<kBytes>(full)) ||
+          address + kBytes > ram_.size()) {
         throw BusError(full);
       }
       wait_memory(address, false);
@@ -1022,6 +1026,7 @@ public:
       archive.sync("Lag", counters_.lag_count);
       archive.sync("IsLag", counters_.is_lag);
       archive.sync("Now", now_);
+      walk_.sync_state(archive);
       archive.sync("BoardTime", board_time_);
       archive.sync("DspTime", dsp_time_);
       archive.sync("FrameStart", frame_start_);
@@ -1188,6 +1193,7 @@ private:
   bool field_done_ = false;
 
   std::int64_t now_ = 0;
+  atari030::TableWalk walk_;
   std::int64_t next_ = 0;
   std::int64_t board_time_ = 0;  // how far the parts of catch_up() are
   std::int64_t dsp_time_ = 0;    // and those that count the crystal's clocks
@@ -1271,7 +1277,10 @@ IrqMode Moira::readIrqVector(std::uint8_t level, std::uint8_t* vector) const {
   return board(*this).acknowledge(level, vector);
 }
 // The whole bus is sixteen bits wide, and what the I/O space and the cartridge hold isn't for the caches.
-std::uint8_t Moira::dsack(std::uint32_t) const { return DSACK_16; }
+std::uint8_t Moira::dsack(std::uint32_t address) const {
+  board(*this).program_cycle(address);
+  return DSACK_16;
+}
 bool Moira::ciin(std::uint32_t address) const { return (address & kAddressMask) >= kIde; }
 void Moira::didExecute(const char*, Instr instruction, Mode, Size, std::uint16_t) {
   if (instruction == Instr::RESET) {

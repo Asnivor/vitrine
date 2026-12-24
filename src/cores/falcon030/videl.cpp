@@ -146,6 +146,9 @@ Videl::Shape Videl::shape() const {
   const int mode = word(kMode);
   now.pixel = (mode & 0x0c) == 0 ? 4 : ((mode & 0x0c) == 4 ? 2 : 1);
   now.planes = planes();
+  if (monitor_ == Monitor::kMono && now.planes == 1) {
+    now.pixel = 1; // the SM124's 640 fill a line of 896 clocks, though the mode register names the longest pixel
+  }
   int unit = now.pixel;
   if (st_shifter_) {
     unit = 16;
@@ -230,6 +233,7 @@ void Videl::schedule() {
 
 // Where the picture goes on the screen, once a field.
 void Videl::lay_out() {
+  const int old_top = top_;
   int width = kRgbWidth;
   int height = shape_.half_lines > kPalHalfLines ? kPalHeight : kNtscHeight;
   if (monitor_ == Monitor::kRgb || monitor_ == Monitor::kTelevision) {
@@ -246,7 +250,8 @@ void Videl::lay_out() {
     top_ = (word(kVdb) & 0x7ff) - (height - rows) / 2 * (shape_.interlaced ? 1 : 2);
     left_ = shape_.display_start - (width - columns) / 2;
   }
-  if (width != width_ || height != height_) {
+  // a picture that has moved leaves nothing behind in the rows that no line reaches now
+  if (width != width_ || height != height_ || top_ != old_top) {
     width_ = width;
     height_ = height;
     blank();

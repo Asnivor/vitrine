@@ -12,6 +12,7 @@
 #include <filesystem>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -41,6 +42,16 @@ void run(host::Session& session, int frames) {
   const auto idle = session.make_input();
   for (int i = 0; i < frames; ++i) {
     session.run_frame(idle);
+  }
+}
+
+// To Atari's desktop: a key ends the memory test, and another the long wait for a hard disk to turn.
+void run_past_waits(host::Session& session, int frames) {
+  auto input = session.make_input();
+  const auto space = session.controller().find_button("Key Space").value();
+  for (int i = 0; i < frames; ++i) {
+    input.set_pressed(space, i >= 250 && i < 1000 && i % 150 < 5);
+    session.run_frame(input);
   }
 }
 
@@ -110,11 +121,11 @@ TEST_CASE("Falcon030: EmuTOS reaches its desktop on each monitor", "[falcon030]"
        {Case{"rgb", 840, 568}, Case{"tv", 840, 568}, Case{"vga", 704, 528}, Case{"mono", 704, 440}}) {
     CAPTURE(monitor);
     auto session = make({{"rom", "emutos"}, {"monitor", monitor}});
-    run(*session, 900);
+    run(*session, 1800);
     const auto video = session->core().video();
     CHECK(video.width == width);
     CHECK(video.height == height);
-    CHECK(colours(*session) >= 2);
+    CHECK(colours(*session) >= (std::string_view(monitor) == "mono" ? 2 : 3));
     const auto row = video.row(height / 2);
     CHECK(std::ranges::count(row, row[static_cast<std::size_t>(width / 2)]) < width);
   }
@@ -127,7 +138,7 @@ TEST_CASE("Falcon030: each TOS reaches its desktop (local)", "[falcon030]") {
     }
     CAPTURE(version);
     auto session = make({{"rom", version}, {"monitor", "vga"}});
-    run(*session, 1800);
+    run_past_waits(*session, 3000);
     CHECK(peek_long(*session, kPhysTop) == 14u << 20);
     CHECK(session->core().video().width == 704);
     CHECK(colours(*session) >= 3);

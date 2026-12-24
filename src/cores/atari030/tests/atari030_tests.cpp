@@ -44,6 +44,16 @@ void run(host::Session& session, int frames) {
   }
 }
 
+// To Atari's desktop: a key ends the memory test, and another the long wait for a hard disk to turn.
+void run_past_waits(host::Session& session, int frames) {
+  auto input = session.make_input();
+  const auto space = session.controller().find_button("Key Space").value();
+  for (int i = 0; i < frames; ++i) {
+    input.set_pressed(space, i >= 250 && i < 1000 && i % 150 < 5);
+    session.run_frame(input);
+  }
+}
+
 std::uint32_t peek_long(host::Session& session, std::uint64_t address) {
   const auto* memory = session.core().service<emu::MemoryDomains>()->main_memory();
   std::uint32_t value = 0;
@@ -117,12 +127,12 @@ TEST_CASE("TT030: TOS 3.06 finds the memory fitted (local)", "[atari030]") {
 TEST_CASE("TT030: EmuTOS reaches its desktop in colour and on the TTM195", "[atari030]") {
   {
     auto session = make({{"rom", "emutos"}});
-    run(*session, 900);
+    run(*session, 1600);
     CHECK(session->core().video().width == 704);
     CHECK(colours(*session) >= 3);
   }
   auto session = make({{"rom", "emutos"}, {"monitor", "mono"}});
-  run(*session, 900);
+  run(*session, 1600);
   CHECK(session->core().video().width == 1344);
   const auto row = session->core().video().row(500);
   CHECK(std::ranges::count(row, 0xffffffffu) > 300);
@@ -134,7 +144,7 @@ TEST_CASE("TT030: TOS 3.06 reaches its desktop (local)", "[atari030]") {
     SKIP("Local Atari TOS 3.06 unavailable");
   }
   auto session = make({{"rom", "306"}});
-  run(*session, 1500);
+  run_past_waits(*session, 2000);
   CHECK(colours(*session) >= 3);
 }
 
