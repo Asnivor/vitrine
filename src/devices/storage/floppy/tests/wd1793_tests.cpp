@@ -404,6 +404,31 @@ TEST_CASE("WD1793: paced reads bring a sector's bytes a byte time apart", "[flop
   CHECK(per_byte < 115.0);
 }
 
+TEST_CASE("WD1793: a paced Read Address gives the next ID to pass the head", "[floppy][wd1793]") {
+  const auto raw = make_raw();
+  Rig rig(raw);
+  rig.fdc.paced_reads = true;
+  rig.fdc.paced_addresses = true;
+  rig.seek(0, 0);
+  int last = 0;
+  for (int turn = 0; turn < 3; ++turn) {
+    rig.fdc.write_command(0xC0);
+    CHECK_FALSE(rig.fdc.data_request()); // nothing has passed yet
+    std::vector<std::uint8_t> id;
+    for (int i = 0; i < 4'000'000 && (rig.fdc.read_status() & kBusy) != 0; ++i) {
+      if (rig.fdc.data_request()) {
+        id.push_back(rig.fdc.read_data());
+      }
+      rig.fdc.clock(4);
+    }
+    REQUIRE(id.size() == 6);
+    CHECK(id[0] == 0);
+    CHECK((rig.fdc.read_status() & (kLostData | 0x08)) == 0);
+    CHECK((turn == 0 || id[2] != last)); // the disk has turned since
+    last = id[2];
+  }
+}
+
 TEST_CASE("WD1793: a paced read nobody keeps up with ends in Lost Data", "[floppy][wd1793]") {
   const auto raw = make_raw();
   Rig rig(raw);

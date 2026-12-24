@@ -66,6 +66,16 @@ std::vector<TrackSector> parse_format_stream(const std::vector<std::uint8_t>& bu
 
 } // namespace
 
+namespace {
+
+// The cells of a byte; and those from an ID's sync to its first byte (3 x A1, FE) and to the first data byte: the ID (3 x
+// A1, FE, C H R N, CRC), gap 2's 22 bytes, 12 sync bytes and the data mark (3 x A1, FB), so the head must pass the ID first.
+constexpr int kCellsPerByte = 16;
+constexpr int kIdSyncCells = 4 * kCellsPerByte;
+constexpr int kIdToDataCells = 44 * kCellsPerByte;
+
+} // namespace
+
 void Wd1793::configure_timing(std::int64_t cpu_clock_hz) {
   cpu_hz_ = cpu_clock_hz > 0 ? cpu_clock_hz : 3'546'900;
   recompute_timing();
@@ -151,7 +161,7 @@ void Wd1793::write_command(std::uint8_t value) {
 
 std::uint8_t Wd1793::read_data() {
   const std::uint8_t v = data_reg_;
-  if ((xfer_paced_ && state_ == State::ReadTransfer) || state_ == State::Idle) {
+  if ((xfer_paced_ && (state_ == State::ReadTransfer || state_ == State::ReadAddress)) || state_ == State::Idle) {
     // the next byte comes from the disk, not from this read; and a paced read may have ended with its last byte unread
     if (drq_) {
       drq_ = false;
@@ -333,7 +343,9 @@ void Wd1793::clock(int cpu_cycles) {
     }
     break;
   case State::ReadAddress:
-    if (unread_address_ends && (timer_ -= cpu_cycles) <= 0) {
+    if (xfer_paced_) {
+      tick_paced_read(cpu_cycles);
+    } else if (unread_address_ends && (timer_ -= cpu_cycles) <= 0) {
       drq_ = false;
       raise_drq(false);
       status_ |= ST2_LOSTDATA;
@@ -437,7 +449,7 @@ void Wd1793::do_read_search() {
   state_ = State::ReadTransfer;
   xfer_paced_ = paced_reads;
   if (xfer_paced_) {
-    plan_paced_read(*track, found->data_start_cell, xfer_.size());
+    plan_paced_read(*track, found->data_start_cell, kIdToDataCells, xfer_.size() + 2); // and its CRC
     return;
   }
   data_reg_ = xfer_[0];
@@ -449,36 +461,36 @@ void Wd1793::do_read_search() {
 // then the data mark), so the wait runs from where the drive's rotation is now; then each byte is
 // assembled 16 cells after the previous one, and the CRC's two bytes follow the data. With a flux
 // image's timing the cells take as long as they did on the original disk.
-void Wd1793::plan_paced_read(const MfmTrack& track, int data_start_cell, std::size_t bytes) {
-  constexpr int kCellsPerByte = 16;
-  // From the ID field's sync to the first data byte: the ID (3 x A1, FE, C H R N, CRC), gap 2's 22
-  // bytes, 12 sync bytes and the data mark (3 x A1, FB): the head must pass the ID first.
-  constexpr int kIdToDataCells = 44 * kCellsPerByte;
-  const std::int64_t nominal_cell_ns = (dden_ ? 2'000 : 4'000) / (high_density_ ? 2 : 1);
-  const int count = track.cell_count();
-  const auto cell_ns = [&](int from, int to) {
-    return track.has_timing() ? track.span_ns(from, to) : nominal_cell_ns * (to - from);
-  };
+void Wd1793::plan_paced_read(const MfmTrack& track, int first_byte_cell, int lead, std::size_t bytes) {
   // the head's place on the track now, as a time from the index
   std::int64_t wait_ns = 0;
-  auto* d = active_drive();
-  if (d != nullptr && count > 0) {
-    const std::int64_t revolution_ns = cell_ns(0, count);
-    const int per_rev = d->cycles_per_revolution();
-    const std::int64_t head_ns = per_rev > 0 ? revolution_ns * d->rotation_cycles() / per_rev : 0;
-    const int id_cell = ((data_start_cell - kIdToDataCells) % count + count) % count;
-    const std::int64_t id_ns = cell_ns(0, id_cell);
-    wait_ns = ((id_ns - head_ns) % revolution_ns + revolution_ns) % revolution_ns +
-              cell_ns(id_cell, id_cell + kIdToDataCells);
+  const int count = track.cell_count();
+  if (active_drive() != nullptr && count > 0) {
+    const std::int64_t revolution_ns = cells_ns(track, 0, count);
+    const int start_cell = ((first_byte_cell - lead) % count + count) % count;
+    const std::int64_t start_ns = cells_ns(track, 0, start_cell);
+    wait_ns = ((start_ns - head_ns(track)) % revolution_ns + revolution_ns) % revolution_ns +
+              cells_ns(track, start_cell, start_cell + lead);
   }
-  xfer_due_.assign(bytes + 2, 0);
-  for (std::size_t k = 0; k < bytes + 2; ++k) {
+  xfer_due_.assign(bytes, 0);
+  for (std::size_t k = 0; k < bytes; ++k) {
     const int cells = static_cast<int>(k + 1) * kCellsPerByte;
-    const std::int64_t ns = wait_ns + cell_ns(data_start_cell, data_start_cell + cells);
+    const std::int64_t ns = wait_ns + cells_ns(track, first_byte_cell, first_byte_cell + cells);
     xfer_due_[k] = static_cast<std::int32_t>(ns * cpu_hz_ / 1'000'000'000);
   }
   xfer_elapsed_ = 0;
   xfer_ptr_ = 0;
+}
+
+std::int64_t Wd1793::cells_ns(const MfmTrack& track, int from, int to) const {
+  const std::int64_t nominal_cell_ns = (dden_ ? 2'000 : 4'000) / (high_density_ ? 2 : 1);
+  return track.has_timing() ? track.span_ns(from, to) : nominal_cell_ns * (to - from);
+}
+
+std::int64_t Wd1793::head_ns(const MfmTrack& track) const {
+  auto* d = active_drive();
+  const int per_rev = d != nullptr ? d->cycles_per_revolution() : 0;
+  return per_rev > 0 ? cells_ns(track, 0, track.cell_count()) * d->rotation_cycles() / per_rev : 0;
 }
 
 void Wd1793::tick_paced_read(int cpu_cycles) {
@@ -495,7 +507,11 @@ void Wd1793::tick_paced_read(int cpu_cycles) {
   }
   if (xfer_ptr_ == bytes && xfer_elapsed_ >= xfer_due_.back()) {
     xfer_paced_ = false;
-    finish_read_sector();
+    if (state_ == State::ReadAddress) {
+      finish_read_address();
+    } else {
+      finish_read_sector();
+    }
   }
 }
 
@@ -552,6 +568,10 @@ void Wd1793::start_read_address() {
     begin_rnf_wait();
     return;
   }
+  if (paced_addresses) {
+    start_paced_address(*track);
+    return;
+  }
   // Successive calls rotate through the IDs, standing in for whichever is under the head.
   const auto& s = sectors[static_cast<std::size_t>(read_addr_index_) % sectors.size()];
   ++read_addr_index_;
@@ -562,6 +582,7 @@ void Wd1793::start_read_address() {
     xfer_.push_back(u8(crc & 0xFF));
   }
   xfer_ptr_ = 0;
+  xfer_paced_ = false;
   xfer_crc_error_ = !s.id_crc_ok;
   sector_reg_ = s.c;  // Read Address copies the ID's track into the sector register
   data_reg_ = xfer_[0];
@@ -569,6 +590,32 @@ void Wd1793::start_read_address() {
   raise_drq(true);
   timer_ = static_cast<int>(cpu_hz_ / 5); // an ID has passed within a revolution (300 rpm)
   state_ = State::ReadAddress;
+}
+
+void Wd1793::start_paced_address(const MfmTrack& track) {
+  const auto sectors = mfm_format::decode_sector_locations(track, weak_rng);
+  const std::int64_t revolution = cells_ns(track, 0, track.cell_count());
+  const std::int64_t head = head_ns(track);
+  const auto id_cell = [&](const SectorLocation& at) {
+    const int count = track.cell_count();
+    return ((at.data_start_cell - kIdToDataCells) % count + count) % count;
+  };
+  const auto away = [&](const SectorLocation& at) {
+    return ((cells_ns(track, 0, id_cell(at)) - head) % revolution + revolution) % revolution;
+  };
+  const auto next = std::ranges::min_element(sectors, {}, away);
+  if (next == sectors.end()) {
+    begin_rnf_wait();
+    return;
+  }
+  const auto& s = next->sector;
+  const auto crc = mfm_format::id_field_crc(s.c, s.h, s.r, s.n);
+  xfer_ = {s.c, s.h, s.r, s.n, u8(crc >> 8), u8(crc & 0xFF)};
+  xfer_crc_error_ = !s.id_crc_ok;
+  sector_reg_ = s.c;
+  state_ = State::ReadAddress;
+  xfer_paced_ = true;
+  plan_paced_read(track, id_cell(*next) + kIdSyncCells, kIdSyncCells, xfer_.size());
 }
 
 void Wd1793::start_write_sector() {

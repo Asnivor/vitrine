@@ -66,6 +66,7 @@ Luxor5521046::Luxor5521046(Unit unit, std::vector<std::uint8_t> rom, std::int64_
   }
   fdc_.drives = {&drives_[0], &drives_[1], nullptr, nullptr};
   fdc_.paced_reads = true;
+  fdc_.paced_addresses = true; // the ROM waits for the interrupt after it has given the command
   fdc_.configure_timing(kCardClockHz);
   reset();
 }

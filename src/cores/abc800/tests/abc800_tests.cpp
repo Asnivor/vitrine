@@ -164,9 +164,10 @@ TEST_CASE("ABC 800 models save a program on tape and load it again (local)", "[a
         machine.run(kStartFrames);
         machine.insert("tape", written->image, "prov.csw");
         machine.press({"Play Tape"});
-        type(machine, "LOAD CAS:PROV\n");
-        REQUIRE(machine.run_until([&] { return tape_playing(machine); }, 200));
         const auto first = machine.session().core().counters().frame;
+        type(machine, "LOAD CAS:PROV\n");
+        // (accelerated, it can be over before RETURN is let go)
+        static_cast<void>(machine.run_until([&] { return tape_playing(machine); }, 30));
         REQUIRE(machine.run_until([&] { return !tape_playing(machine); }, 3000));
         frames[fast] = static_cast<int>(machine.session().core().counters().frame - first);
         machine.run(20);
