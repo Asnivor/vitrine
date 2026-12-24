@@ -345,7 +345,7 @@ void Crtc6845<L>::advance_adjustment() {
   if (vlc() == r9()) {
     set_vlc(0);
     if (t_.adjust_c4 == AdjustC4Mode::PerCharacterRow) {
-      set_vcc((vcc() + 1) & 0x7F);
+      set_vcc(vcc() + 1);
     }
   } else {
     set_vlc(vlc() + 1);
@@ -446,7 +446,7 @@ void Crtc6845<L>::evaluate_last_line_at(int c0) {
     // An R0 that grew out of 1 cashes its armed increment here (ACCC 13.7.2).
     if (s_.t0_r0_growth_overflow) {
       s_.t0_r0_growth_overflow = false;
-      set_vcc((vcc() + 1) & 0x7F);
+      set_vcc(vcc() + 1);
       // 13.7.2.2: on a last line the additional management stays on and C9 runs on to R5.
       if (s_.last_line) {
         s_.t0_r0_runaway = true;
@@ -1163,7 +1163,7 @@ bool Crtc6845<L>::advance_custom_line() {
       if (counters_are_managed() || !s_.last_line || s_.adjust || s_.t0_frozen_c4_spent) {
         return false;
       }
-      set_vcc((vcc() + 1) & 0x7F);
+      set_vcc(vcc() + 1);
       s_.t0_frozen_c4_spent = true;
       s_.t0_r0_runaway = true;
       s_.last_line = false;
@@ -1416,7 +1416,8 @@ void Crtc6845<L>::write_register(int data) {
   case Type::Type2:
     switch (r) {
     case R0: case R1: case R2: case R13: case R15: reg = v; break;
-    case R4: case R6: case R7: case R10: reg = static_cast<std::uint8_t>(v & 0x7F); break;
+    case R4: case R6: case R7: reg = static_cast<std::uint8_t>(v & row_mask_); break;
+    case R10: reg = static_cast<std::uint8_t>(v & 0x7F); break;
     case R12: case R14: reg = static_cast<std::uint8_t>(v & 0x3F); break;
     case R5: case R9: case R11: reg = static_cast<std::uint8_t>(v & 0x1F); break;
     case R3: reg = static_cast<std::uint8_t>(v & 0x0F); break;

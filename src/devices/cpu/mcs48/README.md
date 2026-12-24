@@ -29,11 +29,15 @@ machine's Link has a `prog()` (Luxor's ABC 55 and 77 keyboards latch their matri
 Not modelled: the 8243 itself, the UPI's DMA and flag outputs, the 8042's larger memories, the
 single-step and external-access pins, power-down.
 
+`set_timer_read_late` lets MOV A,T see the timer after its own cycle, so that a program can read the 0 of an overflow.
+The Kaypro's keyboard needs it (it waits for a value that isn't FF); the other machines' chips read it before, as they did.
+
 ## Tests
 
 `tests/mcs48_tests.cpp`: arithmetic and DA, CALL/DJNZ/RET and the stack, the cycle counts of a few instructions,
-the timer's overflow interrupt and RETR, the ports read through their latches, BUS and the test pins, register bank
-1 with @R indirection, the external interrupt, MOVD's order of P2 and PROG. The PCW's keyboard tests (`cores/pcw/tests`) run the real 40027
+the timer's overflow interrupt and RETR, the late read of the timer, the ports read through their latches, BUS and the
+test pins, register bank 1 with @R indirection, the external interrupt, MOVD's order of P2 and PROG. The PCW's keyboard
+tests (`cores/pcw/tests`) run the real 40027
 ROM through it.
 
 ## Disassembler

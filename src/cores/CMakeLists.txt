@@ -242,6 +242,45 @@ add_library(vitrine_einstein STATIC
 target_link_libraries(vitrine_einstein PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_einstein)
 
+# What the CP/M machines' cores share (cores/cpm/README.md).
+add_library(vitrine_cpm STATIC
+  cpm/cpm_machine.h
+  cpm/floppy_board.cpp
+  cpm/floppy_board.h
+  cpm/key_caps.h)
+target_link_libraries(vitrine_cpm PUBLIC vitrine::emu vitrine::devices)
+vitrine_target_defaults(vitrine_cpm)
+
+add_library(vitrine_osborne STATIC
+  osborne/executive.cpp
+  osborne/executive.h
+  osborne/keyboard.cpp
+  osborne/keyboard.h
+  osborne/osborne.cpp
+  osborne/osborne.h
+  osborne/phosphor.h)
+target_link_libraries(vitrine_osborne PUBLIC vitrine::emu PRIVATE vitrine_cpm)
+vitrine_target_defaults(vitrine_osborne)
+
+add_library(vitrine_kaypro STATIC
+  kaypro/kaypro.cpp
+  kaypro/kaypro.h
+  kaypro/keyboard.cpp
+  kaypro/keyboard.h
+  kaypro/models.h)
+target_link_libraries(vitrine_kaypro PUBLIC vitrine::emu PRIVATE vitrine_cpm)
+vitrine_target_defaults(vitrine_kaypro)
+
+add_library(vitrine_qx10 STATIC
+  qx10/graphics.cpp
+  qx10/graphics.h
+  qx10/keyboard.cpp
+  qx10/keyboard.h
+  qx10/qx10.cpp
+  qx10/qx10.h)
+target_link_libraries(vitrine_qx10 PUBLIC vitrine::emu PRIVATE vitrine_cpm)
+vitrine_target_defaults(vitrine_qx10)
+
 add_library(vitrine_mc10 STATIC
   mc10/mc10.cpp
   mc10/mc10.h
@@ -1219,6 +1258,8 @@ add_library(vitrine_ibmpc STATIC
   ibmpc/game_port.h
   ibmpc/ibmpc.cpp
   ibmpc/ibmpc.h
+  ibmpc/iga.cpp
+  ibmpc/iga.h
   ibmpc/jr_keyboard_line.cpp
   ibmpc/jr_keyboard_line.h
   ibmpc/jr_video.cpp
@@ -1227,6 +1268,10 @@ add_library(vitrine_ibmpc STATIC
   ibmpc/keyboard.h
   ibmpc/keyboard_layouts.cpp
   ibmpc/keyboard_layouts.h
+  ibmpc/m24_system.cpp
+  ibmpc/m24_system.h
+  ibmpc/m24_video.cpp
+  ibmpc/m24_video.h
   ibmpc/mda.cpp
   ibmpc/mda.h
   ibmpc/parallel_port.cpp
@@ -1236,6 +1281,8 @@ add_library(vitrine_ibmpc STATIC
   ibmpc/serial_port.cpp
   ibmpc/sound_cards.cpp
   ibmpc/serial_port.h
+  ibmpc/tandy286_board.cpp
+  ibmpc/tandy286_board.h
   ibmpc/time.h)
 target_link_libraries(vitrine_ibmpc PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_ibmpc)
@@ -1336,7 +1383,7 @@ add_library(vitrine_hector STATIC
 target_link_libraries(vitrine_hector PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_hector)
 
-target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro vitrine_c64 vitrine_mtx vitrine_msx vitrine_oric vitrine_atari800 vitrine_dragon vitrine_thomson vitrine_c16 vitrine_vic20 vitrine_electron vitrine_zx80 vitrine_zx81 vitrine_apple2 vitrine_apple2gs vitrine_pet vitrine_cbm2 vitrine_c128 vitrine_atom vitrine_einstein vitrine_m5 vitrine_enterprise vitrine_pcw vitrine_svi vitrine_sorcerer vitrine_trs80 vitrine_jupace vitrine_vtech vitrine_lynx vitrine_aquarius vitrine_cgenie vitrine_vg5000 vitrine_p2000t vitrine_galaksija vitrine_super80 vitrine_microbee vitrine_sc3000 vitrine_radio86rk vitrine_pv2000 vitrine_nascom vitrine_crvision vitrine_x1 vitrine_pc88 vitrine_fm7 vitrine_mz2500 vitrine_kc85 vitrine_amiga vitrine_osi vitrine_hector vitrine_abc80 vitrine_abc800 vitrine_primo vitrine_z1013 vitrine_specialist vitrine_lviv vitrine_orion128 vitrine_bk vitrine_newbrain vitrine_vector06 vitrine_pmd85 vitrine_pasopia vitrine_poly1 vitrine_cortex vitrine_triton vitrine_applix vitrine_pegasus vitrine_dai vitrine_z88 vitrine_m100 vitrine_tutor vitrine_kc87 vitrine_dragonbeta)
+target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_poly1 vitrine_cortex vitrine_triton vitrine_applix vitrine_pegasus vitrine_dai vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro vitrine_c64 vitrine_mtx vitrine_msx vitrine_oric vitrine_atari800 vitrine_dragon vitrine_thomson vitrine_c16 vitrine_vic20 vitrine_electron vitrine_zx80 vitrine_zx81 vitrine_apple2 vitrine_apple2gs vitrine_pet vitrine_cbm2 vitrine_c128 vitrine_atom vitrine_einstein vitrine_osborne vitrine_kaypro vitrine_qx10 vitrine_m5 vitrine_enterprise vitrine_pcw vitrine_svi vitrine_sorcerer vitrine_trs80 vitrine_jupace vitrine_vtech vitrine_lynx vitrine_aquarius vitrine_cgenie vitrine_vg5000 vitrine_p2000t vitrine_galaksija vitrine_super80 vitrine_microbee vitrine_sc3000 vitrine_radio86rk vitrine_pv2000 vitrine_nascom vitrine_crvision vitrine_x1 vitrine_pc88 vitrine_fm7 vitrine_mz2500 vitrine_kc85 vitrine_amiga vitrine_osi vitrine_hector vitrine_abc80 vitrine_abc800 vitrine_primo vitrine_z1013 vitrine_z88 vitrine_m100 vitrine_tutor vitrine_kc87 vitrine_specialist vitrine_lviv vitrine_orion128 vitrine_bk vitrine_newbrain vitrine_vector06 vitrine_pmd85 vitrine_pasopia vitrine_dragonbeta)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)
 target_link_libraries(vitrine_cores PRIVATE vitrine_agat vitrine_korvet vitrine_uknc)

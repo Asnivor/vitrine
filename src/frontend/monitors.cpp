@@ -92,12 +92,20 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   }
   if (core == "ibmpc") {
     const auto& model = sync.get_string("model");
-    if (model == "pcjr" || model == "1000sx" || model == "1000hx") {
+    if (model == "pcjr" || model.starts_with("1000")) {
       // IBM's 4863 and Tandy's CM-5 were 5153s in other cases.
       return find_bezel(sync.get_string("video_jr") == "cga" ? "ibm5153" : "c1702");
     }
     if (model == "pc1512") {
       return find_bezel("ibm5153"); // the nearest there is to Amstrad's own PC-CM
+    }
+    if (model == "m24") {
+      return find_bezel("ibm5153"); // a colour monitor of 400 lines, whose case is not modelled
+    }
+    if (model == "pc1640") {
+      // The same goes for its PC-ECD, PC-MD and PC-CD.
+      const auto& display = sync.get_string("video_pc1640");
+      return find_bezel(display == "ecd" ? "ibm5154" : display == "hercules" ? "ibm5151" : "ibm5153");
     }
     const bool clone = model == "at286" || model == "at386" || model == "at486";
     const auto& video = sync.get_string(clone ? "video_at" : model == "5170" ? "video_5170" : "video");
@@ -355,6 +363,17 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   }
   if (core == "einstein") {
     return find_bezel("tatung"); // Tatung's colour monitor, sold beside it
+  }
+  if (core == "osborne") {
+    // the machine's own front, its tube built in
+    return find_bezel(sync.get_string("model") == "executive" ? "osborneexec" : "osborne1");
+  }
+  if (core == "kaypro") {
+    const auto& model = sync.get_string("model");
+    return find_bezel(model == "kaypro4" ? "kaypro2" : model.c_str()); // the 4 has the II's front
+  }
+  if (core == "qx10") {
+    return find_bezel(sync.get_string("video") == "colour" ? "cm8833" : "qx10");
   }
   if (core == "lynx") {
     // the Lynx had an aerial lead and an RGB socket; most were tuned into a television (the manual's first
