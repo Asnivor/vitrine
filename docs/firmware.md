@@ -1727,8 +1727,6 @@ has not been found; the PC-8801MA's stands in, with one command added in memory 
 
 ## Sol-20 (`sol20`)
 
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
-|---|---|---|---|---|
 | `sol20.solos` | Sol-20: SOLOS | **required** | no | `Sol-20: SOLOS`, 2048, `ac4510c3380ed4a31ccf4f538af3cb66b76701ef`, ideal |
 | `sol20.consol` | Sol-20: CONSOL | optional | no | `Sol-20: CONSOL`, 1024, `84b81c60bb08a3a5435ec1be56a67aa695bce099`, ideal |
 | `sol20.dpmon` | Sol-20: DPMON | optional | no | `Sol-20: DPMON`, 2048, `60ff6e38082c50afcf0f40707ef65668a411008b`, ideal |
@@ -1737,8 +1735,6 @@ has not been found; the PC-8801MA's stands in, with one command added in memory 
 
 ## Heathkit H8, H88 and H89 (`heathkit`)
 
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
-|---|---|---|---|---|
 | `heathkit.h19_program` | Heathkit H19: terminal program | **required** | no | `Heath 444-46`, 4096, `fb4093d5b763be21a9580a0defebed664b1f7a7b`, ideal |
 | `heathkit.h19_font` | Heathkit H19: characters | **required** | no | `Heath 444-29`, 2048, `130fb4ea8754106340c318592eec2d8a0deaf3d0`, ideal |
 | `heathkit.h19_keys` | Heathkit H19: keyboard | **required** | no | `Heath 444-37`, 2048, `df49ce64ae48652346a91648c58178a34fb37d3c`, ideal |
@@ -1752,11 +1748,40 @@ has not been found; the PC-8801MA's stands in, with one command added in memory 
 
 The terminal's three ROMs are the Heathkit's: `heathkit.h19_program`, `heathkit.h19_font` and `heathkit.h19_keys`, all required.
 
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
-|---|---|---|---|---|
 | `altair.turnmon` | Altair 8800: turnkey monitor | **required** | no | `MITS Turnmon`, 256, `7007516178017ede524ea497f05f726249a666f5`, ideal<br>`MITS Turnmon, another version`, 256, `125c76216954b681721fff84a3aca05094b21a28`, ideal |
 | `altair.dbl` | Altair 8800: disk boot loader | **required** | no | `MITS disk boot loader 4.1`, 256, `def83ce7bbf16960a87228d6ce94b192a2012c97`, ideal<br>`MITS disk boot loader, an earlier one`, 256, `24f940ad70ad2829e1bc800c6790b6e993e6ebf6`, ideal |
 | `altair.imsai_monitor` | IMSAI 8080: monitor 1.0 | optional | no | `IMSAI monitor 1.0`, 1920, `cee70984aefec98974629d20d06808a654bd41c2`, ideal |
+## Osborne (`osborne`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `osborne.rom144` | Osborne 1 monitor ROM 1.44 | **required** | no | `3a10082-00rev-e.ud11`, 4096, `ee6a9cc9be3ddc5949d3379351c1d58a175ce9ac`, ideal |
+| `osborne.font` | Osborne 1 character ROM (ROM 1.43 and 1.44) | **required** | no | `7a3007-00.ud15`, 2048, `b04459d377a70abc9155a5486003cb795342c801`, ideal |
+| `osborne.rom143` | Osborne 1 monitor ROM 1.43 | optional | no | `rev1.43.ud11`, 4096, `c37b83f278d21e6e92d80f9c057b11f7f22d88d4`, ideal |
+| `osborne.rom140` | Osborne 1 monitor ROM 1.4 | optional | no | `rev1.40.ud11`, 4096, `0c60b97a3154a75868efc6370d26995eadc7d927`, ideal |
+| `osborne.font140` | Osborne 1 character ROM (ROM 1.4) | optional | no | `char.ua15`, 2048, `e1a59d87edd66e6c226102cb0688e9cb74dbb594`, ideal |
+| `osborne.executive` | Osborne Executive ROM 1.2 | optional (the Executive needs it) | no | `execv12.ud18`, 8192, `2145a72da563bed1d6d455c77e48cc011a5f1153`, ideal |
+
+## Kaypro (`kaypro`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `kaypro.rom149c` | Kaypro II ROM (81-149C) | **required** | no | `81-149c.u47`, 2048, `027fee2f5f17ba71a4738f00188e132e326536ff`, ideal |
+| `kaypro.font` | Kaypro II and 4 character ROM (81-146) | **required** | no | `81-146.u43`, 2048, `5cb880083b94bd8220aac1f87d537db7cfeb9013`, ideal |
+| `kaypro.keyboard` | Kaypro keyboard ROM (8049) | **required** | no | `m5l8049.bin`, 2048, `aa7cd3f476466203294675d56098dff45952b9b0`, ideal |
+| `kaypro.rom232` | Kaypro 4 ROM (81-232) | optional | no | `81-232.u47`, 4096, `cd9f45cc3546bcaad7254b92c5d501c40e2ef0b2`, ideal |
+| `kaypro.font84` | Kaypro 10 and 2X character ROM (81-235) | optional | no | `81-235.u9`, 4096, `8a597000cce1a7e184abfb7bebcb564c6bf24fb7`, ideal |
+| `kaypro.rom188` | Kaypro 10 ROM 1.9 (81-188) | optional | no | `81-188.u42`, 4096, `47004f8c6e17407e4f8d613c9520f9316716d9e2`, ideal |
+| `kaypro.rom292a` | Kaypro 2X ROM (81-292A) | optional | no | `81-292a.u34`, 4096, `82711289d19e9b165e35324da010466d225e503a`, ideal |
+
+## Epson QX-10 (`qx10`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `qx10.ipl006` | QX-10 ROM, version 006 | **required** | no | `ipl006.bin`, 2048, `67cc0ae5055d472aa42eb40cddff6da69ffc6553`, ideal |
+| `qx10.font` | QX-10 character ROM | **required** | no | `qga.2e`, 4096, `9b96f6d78cfd402f8aec7c063ffb70a21b78eff0`, ideal |
+| `qx10.keyboard` | QX-10 keyboard ROM (8049) | **required** | no | `mbl8049h.5a`, 2048, `26b7f447acfe2c605dbe0fc98e6c777f0fa8a94d`, ideal |
+| `qx10.ipl003` | QX-10 ROM, version 003 | optional | no | `ipl003.bin`, 2048, `cc8c7d1aa0cca8f9753d40698b2dc6802fd5f890`, ideal |
 
 ## Jukebox (`jukebox`)
 

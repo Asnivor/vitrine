@@ -7,6 +7,7 @@ This folder groups the disk-image format implementations and dispatch code.
 - [`apple/`](apple/README.md): Apple sector and WOZ disk formats.
 - [`atari8/`](atari8/README.md): the Atari 8-bit's ATR, XFD, DCM and ATX.
 - [`cgd/`](cgd/README.md): the Colour Genie's CGD.
+- [`cpm/`](cpm/README.md): the disks of the portable CP/M machines (Osborne, Kaypro, Epson QX-10).
 - [`ct_raw/`](ct_raw/): SPS CT Raw flux format.
 - [`d81/`](d81/README.md): Commodore D81 disk images.
 - [`dsk/`](dsk/README.md): CPC DSK and extended DSK images.

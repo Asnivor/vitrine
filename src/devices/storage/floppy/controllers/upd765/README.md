@@ -66,6 +66,11 @@ cells at 300 rpm), so the first IDs are overwritten. Kevin Thacker's suites make
 Mark; Vitrine had kept the ID readable on a longer-than-real track. Disc images keep their own track
 lengths; only FORMAT wraps.
 
+**The gap (2026-12-24):** with `uses_format_gap` FORMAT leaves the gap that the command's GPL asks for, and a track
+written to is laid out again within a revolution. Without it the gap is always 78 bytes: right for nine sectors of 512,
+but sixteen of 256 then need 6,482 bytes of the 6,250 there are, and FORMAT writes over the first. The QX-10 sets it
+(Epson's own diagnostic disk formats each track so, with GPL 36h, and then writes sector 1). The others are as they were.
+
 ## SPECIFY's times
 
 In the 4 MHz chip's units (2026-11-04): SRT 2-32 ms, HLT 4-508 ms, HUT 32-512 ms, twice the datasheet's

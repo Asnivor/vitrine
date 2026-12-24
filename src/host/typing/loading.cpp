@@ -486,6 +486,8 @@ constexpr Loading kLoading[] = {
     {"heathkit", "h88", "h8t wav csw", "~150L\n"},
     {"sol20", "", "svt wav csw", "~100XE\n"}, // SOLOS runs the tape's motor
     {"primo", "", "ptp pri wav csw", "~150LOAD\n"},
+    {"osborne", "executive", "cpm dsk img imd td0 hfe d88 scp", "~350\n"}, // after its self-test
+    {"osborne", "", "cpm dsk img imd td0 hfe d88 scp", "~200\n"}, // the ROM asks for Return before it reads drive A
     {"cortex", "", "dsk", "~150BOOT\n"},
     {"poly1", "poly1-34 polydev", "dsk", "~600A\n~200\n"}, // any initials and no password
     {"poly1", "", "dsk", "~600A"},

@@ -125,6 +125,8 @@ open_apple_dos(std::shared_ptr<const Source> source); // sectors in either order
 // CP/M on a disk whose sectors have been put in the order it numbers them in, with blocks of 1K and a directory of two:
 // only to be read, as the source isn't the disk itself. `start`: of the first block.
 [[nodiscard]] std::unique_ptr<FilingSystem> open_cpm_copy(std::shared_ptr<const Source> source, std::uint64_t start);
+// The Osborne's, the Kaypros' and the Epson QX-10's, whose directories tell them.
+[[nodiscard]] std::unique_ptr<FilingSystem> open_portable_cpm(std::shared_ptr<const Source> source);
 // The TRS-80's, by the same.
 [[nodiscard]] std::unique_ptr<FilingSystem> open_trs_dos(std::shared_ptr<const Source> source,
                                                          const FluxLayout& layout);
