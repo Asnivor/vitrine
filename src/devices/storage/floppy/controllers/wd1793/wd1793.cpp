@@ -149,8 +149,8 @@ void Wd1793::write_command(std::uint8_t value) {
 
 std::uint8_t Wd1793::read_data() {
   const std::uint8_t v = data_reg_;
-  if (xfer_paced_ && state_ == State::ReadTransfer) {
-    // the next byte comes from the disk, not from this read
+  if ((xfer_paced_ && state_ == State::ReadTransfer) || state_ == State::Idle) {
+    // the next byte comes from the disk, not from this read; and a paced read may have ended with its last byte unread
     if (drq_) {
       drq_ = false;
       raise_drq(false);

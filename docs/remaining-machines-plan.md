@@ -28,7 +28,7 @@ Within a group the order is easiest and best supplied first, so that whatever is
 | 15 | [European Z80 school and office machines](#z80eu) | Research Machines 380Z and 480Z; Tiki 100 (Kontiki); Triumph-Adler alphaTronic PC; MUPID II | done, but for the MUPID (no software) |
 | 16 | [Epson HX-20 and Sega AI Computer](#epsonsega) | Epson HX-20; Sega AI Computer | a free place |
 | 17 | [Single-board computers](#boards) | KIM-1, SYM-1, AIM-65; MK14; TEC-1; PMI-80; LC 80; Signetics Instructor 50 | a free place |
-| 18 | [Soviet machines, second part](#ussr3) | DVK-2 and DVK-3; UT-88; Micro-80; Partner 01.01; Irisha | redlib-a merged (the PDP-11 processor) |
+| 18 | [Soviet machines, second part](#ussr3) | DVK-1 to DVK-3; UT-88; Micro-80; Partner 01.01 | done; the Irisha is left out |
 | 19 | [Hungary, Yugoslavia and Romania](#eastb) | HomeLab 2, 3 and 4 with BraiLab; Galeb; Orao; CoBra | zxclones2 merged, for the CoBra only |
 | 20 | [Last models of existing cores](#models3) | Atari STacy; Macintosh Classic; Apple IIc Plus; Ivel Ultra | falcon, colourmac merged (they change those cores) |
 | 21 | [Olivetti M20](#m20) | Olivetti M20 | a free place |
@@ -159,9 +159,9 @@ A model that doesn't run real software isn't offered; the machine's document say
 
 ## <a id="ussr3"></a>Soviet machines, second part
 
-- **Machines:** DVK-2 and DVK-3; UT-88; Micro-80; Partner 01.01; Irisha.
+- **Done:** DVK-1 to DVK-3 ([dvk.md](dvk.md)); UT-88, Micro-80, Radio-99DM and Kristall-2 ([ut88.md](ut88.md)); Partner 01.01 ([radio86rk.md](radio86rk.md) §12). **Left out:** the Irisha. MAME has its ROMs, but no software was found.
 - **Hardware:** UT-88, Micro-80 and Partner are relatives of the Radio-86RK core. The DVK needs the BK's PDP-11 processor.
-- **Order and risks:** UT-88, Micro-80 and Partner as the Radio-86RK's neighbours, then the DVK (RT-11 and its games; its ROMs have to be found, as MAME has only the terminal). Irisha only if software turns up: MAME knows of none.
+- **Order and risks:** UT-88, Micro-80 and Partner as the Radio-86RK's neighbours, then the DVK (RT-11 and its games; its ROMs have to be found, as MAME has only the terminal). Irisha only if software turns up: MAME knows of none, and none was found by 2026-12-24, so it is left out.
 - **Waits for:** redlib-a merged (the PDP-11 processor).
 
 ## <a id="eastb"></a>Hungary, Yugoslavia and Romania

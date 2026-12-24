@@ -803,6 +803,11 @@ file can also be chosen by hand for any id.
 | `mikrosha.chargen` | Mikrosha character generator ROM (mikrosha.fnt, 2K) | optional | no | `Mikrosha character ROM (mikrosha.fnt)`, 2048, `b5bf9abc0fff75b1aba709a7f08b23d4a89bb04b`, ideal |
 | `apogee.bios` | Apogey BK-01 monitor ROM (apogee.rom, 4K) | optional | no | `Apogey BK-01 monitor ROM (apogee.rom)`, 4096, `6a868371c7980f92c2fc9ced921517209f197375`, ideal |
 | `apogee.chargen` | Apogey BK-01 character generator ROM (apogee.fnt, 2K) | optional | no | `Apogey BK-01 character ROM (apogee.fnt)`, 2048, `82c5aca63ada5e4533eb0516384aaa7b77a1f8e2`, ideal |
+| `partner.rom` | Partner 01.01 monitor and assembler ROM (partner.rom, 8K) | optional | no | `Partner 01.01 monitor ROM (partner.rom)`, 8192, `f9658d8055bf434240ec020d7892ea98cb5cbb76`, ideal |
+| `partner.basic` | Partner 01.01 BASIC ROM (basic.rom, 8K) | optional | no | `Partner 01.01 BASIC ROM (basic.rom)`, 8192, `2c431f487cffddaac8413efddfc0527ad595f03b`, ideal |
+| `partner.chargen` | Partner 01.01 character generator ROM (partner.d25, 8K) | optional | no | `Partner 01.01 character ROM (partner.d25)`, 8192, `3d7b33901ef098a405d7ddad924ba9677f6a9b15`, ideal |
+| `partner.fdd` | Partner 01.01 floppy controller ROM (fdd.rom, 2K) | optional | no | `Partner 01.01 floppy ROM (fdd.rom)`, 2048, `76fc92298726fb2840f4c19d7edc860d1ed86356`, ideal |
+| `partner.mcpg` | Partner 01.01 colour board ROM (mcpg.rom, 2K) | optional | no | `Partner 01.01 colour board ROM (mcpg.rom)`, 2048, `6c252393ee73ed1a53d3e583547d86ab6718a533`, ideal |
 
 ## Casio PV-2000 (`pv2000`)
 
@@ -1511,6 +1516,20 @@ The COP420's only dump has lost a bit in two bytes: the core mends them, as MAME
 | `newbrain.e416` | NewBrain expansion ROM E416, issue 3 | optional | no | `NewBrain expansion ROM E416, issue 3`, 8192, `19b0cfce4c8b220eb1648b467f94113bafcb14e0`, ideal |
 | `newbrain.e417` | NewBrain expansion ROM E417, issue 2 | optional | no | `NewBrain expansion ROM E417, issue 2`, 8192, `f90db4f8318777313a862b3d5bab83c2fd260010`, ideal |
 
+## UT-88 and Micro-80 (`ut88`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `ut88.font` | UT-88 character generator | **required** | no | `UT-88 character generator`, 2048, `357efbb295cd9e47fa97d4d03f4f1859a915b5c3`, ideal |
+| `ut88.monitor_f` | UT-88 monitor: Monitor F | **required** | no | `UT-88 monitor: Monitor F`, 2048, `a5808a4f68fb10eb7f17f2a05c3b8479fec0e05d`, ideal |
+| `ut88.monitor_0` | UT-88 first module monitor: Monitor 0 | optional | no | `UT-88 first module monitor: Monitor 0`, 1024, `16b71b3051a800386d664dbcc5983b783475d0c6`, ideal |
+| `ut88.monitor_micro80` | Micro-80 monitor: As published (1983) | optional | no | `Micro-80 monitor: As published (1983)`, 2048, `6bd3e396539a15e2ccffa7486cae06ef6ddd1d03`, ideal |
+| `ut88.monitor_micro80rk` | Micro-80 monitor: The Radio-86RK's, adapted | optional | no | `Micro-80 monitor: The Radio-86RK's, adapted`, 2048, `4c866e7463691b36e3f807620505f5602b154856`, ideal |
+| `ut88.monitor_radio99` | Radio-99DM monitor: Radio-99DM | optional | no | `Radio-99DM monitor: Radio-99DM`, 2048, `c8233c72548bc79846b9d998766a10df349c5bda`, ideal |
+| `ut88.monitor_kristall2` | Kristall-2 monitor: Kristall-2 | optional | no | `Kristall-2 monitor: Kristall-2`, 2048, `8ce5158def7fca91ec7e11efbb10aa5d70b7c36d`, ideal |
+| `ut88.calculator` | UT-88 first module: calculator ROM | optional | no | `UT-88 first module: calculator ROM`, 2048, `36254ad0dae6324c7031a77d094cd8554e0fbee7`, ideal |
+| `ut88.font_micro80` | Micro-80 character generator | optional | no | `Micro-80 character generator`, 2048, `761319cc6747661b33e84aa449cec83800543b5b`, ideal |
+| `ut88.font_kristall2` | Kristall-2 character generator | optional | no | `Kristall-2 character generator`, 2048, `830c38735dcb1c8a271fa0027f94b4e034848fc8`, ideal |
 ## Hitachi Basic Master Jr (`basicmaster`)
 
 MAME marks the BASIC and the characters as bad dumps; both work.
@@ -1730,6 +1749,20 @@ The ROM of the keyboard's MN1544 has never been dumped: the core does its work i
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
 |---|---|---|---|---|
 | `uknc.rom` | UKNC ROM | **required** | no | `UKNC ROM, 32K`, 32768, `b3c7c678c41ffa9b37f654fbf20fef7d19e6407b`, ideal<br>`UKNC ROM, without the last 512 bytes`, 32256, `3009c138715059216db4cc284134713de89c0158`, ideal |
+
+## DVK (`dvk`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `dvk.monitor` | MC1201.02 console and boot ROM (K1801RE2-279) | **required** | no | `K1801RE2-279`, 8192, `d4e54a607bac99661b58cef4e87e8036851c5452`, ideal |
+| `dvk.ksm0` | KSM terminal, first ROM | **required** | no | `KSM D32`, 2048, `20f8f95119bc7fc6e0f16c67864e339a86edb44d`, ideal |
+| `dvk.ksm1` | KSM terminal, second ROM | **required** | no | `KSM D33`, 2048, `1f4f82c2f88f1e8615ec02076559dc606497e654`, ideal |
+| `dvk.ksm_font` | KSM terminal, characters | **required** | no | `KSM D31`, 2048, `c7871a96f135db05c3c8d718fbdf1728e22e72b7`, ideal |
+| `dvk.monitor_vm1` | MC1201.01 console and boot ROM (K1801RE2-000), for the DVK-1 and DVK-2 | optional | no | `K1801RE2-000`, 8192, `8603c99d99237d3dec4a022118f4ad0af358e899`, ideal |
+| `dvk.ie15` | 15IE-00-013 terminal, program, for the DVK-1 and DVK-2 | optional | no | `five chips, the later one`, 4096, `5ac4159fbb1c3b81445605e26cd97a713ae12b5f`, ideal<br>`six chips, the earlier one`, 4096, `2b72dc0594e38a528400cd25aed0c47e0c432895`, ideal |
+| `dvk.ie15_font` | 15IE-00-013 terminal, characters, for the DVK-1 and DVK-2 | optional | no | `15IE characters`, 2048, `6af9fb75f5375943d5c0ce9ed408e0fb4621b17e`, ideal |
+| `dvk.basic` | BASIC in ROM (013), for the DVK-1 and DVK-2 | optional | no | `BASIC 013`, 8192, `f5914b62061674c44dd281ccc829eb1e347faa38`, ideal |
+| `dvk.focal` | FOCAL in ROM (058), for the DVK-1 and DVK-2 | optional | no | `FOCAL 058`, 8192, `4475ec055ceb45d368e1494af020049f2d2d0bd7`, ideal |
 
 ## NEC PC-98 (`pc98`)
 

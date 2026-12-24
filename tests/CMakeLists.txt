@@ -222,6 +222,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/agat/tests/agat_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/korvet/tests/korvet_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/uknc/tests/uknc_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/dvk/tests/dvk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/specialist/tests/specialist_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/bk/tests/bk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/newbrain/tests/newbrain_tests.cpp
@@ -237,6 +238,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/bml3/tests/bml3_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/shared/tests/cassette_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/lviv/tests/lviv_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/ut88/tests/ut88_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/phc25/tests/phc25_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/rx78/tests/rx78_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/smc777/tests/smc777_tests.cpp
@@ -268,6 +270,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/sc3000/tests/sc3000_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/adam/tests/adam_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/radio86rk/tests/radio86rk_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/radio86rk/tests/partner_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/aquarius/tests/aquarius_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/svi/tests/svi_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/trs80/tests/trs80_tests.cpp

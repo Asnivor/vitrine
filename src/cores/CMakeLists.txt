@@ -788,6 +788,23 @@ add_library(vitrine_lviv STATIC
 target_link_libraries(vitrine_lviv PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_lviv)
 
+add_library(vitrine_ut88 STATIC
+  ut88/keyboard.cpp
+  ut88/keyboard.h
+  ut88/led_board.cpp
+  ut88/led_board.h
+  ut88/models.cpp
+  ut88/models.h
+  ut88/quasi_disk.cpp
+  ut88/quasi_disk.h
+  ut88/tape.cpp
+  ut88/tape.h
+  ut88/text_machine.cpp
+  ut88/text_machine.h
+  ut88/ut88.cpp
+  ut88/ut88.h)
+target_link_libraries(vitrine_ut88 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::common vitrine::devices)
+vitrine_target_defaults(vitrine_ut88)
 add_library(vitrine_apple1 STATIC
   apple1/apple1.cpp
   apple1/apple1.h
@@ -987,6 +1004,30 @@ add_library(vitrine_uknc STATIC
   uknc/uknc.h)
 target_link_libraries(vitrine_uknc PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_uknc)
+
+add_library(vitrine_dvk STATIC
+  dvk/console.cpp
+  dvk/console.h
+  dvk/disks.cpp
+  dvk/disks.h
+  dvk/dvk.cpp
+  dvk/dvk.h
+  dvk/dvk1.cpp
+  dvk/dvk1.h
+  dvk/graphics.cpp
+  dvk/graphics.h
+  dvk/ie15.cpp
+  dvk/ie15.h
+  dvk/ie15_keyboard.cpp
+  dvk/ie15_keyboard.h
+  dvk/keyboard.cpp
+  dvk/keyboard.h
+  dvk/roms.cpp
+  dvk/roms.h
+  dvk/terminal.cpp
+  dvk/terminal.h)
+target_link_libraries(vitrine_dvk PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_dvk)
 
 add_library(vitrine_korvet STATIC
   korvet/keyboard.cpp
@@ -1362,9 +1403,11 @@ vitrine_target_defaults(vitrine_cbm2)
 add_library(vitrine_radio86rk STATIC
   radio86rk/keyboard.cpp
   radio86rk/keyboard.h
+  radio86rk/partner.cpp
+  radio86rk/partner.h
   radio86rk/radio86rk.cpp
   radio86rk/radio86rk.h)
-target_link_libraries(vitrine_radio86rk PUBLIC vitrine::emu PRIVATE vitrine::devices)
+target_link_libraries(vitrine_radio86rk PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_radio86rk)
 
 vitrine_add_moira(vitrine_moira_st vitrine::cores::atarist
@@ -1654,7 +1697,8 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_iq151 vitrine_ondra vitrine_
 target_link_libraries(vitrine_cores PRIVATE vitrine_tiki100 vitrine_alphatronic vitrine_rm380z vitrine_rm480z)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)
-target_link_libraries(vitrine_cores PRIVATE vitrine_a5105 vitrine_agat vitrine_juku vitrine_korvet vitrine_uknc)
+target_link_libraries(vitrine_cores PRIVATE vitrine_ut88)
+target_link_libraries(vitrine_cores PRIVATE vitrine_a5105 vitrine_agat vitrine_juku vitrine_korvet vitrine_uknc vitrine_dvk)
 add_library(vitrine_mz80b STATIC
   mz80b/keyboard.cpp
   mz80b/keyboard.h

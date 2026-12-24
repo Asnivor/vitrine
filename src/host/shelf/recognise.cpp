@@ -276,6 +276,11 @@ constexpr FolderWord kFolders[] = {
     {"tvc", "tvc"},
     {"primo", "primo"},
     {"lviv", "lviv"},
+    {"ut-88", "ut88", "ut-88"},
+    {"ut88", "ut88", "ut-88"},
+    {"mikro-80", "ut88", "micro-80"},
+    {"mikro80", "ut88", "micro-80"},
+    {"micro-80", "ut88", "micro-80"},
     {"multi 8", "multi8"},
     {"multi-8", "multi8"},
     {"multi8", "multi8"},
@@ -375,6 +380,12 @@ constexpr FolderWord kFolders[] = {
     {"ms-0511", "uknc"},
     {"ms 0511", "uknc"},
     {"ms0511", "uknc"},
+    {"dvk-1", "dvk", "dvk-1"},
+    {"dvk-2", "dvk", "dvk-2"},
+    {"dvk-3", "dvk", "dvk-3"},
+    {"dvk", "dvk"},
+    {"partner-01.01", "radio86rk", "Partner 01.01"},
+    {"partner 01.01", "radio86rk", "Partner 01.01"},
     {"radio-86rk", "radio86rk"},
     {"radio 86rk", "radio86rk"},
     {"osborne executive", "osborne", "executive"},
@@ -622,6 +633,22 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   }
   if (ext == "msa" && d.size() >= 2 && d[0] == 0x0E && d[1] == 0x0F) {
     return {"atarist"};
+  }
+  // A DVK's system disk: 800K, with NOP first and the address of the disk controller, 172140, in the boot block.
+  constexpr std::string_view kKmdAddress("\x60\xF4", 2);
+  constexpr std::size_t kSector = 512;
+  if ((ext == "dsk" || ext == "img") && size == 819'200 && d.size() >= kSector &&
+      starts(d, std::string_view("\xA0\x00", 2)) &&
+      std::string_view(reinterpret_cast<const char*>(d.data()), kSector).find(kKmdAddress) !=
+          std::string_view::npos) {
+    return {"dvk"};
+  }
+  // A DVK-2's: an 8-inch disk, whose first track is left out, with NOP and a branch at the start of the second.
+  constexpr std::uint64_t kRx01Disk = 77 * 26 * 128;
+  constexpr std::size_t kSecondTrack = 26 * 128;
+  if ((ext == "dsk" || ext == "img") && size == kRx01Disk && d.size() > kSecondTrack + 4 &&
+      starts(d.subspan(kSecondTrack), std::string_view("\xA0\x00", 2)) && d[kSecondTrack + 3] == 1) {
+    return {"dvk"};
   }
   // A UKNC's system disk: ten sectors of 512 bytes a track, and a boot block that begins with NOP and BR .+34.
   constexpr std::uint64_t kUkncSide = 80 * 10 * 512;
@@ -876,6 +903,10 @@ const std::vector<ExtensionCores>& extensions() {
       {"im", {"agat"}},
       {"rks", {"specialist"}},
       {"rk", {"radio86rk", "specialist"}},
+      {"rkp", {"radio86rk"}},
+      {"rku", {"ut88"}},
+      {"rk8", {"ut88"}},
+      {"pki", {"radio86rk", "ut88"}},
       {"rka", {"radio86rk"}},
       {"rkr", {"radio86rk"}},
       {"d40", {"zxspectrum"}}, // a Didaktik's
@@ -1018,6 +1049,15 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     const std::size_t at = ext == "hdi" ? 0x10 : 0x11C;
     const bool sasi = start.size() > at + 1 && start[at] == 0 && start[at + 1] == 1;
     return sasi ? "fs" : "us";
+  }
+  if (core == "dvk" && size == 77 * 26 * 128) { // the DVK-2's 8-inch disk
+    return "dvk-2";
+  }
+  if (core == "ut88" && ext == "pki") { // the first module's programs, loaded by hand on a keypad
+    return "ut-88-board";
+  }
+  if (core == "radio86rk" && ext == "rkp") { // the Partner's own, though the family's files are all alike
+    return "Partner 01.01";
   }
   if (core == "bml3") {
     return ext == "l3b" || ext == "l3c" ? "mbs1" : ext == "l3" ? "mb6892" : "";

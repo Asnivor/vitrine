@@ -241,6 +241,14 @@ bool zx81_starts_itself(Bytes d) {
   return d.size() < 0x80 || word(0x4029) != word(0x400C);
 }
 
+// A UT-88's, Micro-80's or Partner's tape: the monitor's command to run what it loaded, which starts at its first
+// address.
+std::string rk_command(Bytes d) {
+  constexpr std::uint8_t kSync = 0xE6; // some files keep the end of the leader
+  const std::size_t at = !d.empty() && d[0] == kSync ? 1 : 0;
+  return d.size() < at + 2 ? std::string("G\n") : std::format("G{:X}\n", d[at] << 8 | d[at + 1]);
+}
+
 // An Apple 1's monitor takes a tape's length and what to do with it only as addresses, so its tapes have them on the
 // label, and their files in the name: "Life (1976)(Apple)[2000.21FFR, 2000R]", or "[4A.00FFR300.FFFR, E2B3R]" for a
 // BASIC program, whose interpreter goes on at E2B3 with what is in memory.
@@ -1098,6 +1106,15 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "einstein" && one_of(ext, "dsk")) {
     return einstein_disk(data, name);
   }
+  if (core == "radio86rk" && model == "Partner 01.01") {
+    if (ext == "cpm") {
+      return "~120E2\n"; // the second module's program, which starts the disk
+    }
+    if (tape) {
+      return "~120I\n{Play}";
+    }
+    return one_of(ext, "rkp rk gam") ? "~120I\n{Play}{Tape}" + rk_command(data) : std::string{};
+  }
   if (core == "radio86rk" && (tape || one_of(ext, "rk rkr rka rku rkp rkm rk8 gam g16 pki"))) {
     return radio86rk_tape(data);
   }
@@ -1143,6 +1160,25 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     // the power settles for 9 seconds; the tape stands still while each block is compiled
     const std::string menu = sync.get_bool("expansion") || sync.get_string("disks") != "0" ? "~450\n~150" : "~450";
     return menu + "LOAD\n{Play}{Tape*400}RUN\n";
+  }
+  if (core == "ut88" && ext == "rom" && model == "micro-80" && sync.get_string("monitor") == "rk") {
+    return "~200R7E00,7FFF\nG0\n"; // the ROM disk's menu
+  }
+  if (core == "ut88" && (tape || one_of(ext, "rku rk8 rk pki gam"))) {
+    if (model == "ut-88-board") {
+      // the keypad: its command A and an offset of 0000. It looks at a key a third of a second after the one before
+      const std::string load = "~60{A*10}~10{0*10}~10{0*10}~10{0*10}~10{0*10}~10{Play}";
+      return rk_command(data) == "GC000\n" ? load + "{Tape}{6*20}" : load; // 6 runs what is at C000
+    }
+    if (model == "kristall-2") { // it waits for a signal only shortly, so the tape runs first; and J starts a program
+      auto start = rk_command(data);
+      start[0] = 'J';
+      return tape ? "~60{Play}I\n" : "~60{Play}I\n{Tape}" + start;
+    }
+    if (sync.get_string("monitor") == "rk") { // it tests all the memory first
+      return tape ? "~200I\n{Play}" : "~200I\n{Play}{Tape}" + rk_command(data);
+    }
+    return tape ? "~60I\n{Play}" : "~60I\n{Play}{Tape}" + rk_command(data);
   }
   if (core == "jr100" && ext == "prg") {
     return jr100_loading(data);
