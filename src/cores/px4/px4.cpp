@@ -492,7 +492,8 @@ private:
       // The printer is ready, the serial lines are at rest, and there is no cartridge.
       constexpr std::uint8_t kNoUnit = 0x04;
       constexpr std::uint8_t kReceiveLine = 0x08;
-      return static_cast<std::uint8_t>(kReceiveLine | (drives_ ? 0 : kNoUnit));
+      constexpr std::uint8_t kCartridgeSelect = 0x40; // low: one that shakes hands, which the ROM then waits for
+      return static_cast<std::uint8_t>(kCartridgeSelect | kReceiveLine | (drives_ ? 0 : kNoUnit));
     }
     case 0x93:
       return plus_ ? next_of_ram_disk() : std::uint8_t{0xFF};

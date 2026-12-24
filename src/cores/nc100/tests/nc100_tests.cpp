@@ -54,20 +54,26 @@ TEST_CASE("NC100: a tone's period counts 1/614400 s to each half of its wave", "
   synth.set_rates(kClockHz, kSampleRate);
   Tones tones(kClockHz);
   tones.set_volume(50);
-  // 698 is 440 Hz: 44 whole waves in a tenth of a second, so 88 changes of sign
+  // 698 is 440 Hz: 44 whole waves in a tenth of a second, so 88 edges
   tones.write(0, 698 & 0xFF, 0);
   tones.write(1, 698 >> 8, 0);
   int changes = 0;
-  int last = 0;
+  bool high = false;
+  int extreme = 0; // the furthest the wave went on this side
   constexpr int kFrames = 5;
   for (int frame = 0; frame < kFrames; ++frame) {
     const std::int64_t start = static_cast<std::int64_t>(frame) * kFrame;
     tones.run_to(synth, start + kFrame, start);
     const auto samples = synth.end_frame(kFrame);
     for (std::size_t at = 0; at < samples.size(); at += 2) {
-      const int sign = samples[at] > 0 ? 1 : -1;
-      changes += last != 0 && sign != last ? 1 : 0;
-      last = sign;
+      constexpr int kEdge = 1000; // more than the ripple beside an edge
+      const int sample = samples[at];
+      if (high ? sample < extreme - kEdge : sample > extreme + kEdge) {
+        high = !high;
+        ++changes;
+        extreme = sample;
+      }
+      extreme = high ? std::max(extreme, sample) : std::min(extreme, sample);
     }
   }
   CHECK(changes >= 84);

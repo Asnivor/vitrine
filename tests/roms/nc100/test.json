@@ -31,473 +31,473 @@
   },
   "cases": [
     {
-      "name": "NC100, each key pressed once, then off and on again",
+      "name": "NC100, off and on again, then each key pressed once",
       "sync": {
         "model": "NC100",
         "rom": "1.06"
       },
-      "frames": 688,
+      "frames": 692,
       "keys": [
         {
-          "from": 260,
-          "to": 262,
+          "from": 254,
+          "to": 258,
+          "press": [
+            "On/Off"
+          ]
+        },
+        {
+          "from": 268,
+          "to": 272,
+          "press": [
+            "On/Off"
+          ]
+        },
+        {
+          "from": 534,
+          "to": 536,
           "press": [
             "Key Stop"
           ]
         },
         {
-          "from": 262,
-          "to": 264,
+          "from": 536,
+          "to": 538,
           "press": [
             "Key 1"
           ]
         },
         {
-          "from": 264,
-          "to": 266,
+          "from": 538,
+          "to": 540,
           "press": [
             "Key 2"
           ]
         },
         {
-          "from": 266,
-          "to": 268,
+          "from": 540,
+          "to": 542,
           "press": [
             "Key 3"
           ]
         },
         {
-          "from": 268,
-          "to": 270,
+          "from": 542,
+          "to": 544,
           "press": [
             "Key 4"
           ]
         },
         {
-          "from": 270,
-          "to": 272,
+          "from": 544,
+          "to": 546,
           "press": [
             "Key 5"
           ]
         },
         {
-          "from": 272,
-          "to": 274,
+          "from": 546,
+          "to": 548,
           "press": [
             "Key 6"
           ]
         },
         {
-          "from": 274,
-          "to": 276,
+          "from": 548,
+          "to": 550,
           "press": [
             "Key 7"
           ]
         },
         {
-          "from": 276,
-          "to": 278,
+          "from": 550,
+          "to": 552,
           "press": [
             "Key 8"
           ]
         },
         {
-          "from": 278,
-          "to": 280,
+          "from": 552,
+          "to": 554,
           "press": [
             "Key 9"
           ]
         },
         {
-          "from": 280,
-          "to": 282,
+          "from": 554,
+          "to": 556,
           "press": [
             "Key 0"
           ]
         },
         {
-          "from": 282,
-          "to": 284,
+          "from": 556,
+          "to": 558,
           "press": [
             "Key -"
           ]
         },
         {
-          "from": 284,
-          "to": 286,
+          "from": 558,
+          "to": 560,
           "press": [
             "Key ="
           ]
         },
         {
-          "from": 286,
-          "to": 288,
+          "from": 560,
+          "to": 562,
           "press": [
             "Key Delete Right"
           ]
         },
         {
-          "from": 288,
-          "to": 290,
+          "from": 562,
+          "to": 564,
           "press": [
             "Key Delete Left"
           ]
         },
         {
-          "from": 290,
-          "to": 292,
+          "from": 564,
+          "to": 566,
           "press": [
             "Key Tab"
           ]
         },
         {
-          "from": 292,
-          "to": 294,
+          "from": 566,
+          "to": 568,
           "press": [
             "Key Q"
           ]
         },
         {
-          "from": 294,
-          "to": 296,
+          "from": 568,
+          "to": 570,
           "press": [
             "Key W"
           ]
         },
         {
-          "from": 296,
-          "to": 298,
+          "from": 570,
+          "to": 572,
           "press": [
             "Key E"
           ]
         },
         {
-          "from": 298,
-          "to": 300,
+          "from": 572,
+          "to": 574,
           "press": [
             "Key R"
           ]
         },
         {
-          "from": 300,
-          "to": 302,
+          "from": 574,
+          "to": 576,
           "press": [
             "Key T"
           ]
         },
         {
-          "from": 302,
-          "to": 304,
+          "from": 576,
+          "to": 578,
           "press": [
             "Key Y"
           ]
         },
         {
-          "from": 304,
-          "to": 306,
+          "from": 578,
+          "to": 580,
           "press": [
             "Key U"
           ]
         },
         {
-          "from": 306,
-          "to": 308,
+          "from": 580,
+          "to": 582,
           "press": [
             "Key I"
           ]
         },
         {
-          "from": 308,
-          "to": 310,
+          "from": 582,
+          "to": 584,
           "press": [
             "Key O"
           ]
         },
         {
-          "from": 310,
-          "to": 312,
+          "from": 584,
+          "to": 586,
           "press": [
             "Key P"
           ]
         },
         {
-          "from": 312,
-          "to": 314,
+          "from": 586,
+          "to": 588,
           "press": [
             "Key ["
           ]
         },
         {
-          "from": 314,
-          "to": 316,
+          "from": 588,
+          "to": 590,
           "press": [
             "Key ]"
           ]
         },
         {
-          "from": 316,
-          "to": 318,
+          "from": 590,
+          "to": 592,
           "press": [
             "Key Return"
           ]
         },
         {
-          "from": 318,
-          "to": 320,
+          "from": 592,
+          "to": 594,
           "press": [
             "Key Caps Lock"
           ]
         },
         {
-          "from": 320,
-          "to": 322,
+          "from": 594,
+          "to": 596,
           "press": [
             "Key A"
           ]
         },
         {
-          "from": 322,
-          "to": 324,
+          "from": 596,
+          "to": 598,
           "press": [
             "Key S"
           ]
         },
         {
-          "from": 324,
-          "to": 326,
+          "from": 598,
+          "to": 600,
           "press": [
             "Key D"
           ]
         },
         {
-          "from": 326,
-          "to": 328,
+          "from": 600,
+          "to": 602,
           "press": [
             "Key F"
           ]
         },
         {
-          "from": 328,
-          "to": 330,
+          "from": 602,
+          "to": 604,
           "press": [
             "Key G"
           ]
         },
         {
-          "from": 330,
-          "to": 332,
+          "from": 604,
+          "to": 606,
           "press": [
             "Key H"
           ]
         },
         {
-          "from": 332,
-          "to": 334,
+          "from": 606,
+          "to": 608,
           "press": [
             "Key J"
           ]
         },
         {
-          "from": 334,
-          "to": 336,
+          "from": 608,
+          "to": 610,
           "press": [
             "Key K"
           ]
         },
         {
-          "from": 336,
-          "to": 338,
+          "from": 610,
+          "to": 612,
           "press": [
             "Key L"
           ]
         },
         {
-          "from": 338,
-          "to": 340,
+          "from": 612,
+          "to": 614,
           "press": [
             "Key ;"
           ]
         },
         {
-          "from": 340,
-          "to": 342,
+          "from": 614,
+          "to": 616,
           "press": [
             "Key '"
           ]
         },
         {
-          "from": 342,
-          "to": 344,
+          "from": 616,
+          "to": 618,
           "press": [
             "Key #"
           ]
         },
         {
-          "from": 344,
-          "to": 346,
+          "from": 618,
+          "to": 620,
           "press": [
             "Key Left Shift"
           ]
         },
         {
-          "from": 346,
-          "to": 348,
+          "from": 620,
+          "to": 622,
           "press": [
             "Key Z"
           ]
         },
         {
-          "from": 348,
-          "to": 350,
+          "from": 622,
+          "to": 624,
           "press": [
             "Key X"
           ]
         },
         {
-          "from": 350,
-          "to": 352,
+          "from": 624,
+          "to": 626,
           "press": [
             "Key C"
           ]
         },
         {
-          "from": 352,
-          "to": 354,
+          "from": 626,
+          "to": 628,
           "press": [
             "Key V"
           ]
         },
         {
-          "from": 354,
-          "to": 356,
+          "from": 628,
+          "to": 630,
           "press": [
             "Key B"
           ]
         },
         {
-          "from": 356,
-          "to": 358,
+          "from": 630,
+          "to": 632,
           "press": [
             "Key N"
           ]
         },
         {
-          "from": 358,
-          "to": 360,
+          "from": 632,
+          "to": 634,
           "press": [
             "Key M"
           ]
         },
         {
-          "from": 360,
-          "to": 362,
+          "from": 634,
+          "to": 636,
           "press": [
             "Key ,"
           ]
         },
         {
-          "from": 362,
-          "to": 364,
+          "from": 636,
+          "to": 638,
           "press": [
             "Key ."
           ]
         },
         {
-          "from": 364,
-          "to": 366,
+          "from": 638,
+          "to": 640,
           "press": [
             "Key /"
           ]
         },
         {
-          "from": 366,
-          "to": 368,
+          "from": 640,
+          "to": 642,
           "press": [
             "Key Right Shift"
           ]
         },
         {
-          "from": 368,
-          "to": 370,
+          "from": 642,
+          "to": 644,
           "press": [
             "Key Up"
           ]
         },
         {
-          "from": 370,
-          "to": 372,
+          "from": 644,
+          "to": 646,
           "press": [
             "Key Function"
           ]
         },
         {
-          "from": 372,
-          "to": 374,
+          "from": 646,
+          "to": 648,
           "press": [
             "Key Control"
           ]
         },
         {
-          "from": 374,
-          "to": 376,
+          "from": 648,
+          "to": 650,
           "press": [
             "Key Symbol"
           ]
         },
         {
-          "from": 376,
-          "to": 378,
+          "from": 650,
+          "to": 652,
           "press": [
             "Key Space"
           ]
         },
         {
-          "from": 378,
-          "to": 380,
+          "from": 652,
+          "to": 654,
           "press": [
             "Key Backslash"
           ]
         },
         {
-          "from": 380,
-          "to": 382,
+          "from": 654,
+          "to": 656,
           "press": [
             "Key Menu"
           ]
         },
         {
-          "from": 382,
-          "to": 384,
+          "from": 656,
+          "to": 658,
           "press": [
             "Key Left"
           ]
         },
         {
-          "from": 384,
-          "to": 386,
+          "from": 658,
+          "to": 660,
           "press": [
             "Key Right"
           ]
         },
         {
-          "from": 386,
-          "to": 388,
+          "from": 660,
+          "to": 662,
           "press": [
             "Key Down"
-          ]
-        },
-        {
-          "from": 398,
-          "to": 402,
-          "press": [
-            "On/Off"
-          ]
-        },
-        {
-          "from": 412,
-          "to": 416,
-          "press": [
-            "On/Off"
           ]
         }
       ],
@@ -546,473 +546,473 @@
       }
     },
     {
-      "name": "NC200, each key pressed once, then off and on again",
+      "name": "NC200, off and on again, then each key pressed once",
       "sync": {
         "model": "NC200",
         "rom": "2.02"
       },
-      "frames": 688,
+      "frames": 692,
       "keys": [
         {
-          "from": 260,
-          "to": 262,
+          "from": 254,
+          "to": 258,
+          "press": [
+            "On/Off"
+          ]
+        },
+        {
+          "from": 268,
+          "to": 272,
+          "press": [
+            "On/Off"
+          ]
+        },
+        {
+          "from": 534,
+          "to": 536,
           "press": [
             "Key Stop"
           ]
         },
         {
-          "from": 262,
-          "to": 264,
+          "from": 536,
+          "to": 538,
           "press": [
             "Key 1"
           ]
         },
         {
-          "from": 264,
-          "to": 266,
+          "from": 538,
+          "to": 540,
           "press": [
             "Key 2"
           ]
         },
         {
-          "from": 266,
-          "to": 268,
+          "from": 540,
+          "to": 542,
           "press": [
             "Key 3"
           ]
         },
         {
-          "from": 268,
-          "to": 270,
+          "from": 542,
+          "to": 544,
           "press": [
             "Key 4"
           ]
         },
         {
-          "from": 270,
-          "to": 272,
+          "from": 544,
+          "to": 546,
           "press": [
             "Key 5"
           ]
         },
         {
-          "from": 272,
-          "to": 274,
+          "from": 546,
+          "to": 548,
           "press": [
             "Key 6"
           ]
         },
         {
-          "from": 274,
-          "to": 276,
+          "from": 548,
+          "to": 550,
           "press": [
             "Key 7"
           ]
         },
         {
-          "from": 276,
-          "to": 278,
+          "from": 550,
+          "to": 552,
           "press": [
             "Key 8"
           ]
         },
         {
-          "from": 278,
-          "to": 280,
+          "from": 552,
+          "to": 554,
           "press": [
             "Key 9"
           ]
         },
         {
-          "from": 280,
-          "to": 282,
+          "from": 554,
+          "to": 556,
           "press": [
             "Key 0"
           ]
         },
         {
-          "from": 282,
-          "to": 284,
+          "from": 556,
+          "to": 558,
           "press": [
             "Key -"
           ]
         },
         {
-          "from": 284,
-          "to": 286,
+          "from": 558,
+          "to": 560,
           "press": [
             "Key ="
           ]
         },
         {
-          "from": 286,
-          "to": 288,
+          "from": 560,
+          "to": 562,
           "press": [
             "Key Delete Right"
           ]
         },
         {
-          "from": 288,
-          "to": 290,
+          "from": 562,
+          "to": 564,
           "press": [
             "Key Delete Left"
           ]
         },
         {
-          "from": 290,
-          "to": 292,
+          "from": 564,
+          "to": 566,
           "press": [
             "Key Tab"
           ]
         },
         {
-          "from": 292,
-          "to": 294,
+          "from": 566,
+          "to": 568,
           "press": [
             "Key Q"
           ]
         },
         {
-          "from": 294,
-          "to": 296,
+          "from": 568,
+          "to": 570,
           "press": [
             "Key W"
           ]
         },
         {
-          "from": 296,
-          "to": 298,
+          "from": 570,
+          "to": 572,
           "press": [
             "Key E"
           ]
         },
         {
-          "from": 298,
-          "to": 300,
+          "from": 572,
+          "to": 574,
           "press": [
             "Key R"
           ]
         },
         {
-          "from": 300,
-          "to": 302,
+          "from": 574,
+          "to": 576,
           "press": [
             "Key T"
           ]
         },
         {
-          "from": 302,
-          "to": 304,
+          "from": 576,
+          "to": 578,
           "press": [
             "Key Y"
           ]
         },
         {
-          "from": 304,
-          "to": 306,
+          "from": 578,
+          "to": 580,
           "press": [
             "Key U"
           ]
         },
         {
-          "from": 306,
-          "to": 308,
+          "from": 580,
+          "to": 582,
           "press": [
             "Key I"
           ]
         },
         {
-          "from": 308,
-          "to": 310,
+          "from": 582,
+          "to": 584,
           "press": [
             "Key O"
           ]
         },
         {
-          "from": 310,
-          "to": 312,
+          "from": 584,
+          "to": 586,
           "press": [
             "Key P"
           ]
         },
         {
-          "from": 312,
-          "to": 314,
+          "from": 586,
+          "to": 588,
           "press": [
             "Key ["
           ]
         },
         {
-          "from": 314,
-          "to": 316,
+          "from": 588,
+          "to": 590,
           "press": [
             "Key ]"
           ]
         },
         {
-          "from": 316,
-          "to": 318,
+          "from": 590,
+          "to": 592,
           "press": [
             "Key Return"
           ]
         },
         {
-          "from": 318,
-          "to": 320,
+          "from": 592,
+          "to": 594,
           "press": [
             "Key Caps Lock"
           ]
         },
         {
-          "from": 320,
-          "to": 322,
+          "from": 594,
+          "to": 596,
           "press": [
             "Key A"
           ]
         },
         {
-          "from": 322,
-          "to": 324,
+          "from": 596,
+          "to": 598,
           "press": [
             "Key S"
           ]
         },
         {
-          "from": 324,
-          "to": 326,
+          "from": 598,
+          "to": 600,
           "press": [
             "Key D"
           ]
         },
         {
-          "from": 326,
-          "to": 328,
+          "from": 600,
+          "to": 602,
           "press": [
             "Key F"
           ]
         },
         {
-          "from": 328,
-          "to": 330,
+          "from": 602,
+          "to": 604,
           "press": [
             "Key G"
           ]
         },
         {
-          "from": 330,
-          "to": 332,
+          "from": 604,
+          "to": 606,
           "press": [
             "Key H"
           ]
         },
         {
-          "from": 332,
-          "to": 334,
+          "from": 606,
+          "to": 608,
           "press": [
             "Key J"
           ]
         },
         {
-          "from": 334,
-          "to": 336,
+          "from": 608,
+          "to": 610,
           "press": [
             "Key K"
           ]
         },
         {
-          "from": 336,
-          "to": 338,
+          "from": 610,
+          "to": 612,
           "press": [
             "Key L"
           ]
         },
         {
-          "from": 338,
-          "to": 340,
+          "from": 612,
+          "to": 614,
           "press": [
             "Key ;"
           ]
         },
         {
-          "from": 340,
-          "to": 342,
+          "from": 614,
+          "to": 616,
           "press": [
             "Key '"
           ]
         },
         {
-          "from": 342,
-          "to": 344,
+          "from": 616,
+          "to": 618,
           "press": [
             "Key #"
           ]
         },
         {
-          "from": 344,
-          "to": 346,
+          "from": 618,
+          "to": 620,
           "press": [
             "Key Left Shift"
           ]
         },
         {
-          "from": 346,
-          "to": 348,
+          "from": 620,
+          "to": 622,
           "press": [
             "Key Z"
           ]
         },
         {
-          "from": 348,
-          "to": 350,
+          "from": 622,
+          "to": 624,
           "press": [
             "Key X"
           ]
         },
         {
-          "from": 350,
-          "to": 352,
+          "from": 624,
+          "to": 626,
           "press": [
             "Key C"
           ]
         },
         {
-          "from": 352,
-          "to": 354,
+          "from": 626,
+          "to": 628,
           "press": [
             "Key V"
           ]
         },
         {
-          "from": 354,
-          "to": 356,
+          "from": 628,
+          "to": 630,
           "press": [
             "Key B"
           ]
         },
         {
-          "from": 356,
-          "to": 358,
+          "from": 630,
+          "to": 632,
           "press": [
             "Key N"
           ]
         },
         {
-          "from": 358,
-          "to": 360,
+          "from": 632,
+          "to": 634,
           "press": [
             "Key M"
           ]
         },
         {
-          "from": 360,
-          "to": 362,
+          "from": 634,
+          "to": 636,
           "press": [
             "Key ,"
           ]
         },
         {
-          "from": 362,
-          "to": 364,
+          "from": 636,
+          "to": 638,
           "press": [
             "Key ."
           ]
         },
         {
-          "from": 364,
-          "to": 366,
+          "from": 638,
+          "to": 640,
           "press": [
             "Key /"
           ]
         },
         {
-          "from": 366,
-          "to": 368,
+          "from": 640,
+          "to": 642,
           "press": [
             "Key Right Shift"
           ]
         },
         {
-          "from": 368,
-          "to": 370,
+          "from": 642,
+          "to": 644,
           "press": [
             "Key Up"
           ]
         },
         {
-          "from": 370,
-          "to": 372,
+          "from": 644,
+          "to": 646,
           "press": [
             "Key Function"
           ]
         },
         {
-          "from": 372,
-          "to": 374,
+          "from": 646,
+          "to": 648,
           "press": [
             "Key Control"
           ]
         },
         {
-          "from": 374,
-          "to": 376,
+          "from": 648,
+          "to": 650,
           "press": [
             "Key Symbol"
           ]
         },
         {
-          "from": 376,
-          "to": 378,
+          "from": 650,
+          "to": 652,
           "press": [
             "Key Space"
           ]
         },
         {
-          "from": 378,
-          "to": 380,
+          "from": 652,
+          "to": 654,
           "press": [
             "Key Backslash"
           ]
         },
         {
-          "from": 380,
-          "to": 382,
+          "from": 654,
+          "to": 656,
           "press": [
             "Key Menu"
           ]
         },
         {
-          "from": 382,
-          "to": 384,
+          "from": 656,
+          "to": 658,
           "press": [
             "Key Left"
           ]
         },
         {
-          "from": 384,
-          "to": 386,
+          "from": 658,
+          "to": 660,
           "press": [
             "Key Right"
           ]
         },
         {
-          "from": 386,
-          "to": 388,
+          "from": 660,
+          "to": 662,
           "press": [
             "Key Down"
-          ]
-        },
-        {
-          "from": 398,
-          "to": 402,
-          "press": [
-            "On/Off"
-          ]
-        },
-        {
-          "from": 412,
-          "to": 416,
-          "press": [
-            "On/Off"
           ]
         }
       ],

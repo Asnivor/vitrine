@@ -279,7 +279,7 @@ start:  ld a,$41
 ; ---- the serial port: a letter at 9600 baud goes in 1 ms ----
         ld hl,t_serial
         call print
-        ld a,$4E                ; the strobe high, the clock on, 9600
+        ld a,$46                ; the strobe high, the clock on, 9600
         out (P_CTRL),a
         ld a,$4E                ; 8 bits, no parity, 1 stop bit, a sixteenth
         out (P_UART+1),a
@@ -301,9 +301,9 @@ start:  ld a,$41
         out (P_PRN),a
         xor a
         ld (IRQS),a
-        ld a,$0E
+        ld a,$06
         out (P_CTRL),a
-        ld a,$4E
+        ld a,$46
         out (P_CTRL),a
         halt
         ld b,$04                ; its bit, which the NC200 moved
@@ -345,7 +345,7 @@ start:  ld a,$41
         ld de,$0600
         ld hl,t_disk
         call print_at
-        ld a,$86                ; the motor
+        ld a,$82                ; the motor, on when bit 2 is clear
         out (P_CARD),a
         xor a
         ld (IRQS),a
@@ -353,7 +353,8 @@ start:  ld a,$41
         call fdc
         xor a
         call fdc
-        ld b,250
+        ld c,4                  ; a drive that becomes ready or not has an interrupt of its own, C0
+.again: ld b,250
 .seek:  ld a,(IRQS)
         and $20
         jr nz,.there
@@ -365,7 +366,19 @@ start:  ld a,$41
         push af
         call fdc_read
         ld b,a
-        ld a,$82
+        pop af
+        push af
+        and $C0
+        cp $C0
+        jr nz,.sought
+        dec c
+        jr z,.sought
+        pop af
+        xor a
+        ld (IRQS),a
+        jr .again
+.sought:
+        ld a,$86
         out (P_CARD),a
         pop af
         call hex

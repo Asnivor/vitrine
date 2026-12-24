@@ -1043,6 +1043,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "nc100") {
     return nc100_media(data);
   }
+  if (core == "px8") { // the ROM's menu lists the capsules' programs, and Return starts the first; a disk is drive D:
+    return one_of(ext, "rom bin") ? "~1400\n" : "~1400{Esc}~100D:\n~200DIR\n";
+  }
   if (core == "z88" && one_of(ext, "epr 63 bin rom")) {
     return z88_card(data);
   }

@@ -142,6 +142,12 @@ RAM_END equ 0
         ld a,$08
         out (P_MASK),a
         ei
+.first_one:                     ; count from an overflow on
+        ld a,(TICKS)
+        or a
+        jr z,.first_one
+        xor a
+        ld (TICKS),a
         ld hl,0                 ; 65536 times 26 clocks: 4.3 overflows
 .loop:  dec hl
         ld a,h

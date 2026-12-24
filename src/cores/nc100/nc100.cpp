@@ -699,11 +699,11 @@ private:
   }
 
   void write_card_control(std::uint8_t value) {
-    constexpr std::uint8_t kMotor = 0x04;
+    constexpr std::uint8_t kMotorOff = 0x04;
     constexpr std::uint8_t kTerminalCount = 0x01;
     if (disk_) {
       run_disk();
-      disk_->set_motors((value & kMotor) != 0);
+      disk_->set_motors((value & kMotorOff) == 0);
       if ((value & kTerminalCount) != 0 && (card_control_ & kTerminalCount) == 0) {
         disk_->controller().terminal_count();
       }

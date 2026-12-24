@@ -239,6 +239,13 @@ void Slave::execute_screen() {
     break;
   case 0x12:
     text_mode_ = parameters_[0] != 0;
+    if (!text_mode_) {
+      // The ROM leaves the clearing to this command: the graphics lie where the text screens were, and BASIC's SCREEN 3
+      // would show those as dots.
+      for (int i = 0; i < kGraphicsWidth * kLcdHeight; ++i) {
+        at(graphics_ + i) = 0;
+      }
+    }
     display_ = text_mode_ ? text_ + window_y_ * kTextWidth + window_x_ : graphics_;
     break;
   case 0x13:
@@ -265,10 +272,10 @@ void Slave::execute_screen() {
   case 0x19:
     break; // characters that flash: no program is known to use them
   case 0x1A: {
-    // Fills lines: of text, or eight dots high of the graphics.
+    // Fills lines: of text, or of dots. BASIC's CLS fills 56 of dots, which spares the function keys below them.
     const bool text = parameters_[0] != 0;
-    const int width = text ? kTextWidth : kLcdWidth;
-    const int last = std::min(parameters_[2] + all_or(parameters_[3]), text ? kLcdHeight : kLcdHeight / 8);
+    const int width = text ? kTextWidth : kGraphicsWidth;
+    const int last = std::min(parameters_[2] + all_or(parameters_[3]), kLcdHeight);
     for (int line = parameters_[2]; line < last; ++line) {
       for (int x = 0; x < width; ++x) {
         at((text ? text_ : graphics_) + line * width + x) = parameters_[1];

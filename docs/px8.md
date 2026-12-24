@@ -23,6 +23,8 @@ Neither helper's program was ever dumped, so their commands are carried out dire
 commands is the base. The rest comes from the main ROM of May 1984:
 
 - Command 0C must return 1: the ROM asks until it does, and then has the uPD7508 cut the power.
+- Command 12 with 0 changes to the graphics and must clear them: they lie where the text screens were, and nothing else clears them when
+  BASIC runs `SCREEN 3`. Command 1A counts lines of dots there: `CLS` fills 56, and the function keys' line stays.
 - Command 71 reads the capsules. A 32K image has its halves the other way round, with the directory (`E5 37`) at 4000.
 - Command 73 is the tone: a pitch and a length in tenths of a second. The answer comes when it is over.
 - Command 64 carries a message to a disk unit, and the answer brings the unit's message.

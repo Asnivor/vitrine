@@ -73,10 +73,6 @@ px4 capsule2 * : itself
 px4 disk1 * : by its contents
 px4 disk2 * : never, it is the second drive
 px4 tape * : never, no program on one is known: what is on it says how it is read
-px8 capsule1 * : itself
-px8 capsule2 * : itself
-px8 disk1 * : by its contents
-px8 disk2 * : never, it is the second drive
 
 # A card or a disk with the ROM's mark for a program gets its keys. Others hold documents, as does the serial port's file
 nc100 card * : by its contents

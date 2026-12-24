@@ -105,6 +105,12 @@ TEST_CASE("PX-8: text, points and lines are on the display", "[px8]") {
   // moved down a line, over itself
   CHECK(bench.ask({0x26, 0, 10, 60, 2, 0, 11}) == Bytes{0});
   CHECK(bench.ask({0x28, 0, 0, 11}) == Bytes{0, 1});
+  // two lines of dots filled, and nothing left of them after the change to the graphics
+  CHECK(bench.ask({0x1A, 0, 0xFF, 20, 2}) == Bytes{0});
+  CHECK(lit() == 1 + 2 * 240 + 2 * 480);
+  CHECK(bench.ask({0x12, 0}) == Bytes{0});
+  CHECK(lit() == 0);
+  CHECK(bench.ask({0x27, 0, 100, 5, 2}) == Bytes{0});
   CHECK(bench.ask({0x11, 0}) == Bytes{0});
   CHECK(lit() == 0);
 }

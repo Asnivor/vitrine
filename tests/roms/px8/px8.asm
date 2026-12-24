@@ -21,6 +21,7 @@ TICKS   equ VAR+2               ; overflows of the counter
 KEYS    equ VAR+4               ; codes that came
 LASTKEY equ VAR+5
 CLOCK   equ VAR+8               ; eight digits of the time
+FIRST   equ VAR+$10             ; a capsule's first eight bytes
 CODE    equ $8100
 COPY    equ $8800
 VECTORS equ $8700
@@ -144,6 +145,12 @@ RAM_END equ 0
         ld a,$10
         out (P_MASK),a
         ei
+.first_one:                     ; count from an overflow on
+        ld a,(TICKS)
+        or a
+        jr z,.first_one
+        xor a
+        ld (TICKS),a
         ld hl,0                 ; 65536 times 26 clocks: 6.5 overflows
 .loop:  dec hl
         ld a,h
@@ -216,12 +223,17 @@ RAM_END equ 0
         ld b,8
         call send
         call answer
-        call hex
+        ld c,a
         or a
-        jr nz,.nodisk
+        jr nz,.show
         ld b,7                  ; what follows the return code, the last the unit's result
 .reply: call answer
         djnz .reply
+        ld b,a
+        ld a,c
+        call hex
+        ld c,b
+.show:  ld a,c
         call hex
 .nodisk:
 
@@ -283,7 +295,7 @@ RAM_END equ 0
         ld hl,t_graphics
         call print
         pop af
-        cp $FF
+        cp $0F                  ; it is on the last row for its last four dots: 479/63 = 7.6 to a row, a half at each end
         call verdict
 
         ld de,$0600
@@ -409,10 +421,18 @@ capsule:
         ld b,5
         call send
         call answer
-        ld b,8
+        ld b,8                  ; all of them before the next command
+        ld hl,FIRST
 .byte:  call answer
-        call hex
+        ld (hl),a
+        inc hl
         djnz .byte
+        ld hl,FIRST
+        ld b,8
+.show:  ld a,(hl)
+        call hex
+        inc hl
+        djnz .show
         ld a,' '
         jp putc
 
@@ -500,7 +520,7 @@ hex:    push af
 ; ---- what goes to the second processor
 screen: db $10,$84,$00,$89,$00,0,0,0,0,0,0,0,$20,0,0,0,0
 clear:  db $1A,1,' ',0,8
-erase:  db $1A,0,0,0,8
+erase:  db $1A,0,0,0,64
 textmode: db $12,1
 graphics: db $12,0
 line:   db $29,0,0,0,0,1,$DF,0,63,$FF,$FF,2       ; from corner to corner

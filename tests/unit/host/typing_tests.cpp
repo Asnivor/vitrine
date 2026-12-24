@@ -498,6 +498,9 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("nc100", "a.rom", nc_card) == "~300{Function+X}");
   nc_card[0x200] = 0;
   CHECK(loading("nc100", "a.rom", nc_card).empty());
+  // a PX-8's capsule is in the menu, and its disk is a drive to change to
+  CHECK(loading("px8", "a.rom", {}) == "~1400\n");
+  CHECK(loading("px8", "a.d88", {}) == "~1400{Esc}~100D:\n~200DIR\n");
   // a Z88's card: the letter of its first application, after a Z if a built-in one has it
   std::vector<std::uint8_t> card(2 * 0x4000, 0xFF);
   card[0x7FFE] = 'O';

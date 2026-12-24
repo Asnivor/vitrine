@@ -685,8 +685,8 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "rom" && (starts(d, "AB") || starts(d, "AB", 0x4000))) {
     return {"msx"};
   }
-  if ((ext == "cas" || ext == "k7") && devices::is_x07_tape(d)) { // and others whose BASIC is Microsoft's
-    return {"x07", "pc88", "pc6001"};
+  if ((ext == "cas" || ext == "k7") && devices::is_x07_tape(d)) { // NEC's have the same ten bytes
+    return {"pc88", "pc6001", "x07"};
   }
   if (ext == "cas" && starts(d, "SORDM5")) {
     return {"m5"};
