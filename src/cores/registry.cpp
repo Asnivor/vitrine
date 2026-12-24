@@ -143,6 +143,7 @@
 #include "cores/spc1000/spc1000.h"
 #include "cores/specialist/specialist.h"
 #include "cores/specnext/specnext.h"
+#include "cores/sprinter/sprinter.h"
 #include "cores/super80/super80.h"
 #include "cores/svi/svi.h"
 #include "cores/testcore/testcore.h"
@@ -218,13 +219,13 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &vip_factory(), &elf2_factory(), &telmac_factory(), &comx35_factory(), &pecom_factory(),
       &tmc600_factory(), &phc25_factory(), &rx78_factory(), &smc777_factory(), &fp1100_factory(),
       &multi8_factory(), &iq151_factory(), &ondra_factory(), &juku_factory(), &a5105_factory(),
-      &apple1_factory(), &apple3_factory(), &lisa_factory(), &m20_factory(), &trs80m2_factory(),
-      &x16_factory(), &apricot_factory(), &victor9000_factory(), &z100_factory(), &c65_factory(),
-      &atari030_factory(), &falcon030_factory(), &kim1_factory(), &sym1_factory(), &aim65_factory(),
-      &mk14_factory(), &tec1_factory(), &pmi80_factory(), &lc80_factory(), &instructor50_factory(),
-      &riscpc_factory(), &acornsys_factory(), &sol20_factory(), &heathkit_factory(), &altair_factory(),
-      &homelab_factory(), &orao_factory(), &abc80_factory(), &abc800_factory(), &astrocade_factory(),
-      &apf_factory(), &compucolor_factory(), &videobrain_factory(), &jukebox_factory(),
+      &apple1_factory(), &apple3_factory(), &lisa_factory(), &m20_factory(), &sprinter_factory(),
+      &trs80m2_factory(), &x16_factory(), &apricot_factory(), &victor9000_factory(), &z100_factory(),
+      &c65_factory(), &atari030_factory(), &falcon030_factory(), &kim1_factory(), &sym1_factory(),
+      &aim65_factory(), &mk14_factory(), &tec1_factory(), &pmi80_factory(), &lc80_factory(),
+      &instructor50_factory(), &riscpc_factory(), &acornsys_factory(), &sol20_factory(), &heathkit_factory(),
+      &altair_factory(), &homelab_factory(), &orao_factory(), &abc80_factory(), &abc800_factory(),
+      &astrocade_factory(), &apf_factory(), &compucolor_factory(), &videobrain_factory(), &jukebox_factory(),
       &testcore_factory(),
   });
   return kCores;

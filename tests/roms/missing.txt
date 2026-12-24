@@ -91,6 +91,7 @@ segaai
 smc777
 sorcerer
 specialist
+sprinter
 super80
 svi
 telmac

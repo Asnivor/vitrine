@@ -255,6 +255,8 @@ add_library(vitrine_devices STATIC
   storage/program/ordos/ordos.h
   storage/program/solos_ent/solos_ent.cpp
   storage/program/solos_ent/solos_ent.h
+  storage/program/sprinter_exe/sprinter_exe.cpp
+  storage/program/sprinter_exe/sprinter_exe.h
   storage/program/super80_ql/super80_ql.cpp
   storage/program/super80_ql/super80_ql.h
   storage/program/trs80_cmd/trs80_cmd.cpp

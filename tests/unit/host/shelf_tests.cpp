@@ -242,6 +242,8 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("g/x.cas", bytes(listing + "\x18\x80\x01")) == "msx");    // and from &8001
   CHECK(first("g/x.cas", bytes(listing + "\xDA\x7D\x01")) == "msx");    // no line is as long as that
   CHECK(first("USSR/PK8000/x.fdd", bytes("")) == "pk8000");
+  CHECK(first("Peters Plus/Sprinter/x.img", bytes("")) == "sprinter");
+  CHECK(first("g/x.exe", bytes(std::string("EXE\0\0\2\0\0", 8) + std::string(0x300, 'x'))) == "sprinter");
   CHECK(first("g/x.81", bytes("")) == "zx81");
   CHECK(first("g/x.cas", bytes("SORDM5")) == "m5");
   CHECK(first("g/x.cas", bytes(std::string(16, 'U') + "\x7F\xD3")) == "svi");

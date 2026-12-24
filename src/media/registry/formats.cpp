@@ -61,6 +61,7 @@
 #include "devices/storage/program/mtx_run/mtx_run.h"
 #include "devices/storage/program/ordos/ordos.h"
 #include "devices/storage/program/solos_ent/solos_ent.h"
+#include "devices/storage/program/sprinter_exe/sprinter_exe.h"
 #include "devices/storage/program/super80_ql/super80_ql.h"
 #include "devices/storage/program/trs80_cmd/trs80_cmd.h"
 #include "devices/storage/program/vz/vz.h"
@@ -387,6 +388,8 @@ const auto kFormats = std::to_array<Format>({
     Format{"nfd", "NFD (T98-Next)", Kind::Disk, "nfd", "pc98", probe<devices::is_nfd>, kHeader},
     Format{"scl", "SCL (TR-DOS files)", Kind::Disk, "scl", "zxspectrum", probe<devices::is_scl>, kHeader},
     Format{"g64", "G64", Kind::Disk, "g64", "c64 c128 c65 vic20 c16", probe<devices::is_g64>, kHeader},
+    Format{"scl", "SCL (TR-DOS files)", Kind::Disk, "scl", "zxspectrum sprinter", probe<devices::is_scl>, kHeader},
+    Format{"g64", "G64", Kind::Disk, "g64", "c64 c128 vic20 c16", probe<devices::is_g64>, kHeader},
     Format{"g71", "G71", Kind::Disk, "g71", "c128", probe<devices::is_g71>, kHeader},
     Format{"p64", "P64 flux", Kind::Disk, "p64", "c64 c128", [](Data d, std::uint64_t) {
              return devices::is_p64(d) ? kSignature : kNo; }, kHeader},
@@ -451,7 +454,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"d82", "D82", Kind::Disk, "d82", "pet cbm2", sized<1066496>, kBySize},
     Format{"xfd", "XFD", Kind::Disk, "xfd", "atari800", sized<92160, 133120, 183936, 184320>, kBySize},
     Format{"adf", "ADF", Kind::Disk, "adf", "amiga", sized<901120, 1802240>, kBySize},
-    Format{"trd", "TRD (TR-DOS)", Kind::Disk, "trd", "zxspectrum", probe<devices::is_trd, kContents>,
+    Format{"trd", "TRD (TR-DOS)", Kind::Disk, "trd", "zxspectrum sprinter", probe<devices::is_trd, kContents>,
            "TR-DOS's own sector is where it should be"},
     Format{"mgt", "MGT", Kind::Disk, "mgt img", "zxspectrum samcoupe", whole<devices::is_mgt_size>, kBySize},
     Format{"d40", "D40/D80 (MDOS)", Kind::Disk, "d40 d80", "zxspectrum", d80,
@@ -647,7 +650,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"wv", "WavPack sound", Kind::Tape, "wv", "", probe<devices::is_wavpack>, kHeader},
     Format{"uef", "UEF", Kind::Tape, "uef", "bbcmicro electron atom acornsys", probe<devices::is_uef>, kHeader},
     Format{"c64tap", "C64 TAP", Kind::Tape, "tap", "c64 c128 vic20 c16 pet", probe<devices::is_c64_tap>, kHeader},
-    Format{"tap", "TAP (ZX Spectrum)", Kind::Tape, "tap", "zxspectrum", [](Data d, std::uint64_t size) {
+    Format{"tap", "TAP (ZX Spectrum)", Kind::Tape, "tap", "zxspectrum sprinter", [](Data d, std::uint64_t size) {
              // blocks: a length, then as many bytes, whose exclusive-or is 0
              std::size_t at = 0;
              int blocks = 0;
@@ -943,6 +946,9 @@ const auto kFormats = std::to_array<Format>({
     Format{"stprg", "Atari ST program", Kind::Program, "prg tos ttp app", "atarist atari030 falcon030", [](Data d, std::uint64_t size) {
              // a program has code; a Commodore PRG loaded at 1A60h begins alike
              return d.size() >= 28 && d[0] == 0x60 && d[1] == 0x1A && be32(d, 2) != 0 &&
+    Format{"sprinterexe", "Sprinter program", Kind::Program, "exe", "sprinter", probe<devices::is_sprinter_exe>, kHeader},
+    Format{"stprg", "Atari ST program", Kind::Program, "prg tos ttp app", "atarist", [](Data d, std::uint64_t size) {
+             return d.size() >= 28 && d[0] == 0x60 && d[1] == 0x1A &&
                             std::uint64_t{28} + be32(d, 2) + be32(d, 6) + be32(d, 14) <= size ? kSignature : kNo; }, kHeader},
     Format{"osilod", "LOD program (Ohio Scientific)", Kind::Program, "lod", "osi", probe<osi_text, kContents>,
            "it is what is typed to the monitor"},

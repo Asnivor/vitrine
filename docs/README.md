@@ -270,6 +270,7 @@ into that repo and will drift.
 | [mc1000.md](mc1000.md) | The CCE MC-1000 (GEM 1000) core (status first): the Brazilian machine, its BASIC, the 555's interrupt, tapes with LOAD and TLOAD, joysticks, printer, firmware and compatibility |
 | [excalibur64.md](excalibur64.md) | The Excalibur 64 core (status first): the Australian kit, BASIC in ROM, the 6845 with definable characters in colour, CP/M from disks through a Z80 DMA, tapes, firmware and compatibility |
 | [laser500.md](laser500.md) | The VTech Laser 350, 500 and 700 core (status first): the memory banks, six kinds of picture, the wait states, tapes and programs from memory, the disk interface with VT-DOS and CP/M, joysticks, firmware and compatibility |
+| [sprinter.md](sprinter.md) | The Peters Plus Sprinter core (status first): the Z84C15, the port table, the picture's squares, the accelerator, Covox Blaster, Estex DSS from floppy and hard disk |
 | [korvet.md](korvet.md) | The Korvet core (status first): the PK8020 and PK8010, seven ROM sets, 32 memory maps, the picture's colour writes under a text screen, CP/M disks, tapes |
 | [sol20.md](sol20.md) | The Sol-20 core (status first): the personality modules, the VDM-1 picture, the restart logic, CUTS cassettes, programs as text, firmware |
 | [heathkit.md](heathkit.md) | The Heathkit core (status first): the H8 with its front panel, the H88 and H89, the H19 terminal on its own Z80, hard-sectored disks, 300-baud cassettes, firmware |

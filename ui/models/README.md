@@ -372,3 +372,5 @@ board, whose cases or boards are not those of the ones pictured. The Coleco Adam
 its case), and the Mk 1 of the LINK 480Z, whose metal case none shows.
 Nor has it the Apricot PC, Xi, F1 and F2, the Victor 9000 (Sirius 1) and the Zenith Z-100, or a machine with the same case.
 The Coleco Adam has one model and starts without the picker.
+the Didaktik Kompakt, the first ATM Turbo and the Peters Plus Sprinter, of which Commons has no photograph, and the Mk 1 of the LINK 480Z, whose metal
+case none shows. The Coleco Adam has one model and starts without the picker.

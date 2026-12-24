@@ -1339,6 +1339,23 @@ add_library(vitrine_specialist STATIC
 target_link_libraries(vitrine_specialist PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_specialist)
 
+add_library(vitrine_sprinter STATIC
+  sprinter/accelerator.h
+  sprinter/clock_ram.h
+  sprinter/covox_blaster.cpp
+  sprinter/covox_blaster.h
+  sprinter/drives.cpp
+  sprinter/drives.h
+  sprinter/input.cpp
+  sprinter/input.h
+  sprinter/sprinter.cpp
+  sprinter/sprinter.h
+  sprinter/video.cpp
+  sprinter/video.h)
+target_link_libraries(vitrine_sprinter PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine_ibmpc vitrine::devices)
+vitrine_target_defaults(vitrine_sprinter)
+target_link_libraries(vitrine_cores PRIVATE vitrine_sprinter)
+
 add_library(vitrine_x1 STATIC
   x1/sub_cpu.cpp
   x1/sub_cpu.h
