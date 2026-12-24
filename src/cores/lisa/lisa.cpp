@@ -39,6 +39,9 @@ constexpr std::uint64_t kCopCycles = 128;
 
 // The 68000's memory cycles start on the video's, one of every four clocks.
 constexpr int kMemoryCycle = 4;
+// A bus cycle that nothing answers ends in a bus error: after 30 to 300 us, by the Lisa Hardware Manual (September
+// 1982).
+constexpr int kBusTimeout = kClock / 1000 * 100 / 1000;
 constexpr int kIntoCycle = 2;  // Moira calls in the middle of its four clocks
 // The older boards time their VIAs by the 68000's E clock.
 constexpr int kEClock = 10;
@@ -81,8 +84,10 @@ enum class Switch : std::uint8_t {
 
 // The status register.
 constexpr int kStatusNoSoftError = 0x01;
+constexpr std::uint32_t kParityVideo = 1;  // the address latch's lowest bit: the picture's access, not the processor's
 constexpr int kStatusNoHardError = 0x02;
 constexpr int kStatusNoRetrace = 0x04;
+constexpr int kStatusNoBusTimeout = 0x08;
 constexpr int kStatusVideo = 0x10;
 constexpr int kStatusSync = 0x20;
 constexpr int kStatusUnused = 0x80;
@@ -128,6 +133,10 @@ constexpr std::uint8_t kFlatBattery = 0xff;
 constexpr std::uint8_t kContrastMask = 0xfc;
 constexpr std::uint8_t kContrastFull = 0x80;  // the boot ROM's setting; a larger one is darker
 constexpr std::uint32_t kScreenBytes = 0x8000;
+// Both memory boards start where they meet and fill outwards, and a single one is the upper (Lisa Hardware Manual,
+// 1982, 5).
+constexpr std::uint32_t kBoardsMeet = 0x100000;
+constexpr std::uint32_t kSmallestBoard = 0x80000;
 constexpr std::uint8_t kVideoLatchMask = 0x3f;
 
 constexpr std::uint16_t kResetInstruction = 0x4e70;
@@ -326,6 +335,8 @@ public:
                         controller_.add_button("Drive 2 Button", "Disk Drives")};
     }
     screen_.assign(static_cast<std::size_t>(raster_.width()) * static_cast<std::size_t>(raster_.height()), kBlack);
+    constexpr std::size_t kBytesPerEntry = 8;
+    bad_parity_.assign(ram_.size() / kBytesPerEntry, 0);
     cops_via_.set_shift_register(true);
     cops_via_.set_edge_handshake(true);
     std::ranges::fill(storage_.controller().ram(), kFlatBattery);
@@ -370,6 +381,10 @@ public:
     hard_error_ = false;
     hard_errors_on_ = false;
     wrong_parity_ = false;
+    bus_timeout_ = false;
+    soft_error_ = false;
+    soft_errors_on_ = false;
+    soft_error_test_ = false;
     retrace_on_ = false;
     retrace_ = false;
     scc_.reset(now);
@@ -397,8 +412,13 @@ public:
       cpu_.sync(wait);
     }
   }
-  void wait_for_via() {
-    if (!has_first_io_board(model_)) {
+
+  // An I/O address is decoded in the 68000's state S5 (Lisa Hardware Manual, 1982, chapter 3), too late to answer
+  // without a wait, so the next memory cycle ends the access. LisaTest's video test counts how often it can read the
+  // status register in a frame, and wants the 2122 times that this gives.
+  void wait_for_io(std::uint32_t address) {
+    const bool is_via = address >= kParallel && address < kSwitches;
+    if (!is_via || !has_first_io_board(model_)) {
       cpu_.sync(kMemoryCycle);
       return;
     }
@@ -406,11 +426,29 @@ public:
     cpu_.sync(kEShortestWait + (kEAccess - phase + kEClock) % kEClock);
   }
 
+  // The disk controller takes its memory away from the processor while it can't be disturbed: an access waits, and ends
+  // in a bus error if that is long.
+  [[nodiscard]] bool wait_for_disk_memory(std::uint32_t address) {
+    if (address < kDiskMemory || address >= kDiskMemoryEnd) {
+      return true;
+    }
+    for (int waited = 0; waited < kBusTimeout; waited += kMemoryCycle) {
+      storage_.controller().run_to(time());
+      if (!storage_.controller().locked()) {
+        return true;
+      }
+      cpu_.sync(kMemoryCycle);
+    }
+    bus_timeout_ = true;
+    return false;
+  }
+
   // What a tool sees, as the supervisor.
   [[nodiscard]] std::uint8_t peek(std::uint32_t address) const {
     const Mmu::Place place = mmu_.translate(address, true, false);
-    if (place.space == Mmu::Space::kRam && place.address < ram_.size()) {
-      return ram_[place.address];
+    const std::uint32_t at = place.address - ram_base_;
+    if (place.space == Mmu::Space::kRam && at < ram_.size()) {
+      return ram_[at];
     }
     if (place.space == Mmu::Space::kSpecial && (place.address & kMmuRegisters) == 0) {
       return rom_byte(place.address);
@@ -423,8 +461,13 @@ public:
     wait_for_memory();
     const Mmu::Place place = translate(address, false);
     switch (place.space) {
-    case Mmu::Space::kRam: return ram_read(place.address);
-    case Mmu::Space::kIo: return io_read(place.address & kIoMask);
+    case Mmu::Space::kRam: return ram_read(place.address, lanes);
+    case Mmu::Space::kIo:
+      if (!wait_for_disk_memory(place.address & kIoMask)) {
+        break;
+      }
+      wait_for_io(place.address & kIoMask);
+      return io_read(place.address & kIoMask);
     case Mmu::Space::kSpecial:
       if ((place.address & kMmuRegisters) != 0) {
         const int serial = raster_.state(raster_state()).serial ? 0x8000 : 0;
@@ -441,7 +484,13 @@ public:
     const Mmu::Place place = translate(address, true);
     switch (place.space) {
     case Mmu::Space::kRam: ram_write(place.address, value, lanes); return;
-    case Mmu::Space::kIo: io_write(place.address & kIoMask, value, lanes); return;
+    case Mmu::Space::kIo:
+      if (!wait_for_disk_memory(place.address & kIoMask)) {
+        break;
+      }
+      wait_for_io(place.address & kIoMask);
+      io_write(place.address & kIoMask, value, lanes);
+      return;
     case Mmu::Space::kSpecial:
       if ((place.address & kMmuRegisters) != 0) {
         const int mask = ((lanes & 2) != 0 ? 0xff00 : 0) | ((lanes & 1) != 0 ? 0x00ff : 0);
@@ -453,36 +502,57 @@ public:
     throw BusError(address);
   }
 
-  std::uint16_t ram_read(std::uint32_t address) {
+  std::uint16_t ram_read(std::uint32_t address, int lanes) {
     address &= ~1u;
-    note_ram_access(address, false);
-    if (address == bad_parity_ && hard_errors_on_) {
-      hard_error_ = true;
-      parity_address_ = address;
-      update_interrupts();
-    }
-    if (address >= ram_.size()) {
+    const std::uint32_t at = address - ram_base_;  // below the memory it wraps, and is as far out
+    if (at >= ram_.size()) {
       return 0xffff;
     }
-    return static_cast<std::uint16_t>((ram_[address] << 8) | ram_[address + 1]);
+    note_ram_access(at, false);
+    if (wrong_parity_ || soft_error_test_ || bad_parity_seen_) {
+      check_parity(at, lanes);
+    }
+    return static_cast<std::uint16_t>((ram_[at] << 8) | ram_[at + 1]);
   }
   void ram_write(std::uint32_t address, std::uint16_t value, int lanes) {
     address &= ~1u;
-    note_ram_access(address, true);
-    if (wrong_parity_) {
-      bad_parity_ = address;
-    } else if (address == bad_parity_) {
-      bad_parity_ = kNoAddress;
-    }
-    if (address >= ram_.size()) {
+    const std::uint32_t at = address - ram_base_;
+    if (at >= ram_.size()) {
       return;
     }
+    note_ram_access(at, true);
+    if (wrong_parity_ || bad_parity_seen_) {
+      bad_parity_seen_ = true;
+      auto& bits = bad_parity_[at >> 3];
+      const auto written = static_cast<std::uint8_t>(parity_lanes(lanes) << (at & 7));
+      bits = static_cast<std::uint8_t>(wrong_parity_ ? bits | written : bits & ~written);
+    }
     if ((lanes & 2) != 0) {
-      ram_[address] = static_cast<std::uint8_t>(value >> 8);
+      ram_[at] = static_cast<std::uint8_t>(value >> 8);
     }
     if ((lanes & 1) != 0) {
-      ram_[address + 1] = static_cast<std::uint8_t>(value);
+      ram_[at + 1] = static_cast<std::uint8_t>(value);
     }
+  }
+
+  // The strobes of a word in memory's order: bit 0 the even byte, bit 1 the odd.
+  [[nodiscard]] static int parity_lanes(int lanes) { return ((lanes & 2) >> 1) | ((lanes & 1) << 1); }
+  // One circuit makes the parity of what is written and checks what is read, and the test turns it over for both: then
+  // a sound byte is an error, and one written so is not. LisaTest checks each, and that the soft errors' test
+  // interrupts, though no memory board that can have one was sold. The picture's own reads aren't checked.
+  void check_parity(std::uint32_t at, int lanes) {
+    const int bad = (bad_parity_[at >> 3] >> (at & 7)) & 3;
+    const bool hard = hard_errors_on_ && ((bad ^ (wrong_parity_ ? 3 : 0)) & parity_lanes(lanes)) != 0;
+    const bool soft = soft_errors_on_ && soft_error_test_;
+    if (!hard && !soft) {
+      return;
+    }
+    if (!hard_error_ && !soft_error_) {
+      parity_address_ = ram_base_ + at;
+    }
+    hard_error_ = hard_error_ || hard;
+    soft_error_ = soft_error_ || soft;
+    update_interrupts();
   }
 
   // ---- the I/O space ----
@@ -495,7 +565,8 @@ public:
       return status();
     }
     if (address >= kParityAddress) {
-      return static_cast<std::uint16_t>(parity_address_ >> kParityShift);
+      bus_timeout_ = false;  // reading the latch clears it (Lisa Hardware Manual, 1982, 4.7.4)
+      return static_cast<std::uint16_t>((parity_address_ >> kParityShift) & ~kParityVideo);
     }
     if (address >= kVideoLatch) {
       return both(video_latch_);
@@ -507,11 +578,9 @@ public:
     // The I/O board decodes no data strobe (Apple's drawing 050-4033, sheet 2): an even byte's access reaches the chips
     // as well. LisaTest times the VIAs with a loop that reads one, and gives the disk controller its orders at one.
     if (address >= kCops) {
-      wait_for_via();
       return both(read_cops_via(static_cast<int>(address >> 1) & 15));
     }
     if (address >= kParallel) {
-      wait_for_via();
       return both(read_parallel_via(static_cast<int>(address >> 3) & 15));
     }
     if (address >= kSerial) {
@@ -544,12 +613,10 @@ public:
     }
     const auto byte = static_cast<std::uint8_t>(value);  // an even byte as well: write8 has it on both halves
     if (address >= kCops) {
-      wait_for_via();
       cops_via_.write(static_cast<int>(address >> 1) & 15, byte);
       apply_cops_ports(time());
       update_interrupts();
     } else if (address >= kParallel) {
-      wait_for_via();
       write_parallel_via(static_cast<int>(address >> 3) & 15, byte);
     } else if (address >= kSerial) {
       const int channel = (address & 2) != 0 ? devices::Z8530::kChannelA : devices::Z8530::kChannelB;
@@ -566,7 +633,7 @@ public:
   }
 
   [[nodiscard]] std::uint32_t screen_address(std::uint32_t words) const {
-    return (video_latch_ * kScreenBytes + words * 2) & static_cast<std::uint32_t>(ram_.size() - 1);
+    return (video_latch_ * kScreenBytes + words * 2 - ram_base_) & static_cast<std::uint32_t>(ram_.size() - 1);
   }
   [[nodiscard]] std::uint32_t raster_state() const {
     const auto states = static_cast<std::uint32_t>((time() - frame_start_) / Raster::kStateClocks);
@@ -577,9 +644,11 @@ public:
     const Raster::State& state = raster_.state(raster_state());
     const std::uint32_t at = screen_address(state.address);
     const int pixels = (ram_[at] << 8) | ram_[at + 1];
-    int value = kStatusNoSoftError | kStatusUnused;
+    int value = kStatusUnused;
+    value |= soft_error_ ? 0 : kStatusNoSoftError;
     value |= hard_error_ ? 0 : kStatusNoHardError;
     value |= retrace_ ? 0 : kStatusNoRetrace;
+    value |= bus_timeout_ ? 0 : kStatusNoBusTimeout;
     value |= (pixels & kStatusPixel) != 0 ? kStatusVideo : 0;
     value |= state.sync ? kStatusSync : 0;
     return static_cast<std::uint16_t>(value);
@@ -587,6 +656,8 @@ public:
 
   void throw_switch(std::uint32_t address) {
     switch (static_cast<Switch>((address >> 1) & 15)) {
+    case Switch::kSoftErrorTestOff: soft_error_test_ = false; break;
+    case Switch::kSoftErrorTestOn: soft_error_test_ = true; break;
     case Switch::kHardErrorTestOff: wrong_parity_ = false; break;
     case Switch::kHardErrorTestOn: wrong_parity_ = true; break;
     case Switch::kContextLowOff: mmu_.set_context_bit(0, false); break;
@@ -605,7 +676,11 @@ public:
       hard_error_ = false;
       break;
     case Switch::kHardErrorsOn: hard_errors_on_ = true; break;
-    default: break;  // no soft errors: they are a memory board's with error correction, which was never sold
+    case Switch::kSoftErrorsOff:
+      soft_errors_on_ = false;
+      soft_error_ = false;
+      break;
+    case Switch::kSoftErrorsOn: soft_errors_on_ = true; break;
     }
     update_interrupts();
   }
@@ -813,7 +888,7 @@ public:
 
   void update_interrupts() {
     int level = 0;
-    if (hard_error_ || time() < nmi_end_) {
+    if (hard_error_ || soft_error_ || time() < nmi_end_) {
       level = 7;
     } else if (scc_.irq()) {
       level = 6;
@@ -967,7 +1042,11 @@ public:
     const std::uint32_t before = cpu_.getPC();
     const bool resets = cpu_.getIRD() == kResetInstruction && (cpu_.getSR() & kSupervisor) != 0;
     cpu_.execute_instruction();
-    if (resets && cpu_.getPC() == before + 2) {
+    if (cpu_.isHalted()) {
+      // The board resets a 68000 that a double bus fault has stopped (Lisa Boot ROM Manual, 2.1). The Office System
+      // starts the machine again by it.
+      stopped_ = true;
+    } else if (resets && cpu_.getPC() == before + 2) {
       reset_devices();
     }
   }
@@ -986,7 +1065,12 @@ public:
   void put_settings(const SettingsValues&) override {}
 
   void sync_state(StateArchive& archive) override {
-    archive.section("Lisa", 1, [&] {
+    // 3: the memory starts where it does in the machine, so an older state's segments point elsewhere.
+    constexpr std::uint16_t kStateVersion = 3;
+    archive.section("Lisa", kStateVersion, [&] {
+      if (archive.section_version() < kStateVersion) {
+        throw StateError("The state is of an older Lisa core, with its memory elsewhere. It can't be loaded.");
+      }
       CpuArchive adapter{archive};
       cpu_.serialize(adapter);
       archive.sync("Frame", counters_.frame);
@@ -1016,7 +1100,12 @@ public:
       archive.sync("HardError", hard_error_);
       archive.sync("HardErrorsOn", hard_errors_on_);
       archive.sync("WrongParity", wrong_parity_);
-      archive.sync("BadParity", bad_parity_);
+      archive.sync_array("BadParity", std::span(bad_parity_));
+      archive.sync("BadParitySeen", bad_parity_seen_);
+      archive.sync("BusTimeout", bus_timeout_);
+      archive.sync("SoftError", soft_error_);
+      archive.sync("SoftErrorsOn", soft_errors_on_);
+      archive.sync("SoftErrorTest", soft_error_test_);
       archive.sync("ParityAddress", parity_address_);
       archive.sync("RetraceOn", retrace_on_);
       archive.sync("Retrace", retrace_);
@@ -1131,7 +1220,6 @@ private:
   static constexpr std::uint32_t kAddressMask = 0xffffff;
   static constexpr std::uint32_t kBlack = 0xff000000;
   static constexpr std::uint32_t kWhite = 0xffffffff;
-  static constexpr std::uint32_t kNoAddress = 0xffffffff;
 
   static std::uint16_t both(std::uint8_t value) { return static_cast<std::uint16_t>((value << 8) | value); }
   void note_ram_access(std::uint32_t address, bool write) {
@@ -1168,8 +1256,9 @@ private:
     }
     void poke(std::uint64_t address, std::uint8_t value) override {
       const Mmu::Place place = machine_.mmu_.translate(static_cast<std::uint32_t>(address), true, true);
-      if (place.space == Mmu::Space::kRam && place.address < machine_.ram_.size()) {
-        machine_.ram_[place.address] = value;
+      const std::uint32_t at = place.address - machine_.ram_base_;
+      if (place.space == Mmu::Space::kRam && at < machine_.ram_.size()) {
+        machine_.ram_[at] = value;
       }
     }
 
@@ -1179,6 +1268,9 @@ private:
 
   Model model_;
   std::vector<std::uint8_t> ram_;
+  std::uint32_t ram_base_ = ram_.size() == kSmallestBoard
+                                ? kBoardsMeet
+                                : kBoardsMeet - static_cast<std::uint32_t>(ram_.size() / 2);  // its first address
   std::vector<std::uint8_t> rom_;
   Raster raster_;
   std::vector<std::uint32_t> screen_;
@@ -1236,8 +1328,13 @@ private:
   int level_ = 0;
   bool hard_error_ = false;
   bool hard_errors_on_ = false;
-  bool wrong_parity_ = false;  // writes store it
-  std::uint32_t bad_parity_ = kNoAddress;  // the word that has it: the last one written so
+  bool wrong_parity_ = false;  // the test: writes store it, and reads expect it
+  std::vector<std::uint8_t> bad_parity_;  // a bit for each byte of the memory
+  bool bad_parity_seen_ = false;          // whether any was ever written, so that the rest costs nothing until then
+  bool bus_timeout_ = false;
+  bool soft_error_ = false;
+  bool soft_errors_on_ = false;
+  bool soft_error_test_ = false;
   std::uint32_t parity_address_ = 0;
 
   bool command_ = false;

@@ -41,6 +41,21 @@ TEST_CASE("Lisa disk controller: its lines and its memory on the IWM board", "[l
   CHECK(board.read(4) == 42);
 }
 
+TEST_CASE("Lisa disk controller: it can keep its memory to itself", "[lisa_fdc]") {
+  // STA base+19; LDX #0; loop: DEX; BNE loop; STA base+18; JMP self
+  for (const Board kind : {Board::kIwm, Board::kLisaLite}) {
+    const std::uint8_t page = kind == Board::kIwm ? 0x08 : 0x04;
+    LisaDiskController board(kind,
+                             rom({0x8d, 0x19, page, 0xa2, 0x00, 0xca, 0xd0, 0xfd, 0x8d, 0x18, page, 0x4c, 0x0b, 0x10}),
+                             std::vector<std::uint8_t>(LisaDiskController::kSequencerBytes, 0), kMachineClock);
+    CHECK_FALSE(board.locked());
+    board.run_to(200);
+    CHECK(board.locked());
+    board.run_to(6000);  // 1290 cycles at 2 MHz have passed
+    CHECK_FALSE(board.locked());
+  }
+}
+
 TEST_CASE("Lisa disk controller: the speed register's scale", "[lisa_fdc]") {
   // LDA #C0; STA 820; JMP self
   LisaDiskController board(Board::kIwm, rom({0xa9, 0xc0, 0x8d, 0x20, 0x08, 0x4c, 0x05, 0x10}), {}, kMachineClock);

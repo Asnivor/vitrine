@@ -12,6 +12,8 @@
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
+#include <catch2/matchers/catch_matchers.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
 
 #include <algorithm>
 #include <array>
@@ -260,6 +262,22 @@ TEST_CASE("Lisa: the Office System's hard disk starts by itself (local)", "[lisa
     started = in_memory(*session, pages, pages.size());
   }
   CHECK(started);
+}
+
+// Version 3 moved the memory to where the machine has it, so the segments in an older state point elsewhere.
+TEST_CASE("Lisa: a state from before the memory moved is refused by its version (local)", "[lisa]") {
+  auto session = make_session("2-10");
+  wait(*session, 5);
+  auto state = session->save_state();
+  constexpr std::array kSection{std::byte{4}, std::byte{'L'}, std::byte{'i'}, std::byte{'s'}, std::byte{'a'}};
+  const auto section = std::ranges::search(state, kSection);
+  REQUIRE_FALSE(section.empty());
+  const auto version = section.end();  // two bytes, the low one first
+  REQUIRE(*version == std::byte{3});
+  *version = std::byte{2};
+  CHECK_THROWS_WITH(session->load_state(state), Catch::Matchers::ContainsSubstring("older Lisa core"));
+  *version = std::byte{3};
+  CHECK_NOTHROW(session->load_state(state));
 }
 
 // The keyboard and the COP421 each have a program that times the line between them, so one key in eight was lost while

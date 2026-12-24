@@ -17,6 +17,13 @@ setup_on equ $FCE010
 setup_off equ $FCE012
 parity_test_off equ $FCE004
 parity_test_on equ $FCE006
+soft_test_off equ $FCE000
+base equ $FCC1F7          ; where the memory starts, over 128 KB
+kept equ $FCC1F9
+marker equ $FCC1FD        ; in the memory that a battery keeps
+soft_test_on equ $FCE002
+soft_off equ $FCE014
+soft_on equ $FCE016
 retrace_off equ $FCE018
 retrace_on equ $FCE01A
 parity_off equ $FCE01C
@@ -64,8 +71,17 @@ start:  move.w #$2700,sr
         moveq #0,d6
         lea .first,a6
         jmp regtest
-.first: lea registers,a0
-        moveq #0,d0
+.first: moveq #0,d2             ; where the memory starts: at 0, 512 KB or 1 MB
+.probe: move.w #$0700,registers
+        move.w d2,registers+8
+        move.w #$55AA,vars
+        cmp.w #$55AA,vars
+        beq .found
+        add.w #$0400,d2
+        cmp.w #$0C00,d2
+        bne .probe
+.found: lea registers,a0
+        move.w d2,d0
         moveq #15,d1
 .map:   move.w #$0700,(a0)
         move.w d0,8(a0)
@@ -74,6 +90,8 @@ start:  move.w #$2700,sr
         dbra d1,.map
         move.w #$0900,$FC8000
         clr.w $FC8008
+        lsr.w #8,d2
+        move.b d2,base
         move.w #$0F00,$FE8000
         clr.w $FE8008
         moveq #1,d6
@@ -92,6 +110,23 @@ start:  move.w #$2700,sr
 .fourth: tst.b context_low_off
         tst.b context_high_off
         tst.b setup_off
+
+; the first time through, a double bus fault, which the board makes a reset; without that the machine stops here
+        cmp.b #$5A,marker
+        beq .restarted
+        move.b #$5A,marker
+        lea kept,a1             ; the keyboard says who it is only once
+        moveq #1,d1
+.byte:  btst #1,cops+26
+        beq .byte
+        moveq #30,d0
+.settle: dbra d0,.settle
+        move.b cops+2,(a1)
+        addq.l #2,a1
+        dbra d1,.byte
+        lea $1001,sp
+        move.w $1001,d0
+.restarted: clr.b marker
 
 ; the memory: how much, then every long word a different number, turned over, and turned over again
         suba.l a0,a0
@@ -147,7 +182,8 @@ start:  move.w #$2700,sr
         move.l #level7,$7C
         move.l #caught,$BC      ; trap 15
         lea stack,sp
-        move.b #screen>>15,screen_latch
+        moveq #screen>>15,d0
+        bsr show
         move.l #text,text_at
         move.l #screen+row_bytes*8+2,line_at
         move.l line_at,at
@@ -303,6 +339,18 @@ parity: tst.b parity_on
         bsr hex2
         move.w fault_a,d0
         bsr hex4
+        tst.b parity_test_on    ; now a sound word is an error
+        tst.b parity_on
+        move.w scratch+$1236,d0
+        nop
+        tst.b parity_test_off
+        tst.b soft_test_on      ; and the soft errors' test
+        tst.b soft_on
+        move.w scratch+$1236,d0
+        nop
+        tst.b soft_test_off
+        move.w nmis,d0
+        bsr hex2
         bsr newline
 
 ; ---- the VIAs: loops while a timer runs, then its interrupt ----
@@ -348,7 +396,8 @@ parity: tst.b parity_on
         bsr hex2
         bsr newline
 
-; ---- the retrace: a frame in loops, then how often the sync and the serial number's bit are high ----
+; ---- the retrace: a frame in loops, then in loops that read the I/O space, which waits; then how often the sync and the
+; serial number's bit are high ----
         lea t_retrace,a0
         bsr print
         tst.b retrace_on
@@ -360,6 +409,16 @@ parity: tst.b parity_on
 .count: addq.w #1,d1
         cmp.l frames,d2
         bne .count
+        move.w d1,d0
+        bsr hex4
+        bsr next_frame
+        move.l frames,d2
+        addq.l #1,d2
+        moveq #0,d1
+.reads: addq.w #1,d1
+        tst.b status
+        cmp.l frames,d2
+        bne .reads
         move.w d1,d0
         bsr hex4
         bsr next_frame
@@ -411,6 +470,23 @@ parity: tst.b parity_on
         bsr hex2
         move.w ticks_disk,d0
         bsr hex2
+        moveq #0,d4             ; it keeps the memory for a while: no answer
+        lea disk-1,a2
+        move.b #3,disk
+        moveq #20,d1
+.locks: dbra d1,.locks
+        bsr try_read
+        btst #3,status          ; the status says so,
+        bne .unsaid
+        addq.w #1,d4
+.unsaid: tst.w parity_address   ; until this is read
+        btst #3,status
+        beq .kept
+        addq.w #1,d4
+.kept:  bsr next_frame
+        bsr try_read            ; and gives it back
+        move.w d4,d0
+        bsr hex2
         move.b parallel,d0
         and.w #1,d0
         lea t_connected,a0
@@ -423,9 +499,9 @@ parity: tst.b parity_on
 ; ---- the COP421: what the keyboard said first, and the clock ----
         lea t_keyboard,a0
         bsr print
-        bsr get_byte
+        move.b kept,d0
         bsr hex2
-        bsr get_byte
+        move.b kept+2,d0
         bsr hex2
         bsr newline
         lea t_clock,a0
@@ -475,10 +551,12 @@ parity: tst.b parity_on
         move.w #$1FFF,d1
 .other: move.l #$F0F00F0F,(a0)+
         dbra d1,.other
-        move.b #other_screen>>15,screen_latch
+        moveq #other_screen>>15,d0
+        bsr show
         moveq #4,d1
         bsr pause
-        move.b #screen>>15,screen_latch
+        moveq #screen>>15,d0
+        bsr show
         move.b #$81,cops        ; the keyboard's reset and the hard disk's stay high
         move.b #$8F,cops+4
         move.b #$10,cops+22     ; T2 shifts the register round and round
@@ -543,10 +621,28 @@ regtest: lea registers,a0
         jmp (a6)
 
 ; a0 a segment's registers, d1 its kind and limit, d2 its origin
-set_segment: tst.b setup_on
+set_segment: move.w d2,-(sp)
+        move.w d1,-(sp)
+        moveq #0,d1
+        move.b base,d1
+        lsl.w #8,d1
+        add.w d1,d2
+        move.w (sp)+,d1
+        tst.b setup_on
         move.w d1,(a0)
         move.w d2,8(a0)
         tst.b setup_off
+        move.w (sp)+,d2
+        rts
+
+; d0 which 32 KB of our memory the picture is in: the latch wants the real address
+show:   move.w d1,-(sp)
+        moveq #0,d1
+        move.b base,d1
+        lsl.w #2,d1
+        add.w d1,d0
+        move.b d0,screen_latch
+        move.w (sp)+,d1
         rts
 
 ; Calls a1, and adds one to d4 if it ends in an exception, which comes back to here.
@@ -588,8 +684,10 @@ level2: tst.b cops+8
         addq.w #1,ticks_a
         rte
 level7: move.w parity_address,fault_a
+        tst.b parity_test_off
         addq.w #1,nmis
         tst.b parity_off
+        tst.b soft_off
         rte
 unexpected: move.w #$2700,sr
         lea t_unexpected,a0
@@ -712,7 +810,7 @@ t_segments: db "SEGMENTS AND CONTEXTS ",0
 t_parity: db "PARITY ",0
 t_vias: db "VIA TIMERS ",0
 t_interrupts: db "INTERRUPTS ",0
-t_retrace: db "FRAME SYNC SERIAL ",0
+t_retrace: db "FRAME STATUS SYNC SERIAL ",0
 t_scc: db "SCC ",0
 t_disk: db "DISK CONTROLLER ",0
 t_connected: db "WITH HARD DISK",0
