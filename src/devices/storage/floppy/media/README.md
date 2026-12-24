@@ -10,7 +10,7 @@
   Reference Manual.
 - `fm_format.h`, `fm_format.cpp`: FM track writing and sector decoding.
 - `gcr_disk.h`, `gcr_disk.cpp`: Commodore GCR half-tracks, D64/D71/G64/G71 loading and writing.
-- `sony_disk.h`, `sony_disk.cpp`: a variable-speed 3.5" GCR disk as rings of flux cells (the Macintosh), with its
+- `sony_disk.h`, `sony_disk.cpp`: the Macintosh's 3.5" disk, GCR or MFM, as rings of flux cells, with its
   written tracks in the state.
 - `twiggy_disk.h`, `twiggy_disk.cpp`: the first Lisa's 5.25" disk, whose two sides run opposite ways, as rings of flux
   cells.

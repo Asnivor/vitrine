@@ -190,6 +190,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/storage/hard_disk/wd1002/tests/wd1002_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/pc/tests/pc_formats_tests.cpp
 
+  ${PROJECT_SOURCE_DIR}/src/cores/mac/tests/colour_mac_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/lisa/tests/lisa_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/mac/tests/mac_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/archimedes/tests/vidc_tests.cpp

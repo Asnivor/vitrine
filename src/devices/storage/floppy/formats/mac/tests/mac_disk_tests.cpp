@@ -90,6 +90,73 @@ TEST_CASE("Macintosh disk: other sizes and a 1.44 MB disk are refused", "[mac-di
   CHECK_THROWS_AS(load_mac_disk(std::vector<std::uint8_t>(1474560)), MacDiskError);
 }
 
+TEST_CASE("Macintosh disk: a SuperDrive's MFM disks go round, as sectors and as a MOOF", "[mac-disk]") {
+  for (const std::size_t size : {std::size_t{737280}, std::size_t{1474560}}) {
+    const auto image = pattern(size);
+    MacDisk disk = load_mac_disk(image, true);
+    CHECK(disk.disk.high_density() == (size == 1474560));
+    CHECK(disk.disk.track(40, 1).cell_count >= disk.disk.standard_cells(40) - 16);
+    CHECK(write_mac_disk(disk).bytes == image);
+  }
+  const auto image = pattern(1474560);
+  const auto moof = write_moof(load_mac_disk(image, true).disk);
+  CHECK_THROWS_AS(load_mac_disk(moof), MacDiskError);
+  MacDisk again = load_mac_disk(moof, true);
+  CHECK(again.disk.high_density());
+  again.format = MacDiskFormat::kRaw;
+  CHECK(write_mac_disk(again).bytes == image);
+}
+
+TEST_CASE("Macintosh disk: an A2R's flux gives the sectors back, whatever the reading's length", "[mac-disk]") {
+  const auto image = pattern(kDouble);
+  const MacDisk source = load_mac_disk(image);
+  std::vector<std::uint8_t> file = {'A', '2', 'R', '2', 0xff, 0x0a, 0x0d, 0x0a};
+  const auto put = [&](std::size_t value, int bytes) {
+    for (int i = 0; i < bytes; ++i) {
+      file.push_back(static_cast<std::uint8_t>(value >> (8 * i)));
+    }
+  };
+  file.insert(file.end(), {'I', 'N', 'F', 'O'});
+  put(36, 4);
+  file.push_back(1);
+  file.insert(file.end(), 32, ' ');
+  file.insert(file.end(), {2, 0, 0});
+  file.insert(file.end(), {'S', 'T', 'R', 'M'});
+  const std::size_t size_at = file.size();
+  put(0, 4);
+  constexpr std::uint32_t kTicksPerCell = 16;
+  for (int number = 0; number < SonyDisk::kTracks; ++number) {
+    const SonyDisk::Track& track = source.disk.track(number / 2, number % 2);
+    std::vector<std::uint8_t> flux;
+    std::uint32_t ticks = 0;
+    for (std::uint32_t cell = 0; cell < track.cell_count * 5 / 4; ++cell) {
+      ticks += kTicksPerCell;
+      if (track.cell(cell % track.cell_count)) {
+        for (; ticks >= 0xff; ticks -= 0xff) {
+          flux.push_back(0xff);
+        }
+        flux.push_back(static_cast<std::uint8_t>(ticks));
+        ticks = 0;
+      }
+    }
+    put(static_cast<std::size_t>(number), 1);
+    put(1, 1);
+    put(flux.size(), 4);
+    put(track.cell_count * kTicksPerCell + 900, 4); // the signal is never exact
+    file.insert(file.end(), flux.begin(), flux.end());
+  }
+  put(0xff, 1);
+  const std::size_t size = file.size() - size_at - 4;
+  for (std::size_t i = 0; i < 4; ++i) {
+    file[size_at + i] = static_cast<std::uint8_t>(size >> (8 * i));
+  }
+  MacDisk disk = load_mac_disk(file);
+  CHECK(disk.disk.double_sided);
+  CHECK(disk.disk.track(20, 1).cell_count == source.disk.track(20, 1).cell_count);
+  disk.format = MacDiskFormat::kRaw;
+  CHECK(write_mac_disk(disk).bytes == image);
+}
+
 TEST_CASE("Macintosh disk: a damaged sector makes a sector image a MOOF", "[mac-disk]") {
   MacDisk disk = load_mac_disk(pattern(kSingle));
   for (std::uint32_t cell = 3000; cell < 3400; ++cell) {

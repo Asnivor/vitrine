@@ -372,6 +372,7 @@ ImageDisk, the Commodore's NIB and NBZ, the SAM Coupé's SAD, SDF and SBT, the T
 | APF: DSK (69,632 bytes) | the sectors; what BASIC keeps on them isn't read yet |
 | Compucolor II: CCVF | the File Control System's files, read out of the tracks' serial signal |
 | Macintosh: MOOF | the sectors of a 400K or 800K disk, and its files |
+| Macintosh: MOOF, A2R | the sectors of a 400K, 800K, 720K or 1.44 MB disk (an A2R's: 400K or 800K), and its files |
 | VTech: DSK, DVZ; Exidy Sorcerer: DSK; Colour Genie: CGD | the sectors without what the format puts round them |
 | Microbee: SS80, DS40, DS80; Hector: HE2, HE7, HE8, HMD; Memotech: MFLOPPY, MFL; Sharp X1: 2D; Orion-128 and Specialist: ODI; Thomson: QD | the sectors, laid out by the name and the size |
 | Adam: DDP | the tape's blocks in their order |

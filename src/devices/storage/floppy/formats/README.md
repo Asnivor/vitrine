@@ -28,6 +28,8 @@ This folder groups the disk-image format implementations and dispatch code.
 - [`flex_dsk/`](flex_dsk/README.md): FLEX and POLYSYS disks, in FM (the Polycorp Poly).
 - [`jvc_vdk/`](jvc_vdk/README.md): JVC and VDK sector formats.
 - [`kryoflux/`](kryoflux/): KryoFlux stream decoder.
+- [`mac/`](mac/README.md): Macintosh disks: DiskCopy 4.2, raw sectors, MOOF, and Applesauce's A2R through `a2r/`.
+- [`a2r/`](a2r/README.md): Applesauce's flux captures.
 - [`larken/`](larken/README.md): the ZX81's Larken LDOS disks.
 - [`m20/`](m20/README.md): the disks of the Olivetti M20.
 - [`mac/`](mac/README.md): Macintosh GCR disks: DiskCopy 4.2, raw sectors and MOOF.

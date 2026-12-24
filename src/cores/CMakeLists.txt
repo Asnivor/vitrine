@@ -1987,16 +1987,41 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_ql)
 
 vitrine_add_moira(vitrine_moira_mac vitrine::cores::mac
   MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_EMULATE_BUS_ERROR=true MOIRA_PRECISE_TIMING=true)
-add_library(vitrine_mac STATIC
+vitrine_add_moira(vitrine_moira_mac2 vitrine::cores::mac2
+  MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_EMULATE_BUS_ERROR=true MOIRA_PRECISE_TIMING=true)
+vitrine_add_moira(vitrine_moira_maclc vitrine::cores::maclc
+  MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_EMULATE_BUS_ERROR=true MOIRA_PRECISE_TIMING=true)
+add_library(vitrine_mac_parts STATIC
+  mac/colour_roms.cpp
+  mac/colour_roms.h
   mac/keyboard.cpp
   mac/keyboard.h
+  mac/storage.cpp
+  mac/storage.h)
+target_link_libraries(vitrine_mac_parts PUBLIC vitrine::emu vitrine::devices)
+vitrine_target_defaults(vitrine_mac_parts)
+# The machines with a 68020 or 68030, apart because each copy of the processor has its own definitions.
+add_library(vitrine_mac_colour STATIC
+  mac/board.h
+  mac/colour_mac.cpp
+  mac/colour_mac.h
+  mac/display.cpp
+  mac/display.h)
+target_link_libraries(vitrine_mac_colour PUBLIC vitrine::emu PRIVATE vitrine_mac_parts vitrine_moira_mac2)
+vitrine_target_defaults(vitrine_mac_colour)
+add_library(vitrine_mac_lc STATIC
+  mac/board.h
+  mac/lc_mac.cpp
+  mac/lc_mac.h)
+target_link_libraries(vitrine_mac_lc PUBLIC vitrine::emu PRIVATE vitrine_mac_parts vitrine_moira_maclc)
+vitrine_target_defaults(vitrine_mac_lc)
+add_library(vitrine_mac STATIC
   mac/mac.cpp
   mac/mac.h
   mac/sound.cpp
-  mac/sound.h
-  mac/storage.cpp
-  mac/storage.h)
-target_link_libraries(vitrine_mac PUBLIC vitrine::emu PRIVATE vitrine::devices vitrine_moira_mac)
+  mac/sound.h)
+target_link_libraries(vitrine_mac PUBLIC vitrine::emu PRIVATE vitrine_mac_parts vitrine_mac_colour vitrine_mac_lc
+  vitrine_moira_mac)
 vitrine_target_defaults(vitrine_mac)
 target_link_libraries(vitrine_cores PRIVATE vitrine_mac)
 

@@ -7,6 +7,7 @@ This folder groups floppy-controller implementations and their readmes.
 - [`f011/`](f011/README.md): the Commodore 65's CSG 4171-F011, with its 512-byte buffer.
 - [`i8271/`](i8271/README.md): Intel 8271 controller used by Acorn and BBC Micro machines.
 - [`iwm/`](iwm/README.md): Apple's IWM, for the Macintosh (and, in time, the Apple IIGS).
+- [`swim/`](swim/README.md): Apple's SWIM, an IWM that also reads and writes MFM (the later Macintoshes).
 - [`lisa_fdc/`](lisa_fdc/README.md): the Apple Lisa's controller: a 6504 with an IWM, or with a Disk II's sequencer.
 - [`k1801vp128/`](k1801vp128/README.md): the Soviet 1801VP1-128 of the Elektronika BK, a coder of MFM words without commands.
 - [`rx01/`](rx01/README.md): DEC's RX11 with its two RX01 8-inch drives, the DVK-2's disks.

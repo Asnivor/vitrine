@@ -220,9 +220,19 @@ constexpr FolderWord kFolders[] = {
     {"apple ii", "apple2"},
     {"apple 2", "apple2"},
     {"apple2", "apple2"},
+    {"macintosh lc ii", "mac", "lc2"},
+    {"macintosh lc", "mac", "lc"},
+    {"macintosh iici", "mac", "iici"},
+    {"macintosh iicx", "mac", "iicx"},
+    {"macintosh iix", "mac", "iix"},
+    {"macintosh ii", "mac", "ii"},
+    {"macintosh se/30", "mac", "se30"},
+    {"macintosh se 30", "mac", "se30"},
     {"apple lisa", "lisa"},
     {"macintosh xl", "lisa", "xl"},
     {"macintosh", "mac"},
+    {"mac_hdflop", "mac"},
+    {"mac_flop", "mac"},
     {"x68000", "x68000"},
     {"x68k", "x68000"},
     {"pc-98", "pc98"},
@@ -688,6 +698,17 @@ bool is_pk8000_tape(std::span<const std::uint8_t> d) {
                             : address >= kFirstLine - 1 && address < kPastCode;
 }
 
+// A Macintosh's disk: its file system's mark in the third sector (HFS or MFS), after a DiskCopy 4.2 header if it has one.
+bool is_macintosh_disk(std::span<const std::uint8_t> d) {
+  constexpr std::size_t kHeader = 0x54;
+  const auto volume = [&](std::size_t start) {
+    const std::size_t mark = start + 0x400;
+    return d.size() > mark + 1 && ((d[mark] == 0x42 && d[mark + 1] == 0x44) || (d[mark] == 0xD2 && d[mark + 1] == 0xD7));
+  };
+  const bool disk_copy = d.size() > kHeader && d[0] < 64 && d[0x52] == 0x01 && d[0x53] == 0x00;
+  return volume(0) || (disk_copy && volume(kHeader));
+}
+
 // A Lisa's disk that starts: its boot block begins with a jump over the operating system's mark, or, on a disk that
 // brings its own system (MacWorks, Xenix, LisaTest), with MOVE #2700,SR. A Macintosh's begins "LK". Most images have
 // DiskCopy 4.2's header first.
@@ -861,6 +882,19 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
     if (starts(boot, "YES     ", 4)) { // Philips's; the byte before it is 0
       return {"yes"};
     }
+  }
+  if (starts(d, "MOOF") || (starts(d, "ER") && (ext == "hda" || ext == "img"))) { // ER: a hard disk's driver map
+    return {"mac"};
+  }
+  constexpr std::size_t kA2rDrive = 49;
+  if (starts(d, "A2R") && d.size() > kA2rDrive && d[kA2rDrive] == 2) { // 3.5 inches; a 5.25-inch one is an Apple II's
+    return {"mac"};
+  }
+  if (is_lisa_boot_disk(d, size)) { // before the Macintosh's: MacWorks' disks can hold its file system
+    return {"lisa"};
+  }
+  if ((ext == "img" || ext == "dsk" || ext == "image" || ext == "dc42") && is_macintosh_disk(d)) {
+    return {"mac"};
   }
   // A PC's boot sector: a jump, and what DOS says of the disk where it says it. An MSX's has the same layout, but its
   // jump goes to itself.
@@ -1243,6 +1277,8 @@ const std::vector<ExtensionCores>& extensions() {
       {"dc42", {"mac", "apple2gs", "lisa"}},
       {"image", {"mac", "apple2gs", "lisa"}},
       {"moof", {"mac"}}, // a Lisa reads them too, but nobody makes them of its disks: a folder can say so
+      {"hda", {"mac"}},
+      {"a2r", {}},
       {"cpm", {}},
       {"com", {}},
       {"img", {}},
@@ -1379,6 +1415,13 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     const std::size_t at = ext == "hdi" ? 0x10 : 0x11C;
     const bool sasi = start.size() > at + 1 && start[at] == 0 && start[at + 1] == 1;
     return sasi ? "fs" : "us";
+  }
+  if (core == "mac") {
+    // The 1.44 MB disks need a SuperDrive. The IIcx runs every system that came on them.
+    constexpr std::uint64_t kHighDensity = 1474560;
+    constexpr std::uint8_t kMoofHighDensity = 3;
+    const bool moof = starts(start, "MOOF") && start.size() > 21 && start[21] == kMoofHighDensity;
+    return size == kHighDensity || moof ? "iicx" : "";
   }
   if (core == "dvk" && size == 77 * 26 * 128) { // the DVK-2's 8-inch disk
     return "dvk-2";

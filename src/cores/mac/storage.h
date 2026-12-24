@@ -5,6 +5,7 @@
 
 #include "devices/storage/ata/ata_device.h"
 #include "devices/storage/floppy/controllers/iwm/iwm.h"
+#include "devices/storage/floppy/controllers/swim/swim.h"
 #include "devices/storage/floppy/drives/sony35/sony35.h"
 #include "devices/storage/floppy/formats/mac/mac_disk.h"
 #include "devices/storage/scsi/bus_disk/scsi_bus_disk.h"
@@ -14,6 +15,7 @@
 
 #include <array>
 #include <memory>
+#include <optional>
 
 namespace vitrine::cores::mac {
 
@@ -22,7 +24,7 @@ namespace vitrine::cores::mac {
 class Storage final : public emu::MediaBay, public emu::DriveActivity, public emu::DriveLight {
 public:
   struct Fittings {
-    devices::Sony35Drive::Model drives;
+    devices::Sony35Drive::Model drives; // SuperDrives come with a SWIM
     bool second_drive;
     bool scsi;
     bool both_inside;  // the SE's two drives, one above the other in its case
@@ -38,7 +40,9 @@ public:
 
   std::uint8_t iwm_read(int address, std::uint64_t now);
   void iwm_write(int address, std::uint8_t value, std::uint64_t now);
-  [[nodiscard]] std::uint8_t iwm_peek(int address) const { return iwm_.peek(address); }
+  [[nodiscard]] std::uint8_t iwm_peek(int address) const {
+    return swim_ ? swim_->peek(address) : iwm_.peek(address);
+  }
   void set_head_select(bool high, std::uint64_t now);
   // The SE's switch between the drives in its case and the socket for one outside, which has none here.
   void set_inside(bool inside, std::uint64_t now);
@@ -73,6 +77,8 @@ private:
 
   [[nodiscard]] bool is_hard_disk(std::size_t slot) const { return slot >= drive_count_; }
   void insert(std::size_t slot);
+  void connect(std::size_t index, devices::IwmDrive* drive, std::uint64_t now);
+  void sync_controller(std::uint64_t now);
 
   std::uint64_t scale_;
   std::uint64_t now_ = 0;
@@ -83,6 +89,7 @@ private:
   emu::MediaQueue<HardDisk> hard_disks_;
   std::array<devices::Sony35Drive, kDrives> drives_;
   devices::Iwm iwm_;
+  std::optional<devices::Swim> swim_; // in its place, where the drives are SuperDrives
   devices::ScsiBusDisk hard_disk_;
   devices::Ncr5380 scsi_;
   std::uint64_t last_accesses_ = 0;

@@ -171,6 +171,10 @@ add_library(vitrine_devices STATIC
   io/i8256/i8256.h
   io/i80186_peripherals/i80186_peripherals.cpp
   io/i80186_peripherals/i80186_peripherals.h
+  io/egret/egret.cpp
+  io/egret/egret.h
+  io/pseudovia/pseudovia.cpp
+  io/pseudovia/pseudovia.h
   io/via6522/via6522.cpp
   io/via6522/via6522.h
   logic/pal16l8/pal16l8.h
@@ -316,10 +320,20 @@ add_library(vitrine_devices STATIC
   storage/floppy/controllers/mits_dcdd/mits_dcdd.h
   storage/floppy/controllers/lisa_fdc/lisa_fdc.cpp
   storage/floppy/controllers/lisa_fdc/lisa_fdc.h
+  storage/floppy/controllers/swim/swim.cpp
+  storage/floppy/controllers/swim/swim.h
+  storage/floppy/formats/a2r/a2r.cpp
+  storage/floppy/formats/a2r/a2r.h
   rtc/macrtc/macrtc.cpp
   rtc/macrtc/macrtc.h
   sound/ay3891x/ay3891x.cpp
   sound/ay3891x/ay3891x.h
+  bus/nubus/nubus.cpp
+  bus/nubus/nubus.h
+  cpu/m68hc05/m68hc05.h
+  sound/dfac/dfac.h
+  sound/asc/asc.cpp
+  sound/asc/asc.h
   sound/dave/dave.cpp
   sound/dave/dave.h
   sound/saa1099/saa1099.cpp
@@ -355,6 +369,12 @@ add_library(vitrine_devices STATIC
   video/v9938/v9938.h
   rtc/rp5c01/rp5c01.cpp
   rtc/rp5c01/rp5c01.h
+  video/mdc824/mdc824.cpp
+  video/mdc824/mdc824.h
+  video/ariel/ariel.cpp
+  video/ariel/ariel.h
+  video/toby/toby.cpp
+  video/toby/toby.h
   video/nick/nick.cpp
   video/nick/nick.h
   sound/sn76489/sn76489.h
@@ -1015,6 +1035,17 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z80/tests/z80_exerciser_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z80/tests/z80_disassembler_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/tests/sound_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/bus/nubus/tests/nubus_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/swim/tests/swim_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/a2r/tests/a2r_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m68hc05/tests/m68hc05_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/egret/tests/egret_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/pseudovia/tests/pseudovia_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/dfac/tests/dfac_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/ariel/tests/ariel_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/asc/tests/asc_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/mdc824/tests/mdc824_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/toby/tests/toby_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/dave/tests/dave_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/ay3891x/tests/ay3891x_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/nick/tests/nick_tests.cpp

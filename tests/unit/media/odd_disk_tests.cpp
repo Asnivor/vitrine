@@ -14,6 +14,7 @@
 #include "media/edit/edit.h"
 #include "media/filesystems/filing_system.h"
 #include "media/medium/medium.h"
+#include "media/registry/formats.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -212,6 +213,28 @@ TEST_CASE("Media: a Macintosh's MOOF gives its sectors", "[media][disk]") {
   const auto medium = open(moof, "system.moof", "moof");
   CHECK(sectors_of(medium) == body);
   CHECK(medium.problem.empty());
+}
+
+TEST_CASE("Media: a MOOF of a 1.44 MB disk gives its sectors", "[media][disk]") {
+  const auto body = numbers(1474560);
+  const auto moof = devices::write_moof(devices::load_mac_disk(body, true).disk);
+  const auto medium = open(moof, "system.moof", "moof");
+  CHECK(sectors_of(medium) == body);
+  CHECK(medium.problem.empty());
+}
+
+TEST_CASE("Media: an A2R is a Macintosh's if its disk is of 3.5 inches", "[media][disk]") {
+  Bytes head(100);
+  put(head, 0, "A2R3");
+  put(head, 8, "INFO");
+  const auto first = [&] {
+    const auto matches = media::identify(head, head.size(), "game.a2r");
+    return matches.empty() ? std::string() : std::string(matches.front().format->id);
+  };
+  head[49] = 1; // the drive: a 5.25-inch one
+  CHECK(first().empty());
+  head[49] = 2;
+  CHECK(first() == "a2r");
 }
 
 TEST_CASE("Media: a Deep Thought disk gives its files", "[media][disk]") {

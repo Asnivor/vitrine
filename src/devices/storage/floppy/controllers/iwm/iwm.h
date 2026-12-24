@@ -25,6 +25,8 @@ public:
   virtual void begin_write(std::uint64_t time) = 0;
   virtual void write_cell(std::uint64_t time, bool flux) = 0;
   virtual void end_write(std::uint64_t time) = 0;
+  // A reversal, from a controller that doesn't write in cells of one length (the SWIM). Only a SuperDrive's needs it.
+  virtual void write_flux(std::uint64_t /*time*/) {}
   // The SENSE line (a 5.25" drive's write-protect switch; whatever a 3.5" drive's phase lines ask of it).
   virtual bool sense(std::uint64_t time) = 0;
   // The four phase lines, PH0 in bit 0.
@@ -58,6 +60,13 @@ public:
   [[nodiscard]] IwmDrive* selected() const { return drives_[(lines_ & kSelect) != 0 ? 1 : 0]; }
 
   void reset(std::uint64_t now);
+  // For the SWIM, whose other half has the drives and the phase lines at times: the lines as it left them, and the
+  // drives after a state is loaded, whose own states say what they were told.
+  void set_phases(std::uint8_t phases, std::uint64_t now);
+  void attach(IwmDrive* first, IwmDrive* second) {
+    drives_[0] = first;
+    drives_[1] = second;
+  }
 
   // An access to one of the sixteen addresses: it sets or clears the line that the address names, then reads or
   // writes the register that Q6 and Q7 then select.

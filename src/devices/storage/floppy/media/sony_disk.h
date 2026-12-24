@@ -12,8 +12,8 @@
 
 namespace vitrine::devices {
 
-// A 3.5" disk recorded at a variable speed, as Apple's Sony drives write it: two sides of 80 tracks, each a ring of
-// cells of about 2 microseconds. A set cell is a flux reversal somewhere inside it. The cells carry the GCR bytes a
+// A 3.5" disk as Apple's Sony drives write it: two sides of 80 tracks, each a ring of cells of about 2 microseconds, or
+// of 1 on a high density disk. The drives turn faster towards the middle, except for MFM. A set cell is a flux reversal somewhere inside it. The cells carry the GCR bytes a
 // controller wrote, sync groups, address marks and all, so a copy protection's own tracks fit as well.
 //
 // Every track always has its cells (an unformatted one has them all clear), so no write allocates.
@@ -36,7 +36,19 @@ public:
   };
   using Tracks = std::array<Track, kTracks>;
 
-  SonyDisk();
+  enum class Kind : std::uint8_t {
+    kGcr,        // 400K and 800K
+    kMfm,        // 720K
+    kHighDensity // 1.44 MB, with the second hole in its case
+  };
+
+  SonyDisk() : SonyDisk(Kind::kGcr) {}
+  explicit SonyDisk(Kind kind);
+
+  [[nodiscard]] Kind kind() const { return kind_; }
+  [[nodiscard]] bool high_density() const { return kind_ == Kind::kHighDensity; }
+  // The cells of an unwritten track.
+  [[nodiscard]] std::uint32_t standard_cells(int cylinder) const;
 
   [[nodiscard]] static int index(int cylinder, int side) { return cylinder * kSides + side; }
   // The speed zone of a cylinder: 0 for cylinders 0-15 up to 4 for 64-79.
@@ -67,6 +79,7 @@ public:
   bool write_protected = false;
 
 private:
+  Kind kind_;
   Tracks tracks_;
   std::shared_ptr<const Tracks> sealed_;
   std::array<bool, kTracks> written_{};
