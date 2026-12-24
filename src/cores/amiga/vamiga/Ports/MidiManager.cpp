@@ -14,9 +14,7 @@
 #include "Amiga.h"
 #include "Agnus.h"
 
-#ifdef __APPLE__
-#define MIDI_SUPPORT
-#endif
+// Vitrine: no CoreMIDI on macOS either: the Amiga never reads the computer's MIDI ports, so a run repeats
 
 namespace vamiga {
 
