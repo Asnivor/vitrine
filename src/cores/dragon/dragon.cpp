@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-// The Dragon 32 and 64 (see docs/dragon.md). The machine is in machine.h; this is the core around it: settings,
+// The Dragon 32 and 64, the Color Computers and their relatives (see docs/dragon.md). The machine is in machine.h; this is the core around it: settings,
 // the controller, the firmware, the media slots and the services.
 
 #include "cores/dragon/dragon.h"
@@ -51,10 +51,20 @@ const SettingsSchema& sync_schema_instance() {
                "Extended BASIC, its own keyboard wiring. The Color Computer 3 (1986) is its successor: the GIME "
                "chip (an MMU, the palette, 640-pixel graphics and 80-column text, and the older chips' modes for "
                "their software), Super Extended BASIC in 32K of ROM, 128K or 512K of RAM; the PAL version runs at "
-               "50 Hz.",
+               "50 Hz. The Dragon 200 is Eurohard's Dragon 64 in a new case, and the 200-E its version for Spain, "
+               "with lower case, accents and N with a tilde. The Tano Dragon is the Dragon 64 sold in America (NTSC). "
+               "The Dragon Professional is the prototype known as the Alpha: a Dragon 64 with disk drives and a sound "
+               "chip built in, which starts OS-9 from its boot ROM. The others are Color Computers made in Brazil "
+               "(Prologica's CP 400s, Dynacom's MX-1600, the Color 64 and the CD-6809) and Mexico (the Micro-SEP), "
+               "with BASICs of their own.",
                "Dragon32",
                {{"Dragon32", "Dragon 32"}, {"Dragon64", "Dragon 64"}, {"CoCo", "Tandy Color Computer 2"},
-                {"CoCo3", "Tandy Color Computer 3 (NTSC)"}, {"CoCo3PAL", "Tandy Color Computer 3 (PAL)"}});
+                {"CoCo3", "Tandy Color Computer 3 (NTSC)"}, {"CoCo3PAL", "Tandy Color Computer 3 (PAL)"},
+                {"Dragon200", "Eurohard Dragon 200"}, {"Dragon200E", "Eurohard Dragon 200-E (Spanish)"},
+                {"TanoDragon", "Tano Dragon (NTSC)"}, {"DragonPro", "Dragon Professional (Alpha)"},
+                {"CP400", "Prol\xC3\xB3gica CP 400 Color"}, {"CP400II", "Prol\xC3\xB3gica CP 400 Color II"},
+                {"MX1600", "Dynacom MX-1600"}, {"LZColor64", "LZ Color 64"}, {"CD6809", "Codimex CD-6809"},
+                {"MicroSep", "Micro-SEP 1600"}});
     s.add_enum("ram", "RAM (CoCo 3)",
                "The Color Computer 3's RAM: 128K as shipped, or the 512K a later machine or an upgrade has. The "
                "GIME's MMU maps it in 8K blocks. The other machines' RAM is fixed by the model.",
@@ -63,7 +73,9 @@ const SettingsSchema& sync_schema_instance() {
                "The disk cartridge in the cartridge port, with its two drives: Dragon Data's DragonDOS (1.0), "
                "SuperDOS (E6, a corrected DragonDOS that most later software prefers), Tandy's Disk BASIC (RS-DOS "
                "1.1, the CoCos'), or none (tape only, and BASIC's whole memory free). A Dragon takes DragonDOS or "
-               "SuperDOS, a CoCo RS-DOS. A ROM cartridge put in takes the DOS cartridge's place.",
+               "SuperDOS, a CoCo RS-DOS (a CP 400 its maker's own version, Basic Disco, and a CD-6809 Codimex's). A "
+               "ROM cartridge put in takes the DOS cartridge's place. The Dragon Professional's drives are built in, "
+               "and it takes none of them.",
                "DragonDOS", {{"DragonDOS", "DragonDOS 1.0"}, {"SuperDOS", "SuperDOS E6"}, {"RSDOS", "RS-DOS 1.1"},
                              {"None", "None"}});
     s.add_bool("auto_tape", "Auto start/stop tape",
@@ -112,16 +124,62 @@ const SettingsSchema& settings_schema_instance() {
   return schema;
 }
 
-Model model_of(const std::string& v) {
-  if (v == "Dragon64") return Model::Dragon64;
-  if (v == "CoCo") return Model::CoCo;
-  if (v == "CoCo3") return Model::CoCo3;
-  if (v == "CoCo3PAL") return Model::CoCo3PAL;
-  return Model::Dragon32;
+// A ROM a machine has: its firmware id and what a message calls it.
+struct RomName {
+  const char* id = nullptr;
+  const char* what = "";
+};
+// What each model is built from: its ROM at &8000 (or that ROM's two halves), the second one, and its disk
+// cartridge's when that isn't Tandy's.
+struct ModelSetup {
+  Model model;
+  const char* value;  // the model setting's
+  int ram_kb;
+  RomName rom0;
+  RomName rom0_high;  // the 8K at &A000, when the ROM is two chips
+  RomName rom1;
+  RomName disk{"coco.disk11", "Disk BASIC 1.1 (RS-DOS) ROM"};
+};
+constexpr RomName kLateBasic{"dragon.alpha_ba", "Dragon 64 BASIC (32K mode, the later version) ROM"};
+constexpr RomName kDragon64Second{"dragon.d64_2", "Dragon 64 BASIC (64K mode) ROM"};
+constexpr RomName kCp400Basic{"coco.cp400", "CP 400 BASIC ROM"};
+constexpr RomName kCp450Disk{"coco.cp450", "CP 450 Basic Disco ROM"};
+constexpr ModelSetup kModels[] = {
+    {Model::Dragon32, "Dragon32", 32, {"dragon.d32", "Dragon 32 BASIC ROM"}, {}, {}},
+    {Model::Dragon64, "Dragon64", 64, {"dragon.d64_1", "Dragon 64 BASIC (32K mode) ROM"}, {}, kDragon64Second},
+    {Model::CoCo, "CoCo", 64, {"coco.extbas11", "Extended Color BASIC 1.1 ROM"},
+     {"coco.bas12", "Color BASIC 1.2 ROM"}, {}},
+    {Model::CoCo3, "CoCo3", 128, {"coco3.coco3", "Color Computer 3 (Super Extended BASIC) ROM"}, {}, {}},
+    {Model::CoCo3PAL, "CoCo3PAL", 128, {"coco3.coco3p", "Color Computer 3 PAL (Super Extended BASIC) ROM"}, {}, {}},
+    {Model::Dragon200, "Dragon200", 64, kLateBasic, {}, kDragon64Second},
+    {Model::Dragon200E, "Dragon200E", 64, {"dragon.d200e_1", "Dragon 200-E BASIC (32K mode) ROM"}, {},
+     {"dragon.d200e_2", "Dragon 200-E BASIC (64K mode) ROM"}},
+    {Model::TanoDragon, "TanoDragon", 64, kLateBasic, {}, kDragon64Second},
+    {Model::DragonPro, "DragonPro", 64, kLateBasic, {}, {"dragon.alpha_boot", "Dragon Professional boot ROM"}},
+    {Model::CP400, "CP400", 64, kCp400Basic, {}, {}, kCp450Disk},
+    {Model::CP400II, "CP400II", 64, kCp400Basic, {}, {}, kCp450Disk},
+    {Model::MX1600, "MX1600", 64, {"coco.mx1600_ext", "MX-1600 Extended BASIC ROM"},
+     {"coco.mx1600_bas", "MX-1600 BASIC ROM"}, {}},
+    {Model::LZColor64, "LZColor64", 64, {"coco.lz64_ext", "Color 64 Extended BASIC ROM"},
+     {"coco.lz64_bas", "Color 64 BASIC ROM"}, {}},
+    {Model::CD6809, "CD6809", 64, {"coco.cd6809_ext", "CD-6809 Extended BASIC ROM"},
+     {"coco.cd6809_bas", "CD-6809 BASIC ROM"}, {}, {"coco.cd6809_disk", "CD-6809 Disk BASIC ROM"}},
+    {Model::MicroSep, "MicroSep", 64, {"coco.ms1600", "Micro-SEP 1600 BASIC ROM"}, {}, {}},
+};
+
+const ModelSetup& setup_of(std::string_view value) {
+  for (const auto& setup : kModels) {
+    if (value == setup.value) {
+      return setup;
+    }
+  }
+  return kModels[0];
 }
 
-bool is_tandy(Model m) { return m == Model::CoCo || m == Model::CoCo3 || m == Model::CoCo3PAL; }
-bool is_coco3(Model m) { return m == Model::CoCo3 || m == Model::CoCo3PAL; }
+using dragon::is_coco3;
+using dragon::is_coco_board;
+// The Color Computer's keyboard wiring, its disk controller and its cartridges.
+bool is_coco_family(Model m) { return is_coco_board(m) || is_coco3(m); }
 
 std::string hex(std::uint64_t v, int digits) {
   char buf[24];
@@ -158,7 +216,8 @@ class Dragon final : public Core,
 public:
   explicit Dragon(const CoreCreateParams& params) : controller_def_("Dragon Controller") {
     const auto& sync = params.sync_settings;
-    model_ = model_of(sync.get_string("model"));
+    const ModelSetup& setup = setup_of(sync.get_string("model"));
+    model_ = setup.model;
     const auto firmware = [&](std::string_view id, const char* what) {
       auto rom = params.firmware ? params.firmware(id) : std::nullopt;
       if (!rom) {
@@ -168,37 +227,41 @@ public:
       return std::move(*rom);
     };
     base_.model = model_;
-    if (model_ == Model::CoCo3 || model_ == Model::CoCo3PAL) {
-      base_.rom0 = firmware(model_ == Model::CoCo3PAL ? "coco3.coco3p" : "coco3.coco3",
-                            model_ == Model::CoCo3PAL ? "Color Computer 3 PAL (Super Extended BASIC) ROM"
-                                                     : "Color Computer 3 (Super Extended BASIC) ROM");
-      base_.ram_kb = sync.get_string("ram") == "512K" ? 512 : 128;
-    } else if (model_ == Model::Dragon64) {
-      base_.rom0 = firmware("dragon.d64_1", "Dragon 64 BASIC (32K mode) ROM");
-      base_.rom1 = firmware("dragon.d64_2", "Dragon 64 BASIC (64K mode) ROM");
-      base_.ram_kb = 64;
-    } else if (model_ == Model::CoCo) {
+    base_.ram_kb = setup.ram_kb;
+    if (is_coco3(model_) && sync.get_string("ram") == "512K") {
+      base_.ram_kb = 512;
+    }
+    base_.rom0 = firmware(setup.rom0.id, setup.rom0.what);
+    if (setup.rom0_high.id != nullptr) {
       // Extended Color BASIC at &8000, Color BASIC at &A000
-      base_.rom0 = firmware("coco.extbas11", "Extended Color BASIC 1.1 ROM");
       base_.rom0.resize(0x2000, 0xFF);
-      auto bas = firmware("coco.bas12", "Color BASIC 1.2 ROM");
-      bas.resize(0x2000, 0xFF);
-      base_.rom0.insert(base_.rom0.end(), bas.begin(), bas.end());
-      base_.ram_kb = 64;
-    } else {
-      base_.rom0 = firmware("dragon.d32", "Dragon 32 BASIC ROM");
-      base_.ram_kb = 32;
+      auto high = firmware(setup.rom0_high.id, setup.rom0_high.what);
+      high.resize(0x2000, 0xFF);
+      base_.rom0.insert(base_.rom0.end(), high.begin(), high.end());
+    }
+    if (setup.rom1.id != nullptr) {
+      base_.rom1 = firmware(setup.rom1.id, setup.rom1.what);
+    }
+    if (model_ == Model::Dragon200E) {
+      base_.chargen = firmware("dragon.d200e_chars", "Dragon 200-E character ROM");
+    }
+    if (model_ == Model::MicroSep) {
+      // one 32K chip: BASIC in its first half, and its last 4K at &F000 (MAME's ms1600)
+      base_.rom0.resize(0x8000, 0xFF);
+      base_.upper_rom.assign(base_.rom0.begin() + 0x7000, base_.rom0.end());
+      base_.rom0.resize(0x4000);
     }
     // a Dragon takes DragonDOS or SuperDOS, a CoCo RS-DOS (the other machine's choice is taken as its own)
     auto dos = sync.get_string("dos");
-    if (is_tandy(model_) && (dos == "DragonDOS" || dos == "SuperDOS")) dos = "RSDOS";
-    if (!is_tandy(model_) && dos == "RSDOS") dos = "DragonDOS";
+    if (is_coco_family(model_) && (dos == "DragonDOS" || dos == "SuperDOS")) dos = "RSDOS";
+    if (!is_coco_family(model_) && dos == "RSDOS") dos = "DragonDOS";
+    if (model_ == Model::DragonPro) dos = "None";  // (its controller is on the board)
     if (dos == "DragonDOS") {
       dos_rom_ = firmware("dragon.dragondos", "DragonDOS 1.0 ROM");
     } else if (dos == "SuperDOS") {
       dos_rom_ = firmware("dragon.superdos", "SuperDOS E6 ROM");
     } else if (dos == "RSDOS") {
-      dos_rom_ = firmware("coco.disk11", "Disk BASIC 1.1 (RS-DOS) ROM");
+      dos_rom_ = firmware(setup.disk.id, setup.disk.what);
     }
     if (!dos_rom_.empty()) {
       base_.cart = dos == "RSDOS" ? dragon::CartKind::RsDos : dragon::CartKind::DragonDos;
@@ -227,7 +290,7 @@ public:
 
   [[nodiscard]] bool coco3() const { return is_coco3(model_); }
   // a machine whose video is NTSC (its artefacts, its 60 Hz)
-  [[nodiscard]] bool ntsc_video() const { return model_ == Model::CoCo || model_ == Model::CoCo3; }
+  [[nodiscard]] bool ntsc_video() const { return dragon::is_60hz(model_); }
   // the GIME's task registers as one number, for the debugger's registers
   [[nodiscard]] std::uint64_t gime_mmu_value() const {
     std::uint64_t value = 0;
@@ -266,7 +329,7 @@ public:
     // lines are its dot clock's: 746 square pixels on a PAL machine.
     const int h = machine_->picture_height();
     const int virtual_width =
-        model_ == Model::CoCo3PAL ? 746 : (model_ == Model::CoCo || model_ == Model::CoCo3) ? 617 : 747;
+        model_ == Model::CoCo3PAL ? 746 : ntsc_video() ? 617 : 747;
     return {pic.data(), dragon::Machine::kPictureWidth, h, dragon::Machine::kPictureWidth, virtual_width, 2 * h, 1};
   }
   [[nodiscard]] AudioView audio() const override { return {audio_}; }
@@ -283,8 +346,8 @@ public:
     machine_->set_palette(s.get_string("palette") == "Ideal" ? 1 : 0);
     const auto& signal = s.get_string("signal");
     const bool ntsc = ntsc_video();
-    // a CoCo 3's Auto is its RGB monitor; a CoCo 2's, its modulator
-    composite_ = signal == "Composite" || (signal == "Auto" && model_ == Model::CoCo);
+    // a CoCo 3's Auto is its RGB monitor; a CoCo 2's and its clones', the modulator
+    composite_ = signal == "Composite" || (signal == "Auto" && is_coco_board(model_));
     artefact_red_blue_ = s.get_string("artefact") == "KRBW";
     devices::TvDecoder::Params p;
     p.standard = ntsc ? devices::TvDecoder::Standard::Ntsc : devices::TvDecoder::Standard::Pal;
@@ -395,7 +458,7 @@ private:
 
   void build_controller() {
     const auto add_key = [this](const dragon::Key& k) {
-      const int row = is_tandy(model_) ? dragon::coco_row(k.row) : k.row;
+      const int row = is_coco_family(model_) ? dragon::coco_row(k.row) : k.row;
       key_buttons_.push_back({controller_def_.add_button(k.control, "Keyboard"), row, k.column});
     };
     for (const auto& k : dragon::keys()) {
@@ -404,6 +467,10 @@ private:
     if (coco3()) {
       // the CoCo 3's four extra keys, after the others (the control order must not change)
       for (const auto& k : dragon::coco3_keys()) {
+        add_key(k);
+      }
+    } else if (model_ == Model::CP400II) {
+      for (const auto& k : dragon::cp400ii_keys()) {
         add_key(k);
       }
     }
@@ -710,7 +777,7 @@ private:
     for (int d = 0; d < 2; ++d) {
       const auto& drive = machine_->drive(d);
       DriveActivity::Drive a;
-      a.kind = "5.25inch";
+      a.kind = model_ == Model::DragonPro ? "3.5inch" : "5.25inch";
       a.motor = drive.motor_on;
       a.disk = drive.disk != nullptr;
       a.steps = drive.steps_taken;
@@ -747,7 +814,7 @@ private:
       return CartridgeInfo::Report{e->name, "ROM (autostarting)", std::to_string(e->value.rom.size() / 1024) + "K", "",
                                    false};
     }
-    if (machine_->has_dos()) {
+    if (machine_->dragondos() || machine_->rsdos()) {
       return CartridgeInfo::Report{"Disk cartridge", machine_->rsdos() ? "RS-DOS (WD1793)" : "DragonDOS (WD2797)", "8K", "",
                                    false};
     }
@@ -761,8 +828,22 @@ private:
 
   // ---- OnScreenKeyboard ----
 
-  [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override { return dragon::keyboard_rows(coco3()); }
-  [[nodiscard]] KeyboardStyle keyboard_style() const override { return {coco3() ? "coco3" : "dragon"}; }
+  [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override {
+    using Look = dragon::KeyboardLook;
+    return dragon::keyboard_rows(coco3()                      ? Look::CoCo3
+                                 : model_ == Model::Dragon200E ? Look::Spanish
+                                 : model_ == Model::CP400II    ? Look::CP400II
+                                                               : Look::Dragon);
+  }
+  [[nodiscard]] KeyboardStyle keyboard_style() const override {
+    if (coco3()) {
+      return {"coco3"};
+    }
+    if (model_ == Model::DragonPro) {
+      return {"dragonpro"};
+    }
+    return {model_ == Model::CP400 || model_ == Model::CP400II ? "cp400" : "dragon"};
+  }
 
   // ---- Debuggable, Disassembler, Tracer and ExecHooks ----
 
@@ -962,6 +1043,20 @@ public:
          "The CoCo 3 with the 512K upgrade most owners fitted.",
          {{"model", s("CoCo3")}, {"ram", s("512K")}}},
         {"coco3pal", "Color Computer 3 (PAL)", "The PAL CoCo 3.", {{"model", s("CoCo3PAL")}}},
+        {"dragon200", "Dragon 200", "Eurohard's Dragon 64 in its new case.", {{"model", s("Dragon200")}}},
+        {"dragon200e", "Dragon 200-E", "The Spanish Dragon 200, with lower case and accents.",
+         {{"model", s("Dragon200E")}}},
+        {"tanodragon", "Tano Dragon", "The Dragon 64 as sold in America (NTSC).", {{"model", s("TanoDragon")}}},
+        {"dragonpro", "Dragon Professional", "The Alpha prototype, starting OS-9 from its own drives.",
+         {{"model", s("DragonPro")}}},
+        {"cp400", "CP 400 Color", "Prol\xC3\xB3gica's Color Computer, from Brazil, with a CP 450 disk system.",
+         {{"model", s("CP400")}}},
+        {"cp400ii", "CP 400 Color II", "The CP 400 with a typewriter's keyboard and four more keys.",
+         {{"model", s("CP400II")}}},
+        {"mx1600", "MX-1600", "Dynacom's Color Computer, from Brazil.", {{"model", s("MX1600")}}},
+        {"lzcolor64", "LZ Color 64", "LZ Equipamentos's Color Computer, from Brazil.", {{"model", s("LZColor64")}}},
+        {"cd6809", "CD-6809", "Codimex's Color Computer, from Brazil.", {{"model", s("CD6809")}}},
+        {"microsep", "Micro-SEP 1600", "The Color Computer of Mexico's schools.", {{"model", s("MicroSep")}}},
     };
   }
 
@@ -969,7 +1064,9 @@ public:
     static const CoreInfo kInfo{"dragon", "Dragon", "Dragon", "Dragon", "Vitrine contributors",
                                 "The Dragon 32 and Dragon 64, Wales's 6809 home computers, and the Tandy Color Computer 2 "
                                 "and 3 they were built from: the CoCo 3 in its NTSC and PAL versions, with the GIME's "
-                                "memory manager, palette, 640-pixel graphics and 80-column text.",
+                                "memory manager, palette, 640-pixel graphics and 80-column text. With the Dragon's "
+                                "relatives (the Spanish Dragon 200s, America's Tano Dragon and the Professional, or "
+                                "Alpha, prototype) and the Color Computers of Brazil and Mexico.",
                                 "Dragon Data", 1982};
     return kInfo;
   }
@@ -981,6 +1078,10 @@ public:
         {"CoCo", "", "", "", "64K", "cassette, 5.25-inch disk (WD1793), cartridge"},
         {"CoCo3|CoCo3PAL", "Motorola 68B09E, 1.79 MHz", "Tandy GIME", "", "128K to 512K",
          "cassette, 5.25-inch disk (WD1773), cartridge"},
+        {"Dragon200|Dragon200E|TanoDragon", "", "", "", "64K", ""},
+        {"DragonPro", "", "", "6-bit DAC, AY-3-8912", "64K", "3.5-inch disk (WD2797), cassette, cartridge"},
+        {"CP400|CP400II|MX1600|LZColor64|CD6809|MicroSep", "", "", "", "64K",
+         "cassette, 5.25-inch disk (WD1793), cartridge"},
     };
     return kParts;
   }
@@ -1006,6 +1107,40 @@ public:
          {{"e0d82953fb6fd03768604933df1ce8bc51fc427d", 32768, "coco3.rom", S::Ideal}}},
         {"coco3.coco3p", "Color Computer 3 Super Extended BASIC (PAL)", false,
          {{"631e383068b1f52a8f419f4114b69501b21cf379", 32768, "coco3p.rom", S::Ideal}}},
+        {"dragon.alpha_ba", "Dragon 64 BASIC, 32K mode, later version (Dragon 200, Tano Dragon, Dragon Professional)",
+         false,
+         {{"1983b4fb398e3dd9668d424c666c5a0b3f1e2b69", 16384, "alpha_ba.rom", S::Ideal}}},
+        {"dragon.d200e_1", "Dragon 200-E BASIC (32K mode)", false,
+         {{"628543ee8b47a56df2b2175cfb763c0051517b90", 16384, "d200e_1.rom", S::Ideal}}},
+        {"dragon.d200e_2", "Dragon 200-E BASIC (64K mode)", false,
+         {{"c25632f3c2cfd1af3ee26b2f233a1ce1eccc365d", 16384, "d200e_2.rom", S::Ideal}}},
+        {"dragon.d200e_chars", "Dragon 200-E character generator", false,
+         {{"da5b756ba2a9c9ecebaa7daa8ba8bfd984d56a6f", 4096, "d200e_chars.rom", S::Ideal}}},
+        {"dragon.alpha_boot", "Dragon Professional (Alpha) boot ROM", false,
+         {{"4a5851aa66eb426e9bb0bba196f1e02d48156068", 8192, "alpha_bt_10.rom", S::Ideal},
+          {"69ea376dbc7418f69e9e809b448d22a4de012344", 8192, "alpha_bt_04.rom", S::Acceptable}}},
+        {"coco.cp400", "Prologica CP 400 BASIC", false,
+         {{"292c545da3c77978e043b00a3dbc317201d18c3b", 16384, "cp400bas.rom", S::Ideal}}},
+        {"coco.cp450", "Prologica CP 450 Basic Disco 1.0", false,
+         {{"827697fa5b755f5dc1efb054cdbbeb04e405405b", 8192, "cp450dsk.rom", S::Ideal}}},
+        {"coco.mx1600_bas", "Dynacom MX-1600 BASIC", false,
+         {{"70a464edf3a654ed4ffe687e6dee4f0d2acc758b", 8192, "mx1600bas.rom", S::Ideal}}},
+        {"coco.mx1600_ext", "Dynacom MX-1600 Extended BASIC", false,
+         {{"9079a477c3f22e46cebb1e68b61df5bd607c71a4", 8192, "mx1600extbas.rom", S::Ideal}}},
+        {"coco.lz64_bas", "LZ Color 64 BASIC", false,
+         {{"ad1beef9d6f095ada69f91d0b8ad75985172d86f", 8192, "lzcolor64bas.rom", S::Ideal}}},
+        {"coco.lz64_ext", "LZ Color 64 Extended BASIC", false,
+         {{"7252de9df405ade453282e992eb1f1910adc8e50", 8192, "lzcolor64extbas.rom", S::Ideal}}},
+        {"coco.cd6809_bas", "Codimex CD-6809 BASIC (1984)", false,
+         {{"5cb5f1ffc983a85ba92af68b1d571b270f6db559", 8192, "cd6809bas84.rom", S::Ideal},
+          {"c0fd689119e2619ec226a2d67aeeb32070c14e38", 8192, "cd6809bas83.rom", S::Acceptable}}},
+        {"coco.cd6809_ext", "Codimex CD-6809 Extended BASIC (1984)", false,
+         {{"d572ce4497c115af53d2b0feeb52d3c7a7fec175", 8192, "cd6809extbas84.rom", S::Ideal},
+          {"0cd4a3d9e4af1d0176964e35e3d15a9fa0e68ac4", 8192, "cd6809extbas83.rom", S::Acceptable}}},
+        {"coco.cd6809_disk", "Codimex CD-6809 Disk BASIC", false,
+         {{"9b2eec25188bed4326b84739a666435884e4ddf4", 8192, "cd6809dsk.rom", S::Ideal}}},
+        {"coco.ms1600", "Micro-SEP 1600 BASIC", false,
+         {{"6e709b8b44aa34a3235a889eb1c3615c0235c3d0", 32768, "ms1600.rom", S::Ideal}}},
     };
     return kFirmware;
   }
@@ -1015,8 +1150,11 @@ public:
   [[nodiscard]] std::vector<std::string> per_model_sync_keys() const override { return {"dos", "ram"}; }
   [[nodiscard]] std::map<std::string, SettingValue> model_sync_defaults(std::string_view model) const override {
     std::map<std::string, SettingValue> defaults;
-    if (model == "CoCo" || model == "CoCo3" || model == "CoCo3PAL") {
+    const Model machine = setup_of(model).model;
+    if (is_coco_family(machine)) {
       defaults.emplace("dos", SettingValue{std::string("RSDOS")});
+    } else if (machine == Model::DragonPro) {
+      defaults.emplace("dos", SettingValue{std::string("None")});
     }
     if (model == "CoCo3" || model == "CoCo3PAL") {
       defaults.emplace("ram", SettingValue{std::string("128K")});
@@ -1030,7 +1168,8 @@ public:
         {"Key Period", "."},      {"Key Slash", "/"},      {"Key At", "["},          {"Key Up", "Up"},
         {"Key Down", "Down"},     {"Key Left", "Left"},    {"Key Right", "Right"},   {"Key SPACE", "Space"},
         {"Key ENTER", "Return"},  {"Key CLEAR", "Home, Delete"},                   {"Key BREAK", "Escape, End"},
-        {"Key SHIFT", "Left Shift, Right Shift"}, {"Key ALT", "Left Alt"}, {"Key CTRL", "Left Control"},
+        {"Key SHIFT", "Left Shift, Right Shift"}, {"Key ALT", "Left Alt"}, {"Key CTRL", "Left Ctrl"},
+        {"Key PA1", "Right Alt"}, {"Key PA2", "PageUp"}, {"Key PA3", "PageDown"},
         {"P1 Fire", "Pad1 A"},    {"P2 Fire", "Pad2 A"},
     };
     for (int p = 1; p <= 2; ++p) {

@@ -27,12 +27,7 @@ constexpr int kTapeHz = 3'500'000;
 // full cycle of 43 samples at 44.1 kHz, a 0 bit 23 samples, the separator 81 samples. (MAME's
 // kc_cas.cpp uses 1200/2400/600 Hz, whose 2400 Hz half-cycles are too short for the ROM's polling
 // loop: an edge can land while CAOS clears its edge counter and is lost.) Each half-cycle is
-// 1706, 913 and 3214 T-states of the 3.5 MHz tape clock.
-constexpr int kBit1Half = 1706;
-constexpr int kBit0Half = 913;
-constexpr int kSeparatorHalf = 3214;
-constexpr int kPilotCycles = 8000;
-constexpr int kBlockPilotCycles = 200;
+// 1706, 913 and 3214 T-states of the 3.5 MHz tape clock (KcCasFlavour).
 constexpr int kSilenceSamples = kSampleHz;
 constexpr int kFileGapSamples = kSampleHz / 10;
 constexpr std::size_t kRecordSize = 128;
@@ -92,6 +87,8 @@ Format detect(std::span<const std::uint8_t> data, std::string_view name) {
 // One continuous level in the machine's tape signal, in 3.5 MHz T-states.
 class Wave {
 public:
+  explicit Wave(const KcCasFlavour& flavour) : flavour_(flavour) {}
+
   void samples(int count, bool level) {
     if (count <= 0) {
       return;
@@ -119,8 +116,8 @@ public:
     levels_.push_back(0);
   }
 
-  void bit(bool one) { cycle(one ? kBit1Half : kBit0Half); }
-  void separator() { cycle(kSeparatorHalf); }
+  void bit(bool one) { cycle(one ? flavour_.bit1_half : flavour_.bit0_half); }
+  void separator() { cycle(flavour_.separator_half); }
 
   void byte(std::uint8_t value) {
     for (int bit_index = 0; bit_index < 8; ++bit_index) {
@@ -137,6 +134,7 @@ public:
   }
 
 private:
+  const KcCasFlavour& flavour_;
   std::vector<int> periods_;
   std::vector<std::uint8_t> levels_;
   std::int64_t remainder_ = 0;
@@ -148,8 +146,58 @@ struct Record {
   std::uint8_t checksum = 0;
 };
 
+// A file of BASIC's starts with its type three times: D3 a program, D4 an array, D5 a listing, D7 to D9 the same with
+// SAVE protection.
+bool is_basic(std::span<const std::uint8_t> image) {
+  return image.size() > 3 && image[0] >= 0xD3 && image[0] <= 0xD9 && image[1] == image[0] && image[2] == image[0];
+}
+
+constexpr std::string_view kNoName = "PROGRAM";
+
+bool is_plugin_com(std::span<const std::uint8_t> image) {
+  return image.size() > kRecordSize && image[0] == 0xCD && image[1] == 0x20 && image[2] == 'B' && image[3] == ':' &&
+         image[7] == 'E' && image[8] == ':' && image[12] == 'S' && image[13] == ':';
+}
+
+// The plug-in's file as a KCC: a header record like the one the machine writes, under the program's first command name.
+std::vector<std::uint8_t> kcc_from_plugin_com(std::span<const std::uint8_t> image) {
+  std::vector<std::uint8_t> kcc(image.begin(), image.end());
+  std::fill(kcc.begin(), kcc.begin() + static_cast<std::ptrdiff_t>(kRecordSize), std::uint8_t{0});
+  const auto body = image.subspan(kRecordSize);
+  std::string name(kNoName);
+  if (body.size() > 10 && body[0] == 0x7F && body[1] == 0x7F) {
+    name.clear();
+    for (std::size_t index = 2; index < 10 && body[index] > 0x20 && body[index] < 0x7F; ++index) {
+      name += static_cast<char>(body[index]);
+    }
+  }
+  std::copy(name.begin(), name.end(), kcc.begin());
+  constexpr std::string_view kType = "COM";
+  std::copy(kType.begin(), kType.end(), kcc.begin() + 8);
+  kcc[16] = 3; // three addresses follow: begin, end, start
+  for (std::size_t word = 0; word < 3; ++word) {
+    kcc[17 + word * 2] = image[4 + word * 5];
+    kcc[18 + word * 2] = image[5 + word * 5];
+  }
+  return kcc;
+}
+
+// Some converters left the name in a program's header record empty, and the Z 9001 can't ask for a file without one.
+void name_header(Record& record) {
+  constexpr std::string_view kType = "COM";
+  const auto name = record.data.begin();
+  if (record.id != 0 || !std::equal(kType.begin(), kType.end(), name + 8) ||
+      std::any_of(name, name + 8, [](std::uint8_t byte) { return byte != 0; })) {
+    return;
+  }
+  std::copy(kNoName.begin(), kNoName.end(), name);
+  for (const char letter : kNoName) {
+    record.checksum = static_cast<std::uint8_t>(record.checksum + letter);
+  }
+}
+
 // Splits the image into 128-byte records the way MAME's kc_handle_cass does.
-std::vector<Record> parse_records(std::span<const std::uint8_t> image, Format format) {
+std::vector<Record> parse_records(std::span<const std::uint8_t> image, Format format, const KcCasFlavour& flavour) {
   if (image.empty()) {
     throw TapeFormatError("The KC 85 tape image is empty");
   }
@@ -158,11 +206,11 @@ std::vector<Record> parse_records(std::span<const std::uint8_t> image, Format fo
     with_header[0] = with_header[1] = with_header[2] = 0xD3;
     with_header[3] = 'A';
     std::copy(image.begin(), image.end(), with_header.begin() + 11);
-    return parse_records(with_header, Format::Kcc);
+    return parse_records(with_header, Format::Kcc, flavour);
   }
   std::vector<Record> records;
   std::size_t pos = 0;
-  int auto_id = 1;
+  int auto_id = flavour.programs_from_zero && !is_basic(image) ? 0 : 1;
   if (format == Format::Tap || format == Format::Tp2) {
     if (image.size() < kHeaderSize) {
       throw TapeFormatError("The KC 85 tape image has a truncated header");
@@ -194,7 +242,7 @@ std::vector<Record> parse_records(std::span<const std::uint8_t> image, Format fo
     }
     return records;
   }
-  // Raw KCC records: ids count from 1 and the last record is marked 0xFF.
+  // Raw KCC records: ids count from the flavour's first number and the last record is marked 0xFF.
   while (pos < image.size()) {
     Record record;
     const bool last = pos + kRecordSize >= image.size();
@@ -215,6 +263,9 @@ std::vector<Record> parse_records(std::span<const std::uint8_t> image, Format fo
 } // namespace
 
 bool is_kc_cas(std::span<const std::uint8_t> data, std::string_view name) {
+  if (is_plugin_com(data)) {
+    return true;
+  }
   const std::string ext = lower_extension(name);
   if (ext == "kcc" || ext == "kcb" || ext == "sss" || ext == "tp2" || ext == "kcm") {
     return !data.empty();
@@ -225,7 +276,23 @@ bool is_kc_cas(std::span<const std::uint8_t> data, std::string_view name) {
   return false;
 }
 
-std::vector<TapeBlock> read_kc_cas(std::span<const std::uint8_t> data, std::string_view name) {
+std::vector<std::uint8_t> kc_cas_contents(std::span<const std::uint8_t> data, std::string_view name) {
+  if (is_plugin_com(data)) {
+    return kcc_from_plugin_com(data);
+  }
+  std::vector<std::uint8_t> contents;
+  for (const Record& record : parse_records(data, detect(data, name), KcCasFlavour::kc85())) {
+    contents.insert(contents.end(), record.data.begin(), record.data.end());
+  }
+  return contents;
+}
+
+std::vector<TapeBlock> read_kc_cas(std::span<const std::uint8_t> data, std::string_view name,
+                                   const KcCasFlavour& flavour) {
+  if (is_plugin_com(data)) {
+    const auto kcc = kcc_from_plugin_com(data);
+    return read_kc_cas(kcc, "program.kcc", flavour);
+  }
   Format format = detect(data, name);
   std::vector<std::uint8_t> with_header;
   if (format == Format::Sss) {
@@ -236,9 +303,14 @@ std::vector<TapeBlock> read_kc_cas(std::span<const std::uint8_t> data, std::stri
     data = with_header;
     format = Format::Kcc;
   }
-  const auto records = parse_records(data, format);
+  auto records = parse_records(data, format, flavour);
   if (records.empty()) {
     throw TapeFormatError("The KC 85 tape image holds no records");
+  }
+  if (flavour.programs_from_zero) {
+    for (Record& record : records) {
+      name_header(record);
+    }
   }
   std::vector<TapeBlock> blocks;
   blocks.reserve(records.size());
@@ -253,17 +325,14 @@ std::vector<TapeBlock> read_kc_cas(std::span<const std::uint8_t> data, std::stri
     block.data.assign(record.data.begin(), record.data.end());
     block.add_info(TapeInfo::BlockId, std::to_string(record.id));
     block.add_info(TapeInfo::DataBytes, "128 bytes");
-    Wave wave;
+    Wave wave(flavour);
     if (first) {
       wave.samples(kSilenceSamples, false);
-      for (int i = 0; i < kPilotCycles; ++i) {
-        wave.cycle(kBit1Half);
-      }
     } else if (gap_before) {
       wave.samples(kFileGapSamples, false);
     }
-    for (int i = 0; i < kBlockPilotCycles; ++i) {
-      wave.cycle(kBit1Half);
+    for (int i = 0; i < (first ? flavour.first_leader : flavour.leader); ++i) {
+      wave.cycle(flavour.bit1_half);
     }
     wave.separator();
     wave.byte(record.id);
