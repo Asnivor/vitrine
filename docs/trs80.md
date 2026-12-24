@@ -327,9 +327,11 @@ new controller variant:
 The `[allcores]` debugger test, `[testcore]` and the `[floppy]` device suite (114 cases) pass. The full ctest run (1,202 cases) was attempted but is too slow on this shared machine to finish here; the suites touching this work were run in one process instead (see the progress log).
 
 - the Lobo MAX-80 (`max80_tests.cpp`, tag `[max80]`): CP/M 3 from an 8-inch disk, LDOS from a 5.25-inch one, the start
-  with no disk, the keys and a replay;
+  with no disk, the keys and a replay. By hand (2026-12-24): CP/M 2.2 and CP/M 3 with `DIR`, LDOS 5.1.3 with `DIR` and
+  `COPY`, the beep measured at 2,000 Hz for 66 ms, and a savestate from the middle of CP/M 3's start. The disks
+  `cpm302.imd` and `cpm32.imd` have an empty boot sector and are for a running system;
 - the Aster CT-80 (`ct80_tests.cpp`, tag `[ct80]`): BASIC, a Model I tape, both pictures, the deglitcher, HALT, CP/M and
-  its `DIR`, savestates.
+  its `DIR`, savestates. By hand: CP/M's `STAT`, `ERA`, `SAVE` and drive B, and a tape with the typed start.
 
 ## Open items
 
