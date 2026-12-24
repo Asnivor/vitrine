@@ -5,68 +5,65 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-using vitrine::devices::Mm58167;
+namespace vitrine::devices {
 
-namespace {
+TEST_CASE("MM58167: it counts, and carries at the end of the year", "[mm58167]") {
+  Mm58167 clock;
+  clock.set_time(12, 31, 7, 23, 59, 58);
+  clock.advance(1'500'000);
+  CHECK(clock.read(2) == 0x59);
+  CHECK(clock.read(1) == 0x50);
+  clock.advance(500'000);
+  CHECK(clock.read(2) == 0x00);
+  CHECK(clock.read(3) == 0x00);
+  CHECK(clock.read(4) == 0x00);
+  CHECK(clock.read(5) == 0x01);
+  CHECK(clock.read(6) == 0x01);
+  CHECK(clock.read(7) == 0x01);
+}
 
-constexpr int kHz = 1'000'000;
-constexpr int kStatus = 0x10;
-constexpr int kEnable = 0x11;
+TEST_CASE("MM58167: the change bit and the interrupts", "[mm58167]") {
+  Mm58167 clock;
+  clock.set_time(3, 1, 2, 10, 20, 30);
+  (void)clock.read(0x14);
+  CHECK(clock.read(0x14) == 0);
+  clock.advance(1000);
+  CHECK(clock.read(0x14) == 1);
+  clock.write(0x11, 0x04); // each second
+  CHECK_FALSE(clock.interrupt());
+  clock.advance(1'000'000);
+  CHECK(clock.interrupt());
+  CHECK(clock.read(0x10) == 0x04);
+  CHECK_FALSE(clock.interrupt());
+}
 
-} // namespace
-
-TEST_CASE("MM58167 counts", "[apple3][rtc]") {
-  Mm58167 clock(kHz);
-  CHECK_FALSE(clock.start("yesterday"));
-  CHECK_FALSE(clock.start("1983-13-01 00:00:00"));
-  REQUIRE(clock.start("1983-12-31 23:59:58")); // a Saturday
-  CHECK(clock.peek(2) == 0x58);
-  CHECK(clock.peek(3) == 0x59);
-  CHECK(clock.peek(4) == 0x23);
-  CHECK(clock.peek(5) == 7);
-  CHECK(clock.peek(6) == 0x31);
-  CHECK(clock.peek(7) == 0x12);
-  clock.advance(kHz + kHz / 1000 * 234);
-  CHECK(clock.peek(2) == 0x59);
-  CHECK(clock.peek(1) == 0x23);
-  CHECK(clock.peek(0) == 0x40);
-  clock.advance(kHz);
-  CHECK(clock.peek(2) == 0x00);
-  CHECK(clock.peek(4) == 0x00);
-  CHECK(clock.peek(5) == 1);
-  CHECK(clock.peek(6) == 0x01);
-  CHECK(clock.peek(7) == 0x01);
-
+TEST_CASE("MM58167: setting and resetting", "[mm58167]") {
+  Mm58167 clock;
   clock.write(4, 0x17);
+  clock.write(3, 0x45);
+  clock.write(2, 0x30);
+  clock.write(0x15, 0xFF); // go
+  CHECK(clock.read(2) == 0x00);
+  CHECK(clock.read(3) == 0x45);
   CHECK(clock.read(4) == 0x17);
+  clock.write(9, 0x55);
+  CHECK(clock.read(9) == 0x55);
+  clock.write(0x13, 0xFF);
+  CHECK(clock.read(9) == 0x00);
   clock.write(0x12, 0xFF);
-  CHECK(clock.read(4) == 0);
+  CHECK(clock.read(4) == 0x00);
+  CHECK(clock.read(6) == 0x01);
 }
 
-TEST_CASE("MM58167 interrupts", "[apple3][rtc]") {
-  Mm58167 clock(kHz);
-  REQUIRE(clock.start("1983-06-15 12:00:00"));
-  clock.advance(kHz);
-  CHECK_FALSE(clock.irq()); // none is enabled
-  clock.write(kEnable, 0x04);
-  clock.advance(kHz - 1000);
-  CHECK_FALSE(clock.irq());
-  clock.advance(1000);
-  CHECK(clock.irq());
-  CHECK(clock.peek(kStatus) == 0x04);
-  CHECK(clock.read(kStatus) == 0x04);
-  CHECK_FALSE(clock.irq());
-
-  // The memory: at five seconds, whatever the rest is.
-  for (int reg = 0x08; reg < 0x10; ++reg) {
-    clock.write(reg, 0xFF);
-  }
-  clock.write(0x0A, 0x05);
-  clock.write(kEnable, 0x01);
-  clock.advance(3 * kHz - 1000);
-  CHECK_FALSE(clock.irq());
-  clock.advance(1000);
-  CHECK(clock.read(kStatus) == 0x01);
-  clock.advance(kHz / 2);
-  CHECK_FALSE(clock.irq()); // only as it becomes equal
+TEST_CASE("MM58167: it starts at a date", "[mm58167]") {
+  Mm58167 clock;
+  REQUIRE(clock.start("1985-06-14 09:05:00"));
+  CHECK(clock.read(7) == 0x06);
+  CHECK(clock.read(6) == 0x14);
+  CHECK(clock.read(5) == 0x06); // a Friday
+  CHECK(clock.read(4) == 0x09);
+  CHECK_FALSE(clock.start("1985-02-30 09:05:00"));
+  CHECK_FALSE(clock.start("today"));
 }
+
+} // namespace vitrine::devices

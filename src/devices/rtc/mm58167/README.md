@@ -1,23 +1,13 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
-# MM58167 real-time clock
+# MM58167A
 
-National Semiconductor's MM58167: counters in BCD from thousandths of a second to months, eight bytes of memory that are
-compared with them, and interrupts each tenth of a second, second, minute, hour, day, week and month, or when the memory
-equals the counters. It has no year and knows no leap years. The Apple III has one.
+`Mm58167` is National Semiconductor's real-time clock, which the Kaypro 2X and the Kaypro 10 of 1984 have on their
+boards. It counts from thousandths of a second to months, in BCD, but has no year: software asks for it.
 
-## Origin
+- The time, the eight bytes of RAM that it is compared with, the interrupts of each counter and of the comparison, the
+  resets, and the bit that says the time changed during a read.
+- It runs on the machine's own time from a moment that the core sets, so that a recording always reads the same clock.
+- The standby interrupt and the test mode are not there.
 
-MAME's `src/devices/machine/mm58167.cpp` and `.h` by R. Belmont (BSD-3-Clause), rewritten as a class that runs on the
-machine's own clock.
-
-**Differences:** the clock starts at a moment it is given and never looks at the host's; a second has 1000 thousandths
-(MAME's has 999); the interrupts for minutes and longer come when that counter turns over; day and month are carried
-here.
-
-## Not modelled
-
-- The standby interrupt (register 16h) and the test mode (17h).
-- The status bit that tells of a counter changing while it was read: none does here.
-
-The tests are in `tests/`.
+Written for Vitrine from National Semiconductor's data sheet; nothing is ported. The tests are in `tests/`.

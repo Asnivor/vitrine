@@ -1,62 +1,54 @@
-// SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
-// Copyright (c) R. Belmont
-// Derived from: MAME src/devices/machine/mm58167.cpp and .h (BSD-3-Clause)
-// Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
 
 #pragma once
 
 #include "emu/state_archive.h"
 
 #include <array>
-#include <cstddef>
 #include <cstdint>
 #include <string_view>
 
 namespace vitrine::devices {
 
-// National Semiconductor's MM58167 (README.md): a clock that counts from thousandths of a second to months in BCD, as
-// many bytes of memory that it compares with them, and interrupts. It knows no year. It runs on the machine's time from
-// a moment it is given, so a recording reads the same clock on every run.
+// National Semiconductor's MM58167A real-time clock (the Kaypro 2X's and 10's): 32 registers, in BCD.
+//
+//   00-07 the time: thousandths (high digit), hundredths and tenths, seconds, minutes, hours, day of the week (1-7),
+//         day of the month, month. It has no year, and February always has 28 days.
+//   08-0F eight bytes of RAM in the same shape, which the clock compares with the time
+//   10 what has interrupted (cleared by reading)    11 what may interrupt
+//   12 resets the counters whose bits are written   13 resets the RAM bytes
+//   14 bit 0: the time changed while it was read    15 "go": resets the seconds and all below
+//
+// It runs on the machine's time, from a fixed moment.
 class Mm58167 {
 public:
-  explicit Mm58167(double cycles_per_second) : cycles_per_millisecond_(cycles_per_second / 1000.0) {}
+  static constexpr int kRegisters = 32;
 
-  // "YYYY-MM-DD HH:MM:SS". False, and nothing changed, for anything else.
-  bool start(std::string_view date_and_time);
-  // The machine's time passing.
-  void advance(int cycles);
+  void set_time(int month, int day, int day_of_week, int hour, int minute, int second);
+  // From "YYYY-MM-DD HH:MM:SS"; false, and no change, if that isn't a date. The year only gives the day of the week.
+  bool start(std::string_view date_time);
+  void advance(std::int64_t microseconds);
 
-  // The 32 registers. Reading the interrupt status clears it.
-  std::uint8_t read(int reg);
-  [[nodiscard]] std::uint8_t peek(int reg) const;
-  void write(int reg, std::uint8_t value);
-  [[nodiscard]] bool irq() const { return status_ != 0; }
+  std::uint8_t read(int address);
+  void write(int address, std::uint8_t value);
+  [[nodiscard]] std::uint8_t peek(int address) const;
+  [[nodiscard]] bool interrupt() const { return status_ != 0; }
 
   void sync_state(emu::StateArchive& archive);
 
 private:
-  static constexpr std::size_t kCounters = 8;
+  void count_millisecond();
+  [[nodiscard]] bool compares() const;
 
-  void millisecond();
-  void second();
-  void compare();
-  [[nodiscard]] std::uint8_t counter(std::size_t index) const;
-  void request(int source);
-
-  double cycles_per_millisecond_;
-  std::int64_t cycles_ = 0;       // since the clock was started
-  std::int64_t milliseconds_ = 0; // and how many were counted in them
-  int thousandths_ = 0;
-  int second_ = 0;
-  int minute_ = 0;
-  int hour_ = 0;
-  int weekday_ = 1; // 1 to 7, Sunday first
-  int day_ = 1;
-  int month_ = 1;
-  std::array<std::uint8_t, kCounters> latches_{}; // the memory it compares with
+  // milliseconds, hundredths (two digits), seconds, minutes, hours, day of the week, day, month
+  std::array<int, 8> counters_{0, 0, 0, 0, 0, 1, 1, 1};
+  std::array<std::uint8_t, 8> latches_{};
+  std::int64_t fraction_ = 0; // microseconds
   std::uint8_t status_ = 0;
-  std::uint8_t enabled_ = 0;
-  bool equal_ = false;
+  std::uint8_t control_ = 0;
+  bool rolled_over_ = false;
+  bool matched_ = false;
 };
 
 } // namespace vitrine::devices

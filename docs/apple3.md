@@ -70,8 +70,8 @@ approximation; the PROM is the one the Apple II core uses.
 
 ## 7. References
 
-- MAME `src/mame/apple/apple3.cpp`, `apple3_m.cpp`, `apple3_v.cpp` (Nathan Woods, R. Belmont) and
-  `src/devices/machine/mm58167.cpp` (R. Belmont), BSD-3-Clause: ported, see `THIRD-PARTY-NOTICES.md`.
+- MAME `src/mame/apple/apple3.cpp`, `apple3_m.cpp`, `apple3_v.cpp` (Nathan Woods, R. Belmont), BSD-3-Clause: ported,
+  see `THIRD-PARTY-NOTICES.md`.
 - *Apple III Service Reference Manual* and *SOS Reference Manual*: the registers and the X byte.
 - Photographs on Wikimedia Commons: the keyboards' rows and legends.
 
@@ -93,7 +93,15 @@ start, a program saved to a disk, and states.
 
 ## 10. Open
 
-- **Hard disk.** A ProFile and its card. `soshdboot.bin` and three disk images are in the local files, but nothing in the
-  core uses them.
+- **Hard disk.** The Lisa's branch has a shared `ProfileDrive`, whose lines and exchange (CMD, strobe, busy, 55) are the
+  Apple III's too. Its times are counts of the machine's clock, which suits this core. Missing for the Apple III:
+  - the interface card in a slot, with its registers and interrupt. Their description hasn't been found; SOS's own
+    `.PROFILE` driver, on the local System Utilities disks, shows how it uses them;
+  - slots at all: `C090` to `C0CF`, `C100` to `C4FF` and `C800` to `CFFF` answer FF now;
+  - images of 512 bytes a block. `ProfileImage` takes only those with the Lisa's 20 tag bytes, and gives the tags first,
+    where an Apple III expects the data first;
+  - starting from it: `soshdboot.bin`, a ROM of today, does that, and isn't declared as firmware.
+- **The three local PLASMA hard disks** are CHD files with 512-byte sectors, made for MAME: reading them needs the
+  shared CHD reader, and it isn't known for which card they were made.
 - **Joysticks in the Apple II emulation**, which reads them at `C064` and `C070`.
 - **Slot cards**, a printer, and anything on the serial port.

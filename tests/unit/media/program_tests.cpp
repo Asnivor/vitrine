@@ -214,6 +214,25 @@ TEST_CASE("Media: an Amiga's program shows its hunks", "[media][program]") {
   CHECK_FALSE(open(image, "game.exe", "hunk").problem.empty());
 }
 
+TEST_CASE("Media: a text is an Apple 1's when it is addresses and bytes, else a Z88's", "[media][program]") {
+  Bytes image;
+  add(image, "0300: A9 2A 8D 00 04 4C 1F FF\n0308: 01\n300R\n");
+  const auto text = open(image, "a.txt", "apple1hex");
+  CHECK(fact(text, "starts at") == "&0300");
+  CHECK(part(text, "memory-0300.bin") == Bytes{0xA9, 0x2A, 0x8D, 0x00, 0x04, 0x4C, 0x1F, 0xFF, 0x01});
+
+  image.clear();
+  add(image, "Dear Bea: a bad cafe, 3 days ago.\n");
+  open(image, "a.txt", "z88file", media::Certainty::Name);
+
+  image.clear();
+  add(image, "LOAD:");
+  add(image, {0x02, 0x80});
+  add(image, "DATA:");
+  add(image, {1, 2, 3});
+  CHECK(part(open(image, "a.snp", "apple1snp"), "memory-0280.bin") == Bytes{1, 2, 3});
+}
+
 TEST_CASE("Media: a BK's program and a NewBrain's tape are known by their first bytes", "[media][program]") {
   const auto format_of = [](const Bytes& image, const std::string& name) {
     const auto m = media::open_medium(image, name);

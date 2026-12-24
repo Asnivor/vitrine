@@ -1,8 +1,6 @@
 SPDX-License-Identifier: BSD-3-Clause
 MAME src/mame/apple/apple3.cpp, apple3.h, apple3_m.cpp and apple3_v.cpp
 copyright-holders: Nathan Woods, R. Belmont
-MAME src/devices/machine/mm58167.cpp and mm58167.h
-copyright-holders: R. Belmont
 MAME src/mame/apple/apple1.cpp (behaviour)
 copyright-holders: R. Belmont
 MAME src/devices/machine/wozfdc.cpp (behaviour)

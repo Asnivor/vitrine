@@ -55,6 +55,9 @@ constexpr int kLineClocks = 912; // of the crystal
 constexpr unsigned kCellClocks = 14;
 constexpr unsigned kLongCellClocks = 16;
 constexpr double kExactClockHz = 157'500'000.0 / 11 * kLineCells / kLineClocks;
+// A line lasts 912 / (157.5 / 11) microseconds, which is 20064 / 315: the clock chip counts them.
+constexpr int kLineTime = kLineClocks * 11 * 2;
+constexpr int kMicrosecond = 315;
 constexpr int kClockHz = 1'020'484;
 // The memory is refreshed in nine cells of each line, after the picture's forty.
 constexpr int kRefreshStart = Video::kColumns;
@@ -101,7 +104,7 @@ public:
     load_roms(params);
     synth_.set_rates(kExactClockHz, kAudioSampleRate);
     speaker_.set_volume(kSpeakerVolume);
-    if (!rtc_.start(clock_start_)) {
+    if (!start_clock()) {
       throw std::runtime_error("The clock's start must be a date and time, such as 1984-01-24 10:00:00.");
     }
     add_power_buttons();
@@ -158,6 +161,7 @@ public:
       game_port_.sync_state(archive);
       drives_.sync_state(archive);
       speaker_.sync_state(archive);
+      archive.sync("rtc_time", rtc_time_);
       archive.sync("held", held_);
       archive.sync("reset_key_held", reset_key_held_);
       archive.sync("interrupt_key", interrupt_key_);
@@ -190,11 +194,16 @@ private:
   }
 
   // ---- power and reset ----
+  bool start_clock() {
+    rtc_ = {};
+    rtc_time_ = 0;
+    return rtc_.start(clock_start_);
+  }
   void power_on() override {
     memory_.power_on();
     video_.power_on();
     keyboard_.power_on();
-    static_cast<void>(rtc_.start(clock_start_));
+    static_cast<void>(start_clock());
     speaker_level_ = false;
     cpu_.power_on();
     reset_devices();
@@ -206,6 +215,7 @@ private:
   void reset_devices() {
     environment_via_.reset();
     bank_via_.reset();
+    environment_via_.a.c1 = environment_via_.a.old_c1 = 1; // no card pulls its interrupt line
     serial_.reset();
     drives_.reset();
     game_port_.reset();
@@ -265,7 +275,11 @@ private:
     static_cast<void>(environment_via_.phi2_trailing());
     static_cast<void>(bank_via_.phi2_trailing());
 
-    rtc_.advance(1);
+    if (column == kLineCells - 1) {
+      rtc_time_ += kLineTime;
+      rtc_.advance(rtc_time_ / kMicrosecond);
+      rtc_time_ %= kMicrosecond;
+    }
     game_port_.tick();
     if (key_pulse_ > 0) {
       --key_pulse_;
@@ -326,7 +340,7 @@ private:
     if (picture) {
       bank_via_.b.p &= static_cast<std::uint8_t>(~kNoPicture);
     }
-    bank_via_.a.c1 = clock_fitted_ && rtc_.irq() ? 1 : 0;
+    bank_via_.a.c1 = clock_fitted_ && rtc_.interrupt() ? 1 : 0;
     bank_via_.a.c2 = key_pulse_ > 0 ? 1 : 0;
     bank_via_.b.c1 = blank ? 1 : 0;
     bank_via_.b.c2 = blank ? 1 : 0;
@@ -517,7 +531,7 @@ private:
   devices::Via6522 environment_via_; // FFD0: the environment register and the zero page's
   devices::Via6522 bank_via_;        // FFE0: the bank, the sound converter and most interrupts
   devices::Mos6551 serial_;
-  devices::Mm58167 rtc_{kExactClockHz};
+  devices::Mm58167 rtc_;
   Video video_;
   apple3::Keyboard keyboard_;
   apple3::GamePort game_port_;
@@ -525,6 +539,7 @@ private:
   SlotBay bay_;
   devices::OneBitBeeper speaker_{"speaker"};
 
+  int rtc_time_ = 0;            // what is over of a microsecond, for the clock chip
   bool held_ = false;           // the 6502 waits for a whole cell to use a device in
   bool reset_key_held_ = false;
   bool interrupt_key_ = false;  // RESET holds the NMI line
@@ -605,7 +620,7 @@ public:
   }
   [[nodiscard]] std::vector<std::string> per_model_sync_keys() const override { return {"ram"}; }
   [[nodiscard]] std::vector<std::string> check(const SettingsValues& sync) const override {
-    if (!devices::Mm58167(1.0).start(sync.get_string("rtc_start"))) {
+    if (!devices::Mm58167().start(sync.get_string("rtc_start"))) {
       return {"The clock's start must be a date and time, such as 1984-01-24 10:00:00."};
     }
     return {};
