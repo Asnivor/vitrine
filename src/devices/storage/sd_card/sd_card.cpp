@@ -20,17 +20,21 @@ enum Command : int {
   kGoIdle = 0,
   kSendInterfaceCondition = 8,
   kSendCardData = 9,
+  kSendIdentity = 10,
   kStopTransmission = 12,
   kSendStatus = 13,
   kReadBlock = 17,
   kReadBlocks = 18,
   kWriteBlock = 24,
+  kWriteBlocks = 25,
   kApplicationCommand = 55,
   kReadConditions = 58,
   kSendOperatingCondition = 0x80 | 41
 };
 
 constexpr int kStartBlock = 0xFE;
+constexpr int kStartOneOfMany = 0xFC;
+constexpr int kStopWriting = 0xFD;
 constexpr int kOutOfRange = 0x08;
 constexpr int kAccepted = 0x05;
 constexpr int kBusy = 0x00;
@@ -74,6 +78,12 @@ void SdCard::answer_capacity() {
           0x7F, 0x80, 0x0A, 0x40, 0x00, 0x01});
 }
 
+// The card's identification register: who made it, its name, its number and when.
+void SdCard::answer_identity() {
+  answer({kNothing, 0x00, kNothing, kStartBlock,
+          0x00, 'V', 'T', 'V', 'C', 'A', 'R', 'D', 0x10, 0x00, 0x00, 0x00, 0x01, 0x01, 0x81, 0x01, 0x00, 0x01});
+}
+
 // Puts the block after what is already in the response.
 void SdCard::answer_block() {
   auto out = response_.begin() + response_count_;
@@ -109,6 +119,9 @@ void SdCard::command() {
   case kSendCardData:
     answer_capacity();
     break;
+  case kSendIdentity:
+    answer_identity();
+    break;
   case kSendOperatingCondition:
     idle_ = false;
     ready_ = true;
@@ -133,6 +146,7 @@ void SdCard::command() {
     answer_block();
     break;
   case kWriteBlock:
+  case kWriteBlocks:
     block_ = argument;
     if (block_ >= image_->sectors()) {
       answer({0x00, kOutOfRange});
@@ -154,11 +168,16 @@ void SdCard::command() {
 }
 
 void SdCard::write_block() {
-  if (command_ != kWriteBlock || received_[0] != kStartBlock) {
+  const bool one = command_ == kWriteBlock && received_[0] == kStartBlock;
+  const bool one_of_many = command_ == kWriteBlocks && received_[0] == kStartOneOfMany;
+  if (!one && !one_of_many) {
     return;
   }
   const bool written = image_->write(block_, std::span(received_).subspan<1, DiskImage::kSectorBytes>());
   answer({written ? kAccepted : kOutOfRange, kBusy});
+  if (one_of_many) {
+    ++block_;
+  }
 }
 
 std::uint8_t SdCard::exchange(std::uint8_t value) {
@@ -178,6 +197,11 @@ std::uint8_t SdCard::exchange(std::uint8_t value) {
       answer_block();
     }
     return out;
+  }
+  if (received_count_ == 0 && value == kStopWriting && command_ == kWriteBlocks) {
+    command_ = kGoIdle;
+    answer({kBusy});
+    return kNothing;
   }
   received_[static_cast<std::size_t>(received_count_)] = value;
   ++received_count_;

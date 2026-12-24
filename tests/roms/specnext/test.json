@@ -421,6 +421,7 @@
           "224 PAGES GOOD",
           "Z80N GOOD",
           "DMA GOOD",
+          "DIVMMC GOOD",
           "TIMER GOOD",
           "DONE",
           "1F1F1F1F1F1F1F1FFFFF19"
@@ -445,6 +446,7 @@
           "224 PAGES GOOD",
           "Z80N GOOD",
           "DMA GOOD",
+          "DIVMMC GOOD",
           "TIMER GOOD",
           "DONE"
         ],

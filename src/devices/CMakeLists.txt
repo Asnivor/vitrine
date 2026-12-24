@@ -234,6 +234,8 @@ add_library(vitrine_devices STATIC
   storage/cartridge/x16_crt/x16_cartridge.h
   storage/sd_card/fat32_card.cpp
   storage/sd_card/fat32_card.h
+  storage/sd_card/fat32_files.cpp
+  storage/sd_card/fat32_files.h
   storage/sd_card/sd_card.cpp
   storage/sd_card/sd_card.h
   rtc/mcp7940n/mcp7940n.cpp
