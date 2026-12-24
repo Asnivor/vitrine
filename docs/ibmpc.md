@@ -14,8 +14,8 @@ section 11 what is open.
 | `1000sx` | Tandy 1000 SX (1986) | 8088-2, 7.16 or 4.77 MHz | 256 to 640 KB | two diskette drives | BIOS 01.02.00 |
 | `1000hx` | Tandy 1000 HX (1987) | 8088-2, 7.16 or 4.77 MHz | 256 to 640 KB | a 720 KB drive and a second drive | BIOS 02.00.00, with MS-DOS 2.11 |
 | `1000tx` | Tandy 1000 TX (1987) | 80286, 8 or 4 MHz | 640 or 768 KB | a 720 KB drive and a second drive | BIOS 01.03.00 |
-| `1000tl` | Tandy 1000 TL (1988) | 80286, 8 or 4 MHz | 640 or 768 KB | the same | ROM 01.04.02, with MS-DOS and DeskMate |
-| `1000sl2` | Tandy 1000 SL/2 (1989) | 8086, 8 or 4 MHz | 512 or 640 KB | the same | ROM 01.04.04, with MS-DOS and DeskMate |
+| `1000tl` | Tandy 1000 TL (1988) | 80286, 8 or 4 MHz | 640 or 768 KB | not changed, nor measured again | ROM 01.04.02, with MS-DOS and DeskMate |
+| `1000sl2` | Tandy 1000 SL/2 (1989) | 8086, 8 or 4 MHz | 512 or 640 KB | not changed, nor measured again | ROM 01.04.04, with MS-DOS and DeskMate |
 | `pc1512` | Amstrad PC1512 (1986) | 8086, 8 MHz | 512 or 640 KB | two diskette drives, a hard disk | Amstrad's of 1986 or 1987 |
 | `pc1640` | Amstrad PC1640 (1987) | 8086, 8 MHz | 512 or 640 KB | two diskette drives, a hard disk | Amstrad's of 1987 or 1988 (two) |
 | `m24` | Olivetti M24 (1984), in America the AT&T 6300 | 8086, 8 MHz | 128 to 640 KB | two diskette drives, a hard disk | Olivetti's 1.43, or AT&T's 1.1 |
@@ -114,7 +114,7 @@ as always hit.
 
 **The EGA's memory** gives the processor one cycle in five in the modes of full width and three in the others, as IBM's manual
 says of the sequencer's Clocking Mode register. The time from one turn to the next is then that of 16 dots. An access is taken
-to be noticed at one turn and served by the next, which is fitted: it gives a real AT's figures at 6 and at 8 MHz alike.
+to be noticed at one turn and served by the next, which is fitted: it comes within a tenth of real ATs' figures at 6 and at 8 MHz.
 
 ## 4. Memory map
 
@@ -368,25 +368,26 @@ the moment it is started.
 **TOPBENCH** (its stub, 0.97e) measures five pieces of code in microseconds. Its database has the same figures from real machines. In
 order: block moves in memory, a mixture of instructions, the display's memory, addressing modes, and a 3D game's mixture.
 
-| Model | Database entry | Real | Ours before the fitting |
-|---|---|---|---|
-| 5150, CGA | UID3B8536B | 3774, 1753, 2648, 1935, 1851 | 3773, 1749, 2712, 1923, 1837 |
-| Tandy 1000 SX, 7.16 MHz | UID9890FEE | 2732, 1392, 1731, 1584, 1435 | 2458, 1140, 1335, 1251, 1215 |
-| PC1512 | UIDF341B18 | 2024, 787, 2961, 1034, 879 | 1901, 755, 2302, 992, 843 |
-| PC1640 | none; a PC20 has | 2015, 792, 1976, 1020, 878 | 1901, 753, 1237, 994, 841 |
-| M24 (AT&T 6300) | UID86A252875 | 2143, 838, 1049, 1115, 925 | 1977, 776, 1306, 1018, 868 |
-| Tandy 1000 TX | UIDAFD683E | 1004, 429, 926, 568, 424 | 907, 362, 616, 458, 370 |
-| Tandy 1000 TL | UIDB444D0F28 | 1034, 463, 1029, 598, 456 | - |
-| 5170, 6 MHz, EGA | UID6DBA12B5A1 | 1245, 542, 1477, 705, 526 | 1271, 512, 756, 645, 514 |
-| 5170, 8 MHz, EGA | UID35CB359 | 923, 397, 1470, 514, 388 | 938, 378, 559, 476, 380 |
-| 286 clone, 12 MHz, VGA | several | 614 to 641, 264 to 337, 374 to 852, 343 to 424, 260 to 291 | 625, 252, 538, 316, 252 |
-| 386 clone, 33 MHz, VGA | several | 193 to 204, 76 to 130, 178 to 324, 73 to 154, 91 to 128 | 200, 67, 506, 62, 69 |
-| 486 clone, 33 MHz, VGA | a local-bus ET4000 | 143, 44, 143, 31, 43 | 144, 39, 496, 31, 41 |
+| Model | Database entry | Real | Ours | Ours before the fitting |
+|---|---|---|---|---|
+| 5150, CGA | UID3B8536B | 3774, 1753, 2648, 1935, 1851 | 3773, 1749, 2712, 1923, 1837 | 3773, 1749, 2712, 1923, 1837 |
+| Tandy 1000 SX, 7.16 MHz | UID9890FEE | 2732, 1392, 1731, 1584, 1435 | 2766, 1386, 1667, 1574, 1423 | 2458, 1140, 1335, 1251, 1215 |
+| PC1512 | UIDF341B18 | 2024, 787, 2961, 1034, 879 | 1983, 778, 3102, 1030, 859 | 1901, 755, 2302, 992, 843 |
+| PC1640 | none; a PC20 has | 2015, 792, 1976, 1020, 878 | 1982, 779, 1246, 1030, 862 | 1901, 753, 1237, 994, 841 |
+| M24 (AT&T 6300) | UID86A252875 | 2143, 838, 1049, 1115, 925 | 2115, 837, 1169, 1112, 911 | 1977, 776, 1306, 1018, 868 |
+| Tandy 1000 TX | UIDAFD683E | 1004, 429, 926, 568, 424 | 1023, 408, 845, 513, 408 | 907, 362, 616, 458, 370 |
+| Tandy 1000 TL | UIDB444D0F28 | 1034, 463, 1029, 598, 456 | 1086, 445, 882, 548, 445 | - |
+| 5170, 6 MHz, EGA | UID6DBA12B5A1 | 1245, 542, 1477, 705, 526 | 1272, 512, 1630, 645, 515 | 1271, 512, 756, 645, 514 |
+| 5170, 8 MHz, EGA | UID35CB359 | 923, 397, 1470, 514, 388 | 940, 378, 1370, 476, 380 | 938, 378, 559, 476, 380 |
+| 286 clone, 12 MHz, VGA | several | 614 to 641, 264 to 337, 374 to 852, 343 to 424, 260 to 291 | not changed, nor measured again | 625, 252, 538, 316, 252 |
+| 386 clone, 33 MHz, VGA | several | 193 to 204, 76 to 130, 178 to 324, 73 to 154, 91 to 128 | not changed, nor measured again | 200, 67, 506, 62, 69 |
+| 486 clone, 33 MHz, VGA | a local-bus ET4000 | 143, 44, 143, 31, 43 | not changed, nor measured again | 144, 39, 496, 31, 41 |
 
 Section 3 says which waits come from manuals and which are fitted to these figures. Left as they are:
 - the 5150's display memory, 2.4% slow: no reason was found for a shorter wait, and *8088 MPH* and *Area 5150* depend on it;
 - the 5170's instructions, up to 9% fast: the processor's clocks are those of a recorded chip without wait states
   ([x86.md](x86.md)), so perhaps its prefetching loses more to a wait state than ours does. Nothing here shows it;
+- the TX's and TL's processor speed: TOPBENCH calls ours 7.16 MHz and the real ones 8, so a real one doesn't lose its time quite so evenly;
 - the clones, as the boards of the time differ more than that.
 
 **Landmark's** (Supersoft's) ROM diagnostics 1.2, in the BIOS's place, with 640 KB, a CGA and a diskette: the 5150 and 5160 finish a pass without an error.

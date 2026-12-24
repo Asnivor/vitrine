@@ -119,8 +119,10 @@ TEST_CASE("The 486 with Award's BIOS has a PS/2 mouse (local)", "[ibmpc][at]") {
   INFO(screen(*session, 80));
   REQUIRE(started);
   run(*session, 200);
-  // The BIOS's own calls: start the mouse with packets of three bytes, and turn it on.
-  type(*session, "CLS\nDEBUG\nA\nMOV AX,C205\nMOV BH,3\nINT 15\nMOV AX,C200\nMOV BH,1\nINT 15\nINT 3\n\nG\n");
+  // The BIOS's own calls: start the mouse with packets of three bytes, give it a routine to call (a RETF at 200h),
+  // without which it answers with error 5, and turn it on.
+  type(*session, "CLS\nDEBUG\nE 200 CB\nA\nMOV AX,C205\nMOV BH,3\nINT 15\nMOV AX,C207\nMOV BX,200\nINT 15\n"
+                 "MOV AX,C200\nMOV BH,1\nINT 15\nINT 3\n\nG\n");
   const bool answered = run_until(*session, "INT     3", 600);
   INFO(screen(*session, 80));
   REQUIRE(answered);
