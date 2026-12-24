@@ -265,10 +265,127 @@ TEST_CASE("Media: a PMD 85's tape gives its programs' names, kinds and bytes", "
   CHECK(files[1].bytes == numbers(100));
 }
 
+TEST_CASE("Media: a Basic Master's tape gives its files, put together from their records", "[media][tape]") {
+  const auto record = [](Bytes& t, bool more, std::uint8_t number, unsigned address, const Bytes& data) {
+    const auto sum = [](const Bytes& of) {
+      int all = 0;
+      for (const auto b : of) {
+        all += b;
+      }
+      return static_cast<std::uint8_t>(-all & 0xFF);
+    };
+    Bytes header = {static_cast<std::uint8_t>(more ? 1 : 0), 1};
+    text(header, "GAME", 6);
+    text(header, ".B");
+    header.push_back(number);
+    header.push_back(static_cast<std::uint8_t>(data.size() & 0xFF));
+    header.push_back(static_cast<std::uint8_t>(address >> 8));
+    header.push_back(static_cast<std::uint8_t>(address));
+    t.insert(t.end(), 65, 0xFF);
+    t.push_back(1);
+    add(t, header);
+    t.push_back(sum(header));
+    add(t, data);
+    t.push_back(sum(data));
+  };
+  const auto all = numbers(300);
+  Bytes t;
+  record(t, true, 1, 0x1000, {all.begin(), all.begin() + 256});
+  record(t, true, 2, 0x1100, {all.begin() + 256, all.end()});
+  record(t, false, 3, 0x1010, {0});
+  auto files = files_of(t, "a.bin");
+  REQUIRE(files.size() == 1);
+  CHECK(files[0].format == "bmjrtape");
+  CHECK(files[0].name == "GAME");
+  CHECK(files[0].kind == "code &1000, entry &1010");
+  CHECK(files[0].bytes == all);
+  CHECK(files[0].problem.empty());
+  t[100] ^= 1; // in the first record's data
+  files = files_of(t, "a.bin");
+  REQUIRE(files.size() == 1);
+  CHECK(files[0].problem == "a record's sum is wrong");
+}
+
+TEST_CASE("Media: a JR-200's tape gives its files, put together from their blocks", "[media][tape]") {
+  const auto block = [](Bytes& t, std::uint8_t number, unsigned address, const Bytes& data) {
+    Bytes b = {0x02, 0x2A, number, static_cast<std::uint8_t>(data.size() & 0xFF),
+               static_cast<std::uint8_t>(address >> 8), static_cast<std::uint8_t>(address & 0xFF)};
+    b.insert(b.end(), data.begin(), data.end());
+    int sum = 0;
+    for (const auto value : b) {
+      sum += value;
+    }
+    b.push_back(static_cast<std::uint8_t>(sum));
+    t.insert(t.end(), b.begin(), b.end());
+  };
+  Bytes header(26, 0xFF);
+  std::fill_n(header.begin(), 18, std::uint8_t{0});
+  std::copy_n("GAME", 4, header.begin());
+  header[16] = 1;
+  const auto all = numbers(300);
+  Bytes t;
+  block(t, 0, 0xFFFF, header);
+  block(t, 1, 0x0900, {all.begin(), all.begin() + 256});
+  block(t, 2, 0x0A00, {all.begin() + 256, all.end()});
+  add(t, {0x02, 0x2A, 0xFF, 0xFF, 0x0A, 0x2C});
+  const auto files = files_of(t, "a.cjr");
+  REQUIRE(files.size() == 1);
+  CHECK(files[0].format == "cjr");
+  CHECK(files[0].name == "GAME");
+  CHECK(files[0].kind.starts_with("code &0900"));
+  CHECK(files[0].bytes == all);
+  CHECK(files[0].problem.empty());
+}
+
+TEST_CASE("Media: S-records give their bytes and where they start", "[media][tape]") {
+  Bytes t;
+  text(t, "S1051000010 2E7\r\nS9031001EB\r\n");
+  std::erase(t, static_cast<std::uint8_t>(' '));
+  const auto files = files_of(t, "a.s");
+  REQUIRE(files.size() == 1);
+  CHECK(files[0].kind == "code &1000, entry &1001");
+  CHECK(files[0].bytes == Bytes{1, 2});
+}
+
+TEST_CASE("Media: a Basic Master Level 3's tape gives its files without their framing", "[media][tape]") {
+  const auto record = [](Bytes& t, std::uint8_t type, const Bytes& data) {
+    int sum = type + static_cast<int>(data.size());
+    for (const auto b : data) {
+      sum += b;
+    }
+    t.insert(t.end(), 90, 0xFF);
+    add(t, {0x01, 0x3C, type, static_cast<std::uint8_t>(data.size())});
+    add(t, data);
+    t.push_back(static_cast<std::uint8_t>(sum));
+    zeros(t, 3);
+  };
+  Bytes heading;
+  text(heading, "MAZY", 8);
+  heading.push_back(2);
+  zeros(heading, 11);
+  Bytes body = {0, 0, 200, 0x30, 0x00};
+  add(body, numbers(200));
+  add(body, {0xFF, 0, 0, 0x30, 0x10});
+  Bytes t;
+  record(t, 0, heading);
+  record(t, 1, body);
+  record(t, 0xFF, {});
+  auto files = files_of(t, "a.l3");
+  REQUIRE(files.size() == 1);
+  CHECK(files[0].name == "MAZY");
+  CHECK(files[0].kind == "code &3000, entry &3010");
+  CHECK(files[0].bytes == numbers(200));
+  CHECK(files[0].problem.empty());
+  t.resize(t.size() - 60);
+  files = files_of(t, "a.l3");
+  REQUIRE(files.size() == 1);
+  CHECK(files[0].problem == "its last record is missing");
+}
+
 TEST_CASE("Media: a small machine's tape cut anywhere is never read past its end", "[media][tape]") {
   for (const std::string_view format : {"t64", "p00", "kcc", "kctap", "sss", "k7",  "mzf",   "ptp",   "pri",   "gtp",
                                         "cmt", "t88", "p6",  "rk",    "rko", "mtx", "zx81p", "zx81n", "zx80o", "lvt",
-                                        "phc", "pmdtape"}) {
+                                        "phc", "pmdtape", "jr100prg", "bmjrtape", "bmjrsrec", "l3", "cjr"}) {
     for (const int fill : {0x00, 0x01, 0x10, 0x3A, 0x80, 0xD1, 0xD3, 0xFF}) {
       for (std::size_t size = 0; size < 200; ++size) {
         const Bytes image(size, static_cast<std::uint8_t>(fill));

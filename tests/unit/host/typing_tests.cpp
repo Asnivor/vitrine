@@ -325,6 +325,25 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   // a NewBrain's tape stands still for longer; its expansion has a menu first
   CHECK(loading("newbrain", "a.bas", {}) == "~450LOAD\n{Play}{Tape*400}RUN\n");
   CHECK(loading("newbrain", "a.nbb", {}, {{"expansion", "true"}}).starts_with("~450\n~150LOAD\n"));
+  // a JR-100's machine code is called where it begins, and a Basic Master's S-records where they say
+  const std::vector<std::uint8_t> prg = {'P', 'R', 'O', 'G', 1, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0x39};
+  CHECK(loading("jr100", "a.prg", prg) == "~120MLOAD\n{Play}{Tape}A=USR($0300)\n");
+  CHECK(loading("basicmaster", "mazy (2020).s", bytes("S107100001020304DE\r\nS9031002EA\r\n")) ==
+        "~250MON\n~60L~20MAZY20\n{Play}{Tape}G1002 ");
+  // a Level 3's machine code says where it starts
+  std::vector<std::uint8_t> level3(90, 0xFF);
+  for (const int value : std::initializer_list<int>{1, 0x3C, 0, 0x14, 'M', 'A', 'Z', 'Y', ' ', ' ', ' ', ' ', 2}) {
+    level3.push_back(static_cast<std::uint8_t>(value));
+  }
+  level3.resize(level3.size() + 11);
+  level3.push_back(0xD7);
+  CHECK(loading("bml3", "a.l3", level3) == "~300LOADM\n{Play}{Tape}EXEC\n");
+  CHECK(loading("bml3", "a.d88", {}).empty());
+  CHECK(loading("bml3", "a.l3b", {}) == "~400LOAD\n{Play}{Tape}RUN\n");
+  const std::vector<std::uint8_t> cjr = {0x02, 0x2A, 0x01, 0x02, 0x09, 0x00, 0x10, 0x20, 0x68};
+  CHECK(loading("jr200", "a.cjr", cjr) == "~120mload\n{Play}{Tape}a=usr($0900)\n");
+  const std::vector<std::uint8_t> hooked = {0x02, 0x2A, 0x00, 0x02, 0x01, 0x02, 0x10, 0x20, 0x61};
+  CHECK(loading("jr200", "a.cjr", hooked) == "~120mload\n{Play}{Tape}");
   // a BK-0010's monitor starts the disk's ROM, and its programs start themselves
   CHECK(loading("bk", "a.bkd", {}) == "~250S160000\n");
   CHECK(loading("bk", "a.bin", {}).empty());

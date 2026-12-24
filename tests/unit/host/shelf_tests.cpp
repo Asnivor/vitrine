@@ -237,6 +237,35 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   const std::vector<std::uint8_t> tape{0x00, 0x01, 0x00, 'a', 0x81, 0x1E, 0x01};
   CHECK(first("g/x.bas", tape) == "newbrain");
   CHECK(first("Grundy NewBrain/x.bas", bytes("10 PRINT")).empty());
+  CHECK(first("g/x.prg", bytes(std::string_view("PROG\1\0\0\0", 8))) == "jr100");
+  CHECK(first("g/x.s", bytes("S107100001020304DE\r\n")) == "basicmaster");
+  CHECK(first("g/x.s", bytes("main: movl %eax,%ebx")).empty());
+  std::vector<std::uint8_t> level3(90, 0xFF);
+  for (const int value : std::initializer_list<int>{1, 0x3C, 0, 0x14, 'M', 'A', 'Z', 'Y', ' ', ' ', ' ', ' ', 2}) {
+    level3.push_back(static_cast<std::uint8_t>(value));
+  }
+  level3.resize(level3.size() + 11);
+  level3.push_back(0xD7);
+  CHECK(first("g/x.l3", level3) == "bml3");
+  // an S1's bits begin with the same header, each byte with a zero before it and two ones behind
+  std::string bits;
+  for (const std::uint8_t value : level3) {
+    bits += '0';
+    for (int number = 0; number < 8; ++number) {
+      bits += ((value >> number) & 1) != 0 ? '1' : '0';
+    }
+    bits += "11";
+  }
+  const auto s1 = recognise("g/x.l3b", "x.l3b", bytes(bits), bits.size());
+  REQUIRE(s1.machines.size() == 1);
+  CHECK(s1.machines.front().core == "bml3");
+  CHECK(s1.machines.front().preset == "mbs1");
+  CHECK(first("g/x.l3c", bytes("0110HHLL01")) == "bml3");
+  CHECK(recognise("Hitachi S1/x.hfe", "x.hfe", {}, 0).machines.front().preset == "mbs1");
+  const std::vector<std::uint8_t> cjr = {0x02, 0x2A, 0x00, 0x02, 0x01, 0x02, 0x10, 0x20, 0x61};
+  CHECK(first("g/x.cjr", cjr) == "jr200");
+  CHECK(first("Hitachi Basic Master Jr. Level 3 - Games - [L3]/x.hfe", bytes("")) == "bml3");
+  CHECK(first("Hitachi Basic Master Jr. Level 2 - Games - [S]/x.hfe", bytes("")) == "basicmaster");
   // a folder may name the model
   const auto coco = recognise("Tandy TRS 80 Color Computer/x.cas", "x.cas", {}, 0);
   CHECK(coco.machines.front().core == "dragon");

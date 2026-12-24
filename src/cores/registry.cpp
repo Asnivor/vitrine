@@ -28,7 +28,9 @@
 #include "cores/atarist/atarist.h"
 #include "cores/atom/atom.h"
 #include "cores/bbcmicro/bbc_micro.h"
+#include "cores/basicmaster/basicmaster.h"
 #include "cores/bk/bk.h"
+#include "cores/bml3/bml3.h"
 #include "cores/c128/c128.h"
 #include "cores/c16/c16.h"
 #include "cores/c64/c64.h"
@@ -69,6 +71,8 @@
 #include "cores/mz2500/mz2500.h"
 #include "cores/mz80b/mz80b.h"
 #include "cores/nascom/nascom.h"
+#include "cores/jr100/jr100.h"
+#include "cores/jr200/jr200.h"
 #include "cores/newbrain/newbrain.h"
 #include "cores/oric/oric.h"
 #include "cores/orion128/orion128.h"
@@ -151,9 +155,10 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &vector06_factory(), &pmd85_factory(), &pasopia_factory(), &kc87_factory(), &z88_factory(),
       &m100_factory(), &tutor_factory(), &osborne_factory(), &kaypro_factory(), &qx10_factory(),
       &dai_factory(), &pegasus_factory(), &applix_factory(), &triton_factory(), &cortex_factory(),
-      &poly1_factory(), &vip_factory(), &elf2_factory(), &telmac_factory(), &comx35_factory(),
-      &pecom_factory(), &tmc600_factory(), &phc25_factory(), &rx78_factory(), &smc777_factory(),
-      &fp1100_factory(), &multi8_factory(), &kim1_factory(), &sym1_factory(), &aim65_factory(), &mk14_factory(),
+      &poly1_factory(), &jr100_factory(), &jr200_factory(), &basicmaster_factory(), &bml3_factory(),
+      &vip_factory(), &elf2_factory(), &telmac_factory(), &comx35_factory(), &pecom_factory(),
+      &tmc600_factory(), &phc25_factory(), &rx78_factory(), &smc777_factory(), &fp1100_factory(),
+      &multi8_factory(), &kim1_factory(), &sym1_factory(), &aim65_factory(), &mk14_factory(),
       &tec1_factory(), &pmi80_factory(), &lc80_factory(), &instructor50_factory(), &jukebox_factory(),
       &testcore_factory(),
   });
