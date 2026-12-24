@@ -201,6 +201,7 @@ into that repo and will drift.
 | [newbrain.md](newbrain.md) | The Grundy NewBrain core (status first): models A and AD, the Z80A and the COP420 running their own ROMs, the picture that takes the bus, the fluorescent display, two cassettes, the printer, firmware and compatibility |
 | [tiki100.md](tiki100.md) | The Tiki 100 core (status first): Kontiki 100 and Tiki 100, the picture of 1024 dots, KP/M and TIKO disks of every size, sound, firmware and compatibility |
 | [alphatronic.md](alphatronic.md) | The Triumph-Adler alphaTronic PC core (status first): European, American and BiCom graphics models, cassettes, cartridges, the floppy unit, firmware and compatibility |
+| [nabu.md](nabu.md) | The NABU Personal Computer core (status first): programs of its cable network from files, the floppy unit, the keyboard's own processor, firmware and compatibility |
 | [rm380z.md](rm380z.md) | The Research Machines 380Z core (status first): COS 4.0 with 80 columns and COS 3.4 with 40, the graphics board, single-density disks, cassettes, firmware and compatibility |
 | [rm480z.md](rm480z.md) | The Research Machines LINK 480Z core (status first): both marks, BASIC in ROM, colour graphics, cassettes, why it has no disk unit, firmware and compatibility |
 | [basicmaster.md](basicmaster.md) | The Hitachi Basic Master Jr core (status first): the 6800, its colour adapter and monitor, tapes, firmware and what was checked |

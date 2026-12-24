@@ -734,6 +734,8 @@ const auto kFormats = std::to_array<Format>({
     Format{"jrc", "JRC cartridge (IBM PCjr)", Kind::Cartridge, "jrc", "ibmpc", probe<devices::is_jr_cartridge>, kHeader},
     Format{"rpk", "RPK command module (TI-99/4A)", Kind::Cartridge, "rpk", "ti99", whole<devices::is_rpk, kSignature>,
            "it is a zip with a cartridge's layout"},
+    Format{"nabu", "NABU network program", Kind::Program, "nabu", "nabu", nullptr, ""},
+    Format{"nabucycle", "NABU network programs (zipped)", Kind::Program, "npz", "nabu", nullptr, ""},
     Format{"stc", "STC cartridge (Atari ST)", Kind::Cartridge, "stc", "atarist", [](Data d, std::uint64_t size) {
              return size == 131076 && starts(d, std::string_view("\0\0\0\0", 4)) ? kSize : kNo; }, kBySize},
     // ---- ROMs with a mark of their own

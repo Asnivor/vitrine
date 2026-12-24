@@ -3189,6 +3189,23 @@ body .dropdown-sheet {
 .osk.tiki100 .osk-label { color: #24221e; font-size: 12dp; line-height: 14dp; }
 .osk.tiki100 .osk-key.modifier .osk-label, .osk.tiki100 .osk-key.shift .osk-label { font-size: 7dp; line-height: 9dp; }
 
+/* The NABU PC (cores/nabu/keyboard.cpp): black keys with white legends on a dark grey case, two of them coloured. */
+.osk.nabu { background-color: #2c2b2af2; border-color: #4a4947; }
+.osk.nabu .osk-row { height: 48dp; }
+.osk.nabu .osk-key {
+  height: 42dp; border-radius: 3dp; color: #ecebe6;
+  background-color: #191919; border: 1dp #3b3b3b; border-bottom-color: #070707; border-right-color: #070707;
+}
+.osk.nabu .osk-key:hover { background-color: #2b2b2b; }
+.osk.nabu .osk-key.accent { background-color: #232a33; }
+.osk.nabu .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.nabu .lg-main1 { left: 0; right: 0; bottom: 3dp; font-size: 14dp; text-align: center; }
+.osk.nabu .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 14dp; font-size: 8dp; text-align: center; }
+.osk.nabu .lg-top1 { left: 0; right: 0; top: 3dp; font-size: 10dp; color: #ecebe6; text-align: center; }
+.osk.nabu .osk-label { color: #ecebe6; font-size: 12dp; line-height: 14dp; }
+.osk.nabu .osk-key.modifier .osk-label, .osk.nabu .osk-key.shift .osk-label { font-size: 8dp; line-height: 10dp; }
+.osk.nabu .osk-key.down .osk-label { color: #ffffff; }
+
 /* The alphaTronic PC (cores/alphatronic/keyboard.cpp): square cream keys with a dished top, six orange ones above. */
 .osk.alphatronic { background-color: #d6d3c0f2; border-color: #ebe8d8; }
 .osk.alphatronic .osk-row { height: 48dp; }

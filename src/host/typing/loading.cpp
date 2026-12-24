@@ -933,6 +933,7 @@ constexpr Loading kLoading[] = {
     {"primo", "", "ptp pri wav csw", "~150LOAD\n"},
     {"alphatronic", "", kTapes, "~150CLOAD\n"},
     {"alphatronic", "", "dsk img td0 imd hfe", "~450\n"}, // Disk BASIC asks "How many files"; CP/M takes an empty line
+    {"nabu", "", "img dsk td0 imd hfe", "~300{2}~100{Go}"}, // the ROM's menu: from the floppy disk, which is in
     {"rm380z", "", "img dsk imd td0 hfe scp", "~100B"},
     {"rx78", "", "wav csw", "~130MON\n~20L\n~20\n"}, // the monitor's load, for the first file on the tape
     {"phc25", "", "wav csw", "~100{1}\n~100CLOAD\n"}, // to "Screen ?" first

@@ -1882,6 +1882,17 @@ The Kontiki 100 model needs ROM 1.30.
 | `tiki100.135` | Tiki 100 monitor ROM 1.35 | optional | no | `Tiki 100 monitor ROM 1.35`, 8192, `14d622fd843833faec346bf5357d7576061f5a3d`, ideal |
 | `tiki100.130` | Kontiki 100 monitor ROM 1.30 | optional | no | `Kontiki 100 monitor ROM 1.30`, 8192, `d140706bb7fc8b1fbb37180d98921f5bdda73cf9`, ideal |
 
+## NABU PC (`nabu`)
+
+Version 14 is the one that the automatic setting takes for disks.
+
+| `nabu.reva` | NABU PC ROM, revision A | **required** | no | `NABU PC ROM, revision A`, 4096, `57e5f34645df06d7cb6c202a6d35a442776af2cb`, ideal |
+| `nabu.keyboard` | NABU PC keyboard ROM | **required** | no | `NABU PC keyboard ROM, revision A`, 2048, `2f6ff63ca2f2ac90f3e03ef4f2b79883205e8a4e`, ideal; `NABU PC keyboard ROM, revision B`, 2048, `5b0cb3da5b4afcae321c2a557e328c416b107dd7`, ideal |
+| `nabu.ver14` | NABU PC ROM, version 14 (disks) | optional | no | `NABU PC ROM, version 14`, 4096, `d713abd5d387a63a287d4ea51196ba5de42db052`, ideal; `NABU PC ROM, version 14, patched`, 4096, `18bded296a53719e808375510c9aedcdfb370d5c`, ideal |
+| `nabu.ver17` | NABU PC ROM, version 17 | optional | no | `NABU PC ROM, version 17`, 4096, `1b9533c709604a21aa5fcc32071d0b0630e89c20`, ideal |
+| `nabu.revb` | NABU PC ROM, revision B | optional | no | `NABU PC ROM, revision B`, 8192, `bf2f1eb5d9f5a8e9d022ce0056f2a5a8526b830e`, ideal |
+| `nabu.ver29` | NABU PC ROM, version 29 | optional | no | `NABU PC ROM, version 29`, 8192, `dd10ad6e0a59c54561335272d3c808b0543ba0ef`, ideal |
+
 ## Triumph-Adler alphaTronic PC (`alphatronic`)
 
 The American and the international keyboard need the ASCII character ROM; the model with graphics its own three.

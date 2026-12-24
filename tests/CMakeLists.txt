@@ -227,6 +227,8 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/newbrain/tests/newbrain_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/tiki100/tests/tiki100_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/alphatronic/tests/alphatronic_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/nabu/tests/nabu_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/nabu/tests/nabu_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/rm380z/tests/rm380z_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/rm480z/tests/rm480z_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/shared/tests/text_crtc_tests.cpp

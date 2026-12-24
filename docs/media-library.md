@@ -275,6 +275,7 @@ block is missing or its check is wrong. What a game's own loader reads has no he
 | Vector-06C | ROM, R0M, VEC; CAS and BAS |
 | PMD 85 | PTP, PMD, 02B |
 | alphaTronic PC, 380Z, LINK 480Z | sound recordings only: WAV, CSW, WavPack |
+| NABU PC | the network's programs: NABU, PAK, NPZ |
 | Ondra | TAP: the ViLi system's files, put together from their blocks; BIN: the pieces of memory in a program for the OndraSD |
 | IQ 151 | HEX and MON: the machine code in a text; its BASIC programs (BAS, TXT) are plain texts |
 | National JR-100, JR-200 | PRG; CJR |

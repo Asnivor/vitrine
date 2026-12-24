@@ -487,6 +487,8 @@ target_sources(vitrine_devices PRIVATE
   storage/floppy/formats/flex_dsk/flex_dsk.h
   storage/floppy/formats/jvc_vdk/jvc_vdk.cpp
   storage/floppy/formats/jvc_vdk/jvc_vdk.h
+  storage/floppy/formats/nabu/nabu_disk.cpp
+  storage/floppy/formats/nabu/nabu_disk.h
   storage/tape/formats/cas/cas_format.cpp
   video/mc6847/mc6847.h
   video/mc6847/mc6847_font.inl

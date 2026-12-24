@@ -28,6 +28,7 @@ iq151 tape bas txt : by its contents
 # A cartridge or a ROM is there when the machine is switched on. (Put down by their kind: not each tried.)
 adam cartridge * : itself
 alphatronic cartridge * : itself
+nabu network * : itself
 amstradcpc cartridge * : itself
 amstradcpc rom * : itself
 aquarius cartridge * : itself

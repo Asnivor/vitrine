@@ -69,6 +69,7 @@
 #include "cores/mz/mz.h"
 #include "cores/mz2500/mz2500.h"
 #include "cores/mz80b/mz80b.h"
+#include "cores/nabu/nabu.h"
 #include "cores/nascom/nascom.h"
 #include "cores/jr100/jr100.h"
 #include "cores/jr200/jr200.h"
@@ -158,7 +159,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &vector06_factory(), &pmd85_factory(), &pasopia_factory(), &kc87_factory(), &z88_factory(),
       &m100_factory(), &tutor_factory(), &osborne_factory(), &kaypro_factory(), &qx10_factory(),
       &dai_factory(), &pegasus_factory(), &applix_factory(), &triton_factory(), &cortex_factory(),
-      &poly1_factory(), &tiki100_factory(), &alphatronic_factory(), &rm380z_factory(), &rm480z_factory(),
+      &poly1_factory(), &tiki100_factory(), &alphatronic_factory(), &nabu_factory(), &rm380z_factory(), &rm480z_factory(),
       &jr100_factory(), &jr200_factory(), &basicmaster_factory(), &bml3_factory(),
       &vip_factory(), &elf2_factory(), &telmac_factory(), &comx35_factory(), &pecom_factory(),
       &tmc600_factory(), &phc25_factory(), &rx78_factory(), &smc777_factory(), &fp1100_factory(),

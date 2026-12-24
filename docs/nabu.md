@@ -1,0 +1,75 @@
+# NABU Personal Computer
+
+Core id `nabu`: the home computer that NABU of Ottawa sold from 1982 as the end of a network: a cable TV company sent its
+games, lessons and news round and round (a "cycle"), and an adapter picked out what the computer asked for. Here the
+adapter has its programs from a file. No network is used.
+
+## 1. Status
+
+Under construction (2026-12-24).
+
+## 2. The machine
+
+One model, `nabu`: a Z80A at 3.58 MHz, 64K of RAM, 16K for the picture, 4K of ROM (8K in the last ones), and a keyboard
+with a processor of its own. The floppy unit's card is always in the first of the four option slots.
+
+## 3. The hardware as emulated
+
+- **Memory.** The ROM reads at &0000 until bit 0 of port &00 is 1; what is written goes to the RAM below it.
+- **Picture.** A TMS9918A at the dots' own timing, 262 lines, 59.92 Hz.
+- **Sound.** An AY-3-8910 at 1.79 MHz, in mono. Its port A is the mask of the interrupts and its port B their state.
+- **Interrupts.** A priority encoder: the adapter's receiver, its transmitter, the keyboard, the picture, then the four
+  slots. The number makes the vector of the Z80's mode 2.
+- **Keyboard.** Its 6803 runs its own ROM, scans the keys, the joysticks and the paddles' ADC0809, and sends characters
+  at 6992 baud to an 8251. `Caps` is a key that stays down, so it lights.
+- **Network.** A 6402 at 111.9 kbaud, and the adapter: its start, status, channel and packet commands. Program 7FFFFF is
+  the time, which is that of 24 December 1984 from midnight at power-on, so that a session repeats itself.
+- **Floppy unit.** A WD2797 with two drives: 40 tracks with one side or two, or 80 (3.5 inch), five sectors of 1K.
+  CP/M learns which from bytes that the format leaves before track 0's first sector; an image doesn't have them, so they
+  are made from its size.
+- **Printer.** Its port and strobe; never busy.
+- **Lamps, and the switch between the television's picture and the computer's**: not shown.
+
+## 4. Firmware
+
+All local only: no permission to redistribute has been found. See [firmware.md](firmware.md).
+
+## 5. Controls
+
+"Key ..." buttons in the keyboard's own rows. `Key Sym` is Alt, `Key Yes` Home, `Key No` Insert, `Key Pause` End, `Key TV
+NABU` Page Up, and `Key Page Back` and `Key Page On` (the keys with bars) the keypad's 7 and 9. `P1` and `P2` are the
+joysticks, `Paddle 1` to `Paddle 4` the paddles. Then `Reset` and `Power`.
+
+## 6. Settings
+
+| Setting | Kind | Default | |
+|---|---|---|---|
+| `model` | sync | `nabu` | |
+| `rom` | sync | `auto` | The first ROM, which starts from the network at once, or version 14 when drive A has a disk at power-on or reset. `reva`, `ver14`, `ver17`, `revb` and `ver29` choose one |
+| `volume` | cosmetic | 75 | |
+| `palette` | cosmetic | `datasheet` | or `memu`, `monochrome` |
+
+## 7. Media
+
+| Slot | Files |
+|---|---|
+| Network cycle | `.nabu`: one program; `.pak`: one in its packets; `.npz`: a zip archive of several, named by their numbers (`000001.nabu` is the first the machine asks for) |
+| Drives A and B | `.img`, `.dsk` of 200, 400 or 800 KB; `.td0`, `.imd`, `.hfe` |
+
+- **A program**: put it in before the machine is on, or press `Reset` after. It starts by itself.
+- **A disk**: put it in drive A before the machine is on, or press `Reset` after; at the menu press `2`, and `GO`.
+
+## 8. Checked with
+
+## 9. Not done
+
+- **The hard disk and serial cards**, and the 80-column card that some CP/M disks want.
+- **The network of the time**: the original cycles weren't found on public pages, so only single programs were tried.
+- **Later adapters' commands** (RetroNET's files and streams).
+
+## 10. References
+
+- The machine's own ROMs.
+- MAME `src/mame/misc/nabupc.cpp`, `nabupc_kbd.cpp`, `src/devices/bus/nabupc/*`, `src/lib/formats/nabupc_dsk.cpp`
+  (BSD-3-Clause, Brian Johnson).
+- nabud `libnabud/nabu_proto.h` and its adapter (BSD, Jason Thorpe): the commands and the packets.
