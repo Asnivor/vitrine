@@ -127,7 +127,7 @@ struct Link {
 };
 using Cpu = devices::Z80<Link>;
 
-constexpr std::array<Z80TapeSkip::PollLoop, 1> kPollLoops = {{{kWaitEdge, 4 + 11 + 4 + 8 + 12, 6, Cpu::B, false, 1}}};
+constexpr std::array<Z80TapeSkip::PollLoop, 1> kPollLoops = {{{kWaitEdge, 4 + 11 + 4 + 8 + 12, 6, Cpu::B, false, 1, 1}}};
 
 // Red and blue have three bits of the colour PROM each, green two (MAME's reading of a circuit that contradicts
 // itself).

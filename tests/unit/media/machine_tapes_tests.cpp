@@ -227,6 +227,15 @@ TEST_CASE("Media: a Sharp tape whose name fills its place, and one with zeros af
   }
 }
 
+TEST_CASE("Media: a Sanyo PHC-25 tape, whose last FF isn't on it", "[media][tape]") {
+  Bytes image(10, 0xA5);
+  text(image, "GAME", 6);
+  const auto program = numbers(40);
+  add(image, program);
+  image.push_back(0xFF);
+  check_one(image, "x.phc", "phc", "GAME", program);
+}
+
 TEST_CASE("Media: a PMD 85's tape gives its programs' names, kinds and bytes", "[media][tape]") {
   Bytes t;
   const auto heading = [&](std::uint8_t number, char type, unsigned start, unsigned length, std::string_view name) {
@@ -259,7 +268,7 @@ TEST_CASE("Media: a PMD 85's tape gives its programs' names, kinds and bytes", "
 TEST_CASE("Media: a small machine's tape cut anywhere is never read past its end", "[media][tape]") {
   for (const std::string_view format : {"t64", "p00", "kcc", "kctap", "sss", "k7",  "mzf",   "ptp",   "pri",   "gtp",
                                         "cmt", "t88", "p6",  "rk",    "rko", "mtx", "zx81p", "zx81n", "zx80o", "lvt",
-                                        "pmdtape"}) {
+                                        "phc", "pmdtape"}) {
     for (const int fill : {0x00, 0x01, 0x10, 0x3A, 0x80, 0xD1, 0xD3, 0xFF}) {
       for (std::size_t size = 0; size < 200; ++size) {
         const Bytes image(size, static_cast<std::uint8_t>(fill));

@@ -23,19 +23,19 @@ namespace vitrine::cores {
 // so they are cut short only for a while after such a wait: a monitor blinking its cursor must not wind the tape on.
 class Z80TapeSkip {
 public:
-  // A loop that polls the cassette input: its bytes, from the IN to the jump back, and the T-states and opcode
+  // A loop that polls the cassette input: its bytes, from the first to the jump back, and the T-states and opcode
   // fetches of one pass. A loop that times the wait counts its passes in a register (`counter`, its index in
-  // Cpu::Regs). One that ends in a JP to its own start leaves the address out of `code` and sets `absolute`. One that
-  // does something else before it looks at the tape says where in `code` the IN is (`read_at`). One that only looks for
-  // so long counts its register `down` to nought.
+  // Cpu::Regs), by `step` a pass. One that ends in a JP to its own start leaves the address out of `code` and sets
+  // `absolute`. A `step` below nought counts down, and is
+  // never taken past nought at once, for that ends some of the waits.
   struct PollLoop {
     std::span<const std::uint8_t> code;
     int cycles;
     int fetches;
     int counter = -1;
     bool absolute = false;
-    int read_at = 0;
-    bool down = false;
+    int step = 1;
+    std::size_t look = 0; // where in `code` the IN is, if it doesn't come first
   };
 
   // `window` is how long after a wait for an edge the delay loops still belong to the loader, in ticks of the clock.
@@ -62,29 +62,27 @@ public:
     previous_ = pc;
     looking_ = false;
     for (const PollLoop& loop : loops_) {
-      if (loop.read_at != 0 && loop.code[static_cast<std::size_t>(loop.read_at)] == opcode &&
-          matches(loop, static_cast<std::uint16_t>(pc - loop.read_at), peek)) {
-        looking_ = true;
-        return;
-      }
       if (loop.code[0] == opcode && matches(loop, pc, peek)) {
         loading_until_ = clock.now + window_;
-        looking_ = loop.read_at == 0;
+        looking_ = loop.look == 0;
         // Only a loop that has just come round is waiting: the first look may already end it. An edge it has not seen
         // yet, because it came after the last look, ends the wait by itself.
         const std::size_t jump = loop.code.size() - (loop.absolute ? 1 : 2);
         if (previous == add(pc, jump) && deck.ear_bit(clock.now) == seen_) {
           std::int64_t passes = passes_before_edge(deck, clock, loop.cycles);
-          if (loop.down) {
+          if (loop.step < 0) {
             passes = std::min<std::int64_t>(passes, (cpu.Regs[static_cast<std::size_t>(loop.counter)] + 255) & 0xFF);
           }
           skip(cpu, deck, clock, passes, loop.cycles, loop.fetches);
           if (loop.counter >= 0) {
             auto& counter = cpu.Regs[static_cast<std::size_t>(loop.counter)];
-            counter = static_cast<std::remove_reference_t<decltype(counter)>>(
-                (counter + (loop.down ? -passes : passes)) & 0xFF);
+            counter = static_cast<std::remove_reference_t<decltype(counter)>>((counter + passes * loop.step) & 0xFF);
           }
         }
+        return;
+      }
+      if (loop.look > 0 && loop.code[loop.look] == opcode && matches(loop, add(pc, 0 - loop.look), peek)) {
+        looking_ = true;
         return;
       }
     }

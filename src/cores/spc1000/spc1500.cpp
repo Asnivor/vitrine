@@ -95,10 +95,10 @@ constexpr std::array<std::uint8_t, 19> kWaitHigh = {0x3E, 0x19, 0xDB, 0x00, 0x2F
                                                     0x37, 0xC9, 0x3E, 0x1A, 0xDB, 0x01, 0xE6, 0x02, 0xCA};
 constexpr int kWaitCycles = 7 + 11 + 4 + 7 + 10 + 7 + 11 + 7 + 10;
 constexpr int kWaitFetches = 9;
-constexpr int kTapeReadAt = 14;
+constexpr std::size_t kTapeReadAt = 14;
 constexpr std::array<Z80TapeSkip::PollLoop, 2> kPollLoops = {
-    {{kWaitLow, kWaitCycles, kWaitFetches, -1, true, kTapeReadAt},
-     {kWaitHigh, kWaitCycles, kWaitFetches, -1, true, kTapeReadAt}}};
+    {{kWaitLow, kWaitCycles, kWaitFetches, -1, true, 1, kTapeReadAt},
+     {kWaitHigh, kWaitCycles, kWaitFetches, -1, true, 1, kTapeReadAt}}};
 constexpr std::int64_t kLoaderWindow = kClockHz / 50;
 
 // In the order of port A's contacts: 0 to 3, 5 and 6.

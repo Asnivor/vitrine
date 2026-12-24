@@ -130,7 +130,7 @@ using Cpu = devices::Z80<Link>;
 
 constexpr std::array<Z80TapeSkip::PollLoop, 3> kPollLoops = {{{kWaitHigh, 11 + 4 + 10, 3, -1, true},
                                                               {kWaitLow, 11 + 4 + 10, 3, -1, true},
-                                                              {kMeasure, 4 + 11 + 4 + 10, 4, Cpu::D, true, 1}}};
+                                                              {kMeasure, 4 + 11 + 4 + 10, 4, Cpu::D, true, 1, 1}}};
 
 class Mc1000 final : public MachineBase, private OnScreenKeyboard {
   friend struct Link;

@@ -95,10 +95,10 @@ constexpr std::array<std::uint8_t, 18> kWaitHigh = {0x3E, 0x80, 0xDB, 0x00, 0xE6
                                                     0x37, 0xC9, 0x3E, 0x40, 0xDB, 0x01, 0xE6, 0x80, 0xCA};
 constexpr int kWaitCycles = 70;
 constexpr int kWaitFetches = 8;
-constexpr int kTapeReadAt = 13;
+constexpr std::size_t kTapeReadAt = 13;
 constexpr std::array<Z80TapeSkip::PollLoop, 2> kPollLoops = {
-    {{kWaitLow, kWaitCycles, kWaitFetches, -1, true, kTapeReadAt},
-     {kWaitHigh, kWaitCycles, kWaitFetches, -1, true, kTapeReadAt}}};
+    {{kWaitLow, kWaitCycles, kWaitFetches, -1, true, 1, kTapeReadAt},
+     {kWaitHigh, kWaitCycles, kWaitFetches, -1, true, 1, kTapeReadAt}}};
 constexpr std::int64_t kLoaderWindow = kClockHz / 50;
 
 constexpr const char* kRomId = "spc1000.rom";

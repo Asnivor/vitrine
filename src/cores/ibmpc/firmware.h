@@ -19,7 +19,12 @@ enum class Model : std::uint8_t {
   kPcjr,
   kTandy1000Sx,
   kTandy1000Hx,
+  kTandy1000Tx,
+  kTandy1000Tl,
+  kTandy1000Sl2,
   kPc1512,
+  kPc1640,
+  kM24,
   kAt5170,
   kAt286,
   kAt386,
@@ -28,10 +33,20 @@ enum class Model : std::uint8_t {
 
 [[nodiscard]] Model model_from(std::string_view name);
 [[nodiscard]] constexpr bool is_tandy(Model model) {
-  return model == Model::kTandy1000Sx || model == Model::kTandy1000Hx;
+  return model >= Model::kTandy1000Sx && model <= Model::kTandy1000Sl2;
+}
+// The two built on an 80286, in what is otherwise a Tandy 1000 and not an AT.
+[[nodiscard]] constexpr bool is_tandy_286(Model model) {
+  return model == Model::kTandy1000Tx || model == Model::kTandy1000Tl;
+}
+// Those with a ROM in pages, a converter for sound and 640 dots of sixteen colours.
+[[nodiscard]] constexpr bool is_later_tandy(Model model) {
+  return model == Model::kTandy1000Tl || model == Model::kTandy1000Sl2;
 }
 
-[[nodiscard]] constexpr bool is_amstrad(Model model) { return model == Model::kPc1512; }
+[[nodiscard]] constexpr bool is_amstrad(Model model) { return model == Model::kPc1512 || model == Model::kPc1640; }
+// Those with an 8086 and memory of 16 bits, but slots of 8.
+[[nodiscard]] constexpr bool is_fast_8086(Model model) { return is_amstrad(model) || model == Model::kM24; }
 
 // The PC AT and what is built like it.
 [[nodiscard]] constexpr bool is_at(Model model) { return model >= Model::kAt5170; }
@@ -49,7 +64,9 @@ struct RomImage {
 
 struct RomSet {
   std::vector<RomImage> images;
-  std::vector<std::uint8_t> characters; // the character generator of the display adapter or the board
+  std::vector<std::uint8_t> paged;       // a ROM that the machine has a page of at a time
+  std::vector<std::uint8_t> controllers; // the M24's keyboard controller's program, and its keyboard's
+  std::vector<std::uint8_t> characters;  // the character generator of the display adapter or the board
 };
 
 [[nodiscard]] std::span<const emu::FirmwareRequirement> firmware_files();

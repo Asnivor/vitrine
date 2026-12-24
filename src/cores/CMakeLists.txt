@@ -437,11 +437,19 @@ vitrine_target_defaults(vitrine_kc85)
 
 # Parts the newer cores are put together from (src/cores/shared/README.md).
 add_library(vitrine_cores_shared STATIC
+  shared/ascii_keyboard.cpp
+  shared/ascii_keyboard.h
   shared/bus_domain.h
   shared/cassette.cpp
   shared/cassette.h
   shared/cbm_drive.cpp
   shared/cbm_drive.h
+  shared/cdp1802_debug.h
+  shared/cdp1802_tape_skip.h
+  shared/comx_programs.h
+  shared/cosmac_machine.h
+  shared/cosmac_programs.cpp
+  shared/cosmac_programs.h
   shared/cpu_debug.h
   shared/disk_station.cpp
   shared/disk_station.h
@@ -456,6 +464,8 @@ add_library(vitrine_cores_shared STATIC
   shared/machine_base.h
   shared/matrix_keyboard.cpp
   shared/matrix_keyboard.h
+  shared/pixie_screen.h
+  shared/vis_screen.h
   shared/parallel_printer.h
   shared/slot_bay.h
   shared/vdg_screen.h
@@ -476,6 +486,43 @@ add_library(vitrine_z1013 STATIC
 target_link_libraries(vitrine_z1013 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_z1013)
 
+add_library(vitrine_vip STATIC
+  vip/vip.cpp
+  vip/vip.h)
+target_link_libraries(vitrine_vip PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_vip)
+
+add_library(vitrine_elf2 STATIC
+  elf2/elf2.cpp
+  elf2/elf2.h)
+target_link_libraries(vitrine_elf2 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_elf2)
+
+add_library(vitrine_telmac STATIC
+  telmac/telmac.cpp
+  telmac/telmac.h)
+target_link_libraries(vitrine_telmac PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_telmac)
+
+add_library(vitrine_comx35 STATIC
+  comx35/comx35.cpp
+  comx35/comx35.h
+  comx35/disk_card.cpp
+  comx35/disk_card.h)
+target_link_libraries(vitrine_comx35 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_comx35)
+
+add_library(vitrine_pecom STATIC
+  pecom/pecom.cpp
+  pecom/pecom.h)
+target_link_libraries(vitrine_pecom PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_pecom)
+
+add_library(vitrine_tmc600 STATIC
+  tmc600/tmc600.cpp
+  tmc600/tmc600.h)
+target_link_libraries(vitrine_tmc600 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_tmc600)
 add_library(vitrine_z88 STATIC
   z88/blink.cpp
   z88/blink.h
@@ -642,6 +689,62 @@ add_library(vitrine_mc1000 STATIC
   mc1000/mc1000.h)
 target_link_libraries(vitrine_mc1000 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_mc1000)
+
+add_library(vitrine_phc25 STATIC
+  phc25/keyboard.cpp
+  phc25/keyboard.h
+  phc25/phc25.cpp
+  phc25/phc25.h
+  phc25/video.cpp
+  phc25/video.h)
+target_link_libraries(vitrine_phc25 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_phc25)
+
+add_library(vitrine_rx78 STATIC
+  rx78/keyboard.cpp
+  rx78/keyboard.h
+  rx78/rx78.cpp
+  rx78/rx78.h
+  rx78/video.cpp
+  rx78/video.h)
+target_link_libraries(vitrine_rx78 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_rx78)
+
+add_library(vitrine_smc777 STATIC
+  smc777/keyboard.cpp
+  smc777/keyboard.h
+  smc777/smc777.cpp
+  smc777/smc777.h
+  smc777/video.cpp
+  smc777/video.h)
+target_link_libraries(vitrine_smc777 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_smc777)
+
+add_library(vitrine_fp1100 STATIC
+  fp1100/fp1100.cpp
+  fp1100/fp1100.h
+  fp1100/keyboard.cpp
+  fp1100/keyboard.h
+  fp1100/second_processor.cpp
+  fp1100/second_processor.h
+  fp1100/tape_interface.cpp
+  fp1100/tape_interface.h
+  fp1100/video.cpp
+  fp1100/video.h)
+target_link_libraries(vitrine_fp1100 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_fp1100)
+
+add_library(vitrine_multi8 STATIC
+  multi8/keyboard.cpp
+  multi8/keyboard.h
+  multi8/multi8.cpp
+  multi8/multi8.h
+  multi8/tape_line.cpp
+  multi8/tape_line.h
+  multi8/video.cpp
+  multi8/video.h)
+target_link_libraries(vitrine_multi8 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_multi8)
 add_library(vitrine_poly1 STATIC
   poly1/disks.cpp
   poly1/disks.h
@@ -1275,6 +1378,8 @@ add_library(vitrine_ibmpc STATIC
   ibmpc/game_port.h
   ibmpc/ibmpc.cpp
   ibmpc/ibmpc.h
+  ibmpc/iga.cpp
+  ibmpc/iga.h
   ibmpc/jr_keyboard_line.cpp
   ibmpc/jr_keyboard_line.h
   ibmpc/jr_video.cpp
@@ -1283,6 +1388,10 @@ add_library(vitrine_ibmpc STATIC
   ibmpc/keyboard.h
   ibmpc/keyboard_layouts.cpp
   ibmpc/keyboard_layouts.h
+  ibmpc/m24_system.cpp
+  ibmpc/m24_system.h
+  ibmpc/m24_video.cpp
+  ibmpc/m24_video.h
   ibmpc/mda.cpp
   ibmpc/mda.h
   ibmpc/parallel_port.cpp
@@ -1292,6 +1401,8 @@ add_library(vitrine_ibmpc STATIC
   ibmpc/serial_port.cpp
   ibmpc/sound_cards.cpp
   ibmpc/serial_port.h
+  ibmpc/tandy286_board.cpp
+  ibmpc/tandy286_board.h
   ibmpc/time.h)
 target_link_libraries(vitrine_ibmpc PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_ibmpc)
@@ -1392,7 +1503,8 @@ add_library(vitrine_hector STATIC
 target_link_libraries(vitrine_hector PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_hector)
 
-target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro vitrine_c64 vitrine_mtx vitrine_msx vitrine_oric vitrine_atari800 vitrine_dragon vitrine_thomson vitrine_c16 vitrine_vic20 vitrine_electron vitrine_zx80 vitrine_zx81 vitrine_apple2 vitrine_apple2gs vitrine_pet vitrine_cbm2 vitrine_c128 vitrine_atom vitrine_einstein vitrine_m5 vitrine_enterprise vitrine_pcw vitrine_svi vitrine_sorcerer vitrine_trs80 vitrine_jupace vitrine_vtech vitrine_lynx vitrine_aquarius vitrine_cgenie vitrine_vg5000 vitrine_p2000t vitrine_galaksija vitrine_super80 vitrine_microbee vitrine_sc3000 vitrine_radio86rk vitrine_pv2000 vitrine_nascom vitrine_crvision vitrine_x1 vitrine_pc88 vitrine_fm7 vitrine_mz2500 vitrine_kc85 vitrine_amiga vitrine_osi vitrine_hector vitrine_primo vitrine_spc1000 vitrine_mc1000 vitrine_laser500 vitrine_excalibur64 vitrine_z1013 vitrine_specialist vitrine_lviv vitrine_orion128 vitrine_bk vitrine_newbrain vitrine_vector06 vitrine_pmd85 vitrine_pasopia vitrine_poly1 vitrine_cortex vitrine_triton vitrine_applix vitrine_pegasus vitrine_dai vitrine_z88 vitrine_m100 vitrine_tutor vitrine_kc87 vitrine_dragonbeta vitrine_osborne vitrine_kaypro vitrine_qx10)
+target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_poly1 vitrine_cortex vitrine_triton vitrine_applix vitrine_pegasus vitrine_dai vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro vitrine_c64 vitrine_mtx vitrine_msx vitrine_oric vitrine_atari800 vitrine_dragon vitrine_thomson vitrine_c16 vitrine_vic20 vitrine_electron vitrine_zx80 vitrine_zx81 vitrine_apple2 vitrine_apple2gs vitrine_pet vitrine_cbm2 vitrine_c128 vitrine_atom vitrine_einstein vitrine_osborne vitrine_kaypro vitrine_qx10 vitrine_m5 vitrine_enterprise vitrine_pcw vitrine_svi vitrine_sorcerer vitrine_trs80 vitrine_jupace vitrine_vtech vitrine_lynx vitrine_aquarius vitrine_cgenie vitrine_vg5000 vitrine_p2000t vitrine_galaksija vitrine_super80 vitrine_microbee vitrine_sc3000 vitrine_radio86rk vitrine_pv2000 vitrine_nascom vitrine_crvision vitrine_x1 vitrine_pc88 vitrine_fm7 vitrine_mz2500 vitrine_kc85 vitrine_amiga vitrine_osi vitrine_hector vitrine_primo vitrine_z1013 vitrine_z88 vitrine_m100 vitrine_tutor vitrine_kc87 vitrine_specialist vitrine_lviv vitrine_orion128 vitrine_bk vitrine_newbrain vitrine_vector06 vitrine_pmd85 vitrine_pasopia vitrine_dragonbeta)
+target_link_libraries(vitrine_cores PRIVATE vitrine_phc25 vitrine_rx78 vitrine_smc777 vitrine_fp1100 vitrine_multi8 vitrine_vip vitrine_elf2 vitrine_telmac vitrine_comx35 vitrine_pecom vitrine_tmc600 vitrine_dragonbeta vitrine_spc1000 vitrine_mc1000 vitrine_laser500 vitrine_excalibur64)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)
 target_link_libraries(vitrine_cores PRIVATE vitrine_agat vitrine_korvet vitrine_uknc)

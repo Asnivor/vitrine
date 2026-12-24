@@ -134,6 +134,18 @@ TEST_CASE("CRTC: every type builds the standard frame, and R5 adds its lines", "
   }
 }
 
+TEST_CASE("CRTC: rows of eight bits build a frame of 262 rows of one line", "[crtc6845]") {
+  for (const bool wide : {false, true}) {
+    CAPTURE(wide);
+    auto c = make(2, {{4, 0xFF}, {5, 6}, {6, 200}, {7, 226}, {9, 0}});
+    if (wide) {
+      c->set_eight_bit_rows();
+      program(*c, {{4, 0xFF}, {6, 200}, {7, 226}});
+    }
+    CHECK(measure_frame(*c) == (wide ? 262 : 134) * kLine);
+  }
+}
+
 TEST_CASE("CRTC: the VSYNC's width is programmable only on some types", "[crtc6845]") {
   const std::map<int, int> expected = {{0, 8}, {1, 16}, {2, 16}, {3, 8}, {4, 8}};
   for (const int t : kAllTypes) {

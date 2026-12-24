@@ -529,6 +529,15 @@ void lviv(View d, TapeFiles& out) {
   out.add(std::move(entry), std::move(data));
 }
 
+void phc25(View d, TapeFiles& out) {
+  // ten bytes of the file's kind, six of its name
+  FileEntry entry;
+  entry.name = tape_text(d.subspan(10, 6));
+  entry.kind = d[0] == 0xA5 ? "BASIC" : d[0] == 0xEA ? "screen or array" : "data";
+  const auto contents = d.subspan(16);
+  out.add(std::move(entry), take(contents, 0, contents.size() - (contents.back() == 0xFF ? 1 : 0)));
+}
+
 // A PMD 85's: a heading with the number the program is loaded by, its type, its start, its length less one and its name,
 // then its bytes and their sum.
 void pmd85(View d, TapeFiles& out) {
@@ -675,6 +684,10 @@ bool is_machine_tape(std::string_view format, View d) {
            (std::ranges::count(d.first(10), 0xD3) >= 9 || (format == "p6" && is_pc6001_code(d)) ||
             (format == "cmt" && d[0] == 0x3A && d[4] == 0x3A && static_cast<std::uint8_t>(d[1] + d[2] + d[3]) == 0));
   }
+  if (format == "phc") {
+    return size > 16 && (d[0] == 0xA5 || d[0] == 0xEA) && // a third kind, D3, is how NEC's tapes start too
+           std::ranges::all_of(d.first(10), [&](auto b) { return b == d[0]; });
+  }
   if (format == "rk") {
     return size > 8 && (rk_fits(big_word(d, 0), big_word(d, 2), size) || rk_fits(word(d, 0), word(d, 2), size));
   }
@@ -754,6 +767,8 @@ std::unique_ptr<TapeFiles> open_machine_tape(std::string_view format, View d) {
     zx80(d, make("ZX80 program"));
   } else if (format == "lvt") {
     lviv(d, make("PK-01 Lviv tape"));
+  } else if (format == "phc") {
+    phc25(d, make("PHC-25 tape"));
   } else if (format == "pmdtape") {
     pmd85(d, make("PMD 85 tape"));
   } else if (format == "mtx") {

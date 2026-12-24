@@ -82,6 +82,8 @@ add_library(vitrine_host STATIC
   input_generator.cpp
   input_generator.h
   runner.cpp
+  testrom/test_rom.cpp
+  testrom/test_rom.h
   startup_screen.cpp
   startup_screen.h
   runner.h
