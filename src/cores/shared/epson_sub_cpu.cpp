@@ -4,12 +4,12 @@
 //
 // Derived from: MAME src/mame/epson/px8_m.cpp (GPL-2.0-or-later), its uPD7508: the commands, status bits and key codes.
 
-#include "cores/px8/sub_cpu.h"
+#include "cores/shared/epson_sub_cpu.h"
 
 #include <algorithm>
 #include <charconv>
 
-namespace vitrine::cores::px8 {
+namespace vitrine::cores {
 namespace {
 
 // The status a command 02 reads.
@@ -40,21 +40,9 @@ int weekday_of(int year, int month, int day) {
   return (from + from / 4 - from / 100 + from / 400 + kMonths[month - 1] + day) % 7;
 }
 
-std::size_t length_of(std::uint8_t command) {
-  switch (command) {
-    case 0x04:
-    case 0x14:
-    case 0x0B:
-    case 0x1B: return 2;
-    case 0x19: return 7;
-    case 0x17: return 9;
-    default: return 1;
-  }
-}
-
 } // namespace
 
-bool SubCpu::power_on(std::string_view date_time) {
+bool EpsonSubCpu::power_on(std::string_view date_time) {
   constexpr std::size_t kLength = 19;
   if (date_time.size() != kLength) {
     return false;
@@ -88,18 +76,19 @@ bool SubCpu::power_on(std::string_view date_time) {
   return true;
 }
 
-void SubCpu::start_keyboard() {
+void EpsonSubCpu::start_keyboard() {
   keys_.clear();
   repeat_code_ = kNoKey;
   repeat_delay_ = kDefaultDelay;
   repeat_interval_ = kDefaultInterval;
   repeats_ = true;
   key_interrupts_ = true;
+  one_key_ = false;
   second_interrupts_ = false;
   alarm_interrupts_ = false;
 }
 
-void SubCpu::main_reset(bool woken) {
+void EpsonSubCpu::main_reset(bool woken) {
   command_.clear();
   reply_.clear();
   keys_.clear();
@@ -109,17 +98,29 @@ void SubCpu::main_reset(bool woken) {
   status_ = woken ? kSwitchOn : kReset;
 }
 
-void SubCpu::switch_off() {
+void EpsonSubCpu::switch_off() {
   switched_on_ = false;
   raise_status(kIsStatus);
 }
 
-void SubCpu::raise_status(std::uint8_t bits) {
+void EpsonSubCpu::raise_status(std::uint8_t bits) {
   status_ |= bits;
   interrupt_ = true;
 }
 
-std::uint8_t SubCpu::exchange(std::uint8_t value) {
+std::size_t EpsonSubCpu::length_of(std::uint8_t command) const {
+  switch (command) {
+    case 0x04:
+    case 0x14: return 2;
+    case 0x0B: // the PX-8's voltages; the PX-4's have to do with its Stop key
+    case 0x1B: return model_ == Model::PX8 ? 2 : 1;
+    case 0x19: return 7;
+    case 0x17: return 9;
+    default: return 1;
+  }
+}
+
+std::uint8_t EpsonSubCpu::exchange(std::uint8_t value) {
   if (reply_.empty()) {
     command_.push_back(value);
     if (command_.size() >= length_of(command_.front())) {
@@ -135,7 +136,7 @@ std::uint8_t SubCpu::exchange(std::uint8_t value) {
   return next;
 }
 
-void SubCpu::execute() {
+void EpsonSubCpu::execute() {
   const std::uint8_t parameter = command_.size() > 1 ? command_[1] : std::uint8_t{0};
   switch (command_.front()) {
     case 0x01: power_off_ = true; break;
@@ -170,10 +171,22 @@ void SubCpu::execute() {
     case 0x29: alarm_interrupts_ = false; break;
     case 0x39: alarm_interrupts_ = true; break;
     case 0x0A: reply_.push_back(switches_); break;
-    case 0x0B:                             // the voltages at which it warns: these batteries are full
+    case 0x0B: // the voltages at which it warns: these batteries are full
     case 0x1B: break;
-    case 0x0C: reply_.push_back(0xF0); break; // the battery
-    case 0x1C: reply_.push_back(0xB8); break;
+    case 0x0C: // the battery
+    case 0x1C:
+      if (model_ == Model::PX4) {
+        one_key_ = command_.front() == 0x1C;
+      } else {
+        reply_.push_back(command_.front() == 0x0C ? 0xF0 : 0xB8);
+      }
+      break;
+    case 0x0E:
+      if (model_ == Model::PX4) {
+        keys_.clear();
+        reply_.push_back(kNothing);
+      }
+      break;
     case 0x2C:                                // the analogue inputs, with nothing on them
     case 0x3C: reply_.push_back(0x00); break;
     case 0x0D: second_interrupts_ = false; break;
@@ -183,7 +196,7 @@ void SubCpu::execute() {
   }
 }
 
-void SubCpu::read_status() {
+void EpsonSubCpu::read_status() {
   interrupt_ = false;
   if (status_ != 0) {
     const std::uint8_t power = switched_on_ ? kSwitchOn : std::uint8_t{0};
@@ -198,7 +211,7 @@ void SubCpu::read_status() {
   interrupt_ = key_interrupts_ && !keys_.empty();
 }
 
-void SubCpu::set_clock() {
+void EpsonSubCpu::set_clock() {
   const auto part = [&](std::size_t index) { return static_cast<std::uint8_t>(command_[index] & kLeave); };
   if (part(1) != kLeave && part(2) != kLeave) {
     clock_.year = static_cast<std::uint8_t>((part(1) & 0x0F) * 10 + (part(2) & 0x0F));
@@ -214,7 +227,7 @@ void SubCpu::set_clock() {
   }
 }
 
-void SubCpu::read_clock() {
+void EpsonSubCpu::read_clock() {
   reply_.push_back(static_cast<std::uint8_t>(clock_.year / 10));
   reply_.push_back(static_cast<std::uint8_t>(clock_.year % 10));
   for (const std::uint8_t part : {clock_.month, clock_.day, clock_.hour, clock_.minute, clock_.second}) {
@@ -223,15 +236,15 @@ void SubCpu::read_clock() {
   reply_.push_back(clock_.weekday);
 }
 
-void SubCpu::key(std::uint8_t code) {
-  if (keys_.size() >= kKeyRoom) {
+void EpsonSubCpu::key(std::uint8_t code) {
+  if (keys_.size() >= (one_key_ ? 1 : kKeyRoom)) {
     return;
   }
   keys_.push_back(code);
   interrupt_ = interrupt_ || key_interrupts_;
 }
 
-bool SubCpu::run_to(std::int64_t now, const MatrixKeyboard& keyboard) {
+bool EpsonSubCpu::run_to(std::int64_t now, const MatrixKeyboard& keyboard) {
   const bool scans = now >= next_scan_;
   if (scans) {
     next_scan_ = now + clock_hz_ / 100;
@@ -247,7 +260,7 @@ bool SubCpu::run_to(std::int64_t now, const MatrixKeyboard& keyboard) {
 }
 
 // Row 0 is the two keys with codes of their own and the shifts, which send one as they go down and one as they come up.
-void SubCpu::scan(std::int64_t now, const MatrixKeyboard& keyboard) {
+void EpsonSubCpu::scan(std::int64_t now, const MatrixKeyboard& keyboard) {
   constexpr int kFirstShift = 2;
   constexpr std::uint8_t kLastSilent = 0x07; // Esc to PF5 don't repeat
   for (int row = 0; row < kRows; ++row) {
@@ -281,7 +294,7 @@ void SubCpu::scan(std::int64_t now, const MatrixKeyboard& keyboard) {
   }
 }
 
-void SubCpu::count_second() {
+void EpsonSubCpu::count_second() {
   if (second_interrupts_) {
     raise_status(kSecond);
   }
@@ -302,7 +315,7 @@ void SubCpu::count_second() {
   }
 }
 
-void SubCpu::count_minute() {
+void EpsonSubCpu::count_minute() {
   if (++clock_.minute < 60) {
     return;
   }
@@ -323,7 +336,7 @@ void SubCpu::count_minute() {
   clock_.year = static_cast<std::uint8_t>((clock_.year + 1) % 100);
 }
 
-void SubCpu::sync_state(emu::StateArchive& archive) {
+void EpsonSubCpu::sync_state(emu::StateArchive& archive) {
   archive.section("upd7508", 1, [&] {
     archive.sync_vector("command", command_);
     archive.sync_vector("reply", reply_);
@@ -339,6 +352,7 @@ void SubCpu::sync_state(emu::StateArchive& archive) {
     archive.sync("repeat_interval", repeat_interval_);
     archive.sync("repeats", repeats_);
     archive.sync("key_interrupts", key_interrupts_);
+    archive.sync("one_key", one_key_);
     archive.sync("second_interrupts", second_interrupts_);
     archive.sync("alarm_interrupts", alarm_interrupts_);
     archive.sync("year", clock_.year);
@@ -354,4 +368,4 @@ void SubCpu::sync_state(emu::StateArchive& archive) {
   });
 }
 
-} // namespace vitrine::cores::px8
+} // namespace vitrine::cores

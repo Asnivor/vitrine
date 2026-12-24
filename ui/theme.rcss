@@ -2956,7 +2956,7 @@ body .dropdown-sheet {
 .osk.z88 .osk-label { color: #f2f2f0; font-size: 14dp; line-height: 14dp; }
 .osk.z88 .osk-key.modifier .osk-label, .osk.z88 .osk-key.shift .osk-label { font-size: 10dp; line-height: 11dp; }
 
-/* The Epson PX-8 (cores/px8/keyboard.cpp): brown-black letters, grey-brown control keys, orange arrows and a red Return and
+/* The Epson PX-8 and PX-4 (cores/shared/epson_keyboard.cpp): brown-black letters, grey-brown control keys, orange arrows and a red Return and
    Stop. */
 .osk.px8 { background-color: #cfc8b8f2; border-color: #e6e0d2; }
 .osk.px8 .osk-row { height: 46dp; }

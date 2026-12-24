@@ -4,8 +4,8 @@
 //
 // Derived from: MAME src/mame/epson/px8_m.cpp (GPL-2.0-or-later), its uPD7508: the commands, status bits and key codes.
 
-// The PX-8's uPD7508, a 4-bit processor that is always on: it scans the keyboard, keeps the clock, measures the batteries
-// and switches the power. Its program was never dumped, so this does what its commands are described to do.
+// The uPD7508 of Epson's PX-8 and PX-4, a 4-bit processor that is always on: it scans the keyboard, keeps the clock,
+// measures the batteries and switches the power. Its program was never dumped, so this does what its commands are described to do.
 
 #pragma once
 
@@ -17,11 +17,13 @@
 #include <string_view>
 #include <vector>
 
-namespace vitrine::cores::px8 {
+namespace vitrine::cores {
 
-class SubCpu {
+class EpsonSubCpu {
 public:
-  explicit SubCpu(int clock_hz) : clock_hz_(clock_hz) {
+  enum class Model : std::uint8_t { PX8, PX4 }; // the PX-4's has other meanings for a few of the commands
+
+  EpsonSubCpu(Model model, int clock_hz) : model_(model), clock_hz_(clock_hz) {
     keys_.reserve(kKeyRoom);
     reply_.reserve(kReplyRoom);
     command_.reserve(kReplyRoom);
@@ -65,6 +67,7 @@ private:
 
   void start_keyboard();
   void execute();
+  [[nodiscard]] std::size_t length_of(std::uint8_t command) const;
   void read_status();
   void set_clock();
   void read_clock();
@@ -74,6 +77,7 @@ private:
   void count_second();
   void count_minute();
 
+  const Model model_;
   const int clock_hz_;
   std::uint8_t switches_ = 0;
   std::vector<std::uint8_t> command_;
@@ -91,6 +95,7 @@ private:
   std::uint8_t repeat_interval_ = 0; // 1/256 s
   bool repeats_ = true;
   bool key_interrupts_ = true;
+  bool one_key_ = false; // the PX-4's: room for one key only
   bool second_interrupts_ = false;
   bool alarm_interrupts_ = false;
 
@@ -100,4 +105,4 @@ private:
   std::int64_t next_second_ = 0;
 };
 
-} // namespace vitrine::cores::px8
+} // namespace vitrine::cores

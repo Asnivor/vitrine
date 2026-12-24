@@ -18,17 +18,16 @@ constexpr int kSectorSize = 256;
 constexpr int kRecordsPerSide = 32;
 constexpr devices::DiskGeometry kGeometry = {kTracks, 2, kSectors, kSectorSize, 1, 54};
 
-// Estimates: a record at 38,400 baud with the protocol round it, half a turn for the sector, and the head's steps.
-constexpr int kMessageMs = 45;
+// Estimates: half a turn for a sector, and the head's steps.
 constexpr int kSectorMs = 100;
 constexpr int kStepMs = 15;
 constexpr int kMotorMs = 5000; // for how long the motor goes on
 
 } // namespace
 
-EpsonDrives::EpsonDrives(int clock_hz)
+EpsonDrives::EpsonDrives(int clock_hz, int message_ms)
     : DiskDrives(kGeometry, {"img", "ima", "dsk", "d88"}, {devices::FloppyDriveProfile::kFloppy525, "5.25inch"}),
-      clock_hz_(clock_hz) {
+      clock_hz_(clock_hz), message_ms_(message_ms) {
   reply_.reserve(kRecord + 1);
 }
 
@@ -39,12 +38,12 @@ std::span<const std::uint8_t> EpsonDrives::execute(std::uint8_t function, std::s
   constexpr std::uint8_t kWrite = 0x78;
   constexpr std::uint8_t kFlush = 0x79;
   now_ = now;
-  reply_time_ = now + static_cast<std::int64_t>(clock_hz_) * kMessageMs / 1000;
+  reply_time_ = now + static_cast<std::int64_t>(clock_hz_) * message_ms_ / 1000;
   reply_.clear();
   switch (function) {
     case kReset:
       reset();
-      reply_time_ = now + static_cast<std::int64_t>(clock_hz_) * kMessageMs / 1000;
+      reply_time_ = now + static_cast<std::int64_t>(clock_hz_) * message_ms_ / 1000;
       reply_.push_back(kGood);
       break;
     case kFlush: reply_.push_back(kGood); break;

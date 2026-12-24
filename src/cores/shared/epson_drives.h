@@ -23,7 +23,8 @@ public:
   static constexpr std::uint8_t kDevice = 0x31; // the first unit's address on the line
   static constexpr std::size_t kRecord = 128;
 
-  explicit EpsonDrives(int clock_hz);
+  // `message_ms`: how long a message and its answer take on the line, for a machine that sends them whole.
+  explicit EpsonDrives(int clock_hz, int message_ms = 0);
 
   // Carries out a function at `now`. The reply's text, whose last byte is the result: 0 is good.
   [[nodiscard]] std::span<const std::uint8_t> execute(std::uint8_t function, std::span<const std::uint8_t> text,
@@ -54,6 +55,7 @@ private:
   Result write(std::span<const std::uint8_t> text);
 
   const int clock_hz_;
+  const int message_ms_;
   std::vector<std::uint8_t> reply_;
   std::int64_t now_ = 0;
   std::int64_t reply_time_ = 0;

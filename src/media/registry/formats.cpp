@@ -744,7 +744,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"qlrom", "QL cartridge ROM", Kind::Cartridge, "rom bin", "ql", whole<is_ql_rom, kContents>, kRomMark},
     Format{"cpcrom", "Amstrad CPC expansion ROM", Kind::Cartridge, "rom", "amstradcpc", cpc_rom, kRomMark},
     Format{"ti99rom", "TI-99/4A command module ROM", Kind::Cartridge, "g c d", "ti99", nullptr, ""},
-    Format{"px8capsule", "Epson ROM capsule (PX-8)", Kind::Cartridge, "rom bin", "px8", [](Data d, std::uint64_t) {
+    Format{"px8capsule", "Epson ROM capsule (PX-8, PX-4)", Kind::Cartridge, "rom bin", "px8 px4", [](Data d, std::uint64_t) {
              constexpr std::size_t kSecondHalf = 0x4000;
              return starts(d, "\xE5\x37") || starts(d, "\xE5\x37", kSecondHalf) ? kSignature : kNo; }, kRomMark},
     Format{"nc100prg", "NC100 program on a memory card", Kind::Cartridge, "rom bin crd", "nc100", [](Data d, std::uint64_t) {

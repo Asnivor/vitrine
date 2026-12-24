@@ -1,18 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Copyright (C) Curt Coder
+// Copyright (C) Curt Coder, Dirk Best
 //
-// Derived from: MAME src/mame/epson/px8.cpp (GPL-2.0-or-later): which contact each key is on.
+// Derived from: MAME src/mame/epson/px8.cpp and px4.cpp (GPL-2.0-or-later): which contact each key is on.
 
-#include "cores/px8/keyboard.h"
+#include "cores/shared/epson_keyboard.h"
 
-namespace vitrine::cores::px8 {
+namespace vitrine::cores {
 
-// The rows as they are on the machine (photographs, docs/px8.md). The third legend is the number pad's, with Num on.
-std::vector<MatrixRow> keyboard_rows() {
+// The rows as they are on the machine (photographs, docs/px8.md and docs/px4.md). The third legend is the number pad's, with Num on.
+std::vector<MatrixRow> epson_keyboard_rows(bool px4) {
   constexpr auto kModifier = MatrixKey::kModifier;
   constexpr auto kAccent = MatrixKey::kAccent;
   constexpr auto kShift = MatrixKey::kShift;
+  const MatrixKey num = {"Key Num", "Num", px4 ? "" : "Grph", "", 0, 7, "Right Alt", 1.5f, kShift};
+  const MatrixKey last = px4 ? MatrixKey{"Key Grph", "Grph", "", "", 0, 5, "Right Ctrl", 1.0f, kShift}
+                             : MatrixKey{"Key Right Ctrl", "Ctrl", "", "", 0, 5, "Right Ctrl", 1.0f, kShift};
   return {
       {{{"Key Stop", "Stop", "", "", 2, 0, "End", 1.0f, kAccent},
         {"Key Esc", "Esc", "", "", 1, 0, "Escape", 1.0f, kModifier},
@@ -84,12 +87,12 @@ std::vector<MatrixRow> keyboard_rows() {
         {"Key .", ".", ">", ".", 5, 4, "."},
         {"Key /", "/", "?", "", 5, 5, "/"},
         {"Key Right Shift", "Shift", "", "", 0, 6, "Right Shift", 1.7f, kShift},
-        {"Key Num", "Num", "Grph", "", 0, 7, "Right Alt", 1.5f, kShift}}},
+        num}},
       {{{"Key Caps Lock", "Caps", "", "", 0, 4, "CapsLock", 1.0f, kModifier},
         {"Key Space", "", "", "", 8, 3, "Space", 7.6f, kModifier},
-        {"Key Right Ctrl", "Ctrl", "", "", 0, 5, "Right Ctrl", 1.0f, kShift}},
+        last},
        2.2f},
   };
 }
 
-} // namespace vitrine::cores::px8
+} // namespace vitrine::cores

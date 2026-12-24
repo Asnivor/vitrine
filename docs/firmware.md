@@ -1428,6 +1428,15 @@ The version chosen in the settings is needed.
 | `z88.oz313ch` | Z88: OZ 3.13, Swiss | optional | no | `OZ 3.13, Swiss`, 131072, `c2276a12d457f01a8fd2e2ac238aff2b5c3559d8`, ideal |
 | `z88.oz317tr` | Z88: OZ 3.17, Turkish | optional | no | `OZ 3.17, Turkish`, 131072, `8d76e94f43846c736bf257d15d531c2df1e20fae`, ideal |
 
+## Epson PX-4 and PX-4+ (`px4`)
+
+The model's own is needed.
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `px4.rom` | The ROM of the PX-4 | optional | no | `PX-4`, 32768, `3d32ec79a317de7c84c378302e95f48d56505502`, ideal |
+| `px4.plus` | The ROM of the PX-4+ | optional | no | `PX-4+`, 32768, `baceee076c12f5a16f7a26000e9bc395d021c455`, ideal |
+
 ## Epson PX-8 (`px8`)
 
 The version chosen in the settings is needed, and the characters.

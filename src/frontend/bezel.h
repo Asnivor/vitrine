@@ -780,6 +780,21 @@ inline constexpr BezelLabel kPx8Labels[] = {
     {"80", 0.9126f, 0.7160f, 0.0230f, 0x9A9C98, BezelLabel::Small, true},
 };
 
+// The Epson PX-4's display (1985), measured from a photograph of one from the front (Wikimedia Commons, "Epson PX-4 (HC-40,
+// HX-40) (1985) (24493874268).jpg"): a black window with two scales, of 40 columns and of the 16 for Japanese characters.
+inline constexpr BezelLabel kPx4Labels[] = {
+    {"EPSON", 0.1190f, 0.0980f, 0.0640f, 0x1C1B1A, BezelLabel::Logo, false},
+    {"1", 0.1518f, 0.7920f, 0.0260f, 0x9A9C98, BezelLabel::Small, true},
+    {"10", 0.3130f, 0.7920f, 0.0260f, 0x9A9C98, BezelLabel::Small, true},
+    {"20", 0.4946f, 0.7920f, 0.0260f, 0x9A9C98, BezelLabel::Small, true},
+    {"30", 0.6762f, 0.7920f, 0.0260f, 0x9A9C98, BezelLabel::Small, true},
+    {"40", 0.8591f, 0.7920f, 0.0260f, 0x9A9C98, BezelLabel::Small, true},
+    {"1", 0.1924f, 0.2260f, 0.0260f, 0x9A9C98, BezelLabel::Small, true},
+    {"5", 0.3767f, 0.2260f, 0.0260f, 0x9A9C98, BezelLabel::Small, true},
+    {"10", 0.6098f, 0.2260f, 0.0260f, 0x9A9C98, BezelLabel::Small, true},
+    {"15", 0.8428f, 0.2260f, 0.0260f, 0x9A9C98, BezelLabel::Small, true},
+};
+
 // The Amstrad NC100's case above its keys (1992), measured from a photograph of one from above (Wikimedia Commons,
 // "Amstrad nc100.jpg"): dark grey plastic, a black window with a slanted corner round the LCD and the list of what Function
 // and Control do with the top row, the loudspeaker's slots and the On/Off button.
@@ -1350,6 +1365,8 @@ inline constexpr BezelModel kBezelModels[] = {
      {BezelTube::Slot, 385.0f, 0.3f}},  // a 14" colour monitor's tube, as the Cub's (an estimate)
     {"z88", "Cambridge Z88", 0.085f, 0.085f, 0.71f, 1.68f, 0.066f, 0.185f, 0.511f, 0.06f, 0.0f,
      0x1D1E20, 0x0D0D0E, bezel_detail::kZ88Shapes, bezel_detail::kZ88Labels, 0.02f, {BezelTube::Lcd}},
+    {"px4", "Epson PX-4", 0.171f, 0.142f, 0.520f, 0.474f, 0.072f, 0.151f, 0.162f, 0.03f, 0.0f,
+     0xE0DED6, 0x18191A, {}, bezel_detail::kPx4Labels, 0.02f, {BezelTube::Lcd}, 0.065f},
     {"px8", "Epson PX-8", 0.085f, 0.076f, 0.625f, 0.742f, 0.049f, 0.165f, 0.2475f, 0.04f, 0.0f,
      0xD8D0BE, 0x18191A, bezel_detail::kPx8Shapes, bezel_detail::kPx8Labels, 0.02f, {BezelTube::Lcd}, 0.046f},
     {"nc100", "Amstrad NC100", 0.177f, 0.168f, 1.184f, 0.879f, 0.127f, 0.373f, 0.726f, 0.05f, 0.0f,

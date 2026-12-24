@@ -3,10 +3,10 @@
 
 // The Epson PX-8: its two other processors' commands, the drives that take messages, and the machine starting its ROMs.
 
-#include "cores/px8/keyboard.h"
 #include "cores/px8/slave.h"
-#include "cores/px8/sub_cpu.h"
 #include "cores/shared/epson_drives.h"
+#include "cores/shared/epson_keyboard.h"
+#include "cores/shared/epson_sub_cpu.h"
 #include "cores/shared/slot_bay.h"
 #include "cores/shared/tests/test_machine.h"
 #include "emu/controller.h"
@@ -25,8 +25,8 @@ namespace {
 
 using namespace vitrine;
 using cores::EpsonDrives;
+using cores::EpsonSubCpu;
 using cores::px8::Slave;
-using cores::px8::SubCpu;
 using cores::testing::TestMachine;
 
 constexpr int kClockHz = 2'457'600;
@@ -170,8 +170,8 @@ TEST_CASE("PX-8: messages to the disk drives read and write records", "[px8]") {
 
 TEST_CASE("PX-8: the sub-processor has the clock, the status and the keys", "[px8]") {
   emu::ControllerDefinition controller("PX-8");
-  cores::MatrixKeyboard keyboard(controller, cores::px8::keyboard_rows());
-  SubCpu sub(kClockHz);
+  cores::MatrixKeyboard keyboard(controller, cores::epson_keyboard_rows(false));
+  EpsonSubCpu sub(EpsonSubCpu::Model::PX8, kClockHz);
   CHECK_FALSE(sub.power_on("1984-02-30 23:59:58"));
   REQUIRE(sub.power_on("1984-02-28 23:59:58"));
   CHECK(sub.exchange(0x02) == 0xC9); // the first start, the switch on

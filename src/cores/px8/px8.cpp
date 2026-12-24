@@ -7,7 +7,7 @@
 
 // The Epson PX-8 (1984; the Geneva in the United States, the HC-80 in Japan): a CMOS Z80 with 64K of RAM that a battery
 // keeps, CP/M in ROM, two ROM capsules that are its drives B: and C:, and an LCD of 80 by 8 characters. Two more processors
-// do the rest (slave.h, sub_cpu.h):
+// do the rest (slave.h, ../shared/epson_sub_cpu.h):
 //
 //   port 00-01   the free-running counter; ROM or RAM at 0000-7FFF; the exchange with the uPD7508
 //   port 02      the lights
@@ -20,12 +20,12 @@
 
 #include "cores/px8/px8.h"
 
-#include "cores/px8/keyboard.h"
 #include "cores/px8/slave.h"
-#include "cores/px8/sub_cpu.h"
 #include "cores/shared/bus_domain.h"
 #include "cores/shared/disk_station.h"
 #include "cores/shared/epson_drives.h"
+#include "cores/shared/epson_keyboard.h"
+#include "cores/shared/epson_sub_cpu.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/parallel_printer.h"
 #include "cores/shared/slot_bay.h"
@@ -60,6 +60,7 @@ constexpr int kFrameCycles = kClockHz / kFramesPerSecond;
 constexpr int kServiceCycles = 32;  // how often everything but the processor is brought up to date
 constexpr int kCounterCycles = 4;   // to a count of the free-running counter, and to one of the HD6303's cycles
 constexpr int kSerialCycles = 16;   // to a clock of the serial chip, at 9600 baud
+constexpr int kMessageMs = 45;      // a record to or from a disk drive at 38,400 baud, with the protocol round it
 constexpr std::size_t kRomSize = 32 * 1024;
 constexpr std::size_t kFontSize = 2048;
 
@@ -148,7 +149,7 @@ class PX8 final : public MachineBase, private OnScreenKeyboard, private SaveRam 
 public:
   explicit PX8(const CoreCreateParams& params)
       : MachineBase("Epson PX-8", kClockHz, kFrameCycles), cpu_(Link{this}),
-        keyboard_(controller_, px8::keyboard_rows()), sub_(kClockHz), slave_(kCounterCycles, kClockHz, printer_),
+        keyboard_(controller_, epson_keyboard_rows(false)), sub_(EpsonSubCpu::Model::PX8, kClockHz), slave_(kCounterCycles, kClockHz, printer_),
         capsules_{capsule_slot(0), capsule_slot(1)}, debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
         bus_([this](std::uint16_t address) { return peek(address); },
              [this](std::uint16_t address, std::uint8_t value) { poke(address, value); }) {
@@ -171,7 +172,7 @@ public:
       bay_.attach(slot);
     }
     if (sync.get_string("drives") == "tf20") {
-      drives_ = std::make_unique<EpsonDrives>(kClockHz);
+      drives_ = std::make_unique<EpsonDrives>(kClockHz, kMessageMs);
       drives_->attach(bay_);
       slave_.attach(drives_.get());
     }
@@ -449,7 +450,7 @@ private:
   MatrixKeyboard keyboard_;
   ParallelPrinter printer_;
   devices::I8251 uart_;
-  px8::SubCpu sub_;
+  EpsonSubCpu sub_;
   px8::Slave slave_;
   std::unique_ptr<EpsonDrives> drives_;
   std::optional<DiskLight> light_;
@@ -583,7 +584,7 @@ public:
   }
 
   std::map<std::string, std::string> default_bindings() const override {
-    auto bindings = MatrixKeyboard::bindings(px8::keyboard_rows());
+    auto bindings = MatrixKeyboard::bindings(epson_keyboard_rows(false));
     bindings["On/Off"] = "Home";
     return bindings;
   }
