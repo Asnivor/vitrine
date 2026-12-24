@@ -702,10 +702,12 @@ int AtBoard::video_waits(std::int64_t time) const {
   if (config_.video != AtVideo::kEga) {
     return slot;
   }
+  // The processor counts its own cycle after this, so the next access of an instruction seems to start that much early.
+  const std::int64_t asked = time + kOwnCycle * config_.processor_ticks;
   const std::int64_t turn = graphics_->processor_turn();
-  const std::int64_t served = ((time + turn - 1) / turn + 1) * turn;
-  const auto clocks = static_cast<int>((served - time + config_.processor_ticks - 1) / config_.processor_ticks);
-  return std::max(slot, clocks + 1 - kOwnCycle);
+  const std::int64_t served = ((asked + turn - 1) / turn + 1) * turn;
+  const auto clocks = static_cast<int>((served - asked + config_.processor_ticks - 1) / config_.processor_ticks);
+  return std::max(slot, clocks + 1);
 }
 
 // A controller takes the bus between two instructions, and the processor waits for it.
