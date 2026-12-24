@@ -96,36 +96,64 @@ std::vector<MatrixRow> keyboard_rows() {
   constexpr auto kShift = MatrixKey::kShift;
   constexpr auto kAccent = MatrixKey::kAccent;
   return {
-      {{key("Key ESC", "ESC", "", 2, 7, "Tab", 1.0f, kModifier), key("Key 1", "1", "!", 4, 7, "1"),
-        key("Key 2", "2", "\"", 5, 6, "2"), key("Key 3", "3", "#", 4, 6, "3"), key("Key 4", "4", "$", 5, 5, "4"),
-        key("Key 5", "5", "%", 4, 5, "5"), key("Key 6", "6", "&", 5, 4, "6"), key("Key 7", "7", "'", 4, 4, "7"),
-        key("Key 8", "8", "(", 5, 3, "8"), key("Key 9", "9", ")", 4, 3, "9"), key("Key 0", "0", "", 5, 2, "0"),
-        key("Key :", ":", "*", 4, 2, "="), key("Key -", "-", "=", 3, 2, "-"),
+      {{key("Key 1", "1", "!", 4, 7, "1", 1.0f, MatrixKey::kPlain),
+        key("Key 2", "2", "\"", 5, 6, "2", 1.0f, MatrixKey::kPlain),
+        key("Key 3", "3", "#", 4, 6, "3", 1.0f, MatrixKey::kPlain),
+        key("Key 4", "4", "$", 5, 5, "4", 1.0f, MatrixKey::kPlain),
+        key("Key 5", "5", "%", 4, 5, "5", 1.0f, MatrixKey::kPlain),
+        key("Key 6", "6", "&", 5, 4, "6", 1.0f, MatrixKey::kPlain),
+        key("Key 7", "7", "'", 4, 4, "7", 1.0f, MatrixKey::kPlain),
+        key("Key 8", "8", "(", 5, 3, "8", 1.0f, MatrixKey::kPlain),
+        key("Key 9", "9", ")", 4, 3, "9", 1.0f, MatrixKey::kPlain),
+        key("Key 0", "0", "", 5, 2, "0", 1.0f, MatrixKey::kPlain),
+        key("Key :", ":", "*", 4, 2, "=", 1.0f, MatrixKey::kPlain), key("Key F3", "F3", "^", 5, 7, "'", 1.0f, kAccent),
         key("Key PRINT", "PRINT", "", 2, 1, "End", 1.0f, kModifier)},
+       1.1f},
+      {{key("Key ESC", "ESC", "", 2, 7, "Tab", 1.3f, kModifier),
+        key("Key Q", "Q", "", 3, 7, "Q", 1.0f, MatrixKey::kPlain),
+        key("Key W", "W", "", 2, 6, "W", 1.0f, MatrixKey::kPlain),
+        key("Key E", "E", "", 3, 6, "E", 1.0f, MatrixKey::kPlain),
+        key("Key R", "R", "", 2, 5, "R", 1.0f, MatrixKey::kPlain),
+        key("Key T", "T", "", 3, 5, "T", 1.0f, MatrixKey::kPlain),
+        key("Key Y", "Y", "", 2, 4, "Y", 1.0f, MatrixKey::kPlain),
+        key("Key U", "U", "", 3, 4, "U", 1.0f, MatrixKey::kPlain),
+        key("Key I", "I", "", 2, 3, "I", 1.0f, MatrixKey::kPlain),
+        key("Key O", "O", "", 3, 3, "O", 1.0f, MatrixKey::kPlain),
+        key("Key P", "P", "", 2, 2, "P", 1.0f, MatrixKey::kPlain),
+        key("Key -", "-", "=", 3, 2, "-", 1.0f, MatrixKey::kPlain), key("Key F2", "F2", "[", 6, 7, "]", 1.0f, kAccent),
+        key("Key RETURN", "RETURN", "", 3, 0, "Enter, Keypad Enter", 1.4f, kModifier)},
        0.0f},
-      {{key("Key CTRL", "CTRL", "", 4, 0, "Left Ctrl, Right Ctrl", 1.0f, kShift), key("Key Q", "Q", "", 3, 7, "Q"),
-        key("Key W", "W", "", 2, 6, "W"), key("Key E", "E", "", 3, 6, "E"), key("Key R", "R", "", 2, 5, "R"),
-        key("Key T", "T", "", 3, 5, "T"), key("Key Y", "Y", "", 2, 4, "Y"), key("Key U", "U", "", 3, 4, "U"),
-        key("Key I", "I", "", 2, 3, "I"), key("Key O", "O", "", 3, 3, "O"), key("Key P", "P", "", 2, 2, "P"),
-        key("Key LF", "LF", "@", 1, 1, "Down"),
-        key("Key RETURN", "RETURN", "", 3, 0, "Enter, Keypad Enter", 1.6f, kModifier)},
-       0.4f},
-      {{key("Key A", "A", "", 1, 6, "A"), key("Key S", "S", "", 6, 6, "S"), key("Key D", "D", "", 1, 5, "D"),
-        key("Key F", "F", "", 6, 5, "F"), key("Key G", "G", "", 1, 4, "G"), key("Key H", "H", "", 6, 4, "H"),
-        key("Key J", "J", "", 1, 3, "J"), key("Key K", "K", "", 6, 3, "K"), key("Key L", "L", "", 1, 2, "L"),
-        key("Key ;", ";", "+", 6, 2, ";"), key("Key DEL", "DEL", "", 6, 1, "Backspace, Delete", 1.0f, kModifier),
-        key("Key F1", "F1", "]", 7, 7, "[", 1.0f, kAccent)},
-       1.7f},
-      {{key("Key LEFT SHIFT", "SHIFT", "", 5, 0, "Left Shift", 1.0f, kShift), key("Key Z", "Z", "", 0, 6, "Z"),
-        key("Key X", "X", "", 7, 6, "X"), key("Key C", "C", "", 0, 5, "C"), key("Key V", "V", "", 7, 5, "V"),
-        key("Key B", "B", "", 0, 4, "B"), key("Key N", "N", "", 7, 4, "N"), key("Key M", "M", "", 0, 3, "M"),
-        key("Key ,", ",", "<", 7, 3, ","), key("Key .", ".", ">", 0, 2, "."), key("Key /", "/", "?", 7, 2, "/"),
-        key("Key RIGHT SHIFT", "SHIFT", "", 6, 0, "Right Shift", 1.0f, kShift),
-        key("Key F2", "F2", "[", 6, 7, "]", 1.0f, kAccent), key("Key F3", "F3", "^", 5, 7, "'", 1.0f, kAccent)},
-       0.8f},
-      {{key("Key SPACE", "", "", 0, 0, "Space", 8.0f), key("Switch STEP", "STEP", "", -1, 0, "Home", 1.4f, kModifier),
+      {{key("Key CTRL", "CTRL", "", 4, 0, "Left Ctrl, Right Ctrl", 1.0f, kShift),
+        key("Key A", "A", "", 1, 6, "A", 1.0f, MatrixKey::kPlain),
+        key("Key S", "S", "", 6, 6, "S", 1.0f, MatrixKey::kPlain),
+        key("Key D", "D", "", 1, 5, "D", 1.0f, MatrixKey::kPlain),
+        key("Key F", "F", "", 6, 5, "F", 1.0f, MatrixKey::kPlain),
+        key("Key G", "G", "", 1, 4, "G", 1.0f, MatrixKey::kPlain),
+        key("Key H", "H", "", 6, 4, "H", 1.0f, MatrixKey::kPlain),
+        key("Key J", "J", "", 1, 3, "J", 1.0f, MatrixKey::kPlain),
+        key("Key K", "K", "", 6, 3, "K", 1.0f, MatrixKey::kPlain),
+        key("Key L", "L", "", 1, 2, "L", 1.0f, MatrixKey::kPlain),
+        key("Key ;", ";", "+", 6, 2, ";", 1.0f, MatrixKey::kPlain),
+        key("Key LF", "LF", "@", 1, 1, "Down", 1.0f, MatrixKey::kPlain),
+        key("Key F1", "F1", "]", 7, 7, "[", 1.0f, kAccent),
+        key("Key DEL", "DEL", "", 6, 1, "Backspace, Delete", 1.0f, kModifier)},
+       0.6f},
+      {{key("Key LEFT SHIFT", "SHIFT", "", 5, 0, "Left Shift", 1.5f, kShift),
+        key("Key Z", "Z", "", 0, 6, "Z", 1.0f, MatrixKey::kPlain),
+        key("Key X", "X", "", 7, 6, "X", 1.0f, MatrixKey::kPlain),
+        key("Key C", "C", "", 0, 5, "C", 1.0f, MatrixKey::kPlain),
+        key("Key V", "V", "", 7, 5, "V", 1.0f, MatrixKey::kPlain),
+        key("Key B", "B", "", 0, 4, "B", 1.0f, MatrixKey::kPlain),
+        key("Key N", "N", "", 7, 4, "N", 1.0f, MatrixKey::kPlain),
+        key("Key M", "M", "", 0, 3, "M", 1.0f, MatrixKey::kPlain),
+        key("Key ,", ",", "<", 7, 3, ",", 1.0f, MatrixKey::kPlain),
+        key("Key .", ".", ">", 0, 2, ".", 1.0f, MatrixKey::kPlain),
+        key("Key /", "/", "?", 7, 2, "/", 1.0f, MatrixKey::kPlain),
+        key("Key RIGHT SHIFT", "SHIFT", "", 6, 0, "Right Shift", 1.5f, kShift)},
+       0.6f},
+      {{key("Key SPACE", "", "", 0, 0, "Space", 7.6f), key("Switch STEP", "STEP", "", -1, 0, "Home", 1.4f, kModifier),
         key("Key RESET", "RESET", "", -1, 0, "Insert", 1.4f, kAccent)},
-       2.6f},
+       3.0f},
   };
 }
 
@@ -141,7 +169,7 @@ constexpr int kKeyboardTop = 690;
 void draw_keyboard(BoardPanel& panel) {
   Drawing& board = panel.board();
   board.box(0, kKeyboardTop - 8, kPictureWidth, kPictureHeight - kKeyboardTop + 8, 0, {24, 26, 26});
-  board.box(16, kKeyboardTop + 4, kPictureWidth - 32, kPictureHeight - kKeyboardTop - 20, 8, {34, 84, 58});
+  board.box(16, kKeyboardTop + 4, kPictureWidth - 32, kPictureHeight - kKeyboardTop - 20, 8, {58, 44, 40});
   constexpr double kPitch = 80;
   constexpr double kGap = 8;
   constexpr double kKeyHeight = 54;
@@ -158,8 +186,8 @@ void draw_keyboard(BoardPanel& panel) {
       key.width = static_cast<double>(source.width) * kPitch - kGap;
       key.height = kKeyHeight;
       key.label_height = 20;
-      key.cap = {52, 54, 58};
-      key.ink = {238, 238, 232};
+      key.cap = {232, 228, 212};
+      key.ink = {36, 34, 32};
       x += static_cast<double>(source.width) * kPitch;
       if (key.control == "Switch STEP") {
         key.kind = BoardPanel::Key::Kind::Slide;
@@ -327,6 +355,7 @@ public:
     add_domain(bus_);
     add_domain(system_ram_domain_);
     add_domain(rom_domain_);
+    add_domain(display_domain_);
     offer<TapeDeckStatus>(cassette_);
     offer<DriveLight>(cassette_);
     offer<Printer>(*this);
@@ -414,6 +443,9 @@ private:
   [[nodiscard]] std::span<const std::uint8_t> printed_dots() const override { return printer_.printed(); }
 
   void draw_rasters(BoardPanel& panel) override { panel.draw_raster(0, printer_.paper()); }
+  [[nodiscard]] std::uint8_t digit_shown(std::size_t digit) const override {
+    return displays_[digit / devices::Dl1416::kCharacters].code(digit % devices::Dl1416::kCharacters);
+  }
 
   // ---- ROMs and programs ----
   static Program read_program(std::span<const std::uint8_t> image, std::string_view /*name*/) {

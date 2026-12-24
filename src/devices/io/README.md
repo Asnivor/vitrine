@@ -49,3 +49,5 @@ Shared input, output and bus-controller devices.
 | `z80sio/` | Z80 SIO synchronous serial interface |
 | `z8530/` | Zilog Z8530 serial communications controller |
 | `cdp1871/` | RCA CDP1871 keyboard encoder |
+| `ins8154/` | National INS8154 RAM and I/O ports |
+| `mos6530/` | MOS 6530 and 6532: RAM, ports and timer (and the 6530's ROM, which the machine keeps) |

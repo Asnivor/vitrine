@@ -107,6 +107,9 @@ protected:
   emu::FrameResult end_board_frame(emu::RunFlags flags, std::span<const std::uint8_t> lamps = {});
   // Draws what the machine has on its rasters, after the rest of the picture.
   virtual void draw_rasters(BoardPanel& /*panel*/) {}
+  // What a digit shows, as the display's memory domain gives it: its segments that can be seen, a to g and the point
+  // from bit 0. A display that knows its characters gives their codes.
+  [[nodiscard]] virtual std::uint8_t digit_shown(std::size_t digit) const;
   // After a power-on: the memory is cold, and the program goes back in once the monitor has started.
   void restart_board();
   void sync_board(emu::StateArchive& archive);
@@ -120,6 +123,9 @@ protected:
   LightMeter digits_;
   BoardPanel panel_;
   SlotBay bay_;
+  // The digits from the left, a byte each, as they were at the end of the last frame.
+  std::vector<std::uint8_t> shown_;
+  ByteSpanDomain display_domain_;
 
 private:
   static constexpr int kMonitorFrames = 20; // the monitor is up well before
@@ -128,6 +134,8 @@ private:
   [[nodiscard]] std::vector<emu::KeyboardRow> keyboard_layout() const override { return keyboard_.layout(); }
   [[nodiscard]] emu::KeyboardStyle keyboard_style() const override { return {style_}; }
   [[nodiscard]] std::vector<PictureKey> picture_keys() const override { return panel_.picture_keys(); }
+
+  void read_display();
 
   const char* style_;
   std::vector<std::size_t> panel_keys_; // each drawn key's index in the keyboard

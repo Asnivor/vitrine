@@ -247,7 +247,7 @@ public:
   explicit Tec1(const CoreCreateParams& params)
       : BoardMachine({"TEC-1", "tec1", clock_of(params.sync_settings), clock_of(params.sync_settings) / kFramesASecond,
                       kDigits, static_cast<int>(kDigits) + 1, kPictureWidth, kPictureHeight, kBoardGreen},
-                     keyboard_rows(), {"tec", "hex", "txt", "bin"},
+                     keyboard_rows(), {"hex", "txt", "bin"},
                      model_of(params.sync_settings).monitor == Monitor::Mon1 ? read_program<0x0800>
                                                                              : read_program<0x0900>),
         monitor_(model_of(params.sync_settings).monitor),
@@ -277,6 +277,7 @@ public:
 
     add_domain(ram_domain_);
     add_domain(bus_);
+    add_domain(display_domain_);
     offer_debugger(debug_);
     put_settings(params.settings);
     power_on();

@@ -124,88 +124,106 @@ std::vector<MatrixRow> keyboard_rows() {
 
 // ---- the board ----
 
-constexpr int kPictureWidth = 960;
-constexpr int kPictureHeight = 960;
-constexpr Colour kBoardGreen{22, 92, 58};
-constexpr Colour kTrack{34, 120, 78};
-constexpr Colour kPrint{222, 228, 220};
+constexpr int kPictureWidth = 780;
+constexpr int kPictureHeight = 1000;
+constexpr Colour kBoardGreen{24, 60, 30};
+constexpr Colour kTrack{74, 118, 34};
+constexpr Colour kPrint{214, 222, 210};
+constexpr Colour kGold{206, 162, 66};
 
+// Laid out as the board is: the two edge connectors down the left, the processor and the 6530s beside them, the eight
+// memories in a column, the tape's circuits at the bottom, and the display over the keypad at the right.
 void draw_board(BoardPanel& panel) {
   Drawing& board = panel.board();
-  // the tracks between the rows of chips, and to the two edge connectors on the left
-  for (int bundle = 0; bundle < 4; ++bundle) {
-    const double y = 190 + bundle * 190;
-    board.tracks({60, y}, {900, y + 44}, 7, 9, kTrack);
-  }
-  for (const double top : {110.0, 560.0}) {
+  board.tracks({110, 60}, {380, 90}, 9, 11, kTrack);
+  board.tracks({110, 250}, {470, 330}, 9, 11, kTrack);
+  board.tracks({110, 440}, {740, 420}, 7, 11, kTrack);
+  board.tracks({110, 540}, {420, 640}, 10, 11, kTrack);
+  board.tracks({110, 900}, {470, 950}, 6, 11, kTrack);
+  for (const double top : {46.0, 640.0}) {
     for (int finger = 0; finger < 22; ++finger) {
-      const double y = top + finger * 14;
-      board.box(0, y, 34, 8.5, 1, {206, 170, 84});
-      board.line({34, y + 4}, {78, y + 4}, 3, kTrack);
+      const double y = top + finger * 14.3;
+      board.box(0, y, 32, 8.5, 1, kGold);
+      board.line({32, y + 4}, {112, y + 4 + (finger % 3) * 2}, 3, kTrack);
     }
   }
-  for (const Point corner : {Point{60, 36}, {924, 36}, {60, 924}, {924, 924}}) {
-    board.hole(corner, 15);
+  board.box(0, 366, 34, 262, 0, {10, 12, 10}); // where the board is cut away between them
+  for (const Point corner : {Point{62, 26}, {746, 26}, {62, 974}, {746, 974}}) {
+    board.hole(corner, 11);
   }
 
-  // eight 6102 memories across the top, with their capacitors
+  board.chip(136, 126, 192, 54, 20, "MCS6502");
+  board.chip(136, 262, 192, 54, 20, "MCS6530-003");
+  board.chip(136, 382, 192, 58, 20, "MCS6530-002");
   for (int chip = 0; chip < 8; ++chip) {
-    board.chip(120 + chip * 100, 70, 38, 116, 8, "");
-    board.capacitor({179.0 + chip * 100, 86}, 9);
+    board.chip(412, 32 + chip * 46, 74, 32, 8, "6102");
   }
-  // the 6502, the two 6530s and the decoders
-  board.chip(110, 250, 300, 82, 20, "MCS6502");
-  board.chip(110, 400, 300, 82, 20, "MCS6530-002");
-  board.chip(110, 550, 300, 82, 20, "MCS6530-003");
-  board.chip(470, 262, 118, 40, 8, "74145");
-  board.chip(640, 262, 118, 40, 8, "7406");
-  board.chip(800, 262, 118, 40, 7, "7404");
-  board.chip(110, 700, 118, 40, 7, "7438");
-  board.chip(270, 700, 118, 40, 4, "LM565");
-  board.chip(110, 790, 90, 40, 4, "LM311");
-  for (int row = 0; row < 7; ++row) {
-    board.resistor(240, 776 + row * 18, 74);
-    board.resistor(330, 776 + row * 18, 74);
+  board.chip(526, 156, 30, 74, 7, "7404");
+  board.chip(526, 246, 30, 74, 7, "7438");
+  board.chip(572, 334, 30, 74, 8, "74145");
+  board.chip(404, 560, 30, 74, 7, "7406");
+  board.chip(166, 664, 28, 74, 7, "LM565");
+  board.chip(254, 630, 28, 74, 7, "7438");
+  board.chip(404, 712, 28, 74, 7, "7400");
+  board.chip(166, 806, 28, 74, 4, "LM311");
+  board.chip(306, 834, 28, 54, 4, "");
+  board.shaded_box(544, 30, 66, 60, 6, {196, 200, 204}, {132, 136, 142}); // the crystal
+  board.text("1.0 MHZ", {577, 60}, 8, {60, 62, 66});
+  board.box(606, 126, 138, 38, 2, {208, 212, 206});
+  board.text("KIM-1", {675, 145}, 26, {28, 60, 34});
+  board.text("MOS TECHNOLOGY", {675, 186}, 10, kPrint);
+  // capacitors: the long yellow ones lying about the tape's circuits
+  constexpr Colour kYellow{216, 200, 120};
+  for (const Point place : {Point{360, 196}, {558, 214}, {214, 724}, {450, 706}, {470, 838}, {358, 818}, {104, 820}}) {
+    board.shaded_box(place.x, place.y, 20, 84, 5, kYellow, {164, 148, 82});
   }
-  board.capacitor({138, 878}, 20);
-  board.capacitor({196, 878}, 20);
-  board.box(470, 214, 60, 28, 3, {180, 184, 188}); // the crystal
-  board.text("1.000 MHZ", {500, 228}, 7, {60, 60, 60});
-  board.text("KIM-1", {760, 214}, 26, kPrint);
-  board.text("MOS TECHNOLOGY", {640, 214}, 9, kPrint);
+  board.shaded_box(258, 770, 84, 20, 5, kYellow, {164, 148, 82});
+  board.shaded_box(334, 948, 94, 24, 5, kYellow, {164, 148, 82});
+  board.shaded_box(348, 640, 76, 16, 6, {224, 120, 40}, {170, 82, 24});
+  board.disc({262, 864}, 27, {186, 186, 182}); // the tape receiver's trimmer
+  board.disc({262, 864}, 11, {206, 178, 90});
+  board.box(251, 861, 22, 6, 1, {90, 80, 50});
+  for (int row = 0; row < 5; ++row) {
+    board.resistor(618, 340 + row * 17, 52);
+    board.resistor(520, 412 + row * 14, 40);
+    board.resistor(300, 708 + row * 12, 44);
+    board.resistor(110, 690 + row * 22, 44);
+  }
 
-  // the display behind its red window, and the keypad's plate
-  board.box(478, 340, 436, 106, 5, {18, 18, 20});
-  board.shaded_box(486, 348, 420, 90, 3, {52, 10, 12}, {30, 5, 8});
+  // the display behind its black window, and the keypad's plate
+  board.box(480, 494, 246, 78, 3, {8, 8, 10});
+  board.shaded_box(484, 498, 238, 70, 2, {46, 9, 11}, {24, 5, 7});
   for (std::size_t digit = 0; digit < kDigits; ++digit) {
-    constexpr double kPitch = 62;
-    constexpr double kGap = 26; // between the address and the data
-    const double x = 520 + static_cast<double>(digit) * kPitch + (digit >= 4 ? kGap : 0);
+    constexpr double kPitch = 36;
+    constexpr double kGap = 12; // between the address and the data
     BoardPanel::Digit shape;
-    shape.centre = {x, 393};
-    shape.height = 56;
+    shape.centre = {508 + static_cast<double>(digit) * kPitch + (digit >= 4 ? kGap : 0), 533};
+    shape.height = 42;
     panel.add_digit(shape);
   }
-  board.shaded_box(478, 470, 436, 440, 8, {40, 40, 44}, {26, 26, 30});
+  board.shaded_box(500, 604, 232, 350, 6, {30, 30, 33}, {16, 16, 18});
 
   boards::PadLook look;
-  look.left = 500;
-  look.top = 492;
-  look.pitch_x = 101;
-  look.pitch_y = 69;
-  look.width = 88;
-  look.height = 52;
+  look.left = 512;
+  look.top = 658;
+  look.pitch_x = 54;
+  look.pitch_y = 49;
+  look.width = 46;
+  look.height = 38;
+  look.plain = {{38, 38, 42}, {244, 244, 240}};
+  look.modifier = look.plain;
+  look.accent = look.plain;
   add_pad(panel, keyboard_rows(), look);
 
   BoardPanel::Key step;
   step.control = "Switch SST";
   step.kind = BoardPanel::Key::Kind::Slide;
   step.x = look.left + 3 * look.pitch_x;
-  step.y = look.top + 14;
+  step.y = look.top + 8;
   step.width = look.width;
-  step.height = 30;
-  board.text("SST", {step.x + 18, step.y - 9}, 9, kPrint);
-  board.text("ON", {step.x + 72, step.y - 9}, 9, kPrint);
+  step.height = 22;
+  board.text("SST", {step.x + 12, step.y - 8}, 9, kPrint);
+  board.text("ON", {step.x + 38, step.y - 8}, 9, kPrint);
   panel.add_key(step);
 }
 
@@ -234,9 +252,9 @@ public:
   explicit Kim1(const CoreCreateParams& params)
       : BoardMachine({"KIM-1", "kim1", kClockHz, kFrameCycles, kDigits, static_cast<int>(kDigits) + 1, kPictureWidth,
                       kPictureHeight, kBoardGreen},
-                     keyboard_rows(), {"kim", "kim1", "hex", "ptp", "txt", "bin", "prg"}, read_program),
+                     keyboard_rows(), {"kim", "hex", "ptp", "txt", "bin", "prg"}, read_program),
         memory_(memory_of(params.sync_settings.get_string("ram"))), link_{this},
-        cpu_(link_, devices::M6502Variant::Nmos6502), cassette_({"kim", "kim1"}, read_cassette, clock_, kClockHz),
+        cpu_(link_, devices::M6502Variant::Nmos6502), cassette_({"kim"}, read_cassette, clock_, kClockHz),
         debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
         bus_([this](std::uint16_t address) { return peek(address); },
              [this](std::uint16_t address, std::uint8_t value) { poke(address, value); }),
@@ -255,6 +273,7 @@ public:
     add_domain(bus_);
     add_domain(small_ram_domain_);
     add_domain(rom_domain_);
+    add_domain(display_domain_);
     offer<TapeDeckStatus>(cassette_);
     offer<DriveLight>(cassette_);
     offer_debugger(debug_);

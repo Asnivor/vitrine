@@ -43,6 +43,7 @@
 #include "devices/storage/program/atom_atm/atm.h"
 #include "devices/storage/program/comx/comx_program.h"
 #include "devices/storage/program/headersave/headersave.h"
+#include "devices/storage/tape/formats/kim_tape/kim_tape.h"
 #include "devices/storage/program/mtx_run/mtx_run.h"
 #include "devices/storage/program/ordos/ordos.h"
 #include "devices/storage/program/super80_ql/super80_ql.h"
@@ -689,7 +690,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"qlrom", "QL cartridge ROM", Kind::Cartridge, "rom bin", "ql", whole<is_ql_rom, kContents>, kRomMark},
     Format{"cpcrom", "Amstrad CPC expansion ROM", Kind::Cartridge, "rom", "amstradcpc", cpc_rom, kRomMark},
     Format{"ti99rom", "TI-99/4A command module ROM", Kind::Cartridge, "g c d", "ti99", nullptr, ""},
-    Format{"rom", "ROM, or plain memory", Kind::Cartridge, "rom bin crt cv sg col ccc dgn mx1 mx2 m5 m7 a0 b0 e0 20 40 60 70 f128 pac rmm edd bx epr 63", "",
+    Format{"rom", "ROM, or plain memory", Kind::Cartridge, "rom bin crt cv sg col ccc dgn mx1 mx2 m5 m7 a0 b0 e0 20 40 60 70 f128 pac rmm edd bx epr 63 z26 z25 z24 z12 z13 z14 z15", "",
            nullptr, ""},
     // ---- snapshots
     Format{"z80", "Z80 snapshot (ZX Spectrum)", Kind::Snapshot, "z80", "zxspectrum", whole<devices::zx::is_z80, kContents>,
@@ -754,7 +755,16 @@ const auto kFormats = std::to_array<Format>({
            probe<comx_program<devices::kTmc600Format>>, kHeader},
     Format{"chip8", "CHIP-8 program", Kind::Program, "ch8 c8 c8x", "vip telmac elf2", nullptr, ""},
     Format{"cosmac", "CDP1802 program", Kind::Program, "hex ram cos", "vip elf2 telmac comx35 pecom tmc600", nullptr, ""},
-    Format{"prg", "PRG program (Commodore)", Kind::Program, "prg", "c64 c128 vic20 c16 pet cbm2", nullptr, ""},
+    Format{"prg", "PRG program (Commodore)", Kind::Program, "prg", "c64 c128 vic20 c16 pet cbm2 kim1 sym1 aim65", nullptr, ""},
+    Format{"kim", "KIM tape file (KIM-1, SYM-1, AIM 65)", Kind::Program, "kim", "kim1 sym1 aim65",
+           probe<devices::is_kim_tape>, kHeader},
+    Format{"boardtext", "Memory as text (single-board computers)", Kind::Program, "hex ptp txt",
+           "kim1 sym1 aim65 tec1 pmi80 lc80 mk14 instructor50", nullptr, ""},
+    // One byte says so, and an address that fits: other files can have those too.
+    Format{"instructorpgm", "PGM program (Instructor 50)", Kind::Program, "pgm", "instructor50",
+           [](Data d, std::uint64_t size) {
+             return size >= 0x100 && size <= 0x8000 && d.size() >= 3 && d[0] == 0xC5 &&
+                            std::uint64_t{d[1]} * 256 + d[2] < size ? kSize : kNo; }, kBySize},
     Format{"microbee", "Microbee program", Kind::Program, "bee com mwb", "microbee", nullptr, ""},
     // ---- music
     Format{"ay", "AY music (ZX Spectrum, Amstrad CPC)", Kind::Music, "ay", "jukebox", [](Data d, std::uint64_t) {

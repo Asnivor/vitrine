@@ -2,6 +2,14 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "cores/applix/applix.h"
+#include "cores/boards/aim65.h"
+#include "cores/boards/instructor50.h"
+#include "cores/boards/kim1.h"
+#include "cores/boards/lc80.h"
+#include "cores/boards/mk14.h"
+#include "cores/boards/pmi80.h"
+#include "cores/boards/sym1.h"
+#include "cores/boards/tec1.h"
 #include "cores/cortex/cortex.h"
 #include "cores/dai/dai.h"
 #include "cores/pegasus/pegasus.h"
@@ -145,7 +153,8 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &dai_factory(), &pegasus_factory(), &applix_factory(), &triton_factory(), &cortex_factory(),
       &poly1_factory(), &vip_factory(), &elf2_factory(), &telmac_factory(), &comx35_factory(),
       &pecom_factory(), &tmc600_factory(), &phc25_factory(), &rx78_factory(), &smc777_factory(),
-      &fp1100_factory(), &multi8_factory(), &jukebox_factory(),
+      &fp1100_factory(), &multi8_factory(), &kim1_factory(), &sym1_factory(), &aim65_factory(), &mk14_factory(),
+      &tec1_factory(), &pmi80_factory(), &lc80_factory(), &instructor50_factory(), &jukebox_factory(),
       &testcore_factory(),
   });
   return kCores;

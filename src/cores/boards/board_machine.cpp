@@ -38,7 +38,8 @@ BoardMachine::BoardMachine(const Description& description, std::vector<MatrixRow
                            std::vector<std::string> program_types, ProgramReader reader)
     : MachineBase(description.name, description.clock_hz, description.frame_cycles),
       keyboard_(controller_, std::move(rows)), digits_(description.digits, description.digit_share),
-      panel_(description.width, description.height, description.board), style_(description.style),
+      panel_(description.width, description.height, description.board), shown_(description.digits),
+      display_domain_("Display", std::span(shown_), false), style_(description.style),
       program_slot_(
           {"program", "Program (straight into memory)", std::move(program_types), false},
           [reader](std::span<const std::uint8_t> image, const std::string& name) {
@@ -87,6 +88,7 @@ void BoardMachine::begin_board_frame(const emu::InputFrame& input) {
 
 emu::FrameResult BoardMachine::end_board_frame(emu::RunFlags flags, std::span<const std::uint8_t> lamps) {
   digits_.end_frame(clock_, frame_cycles_);
+  read_display();
   if (flags.render_video) {
     for (std::size_t index = 0; index < panel_keys_.size(); ++index) {
       const bool slide = panel_.keys()[index].kind == BoardPanel::Key::Kind::Slide;
@@ -108,6 +110,16 @@ void BoardMachine::sync_board(emu::StateArchive& archive) {
   archive.section("board", 1, [&] { archive.sync("program_wait", program_wait_); });
   digits_.sync_state(archive, "digits");
   program_slot_.sync_state(archive);
+}
+
+std::uint8_t BoardMachine::digit_shown(std::size_t digit) const {
+  return static_cast<std::uint8_t>(digits_.visible(digit) & 0xFF);
+}
+
+void BoardMachine::read_display() {
+  for (std::size_t digit = 0; digit < shown_.size(); ++digit) {
+    shown_[digit] = digit_shown(digit);
+  }
 }
 
 void BoardMachine::check_program(const Program& program) {

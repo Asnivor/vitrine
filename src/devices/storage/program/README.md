@@ -18,5 +18,6 @@ core puts it into memory, and the media library shows it (`src/media/contents/pr
 | `vz/` | the VTech Laser's and VZ's `.vz` | MAME `vtech1.cpp` (GPL-2.0-or-later); was in the core |
 | `cosmac/` | the CDP1802 machines' `.hex`, `.ram`, `.bin` and CHIP-8 files | RCA's and Netronics' listings |
 | `comx/` | the COMX-35's `.comx`, the Pecoms' `.pecom` and the TMC-600's `.tmc600` | the files themselves |
+| `memory_image/` | memory as text: Intel HEX, MOS paper tape and typed listings | the makers' descriptions |
 
 The tests are the cores' own, `trs80_cmd/tests`, `tests/unit/media/snapshot_tests.cpp` (`vz`) and `tests/unit/media/program_tests.cpp`.

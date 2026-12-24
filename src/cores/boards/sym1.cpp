@@ -223,7 +223,7 @@ public:
   explicit Sym1(const CoreCreateParams& params)
       : BoardMachine({"SYM-1", "sym1", kClockHz, kFrameCycles, kDigits, static_cast<int>(kDigits) + 2, kPictureWidth,
                       kPictureHeight, kBoardGreen},
-                     keyboard_rows(), {"kim", "sym", "hex", "ptp", "txt", "bin", "prg"}, read_program),
+                     keyboard_rows(), {"kim", "hex", "ptp", "txt", "bin", "prg"}, read_program),
         ram_(static_cast<std::size_t>(std::stoi(params.sync_settings.get_string("ram"))) * 1024), link_{this},
         cpu_(link_, devices::M6502Variant::Nmos6502), cassette_({"kim"}, read_cassette, clock_, kClockHz),
         debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
@@ -252,6 +252,7 @@ public:
     add_domain(bus_);
     add_domain(system_ram_domain_);
     add_domain(rom_domain_);
+    add_domain(display_domain_);
     offer<TapeDeckStatus>(cassette_);
     offer<DriveLight>(cassette_);
     offer_debugger(debug_);
