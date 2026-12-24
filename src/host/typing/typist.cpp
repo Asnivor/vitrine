@@ -616,8 +616,8 @@ Typist::Typist(emu::Core& core, std::string_view system)
   for (const auto& button : core.controller().buttons()) {
     names_.push_back(button.name);
   }
-  // The Model 100's sisters are marked otherwise, the Olivetti M10 by its country too.
-  if (system == "m100" && find("'") == kNone) {
+  // The Model 100's sisters are marked otherwise, the Olivetti M10 by its country too; the SPC-1500 unlike the SPC-1000.
+  if ((system == "m100" && find("'") == kNone) || system == "spc1000") {
     learn_legends(core.service<emu::OnScreenKeyboard>());
   }
 }

@@ -65,7 +65,7 @@ constexpr std::uint8_t kIplRom = 0x02; // or the BASIC ROM
 constexpr std::uint8_t kMotorPulse = 0x80;
 // The 8255's port C.
 constexpr int kTapeOut = 0x01;
-constexpr int kFortyColumns = 0x04;
+constexpr int kFortyColumns = 0x40; // bit 2 is for 400 lines, which the switch at the back sets here
 constexpr int kOnePlane = 0x20;
 constexpr int kPrinterStrobe = 0x80; // low
 
@@ -381,7 +381,7 @@ private:
 
   [[nodiscard]] std::uint8_t read_keys(std::size_t line) {
     polled_ = true;
-    return line < kKeyLines ? static_cast<std::uint8_t>(~keyboard_.line(line)) : 0xFF;
+    return line < kKeyLines ? static_cast<std::uint8_t>(keyboard_.line(line)) : 0; // a key pressed reads as one
   }
 
   // ---- the AY's ports: the joystick with two switches, the ROM and the recorder's motor ----

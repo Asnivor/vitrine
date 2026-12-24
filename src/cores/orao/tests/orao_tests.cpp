@@ -133,8 +133,7 @@ TEST_CASE("Orao boots and calculates (local)", "[orao][local]") {
       }
       machine.run(60);
       type(machine, "PRINT 6*7\n");
-      machine.run(150);
-      CHECK(shows(machine, "42"));
+      CHECK(machine.run_until([&] { return shows(machine, "42"); }, 600));
       CHECK(machine.lit_pixels() > 300);
     }
   }

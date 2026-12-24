@@ -104,7 +104,8 @@ TEST_CASE("SPC-1000 keys give their characters (local)", "[spc1000][local]") {
     INFO("key " << character);
     const char name = static_cast<char>(character >= 'a' && character <= 'z' ? character - 'a' + 'A' : character);
     machine.press({std::string("Key ") + name}, 6, 6);
-    CHECK(machine.peek(kFree) == static_cast<std::uint8_t>(character));
+    // the won sign, on the key with the backslash, has the code of a bar
+    CHECK(machine.peek(kFree) == static_cast<std::uint8_t>(character == '\\' ? '|' : character));
   }
   const std::string_view keys = "1234567890-^\\@[;:],./";
   const std::string_view shifted = "!\"#$%&'() =~|`{+*}<>?";
@@ -196,7 +197,7 @@ TEST_CASE("SPC-1000 VDP unit, joystick and printer (local)", "[spc1000][local]")
     const auto bytes = machine.session().core().service<emu::Printer>()->printed();
     printed.append(bytes.begin(), bytes.end());
   }
-  CHECK(printed.starts_with("HI"));
+  CHECK(printed == "hi\n");
 
   type(machine, "10 OUT 16384,14:POKE 53248,INP(16385):GOTO 10\nRUN\n");
   machine.run(10);

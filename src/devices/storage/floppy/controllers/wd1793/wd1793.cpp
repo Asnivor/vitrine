@@ -71,6 +71,7 @@ namespace {
 // The cells of a byte; and those from an ID's sync to its first byte (3 x A1, FE) and to the first data byte: the ID (3 x
 // A1, FE, C H R N, CRC), gap 2's 22 bytes, 12 sync bytes and the data mark (3 x A1, FB), so the head must pass the ID first.
 constexpr int kCellsPerByte = 16;
+constexpr std::uint8_t kUpdateTrack = 0x10; // in the three step commands
 constexpr int kIdSyncCells = 4 * kCellsPerByte;
 constexpr int kIdToDataCells = 44 * kCellsPerByte;
 
@@ -242,6 +243,10 @@ void Wd1793::begin_type1(std::uint8_t cmd) {
     break;
   default: break;
   }
+  // Going out with the head at track 0 already, the chip makes its track register 0 (the datasheet's flowchart).
+  if (cmd >= 0x20 && seek_target_cyl_ < 0 && (cmd & kUpdateTrack) != 0) {
+    track_reg_ = 0;
+  }
   seek_target_cyl_ = std::max(seek_target_cyl_, 0);
   step_dir_ = seek_target_cyl_ >= cur ? 1 : -1;
   timer_ = cycles_per_step_;
@@ -387,7 +392,11 @@ void Wd1793::tick_seek(int cpu_cycles) {
   if (d != nullptr) {
     d->step(seek_target_cyl_ > cur);
   }
-  track_reg_ = u8(d != nullptr ? d->current_cylinder() : 0);
+  if (command_ < 0x20) {
+    track_reg_ = u8(d != nullptr ? d->current_cylinder() : 0);
+  } else if ((command_ & kUpdateTrack) != 0) { // a step leaves the register alone without this
+    track_reg_ = u8(track_reg_ + step_dir_);
+  }
   timer_ = cycles_per_step_;
 }
 
@@ -615,7 +624,7 @@ void Wd1793::start_paced_address(const MfmTrack& track) {
   sector_reg_ = s.c;
   state_ = State::ReadAddress;
   xfer_paced_ = true;
-  plan_paced_read(track, id_cell(*next) + kIdSyncCells, kIdSyncCells, xfer_.size());
+  plan_paced_read(track, id_cell(*next) + kIdSyncCells, kIdSyncCells, xfer_.size() + 1); // and a byte more to the end
 }
 
 void Wd1793::start_write_sector() {

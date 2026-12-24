@@ -200,9 +200,11 @@ TEST_CASE("APF BASIC keeps a program on a disk (local)", "[apf]") {
   INFO(screen(machine));
   type(machine, "10 PRINT 17+25\nSAVE \"TEST\"\n");
   machine.run(60 * 20);
-  type(machine, "NEW\n");
-  type(machine, "RUN \"TEST\"\n");
+  type(machine, "10 PRINT 3\n");
+  type(machine, "RUN \"TEST\"\n"); // which only fetches it
   machine.run(60 * 20);
+  type(machine, "RUN\n");
+  machine.run(60);
   CHECK(shows(machine, "42"));
   const auto written = machine.session().core().service<emu::MediaBay>()->written(machine.slot("disk1"), 0);
   REQUIRE(written.has_value());
@@ -224,7 +226,7 @@ TEST_CASE("APF Imagination Machine loads a tape (local)", "[apf]") {
   CHECK_FALSE(shows(machine, "ERROR"));
   type(machine, "LIST\n");
   machine.run(120);
-  CHECK(shows(machine, "PRINT"));
+  CHECK(shows(machine, "POKE"));
 }
 
 TEST_CASE("APF cartridges start (local)", "[apf]") {

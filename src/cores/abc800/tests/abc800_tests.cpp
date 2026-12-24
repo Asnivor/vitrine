@@ -185,9 +185,11 @@ TEST_CASE("ABC 800 models save a program on tape and load it again (local)", "[a
 TEST_CASE("ABC 800 models list a disk, save on it and load that again (local)", "[abc800][disk]") {
   struct Disk {
     const char* unit;
+    const char* name; // to BASIC
     const char* file;
   };
-  constexpr Disk kDisks[] = {{"abc830", "abc830_flop/demo11/demo11.dsk"}, {"abc832", "abc832_flop/abc832/abc832.img"}};
+  constexpr Disk kDisks[] = {{"abc830", "MO0:", "abc830_flop/demo11/demo11.dsk"},
+                             {"abc832", "MF0:", "abc832_flop/abc832/abc832.img"}};
   for (const char* model : kModels) {
     for (const Disk& disk : kDisks) {
       DYNAMIC_SECTION(model << " with " << disk.unit) {
@@ -195,12 +197,12 @@ TEST_CASE("ABC 800 models list a disk, save on it and load that again (local)", 
         machine.run(kStartFrames);
         machine.insert_file("disk0", kSoftware / disk.file);
         machine.run(50);
-        type(machine, "10 PRINT 1234+1\nSAVE DR0:PROV\n");
+        type(machine, std::string("10 PRINT 1234+1\nSAVE ") + disk.name + "PROV\n");
         machine.run(400);
         INFO(screen(machine));
         const auto written = machine.session().core().service<emu::MediaBay>()->written(machine.slot("disk0"), 0);
         REQUIRE(written.has_value());
-        type(machine, "NEW\nLOAD DR0:PROV\n");
+        type(machine, std::string("NEW\nLOAD ") + disk.name + "PROV\n");
         machine.run(300);
         type(machine, "RUN\n");
         machine.run(50);

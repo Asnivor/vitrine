@@ -493,3 +493,23 @@ TEST_CASE("WD1793: a paced read takes as long as the flux track's timing says", 
   CHECK(slow > fast * 102 / 100); // 3% longer, give or take the polling
   CHECK(slow < fast * 104 / 100);
 }
+
+TEST_CASE("WD1793: a step changes the track register only when told to, and a step out at track 0 makes it 0",
+          "[floppy][wd1793]") {
+  Rig rig(make_raw());
+  const auto step = [&](std::uint8_t command) {
+    rig.fdc.write_command(command);
+    for (int i = 0; i < 1'000'000 && (rig.fdc.read_status() & kBusy) != 0; ++i) {
+      rig.fdc.clock(16);
+    }
+    return rig.fdc.read_track();
+  };
+  rig.seek(0, 0);
+  CHECK(step(0x50) == 1); // in, with the register
+  CHECK(step(0x40) == 1); // in, without
+  CHECK(step(0x70) == 0);
+  CHECK(step(0x60) == 0); // now at track 0
+  rig.fdc.write_track(6);
+  CHECK(step(0x60) == 6);
+  CHECK(step(0x70) == 0);
+}

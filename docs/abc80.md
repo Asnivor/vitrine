@@ -5,8 +5,8 @@ in Motala from 1978.
 
 ## 1. Status
 
-Written (2026-12-24); **not built or run yet**. What follows is what the code does, from the ROMs, MAME's driver and
-photographs. §8 will say what has been run.
+Working (2026-12-24): tapes in real time and accelerated, the games as `.bac` files, saving on a disk and loading it
+again. To BASIC the ABC 830's drives are `MO0:` and `MO1:`; another name gives `ERR 42`.
 
 - **Machine.** Z80 at 3 MHz, 16K of memory with 16K more on a card, three versions of the BASIC.
 - **Picture.** 40 by 24 characters and blocks, from the machine's own counters' PROMs and character generator.

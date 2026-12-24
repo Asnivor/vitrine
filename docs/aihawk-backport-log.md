@@ -974,3 +974,14 @@ end there: DE without DD, no data.
 
 **Evidence:** Electronic Arts' loader (*Super Boulder Dash*, *One-on-One*, IBM PC) wants ST0 40h, ST1 20h, ST2 0 of such sectors.
 `[upd765]` "uPD765 Read Data of a sector whose ID has a CRC error ends there with Data Error alone".
+
+## 2026-12-24 21:15 +0000: the WD1793's steps and its track register
+
+The Step, Step In and Step Out commands set the track register to the head's place whether or not the command asked for it (bit 4).
+By the data sheet they leave it alone without the bit and add or take one with it; and going out with the head at track 0 already, the
+chip makes the register 0.
+
+**Vitrine:** `src/devices/storage/floppy/controllers/wd1793/wd1793.cpp`.
+
+**Evidence:** Luxor's disk controller (ABC 800 with the ABC 832) writes 6 to the register and steps out until it reads 0: it did so for
+ever. `[wd1793]` "WD1793: a step changes the track register only when told to, and a step out at track 0 makes it 0".

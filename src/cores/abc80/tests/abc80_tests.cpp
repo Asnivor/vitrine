@@ -209,7 +209,7 @@ TEST_CASE("ABC 80 lists and runs a disk's programs and writes to it (local)", "[
   machine.run(kStartFrames);
   machine.insert_file("disk0", kSoftware / "abc80_flop/abcbook/abcbook.dsk");
   machine.run(50);
-  type(machine, "10 PRINT 1234+1\nSAVE DR0:PROV\n");
+  type(machine, "10 PRINT 1234+1\nSAVE MO0:PROV\n");
   machine.run(300);
   INFO(screen(machine));
   CHECK_FALSE(shows(machine, "FEL"));
@@ -217,7 +217,7 @@ TEST_CASE("ABC 80 lists and runs a disk's programs and writes to it (local)", "[
   const auto written = machine.session().core().service<emu::MediaBay>()->written(slot, 0);
   REQUIRE(written.has_value());
   CHECK(written->image.size() == 163'840);
-  type(machine, "NEW\nLOAD DR0:PROV\n");
+  type(machine, "NEW\nLOAD MO0:PROV\n");
   machine.run(200);
   type(machine, "RUN\n");
   machine.run(50);

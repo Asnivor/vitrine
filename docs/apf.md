@@ -87,7 +87,8 @@ alone.
 `CSAVE` on a recording tape, `CLOAD` and `RUN` give the program back.
 
 Disks: no disk image has turned up. `INIT` waited for ever, as it looks for the controller to be busy after a restore that
-has nothing to do; that is changed, and the disk test covers it.
+has nothing to do; that is changed, and the disk test covers it. `INIT` prepares a disk, `SAVE "NAME"` keeps the program and
+`RUN "NAME"` only fetches it: a second `RUN` starts it. This BASIC has no `NEW`.
 
 Speed: 18 to 25 times the machine's.
 

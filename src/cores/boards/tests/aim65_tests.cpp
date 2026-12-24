@@ -98,7 +98,7 @@ TEST_CASE("AIM 65 BASIC works out a sum (local)", "[aim65][local]") {
 
 TEST_CASE("AIM 65 programs as typed text", "[aim65]") {
   TestMachine machine("aim65", "aim65");
-  machine.insert("program", bytes(";060200EE10034C0002014F\n;0000010001\n"), "counter.ptp");
+  machine.insert("program", bytes(";060200EE10034C00020157\n;0000010001\n"), "counter.ptp");
   machine.run(400);
   CHECK(machine.memory(0x200, 6) == kCounter);
 }

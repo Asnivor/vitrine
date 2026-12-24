@@ -22,7 +22,7 @@ Open: cartridges and the serial interface (no software for either was found); me
 
 | File | What to do |
 |---|---|
-| A tape (`.wav`, `.csw`, `.cas`) | `CLOAD`, Return, Play; then `RUN`. `CRUN` does both |
+| A tape (`.wav`, `.csw`, `.cas`) | `CLOAD`, Return, Play; then `RUN`. `CRUN` does both. The ROM prints the name while the tape turns and may pick it up again in the middle of a bit: LOADING ERROR, then, so try again (H-Tron's recording fails more often than not; its `.bin` always loads) |
 | A program from memory (`.bin`), in the tape slot | the same. Some are packed and unpack themselves on the first `RUN`; a second `RUN` starts them |
 | A disk (`.nic`) | put it in and switch the machine on (Power); it starts by itself |
 

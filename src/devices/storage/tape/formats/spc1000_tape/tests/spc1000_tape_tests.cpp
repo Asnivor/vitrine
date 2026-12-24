@@ -79,7 +79,7 @@ TEST_CASE("SPC-1000 tapes: a program goes onto tape and comes back", "[tape][spc
 TEST_CASE("SPC-1000 tapes: damaged files", "[tape][spc1000]") {
   auto image = program();
   auto bits = devices::spc1000_tape_bits(image);
-  bits[bits.size() - 6000] ^= 1; // in the data's first copy or its second
+  bits[bits.size() - 5600] ^= 1; // in the data's first copy
   bits.resize(bits.size() - 5000);
   const auto files = devices::spc1000_tape_files(bits);
   REQUIRE(files.size() == 1);

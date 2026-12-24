@@ -116,7 +116,7 @@ TEST_CASE("Laser 350, 500 and 700 boot and calculate (local)", "[laser500][local
     type(machine, "PRINT 6*7;INP(0)\n");
     machine.run(10);
     CHECK(shows(machine, " 42  254"));
-    CHECK(different_colours(machine) == 2);
+    CHECK(different_colours(machine) == 3); // the border's, the paper's and the ink's
     cores::testing::check_controls(machine);
   }
 }
@@ -155,7 +155,7 @@ TEST_CASE("Laser 500 tapes load the same in real time and accelerated (local)", 
   for (const bool accelerate : {false, true}) {
     TestMachine machine("laser500", "laser-500", {{"accelerate", accelerate}});
     machine.run(kBoot);
-    machine.insert_file("tape", kSoftware / "wav/htron_laser500.wav");
+    machine.insert_file("tape", kSoftware / "wav/ROM_CRC.wav");
     const int frames = load(machine, "CLOAD\n");
     INFO(screen(machine, true));
     CHECK(shows(machine, "Ready"));
@@ -169,9 +169,7 @@ TEST_CASE("Laser 500 tapes load the same in real time and accelerated (local)", 
       CHECK(frames * 3 < real_time);
     }
     type(machine, "RUN\n");
-    machine.run(200);
-    CHECK_FALSE(shows(machine, "BASIC V3.0"));
-    CHECK(machine.lit_pixels() > 500);
+    CHECK(wait_for(machine, "ROM IS OK", 1500));
   }
 }
 

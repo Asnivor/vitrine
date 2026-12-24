@@ -368,7 +368,7 @@ private:
       }
     }
     if ((address & kMoreLines) == 0) {
-      down |= keyboard_.line(kFirstLines + ((~address >> 8) & 3u));
+      down |= keyboard_.line(kFirstLines + ((address >> 8) & 3u));
     }
     return static_cast<std::uint8_t>((~down & kKeyContacts) | kTapeIn);
   }
