@@ -23,9 +23,9 @@ Within a group the order is easiest and best supplied first, so that whatever is
 | 10 | [Korea, Hong Kong and Brazil](#asia) | Samsung SPC-1000 and SPC-1500; CCE MC-1000 (the GEM 1000); VTech Laser 350, 500 and 700; Excalibur 64 | a free place |
 | 11 | [MS-DOS machines that aren't PC compatible](#dos8088) | ACT Apricot PC, Xi, F1 and Portable; Victor 9000 (Sirius 1); Zenith Z-100; NEC PC-100 | a free place |
 | 12 | [Japanese 6800 and 6809 machines](#japan68) | Hitachi Basic Master Jr and Level 3 and S1; National JR-100 and JR-200 | a free place |
-| 13 | [Czechoslovakia, East Germany and Estonia](#easta) | IQ 151; Ondra; Robotron A 5105; Juku E5101 | a free place |
+| 13 | [Czechoslovakia, East Germany and Estonia](#easta) | IQ 151; Ondra; Robotron A 5105; Juku E5101 | done |
 | 14 | [S-100 and Heathkit machines](#s100) | Processor Technology Sol-20; MITS Altair 8800; IMSAI 8080; Heathkit H8 and H89 | a free place |
-| 15 | [European Z80 school and office machines](#z80eu) | Research Machines 380Z and 480Z; Tiki 100 (Kontiki); Triumph-Adler alphaTronic PC; MUPID II | a free place |
+| 15 | [European Z80 school and office machines](#z80eu) | Research Machines 380Z and 480Z; Tiki 100 (Kontiki); Triumph-Adler alphaTronic PC; MUPID II | done, but for the MUPID (no software) |
 | 16 | [Epson HX-20 and Sega AI Computer](#epsonsega) | Epson HX-20; Sega AI Computer | a free place |
 | 17 | [Single-board computers](#boards) | KIM-1, SYM-1, AIM-65; MK14; TEC-1; PMI-80; LC 80; Signetics Instructor 50 | a free place |
 | 18 | [Soviet machines, second part](#ussr3) | DVK-2 and DVK-3; UT-88; Micro-80; Partner 01.01; Irisha | redlib-a merged (the PDP-11 processor) |

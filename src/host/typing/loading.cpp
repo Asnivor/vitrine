@@ -1178,13 +1178,13 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
       if (tape || one_of(ext, "cvz p 81 o gtp gal ptp pri caq tap kcc kcb tp2 kcm sss 853 854 855 lod rks rk")) {
         script += "{Play}";
       }
-      if (one_of(core, "alphatronic galaksija sc3000 pc88 tvc primo vg5000 pasopia phc25 rx78")) {
+      if (one_of(core, "galaksija sc3000 pc88 tvc primo vg5000 pasopia phc25 rx78")) {
         script += "{Tape}RUN\n";
       }
       if (core == "aquarius") {
         script += "{Tape}RUN\n";
       }
-      if (tape && one_of(core, "comx35 pecom tmc600")) {
+      if (tape && one_of(core, "alphatronic comx35 pecom tmc600")) {
         script += "{Tape}RUN\n";
       }
       if (core == "zx81" && !zx81_starts_itself(data)) {
