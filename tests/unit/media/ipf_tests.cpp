@@ -195,7 +195,7 @@ TEST_CASE("Media: real IPFs of every machine we have show their sectors (local)"
       INFO(f.path().filename().string());
       const auto m = media::open_medium_file(f.path());
       const auto map = media::disk_map(m);
-      CHECK(map.tracks.size() > 40);
+      CHECK(map.tracks.size() >= 18); // a Spectrum game may use no more
       CHECK(map.sectors > 0);
       ++disks;
     }

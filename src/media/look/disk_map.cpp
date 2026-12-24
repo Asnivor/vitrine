@@ -46,17 +46,19 @@ std::vector<IdField> id_fields(const devices::MfmTrack& track) {
   devices::WeakBitRng rng(1);
   devices::MfmTrackReader reader(track, rng);
   std::vector<IdField> out;
+  std::vector<int> marks; // of every kind: a game's own format may have none that is an ID's
   int at = 0;
-  for (int turns = 0; turns < 4096; ++turns) {
+  for (int most = 0; most < 4096; ++most) {
     std::uint8_t mark = 0;
     int syncs = 0, start = 0;
     if (!reader.find_address_mark(at, mark, syncs, start)) {
       break;
     }
     start %= std::max(1, track.cell_count());
-    if (std::ranges::find(out, start, &IdField::start) != out.end()) {
+    if (std::ranges::find(marks, start) != marks.end()) {
       break; // round again
     }
+    marks.push_back(start);
     if (mark == 0xFE) {
       const auto id = reader.read_bytes(at, 4);
       const auto check = reader.read_bytes(at, 2);
