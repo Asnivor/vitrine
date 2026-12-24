@@ -201,6 +201,22 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(coco.machines.front().core == "dragon");
   CHECK(coco.machines.front().preset == "coco");
   CHECK(coco.sure);
+  for (const auto& [folder, preset] : std::vector<std::pair<std::string, std::string>>{
+           {"Dragon Data Dragon Alpha - Demos (TOSEC-v2018-03-08)", "dragonpro"},
+           {"Eurohard Dragon 200-E", "dragon200e"},
+           {"Eurohard Dragon 200", "dragon200"},
+           {"Prologica CP-400", "cp400"},
+           {"Dynacom MX-1600", "mx1600"}}) {
+    INFO(folder);
+    const auto relative = recognise(folder + "/x.vdk", "x.vdk", {}, 0);
+    CHECK(relative.machines.front().core == "dragon");
+    CHECK(relative.machines.front().preset == preset);
+  }
+}
+
+TEST_CASE("The shelf tells a Dragon Beta's disk by its folder", "[shelf]") {
+  const auto beta = recognise("Dragon Data Dragon Beta/x.dmk", "x.dmk", {}, 0);
+  CHECK(beta.machines.front().core == "dragonbeta");
 }
 
 TEST_CASE("The presets the shelf asks for exist", "[shelf]") {

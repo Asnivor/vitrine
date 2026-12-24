@@ -267,13 +267,32 @@ std::string amstrad_disk(Bytes data, std::string_view name) {
   return file == nullptr ? std::string{} : "~150RUN\"" + file->name + "\n";
 }
 
-std::string dragon_disk(Bytes data, std::string_view name) {
+// `coco`: a Color Computer or a clone of it, with Disk BASIC; else a Dragon with DragonDOS, whose RUN starts machine
+// code as well. A disk of OS-9's, and a Dragon's with "OS" at its third sector, start with the DOS's own command.
+std::string dragon_disk(Bytes data, std::string_view name, bool coco) {
+  const std::string start = coco ? "~150DOS\n" : "~150BOOT\n";
+  try {
+    const auto medium = media::open_medium({data.begin(), data.end()}, std::string(name));
+    if (!medium.volumes.empty() && medium.volumes.front().files) {
+      constexpr std::uint64_t kStartSector = 2 * 256;
+      const auto& volume = medium.volumes.front();
+      const auto mark = volume.source->bytes(kStartSector, 2);
+      if (volume.files->name().starts_with("OS-9") || (!coco && mark[0] == 'O' && mark[1] == 'S')) {
+        return start;
+      }
+    }
+  } catch (const std::exception&) {
+    return start; // no disk that can be read
+  }
   const auto files = disk_files(data, name);
   const auto* file = main_file(files, "bas", "bin", "autoexec");
   if (file == nullptr) {
-    return "~150BOOT\n";
+    return start;
   }
-  return file->extension == "bin" ? "~150LOADM\"" + file->name + "\":EXEC\n" : "~150RUN\"" + file->name + "\n";
+  if (file->extension != "bin") {
+    return "~150RUN\"" + file->name + "\n";
+  }
+  return coco ? "~150LOADM\"" + file->name + "\":EXEC\n" : "~150RUN\"" + file->name + ".BIN\n";
 }
 
 // A Korvet's disk starts its CP/M by itself; the one program on it, if there is only one, is then named at the prompt.
@@ -436,6 +455,7 @@ constexpr Loading kLoading[] = {
     {"sc3000", "", kTapes, "~150LOAD\n"},
     {"pc88", "", kTapes, "~200CLOAD\n"},
     {"fm7", "", kTapes, "~200RUN\"\"\n"},
+    {"dragonbeta", "", "dmk vdk hfe", "~900{8}4/12/01 10:00:00\n"}, // OS-9 loads by itself, and asks the time
     {"msx", "", "dsk", "~600\n"}, // to "Enter date", which a disk without AUTOEXEC asks
     {"tvc", "", kTapes, "~500 ~100 LOAD\n"}, // the title waits for a key; a space before a command does no harm
     {"primo", "", "ptp pri wav csw", "~150LOAD\n"},
@@ -472,7 +492,10 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     return acorn_disk(data, name);
   }
   if (core == "dragon" && one_of(ext, "dsk vdk jvc")) {
-    return dragon_disk(data, name);
+    if (model == "DragonPro") {
+      return "~100D~60\n"; // the boot ROM's menu: D for a system disk, then Enter once it is in
+    }
+    return dragon_disk(data, name, !one_of(model, "Dragon32 Dragon64 Dragon200 Dragon200E TanoDragon"));
   }
   if ((core == "dragon" || core == "mc10") && tape) {
     return coco_program(data) == Program::Code ? "~150CLOADM:EXEC\n{Play}" : "~150CLOAD\n{Play}{Tape}RUN\n";

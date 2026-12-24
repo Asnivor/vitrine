@@ -239,6 +239,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     // the P2000T on a colour TV through its modulator; the P2000M's own monochrome monitor
     return find_bezel(sync.get_string("model") == "P2000M" ? "bwtv" : "tv");
   }
+  if (core == "dragonbeta") {
+    return find_bezel("cm8833"); // no monitor was ever sold for it: a colour RGB one of the time
+  }
   if (core == "dragon") {
     // a Dragon or a CoCo 2 through its modulator, on a TV; a CoCo 3 on its own CM-8 (RGB) or a TV (composite)
     const auto& model = sync.get_string("model");

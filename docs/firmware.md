@@ -201,6 +201,28 @@ file can also be chosen by hand for any id.
 | `coco.disk11` | Disk BASIC 1.1 (RS-DOS, Tandy Color Computer) | optional | no | `disk11.rom`, 8192, `10bdc5aa2d7d7f205f67b47b19003a4bd89defd1`, ideal |
 | `coco3.coco3` | Color Computer 3 Super Extended BASIC (NTSC) | optional | no | `coco3.rom`, 32768, `e0d82953fb6fd03768604933df1ce8bc51fc427d`, ideal |
 | `coco3.coco3p` | Color Computer 3 Super Extended BASIC (PAL) | optional | no | `coco3p.rom`, 32768, `631e383068b1f52a8f419f4114b69501b21cf379`, ideal |
+| `dragon.alpha_ba` | Dragon 64 BASIC, 32K mode, later version (Dragon 200, Tano Dragon, Dragon Professional) | optional | no | `alpha_ba.rom`, 16384, `1983b4fb398e3dd9668d424c666c5a0b3f1e2b69`, ideal |
+| `dragon.d200e_1` | Dragon 200-E BASIC (32K mode) | optional | no | `d200e_1.rom`, 16384, `628543ee8b47a56df2b2175cfb763c0051517b90`, ideal |
+| `dragon.d200e_2` | Dragon 200-E BASIC (64K mode) | optional | no | `d200e_2.rom`, 16384, `c25632f3c2cfd1af3ee26b2f233a1ce1eccc365d`, ideal |
+| `dragon.d200e_chars` | Dragon 200-E character generator | optional | no | `d200e_chars.rom`, 4096, `da5b756ba2a9c9ecebaa7daa8ba8bfd984d56a6f`, ideal |
+| `dragon.alpha_boot` | Dragon Professional (Alpha) boot ROM | optional | no | `alpha_bt_10.rom`, 8192, `4a5851aa66eb426e9bb0bba196f1e02d48156068`, ideal<br>`alpha_bt_04.rom`, 8192, `69ea376dbc7418f69e9e809b448d22a4de012344`, acceptable |
+| `coco.cp400` | Prologica CP 400 BASIC | optional | no | `cp400bas.rom`, 16384, `292c545da3c77978e043b00a3dbc317201d18c3b`, ideal |
+| `coco.cp450` | Prologica CP 450 Basic Disco 1.0 | optional | no | `cp450dsk.rom`, 8192, `827697fa5b755f5dc1efb054cdbbeb04e405405b`, ideal |
+| `coco.mx1600_bas` | Dynacom MX-1600 BASIC | optional | no | `mx1600bas.rom`, 8192, `70a464edf3a654ed4ffe687e6dee4f0d2acc758b`, ideal |
+| `coco.mx1600_ext` | Dynacom MX-1600 Extended BASIC | optional | no | `mx1600extbas.rom`, 8192, `9079a477c3f22e46cebb1e68b61df5bd607c71a4`, ideal |
+| `coco.lz64_bas` | LZ Color 64 BASIC | optional | no | `lzcolor64bas.rom`, 8192, `ad1beef9d6f095ada69f91d0b8ad75985172d86f`, ideal |
+| `coco.lz64_ext` | LZ Color 64 Extended BASIC | optional | no | `lzcolor64extbas.rom`, 8192, `7252de9df405ade453282e992eb1f1910adc8e50`, ideal |
+| `coco.cd6809_bas` | Codimex CD-6809 BASIC (1984) | optional | no | `cd6809bas84.rom`, 8192, `5cb5f1ffc983a85ba92af68b1d571b270f6db559`, ideal<br>`cd6809bas83.rom`, 8192, `c0fd689119e2619ec226a2d67aeeb32070c14e38`, acceptable |
+| `coco.cd6809_ext` | Codimex CD-6809 Extended BASIC (1984) | optional | no | `cd6809extbas84.rom`, 8192, `d572ce4497c115af53d2b0feeb52d3c7a7fec175`, ideal<br>`cd6809extbas83.rom`, 8192, `0cd4a3d9e4af1d0176964e35e3d15a9fa0e68ac4`, acceptable |
+| `coco.cd6809_disk` | Codimex CD-6809 Disk BASIC | optional | no | `cd6809dsk.rom`, 8192, `9b2eec25188bed4326b84739a666435884e4ddf4`, ideal |
+| `coco.ms1600` | Micro-SEP 1600 BASIC | optional | no | `ms1600.rom`, 32768, `6e709b8b44aa34a3235a889eb1c3615c0235c3d0`, ideal |
+
+## Dragon Beta (`dragonbeta`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `dragonbeta.boot` | Dragon Beta boot ROM (OS-9, 15.6.84) | **required** | no | `beta_bt.rom`, 16384, `141d9fcd2d187c305dff83fce2902a30072aed76`, ideal |
+| `dragonbeta.chars` | Dragon Beta character generator | **required** | no | `betachar.rom`, 8192, `8e2090d471dd97a53785a7f44a49d3c8c85b41f2`, ideal |
 
 ## Commodore 16/Plus 4 (`c16`)
 

@@ -6,6 +6,9 @@
 #include "host/session.h"
 #include "host/typing/loading.h"
 #include "host/typing/typist.h"
+#include "media/create/blank.h"
+#include "media/edit/edit.h"
+#include "media/medium/medium.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -131,6 +134,24 @@ TEST_CASE("A BBC disk's program is found in its catalogue", "[typing]") {
   CHECK(loading("bbcmicro", "a.ssd", disk("STOCK", 0x8023, 0, code)) == "~100CHAIN\"STOCK\"\n");
   CHECK(loading("bbcmicro", "a.ssd", disk("STOCK", 0x1900, 0, basic)) == "~100CHAIN\"STOCK\"\n");
   CHECK(loading("bbcmicro", "a.ssd", disk("ALIEN-I", 0x1900, 0, code)) == "~100*RUN ALIEN-I\n");
+}
+
+TEST_CASE("A Dragon's disk runs its program, or starts itself", "[typing]") {
+  const auto disk = [](std::string_view blank, std::string file, std::vector<std::uint8_t> contents) {
+    media::ImageEdit edit(media::open_medium(media::make_blank(*media::find_blank(blank), {}), "a.vdk"));
+    (void)edit.add(0, "", {std::move(file), std::move(contents), {}, {}});
+    return edit.image();
+  };
+  CHECK(loading("dragon", "a.vdk", disk("dragon", "GAME.BAS", {1, 2, 3})) == "~150RUN\"GAME\n");
+  CHECK(loading("dragon", "a.vdk", disk("dragon", "GAME.BIN", {1, 2, 3})) == "~150RUN\"GAME.BIN\n");
+  CHECK(loading("dragon", "a.vdk", disk("dragon", "NOTES.TXT", {1, 2, 3})) == "~150BOOT\n");
+  auto starts = disk("dragon", "GAME.BAS", {1, 2, 3});
+  starts[12 + 2 * 256] = 'O';
+  starts[12 + 2 * 256 + 1] = 'S';
+  CHECK(loading("dragon", "a.vdk", starts) == "~150BOOT\n");
+  CHECK(loading("dragon", "a.vdk", disk("os9", "game.bas", {1, 2, 3})) == "~150BOOT\n");
+  CHECK(loading("dragon", "a.vdk", disk("os9", "game.bas", {1, 2, 3}), {{"model", "CoCo"}}) == "~150DOS\n");
+  CHECK(loading("dragon", "a.vdk", disk("os9", "game.bas", {1, 2, 3}), {{"model", "DragonPro"}}) == "~100D~60\n");
 }
 
 TEST_CASE("A TR-DOS disk starts from the Pentagon's menu", "[typing]") {
