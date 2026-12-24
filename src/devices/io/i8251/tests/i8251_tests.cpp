@@ -60,6 +60,11 @@ TEST_CASE("The 8251 receives, and says when it was too late", "[devices][i8251]"
   CHECK(serial.read_data() == 2);
   serial.write_control(0x14);
   CHECK((serial.status() & I8251::kOverrun) == 0);
+  serial.receive(4, true);
+  CHECK((serial.status() & I8251::kFramingError) != 0);
+  CHECK(serial.read_data() == 4);
+  serial.write_control(0x14);
+  CHECK((serial.status() & I8251::kFramingError) == 0);
   serial.write_control(0x40);
   serial.receive(3);
   CHECK_FALSE(serial.receive_ready());
