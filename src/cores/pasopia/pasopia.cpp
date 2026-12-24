@@ -149,7 +149,7 @@ public:
                   clock_, kClockHz),
         pac_slots_{PacSlot({"pac1", "PAC socket 1", {"bin", "pac"}, true}),
                    PacSlot({"pac2", "PAC socket 2", {"bin", "pac"}, true})},
-        disks_(kClockHz), lights_(cassette_, disks_),
+        disks_(kClockHz), lights_(cassette_, disks_.station()),
         debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
         bus_([this](std::uint16_t address) { return peek(address); },
              [this](std::uint16_t address, std::uint8_t value) { poke(address, value); }) {
@@ -784,7 +784,7 @@ private:
   Cassette cassette_;
   std::array<PacSlot, 2> pac_slots_;
   pasopia::DiskUnit disks_;
-  pasopia::DriveLights lights_;
+  TapeAndDiskLight lights_;
   SlotBay bay_;
   bool disks_fitted_ = false;
   bool accelerate_ = true;

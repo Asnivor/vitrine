@@ -577,6 +577,7 @@ constexpr Loading kLoading[] = {
     {"primo", "", "ptp pri wav csw", "~150LOAD\n"},
     {"uknc", "", "dsk img", "~250{1}\n"}, // the start menu's disk
     {"uknc", "", "bin rom", "~250{2}\n"}, // and its cartridge
+    {"uknc", "", "wav csw", "~250{5}\n~50"}, // and its tape
     // Enter answers the questions about disk drives and files
     {"pasopia", "pasopia7", kTapes, "~300\n~100\n~150CLOAD\n"},
     {"pasopia", "", kTapes, "~300\n~150CLOAD\n"},

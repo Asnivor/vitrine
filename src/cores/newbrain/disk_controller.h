@@ -3,8 +3,8 @@
 
 #pragma once
 
+#include "cores/shared/disk_station.h"
 #include "cores/shared/slot_bay.h"
-#include "cores/shared/upd765_station.h"
 #include "emu/state_archive.h"
 
 #include <cstddef>
