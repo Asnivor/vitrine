@@ -6,7 +6,7 @@
 4.00, 4.01, 4.02 and 4.04 on VGA. Demos and games run from an IDE disk with true colour, overscan and DSP music: EKO
 System, R.U.Exp, ESC4KTRO, 3K, Left Donut, Zhoongui, Underscore, Sonolumineszenz, Papa Was, Silicon, Dream Dimension,
 Bugger, Bunion Canyon, Raiden and Steel Talons among them; Bugger from a SCSI disk too. ATS 1.1 stays black after its first
-dialog. TOS's test of 14 MB lasts about 50 seconds without a key pressed; how long a real one takes is not known here.
+dialog. TOS's test of 14 MB ends 40 to 60 seconds after power-on without a key pressed; how long a real one takes is not known here.
 
 `falcon030` is a core of its own beside [`atarist`](atarist.md) and [`atari030`](atari030.md), with parts of both. The reasons are
 in [atari030.md](atari030.md).
