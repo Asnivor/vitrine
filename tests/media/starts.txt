@@ -125,6 +125,9 @@ zxspectrum snapshot * : itself
 
 # Tried with real files.
 c128 program p00 prg : itself
+atom program atm : itself
+z1013 tape tap z13 z80 : itself
+z1013 tape csw wav : never, the monitor wants the addresses typed that only the tape's own header has
 trs80 disk dmk dsk jv1 jv3 : itself
 
 # The core has a setting for it, on by default, or its document says that they start.
@@ -176,8 +179,6 @@ apple1 tape csw wav : open
 apple2 tape csw wav : open
 applix tape csw wav : open
 aquarius quick_disk_1 mzq qd qdf : open
-atom drive_0 dsk ssd : open
-atom program atm : open
 basicmaster tape csw wav : open
 bbcmicro drive_0 ads hfe ipf raw scp td0 : open
 bk disk1 bkd dsk img : open
@@ -239,7 +240,6 @@ vector06 program r0m rom vec : open
 vector06 ramdisk edd : open
 vector06 tape bas cas csw r0m rom vec wav : open
 vip tape csw wav : open
-z1013 tape csw tap wav z13 z80 : open
 z88 serial bas cli pd pdd txt : open
 zx81 disk lark : open
 zxspectrum disk ctr dsk fdi hfe hxcstream img ipf mgt raw : open

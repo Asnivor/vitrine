@@ -132,6 +132,19 @@ TEST_CASE("A tape or disk's kind decides its command", "[typing]") {
   CHECK(loading("zxspectrum", "a.mdr", {}, {{"machine", "ZXSpectrum48"}}) == "~120R\n");
 }
 
+TEST_CASE("An Atom's disk starts its first program in BASIC", "[typing]") {
+  std::vector<std::uint8_t> d(40 * 10 * 256); // code, and after it in the catalogue the program that loads it
+  std::ranges::copy(std::string_view("\x92jsw    CODE    runme   "), d.begin());
+  std::ranges::copy(std::string_view("\0\0\0\0\0\x10\x01\x90", 8), d.begin() + 256);
+  std::ranges::copy(std::string_view("\x00\x29\x00\x29\x00\x01\x00\x03", 8), d.begin() + 264);
+  std::ranges::copy(std::string_view("\x00\x29\x86\xCE\x00\x01\x00\x02", 8), d.begin() + 272);
+  CHECK(loading("atom", "a.dsk", d) == "~150*DOS\n~50*RUN {Shift+R}{Shift+U}{Shift+N}{Shift+M}{Shift+E}\n");
+  std::ranges::copy(std::string_view("CODE  2 "), d.begin() + 16); // another in code alone: the first of them
+  d[274] = d[275] = 0;
+  CHECK(loading("atom", "a.dsk", d) == "~150*DOS\n~50*RUN CODE\n");
+  CHECK(loading("atom", "a.dsk", {}) == "~150*DOS\n");
+}
+
 TEST_CASE("A BBC disk's program is found in its catalogue", "[typing]") {
   // an 80-track DFS disk: names in sector 0; addresses, lengths and the boot option in sector 1
   const auto disk = [](std::string_view file, std::uint16_t run, int option, std::string_view contents) {
