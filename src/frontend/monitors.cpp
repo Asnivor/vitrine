@@ -312,6 +312,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     const auto model = sync.get_string("model");
     return find_bezel(model == "T200" ? "t200" : model == "T102" ? "t102" : "m100");
   }
+  if (core == "hx20") {
+    return find_bezel("hx20"); // its own display
+  }
   if (core == "tutor") {
     return find_bezel("tv"); // a toy for the family's television
   }

@@ -215,6 +215,22 @@ std::string m100_file(std::string_view ext, std::string_view model, Bytes data) 
                     : room + "CLOADM\n{Play}{Tape}~30CALL " + std::to_string(load) + "\n";
 }
 
+// An HX-20's: a new machine is set up first (CTRL and @ at its menu, then a date), and BASIC is the menu's second choice.
+// A listing comes from the computer on its serial port, a recording is a microcassette, and an option ROM is the third.
+std::string hx20_file(std::string_view ext, std::string_view model) {
+  const std::string set_up = "~120{Ctrl+@}~60010184000000\n~120";
+  if (one_of(ext, "rom bin")) {
+    return set_up + "3";
+  }
+  const std::string basic = set_up + "2~120";
+  if (one_of(ext, "wav csw")) {
+    return basic + "WIND\n~60LOAD\n~60RUN\n";
+  }
+  // A European keyboard has the colon over the full stop.
+  const std::string colon = model == "HX20E" ? "{Shift+.}" : ":";
+  return basic + "LOAD\"COM0" + colon + "(68N2F)\",R\n";
+}
+
 // ---- what a disk holds ----
 
 struct DiskFile {
@@ -510,6 +526,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "m100" && one_of(ext, "ba do bas txt co")) {
     return m100_file(ext, model, data);
+  }
+  if (core == "hx20" && one_of(ext, "asc bas txt wav csw rom bin")) {
+    return hx20_file(ext, model);
   }
   if (core == "z88" && one_of(ext, "epr 63 bin rom")) {
     return z88_card(data);

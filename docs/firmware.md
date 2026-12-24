@@ -1400,6 +1400,23 @@ The model's own ROM is needed.
 | `m100.rom102` | Tandy 102: the ROM | optional | no | `Tandy 102 (m102rom.m12)`, 32768, `b6ede7735a361c80419f4c9c0e36e7d480c36d11`, ideal |
 | `m100.rom200` | Tandy 200: the ROM | optional | no | `Tandy 200 (t200rom.bin)`, 73728, `35d4e6a5fb8fc584419f57ec12b423f6021c0991`, ideal |
 
+## Epson HX-20 (`hx20`)
+
+The slave's ROM and the four of the chosen version are needed.
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `hx20.slave` | HX-20: the slave processor's ROM | optional | no | `the slave processor's ROM`, 4096, `c6b54163bb268e4f4f5c79aa2e83ec51f775b16a`, ideal |
+| `hx20.v11.8000` | HX-20: ROM 1.1, &8000 (12E) | optional | no | `ROM 1.1, &8000 (12E)`, 8192, `f15c537824b7effde9d9b9a21e92a081fb089371`, ideal |
+| `hx20.v11.a000` | HX-20: ROM 1.1, &A000 (13E) | optional | no | `ROM 1.1, &A000 (13E)`, 8192, `3163954ed9981f70f590ee98bcc8e19e4be6527a`, ideal |
+| `hx20.v11.c000` | HX-20: ROM 1.1, &C000 (14E) | optional | no | `ROM 1.1, &C000 (14E)`, 8192, `b282d7233b2689820fcf718dbe1e93d623b67e4f`, ideal |
+| `hx20.v11.e000` | HX-20: ROM 1.1, &E000 (15E) | optional | no | `ROM 1.1, &E000 (15E)`, 8192, `e0b5cf107a9387e34a0e46f54328b89696c0bdc5`, ideal |
+| `hx20.v10.8000` | HX-20: ROM 1.0, &8000 (15E) | optional | no | `ROM 1.0, &8000 (15E)`, 8192, `292ace94b4dad267aa7786dc64e68ac6f3c98aa7`, ideal |
+| `hx20.v10.a000` | HX-20: ROM 1.0, &A000 (14E) | optional | no | `ROM 1.0, &A000 (14E)`, 8192, `ebae367b0fa5f42ac78424df2534312296fd6fdc`, ideal |
+| `hx20.v10.c000` | HX-20: ROM 1.0, &C000 (13E) | optional | no | `ROM 1.0, &C000 (13E)`, 8192, `3248a1ddf0d8df7e9f2fe96955385218d760c4ad`, ideal |
+| `hx20.v10.e000` | HX-20: ROM 1.0, &E000 (12E) | optional | no | `ROM 1.0, &E000 (12E)`, 8192, `8fba63037f2418aee9e933a353b052a5ed816ead`, ideal |
+| `hx20.v11e.e000` | HX-20: European ROM 1.1, &E000 (15E) | optional | no | `European ROM 1.1, &E000 (15E)`, 8192, `860c3579c45e96c5e6a877f4fbe77abacb0d674e`, ideal |
+
 ## Tomy Tutor (`tutor`)
 
 The model's own ROM is needed; the Tutor's BASIC is a second one.

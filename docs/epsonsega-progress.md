@@ -4,10 +4,11 @@
 
 Working notes for the branch `cl/epsonsega`; removed in its last commit.
 
-## Done (2026-12-23)
+## Done
 
-Reading only: the briefs, MAME's drivers and part of the core contract. No code is written and no build has been asked for.
-MAME's sources are in the scratch folder's `mame/` (fetch them again if it was cleared).
+- merge/night merged (`716248f`).
+- HX-20: devices `video/upd7227` and `printer/epson_m160`, the core with every slot but the TF-20, tests, bezel, keys, cards, shelf,
+  typing and docs. The first build was asked for at `a51d243`.
 
 ## Found
 
@@ -26,13 +27,10 @@ MAME's sources are in the scratch folder's `mame/` (fetch them again if it was c
 
 ## Next
 
-1. Read `src/cores/shared/*.h`, `src/devices/cpu/m6801/m6801.h` and the rest of cl/smallmix's `m100.cpp`.
-2. Write `devices/video/upd7227` and `devices/printer/epson_m160` with tests, then `src/cores/hx20`: two HD6301s, LCD, keyboard, clock,
-   speaker, option ROM; then the microcassette, ROM cartridge and TF-20.
-3. Write `devices/sound/upd7759`, then `src/cores/segaai`: boot and cards first, then the tapes.
-4. Ask for the first build when both machines' first stages are written.
+1. HX-20: read the build's results; run real programs (`tests/data/local/epsonsega/flashx20`).
+2. Sega AI: `devices/sound/upd7759`, then `src/cores/segaai`: boot and cards first, then the tapes.
 
 ## Open questions
 
 - What the Sega's 8255 port B bit 7 is during tape reading: MAME doesn't know. Eigo de Game 2's card reads it at A11EA and A120C.
-- HX-20 software on tape or disk: none is in the local folder, and none has been looked for yet.
+- HX-20 software on tape or disk: none is in the local folder. The listings in `flashx20` go in by the serial port.
