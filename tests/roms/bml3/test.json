@@ -1355,6 +1355,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "9217bce8ead21848",
+        "audio": "dfaa4035dfa180f1",
+        "memory": "42955af33298387f",
+        "lag_frames": 419
       }
     }
   ]
