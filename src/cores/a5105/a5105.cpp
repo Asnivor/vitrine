@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-// The A 5105, the "Bildungscomputer" (BIC) that Robotron made for East Germany's schools from 1989: a Z80 at 3.75 MHz, a
-// BASIC that follows the MSX's, a U82720 for the picture and two chips of Robotron's own, the VIS for its dots and the
-// SVG for memory, keyboard, cassette and sound.
+// The A 5105, the "Bildungscomputer" (BIC) that Robotron made for East Germany's schools from 1989: a Z80 at 3.75 MHz,
+// a BASIC that follows the MSX's, a U82720 for the picture and two chips of Robotron's own, the VIS for its dots and
+// the SVG for memory, keyboard, cassette and sound.
 //
 //   slot 0   the machine's ROM: 32K, and 8K at &8000        &40 &41   the disk unit's uPD765; &48 its motors and TC
 //   slot 1   the disk unit's 16K of ROM at &4000            &80-&83   CTC: channel 2 is the 20 ms interrupt
-//   slot 2   64K of RAM                                     &90-&93   PIO: port B has the tape and the joysticks' switch
-//   slot 3   the module slot                                &98-&9E   the picture
+//   slot 2   64K of RAM                                     &90-&93   PIO: port B has the tape and the joysticks'
+//   switch slot 3   the module slot                                &98-&9E   the picture
 //                                                           &A0 &A1   sound; &A8-&AB slots, keys, cassette
 //
 // Written from the ROM's own commented listing, the U82720's manual and Robotron's description of the two chips. What
@@ -237,11 +237,9 @@ private:
     rom_domain_.rebind(rom_);
   }
   void connect_devices() {
-    ctc_.set_zero_count_listener(
-        [](void* machine, int channel, std::int64_t cycle) {
-          static_cast<A5105*>(machine)->zero_count(channel, cycle);
-        },
-        this);
+    ctc_.set_zero_count_listener([](void* machine, int channel,
+                                    std::int64_t cycle) { static_cast<A5105*>(machine)->zero_count(channel, cycle); },
+                                 this);
     pio_.in_pb = [this] {
       const bool tape = cassette_.playing() && cassette_.ear();
       tape_sound_.set_level(synth_, sound_time(), tape);
@@ -297,9 +295,7 @@ private:
   }
 
   // ---- interrupts: the CTC, then the PIO ----
-  void update_interrupt() {
-    cpu_.FlagI = ctc_.interrupt_request() || (ctc_.ieo(true) && pio_.interrupt_request());
-  }
+  void update_interrupt() { cpu_.FlagI = ctc_.interrupt_request() || (ctc_.ieo(true) && pio_.interrupt_request()); }
   void acknowledge_interrupt() {
     if (ctc_.interrupt_request()) {
       interrupt_vector_ = ctc_.acknowledge();
@@ -588,15 +584,16 @@ public:
   }
 
   const CoreInfo& info() const override {
-    static const CoreInfo kInfo{"a5105",
-                                "",
-                                "A 5105",
-                                "Robotron A 5105",
-                                "Vitrine contributors",
-                                "East Germany's last school computer, the BIC: a Z80 with a BASIC that follows the MSX's, "
-                                "sixteen colours, three voices, cassettes and disks.",
-                                "Robotron",
-                                1989};
+    static const CoreInfo kInfo{
+        "a5105",
+        "",
+        "A 5105",
+        "Robotron A 5105",
+        "Vitrine contributors",
+        "East Germany's last school computer, the BIC: a Z80 with a BASIC that follows the MSX's, "
+        "sixteen colours, three voices, cassettes and disks.",
+        "Robotron",
+        1989};
     return kInfo;
   }
 

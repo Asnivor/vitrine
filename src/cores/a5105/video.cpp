@@ -11,7 +11,7 @@
 namespace vitrine::cores::a5105 {
 namespace {
 
-constexpr int kStatusPort = 0x98; // read: status; written: a parameter
+constexpr int kStatusPort = 0x98;  // read: status; written: a parameter
 constexpr int kCommandPort = 0x99; // read: data
 constexpr int kCharacterDataPort = 0x9C;
 constexpr int kRegisterPort = 0x9D;
@@ -34,8 +34,8 @@ constexpr int kBlink = 0x10;
 constexpr int kBackgroundShift = 5;
 
 constexpr int kCharacterRows = 8;
-constexpr int kNarrowDots = 8; // a word's length in the dots of 15 MHz, with 80 to the line
-constexpr int kWideDots = 16;  // and with 40
+constexpr int kNarrowDots = 8;     // a word's length in the dots of 15 MHz, with 80 to the line
+constexpr int kWideDots = 16;      // and with 40
 constexpr int kVirtualWidth = 378; // 51.2 us in the square pixels of a 7.375 MHz PAL line
 
 // Red, green and blue at two thirds, and a fourth output that adds a third to all of them.
@@ -190,8 +190,7 @@ std::uint8_t Video::read(int port, std::int64_t now) {
   case kCommandPort:
     return controller_.read_data();
   case kCharacterDataPort: {
-    const std::uint8_t value =
-        characters_[static_cast<std::size_t>(character_) * kCharacterRows + character_row_];
+    const std::uint8_t value = characters_[static_cast<std::size_t>(character_) * kCharacterRows + character_row_];
     character_row_ = static_cast<std::uint8_t>((character_row_ + 1) % kCharacterRows);
     return value;
   }

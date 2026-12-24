@@ -15,8 +15,8 @@
 
 namespace vitrine::cores::a5105 {
 
-// The picture: a U82720 (NEC's uPD7220) with 64K words of its own, and the VIS, Robotron's own chip, which makes dots and
-// colours of the words. Time is the CPU's clock.
+// The picture: a U82720 (NEC's uPD7220) with 64K words of its own, and the VIS, Robotron's own chip, which makes dots
+// and colours of the words. Time is the CPU's clock.
 class Video {
 public:
   Video();

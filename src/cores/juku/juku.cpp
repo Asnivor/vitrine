@@ -147,8 +147,8 @@ class Juku final : public MachineBase, private OnScreenKeyboard {
 
 public:
   explicit Juku(const CoreCreateParams& params)
-      : MachineBase("Juku", kClockHz, kFrameStates), link_{this}, cpu_(link_), ppi_(lines_), printer_ppi_(printer_lines_),
-        keyboard_(controller_), mouse_(controller_),
+      : MachineBase("Juku", kClockHz, kFrameStates), link_{this}, cpu_(link_), ppi_(lines_),
+        printer_ppi_(printer_lines_), keyboard_(controller_), mouse_(controller_),
         monitor_(load_rom(params, monitor_rom(params.sync_settings.get_string("monitor")))),
         disks_(kDiskGeometry, {"juk", "imd", "td0", "hfe", "scp"}, kClockHz), light_(disks_),
         debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
@@ -352,8 +352,8 @@ private:
   void port_c_changed(int value) {
     mode_ = value & kMode;
     disks_.catch_up(now());
-    disks_.select((value & kSecondDrive) != 0 ? 1 : 0, (value & kSecondSide) != 0 ? 1 : 0, (value & kSingleDensity) == 0,
-                  (value & kMotor) != 0);
+    disks_.select((value & kSecondDrive) != 0 ? 1 : 0, (value & kSecondSide) != 0 ? 1 : 0,
+                  (value & kSingleDensity) == 0, (value & kMotor) != 0);
   }
 
   // ---- ports ----
@@ -567,15 +567,16 @@ public:
   }
 
   const CoreInfo& info() const override {
-    static const CoreInfo kInfo{"juku",
-                                "",
-                                "Juku",
-                                "Juku",
-                                "Vitrine contributors",
-                                "Estonia's school computer, designed by EKTA in Tallinn and made in Narva: an 8080 with "
-                                "a black-and-white picture, a mouse and CP/M on its disks.",
-                                "Estonia",
-                                1988};
+    static const CoreInfo kInfo{
+        "juku",
+        "",
+        "Juku",
+        "Juku",
+        "Vitrine contributors",
+        "Estonia's school computer, designed by EKTA in Tallinn and made in Narva: an 8080 with "
+        "a black-and-white picture, a mouse and CP/M on its disks.",
+        "Estonia",
+        1988};
     return kInfo;
   }
 

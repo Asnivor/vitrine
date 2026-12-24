@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-// The contacts are those of the ROM's own tables (keys &0620 and &0A54, joysticks &0B54 and &0B93); the rows and legends
-// are the machine's, from a photograph. No table names the MODE key: it has the contact of MSX's SELECT here, whose
-// columns the machine's follow.
+// The contacts are those of the ROM's own tables (keys &0620 and &0A54, joysticks &0B54 and &0B93); the rows and
+// legends are the machine's, from a photograph. No table names the MODE key: it has the contact of MSX's SELECT here,
+// whose columns the machine's follow.
 
 #include "cores/a5105/keyboard.h"
 
@@ -99,9 +99,9 @@ const std::vector<MatrixRow>& rows() {
 
 constexpr std::array<const char*, 6> kContactNames = {"Up", "Down", "Right", "Left", "Fire", "Fire 2"};
 constexpr std::array<const char*, 6> kFirstHost = {"Pad1 Up",   "Pad1 Down", "Pad1 Right",
-                                                    "Pad1 Left", "Pad1 A",    "Pad1 B"};
+                                                   "Pad1 Left", "Pad1 A",    "Pad1 B"};
 constexpr std::array<const char*, 6> kSecondHost = {"Pad2 Up",   "Pad2 Down", "Pad2 Right",
-                                                     "Pad2 Left", "Pad2 A",    "Pad2 B"};
+                                                    "Pad2 Left", "Pad2 A",    "Pad2 B"};
 constexpr std::size_t kStickContacts = 4;
 // The two buttons' lines, of each joystick.
 constexpr std::array<std::array<int, 2>, Keyboard::kJoysticks> kButtonBits = {{{5, 4}, {7, 6}}};

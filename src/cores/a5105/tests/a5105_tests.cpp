@@ -50,7 +50,7 @@ TEST_CASE("A 5105 loads a program at both speeds alike (local)", "[a5105][local]
   std::array<std::vector<std::uint8_t>, 2> loaded;
   for (const bool accelerate : {false, true}) {
     TestMachine machine("a5105", "a5105", {{"disk_unit", false}, {"accelerate", accelerate}});
-    machine.insert_file("tape1", kSoftware / "games/HANOI.BAS");
+    machine.insert_file("tape", kSoftware / "games/HANOI.BAS");
     machine.run(kStartFrames);
     machine.type("CLOAD\n");
     machine.press({"Play Tape"});
