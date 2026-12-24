@@ -309,18 +309,19 @@ All in the release build, on the RGB monitor or the VGA's unless said. "In play"
   Battlezone, BurgerTime (RGB and composite), Championship Lode Runner, Commando, Dig Dug, Earthly Delights, Frogger, Gremlins,
   Jumpman, Pac-Man at Thunder Mountain. To the title, a menu or a question: Archon, Boulder Dash, Bruce Lee, Centipede, Changes,
   Cutthroats, Defender, Destroyer, Dunzhin, F-15 Strike Eagle, Gauntlet, Ghostbusters, Ikari Warriors, Mini-Putt, Ms. Pac-Man,
-  M.U.L.E., One-on-One, Operation Wolf, Paperboy, Super Boulder Dash, Tag Team Wrestling, The Hobbit, Zaxxon.
+  M.U.L.E., Operation Wolf, Paperboy, Super Boulder Dash, Tag Team Wrestling, The Hobbit, Zaxxon.
 - **PCjr**: BASIC C1.20 and cartridge BASIC J1.00; PC DOS 2.10; *Exploring the IBM PCjr* and the *Sampler*. In play:
   King's Quest, Crossfire, Demon Attack, Mouser, Pitfall II, ScubaVenture, Fraction Fever. To the title or menu: River Raid, Mine Shaft,
   Microsurgeon, Touchdown Football.
 - **Tandy**: MS-DOS 3.30 (SX), MS-DOS 3.20 and the DOS in the ROM (HX); King's Quest in play; Operation Wolf to its title in 16
-  colours; Transylvania to its first question. TX: MS-DOS 3.20, Personal DeskMate 2's desktop in 640 dots, King's Quest in play.
+  colours; Transylvania to its first question. SX: Championship Lode Runner and Super Boulder Dash in play, One-on-One's demonstration match,
+  BurgerTime and Dunzhin to their titles, Mini-Putt to its choice of display. TX: MS-DOS 3.20, Personal DeskMate 2's desktop in 640 dots, King's Quest in play.
 - **PC1640**: MS-DOS from its own system disk, with the mouse driver; Chip 'n Dale: Rescue Rangers' story in the EGA's 16 colours;
   Revenge of Doh to its choice of controls; Zaxxon to its choice of players.
 - **M24**: PC DOS 2.10 and 3.10; Alley Cat to its instructions.
 - **PC1512**: the self-test, which looks at the display's timing, the clock, the mouse's counters and the serial and printer ports;
-  MS-DOS 3.20 with Amstrad's mouse driver; DOS Plus 1.2 and GEM's desktop in 16 colours. In play: Psi-5 Trading Company, Commando.
-  To the title or a question: Alley Cat, Tag Team Wrestling, Dig Dug.
+  MS-DOS 3.20 with Amstrad's mouse driver; DOS Plus 1.2 and GEM's desktop in 16 colours. In play: Psi-5 Trading Company, Commando,
+  Championship Lode Runner. To the title or a question: Alley Cat, Tag Team Wrestling, Dig Dug, Super Boulder Dash, BurgerTime, Mini-Putt.
 - **AT**: BASIC C1.10 with both BIOSes and every display; PC DOS 2.10.
 - **286 clone**: MS-DOS 6.22 from an IDE disk. In play: Prehistorik (CGA pictures). To its menu: Renegade.
 - **386 and 486 clones**: MS-DOS 6.22; Windows 3.1, whose About box says "386 Enhanced Mode", with Solitaire in play; Doom and Heretic
@@ -330,11 +331,11 @@ All in the release build, on the RGB monitor or the VGA's unless said. "In play"
   question from the manual or an installer: Lotus 3, Golden Axe, Monkey Island, Loom, Stunts, Double Dragon, Castlevania, Silpheed, King's
   Quest V, Wing Commander, Syndicate, Dune II, Indiana Jones and the Fate of Atlantis, Mega Man, Space Quest III, Out Run, Pit-Fighter.
 - **From original tracks with their protection**: Championship Lode Runner (sectors inside others' data), One-on-One and Super
-  Boulder Dash (Electronic Arts), BurgerTime (a damaged sector), Dunzhin (Softlock), Mini-Putt (a missing address on track 39),
+  Boulder Dash (Electronic Arts: a track of 96 overlapping sectors, some deleted and some with damaged IDs), BurgerTime (a damaged sector), Dunzhin (Softlock), Mini-Putt (a missing address on track 39),
   Lemmings (an area without flux), Rick Dangerous 2, Destroyer, Gauntlet, Gremlins, Ikari Warriors, Tag Team
   Wrestling, Ghostbusters, Cutthroats, The Blues Brothers, Moktar, Prehistorik.
 - **Sound**: the AdLib, Sound Blaster 2.0 and Pro, Disney Sound Source and MPU-401 (904 messages of its introduction) in Prince of Persia; the
-  Sound Blaster 16 in Epic Pinball, in stereo; the Game Blaster in Operation Wolf, which finds it, on the Tandy and the XT; a CD's own track, a tone made for the
+  Sound Blaster 16 in Epic Pinball, in stereo, and the UltraSound in the same (240h, interrupt 11, DMA 7), its music measured in a recording; the Game Blaster in Operation Wolf, which finds it, on the Tandy and the XT; a CD's own track, a tone made for the
   purpose, at its pitch and levels. The Covox has played only a sawtooth from a small program.
 - **ET4000**: 640 by 480, 800 by 600 and 1024 by 768 in 256 colours, set by its BIOS and filled through its banks.
 
@@ -354,6 +355,7 @@ What a title needs that isn't obvious:
 - *Dunzhin* stays at "Now Loading" on the PC1512, and should on every machine with an 8086. Its loader writes a far jump over the instructions it is about to
   run, and the last byte it writes is four bytes ahead: beyond the 8088's queue of four bytes, inside the 8086's of six, which has the
   old byte by then. It runs on the 5150, the 5160 and the 1000 SX.
+- *One-on-One*'s tracks are Tandy's own edition. It looks for a 21h at F000:C000, as the Tandy 1000's BIOS has, and waits for ever on anything else.
 - *Super Sunday*'s original tracks take about 100 seconds to reach the first question on a PC.
 - Rick Dangerous 2 looks where DOS reads its key file from, so MS-DOS's SMARTDRV must not cache drive A (`smartdrv a-`).
 - The ATAPI driver used here (ATAPICD.SYS, 1998) has 386 instructions and hangs on the 286 clone. Its CD-ROM needs an older driver.
