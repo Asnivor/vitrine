@@ -54,9 +54,37 @@ std::optional<Shape> korvet_shape(const Source& source, const FluxLayout& layout
   return s;
 }
 
+// The Robotron A 5105's, which it shares with the other East German machines' 800K: nothing describes it, so its
+// directory must look like one.
+std::optional<Shape> robotron_shape(const Source& source, const FluxLayout& layout) {
+  constexpr std::uint32_t kTrack = 5 * 1024;
+  constexpr std::uint32_t kReserved = 4 * kTrack;
+  constexpr std::size_t kEntry = 32;
+  constexpr std::uint8_t kFree = 0xE5;
+  if (layout.sectors != 5 || layout.first_sector != 1 || layout.sides != 2 || source.size() < 160 * kTrack) {
+    return std::nullopt;
+  }
+  Shape s;
+  s.name = "CP/M (Robotron)";
+  s.start = kReserved;
+  s.block = 2048;
+  s.blocks = static_cast<std::uint32_t>((source.size() - s.start) / s.block);
+  const auto directory = source.bytes(s.start, std::size_t{s.directory} * s.block);
+  for (std::size_t entry = 0; entry + kEntry <= directory.size(); entry += kEntry) {
+    const std::uint8_t user = directory[entry];
+    const auto name = std::span(directory).subspan(entry + 1, 11);
+    if (user != kFree &&
+        (user >= 16 || !std::ranges::all_of(name, [](std::uint8_t c) { return (c & 0x7F) >= 0x20 && c != 0x7F; }))) {
+      return std::nullopt;
+    }
+  }
+  return s;
+}
+
 std::optional<Shape> shape_of(const Source& source, const FluxLayout& layout) {
   if (layout.sector_size == 1024) {
-    return korvet_shape(source, layout);
+    const auto described = korvet_shape(source, layout);
+    return described ? described : robotron_shape(source, layout);
   }
   if (layout.sector_size != 512 || layout.sectors == 0) {
     return std::nullopt;

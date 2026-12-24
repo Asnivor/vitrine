@@ -223,7 +223,7 @@ to 64 MB. They have been tried so:
 | PFS3 | Amiga partitions, with superindexes, links and large files ([pfs3.md](pfs3.md)) | no |
 | FAT12, FAT16, FAT32 | with long names; Atari ST, MSX, Enterprise and PC, floppies and partitions | yes |
 | Human68k | the X68000's disks (DIM, XDF), with their longer names; kana as they are, a kanji by its number | yes |
-| CP/M | the CPC's data and system formats, the +3's and the PCW's, the Lynx's 200 KB disks, the Korvet's (KDI); +3DOS and AMSDOS headers are explained | yes |
+| CP/M | the CPC's data and system formats, the +3's and the PCW's, the Lynx's 200 KB disks, the Korvet's (KDI), the Robotron A 5105's 800K; +3DOS and AMSDOS headers are explained | yes |
 | TR-DOS | TRD and SCL, and any dump of one | yes |
 | +D, DISCiPLE, SAM DOS | sides by turns or one after the other; files come off without their nine-byte headers | yes |
 | Acorn DFS | BBC Micro, Electron and Atom; each side of a DSD is a volume | yes |
@@ -254,7 +254,8 @@ block is missing or its check is wrong. What a game's own loader reads has no he
 | ZX Spectrum | TAP, TZX, PZX |
 | Amstrad CPC | CDT |
 | BBC Micro, Electron, Atom | UEF, and the Atom's own TAP |
-| MSX, Korvet, Spectravideo | CAS; an MSX's TZX (TSX) too |
+| MSX, Korvet, A 5105, Spectravideo | CAS; an MSX's TZX (TSX) too |
+| A 5105 | BAS: a program as its disks have it, which goes into the machine as a recording |
 | Dragon, Color Computer | CAS, whichever bit its bytes start at |
 | Oric | TAP, and TA1 to TA9 |
 | Atari 8-bit | CAS |
