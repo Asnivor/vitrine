@@ -40,8 +40,8 @@ public:
   void write_control(std::uint8_t value);
   void write_data(std::uint8_t value);
 
-  // A character has arrived.
-  void receive(std::uint8_t value);
+  // A character has arrived; `framing_error` says that its stop bit was low.
+  void receive(std::uint8_t value, bool framing_error = false);
   // Or, for a line whose characters may be cut short or spoilt: the RxD pin at one clock of RxC. The chip finds the
   // start bit and checks the parity and the stop bit.
   void receive_clock(bool line);
@@ -55,6 +55,8 @@ public:
   // The TxD pin in the clock that is running: high unless a character's 0 or a break is on it.
   [[nodiscard]] bool transmit_line() const;
   [[nodiscard]] int command() const { return command_; }
+  // The mode instruction: the clocks of a bit, the length of a character, its parity and stop bits.
+  [[nodiscard]] int mode() const { return mode_; }
   void set_data_set_ready(bool on) { data_set_ready_ = on; }
 
   void sync_state(emu::StateArchive& archive);

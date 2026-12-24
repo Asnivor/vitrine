@@ -1,11 +1,23 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
-# MC6801 family (MC6803 and HD6301)
+# MC6801 family (MC6803 and HD6301) and MC6800
 
 The Atari ST keyboard uses `M6801<Link, true>` for the Hitachi HD6301V1.
 This variant adds AIM, OIM, EIM, TIM, XGDX and SLP, with MAME's
 `m6801.cpp` cycles_63701 table. The original template default retains
 MC6803 timing. The keyboard supplies the ROM and port wiring.
+
+`M6800<Link>` is the plain **MC6800** (the APF M-1000's, `cores/apf`): the same instructions without the 6801's own,
+with Motorola's data sheet for its cycles, `CPX` taking N and V from the high bytes and leaving C, bits 6 and 7 of the
+condition codes always set, and nothing inside the chip, so all 64K are the machine's. `instruction_cycles()` tells a
+machine when an access falls. The codes without an instruction do nothing for 2 cycles (9Dh and DDh stop a real one);
+the delay after `CLI`, TSC, DBE and HALT are not modelled.
+
+`Mb8861<Link>` is Fujitsu's **MB8861**, the MC6800 of the National JR-100 (`cores/jr100`), with six instructions more:
+`NIM` (71h), `OIM` (72h) and `XIM` (75h) and, or and exclusive-or an immediate byte into an indexed one, `TMM` (7Bh)
+tests one under a mask, and `ADX` (ECh, FCh) adds to X. The data sheet's table gives their operation and cycles but
+not the flags of `TMM` and `ADX`: those here are the IBM 370's `TM`, and what the sum gives. The JR-100's own ROM uses
+none of the six.
 
 Motorola's MC6801 family as the **MC6803**, `M6801<Link>`: the CPU of the Tandy TRS-80 MC-10 and the Matra
 Alice (`cores/mc10`). The MC6803 is an MC6801 without its internal ROM: the 6800 instruction set, the 6801's
@@ -47,3 +59,10 @@ TODO; it samples on the divider tick).
 `tests/m6801_tests.cpp`: every opcode's cycle count against MAME's table, the instructions and ALU flags,
 addressing modes and branches, subroutines and stacks, SYI/RTI/WAI/NMI/IRQ, internal RAM and ports, the timer
 (compare, overflow, input capture, IRQ2 vectors), and the disassembler.
+
+The MC6800's (`[m6800]`): the data sheet's cycles for every instruction, what the 6801's codes do on it, `CPX`, the
+low addresses, `DAA` for every pair of digits, interrupts, `WAI` and the state. The MB8861's own instructions
+(`[mb8861]`).
+
+A Link with `static constexpr bool kExternalPage = true` answers &0020-&007F itself, as the Epson HX-20 needs, and
+`disassemble_hd6301` knows the HD6301's own instructions.

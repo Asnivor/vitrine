@@ -12,6 +12,8 @@ namespace {
 constexpr int kBlasterBase = 0x220;
 constexpr int kAdLibBase = 0x388;
 constexpr int kMpuBase = 0x330;
+constexpr int kUltrasoundBase = 0x240; // beside a Sound Blaster
+constexpr int kUltrasoundTimers = 8;   // which are at the AdLib's ports too
 constexpr int kSoundHz = static_cast<int>(kTicksPerSecond / SoundCards::kSoundTicks);
 constexpr int kGameBlasterMultiple = 2; // its chips run at 7.16 MHz
 constexpr int kOpl3Multiple = 4;
@@ -43,6 +45,7 @@ SoundCards::Config SoundCards::config(const emu::SettingsValues& settings, bool 
   const std::string& dac = settings.get_string("printer_port");
   config.dac = dac == "covox" ? Dac::kCovox : dac == "disney" ? Dac::kDisney : Dac::kNone;
   config.midi = settings.get_bool("mpu401");
+  config.ultrasound = later_machine && settings.get_bool("ultrasound");
   config.later_machine = later_machine;
   return config;
 }
@@ -66,6 +69,10 @@ SoundCards::SoundCards(const Config& config, devices::StereoSynth& synth) : conf
     blaster_.emplace(card);
     blaster_->set_synth(&synth);
   }
+  if (config.ultrasound) {
+    ultrasound_.emplace(devices::GravisUltrasound::Config{kTicksPerSecond, kSoundTicks});
+    ultrasound_->set_synth(&synth);
+  }
   if (config.card == Card::kGameBlaster || config.card == Card::kSb15) {
     game_blaster_.resize(2);
     for (devices::Saa1099& chip : game_blaster_) {
@@ -80,6 +87,9 @@ void SoundCards::reset() {
   }
   if (blaster_) {
     blaster_->reset();
+  }
+  if (ultrasound_) {
+    ultrasound_->reset();
   }
   for (devices::Saa1099& chip : game_blaster_) {
     chip.reset();
@@ -100,7 +110,17 @@ int SoundCards::sound_time(std::int64_t time) const {
 
 // ---- ports ----
 
+namespace {
+
+// The UltraSound's ports are in two rows, 100h apart.
+bool is_ultrasound(int port) { return (port & ~0x10F) == kUltrasoundBase; }
+
+} // namespace
+
 bool SoundCards::answers(int port) const {
+  if (ultrasound_ && (is_ultrasound(port) || (port & ~1) == kAdLibBase)) {
+    return true;
+  }
   if (opl_ && (port & ~3) == kAdLibBase) {
     return port < kAdLibBase + 2 || config_.card >= Card::kSbPro;
   }
@@ -112,6 +132,12 @@ bool SoundCards::answers(int port) const {
 
 std::uint8_t SoundCards::read(int port, std::int64_t time) {
   run_to(time);
+  if (ultrasound_ && is_ultrasound(port)) {
+    return ultrasound_->read(port - kUltrasoundBase, time);
+  }
+  if (ultrasound_ && !opl_ && (port & ~1) == kAdLibBase) {
+    return ultrasound_->read(kUltrasoundTimers + (port & 1), time);
+  }
   if (opl_ && (port & ~3) == kAdLibBase) {
     opl_->run_to(sound_time(time), synth_);
     return opl_->read(port & 3);
@@ -142,6 +168,19 @@ std::uint8_t SoundCards::read(int port, std::int64_t time) {
 
 void SoundCards::write(int port, std::uint8_t value, std::int64_t time) {
   run_to(time);
+  if (ultrasound_ && is_ultrasound(port)) {
+    ultrasound_->write(port - kUltrasoundBase, value, time);
+    if (std::uint8_t byte = 0; ultrasound_->take_midi(byte)) {
+      send_midi(byte, time);
+    }
+    return;
+  }
+  if (ultrasound_ && (port & ~1) == kAdLibBase) { // both cards hear it
+    ultrasound_->write(kUltrasoundTimers + (port & 1), value, time);
+    if (!opl_) {
+      return;
+    }
+  }
   if (opl_ && (port & ~3) == kAdLibBase) {
     opl_->run_to(sound_time(time), synth_);
     opl_->write(port & 3, value);
@@ -287,16 +326,23 @@ void SoundCards::run_to(std::int64_t time) {
   if (blaster_) {
     blaster_->run_to(time);
   }
+  if (ultrasound_) {
+    ultrasound_->run_to(time);
+  }
 }
 
 std::int64_t SoundCards::next_event() const {
-  return blaster_ ? std::min(queue_event_, blaster_->next_event()) : queue_event_;
+  const std::int64_t others = ultrasound_ ? std::min(queue_event_, ultrasound_->next_event()) : queue_event_;
+  return blaster_ ? std::min(others, blaster_->next_event()) : others;
 }
 
 void SoundCards::begin_frame(std::int64_t start) {
   frame_start_ = start;
   if (blaster_) {
     blaster_->begin_frame(start);
+  }
+  if (ultrasound_) {
+    ultrasound_->begin_frame(start);
   }
 }
 
@@ -320,6 +366,9 @@ void SoundCards::sync_state(emu::StateArchive& archive) {
     }
     if (blaster_) {
       blaster_->sync_state(archive);
+    }
+    if (ultrasound_) {
+      ultrasound_->sync_state(archive);
     }
     for (devices::Saa1099& chip : game_blaster_) {
       chip.sync_state(archive);

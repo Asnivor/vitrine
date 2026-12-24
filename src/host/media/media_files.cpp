@@ -6,6 +6,7 @@
 #include "common/long_path.h"
 #include "common/sha1.h"
 #include "devices/storage/floppy/formats/d88/d88.h"
+#include "devices/storage/hard_disk/profile/profile_image.h"
 #include "host/state/codec.h"
 #include "host/state/savestate_file.h"
 
@@ -203,13 +204,47 @@ std::vector<MediaFile> read_media_files(const std::filesystem::path& path, const
   return out;
 }
 
+namespace {
+
+// A Lisa's floppies and its ProFile hard disks come in files with the same extensions: the contents choose the slot.
+std::optional<std::size_t> profile_slot(const std::filesystem::path& path, const emu::MediaBay& bay) {
+  const auto slots = bay.slots();
+  for (std::size_t i = 0; i < slots.size(); ++i) {
+    if (!takes(slots[i], "x.profile") || !takes(slots[i], utf8(path.filename()))) {
+      continue;
+    }
+    constexpr std::size_t kHead = 1024;
+    std::vector<std::uint8_t> head(kHead);
+    std::ifstream in(path, std::ios::binary);
+    in.read(reinterpret_cast<char*>(head.data()), static_cast<std::streamsize>(head.size()));
+    head.resize(static_cast<std::size_t>(std::max<std::streamsize>(in.gcount(), 0)));
+    std::error_code error;
+    const auto size = std::filesystem::file_size(path, error);
+    if (!error && devices::ProfileImage::fits(head, size)) {
+      return i;
+    }
+  }
+  return std::nullopt;
+}
+
+} // namespace
+
 std::optional<std::size_t> media_slot_for(const std::filesystem::path& path, const emu::MediaBay& bay) {
   const auto slots = bay.slots();
   if (!is_archive(path)) {
+    if (const auto slot = profile_slot(path, bay)) {
+      return slot;
+    }
     for (std::size_t i = 0; i < slots.size(); ++i) {
-      if (takes(slots[i], utf8(path.filename()))) {
-        return i;
+      if (!takes(slots[i], utf8(path.filename()))) {
+        continue;
       }
+      // a file that is a tape and a program too: the program's slot starts it at once
+      const auto program = std::ranges::find(slots, "program", &emu::MediaSlot::id);
+      if (slots[i].id == "tape" && program != slots.end() && takes(*program, utf8(path.filename()))) {
+        return static_cast<std::size_t>(program - slots.begin());
+      }
+      return i;
     }
     return std::nullopt;
   }
@@ -317,7 +352,7 @@ std::optional<std::string> sampled_sha1(const std::filesystem::path& path) {
   for (std::uint64_t i = 0; i < kSamples; ++i) {
     const std::uint64_t at = span * i / (kSamples - 1);
     in.seekg(static_cast<std::streamoff>(at));
-    in.read(block.data(), static_cast<std::streamsize>(std::min(kBlock, size - std::min(at, size))));
+    in.read(block.data(), static_cast<std::streamsize>(std::min<std::uint64_t>(kBlock, size - std::min<std::uint64_t>(at, size))));
     if (in.bad()) {
       return std::nullopt;
     }

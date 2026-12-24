@@ -320,7 +320,8 @@ TEST_CASE("Microtan sound: the 1-bit latch and the AY board (local)", "[microtan
   };
   // Toggle the 1-bit latch at BC04.
   const std::string latch = "G0400\n{\n0400 A9 01 8D 04 BC 49 01 4C 02 04\n}\n";
-  CHECK(run_program("mt65", {{"sound", "None"}}, latch, 30) > 100);
+  const auto latched = run_program("mt65", {{"sound", "None"}}, latch, 30); // (outside CHECK: a skip there fails)
+  CHECK(latched > 100);
   // Tone A on the first AY-3-8910 at BC00-BC01, amplitude in register 8.
   const std::string ay = "G0400\n{\n0400 A9 00 8D 00 BC A9 10 8D 01 BC A9 01 8D 00 BC A9 00 8D 01 BC "
                          "A9 08 8D 00 BC A9 0F 8D 01 BC 4C 00 04\n}\n";

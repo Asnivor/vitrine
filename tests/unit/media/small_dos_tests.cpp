@@ -174,6 +174,38 @@ TEST_CASE("Media: a Korvet disk's CP/M is found by its boot sector", "[media]") 
   CHECK(m.volumes[0].files->read(list[0]).bytes == all);
 }
 
+TEST_CASE("Media: a Robotron A 5105's disk is CP/M by its directory", "[media]") {
+  constexpr std::size_t kDirectory = 4 * 5120; // after two cylinders
+  constexpr std::size_t kBlock = 2048;
+  Bytes d(819'200, 0xE5);
+  put(d, kDirectory, Bytes(32, 0));
+  put(d, kDirectory + 1, "GAME    BAS");
+  put(d, kDirectory + 15, {24});
+  put(d, kDirectory + 16, {5, 0, 3, 0});
+  const auto all = numbers(24 * 128);
+  std::copy_n(all.begin(), kBlock, d.begin() + kDirectory + 5 * kBlock);
+  std::copy(all.begin() + kBlock, all.end(), d.begin() + kDirectory + 3 * kBlock);
+  // an AnaDisk dump: each sector after eight bytes that say which it is
+  Bytes dump;
+  for (std::size_t sector = 0; sector < d.size() / 1024; ++sector) {
+    const auto cylinder = static_cast<std::uint8_t>(sector / 10);
+    const auto side = static_cast<std::uint8_t>(sector / 5 % 2);
+    const auto number = static_cast<std::uint8_t>(sector % 5 + 1);
+    dump.insert(dump.end(), {cylinder, side, cylinder, side, number, 3, 0, 4});
+    dump.insert(dump.end(), d.begin() + static_cast<std::ptrdiff_t>(sector * 1024),
+                d.begin() + static_cast<std::ptrdiff_t>((sector + 1) * 1024));
+  }
+  const auto m = media::open_medium(dump, "a.dump");
+  REQUIRE(m.volumes.size() == 1);
+  REQUIRE(m.volumes[0].files);
+  CHECK(m.format()->id == "anadisk");
+  CHECK(m.volumes[0].files->name() == "CP/M (Robotron, 800K)");
+  const auto list = m.volumes[0].files->list();
+  REQUIRE(list.size() == 1);
+  CHECK(list[0].name == "GAME.BAS");
+  CHECK(m.volumes[0].files->read(list[0]).bytes == all);
+}
+
 TEST_CASE("Media: an Agat's 840K disk gives its files, with their Russian names", "[media]") {
   constexpr std::size_t kSector = 256, kTrack = 21 * kSector, kTracks = 160;
   Bytes d(kTracks * kTrack, 0);
@@ -260,6 +292,23 @@ TEST_CASE("Media: an RT-11 disk gives its files, from each part of its directory
   CHECK(list[1].attributes == "protected");
   CHECK(files.read(list[1]).bytes == Bytes(kBlock, 0x41));
 
+  // the same on an RX01's disk, whose image has the sectors as they lie: the first track is left out, every second
+  // sector is used, and each track starts six later
+  constexpr std::size_t kTrack = 26, kSector = 128;
+  Bytes rx01(77 * kTrack * kSector, 0);
+  for (std::size_t sector = 0; sector < 100; ++sector) {
+    const std::size_t track = sector / kTrack, index = sector % kTrack;
+    const std::size_t place = (index < 13 ? 2 * index : 2 * index - 25) + 6 * track;
+    const auto from = d.begin() + static_cast<std::ptrdiff_t>(sector * kSector);
+    std::copy_n(from, kSector,
+                rx01.begin() + static_cast<std::ptrdiff_t>(((track + 1) * kTrack + place % kTrack) * kSector));
+  }
+  const auto small = media::open_medium(rx01, "a.dsk");
+  REQUIRE(small.volumes.size() == 1);
+  REQUIRE(small.volumes[0].files);
+  REQUIRE(small.volumes[0].files->list().size() == 2);
+  CHECK(small.volumes[0].files->read(small.volumes[0].files->list()[0]).bytes == all);
+
   word(kDirectory + 2 * kBlock + 2, 1); // the parts loop
   const auto looped = media::open_medium(d, "a.dsk");
   CHECK((looped.volumes.empty() || !looped.volumes[0].files));
@@ -331,6 +380,44 @@ TEST_CASE("Media: a Lynx disk gives its files, large ones through their lists of
   auto text = Bytes(all.begin(), all.begin() + 1024);
   text.insert(text.end(), 256, 0x42);
   CHECK(cpm.volumes[0].files->read(notes[0]).bytes == text);
+}
+
+TEST_CASE("Media: a Tatung Einstein's disk gives its files", "[media]") {
+  // 40 tracks of ten sectors numbered from 0; the directory after two of them, blocks of 2 KB with two bytes a number
+  constexpr std::size_t kTrack = 10 * 512, kStart = 2 * kTrack;
+  Bytes d(40 * kTrack, 0xE5);
+  put(d, kStart, {0});
+  put(d, kStart + 1, "GAME    COM");
+  put(d, kStart + 12, Bytes(20, 0));
+  put(d, kStart + 15, {17, 3, 0, 2, 0}); // 17 records: 2,176 bytes, in blocks 3 and 2
+  put(d, kStart + 3 * 2048, Bytes(2048, 0x11));
+  put(d, kStart + 2 * 2048, Bytes(128, 0x22));
+  Bytes dsk(256);
+  put(dsk, 0, "MV - CPCEMU Disk-File\r\nDisk-Info\r\n");
+  dsk[0x30] = 40;
+  dsk[0x31] = 1;
+  dsk[0x33] = (256 + kTrack) / 256;
+  for (unsigned track = 0; track < 40; ++track) {
+    Bytes head(256);
+    put(head, 0, "Track-Info\r\n");
+    put(head, 0x10, {track, 0, 0, 0, 2, 10, 0x4E, 0xE5});
+    for (unsigned n = 0; n < 10; ++n) {
+      put(head, 0x18 + n * 8, {track, 0, n, 2});
+    }
+    dsk.insert(dsk.end(), head.begin(), head.end());
+    const auto from = d.begin() + static_cast<std::ptrdiff_t>(track * kTrack);
+    dsk.insert(dsk.end(), from, from + kTrack);
+  }
+  const auto m = media::open_medium(dsk, "a.dsk");
+  REQUIRE(m.volumes.size() == 1);
+  REQUIRE(m.volumes[0].files);
+  CHECK(m.volumes[0].files->name() == "Xtal DOS (Tatung Einstein)");
+  const auto list = m.volumes[0].files->list();
+  REQUIRE(list.size() == 1);
+  CHECK(list[0].name == "GAME.COM");
+  Bytes game(2048, 0x11);
+  game.insert(game.end(), 128, 0x22);
+  CHECK(m.volumes[0].files->read(list[0]).bytes == game);
 }
 
 // A JV3 image of double-density tracks of 18 sectors, listed in the order that the disk has them.
@@ -558,6 +645,37 @@ TEST_CASE("Media: a SpartaDOS disk has folders, dates and files with gaps", "[me
   REQUIRE(inside.size() == 1);
   CHECK(inside[0].name == "EMPTY");
   CHECK(files.read(inside[0]).whole());
+}
+
+TEST_CASE("Media: a PCOS disk gives its files, whose numbers leave the directory's track out", "[media]") {
+  constexpr std::size_t kSector = 256;
+  const auto body = numbers(3 * kSector + 10);
+  Bytes d(35 * 2 * 16 * kSector);
+  put(d, 0x200 * kSector, "WORK");
+  put(d, 0x202 * kSector, {0xFF, 'o', 'l', 'd'}); // deleted
+  put(d, 0x202 * kSector + 18, "prog.bas");
+  put(d, 0x202 * kSector + 18 + 14, {0, 0, 0x01, 0xFE});
+  // the file's first sector, then two of its own there and two after the directory
+  put(d, 0x1FE * kSector, {0, 0, 0x03, 0x0A, 0, 2});
+  put(d, 0x1FE * kSector + 0x18, {0, 0, 0x01, 0xFF, 0, 1, 0, 0, 0x02, 0x00, 0, 3});
+  put(d, 0x1FF * kSector, Bytes(body.begin(), body.begin() + kSector));
+  put(d, 0x210 * kSector, Bytes(body.begin() + kSector, body.end()));
+  const auto check = [&](const Bytes& image, const char* name) {
+    INFO(name);
+    const auto m = media::open_medium(image, name);
+    REQUIRE(m.volumes.size() == 1);
+    REQUIRE(m.volumes[0].files);
+    const auto& files = *m.volumes[0].files;
+    CHECK(files.name() == "PCOS (Olivetti M20)");
+    CHECK(files.label() == "WORK");
+    const auto list = files.list();
+    REQUIRE(list.size() == 1);
+    CHECK(list[0].name == "prog.bas");
+    CHECK(list[0].size == body.size());
+    CHECK(files.read(list[0]).whole());
+    CHECK(files.read(list[0]).bytes == body);
+  };
+  check(d, "a.img");
 }
 
 } // namespace vitrine

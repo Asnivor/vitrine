@@ -5,7 +5,7 @@
 
 Shared tape-image readers and writers for TAP, TZX, PZX, CSW, WAV and UEF, plus CAS
 formats for Dragon/CoCo and MSX, Spectravideo CAS, Radio-86RK variants, C64 TAP, the
-Elektronika BK's BIN and the NewBrain's BAS and DAT.
+Elektronika BK's BIN, the NewBrain's BAS and DAT and the A 5105's BAS.
 Images are converted into timed tape blocks used by the shared tape deck.
 
 Used across the Spectrum, Amstrad CPC, BBC Micro, Electron, Atari 8-bit, C64, C16,

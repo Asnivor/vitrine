@@ -136,12 +136,15 @@ void I8251::write_data(std::uint8_t value) {
   start_sending();
 }
 
-void I8251::receive(std::uint8_t value) {
+void I8251::receive(std::uint8_t value, bool framing_error) {
   if (expecting_ != Expecting::Command || (command_ & kReceiveEnable) == 0) {
     return;
   }
   if (received_) {
     errors_ |= kOverrun;
+  }
+  if (framing_error) {
+    errors_ |= kFramingError;
   }
   receive_data_ = value;
   received_ = true;
@@ -181,15 +184,12 @@ void I8251::receive_clock(bool line) {
   if ((command_ & kReceiveEnable) == 0) {
     return;
   }
-  if (!line) {
-    errors_ |= kFramingError;
-  }
   const bool even = (mode_ & 0x20) != 0;
   const int ones = std::popcount(static_cast<unsigned>(receive_shift_));
   if (parity != 0 && (ones % 2 == 0) != even) {
     errors_ |= kParityError;
   }
-  receive(static_cast<std::uint8_t>(receive_shift_ & ((1 << data) - 1)));
+  receive(static_cast<std::uint8_t>(receive_shift_ & ((1 << data) - 1)), !line);
 }
 
 int I8251::take_sent() {

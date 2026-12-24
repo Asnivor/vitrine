@@ -643,6 +643,35 @@ inline constexpr BezelLabel kMacintoshPlusLabels[] = {
     {"Macintosh Plus", 0.270f, 0.660f, 0.013f, 0x4A4843, BezelLabel::Small, false},
 };
 
+// The Lisa 2 and the Macintosh XL, from "Macintosh XL 1.jpg" and "Apple Lisa 2 (15903980608).jpg" (Wikimedia Commons):
+// the tube at the left of a wide face, in a surround of the case's own plastic; at the right the louvres, the drive's
+// slot with its thumb cut-out, and the badge.
+inline constexpr BezelShape kLisaShapes[] = {
+    {0.622f, 0.105f, 0.985f, 0.112f, BezelShape::Groove, 0},
+    {0.622f, 0.143f, 0.985f, 0.150f, BezelShape::Groove, 0},
+    {0.622f, 0.181f, 0.985f, 0.188f, BezelShape::Groove, 0},
+    {0.622f, 0.219f, 0.985f, 0.226f, BezelShape::Groove, 0},
+    {0.622f, 0.257f, 0.985f, 0.264f, BezelShape::Groove, 0},
+    {0.622f, 0.295f, 0.985f, 0.302f, BezelShape::Groove, 0},
+    {0.622f, 0.333f, 0.985f, 0.340f, BezelShape::Groove, 0},
+    {0.622f, 0.371f, 0.985f, 0.378f, BezelShape::Groove, 0},
+    {0.622f, 0.409f, 0.985f, 0.416f, BezelShape::Groove, 0},
+    {0.622f, 0.447f, 0.985f, 0.454f, BezelShape::Groove, 0},
+    {0.622f, 0.485f, 0.985f, 0.492f, BezelShape::Groove, 0},
+    {0.622f, 0.523f, 0.985f, 0.530f, BezelShape::Groove, 0},
+    {0.008f, 0.135f, 0.034f, 0.142f, BezelShape::Groove, 0},
+    {0.008f, 0.210f, 0.034f, 0.217f, BezelShape::Groove, 0},
+    {0.008f, 0.285f, 0.034f, 0.292f, BezelShape::Groove, 0},
+    {0.008f, 0.360f, 0.034f, 0.367f, BezelShape::Groove, 0},
+    {0.008f, 0.435f, 0.034f, 0.442f, BezelShape::Groove, 0},
+    {0.008f, 0.510f, 0.034f, 0.517f, BezelShape::Groove, 0},
+    {0.880f, 0.700f, 0.932f, 0.780f, BezelShape::Panel, 0},           // the thumb cut-out
+    {0.735f, 0.732f, 0.926f, 0.746f, BezelShape::Plate, 0x1C1B19},    // the drive
+};
+inline constexpr BezelLabel kLisaLabels[] = {
+    {"VITRINE", 0.880f, 0.900f, 0.022f, 0x5A5340, BezelLabel::Plate, true},
+};
+
 // The Cambridge Z88's lid (1988), measured from a photograph of one from above (Wikimedia Commons, "Cambridge Z88
 // (1988) (24493869868).jpg"): black plastic, the display let into it, and on the silver strip below the display the
 // keys PipeDream uses.
@@ -1199,6 +1228,8 @@ inline constexpr BezelModel kBezelModels[] = {
      0xD2CEC4, 0x1D1C1A, bezel_detail::kMacintoshPlusShapes, bezel_detail::kMacintoshPlusLabels, 0.07f},
     {"macse", "Apple Macintosh SE", 0.19f, 0.19f, 0.43f, 1.36f, 0.110f, 0.110f, 0.540f, 0.012f, 0.05f,
      0xD2CEC4, 0x1D1C1A, bezel_detail::kMacintoshSeShapes, bezel_detail::kMacintoshSeLabels, 0.07f},
+    {"lisa", "Apple Lisa 2", 0.157f, 0.810f, 0.170f, 0.190f, 0.052f, 0.085f, 0.940f, 0.030f, 0.05f,
+     0xD6CFB6, 0xB5AD93, bezel_detail::kLisaShapes, bezel_detail::kLisaLabels, 0.07f, {}, 0.390f},
     {"cm8", "Tandy CM-8 colour monitor", 0.145f, 0.155f, 0.185f, 0.21f, 0.030f, 0.048f, 0.905f, 0.02f, 0.06f,
      0xD5D1C6, 0x232326, bezel_detail::kCubShapes, bezel_detail::kCm8Labels, -1.0f,
      {BezelTube::Slot, 385.0f, 0.3f}},  // a 14" colour monitor's tube, as the Cub's (an estimate)
@@ -1232,6 +1263,10 @@ inline constexpr BezelModel kBezelModels[] = {
      0x9FA3A3, 0x1A1A1C, bezel_detail::kKaypro2xShapes, bezel_detail::kKaypro2xLabels, 0.03f, {}, 0.425f},
     {"qx10", "Epson QX-10 monitor", 0.13f, 0.13f, 0.15f, 0.19f, 0.045f, 0.055f, 0.945f, 0.02f, 0.05f,
      0xDDD6C6, 0x1C1B1A, bezel_detail::kQx10MonitorShapes, bezel_detail::kQx10MonitorLabels, 0.03f},
+    // Olivetti's 12" monochrome one, from a photograph (Wikimedia Commons, "Olivetti, personal computer desktop M20, 1982
+    // (fond. natale cappellaro).jpg"): plain grey-brown, without a name or a control on its front.
+    {"m20", "Olivetti M20 monitor", 0.15f, 0.15f, 0.24f, 0.16f, 0.098f, 0.150f, 0.907f, 0.025f, 0.05f,
+     0x8B7D74, 0x3A3230, {}, {}, 0.05f},
 };
 
 [[nodiscard]] constexpr const BezelModel* find_bezel(std::string_view id) {

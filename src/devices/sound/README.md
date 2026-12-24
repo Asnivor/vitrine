@@ -17,6 +17,8 @@ blip_buf: a flat response to about 17 kHz, without blip_buf's built-in treble ro
 | `saa1099/` | `Saa1099`: the Philips SAA 1099 (the SAM Coupé) | see its README |
 | `es5503/` | `Es5503`: the Ensoniq 5503 DOC (the Apple IIGS) | MAME `es5503.cpp` (BSD-3); see its README |
 | `sn76489/` | `Sn76489`: the TI SN76489AN (the BBC Micro) | see its README |
+| `pssj/` | `PssjDac`: the converter of Tandy's PSSJ (the Tandy 1000 TL and SL) | Vitrine's own, from Tandy's manual; see its README |
+| `gf1/` | `GravisUltrasound`: the GF1 and the Gravis UltraSound round it | Vitrine's own, from Gravis' SDK; see its README |
 | `sp0256/` | `Sp0256`: the SP0256-AL2 speech chip | see its README |
 | `sn76477/` | `Sn76477`: the TI SN76477 complex sound generator (the Micronique Hector) | MAME `sn76477.cpp` (BSD-3); see its README |
 | `upd7759/` | `Upd7759`: the NEC uPD7759 ADPCM speech chip (the Sega AI Computer) | MAME `upd7759.cpp` (BSD-3); see its README |
@@ -32,6 +34,7 @@ blip_buf: a flat response to about 17 kHz, without blip_buf's built-in treble ro
 | `ym2612/` | `Ym2612`: the Yamaha YM2612 (OPN2) and YM3438 FM synthesisers (the FM Towns) | ymfm (BSD-3); see its README |
 | `rf5c68/` | `Rf5c68`: the Ricoh RF5C68 PCM sound source (the FM Towns) | MAME `rf5c68.cpp` (BSD-3); see its README |
 | `msm6258/` | `Msm6258`: the OKI MSM6258 ADPCM voice chip (the X68000) | MAME `okim6258.cpp` (BSD-3); see its README |
+| `cdp1863/` | RCA CDP1863 tone generator |
 
 The synth's kernel is a precomputed table (`synth/band_limited_synth_kernel.inc`, from
 `tools/generators/synth_kernel.py`), so the output is bit-identical on every platform, and all the
