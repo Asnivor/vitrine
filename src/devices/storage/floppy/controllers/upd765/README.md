@@ -71,6 +71,12 @@ written to is laid out again within a revolution. Without it the gap is always 7
 but sixteen of 256 then need 6,482 bytes of the 6,250 there are, and FORMAT writes over the first. The QX-10 sets it
 (Epson's own diagnostic disk formats each track so, with GPL 36h, and then writes sector 1). The others are as they were.
 
+## Control Mark with SK
+
+A sector that SK skips sets CM in ST2 all the same (2026-12-24), as the data sheet's table for the SK bit says. Electronic Arts' loader
+on the IBM PC (*Super Boulder Dash*) depends on it: it reads a deleted sector through the BIOS, which always sets SK. Sectors past the one that TC
+stops in don't count. It had been left clear.
+
 ## SPECIFY's times
 
 In the 4 MHz chip's units (2026-11-04): SRT 2-32 ms, HLT 4-508 ms, HUT 32-512 ms, twice the datasheet's

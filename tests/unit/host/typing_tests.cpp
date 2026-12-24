@@ -15,6 +15,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <iterator>
 #include <numeric>
@@ -178,6 +179,67 @@ TEST_CASE("A TR-DOS disk starts from the Pentagon's menu", "[typing]") {
   CHECK(loading("zxspectrum", "a.trd", disk("boot    ", 'B'), pentagon).ends_with("\n~150R\n"));
   CHECK(loading("zxspectrum", "a.trd", disk("Ab.1    ", 'B'), pentagon).ends_with("\n~150R\"{Caps Shift+A}b.1\"\n"));
   CHECK(loading("zxspectrum", "a.trd", disk("screen  ", 'C'), pentagon).empty());
+}
+
+TEST_CASE("A PC's disk has DOS on it or needs it, and its program is found by name", "[typing]") {
+  struct File {
+    std::string_view name; // eight letters and three
+    std::string_view contents;
+  };
+  // 360 KB: the boot sector's parameters, two tables of two sectors, 112 entries, and a cluster of 1 KB to a file
+  const auto disk = [](const std::vector<File>& files) {
+    std::vector<std::uint8_t> d(368640);
+    constexpr std::array<std::uint8_t, 19> kParameters{0x00, 0x02, 2, 1, 0, 2, 112, 0, 0xD0, 0x02,
+                                                       0xFD, 2,    0, 9, 0, 2, 0,   0, 0};
+    std::ranges::copy(kParameters, d.begin() + 11);
+    constexpr std::size_t kTable = 512, kFolder = 5 * 512, kData = 12 * 512, kCluster = 1024;
+    std::vector<unsigned> entries{0xFFD, 0xFFF};
+    for (std::size_t i = 0; i < files.size(); ++i) {
+      std::ranges::copy(files[i].name, d.begin() + static_cast<std::ptrdiff_t>(kFolder + i * 32));
+      d[kFolder + i * 32 + 26] = static_cast<std::uint8_t>(i + 2);
+      d[kFolder + i * 32 + 28] = static_cast<std::uint8_t>(files[i].contents.size());
+      std::ranges::copy(files[i].contents, d.begin() + static_cast<std::ptrdiff_t>(kData + i * kCluster));
+      entries.push_back(0xFFF);
+    }
+    for (std::size_t i = 0; i < entries.size(); ++i) {
+      for (const std::size_t table : {kTable, 3 * kTable}) {
+        const std::size_t at = table + i * 3 / 2;
+        const unsigned value = i % 2 == 0 ? entries[i] : entries[i] << 4;
+        d[at] = static_cast<std::uint8_t>(d[at] | (value & 0xFF));
+        d[at + 1] = static_cast<std::uint8_t>(d[at + 1] | value >> 8);
+      }
+    }
+    return d;
+  };
+  const File bios{"IBMBIO  COM", "\xFA\x33"};
+  const File empty{"IBMBIO  COM", std::string_view("\0\0", 2)};
+  const File ended{"IBMBIO  COM", "\xCD\x20"};
+  const File command{"COMMAND COM", "\xE9\x2D"};
+  const File game{"GAUNTLETEXE", "MZ"};
+  const File intro{"GINTRO  EXE", "MZ"};
+  const File automatic{"AUTOEXECBAT", "GAUNTLET"};
+  const std::vector<std::pair<std::string, std::string>> xt{{"model", "5160"}};
+  // from its own DOS, by the image's name or as the only one
+  CHECK(loading("ibmpc", "Gauntlet [Mindscape].img", disk({bios, command, intro, game}), xt) ==
+        "~3000\n~60\n~60 GAUNTLET\n");
+  CHECK(loading("ibmpc", "disk1.img", disk({bios, command, game}), xt) == "~3000\n~60\n~60 GAUNTLET\n");
+  CHECK(loading("ibmpc", "disk1.img", disk({bios, command, intro, game}), xt) == "~3000\n~60\n~60 ");
+  // what starts by itself, and what can't
+  CHECK(loading("ibmpc", "gauntlet.img", disk({bios, command, game, automatic}), xt).empty());
+  CHECK(loading("ibmpc", "gauntlet.img", disk({empty, command, game}), xt).empty());
+  CHECK(loading("ibmpc", "gauntlet.img", disk({ended, command, game}), xt).empty());
+  CHECK(loading("ibmpc", "gauntlet.img", disk({game}), xt).empty());
+  CHECK(loading("ibmpc", "gauntlet.img", std::vector<std::uint8_t>(368640), xt).empty());
+  // but where DOS is in the machine
+  CHECK(loading("ibmpc", "gauntlet.img", disk({empty, game}), {{"model", "1000hx"}}) == "~1700{Esc}~100 GAUNTLET\n");
+  // the memory test decides how long it takes
+  CHECK(loading("ibmpc", "gauntlet.img", disk({bios, command, game}), {{"model", "at286"}, {"ram_at", "4096"}})
+            .starts_with("~2960\n"));
+  for (const auto& [model, wait] : {std::pair{"1000tx", "~1200\n"}, std::pair{"1000tl", "~900\n"},
+                                    std::pair{"1000sl2", "~900\n"}, std::pair{"pc1640", "~1900\n"},
+                                    std::pair{"m24", "~1400\n"}}) {
+    CHECK(loading("ibmpc", "gauntlet.img", disk({bios, command, game}), {{"model", model}}).starts_with(wait));
+  }
 }
 
 TEST_CASE("An Agat starts a 140K disk from its monitor", "[typing]") {
