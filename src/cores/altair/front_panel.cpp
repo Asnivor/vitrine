@@ -3,8 +3,6 @@
 
 #include "cores/altair/front_panel.h"
 
-#include <algorithm>
-#include <bit>
 #include <cmath>
 #include <utility>
 
@@ -44,40 +42,18 @@ std::vector<MatrixRow> rows() {
   return {std::move(switches), std::move(actions)};
 }
 
-constexpr std::uint32_t kBoard = 0xFF101418u;
-constexpr std::uint32_t kLegend = 0xFFB8BCC0u;
 constexpr std::uint32_t kSwitchUp = 0xFFE8E8E8u;
 constexpr std::uint32_t kSwitchDown = 0xFF606468u;
 
 constexpr int kColumns = 18;
 constexpr int kColumnWidth = FrontPanel::kWidth / kColumns;
 constexpr int kRowHeight = 17;
-constexpr int kLegendHeight = 10;
-constexpr int kCharacterWidth = 8;
 constexpr int kFirstAddressColumn = 2;
-
-// A lamp between unlit and lit.
-std::uint32_t lamp_colour(double level) {
-  constexpr std::array<double, 3> kUnlit = {52, 12, 10};
-  constexpr std::array<double, 3> kLit = {255, 60, 40};
-  std::uint32_t colour = 0xFF;
-  for (std::size_t part = 0; part < kLit.size(); ++part) {
-    const double value = kUnlit[part] + (kLit[part] - kUnlit[part]) * level;
-    colour = colour << 8 | static_cast<std::uint32_t>(std::lround(value));
-  }
-  return colour;
-}
-
-void fill(int left, int top, int width, int height, std::uint32_t colour, std::span<std::uint32_t> out) {
-  for (int line = top; line < top + height; ++line) {
-    std::fill_n(out.begin() + static_cast<std::ptrdiff_t>(line) * FrontPanel::kWidth + left, width, colour);
-  }
-}
 
 } // namespace
 
 FrontPanel::FrontPanel(emu::ControllerDefinition& controller, Model model, std::vector<std::uint8_t> font)
-    : model_(model), keys_(controller, rows()), font_(std::move(font)) {}
+    : model_(model), keys_(controller, rows()), strip_(std::move(font)) {}
 
 void FrontPanel::power_on(std::uint16_t switches) { switches_ = switches; }
 
@@ -115,34 +91,13 @@ double FrontPanel::glow(int line) const {
   return std::sqrt(static_cast<double>(count) / cycles_);
 }
 
-void FrontPanel::draw_text(int left, int top, const std::string& text, std::span<std::uint32_t> out) const {
-  constexpr int kFontLines = 16;
-  for (std::size_t index = 0; index < text.size(); ++index) {
-    const std::size_t shape = static_cast<std::size_t>(text[index]) * kFontLines;
-    for (int line = 0; line < kLegendHeight; ++line) {
-      const int dots = font_[shape + static_cast<std::size_t>(line)];
-      for (int dot = 0; dot < kCharacterWidth; ++dot) {
-        if (((dots >> (kCharacterWidth - 1 - dot)) & 1) != 0) {
-          const int column = left + static_cast<int>(index) * kCharacterWidth + dot;
-          out[static_cast<std::size_t>(top + line) * kWidth + static_cast<std::size_t>(column)] = kLegend;
-        }
-      }
-    }
-  }
-}
-
-void FrontPanel::draw_lamp(int row, int column, const std::string& legend, double level,
+void FrontPanel::draw_lamp(int row, int column, std::string_view legend, double level,
                            std::span<std::uint32_t> out) const {
-  constexpr int kLampWidth = 10;
-  constexpr int kLampHeight = 5;
-  const int middle = column * kColumnWidth + kColumnWidth / 2;
-  const int top = row * kRowHeight + 1;
-  draw_text(middle - static_cast<int>(legend.size()) * kCharacterWidth / 2, top, legend, out);
-  fill(middle - kLampWidth / 2, top + kLegendHeight, kLampWidth, kLampHeight, lamp_colour(level), out);
+  strip_.lamp(column * kColumnWidth + kColumnWidth / 2, row * kRowHeight + 1, legend, level, out);
 }
 
 void FrontPanel::draw(const Lamps& lamps, std::span<std::uint32_t> out) const {
-  std::ranges::fill(out, kBoard);
+  PanelStrip::clear(out);
   const auto on = [](bool lit) { return lit ? 1.0 : 0.0; };
   // from the status byte's top bit down, as both panels have them
   constexpr std::array<const char*, 8> kStatusLegends = {"MEMR", "INP", "M1", "OUT", "HLTA", "STACK", "WO", "INT"};
@@ -151,7 +106,7 @@ void FrontPanel::draw(const Lamps& lamps, std::span<std::uint32_t> out) const {
   const bool imsai = model_ == Model::Imsai8080;
   for (int place = 0; place < 8; ++place) {
     const int bit = 7 - place;
-    const std::string legend = kStatusLegends[static_cast<std::size_t>(place)];
+    const std::string_view legend = kStatusLegends[static_cast<std::size_t>(place)];
     draw_lamp(0, (imsai ? kDataColumn : kStatusColumn) + place, legend, glow(kStatusShift + bit), out);
     draw_lamp(imsai ? 2 : 0, kDataColumn + place, "D" + std::to_string(bit), glow(kDataShift + bit), out);
     if (imsai) {
@@ -182,7 +137,8 @@ void FrontPanel::draw(const Lamps& lamps, std::span<std::uint32_t> out) const {
     const int column = kFirstAddressColumn + kSwitches - 1 - bit;
     const int left = column * kColumnWidth + (kColumnWidth - kSwitchWidth) / 2;
     const bool up = ((switches_ >> bit) & 1) != 0;
-    fill(left, kSwitchTop + (up ? 0 : kSwitchHeight), kSwitchWidth, kSwitchHeight, up ? kSwitchUp : kSwitchDown, out);
+    PanelStrip::fill(left, kSwitchTop + (up ? 0 : kSwitchHeight), kSwitchWidth, kSwitchHeight,
+                     up ? kSwitchUp : kSwitchDown, out);
   }
 }
 

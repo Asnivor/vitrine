@@ -20,13 +20,13 @@
 
 #include "cores/heathkit/cassette_card.h"
 #include "cores/heathkit/h17_drives.h"
+#include "cores/heathkit/serial_console.h"
 #include "cores/shared/bus_domain.h"
 #include "cores/shared/h19_console.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/slot_bay.h"
 #include "cores/shared/z80_debug.h"
 #include "devices/cpu/z80/z80.h"
-#include "devices/io/ins8250/ins8250.h"
 
 #include <algorithm>
 #include <array>
@@ -167,11 +167,9 @@ public:
       archive.sync("waiting_levels", waiting_levels_);
       archive.sync("fetches_to_step", fetches_to_step_);
       archive.sync("terminal_reset_held", terminal_reset_held_);
-      archive.sync("break_seen", break_seen_);
       archive.sync("next_timer", next_timer_);
       archive.sync("next_terminal", next_terminal_);
       archive.sync("next_event", next_event_);
-      archive.sync("serial_clock", serial_clock_);
       cpu_.sync_state(archive);
       serial_.sync_state(archive);
       console_.sync_state(archive);
@@ -208,15 +206,15 @@ private:
     cpu_.FlagI = false;
     cpu_.SetNonMaskableInterrupt(false);
     waiting_levels_ = 0;
-    serial_.reset();
     console_.terminal().reset();
+    serial_.reset();
     if (has_disks_) {
       disks_.controller().reset();
     } else {
       cassette_.reset();
     }
     write_general_port(0);
-    exchange();
+    set_level(kConsoleLevel, serial_.interrupt());
   }
 
   // ---- memory ----
@@ -310,9 +308,8 @@ private:
       return disks_.controller().read(port - kDisk);
     }
     if (port / kSerialPorts == kSerial / kSerialPorts) {
-      run_serial();
-      const std::uint8_t value = serial_.read(port - kSerial);
-      exchange();
+      const std::uint8_t value = serial_.read(port - kSerial, clock_);
+      set_level(kConsoleLevel, serial_.interrupt());
       return value;
     }
     if (is_panel(port)) {
@@ -336,9 +333,8 @@ private:
       disks_.controller().run_to(clock_ / kDiskClocks);
       disks_.controller().write(port - kDisk, value);
     } else if (port / kSerialPorts == kSerial / kSerialPorts) {
-      run_serial();
-      serial_.write(port - kSerial, value);
-      exchange();
+      serial_.write(port - kSerial, value, clock_);
+      set_level(kConsoleLevel, serial_.interrupt());
     } else if (is_panel(port)) {
       panel_touched();
     } else if (port == kGeneral) {
@@ -375,7 +371,6 @@ private:
       next_terminal_ += kTerminalClocks;
       console_.run_to(clock_, synth_, sound_time());
       run_serial();
-      exchange();
     }
     if (!has_disks_) {
       cassette_.catch_up();
@@ -384,28 +379,8 @@ private:
     next_event_ = std::min(next_timer_, next_terminal_);
   }
 
-  // The computer's serial chip has a crystal of 1.8432 MHz: three clocks in twenty.
   void run_serial() {
-    const std::int64_t now = clock_ * 3 / 20;
-    serial_.clock(now - serial_clock_);
-    serial_clock_ = now;
-  }
-  // The wires between the two chips.
-  void exchange() {
-    auto& terminal = console_.terminal();
-    std::uint8_t value = 0;
-    if (terminal.take_sent(value)) {
-      serial_.receive(value);
-    }
-    if (terminal.sending_break() && !break_seen_) {
-      serial_.receive(0, devices::Ins8250::kBreak | devices::Ins8250::kFramingError);
-    }
-    break_seen_ = terminal.sending_break();
-    if (serial_.take_sent(value)) {
-      terminal.receive(value);
-    }
-    terminal.set_modem_lines({serial_.request_to_send(), serial_.data_terminal_ready(), true});
-    serial_.set_modem_inputs({terminal.request_to_send(), terminal.data_terminal_ready(), false, false});
+    serial_.run_to(clock_);
     set_level(kConsoleLevel, serial_.interrupt());
   }
 
@@ -417,7 +392,7 @@ private:
   const bool has_disks_;
   Cpu cpu_;
   H19Console console_;
-  devices::Ins8250 serial_{devices::Ins8250::Model::k8250};
+  SerialConsole serial_{console_.terminal()};
   CassetteCard cassette_;
   H17Drives disks_;
   SlotBay bay_;
@@ -434,11 +409,9 @@ private:
   std::uint8_t waiting_levels_ = 0; // a bit for each interrupt
   int fetches_to_step_ = kWaitingForEi;
   bool terminal_reset_held_ = false;
-  bool break_seen_ = false;
   std::int64_t next_timer_ = kTimerClocks;
   std::int64_t next_terminal_ = kTerminalClocks;
   std::int64_t next_event_ = 0;
-  std::int64_t serial_clock_ = 0; // in its own clocks
 
   Z80Debug<Cpu> debug_;
   BusDomain bus_;

@@ -1735,7 +1735,7 @@ has not been found; the PC-8801MA's stands in, with one command added in memory 
 | `sol20.6574` | Sol-20: character generator MCM6574 | **required** | no | `Sol-20: character generator MCM6574`, 2048, `4d09aae2f933478532b7d3d1a2dee7123d9828ca`, ideal |
 | `sol20.6575` | Sol-20: character generator MCM6575 | optional | no | `Sol-20: character generator MCM6575`, 2048, `ab00798161d13f07bee3cf0e0070a2f0a805591f`, ideal |
 
-## Heathkit H88 and H89 (`heathkit`)
+## Heathkit H8, H88 and H89 (`heathkit`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
 |---|---|---|---|---|
@@ -1745,6 +1745,8 @@ has not been found; the PC-8801MA's stands in, with one command added in memory 
 | `heathkit.mtr89` | Heathkit H89: MTR-89 monitor | **required** | no | `Heath 444-62`, 2048, `ac6c6c1344ee4e09fb60d53c85c9b761217fe9dc`, ideal |
 | `heathkit.h17` | Heathkit H89: disk ROM | **required** | no | `Heath 444-19`, 2048, `0c0ee95d7cb1a760f924769e10c0db1678f2435c`, ideal |
 | `heathkit.mtr88` | Heathkit H88: MTR-88 monitor | optional | no | `Heath 444-40`, 2048, `bcc1569ad9da7babf0a4199cab96d8cd59b2dd78`, ideal |
+| `heathkit.xcon8` | Heathkit H8: XCON-8 monitor | optional | no | `Heath 444-70`, 4096, `965244277a3a8039a987e4c3593b52196e39b7e7`, ideal |
+| `heathkit.pam8` | Heathkit H8: PAM-8 monitor | optional | no | `Heath 444-13`, 1024, `0e170077b6086be4e5cd10c17e012c0647688c39`, ideal<br>`Heath 444-13, PAM-8GO`, 1024, `72421102b881706877f50537625fc2ab0b507752`, ideal |
 
 ## Altair 8800 and IMSAI 8080 (`altair`)
 

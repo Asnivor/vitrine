@@ -3,6 +3,7 @@ MAME files for the Sol-20, the Heathkit computers, the Altair and the IMSAI:
   src/mame/mits/altair.cpp (Miodrag Milanovic, Robbbert), src/mame/imsai/imsai.cpp (Robbbert)
   src/mame/heathzenith/h89.cpp (Sandro Ronco, Mark Garlanger)
   src/devices/bus/heathzenith/, src/devices/machine/s2350.cpp (Mark Garlanger)
+  src/mame/heathzenith/h8.cpp (Mark Garlanger)
   src/lib/formats/h8_cas.cpp (Robbbert, Mark Garlanger)
 licence: BSD-3-Clause
 copyright-holders: Robbbert, Sandro Ronco, Mark Garlanger, Miodrag Milanovic

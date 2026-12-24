@@ -4,6 +4,7 @@
 #pragma once
 
 #include "cores/shared/matrix_keyboard.h"
+#include "cores/shared/panel_strip.h"
 #include "emu/core.h"
 #include "emu/services.h"
 #include "emu/state_archive.h"
@@ -13,6 +14,7 @@
 #include <cstdint>
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace vitrine::cores::altair {
@@ -26,8 +28,8 @@ enum class Model : std::uint8_t { Altair8800, Imsai8080 };
 // play on them.
 class FrontPanel {
 public:
-  static constexpr int kWidth = 720;
-  static constexpr int kHeight = 66;
+  static constexpr int kWidth = PanelStrip::kWidth;
+  static constexpr int kHeight = PanelStrip::kHeight;
 
   // The 8080's status byte, which it gives at the start of each machine cycle.
   enum Status : std::uint8_t {
@@ -100,12 +102,11 @@ private:
   static constexpr std::size_t kCounterBits = 16; // more than a frame's cycles
 
   [[nodiscard]] double glow(int line) const;
-  void draw_lamp(int row, int column, const std::string& legend, double level, std::span<std::uint32_t> out) const;
-  void draw_text(int left, int top, const std::string& text, std::span<std::uint32_t> out) const;
+  void draw_lamp(int row, int column, std::string_view legend, double level, std::span<std::uint32_t> out) const;
 
   Model model_;
   MatrixKeyboard keys_;
-  std::vector<std::uint8_t> font_;
+  PanelStrip strip_;
   std::uint16_t switches_ = 0;
   std::uint32_t switches_held_ = 0;
   std::uint32_t actions_held_ = 0;

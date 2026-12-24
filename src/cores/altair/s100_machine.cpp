@@ -17,14 +17,15 @@
 
 #include "cores/altair/s100_machine.h"
 
+#include "cores/altair/acia_port.h"
 #include "cores/altair/disk_drives.h"
 #include "cores/altair/front_panel.h"
-#include "cores/altair/serial_ports.h"
 #include "cores/shared/bus_domain.h"
 #include "cores/shared/h19_console.h"
 #include "cores/shared/i8080_debug.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/slot_bay.h"
+#include "cores/shared/usart_port.h"
 #include "devices/cpu/i8080/i8080.h"
 #include "devices/storage/program/intel_hex/intel_hex.h"
 
@@ -223,8 +224,8 @@ private:
     console_.terminal().power_on();
     acia_.power_on();
     spare_acia_.power_on();
-    usart_.power_on();
-    spare_usart_.power_on();
+    usart_.reset();
+    spare_usart_.reset();
     panel_.power_on(static_cast<std::uint16_t>(sense_ << 8));
     lamps_ = 0;
     reset_line();

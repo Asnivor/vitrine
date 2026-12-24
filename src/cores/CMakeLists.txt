@@ -416,8 +416,12 @@ add_library(vitrine_cores_shared STATIC
   shared/machine_base.h
   shared/matrix_keyboard.cpp
   shared/matrix_keyboard.h
+  shared/panel_strip.cpp
+  shared/panel_strip.h
   shared/sector_disk_slot.cpp
   shared/sector_disk_slot.h
+  shared/usart_port.cpp
+  shared/usart_port.h
   shared/slot_bay.h
   shared/vp128_station.cpp
   shared/vp128_station.h
@@ -687,6 +691,8 @@ target_link_libraries(vitrine_sc3000 PUBLIC vitrine::emu PRIVATE vitrine::device
 vitrine_target_defaults(vitrine_sc3000)
 
 add_library(vitrine_altair STATIC
+  altair/acia_port.cpp
+  altair/acia_port.h
   altair/altair.cpp
   altair/altair.h
   altair/disk_drives.cpp
@@ -694,9 +700,7 @@ add_library(vitrine_altair STATIC
   altair/front_panel.cpp
   altair/front_panel.h
   altair/s100_machine.cpp
-  altair/s100_machine.h
-  altair/serial_ports.cpp
-  altair/serial_ports.h)
+  altair/s100_machine.h)
 target_link_libraries(vitrine_altair PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_altair)
 
@@ -707,8 +711,14 @@ add_library(vitrine_heathkit STATIC
   heathkit/h17_drives.h
   heathkit/h89.cpp
   heathkit/h89.h
+  heathkit/h8.cpp
+  heathkit/h8.h
+  heathkit/h8_panel.cpp
+  heathkit/h8_panel.h
   heathkit/heathkit.cpp
-  heathkit/heathkit.h)
+  heathkit/heathkit.h
+  heathkit/serial_console.cpp
+  heathkit/serial_console.h)
 target_link_libraries(vitrine_heathkit PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_heathkit)
 

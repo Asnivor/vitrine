@@ -13,13 +13,14 @@ The worker's log for `cl/s100`; it goes when the work is finished. Nothing here 
 - Altair 8800 and IMSAI 8080 (`src/cores/altair`, [altair.md](altair.md)) with `controllers/mits_dcdd`, `controllers/imsai_fif`,
   `formats/mits_dsk`, `formats/imsai_dsk`, `program/intel_hex`. The H19 terminal moved to `src/cores/shared` for it.
 
+- The Heathkit H8 (XCON-8, PAM-8) with its panel, on the same terminal, cassettes and H-17.
+
 ## Next
 
 1. The first build, and what it shows.
 2. Both cores' rows in core-audit.md, once vitrine-cli can say what they have; the documents' status after it.
 3. The Z-90's soft-sectored controller (Z37), HDOS's files in the media tool.
-4. The Altair's and the IMSAI's cards.
-5. The H8 with its front panel.
+4. The H8's, the Altair's and the IMSAI's cards.
 
 ## Local media
 

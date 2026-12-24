@@ -208,6 +208,7 @@ constexpr FolderWord kFolders[] = {
     {"altair", "altair"},
     {"imsai", "altair"},
     {"heathkit", "heathkit"},
+    {"heath h8", "heathkit"},
     {"heath-zenith", "heathkit"},
     {"zenith data systems", "heathkit"},
     {"hdos", "heathkit"},
@@ -769,7 +770,7 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     return lower(path.string()).find("imsai") != std::string::npos || has("imsai") ? "imsai8080" : "altair8800";
   }
   if (core == "heathkit") {
-    return ext == "h8d" ? "h89" : "h88"; // disks, or the cassette interface
+    return ext == "h8d" ? "h89" : "h88"; // disks, or the cassette interface; the H8 has both, and is for the user to pick
   }
   if (core == "pet") { // the first PETs' BASIC can't load from a disk
     return ext == "d64" || ext == "d80" || ext == "d82" ? "4032" : "";
