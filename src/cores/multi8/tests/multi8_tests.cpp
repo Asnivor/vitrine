@@ -48,11 +48,15 @@ void type(TestMachine& machine, std::string_view script, int after = 30) {
   machine.run(after);
 }
 
-// The characters on the screen, which are in the fourth plane.
+// The characters on the screen, which are in the fourth plane; in 40 columns, as it starts, every other one is unused.
 std::string screen(TestMachine& machine) {
   std::string text;
   for (int at = 0; at < 0x800; ++at) { // its start moves as the text scrolls
     text += static_cast<char>(machine.peek(static_cast<std::uint16_t>(0xC000 + at), "Video RAM"));
+  }
+  const std::string all = text;
+  for (std::size_t at = 0; at < all.size(); at += 2) {
+    text += all[at];
   }
   return text;
 }
@@ -233,7 +237,8 @@ TEST_CASE("MULTI 8 reads a recording as its bytes, and replays (local)", "[multi
     const auto first = file.begin() + static_cast<std::ptrdiff_t>(at + 2);
     program.insert(program.end(), first, first + file[at + 1]);
   }
-  CHECK(machine.memory(static_cast<std::uint16_t>(file[1] << 8 | file[2]), program.size()) == program);
+  const bool same = machine.memory(static_cast<std::uint16_t>(file[1] << 8 | file[2]), program.size()) == program;
+  CHECK(same);
 
   type(machine, "G8000\n", 300);
   cores::testing::check_replay(machine, 600, [](int frame) -> std::vector<std::string> {

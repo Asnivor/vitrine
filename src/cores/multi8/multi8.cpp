@@ -262,6 +262,9 @@ private:
     ram_.fill(0);
     video_.power_on();
     timer_.reset();
+    for (const int channel : {kSerialTimer, kMusicTimer, kClockTimer}) {
+      timer_.gate(channel, true); // nothing holds them
+    }
     reset_line();
   }
   void reset_line() override {

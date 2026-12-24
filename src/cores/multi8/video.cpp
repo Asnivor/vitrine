@@ -31,11 +31,12 @@ constexpr std::array<std::uint32_t, 8> kPixels = {0xFF000000u, 0xFF0000FFu, 0xFF
                                                   0xFF00FF00u, 0xFF00FFFFu, 0xFFFFFF00u, 0xFFFFFFFFu};
 
 // Where the monitor puts the picture. With the ROM's registers the line's sync lasts 64 dots and the picture's begin
-// 176 after its start, and the 200 lines begin 32 lines after the field's sync ends: the middle of the tube.
+// 176 after its start, which is 112 from where the monitor starts its line; the 200 lines begin 32 lines after the
+// field's sync ends: the middle of the tube.
 constexpr int kLineDots = Video::kLineCharacters * Video::kCharacterDots;
 constexpr int kSyncCentre = 32;
 constexpr int kVisibleDots = 720;
-constexpr int kLeftTrim = 176 - (kVisibleDots - 640) / 2;
+constexpr int kLeftTrim = 112 - (kVisibleDots - 640) / 2;
 constexpr int kTopLine = 20;
 constexpr int kVisibleLines = 224;
 constexpr int kRowsPerLine = 2;
