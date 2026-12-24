@@ -23,6 +23,7 @@ namespace vitrine::host {
 // What to type is a script: characters stand for themselves, with these besides:
 //   \n            the machine's Return
 //   ~120          120 frames of nothing
+//   {}            nothing at all: between a number of frames and a digit to type, as in ~30{}280R
 //   {F1}          a control by its name, with or without "Key ": {Play Tape}
 //   {Shift+P}     several together, the last pressed after the others
 //   {Shift+Break+}  the same, but all except the last held for another second (a BBC's boot)

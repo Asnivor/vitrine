@@ -1,0 +1,482 @@
+{
+  "core": "apple1",
+  "firmware": {
+    "apple1.a1": {
+      "file": "apple1.bin",
+      "offset": 0,
+      "size": 256
+    },
+    "apple1.a2": {
+      "file": "apple1.bin",
+      "offset": 256,
+      "size": 256
+    },
+    "apple1.a4": {
+      "file": "tape.bin",
+      "offset": 0,
+      "size": 256
+    },
+    "apple1.a3": {
+      "file": "tape.bin",
+      "offset": 256,
+      "size": 256
+    },
+    "apple1.s2513": {
+      "file": "letters.bin"
+    }
+  },
+  "cases": [
+    {
+      "name": "52K, each key",
+      "frames": 995,
+      "keys": [
+        {
+          "from": 720,
+          "to": 722,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 725,
+          "to": 727,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 730,
+          "to": 732,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 735,
+          "to": 737,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 740,
+          "to": 742,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 745,
+          "to": 747,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 750,
+          "to": 752,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 755,
+          "to": 757,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 760,
+          "to": 762,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 765,
+          "to": 767,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 770,
+          "to": 772,
+          "press": [
+            "Key :"
+          ]
+        },
+        {
+          "from": 775,
+          "to": 777,
+          "press": [
+            "Key -"
+          ]
+        },
+        {
+          "from": 780,
+          "to": 782,
+          "press": [
+            "Key Rub Out"
+          ]
+        },
+        {
+          "from": 785,
+          "to": 787,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 790,
+          "to": 792,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 795,
+          "to": 797,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 800,
+          "to": 802,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 805,
+          "to": 807,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 810,
+          "to": 812,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 815,
+          "to": 817,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 820,
+          "to": 822,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 825,
+          "to": 827,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 830,
+          "to": 832,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 835,
+          "to": 837,
+          "press": [
+            "Key Line Feed"
+          ]
+        },
+        {
+          "from": 840,
+          "to": 842,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 845,
+          "to": 847,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 850,
+          "to": 852,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 855,
+          "to": 857,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 860,
+          "to": 862,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 865,
+          "to": 867,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 870,
+          "to": 872,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 875,
+          "to": 877,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 880,
+          "to": 882,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 885,
+          "to": 887,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 890,
+          "to": 892,
+          "press": [
+            "Key ;"
+          ]
+        },
+        {
+          "from": 895,
+          "to": 897,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 900,
+          "to": 902,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 905,
+          "to": 907,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 910,
+          "to": 912,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 915,
+          "to": 917,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 920,
+          "to": 922,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 925,
+          "to": 927,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 930,
+          "to": 932,
+          "press": [
+            "Key ,"
+          ]
+        },
+        {
+          "from": 935,
+          "to": 937,
+          "press": [
+            "Key ."
+          ]
+        },
+        {
+          "from": 940,
+          "to": 942,
+          "press": [
+            "Key /"
+          ]
+        },
+        {
+          "from": 945,
+          "to": 947,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 950,
+          "to": 952,
+          "press": [
+            "Key Shift",
+            "Key 1"
+          ]
+        },
+        {
+          "from": 955,
+          "to": 957,
+          "press": [
+            "Key Ctrl",
+            "Key A"
+          ]
+        },
+        {
+          "from": 960,
+          "to": 962,
+          "press": [
+            "Key Esc"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Terminal",
+        "mask": 127,
+        "wanted": [
+          "PAGES, FAULTS BE 10 00",
+          "INPUT RESTS LOOPS 0531",
+          "C1",
+          "9B DONE"
+        ],
+        "unwanted": [
+          "INPUT FAULT"
+        ]
+      },
+      "digests": {
+        "video": "8cfc35ec36f8ddb6",
+        "audio": "c5abb668fb294645",
+        "memory": "ea4f0a0c6461e9cd",
+        "lag_frames": 347
+      }
+    },
+    {
+      "name": "8K, started by hand",
+      "sync": {
+        "ram": "8",
+        "autostart": "false"
+      },
+      "frames": 620,
+      "keys": [
+        {
+          "from": 20,
+          "to": 25,
+          "press": [
+            "Key Clear Screen"
+          ]
+        },
+        {
+          "from": 40,
+          "to": 45,
+          "press": [
+            "Key Reset"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Terminal",
+        "mask": 127,
+        "wanted": [
+          "PAGES, FAULTS 0E 10 00",
+          "INPUT RESTS LOOPS 0531"
+        ],
+        "unwanted": [
+          "INPUT FAULT"
+        ]
+      },
+      "digests": {
+        "video": "0cf99e41c5260deb",
+        "audio": "be6db34e90e07cb5",
+        "memory": "fdd51800174cb09a",
+        "lag_frames": 219
+      }
+    },
+    {
+      "name": "4K without the cassette interface",
+      "sync": {
+        "ram": "4",
+        "aci": "false"
+      },
+      "frames": 120,
+      "keys": [
+        {
+          "from": 80,
+          "to": 82,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 85,
+          "to": 87,
+          "press": [
+            "Key Esc"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Terminal",
+        "mask": 127,
+        "wanted": [
+          "PAGES, FAULTS 0E 00 00",
+          "C1 9B DONE"
+        ],
+        "unwanted": [
+          "INPUT FAULT"
+        ]
+      },
+      "digests": {
+        "video": "7fa1756f7fc5023d",
+        "audio": "6cfecb6946907cc5",
+        "memory": "5120d81e4ba71d8d",
+        "lag_frames": 46
+      }
+    }
+  ]
+}

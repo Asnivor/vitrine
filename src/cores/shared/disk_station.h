@@ -28,6 +28,7 @@ struct DiskMechanism {
   const char* kind = "5.25inch"; // which drive's sounds it makes
   // Disks of 40 tracks are read two steps to a track, as their makers' own loaders did in a drive of 80 (the SMC-777).
   bool two_steps_for_40_tracks = false;
+  int first_unit = 0; // the number by which a uPD765 selects the first drive
 };
 
 // One floppy drive's slot: its disks, the one in, and each written disk back as an image of the machine's own raw
@@ -159,6 +160,17 @@ public:
 
 private:
   devices::Upd765 controller_;
+};
+
+// The drive light of a machine with disks and nothing else.
+class DiskLight final : public emu::DriveLight {
+public:
+  explicit DiskLight(const DiskDrives& disks) : disks_(disks) {}
+  [[nodiscard]] bool light_on() const override { return disks_.busy(); }
+  [[nodiscard]] std::string light_label() const override { return "Disk"; }
+
+private:
+  const DiskDrives& disks_;
 };
 
 // The drive light of a machine with a cassette recorder and disks: the disks' while they work, else the tape's.

@@ -32,7 +32,7 @@ public:
   // `state_length` is a T-state in units of the machine's clock. `delay_states` is one pass of a delay loop; a Z80
   // running the same code takes 14.
   explicit I8080TapeSkip(std::int64_t window, int state_length = 1, int delay_states = kDelayStates)
-      : window_(window), delay_cycles_(std::int64_t{delay_states} * state_length) {}
+      : window_(window), state_length_(state_length), delay_cycles_(std::int64_t{delay_states} * state_length) {}
 
   static constexpr int kDelayStates = 15; // DCR r; JNZ
 
@@ -99,6 +99,54 @@ public:
     if (passes > 0) {
       counter = static_cast<std::uint8_t>(counter - passes);
       deck.advance(now, passes * delay_cycles_);
+    }
+  }
+
+  // The same for the Radio-86RK's loader and its copies, whose loops pop the PSW as they go, to refresh the RAM: the
+  // stack pointer moves in each pass, so at_read can't know them. They are known by their code instead:
+  //   wait:  DCR H; JZ ...; POP PSW; IN port; ANI 1; CMP E; JZ wait
+  //   delay: POP PSW; DCR B; JNZ delay
+  // What the skipped passes pop is overwritten before it is used. For machines whose tape is bit 0 of a port.
+  template <class Cpu, class Peek>
+  void at_refreshing_instruction(Cpu& cpu, devices::TapeDeck& deck, std::int64_t now, std::uint16_t pc,
+                                 const Peek& peek) {
+    constexpr std::uint8_t kDecrementH = 0x25;
+    constexpr std::uint8_t kPopPsw = 0xF1;
+    constexpr std::uint8_t kDecrementB = 0x05;
+    const std::uint8_t opcode = peek(pc);
+    const auto at = [&](int offset) { return peek(static_cast<std::uint16_t>(pc + offset)); };
+    const auto jumps_back = [&](int offset, std::uint8_t jump) {
+      return at(offset) == jump && at(offset + 1) == (pc & 0xFF) && at(offset + 2) == (pc >> 8);
+    };
+    if (opcode == kDecrementH) {
+      constexpr std::uint8_t kJumpZero = 0xCA;
+      constexpr std::uint8_t kInput = 0xDB;
+      constexpr std::uint8_t kAndImmediate = 0xE6;
+      constexpr std::uint8_t kCompareE = 0xBB;
+      constexpr int kWaitStates = 56;
+      if (at(1) != kJumpZero || at(4) != kPopPsw || at(5) != kInput || at(7) != kAndImmediate || at(8) != 1 ||
+          at(9) != kCompareE || !jumps_back(10, kJumpZero) || deck.ear_bit(now) != (cpu.E == 1)) {
+        return;
+      }
+      loading_until_ = now + window_;
+      const std::int64_t period = std::int64_t{kWaitStates} * state_length_;
+      const std::int64_t left = ((cpu.H + 255) & 0xFF); // the passes before the loader gives up (0 counts as 256)
+      const std::int64_t passes = std::min(left, passes_before_edge(deck, now, period));
+      if (passes > 0) {
+        cpu.H = static_cast<std::uint8_t>(cpu.H - passes);
+        cpu.SP = static_cast<std::uint16_t>(cpu.SP + 2 * passes);
+        deck.advance(now, passes * period);
+      }
+    } else if (opcode == kPopPsw && now < loading_until_ && at(1) == kDecrementB && jumps_back(2, kJumpNotZero)) {
+      constexpr int kPopDelayStates = 25;
+      const std::int64_t period = std::int64_t{kPopDelayStates} * state_length_;
+      const std::int64_t left = (cpu.B + 255) & 0xFF;
+      const std::int64_t passes = std::min(left, passes_before_edge(deck, now, period));
+      if (passes > 0) {
+        cpu.B = static_cast<std::uint8_t>(cpu.B - passes);
+        cpu.SP = static_cast<std::uint16_t>(cpu.SP + 2 * passes);
+        deck.advance(now, passes * period);
+      }
     }
   }
 
@@ -197,6 +245,7 @@ private:
   }
 
   std::int64_t window_;
+  std::int64_t state_length_;
   std::int64_t delay_cycles_;
   std::int64_t loading_until_ = 0;
   std::int64_t read_at_ = 0;

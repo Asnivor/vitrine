@@ -7,6 +7,7 @@
 
 #include "cores/einstein/keyboard.h"
 #include "cores/registry.h"
+#include "cores/shared/tests/local_session.h"
 #include "emu/services.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/media/media_files.h"
@@ -57,7 +58,7 @@ std::unique_ptr<host::Session> boot(std::initializer_list<std::pair<const char*,
   for (const auto& [k, v] : settings) {
     sync.set_from_string(k, v);
   }
-  return std::make_unique<host::Session>(*f, sync, emu::SettingsValues(f->settings_schema()), o);
+  return cores::start_or_skip(*f, sync, o);
 }
 
 void run(host::Session& s, int frames) {
