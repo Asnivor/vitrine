@@ -305,8 +305,9 @@ std::uint8_t LisaDiskController::sequencer_access(int address, bool writing, std
   if (writing) {
     data_bus_ = value;
   }
-  // the register is on the bus while Q6 is low
-  return !writing && !on && (line == kLiteQ6 || line == kLiteQ7) ? data_ : kFloating;
+  // The register is on the bus at every even address, as on the Disk II. The Lisa 1's program ends a write with a read of
+  // 040A, where it finds the write-protect switch's bits, and takes that for the order's result.
+  return !writing && !on ? data_ : kFloating;
 }
 
 // A state of the sequencer (Sather, "Understanding the Apple II", chapter 9): the Disk II's, with a PROM whose waits suit

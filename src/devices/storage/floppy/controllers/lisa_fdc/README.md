@@ -21,6 +21,9 @@ one out. The rest is from Apple's schematics (050-4033) and the listing of the c
 adapter from its ROM. The order of the PROM's address lines is that of the Disk II's own PROM as it comes off the
 chip.
 
+On the boards with a sequencer the data register is on the bus at every even address, as on the Disk II. The Lisa 1's
+program ends a write by reading 040A, which gives it the write-protect switch's bits, and reports them as the result.
+
 ## Not modelled
 
 The line that takes the memory away from the 68000 while the controller is in its tight loops, and the one that stops

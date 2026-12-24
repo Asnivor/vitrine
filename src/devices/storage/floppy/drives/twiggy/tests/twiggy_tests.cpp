@@ -108,7 +108,7 @@ TEST_CASE("Twiggy drive: the speed goes in a bit at a time, the lowest first", "
   CHECK(drive.motor_on());
 }
 
-TEST_CASE("Twiggy drive: the Lisa 1's controller clamps a disk, reads it and lets it go (local)", "[twiggy]") {
+TEST_CASE("Twiggy drive: the Lisa 1's controller clamps a disk, reads and writes it, and lets it go (local)", "[twiggy]") {
   const auto folder = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/firmware/lisa";
   const auto rom = read_all(folder / "341-0138-f");
   const auto sequencer = read_all(folder / "341-0172-a");
@@ -149,8 +149,21 @@ TEST_CASE("Twiggy drive: the Lisa 1's controller clamps a disk, reads it and let
 
   // the order, in the shared memory: the command, drive, side, sector and track, and then that there is one
   constexpr std::uint8_t kRead = 0;
+  constexpr std::uint8_t kWrite = 1;
   constexpr std::uint8_t kUnclamp = 2;
   constexpr std::uint8_t kLowerDrive = 0x80;
+  const auto start = [&](std::uint8_t kind) {
+    board.write(0, kind);
+    for (int i = 0; i < 100 && board.read(0) != 0; ++i) {
+      run(100);
+    }
+  };
+  // it takes orders only for a drive whose interrupts are enabled, and none while one waits to be seen
+  constexpr std::uint8_t kExecute = 0x81;
+  constexpr std::uint8_t kSeen = 0x85;
+  constexpr std::uint8_t kEnable = 0x86;
+  board.write(1, kLowerDrive);
+  start(kEnable);
   const auto order = [&](std::uint8_t command, int side, int sector, int track) {
     board.write(1, command);
     board.write(2, kLowerDrive);
@@ -158,11 +171,11 @@ TEST_CASE("Twiggy drive: the Lisa 1's controller clamps a disk, reads it and let
     board.write(4, static_cast<std::uint8_t>(sector));
     board.write(5, static_cast<std::uint8_t>(track));
     board.write(6, 0);
-    board.write(0, 0x81);
-    for (int i = 0; i < 100 && board.read(0) != 0; ++i) {
-      run(100);
-    }
-    return static_cast<int>(board.read(8));
+    start(kExecute);
+    const int error = board.read(8);
+    board.write(1, 0xff);
+    start(kSeen);
+    return error;
   };
   struct Sector {
     int side;
@@ -177,6 +190,23 @@ TEST_CASE("Twiggy drive: the Lisa 1's controller clamps a disk, reads it and let
     CHECK(board.read(kSectorTag) == sector.number >> 8);
     CHECK(board.read(kSectorData) == (sector.number & 0xff));
     CHECK(board.read(kSectorData + 511) == (sector.number & 0xff));
+  }
+  // a sector written on each side, then found again between its neighbours
+  constexpr std::uint8_t kPattern = 0x5a;
+  for (const Sector& sector : {Sector{0, 1, 3, 25}, Sector{1, 45, 1, 1688}}) {
+    CAPTURE(sector.side, sector.track, sector.sector);
+    for (std::size_t i = 0; i < 512; ++i) {
+      board.write(kSectorData + i, static_cast<std::uint8_t>(kPattern + i));
+    }
+    CHECK(order(kWrite, sector.side, sector.sector, sector.track) == 0);
+    for (std::size_t i = 0; i < 512; ++i) {
+      board.write(kSectorData + i, 0);
+    }
+    CHECK(order(kRead, sector.side, sector.sector, sector.track) == 0);
+    CHECK(board.read(kSectorData) == kPattern);
+    CHECK(board.read(kSectorData + 511) == static_cast<std::uint8_t>(kPattern + 511));
+    CHECK(order(kRead, sector.side, sector.sector + 1, sector.track) == 0);
+    CHECK(board.read(kSectorData) == ((sector.number + 1) & 0xff));
   }
   CHECK(order(kUnclamp, 0, 0, 0) == 0);
   CHECK(drives[1].take_ejected());

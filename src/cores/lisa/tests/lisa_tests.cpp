@@ -63,7 +63,6 @@ int lit(host::Session& session) {
 }
 
 constexpr std::size_t kFloppy = 0;
-constexpr std::size_t kHardDisk = 1;
 constexpr std::size_t kDiskCopyHeader = 84;
 constexpr std::size_t kBlock = 532;
 
@@ -79,15 +78,14 @@ std::vector<std::uint8_t> read_all(const std::filesystem::path& path) {
   return {std::istreambuf_iterator<char>(file), {}};
 }
 
-// Whether the start of a boot block is in the memory.
-bool in_memory(host::Session& session, std::span<const std::uint8_t> block) {
-  constexpr std::size_t kEnough = 64;
+// Whether the start of a block is in the memory.
+bool in_memory(host::Session& session, std::span<const std::uint8_t> block, std::size_t enough = 64) {
   const auto* memory = session.core().service<emu::MemoryDomains>()->main_memory();
   std::vector<std::uint8_t> bytes(static_cast<std::size_t>(memory->size()));
   for (std::size_t i = 0; i < bytes.size(); ++i) {
     bytes[i] = memory->peek(i);
   }
-  return !std::ranges::search(bytes, block.first(kEnough)).empty();
+  return !std::ranges::search(bytes, block.first(enough)).empty();
 }
 
 } // namespace
@@ -237,15 +235,21 @@ TEST_CASE("Lisa: every model starts a disk from its floppy drive (local)", "[lis
 TEST_CASE("Lisa: the Office System's hard disk starts by itself (local)", "[lisa]") {
   const auto path = local_path("media/los1.0_noTools.img");
   const auto disk = read_all(path);
-  auto session = make_session("2-5");
+  auto session = make_session("1");  // version 1.0 knows no other disk controller
+  constexpr std::size_t kHardDisk = 2;  // after the two floppy drives
   CHECK(host::media_slot_for(path, *session->core().service<emu::MediaBay>()) == kHardDisk);
   CHECK_THROWS(session->insert_media(kFloppy, disk, "office.img"));
   session->insert_media(kHardDisk, disk, "office.img");
-  const auto block = std::span(disk).subspan(kBlock);  // the first describes the drive
+  // Two pages of the loader, one after the other in memory, are there only if every block came from its right place. The
+  // image's first block describes the drive, and the loader's page 1 is the disk's block 9.
+  constexpr std::size_t kPage = 512;
+  constexpr std::size_t kFirst = 1 + 10;
+  std::vector<std::uint8_t> pages(disk.begin() + kFirst * kBlock, disk.begin() + kFirst * kBlock + kPage);
+  pages.insert(pages.end(), disk.begin() + (kFirst + 1) * kBlock, disk.begin() + (kFirst + 1) * kBlock + kPage);
   bool started = false;
   for (int i = 0; i < 300 && !started; ++i) {
     wait(*session, 20);
-    started = in_memory(*session, block);
+    started = in_memory(*session, pages, pages.size());
   }
   CHECK(started);
 }

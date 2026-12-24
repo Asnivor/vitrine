@@ -35,7 +35,9 @@ bool is_boot_tag(std::span<const std::uint8_t> file, std::size_t at) {
   return file[at + kFileIdOffset] == 0xaa && file[at + kFileIdOffset + 1] == 0xaa;
 }
 
-// The Lisa Emulator Project's DiskCopy images hold the blocks in the order they pass the head, five apart.
+// The Lisa's software asks for its blocks five apart, as the disk itself doesn't space them. The Lisa Emulator Project's
+// DiskCopy images and the Basic Lisa Utility's hold them in the software's order, so this undoes it. The page numbers in
+// the tags of the Office System's loader, which stand in sequence in such images, show the order.
 std::uint32_t interleaved(std::uint32_t block) {
   static constexpr std::uint8_t kPlace[kInterleaveRun] = {0,  13, 10, 7,  4,  1,  14, 11, 8,  5,  2,
                                                           15, 12, 9,  6,  3,  16, 29, 26, 23, 20, 17,
@@ -127,7 +129,7 @@ ProfileImage::Place ProfileImage::place(std::uint32_t block) const {
     return {kDiskCopyHeader + blocks_ * kDataBytes + at * kTagBytes, kDiskCopyHeader + at * kDataBytes};
   }
   case ProfileFormat::kBlu: {
-    const std::size_t at = (std::size_t{block} + 1) * kBlockBytes;  // the first describes the disk
+    const std::size_t at = (std::size_t{interleaved(block)} + 1) * kBlockBytes;  // the first describes the disk
     return {at + kDataBytes, at};
   }
   default: {

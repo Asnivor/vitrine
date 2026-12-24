@@ -89,13 +89,14 @@ right its sectors are. The software list's `macwrkxl` is such an image; `macwrk3
 | What | Starts from |
 |---|---|
 | Lisa Office System 2.0, 3.0, 3.1; Workshop 2.0, 3.0, 3.9 | disk 1, which installs it on the hard disk |
-| Office System 1.0 | a hard disk with it installed; its floppies are the Lisa 1's |
+| Office System 1.0 | a hard disk with it installed, on a Lisa 1 only: it knows no other disk controller, and stops on a Lisa 2. Its floppies are the Lisa 1's |
 | MacWorks | its boot disk, which asks for the Macintosh's system disk |
 | Xenix | its boot disk; the others are tar archives that it unpacks |
 | LisaTest, CPU and burn-in tests | their own disks |
 
-With no hard disk the boot ROM ends in its menu, where Command and 2 mean the floppy drive. With one, Command and 2 just
-after the click of the loudspeaker do the same.
+With no hard disk a 3.5-inch disk starts by itself. The Lisa 1 shows the boot ROM's menu, where Command and 1 or 2 mean the
+upper or the lower drive; Vitrine types that for a Twiggy disk. With a hard disk attached, Command and a drive's number
+just after the click of the loudspeaker choose it instead.
 
 ## Power, clock and controls
 
@@ -104,6 +105,7 @@ once more, after putting its files away. Vitrine presses it when a machine start
 
 | Control | What |
 |---|---|
+| Drive 1 Button, Drive 2 Button | a Twiggy drive's, which asks the system for the disk; the Sony drives have none |
 | Power Switch | the button at the front |
 | Reset | the button at the back |
 | Power | the plug pulled out and put back |

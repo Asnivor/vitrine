@@ -31,9 +31,12 @@ of no use.
 
 | Format | Layout |
 |---|---|
-| Raw | 9,728 or 19,456 blocks of 532 bytes, in order. Some have the tags last, which the boot block's AAAA tag tells |
-| DiskCopy 4.2 | All the data, then all the tags, with every 32 blocks in the order they pass the head (the Lisa Emulator Project's) |
-| BLU | The Basic Lisa Utility's: a block describing the drive, then the blocks, tags last, padded for the serial transfer |
+| Raw | 9,728 or 19,456 blocks of 532 bytes, in the drive's order. Some have the tags last, which the boot block's AAAA tag tells |
+| DiskCopy 4.2 | All the data, then all the tags, with the blocks in the Lisa's own order (the Lisa Emulator Project's) |
+| BLU | The Basic Lisa Utility's: a block describing the drive, then the blocks in the Lisa's own order, tags last, padded for the serial transfer |
+
+The Lisa's software spaces its blocks five apart itself: for its block 1 it asks the drive for block 5. An image in
+the Lisa's own order has this undone as it is read and written; a raw one holds the blocks by the drive's numbers.
 
 A written disk goes back in the format it came in. A blank one is raw.
 

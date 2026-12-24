@@ -3,6 +3,7 @@
 
 #include "host/typing/loading.h"
 
+#include "devices/storage/floppy/formats/twiggy/twiggy_image.h"
 #include "devices/storage/tape/formats/dai_tape/dai_tape.h"
 #include "devices/storage/tape/formats/kc_cas/kc_cas_format.h"
 #include "devices/storage/tape/formats/pmd85_tape/pmd85_tape.h"
@@ -597,6 +598,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     const std::string start = model == "LNW80" ? "~150\n~200" : "~150\n~60";
     return start + (found.program == Program::Code ? "SYSTEM\n~20" + found.name + "\n{Play}{Tape}/\n"
                                                    : "CLOAD\n{Play}{Tape}RUN\n");
+  }
+  if (core == "lisa" && model == "1" && devices::is_twiggy_image(data, data.size())) {
+    return "~1600{Key Command+Key 1}"; // the boot ROM's menu, whose first entry is the upper drive
   }
   for (const auto& row : kLoading) {
     if (row.core == core && (row.models.empty() || one_of(model, row.models)) && one_of(ext, row.extensions)) {

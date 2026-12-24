@@ -195,10 +195,11 @@ TEST_CASE("ProFile images: raw, DiskCopy and BLU", "[profile]") {
   }
   SECTION("BLU") {
     format = ProfileFormat::kBlu;
-    block = 700;
+    block = 32 + 5;  // the software's block 1 of that run
     file.assign((kBlocks + 1) * 532 + 100, 0);
     std::ranges::copy(std::string_view("Lisa HD Img BLUV0.10"), file.begin() + 512);
-    place((block + 1) * 532 + 512, (block + 1) * 532);
+    constexpr std::size_t kPlace = 1 + 32 + 1;
+    place(kPlace * 532 + 512, kPlace * 532);
   }
   REQUIRE(ProfileImage::recognise(file, file.size()));
   ProfileImage image(file);
