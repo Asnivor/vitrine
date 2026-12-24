@@ -36,11 +36,11 @@ the timer's overflow interrupt and RETR, the late read of the timer, the ports r
 1 with @R indirection, the external interrupt. The PCW's keyboard tests (`cores/pcw/tests`) run the real 40027
 ROM through it.
 
+A machine whose timing hangs on it can give `irq_sampled()`, the /INT pin as the last instruction's last cycle found it;
+the interrupt is then taken by that. The Lisa's keyboard does. The other machines give `irq()` alone, as before.
+
 ## Disassembler
 
 `mcs48_disasm.cpp` (`disassemble_mcs48`): Intel's mnemonics for every opcode, in the same order as `Mcs48::execute`,
 for the debugger's view of a machine's MCS-48 (the PC-6001's 8049 first). `tests/mcs48_disasm_tests.cpp` checks
 one- and two-byte instructions and the jump targets.
-
-A machine whose timing hangs on it can give `irq_sampled()`, the /INT pin as the last instruction's last cycle found it;
-the interrupt is then taken by that. The Lisa's keyboard does. The other machines give `irq()` alone, as before.
