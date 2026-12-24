@@ -86,6 +86,13 @@ TEST_CASE("The UltraSound's memory is found by a program", "[gf1]") {
   CHECK(bench.card.read(0x0F, bench.time) == 0xFF); // the first revision
 }
 
+TEST_CASE("The UltraSound's register number reads back with its top bits set", "[gf1]") {
+  // Epic Pinball's driver chooses the register of the active voices and wants CEh
+  Bench bench;
+  bench.card.write(0x103, 0x0E, bench.time);
+  CHECK(bench.card.read(0x103, bench.time) == 0xCE);
+}
+
 TEST_CASE("The UltraSound's lines are those a program has latched", "[gf1]") {
   Bench bench;
   CHECK(bench.card.interrupt_line() == -1);

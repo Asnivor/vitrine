@@ -201,6 +201,12 @@ into that repo and will drift.
 | [apf.md](apf.md) | The APF M-1000 and Imagination Machine core (status first): the 6800, the MC6847 changed as it draws, the hand controllers and keyboard, cartridges, tapes, disks and what to type |
 | [compucolor.md](compucolor.md) | The Compucolor II core (status first): two ROMs, the character and block picture, the TMS5501 that reads the disks bit by bit, the File Control System and what to type |
 | [videobrain.md](videobrain.md) | The VideoBrain core (status first): the F8 on its own crystal, the UV201's objects, the joysticks' potentiometers, the cartridge boards |
+| [vip.md](vip.md) | The COSMAC VIP core (status first): the VP-711 and VP-111, CHIP-8 and CHIP-8X programs, the colour, sound, BASIC and keyboard boards, tapes, firmware and what was checked |
+| [elf2.md](elf2.md) | The Netronics ELF II core (status first): programs keyed in with the switches, the Giant Board, Tiny BASIC, CHIP-8, tapes |
+| [telmac.md](telmac.md) | The Telmac 1800, Telmac 2000 and Oscom Nano core (status first): the CDP1861 and CDP1864 pictures, colour, monitors, CHIP-8, tapes, what is guessed |
+| [comx35.md](comx35.md) | The COMX-35 core (status first): PAL and NTSC, the CDP1869 video system, the keyboard encoder, the expansion box with disks and joysticks, tapes |
+| [pecom.md](pecom.md) | The Pecom 32 and 64 core (status first): the ROMs, the refresh that sets the CPU's speed, the keyboard, real tapes |
+| [tmc600.md](tmc600.md) | The Telmac TMC-600 core (status first): a colour for each character, the clock interrupt, the two crystals, the keyboard, tapes |
 | [dai.md](dai.md) | The DAI Personal Computer core (status first): the 8080 and its waits, a picture read from a list in RAM, three voices in stereo, the paddles, `.dai` tapes and how they are loaded, firmware and compatibility |
 | [pegasus.md](pegasus.md) | The Aamber Pegasus core (status first): a 6809 that draws its own picture, eight monitors, programs in ROM sockets, tapes |
 | [applix.md](applix.md) | The Applix 1616 core (status first): the 68000 and its waits, six system ROMs, the 6845's picture, the sound converter, the disk card with its Z80 |

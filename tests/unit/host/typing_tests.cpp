@@ -121,6 +121,11 @@ TEST_CASE("The typist presses the machine's own keys", "[typing]") {
   Keyboard pad{"Key =", "Key +", "Key 2", "Key 4", "Key CE", "Key 8"};
   CHECK(typed(pad, "astrocade", "print 0") == "4:Key = 4: 4:Key + 28: 4:Key 2 4:");
   CHECK(typed(pad, "astrocade", "PP") == "4:Key CE 4: 4:Key 8 4: 4:Key CE 4: 4:Key 8 4:");
+  // the COMX-35 has its brackets on < and >, the TMC-600 its equals sign on -
+  Keyboard rca{"Key Shift", "Key <", "Key 8", "Key -"};
+  CHECK(typed(rca, "comx35", "(") == "2:Key Shift 4:Key Shift,Key < 1:Key Shift 4:");
+  CHECK(typed(rca, "pecom", "(") == "2:Key Shift 4:Key Shift,Key 8 1:Key Shift 4:");
+  CHECK(typed(rca, "tmc600", "=") == "2:Key Shift 4:Key Shift,Key - 1:Key Shift 4:");
 }
 
 TEST_CASE("A BBC disk's program is found in its catalogue", "[typing]") {
@@ -392,6 +397,10 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("pmd85", "a.ptp", pmd85('>')).ends_with("RUN\n"));
   // a Lynx's its name and type
   CHECK(loading("lynx", "a.tap", bytes("\"PENGO\"M..")).find("MLOAD\"PENGO\"") != std::string::npos);
+  // a CDP1802 machine's program file is in memory by itself, and a tape has to end before RUN
+  CHECK(loading("comx35", "a.comx", {}) == "~230\n~120RUN\n");
+  CHECK(loading("pecom", "a.wav", {}) == "~100PLOAD\n{Play}{Tape}RUN\n");
+  CHECK(loading("tmc600", "a.tmc600", {}) == "~110C~120RUN\n");
   // a Z 9001's BASIC, which has no name of its own in an SSS, and a program for the operating system
   CHECK(loading("kc87", "a.sss", bytes("\x10\x04")).find("CLOAD\"A\"\n") != std::string::npos);
   auto program = bytes(std::string_view("GO\0\0\0\0\0\0COM", 11));

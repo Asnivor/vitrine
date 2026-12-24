@@ -8,6 +8,7 @@ add_executable(vitrine_tests
   integration/determinism_tests.cpp
   integration/osk_tests.cpp
   integration/preset_tests.cpp
+  integration/test_rom_tests.cpp
   support/crt_reports.cpp
   integration/testcore_tests.cpp
   unit/automation/automation_tests.cpp
@@ -233,6 +234,12 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/fp1100/tests/fp1100_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/multi8/tests/multi8_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/tape/formats/phc_tape/tests/phc_tape_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/vip/tests/vip_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/elf2/tests/elf2_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/telmac/tests/telmac_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/comx35/tests/comx35_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/pecom/tests/pecom_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/tmc600/tests/tmc600_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/poly1/tests/poly1_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/cortex/tests/cortex_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/triton/tests/triton_tests.cpp

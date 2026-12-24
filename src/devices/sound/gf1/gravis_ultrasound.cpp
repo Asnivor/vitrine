@@ -54,6 +54,7 @@ enum Register {
   kTimerTwo = 0x47,
   kReset = 0x4C
 };
+constexpr int kRegisterReadBack = 0xC0; // read back, a register's number has its top bits set (README.md)
 constexpr int kReadVoice = 0x80; // the voices' registers are read from here on
 
 // The bits of a voice's control register, and of its ramp's.
@@ -605,7 +606,7 @@ std::uint8_t GravisUltrasound::read(int port, std::int64_t time) {
   case kVoiceSelect:
     return voice_;
   case kRegisterSelect:
-    return register_;
+    return static_cast<std::uint8_t>(register_ | kRegisterReadBack);
   case kDataLow:
     return static_cast<std::uint8_t>(read_register());
   case kDataHigh: {

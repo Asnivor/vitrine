@@ -676,6 +676,14 @@ constexpr Loading kLoading[] = {
     {"rx78", "", "wav csw", "~130MON\n~20L\n~20\n"}, // the monitor's load, for the first file on the tape
     {"phc25", "", "wav csw", "~100{1}\n~100CLOAD\n"}, // to "Screen ?" first
     {"fp1100", "", "wav csw", "~250RUN \"CAS0:(F)\"\n"}, // a BASIC program at 1200 baud; machine code needs LOADM
+    // a program file is in memory soon after BASIC has started
+    {"comx35", "", "comx hex", "~230\n~120RUN\n"}, // a key ends the title
+    {"comx35", "", "img imd td0 hfe", "~230\n~60DOS CAT\n"},
+    {"comx35", "", kTapes, "~230\n~60PLOAD\n"},
+    {"pecom", "", "pecom hex", "~150RUN\n"},
+    {"pecom", "", kTapes, "~100PLOAD\n"},
+    {"tmc600", "", "tmc600 hex", "~110C~120RUN\n"}, // C: a cold start
+    {"tmc600", "", kTapes, "~110C~60PLOAD\n"},
     {"osborne", "executive", "cpm dsk img imd td0 hfe d88 scp", "~350\n"}, // after its self-test
     {"osborne", "", "cpm dsk img imd td0 hfe d88 scp", "~200\n"}, // the ROM asks for Return before it reads drive A
     {"cortex", "", "dsk", "~150BOOT\n"},
@@ -808,6 +816,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
         script += "{Play}";
       }
       if (one_of(core, "galaksija sc3000 pc88 tvc primo vg5000 pasopia phc25 rx78 apf")) {
+        script += "{Tape}RUN\n";
+      }
+      if (tape && one_of(core, "comx35 pecom tmc600")) {
         script += "{Tape}RUN\n";
       }
       if (core == "zx81" && !zx81_starts_itself(data)) {

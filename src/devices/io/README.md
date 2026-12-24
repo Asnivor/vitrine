@@ -50,3 +50,4 @@ Shared input, output and bus-controller devices.
 | `z80pio/` | Zilog Z80 PIO |
 | `z80sio/` | Z80 SIO synchronous serial interface |
 | `z8530/` | Zilog Z8530 serial communications controller |
+| `cdp1871/` | RCA CDP1871 keyboard encoder |

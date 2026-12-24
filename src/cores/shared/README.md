@@ -2,7 +2,8 @@
 
 Building blocks a core puts together, so that a new machine is mostly its own hardware. They hold no machine
 knowledge. The Robotron Z 1013, Specialist, PK-01 Lviv, Primo, Orion-128, Sanyo PHC-25, Bandai RX-78, Sony SMC-777,
-Casio FP-1100 and Mitsubishi MULTI 8 cores are made with them; older cores have their own copies of the same code.
+Casio FP-1100, Mitsubishi MULTI 8, COSMAC VIP, ELF II and Telmac cores are made with them; older cores have their own
+copies of the same code.
 
 | File | What it is |
 |---|---|
@@ -27,7 +28,15 @@ Casio FP-1100 and Mitsubishi MULTI 8 cores are made with them; older cores have 
 | `m6502_debug.h` | The same over a machine's 6502 |
 | `pdp11_debug.h` | The same over a machine's 1801VM1 or 1801VM2 |
 | `i8080_tape_skip.h` | Loader acceleration on the 8080, for any loader: a loop whose tape reads find nothing changed |
+| `cosmac_machine.h` | A CDP1802 machine: the CPU, its bus, a cassette recorder on a flag line and the debugger |
+| `cdp1802_debug.h` | Registers, disassembly, tracing and execution hooks over a machine's CDP1802 |
+| `cdp1802_tape_skip.h` | Loader acceleration on the CDP1802: a loop that waits for the tape's flag, and the delays between |
+| `cosmac_programs.h` | A program file kept in memory over a power cycle, with the CHIP-8 interpreter it needs |
+| `pixie_screen.h` | What a television shows of a CDP1861's or CDP1864's raster |
+| `ascii_keyboard.h` | A keyboard that sends ASCII with a strobe |
 | `machine_base.h` | What every core has: Reset and Power, frame and lag counters, sound, domains, services |
 | `bus_domain.h` | The "System Bus" memory domain |
+| `comx_programs.h` | A program file put in memory once COMX's, Pecom's or TMC-600's BASIC is ready |
+| `vis_screen.h` | What a television shows of a CDP1869's raster |
 
 All are written for Vitrine (GPL-3.0-or-later).
