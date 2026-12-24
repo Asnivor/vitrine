@@ -17,6 +17,7 @@
 #include "devices/io/z8530/z8530.h"
 
 #include <algorithm>
+#include <bit>
 #include <chrono>
 #include <format>
 #include <optional>
@@ -99,6 +100,7 @@ constexpr int kUnconnectedBit = 0x01;
 constexpr int kReadyBit = 0x02;
 constexpr int kInwardBit = 0x08;
 constexpr int kNoCommandBit = 0x10;
+constexpr int kEvenParityBit = 0x20;
 constexpr int kDiskReadyBit = 0x40;
 constexpr int kContrastBit = 0x80;
 
@@ -651,12 +653,19 @@ public:
     const devices::ProfileDrive& disk = storage_.profile();
     const std::uint8_t port_b = outputs(parallel_via_.b);
     const bool inward = (port_b & kInwardBit) != 0;
-    drive_inputs(parallel_via_.a, inward && disk.connected() ? disk.data() : std::uint8_t{0xff});
+    const std::uint8_t from_disk = inward && disk.connected() ? disk.data() : std::uint8_t{0xff};
+    drive_inputs(parallel_via_.a, from_disk);
     const bool ready = !disk.connected() || disk.ready(now);
     int pins = 0xff;
     pins &= disk.connected() ? ~kUnconnectedBit : 0xff;
     pins &= ready ? 0xff : ~kReadyBit;
     pins &= storage_.controller().ready() ? 0xff : ~kDiskReadyBit;
+    if (!has_first_io_board(model_)) {
+      // U5F of the drawing 050-4033, sheet 3. The CPU test disk tells the two I/O boards apart by it, and leaves the
+      // picture black on the wrong one.
+      const std::uint8_t cable = inward ? from_disk : outputs(parallel_via_.a);
+      pins &= std::popcount(cable) % 2 == 0 ? 0xff : ~kEvenParityBit;
+    }
     drive_inputs(parallel_via_.b, static_cast<std::uint8_t>(pins));
     parallel_via_.a.c1 = ready ? 1 : 0;
   }
