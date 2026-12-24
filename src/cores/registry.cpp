@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "cores/a5105/a5105.h"
 #include "cores/applix/applix.h"
 #include "cores/cortex/cortex.h"
 #include "cores/dai/dai.h"
@@ -46,10 +47,12 @@
 #include "cores/galaksija/galaksija.h"
 #include "cores/hector/hector.h"
 #include "cores/ibmpc/ibmpc.h"
+#include "cores/iq151/iq151.h"
 #include "cores/jukebox/jukebox.h"
 #include "cores/jupace/jupace.h"
 #include "cores/kaypro/kaypro.h"
 #include "cores/kc85/kc85.h"
+#include "cores/juku/juku.h"
 #include "cores/lisa/lisa.h"
 #include "cores/korvet/korvet.h"
 #include "cores/lviv/lviv.h"
@@ -69,6 +72,7 @@
 #include "cores/jr100/jr100.h"
 #include "cores/jr200/jr200.h"
 #include "cores/newbrain/newbrain.h"
+#include "cores/ondra/ondra.h"
 #include "cores/oric/oric.h"
 #include "cores/orion128/orion128.h"
 #include "cores/osborne/osborne.h"
@@ -153,8 +157,8 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &poly1_factory(), &jr100_factory(), &jr200_factory(), &basicmaster_factory(), &bml3_factory(),
       &vip_factory(), &elf2_factory(), &telmac_factory(), &comx35_factory(), &pecom_factory(),
       &tmc600_factory(), &phc25_factory(), &rx78_factory(), &smc777_factory(), &fp1100_factory(),
-      &multi8_factory(), &apple1_factory(), &apple3_factory(), &lisa_factory(), &jukebox_factory(),
-      &testcore_factory(),
+      &multi8_factory(), &iq151_factory(), &ondra_factory(), &juku_factory(), &a5105_factory(),
+      &apple1_factory(), &apple3_factory(), &lisa_factory(), &jukebox_factory(), &testcore_factory(),
   });
   return kCores;
 }

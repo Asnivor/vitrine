@@ -10,6 +10,8 @@
 #include "devices/storage/tape/formats/l3_tape/l3_tape.h"
 #include "devices/storage/tape/formats/s1_tape/s1_tape.h"
 #include "devices/storage/tape/formats/newbrain_tape/newbrain_tape.h"
+#include "devices/storage/tape/formats/iq151_tape/iq151_tape.h"
+#include "devices/storage/tape/formats/ondra_tap/ondra_tap.h"
 #include "devices/storage/tape/formats/pmd85_tape/pmd85_tape.h"
 #include "media/registry/formats.h"
 
@@ -321,6 +323,13 @@ constexpr FolderWord kFolders[] = {
     {"pasopia 7", "pasopia", "pasopia7"},
     {"pasopia7", "pasopia", "pasopia7"},
     {"pasopia", "pasopia", "pasopia"},
+    {"ondra", "ondra"},
+    {"juku", "juku"},
+    {"a5105", "a5105"},
+    {"a 5105", "a5105"},
+    {"iq 151", "iq151"},
+    {"iq-151", "iq151"},
+    {"iq151", "iq151"},
     {"pmd 85", "pmd85"},
     {"pmd-85", "pmd85"},
     {"pmd85", "pmd85"},
@@ -565,6 +574,22 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
     const bool header = starts(d, "COM", 8) && d.size() > 16 && d[16] >= 2 && d[16] <= 4;
     return starts(d, "\xCD\x20" "B:") || header ? std::vector<std::string>{"kc87"} : std::vector<std::string>{};
   }
+  if ((ext == "tap" && devices::begins_as_ondra_tap(d)) ||
+      (ext == "bin" && devices::begins_as_ondra_program(d, size))) {
+    return {"ondra"};
+  }
+  if (ext == "hex") {
+    // Intel hex is anyone's; the IQ 151's monitor writes it with 80 bytes to a line
+    constexpr std::size_t kLongRecord = 64;
+    auto lines = d;
+    while (lines.size() < size && !lines.empty() && lines.back() != '\n' && lines.back() != '\r') {
+      lines = lines.first(lines.size() - 1); // the line that is cut short
+    }
+    const auto code = devices::read_iq151_code(lines);
+    if (code && code->longest_record >= kLongRecord) {
+      return {"iq151"};
+    }
+  }
   if (ext == "ptp" && devices::is_pmd85_tape(d)) { // else a Primo's
     return {"pmd85"};
   }
@@ -638,6 +663,12 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   }
   if (ext == "rom" && (starts(d, "AB") || starts(d, "AB", 0x4000))) {
     return {"msx"};
+  }
+  if (ext == "cas" && starts(d, "SORDM5")) {
+    return {"m5"};
+  }
+  if (ext == "cas" && starts(d, std::string(16, 'U') + '\x7F')) { // the leader and sync byte of its own tapes
+    return {"svi"};
   }
   if (ext == "cas" && d.size() >= 8 && d[0] == 0x1F && d[1] == 0xA6 && d[2] == 0xDE && d[3] == 0xBA) {
     return {"msx"};
@@ -811,6 +842,11 @@ const std::vector<ExtensionCores>& extensions() {
       {"edd", {"vector06"}},
       {"vec", {"vector06"}},
       {"ptp", {"primo", "pmd85"}},
+      {"iqd", {"iq151"}},
+      {"juk", {"juku"}},
+      {"dump", {"a5105"}}, // an AnaDisk one
+      {"mon", {"iq151"}},
+      {"hex", {}},
       {"pmd", {"pmd85"}},
       {"02b", {"pmd85"}},
       {"rmm", {"pmd85"}},
@@ -876,16 +912,47 @@ const std::vector<ExtensionCores>& extensions() {
 
 // ---- the models ----
 
+// Whether a TRS-80 disk's first track is in double density. A Model 4 starts from it, with the Model III's DOSes too.
+bool double_density_trs80(std::string_view ext, std::span<const std::uint8_t> d) {
+  constexpr std::size_t kDmkFirstPointer = 16;  // the first track's table, after the file's header
+  constexpr std::uint8_t kDouble = 0x80;        // the same bit in a DMK's pointers and a JV3's flags
+  constexpr std::size_t kDmkLongestTrack = 0x4000;
+  constexpr std::size_t kDmkShortestTrack = 0x900;
+  if ((ext != "dmk" && ext != "dsk" && ext != "jv3") || d.size() < 4 * kDmkFirstPointer) {
+    return false;
+  }
+  const std::size_t length = d[2] | d[3] << 8;
+  const auto blank = [](std::uint8_t b) { return b == 0; };
+  const bool dmk = (d[0] == 0x00 || d[0] == 0xFF) && d[1] != 0 && d[1] <= 96 && length >= kDmkShortestTrack &&
+                   length < kDmkLongestTrack && std::ranges::all_of(d.subspan(5, 7), blank);
+  if (dmk) {
+    return (d[kDmkFirstPointer + 1] & kDouble) != 0;
+  }
+  // a JV3's table: three bytes for each sector, of which the first are track 0's
+  const bool jv3 = d[0] == 0 && d[3] == 0 && d[6] == 0 && d[9] == 0 && d[1] != d[4] && d[1] < 18 && d[4] < 18 && d[7] < 18;
+  return jv3 && (d[2] & kDouble) != 0 && (d[5] & kDouble) != 0;
+}
+
 std::string preset_for(std::string_view core, std::string_view name, std::string_view ext,
                        const std::filesystem::path& path, std::span<const std::uint8_t> start, std::uint64_t size) {
   const auto n = lower(name);
   const auto has = [&](const auto& tag) { return n.find(tag) != std::string::npos; };
+  if (core == "iq151" && ext == "iqd") {
+    // The command processor starts on the fourteenth sector with a jump into itself: with 32K it lies below &8000.
+    constexpr std::size_t kSystem = 0x680;
+    constexpr std::uint8_t kJump = 0xC3;
+    const bool small = start.size() >= kSystem + 3 && start[kSystem] == kJump && start[kSystem + 2] < 0x80;
+    return small ? "iq151-disk-32k" : "iq151-disk";
+  }
   if (core == "zxspectrum") {
     if (ext == "dsk") {
       return "plus3";
     }
     if (ext == "trd" || ext == "scl") {
       return "pentagon";
+    }
+    if (ext == "mdr") {
+      return "48k-if1";
     }
     if (has("(128k)") || has("[128k]") || has("(48k-128k)")) {
       return "128k";
@@ -910,6 +977,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   }
   if (core == "pet") { // the first PETs' BASIC can't load from a disk
     return ext == "d64" || ext == "d80" || ext == "d82" ? "4032" : "";
+  }
+  if (core == "trs80" && double_density_trs80(ext, start)) { // the Model I starts from single density only
+    return "model4";
   }
   if (core == "vip" && ext == "c8x") { // CHIP-8X draws in colour
     return "vp-711-colour";
@@ -1091,7 +1161,9 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
   constexpr std::array<std::string_view, 6> kKeptAsBin = {"tutor", "z88", "rx78", "vip", "elf2", "telmac"};
   const bool kept_so = ext == "bin" && std::ranges::find(kKeptAsBin, folder.core) != kKeptAsBin.end();
-  if (!by_contents && !kept_so && (ext == "bin" || ext == "bas" || ext == "s")) {
+  // An A 5105's BASIC program is as an MSX's, and hex with short lines is anyone's.
+  const bool program = (ext == "bas" && folder.core == "a5105") || (ext == "hex" && folder.core == "iq151");
+  if (!by_contents && !kept_so && !program && (ext == "bin" || ext == "bas" || ext == "s" || ext == "hex")) {
     return result;
   }
   if (ext == "wav") {

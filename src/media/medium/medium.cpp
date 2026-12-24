@@ -514,7 +514,7 @@ void settle(Medium& m) {
   }
   const auto files = m.volumes.front().files->name();
   const auto fits = [&](const Format& f) {
-    static constexpr std::array<std::pair<std::string_view, std::string_view>, 17> kUsual = {
+    static constexpr std::array<std::pair<std::string_view, std::string_view>, 18> kUsual = {
         {{"Commodore", "d64 d71 d81 d80 d82"},
          {"AmigaDOS", "adf hdf"},
          {"PFS3", "hdf"},
@@ -531,6 +531,7 @@ void settle(Medium& m) {
          {"ISO 9660", "iso"},
          {"Agat DOS", "agat aim"},
          {"RT-11", "sectors bkd"},
+         {"CP/M (Juku)", "juk"},
          {"", "sectors hdf"}}};
     const auto usual = std::ranges::find_if(kUsual, [&](const auto& u) { return files.starts_with(u.first); });
     return usual->second.find(f.id) != std::string_view::npos;
@@ -676,7 +677,7 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
             return track.bytes(0, static_cast<std::size_t>(track.size()));
           }));
     } else if (is_one_of(f->id,
-                         {"edsk", "dsk", "hfe", "hxcmfm", "scp", "ipf", "ctraw", "udi", "fdi", "td0", "d88",    "pc98fdi", "nfd",
+                         {"edsk", "dsk", "hfe", "hxcmfm", "scp", "ipf", "ctraw", "udi", "fdi", "td0", "anadisk", "d88",    "pc98fdi", "nfd",
                           "scl",  "trd", "g64", "g71", "p64", "oric",  "msa", "stx", "imd",    "woz",     "nib",
                           "dim",  "apd", "jfd", "dmk", "jv3", "jv1",   "sad", "sdf", "sbt", "c64nib", "nbz"})) {
       if (data != nullptr) {

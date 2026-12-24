@@ -121,6 +121,17 @@ TEST_CASE("The typist presses the machine's own keys", "[typing]") {
   CHECK(typed(rca, "tmc600", "=") == "2:Key Shift 4:Key Shift,Key - 1:Key Shift 4:");
 }
 
+TEST_CASE("A tape or disk's kind decides its command", "[typing]") {
+  const auto svi = [](std::string_view kind) { return bytes(std::string(16, 'U') + "\x7F" + std::string(kind)); };
+  CHECK(loading("svi", "a.cas", svi("\xD3")) == "~200CLOAD\n{Play}{Tape}RUN\n");
+  CHECK(loading("svi", "a.cas", svi("\xD0")) == "~200BLOAD\"CAS:\",R\n{Play}");
+  CHECK(loading("svi", "a.cas", svi("\xEA")) == "~200RUN\"CAS:\"\n{Play}");
+  CHECK(loading("svi", "a.wav", {}) == "~200CLOAD\n{Play}{Tape}RUN\n");
+  CHECK(loading("c128", "a.d64", {}) == "~200RUN\"*\"\n");
+  CHECK(loading("pet", "a.d64", {}) == "~200LOAD\"*\",8\n~300RUN\n");
+  CHECK(loading("zxspectrum", "a.mdr", {}, {{"machine", "ZXSpectrum48"}}) == "~120R\n");
+}
+
 TEST_CASE("A BBC disk's program is found in its catalogue", "[typing]") {
   // an 80-track DFS disk: names in sector 0; addresses, lengths and the boot option in sector 1
   const auto disk = [](std::string_view file, std::uint16_t run, int option, std::string_view contents) {
@@ -379,6 +390,15 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   // a Vector's boot ROM reads its disk and waits; a program in memory runs
   CHECK(loading("vector06", "a.fdd", {}) == "~100{Lock+Load}~200{Lock+Reset}");
   CHECK(loading("vector06", "a.rom", {}).empty());
+  // an IQ 151's machine code is the monitor's, its texts are BASIC's
+  CHECK(loading("juku", "a.juk", {}) == "~100T~20D~20D");
+  CHECK(loading("a5105", "a.bas", {}) == "~340CLOAD\n{Play}{Tape}RUN\n");
+  CHECK(loading("a5105", "a.bas", {}, {{"disk_unit", "false"}}) == "~200CLOAD\n{Play}{Tape}RUN\n");
+  CHECK(loading("ondra", "a.tap", {}) == "~100{Play}\n");
+  CHECK(loading("ondra", "a.wav", {}, {{"rom", "tesla"}}) == "~100L\n~50\n~20{Play}");
+  CHECK(loading("ondra", "a.tap", {}, {{"rom", "plus"}}) == "~100{Key Down}~20\n{Play}");
+  CHECK(loading("iq151", "a.hex", {}) == "~150BYE\n~20L\n{Play}");
+  CHECK(loading("iq151", "a.bas", {}) == "~150MLOAD\n{Play}{Tape}RUN\n");
   // a DAI's file says whether BASIC or the utility loads it
   const auto dai = [](char type, std::uint16_t address, std::uint16_t text) {
     const auto low = [](std::uint16_t value) { return static_cast<std::uint8_t>(value & 0xFF); };

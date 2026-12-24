@@ -624,7 +624,8 @@ std::string trdos_disk(Bytes data, std::string_view name) {
   return script + "\"\n";
 }
 
-std::string pet_disk(Bytes data, std::string_view name) {
+// A Commodore disk's first program, loaded and run. What is asked for is "*" unless another kind of file comes first.
+std::string commodore_disk(Bytes data, std::string_view name, bool c128) {
   try {
     const auto medium = media::open_medium({data.begin(), data.end()}, std::string(name));
     if (!medium.volumes.empty() && medium.volumes.front().files) {
@@ -634,13 +635,27 @@ std::string pet_disk(Bytes data, std::string_view name) {
         return {};
       }
       if (first != files.begin() && first->name.find('{') == std::string::npos) {
-        return "~200LOAD\"" + first->name + "\",8\n~300RUN\n";
+        return c128 ? "~200RUN\"" + first->name + "\"\n" : "~200LOAD\"" + first->name + "\",8\n~300RUN\n";
       }
     }
   } catch (const std::exception&) {
     return {};
   }
-  return "~200LOAD\"*\",8\n~300RUN\n";
+  return c128 ? "~200RUN\"*\"\n" : "~200LOAD\"*\",8\n~300RUN\n";
+}
+
+// An SVI tape's first block is named after a leader and a sync byte, by ten of its kind: as on the MSX, a program in
+// BASIC, one in machine code, or a listing.
+std::string svi_tape(Bytes data) {
+  constexpr std::size_t kLeader = 16;
+  constexpr std::uint8_t kSync = 0x7F;
+  constexpr std::uint8_t kCode = 0xD0;
+  constexpr std::uint8_t kText = 0xEA;
+  const std::uint8_t kind = data.size() > kLeader + 1 && data[kLeader] == kSync ? data[kLeader + 1] : std::uint8_t{0};
+  if (kind == kCode) {
+    return "~200BLOAD\"CAS:\",R\n{Play}";
+  }
+  return kind == kText ? "~200RUN\"CAS:\"\n{Play}" : "~200CLOAD\n{Play}{Tape}RUN\n";
 }
 
 // ---- an IBM PC's disks ----
@@ -842,6 +857,7 @@ constexpr Loading kLoading[] = {
     {"zxspectrum", "ZXSpectrum16 ZXSpectrum48", kTapes, "~110J\"\"\n"},
     // the clones' ROMs keep Sinclair's keywords, and take up to four seconds to test their memory
     {"zxspectrum", "MicrodigitalTK90X MicrodigitalTK95 InvesSpectrumPlus DidaktikGama", kTapes, "~250J\"\"\n"},
+    {"zxspectrum", "ZXSpectrum16 ZXSpectrum48", "mdr", "~120R\n"}, // RUN: the Interface 1 loads "run" from Microdrive 1
     {"zxspectrum", "", kTapes, "~160\n"}, // the menu's first line: Tape Loader
     {"zxspectrum", "ZXSpectrum128Plus3", "dsk ipf hfe scp fdi", "~160\n"},
     {"samcoupe", "", "dsk mgt sad sdf td0 img", "~150{F9}"},
@@ -980,7 +996,13 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     return pc_disk(data, name, sync, model);
   }
   if (core == "pet" && one_of(ext, "d64 d80 d82")) {
-    return pet_disk(data, name);
+    return commodore_disk(data, name, false);
+  }
+  if (core == "c128" && one_of(ext, "d64 d71 g64 g71")) {
+    return commodore_disk(data, name, true);
+  }
+  if (core == "svi" && tape) {
+    return svi_tape(data);
   }
   if ((core == "bbcmicro" || core == "electron") && one_of(ext, "ssd dsd img")) {
     return acorn_disk(data, name);
@@ -1092,6 +1114,36 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "newbrain" && sync.get_string("disks") != "0") { // CP/M is the menu's second choice
     return "~450{Key Down}~10{Key Down}~10\n";
+  }
+  if (core == "ondra") {
+    if (!tape && !one_of(ext, "tap bin")) {
+      return "";
+    }
+    const auto rom = sync.get_string("rom");
+    if (rom == "plus") { // the menu's second line
+      return "~100{Key Down}~20\n{Play}";
+    }
+    // MIKOS asks for the deck to be set going, and most of its tapes start by themselves
+    return rom == "tesla" ? "~100L\n~50\n~20{Play}" : "~100{Play}\n";
+  }
+  if (core == "a5105" && (tape || ext == "bas")) {
+    const std::string start = sync.get_bool("disk_unit") ? "~340" : "~200"; // the unit is looked for first
+    return start + "CLOAD\n{Play}{Tape}RUN\n";
+  }
+  if (core == "juku") { // it takes nothing but disks
+    return "~100T~20D~20D";
+  }
+  if (core == "iq151") {
+    const auto module = sync.get_string("module");
+    const bool basic = module == "basic6" || module == "basicg";
+    const bool listing = one_of(ext, "bas txt");
+    if (!tape && !listing && !one_of(ext, "hex mon")) { // a disk: the monitor starts CP/M, which asks for the drives' order
+      return one_of(sync.get_string("monitor"), "cpm cpm-1988 cpm-1988b") ? "~150GFFF8\n~50{0}" : "";
+    }
+    if (one_of(ext, "hex mon") || (tape && !basic)) {
+      return basic ? "~150BYE\n~20L\n{Play}" : "~150L\n{Play}"; // the monitor starts it by its last record
+    }
+    return basic ? "~150MLOAD\n{Play}{Tape}RUN\n" : "";
   }
   if (core == "pmd85" && one_of(ext, "ptp pmd 02b")) {
     if (model == "mato") {

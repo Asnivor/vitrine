@@ -167,6 +167,18 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("g/x.dsk", rt11) == "uknc");
   CHECK(first("USSR/Korvet/x.cas", bytes("")) == "korvet");
   CHECK(first("g/x.81", bytes("")) == "zx81");
+  CHECK(first("g/x.cas", bytes("SORDM5")) == "m5");
+  CHECK(first("g/x.cas", bytes(std::string(16, 'U') + "\x7F\xD3")) == "svi");
+  // a TRS-80's disk that begins in double density isn't the Model I's
+  const auto trs80 = [&](std::string_view name, std::vector<std::uint8_t> data) {
+    data.resize(4096);
+    return recognise("Tandy TRS-80/" + std::string(name), name, data, data.size()).machines.front().preset;
+  };
+  CHECK(trs80("x.dmk", {0, 40, 0x00, 0x19, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x80, 0x80}) == "model4");
+  CHECK(trs80("x.dmk", {0, 40, 0x00, 0x0D, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x80, 0x00}).empty());
+  CHECK(trs80("x.dsk", {0, 0, 0x80, 0, 1, 0x80, 0, 2, 0x80, 0, 3, 0x80}) == "model4");
+  CHECK(trs80("x.dsk", {0, 0, 0x00, 0, 1, 0x00, 0, 2, 0x00, 0, 3, 0x00}).empty());
+  CHECK(recognise("g/x.mdr", "x.mdr", {}, 0).machines.front().preset == "48k-if1");
   CHECK(first("g/x.k7", bytes("")) == "thomson?");
   CHECK(first("Philips/VG 5000/x.k7", bytes("")) == "vg5000");
   CHECK(first("g/x.comx", bytes("")) == "comx35");
@@ -194,6 +206,24 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("USSR Vector-06C/Games/x.rom", bytes("")) == "vector06");
   CHECK(first("g/x.rmm", bytes("")) == "pmd85");
   CHECK(first("Tesla PMD 85/x.ptp", bytes("")) == "pmd85");
+  // the IQ 151's disks by their name, an Ondra's program by its contents
+  CHECK(first("g/x.juk", bytes("")) == "juku");
+  CHECK(first("Robotron A5105/x.dump", bytes("")) == "a5105");
+  CHECK(first("g/x.iqd", bytes("")) == "iq151");
+  const auto iqd = [&](const char* jump) { // the system's first bytes, on the fourteenth sector
+    return recognise("g/x.iqd", "x.iqd", bytes(std::string(0x680, '\0') + jump), 256256).machines.front().preset;
+  };
+  CHECK(iqd("\xC3\x5C\x6B") == "iq151-disk-32k");
+  CHECK(iqd("\xC3\x5C\xD3") == "iq151-disk");
+  CHECK(first("g/x.bin", bytes(std::string_view("\x01\x00\x46\x02\x00\xAA\xBB\x02\x00\x46", 10))) == "ondra");
+  // only a file's first bytes are at hand: here a hex file's second line is cut short
+  const std::string line = ":50600000" + std::string(160, '0') + "50\r\n";
+  const auto hex = recognise("g/x.hex", "x.hex", bytes(line + ":5060"), 4000);
+  REQUIRE(hex.machines.size() == 1);
+  CHECK(hex.machines.front().core == "iq151");
+  // an A 5105's BASIC program begins as an MSX's, so the folder tells
+  CHECK(first("a5105/games/x.bas", bytes("\xFF")) == "a5105");
+  CHECK(first("g/x.bas", bytes("\xFF")).empty());
   const auto pasopia = recognise("Toshiba Pasopia 7 - Games/x.dsk", "x.dsk", {}, 0);
   CHECK(pasopia.machines.front().core == "pasopia");
   CHECK(pasopia.machines.front().preset == "pasopia7");
@@ -350,6 +380,7 @@ TEST_CASE("The presets the shelf asks for exist", "[shelf]") {
       {"g/a.hdi", "a.hdi"},
       {"g/a.ccc", "a.ccc"},
       {"g/a.bkd", "a.bkd"},
+      {"g/a.iqd", "a.iqd"},
       {"Elektronika BK-0010/a.wav", "a.wav"},
       {"CoCo 3/a.dsk", "a.dsk"},
       {"Color Computer/a.dsk", "a.dsk"},
