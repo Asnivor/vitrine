@@ -276,6 +276,9 @@ constexpr FolderWord kFolders[] = {
     {"tvc", "tvc"},
     {"primo", "primo"},
     {"lviv", "lviv"},
+    {"pk8000", "pk8000"},
+    {"pk 8000", "pk8000"},
+    {"pk-8000", "pk8000"},
     {"multi 8", "multi8"},
     {"multi-8", "multi8"},
     {"multi8", "multi8"},
@@ -490,6 +493,24 @@ std::optional<int> dsk_first_sector(std::span<const std::uint8_t> d) {
   return first;
 }
 
+// An MSX's CAS that is a PK8000's: BASIC and machine code go to the memory from &4000, where an MSX has its ROM. A
+// program in BASIC starts with the address of its second line, and code with its own.
+bool is_pk8000_tape(std::span<const std::uint8_t> d) {
+  constexpr std::size_t kMark = 8;
+  constexpr std::size_t kHeader = 16; // ten bytes of the type, and the name
+  constexpr std::uint8_t kCode = 0xD0;
+  constexpr std::uint8_t kBasic = 0xD3;
+  if (d.size() <= kMark || (d[kMark] != kCode && d[kMark] != kBasic)) {
+    return false;
+  }
+  std::size_t next = kMark + kHeader;
+  while (next + kMark + 1 < d.size() &&
+         !std::equal(d.begin(), d.begin() + kMark, d.begin() + static_cast<std::ptrdiff_t>(next))) {
+    next += kMark;
+  }
+  return next + kMark + 1 < d.size() && (d[next + kMark + 1] & 0xC0) == 0x40;
+}
+
 // A Lisa's disk that starts: its boot block begins with a jump over the operating system's mark, or, on a disk that
 // brings its own system (MacWorks, Xenix, LisaTest), with MOVE #2700,SR. A Macintosh's begins "LK". Most images have
 // DiskCopy 4.2's header first.
@@ -681,7 +702,7 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
     return {"svi"};
   }
   if (ext == "cas" && d.size() >= 8 && d[0] == 0x1F && d[1] == 0xA6 && d[2] == 0xDE && d[3] == 0xBA) {
-    return {"msx"};
+    return {is_pk8000_tape(d) ? "pk8000" : "msx"};
   }
   if ((ext == "adf" || ext == "adz") && (starts(d, "DOS") || starts(d, "KICK"))) { // or a Kickstart disk
     return {"amiga"};
@@ -850,7 +871,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"tmc600", {"tmc600"}},
       {"dai", {"dai"}},
       {"r0m", {"vector06"}},
-      {"fdd", {"vector06"}},
+      {"fdd", {"vector06", "pk8000"}},
       {"edd", {"vector06"}},
       {"vec", {"vector06"}},
       {"ptp", {"primo", "pmd85"}},

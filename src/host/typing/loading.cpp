@@ -1129,6 +1129,13 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "korvet" && ext == "kdi") {
     return korvet_disk(data, name);
   }
+  if (core == "pk8000" && tape) {
+    switch (msx_program(data)) {
+    case Program::Basic: return "~150CLOAD\n{Play}{Tape}RUN\n";
+    case Program::Text: return "~150RUN\"CAS:\"\n{Play}";
+    default: return "~150BLOAD\"CAS:\",R\n{Play}";
+    }
+  }
   if (core == "korvet" && tape) {
     return "~500RUN \"CAS:\"\n{Play}";
   }

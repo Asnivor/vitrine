@@ -702,6 +702,20 @@ add_library(vitrine_nabu STATIC
 target_link_libraries(vitrine_nabu PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_nabu)
 
+add_library(vitrine_pk8000 STATIC
+  pk8000/ide_card.cpp
+  pk8000/ide_card.h
+  pk8000/keyboard.cpp
+  pk8000/keyboard.h
+  pk8000/picture.cpp
+  pk8000/picture.h
+  pk8000/pk8000.cpp
+  pk8000/pk8000.h
+  pk8000/waits.cpp
+  pk8000/waits.h)
+target_link_libraries(vitrine_pk8000 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_pk8000)
+
 add_library(vitrine_rm380z STATIC
   rm380z/keyboard.cpp
   rm380z/keyboard.h
@@ -1663,6 +1677,7 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_phc25 vitrine_rx78 vitrine_s
 target_link_libraries(vitrine_cores PRIVATE vitrine_iq151 vitrine_ondra vitrine_juku vitrine_a5105)
 target_link_libraries(vitrine_cores PRIVATE vitrine_tiki100 vitrine_alphatronic vitrine_rm380z vitrine_rm480z)
 target_link_libraries(vitrine_cores PRIVATE vitrine_nabu)
+target_link_libraries(vitrine_cores PRIVATE vitrine_pk8000)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)
 target_link_libraries(vitrine_cores PRIVATE vitrine_a5105 vitrine_agat vitrine_juku vitrine_korvet vitrine_uknc)

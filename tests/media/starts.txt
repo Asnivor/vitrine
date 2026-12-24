@@ -29,6 +29,9 @@ iq151 tape bas txt : by its contents
 adam cartridge * : itself
 alphatronic cartridge * : itself
 nabu network * : itself
+# its BASIC has no command for disks: they and the cards start it with CP/M
+pk8000 disk1 * : itself
+pk8000 hdd * : itself
 amstradcpc cartridge * : itself
 amstradcpc rom * : itself
 aquarius cartridge * : itself

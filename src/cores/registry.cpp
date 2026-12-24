@@ -88,6 +88,7 @@
 #include "cores/pcw/pcw.h"
 #include "cores/pet/pet.h"
 #include "cores/phc25/phc25.h"
+#include "cores/pk8000/pk8000.h"
 #include "cores/pmd85/pmd85.h"
 #include "cores/primo/primo.h"
 #include "cores/pv2000/pv2000.h"
@@ -160,6 +161,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &m100_factory(), &tutor_factory(), &osborne_factory(), &kaypro_factory(), &qx10_factory(),
       &dai_factory(), &pegasus_factory(), &applix_factory(), &triton_factory(), &cortex_factory(),
       &poly1_factory(), &tiki100_factory(), &alphatronic_factory(), &nabu_factory(), &rm380z_factory(), &rm480z_factory(),
+      &pk8000_factory(),
       &jr100_factory(), &jr200_factory(), &basicmaster_factory(), &bml3_factory(),
       &vip_factory(), &elf2_factory(), &telmac_factory(), &comx35_factory(), &pecom_factory(),
       &tmc600_factory(), &phc25_factory(), &rx78_factory(), &smc777_factory(), &fp1100_factory(),

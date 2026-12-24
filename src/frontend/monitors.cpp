@@ -335,7 +335,7 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     // green or white on a monitor or a television; the colour adapter needs a colour television
     return find_bezel(sync.get_bool("colour") ? "tv" : "bwtv");
   }
-  if (core == "lviv") {
+  if (core == "lviv" || core == "pk8000") {
     return find_bezel("tv"); // its own RGB lead went to a colour television
   }
   if (core == "rx78") {

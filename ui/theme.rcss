@@ -3386,6 +3386,26 @@ body .dropdown-sheet {
 .osk.lviv .osk-key.modifier .osk-label, .osk.lviv .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
 .osk.lviv .osk-key.down .osk-label { color: #ffffff; }
 
+/* The PK8000 (cores/pk8000/keyboard.cpp): black keys and white ones round them, with a red СТОП, on the Hobby's grey case. */
+.osk.pk8000 { background-color: #b3b6b2f2; border-color: #d5d7d3; }
+.osk.pk8000 .osk-row { height: 46dp; }
+.osk.pk8000 .osk-key {
+  height: 42dp; border-radius: 3dp; color: #f0efea;
+  background-color: #232324; border: 1dp #4a4a4b; border-bottom-color: #0c0c0c; border-right-color: #0c0c0c;
+}
+.osk.pk8000 .osk-key:hover { background-color: #383839; }
+.osk.pk8000 .osk-key.modifier, .osk.pk8000 .osk-key.shift { background-color: #e6e5df; color: #1b1b1b; border-color: #f7f6f1; border-bottom-color: #93928b; border-right-color: #93928b; }
+.osk.pk8000 .osk-key.accent { background-color: #e0454a; color: #1b1b1b; border-color: #f0787b; border-bottom-color: #8b2327; border-right-color: #8b2327; }
+.osk.pk8000 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.pk8000 .lg-main1 { left: 5dp; bottom: 3dp; font-size: 14dp; }
+.osk.pk8000 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 14dp; font-size: 9dp; text-align: center; }
+.osk.pk8000 .lg-top1 { left: 5dp; top: 3dp; font-size: 11dp; color: #f0efea; }
+.osk.pk8000 .lg-topright1 { right: 4dp; top: 3dp; font-size: 11dp; color: #c9c8c2; }
+.osk.pk8000 .osk-key.modifier .lg-top1 { color: #1b1b1b; }
+.osk.pk8000 .osk-label { color: #f0efea; font-size: 12dp; line-height: 14dp; }
+.osk.pk8000 .osk-key.modifier .osk-label, .osk.pk8000 .osk-key.shift .osk-label, .osk.pk8000 .osk-key.accent .osk-label { color: #1b1b1b; font-size: 10dp; line-height: 12dp; }
+.osk.pk8000 .osk-key.down .osk-label { color: #ffffff; }
+
 /* The COSMAC VIP (cores/vip/vip.cpp): the white hexadecimal keypad in its blue-green case. */
 .osk.vip { background-color: #1f4247f2; border-color: #48696d; }
 .osk.vip .osk-row { height: 52dp; }

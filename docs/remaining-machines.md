@@ -34,7 +34,7 @@ left out. Who does what, and what is parked, is in [remaining-machines-plan.md](
 Drawn up on 2026-12-24 from memory and checked against every core and every branch waiting to be merged. **Bold** means that
 MAME's sets of 2026-12 have ROMs under the name tried; for the others nobody has looked further. Consoles are left out.
 Queued since, with their groups in [the plan](remaining-machines-plan.md), rows 23 to 30: Commander X16, ZX Spectrum Next, MEGA65,
-Telestrat, Elwro 800 Junior, Meritum, CP-500, Olivetti M10, PC-8201, Laser 128, Epson PX-4 and PX-8, NC100 and NC200, PK8000,
+Telestrat, Elwro 800 Junior, Meritum, CP-500, Olivetti M10, PC-8201, Laser 128, Epson PX-4 and PX-8, NC100 and NC200,
 Micro-Professors, FM-11, TI-99/8 and Canon X-07.
 
 - **New machines with old ideas:** ZX Spectrum Next, Commander X16, MEGA65, Foenix (C256, F256K), Agon Light, Aquarius+,
@@ -57,7 +57,7 @@ Micro-Professors, FM-11, TI-99/8 and Canon X-07.
 - **Nordic:** **Luxor ABC 1600**, **RC702 Piccolo**, **RC759 Piccoline**, Facit DTC, Mycron.
 - **Eastern Europe:** **Elwro 800 Junior**, **Meritum I and II**, Mazovia, Bosman 8, **SAPI-1**, **PP 01**, **Cvicny**, aMIC, PRAE, HC-85 to HC-91,
   TIM-S, **TIM-011 and TIM-100**, Lola 8 (**its ROM**), Partner (Iskra Delta, **ROM**), Pyldin **601**, Microkey.
-- **USSR:** **PK8000** (Vesta, Hobby), **Okean-240**, **Poisk**, **Elektronika MS 1502**, **ES-1840 to 1849**, **Iskra 1030**, Iskra-226, **Unior**, **SM-1800**,
+- **USSR:** **Okean-240**, **Poisk**, **Elektronika MS 1502**, **ES-1840 to 1849**, **Iskra 1030**, Iskra-226, **Unior**, **SM-1800**,
   Elektronika 85, **MK-85** and MK-90, Krista, and the Soviet Spectrums: KAY, Profi, Leningrad, Byte, Dubna 48K.
 - **Asia, Australia, Brazil:** **Micro-Professor MPF-I and MPF-II**, MPF-III, **Bit 90**, **Goldstar FC-100**, FC-80 and FC-150, **Bondwell 2 and 12**,
   CEC-I, **VTech Socrates**, **DREAM 6800**, Dulmont Magnum, **Itautec I-7000**, **Prologica CP-500**, CP-200, Microdigital TK82 to TK3000,

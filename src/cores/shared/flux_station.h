@@ -72,6 +72,7 @@ public:
   void catch_up(std::int64_t now);
 
   [[nodiscard]] devices::Wd1772& controller() { return controller_; }
+  [[nodiscard]] const devices::Wd1772& controller() const { return controller_; }
   [[nodiscard]] devices::FloppyDrive& drive(int index) { return drives_[static_cast<std::size_t>(index)]; }
   // The disk in a drive, or null.
   [[nodiscard]] const devices::FluxDisk* disk(int index) const {
