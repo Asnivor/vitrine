@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <string>
 #include <string_view>
+#include <vector>
 
 using namespace vitrine;
 using namespace vitrine::cores::cpm_test;
@@ -117,19 +118,19 @@ TEST_CASE("Osborne Executive: a file renamed on a disk stays renamed (local)", "
   }
   const auto session = start(kUtilities);
   REQUIRE(prompts(*session));
-  type(*session, kCore, "RENAME KEPT.COM=DATE.COM\n", 900);
+  // the files of the system's own disks are read only, so it is one on a disk of Vitrine's
+  session->insert_media(1, std::vector<std::uint8_t>{0xC9}, "HELLO.COM");
+  type(*session, kCore, "RENAME B:KEPT.COM=B:HELLO.COM\n", 900);
   INFO(screen(*session));
-  const auto written = session->core().service<emu::MediaBay>()->written(0, 0);
+  const auto written = session->core().service<emu::MediaBay>()->written(1, 0);
   REQUIRE(written.has_value());
   INFO(written->note);
   REQUIRE_FALSE(written->image.empty());
 
-  auto again = boot_executive();
-  again->insert_media(0, written->image, "saved." + written->extension);
-  REQUIRE(asks_for_disk(*again));
-  type(*again, kCore, "\n", 60);
+  const auto again = start(kUtilities);
+  again->insert_media(1, written->image, "saved." + written->extension);
   REQUIRE(prompts(*again));
-  type(*again, kCore, "DIR KEPT.*\n", 600);
+  type(*again, kCore, "DIR B:\n", 600);
   INFO(screen(*again));
   CHECK(shows(*again, "KEPT "));
 }

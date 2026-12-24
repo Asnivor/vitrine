@@ -81,8 +81,8 @@ const SettingsSchema& sync_schema_instance() {
                 {"kaypro2x", "Kaypro 2X"}});
     s.add_bool("printer", "Printer", "A printer on the parallel port. What it prints is kept in a file.", true);
     s.add_string("clock_start", "Clock start",
-                 "The date and time the Kaypro 2X's clock starts at, as YYYY-MM-DD HH:MM:SS. It counts emulated time from "
-                 "there, never the computer's, so a run repeats.",
+                 "The date and time the Kaypro 2X's clock starts at, as YYYY-MM-DD HH:MM:SS. It counts emulated time "
+                 "from there, never the computer's, so a run repeats.",
                  "1985-01-01 00:00:00");
     return s;
   }();
@@ -351,8 +351,8 @@ private:
   void wire_chips() {
     sio_.set_transmit_listener(&Kaypro::serial_sent, this);
     if (model_.early) {
-      system_pio_.in_pa = [] {
-        return std::uint8_t{0x80}; // pulled up; bit 3 is the printer's BUSY, and it never is
+      system_pio_.in_pa = [this] {
+        return static_cast<std::uint8_t>(has_printer_ ? 0x88 : 0x80); // bit 3: the printer is ready; 7 is pulled up
       };
       system_pio_.out_pa = [this](std::uint8_t value) { write_early_system_port(value); };
       general_pio_.out_pa = [this](std::uint8_t value) { printer_data_ = value; };
@@ -437,7 +437,7 @@ private:
     case 0x04 >> 2: return read_serial(sio_, port & 1, (port & 2) != 0);
     case 0x0C >> 2: return read_serial(second_sio_, port >> 1 & 1, (port & 1) != 0);
     case 0x10 >> 2: return floppy_.read(port & 3, time);
-    case 0x14 >> 2: return static_cast<std::uint8_t>(system_port_ & 0xBF); // bit 6: the printer's BUSY
+    case 0x14 >> 2: return static_cast<std::uint8_t>((system_port_ & 0xBF) | (has_printer_ ? 0 : 0x40)); // bit 6: BUSY
     case 0x1C >> 2:
       switch (port & 3) {
       case 0: return 0x80; // the controller is always ready for the next address
@@ -855,7 +855,8 @@ public:
     presets.push_back(preset("kaypro2", "Kaypro II", "The first Kaypro (1982): 2.5 MHz and two single-sided drives."));
     presets.push_back(preset("kaypro4", "Kaypro 4", "The Kaypro II with double-sided drives (1983)."));
     presets.push_back(preset("kaypro10", "Kaypro 10", "A 10 MB hard disk and a disk drive (1983), at 4 MHz."));
-    presets.push_back(preset("kaypro2x", "Kaypro 2X", "The 4 MHz board of 1984 with a clock, and two double-sided drives."));
+    presets.push_back(
+        preset("kaypro2x", "Kaypro 2X", "The 4 MHz board of 1984 with a clock, and two double-sided drives."));
     return presets;
   }
   [[nodiscard]] const CoreInfo& info() const override {

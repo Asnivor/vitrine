@@ -352,16 +352,19 @@ const CpmDiskFormat* identify_cpm_sectors(std::span<const std::uint8_t> image, s
   return nullptr;
 }
 
+std::size_t cpm_file_room(const CpmDiskFormat& format) {
+  const std::size_t reserved = cpm_data_start(format) - format.boot_bytes();
+  return ((format.data_bytes() - reserved) / format.block - format.directory_blocks) * format.block;
+}
+
 FluxDisk cpm_disk_with_file(const CpmDiskFormat& format, std::string_view file_name,
                             std::span<const std::uint8_t> file) {
   const std::size_t block = format.block;
   const std::size_t blocks = format.data_bytes() / block;
   const bool wide = blocks > 256;
-  const std::size_t reserved =
-      static_cast<std::size_t>(format.reserved_tracks - format.boot_cylinders * format.sides) * format.track_bytes();
-  const std::size_t usable = (format.data_bytes() - reserved) / block;
+  const std::size_t reserved = cpm_data_start(format) - format.boot_bytes();
   const std::size_t needed = (file.size() + block - 1) / block;
-  if (format.directory_blocks + needed > usable) {
+  if (file.size() > cpm_file_room(format)) {
     throw DiskFormatError("the program is too long for one disk of the machine");
   }
   std::vector<std::uint8_t> data(format.data_bytes() - reserved, kErased);

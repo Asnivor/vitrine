@@ -472,7 +472,9 @@ private:
 
   [[nodiscard]] devices::FluxDisk load_floppy(std::span<const std::uint8_t> image,
                                               const std::string& name) const override {
-    return devices::load_cpm_disk(image, name, "osborne", "osborne-dd");
+    // A program's disk is single density, which every Osborne 1 reads, unless it needs the room of the other.
+    const bool small = image.size() <= devices::cpm_file_room(devices::cpm_disk_format("osborne-sd"));
+    return devices::load_cpm_disk(image, name, "osborne", small ? "osborne-sd" : "osborne-dd");
   }
   [[nodiscard]] std::optional<Written> write_floppy(const devices::FluxDisk& disk,
                                                     const std::string& name) const override {

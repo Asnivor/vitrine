@@ -85,4 +85,9 @@ TEST_CASE("CP/M disks: what isn't one", "[cpm-disk]") {
   CHECK(identify_cpm_sectors(noise) == nullptr);
   CHECK_FALSE(read_cpm_disk(flux_from_cpm_sectors(noise, cpm_disk_format("osborne-dd"))).has_value());
   CHECK_THROWS_AS(cpm_disk_with_file(cpm_disk_format("osborne-sd"), "BIG.COM", numbered(150'000)), DiskFormatError);
+  // 46 blocks of 2K, less the directory's
+  const auto room = cpm_file_room(cpm_disk_format("osborne-sd"));
+  CHECK(room == 92'160);
+  CHECK_NOTHROW(cpm_disk_with_file(cpm_disk_format("osborne-sd"), "FULL.COM", numbered(room)));
+  CHECK_THROWS_AS(cpm_disk_with_file(cpm_disk_format("osborne-sd"), "OVER.COM", numbered(room + 1)), DiskFormatError);
 }

@@ -43,9 +43,12 @@ std::unique_ptr<host::Session> start(const std::filesystem::path& disk, Settings
   return session;
 }
 
-// CP/M's prompt, with nothing after it: the list of the drives before it begins "A> Left Diskette Drive".
+// CP/M's prompt, with nothing after it: the list of the drives before it begins "A> Left Diskette Drive". CP/M has just
+// reset the keyboard, which tests its lights and sends nothing for most of a second after the prompt.
 bool prompts(host::Session& session) {
-  return run_until(session, 90, [&] { return shows(session, "A>        "); });
+  const bool prompted = run_until(session, 90, [&] { return shows(session, "A>        "); });
+  run(session, 60);
+  return prompted;
 }
 
 } // namespace

@@ -120,5 +120,6 @@ needs only `osborne.executive`.
 ## 10. Decisions
 
 - The ROM's version is a setting and not a model, as the machine is the same.
-- A `.com` file becomes a disk of the machine's double-density format, and not a program loaded into memory: CP/M has to
-  be running first.
+- A `.com` file becomes a formatted disk, and not a program loaded into memory: CP/M has to be running first. On the
+  Osborne 1 the disk is single density, as the CP/M of a machine without the double-density board reads no other
+  ("Bdos Err On B: Bad Sector"); a program of more than 90K gets a double-density one. The Executive's is double density.

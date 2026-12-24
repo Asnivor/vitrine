@@ -80,6 +80,9 @@ struct CpmDisk {
 [[nodiscard]] const CpmDiskFormat* identify_cpm_sectors(std::span<const std::uint8_t> image,
                                                         std::string_view machine = {});
 
+// How long a file cpm_disk_with_file has room for.
+[[nodiscard]] std::size_t cpm_file_room(const CpmDiskFormat& format);
+
 // A formatted disk with one file on it (a .COM program from this computer). Throws DiskFormatError if it doesn't fit.
 [[nodiscard]] FluxDisk cpm_disk_with_file(const CpmDiskFormat& format, std::string_view file_name,
                                           std::span<const std::uint8_t> file);
