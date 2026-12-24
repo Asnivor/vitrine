@@ -126,6 +126,7 @@ constexpr int kChunk = 96;     // the parts that count time are never further be
 constexpr int kBusyChunk = 8;  // while a hard disk sends its bytes
 constexpr int kIoWait = 4;     // a bus cycle on the 8 MHz side
 constexpr int kFastIoWait = 1; // and to the Videl, the crossbar and the DSP
+constexpr int kDspByte = 2;    // the DSP's port is eight bits wide: each byte after the first is another bus cycle
 constexpr int kChipWait = 4;   // the MFP, the DMA chip and the YM2149 hold the processor for another
 constexpr int kEClock = 10;
 constexpr int kAciaWait = 6;
@@ -551,7 +552,7 @@ public:
       throw BusError(full);
     }
     const int offset = static_cast<int>(address & 0xffff);
-    begin_io(io_wait(offset));
+    begin_io(io_wait(offset) + (is_dsp(offset) ? (kBytes - 1) * kDspByte : 0));
     std::uint32_t value = 0;
     for (int i = 0; i < kBytes; ++i) {
       value = value << 8 | read_io(offset + i, full);
@@ -586,7 +587,7 @@ public:
       throw BusError(full);
     }
     const int offset = static_cast<int>(address & 0xffff);
-    begin_io(io_wait(offset));
+    begin_io(io_wait(offset) + (is_dsp(offset) ? (kBytes - 1) * kDspByte : 0));
     for (int i = 0; i < kBytes; ++i) {
       write_io(offset + i, static_cast<std::uint8_t>(value >> (kBytes - 1 - i) * 8), full);
     }
@@ -641,10 +642,11 @@ public:
 
   // ---- the I/O space ----
 
+  static bool is_dsp(int address) { return address >= kDsp && address < kDspEnd; }
   static int io_wait(int address) {
     const bool fast = (address >= kVidelRegisters && address < kVidelEnd) ||
                       (address >= kCrossbar && address < kCrossbarEnd) ||
-                      (address >= kPalette && address < kPaletteEnd) || (address >= kDsp && address < kDspEnd);
+                      (address >= kPalette && address < kPaletteEnd) || is_dsp(address);
     return fast ? kFastIoWait : kIoWait;
   }
 
@@ -696,7 +698,7 @@ public:
     if (address >= kPalette && address < kPaletteEnd) {
       return videl_.read_palette(address - kPalette);
     }
-    if (address >= kDsp && address < kDspEnd) {
+    if (is_dsp(address)) {
       return dsp_.read_host(address - kDsp);
     }
     if (address >= kCrossbar && address < kCrossbarEnd) {
@@ -797,7 +799,7 @@ public:
       videl_.write_palette(address - kPalette, value);
       return;
     }
-    if (address >= kDsp && address < kDspEnd) {
+    if (is_dsp(address)) {
       dsp_.write_host(address - kDsp, value);
       return;
     }
