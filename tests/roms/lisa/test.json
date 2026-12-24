@@ -619,6 +619,12 @@
           "BAD",
           "UNEXPECTED"
         ]
+      },
+      "digests": {
+        "video": "ed23b03a8612cb40",
+        "audio": "22e56cf3ca321b0b",
+        "memory": "b4d18de15dea5161",
+        "lag_frames": 0
       }
     },
     {
@@ -672,6 +678,12 @@
           "BAD",
           "UNEXPECTED"
         ]
+      },
+      "digests": {
+        "video": "a47d0b5ba8f591d5",
+        "audio": "6eb332f2c05c8eac",
+        "memory": "b63defd38e1f5cb1",
+        "lag_frames": 0
       }
     },
     {
@@ -725,6 +737,12 @@
           "BAD",
           "UNEXPECTED"
         ]
+      },
+      "digests": {
+        "video": "a47d0b5ba8f591d5",
+        "audio": "6eb332f2c05c8eac",
+        "memory": "b63defd38e1f5cb1",
+        "lag_frames": 0
       }
     },
     {
@@ -777,6 +795,12 @@
           "BAD",
           "UNEXPECTED"
         ]
+      },
+      "digests": {
+        "video": "980e7f8d5e863e83",
+        "audio": "39e6e415829c7faf",
+        "memory": "4bffe1f5d3602023",
+        "lag_frames": 0
       }
     }
   ]
