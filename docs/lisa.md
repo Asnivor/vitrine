@@ -99,8 +99,8 @@ right its sectors are. The software list's `macwrkxl` is such an image; `macwrk3
 | Xenix | its boot disk; the others are tar archives that it unpacks |
 | LisaTest, CPU and burn-in tests | their own disks |
 
-With no hard disk a 3.5-inch disk starts by itself. The Lisa 1 shows the boot ROM's menu, where Command and 1 or 2 mean the
-upper or the lower drive; Vitrine types that for a Twiggy disk. With a hard disk attached, Command and a drive's number
+With no hard disk a 3.5-inch disk starts by itself. The Lisa 1 shows the boot ROM's menu, where Command and 1 or 2 mean
+the upper or the lower drive; Vitrine types that for a Twiggy disk. With a hard disk attached, Command and a drive's number
 just after the click of the loudspeaker choose it instead.
 
 ## Power, clock and controls

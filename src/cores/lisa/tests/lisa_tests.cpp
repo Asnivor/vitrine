@@ -186,7 +186,7 @@ TEST_CASE("Lisa: every model passes its own tests and shows its picture (local)"
   constexpr int kUnitedStates = 0xbf;
   auto* memory = session->core().service<emu::MemoryDomains>();
   CHECK(memory->domains().front()->peek(kKeyboardId) == kUnitedStates);
-  // and so did the serial number, a bit at a time through the vertical retrace: two marks of F F, each with twelve digits
+  // and so did the serial number, a bit at a time through the vertical retrace: two marks of F F, twelve digits each
   constexpr std::uint64_t kSerialNumber = 0x240;
   constexpr std::array<std::uint8_t, 28> kDigits = {15, 15, 0, 5, 8, 3, 2, 5, 8, 0, 2, 3, 2, 0,
                                                     15, 15, 0, 0, 1, 0, 6, 9, 1, 6, 0, 6, 1, 0};
