@@ -121,6 +121,16 @@ TEST_CASE("Level 3 interlaces 400 lines (local)", "[bml3][local]") {
   CHECK(std::abs(lit[0] - lit[1]) <= kCursor);
 }
 
+TEST_CASE("Level 3 replays an interlaced picture from a state (local)", "[bml3][local]") {
+  auto sync = kNoDisks;
+  sync["interlace"] = true;
+  TestMachine machine("bml3", kModel, sync);
+  machine.run(kStartFrames);
+  cores::testing::check_replay(machine, 61, [](int frame) -> std::vector<std::string> {
+    return frame % 8 < 4 ? std::vector<std::string>{"Key A"} : std::vector<std::string>{};
+  });
+}
+
 TEST_CASE("Level 3 loads and starts a game (local)", "[bml3][local]") {
   const auto game = kTapes / "Ascend (2022-04-21)(Inufuto)(JP)/Ascend (2022-04-21)(Inufuto)(JP).l3";
   for (const bool accelerate : {true, false}) {
