@@ -239,6 +239,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     // the P2000T on a colour TV through its modulator; the P2000M's own monochrome monitor
     return find_bezel(sync.get_string("model") == "P2000M" ? "bwtv" : "tv");
   }
+  if (core == "dragonbeta") {
+    return find_bezel("cm8833"); // no monitor was ever sold for it: a colour RGB one of the time
+  }
   if (core == "dragon") {
     // a Dragon or a CoCo 2 through its modulator, on a TV; a CoCo 3 on its own CM-8 (RGB) or a TV (composite)
     const auto& model = sync.get_string("model");
@@ -304,6 +307,19 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "primo") {
     // the A and B series have a black-and-white modulator; the C-64's colour adapter needs a colour television
     return find_bezel(sync.get_string("model") == "c-64" ? "tv" : "bwtv");
+  }
+  if (core == "kc87") {
+    return find_bezel(sync.get_bool("colour") ? "tv" : "bwtv"); // on a television, through its modulator or RGB
+  }
+  if (core == "z88") {
+    return find_bezel("z88"); // its own display, in the lid
+  }
+  if (core == "m100") { // their own displays
+    const auto model = sync.get_string("model");
+    return find_bezel(model == "T200" ? "t200" : model == "T102" ? "t102" : "m100");
+  }
+  if (core == "tutor") {
+    return find_bezel("tv"); // a toy for the family's television
   }
   if (core == "z1013") {
     return find_bezel("bwtv"); // sold as a board with a modulator, for a black-and-white TV

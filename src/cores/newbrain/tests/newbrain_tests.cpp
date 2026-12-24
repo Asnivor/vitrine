@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vitrine contributors
 
 // The Grundy NewBrain: its two processors' ROMs boot together and answer the keyboard, tapes load in real time and
-// accelerated and are written, the benchmark takes as long as on the real machine, and states replay.
+// accelerated and are written, CP/M boots from disks, the benchmark takes as long as on the real machine, and states replay.
 
 #include "cores/newbrain/expansion.h"
 #include "cores/newbrain/line_display.h"
@@ -12,6 +12,7 @@
 
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include <algorithm>
 #include <cctype>
@@ -22,6 +23,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -400,6 +402,56 @@ TEST_CASE("NewBrain's expansion starts the paged system and gives BASIC its memo
   cores::testing::check_replay(machine, 60, [](int frame) -> std::vector<std::string> {
     return frame % 12 < 6 ? std::vector<std::string>{"Key A"} : std::vector<std::string>{};
   });
+}
+
+TEST_CASE("NewBrain boots CP/M from its disks, and writes them (local)", "[newbrain][local]") {
+  const auto rom = cores::testing::kLocalData / "firmware/newbrain/d413-2.rom";
+  const auto disks = cores::testing::kLocalData / "newbrain/site/boot";
+  if (!std::filesystem::exists(rom) || !std::filesystem::exists(disks)) {
+    SKIP("The disk controller's ROMs or CP/M disks are missing: " << rom.string());
+  }
+  constexpr int kCpmScreen = 0x0004; // rows of 80 characters, 128 bytes apart
+  const auto text = [](TestMachine& machine) {
+    std::string out;
+    for (int row = 0; row < 24; ++row) {
+      for (int column = 0; column < 80; ++column) {
+        const int value = machine.peek(static_cast<std::uint16_t>(kCpmScreen + row * 128 + column), "RAM") & 0x7F;
+        out += value >= 0x20 ? static_cast<char>(value) : ' ';
+      }
+      out += '\n';
+    }
+    return out;
+  };
+  const auto start = [&](const std::string& tracks, const std::string& disk) {
+    TestMachine machine("newbrain", "ad", {{"disks", tracks}});
+    machine.insert_file("disk1", disks / disk);
+    machine.run(kStartFrames);
+    machine.press({"Key Down"}, 6, 10);
+    machine.press({"Key Down"}, 6, 10);
+    machine.press({"Key New Line"}, 6, 0);
+    machine.run(700);
+    return machine;
+  };
+
+  SECTION("disks of 200K and 800K") {
+    const auto [tracks, disk] = GENERATE(std::pair{"40", "SSDD200K.TD0"}, std::pair{"80", "DSDD800K.TD0"});
+    auto machine = start(tracks, disk);
+    CHECK(text(machine).find("NewBrain CP/M Version 2.2") != std::string::npos);
+    type(machine, "dir\n");
+    machine.run(200);
+    INFO(text(machine));
+    CHECK(text(machine).find("CONFIGUR.COM") != std::string::npos);
+  }
+  SECTION("a file is copied on a disk of 400K, and a run replays") {
+    auto machine = start("40", "DSDD400K.TD0");
+    type(machine, "pip x.com=stat.com\n");
+    cores::testing::check_replay(machine, 300, [](int) { return std::vector<std::string>{}; });
+    machine.run(300);
+    type(machine, "stat x.com\n");
+    machine.run(300);
+    INFO(text(machine));
+    CHECK(text(machine).find("42     6k    1 R/W A:X.COM") != std::string::npos);
+  }
 }
 
 TEST_CASE("NewBrain states round-trip and replay (local)", "[newbrain][local]") {
