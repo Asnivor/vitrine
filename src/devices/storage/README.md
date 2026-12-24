@@ -19,5 +19,6 @@ Shared storage devices, media formats and drives.
 | `program/` | Programs with the address they go to |
 | `quickdisk/` | Quick Disk |
 | `scsi/` | SCSI: the NCR 5380 and a hard disk |
+| `sd_card/` | SD cards on an SPI bus, and cards made of loose files |
 | `snapshot/` | Machines' memory and registers |
 | `tape/` | Tape |

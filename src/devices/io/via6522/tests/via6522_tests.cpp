@@ -5,6 +5,8 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
+
 using vitrine::devices::Via6522;
 
 namespace {
@@ -55,6 +57,46 @@ TEST_CASE("Via6522: T1 one-shot times out N + 1.5 microseconds after the write",
     c.us();
   }
   CHECK((via.ifr & Via6522::kT1) == 0);
+}
+
+TEST_CASE("Via6522: skipping its quiet cycles gives what running them does", "[via6522]") {
+  Via6522 run;
+  Via6522 skipped;
+  for (Via6522* via : {&run, &skipped}) {
+    via->a.c1 = via->a.c2 = via->b.c1 = via->b.c2 = 1;
+    via->write(11, 0x40); // T1 goes round by itself
+    via->write(14, 0x80 | Via6522::kT1 | Via6522::kT2);
+    via->write(4, 200);
+    via->write(5, 1);
+    via->write(8, 77);
+    via->write(9, 2);
+  }
+  Clock one{run};
+  Clock other{skipped};
+  int passed = 0;
+  int most = 0;
+  while (passed < 5000) {
+    one.us();
+    other.us();
+    ++passed;
+    const int quiet = skipped.quiet_cycles();
+    most = std::max(most, quiet);
+    for (int i = 0; i < quiet; ++i) {
+      one.us();
+      REQUIRE(run.ifr == skipped.ifr); // nothing happens in them
+    }
+    skipped.skip(quiet);
+    passed += quiet;
+    REQUIRE(run.t1() == skipped.t1());
+    REQUIRE(run.peek(8) == skipped.peek(8));
+    REQUIRE(run.peek(9) == skipped.peek(9));
+    REQUIRE(run.ifr == skipped.ifr);
+    if (passed > 2000 && passed < 2500) {
+      static_cast<void>(run.read(4));
+      static_cast<void>(skipped.read(4));
+    }
+  }
+  CHECK(most > 400);
 }
 
 TEST_CASE("Via6522: T1 free-running reloads every N + 2 microseconds and toggles PB7", "[via6522]") {

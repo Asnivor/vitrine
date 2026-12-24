@@ -13,5 +13,6 @@ in the file: the core makes the cartridge of it, and the media library shows it 
 | `ibm_pcjr/` | the IBM PCjr's `.jrc`, and its ROMs alone | Vitrine's own; was `src/cores/ibmpc/jr_cartridge.cpp` |
 | `timex_dck/` | the Timex 2068's `.dck` | Vitrine's own; was `src/cores/zxspectrum/hardware/timex_dock.cpp` |
 | `ti99_rpk/` | the TI-99/4A's `.rpk` | Vitrine's own; was `src/cores/ti99/cartridge.cpp` |
+| `x16_crt/` | the Commander X16's `.crt` | Vitrine's own, from the layout in the X16 emulator's `cartridge.h` |
 
 The tests are the cores' own and `tests/unit/media/rom_tests.cpp`.

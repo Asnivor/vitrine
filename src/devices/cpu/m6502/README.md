@@ -1,10 +1,13 @@
 # 6502 family
 
-A cycle-stepped 6502, `M6502<Link>`, in two variants:
+A cycle-stepped 6502, `M6502<Link>`, in four variants:
 - **`Nmos6502`**: the NMOS 6502/6502A (the BBC Model A, B and B+; later the C64's 6510 and the
   NES's 2A03), its undocumented opcodes included;
 - **`Cmos65C12`**: the 65C12 of the BBC Master (the 65SC02's instruction set: no Rockwell bit
-  instructions, no WAI/STP).
+  instructions, no WAI/STP);
+- **`Wdc65C02`**: WDC's W65C02S (the Commander X16): the 65C12 with RMB, SMB, BBR, BBS, WAI and STP, which `step_wdc()`
+  in `m6502.h` runs;
+- **`Nmos6509`**: the CBM-II's, below.
 
 ## Origin
 
@@ -92,8 +95,10 @@ with that NOP map) **shouldn't change this variant.**
 - Its shapes are summarised above; the Harte files hold the cycle-exact detail.
 - Run the Harte set on that variant without the skip.
 
-A Rockwell or WDC 65C02 (BBR/BBS/RMB/SMB, and WAI/STP on the WDC) is another variant of the same kind,
-with Harte's `rockwell65c02` and `wdc65c02` sets as its tests.
+`Wdc65C02` passes Harte's `wdc65c02` set for the bit instructions, and for those whose dummy reads matter to a machine
+with registers in memory (the files that are in the local folder). Two things in it differ from the chip: opcode 5C takes
+4 cycles, as in that set, where WDC's data sheet says 8; and in decimal mode ADC # reads the address given below
+in its extra cycle, where the set has &007F. `vector_pull()` is its VPB pin.
 
 **Two more details of the CMOS decimal mode, from the Harte data:**
 - the extra cycle of ADC/SBC reads the operand's address again;

@@ -4493,6 +4493,25 @@ body.alone .mt-window { left: 0; right: 0; top: 0; bottom: 0; border-radius: 0; 
 .mt-compare.second .mt-name { color: #c59bff; }
 .mt-compare-bytes { flex: 0 0 210dp; width: 210dp; font-family: "JetBrains Mono"; font-size: 11dp; color: #c9d1e0; }
 .mt-compare-about { min-width: 90dp; margin-left: 10dp; text-align: right; font-size: 11dp; color: #9aa3b5; white-space: nowrap; }
+/* The Commander X16 (cores/x16/keyboard.cpp): its makers' keyboard, white with grey keys for what isn't a character, and
+   the two blue ones. */
+.osk.x16 { background-color: #d9d8dff2; border-color: #f2f1f6; }
+.osk.x16 .osk-row { height: 44dp; }
+.osk.x16 .osk-key {
+  height: 40dp; border-radius: 4dp; color: #16171c;
+  background-color: #f3f3f7; border: 1dp #ffffff; border-bottom-color: #8f8f99; border-right-color: #8f8f99;
+}
+.osk.x16 .osk-key:hover { background-color: #ffffff; }
+.osk.x16 .osk-key.modifier { background-color: #b7b4a9; border-color: #d3d0c6; border-bottom-color: #77756c; border-right-color: #77756c; }
+.osk.x16 .osk-key.accent { background-color: #2f82d6; border-color: #64a7ea; border-bottom-color: #184b80; border-right-color: #184b80; }
+.osk.x16 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.x16 .lg-main1 { left: 0; right: 0; bottom: 4dp; font-size: 14dp; text-align: center; }
+.osk.x16 .lg-top1 { left: 0; right: 0; top: 3dp; font-size: 11dp; text-align: center; }
+.osk.x16 .osk-label { color: #16171c; font-size: 14dp; line-height: 13dp; }
+.osk.x16 .osk-key.modifier .osk-label, .osk.x16 .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
+.osk.x16 .osk-key.accent .osk-label { color: #0d2036; font-size: 9dp; line-height: 11dp; }
+.osk.x16 .osk-key.down .osk-label { color: #ffffff; }
+
 .mt-report { display: flex; padding: 4dp 10dp; font-size: 12dp; color: #8b95a7; }
 .mt-report-name { flex: 0 0 300dp; width: 300dp; box-sizing: border-box; padding-right: 10dp; word-break: break-word; }
 .mt-report-about { flex: 1 1 0; min-width: 0; word-break: break-word; color: #a3adbf; }
