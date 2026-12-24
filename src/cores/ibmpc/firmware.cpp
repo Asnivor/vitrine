@@ -389,10 +389,12 @@ std::span<const emu::FirmwareRequirement> firmware_files() {
        "AMI 486 BIOS of 7 July 1991",
        false,
        {{"51b41fa44d92151025fc9ad06e518e906935e689", 65536, "at486.bin"}}},
+      // Bit 7 of F000:FFEC is the board maker's option for the mouse. 306gcd00.awd, the same BIOS of 20 November, has
+      // it off.
       {"ibmpc.at486-award-bios",
-       "Award 486 BIOS 4.50G of 20 November 1994, which has a PS/2 mouse",
+       "Award 486 BIOS 4.50G of 2 November 1994, which has a PS/2 mouse",
        false,
-       {{"999d4b58204e0b0f33262d0613c855b528bf9597", 65536, "306gcd00.awd"}}},
+       {{"ee93a2f1ec84a3d67e267d0a490029f9165f1533", 65536, "3073.bin"}}},
       {"ibmpc.ega-bios",
        "Enhanced Graphics Adapter BIOS (6277356)",
        false,

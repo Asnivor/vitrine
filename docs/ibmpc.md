@@ -420,7 +420,8 @@ one and a half times its own picture rate.
   monochrome mode of 350 lines and its display's second 128 KB are not there, nor the PSSJ's recording.
 - The M24 has no Z8000 board. Which of its keyboard's codes Shift gives in the 8049's matrix (2Ah, 36h) is an assumption.
 - AMI's BIOSes of the 386 and 486 clones know a PS/2 mouse, but their maker's option (bit 4 of F000:0280) has it off, as boards without the
-  socket had. So the mouse comes with Award's BIOS only.
+  socket had. So the mouse comes with Award's BIOS only, whose option is bit 7 of F000:FFEC: on in `3073.bin` of 2 November 1994, which
+  is used, and off in `306gcd00.awd` of the 20th, for the same board.
 - The MPU-401 has only its UART mode, not its own sequencer.
 - The hard disk adapter is modelled by its commands. The Z80 programs of IBM's two (104648D and 104839E) are kept with the local ROMs but not run.
 - The PCjr's and Tandy's waits for shared memory are worked out, not measured (section 3).

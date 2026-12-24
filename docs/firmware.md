@@ -1748,7 +1748,7 @@ has not been found; the PC-8801MA's stands in, with one command added in memory 
 | `ibmpc.at286-bios` | AMI 286 BIOS of 9 April 1990 (D286-6061) | optional | no | `ami_d286-6061-040990-k0.bin`, 65536, `9d95da3b40c5f13d096823f383aba099b3a77183`, ideal |
 | `ibmpc.at386-bios` | AMI 386 BIOS of 6 June 1992 | optional | no | `ami386.bin`, 65536, `8289ba36a3dfc3324333b1a834bc6b0402b546f0`, ideal |
 | `ibmpc.at486-bios` | AMI 486 BIOS of 7 July 1991 | optional | no | `at486.bin`, 65536, `51b41fa44d92151025fc9ad06e518e906935e689`, ideal |
-| `ibmpc.at486-award-bios` | Award 486 BIOS 4.50G of 20 November 1994, which has a PS/2 mouse | optional | no | `306gcd00.awd`, 65536, `999d4b58204e0b0f33262d0613c855b528bf9597`, ideal |
+| `ibmpc.at486-award-bios` | Award 486 BIOS 4.50G of 2 November 1994, which has a PS/2 mouse | optional | no | `3073.bin`, 65536, `ee93a2f1ec84a3d67e267d0a490029f9165f1533`, ideal |
 | `ibmpc.ega-bios` | Enhanced Graphics Adapter BIOS (6277356) | optional | no | `6277356.u44`, 16384, `dc0794499b3e499c5777b3aa39554bbf0f2cc19b`, ideal |
 | `ibmpc.vga-bios` | PS/2 Display Adapter BIOS, a VGA for the AT (90X8941) | optional | no | `ibm-vga.bin`, 32768, `dce6491424f1726203776dfae9a967a98a4ba7b5`, ideal |
 | `ibmpc.et4000-bios` | Tseng ET4000AX BIOS | optional | no | `et4000.bin`, 32768, `945d405b0fb4b8f26830d495881f8587d90e5ef9`, ideal |
