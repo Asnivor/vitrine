@@ -472,6 +472,13 @@ RomSet load_roms(Model model, const emu::CoreCreateParams& params) {
       roms.images.push_back({0xC8000, load(params, adapter == "ibm-1982"   ? "ibmpc.fixed-disk-ibm-1982"
                                                    : adapter == "ibm-1985" ? "ibmpc.fixed-disk-ibm-1985"
                                                                            : "ibmpc.fixed-disk-wd")});
+      // The dump of 1985 has its 4 KB twice. The computer's BIOS would start a second one at C9000h, which then took
+      // the first one's INT 13h for the diskettes', so a card answers for no more than its ROM says that it has.
+      constexpr std::size_t kLengthUnit = 512;
+      std::vector<std::uint8_t>& bytes = roms.images.back().bytes;
+      if (bytes.size() > 2 && bytes[2] != 0 && bytes[2] * kLengthUnit < bytes.size()) {
+        bytes.resize(bytes[2] * kLengthUnit);
+      }
     }
   }
   return roms;
