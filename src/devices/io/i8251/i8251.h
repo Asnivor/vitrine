@@ -52,6 +52,8 @@ public:
   // The TxD pin in the clock that is running: high unless a character's 0 or a break is on it.
   [[nodiscard]] bool transmit_line() const;
   [[nodiscard]] int command() const { return command_; }
+  // The mode instruction: the clocks of a bit, the length of a character, its parity and stop bits.
+  [[nodiscard]] int mode() const { return mode_; }
   // What the mode says of a character, for a machine that has the line's bits: clocks to a bit, data bits, and whether
   // a parity bit follows them.
   [[nodiscard]] int clocks_per_bit() const { return (mode_ & 3) == 3 ? 64 : (mode_ & 3) == 2 ? 16 : 1; }

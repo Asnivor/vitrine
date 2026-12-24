@@ -3,6 +3,8 @@
 
 #include "cores/ibmpc/amstrad_system.h"
 #include "cores/ibmpc/amstrad_video.h"
+#include "cores/ibmpc/iga.h"
+#include "cores/ibmpc/tests/machine_bench.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -129,6 +131,14 @@ TEST_CASE("An access to the PC1512's display memory waits 12 to 46 clocks", "[ib
   CHECK(*waits.begin() == 12);
   CHECK(*waits.rbegin() >= 45);
   CHECK(*waits.rbegin() <= 46);
+  // Bytes one after another, as REP MOVSB takes them: each a turn of 64 dots, but at the end of a line.
+  constexpr int kBusCycle = 4;
+  int bytes = 0;
+  for (std::int64_t time = 0; time < 10 * kLine; ++bytes) {
+    time += (kBusCycle + screen.video.wait(time, kProcessor8)) * kProcessor8;
+  }
+  CHECK(bytes >= 10 * (912 / 64));
+  CHECK(bytes <= 10 * (912 / 64 + 1));
 }
 
 TEST_CASE("The Amstrads' mouse is two counters and its clock keeps 50 bytes", "[ibmpc][amstrad]") {
@@ -156,6 +166,76 @@ TEST_CASE("The Amstrads' mouse is two counters and its clock keeps 50 bytes", "[
   system.set_memory(0x12);
   CHECK(system.memory(true) == 2);
   CHECK(system.memory(false) == 1);
+}
+
+TEST_CASE("The PC1640's adapter turns into a CGA or a Hercules card", "[ibmpc][amstrad]") {
+  constexpr std::uint8_t kEgaSwitch = 0x80;
+  const std::vector<std::uint8_t> rom(0x8000);
+  Iga ega(Iga::Monitor::kEnhanced, false, rom);
+  ega.reset(0);
+  CHECK((ega.read_port(0x3DF) & kEgaSwitch) != 0);
+
+  Iga color(Iga::Monitor::kColor, true, rom);
+  color.reset(0);
+  CHECK((color.read_port(0x3DF) & kEgaSwitch) == 0);
+  // It is an EGA until the register is opened and written to. A read of another port closes it.
+  (void)color.read_port(0x3D8);
+  (void)color.read_port(0x3D8);
+  (void)color.read_port(0x3DF);
+  color.write_port(0x3DB, 0x44);
+  color.write_memory(0xB8000, 0x41, 1000);
+  CHECK(color.peek_memory(0xB8000) != 0x41);
+  (void)color.read_port(0x3D8);
+  (void)color.read_port(0x3D8);
+  color.write_port(0x3DB, 0x44);
+  color.write_memory(0xB8000, 0x41, 2000);
+  CHECK(color.peek_memory(0xB8000) == 0x41);
+  CHECK(color.peek_memory(0xBC000) == 0x41); // 16 KB, twice
+  // The 6845's registers are a 6845's.
+  color.write_port(0x3D4, 14);
+  color.write_port(0x3D5, 0xFF);
+  CHECK(color.read_port(0x3D5) == 0x3F);
+  (void)color.read_port(0x3D8);
+  (void)color.read_port(0x3D8);
+  color.write_port(0x3DB, 0);
+  CHECK(color.peek_memory(0xB8000) != 0x41);
+
+  Iga monochrome(Iga::Monitor::kMonochrome, true, rom);
+  monochrome.reset(0);
+  (void)monochrome.read_port(0x3B8);
+  (void)monochrome.read_port(0x3B8);
+  monochrome.write_port(0x3BB, 0x44);
+  monochrome.write_memory(0xB0000, 0x42, 1000);
+  CHECK(monochrome.peek_memory(0xB0000) == 0x42);
+  monochrome.write_port(0x3BF, 2); // both pages
+  monochrome.write_memory(0xB8000, 0x43, 2000);
+  CHECK(monochrome.peek_memory(0xB8000) == 0x43);
+}
+
+TEST_CASE("The Amstrad PC1640 passes its self-test on every display and starts DOS (local)", "[ibmpc][amstrad]") {
+  using namespace ibmpc_tests;
+  if (!options().firmware("ibmpc.pc1640-iga-bios") || !options().firmware("ibmpc.pc1640-bios-8809-even")) {
+    SKIP("Local Amstrad ROMs unavailable");
+  }
+  struct Choice {
+    const char* bios;
+    const char* display;
+  };
+  for (const auto& [bios, display] :
+       {Choice{"8809", "ecd"}, Choice{"8738", "cd"}, Choice{"88xx", "cga"}, Choice{"8809", "hercules"}}) {
+    CAPTURE(bios, display);
+    auto session = make({{"model", "pc1640"}, {"bios_pc1640", bios}, {"video_pc1640", display}});
+    const bool asked = run_until(*session, "Insert a SYSTEM disk", 3000);
+    INFO(screen(*session, 80));
+    REQUIRE(asked);
+    const std::string text = screen(*session, 80); // (the 8809 BIOS writes "640k", the others "640K")
+    CHECK((text.find("640k") != std::string::npos || text.find("640K") != std::string::npos));
+    if (insert(*session, 0, "ibm5150/pcdos33.zip", "startup")) {
+      run(*session, 60);
+      type(*session, "\n");
+      REQUIRE(run_until(*session, "Enter new date", 3000));
+    }
+  }
 }
 
 } // namespace vitrine::cores::ibmpc

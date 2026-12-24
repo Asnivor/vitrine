@@ -22,7 +22,7 @@ vitrine-cli media copy <tape> <n>... --blocks --to <tape>
 vitrine-cli media blocks <tape>
 vitrine-cli media delete-blocks <tape> <n>... | move-blocks <tape> <n>... <before> | fix-blocks <tape> <n>...
 vitrine-cli media pause-block <tape> <n> <ms> | name-block <tape> <n> <name>       (each with [--to <new file>])
-vitrine-cli media map <image>                               # tracks and sectors, and what is wrong with them
+vitrine-cli media map <image> [--to new.png]                # tracks and sectors, and what is wrong with them; or a picture of the disk
 vitrine-cli media bytes <image> [path] [--at N] [--count N] # a disk's bytes, or a file's; --blocks: a tape block's
 vitrine-cli media write-bytes <image> [path] <bytes> --at N # text, or "A9 00"
 vitrine-cli media find <image> <text or bytes>
@@ -223,7 +223,7 @@ to 64 MB. They have been tried so:
 | PFS3 | Amiga partitions, with superindexes, links and large files ([pfs3.md](pfs3.md)) | no |
 | FAT12, FAT16, FAT32 | with long names; Atari ST, MSX, Enterprise and PC, floppies and partitions; the MS-DOS disks of the RM Nimbus, the Mindset and the Compis, and the Philips :YES's DOS Plus ones | yes |
 | Human68k | the X68000's disks (DIM, XDF), with their longer names; kana as they are, a kanji by its number | yes |
-| CP/M | the CPC's data and system formats, the +3's and the PCW's, the Lynx's 200 KB disks, the Korvet's (KDI), and the Osborne 1's (both densities), the Kaypros' and the Epson QX-10's, told by a directory in the place where theirs is; +3DOS and AMSDOS headers are explained | yes |
+| CP/M | the CPC's data and system formats, the +3's and the PCW's, the Lynx's 200 KB disks, the Korvet's (KDI), the Tatung Einstein's (Xtal DOS, one side), and the Osborne 1's (both densities), the Kaypros', the Epson QX-10's, the IQ 151's, the Juku's and the Robotron A 5105's 800K, the Tiki 100's, the 380Z's and the alphaTronic PC's, told by a directory in the place where theirs is; +3DOS and AMSDOS headers are explained | yes |
 | TR-DOS | TRD and SCL, and any dump of one | yes |
 | +D, DISCiPLE, SAM DOS | sides by turns or one after the other; files come off without their nine-byte headers | yes |
 | Acorn DFS | BBC Micro, Electron and Atom; each side of a DSD is a volume | yes |
@@ -238,10 +238,11 @@ to 64 MB. They have been tried so:
 | TRSDOS | the TRS-80's, single and double density: TRSDOS 2.3 and 6, LDOS, DOSPLUS, MULTIDOS and NEWDOS/80, and the Model III's TRSDOS 1.3 | no |
 | Sega Disk BASIC | the SF-7000's SF7 | no |
 | Lynx | the Camputers Lynx's own disks (LDF) | no |
+| PCOS | the Olivetti M20's own system | no |
 | DragonDOS (and SuperDOS) | the Dragon's VDK, and JVC with or without its header; both copies of the directory are kept | yes |
 | OS-9 (RBF) | the Dragon's and the Color Computer's, NitrOS-9's too: folders, dates and attributes. Disks whose map has a bit for several sectors are read only. A first track with fewer sectors than the others (the Dragon Beta's) is allowed for | yes |
 | Agat DOS | the Agat's 840K disks (DSK, NIB, IM, AIM), Apple DOS 3.3 with 21 sectors, and Russian names | no |
-| RT-11 | the disks of the UKNC and the BK (DSK, IMG, BKD) in DEC's system, FODOS and RAFOS too | no |
+| RT-11 | the disks of the UKNC, the DVK and the BK (DSK, IMG, BKD) in DEC's system, FODOS and RAFOS too; and an RX01's 8-inch disk, whose image has its sectors as they lie | no |
 | Microsoft's disk BASICs | the Color Computer's Disk BASIC, Thomson's DOS (each side a volume of its own), F-BASIC on the FM-7, N88-BASIC and N-BASIC on the PC-88 and PC-98; one reader with a table of layouts | no |
 | Macintosh MFS and HFS | names in UTF-8; a resource fork is listed beside its file as `name.rsrc` | no |
 | ISO 9660 | CDs as ISO, CHD, or a cue sheet with its tracks beside it, with Joliet's long names | no |
@@ -254,7 +255,8 @@ block is missing or its check is wrong. What a game's own loader reads has no he
 | ZX Spectrum | TAP, TZX, PZX |
 | Amstrad CPC | CDT |
 | BBC Micro, Electron, Atom | UEF, and the Atom's own TAP |
-| MSX, Korvet, Spectravideo | CAS; an MSX's TZX (TSX) too |
+| MSX, Korvet, A 5105, Spectravideo | CAS; an MSX's TZX (TSX) too |
+| A 5105 | BAS: a program as its disks have it, which goes into the machine as a recording |
 | Dragon, Color Computer | CAS, whichever bit its bytes start at |
 | Oric | TAP, and TA1 to TA9 |
 | Atari 8-bit | CAS |
@@ -266,12 +268,18 @@ block is missing or its check is wrong. What a game's own loader reads has no he
 | Sharp MZ | MZF, MZT, M12 |
 | Primo | PTP, PRI |
 | Galaksija | GTP |
-| PC-8801, PC-6001 | CMT, T88, P6, P6T and CAS |
-| Radio-86RK and its relatives, Specialist, Orion-128 | RK, RKR, RKA, GAM, RKS, RKO and the like |
+| PC-8801, PC-6001, MULTI 8 | CMT, T88, P6, P6T and CAS |
+| Radio-86RK and its relatives, Specialist, Orion-128, UT-88 and Micro-80 | RK, RKR, RKA, RKU, RK8, GAM, PKI, RKS, RKO and the like |
 | PK-01 Lviv | LVT, LVR, LV0 to LV5 |
+| Sanyo PHC-25 | PHC |
 | DAI | DAI, and the same files as BAS, BIN and TAB |
 | Vector-06C | ROM, R0M, VEC; CAS and BAS |
 | PMD 85 | PTP, PMD, 02B |
+| alphaTronic PC, 380Z, LINK 480Z | sound recordings only: WAV, CSW, WavPack |
+| Ondra | TAP: the ViLi system's files, put together from their blocks; BIN: the pieces of memory in a program for the OndraSD |
+| IQ 151 | HEX and MON: the machine code in a text; its BASIC programs (BAS, TXT) are plain texts |
+| National JR-100, JR-200 | PRG; CJR |
+| Hitachi Basic Master Jr, Level 3 | BIN and S-records (S); L3 |
 | Memotech MTX | MTX |
 | ZX81, ZX80 | P, P81, O |
 | Exidy Sorcerer | TAPE, TAP: the monitor's own files, with their addresses |
