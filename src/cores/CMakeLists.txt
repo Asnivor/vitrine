@@ -543,6 +543,7 @@ add_library(vitrine_cores_shared STATIC
   shared/pixie_screen.h
   shared/vis_screen.h
   shared/parallel_printer.h
+  shared/image_file_slot.h
   shared/slot_bay.h
   shared/text_crtc.cpp
   shared/text_crtc.h
