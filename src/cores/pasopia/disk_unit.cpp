@@ -22,11 +22,8 @@ constexpr devices::DiskGeometry kGeometry{35, 2, 16, 256, 1, 54};
 
 // A 5.25" drive, 6 ms a step. Disks formatted to 40 tracks turn up, so it goes past the 35 it was sold with.
 DiskUnit::DiskUnit(std::int64_t clock_hz)
-    : station_({kGeometry,
-                {"img", "d88", "dsk", "d77", "imd", "td0", "hfe"},
-                devices::FloppyDriveProfile::kFloppy525Pc360,
-                6},
-               clock_hz) {}
+    : station_(kGeometry, {"img", "d88", "dsk", "d77", "imd", "td0", "hfe"}, clock_hz,
+               {.profile = devices::FloppyDriveProfile::kFloppy525Pc360}) {}
 
 void DiskUnit::reset(std::int64_t now) {
   station_.reset(now);
