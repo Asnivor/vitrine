@@ -146,7 +146,7 @@ Neither have the Toshiba Pasopia and Pasopia 7, for the same reason.
 | `z1013/Z1013.01.png`, `z1013/Z1013.12.png`, `z1013/Z1013.16.png` | [Z1013 Hauptplatine.jpg](https://commons.wikimedia.org/wiki/File:Z1013_Hauptplatine.jpg). One board stands in for the three, which share the layout. Cut out from its white background by a flood fill | Holger Krull | Public domain |
 | `z1013/Z1013.64.png` | [Robotron-Z1013-64.jpg](https://commons.wikimedia.org/wiki/File:Robotron-Z1013-64.jpg). Cut out along its outline | Z1013-Rene | Free use with attribution |
 | `kc87/Z9001.png`, `kc87/KC85-1.png` | [Pirna DDR Museum Robotron Z9001 Heimcomputer.jpg](https://commons.wikimedia.org/wiki/File:Pirna_DDR_Museum_Robotron_Z9001_Heimcomputer.jpg). The KC 85/1 is the same machine with another badge. Cut out along its outline and brightened | Maddl79 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
-| `kc87/KC87.1.png`, `kc87/KC87.2.png` | [Robotron-KC87-1a.jpg](https://commons.wikimedia.org/wiki/File:Robotron-KC87-1a.jpg). Cut out from its white background by a flood fill | Enrico Grämer; derivative work on Commons | Free use with attribution |
+| `kc87/KC87.1.png`, `kc87/KC87.2.png` | [Robotron-KC87-1a.jpg](https://commons.wikimedia.org/wiki/File:Robotron-KC87-1a.jpg). Cut out along its outline | Enrico Grämer; derivative work on Commons | Free use with attribution |
 | `z88/Z88.png` | [Cambridge-Z88.jpg](https://commons.wikimedia.org/wiki/File:Cambridge-Z88.jpg). Cut out from its white background by a flood fill | Evan-Amos | Public domain |
 | `m100/M100.png` | [Radio Shack TRS-80 Model 100.jpg](https://commons.wikimedia.org/wiki/File:Radio_Shack_TRS-80_Model_100.jpg). Cut out along its outline | NapoliRoma | Public domain |
 | `m100/T102.png`, `m100/T200.png` | [Tandy 102 and 200.jpg](https://commons.wikimedia.org/wiki/File:Tandy_102_and_200.jpg). Cut out along their outlines; the Tandy 102 in front hides most of the 200's keys, so its card stops there | mk97007 | CC BY 2.0 |
@@ -257,4 +257,5 @@ opened), the Amiga 4000 (only on cluttered desks, or a later black clone) and th
 labels or its remote on top). Also searched without a usable result: the SX-64 (only on a wooden floor or a
 cloth that GrabCut can't separate cleanly), the TO9 (Commons' "TO9" is a TO9+), the Ohio Scientific Challenger 1P and
 UK101, the CBM P500 and 700 series, the Philips NMS 8245, the Sony HB-F1XD and HB-F1XV, the X1turbo
-(cut off by the frame), the Hector HRX and MX models, the Interact and Victor, and the Microtan's Micron. The Coleco Adam has one model and starts without the picker.
+(cut off by the frame), the Hector HRX and MX models, the Interact and Victor, and the Microtan's Micron. Added 2026-12-24: the Aamber Pegasus, the
+Applix 1616, the Transam Triton, the Powertran Cortex and the Polycorp Poly, of which Commons has no photograph. The Coleco Adam has one model and starts without the picker.
