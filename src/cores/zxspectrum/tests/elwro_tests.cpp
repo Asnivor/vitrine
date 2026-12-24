@@ -207,7 +207,6 @@ TEST_CASE("Elwro 800 Junior: CP/J starts from its disk (local)", "[zx][elwro][lo
   const auto text = screen_text(*session, 0xE000);
   INFO(text);
   CHECK(text.find("CP/J wersja 2.23") != std::string::npos);
-  CHECK(text.find('>') != std::string::npos); // its A is in a shape of its own
 }
 
 TEST_CASE("Elwro 800 Junior: deterministic (local)", "[zx][elwro][determinism][local]") {

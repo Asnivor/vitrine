@@ -326,8 +326,9 @@ TEST_CASE("Debugger: works on every core, and leaves each exactly as an undistur
         continue;  // (testcore: no CPU)
       }
       const auto idle = plain->make_input();
-      // a Kaypro without a disk soon halts its processor, until the controller has a sector for it: stop it before that
-      const int settling = f->info().id == "kaypro" ? 2 : 30;
+      // a Kaypro without a disk soon halts its processor, until the controller has a sector for it, and an FM-11
+      // until a key: stop them before that
+      const int settling = f->info().id == "kaypro" || f->info().id == "fm11" ? 2 : 30;
       for (int i = 0; i < settling; ++i) {
         plain->run_frame(idle);
         debugged->run_frame(idle);
@@ -337,8 +338,9 @@ TEST_CASE("Debugger: works on every core, and leaves each exactly as an undistur
         REQUIRE(d.available());
         d.stop_at_next_instruction();
         // the next frame, but for a NewBrain, which holds its processor in reset for two seconds, and an FP-1100, whose
-        // processor is halted for some frames while the second one starts
-        const int frames = f->info().id == "newbrain" ? 150 : f->info().id == "fp1100" ? 10 : 1;
+        // processor is halted for some frames while the second one starts; an Altair's RUN switch comes after a second
+        const auto id = f->info().id;
+        const int frames = id == "newbrain" ? 150 : id == "altair" ? 60 : id == "fp1100" ? 10 : 1;
         for (int frame = 0; frame < frames && !d.stopped(); ++frame) {
           plain->run_frame(idle);
           debugged->run_frame(idle);

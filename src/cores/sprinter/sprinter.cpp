@@ -287,6 +287,7 @@ public:
     });
     if (archive.is_reading()) {
       update_memory();
+      update_speed();
     }
   }
 

@@ -851,8 +851,7 @@ inline constexpr BezelLabel kPx4Labels[] = {
 inline constexpr BezelShape kNc100Shapes[] = {
     {0.0764f, 0.2364f, 0.9308f, 0.8537f, BezelShape::Plate, 0x18191B},
     {0.0791f, 0.0713f, 0.4796f, 0.2383f, BezelShape::Plate, 0x18191B},
-    {0.4796f, 0.0768f, 0.4837f, 0.2383f, BezelShape::Plate, 0x18191B},
-    {0.4835f, 0.0878f, 0.4876f, 0.2383f, BezelShape::Plate, 0x18191B},
+    {0.4796f, 0.0823f, 0.4876f, 0.2383f, BezelShape::Plate, 0x18191B},
     {0.4875f, 0.0988f, 0.4916f, 0.2383f, BezelShape::Plate, 0x18191B},
     {0.4914f, 0.1098f, 0.4955f, 0.2383f, BezelShape::Plate, 0x18191B},
     {0.4954f, 0.1209f, 0.4995f, 0.2383f, BezelShape::Plate, 0x18191B},

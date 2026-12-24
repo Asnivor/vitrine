@@ -941,11 +941,11 @@ class Hx20Factory final : public CoreFactory {
 public:
   [[nodiscard]] std::vector<MachinePreset> presets() const override {
     return {
-        {"hx20", "Epson HX-20", "As sold, with 16K and the American keyboard.", {}},
+        {"hx20", "Epson HX-20", "As sold, with 16K and the American keyboard.", {{"model", std::string("HX20")}}},
         {"hx20-32k",
          "Epson HX-20, 32K",
          "With the expansion unit's 16K, for the longer programs.",
-         {{"ram", std::string("32")}}},
+         {{"model", std::string("HX20")}, {"ram", std::string("32")}}},
         {"hx20e",
          "Epson HX-20, German",
          "As sold in mainland Europe, with its own ROM and keyboards.",

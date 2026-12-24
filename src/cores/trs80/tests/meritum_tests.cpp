@@ -248,12 +248,12 @@ TEST_CASE("Meritum: LPRINT prints", "[trs80][meritum][local]") {
           machine.press({"Key P"}, 30);
         }
         to_basic(machine, model);
-        machine.type("LPRINT 6000\n");
+        machine.type("LPRINT 6000");
         std::string paper;
         auto* printer = machine.session().core().service<emu::Printer>();
         REQUIRE(printer != nullptr);
-        for (int frame = 0; frame < 200; ++frame) {
-          machine.run(1);
+        for (int frame = 0; frame < 200; ++frame) { // each frame has its own part of what is printed
+          machine.press(frame < 4 ? std::initializer_list<std::string>{"Key Enter"} : std::initializer_list<std::string>{}, 1, 0);
           const auto printed = printer->printed();
           paper.append(printed.begin(), printed.end());
         }

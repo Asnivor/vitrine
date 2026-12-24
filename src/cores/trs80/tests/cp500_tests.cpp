@@ -59,8 +59,8 @@ TEST_CASE("CP-500: S answers the ROM's question with BASIC", "[trs80][cp500][loc
   machine.type("A");
   machine.press_shifted("Key Shift", "Key Minus");
   machine.type("6000\n");
-  machine.type("PRINT A 7\n");
-  wait_for(machine, "6000  7");
+  machine.type("PRINT A\n");
+  wait_for(machine, " 6000 ");
   CHECK(machine.lit_pixels() > 500);
   cores::testing::check_controls(machine);
 }

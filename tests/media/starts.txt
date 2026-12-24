@@ -236,6 +236,7 @@ bml3 tape l3 : by its contents
 homelab tape htp : by its contents
 jr100 tape prg : by its contents
 orao tape tap : by its contents
+orao tape csw wav : open
 jr200 tape cjr : by its contents
 kc87 tape 853 com csw kcb kcc kcm sss tap tp2 wav : by its contents
 korvet disk1 kdi : by its contents
