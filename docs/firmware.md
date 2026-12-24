@@ -1829,6 +1829,50 @@ has not been found; the PC-8801MA's stands in, with one command added in memory 
 | `c64.openroms_kernal` | MEGA65 Open ROMs KERNAL | optional | yes | `Open ROMs KERNAL (generic)`, 8192, `2ecf1bf1553bf77ba8a007a18a1a7c291d215b33`, acceptable |
 | `c64.openroms_basic` | MEGA65 Open ROMs BASIC | optional | yes | `Open ROMs BASIC (generic)`, 8192, `4468852d4fde3394ca750f45d1c83914e218dac5`, acceptable |
 
+## Sanyo PHC-25 (`phc25`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `phc25.rom0` | PHC-25 BASIC, Europe, part 1 | **required** | no | `PHC-25 BASIC, Europe, part 1`, 8192, `582376bee455e124de24ba4ac02326c8a592fa5a`, ideal |
+| `phc25.rom1` | PHC-25 BASIC, Europe, part 2 | **required** | no | `PHC-25 BASIC, Europe, part 2`, 8192, `dc3db78c0cdc89f1605200d39535be65a4091705`, ideal |
+| `phc25.rom2` | PHC-25 BASIC, Europe, part 3 | **required** | no | `PHC-25 BASIC, Europe, part 3`, 8192, `1587827fe9438780b50164727ce3fdea1b98078a`, ideal |
+| `phc25.font` | PHC-25 characters, Europe | **required** | no | `PHC-25 characters, Europe`, 4096, `6fc388c17fb43debfbc1464f767d0ce1375ce27b`, ideal |
+| `phc25.j_rom0` | PHC-25 BASIC, Japan, part 1 | optional | no | `PHC-25 BASIC, Japan, part 1`, 8192, `9fe960a8245f28efc04defeeeaceb1e5ec6793b8`, ideal |
+| `phc25.j_rom1` | PHC-25 BASIC, Japan, part 2 | optional | no | `PHC-25 BASIC, Japan, part 2`, 8192, `5d44b883b6264cb5d2e21b2269308630c62e0e56`, ideal |
+| `phc25.j_rom2` | PHC-25 BASIC, Japan, part 3 | optional | no | `PHC-25 BASIC, Japan, part 3`, 8192, `6121e85947921e434d0157c378de3d81537f6b9f`, ideal |
+| `phc25.j_font` | PHC-25 characters, Japan | optional | no | `PHC-25 characters, Japan`, 4096, `88b5095a5d3f09f9f508c8779c02823a887b7ba6`, ideal |
+
+## Bandai RX-78 GUNDAM (`rx78`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `rx78.rom` | RX-78 monitor | **required** | no | `RX-78 monitor`, 8192, `ba39e73e6eb7cbb8906fff1f81a98964cd62af0d`, ideal |
+| `rx78.basic` | BS-BASIC V1.0 cartridge | optional | no | `BS-BASIC V1.0 cartridge`, 16384, `6ebbff7eb718822cad3c1216882df5d9f2d3a03f`, ideal |
+
+## Sony SMC-777 and SMC-777C (`smc777`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `smc777.rom` | SMC-777 ROM | **required** | no | `SMC-777 ROM`, 16384, `3c24b742c38bbaac85c0409652ba36e20f4687a1`, ideal<br>`SMC-777 ROM, second version`, 16384, `a7396f5c292f11639ffbf0b909e8473c5aa63518`, ideal |
+| `smc777-kanji.rom` | SMC-777 kanji ROM (MAME marks it a bad dump) | optional | no | `kanjirom.dat`, 144384, `65175c8357bcfc043d312d19cf84ec4cae7369dc`, bad |
+
+## Casio FP-1100 (`fp1100`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `fp1100-basic.rom` | FP-1100 BASIC | **required** | no | `C82-BASIC 1.1`, 36864, `985757b9c62abd17b0bd77db751d7782f2710ec3`, ideal |
+| `fp1100-sub1.rom` | FP-1100 ROM inside the uPD7801G-101 | **required** | no | `uPD7801G-101`, 4096, `917d5b398b9e7b9a6bfa5e2f88c5b99923c3c2a3`, ideal |
+| `fp1100-sub2.rom` | FP-1100 second processor's ROM | **required** | no | `FP-1100`, 4096, `0188d5a7b859075cb156ee55318611bd004128d7`, ideal |
+| `fp1100-sub3.rom` | FP-1100 characters | **required** | no | `FP-1100`, 3968, `a9ae6b03e06ea2f5db30dfd51ebf5aede01d9672`, ideal |
+
+## Mitsubishi MULTI 8 (`multi8`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `multi8-basic.rom` | MULTI 8 BASIC | **required** | no | `M-BASIC 80 1.0`, 32768, `0f5a565ecfbf79237badbf9011dcb374abe74a57`, ideal |
+| `multi8-font.rom` | MULTI 8 characters (MAME marks it a bad dump) | **required** | no | `font.rom`, 2048, `57480510fb30af1372df5a44b23066ca61c6f0d9`, bad |
+| `multi8-kanji.rom` | MULTI 8 kanji ROM (MAME marks it a bad dump) | optional | no | `kanji.rom`, 131072, `7173cc5053a281d73cfecfacd31442e21ee7474a`, bad |
+
 ## DAI (`dai`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

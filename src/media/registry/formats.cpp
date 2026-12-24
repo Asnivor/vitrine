@@ -57,6 +57,7 @@
 #include "devices/storage/snapshot/zx_spectrum/zx_snapshot.h"
 #include "devices/storage/tape/formats/newbrain_tape/newbrain_tape.h"
 #include "devices/storage/tape/formats/oric_tap/oric_tap.h"
+#include "devices/storage/tape/formats/phc_tape/phc_tape.h"
 #include "devices/storage/tape/formats/dai_tape/dai_tape.h"
 #include "devices/storage/tape/formats/sorcerer_tape/sorcerer_tape.h"
 #include "devices/storage/tape/formats/tape_formats.h"
@@ -310,7 +311,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"udi", "UDI", Kind::Disk, "udi", "", probe<devices::is_udi>, kHeader},
     Format{"fdi", "FDI", Kind::Disk, "fdi", "", probe<devices::is_fdi>, kHeader},
     Format{"td0", "Teledisk", Kind::Disk, "td0", "", probe<devices::is_td0>, kHeader},
-    Format{"d88", "D88", Kind::Disk, "d88 88d d77 d8u d98 98d", "", [](Data d, std::uint64_t) {
+    Format{"d88", "D88", Kind::Disk, "d88 88d d77 d8u d98 98d 1dd", "", [](Data d, std::uint64_t) {
              return devices::is_d88(d) || !devices::joined_d88(d).empty() ? kContents : kNo; },
            "its header and its table of tracks agree"},
     Format{"pc98fdi", "FDI (Anex86)", Kind::Disk, "fdi", "pc98", [](Data d, std::uint64_t size) {
@@ -588,6 +589,10 @@ const auto kFormats = std::to_array<Format>({
              return starts(d, "PC-8801 Tape Image(T88)") ? kSignature : kNo; }, kHeader},
     Format{"lvt", "LVT (PK-01 Lviv)", Kind::Tape, "lvt lvr lv0 lv1 lv2 lv3 lv4 lv5", "lviv", [](Data d, std::uint64_t) {
              return starts(d, "LVOV/2.0/") && d.size() > 16 ? kSignature : kNo; }, kHeader},
+    Format{"phc", "PHC (Sanyo PHC-25)", Kind::Tape, "phc", "phc25", [](Data d, std::uint64_t) {
+             // a file that starts with D3s is a PC-6001's or another NEC machine's, which start so too
+             return devices::is_phc_tape(d) && d[0] != devices::kPhcOther ? kSignature : kNo; },
+           "it starts as the machine's ROM writes it"},
     Format{"t77", "T77", Kind::Tape, "t77", "fm7", [](Data d, std::uint64_t) {
              return starts(d, "XM7 TAPE IMAGE 0") ? kSignature : kNo; }, kHeader},
     Format{"kctap", "TAP (KC 85)", Kind::Tape, "tap tp2 853 854 855", "kc85 kc87", [](Data d, std::uint64_t size) {
@@ -612,7 +617,7 @@ const auto kFormats = std::to_array<Format>({
            "it is a BASIC program's lines with their end mark"},
     Format{"gtp", "GTP (Galaksija)", Kind::Tape, "gtp", "galaksija", [](Data d, std::uint64_t size) {
              return d.size() == size && is_machine_tape("gtp", d) ? kContents : kNo; }, "its files add up to its size"},
-    Format{"cmt", "CMT (PC-8801)", Kind::Tape, "cmt", "pc88", [](Data d, std::uint64_t size) {
+    Format{"cmt", "CMT (PC-8801, MULTI 8)", Kind::Tape, "cmt cas", "pc88 multi8", [](Data d, std::uint64_t size) {
              return d.size() == size && is_machine_tape("cmt", d) ? kContents : kNo; }, "its files add up to its size"},
     Format{"p6", "P6 (PC-6001)", Kind::Tape, "p6 cas p6t", "pc6001", [](Data d, std::uint64_t size) {
              return d.size() == size && is_machine_tape("p6", d) ? kContents : kNo; }, "its files add up to its size"},

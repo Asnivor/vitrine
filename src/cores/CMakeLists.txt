@@ -622,6 +622,61 @@ add_library(vitrine_ut88 STATIC
 target_link_libraries(vitrine_ut88 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::common vitrine::devices)
 vitrine_target_defaults(vitrine_ut88)
 
+add_library(vitrine_phc25 STATIC
+  phc25/keyboard.cpp
+  phc25/keyboard.h
+  phc25/phc25.cpp
+  phc25/phc25.h
+  phc25/video.cpp
+  phc25/video.h)
+target_link_libraries(vitrine_phc25 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_phc25)
+
+add_library(vitrine_rx78 STATIC
+  rx78/keyboard.cpp
+  rx78/keyboard.h
+  rx78/rx78.cpp
+  rx78/rx78.h
+  rx78/video.cpp
+  rx78/video.h)
+target_link_libraries(vitrine_rx78 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_rx78)
+
+add_library(vitrine_smc777 STATIC
+  smc777/keyboard.cpp
+  smc777/keyboard.h
+  smc777/smc777.cpp
+  smc777/smc777.h
+  smc777/video.cpp
+  smc777/video.h)
+target_link_libraries(vitrine_smc777 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_smc777)
+
+add_library(vitrine_fp1100 STATIC
+  fp1100/fp1100.cpp
+  fp1100/fp1100.h
+  fp1100/keyboard.cpp
+  fp1100/keyboard.h
+  fp1100/second_processor.cpp
+  fp1100/second_processor.h
+  fp1100/tape_interface.cpp
+  fp1100/tape_interface.h
+  fp1100/video.cpp
+  fp1100/video.h)
+target_link_libraries(vitrine_fp1100 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_fp1100)
+
+add_library(vitrine_multi8 STATIC
+  multi8/keyboard.cpp
+  multi8/keyboard.h
+  multi8/multi8.cpp
+  multi8/multi8.h
+  multi8/tape_line.cpp
+  multi8/tape_line.h
+  multi8/video.cpp
+  multi8/video.h)
+target_link_libraries(vitrine_multi8 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_multi8)
 add_library(vitrine_poly1 STATIC
   poly1/disks.cpp
   poly1/disks.h
@@ -1407,6 +1462,7 @@ target_link_libraries(vitrine_hector PUBLIC vitrine::emu PRIVATE vitrine::device
 vitrine_target_defaults(vitrine_hector)
 
 target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_poly1 vitrine_cortex vitrine_triton vitrine_applix vitrine_pegasus vitrine_dai vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro vitrine_c64 vitrine_mtx vitrine_msx vitrine_oric vitrine_atari800 vitrine_dragon vitrine_thomson vitrine_c16 vitrine_vic20 vitrine_electron vitrine_zx80 vitrine_zx81 vitrine_apple2 vitrine_apple2gs vitrine_pet vitrine_cbm2 vitrine_c128 vitrine_atom vitrine_einstein vitrine_osborne vitrine_kaypro vitrine_qx10 vitrine_m5 vitrine_enterprise vitrine_pcw vitrine_svi vitrine_sorcerer vitrine_trs80 vitrine_jupace vitrine_vtech vitrine_lynx vitrine_aquarius vitrine_cgenie vitrine_vg5000 vitrine_p2000t vitrine_galaksija vitrine_super80 vitrine_microbee vitrine_sc3000 vitrine_radio86rk vitrine_pv2000 vitrine_nascom vitrine_crvision vitrine_x1 vitrine_pc88 vitrine_fm7 vitrine_mz2500 vitrine_kc85 vitrine_amiga vitrine_osi vitrine_hector vitrine_primo vitrine_z1013 vitrine_z88 vitrine_m100 vitrine_tutor vitrine_kc87 vitrine_specialist vitrine_lviv vitrine_orion128 vitrine_bk vitrine_newbrain vitrine_vector06 vitrine_pmd85 vitrine_pasopia vitrine_dragonbeta)
+target_link_libraries(vitrine_cores PRIVATE vitrine_phc25 vitrine_rx78 vitrine_smc777 vitrine_fp1100 vitrine_multi8)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)
 target_link_libraries(vitrine_cores PRIVATE vitrine_ut88)

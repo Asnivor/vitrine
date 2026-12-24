@@ -300,6 +300,21 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "ut88") {
     return find_bezel("bwtv"); // their builders' own black-and-white televisions
   }
+  if (core == "rx78") {
+    return find_bezel("tv"); // its picture went to a television, by RF or composite video
+  }
+  if (core == "multi8") {
+    return find_bezel("cm8833"); // its colours came out of an RGB socket
+  }
+  if (core == "fp1100") {
+    return find_bezel("cm8833"); // Casio sold its own RGB monitor with it
+  }
+  if (core == "smc777") {
+    return find_bezel("tv"); // a television with RGB or composite sockets, as Sony's own were
+  }
+  if (core == "phc25") {
+    return find_bezel("tv"); // Sanyo sold it for a television, by RF in Japan and by its RGB lead in France
+  }
   if (core == "vector06") {
     return find_bezel("tv"); // its RGB lead went to a colour television, as the Lviv's
   }
