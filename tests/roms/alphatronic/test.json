@@ -637,7 +637,8 @@
           "PICTURE MEMORY GOOD",
           "MONITOR ROM GOOD",
           "DONE",
-          "SWITCHES 04"
+          "SWITCHES 04",
+          "KEYS FF 77 FE FF FF 07 FF FF FC FF FE FC"
         ],
         "unwanted": [
           "FAULT"
@@ -1243,7 +1244,8 @@
           "PICTURE MEMORY GOOD",
           "MONITOR ROM GOOD",
           "DONE",
-          "SWITCHES 48"
+          "SWITCHES 48",
+          "KEYS FF 77 FE FF FF 07 FF FF FC FF FE FC"
         ],
         "unwanted": [
           "FAULT"
