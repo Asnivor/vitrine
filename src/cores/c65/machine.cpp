@@ -253,7 +253,7 @@ void Machine::rebuild_map() {
     page.write = address;
     // the C65's own ROMs come first, whatever the map says
     const std::uint32_t c65_rom = number >= 0xE                     ? (control & kRomE000 ? 0x30000u : 0u)
-                                  : number == 0xC                   ? (control & kRomC000 ? rom.interface - 0xC000u : 0u)
+                                  : number == 0xC                   ? (control & kRomC000 ? rom.editor - 0xC000u : 0u)
                                   : number == 0xA || number == 0xB ? (control & kRomA000 ? 0x30000u : 0u)
                                   : number == 0x8 || number == 0x9 ? (control & kRom8000 ? 0x30000u : 0u)
                                                                    : 0u;

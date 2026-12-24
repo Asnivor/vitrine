@@ -30,7 +30,7 @@ struct RomLayout {
   std::uint32_t base = 0x20000;  // of the ROM itself
   std::uint32_t basic64 = 0x2A000, kernal64 = 0x2E000, characters64 = 0x2D000;
   std::uint32_t characters65 = 0x29000;
-  std::uint32_t interface = 0x2C000;  // what $D030 bit 5 puts at $C000
+  std::uint32_t editor = 0x2C000;  // what $D030 bit 5 puts at $C000
 };
 
 struct Config {
@@ -145,7 +145,6 @@ private:
   [[nodiscard]] std::uint8_t physical_read(std::uint32_t address) const;
   void physical_write(std::uint32_t address, std::uint8_t value);
   [[nodiscard]] std::size_t expansion_address(std::uint32_t address) const;
-  [[nodiscard]] std::uint8_t cpu_read(std::uint16_t address, bool peeking) const;
   std::uint8_t bus_read(std::uint16_t address, bool opcode);
   void bus_write(std::uint16_t address, std::uint8_t value, bool hooks);
   [[nodiscard]] std::uint8_t io_peek(std::uint16_t address) const;
