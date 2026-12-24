@@ -242,9 +242,9 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("multi8", "a.cmt", machine_code).ends_with("{Tape}GC000\n"));
   machine_code.resize(64, 0x3A);
   CHECK(loading("multi8", "a.cas", machine_code).ends_with("DEFUSR=&HC000:MOTOR:A=USR(0)\n"));
-  std::vector<std::uint8_t> basic(10, 0xD3);
-  basic.insert(basic.end(), {'A', 'B', 0, 0, 0, 0, 1, 2, 3});
-  CHECK(loading("multi8", "a.cas", basic).ends_with("CLOAD\"AB\"\n{Play}{Tape}RUN\n"));
+  std::vector<std::uint8_t> saved_basic(10, 0xD3);
+  saved_basic.insert(saved_basic.end(), {'A', 'B', 0, 0, 0, 0, 1, 2, 3});
+  CHECK(loading("multi8", "a.cas", saved_basic).ends_with("CLOAD\"AB\"\n{Play}{Tape}RUN\n"));
   CHECK(loading("multi8", "a.wav", bytes("RIFF")).empty()); // CLOAD needs the file's name
   CHECK(loading("trs80", "a.cas", system, {{"model", "LNW80"}}).starts_with("~150\n~200SYSTEM\n"));
   // a NewBrain's tape stands still for longer; its expansion has a menu first
