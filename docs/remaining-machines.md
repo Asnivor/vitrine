@@ -33,6 +33,9 @@ left out. Who does what, and what is parked, is in [remaining-machines-plan.md](
 
 Drawn up on 2026-12-24 from memory and checked against every core and every branch waiting to be merged. **Bold** means that
 MAME's sets of 2026-12 have ROMs under the name tried; for the others nobody has looked further. Consoles are left out.
+Queued since, with their groups in [the plan](remaining-machines-plan.md), rows 23 to 30: Commander X16, ZX Spectrum Next, MEGA65,
+Telestrat, Elwro 800 Junior, Meritum, CP-500, Olivetti M10, PC-8201, Laser 128, Epson PX-4 and PX-8, NC100 and NC200, NABU PC, PK8000,
+Micro-Professors, FM-11, TI-99/8 and Canon X-07.
 
 - **New machines with old ideas:** ZX Spectrum Next, Commander X16, MEGA65, Foenix (C256, F256K), Agon Light, Aquarius+,
   ZX Evolution (TS-Conf), ZX-Uno, eLeMeNt ZX, Cerberus 2080 and 2100, Gigatron, Neo6502, Zeal 8-bit, X65, Colour Maximite,
