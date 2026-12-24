@@ -58,7 +58,7 @@ TEST_CASE("UV201 draws an object", "[uv201]") {
   CHECK(chip.read(0x30) == 0);
   constexpr std::uint32_t kBlue = 0xFF0000AA;
   constexpr std::uint32_t kRed = 0xFFAA0000;
-  constexpr int kLeft = 27 + 48;
+  constexpr int kLeft = 48;
   for (int y = 20; y < 23; ++y) {
     CHECK(dot(chip, kLeft - 1, y) == kBlue);
     CHECK(dot(chip, kLeft, y) == kRed);

@@ -17,6 +17,9 @@ one is the VideoBrain (`src/cores/videobrain/`).
 
 The class runs one cycle of the colour clock at a time. The picture is 189 dots by 242 lines, one field over the other.
 
+A place of 0 on the line is the first visible dot, 27 to the left of MAME's: *Tennis*, whose court has its net in the
+middle, and *Lemonade Stand*, whose longest line would be cut, need that.
+
 ## Origin
 
 Ported from MAME's `src/mame/vidbrain/uv201.cpp` (BSD-3-Clause, Curt Coder;

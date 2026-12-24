@@ -201,8 +201,10 @@ private:
   static constexpr std::size_t kRamSize = 0x90;
   static constexpr std::size_t kQueueSize = 10;
   static constexpr std::uint8_t kGap = 0xFF; // a run of background, in place of a colour
-  // X = 0 leaves the earliest first fetch (cycle 18) time to reach the queue even after losing the bus to the CPU.
-  static constexpr int kDrawStart = kBlankEnd + 27;
+  // The first object's bytes need this long to reach the queue, even after the CPU has had the bus. A place of 0 is the
+  // visible line's start: the software shows it, whose pictures are then in the middle and whose lines all fit.
+  static constexpr int kFetchLead = 27;
+  static constexpr int kFetchStart = kBlankEnd - kFetchLead;
 
   // The RAM's rows of sixteen. An object's place in the list picks its Y and, in the high byte, its order in X: the
   // row's column that has the rest.
@@ -454,6 +456,7 @@ private:
       prepare_line();
     } else if (dot_ == kBlankEnd) {
       host_.horizontal_blank(false);
+    } else if (dot_ == kFetchStart) {
       if (blank) {
         fetch_ = Fetch::Idle;
       } else if (fetch_ == Fetch::Idle && (command_ & kEnable) != 0) {
@@ -464,7 +467,7 @@ private:
     fetch_cycle();
 
     if (!blank && dot_ >= kBlankEnd && dot_ < kBlankStart) {
-      const int colour = dot_ >= kDrawStart ? draw_dot() : background_;
+      const int colour = draw_dot();
       picture_[static_cast<std::size_t>(y * kWidth + dot_ - kBlankEnd)] =
           (command_ & kEnable) != 0 ? rgb(colour ^ modifier_) : kBlack;
     }
