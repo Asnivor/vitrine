@@ -1137,7 +1137,7 @@ Ui::~Ui() {
   impl_->render_interface.Shutdown();
 }
 
-void Ui::process_event(SDL_Event& event) { RmlSDL::InputEventHandler(impl_->context, impl_->window, event); }
+bool Ui::process_event(SDL_Event& event) { return RmlSDL::InputEventHandler(impl_->context, impl_->window, event); }
 
 void Ui::update() {
   auto& s = *impl_;

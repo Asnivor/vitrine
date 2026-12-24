@@ -92,7 +92,8 @@ public:
   Ui& operator=(const Ui&) = delete;
 
   // Feeds an SDL event to RmlUi.
-  void process_event(SDL_Event& event);
+  // False when a part of the interface took it (a click on a window, a button).
+  bool process_event(SDL_Event& event);
   void update();
   // Draws the UI over whatever is already in `target`.
   void render(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, std::uint32_t width, std::uint32_t height);
