@@ -21,6 +21,10 @@ tape panel.
   each instruction; Emma 02's description has the same clock.
 - **Keyboard.** INP 3 reads two keys, chosen by the low six bits of the address: 26 lines from 0A. CTRL, SHIFT, CAPS and
   BREAK are on the flags EF1 to EF4. CAPS LOCK stays down until pressed again; up gives capitals.
+- **Cassette in.** EF2 is low while the recorded output was high. The loader times that half of each wave. The tape of the
+  time loads either way round, a tape saved here only this way.
+- **Typing fast.** A key that is down while BASIC still works on the line just entered can come out with CTRL: EF1 has
+  both CTRL and the predisplay signal, and the ROM reads it at any time then. A third of a second's wait avoids it.
 - **Addresses C000 to FFFF on the Pecom 32** read FF here. Emma 02's description has RAM there, which no program in hand
   needs.
 
@@ -43,7 +47,7 @@ Enter, LINE FEED Home, BREAK End, DEL Backspace, CTRL Left Ctrl.
 | Slot | Files | How it starts |
 |---|---|---|
 | Program | `.pecom`, `.hex` | `RUN` |
-| Tape | `.wav`, `.csw` | `PLOAD`, Play, then `RUN` |
+| Tape | `.wav`, `.csw` | `PLOAD`, Play, then `RUN`. `PSAVE` takes most of a minute, with two leaders of eighteen seconds |
 
 ## 6. Firmware
 

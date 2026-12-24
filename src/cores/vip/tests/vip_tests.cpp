@@ -75,6 +75,14 @@ TEST_CASE("COSMAC VIP picture and sound lengths (local)", "[vip][local]") {
   cores::testing::check_controls(machine);
 }
 
+TEST_CASE("COSMAC VIP without a program starts in its operating system (local)", "[vip][local]") {
+  TestMachine machine("vip", "vp-711");
+  machine.run(60);
+  CHECK(machine.lit_pixels() > 20);
+  key_in(machine, "02340A5");
+  CHECK(machine.peek(0x234) == 0xA5);
+}
+
 TEST_CASE("COSMAC VIP operating system changes memory (local)", "[vip][local]") {
   for (const char* model : {"vp-711", "vp-111"}) {
     DYNAMIC_SECTION(model) {

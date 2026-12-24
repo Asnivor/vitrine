@@ -59,6 +59,19 @@ TEST_CASE("Telmac pictures and frame rates (local)", "[telmac][local]") {
   CHECK(second.session().core().video().height == 288);
 }
 
+TEST_CASE("Telmacs without a program start in their monitors (local)", "[telmac][local]") {
+  for (const char* model : kModels) {
+    DYNAMIC_SECTION(model) {
+      TestMachine machine("telmac", model);
+      machine.run(60);
+      CHECK(machine.lit_pixels() > 20);
+      key_in(machine, model, "0234089EF"); // digits of the Nano pad's second half
+      CHECK(machine.peek(0x234) == 0x89);
+      CHECK(machine.peek(0x235) == 0xEF);
+    }
+  }
+}
+
 TEST_CASE("Telmac monitors change memory (local)", "[telmac][local]") {
   for (const char* model : kModels) {
     DYNAMIC_SECTION(model) {

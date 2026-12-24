@@ -29,6 +29,9 @@ tape panel.
 ### Guesses
 
 - No dump of the Telmac 1800's own ROM was found: the 2000's, which does the same work, is used for it.
+- Which bit chooses the half of the Nano's pad: here bit 3 of OUT 2 alone. MAME gives each half an enable of its own, bits
+  3 and 4. The monitor and CHIP-8 leave both low for 0 to 7, and would then take a key from 8 to F for the one eight
+  lower, the monitor about one time in four.
 - The keyboards were sold apart and fitted by the builder. The rows on the screen are a typewriter's; the codes of the
   keys are MAME's.
 
@@ -36,6 +39,9 @@ tape panel.
 
 Letters and digits are on the same keys of the PC. The monitor reads the hexadecimal digits. On the Nano the pad is on 1
 2 3 4, Q W E R, A S D F and Z X C V.
+
+The monitor starts when C is held as a reset ends, and on the Nano by MONITOR; RUN is `Reset`. Switched on without a
+program, all three start in the monitor, for empty memory stops the CPU at once.
 
 ## 4. Settings
 
@@ -52,6 +58,9 @@ Letters and digits are on the same keys of the PC. The monitor reads the hexadec
 |---|---|---|
 | Program | `.ch8`, `.c8`, `.hex`, `.ram`, `.bin` | By itself |
 | Tape | `.wav`, `.csw` | From the monitor, as on the VIP |
+
+On the Telmac 2000 and the Nano CHIP-8's picture is the upper part of the 192 lines; what follows it in memory shows
+below on the 2000.
 
 ## 6. Firmware
 

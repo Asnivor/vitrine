@@ -29,6 +29,8 @@ tape panel.
 
 The keypad is on 1 2 3 4, Q W E R, A S D F and Z X C V, in the place each key has; the names are the hexadecimal digits.
 `Reset` is the RUN switch put down and up again. The operating system starts when C is held as RUN goes up.
+Switched on with nothing in the program slot (and no VP-700), the machine starts as if C were held, for memory without a
+program stops the CPU at once.
 
 ## 4. Settings
 
@@ -65,7 +67,9 @@ RCA's Floating Point BASIC, a tape saved and loaded in both speeds with the same
 - The VP-620 and VP-585 keypad interfaces, the VP-575 expansion board and the VP-560/565/570 memory boards as such; the
   memory setting covers the last.
 - Super-CHIP and CHIP-48 programs: they are for other machines.
-- The recorded bootstrap tape found in the VIP's software doesn't decode cleanly (230 of 240 bytes): it is damaged.
+- Two recordings of the time hold RCA's loader for Floating Point BASIC. `bootstrap.wav` doesn't decode cleanly (230 of
+  240 bytes); `vipgendsthpall.wav` reads through the operating system, but its first bytes are damaged. Neither is a
+  program to run.
 
 ## 9. References
 
