@@ -2,8 +2,11 @@
 
 # Atari Falcon030
 
-**Status, 23 December 2026.** Written; its first build is waited for. (This paragraph is to be replaced by what was
-seen to work.)
+**Status, 24 December 2026.** Built and being tested. EmuTOS, TOS 4.02 and TOS 4.04 reach their desktops, and demos and
+games run from an IDE disk with true colour, overscan and DSP music: EKO System, R.U.Exp, ESC4KTRO, 3K, Left Donut,
+Zhoongui, Underscore, Sonolumineszenz, Bugger, Bunion Canyon, Raiden and Steel Talons among them. Papa Was, Silicon, ATS
+and Dream Dimension stop at a black or white screen; two faults in how the DSP was modelled have been corrected for them
+and are still to be tried. SCSI, floppies and typed loading have not been tried by hand yet.
 
 `falcon030` is a core of its own beside [`atarist`](atarist.md) and [`atari030`](atari030.md), with parts of both. The reasons are
 in [atari030.md](atari030.md).

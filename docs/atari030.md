@@ -2,8 +2,10 @@
 
 # Atari TT030
 
-**Status, 23 December 2026.** Written; its first build is waited for. (This paragraph is to be replaced by what was
-seen to work.)
+**Status, 24 December 2026.** Built and being tested. EmuTOS and TOS 3.06 reach their desktops, in colour and on the
+TTM195, and a GEM program runs from an ACSI disk. Atari's own TT field diagnostic passes the ROM and the clock; its RAM,
+floppy and SCSI tests have not been run to the end. SCSI, typed loading and floppies have not been tried by hand yet, and
+TOS 3.01 and 3.05 have not been found.
 
 `atari030` is a core beside [`atarist`](atarist.md), not a model of it: the ST core counts an 8 MHz 68000's cycles
 against its shifter, and nothing of that holds for a 32 MHz 68030 with caches and memory of its own. It takes the ST core's
