@@ -26,8 +26,8 @@ left out. Who does what, and what is parked, is in [remaining-machines-plan.md](
 - **Macintosh:** SE/30, Classic, II, LC and later. **Apple II:** IIc Plus, and clones beyond the Pravetz.
 - **MSX:** more makers' MSX2 machines. **NEC:** more PC-98s.
 - **Commodore:** C65 (a prototype).
-- **TRS-80:** MAX-80, Aster CT-80. **Spectrum:** ATM Turbo, Hobbit.
-- Aleste 520EX (a CPC), VTech Laser 350, 500 and 700.
+- **TRS-80:** MAX-80, Aster CT-80.
+- VTech Laser 350, 500 and 700.
 
 ## Not in any plan yet
 

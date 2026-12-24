@@ -24,6 +24,9 @@ enum class KeyboardModel {
   TK95,      // the TK95: the Commodore Plus/4's case and full-travel keys
   Inves,     // the Inves Spectrum+: the Spectrum+'s 58 keys, their words in Spanish
   DidaktikGama, // the Gama: 40 full-travel keys, every legend on them
+  DidaktikM, // the M and Kompakt: cream keys as the Gama's, with cursor keys and RESET at the right
+  Hobbit,    // the Hobbit: Latin and Cyrillic, the Spectrum's words on keys of their own, a pad of symbols
+  AtmPc,     // the ATM Turbo 2 and 2+: the PC's keyboard they were used with
 };
 
 [[nodiscard]] std::vector<emu::KeyboardRow> keyboard_rows(KeyboardModel keyboard);

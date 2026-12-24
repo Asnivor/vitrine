@@ -137,6 +137,10 @@ bool apple1_text(Data d) {
   if (d.size() > 1u << 20 || devices::is_apple1_snapshot(d)) {
     return false;
   }
+  const auto first = std::find_if(d.begin(), d.end(), [](std::uint8_t c) { return c > ' '; });
+  if (first != d.end() && *first == ':') {
+    return false; // Intel's hexadecimal, which any machine's program may be in: only its name can say whose
+  }
   try {
     std::size_t bytes = 0;
     for (const auto& block : devices::read_apple1_program(d).blocks) {

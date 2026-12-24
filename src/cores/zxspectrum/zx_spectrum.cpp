@@ -10,10 +10,12 @@
 #include "cores/zxspectrum/hardware/disk_controllers.h"
 #include "cores/zxspectrum/hardware/keyboards.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
+#include "cores/zxspectrum/machine/hobbit.h"
 #include "cores/zxspectrum/machine/spectrum_base.h"
 #include "cores/zxspectrum/media/mdr_catalogue.h"
 #include "cores/zxspectrum/media/rzx.h"
 #include "devices/cpu/z80/z80_trace.h"
+#include "devices/storage/ata/ata_device.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "emu/media_queue.h"
@@ -41,7 +43,7 @@ struct ModelInfo {
   const char* firmware;
 };
 
-constexpr std::array<ModelInfo, 15> kModels{{
+constexpr std::array<ModelInfo, 21> kModels{{
     {"ZXSpectrum16", "ZX Spectrum 16K", MachineType::ZX16, "zx.rom48"},
     {"ZXSpectrum48", "ZX Spectrum 48K / 48K+", MachineType::ZX48, "zx.rom48"},
     {"ZXSpectrum128", "ZX Spectrum 128", MachineType::ZX128, "zx.rom128"},
@@ -57,13 +59,32 @@ constexpr std::array<ModelInfo, 15> kModels{{
     {"MicrodigitalTK95", "Microdigital TK95", MachineType::TK95, "zx.romtk95"},
     {"InvesSpectrumPlus", "Inves Spectrum+", MachineType::InvesPlus, "zx.rominves"},
     {"DidaktikGama", "Didaktik Gama", MachineType::DidaktikGama, "zx.romdidaktikgama"},
+    {"DidaktikM", "Didaktik M", MachineType::DidaktikM, "zx.romdidaktikm"},
+    {"DidaktikKompakt", "Didaktik Kompakt", MachineType::DidaktikKompakt, "zx.romdidaktikkompakt"},
+    {"Hobbit", "InterCompex Hobbit", MachineType::Hobbit, "zx.romhobbit"},
+    {"AtmTurbo1", "ATM Turbo", MachineType::AtmTurbo1, "zx.romatm1"},
+    {"AtmTurbo2", "ATM Turbo 2", MachineType::AtmTurbo2, "zx.romatm2"},
+    {"AtmTurbo2Plus", "ATM Turbo 2+", MachineType::AtmTurbo2Plus, "zx.romatm2plus"},
 }};
+
+const ModelInfo& model_info(const std::string& value) {
+  for (const auto& m : kModels) {
+    if (value == m.value) {
+      return m;
+    }
+  }
+  throw std::invalid_argument("unknown Spectrum model " + value);
+}
 
 // Timex's 2068s, with the cartridge connector, the EXROM and an AY of their own.
 constexpr bool is_timex_2068(MachineType t) { return t == MachineType::TimexTC2068 || t == MachineType::TimexTS2068; }
 
 // The models with a Beta 128 disk interface and TR-DOS.
-constexpr bool is_beta(MachineType t) { return t == MachineType::Pentagon128 || t == MachineType::Scorpion256; }
+constexpr bool is_beta(MachineType t) {
+  return t == MachineType::Pentagon128 || t == MachineType::Scorpion256 || t == MachineType::Hobbit || zx::is_atm(t);
+}
+// An ATM Turbo with the memory manager, the character generator, the IDE interface and the PC's keyboard.
+constexpr bool is_atm2(MachineType t) { return t == MachineType::AtmTurbo2 || t == MachineType::AtmTurbo2Plus; }
 // (or a Beta 128 interface fitted to a 48K, 128 or +2)
 // The MGT interfaces fit the 48K, 128 and grey +2 (docs/plusd.md, docs/disciple.md); the +2A/+3's
 // changed expansion port needs Datel's Fixer board, which isn't modelled.
@@ -71,9 +92,20 @@ bool takes_mgt_interface(MachineType t) {
   return t == MachineType::ZX48 || t == MachineType::ZX128 || t == MachineType::ZX128Plus2;
 }
 
-// The disk interface chosen, as far as the machine takes it. Didaktik's own drives fit its Gama too.
+// The disk interface chosen, as far as the machine takes it. Didaktik's own drives fit its Gama and M too.
 bool takes_disk_interface(const std::string& kind, MachineType t) {
-  return takes_mgt_interface(t) || (t == MachineType::DidaktikGama && kind.starts_with("Didaktik80"));
+  return takes_mgt_interface(t) ||
+         ((t == MachineType::DidaktikGama || zx::is_didaktik_m(t)) && kind.starts_with("Didaktik80"));
+}
+
+// The disk interface fitted: the setting's where the machine takes it, or a Kompakt's own.
+std::string disk_interface_of(const SettingsValues& sync) {
+  const auto type = model_info(sync.get_string("machine")).type;
+  const auto& chosen = sync.get_string("disk_interface");
+  if (chosen != "None" && takes_disk_interface(chosen, type)) {
+    return chosen;
+  }
+  return type == MachineType::DidaktikKompakt ? "Didaktik80" : "None";
 }
 
 // The Interface 1 fits the machines with the original expansion port and ROM (not the +2A's and +3's).
@@ -85,15 +117,6 @@ bool takes_multiface(const std::string& kind, MachineType t) {
     return takes_interface1(t);
   }
   return kind == "M3" && (t == MachineType::ZX128Plus2a || t == MachineType::ZX128Plus3);
-}
-
-const ModelInfo& model_info(const std::string& value) {
-  for (const auto& m : kModels) {
-    if (value == m.value) {
-      return m;
-    }
-  }
-  throw std::invalid_argument("unknown Spectrum model " + value);
 }
 
 std::vector<SettingOption> joystick_options() {
@@ -270,7 +293,12 @@ const SettingsSchema& sync_schema_instance() {
                "Centronics port (and RS232): what LPRINT, LLIST or COPY sends to it is written to a file, as the "
                "bytes sent. A sync setting: the ROM waits on the printer's BUSY or DTR line. The 16K and 48K have "
                "no such port, but with the Interface 1 the printer is on its RS232 port, on every model that takes "
-               "it (the +D's and DISCiPLE's printer ports always print).",
+               "it (the +D's and DISCiPLE's printer ports always print). On the ATM Turbos it is on their Centronics "
+               "port.",
+               false);
+    s.add_bool("atm_turbo", "Turbo switch (ATM Turbo)",
+               "The first ATM Turbo's front panel switch, which runs its Z80 at 7 MHz in place of 3.5. The Turbo 2 and "
+               "2+ have none: their programs change the speed themselves.",
                false);
     return s;
   }();
@@ -320,11 +348,18 @@ const SettingsSchema& settings_schema_instance() {
                 {"tk90x", "Microdigital TK90X"},
                 {"tk95", "Microdigital TK95"},
                 {"inves", "Inves Spectrum+"},
-                {"gama", "Didaktik Gama"}});
+                {"gama", "Didaktik Gama"},
+                {"didaktikm", "Didaktik M"},
+                {"hobbit", "Hobbit"},
+                {"pc", "PC (ATM Turbo 2)"}});
     return s;
   }();
   return schema;
 }
+
+// The Spectrum+'s keys that a PC's keyboard hasn't.
+constexpr std::string_view kNotOnAPc[] = {"Key True Video", "Key Inv Video",   "Key Break",
+                                          "Key Graph",      "Key Extend Mode", "Key Edit"};
 
 // ZXHawk's controller, in its order and with its names (movies and Lua refer to these).
 ControllerDefinition make_controller(const SettingsValues& sync) {
@@ -335,14 +370,35 @@ ControllerDefinition make_controller(const SettingsValues& sync) {
       def.add_button("P" + std::to_string(p) + " " + b, cat);
     }
   }
-  for (const char* k :
+  const auto type = model_info(sync.get_string("machine")).type;
+  for (const std::string_view k :
        {"Key True Video", "Key Inv Video", "Key 1", "Key 2", "Key 3", "Key 4", "Key 5", "Key 6", "Key 7", "Key 8", "Key 9", "Key 0",
         "Key Break", "Key Delete", "Key Graph", "Key Q", "Key W", "Key E", "Key R", "Key T", "Key Y", "Key U", "Key I", "Key O",
         "Key P", "Key Extend Mode", "Key Edit", "Key A", "Key S", "Key D", "Key F", "Key G", "Key H", "Key J", "Key K", "Key L",
         "Key Return", "Key Caps Shift", "Key Caps Lock", "Key Z", "Key X", "Key C", "Key V", "Key B", "Key N", "Key M",
         "Key Period", "Key Symbol Shift", "Key Semi-Colon", "Key Quote", "Key Left Cursor", "Key Right Cursor", "Key Space",
         "Key Up Cursor", "Key Down Cursor", "Key Comma"}) {
-    def.add_button(k, "Keyboard");
+    if (is_atm2(type) && std::ranges::find(kNotOnAPc, k) != std::end(kNotOnAPc)) {
+      continue;
+    }
+    def.add_button(std::string(k), "Keyboard");
+  }
+  if (type == MachineType::Hobbit) {
+    for (const char* k :
+         {"Key Paper", "Key Bright", "Key Over", "Key Verify", "Key LPrint", "Key Move", "Key Open", "Key Cat",
+          "Key Shadow", "Key Colon", "Key Left Paren", "Key Right Paren", "Key Plus", "Key Minus", "Key Asterisk",
+          "Key Out", "Key Left Bracket", "Key Right Bracket", "Key Slash", "Key Caret", "Key Rus Lat", "Key Beep",
+          "Key Ampersand", "Key Equals", "Key Greater", "Key Register", "Key Pound", "Key At", "Key Apostrophe",
+          "Key Less", "Key Greater Equal", "Key Less Equal", "Key Not Equal", "Key Dollar", "Key Hash"}) {
+      def.add_button(k, "Keyboard");
+    }
+  } else if (is_atm2(type)) {
+    for (const char* k : {"Key Escape", "Key Tab", "Key Minus", "Key Equals", "Key Left Bracket", "Key Right Bracket",
+                          "Key Backslash", "Key Slash", "Key Control", "Key Alt", "Key Page Up", "Key Page Down",
+                          "Key F1", "Key F2", "Key F3", "Key F4", "Key F5", "Key F6", "Key F7", "Key F8", "Key F9",
+                          "Key F10"}) {
+      def.add_button(k, "Keyboard");
+    }
   }
   def.add_button("Reset", "Power");
   def.add_button("Power", "Power");
@@ -354,10 +410,8 @@ ControllerDefinition make_controller(const SettingsValues& sync) {
     def.add_button(d, "+3 Disk Drive");
   }
   // the disk interface's snapshot button (the Beta 128's "magic" button; the Pentagon's and the Scorpion's own)
-  if (const auto& d = sync.get_string("disk_interface");
-      (d != "None" && d != "Opus" && takes_disk_interface(d, model_info(sync.get_string("machine")).type)) ||
-      model_info(sync.get_string("machine")).type == MachineType::Pentagon128 ||
-      model_info(sync.get_string("machine")).type == MachineType::Scorpion256) {
+  if (const auto d = disk_interface_of(sync); (d != "None" && d != "Opus") || type == MachineType::Pentagon128 ||
+                                              type == MachineType::Scorpion256 || zx::is_atm(type)) {
     def.add_button("Snapshot Button", "Disk Interface");
   }
   // The DISCiPLE's inhibit button (open question 6, MAME's way): held, the interface stays out while control bit 4 is set
@@ -441,11 +495,13 @@ public:
     config.plus3_35_drive = sync.get_string("plus3_drive") == "Drive35Inch";
     // (in the socket of Sinclair's ULA: the SCLD, Microdigital's and Investronica's chips are others)
     config.ulaplus = sync.get_bool("ulaplus") && !zx::is_timex(config.type) && !zx::is_microdigital(config.type) &&
-                     config.type != MachineType::InvesPlus;
+                     config.type != MachineType::InvesPlus && !zx::is_didaktik_m(config.type) &&
+                     config.type != MachineType::Hobbit && !zx::is_atm(config.type);
     config.printer = sync.get_bool("printer") &&
                      (config.type == MachineType::ZX128 || config.type == MachineType::ZX128Plus2 ||
                       config.type == MachineType::ZX128Plus2a || config.type == MachineType::ZX128Plus3 ||
-                      (sync.get_string("interface1") != "None" && takes_interface1(config.type)));
+                      zx::is_atm(config.type) || (sync.get_string("interface1") != "None" && takes_interface1(config.type)));
+    config.turbo = sync.get_bool("atm_turbo");
     config.flash_load = sync.get_bool("flash_load");
     config.accelerate_loaders = sync.get_bool("accelerate_loaders");
     config.cmos = sync.get_string("cpu") == "CMOS";
@@ -454,15 +510,16 @@ public:
         sync.get_bool("turbosound") && !is_timex_2068(config.type); // (its second chip is chosen at &FFFD)
     if (const auto& iface = sync.get_string("ay_interface"); iface == "Melodik") {
       config.ay_interface = zx::AyInterface::Melodik;
-    } else if (iface == "Fuller" && config.type != MachineType::DidaktikGama) { // (its 8255 has the same ports)
+    } else if (iface == "Fuller" && config.type != MachineType::DidaktikGama &&
+               config.type != MachineType::DidaktikKompakt && config.type != MachineType::Hobbit) {
+      // (their 8255 and disk controller have the same ports)
       config.ay_interface = zx::AyInterface::Fuller;
     }
     config.sixty_hertz = zx::is_microdigital(config.type) && sync.get_string("tk_television") == "60Hz";
     const std::string issue = zx::is_clone48(config.type) ? "Issue3" : sync.get_string("board_issue");
     config.issue2 = issue == "Issue2" || issue == "Issue2NoMod";
     config.no_spider_mod = issue == "Issue2NoMod";
-    if (takes_disk_interface(sync.get_string("disk_interface"), model.type)) {
-      const auto& iface = sync.get_string("disk_interface");
+    if (const auto iface = disk_interface_of(sync); iface != "None") {
       // (UNI-DOS replaces the interface's ROM; the hardware is the same)
       if (iface == "PlusD" || iface == "PlusDUniDos") {
         config.disk_interface = zx::DiskInterface::PlusD;
@@ -520,6 +577,9 @@ public:
     } else if (is_timex_2068(model.type)) {
       const auto exrom = need(params, "zx.romts2068exrom");
       rom.insert(rom.end(), exrom.begin(), exrom.end());
+    } else if (is_atm2(model.type)) {
+      const auto characters = need(params, "zx.atmfont");
+      rom.insert(rom.end(), characters.begin(), characters.end());
     }
 
     machine_ = zx::make_machine(config);
@@ -540,6 +600,9 @@ public:
       media_slots_.push_back({"disk", "Disk", {"dsk", "udi", "fdi", "ipf", "scp", "hfe", "raw", "hxcstream", "ctr"}});
     } else if (beta_) {
       media_slots_.push_back({"disk", "Disk", {"trd", "scl", "udi", "fdi", "ipf", "scp", "hfe", "raw", "hxcstream", "ctr"}});
+      if (has_cpm()) {
+        media_slots_.back().extensions.push_back("img");  // (CP/M's 800K disks)
+      }
     }
     media_slots_.push_back({"snapshot", "Snapshot", {"sna", "z80", "szx", "scr"}, false});
     snapshot_slot_ = media_slots_.size() - 1;
@@ -559,6 +622,10 @@ public:
     } else if (machine_->dock() != nullptr) {
       media_slots_.push_back({"cartridge", "Timex Command Cartridge", {"dck"}});
       cart_slot_ = media_slots_.size() - 1;
+    }
+    if (machine_->ata() != nullptr) {
+      media_slots_.push_back({"hdd", "Hard disk", {"hdf", "img", "hdd"}, false});
+      hdd_slot_ = media_slots_.size() - 1;
     }
     if1_ = machine_->interface1();
     if (if1_ != nullptr) {
@@ -618,6 +685,9 @@ public:
       // an NTSC picture's 240 lines fill the screen that a PAL one's 288 do: a pixel of the 7.056 MHz dot clock is
       // 12.2727 / 2 / 7.056 = 0.87 as wide as it is high
       shown_width = shown_width * (machine_->config().sixty_hertz ? 86 : 87) / 100;  // (0.86 at the TKs' 7.16 MHz)
+    }
+    if (zx::is_didaktik_m(machine_->type())) {
+      shown_width = shown_width * 7 / 8;  // (its pixel clock is 8 MHz, the Spectrum's 7)
     }
     return {u.output().data(), u.output_width(), u.output_height(), u.output_width(), shown_width, u.output_height()};
   }
@@ -684,6 +754,9 @@ public:
       if (ar.section_version() >= 2) {
         rzx_sync_state(ar);
       }
+      if (machine_->ata() != nullptr) {
+        sync_hard_disk(ar);
+      }
       machine_->cpu().sync_state(ar);
       machine_->sync_state(ar);
       // what the machine wrote to every disk in the queue, not only the one in the drive
@@ -708,7 +781,8 @@ public:
     const auto& covox = s.get_string("covox");
     machine_->covox = covox == "Covox"       ? zx::SpectrumBase::Covox::Mono
                       : covox == "Soundrive" ? zx::SpectrumBase::Covox::Soundrive
-                                             : zx::SpectrumBase::Covox::None;
+                      : zx::is_atm(machine_->type()) ? zx::SpectrumBase::Covox::Mono  // (built in)
+                                                     : zx::SpectrumBase::Covox::None;
     machine_->set_covox_volume(static_cast<int>(s.get_int("covox_volume")));
     machine_->set_specdrum_volume(static_cast<int>(s.get_int("specdrum_volume")));
     machine_->set_volumes(static_cast<int>(s.get_int("ear_volume")), static_cast<int>(s.get_int("tape_volume")),
@@ -797,6 +871,21 @@ protected:
   }
 
 private:
+  // The hard disk's image isn't in the state; which it was, and what the machine wrote to it, are.
+  void sync_hard_disk(StateArchive& ar) {
+    ar.section("hard_disk", 1, [&] {
+      const std::uint64_t fitted = hdd_ ? hdd_hash_ : 0;
+      std::uint64_t hash = fitted;
+      ar.sync("image", hash);
+      if (ar.is_reading() && hash != fitted) {
+        throw StateError("this state was made with another hard disk image, or none");
+      }
+      if (hdd_) {
+        hdd_->sync_state(ar);
+      }
+    });
+  }
+
   static std::vector<std::uint8_t> need(const CoreCreateParams& params, const char* id) {
     std::optional<std::vector<std::uint8_t>> rom;
     if (params.firmware) {
@@ -889,6 +978,41 @@ private:
         } else if (m.type() == MachineType::DidaktikGama) {
           add("RAM - BANK 3 (second 8000-BFFF)", m.ram[3]);
           add("RAM - BANK 4 (second C000-FFFF)", m.ram[4]);
+        }
+        break;
+      case MachineType::DidaktikM:
+      case MachineType::DidaktikKompakt:
+        add("ROM", m.rom[0], false);
+        add("RAM - BANK 0 (Screen)", m.ram[0]);
+        add("RAM - BANK 1", m.ram[1]);
+        add("RAM - BANK 2", m.ram[2]);
+        break;
+      case MachineType::Hobbit:
+        add("ROM - BASIC", m.rom[0], false);
+        add("ROM - DOS", m.rom[1], false);
+        add("ROM - Forth or LOGO", m.rom[2], false);
+        add("ROM - Shadow system", m.rom[3], false);
+        add("RAM - 4000-7FFF (Screen)", m.ram[0]);
+        add("RAM - 8000-BFFF", m.ram[1]);
+        add("RAM - C000-FFFF (CP/M's screen at E000)", m.ram[2]);
+        add("RAM - 0000-3FFF", m.ram[zx::Hobbit::kLowBank]);
+        break;
+      case MachineType::AtmTurbo1:
+      case MachineType::AtmTurbo2:
+      case MachineType::AtmTurbo2Plus:
+        if (m.type() == MachineType::AtmTurbo1) {
+          add("ROM - CP/M", m.rom[0], false);
+          add("ROM - TR-DOS", m.rom[1], false);
+          add("ROM - 128K Editor & Menu", m.rom[2], false);
+          add("ROM - 48K BASIC", m.rom[3], false);
+        } else {
+          add("ROM - 48K BASIC", m.rom[0], false);
+          add("ROM - TR-DOS", m.rom[1], false);
+          add("ROM - 128K Editor & Menu", m.rom[2], false);
+          add("ROM - CP/M BIOS", m.rom[3], false);
+        }
+        for (int page = 0; page < m.ram_pages(); ++page) {
+          add("RAM - BANK " + std::to_string(page) + (page == 5 ? " (Screen)" : ""), m.ram_page(page));
         }
         break;
       case MachineType::TimexTC2048:
@@ -1029,6 +1153,20 @@ private:
       select(slot, index);  // (in at once, with the power off and on)
       return index;
     }
+    if (slot == hdd_slot_) {
+      std::string error;
+      auto opened = devices::AtaImage::open(std::move(image), &error);
+      if (!opened) {
+        throw std::runtime_error(error);
+      }
+      machine_->ata()->attach(nullptr);
+      hdd_ = std::make_unique<devices::AtaImage>(std::move(*opened));
+      hdd_hash_ = hash;
+      hdd_name_ = std::move(name);
+      machine_->ata()->attach(hdd_.get());
+      machine_->message("Hard disk: " + hdd_name_);
+      return 0;
+    }
     if (slot == snapshot_slot_) {
       // Applied at once: the machine's state is the snapshot's from here on, so (unlike a tape)
       // nothing of it needs checking in later savestates.
@@ -1118,7 +1256,11 @@ private:
     }
     devices::FluxDisk flux;
     try {
-      const auto geometry = beta_ ? devices::DiskGeometry::trdos() : devices::DiskGeometry::plus3();
+      auto geometry = beta_ ? devices::DiskGeometry::trdos() : devices::DiskGeometry::plus3();
+      if (constexpr devices::DiskGeometry kCpm800{80, 2, 5, 1024, 1, 80};
+          has_cpm() && image.size() == std::size_t{80} * 2 * 5 * 1024) {
+        geometry = kCpm800;
+      }
       flux = devices::load_disk_image(image, &geometry);
     } catch (const devices::DiskFormatError& e) {
       throw std::runtime_error(e.what());
@@ -1171,6 +1313,8 @@ private:
       }
     } else if (slot == snapshot_slot_ && !index) {
       snapshot_name_.reset();
+    } else if (slot == hdd_slot_ && !index) {
+      remove_hard_disk();
     } else if (slot == rzx_slot_ && !index) {
       unload_rzx();
     }
@@ -1195,6 +1339,13 @@ private:
         return std::nullopt;
       }
       return Written{entries[index].value->to_mdr(), "mdr"};
+    }
+    if (slot == hdd_slot_) {
+      if (!hdd_ || index != 0 || hdd_->written_sectors() == 0) {
+        return std::nullopt;
+      }
+      const auto dot = hdd_name_.rfind('.');
+      return Written{hdd_->contents(), dot == std::string::npos ? std::string("hdf") : hdd_name_.substr(dot + 1)};
     }
     if (slot == 0) {
       // the tape in the deck, recorded on: its whole signal as a CSW
@@ -1279,6 +1430,8 @@ private:
       cart_in_port_ = carts_.current();
     } else if (slot == snapshot_slot_) {
       snapshot_name_.reset();
+    } else if (slot == hdd_slot_) {
+      remove_hard_disk();
     } else if (slot == rzx_slot_) {
       unload_rzx();
     }
@@ -1293,6 +1446,9 @@ private:
     }
     if (slot == snapshot_slot_) {
       return snapshot_name_ ? std::vector<std::string>{*snapshot_name_} : std::vector<std::string>{};
+    }
+    if (slot == hdd_slot_) {
+      return hdd_ ? std::vector<std::string>{hdd_name_} : std::vector<std::string>{};
     }
     if (slot == rzx_slot_) {
       return rzx_ ? std::vector<std::string>{rzx_->name} : std::vector<std::string>{};
@@ -1312,6 +1468,9 @@ private:
     }
     if (slot == snapshot_slot_) {
       return snapshot_name_ ? std::optional<std::size_t>(0) : std::nullopt;
+    }
+    if (slot == hdd_slot_) {
+      return hdd_ ? std::optional<std::size_t>(0) : std::nullopt;
     }
     if (slot == rzx_slot_) {
       return rzx_ ? std::optional<std::size_t>(0) : std::nullopt;
@@ -1340,6 +1499,18 @@ private:
       return std::nullopt;
     }
     return devices::pack_flux_stream_set(std::move(tracks));
+  }
+
+  // The machines that run CP/M from 800K disks as well as TR-DOS from 640K ones.
+  [[nodiscard]] bool has_cpm() const {
+    return machine_->type() == MachineType::Hobbit || zx::is_atm(machine_->type());
+  }
+
+  void remove_hard_disk() {
+    machine_->ata()->attach(nullptr);
+    hdd_.reset();
+    hdd_hash_ = 0;
+    hdd_name_.clear();
   }
 
   // The drives hold the queues' current entries.
@@ -1610,8 +1781,22 @@ private:
     if (keyboard_ == "gama") {
       return zx::KeyboardModel::DidaktikGama;
     }
+    if (keyboard_ == "didaktikm") {
+      return zx::KeyboardModel::DidaktikM;
+    }
+    if (keyboard_ == "hobbit") {
+      return zx::KeyboardModel::Hobbit;
+    }
+    if (keyboard_ == "pc") {
+      return zx::KeyboardModel::AtmPc;
+    }
     switch (machine_->type()) {
     case MachineType::TimexTC2048: return zx::KeyboardModel::Timex2048;
+    case MachineType::DidaktikM:
+    case MachineType::DidaktikKompakt: return zx::KeyboardModel::DidaktikM;
+    case MachineType::Hobbit: return zx::KeyboardModel::Hobbit;
+    case MachineType::AtmTurbo2:
+    case MachineType::AtmTurbo2Plus: return zx::KeyboardModel::AtmPc;
     case MachineType::TK90X: return zx::KeyboardModel::TK90X;
     case MachineType::TK95: return zx::KeyboardModel::TK95;
     case MachineType::InvesPlus: return zx::KeyboardModel::Inves;
@@ -2197,6 +2382,10 @@ private:
   }
   std::optional<std::size_t> cart_in_port_;
   std::size_t cart_slot_ = static_cast<std::size_t>(-1);
+  std::size_t hdd_slot_ = static_cast<std::size_t>(-1);  // an ATM Turbo 2's
+  std::unique_ptr<devices::AtaImage> hdd_;
+  std::uint64_t hdd_hash_ = 0;
+  std::string hdd_name_;
   std::vector<std::uint8_t> rom_;  // the machine's own ROM (its firmware), for when the cartridge comes out
   std::size_t d2_slot_ = static_cast<std::size_t>(-1);
   // the Interface 1's Microdrives (up to eight, mdr_count_ of them chained): their queues, slots, and which entries
@@ -2471,7 +2660,7 @@ public:
         "Asnivor, Alyosha (BizHawk); Vitrine contributors",
         "The ZX Spectrum 16K, 48K, 128K, +2, +2A and +3, the Pentagon 128 and the Scorpion ZS-256, and "
         "Timex's TC2048, TC2068 and Timex Sinclair 2068. The clones: Microdigital's TK90X and TK95, the Inves "
-        "Spectrum+ and the Didaktik Gama.",
+        "Spectrum+, the Didaktik Gama, M and Kompakt, the Hobbit, and MicroART's ATM Turbo, Turbo 2 and 2+.",
         "Sinclair", 1982};
     return kInfo;
   }
@@ -2493,6 +2682,16 @@ public:
         {"MicrodigitalTK90X|MicrodigitalTK95", "Zilog Z80A, 3.58 MHz", "Microdigital ULA", "", "48K", ""},
         {"InvesSpectrumPlus", "Zilog Z80A, 3.55 MHz", "Inves gate array", "", "64K (48K usable)", ""},
         {"DidaktikGama", "", "", "", "80K", "cassette, joystick and printer port (Tesla MHB8255A)"},
+        {"DidaktikM", "Zilog Z80A, 4 MHz", "Angstrem T34VG1", "", "48K", ""},
+        {"DidaktikKompakt", "Zilog Z80A, 4 MHz", "Angstrem T34VG1", "", "48K",
+         "cassette, 3.5-inch disk (Western Digital WD2797), joystick and printer port (Intel 8255)"},
+        {"Hobbit", "", "discrete logic", "", "64K", "cassette, 5.25-inch disk (KR1818VG93), network (Intel 8251)"},
+        {"AtmTurbo1", "Zilog Z80, 3.5 or 7 MHz", "discrete logic, 64-colour palette",
+         "beeper, General Instrument AY-3-8910, DAC", "512K", "cassette, disk (KR1818VG93, Beta 128)"},
+        {"AtmTurbo2", "Zilog Z80, 3.5 or 7 MHz", "discrete logic, 64-colour palette",
+         "beeper, General Instrument AY-3-8910, DAC", "512K", "cassette, disk (KR1818VG93, Beta 128), IDE hard disk"},
+        {"AtmTurbo2Plus", "Zilog Z80, 3.5 or 7 MHz", "discrete logic, 64-colour palette",
+         "beeper, General Instrument AY-3-8910, DAC", "1M", "cassette, disk (KR1818VG93, Beta 128), IDE hard disk"},
     };
     return kParts;
   }
@@ -2566,6 +2765,54 @@ public:
           {"09a91f85e82efa7f974d1b88c69636a02063d563", 16384, "Didaktik Gama 1988 ROM", KnownDump::Status::Acceptable},
           {"f62d1f3f35fda467cae468e890995614f6ec2357", 16384, "Didaktik Gama 1987 ROM",
            KnownDump::Status::Acceptable}}},
+        {"zx.romdidaktikm",
+         "Didaktik M ROM (for the Didaktik M model)",
+         false,
+         {{"23644fe949cbf527747959d07b72db01de378c4c", 16384, "Didaktik M 1992 ROM", KnownDump::Status::Ideal},
+          {"a3470d8d1a996ee2a1ffff8bd8044da6e907e07e", 16384, "Didaktik M 1993 ROM", KnownDump::Status::Acceptable},
+          {"71d4d1a05fb936f616bcb05c3a276f79343ecd4d", 16384, "Didaktik M 1991 ROM", KnownDump::Status::Acceptable},
+          {"daee355a8ee58bc406873c1dd81eecb6161dd4bd", 16384, "Didaktik M 1990 ROM",
+           KnownDump::Status::Acceptable}}},
+        {"zx.romdidaktikkompakt",
+         "Didaktik Kompakt ROM (for the Didaktik Kompakt model, with zx.d80)",
+         false,
+         {{"cba35517d33a5c97e3d9110f12a417c6c5cdeca8", 16384, "Didaktik Kompakt ROM", KnownDump::Status::Ideal}}},
+        // the Hobbit's four 16K banks: BASIC, its DOS, Forth, and the shadow system's two halves
+        {"zx.romhobbit",
+         "Hobbit ROM (for the Hobbit model)",
+         false,
+         {{"dc5289d9467d87dd53b8c2017aa621b62ba33619", 65536, "Hobbit ROM with TR-DOS 5.03", KnownDump::Status::Ideal},
+          {"a7effcb1394e9190a68e2b6a649fda2ae3fadccf", 65536, "Hobbit ROM with InterCompex's DOS (1991)",
+           KnownDump::Status::Acceptable},
+          {"f5e06db506a77a0dabb25152b3016a6e43e8d149", 16384, "Hobbit BASIC ROM, English",
+           KnownDump::Status::Acceptable}}},
+        // MicroART's: the first Turbo's pages are CP/M, TR-DOS, BASIC 128 and BASIC 48; the Turbo 2's the other way round
+        {"zx.romatm1",
+         "ATM Turbo ROM (for the ATM Turbo model)",
+         false,
+         {{"a4adff05bb215dd126c47201b36956115b8fed76", 65536, "ATM Turbo ROM v1.03 (MAME)", KnownDump::Status::Ideal},
+          {"08190807c6b110cb2e657d8e7d0ad18668915375", 65536, "ATM Turbo ROM v1.03 with the resident",
+           KnownDump::Status::Acceptable},
+          {"315a020ec7e325ab780af57b86ac1ff3514810ac", 65536, "ATM Turbo ROM v1.03 (TOSEC)",
+           KnownDump::Status::Acceptable},
+          {"67e6b771530df2f0f662b89a313ad0a8865fa892", 65536, "ATM Turbo ROM v1.04", KnownDump::Status::Acceptable}}},
+        {"zx.romatm2",
+         "ATM Turbo 2 ROM (for the ATM Turbo 2 model)",
+         false,
+         {{"2afc9994f026645c74b6c4b35bcee2e0bc0d6edc", 65536, "ATM Turbo 2 ROM v1.06.12", KnownDump::Status::Ideal}}},
+        {"zx.romatm2plus",
+         "ATM Turbo 2+ ROM (for the ATM Turbo 2+ model)",
+         false,
+         {{"8f0af0f3c0ff1644535f20545c73d01576d6e52f", 65536, "ATM Turbo 2+ ROM v1.07.13", KnownDump::Status::Ideal},
+          {"71ed9864e7aa85131de97cf1e53dc152e7c79488", 65536, "ATM Turbo 2+ ROM v1.07.12",
+           KnownDump::Status::Acceptable},
+          {"3fbb9ace7cb031e7365c19e4f8b67ed366e24064", 131072, "ATM Turbo 2+ ROM v1.37",
+           KnownDump::Status::Acceptable}}},
+        {"zx.atmfont",
+         "ATM Turbo 2 character generator (for the ATM Turbo 2 and 2+ models)",
+         false,
+         {{"93b3774dc8a486643a1bdd48c606b0c84fa0e22b", 2048, "ATM Turbo character generator",
+           KnownDump::Status::Ideal}}},
         {"zx.plusd",
          "MGT +D ROM (for the +D disk interface)",
          false,
@@ -2730,6 +2977,34 @@ public:
          "Didaktik Gama",
          "Czechoslovakia's 80K Spectrum of 1987, with two banks of 32K.",
          {{"machine", s("DidaktikGama")}}},
+        {"didaktikm",
+         "Didaktik M",
+         "Czechoslovakia's Spectrum of 1990, with a gate array of its own and a 4 MHz Z80.",
+         {{"machine", s("DidaktikM")}}},
+        {"didaktikm-80",
+         "Didaktik M with the Didaktik 80",
+         "The Didaktik M with Didaktik's 3.5-inch disk drives (MDOS).",
+         {{"machine", s("DidaktikM")}, {"disk_interface", s("Didaktik80")}}},
+        {"kompakt",
+         "Didaktik Kompakt",
+         "The Didaktik M and its 3.5-inch disk drive in one case (1991).",
+         {{"machine", s("DidaktikKompakt")}}},
+        {"hobbit",
+         "Hobbit",
+         "Leningrad's 64K Spectrum of 1990, with its own BASIC, a disk controller, Forth and a hidden system.",
+         {{"machine", s("Hobbit")}}},
+        {"atm1",
+         "ATM Turbo",
+         "MicroART's 512K Spectrum of 1991, for TR-DOS and CP/M.",
+         {{"machine", s("AtmTurbo1")}}},
+        {"atm2",
+         "ATM Turbo 2",
+         "The Turbo of 1992: 80 columns, 16 colours to the pixel, 7 MHz and a hard disk.",
+         {{"machine", s("AtmTurbo2")}}},
+        {"atm2plus",
+         "ATM Turbo 2+",
+         "The Turbo 2 with 1 MB and a PC's keyboard.",
+         {{"machine", s("AtmTurbo2Plus")}}},
     };
   }
 
@@ -2742,6 +3017,10 @@ public:
   [[nodiscard]] std::map<std::string, SettingValue> model_sync_defaults(std::string_view model) const override {
     if (model == "Scorpion256") {
       return {{"joystick1", std::string("NULL")}};
+    }
+    if (model.starts_with("AtmTurbo") || model == "Hobbit") {
+      // (a Sinclair joystick's socket; TR-DOS and CP/M are at the Kempston's port)
+      return {{"joystick1", std::string("SinclairRIGHT")}, {"joystick3", std::string("NULL")}};
     }
     if (model == "MicrodigitalTK90X" || model == "MicrodigitalTK95") {
       // (their socket is a Sinclair joystick's)
@@ -2780,6 +3059,20 @@ public:
         {"Key Period", "."},
         {"Key Semi-Colon", ";"},
         {"Key Quote", "'"},
+        // the ATM Turbo 2's and the Hobbit's
+        {"Key Escape", "Escape"},
+        {"Key Tab", "Tab"},
+        {"Key Rus Lat", "Tab"},
+        {"Key Minus", "-"},
+        {"Key Equals", "="},
+        {"Key Left Bracket", "["},
+        {"Key Right Bracket", "]"},
+        {"Key Backslash", "\\"},
+        {"Key Slash", "/"},
+        {"Key Control", "Right Ctrl"},
+        {"Key Alt", "Left Alt"},
+        {"Key Page Up", "Page Up"},
+        {"Key Page Down", "Page Down"},
     };
     for (char c = '0'; c <= '9'; ++c) {
       b[std::string("Key ") + c] = std::string(1, c);

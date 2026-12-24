@@ -15,7 +15,8 @@
 namespace vitrine::cores::zx {
 
 enum class MachineType { ZX16, ZX48, ZX128, ZX128Plus2, ZX128Plus2a, ZX128Plus3, Pentagon128, Scorpion256,
-                         TimexTC2048, TimexTC2068, TimexTS2068, TK90X, TK95, InvesPlus, DidaktikGama };
+                         TimexTC2048, TimexTC2068, TimexTS2068, TK90X, TK95, InvesPlus, DidaktikGama,
+                         DidaktikM, DidaktikKompakt, Hobbit, AtmTurbo1, AtmTurbo2, AtmTurbo2Plus };
 
 // Timex's machines (machine/timex.h).
 [[nodiscard]] constexpr bool is_timex(MachineType type) {
@@ -25,8 +26,17 @@ enum class MachineType { ZX16, ZX48, ZX128, ZX128Plus2, ZX128Plus2a, ZX128Plus3,
 [[nodiscard]] constexpr bool is_microdigital(MachineType type) {
   return type == MachineType::TK90X || type == MachineType::TK95;
 }
+// Didaktik Skalica's own gate array, the T34VG1 (machine/clones.h, DidaktikM).
+[[nodiscard]] constexpr bool is_didaktik_m(MachineType type) {
+  return type == MachineType::DidaktikM || type == MachineType::DidaktikKompakt;
+}
 [[nodiscard]] constexpr bool is_clone48(MachineType type) {
-  return is_microdigital(type) || type == MachineType::InvesPlus || type == MachineType::DidaktikGama;
+  return is_microdigital(type) || is_didaktik_m(type) || type == MachineType::InvesPlus ||
+         type == MachineType::DidaktikGama || type == MachineType::Hobbit;
+}
+// MicroART's ATM Turbos (machine/atm_turbo.h).
+[[nodiscard]] constexpr bool is_atm(MachineType type) {
+  return type == MachineType::AtmTurbo1 || type == MachineType::AtmTurbo2 || type == MachineType::AtmTurbo2Plus;
 }
 // The machines laid out as a 48K: RAM banks 0, 1 and 2 at &4000, &8000 and &C000, and no 128 paging.
 [[nodiscard]] constexpr bool is_48k_layout(MachineType type) {
@@ -157,6 +167,21 @@ public:
   // Pixels the picture has for each of the Spectrum's: 2 on the Timex machines, for their 512-pixel mode.
   [[nodiscard]] int pixel_scale() const { return pixel_scale_; }
 
+  // Where a machine that draws its own picture (SpectrumBase::draw_picture) puts it: the whole bordered frame.
+  struct Canvas {
+    std::uint32_t* pixels = nullptr;
+    int width = 0;  // in pixels, pixel_scale() to each of the Spectrum's
+    int height = 0;
+    int left_border = 0;  // of the Spectrum's pixels, before its 256
+    int top_border = 0;   // lines, before its 192
+  };
+  // A colour as the picture's pixels have it.
+  [[nodiscard]] static constexpr std::uint32_t rgb(std::uint32_t red, std::uint32_t green, std::uint32_t blue) {
+    return 0xFF000000U | (red << 16) | (green << 8) | blue;
+  }
+  // The interrupt's acknowledge ends it, on a machine whose /INT is a latch the CPU clears.
+  void end_interrupt();
+
   // ULA snow (docs/ferranti-ula.md): a refresh cycle whose I is in contended memory, at T4 = t4 (a
   // frame cycle), with refresh address R (7 bits). The ULA fetches a cell pair per 2 T-states, four
   // bytes per 8: bitmap 1, attribute 1, bitmap 2, attribute 2, starting two T-states into each
@@ -209,6 +234,7 @@ private:
   int border_top_ = 48, border_bottom_ = 48, border_left_ = 48, border_right_ = 48;
   int scanline_width_ = 0;
   int pixel_scale_ = 1;
+  bool own_picture_ = false;  // the machine draws it
   int buffer_width_ = 0, buffer_height_ = 0;
 
   std::vector<RenderCycle> renderer_;

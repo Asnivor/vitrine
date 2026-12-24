@@ -36,6 +36,9 @@ and scaled it to 480 pixels wide. Those changes are Vitrine's, and each derivati
 | `zxspectrum/MicrodigitalTK95.png` | [Microdigital TK95 overview no background.png](https://commons.wikimedia.org/wiki/File:Microdigital_TK95_overview_no_background.png). Already cut out on Commons; scaled and brightened | Kbonassi | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | `zxspectrum/InvesSpectrumPlus.png` | [Inves Spectrum+ (RetroMadrid 2018).jpg](https://commons.wikimedia.org/wiki/File:Inves_Spectrum%2B_(RetroMadrid_2018).jpg). Brightened | AUIC (Asociación de Usuarios de Informática Clásica) | Public domain |
 | `zxspectrum/DidaktikGama.png` | [Didaktik Gama.jpg](https://commons.wikimedia.org/wiki/File:Didaktik_Gama.jpg). Brightened | Oldsoft | Public domain |
+| `zxspectrum/DidaktikM.png` | [Didaktik M.jpg](https://commons.wikimedia.org/wiki/File:Didaktik_M.jpg). Turned level | Oldsoft | Public domain |
+| `zxspectrum/Hobbit.png` | [Hobbit computer no background.png](https://commons.wikimedia.org/wiki/File:Hobbit_computer_no_background.png). Already cut out on Commons; scaled | Алекс Пилевский | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+| `zxspectrum/AtmTurbo2.png`, `zxspectrum/AtmTurbo2Plus.png` | [Computer board atmturbo2.jpg](https://commons.wikimedia.org/wiki/File:Computer_board_atmturbo2.jpg). A Turbo 2+ board, squared up and brightened: the Turbos came as boards for a PC's case, and it stands in for the Turbo 2 as well | MicroART (the photograph's page names nobody) | Public domain |
 | `amstradcpc/KCCompact.png` | [KC-compact-1.jpg](https://commons.wikimedia.org/wiki/File:KC-compact-1.jpg) | Enrico Grämer | Free use with attribution |
 | `trs80/VideoGenie.png`, `trs80/GenieI.png`, `trs80/GenieII.png`, `trs80/HT1080Z.png`, `trs80/HT1080Z2.png`, `trs80/LNW80.png` | [PMC 80 Computer Transparent BG.png](https://commons.wikimedia.org/wiki/File:PMC_80_Computer_Transparent_BG.png). The PMC-80 is the Video Genie under its American name, and the Genie I and HT-1080Z have its case. It stands in for the Genie II and the LNW80, whose cases differ and of which Commons has no photograph. Already cut out on Commons; scaled | Marcin Wichary; cut-out by Ubcule | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
 | `samcoupe/Coupe256.png`, `samcoupe/Coupe512.png`, `samcoupe/Elite.png` | [SAM Coupé (white bg and shadow).jpg](https://commons.wikimedia.org/wiki/File:SAM_Coup%C3%A9_(white_bg_and_shadow).jpg). The 256K and 512K Coupé share a case; the Élite's stands in for it, as no free photograph of an Élite was found | Simon Owen | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
@@ -292,5 +295,6 @@ cloth that GrabCut can't separate cleanly), the TO9 (Commons' "TO9" is a TO9+), 
 UK101, the CBM P500 and 700 series, the Philips NMS 8245, the Sony HB-F1XD and HB-F1XV, the X1turbo
 (cut off by the frame), the Hector HRX and MX models, the Interact and Victor, and the Microtan's Micron. Added 2026-12-23: the Sanyo PHC-25 (only
 its logo), the Bandai RX-78, the Sony SMC-777 and SMC-777C, the Casio FP-1100 and the Mitsubishi MULTI 8. Added 2026-12-24: the Aamber Pegasus, the
-Applix 1616, the Transam Triton, the Powertran Cortex and the Polycorp Poly, of which Commons has no photograph, and the
-Mk 1 of the LINK 480Z, whose metal case none shows. The Coleco Adam has one model and starts without the picker.
+Applix 1616, the Transam Triton, the Powertran Cortex, the Polycorp Poly, the Aleste 520EX (a board that its buyer cased),
+the Didaktik Kompakt and the first ATM Turbo, of which Commons has no photograph, and the Mk 1 of the LINK 480Z, whose metal
+case none shows. The Coleco Adam has one model and starts without the picker.

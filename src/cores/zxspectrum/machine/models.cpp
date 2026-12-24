@@ -4,7 +4,9 @@
 //               ZXSpectrum128K, ZXSpectrum128KPlus2, ZXSpectrum128KPlus2a, ZXSpectrum128KPlus3, Pentagon128K)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
+#include "cores/zxspectrum/machine/atm_turbo.h"
 #include "cores/zxspectrum/machine/clones.h"
+#include "cores/zxspectrum/machine/hobbit.h"
 #include "cores/zxspectrum/machine/net_random.h"
 #include "cores/zxspectrum/machine/spectrum_base.h"
 #include "cores/zxspectrum/machine/timex.h"
@@ -664,7 +666,13 @@ std::unique_ptr<SpectrumBase> make_machine(const MachineConfig& config) {
   case MachineType::TK90X:
   case MachineType::TK95:
   case MachineType::InvesPlus:
-  case MachineType::DidaktikGama: return make_clone_machine(config);
+  case MachineType::DidaktikGama:
+  case MachineType::DidaktikM:
+  case MachineType::DidaktikKompakt: return make_clone_machine(config);
+  case MachineType::Hobbit: return std::make_unique<Hobbit>(config);
+  case MachineType::AtmTurbo1:
+  case MachineType::AtmTurbo2:
+  case MachineType::AtmTurbo2Plus: return make_atm_machine(config);
   }
   throw std::invalid_argument("unknown Spectrum model");
 }
