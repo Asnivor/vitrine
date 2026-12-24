@@ -15,11 +15,13 @@ Nothing here has been compiled, run or tested yet.
 - Core `dvk`: the DVK-3 (`src/cores/dvk`), the KMD (`src/devices/storage/floppy/controllers/kmd`) and RSEL's
   `select_register()` in the 1801VM2; tests `[dvk]`, `[kmd]`; shelf, typing, key colours, monitor, firmware rows, notices.
 
+- Cards: `ut-88` only. Commons has no usable photograph of the other models here or of a DVK.
+
 ## Next step
 The first build: `[ut88],[radio86rk],[media],[shelf],[typing],[input],[allcores],[presets]`. Look at the Partner's picture (the
 character ROM's bank order is worked out, not seen), its colour tapes and its sound.
 
-Then: `[dvk]` and `[kmd]`; the DVK-2 (MC1201.01, 1801VM1) with the BASIC and FOCAL ROMs, cards, and `ut88`'s §8.
+Then: `[dvk]` and `[kmd]`; the DVK-2 (MC1201.01, 1801VM1) with the BASIC and FOCAL ROMs, and `ut88`'s §8.
 
 ## Open questions
 - The Micro-80's vertical blanking length isn't in the article; 320 lines are assumed.

@@ -3065,8 +3065,8 @@ body .dropdown-sheet {
 .osk.uknc .osk-key.accent .osk-label { color: #ffffff; font-size: 9dp; line-height: 11dp; }
 .osk.uknc .osk-key.down .osk-label { color: #ffffff; }
 
-/* The DVK's MS 7004 (cores/dvk/keyboard.cpp): white keys, grey ones round them, in a light grey case. */
-.osk.dvk { background-color: #c9c5b8f2; border-color: #a5a195; }
+/* The DVK's MS 7004 (cores/dvk/keyboard.cpp): white keys, grey ones round them, in a black case. */
+.osk.dvk { background-color: #2a2523f2; border-color: #4a423e; }
 .osk.dvk .osk-row { height: 40dp; }
 .osk.dvk .osk-key {
   height: 36dp; border-radius: 3dp; color: #1d1c18;
