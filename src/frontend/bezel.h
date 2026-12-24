@@ -1189,6 +1189,10 @@ inline constexpr BezelModel kBezelModels[] = {
      0x9FA3A3, 0x1A1A1C, bezel_detail::kKaypro2xShapes, bezel_detail::kKaypro2xLabels, 0.03f, {}, 0.425f},
     {"qx10", "Epson QX-10 monitor", 0.13f, 0.13f, 0.15f, 0.19f, 0.045f, 0.055f, 0.945f, 0.02f, 0.05f,
      0xDDD6C6, 0x1C1B1A, bezel_detail::kQx10MonitorShapes, bezel_detail::kQx10MonitorLabels, 0.03f},
+    // Olivetti's 12" monochrome one, from a photograph (Wikimedia Commons, "Olivetti, personal computer desktop M20, 1982
+    // (fond. natale cappellaro).jpg"): plain grey-brown, without a name or a control on its front.
+    {"m20", "Olivetti M20 monitor", 0.15f, 0.15f, 0.24f, 0.16f, 0.098f, 0.150f, 0.907f, 0.025f, 0.05f,
+     0x8B7D74, 0x3A3230, {}, {}, 0.05f},
 };
 
 [[nodiscard]] constexpr const BezelModel* find_bezel(std::string_view id) {

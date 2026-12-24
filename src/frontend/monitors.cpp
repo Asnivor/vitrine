@@ -394,7 +394,7 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     return find_bezel(sync.get_string("video") == "colour" ? "cm8833" : "qx10");
   }
   if (core == "m20") {
-    return find_bezel("ibm5151"); // the nearest there is: Olivetti's own was a plain 12" one on a round foot
+    return find_bezel("m20");
   }
   if (core == "lynx") {
     // the Lynx had an aerial lead and an RGB socket; most were tuned into a television (the manual's first
