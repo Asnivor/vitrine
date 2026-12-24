@@ -673,6 +673,12 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "rom" && (starts(d, "AB") || starts(d, "AB", 0x4000))) {
     return {"msx"};
   }
+  if (ext == "cas" && starts(d, "SORDM5")) {
+    return {"m5"};
+  }
+  if (ext == "cas" && starts(d, std::string(16, 'U') + '\x7F')) { // the leader and sync byte of its own tapes
+    return {"svi"};
+  }
   if (ext == "cas" && d.size() >= 8 && d[0] == 0x1F && d[1] == 0xA6 && d[2] == 0xDE && d[3] == 0xBA) {
     return {"msx"};
   }
@@ -915,6 +921,27 @@ const std::vector<ExtensionCores>& extensions() {
 
 // ---- the models ----
 
+// Whether a TRS-80 disk's first track is in double density. A Model 4 starts from it, with the Model III's DOSes too.
+bool double_density_trs80(std::string_view ext, std::span<const std::uint8_t> d) {
+  constexpr std::size_t kDmkFirstPointer = 16;  // the first track's table, after the file's header
+  constexpr std::uint8_t kDouble = 0x80;        // the same bit in a DMK's pointers and a JV3's flags
+  constexpr std::size_t kDmkLongestTrack = 0x4000;
+  constexpr std::size_t kDmkShortestTrack = 0x900;
+  if ((ext != "dmk" && ext != "dsk" && ext != "jv3") || d.size() < 4 * kDmkFirstPointer) {
+    return false;
+  }
+  const std::size_t length = d[2] | d[3] << 8;
+  const auto blank = [](std::uint8_t b) { return b == 0; };
+  const bool dmk = (d[0] == 0x00 || d[0] == 0xFF) && d[1] != 0 && d[1] <= 96 && length >= kDmkShortestTrack &&
+                   length < kDmkLongestTrack && std::ranges::all_of(d.subspan(5, 7), blank);
+  if (dmk) {
+    return (d[kDmkFirstPointer + 1] & kDouble) != 0;
+  }
+  // a JV3's table: three bytes for each sector, of which the first are track 0's
+  const bool jv3 = d[0] == 0 && d[3] == 0 && d[6] == 0 && d[9] == 0 && d[1] != d[4] && d[1] < 18 && d[4] < 18 && d[7] < 18;
+  return jv3 && (d[2] & kDouble) != 0 && (d[5] & kDouble) != 0;
+}
+
 std::string preset_for(std::string_view core, std::string_view name, std::string_view ext,
                        const std::filesystem::path& path, std::span<const std::uint8_t> start, std::uint64_t size) {
   const auto n = lower(name);
@@ -932,6 +959,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     }
     if (ext == "trd" || ext == "scl") {
       return "pentagon";
+    }
+    if (ext == "mdr") {
+      return "48k-if1";
     }
     if (has("(128k)") || has("[128k]") || has("(48k-128k)")) {
       return "128k";
@@ -956,6 +986,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   }
   if (core == "pet") { // the first PETs' BASIC can't load from a disk
     return ext == "d64" || ext == "d80" || ext == "d82" ? "4032" : "";
+  }
+  if (core == "trs80" && double_density_trs80(ext, start)) { // the Model I starts from single density only
+    return "model4";
   }
   if (core == "vip" && ext == "c8x") { // CHIP-8X draws in colour
     return "vp-711-colour";
