@@ -315,6 +315,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "hx20") {
     return find_bezel("hx20"); // its own display
   }
+  if (core == "segaai") {
+    return find_bezel("tv"); // a home's or a class's television, by its video or RGB socket
+  }
   if (core == "tutor") {
     return find_bezel("tv"); // a toy for the family's television
   }

@@ -110,6 +110,7 @@ Cards: model cards missing ("all": every model has one; "-": no model setting).
 | z88 | yes | yes | yes | yes | all | Debuggable, Disassembler, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, Printer, SaveRam, Tracer |
 | m100 | yes | yes | yes | yes | all | Debuggable, Disassembler, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, Printer, SaveRam, TapeDeck, Tracer |
 | hx20 | yes | yes | yes | yes | all | Debuggable, Disassembler, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, Printer, SaveRam, TapeDeck, Tracer |
+| segaai | yes | yes | - | yes | all | Debuggable, Disassembler, DriveLight, ExecHooks, MediaBay, MemoryDomains, Tracer |
 | zx80 | yes | yes | yes | - | all | Debuggable, Disassembler, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, TapeDeck, Tracer |
 | zx81 | yes | yes | yes | - | all | Debuggable, Disassembler, DiskInfo, DriveActivity, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, TapeDeck, Tracer |
 | zxspectrum | yes | yes | yes | - | 1 missing | Debuggable, Disassembler, DiskInfo, DriveActivity, DriveLight, ExecHooks, InputRecording, MediaBay, MemoryDomains, OnScreenKeyboard, Printer, SnapshotExport, SoundChipLog, TapeDeck, Tracer |

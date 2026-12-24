@@ -205,6 +205,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/z88/tests/z88_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/m100/tests/m100_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/hx20/tests/hx20_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/segaai/tests/segaai_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/tutor/tests/tutor_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/orion128/tests/orion128_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/agat/tests/agat_tests.cpp

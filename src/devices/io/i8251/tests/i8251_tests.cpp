@@ -67,3 +67,26 @@ TEST_CASE("The 8251's line has the character's bits, the lowest first", "[device
   serial.write_control(0x09);
   CHECK_FALSE(serial.transmit_line()); // a break
 }
+
+TEST_CASE("The 8251 finds characters on its line", "[devices][i8251]") {
+  I8251 serial;
+  serial.reset();
+  serial.write_control(0x5D); // 8 bits, odd parity, a stop bit, a clock of 1
+  serial.write_control(0x04);
+  const auto send = [&](int bits, int count) {
+    for (int bit = 0; bit < count; ++bit) {
+      serial.receive_clock((bits >> bit & 1) != 0);
+    }
+  };
+  send(0b11, 2);
+  send(0b1'1'11000100'0, 11); // C4 has three ones, so its parity bit is 0
+  CHECK(serial.receive_ready());
+  CHECK((serial.status() & I8251::kParityError) != 0);
+  CHECK(serial.read_data() == 0xC4);
+  serial.write_control(0x14);
+  send(0b1'0'11000100'0, 11);
+  CHECK((serial.status() & (I8251::kParityError | I8251::kFramingError)) == 0);
+  CHECK(serial.read_data() == 0xC4);
+  send(0b0'0'11000100'0, 11); // no stop bit
+  CHECK((serial.status() & I8251::kFramingError) != 0);
+}

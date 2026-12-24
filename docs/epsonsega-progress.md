@@ -9,6 +9,8 @@ Working notes for the branch `cl/epsonsega`; removed in its last commit.
 - merge/night merged (`716248f`).
 - HX-20: devices `video/upd7227` and `printer/epson_m160`, the core with every slot but the TF-20, tests, bezel, keys, cards, shelf,
   typing and docs. The first build was asked for at `a51d243`.
+- Sega AI: `sound/upd7759`, `storage/tape/recording` (FLAC and WAV, both tracks), the 8251's receiving line, the core with cards,
+  panel, speech and the tape drive, tests and docs (`docs/segaai.md`).
 
 ## Found
 
@@ -28,9 +30,9 @@ Working notes for the branch `cl/epsonsega`; removed in its last commit.
 ## Next
 
 1. HX-20: read the build's results; run real programs (`tests/data/local/epsonsega/flashx20`).
-2. Sega AI: `devices/sound/upd7759`, then `src/cores/segaai`: boot and cards first, then the tapes.
+2. Sega AI: read the build's results, then run every card and tape. The receiver, tried in Python first, doesn't read the
+   directories of Arabian Night, Ocean Fantasy and Cosmic Train, nor anything of Columbus Map.
 
 ## Open questions
 
-- What the Sega's 8255 port B bit 7 is during tape reading: MAME doesn't know. Eigo de Game 2's card reads it at A11EA and A120C.
 - HX-20 software on tape or disk: none is in the local folder. The listings in `flashx20` go in by the serial port.

@@ -129,6 +129,8 @@ constexpr FolderWord kFolders[] = {
     {"tandy 200", "m100", "t200"},
     {"hx-20", "hx20"},
     {"hx20", "hx20"},
+    {"sega ai", "segaai"},
+    {"segaai", "segaai"},
     {"video genie", "trs80", "videogenie"},
     {"system 80", "trs80", "videogenie"},
     {"system-80", "trs80", "videogenie"},
@@ -406,6 +408,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   }
   if (ext == "bas" && devices::is_newbrain_tape(d)) {
     return {"newbrain"};
+  }
+  if (ext == "bin" && size >= 0x18000 && starts(d, std::string_view("\0\0\x55\xAA", 4))) {
+    return {"segaai"}; // the mark that its ROM looks for on a card
   }
   if (ext == "bin" && d.size() >= 4) {
     // A BK's program: its address and length come first, and little or nothing follows it.

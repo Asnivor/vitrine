@@ -15,6 +15,8 @@ void I8251::reset() {
   sent_ = -1;
   received_ = false;
   waiting_ = false;
+  receive_clocks_ = -1;
+  receive_shift_ = 0;
   send_end_ = INT64_MAX;
 }
 
@@ -145,6 +147,51 @@ void I8251::receive(std::uint8_t value) {
   received_ = true;
 }
 
+void I8251::receive_clock(bool line) {
+  if (expecting_ != Expecting::Command || (mode_ & 3) == 0) {
+    receive_clocks_ = -1;
+    return;
+  }
+  if (receive_clocks_ < 0) {
+    if (line) {
+      return;
+    }
+    receive_shift_ = 0;
+  }
+  ++receive_clocks_;
+  // Each bit is looked at in its middle.
+  const int clocks = clocks_per_bit();
+  if (receive_clocks_ % clocks != clocks / 2) {
+    return;
+  }
+  const int bit = receive_clocks_ / clocks;
+  const int data = 5 + (mode_ >> 2 & 3);
+  const int parity = mode_ >> 4 & 1;
+  if (bit == 0) {
+    if (line) {
+      receive_clocks_ = -1; // no start bit after all
+    }
+    return;
+  }
+  if (bit <= data + parity) {
+    receive_shift_ |= (line ? 1 : 0) << (bit - 1);
+    return;
+  }
+  receive_clocks_ = -1;
+  if ((command_ & kReceiveEnable) == 0) {
+    return;
+  }
+  if (!line) {
+    errors_ |= kFramingError;
+  }
+  const bool even = (mode_ & 0x20) != 0;
+  const int ones = std::popcount(static_cast<unsigned>(receive_shift_));
+  if (parity != 0 && (ones % 2 == 0) != even) {
+    errors_ |= kParityError;
+  }
+  receive(static_cast<std::uint8_t>(receive_shift_ & ((1 << data) - 1)));
+}
+
 int I8251::take_sent() {
   const int value = sent_;
   sent_ = -1;
@@ -152,7 +199,7 @@ int I8251::take_sent() {
 }
 
 void I8251::sync_state(emu::StateArchive& archive) {
-  archive.section("i8251", 1, [&] {
+  archive.section("i8251", 2, [&] {
     archive.sync("expecting", expecting_);
     archive.sync("mode", mode_);
     archive.sync("command", command_);
@@ -166,6 +213,10 @@ void I8251::sync_state(emu::StateArchive& archive) {
     archive.sync("data_set_ready", data_set_ready_);
     archive.sync("clock", clock_);
     archive.sync("send_end", send_end_);
+    if (!archive.is_reading() || archive.section_version() >= 2) {
+      archive.sync("receive_clocks", receive_clocks_);
+      archive.sync("receive_shift", receive_shift_);
+    }
   });
 }
 

@@ -4,7 +4,8 @@
 
 Vitrine's own, from Intel's 8251A data sheet: the mode, sync and command writes, the status and its errors, and a
 transmitter that takes each character's true time from the transmit clock, with the level of its line. Characters
-arrive through `receive()` when the other end says.
+arrive through `receive()` when the other end says, or as a line, a receive clock at a time, through `receive_clock()`,
+which finds the start bit and gives the parity and framing errors.
 
-Used by the NEC PC-98 for its keyboard and its RS-232C port, and by the PMD 85 for its cassette. Synchronous transfer,
-SYNDET and the receiver's sampling aren't modelled, and parity and framing errors never happen by themselves.
+Used by the NEC PC-98 for its keyboard and its RS-232C port, by the PMD 85 for its cassette, and by the Sega AI
+Computer for its tape. Synchronous transfer and SYNDET aren't modelled, and `receive()` gives no parity or framing errors.

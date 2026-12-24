@@ -1417,6 +1417,16 @@ The slave's ROM and the four of the chosen version are needed.
 | `hx20.v10.e000` | HX-20: ROM 1.0, &E000 (12E) | optional | no | `ROM 1.0, &E000 (12E)`, 8192, `8fba63037f2418aee9e933a353b052a5ed816ead`, ideal |
 | `hx20.v11e.e000` | HX-20: European ROM 1.1, &E000 (15E) | optional | no | `European ROM 1.1, &E000 (15E)`, 8192, `860c3579c45e96c5e6a877f4fbe77abacb0d674e`, ideal |
 
+## Sega AI Computer (`segaai`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `segaai.c0000` | Sega AI: ROM at C0000 | required | no | `mpr-7689.ic5`, 131072, `bf52d22b119d54410dad4949b0687bb0edf3e143`, ideal |
+| `segaai.e0000` | Sega AI: ROM at E0000 | required | no | `e000_8_24.ic3`, 65536, `cbf8473d1e3d8037ea98e9ca8b9aafdc8d16ff23`, ideal |
+| `segaai.f0000` | Sega AI: ROM at F0000 | required | no | `f000_7_21.ic4`, 65536, `68c130048f16d6a0abe1978e84440931470222d9`, ideal |
+| `segaai.speech1` | Sega AI: speech, first half | required | no | `mpr-7619.ic14`, 131072, `c8d5408bba65b17301f19cf9ebd2b635d642525a`, ideal |
+| `segaai.speech2` | Sega AI: speech, second half | required | no | `mpr-7620.ic15`, 131072, `02aede7a3e2fda9cbca621b530afa4520cf16610`, ideal |
+
 ## Tomy Tutor (`tutor`)
 
 The model's own ROM is needed; the Tutor's BASIC is a second one.

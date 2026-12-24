@@ -57,6 +57,7 @@
 #include "devices/storage/tape/formats/sorcerer_tape/sorcerer_tape.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "devices/storage/tape/formats/wavpack/wavpack_format.h"
+#include "devices/storage/tape/recording/flac.h"
 
 #include <algorithm>
 #include <array>
@@ -515,6 +516,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"pzx", "PZX", Kind::Tape, "pzx", "", probe<devices::is_pzx>, kHeader},
     Format{"csw", "CSW", Kind::Tape, "csw", "", probe<devices::is_csw>, kHeader},
     Format{"wav", "WAV sound", Kind::Tape, "wav", "", probe<devices::is_wav>, kHeader},
+    Format{"flac", "FLAC sound", Kind::Tape, "flac", "segaai", probe<devices::is_flac>, kHeader},
     Format{"wv", "WavPack sound", Kind::Tape, "wv", "", probe<devices::is_wavpack>, kHeader},
     Format{"uef", "UEF", Kind::Tape, "uef", "bbcmicro electron atom", probe<devices::is_uef>, kHeader},
     Format{"c64tap", "C64 TAP", Kind::Tape, "tap", "c64 c128 vic20 c16 pet", probe<devices::is_c64_tap>, kHeader},
@@ -663,6 +665,10 @@ const auto kFormats = std::to_array<Format>({
     Format{"cbmrom", "Commodore cartridge ROM", Kind::Cartridge, "bin rom prg crt a0 e0", "c64 c128 vic20", whole<is_cbm_rom, kContents>, kRomMark},
     Format{"bbcrom", "Acorn sideways ROM", Kind::Cartridge, "rom bin", "bbcmicro electron", whole<is_acorn_rom, kContents>, kRomMark},
     Format{"qlrom", "QL cartridge ROM", Kind::Cartridge, "rom bin", "ql", whole<is_ql_rom, kContents>, kRomMark},
+    Format{"segaaicard", "Sega AI Card", Kind::Cartridge, "bin rom", "segaai", [](Data d, std::uint64_t size) {
+             constexpr std::uint64_t kStep = 0x8000;
+             return size >= 3 * kStep && size <= 8 * kStep && size % kStep == 0 &&
+                            starts(d, std::string_view("\0\0\x55\xAA", 4)) ? kContents : kNo; }, kRomMark},
     Format{"cpcrom", "Amstrad CPC expansion ROM", Kind::Cartridge, "rom", "amstradcpc", cpc_rom, kRomMark},
     Format{"ti99rom", "TI-99/4A command module ROM", Kind::Cartridge, "g c d", "ti99", nullptr, ""},
     Format{"rom", "ROM, or plain memory", Kind::Cartridge, "rom bin crt cv sg col ccc dgn mx1 mx2 m5 m7 a0 b0 e0 20 40 60 70 f128 pac rmm edd bx epr 63", "",

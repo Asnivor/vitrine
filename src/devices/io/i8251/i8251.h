@@ -42,6 +42,9 @@ public:
 
   // A character has arrived.
   void receive(std::uint8_t value);
+  // Or, for a line whose characters may be cut short or spoilt: the RxD pin at one clock of RxC. The chip finds the
+  // start bit and checks the parity and the stop bit.
+  void receive_clock(bool line);
   // One that has been sent since this was last called, or -1.
   int take_sent();
 
@@ -76,6 +79,8 @@ private:
   bool received_ = false;
   bool waiting_ = false;
   bool data_set_ready_ = false;
+  int receive_clocks_ = -1; // since the start bit's edge, or -1 between characters
+  int receive_shift_ = 0;   // the character's bits so far, and its parity's
   std::int64_t clock_ = 0;
   std::int64_t send_end_ = INT64_MAX;
 };
