@@ -473,7 +473,9 @@ TEST_CASE("Einstein 256: its master disk starts, and a program on it runs (local
   CHECK(prompt > 300);
   type(*s, "ICEM", 14);
   type(*s, "\n", 14);
-  run(*s, 1500);
+  run(*s, 600);
+  type(*s, " ", 14); // "Press space to Begin"
+  run(*s, 400);
   INFO("colours " << distinct_colours(*s));
   CHECK(distinct_colours(*s) >= 4);
 }

@@ -533,11 +533,15 @@ std::string vtech_disk(Bytes data) {
   return "~250DIR\n";
 }
 
-// A disc for the Torch Z80 Communicator: *CPN starts its CP/M, at whose prompt the one program, if there is only one, is
-// named.
-std::string torch_disc(Bytes data) {
+// A disc for the Torch Z80 Communicator: *CPN starts its CP/M, at whose prompt the one program, or the one of the disc's
+// own name, is named.
+std::string torch_disc(Bytes data, std::string_view name) {
   const auto programs = devices::torch_cpn_programs(data);
-  return "~100*CPN\n" + (programs.size() == 1 ? "~250" + programs.front() + "\n" : std::string{});
+  std::string stem(name.substr(0, name.rfind('.')));
+  std::ranges::transform(stem, stem.begin(), [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
+  const auto own = std::ranges::find(programs, stem);
+  const bool one = programs.size() == 1;
+  return "~100*CPN\n" + (one || own != programs.end() ? "~400" + (one ? programs.front() : *own) + "\n" : std::string{});
 }
 
 // An Einstein's disk stops at Xtal DOS's prompt: its game is the one program on it, beside Infocom's two for setting up.
@@ -1091,7 +1095,7 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     return svi_tape(data);
   }
   if (core == "bbcmicro" && sync.get_string("second_processor") == "TorchZ80" && devices::is_torch_cpn_disc(data)) {
-    return torch_disc(data);
+    return torch_disc(data, name);
   }
   if ((core == "bbcmicro" || core == "electron") && one_of(ext, "ssd dsd img")) {
     return acorn_disk(data, name);

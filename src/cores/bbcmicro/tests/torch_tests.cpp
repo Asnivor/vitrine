@@ -149,6 +149,7 @@ TEST_CASE("Torch Z80 Communicator: a byte each way through the VIA and the 8255"
   };
   constexpr int kPortB = 0, kPortA = 1, kDirectionB = 2, kControl = 12, kFlags = 13;
   constexpr int kByteThere = 0x02, kByteTaken = 0x10; // CA1 and CB1
+  wait(5); // the VIA's lines go high after its reset, long before a program sets them
   card.host_write(kDirectionB, 0xFF);
   card.host_write(kControl, 0xAA); // pulses on CA2 and CB2, as MCP has them
   wait(50);
@@ -185,11 +186,12 @@ TEST_CASE("Torch Z80 Communicator: *CPN reaches its prompt on each machine it is
     INFO(start);
     CHECK(start.find("BASIC") != std::string::npos);
     type(*s, "*CPN\n");
-    run(*s, 400);
+    // the disc's AUTOBOOT.SUB sets the colours and the function keys, then asks for the date
+    run(*s, 900);
     const auto cpn = screen(*s);
     INFO(cpn);
-    CHECK(cpn.find("CPN") != std::string::npos);
-    CHECK(cpn != start);
+    CHECK(cpn.find("SoftKeys") != std::string::npos);
+    CHECK(cpn.find("Do you wish to change this?") != std::string::npos);
   }
 }
 
