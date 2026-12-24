@@ -573,6 +573,7 @@ target_sources(vitrine_devices PRIVATE
   cpu/i8080/i8080_disassembler.h)
 
 # The RCA CDP1802, its video chips and what else its machines have.
+target_sources(vitrine_devices PRIVATE
   cpu/cdp1802/cdp1802.h
   cpu/cdp1802/cdp1802_disassembler.cpp
   cpu/cdp1802/cdp1802_disassembler.h
