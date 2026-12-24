@@ -93,6 +93,13 @@ vitrine run alongside a HexBleep one slows both; dispatch when HexBleep has noth
 it's urgent. The Windows VM's Defender excludes `C:\runners`, `C:\vcpkg`, `C:\vcpkg-cache`, the build tools
 and `C:\vitrine-testdata` (added 2026-11-04).
 
+## The Mac (2026-12-24)
+
+`tests.yml` has a macOS job too, off unless ticked. It is for a runner of its own (label `vitrine-mac`) on an M4 MacBook Air
+that the user has on loan and that another project's runner shares. So it is started by hand, uses four jobs at most, and
+**gets no copy of `tests/data/local`**: the tests that need local firmware or media skip. The runner needs somebody logged in at
+the Mac's desktop, and the Mac is not always on. State: the runner was asked for on 2026-12-24.
+
 ## While private: one manual workflow
 
 GitHub Actions minutes on a private repository come out of a monthly allowance, and Windows
