@@ -121,6 +121,16 @@ TEST_CASE("Level 3 interlaces 400 lines (local)", "[bml3][local]") {
   CHECK(std::abs(lit[0] - lit[1]) <= kCursor);
 }
 
+TEST_CASE("Level 3 replays an interlaced picture from a state (local)", "[bml3][local]") {
+  auto sync = kNoDisks;
+  sync["interlace"] = true;
+  TestMachine machine("bml3", kModel, sync);
+  machine.run(kStartFrames);
+  cores::testing::check_replay(machine, 61, [](int frame) -> std::vector<std::string> {
+    return frame % 8 < 4 ? std::vector<std::string>{"Key A"} : std::vector<std::string>{};
+  });
+}
+
 TEST_CASE("Level 3 loads and starts a game (local)", "[bml3][local]") {
   const auto game = kTapes / "Ascend (2022-04-21)(Inufuto)(JP)/Ascend (2022-04-21)(Inufuto)(JP).l3";
   for (const bool accelerate : {true, false}) {
@@ -276,10 +286,12 @@ TEST_CASE("S1's mapper", "[bml3]") {
   CHECK(board.place_of(0xE123) == 0x84123); // fixed
   CHECK(board.place_of(0xFFFE) == 0xEFFFE);
   CHECK(S1Board::region_of(0xB1123) == S1Board::Region::Planes);
-  CHECK(S1Board::region_of(0xBB123) == S1Board::Region::Planes);
+  CHECK(S1Board::region_of(0xBB123) == S1Board::Region::UpperRam);
   CHECK(S1Board::region_of(0xEFFD8) == S1Board::Region::Devices);
   CHECK(S1Board::region_of(0xEFFFE) == S1Board::Region::Rom);
   CHECK(S1Board::region_of(0x01000) == S1Board::Region::Nothing);
+  board.poke(0xBB123, 0xA5); // the planes have no say in it
+  CHECK(board.peek(0xBB123) == 0xA5);
   board.poke(0x84123, 0x5A);
   CHECK(board.peek(0xF4123) == 0x5A);
 }

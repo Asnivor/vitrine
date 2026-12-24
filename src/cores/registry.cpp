@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "cores/a5105/a5105.h"
 #include "cores/applix/applix.h"
 #include "cores/boards/aim65.h"
 #include "cores/boards/instructor50.h"
@@ -17,11 +18,14 @@
 #include "cores/registry.h"
 
 #include "cores/adam/adam.h"
+#include "cores/alphatronic/alphatronic.h"
 #include "cores/agat/agat.h"
 #include "cores/amiga/amiga_core.h"
 #include "cores/amstradcpc/amstrad_cpc.h"
+#include "cores/apple1/apple1.h"
 #include "cores/apple2/apple2.h"
 #include "cores/apple2gs/apple2gs.h"
+#include "cores/apple3/apple3.h"
 #include "cores/aquarius/aquarius.h"
 #include "cores/archimedes/archimedes.h"
 #include "cores/atari800/atari800.h"
@@ -39,6 +43,7 @@
 #include "cores/crvision/crvision.h"
 #include "cores/dragon/dragon.h"
 #include "cores/dragonbeta/dragonbeta.h"
+#include "cores/dvk/dvk.h"
 #include "cores/einstein/einstein.h"
 #include "cores/electron/electron.h"
 #include "cores/comx35/comx35.h"
@@ -52,13 +57,17 @@
 #include "cores/galaksija/galaksija.h"
 #include "cores/hector/hector.h"
 #include "cores/ibmpc/ibmpc.h"
+#include "cores/iq151/iq151.h"
 #include "cores/jukebox/jukebox.h"
 #include "cores/jupace/jupace.h"
 #include "cores/kaypro/kaypro.h"
 #include "cores/kc85/kc85.h"
+#include "cores/juku/juku.h"
+#include "cores/lisa/lisa.h"
 #include "cores/korvet/korvet.h"
 #include "cores/lviv/lviv.h"
 #include "cores/lynx/lynx.h"
+#include "cores/m20/m20.h"
 #include "cores/m5/m5.h"
 #include "cores/mac/mac.h"
 #include "cores/mc10/mc10.h"
@@ -74,6 +83,7 @@
 #include "cores/jr100/jr100.h"
 #include "cores/jr200/jr200.h"
 #include "cores/newbrain/newbrain.h"
+#include "cores/ondra/ondra.h"
 #include "cores/oric/oric.h"
 #include "cores/orion128/orion128.h"
 #include "cores/osborne/osborne.h"
@@ -93,6 +103,8 @@
 #include "cores/ql/ql.h"
 #include "cores/qx10/qx10.h"
 #include "cores/radio86rk/radio86rk.h"
+#include "cores/rm380z/rm380z.h"
+#include "cores/rm480z/rm480z.h"
 #include "cores/rx78/rx78.h"
 #include "cores/samcoupe/sam_coupe.h"
 #include "cores/sc3000/sc3000.h"
@@ -106,9 +118,11 @@
 #include "cores/tmc600/tmc600.h"
 #include "cores/thomson/thomson.h"
 #include "cores/ti99/ti99.h"
+#include "cores/tiki100/tiki100.h"
 #include "cores/triton/triton.h"
 #include "cores/trs80/trs80.h"
 #include "cores/tvc/tvc.h"
+#include "cores/ut88/ut88.h"
 #include "cores/uknc/uknc.h"
 #include "cores/vector06/vector06.h"
 #include "cores/vg5000/vg5000.h"
@@ -151,15 +165,18 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &archimedes_factory(), &atarist_factory(),    &x68000_factory(),     &ql_factory(),       &mac_factory(),
       &apple2gs_factory(),   &z1013_factory(),      &specialist_factory(), &lviv_factory(),     &primo_factory(),
       &orion128_factory(), &pc98_factory(), &pc88va_factory(), &fmtowns_factory(), &ibmpc_factory(),
-      &bk_factory(), &newbrain_factory(), &korvet_factory(), &agat_factory(), &uknc_factory(),
+      &bk_factory(), &newbrain_factory(), &korvet_factory(), &agat_factory(), &uknc_factory(), &dvk_factory(),
       &vector06_factory(), &pmd85_factory(), &pasopia_factory(), &kc87_factory(), &z88_factory(),
       &m100_factory(), &tutor_factory(), &osborne_factory(), &kaypro_factory(), &qx10_factory(),
-      &dai_factory(), &pegasus_factory(), &applix_factory(), &triton_factory(), &cortex_factory(),
-      &poly1_factory(), &jr100_factory(), &jr200_factory(), &basicmaster_factory(), &bml3_factory(),
+      &dai_factory(), &pegasus_factory(), &ut88_factory(), &applix_factory(), &triton_factory(), &cortex_factory(),
+      &poly1_factory(), &tiki100_factory(), &alphatronic_factory(), &rm380z_factory(), &rm480z_factory(),
+      &jr100_factory(), &jr200_factory(), &basicmaster_factory(), &bml3_factory(),
       &vip_factory(), &elf2_factory(), &telmac_factory(), &comx35_factory(), &pecom_factory(),
       &tmc600_factory(), &phc25_factory(), &rx78_factory(), &smc777_factory(), &fp1100_factory(),
-      &multi8_factory(), &kim1_factory(), &sym1_factory(), &aim65_factory(), &mk14_factory(),
-      &tec1_factory(), &pmi80_factory(), &lc80_factory(), &instructor50_factory(), &jukebox_factory(),
+      &multi8_factory(), &iq151_factory(), &ondra_factory(), &juku_factory(), &a5105_factory(),
+      &apple1_factory(), &apple3_factory(), &lisa_factory(), &m20_factory(), &kim1_factory(),
+      &sym1_factory(), &aim65_factory(), &mk14_factory(), &tec1_factory(), &pmi80_factory(), &lc80_factory(),
+      &instructor50_factory(), &jukebox_factory(),
       &testcore_factory(),
   });
   return kCores;

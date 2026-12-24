@@ -36,7 +36,7 @@ Host keys: 0 to 9 and A to F; AD Left, DA Right, + Up or Space, GO Enter, PC P, 
 
 | Slot | Files | How it starts |
 |---|---|---|
-| Program | `.hex` `.ptp` `.txt` `.bin` `.prg` `.kim` | Its start is on the display: GO |
+| Program | `.hex` `.ptp` `.txt` `.bin` `.prg` | Its start is on the display: GO |
 | Tape | `.kim` `.wav` `.csw` | From the monitor, below |
 
 Raw bytes go to 0200. To load a tape: `AD 00F1 DA 00` (decimal mode off), `AD 17F9 DA` and the program's number (00 is any),

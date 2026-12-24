@@ -42,7 +42,8 @@ public:
       return false;
     }
     const auto title = std::span(c_).first(8);
-    if (!std::ranges::all_of(title, [](std::uint8_t c) { return c == 0 || (c & 0x7F) >= 0x20; })) {
+    const auto shown = [](std::uint8_t c) { return c == 0 || (c & 0x7F) >= 0x20 || c > 0x80; }; // the Atom's title in colour
+    if (!std::ranges::all_of(title, shown)) {
       return false;
     }
     if (!known && !orderly()) { // a disc that is known to be one may be damaged

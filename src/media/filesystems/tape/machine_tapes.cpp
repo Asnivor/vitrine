@@ -3,6 +3,9 @@
 
 #include "media/filesystems/tape/tape_list.h"
 
+#include "devices/storage/tape/formats/a5105_tape/a5105_tape.h"
+#include "devices/storage/tape/formats/iq151_tape/iq151_tape.h"
+#include "devices/storage/tape/formats/ondra_tap/ondra_tap.h"
 #include "devices/storage/tape/formats/bmjr_tape/bmjr_tape.h"
 #include "devices/storage/tape/formats/cjr/cjr.h"
 #include "devices/storage/tape/formats/jr100_prg/jr100_prg.h"
@@ -480,6 +483,13 @@ bool rk_fits(unsigned start, unsigned end, std::size_t size) {
   return end > start && std::size_t{end} - start + 5 <= size && size <= std::size_t{end} - start + 5 + 512;
 }
 
+// Some files keep the byte that ends the tape's leader in front of the addresses (the UT-88's PKI).
+View after_rk_sync(View d) {
+  constexpr std::uint8_t kSync = 0xE6;
+  const bool has_sync = d.size() > 9 && d[0] == kSync && rk_fits(big_word(d, 1), big_word(d, 3), d.size() - 1);
+  return has_sync ? d.subspan(1) : d;
+}
+
 void orion_tape(View d, TapeFiles& out) {
   // a name and zeros, then E6 and the program as the Radio-86RK has it, itself with a name and its addresses in front
   const auto mark = std::ranges::find(d.first(std::min<std::size_t>(d.size(), 256)), 0xE6);
@@ -508,6 +518,7 @@ void zx80(View d, TapeFiles& out) {
 }
 
 void rk(View d, TapeFiles& out) {
+  d = after_rk_sync(d);
   // the first and last addresses and the bytes; then a sum. The Specialist's have the addresses' low bytes first.
   const bool low_first =
       !rk_fits(big_word(d, 0), big_word(d, 2), d.size()) && rk_fits(word(d, 0), word(d, 2), d.size());
@@ -570,6 +581,57 @@ void pmd85(View d, TapeFiles& out) {
     out.add(std::move(entry), take(body ? View(blocks[i + 1].data) : View{}, 0, std::size_t{word(header, 52)} + 1));
     i += body ? 1 : 0;
   }
+}
+
+void ondra_program(View d, TapeFiles& out) {
+  const auto program = devices::read_ondra_program(d);
+  if (!program) {
+    return;
+  }
+  for (const auto& piece : program->pieces) {
+    FileEntry entry;
+    entry.name = std::format("{:04X}", piece.address);
+    entry.kind = at_address("code", piece.address, program->entry.value_or(piece.address));
+    out.add(std::move(entry), {piece.bytes, {}, {}});
+  }
+}
+
+void ondra_tape(View d, TapeFiles& out) {
+  const auto files = devices::read_ondra_tap_files(d);
+  if (!files) {
+    return;
+  }
+  for (const auto& file : *files) {
+    FileEntry entry;
+    entry.name = file.name;
+    const auto program = devices::read_ondra_program(file.bytes);
+    entry.kind = program ? at_address("program", program->pieces.front().address,
+                                      program->entry.value_or(program->pieces.front().address))
+                         : "data";
+    out.add(std::move(entry), {file.bytes, {}, file.complete ? "" : "its last block isn't on the tape"});
+  }
+}
+
+void iq151(View d, TapeFiles& out) {
+  const auto code = devices::read_iq151_code(d);
+  if (!code) {
+    return;
+  }
+  FileEntry entry;
+  entry.name = "program";
+  entry.kind = at_address("code", code->start, code->entry);
+  out.add(std::move(entry), {code->bytes, {}, {}});
+}
+
+void a5105(View d, TapeFiles& out) {
+  const auto length = devices::a5105_program_length(d);
+  if (!length) {
+    return;
+  }
+  FileEntry entry;
+  entry.name = "program";
+  entry.kind = "RBASIC program";
+  out.add(std::move(entry), {copy(d.first(*length + 1)), {}, {}});
 }
 
 void jr100(View d, TapeFiles& out) {
@@ -677,6 +739,18 @@ bool is_machine_tape(std::string_view format, View d) {
     return basic || (size > 128 && d[16] >= 1 && d[16] <= 10 && word(d, 19) > word(d, 17) &&
                      near(128 + std::size_t{word(d, 19)} - word(d, 17), 256));
   }
+  if (format == "ondratap") {
+    return devices::read_ondra_tap_files(d).has_value();
+  }
+  if (format == "ondrabin") {
+    return devices::read_ondra_program(d).has_value();
+  }
+  if (format == "iq151hex") {
+    return devices::read_iq151_code(d).has_value();
+  }
+  if (format == "a5105bas") {
+    return devices::a5105_program_length(d).has_value();
+  }
   if (format == "pmdtape") {
     return devices::is_pmd85_tape(d);
   }
@@ -766,7 +840,9 @@ bool is_machine_tape(std::string_view format, View d) {
            std::ranges::all_of(d.first(10), [&](auto b) { return b == d[0]; });
   }
   if (format == "rk") {
-    return size > 8 && (rk_fits(big_word(d, 0), big_word(d, 2), size) || rk_fits(word(d, 0), word(d, 2), size));
+    const View file = after_rk_sync(d);
+    return file.size() > 8 && (rk_fits(big_word(file, 0), big_word(file, 2), file.size()) ||
+                               rk_fits(word(file, 0), word(file, 2), file.size()));
   }
   if (format == "rko") {
     return size > 80 && d[72] == 0xE6 && std::ranges::all_of(d.subspan(8, 64), [](auto b) { return b == 0; });
@@ -844,6 +920,14 @@ std::unique_ptr<TapeFiles> open_machine_tape(std::string_view format, View d) {
     zx80(d, make("ZX80 program"));
   } else if (format == "lvt") {
     lviv(d, make("PK-01 Lviv tape"));
+  } else if (format == "ondratap") {
+    ondra_tape(d, make("Ondra tape"));
+  } else if (format == "ondrabin") {
+    ondra_program(d, make("Ondra program"));
+  } else if (format == "iq151hex") {
+    iq151(d, make("IQ 151 program"));
+  } else if (format == "a5105bas") {
+    a5105(d, make("A 5105 program"));
   } else if (format == "phc") {
     phc25(d, make("PHC-25 tape"));
   } else if (format == "pmdtape") {

@@ -41,7 +41,7 @@ std::string lower(std::string text) {
 
 } // namespace
 
-std::optional<Recognised> recognise_file(const std::filesystem::path& path) {
+std::optional<Recognised> recognise_file(const std::filesystem::path& path, bool chosen) {
   const auto size = std::filesystem::file_size(path);
   const auto name = utf8(path.filename());
   if (is_archive(path)) {
@@ -65,7 +65,7 @@ std::optional<Recognised> recognise_file(const std::filesystem::path& path) {
     }
     return std::nullopt;
   }
-  if (!may_be_game(name)) {
+  if (!chosen && !may_be_game(name)) {
     return std::nullopt;
   }
   std::vector<std::uint8_t> start(static_cast<std::size_t>(std::min<std::uintmax_t>(size, kRecogniseBytes)));

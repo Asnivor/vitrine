@@ -112,7 +112,7 @@ void draw_board(BoardPanel& panel) {
   board.tracks({120, 430}, {620, 450}, 6, 9, kTrack);
   board.text("TALKING ELECTRONICS COMPUTER", {500, 46}, 25, kPrint);
   board.text("TEC-1", {150, 112}, 48, kPrint);
-  for (const Point corner : {Point{34, 34}, {1086, 34}, {34, 726}, {1086, 726}}) {
+  for (const Point corner : {Point{34, 34}, Point{1086, 34}, Point{34, 726}, Point{1086, 726}}) {
     board.hole(corner, 13);
   }
   // the ring printed round the loudspeaker
@@ -138,7 +138,7 @@ void draw_board(BoardPanel& panel) {
   for (int row = 0; row < 4; ++row) {
     board.resistor(1006, 170 + row * 22, 62);
   }
-  for (const Point place : {Point{400, 150}, {900, 60}, {640, 330}, {90, 200}}) {
+  for (const Point place : {Point{400, 150}, Point{900, 60}, Point{640, 330}, Point{90, 200}}) {
     board.capacitor(place, 9);
   }
   board.capacitor({120, 600}, 30);
@@ -247,9 +247,7 @@ public:
   explicit Tec1(const CoreCreateParams& params)
       : BoardMachine({"TEC-1", "tec1", clock_of(params.sync_settings), clock_of(params.sync_settings) / kFramesASecond,
                       kDigits, static_cast<int>(kDigits) + 1, kPictureWidth, kPictureHeight, kBoardGreen},
-                     keyboard_rows(), {"hex", "txt", "bin"},
-                     model_of(params.sync_settings).monitor == Monitor::Mon1 ? read_program<0x0800>
-                                                                             : read_program<0x0900>),
+                     keyboard_rows(), {"hex", "txt", "bin"}, reader_of(model_of(params.sync_settings).monitor)),
         monitor_(model_of(params.sync_settings).monitor),
         ram_end_(monitor_ == Monitor::Jmon
                      ? kUtilities
@@ -331,6 +329,13 @@ private:
   template <std::uint16_t kStart>
   static Program read_program(std::span<const std::uint8_t> image, std::string_view /*name*/) {
     return program_or_bytes(image, kStart);
+  }
+  // Raw bytes go to where the monitor's users keep their programs.
+  static ProgramReader reader_of(Monitor monitor) {
+    if (monitor == Monitor::Mon1) {
+      return &read_program<0x0800>;
+    }
+    return &read_program<0x0900>;
   }
 
   void load_rom(const CoreCreateParams& params, const std::string& id, std::uint16_t address) {

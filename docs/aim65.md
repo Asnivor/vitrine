@@ -36,7 +36,7 @@ The keyboard is where a PC's is; F1 to F3 are on [ ] and ', PRINT is End, LF Dow
 |---|---|---|
 | Program | `.hex` `.ptp` `.txt` `.bin` `.prg` `.kim` | G and RETURN |
 | ROM sockets | `.z26` `.z25` `.z24` `.z12` to `.z15` `.bin` `.rom` | 5 or 6, or N, by the socket |
-| Tape | `.kim` `.wav` `.csw` | L, IN=T, then Play |
+| Tape | `.wav` `.csw` | L, IN=T, then Play |
 
 Raw bytes go to 0200. BASIC: 5, then RETURN twice (memory size and width).
 

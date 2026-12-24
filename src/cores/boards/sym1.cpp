@@ -143,7 +143,7 @@ void draw_board(BoardPanel& panel) {
   for (int finger = 0; finger < 22; ++finger) {
     board.box(560 + finger * 14, 0, 8.5, 30, 1, {206, 170, 84});
   }
-  for (const Point corner : {Point{52, 34}, {1066, 34}, {52, 846}, {1066, 846}}) {
+  for (const Point corner : {Point{52, 34}, Point{1066, 34}, Point{52, 846}, Point{1066, 846}}) {
     board.hole(corner, 14);
   }
 
@@ -208,11 +208,8 @@ struct Link {
   void write(std::uint16_t address, std::uint8_t value);
 };
 
-std::vector<devices::TapeBlock> read_cassette(std::span<const std::uint8_t> image, std::string_view /*name*/) {
-  if (!devices::is_kim_tape(image)) {
-    throw devices::TapeFormatError("The SYM-1 takes .kim tape files, and WAV or CSW recordings.");
-  }
-  return devices::read_kim_tape(image);
+std::vector<devices::TapeBlock> read_cassette(std::span<const std::uint8_t> /*image*/, std::string_view /*name*/) {
+  throw devices::TapeFormatError("The SYM-1's tapes are WAV or CSW recordings. A .kim file goes in the program slot.");
 }
 
 class Sym1 final : public BoardMachine {
@@ -225,7 +222,7 @@ public:
                       kPictureHeight, kBoardGreen},
                      keyboard_rows(), {"kim", "hex", "ptp", "txt", "bin", "prg"}, read_program),
         ram_(static_cast<std::size_t>(std::stoi(params.sync_settings.get_string("ram"))) * 1024), link_{this},
-        cpu_(link_, devices::M6502Variant::Nmos6502), cassette_({"kim"}, read_cassette, clock_, kClockHz),
+        cpu_(link_, devices::M6502Variant::Nmos6502), cassette_({}, read_cassette, clock_, kClockHz),
         debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
         bus_([this](std::uint16_t address) { return peek(address); },
              [this](std::uint16_t address, std::uint8_t value) { poke(address, value); }),

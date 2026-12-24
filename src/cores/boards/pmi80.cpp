@@ -123,7 +123,7 @@ void draw_board(BoardPanel& panel) {
   board.box(66, 62, kPictureWidth - 132, kPictureHeight - 124, 4, kBoardGreen);
   board.tracks({90, 330}, {700, 350}, 9, 9, kTrack);
   board.tracks({90, 520}, {500, 560}, 8, 9, kTrack);
-  for (const Point corner : {Point{88, 84}, {1032, 84}, {88, 696}, {1032, 696}}) {
+  for (const Point corner : {Point{88, 84}, Point{1032, 84}, Point{88, 696}, Point{1032, 696}}) {
     board.disc(corner, 15, {20, 20, 22});
     board.disc(corner, 5, {90, 90, 94});
   }

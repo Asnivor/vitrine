@@ -8,6 +8,7 @@
 #include "media/registry/formats.h"
 
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 namespace vitrine::media {
@@ -16,5 +17,7 @@ namespace vitrine::media {
 // does.
 [[nodiscard]] devices::FluxDisk recorded_disk(const Format& format, const std::vector<std::uint8_t>& data);
 [[nodiscard]] devices::GcrDisk recorded_gcr(const Format& format, const std::vector<std::uint8_t>& data); // Commodore's
+// A Commodore disk held as plain cells, as an IPF may have it: nothing if most of its tracks aren't one's.
+[[nodiscard]] std::optional<devices::GcrDisk> commodore_from_cells(const devices::FluxDisk& disk);
 
 } // namespace vitrine::media

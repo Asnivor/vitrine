@@ -6,6 +6,7 @@
 - `floppy_drive.cpp`: drive timing, clocking, stepping and state synchronisation.
 
 - [`sony35/`](sony35/README.md): Apple's variable-speed 400K and 800K Sony drives.
+- [`twiggy/`](twiggy/README.md): the first Lisa's 5.25" drive.
 
 ## Used by
 

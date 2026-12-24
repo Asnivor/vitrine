@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "devices/storage/program/amsdos/amsdos.h"
+#include "devices/storage/program/apple1/apple1_program.h"
 #include "devices/storage/program/atari_dos/atari_program.h"
 #include "devices/storage/program/atom_atm/atm.h"
 #include "devices/storage/program/comx/comx_program.h"
@@ -58,6 +59,21 @@ Contents primo(View data) {
   auto c = one_block(p.load, p.data);
   c.facts.push_back({"loads at", address(p.load)});
   c.facts.push_back({"starts at", address(p.start)});
+  return c;
+}
+
+Contents apple1(View data) {
+  const auto p = devices::read_apple1_program(data);
+  Contents c;
+  auto files = std::make_unique<TapeFiles>("program");
+  for (const auto& block : p.blocks) {
+    add_memory(*files, block.load, block.data);
+    c.facts.push_back({"loads at", address(block.load)});
+  }
+  if (p.run) {
+    c.facts.push_back({"starts at", address(*p.run)});
+  }
+  c.files = std::move(files);
   return c;
 }
 
@@ -503,6 +519,8 @@ Contents open_program(const Format& format, View data, std::string_view name) {
   const auto id = format.id;
   return id == "vz"            ? vz(data)
          : id == "pp"          ? primo(data)
+         : id == "apple1snp"   ? apple1(data)
+         : id == "apple1hex"   ? apple1(data)
          : id == "microtanhex" ? microtan(data)
          : id == "xex"         ? atari(data)
          : id == "headersave"  ? headersave(data, name)

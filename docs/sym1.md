@@ -36,7 +36,7 @@ OFF I, and Shift.
 | Slot | Files | How it starts |
 |---|---|---|
 | Program | `.hex` `.ptp` `.txt` `.bin` `.prg` `.kim` | CR, then GO and CR |
-| Tape | `.kim` `.wav` `.csw` | LD 1 or LD 2, then Play |
+| Tape | `.wav` `.csw` | LD 1 or LD 2, then Play |
 
 Raw bytes go to 0200. After the power is on, the first key only tells the monitor that its owner is at the pad.
 

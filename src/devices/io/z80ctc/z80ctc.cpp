@@ -189,6 +189,22 @@ void Z80Ctc::set_trigger_clock(int channel, int period, std::int64_t phase) {
   c.clock_phase = phase;
 }
 
+void Z80Ctc::switch_trigger_clock(int channel, int period, std::int64_t phase, std::int64_t cycle) {
+  run_to(cycle);
+  auto& c = ch_[ch(channel)];
+  if (period == c.clock_period && phase == c.clock_phase) {
+    return;
+  }
+  const bool counts = c.state == State::Running && !timer(c);
+  if (counts) {
+    freeze(c, cycle);
+  }
+  set_trigger_clock(channel, period, phase);
+  if (counts && c.clock_period > 0) {
+    start_grid(c, cycle, c.down);
+  }
+}
+
 std::int64_t Z80Ctc::next_event() const {
   std::int64_t next = kNever;
   for (int channel = 0; channel < 4; ++channel) {

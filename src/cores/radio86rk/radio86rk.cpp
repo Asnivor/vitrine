@@ -17,6 +17,7 @@
 
 #include "common/hash.h"
 #include "cores/radio86rk/keyboard.h"
+#include "cores/radio86rk/partner.h"
 #include "devices/cpu/i8080/i8080.h"
 #include "devices/cpu/i8080/i8080_disassembler.h"
 #include "devices/io/i8253/i8253.h"
@@ -1299,7 +1300,8 @@ public:
         "Radio-86RK",
         "Radio-86RK",
         "Vitrine contributors",
-        "The Soviet 8080-based home computer family: the Radio-86RK (32K and 16K), Mikrosha and Apogey BK-01, "
+        "The Soviet 8080-based home computer family: the Radio-86RK (32K and 16K), Mikrosha, Apogey BK-01 and "
+        "Partner 01.01, "
         "with the 8275 CRT controller and 8257 DMA display and cassette tape loading.",
         "Radio magazine", 1986};
     return kInfo;
@@ -1311,6 +1313,9 @@ public:
          "cassette"},
         {"Radio-86RK 16K", "", "", "", "16K", ""},
         {"Apogey BK-01", "", "", "Intel 8253 timer", "64K", ""},
+        {radio86rk::kPartnerModel, "Soviet KR580VM80A (an Intel 8080), 2 MHz",
+         "Intel 8275 CRTC and 8257 DMA; MCPG colour board, 8 colours", "beeper, Intel 8253 timer", "64K",
+         "cassette, 5.25-inch disks"},
     };
     return kParts;
   }
@@ -1318,28 +1323,42 @@ public:
     static const SettingsSchema kSync = [] {
       SettingsSchema schema;
       schema.add_enum("model", "Model",
-                      "The machine: the Radio-86RK (32K, the default; 16K), the Mikrosha or the Apogey BK-01.",
+                      "The machine: the Radio-86RK (32K, the default; 16K), the Mikrosha, the Apogey BK-01 or "
+                      "the Partner 01.01.",
                       "Radio-86RK",
                       {{"Radio-86RK", "Radio-86RK (32K)"},
                        {"Radio-86RK 16K", "Radio-86RK (16K)"},
                        {"Mikrosha", "Mikrosha"},
-                       {"Apogey BK-01", "Apogey BK-01"}});
+                       {"Apogey BK-01", "Apogey BK-01"},
+                       {radio86rk::kPartnerModel, "Partner 01.01"}});
       schema.add_bool("accelerate", "Accelerate cassette loading",
                       "The monitor's tape input routine takes each block's bytes straight from the RK image instead "
                       "of waiting for the signal's timing loops; the memory loaded is identical. Off, it loads in "
                       "real time.",
                       true);
+      schema.add_bool("disks", "Floppy controller", "The module for two disk drives, with its own ROM.", true)
+          .for_models({radio86rk::kPartnerModel});
+      schema.add_bool("colour_board", "Colour board",
+                      "The MCPG module: characters of a program's own in eight colours, and three voices.", true)
+          .for_models({radio86rk::kPartnerModel});
       return schema;
     }();
     return kSync;
   }
   [[nodiscard]] const SettingsSchema& settings_schema() const override {
-    static const SettingsSchema kSettings{};
+    static const SettingsSchema kSettings = [] {
+      SettingsSchema schema;
+      schema.add_int("volume", "Sound volume", "The beeper and the colour board's three voices.", 50, 0, 100)
+          .for_models({radio86rk::kPartnerModel});
+      schema.add_int("tape_volume", "Tape output volume", "The signal that goes to the cassette recorder.", 0, 0, 100)
+          .for_models({radio86rk::kPartnerModel});
+      return schema;
+    }();
     return kSettings;
   }
   [[nodiscard]] std::span<const FirmwareRequirement> firmware() const override {
     using Status = KnownDump::Status;
-    static const std::vector<FirmwareRequirement> kFirmware{
+    static const std::vector<FirmwareRequirement> kFamily{
         {"radio86rk.bios",
          "Radio-86RK monitor ROM (bios.rom, 2K)",
          true,
@@ -1375,9 +1394,18 @@ public:
          {{"82c5aca63ada5e4533eb0516384aaa7b77a1f8e2", 2048, "Apogey BK-01 character ROM (apogee.fnt)",
            Status::Ideal}}},
     };
+    static const std::vector<FirmwareRequirement> kFirmware = [] {
+      auto list = kFamily;
+      const auto partner = radio86rk::partner_firmware();
+      list.insert(list.end(), partner.begin(), partner.end());
+      return list;
+    }();
     return kFirmware;
   }
   [[nodiscard]] std::unique_ptr<Core> create(const CoreCreateParams& params) const override {
+    if (params.sync_settings.get_string("model") == radio86rk::kPartnerModel) {
+      return radio86rk::make_partner(params);
+    }
     return std::make_unique<Radio86Rk>(params);
   }
   [[nodiscard]] std::map<std::string, std::string> default_bindings() const override {

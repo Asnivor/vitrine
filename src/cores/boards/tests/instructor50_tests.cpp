@@ -62,9 +62,7 @@ TEST_CASE("Instructor 50 switches and lights", "[instructor50]") {
                                         : port == "data"
                                             ? std::vector<std::uint8_t>{0x70, 0xF0}
                                             : std::vector<std::uint8_t>{0x0C, 0x0F, 0xFF, 0xCC, 0x0F, 0xFF};
-    for (const std::uint8_t byte : {0xCC, 0x01, 0x00, 0x1F, 0x00, 0x00}) {
-      program.push_back(byte);
-    }
+    program.insert(program.end(), {0xCC, 0x01, 0x00, 0x1F, 0x00, 0x00});
     machine.insert("program", program, "port.bin");
     machine.run(30);
     press_keys(machine, "RUN");

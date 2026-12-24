@@ -9,7 +9,7 @@ cut from a real ROM.
 |---|---|
 | `<core>/<core>.asm`, `.bin` | the source, and the ROM made from it, which is committed so that the tests need no assembler |
 | `<core>/test.json` | which file stands for which firmware, and the cases: settings, frames, keys, the text that must be there, the digests |
-| `common/` | what several ROMs include: our letters |
+| `common/` | what several ROMs include: our letters (`font.asm`; `font16.asm` for text from a ROM of 16 lines a character), and for Z80 machines a RAM test without a stack and the printing of text |
 | `missing.txt` | the cores without one. It only gets shorter; a test compares it with the cores there are |
 
 ## What a ROM does
@@ -31,4 +31,10 @@ The digests are of every frame's picture and sound, and of the main memory at th
 one platform alone differs, something platform-dependent is in the emulation: mend that, not the digest. `--update` is for a deliberate
 change, and the pictures are looked at again.
 
-`tools/testrom/asm.py` has a file for each processor (`cpu_z80.py`, `cpu_6502.py`, `cpu_8080.py`, `cpu_scmp.py`, `cpu_2650.py`); add one for a new processor.
+`--halves` adds the bytes' high halves after the ROM, for a machine with a PROM for each half (`apple1/apple1.asm` and `tape.asm`).
+
+`--lanes` puts the even bytes first and then the odd ones, for a 68000's two ROMs (`lisa/lisa.asm`).
+
+`tools/testrom/asm.py` has a file for each processor (`cpu_z80.py`, `cpu_6502.py`, `cpu_6800.py`, `cpu_6809.py`,
+`cpu_68000.py`, `cpu_mcs48.py`, `cpu_cop400.py`, `cpu_z8000.py`, `cpu_8080.py`,
+`cpu_scmp.py`, `cpu_2650.py`); add one for a new processor. A source without a `cpu` line is a table, such as a PROM's (`lisa/proms.asm`).

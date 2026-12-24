@@ -120,6 +120,11 @@ Movies depend on this.
   fill alone, which eat pale cases. Look at each on dark and on magenta, and run `python tools/cards/check_cards.py`
   before committing (steps in `ui/models/README.md`).
 
+**Media that start**
+- Every kind of file that a core takes has a known way to start, in the same change that adds the core, slot or extension: a
+  script in `src/host/typing/loading.cpp`, tried with a real file, or a line in `tests/media/starts.txt` that says the machine
+  starts it itself or why it can't. The `[starts]` test fails for one that is missing (`docs/game-shelf.md`).
+
 **Model parts**
 - Every model says what it is built from (`CoreFactory::parts()`: processor, video, sound, memory, media), in the same
   change that adds the model. The start screen shows and searches them ("6502"), and a test checks that none is missing.

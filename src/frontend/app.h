@@ -150,6 +150,9 @@ private:
   void choose_media_file(int slot, bool add_only);
   [[nodiscard]] const std::vector<std::filesystem::path>* recent_entry(int slot, int entry) const;
   // Files (one, or a set chosen together) into a slot through host::load_media_set.
+  // Files that the user chose for a slot: they go in, or the machine restarts and starts them (the setting
+  // "insert_media"). True: it restarted.
+  bool put_in(std::size_t slot, std::vector<std::filesystem::path> paths);
   void insert_media_files(std::size_t slot, std::vector<std::filesystem::path> paths, bool add_only = false);
   // Files dropped together: movies and firmware one by one, media as one set per slot.
   void handle_dropped_files(const std::vector<std::filesystem::path>& paths);
@@ -366,7 +369,15 @@ private:
   void select_game(int row);
   void pick_game_model(const std::string& core, const std::string& model);
   void play_game();
-  void start_game(const host::ShelfGame& game, const emu::CoreFactory& factory, emu::SettingsValues sync);
+  // `type`: with what its user would type, whatever the setting says.
+  void start_game(const host::ShelfGame& game, const emu::CoreFactory& factory, emu::SettingsValues sync,
+                  bool type = false);
+  // The machine that is on restarts, set up as it is, with these files in, and starts them.
+  void run_files(const std::vector<std::filesystem::path>& files);
+  // The same for what is in a slot already.
+  void run_slot(std::size_t slot);
+  // The files behind a slot's queue, the one that is in first; empty when that came from no file.
+  [[nodiscard]] std::vector<std::filesystem::path> slot_files(std::size_t slot) const;
   // A game's file, or the disks of one, on the machine they are for, as the shelf would start them.
   void play_files(const std::vector<std::filesystem::path>& files);
   [[nodiscard]] emu::SettingsValues machine_sync(const emu::CoreFactory& factory) const;

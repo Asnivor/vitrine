@@ -11,10 +11,8 @@ archimedes
 atari800
 atarist
 atom
-basicmaster
 bbcmicro
 bk
-bml3
 c128
 c16
 c64
@@ -26,6 +24,7 @@ crvision
 dai
 dragon
 dragonbeta
+dvk
 einstein
 electron
 elf2
@@ -37,8 +36,6 @@ fp1100
 galaksija
 hector
 ibmpc
-jr100
-jr200
 jukebox
 kaypro
 kc85
@@ -99,6 +96,7 @@ trs80
 tutor
 tvc
 uknc
+ut88
 vector06
 vg5000
 vic20

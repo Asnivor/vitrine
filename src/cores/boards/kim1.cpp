@@ -148,7 +148,7 @@ void draw_board(BoardPanel& panel) {
     }
   }
   board.box(0, 366, 34, 262, 0, {10, 12, 10}); // where the board is cut away between them
-  for (const Point corner : {Point{62, 26}, {746, 26}, {62, 974}, {746, 974}}) {
+  for (const Point corner : {Point{62, 26}, Point{746, 26}, Point{62, 974}, Point{746, 974}}) {
     board.hole(corner, 11);
   }
 
@@ -174,7 +174,8 @@ void draw_board(BoardPanel& panel) {
   board.text("MOS TECHNOLOGY", {675, 186}, 10, kPrint);
   // capacitors: the long yellow ones lying about the tape's circuits
   constexpr Colour kYellow{216, 200, 120};
-  for (const Point place : {Point{360, 196}, {558, 214}, {214, 724}, {450, 706}, {470, 838}, {358, 818}, {104, 820}}) {
+  for (const Point place : {Point{360, 196}, Point{558, 214}, Point{214, 724}, Point{450, 706}, Point{470, 838},
+                            Point{358, 818}, Point{104, 820}}) {
     board.shaded_box(place.x, place.y, 20, 84, 5, kYellow, {164, 148, 82});
   }
   board.shaded_box(258, 770, 84, 20, 5, kYellow, {164, 148, 82});
@@ -252,7 +253,7 @@ public:
   explicit Kim1(const CoreCreateParams& params)
       : BoardMachine({"KIM-1", "kim1", kClockHz, kFrameCycles, kDigits, static_cast<int>(kDigits) + 1, kPictureWidth,
                       kPictureHeight, kBoardGreen},
-                     keyboard_rows(), {"kim", "hex", "ptp", "txt", "bin", "prg"}, read_program),
+                     keyboard_rows(), {"hex", "ptp", "txt", "bin", "prg"}, read_program),
         memory_(memory_of(params.sync_settings.get_string("ram"))), link_{this},
         cpu_(link_, devices::M6502Variant::Nmos6502), cassette_({"kim"}, read_cassette, clock_, kClockHz),
         debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
@@ -341,13 +342,6 @@ private:
   }
 
   static Program read_program(std::span<const std::uint8_t> image, std::string_view /*name*/) {
-    if (devices::is_kim_tape(image)) {
-      const devices::KimTape tape = devices::read_kim_file(image);
-      Program program;
-      program.blocks.push_back({tape.address, tape.data});
-      check_program(program);
-      return program;
-    }
     return program_or_bytes(image, kUsualStart);
   }
 

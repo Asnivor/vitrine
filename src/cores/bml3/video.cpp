@@ -24,6 +24,15 @@ constexpr std::uint32_t kBlack = 0xFF000000;
 constexpr std::array<std::uint32_t, 8> kColours = {kBlack,     0xFF0000FF, 0xFFFF0000, 0xFFFF00FF,
                                                    0xFF00FF00, 0xFF00FFFF, 0xFFFFFF00, 0xFFFFFFFF};
 
+// Which of the S1's sixteen colours it is; the Level 3's eight are among them.
+int colour_number(std::uint32_t pixel) {
+  int number = 0;
+  while (number < 15 && S1Picture::colour_of(number) != pixel) {
+    ++number;
+  }
+  return number;
+}
+
 } // namespace
 
 Video::Video() : pixels_(static_cast<std::size_t>(kWidth) * kLines * 2, kBlack) {}
@@ -229,6 +238,24 @@ std::size_t Video::pattern_colour(std::uint8_t value, int line, int dot) const {
   return colour;
 }
 
+// A field leaves the other one's rows as they are, so an interlaced picture belongs to the state: four bits a dot.
+void Video::sync_fields(emu::StateArchive& archive) {
+  std::vector<std::uint8_t> packed;
+  if (two_fields_ && !archive.is_reading()) {
+    packed.reserve(pixels_.size() / 2);
+    for (std::size_t dot = 0; dot < pixels_.size(); dot += 2) {
+      packed.push_back(static_cast<std::uint8_t>(colour_number(pixels_[dot]) << 4 | colour_number(pixels_[dot + 1])));
+    }
+  }
+  archive.sync_vector("fields", packed);
+  if (archive.is_reading() && packed.size() == pixels_.size() / 2) {
+    for (std::size_t dot = 0; dot < pixels_.size(); dot += 2) {
+      pixels_[dot] = S1Picture::colour_of(packed[dot / 2] >> 4);
+      pixels_[dot + 1] = S1Picture::colour_of(packed[dot / 2] & 0x0F);
+    }
+  }
+}
+
 emu::VideoView Video::view() const {
   constexpr int kVirtualHeight = kWidth * 3 / 4;
   const int rows = two_fields_ ? 2 : 1;
@@ -255,6 +282,7 @@ void Video::sync_state(emu::StateArchive& archive) {
     archive.sync("place", place_);
     archive.sync("cursor", cursor_);
     crtc_.sync_state(archive);
+    sync_fields(archive);
   });
 }
 

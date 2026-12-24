@@ -899,6 +899,7 @@ private:
     };
     if (s1_) {
       add("RAM", s1_->ram);
+      add("Upper RAM", s1_->upper_ram);
       add("Text RAM", s1_->picture.text);
       add("Text colours", s1_->picture.text_colours);
       add("Blue plane", s1_->picture.planes[0]);

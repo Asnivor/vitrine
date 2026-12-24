@@ -177,28 +177,28 @@ void draw_keyboard(BoardPanel& panel) {
   for (std::size_t row = 0; row < rows.size(); ++row) {
     double x = 34 + static_cast<double>(rows[row].indent) * kPitch;
     for (const MatrixKey& source : rows[row].keys) {
-      BoardPanel::Key key;
-      key.control = source.control;
-      key.label = source.label;
-      key.second = source.shifted;
-      key.x = x;
-      key.y = kKeyboardTop + 18 + static_cast<double>(row) * 63;
-      key.width = static_cast<double>(source.width) * kPitch - kGap;
-      key.height = kKeyHeight;
-      key.label_height = 20;
-      key.cap = {232, 228, 212};
-      key.ink = {36, 34, 32};
+      BoardPanel::Key made;
+      made.control = source.control;
+      made.label = source.label;
+      made.second = source.shifted;
+      made.x = x;
+      made.y = kKeyboardTop + 18 + static_cast<double>(row) * 63;
+      made.width = static_cast<double>(source.width) * kPitch - kGap;
+      made.height = kKeyHeight;
+      made.label_height = 20;
+      made.cap = {232, 228, 212};
+      made.ink = {36, 34, 32};
       x += static_cast<double>(source.width) * kPitch;
-      if (key.control == "Switch STEP") {
-        key.kind = BoardPanel::Key::Kind::Slide;
-        key.y += 20;
-        key.height = 30;
-        board.text("RUN", {key.x + 28, key.y - 10}, 10, kPrint);
-        board.text("STEP", {key.x + key.width - 28, key.y - 10}, 10, kPrint);
-      } else if (key.control == "Key RESET") {
-        key.cap = {176, 52, 44};
+      if (made.control == "Switch STEP") {
+        made.kind = BoardPanel::Key::Kind::Slide;
+        made.y += 20;
+        made.height = 30;
+        board.text("RUN", {made.x + 28, made.y - 10}, 10, kPrint);
+        board.text("STEP", {made.x + made.width - 28, made.y - 10}, 10, kPrint);
+      } else if (made.control == "Key RESET") {
+        made.cap = {176, 52, 44};
       }
-      panel.add_key(key);
+      panel.add_key(made);
     }
   }
 }
@@ -281,11 +281,8 @@ struct Link {
   void write(std::uint16_t address, std::uint8_t value);
 };
 
-std::vector<devices::TapeBlock> read_cassette(std::span<const std::uint8_t> image, std::string_view /*name*/) {
-  if (!devices::is_kim_tape(image)) {
-    throw devices::TapeFormatError("The AIM-65 takes .kim tape files, and WAV or CSW recordings.");
-  }
-  return devices::read_kim_tape(image);
+std::vector<devices::TapeBlock> read_cassette(std::span<const std::uint8_t> /*image*/, std::string_view /*name*/) {
+  throw devices::TapeFormatError("The AIM 65's tapes are WAV or CSW recordings. A .kim file goes in the program slot.");
 }
 
 // A ROM that can be in a socket from the start.
@@ -322,7 +319,7 @@ public:
             {"AIM-65", "aim65", kClockHz, kFrameCycles, kCharacters, 1, kPictureWidth, kPictureHeight, kBoardGreen},
             keyboard_rows(), {"hex", "ptp", "txt", "kim", "bin", "prg"}, read_program),
         ram_(static_cast<std::size_t>(std::stoi(params.sync_settings.get_string("ram"))) * 1024), link_{this},
-        cpu_(link_, devices::M6502Variant::Nmos6502), cassette_({"kim"}, read_cassette, clock_, kClockHz),
+        cpu_(link_, devices::M6502Variant::Nmos6502), cassette_({}, read_cassette, clock_, kClockHz),
         debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
         bus_([this](std::uint16_t address) { return peek(address); },
              [this](std::uint16_t address, std::uint8_t value) { poke(address, value); }),

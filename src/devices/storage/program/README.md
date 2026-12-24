@@ -8,6 +8,7 @@ core puts it into memory, and the media library shows it (`src/media/contents/pr
 | Folder | Files | Where it came from |
 |---|---|---|
 | `amsdos/` | the header AMSDOS gives an Amstrad CPC's files | Vitrine's own; was `src/cores/amstradcpc/media.cpp` |
+| `apple1/` | the Apple 1's `.snp`, and the Woz Monitor's text (`.txt`, `.mon`, `.hex`) | Vitrine's own, the `.snp` as MAME's `apple1.cpp` (BSD-3-Clause) documents it |
 | `atari_dos/` | the Atari 8-bit's `.xex`, `.com`, `.exe`, `.obx` | Vitrine's own |
 | `atom_atm/` | the Acorn Atom's `.atm` | Vitrine's own; was in the core |
 | `headersave/` | the Z 1013's `.z80`, `.z13` and `.tap` | Vitrine's own; was `src/cores/z1013/headersave.cpp` |
@@ -20,4 +21,4 @@ core puts it into memory, and the media library shows it (`src/media/contents/pr
 | `comx/` | the COMX-35's `.comx`, the Pecoms' `.pecom` and the TMC-600's `.tmc600` | the files themselves |
 | `memory_image/` | memory as text: Intel HEX, MOS paper tape and typed listings | the makers' descriptions |
 
-The tests are the cores' own, `trs80_cmd/tests`, `tests/unit/media/snapshot_tests.cpp` (`vz`) and `tests/unit/media/program_tests.cpp`.
+The tests are the cores' own, `apple1/tests`, `trs80_cmd/tests`, `tests/unit/media/snapshot_tests.cpp` (`vz`) and `tests/unit/media/program_tests.cpp`.

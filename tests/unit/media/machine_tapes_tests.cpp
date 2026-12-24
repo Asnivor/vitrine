@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "devices/storage/tape/formats/ondra_tap/ondra_tap.h"
 #include "media/filesystems/filing_system.h"
 #include "media/medium/medium.h"
 
@@ -183,6 +184,10 @@ TEST_CASE("Media: a Radio-86RK program's addresses may have either byte first", 
     add(t, numbers(100));
     word(t, 0);
     check_one(t, low_first ? "a.rks" : "a.rk", "rk", "program", numbers(100));
+    if (!low_first) {
+      t.insert(t.begin(), 0xE6); // the end of the leader, which the UT-88's files keep
+      check_one(t, "a.pki", "rk", "program", numbers(100));
+    }
   }
 }
 
@@ -263,6 +268,37 @@ TEST_CASE("Media: a PMD 85's tape gives its programs' names, kinds and bytes", "
   CHECK(files[1].name == "GAME");
   CHECK(files[1].kind == "code &1000, number 02");
   CHECK(files[1].bytes == numbers(100));
+}
+
+TEST_CASE("Media: an IQ 151's machine code gives its addresses and bytes", "[media][tape]") {
+  Bytes t;
+  constexpr std::string_view kText = ":02100000AABB89\r:01100400CC1F\r:00100001EF\r";
+  t.insert(t.end(), kText.begin(), kText.end());
+  const auto files = files_of(t, "a.mon");
+  REQUIRE(files.size() == 1);
+  CHECK(files[0].name == "program");
+  CHECK(files[0].bytes == Bytes{0xAA, 0xBB, 0, 0, 0xCC});
+}
+
+TEST_CASE("Media: an Ondra's programs give their addresses and bytes", "[media][tape]") {
+  const Bytes program = {1, 0x00, 0x46, 3, 0, 0xAA, 0xBB, 0xCC, 2, 0x01, 0x46};
+  auto files = files_of(program, "a.bin");
+  REQUIRE(files.size() == 1);
+  CHECK(files[0].name == "4600");
+  CHECK(files[0].bytes == Bytes{0xAA, 0xBB, 0xCC});
+  files = files_of(devices::ondra_tap_of_program(program, "game.bin"), "a.tap");
+  REQUIRE(files.size() == 1);
+  CHECK(files[0].name == "GAME.K");
+  CHECK(files[0].bytes == program);
+}
+
+TEST_CASE("Media: an A 5105's program is one file", "[media][tape]") {
+  // 10 END, then the end
+  const Bytes program = {0xFF, 0x07, 0x80, 0x0A, 0x00, 0x81, 0x00, 0x00, 0x00};
+  const auto files = files_of(program, "game.bas");
+  REQUIRE(files.size() == 1);
+  CHECK(files[0].format == "a5105bas");
+  CHECK(files[0].bytes == program);
 }
 
 TEST_CASE("Media: a Basic Master's tape gives its files, put together from their records", "[media][tape]") {
@@ -385,7 +421,8 @@ TEST_CASE("Media: a Basic Master Level 3's tape gives its files without their fr
 TEST_CASE("Media: a small machine's tape cut anywhere is never read past its end", "[media][tape]") {
   for (const std::string_view format : {"t64", "p00", "kcc", "kctap", "sss", "k7",  "mzf",   "ptp",   "pri",   "gtp",
                                         "cmt", "t88", "p6",  "rk",    "rko", "mtx", "zx81p", "zx81n", "zx80o", "lvt",
-                                        "phc", "pmdtape", "jr100prg", "bmjrtape", "bmjrsrec", "l3", "cjr"}) {
+                                        "phc", "pmdtape", "jr100prg", "bmjrtape", "bmjrsrec", "l3", "cjr", "iq151hex",
+                                        "ondratap", "ondrabin", "a5105bas"}) {
     for (const int fill : {0x00, 0x01, 0x10, 0x3A, 0x80, 0xD1, 0xD3, 0xFF}) {
       for (std::size_t size = 0; size < 200; ++size) {
         const Bytes image(size, static_cast<std::uint8_t>(fill));

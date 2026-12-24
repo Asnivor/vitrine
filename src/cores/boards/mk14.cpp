@@ -196,7 +196,7 @@ void draw_board(BoardPanel& panel) {
 
   // the black keypad under its plate, and the reset button that people added beside it
   board.shaded_box(24, 628, 428, 356, 6, {30, 30, 32}, {16, 16, 18});
-  for (const Point corner : {Point{44, 650}, {432, 650}, {432, 962}}) {
+  for (const Point corner : {Point{44, 650}, Point{432, 650}, Point{432, 962}}) {
     board.disc(corner, 13, {222, 222, 210});
   }
   board.box(136, 630, 204, 22, 0, {236, 236, 228});

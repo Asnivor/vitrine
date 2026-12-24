@@ -16,10 +16,22 @@ namespace vitrine::cores::bml3 {
 class S1Picture {
 public:
   static constexpr std::size_t kTextSize = 0x1000;
-  static constexpr std::size_t kPlaneSize = 0xC000; // of which the first 16K can be shown
+  static constexpr std::size_t kPlaneSize = 0x4000;
   static constexpr std::size_t kPlanes = 3; // blue, red and green, when the palette is the ROM's
   static constexpr int kDots = 8;           // in one of the CRTC's characters
   using Dots = std::array<std::uint32_t, kDots>;
+
+  // Bits 2, 1 and 0 are green, red and blue, and bit 3 makes them brighter. How bright either is on Hitachi's monitor
+  // is an estimate.
+  [[nodiscard]] static constexpr std::uint32_t colour_of(int value) {
+    const bool bright = (value & 8) != 0;
+    const std::uint32_t on = bright ? 0xFF : 0xAA;
+    const std::uint32_t off = value == 8 ? 0x55 : 0x00;
+    const std::uint32_t red = (value & 2) != 0 ? on : off;
+    const std::uint32_t green = (value & 4) != 0 ? on : off;
+    const std::uint32_t blue = (value & 1) != 0 ? on : off;
+    return 0xFF000000 | red << 16 | green << 8 | blue;
+  }
 
   void power_on();
   void reset();

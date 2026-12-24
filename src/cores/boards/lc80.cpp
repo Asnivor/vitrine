@@ -124,13 +124,17 @@ void draw_board(BoardPanel& panel) {
   board.box(26, 26, kPictureWidth - 52, kPictureHeight - 52, 3, kBoardBrown);
   for (int track = 0; track < 7; ++track) {
     const double y = 470 + track * 11;
-    board.line({54, y}, {150 + track * 9, y}, 3, kTrack);
-    board.line({150 + track * 9, y}, {180 + track * 9, y + 60}, 3, kTrack);
-    board.line({180 + track * 9, y + 60}, {470, y + 60}, 3, kTrack);
-    board.line({54, 690 + track * 11}, {240 + track * 12, 690 + track * 11}, 3, kTrack);
-    board.line({240 + track * 12, 690 + track * 11}, {300 + track * 12, 820}, 3, kTrack);
+    const double bend = 150 + track * 9;
+    board.line({54, y}, {bend, y}, 3, kTrack);
+    board.line({bend, y}, {bend + 30, y + 60}, 3, kTrack);
+    board.line({bend + 30, y + 60}, {470, y + 60}, 3, kTrack);
+    const double lower = 690 + track * 11;
+    const double turn = 240 + track * 12;
+    board.line({54, lower}, {turn, lower}, 3, kTrack);
+    board.line({turn, lower}, {turn + 60, 820}, 3, kTrack);
   }
-  for (const Point corner : {Point{46, 46}, {854, 46}, {46, 400}, {854, 400}, {46, 954}, {854, 954}}) {
+  for (const Point corner :
+       {Point{46, 46}, Point{854, 46}, Point{46, 400}, Point{854, 400}, Point{46, 954}, Point{854, 954}}) {
     board.disc(corner, 11, {190, 190, 186});
     board.line({corner.x - 7, corner.y}, {corner.x + 7, corner.y}, 3, {70, 70, 70});
   }
@@ -452,7 +456,9 @@ private:
     case 0x0C:
       ctc_.write(port & 3, value, clock_);
       break;
-    case 0x14: pio_.write(port & 3, value); break;
+    case 0x14:
+      pio_.write(port & 3, value);
+      break;
     case 0x18:
       key_pio_.write(port & 3, value);
       break;
