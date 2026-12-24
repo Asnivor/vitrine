@@ -4378,7 +4378,7 @@ void App::run_frames(int count, bool with_audio, bool direct, bool racing) {
       } else if (options_.pause_screen.starts_with("media:recent:")) {
         open_media();
         ui_->media().open_recent(std::atoi(options_.pause_screen.c_str() + 13));
-      } else if (options_.pause_screen.starts_with("media:run:")) { // as its Restart and run button does
+      } else if (options_.pause_screen.starts_with("media:run:")) { // as its Run button does
         run_slot(static_cast<std::size_t>(std::atoi(options_.pause_screen.c_str() + 10)));
       } else if (options_.pause_screen.starts_with("reshoot:")) {  // with that movie
         open_reshoot(options_.pause_screen.substr(8));

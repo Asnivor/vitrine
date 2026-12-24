@@ -56,7 +56,7 @@ off. From the command line, `--game` types by itself, `--type SCRIPT` types some
 
 ## Starting what is put into a machine
 
-- **The media screen's "Restart and run"** restarts the machine as it is set up, with what is in that slot, and types what
+- **The media screen's "Run"** restarts the machine as it is set up, with what is in that slot, and types what
   starts it, whatever the setting above says. It shows for media that came from a file.
 - **Settings > Vitrine > "Media you insert":** "Insert only" (the default), or "Restart and run it". That goes for the first
   medium only: a disk changed in a game, and anything put in while a movie records or plays, never restarts the machine.
