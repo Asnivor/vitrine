@@ -684,9 +684,9 @@ bool is_machine_tape(std::string_view format, View d) {
             (format == "cmt" && d[0] == 0x3A && d[4] == 0x3A && static_cast<std::uint8_t>(d[1] + d[2] + d[3]) == 0));
   }
   if (format == "rk") {
-    d = after_rk_sync(d);
-    size = d.size();
-    return size > 8 && (rk_fits(big_word(d, 0), big_word(d, 2), size) || rk_fits(word(d, 0), word(d, 2), size));
+    const View file = after_rk_sync(d);
+    return file.size() > 8 && (rk_fits(big_word(file, 0), big_word(file, 2), file.size()) ||
+                               rk_fits(word(file, 0), word(file, 2), file.size()));
   }
   if (format == "rko") {
     return size > 80 && d[72] == 0xE6 && std::ranges::all_of(d.subspan(8, 64), [](auto b) { return b == 0; });
