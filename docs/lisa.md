@@ -132,13 +132,14 @@ What was tried, on 2026-12-24 unless it says otherwise:
 | `1` | Office System 1.0 on a ProFile | the desktop; the front switch puts everything away and turns the machine off, and starts it again |
 | `1` | its LisaDraw master, a Twiggy disk | shown on that desktop |
 | `1` | Pascal Workshop 1.0, disk 1 of 3 | the Office System calls it damaged, repairs it when asked, and then shows it |
-| `2-5` | Office System 2.0, Workshop 2.0 | start (an earlier build) |
-| `2-10` | Office System 3.1 | installs from its five disks and reaches the desktop (an earlier build) |
+| `2-5` | Office System 2.0 | its first disk starts and offers to install |
+| `2-5` | Workshop 2.0 | starts (an earlier build) |
+| `2-10` | Office System 3.1 | its first disk starts and offers to install; it installs from its five disks and reaches the desktop (an earlier build) |
 | `2-10` | Workshop 3.0 | installs with a hard disk; stopped by hand after its second disk of nine |
 | `2-10` | Xenix 3.0 | `hdinit` prepares the hard disk, `pf(0,0)xenix` starts from it, and it asks for its distribution disks, which weren't tried |
 | `xl` | MacWorks XL 3.0 | the Finder, with the 400K drive and with the 800K one, both from 400K disks |
 | `xl` | its Hard Disk Install | completes, and MacWorks then starts from the hard disk. The System Folder has to be copied there by hand, which wasn't tried: without it, the Macintosh's error 0F0064 |
-| `2-10` | LisaTest 3.0 | the diskette drive's, the I/O board's and the memory boards' tests pass; see *Open* for the CPU board's |
+| `2-10` | LisaTest 3.0 | the tests of the CPU board, the I/O board, the memory boards and the diskette drive pass |
 
 A system writes on its disks as it uses them, and knows them by it: when the installer asks for disk 1 again, choose the
 one that is already in the drive's queue. A fresh copy of its image isn't the disk that it knows.
@@ -184,8 +185,6 @@ drive's controller. The tests with the real firmware have the disks.
 - Office System 3.0's picture is garbled on the XL.
 - No 800K disk has been read in the XL's 800K drive: MacWorks XL 3.0 didn't start System 3.0's. Whether the drive or
   this MacWorks is the reason isn't known.
-- LisaTest's CPU board test passed its MMU part and failed the video one before I/O accesses had their wait. It has not
-  been run since.
 - The Lisa's expansion slots are empty: no parallel card, so one hard disk.
 
 ## Speed
