@@ -1014,7 +1014,8 @@ Recognised by_registry(const std::filesystem::path& path, std::string_view name,
       }
     }
   }
-  if (cores.empty()) {
+  // a name the tables have, and left without an answer, says too little by itself
+  if (cores.empty() && std::ranges::find(extensions(), ext, &ExtensionCores::extension) == extensions().end()) {
     cores = cores_by_registry_name(ext);
   }
   const auto folder = folder_core(path);

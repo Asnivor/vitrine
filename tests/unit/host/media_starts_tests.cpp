@@ -50,9 +50,8 @@ std::map<std::string, std::set<std::string>> listed() {
 
 } // namespace
 
-// Hidden until tests/media/starts.txt is filled in (docs/backlog.md, 52).
 // Of every medium that a core takes, in each of its presets, it is known how it starts (docs/game-shelf.md).
-TEST_CASE("Every core's media have a way to start, or a line that says why not", "[.starts]") {
+TEST_CASE("Every core's media have a way to start, or a line that says why not", "[typing][starts]") {
   static host::FirmwareManager fw(kSource / "tests/data/local/firmware", kSource / "firmware");
   const auto lines = listed();
   for (const auto* f : cores::all_cores()) {
