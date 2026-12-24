@@ -6,7 +6,15 @@ run RT-11, called ОС ДВК or РАФОС there.
 
 ## 1. Status
 
-Written 2026-12-24. **Not compiled or run yet**: everything below comes from reading, and this section will say what works.
+All three models run real software since 2026-12-24, checked by their pictures. Nothing was compared with a real machine.
+
+| Model | What ran |
+|---|---|
+| DVK-1 | BASIC and FOCAL in ROM, a sum in each; the console; the terminal's beeper |
+| DVK-2 | RT-11SJ V05.01 from an RX01 disk: `DIR`, deleting and copying a file |
+| DVK-3 | RT-11SJ V05.01 from an 800K disk, copying a file and running the copy; Tetris, Xonix, Chess; with graphics Land (played), Lands, Garden and Digger; BASIC |
+
+`ZMEJ` on the DVK-3's disk shows a black picture for as long as it was left running (four minutes): open.
 
 ## 2. The DVK-3's hardware as emulated
 

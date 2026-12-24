@@ -513,7 +513,8 @@ public:
                     "It takes the place of 8K of the memory, which RT-11 then can't use: leave it out to start a disk.", "none",
                     {{"basic", "BASIC"}, {"focal", "FOCAL"}, {"none", "None"}})
           .for_models({dvk::kModel1, dvk::kModel2});
-      schema.add_bool("timer", "50 Hz timer", "The switch for the clock's interrupts.", true);
+      schema.add_bool("timer", "50 Hz timer",
+                      "The switch for the clock's interrupts. BASIC in ROM needs it off: its own code lies at their vector.", true);
       schema.add_bool("graphics", "Graphics card", "The KGD, 400x286 dots over the text.", true)
           .for_models({dvk::kModel3});
       return schema;
@@ -583,10 +584,12 @@ public:
     return bindings;
   }
 
-  std::vector<std::string> per_model_sync_keys() const override { return {"rom", "start"}; }
+  std::vector<std::string> per_model_sync_keys() const override { return {"rom", "start", "timer"}; }
   std::map<std::string, SettingValue> model_sync_defaults(std::string_view model) const override {
     if (model == dvk::kModel1) {
-      return {{"rom", SettingValue(std::string("basic"))}, {"start", SettingValue(std::string("rom"))}};
+      return {{"rom", SettingValue(std::string("basic"))},
+              {"start", SettingValue(std::string("rom"))},
+              {"timer", SettingValue(false)}};
     }
     return {};
   }

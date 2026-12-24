@@ -203,7 +203,9 @@ CSW through `MediaBay::written`.
 The Partner 01.01 (1987) has 64K of RAM, a monitor, an assembler and BASIC in ROM, and slots for modules. It is a class of its
 own, `src/cores/radio86rk/partner.cpp`, built from `src/cores/shared`; the other models' code is unchanged.
 
-**Status:** written, waiting for its first build. Nothing below has been checked against a real machine.
+**Status:** since 2026-12-24 the monitor, BASIC in ROM and tapes run: Exolon, Night Rally and Press in colour, Pac-Man, Digger,
+Клад and Пасьянс. CP/M's start from a disk waits for the build with the WD1793's last byte corrected. Nothing below has been
+checked against a real machine.
 
 - **Clocks.** The 8080 and the colour board's 8253 run at 2 MHz, the 8275 and the 8257 at 1.5 MHz. A frame ends as the 8275's
   vertical retrace begins, so its length follows what the program sets: 49.4 Hz from the monitor (98 characters by 310

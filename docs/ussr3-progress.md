@@ -4,9 +4,9 @@ Working notes, removed in the last commit. Branch `cl/ussr3`, merged with `merge
 `read_stack` and `write_stack`, used by the quasi-disk).
 
 Merged with `merge/night` b0ccba6. `src/cores/shared/machine_base.h` is `cl/japan68`'s, unchanged (`end_frame(flags, cycles)`).
-Nothing here has been compiled, run or tested yet.
+First build: 337fa2e (299 passed, 7 failed). The fixes for those seven are in, waiting for the second build.
 
-## Done (not built yet)
+## Done
 - Core `ut88`: UT-88, its first module, Micro-80 (two monitors), Radio-99DM, Kristall-2. Tests in `src/cores/ut88/tests`.
 - Its registry and CMake entries, shelf names, loading lines, monitor, key colours, firmware rows, notices and `docs/ut88.md`.
 - The media tool knows `rku`, `rk8`, `pki` (with its leading E6), `ramdisk` and `cpm`.
@@ -23,14 +23,13 @@ Nothing here has been compiled, run or tested yet.
 - Left out: the MS 7004's own ROM (its 8035 needs an 8243, which isn't modelled) and the Irisha (no software).
 
 ## Next step
-The first build: `[ut88],[radio86rk],[dvk],[kmd],[rx01],[ie15],[k1801vm1],[uknc],[bk],[media],[shelf],[typing],[input],[allcores],[presets]`.
-Look at the Partner's picture (the character ROM's bank order is worked out, not seen), its colour tapes and its sound, and at
-the DVK-1, 2 and 3. Then `ut88`'s §8.
+The second build, with the same filter and `[tape],[rk_cas],[floppy]`. Then look at the Partner's CP/M (E2), at `--game` on a
+real file of each kind, and at the Kristall-2's tapes; then `docs/remaining-machines.md`, the full suite and a debug build.
 
 ## Open questions
 - `dvk/disks/rt11sj-dx.dsk` is made by a script from the files of the DVK-3's disk; no real DVK-2 disk was found.
 - The Micro-80's vertical blanking length isn't in the article; 320 lines are assumed.
-- Radio-99DM, Kristall-2 and the first module stay only if real software runs on them.
+- `ZMEJ` on the DVK-3 stays black.
 
 ## Local data
 ROMs in `tests/data/local/firmware/ut88`, media in `tests/data/local/ut88`.
