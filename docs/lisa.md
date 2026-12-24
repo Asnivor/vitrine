@@ -49,7 +49,7 @@ register is the serial number, a bit at a time from the video PROM as the pictur
 | Address | What |
 |---|---|
 | 0000-BFFF | the three expansion slots, empty |
-| C001-C7FF, odd | the 6504's memory. C181-C1FF is the parameter memory that a battery keeps |
+| C000-C7FF, a byte in each word | the 6504's memory. C181-C1FF is the parameter memory that a battery keeps |
 | D241, D243 | SCC control, channels B and A |
 | D245, D247 | SCC data |
 | D901 + 8n | the parallel port's VIA |
@@ -59,6 +59,8 @@ register is the serial number, a bit at a time from the video PROM as the pictur
 | F000 | the address of a parity error, over 32 |
 | F801 | status: parity error, retrace, the picture's and the sync's level now |
 
+The I/O board decodes no data strobe, so a byte at the even address beside each of these reaches the same chip.
+
 Interrupts are autovectored: 7 parity error or the NMI key, 6 SCC, 2 the COP421's VIA, 1 the parallel VIA, the disk
 controller and the vertical retrace.
 
@@ -66,8 +68,11 @@ controller and the vertical retrace.
 
 - A crystal of 20.37504 MHz gives the dots; the 68000 has a quarter of it. Every four clocks are one video fetch and
   one place for a memory cycle to start, so an instruction that would start one between waits.
-- The raster is a walk through a PROM, a state for each sixteen dots. The Lisa's frame is 21,224 states (379 lines, 60.00 Hz), the
-  XL's 21,600 (450 lines, 58.96 Hz). The boot ROM and MacWorks read the sync back, so the PROM is played and not summarised.
+- The raster is a walk through a PROM, a state for each sixteen dots. The Lisa's frame is 21,224 states (379 lines,
+  60.00 Hz), the XL's 21,600 (450 lines, 58.96 Hz). The boot ROM and MacWorks read the sync back, so the PROM is played
+  and not summarised. The PROM alone would end the frame eight lines sooner; the end also waits for a line of the
+  picture's address, chosen because it gives exactly the 379 lines and the 60 Hz of Apple's *Lisa Hardware Manual*
+  (1982). The processor board's drawing hasn't been seen, so the XL's length rests on the same rule and isn't confirmed.
 - On the Lisa 1 and the 2/5 an access to a VIA waits for the 68000's E clock.
 
 ## The disk controller
