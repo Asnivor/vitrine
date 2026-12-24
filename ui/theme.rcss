@@ -2263,6 +2263,35 @@ body .dropdown-sheet {
 .osk.kaypro .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 14dp; font-size: 8dp; text-align: center; }
 .osk.kaypro .lg-top1 { left: 6dp; top: 3dp; font-size: 9dp; }
 
+/* The Xerox 820's: off-white keys, the control keys brown-grey, in a cream case */
+.osk.xerox820 { background-color: #d6cfbdf5; border-color: #a9a18d; }
+.osk.xerox820 .osk-row { height: 44dp; }
+.osk.xerox820 .osk-key {
+  height: 40dp; border-radius: 3dp; color: #34302a; background-color: #f0ece1;
+  border: 1dp #fbf8f0; border-bottom-color: #a59d8b; border-right-color: #c5bdab;
+}
+.osk.xerox820 .osk-key:hover { background-color: #fbf8ef; }
+.osk.xerox820 .osk-key.modifier { color: #f7f4ea; background-color: #857b6c; border-color: #9c9282; border-bottom-color: #595145; }
+.osk.xerox820 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.xerox820 .lg-main1 { left: 5dp; bottom: 3dp; font-size: 14dp; }
+.osk.xerox820 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 14dp; font-size: 7dp; text-align: center; }
+.osk.xerox820 .lg-top1 { left: 5dp; top: 2dp; font-size: 9dp; }
+.osk.xerox820 .lg-topright1 { right: 5dp; top: 2dp; font-size: 8dp; }
+
+/* A terminal's keyboard, of no maker's: dark keys in a grey case */
+.osk.terminal { background-color: #8f9296f5; border-color: #6a6d71; }
+.osk.terminal .osk-row { height: 46dp; }
+.osk.terminal .osk-key {
+  height: 42dp; border-radius: 4dp; color: #f1f1ee; background-color: #37393d;
+  border: 1dp #515459; border-bottom-color: #1c1d20; border-right-color: #28292c;
+}
+.osk.terminal .osk-key:hover { background-color: #484b50; }
+.osk.terminal .osk-key.modifier { background-color: #55595f; border-color: #70747b; border-bottom-color: #303236; }
+.osk.terminal .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.terminal .lg-main1 { left: 6dp; bottom: 4dp; font-size: 15dp; }
+.osk.terminal .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 14dp; font-size: 8dp; text-align: center; }
+.osk.terminal .lg-top1 { left: 6dp; top: 3dp; font-size: 9dp; }
+
 /* Epson's HASCI keyboard: cream keys in a beige case, the named function keys grey-brown and STOP red */
 .osk.qx10 { background-color: #cfc6b0f5; border-color: #a79d86; }
 .osk.qx10 .osk-row { height: 42dp; }

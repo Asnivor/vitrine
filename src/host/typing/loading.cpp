@@ -982,6 +982,9 @@ constexpr Loading kLoading[] = {
     {"tmc600", "", kTapes, "~110C~60PLOAD\n"},
     {"osborne", "executive", "cpm dsk img imd td0 hfe d88 scp", "~350\n"}, // after its self-test
     {"osborne", "", "cpm dsk img imd td0 hfe d88 scp", "~200\n"}, // the ROM asks for Return before it reads drive A
+    {"xerox820", "820ii", "imd td0 dsk img hfe scp", "~120L\n"},
+    {"xerox820", "bigboard", "imd td0 dsk img hfe scp", "~60\n~60B\n"}, // the monitor waits for Return first
+    {"xerox820", "", "imd td0 dsk img hfe scp", "~120A\n"},
     {"cortex", "", "dsk", "~150BOOT\n"},
     {"poly1", "poly1-34 polydev", "dsk", "~600A\n~200\n"}, // any initials and no password
     {"poly1", "", "dsk", "~600A"},

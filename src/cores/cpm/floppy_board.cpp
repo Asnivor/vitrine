@@ -18,12 +18,20 @@ constexpr int kShortestCommandUs = 100;
 
 } // namespace
 
-FloppyBoard::FloppyBoard(std::array<devices::FloppyDrive, 2>& drives, std::int64_t cpu_hz)
+FloppyBoard::FloppyBoard(std::array<devices::FloppyDrive, 2>& drives, std::int64_t cpu_hz, Options options)
     : drives_(drives), run_down_(cpu_hz / kRunDownsPerSecond) {
   fdc_.drives = {&drives_[0], &drives_[1]};
-  fdc_.set_1793(true);
+  switch (options.chip) {
+  case Chip::kWd1793: fdc_.set_1793(true); break;
+  case Chip::kWd1797: fdc_.set_2797(true); break;
+  case Chip::kFd1771: fdc_.set_1771(true); break;
+  }
   fdc_.set_external_motor(true);
-  fdc_.set_force_ready(true);
+  if (options.drives_ready) {
+    fdc_.set_drive_ready(true);
+  } else {
+    fdc_.set_force_ready(true);
+  }
   fdc_.set_type1_commit_us(kShortestCommandUs);
   fdc_.set_force_keeps_whole_sector(true);
   fdc_.configure_timing(cpu_hz);
@@ -70,6 +78,11 @@ void FloppyBoard::set_motor(int drive, bool on, std::int64_t now) {
   } else {
     stops_at_[index] = now + run_down_;
   }
+}
+
+void FloppyBoard::set_eight_inch(bool on, std::int64_t now) {
+  catch_up(now);
+  fdc_.set_high_density(on);
 }
 
 std::uint8_t FloppyBoard::read(int reg, std::int64_t now) {

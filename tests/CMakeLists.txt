@@ -112,6 +112,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/osborne/tests/osborne_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/kaypro/tests/kaypro_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/qx10/tests/qx10_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/xerox820/tests/xerox820_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/m20/tests/m20_board_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/m20/tests/m20_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/i8253/tests/i8253_tests.cpp

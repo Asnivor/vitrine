@@ -37,6 +37,7 @@ made with them; older cores have their own copies of the same code.
 | `cosmac_programs.h` | A program file kept in memory over a power cycle, with the CHIP-8 interpreter it needs |
 | `pixie_screen.h` | What a television shows of a CDP1861's or CDP1864's raster |
 | `ascii_keyboard.h` | A keyboard that sends ASCII with a strobe |
+| `terminal_keyboard.h` | A terminal's keyboard: ASCII with small letters, arrows and repeat |
 | `machine_base.h` | What every core has: Reset and Power, frame and lag counters, sound, domains, services |
 | `bus_domain.h` | The "System Bus" memory domain |
 | `comx_programs.h` | A program file put in memory once COMX's, Pecom's or TMC-600's BASIC is ready |

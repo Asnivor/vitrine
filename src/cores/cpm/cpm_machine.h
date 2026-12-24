@@ -166,6 +166,8 @@ protected:
                                                       const std::string& name) const = 0;
   [[nodiscard]] virtual std::optional<Written> write_floppy(const devices::FluxDisk& disk,
                                                             const std::string& name) const = 0;
+  // Another disk is in a drive, or none.
+  virtual void disk_changed(std::size_t /*drive*/) {}
   // The machine's own registers for the debugger, after the CPU's.
   virtual void more_registers(std::vector<emu::RegisterValue>& /*out*/) const {}
   // The machine's memories, main memory first; the system bus is added.
@@ -328,6 +330,7 @@ protected:
   void load_drive(std::size_t d) {
     const auto* entry = disks_[d].current_entry();
     drives_[d].disk = entry != nullptr ? entry->value : nullptr;
+    disk_changed(d);
   }
 
   // ---- DriveLight, DriveActivity and DiskInfo ----

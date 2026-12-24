@@ -58,6 +58,10 @@ constexpr auto kFormats = std::to_array<CpmDiskFormat>({
      .fm = true, .reserved_tracks = 2, .skew = 6},
     {.id = "robotron-800", .name = "Robotron, 800K", .machines = "a5105", .cylinders = 80, .sides = 2, .sectors = 5,
      .sector_size = 1024, .reserved_tracks = 4, .block = 2048, .entries = 128},
+    {.id = "xerox-820", .name = "Xerox 820, 5.25-inch", .machines = "xerox820", .sectors = 18, .sector_size = 128,
+     .fm = true, .reserved_tracks = 3, .skew = 5, .directory_blocks = 1, .entries = 32},
+    {.id = "ibm-3740", .name = "8-inch, single density", .machines = "xerox820", .cylinders = 77, .sectors = 26,
+     .sector_size = 128, .fm = true, .eight_inch = true, .reserved_tracks = 2, .skew = 6},
     {.id = "juku", .name = "Juku", .machines = "juku", .cylinders = 80, .sides = 2, .reserved_tracks = 2, .skew = 2,
      .side_0_first = true, .block = 4096, .directory_blocks = 1, .entries = 128},
 });
@@ -182,7 +186,7 @@ FluxDisk flux_from_cpm_sectors(std::span<const std::uint8_t> image, const CpmDis
         }
         sectors.push_back(std::move(sector));
       }
-      disk.set_track(cylinder, side, build_fitting_track(sectors, format.fm));
+      disk.set_track(cylinder, side, build_fitting_track(sectors, format.fm, format.eight_inch));
       at += static_cast<std::size_t>(shape.sectors) * bytes;
     }
   }

@@ -28,6 +28,7 @@ struct CpmDiskFormat {
   int second_side_first = -1; // the lowest number on side 1; -1: as side 0
   bool second_side_head_0 = false; // the IDs of side 1 say side 0
   bool fm = false;                 // single density
+  bool eight_inch = false;         // twice the data rate, at 360 turns a minute
   std::span<const std::uint8_t> order = {}; // the sectors as they pass the head, from 0
   // the boot tracks' own shape, where they have one (the QX-10's 16 sectors of 256)
   int boot_cylinders = 0;
