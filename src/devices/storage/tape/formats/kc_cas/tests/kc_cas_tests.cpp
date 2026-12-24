@@ -6,9 +6,11 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <numeric>
+#include <string>
 #include <vector>
 
 using namespace vitrine::devices;
@@ -111,4 +113,51 @@ TEST_CASE("KC cassette: TAP, TP2, KCM and SSS layouts are recognised", "[kc_cas]
   const std::array<std::uint8_t, 2> unknown{0x00, 0x01};
   CHECK_FALSE(is_kc_cas(unknown, "game.tap"));
   CHECK_THROWS_AS(read_kc_cas({}, "game.kcc"), TapeFormatError);
+}
+
+TEST_CASE("KC cassette images in the Z 9001's flavour", "[kc_cas]") {
+  const auto length = [](const TapeBlock& block) {
+    std::int64_t sum = 0;
+    for (const int period : block.periods) {
+      sum += period;
+    }
+    return sum;
+  };
+  const auto id_of = [](const TapeBlock& block) {
+    for (const auto& [kind, text] : block.info) {
+      if (kind == TapeInfo::BlockId) {
+        return text;
+      }
+    }
+    return std::string{};
+  };
+  const auto program = blob(384, 0x01);
+  const auto blocks = read_kc_cas(program, "game.kcc", KcCasFlavour::z9001());
+  REQUIRE(blocks.size() == 3);
+  CHECK(id_of(blocks[0]) == "0");
+  CHECK(id_of(blocks[1]) == "1");
+  CHECK(id_of(blocks[2]) == "255");
+  // 160 leader cycles, a separator, and 130 bytes of eight bits with a separator each: between all 0s and all 1s
+  constexpr std::int64_t kFixed = 160 * 2 * 1458 + 2 * 2917 + 130 * 2 * 2917;
+  CHECK(length(blocks[1]) > kFixed + 130 * 16 * 729);
+  CHECK(length(blocks[1]) < kFixed + 130 * 16 * 1458);
+
+  auto basic = blob(384, 0x01);
+  basic[0] = basic[1] = basic[2] = 0xD3;
+  CHECK(id_of(read_kc_cas(basic, "game.kcc", KcCasFlavour::z9001())[0]) == "1");
+
+  // the plug-in's header becomes the machine's own
+  std::vector<std::uint8_t> com(128 + 200, 0x20);
+  const std::array<std::uint8_t, 17> head{0xCD, 0x20, 'B', ':', 0x00, 0x03, ' ', 'E', ':', 0xC7, 0x03, ' ', 'S', ':', 0x10, 0x03, ' '};
+  std::copy(head.begin(), head.end(), com.begin());
+  const std::string command = "\x7F\x7FGAME    ";
+  std::copy(command.begin(), command.end(), com.begin() + 128);
+  REQUIRE(is_kc_cas(com, "game.com"));
+  const auto made = read_kc_cas(com, "game.com", KcCasFlavour::z9001());
+  REQUIRE(made.size() == 3);
+  const auto& header = made[0].data;
+  CHECK(std::string(header.begin(), header.begin() + 4) == "GAME");
+  CHECK(std::string(header.begin() + 8, header.begin() + 11) == "COM");
+  CHECK((header[17] == 0x00 && header[18] == 0x03 && header[19] == 0xC7 && header[21] == 0x10));
+  CHECK(made[1].data[0] == 0x7F);
 }

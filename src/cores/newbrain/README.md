@@ -9,6 +9,7 @@ The British home and business computer of 1982, models A and AD. What it does, h
 | `picture.h/.cpp` | The picture's counter and logic: rows that a zero ends, and the graphics after them |
 | `line_display.h/.cpp` | The model AD's sixteen characters of fourteen segments |
 | `expansion.h` | The expansion interface's memory and its page registers |
+| `disk_controller.h/.cpp` | The disk controller: its own Z80's ports, its latches and the memory it sees |
 | `serial_printer.h` | What a printer on the serial socket hears |
 | `keyboard.h/.cpp` | The matrix, the rows and the legends |
 | `tests/` | `[newbrain]`; most need the firmware |

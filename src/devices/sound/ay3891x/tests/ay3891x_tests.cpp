@@ -319,3 +319,23 @@ TEST_CASE("AY savestate restores an envelope without changing output", "[ay3891x
   const auto actual = run(restored, restored_synth, kFrame, 20);
   CHECK(actual == expected);
 }
+
+TEST_CASE("AY output disconnected is silent, and the generators run on", "[ay3891x]") {
+  Ay3891x ay = make_ay();
+  Ay3891x always = make_ay();
+  StereoSynth synth = make_synth();
+  StereoSynth always_synth = make_synth();
+  for (Ay3891x* chip : {&ay, &always}) {
+    write(*chip, 0, 50);
+    write(*chip, 7, 0x3E);
+    write(*chip, 8, 0x0F);
+  }
+  ay.set_output_connected(false);
+  CHECK(left_peak(run(ay, synth, kFrame, 50)) == 0.0);
+  run(always, always_synth, kFrame, 50);
+  ay.set_output_connected(true);
+  const auto heard = tail(run(ay, synth, kFrame, 400));
+  const auto expected = tail(run(always, always_synth, kFrame, 400));
+  CHECK(left_peak(heard) > 1000.0);
+  CHECK(std::abs(rising_crossings(heard) - rising_crossings(expected)) <= 1);
+}

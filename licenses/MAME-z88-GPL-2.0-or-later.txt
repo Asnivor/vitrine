@@ -1,0 +1,12 @@
+MAME's Cambridge Z88 driver
+===========================
+
+What the keys of each country's Z88 say is derived from MAME:
+
+  src/mame/sinclair/z88.cpp
+      license:GPL-2.0+
+      copyright-holders:Kevin Thacker, Sandro Ronco
+
+MAME is distributed under the GNU General Public License version 2 or later.
+Vitrine uses the driver under GPL-3.0-or-later; the full licence text is the
+repository's `LICENSE` (GNU GPL version 3).

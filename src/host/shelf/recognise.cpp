@@ -100,12 +100,33 @@ constexpr FolderWord kFolders[] = {
     {"color computer", "dragon", "coco"},
     {"colour computer", "dragon", "coco"},
     {"coco", "dragon", "coco"},
+    {"dragon beta", "dragonbeta"},
+    {"dragon 128", "dragonbeta"},
+    {"dragon alpha", "dragon", "dragonpro"},
+    {"dragon professional", "dragon", "dragonpro"},
+    {"dragon 200-e", "dragon", "dragon200e"},
+    {"dragon 200e", "dragon", "dragon200e"},
+    {"dragon200e", "dragon", "dragon200e"},
+    {"dragon 200", "dragon", "dragon200"},
+    {"tano dragon", "dragon", "tanodragon"},
+    {"cp 400", "dragon", "cp400"},
+    {"cp-400", "dragon", "cp400"},
+    {"cp400", "dragon", "cp400"},
+    {"mx-1600", "dragon", "mx1600"},
+    {"mx1600", "dragon", "mx1600"},
+    {"cd-6809", "dragon", "cd6809"},
+    {"cd6809", "dragon", "cd6809"},
+    {"micro-sep", "dragon", "microsep"},
     {"dragon data", "dragon"},
     {"dragon", "dragon"},
     {"mc-10", "mc10"},
     {"mc10", "mc10"},
     {"matra alice", "mc10"},
     {"colour genie", "cgenie"},
+    {"trs-80 model 100", "m100"},
+    {"trs 80 model 100", "m100"},
+    {"tandy 102", "m100", "t102"},
+    {"tandy 200", "m100", "t200"},
     {"video genie", "trs80", "videogenie"},
     {"system 80", "trs80", "videogenie"},
     {"system-80", "trs80", "videogenie"},
@@ -214,6 +235,19 @@ constexpr FolderWord kFolders[] = {
     {"super 80", "super80"},
     {"microbee", "microbee"},
     {"galaksija", "galaksija"},
+    {"tomy tutor", "tutor"},
+    {"tomy pyuuta jr", "tutor", "pyuutajr"},
+    {"pyuuta jr", "tutor", "pyuutajr"},
+    {"tomy pyuuta", "tutor", "pyuuta"},
+    {"pyuuta", "tutor", "pyuuta"},
+    {"cambridge z88", "z88"},
+    {"z88", "z88"},
+    {"z9001", "kc87"},
+    {"z 9001", "kc87"},
+    {"kc87", "kc87"},
+    {"kc 87", "kc87"},
+    {"kc85-1", "kc87"},
+    {"kc 85-1", "kc87"},
     {"kc85", "kc85"},
     {"kc 85", "kc85"},
     {"robotron kc", "kc85"},
@@ -250,6 +284,17 @@ constexpr FolderWord kFolders[] = {
     {"orion-128", "orion128"},
     {"orion 128", "orion128"},
     {"specialist", "specialist"},
+    {"agat-7", "agat", "agat7"},
+    {"agat7", "agat", "agat7"},
+    {"agat-9", "agat", "agat9"},
+    {"agat9", "agat", "agat9"},
+    {"agat", "agat"},
+    {"korvet", "korvet"},
+    {"pk8020", "korvet"},
+    {"uknc", "uknc"},
+    {"ms-0511", "uknc"},
+    {"ms 0511", "uknc"},
+    {"ms0511", "uknc"},
     {"radio-86rk", "radio86rk"},
     {"radio 86rk", "radio86rk"},
     // MAME's names for its software lists
@@ -379,6 +424,14 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "z80" && starts(d, "\xD3\xD3\xD3", 13)) { // Headersave, the Z 1013's own
     return {"z1013"};
   }
+  // A Z 9001's program counts its records from 0, a KC 85/2's from 1; BASIC's files do on both.
+  if (starts(d, "KC-TAPE by AF", 1) && d.size() > 16) {
+    return d[16] == 0 ? std::vector<std::string>{"kc87"} : std::vector<std::string>{"kc85", "kc87"};
+  }
+  if (ext == "com") { // a Z 9001's by its header record or an emulator plug-in's; else a PC's or CP/M's program
+    const bool header = starts(d, "COM", 8) && d.size() > 16 && d[16] >= 2 && d[16] <= 4;
+    return starts(d, "\xCD\x20" "B:") || header ? std::vector<std::string>{"kc87"} : std::vector<std::string>{};
+  }
   if (ext == "ptp" && devices::is_pmd85_tape(d)) { // else a Primo's
     return {"pmd85"};
   }
@@ -402,6 +455,17 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   }
   if (ext == "msa" && d.size() >= 2 && d[0] == 0x0E && d[1] == 0x0F) {
     return {"atarist"};
+  }
+  // A UKNC's system disk: ten sectors of 512 bytes a track, and a boot block that begins with NOP and BR .+34.
+  constexpr std::uint64_t kUkncSide = 80 * 10 * 512;
+  if ((ext == "dsk" || ext == "img") && size >= kUkncSide && size <= 3 * kUkncSide &&
+      starts(d, std::string_view("\xA0\x00\x0D\x01", 4))) {
+    return {"uknc"};
+  }
+  // An Agat's 840K disk: 160 tracks of 21 sectors, perhaps with a comment after them, or the same as nibbles.
+  constexpr std::uint64_t kAgatDisk = 160 * 21 * 256;
+  if ((ext == "dsk" && size >= kAgatDisk && size <= kAgatDisk + 256) || (ext == "nib" && size == 947'520)) {
+    return {"agat"};
   }
   if ((ext == "po" || ext == "do" || ext == "dsk") && size == 143'360) {
     return {"apple2"};
@@ -576,7 +640,13 @@ const std::vector<ExtensionCores>& extensions() {
       {"c10", {"mc10"}},
       {"ddp", {"adam"}},
       {"col", {"adam", "pv2000"}},
-      {"kcc", {"kc85"}},
+      {"kcc", {"kc85", "kc87"}},
+      {"sss", {"kc85", "kc87"}},
+      {"ba", {"m100"}},
+      {"co", {"m100"}},
+      {"epr", {"z88"}},
+      {"63", {"z88"}},
+      {"com", {}},
       {"tp2", {"kc85"}},
       {"853", {"kc85"}},
       {"rpk", {"ti99"}},
@@ -602,6 +672,9 @@ const std::vector<ExtensionCores>& extensions() {
       {"bin", {}}, // these two are known by their contents, or not at all
       {"bas", {}},
       {"ord", {"orion128"}},
+      {"kdi", {"korvet"}},
+      {"aim", {"agat"}},
+      {"im", {"agat"}},
       {"rks", {"specialist"}},
       {"rk", {"radio86rk", "specialist"}},
       {"rka", {"radio86rk"}},
@@ -624,7 +697,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"m65", {"microtan"}},
       {"jv1", {"trs80"}},
       {"jv3", {"trs80"}},
-      {"dmk", {"trs80"}},
+      {"dmk", {"trs80", "dragonbeta"}},
       {"cmd", {}},
       {"sbt", {"samcoupe"}},
       {"sdf", {"samcoupe"}},
@@ -699,6 +772,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     const bool sasi = start.size() > at + 1 && start[at] == 0 && start[at + 1] == 1;
     return sasi ? "fs" : "us";
   }
+  if (core == "agat") { // collections mark their files "[a7]" and "[a9]"
+    return has("[a7]") ? "agat7" : has("[a9]") ? "agat9" : "";
+  }
   if (core == "ibmpc") {
     // By the drive that reads the disk: a 3.5-inch one came with the later machines, and high density with the AT.
     constexpr std::uint64_t kThreeInch = 737280;
@@ -740,7 +816,9 @@ Recognised recognise(const std::filesystem::path& path, std::string_view name, s
   // C64's TAP, which some programs also wrote for a VIC-20's tape; and a DSK's sectors.
   const bool certain = cores.size() == 1 && ext != "rom" && ext != "tap" && ext != "dsk";
   const bool by_contents = !cores.empty();
-  if (!by_contents && (ext == "bin" || ext == "bas")) {
+  // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges are kept so.
+  const bool cartridge = ext == "bin" && (folder.core == "tutor" || folder.core == "z88");
+  if (!by_contents && !cartridge && (ext == "bin" || ext == "bas")) {
     return result;
   }
   if (!by_contents) {
