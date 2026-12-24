@@ -75,6 +75,8 @@ public:
         cpu_.skip_to(static_cast<std::uint64_t>(std::max(std::min(until, next_event_), now())));
       }
     }
+    catch_up(); // so that a state taken now has the lines as they are, not as they were at the last event
+    settle();
   }
 
   // The machine has put other memory at some addresses.

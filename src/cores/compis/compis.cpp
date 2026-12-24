@@ -52,8 +52,8 @@ using namespace vitrine::emu;
 constexpr int kClockHz = 7'680'000;
 constexpr int kTimerClocks = 4; // the 8253's 1.92 MHz
 constexpr std::size_t kKilobyte = 1024;
-constexpr std::size_t kRomBytes = 0x10000;
-constexpr std::uint32_t kRomStart = 0xE0000; // and again at F0000
+constexpr std::size_t kRomBytes = 0x20000;
+constexpr std::uint32_t kRomStart = 0xE0000;
 constexpr const char* kKeyboardRom = "compis.keyboard";
 constexpr const char* kKeyboardRomSha1 = "c04e2d325b9c04818bc7c47c3bf32b13862b11ec";
 constexpr std::size_t kKeyboardRomBytes = 0x800;
@@ -76,8 +76,8 @@ constexpr std::array<RomVersion, 3> kVersions = {{
      "2.0 (May 1985)",
      {{{"compis.rom20.ic40", "Compis: ROM 2.0, IC40", "eaf8ae897e1a4b62d3038ff23777ce8741b766ef", 0x0000, 0x4000},
        {"compis.rom20.ic36", "Compis: ROM 2.0, IC36", "8ba33d206351c52f44f1aa76cc4d7f292dcef761", 0x0001, 0x4000},
-       {"compis.rom20.ic39", "Compis: ROM 2.0, IC39", "cac36c9caa2f5bb42d7a6d5b84f419318628935f", 0x8000, 0x4000},
-       {"compis.rom20.ic35", "Compis: ROM 2.0, IC35", "f32e43604107def2c2259898926d090f2ed62104", 0x8001, 0x4000}}}},
+       {"compis.rom20.ic39", "Compis: ROM 2.0, IC39", "cac36c9caa2f5bb42d7a6d5b84f419318628935f", 0x10000, 0x4000},
+       {"compis.rom20.ic35", "Compis: ROM 2.0, IC35", "f32e43604107def2c2259898926d090f2ed62104", 0x10001, 0x4000}}}},
     {"3.02",
      "3.02 (September 1986)",
      {{{"compis.rom302.ic39", "Compis: ROM 3.02, IC39", "4cbd4ba6c6c915c04dfc913ec49f87c1dd7344e3", 0x0000, 0x8000},
@@ -111,8 +111,11 @@ std::vector<std::uint8_t> load_system_rom(const CoreCreateParams& params) {
       continue;
     }
     const auto data = load_rom(params, part.id, part.size);
+    // Two chips of 32K are there twice. Of the older four of 16K each pair has half of the space, twice over.
+    const std::size_t again = data.size() * 2;
     for (std::size_t i = 0; i < data.size(); ++i) {
       rom[part.start + i * 2] = data[i];
+      rom[part.start + again + i * 2] = data[i];
     }
   }
   return rom;
@@ -235,7 +238,7 @@ public:
       return {&ram_[address], &ram_[address], 0};
     }
     if (address >= kRomStart) {
-      return {&rom_[address % kRomBytes], nullptr, 0};
+      return {&rom_[address - kRomStart], nullptr, 0};
     }
     return {nullptr, nullptr, 0};
   }
@@ -245,7 +248,7 @@ public:
     if (address < ram_.size()) {
       return ram_[address];
     }
-    return address >= kRomStart ? rom_[address % kRomBytes] : std::uint8_t{0xFF};
+    return address >= kRomStart ? rom_[address - kRomStart] : std::uint8_t{0xFF};
   }
   void poke(std::uint32_t address, std::uint8_t value) {
     if (address < ram_.size()) {
@@ -470,7 +473,8 @@ private:
     kernel_.set_request(kKeyboardInput, keyboard_port_.receive_ready());
     auto& chip = unit_.peripherals();
     chip.set_interrupt_pin(0, kernel_.interrupt());
-    chip.set_interrupt_pin(1, keyboard_port_.transmit_ready());
+    // INT1 is the keyboard port's TxRDY, which never comes: its CTS isn't connected.
+    // The ROM unmasks INT1 without a handler for it.
     chip.set_interrupt_pin(3, serial_.interrupt_request());
     chip.set_dma_request(0, floppy_.data_request());
   }

@@ -88,11 +88,14 @@ void Video::run_to(std::int64_t clock) {
   }
 }
 
-// However the chip is set, a field takes a fiftieth of a second: the monitor would follow nothing else.
+// However the chip is set, a picture takes a fiftieth of a second: the monitor would follow nothing else. UHRG's 800
+// lines are interlaced, in two fields of 400 (a hundred a second); they are drawn here in one go, from the top down.
 void Video::begin_field() {
+  constexpr int kInterlaced = 0x09; // both bits of the mode
   const auto& timing = gdc_.timing();
-  lines_ = std::clamp(timing.lines_per_field(), 100, 2000);
-  height_ = std::clamp(timing.active_lines, 16, std::min(kMostHeight, lines_ - 1));
+  const int fields = (timing.mode & kInterlaced) == kInterlaced ? 2 : 1;
+  lines_ = std::clamp(timing.lines_per_field() * fields, 100, 2000);
+  height_ = std::clamp(timing.active_lines * fields, 16, std::min(kMostHeight, lines_ - 1));
   width_ = std::clamp(timing.active_words * 16, 16, kMostWidth);
   blank_lines_ = lines_ - height_;
   gdc_.begin_field();
@@ -125,7 +128,7 @@ std::uint8_t Video::read(int port) {
   case 0: {
     const auto& timing = gdc_.timing();
     int status = gdc_.status();
-    const int current = line_ == 0 ? lines_ - 1 : line_ - 1;
+    const int current = (line_ == 0 ? lines_ - 1 : line_ - 1) % std::max(timing.lines_per_field(), 1);
     if (current >= timing.vertical_front && current < timing.vertical_front + timing.vertical_sync) {
       status |= Gdc::kVerticalSync;
     }

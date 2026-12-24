@@ -161,6 +161,7 @@ public:
       archive.sync("floppy_time", floppy_time_);
       archive.sync("floppy_line", floppy_line_);
       archive.sync("floppy_interrupt", floppy_interrupt_);
+      archive.sync("floppy_quiet_until", floppy_quiet_until_);
       archive.sync("transfer_count", transfer_count_);
       archive.sync("note_interrupt", note_interrupt_);
       archive.sync_array("notes", std::span(notes_));
@@ -333,6 +334,7 @@ private:
     copy_done_ = kNever;
     floppy_line_ = false;
     floppy_interrupt_ = false;
+    floppy_quiet_until_ = 0;
     transfer_count_ = 0;
     note_interrupt_ = false;
     notes_written_ = 0;
@@ -447,7 +449,7 @@ private:
   }
 
   void update_lines() {
-    const bool line = floppy_.int_pending();
+    const bool line = floppy_.int_pending() && clock_ >= floppy_quiet_until_;
     floppy_interrupt_ = floppy_interrupt_ || (line && !floppy_line_);
     floppy_line_ = line;
     auto& chip = unit_.peripherals();
@@ -480,8 +482,12 @@ private:
 
   // ---- the floppy drives ----
   void write_floppy_control(std::uint8_t value) {
+    // After a reset the controller looks at its drives for a while before it reports them. The BIOS forgets any
+    // interrupt right after the reset, and then waits for that one.
+    constexpr std::int64_t kFirstPoll = kClockHz / 1000;
     if ((value & 4) != 0) {
       floppy_.reset();
+      floppy_quiet_until_ = clock_ + kFirstPoll;
     }
     const std::size_t selected = value & 1;
     drives_[selected].drive().motor_on = (value & 2) != 0;
@@ -586,6 +592,7 @@ private:
   std::int64_t floppy_time_ = 0;
   bool floppy_line_ = false;
   bool floppy_interrupt_ = false;
+  std::int64_t floppy_quiet_until_ = 0;
   std::uint16_t transfer_count_ = 0;
 
   bool note_interrupt_ = false;
