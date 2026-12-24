@@ -31,6 +31,12 @@ instead of ending as it is written. The Commodore 1581's DOS writes a restore an
 (`BIT $6000 / BEQ` at $CBF5 in 318045-02), so a command ended at once hung it; the 1581 sets 32 us (b2's figure for
 the microcode taking a command). Off by default, so the other machines are unchanged.
 
+**A write stopped after its last byte, where asked (2026-12-24):** `set_force_keeps_whole_sector` lets a sector whose
+last byte the CPU has given go onto the disk when a Force Interrupt then ends the command. The Osborne 1's ROM (1.4x, at
+0DA9h) ends its writes of several sectors with a `D0` right after the last byte, and Osborne's own diagnostic disk
+(X2.04, "WRITE/READ") found the last sector unwritten. How far a real chip gets isn't measured; that the maker's ROM and
+test depend on it is the evidence. Off by default.
+
 **High density (2026-12-23):** `set_high_density` clocks the chip at 16 MHz, as the Mega STE does with Atari's own version of
 it: bytes every 16 us, step rates and delays halved. Once it has been called (on or off) the chip finds nothing on a track
 recorded at the other speed. Machines that never call it read any track, as before.
