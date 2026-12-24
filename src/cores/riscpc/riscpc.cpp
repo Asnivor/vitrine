@@ -7,6 +7,7 @@
 #include "devices/video/multisync_monitor/multisync_monitor.h"
 
 #include <algorithm>
+#include <bit>
 #include <charconv>
 #include <format>
 #include <functional>
@@ -70,6 +71,7 @@ constexpr RomSet kRomSets[] = {
      {}},
 };
 
+constexpr std::size_t kSmallestChip = 2048; // two make the smallest page there is
 constexpr std::string_view kOwn = "own"; // the settings' word for what the model came with
 
 const RomSet& find_rom(std::string_view id) {
@@ -99,7 +101,10 @@ std::vector<std::uint8_t> load_rom(const CoreCreateParams& params, const Model& 
   std::array<std::vector<std::uint8_t>, 2> chips;
   for (std::size_t i = 0; i < chips.size(); ++i) {
     auto bytes = params.firmware ? params.firmware(firmware_id(set, static_cast<int>(i))) : std::nullopt;
-    if (!bytes || bytes->size() != set.size) {
+    // A smaller chip shows again and again in its socket: our own test ROM (tests/roms/riscpc) is one.
+    const bool fits = bytes && bytes->size() >= kSmallestChip && bytes->size() <= set.size &&
+                      std::has_single_bit(bytes->size()) && (i == 0 || bytes->size() == chips[0].size());
+    if (!fits) {
       throw std::runtime_error(std::format("The {} needs {}, of {}.", model.label, set.files[i], set.label));
     }
     chips[i] = std::move(*bytes);
@@ -109,8 +114,8 @@ std::vector<std::uint8_t> load_rom(const CoreCreateParams& params, const Model& 
     chips[0].insert(chips[0].end(), chips[1].begin(), chips[1].end());
     return std::move(chips[0]);
   }
-  std::vector<std::uint8_t> rom(2 * std::size_t{set.size});
-  for (std::size_t i = 0; i < set.size; i += 2) {
+  std::vector<std::uint8_t> rom(2 * chips[0].size());
+  for (std::size_t i = 0; i < chips[0].size(); i += 2) {
     rom[2 * i] = chips[0][i];
     rom[2 * i + 1] = chips[0][i + 1];
     rom[2 * i + 2] = chips[1][i];

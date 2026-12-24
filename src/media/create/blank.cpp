@@ -4,6 +4,7 @@
 #include "media/create/blank.h"
 
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/hard_disk/profile/profile_image.h"
 
 #include <algorithm>
 #include <array>
@@ -59,6 +60,8 @@ constexpr auto kBlanks = std::to_array<Blank>({
     {"amiga-hard-disk", "hdf", "Amiga hard disk", "partitioned and formatted (FFS), for Kickstart 2 on", true, true, 5, 4095, 10},
     {"prodos-hard-disk", "hdv", "Apple II hard disk, ProDOS", "one volume of up to 32 MB", true, true, 1, 32},
     {"adfs-hard-disk", "hdf", "Risc PC hard disk", "formatted for ADFS (E format): Risc PC and A7000", true, true, 10, 500},
+    {"profile-5", "profile", "Lisa hard disk, 5 MB", "a ProFile; the Office System's installer formats it"},
+    {"profile-10", "profile", "Lisa hard disk, 10 MB", "as inside a 2/10; not formatted"},
     {"hard-disk", "img", "Hard disk", "raw and not partitioned: the machine's own tools do that", false, true, 1, 2048},
 });
 
@@ -799,6 +802,10 @@ std::vector<std::uint8_t> make_blank(const Blank& blank, const BlankOptions& o) 
   }
   if (id == "adfs-hard-disk") {
     return adfs_hard_disk(o);
+  }
+  if (id == "profile-5" || id == "profile-10") {
+    using devices::ProfileImage;
+    return ProfileImage::blank(id == "profile-5" ? ProfileImage::kBlocks5Mb : ProfileImage::kBlocks10Mb);
   }
   if (id == "hard-disk") {
     if (o.megabytes < 1 || o.megabytes > 2048) {

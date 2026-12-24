@@ -42,3 +42,5 @@ Econet, the printer's card, the Teletext and laboratory cards, and the 6809 proc
 ## Tests
 
 `[acornsys]`, with the ROMs in `tests/data/local/firmware/acornsys`, and `[ins8154]`.
+
+`tests/roms/acornsys` has test ROMs of our own: `system1.asm`, `acornsys.asm` for the Systems 2 to 4 and `system5.asm`.

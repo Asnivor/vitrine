@@ -42,3 +42,7 @@ nothing is typed.
 
 `[riscpc]` has the machine, IOMD and VIDC20; `[arm32]` the processor; `[ps2_mouse]` the mouse. Those that say "(local)"
 want the ROMs in `tests/data/local/firmware/riscpc`.
+
+`tests/roms/riscpc` is a test ROM of our own, with a case for each model: DRAM and VRAM, the cache and the translation table,
+six depths of colour, both kinds of sound, timers, the keyboard and the mouse. It is 16K, which the core takes because a chip
+smaller than its socket shows there again and again.

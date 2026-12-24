@@ -88,7 +88,8 @@ irq:    sub lr,lr,#4
         eoreq r0,r0,#1
         add r2,r1,r0,lsl #3
         mov r0,r0,lsl #12
-        add r0,r0,#SOUND
+        add r0,r0,#DRAM
+        add r0,r0,#SOUND-DRAM
         str r0,[r2,#$180]
         mov r0,#$FF0
         str r0,[r2,#$184]
@@ -371,7 +372,7 @@ start:  mov r0,#$30             ; 32-bit programs and data
         ldi r0,POINTER
         str r0,[r1,#$1C4]
         ldi r1,VIDC
-        ldi r0,$860002BF        ; 560 across
+        ldi r0,$860002AF        ; 560 across
         str r0,[r1]
         ldi r0,$960001B2        ; and 400 down
         str r0,[r1]

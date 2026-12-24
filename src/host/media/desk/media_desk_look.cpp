@@ -98,7 +98,9 @@ void MediaDesk::show_map() {
     if (closer_ != h->open || !map_) {
       map_ = media::disk_map(h->open->medium());
       map_track_ = map_sector_ = -1;
+      map_drawn_.reset();
     }
+    view_.map.round = config_.get_bool("media/round_disk", false);
     closer_ = h->open;
     view_.page = Page::Map;
   } catch (const std::exception& e) {
@@ -282,6 +284,9 @@ bool MediaDesk::act_closer(std::string_view action, std::size_t i) {
   auto* h = held(place().id);
   if (action == "map") {
     show_map();
+  } else if (action == "map_round") {
+    view_.map.round = !view_.map.round;
+    config_.set_bool("media/round_disk", view_.map.round);
   } else if (action == "map_track" && map_ && i < map_->tracks.size()) {
     map_track_ = static_cast<int>(i);
     map_sector_ = map_->tracks[i].sectors.empty() ? -1 : 0;
@@ -469,6 +474,15 @@ void MediaDesk::show_closer(View& v) {
       }
     }
     m.tracks = map_->tracks;
+    if (const std::pair picked(map_track_, map_sector_); m.round && map_drawn_ != picked) {
+      constexpr int kSize = 720;
+      m.sides = {};
+      for (int side = 0; side < std::min(map_->sides, 2); ++side) {
+        m.sides[static_cast<std::size_t>(side)] =
+            std::make_shared<const media::Picture>(media::disk_picture(*map_, side, kSize, map_track_, map_sector_));
+      }
+      map_drawn_ = picked;
+    }
     m.track = map_track_;
     m.sector = map_sector_;
     m.selected.clear();
@@ -513,7 +527,10 @@ void MediaDesk::show_closer(View& v) {
       }
     }
   } else {
+    const bool round = v.map.round;
     v.map = {};
+    v.map.round = round;
+    map_drawn_.reset();
   }
   if (v.page == Page::Bytes && bytes_) {
     auto& b = v.bytes;
