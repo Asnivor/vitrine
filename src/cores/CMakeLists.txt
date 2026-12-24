@@ -1358,7 +1358,6 @@ add_library(vitrine_sprinter STATIC
   sprinter/video.h)
 target_link_libraries(vitrine_sprinter PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine_ibmpc vitrine::devices)
 vitrine_target_defaults(vitrine_sprinter)
-target_link_libraries(vitrine_cores PRIVATE vitrine_sprinter)
 
 add_library(vitrine_x1 STATIC
   x1/sub_cpu.cpp
@@ -1791,6 +1790,7 @@ add_library(vitrine_atarist STATIC atarist/atarist.cpp atarist/atarist.h atarist
 target_link_libraries(vitrine_atarist PUBLIC vitrine::emu PRIVATE vitrine::devices vitrine_moira_st)
 vitrine_target_defaults(vitrine_atarist)
 target_link_libraries(vitrine_cores PRIVATE vitrine_atarist)
+target_link_libraries(vitrine_cores PRIVATE vitrine_sprinter)
 
 # The TT030 and the Falcon030: cores of their own over the ST's parts, each with its own copy of the processor, a 68030.
 vitrine_add_moira(vitrine_moira_atari030 vitrine::cores::atari030
