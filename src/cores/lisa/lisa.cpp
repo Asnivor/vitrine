@@ -474,7 +474,8 @@ public:
       if (!wait_for_disk_memory(place.address & kIoMask)) {
         break;
       }
-      io_write(place.address & kIoMask, value, lanes); return;
+      io_write(place.address & kIoMask, value, lanes);
+      return;
     case Mmu::Space::kSpecial:
       if ((place.address & kMmuRegisters) != 0) {
         const int mask = ((lanes & 2) != 0 ? 0xff00 : 0) | ((lanes & 1) != 0 ? 0x00ff : 0);
@@ -520,8 +521,8 @@ public:
   // The strobes of a word in memory's order: bit 0 the even byte, bit 1 the odd.
   [[nodiscard]] static int parity_lanes(int lanes) { return ((lanes & 2) >> 1) | ((lanes & 1) << 1); }
   // One circuit makes the parity of what is written and checks what is read, and the test turns it over for both: then
-  // a sound byte is an error, and one written so is not. LisaTest checks each, and that the soft errors' test interrupts,
-  // though no memory board that can have one was sold. The picture's own reads aren't checked.
+  // a sound byte is an error, and one written so is not. LisaTest checks each, and that the soft errors' test
+  // interrupts, though no memory board that can have one was sold. The picture's own reads aren't checked.
   void check_parity(std::uint32_t address, int lanes) {
     const int bad = (bad_parity_[address >> 3] >> (address & 7)) & 3;
     const bool hard = hard_errors_on_ && ((bad ^ (wrong_parity_ ? 3 : 0)) & parity_lanes(lanes)) != 0;
