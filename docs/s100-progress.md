@@ -15,11 +15,13 @@ The worker's log for `cl/s100`; it goes when the work is finished. Nothing here 
 
 - The Heathkit H8 (XCON-8, PAM-8) with its panel, on the same terminal, cassettes and H-17.
 
+- The media tool reads HDOS and CP/M on H8D disks, and CP/M on the IMSAI's (`filesystems/hdos`, `open_cpm_copy`).
+
 ## Next
 
 1. The first build, and what it shows.
 2. Both cores' rows in core-audit.md, once vitrine-cli can say what they have; the documents' status after it.
-3. The Z-90's soft-sectored controller (Z37), HDOS's files in the media tool.
+3. The Z-90's soft-sectored controller (Z37).
 
 ## Local media
 
