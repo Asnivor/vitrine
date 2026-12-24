@@ -815,6 +815,12 @@ constexpr Loading kLoading[] = {
     {"electron", "", "adf adl adm", "~60{Shift+Break+}"},
     {"electron", "", kTapes, "~100CHAIN\"\"\n"},
     {"mtx", "", kTapes, "~150LOAD \"\"\n"},
+    {"aquarius", "", "caq wav csw", "~150\n~60CLOAD\n~30\n"}, // Return for "Press RETURN key to start"
+    {"microbee", "mbee mbeeic mbeepc85", "tap wav csw", "~150LOAD\n"}, // it starts what it has loaded
+    {"kc85", "", "kcc kcb tap tp2 kcm sss 853 854 855 wav csw", "~400LOAD\n"},
+    {"nascom", "Nascom 2", "cas wav csw", "~150R\n"},
+    {"osi", "", "lod wav csw", "~180{Shift Lock}M~30L~5"}, // the monitor's load
+    {"specialist", "", "rks rk", "~100R\n"},
     {"zx81", "", kTapes, "~200J\"\"\n"},
     {"zx81", "", "p 81", "~200J\"\"\n"},
     {"zx80", "", kTapes, "~150W\n"},
@@ -863,6 +869,51 @@ constexpr Loading kLoading[] = {
     {"vector06", "", "fdd", "~100{Lock+Load}~200{Lock+Reset}"}, // the boot ROM reads the disk, then lets it start
     {"bk", "bk-0010 bk-0010-01", "bkd img", "~250S160000\n"}, // the monitor's "go" to the disk ROM; a BK-0011M goes itself
 };
+
+// A Radio-86RK's tape file starts with its program's address, which is where it starts, after the monitor's I has read
+// it. A few begin with the tape's sync byte. BASIC's own files are read by BASIC.
+std::string radio86rk_tape(Bytes data) {
+  if (!data.empty() && data[0] == 0xE6) {
+    data = data.subspan(1);
+  }
+  if (data.size() < 4 || (data[0] == 0xD3 && data[1] == 0xD3)) {
+    return {};
+  }
+  return std::format("~150I\n{{Play}}{{Tape}}G{:02X}{:02X}\n", data[0], data[1]);
+}
+
+// A PK-01's tape file: its type says which command reads it.
+std::string lviv_tape(Bytes data) {
+  constexpr std::size_t kType = 9; // after "LVOV/2.0/"
+  constexpr std::uint8_t kCode = 0xD0, kBasic = 0xD3;
+  const auto type = data.size() > kType ? data[kType] : std::uint8_t{0};
+  return type == kCode    ? "~400BLOAD\"\",R\n{Play}"
+         : type == kBasic ? "~400CLOAD\"\"\n{Play}{Tape}RUN\n"
+                          : "";
+}
+
+// A Nascom's .nas is lines of "1000 21 00 08 ...": the program starts at the first one's address.
+std::string nascom_snapshot(Bytes data) {
+  constexpr unsigned kRom = 0xC000; // what goes higher is BASIC's or an extension's
+  std::string address;
+  for (const auto c : data.first(std::min<std::size_t>(data.size(), 4))) {
+    address += static_cast<char>(c);
+  }
+  unsigned at = 0;
+  const auto end = address.data() + address.size();
+  const auto read = std::from_chars(address.data(), end, at, 16);
+  return address.size() == 4 && read.ec == std::errc{} && read.ptr == end && at < kRom ? "~150E" + address + "\n" : "";
+}
+
+// A PC-6001 asks how many pages of screen memory to set aside; TOSEC's names have it: "[Mode 1, Page 2]".
+std::string pc6001_tape(std::string_view name) {
+  const auto at = name.find("Page ");
+  std::string pages;
+  if (at != std::string_view::npos && at + 5 < name.size() && name[at + 5] >= '1' && name[at + 5] <= '4') {
+    pages = std::string("{") + name[at + 5] + "}"; // as a key: after ~150 a digit would belong to the wait
+  }
+  return "~150" + pages + "\n~60CLOAD\n{Tape}RUN\n";
+}
 
 } // namespace
 
@@ -926,6 +977,21 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     // The monitor's "load and go", which it takes in capitals only. A BASIC program needs the BASIC cartridge.
     const auto files = devices::sorcerer_tape_files(data);
     return !files.empty() && files.front().basic() ? "" : "~150{Shift+L}{Shift+O}{Shift+G}\n{Play}";
+  }
+  if (core == "radio86rk" && (tape || one_of(ext, "rk rkr rka rku rkp rkm rk8 gam g16 pki"))) {
+    return radio86rk_tape(data);
+  }
+  if (core == "lviv" && (tape || one_of(ext, "lvt lvr lv0 lv1 lv2 lv3 lv4 lv5"))) {
+    return lviv_tape(data);
+  }
+  if (core == "nascom" && ext == "nas") {
+    return nascom_snapshot(data);
+  }
+  if (core == "pc6001" && model.starts_with("pc6001") && !model.starts_with("pc6001mk2") && (tape || one_of(ext, "p6"))) {
+    return pc6001_tape(name);
+  }
+  if (core == "hector" && (tape || one_of(ext, "cin for"))) {
+    return one_of(model, "interact hector1") ? "~150{L}{Play}" : "~150{1}{Play}"; // "L TO LOAD TAPE", or a menu
   }
   if (core == "cortex" && tape) {
     return "~150LOAD\n~50Y{Play}{Tape}RUN\n"; // it asks whether the recorder is ready
@@ -1000,10 +1066,13 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   for (const auto& row : kLoading) {
     if (row.core == core && (row.models.empty() || one_of(model, row.models)) && one_of(ext, row.extensions)) {
       std::string script(row.script);
-      if (tape || one_of(ext, "p 81 o gtp gal ptp pri")) {
+      if (tape || one_of(ext, "p 81 o gtp gal ptp pri caq tap kcc kcb tp2 kcm sss 853 854 855 lod rks rk")) {
         script += "{Play}";
       }
       if (one_of(core, "galaksija sc3000 pc88 tvc primo vg5000 pasopia phc25 rx78")) {
+        script += "{Tape}RUN\n";
+      }
+      if (core == "aquarius") {
         script += "{Tape}RUN\n";
       }
       if (tape && one_of(core, "comx35 pecom tmc600")) {

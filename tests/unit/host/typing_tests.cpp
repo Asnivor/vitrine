@@ -437,6 +437,16 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("kc87", "a.rom", program).empty());
   // a Sorcerer's monitor: load and go, in capitals
   CHECK(loading("sorcerer", "a.tape", {}) == "~150{Shift+L}{Shift+O}{Shift+G}\n{Play}");
+  // where the file says where or how it starts
+  CHECK(loading("radio86rk", "a.rkr", {0x73, 0x00, 0x75, 0xA5}) == "~150I\n{Play}{Tape}G7300\n");
+  CHECK(loading("radio86rk", "a.rkr", {0xE6, 0x01, 0x00, 0x02, 0x00}) == "~150I\n{Play}{Tape}G0100\n");
+  CHECK(loading("lviv", "a.lvt", bytes("LVOV/2.0/\xD0")) == "~400BLOAD\"\",R\n{Play}");
+  CHECK(loading("lviv", "a.lvt", bytes("LVOV/2.0/\xD3")) == "~400CLOAD\"\"\n{Play}{Tape}RUN\n");
+  CHECK(loading("nascom", "a.nas", bytes("1000 21 00")) == "~150E1000\n");
+  CHECK(loading("nascom", "a.nas", bytes("D000 21 00")).empty()); // BASIC's place
+  CHECK(loading("pc6001", "a [Mode 1, Page 2].cas", {}) == "~150{2}\n~60CLOAD\n{Tape}RUN\n");
+  CHECK(loading("aquarius", "a.caq", {}) == "~150\n~60CLOAD\n~30\n{Play}{Tape}RUN\n");
+  CHECK(loading("specialist", "a.rks", {}) == "~100R\n{Play}");
   // a Model 100's listing by the serial port, its machine code from tape
   CHECK(loading("m100", "a.ba", {}) == "~120\n~60RUN\"COM:98N1E\"\n");
   CHECK(loading("m100", "a.co", {0x50, 0xC3, 1, 0, 0x52, 0xC3, 0xC9}) ==
