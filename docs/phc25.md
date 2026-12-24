@@ -61,6 +61,9 @@ buttons, `Reset` and `Power`.
 The machine first asks `Screen ?`: type 1 for most programs, 2 for a few, and Return. Then `CLOAD`, Return, Play, and
 `RUN` when it is in.
 
+The European model's keys type small letters, and capitals with Shift or after Key Lock; the Japanese one's are the other
+way round. BASIC takes its words in either, but `PLAY`'s notes have to be capitals.
+
 ## 8. Checked with
 
 The tests load and start *Packman*, *Crash* and *Laser* from their `.phc` files. The rest of the software list's 33
@@ -72,8 +75,7 @@ and states.
 
 ## 9. Not done
 
-- **The Japanese model** has not been run yet (its character ROM was found last); a test starts its BASIC. No tape of its
-  own has been found.
+- **No tape of the Japanese model's own** has been found. Its BASIC starts, calculates and shows its kana.
 - **MAP-1010**, a program in the software list, is not among the files.
 - **The loop that polls ESC** while the tape is searched is not accelerated.
 - **A model card.** Commons has no photograph of the machine.

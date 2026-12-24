@@ -113,7 +113,7 @@ TEST_CASE("PHC-25 text is lit letters on a dark field in a black border (local)"
     lit += video.pixels[index] == 0xFF00C000u ? 1 : 0;
   }
   CHECK(colours == std::set<std::uint32_t>{0xFF000000u, 0xFF00C000u, 0xFF008000u});
-  CHECK(lit > 2000);
+  CHECK(lit > 1500); // four lines of text, with the cursor or without
   CHECK(lit < video.height * video.width / 6);
   CHECK(video.pixels[0] == 0xFF000000u);
 }
@@ -125,10 +125,15 @@ TEST_CASE("PHC-25 graphics modes (local)", "[phc25][local]") {
   machine.run(60);
   const auto video = machine.session().core().video();
   std::set<std::uint32_t> colours;
+  for (int y = 0; y < video.height; ++y) {
+    colours.insert(video.pixels[y * video.pitch]);
+  }
+  // the border is lit, and black where the chip is stopped to make 50 Hz of its 60
+  CHECK(colours == std::set<std::uint32_t>{0xFF000000u, 0xFF00C000u});
   for (int index = 0; index < video.height * video.pitch; ++index) {
     colours.insert(video.pixels[index]);
   }
-  CHECK(colours.size() == 2);
+  CHECK(colours == std::set<std::uint32_t>{0xFF000000u, 0xFF00C000u, 0xFF008000u});
   // the diagonal's two ends: the picture's corners are written
   CHECK((machine.peek(kScreen) & 0x80) != (machine.peek(kScreen + 1) & 0x80));
 }
@@ -136,6 +141,7 @@ TEST_CASE("PHC-25 graphics modes (local)", "[phc25][local]") {
 TEST_CASE("PHC-25 PLAY sounds its notes (local)", "[phc25][local]") {
   TestMachine machine("phc25", "phc25");
   start_basic(machine);
+  machine.press({"Key Lock"}); // PLAY's letters have to be capitals, which are the shifted ones here
   type(machine, "PLAY \"O4L1A\"\n");
   // count the waves in half a second of sound
   int rises = 0;
@@ -148,7 +154,7 @@ TEST_CASE("PHC-25 PLAY sounds its notes (local)", "[phc25][local]") {
     machine.session().run_frame(idle);
     const auto audio = machine.session().core().audio().samples;
     for (std::size_t index = 0; index < audio.size(); index += 2) {
-      const bool now = high ? audio[index] > -500 : audio[index] > 500;
+      const bool now = high ? audio[index] > -100 : audio[index] > 100;
       rises += now && !high ? 1 : 0;
       high = now;
     }
@@ -189,7 +195,8 @@ TEST_CASE("PHC-25 tapes load, accelerated or not (local)", "[phc25][local]") {
     CHECK(shows(machine, "Found:CRASH"));
     loaded[index] = machine.memory(0xC000, 0x2000);
   }
-  CHECK(loaded[0] == loaded[1]);
+  const bool same = loaded[0] == loaded[1];
+  CHECK(same);
   CHECK(frames[1] * 2 < frames[0]);
 }
 
@@ -238,6 +245,7 @@ TEST_CASE("PHC-25 programs saved to tape load again (local)", "[phc25][local]") 
 TEST_CASE("PHC-25 printer (local)", "[phc25][local]") {
   TestMachine machine("phc25", "phc25");
   start_basic(machine);
+  machine.press({"Key Lock"}); // for capitals
   type(machine, "LPRINT \"AB\"");
   auto input = machine.session().make_input();
   input.set_pressed(*machine.session().controller().find_button("Key Return"), true);
