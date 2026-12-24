@@ -690,6 +690,7 @@ const auto kFormats = std::to_array<Format>({
              return d.size() == size && devices::is_vz(d) &&
                             (starts(d, "VZF") || starts(d, std::string_view("  \0\0", 4))) ? kSignature : kNo; }, kHeader},
     Format{"pp", "PP program (Primo)", Kind::Program, "pp", "primo", nullptr, ""},
+    Format{"hx20asc", "HX-20 program as text", Kind::Program, "asc", "hx20", nullptr, ""},
     Format{"m100prg", "Model 100 program or text", Kind::Program, "ba co do", "m100", nullptr, ""},
     Format{"z88file", "File for the Z88 by its serial port", Kind::Program, "txt bas pdd pd cli", "z88 m100", nullptr, ""},
     Format{"vectorprg", "Vector-06C program", Kind::Program, "r0m vec", "vector06", nullptr, ""},
