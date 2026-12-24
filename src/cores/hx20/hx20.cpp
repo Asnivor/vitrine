@@ -229,6 +229,7 @@ struct MainLink {
   Hx20* machine_;
   std::uint8_t read(std::uint16_t address);
   void write(std::uint16_t address, std::uint8_t value);
+  void io_write(std::uint16_t /*address*/, std::uint8_t /*value*/) {}
   std::uint8_t port_in(int port);
   void port_out(int port, std::uint8_t value, std::uint8_t direction);
   void instruction_start(std::uint16_t pc);
@@ -240,6 +241,7 @@ struct SlaveLink {
   Hx20* machine_;
   std::uint8_t read(std::uint16_t address);
   void write(std::uint16_t /*address*/, std::uint8_t /*value*/) {}
+  void io_write(std::uint16_t /*address*/, std::uint8_t /*value*/) {}
   std::uint8_t port_in(int port);
   void port_out(int port, std::uint8_t value, std::uint8_t direction);
   void instruction_start(std::uint16_t /*pc*/) {}
