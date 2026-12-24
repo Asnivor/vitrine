@@ -113,6 +113,14 @@ TEST_CASE("The typist presses the machine's own keys", "[typing]") {
   // on a Japanese machine it is the plus, and only there is that typed so
   CHECK(typed(pc, "multi8", "+") == "2:Key Left Shift 4:Key Left Shift,Key ; 1:Key Left Shift 4:");
   CHECK(typed(pc, "", "+").empty());
+  // the VideoBrain's SHIFT is a lock, off again at the end
+  Keyboard brain{"Key Shift", "Key D", "Key Next"};
+  CHECK(typed(brain, "videobrain", "D5\n") ==
+        "4:Key D 4: 4:Key Shift 4: 4:Key D 4: 4:Key Next 4: 4:Key Shift 4:");
+  // the Astrocade's words are a key each, and its letters two; a word waits until it is printed
+  Keyboard pad{"Key =", "Key +", "Key 2", "Key 4", "Key CE", "Key 8"};
+  CHECK(typed(pad, "astrocade", "print 0") == "4:Key = 4: 4:Key + 28: 4:Key 2 4:");
+  CHECK(typed(pad, "astrocade", "PP") == "4:Key CE 4: 4:Key 8 4: 4:Key CE 4: 4:Key 8 4:");
 }
 
 TEST_CASE("A BBC disk's program is found in its catalogue", "[typing]") {
@@ -356,8 +364,8 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("cortex", "a.dsk", {}) == "~150BOOT\n");
   CHECK(loading("poly1", "a.dsk", {}) == "~600A\n~200\n");
   CHECK(loading("poly1", "a.dsk", {}, {{"model", "poly2"}}) == "~600A");
-  CHECK(loading("apf", "a.wav", {}) == "~120CLOAD\n~90\n{Play}{Tape}RUN\n");
-  CHECK(loading("compucolor", "a.ccvf", {}) == "~120{Auto}");
+  CHECK(loading("apf", "a.wav", {}) == "~60{P1 Enter}~60CLOAD\n~90\n{Play}{Tape}RUN\n");
+  CHECK(loading("compucolor", "a.ccvf", {}) == "~120\n~90{Auto}");
   CHECK(loading("hector", "a.cin", {}, {{"model", "interact"}}) == "~120L");
   CHECK(loading("hector", "a.k7", {}, {{"model", "hec2hrp"}}).empty());
   CHECK(loading("cortex", "a.wav", {}) == "~150LOAD\n~50Y{Play}{Tape}RUN\n");

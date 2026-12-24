@@ -658,8 +658,9 @@ constexpr Loading kLoading[] = {
     {"vtech", "", kTapes, "~120CRUN\n"},
     {"mz", "", kTapes, "~200L\n"},
     {"mc10", "", kTapes, "~100CLOAD\n"},
-    {"compucolor", "", "ccvf", "~120{Auto}"}, // the key that runs the disk's MENU
-    {"apf", "", kTapes, "~120CLOAD\n~90\n"}, // it asks for the tape, and waits for the second Return
+    {"compucolor", "", "ccvf", "~120\n~90{Auto}"}, // to the RAM question, then the key that runs the disk's MENU
+    // the title waits for a controller's key, then CLOAD asks for the tape and waits for Return
+    {"apf", "", kTapes, "~60{P1 Enter}~60CLOAD\n~90\n"},
     {"hector", "interact hector1", "cin k7 wav csw", "~120L"}, // the ROM starts the recorder itself
     {"thomson", "TO8 TO8D TO9 TO9+", "fd sap hfe", "~300B"}, // the menu's BASIC 512, which starts AUTO.BAT
     {"thomson", "TO7 TO7/70", "fd sap hfe", "~200{1}"},

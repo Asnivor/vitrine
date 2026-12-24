@@ -191,8 +191,16 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("g/x.prg", bytes("10 i\r20 t\"HELLO\"\r")) == "astrocade");
   CHECK(first("g/x.prg", bytes("\x01\x08")) == "c64?");
   CHECK(first("Bally Professional Arcade & Astrocade - Games/x.prg", bytes("i\r")) == "astrocade");
-  CHECK(recognise("APF M-1000 - Games/x.bin", "x.bin", {}, 0).machines.front().preset == "m1000");
-  CHECK(recognise("APF Imagination Machine - Games/x.wav", "x.wav", {}, 0).machines.front().preset == "imagination");
+  // the cartridges of three consoles, by their folders alone
+  CHECK(first("astrocde/muncher/muncher.bin", bytes("")) == "astrocade");
+  CHECK(first("vidbrain/tennis/tennis.bin", bytes("")) == "videobrain");
+  CHECK(first("muncher/muncher.bin", bytes("")).empty());
+  const auto console = recognise("APF M-1000 - Games/x.bin", "x.bin", {}, 0);
+  REQUIRE_FALSE(console.machines.empty());
+  CHECK(console.machines.front().preset == "m1000");
+  const auto imagination = recognise("APF Imagination Machine - Games/x.cpf", "x.cpf", {}, 0);
+  REQUIRE_FALSE(imagination.machines.empty());
+  CHECK(imagination.machines.front().preset == "imagination");
   // a TRS-80 program, and a Windows script of the same extension
   CHECK(first("g/x.cmd", bytes("\x05\x06")) == "trs80");
   CHECK(first("g/x.cmd", bytes("@echo off")).empty());

@@ -211,6 +211,44 @@ constexpr AfterKey kAstrocade[] = {
     {'[', kRed, "%"},    {']', kBlue, "%"},
 };
 
+// The VideoBrain's SHIFT stays on until it is pressed again: these characters are the ones it brings.
+struct Locked {
+  char c;
+  std::string_view key;
+};
+constexpr Locked kVideoBrain[] = {
+    {'%', "Q"}, {'7', "W"}, {'8', "E"}, {'9', "R"}, {'!', "U"}, {'"', "I"}, {'#', "O"}, {'.', "A"}, {'4', "S"},
+    {'5', "D"}, {'6', "F"}, {'-', "G"}, {'/', "H"}, {'(', "J"}, {')', "K"}, {'$', "L"}, {'1', "Z"}, {'2', "X"},
+    {'3', "C"}, {'+', "V"}, {'=', "B"}, {',', "N"}, {':', "M"}, {'*', "'"}, {'0', "?"},
+};
+
+// BASIC knows its words only by the overlay's WORDS key and one other. It misses keys while it prints a word.
+struct Word {
+  std::string_view word;
+  std::string_view key;
+};
+constexpr Word kAstrocadeWords[] = {
+    {"RUN", "Down"}, {"LIST", "%"},  {"FOR", "MR"},  {"TO", "MS"}, {"STEP", "CH"}, {"NEXT", "/"},
+    {"GOSUB", "7"},  {"RETURN", "8"}, {"RND", "9"},  {"IF", "*"},  {"CLEAR", "4"}, {"LINE", "5"},
+    {"BOX", "6"},    {"GOTO", "-"},  {"INPUT", "2"}, {"PRINT", "+"},
+};
+constexpr int kWordPrints = 24; // frames
+
+// The word that starts at `at`, or the table's end. Letters beside it would make it a part of something else.
+const Word* word_at(std::string_view script, std::size_t at) {
+  const auto letter = [&](std::size_t i) {
+    return i < script.size() && std::isalpha(static_cast<unsigned char>(script[i])) != 0;
+  };
+  if (at > 0 && letter(at - 1)) {
+    return std::end(kAstrocadeWords);
+  }
+  return std::ranges::find_if(kAstrocadeWords, [&](const Word& entry) {
+    return !letter(at + entry.word.size()) &&
+           std::ranges::equal(script.substr(at, entry.word.size()), entry.word,
+                              [](char a, char b) { return std::toupper(static_cast<unsigned char>(a)) == b; });
+  });
+}
+
 constexpr std::string_view kReturns[] = {"Return", "Enter", "RET", "CR", "NewLine", "New Line"};
 constexpr std::string_view kShifts[] = {"Shift", "Left Shift", "SHIFT (L)"};
 
@@ -326,6 +364,13 @@ void Typist::press(const std::vector<std::size_t>& keys, bool keep_modifiers) {
 }
 
 void Typist::type(std::string_view script) {
+  bool locked = false; // a VideoBrain's SHIFT
+  const auto lock = [&](bool on) {
+    if (locked != on) {
+      press(chord("Shift"));
+      locked = on;
+    }
+  };
   for (std::size_t i = 0; i < script.size(); ++i) {
     const char c = script[i];
     if (c == '~') {
@@ -366,6 +411,15 @@ void Typist::type(std::string_view script) {
         names.remove_suffix(1);
       }
       press(chord(names), keep);
+    } else if (const auto word = system_ == "astrocade" ? word_at(script, i) : std::end(kAstrocadeWords);
+               word != std::end(kAstrocadeWords)) {
+      press(chord("="));
+      press(chord(word->key));
+      steps_.push_back({kWordPrints, {}});
+      i += word->word.size() - 1;
+      if (i + 1 < script.size() && script[i + 1] == ' ') {
+        ++i; // BASIC prints one after the word
+      }
     } else if (system_ == "astrocade") {
       const auto entry =
           std::ranges::find(kAstrocade, static_cast<char>(std::toupper(static_cast<unsigned char>(c))), &AfterKey::c);
@@ -373,10 +427,19 @@ void Typist::type(std::string_view script) {
         press(chord(entry->first));
         press(chord(entry->key));
       }
+    } else if (system_ == "videobrain") {
+      const auto shifted = std::ranges::find(kVideoBrain, c, &Locked::c);
+      if (c == '\n') {
+        press(chord("Next")); // the same key with SHIFT or without
+      } else {
+        lock(shifted != std::end(kVideoBrain));
+        press(shifted != std::end(kVideoBrain) ? chord(shifted->key) : keys_for(c));
+      }
     } else {
       press(keys_for(c));
     }
   }
+  lock(false);
 }
 
 std::vector<std::size_t> Typist::next_frame() {

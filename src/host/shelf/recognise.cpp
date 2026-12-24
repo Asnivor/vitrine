@@ -905,7 +905,8 @@ Recognised recognise(const std::filesystem::path& path, std::string_view name, s
   const bool certain = cores.size() == 1 && ext != "rom" && ext != "tap" && ext != "dsk";
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges are kept so.
-  const bool cartridge = ext == "bin" && (folder.core == "tutor" || folder.core == "z88" || folder.core == "rx78");
+  constexpr std::array<std::string_view, 6> kCartridgesInBin{"tutor", "z88", "rx78", "astrocade", "apf", "videobrain"};
+  const bool cartridge = ext == "bin" && std::ranges::find(kCartridgesInBin, folder.core) != kCartridgesInBin.end();
   if (!by_contents && !cartridge && (ext == "bin" || ext == "bas")) {
     return result;
   }
