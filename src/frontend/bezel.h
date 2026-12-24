@@ -803,6 +803,46 @@ inline constexpr BezelLabel kTandy102Labels[] = {
     {"COMPUTER", 0.904f, 0.494f, 0.026f, 0xC0AE8A, BezelLabel::Plate, true},
 };
 
+// The Epson HX-20's case above its keys (1982), measured from a photograph (Wikimedia Commons, "2023-01-23 Epson
+// HX-20.jpg") straightened to a view from above: the printer at the left, the LCD in its grey frame on a champagne plate,
+// the loudspeaker's holes under it (rows here), and the microcassette drive.
+inline constexpr BezelShape kHx20Shapes[] = {
+    {0.0055f, 0.7383f, 0.3497f, 0.7447f, BezelShape::Groove, 0},
+    {0.0055f, 0.3809f, 0.3497f, 0.3872f, BezelShape::Groove, 0},
+    {0.3483f, 0.0000f, 0.3503f, 0.7426f, BezelShape::Groove, 0},
+    {0.7690f, 0.0000f, 0.7710f, 1.0000f, BezelShape::Groove, 0},
+    {0.7710f, 0.7426f, 1.0000f, 0.7489f, BezelShape::Groove, 0},
+    {0.7710f, 0.0957f, 1.0000f, 0.1021f, BezelShape::Groove, 0},
+    {0.3676f, 0.1000f, 0.7517f, 0.7404f, BezelShape::Plate, 0xC6BAAE},
+    {0.0621f, 0.3021f, 0.2828f, 0.3745f, BezelShape::Plate, 0xA5A29B},
+    {0.0621f, 0.4106f, 0.2841f, 0.5787f, BezelShape::Plate, 0x1E1D1B},
+    {0.0703f, 0.4255f, 0.2759f, 0.5319f, BezelShape::Plate, 0xE4E1D6},
+    {0.7890f, 0.3617f, 0.9890f, 0.7404f, BezelShape::Panel, 0},
+    {0.8110f, 0.4426f, 0.9669f, 0.6213f, BezelShape::Plate, 0xE6E6E2},
+    {0.8276f, 0.4723f, 0.9448f, 0.6000f, BezelShape::Plate, 0x232326},
+    {0.8297f, 0.4787f, 0.8669f, 0.5936f, BezelShape::Socket, 0},
+    {0.9055f, 0.4787f, 0.9428f, 0.5936f, BezelShape::Socket, 0},
+    {0.0207f, 0.9000f, 0.0724f, 0.9447f, BezelShape::Plate, 0x1B1A19},
+    {0.1510f, 0.9000f, 0.2048f, 0.9489f, BezelShape::Plate, 0x1B1A19},
+    {0.5490f, 0.8085f, 0.7255f, 0.8213f, BezelShape::Plate, 0x4A4743},
+    {0.5490f, 0.8415f, 0.7255f, 0.8543f, BezelShape::Plate, 0x4A4743},
+    {0.5490f, 0.8745f, 0.7255f, 0.8872f, BezelShape::Plate, 0x4A4743},
+    {0.5490f, 0.9074f, 0.7255f, 0.9202f, BezelShape::Plate, 0x4A4743},
+    {0.5490f, 0.9404f, 0.7255f, 0.9532f, BezelShape::Plate, 0x4A4743},
+    {0.8931f, 0.9085f, 0.9034f, 0.9404f, BezelShape::RoundButton, 0x5A1A1C},
+};
+inline constexpr BezelLabel kHx20Labels[] = {
+    {"VITRINE", 0.4055f, 0.0511f, 0.0468f, 0x2A2A2C, BezelLabel::Badge, true},
+    {"HX-20", 0.7138f, 0.0574f, 0.0426f, 0x2A2A2C, BezelLabel::Plate, true},
+    {"PRINTER", 0.0483f, 0.8511f, 0.0213f, 0x2A2A2C, BezelLabel::Small, true},
+    {"OFF   ON", 0.0469f, 0.8787f, 0.0213f, 0x2A2A2C, BezelLabel::Small, true},
+    {"PAPER", 0.1786f, 0.8511f, 0.0213f, 0x2A2A2C, BezelLabel::Small, true},
+    {"FEED", 0.1786f, 0.8787f, 0.0213f, 0x2A2A2C, BezelLabel::Small, true},
+    {"PUSH", 0.0241f, 0.4766f, 0.0191f, 0x6E6B66, BezelLabel::Small, true},
+    {"MICRO CASSETTE DRIVE", 0.8552f, 0.8362f, 0.0277f, 0x2A2A2C, BezelLabel::Small, true},
+    {"REC", 0.9193f, 0.9255f, 0.0234f, 0x2A2A2C, BezelLabel::Small, true},
+};
+
 // The Tandy 200's lid (1984), measured from a photograph (Wikimedia Commons, "Tandy 102 and 200.jpg"): the larger LCD in a
 // grey-green frame, and the two rubber feet that meet the case when it is closed.
 inline constexpr BezelShape kTandy200Shapes[] = {
@@ -1204,6 +1244,9 @@ inline constexpr BezelModel kBezelModels[] = {
     {"t200", "Tandy 200", 0.243f, 0.25f, 0.24f, 0.19f, 0.059f, 0.139f, 0.899f, 0.03f, 0.0f,
      0xD8D5CC, 0x5C5D52, bezel_detail::kTandy200Shapes, bezel_detail::kTandy200Labels, 0.01f, {BezelTube::Lcd},
      0.075f},
+    {"hx20", "Epson HX-20", 1.331f, 0.957f, 0.833f, 1.572f, 0.3724f, 0.1745f, 0.6043f, 0.03f, 0.0f,
+     0xB9B5AD, 0x8C8886, bezel_detail::kHx20Shapes, bezel_detail::kHx20Labels, 0.02f, {BezelTube::Lcd},
+     0.2497f},
     {"tatung", "Tatung colour monitor", 0.12f, 0.12f, 0.12f, 0.30f, 0.045f, 0.045f, 0.84f, 0.015f, 0.05f,
      0x262322, 0x151312, bezel_detail::kTatungShapes, bezel_detail::kTatungLabels, -1.0f,
      {BezelTube::Slot, 400.0f, 0.3f}},  // a 14" colour monitor's tube (an estimate)

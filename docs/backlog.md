@@ -119,6 +119,8 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | Robotron Z 9001, KC 87 | [kc87.md](kc87.md) Left out | The printer modules, the 80-column board, other character sets, the plotter pen's polarity unmeasured |
 | Cambridge Z88 | [z88.md](z88.md) Left out | The keyboard read's delay, the battery-low line, serial speeds unmeasured |
 | TRS-80 Model 100 | [m100.md](m100.md) | The modem and dialler, the bar code reader, the disk/video interface; the Olivetti M10, Kyotronic 85 and PC-8201 need their ROMs |
+| Epson HX-20 | [hx20.md](hx20.md) | The TF-20 disk drive, the display controller, the bar code wand; a test ROM of our own |
+| Sega AI Computer | [segaai.md](segaai.md) | Recording on tape, the Sound Box, the Japanese keyboard; a free photograph for its card |
 | Tomy Tutor | [tutor.md](tutor.md) | The Pyuuta Mk II; the device at &E600; software on tape to try |
 | Specialist | [specialist.md](specialist.md) §9 | A ROM disk (no dump), the MX's later controllers, the Lik's own keyboard rows, Pango on the Lik |
 | Bally Astrocade | [astrocade.md](astrocade.md) §9 | The ZGRASS keyboard, the light pen, the rest of the R&L board |

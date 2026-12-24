@@ -166,6 +166,8 @@ add_library(vitrine_devices STATIC
   nvram/pcd8572/pcd8572.h
   printer/cbm_serial_printer/cbm_serial_printer.cpp
   printer/cbm_serial_printer/cbm_serial_printer.h
+  printer/epson_m160/epson_m160.cpp
+  printer/epson_m160/epson_m160.h
   printer/serial_printer/serial_printer.cpp
   printer/serial_printer/serial_printer.h
   rtc/mm58174/mm58174.cpp
@@ -702,6 +704,14 @@ target_sources(vitrine_devices PRIVATE
   video/hd44102/hd44102.h
   video/hd61830/hd61830.cpp
   video/hd61830/hd61830.h
+  sound/upd7759/upd7759.cpp
+  sound/upd7759/upd7759.h
+  storage/tape/recording/flac.cpp
+  storage/tape/recording/flac.h
+  storage/tape/recording/tape_recording.cpp
+  storage/tape/recording/tape_recording.h
+  video/upd7227/upd7227.cpp
+  video/upd7227/upd7227.h
   video/i8275/i8275.cpp
   video/i8275/i8275.h
   io/i8257/i8257.cpp
@@ -950,6 +960,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/drives/cbm1551/tests/cbm1551_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/drives/cbm1571/tests/cbm1571_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/drives/cbm1581/tests/cbm1581_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/printer/epson_m160/tests/epson_m160_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/printer/serial_printer/tests/serial_printer_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/nvram/pcd8572/tests/pcd8572_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/tube/tests/tube_ula_tests.cpp
@@ -1074,6 +1085,9 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/video/tms3556/tests/tms3556_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/hd44102/tests/hd44102_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/hd61830/tests/hd61830_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/upd7227/tests/upd7227_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/upd7759/tests/upd7759_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/recording/tests/tape_recording_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/i8275/tests/i8275_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8257/tests/i8257_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/rp5c15/tests/rp5c15_tests.cpp

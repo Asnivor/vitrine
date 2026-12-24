@@ -54,6 +54,8 @@
 #include "cores/fmtowns/fmtowns.h"
 #include "cores/galaksija/galaksija.h"
 #include "cores/hector/hector.h"
+#include "cores/hx20/hx20.h"
+#include "cores/segaai/segaai.h"
 #include "cores/ibmpc/ibmpc.h"
 #include "cores/iq151/iq151.h"
 #include "cores/jukebox/jukebox.h"
@@ -175,8 +177,9 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &vector06_factory(), &pmd85_factory(), &pasopia_factory(), &kc87_factory(), &z88_factory(),
       &m100_factory(), &tutor_factory(), &osborne_factory(), &kaypro_factory(), &qx10_factory(),
       &dai_factory(), &pegasus_factory(), &ut88_factory(), &applix_factory(), &triton_factory(), &cortex_factory(),
-      &poly1_factory(), &nimbus_factory(), &mindset_factory(), &compis_factory(), &yes_factory(),
-      &tiki100_factory(), &alphatronic_factory(), &rm380z_factory(), &rm480z_factory(),
+      &poly1_factory(), &tiki100_factory(), &alphatronic_factory(), &rm380z_factory(), &rm480z_factory(),
+      &hx20_factory(), &segaai_factory(), &nimbus_factory(), &mindset_factory(), &compis_factory(),
+      &yes_factory(),
       &jr100_factory(), &jr200_factory(), &basicmaster_factory(), &bml3_factory(),
       &vip_factory(), &elf2_factory(), &telmac_factory(), &comx35_factory(), &pecom_factory(),
       &tmc600_factory(), &phc25_factory(), &rx78_factory(), &smc777_factory(), &fp1100_factory(),

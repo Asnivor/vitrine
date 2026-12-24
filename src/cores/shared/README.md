@@ -32,6 +32,7 @@ made with them; older cores have their own copies of the same code.
 | `flux_station.h` | A WD177x or WD179x that follows the disk's cells, with two drives and their slots: FM and MFM, disks of any format or size |
 | `parallel_printer.h` | A printer on a parallel port: a byte and its strobe, for the host to keep |
 | `m6502_debug.h` | The same over a machine's 6502 |
+| `hd6301_debug.h` | The same over a machine's HD6301 |
 | `pdp11_debug.h` | The same over a machine's 1801VM1 or 1801VM2 |
 | `i8080_tape_skip.h` | Loader acceleration on the 8080, for any loader: a loop whose tape reads find nothing changed |
 | `cosmac_machine.h` | A CDP1802 machine: the CPU, its bus, a cassette recorder on a flag line and the debugger |

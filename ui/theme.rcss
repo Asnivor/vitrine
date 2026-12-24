@@ -3121,6 +3121,26 @@ body .dropdown-sheet {
 .osk.m100 .osk-label { color: #f2f2f0; font-size: 14dp; line-height: 14dp; }
 .osk.m100 .osk-key.modifier .osk-label, .osk.m100 .osk-key.shift .osk-label { font-size: 10dp; line-height: 11dp; }
 
+/* The Epson HX-20 (cores/hx20/keyboard.cpp): dark brown keys and beige ones, RETURN and BREAK red, in a silver case. */
+.osk.hx20 { background-color: #b9b5adf2; border-color: #dedbd4; }
+.osk.hx20 .osk-row { height: 46dp; }
+.osk.hx20 .osk-key {
+  height: 42dp; border-radius: 4dp; color: #f2efe8;
+  background-color: #3b3634; border: 1dp #5e5855; border-bottom-color: #171413; border-right-color: #171413;
+}
+.osk.hx20 .osk-key:hover { background-color: #4c4643; }
+.osk.hx20 .osk-key.modifier { background-color: #8b8172; border: 1dp #aca292; border-bottom-color: #574f43; border-right-color: #574f43; }
+.osk.hx20 .osk-key.modifier:hover { background-color: #9b9181; }
+.osk.hx20 .osk-key.accent { background-color: #c01f3a; border: 1dp #dd5167; border-bottom-color: #741022; border-right-color: #741022; }
+.osk.hx20 .osk-key.accent:hover { background-color: #d02f4a; }
+.osk.hx20 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; }
+.osk.hx20 .lg-main1 { left: 6dp; bottom: 4dp; font-size: 14dp; color: #f2efe8; }
+.osk.hx20 .lg-main1.word { left: 0; right: 0; bottom: 5dp; font-size: 9dp; text-align: center; }
+.osk.hx20 .lg-top1 { left: 6dp; top: 3dp; font-size: 11dp; color: #f2efe8; }
+.osk.hx20 .lg-topright1 { right: 5dp; top: 3dp; font-size: 10dp; color: #f2efe8; }
+.osk.hx20 .osk-label { color: #f2efe8; font-size: 14dp; line-height: 14dp; }
+.osk.hx20 .osk-key.modifier .osk-label, .osk.hx20 .osk-key.shift .osk-label { font-size: 10dp; line-height: 11dp; }
+
 /* The Z 9001 and KC 87 (cores/kc87/keyboard.cpp): small black keys and beige ones on a silver panel. */
 .osk.kc87 { background-color: #b9b7b4f2; border-color: #e6e6e4; }
 .osk.kc87 .osk-row { height: 46dp; }

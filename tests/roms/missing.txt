@@ -36,6 +36,8 @@ fm7
 fmtowns
 fp1100
 galaksija
+hector
+hx20
 ibmpc
 jukebox
 kaypro
@@ -83,6 +85,7 @@ radio86rk
 rx78
 samcoupe
 sc3000
+segaai
 smc777
 sorcerer
 specialist

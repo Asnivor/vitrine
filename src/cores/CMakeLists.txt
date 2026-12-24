@@ -478,6 +478,7 @@ add_library(vitrine_cores_shared STATIC
   shared/disk_station.cpp
   shared/disk_station.h
   shared/i80186_unit.h
+  shared/hd6301_debug.h
   shared/flux_station.cpp
   shared/flux_station.h
   shared/i8080_debug.h
@@ -631,6 +632,35 @@ add_library(vitrine_m100 STATIC
   m100/serial_computer.h)
 target_link_libraries(vitrine_m100 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_m100)
+
+add_library(vitrine_hx20 STATIC
+  hx20/hx20.cpp
+  hx20/hx20.h
+  hx20/keyboard.cpp
+  hx20/keyboard.h
+  hx20/microcassette.cpp
+  hx20/microcassette.h
+  hx20/rom_cartridge.cpp
+  hx20/rom_cartridge.h
+  hx20/serial_computer.cpp
+  hx20/serial_computer.h)
+target_link_libraries(vitrine_hx20 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_hx20)
+
+add_library(vitrine_segaai STATIC
+  segaai/card.cpp
+  segaai/card.h
+  segaai/cpu_debug.h
+  segaai/segaai.cpp
+  segaai/segaai.h
+  segaai/tape_drive.cpp
+  segaai/tape_drive.h
+  segaai/tape_layout.cpp
+  segaai/tape_layout.h
+  segaai/tape_receiver.cpp
+  segaai/tape_receiver.h)
+target_link_libraries(vitrine_segaai PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_segaai)
 
 add_library(vitrine_tutor STATIC
   tutor/keyboard.cpp
@@ -1826,7 +1856,7 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_homelab vitrine_orao)
 target_link_libraries(vitrine_cores PRIVATE vitrine_phc25 vitrine_rx78 vitrine_smc777 vitrine_fp1100 vitrine_multi8 vitrine_vip vitrine_elf2 vitrine_telmac vitrine_comx35 vitrine_pecom vitrine_tmc600 vitrine_dragonbeta vitrine_jr100 vitrine_jr200 vitrine_basicmaster vitrine_bml3)
 target_link_libraries(vitrine_cores PRIVATE vitrine_iq151 vitrine_ondra vitrine_juku vitrine_a5105)
 target_link_libraries(vitrine_cores PRIVATE vitrine_tiki100 vitrine_alphatronic vitrine_rm380z vitrine_rm480z)
-target_link_libraries(vitrine_cores PRIVATE vitrine_trs80m2 vitrine_astrocade vitrine_apf vitrine_compucolor vitrine_videobrain vitrine_abc80 vitrine_abc800)
+target_link_libraries(vitrine_cores PRIVATE vitrine_trs80m2 vitrine_astrocade vitrine_apf vitrine_compucolor vitrine_videobrain vitrine_abc80 vitrine_abc800 vitrine_hx20 vitrine_segaai)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)
 add_library(vitrine_nimbus STATIC

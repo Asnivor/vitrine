@@ -146,6 +146,10 @@ constexpr FolderWord kFolders[] = {
     {"trs 80 model 100", "m100"},
     {"tandy 102", "m100", "t102"},
     {"tandy 200", "m100", "t200"},
+    {"hx-20", "hx20"},
+    {"hx20", "hx20"},
+    {"sega ai", "segaai"},
+    {"segaai", "segaai"},
     {"video genie", "trs80", "videogenie"},
     {"system 80", "trs80", "videogenie"},
     {"system-80", "trs80", "videogenie"},
@@ -622,6 +626,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "tap" && devices::is_orao_tap(d)) {
     return {"orao"};
   }
+  if (ext == "bin" && size >= 0x18000 && starts(d, std::string_view("\0\0\x55\xAA", 4))) {
+    return {"segaai"}; // the mark that its ROM looks for on a card
+  }
   if (ext == "prg" && starts(d, std::string_view("PROG\1\0\0\0", 8))) {
     return {"jr100"};
   }
@@ -954,6 +961,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"kcc", {"kc85", "kc87"}},
       {"sss", {"kc85", "kc87"}},
       {"ba", {"m100"}},
+      {"asc", {"hx20"}},
       {"co", {"m100"}},
       {"epr", {"z88"}},
       {"63", {"z88"}},

@@ -346,6 +346,12 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("g/x.ba", bytes("10 REM")) == "m100");
   CHECK(first("Tandy Radio Shack TRS-80 Model 100 - Games/x.do", bytes("10 REM")) == "m100");
   CHECK(recognise("Tandy 200/x.co", "x.co", {}, 0).machines.front().preset == "t200");
+  CHECK(first("g/x.asc", bytes("10 REM")) == "hx20");
+  CHECK(first("Epson HX-20 - Games/x.bas", bytes("10 REM")) == "hx20");
+  auto card = bytes("", 0x18000); // a Sega AI Card, by its mark
+  card[2] = 0x55;
+  card[3] = 0xAA;
+  CHECK(first("g/x.bin", card) == "segaai");
   CHECK(first("Tandy TRS-80 Model III/x.cas", bytes("")) == "trs80");
   CHECK(first("Tomy Tutor & Pyuuta - Games/x.bin", bytes("")) == "tutor");
   CHECK(recognise("Tomy Pyuuta/x.bin", "x.bin", {}, 0).machines.front().preset == "pyuuta");
