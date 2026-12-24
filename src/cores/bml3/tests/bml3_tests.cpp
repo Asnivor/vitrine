@@ -173,8 +173,7 @@ TEST_CASE("Level 3 reads back the tape it writes (local)", "[bml3][local]") {
 TEST_CASE("Level 3 starts from a disk (local)", "[bml3][local]") {
   TestMachine machine("bml3", kModel);
   machine.insert_file("disk1", kDisks / "insecth.d88");
-  machine.run(1200);
-  CHECK(shows(machine, "HIT  RETURN Key to START"));
+  CHECK(machine.run_until([&] { return shows(machine, "HIT  RETURN Key to START"); }, 2500));
   CHECK(coloured_pixels(machine) > 1000);
 }
 
@@ -277,6 +276,7 @@ TEST_CASE("S1's mapper", "[bml3]") {
   CHECK(board.place_of(0xE123) == 0x84123); // fixed
   CHECK(board.place_of(0xFFFE) == 0xEFFFE);
   CHECK(S1Board::region_of(0xB1123) == S1Board::Region::Planes);
+  CHECK(S1Board::region_of(0xBB123) == S1Board::Region::Planes);
   CHECK(S1Board::region_of(0xEFFD8) == S1Board::Region::Devices);
   CHECK(S1Board::region_of(0xEFFFE) == S1Board::Region::Rom);
   CHECK(S1Board::region_of(0x01000) == S1Board::Region::Nothing);

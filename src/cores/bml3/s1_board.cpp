@@ -76,7 +76,7 @@ S1Board::Region S1Board::region_of(std::uint32_t place) {
   if (page >= 0x80 && page < 0x90) {
     return Region::Ram;
   }
-  if (page >= 0xB0 && page < 0xB4) {
+  if (page >= 0xB0 && page < 0xBC) {
     return Region::Planes;
   }
   if (page == 0xBC) {
@@ -92,7 +92,7 @@ std::uint8_t S1Board::peek(std::uint32_t place) const {
   case Region::Rom:
     return rom[place & 0xFFFF];
   case Region::Planes:
-    return picture.peek_planes(place & 0x3FFF);
+    return picture.peek_planes(place - kPlanes);
   case Region::Text:
     return picture.text[place & kPageMask];
   default:
@@ -106,7 +106,7 @@ void S1Board::poke(std::uint32_t place, std::uint8_t value) {
     ram[place & 0xFFFF] = value;
     break;
   case Region::Planes:
-    picture.write_planes(place & 0x3FFF, value);
+    picture.write_planes(place - kPlanes, value);
     break;
   case Region::Text:
     picture.text[place & kPageMask] = value;

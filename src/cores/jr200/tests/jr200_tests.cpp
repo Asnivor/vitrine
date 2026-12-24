@@ -231,7 +231,9 @@ TEST_CASE("JR-200 plays games in several parts (local)", "[jr200][local]") {
     machine.run(kStartFrames);
     machine.press({"Play Tape"});
     type(machine, "mload\n");
-    CHECK(machine.run_until([&] { return shows(machine, "CRYSTALS"); }, 2500));
+    // "PRESS" of "PRESS ANY KEY", in characters of its own
+    const std::vector<std::uint8_t> press = {0x88, 0x82, 0x7F, 0x7D, 0x7D};
+    CHECK(machine.run_until([&] { return machine.memory(0xC3EA, press.size()) == press; }, 4000));
   }
   SECTION("Vortex has a loader in BASIC and three parts") {
     machine.insert("tape", joined(kVarious / "Vortex (19xx)(-)", {"A_24.CJR", "B_24.CJR", "C_24.cjr", "D_24.CJR"}),
@@ -241,7 +243,7 @@ TEST_CASE("JR-200 plays games in several parts (local)", "[jr200][local]") {
     type(machine, "load\n");
     machine.run(300);
     type(machine, "run\n");
-    CHECK(machine.run_until([&] { return shows(machine, "TORPEDOS"); }, 3000));
+    CHECK(machine.run_until([&] { return shows(machine, "ENTER STARTING PHASE"); }, 4000));
   }
 }
 

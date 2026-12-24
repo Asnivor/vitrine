@@ -187,7 +187,7 @@ std::string basic_master_loading(Bytes data, std::string_view name) {
     start = first->address;
     file = first->name;
   }
-  return file.empty() ? "" : "~250MON\n~30\nL~20" + file + "\n{Play}{Tape}G" + hex_address(start) + " ";
+  return file.empty() ? "" : "~250MON\n~60L~20" + file + "\n{Play}{Tape}G" + hex_address(start) + " ";
 }
 
 std::string bml3_loading(Bytes data) {

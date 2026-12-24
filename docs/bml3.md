@@ -5,7 +5,7 @@ Core id `bml3`: the MB-6892 or Mark 5 of 1983, the last of the line that brought
 
 ## 1. Status
 
-Written (2026-12-24); its first build is asked for. What a Python model of the machine showed before is in section 7.
+Runs (2026-12-24): the Mark 5 with tapes and disks, the S1 with tapes. What was tried is in section 7.
 - **Processor.** The 6809 at 1.008 MHz.
 - **Picture.** 40 or 80 characters a row, up to 640x200 dots, eight colours; 400 lines interlaced.
 - **Sound.** The one-bit speaker.
@@ -45,7 +45,8 @@ The MB-6890 (1980) and the MB-6891 (Mark 2, 1982) aren't offered. MAME knows the
   the Level 3's devices at EFF00.
 - **Speed.** Bit 1 of &FFEB: 2 MHz, or 1 MHz, which the ROM takes to read the joysticks.
 - **Picture.** Characters of their own at BC000, each with a colour, lie over three planes of dots at B0000: 640x200, or
-  two pages of 320x200. EFE28 to EFE2F give each of the eight colours one of sixteen; how bright the dim ones are is an
+  two pages of 320x200. Where a character's colour is 0 the dots show through. Behind the 16K that can be shown are 32K
+  more, which Mario Bros. Special uses. EFE28 to EFE2F give each of the eight colours one of sixteen; how bright the dim ones are is an
   estimate. The CRTC always has 80 characters in a row.
 - **Writing dots.** With EFE21 bit 3 set, a read keeps the three planes' bytes in EFE25 to EFE27, and a write puts them
   back, with the colour in EFE20 where the byte written has ones.
@@ -63,7 +64,7 @@ from the screen for MAME, and MAME marks the kanji ROM as a bad dump.
 
 | Setting | Kind | Default | |
 |---|---|---|---|
-| `disk` | sync | `mp1802` | The disk interface, if its ROM is there. With it the machine takes a second longer to start |
+| `disk` | sync | `mp1802` | The disk interface on a Mark 5, if its ROM is there; with it the machine takes a second longer to start. `both` fits it to an S1 too, whose ROM then asks for a program disk and never comes to BASIC |
 | `columns` | sync | `40` | The MODE switch at the start: 40 or 80 |
 | `interlace` | sync | off | The MODE switch's other choice: 400 lines in two fields |
 | `accelerate` | sync | on | A playing tape goes on to the next byte as soon as the program looks for it |
@@ -93,14 +94,19 @@ A model of the S1 on its ROMs started its BASIC, drew lines in the right colours
 of TOSEC: Nuts & Milk, "Super Mario Bros. Special" (which is Mario Bros. Special) and the first tape of Princess Tomato
 in the Salad Kingdom. The core's tests do the same.
 
+By hand with `vitrine-cli`: on the Mark 5, Ascend from its `.l3` and its WAV, and the disks of Insect Hunter, Tetris,
+HI-Writer, the Japanese Word Processor and Disk BASIC's utilities; on the S1, the three programs from their files, Mario
+Bros. Special from its WAV too, whose speed changes on the way, with its sound.
+
 ## 8. Not done
 
 - **The MP-1805** interface for 3-inch disks with its MC6843, the PSG card and the clock card. No program is known here
   that needs one of them.
 - **The RS-232C** has nobody at the other end, and there is no printer or light pen.
-
+- **The launcher's cards**: no free photograph of either was found.
 - **The S1's** Level 3 mode, expansion RAM, dictionary ROM (not preserved), second AY-3-8910, mouse and OS-9 card, and
-  the joystick buttons' interrupt. Its ROM looks for a disk interface, but no S1 disk is at hand to try.
+  the joystick buttons' interrupt. With a disk interface its ROM asks for a program
+  disk, but no S1 disk is at hand to try.
 
 ## 9. References
 

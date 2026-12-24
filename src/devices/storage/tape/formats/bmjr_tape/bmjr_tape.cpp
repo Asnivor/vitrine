@@ -116,7 +116,8 @@ int hex_digit(std::uint8_t character) {
   return letter >= 'A' && letter <= 'F' ? letter - 'A' + 10 : -1;
 }
 
-// The bytes of an S-record's line from its count to its sum, or none if it is not one.
+// The bytes of an S-record's line from its count to its sum, or none if it is not one. The sum isn't looked at: the tool
+// that made the programs in TOSEC gets it wrong by one in every line.
 std::vector<std::uint8_t> s_record_bytes(std::span<const std::uint8_t> line) {
   constexpr std::size_t kFirstDigit = 2;
   std::vector<std::uint8_t> bytes;
@@ -131,12 +132,8 @@ std::vector<std::uint8_t> s_record_bytes(std::span<const std::uint8_t> line) {
     }
     bytes.push_back(static_cast<std::uint8_t>(high * 16 + low));
   }
-  int sum = 0;
-  for (const std::uint8_t value : bytes) {
-    sum += value;
-  }
   constexpr std::size_t kLeast = 4; // the count, an address and the sum
-  const bool whole = bytes.size() >= kLeast && bytes[0] == bytes.size() - 1 && (sum & 0xFF) == 0xFF;
+  const bool whole = bytes.size() >= kLeast && bytes[0] == bytes.size() - 1;
   return whole ? bytes : std::vector<std::uint8_t>{};
 }
 

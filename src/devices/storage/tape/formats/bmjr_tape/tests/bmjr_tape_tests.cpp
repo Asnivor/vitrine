@@ -88,7 +88,8 @@ TEST_CASE("S-records: a program for the Basic Master", "[tape][bmjr_tape]") {
   CHECK(program.address == 0x1000);
   CHECK(program.start == 0x1002);
   CHECK(program.data == std::vector<std::uint8_t>{1, 2, 3, 4, 0, 0, 0xAA, 0xBB});
-  CHECK_FALSE(is_s_record_program(text("S107100001020304DF\r\n")));
+  CHECK(is_s_record_program(text("S107100001020304DD\r\n"))); // TOSEC's have wrong sums
+  CHECK_FALSE(is_s_record_program(text("S108100001020304DE\r\n")));
   CHECK_FALSE(is_s_record_program(text("SAVE")));
   CHECK_THROWS_AS(read_s_record_program(text("S9031002EA\r\n")), TapeFormatError);
 }

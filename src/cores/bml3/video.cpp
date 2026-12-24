@@ -93,7 +93,10 @@ void Video::crtc_vsync_on() {
 
 // Black, until the picture's characters are drawn over it.
 void Video::clear_line() {
-  const int row = buffer_row();
+  int row = buffer_row();
+  if (two_fields_ && !displayed_ && row >= 0) {
+    row ^= 1; // from the sync to the picture the CRTC still counts the lines of the field before
+  }
   if (row >= 0) {
     std::fill_n(pixels_.data() + static_cast<std::ptrdiff_t>(row) * kWidth, kWidth, kBlack);
   }
@@ -162,7 +165,9 @@ void Video::draw_character(std::uint32_t* out, int dot_width) {
   }
 }
 
-// The characters lie over the planes. With 40 in a row each takes two of the CRTC's.
+// The characters lie over the planes, which show through where a character has nothing or its colour is 0: Mario Bros.
+// Special and Princess Tomato leave dots of that colour all over their pictures. With 40 in a row each takes two of the
+// CRTC's.
 void Video::draw_s1_character(std::uint32_t* out) {
   const int raster = crtc_.ra();
   const int line = (two_fields_ ? raster >> 1 : raster) & 7;
@@ -183,12 +188,10 @@ void Video::draw_s1_character(std::uint32_t* out) {
   for (int number = 0; number < kDots; ++number) {
     const int dot = wide_text ? number : (number + (second_half ? kDots : 0)) / 2;
     std::size_t ink = ((dots << dot) & 0x80) != 0 ? colour & 7 : 0;
-    bool lit = ((dots << dot) & 0x80) != 0;
     if (pattern) {
       ink = pattern_colour(value, line, dot);
-      lit = ink != 0;
     }
-    if (lit) {
+    if (ink != 0) {
       shown[static_cast<std::size_t>(number)] = kColours[ink];
     }
   }

@@ -90,7 +90,7 @@ void TapeWriter::next_bit(devices::Mc6850& acia) {
     one_ = (shift_ & 1) != 0;
     shift_ >>= 1;
     --bits_;
-  } else if (!acia.transmit_ready()) {
+  } else if (acia.transmit_ready()) {
     shift_ = acia.transmit() | kStopBits;
     bits_ = kBitsAfterStart;
     one_ = false;

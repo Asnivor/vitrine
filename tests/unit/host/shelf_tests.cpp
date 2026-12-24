@@ -226,11 +226,11 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(s1.machines.front().core == "bml3");
   CHECK(s1.machines.front().preset == "mbs1");
   CHECK(first("g/x.l3c", bytes("0110HHLL01")) == "bml3");
-  CHECK(recognise("Hitachi S1/x.wav", "x.wav", {}, 0).machines.front().preset == "mbs1");
+  CHECK(recognise("Hitachi S1/x.hfe", "x.hfe", {}, 0).machines.front().preset == "mbs1");
   const std::vector<std::uint8_t> cjr = {0x02, 0x2A, 0x00, 0x02, 0x01, 0x02, 0x10, 0x20, 0x61};
   CHECK(first("g/x.cjr", cjr) == "jr200");
-  CHECK(first("Hitachi Basic Master Jr. Level 3 - Games - [L3]/x.wav", bytes("")) == "bml3");
-  CHECK(first("Hitachi Basic Master Jr. Level 2 - Games - [S]/x.wav", bytes("")) == "basicmaster");
+  CHECK(first("Hitachi Basic Master Jr. Level 3 - Games - [L3]/x.hfe", bytes("")) == "bml3");
+  CHECK(first("Hitachi Basic Master Jr. Level 2 - Games - [S]/x.hfe", bytes("")) == "basicmaster");
   // a folder may name the model
   const auto coco = recognise("Tandy TRS 80 Color Computer/x.cas", "x.cas", {}, 0);
   CHECK(coco.machines.front().core == "dragon");

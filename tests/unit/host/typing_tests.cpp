@@ -241,7 +241,7 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   const std::vector<std::uint8_t> prg = {'P', 'R', 'O', 'G', 1, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0x39};
   CHECK(loading("jr100", "a.prg", prg) == "~120MLOAD\n{Play}{Tape}A=USR($0300)\n");
   CHECK(loading("basicmaster", "mazy (2020).s", bytes("S107100001020304DE\r\nS9031002EA\r\n")) ==
-        "~250MON\n~30\nL~20MAZY20\n{Play}{Tape}G1002 ");
+        "~250MON\n~60L~20MAZY20\n{Play}{Tape}G1002 ");
   // a Level 3's machine code says where it starts
   std::vector<std::uint8_t> level3(90, 0xFF);
   for (const int value : std::initializer_list<int>{1, 0x3C, 0, 0x14, 'M', 'A', 'Z', 'Y', ' ', ' ', ' ', ' ', 2}) {

@@ -5,7 +5,7 @@ computer.
 
 ## 1. Status
 
-Written (2026-12-24); its first build is asked for. What a Python model of the machine showed before is in section 7.
+Runs (2026-12-24): it loads and plays its games from every kind of tape file. What was tried is in section 7.
 - **Processor.** The HD46800 at 754,560 Hz, `devices/cpu/m6801` as the MC6800.
 - **Picture.** 32x24 characters or 256x192 dots, both with the MP-1710 colour adapter's colours; 60 Hz.
 - **Sound.** The five-bit converter, which the cassette's signal is heard through too.
@@ -54,7 +54,7 @@ bad dumps; both do all that was tried here.
 | Tape | `.bin` (the bytes of a cassette), `.s` (S-records, played as the tape the monitor's P command makes), `.wav`, `.csw` |
 
 - **BASIC**: `LOAD"NAME"`, RETURN and Play; when it is ready, `RUN`.
-- **Machine code**: `MON`, RETURN, RETURN; `L`, the name, RETURN and Play; then `G`, the address in four digits and
+- **Machine code**: `MON`, RETURN; `L`, the name, RETURN and Play; then `G`, the address in four digits and
   SPACE (RETURN there gives the command up). The `.bin` files found start where they load; Inufuto's at 2200.
 
 A `.bin` doesn't say where it starts, so the game shelf types the address of its first byte.
@@ -65,10 +65,14 @@ A Python model with the same memory map, run on the real ROMs before the core wa
 writes and reads its own tapes; the tones of its `SAVE` are the ones the tape files are played with. The core's tests do
 the same and load Ascend (TOSEC, `.bin`), which plays in colour.
 
+By hand with `vitrine-cli`: Ascend from its `.bin`, with its music, and Mazy from its `.s` and its WAV. The sums in TOSEC's
+`.s` files are wrong by one in every line, so they aren't looked at.
+
 ## 8. Not done
 
 - **The printer**, and the other cards of the expansion connector.
 - **The models before the Jr**: no ROMs.
+- **The launcher's card**: no free photograph was found. The MB-6880, of which there is one, has another case.
 
 ## 9. References
 

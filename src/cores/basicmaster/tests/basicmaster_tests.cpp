@@ -59,8 +59,8 @@ void type(TestMachine& machine, std::string_view text) {
 void start_loading(TestMachine& machine, const std::string& name) {
   machine.run(kStartFrames);
   type(machine, "MON\n");
-  machine.run(30);
-  type(machine, "\nL");
+  machine.run(60);
+  type(machine, "L");
   machine.run(20);
   type(machine, name + "\n");
   machine.press({"Play Tape"});

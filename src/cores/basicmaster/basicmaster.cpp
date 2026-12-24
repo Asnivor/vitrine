@@ -137,7 +137,8 @@ constexpr RomPart kFont{"basicmaster.font", "Basic Master Jr characters", kFontS
 
 std::vector<devices::TapeBlock> read_tape(std::span<const std::uint8_t> image, std::string_view name) {
   if (devices::is_s_record_program(image)) {
-    return devices::read_bmjr_tape(devices::bmjr_tape_of(devices::read_s_record_program(image), name));
+    const std::string_view title = name.substr(0, name.rfind('.'));
+    return devices::read_bmjr_tape(devices::bmjr_tape_of(devices::read_s_record_program(image), title));
   }
   return devices::read_bmjr_tape(image);
 }

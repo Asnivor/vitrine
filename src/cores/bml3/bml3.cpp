@@ -246,7 +246,8 @@ public:
       video_.load_font(load_rom(params, kFont));
     }
     kanji_ = load_rom(params, kKanji);
-    if (params.sync_settings.get_string("disk") == "mp1802") {
+    const std::string disk = params.sync_settings.get_string("disk");
+    if (disk == "both" || (disk == "mp1802" && !s1_)) {
       fit_disks(load_rom(params, kDiskRom));
     }
     if (params.sync_settings.get_string("columns") == "80") {
@@ -674,7 +675,7 @@ private:
       return s1_->read_register(number);
     }
     case S1Board::Region::Planes:
-      return s1_->picture.read_planes(place);
+      return s1_->picture.read_planes(place - S1Board::kPlanes);
     case S1Board::Region::Text:
       if ((colour_ & kColourKept) == 0) {
         colour_ = s1_->picture.text_colours[place % bml3::S1Picture::kTextSize];
@@ -1003,9 +1004,11 @@ public:
                       "are not at hand.",
                       kMark5, {{kMark5, "Basic Master Level 3 Mark 5 (MB-6892)"}, {kS1, "S1 (MB-S1)"}});
       schema.add_enum("disk", "Disk interface",
-                      "The MP-1802 with two drives of 320K, if its ROM is there. With it a Mark 5 takes a second "
-                      "longer to start, and its BASIC has less memory.",
-                      "mp1802", {{"none", "None"}, {"mp1802", "MP-1802"}});
+                      "The MP-1802 with two drives of 320K. A Mark 5 needs its ROM for it, takes a second longer to "
+                      "start, and has less memory for BASIC. An S1 with it waits for a disk of its own and never "
+                      "comes to the BASIC in its ROM.",
+                      "mp1802",
+                      {{"none", "None"}, {"mp1802", "MP-1802 on a Level 3"}, {"both", "MP-1802 on an S1 too"}});
       schema.add_enum("columns", "Columns at the start", "The machine's MODE switch. WIDTH changes them in BASIC.",
                       "40", {{"40", "40"}, {"80", "80"}});
       schema.add_bool("interlace", "Interlace at the start",
