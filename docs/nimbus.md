@@ -5,8 +5,8 @@ isn't an IBM PC: picture, keyboard, disks and sound are its own, and a PC's prog
 
 ## 1. Status
 
-Works: MS-DOS 3.10, RM's own programs and IBM ones under `SETPC`, sound, and a hard disk as far as its format. About six times
-real time. The network and a hard disk that starts the machine are open.
+Works: MS-DOS 3.10, RM's own programs and IBM ones under `SETPC`, sound, and a hard disk, which starts the machine too. About six
+times real time. The network is open.
 
 ## 2. The machine
 
@@ -63,6 +63,15 @@ What the settings program stores in the machine's settings memory is kept with t
 
 A disk with a system starts by itself. There is no BASIC in ROM: without a disk the machine asks for one.
 
+**A new hard disk** is an empty file of 21,361,152 bytes (41,721 blocks), Seagate's ST225N: `HDFORM` takes only the exact
+sizes of the drives it knows. The programs are on RM's "Winchester format tools" disk, and all of the steps are needed:
+
+1. `HDFORM`, type B, drive 0. Its test of the whole disk takes about ten minutes, to "PASSED". Then a reset.
+2. `HARDDISK`: F2 for drive C, F2, F4 to create a partition of the largest size, F2, F8 to make it bootable. Then a reset.
+3. `FORMAT C:/S`.
+4. `STAMP`, then C, writes the code that starts the disk, and restarts the machine. Without it the BIOS stays at "Loading
+   operating system", as it jumps into an empty block.
+
 ## 8. Checked with
 
 | Software | Seen |
@@ -71,7 +80,8 @@ A disk with a system starts by itself. There is no BASIC in ROM: without a disk 
 | Welcome disks 2.00B and 3.00C | The menus, the help pages, the "3D Nimbus" demonstration's title |
 | RM BASIC 1.0F | Calculates; `NOTE` is heard |
 | `SETPC /C`, then Topologika's Acheton from drive B | Plays |
-| `HDFORM` with a hard disk of 21,363,200 bytes, as a Seagate ST225N | Formats, tests and writes; before the list of defects was there it stopped at that |
+| `HDFORM` 1.02B, `HARDDISK` 1.1J, `FORMAT` 2.0A and `STAMP` 2.1a on a new hard disk | Each to its end: "PASSED", one partition, the system transferred |
+| That hard disk without a floppy, BIOS 1.32f | MS-DOS 3.10 starts to `C>`; `DIR`; `HARDDISK`, copied to it, runs from it |
 
 Topologika's games are for the IBM PC. Started without `SETPC`, as their disks do, they wait for a key behind a blank picture.
 The BBC BASIC 1.10a disk says "Incorrect computer system"; why isn't known.
@@ -82,8 +92,6 @@ the timers, DMA, the 8031's mailbox, the sound and the voice chip, and every key
 ## 9. Not done
 
 - **The network** (RM's, on the 8031) and what is stored on a server.
-- **A hard disk to its end**: `HDFORM` takes only the exact sizes of the drives it knows. `FORMAT` after it, and starting from
-  the disk, haven't been tried.
 - **The 562-line screen** of 80 columns by 25 rows in a taller cell: its registers are kept, its timing isn't.
 - **The serial port and the printer** have nothing plugged in.
 

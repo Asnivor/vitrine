@@ -9,7 +9,7 @@ Shared real-time clock devices.
 | `ds17887/` | Dallas DS17887 real-time clock |
 | `macrtc/` | Apple Macintosh clock and parameter RAM |
 | `mc146818/` | Motorola MC146818 real-time clock |
-| `mm58174/` | National MM58174A real-time clock |
+| `mcp7940n/` | Microchip MCP7940N I2C clock and calendar |
 | `mm58167/` | National Semiconductor MM58167A real-time clock |
 | `mm58174/` | National Semiconductor MM58174A real-time clock |
 | `msm5832/` | OKI MSM5832 real-time clock |

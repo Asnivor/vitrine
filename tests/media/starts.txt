@@ -25,6 +25,9 @@ a5105 disk1 * : itself
 nimbus drive_a * : itself
 compis drive_a * : itself
 yes drive_a * : itself
+# A program or a listing is put on a card with an AUTOBOOT.X16 that starts it (src/cores/x16/programs.h)
+x16 sd * : itself
+x16 cart * : itself
 # A listing needs BASIC in the module slot, and then loading.cpp types MLOAD; the disk unit's machine comes without
 iq151 tape bas txt : by its contents
 

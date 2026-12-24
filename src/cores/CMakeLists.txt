@@ -1852,3 +1852,19 @@ add_library(vitrine_mz2500 STATIC
   mz2500/mz2500.h)
 target_link_libraries(vitrine_mz2500 PUBLIC vitrine::emu PRIVATE vitrine::devices vitrine_mz)
 vitrine_target_defaults(vitrine_mz2500)
+add_library(vitrine_x16 STATIC
+  x16/i2c_bus.cpp
+  x16/i2c_bus.h
+  x16/keyboard.cpp
+  x16/keyboard.h
+  x16/media.cpp
+  x16/media.h
+  x16/programs.cpp
+  x16/programs.h
+  x16/smc.cpp
+  x16/smc.h
+  x16/x16.cpp
+  x16/x16.h)
+target_link_libraries(vitrine_x16 PUBLIC vitrine::emu PRIVATE vitrine::devices)
+vitrine_target_defaults(vitrine_x16)
+target_link_libraries(vitrine_cores PRIVATE vitrine_x16)

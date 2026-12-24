@@ -329,7 +329,7 @@ A ROM with no mark is known by its name only, so a file of another kind under th
 | VTech Laser and VZ: VZ | the program, whether it is BASIC, and where it goes |
 | Primo: PP; Microtan 65: HEX (Intel's and the Zillion emulator's) | the program and where it goes |
 | Atari 8-bit: XEX, COM, EXE, OBX | each block of memory, where it starts, and what it calls while it loads |
-| Commodore: PRG | the program, where it goes, and how many lines of BASIC it has |
+| Commodore, Commander X16: PRG | the program, where it goes, and how many lines of BASIC it has |
 | Amstrad CPC: a file with its AMSDOS heading (BIN, BAS) | its name and type, where it goes and starts, and its bytes without the heading |
 | TRS-80: CMD | its name, each block of memory, and where it starts |
 | Acorn Atom: ATM; Memotech MTX: RUN; Orion-128: BRU, ORD, ORI, RKO; Super-80: QL; Z 1013: Z80, Z13, TAP | its name and type, where it goes and starts, and its bytes |

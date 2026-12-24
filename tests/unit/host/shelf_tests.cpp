@@ -251,6 +251,13 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("Tesla PMD 85/x.ptp", bytes("")) == "pmd85");
   // the IQ 151's disks by their name, an Ondra's program by its contents
   CHECK(first("g/x.juk", bytes("")) == "juku");
+  // the Commander X16 shares two extensions with the Commodores
+  CHECK(first("g/x.cx16", bytes("")) == "x16");
+  CHECK(first("g/AUTOBOOT.X16", bytes("")) == "x16");
+  CHECK(first("Commander X16/x.prg", bytes("\x01\x08")) == "x16");
+  CHECK(first("Commander X16/sdcard.img", bytes("")) == "x16");
+  CHECK(first("g/x.crt", bytes("CX16 CARTRIDGE\r\n")) == "x16");
+  CHECK(first("g/x.crt", bytes("C64 CARTRIDGE   ")) == "c64");
   CHECK(first("Robotron A5105/x.dump", bytes("")) == "a5105");
   CHECK(first("g/x.iqd", bytes("")) == "iq151");
   const auto iqd = [&](const char* jump) { // the system's first bytes, on the fourteenth sector

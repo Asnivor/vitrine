@@ -185,6 +185,14 @@ add_library(vitrine_devices STATIC
   storage/cartridge/ti99_rpk/rpk.cpp
   storage/cartridge/ti99_rpk/rpk.h
   storage/cartridge/timex_dck/dck.cpp
+  storage/cartridge/x16_crt/x16_cartridge.cpp
+  storage/cartridge/x16_crt/x16_cartridge.h
+  storage/sd_card/fat32_card.cpp
+  storage/sd_card/fat32_card.h
+  storage/sd_card/sd_card.cpp
+  storage/sd_card/sd_card.h
+  rtc/mcp7940n/mcp7940n.cpp
+  rtc/mcp7940n/mcp7940n.h
   storage/cartridge/timex_dck/dck.h
   storage/program/amsdos/amsdos.cpp
   storage/program/amsdos/amsdos.h
@@ -283,6 +291,12 @@ add_library(vitrine_devices STATIC
   video/tea1002/tea1002.cpp
   video/tea1002/tea1002.h
   video/v9938/v9938.cpp
+  video/vera/vera.cpp
+  video/vera/vera.h
+  video/vera/vera_draw.cpp
+  video/vera/vera_fx.cpp
+  video/vera/vera_sound.cpp
+  video/vera/vera_sound.h
   video/v9938/v9938.h
   rtc/rp5c01/rp5c01.cpp
   rtc/rp5c01/rp5c01.h
@@ -939,6 +953,9 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/video/vic2/tests/vic2_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/ted7360/tests/ted7360_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/tv_decoder/tests/tv_decoder_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/vera/tests/vera_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/rtc/mcp7940n/tests/mcp7940n_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/sd_card/tests/sd_card_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6809/tests/m6809_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6801/tests/m6801_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/mcs48/tests/mcs48_tests.cpp

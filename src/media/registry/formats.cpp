@@ -744,6 +744,8 @@ const auto kFormats = std::to_array<Format>({
              return d.size() == size && is_small_tape("exl100k7", d) ? kSize : kNo; }, "it starts with the tape's leader"},
     // ---- cartridges
     Format{"crt", "CRT cartridge (Commodore)", Kind::Cartridge, "crt", "c64 c128 vic20 c16", probe<crt>, kHeader},
+    Format{"x16crt", "CRT cartridge (Commander X16)", Kind::Cartridge, "crt", "x16", [](Data d, std::uint64_t) {
+             return starts(d, "CX16 CARTRIDGE") ? kSignature : kNo; }, kHeader},
     Format{"car", "CAR cartridge (Atari 8-bit)", Kind::Cartridge, "car", "atari800", probe<devices::is_car>, kHeader},
     Format{"cpr", "CPR cartridge (Amstrad Plus)", Kind::Cartridge, "cpr", "amstradcpc", probe<devices::is_cpr>, kHeader},
     Format{"dck", "DCK cartridge (Timex 2068)", Kind::Cartridge, "dck", "zxspectrum", whole<dck, kContents>,
@@ -844,7 +846,9 @@ const auto kFormats = std::to_array<Format>({
            probe<comx_program<devices::kTmc600Format>>, kHeader},
     Format{"chip8", "CHIP-8 program", Kind::Program, "ch8 c8 c8x", "vip telmac elf2", nullptr, ""},
     Format{"cosmac", "CDP1802 program", Kind::Program, "hex ram cos", "vip elf2 telmac comx35 pecom tmc600", nullptr, ""},
-    Format{"prg", "PRG program (Commodore)", Kind::Program, "prg", "c64 c128 vic20 c16 pet cbm2", nullptr, ""},
+    Format{"prg", "PRG program (Commodore)", Kind::Program, "prg", "c64 c128 vic20 c16 pet cbm2 x16", nullptr, ""},
+    Format{"cx16", "program (Commander X16)", Kind::Program, "cx16 x16", "x16", nullptr, ""},
+    Format{"basl", "BASLOAD source (Commander X16)", Kind::Program, "basl", "x16", nullptr, ""},
     Format{"microbee", "Microbee program", Kind::Program, "bee com mwb", "microbee", nullptr, ""},
     // ---- music
     Format{"ay", "AY music (ZX Spectrum, Amstrad CPC)", Kind::Music, "ay", "jukebox", [](Data d, std::uint64_t) {

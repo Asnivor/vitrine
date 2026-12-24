@@ -10,5 +10,6 @@ OPN family. ymfm's OPM output already includes the YM3012's floating-point round
   that the flag isn't there 4 clocks after the write (Akumajou Dracula on the X68030).
 - CT1 and CT2 (register 1Bh) are read with `outputs()`; a machine looks at them after each data write.
 - The gain is the machine's: `set_gain()`.
+- A machine whose synth runs at another rate than the chip gives the ratio with `set_synth_clock()`.
 
-Used by the Sharp X68000.
+Used by the Sharp X68000 and the Commander X16.

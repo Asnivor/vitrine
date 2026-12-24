@@ -350,6 +350,10 @@ constexpr FolderWord kFolders[] = {
     {"pasopia", "pasopia", "pasopia"},
     {"ondra", "ondra"},
     {"juku", "juku"},
+    {"commander x16", "x16"},
+    {"commanderx16", "x16"},
+    {"cx16", "x16"},
+    {"x16", "x16"},
     {"a5105", "a5105"},
     {"a 5105", "a5105"},
     {"iq 151", "iq151"},
@@ -571,6 +575,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   }
   if (starts(d, "C128 CARTRIDGE")) {
     return {"c128"};
+  }
+  if (starts(d, "CX16 CARTRIDGE")) {
+    return {"x16"};
   }
   if (starts(d, "VIC20 CARTRIDGE")) {
     return {"vic20"};
@@ -956,6 +963,9 @@ const std::vector<ExtensionCores>& extensions() {
       {"ptp", {"primo", "pmd85"}},
       {"iqd", {"iq151"}},
       {"juk", {"juku"}},
+      {"cx16", {"x16"}},
+      {"basl", {"x16"}},
+      {"x16", {"x16"}}, // AUTOBOOT.X16, which its KERNAL starts
       {"dump", {"a5105"}}, // an AnaDisk one
       {"mon", {"iq151"}},
       {"hex", {}},

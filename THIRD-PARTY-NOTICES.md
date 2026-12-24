@@ -7,6 +7,7 @@ components listed below, each under its own licence. See `docs/licensing.md` for
 
 | Component | Upstream | Licence | Files in Vitrine |
 |---|---|---|---|
+| Commander X16: VERA, SD card, clock chip, management controller, memory map (ported) | Commander X16 Emulator (github.com/X16Community/x16-emulator, release 49) `src/video.c`, `vera_psg.c`, `vera_pcm.c`, `vera_spi.c`, `sdcard.c`, `rtc.c`, `smc.c`, `i2c.c`, `keyboard.c`, `mouse.c`, `memory.c`, `via.c`, `joystick.c` | BSD-2-Clause, Michael Steil and Frank van den Hoef (`licenses/x16-emulator-BSD-2-Clause.txt`) | `src/devices/video/vera`, `src/devices/storage/sd_card/sd_card.*`, `src/devices/rtc/mcp7940n`, `src/cores/x16/smc.*`, `src/cores/x16/x16.cpp` |
 | Pasti sector timing | Hatari 2.6.1 src/floppy_stx.c, Hatari contributors and Nicolas Pomarede | GPL-2.0-or-later (`licenses/Hatari-GPL-2.0-or-later.txt`) | Read durations in `src/devices/storage/floppy/formats/atarist/stx.cpp` |
 | Atari final-word blitter behaviour | Hatari 2.6.1 src/blitter.c, Hatari contributors, original blitter by Martin Griffiths | GPL-2.0-or-later (`licenses/Hatari-GPL-2.0-or-later.txt`) | NFSR source shifts in `src/cores/atarist/blitter.cpp` |
 | Atari ST hardware behaviour and local regression programs | Hatari 2.6.1, src/video.c, stMemory.c, mfp.c, blitter.c, dmaSnd.c, joy.c, fdc.c, floppy_stx.c, psg.c and tests | GPL-2.0-or-later (`licenses/Hatari-GPL-2.0-or-later.txt`) | Timing and hardware references for `src/cores/atarist` and STX. Hatari programs are local test data only. |
