@@ -59,7 +59,14 @@ void type(TestMachine& machine, std::string_view text) {
   }
 }
 
-// ESC and a letter picks what the machine does: W is BASIC, D the disk system.
+// The machine starts in BASIC, which asks how much RAM it may use: Return is all there is.
+void start_basic(TestMachine& machine) {
+  machine.run(kStartFrames);
+  machine.press({"Key Return"});
+  machine.run(90);
+}
+
+// ESC and a letter picks what the machine does: E is BASIC as it was, D the disk system.
 void choose(TestMachine& machine, const char* key) {
   machine.press({"Key Esc"});
   machine.press({key});
@@ -135,7 +142,7 @@ TEST_CASE("Compucolor II starts (local)", "[compucolor]") {
     TestMachine machine("compucolor", model);
     machine.run(kStartFrames);
     INFO(screen(machine));
-    CHECK(shows(machine, "MODE"));
+    CHECK(shows(machine, "MAXIMUM RAM AVAILABLE"));
     CHECK(shows(machine, model == std::string_view(kLast) ? "V8.79" : "V6.78"));
     CHECK(machine.lit_pixels() > 200);
     cores::testing::check_controls(machine);
@@ -146,10 +153,7 @@ TEST_CASE("Compucolor II BASIC answers a line (local)", "[compucolor]") {
   for (const char* const model : {kLast, kFirst}) {
     INFO(model);
     TestMachine machine("compucolor", model);
-    machine.run(kStartFrames);
-    choose(machine, "Key W");
-    type(machine, "\n"); // all the RAM there is
-    machine.run(60);
+    start_basic(machine);
     type(machine, "PRINT 12+34\n");
     machine.run(30);
     INFO(screen(machine));
@@ -160,7 +164,7 @@ TEST_CASE("Compucolor II BASIC answers a line (local)", "[compucolor]") {
 TEST_CASE("Compucolor II replays (local)", "[compucolor]") {
   TestMachine machine("compucolor", kLast);
   machine.insert_file("disk1", kDisks / "invaders/invaders_epps.ccvf");
-  machine.run(kStartFrames);
+  start_basic(machine);
   machine.press({"Key Auto"});
   cores::testing::check_replay(machine, 300, [](int frame) {
     return frame % 40 < 10 ? std::vector<std::string>{"Key A"} : std::vector<std::string>{};
@@ -172,7 +176,7 @@ TEST_CASE("Compucolor II reads a disk's directory (local)", "[compucolor]") {
     INFO(model);
     TestMachine machine("compucolor", model);
     machine.insert_file("disk1", kDisks / "invaders/invaders_epps.ccvf");
-    machine.run(kStartFrames);
+    start_basic(machine);
     choose(machine, "Key D");
     type(machine, "DIR\n");
     machine.run(60 * 8);
@@ -185,9 +189,9 @@ TEST_CASE("Compucolor II reads a disk's directory (local)", "[compucolor]") {
 TEST_CASE("Compucolor II writes a disk (local)", "[compucolor]") {
   TestMachine machine("compucolor", kLast);
   machine.insert_file("disk1", kDisks / "blank/blank.ccvf");
-  machine.run(kStartFrames);
+  start_basic(machine);
   choose(machine, "Key D");
-  type(machine, "INI CD0:NEW\n");
+  type(machine, "INI CD0:NEW 10\n");
   machine.run(60 * 30);
   type(machine, "DIR\n");
   machine.run(60 * 8);
