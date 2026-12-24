@@ -1296,6 +1296,7 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
   border: 1dp #39415a;
   cursor: pointer;
   text-align: center;
+  color: #e8ecf3;  /* its labels too, unless its machine's style says otherwise */
 }
 .osk-key:hover { background-color: #2d3446; }
 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; }
@@ -1311,7 +1312,6 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
   line-height: 11dp;
   font-size: 10dp;
   font-weight: 600;
-  color: #e8ecf3;
 }
 
 /* ---- the machines' own keyboards (emu::KeyboardStyle shapes) ----------------------------------
@@ -2303,6 +2303,7 @@ body .dropdown-sheet {
 .osk.qx10 .osk-key.modifier { color: #f7f3e8; background-color: #8b8070; border-color: #a29786; border-bottom-color: #5f5648; }
 .osk.qx10 .osk-key.accent { color: #ffffff; background-color: #b5382c; border-color: #d0614f; border-bottom-color: #7a2219; }
 .osk.qx10 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.qx10 .osk-alt { height: 9dp; }
 .osk.qx10 .lg-main1 { left: 5dp; bottom: 3dp; font-size: 13dp; }
 .osk.qx10 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 13dp; font-size: 7dp; text-align: center; }
 .osk.qx10 .lg-top1 { left: 5dp; top: 2dp; font-size: 8dp; }
@@ -3510,8 +3511,10 @@ body .dropdown-sheet {
 .osk.mindset .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 12dp; font-size: 9dp; text-align: center; }
 .osk.mindset .lg-top1 { left: 5dp; top: 3dp; font-size: 10dp; color: #5b5b58; }
 .osk.mindset .lg-topright1 { right: 4dp; top: 3dp; font-size: 11dp; color: #8a2b22; }
+.osk.mindset .osk-alt { height: 9dp; }
 .osk.mindset .osk-label { color: #1d1d1b; font-size: 12dp; line-height: 14dp; }
 .osk.mindset .osk-key.modifier .osk-label, .osk.mindset .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
+.osk.mindset .osk-key.accent .osk-label { font-size: 9dp; line-height: 10dp; }
 .osk.mindset .osk-key.down .osk-label { color: #ffffff; }
 
 /* The Compis's (cores/compis/keyboard.cpp): black keys with white letters on brown, in a cream case. */
@@ -3530,8 +3533,10 @@ body .dropdown-sheet {
 .osk.compis .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 10dp; font-size: 9dp; text-align: center; }
 .osk.compis .lg-top1 { left: 5dp; top: 3dp; font-size: 10dp; color: #f2f2ee; }
 .osk.compis .lg-topright1 { right: 4dp; top: 3dp; font-size: 11dp; color: #f2f2ee; }
+.osk.compis .osk-alt { height: 8dp; }
 .osk.compis .osk-label { color: #f2f2ee; font-size: 12dp; line-height: 14dp; }
 .osk.compis .osk-key.modifier .osk-label, .osk.compis .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
+.osk.compis .osk-key.accent .osk-label { font-size: 8dp; line-height: 9dp; }
 .osk.compis .osk-key.down .osk-label { color: #ffffff; }
 
 /* The Philips :YES's (cores/yes/keyboard.cpp): cream keys in a light grey case. */
@@ -3550,8 +3555,10 @@ body .dropdown-sheet {
 .osk.yes .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 12dp; font-size: 9dp; text-align: center; }
 .osk.yes .lg-top1 { left: 5dp; top: 3dp; font-size: 10dp; color: #5b5b58; }
 .osk.yes .lg-topright1 { right: 4dp; top: 3dp; font-size: 11dp; color: #8a2b22; }
+.osk.yes .osk-alt { height: 9dp; }
 .osk.yes .osk-label { color: #1d1d1b; font-size: 12dp; line-height: 14dp; }
 .osk.yes .osk-key.modifier .osk-label, .osk.yes .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
+.osk.yes .osk-key.accent .osk-label { font-size: 9dp; line-height: 10dp; }
 .osk.yes .osk-key.down .osk-label { color: #ffffff; }
 
 /* The Agat-7 (cores/agat/keyboard.cpp): cream keys with red ones at their ends, in a beige case. */
