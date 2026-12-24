@@ -21,7 +21,10 @@ Vitrine's own, written from Zilog's *Z80 DART Product Specification* and the *Z8
 - **Timing:** the machine calls `clock(channel)` for each pulse of the channel's clock; a character goes out after
   (start + data + parity + stop bits) x the clock mode's divisor pulses, to a listener. The transmit buffer and the
   shift register are separate: a second character waits in the buffer.
-- **Receiving:** `receive()` puts a character in (an overrun if one is waiting).
+- **Receiving:** `receive()` puts a character in (an overrun if one is waiting). With `set_receive_fifo` a channel keeps
+  three, as the chip does, and the overrun comes with the fourth, which replaces the third. The Kaypro and the QX-10
+  have it. The Kaypro 10's CP/M parks the hard disk after a few seconds without a key, and doesn't look at the keyboard
+  for 200 ms.
 - **Interrupts:** priority A receive, A transmit, A status, then B's; with status affects vector, V3-V1 code the
   source (B transmit 0, status 1, receive 2, special 3; A's 4-7). One source in service at a time, until RETI.
 - Not modelled: the receiver's own bit timing (a received character arrives whole), parity and framing errors,

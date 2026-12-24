@@ -134,6 +134,12 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("Enterprise/64 & 128/x.dsk", bytes("")) == "enterprise");
   CHECK(first("g/x.d88", bytes("")).empty());
   CHECK(first("g/x.img", bytes("")).empty());
+  CHECK(first("Osborne Computer Corporation/Osborne 1/Games/x.cpm", bytes("")) == "osborne");
+  CHECK(first("Osborne Computer Corporation/Osborne Executive/x.cpm", bytes("")) == "osborne");
+  CHECK(first("Epson QX-10/x.dsk", bytes("")) == "qx10");
+  CHECK(first("qx10_flop/x.td0", bytes("")) == "qx10");
+  CHECK(first("Kaypro/x.com", bytes("")) == "kaypro");
+  CHECK(first("g/x.com", bytes("")).empty());
   // a game's own folder names no machine
   CHECK(first("Fujitsu/FM-7/Dragon Buster (1987)(Dempa)/x.d88", bytes("")) == "fm7");
   // the Vector's disks and programs, a PMD 85's tape by its folder or its contents, and a Pasopia by its folder
@@ -252,6 +258,9 @@ TEST_CASE("The presets the shelf asks for exist", "[shelf]") {
       {"CoCo 3/a.dsk", "a.dsk"},
       {"Color Computer/a.dsk", "a.dsk"},
       {"MSX2/a.dsk", "a.dsk"},
+      {"Kaypro II/a.cpm", "a.cpm"},
+      {"Kaypro 4/a.cpm", "a.cpm"},
+      {"Kaypro 10/a.cpm", "a.cpm"},
       {"Alice 32/a.k7", "a.k7"},
       {"Alice 90/a.k7", "a.k7"},
       {"FM77-AV/a.d77", "a.d77"},

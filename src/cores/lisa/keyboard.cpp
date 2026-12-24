@@ -63,7 +63,7 @@ const std::vector<Row>& rows() {
        {"Keypad 8", "", "Keypad 8", 95, 1},
        {"Keypad 9", "", "Keypad 9", 86, 1},
        {"Keypad /", "", "Keypad /", 87, 1}},
-      {{"Caps Lock", "", "Caps Lock", 3, 1.75F, true},
+      {{"Caps Lock", "", "CapsLock", 3, 1.75F, true},
        {"A", "", "A", 2, 1},
        {"S", "", "S", 75, 1},
        {"D", "", "D", 74, 1},
