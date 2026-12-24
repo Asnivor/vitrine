@@ -235,7 +235,7 @@ struct MainLink {
   void instruction_start(std::uint16_t pc);
   void interrupt_taken(std::uint16_t vector);
   void serial_tx_event(bool /*high*/, std::int64_t /*time*/) {} // port_out() has it
-  int serial_rx_at(std::int64_t time);
+  std::uint8_t serial_rx_at(std::int64_t time);
 };
 struct SlaveLink {
   Hx20* machine_;
@@ -247,7 +247,7 @@ struct SlaveLink {
   void instruction_start(std::uint16_t /*pc*/) {}
   void interrupt_taken(std::uint16_t /*vector*/) {}
   void serial_tx_event(bool /*high*/, std::int64_t /*time*/) {}
-  int serial_rx_at(std::int64_t time);
+  std::uint8_t serial_rx_at(std::int64_t time);
 };
 using MainCpu = devices::M6801<MainLink, true>;
 using SlaveCpu = devices::M6801<SlaveLink, true>;
@@ -918,7 +918,7 @@ void MainLink::port_out(int port, std::uint8_t value, std::uint8_t direction) {
 }
 void MainLink::instruction_start(std::uint16_t pc) { machine_->debug_.instruction(pc); }
 void MainLink::interrupt_taken(std::uint16_t /*vector*/) { machine_->debug_.interrupt(); }
-int MainLink::serial_rx_at(std::int64_t time) {
+std::uint8_t MainLink::serial_rx_at(std::int64_t time) {
   const bool level = machine_->to_main_.at(time);
   return !machine_->slave_selected() || level ? 1 : 0;
 }
@@ -935,7 +935,7 @@ void SlaveLink::port_out(int port, std::uint8_t value, std::uint8_t direction) {
   default: machine_->slave_port_4(value, direction); break;
   }
 }
-int SlaveLink::serial_rx_at(std::int64_t time) { return machine_->to_slave_.at(time) ? 1 : 0; }
+std::uint8_t SlaveLink::serial_rx_at(std::int64_t time) { return machine_->to_slave_.at(time) ? 1 : 0; }
 
 class Hx20Factory final : public CoreFactory {
 public:
