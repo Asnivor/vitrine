@@ -6,7 +6,7 @@ tape and sound.
 
 ## 1. Status
 
-Written 2026-12-23; the results of its first runs are to follow in §9.
+Written and run 2026-12-23 (§9 has the software tried):
 - **Processors.** Two 1801VM2s with their own address spaces, HALT modes and interrupts, timed from measurements.
 - **Picture.** The list of lines in memory, three bit planes, a palette, scale and cursor for any line, 640 x 288, 50.08 Hz.
 - **Channels.** The three from the central processor and the two to it, with their interrupts and resets.
@@ -35,10 +35,12 @@ Not there: the hard disk cartridge, the AY and Covox boards, the mouse, the netw
 
 ## 3. Starting
 
-The ROM shows a menu. `1` and Enter starts the disk in drive 1, `2` and Enter a cartridge; `7` tests the machine. Vitrine's
-typed loading does the first two. УСТ (Print Screen on the host) opens the machine's own settings, ИСП leaves them.
+The ROM shows a menu. `1` and Enter starts the disk in drive 1, `2` and Enter a cartridge, `5` and Enter a tape (then press
+Play); `7` tests the machine. Vitrine's typed loading does all three. УСТ (Print Screen on the host) opens the machine's
+own settings, ИСП leaves them.
 
-RT-11 asks for a date: `01-01-99`, then Enter. `DIR` lists the disk, and `RU MZ1:NAME` runs a program from drive 2.
+RT-11 asks for a date: `01-01-99`, then Enter. FODOS also asks for the time and a file to start with: Enter passes both.
+`DIR` lists the disk, and `RU MZ1:NAME` runs a program from drive 2.
 
 ## 4. Firmware
 
@@ -76,7 +78,17 @@ No source settles these:
 
 ## 9. Compatibility
 
-To follow.
+- **Disks.** Ten of the twelve images here start: RT-11 and FODOS systems (`GD`, `disk1`, `fodostm1`, `jek`, `rt11a5`,
+  `sys1002wdx`, `turbo`), the book "Стань стальной крысой" (`steel_rat`), and the game menus of ИТО (`ito90`, `ito91`). The
+  other two aren't system disks, and the machine says so: `game` lacks a monitor file and `various` has no boot block.
+- **Tracks.** An image's tracks are made without an index mark, as the UKNC's ROM formats them. With one, the ROM never finds
+  sector 1.
+- **Games.** From `game` in drive 2, Goblin, Digger, Castle, Soucob, Land, Tetris, Saper and Chess come to their title or
+  first question. Conan and Puckman start from ИТО's menus.
+- **Cartridge.** The Vilnius BASIC (`romctr_basic.bin`) starts and calculates.
+- **Tapes.** `UKNC_VERT.wav` (Military Marathon) and `UKNC_ANT.wav` (Boulder Dash) load to their titles from the menu's `5`.
+- **Sound.** 3000 frames give 59.904 s, as they should at 50.08 Hz.
+- **Not tried.** The IDE cartridge's ROM, writing to a disk or a tape, and drives 3 and 4.
 
 ## 10. Sources
 

@@ -16,7 +16,8 @@ Built (2026-12-23):
 - **Cassettes.** Two recorders with their motors: `.bas`, `.dat` and `.nbb` files as the machine's own signal, WAV, CSW, and
   recording. While a tape plays the machine runs eight times as fast by default, with the memory the same.
 - **Printer.** On the serial socket.
-- **Expansion interface.** Its 64K, its paging and the paged system in its ROMs, as an option; not the disk controller.
+- **Expansion interface.** Its 64K, its paging and the paged system in its ROMs, as an option.
+- **Disk controller.** Its own Z80 with its ROM, a uPD765, two drives of 40 or 80 tracks, and CP/M 2.2.
 - **Services.** Memory domains (the COP420's too), registers, Z80 disassembler, tracer and hooks, on-screen keyboard,
   tape and printer panels.
 
@@ -36,6 +37,10 @@ Both have 32K of RAM and 24K of ROM. `rom` chooses among five: `1.91`, `1.9`, `1
   on, the ROM at &E000 is seen everywhere.
 - **Expansion.** A register for each 8K of addresses, in two sets, says which 8K of the machine's or the interface's
   memory is seen there. The picture is always read from the machine's own RAM.
+- **Disk controller.** A Z80 with 8K of ROM and no RAM: above &1FFF it works in the computer's memory, for which it takes
+  the bus one access at a time. The computer leaves a request there and calls through a port. The board also gives the
+  computer 8K of ROM with CP/M's part. How long the bus takes to change hands is a guess. MAME says that the interface
+  adds a wait to every instruction's fetch; no document confirms it, so it isn't there.
 - **Interrupts.** The frame's, and the COP420's, 78 times a second.
 - **COP420.** On the Z80A's bus by its MICROBUS. It scans the keyboard, lights the display one character at a time, and
   makes and measures the signal of the cassettes.
@@ -63,6 +68,7 @@ for five frames when a program types.
 | `model` | sync | `ad` | |
 | `rom` | sync | `1.91` | |
 | `expansion` | sync | off | The expansion interface's 64K and its paged system: New Line in its menu starts BASIC |
+| `disks` | sync | `0` | The disk controller, with two drives of 40 or 80 tracks; it brings the expansion interface with it |
 | `printer` | sync | on | |
 | `accelerate` | sync | on | Eight frames for one while a tape plays |
 | `line_display` | cosmetic | on | |
@@ -73,6 +79,7 @@ for five frames when a program types.
 | Slot | Files |
 |---|---|
 | Tape 1 and 2 | `.bas`, `.dat`, `.nbb` (a BASIC program from a disk, played as the tape of its `SAVE`), `.wav`, `.csw` |
+| Disk 1 and 2 | Any image of sectors or tracks (`.td0`, `.imd`, `.dsk`, `.hfe`...): 200K, 400K and, in drives of 80 tracks, 800K |
 
 `load`, New Line and Play; when the machine is ready again, `run`. A program with a `.dat` beside its `.bas` reads it as
 it runs: put it in then, or join the two into one file, the `.bas` first.
@@ -88,7 +95,11 @@ it runs: put it in then, or join the two into one file, the `.bas` first.
   Tetris, Zot and Hat (`.nbb`, from newbrainemu.eu) load and start; they show the graphics modes.
 - **The printer** prints what `open#1,8` and `print#1,"hello"` send.
 - **The expansion** starts the paged system's menu, and BASIC from it with 40881 bytes free.
+- **The disk controller** boots CP/M 2.2 from the six disks of newbrainemu.eu's library, of 200K, 400K and 800K; `DIR`,
+  `STAT`, `XDPB` and a copy with `PIP` work, and a copied file is on the written disk.
 - **Speed.** About 6 times real time in a release build. The sound is as long as the picture.
+
+To boot CP/M: choose a disk controller in the settings and put the disk in; when the menu comes, Down twice and New Line.
 
 To load and start a tape: wait for `READY`, about 9 seconds; `load`, New Line, Play; when the cursor is back, `run`, New
 Line. With the expansion, New Line first. A program that runs past its last line without an `END` stops with `ERROR 3`,
@@ -96,15 +107,6 @@ on the real machine too as far as can be told.
 
 ## 9. Not done
 
-- **The disk controller with CP/M.** Two things are missing and were not to be found:
-  - its ROM in the computer's memory, `d413-2.rom`: 8192 bytes, CRC 29cab1e7, SHA-1
-    9b994db05e79b70e283bb379972778ce39b3c2e1. The file of that name in MAME's sets has the CRC 097591f1 and holds a
-    table of rising numbers, no program. The controller's own ROMs, `d417-1` and `d417-2`, are right;
-  - a CP/M disk. MAME's list `newbrain_flop` names them, all `.imd`: `dsdd400k` (CRC 3452cf64, SHA-1
-    06c740bcf67bda74039ec1cfe9c9a0e9b618341a), `dsdd4002` (f04476d6, d08f07ff66dca64af87de71e04b204337827deb3),
-    `ssdd200k` (9d2d2d91, 845d00bd91f8602dbed8f238c832d70c58a2522d), `ssdd2002` (03024c20,
-    cf6d16d7ce17b986f70db7a1126ad552797e461d), `dsdd800k` (8a690f56, e16fe355dfa6a5acd8264f1e04044a1485b84665) and
-    `dsdd8002` (2711075e, 95e4b7ec769f355a9144b927b513f335d342ac5d). newbrainemu.eu has boot disks for its members.
 - **The rest of the expansion interface**: its serial chip has nobody at the other end, and its timer, analogue inputs
   and output, sound and parallel port do nothing. No program that uses them is known here.
 - **The serial line** as anything but a printer.

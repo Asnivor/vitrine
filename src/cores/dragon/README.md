@@ -1,7 +1,8 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # Dragon and Tandy CoCo
 
-The Dragon core covers the Dragon 32, Dragon 64, Tandy CoCo and CoCo 3 models. See
+The Dragon core covers the Dragon 32, Dragon 64, Tandy CoCo and CoCo 3 models, the Dragon 64's relatives (the Dragon
+200s, the Tano Dragon, the Professional) and the CoCo's Brazilian and Mexican clones. See
 [`docs/dragon.md`](../../../docs/dragon.md) for machines, hardware, settings, media, firmware, tests and open
 items.
 
@@ -17,7 +18,7 @@ remaining top-level code is Vitrine's own.
 | `dragon.cpp/.h` | Core factory, settings, controllers, media and model services. |
 | `keyboard.cpp/.h` | Dragon/CoCo keyboard matrices and on-screen key controls. |
 | `machine.cpp/.h` | MC6809/banking frame implementation, SAM/VDG/GIME and peripheral wiring. |
-| `tests/` | Catch2 boot, media and CoCo 3 tests. |
+| `tests/` | Catch2 boot, media, CoCo 3 and relatives' tests. |
 
-The shared devices include M6809, PIA 6821, MOS 6551, MC6883 SAM, WD1772, floppy drives, tape deck/formats,
+The shared devices include M6809, PIA 6821, AY-3-8912 (the Professional's), MOS 6551, MC6883 SAM, WD1772, floppy drives, tape deck/formats,
 GIME, MC6847, TV decoder and band-limited synth components from `src/devices/`.
