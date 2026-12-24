@@ -165,7 +165,7 @@ private:
   std::int64_t add(std::int64_t left, std::int64_t right, std::uint16_t& flags) const;
   std::int64_t subtract(std::int64_t left, std::int64_t right, std::uint16_t& flags) const;
   std::int64_t round(std::int64_t value) const;
-  void finish_arithmetic(int which, std::int64_t value, std::uint16_t flags, bool store);
+  void finish_arithmetic(int which, std::int64_t value, const std::uint16_t& flags, bool store);
 
   void finish_instruction();
   void service_interrupts();

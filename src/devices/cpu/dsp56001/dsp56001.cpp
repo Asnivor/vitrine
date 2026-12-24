@@ -823,7 +823,9 @@ std::int64_t Dsp56001::round(std::int64_t value) const {
   return sign_extend_56(static_cast<std::uint64_t>(result & ~below));
 }
 
-void Dsp56001::finish_arithmetic(int which, std::int64_t value, std::uint16_t flags, bool store) {
+// The flags come by reference: callers work out the value and its flags in one call, and the order in which the
+// arguments are evaluated is the compiler's choice.
+void Dsp56001::finish_arithmetic(int which, std::int64_t value, const std::uint16_t& flags, bool store) {
   if (store) {
     accumulator_[static_cast<std::size_t>(which)] = value;
   }

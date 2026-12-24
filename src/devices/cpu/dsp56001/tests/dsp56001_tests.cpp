@@ -92,6 +92,40 @@ TEST_CASE("DSP56001: -1 times -1 needs the extension bits", "[dsp56001]") {
   CHECK((rig.value(Dsp56001::kSr) & 0x20) != 0); // E
 }
 
+// A ring buffer's free space is worked out this way: the difference of two addresses, and the ring's size added when
+// there was a borrow.
+TEST_CASE("DSP56001: a borrow and a carry are seen by the next jump", "[dsp56001]") {
+  Rig rig{0x200044,  // sub  x0,a
+          0x0e0010,  // jcc  $10
+          0x200060,  // add  x1,a
+          0x0e8020}; // jcs  $20
+  rig.chip->set_register(Dsp56001::kX0, 0x001ba8);
+  rig.chip->set_register(Dsp56001::kX1, 0x001000);
+  rig.set_accumulator(0, 0x00134f, 0);
+  rig.steps(1);
+  CHECK((rig.value(Dsp56001::kSr) & 0x09) == 0x09); // N and C
+  rig.steps(1);
+  CHECK(rig.chip->program_counter() == 2);
+  rig.steps(1);
+  CHECK(rig.value(Dsp56001::kA2) == 0);
+  CHECK(rig.value(Dsp56001::kA1) == 0x0007a7);
+  CHECK((rig.value(Dsp56001::kSr) & 0x09) == 0x01); // the sum went round through nothing
+  rig.steps(1);
+  CHECK(rig.chip->program_counter() == 0x20);
+}
+
+TEST_CASE("DSP56001: a sum past 56 bits overflows", "[dsp56001]") {
+  Rig rig{0x200040,  // add  x0,a
+          0x200045}; // cmp  x0,a
+  rig.chip->set_register(Dsp56001::kX0, 0x7fffff);
+  rig.set_accumulator(0x7f, 0xffffff, 0);
+  rig.steps(1);
+  CHECK(rig.value(Dsp56001::kA2) == 0x80);
+  CHECK((rig.value(Dsp56001::kSr) & 0x43) == 0x42); // V and L, no C
+  rig.steps(1);
+  CHECK((rig.value(Dsp56001::kSr) & 0x43) == 0x42);
+}
+
 TEST_CASE("DSP56001: rounding goes to the even number from half way", "[dsp56001]") {
   Rig rig{0x200011, 0x200011, 0x200011}; // rnd a
   rig.set_accumulator(0, 0x000002, 0x800000);
