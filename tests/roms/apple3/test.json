@@ -461,6 +461,12 @@
           "CLOCK 01 24 10",
           "RESETS 01 DONE"
         ]
+      },
+      "digests": {
+        "video": "281834d44bafba99",
+        "audio": "081860d19fb8c86a",
+        "memory": "e3968b6e1a6ab028",
+        "lag_frames": 261
       }
     },
     {
@@ -495,6 +501,12 @@
           "X BYTE GOOD",
           "RESETS 00 DONE"
         ]
+      },
+      "digests": {
+        "video": "a5f45f62b98e4e2d",
+        "audio": "a591277c55ec8cc7",
+        "memory": "c2000458da5a23d6",
+        "lag_frames": 296
       }
     },
     {
@@ -516,6 +528,12 @@
           "CLOCK FF FF FF",
           "KEYS AND MODIFIERS"
         ]
+      },
+      "digests": {
+        "video": "922ba71ab170bfe3",
+        "audio": "556c778aedfba3e4",
+        "memory": "d34e511f3ac6a0d3",
+        "lag_frames": 235
       }
     }
   ]

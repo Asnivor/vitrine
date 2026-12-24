@@ -388,6 +388,12 @@
         "unwanted": [
           "INPUT FAULT"
         ]
+      },
+      "digests": {
+        "video": "8cfc35ec36f8ddb6",
+        "audio": "c5abb668fb294645",
+        "memory": "ea4f0a0c6461e9cd",
+        "lag_frames": 347
       }
     },
     {
@@ -423,6 +429,12 @@
         "unwanted": [
           "INPUT FAULT"
         ]
+      },
+      "digests": {
+        "video": "0cf99e41c5260deb",
+        "audio": "be6db34e90e07cb5",
+        "memory": "fdd51800174cb09a",
+        "lag_frames": 219
       }
     },
     {
@@ -458,6 +470,12 @@
         "unwanted": [
           "INPUT FAULT"
         ]
+      },
+      "digests": {
+        "video": "7fa1756f7fc5023d",
+        "audio": "6cfecb6946907cc5",
+        "memory": "5120d81e4ba71d8d",
+        "lag_frames": 46
       }
     }
   ]
