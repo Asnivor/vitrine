@@ -539,7 +539,7 @@ private:
     if (on && (disk_control_ & kDiskMotor) == 0) {
       disks_.controller().reset();
     }
-    disks_.motor(on);
+    disks_.set_motors(on);
     disk_control_ = value;
   }
 

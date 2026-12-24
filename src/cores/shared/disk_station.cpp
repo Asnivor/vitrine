@@ -200,7 +200,7 @@ Upd765Station::Upd765Station(devices::DiskGeometry geometry, std::vector<std::st
 void Upd765Station::reset(std::int64_t now) {
   catch_up(now);
   controller_.reset();
-  motor(false);
+  set_motors(false);
 }
 
 } // namespace vitrine::cores

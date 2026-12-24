@@ -37,7 +37,7 @@ public:
   // `extensions[0]` names the format a changed disk is saved in: D88, or the raw one, which has no header and whose
   // geometry says what is in it.
   DiskSlot(emu::MediaSlot slot, devices::DiskGeometry geometry, devices::FloppyDrive& drive,
-           bool two_steps_for_40_tracks)
+           bool two_steps_for_40_tracks = false)
       : QueuedSlot(std::move(slot)), geometry_(geometry), drive_(drive),
         two_steps_for_40_tracks_(two_steps_for_40_tracks) {}
 
@@ -65,6 +65,8 @@ public:
   void attach(SlotBay& bay);
   // Whether the controller is at work.
   [[nodiscard]] virtual bool busy() const = 0;
+  // The motors turn together.
+  void set_motors(bool on);
 
   // ---- emu::DriveActivity and emu::DiskInfo ----
   [[nodiscard]] std::vector<Drive> drives() const override;
@@ -75,9 +77,6 @@ public:
 
 protected:
   DiskDrives(devices::DiskGeometry geometry, std::vector<std::string> extensions, DiskMechanism mechanism);
-
-  // The motors turn together.
-  void set_motors(bool on);
 
   // Runs a controller to this moment.
   template <class Controller>
@@ -154,7 +153,6 @@ public:
 
   [[nodiscard]] devices::Upd765& controller() { return controller_; }
   [[nodiscard]] const devices::Upd765& controller() const { return controller_; }
-  void motor(bool on) { set_motors(on); }
   [[nodiscard]] bool busy() const override { return controller_.active(); }
 
   void sync_state(emu::StateArchive& archive) { sync_station(archive, controller_); }
