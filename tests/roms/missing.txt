@@ -85,6 +85,7 @@ sc3000
 smc777
 sorcerer
 specialist
+sprinter
 super80
 svi
 telmac

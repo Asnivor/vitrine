@@ -1,0 +1,79 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#pragma once
+
+#include "devices/rtc/mc146818/mc146818.h"
+#include "emu/services.h"
+#include "emu/state_archive.h"
+
+#include <array>
+#include <cstdint>
+#include <span>
+#include <string>
+#include <vector>
+
+namespace vitrine::cores::sprinter {
+
+// The Dallas DS12887A: an MC146818's clock and its 50 bytes of RAM, with 64 bytes more, a crystal and a battery in one
+// package. The BIOS keeps its settings in it.
+class ClockRam final : public emu::SaveRam {
+public:
+  ClockRam() { load_save_ram({}); }
+
+  void set_address(std::uint8_t value) { address_ = value & 0x7F; }
+  [[nodiscard]] std::uint8_t read() {
+    if (address_ >= kUpper) {
+      return upper_[address_ - kUpper];
+    }
+    clock_.set_address(address_);
+    return clock_.read();
+  }
+  void write(std::uint8_t value) {
+    if (address_ >= kUpper) {
+      upper_[address_ - kUpper] = value;
+      return;
+    }
+    clock_.set_address(address_);
+    clock_.write(value);
+  }
+  void advance(int microseconds) { clock_.advance(microseconds); }
+
+  // ---- emu::SaveRam ----
+  [[nodiscard]] std::string save_ram_name() const override { return "Sprinter-cmos"; }
+  [[nodiscard]] std::vector<std::uint8_t> save_ram() const override {
+    const auto lower = clock_.ram();
+    std::vector<std::uint8_t> out(lower.begin(), lower.end());
+    out.insert(out.end(), upper_.begin(), upper_.end());
+    return out;
+  }
+  void load_save_ram(std::span<const std::uint8_t> data) override {
+    if (data.size() != devices::Mc146818::kRamSize + upper_.size()) {
+      data = {};
+    }
+    clock_.set_ram(data.first(data.empty() ? 0 : devices::Mc146818::kRamSize));
+    for (std::size_t at = 0; at < upper_.size(); ++at) {
+      upper_[at] = data.empty() ? std::uint8_t{0} : data[devices::Mc146818::kRamSize + at];
+    }
+  }
+
+  // The same moment for every session.
+  void set_start() { clock_.set_time(3, 6, 17, 3, 12, 0, 0); } // Tuesday 17 June 2003, BIOS 3.04's date
+
+  void sync_state(emu::StateArchive& archive) {
+    archive.section("clock_ram", 1, [&] {
+      clock_.sync_state(archive);
+      archive.sync("address", address_);
+      archive.sync_array("upper", std::span(upper_));
+    });
+  }
+
+private:
+  static constexpr std::size_t kUpper = 0x40;
+
+  devices::Mc146818 clock_;
+  std::uint8_t address_ = 0;
+  std::array<std::uint8_t, 0x40> upper_{};
+};
+
+} // namespace vitrine::cores::sprinter

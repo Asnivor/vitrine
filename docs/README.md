@@ -223,6 +223,7 @@ into that repo and will drift.
 | [cortex.md](cortex.md) | The Powertran Cortex core (status first): the TMS9995, BASIC and Forth, the TMS9909's disks with CDOS and MDEX, tapes |
 | [poly1.md](poly1.md) | The Polycorp Poly core (status first): the Poly-1, Poly-2 and the development Poly, teletext and graphics pages, the network and its server, the Proteus, FLEX disks |
 | [primo.md](primo.md) | The Primo core (status first): the A, B and colour C series, the touch plate and the keys, the RAM shared with the picture, the colour adapter, joysticks, tapes the machine starts itself, a Commodore 1541 with CDOS, snapshots, firmware and compatibility |
+| [sprinter.md](sprinter.md) | The Peters Plus Sprinter core (status first): the Z84C15, the port table, the picture's squares, the accelerator, Covox Blaster, Estex DSS from floppy and hard disk |
 | [korvet.md](korvet.md) | The Korvet core (status first): the PK8020 and PK8010, seven ROM sets, 32 memory maps, the picture's colour writes under a text screen, CP/M disks, tapes |
 | [agat.md](agat.md) | The Agat core (status first): the Agat-7 and Agat-9, their pictures, memory windows and cards, the Apple II mode, 840K and 140K disks, tapes |
 | [uknc.md](uknc.md) | The UKNC core (status first): the Elektronika MS 0511's two 1801VM2s, the channels between them, the list of lines and its palettes, disks, tape and cartridges |

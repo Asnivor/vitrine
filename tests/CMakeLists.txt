@@ -224,6 +224,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/orion128/tests/orion128_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/agat/tests/agat_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/korvet/tests/korvet_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/sprinter/tests/sprinter_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/uknc/tests/uknc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/dvk/tests/dvk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/specialist/tests/specialist_tests.cpp
@@ -305,6 +306,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/io/z80dart/tests/z80dart_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/z80sio/tests/z80sio_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/archive/lha/tests/lha_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/program/sprinter_exe/tests/sprinter_exe_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/program/trs80_cmd/tests/trs80_cmd_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/tape/formats/sorcerer_tape/tests/sorcerer_tape_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/tape/formats/dai_tape/tests/dai_tape_tests.cpp

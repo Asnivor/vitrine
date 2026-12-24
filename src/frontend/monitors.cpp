@@ -390,6 +390,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "dvk") {
     return find_bezel("bwtv"); // its own monochrome monitor, the Elektronika MS 6105, isn't drawn: a plain set is
   }
+  if (core == "sprinter") {
+    return find_bezel("cm8833"); // it has an RGB socket for a television or a CGA-rate monitor
+  }
   if (core == "korvet") {
     return find_bezel("cm8833"); // it was sold with a colour or monochrome monitor of its own
   }

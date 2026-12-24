@@ -14,6 +14,7 @@ core puts it into memory, and the media library shows it (`src/media/contents/pr
 | `headersave/` | the Z 1013's `.z80`, `.z13` and `.tap` | Vitrine's own; was `src/cores/z1013/headersave.cpp` |
 | `mtx_run/` | the Memotech MTX's `.run` | Vitrine's own; was in the core |
 | `ordos/` | the Orion-128's `.bru`, `.ord`, `.ori` | Vitrine's own; was in the core |
+| `sprinter_exe/` | the Peters Plus Sprinter's `.exe` for Estex DSS, and a disk made with one on it | Vitrine's own, from programs' headers |
 | `super80_ql/` | the Super-80's `.ql` | Vitrine's own; was `src/cores/super80/quickload.cpp` |
 | `trs80_cmd/` | the TRS-80's `.cmd` | MAME's `trs80_quik.cpp` (BSD-3-Clause) and the Model 4 technical reference, with the shortest lengths as the real files have them; was in the core |
 | `vz/` | the VTech Laser's and VZ's `.vz` | MAME `vtech1.cpp` (GPL-2.0-or-later); was in the core |

@@ -292,5 +292,5 @@ UK101, the CBM P500 and 700 series, the Philips NMS 8245, the Sony HB-F1XD and H
 (cut off by the frame), the Hector HRX and MX models, the Interact and Victor, and the Microtan's Micron. Added 2026-12-23: the Sanyo PHC-25 (only
 its logo), the Bandai RX-78, the Sony SMC-777 and SMC-777C, the Casio FP-1100 and the Mitsubishi MULTI 8. Added 2026-12-24: the Aamber Pegasus, the
 Applix 1616, the Transam Triton, the Powertran Cortex, the Polycorp Poly, the Aleste 520EX (a board that its buyer cased),
-the Didaktik Kompakt and the first ATM Turbo, of which Commons has no photograph, and the Mk 1 of the LINK 480Z, whose metal
+the Didaktik Kompakt, the first ATM Turbo and the Peters Plus Sprinter, of which Commons has no photograph, and the Mk 1 of the LINK 480Z, whose metal
 case none shows. The Coleco Adam has one model and starts without the picker.

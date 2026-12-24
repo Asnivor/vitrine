@@ -256,3 +256,7 @@ dvk disk1 * : itself
 ut88 tape * : by its contents
 ut88 romdisk * : by its contents
 ut88 quasidisk * : never, it holds CP/M's files but not CP/M, which four tapes load
+sprinter disk1 * : open
+sprinter hdd1 * : open
+sprinter cdrom * : open
+sprinter tape * : open

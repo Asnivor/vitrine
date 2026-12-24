@@ -103,6 +103,7 @@
 #include "cores/smc777/smc777.h"
 #include "cores/sorcerer/sorcerer.h"
 #include "cores/specialist/specialist.h"
+#include "cores/sprinter/sprinter.h"
 #include "cores/super80/super80.h"
 #include "cores/svi/svi.h"
 #include "cores/testcore/testcore.h"
@@ -166,7 +167,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &vip_factory(), &elf2_factory(), &telmac_factory(), &comx35_factory(), &pecom_factory(),
       &tmc600_factory(), &phc25_factory(), &rx78_factory(), &smc777_factory(), &fp1100_factory(),
       &multi8_factory(), &iq151_factory(), &ondra_factory(), &juku_factory(), &a5105_factory(),
-      &apple1_factory(), &apple3_factory(), &lisa_factory(), &m20_factory(), &jukebox_factory(),
+      &apple1_factory(), &apple3_factory(), &lisa_factory(), &m20_factory(), &sprinter_factory(), &jukebox_factory(),
       &testcore_factory(),
   });
   return kCores;

@@ -178,6 +178,8 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(dx.machines.front().core == "dvk");
   CHECK(dx.machines.front().preset == "dvk-2");
   CHECK(first("USSR/Korvet/x.cas", bytes("")) == "korvet");
+  CHECK(first("Peters Plus/Sprinter/x.img", bytes("")) == "sprinter");
+  CHECK(first("g/x.exe", bytes(std::string("EXE\0\0\2\0\0", 8) + std::string(0x300, 'x'))) == "sprinter");
   CHECK(first("g/x.81", bytes("")) == "zx81");
   CHECK(first("g/x.cas", bytes("SORDM5")) == "m5");
   CHECK(first("g/x.cas", bytes(std::string(16, 'U') + "\x7F\xD3")) == "svi");

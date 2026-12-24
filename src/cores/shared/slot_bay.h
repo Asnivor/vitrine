@@ -37,6 +37,10 @@ public:
   }
   [[nodiscard]] virtual std::optional<bool> write_protected() const { return std::nullopt; }
   virtual bool set_write_protected(bool /*on*/) { return false; }
+  [[nodiscard]] virtual std::optional<std::vector<std::uint8_t>>
+  merge_files(std::span<const emu::NamedFile> /*files*/) const {
+    return std::nullopt;
+  }
 };
 
 // A machine's media bay as a list of slot devices, each looking after its own queue. The devices are the machine's
@@ -66,6 +70,10 @@ public:
   [[nodiscard]] std::optional<std::size_t> current(std::size_t slot) const override { return at(slot).current(); }
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
     return at(slot).written(index);
+  }
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>>
+  merge_files(std::size_t slot, std::span<const emu::NamedFile> files) const override {
+    return at(slot).merge_files(files);
   }
 
 private:

@@ -5,6 +5,7 @@
 
 #include "devices/storage/floppy/formats/twiggy/twiggy_image.h"
 #include "devices/storage/hard_disk/profile/profile_image.h"
+#include "devices/storage/program/sprinter_exe/sprinter_exe.h"
 #include "devices/storage/tape/formats/bmjr_tape/bmjr_tape.h"
 #include "devices/storage/tape/formats/cjr/cjr.h"
 #include "devices/storage/tape/formats/l3_tape/l3_tape.h"
@@ -382,6 +383,7 @@ constexpr FolderWord kFolders[] = {
     {"agat-9", "agat", "agat9"},
     {"agat9", "agat", "agat9"},
     {"agat", "agat"},
+    {"sprinter", "sprinter"},
     {"korvet", "korvet"},
     {"pk8020", "korvet"},
     {"uknc", "uknc"},
@@ -726,6 +728,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "fdi" && d.size() >= 32 && starts(d, std::string_view("\0\0\0\0", 4)) && d[4] != 0 && (d[4] & 0x0F) == 0 &&
       starts(d, std::string_view("\0\0\0\0\x10\0\0", 7), 5)) {
     return {"pc98"};
+  }
+  if (ext == "exe" && devices::is_sprinter_exe(d)) {
+    return {"sprinter"};
   }
   if (starts(d, "T98FDDIMAGE.R")) { // NFD
     return {"pc98"};
