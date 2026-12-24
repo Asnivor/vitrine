@@ -130,7 +130,8 @@ TEST_CASE("Every colour monitor's bezel has its tube's mask; the monochrome ones
       CHECK(m.tube.mask == BezelTube::None);  // a monochrome tube
       continue;
     }
-    if (id == "z88" || id == "m100" || id == "t102" || id == "t200") {
+    if (id == "z88" || id == "m100" || id == "t102" || id == "t200" || id == "m10" ||
+        id == "pc8201") {
       CHECK(m.tube.mask == BezelTube::Lcd);
       continue;
     }

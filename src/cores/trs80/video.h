@@ -16,7 +16,8 @@ namespace vitrine::cores::trs80 {
 // letters for the Model I's keyboard (it has glyphs, but the ROM never produces their codes).
 class Video {
 public:
-  enum class Machine { ModelI, ModelIII };
+  // (the Meritum has the Model I's cells, and twelve lines to a character in its ROM)
+  enum class Machine { ModelI, ModelIII, Meritum };
 
   Video(Machine machine, std::span<const std::uint8_t> chargen);
 
@@ -34,9 +35,12 @@ public:
   void render_genie(const std::uint8_t* video_ram, const GenieView& view, std::uint32_t* out) const;
 
   [[nodiscard]] int width(bool wide) const {
-    return wide ? (machine_ == Machine::ModelI ? 32 * 6 : 32 * 8) : (machine_ == Machine::ModelI ? 64 * 6 : 64 * 8);
+    return (wide ? 32 : 64) * (machine_ == Machine::ModelIII ? 8 : 6);
   }
   static constexpr int kHeight = 16 * 12;
+
+  // The Meritum's screen: all 256 codes come from its character ROM, the block graphics too.
+  void render_meritum(const std::uint8_t* video_ram, bool wide, std::uint32_t* out) const;
 
   // The Model 4's screen: 64 x 16 (cells of 12 lines) or 80 x 24 (of 10), either with double-width characters (every
   // other cell), from 2K of video RAM.

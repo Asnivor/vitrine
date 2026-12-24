@@ -574,6 +574,8 @@ add_library(vitrine_m100 STATIC
   m100/keyboard.h
   m100/m100.cpp
   m100/m100.h
+  m100/nec_basic.cpp
+  m100/nec_basic.h
   m100/serial_computer.cpp
   m100/serial_computer.h)
 target_link_libraries(vitrine_m100 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
@@ -1164,6 +1166,10 @@ add_library(vitrine_trs80 STATIC
   trs80/keyboard.h
   trs80/max80.cpp
   trs80/max80.h
+  trs80/meritum.cpp
+  trs80/meritum.h
+  trs80/meritum_disk.cpp
+  trs80/meritum_disk.h
   trs80/tape.cpp
   trs80/tape.h
   trs80/trs80.cpp

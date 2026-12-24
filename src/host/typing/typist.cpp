@@ -323,6 +323,33 @@ Typist::Typist(emu::Core& core, std::string_view system)
   for (const auto& button : core.controller().buttons()) {
     names_.push_back(button.name);
   }
+  // The Model 100's sisters are marked otherwise, the Olivetti M10 by its country too.
+  if (system == "m100" && find("'") == kNone) {
+    learn_legends(core.service<emu::OnScreenKeyboard>());
+  }
+}
+
+void Typist::learn_legends(const emu::OnScreenKeyboard* keyboard) {
+  if (keyboard == nullptr) {
+    return;
+  }
+  const std::size_t shift = find("Shift");
+  for (const auto& row : keyboard->keyboard_layout()) {
+    for (const auto& key : row.keys) {
+      const std::size_t button = find(key.control);
+      if (button == kNone) {
+        continue;
+      }
+      if (key.label.size() == 1) {
+        const char c = key.label.front();
+        legends_[c] = {button};
+        legends_[static_cast<char>(std::tolower(static_cast<unsigned char>(c)))] = {button};
+      }
+      if (key.alt.size() == 1 && shift != kNone) {
+        legends_.try_emplace(key.alt.front(), std::vector<std::size_t>{shift, button});
+      }
+    }
+  }
 }
 
 std::size_t Typist::find(std::string_view control) const {
@@ -369,6 +396,9 @@ std::vector<std::size_t> Typist::keys_for(char c) const {
       }
     }
     return {};
+  }
+  if (const auto legend = legends_.find(c); legend != legends_.end()) {
+    return legend->second;
   }
   for (const auto& s : kShifted) {
     if (s.c == c && s.core == system_) {

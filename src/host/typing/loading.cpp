@@ -401,9 +401,37 @@ std::string z88_card(Bytes data) {
   return std::string("~300{Square}") + (taken ? "Z" : "") + letter;
 }
 
+// The NEC PC-8201's, whose N82-BASIC has other words for the same, and no way to start a program as it loads.
+std::string pc8201_file(std::string_view ext, Bytes data) {
+  const std::string basic = "~120\n~60";
+  if (one_of(ext, "wav csw")) {
+    return basic + "CLOAD\n{Play}{Tape}RUN\n";
+  }
+  if (one_of(ext, "rom bin bx")) {
+    // An option ROM with "AB" at &0040 starts itself; the others by the routine at 62394, told to call the ROM.
+    constexpr std::size_t kMark = 0x40;
+    const bool starts = data.size() > kMark + 1 && data[kMark] == 'A' && data[kMark + 1] == 'B';
+    return starts ? "" : basic + "POKE 63911,1:EXEC 62394\n";
+  }
+  if (ext != "co") {
+    return basic + "RUN\"COM:9N81XN\"\n";
+  }
+  constexpr std::size_t kHeader = 6;
+  if (data.size() < kHeader) {
+    return {};
+  }
+  const int load = data[0] | (data[1] << 8);
+  const int start = data[4] | (data[5] << 8);
+  return basic + "CLEAR 256," + std::to_string(load) + "\n~30BLOAD\"CAS:\"\n{Play}{Tape}EXEC " +
+         std::to_string(start != 0 ? start : load) + "\n";
+}
+
 // A Model 100's files, from its menu, where BASIC is the first choice: a listing comes from the computer on its serial
 // port at 19200 baud, and machine code from tape, once BASIC has left it room.
 std::string m100_file(std::string_view ext, std::string_view model, Bytes data) {
+  if (model.starts_with("PC8201")) {
+    return pc8201_file(ext, data);
+  }
   if (ext != "co") {
     return std::string("~120\n~60RUN\"COM:98N1E") + (model == "T200" ? "NN" : "") + "\"\n";
   }
@@ -1101,6 +1129,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "m100" && one_of(ext, "ba do bas txt co")) {
     return m100_file(ext, model, data);
   }
+  if (core == "m100" && model.starts_with("PC8201") && one_of(ext, "rom bin bx wav csw")) {
+    return m100_file(ext, model, data);
+  }
   if (core == "z88" && one_of(ext, "epr 63 bin rom")) {
     return z88_card(data);
   }
@@ -1270,7 +1301,13 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if ((core == "trs80" || core == "cgenie") && tape) {
     const auto found = trs80_program(data);
     // the LNW80 spells its name out, letter by letter, before BASIC is ready, and the CT-80 takes as long
-    const std::string start = one_of(model, "LNW80 CT80") ? "~150\n~200" : "~150\n~60";
+    std::string start = one_of(model, "LNW80 CT80") ? "~150\n~200" : "~150\n~60";
+    if (model == "CP500") {
+      // "BASIC (S ou N)", then "Cass?": 1500 baud for a tape in the Model III's format, or 500
+      constexpr std::uint8_t kFastLeader = 0x55;
+      const bool fast = !data.empty() && data[0] == kFastLeader;
+      start = std::string("~150S~90") + (fast ? "H" : "L") + "~60\n~60";
+    }
     return start + (found.program == Program::Code ? "SYSTEM\n~20" + found.name + "\n{Play}{Tape}/\n"
                                                    : "CLOAD\n{Play}{Tape}RUN\n");
   }

@@ -405,7 +405,10 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   }
   if (core == "m100") { // their own displays
     const auto model = sync.get_string("model");
-    return find_bezel(model == "T200" ? "t200" : model == "T102" ? "t102" : "m100");
+    if (model.starts_with("PC8201")) {
+      return find_bezel("pc8201");
+    }
+    return find_bezel(model == "T200" ? "t200" : model == "T102" ? "t102" : model == "M10" ? "m10" : "m100");
   }
   if (core == "tutor") {
     return find_bezel("tv"); // a toy for the family's television

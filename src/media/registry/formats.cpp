@@ -780,7 +780,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"apple1snp", "SNP memory (Apple 1)", Kind::Program, "snp", "apple1", probe<devices::is_apple1_snapshot>, kHeader},
     Format{"apple1hex", "Monitor text (Apple 1)", Kind::Program, "txt mon hex", "apple1", whole<apple1_text, kContents>,
            "it is what the monitor is given: addresses and bytes"},
-    Format{"m100prg", "Model 100 program or text", Kind::Program, "ba co do", "m100", nullptr, ""},
+    Format{"m100prg", "Model 100, M10 or PC-8201 program or text", Kind::Program, "ba co do", "m100", nullptr, ""},
     Format{"z88file", "File for the Z88 by its serial port", Kind::Program, "txt bas pdd pd cli", "z88 m100", nullptr, ""},
     Format{"vectorprg", "Vector-06C program", Kind::Program, "r0m vec", "vector06", nullptr, ""},
     Format{"bkbin", "BIN program (Elektronika BK)", Kind::Program, "bin", "bk", [](Data d, std::uint64_t size) {

@@ -414,6 +414,8 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("multi8", "a.cas", saved_basic).ends_with("CLOAD\"AB\"\n{Play}{Tape}RUN\n"));
   CHECK(loading("multi8", "a.wav", bytes("RIFF")).empty()); // CLOAD needs the file's name
   CHECK(loading("trs80", "a.cas", system, {{"model", "LNW80"}}).starts_with("~150\n~200SYSTEM\n"));
+  CHECK(loading("trs80", "a.cas", system, {{"model", "CP500"}}).starts_with("~150S~90L~60\n~60SYSTEM\n"));
+  CHECK(loading("trs80", "a.cas", system, {{"model", "MeritumI"}}).starts_with("~150\n~60SYSTEM\n"));
   // a NewBrain's tape stands still for longer; its expansion has a menu first
   CHECK(loading("newbrain", "a.bas", {}) == "~450LOAD\n{Play}{Tape*400}RUN\n");
   CHECK(loading("newbrain", "a.nbb", {}, {{"expansion", "true"}}).starts_with("~450\n~150LOAD\n"));
@@ -575,6 +577,18 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
         "~120\n~60CLEAR 256,50000\n~30RUNM\"CAS:\"\n{Play}");
   CHECK(loading("m100", "a.co", {0x50, 0xC3, 1, 0, 0, 0, 0xC9}) ==
         "~120\n~60CLEAR 256,50000\n~30CLOADM\n{Play}{Tape}~30CALL 50000\n");
+  CHECK(loading("m100", "a.ba", {}, {{"model", "M10"}}) == "~120\n~60RUN\"COM:98N1E\"\n");
+  // a PC-8201's: N82-BASIC's words, and an option ROM that starts itself or doesn't
+  CHECK(loading("m100", "a.ba", {}, {{"model", "PC8201A"}}) == "~120\n~60RUN\"COM:9N81XN\"\n");
+  CHECK(loading("m100", "a.wav", {}, {{"model", "PC8201"}}) == "~120\n~60CLOAD\n{Play}{Tape}RUN\n");
+  CHECK(loading("m100", "a.co", {0x50, 0xC3, 1, 0, 0, 0, 0xC9}, {{"model", "PC8201A"}}) ==
+        "~120\n~60CLEAR 256,50000\n~30BLOAD\"CAS:\"\n{Play}{Tape}EXEC 50000\n");
+  std::vector<std::uint8_t> option(0x100, 0);
+  CHECK(loading("m100", "a.rom", option, {{"model", "PC8201A"}}) == "~120\n~60POKE 63911,1:EXEC 62394\n");
+  option[0x40] = 'A';
+  option[0x41] = 'B';
+  CHECK(loading("m100", "a.rom", option, {{"model", "PC8201A"}}).empty());
+  CHECK(loading("m100", "a.rom", option).empty());
   // a Z88's card: the letter of its first application, after a Z if a built-in one has it
   std::vector<std::uint8_t> card(2 * 0x4000, 0xFF);
   card[0x7FFE] = 'O';

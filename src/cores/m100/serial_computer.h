@@ -23,7 +23,8 @@ namespace vitrine::cores::m100 {
 // Time is the UART's clock, sixteen to a bit.
 class SerialComputer {
 public:
-  void insert(std::span<const std::uint8_t> file, std::span<const std::uint8_t> rom);
+  // `nec`: the machine is a PC-8201, which has tokens of its own.
+  void insert(std::span<const std::uint8_t> file, std::span<const std::uint8_t> rom, bool nec = false);
   void rewind();
 
   // The machine's DTR and RTS. Each time it opens the port the file starts again.
