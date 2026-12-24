@@ -4,6 +4,7 @@
 #pragma once
 
 #include "cores/ibmpc/time.h"
+#include "devices/sound/gf1/gravis_ultrasound.h"
 #include "devices/sound/saa1099/saa1099.h"
 #include "devices/sound/sound_blaster/sound_blaster.h"
 #include "devices/sound/synth/band_limited_synth.h"
@@ -23,8 +24,8 @@
 namespace vitrine::cores::ibmpc {
 
 // What makes sound in the slots and at the printer port: AdLib's card, Creative's, a converter at the printer port, and
-// Roland's MPU-401 with a MIDI socket. The board passes on their ports, interrupts and DMA channels, and gives the
-// synth they play into.
+// Roland's MPU-401 with a MIDI socket, and Gravis' UltraSound beside any of them. The board passes on their ports,
+// interrupts and DMA channels, and gives the synth they play into.
 class SoundCards final : public emu::MidiOut {
 public:
   enum class Card : std::uint8_t { kNone, kAdLib, kGameBlaster, kSb15, kSb20, kSbPro, kSb16 };
@@ -36,6 +37,7 @@ public:
     Card card = Card::kNone;
     Dac dac = Dac::kNone;
     bool midi = false;
+    bool ultrasound = false;
     bool later_machine = false; // whether interrupt 5 is free, as it isn't in an XT with a hard disk
   };
   [[nodiscard]] static Config config(const emu::SettingsValues& settings, bool later_machine);
@@ -60,6 +62,12 @@ public:
   [[nodiscard]] bool has_midi() const { return config_.midi; }
   [[nodiscard]] bool midi_interrupt() const { return midi_answers_ != 0; }
   [[nodiscard]] devices::SoundBlaster* blaster() { return blaster_ ? &*blaster_ : nullptr; }
+  [[nodiscard]] devices::GravisUltrasound* ultrasound() { return ultrasound_ ? &*ultrasound_ : nullptr; }
+  // Whether one of the cards holds the interrupt line, 3 to 15.
+  [[nodiscard]] bool requests(int line) const {
+    return (interrupt() && interrupt_line() == line) ||
+           (ultrasound_ && ultrasound_->interrupt_line() == line && ultrasound_->interrupt());
+  }
   [[nodiscard]] int byte_channel() const { return blaster_ ? blaster_->byte_channel() : -1; }
   [[nodiscard]] int word_channel() const {
     return blaster_ && config_.card == Card::kSb16 ? blaster_->word_channel() : -1;
@@ -91,6 +99,7 @@ private:
 
   std::optional<devices::YmOpl> opl_;
   std::optional<devices::SoundBlaster> blaster_;
+  std::optional<devices::GravisUltrasound> ultrasound_;
   std::vector<devices::Saa1099> game_blaster_; // its two chips
   std::uint8_t game_blaster_latch_ = 0xFF;
 

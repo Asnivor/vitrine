@@ -31,6 +31,10 @@ public:
     tx_context_ = context;
   }
 
+  // Each channel keeps three received characters, as the chip does, and not one. Off by default: the MTX was written
+  // against one.
+  void set_receive_fifo(bool on) { receive_fifo_ = on; }
+
   // The CPU's I/O: channel 0 is A, 1 is B; `control` the control port (else data).
   [[nodiscard]] std::uint8_t read(int channel, bool control);
   void write(int channel, bool control, std::uint8_t value);
@@ -70,6 +74,8 @@ private:
     // receive
     std::uint8_t rx_data = 0;
     bool rx_full = false, rx_overrun = false;
+    std::array<std::uint8_t, 2> rx_behind{};  // those that wait behind rx_data (set_receive_fifo)
+    std::uint8_t rx_behind_count = 0;
     bool rx_first = true;  // (Rx interrupt on the first character only: armed)
     // transmit
     std::uint8_t tx_data = 0;
@@ -100,6 +106,7 @@ private:
   int serving_ = -1;
   TransmitFn tx_fn_ = nullptr;
   void* tx_context_ = nullptr;
+  bool receive_fifo_ = false;  // set_receive_fifo (configuration, not state)
 };
 
 } // namespace vitrine::devices

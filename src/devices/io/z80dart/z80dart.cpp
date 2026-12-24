@@ -68,6 +68,13 @@ std::uint8_t Z80Dart::read(int channel, bool control) {
     const auto v = c.rx_data;
     c.rx_full = false;
     c.rx_int = false;
+    if (c.rx_behind_count > 0) {
+      c.rx_data = c.rx_behind[0];
+      c.rx_behind[0] = c.rx_behind[1];
+      --c.rx_behind_count;
+      c.rx_full = true;
+      c.rx_int = ((c.wr[1] >> 3) & 3) >= 2;  // it asks again for each
+    }
     return v;
   }
   const auto pointer = c.pointer;
@@ -144,6 +151,15 @@ void Z80Dart::receive(int channel, std::uint8_t byte) {
   auto& c = ch_[ch(channel)];
   if ((c.wr[3] & 0x01) == 0) {
     return;  // the receiver is off
+  }
+  if (c.rx_full && receive_fifo_) {
+    if (c.rx_behind_count == c.rx_behind.size()) {
+      c.rx_overrun = true;  // the last to come takes the place of the one before it
+      --c.rx_behind_count;
+    }
+    c.rx_behind[c.rx_behind_count] = byte;
+    ++c.rx_behind_count;
+    return;  // the interrupt for the first is still there, or it was read and this one asks then
   }
   if (c.rx_full) {
     c.rx_overrun = true;
@@ -262,6 +278,10 @@ void Z80Dart::sync_state(emu::StateArchive& ar) {
         ar.sync("ext_pending", c.ext_pending);
         ar.sync("rx_int", c.rx_int);
         ar.sync("tx_int", c.tx_int);
+        if (receive_fifo_) {
+          ar.sync_array("rx_behind", std::span(c.rx_behind));
+          ar.sync("rx_behind_count", c.rx_behind_count);
+        }
       });
     }
   });

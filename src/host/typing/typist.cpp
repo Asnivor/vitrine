@@ -109,6 +109,69 @@ constexpr Shifted kShifted[] = {
     {"z100", '#', "Shift+3"},
     {"z100", '%', "Shift+5"},
     {"z100", '@', "Shift+2"},
+    {"osborne", '"', "Shift+Apostrophe"},
+    {"osborne", '#', "Shift+3"},
+    {"osborne", '$', "Shift+4"},
+    {"osborne", '%', "Shift+5"},
+    {"osborne", '&', "Shift+7"},
+    {"osborne", '@', "Shift+2"},
+    {"osborne", '^', "Shift+6"},
+    {"osborne", '\'', "Apostrophe"},
+    {"osborne", '\\', "Backslash"},
+    {"osborne", ']', "Shift+Left Bracket"},
+    {"osborne", ':', "Shift+Semicolon"},
+    {"osborne", '*', "Shift+8"},
+    {"osborne", '(', "Shift+9"},
+    {"osborne", ')', "Shift+0"},
+    {"osborne", '+', "Shift+Equals"},
+    {"osborne", '?', "Shift+Slash"},
+    {"osborne", '_', "Shift+Minus"},
+    {"osborne", '>', "Shift+Period"},
+    {"osborne", '<', "Shift+Comma"},
+    {"osborne", '|', "Shift+Backslash"},
+    {"kaypro", '"', "Shift+Apostrophe"},
+    {"kaypro", '#', "Shift+3"},
+    {"kaypro", '$', "Shift+4"},
+    {"kaypro", '%', "Shift+5"},
+    {"kaypro", '&', "Shift+7"},
+    {"kaypro", '@', "Shift+2"},
+    {"kaypro", '^', "Shift+6"},
+    {"kaypro", '\'', "Apostrophe"},
+    {"kaypro", '\\', "Backslash"},
+    {"kaypro", '`', "Grave"},
+    {"kaypro", '~', "Shift+Grave"},
+    {"kaypro", '{', "Shift+Left Bracket"},
+    {"kaypro", '}', "Shift+Right Bracket"},
+    {"kaypro", ':', "Shift+Semicolon"},
+    {"kaypro", '*', "Shift+8"},
+    {"kaypro", '(', "Shift+9"},
+    {"kaypro", ')', "Shift+0"},
+    {"kaypro", '+', "Shift+Equals"},
+    {"kaypro", '?', "Shift+Slash"},
+    {"kaypro", '_', "Shift+Minus"},
+    {"kaypro", '>', "Shift+Period"},
+    {"kaypro", '<', "Shift+Comma"},
+    {"kaypro", '|', "Shift+Backslash"},
+    {"qx10", '"', "Shift+Apostrophe"},
+    {"qx10", '#', "Shift+3"},
+    {"qx10", '$', "Shift+4"},
+    {"qx10", '%', "Shift+5"},
+    {"qx10", '&', "Shift+7"},
+    {"qx10", '@', "Shift+2"},
+    {"qx10", '\'', "Apostrophe"},
+    {"qx10", '\\', "Backslash"},
+    {"qx10", ':', "Shift+Semicolon"},
+    {"qx10", '*', "Shift+8"},
+    {"qx10", '(', "Shift+9"},
+    {"qx10", ')', "Shift+0"},
+    {"qx10", '+', "Shift+Equals"},
+    {"qx10", '?', "Shift+Slash"},
+    {"qx10", '_', "Shift+Minus"},
+    {"qx10", '>', "Greater Than"},
+    {"qx10", '<', "Less Than"},
+    {"qx10", ']', "Shift+Greater Than"},
+    {"qx10", '[', "Shift+Less Than"},
+    {"qx10", '^', "Caret"},
     {"newbrain", ':', "Shift+;"},
     {"newbrain", '#', "Shift+3"},
     {"newbrain", '<', "Shift+,"},
@@ -127,22 +190,33 @@ constexpr Shifted kShifted[] = {
     {"dragonbeta", '?', "Shift+Slash"},
     {"dragonbeta", '\\', "Backslash"},
     {"uknc", '+', "Shift+;"}, // BASIC takes no keypad keys
+    {"jis", '+', "Shift+;"},
+    {"jis", '<', "Shift+,"},
+    {"jis", '>', "Shift+."},
+    {"jis", '?', "Shift+/"},
     {"", '"', "Shift+2"},
     {"", '*', "Shift+Colon"},
     {"", '*', "Shift+:"},
     {"", '!', "Shift+1"},
     {"", '(', "Shift+8"},
     {"", ')', "Shift+9"},
+    {"", '&', "Shift+6"},
+    {"", '=', "Shift+-"},
 };
 
 constexpr std::string_view kReturns[] = {"Return", "Enter", "RET", "CR", "NewLine", "New Line"};
 constexpr std::string_view kShifts[] = {"Shift", "Left Shift", "SHIFT (L)"};
 
 // Machines with the PC's American layout, and its names for the keys.
-constexpr std::string_view kPcLayouts[] = {"applix", "pegasus"};
+constexpr std::string_view kPcLayouts[] = {"applix", "pegasus", "smc777"};
+// Those with the Japanese one, whose marks have those names too.
+constexpr std::string_view kJapaneseLayouts[] = {"phc25", "rx78", "fp1100", "multi8"};
 
 std::string_view layout_of(std::string_view system) {
-  return std::ranges::find(kPcLayouts, system) != std::end(kPcLayouts) ? "ibmpc" : system;
+  if (std::ranges::find(kPcLayouts, system) != std::end(kPcLayouts)) {
+    return "ibmpc";
+  }
+  return std::ranges::find(kJapaneseLayouts, system) != std::end(kJapaneseLayouts) ? "jis" : system;
 }
 
 bool same(std::string_view a, std::string_view b) {

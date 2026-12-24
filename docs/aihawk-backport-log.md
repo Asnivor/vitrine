@@ -954,3 +954,13 @@ mark. It now has an ID with no data field, so a read finds no data mark, as the 
 **Vitrine:** `src/devices/storage/floppy/formats/dsk/dsk_format.cpp`.
 
 **Evidence:** the media tool's `[media]` tests of a DSK's sectors.
+
+## 2026-12-24 06:08 +0000: the uPD765 sets CM for a sector that SK skips
+
+READ DATA with SK = 1 passed a deleted sector over without setting CM in ST2. The data sheet's table has CM set there too. Sectors past the
+one that TC stops in don't count, and MT still goes on to the second side.
+
+**Vitrine:** `src/devices/storage/floppy/controllers/upd765/upd765.cpp`.
+
+**Evidence:** *Super Boulder Dash* (Electronic Arts, IBM PC) reads a random deleted sector through the BIOS, which sets SK, and looks for CM.
+`[upd765]` "uPD765 Read Data with SK skips a deleted sector and still sets Control Mark".
