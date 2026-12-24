@@ -138,6 +138,19 @@ TEST_CASE("A BBC disk's program is found in its catalogue", "[typing]") {
   CHECK(loading("bbcmicro", "a.ssd", disk("ALIEN-I", 0x1900, 0, code)) == "~100*RUN ALIEN-I\n");
 }
 
+TEST_CASE("An Acorn System's disk starts itself, or its BASIC is run", "[typing]") {
+  std::vector<std::uint8_t> disk(100 * 256);
+  disk[0x105] = 2 * 8;
+  std::ranges::copy(std::string_view("INFO    FPBASIC "), disk.begin() + 8);
+  CHECK(loading("acornsys", "a.ssd", disk) == "~100FPBASIC\n");
+  disk[0x105] = 8;
+  CHECK(loading("acornsys", "a.dsk", disk) == "~100CAT\n");
+  disk[0x106] = 3 << 4;
+  CHECK(loading("acornsys", "a.ssd", disk) == "~60{Break}");
+  CHECK(loading("acornsys", "a.uef", {}) == "~100RUN \"\"\n~30{Play} ");
+  CHECK(loading("riscpc", "a.adf", {}).empty()); // the desktop needs nothing typed
+}
+
 TEST_CASE("A Dragon's disk runs its program, or starts itself", "[typing]") {
   const auto disk = [](std::string_view blank, std::string file, std::vector<std::uint8_t> contents) {
     media::ImageEdit edit(media::open_medium(media::make_blank(*media::find_blank(blank), {}), "a.vdk"));

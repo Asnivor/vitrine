@@ -40,5 +40,5 @@ nothing is typed.
 
 ## Tests
 
-`[riscpc]` has the machine, IOMD and VIDC20; `[arm32]` the processor; `[ps2mouse]` the mouse. Those that say "(local)"
+`[riscpc]` has the machine, IOMD and VIDC20; `[arm32]` the processor; `[ps2_mouse]` the mouse. Those that say "(local)"
 want the ROMs in `tests/data/local/firmware/riscpc`.

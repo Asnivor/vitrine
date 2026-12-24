@@ -32,7 +32,7 @@ as the program lights them.
 | ROM | a raw image, for `socket` |
 
 - **A disk:** `CAT` lists it; a program's name runs it. `FPBASIC` starts the floating-point BASIC of the Utilities disk.
-- **A tape, System 2:** `LOAD "NAME"`; COS asks for the tape to be played and waits for a key. Press Play, then a key.
+- **A tape, System 2 and later:** `RUN ""` for whatever comes, or `LOAD "NAME"`; it asks for the tape to be played and waits for a key. Press Play, then a key.
 - **A tape, System 1:** `L`, then play the tape.
 
 ## Not there
