@@ -14,7 +14,7 @@ constexpr int kStatus = 1;
 constexpr int kMode = 2;
 constexpr int kCommand = 3;
 
-// 9600 baud, eight bits, one stop bit.
+// 19200 baud, eight bits, one stop bit.
 Scn2661 make_port(std::uint8_t command) {
   Scn2661 port;
   port.write(kMode, 0x4E);
