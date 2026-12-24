@@ -2,7 +2,9 @@
 # Apple disk images
 
 DOS-order .do and .dsk and ProDOS-order .po images produce circular 6-and-2 GCR
-streams. The writer emits 4-and-4 addresses, 10-bit sync words, address and data
+streams. Many ProDOS and SOS disks are in files named for the other order: where the
+volume's directory lies in the file (400h or B00h) settles it, and an export keeps the
+file's own order. The writer emits 4-and-4 addresses, 10-bit sync words, address and data
 prologues, epilogues and running XOR checksums. An export requires all sixteen
 valid sectors of each dirty track. NIB tracks preserve the input eight-bit cells.
 WOZ 1 and 2 retain their quarter-track map and track lengths. WOZ 2 applies the

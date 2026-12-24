@@ -25,6 +25,8 @@ namespace vitrine::cores {
 // What a FluxStation is told of its machine.
 struct FluxStationSetup {
   using Load = std::function<devices::FluxDisk(std::span<const std::uint8_t> image, std::string_view name)>;
+  using Save =
+      std::function<std::optional<emu::MediaBay::Written>(const devices::FluxDisk& disk, std::string_view name)>;
   using Profile = std::function<devices::FloppyDriveProfile(const devices::FluxDisk* disk)>;
 
   std::int64_t clock_hz = 0;
@@ -32,6 +34,7 @@ struct FluxStationSetup {
   Load load;               // throws devices::DiskFormatError for an image it can't read
   std::string written_as;  // the format a written disk is saved in (devices::write_disk_image)
   Profile profile;         // the drive for a disk, or for none: a machine may take disks of two sizes
+  Save save = {};          // how a written disk is saved, where `written_as` isn't enough: a machine with several formats
 };
 
 // One floppy drive's slot in a FluxStation.

@@ -13,5 +13,6 @@ For a fresh agent. Remove at the end (its row in docs/README.md too).
 - Merged merge/night 8976d9b (8fa6209), every file that both sides changed compared line by line. The F011 and the VIC-III got a power_on().
 - Merged merge/night b6ad24c (dd082fc). `tests/roms/c65`, our own test ROM, written; it has run only in a scratch simulator. After a
   build: look at its pictures, then `--update`.
+- Merged merge/night 9f05648. Lines in tests/media/starts.txt; the serial drive's script. Neither they nor any build tried yet.
 - To do: the first build's faults; pictures and software (every ROM, the demos, C64 games in C64 mode), sound, speed;
   docs/c65.md's Status; GUI screenshots of the keyboard; suite and debug builds; report.

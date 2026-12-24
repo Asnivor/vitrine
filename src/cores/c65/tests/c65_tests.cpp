@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "cores/c65/c65.h"
+#include "cores/shared/tests/local_session.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/session.h"
 #include "media/create/blank.h"
@@ -28,9 +29,6 @@ constexpr std::string_view kPrompt = "READY.";
 using Settings = std::map<std::string, std::string>;
 
 std::unique_ptr<host::Session> machine(const Settings& settings = {}) {
-  if (!std::filesystem::exists(kLocal / "c65/c65-911001.rom")) {
-    SKIP("Local C65 firmware is unavailable");
-  }
   const auto& factory = cores::c65_factory();
   static host::FirmwareManager manager(kLocal, std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
   host::SessionOptions options;
@@ -39,7 +37,7 @@ std::unique_ptr<host::Session> machine(const Settings& settings = {}) {
   for (const auto& [key, value] : settings) {
     sync.set_from_string(key, value);
   }
-  return std::make_unique<host::Session>(factory, sync, emu::SettingsValues(factory.settings_schema()), options);
+  return cores::start_or_skip(factory, sync, options);
 }
 
 void run(host::Session& session, int frames) {

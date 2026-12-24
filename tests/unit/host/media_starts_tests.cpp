@@ -1,0 +1,103 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "cores/registry.h"
+#include "host/core_settings.h"
+#include "host/firmware/firmware_manager.h"
+#include "host/session.h"
+#include "host/typing/loading.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <algorithm>
+#include <filesystem>
+#include <fstream>
+#include <map>
+#include <memory>
+#include <set>
+#include <sstream>
+#include <string>
+#include <vector>
+
+using namespace vitrine;
+
+namespace {
+
+const std::filesystem::path kSource(VITRINE_SOURCE_DIR);
+
+// "core slot" to the extensions that a line of tests/media/starts.txt speaks for ("*": all).
+std::map<std::string, std::set<std::string>> listed() {
+  std::map<std::string, std::set<std::string>> out;
+  std::ifstream list(kSource / "tests/media/starts.txt");
+  for (std::string line; std::getline(list, line);) {
+    if (line.empty() || line.front() == '#') {
+      continue;
+    }
+    const auto colon = line.find(" : ");
+    INFO(line);
+    REQUIRE(colon != std::string::npos);
+    const auto how = line.substr(colon + 3);
+    CHECK((how.starts_with("itself") || how.starts_with("never, ") || how.starts_with("open") || how.starts_with("by its contents")));
+    std::istringstream words(line.substr(0, colon));
+    std::string core, slot;
+    words >> core >> slot;
+    for (std::string ext; words >> ext;) {
+      out[core + " " + slot].insert(ext);
+    }
+  }
+  return out;
+}
+
+} // namespace
+
+// Of every medium that a core takes, in each of its presets, it is known how it starts (docs/game-shelf.md).
+TEST_CASE("Every core's media have a way to start, or a line that says why not", "[typing][starts]") {
+  static host::FirmwareManager fw(kSource / "tests/data/local/firmware", kSource / "firmware");
+  const auto lines = listed();
+  for (const auto* f : cores::all_cores()) {
+    DYNAMIC_SECTION(f->info().id) {
+      std::vector<emu::SettingsValues> machines{emu::SettingsValues(f->sync_schema())};
+      for (const auto& preset : f->presets()) {
+        emu::SettingsValues sync(f->sync_schema());
+        if (host::apply_preset(*f, sync, preset.id)) {
+          machines.push_back(std::move(sync));
+        }
+      }
+      host::SessionOptions options;
+      options.firmware = fw.provider(f->firmware());
+      std::map<std::string, std::set<std::string>> without; // slot to extensions
+      for (const auto& sync : machines) {
+        std::unique_ptr<host::Session> session;
+        try {
+          session = std::make_unique<host::Session>(*f, sync, emu::SettingsValues(f->settings_schema()), options);
+        } catch (const std::exception&) {
+          continue; // its firmware isn't here
+        }
+        const auto* bay = session->core().service<emu::MediaBay>();
+        if (bay == nullptr) {
+          continue;
+        }
+        std::set<std::vector<std::string>> seen; // a second drive takes what the first one does
+        for (const auto& slot : bay->slots()) {
+          if (!seen.insert(slot.extensions).second) {
+            continue;
+          }
+          const auto line = lines.find(f->info().id + " " + slot.id);
+          for (const auto& ext : slot.extensions) {
+            const bool known = line != lines.end() && (line->second.contains(ext) || line->second.contains("*"));
+            if (!known && host::loading_script(*f, sync, "a." + ext, {}).empty()) {
+              without[slot.id].insert(ext);
+            }
+          }
+        }
+      }
+      for (const auto& [slot, extensions] : without) {
+        std::string line = f->info().id + " " + slot;
+        for (const auto& ext : extensions) {
+          line += " " + ext;
+        }
+        FAIL_CHECK("No way to start: " << line);
+      }
+    }
+  }
+}

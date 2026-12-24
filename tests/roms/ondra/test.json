@@ -1,0 +1,349 @@
+{
+  "core": "ondra",
+  "firmware": {
+    "ondra.vili_a": {
+      "file": "ondra.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "ondra.vili_b": {
+      "file": "ondra.bin",
+      "offset": 8192,
+      "size": 2048
+    },
+    "ondra.tesla_a": {
+      "file": "ondra.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "ondra.tesla_b": {
+      "file": "ondra.bin",
+      "offset": 8192,
+      "size": 2048
+    },
+    "ondra.plus_a": {
+      "file": "ondra.bin",
+      "offset": 0,
+      "size": 8192
+    },
+    "ondra.plus_b": {
+      "file": "ondra.bin",
+      "offset": 8192,
+      "size": 8192
+    }
+  },
+  "cases": [
+    {
+      "name": "ViLi's machine, each key pressed once",
+      "sync": {
+        "model": "vili"
+      },
+      "frames": 414,
+      "keys": [
+        {
+          "from": 330,
+          "to": 332,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 332,
+          "to": 334,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 334,
+          "to": 336,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 336,
+          "to": 338,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 338,
+          "to": 340,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 340,
+          "to": 342,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 342,
+          "to": 344,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 344,
+          "to": 346,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 346,
+          "to": 348,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 348,
+          "to": 350,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 350,
+          "to": 352,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 352,
+          "to": 354,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 354,
+          "to": 356,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 356,
+          "to": 358,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 358,
+          "to": 360,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 360,
+          "to": 362,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 362,
+          "to": 364,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 364,
+          "to": 366,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 366,
+          "to": 368,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 368,
+          "to": 370,
+          "press": [
+            "Key Enter"
+          ]
+        },
+        {
+          "from": 370,
+          "to": 372,
+          "press": [
+            "Key Shift"
+          ]
+        },
+        {
+          "from": 372,
+          "to": 374,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 374,
+          "to": 376,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 376,
+          "to": 378,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 378,
+          "to": 380,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 380,
+          "to": 382,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 382,
+          "to": 384,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 384,
+          "to": 386,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 386,
+          "to": 388,
+          "press": [
+            "Key Up"
+          ]
+        },
+        {
+          "from": 388,
+          "to": 390,
+          "press": [
+            "Key Ctrl"
+          ]
+        },
+        {
+          "from": 390,
+          "to": 392,
+          "press": [
+            "Key Symbols"
+          ]
+        },
+        {
+          "from": 392,
+          "to": 394,
+          "press": [
+            "Key CS"
+          ]
+        },
+        {
+          "from": 394,
+          "to": 396,
+          "press": [
+            "Key Numbers"
+          ]
+        },
+        {
+          "from": 396,
+          "to": 398,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 398,
+          "to": 400,
+          "press": [
+            "Key Left"
+          ]
+        },
+        {
+          "from": 400,
+          "to": 402,
+          "press": [
+            "Key Down"
+          ]
+        },
+        {
+          "from": 402,
+          "to": 404,
+          "press": [
+            "Key Right"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM FROM 40 TO 00 GOOD",
+          "RAM UNDER THE ROM GOOD",
+          "LOOPS 046",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "c1c071166dc77f21",
+        "audio": "b209fa613159a2a6",
+        "memory": "d53bccc134de9562",
+        "lag_frames": 387
+      }
+    },
+    {
+      "name": "the bigger ROMs and the Melodik box",
+      "sync": {
+        "model": "vili",
+        "rom": "plus",
+        "socket": "melodik"
+      },
+      "frames": 340,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM UNDER THE ROM GOOD",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "768ef570c22186da",
+        "audio": "fa45df843275c7eb",
+        "memory": "0c7d15b7fe398639",
+        "lag_frames": 328
+      }
+    }
+  ]
+}

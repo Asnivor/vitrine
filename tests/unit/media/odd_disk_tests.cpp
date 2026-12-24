@@ -114,13 +114,20 @@ TEST_CASE("Media: the portable CP/M machines' disks are told by their directorie
       (*image)[start + at] = static_cast<std::uint8_t>(at * 7);
     }
 
-    const auto medium = open(*image, "a.cpm", "cpmdisk");
+    if (format.id == "robotron-800") {
+      continue; // it has no plain images: small_dos_tests has a dump of one
+    }
+    // some machines' images have no ending of their own
+    const bool plain = format.machines == "tiki100" || format.machines == "rm380z" || format.machines == "alphatronic";
+    const std::string kind = format.id == "iq151" ? "iqd" : format.id == "juku" ? "juk" : plain ? "sectors" : "cpmdisk";
+    const std::string name = kind == "cpmdisk" ? "a.cpm" : plain ? "a.img" : "a." + kind;
+    const auto medium = open(*image, name, kind);
     const auto& files = files_of(medium);
     CHECK(files.name() == "CP/M (" + std::string(format.name) + ")");
     const auto list = files.list();
     REQUIRE(list.size() == 1);
     CHECK(list[0].name == "GAME.COM");
-    CHECK(files.read(list[0]).bytes == program);
+    CHECK((files.read(list[0]).bytes == program)); // not expanded: 40,000 bytes are too many for the report
 
     // a file put on it goes to the right sectors
     media::ImageEdit edit(medium);
@@ -128,11 +135,11 @@ TEST_CASE("Media: the portable CP/M machines' disks are told by their directorie
     edit.add(0, "", {"letter.txt", letter, {}, {}});
     const auto changed = edit.image();
     CHECK(changed.size() == image->size());
-    const auto again = open(changed, "a.cpm", "cpmdisk");
+    const auto again = open(changed, name, kind);
     const auto both = files_of(again).list();
     REQUIRE(both.size() == 2);
-    CHECK(files_of(again).read(both[0]).bytes == program);
-    CHECK(files_of(again).read(both[1]).bytes == letter);
+    CHECK((files_of(again).read(both[0]).bytes == program));
+    CHECK((files_of(again).read(both[1]).bytes == letter));
 
     if (!format.fm) { // an Extended DSK has every sector's own number and size
       const auto saved = devices::write_disk_image(disk, "a.dsk", "dsk");
@@ -140,7 +147,7 @@ TEST_CASE("Media: the portable CP/M machines' disks are told by their directorie
       const auto recorded = media::open_medium(saved->image, "a." + saved->extension);
       const auto same = files_of(recorded).list();
       REQUIRE(same.size() == 1);
-      CHECK(files_of(recorded).read(same[0]).bytes == program);
+      CHECK((files_of(recorded).read(same[0]).bytes == program));
       CHECK(recorded.problem.empty());
     }
   }

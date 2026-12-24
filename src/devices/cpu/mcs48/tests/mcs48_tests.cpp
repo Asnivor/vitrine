@@ -172,3 +172,26 @@ TEST_CASE("MCS-48: the UPI-41's host interface: DBB, IBF, OBF, F1 and STS", "[mc
   run(cpu, 20);
   CHECK((cpu.host_read(true) & 0xF8) == 0xA8);
 }
+
+TEST_CASE("MCS-48: a machine may say how the last cycle found the interrupt's pin", "[mcs48]") {
+  struct SampledLink : TestLink {
+    bool* sampled;
+    bool irq_sampled() { return *sampled; }
+  };
+  // EN I, then a loop; the interrupt's routine sets A
+  const auto rom = program({{0x000, {0x05, 0x04, 0x01}}, {0x003, {0x23, 0x77, 0x04, 0x05}}});
+  Pins pins;
+  bool sampled = false;
+  Mcs48<SampledLink> cpu(SampledLink{{&pins}, &sampled}, rom);
+  cpu.reset();
+  pins.irq_line = true;
+  for (int i = 0; i < 10; ++i) {
+    cpu.step();
+  }
+  CHECK(cpu.a() == 0);
+  sampled = true;
+  for (int i = 0; i < 3; ++i) {
+    cpu.step();
+  }
+  CHECK(cpu.a() == 0x77);
+}
