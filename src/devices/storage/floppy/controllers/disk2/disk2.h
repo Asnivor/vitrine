@@ -23,11 +23,17 @@ public:
     std::uint64_t steps = 0, bumps = 0;
   };
 
-  explicit Disk2(bool iwm = false) : iwm_(iwm) {}
+  static constexpr unsigned kMostDrives = 4;
+
+  // `drives` is two on Disk II's own card; the Apple III's controller has up to four.
+  explicit Disk2(bool iwm = false, unsigned drives = 2) : drive_count_(drives), iwm_(iwm) {}
   void set_sequencer(std::span<const std::uint8_t, 256> prom);
   void tick(unsigned master_clocks, unsigned cpu_cycles = 1);
   void reset();
   void mount(unsigned drive, apple_disk::Image* image);
+  // The drive in use, for a machine that chooses among more than two with lines of its own. Ports 10 and 11 choose the
+  // first two.
+  void select(unsigned drive) { selected_ = drive; }
   [[nodiscard]] std::uint8_t peek(unsigned port, std::uint8_t floating) const;
   std::uint8_t access(unsigned port, std::uint8_t floating, bool writing = false, std::uint8_t data = 0);
   [[nodiscard]] const Drive& drive(unsigned index) const { return drives_[index]; }
@@ -46,7 +52,10 @@ private:
   [[nodiscard]] std::uint32_t random();
   [[nodiscard]] bool protected_disk() const;
 
-  std::array<Drive, 2> drives_{};
+  [[nodiscard]] std::span<Drive> fitted() { return std::span(drives_).first(drive_count_); }
+
+  unsigned drive_count_;
+  std::array<Drive, kMostDrives> drives_{};
   unsigned selected_ = 0, clock_ = 0, spin_down_ = 0, hold_ = 0, write_bits_ = 0;
   bool motor_ = false, q6_ = false, q7_ = false;
   bool iwm_;

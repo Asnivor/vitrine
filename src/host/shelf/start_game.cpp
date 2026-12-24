@@ -11,7 +11,9 @@
 #include "host/session.h"
 #include "host/typing/loading.h"
 
+#include <algorithm>
 #include <stdexcept>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -36,12 +38,42 @@ Takes takes_game(const emu::CoreFactory& factory, const emu::SettingsValues& syn
   }
 }
 
+// What a kind of file wants, where the first machine that takes it wouldn't start it.
+struct Suits {
+  std::string_view core, extension;
+  std::vector<std::pair<std::string_view, emu::SettingValue>> settings;
+  std::string_view label;
+};
+
+const std::vector<Suits>& suits() {
+  static const std::vector<Suits> kSuits{
+      {"vtech", ".dsk", {{"disk", true}, {"memexp", std::string("16K")}}, "Disk controller, and 16K more memory for its DOS"},
+      // the 56K model shows only its own disks; this one starts those as well
+      {"microbee", ".dsk", {{"model", std::string("mbee128")}}, "Microbee 128K"},
+  };
+  return kSuits;
+}
+
 } // namespace
 
 std::optional<FittedGame> fit_game(const emu::CoreFactory& factory, const emu::SettingsValues& sync,
                                    const SessionOptions& options, std::span<const std::filesystem::path> files) {
   if (files.empty() || takes_game(factory, sync, options, files) != Takes::No) {
     return std::nullopt;
+  }
+  for (const auto& s : suits()) {
+    auto extension = files.front().extension().string();
+    std::ranges::transform(extension, extension.begin(), [](char c) { return c >= 'A' && c <= 'Z' ? c + 32 : c; });
+    if (s.core != factory.info().id || s.extension != extension) {
+      continue;
+    }
+    auto changed = sync;
+    for (const auto& [key, value] : s.settings) {
+      changed.set(key, value);
+    }
+    if (takes_game(factory, changed, options, files) == Takes::Yes) {
+      return FittedGame{std::move(changed), std::string(s.label)};
+    }
   }
   const auto* models = model_field(factory);
   const auto model = models != nullptr ? sync.get_string(models->key) : std::string{};

@@ -54,6 +54,12 @@ constexpr auto kFormats = std::to_array<CpmDiskFormat>({
      .sector_size = 128, .fm = true, .reserved_tracks = 3, .skew = 3},
     {.id = "alphatronic", .name = "alphaTronic PC", .machines = "alphatronic", .sides = 2, .sectors = 16,
      .sector_size = 256, .reserved_tracks = 4, .block = 2048, .entries = 128},
+    {.id = "iq151", .name = "IQ 151", .machines = "iq151", .cylinders = 77, .sectors = 26, .sector_size = 128,
+     .fm = true, .reserved_tracks = 2, .skew = 6},
+    {.id = "robotron-800", .name = "Robotron, 800K", .machines = "a5105", .cylinders = 80, .sides = 2, .sectors = 5,
+     .sector_size = 1024, .reserved_tracks = 4, .block = 2048, .entries = 128},
+    {.id = "juku", .name = "Juku", .machines = "juku", .cylinders = 80, .sides = 2, .reserved_tracks = 2, .skew = 2,
+     .side_0_first = true, .block = 4096, .directory_blocks = 1, .entries = 128},
 });
 
 // One track's shape.
@@ -244,24 +250,32 @@ std::vector<std::size_t> cpm_sector_order(const CpmDiskFormat& format) {
   return physical;
 }
 
+std::size_t cpm_sector_place(const CpmDiskFormat& format, std::span<const std::size_t> order, std::size_t sector) {
+  const auto bytes = static_cast<std::size_t>(format.sector_size);
+  const std::size_t track = sector / order.size();
+  const std::size_t on_track = order[sector % order.size()] * bytes;
+  if (!format.side_0_first) {
+    return cpm_data_start(format) + track * format.track_bytes() + on_track;
+  }
+  const auto cylinders = static_cast<std::size_t>(format.cylinders);
+  const std::size_t of_disk = track + static_cast<std::size_t>(format.reserved_tracks);
+  const std::size_t in_image = of_disk % cylinders * static_cast<std::size_t>(format.sides) + of_disk / cylinders;
+  return in_image * format.track_bytes() + on_track;
+}
+
 std::vector<std::uint8_t> cpm_data_area(std::span<const std::uint8_t> image, const CpmDiskFormat& format) {
   const std::size_t start = cpm_data_start(format);
   if (image.size() <= start) {
     return {};
   }
-  const auto source = image.subspan(start);
-  if (format.skew == 1) {
-    return {source.begin(), source.end()};
-  }
-  const auto physical = cpm_sector_order(format);
-  const auto count = physical.size();
+  const auto order = cpm_sector_order(format);
   const auto bytes = static_cast<std::size_t>(format.sector_size);
-  std::vector<std::uint8_t> out(source.size(), kErased);
+  std::vector<std::uint8_t> out(image.size() - start, kErased);
   for (std::size_t sector = 0; sector * bytes < out.size(); ++sector) {
-    const std::size_t from = (sector / count * count + physical[sector % count]) * bytes;
-    if (from < source.size()) {
-      std::copy_n(source.begin() + static_cast<std::ptrdiff_t>(from),
-                  std::min({bytes, source.size() - from, out.size() - sector * bytes}),
+    const std::size_t from = cpm_sector_place(format, order, sector);
+    if (from < image.size()) {
+      std::copy_n(image.begin() + static_cast<std::ptrdiff_t>(from),
+                  std::min({bytes, image.size() - from, out.size() - sector * bytes}),
                   out.begin() + static_cast<std::ptrdiff_t>(sector * bytes));
     }
   }
@@ -467,22 +481,11 @@ FluxDisk cpm_disk_with_file(const CpmDiskFormat& format, std::string_view file_n
 
   // the data area in the sectors' own order
   std::vector<std::uint8_t> image(format.image_bytes(), kErased);
-  const std::size_t start = format.boot_bytes() + reserved;
-  std::ranges::copy(data, image.begin() + static_cast<std::ptrdiff_t>(start));
-  if (format.skew != 1) {
-    // cpm_data_area of sectors that hold their own numbers says where each goes
-    const auto bytes = static_cast<std::size_t>(format.sector_size);
-    std::vector<std::uint8_t> numbers(image.size());
-    const auto count = static_cast<std::size_t>(format.sectors);
-    for (std::size_t sector = 0; sector * bytes < numbers.size(); ++sector) {
-      numbers[sector * bytes] = static_cast<std::uint8_t>(sector % count);
-    }
-    const auto places = cpm_data_area(numbers, format);
-    for (std::size_t sector = 0; sector * bytes < data.size(); ++sector) {
-      const std::size_t place = sector / count * count + places[sector * bytes];
-      std::copy_n(data.begin() + static_cast<std::ptrdiff_t>(sector * bytes), bytes,
-                  image.begin() + static_cast<std::ptrdiff_t>(start + place * bytes));
-    }
+  const auto order = cpm_sector_order(format);
+  const auto bytes = static_cast<std::size_t>(format.sector_size);
+  for (std::size_t sector = 0; sector * bytes < data.size(); ++sector) {
+    std::copy_n(data.begin() + static_cast<std::ptrdiff_t>(sector * bytes), bytes,
+                image.begin() + static_cast<std::ptrdiff_t>(cpm_sector_place(format, order, sector)));
   }
   return flux_from_cpm_sectors(image, format);
 }

@@ -5,6 +5,7 @@
 // local only (tests/data/local/firmware/vtech); without them these skip.
 
 #include "cores/registry.h"
+#include "cores/shared/tests/local_session.h"
 #include "cores/vtech/keyboard.h"
 #include "cores/vtech/tape.h"
 #include "emu/services.h"
@@ -53,7 +54,7 @@ std::unique_ptr<host::Session> boot(const std::string& model, const std::string&
   REQUIRE(f != nullptr);
   auto sync = sync_for(model);
   sync.set("memexp", memexp);
-  return std::make_unique<host::Session>(*f, sync, emu::SettingsValues(f->settings_schema()), options());
+  return cores::start_or_skip(*f, sync, options());
 }
 
 void run(host::Session& session, int frames) {
@@ -216,7 +217,7 @@ TEST_CASE("VTech: VZ DOS boots and lists a disk (local)", "[vtech][.slow]") {
   auto sync = sync_for("Laser200");
   sync.set("disk", true);
   sync.set("memexp", "64K");
-  auto session = std::make_unique<host::Session>(*f, sync, emu::SettingsValues(f->settings_schema()), options());
+  auto session = cores::start_or_skip(*f, sync, options());
   session->insert_media(slot_of(*session, "drive_1"), read_file(file), file.filename().string());
   run(*session, 250);
   type(*session, {{"Key D"}, {"Key I"}, {"Key R"}, {"Key Return"}});
@@ -238,7 +239,7 @@ TEST_CASE("VTech: VZ DOS loads and runs a program from disk (local)", "[vtech][.
   auto sync = sync_for("Laser200");
   sync.set("disk", true);
   sync.set("memexp", "64K");
-  auto session = std::make_unique<host::Session>(*f, sync, emu::SettingsValues(f->settings_schema()), options());
+  auto session = cores::start_or_skip(*f, sync, options());
   session->insert_media(slot_of(*session, "drive_1"), read_file(file), file.filename().string());
   run(*session, 250);
   type(*session, {{"Key L"}, {"Key O"}, {"Key A"}, {"Key D"}, {"Key Space"}, {"Key Shift", "Key 2"},
@@ -264,7 +265,7 @@ TEST_CASE("VTech: VZ DOS saves a program to disk and writes it back (local)", "[
   auto sync = sync_for("Laser200");
   sync.set("disk", true);
   sync.set("memexp", "64K");
-  auto session = std::make_unique<host::Session>(*f, sync, emu::SettingsValues(f->settings_schema()), options());
+  auto session = cores::start_or_skip(*f, sync, options());
   const auto slot = slot_of(*session, "drive_1");
   const auto original = read_file(file);
   session->insert_media(slot, original, file.filename().string());
@@ -294,7 +295,7 @@ TEST_CASE("VTech: VZ DOS saves a program to disk and writes it back (local)", "[
 
   // A fresh machine boots the written image and loads the program back.
   const auto state = session->save_state();
-  auto check = std::make_unique<host::Session>(*f, sync, emu::SettingsValues(f->settings_schema()), options());
+  auto check = cores::start_or_skip(*f, sync, options());
   check->insert_media(slot_of(*check, "drive_1"), written->image, "saved.dsk");
   run(*check, 250);
   type(*check, {{"Key L"}, {"Key O"}, {"Key A"}, {"Key D"}, {"Key Space"}, {"Key Shift", "Key 2"},
@@ -488,7 +489,7 @@ TEST_CASE("VTech: the joystick interface adds its controls", "[vtech]") {
   const auto* f = cores::find_core("vtech");
   auto sync = sync_for("Laser200");
   sync.set("joystick", true);
-  auto session = std::make_unique<host::Session>(*f, sync, emu::SettingsValues(f->settings_schema()), options());
+  auto session = cores::start_or_skip(*f, sync, options());
   for (const char* control : {"P1 Up", "P1 Down", "P1 Left", "P1 Right", "P1 Fire", "P1 Fire 2", "P2 Up", "P2 Fire"}) {
     CHECK(session->controller().find_button(control).has_value());
   }

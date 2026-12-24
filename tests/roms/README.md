@@ -31,4 +31,9 @@ The digests are of every frame's picture and sound, and of the main memory at th
 one platform alone differs, something platform-dependent is in the emulation: mend that, not the digest. `--update` is for a deliberate
 change, and the pictures are looked at again.
 
-`tools/testrom/asm.py` has a file for each processor (`cpu_z80.py`, `cpu_6502.py`); add one for a new processor.
+`--halves` adds the bytes' high halves after the ROM, for a machine with a PROM for each half (`apple1/apple1.asm` and `tape.asm`).
+
+`--lanes` puts the even bytes first and then the odd ones, for a 68000's two ROMs (`lisa/lisa.asm`).
+
+`tools/testrom/asm.py` has a file for each processor (`cpu_z80.py`, `cpu_6502.py`, `cpu_6800.py`, `cpu_6809.py`,
+`cpu_68000.py`, `cpu_mcs48.py`, `cpu_cop400.py`); add one for a new processor. A source without a `cpu` line is a table, such as a PROM's (`lisa/proms.asm`).

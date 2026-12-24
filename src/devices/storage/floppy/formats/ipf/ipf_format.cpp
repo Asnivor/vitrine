@@ -4,8 +4,8 @@
 // SPS IPF images: the CAPS record container (12-byte headers: type, big-endian length, CRC) with an
 // INFO record, an IMGE record per track and side, and DATA records holding block descriptors and
 // their data streams. Each track is rolled into MFM cells: Sync and Raw samples are cells as they
-// stand (8 per byte), Data and Gap samples are bytes to encode (16 cells each), Fuzzy elements become
-// weak cells, and each block is followed by its gap, filled with 4E.
+// stand (8 per byte), Data and Gap samples are bytes to encode (16 cells each) unless the block is of raw cells, Fuzzy
+// elements become weak cells, and each block is followed by its gap, filled with 4E.
 //
 // Not read: the record and data CRCs, which only flag a damaged file.
 
@@ -30,6 +30,7 @@ struct Block {
   int data_bits = 0;
   int gap_bits = 0;
   int flags = 0;  // bit 2: sizes in bits
+  bool cells_as_stored = false; // its encoding is "raw": Data and Gap are cells already (a Commodore's GCR)
   int data_offset = 0;
   std::vector<DataElement> elements;
   [[nodiscard]] bool data_in_bit() const { return (flags & 0x04) != 0; }
@@ -165,6 +166,7 @@ FluxDisk flux_from_ipf(std::span<const std::uint8_t> d) {
         Block block;
         block.data_bits = be32(d, bd);
         block.gap_bits = be32(d, bd + 4);
+        block.cells_as_stored = be32(d, bd + 16) == 2;
         block.flags = be32(d, bd + 20);
         block.data_offset = be32(d, bd + 28);
         if (block.data_bits > 0 && block.data_offset > 0) {
@@ -192,13 +194,15 @@ FluxDisk flux_from_ipf(std::span<const std::uint8_t> d) {
         case DataType::Raw: w.write_raw_cells(e.sample, e.size_in_bits ? e.size : e.size * 8); break;
         case DataType::Data:
         case DataType::Gap:
-          if (e.size_in_bits) {
-            w.write_raw_cells(e.sample, e.size);
+          if (e.size_in_bits || block.cells_as_stored) {
+            w.write_raw_cells(e.sample, e.size_in_bits ? e.size : e.size * 8);
           } else {
             w.write_bytes(e.sample);
           }
           break;
-        case DataType::Fuzzy: w.write_weak_cells(e.size_in_bits ? e.size : e.size * 16); break;
+        case DataType::Fuzzy:
+          w.write_weak_cells(e.size_in_bits ? e.size : e.size * (block.cells_as_stored ? 8 : 16));
+          break;
         default: break;
         }
       }

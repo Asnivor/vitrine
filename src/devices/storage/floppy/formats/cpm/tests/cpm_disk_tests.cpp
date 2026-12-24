@@ -57,6 +57,19 @@ TEST_CASE("CP/M disks: their sizes", "[cpm-disk]") {
   CHECK(cpm_disk_format("tiki-800k").image_bytes() == 819200);
   CHECK(cpm_disk_format("rm380z-sd").image_bytes() == 81920);
   CHECK(cpm_disk_format("alphatronic").image_bytes() == 327680);
+  CHECK(cpm_disk_format("iq151").image_bytes() == 256256);
+  CHECK(cpm_disk_format("robotron-800").image_bytes() == 819200);
+  CHECK(cpm_disk_format("juku").image_bytes() == 819200);
+}
+
+TEST_CASE("CP/M disks: the Juku's files have side 0 before side 1", "[cpm-disk]") {
+  constexpr std::size_t kTrack = 10 * 512;
+  const auto& format = cpm_disk_format("juku");
+  const auto order = cpm_sector_order(format);
+  CHECK(cpm_sector_place(format, order, 0) == 4 * kTrack);            // cylinder 2, side 0, after two reserved tracks
+  CHECK(cpm_sector_place(format, order, 1) == 4 * kTrack + 2 * 512);  // files skip every other sector
+  CHECK(cpm_sector_place(format, order, 77 * 10) == 158 * kTrack);    // the last of side 0
+  CHECK(cpm_sector_place(format, order, 78 * 10) == kTrack);          // the first of side 1
 }
 
 TEST_CASE("CP/M disks: a program on a disk of its own", "[cpm-disk]") {

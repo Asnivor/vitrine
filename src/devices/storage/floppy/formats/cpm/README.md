@@ -1,7 +1,7 @@
 # CP/M machines' disks
 
-`cpm_disks.{h,cpp}`: how the disks of the Osborne, the Kaypro, the Epson QX-10, the Tiki 100, the 380Z and the
-alphaTronic PC are laid out, the plain images of their sectors, and the filing system's shape on them. The cores and the media tool share it.
+`cpm_disks.{h,cpp}`: how the disks of the machines below are laid out, the plain images of
+their sectors, and the filing system's shape on them. The cores and the media tool share it.
 
 | Format | Tracks | Sectors | Before the directory | Blocks |
 |---|---|---|---|---|
@@ -16,10 +16,14 @@ alphaTronic PC are laid out, the plain images of their sectors, and the filing s
 | Tiki 100, single density (FM) | 40, one side | 18 of 128, from 1; files take every fifth | 3 tracks | 1K |
 | Research Machines 380Z, single density (FM) | 40, one side | 16 of 128, from 1; files take every third | 3 tracks | 1K |
 | alphaTronic PC | 40, two sides | 16 of 256, from 1 | 2 cylinders | 2K |
+| IQ 151 (FM) | 77, one side | 26 of 128, from 1; files take every sixth | 2 tracks | 1K |
+| Robotron A 5105, 800K | 80, two sides | 5 of 1024, from 1 | 2 cylinders | 2K |
+| Juku | 80, two sides: files have all of side 0 before side 1 | 10 of 512, from 1; files skip every other sector | 2 tracks | 4K |
 
 - **Where it was read from**: the machines' own system disks (ImageDisk images of Osborne's CP/M 2.2, Kaypro's CP/M 2.2F
-  and 2.2G, and Epson's CP/M 2.2 of 1983); the Tiki's from MAME's `tiki100_dsk.cpp` and disks of each size, the 380Z's
-  from an ImageDisk image of its CP/M 1.4, the alphaTronic's from a Teledisk image of its CP/M 2.2. The sectors' order round the track is those disks'.
+  and 2.2G, Epson's CP/M 2.2 of 1983, the IQ 151's system disks, the A 5105's of Ulrich Zander's and the Juku's program
+  disks); the Tiki's from MAME's `tiki100_dsk.cpp` and disks of each size, the 380Z's from an ImageDisk image of its
+  CP/M 1.4, the alphaTronic's from a Teledisk image of its CP/M 2.2. The sectors' order round the track is those disks'.
 - **Each format names its machines** (`machines`, between spaces), and a core and `media/registry` look only among
   their own. A new machine's row changes nothing for the others there. `read_cpm_disk` and the media tool look through all
   of them: first for one that the whole disk has the shape of, then for one that most of it has or that a cut image fits.

@@ -114,10 +114,13 @@ TEST_CASE("Media: the portable CP/M machines' disks are told by their directorie
       (*image)[start + at] = static_cast<std::uint8_t>(at * 7);
     }
 
-    // .cpm is these three machines' ending; the others' images have no ending of their own
-    const bool named = format.machines == "osborne" || format.machines == "kaypro" || format.machines == "qx10";
-    const std::string name = named ? "a.cpm" : "a.img";
-    const std::string_view kind = named ? "cpmdisk" : "sectors";
+    if (format.id == "robotron-800") {
+      continue; // it has no plain images: small_dos_tests has a dump of one
+    }
+    // some machines' images have no ending of their own
+    const bool plain = format.machines == "tiki100" || format.machines == "rm380z" || format.machines == "alphatronic";
+    const std::string kind = format.id == "iq151" ? "iqd" : format.id == "juku" ? "juk" : plain ? "sectors" : "cpmdisk";
+    const std::string name = kind == "cpmdisk" ? "a.cpm" : plain ? "a.img" : "a." + kind;
     const auto medium = open(*image, name, kind);
     const auto& files = files_of(medium);
     CHECK(files.name() == "CP/M (" + std::string(format.name) + ")");

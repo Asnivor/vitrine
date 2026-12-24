@@ -1,0 +1,251 @@
+# How each core's media start, where Vitrine types nothing for them (src/host/typing/loading.cpp). A line is
+#   <core> <slot> <extensions, or *> : itself            the machine starts it when it is in at power-on
+#   <core> <slot> <extensions, or *> : never, <why>      it isn't something to start, or can't be
+#   <core> <slot> <extensions, or *> : by its contents   loading.cpp has a script, if what is in the file allows one
+#   <core> <slot> <extensions, or *> : open              nobody has written it yet
+# tests/unit/host/media_starts_tests.cpp fails for what isn't here and has no script. Only ever take "open" lines out:
+# a new core, slot or extension gets its script, or one of the first two, in the change that adds it.
+
+# Seen to start with a real file, 24 December 2026
+p2000t tape * : itself
+x1 tape * : itself
+microtan snapshot * : itself
+microtan program * : itself
+microbee quickload * : itself
+super80 quickload * : itself
+orion128 program * : itself
+sorcerer snapshot * : itself
+exl100 tape * : never, it takes the ExelBASIC cartridge as well
+tiki100 disk1 dsk img td0 imd hfe scp : itself
+tiki100 disk1 com : never, KP/M runs it from drive B with a system disk in drive A
+rm380z disk1 com : never, CP/M runs it from drive B with a system disk in drive A
+rm380z tape * : never, COS's L wants the file's name, and only puts it into memory
+rm480z tape * : never, BASIC's LOAD wants the program's name
+
+a5105 disk1 * : itself
+# A listing needs BASIC in the module slot, and then loading.cpp types MLOAD; the disk unit's machine comes without
+iq151 tape bas txt : by its contents
+
+# A cartridge or a ROM is there when the machine is switched on. (Put down by their kind: not each tried.)
+adam cartridge * : itself
+alphatronic cartridge * : itself
+amstradcpc cartridge * : itself
+amstradcpc rom * : itself
+aquarius cartridge * : itself
+atari800 cartridge * : itself
+atarist cartridge * : itself
+c128 cartridge * : itself
+c128 function_rom * : itself
+c16 cartridge * : itself
+c64 cartridge * : itself
+crvision cart * : itself
+dragon cartridge * : itself
+electron cartridge * : itself
+enterprise cart * : itself
+exl100 cart * : itself
+ibmpc cartridge * : itself
+kc85 cartridge * : itself
+kc87 rom * : itself
+m100 option * : itself
+m5 cart * : itself
+msx cart1 * : itself
+mtx rom * : itself
+orion128 romdisk * : itself
+p2000t cartridge * : itself
+pasopia pac1 * : itself
+pc6001 cartridge * : itself
+pegasus rom1 * : itself
+pmd85 module * : itself
+pv2000 cart * : itself
+ql rom * : itself
+rx78 cartridge * : itself
+sc3000 cartridge * : itself
+sorcerer rom * : itself
+svi cart * : itself
+thomson cartridge * : itself
+ti99 cart * : itself
+triton rom1 * : itself
+tutor cartridge * : itself
+tvc cart * : itself
+vector06 rommodule * : itself
+vic20 cartridge * : itself
+x1 rom * : itself
+z1013 rom * : itself
+z88 slot3 * : itself
+zxspectrum cartridge * : itself
+
+# These machines start a disk, a hard disk or a CD that is in at power-on. (By their kind: not each tried.)
+adam disk1 * : itself
+amiga cd * : itself
+amiga df0 * : itself
+amiga dh0 * : itself
+apple2 disk1 * : itself
+apple2gs disk1 * : itself
+apple2gs disk525_1 * : itself
+apple2gs hard1 * : itself
+apple3 disk1 * : itself
+applix disk1 * : itself
+archimedes drive_0 * : itself
+atari800 disk * : itself
+atarist drive_a * : itself
+atarist drive_b * : itself
+atarist hard_disk * : itself
+fm7 drive_0 * : itself
+fmtowns cd * : itself
+fmtowns drive_0 * : itself
+fmtowns hard_disk * : itself
+ibmpc cdrom * : itself
+ibmpc drive_a * : itself
+ibmpc hard_disk * : itself
+kaypro disk1 * : itself
+kaypro hard_disk * : itself
+mac drive_a * : itself
+mac hard_disk * : itself
+mz2500 drive_0 * : itself
+osborne disk1 * : itself
+pc88 drive_0 * : itself
+pc88va drive_1 * : itself
+pc98 cd * : itself
+pc98 drive_1 * : itself
+pc98 hard_disk_1 * : itself
+pcw drive_a * : itself
+qx10 disk1 * : itself
+sc3000 disk * : itself
+smc777 disk1 * : itself
+x1 drive_0 * : itself
+x68000 drive_0 * : itself
+x68000 hard_disk * : itself
+
+# Put into memory at once, running. (By their kind: not each tried.)
+amstradcpc snapshot * : itself
+jukebox ay * : itself
+jupace snapshot * : itself
+vtech snapshot * : itself
+zxspectrum snapshot * : itself
+
+# The core has a setting for it, on by default, or its document says that they start.
+atari800 program * : itself
+atari800 tape * : itself
+bk program * : itself
+c16 drive8 * : itself
+c16 tape * : itself
+c64 drive8 * : itself
+c64 tape * : itself
+elf2 program * : itself
+microbee disk1 * : itself
+oric drive_0 * : itself
+oric tape * : itself
+primo program * : itself
+specialist disk1 * : itself
+telmac program * : itself
+vic20 drive8 * : itself
+vic20 tape * : itself
+vip program * : itself
+z1013 program * : itself
+zxspectrum rzx * : itself
+
+# loading.cpp goes by what is in the file; the test asks with an empty one.
+apple1 program hex mon snp txt : by its contents
+basicmaster tape bin s : by its contents
+bml3 tape l3 : by its contents
+jr100 tape prg : by its contents
+jr200 tape cjr : by its contents
+kc87 tape 853 com csw kcb kcc kcm sss tap tp2 wav : by its contents
+korvet disk1 kdi : by its contents
+m100 tape co csw wav : by its contents
+multi8 tape cas cmt csw wav : by its contents
+phc25 tape phc : by its contents
+pmd85 tape ptp pmd 02b : by its contents
+sorcerer drive_a dsk : by its contents
+einstein disk1 dsk : by its contents
+lviv tape csw lv0 lv1 lv2 lv3 lv4 lv5 lvr lvt wav : by its contents
+nascom snapshot nas : by its contents
+radio86rk tape csw g16 gam pki rk rk8 rka rkm rko rkp rkr rks rku wav : by its contents
+
+# Nobody has written or tried these yet (docs/backlog.md, 52).
+adam ddp1 ddp : open
+agat disk1 aim im : open
+agat tape csw wav : open
+amstradcpc drive_a bas bin ctr fdi hxcstream raw scp td0 udi : open
+amstradcpc drive_b bas ctr fdi hxcstream raw scp td0 udi : open
+apple1 tape csw wav : open
+apple2 tape csw wav : open
+applix tape csw wav : open
+aquarius quick_disk_1 mzq qd qdf : open
+atom drive_0 dsk ssd : open
+atom program atm : open
+basicmaster tape csw wav : open
+bbcmicro drive_0 ads hfe ipf raw scp td0 : open
+bk disk1 bkd dsk img : open
+bk tape bin csw wav : open
+bml3 disk1 88d d77 d88 : open
+bml3 tape csw wav : open
+c128 disk d64 d71 g64 g71 : open
+c128 program p00 prg : open
+c128 tape csw t64 tap wav : open
+cbm2 drive_8 d64 d80 d82 : open
+cgenie disk cgd dsk img td0 : open
+crvision disk dsk img : open
+crvision tape csw wav : open
+dragon drive_1 hfe scp td0 : open
+dragonbeta drive_1 dsk imd scp td0 : open
+electron drive_0 ads fsd hfe ipf scp td0 : open
+elf2 tape csw wav : open
+fp1100 disk1 d88 dsk imd td0 : open
+hector drive_0 he2 he7 he8 hmd img : open
+hector program bin : open
+ibmpc cassette csw tzx wav : open
+jr100 tape csw wav : open
+jr200 tape csw wav : open
+jupace tape csw tap wav : open
+kc87 disk1 dsk edsk hfe imd img td0 : open
+m5 disk dsk edsk img : open
+m5 tape cas csw tzx wav : open
+microbee tape csw tap wav : open
+microtan tape csw wav : open
+mtx disk1 dsk img mfl mfloppy : open
+mz drive_0 dsk : open
+mz quick_disk mzq qd qdf : open
+mz2500 tape csw mtw mzf mzt wav : open
+mz80b tape csw mtw mzf mzt wav : open
+nascom tape cas csw wav : open
+orion128 disk1 odi : open
+orion128 tape csw rk rko wav : open
+pc6001 drive_0 88d d88 dsk img : open
+pc6001 tape cas csw p6 p6t wav : open
+pegasus tape csw wav : open
+pet tape t64 : open
+pmd85 tape csw wav : open
+primo drive8 d64 g64 : open
+pv2000 tape csw pzx tap tzx wav : open
+samcoupe disk1 sbt : open
+sc3000 tape bit : open
+smc777 tape csw wav : open
+sorcerer video_a dsd dsk hfe img ipf scl scp ssd td0 trd : open
+specialist tape csw rk rks wav : open
+super80 tape csw wav : open
+svi disk1 dsk imd : open
+svi tape cas csw wav : open
+telmac tape csw wav : open
+testcore tape * : never, it is the tests' own machine
+ti99 cs1 csw wav : open
+ti99 dsk1 dsk : open
+triton tape csw wav : open
+trs80 disk dmk dsk jv1 jv3 : open
+trs80 program cmd : open
+tutor tape csw wav : open
+tvc disk1 dsk img : open
+vector06 program r0m rom vec : open
+vector06 ramdisk edd : open
+vector06 tape bas cas csw r0m rom vec wav : open
+vip tape csw wav : open
+z1013 tape csw tap wav z13 z80 : open
+z88 serial bas cli pd pdd txt : open
+zx81 disk lark : open
+zxspectrum disk ctr dsk fdi hfe hxcstream img ipf mgt raw : open
+zxspectrum mdr1 mdr : open
+zxspectrum disk scl scp trd udi : open
+
+# A Lisa 1 with its own 5.25" disk gets a script, for its boot ROM asks which drive to start from (loading.cpp)
+lisa drive_a * : itself
+lisa hard_disk * : itself

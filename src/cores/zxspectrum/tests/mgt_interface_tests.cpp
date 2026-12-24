@@ -1028,8 +1028,10 @@ TEST_CASE("DISCiPLE: the inhibit button is a control only when a DISCiPLE is fit
   };
   CHECK(!has_inhibit("None"));
   try {
-    CHECK(has_inhibit("Disciple"));
-    CHECK(!has_inhibit("PlusD"));
+    const bool disciple = has_inhibit("Disciple");
+    const bool plus_d = has_inhibit("PlusD");
+    CHECK(disciple);
+    CHECK(!plus_d);
   } catch (const std::exception& e) {
     SKIP("the DISCiPLE and +D ROMs are local: " << e.what());
   }

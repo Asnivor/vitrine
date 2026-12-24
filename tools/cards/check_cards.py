@@ -57,6 +57,8 @@ ACCEPTED = {
     "microtan/mt65.png": "holes veil halo: the gap round the ribbon cable",
     "msx/USA.png": "halo: a pale case with bright edges",
     "nimbus/pc-186.png": "holes veil: through the rack's handle",
+    "ondra/tesla.png": "rough: the vents at the back",
+    "ondra/vili.png": "rough: the vents at the back",
     "orion128/z80-card-2.png": "halo: a board with bright parts at its edge",
     "rm380z/cos34.png": "holes veil: through the rack's handle, and beside the keyboard's lead",
     "rm380z/cos40.png": "holes veil: through the rack's handle, and beside the keyboard's lead",
