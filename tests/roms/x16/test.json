@@ -631,6 +631,12 @@
           "CLOCK 24",
           "DONE"
         ]
+      },
+      "digests": {
+        "video": "caaba38f00b06633",
+        "audio": "75cf948afcdcbb92",
+        "memory": "f9ff248506262759",
+        "lag_frames": 0
       }
     },
     {
@@ -661,6 +667,12 @@
           "CLOCK 24",
           "DONE"
         ]
+      },
+      "digests": {
+        "video": "a213ccf098de7b8d",
+        "audio": "52a4d4d4e49a4398",
+        "memory": "09c5fc3d34e2411c",
+        "lag_frames": 0
       }
     }
   ]
