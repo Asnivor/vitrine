@@ -110,7 +110,8 @@ A skipped test must not look like a passed one: CI counts the tests skipped for 
 expected, and a release needs a recent run of layer 3 on the same commit. Once the repository is public the user's machines must never
 run other people's pull requests; layer 3 then runs locally or from a private repository.
 
-State: decided, not built.
+State: the harness is there (`host/testrom`, `vitrine-cli test-rom`, `tools/testrom/asm.py`, `tests/roms/README.md`) with the Jupiter Ace's ROM
+as the pattern; `tests/roms/missing.txt` lists the cores without one.
 
 ## The Mac (2026-12-24)
 
