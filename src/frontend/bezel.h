@@ -1061,7 +1061,7 @@ inline constexpr BezelLabel kHx20Labels[] = {
     {"PUSH", 0.0241f, 0.4766f, 0.0191f, 0x6E6B66, BezelLabel::Small, true},
     {"MICRO CASSETTE DRIVE", 0.8552f, 0.8362f, 0.0277f, 0x2A2A2C, BezelLabel::Small, true},
     {"REC", 0.9193f, 0.9255f, 0.0234f, 0x2A2A2C, BezelLabel::Small, true},
-}
+};
 
 // The Olivetti M10's lid (1983), measured from a photograph (Wikimedia Commons, "Olivetti M10 in museum.jpg"): olive,
 // under a clear cover, with the numbers of the function keys under the display.

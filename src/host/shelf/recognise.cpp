@@ -1112,7 +1112,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"g64", {"c64", "c128", "vic20", "c16"}},
       {"nib", {"c64", "apple2"}},
       {"t64", {"c64"}},
-      {"prg", {"c64", "vic20", "c16", "c128", "c65"}},
+      {"prg", {"c64", "vic20", "c16", "c128", "c65", "astrocade"}},
       {"crt", {"c64"}},
       {"d81", {"c64", "c128", "c65"}},
       {"d71", {"c128", "c64"}},
@@ -1648,11 +1648,9 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
                        !(runs_dos_alone(folder.core) && cores.front() == "ibmpc");
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
-  constexpr std::array<std::string_view, 9> kKeptAsBin = {"tutor", "z88", "rx78", "vip", "elf2", "telmac",
-                                                              "astrocade", "apf", "videobrain"};
-  constexpr std::array<std::string_view, 10> kKeptAsBin = {"tutor", "z88", "nc100", "px8", "px4", "x07", "rx78", "vip", "elf2", "telmac"};
-  const bool kept_so = ext == "bin" && std::ranges::find(kKeptAsBin, folder.core) != kKeptAsBin.end();
-  constexpr std::array<std::string_view, 6> kKeptAsBin = {"tutor", "z88", "rx78", "vip", "elf2", "telmac"};
+  constexpr std::array<std::string_view, 13> kKeptAsBin = {"tutor", "z88", "rx78", "vip", "elf2", "telmac",
+                                                                "astrocade", "apf", "videobrain", "nc100", "px8", "px4",
+                                                                "x07"};
   // The single-board computers' programs are bytes or hex.
   constexpr std::array<std::string_view, 8> kBoards = {"kim1",  "sym1", "aim65", "tec1",
                                                       "pmi80", "lc80", "mk14",  "instructor50"};

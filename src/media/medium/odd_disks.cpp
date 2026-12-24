@@ -444,15 +444,10 @@ OddDisk quick_disk(View data, std::string_view name) {
 } // namespace
 
 bool is_odd_disk(std::string_view format) {
-  static constexpr std::array<std::string_view, 13> kOthers = {"fsd",         "moof",     "cgd",       "vtechdsk",
-                                                               "sorcererdsk", "dti",      "lark",      "hxcstream",
-                                                               "kfstream",    "pc98disk", "quickdisk", "odi",
-                                                               "ccvf"};
-  static constexpr std::array<std::string_view, 14> kOthers = {"fsd",         "moof",     "cgd",       "vtechdsk",
-                                                               "sorcererdsk", "dti",      "lark",      "hxcstream",
-                                                               "kfstream",    "pc98disk", "quickdisk", "odi", "h8d",
-                                                               "imsaidsk"};
-                                                               "a2r"};
+  static constexpr std::array<std::string_view, 16> kOthers = {"fsd", "moof", "cgd", "vtechdsk",
+                                                               "sorcererdsk", "dti", "lark", "hxcstream",
+                                                               "kfstream", "pc98disk", "quickdisk", "odi",
+                                                               "ccvf", "h8d", "imsaidsk", "a2r"};
   return std::ranges::find(kOthers, format) != kOthers.end() ||
          std::ranges::find(kPlain, format, &Plain::format) != kPlain.end();
 }
