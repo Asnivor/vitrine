@@ -58,16 +58,21 @@ buttons, `Reset` and `Power`.
 |---|---|
 | Tape | `.phc`, `.wav`, `.csw` |
 
-The machine first asks `Screen ?`: type 1 for most programs, 2 for a few, and Return. Then `CLOAD`, Return, Play, and
-`RUN` when it is in.
+The machine first asks `Screen ?`, how many pages of screen memory to keep: type 1 for most programs, 2 for those that
+draw on a second page (*Blackjack* stops with an error otherwise), and Return. Then `CLOAD`, Return, Play, and `RUN` when
+it is in. Vitrine types this itself for a `.phc` file, and sees in the program how many pages it needs.
+
+A `.phc` that starts with `EA` is a picture, which a program loads with `SLOAD`: Vitrine types nothing for it.
 
 The European model's keys type small letters, and capitals with Shift or after Key Lock; the Japanese one's are the other
 way round. BASIC takes its words in either, but `PLAY`'s notes have to be capitals.
 
 ## 8. Checked with
 
-The tests load and start *Packman*, *Crash* and *Laser* from their `.phc` files. The rest of the software list's 33
-programs have not been looked at.
+By hand, all 30 `.phc` files here: 29 programs load by what Vitrine types and reach their title, menu or question, and
+the last, *INTRO*, is the picture that *ORAN* (Citadelle 1) loads: put it in the drive while ORAN waits, and press Play.
+The tests load and start *Packman*, *Crash* and *Laser*. *Othello* and *Casse-Briques* load from recordings of
+the maker's own cassettes (side A).
 
 Tests: `[phc25]` (`src/cores/phc25/tests/` and the tape format's own), those marked "(local)" with the firmware: BASIC,
 the field's timing, text and graphics, `PLAY`, the joysticks, the tape at both speeds, the programs, saving, the printer

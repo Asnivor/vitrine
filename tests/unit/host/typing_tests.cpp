@@ -237,6 +237,14 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
     system.push_back(b);
   }
   CHECK(loading("trs80", "a.cas", system).find("SYSTEM\n~20GALAXY\n") != std::string::npos);
+  // a PHC-25 is told how many pages the screen has; a picture isn't a program
+  std::vector<std::uint8_t> phc(10, 0xA5);
+  phc.insert(phc.end(), {'A', 0, 0, 0, 0, 0, 0x9F, ' ', '2', ',', '1', ',', '1', ':', '2'});
+  CHECK(loading("phc25", "a.phc", phc) == "~100{1}\n~100CLOAD\n{Play}{Tape}RUN\n");
+  phc[phc.size() - 3] = '2';
+  CHECK(loading("phc25", "a.phc", phc) == "~100{2}\n~100CLOAD\n{Play}{Tape}RUN\n");
+  std::ranges::fill_n(phc.begin(), 10, 0xEA);
+  CHECK(loading("phc25", "a.phc", phc).empty());
   // a MULTI 8's monitor its address, and whether there is more after it
   auto machine_code = std::vector<std::uint8_t>{0x3A, 0xC0, 0x00, 0x40, 0x3A, 0x01, 0x05, 0xFA, 0x3A, 0x00, 0x00};
   CHECK(loading("multi8", "a.cmt", machine_code).ends_with("{Tape}GC000\n"));

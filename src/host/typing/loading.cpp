@@ -5,6 +5,7 @@
 
 #include "devices/storage/tape/formats/dai_tape/dai_tape.h"
 #include "devices/storage/tape/formats/kc_cas/kc_cas_format.h"
+#include "devices/storage/tape/formats/phc_tape/phc_tape.h"
 #include "devices/storage/tape/formats/pmd85_tape/pmd85_tape.h"
 #include "emu/core.h"
 #include "host/core_settings.h"
@@ -469,6 +470,30 @@ std::string multi8_tape(Bytes data) {
          (more ? "{Ctrl+B}~30DEFUSR=&H" + address + ":MOTOR:A=USR(0)\n" : "G" + address + "\n");
 }
 
+// A PHC-25's CSAVE file. The machine first asks how many pages the screen has. A program that names page 2 in its
+// SCREEN commands, after the mode, stops with an error if it has only one. A file of another kind is not a program but
+// one's picture or data.
+std::string phc25_file(Bytes data) {
+  constexpr std::uint8_t kScreenCommand = 0x9F;
+  if (data.size() < devices::kPhcHeaderSize || data[0] != devices::kPhcBasic) {
+    return {};
+  }
+  bool second_page = false;
+  bool parameters = false;
+  bool after_mode = false;
+  for (const std::uint8_t byte : data.subspan(devices::kPhcHeaderSize)) {
+    if (byte == kScreenCommand) {
+      parameters = true;
+      after_mode = false;
+      continue;
+    }
+    parameters = parameters && (byte == ' ' || byte == ',' || (byte >= '0' && byte <= '9'));
+    after_mode = parameters && (after_mode || byte == ',');
+    second_page = second_page || (after_mode && byte == '2');
+  }
+  return std::string("~100{") + (second_page ? "2" : "1") + "}\n~100CLOAD\n{Play}{Tape}RUN\n";
+}
+
 // ---- the plain cases ----
 
 struct Loading {
@@ -517,7 +542,7 @@ constexpr Loading kLoading[] = {
     {"tvc", "", kTapes, "~500 ~100 LOAD\n"}, // the title waits for a key; a space before a command does no harm
     {"primo", "", "ptp pri wav csw", "~150LOAD\n"},
     {"rx78", "", "wav csw", "~130MON\n~20L\n~20\n"}, // the monitor's load, for the first file on the tape
-    {"phc25", "", "phc wav csw", "~100{1}\n~100CLOAD\n"}, // to "Screen ?" first
+    {"phc25", "", "wav csw", "~100{1}\n~100CLOAD\n"}, // to "Screen ?" first
     {"fp1100", "", "wav csw", "~250RUN \"CAS0:(F)\"\n"}, // a BASIC program at 1200 baud; machine code needs LOADM
     {"cortex", "", "dsk", "~150BOOT\n"},
     {"poly1", "poly1-34 polydev", "dsk", "~600A\n~200\n"}, // any initials and no password
@@ -633,13 +658,16 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     return start + (found.program == Program::Code ? "SYSTEM\n~20" + found.name + "\n{Play}{Tape}/\n"
                                                    : "CLOAD\n{Play}{Tape}RUN\n");
   }
+  if (core == "phc25" && ext == "phc") {
+    return phc25_file(data);
+  }
   if (core == "multi8" && tape) {
     return multi8_tape(data);
   }
   for (const auto& row : kLoading) {
     if (row.core == core && (row.models.empty() || one_of(model, row.models)) && one_of(ext, row.extensions)) {
       std::string script(row.script);
-      if (tape || one_of(ext, "p 81 o gtp gal ptp pri phc")) {
+      if (tape || one_of(ext, "p 81 o gtp gal ptp pri")) {
         script += "{Play}";
       }
       if (one_of(core, "galaksija sc3000 pc88 tvc primo vg5000 pasopia phc25 rx78")) {
