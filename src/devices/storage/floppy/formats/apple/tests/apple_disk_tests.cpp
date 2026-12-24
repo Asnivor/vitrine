@@ -66,6 +66,32 @@ TEST_CASE("Apple sector images preserve both 6-and-2 sector orders through reass
   }
 }
 
+TEST_CASE("Apple sector images of ProDOS and SOS volumes are read in the order that their directory shows",
+          "[apple2][apple3][apple-disk]") {
+  // The same volume in both orders: the first bytes of block 2, and a mark in block 2's second half.
+  const auto volume = [](std::size_t directory, std::size_t second_half) {
+    std::vector<std::uint8_t> raw(35 * 16 * 256);
+    raw[directory + 2] = 3;
+    raw[directory + 4] = 0xF4;
+    raw[directory + 0x23] = 39;
+    raw[directory + 0x24] = 13;
+    raw[second_half] = 0x5A;
+    return raw;
+  };
+  const auto blocks = volume(0x400, 0x500);
+  const auto dos = volume(0xB00, 0xA00);
+  const auto right = Image::load(blocks, "po");
+  const auto track = [](const Image& image) { return image.track(0)->bytes; };
+  CHECK(track(Image::load(dos, "dsk")) == track(right));
+  CHECK(track(Image::load(blocks, "dsk")) == track(right));
+  CHECK(track(Image::load(blocks, "do")) == track(right));
+  CHECK(track(Image::load(dos, "po")) == track(right));
+  // Without a directory the name decides.
+  auto other = blocks;
+  other[0x404] = 0;
+  CHECK(track(Image::load(other, "dsk")) != track(Image::load(other, "po")));
+}
+
 TEST_CASE("Apple WOZ 1 and 2 preserve the quarter-track map, cell count, timing and writes", "[apple2][apple-disk]") {
   for (bool v2 : {false, true}) {
     const auto raw = woz(v2);

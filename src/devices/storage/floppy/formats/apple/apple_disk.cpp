@@ -29,6 +29,28 @@ std::span<const Byte> sector_order(std::string_view extension) {
   return extension == "po" ? kPro : kDos;
 }
 
+// Whether the first block of a ProDOS or SOS volume's directory (block 2) starts at `at`: no block before it, the
+// next one after it, a volume header, and 13 entries of 39 bytes (12 from the first versions of SOS).
+bool volume_directory_at(std::span<const Byte> data, std::size_t at) {
+  constexpr std::size_t kEntryLength = 0x23;
+  const auto block = data.subspan(at, kSector);
+  return block[0] == 0 && block[1] == 0 && block[2] == 3 && block[3] == 0 && block[4] >= 0xF1 &&
+         block[kEntryLength] == 39 && (block[kEntryLength + 1] == 13 || block[kEntryLength + 1] == 12);
+}
+
+// The order that a sector image is really in. Many ProDOS and SOS disks are in files named for the other order, and the
+// place of their directory shows it. Any other disk is as its extension says.
+std::string_view real_order(std::span<const Byte> data, std::string_view named) {
+  constexpr std::size_t kInBlockOrder = 0x400;
+  constexpr std::size_t kInDosOrder = 0xB00;
+  const bool blocks = volume_directory_at(data, kInBlockOrder);
+  const bool dos = volume_directory_at(data, kInDosOrder);
+  if (blocks == dos) {
+    return named;
+  }
+  return blocks ? "po" : "do";
+}
+
 constexpr std::array<Byte, 64> kGcr{
     0x96, 0x97, 0x9a, 0x9b, 0x9d, 0x9e, 0x9f, 0xa6, 0xa7, 0xab, 0xac, 0xad, 0xae, 0xaf, 0xb2, 0xb3,
     0xb4, 0xb5, 0xb6, 0xb7, 0xb9, 0xba, 0xbb, 0xbc, 0xbd, 0xbe, 0xbf, 0xcb, 0xcd, 0xce, 0xcf, 0xd3,
@@ -327,6 +349,9 @@ void Image::load_sectors(std::span<const Byte> data) {
   const bool known = nib || encoding_ == "dsk" || encoding_ == "do" || encoding_ == "po" || encoding_ == "laser2001";
   if (!known || data.size() % size != 0 || data.size() / size < 35 || data.size() / size > 40) {
     throw std::runtime_error("Expected a 35–40 track Apple 16-sector or NIB image");
+  }
+  if (!nib && encoding_ != "laser2001") {
+    encoding_ = real_order(data, encoding_);
   }
   cylinders_ = static_cast<unsigned>(data.size() / size);
   for (unsigned i = 0; i < cylinders_; ++i) {
