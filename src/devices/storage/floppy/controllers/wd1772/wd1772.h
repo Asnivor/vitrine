@@ -75,6 +75,11 @@ public:
   // rise (BIT $6000 / BEQ, at $CBF5 in 318045-02); a command ended at once leaves it waiting for ever. Off (0) by
   // default: the machines written against this chip so far are unchanged.
   void set_type1_commit_us(int us) { type1_commit_us_ = us; }
+  // A Force Interrupt that comes when a sector's last byte has been given to a write lets the chip put the sector's end
+  // on the disk. The Osborne's ROM stops its writes of several sectors so, with a D0 right after the last byte, and
+  // Osborne's own disk test counts an error if the last sector isn't there. Off by default: a write stopped anywhere
+  // leaves its sector as it was, as for the machines written against this chip so far.
+  void set_force_keeps_whole_sector(bool on) { force_keeps_whole_sector_ = on; }
   // The interface runs the drives' motors itself (a one-shot, as the TI BwG's): the chip's MO output is
   // not wired to them, so set_motor leaves the drives' motor_on lines alone.
   void set_external_motor(bool on) { external_motor_ = on; }
@@ -220,6 +225,7 @@ private:
   void start_read_data(int id_index);
   void start_write_data();
   void write_data_byte();
+  void end_write_field();
   void commit_write(int start_cell, const std::vector<std::uint8_t>& bytes, int sync_count, int sync_at);
   void read_track_bytes();
   void write_track_byte();
@@ -274,6 +280,7 @@ private:
   bool seek_mode_ = false;      // Type I: restore/seek (step until the track register reaches DSR)
   int after_settle_ = 0;        // what the 15 ms settle leads to: 0 verify, 1 Type II, 2 Type III, 3 the end
   int type1_commit_us_ = 0;     // set_type1_commit_us (configuration, not state)
+  bool force_keeps_whole_sector_ = false;  // set_force_keeps_whole_sector (configuration, not state)
   bool crc_low_pending_ = false;  // write track: an F7's second CRC byte still to go down
   int last_rotation_ = 0;
 
