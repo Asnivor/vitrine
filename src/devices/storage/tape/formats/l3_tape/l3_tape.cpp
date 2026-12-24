@@ -79,7 +79,8 @@ std::size_t next_file(std::span<const std::uint8_t> image, std::size_t at) {
 
 } // namespace
 
-bool is_l3_tape(std::span<const std::uint8_t> image) { return header_at(image, 0).has_value(); }
+// A Thomson TO's tape has the same marks, length and sum, but a file name's ending where this has the kind.
+bool is_l3_tape(std::span<const std::uint8_t> image) { return l3_tape_file(image).has_value(); }
 
 std::vector<TapeBlock> read_l3_tape(std::span<const std::uint8_t> image) {
   if (!is_l3_tape(image)) {

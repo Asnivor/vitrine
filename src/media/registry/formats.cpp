@@ -599,8 +599,7 @@ const auto kFormats = std::to_array<Format>({
              return starts(d, std::string_view("PROG\1\0\0\0", 8)) && size > 24 ? kSignature : kNo; }, kHeader},
     Format{"bmjrtape", "BIN tape (Hitachi Basic Master)", Kind::Tape, "bin", "basicmaster", probe<devices::is_bmjr_tape, kContents>,
            "its first record's sum is right"},
-    Format{"bmjrsrec", "S-records (Hitachi Basic Master)", Kind::Tape, "s", "basicmaster", probe<devices::is_s_record_program, kContents>,
-           "its first line's sum is right"},
+    Format{"bmjrsrec", "S-records (Hitachi Basic Master)", Kind::Tape, "s", "basicmaster", nullptr, ""},
     Format{"l3", "L3 (Hitachi Basic Master Level 3)", Kind::Tape, "l3", "bml3", probe<devices::is_l3_tape, kContents>,
            "its first header's sum is right"},
     Format{"gtp", "GTP (Galaksija)", Kind::Tape, "gtp", "galaksija", [](Data d, std::uint64_t size) {

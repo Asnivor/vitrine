@@ -78,4 +78,5 @@ TEST_CASE("Level 3 tape: what isn't one", "[tape][l3_tape]") {
   CHECK_FALSE(l3_tape_file(image).has_value());
   CHECK_THROWS_AS(read_l3_tape(image), TapeFormatError);
   CHECK_FALSE(is_l3_tape({}));
+  CHECK_FALSE(is_l3_tape(file_of("GAME", 'B'))); // a Thomson's, GAME.BAS
 }
