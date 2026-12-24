@@ -22,4 +22,8 @@ struct M6801Disassembly {
 [[nodiscard]] M6801Disassembly disassemble_m6801(std::uint16_t address,
                                                  const std::function<std::uint8_t(std::uint16_t)>& peek);
 
+// The same for Hitachi's HD6301, which adds AIM, OIM, EIM, TIM, XGDX and SLP.
+[[nodiscard]] M6801Disassembly disassemble_hd6301(std::uint16_t address,
+                                                  const std::function<std::uint8_t(std::uint16_t)>& peek);
+
 } // namespace vitrine::devices

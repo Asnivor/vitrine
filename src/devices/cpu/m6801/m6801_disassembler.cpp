@@ -190,4 +190,26 @@ M6801Disassembly disassemble_m6801(std::uint16_t address,
   return decode(address, peek);
 }
 
+M6801Disassembly disassemble_hd6301(std::uint16_t address,
+                                    const std::function<std::uint8_t(std::uint16_t)>& peek) {
+  const std::uint8_t op = peek(address);
+  if (op == 0x18) {
+    return {"XGDX", 1};
+  }
+  if (op == 0x1A) {
+    return {"SLP", 1};
+  }
+  const char* name = nullptr;
+  switch (op & 0xEF) {
+  case 0x61: name = "AIM"; break;
+  case 0x62: name = "OIM"; break;
+  case 0x65: name = "EIM"; break;
+  case 0x6B: name = "TIM"; break;
+  default: return decode(address, peek);
+  }
+  const std::string mask = std::string(name) + " #" + hex2(peek(static_cast<std::uint16_t>(address + 1)));
+  const std::string operand = hex2(peek(static_cast<std::uint16_t>(address + 2)));
+  return {mask + "," + operand + (op < 0x70 ? ",X" : ""), 3};
+}
+
 } // namespace vitrine::devices

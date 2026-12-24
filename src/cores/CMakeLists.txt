@@ -405,6 +405,7 @@ add_library(vitrine_cores_shared STATIC
   shared/cbm_drive.h
   shared/disk_station.cpp
   shared/disk_station.h
+  shared/hd6301_debug.h
   shared/i8080_debug.h
   shared/pdp11_debug.h
   shared/pdp11_tape_skip.h

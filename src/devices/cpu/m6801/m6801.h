@@ -49,6 +49,9 @@ public:
     l.serial_rx_at(time);
   };
   static constexpr int kRxQueueSize = 256;
+  // A Link with `static constexpr bool kExternalPage = true` answers &0020-&007F too: in its expanded modes the chip
+  // leaves them to the machine (the Epson HX-20's ports and clock are there). Otherwise they read &FF.
+  static constexpr std::uint16_t kInternalEnd = requires { requires Link::kExternalPage; } ? 0x20 : 0x80;
 
   // The machine calls power_on() once it is ready to be read: the reset vector's fetch goes through the link, which
   // can't be used while the machine that holds this CPU is still being built.
@@ -169,7 +172,7 @@ public:
       value = internal_ram_[static_cast<std::size_t>(a - 0x80)];
       return true;
     }
-    if (a < 0x80) {
+    if (a < kInternalEnd) {
       value = 0xFF;  // unmapped in the MC6803's internal map
       return true;
     }
@@ -401,7 +404,7 @@ private:
     if (a >= 0x80 && a <= 0xFF) {
       return internal_ram_[static_cast<std::size_t>(a - 0x80)];
     }
-    if (a < 0x80) {
+    if (a < kInternalEnd) {
       return 0xFF;
     }
     return link_.read(a);
@@ -415,7 +418,7 @@ private:
       internal_ram_[static_cast<std::size_t>(a - 0x80)] = v;
       return;
     }
-    if (a < 0x80) {
+    if (a < kInternalEnd) {
       return;
     }
     link_.write(a, v);

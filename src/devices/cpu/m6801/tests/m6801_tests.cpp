@@ -9,9 +9,11 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <initializer_list>
+#include <iterator>
 #include <vector>
 
 namespace {
@@ -65,6 +67,51 @@ struct Bus {
   }
   void io_write(std::uint16_t, std::uint8_t) {}
 };
+
+TEST_CASE("HD6301: its own instructions are disassembled", "[m6801]") {
+  const std::vector<std::uint8_t> code = {0x72, 0x04, 0x03, 0x6B, 0x80, 0x05, 0x18, 0x1A, 0x86, 0x12};
+  const auto peek = [&](std::uint16_t address) { return address < code.size() ? code[address] : std::uint8_t{0}; };
+  CHECK(disassemble_hd6301(0, peek).text == "OIM #$04,$03");
+  CHECK(disassemble_hd6301(0, peek).length == 3);
+  CHECK(disassemble_hd6301(3, peek).text == "TIM #$80,$05,X");
+  CHECK(disassemble_hd6301(6, peek).text == "XGDX");
+  CHECK(disassemble_hd6301(7, peek).text == "SLP");
+  CHECK(disassemble_hd6301(8, peek).text == "LDA #$12");
+  CHECK(disassemble_m6801(0, peek).text == "ILLEGAL");
+}
+
+struct ExternalPageBus : Bus {
+  static constexpr bool kExternalPage = true;
+};
+
+TEST_CASE("M6801: a machine can answer the page below the internal RAM", "[m6801]") {
+  // LDAA <40, STAA <7F, STAA <80
+  constexpr std::uint8_t kProgram[] = {0x96, 0x40, 0x97, 0x7F, 0x97, 0x80};
+  ExternalPageBus external;
+  external.mem[0x40] = 0x5A;
+  std::copy(std::begin(kProgram), std::end(kProgram), external.mem.begin() + 0x1000);
+  M6801<ExternalPageBus, true> cpu(external);
+  cpu.power_on();
+  for (int count = 0; count < 3; ++count) {
+    cpu.step();
+  }
+  CHECK(cpu.A == 0x5A);
+  CHECK(external.mem[0x7F] == 0x5A);
+  CHECK(external.mem[0x80] == 0); // the chip's own
+  std::uint8_t value = 0;
+  CHECK_FALSE(cpu.peek_internal(0x40, value));
+  CHECK(cpu.peek_internal(0x80, value));
+  CHECK(value == 0x5A);
+
+  Bus internal;
+  internal.mem[0x40] = 0x5A;
+  std::copy(std::begin(kProgram), std::end(kProgram), internal.mem.begin() + 0x1000);
+  M6801<Bus, true> other(internal);
+  other.power_on();
+  other.step();
+  CHECK(other.A == 0xFF);
+  CHECK(other.peek_internal(0x40, value));
+}
 
 TEST_CASE("HD6301 bit operations, exchange and sleep", "[m6801][atarist]") {
   Bus bus;

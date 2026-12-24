@@ -17,6 +17,7 @@ their own copies of the same code.
 | `i8080_cycles.h` | Which opcodes the 8080 fetches in five states, for machines that make it wait in each machine cycle |
 | `i8080_debug.h` | The same over a machine's 8080 |
 | `m6502_debug.h` | The same over a machine's 6502 |
+| `hd6301_debug.h` | The same over a machine's HD6301 |
 | `pdp11_debug.h` | The same over a machine's 1801VM1 or 1801VM2 |
 | `i8080_tape_skip.h` | Loader acceleration on the 8080, for any loader: a loop whose tape reads find nothing changed |
 | `machine_base.h` | What every core has: Reset and Power, frame and lag counters, sound, domains, services |
