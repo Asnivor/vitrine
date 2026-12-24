@@ -135,8 +135,10 @@ TEST_CASE("FP-1100 switches choose the picture (local)", "[fp1100][local]") {
       INFO(lines << " lines, " << columns << " columns");
       TestMachine machine("fp1100", "fp1100", {{"lines", std::string(lines)}, {"columns", std::string(columns)}});
       machine.run(kBasicFrames);
+      type(machine, "DRAW (100,151)-(200,151)\n");
+      machine.run(60);
       const auto video = machine.session().core().video();
-      // each of 200 lines is two rows of the picture, those of 400 differ
+      // each of 200 lines is two rows of the picture; of 400 the line drawn is one, though the letters' rows are doubled
       bool rows_differ = false;
       for (int y = 0; y + 1 < video.height; y += 2) {
         const auto* row = video.pixels + static_cast<std::ptrdiff_t>(y) * video.pitch;
