@@ -117,6 +117,10 @@ jupace snapshot * : itself
 vtech snapshot * : itself
 zxspectrum snapshot * : itself
 
+# Tried with real files.
+c128 program p00 prg : itself
+trs80 disk dmk dsk jv1 jv3 : itself
+
 # The core has a setting for it, on by default, or its document says that they start.
 atari800 program * : itself
 atari800 tape * : itself
@@ -174,8 +178,6 @@ bk disk1 bkd dsk img : open
 bk tape bin csw wav : open
 bml3 disk1 88d d77 d88 : open
 bml3 tape csw wav : open
-c128 disk d64 d71 g64 g71 : open
-c128 program p00 prg : open
 c128 tape csw t64 tap wav : open
 cbm2 drive_8 d64 d80 d82 : open
 cgenie disk cgd dsk img td0 : open
@@ -219,13 +221,11 @@ sorcerer video_a dsd dsk hfe img ipf scl scp ssd td0 trd : open
 specialist tape csw rk rks wav : open
 super80 tape csw wav : open
 svi disk1 dsk imd : open
-svi tape cas csw wav : open
 telmac tape csw wav : open
 testcore tape * : never, it is the tests' own machine
 ti99 cs1 csw wav : open
 ti99 dsk1 dsk : open
 triton tape csw wav : open
-trs80 disk dmk dsk jv1 jv3 : open
 trs80 program cmd : open
 tutor tape csw wav : open
 tvc disk1 dsk img : open
@@ -237,7 +237,6 @@ z1013 tape csw tap wav z13 z80 : open
 z88 serial bas cli pd pdd txt : open
 zx81 disk lark : open
 zxspectrum disk ctr dsk fdi hfe hxcstream img ipf mgt raw : open
-zxspectrum mdr1 mdr : open
 zxspectrum disk scl scp trd udi : open
 
 # A Lisa 1 with its own 5.25" disk gets a script, for its boot ROM asks which drive to start from (loading.cpp)

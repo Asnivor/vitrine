@@ -121,6 +121,17 @@ TEST_CASE("The typist presses the machine's own keys", "[typing]") {
   CHECK(typed(rca, "tmc600", "=") == "2:Key Shift 4:Key Shift,Key - 1:Key Shift 4:");
 }
 
+TEST_CASE("A tape or disk's kind decides its command", "[typing]") {
+  const auto svi = [](std::string_view kind) { return bytes(std::string(16, 'U') + "\x7F" + std::string(kind)); };
+  CHECK(loading("svi", "a.cas", svi("\xD3")) == "~200CLOAD\n{Play}{Tape}RUN\n");
+  CHECK(loading("svi", "a.cas", svi("\xD0")) == "~200BLOAD\"CAS:\",R\n{Play}");
+  CHECK(loading("svi", "a.cas", svi("\xEA")) == "~200RUN\"CAS:\"\n{Play}");
+  CHECK(loading("svi", "a.wav", {}) == "~200CLOAD\n{Play}{Tape}RUN\n");
+  CHECK(loading("c128", "a.d64", {}) == "~200RUN\"*\"\n");
+  CHECK(loading("pet", "a.d64", {}) == "~200LOAD\"*\",8\n~300RUN\n");
+  CHECK(loading("zxspectrum", "a.mdr", {}, {{"machine", "ZXSpectrum48"}}) == "~120R\n");
+}
+
 TEST_CASE("A BBC disk's program is found in its catalogue", "[typing]") {
   // an 80-track DFS disk: names in sector 0; addresses, lengths and the boot option in sector 1
   const auto disk = [](std::string_view file, std::uint16_t run, int option, std::string_view contents) {

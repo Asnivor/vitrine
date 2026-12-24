@@ -167,6 +167,18 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("g/x.dsk", rt11) == "uknc");
   CHECK(first("USSR/Korvet/x.cas", bytes("")) == "korvet");
   CHECK(first("g/x.81", bytes("")) == "zx81");
+  CHECK(first("g/x.cas", bytes("SORDM5")) == "m5");
+  CHECK(first("g/x.cas", bytes(std::string(16, 'U') + "\x7F\xD3")) == "svi");
+  // a TRS-80's disk that begins in double density isn't the Model I's
+  const auto trs80 = [&](std::string_view name, std::vector<std::uint8_t> data) {
+    data.resize(4096);
+    return recognise("Tandy TRS-80/" + std::string(name), name, data, data.size()).machines.front().preset;
+  };
+  CHECK(trs80("x.dmk", {0, 40, 0x00, 0x19, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x80, 0x80}) == "model4");
+  CHECK(trs80("x.dmk", {0, 40, 0x00, 0x0D, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x80, 0x00}).empty());
+  CHECK(trs80("x.dsk", {0, 0, 0x80, 0, 1, 0x80, 0, 2, 0x80, 0, 3, 0x80}) == "model4");
+  CHECK(trs80("x.dsk", {0, 0, 0x00, 0, 1, 0x00, 0, 2, 0x00, 0, 3, 0x00}).empty());
+  CHECK(recognise("g/x.mdr", "x.mdr", {}, 0).machines.front().preset == "48k-if1");
   CHECK(first("g/x.k7", bytes("")) == "thomson?");
   CHECK(first("Philips/VG 5000/x.k7", bytes("")) == "vg5000");
   CHECK(first("g/x.comx", bytes("")) == "comx35");
