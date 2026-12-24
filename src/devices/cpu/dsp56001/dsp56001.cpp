@@ -101,16 +101,12 @@ constexpr std::uint32_t kGroupHost = 0x00070000;
 constexpr std::uint32_t kAlwaysEdges = 0x8004c00e;
 
 // Within a level, the order the chip serves them in.
-constexpr std::array<std::uint8_t, 20> kInterruptOrder = {0, 31, 15, 1,  2, 3,  4,  5,  18, 16,
+constexpr std::array<std::uint8_t, 20> kInterruptOrder = {0,  31, 15, 1, 2, 3,  4,  5,  18, 16,
                                                           17, 7,  6,  9, 8, 11, 10, 12, 13, 14};
 
-constexpr std::int64_t sign_extend_56(std::uint64_t value) {
-  return static_cast<std::int64_t>(value << 8) >> 8;
-}
+constexpr std::int64_t sign_extend_56(std::uint64_t value) { return static_cast<std::int64_t>(value << 8) >> 8; }
 
-constexpr std::int64_t sign_extend_24(std::uint32_t value) {
-  return static_cast<std::int32_t>(value << 8) >> 8;
-}
+constexpr std::int64_t sign_extend_24(std::uint32_t value) { return static_cast<std::int32_t>(value << 8) >> 8; }
 
 constexpr std::uint64_t bits_56(std::int64_t value) {
   return static_cast<std::uint64_t>(value) & 0x00ffffffffffffffULL;
@@ -126,9 +122,7 @@ constexpr bool is_long_interrupt(std::uint32_t instruction) {
 
 } // namespace
 
-Dsp56001::Dsp56001() {
-  reset();
-}
+Dsp56001::Dsp56001() { reset(); }
 
 void Dsp56001::reset() {
   for (auto& bank : peripheral_) {
@@ -354,7 +348,9 @@ void Dsp56001::write_peripheral(int space, int reg, std::uint32_t value) {
     stored = value;
     write_port_c(value);
     break;
-  default: stored = value; break;
+  default:
+    stored = value;
+    break;
   }
 }
 
@@ -364,9 +360,12 @@ void Dsp56001::write_peripheral(int space, int reg, std::uint32_t value) {
 std::uint32_t Dsp56001::accumulator_part(int which, int part) const {
   const std::int64_t value = accumulator_[static_cast<std::size_t>(which)];
   switch (part) {
-  case 0: return static_cast<std::uint32_t>(value & kWord);
-  case 1: return static_cast<std::uint32_t>((value >> 24) & kWord);
-  default: return static_cast<std::uint32_t>((value >> 48) & 0xff);
+  case 0:
+    return static_cast<std::uint32_t>(value & kWord);
+  case 1:
+    return static_cast<std::uint32_t>((value >> 24) & kWord);
+  default:
+    return static_cast<std::uint32_t>((value >> 48) & 0xff);
   }
 }
 
@@ -388,9 +387,15 @@ std::uint32_t Dsp56001::read_limited(int which, bool& limited) {
   const std::int64_t value = accumulator_[static_cast<std::size_t>(which)];
   std::uint32_t word = 0;
   switch (status_ & (kScaleDown | kScaleUp)) {
-  case kScaleDown: word = static_cast<std::uint32_t>((value >> 25) & kWord); break;
-  case kScaleUp: word = static_cast<std::uint32_t>((value >> 23) & kWord); break;
-  default: word = static_cast<std::uint32_t>((value >> 24) & kWord); break;
+  case kScaleDown:
+    word = static_cast<std::uint32_t>((value >> 25) & kWord);
+    break;
+  case kScaleUp:
+    word = static_cast<std::uint32_t>((value >> 23) & kWord);
+    break;
+  default:
+    word = static_cast<std::uint32_t>((value >> 24) & kWord);
+    break;
   }
   const std::uint32_t extension = accumulator_part(which, 2);
   limited = !((extension == 0 && word < kWordSign) || (extension == 0xff && word >= kWordSign));
@@ -406,23 +411,38 @@ std::uint32_t Dsp56001::register_value(int number) const {
   case kX0:
   case kX1:
   case kY0:
-  case kY1: return input_[static_cast<std::size_t>(number - kX0)];
-  case kA0: return accumulator_part(0, 0);
-  case kB0: return accumulator_part(1, 0);
-  case kA2: return accumulator_part(0, 2);
-  case kB2: return accumulator_part(1, 2);
+  case kY1:
+    return input_[static_cast<std::size_t>(number - kX0)];
+  case kA0:
+    return accumulator_part(0, 0);
+  case kB0:
+    return accumulator_part(1, 0);
+  case kA2:
+    return accumulator_part(0, 2);
+  case kB2:
+    return accumulator_part(1, 2);
   case kA:
-  case kA1: return accumulator_part(0, 1);
+  case kA1:
+    return accumulator_part(0, 1);
   case kB:
-  case kB1: return accumulator_part(1, 1);
-  case kSr: return status_;
-  case kOmr: return mode_;
-  case kSp: return stack_pointer_;
-  case kSsh: return stack_[0][stack_pointer_ & 0x0fU];
-  case kSsl: return stack_[1][stack_pointer_ & 0x0fU];
-  case kLa: return loop_address_;
-  case kLc: return loop_count_ & 0xffff;
-  default: break;
+  case kB1:
+    return accumulator_part(1, 1);
+  case kSr:
+    return status_;
+  case kOmr:
+    return mode_;
+  case kSp:
+    return stack_pointer_;
+  case kSsh:
+    return stack_[0][stack_pointer_ & 0x0fU];
+  case kSsl:
+    return stack_[1][stack_pointer_ & 0x0fU];
+  case kLa:
+    return loop_address_;
+  case kLc:
+    return loop_count_ & 0xffff;
+  default:
+    break;
   }
   if (number >= kR0 && number < kM0 + 8) {
     return address_[static_cast<std::size_t>(number - kR0)];
@@ -430,9 +450,7 @@ std::uint32_t Dsp56001::register_value(int number) const {
   return 0;
 }
 
-void Dsp56001::set_register(int number, std::uint32_t value) {
-  write_register(number, value, false);
-}
+void Dsp56001::set_register(int number, std::uint32_t value) { write_register(number, value, false); }
 
 std::uint32_t Dsp56001::read_source(int number) {
   if (number == kA || number == kB) {
@@ -461,17 +479,39 @@ void Dsp56001::write_register(int number, std::uint32_t value, bool delayed) {
   case kX0:
   case kX1:
   case kY0:
-  case kY1: input_[static_cast<std::size_t>(number - kX0)] = value & kWord; return;
-  case kA0: set_accumulator_part(0, 0, value); return;
-  case kB0: set_accumulator_part(1, 0, value); return;
-  case kA2: set_accumulator_part(0, 2, value); return;
-  case kB2: set_accumulator_part(1, 2, value); return;
-  case kA1: set_accumulator_part(0, 1, value); return;
-  case kB1: set_accumulator_part(1, 1, value); return;
-  case kA: load_accumulator(0, value & kWord); return;
-  case kB: load_accumulator(1, value & kWord); return;
-  case kSr: status_ = static_cast<std::uint16_t>(value & kStatusWritable); return;
-  case kOmr: mode_ = static_cast<std::uint8_t>(value & kModeWritable); return;
+  case kY1:
+    input_[static_cast<std::size_t>(number - kX0)] = value & kWord;
+    return;
+  case kA0:
+    set_accumulator_part(0, 0, value);
+    return;
+  case kB0:
+    set_accumulator_part(1, 0, value);
+    return;
+  case kA2:
+    set_accumulator_part(0, 2, value);
+    return;
+  case kB2:
+    set_accumulator_part(1, 2, value);
+    return;
+  case kA1:
+    set_accumulator_part(0, 1, value);
+    return;
+  case kB1:
+    set_accumulator_part(1, 1, value);
+    return;
+  case kA:
+    load_accumulator(0, value & kWord);
+    return;
+  case kB:
+    load_accumulator(1, value & kWord);
+    return;
+  case kSr:
+    status_ = static_cast<std::uint16_t>(value & kStatusWritable);
+    return;
+  case kOmr:
+    mode_ = static_cast<std::uint8_t>(value & kModeWritable);
+    return;
   case kSp:
     if ((stack_pointer_ & (kStackError | kStackUnderflow)) == 0 && (value & (kStackError | kStackUnderflow)) != 0) {
       raise(kInterruptStack, true);
@@ -480,15 +520,22 @@ void Dsp56001::write_register(int number, std::uint32_t value, bool delayed) {
       stack_pointer_ = static_cast<std::uint8_t>(value & 0x3f);
     }
     return;
-  case kSsh: push(static_cast<std::uint16_t>(value), 0, true); return;
+  case kSsh:
+    push(static_cast<std::uint16_t>(value), 0, true);
+    return;
   case kSsl: {
     const std::size_t top = stack_pointer_ & 0x0fU;
     stack_[1][top] = top == 0 ? std::uint16_t{0} : static_cast<std::uint16_t>(value);
     return;
   }
-  case kLa: loop_address_ = static_cast<std::uint16_t>(value); return;
-  case kLc: loop_count_ = value & 0xffff; return;
-  default: break;
+  case kLa:
+    loop_address_ = static_cast<std::uint16_t>(value);
+    return;
+  case kLc:
+    loop_count_ = value & 0xffff;
+    return;
+  default:
+    break;
   }
   if (number >= kR0 && number < kM0 + 8) {
     std::uint16_t& stored = address_[static_cast<std::size_t>(number - kR0)];
@@ -595,11 +642,20 @@ bool Dsp56001::effective_address(int mode, std::uint16_t& address) {
   const std::uint16_t modulo = address_register(kM0 + number);
   address = base;
   switch ((mode >> 3) & 7) {
-  case 0: update_address(number, base, -offset, modulo); break;
-  case 1: update_address(number, base, offset, modulo); break;
-  case 2: update_address(number, base, -1, modulo); break;
-  case 3: update_address(number, base, 1, modulo); break;
-  case 4: break;
+  case 0:
+    update_address(number, base, -offset, modulo);
+    break;
+  case 1:
+    update_address(number, base, offset, modulo);
+    break;
+  case 2:
+    update_address(number, base, -1, modulo);
+    break;
+  case 3:
+    update_address(number, base, 1, modulo);
+    break;
+  case 4:
+    break;
   case 5: {
     instruction_clocks_ += 2;
     const std::uint16_t kept = address_[static_cast<std::size_t>(number)];
@@ -633,14 +689,30 @@ bool Dsp56001::condition(int code) const {
   const bool normalized = (status_ & (kUnnormalized | kExtension)) == 0;
   bool met = false;
   switch (code & 7) {
-  case 0: met = (status_ & kCarry) == 0; break;           // CC (HS)
-  case 1: met = negative == overflow; break;              // GE
-  case 2: met = !zero; break;                             // NE
-  case 3: met = !negative; break;                         // PL
-  case 4: met = !(zero || normalized); break;             // NN
-  case 5: met = (status_ & kExtension) == 0; break;       // EC
-  case 6: met = (status_ & kLimit) == 0; break;           // LC
-  default: met = !(zero || negative != overflow); break;  // GT
+  case 0:
+    met = (status_ & kCarry) == 0;
+    break; // CC (HS)
+  case 1:
+    met = negative == overflow;
+    break; // GE
+  case 2:
+    met = !zero;
+    break; // NE
+  case 3:
+    met = !negative;
+    break; // PL
+  case 4:
+    met = !(zero || normalized);
+    break; // NN
+  case 5:
+    met = (status_ & kExtension) == 0;
+    break; // EC
+  case 6:
+    met = (status_ & kLimit) == 0;
+    break; // LC
+  default:
+    met = !(zero || negative != overflow);
+    break; // GT
   }
   return (code & 8) != 0 ? !met : met;
 }
@@ -657,10 +729,17 @@ void Dsp56001::set_flags(std::int64_t value) {
   unsigned flags = status_ & ~static_cast<unsigned>(kExtension | kUnnormalized | kNegative | kZero);
   int point = 47;
   switch (status_ & (kScaleDown | kScaleUp)) {
-  case 0: break;
-  case kScaleDown: point = 48; break;
-  case kScaleUp: point = 46; break;
-  default: status_ = static_cast<std::uint16_t>(flags); return;
+  case 0:
+    break;
+  case kScaleDown:
+    point = 48;
+    break;
+  case kScaleUp:
+    point = 46;
+    break;
+  default:
+    status_ = static_cast<std::uint16_t>(flags);
+    return;
   }
   const std::int64_t top = value >> point;
   if (top != 0 && top != -1) {
@@ -775,9 +854,12 @@ void Dsp56001::alu() {
   };
   const std::int64_t carry = status_ & kCarry;
   switch (operation & 0x37) {
-  case 0x00: break; // MOVE
-  case 0x01: target = other; break; // TFR
-  case 0x02: {                      // ADDR
+  case 0x00:
+    break; // MOVE
+  case 0x01:
+    target = other;
+    break;     // TFR
+  case 0x02: { // ADDR
     const std::int64_t shifted = shift_right(target, flags);
     finish_arithmetic(which, add(shifted, other, flags), flags, true);
     break;
@@ -786,8 +868,10 @@ void Dsp56001::alu() {
     set_flags(target);
     set_flag(kOverflow, false);
     break;
-  case 0x05: finish_arithmetic(which, subtract(target, other, flags), flags, false); break; // CMP
-  case 0x06: {                                                                             // SUBR
+  case 0x05:
+    finish_arithmetic(which, subtract(target, other, flags), flags, false);
+    break;     // CMP
+  case 0x06: { // SUBR
     const std::int64_t shifted = shift_right(target, flags);
     finish_arithmetic(which, subtract(shifted, other, flags), flags, true);
     break;
@@ -798,8 +882,10 @@ void Dsp56001::alu() {
     finish_arithmetic(which, subtract(left, right, flags), flags, false);
     break;
   }
-  case 0x10: finish_arithmetic(which, add(target, other, flags), flags, true); break; // ADD
-  case 0x11:                                                                          // RND
+  case 0x10:
+    finish_arithmetic(which, add(target, other, flags), flags, true);
+    break;   // ADD
+  case 0x11: // RND
     target = round(target);
     set_flags(target);
     break;
@@ -812,8 +898,10 @@ void Dsp56001::alu() {
     target = 0;
     status_ = static_cast<std::uint16_t>((status_ & ~(kExtension | kNegative | kOverflow)) | kUnnormalized | kZero);
     break;
-  case 0x14: finish_arithmetic(which, subtract(target, other, flags), flags, true); break; // SUB
-  case 0x16: {                                                                            // SUBL
+  case 0x14:
+    finish_arithmetic(which, subtract(target, other, flags), flags, true);
+    break;     // SUB
+  case 0x16: { // SUBL
     const std::int64_t shifted = shift_left(target, flags);
     finish_arithmetic(which, subtract(shifted, other, flags), flags, true);
     break;
@@ -823,7 +911,9 @@ void Dsp56001::alu() {
     set_logical_flags(which);
     break;
   case 0x20:
-  case 0x30: finish_arithmetic(which, add(target, pair(), flags), flags, true); break; // ADD X or Y
+  case 0x30:
+    finish_arithmetic(which, add(target, pair(), flags), flags, true);
+    break; // ADD X or Y
   case 0x21:
   case 0x31: { // ADC
     std::int64_t sum = add(target, pair(), flags);
@@ -844,7 +934,9 @@ void Dsp56001::alu() {
     break;
   }
   case 0x24:
-  case 0x34: finish_arithmetic(which, subtract(target, pair(), flags), flags, true); break; // SUB X or Y
+  case 0x34:
+    finish_arithmetic(which, subtract(target, pair(), flags), flags, true);
+    break; // SUB X or Y
   case 0x25:
   case 0x35: { // SBC
     std::int64_t difference = subtract(target, pair(), flags);
@@ -883,7 +975,9 @@ void Dsp56001::alu() {
     set_logical_flags(which);
     break;
   }
-  default: raise(kInterruptIllegal, true); break;
+  default:
+    raise(kInterruptIllegal, true);
+    break;
   }
 }
 
@@ -895,8 +989,12 @@ void Dsp56001::alu_register_group(int operation, int which) {
   const std::int64_t source = sign_extend_24(word) * (std::int64_t{1} << 24);
   std::uint16_t flags = 0;
   switch (operation & 7) {
-  case 0: finish_arithmetic(which, add(target, source, flags), flags, true); break;
-  case 1: load_accumulator(which, word); break;
+  case 0:
+    finish_arithmetic(which, add(target, source, flags), flags, true);
+    break;
+  case 1:
+    load_accumulator(which, word);
+    break;
   case 2:
     set_accumulator_part(which, 1, accumulator_part(which, 1) | word);
     set_logical_flags(which);
@@ -905,8 +1003,12 @@ void Dsp56001::alu_register_group(int operation, int which) {
     set_accumulator_part(which, 1, accumulator_part(which, 1) ^ word);
     set_logical_flags(which);
     break;
-  case 4: finish_arithmetic(which, subtract(target, source, flags), flags, true); break;
-  case 5: finish_arithmetic(which, subtract(target, source, flags), flags, false); break;
+  case 4:
+    finish_arithmetic(which, subtract(target, source, flags), flags, true);
+    break;
+  case 5:
+    finish_arithmetic(which, subtract(target, source, flags), flags, false);
+    break;
   case 6:
     set_accumulator_part(which, 1, accumulator_part(which, 1) & word);
     set_logical_flags(which);
@@ -926,9 +1028,8 @@ void Dsp56001::alu_multiply() {
     std::uint8_t right;
   };
   // Indexes of input_: X0, X1, Y0, Y1.
-  static constexpr std::array<Factors, 8> kFactors = {
-      Factors{0, 0}, Factors{2, 2}, Factors{1, 0}, Factors{3, 2},
-      Factors{0, 3}, Factors{2, 0}, Factors{1, 2}, Factors{3, 1}};
+  static constexpr std::array<Factors, 8> kFactors = {Factors{0, 0}, Factors{2, 2}, Factors{1, 0}, Factors{3, 2},
+                                                      Factors{0, 3}, Factors{2, 0}, Factors{1, 2}, Factors{3, 1}};
   const Factors factors = kFactors[(instruction_ >> 4) & 7];
   const std::size_t which = (instruction_ >> 3) & 1;
   std::int64_t value = sign_extend_24(input_[factors.left]) * sign_extend_24(input_[factors.right]) * 2;
@@ -952,7 +1053,9 @@ void Dsp56001::alu_multiply() {
 void Dsp56001::execute_move_parallel() {
   const std::uint32_t instruction = instruction_;
   switch (instruction >> 20) {
-  case 0x1: move_register_and_memory(); return;
+  case 0x1:
+    move_register_and_memory();
+    return;
   case 0x2:
     if ((instruction & 0xffff00) == 0x200000) {
       alu();
@@ -990,8 +1093,12 @@ void Dsp56001::execute_move_parallel() {
     return;
   case 0x5:
   case 0x6:
-  case 0x7: move_single(); return;
-  default: move_double(); return;
+  case 0x7:
+    move_single();
+    return;
+  default:
+    move_double();
+    return;
   }
 }
 
@@ -1187,9 +1294,7 @@ void Dsp56001::move_double() {
 // --- The other instructions ---------------------------------------------------------------------------------------
 
 // Not an instruction: the chip takes the illegal instruction interrupt.
-void Dsp56001::undefined() {
-  raise(kInterruptIllegal, true);
-}
+void Dsp56001::undefined() { raise(kInterruptIllegal, true); }
 
 void Dsp56001::jump(std::uint16_t address) {
   pc_ = address;
@@ -1243,15 +1348,22 @@ void Dsp56001::execute_control() {
       case 0:
         status_ = static_cast<std::uint16_t>(is_or ? status_ | (value << 8) : status_ & ((value << 8) | 0xff));
         break;
-      case 1: status_ = static_cast<std::uint16_t>(is_or ? status_ | value : status_ & (0xff00 | value)); break;
-      case 2: mode_ = static_cast<std::uint8_t>((is_or ? mode_ | value : mode_ & value) & kModeWritable); break;
-      default: undefined(); break;
+      case 1:
+        status_ = static_cast<std::uint16_t>(is_or ? status_ | value : status_ & (0xff00 | value));
+        break;
+      case 2:
+        mode_ = static_cast<std::uint8_t>((is_or ? mode_ | value : mode_ & value) & kModeWritable);
+        break;
+      default:
+        undefined();
+        break;
       }
       return;
     }
     switch (instruction) {
-    case 0x000000: return; // NOP
-    case 0x000004:         // RTI
+    case 0x000000:
+      return;      // NOP
+    case 0x000004: // RTI
       pop(high, low);
       jump(high);
       status_ = low;
@@ -1285,8 +1397,10 @@ void Dsp56001::execute_control() {
       write_peripheral(0, kSciClock, 0);
       instruction_clocks_ += 2;
       return;
-    case 0x000086: waiting_ = true; return; // WAIT, until an interrupt
-    case 0x000087:                          // STOP, until a reset
+    case 0x000086:
+      waiting_ = true;
+      return;      // WAIT, until an interrupt
+    case 0x000087: // STOP, until a reset
       waiting_ = true;
       stopped_ = true;
       return;
@@ -1297,7 +1411,9 @@ void Dsp56001::execute_control() {
       loop_address_ = high;
       loop_count_ = low;
       return;
-    default: undefined(); return;
+    default:
+      undefined();
+      return;
     }
 
   case 0x01: {
@@ -1306,8 +1422,7 @@ void Dsp56001::execute_control() {
     std::uint16_t flags = 0;
     if ((instruction & 0xffc0) == 0x8040) { // DIV: one bit of a quotient
       static constexpr std::array<std::size_t, 4> kInputs = {0, 2, 1, 3};
-      const std::int64_t divisor =
-          sign_extend_24(input_[kInputs[(instruction >> 4) & 3]]) * (std::int64_t{1} << 24);
+      const std::int64_t divisor = sign_extend_24(input_[kInputs[(instruction >> 4) & 3]]) * (std::int64_t{1} << 24);
       const bool differ = (target < 0) != (divisor < 0);
       std::int64_t value = shift_left(target, flags);
       std::uint16_t unused = 0;
@@ -1480,7 +1595,9 @@ void Dsp56001::execute_control() {
   }
 
   case 0x0a:
-  case 0x0b: execute_bit_or_jump(); return;
+  case 0x0b:
+    execute_bit_or_jump();
+    return;
 
   case 0x0c:
   case 0x0d: // JMP and JSR to a twelve-bit address
@@ -1724,7 +1841,9 @@ void Dsp56001::service_interrupts() {
   }
   if (interrupt_state_ == InterruptState::kFast) {
     switch (interrupt_stage_) {
-    case 5: --interrupt_stage_; return;
+    case 5:
+      --interrupt_stage_;
+      return;
     case 4:
       interrupt_return_ = pc_;
       pc_ = interrupt_vector_;
@@ -1748,8 +1867,12 @@ void Dsp56001::service_interrupts() {
       }
       --interrupt_stage_;
       return;
-    case 1: --interrupt_stage_; return;
-    default: interrupt_state_ = InterruptState::kNone; break;
+    case 1:
+      --interrupt_stage_;
+      return;
+    default:
+      interrupt_state_ = InterruptState::kNone;
+      break;
     }
   }
   if ((interrupt_pending_ & (kUnmaskable | (interrupt_enabled_ & interrupt_mask_))) != 0) {
@@ -1901,9 +2024,13 @@ void Dsp56001::write_host(int reg, std::uint8_t value) {
     }
     raise(kInterruptHostCommand, (value & 0x80) != 0);
     break;
-  case kIvr: host_[kIvr] = value; break;
+  case kIvr:
+    host_[kIvr] = value;
+    break;
   case kHigh:
-  case kMiddle: host_write_[static_cast<std::size_t>((reg & 7) - kHigh)] = value; break;
+  case kMiddle:
+    host_write_[static_cast<std::size_t>((reg & 7) - kHigh)] = value;
+    break;
   case kLow:
     host_write_[2] = value;
     if (!running_) {
@@ -1920,7 +2047,8 @@ void Dsp56001::write_host(int reg, std::uint8_t value) {
     update_host_request();
     update_host_ready();
     break;
-  default: break; // the ISR and the unused register can only be read
+  default:
+    break; // the ISR and the unused register can only be read
   }
 }
 
@@ -1956,9 +2084,7 @@ void Dsp56001::write_port_c(std::uint32_t value) {
   }
 }
 
-bool Dsp56001::take_receive_request() {
-  return std::exchange(receive_request_, false);
-}
+bool Dsp56001::take_receive_request() { return std::exchange(receive_request_, false); }
 
 void Dsp56001::transmit_frame_sync(bool first) {
   std::uint32_t& status = peripheral_[0][kSsiStatus];

@@ -450,12 +450,21 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (starts(d, "RSY")) {
     return {"atarist"};
   }
-  if ((ext == "prg" || ext == "tos") && starts(d, "\x60\x1A") && d.size() >= 28 && d[2] == 0) {
-    // A TOS program: its text's and its data's lengths are in the file, big-endian. A C64's could begin with the same
-    // two bytes, a load address of 1A60h.
-    const auto text = static_cast<std::uint64_t>(d[3]) << 16 | static_cast<std::uint64_t>(d[4]) << 8 | d[5];
-    if (text != 0 && text + 28 <= size) {
-      return {"atarist"};
+  if (ext == "prg" || ext == "tos") {
+    // A TOS program: 601Ah, then the lengths of its text, data and symbols, which the file has room for. A Commodore's
+    // PRG begins with its load address, so one for 1A60h has the same first two bytes and seldom the rest.
+    if (starts(d, "\x60\x1A") && d.size() >= 28) {
+      const auto length = [&](std::size_t at) {
+        std::uint64_t value = 0;
+        for (std::size_t i = 0; i < 4; ++i) {
+          value = value << 8 | d[at + i];
+        }
+        return value;
+      };
+      const auto text = length(2);
+      if (text != 0 && 28 + text + length(6) + length(14) <= size) {
+        return {"atarist"};
+      }
     }
   }
   if (d.size() >= 16 && d[0] == 0x96 && d[1] == 0x02 && ((d[4] == 128 && d[5] == 0) || (d[4] == 0 && d[5] <= 2))) { // ATR
@@ -590,7 +599,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"adz", {"amiga"}},
       {"dms", {"amiga"}},
       {"st", {"atarist"}},
-      {"tos", {"falcon030", "atari030"}},
+      {"tos", {"atarist", "falcon030", "atari030"}},
       {"msa", {"atarist"}},
       {"stx", {"atarist"}},
       {"ssd", {"bbcmicro", "electron"}},

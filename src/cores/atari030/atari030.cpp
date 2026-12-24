@@ -82,8 +82,8 @@ constexpr int kAciaEnd = 0xfc08;
 constexpr int kAciaSpace = 0xfc10;
 
 // Waits, in the 68030's clocks beyond the two that Moira's tables have for a bus cycle. The ST RAM gives the processor
-// a turn every 250 ns, between the shifter's; the TT RAM is page-mode memory of its own on the 32 MHz bus, and quick for
-// the rest of a burst (Atari's TT030 Hardware Reference Manual describes both; the counts are estimates from it).
+// a turn every 250 ns, between the shifter's; the TT RAM is page-mode memory of its own on the 32 MHz bus, and quick
+// for the rest of a burst (Atari's TT030 Hardware Reference Manual describes both; the counts are estimates from it).
 constexpr int kRamTurn = 8;
 constexpr int kRamWait = 2;
 constexpr int kTtRamWait = 5;
@@ -93,10 +93,10 @@ constexpr int kCartridgeWait = 14;
 constexpr int kAcknowledge = 24; // an interrupt's vector, over the 8 MHz bus
 
 // The board's side, in its own cycles.
-constexpr int kChunk = 32;     // the parts that count time are never further behind than this
-constexpr int kBusyChunk = 8;  // while a hard disk sends its bytes
-constexpr int kIoWait = 4;     // a bus cycle on the 8 MHz side
-constexpr int kChipWait = 4;   // the MFPs, the DMA chip and the YM2149 hold the processor for another
+constexpr int kChunk = 32;    // the parts that count time are never further behind than this
+constexpr int kBusyChunk = 8; // while a hard disk sends its bytes
+constexpr int kIoWait = 4;    // a bus cycle on the 8 MHz side
+constexpr int kChipWait = 4;  // the MFPs, the DMA chip and the YM2149 hold the processor for another
 constexpr int kEClock = 10;
 constexpr int kAciaWait = 6;
 

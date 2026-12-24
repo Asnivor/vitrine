@@ -226,10 +226,10 @@ TEST_CASE("DSP56001: the host port loads a program and talks to it", "[dsp56001]
 }
 
 TEST_CASE("DSP56001: host commands interrupt, fast and long", "[dsp56001]") {
-  Rig rig{0x08f4bf, 0x000c00, // movep #$000c00,x:<<$ffff: the host's interrupts at the highest level
-          0x08f4a8, 0x000004, // movep #$000004,x:<<$ffe8: commands interrupt
-          0x00fcb8,           // andi #$fc,mr
-          0x0c0005};          // jmp *
+  Rig rig{0x08f4bf, 0x000c00,            // movep #$000c00,x:<<$ffff: the host's interrupts at the highest level
+          0x08f4a8, 0x000004,            // movep #$000004,x:<<$ffe8: commands interrupt
+          0x00fcb8,                      // andi #$fc,mr
+          0x0c0005};                     // jmp *
   rig.write(0x24, {0x380700, kNop});     // move #7,n0
   rig.write(0x26, {0x0d0040, kNop});     // jsr $40
   rig.write(0x40, {0x390900, 0x000004}); // move #9,n1; rti
@@ -249,7 +249,7 @@ TEST_CASE("DSP56001: host commands interrupt, fast and long", "[dsp56001]") {
 
 TEST_CASE("DSP56001: WAIT sleeps until an interrupt", "[dsp56001]") {
   Rig rig{0x08f4bf, 0x000c00, 0x08f4a8, 0x000004, 0x00fcb8,
-          0x000086,           // wait
+          0x000086,            // wait
           0x3a0100, 0x0c0007}; // move #1,n2; jmp *
   rig.write(0x24, {0x380700, kNop});
   rig.chip->run(500);
@@ -261,11 +261,11 @@ TEST_CASE("DSP56001: WAIT sleeps until an interrupt", "[dsp56001]") {
 }
 
 TEST_CASE("DSP56001: the serial port sends and receives sixteen-bit words", "[dsp56001]") {
-  Rig rig{0x08f4ac, 0x004000,  // movep #$004000,x:<<$ffec: sixteen bits
-          0x08f4ad, 0x003800,  // movep #$003800,x:<<$ffed: both directions, network mode
-          0x08c42f,            // movep x0,x:<<$ffef
-          0x0aae87, 0x000005,  // jclr #7,x:<<$ffee,*
-          0x08452f,            // movep x:<<$ffef,x1
+  Rig rig{0x08f4ac, 0x004000, // movep #$004000,x:<<$ffec: sixteen bits
+          0x08f4ad, 0x003800, // movep #$003800,x:<<$ffed: both directions, network mode
+          0x08c42f,           // movep x0,x:<<$ffef
+          0x0aae87, 0x000005, // jclr #7,x:<<$ffee,*
+          0x08452f,           // movep x:<<$ffef,x1
           0x0c0008};
   rig.chip->set_register(Dsp56001::kX0, 0x123400);
   rig.chip->run(100);

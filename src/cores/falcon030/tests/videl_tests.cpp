@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-#include "cores/falcon030/videl.h"
-
 #include "cores/atari030/clocks.h"
+#include "cores/falcon030/videl.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -78,9 +77,7 @@ struct Bench {
       length = now - start;
     }
   }
-  [[nodiscard]] std::uint32_t pixel(int x, int y) const {
-    return videl.view().row(y)[static_cast<std::size_t>(x)];
-  }
+  [[nodiscard]] std::uint32_t pixel(int x, int y) const { return videl.view().row(y)[static_cast<std::size_t>(x)]; }
 };
 constexpr std::uint32_t kRed = 0xffff0000;
 constexpr std::uint32_t kBlue = 0xff0000ff;
@@ -91,8 +88,8 @@ TEST_CASE("Videl: 640 x 480 in 16 colours on a VGA monitor", "[falcon030]") {
   Bench bench(Monitor::kVga);
   bench.colour(0, 0xff000000);
   bench.colour(1, 0x000000ff);
-  bench.ram[0] = 0x80;                  // the first pixel
-  bench.ram[480 * 320 - 7] = 0x01;      // and the last
+  bench.ram[0] = 0x80;             // the first pixel
+  bench.ram[480 * 320 - 7] = 0x01; // and the last
   bench.set(kVga16, 0);
   CHECK(bench.videl.line_rate() == 3146875);
   CHECK(bench.videl.field_rate() == 5994);
@@ -110,7 +107,7 @@ TEST_CASE("Videl: 640 x 480 in 16 colours on a VGA monitor", "[falcon030]") {
 
 TEST_CASE("Videl: true colour, its lines and pixels doubled", "[falcon030]") {
   Bench bench(Monitor::kVga);
-  bench.ram[2] = 0xf8; // the second pixel of 320
+  bench.ram[2] = 0xf8;   // the second pixel of 320
   bench.ram[641] = 0x1f; // and the first of the second line
   bench.set(kVgaTrue, 0x100);
   CHECK(bench.pixel(34, 24) == kRed);

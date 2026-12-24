@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-#include "cores/atari030/tt_video.h"
-
 #include "cores/atari030/clocks.h"
+#include "cores/atari030/tt_video.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -98,9 +97,9 @@ TEST_CASE("TT low shows eight planes in 256 colours, each pixel twice as wide", 
   Bench bench;
   bench.video.write(kMode, 7);
   bench.colour(0x81, 0xf80);
-  bench.ram[0] = 0x80;      // the first pixel: plane 0...
-  bench.ram[14] = 0x80;     // ...and plane 7
-  bench.ram[320 + 1] = 1;   // the sixteenth pixel of the second line
+  bench.ram[0] = 0x80;    // the first pixel: plane 0...
+  bench.ram[14] = 0x80;   // ...and plane 7
+  bench.ram[320 + 1] = 1; // the sixteenth pixel of the second line
   bench.colour(1, 0x00f);
   bench.field();
   bench.field();

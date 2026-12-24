@@ -150,7 +150,7 @@ void Disks::burst() {
 
 std::span<const emu::MediaSlot> Disks::slots() const {
   static const emu::MediaSlot kSlots[] = {
-      {"drive_a", "Drive A", {"st", "msa", "dim", "stx", "ipf", "scp", "hfe", "prg"}},
+      {"drive_a", "Drive A", {"st", "msa", "dim", "stx", "ipf", "scp", "hfe", "prg", "tos"}},
       {"drive_b", "Drive B", {"st", "msa", "dim", "stx", "ipf", "scp", "hfe"}},
       {"hard_disk", "Hard disk", {"hd", "ahd", "img"}},
       {"hard_disk_2", "Second hard disk", {"hd", "ahd", "img"}},

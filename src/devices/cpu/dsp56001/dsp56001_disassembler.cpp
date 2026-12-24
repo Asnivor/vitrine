@@ -15,10 +15,10 @@ namespace vitrine::devices {
 namespace {
 
 constexpr std::array<const char*, 64> kRegisters = {
-    "?",  "?",  "?",  "?",  "x0", "x1", "y0", "y1", "a0", "b0", "a2",  "b2",  "a1", "b1", "a",   "b",
-    "r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7", "n0", "n1", "n2",  "n3",  "n4", "n5", "n6",  "n7",
-    "m0", "m1", "m2", "m3", "m4", "m5", "m6", "m7", "?",  "?",  "?",   "?",   "?",  "?",  "?",   "?",
-    "?",  "?",  "?",  "?",  "?",  "?",  "?",  "?",  "?",  "sr", "omr", "sp",  "ssh", "ssl", "la", "lc"};
+    "?",  "?",  "?",  "?",  "x0", "x1", "y0", "y1", "a0", "b0", "a2",  "b2", "a1",  "b1",  "a",  "b",
+    "r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7", "n0", "n1", "n2",  "n3", "n4",  "n5",  "n6", "n7",
+    "m0", "m1", "m2", "m3", "m4", "m5", "m6", "m7", "?",  "?",  "?",   "?",  "?",   "?",   "?",  "?",
+    "?",  "?",  "?",  "?",  "?",  "?",  "?",  "?",  "?",  "sr", "omr", "sp", "ssh", "ssl", "la", "lc"};
 constexpr std::array<const char*, 16> kConditions = {"cc", "ge", "ne", "pl", "nn", "ec", "lc", "gt",
                                                      "cs", "lt", "eq", "mi", "nr", "es", "ls", "le"};
 constexpr std::array<const char*, 4> kInputs = {"x0", "y0", "x1", "y1"};
@@ -30,9 +30,7 @@ std::string hex(std::uint32_t value, int digits) {
   return text.data();
 }
 
-std::string name(std::uint32_t number) {
-  return kRegisters[number & 0x3f];
-}
+std::string name(std::uint32_t number) { return kRegisters[number & 0x3f]; }
 
 struct Decoder {
   std::uint32_t instruction = 0;
@@ -42,14 +40,23 @@ struct Decoder {
   std::string address(std::uint32_t mode) {
     const std::string n = std::to_string(mode & 7);
     switch ((mode >> 3) & 7) {
-    case 0: return "(r" + n + ")-n" + n;
-    case 1: return "(r" + n + ")+n" + n;
-    case 2: return "(r" + n + ")-";
-    case 3: return "(r" + n + ")+";
-    case 4: return "(r" + n + ")";
-    case 5: return "(r" + n + "+n" + n + ")";
-    case 6: words = 2; return ((mode & 7) != 0 ? "#" : "") + hex(following, (mode & 7) != 0 ? 6 : 4);
-    default: return "-(r" + n + ")";
+    case 0:
+      return "(r" + n + ")-n" + n;
+    case 1:
+      return "(r" + n + ")+n" + n;
+    case 2:
+      return "(r" + n + ")-";
+    case 3:
+      return "(r" + n + ")+";
+    case 4:
+      return "(r" + n + ")";
+    case 5:
+      return "(r" + n + "+n" + n + ")";
+    case 6:
+      words = 2;
+      return ((mode & 7) != 0 ? "#" : "") + hex(following, (mode & 7) != 0 ? 6 : 4);
+    default:
+      return "-(r" + n + ")";
     }
   }
 
@@ -72,11 +79,10 @@ struct Decoder {
       static constexpr std::array<const char*, 8> kNames = {"add", "tfr", "or", "eor", "sub", "cmp", "and", "cmpm"};
       return std::string(kNames[op & 7]) + " " + kInputs[(op >> 4) & 3] + "," + target;
     }
-    static constexpr std::array<const char*, 32> kNames = {
-        "move", "tfr", "addr", "tst", "?",   "cmp", "subr", "cmpm",
-        "add",  "rnd", "addl", "clr", "sub", "?",   "subl", "not",
-        "add",  "adc", "asr",  "lsr", "sub", "sbc", "abs",  "ror",
-        "add",  "adc", "asl",  "lsl", "sub", "sbc", "neg",  "rol"};
+    static constexpr std::array<const char*, 32> kNames = {"move", "tfr", "addr", "tst", "?",   "cmp", "subr", "cmpm",
+                                                           "add",  "rnd", "addl", "clr", "sub", "?",   "subl", "not",
+                                                           "add",  "adc", "asr",  "lsr", "sub", "sbc", "abs",  "ror",
+                                                           "add",  "adc", "asl",  "lsl", "sub", "sbc", "neg",  "rol"};
     const std::uint32_t index = ((op >> 1) & 0x18) | (op & 7);
     const std::string operation = kNames[index];
     if (index == 0) {
@@ -86,8 +92,8 @@ struct Decoder {
       return operation + (index >= 24 ? " y," : " x,") + target;
     }
     // TFR, ADDR, CMP, SUBR, CMPM, ADD, ADDL, SUB and SUBL take the other accumulator.
-    const bool two = index == 1 || index == 2 || (index >= 5 && index <= 8) || index == 10 || index == 12 ||
-                     index == 14;
+    const bool two =
+        index == 1 || index == 2 || (index >= 5 && index <= 8) || index == 10 || index == 12 || index == 14;
     return operation + " " + (two ? other + "," : "") + target;
   }
 
@@ -123,7 +129,8 @@ struct Decoder {
         return name((i >> 13) & 0x1f) + "," + name((i >> 8) & 0x1f);
       }
       [[fallthrough]];
-    case 0x3: return "#" + hex((i >> 8) & 0xff, 2) + "," + name((i >> 16) & 0x1f);
+    case 0x3:
+      return "#" + hex((i >> 8) & 0xff, 2) + "," + name((i >> 16) & 0x1f);
     case 0x4:
       if ((i & 0xf40000) == 0x400000) {
         static constexpr std::array<const char*, 8> kLong = {"a10", "b10", "x", "y", "a", "b", "ab", "ba"};
@@ -166,10 +173,18 @@ struct Decoder {
     const char* space = (i & 0x40) != 0 ? "y" : "x";
     std::string operand;
     switch (place) {
-    case 0: operand = std::string(space) + ":" + hex(mode, 2); break;
-    case 1: operand = memory(space, mode); break;
-    case 2: operand = std::string(space) + ":<<" + hex(0xffc0 + mode, 4); break;
-    default: operand = name(mode); break;
+    case 0:
+      operand = std::string(space) + ":" + hex(mode, 2);
+      break;
+    case 1:
+      operand = memory(space, mode);
+      break;
+    case 2:
+      operand = std::string(space) + ":<<" + hex(0xffc0 + mode, 4);
+      break;
+    default:
+      operand = name(mode);
+      break;
     }
     const std::string bit = "#" + std::to_string(i & 0x1f) + ",";
     if (is_jump) {
@@ -194,16 +209,26 @@ struct Decoder {
         return std::string(column == 7 ? "ori #" : "andi #") + hex((i >> 8) & 0xff, 2) + "," + kModeRegisters[i & 3];
       }
       switch (i) {
-      case 0x00: return "nop";
-      case 0x04: return "rti";
-      case 0x05: return "illegal";
-      case 0x06: return "swi";
-      case 0x0c: return "rts";
-      case 0x84: return "reset";
-      case 0x86: return "wait";
-      case 0x87: return "stop";
-      case 0x8c: return "enddo";
-      default: return unknown;
+      case 0x00:
+        return "nop";
+      case 0x04:
+        return "rti";
+      case 0x05:
+        return "illegal";
+      case 0x06:
+        return "swi";
+      case 0x0c:
+        return "rts";
+      case 0x84:
+        return "reset";
+      case 0x86:
+        return "wait";
+      case 0x87:
+        return "stop";
+      case 0x8c:
+        return "enddo";
+      default:
+        return unknown;
       }
     case 0x01:
       if ((i & 0xffc0) == 0x8040) {
@@ -283,9 +308,12 @@ struct Decoder {
       return "movep " + transfer(load, place, peripheral);
     }
     case 0x0a:
-    case 0x0b: return bit_or_jump();
-    case 0x0c: return "jmp " + hex(i & 0x0fff, 4);
-    case 0x0d: return "jsr " + hex(i & 0x0fff, 4);
+    case 0x0b:
+      return bit_or_jump();
+    case 0x0c:
+      return "jmp " + hex(i & 0x0fff, 4);
+    case 0x0d:
+      return "jsr " + hex(i & 0x0fff, 4);
     default:
       return std::string((i & 0x010000) != 0 ? "js" : "j") + kConditions[(i >> 12) & 0x0f] + " " + hex(i & 0x0fff, 4);
     }

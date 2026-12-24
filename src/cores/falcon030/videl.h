@@ -70,7 +70,7 @@ private:
     int border_start;
     int border_end;
     int sync_start;
-    int pixel; // base clocks
+    int pixel;  // base clocks
     int planes; // 16 for true colour
     int words;  // of memory a line
     bool interlaced;

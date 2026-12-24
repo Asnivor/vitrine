@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-#include "cores/falcon030/storage.h"
-
 #include "cores/atari030/clocks.h"
 #include "cores/falcon030/falcon_scsi.h"
 #include "cores/falcon030/pads.h"
+#include "cores/falcon030/storage.h"
 
 #include <catch2/catch_test_macros.hpp>
 

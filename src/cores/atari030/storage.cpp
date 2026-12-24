@@ -25,7 +25,6 @@ std::span<const emu::MediaSlot> Storage::slots() const {
   static const std::vector<emu::MediaSlot> kSlots = [this] {
     const auto shared = chip_.slots();
     std::vector<emu::MediaSlot> slots(shared.begin(), shared.end());
-    slots[0].extensions.push_back("tos");
     slots[atarist::Disks::kFloppyDrives].label = "ACSI hard disk";
     slots[atarist::Disks::kFloppyDrives + 1].label = "Second ACSI hard disk";
     slots.push_back({"scsi_disk", "SCSI hard disk", {"hd", "img", "hdf", "ahd"}});

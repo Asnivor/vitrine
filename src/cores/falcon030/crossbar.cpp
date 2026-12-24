@@ -20,8 +20,8 @@ using atari030::kBoardTicks;
 using atari030::kMasterClock;
 
 constexpr std::int64_t kCodecClock = 25175000;
-constexpr int kCodecDivider = 256;    // of either crystal, before FF8935's own
-constexpr int kSteDivider = 640;      // of the board's clock, for the fastest STE rate
+constexpr int kCodecDivider = 256; // of either crystal, before FF8935's own
+constexpr int kSteDivider = 640;   // of the board's clock, for the fastest STE rate
 constexpr std::int64_t kNever = INT64_MAX;
 
 // The registers, from FF8900.
@@ -175,17 +175,22 @@ void Crossbar::write(int offset, std::uint8_t value, devices::Dsp56001& dsp) {
   }
   registers_[static_cast<std::size_t>(offset)] = value;
   switch (offset) {
-  case kControl: control_written(); break;
+  case kControl:
+    control_written();
+    break;
   case kTracks:
   case kMode:
-  case kDivider: set_rates(); break;
+  case kDivider:
+    set_rates();
+    break;
   case kDestination:
     // the DSP may ask for the DMA's words one by one: until it does, they come at the clock's rate
     play_paced_ = false;
     play_wanted_ = (value >> 4 & 7) == 0;
     static_cast<void>(dsp.take_receive_request());
     break;
-  default: break;
+  default:
+    break;
   }
 }
 
@@ -467,9 +472,8 @@ emu::AudioView Crossbar::finish(std::int64_t now, std::span<const std::int16_t> 
   const bool hears_matrix = (registers_[kCodecInput] & 2) != 0;
   const std::array<int, 2> gains = {kGains[static_cast<std::size_t>(registers_[kGain] >> 4)],
                                     kGains[static_cast<std::size_t>(registers_[kGain] & 15)]};
-  const std::array<int, 2> attenuations = {
-      kAttenuations[static_cast<std::size_t>(registers_[kAttenuationLeft] & 15)],
-      kAttenuations[static_cast<std::size_t>(registers_[kAttenuationRight] >> 4)]};
+  const std::array<int, 2> attenuations = {kAttenuations[static_cast<std::size_t>(registers_[kAttenuationLeft] & 15)],
+                                           kAttenuations[static_cast<std::size_t>(registers_[kAttenuationRight] >> 4)]};
   const std::size_t count = std::min({dac.size(), psg.size(), samples_.size()});
   for (std::size_t i = 0; i < count; ++i) {
     const std::size_t side = i & 1;

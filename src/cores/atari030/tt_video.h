@@ -23,7 +23,8 @@ struct BeamEvents {
 // in 16 colours), TT low (320 x 480 in 256) and TT high (1280 x 960, monochrome only), from a palette of 4096 colours.
 //
 // Written from Hatari 2.6.1 src/video.c, src/screen.c and src/ioMemTabTT.c (registers and conversions;
-// GPL-2.0-or-later) and Atari's TT030 Hardware Reference Manual. A line is drawn as its display ends, with the registers as they are then.
+// GPL-2.0-or-later) and Atari's TT030 Hardware Reference Manual. A line is drawn as its display ends, with the
+// registers as they are then.
 class TtVideo {
 public:
   static constexpr int kWidth = 704; // the VGA modes with a border of black
@@ -81,9 +82,9 @@ private:
 
   std::vector<std::uint32_t> screen_;
   std::array<std::uint16_t, 256> palette_{};
-  std::uint16_t shift_ = 0;     // FF8262
-  std::uint32_t base_ = 0;      // the screen's address
-  std::uint32_t address_ = 0;   // of the line being shown
+  std::uint16_t shift_ = 0;   // FF8262
+  std::uint32_t base_ = 0;    // the screen's address
+  std::uint32_t address_ = 0; // of the line being shown
   std::uint8_t sync_ = 0;
   std::array<std::uint8_t, 2> scroll_{}; // FF8264, which nothing here uses
   Phase phase_ = Phase::Start;

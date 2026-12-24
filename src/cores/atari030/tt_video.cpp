@@ -14,8 +14,8 @@ constexpr std::uint32_t kWhite = 0xffffffff;
 constexpr int kBorderX = 32;
 constexpr int kBorderY = 16;
 constexpr int kModeColumns = 640;
-constexpr int kGrey = 0x1000; // FF8262: a grey of eight bits in place of the colours
-constexpr int kHold = 0x8000; // FF8262: colour 0 repeats the pixel before it
+constexpr int kGrey = 0x1000;   // FF8262: a grey of eight bits in place of the colours
+constexpr int kHold = 0x8000;   // FF8262: colour 0 repeats the pixel before it
 constexpr int kDuochrome = 254; // ST high's two entries
 
 // The two palettes: the ST's nibbles have their lowest bit at the top (as the STE's), the TT's are in order.

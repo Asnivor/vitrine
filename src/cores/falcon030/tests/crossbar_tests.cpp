@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-#include "cores/falcon030/crossbar.h"
-
 #include "cores/atari030/clocks.h"
+#include "cores/falcon030/crossbar.h"
 
 #include <catch2/catch_test_macros.hpp>
 

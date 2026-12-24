@@ -44,10 +44,9 @@ struct Language {
   std::uint8_t number; // TOS's (EmuTOS include/ctrycodes.h)
 };
 constexpr Language kLanguages[] = {
-    {"us", "English (US)", 0}, {"uk", "English (UK)", 3},  {"de", "German", 1},
-    {"fr", "French", 2},       {"se", "Swedish", 6},       {"sg", "Swiss German", 8},
-    {"es", "Spanish", 4},      {"nl", "Dutch", 14},        {"it", "Italian", 5},
-    {"pl", "Polish", 17},
+    {"us", "English (US)", 0}, {"uk", "English (UK)", 3}, {"de", "German", 1},  {"fr", "French", 2},
+    {"se", "Swedish", 6},      {"sg", "Swiss German", 8}, {"es", "Spanish", 4}, {"nl", "Dutch", 14},
+    {"it", "Italian", 5},      {"pl", "Polish", 17},
 };
 
 std::optional<std::vector<std::uint8_t>> find(const emu::CoreCreateParams& params, std::string_view version,

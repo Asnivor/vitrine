@@ -159,9 +159,12 @@ atari030::Nvram::Defaults first_settings(const SettingsValues& settings) {
   const auto monitor = monitor_type(settings.get_string("monitor"));
   const std::uint8_t language = atari030::language_number(settings.get_string("language"));
   switch (monitor) {
-  case Monitor::kVga: return {language, 0x00, 0x1a};  // 640 x 480 in 16 colours
-  case Monitor::kMono: return {language, 0x00, 0x88}; // 640 x 400 in two
-  default: return {language, 0x01, 0x2a};             // 640 x 400 in 16, interlaced, 50 Hz
+  case Monitor::kVga:
+    return {language, 0x00, 0x1a}; // 640 x 480 in 16 colours
+  case Monitor::kMono:
+    return {language, 0x00, 0x88}; // 640 x 400 in two
+  default:
+    return {language, 0x01, 0x2a}; // 640 x 400 in 16, interlaced, 50 Hz
   }
 }
 
@@ -732,10 +735,14 @@ public:
     if (address >= kPads && address < kPadsEnd) {
       polled_ = true;
       switch (address - kPads) {
-      case 0: return 0xbf; // the board's switches: an AJAX floppy controller and the DMA sound (Hatari)
-      case 1: return pads_.buttons();
-      case 2: return pads_.directions();
-      default: return 0xff;
+      case 0:
+        return 0xbf; // the board's switches: an AJAX floppy controller and the DMA sound (Hatari)
+      case 1:
+        return pads_.buttons();
+      case 2:
+        return pads_.directions();
+      default:
+        return 0xff;
       }
     }
     if ((address >= kPaddles && address < kPaddlesEnd) || (address >= kLightPen && address < kLightPenEnd)) {
@@ -745,9 +752,9 @@ public:
       return configuration_;
     }
     if (address == kMonitorMemory) {
-      const std::uint8_t memory = ram_.size() == kRom           ? kFourteenMegabytes
-                                  : ram_.size() == kMegabyte    ? kOneMegabyte
-                                                                : kFourMegabytes;
+      const std::uint8_t memory = ram_.size() == kRom        ? kFourteenMegabytes
+                                  : ram_.size() == kMegabyte ? kOneMegabyte
+                                                             : kFourMegabytes;
       return static_cast<std::uint8_t>(static_cast<int>(monitor_type_) << 6 | memory);
     }
     if (address == kBusControl) {
@@ -1296,8 +1303,8 @@ public:
   }
   [[nodiscard]] std::span<const ModelParts> parts() const override {
     static constexpr ModelParts kParts[] = {
-        {"", "Motorola 68030, 16 MHz; DSP56001, 32 MHz", "Atari Videl, BLiTTER",
-         "16-bit stereo codec, Yamaha YM2149F", "4M or 14M RAM", "3.5-inch disk (AJAX), IDE and SCSI hard disks"},
+        {"", "Motorola 68030, 16 MHz; DSP56001, 32 MHz", "Atari Videl, BLiTTER", "16-bit stereo codec, Yamaha YM2149F",
+         "4M or 14M RAM", "3.5-inch disk (AJAX), IDE and SCSI hard disks"},
     };
     return kParts;
   }

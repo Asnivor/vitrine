@@ -53,8 +53,8 @@ constexpr int kControl = 0xc0;
 constexpr int kMode = 0xc2;
 
 // An RGB monitor's picture starts so long after the sync pulses begin: where TOS's own modes end their blanking.
-constexpr int kRgbLeft = 316;      // 32 MHz clocks
-constexpr int kPalTop = 53;        // half-lines
+constexpr int kRgbLeft = 316; // 32 MHz clocks
+constexpr int kPalTop = 53;   // half-lines
 constexpr int kNtscTop = 29;
 constexpr int kPalHalfLines = 580; // a field longer than this is a 50 Hz one
 constexpr int kRgbPixel = 2;       // clocks to each column of the screen
@@ -82,8 +82,7 @@ constexpr int kFewestHalfLines = 200;
 std::uint32_t widen(std::uint32_t value, int bits) { return value << (8 - bits) | value >> (2 * bits - 8); }
 } // namespace
 
-Videl::Videl(Monitor monitor)
-    : monitor_(monitor), screen_(static_cast<std::size_t>(kMaxWidth) * kMaxHeight, kBlack) {}
+Videl::Videl(Monitor monitor) : monitor_(monitor), screen_(static_cast<std::size_t>(kMaxWidth) * kMaxHeight, kBlack) {}
 
 void Videl::reset(std::int64_t now) {
   registers_.fill(0);
@@ -190,9 +189,7 @@ bool Videl::in_display() const {
   return shape_.words > 0 && half_line_ >= first && half_line_ < last;
 }
 
-bool Videl::in_borders() const {
-  return half_line_ >= (word(kVbe) & 0x7ff) && half_line_ < (word(kVbb) & 0x7ff);
-}
+bool Videl::in_borders() const { return half_line_ >= (word(kVbe) & 0x7ff) && half_line_ < (word(kVbb) & 0x7ff); }
 
 void Videl::begin_field() {
   address_ = base();

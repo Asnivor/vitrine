@@ -53,8 +53,18 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   program[5] = 100;
   CHECK(first("g/x.prg", program) == "atarist");
   CHECK(first("Atari Falcon030/x.prg", program) == "falcon030");
-  program[5] = 101; // longer than the file
+  CHECK(first("g/x (1994)(-)(Falcon030).prg", program) == "falcon030");
+  CHECK(first("g/x.tos", program) == "atarist");
+  CHECK(first("Commodore C64/x.prg", program) == "atarist");
+  program[5] = 101; // longer than the file: a Commodore's, loaded at 1A60h
   CHECK(first("g/x.prg", program) == "c64?");
+  CHECK(first("Commodore C64/x.prg", program) == "c64");
+  CHECK(first("Commodore VIC-20/x.prg", program) == "vic20");
+  program[5] = 100;
+  program[9] = 1; // the same with its data's length
+  CHECK(first("Commodore C64/x.prg", program) == "c64");
+  CHECK(first("Commodore C64/x.prg", bytes("\x01\x08\x0B\x08")) == "c64"); // a BASIC program
+  CHECK(first("Commodore C16/x.prg", bytes("\x01\x10\x0B\x10")) == "c16");
   CHECK(first("Atari TT030/x.st", bytes("")) == "atari030");
   CHECK(first("Atari ST/x (1991)(-)(TT).st", bytes("")) == "atari030");
   CHECK(first("Atari ST/x.st", bytes("")) == "atarist");

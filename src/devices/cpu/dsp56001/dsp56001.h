@@ -189,9 +189,9 @@ private:
   std::array<std::array<std::uint32_t, kInternalDataWords>, 2> data_{};
   std::array<std::array<std::uint32_t, 64>, 2> peripheral_{};
 
-  std::array<std::int64_t, 2> accumulator_{};    // 56 bits, sign-extended
-  std::array<std::uint32_t, 4> input_{};         // X0, X1, Y0, Y1
-  std::array<std::uint16_t, 24> address_{};      // R0-7, N0-7, M0-7
+  std::array<std::int64_t, 2> accumulator_{};            // 56 bits, sign-extended
+  std::array<std::uint32_t, 4> input_{};                 // X0, X1, Y0, Y1
+  std::array<std::uint16_t, 24> address_{};              // R0-7, N0-7, M0-7
   std::array<std::array<std::uint16_t, 16>, 2> stack_{}; // SSH and SSL
   std::uint16_t pc_ = 0;
   std::uint16_t status_ = 0;
