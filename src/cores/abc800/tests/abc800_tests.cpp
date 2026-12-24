@@ -107,20 +107,20 @@ TEST_CASE("ABC 800 models boot BASIC II and work a sum out (local)", "[abc800]")
 }
 
 TEST_CASE("ABC 802 starts with 40 columns by its switch, ABC 806 with 544K (local)", "[abc800]") {
-  const auto check = [](TestMachine& machine) {
+  const auto check = [](TestMachine& machine, std::string_view answer) {
     machine.run(kStartFrames);
     type(machine, "PRINT 1200+34\n");
     machine.run(20);
     INFO(screen(machine));
-    CHECK(shows(machine, "1234"));
+    CHECK(shows(machine, answer));
   };
   SECTION("ABC 802") {
     TestMachine machine("abc800", "abc802", {{"columns", std::string("40")}});
-    check(machine);
+    check(machine, "1 2 3 4"); // each character takes two places
   }
   SECTION("ABC 806") {
     TestMachine machine("abc800", "abc806", {{"memory", std::string("544")}});
-    check(machine);
+    check(machine, "1234");
   }
 }
 

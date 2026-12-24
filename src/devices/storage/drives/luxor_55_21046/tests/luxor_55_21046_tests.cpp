@@ -25,16 +25,15 @@ constexpr std::uint8_t kAddressOf830 = 45;
 constexpr std::uint8_t kIdle = 0x01; // in the status
 
 std::vector<std::uint8_t> echo_rom() {
-  constexpr std::array<std::uint8_t, 17> kProgram = {
-      0x3E, 0x01,  // LD A,1
-      0xD3, 0x2C,  // OUT (2C),A    let busy go
-      0xDB, 0x58,  // IN A,(58)     bit 0: not busy
-      0x1F,        // RRA
-      0x38, 0xFB,  // JR C,-3       until the machine has sent something
-      0xDB, 0x0C,  // IN A,(0C)
-      0xEE, 0xFF,  // XOR FF
-      0xD3, 0x1C,  // OUT (1C),A
-      0x18, 0xF3}; // JR back
+  constexpr std::array<std::uint8_t, 17> kProgram = {0x3E, 0x01,  // LD A,1
+                                                     0xD3, 0x2C,  // OUT (2C),A    let busy go
+                                                     0xDB, 0x58,  // IN A,(58)     bit 0: not busy
+                                                     0x1F,        // RRA
+                                                     0x38, 0xFB,  // JR C,-3       until the machine has sent something
+                                                     0xDB, 0x0C,  // IN A,(0C)
+                                                     0xEE, 0xFF,  // XOR FF
+                                                     0xD3, 0x1C,  // OUT (1C),A
+                                                     0x18, 0xF3}; // JR back
   constexpr std::array<std::uint8_t, 6> kNmi = {0x3E, 0x41, 0xD3, 0x2C, 0xED, 0x45};
   constexpr std::ptrdiff_t kNmiAddress = 0x66;
   std::vector<std::uint8_t> rom(Luxor5521046::kRomBytes, 0);
@@ -61,6 +60,8 @@ TEST_CASE("Luxor 55 21046 answers its own address only and hands bytes over", "[
   card.run_to(time);
   CHECK((card.bus_status() & kIdle) != 0);
   CHECK(card.bus_input() == 0xA5);
+  time += 1000;
+  card.run_to(time); // the card takes the read for another byte sent, and lets busy go again
 
   const std::uint8_t before = card.bus_status();
   card.bus_command1();

@@ -34,6 +34,7 @@ public:
 private:
   void follow(int index, int mask, int bits);
   void load();
+  void reset_modes();
   std::array<std::uint8_t, 24> registers_{};
   std::array<int, 4> next_{};
   int count_ = 0, index_ = 0, read_index_ = 0;

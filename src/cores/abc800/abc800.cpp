@@ -947,7 +947,7 @@ private:
     }
     if (tape_bit_ || tape_clock_) {
       tape_output_ = !tape_output_;
-      cassette_.output(tape_output_ && sio_.rts(kSioTape));
+      cassette_.output(tape_output_ && !sio_.rts(kSioTape)); // BASIC lets RTS go to write
     }
     if (tape_counter_ < kTapeCounterEnd && ++tape_counter_ == kTapeCounterEnd) {
       sio_.receive_bit(kSioTape, tape_input_);

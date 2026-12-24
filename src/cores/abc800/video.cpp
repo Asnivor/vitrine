@@ -48,7 +48,8 @@ constexpr int kDotsLeft806 = 51;
 constexpr std::uint8_t kTextOff = 0x80;     // in the ABC 800's selection
 constexpr std::uint8_t kTransparent = 0x08; // in HRU II
 
-constexpr std::uint8_t kCursorRow = 0x0F; // of every character of the ABC 802 and 806: all lit
+constexpr std::uint8_t kTeletextCursor = 0x80; // BASIC marks the ABC 800 C's cursor so, as on the ABC 80
+constexpr std::uint8_t kCursorRow = 0x0F;      // of every character of the ABC 802 and 806: all lit
 constexpr std::uint8_t kBlankRow = 0x0E;
 constexpr std::uint8_t kAllDots = 0x3F;
 constexpr int kWideSize = 3;
@@ -251,9 +252,14 @@ void Video::draw_teletext(const Signals& now) {
   if (own_cell_ % 2 == 0) {
     const bool shown = now.display && (dot_selection_ & kTextOff) == 0;
     constexpr std::size_t kMask = 0x3FF;
-    teletext_.byte(now.display ? character_memory_[static_cast<std::size_t>(now.address) & kMask] : ' ', shown);
+    const std::uint8_t code = now.display ? character_memory_[static_cast<std::size_t>(now.address) & kMask] : ' ';
+    teletext_.byte(code, shown);
+    cursors_ = static_cast<std::uint8_t>((cursors_ << 1) | (shown && (code & kTeletextCursor) != 0 ? 1 : 0));
   }
-  const devices::Saa5050::BothRows rows = teletext_.emit_both();
+  devices::Saa5050::BothRows rows = teletext_.emit_both();
+  if (((cursors_ >> (kTeletextDelayCells / 2)) & 1) != 0 && !flash_clock_) {
+    std::swap(rows.fg, rows.bg);
+  }
   const int left = beam_cell_ * kCellDots;
   if (left >= 0 && left + kCellDots <= kWidth) {
     for (int dot = 0; dot < kCellDots; ++dot) {
@@ -508,6 +514,7 @@ void Video::sync_state(emu::StateArchive& archive) {
     archive.sync("wide_dots", wide_dots_);
     archive.sync("wide_ink", wide_ink_);
     archive.sync("wide_paper", wide_paper_);
+    archive.sync("cursors", cursors_);
     archive.sync("flash_clock", flash_clock_);
     archive.sync("flash_fields", flash_fields_);
     archive.sync("sync_history", sync_history_);

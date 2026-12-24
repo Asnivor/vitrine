@@ -186,7 +186,7 @@ TEST_CASE("ABC 80 loads a program from a recording, the same accelerated as not 
     machine.insert_file("tape", kSoftware / "abc80_cass/abcdemo/genesisproject_abcdemo.wav");
     machine.press({"Play Tape"});
     CHECK_FALSE(tape_playing(machine)); // the machine's relay holds it
-    type(machine, "LOAD CAS:\n");
+    type(machine, "LOAD CAS:TESTTT\n"); // the name on the tape
     REQUIRE(machine.run_until([&] { return tape_playing(machine); }, 200));
     const auto first = machine.session().core().counters().frame;
     REQUIRE(machine.run_until([&] { return !tape_playing(machine); }, 20'000));

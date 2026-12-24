@@ -45,12 +45,12 @@ public:
   void run_to(std::int64_t host_time);
 
   // ---- the ABC bus ----
-  void bus_select(std::uint8_t card);      // CS
-  [[nodiscard]] std::uint8_t bus_input();  // INP
-  void bus_output(std::uint8_t value);     // OUT
+  void bus_select(std::uint8_t card);            // CS
+  [[nodiscard]] std::uint8_t bus_input();        // INP
+  void bus_output(std::uint8_t value);           // OUT
   [[nodiscard]] std::uint8_t bus_status() const; // STAT
-  void bus_command1();                     // C1: the card's NMI
-  void bus_command3();                     // C3: the card's reset
+  void bus_command1();                           // C1: the card's NMI
+  void bus_command3();                           // C3: the card's reset
   [[nodiscard]] bool selected() const { return selected_; }
 
   // ---- the drives ----
@@ -77,7 +77,7 @@ private:
     void OnExecFetch(std::uint16_t) {}
     void IRQCallback() {}
     void NMICallback() {}
-    void IRQACKCallback() {}
+    void IRQACKCallback() { card->acknowledge(); }
   };
   using Cpu = Z80<Link>;
 
@@ -100,6 +100,7 @@ private:
   [[nodiscard]] std::uint8_t read_switches(std::uint16_t port) const;
   void apply_drive_select();
   void transfer_byte();
+  void acknowledge();
   void clock();
 
   Unit unit_;
@@ -112,16 +113,16 @@ private:
   Z80Dma dma_;
   Wd1793 fdc_;
 
-  std::int64_t host_time_ = 0;   // how far the machine's clock had come
-  std::int64_t clock_debt_ = 0;  // the part of a card clock owed, in units of 1 / host_clock_hz_
-  int fdc_clocks_ = 0;           // card clocks since the FD1793 was last stepped
-  int dma_hold_ = 0;             // clocks the DMA still has the bus
+  std::int64_t host_time_ = 0;  // how far the machine's clock had come
+  std::int64_t clock_debt_ = 0; // the part of a card clock owed, in units of 1 / host_clock_hz_
+  int fdc_clocks_ = 0;          // card clocks since the FD1793 was last stepped
+  int dma_hold_ = 0;            // clocks the DMA still has the bus
   bool selected_ = false;
   bool busy_ = false;
   bool force_busy_ = false;
   std::uint8_t status_ = 0;
-  std::uint8_t to_card_ = 0;     // the OUT latch
-  std::uint8_t to_host_ = 0;     // the INP latch
+  std::uint8_t to_card_ = 0; // the OUT latch
+  std::uint8_t to_host_ = 0; // the INP latch
   std::uint8_t drive_select_ = 0;
   std::uint8_t controller_mode_ = 0;
 };

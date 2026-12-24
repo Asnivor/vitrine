@@ -15,8 +15,8 @@ namespace vitrine::devices {
 namespace {
 
 constexpr std::int64_t kCardClockHz = 4'000'000;
-constexpr int kFdcStep = 4;  // card clocks between steps of the FD1793: an MFM byte lasts 128
-constexpr int kNoDrive = 2;  // a unit number with no drive on it
+constexpr int kFdcStep = 4; // card clocks between steps of the FD1793: an MFM byte lasts 128
+constexpr int kNoDrive = 2; // a unit number with no drive on it
 
 // The status latch (4B): the bits the machine sees, and busy held on (low)
 constexpr std::uint8_t kStatusBits = 0xCE;
@@ -111,6 +111,13 @@ void Luxor5521046::clock() {
   }
   cpu_.FlagI = fdc_.int_request() || dma_.interrupt(); // wire-ORed
   cpu_.ExecuteOne();
+}
+
+// The DMA is on the Z80's daisy chain and lets its interrupt go once it is taken; the FD1793 holds its own until read.
+void Luxor5521046::acknowledge() {
+  if (dma_.interrupt()) {
+    static_cast<void>(dma_.acknowledge());
+  }
 }
 
 void Luxor5521046::transfer_byte() {

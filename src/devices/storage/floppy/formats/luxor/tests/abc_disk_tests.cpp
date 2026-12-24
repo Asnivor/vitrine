@@ -5,6 +5,8 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
+#include <cstddef>
 #include <initializer_list>
 #include <string>
 #include <utility>
@@ -70,7 +72,9 @@ TEST_CASE("Luxor ABC: every sector image comes back as it went in", "[abc80][abc
     const auto written = write_abc_disk(disk, "work.img", {});
     REQUIRE(written.has_value());
     CHECK(written->extension == "img");
-    CHECK(written->image == image);
+    REQUIRE(written->image.size() == image.size());
+    const auto differs = std::mismatch(image.begin(), image.end(), written->image.begin());
+    CHECK(differs.first - image.begin() == static_cast<std::ptrdiff_t>(image.size()));
   }
 }
 

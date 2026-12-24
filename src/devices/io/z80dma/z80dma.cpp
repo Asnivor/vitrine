@@ -63,6 +63,15 @@ void advance(std::uint16_t& address, int port) {
 
 void Z80Dma::reset() { *this = Z80Dma{}; }
 
+// The reset command leaves the addresses and the block's length as they were: the Luxor disk card sends it after them.
+void Z80Dma::reset_modes() {
+  const auto before = registers_;
+  reset();
+  for (const int kept : {kLowA, kHighA, kLengthLow, kLengthHigh, kLowB, kHighB}) {
+    registers_[kept] = before[kept];
+  }
+}
+
 // Each set option bit consumes one more byte in ascending register order.
 void Z80Dma::follow(int index, int mask, int bits) {
   count_ = index_ = 0;
@@ -111,7 +120,7 @@ void Z80Dma::write(std::uint8_t value) {
   } else {
     switch (value) {
     case kReset:
-      reset();
+      reset_modes();
       break;
     case kResetA:
     case kResetB:

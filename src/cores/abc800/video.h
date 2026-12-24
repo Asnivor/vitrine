@@ -169,6 +169,7 @@ private:
   std::uint8_t wide_ink_ = 0;
   std::uint8_t wide_paper_ = 0;
 
+  std::uint8_t cursors_ = 0; // the ABC 800 C's last characters that have the cursor, the newest in bit 0
   bool flash_clock_ = false;
   int flash_fields_ = 0;
   std::uint64_t sync_history_ = 0; // the vertical sync at each line, the newest in bit 0

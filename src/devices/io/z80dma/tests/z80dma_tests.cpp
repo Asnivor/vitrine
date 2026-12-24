@@ -24,6 +24,26 @@ TEST_CASE("Z80 DMA reads a fixed FDC port into incrementing RAM", "[x1][z80dma]"
   CHECK_FALSE(dma.enabled());
 }
 
+TEST_CASE("Z80 DMA keeps its addresses and length through a reset command", "[z80dma][abc80][abc800]") {
+  vitrine::devices::Z80Dma dma;
+  // As the Luxor disk card sets it up: WR0 with all of its bytes, reset, WR1, WR2, WR4, WR5, load, B to A, load,
+  // enable.
+  for (int value :
+       {0x7D, 0x00, 0x22, 0x01, 0x00, 0xC3, 0x14, 0x28, 0x95, 0x6B, 0x02, 0x8A, 0xCF, 0x01, 0xAF, 0xCF, 0x87}) {
+    dma.write(static_cast<std::uint8_t>(value));
+  }
+  REQUIRE(dma.ready(true));
+  CHECK(dma.source_io());
+  CHECK(dma.source() == 0x006B);
+  CHECK(dma.destination() == 0x2200);
+  static_cast<void>(dma.complete(1));
+  REQUIRE(dma.ready(true));
+  CHECK(dma.destination() == 0x2201);
+  static_cast<void>(dma.complete(2));
+  CHECK_FALSE(dma.ready(true));
+  CHECK_FALSE(dma.interrupt());
+}
+
 TEST_CASE("Z80 DMA interrupts as RDY becomes active, once each time", "[z80dma][abc80][abc800]") {
   vitrine::devices::Z80Dma dma;
   // Interrupts enabled (WR3), on ready (WR4's control byte), ready active high (WR5)

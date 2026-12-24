@@ -7,6 +7,7 @@
 #include "devices/storage/floppy/formats/luxor/abc_disk.h"
 
 #include "devices/storage/floppy/formats/imd/imd.h"
+#include "devices/storage/floppy/media/fm_format.h"
 #include "devices/storage/floppy/media/mfm_format.h"
 
 #include <algorithm>
@@ -80,6 +81,11 @@ FluxDisk load_sectors(std::span<const std::uint8_t> data, const AbcGeometry& geo
   return disk;
 }
 
+std::vector<DecodedSector> sectors_on(const MfmTrack& track, WeakBitRng& rng) {
+  auto sectors = mfm_format::decode_sectors(track, rng);
+  return sectors.empty() ? fm_format::decode_sectors(track, rng) : sectors;
+}
+
 std::vector<std::uint8_t> sectors_of(const FluxDisk& disk, const AbcGeometry& geometry, AbcSectorOrder order) {
   std::vector<std::uint8_t> image(geometry.bytes(), 0);
   WeakBitRng rng{0};
@@ -89,7 +95,7 @@ std::vector<std::uint8_t> sectors_of(const FluxDisk& disk, const AbcGeometry& ge
       if (!track) {
         continue;
       }
-      for (const auto& sector : mfm_format::decode_sectors(*track, rng)) {
+      for (const auto& sector : sectors_on(*track, rng)) {
         if (!sector.has_data || sector.r < 1 || sector.r > geometry.sectors ||
             sector.data.size() != static_cast<std::size_t>(geometry.sector_size)) {
           continue;
@@ -139,7 +145,7 @@ std::optional<WrittenDisk> write_abc_disk(const FluxDisk& disk, std::string_view
   WeakBitRng rng{0};
   for (int cylinder = 0; cylinder < disk.cylinders() && sectors == 0; ++cylinder) {
     if (const auto track = disk.track(cylinder, 0)) {
-      for (const auto& sector : mfm_format::decode_sectors(*track, rng)) {
+      for (const auto& sector : sectors_on(*track, rng)) {
         ++sectors;
         sector_size = sector.data.size();
       }
