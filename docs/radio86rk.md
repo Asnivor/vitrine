@@ -204,7 +204,7 @@ The Partner 01.01 (1987) has 64K of RAM, a monitor, an assembler and BASIC in RO
 own, `src/cores/radio86rk/partner.cpp`, built from `src/cores/shared`; the other models' code is unchanged.
 
 **Status:** since 2026-12-24 the monitor, BASIC in ROM and tapes run: Exolon, Night Rally and Press in colour, Pac-Man, Digger,
-Клад and Пасьянс. CP/M's start from a disk waits for the build with the WD1793's last byte corrected. Nothing below has been
+Клад and Пасьянс. CP/M 2.2 starts from a disk (`E2`) and lists it. Nothing below has been
 checked against a real machine.
 
 - **Clocks.** The 8080 and the colour board's 8253 run at 2 MHz, the 8275 and the 8257 at 1.5 MHz. A frame ends as the 8275's

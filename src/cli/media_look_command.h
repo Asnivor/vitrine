@@ -19,7 +19,7 @@ struct MediaLookOptions {
   bool json = false;
 };
 
-// map <image>
+// map <image> [--to new.png]: the tracks and sectors, or a picture of the disk with them
 // bytes <image> [file on it] [--at place] [--count n]
 // write-bytes <image> [file on it] <bytes> --at place
 // find <image> <text or bytes>

@@ -108,6 +108,8 @@ into that repo and will drift.
 | [apple2.md](apple2.md) | Apple II, II+, IIe, enhanced IIe and IIc and the Pravetz 82 and 8M, with NTSC video, BASIC, Disk II, cassette, firmware and tests |
 | [apple2gs.md](apple2gs.md) | The Apple IIGS with ROM 00, 01 and 03: clocks, memory map, video, sound, disks and hard disks, firmware, the software tried, what is left out |
 | [apple2gs-progress.md](apple2gs-progress.md) | The Apple IIGS worker's progress log (2026-12-22) |
+| [apple1.md](apple1.md) | The Apple 1 core (status first): the board, its terminal and refresh, the monitor, BASIC, the cassette interface and its accelerated loading, programs as monitor text, settings, tests |
+| [apple3.md](apple3.md) | The Apple III and III Plus core (status first): the clock's cells, banks and X bytes, the video modes, SOS and Business BASIC from disk, the Apple II emulation, the clock chip, settings, tests, what is open |
 | [aquarius-progress.md](aquarius-progress.md) | The Aquarius worker's progress log (2026-12-14): every checkpoint, the commands and results |
 | [disk-ent-svi-progress.md](disk-ent-svi-progress.md) | The disk worker's progress log for the Enterprise (EXDOS/IS-DOS) and Spectravideo (Disk BASIC/CP/M) (2026-12-14): every checkpoint, the commands and results |
 | [disk-fixes-progress.md](disk-fixes-progress.md) | The shared disk fixes work log: VTech flux write-back and TI-99/4A double-density disk support, controller fixes and tests |
@@ -124,6 +126,8 @@ into that repo and will drift.
 | [kc85-progress.md](kc85-progress.md) | The Robotron KC 85 worker's progress log (2026-12-18) |
 | [archimedes.md](archimedes.md) | The Acorn Archimedes core (status first): the A305 to A440/1, A3000, A540, A5000 and the ARM250 A3010, A3020 and A4000; ARM2/ARM3/ARM250, MEMC, VIDC, IOC, the keyboard, ADF, JFD, APD, SCP and IPF discs, the A5000's 82C710 floppy, open items; sources and licences (MAME, ArcEm's ARMulator, not Arculator), [implementation progress](archimedes-progress.md) |
 | [mac.md](mac.md) | The Macintosh core: the 128K, 512K, 512Ke, Plus and SE: the memory maps, the shared memory's timing, every chip and where it lives, the sound and the drives' speed, disk formats, firmware, software tried and sources |
+| [lisa.md](lisa.md) | The Lisa core: the first Lisa, the 2/5, the 2/10 and the Macintosh XL: the memory management, the I/O space, the four processors, timing, the disk controller and the ProFile, controls, software tried and sources |
+| [lisa-progress.md](lisa-progress.md) | The Lisa work in progress, for whoever takes it up |
 | [atarist.md](atarist.md) | The Atari ST core (status first): the 520 and 1040 STFM, Mega ST, 520 and 1040 STE and Mega STE; Moira at precise timing, the GLUE, MMU and Shifter from Hatari's timings, the MC68901 MFP, the HD6301 keyboard ROM, the blitter, DMA sound and the LMC1992, ST, MSA, DIM and STX (Pasti) discs, firmware, tests, open items, [progress](atarist-progress.md) |
 | [pc6001.md](pc6001.md) | NEC PC-6001, Trek, mkII and mkIISR, [progress](pc6001-progress.md) |
 | [amiga.md](amiga.md) | The Commodore Amiga core (status first): the A500, A500 Plus, A600, A2000, A1000, A3000, A1200, A4000, CD32 and CDTV on vAmiga's emulation, vendored (MPL-2.0); ADF, DMS, extended ADF and IPF floppies (IPF through Vitrine's decoder), an HDF hard disk, savestates that restore byte for byte (vAmiga's audio, input and clock state patched in); the models, the chips, sources and licences (WinUAE GPL-2.0 only, not portable), vAmigaTS and SingleStepTests as test data, the design in Vitrine, open items |
@@ -196,7 +200,17 @@ into that repo and will drift.
 | [specialist.md](specialist.md) | The Specialist core (status first): the Specialist, Lik, Specialist M and Specialist MX, eleven ROM sets, the 384 x 256 picture and its colour boards, the keyboard read from both sides, tapes, the MX's pages, timer and disks, firmware and compatibility |
 | [bk.md](bk.md) | The Elektronika BK core (status first): BK-0010, BK-0010-01 and BK-0011M, the 1801VM1 and its timing, FOCAL and BASIC, the pages, palettes and frame interrupt, tapes and .bin files, the floppy controller, the AY and the Covox, firmware and compatibility |
 | [newbrain.md](newbrain.md) | The Grundy NewBrain core (status first): models A and AD, the Z80A and the COP420 running their own ROMs, the picture that takes the bus, the fluorescent display, two cassettes, the printer, firmware and compatibility |
+| [basicmaster.md](basicmaster.md) | The Hitachi Basic Master Jr core (status first): the 6800, its colour adapter and monitor, tapes, firmware and what was checked |
+| [bml3.md](bml3.md) | The Hitachi Basic Master Level 3 and S1 core (status first): the Mark 5, its picture with the CRTC, tapes, the MP-1802's disks and firmware |
+| [jr100.md](jr100.md) | The National JR-100 and Panasonic JR-100U core (status first): the MB8861, the 6522, `.prg` tapes and firmware |
+| [jr200.md](jr200.md) | The National JR-200 and Panasonic JR-200U core (status first): the MN1271, the keyboard's processor by what it does, `.cjr` tapes and firmware |
 | [lviv.md](lviv.md) | The PK-01 Lviv core (status first): the production machine and the prototype, three ROMs, the four-colour picture, the waits in RAM, the keyboard, the joystick from a game's own drawing, tapes, firmware and compatibility |
+| [vip.md](vip.md) | The COSMAC VIP core (status first): the VP-711 and VP-111, CHIP-8 and CHIP-8X programs, the colour, sound, BASIC and keyboard boards, tapes, firmware and what was checked |
+| [elf2.md](elf2.md) | The Netronics ELF II core (status first): programs keyed in with the switches, the Giant Board, Tiny BASIC, CHIP-8, tapes |
+| [telmac.md](telmac.md) | The Telmac 1800, Telmac 2000 and Oscom Nano core (status first): the CDP1861 and CDP1864 pictures, colour, monitors, CHIP-8, tapes, what is guessed |
+| [comx35.md](comx35.md) | The COMX-35 core (status first): PAL and NTSC, the CDP1869 video system, the keyboard encoder, the expansion box with disks and joysticks, tapes |
+| [pecom.md](pecom.md) | The Pecom 32 and 64 core (status first): the ROMs, the refresh that sets the CPU's speed, the keyboard, real tapes |
+| [tmc600.md](tmc600.md) | The Telmac TMC-600 core (status first): a colour for each character, the clock interrupt, the two crystals, the keyboard, tapes |
 | [dai.md](dai.md) | The DAI Personal Computer core (status first): the 8080 and its waits, a picture read from a list in RAM, three voices in stereo, the paddles, `.dai` tapes and how they are loaded, firmware and compatibility |
 | [pegasus.md](pegasus.md) | The Aamber Pegasus core (status first): a 6809 that draws its own picture, eight monitors, programs in ROM sockets, tapes |
 | [applix.md](applix.md) | The Applix 1616 core (status first): the 68000 and its waits, six system ROMs, the 6845's picture, the sound converter, the disk card with its Z80 |
@@ -217,6 +231,10 @@ into that repo and will drift.
 | [multi8.md](multi8.md) | The Mitsubishi MULTI 8 core (status first): the planes, the interrupts in mode 0, tapes, the keyboard's processor, firmware and the few programs that exist |
 | [vector06.md](vector06.md) | The Vector-06C core (status first): the 8080 locked to the raster, the palette and border written in mid-line, the KR580VI53, six boot ROMs, the RAM disk, AY and Covox, tapes, disks, ROM modules, firmware and compatibility |
 | [pmd85.md](pmd85.md) | The PMD 85 core (status first): the PMD 85-1 to 85-3, the Didaktik Alfas and the MAŤO, the memory's turns, the three displays, tapes and their commands, ROM modules, the 256K board, joysticks, firmware and compatibility |
+| [iq151.md](iq151.md) | The IQ 151 core (status first): the 8080 and its five module slots, two text pictures with GRAFIK's dots, six monitors, BASIC 6 and G, AMOS, tapes, CP/M on 8-inch disks, firmware and compatibility |
+| [ondra.md](ondra.md) | The Ondra SPO 186 core (status first): the Z80 stopped by its own picture, five systems of ROMs, the tone, the Melodik box, tapes and their loaders, firmware and compatibility |
+| [juku.md](juku.md) | The Juku core (status first): the E5101 and E5104, seven monitor ROMs, the BASIC cartridge, the picture out of two timers, the mouse, EKDOS disks, firmware and compatibility |
+| [a5105.md](a5105.md) | The Robotron A 5105 core (status first): the U82720 with the VIS, the SVG's sound and memory slots, RBASIC, cassettes with the MSX's signal, the disk unit with SCPX, firmware and compatibility |
 | [pasopia.md](pasopia.md) | The Toshiba Pasopia and Pasopia 7 core (status first): the two pictures, the sound, the PAC cartridges, tapes, the disk unit, firmware and compatibility |
 | [radio86rk.md](radio86rk.md) | The Radio-86RK family core (status first): the Radio-86RK 32K/16K, Mikrosha, Apogey BK-01 and Partner 01.01, the 8080 at 16 MHz/9, the 8275 CRT controller with 8257 DMA video, the 8255 keyboard, the Apogey 8253 speaker, RK/GAM/WAV/CSW tape loading and recording with loader acceleration, firmware, tests, open items and decisions; [progress log](radio86rk-progress.md) |
 

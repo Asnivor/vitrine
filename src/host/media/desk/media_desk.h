@@ -15,6 +15,7 @@
 #include "media/edit/transfer.h"
 #include "media/look/compare.h"
 #include "media/look/disk_map.h"
+#include "media/look/disk_picture.h"
 #include "media/registry/formats.h"
 #include "media/sound/tape_sound.h"
 
@@ -106,6 +107,8 @@ public:
     std::string about, legend;
     std::vector<media::MapTrack> tracks;
     int track = -1, sector = -1; // the picked one
+    bool round = false;          // drawn as the disk is, and not as a strip for each track
+    std::array<std::shared_ptr<const media::Picture>, 2> sides; // that drawing; null: no such side
     std::string selected;
     std::vector<std::string> facts; // about it
     bool has_bytes = false;         // they can be shown
@@ -383,6 +386,7 @@ private:
   std::shared_ptr<OpenMedium> closer_;
   std::optional<media::DiskMap> map_;
   int map_track_ = -1, map_sector_ = -1;
+  std::optional<std::pair<int, int>> map_drawn_; // the picked one when the round drawing was made
   std::optional<BytePage> bytes_;
   bool from_map_ = false;
   int byte_rows_ = 24;

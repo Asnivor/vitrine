@@ -6,6 +6,7 @@
 
 #include "cores/radio86rk/partner.h"
 #include "cores/registry.h"
+#include "cores/shared/tests/local_session.h"
 #include "emu/services.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/session.h"
@@ -46,7 +47,7 @@ std::unique_ptr<host::Session> boot(bool disks = true, bool colour_board = true)
   sync.set("model", std::string(cores::radio86rk::kPartnerModel));
   sync.set("disks", disks);
   sync.set("colour_board", colour_board);
-  return std::make_unique<host::Session>(*factory, sync, emu::SettingsValues(factory->settings_schema()), options);
+  return cores::start_or_skip(*factory, sync, options);
 }
 
 void run(host::Session& session, int frames) {

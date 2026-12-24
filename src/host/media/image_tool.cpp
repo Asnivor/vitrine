@@ -178,7 +178,11 @@ media::CopySource gather_from_disk(const fs::path& path, int depth, std::uintmax
   out.entry.size = bytes.size();
   const auto time = fs::last_write_time(path, none);
   if (!none) {
+#ifdef _LIBCPP_VERSION
+    const auto system = std::chrono::file_clock::to_sys(time); // libc++ has no clock_cast yet
+#else
     const auto system = std::chrono::clock_cast<std::chrono::system_clock>(time);
+#endif
     out.entry.date = std::format("{:%Y-%m-%d %H:%M:%S}", std::chrono::floor<std::chrono::seconds>(system));
   }
   return out;

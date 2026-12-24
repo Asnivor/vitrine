@@ -114,7 +114,12 @@ TEST_CASE("Media: the portable CP/M machines' disks are told by their directorie
       (*image)[start + at] = static_cast<std::uint8_t>(at * 7);
     }
 
-    const auto medium = open(*image, "a.cpm", "cpmdisk");
+    if (format.id == "robotron-800") {
+      continue; // it has no plain images: small_dos_tests has a dump of one
+    }
+    const std::string kind = format.id == "iq151" ? "iqd" : format.id == "juku" ? "juk" : "cpmdisk";
+    const std::string name = kind == "cpmdisk" ? "a.cpm" : "a." + kind;
+    const auto medium = open(*image, name, kind);
     const auto& files = files_of(medium);
     CHECK(files.name() == "CP/M (" + std::string(format.name) + ")");
     const auto list = files.list();
@@ -128,7 +133,7 @@ TEST_CASE("Media: the portable CP/M machines' disks are told by their directorie
     edit.add(0, "", {"letter.txt", letter, {}, {}});
     const auto changed = edit.image();
     CHECK(changed.size() == image->size());
-    const auto again = open(changed, "a.cpm", "cpmdisk");
+    const auto again = open(changed, name, kind);
     const auto both = files_of(again).list();
     REQUIRE(both.size() == 2);
     CHECK(files_of(again).read(both[0]).bytes == program);

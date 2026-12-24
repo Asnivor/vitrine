@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "cores/a5105/a5105.h"
 #include "cores/applix/applix.h"
 #include "cores/cortex/cortex.h"
 #include "cores/dai/dai.h"
@@ -12,15 +13,19 @@
 #include "cores/agat/agat.h"
 #include "cores/amiga/amiga_core.h"
 #include "cores/amstradcpc/amstrad_cpc.h"
+#include "cores/apple1/apple1.h"
 #include "cores/apple2/apple2.h"
 #include "cores/apple2gs/apple2gs.h"
+#include "cores/apple3/apple3.h"
 #include "cores/aquarius/aquarius.h"
 #include "cores/archimedes/archimedes.h"
 #include "cores/atari800/atari800.h"
 #include "cores/atarist/atarist.h"
 #include "cores/atom/atom.h"
 #include "cores/bbcmicro/bbc_micro.h"
+#include "cores/basicmaster/basicmaster.h"
 #include "cores/bk/bk.h"
+#include "cores/bml3/bml3.h"
 #include "cores/c128/c128.h"
 #include "cores/c16/c16.h"
 #include "cores/c64/c64.h"
@@ -32,6 +37,9 @@
 #include "cores/dvk/dvk.h"
 #include "cores/einstein/einstein.h"
 #include "cores/electron/electron.h"
+#include "cores/comx35/comx35.h"
+#include "cores/elf2/elf2.h"
+#include "cores/pecom/pecom.h"
 #include "cores/enterprise/enterprise.h"
 #include "cores/exl100/exl100.h"
 #include "cores/fm7/fm7.h"
@@ -40,10 +48,13 @@
 #include "cores/galaksija/galaksija.h"
 #include "cores/hector/hector.h"
 #include "cores/ibmpc/ibmpc.h"
+#include "cores/iq151/iq151.h"
 #include "cores/jukebox/jukebox.h"
 #include "cores/jupace/jupace.h"
 #include "cores/kaypro/kaypro.h"
 #include "cores/kc85/kc85.h"
+#include "cores/juku/juku.h"
+#include "cores/lisa/lisa.h"
 #include "cores/korvet/korvet.h"
 #include "cores/lviv/lviv.h"
 #include "cores/lynx/lynx.h"
@@ -59,7 +70,10 @@
 #include "cores/mz2500/mz2500.h"
 #include "cores/mz80b/mz80b.h"
 #include "cores/nascom/nascom.h"
+#include "cores/jr100/jr100.h"
+#include "cores/jr200/jr200.h"
 #include "cores/newbrain/newbrain.h"
+#include "cores/ondra/ondra.h"
 #include "cores/oric/oric.h"
 #include "cores/orion128/orion128.h"
 #include "cores/osborne/osborne.h"
@@ -88,6 +102,8 @@
 #include "cores/super80/super80.h"
 #include "cores/svi/svi.h"
 #include "cores/testcore/testcore.h"
+#include "cores/telmac/telmac.h"
+#include "cores/tmc600/tmc600.h"
 #include "cores/thomson/thomson.h"
 #include "cores/ti99/ti99.h"
 #include "cores/triton/triton.h"
@@ -98,6 +114,7 @@
 #include "cores/vector06/vector06.h"
 #include "cores/vg5000/vg5000.h"
 #include "cores/vic20/vic20.h"
+#include "cores/vip/vip.h"
 #include "cores/vtech/vtech.h"
 #include "cores/x1/x1.h"
 #include "cores/x68000/x68000.h"
@@ -138,10 +155,12 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &bk_factory(), &newbrain_factory(), &korvet_factory(), &agat_factory(), &uknc_factory(), &dvk_factory(),
       &vector06_factory(), &pmd85_factory(), &pasopia_factory(), &kc87_factory(), &z88_factory(),
       &m100_factory(), &tutor_factory(), &osborne_factory(), &kaypro_factory(), &qx10_factory(),
-      &phc25_factory(), &rx78_factory(), &smc777_factory(), &fp1100_factory(), &multi8_factory(),
-      &dai_factory(), &pegasus_factory(), &ut88_factory(),
-      &applix_factory(), &triton_factory(), &cortex_factory(), &poly1_factory(), &jukebox_factory(),
-      &testcore_factory(),
+      &dai_factory(), &pegasus_factory(), &ut88_factory(), &applix_factory(), &triton_factory(), &cortex_factory(),
+      &poly1_factory(), &jr100_factory(), &jr200_factory(), &basicmaster_factory(), &bml3_factory(),
+      &vip_factory(), &elf2_factory(), &telmac_factory(), &comx35_factory(), &pecom_factory(),
+      &tmc600_factory(), &phc25_factory(), &rx78_factory(), &smc777_factory(), &fp1100_factory(),
+      &multi8_factory(), &iq151_factory(), &ondra_factory(), &juku_factory(), &a5105_factory(),
+      &apple1_factory(), &apple3_factory(), &lisa_factory(), &jukebox_factory(), &testcore_factory(),
   });
   return kCores;
 }

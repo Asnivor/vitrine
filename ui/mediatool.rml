@@ -187,7 +187,11 @@
     <div class="mt-body" data-if="page == 'map'">
       <div class="mt-pane active">
         <div class="mt-what">{{ map_about }}</div>
-        <div class="mt-files mt-map">
+        <div class="mt-files mt-disks" data-if="map_round">
+          <div class="mt-disk" data-if="disk_key != ''" data-event-click="disk_at(0)" data-event-dblclick="act('map_bytes')"><mediapicture data-attr-key="disk_key"/></div>
+          <div class="mt-disk" data-if="disk_back_key != ''" data-event-click="disk_at(1)" data-event-dblclick="act('map_bytes')"><mediapicture data-attr-key="disk_back_key"/></div>
+        </div>
+        <div class="mt-files mt-map" data-if="!map_round">
           <div class="mt-side">
             <div class="mt-track" data-for="t : tracks" data-class-selected="t.selected">
               <div class="mt-track-name">{{ t.name }}</div>
@@ -204,6 +208,9 @@
         <div class="mt-status">{{ map_legend }}</div>
       </div>
       <div class="mt-look mt-narrow">
+        <div class="mt-card-buttons mt-map-way">
+          <div class="button small" data-class-secondary="map_round" data-event-click="act('map_round')">{{ map_round ? 'Show as strips' : 'Show as a disk' }}</div>
+        </div>
         <div class="mt-look-name" data-if="map_selected != ''">{{ map_selected }}</div>
         <div class="mt-fact" data-for="f : map_facts">{{ f }}</div>
         <div class="mt-nothing" data-if="map_selected == ''">Pick a sector to see what is known about it. Double-click it to see its bytes.</div>

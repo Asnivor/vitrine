@@ -1,0 +1,480 @@
+{
+  "core": "basicmaster",
+  "firmware": {
+    "basicmaster.basic": {
+      "file": "others.bin",
+      "offset": 0,
+      "size": 12288
+    },
+    "basicmaster.printer": {
+      "file": "others.bin",
+      "offset": 12288,
+      "size": 2048
+    },
+    "basicmaster.monitor": {
+      "file": "basicmaster.bin"
+    },
+    "basicmaster.font": {
+      "file": "font.bin"
+    }
+  },
+  "cases": [
+    {
+      "name": "64K and the colour adapter, each key once, then BREAK",
+      "sync": {
+        "model": "mb6885",
+        "ram": "64",
+        "colour": "true"
+      },
+      "frames": 820,
+      "keys": [
+        {
+          "from": 700,
+          "to": 702,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 702,
+          "to": 704,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 704,
+          "to": 706,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 706,
+          "to": 708,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 708,
+          "to": 710,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 710,
+          "to": 712,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 712,
+          "to": 714,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 714,
+          "to": 716,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 716,
+          "to": 718,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 718,
+          "to": 720,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 720,
+          "to": 722,
+          "press": [
+            "Key -"
+          ]
+        },
+        {
+          "from": 722,
+          "to": 724,
+          "press": [
+            "Key ^"
+          ]
+        },
+        {
+          "from": 724,
+          "to": 726,
+          "press": [
+            "Key Yen"
+          ]
+        },
+        {
+          "from": 726,
+          "to": 728,
+          "press": [
+            "Key Delete"
+          ]
+        },
+        {
+          "from": 728,
+          "to": 730,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 730,
+          "to": 732,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 732,
+          "to": 734,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 734,
+          "to": 736,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 736,
+          "to": 738,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 738,
+          "to": 740,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 740,
+          "to": 742,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 742,
+          "to": 744,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 744,
+          "to": 746,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 746,
+          "to": 748,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 748,
+          "to": 750,
+          "press": [
+            "Key @"
+          ]
+        },
+        {
+          "from": 750,
+          "to": 752,
+          "press": [
+            "Key ["
+          ]
+        },
+        {
+          "from": 752,
+          "to": 754,
+          "press": [
+            "Key Enter"
+          ]
+        },
+        {
+          "from": 754,
+          "to": 756,
+          "press": [
+            "Key Shift"
+          ]
+        },
+        {
+          "from": 756,
+          "to": 758,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 758,
+          "to": 760,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 760,
+          "to": 762,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 762,
+          "to": 764,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 764,
+          "to": 766,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 766,
+          "to": 768,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 768,
+          "to": 770,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 770,
+          "to": 772,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 772,
+          "to": 774,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 774,
+          "to": 776,
+          "press": [
+            "Key ;"
+          ]
+        },
+        {
+          "from": 776,
+          "to": 778,
+          "press": [
+            "Key :"
+          ]
+        },
+        {
+          "from": 778,
+          "to": 780,
+          "press": [
+            "Key ]"
+          ]
+        },
+        {
+          "from": 780,
+          "to": 782,
+          "press": [
+            "Key Kana Shift"
+          ]
+        },
+        {
+          "from": 782,
+          "to": 784,
+          "press": [
+            "Key Alphanumeric"
+          ]
+        },
+        {
+          "from": 784,
+          "to": 786,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 786,
+          "to": 788,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 788,
+          "to": 790,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 790,
+          "to": 792,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 792,
+          "to": 794,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 794,
+          "to": 796,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 796,
+          "to": 798,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 798,
+          "to": 800,
+          "press": [
+            "Key ,"
+          ]
+        },
+        {
+          "from": 800,
+          "to": 802,
+          "press": [
+            "Key ."
+          ]
+        },
+        {
+          "from": 802,
+          "to": 804,
+          "press": [
+            "Key /"
+          ]
+        },
+        {
+          "from": 804,
+          "to": 806,
+          "press": [
+            "Key _"
+          ]
+        },
+        {
+          "from": 806,
+          "to": 808,
+          "press": [
+            "Key Kana"
+          ]
+        },
+        {
+          "from": 808,
+          "to": 810,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 810,
+          "to": 812,
+          "press": [
+            "Key Break"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "BASIC ROM STARTS  AND ENDS",
+          "PRINTER ROM STARTS  AND ENDS",
+          "TRACED AFTER 02",
+          "DONE",
+          "MORE GOOD",
+          "UNDER BASIC GOOD  PRINTER GOOD",
+          "UNDER THIS ROM GOOD",
+          "KEYS FFFFFFFFFFFFEF0",
+          "BREAKS 01"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "ea224fce8a184e0c",
+        "audio": "a2b200c1311ae0c2",
+        "memory": "ef37ad0ca9968481",
+        "lag_frames": 518
+      }
+    },
+    {
+      "name": "16K without colours",
+      "sync": {
+        "model": "mb6885",
+        "ram": "16",
+        "colour": "false"
+      },
+      "frames": 560,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "BASIC ROM STARTS  AND ENDS",
+          "PRINTER ROM STARTS  AND ENDS",
+          "TRACED AFTER 02",
+          "DONE",
+          "MORE NONE",
+          "BREAKS 00"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "b13ad4a49692169c",
+        "audio": "5f6c00653f53a01b",
+        "memory": "8ad2f290ecb8eaf8",
+        "lag_frames": 234
+      }
+    }
+  ]
+}

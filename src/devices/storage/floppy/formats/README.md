@@ -7,6 +7,7 @@ This folder groups the disk-image format implementations and dispatch code.
 - [`apple/`](apple/README.md): Apple sector and WOZ disk formats.
 - [`atari8/`](atari8/README.md): the Atari 8-bit's ATR, XFD, DCM and ATX.
 - [`cgd/`](cgd/README.md): the Colour Genie's CGD.
+- [`comx/`](comx/README.md): the COMX-35's plain sector images.
 - [`cpm/`](cpm/README.md): the disks of the portable CP/M machines (Osborne, Kaypro, Epson QX-10).
 - [`ct_raw/`](ct_raw/): SPS CT Raw flux format.
 - [`d81/`](d81/README.md): Commodore D81 disk images.
@@ -31,8 +32,10 @@ This folder groups the disk-image format implementations and dispatch code.
 - [`sam/`](sam/README.md): SAM Coupe disk formats.
 - [`scp/`](scp/): SuperCard Pro SCP flux container.
 - [`sorcerer/`](sorcerer/README.md): Sorcerer disk formats.
+- [`anadisk/`](anadisk/): AnaDisk dumps.
 - [`td0/`](td0/): Teledisk TD0 format support.
 - [`trs80/`](trs80/README.md): JV1, JV3 and DMK images of the TRS-80s' disks.
+- [`twiggy/`](twiggy/README.md): the first Lisa's 860K disks.
 - [`vtech/`](vtech/README.md): the VTech Laser's and VZ's disks.
 - [`x68000/`](x68000/README.md): DIM, XDF, HDM and 2HD images of the X68000's disks.
 

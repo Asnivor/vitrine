@@ -6,6 +6,7 @@ This folder groups floppy-controller implementations and their readmes.
 - [`disk2/`](disk2/README.md): Apple Disk II/IWM and its quarter-track, motor and weak-bit behaviour.
 - [`i8271/`](i8271/README.md): Intel 8271 controller used by Acorn and BBC Micro machines.
 - [`iwm/`](iwm/README.md): Apple's IWM, for the Macintosh (and, in time, the Apple IIGS).
+- [`lisa_fdc/`](lisa_fdc/README.md): the Apple Lisa's controller: a 6504 with an IWM, or with a Disk II's sequencer.
 - [`k1801vp128/`](k1801vp128/README.md): the Soviet 1801VP1-128 of the Elektronika BK, a coder of MFM words without commands.
 - [`rx01/`](rx01/README.md): DEC's RX11 with its two RX01 8-inch drives, the DVK-2's disks.
 - [`kmd/`](kmd/README.md): the КМД of the later DVKs, which moves whole files between the disk and memory by itself.

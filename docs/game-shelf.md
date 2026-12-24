@@ -21,7 +21,13 @@ A game's machine is told by, in this order (`host/shelf/recognise.cpp`):
    (1987)(Dempa)"); nor does a format's ("[M5]").
 
 Every machine Vitrine has is in the tables. A `.rom`, `.img`, `.d88`, `.cue` or `.chd` with nothing in it that tells its
-machine is left out, unless its folder names one.
+machine is left out, unless its folder names one. A `.wav` is a game
+only with an Apple I's addresses in its name, as TOSEC has its tapes ("[2000.21FFR, 2000R]").
+
+4. **What the media tool knows** (`media/registry/formats.h`), where those tables have no answer: by the file's contents,
+   or by an extension only one kind of file has. So a format added to the media tool starts its machine too. A name such
+   as `.raw`, `.hdf` or `.txt` says nothing by itself: a file called that is judged by its contents, when it is opened by
+   itself, and is passed over in a folder.
 
 Where these leave more than one, the first is marked as a guess ("?"), and the panel on the right offers the others.
 
@@ -47,6 +53,18 @@ input, so it plays back without any of this.
 
 Any key of the machine's pressed by the user stops the typing. Settings > Vitrine > "Start a shelf game by itself" turns it
 off. From the command line, `--game` types by itself, `--type SCRIPT` types something else, and `--type ""` nothing.
+
+## Starting what is put into a machine
+
+- **The media screen's "Run"** restarts the machine as it is set up, with what is in that slot, and types what
+  starts it, whatever the setting above says. It shows for media that came from a file.
+- **Settings > Vitrine > "Media you insert":** "Insert only" (the default), or "Restart and run it". That goes for the first
+  medium only: a disk changed in a game, and anything put in while a movie records or plays, never restarts the machine.
+- **Files dropped on the start screen** start on the machine they are for, a game's disks together.
+
+**Which media start is listed and tested.** `[starts]` (`tests/unit/host/media_starts_tests.cpp`) goes through every core,
+preset, slot and extension. Each needs a script in `src/host/typing/loading.cpp`, or a line in `tests/media/starts.txt`:
+the machine starts it itself, it can't be started and why, or it is still open.
 
 ## What is kept for a game
 

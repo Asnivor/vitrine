@@ -4,7 +4,7 @@ Working notes, removed in the last commit. Branch `cl/ussr3`, merged with `merge
 `read_stack` and `write_stack`, used by the quasi-disk).
 
 Merged with `merge/night` b0ccba6. `src/cores/shared/machine_base.h` is `cl/japan68`'s, unchanged (`end_frame(flags, cycles)`).
-First build: 337fa2e (299 passed, 7 failed). The fixes for those seven are in, waiting for the second build.
+Second build: 183daa0 (645 passed, 2 failed). The fixes for those two are in, waiting for the third build.
 
 ## Done
 - Core `ut88`: UT-88, its first module, Micro-80 (two monitors), Radio-99DM, Kristall-2. Tests in `src/cores/ut88/tests`.

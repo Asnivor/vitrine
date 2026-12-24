@@ -1,6 +1,6 @@
 # CP/M machines' disks
 
-`cpm_disks.{h,cpp}`: how the disks of the Osborne, the Kaypro and the Epson QX-10 are laid out, the plain images of
+`cpm_disks.{h,cpp}`: how the disks of the machines below are laid out, the plain images of
 their sectors, and the filing system's shape on them. The cores and the media tool share it.
 
 | Format | Tracks | Sectors | Before the directory | Blocks |
@@ -10,9 +10,13 @@ their sectors, and the filing system's shape on them. The cores and the media to
 | Kaypro II | 40, one side | 10 of 512, from 0 | 1 track | 1K |
 | Kaypro 4 and 10 | 40, two sides | 10 of 512, from 0 on side 0 and 10 on side 1, whose IDs also say side 0 | 1 track | 2K |
 | Epson QX-10 | 40, two sides | 10 of 512, from 1; the first two cylinders have 16 of 256 | 2 cylinders | 2K |
+| IQ 151 (FM) | 77, one side | 26 of 128, from 1; files take every sixth | 2 tracks | 1K |
+| Robotron A 5105, 800K | 80, two sides | 5 of 1024, from 1 | 2 cylinders | 2K |
+| Juku | 80, two sides: files have all of side 0 before side 1 | 10 of 512, from 1; files skip every other sector | 2 tracks | 4K |
 
 - **Where it was read from**: the machines' own system disks (ImageDisk images of Osborne's CP/M 2.2, Kaypro's CP/M 2.2F
-  and 2.2G, and Epson's CP/M 2.2 of 1983). The sectors' order round the track is those disks'.
+  and 2.2G, Epson's CP/M 2.2 of 1983, the IQ 151's system disks, the A 5105's of Ulrich Zander's and the Juku's program
+  disks). The sectors' order round the track is those disks'.
 - **Each format names its machines** (`machines`, between spaces), and a core and `media/registry` look only among
   their own. A new machine's row changes nothing for the others there. `read_cpm_disk` and the media tool look through all
   of them, and the first whose directory fits is taken.
