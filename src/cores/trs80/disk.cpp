@@ -23,6 +23,9 @@ devices::FloppyDriveProfile drive_profile(Disk::Machine machine) {
   if (machine == Disk::Machine::Genie || machine == Disk::Machine::Lnw80) {
     return {40, 1, 299, 500, 12, 15};
   }
+  if (machine == Disk::Machine::Aster) {
+    return {80, 2, 299, 500, 6, 15};
+  }
   return {40, 1, 300, 500, 12, 15};
 }
 
@@ -55,7 +58,7 @@ void Disk::catch_up(std::int64_t cycle) {
 void Disk::reset(std::int64_t cycle) {
   catch_up(cycle);
   fdc_.reset();
-  if (machine_ == Machine::Lnw80) {
+  if (two_controllers()) {
     set_double_density(false);
   }
   fdc_.select(-1, 0, !memory_mapped());
@@ -82,6 +85,12 @@ std::uint8_t Disk::read(std::int64_t cycle, int reg) {
 
 void Disk::write(std::int64_t cycle, int reg, std::uint8_t value) {
   catch_up(cycle);
+  if (machine_ == Machine::Aster && (reg & 3) == 0 && value >= 0xF8) {
+    // the same switch, from fewer of the data lines (its address decoder's PROM)
+    set_double_density((value & 1) != 0);
+    select_model1(cycle, select_ & 0x7F);
+    return;
+  }
   if (machine_ == Machine::Lnw80 && (reg & 3) == 0 && value >= 0xFE) {
     // The LNDoubler's switch: &FE to the command register for single density, &FF for double (its manual).
     set_double_density(value == 0xFF);
@@ -113,6 +122,16 @@ void Disk::select_model1(std::int64_t cycle, std::uint8_t value) {
   for (int i = 0; i < 2; ++i) {
     drives_[static_cast<std::size_t>(i)].motor_on = i == selected;
   }
+  if (machine_ == Machine::Aster) {
+    // Bit 7 gives bit 5 the choice of controller, in place of the switch at &37EC. The side is bit 3 and drive 3 bit 4,
+    // as its CP/M's formatter makes the byte.
+    select_ = value;
+    if ((value & 0x80) != 0) {
+      set_double_density((value & 0x20) != 0);
+    }
+    fdc_.select(selected, (value >> 3) & 1, double_density_);
+    return;
+  }
   // the 1771's interface is single density: FM always (the LNW80's other controller has MFM)
   select_ = value;
   fdc_.select(selected, (value >> 4) & 1, double_density_);
@@ -142,7 +161,7 @@ void Disk::sync_state(emu::StateArchive& ar) {
     fdc_.sync_state(ar);
     drives_[0].sync_state(ar);
     drives_[1].sync_state(ar);
-    if (machine_ == Machine::Lnw80) {
+    if (two_controllers()) {
       ar.sync("double_density", double_density_);
       ar.sync("select", select_);
       if (ar.is_reading()) {

@@ -710,6 +710,12 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
       }
       m.layout = FluxLayout{h[8], std::max<int>(h[9], 1), 18, 256, 1, 0};
       m.sectors = std::make_shared<PartSource>(whole, start, whole->size() - start);
+    } else if (f->id == "pcmflp") { // a header with the shape, then the sectors as they are
+      constexpr std::uint64_t kHeader = 13;
+      const auto h = whole->bytes(0, static_cast<std::size_t>(kHeader));
+      const auto word = [&](std::size_t at) { return static_cast<int>(le16(h, at)); };
+      m.layout = FluxLayout{word(7), word(5), word(9), word(11), 1, 0};
+      m.sectors = std::make_shared<PartSource>(whole, kHeader, whole->size() - kHeader);
     } else if (f->id == "chdhd") {
       m.sectors = std::make_shared<ChdSource>(whole);
     } else if (f->id == "rshdf") {

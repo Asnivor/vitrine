@@ -23,3 +23,20 @@ TEST_CASE("Z80 DMA reads a fixed FDC port into incrementing RAM", "[x1][z80dma]"
   dma.complete(2);
   CHECK_FALSE(dma.enabled());
 }
+
+TEST_CASE("Z80 DMA says in the vector that a block has ended, where asked to", "[z80dma]") {
+  for (const bool asked : {true, false}) {
+    vitrine::devices::Z80Dma dma;
+    // A to B, one byte from 2100 to FF80, both incrementing; an interrupt at the end, vector A8; LOAD, FORCE READY,
+    // ENABLE INTERRUPTS, ENABLE: what the TRS-80 Model II's boot disks test the chip with
+    for (int value : {0x7D, 0x00, 0x21, 0x00, 0x00, 0x14, 0x10, 0xDD, 0x80, 0xFF, asked ? 0x32 : 0x12, 0xA8, 0x92, 0xCF,
+                      0xB3, 0xAB, 0x87}) {
+      dma.write(static_cast<std::uint8_t>(value));
+    }
+    REQUIRE(dma.ready(false));
+    dma.complete(1);
+    REQUIRE(dma.interrupt());
+    CHECK(dma.acknowledge() == (asked ? 0xAC : 0xA8));
+    CHECK_FALSE(dma.interrupt());
+  }
+}

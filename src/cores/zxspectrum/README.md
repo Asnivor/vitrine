@@ -2,7 +2,7 @@
 
 The Sinclair ZX Spectrum 16K, 48K, 128K, +2, +2A and +3, the Pentagon 128 and the Scorpion
 ZS-256, Timex's TC2048, TC2068 and TS2068, and the 48K clones (Microdigital's TK90X and TK95, the Inves Spectrum+ and
-the Didaktik Gama): a port of ZXHawk
+the Didaktik Gama), the Didaktik M and Kompakt, the Hobbit and the ATM Turbos: a port of ZXHawk
 (BizHawk's Spectrum core, `src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/`) onto Vitrine's
 shared devices (`src/devices/`). MIT (BizHawk team) for the original; GPL-3.0-or-later for the
 changes.
@@ -15,6 +15,9 @@ changes.
 | `machine/ula.*` | the ULA: render table, contention table, interrupt, floating bus, border cropping, gigascreen blend | `Machine/ULA.cs`, the models' `*.Screen.cs` |
 | `machine/timex.*` | Timex's machines: the SCLD's ports, the HOME, DOCK and EXROM banks, the 2068s' AY and joysticks (docs/zxspectrum.md) | new; ported from Fuse's `machines/tc2068.c`, `tc2048.c` and `peripherals/scld.c` (GPL-2.0-or-later) |
 | `machine/clones.*` | The 48K clones: the TK90X and TK95, the Inves Spectrum+ with its gate array's bugs, the Didaktik Gama's second 32K and 8255 (docs/zxspectrum.md) | new; ported from ZEsarUX (GPL-3.0-or-later) |
+| `machine/didaktik_m.*` | The Didaktik M's T34VG1 gate array and the Kompakt's 8255 | new |
+| `machine/hobbit.*` | The Hobbit: its ROM banks, shadow system, extra keys and second screen | new; ported from ajfa's Hobbit driver for MAME (BSD-3-Clause) |
+| `machine/atm_turbo.*` | MicroART's ATM Turbo, Turbo 2 and 2+: memory manager, pictures, palette, IDE, the 2+'s keyboard controller | new; the Turbo 2 ported from MAME's `sinclair/atm.cpp` (BSD-3-Clause) |
 | `hardware/timex_dock.*` | `.dck` images of Timex Command Cartridges | new |
 | `hardware/input.h` | keyboard matrix, Kempston, Sinclair and Cursor joysticks; the Fuller Box's joystick (port &7F, active low, bits as Fuse's `joystick.c`) | `Hardware/Input/` (Fuller: new) |
 | `hardware/datacorder.*` | the tape connection: EAR/MIC, tape noise, auto play/stop | `Hardware/Datacorder/DatacorderDevice.cs` |

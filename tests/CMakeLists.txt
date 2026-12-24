@@ -96,6 +96,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/zx_printer_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/zxc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/clones_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/clones2_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/timex_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/multiload_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/rzx_tests.cpp
@@ -212,6 +213,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/sound/msm6258/tests/msm6258_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/hd63450/tests/hd63450_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/scsi/controllers/mb89352/tests/mb89352_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/scsi/disk/tests/scsi_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/scsi/controllers/wd33c93/tests/wd33c93_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/z8530/tests/z8530_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/z8536/tests/z8536_tests.cpp
@@ -229,6 +231,10 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/m100/tests/m100_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/tutor/tests/tutor_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/orion128/tests/orion128_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/nimbus/tests/nimbus_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/mindset/tests/mindset_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/compis/tests/compis_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/yes/tests/yes_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/agat/tests/agat_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/korvet/tests/korvet_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/uknc/tests/uknc_tests.cpp
@@ -287,6 +293,9 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/trs80/tests/model4_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/trs80/tests/genie_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/trs80/tests/lnw80_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/trs80/tests/ct80_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/trs80/tests/max80_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/trs80m2/tests/trs80m2_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/cgenie/tests/cgenie_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/tests/trs80_format_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/tests/wd1771_tests.cpp
@@ -301,6 +310,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/storage/program/apple1/tests/apple1_program_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/apple2/tests/apple2_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/apple3/tests/apple3_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/x16/tests/x16_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/apple2/tests/pravetz_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/apple2gs/tests/apple2gs_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/atom/tests/atom_tests.cpp
@@ -402,6 +412,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/amstradcpc/tests/cpc_drive_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/amstradcpc/tests/cpc_disc_read_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/amstradcpc/tests/cpc_misc_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/amstradcpc/tests/cpc_aleste_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/amstradcpc/tests/cpc_kc_compact_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/snapshot_to_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/tape_to_disk_tests.cpp

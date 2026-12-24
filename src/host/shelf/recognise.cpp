@@ -51,6 +51,12 @@ constexpr FolderWord kFolders[] = {
     {"tk95", "zxspectrum", "tk95"},
     {"inves spectrum", "zxspectrum", "inves"},
     {"didaktik gama", "zxspectrum", "gama"},
+    {"didaktik kompakt", "zxspectrum", "kompakt"},
+    {"didaktik m", "zxspectrum", "didaktikm-80"},
+    {"intercompex hobbit", "zxspectrum", "hobbit"},
+    {"atm turbo 2+", "zxspectrum", "atm2plus"},
+    {"atm turbo 2", "zxspectrum", "atm2"},
+    {"atm turbo", "zxspectrum", "atm1"},
     {"zx spectrum", "zxspectrum"},
     {"spectrum", "zxspectrum"},
     {"zxspectrum", "zxspectrum"},
@@ -63,6 +69,8 @@ constexpr FolderWord kFolders[] = {
     {"cpc", "amstradcpc"},
     {"kc compact", "amstradcpc", "kccompact-floppy"},
     {"kccompact", "amstradcpc", "kccompact-floppy"},
+    {"aleste 520", "amstradcpc", "aleste"},
+    {"aleste520", "amstradcpc", "aleste"},
     {"gx4000", "amstradcpc"},
     {"amstrad pcw", "pcw"},
     {"pcw", "pcw"},
@@ -149,6 +157,18 @@ constexpr FolderWord kFolders[] = {
     {"genie", "trs80", "geniei"},
     {"lnw80", "trs80", "lnw80"},
     {"lnw-80", "trs80", "lnw80"},
+    {"aster ct-80", "trs80", "ct80"},
+    {"aster ct80", "trs80", "ct80"},
+    {"ct-80", "trs80", "ct80"},
+    {"max-80", "trs80", "max80"},
+    {"lobo max80", "trs80", "max80"},
+    {"trs-80 model iii", "trs80", "modeliii"},
+    {"trs-80 model ii", "trs80m2", "model2"},
+    {"trs-80 model 2", "trs80m2", "model2"},
+    {"trs-80 model 12", "trs80m2", "model12"},
+    {"trs-80 model 16", "trs80m2", "model12"},
+    {"trs80m2", "trs80m2", "model2"},
+    {"trs80m12", "trs80m2", "model12"},
     {"trs 80", "trs80"},
     {"alice 32", "mc10", "alice32"},
     {"alice 90", "mc10", "alice90"},
@@ -334,6 +354,10 @@ constexpr FolderWord kFolders[] = {
     {"pasopia", "pasopia", "pasopia"},
     {"ondra", "ondra"},
     {"juku", "juku"},
+    {"commander x16", "x16"},
+    {"commanderx16", "x16"},
+    {"cx16", "x16"},
+    {"x16", "x16"},
     {"a5105", "a5105"},
     {"a 5105", "a5105"},
     {"iq 151", "iq151"},
@@ -373,6 +397,11 @@ constexpr FolderWord kFolders[] = {
     {"orion-128", "orion128"},
     {"orion 128", "orion128"},
     {"specialist", "specialist"},
+    {"nimbus", "nimbus"},
+    {"mindset", "mindset"},
+    {"compis", "compis"},
+    {"philips yes", "yes"},
+    {"philips :yes", "yes"},
     {"agat-7", "agat", "agat7"},
     {"agat7", "agat", "agat7"},
     {"agat-9", "agat", "agat9"},
@@ -523,6 +552,13 @@ bool is_lisa_boot_disk(std::span<const std::uint8_t> d, std::uint64_t size) {
   return office || own;
 }
 
+// A DMK says how long its tracks are. One of 8 inches or high density has over 10,000 bytes, a TRS-80's own 6,400.
+bool has_long_dmk_tracks(std::span<const std::uint8_t> d) {
+  constexpr std::size_t kHeader = 16;
+  constexpr int kLong = 10'000;
+  return d.size() >= kHeader && (d[2] | d[3] << 8) >= kLong;
+}
+
 // The contents' machines, or nothing where they don't tell.
 std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const std::uint8_t> d, std::uint64_t size) {
   if (starts(d, "C64-TAPE-RAW") && d.size() > 13) {
@@ -536,6 +572,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   }
   if (starts(d, "C128 CARTRIDGE")) {
     return {"c128"};
+  }
+  if (starts(d, "CX16 CARTRIDGE")) {
+    return {"x16"};
   }
   if (starts(d, "VIC20 CARTRIDGE")) {
     return {"vic20"};
@@ -645,6 +684,19 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (starts(d, "AT8X") || starts(d, "CART") || starts(d, "FUJI")) {
     return {"atari800"};
   }
+  // Machines that run MS-DOS without being a PC, by their maker's mark in the boot sector.
+  const auto boot = ext == "flp" && starts(d, "PCM") && d.size() > 13 ? d.subspan(13) : d;
+  if (boot.size() >= 16 && (ext == "img" || ext == "dsk" || ext == "flp")) {
+    if (starts(boot, "RML$", 3) || starts(boot, "RMX ", 3)) {
+      return {"nimbus"};
+    }
+    if (starts(boot, "R7TA8", 2) || starts(boot, "R7TA8", 4)) {
+      return {"compis"};
+    }
+    if (starts(boot, "YES     ", 4)) { // Philips's; the byte before it is 0
+      return {"yes"};
+    }
+  }
   // A PC's boot sector: a jump, and what DOS says of the disk where it says it. An MSX's has the same layout, but its
   // jump goes to itself.
   const bool plain = ext == "img" || ext == "ima" || ext == "360" || ext == "dsk";
@@ -702,6 +754,21 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   }
   if (ext == "cmd") { // a TRS-80 program: a name (05h) or a block to load (01h); not a Windows script
     return !d.empty() && (d[0] == 0x05 || d[0] == 0x01) ? std::vector<std::string>{"trs80"} : std::vector<std::string>{};
+  }
+  // 77 long tracks are a Model II's (or a MAX-80's), 80 a Dragon Beta's.
+  if (ext == "dmk" && has_long_dmk_tracks(d)) {
+    if (d[1] == 77) {
+      return {"trs80m2", "trs80"};
+    }
+    if (d[1] == 80) {
+      return {"dragonbeta", "trs80"};
+    }
+  }
+  if (ext == "imd") { // the two words a TRS-80 Model II's boot ROM looks for on track 0
+    const std::string_view text(reinterpret_cast<const char*>(d.data()), std::min<std::size_t>(d.size(), 4096));
+    if (text.find("BOOT") != std::string_view::npos && text.find("DIAG") != std::string_view::npos) {
+      return {"trs80m2"};
+    }
   }
   if (starts(d, "SYSTEME D'ARCHIVAGE PUKALL", 1)) { // SAP
     return {"thomson"};
@@ -904,6 +971,9 @@ const std::vector<ExtensionCores>& extensions() {
       {"ptp", {"primo", "pmd85"}},
       {"iqd", {"iq151"}},
       {"juk", {"juku"}},
+      {"cx16", {"x16"}},
+      {"basl", {"x16"}},
+      {"x16", {"x16"}}, // AUTOBOOT.X16, which its KERNAL starts
       {"dump", {"a5105"}}, // an AnaDisk one
       {"mon", {"iq151"}},
       {"hex", {}},
@@ -951,7 +1021,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"m65", {"microtan"}},
       {"jv1", {"trs80"}},
       {"jv3", {"trs80"}},
-      {"dmk", {"trs80", "dragonbeta"}},
+      {"dmk", {"trs80", "dragonbeta", "trs80m2"}},
       {"cmd", {}},
       {"sbt", {"samcoupe"}},
       {"sdf", {"samcoupe"}},
@@ -966,6 +1036,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"com", {}},
       {"img", {}},
       {"imd", {}},
+      {"flp", {}},
       {"td0", {}},
       {"chd", {}},
       {"cue", {}},
@@ -1042,8 +1113,17 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   if (core == "pet") { // the first PETs' BASIC can't load from a disk
     return ext == "d64" || ext == "d80" || ext == "d82" ? "4032" : "";
   }
-  if (core == "trs80" && double_density_trs80(ext, start)) { // the Model I starts from single density only
-    return "model4";
+  if (core == "trs80") {
+    const auto folder = folder_core(path);
+    if (folder.core == core && (folder.preset == "ct80" || folder.preset == "max80" || folder.preset == "modeliii")) {
+      return std::string(folder.preset); // they start from double density too
+    }
+    if (ext == "dmk" && has_long_dmk_tracks(start)) { // only the MAX-80 has drives for it
+      return "max80";
+    }
+    if (double_density_trs80(ext, start)) { // the Model I starts from single density only
+      return "model4";
+    }
   }
   if (core == "vip" && ext == "c8x") { // CHIP-8X draws in colour
     return "vp-711-colour";
@@ -1126,6 +1206,11 @@ bool names_addresses(std::string_view name) {
     }
   }
   return false;
+}
+
+// Machines that run MS-DOS without being a PC. Nothing on their disks says so, but the folder may.
+bool runs_dos_alone(std::string_view core) {
+  return core == "nimbus" || core == "mindset" || core == "compis" || core == "yes";
 }
 
 std::vector<std::string> words(std::string_view text) {
@@ -1241,7 +1326,8 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
   }
   // One machine's own format. Not so sure: a cartridge's "AB", two bytes that another machine's may begin with too; a
   // C64's TAP, which some programs also wrote for a VIC-20's tape; and a DSK's sectors.
-  const bool certain = cores.size() == 1 && ext != "rom" && ext != "tap" && ext != "dsk";
+  const bool certain = cores.size() == 1 && ext != "rom" && ext != "tap" && ext != "dsk" &&
+                       !(runs_dos_alone(folder.core) && cores.front() == "ibmpc");
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
   constexpr std::array<std::string_view, 6> kKeptAsBin = {"tutor", "z88", "rx78", "vip", "elf2", "telmac"};

@@ -321,7 +321,69 @@ TEST_CASE("M6502: Tom Harte's 65C02 (Synertek) tests on the 65C12", "[m6502]") {
   run_set("synertek65c02", M6502Variant::Cmos65C12, 1000, false);
 }
 
+namespace {
+
+// Not the whole set: the instructions only WDC's part has, and those whose dummy reads a machine with registers in
+// memory would notice. The immediate ADC is left out, whose extra decimal cycle reads another address there.
+void run_wdc(int limit) {
+  const auto dir = harte_dir("wdc65c02");
+  if (!std::filesystem::exists(dir / "07.json")) {
+    SKIP("Tom Harte's wdc65c02 tests are not in " + dir.string());
+  }
+  int failed_opcodes = 0;
+  for (int op = 0; op < 256; ++op) {
+    char name[8];
+    std::snprintf(name, sizeof name, "%02x.json", op);
+    if (!std::filesystem::exists(dir / name) || op == 0x69) {
+      continue;
+    }
+    const auto failures = run_opcode(dir / name, M6502Variant::Wdc65C02, limit);
+    if (!failures.empty()) {
+      ++failed_opcodes;
+      UNSCOPED_INFO("opcode " << name << " fails:\n" << failures.front());
+    }
+  }
+  CHECK(failed_opcodes == 0);
+}
+
+} // namespace
+
+TEST_CASE("M6502: Tom Harte's WDC 65C02 tests", "[m6502][x16]") { run_wdc(1000); }
+
+TEST_CASE("M6502: WAI waits for an interrupt and STP for a reset", "[m6502][x16]") {
+  TestBus bus;
+  bus.mem[0x0200] = 0xCB; // WAI
+  bus.mem[0x0201] = 0xE8; // INX
+  bus.mem[0x0202] = 0xDB; // STP
+  bus.mem[0x0203] = 0xE8;
+  bus.mem[0xFFFC] = 0x00;
+  bus.mem[0xFFFD] = 0x04;
+  M6502<TestBus> cpu(bus, M6502Variant::Wdc65C02);
+  cpu.jump(0x0200, bus.mem[0x0200]);
+  cpu.P |= 0x04; // I: the interrupt only wakes it
+  const auto run = [&](int cycles) {
+    for (int cycle = 0; cycle < cycles; ++cycle) {
+      cpu.tick();
+    }
+  };
+  run(50);
+  CHECK(cpu.X == 0);
+  CHECK(cpu.instruction_pc() == 0x0200);
+  cpu.set_irq(true);
+  run(50);
+  CHECK(cpu.X == 1);
+  CHECK(cpu.instruction_pc() == 0x0202);
+  cpu.set_nmi(true);
+  run(50);
+  CHECK(cpu.instruction_pc() == 0x0202);
+  bus.mem[0x0400] = 0xDB;
+  cpu.reset();
+  run(50);
+  CHECK(cpu.instruction_pc() == 0x0400);
+}
+
 TEST_CASE("M6502: every Harte case", "[.harte-full]") {
   run_set("6502", M6502Variant::Nmos6502, 10000, true);
   run_set("synertek65c02", M6502Variant::Cmos65C12, 10000, false);
+  run_wdc(10000);
 }

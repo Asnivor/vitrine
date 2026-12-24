@@ -12,6 +12,8 @@ Shared input, output and bus-controller devices.
 | `apple_rtc/` | Apple 343-0042 clock and battery RAM |
 | `cia6526/` | MOS 6526/8521 complex interface adapter |
 | `hd63450/` | Hitachi HD63450 (MC68450) DMA controller |
+| `i80130/` | Intel 80130 operating system processor: its interrupt controller, timers and baud rate generator |
+| `i80186_peripherals/` | The 80186's own interrupt controller, timers, DMA channels and chip selects |
 | `i8042/` | Intel 8042 as the PC AT's keyboard controller, and the keyboard |
 | `i8155/` | Intel 8155 ports and timer |
 | `ps2_mouse/` | IBM PS/2 mouse, on the 8042's second port |
@@ -20,6 +22,7 @@ Shared input, output and bus-controller devices.
 | `k1801vp014/` | 1801VP1-014, the Elektronika BK's keyboard controller |
 | `mpu401/` | Roland MPU-401 MIDI interface |
 | `i8253/` | Intel 8253 and 8254 programmable interval timers |
+| `i8256/` | Intel 8256AH MUART: a serial port, two parallel ports, five timers and an interrupt controller |
 | `i8257/` | Intel 8257 DMA controller |
 | `i8259/` | Intel 8259A interrupt controller |
 | `im6402/` | Intersil IM6402 UART |

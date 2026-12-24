@@ -88,6 +88,7 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   CHECK(first("Atari ST/x (1991)(-)(TT).st", bytes("")) == "atari030");
   CHECK(first("Atari ST/x.st", bytes("")) == "atarist");
   CHECK(first("g/x.txt", bytes("")).empty());
+  CHECK(first("g/x.imd", bytes("IMD 1.18: BOOT and then DIAG")) == "trs80m2");
   CHECK(first("g/x.phc", bytes("")) == "phc25");
   CHECK(first("g/x.1dd", bytes("")) == "smc777");
   CHECK(first("Bandai RX-78/x.bin", bytes("\x01")) == "rx78");
@@ -138,6 +139,20 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   CHECK(first("g/x.dsk", boot) == "msx"); // the jump to itself
   CHECK(first("MSX/x.dsk", boot) == "msx");
   CHECK(first("IBM PC/x.img", bytes("")) == "ibmpc");
+  // machines that run MS-DOS without being a PC: by their maker's mark, or by the folder
+  boot[1] = 0x34;
+  CHECK(first("Mindset/x.img", boot) == "mindset");
+  CHECK(first("RM Nimbus/x.img", boot) == "nimbus");
+  std::ranges::copy(std::string_view("RML$"), boot.begin() + 3);
+  CHECK(first("g/x.img", boot) == "nimbus");
+  auto flp = bytes("PCM", 13);
+  flp.insert(flp.end(), boot.begin(), boot.end());
+  CHECK(first("g/x.flp", flp) == "nimbus");
+  std::ranges::copy(std::string_view("R7TA8F$"), boot.begin() + 2);
+  CHECK(first("g/x.img", boot) == "compis");
+  std::ranges::copy(std::string_view("\x90\0YES     ", 10), boot.begin() + 2);
+  CHECK(first("g/x.img", boot) == "yes");
+  std::ranges::copy(std::string_view("\x34\x90PCDOS"), boot.begin() + 1);
   // the nearest folder that names a machine; not a word inside another
   CHECK(first("Amstrad CPC/Commodore C64/x.d64", bytes("")) == "c64");
   CHECK(first("ABCPC/x.dsk", bytes("")) == "amstradcpc?");
@@ -248,6 +263,13 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("Tesla PMD 85/x.ptp", bytes("")) == "pmd85");
   // the IQ 151's disks by their name, an Ondra's program by its contents
   CHECK(first("g/x.juk", bytes("")) == "juku");
+  // the Commander X16 shares two extensions with the Commodores
+  CHECK(first("g/x.cx16", bytes("")) == "x16");
+  CHECK(first("g/AUTOBOOT.X16", bytes("")) == "x16");
+  CHECK(first("Commander X16/x.prg", bytes("\x01\x08")) == "x16");
+  CHECK(first("Commander X16/sdcard.img", bytes("")) == "x16");
+  CHECK(first("g/x.crt", bytes("CX16 CARTRIDGE\r\n")) == "x16");
+  CHECK(first("g/x.crt", bytes("C64 CARTRIDGE   ")) == "c64");
   CHECK(first("Robotron A5105/x.dump", bytes("")) == "a5105");
   CHECK(first("g/x.iqd", bytes("")) == "iq151");
   const auto iqd = [&](const char* jump) { // the system's first bytes, on the fourteenth sector
@@ -411,6 +433,33 @@ TEST_CASE("The shelf tells a Dragon Beta's disk by its folder", "[shelf]") {
   CHECK(beta.machines.front().core == "dragonbeta");
 }
 
+TEST_CASE("The shelf tells the machines that share DMK images by the disk's shape and folder", "[shelf]") {
+  const auto dmk = [](int tracks, int length) {
+    std::vector<std::uint8_t> header(16);
+    header[1] = static_cast<std::uint8_t>(tracks);
+    header[2] = static_cast<std::uint8_t>(length & 0xFF);
+    header[3] = static_cast<std::uint8_t>(length >> 8);
+    return header;
+  };
+  CHECK(first("g/x.dmk", dmk(40, 0x1900)) == "trs80?");
+  CHECK(first("g/x.dmk", dmk(77, 0x2940)) == "trs80m2?");
+  CHECK(first("g/x.dmk", dmk(80, 0x2980)) == "dragonbeta?");
+  CHECK(first("Tandy TRS-80 Model II/x.dmk", dmk(77, 0x2940)) == "trs80m2");
+  CHECK(first("Lobo MAX-80/x.dmk", dmk(77, 0x2940)) == "trs80");
+  CHECK(first("Tandy TRS-80 Model III/x.dmk", dmk(40, 0x1900)) == "trs80");
+
+  // the folder's own machine is kept for a disk in double density, which else is a Model 4's
+  const auto preset = [&](std::string_view folder, std::vector<std::uint8_t> data) {
+    data.resize(4096);
+    data[17] = 0x80;
+    return recognise(std::string(folder) + "/x.dmk", "x.dmk", data, data.size()).machines.front().preset;
+  };
+  CHECK(preset("Tandy TRS-80", dmk(40, 0x1900)) == "model4");
+  CHECK(preset("Tandy TRS-80 Model III", dmk(40, 0x1900)) == "modeliii");
+  CHECK(preset("Aster CT-80", dmk(80, 0x1900)) == "ct80");
+  CHECK(preset("Lobo MAX-80", dmk(77, 0x2940)) == "max80");
+}
+
 TEST_CASE("The presets the shelf asks for exist", "[shelf]") {
   const std::vector<std::pair<std::string, std::string>> names{
       {"g/a.tzx", "a.tzx"},
@@ -433,6 +482,11 @@ TEST_CASE("The presets the shelf asks for exist", "[shelf]") {
       {"Kaypro 4/a.cpm", "a.cpm"},
       {"Kaypro 10/a.cpm", "a.cpm"},
       {"Alice 32/a.k7", "a.k7"},
+      {"Aster CT-80/a.dmk", "a.dmk"},
+      {"Lobo MAX-80/a.dmk", "a.dmk"},
+      {"Tandy TRS-80 Model II/a.dmk", "a.dmk"},
+      {"Tandy TRS-80 Model III/a.dmk", "a.dmk"},
+      {"Tandy TRS-80 Model 12/a.dmk", "a.dmk"},
       {"Alice 90/a.k7", "a.k7"},
       {"FM77-AV/a.d77", "a.d77"},
       {"MZ-700/a.mzf", "a.mzf"},

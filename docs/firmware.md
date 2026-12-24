@@ -45,6 +45,13 @@ file can also be chosen by hand for any id.
 | `zx.romtk95` | Microdigital TK95 ROM (for the TK95 model) | optional | no | `TK95 ROM`, 16384, `94edc401d43b0e9a9cdc1d35de4b6462dc414ab3`, ideal |
 | `zx.rominves` | Inves Spectrum+ ROM (for the Inves Spectrum+ model) | optional | no | `Inves Spectrum+ ROM`, 16384, `d020440638aff4d39467128413ef795677be9c23`, ideal |
 | `zx.romdidaktikgama` | Didaktik Gama ROM (for the Didaktik Gama model) | optional | no | `Didaktik Gama 1989 ROM`, 16384, `8466a9da0169666210ccff5d43376d70bae0ae9b`, ideal<br>`Didaktik Gama 1988 ROM`, 16384, `09a91f85e82efa7f974d1b88c69636a02063d563`, acceptable<br>`Didaktik Gama 1987 ROM`, 16384, `f62d1f3f35fda467cae468e890995614f6ec2357`, acceptable |
+| `zx.romdidaktikm` | Didaktik M ROM (for the Didaktik M model) | optional | no | `Didaktik M 1992 ROM`, 16384, `23644fe949cbf527747959d07b72db01de378c4c`, ideal<br>`Didaktik M 1993 ROM`, 16384, `a3470d8d1a996ee2a1ffff8bd8044da6e907e07e`, acceptable<br>`Didaktik M 1991 ROM`, 16384, `71d4d1a05fb936f616bcb05c3a276f79343ecd4d`, acceptable<br>`Didaktik M 1990 ROM`, 16384, `daee355a8ee58bc406873c1dd81eecb6161dd4bd`, acceptable |
+| `zx.romdidaktikkompakt` | Didaktik Kompakt ROM (for the Didaktik Kompakt model, with zx.d80) | optional | no | `Didaktik Kompakt ROM`, 16384, `cba35517d33a5c97e3d9110f12a417c6c5cdeca8`, ideal |
+| `zx.romhobbit` | Hobbit ROM (for the Hobbit model) | optional | no | `Hobbit ROM with TR-DOS 5.03`, 65536, `dc5289d9467d87dd53b8c2017aa621b62ba33619`, ideal<br>`Hobbit ROM with InterCompex's DOS (1991)`, 65536, `a7effcb1394e9190a68e2b6a649fda2ae3fadccf`, acceptable<br>`Hobbit BASIC ROM, English`, 16384, `f5e06db506a77a0dabb25152b3016a6e43e8d149`, acceptable |
+| `zx.romatm1` | ATM Turbo ROM (for the ATM Turbo model) | optional | no | `ATM Turbo ROM v1.03 (MAME)`, 65536, `a4adff05bb215dd126c47201b36956115b8fed76`, ideal<br>`ATM Turbo ROM v1.03 with the resident`, 65536, `08190807c6b110cb2e657d8e7d0ad18668915375`, acceptable<br>`ATM Turbo ROM v1.03 (TOSEC)`, 65536, `315a020ec7e325ab780af57b86ac1ff3514810ac`, acceptable<br>`ATM Turbo ROM v1.04`, 65536, `67e6b771530df2f0f662b89a313ad0a8865fa892`, acceptable |
+| `zx.romatm2` | ATM Turbo 2 ROM (for the ATM Turbo 2 model) | optional | no | `ATM Turbo 2 ROM v1.06.12`, 65536, `2afc9994f026645c74b6c4b35bcee2e0bc0d6edc`, ideal |
+| `zx.romatm2plus` | ATM Turbo 2+ ROM (for the ATM Turbo 2+ model) | optional | no | `ATM Turbo 2+ ROM v1.07.13`, 65536, `8f0af0f3c0ff1644535f20545c73d01576d6e52f`, ideal<br>`ATM Turbo 2+ ROM v1.07.12`, 65536, `71ed9864e7aa85131de97cf1e53dc152e7c79488`, acceptable<br>`ATM Turbo 2+ ROM v1.37`, 131072, `3fbb9ace7cb031e7365c19e4f8b67ed366e24064`, acceptable |
+| `zx.atmfont` | ATM Turbo 2 character generator (for the ATM Turbo 2 and 2+ models) | optional | no | `ATM Turbo character generator`, 2048, `93b3774dc8a486643a1bdd48c606b0c84fa0e22b`, ideal |
 | `zx.plusd` | MGT +D ROM (for the +D disk interface) | optional | no | `+D ROM 1.A`, 8192, `6b841dc5797ef7eb219ad455cd1e434ca3b9d30d`, ideal |
 | `zx.disciple` | MGT DISCiPLE ROM (for the DISCiPLE disk interface) | optional | no | `DISCiPLE ROM (GDOS)`, 8192, `9a75ed4b293f968985be4c9aa893cd88276d1ced`, ideal |
 | `zx.plusd.unidos` | UNI-DOS ROM for the +D (for the +D with UNI-DOS) | optional | no | `+D UNI-DOS ROM`, 8192, `399c8c7c8335bc59849a2182c32347603fd0288a`, ideal |
@@ -81,6 +88,8 @@ file can also be chosen by hand for any id.
 | `cpc.amsdos` | AMSDOS ROM | **required** | yes | `AMSDOS 0.5`, 16384, `39102c8e9cb55fcc0b9b62098780ed4a3cb6a4bb`, ideal |
 | `cpc.kccompact_os` | KC compact operating system ROM (`kccos.rom`) | for the KC compact | no | `KC compact OS`, 16384, `f828045e98e767f737fd93df0af03917f936ad08`, ideal |
 | `cpc.kccompact_colour` | KC compact colour ROM (`farben.rom`) | for the KC compact | no | `KC compact colours`, 2048, `2f229ac9f62d56973139dad9992c208421bc0f51`, ideal |
+| `cpc.aleste` | Aleste 520EX ROM (`al512.bin`) | for the Aleste 520EX | no | `Aleste 520EX`, 65536, `ad5827582cb19eaaae1b76e67df62d96da6ad96b`, ideal |
+| `cpc.aleste_colour` | Aleste 520EX colour PROM (`rfcoldat.bin`) | for the Aleste 520EX | no | `RFCOLDAT`, 2048, `2f4c51fcfaacb8deed68f6ae9388b870bc962cef`, ideal |
 | `cpc.m4rom` | M4 Board ROM | optional | no | `M4ROM 2.0.6`, 16384, `05f9447d307ab17eae9e2100f91c36b0c9560d4b`, ideal |
 | `cpc.sp0256al2` | SP0256-AL2 speech ROM | optional | no | `SP0256-AL2`, 2048, `e60fcb5fa16ff3f3b69d36c7a6e955744d3feafc`, ideal |
 
@@ -526,6 +535,9 @@ file can also be chosen by hand for any id.
 | `trs80.lnw_c` | LNW80 BASIC ROM C (2K, U80) | optional | no | `lnw_c.u80`, 2048, `232efbe23c3f5c2c6655466ebc0a51cf3697be9b`, ideal |
 | `trs80.lnw_c1` | LNW80 BASIC ROM C1 (2K, U77) | optional | no | `lnw_c1.u77`, 2048, `20102de89a3ee4a65366bc2d62be94da984a156b`, ideal |
 | `trs80.lnw_chargen` | LNW80 character generator (2K, U100) | optional | no | `lnw_chr.u100`, 2048, `be2a009a07e4378d070002a558705e9a0de59389`, ideal |
+| `trs80.aster` | Aster CT-80 ROM (14K: BASIC, then the boot ROM) | optional | no | `aster.rom`, 14336, `4d0a45d5a282b9f29aef8ecb3cdf6d1ca3c8cffd`, ideal |
+| `trs80.aster_chargen` | Aster CT-80 character generator (8K) | optional | no | `aster_chargen.bin`, 8192, `d3b36e232c529b95038d5ff3690a52045ba519e8`, ideal |
+| `trs80.max80` | Lobo MAX-80 boot ROM (512 bytes, E12) | optional | no | `max80.e12`, 512, `78663711c6100a67ef18382284565feda2bbbf77`, ideal |
 
 ## Colour Genie EG2000 (`cgenie`)
 
@@ -608,6 +620,17 @@ file can also be chosen by hand for any id.
 | `mz.80kv44` | MZ-80K monitor ROM (V4.4) | optional | no | `MZ-80K monitor ROM (V4.4)`, 4096, `718904c011dfcfcfabbb7dbdaaa35b9f3ac41baf`, ideal |
 | `mz.80kfd` | MZ-80K floppy interface ROM (MZ-80FD) | optional | no | `MZ-80K floppy interface ROM (MZ-80FD)`, 1024, `1f60027e8739313962a37edbf98172df7062df49`, ideal |
 | `mz.1e05` | MZ-700 floppy interface ROM (MZ-1E05) | optional | no | `MZ-700 floppy interface ROM (MZ-1E05)`, 4096, `8e9ba9ae25b1e527857862656f626fcf2d015401`, ideal |
+
+## TRS-80 Model II and 12 (`trs80m2`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `trs80m2.rom5` | TRS-80 Model II boot ROM: Version 5 (July 1983) | **required** | no | `u54.u11`, 2048, `aee0625bcbd8620b28ab705e15ad9bea804c8476`, ideal |
+| `trs80m2.rom3b` | TRS-80 Model II boot ROM: Version 3, another (May 1982) | optional | no | `cpu_11be.u11`, 2048, `3d797acedd8a71a82c695129ca764f85aa9022b2`, ideal |
+| `trs80m2.rom3` | TRS-80 Model II boot ROM: Version 3 (May 1982) | optional | no | `cpu_2119.u11`, 2048, `f308439ce266df717bfe79adcdad6024b4faa141`, ideal |
+| `trs80m2.rom2` | TRS-80 Model II boot ROM: Version 2 (July 1981) | optional | no | `8047316.u11`, 2048, `7107e2cbbe769851a4460680c2deff8e76a101b5`, ideal |
+| `trs80m2.rom1` | TRS-80 Model II boot ROM: Version 1, from floppy disks only | optional | no | `8043216.u11`, 2048, `1c7127fcc99fc351a40d3a3199ba478e783c452e`, ideal |
+| `trs80m2.characters` | TRS-80 Model II characters | **required** | no | `8043316.u9`, 2048, `32a29dc202b7fcf21838289cc3bffc51ef943dab`, ideal |
 
 ## TRS-80 MC-10 & Matra Alice (`mc10`)
 
@@ -2189,6 +2212,57 @@ The Mk 1 needs ROS 1.2B and the three BASIC chips. Their dumps hold the same 8K 
 | `poly1.systemdev` | Poly system ROM of the development Poly (slrt15_00f9.bin) | optional | no | `Poly system ROM of the development Poly (slrt15_00f9.bin)`, 4096, `c5c74b0f66e8969c12db03899244e18228be38eb`, ideal |
 | `poly1.proteus` | Proteus ROM, version 3.0 (proteusv30) | **required** | no | `Proteus ROM, version 3.0 (proteusv30)`, 4096, `b00a4c13cb3bb5b1a7b5eabdc0cb0415de001d4d`, ideal<br>`the same, as read from the chip`, 4096, `f73aff8b3d85448f603a2fe807e3a7e02550db27`, ideal |
 
+## RM Nimbus (`nimbus`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `nimbus.bios125a.even` | RM Nimbus: BIOS 1.25a (December 1985), even bytes | optional | no | `RM Nimbus: BIOS 1.25a (December 1985), even bytes`, 32768, `32cc2485468c6a9944e505162e319a283eef8a84`, ideal |
+| `nimbus.bios125a.odd` | RM Nimbus: BIOS 1.25a (December 1985), odd bytes | optional | no | `RM Nimbus: BIOS 1.25a (December 1985), odd bytes`, 32768, `12e1a7d22439d512b221c355d641d113f0e6568e`, ideal |
+| `nimbus.bios131a.even` | RM Nimbus: BIOS 1.31a (June 1986), even bytes | optional | no | `RM Nimbus: BIOS 1.31a (June 1986), even bytes`, 32768, `456bbe37afcd4429cca76ba2d6bd534dfda3fc9c`, ideal |
+| `nimbus.bios131a.odd` | RM Nimbus: BIOS 1.31a (June 1986), odd bytes | optional | no | `RM Nimbus: BIOS 1.31a (June 1986), odd bytes`, 32768, `1b640163a7efbc24381c7b24976a8609c066959b`, ideal |
+| `nimbus.bios132c.even` | RM Nimbus: BIOS 1.32c (March 1987), even bytes | optional | no | `RM Nimbus: BIOS 1.32c (March 1987), even bytes`, 32768, `4348b293f5c443453c08663809bfa5c462222137`, ideal |
+| `nimbus.bios132c.odd` | RM Nimbus: BIOS 1.32c (March 1987), odd bytes | optional | no | `RM Nimbus: BIOS 1.32c (March 1987), odd bytes`, 32768, `1db5e3ff8bb237f006b53d5f91b080f99e95a58e`, ideal |
+| `nimbus.bios132d.even` | RM Nimbus: BIOS 1.32d (January 1989), even bytes | optional | no | `RM Nimbus: BIOS 1.32d (January 1989), even bytes`, 32768, `29309cb8bfe9256d4684f3e6575e3720b0dcacd4`, ideal |
+| `nimbus.bios132d.odd` | RM Nimbus: BIOS 1.32d (January 1989), odd bytes | optional | no | `RM Nimbus: BIOS 1.32d (January 1989), odd bytes`, 32768, `b5cb16df23bd30af5556660364e4733790f99164`, ideal |
+| `nimbus.bios132f.even` | RM Nimbus: BIOS 1.32f (November 1989), even bytes | **required** | no | `RM Nimbus: BIOS 1.32f (November 1989), even bytes`, 32768, `af806405ec6fbc20385705f90d5059a47de17b08`, ideal |
+| `nimbus.bios132f.odd` | RM Nimbus: BIOS 1.32f (November 1989), odd bytes | **required** | no | `RM Nimbus: BIOS 1.32f (November 1989), odd bytes`, 32768, `da7f828f7f96087518bea1a3d89fee59b283b4ba`, ideal |
+| `nimbus.bios140d.even` | RM Nimbus: BIOS 1.40d (February 1990), even bytes | optional | no | `RM Nimbus: BIOS 1.40d (February 1990), even bytes`, 32768, `3baa369a0e7ef138ca29aae0ee8a89ab670a02b9`, ideal |
+| `nimbus.bios140d.odd` | RM Nimbus: BIOS 1.40d (February 1990), odd bytes | optional | no | `RM Nimbus: BIOS 1.40d (February 1990), odd bytes`, 32768, `82e0dcdc6c7a83339af68d6cb61211fcb14bed88`, ideal |
+| `nimbus.controller` | RM Nimbus: peripheral controller (8031) | **required** | no | `RM Nimbus: peripheral controller 1.02u`, 4096, `0f11e0b7386c6368d20e1fc7a6196d670f924825`, ideal |
+| `nimbus.settings` | RM Nimbus: settings memory as delivered | optional | no | `RM Nimbus: settings memory`, 32, `0b6607f008dd92d6ab9af62b0b042fc3f5f4461c`, ideal |
+
+## Mindset (`mindset`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `mindset.bios.even` | Mindset: BIOS 1.7, even bytes | **required** | no | `Mindset: BIOS 1.7, even bytes`, 16384, `676f30f170c14174dbff3b5cbf98d0f23472b7c4`, ideal |
+| `mindset.bios.odd` | Mindset: BIOS 1.7, odd bytes | **required** | no | `Mindset: BIOS 1.7, odd bytes`, 16384, `39105eacdd7ddc13e449e2c32743e828bef33595`, ideal |
+| `mindset.system` | Mindset: system controller (8042) | **required** | no | `Mindset: system controller (8042)`, 2048, `2f0bf5b134dc703cbc72e0c6df5b7beda1b39e70`, ideal |
+| `mindset.sound` | Mindset: sound controller (8042) | **required** | no | `Mindset: sound controller (8042)`, 2048, `30cdc0dedaa5246f4952df452a99ca22e3cd0636`, ideal |
+| `mindset.keyboard` | Mindset: keyboard controller (8749), 3.0 | **required** | no | `Mindset: keyboard controller (8749), 3.0`, 2048, `1d01dbda4730f26125ba2564a608c2f8ddfc05b3`, ideal |
+
+## Compis (`compis`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `compis.rom20.ic40` | Compis: ROM 2.0, IC40 | optional | no | `Compis: ROM 2.0, IC40`, 16384, `eaf8ae897e1a4b62d3038ff23777ce8741b766ef`, ideal |
+| `compis.rom20.ic36` | Compis: ROM 2.0, IC36 | optional | no | `Compis: ROM 2.0, IC36`, 16384, `8ba33d206351c52f44f1aa76cc4d7f292dcef761`, ideal |
+| `compis.rom20.ic39` | Compis: ROM 2.0, IC39 | optional | no | `Compis: ROM 2.0, IC39`, 16384, `cac36c9caa2f5bb42d7a6d5b84f419318628935f`, ideal |
+| `compis.rom20.ic35` | Compis: ROM 2.0, IC35 | optional | no | `Compis: ROM 2.0, IC35`, 16384, `f32e43604107def2c2259898926d090f2ed62104`, ideal |
+| `compis.rom302.ic39` | Compis: ROM 3.02, IC39 | optional | no | `Compis: ROM 3.02, IC39`, 32768, `4cbd4ba6c6c915c04dfc913ec49f87c1dd7344e3`, ideal |
+| `compis.rom302.ic35` | Compis: ROM 3.02, IC35 | optional | no | `Compis: ROM 3.02, IC35`, 32768, `572e45030de552bb1949a7facbc885b8bf033fc6`, ideal |
+| `compis.rom303.ic39` | Compis: ROM 3.03, IC39 | **required** | no | `Compis: ROM 3.03, IC39`, 32768, `44ea20ef4008849af036c1a945bc4f27431048fb`, ideal |
+| `compis.rom303.ic35` | Compis: ROM 3.03, IC35 | **required** | no | `Compis: ROM 3.03, IC35`, 32768, `eb6b2e3cb0f42fd5ffdf44f70e652ecb9714ce30`, ideal |
+| `compis.keyboard` | Compis: keyboard processor (8748) | **required** | no | `Compis: keyboard processor, 1.3`, 2048, `c04e2d325b9c04818bc7c47c3bf32b13862b11ec`, ideal |
+
+## :YES (`yes`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `yes.rom.even` | Philips :YES: ROM, even bytes (23494) | **required** | no | `Philips :YES: ROM, even bytes (23494)`, 32768, `63af83c4055395a086c014f66dabbac1a728fb14`, ideal |
+| `yes.rom.odd` | Philips :YES: ROM, odd bytes (23484) | **required** | no | `Philips :YES: ROM, odd bytes (23484)`, 32768, `f888f3c291c405f6cb873b5f8ba00eb638947cbb`, ideal |
+| `yes.characters` | Philips :YES: characters (23502) | **required** | no | `Philips :YES: characters (23502)`, 8192, `87c3a6cb7fbe982f88abb85426785228c2b33bb7`, ideal |
+
 ## Olivetti M20 (`m20`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
@@ -2232,6 +2306,12 @@ The Mk 1 needs ROS 1.2B and the three BASIC chips. Their dumps hold the same 8K 
 | `ondra.vili27_b` | Ondra ROM B: ViLi 2.7 | optional | no | `Ondra ROM B: ViLi 2.7`, 2048, `c3e6fb6b95a2bcbfc76770dd6753e3d2c71d54ac`, ideal |
 | `ondra.plus_a` | Ondra ROM A: Ondra+ (2021) | optional | no | `Ondra ROM A: Ondra+ (2021)`, 8192, `8ccde3f04c3457933815f66433a6d1c44662a76e`, ideal |
 | `ondra.plus_b` | Ondra ROM B: Ondra+ (2021) | optional | no | `Ondra ROM B: Ondra+ (2021)`, 8192, `f7b0ecc4d3d859442f4e04702010d9871861a60c`, ideal |
+
+## Commander X16 (`x16`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `x16.rom` | Commander X16 system ROM | **required** | no | `rom.bin`, 262144, `eaa7b491d412c735a03952405a1112c079948950`, ideal |
 
 ## Juku (`juku`)
 

@@ -11,14 +11,17 @@
 namespace vitrine::devices {
 
 // Yamaha's YM2151 (OPM) with its YM3012 converter: Aaron Giles' ymfm behind Vitrine's timing. Time is the chip's own
-// clock, counted from power-on and never reset; the caller names the clock its audio frame started at, so the synth must
-// be clocked at the chip's rate. Bring the chip up to date with run_to() before every access.
+// clock, counted from power-on and never reset; the caller names the clock its audio frame started at, in the synth's
+// clocks, which are the chip's unless set_synth_clock() says otherwise. Bring the chip up to date with run_to() before
+// every access.
 class Ym2151 {
 public:
   Ym2151();
   ~Ym2151();
 
   void reset();
+  // For a synth at another rate than the chip's: `synth` of its clocks last as long as `chip` of the chip's.
+  void set_synth_clock(std::int64_t synth, std::int64_t chip);
   void run_to(std::int64_t clock, StereoSynth& synth, std::int64_t frame_start);
 
   void write_address(std::uint8_t value);

@@ -128,6 +128,11 @@ TEST_CASE("Falcon030: EmuTOS reaches its desktop on each monitor", "[falcon030]"
     CHECK(colours(*session) >= (std::string_view(monitor) == "mono" ? 2 : 3));
     const auto row = video.row(height / 2);
     CHECK(std::ranges::count(row, row[static_cast<std::size_t>(width / 2)]) < width);
+    if (std::string_view(monitor) == "mono") {
+      // the desktop is every other pixel black; a page of text, such as a crash's, has a blank line here
+      const auto middle = row.subspan(static_cast<std::size_t>(width / 4), 320);
+      CHECK(std::ranges::count(middle, middle.front()) == 160);
+    }
   }
 }
 

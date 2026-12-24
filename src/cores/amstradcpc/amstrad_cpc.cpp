@@ -48,7 +48,8 @@ const SettingsSchema& sync_schema_instance() {
     s.add_enum("machine", "Model",
                "The CPC to emulate. The 6128 is the default: it has the memory and the disc drive, so it runs "
                "everything a 464 does and more. The Plus range and the GX4000 are built round the AMS40489 ASIC "
-               "and run cartridges. The KC compact is the CPC that Mikroelektronik Muehlhausen made in the GDR.",
+               "and run cartridges. The KC compact is the CPC that Mikroelektronik Muehlhausen made in the GDR; the "
+               "Aleste 520EX a Russian CPC 6128 with 512K, two more screen modes and MSX-DOS.",
                "CPC6128",
                {{"CPC464", "CPC 464"},
                 {"CPC664", "CPC 664"},
@@ -56,7 +57,8 @@ const SettingsSchema& sync_schema_instance() {
                 {"CPC464Plus", "464 Plus"},
                 {"CPC6128Plus", "6128 Plus"},
                 {"GX4000", "GX4000"},
-                {"KCCompact", "KC compact"}});
+                {"KCCompact", "KC compact"},
+                {"Aleste520EX", "Aleste 520EX"}});
     s.add_enum("crtc_type", "CRTC type",
                "Which of the five 6845-family CRTCs to fit. Amstrad used several interchangeably, and software can "
                "tell them apart. Default follows the model (464 and 664: type 0, 6128: type 1; the Plus range and "
@@ -105,7 +107,7 @@ const SettingsSchema& sync_schema_instance() {
               20, 5, 50);
     s.add_bool("second_drive", "Second disc drive (FD-1)",
                "Fits Amstrad's FD-1 as drive B to the 6128, 664 or 6128 Plus (|B, B:), or the KC compact's floppy unit "
-               "with its second drive.",
+               "or the Aleste 520EX with its second drive.",
                false);
     s.add_enum("drive_a", "Drive A",
                "Drive A's mechanism: the CPC's own 3\" drive (one side, 40 tracks), or a 3.5\" drive fitted in its "
@@ -193,6 +195,7 @@ Model model_of(const std::string& v) {
   if (v == "CPC6128Plus") return Model::Cpc6128Plus;
   if (v == "GX4000") return Model::Gx4000;
   if (v == "KCCompact") return Model::KcCompact;
+  if (v == "Aleste520EX") return Model::Aleste520;
   return Model::Cpc6128;
 }
 
@@ -209,6 +212,12 @@ constexpr std::array<const char*, 80> kMatrix = {
     "Key 1",       "Key 2",        "Key ESC",         "Key Q",            "Key TAB",       "Key A",        "Key CAPSLOCK",     "Key Z",
     "P1 Up",       "P1 Down",      "P1 Left",         "P1 Right",         "P1 Fire1",      "P1 Fire2",     "P1 Fire3",         "Key DEL",
 };
+
+// The Aleste's own keys: line 10, the CPC's having ten, and the Russian/Latin key at line 9, bit 6.
+constexpr std::array<const char*, 8> kAlesteLine = {"Key HARDSIGN", "Key INS", "Key HELP", "Key PF5",
+                                                    "Key PF4",      "Key PF3", "Key PF2",  "Key PF1"};
+constexpr const char* kAlesteLanguageKey = "Key RUSLAT";
+constexpr std::size_t kAlesteLanguagePlace = 9 * 8 + 6;
 
 // The controller's keys, in CPCHawk's order (its controller definition).
 constexpr std::array<const char*, 77> kKeyOrder = {
@@ -268,10 +277,17 @@ public:
         say("The KC compact has a 6845 of its own, not one inside an Amstrad ASIC: it is fitted with type 0.");
         config.crtc_type = 0;
       }
+      if (config.aleste() && (chosen == 3 || chosen == 4)) {
+        say("The Aleste 520EX has a 6845 of its own, not one inside an Amstrad ASIC: it is fitted with type 0.");
+        config.crtc_type = 0;
+      }
     }
     config.visible_border = sync.get_string("border") != "Uncropped";
     const auto& expansion = sync.get_string("memory_expansion");
     config.ram_banks = config.model != Model::Cpc6128 ? 1 : expansion == "Expanded320K" ? 4 : expansion == "Expanded576K" ? 8 : 1;
+    if (config.aleste()) {
+      config.ram_banks = 7;  // 512K
+    }
     config.power_on_zeroed = sync.get_string("power_on_ram") == "Zeroed";
     config.auto_tape = sync.get_bool("auto_tape");
     config.turbo_tape = sync.get_string("tape_load_speed") == "Turbo";
@@ -281,8 +297,9 @@ public:
     config.kc_disk_unit = config.kc_compact() && sync.get_bool("kc_disk_unit");
     config.second_drive = sync.get_bool("second_drive") && config.disk_fitted();
     // (the KC compact's drives have two heads and 80 tracks too, though they are 5.25-inch ones)
-    config.drive_a_35 = config.kc_compact() || sync.get_string("drive_a") == "Drive35Inch";
-    config.drive_b_35 = config.kc_compact() || sync.get_string("drive_b") == "Drive35Inch";
+    const bool wide_drives = config.kc_compact() || config.aleste();
+    config.drive_a_35 = wide_drives || sync.get_string("drive_a") == "Drive35Inch";
+    config.drive_b_35 = wide_drives || sync.get_string("drive_b") == "Drive35Inch";
 
     const auto& gun = sync.get_string("light_gun");
     config.light_gun = gun == "TrojanLightPhazer"   ? cpc::LightGun::Trojan
@@ -340,6 +357,18 @@ public:
         config.amsdos_rom = firmware("cpc.amsdos", "AMSDOS ROM");
       }
       break;
+    case Model::Aleste520: {
+      // one 64K EPROM: the OS, BASIC, AMSDOS and the loader of MSX-DOS with its SETUP
+      constexpr std::ptrdiff_t kRom = 0x4000;
+      auto rom = firmware("cpc.aleste", "Aleste 520EX ROM");
+      rom.resize(static_cast<std::size_t>(4 * kRom), 0xFF);
+      config.os_rom.assign(rom.begin(), rom.begin() + kRom);
+      config.basic_rom.assign(rom.begin() + kRom, rom.begin() + 2 * kRom);
+      config.amsdos_rom.assign(rom.begin() + 2 * kRom, rom.begin() + 3 * kRom);
+      config.boot_rom.assign(rom.begin() + 3 * kRom, rom.end());
+      config.colour_rom = firmware("cpc.aleste_colour", "Aleste 520EX colour PROM");
+      break;
+    }
     }
     const auto& speech = sync.get_string("speech");
     if (speech != "None" && config.model != Model::Gx4000) {
@@ -543,6 +572,12 @@ private:
         }
       }
     }
+    if (model_ == Model::Aleste520) {
+      for (auto k = kAlesteLine.rbegin(); k != kAlesteLine.rend(); ++k) {
+        controller_def_.add_button(*k, "Keyboard");
+      }
+      controller_def_.add_button(kAlesteLanguageKey, "Keyboard");
+    }
     if (machine_->config().light_gun != cpc::LightGun::None) {
       axis_x_ = controller_def_.add_axis("Phazer X", {0, kPhazerAxisMax, kPhazerAxisMax / 2}, "Light Phazer");
       axis_y_ = controller_def_.add_axis("Phazer Y", {0, kPhazerAxisMax, kPhazerAxisMax / 2}, "Light Phazer");
@@ -568,6 +603,13 @@ private:
     for (std::size_t i = 0; i < kMatrix.size(); ++i) {
       const auto b = controller_def_.find_button(kMatrix[i]);
       matrix_index_[i] = b ? static_cast<int>(*b) : -1;
+    }
+    for (std::size_t i = 0; i < kAlesteLine.size(); ++i) {
+      const auto b = controller_def_.find_button(kAlesteLine[i]);
+      aleste_index_[i] = b ? static_cast<int>(*b) : -1;
+    }
+    if (const auto b = controller_def_.find_button(kAlesteLanguageKey)) {
+      aleste_language_index_ = static_cast<int>(*b);
     }
     for (std::size_t i = 0; i < 5; ++i) {
       p2_index_[i] = *controller_def_.find_button(std::array{"P2 Up", "P2 Down", "P2 Left", "P2 Right", "P2 Fire"}[i]);
@@ -603,6 +645,14 @@ private:
     for (std::size_t i = 0; i < kMatrix.size(); ++i) {
       const int b = matrix_index_[i];
       m.key_status[i] = (b >= 0 && input.pressed(static_cast<std::size_t>(b))) || (trojan_fire && i == 9 * 8 + 4);
+    }
+    if (model_ == Model::Aleste520) {
+      for (std::size_t i = 0; i < kAlesteLine.size(); ++i) {
+        m.key_status[kMatrix.size() + i] = input.pressed(static_cast<std::size_t>(aleste_index_[i]));
+      }
+      if (input.pressed(static_cast<std::size_t>(aleste_language_index_))) {
+        m.key_status[kAlesteLanguagePlace] = true;
+      }
     }
     // the second joystick is wired across the keyboard: 6, 5, R, T and G (on the GX4000 as well)
     constexpr std::array<std::size_t, 5> kP2Keys = {6 * 8 + 0, 6 * 8 + 1, 6 * 8 + 2, 6 * 8 + 3, 6 * 8 + 4};
@@ -833,10 +883,15 @@ private:
         say("AMSDOS file " + cpc::amsdos_name(image) + " is on a disc in drive " + (d == 0 ? "A" : "B") +
             ": type RUN\"" + cpc::amsdos_name(image));
         image = cpc::amsdos_to_disk(image);
-      } else if (!devices::is_known_disk_image(image)) {
+      }
+      // MSX-DOS's disks, sector by sector as a PC has them: for the Aleste
+      constexpr std::size_t kMsxDosDisk = 737280;
+      const bool msx_dos = model_ == Model::Aleste520 && image.size() == kMsxDosDisk && !devices::is_known_disk_image(image);
+      if (!msx_dos && !devices::is_known_disk_image(image)) {
         throw std::runtime_error(name + " is not a disc image the CPC reads");
       }
-      auto flux = devices::load_disk_image(image);
+      auto flux = msx_dos ? devices::flux_from_raw_sectors(image, devices::DiskGeometry{80, 2, 9, 512, 1, 84})
+                          : devices::load_disk_image(image);
       if (flux.sides() > 1 && flux.cylinders() <= 42 && !machine_->drive_35(d)) {
         // a 3" drive has one head: each side of a double-sided 3" image is a disc of its own (a 3.5"
         // drive reads both)
@@ -1217,11 +1272,13 @@ private:
   // ---- OnScreenKeyboard ----
 
   [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override {
-    return model_ == Model::KcCompact ? cpc::kc_compact_keyboard_rows() : cpc::keyboard_rows(keyboard_style().shape);
+    return model_ == Model::KcCompact   ? cpc::kc_compact_keyboard_rows()
+           : model_ == Model::Aleste520 ? cpc::aleste_keyboard_rows()
+                                        : cpc::keyboard_rows(keyboard_style().shape);
   }
   [[nodiscard]] KeyboardStyle keyboard_style() const override {
     return {model_ == Model::Cpc464 ? "cpc464" : model_ == Model::Cpc664 ? "cpc664"
-            : model_ == Model::KcCompact ? "kccompact" : "cpc"};
+            : model_ == Model::KcCompact ? "kccompact" : model_ == Model::Aleste520 ? "aleste" : "cpc"};
   }
 
   // ---- Debuggable, Disassembler, Tracer and ExecHooks ----
@@ -1348,6 +1405,8 @@ private:
   // the controller
   ControllerDefinition controller_def_;
   std::array<int, 80> matrix_index_{};
+  std::array<int, 8> aleste_index_{};
+  int aleste_language_index_ = -1;
   std::array<std::size_t, 5> p2_index_{};
   std::size_t btn_reset_ = 0, btn_power_ = 0, btn_trigger_ = 0, axis_x_ = 0, axis_y_ = 0;
   std::vector<std::size_t> tape_buttons_, disk_buttons_;
@@ -1382,7 +1441,8 @@ class AmstradCpcFactory final : public CoreFactory {
 public:
   [[nodiscard]] const CoreInfo& info() const override {
     static const CoreInfo kInfo{"amstradcpc", "AmstradCPC", "Amstrad CPC", "Amstrad CPC", "Vitrine contributors",
-                                "The CPC 464, 664 and 6128, the 464 Plus and 6128 Plus, the GX4000, and the KC compact.",
+                                "The CPC 464, 664 and 6128, the 464 Plus and 6128 Plus, the GX4000, the KC compact and "
+                                "the Aleste 520EX.",
                                 "Amstrad", 1984};
     return kInfo;
   }
@@ -1397,6 +1457,8 @@ public:
         {"GX4000", "", "Amstrad ASIC (6845 CRTC)", "", "", "cartridge"},
         {"KCCompact", "Mikroelektronik Erfurt U880A (Z80), 4 MHz", "Hitachi HD6845 CRTC, TTL logic, U82536 (Z8536 CIO)", "", "",
          "cassette, 5.25-inch disk (floppy unit)"},
+        {"Aleste520EX", "Zilog Z80A, 4 MHz (3.33 MHz in its own screen modes)", "Motorola 6845 CRTC, TTL logic",
+         "General Instrument AY-3-8910", "512K", "3.5-inch disk (Intel 8272), cassette"},
     };
     return kParts;
   }
@@ -1416,6 +1478,10 @@ public:
          {{"f828045e98e767f737fd93df0af03917f936ad08", 16384, "KC compact OS", S::Ideal}}},
         {"cpc.kccompact_colour", "KC compact colour ROM (farben)", false,
          {{"2f229ac9f62d56973139dad9992c208421bc0f51", 2048, "KC compact colours", S::Ideal}}},
+        {"cpc.aleste", "Aleste 520EX ROM (OS, BASIC, AMSDOS and the MSX-DOS loader)", false,
+         {{"ad5827582cb19eaaae1b76e67df62d96da6ad96b", 65536, "Aleste 520EX", S::Ideal}}},
+        {"cpc.aleste_colour", "Aleste 520EX colour PROM (RFCOLDAT)", false,
+         {{"2f4c51fcfaacb8deed68f6ae9388b870bc962cef", 2048, "RFCOLDAT", S::Ideal}}},
         {"cpc.m4rom", "M4 Board ROM", false, {{"05f9447d307ab17eae9e2100f91c36b0c9560d4b", 16384, "M4ROM 2.0.6", S::Ideal}}},
         {"cpc.sp0256al2", "SP0256-AL2 speech ROM", false, {{"e60fcb5fa16ff3f3b69d36c7a6e955744d3feafc", 2048, "SP0256-AL2", S::Ideal}}},
     };
@@ -1468,6 +1534,11 @@ public:
          "KC compact with its floppy unit",
          "The KC compact with its floppy unit: a 5.25-inch drive and 64K more memory.",
          {{"machine", s("KCCompact")}, {"kc_disk_unit", SettingValue(true)}}},
+        {"aleste",
+         "Aleste 520EX",
+         "Patisonic's CPC 6128 of 1993, from Omsk: 512K, two finer screen modes, MSX-DOS and a 3.5-inch drive. "
+         "Hold SHIFT as it starts for BASIC.",
+         {{"machine", s("Aleste520EX")}}},
     };
   }
   [[nodiscard]] std::map<std::string, std::string> default_bindings() const override {
@@ -1501,6 +1572,8 @@ public:
         {"Key FDOT", "Keypad ."},
         {"Key ENTER", "Keypad Enter"},
         {"Phazer Trigger", "Mouse Left"},
+        {"Key INS", "Insert"},
+        {"Key HARDSIGN", "`"},
     };
     for (char c = '0'; c <= '9'; ++c) {
       b[std::string("Key ") + c] = std::string(1, c);

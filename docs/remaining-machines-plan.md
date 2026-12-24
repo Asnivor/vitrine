@@ -14,15 +14,15 @@ Within a group the order is easiest and best supplied first, so that whatever is
 | 1 | [American games computers](#usgames) | Bally Astrocade; APF M-1000 and Imagination Machine; VideoBrain; Interact; Compucolor II | a free place |
 | 2 | [Apple Lisa](#lisa) | Lisa 1, Lisa 2 and 2/10, Macintosh XL | written, see [lisa.md](lisa.md) |
 | 3 | [Luxor ABC family](#abc) | ABC 80; ABC 800 C and M; ABC 802; ABC 806 | a free place |
-| 4 | [Apple III and Apple I](#apple3) | Apple III and III Plus; Apple I | a free place |
-| 5 | [RCA 1802 machines](#cdp1802) | COSMAC VIP; Netronics ELF II; COMX-35; Pecom 32 and 64; Telmac 1800, 2000 and TMC-600 | a free place |
+| 4 | [Apple III and Apple I](#apple3) | Apple III and III Plus; Apple I | merged |
+| 5 | [RCA 1802 machines](#cdp1802) | COSMAC VIP; Netronics ELF II; COMX-35; Pecom 32 and 64; Telmac 1800, 2000 and TMC-600 | merged |
 | 6 | [Portable CP/M machines](#cpm) | Osborne 1 and Executive; Kaypro II, 4 and 10; Epson QX-10 | written, see [osborne.md](osborne.md), [kaypro.md](kaypro.md) and [qx10.md](qx10.md) |
-| 7 | [80186 machines](#i186) | RM Nimbus PC-186; TeleNova Compis; Mindset; Philips :YES | a free place |
-| 8 | [Japanese Z80 machines](#japanz80) | Sony SMC-777 (and SMC-70 if its ROMs turn up); Casio FP-1000 and FP-1100; Sanyo PHC-25; Bandai RX-78; Mitsubishi Multi 8 | a free place |
-| 9 | [One-offs from Belgium, the UK, Australia and New Zealand](#oddities) | DAI; Applix 1616; Powertran Cortex; Transam Triton; Aamber Pegasus; Poly-1 | a free place |
+| 7 | [80186 machines](#i186) | RM Nimbus PC-186; TeleNova Compis; Mindset; Philips :YES | merged: [nimbus.md](nimbus.md), [compis.md](compis.md), [mindset.md](mindset.md), [philips-yes.md](philips-yes.md) |
+| 8 | [Japanese Z80 machines](#japanz80) | Sony SMC-777 (and SMC-70 if its ROMs turn up); Casio FP-1000 and FP-1100; Sanyo PHC-25; Bandai RX-78; Mitsubishi Multi 8 | merged |
+| 9 | [One-offs from Belgium, the UK, Australia and New Zealand](#oddities) | DAI; Applix 1616; Powertran Cortex; Transam Triton; Aamber Pegasus; Poly-1 | merged |
 | 10 | [Korea, Hong Kong and Brazil](#asia) | Samsung SPC-1000 and SPC-1500; CCE MC-1000 (the GEM 1000); VTech Laser 350, 500 and 700; Excalibur 64 | a free place |
 | 11 | [MS-DOS machines that aren't PC compatible](#dos8088) | ACT Apricot PC, Xi, F1 and Portable; Victor 9000 (Sirius 1); Zenith Z-100; NEC PC-100 | a free place |
-| 12 | [Japanese 6800 and 6809 machines](#japan68) | Hitachi Basic Master Jr and Level 3 and S1; National JR-100 and JR-200 | a free place |
+| 12 | [Japanese 6800 and 6809 machines](#japan68) | Hitachi Basic Master Jr and Level 3 and S1; National JR-100 and JR-200 | merged |
 | 13 | [Czechoslovakia, East Germany and Estonia](#easta) | IQ 151; Ondra; Robotron A 5105; Juku E5101 | done |
 | 14 | [S-100 and Heathkit machines](#s100) | Processor Technology Sol-20; MITS Altair 8800; IMSAI 8080; Heathkit H8 and H89 | a free place |
 | 15 | [European Z80 school and office machines](#z80eu) | Research Machines 380Z and 480Z; Tiki 100 (Kontiki); Triumph-Adler alphaTronic PC; MUPID II | done, but for the MUPID (no software) |
@@ -33,7 +33,7 @@ Within a group the order is easiest and best supplied first, so that whatever is
 | 20 | [Last models of existing cores](#models3) | Atari STacy; Macintosh Classic; Apple IIc Plus; Ivel Ultra | falcon, colourmac merged (they change those cores) |
 | 21 | [Olivetti M20](#m20) | Olivetti M20 | written, see [m20.md](m20.md) |
 | 22 | [Peters Plus Sprinter](#sprinter) | Sprinter Sp2000 | zxclones2 merged |
-| 23 | [Commander X16](#x16) | Commander X16 | a free place |
+| 23 | [Commander X16](#x16) | Commander X16 | merged, see [x16.md](x16.md) |
 | 24 | [ZX Spectrum Next and Elwro 800 Junior](#specnext) | ZX Spectrum Next; Elwro 800 Junior | zxclones2 merged (it changes the Spectrum core) |
 | 25 | [MEGA65](#mega65) | MEGA65 | c65 merged (it is built on that core) |
 | 26 | [More Tandy relatives](#tandy2) | Olivetti M10; NEC PC-8201; Meritum I and II; Prologica CP-500 | trs80b merged, for the Meritums and the CP-500 |
@@ -95,7 +95,7 @@ A model that doesn't run real software isn't offered; the machine's document say
 
 - **Machines:** RM Nimbus PC-186; TeleNova Compis; Mindset; Philips :YES.
 - **Hardware:** The 80186 is here. Three of the four are school or graphics machines of about 1984 with their own video.
-- **Order and risks:** Nimbus (the most software: UK schools), Mindset (its own blitter), Compis (7220 video, here). The :YES last: MAME's doesn't work and no software is known.
+- **Order and risks:** Nimbus (the most software: UK schools), Mindset (its own blitter), Compis (7220 video, here). The :YES last: MAME's doesn't work. Its DOS Plus system disk has been found since.
 
 ## <a id="japanz80"></a>Japanese Z80 machines
 

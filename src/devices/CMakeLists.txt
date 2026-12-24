@@ -128,6 +128,12 @@ add_library(vitrine_devices STATIC
   io/adb/adb_device.h
   io/adb/adb_transceiver.cpp
   io/adb/adb_transceiver.h
+  io/i80130/i80130.cpp
+  io/i80130/i80130.h
+  io/i8256/i8256.cpp
+  io/i8256/i8256.h
+  io/i80186_peripherals/i80186_peripherals.cpp
+  io/i80186_peripherals/i80186_peripherals.h
   io/via6522/via6522.cpp
   io/via6522/via6522.h
   logic/pal16l8/pal16l8.h
@@ -144,12 +150,16 @@ add_library(vitrine_devices STATIC
   printer/cbm_serial_printer/cbm_serial_printer.h
   printer/serial_printer/serial_printer.cpp
   printer/serial_printer/serial_printer.h
+  rtc/mm58174/mm58174.cpp
+  rtc/mm58174/mm58174.h
   rtc/mm58167/mm58167.cpp
   rtc/mm58167/mm58167.h
   rtc/mm58174/mm58174.cpp
   rtc/mm58174/mm58174.h
   rtc/msm6242/msm6242.cpp
   rtc/msm6242/msm6242.h
+  rtc/msm5832/msm5832.cpp
+  rtc/msm5832/msm5832.h
   rtc/mc146818/mc146818.cpp
   rtc/mc146818/mc146818.h
   rtc/ds17887/ds17887.cpp
@@ -179,6 +189,14 @@ add_library(vitrine_devices STATIC
   storage/cartridge/ti99_rpk/rpk.cpp
   storage/cartridge/ti99_rpk/rpk.h
   storage/cartridge/timex_dck/dck.cpp
+  storage/cartridge/x16_crt/x16_cartridge.cpp
+  storage/cartridge/x16_crt/x16_cartridge.h
+  storage/sd_card/fat32_card.cpp
+  storage/sd_card/fat32_card.h
+  storage/sd_card/sd_card.cpp
+  storage/sd_card/sd_card.h
+  rtc/mcp7940n/mcp7940n.cpp
+  rtc/mcp7940n/mcp7940n.h
   storage/cartridge/timex_dck/dck.h
   storage/program/amsdos/amsdos.cpp
   storage/program/amsdos/amsdos.h
@@ -257,6 +275,8 @@ add_library(vitrine_devices STATIC
   sound/saa1099/saa1099.h
   sound/reverb/freeverb.cpp
   sound/reverb/freeverb.h
+  sound/msm5205/msm5205.cpp
+  sound/msm5205/msm5205.h
   sound/sn76489/sn76489.cpp
   io/z80dma/z80dma.cpp
   io/z80dma/z80dma.h
@@ -275,6 +295,12 @@ add_library(vitrine_devices STATIC
   video/tea1002/tea1002.cpp
   video/tea1002/tea1002.h
   video/v9938/v9938.cpp
+  video/vera/vera.cpp
+  video/vera/vera.h
+  video/vera/vera_draw.cpp
+  video/vera/vera_fx.cpp
+  video/vera/vera_sound.cpp
+  video/vera/vera_sound.h
   video/v9938/v9938.h
   rtc/rp5c01/rp5c01.cpp
   rtc/rp5c01/rp5c01.h
@@ -465,7 +491,8 @@ vitrine_target_defaults(vitrine_devices)
 
 # The MCS-48 microcontrollers (the PCW's keyboard controller).
 target_sources(vitrine_devices PRIVATE
-  cpu/mcs48/mcs48.h)
+  cpu/mcs48/mcs48.h
+  cpu/mcs51/mcs51.h)
 
 # National's COP420 and COP421 (the Lisa's keyboard, mouse and clock controller).
 target_sources(vitrine_devices PRIVATE
@@ -879,6 +906,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/rtc/mm58167/tests/mm58167_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/rtc/mm58174/tests/mm58174_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/rtc/msm6242/tests/msm6242_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/rtc/msm5832/tests/msm5832_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/rtc/ds17887/tests/ds17887_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/ata/tests/ata_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/ide/tests/ide_channel_tests.cpp
@@ -918,6 +946,9 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/video/vic2/tests/vic2_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/ted7360/tests/ted7360_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/tv_decoder/tests/tv_decoder_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/vera/tests/vera_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/rtc/mcp7940n/tests/mcp7940n_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/sd_card/tests/sd_card_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6809/tests/m6809_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6801/tests/m6801_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/mcs48/tests/mcs48_tests.cpp
@@ -970,6 +1001,12 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/x86/tests/x86_trace_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/x87/tests/x87_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/i80186/tests/i80186_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/mcs51/tests/mcs51_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/i80130/tests/i80130_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/i8256/tests/i8256_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/i80186_peripherals/tests/i80186_peripherals_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/rtc/mm58174/tests/mm58174_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/msm5205/tests/msm5205_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/i80286/tests/i80286_sst_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/i80386/tests/i80386_sst_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/i80386/tests/i80386_tests.cpp

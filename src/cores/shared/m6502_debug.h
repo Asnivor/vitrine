@@ -17,7 +17,7 @@
 
 namespace vitrine::cores {
 
-// The debugger's services (registers, disassembly, tracing and the execution hooks) over a machine's one NMOS 6502.
+// The debugger's services (registers, disassembly, tracing and the execution hooks) over a machine's one 6502.
 // The machine owns one, hands it out from query_service(), clocks its CPU through tick(), and reports its data accesses
 // and port writes.
 template <class Cpu>
@@ -25,7 +25,8 @@ class M6502Debug final : public emu::Debuggable, public emu::Disassembler, publi
 public:
   using Peek = std::function<std::uint8_t(std::uint16_t)>;
 
-  M6502Debug(Cpu& cpu, Peek peek) : cpu_(cpu), peek_(std::move(peek)) {}
+  M6502Debug(Cpu& cpu, Peek peek, devices::M6502Variant variant = devices::M6502Variant::Nmos6502)
+      : cpu_(cpu), peek_(std::move(peek)), variant_(variant) {}
 
   // ---- what the machine calls ----
   // One clock of the CPU, telling whoever watches of the instruction it begins.
@@ -89,7 +90,7 @@ public:
   [[nodiscard]] std::uint64_t total_cycles() const override { return cpu_.cycles; }
 
   // ---- emu::Disassembler ----
-  [[nodiscard]] std::string cpu_name() const override { return "6502"; }
+  [[nodiscard]] std::string cpu_name() const override { return cpu_.cmos() ? "65C02" : "6502"; }
   [[nodiscard]] std::string pc_register() const override { return "PC"; }
   [[nodiscard]] emu::Disassembly disassemble(std::uint64_t address) const override {
     auto instruction = decode(static_cast<std::uint16_t>(address & 0xFFFF));
@@ -126,7 +127,7 @@ private:
   static constexpr std::uint32_t kStackPage = 0x100;
 
   [[nodiscard]] devices::M6502Disassembly decode(std::uint16_t address) const {
-    return devices::disassemble_m6502(address, peek_, devices::M6502Variant::Nmos6502);
+    return devices::disassemble_m6502(address, peek_, variant_);
   }
 
   void update_watching() {
@@ -173,6 +174,7 @@ private:
 
   Cpu& cpu_;
   Peek peek_;
+  devices::M6502Variant variant_;
   std::function<void(const emu::TraceLine&)> trace_sink_;
   std::function<void(std::uint64_t)> exec_hook_;
   std::function<void(const Step&)> step_hook_;

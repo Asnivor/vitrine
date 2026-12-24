@@ -7,6 +7,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <string_view>
+#include <utility>
 
 using namespace vitrine::devices;
 
@@ -66,4 +67,52 @@ TEST_CASE("ImageDisk: FM and MFM tracks, squeezed, deleted and damaged sectors",
 
   d.resize(d.size() - 200);
   CHECK_THROWS_AS(parse_imd(d), DiskFormatError);
+}
+
+TEST_CASE("ImageDisk: an 8-inch disk of both densities is written and read again", "[floppy][imd]") {
+  FluxDisk disk;
+  std::vector<TrackSector> sectors;
+  for (int n = 1; n <= 26; ++n) {
+    TrackSector s;
+    s.r = static_cast<std::uint8_t>(n);
+    s.data.assign(128, static_cast<std::uint8_t>(n));
+    s.data[3] = 0xAA;
+    s.deleted = n == 4;
+    sectors.push_back(s);
+  }
+  disk.set_track(0, 0, build_fitting_track(sectors, true, true));
+  sectors.resize(16);
+  for (auto& s : sectors) {
+    s.c = 1;
+    s.n = 2;
+    s.data.assign(512, s.r);
+    s.data_crc_error = s.r == 7;
+  }
+  disk.set_track(1, 0, build_fitting_track(sectors, false, true));
+
+  const auto written = write_disk_image(disk, "work.imd", "imd");
+  REQUIRE(written.has_value());
+  CHECK(written->extension == "imd");
+  CHECK_FALSE(written->converted);
+  CHECK(holds_the_disk(flux_from_imd(written->image), disk));
+  const auto tracks = parse_imd(written->image);
+  REQUIRE(tracks.size() == 2);
+  CHECK(tracks[0].fm);
+  CHECK(tracks[0].high_density);
+  CHECK(tracks[0].sectors[3].deleted);
+  CHECK_FALSE(tracks[1].fm);
+  CHECK(tracks[1].high_density);
+  CHECK(tracks[1].sectors[6].data_crc_error);
+}
+
+TEST_CASE("ImageDisk: an 8-inch track of 500 kbit/s has the cells of a turn at 360 rpm", "[floppy][imd]") {
+  for (const auto& [count, size] : {std::pair{26, 0}, std::pair{15, 1}, std::pair{8, 2}}) {
+    std::vector<TrackSector> sectors(static_cast<std::size_t>(count));
+    for (auto& s : sectors) {
+      s.n = static_cast<std::uint8_t>(size);
+    }
+    const auto cells = build_fitting_track(sectors, true, true)->cell_count();
+    CHECK(cells > 150'000);
+    CHECK(cells <= 166'667);
+  }
 }

@@ -81,6 +81,15 @@ public:
   bool phi2_leading();
   bool phi2_trailing();
 
+  // For a machine whose clock is many times the usual 1 MHz: after a trailing edge, how many whole cycles there are in
+  // which only the timers count, as long as nobody uses the registers or moves a line. skip() passes that many at once,
+  // or fewer.
+  [[nodiscard]] int quiet_cycles() const;
+  void skip(int cycles) {
+    t1_ = static_cast<std::uint16_t>(t1_ - cycles);
+    t2_ = static_cast<std::uint16_t>(t2_ - cycles);
+  }
+
   [[nodiscard]] std::uint8_t pcr() const { return pcr_; }
   [[nodiscard]] std::uint8_t acr() const { return acr_; }
   [[nodiscard]] bool irq() const { return (ier & ifr & 0x7F) != 0; }

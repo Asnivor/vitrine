@@ -8,14 +8,14 @@ left out. Who does what, and what is parked, is in [remaining-machines-plan.md](
 
 | Where | Machines |
 | --- | --- |
-| UK | Research Machines Nimbus PC-186; Apricot F1 and kin; Acorn System 1 to 5; Science of Cambridge MK14; PSI Comp 80; Interak |
-| Scandinavia, Benelux, Germany | Luxor ABC 80 and ABC 800; Compis; Philips :YES; GEM 1000; MUPID (its ROMs are dumped, but it is a terminal for the Austrian videotex service: its programs came over the line, and none was found) |
+| UK | Apricot F1 and kin; Acorn System 1 to 5; Science of Cambridge MK14; PSI Comp 80; Interak |
+| Scandinavia, Benelux, Germany | Luxor ABC 80 and ABC 800; GEM 1000; MUPID (its ROMs are dumped, but it is a terminal for the Austrian videotex service: its programs came over the line, and none was found) |
 | Czechoslovakia | PMI-80 |
 | East Germany | LC 80 |
 | Yugoslavia | PEL Galeb and Orao; Ivel Ultra |
 | Romania, Poland, Estonia | CoBra; ComPAN 8 |
 | USSR | Irisha (no software found) |
-| USA | TRS-80 Model II; Compucolor II; Interact; Altair 8800, IMSAI 8080, Sol-20; Heathkit H8; Bally Astrocade; APF Imagination Machine; VideoBrain; KIM-1, SYM-1, AIM-65; Zenith Z-100; Mindset |
+| USA | Compucolor II; Interact; Altair 8800, IMSAI 8080, Sol-20; Heathkit H8; Bally Astrocade; APF Imagination Machine; VideoBrain; KIM-1, SYM-1, AIM-65; Zenith Z-100 |
 | Japan | Sony SMC-70 (no ROMs found); Casio FP-1000 (its main ROM isn't dumped); NEC PC-100; Epson HX-20; Sega AI Computer |
 | Korea, Hong Kong, Brazil | Samsung SPC-1000 and SPC-1500; CCE MC-1000 (and the Rabbit RX83) |
 | Australia, New Zealand | TEC-1; Baby 2650 |
@@ -26,18 +26,18 @@ left out. Who does what, and what is parked, is in [remaining-machines-plan.md](
 - **Macintosh:** SE/30, Classic, II, LC and later. **Apple II:** IIc Plus, and clones beyond the Pravetz.
 - **MSX:** more makers' MSX2 machines. **NEC:** more PC-98s.
 - **Commodore:** C65 (a prototype).
-- **TRS-80:** MAX-80, Aster CT-80. **Spectrum:** ATM Turbo, Hobbit.
-- Aleste 520EX (a CPC), VTech Laser 350, 500 and 700.
+- **TRS-80:** Model 16 (its 68000 and Xenix).
+- VTech Laser 350, 500 and 700.
 
 ## Not in any plan yet
 
 Drawn up on 2026-12-24 from memory and checked against every core and every branch waiting to be merged. **Bold** means that
 MAME's sets of 2026-12 have ROMs under the name tried; for the others nobody has looked further. Consoles are left out.
-Queued since, with their groups in [the plan](remaining-machines-plan.md), rows 23 to 30: Commander X16, ZX Spectrum Next, MEGA65,
+Queued since, with their groups in [the plan](remaining-machines-plan.md), rows 24 to 30: ZX Spectrum Next, MEGA65,
 Telestrat, Elwro 800 Junior, Meritum, CP-500, Olivetti M10, PC-8201, Laser 128, Epson PX-4 and PX-8, NC100 and NC200, NABU PC, PK8000,
 Micro-Professors, FM-11, TI-99/8 and Canon X-07.
 
-- **New machines with old ideas:** ZX Spectrum Next, Commander X16, MEGA65, Foenix (C256, F256K), Agon Light, Aquarius+,
+- **New machines with old ideas:** ZX Spectrum Next, MEGA65, Foenix (C256, F256K), Agon Light, Aquarius+,
   ZX Evolution (TS-Conf), ZX-Uno, eLeMeNt ZX, Cerberus 2080 and 2100, Gigatron, Neo6502, Zeal 8-bit, X65, Colour Maximite,
   RC2014, Uzebox, Vampire V4. Their ROMs' and emulators' licences are to be read first.
 - **UK:** Oric **Telestrat**, Amstrad **NC100**, NC150, **NC200** and **PcW16**, Tatung Einstein 256, ICL One Per Desk, CST Thor,

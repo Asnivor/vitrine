@@ -167,6 +167,65 @@ Interface on the board. Its extras, from its technical and operations manuals:
 Not modelled: the RS-232 port, CAPS LOCK (a contact that programs sense; no source says where), the second cassette and
 the colours of the composite output. The Brazilian Multix Compacto, a copy, isn't offered.
 
+## The Aster CT-80
+
+The Dutch machine of 1982 (`model` = `CT80`): a Model I with 64K, a clock of 1.77 or 3.55 MHz, 80-track double-sided
+drives and a second memory map with an 80 x 25 picture, for CP/M. Its ROM is the Model I's BASIC, saying `Himem` for
+`MEMORY SIZE?` and `Basic ready` for `READY`, with a 2K boot ROM.
+
+- **Port &FE**, the machine's own latch: bit 0 the fast clock, bit 1 the boot ROM at &0000 (as after a reset), bit 2 RAM
+  there in place of BASIC, bit 3 the CP/M map, bit 4 clear for HALT to make an NMI, bit 5 RAM throughout. Time is counted
+  in the fast clock.
+- **Maps**: the Model I's, with 2K of boot ROM at &3000; and CP/M's, with all of that &BC00 higher (the ROM at &EC00, the
+  disk's registers at &F3E0, the keyboard at &F400, 2K of video RAM at &F800). RAM is under both.
+- **Picture**: an MC6845 at ports &FC (register number) and &FD, 8 x 12 characters from an 8K generator with two sets, and a
+  dot clock for each of two widths. Port &FC's bit 4 picks 80 columns and the CP/M set, bit 5 64 columns and the TRS-80's;
+  bit 6 turns the deglitcher on and bit 7 off. The deglitcher makes the processor wait for a line's end. Fred Jan Kraan's
+  notes give bits 4 and 5 the other way about; the boot ROM and the CP/M disk agree on this one.
+- **Disks**: the Model I's registers with an FD1771 and an FD1793; a write of &F8 or more to &37EC picks one by its bit 0,
+  or &37E0's bit 7 lets bit 5 do so. They are one chip here. The side is &37E0's bit 3. The CP/M disks have 18 sectors of
+  256 bytes, double density, on both sides of 80 tracks.
+- **RAM disk** (`ct80_ram_disk`): 512K, ports &D2-&D7 its address and &D0/&D1 its data. The CP/M that survives (BIOS 3.1,
+  1990) needs it, and stops with "No SSD available" without.
+- **Keyboard**: the Model I's matrix with \[ \\ \] ^ on row 3 and ESC, F1-F4 and CTRL on row 7. LOCK is a switch in the
+  keyboard that presses SHIFT with a letter (`Key Shift Lock`).
+
+Not modelled: the snow without the deglitcher, the second cassette, the UART, 8-inch drives and the interrupt that some
+keyboards make. TAB and DEL are taken to be a second right arrow and the underscore; the blank key by the 1 is left out.
+
+Sources: [Fred Jan Kraan's CT-80 pages](https://electrickery.nl/comp/aster/) (the boards, ports, maps and ROMs), the boot
+ROM and CP/M's BIOS themselves, and HomeComputerMuseum's photographs for the keyboard.
+
+## The Lobo MAX-80
+
+Lobo Systems of California's machine of 1982 (`model` = `MAX80`): a keyboard case with a Z80B at 5.07 MHz and 128K. It has
+the TRS-80's keyboard matrix and runs LDOS, but none of the Model I's circuits, so it is a class of its own
+(`max80.cpp`). It has no BASIC and no cassette port: it starts from an LDOS or CP/M disk made for it.
+
+- **Memory**: four 32K chunks, one for each half of the address space, picked by the PIO's port A. The devices, the
+  keyboard, half the video RAM and a swapped 1K are in one 4K block, which the video latch (&x7DC) puts at any of sixteen
+  places. The swapped 1K is the 512-byte boot ROM, RAM, the other half of the video RAM or the character RAM. The RAM
+  that shows through the block, and the copies of what the latches were sent, are always in bank A, in whichever half of it
+  the PIO has at that address; CP/M 3 relies on this.
+- **Picture**: a 6845 with a fixed character clock of 1.9 MHz and characters drawn in RAM: 128 of 8 lines and 64 of 16.
+  LDOS sets 64 or 80 columns, CP/M 80 x 24. A latch bit doubles the width. 768 x 240 dots are shown, once a frame.
+- **Disks**: an MB8876 (a WD1791 with an inverted bus) for two drives of either size. The disk says which: 8-inch at
+  500 kbit/s and 360 rpm, else 5.25-inch, whose motors run for three seconds after the last use. The boot ROM asks the
+  machine's switches what to start from; `max80_boot` sets them, or follows the disk in the first drive. IMD, TD0, HFE, DMK
+  and JV3 images are read, and written disks are saved as IMD.
+- **Clock**: an MSM5832 on the PIO, which starts at `max80_clock` and runs on the machine's time.
+- **The rest**: an interrupt 61 times a second, a beeper (a write sounds 2 kHz for a fifteenth of a second), a printer
+  port, and a Z80 SIO with two baud rates and nothing plugged in.
+- **Keyboard**: the TRS-80's matrix, active high, with row 7 for SHIFT, F1-F4, ESC and CTRL. The keypad's digits are the
+  main keys' contacts.
+
+Not modelled: the hard disk interface (UVC and SASI), wait states of the slow RAM at &x700, the jumper that makes HALT an
+NMI, and drives 2 and 3. It has no launcher card: Commons has no photograph of one, and no other machine has its case.
+
+Sources: Lobo's Technical Reference Manual, Operation Manual and schematics, and the source of its boot ROM 1.3 and CP/M 3
+(all on [Tim Mann's](https://www.tim-mann.org/max80.html) and Lobo collectors' pages); MAME's `max80.cpp` (BSD-3-Clause,
+Robbbert) for the matrix. The key rows are from photographs.
+
 ## References and licences
 
 - Radio Shack, *TRS-80 Model 4/4P Technical Reference Manual* (Tandy, 1983-85) for everything in the section above.
@@ -203,7 +262,8 @@ All declared, all local-only (never committed). Checked with `sha1sum`.
 
 The Model 4 uses `trs80.m4` (`trs80m4.rom`, 14336 bytes, `752555fdd0ff23abc9f35c6e03d9d9b4c0e9677b`) with
 `trs80.m3chargen`, and the 4P `trs80.m4pboot` (`trs80m4p_8075332.u69`, 4096, `6393396eaa10a84b9e9f0cf5930aba73defc5c52`)
-and `trs80.m4pchargen` (`trs80m4p_8049007.u103`, 2048, `c9426ab2b2aa5380dc97a7b9c048ccd1bbde92ca`).
+and `trs80.m4pchargen` (`trs80m4p_8049007.u103`, 2048, `c9426ab2b2aa5380dc97a7b9c048ccd1bbde92ca`). The other models' are
+in [firmware.md](firmware.md).
 
 Acceptable alternates are declared too: the R/S Level II ROMs (`0e63fc11…`, `2a38e0a2…`, `6279f6a6…`), the Model III
 ROM C rev B (`297dca75…`) and Network III v2 (`bef621e5…`), and the Model III Level I ROM (`f823ab6c…`, declared but
@@ -265,6 +325,11 @@ new controller variant:
 - the FD1771's step rates, FM-only operation, ignored side bit and READY behaviour.
 
 The `[allcores]` debugger test, `[testcore]` and the `[floppy]` device suite (114 cases) pass. The full ctest run (1,202 cases) was attempted but is too slow on this shared machine to finish here; the suites touching this work were run in one process instead (see the progress log).
+
+- the Lobo MAX-80 (`max80_tests.cpp`, tag `[max80]`): CP/M 3 from an 8-inch disk, LDOS from a 5.25-inch one, the start
+  with no disk, the keys and a replay;
+- the Aster CT-80 (`ct80_tests.cpp`, tag `[ct80]`): BASIC, a Model I tape, both pictures, the deglitcher, HALT, CP/M and
+  its `DIR`, savestates.
 
 ## Open items
 

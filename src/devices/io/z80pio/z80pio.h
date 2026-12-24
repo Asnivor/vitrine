@@ -70,6 +70,8 @@ public:
   // Port B's pins driven by something outside the chip (the Super-80's keyboard): in bit-control mode the
   // interrupt's match logic sees them, as MAME's z80pio_device::port_b_write does.
   void port_b_write(std::uint8_t data) { port_[1].write(data); }
+  // The same for port A (the TRS-80 Model II's disk controller interrupts through it).
+  void port_a_write(std::uint8_t data) { port_[0].write(data); }
 
   // The strobe pins (the Centronics ACK on port A, the user port on B).
   void strobe_a(bool state) { port_[0].strobe(state); }

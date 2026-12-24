@@ -27,7 +27,8 @@ namespace vitrine::devices {
 enum class M6502Variant : int {
   Nmos6502,   // the NMOS 6502 / 6502A (the BBC Model A, B and B+), its undocumented opcodes included
   Cmos65C12,  // the 65C12 (the BBC Master): the 65SC02's instructions, its own timings, no bit opcodes
-  Nmos6509    // the MOS 6509 (the Commodore CBM-II): a 6502 with the two bank registers at $0000/$0001
+  Nmos6509,   // the MOS 6509 (the Commodore CBM-II): a 6502 with the two bank registers at $0000/$0001
+  Wdc65C02    // WDC's W65C02S (the Commander X16): the 65C12 with the bit instructions, WAI and STP
 };
 
 // A cycle-stepped 6502. Every tick() is one clock: the decoder works out this cycle's bus access (one
@@ -64,7 +65,8 @@ public:
                                 M6502_BF = 1 << 4, M6502_XF = 1 << 5, M6502_VF = 1 << 6, M6502_NF = 1 << 7;
 
   M6502(Link& link, M6502Variant variant)
-      : link_(link), cmos_(variant == M6502Variant::Cmos65C12), is_6509_(variant == M6502Variant::Nmos6509) {
+      : link_(link), cmos_(variant == M6502Variant::Cmos65C12 || variant == M6502Variant::Wdc65C02),
+        is_6509_(variant == M6502Variant::Nmos6509), wdc_(variant == M6502Variant::Wdc65C02) {
     power_on();
   }
 
@@ -166,6 +168,9 @@ public:
   // After the decode that began an instruction: true if it is an interrupt's sequence (IRQ or NMI)
   // rather than the opcode fetched.
   [[nodiscard]] bool interrupting() const { return (brk_flags & (M6502_BRK_IRQ | M6502_BRK_NMI)) != 0; }
+
+  // Whether this cycle's access reads an interrupt's or the reset's vector: the CMOS parts' VPB pin, active.
+  [[nodiscard]] bool vector_pull() const { return IR == 5 || IR == 6; }
 
   // Start executing at `pc` (tools and tests): as if the opcode there had just been fetched.
   void jump(std::uint16_t pc, std::uint8_t opcode) {
@@ -673,11 +678,72 @@ private:
     return pins;
   }
 
+  // The instructions only WDC's part has, a cycle at a time (their bus cycles as in Harte's wdc65c02 tests): RMB, SMB,
+  // BBR and BBS, whose opcodes hold the bit's number in bits 4 to 6 and whether it is to be set in bit 7, WAI and STP.
+  static constexpr std::uint16_t kWai = 0xCB;
+  static constexpr std::uint16_t kStp = 0xDB;
+  [[nodiscard]] static bool wdc_only(std::uint16_t op) { return (op & 7) == 7 || op == kWai || op == kStp; }
+  void step_wdc(std::uint64_t& pins, std::uint16_t op) {
+    const int step = IR & 7;
+    ++IR;
+    if (op == kWai || op == kStp) {
+      // An interrupt ends WAI even with the I flag set, when it isn't taken; only a reset ends STP
+      const bool woken = (pins & M6502_RES) != 0 || (op == kWai && ((pins & M6502_IRQ) != 0 || nmi_pip != 0));
+      M6502_SA(PC);
+      if (step == 1 && !woken) {
+        --IR;
+      } else if (step == 2) {
+        M6502_FETCH();
+      }
+      return;
+    }
+    const auto mask = static_cast<std::uint8_t>(1 << ((op >> 4) & 7));
+    const bool set = (op & 0x80) != 0;
+    if (step == 0) {
+      M6502_SA(PC++);
+    } else if (step == 1) {
+      M6502_SA(M6502_GD());
+    } else if (step == 2) {
+      // the zero page is read again
+    } else if ((op & 8) == 0) {
+      if (step == 3) {
+        const std::uint8_t value = M6502_GD();
+        M6502_SD(set ? value | mask : value & ~mask);
+        M6502_WR();
+      } else {
+        M6502_FETCH();
+      }
+    } else if (step == 3) {
+      AD = M6502_GD();
+      M6502_SA(PC++);
+    } else if (step == 4) {
+      const bool taken = ((AD & mask) != 0) == set;
+      AD = PC + static_cast<std::int8_t>(M6502_GD());
+      M6502_SA(PC);
+      if (!taken) {
+        M6502_FETCH();
+      }
+    } else if (step == 5 && (AD & 0xFF00) == (PC & 0xFF00)) {
+      PC = AD;
+      irq_pip >>= 1;
+      nmi_pip >>= 1;
+      M6502_FETCH();
+    } else if (step == 6) {
+      PC = AD;
+      M6502_FETCH();
+    }
+  }
+
   std::uint64_t step_cmos(std::uint64_t pins) {
     if (!begin_cycle(pins)) {
       return pins;
     }
     M6502_RD();
+    if (wdc_ && wdc_only(static_cast<std::uint16_t>(IR >> 3))) {
+      step_wdc(pins, static_cast<std::uint16_t>(IR >> 3));
+      end_cycle(pins);
+      return pins;
+    }
     switch (IR++) {
 #include "devices/cpu/m6502/m6502_cmos.inl"
     default: break;
@@ -707,6 +773,7 @@ private:
   Link& link_;
   bool cmos_;
   bool is_6509_ = false;
+  bool wdc_ = false;
   std::uint8_t bank_i_ = 0x0F, bank_y_ = 0x0F;
   bool access_bank_y_ = false;
   std::uint64_t pins_ = 0, last_pins_ = 0;

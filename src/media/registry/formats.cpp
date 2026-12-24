@@ -33,6 +33,7 @@
 #include "devices/storage/floppy/formats/nib/nib.h"
 #include "devices/storage/floppy/formats/oric/oric_formats.h"
 #include "devices/storage/floppy/formats/p64/p64.h"
+#include "devices/storage/floppy/formats/pc/pc_formats.h"
 #include "devices/storage/floppy/formats/pc98/pc98_formats.h"
 #include "devices/storage/floppy/formats/sam/sam_formats.h"
 #include "devices/storage/floppy/formats/sorcerer/sorcerer_formats.h"
@@ -135,6 +136,10 @@ bool apple1_text(Data d) {
   constexpr std::size_t kMostCharacters = 8; // a byte's share of the text
   if (d.size() > 1u << 20 || devices::is_apple1_snapshot(d)) {
     return false;
+  }
+  const auto first = std::find_if(d.begin(), d.end(), [](std::uint8_t c) { return c > ' '; });
+  if (first != d.end() && *first == ':') {
+    return false; // Intel's hexadecimal, which any machine's program may be in: only its name can say whose
   }
   try {
     std::size_t bytes = 0;
@@ -344,6 +349,8 @@ const auto kFormats = std::to_array<Format>({
     Format{"ctraw", "CT Raw (SPS)", Kind::Disk, "raw ctr", "", probe<devices::is_ct_raw>, kHeader},
     Format{"udi", "UDI", Kind::Disk, "udi", "", probe<devices::is_udi>, kHeader},
     Format{"fdi", "FDI", Kind::Disk, "fdi", "", probe<devices::is_fdi>, kHeader},
+    Format{"pcmflp", "FLP (RM Nimbus)", Kind::Disk, "flp", "nimbus", [](Data d, std::uint64_t size) {
+             return devices::is_pcm_flp(d, size) ? kSignature : kNo; }, "its header and its length agree"},
     Format{"td0", "Teledisk", Kind::Disk, "td0", "", probe<devices::is_td0>, kHeader},
     Format{"anadisk", "AnaDisk dump", Kind::Disk, "dmp dump", "", whole<devices::is_anadisk, kContents>,
            "its sectors fill it"},
@@ -379,7 +386,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"sad", "SAD", Kind::Disk, "sad", "samcoupe", probe<devices::is_sad>, kHeader},
     Format{"sdf", "SDF (SAM Coupé)", Kind::Disk, "sdf", "samcoupe", whole<devices::is_sdf_size>, kBySize},
     Format{"sbt", "SBT (SAM Coupé boot file)", Kind::Disk, "sbt", "samcoupe", nullptr, ""},
-    Format{"dmk", "DMK", Kind::Disk, "dmk dsk", "trs80", dmk_sure, "its header fits its size"},
+    Format{"dmk", "DMK", Kind::Disk, "dmk dsk", "trs80 trs80m2 dragonbeta", dmk_sure, "its header fits its size"},
     Format{"jv3", "JV3", Kind::Disk, "jv3 dsk", "trs80", [](Data d, std::uint64_t) {
              return d.size() > 8704 && devices::is_jv3(d) ? kSize : kNo; }, "it starts with a table of sectors"},
     Format{"jv1", "JV1", Kind::Disk, "jv1", "trs80", sized<89600, 102400, 204800>, kBySize},
@@ -731,6 +738,8 @@ const auto kFormats = std::to_array<Format>({
              return d.size() == size && is_small_tape("exl100k7", d) ? kSize : kNo; }, "it starts with the tape's leader"},
     // ---- cartridges
     Format{"crt", "CRT cartridge (Commodore)", Kind::Cartridge, "crt", "c64 c128 vic20 c16", probe<crt>, kHeader},
+    Format{"x16crt", "CRT cartridge (Commander X16)", Kind::Cartridge, "crt", "x16", [](Data d, std::uint64_t) {
+             return starts(d, "CX16 CARTRIDGE") ? kSignature : kNo; }, kHeader},
     Format{"car", "CAR cartridge (Atari 8-bit)", Kind::Cartridge, "car", "atari800", probe<devices::is_car>, kHeader},
     Format{"cpr", "CPR cartridge (Amstrad Plus)", Kind::Cartridge, "cpr", "amstradcpc", probe<devices::is_cpr>, kHeader},
     Format{"dck", "DCK cartridge (Timex 2068)", Kind::Cartridge, "dck", "zxspectrum", whole<dck, kContents>,
@@ -832,7 +841,9 @@ const auto kFormats = std::to_array<Format>({
            probe<comx_program<devices::kTmc600Format>>, kHeader},
     Format{"chip8", "CHIP-8 program", Kind::Program, "ch8 c8 c8x", "vip telmac elf2", nullptr, ""},
     Format{"cosmac", "CDP1802 program", Kind::Program, "hex ram cos", "vip elf2 telmac comx35 pecom tmc600", nullptr, ""},
-    Format{"prg", "PRG program (Commodore)", Kind::Program, "prg", "c64 c128 vic20 c16 pet cbm2", nullptr, ""},
+    Format{"prg", "PRG program (Commodore)", Kind::Program, "prg", "c64 c128 vic20 c16 pet cbm2 x16", nullptr, ""},
+    Format{"cx16", "program (Commander X16)", Kind::Program, "cx16 x16", "x16", nullptr, ""},
+    Format{"basl", "BASLOAD source (Commander X16)", Kind::Program, "basl", "x16", nullptr, ""},
     Format{"microbee", "Microbee program", Kind::Program, "bee com mwb", "microbee", nullptr, ""},
     // ---- music
     Format{"ay", "AY music (ZX Spectrum, Amstrad CPC)", Kind::Music, "ay", "jukebox", [](Data d, std::uint64_t) {

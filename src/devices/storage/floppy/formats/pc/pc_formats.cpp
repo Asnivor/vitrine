@@ -8,6 +8,7 @@
 #include "devices/storage/floppy/media/fm_format.h"
 
 #include <algorithm>
+#include <array>
 
 namespace vitrine::devices {
 namespace {
@@ -209,7 +210,22 @@ std::vector<std::uint8_t> pc_sectors_from_flux(const FluxDisk& disk, const DiskG
   return image;
 }
 
+bool is_pcm_flp(std::span<const std::uint8_t> start, std::uint64_t size) {
+  constexpr std::array<std::uint8_t, 5> kMark{'P', 'C', 'M', 0, 0};
+  if (start.size() < kPcmFlpHeader || !std::equal(kMark.begin(), kMark.end(), start.begin())) {
+    return false;
+  }
+  std::uint64_t bytes = 1;
+  for (const std::size_t at : {5U, 7U, 9U, 11U}) {
+    bytes *= static_cast<std::uint64_t>(word(start, at));
+  }
+  return bytes != 0 && size == kPcmFlpHeader + bytes;
+}
+
 PcDisk load_pc_disk(std::span<const std::uint8_t> image) {
+  if (is_pcm_flp(image, image.size())) {
+    image = image.subspan(kPcmFlpHeader); // written back without it, as plain sectors
+  }
   if (is_imd(image)) {
     return {imd_with_whole_turns(image), std::nullopt, "imd"};
   }

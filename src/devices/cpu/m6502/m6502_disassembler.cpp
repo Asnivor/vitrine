@@ -10,7 +10,7 @@ namespace vitrine::devices {
 
 namespace {
 
-enum Mode : std::uint8_t { Imp, Acc, Imm, Zp, Zpx, Zpy, Abs, Abx, Aby, Ind, Izx, Izy, Rel, Izp, Iax };
+enum Mode : std::uint8_t { Imp, Acc, Imm, Zp, Zpx, Zpy, Abs, Abx, Aby, Ind, Izx, Izy, Rel, Izp, Iax, Zpr };
 
 struct Op {
   const char* name;
@@ -104,12 +104,33 @@ Op cmos(std::uint8_t op) {
   return kNmos[op];
 }
 
+// What WDC's 65C02 adds to it. The bit's number is part of the name.
+Op wdc(std::uint8_t op) {
+  static constexpr std::array<const char*, 32> kNames = {
+      "RMB0", "RMB1", "RMB2", "RMB3", "RMB4", "RMB5", "RMB6", "RMB7", "SMB0", "SMB1", "SMB2",
+      "SMB3", "SMB4", "SMB5", "SMB6", "SMB7", "BBR0", "BBR1", "BBR2", "BBR3", "BBR4", "BBR5",
+      "BBR6", "BBR7", "BBS0", "BBS1", "BBS2", "BBS3", "BBS4", "BBS5", "BBS6", "BBS7"};
+  if (op == 0xCB) {
+    return {"WAI", Imp};
+  }
+  if (op == 0xDB) {
+    return {"STP", Imp};
+  }
+  if ((op & 7) != 7) {
+    return cmos(op);
+  }
+  const bool branch = (op & 8) != 0;
+  return {kNames[static_cast<std::size_t>((op >> 4) + (branch ? 16 : 0))], branch ? Zpr : Zp};
+}
+
 } // namespace
 
 M6502Disassembly disassemble_m6502(std::uint16_t address, const std::function<std::uint8_t(std::uint16_t)>& peek,
                                    M6502Variant variant) {
   const std::uint8_t op = peek(address);
-  const Op o = variant == M6502Variant::Cmos65C12 ? cmos(op) : kNmos[op];
+  const Op o = variant == M6502Variant::Cmos65C12  ? cmos(op)
+               : variant == M6502Variant::Wdc65C02 ? wdc(op)
+                                                   : kNmos[op];
   const std::uint8_t b1 = peek(static_cast<std::uint16_t>(address + 1));
   const std::uint8_t b2 = peek(static_cast<std::uint16_t>(address + 2));
   const int word = b1 | (b2 << 8);
@@ -134,6 +155,11 @@ M6502Disassembly disassemble_m6502(std::uint16_t address, const std::function<st
     std::snprintf(buf, sizeof buf, "%s &%04X", o.name,
                   static_cast<unsigned>((address + 2 + static_cast<std::int8_t>(b1)) & 0xFFFF));
     length = 2;
+    break;
+  case Zpr:
+    std::snprintf(buf, sizeof buf, "%s &%02X,&%04X", o.name, b1,
+                  static_cast<unsigned>((address + 3 + static_cast<std::int8_t>(b2)) & 0xFFFF));
+    length = 3;
     break;
   }
   return {buf, length};
