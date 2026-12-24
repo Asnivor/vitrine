@@ -1473,6 +1473,49 @@ The COP420's only dump has lost a bit in two bytes: the core mends them, as MAME
 | `newbrain.e416` | NewBrain expansion ROM E416, issue 3 | optional | no | `NewBrain expansion ROM E416, issue 3`, 8192, `19b0cfce4c8b220eb1648b467f94113bafcb14e0`, ideal |
 | `newbrain.e417` | NewBrain expansion ROM E417, issue 2 | optional | no | `NewBrain expansion ROM E417, issue 2`, 8192, `f90db4f8318777313a862b3d5bab83c2fd260010`, ideal |
 
+## Hitachi Basic Master Jr (`basicmaster`)
+
+MAME marks the BASIC and the characters as bad dumps; both work.
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `basicmaster.basic` | Basic Master Jr BASIC | **required** | no | `bas.rom`, 12288, `cdb3535663090f5bcaba20b1dbf1f34724ef6a5f`, bad |
+| `basicmaster.printer` | Basic Master Jr printer ROM | **required** | no | `prt.rom`, 2048, `b8dd5348790d76961b6bdef41cfea371fdbcd93d`, ideal |
+| `basicmaster.monitor` | Basic Master Jr monitor | **required** | no | `mon.rom`, 4096, `be747bc40fdca66b040e0f792b05fcd43a1565ce`, ideal |
+| `basicmaster.font` | Basic Master Jr characters | **required** | no | `font.rom`, 2048, `d7c7dd57d6fc3b3d44f14c32182717a48e24587f`, bad |
+
+## Hitachi Basic Master Level 3 (`bml3`)
+
+The characters' file was drawn from the screen for MAME; the kanji ROM is marked there as a bad dump.
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `bml3.basic1` | Basic Master Level 3 BASIC, first part | **required** | no | `598_p16611.ic3`, 8192, `047948fac6808717c60a1d0ac9205a5725362430`, ideal |
+| `bml3.basic2` | Basic Master Level 3 BASIC, second part | **required** | no | `599_p16561.ic4`, 8192, `94cb616df4caa6415c5076f9acdf675acb7453e2`, ideal |
+| `bml3.basic3` | Basic Master Level 3 BASIC, third part | **required** | no | `600_p16681.ic5`, 8192, `edc732f1cd421e0cf45ffcfc71c5589958ceaae7`, ideal |
+| `bml3.font` | Basic Master Level 3 characters | **required** | no | `font.rom`, 4096, `dc411b447ca414e94843636d8b5f910c954581fb`, bad |
+| `bml3.mp1802` | MP-1802 disk interface | optional | no | `mp1802.rom`, 2048, `92f7d1cebecafa7472e45c4999520de5c01c6dbc`, ideal |
+| `bml3.kanji` | MP-9740 kanji ROM | optional | no | `kanji.rom`, 131072, `65fead5d0d779b242f6e0ac25fcc9899dc343101`, bad |
+
+## National JR-100 (`jr100`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `jr100.rom` | National JR-100 ROM | **required** | no | `jr100.ic5`, 8192, `edae3daaa94924e444bbe485ac2bcd5cb5b22ca2`, ideal |
+| `jr100.export` | Panasonic JR-100U ROM | optional | no | `jr100u.ic5`, 8192, `78a51f2ae055bf4dc1b0887a6277f5dbbd8ba512`, ideal |
+
+## National JR-200 (`jr200`)
+
+The ROM of the keyboard's MN1544 has never been dumped: the core does its work itself.
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `jr200.basic` | National JR-200 BASIC | **required** | no | `rom1.bin`, 8192, `551823e7ca63f459eb46eb4c7a3e1e169fba2ca2`, ideal |
+| `jr200.system` | National JR-200 system ROM | **required** | no | `rom2.bin`, 8192, `5da98d4ce9cba8096d98e6f2de60baa1673406d0`, ideal |
+| `jr200.characters` | National JR-200 characters | **required** | no | `char.rom`, 2048, `6fe890757ebc65bbde67227f9c7c490d8edd84f2`, ideal |
+| `jr200.export_basic` | Panasonic JR-200U BASIC | optional | no | `basic.rom`, 8192, `910927b98a8338ba072173d79613422a8cb796da`, ideal |
+| `jr200.export_system` | Panasonic JR-200U system ROM | optional | no | `jr200u.bin`, 8192, `17d3fdedb4de521da7b10417407fa2b61f01a77a`, ideal |
+
 ## PK-01 Lviv (`lviv`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
