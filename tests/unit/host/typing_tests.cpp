@@ -346,14 +346,14 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   const auto plain = spc1000(2, 0x7C9D, {6, 0, 10, 0, 0x81, 0, 0, 0});
   const auto loader = spc1000(2, 0x7C9D, {8, 0, 10, 0, 0x81, ':', 0xAB, 0, 0, 0});
   const auto caller = spc1000(2, 0x7C9D, {14, 0, 10, 0, 0xB9, 0x11, 0x27, 0, ':', 0xB9, 0x11, 0x2A, 0, 0, 0, 0});
-  const auto code = spc1000(1, 0xC000, {0xC9});
+  const auto own_code = spc1000(1, 0xC000, {0xC9});
   CHECK(loading("spc1000", "a.tap", plain) == "~60B~150LOAD\n{Play}{Tape}RUN\n");
-  CHECK(loading("spc1000", "a.tap", together(plain, code)) == "~60B~150LOAD\n{Play}{Tape}LOAD\n{Tape}RUN\n");
-  CHECK(loading("spc1000", "a.tap", together(code, plain)) == "~60B~150LOAD\n{Play}{Tape}LOAD\n{Tape}RUN\n");
-  CHECK(loading("spc1000", "a.tap", together(loader, code)) == "~60B~150LOAD\n{Play}{Tape}RUN\n");
-  CHECK(loading("spc1000", "a.tap", together(caller, code)) == "~60B~150LOAD\n{Play}{Tape}RUN\n");
+  CHECK(loading("spc1000", "a.tap", together(plain, own_code)) == "~60B~150LOAD\n{Play}{Tape}LOAD\n{Tape}RUN\n");
+  CHECK(loading("spc1000", "a.tap", together(own_code, plain)) == "~60B~150LOAD\n{Play}{Tape}LOAD\n{Tape}RUN\n");
+  CHECK(loading("spc1000", "a.tap", together(loader, own_code)) == "~60B~150LOAD\n{Play}{Tape}RUN\n");
+  CHECK(loading("spc1000", "a.tap", together(caller, own_code)) == "~60B~150LOAD\n{Play}{Tape}RUN\n");
   CHECK(loading("spc1000", "a.tap", together(plain, plain)) == "~60B~150LOAD\n{Play}{Tape}RUN\n");
-  CHECK(loading("spc1000", "a.tap", together(spc1000(1, 0x1462, {0xC3, 0, 0xA0}), code)) == "~60B~150LOAD\n{Play}");
+  CHECK(loading("spc1000", "a.tap", together(spc1000(1, 0x1462, {0xC3, 0, 0xA0}), own_code)) == "~60B~150LOAD\n{Play}");
   CHECK(loading("spc1000", "a.wav", {}) == "~60B~150LOAD\n{Play}{Tape}RUN\n");
   // the model decides on a Spectrum
   CHECK(loading("zxspectrum", "a.tzx", {}, {{"machine", "ZXSpectrum48"}}).find("J\"\"\n") != std::string::npos);
