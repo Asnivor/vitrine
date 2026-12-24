@@ -66,7 +66,10 @@ inline std::string screen(host::Session& session, int columns) {
   auto* domains = session.core().service<emu::MemoryDomains>();
   const emu::MemoryDomain* bus = domains->domains()[0];
   const auto& settings = session.sync_settings();
-  const std::string& display = settings.get_string(settings.get_string("model") == "5170" ? "video_5170" : "video");
+  const std::string& model = settings.get_string("model");
+  const std::string& display = settings.get_string(model == "5170"     ? "video_5170"
+                                                   : model == "pc1640" ? "video_pc1640"
+                                                                       : "video");
   const bool monochrome = display == "mda" || display == "hercules";
   const std::uint64_t page = monochrome ? 0xB0000 : 0xB8000;
   std::string text;

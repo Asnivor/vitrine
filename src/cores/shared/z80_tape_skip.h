@@ -23,15 +23,18 @@ namespace vitrine::cores {
 // so they are cut short only for a while after such a wait: a monitor blinking its cursor must not wind the tape on.
 class Z80TapeSkip {
 public:
-  // A loop that polls the cassette input: its bytes, from the IN to the jump back, and the T-states and opcode
+  // A loop that polls the cassette input: its bytes, from the first to the jump back, and the T-states and opcode
   // fetches of one pass. A loop that times the wait counts its passes in a register (`counter`, its index in
-  // Cpu::Regs). One that ends in a JP to its own start leaves the address out of `code` and sets `absolute`.
+  // Cpu::Regs), by `step` a pass. One that ends in a JP to its own start leaves the address out of `code` and sets
+  // `absolute`.
   struct PollLoop {
     std::span<const std::uint8_t> code;
     int cycles;
     int fetches;
     int counter = -1;
     bool absolute = false;
+    int step = 1;
+    std::size_t look = 0; // where in `code` the IN is, if it doesn't come first
   };
 
   // `window` is how long after a wait for an edge the delay loops still belong to the loader, in ticks of the clock.
@@ -53,7 +56,7 @@ public:
     for (const PollLoop& loop : loops_) {
       if (loop.code[0] == opcode && matches(loop, pc, peek)) {
         loading_until_ = clock.now + window_;
-        looking_ = true;
+        looking_ = loop.look == 0;
         // Only a loop that has just come round is waiting: the first look may already end it. An edge it has not seen
         // yet, because it came after the last look, ends the wait by itself.
         const std::size_t jump = loop.code.size() - (loop.absolute ? 1 : 2);
@@ -62,9 +65,13 @@ public:
           skip(cpu, deck, clock, passes, loop.cycles, loop.fetches);
           if (loop.counter >= 0) {
             auto& counter = cpu.Regs[static_cast<std::size_t>(loop.counter)];
-            counter = static_cast<std::remove_reference_t<decltype(counter)>>((counter + passes) & 0xFF);
+            counter = static_cast<std::remove_reference_t<decltype(counter)>>((counter + passes * loop.step) & 0xFF);
           }
         }
+        return;
+      }
+      if (loop.look > 0 && loop.code[loop.look] == opcode && matches(loop, add(pc, 0 - loop.look), peek)) {
+        looking_ = true;
         return;
       }
     }
@@ -109,7 +116,7 @@ private:
 
   template <class Peek>
   static bool matches(const PollLoop& loop, std::uint16_t pc, const Peek& peek) {
-    for (std::size_t index = 1; index < loop.code.size(); ++index) {
+    for (std::size_t index = 0; index < loop.code.size(); ++index) {
       if (peek(add(pc, index)) != loop.code[index]) {
         return false;
       }

@@ -686,6 +686,15 @@ void Wd1772::begin_after_spin_up() {
 
 void Wd1772::force_interrupt(std::uint8_t cmd) {
   if (busy_) {
+    if (force_keeps_whole_sector_ && phase_ == Phase::WriteData) {
+      const int left = static_cast<int>(buffer_.size()) - data_offset() - buffer_pos_;
+      if (left == 1 && !drq_) {
+        buffer_.back() = data_;  // still in the data register
+      }
+      if (left == 0 || (left == 1 && !drq_)) {
+        end_write_field();
+      }
+    }
     // the command stops where it is; the status bits stay as they were
     busy_ = false;
     phase_ = Phase::Idle;
@@ -923,18 +932,25 @@ void Wd1772::write_data_byte() {
     }
     return;
   }
-  const auto crc = field_crc(buffer_[static_cast<std::size_t>(off - 1)], buffer_.data() + off, static_cast<std::size_t>(size));
-  buffer_.push_back(static_cast<std::uint8_t>(crc >> 8));
-  buffer_.push_back(static_cast<std::uint8_t>(crc));
-  buffer_.push_back(0xFF);
-  commit_write(field_cell_, buffer_, dden_ ? 3 : 1, dden_ ? 12 : 6);
-  buffer_.clear();
+  end_write_field();
   if ((command_ & 0x10) != 0) {
     ++sector_;
     begin_type2_search();
   } else {
     finish();
   }
+}
+
+// All the data is in the buffer: its CRC and a byte of FF, and the field goes onto the track.
+void Wd1772::end_write_field() {
+  const int off = data_offset();
+  const auto size = buffer_.size() - static_cast<std::size_t>(off);
+  const auto crc = field_crc(buffer_[static_cast<std::size_t>(off - 1)], buffer_.data() + off, size);
+  buffer_.push_back(static_cast<std::uint8_t>(crc >> 8));
+  buffer_.push_back(static_cast<std::uint8_t>(crc));
+  buffer_.push_back(0xFF);
+  commit_write(field_cell_, buffer_, dden_ ? 3 : 1, dden_ ? 12 : 6);
+  buffer_.clear();
 }
 
 // Lays `bytes` into the track's cells from `start_cell` (the A1 syncs at `sync_at`), over what was

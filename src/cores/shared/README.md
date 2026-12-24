@@ -1,8 +1,9 @@
 # Parts shared by the cores
 
 Building blocks a core puts together, so that a new machine is mostly its own hardware. They hold no machine
-knowledge. The Robotron Z 1013, Specialist, PK-01 Lviv, Primo, Orion-128 and TRS-80 Model II cores and the TRS-80 core's MAX-80 are made with them; older cores have
-their own copies of the same code.
+knowledge. The Robotron Z 1013, Specialist, PK-01 Lviv, Primo, Orion-128, Sanyo PHC-25, Bandai RX-78, Sony SMC-777,
+Casio FP-1100, Mitsubishi MULTI 8 and TRS-80 Model II cores and the TRS-80 core's MAX-80 are made with them; older cores
+have their own copies of the same code.
 
 | File | What it is |
 |---|---|
@@ -15,6 +16,7 @@ their own copies of the same code.
 | `vp128_station.h` | An 1801VP1-128 with two or four drives, their slots and status |
 | `z80_tape_skip.h` | Loader acceleration: whole passes of a loader's waiting loop taken out of the tape |
 | `matrix_keyboard.h` | A keyboard from one table: buttons, matrix, on-screen keyboard and default bindings |
+| `parallel_printer.h` | A printer on a parallel port: a byte and its strobe, for the host to keep |
 | `z80_debug.h` | Registers, disassembly, tracing and execution hooks over a machine's Z80 |
 | `i8080_cycles.h` | Which opcodes the 8080 fetches in five states, for machines that make it wait in each machine cycle |
 | `i8080_debug.h` | The same over a machine's 8080 |
