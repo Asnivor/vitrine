@@ -24,6 +24,11 @@ constexpr int kSerial = 0x80;
 constexpr int kCounterMask = 0x3f;
 constexpr int kRowAddress = 0x100;
 constexpr int kFrameAddress = 0x4000;
+// The end of the frame waits for this line of the picture's address as well. The processor board's drawing isn't at
+// hand; this is what gives the frame of Apple's Lisa Hardware Manual (September 1982, 3.5.5 and 4.5.3): 379 lines at
+// 60 Hz, six of them the vertical sync and nine after it. With a shorter one LisaTest fails the processor board: it
+// collects the serial number's bits over eight lines of the retrace.
+constexpr int kEndAddress = 0x80;
 
 constexpr std::size_t kLongest = 65536;
 // The vertical sync starts a few states into its first line, so a line is judged from here.
@@ -54,8 +59,8 @@ Raster::Raster(std::span<const std::uint8_t> prom) {
       ++address;
       ++visible;
     }
-    const bool frame_ends = (value & kEndOfFrame) != 0;
-    if ((value & kEndOfLine) != 0 || frame_ends) {
+    const bool frame_ends = (value & kEndOfFrame) != 0 && (address & kEndAddress) != 0;
+    if ((value & (kEndOfLine | kEndOfFrame)) != 0) {
       line.end = states();
       lines_.push_back(line);
       width_ = std::max(width_, line.row >= 0 ? visible * kStatePixels : 0);

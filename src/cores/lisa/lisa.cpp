@@ -499,15 +499,16 @@ public:
       throw_switch(address);
       return 0;
     }
+    if (address >= kParallel) {
+      wait_for_via();  // for either byte: LisaTest times the VIAs with a loop that reads an even one
+    }
     if ((lanes & 1) == 0) {
       return 0xffff;  // the I/O board is on the odd bytes
     }
     if (address >= kCops) {
-      wait_for_via();
       return both(read_cops_via(static_cast<int>(address >> 1) & 15));
     }
     if (address >= kParallel) {
-      wait_for_via();
       return both(read_parallel_via(static_cast<int>(address >> 3) & 15));
     }
     if (address >= kSerial) {
@@ -538,17 +539,18 @@ public:
       throw_switch(address);
       return;
     }
+    if (address >= kParallel) {
+      wait_for_via();
+    }
     if ((lanes & 1) == 0) {
       return;
     }
     const auto byte = static_cast<std::uint8_t>(value);
     if (address >= kCops) {
-      wait_for_via();
       cops_via_.write(static_cast<int>(address >> 1) & 15, byte);
       apply_cops_ports(time());
       update_interrupts();
     } else if (address >= kParallel) {
-      wait_for_via();
       write_parallel_via(static_cast<int>(address >> 3) & 15, byte);
     } else if (address >= kSerial) {
       const int channel = (address & 2) != 0 ? devices::Z8530::kChannelA : devices::Z8530::kChannelB;

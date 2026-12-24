@@ -66,8 +66,8 @@ controller and the vertical retrace.
 
 - A crystal of 20.37504 MHz gives the dots; the 68000 has a quarter of it. Every four clocks are one video fetch and
   one place for a memory cycle to start, so an instruction that would start one between waits.
-- The raster is a walk through a PROM, a state for each sixteen dots. The Lisa's frame is 20,776 states (61.29 Hz), the
-  XL's 20,976 (60.71 Hz). The boot ROM and MacWorks read the sync back, so the PROM is played and not summarised.
+- The raster is a walk through a PROM, a state for each sixteen dots. The Lisa's frame is 21,224 states (379 lines, 60.00 Hz), the
+  XL's 21,600 (450 lines, 58.96 Hz). The boot ROM and MacWorks read the sync back, so the PROM is played and not summarised.
 - On the Lisa 1 and the 2/5 an access to a VIA waits for the 68000's E clock.
 
 ## The disk controller

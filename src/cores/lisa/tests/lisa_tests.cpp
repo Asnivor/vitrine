@@ -13,6 +13,7 @@
 #include <catch2/generators/catch_generators.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -155,8 +156,8 @@ TEST_CASE("Lisa: every model passes its own tests and shows its picture (local)"
     int frame_clocks;
   };
   const Case machine =
-      GENERATE(Case{"2-10", 720, 364, 83104}, Case{"xl", 608, 431, 83904}, Case{"2-5", 720, 364, 83104},
-               Case{"1", 720, 364, 83104});
+      GENERATE(Case{"2-10", 720, 364, 84896}, Case{"xl", 608, 431, 86400}, Case{"2-5", 720, 364, 84896},
+               Case{"1", 720, 364, 84896});
   CAPTURE(machine.model);
   auto session = make_session(machine.model);
   const auto view = session->core().video();
@@ -185,6 +186,16 @@ TEST_CASE("Lisa: every model passes its own tests and shows its picture (local)"
   constexpr int kUnitedStates = 0xbf;
   auto* memory = session->core().service<emu::MemoryDomains>();
   CHECK(memory->domains().front()->peek(kKeyboardId) == kUnitedStates);
+  // and so did the serial number, a bit at a time through the vertical retrace: two marks of F F, each with twelve digits
+  constexpr std::uint64_t kSerialNumber = 0x240;
+  constexpr std::array<std::uint8_t, 28> kDigits = {15, 15, 0, 5, 8, 3, 2, 5, 8, 0, 2, 3, 2, 0,
+                                                    15, 15, 0, 0, 1, 0, 6, 9, 1, 6, 0, 6, 1, 0};
+  if (machine.width == 720) {
+    for (std::size_t i = 0; i < kDigits.size(); ++i) {
+      CAPTURE(i);
+      CHECK(memory->domains().front()->peek(kSerialNumber + i) == kDigits[i]);
+    }
+  }
 
   const auto state = session->save_state();
   wait(*session, 120);
