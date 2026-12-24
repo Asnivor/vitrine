@@ -25,6 +25,8 @@ public:
   };
 
   explicit HardSectorDisk(const Layout& layout);
+  // One whose image is its sectors' bytes in order. A longer image has something else at its end.
+  HardSectorDisk(const Layout& layout, std::span<const std::uint8_t> image);
 
   [[nodiscard]] const Layout& layout() const { return layout_; }
   [[nodiscard]] int track_bits() const { return layout_.sectors * layout_.sector_bytes * 8; }
@@ -38,10 +40,14 @@ public:
            ((bytes_[start(cylinder, side) + static_cast<std::size_t>(position / 8)] >> (position % 8)) & 1) != 0;
   }
   void write_bit(int cylinder, int side, int position, bool value);
+  // One byte of a sector, for a controller that passes whole bytes.
+  void write_byte(int cylinder, int side, int number, int offset, std::uint8_t value);
 
   // A sector's bytes, from its hole on. For reading an image into it and out of it.
   [[nodiscard]] std::span<const std::uint8_t> sector(int cylinder, int side, int number) const;
   [[nodiscard]] std::span<std::uint8_t> sector_to_fill(int cylinder, int side, int number);
+  // All its sectors' bytes in order.
+  [[nodiscard]] std::span<const std::uint8_t> bytes() const { return bytes_; }
   // What it holds now is what it was before any write.
   void finish_loading() { original_ = bytes_; }
 

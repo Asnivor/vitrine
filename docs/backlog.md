@@ -132,6 +132,7 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | Sega SC-3000 / SF-7000 | [sc3000.md](sc3000.md) §10 | The SF-7000's USART and printer, Othello Multivision, the katakana legends, the SN76489A's ready line |
 | Sol-20 | [sol20.md](sol20.md) §1 | The Helios II disks and PTDOS, the display's memory conflicts |
 | Heathkit H88 / H89 | [heathkit.md](heathkit.md) §1 | The Z37 controller and Z-90, the Z47, serial cards, the H8, HDOS files in the media tool |
+| Altair 8800 / IMSAI 8080 | [altair.md](altair.md) §1 | Cassette boards, the Dazzler, VDM-1 and VIO, the Tarbell controller, interrupts, CP/M files in the media tool |
 | Sorcerer | [sorcerer.md](sorcerer.md) Open items | The video/disk unit's own disks (no local image), monitor variants, Word Processor PAC, tape SAVE, mid-line video |
 | Spectravideo | [svi.md](svi.md) §10 | SV-806 80-column card, FM track 0 / disk format, ZCPR3 image, printer and RS-232 cards, flash loading |
 | Super-80 | [super80.md](super80.md) §10 | Disks (the R and V's WD2793 and Z80DMA), the original's frame rate, a loader acceleration for other loaders |

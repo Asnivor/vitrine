@@ -15,12 +15,12 @@
 #include <string>
 #include <vector>
 
-namespace vitrine::cores::heathkit {
+namespace vitrine::cores {
 
 // The H19's keyboard, which the H88 and H89 have built in. OFF LINE and CAPS LOCK latch.
-class Keyboard {
+class H19Keyboard {
 public:
-  explicit Keyboard(emu::ControllerDefinition& controller);
+  explicit H19Keyboard(emu::ControllerDefinition& controller);
 
   // Once a frame: what the keys do to the terminal.
   void sample(const emu::InputFrame& input, devices::H19Terminal& terminal);
@@ -55,4 +55,4 @@ private:
   bool reset_ = false;
 };
 
-} // namespace vitrine::cores::heathkit
+} // namespace vitrine::cores

@@ -19,9 +19,9 @@
 #include "cores/heathkit/h89.h"
 
 #include "cores/heathkit/cassette_card.h"
-#include "cores/heathkit/console.h"
 #include "cores/heathkit/h17_drives.h"
 #include "cores/shared/bus_domain.h"
+#include "cores/shared/h19_console.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/slot_bay.h"
 #include "cores/shared/z80_debug.h"
@@ -81,7 +81,7 @@ class H89 final : public MachineBase, private OnScreenKeyboard {
 
 public:
   explicit H89(const CoreCreateParams& params)
-      : MachineBase("Heathkit", kClockHz, Console::frame_clocks(params.sync_settings)),
+      : MachineBase("Heathkit", kClockHz, H19Console::frame_clocks(params.sync_settings)),
         has_disks_(params.sync_settings.get_string("model") != "h88"), cpu_(Link{this}), console_(controller_, params),
         cassette_(clock_, kClockHz), debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
         bus_([this](std::uint16_t address) { return peek(address); },
@@ -90,9 +90,9 @@ public:
     const std::string memory = sync.get_string("ram");
     const std::size_t sold_with = has_disks_ ? 48 : 16;
     ram_size_ = (memory == "model" ? sold_with : static_cast<std::size_t>(std::stoi(memory))) * kKilobyte;
-    monitor_ = firmware_image(params, has_disks_ ? "heathkit.mtr89" : "heathkit.mtr88", kMonitorSize);
+    monitor_ = required_firmware(params, has_disks_ ? "heathkit.mtr89" : "heathkit.mtr88", kMonitorSize);
     if (has_disks_) {
-      floppy_rom_ = firmware_image(params, "heathkit.h17", kFloppyRomSize);
+      floppy_rom_ = required_firmware(params, "heathkit.h17", kFloppyRomSize);
       disks_.attach(bay_);
       offer<DriveActivity>(disks_);
       offer<DiskInfo>(disks_);
@@ -416,7 +416,7 @@ private:
 
   const bool has_disks_;
   Cpu cpu_;
-  Console console_;
+  H19Console console_;
   devices::Ins8250 serial_{devices::Ins8250::Model::k8250};
   CassetteCard cassette_;
   H17Drives disks_;

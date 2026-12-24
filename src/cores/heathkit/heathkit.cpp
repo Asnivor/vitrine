@@ -5,9 +5,9 @@
 
 #include "cores/heathkit/heathkit.h"
 
-#include "cores/heathkit/console.h"
 #include "cores/heathkit/h89.h"
-#include "cores/heathkit/keyboard.h"
+#include "cores/shared/h19_console.h"
+#include "cores/shared/h19_keyboard.h"
 
 #include <map>
 #include <memory>
@@ -60,7 +60,7 @@ public:
                       "A switch the H89's monitor reads. Off, it waits for a command: B starts the disk.", false);
       schema.add_bool("memory_test", "Test the memory at power-on", "A switch the monitor reads. The test never ends.",
                       false);
-      heathkit::Console::add_sync_settings(schema);
+      H19Console::add_sync_settings(schema);
       schema.add_bool(
           "accelerate", "Accelerate cassette loading",
           "While a program waits for the tape's next character, the tape is moved on to it. Off, a tape loads "
@@ -74,7 +74,7 @@ public:
   const SettingsSchema& settings_schema() const override {
     static const SettingsSchema kSettings = [] {
       SettingsSchema schema;
-      heathkit::Console::add_settings(schema);
+      H19Console::add_settings(schema);
       schema.add_int("tape_volume", "Tape volume", "The recording as it plays.", 0, 0, 100);
       return schema;
     }();
@@ -84,7 +84,7 @@ public:
   std::span<const FirmwareRequirement> firmware() const override {
     static const std::vector<FirmwareRequirement> kFirmware = [] {
       std::vector<FirmwareRequirement> list;
-      heathkit::Console::add_firmware(list);
+      H19Console::add_firmware(list);
       list.push_back({"heathkit.mtr89",
                       "Heathkit H89: MTR-89 monitor",
                       true,
@@ -102,7 +102,7 @@ public:
     return kFirmware;
   }
 
-  std::map<std::string, std::string> default_bindings() const override { return heathkit::Keyboard::bindings(); }
+  std::map<std::string, std::string> default_bindings() const override { return H19Keyboard::bindings(); }
 
   std::unique_ptr<Core> create(const CoreCreateParams& params) const override { return heathkit::create_h89(params); }
 };

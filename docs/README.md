@@ -198,6 +198,7 @@ into that repo and will drift.
 | [korvet.md](korvet.md) | The Korvet core (status first): the PK8020 and PK8010, seven ROM sets, 32 memory maps, the picture's colour writes under a text screen, CP/M disks, tapes |
 | [sol20.md](sol20.md) | The Sol-20 core (status first): the personality modules, the VDM-1 picture, the restart logic, CUTS cassettes, programs as text, firmware |
 | [heathkit.md](heathkit.md) | The Heathkit core (status first): the H88 and H89, the H19 terminal on its own Z80, hard-sectored disks, 300-baud cassettes, firmware |
+| [altair.md](altair.md) | The Altair 8800 and IMSAI 8080 core (status first): the front panel, the serial terminal, hard-sectored and FIF disks, HEX programs, firmware |
 | [agat.md](agat.md) | The Agat core (status first): the Agat-7 and Agat-9, their pictures, memory windows and cards, the Apple II mode, 840K and 140K disks, tapes |
 | [uknc.md](uknc.md) | The UKNC core (status first): the Elektronika MS 0511's two 1801VM2s, the channels between them, the list of lines and its palettes, disks, tape and cartridges |
 | [orion128.md](orion128.md) | The Orion-128 core (status first): the 8080 machine, the Z80 Card II and the Orion-Pro, fifteen ROM sets, the picture modes, two keyboards, the AY, the ROM disk with ORDOS, tapes, disks, firmware and compatibility |

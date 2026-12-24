@@ -250,6 +250,7 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("vector06", "a.fdd", {}) == "~100{Lock+Load}~200{Lock+Reset}");
   CHECK(loading("vector06", "a.rom", {}).empty());
   CHECK(loading("heathkit", "a.h8d", {}) == "~150B\n");
+  CHECK(loading("altair", "a.dsk", {}).empty()); // its boot loader starts the disk
   CHECK(loading("sol20", "a.svt", {}) == "~100XE\n{Play}");
   CHECK(loading("sol20", "a.ent", {}).empty());
   // a PMD 85's tape gives its number, and its type says whether BASIC or the monitor loads it

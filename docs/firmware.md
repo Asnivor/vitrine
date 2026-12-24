@@ -1746,6 +1746,16 @@ has not been found; the PC-8801MA's stands in, with one command added in memory 
 | `heathkit.h17` | Heathkit H89: disk ROM | **required** | no | `Heath 444-19`, 2048, `0c0ee95d7cb1a760f924769e10c0db1678f2435c`, ideal |
 | `heathkit.mtr88` | Heathkit H88: MTR-88 monitor | optional | no | `Heath 444-40`, 2048, `bcc1569ad9da7babf0a4199cab96d8cd59b2dd78`, ideal |
 
+## Altair 8800 and IMSAI 8080 (`altair`)
+
+The terminal's three ROMs are the Heathkit's: `heathkit.h19_program`, `heathkit.h19_font` and `heathkit.h19_keys`, all required.
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `altair.turnmon` | Altair 8800: turnkey monitor | **required** | no | `MITS Turnmon`, 256, `7007516178017ede524ea497f05f726249a666f5`, ideal<br>`MITS Turnmon, another version`, 256, `125c76216954b681721fff84a3aca05094b21a28`, ideal |
+| `altair.dbl` | Altair 8800: disk boot loader | **required** | no | `MITS disk boot loader 4.1`, 256, `def83ce7bbf16960a87228d6ce94b192a2012c97`, ideal<br>`MITS disk boot loader, an earlier one`, 256, `24f940ad70ad2829e1bc800c6790b6e993e6ebf6`, ideal |
+| `altair.imsai_monitor` | IMSAI 8080: monitor 1.0 | optional | no | `IMSAI monitor 1.0`, 1920, `cee70984aefec98974629d20d06808a654bd41c2`, ideal |
+
 ## Jukebox (`jukebox`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

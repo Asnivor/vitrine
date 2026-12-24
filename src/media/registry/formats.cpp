@@ -22,8 +22,10 @@
 #include "devices/storage/floppy/formats/d88/d88.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/dti/dti.h"
+#include "devices/storage/floppy/formats/imsai_dsk/imsai_dsk.h"
 #include "devices/storage/floppy/formats/jvc_vdk/jvc_vdk.h"
 #include "devices/storage/floppy/formats/larken/larken.h"
+#include "devices/storage/floppy/formats/mits_dsk/mits_dsk.h"
 #include "devices/storage/floppy/formats/nib/nib.h"
 #include "devices/storage/floppy/formats/oric/oric_formats.h"
 #include "devices/storage/floppy/formats/p64/p64.h"
@@ -39,6 +41,7 @@
 #include "devices/storage/program/atari_dos/atari_program.h"
 #include "devices/storage/program/atom_atm/atm.h"
 #include "devices/storage/program/headersave/headersave.h"
+#include "devices/storage/program/intel_hex/intel_hex.h"
 #include "devices/storage/program/mtx_run/mtx_run.h"
 #include "devices/storage/program/ordos/ordos.h"
 #include "devices/storage/program/solos_ent/solos_ent.h"
@@ -116,6 +119,7 @@ bool microtan_text(Data d) {
   const auto dump = devices::read_microtan_hex(d);
   return std::ranges::count_if(dump, [](std::uint8_t b) { return b != 0; }) >= 16;
 }
+bool intel_hex(Data d) { return devices::read_intel_hex(d).has_value(); }
 bool crt(Data d) { return devices::is_crt(d); }
 bool dck(Data d) {
   try {
@@ -411,6 +415,10 @@ const auto kFormats = std::to_array<Format>({
            "it starts with a sector as the machine's DOS writes it"},
     Format{"sorcererdsk", "DSK (Exidy Sorcerer)", Kind::Disk, "dsk", "sorcerer", whole<devices::is_sorcerer_disk, kContents>,
            "its sectors are numbered as the machine's controller does"},
+    Format{"mitsdsk", "DSK (Altair 88-DCDD)", Kind::Disk, "dsk", "altair", [](Data d, std::uint64_t size) {
+             return !devices::is_mits_disk_size(size) ? kNo : devices::is_mits_disk(d) ? kContents : kSize; },
+           "its size fits an Altair's hard-sectored disk"},
+    Format{"imsaidsk", "DSK (IMSAI FIF)", Kind::Disk, "dsk", "altair", sized<devices::kImsaiDiskSize>, kBySize},
     Format{"dti", "DTI (Jupiter Ace, Deep Thought)", Kind::Disk, "dti", "jupace", probe<devices::is_dti>, kHeader},
     Format{"lark", "LARK (ZX81, Larken LDOS)", Kind::Disk, "lark", "zx81", whole<devices::is_larken_image>, kBySize},
     Format{"hxcstream", "HxC flux stream (one track)", Kind::Disk, "hxcstream", "amstradcpc oric zxspectrum",
@@ -714,6 +722,8 @@ const auto kFormats = std::to_array<Format>({
            "its header fits its size"},
     Format{"microtanhex", "HEX program (Microtan 65)", Kind::Program, "hex", "microtan", whole<microtan_text, kContents>,
            "it is addresses and bytes as text"},
+    Format{"altairhex", "HEX program (Altair, IMSAI)", Kind::Program, "hex", "altair", whole<intel_hex>,
+           "it is in Intel's hexadecimal format"},
     Format{"xex", "Atari 8-bit program", Kind::Program, "xex com exe obx", "atari800", whole<atari_program, kContents>,
            "it is an Atari DOS program's segments"},
     Format{"headersave", "Headersave program (Z 1013)", Kind::Program, "z80 z13 tap", "z1013", headersave,

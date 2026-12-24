@@ -10,15 +10,19 @@ The worker's log for `cl/s100`; it goes when the work is finished. Nothing here 
   hard-sector drives), with `terminal/h19`, `storage/floppy/controllers/h17`, `storage/floppy/formats/h8d`,
   `storage/floppy/media/hard_sector_disk`, `storage/tape/formats/h8t`.
 
+- Altair 8800 and IMSAI 8080 (`src/cores/altair`, [altair.md](altair.md)) with `controllers/mits_dcdd`, `controllers/imsai_fif`,
+  `formats/mits_dsk`, `formats/imsai_dsk`, `program/intel_hex`. The H19 terminal moved to `src/cores/shared` for it.
+
 ## Next
 
 1. The first build, and what it shows.
 2. Both cores' rows in core-audit.md, once vitrine-cli can say what they have; the documents' status after it.
 3. The Z-90's soft-sectored controller (Z37), HDOS's files in the media tool.
-4. Altair 8800 and IMSAI 8080: a serial terminal, front panels, the 88-DCDD, the FIF.
+4. The Altair's and the IMSAI's cards.
 5. The H8 with its front panel.
 
 ## Local media
 
 `tests/data/local/heath8/{disks,tapes}` holds copies, under short names, of images from `s100/heath/sebhc` and
-`s100/mame-sl/h88_cass.zip`; the tests use those. `s100/sol20` has the Sol-20's tapes.
+`s100/mame-sl/h88_cass.zip`; the tests use those. `s100/sol20` has the Sol-20's tapes. `s100/{altair,imsai}/disks` and
+`s100/altair/programs` hold copies for the Altair's tests, from `s100/web`.

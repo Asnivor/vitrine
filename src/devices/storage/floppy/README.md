@@ -12,6 +12,9 @@ Floppy disks as the drive head sees them, the drives, and the controllers of the
 | `controllers/upd765/` | the uPD765A | ported from the author's C# |
 | `controllers/wd1793/` | the WD1793 | ported from the author's C# |
 | `controllers/h17/` | Heath's H-17, for ten hard sectors | new: its README |
+| `controllers/mits_dcdd/` | MITS' 88-DCDD, the Altair's, for 32 hard sectors | new: its README |
+| `controllers/imsai_fif/` | IMSAI's FIF, which works through descriptors in the computer's memory | new: its README |
+| `formats/mits_dsk/`, `formats/imsai_dsk/` | the Altair's and the IMSAI's `.dsk`: sectors alone | new |
 | `media/hard_sector_disk.*` | `HardSectorDisk`: a hard-sectored disk's tracks as data bits, for controllers that count holes | new |
 | `controllers/i8271/` | the Intel 8271 (the BBC Model B's), from its decapped microcode | beebjit (Chris Evans), GPL-3.0: its README |
 | `formats/dsk/` | `.dsk` and extended `.dsk`, with Speedlock's weak sector recreated from a plain dump; `edsk_from_flux` writes a disk back as an extended `.dsk` (IDs, data, weak copies, FDC status bytes) | ported from the author's C# |

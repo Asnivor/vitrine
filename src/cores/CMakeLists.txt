@@ -405,6 +405,10 @@ add_library(vitrine_cores_shared STATIC
   shared/cbm_drive.h
   shared/disk_station.cpp
   shared/disk_station.h
+  shared/h19_console.cpp
+  shared/h19_console.h
+  shared/h19_keyboard.cpp
+  shared/h19_keyboard.h
   shared/i8080_debug.h
   shared/pdp11_debug.h
   shared/pdp11_tape_skip.h
@@ -412,6 +416,8 @@ add_library(vitrine_cores_shared STATIC
   shared/machine_base.h
   shared/matrix_keyboard.cpp
   shared/matrix_keyboard.h
+  shared/sector_disk_slot.cpp
+  shared/sector_disk_slot.h
   shared/slot_bay.h
   shared/vp128_station.cpp
   shared/vp128_station.h
@@ -680,19 +686,29 @@ add_library(vitrine_sc3000 STATIC
 target_link_libraries(vitrine_sc3000 PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_sc3000)
 
+add_library(vitrine_altair STATIC
+  altair/altair.cpp
+  altair/altair.h
+  altair/disk_drives.cpp
+  altair/disk_drives.h
+  altair/front_panel.cpp
+  altair/front_panel.h
+  altair/s100_machine.cpp
+  altair/s100_machine.h
+  altair/serial_ports.cpp
+  altair/serial_ports.h)
+target_link_libraries(vitrine_altair PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_altair)
+
 add_library(vitrine_heathkit STATIC
   heathkit/cassette_card.cpp
   heathkit/cassette_card.h
-  heathkit/console.cpp
-  heathkit/console.h
   heathkit/h17_drives.cpp
   heathkit/h17_drives.h
   heathkit/h89.cpp
   heathkit/h89.h
   heathkit/heathkit.cpp
-  heathkit/heathkit.h
-  heathkit/keyboard.cpp
-  heathkit/keyboard.h)
+  heathkit/heathkit.h)
 target_link_libraries(vitrine_heathkit PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_heathkit)
 
@@ -1265,6 +1281,7 @@ vitrine_target_defaults(vitrine_hector)
 target_link_libraries(vitrine_cores PUBLIC vitrine::emu PRIVATE vitrine_testcore vitrine_zxspectrum vitrine_jukebox_core vitrine_samcoupe vitrine_amstradcpc vitrine_bbcmicro vitrine_c64 vitrine_mtx vitrine_msx vitrine_oric vitrine_atari800 vitrine_dragon vitrine_thomson vitrine_c16 vitrine_vic20 vitrine_electron vitrine_zx80 vitrine_zx81 vitrine_apple2 vitrine_apple2gs vitrine_pet vitrine_cbm2 vitrine_c128 vitrine_atom vitrine_einstein vitrine_m5 vitrine_enterprise vitrine_pcw vitrine_svi vitrine_sorcerer vitrine_trs80 vitrine_jupace vitrine_vtech vitrine_lynx vitrine_aquarius vitrine_cgenie vitrine_vg5000 vitrine_p2000t vitrine_galaksija vitrine_super80 vitrine_microbee vitrine_sc3000 vitrine_radio86rk vitrine_pv2000 vitrine_nascom vitrine_crvision vitrine_x1 vitrine_pc88 vitrine_fm7 vitrine_mz2500 vitrine_kc85 vitrine_amiga vitrine_osi vitrine_hector vitrine_primo vitrine_z1013 vitrine_z88 vitrine_m100 vitrine_tutor vitrine_kc87 vitrine_specialist vitrine_lviv vitrine_orion128 vitrine_bk vitrine_newbrain vitrine_vector06 vitrine_pmd85 vitrine_pasopia vitrine_dragonbeta)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)
+target_link_libraries(vitrine_cores PRIVATE vitrine_altair)
 target_link_libraries(vitrine_cores PRIVATE vitrine_heathkit)
 target_link_libraries(vitrine_cores PRIVATE vitrine_sol20)
 target_link_libraries(vitrine_cores PRIVATE vitrine_agat vitrine_korvet vitrine_uknc)

@@ -14,6 +14,11 @@ HardSectorDisk::HardSectorDisk(const Layout& layout)
       original_(bytes_),
       written_(static_cast<std::size_t>(layout.cylinders) * static_cast<std::size_t>(layout.sides), 0) {}
 
+HardSectorDisk::HardSectorDisk(const Layout& layout, std::span<const std::uint8_t> image) : HardSectorDisk(layout) {
+  std::copy_n(image.begin(), std::min(image.size(), bytes_.size()), bytes_.begin());
+  finish_loading();
+}
+
 void HardSectorDisk::write_bit(int cylinder, int side, int position, bool value) {
   if (!has_track(cylinder, side)) {
     return;
@@ -21,6 +26,14 @@ void HardSectorDisk::write_bit(int cylinder, int side, int position, bool value)
   std::uint8_t& byte = bytes_[start(cylinder, side) + static_cast<std::size_t>(position / 8)];
   const int mask = 1 << (position % 8);
   byte = static_cast<std::uint8_t>(value ? byte | mask : byte & ~mask);
+  written_[track_index(cylinder, side)] = 1;
+}
+
+void HardSectorDisk::write_byte(int cylinder, int side, int number, int offset, std::uint8_t value) {
+  if (!has_track(cylinder, side) || number >= layout_.sectors || offset >= layout_.sector_bytes) {
+    return;
+  }
+  bytes_[sector_start(cylinder, side, number) + static_cast<std::size_t>(offset)] = value;
   written_[track_index(cylinder, side)] = 1;
 }
 

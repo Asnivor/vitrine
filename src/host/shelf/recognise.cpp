@@ -3,6 +3,7 @@
 
 #include "host/shelf/recognise.h"
 
+#include "devices/storage/floppy/formats/mits_dsk/mits_dsk.h"
 #include "devices/storage/tape/formats/newbrain_tape/newbrain_tape.h"
 #include "devices/storage/tape/formats/pmd85_tape/pmd85_tape.h"
 
@@ -204,6 +205,8 @@ constexpr FolderWord kFolders[] = {
     {"ti-99", "ti99"},
     {"creativision", "crvision"},
     {"aquarius", "aquarius"},
+    {"altair", "altair"},
+    {"imsai", "altair"},
     {"heathkit", "heathkit"},
     {"heath-zenith", "heathkit"},
     {"zenith data systems", "heathkit"},
@@ -383,6 +386,9 @@ std::optional<int> dsk_first_sector(std::span<const std::uint8_t> d) {
 
 // The contents' machines, or nothing where they don't tell.
 std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const std::uint8_t> d, std::uint64_t size) {
+  if (ext == "dsk" && devices::is_mits_disk_size(size) && devices::is_mits_disk(d)) {
+    return {"altair"};
+  }
   if (starts(d, "C64-TAPE-RAW") && d.size() > 13) {
     return {d[13] == 1 ? "vic20" : d[13] == 2 ? "c16" : "c64"};
   }
@@ -590,7 +596,8 @@ const std::vector<ExtensionCores>& extensions() {
       {"mgt", {"samcoupe", "zxspectrum"}},
       {"sad", {"samcoupe"}},
       {"tap", {"zxspectrum", "oric", "c64"}},
-      {"dsk", {"amstradcpc", "zxspectrum", "msx", "apple2", "samcoupe", "oric"}},
+      {"dsk", {"amstradcpc", "zxspectrum", "msx", "apple2", "samcoupe", "oric", "altair"}},
+      {"hex", {"altair", "microtan"}},
       {"sna", {"zxspectrum", "amstradcpc"}},
       {"ipf", {"amiga", "atarist", "amstradcpc", "zxspectrum"}},
       {"rom", {}},
@@ -757,6 +764,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
       return "a3000";
     }
     return has("(aga)") || has("[aga]") || folder.find("aga") != std::string::npos ? "a1200" : "";
+  }
+  if (core == "altair") { // told by the folders' names
+    return lower(path.string()).find("imsai") != std::string::npos || has("imsai") ? "imsai8080" : "altair8800";
   }
   if (core == "heathkit") {
     return ext == "h8d" ? "h89" : "h88"; // disks, or the cassette interface

@@ -144,6 +144,10 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("g/x.svt", bytes("")) == "sol20");
   CHECK(first("Heathkit/HDOS 2.0.h8d", bytes("")) == "heathkit");
   CHECK(first("g/x.h8t", bytes("")) == "heathkit");
+  CHECK(first("MITS Altair 8800/CPM 2.2.dsk", bytes("")) == "altair");
+  const auto imsai = recognise("IMSAI 8080/IMDOS.dsk", "IMDOS.dsk", {}, 0);
+  CHECK(imsai.machines.front().core == "altair");
+  CHECK(imsai.machines.front().preset == "imsai8080");
   CHECK(first("g/x.rmm", bytes("")) == "pmd85");
   CHECK(first("Tesla PMD 85/x.ptp", bytes("")) == "pmd85");
   const auto pasopia = recognise("Toshiba Pasopia 7 - Games/x.dsk", "x.dsk", {}, 0);

@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "cores/heathkit/keyboard.h"
+#include "cores/shared/h19_keyboard.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/terminal/h19/h19.h"
@@ -16,18 +16,18 @@
 #include <string>
 #include <vector>
 
-namespace vitrine::cores::heathkit {
+namespace vitrine::cores {
 
-// The H19 on the desk or in the case: the terminal with its keyboard, its picture and its beeper. Its clock is the
-// machine's.
-class Console {
+// Heath's H19 terminal as a machine's console, on the desk or in the case: with its keyboard, its picture and its
+// beeper. Its clock is the machine's.
+class H19Console {
 public:
   static constexpr int kWidth = 720;
   static constexpr int kHeight = 270;
   static constexpr int kVirtualWidth = 640;
   static constexpr int kVirtualHeight = 480;
 
-  Console(emu::ControllerDefinition& controller, const emu::CoreCreateParams& params);
+  H19Console(emu::ControllerDefinition& controller, const emu::CoreCreateParams& params);
 
   static void add_sync_settings(emu::SettingsSchema& schema);
   static void add_settings(emu::SettingsSchema& schema);
@@ -37,8 +37,8 @@ public:
   void put_settings(const emu::SettingsValues& settings);
 
   [[nodiscard]] devices::H19Terminal& terminal() { return terminal_; }
-  [[nodiscard]] Keyboard& keyboard() { return keyboard_; }
-  [[nodiscard]] const Keyboard& keyboard() const { return keyboard_; }
+  [[nodiscard]] H19Keyboard& keyboard() { return keyboard_; }
+  [[nodiscard]] const H19Keyboard& keyboard() const { return keyboard_; }
 
   void sample(const emu::InputFrame& input) { keyboard_.sample(input, terminal_); }
   // Runs to a time, `sound_time` clocks into the frame.
@@ -56,14 +56,14 @@ public:
 
 private:
   devices::H19Terminal terminal_;
-  Keyboard keyboard_;
+  H19Keyboard keyboard_;
   devices::OneBitBeeper beeper_{"terminal"};
   std::vector<std::uint32_t> framebuffer_;
   std::uint32_t ink_ = 0;
 };
 
-// A ROM of a Heath machine's: `id` is its firmware's.
-[[nodiscard]] std::vector<std::uint8_t> firmware_image(const emu::CoreCreateParams& params, const std::string& id,
-                                                       std::size_t size);
+// A ROM a machine can't do without, by its firmware's id.
+[[nodiscard]] std::vector<std::uint8_t> required_firmware(const emu::CoreCreateParams& params, const std::string& id,
+                                                          std::size_t size);
 
-} // namespace vitrine::cores::heathkit
+} // namespace vitrine::cores

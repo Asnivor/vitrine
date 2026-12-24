@@ -3,12 +3,12 @@
 
 // The rows and legends are the machine's, from photographs.
 
-#include "cores/heathkit/keyboard.h"
+#include "cores/shared/h19_keyboard.h"
 
 #include <bit>
 #include <span>
 
-namespace vitrine::cores::heathkit {
+namespace vitrine::cores {
 namespace {
 
 using Terminal = devices::H19Terminal;
@@ -98,15 +98,15 @@ std::vector<MatrixRow> rows() {
 
 } // namespace
 
-Keyboard::Keyboard(emu::ControllerDefinition& controller)
+H19Keyboard::H19Keyboard(emu::ControllerDefinition& controller)
     : keys_(controller, rows()), shift_(keys_.key_index("Key Shift")), right_shift_(keys_.key_index("Key Right Shift")),
       control_(keys_.key_index("Key Ctrl")), repeat_(keys_.key_index("Key Repeat")),
       break_(keys_.key_index("Key Break")), reset_key_(keys_.key_index("Key Reset")),
       off_line_key_(keys_.key_index("Key Off Line")), caps_lock_key_(keys_.key_index("Key Caps Lock")) {}
 
-std::map<std::string, std::string> Keyboard::bindings() { return MatrixKeyboard::bindings(rows()); }
+std::map<std::string, std::string> H19Keyboard::bindings() { return MatrixKeyboard::bindings(rows()); }
 
-void Keyboard::sample(const emu::InputFrame& input, devices::H19Terminal& terminal) {
+void H19Keyboard::sample(const emu::InputFrame& input, devices::H19Terminal& terminal) {
   keys_.sample(input);
   const bool off_line = keys_.pressed(off_line_key_);
   const bool caps_lock = keys_.pressed(caps_lock_key_);
@@ -146,7 +146,7 @@ void Keyboard::sample(const emu::InputFrame& input, devices::H19Terminal& termin
   }
 }
 
-std::vector<std::string> Keyboard::lit() const {
+std::vector<std::string> H19Keyboard::lit() const {
   std::vector<std::string> controls;
   if (off_line_) {
     controls.emplace_back("Key Off Line");
@@ -157,7 +157,7 @@ std::vector<std::string> Keyboard::lit() const {
   return controls;
 }
 
-void Keyboard::sync_state(emu::StateArchive& archive) {
+void H19Keyboard::sync_state(emu::StateArchive& archive) {
   archive.section("keyboard", 1, [&] {
     archive.sync_array("held", std::span(held_));
     archive.sync_array("waiting", std::span(waiting_));
@@ -170,4 +170,4 @@ void Keyboard::sync_state(emu::StateArchive& archive) {
   });
 }
 
-} // namespace vitrine::cores::heathkit
+} // namespace vitrine::cores

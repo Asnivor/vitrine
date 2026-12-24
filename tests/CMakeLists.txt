@@ -284,6 +284,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/c16/tests/c16_testprogs_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pet/tests/pet_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/cbm2/tests/cbm2_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/altair/tests/altair_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/heathkit/tests/heathkit_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/sol20/tests/sol20_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/sorcerer/tests/sorcerer_tests.cpp

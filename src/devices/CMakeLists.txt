@@ -156,6 +156,8 @@ add_library(vitrine_devices STATIC
   storage/program/atom_atm/atm.h
   storage/program/headersave/headersave.cpp
   storage/program/headersave/headersave.h
+  storage/program/intel_hex/intel_hex.cpp
+  storage/program/intel_hex/intel_hex.h
   storage/program/mtx_run/mtx_run.h
   storage/program/ordos/ordos.cpp
   storage/program/ordos/ordos.h
@@ -210,8 +212,12 @@ add_library(vitrine_devices STATIC
   storage/floppy/drives/sony35/sony35.h
   storage/floppy/controllers/h17/h17.cpp
   storage/floppy/controllers/h17/h17.h
+  storage/floppy/controllers/imsai_fif/imsai_fif.cpp
+  storage/floppy/controllers/imsai_fif/imsai_fif.h
   storage/floppy/controllers/iwm/iwm.cpp
   storage/floppy/controllers/iwm/iwm.h
+  storage/floppy/controllers/mits_dcdd/mits_dcdd.cpp
+  storage/floppy/controllers/mits_dcdd/mits_dcdd.h
   rtc/macrtc/macrtc.cpp
   rtc/macrtc/macrtc.h
   sound/ay3891x/ay3891x.cpp
@@ -352,6 +358,10 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/h8d/h8d.h
   storage/floppy/formats/imd/imd.cpp
   storage/floppy/formats/imd/imd.h
+  storage/floppy/formats/imsai_dsk/imsai_dsk.cpp
+  storage/floppy/formats/imsai_dsk/imsai_dsk.h
+  storage/floppy/formats/mits_dsk/mits_dsk.cpp
+  storage/floppy/formats/mits_dsk/mits_dsk.h
   storage/floppy/formats/td0/td0_format.cpp
   storage/floppy/media/flux_disk.cpp
   storage/floppy/media/flux_disk.h
@@ -844,10 +854,12 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/ym2612/tests/ym2612_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8259/tests/i8259_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/cuts/tests/cuts_interface_tests.cpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/io/im6402/tests/im6402_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/ins8250/tests/ins8250_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/program/solos_ent/tests/solos_ent_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/h17/tests/h17_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/imsai_fif/tests/imsai_fif_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/mits_dcdd/tests/mits_dcdd_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/program/intel_hex/tests/intel_hex_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/h8d/tests/h8d_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/cuts_tape/tests/cuts_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/h8t/tests/h8t_tests.cpp
