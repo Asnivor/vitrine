@@ -1281,6 +1281,8 @@ add_library(vitrine_ibmpc STATIC
   ibmpc/game_port.h
   ibmpc/ibmpc.cpp
   ibmpc/ibmpc.h
+  ibmpc/iga.cpp
+  ibmpc/iga.h
   ibmpc/jr_keyboard_line.cpp
   ibmpc/jr_keyboard_line.h
   ibmpc/jr_video.cpp
@@ -1289,6 +1291,10 @@ add_library(vitrine_ibmpc STATIC
   ibmpc/keyboard.h
   ibmpc/keyboard_layouts.cpp
   ibmpc/keyboard_layouts.h
+  ibmpc/m24_system.cpp
+  ibmpc/m24_system.h
+  ibmpc/m24_video.cpp
+  ibmpc/m24_video.h
   ibmpc/mda.cpp
   ibmpc/mda.h
   ibmpc/parallel_port.cpp
@@ -1298,6 +1304,8 @@ add_library(vitrine_ibmpc STATIC
   ibmpc/serial_port.cpp
   ibmpc/sound_cards.cpp
   ibmpc/serial_port.h
+  ibmpc/tandy286_board.cpp
+  ibmpc/tandy286_board.h
   ibmpc/time.h)
 target_link_libraries(vitrine_ibmpc PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_ibmpc)

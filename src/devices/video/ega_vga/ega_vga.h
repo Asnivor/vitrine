@@ -60,6 +60,11 @@ public:
   // Without the latches.
   [[nodiscard]] std::uint8_t peek_memory(std::uint32_t address) const;
 
+  // The EGA's memory gives the processor one cycle in five, or three in the modes of half the width (IBM's manual, the
+  // sequencer's Clocking Mode register, "Bandwidth"). The time from one such turn to the next. The four cycles of the
+  // display are those of two characters of text: each has its code and attribute, and its row of dots.
+  [[nodiscard]] std::int64_t processor_turn() const { return processor_turn_; }
+
   // For the debugger: the four planes a byte each in turn.
   [[nodiscard]] std::vector<std::uint8_t>& memory() { return memory_; }
 
@@ -136,6 +141,7 @@ private:
   // From the registers.
   std::uint32_t window_start_ = 0xA0000, window_size_ = 0x20000;
   std::int64_t character_ticks_ = 1;
+  std::int64_t processor_turn_ = 1;
   std::int64_t line_ticks_ = 1;
   int character_dots_ = 8; // on the screen: twice as many when the clock is halved
   int columns_ = 0;        // displayed, one line's and one field's
