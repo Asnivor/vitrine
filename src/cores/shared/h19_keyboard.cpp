@@ -70,7 +70,7 @@ std::vector<MatrixRow> rows() {
         key("Key Pad 4", "4", "←", Terminal::kKeyPad4, "Keypad 4, Left"),
         key("Key Pad 5", "5", "HOME", Terminal::kKeyPad5, "Keypad 5"),
         key("Key Pad 6", "6", "→", Terminal::kKeyPad6, "Keypad 6, Right")}},
-      {{wired("Key Ctrl", "CTRL", "Left Ctrl", 1.0f, kShift), wired("Key Caps Lock", "CAPS LOCK", "Caps Lock"),
+      {{wired("Key Ctrl", "CTRL", "Left Ctrl", 1.0f, kShift), wired("Key Caps Lock", "CAPS LOCK", "CapsLock"),
         letter("Key A", "A", Terminal::kKeyA), letter("Key S", "S", Terminal::kKeyS),
         letter("Key D", "D", Terminal::kKeyD), letter("Key F", "F", Terminal::kKeyF),
         letter("Key G", "G", Terminal::kKeyG), letter("Key H", "H", Terminal::kKeyH),
