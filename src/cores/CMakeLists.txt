@@ -74,6 +74,8 @@ add_library(vitrine_zxspectrum STATIC
   zxspectrum/machine/clones.h
   zxspectrum/machine/didaktik_m.cpp
   zxspectrum/machine/didaktik_m.h
+  zxspectrum/machine/elwro.cpp
+  zxspectrum/machine/elwro.h
   zxspectrum/machine/hobbit.cpp
   zxspectrum/machine/hobbit.h
   zxspectrum/machine/timex.cpp

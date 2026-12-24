@@ -672,6 +672,95 @@ std::vector<KeyboardRow> hobbit() {
   return rows;
 }
 
+// The Elwro 800 Junior (from a photograph): cream words on the keys that aren't characters, the Polish letters among the
+// others, and BASIC's five disk keys at the left.
+std::vector<KeyboardRow> elwro800() {
+  const auto word = [](const char* control, const char* label, float width = 1.0f, bool sticky = false) {
+    auto cap = key(control, {text(Place::Main, label)}, width, sticky);
+    cap.modifier = true;
+    return cap;
+  };
+  const auto shifted = [](const char* control, const char* plain, const char* shift) {
+    return key(control, {text(Place::Main, plain), text(Place::Top, shift)});
+  };
+  const auto letters = [](KeyboardRow& row, std::string_view names) {
+    for (const char c : names) {
+      const std::string name(1, c);
+      row.keys.push_back(key(name, {text(Place::Main, name)}));
+    }
+  };
+  const auto letter = [](const char* control, const char* label) { return key(control, {text(Place::Main, label)}); };
+  constexpr float kAfterDiskKeys = 0.6f;
+  std::vector<KeyboardRow> rows(5);
+  constexpr std::string_view kDigits = "1234567890";
+  constexpr const char* kOverDigits[] = {"!", "\"", "#", "\xC2\xA4", "%", "&", "'", "(", ")", "_"};
+
+  rows[0].keys.push_back(word("Dos", "DOS"));
+  rows[0].keys.push_back(gap(kAfterDiskKeys));
+  rows[0].keys.push_back(word("Escape", "ESC"));
+  for (std::size_t i = 0; i < kDigits.size(); ++i) {
+    const std::string digit(1, kDigits[i]);
+    rows[0].keys.push_back(shifted(digit.c_str(), digit.c_str(), kOverDigits[i]));
+  }
+  rows[0].keys.push_back(shifted("Semi-Colon", ";", "+"));
+  rows[0].keys.push_back(shifted("Colon", ":", "*"));
+  rows[0].keys.push_back(shifted("Left Bracket", "[", "{"));
+  rows[0].keys.push_back(shifted("Right Bracket", "]", "}"));
+  rows[0].keys.push_back(word("Delete", "DEL"));
+  rows[0].keys.push_back(word("Backspace", "BS"));
+
+  rows[1].keys.push_back(word("Dir", "DIR"));
+  rows[1].keys.push_back(gap(kAfterDiskKeys + 0.4f));
+  rows[1].keys.push_back(word("Tab", "TAB"));
+  letters(rows[1], "QWERTYUIOP");
+  rows[1].keys.push_back(letter("O Acute", "\xC3\x93"));
+  rows[1].keys.push_back(letter("Z Dot", "\xC5\xBB"));
+  rows[1].keys.push_back(letter("Z Acute", "\xC5\xB9"));
+  rows[1].keys.push_back(shifted("Slash", "/", "?"));
+  rows[1].keys.push_back(shifted("Caret", "^", "\xC2\xAF"));
+
+  rows[2].keys.push_back(word("Load", "LOAD"));
+  rows[2].keys.push_back(gap(kAfterDiskKeys + 0.6f));
+  rows[2].keys.push_back(word("Control", "CTRL", 1.0f, true));
+  letters(rows[2], "ASDFGHJKL");
+  rows[2].keys.push_back(letter("L Stroke", "\xC5\x81"));
+  rows[2].keys.push_back(letter("A Ogonek", "\xC4\x84"));
+  rows[2].keys.push_back(letter("E Ogonek", "\xC4\x98"));
+  rows[2].keys.push_back(shifted("At", "@", "\\"));
+  rows[2].keys.push_back(word("Return", "CR", 1.4f));
+  rows[2].keys.push_back(gap(1.4f));
+  rows[2].keys.push_back(word("Up Cursor", "\xE2\x86\x91", 1.6f));
+
+  rows[3].keys.push_back(word("Save", "SAVE"));
+  rows[3].keys.push_back(gap(kAfterDiskKeys + 1.1f));
+  rows[3].keys.push_back(word("Caps Lock", "SHIFT LOCK"));
+  letters(rows[3], "ZXCVBNM");
+  rows[3].keys.push_back(letter("S Acute", "\xC5\x9A"));
+  rows[3].keys.push_back(letter("N Acute", "\xC5\x83"));
+  rows[3].keys.push_back(letter("C Acute", "\xC4\x86"));
+  rows[3].keys.push_back(shifted("Comma", ",", "<"));
+  rows[3].keys.push_back(shifted("Period", ".", ">"));
+  rows[3].keys.push_back(shifted("Minus", "-", "="));
+  rows[3].keys.push_back(gap(2.1f));
+  rows[3].keys.push_back(word("Left Cursor", "\xE2\x86\x90"));
+  rows[3].keys.push_back(word("Right Cursor", "\xE2\x86\x92"));
+
+  rows[4].keys.push_back(word("Erase", "ERA"));
+  rows[4].keys.push_back(gap(kAfterDiskKeys + 1.6f));
+  rows[4].keys.push_back(word("Caps Shift", "SHIFT", 1.4f, true));
+  rows[4].keys.push_back(word("Symbol Shift", "ALT", 1.0f, true));
+  rows[4].keys.push_back(key("Space", {text(Place::Main, "")}, 8.0f));
+  rows[4].keys.push_back(word("Symbol Shift", "ALT", 1.0f, true));
+  rows[4].keys.push_back(word("Caps Shift", "SHIFT", 1.4f, true));
+  rows[4].keys.push_back(gap(2.5f));
+  rows[4].keys.push_back(word("Down Cursor", "\xE2\x86\x93", 1.6f));
+  auto reset = reset_key("RST"); // (a button on the back)
+  reset.accent = true;
+  rows[0].keys.push_back(gap(1.0f));
+  rows[0].keys.push_back(std::move(reset));
+  return rows;
+}
+
 // The PC's 84-key keyboard, which an ATM Turbo 2's socket took.
 std::vector<KeyboardRow> atm_pc() {
   const auto word = [](const char* control, const char* label, float width, bool sticky = false) {
@@ -806,6 +895,7 @@ std::vector<emu::KeyboardRow> keyboard_rows(KeyboardModel keyboard) {
   case KeyboardModel::DidaktikM: return didaktik_m();
   case KeyboardModel::Hobbit: return hobbit();
   case KeyboardModel::AtmPc: return atm_pc();
+  case KeyboardModel::Elwro: return elwro800();
   default: return keys58(keyboard);
   }
 }
@@ -825,6 +915,7 @@ std::string_view keyboard_shape(KeyboardModel keyboard) {
   case KeyboardModel::DidaktikM: return "didaktik-m";
   case KeyboardModel::Hobbit: return "hobbit";
   case KeyboardModel::AtmPc: return "atm";
+  case KeyboardModel::Elwro: return "elwro";
   }
   return {};
 }

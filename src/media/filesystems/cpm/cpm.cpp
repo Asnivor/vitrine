@@ -96,6 +96,20 @@ std::optional<Shape> shape_of(const Source& source, const FluxLayout& layout) {
       s.blocks = static_cast<std::uint32_t>((size - s.start) / s.block);
       return s;
     }
+    // the Elwro 800 Junior's CP/J: the system starts with two jumps, or its tracks are as FORMAT left them
+    if (layout.sectors == 9 && layout.sides == 2 && layout.cylinders >= 80) {
+      constexpr std::uint8_t kJump = 0xC3;
+      const bool system = d[0] == kJump && d[2] == 0xBA && d[3] == kJump && d[5] == 0xBA;
+      if (system || std::ranges::all_of(d, [](std::uint8_t b) { return b == 0xE5; })) {
+        s.name = "CP/J (Elwro 800 Junior)";
+        s.start = 2 * track;
+        s.block = 2048;
+        s.directory = 4;
+        s.words = true;
+        s.blocks = static_cast<std::uint32_t>((size - s.start) / s.block);
+        return s;
+      }
+    }
     const bool described = d[0] <= 3 && (d[1] & 0x7F) <= 2 && d[2] >= 35 && d[2] <= 85 && d[3] == layout.sectors &&
                            d[4] == 2 && d[5] <= 8 && d[6] >= 3 && d[6] <= 6 && d[7] >= 1 && d[7] <= 16;
     // the +3's own format may be left undescribed: its first ten bytes are then all the same

@@ -1552,6 +1552,22 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
 .osk.atm .lg-main1.word { left: 5dp; bottom: 12dp; font-size: 10dp; }
 .osk.atm .lg-top1 { left: 6dp; top: 3dp; font-size: 11dp; }
 
+/* The Elwro 800 Junior: black keys on a black panel, white characters and orange words */
+.osk.elwro { background-color: #1b1b1ef2; border-color: #e6e1d3; }
+.osk.elwro .osk-row { height: 44dp; }
+.osk.elwro .osk-key {
+  height: 40dp; border-radius: 4dp; color: #f2f2f2;
+  background-color: #2f3036; border: 1dp #45464e; border-bottom-color: #0c0c0e; border-right-color: #141417;
+}
+.osk.elwro .osk-key.modifier { color: #d9a05a; }
+.osk.elwro .osk-key.accent { background-color: #d9d4c6; color: #28282a; }
+.osk.elwro .osk-key:hover { background-color: #41424a; }
+.osk.elwro .osk-key.accent:hover { background-color: #f0ecdf; }
+.osk.elwro .osk-key.down { background-color: #4a6cf7; color: #ffffff; }
+.osk.elwro .lg-main1 { left: 0dp; right: 0dp; bottom: 4dp; font-size: 14dp; text-align: center; }
+.osk.elwro .lg-main1.word { left: 0dp; right: 0dp; bottom: 12dp; font-size: 9dp; text-align: center; }
+.osk.elwro .lg-top1 { left: 0dp; right: 0dp; top: 3dp; font-size: 11dp; text-align: center; }
+
 /* The Microbee: a keyed case with dark keys and cream legends, the modifiers darker; the shifted
    symbol top left, the character below it, words small. */
 .osk.microbee { background-color: #b8a98ef2; border-color: #9b8d75; }

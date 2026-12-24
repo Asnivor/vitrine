@@ -54,6 +54,8 @@ constexpr FolderWord kFolders[] = {
     {"didaktik kompakt", "zxspectrum", "kompakt"},
     {"didaktik m", "zxspectrum", "didaktikm-80"},
     {"intercompex hobbit", "zxspectrum", "hobbit"},
+    {"elwro 800", "zxspectrum", "elwro"},
+    {"elwro", "zxspectrum", "elwro"},
     {"atm turbo 2+", "zxspectrum", "atm2plus"},
     {"atm turbo 2", "zxspectrum", "atm2"},
     {"atm turbo", "zxspectrum", "atm1"},
@@ -510,6 +512,21 @@ std::optional<int> dsk_first_sector(std::span<const std::uint8_t> d) {
   return first;
 }
 
+// An Elwro 800 Junior's disk: 80 tracks and two sides, with the sectors in the order that CP/J's FORMAT gives them.
+bool is_elwro_disk(std::span<const std::uint8_t> d) {
+  constexpr std::array<std::uint8_t, 4> kOrder{1, 6, 2, 7};
+  if (!starts(d, "EXTENDED CPC DSK") || !starts(d, "Track-Info", 0x100) || d.size() < 0x11A + kOrder.size() * 8 ||
+      d[0x30] < 80 || d[0x31] != 2) {
+    return false;
+  }
+  for (std::size_t i = 0; i < kOrder.size(); ++i) {
+    if (d[0x11A + i * 8] != kOrder[i]) {
+      return false;
+    }
+  }
+  return true;
+}
+
 // A Lisa's disk that starts: its boot block begins with a jump over the operating system's mark, or, on a disk that
 // brings its own system (MacWorks, Xenix, LisaTest), with MOVE #2700,SR. A Macintosh's begins "LK". Most images have
 // DiskCopy 4.2's header first.
@@ -729,6 +746,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   }
   if (starts(d, "T98FDDIMAGE.R")) { // NFD
     return {"pc98"};
+  }
+  if (is_elwro_disk(d)) {
+    return {"zxspectrum"};
   }
   if (const auto first = dsk_first_sector(d)) {
     // &C1 data, &41 system: the CPC's own. From 1: a +3's, or a CPC game's own format, which the folder has to tell.
@@ -996,7 +1016,7 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   }
   if (core == "zxspectrum") {
     if (ext == "dsk") {
-      return "plus3";
+      return is_elwro_disk(start) ? "elwro" : "plus3";
     }
     if (ext == "trd" || ext == "scl") {
       return "pentagon";

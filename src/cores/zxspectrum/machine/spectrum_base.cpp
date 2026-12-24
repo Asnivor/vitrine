@@ -22,8 +22,8 @@ SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(
     joysticks_.emplace_back(config.joysticks[static_cast<std::size_t>(i)], i + 1);
   }
   traps_fetches_ = config.type == MachineType::Pentagon128 || config.type == MachineType::Scorpion256 ||
-                   config.type == MachineType::Hobbit || is_atm(config.type);
-  hears_interrupts_ = config.type == MachineType::InvesPlus || is_atm(config.type);
+                   config.type == MachineType::Hobbit || config.type == MachineType::Elwro800 || is_atm(config.type);
+  hears_interrupts_ = config.type == MachineType::InvesPlus || config.type == MachineType::Elwro800 || is_atm(config.type);
   const bool own_ay = config.type != MachineType::ZX16 && config.type != MachineType::ZX48 &&
                       config.type != MachineType::TimexTC2048 && !is_clone48(config.type);
   if (own_ay || config.ay_interface != AyInterface::None) {
@@ -55,6 +55,8 @@ SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(
   auto cycles = [this] { return cpu_.TotalExecutedCycles; };
   if (config.type == MachineType::ZX128Plus3) {
     disk_ = std::make_unique<Plus3Disk>(cycles, ula_->clock_speed, config.plus3_35_drive);
+  } else if (config.type == MachineType::Elwro800) {
+    disk_ = std::make_unique<ElwroDisk>(cycles, ula_->clock_speed);
   } else if (config.type == MachineType::Pentagon128 || config.type == MachineType::Scorpion256 ||
              config.type == MachineType::Hobbit || is_atm(config.type)) {
     disk_ = std::make_unique<BetaDisk>(cycles, ula_->clock_speed, config.pentagon_525_drive);
@@ -866,6 +868,7 @@ void SpectrumBase::request_capture() {
   case MachineType::DidaktikM:
   case MachineType::DidaktikKompakt:
   case MachineType::Hobbit:
+  case MachineType::Elwro800:
   case MachineType::DidaktikGama: s.machine = Snapshot::Machine::K48; break;  // (a Gama's: the 48K it had paged in)
   case MachineType::TimexTC2048: s.timex = Snapshot::Timex::TC2048; break;  // (over a 48K's memory)
   case MachineType::TimexTC2068: s.timex = Snapshot::Timex::TC2068; break;

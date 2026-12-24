@@ -108,4 +108,3 @@ z1013
 z88
 zx80
 zx81
-zxspectrum

@@ -33,6 +33,8 @@ public:
   [[nodiscard]] bool loaded() const { return drive_->disk != nullptr; }
   [[nodiscard]] devices::FluxDisk* disk() { return drive_->disk.get(); }
   [[nodiscard]] const devices::FloppyDrive& drive() const { return *drive_; }
+  // The machine's second drive, where it has one.
+  [[nodiscard]] virtual devices::FloppyDrive* second_drive() { return nullptr; }
   [[nodiscard]] bool motor() const { return motor_; }
   // ZXHawk's DriveLight (motor on and the controller busy), held for a few frames: a command lasts
   // milliseconds, so a light sampled once a frame would hardly ever be seen. For display only; not
@@ -106,6 +108,25 @@ private:
   [[nodiscard]] bool busy() const override { return fdc_.active(); }
   devices::Wd1793 fdc_;
   std::uint8_t system_ = 0;
+};
+
+// The Elwro 800 Junior's: a uPD765A at &EE (status) and &EF (data), and a latch at &F1: bits 0 and 1 the two drives'
+// motors, bit 2 the controller's TC, bit 3 low its RESET. Two 5.25" drives of 80 tracks.
+class ElwroDisk final : public FloppyController {
+public:
+  ElwroDisk(std::function<std::int64_t()> cycles, std::int64_t clock_hz);
+  [[nodiscard]] devices::FloppyDrive* second_drive() override { return &second_; }
+  bool read_port(std::uint16_t port, int& value) override;
+  bool write_port(std::uint16_t port, std::uint8_t value) override;
+  void sync_state(emu::StateArchive& ar) override;
+  void reset() override;
+
+private:
+  [[nodiscard]] bool busy() const override { return fdc_.active(); }
+  void write_latch(std::uint8_t value);
+  devices::Upd765 fdc_;
+  devices::FloppyDrive second_{devices::FloppyDriveProfile::kFloppy525};
+  std::uint8_t latch_ = 0;
 };
 
 } // namespace vitrine::cores::zx

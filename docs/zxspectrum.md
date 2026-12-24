@@ -14,8 +14,8 @@ disagree, Vitrine follows the hardware; movies need not sync with AIHawk's.
 
 **Models** (`machine`): the 16K, 48K, 128K, +2, +2A and +3, the Pentagon 128 and the Scorpion ZS-256 (decision 13),
 Timex's TC2048, TC2068 and TS2068 ([below](#the-timex-machines)), the TK90X, TK95, Inves Spectrum+ and Didaktik
-Gama ([below](#the-48k-clones)), the [Didaktik M and Kompakt](#the-didaktik-m-and-kompakt), the [Hobbit](#the-hobbit) and
-the [ATM Turbo, Turbo 2 and 2+](#the-atm-turbos).
+Gama ([below](#the-48k-clones)), the [Didaktik M and Kompakt](#the-didaktik-m-and-kompakt), the [Hobbit](#the-hobbit), the
+[ATM Turbo, Turbo 2 and 2+](#the-atm-turbos) and the [Elwro 800 Junior](#the-elwro-800-junior).
 The Amstrad ROMs ship in `firmware/zxspectrum/`; the Pentagon, Scorpion, Timex, clones' and TR-DOS ROMs come
 from the user.
 
@@ -98,6 +98,29 @@ of a ULA, and 48K. The Kompakt (1991) is the same board with a Didaktik 80's con
   from port &FE in its top three bits, 0 for A15's and 7 for A8's. The second gives back what was last written to &FE.
   The ROM needs them to hand the extra keys to BASIC.
 - **Not modelled**: the network and the printer. No dump of InterCompex's CP/M disk is known.
+
+## The Elwro 800 Junior
+
+`machine/elwro.*`, from MAME's driver, the two decoding PROMs' contents and the ROMs' own code. Elwro's school computer
+(Wrocław, 1986): a 48K in discrete logic with 64K of RAM, two disk drives, a network and Polish letters, that also runs
+CP/J, its CP/M 2.2.
+
+- **Timing**: 3.5 MHz, 224 T-states a line and 312 lines, with no contention and no floating bus. The interrupt is held until
+  the processor takes it.
+- **Port &F7** pages: bit 6 puts the boot ROM at &0000 in place of BASIC's first half; bits 5 and 7 without it, RAM; where
+  one alone of bits 6 and 7 is set, &2000 to &3FFF is RAM. Bit 5 moves the screen to &E000. Bit 4 makes port &FE read the
+  station's number, which is 1 here.
+- **A fetch from &0066 with RAM there** gets RST &18, as CP/M has a file's name at the NMI's address.
+- **Keyboard**: 74 keys in 70 places. Bits 5 and 7 of the Spectrum's eight rows, and two rows more at ports &7F and &FB. DOS,
+  ERA, LOAD and SAVE are wired beside 6, 7, J and S.
+- **Disk**: a uPD765A at &EE and &EF, its motors, TC and reset at &F1; two 5.25-inch drives, 80 tracks, two sides, 9 sectors
+  of 512 bytes. The slots are "Disk (A)" and "Disk (B)".
+- **The 8255** at &DC to &DF, backwards: the joystick (a Kempston, at &1F too) and the printer, which takes a character at
+  once when one is connected (`printer`). Without one, the ROM waits for it, as the machine does.
+- **Starting CP/J**: CTRL gives the E cursor; ALT with DOS is then the word `CP/J`; CR. From BASIC, `LOAD *"NAME"` loads a
+  program from the disk, and `LOAD ""` a Spectrum's tape.
+- **Firmware**: one file of 24K, `zx.romelwro800`: BASIC's two ROMs and the boot ROM in that order.
+- **Not modelled**: JUNET, the network. Its 8251 answers with nothing connected, and it raises no NMI.
 
 ## The ATM Turbos
 
