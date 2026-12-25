@@ -40,6 +40,7 @@ Shared input, output and bus-controller devices.
 | `f3853/` | Fairchild 3853 memory interface: the F8's timer and interrupts |
 | `scn2661/` | Signetics 2661 enhanced programmable communications interface |
 | `kr2376/` | `Kr2376`: the SMC KR2376-12 keyboard encoder (the Transam Triton) | MAME `kr2376.cpp` (BSD-3); see its README |
+| `tms9901/` | TI TMS9901 programmable systems interface: interrupts, ports and a timer on the serial I/O bus (the Geneve 9640, CorComp's disk card) |
 | `tms9902/` | TI TMS9902 UART and timer on the TMS9900's serial I/O bus (the Powertran Cortex) |
 | `tms9911/` | TI TMS9911 DMA controller (the Powertran Cortex) |
 | `mc6840/` | Motorola MC6840 programmable timer (the Polycorp Poly and Proteus) |

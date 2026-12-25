@@ -9,6 +9,7 @@
 #include "devices/storage/floppy/media/mfm_format.h"
 
 #include <algorithm>
+#include <bit>
 #include <cstring>
 #include <stdexcept>
 
@@ -18,9 +19,32 @@ using namespace devices;
 constexpr int kSectorBytes = 256;
 constexpr int kPc99Track = 3253; // FM track dump including gaps, ti99_dsk.cpp format notes
 constexpr int kMotorCycles = Console::kCpuHz * 423 / 100;       // 74123 one-shot, 4.23 seconds
+// The CorComp's connections of its TMS9901. The bus's address line for bit 4 is inverted, so that its ports come first.
+constexpr int kCcFirstPort = 16;
+constexpr int kCcCard = 0;
+constexpr int kCcMotor = 1;
+constexpr int kCcWait = 2;
+constexpr int kCcSide = 7;
+constexpr std::array<int, DiskCard::kDrives> kCcDrives{4, 5, 6, 8};
+constexpr int kCcSingleDensity = 10;
+constexpr int kCcBank = 11;
+constexpr int kCcHeadLoaded = 10; // interrupts, of which these two are lines from the card
+constexpr int kCcMotorStopped = 13;
+constexpr std::array<int, 4> kCcStepSwitches{1, 6, 7, 8}; // closed for a step of 6 ms in every drive
 // CorComp's 100K / 47uF one-shot; in 64 bits, as 3 MHz x 2115 overflows an int (it gave 0.68 s, not 2.1)
 constexpr int kCcMotorCycles = static_cast<int>(std::int64_t{Console::kCpuHz} * 2115 / 1000);
 constexpr int kMaxTracks = 80;
+constexpr int kBankBytes = 0x2000;
+
+// The Myarc's ROM of two halves, its RAM and its controller's registers, at the odd addresses of the last page but one.
+constexpr int kMyarcBankBytes = 0x1000;
+constexpr int kMyarcRam = 0x5000;
+bool is_myarc_register(int address) { return (address & 0xff01) == 0x5f01; }
+
+bool is_myarc_line(int line) { return line >= 0 && line < 0x80; } // from the card's own CRU base
+
+bool is_cc_ram(int address) { return (address & 0xff80) == 0x4000; }
+bool is_cc_register(int address) { return (address & 0xff80) == 0x5f80; }
 
 int logical_track(int cylinder, int side, int tracks) {
   return side * tracks + (side == 0 ? cylinder : tracks - 1 - cylinder);
@@ -139,7 +163,10 @@ DiskMedium DiskCard::decode(std::span<const std::uint8_t> image) const {
 
 DiskCard::DiskCard(const emu::CoreCreateParams& params) {
   const auto card = params.sync_settings.get_string("disk_card");
-  kind_ = card == "BwG" ? Kind::Bwg : card == "CorComp" ? Kind::CorComp : Kind::Ti;
+  kind_ = card == "BwG"       ? Kind::Bwg
+          : card == "CorComp" ? Kind::CorComp
+          : card == "Myarc"   ? Kind::Myarc
+                              : Kind::Ti;
   const auto load = [&](const char* id, std::size_t size) {
     const auto bytes = params.firmware ? params.firmware(id) : std::nullopt;
     if (!bytes || bytes->size() != size) {
@@ -158,11 +185,17 @@ DiskCard::DiskCard(const emu::CoreCreateParams& params) {
     std::copy(rom.begin(), rom.end(), dsr_.begin());
     controller_.set_1770(true);  // the WD1773's step rates
     controller_.set_external_motor(true);
-  } else {
-    const auto rom = load("ti99.corcomp", 0x2000);
-    std::copy(rom.begin(), rom.end(), dsr_.begin());
+  } else if (kind_ == Kind::CorComp) {
+    const auto low = load("ti99.corcomp1", kBankBytes);
+    const auto high = load("ti99.corcomp2", kBankBytes);
+    std::copy(low.begin(), low.end(), dsr_.begin());
+    std::copy(high.begin(), high.end(), dsr_.begin() + kBankBytes);
     controller_.set_1770(true);
     controller_.set_external_motor(true);
+  } else {
+    const auto rom = load("ti99.myarc", kBankBytes);
+    std::copy(rom.begin(), rom.end(), dsr_.begin());
+    controller_.set_1770(true);
   }
   for (auto& drive : drives_) {
     drive.set_profile(FloppyDriveProfile::kFloppy525);
@@ -190,13 +223,13 @@ void DiskCard::reset(std::int64_t cycle) {
   bwg_drive_ = 0;
   bwg_side_ = 0;
   bwg_double_ = true;
-  cc_outputs_ = 0;
-  cc_card_selected_ = false;
-  cc_bank_ = false;
-  cc_drive_ = 0;
-  cc_side_ = 0;
-  cc_double_ = true;
+  cc_lines_.reset(cycle);
+  for (const int line : kCcStepSwitches) {
+    cc_lines_.set_interrupt_pin(line, false);
+  }
   cc_ram_.fill(0);
+  myarc_latch_ = 0;
+  myarc_ram_.fill(0);
   controller_.reset();
   connect();
 }
@@ -205,7 +238,8 @@ bool DiskCard::selected() const {
   switch (kind_) {
   case Kind::Ti: return (control_ & kSelect) != 0;
   case Kind::Bwg: return (bwg_latch0_ & 0x01) != 0;
-  default: return cc_card_selected_;
+  case Kind::Myarc: return (myarc_latch_ & kMyarcSelect) != 0;
+  default: return cc_lines_.port(kCcCard, false);
   }
 }
 
@@ -224,14 +258,36 @@ void DiskCard::connect() {
   for (int i = 0; i < drive_count(); ++i) {
     drives_[static_cast<std::size_t>(i)].motor_on = clock_ < motor_end_;
   }
-  const int selected = kind_ == Kind::Bwg ? bwg_drive_ : cc_drive_;
+  int selected = bwg_drive_;
+  int side = bwg_side_;
+  bool dense = bwg_double_;
+  if (kind_ == Kind::CorComp) {
+    const auto on = std::ranges::find_if(kCcDrives, [&](int port) { return cc_lines_.port(port, false); });
+    selected = on == kCcDrives.end() ? 0 : static_cast<int>(on - kCcDrives.begin()) + 1;
+    side = cc_lines_.port(kCcSide, false) ? 1 : 0;
+    dense = !cc_lines_.port(kCcSingleDensity, false);
+  } else if (kind_ == Kind::Myarc) {
+    const int drives = myarc_latch_ / kMyarcFirstDrive;
+    selected = drives == 0 ? 0 : std::countr_zero(static_cast<unsigned>(drives)) + 1;
+    side = (myarc_latch_ & kMyarcSide) != 0 ? 1 : 0;
+    dense = (myarc_latch_ & kMyarcSingleDensity) == 0;
+  }
   if (selected >= 1 && selected <= drive_count()) {
     controller_.drives[0] = &drives_[static_cast<std::size_t>(selected - 1)];
   }
-  const int side = kind_ == Kind::Bwg ? bwg_side_ : cc_side_;
-  const bool dense = kind_ == Kind::Bwg ? bwg_double_ : cc_double_;
   controller_.select(0, side, dense);
-  controller_.set_force_ready(clock_ < motor_end_);
+  if (kind_ == Kind::Myarc) {
+    share_motor();
+  } else {
+    controller_.set_force_ready(clock_ < motor_end_);
+  }
+}
+
+// The Myarc's drives all have the controller's motor line.
+void DiskCard::share_motor() {
+  for (auto& drive : drives_) {
+    drive.motor_on = controller_.motor_on();
+  }
 }
 
 void DiskCard::run_to(std::int64_t cycle) {
@@ -244,9 +300,9 @@ void DiskCard::run_to(std::int64_t cycle) {
     if (&drive != controller_.drives[0]) {
       drive.clock(elapsed);
     }
-    drive.motor_on = cycle < motor_end_;
+    drive.motor_on = kind_ == Kind::Myarc ? controller_.motor_on() : cycle < motor_end_;
   }
-  if (kind_ != Kind::Ti) {
+  if (kind_ == Kind::Bwg || kind_ == Kind::CorComp) {
     controller_.set_force_ready(cycle < motor_end_);
   }
   clock_ = cycle;
@@ -284,16 +340,16 @@ void DiskCard::hold() {
     while ((bwg_latch0_ & 0x04) != 0 && !controller_.drq() && !controller_.intrq() && clock_ < motor_end_) {
       run_to(clock_ + 6);
     }
-  } else {
-    const bool trap = (cc_outputs_ & (1 << 2)) != 0 && (cc_outputs_ & (1 << 1)) != 0;
+  } else if (kind_ == Kind::CorComp) {
+    const bool trap = cc_lines_.port(kCcWait, false);
     while (trap && !controller_.drq() && !controller_.intrq() && clock_ < motor_end_) {
       run_to(clock_ + 6);
     }
   }
 }
 
-bool DiskCard::cru_read(int bit) const {
-  const int n = bit - kCruBase;
+bool DiskCard::cru_read(int bit) {
+  int n = bit - kCruBase;
   if (kind_ == Kind::Ti) {
     const bool motor = clock_ < motor_end_;
     switch (n) {
@@ -317,27 +373,21 @@ bool DiskCard::cru_read(int bit) const {
     const bool r = ((reply >> n) & 1) == 0;
     return r;
   }
-  // CorComp TMS9901: bits 0..7 read the eight DIP switches on INT1..INT8; bits 16..31 read P0..P15.
-  if (n < 0 || n > 31) {
+  if (kind_ == Kind::Myarc) {
+    if (!is_myarc_line(n)) {
+      return false;
+    }
+    constexpr int kFirstSwitch = 4;
+    n &= 7;
+    // The switches are open: steps of 6 ms.
+    return n == 0 ? controller_.intrq() : n == 1 ? controller_.drq() : n >= kFirstSwitch;
+  }
+  if (n < 0 || n >= devices::Tms9901::kBits) {
     return false;
   }
-  if (n < 16) {
-    const int port = n;
-    if (port < 8) {
-      return false;  // DIP switches (all off)
-    }
-    if ((cc_outputs_ & (1 << port)) != 0) {
-      return true;
-    }
-    if (port == 12) {
-      return controller_.motor_on();  // HLD
-    }
-    if (port == 13) {
-      return clock_ < motor_end_;  // motor monoflop
-    }
-    return false;
-  }
-  return (cc_outputs_ & (1 << n)) != 0;
+  cc_lines_.set_interrupt_pin(kCcHeadLoaded, controller_.motor_on());
+  cc_lines_.set_interrupt_pin(kCcMotorStopped, clock_ >= motor_end_);
+  return cc_lines_.read(n ^ kCcFirstPort, clock_);
 }
 
 void DiskCard::bwg_write_latch(int n, bool value) {
@@ -381,7 +431,7 @@ void DiskCard::bwg_write_latch(int n, bool value) {
 }
 
 void DiskCard::cru_write(int bit, bool value) {
-  const int n = bit - kCruBase;
+  int n = bit - kCruBase;
   if (kind_ == Kind::Ti) {
     const int mask = 1 << (n & 7);
     if (mask == kMotor && value && (control_ & kMotor) == 0) {
@@ -398,39 +448,23 @@ void DiskCard::cru_write(int bit, bool value) {
     }
     return;
   }
-  if (n < 0 || n > 31) {
+  if (kind_ == Kind::Myarc) {
+    if (!is_myarc_line(n)) {
+      return;
+    }
+    const int mask = 1 << (n & 7);
+    if (mask == kMyarcRunning && !value && (myarc_latch_ & kMyarcRunning) != 0) {
+      controller_.reset();
+    }
+    myarc_latch_ = static_cast<std::uint8_t>(value ? myarc_latch_ | mask : myarc_latch_ & ~mask);
+    connect();
     return;
   }
-  if (n < 16) {
-    // 9901 P0..P15 outputs.
-    const bool before = (cc_outputs_ & (1 << n)) != 0;
-    if (value) {
-      cc_outputs_ = static_cast<std::uint16_t>(cc_outputs_ | (1u << n));
-    } else {
-      cc_outputs_ = static_cast<std::uint16_t>(cc_outputs_ & ~(1u << n));
-    }
-    switch (n) {
-    case 0: cc_card_selected_ = value; break;
-    case 1:
-      if (value && !before) {
-        motor_end_ = clock_ + kCcMotorCycles;
-      }
-      break;
-    case 4:
-    case 5:
-    case 6:
-    case 8:
-      if (value) {
-        cc_drive_ = n == 8 ? 4 : n - 3;
-        cc_side_ = (cc_outputs_ & (1 << 7)) != 0 ? 1 : 0;
-      } else if ((cc_outputs_ & ((1 << 4) | (1 << 5) | (1 << 6) | (1 << 8))) == 0) {
-        cc_drive_ = 0;
-      }
-      break;
-    case 7: cc_side_ = value ? 1 : 0; break;
-    case 10: cc_double_ = !value; break;
-    case 11: cc_bank_ = value; break;
-    default: break;
+  if (n >= 0 && n < devices::Tms9901::kBits) {
+    const bool started = cc_lines_.port(kCcMotor, false);
+    cc_lines_.write(n ^ kCcFirstPort, value, clock_);
+    if (!started && cc_lines_.port(kCcMotor, false)) {
+      motor_end_ = clock_ + kCcMotorCycles;
     }
     connect();
   }
@@ -472,20 +506,27 @@ std::uint8_t DiskCard::peek(std::uint16_t address) const {
     }
     return bwg_ram_[static_cast<std::size_t>((ram_page << 10) | (address & 0x3ff))];
   }
-  // CorComp: 8K DSR ROM, 128-byte SRAM when bank 1 is selected at >4000, WDC at >5F80..>5FFF.
-  if (!cc_card_selected_) {
+  if (!selected()) {
     return 0;
   }
-  if ((address & 0xff80) == 0x4000 && cc_bank_) {
-    return static_cast<std::uint8_t>(cc_ram_[static_cast<std::size_t>(address & 0x7f)] & 0xf0);
-  }
-  if ((address & 0xff80) == 0x5f80) {
-    if ((address & 1) == 0) {
-      return controller_.peek((address >> 1) & 3);
+  if (kind_ == Kind::Myarc) {
+    if (address < kMyarcRam) {
+      const int bank = (myarc_latch_ & kMyarcSingleDensity) != 0 ? kMyarcBankBytes : 0;
+      return dsr_[static_cast<std::size_t>(bank | (address & (kMyarcBankBytes - 1)))];
     }
-    return 0;
+    if (address < kMyarcRam + static_cast<int>(myarc_ram_.size())) {
+      return myarc_ram_[static_cast<std::size_t>(address - kMyarcRam)];
+    }
+    return is_myarc_register(address) ? controller_.peek((address >> 1) & 3) : std::uint8_t{0};
   }
-  return dsr_[static_cast<std::size_t>(address & 0x1fff)];
+  const bool bank = cc_lines_.port(kCcBank, false);
+  if (is_cc_ram(address) && bank) {
+    return cc_ram_[static_cast<std::size_t>(address) % cc_ram_.size()];
+  }
+  if (is_cc_register(address) && (address & 9) == 0) {
+    return controller_.peek((address >> 1) & 3);
+  }
+  return dsr_[static_cast<std::size_t>((bank ? kBankBytes : 0) | (address & (kBankBytes - 1)))];
 }
 
 std::uint8_t DiskCard::read(std::uint16_t address) {
@@ -508,13 +549,20 @@ std::uint8_t DiskCard::read(std::uint16_t address) {
     }
     return peek(address);
   }
-  if (cc_card_selected_ && (address & 0xff80) == 0x5f80 && (address & 1) == 0) {
-    if ((address & 0x7f) == 0x06) {
+  if (selected() && kind_ == Kind::Myarc && is_myarc_register(address)) {
+    return controller_.read((address >> 1) & 3);
+  }
+  if (selected() && kind_ == Kind::CorComp && is_cc_register(address) && (address & 9) == 0) {
+    if ((address & 6) == 6) {
       hold();
     }
     return controller_.read((address >> 1) & 3);
   }
   return peek(address);
+}
+
+std::uint8_t DiskCard::read_odd(std::uint16_t address) {
+  return kind_ == Kind::Myarc ? read(address) : peek(address);
 }
 
 void DiskCard::write(std::uint16_t address, std::uint8_t data) {
@@ -540,24 +588,33 @@ void DiskCard::write(std::uint16_t address, std::uint8_t data) {
       return;
     }
     if ((address & 1) == 0 && (address & 0x1ff8) == 0x1ff8) {
+      if ((address & 6) == 6) {
+        hold();
+      }
       controller_.write((address >> 1) & 3, data);
       return;
     }
     bwg_ram_[static_cast<std::size_t>((ram_page << 10) | (address & 0x3ff))] = data;
     return;
   }
-  if (!cc_card_selected_) {
+  if (!selected()) {
     return;
   }
-  if ((address & 0xff80) == 0x4000 && cc_bank_) {
-    cc_ram_[static_cast<std::size_t>(address & 0x7f)] = static_cast<std::uint8_t>(data & 0xf0);
-    return;
-  }
-  if ((address & 0xff80) == 0x5f80) {
-    if ((address & 1) == 0 && ((address & 0x08) != 0)) {
+  if (kind_ == Kind::Myarc) {
+    if (address >= kMyarcRam && address < kMyarcRam + static_cast<int>(myarc_ram_.size())) {
+      myarc_ram_[static_cast<std::size_t>(address - kMyarcRam)] = data;
+    } else if (is_myarc_register(address)) {
       controller_.write((address >> 1) & 3, data);
     }
     return;
+  }
+  if (is_cc_ram(address) && cc_lines_.port(kCcBank, false)) {
+    cc_ram_[static_cast<std::size_t>(address) % cc_ram_.size()] = static_cast<std::uint8_t>(data & 0xf0);
+  } else if (is_cc_register(address) && (address & 9) == 8) {
+    if ((address & 6) == 6) {
+      hold();
+    }
+    controller_.write((address >> 1) & 3, data);
   }
 }
 
@@ -605,7 +662,7 @@ std::optional<emu::MediaBay::Written> DiskCard::written(std::size_t drive, std::
 }
 
 void DiskCard::sync_state(emu::StateArchive& archive) {
-  archive.section("disk", 1, [&] {
+  archive.section("disk", 2, [&] {
     archive.sync("control", control_);
     archive.sync("clock", clock_);
     archive.sync("motor_end", motor_end_);
@@ -617,13 +674,10 @@ void DiskCard::sync_state(emu::StateArchive& archive) {
     archive.sync("bwg_drive", bwg_drive_);
     archive.sync("bwg_side", bwg_side_);
     archive.sync("bwg_double", bwg_double_);
-    archive.sync("cc_outputs", cc_outputs_);
-    archive.sync("cc_card_selected", cc_card_selected_);
-    archive.sync("cc_bank", cc_bank_);
-    archive.sync("cc_drive", cc_drive_);
-    archive.sync("cc_side", cc_side_);
-    archive.sync("cc_double", cc_double_);
+    cc_lines_.sync_state(archive, "cc_lines");
     archive.sync_array("cc_ram", std::span(cc_ram_));
+    archive.sync("myarc_latch", myarc_latch_);
+    archive.sync_array("myarc_ram", std::span(myarc_ram_));
     for (int i = 0; i < kDrives; ++i) {
       archive.section("drive" + std::to_string(i), 1, [&] {
         disks_[i].sync_state(archive, "ti99/disk");

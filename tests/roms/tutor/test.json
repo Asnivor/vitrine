@@ -1,0 +1,680 @@
+{
+  "core": "tutor",
+  "firmware": {
+    "tutor.rom": {
+      "file": "tutor.bin",
+      "offset": 0,
+      "size": 32768
+    },
+    "tutor.pyuuta": {
+      "file": "tutor.bin",
+      "offset": 0,
+      "size": 32768
+    },
+    "tutor.pyuutajr": {
+      "file": "tutor.bin",
+      "offset": 0,
+      "size": 16384
+    },
+    "tutor.basic": {
+      "file": "tutor.bin",
+      "offset": 16384,
+      "size": 16384
+    }
+  },
+  "cases": [
+    {
+      "name": "the Tutor, every key",
+      "sync": {
+        "model": "Tutor"
+      },
+      "frames": 808,
+      "keys": [
+        {
+          "from": 380,
+          "to": 383,
+          "press": [
+            "Key Left"
+          ]
+        },
+        {
+          "from": 386,
+          "to": 389,
+          "press": [
+            "Key Up"
+          ]
+        },
+        {
+          "from": 392,
+          "to": 395,
+          "press": [
+            "Key Down"
+          ]
+        },
+        {
+          "from": 398,
+          "to": 401,
+          "press": [
+            "Key Right"
+          ]
+        },
+        {
+          "from": 404,
+          "to": 407,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 410,
+          "to": 413,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 416,
+          "to": 419,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 422,
+          "to": 425,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 428,
+          "to": 431,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 434,
+          "to": 437,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 440,
+          "to": 443,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 446,
+          "to": 449,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 452,
+          "to": 455,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 458,
+          "to": 461,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 464,
+          "to": 467,
+          "press": [
+            "Key -"
+          ]
+        },
+        {
+          "from": 470,
+          "to": 473,
+          "press": [
+            "Key °"
+          ]
+        },
+        {
+          "from": 476,
+          "to": 479,
+          "press": [
+            "Key Mon"
+          ]
+        },
+        {
+          "from": 482,
+          "to": 485,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 488,
+          "to": 491,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 494,
+          "to": 497,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 500,
+          "to": 503,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 506,
+          "to": 509,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 512,
+          "to": 515,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 518,
+          "to": 521,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 524,
+          "to": 527,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 530,
+          "to": 533,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 536,
+          "to": 539,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 542,
+          "to": 545,
+          "press": [
+            "Key _"
+          ]
+        },
+        {
+          "from": 548,
+          "to": 551,
+          "press": [
+            "Key Enter"
+          ]
+        },
+        {
+          "from": 554,
+          "to": 557,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 560,
+          "to": 563,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 566,
+          "to": 569,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 572,
+          "to": 575,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 578,
+          "to": 581,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 584,
+          "to": 587,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 590,
+          "to": 593,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 596,
+          "to": 599,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 602,
+          "to": 605,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 608,
+          "to": 611,
+          "press": [
+            "Key ;"
+          ]
+        },
+        {
+          "from": 614,
+          "to": 617,
+          "press": [
+            "Key :"
+          ]
+        },
+        {
+          "from": 620,
+          "to": 623,
+          "press": [
+            "Key ["
+          ]
+        },
+        {
+          "from": 626,
+          "to": 629,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 632,
+          "to": 635,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 638,
+          "to": 641,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 644,
+          "to": 647,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 650,
+          "to": 653,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 656,
+          "to": 659,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 662,
+          "to": 665,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 668,
+          "to": 671,
+          "press": [
+            "Key ,"
+          ]
+        },
+        {
+          "from": 674,
+          "to": 677,
+          "press": [
+            "Key ."
+          ]
+        },
+        {
+          "from": 680,
+          "to": 683,
+          "press": [
+            "Key /"
+          ]
+        },
+        {
+          "from": 686,
+          "to": 689,
+          "press": [
+            "Key ]"
+          ]
+        },
+        {
+          "from": 692,
+          "to": 695,
+          "press": [
+            "Key Lock"
+          ]
+        },
+        {
+          "from": 698,
+          "to": 701,
+          "press": [
+            "Key Shift"
+          ]
+        },
+        {
+          "from": 704,
+          "to": 707,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 710,
+          "to": 713,
+          "press": [
+            "Key Mod"
+          ]
+        },
+        {
+          "from": 716,
+          "to": 719,
+          "press": [
+            "P1 SL"
+          ]
+        },
+        {
+          "from": 722,
+          "to": 725,
+          "press": [
+            "P1 SR"
+          ]
+        },
+        {
+          "from": 728,
+          "to": 731,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 734,
+          "to": 737,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 740,
+          "to": 743,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 746,
+          "to": 749,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 752,
+          "to": 755,
+          "press": [
+            "P2 SL"
+          ]
+        },
+        {
+          "from": 758,
+          "to": 761,
+          "press": [
+            "P2 SR"
+          ]
+        },
+        {
+          "from": 764,
+          "to": 767,
+          "press": [
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 770,
+          "to": 773,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 776,
+          "to": 779,
+          "press": [
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 782,
+          "to": 785,
+          "press": [
+            "P2 Right"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "VRAM",
+        "wanted": [
+          "VITRINE TEST ROM - TOMY TUTOR",
+          "OWN MEMORY   GOOD",
+          "VIDEO MEMORY GOOD",
+          "SOUND        GOOD",
+          "KEYS",
+          "OTHER ROMS   4000 4000 4000"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "deaf8a4e07243006",
+        "audio": "75f18f65d99a2144",
+        "memory": "20c7b86d9226eb67",
+        "lag_frames": 167
+      }
+    },
+    {
+      "name": "the Pyuuta",
+      "sync": {
+        "model": "Pyuuta"
+      },
+      "frames": 410,
+      "keys": [
+        {
+          "from": 380,
+          "to": 390,
+          "press": [
+            "Key Shift",
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "VRAM",
+        "wanted": [
+          "VITRINE TEST ROM - TOMY TUTOR",
+          "OWN MEMORY   GOOD",
+          "VIDEO MEMORY GOOD",
+          "SOUND        GOOD",
+          "KEYS"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "fb0b57c7e8ef264e",
+        "audio": "aa398b79ad641280",
+        "memory": "7ffcc314566e692f",
+        "lag_frames": 167
+      }
+    },
+    {
+      "name": "the Pyuuta Jr, every button",
+      "sync": {
+        "model": "PyuutaJr"
+      },
+      "frames": 472,
+      "keys": [
+        {
+          "from": 380,
+          "to": 383,
+          "press": [
+            "Key Mon"
+          ]
+        },
+        {
+          "from": 386,
+          "to": 389,
+          "press": [
+            "Key Mod"
+          ]
+        },
+        {
+          "from": 392,
+          "to": 395,
+          "press": [
+            "Key Pallet"
+          ]
+        },
+        {
+          "from": 398,
+          "to": 401,
+          "press": [
+            "Key Enter"
+          ]
+        },
+        {
+          "from": 404,
+          "to": 407,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 410,
+          "to": 413,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 416,
+          "to": 419,
+          "press": [
+            "Key Colour Left"
+          ]
+        },
+        {
+          "from": 422,
+          "to": 425,
+          "press": [
+            "Key Colour Right"
+          ]
+        },
+        {
+          "from": 428,
+          "to": 431,
+          "press": [
+            "Key Left"
+          ]
+        },
+        {
+          "from": 434,
+          "to": 437,
+          "press": [
+            "Key Up"
+          ]
+        },
+        {
+          "from": 440,
+          "to": 443,
+          "press": [
+            "Key Down"
+          ]
+        },
+        {
+          "from": 446,
+          "to": 449,
+          "press": [
+            "Key Right"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "VRAM",
+        "wanted": [
+          "VITRINE TEST ROM - TOMY TUTOR",
+          "OWN MEMORY   GOOD",
+          "VIDEO MEMORY GOOD",
+          "SOUND        GOOD",
+          "KEYS"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "014588bbc965e585",
+        "audio": "801a5e622e08b65a",
+        "memory": "2baedc69c2b83673",
+        "lag_frames": 168
+      }
+    }
+  ]
+}

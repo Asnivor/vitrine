@@ -108,6 +108,10 @@ thomson cartridge * : itself
 ti99 cart * : itself
 triton rom1 * : itself
 tutor cartridge * : itself
+geneve dsk1 * : itself
+geneve dsk2 * : never, the machine starts from its first drive
+geneve dsk3 * : never, the machine starts from its first drive
+geneve dsk4 * : never, the machine starts from its first drive
 tvc cart * : itself
 vector06 rommodule * : itself
 vic20 cartridge * : itself
@@ -337,7 +341,6 @@ super80 tape csw wav : open
 svi disk1 dsk imd : open
 telmac tape csw wav : open
 testcore tape * : never, it is the tests' own machine
-ti99 cs1 csw wav : open
 triton tape csw wav : open
 trs80 program cmd : open
 tutor tape csw wav : open

@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "devices/io/tms9901/tms9901.h"
 #include "devices/storage/floppy/controllers/wd1772/wd1772.h"
 #include "emu/core.h"
 #include "emu/media_queue.h"
@@ -31,14 +32,15 @@ struct DiskMedium {
 // - TI: the original TI disk controller, three single-density drives and its 2 x 4K DSR ROMs;
 // - BwG: the SNUG BwG, a WD1773 with an MM58274C real-time clock, a 32K banked DSR ROM and 2K of
 //   buffer RAM, four double-density double-sided drives;
-// - CorComp: the CorComp disk controller, a WD2793/1773 with a TMS9901 and its DSR ROM, four drives.
+// - CorComp: CorComp's controller, revision A: a WD1773 with a TMS9901 and 16K of ROM, four drives;
+// - Myarc: Myarc's DDCC-1, a WD1770 with 8K of ROM and 2K of RAM, four drives.
 // The shared WD177x engine runs against the drives; the card decodes its memory and CRU lines.
 class DiskCard {
 public:
-  enum class Kind { Ti, Bwg, CorComp };
+  enum class Kind { Ti, Bwg, CorComp, Myarc };
   static constexpr int kBase = 0x4000, kRegisterRead = 0x5ff0, kRegisterWrite = 0x5ff8;
   static constexpr int kCruBase = 0x1100 / 2;
-  static constexpr int kDrives = 4;  // the BwG and CorComp take four; the TI card has three
+  static constexpr int kDrives = 4;  // all but the TI card, which has three
 
   explicit DiskCard(const emu::CoreCreateParams& params);
   [[nodiscard]] Kind kind() const { return kind_; }
@@ -47,10 +49,15 @@ public:
   void reset(std::int64_t cycle);
   void run_to(std::int64_t cycle);
   bool waiting(std::int64_t cycle) const { return cycle < clock_; }
-  bool cru_read(int bit) const;
+  bool cru_read(int bit);
   void cru_write(int bit, bool value);
   std::uint8_t peek(std::uint16_t address) const;
+  // Below it a read of the card's space only looks.
+  [[nodiscard]] int first_register() const {
+    return kind_ == Kind::Myarc ? 0x5f00 : kind_ == Kind::CorComp ? 0x5f80 : kRegisterRead;
+  }
   std::uint8_t read(std::uint16_t address);
+  std::uint8_t read_odd(std::uint16_t address); // the low byte of a console's word
   void write(std::uint16_t address, std::uint8_t data);
   void sync_state(emu::StateArchive& archive);
   std::size_t add(std::size_t drive, std::span<const std::uint8_t> bytes, std::string name);
@@ -63,6 +70,7 @@ private:
   enum Control { kSelect = 1, kMotor = 2, kWait = 4, kHead = 8, kDrive1 = 16, kDrive2 = 32, kDrive3 = 64, kSide = 128 };
   DiskMedium decode(std::span<const std::uint8_t> image) const;
   void connect();
+  void share_motor();
   void hold();
   void bwg_write_latch(int bit, bool value);
   void bwg_rtc_write(int reg, std::uint8_t value);
@@ -83,14 +91,18 @@ private:
   int bwg_side_ = 0;
   bool bwg_double_ = true;
 
-  // CorComp: the TMS9901's output latches and the card's bank bit.
-  std::uint16_t cc_outputs_ = 0;
-  bool cc_card_selected_ = false;
-  bool cc_bank_ = false;
-  int cc_drive_ = 0;
-  int cc_side_ = 0;
-  bool cc_double_ = true;
-  mutable std::array<std::uint8_t, 128> cc_ram_{};
+  devices::Tms9901 cc_lines_;              // CorComp: the drives, the ROM's bank and the switches
+  std::array<std::uint8_t, 128> cc_ram_{}; // the upper four bits only
+
+  enum MyarcControl {
+    kMyarcSelect = 1,
+    kMyarcRunning = 2, // the controller isn't held in reset
+    kMyarcSide = 4,
+    kMyarcSingleDensity = 8, // and the ROM's other half
+    kMyarcFirstDrive = 16
+  };
+  std::uint8_t myarc_latch_ = 0;
+  std::array<std::uint8_t, 2048> myarc_ram_{};
 };
 
 } // namespace vitrine::cores::ti99

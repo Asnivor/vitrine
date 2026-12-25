@@ -193,6 +193,10 @@ add_library(vitrine_devices STATIC
   printer/epson_m160/epson_m160.h
   printer/serial_printer/serial_printer.cpp
   printer/serial_printer/serial_printer.h
+  io/tms9901/tms9901.cpp
+  io/tms9901/tms9901.h
+  rtc/mm58274/mm58274.cpp
+  rtc/mm58274/mm58274.h
   rtc/mm58174/mm58174.cpp
   rtc/mm58174/mm58174.h
   rtc/mm58167/mm58167.cpp

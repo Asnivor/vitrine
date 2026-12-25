@@ -6,9 +6,9 @@
 #include "cores/ti99/cartridge.h"
 #include "cores/ti99/cassette.h"
 #include "cores/ti99/disk.h"
+#include "cores/ti99/speech.h"
 #include "devices/cpu/tms9900/tms9900.h"
 #include "devices/sound/sn76489/sn76489.h"
-#include "devices/sound/tms5220/tms5220.h"
 #include "devices/video/tms9918/tms9918.h"
 #include "emu/core.h"
 
@@ -72,10 +72,7 @@ private:
   void grom_wait(int edges);
 
   devices::Sn76489 sound_;
-  std::optional<devices::Tms5220> speech_;
-  std::int64_t speech_clock_ = 0;
-  int speech_level_ = 0;
-  void speech_to(std::int64_t cycle);
+  std::optional<SpeechUnit> speech_;
   std::uint8_t speech_access(bool writing, std::uint8_t data);
   std::int64_t sound_tick_ = 0;
   std::uint16_t pins_ = 0, enabled_ = 0;

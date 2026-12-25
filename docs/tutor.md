@@ -8,7 +8,8 @@ Tomy's home computers, with a 16-bit processor from Texas Instruments. The core 
 
 ## Status
 
-Written, with its tests; not yet built or run.
+All three models start; the Tutor's BASIC and its cartridges run (`src/cores/tutor/tests`). A test ROM of our own
+(`tests/roms/tutor`) covers the memory, the timer, the picture's modes and sprites, the sound, the printer and every key.
 
 ## Models
 

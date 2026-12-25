@@ -124,6 +124,8 @@ components listed below, each under its own licence. See `docs/licensing.md` for
 | fm11-emulator | src/boards/MainBoard.h, Main6809Board.cpp, Main8088Bus.cpp, DisplaySubsystem.h, FloppyDevice.h and src/frontend/SdlGuestKeyboard.h (sueyasu, github.com/sueyasu/fm11-emulator @ 8e517dd): the FM-11's registers | MIT (`licenses/fm11-emulator-MIT.txt`) | `src/cores/fm11` |
 | MAME (FM-11's keyboard) | src/mame/fujitsu/fm7.cpp (Barry Rodewald): the characters' key codes | BSD-3-Clause (`licenses/MAME-fm7-BSD-3-Clause.txt`) | `src/cores/fm11/keyboard.cpp` |
 | MAME (T77) | src/lib/formats/fm7_cas.cpp (Barry Rodewald) | BSD-3-Clause (`licenses/MAME-fm7-BSD-3-Clause.txt`) | `src/devices/storage/tape/formats/t77` |
+| MAME (Geneve 9640) | `src/devices/bus/ti99/internal/genboard.cpp` and `src/mame/myarc/geneve.cpp` (Michael Zapf) | LGPL-2.1-or-later (`licenses/MAME-geneve-LGPL-2.1-or-later.txt`) | `src/cores/geneve` |
+| MAME's disk controller cards for the TI-99/4A (addresses, latches and wait states of CorComp's and Myarc's), as facts only | MAME `src/devices/bus/ti99/peb/cc_fdc.cpp`, `myarcfdc.cpp`, copyright-holder Michael Zapf | LGPL-2.1-or-later; no code of it is here | `src/cores/ti99/disk.*` |
 | MAME (x1) | `src/mame/sharp/x1.cpp` and `x1_v.cpp` (Angelo Salese, Barry Rodewald) | LGPL-2.1-or-later (`licenses/MAME-x1-LGPL-2.1-or-later.txt`) | `src/cores/x1` |
 | MAME (wd_fdc) | `src/devices/machine/wd_fdc.cpp` (Olivier Galibert) | BSD-3-Clause (`licenses/MAME-wd_fdc-BSD-3-Clause.txt`) | `src/cores/x1/x1.cpp` (MB8877 reference) |
 | MAME (x1_tap) | `src/lib/formats/x1_tap.cpp` (Barry Rodewald) | BSD-3-Clause (`licenses/MAME-x1_tap-BSD-3-Clause.txt`) | `src/devices/storage/tape/formats/x1_tape` |

@@ -22,7 +22,7 @@ namespace vitrine::devices {
 // read what it overwrites.
 //
 // step() returns machine cycles, each four of the crystal's. An access on the chip takes one, a byte outside it one, and
-// a word outside it two. READY is taken as always given.
+// a word outside it two. READY is taken as given, unless the link stalls the access.
 //
 // Link supplies read(address) and write(address, byte), cru_read(bit) and cru_write(bit, level) with the bit's number
 // (half its address), and external(opcode).
@@ -109,6 +109,8 @@ public:
   }
   // The cycles the instruction in hand has taken so far.
   [[nodiscard]] int elapsed() const { return clocks_; }
+  // READY held off for some cycles more, by the link in one of its accesses.
+  void stall(int cycles) { clocks_ += cycles; }
 
 private:
   static constexpr int kContextCycles = 8; // an interrupt's own, besides its memory accesses

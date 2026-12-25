@@ -14,7 +14,8 @@ Run vitrine_tests "[tms9900]" for instruction, status, timing, bus and listing t
 `tms9995.h/.cpp` is the TMS9995 of the Tomy Tutor: the same instructions and LST, LWP, MPYS and DIVS, an eight-bit bus,
 256 bytes of RAM and a decrementer on the chip, sixteen flags and two interrupt pins. It shares the TMS9900's decoding,
 status bits and listings. Each instruction's machine cycles, and how the interrupts are latched, are from MAME's
-`tms9995.cpp` (Michael Zapf, BSD-3-Clause, `licenses/MAME-tms9995-BSD-3-Clause.txt`). NMI, HOLD, wait states and the
-arithmetic overflow interrupt are left out: the machines here don't use them. How long a division takes is a guess.
+`tms9995.cpp` (Michael Zapf, BSD-3-Clause, `licenses/MAME-tms9995-BSD-3-Clause.txt`). NMI, HOLD and the
+arithmetic overflow interrupt are left out: the machines here don't use them. A machine with wait states calls `stall` from
+within the access, as the Myarc Geneve does. How long a division takes is a guess.
 
 Tests: `[tms9995]`.

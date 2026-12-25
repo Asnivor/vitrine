@@ -1678,6 +1678,12 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "m5" && tape) {
     return "~200CHAIN\n{Play}"; // loads and runs
   }
+  if (core == "geneve") {
+    return ""; // its boot ROM starts the system on the disk
+  }
+  if (core == "ti99" && tape) { // TI BASIC, which asks for each button on the recorder; CS1 has to be in capitals
+    return "~200 ~100{1}~120\nOLD {Shift+C}{Shift+S}1\n~90\n~90{Play}\n{Tape}~30\n~60RUN\n";
+  }
   if (core == "ti99" && ext == "dsk") {
     return "~200 ~100{2}"; // past the title, and Extended BASIC, which runs the disk's LOAD
   }

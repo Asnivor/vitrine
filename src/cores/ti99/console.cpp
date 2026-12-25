@@ -49,7 +49,6 @@ constexpr int kGromSlot = 8192;
 constexpr int kGromSize = 6144;
 constexpr int kSoundHz = 3579545;
 constexpr int kSoundDivider = 16;
-constexpr int kSpeechHz = 640000;
 
 std::vector<std::uint8_t> firmware(const emu::CoreCreateParams& params, const char* id, std::size_t size) {
   auto bytes = params.firmware ? params.firmware(id) : std::nullopt;
@@ -81,14 +80,8 @@ Console::Console(const emu::CoreCreateParams& params)
       grom_[i * kGromSlot + kGromSize + offset] = data[kBank + offset] | data[2 * kBank + offset];
     }
   }
-  if (params.sync_settings.get_bool("speech") && params.firmware) {
-    auto first = params.firmware("ti99.speech1");
-    const auto second = params.firmware("ti99.speech2");
-    if (first && second && first->size() == 16384 && second->size() == 16384) {
-      first->insert(first->end(), second->begin(), second->end());
-      // The sidecar's voice synthesis processor is the CD2501E (TMS5200), not the TMS5220 (speechsyn.cpp).
-      speech_.emplace(std::move(*first), devices::Tms5220::Variant::kTms5200);
-    }
+  if (params.sync_settings.get_bool("speech")) {
+    speech_.emplace(kCpuHz, params, "ti99.speech");
   }
   synth_.set_rates(kCpuHz, emu::kAudioSampleRate);
   if (params.sync_settings.get_bool("disk")) {
@@ -108,8 +101,9 @@ void Console::reset(bool power) {
     cycles_ = 0;
     frame_base_ = 0;
     sound_tick_ = 0;
-    speech_clock_ = 0;
-    speech_level_ = 0;
+    if (speech_) {
+      speech_->restart_clock(cycles_);
+    }
     synth_.clear();
     video_.power_on();
     frame_end_ = video_.frame_dots();
@@ -125,7 +119,6 @@ void Console::reset(bool power) {
   }
   if (speech_) {
     speech_->reset();
-    speech_->set_lines(3);
   }
   enabled_ = 0;
   pins_ = 0xffff;
@@ -148,46 +141,22 @@ std::int64_t Console::dots() const {
   return cycles_ * (video_.pal() ? 10687500 : 10738635) / (2 * kCpuHz);
 }
 
-// The sidecar's CD2501E (TMS5200) uses the TMS6100 serial bus and runs at 640 kHz
-// (speechsyn.cpp); the shared device is configured with the CD2501E/TMS5200 tables.
-void Console::speech_to(std::int64_t cycle) {
-  if (!speech_) {
-    return;
-  }
-  const auto end = cycle * kSpeechHz / kCpuHz;
-  while (speech_clock_ < end) {
-    ++speech_clock_;
-    speech_->io_clock();
-    if (speech_clock_ % devices::Tms5220::kClockDivider == 0) {
-      const int level = speech_->sample() / 2;
-      const auto time = speech_clock_ * kCpuHz / kSpeechHz - frame_base_;
-      synth_.add_delta(static_cast<std::uint32_t>(time), level - speech_level_, level - speech_level_);
-      speech_level_ = level;
-    }
-  }
-}
-
 std::uint8_t Console::speech_access(bool writing, std::uint8_t data) {
   if (!speech_) {
     return 0;
   }
-  speech_to(cycles_);
-  speech_->set_lines(writing ? 2 : 1); // /WS or /RS
-  if (writing) {
-    speech_->data_w(data);
-  }
-  // READY holds the multiplexer while the FIFO is full.
-  while (speech_->io_pending()) {
-    cycles_ += 5;
-    speech_to(cycles_);
-  }
-  const auto result = speech_->status_r();
-  speech_->set_lines(3);
-  return result;
+  speech_->run_to(cycles_, synth_, frame_base_);
+  return speech_->access(writing, data, [this] {
+    constexpr int kWait = 5;
+    cycles_ += kWait;
+    speech_->run_to(cycles_, synth_, frame_base_);
+  });
 }
 
 void Console::sound_to(std::int64_t cycle) {
-  speech_to(cycle);
+  if (speech_) {
+    speech_->run_to(cycle, synth_, frame_base_);
+  }
   while (sound_tick_ * kCpuHz * kSoundDivider < cycle * kSoundHz) {
     const auto time = sound_tick_ * kCpuHz * kSoundDivider / kSoundHz - frame_base_;
     sound_.tick(false, 0, synth_, static_cast<std::uint32_t>(time));
@@ -264,9 +233,11 @@ void Console::prefetch() {
 
 std::uint16_t Console::read(std::uint16_t address, bool fetch) {
   wait(address);
-  if (disk_ && disk_->selected() && address >= DiskCard::kRegisterRead && address < kCartridge) {
+  if (disk_ && disk_->selected() && address >= disk_->first_register() && address < kCartridge) {
     disk_->run_to(cycles_);
-    return static_cast<std::uint16_t>((disk_->read(address) << 8) | disk_->peek(address + 1));
+    // The bus fetches the odd byte first. Only the Myarc has registers there.
+    const std::uint8_t low = disk_->read_odd(static_cast<std::uint16_t>(address + 1));
+    return static_cast<std::uint16_t>((disk_->read(address) << 8) | low);
   }
   if (!fetch && access_hook_ && ram_access(address)) {
     access_hook_(address, false);
@@ -494,11 +465,7 @@ void Console::sync_state(emu::StateArchive& archive) {
   video_.sync_state(archive);
   sound_.sync_state(archive);
   if (speech_) {
-    archive.section("speech", 1, [&] {
-      archive.sync("clock", speech_clock_);
-      archive.sync("level", speech_level_);
-      speech_->sync_state(archive);
-    });
+    speech_->sync_state(archive);
   }
   synth_.sync_state(archive);
   archive.sync_array("scratchpad", std::span(scratchpad_));

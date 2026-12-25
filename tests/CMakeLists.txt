@@ -292,6 +292,9 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/homelab/tests/homelab_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/mpf2/tests/mpf2_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/orao/tests/orao_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/geneve/tests/geneve_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/io/tms9901/tests/tms9901_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/rtc/mm58274/tests/mm58274_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/jr200/tests/jr200_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/basicmaster/tests/basicmaster_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/bml3/tests/bml3_tests.cpp

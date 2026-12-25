@@ -31,6 +31,8 @@ Vitrine's own, written from:
 - **The expansion RAM** (64K, off unless the machine asks for it: the Einstein 256 has it): never displayed; R45's MXC
   points the data port at it, MXS and MXD the commands' source and destination. Its address in Graphic 6 and 7 (halved,
   as the VRAM's within a bank) and SRCH's use of MXD follow MAME.
+- **The mouse** on the colour bus (R8's MS set, LP clear): `move_mouse()` adds to the counts that S3 and S5 give and clear, and
+  `set_mouse_switches()` sets its two buttons in S1. The Geneve 9640 has one.
 - **WTE** (the V9958's wait): after each VRAM access through the data port the next port access waits an
   estimated 24 dots in the active display, 8 in the blanking; `port_ready()` gives the dot.
 
@@ -48,4 +50,4 @@ through, and interlace with even/odd pages. The MSX core's `[msx2]` tests run re
 - **Sprite priority and collision positions** follow the data book's description, not a measured chip.
 - **Mid-line changes**: a line is drawn at its end, so a register change part way across a line shows on the
   whole line.
-- **Pointing devices** (the light pen and mouse inputs through S1) are absent.
+- **The light pen** is absent.

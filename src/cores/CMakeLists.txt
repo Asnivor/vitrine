@@ -360,6 +360,7 @@ add_library(vitrine_ti99 STATIC
   ti99/console.h
   ti99/disk.cpp
   ti99/disk.h
+  ti99/speech.h
   ti99/ti99.cpp
   ti99/ti99.h)
 target_link_libraries(vitrine_ti99 PUBLIC vitrine::emu PRIVATE vitrine::devices)
@@ -2424,7 +2425,15 @@ add_library(vitrine_mz80b STATIC
 target_link_libraries(vitrine_mz80b PUBLIC vitrine::emu PRIVATE vitrine::devices vitrine_mz)
 vitrine_target_defaults(vitrine_mz80b)
 target_link_libraries(vitrine_cores PRIVATE vitrine_mz vitrine_mz80b vitrine_mc10 vitrine_tvc)
-target_link_libraries(vitrine_cores PRIVATE vitrine_ti99 vitrine_exl100 vitrine_mz2500)
+add_library(vitrine_geneve STATIC
+  geneve/disks.h
+  geneve/gate_array.cpp
+  geneve/gate_array.h
+  geneve/geneve.cpp
+  geneve/geneve.h)
+target_link_libraries(vitrine_geneve PUBLIC vitrine::emu PRIVATE vitrine_ti99 vitrine_ibmpc vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_geneve)
+target_link_libraries(vitrine_cores PRIVATE vitrine_geneve vitrine_ti99 vitrine_exl100 vitrine_mz2500)
 add_library(vitrine_mz2500 STATIC
   mz2500/keyboard.cpp
   mz2500/keyboard.h

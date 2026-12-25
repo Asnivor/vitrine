@@ -472,9 +472,13 @@ public:
                       "Connect the peripheral expansion box's disk card with its drives. Its DSR ROMs are required.",
                       false);
       schema.add_enum("disk_card", "Disk controller card",
-                      "The disk card fitted: the original TI controller (single density, three drives), the SNUG BwG "
-                      "or the CorComp (both double density, four drives).",
-                      "TI", {{"TI", "TI Disk Controller"}, {"BwG", "SNUG BwG"}, {"CorComp", "CorComp"}});
+                      "The disk card fitted: the original TI controller (single density, three drives), or the SNUG "
+                      "BwG, the CorComp or the Myarc (all double density, four drives).",
+                      "TI",
+                      {{"TI", "TI Disk Controller"},
+                       {"BwG", "SNUG BwG"},
+                       {"CorComp", "CorComp"},
+                       {"Myarc", "Myarc DDCC-1"}});
       schema.add_bool("speech", "Speech Synthesizer",
                       "Connect the speech unit when both vocabulary ROMs are available.", true);
       return schema;
@@ -531,10 +535,18 @@ public:
          "SNUG BwG disk controller DSR ROM",
          false,
          {{"6ad77033ed268f986d9a5439e65f7d391c4b7651", 32768, "BwG DSR ROM"}}},
-        {"ti99.corcomp",
-         "CorComp disk controller DSR ROM",
+        {"ti99.corcomp1",
+         "CorComp disk controller first DSR ROM",
          false,
-         {{"17af3130d3631b1bc1aa4d7e32a1b1feb66bbfb6", 8192, "CorComp DSR ROM"}}},
+         {{"bd30103d80c43d4b35e0669145cef7b5c6b9813b", 8192, "CorComp first DSR ROM"}}},
+        {"ti99.corcomp2",
+         "CorComp disk controller second DSR ROM",
+         false,
+         {{"7744f777b51eedf614f766576bbc3f8c2c2e0042", 8192, "CorComp second DSR ROM"}}},
+        {"ti99.myarc",
+         "Myarc DDCC-1 disk controller DSR ROM",
+         false,
+         {{"17af3130d3631b1bc1aa4d7e32a1b1feb66bbfb6", 8192, "Myarc DDCC-1 DSR ROM"}}},
         {"ti99.xb_c",
          "TI Extended BASIC v110 module, ROM at &6000 (part C), put in for a disk that is started",
          false,

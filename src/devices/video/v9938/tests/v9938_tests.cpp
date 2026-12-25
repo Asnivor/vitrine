@@ -384,3 +384,22 @@ TEST_CASE("V9938 expansion RAM through the port and the commands", "[v9938]") {
     CHECK((fitted ? chip.expansion()[0] : chip.vram()[0]) == 0xCA);
   }
 }
+
+TEST_CASE("V9938 mouse counts and switches", "[v9938]") {
+  Rig rig;
+  rig.chip.move_mouse(5, 5); // not in the mouse mode: nobody counts
+  rig.write_register(8, 0x80);
+  CHECK(rig.read_status(3) == 0);
+  rig.chip.move_mouse(100, -3);
+  rig.chip.move_mouse(100, -4);
+  rig.chip.set_mouse_switches(true, false);
+  CHECK(rig.read_status(3) == 127); // it stops at its most
+  CHECK(rig.read_status(3) == 0);
+  CHECK(rig.read_status(5) == 0xF9);
+  CHECK(rig.read_status(5) == 0);
+  CHECK((rig.read_status(1) & 0xC0) == 0x40);
+  rig.chip.set_mouse_switches(false, true);
+  CHECK((rig.read_status(1) & 0xC0) == 0x80);
+  rig.write_register(8, 0);
+  CHECK((rig.read_status(1) & 0xC0) == 0);
+}

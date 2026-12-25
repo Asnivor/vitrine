@@ -40,7 +40,7 @@ Those built since are taken out of the lists below. Queued, with their groups in
   Acorn ABC and Communicator, Tangerine Tiger, Gemini, Transam Tuscan, **LSI Octopus**, Psion
   Series 3 to 7, Torch, Positron 9000, Wren.
 - **USA and Canada:** **SWTPC 6800 and 6809**, **MITS 680**, **Poly-88 and 8813**, Sphere 1, Cromemco, North Star Horizon and
-  Advantage, Vector Graphic, **TI-99/8 and 99/2**, Geneve 9640, **HP-85, 86 and 87**, HP 150, **IBM 5100**, Tektronix **4051**,
+  Advantage, Vector Graphic, **TI-99/8 and 99/2**, **HP-85, 86 and 87**, HP 150, **IBM 5100**, Tektronix **4051**,
   **DEC Rainbow** and **VT180**, Professional 350, **Tandy 2000**, **Laser 3000**, Franklin Ace, **SuperBrain**,
   **NCR Decision Mate V**, Morrow, Eagle, **Canon Cat**, **Dimension 68000**,
   **Sage II**, **Fortune 32:16**, Corvus Concept, **Unistar**, **Heathkit ET-3400**, H11, **MMD-1**, GRiD Compass, SuperPET, ICON, MCM/70.

@@ -623,7 +623,9 @@ file can also be chosen by hand for any id.
 | `ti99.disk1` | TI-99/4A Disk controller first DSR ROM | optional | no | `Disk controller first DSR ROM`, 4096, `0c24fb4944843ad3f08b0b139244a6bb05e1c6c2`, ideal |
 | `ti99.disk2` | TI-99/4A Disk controller second DSR ROM | optional | no | `Disk controller second DSR ROM`, 4096, `3646c3bcd2dce16b918ee01ea65312f36ae811d2`, ideal |
 | `ti99.bwg` | SNUG BwG disk controller DSR ROM | optional | no | `BwG DSR ROM`, 32768, `6ad77033ed268f986d9a5439e65f7d391c4b7651`, ideal |
-| `ti99.corcomp` | CorComp disk controller DSR ROM | optional | no | `CorComp DSR ROM`, 8192, `17af3130d3631b1bc1aa4d7e32a1b1feb66bbfb6`, ideal |
+| `ti99.corcomp1` | CorComp disk controller DSR ROM, first half | optional | no | `ccfdc_v89mg.u1`, 8192, `bd30103d80c43d4b35e0669145cef7b5c6b9813b`, ideal |
+| `ti99.corcomp2` | CorComp disk controller DSR ROM, second half | optional | no | `ccfdc_v89mg.u2`, 8192, `7744f777b51eedf614f766576bbc3f8c2c2e0042`, ideal |
+| `ti99.myarc` | Myarc DDCC-1 disk controller DSR ROM | optional | no | `ti99_ddcc1_ddcc1.u3`, 8192, `17af3130d3631b1bc1aa4d7e32a1b1feb66bbfb6`, ideal |
 | `ti99.xb_c` | TI Extended BASIC v110 module, ROM at &6000 (part C), put in for a disk that is started | optional | no | `phm3026c.bin`, 8192, `d0be337b61552f7ac49d52872f66eb6ef549a774`, ideal |
 | `ti99.xb_d` | TI Extended BASIC v110 module, its second ROM bank (part D) | optional | no | `phm3026d.bin`, 8192, `db2850db78431d89de85dd573e6df76151b25aba`, ideal |
 | `ti99.xb_g` | TI Extended BASIC v110 module, GROMs (part G) | optional | no | `phm3026g.bin`, 32768, `ac30cc0ba075661b9c853b3fda47b4f4accbe25c`, ideal |
@@ -1908,6 +1910,23 @@ The characters' file was drawn from the screen for MAME; the kanji ROM is marked
 | `mpf2.tk2000` | TK2000 BASIC and monitor | needed by the TK2000 | no | `tk2000.rom`, 16384, `bb37844c31616046630868a4399ee3d55d6df277`, ideal |
 | `mpf2.disk2` | Disk card's start-up program (Apple 341-0027) | needed by the disk card | no | `a2diskii_341-0027-a.p5`, 256, `d4181c9f046aafc3fb326b381baac809d9e38d16`, ideal |
 | `mpf2.disk2_sequencer` | Disk card's sequencer (Apple 341-0028) | optional | no | `a2diskii_341-0028-a.rom`, 256, `e5c38009b679757b410809bc09a85008ab83212b`, ideal |
+
+## Myarc Geneve 9640 (`geneve`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `geneve.boot098` | Boot ROM 0.98 (1987) | needed for that setting | no | `genbt098`, 16384, `2d5d09177afe97d63ceb3ad59b498b1c9e2153f7`, ideal |
+| `geneve.boot100` | Boot ROM 1.00 (1990) | **required** | no | `genbt100`, 16384, `b44618b54dabac3882543e18555d482b299e0109`, ideal |
+| `geneve.boot200` | Boot ROM 2.00 (2021) | needed for that setting | no | `genbt200`, 16384, `15d3bb48edb301364ecbd42025c4a2539cc3070d`, ideal |
+| `geneve.genmod100` | GenMod boot ROM 1.00 | needed by the GenMod | no | `gnmbt100`, 16384, `6ef297eda78dc705946f6494e9d7e95e5216ec47`, ideal |
+| `geneve.genmod200` | GenMod boot ROM 2.00 (2021) | needed for that setting | no | `gnmbt200`, 16384, `139ed03d365b21123295cd99c73736ee424dbb74`, ideal |
+| `geneve.myarc` | Myarc DDCC-1 disk controller's ROM | **required** | no | `ti99_ddcc1_ddcc1.u3`, 8192, `17af3130d3631b1bc1aa4d7e32a1b1feb66bbfb6`, ideal |
+| `geneve.corcomp1` | CorComp disk controller's first ROM | optional | no | `ccfdc_v89mg.u1`, 8192, `bd30103d80c43d4b35e0669145cef7b5c6b9813b`, ideal |
+| `geneve.corcomp2` | CorComp disk controller's second ROM | optional | no | `ccfdc_v89mg.u2`, 8192, `7744f777b51eedf614f766576bbc3f8c2c2e0042`, ideal |
+| `geneve.disk1` | TI disk controller's first ROM | optional | no | `ti99_fdc_fdc_dsr.u26`, 4096, `0c24fb4944843ad3f08b0b139244a6bb05e1c6c2`, ideal |
+| `geneve.disk2` | TI disk controller's second ROM | optional | no | `ti99_fdc_fdc_dsr.u27`, 4096, `3646c3bcd2dce16b918ee01ea65312f36ae811d2`, ideal |
+| `geneve.speech1` | Speech vocabulary, lower | optional | no | `ti99_speech_cd2325a.u2a`, 16384, `0ef4f178716b575a1c0c970c56af8a8d97561ffe`, ideal |
+| `geneve.speech2` | Speech vocabulary, upper | optional | no | `ti99_speech_cd2326a.u2b`, 16384, `a367242c2c96cebf0e2bf21862f3f6734b2b3020`, ideal |
 
 ## National JR-100 (`jr100`)
 

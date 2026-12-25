@@ -9,6 +9,7 @@
 #include "host/session.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 #include <miniz.h>
 
 #include <algorithm>
@@ -393,13 +394,15 @@ TEST_CASE("TI disk card writes inverted FM bytes to DSK3", "[ti99][ti99write]") 
   CHECK(saved->image == disk);
 }
 
-TEST_CASE("TI-99/4A BwG loads and runs Extended BASIC from a double-density disk (local)", "[ti99][ti99bwg]") {
+TEST_CASE("TI-99/4A: the double-density cards run Extended BASIC from a double-density disk (local)", "[ti99][ti99bwg]") {
   const auto path =
       kLocal / "ti99/tosec/Texas Instruments TI-99 4A [TOSEC]/Various/cSHELL99 System v2.0 (1989)(Joe Ross).zip";
   if (!std::filesystem::exists(path)) {
     SKIP("Missing cSHELL99 System disk");
   }
-  auto session = boot("NTSC", true, "BwG");
+  const std::string card = GENERATE("BwG", "CorComp", "Myarc");
+  INFO(card);
+  auto session = boot("NTSC", true, card);
   insert(*session, "Extended Basic v110 (1981)(Texas Instruments)[PHM 3026].zip");
   auto* bay = session->core().service<emu::MediaBay>();
   for (auto& disk : host::read_media_files(path, *bay, 1)) {

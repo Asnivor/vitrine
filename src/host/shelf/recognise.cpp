@@ -297,6 +297,8 @@ constexpr FolderWord kFolders[] = {
     {"spectravideo", "svi"},
     {"colecovision adam", "adam"},
     {"coleco adam", "adam"},
+    {"genmod", "geneve", "genmod"},
+    {"geneve", "geneve", "geneve"},
     {"ti-99", "ti99"},
     {"creativision", "crvision"},
     {"aquarius", "aquarius"},
@@ -799,7 +801,25 @@ bool has_long_dmk_tracks(std::span<const std::uint8_t> d) {
 }
 
 // The contents' machines, or nothing where they don't tell.
+// A disk of the TI-99/4A's kind (its first sector says DSK) with the Geneve's system on it.
+bool is_geneve_system(std::span<const std::uint8_t> d) {
+  constexpr std::size_t kTiSector = 256;
+  constexpr std::size_t kMark = 13;
+  if (d.size() < kTiSector || !starts(d.subspan(kMark), "DSK")) {
+    return false;
+  }
+  for (std::size_t at = kTiSector; at + kTiSector <= d.size(); at += kTiSector) {
+    if (starts(d.subspan(at), "SYSTEM/SYS") || starts(d.subspan(at), "SYSTEM-SYS")) {
+      return true;
+    }
+  }
+  return false;
+}
+
 std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const std::uint8_t> d, std::uint64_t size) {
+  if (ext == "dsk" && is_geneve_system(d)) {
+    return {"geneve"};
+  }
   if (ext == "dsk" && devices::is_mits_disk_size(size) && devices::is_mits_disk(d)) {
     return {"altair"};
   }

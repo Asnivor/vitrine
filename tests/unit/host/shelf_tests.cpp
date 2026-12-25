@@ -519,6 +519,12 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("g/x.htp", bytes("")) == "homelab");
   CHECK(first("HomeLab BraiLab/Games/x.htp", bytes("")) == "homelab");
   CHECK(first("g/x.ct2", {'C', 'T', 'K', '2', 'C', 'A', 0, 0}) == "mpf2");
+  std::vector<std::uint8_t> geneve(0x400, 0); // a TI-99/4A's disk with the Geneve's system
+  std::ranges::copy(std::string_view("DSK"), geneve.begin() + 13);
+  CHECK(first("g/x.dsk", geneve) != "geneve");
+  std::ranges::copy(std::string_view("SYSTEM/SYS"), geneve.begin() + 0x200);
+  CHECK(first("g/x.dsk", geneve) == "geneve");
+  CHECK(first("Myarc Geneve 9640/x.dsk", bytes("")) == "geneve");
   std::vector<std::uint8_t> orao(400, 0xFF); // a tape as it was heard
   orao[0] = 0x4F;
   CHECK(first("g/x.tap", orao) == "orao");

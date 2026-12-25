@@ -197,3 +197,26 @@ TEST_CASE("TMS9995: its CRU space is eight times the TMS9900's", "[tms9995]") {
   bench.run({0x3602}); // STCR R2,8
   CHECK(bench.reg(2) >> 8 == 0x08);
 }
+
+TEST_CASE("TMS9995: the link can hold an access", "[tms9995]") {
+  Bench bench;
+  const int free = bench.run({0x0200, 0x1234}); // LI R0
+  bench.cpu.stall(0);
+  CHECK(bench.cpu.elapsed() == free + 2);
+  struct SlowBus : Bus {
+    vitrine::devices::Tms9995<SlowBus>* cpu = nullptr;
+    std::uint8_t read(std::uint16_t address) {
+      cpu->stall(3);
+      return Bus::read(address);
+    }
+  };
+  SlowBus slow;
+  vitrine::devices::Tms9995<SlowBus> cpu{slow};
+  slow.cpu = &cpu;
+  cpu.workspace_pointer_ = kWorkspace;
+  cpu.program_counter_ = kProgram;
+  slow.memory[kProgram] = 0x02;
+  slow.memory[kProgram + 2] = 0x12;
+  slow.memory[kProgram + 3] = 0x34;
+  CHECK(cpu.step() == free + 2 + 4 * 3); // four bytes
+}

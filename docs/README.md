@@ -245,6 +245,7 @@ into that repo and will drift.
 | [homelab.md](homelab.md) | The HomeLab 2, 3 and 4 and BraiLab 4 core (status first): the picture that the processor makes, the banks, the MEA 8000's speech, `.htp` tapes and firmware |
 | [orao.md](orao.md) | The PEL Orao core (status first): the 102 and 103, `.tap` tapes, how programs load and firmware |
 | [mpf2.md](mpf2.md) | Multitech's MPF-II and Microdigital's TK2000 (status first): the picture, switches and memory, `.ct2` tapes, the disk card and TKDOS, firmware |
+| [geneve.md](geneve.md) | The Myarc Geneve 9640 and the GenMod (status first): the gate array's mapper, the V9938, disk cards, MDOS and the TI mode, firmware |
 | [eastb-progress.md](eastb-progress.md) | The state of the HomeLab and Orao work (removed when it is done) |
 | [jr100.md](jr100.md) | The National JR-100 and Panasonic JR-100U core (status first): the MB8861, the 6522, `.prg` tapes and firmware |
 | [jr200.md](jr200.md) | The National JR-200 and Panasonic JR-200U core (status first): the MN1271, the keyboard's processor by what it does, `.cjr` tapes and firmware |

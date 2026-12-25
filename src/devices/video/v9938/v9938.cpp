@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <span>
+#include <utility>
 
 namespace vitrine::devices {
 
@@ -56,6 +57,8 @@ void V9938::reset() {
   status_[6] = 0xFC;
   status_[9] = 0xFE;
   regs_[9] = pal_ ? 0x02 : 0x00; // NT: the BIOS sets it, but the chip comes up matching the machine
+  mouse_x_ = 0;
+  mouse_y_ = 0;
   second_ = false;
   palette_second_ = false;
   alternate_ = false;
@@ -715,6 +718,18 @@ void V9938::write_indirect(std::uint8_t value, Time t) {
   }
 }
 
+void V9938::move_mouse(int dx, int dy) {
+  constexpr int kMost = 127;
+  if (mouse_mode()) {
+    mouse_x_ = std::clamp(mouse_x_ + dx, -kMost, kMost);
+    mouse_y_ = std::clamp(mouse_y_ + dy, -kMost, kMost);
+  }
+}
+
+void V9938::set_mouse_switches(bool first, bool second) {
+  mouse_switches_ = static_cast<std::uint8_t>((first ? 0x40 : 0) | (second ? 0x80 : 0));
+}
+
 std::uint8_t V9938::read_status(Time t) {
   run_to(t);
   second_ = false;
@@ -726,13 +741,24 @@ std::uint8_t V9938::read_status(Time t) {
     break;
   case 1: // FH too
     status_[1] &= 0xFE;
+    if (mouse_mode()) {
+      result |= mouse_switches_;
+    }
     break;
   case 2: // HR: the horizontal blanking
     if (pos_ % kLineDots >= 256) {
       result |= 0x20;
     }
     break;
+  case 3:
+    if (mouse_mode()) {
+      return static_cast<std::uint8_t>(std::exchange(mouse_x_, 0));
+    }
+    break;
   case 5: // reading S5 clears the collision coordinates
+    if (mouse_mode()) {
+      return static_cast<std::uint8_t>(std::exchange(mouse_y_, 0));
+    }
     status_[3] = 0;
     status_[5] = 0;
     status_[4] = 0xFE;
@@ -748,7 +774,7 @@ std::uint8_t V9938::read_status(Time t) {
 }
 
 void V9938::sync_state(emu::StateArchive& ar) {
-  ar.section("v9938", 1, [&] {
+  ar.section("v9938", 2, [&] {
     ar.sync_array("vram", std::span(vram_));
     if (!expansion_.empty()) {
       ar.sync_array("expansion", std::span(expansion_));
@@ -782,6 +808,11 @@ void V9938::sync_state(emu::StateArchive& ar) {
     ar.sync("line_error", line_error_);
     ar.sync("credit", credit_);
     ar.sync("command_mode", command_mode_);
+    if (ar.section_version() >= 2) {
+      ar.sync("mouse_x", mouse_x_);
+      ar.sync("mouse_y", mouse_y_);
+      ar.sync("mouse_switches", mouse_switches_);
+    }
     if (ar.is_reading() && (line_ < 0 || line_ >= lines() || pos_ < 0 || command_ < kStop || command_ > kHmmc ||
                             (command_ != kStop && command_ < kSrch))) {
       throw emu::StateError("V9938: the raster or the command in the state is out of range");

@@ -21,7 +21,6 @@ c64
 cbm2
 cgenie
 comx35
-cortex
 crvision
 dai
 dragon
@@ -90,11 +89,9 @@ super80
 svi
 telmac
 thomson
-ti99
 tmc600
 triton
 trs80
-tutor
 tvc
 uknc
 ut88

@@ -65,6 +65,9 @@ public:
   [[nodiscard]] std::uint8_t read_status(Time t);
   void write_palette(std::uint8_t value, Time t);
   void write_indirect(std::uint8_t value, Time t);
+  // A mouse on the colour bus: how far it has moved, and its two buttons. The chip looks at it in its mouse mode only.
+  void move_mouse(int dx, int dy);
+  void set_mouse_switches(bool first, bool second);
 
   // The V9958's wait function (WTE, R25 bit 2): the dot before which the CPU may not access a port again,
   // because the chip is still doing its last VRAM access. 0 when WTE is off.
@@ -178,6 +181,7 @@ private:
 
   // The next VRAM access through the data port (address auto-increment, R14's page carry).
   std::uint8_t& port_access();
+  [[nodiscard]] bool mouse_mode() const { return (regs_[8] & 0xC0) == 0x80; } // MS set and LP clear
 
   Model model_;
   bool pal_;
@@ -195,6 +199,10 @@ private:
   std::uint8_t buffer_ = 0;           // the read-ahead / write buffer
   std::uint8_t palette_red_blue_ = 0; // the first byte of a palette pair
   bool palette_second_ = false;       // the next palette write is the second (green)
+
+  int mouse_x_ = 0; // moved since the last look
+  int mouse_y_ = 0;
+  std::uint8_t mouse_switches_ = 0; // as in status register 1
 
   // The raster.
   Time pos_ = 0;           // dots run (absolute)

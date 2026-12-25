@@ -112,6 +112,7 @@
 #include "cores/nascom/nascom.h"
 #include "cores/homelab/homelab.h"
 #include "cores/jr100/jr100.h"
+#include "cores/geneve/geneve.h"
 #include "cores/mpf2/mpf2.h"
 #include "cores/orao/orao.h"
 #include "cores/jr200/jr200.h"
@@ -238,7 +239,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &c65_factory(), &atari030_factory(), &falcon030_factory(), &kim1_factory(), &sym1_factory(),
       &aim65_factory(), &mk14_factory(), &tec1_factory(), &pmi80_factory(), &lc80_factory(), &mpf1_factory(), &mpf1p_factory(),
       &instructor50_factory(), &riscpc_factory(), &acornsys_factory(), &sol20_factory(), &heathkit_factory(),
-      &altair_factory(), &homelab_factory(), &mpf2_factory(), &orao_factory(), &abc80_factory(), &abc800_factory(),
+      &altair_factory(), &homelab_factory(), &mpf2_factory(), &orao_factory(), &geneve_factory(), &abc80_factory(), &abc800_factory(),
       &astrocade_factory(), &apf_factory(), &compucolor_factory(), &videobrain_factory(), &jukebox_factory(),
       &testcore_factory(),
   });
