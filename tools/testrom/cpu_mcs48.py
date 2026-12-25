@@ -11,7 +11,7 @@ TABLE = {
     "anl p1,#": 0x99, "orl p1,#": 0x89, "anl p2,#": 0x9A, "orl p2,#": 0x8A, "mov a,#": 0x23, "add a,#": 0x03, "anl a,#": 0x53, "orl a,#": 0x43, "xrl a,#": 0xD3,
     "jz >": 0xC6, "jnz >": 0x96, "jc >": 0xF6, "jnc >": 0xE6, "jni >": 0x86,
     "jt0 >": 0x36, "jnt0 >": 0x26, "jt1 >": 0x56, "jnt1 >": 0x46, "jf1 >": 0x76, "ins a,bus": 0x08,
-    "outl bus,a": 0x02,
+    "outl bus,a": 0x02, "sel rb0": 0xC5, "sel rb1": 0xD5,
     # the UPI-41's alone, in the places of some of the 8048's
     "in a,dbb": 0x22, "out dbb,a": 0x02, "jobf >": 0x86, "jnibf >": 0xD6,
 }

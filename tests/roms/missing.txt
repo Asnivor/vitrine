@@ -41,7 +41,6 @@ galaksija
 hx20
 ibmpc
 jukebox
-kaypro
 kc85
 kc87
 korvet
