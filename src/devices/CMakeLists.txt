@@ -173,6 +173,8 @@ add_library(vitrine_devices STATIC
   io/i80186_peripherals/i80186_peripherals.h
   io/egret/egret.cpp
   io/egret/egret.h
+  io/mac_pmu/mac_pmu.cpp
+  io/mac_pmu/mac_pmu.h
   io/pseudovia/pseudovia.cpp
   io/pseudovia/pseudovia.h
   io/via6522/via6522.cpp
@@ -1098,6 +1100,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/a2r/tests/a2r_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m68hc05/tests/m68hc05_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/egret/tests/egret_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/mac_pmu/tests/mac_pmu_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/pseudovia/tests/pseudovia_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/dfac/tests/dfac_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/ariel/tests/ariel_tests.cpp

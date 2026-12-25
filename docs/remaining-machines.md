@@ -58,7 +58,7 @@ Those built since are taken out of the lists below. Queued, with their groups in
 - **Asia, Australia, Brazil:** MPF-III (waits for its ROMs), **Goldstar FC-100**, FC-80 and FC-150,
   **VTech Socrates**, **DREAM 6800**, Dulmont Magnum, **Itautec I-7000**, **Prologica CP-500**, CP-200, Microdigital TK82 and TK83,
   Dismac D8000.
-- **More models of what is here:** Atari ST Book; Amiga 4000T; Mac SE/30, Portable, PowerBook 100 and the 68040s; Amstrad
+- **More models of what is here:** Atari ST Book; Amiga 4000T; the 68040 Macs; Amstrad
   CPC 472; Timex TC3256; PC-9821s; the makers' own MSX machines.
 - **Pocket computers:** Sharp PC-1211 and PC-1500, Casio PB-100, PB-700 and FX-702P, HP-71B and HP-75, TI CC-40 and TI-74.
 - **Workstations, if they count:** **NeXT**, **Sun 2 and 3**, **AT&T UNIX PC**, SGI Indy, HP 9000/300, Apollo, PERQ, Xerox Alto and Star,

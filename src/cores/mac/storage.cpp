@@ -18,6 +18,7 @@ constexpr int kLightLines = 1500;  // about a fifteenth of a second
 Storage::Storage(int clock, const Fittings& fittings)
     : scale_(static_cast<std::uint64_t>(fittings.iwm_scale)),
       drive_count_(fittings.second_drive ? 2 : 1),
+      first_place_(fittings.outside_only ? 1 : 0),
       has_scsi_(fittings.scsi),
       drives_{devices::Sony35Drive(fittings.drives, static_cast<std::uint32_t>(clock * fittings.iwm_scale)),
               devices::Sony35Drive(fittings.drives, static_cast<std::uint32_t>(clock * fittings.iwm_scale))},
@@ -26,7 +27,7 @@ Storage::Storage(int clock, const Fittings& fittings)
   if (fittings.drives == devices::Sony35Drive::Model::kSuperDrive) {
     swim_.emplace();
   }
-  slots_.push_back({"drive_a", "Internal drive", floppies});
+  slots_.push_back({"drive_a", fittings.outside_only ? "Disk drive" : "Internal drive", floppies});
   if (fittings.second_drive) {
     slots_.push_back({"drive_b", fittings.both_inside ? "Second internal drive" : "External drive", floppies});
   }
@@ -41,9 +42,9 @@ Storage::Storage(int clock, const Fittings& fittings)
 
 void Storage::connect(std::size_t index, devices::IwmDrive* drive, std::uint64_t now) {
   if (swim_) {
-    swim_->connect(static_cast<int>(index), drive, now);
+    swim_->connect(static_cast<int>(index + first_place_), drive, now);
   } else {
-    iwm_.connect(static_cast<int>(index), drive, now);
+    iwm_.connect(static_cast<int>(index + first_place_), drive, now);
   }
 }
 
@@ -107,6 +108,11 @@ void Storage::set_inside(bool inside, std::uint64_t now) {
   for (std::size_t i = 0; i < drive_count_; ++i) {
     connect(i, inside ? &drives_[i] : nullptr, now * scale_);
   }
+}
+
+void Storage::set_first(bool on, std::uint64_t now) {
+  sync_controller(now * scale_);
+  connect(0, on ? &drives_[0] : nullptr, now * scale_);
 }
 
 void Storage::set_speed(std::uint32_t milli_rpm, std::uint64_t now) {

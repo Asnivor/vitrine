@@ -10,6 +10,7 @@
 #include "cores/mac/colour_mac.h"
 #include "cores/mac/colour_roms.h"
 #include "cores/mac/lc_mac.h"
+#include "cores/mac/portable_mac.h"
 #include "cores/mac/keyboard.h"
 #include "cores/mac/sound.h"
 #include "cores/mac/storage.h"
@@ -1137,7 +1138,7 @@ public:
         "Macintosh",
         "Vitrine contributors",
         "The first Macintoshes, from the 128K to the SE and the Classic, and the first in colour: the II, IIx, "
-        "IIcx, IIci, LC and LC II, with the SE/30.",
+        "IIcx, IIci, LC and LC II, with the SE/30; and the first to carry, the Portable and the PowerBook 100.",
         "Apple",
         1984};
     return kInfo;
@@ -1151,6 +1152,10 @@ public:
         {"se", "", "", "", "1 MB to 4 MB", "Two 3.5-inch disk drives, SCSI hard disk (NCR 5380)"},
         {"sefdhd", "", "", "", "1 MB to 4 MB", "Two 1.44 MB disk drives, SCSI hard disk (NCR 5380)"},
         {"classic", "", "", "", "1 MB to 4 MB", "1.44 MB disk drive, SCSI hard disk (NCR 5380)"},
+        {"portable", "Motorola 68HC000, 15.7 MHz", "Black and white panel, 640 x 400, from its own memory",
+         "Apple Sound Chip", "1 MB to 9 MB", "1.44 MB disk drive, SCSI hard disk (NCR 5380)"},
+        {"pb100", "Motorola 68HC000, 15.7 MHz", "Black and white panel, 640 x 400, from its own memory",
+         "Apple Sound Chip", "2 MB to 8 MB", "1.44 MB disk drive outside, SCSI hard disk (NCR 5380)"},
         {"ii", "Motorola 68020 with a 68881, 15.7 MHz", "Colour, 640 x 480, on a NuBus card", "Apple Sound Chip",
          "1 MB to 8 MB", "Two 3.5-inch disk drives, SCSI hard disk (NCR 5380)"},
         {"iix|iicx", "Motorola 68030 with a 68882, 15.7 MHz", "Colour, 640 x 480, on a NuBus card", "Apple Sound Chip",
@@ -1177,6 +1182,8 @@ public:
                        {"se", "Macintosh SE"},
                        {"sefdhd", "Macintosh SE FDHD"},
                        {"classic", "Macintosh Classic"},
+                       {"portable", "Macintosh Portable"},
+                       {"pb100", "PowerBook 100"},
                        {"se30", "Macintosh SE/30"},
                        {"ii", "Macintosh II"},
                        {"iix", "Macintosh IIx"},
@@ -1188,6 +1195,14 @@ public:
           .add_enum("ram", "Memory", "Choose the memory fitted.", "1024",
                     {{"1024", "1 MB"}, {"2048", "2 MB"}, {"2560", "2.5 MB"}, {"4096", "4 MB"}})
           .for_models({"plus", "se", "sefdhd", "classic"});
+      schema
+          .add_enum("ram_portable", "Memory", "Choose the memory fitted.", "4",
+                    {{"1", "1 MB"}, {"2", "2 MB"}, {"3", "3 MB"}, {"4", "4 MB"}, {"5", "5 MB"}, {"9", "9 MB"}})
+          .for_models({"portable"});
+      schema
+          .add_enum("ram_pb100", "Memory", "Choose the memory fitted.", "4",
+                    {{"2", "2 MB"}, {"4", "4 MB"}, {"6", "6 MB"}, {"8", "8 MB"}})
+          .for_models({"pb100"});
       schema
           .add_enum("ram_ii", "Memory", "Choose the memory fitted.", "5",
                     {{"1", "1 MB"}, {"2", "2 MB"}, {"4", "4 MB"}, {"5", "5 MB"}, {"8", "8 MB"}})
@@ -1311,6 +1326,9 @@ public:
     }
     if (maclc::has_model(params.sync_settings.get_string("model"))) {
       return maclc::create(params);
+    }
+    if (macportable::has_model(params.sync_settings.get_string("model"))) {
+      return macportable::create(params);
     }
     return std::make_unique<Machine>(params);
   }

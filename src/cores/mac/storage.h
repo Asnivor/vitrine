@@ -29,6 +29,7 @@ public:
     bool scsi;
     bool both_inside;  // the SE's two drives, one above the other in its case
     int iwm_scale;     // the IWM's clock over the CPU's
+    bool outside_only = false; // the one drive is outside the case, where the second would be
   };
   Storage(int clock, const Fittings& fittings);
 
@@ -46,6 +47,8 @@ public:
   void set_head_select(bool high, std::uint64_t now);
   // The SE's switch between the drives in its case and the socket for one outside, which has none here.
   void set_inside(bool inside, std::uint64_t now);
+  // The Portable's switch between the two places for drives in its case: whether the first drive is connected.
+  void set_first(bool on, std::uint64_t now);
   void set_speed(std::uint32_t milli_rpm, std::uint64_t now);
   [[nodiscard]] const devices::Sony35Drive& drive(int index) const { return drives_[static_cast<std::size_t>(index)]; }
 
@@ -83,6 +86,7 @@ private:
   std::uint64_t scale_;
   std::uint64_t now_ = 0;
   std::size_t drive_count_;
+  std::size_t first_place_; // of the drives on the controller
   bool has_scsi_;
   std::vector<emu::MediaSlot> slots_;
   std::array<emu::MediaQueue<Disk>, kDrives> queues_;

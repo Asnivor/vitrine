@@ -107,6 +107,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     if (model == "classic") {
       return find_bezel("macclassic");
     }
+    if (model == "portable" || model == "pb100") {
+      return find_bezel(model == "portable" ? "macportable" : "powerbook100"); // their own lids
+    }
     return find_bezel(model == "se" || model == "sefdhd" || model == "se30" ? "macse"
                       : model == "plus"                                     ? "macplus"
                                                                             : "macintosh");

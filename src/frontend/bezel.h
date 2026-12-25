@@ -686,6 +686,32 @@ inline constexpr BezelLabel kMacintoshPlusLabels[] = {
     {"Macintosh Plus", 0.270f, 0.660f, 0.013f, 0x4A4843, BezelLabel::Small, false},
 };
 
+// The Macintosh Portable's lid, from "Apple Macintosh portable in Nexon Computer Museum.jpg" (Wikimedia Commons): the
+// carrying handle along the top, a square hollow either side of the panel, the badge at the lower left and the name at
+// the lower right.
+inline constexpr BezelShape kMacPortableShapes[] = {
+    {0.0000f, 0.0480f, 1.0000f, 0.0530f, BezelShape::Groove, 0},   // the handle
+    {0.0200f, 0.1130f, 0.9800f, 0.1190f, BezelShape::Groove, 0},   // the lid's own edge, below it
+    {0.0640f, 0.2900f, 0.1580f, 0.5000f, BezelShape::Panel, 0},    // the hollows
+    {0.8440f, 0.2900f, 0.9380f, 0.5000f, BezelShape::Panel, 0},
+};
+inline constexpr BezelLabel kMacPortableLabels[] = {
+    {"VITRINE", 0.1300f, 0.8550f, 0.0230f, 0x4A4843, BezelLabel::Plate, true},
+    {"Macintosh Portable", 0.8770f, 0.8550f, 0.0230f, 0x4A4843, BezelLabel::Small, true},
+};
+// The PowerBook 100's lid, from "Powerbook 100 pose.jpg" (Wikimedia Commons), its slant taken out by the panel's
+// corners: the latch at the top, the name at the lower left, the contrast and brightness knobs at the lower right.
+inline constexpr BezelShape kPowerBook100Shapes[] = {
+    {0.0100f, 0.0230f, 0.9900f, 0.0280f, BezelShape::Groove, 0},   // the lip
+    {0.4220f, 0.0000f, 0.5920f, 0.0230f, BezelShape::Plate, 0x55555A}, // the latch
+    {0.7350f, 0.8930f, 0.7970f, 0.9850f, BezelShape::Knob, 0},
+    {0.8100f, 0.8930f, 0.8720f, 0.9850f, BezelShape::Knob, 0},
+};
+inline constexpr BezelLabel kPowerBook100Labels[] = {
+    {"VITRINE", 0.1720f, 0.9130f, 0.0230f, 0xE4E4E2, BezelLabel::Plate, false},
+    {"PowerBook 100", 0.1720f, 0.9430f, 0.0190f, 0xE4E4E2, BezelLabel::Small, false},
+};
+
 // The Lisa 2 and the Macintosh XL, from "Macintosh XL 1.jpg" and "Apple Lisa 2 (15903980608).jpg" (Wikimedia Commons):
 // the tube at the left of a wide face, in a surround of the case's own plastic; at the right the louvres, the drive's
 // slot with its thumb cut-out, and the badge.
@@ -1539,6 +1565,12 @@ inline constexpr BezelModel kBezelModels[] = {
      0xD2CEC4, 0x1D1C1A, bezel_detail::kMacintoshSeShapes, bezel_detail::kMacintoshSeLabels, 0.07f},
     {"macclassic", "Apple Macintosh Classic", 0.19f, 0.19f, 0.42f, 1.24f, 0.127f, 0.136f, 0.559f, 0.012f, 0.05f,
      0xD2CEC4, 0x1D1C1A, bezel_detail::kMacintoshClassicShapes, bezel_detail::kMacintoshClassicLabels, 0.07f},
+    {"macportable", "Apple Macintosh Portable", 0.40f, 0.395f, 0.36f, 0.27f, 0.218f, 0.208f, 0.847f, 0.02f, 0.01f,
+     0xD6D0C2, 0xA39E92, bezel_detail::kMacPortableShapes, bezel_detail::kMacPortableLabels, 0.02f, {BezelTube::Lcd},
+     0.213f},
+    {"powerbook100", "Apple PowerBook 100", 0.203f, 0.211f, 0.18f, 0.34f, 0.1315f, 0.116f, 0.781f, 0.02f, 0.01f,
+     0x6B6B70, 0x4C4C51, bezel_detail::kPowerBook100Shapes, bezel_detail::kPowerBook100Labels, 0.02f,
+     {BezelTube::Lcd}, 0.1326f},
     {"lisa", "Apple Lisa 2", 0.157f, 0.810f, 0.170f, 0.190f, 0.052f, 0.085f, 0.940f, 0.030f, 0.05f,
      0xD6CFB6, 0xB5AD93, bezel_detail::kLisaShapes, bezel_detail::kLisaLabels, 0.07f, {}, 0.390f},
     {"cm8", "Tandy CM-8 colour monitor", 0.145f, 0.155f, 0.185f, 0.21f, 0.030f, 0.048f, 0.905f, 0.02f, 0.06f,

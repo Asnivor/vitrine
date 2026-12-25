@@ -291,8 +291,8 @@ By what was found, and by what one piece of work can share. Each line is about o
 |---|---|---|---|---|---|---|
 | [x] | CBM 8296 | **ready** | yes, work (`cbm8296`...) | yes: 2 disks (MAME) and the PET's 260 | yes: [service manual](https://bio.nic.funet.fi/pub/cbm/schematics/computers/pet/8296/CBM8296_ServiceManual_DinA4_alle.pdf) | the `pet` core |
 | [ ] | PC-9821s | **ready** | yes (`pc9821`...), preliminary | yes: 47 CDs (MAME), 13 TOSEC files, 25 on archive.org | part: the PC-98's | the `pc98` core, the 80486 |
-| [ ] | Mac Portable | **ready** | yes, imperfect (`macprtb`) | yes: the Mac's | yes: owner's guide, service papers on Bitsavers | the `mac` core; its power chip is new |
-| [ ] | PowerBook 100 | **ready** | yes, imperfect (`macpb100`) | yes: the Mac's | yes: schematics | with the Portable |
+| [x] | Mac Portable | **done 2026-12-25**, see [mac.md](mac.md) | yes, imperfect (`macprtb`) | yes: the Mac's | yes: owner's guide, service papers on Bitsavers | the `mac` core |
+| [x] | PowerBook 100 | **done 2026-12-25**, see [mac.md](mac.md) | yes, imperfect (`macpb100`) | yes: the Mac's | yes: schematics | with the Portable |
 | [ ] | 68040 Macs | **ready** | yes, imperfect (`macqd700`...) | yes: the Mac's | yes: schematics of the Quadra 700 and 660AV | the `mac` core, the Amiga's 68040 |
 | [ ] | Amiga 4000T | **ready** | yes (`a4000t`), preliminary | yes: the Amiga's | part | the `amiga` core; its SCSI chip is new |
 | [ ] | More makers' MSX machines | **ready** | yes: hundreds of sets | yes: the MSX's | yes | the `msx` core |

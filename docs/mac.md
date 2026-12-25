@@ -3,9 +3,10 @@
 # Apple Macintosh
 
 The `mac` core: the first Macintoshes, built round one 68000 and a handful of chips that software drives directly, and
-the first in colour, with a 68020 or 68030. The later ones are in [their own part](#the-colour-macintoshes).
+the first in colour, with a 68020 or 68030. The later ones are in [their own part](#the-colour-macintoshes), and so are
+[the two portable ones](#the-portable-and-the-powerbook-100).
 
-**Status:** all seven models start to the Finder from floppy, the ones from the Plus on from a SCSI hard disk too. Typing,
+**Status:** all these seven models start to the Finder from floppy, the ones from the Plus on from a SCSI hard disk too. Typing,
 the mouse, sound, writing to disk and original protected disks work. What is missing is under
 [Left out](#left-out).
 
@@ -237,6 +238,42 @@ The LC and LC II (the V8 decodes 24 bits and bit 31):
 
 The IIci's processor runs at 25 MHz and its chips by the 15.67 MHz clock; the core counts time in the latter.
 
+## The Portable and the PowerBook 100
+
+| Model | RAM | ROM | Drives | Picture |
+|---|---|---|---|---|
+| `portable` | 1 to 5 or 9 MB | 256 KB, "93ca3846" | one or two 1.44 MB SuperDrives inside | 640 x 400 LCD |
+| `pb100` | 2, 4, 6 or 8 MB | 256 KB, "96645f9c" | one SuperDrive outside | the same, lit from behind |
+
+A 68000 at 15.6672 MHz, a SCSI hard disk, the Mac II's sound chip, and one more microcontroller for power, clock, parameter
+RAM, keyboard and trackball (`devices/io/mac_pmu`), with Apple's program in it. The code is `portable_mac.cpp`, over
+`cores/mac/board.h`, with its own copy of Moira.
+
+| Address | What |
+|---|---|
+| 000000-8FFFFF | RAM; the ROM while the overlay is on. One wait state on the Portable, none on the PowerBook |
+| 900000-9FFFFF | ROM, two wait states. The first access ends the overlay |
+| F60000 | SWIM |
+| F70000 | VIA |
+| F90000 | NCR 5380; with A9, its handshake |
+| FA8000 | the picture, 32 KB: 80 bytes to a line |
+| FB0000 | Apple Sound Chip |
+| FC0200 | what machine it is. Bit 3 low means no slots for memory cards |
+| FD0000 | SCC |
+| FE0000 | the processor's speed: full, or idle, with 64 wait states |
+
+- **Bit 3 of FC0200** has to be low: with it high the ROM looks for a disk on a memory card, finds the ROM's own echo, and
+  the Finder says "This disk is unreadable". MAME has it high below 6 MB. The PowerBook's high byte is ADh, which
+  System 7.5 looks for.
+- **Sleep** (the Finder's Special menu) blanks the panel and stops the processor; any key wakes it, with the time right.
+  **Shut Down** switches the machine off, and a key switches it on.
+- System 7.1 calls the PowerBook 100 by its name, System 7.0 calls both "Macintosh Portable". System 6.0.8 starts on
+  both. A "Minimum" installation made on another model says itself that it can't.
+- **Not known, and taken:** the picture's frame (407 lines at the pixel's own clock), the panels' colours, the
+  programmer's switch at level 7, and that the PowerBook's drive is the second of the pair.
+- **Left out:** the modem slot, the PowerBook as another Macintosh's SCSI disk, the battery running down, the panel's
+  slow response.
+
 ## Tests
 
 `src/cores/mac/tests/mac_tests.cpp`, tag `[mac]`: every model started, typed at through its own buttons (the name typed is
@@ -266,7 +303,8 @@ program from the second drive; starting from a hard disk. The devices have their
 ## Sources
 
 - Apple: *Inside Macintosh* volumes I to IV; *Guide to the Macintosh Family Hardware*, second edition.
-- MAME (`macii.cpp`, `maciici.cpp`, `maclc.cpp`, `v8.cpp`, `rbv.cpp`, `egret.cpp`, `pseudovia.cpp`, `ariel.cpp`,
+- Apple: *PowerBook 100 Developer Note* (1991).
+- MAME (`macii.cpp`, `macprtb.cpp`, `maciici.cpp`, `maclc.cpp`, `v8.cpp`, `rbv.cpp`, `egret.cpp`, `pseudovia.cpp`, `ariel.cpp`,
   `dfac.cpp`, `swim1.cpp`, `asc.cpp`, `nubus*.cpp`, `m68hc05e1.cpp`; `mac128.cpp`, `macrtc.cpp`, `iwm.cpp`, `floppy.cpp`, `ap_dsk35.cpp`, `as_dsk.cpp`, `ncr5380.cpp`,
   `bus/mackbd`, `bus/adb`, and `macadb.cpp` of MAME 0.200): BSD-3-Clause, ported with their notices (`THIRD-PARTY-NOTICES.md`).
 - Zilog: *SCC/ESCC User's Manual*. ANSI X3.131-1986 (SCSI-1).

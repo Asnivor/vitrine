@@ -282,6 +282,8 @@ constexpr FolderWord kFolders[] = {
     {"macintosh se 30", "mac", "se30"},
     {"macintosh se fdhd", "mac", "sefdhd"},
     {"macintosh classic", "mac", "classic"},
+    {"macintosh portable", "mac", "portable"},
+    {"powerbook 100", "mac", "pb100"},
     {"apple lisa", "lisa"},
     {"macintosh xl", "lisa", "xl"},
     {"macintosh", "mac"},
