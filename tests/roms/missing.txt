@@ -63,7 +63,6 @@ nascom
 newbrain
 oric
 orion128
-osborne
 osi
 p2000t
 pasopia

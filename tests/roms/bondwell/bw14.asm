@@ -16,6 +16,7 @@ DAC     equ $50
 TIMER   equ $60
 SCREEN  equ $F800
 WIDTH   equ 80
+WRAP    equ 72
 CELLS   equ 2000
 HIGH    equ $C000
 VARS    equ $F000

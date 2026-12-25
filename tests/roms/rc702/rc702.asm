@@ -18,6 +18,7 @@ BELL    equ $1C
 DMA     equ $F0
 SCREEN  equ $F000
 WIDTH   equ 80
+WRAP    equ 72
 CELLS   equ 2000
 COPY    equ $E000               ; of the ROM, while the RAM behind it is tested
 VARS    equ $FE00

@@ -19,6 +19,7 @@ PIA     equ $50
 HIGH    equ $C000
 SCREEN  equ $F000
 WIDTH   equ 80
+WRAP    equ 72
 CELLS   equ 2000
 VARS    equ $FE00
 CURSOR  equ VARS

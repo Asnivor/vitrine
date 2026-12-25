@@ -1,7 +1,7 @@
 ; SPDX-License-Identifier: GPL-3.0-or-later
 ; Copyright (C) 2026 Vitrine contributors
 ; A picture of characters in the RAM, for the test ROMs of Z80 machines (z80_print.asm prints with this `putc`).
-; The ROM has: SCREEN, the first row; WIDTH, how far apart rows are; CELLS, how many bytes there are; CURSOR, a word, and
+; The ROM has: SCREEN, the first row; WIDTH, how far apart rows are; WRAP, how much of one is used; CELLS, how many bytes there are; CURSOR, a word, and
 ; COLUMN, a byte, in the RAM.
 clear:  ld hl,SCREEN
         ld (CURSOR),hl
@@ -24,7 +24,7 @@ putc:   push hl
         ld (CURSOR),de
         inc (hl)
         ld a,(hl)
-        cp 72
+        cp WRAP
         jr nz,.done
 .line:  ld a,WIDTH
         sub (hl)

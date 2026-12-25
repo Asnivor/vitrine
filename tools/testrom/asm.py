@@ -10,6 +10,7 @@ Directives: cpu, org, equ (name equ value), db, dw, dwbe, ds (count[, byte]), al
 inverse: ones for the paper; mirror: bit 0 for the leftmost dot; tall: every line twice;
 ruled: the last of the bytes full, for an underline;
 packed: eight rows of five dots run together, in five bytes.
+`font 128, lines` puts line by line: the first line of 128 characters, of which ours are 32 to 95, then the second.
 Numbers: 10, $1F, 0x1F, %1010, 'A'. Expressions: Python's operators, `$` alone for the current address, lo(x), hi(x).
 The output runs from the first org to the last byte. Each processor's instructions are in cpu_<name>.py.
 """
@@ -154,9 +155,13 @@ class Assembler:
 
     def font(self, args):
         stride, marks = self.value(args[0]), {a.lower() for a in args[1:]}
-        if marks - {"inverse", "mirror", "tall", "narrow", "ruled", "packed"}:
-            raise AsmError("font takes a stride, inverse, mirror, tall, narrow, ruled and packed")
+        if marks - {"inverse", "mirror", "tall", "narrow", "ruled", "packed", "lines"}:
+            raise AsmError("font takes a stride, inverse, mirror, tall, narrow, ruled, packed and lines")
         letters, out = our_letters(), []
+        if "lines" in marks:
+            for line in range(8):
+                out += [0] * 32 + [letters[at + line] for at in range(0, len(letters), 8)] + [0] * (stride - 96)
+            return out
         for at in range(0, len(letters), 8):
             rows = letters[at:at + 8]
             if "packed" in marks:
