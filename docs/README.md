@@ -120,7 +120,7 @@ into that repo and will drift.
 | [disk-m5-progress.md](disk-m5-progress.md) | The Sord M5 FD-5 disk unit work log: the PPI mode 2 bridge, FD-5 Z80 controller, disk media, write-back and boot tests |
 | [zx81.md](zx81.md) | The Sinclair ZX81, Timex Sinclair 1000/1500 and Lambda 8300 core, with ROM-driven video, FAST and SLOW, keyboard, cassette loading, and the Larken LDOS disk system |
 | [disk-zx81-progress.md](disk-zx81-progress.md) | The ZX81 Larken disk worker's progress log (2026-12-14): every checkpoint, command and result |
-| [apple2.md](apple2.md) | Apple II, II+, IIe, enhanced IIe and IIc and the Pravetz 82 and 8M, with NTSC video, BASIC, Disk II, cassette, firmware and tests |
+| [apple2.md](apple2.md) | Apple II, II+, IIe, enhanced IIe and IIc, the Laser 128 family and the Pravetz 82 and 8M, with NTSC video, BASIC, Disk II, cassette, firmware and tests |
 | [apple2gs.md](apple2gs.md) | The Apple IIGS with ROM 00, 01 and 03: clocks, memory map, video, sound, disks and hard disks, firmware, the software tried, what is left out |
 | [apple2gs-progress.md](apple2gs-progress.md) | The Apple IIGS worker's progress log (2026-12-22) |
 | [apple1.md](apple1.md) | The Apple 1 core (status first): the board, its terminal and refresh, the monitor, BASIC, the cassette interface and its accelerated loading, programs as monitor text, settings, tests |

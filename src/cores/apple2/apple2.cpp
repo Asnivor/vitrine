@@ -7,6 +7,8 @@
 #include "cores/apple2/cassette.h"
 #include "cores/apple2/firmware.h"
 #include "cores/apple2/keyboard.h"
+#include "cores/apple2/laser128.h"
+#include "cores/apple2/ports.h"
 #include "cores/apple2/video.h"
 #include "devices/cpu/m6502/m6502.h"
 #include "devices/cpu/m6502/m6502_disassembler.h"
@@ -16,9 +18,11 @@
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "emu/media_queue.h"
 
+#include <algorithm>
 #include <array>
 #include <cctype>
 #include <cstdio>
+#include <iterator>
 
 namespace vitrine::cores {
 
@@ -39,12 +43,49 @@ const SettingsSchema& sync_schema_instance() {
                 {"Pravetz8M", "Pravetz 8M"},
                 {"IIe", "Apple IIe"},
                 {"Enhanced IIe", "Enhanced Apple IIe"},
-                {"IIc", "Apple IIc"}});
+                {"IIc", "Apple IIc"},
+                {"Laser128", "VTech Laser 128"},
+                {"Laser128EX", "VTech Laser 128EX"},
+                {"Laser128EX2", "VTech Laser 128EX/2"}});
     s.add_enum(
-        "ram", "Memory", "Automatic selects the model's usual memory. The IIc has 128K.", "Automatic",
+        "ram", "Memory", "Automatic selects the model's usual memory. The IIc and the Laser 128 have 128K.", "Automatic",
         {{"Automatic", "Automatic"}, {"16", "16K"}, {"32", "32K"}, {"48", "48K"}, {"64", "64K"}, {"128", "128K"}});
     s.add_enum("iic_rom", "IIc ROM revision", "The IIc's system and built-in peripheral firmware.", "255",
-               {{"255", "255"}, {"0", "0"}, {"3", "3"}, {"4", "4"}});
+               {{"255", "255"}, {"0", "0"}, {"3", "3"}, {"4", "4"}})
+        .for_models({"IIc"});
+    s.add_enum("laser_rom", "Laser 128 ROM",
+               "VTech's ROM. Those up to 3.3 are for the first hardware, which has no memory expansion.", "Automatic",
+               {{"Automatic", "Automatic (the latest)"},
+                {"860801", "August 1986"},
+                {"860915", "September 1986"},
+                {"2.9", "2.9"},
+                {"3.0", "3.0"},
+                {"3.3", "3.3"},
+                {"4.1", "4.1"},
+                {"4.2", "4.2"},
+                {"4.3", "4.3"},
+                {"4.5", "4.5"},
+                {"6.0", "6.0"}})
+        .for_models({"Laser128", "Laser128EX"});
+    for (const auto& rom : kLaser) {
+      if (rom.model != Model::Laser128Ex2) {
+        s.option_models("laser_rom", rom.key, {rom.model == Model::Laser128 ? "Laser128" : "Laser128EX"});
+      }
+    }
+    s.add_enum("laser_characters", "Character set", "The Laser 128's character ROM has two sets.", "American",
+               {{"American", "American"}, {"French", "French"}})
+        .for_models({"Laser128", "Laser128EX", "Laser128EX2"});
+    s.add_enum("laser_keyboard", "Keyboard layout", "The switch beside the Laser 128's keyboard.", "Standard",
+               {{"Standard", "Standard (QWERTY)"}, {"Alternate", "Alternate (Dvorak)"}})
+        .for_models({"Laser128", "Laser128EX", "Laser128EX2"});
+    s.add_enum("printer", "Printer", "The Laser 128's switch: a printer on its parallel or its serial port.",
+               "Parallel", {{"Parallel", "Parallel"}, {"Serial", "Serial"}})
+        .for_models({"Laser128", "Laser128EX", "Laser128EX2"});
+    s.add_enum("expansion", "Memory expansion",
+               "More memory, which ProDOS uses as a disk. The IIc needs ROM 3 or 4, and the Laser 128 ROM 4.1 or later.",
+               "None",
+               {{"None", "None"}, {"256", "256K"}, {"512", "512K"}, {"768", "768K"}, {"1024", "1024K"}})
+        .for_models({"IIc", "Laser128", "Laser128EX", "Laser128EX2"});
     s.add_bool("disk_card", "Disk II card", "Install a Disk II card in slot 6 on the Apple II through IIe.", true);
     s.add_bool("programmers_aid", "Programmer's Aid #1", "Install the optional $D000 ROM on the original Apple II.",
                false);
@@ -70,7 +111,7 @@ const SettingsSchema& settings_schema_instance() {
 
 std::size_t ram_size(Model model, const SettingsValues& settings) {
   const auto& choice = settings.get_string("ram");
-  if (choice == "Automatic" || model == Model::IIc) {
+  if (choice == "Automatic" || is_compact(model)) {
     return model >= Model::IIe                                  ? 128 * 1024
            : model == Model::Plus || model == Model::Pravetz8M ? 64 * 1024
                                                                : 48 * 1024;
@@ -80,6 +121,23 @@ std::size_t ram_size(Model model, const SettingsValues& settings) {
     throw std::runtime_error("The selected memory is unavailable on this Apple II model.");
   }
   return kb * 1024;
+}
+
+std::size_t expansion_size(const Firmware& firmware, Model model, const SettingsValues& settings) {
+  const auto& choice = settings.get_string("expansion");
+  const auto& revision = settings.get_string("iic_rom");
+  if (choice == "None" || !is_compact(model) || firmware.first_laser ||
+      (model == Model::IIc && revision != "3" && revision != "4")) {
+    return 0;
+  }
+  return static_cast<std::size_t>(std::stoi(choice)) * 1024;
+}
+
+LaserBoard::Kind laser_kind(const Firmware& firmware, Model model) {
+  return firmware.first_laser           ? LaserBoard::Kind::First
+         : model == Model::Laser128Ex   ? LaserBoard::Kind::Ex
+         : model == Model::Laser128Ex2  ? LaserBoard::Kind::Ex2
+                                        : LaserBoard::Kind::Later;
 }
 
 struct Switches {
@@ -132,6 +190,7 @@ class Apple2 final : public Core,
                      private DriveLight,
                      private DriveActivity,
                      private DiskInfo,
+                     private Printer,
                      private TapeDeckStatus {
   friend struct Bus;
 
@@ -141,10 +200,21 @@ public:
         pravetz_(is_pravetz(model_)),
         variant_(model_ >= Model::Enhanced ? devices::M6502Variant::Cmos65C12 : devices::M6502Variant::Nmos6502),
         firmware_(params, model_), ram_bytes_(ram_size(model_, params.sync_settings)), bus_{*this},
-        cpu_(bus_, variant_), disk_installed_(model_ == Model::IIc ||
+        cpu_(bus_, variant_), compact_(is_compact(model_)),
+        ports_(expansion_size(firmware_, model_, params.sync_settings)), disk_installed_(compact_ ||
                                               (params.sync_settings.get_bool("disk_card") && !firmware_.disk.empty())),
-        disk_(model_ == Model::IIc), tape_clock_(*this), deck_(tape_clock_, kCpuHz / 3'500'000), bus_domain_(*this) {
-    if (model_ != Model::IIc) {
+        disk_(compact_), tape_clock_(*this), deck_(tape_clock_, kCpuHz / 3'500'000), bus_domain_(*this) {
+    if (is_laser(model_)) {
+      column_switch_ = true; // at 40, the ROM hides its 80-column firmware
+      laser_.emplace(laser_kind(firmware_, model_), firmware_.system,
+                     params.sync_settings.get_string("printer") == "Parallel");
+      if (!firmware_.keyboard.empty()) {
+        laser_keyboard_.emplace(firmware_.keyboard, params.sync_settings.get_string("laser_keyboard") == "Alternate");
+      }
+    }
+    if (compact_) {
+      printed_.reserve(devices::Mos6551::kSentRoom);
+    } else {
       tape_slot_ = media_slots_.size();
       media_slots_.push_back({"tape", "Cassette", {"wav", "csw"}});
       const auto names = controls();
@@ -161,7 +231,7 @@ public:
       }
     } else {
       for (unsigned i = 0; i < std::size(kKeys); ++i) {
-        if (later_ || !kKeys[i].later)
+        if (kKeys[i].laser ? laser_.has_value() : later_ || !kKeys[i].later)
           keys_[i] = add_key(kKeys[i].name);
       }
     }
@@ -171,7 +241,7 @@ public:
       caps_ = add_key("Caps Lock");
       open_ = add_key("Open Apple");
       closed_ = add_key("Closed Apple");
-      if (model_ == Model::IIc)
+      if (compact_)
         columns_ = add_key("80/40");
     } else if (pravetz_) {
       caps_ = add_key("Shift Lock");
@@ -197,6 +267,11 @@ public:
     for (unsigned p = 0; p < 3; ++p) {
       buttons_[p] = controller_.add_button("Button " + std::to_string(p), "Game port");
     }
+    if (compact_) {
+      mouse_x_ = controller_.add_axis("P1 Mouse X", {-127, 127, 0}, "Mouse");
+      mouse_y_ = controller_.add_axis("P1 Mouse Y", {-127, 127, 0}, "Mouse");
+      mouse_button_ = controller_.add_button("P1 Mouse Left", "Mouse");
+    }
 
     main_domain_.rebind(std::span(main_).first(std::min<std::size_t>(ram_bytes_, 0x10000)));
     rom_domain_.rebind(firmware_.system);
@@ -210,6 +285,10 @@ public:
     if (!firmware_.disk.empty()) {
       disk_domain_.rebind(firmware_.disk);
       domain_list_.push_back(&disk_domain_);
+    }
+    if (ports_.expansion.fitted()) {
+      expansion_domain_.rebind(ports_.expansion.ram());
+      domain_list_.push_back(&expansion_domain_);
     }
     if (firmware_.sequencer.size() == 256) {
       disk_.set_sequencer(std::span<const std::uint8_t, 256>(firmware_.sequencer.data(), 256));
@@ -231,6 +310,7 @@ public:
     if (!reset && reset_held_) {
       switches_ = {};
       disk_.reset();
+      reset_ports();
       cpu_.reset_now();
     }
     power_held_ = power;
@@ -238,13 +318,21 @@ public:
     read_controls(input);
     read_transport(input);
     polled_ = false;
+    printed_.clear();
 
     for (line_ = 0; line_ < kLines; ++line_) {
       video_.start_line();
+      if (compact_) {
+        start_compact_line();
+      }
       for (cycle_ = 0; cycle_ < kCyclesPerLine; ++cycle_) {
         scan(flags.render_video);
-        tick_cpu();
         const unsigned clocks = cycle_ == 0 ? 16 : 14;
+        if (laser_) {
+          tick_laser(clocks);
+        } else {
+          tick_cpu();
+        }
         if (disk_installed_)
           disk_.tick(clocks);
         ++cycles_;
@@ -255,6 +343,15 @@ public:
       deck_.ear_bit(static_cast<std::int64_t>(cycles_));
     if (flags.render_video)
       video_.render();
+    if (compact_) {
+      auto& sent = ports_.printer_port.sent;
+      if (!laser_ || !laser_->parallel()) {
+        std::ranges::transform(sent, std::back_inserter(printed_),
+                               [this](std::uint8_t value) { return ports_.printer.receive(value); });
+      }
+      sent.clear();
+      ports_.modem_port.sent.clear();
+    }
     const auto samples = synth_.end_frame(kLines * kClocksPerLine);
     audio_ = flags.render_audio ? samples : std::span<const std::int16_t>{};
     ++counters_.frame;
@@ -273,7 +370,8 @@ public:
   void put_settings(const SettingsValues& settings) override { video_.settings(settings.get_string("colour")); }
 
   void sync_state(StateArchive& ar) override {
-    ar.section("Apple2", 1, [&] {
+    ar.section("Apple2", 2, [&] {
+      const bool old = ar.is_reading() && ar.section_version() < 2; // before the IIc's ports and the Laser 128
       cpu_.sync_state(ar);
       ar.sync_array("MainRam", std::span(main_));
       if (later_)
@@ -284,10 +382,12 @@ public:
       ar.sync("Scanner", floating_);
       ar.sync("Speaker", speaker_);
       ar.sync("CassetteOutput", cassette_out_);
-      ar.sync_array("KeyHeld", std::span(key_held_));
+      ar.sync_array("KeyHeld", std::span(key_held_).first(laser_ ? key_held_.size() : kAppleKeys));
       ar.sync("Key", key_);
       ar.sync("KeyDown", key_down_);
       ar.sync("RepeatKey", repeat_key_);
+      if (old && repeat_key_ == kAppleKeys)
+        repeat_key_ = kNoKey;
       if (ar.is_reading() && repeat_key_ > kNoKey)
         throw StateError("Apple II keyboard repeat key out of range");
       ar.sync("RepeatDelay", repeat_delay_);
@@ -299,6 +399,16 @@ public:
       ar.sync_array("PaddleExpiry", std::span(paddle_expiry_));
       ar.sync_array("PushButtons", std::span(push_buttons_));
       ar.sync("Flash", flash_count_);
+      if (compact_ && !old) {
+        ports_.sync_state(ar);
+      }
+      if (laser_) {
+        laser_->sync_state(ar);
+        ar.sync("FastClocks", fast_clocks_);
+      }
+      if (laser_keyboard_) {
+        laser_keyboard_->sync_state(ar);
+      }
       ar.sync("PowerHeld", power_held_);
       ar.sync("ResetHeld", reset_held_);
       ar.sync("Frame", counters_.frame);
@@ -352,6 +462,8 @@ protected:
       return static_cast<DriveActivity*>(this);
     case ServiceId::DiskInfo:
       return static_cast<DiskInfo*>(this);
+    case ServiceId::Printer:
+      return compact_ ? static_cast<Printer*>(this) : nullptr;
     case ServiceId::TapeDeck:
       return tape_slot_ ? static_cast<TapeDeckStatus*>(this) : nullptr;
     default:
@@ -372,6 +484,11 @@ private:
     switches_ = {};
     cpu_.power_on();
     disk_.reset();
+    reset_ports();
+    ports_.expansion.power_on();
+    if (laser_keyboard_) {
+      laser_keyboard_->reset();
+    }
     synth_.clear();
     speaker_ = false;
     if (cassette_out_)
@@ -383,7 +500,239 @@ private:
     paddle_expiry_.fill(0);
   }
 
+  // ---- the IIc's and the Laser 128's own ----
+  void reset_ports() {
+    ports_.reset();
+    if (laser_) {
+      laser_->reset();
+    }
+    cpu_.set_irq(false);
+  }
+
+  void start_compact_line() {
+    ports_.mouse.tick();
+    if (line_ == kVisibleLines && ports_.vbl_enabled) {
+      ports_.vbl_irq = true;
+    }
+    if (laser_) {
+      laser_->advance_clock(kCyclesPerLine);
+    }
+    cpu_.set_irq(ports_.irq());
+  }
+
+  // One of the video's cycles: the keyboard's processor, and the main one at its own speed.
+  void tick_laser(unsigned clocks) {
+    if (laser_keyboard_ && laser_keyboard_->tick(clocks)) {
+      key_ = laser_keyboard_->code() | 0x80;
+    }
+    const auto length = laser_->clocks_per_cycle(master_);
+    if (length == 0) {
+      fast_clocks_ = 0;
+      tick_cpu();
+      return;
+    }
+    fast_clocks_ += clocks;
+    while (fast_clocks_ >= length) {
+      fast_clocks_ -= length;
+      into_cycle_ = clocks - std::min(clocks, fast_clocks_);
+      tick_cpu();
+    }
+    into_cycle_ = 0;
+  }
+
+  void read_mouse(const InputFrame& input) {
+    ports_.mouse.move(input.axis(mouse_x_), input.axis(mouse_y_));
+    ports_.mouse_button = input.pressed(mouse_button_);
+  }
+
+  void read_laser_keys(const InputFrame& input) {
+    for (std::size_t row = 0; row < kLaserMatrix.size(); ++row) {
+      for (std::size_t column = 0; column < kLaserColumns; ++column) {
+        const auto key = laser_matrix_[row][column];
+        laser_keyboard_->set_key(row, column, key != kNoKey && pressed(input, keys_[key]));
+      }
+    }
+    laser_keyboard_->set_modifiers(input.pressed(shift_), input.pressed(ctrl_), pressed(input, caps_));
+    key_down_ = laser_keyboard_->any_key();
+  }
+
+  // The registers that the IIc puts among the IOU's and the Laser 128 at C0C0. -1 is not one of them.
+  [[nodiscard]] int peek_ports(unsigned port) const {
+    const auto keyboard_status = [this](bool on) { return (key_ & 127) | (on ? 128 : 0); };
+    const auto& mouse = ports_.mouse;
+    switch (port) {
+    case 0x60:
+      return status(!column_switch_); // set for 40 columns
+    case 0x63:
+      return status(!ports_.mouse_button || push_buttons_[2]);
+    case 0x66:
+      return status(mouse.x.direction);
+    case 0x67:
+      return status(mouse.y.direction);
+    default:
+      break;
+    }
+    if (port >= 0x98 && port <= 0x9B) {
+      return ports_.printer_port.peek(static_cast<int>(port & 3));
+    }
+    if (port >= 0xA8 && port <= 0xAB) {
+      return ports_.modem_port.peek(static_cast<int>(port & 3));
+    }
+    if ((port & 0xFC) == (laser_ ? 0xD0 : 0xC0) && ports_.expansion.fitted()) {
+      return ports_.expansion.peek(port);
+    }
+    if (laser_) {
+      switch (port) {
+      case 0x78:
+        return laser_->has_clock() ? laser_->peek_clock() : -1;
+      case 0xC8:
+        return status(mouse.x.falling);
+      case 0xC9:
+        return status(mouse.y.falling);
+      case 0xCA:
+        return status(mouse.enabled);
+      case 0xCB:
+        return status(ports_.vbl_enabled);
+      case 0xCC:
+        return status(mouse.x.interrupt);
+      case 0xCD:
+        return status(mouse.y.interrupt);
+      case 0xCE:
+        return status(ports_.vbl_irq);
+      default:
+        return -1;
+      }
+    }
+    switch (port) {
+    case 0x15:
+      return keyboard_status(mouse.x.interrupt);
+    case 0x17:
+      return keyboard_status(mouse.y.interrupt);
+    case 0x19:
+      return keyboard_status(ports_.vbl_irq);
+    case 0x40:
+      return status(mouse.enabled);
+    case 0x41:
+      return status(ports_.vbl_enabled);
+    case 0x42:
+      return status(mouse.x.falling);
+    case 0x43:
+      return status(mouse.y.falling);
+    default:
+      return -1;
+    }
+  }
+
+  // The switches for the mouse and the vertical blanking interrupt, in the order that the IIc has them.
+  void set_mouse_switch(unsigned index) {
+    const bool on = (index & 1) != 0;
+    switch (index >> 1) {
+    case 0:
+      ports_.mouse.enabled = on;
+      break;
+    case 1:
+      ports_.vbl_enabled = on;
+      if (!on) {
+        ports_.vbl_irq = false;
+      }
+      break;
+    case 2:
+      ports_.mouse.x.falling = on;
+      break;
+    default:
+      ports_.mouse.y.falling = on;
+      break;
+    }
+  }
+
+  void access_ports(unsigned port, bool writing, std::uint8_t value) {
+    const auto serial = [&](devices::Mos6551& chip) {
+      const int reg = static_cast<int>(port & 3);
+      if (writing) {
+        chip.write(reg, value);
+      } else {
+        static_cast<void>(chip.read(reg));
+      }
+    };
+    if (port >= 0x98 && port <= 0x9B) {
+      serial(ports_.printer_port);
+    } else if (port >= 0xA8 && port <= 0xAB) {
+      serial(ports_.modem_port);
+    } else if ((port & 0xFC) == (laser_ ? 0xD0 : 0xC0) && ports_.expansion.fitted()) {
+      if (writing) {
+        ports_.expansion.write(port, value);
+      } else {
+        static_cast<void>(ports_.expansion.read(port));
+      }
+    } else if (laser_) {
+      access_laser(port, writing, value);
+    } else if (!writing && (port == 0x15 || port == 0x17)) {
+      ports_.mouse.irq = false;
+    } else if (port == 0x48) {
+      ports_.mouse.clear();
+    } else if (port >= 0x58 && port <= 0x5F && !switches_.ioudis) {
+      set_mouse_switch(port - 0x58);
+    } else if (port >= 0x70 && port <= 0x7F) {
+      ports_.vbl_irq = false;
+    } else {
+      return;
+    }
+    cpu_.set_irq(ports_.irq());
+  }
+
+  void access_laser(unsigned port, bool writing, std::uint8_t value) {
+    if (port >= 0x80) {
+      laser_->slow_down((port - 0x80) >> 4, master_);
+    }
+    if (port == 0xE8 || port == 0xE9) {
+      laser_->drive(port == 0xE9);
+    } else if (port == 0xED && writing) {
+      laser_->write_drive_port(value);
+    } else if (port == 0x78 && laser_->has_clock()) {
+      if (writing) {
+        laser_->write_clock(value);
+      } else {
+        static_cast<void>(laser_->read_clock());
+      }
+    }
+    if (!writing) {
+      return;
+    }
+    if (port >= 0x70 && port <= 0x7F) {
+      ports_.vbl_irq = false;
+      if (port == 0x74) {
+        laser_->set_speed(value);
+      }
+    } else if (port >= 0x90 && port <= 0x97) {
+      if (laser_->parallel() && printed_.size() < printed_.capacity()) {
+        printed_.push_back(value);
+      }
+    } else if (port >= 0xC0 && port <= 0xC7) {
+      // (the edges come first here, and what the IIc has first after them)
+      set_mouse_switch(port < 0xC4 ? port - 0xC0 + 4 : port - 0xC4);
+    } else if (port == 0xCF) {
+      ports_.mouse.clear();
+    }
+  }
+
+  // Whether C100-CFFF shows the Laser 128's ports rather than the system's own firmware.
+  [[nodiscard]] bool shows_laser_slot(std::uint16_t a) const {
+    return laser_ && a >= 0xc100 && a < 0xd000 && !switches_.intcxrom && !((a >> 8) == 0xc3 && !switches_.slotc3) &&
+           !(a >= 0xc800 && switches_.intc8);
+  }
+  void touch_laser(std::uint16_t a) {
+    if (shows_laser_slot(a)) {
+      laser_->touch(a, master_);
+    } else if (a == 0xcfff && !switches_.intcxrom) {
+      laser_->release();
+    }
+  }
+  std::span<const std::uint8_t> printed() const override { return printed_; }
+
   void read_controls(const InputFrame& input) {
+    if (compact_) {
+      read_mouse(input);
+    }
     const bool caps = pressed(input, caps_);
     if (caps && !caps_held_)
       caps_lock_ = !caps_lock_;
@@ -417,7 +766,9 @@ private:
       }
     }
 
-    if (newest != kNoKey && pravetz_) {
+    if (laser_keyboard_) {
+      read_laser_keys(input);
+    } else if (newest != kNoKey && pravetz_) {
       key_ = pravetz_code(kPravetzKeys[newest], model_ == Model::Pravetz82, shifted, caps_lock_, control) | 0x80;
     } else if (newest != kNoKey) {
       const auto& k = kKeys[newest];
@@ -485,6 +836,10 @@ private:
 
   std::uint8_t status(bool on) const { return static_cast<std::uint8_t>((floating_ & 127) | (on ? 128 : 0)); }
   std::uint8_t io_peek(unsigned port) const {
+    if (compact_) {
+      if (const int value = peek_ports(port); value >= 0)
+        return static_cast<std::uint8_t>(value);
+    }
     if (port < 0x10)
       return key_;
     if (later_) {
@@ -532,8 +887,6 @@ private:
     }
     if (port == 0x60 && tape_slot_)
       return status(deck_.ear_level());
-    if (port == 0x63 && model_ == Model::IIc)
-      return status(column_switch_ || push_buttons_[2]);
     if (port >= 0x61 && port <= 0x63)
       return status(push_buttons_[port - 0x61]);
     if (port >= 0xe0 && port <= 0xef && disk_installed_)
@@ -543,7 +896,9 @@ private:
     return floating_;
   }
 
-  void io(unsigned port, bool writing) {
+  void io(unsigned port, bool writing, std::uint8_t value = 0) {
+    if (compact_)
+      access_ports(port, writing, value);
     if (!writing && (port <= 0x10 || (port >= 0x61 && port <= 0x67)))
       polled_ = true;
     if (port == 0x10 || (port >= 0x10 && port <= 0x1f && (!later_ || writing)))
@@ -583,7 +938,7 @@ private:
     } else if ((port & 0xf0) == 0x30) {
       speaker_ = !speaker_;
       const int delta = speaker_ ? 7000 : -7000;
-      synth_.add_delta(line_ * kClocksPerLine + cycle_ * 14 + (cycle_ != 0 ? 2 : 0), delta, delta);
+      synth_.add_delta(line_ * kClocksPerLine + cycle_ * 14 + (cycle_ != 0 ? 2 : 0) + into_cycle_, delta, delta);
     } else if (port >= 0x50 && port < 0x58) {
       const bool on = (port & 1) != 0;
       switch ((port - 0x50) >> 1) {
@@ -605,8 +960,9 @@ private:
     } else if (port >= 0x70 && (port < 0x78 || (!later_ && port <= 0x7f))) {
       for (unsigned p = 0; p < 4; ++p)
         paddle_expiry_[p] = master_ + 120 + 157 * paddle_values_[p];
-    } else if ((port == 0x7e || port == 0x7f) && later_ && writing) {
-      switches_.ioudis = port == 0x7e;
+    } else if ((port == 0x7e || port == 0x7f || (model_ == Model::IIc && port >= 0x78)) && port <= 0x7f && later_ &&
+               writing) {
+      switches_.ioudis = (port & 1) == 0; // the IIc's mouse firmware uses 78 and 79
     } else if (port >= 0x80 && port < 0x90 && ram_bytes_ >= 0x10000) {
       switches_.lc_bank2 = (port & 8) == 0;
       switches_.lc_read = (port & 3) == 0 || (port & 3) == 3;
@@ -632,6 +988,10 @@ private:
       return io_peek(a & 255);
     if (a >= 0xd000 || model_ == Model::IIc)
       return rom(a);
+    if (shows_laser_slot(a)) {
+      constexpr std::uint16_t kPrinterBusy = 0xc1c1; // the parallel port's line, in its firmware's page
+      return a == kPrinterBusy ? (laser_->parallel() ? 0 : 0xff) : laser_->peek(a, floating_);
+    }
     if (later_ &&
         (switches_.intcxrom || (a < 0xc400 && a >= 0xc300 && !switches_.slotc3) || (a >= 0xc800 && switches_.intc8))) {
       return rom(a);
@@ -672,11 +1032,16 @@ private:
     if (!cpu_.sync() && ram_hook_ && ram(a, false)) {
       ram_hook_(a, false);
     }
-    if ((a >> 4) == 0xc0e && disk_installed_)
+    if ((a >> 4) == 0xc0e && disk_installed_) {
+      if (laser_)
+        access_ports(a & 255, false, 0);
       return disk_.access(a & 15, floating_);
+    }
     if (a == 0xc060 && tape_slot_)
       return status(deck_.ear_bit(static_cast<std::int64_t>(cycles_)));
     const auto value = peek(a);
+    if (laser_)
+      touch_laser(a);
     if ((a >> 8) == 0xc0) {
       io(a & 255, false);
     } else if (later_ && (a >> 8) == 0xc3 && !switches_.slotc3) {
@@ -695,11 +1060,21 @@ private:
     } else if ((a >> 8) == 0xc0) {
       if (port_hook_)
         port_hook_(a, value);
-      if ((a >> 4) == 0xc0e && disk_installed_)
+      if ((a >> 4) == 0xc0e && disk_installed_) {
+        if (laser_)
+          access_ports(a & 255, true, value);
         disk_.access(a & 15, floating_, true, value);
-      else
-        io(a & 255, true);
-    } else if (a == 0xcfff) {
+      } else {
+        io(a & 255, true, value);
+      }
+      return;
+    }
+    if (laser_) {
+      if (shows_laser_slot(a))
+        laser_->write(a, value);
+      touch_laser(a);
+    }
+    if (a == 0xcfff) {
       switches_.intc8 = false;
     }
   }
@@ -920,6 +1295,9 @@ private:
     if (pravetz_) {
       return pravetz_keyboard_rows(model_ == Model::Pravetz82);
     }
+    if (laser_) {
+      return keyboard_rows(later_, true);
+    }
     auto rows = keyboard_rows(later_);
     if (model_ == Model::IIc) {
       KeyCap key;
@@ -932,6 +1310,7 @@ private:
   KeyboardStyle keyboard_style() const override {
     return {model_ == Model::Pravetz82   ? "pravetz82"
             : model_ == Model::Pravetz8M ? "pravetz8m"
+            : laser_                     ? "laser128"
             : later_                     ? "apple2e"
                                          : "apple2"};
   }
@@ -1013,6 +1392,29 @@ private:
   devices::M6502<Bus> cpu_;
   Video video_;
   devices::StereoSynth synth_;
+  bool compact_;
+  Ports ports_;
+  std::optional<LaserBoard> laser_;
+  std::optional<LaserKeyboard> laser_keyboard_;
+  // the kKeys index of each key of the matrix
+  std::array<std::array<unsigned, kLaserColumns>, kLaserMatrix.size()> laser_matrix_ = [] {
+    std::array<std::array<unsigned, kLaserColumns>, kLaserMatrix.size()> matrix{};
+    for (std::size_t row = 0; row < matrix.size(); ++row) {
+      for (std::size_t column = 0; column < kLaserColumns; ++column) {
+        const auto* name = kLaserMatrix[row][column];
+        unsigned key = 0;
+        while (key < kNoKey && (name == nullptr || std::string_view(kKeys[key].name) != name)) {
+          ++key;
+        }
+        matrix[row][column] = key;
+      }
+    }
+    return matrix;
+  }();
+  unsigned fast_clocks_ = 0;
+  unsigned into_cycle_ = 0; // of the video's, when the processor is faster (always 0 between them)
+  std::vector<std::uint8_t> printed_;
+  std::size_t mouse_x_ = 0, mouse_y_ = 0, mouse_button_ = 0;
   bool disk_installed_;
   devices::Disk2 disk_;
   std::array<MediaQueue<std::unique_ptr<devices::apple_disk::Image>>, 2> disks_;
@@ -1056,7 +1458,7 @@ private:
   BusDomain bus_domain_;
   ByteSpanDomain main_domain_{"Main RAM", {}}, aux_domain_{"Aux RAM", {}};
   ByteSpanDomain rom_domain_{"System ROM", {}, false}, char_domain_{"Character ROM", {}, false};
-  ByteSpanDomain disk_domain_{"Disk II ROM", {}, false};
+  ByteSpanDomain disk_domain_{"Disk II ROM", {}, false}, expansion_domain_{"Expansion RAM", {}};
   std::vector<MemoryDomain*> domain_list_;
   std::function<void(std::uint64_t)> exec_hook_;
   std::function<void(const Step&)> step_hook_;
@@ -1083,7 +1485,8 @@ public:
         "Apple II",
         "Apple II",
         "Vitrine contributors",
-        "Apple II, II+, IIe, enhanced IIe and IIc home computers, and the Bulgarian Pravetz 82 and 8M.",
+        "Apple II, II+, IIe, enhanced IIe and IIc home computers, the Bulgarian Pravetz 82 and 8M, and VTech's Laser "
+        "128.",
         "Apple", 1977};
     return info;
   }
@@ -1095,6 +1498,9 @@ public:
         {"IIe", "", "Apple IOU and MMU", "", "128K", ""},
         {"Enhanced IIe|IIc", "65C02 (a CMOS 6502), 1.02 MHz", "Apple IOU and MMU", "", "128K", ""},
         {"IIc", "", "", "", "", "5.25-inch disk (IWM)"},
+        {"Laser128|Laser128EX|Laser128EX2", "65C02 (a CMOS 6502), 1.02 MHz", "VTech gate arrays", "", "128K",
+         "5.25-inch disk"},
+        {"Laser128EX|Laser128EX2", "65C02 (a CMOS 6502), 1.02, 2.39 or 3.58 MHz", "", "", "", ""},
     };
     return kParts;
   }
@@ -1116,6 +1522,11 @@ public:
       add(kIIe);
       add(kEnhanced);
       add(kIIc);
+      for (const auto& laser : kLaser) {
+        add(std::span(&laser.rom, 1));
+      }
+      add(std::span(&kLaserCharacter, 1));
+      add(std::span(&kLaserKeyboard, 1));
       add(kCharacter);
       add(kKeyboard);
       add(std::span(&kAid, 1));
@@ -1126,7 +1537,7 @@ public:
     return requirements;
   }
   std::vector<std::string> per_model_sync_keys() const override {
-    return {"ram", "iic_rom", "programmers_aid", "disk_card"};
+    return {"ram", "iic_rom", "programmers_aid", "disk_card", "laser_rom", "expansion"};
   }
   std::unique_ptr<Core> create(const CoreCreateParams& params) const override {
     return std::make_unique<Apple2>(params);
@@ -1147,6 +1558,7 @@ public:
     bindings["Key Repeat"] = "Right Alt";
     bindings["Key 80/40"] = "Insert";
     bindings["Reset"] = "Ctrl+Pause";
+    bindings["P1 Mouse Left"] = "Mouse Left";
     bindings["Button 0"] = "Pad1 A";
     bindings["Button 1"] = "Pad1 B";
     bindings["Button 2"] = "Pad2 A";

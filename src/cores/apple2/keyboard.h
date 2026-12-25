@@ -17,7 +17,7 @@ struct Key {
   const char* name;
   const char* binding;
   std::uint8_t normal, shifted;
-  bool later = false;
+  bool later = false, laser = false; // only on the IIe and later, only on the Laser 128
 };
 
 inline constexpr Key kKeys[] = {
@@ -77,7 +77,37 @@ inline constexpr Key kKeys[] = {
     {"Right", "Right", 21, 21},
     {"Up", "Up", 11, 11, true},
     {"Down", "Down", 10, 10, true},
+    {"F1", "F1", 0, 0, true, true},
+    {"F2", "F2", 1, 1, true, true},
+    {"F3", "F3", 2, 2, true, true},
+    {"F4", "F4", 3, 3, true, true},
+    {"F5", "F5", 4, 4, true, true},
+    {"F6", "F6", 5, 5, true, true},
+    {"F7", "F7", 6, 6, true, true},
+    {"F8", "F8", 7, 7, true, true},
+    {"F9", "F9", 12, 12, true, true},
+    {"F10", "F10", 24, 24, true, true},
+    {"Break", "End", 3, 3, true, true},
+    {"Pause", "Home", 19, 19, true, true},
+    {"Pad 0", "Keypad 0", '0', '0', true, true},
+    {"Pad 1", "Keypad 1", '1', '1', true, true},
+    {"Pad 2", "Keypad 2", '2', '2', true, true},
+    {"Pad 3", "Keypad 3", '3', '3', true, true},
+    {"Pad 4", "Keypad 4", '4', '4', true, true},
+    {"Pad 5", "Keypad 5", '5', '5', true, true},
+    {"Pad 6", "Keypad 6", '6', '6', true, true},
+    {"Pad 7", "Keypad 7", '7', '7', true, true},
+    {"Pad 8", "Keypad 8", '8', '8', true, true},
+    {"Pad 9", "Keypad 9", '9', '9', true, true},
+    {"Pad .", "Keypad .", '.', '.', true, true},
+    {"Pad /", "Keypad /", '/', '/', true, true},
+    {"Pad *", "Keypad *", '*', '*', true, true},
+    {"Pad -", "Keypad -", '-', '-', true, true},
+    {"Pad +", "Keypad +", '+', '+', true, true},
 };
+// The keys that every model but the Laser 128 stops at.
+inline constexpr std::size_t kAppleKeys = 56;
+static_assert(!kKeys[kAppleKeys - 1].laser && kKeys[kAppleKeys].laser);
 
 // The Pravetz 82 and 8M: the letters of KOI-7, whose Cyrillic capitals are 32 codes above the Latin letters they sound
 // like. The 82's plain keys give Cyrillic and its white LAT keys Latin; the 8M's plain keys give Latin and its KIR keys
@@ -248,7 +278,7 @@ inline std::vector<emu::KeyboardRow> pravetz_keyboard_rows(bool pravetz_82) {
 
 inline std::string key_name(std::string_view key) { return "Key " + std::string(key); }
 
-inline std::vector<emu::KeyboardRow> keyboard_rows(bool later) {
+inline std::vector<emu::KeyboardRow> keyboard_rows(bool later, bool laser = false) {
   const auto make = [](std::initializer_list<const char*> names) {
     emu::KeyboardRow row;
     for (const std::string_view name : names) {
@@ -273,6 +303,20 @@ inline std::vector<emu::KeyboardRow> keyboard_rows(bool later) {
     }
     return row;
   };
+  if (laser) {
+    // (as a photograph of one shows it; the pad's ENTER is on RETURN's line)
+    return {make({"Reset", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "80/40"}),
+            make({"Esc", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "Minus", "Equals", "Delete", "Pad *", "Pad /",
+                  "Pause", "Break"}),
+            make({"Tab", "Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P", "Left Bracket", "Right Bracket", "Backslash",
+                  "Pad 7", "Pad 8", "Pad 9", "Pad -"}),
+            make({"Ctrl", "A", "S", "D", "F", "G", "H", "J", "K", "L", "Semicolon", "Quote", "Return", "Pad 4", "Pad 5",
+                  "Pad 6", "Pad +"}),
+            make({"Shift", "Z", "X", "C", "V", "B", "N", "M", "Comma", "Period", "Slash", "Shift", "Pad 1", "Pad 2",
+                  "Pad 3", "Return"}),
+            make({"Caps Lock", "Backquote", "Open Apple", "Space", "Closed Apple", "Left", "Right", "Down", "Up",
+                  "Pad 0", "Pad ."})};
+  }
   if (later) {
     return {
         make({"Esc", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "Minus", "Equals", "Delete", "Reset"}),

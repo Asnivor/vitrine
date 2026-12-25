@@ -7,7 +7,8 @@ The Apple II, II+, IIe, enhanced IIe and all four IIc ROM revisions run their or
 firmware and answer BASIC input. The original II powers up in the Monitor. Enter
 `E000G` and Return to reach Integer BASIC. The slot 6 Disk II card and the IIc's
 built-in controller can search for a bootable disk. The original Monitor starts
-slot 6 with `C600G`. Use Ctrl+Pause for Reset to interrupt an Autostart disk search
+slot 6 with `C600G`. The IIc has its mouse, serial ports and memory expansion, and VTech's
+Laser 128, 128EX and 128EX/2 run with their own ROMs. Use Ctrl+Pause for Reset to interrupt an Autostart disk search
 and enter BASIC. Disabling the Disk II card lets the II+ and IIe boot straight
 to Applesoft. Real DOS 3.3 and ProDOS media boot, list their catalogs and save a
 BASIC program through the Disk II bitstream.
@@ -23,6 +24,9 @@ BASIC program through the Disk II bitstream.
 | IIe | NMOS 6502 | 128K | IIe Monitor and Applesoft, extended 80-column RAM |
 | Enhanced IIe | CMOS 65C12 model of the 65C02 | 128K | Enhanced Monitor and Applesoft, extended 80-column RAM and MouseText |
 | IIc | CMOS 65C12 model of the 65C02 | 128K | ROM 255, 0, 3 or 4, MouseText and built-in disk bootstrap |
+| Laser 128 | 65C02 at 1.02 MHz | 128K | VTech's ROM and Microsoft's BASIC, five versions for the first hardware and three for the later |
+| Laser 128EX | 65C02 at 1.02, 2.39 or 3.58 MHz | 128K | ROM 4.5 or 6.0 |
+| Laser 128EX/2 | as the EX | 128K | ROM 6.1, with a clock and a control panel |
 
 The NTSC clock is 157,500,000/11 Hz. Each line has 64 CPU cycles of 14 master
 ticks and one of 16. A frame is 262 lines, giving exactly 157,500,000/2,628,384 Hz
@@ -42,6 +46,41 @@ require two odd-switch reads. The IIe and IIc add separate auxiliary read and
 write selection, auxiliary zero page and stack, 80STORE and PAGE2 overrides and
 internal slot ROMs. The IIc adds the $C028 ROM bank latch and the IWM mode and
 status behaviour used on startup.
+
+## The IIc's ports
+
+`ports.h` has what the IIc and the Laser 128 have built in where a IIe takes cards, after MAME's `apple2e.cpp`:
+
+- **Mouse.** Its movement lines, their interrupts and edges ($C040-$C043, $C048, $C058-$C05F behind IOUDIS, which the IIc's
+  firmware also sets and clears at $C078 and $C079), and its button at $C063. Apple II Desktop's pointer follows it.
+- **Vertical blanking interrupt**, latched at $C019 and cleared at $C070.
+- **Serial ports**, two 6551s in slots 1 and 2. Port 1 has a printer; nothing is on port 2. Apple's firmware sends text with
+  its eighth bit set, which the ImageWriter ignores until told otherwise by ESC Z, so ours does too.
+- **40/80 switch** at $C060, and the keyboard switch.
+- **Memory expansion**, 256K to 1 MB, for ROMs 3 and 4. ProDOS makes it a RAM disk, and Desktop copies itself there.
+
+## Laser 128
+
+`laser128.h`, after MAME's `apple2e.cpp` and `bus/a2bus/laser128.cpp`. VTech's IIc compatible of 1986 has its own ROM (32K:
+the system's half, then the ports' firmware in slots like a IIe's), and these differ from the IIc:
+
+- **Keyboard.** From ROM 4.1 the keyboard's own processor, an 8048, runs its real program: the function keys, number pad, Caps
+  Lock with its lamp, repeat and the Dvorak switch are its work. It starts in small letters: press Caps Lock for BASIC. The
+  first hardware's keyboard has no dump, so the IIe's encoder stands in.
+- **40/80 switch.** At 40, the ROM hides its 80-column firmware and `PR#3` finds nothing. Ours starts at 80.
+- **Printer.** A switch chooses the parallel port or serial port 1 (the Printer setting). Both print with `PR#1`.
+- **Memory expansion** in slot 5, from ROM 4.1.
+- **EX speeds.** 1, 2 or 3 held at power-on, or $C074, chooses the speed. Slots 1, 2 and 6 and a turning drive hold it at
+  1 MHz, the slots for 52 ms after each access.
+- **EX/2.** Hold P at power-on for its control panel: ports, mouse, boot slot, speed, date and time. Its clock (an MSM6242 at
+  $C078) starts at 10:17 on 11 January 1989, not today, so that a recording plays back. ROM 6.1 chooses its bank for slot 7
+  by a write to $C0ED while the drive is off, not to $CFF8 as MAME has it; without that the panel shows no clock and its
+  sixth page doesn't open.
+
+Tried by eye: DOS 3.3 and `CATALOG` on all three, Apple II Desktop with mouse and RAM disk, Choplifter, Karateka, Airheart
+(double hi-res), Championship Lode Runner, and Aztec and Karateka from protected originals. Choplifter's protected
+original stops at its loader on the Laser 128, though it runs on the IIe and IIc. The GEOS disk of TOSEC's set stops in the
+Monitor on the IIc and the Laser alike.
 
 ## Pravetz 82 and 8M
 
@@ -75,6 +114,7 @@ verified SHA-1s and requirements are declared in [firmware.h](../src/cores/apple
 | Enhanced IIe | `apple2e_apple2ee_342-0304-a.e10`, `apple2e_apple2ee_342-0303-a.e8`, `apple2e_apple2ee_342-0265-a.chr` |
 | IIc | `apple2c_a2c.128`, `apple2c_apple2c0_3420033a.256`, `apple2c_apple2c3_342-0445-a.256`, `apple2c_apple2c4_3410445b.256`, and the 0265 character image shared with the enhanced IIe |
 | Keyboard | `apple2e_342-0132-c.e12` (same dump on IIc) and `apple2e_apple2ee_341-0132-d.e12`. Declared for reference. Named keys supply the keyboard encoder's ASCII. |
+| Laser 128 | `laser 128 *.bin` (860801, 860915, 2.9, 3.0, 3.3, 4.1, 4.2, 4.3), `laser 128ex v4.5 880301.bin`, `laser 128ex v6.0 890214.bin`, `laser 128ex2 rom version 6.1.bin`, the character ROM `laser 128 video rom vt27-0706-0.bin` and the keyboard's 8048, `p8048ah-1114_27-0703-00-00.bin` |
 | Disk II | `a2diskii_341-0027-a.p5` (optional slot 6 card), and `a2diskii_341-0028-a.rom`, the logic state sequencer PROM. The sequencer is optional: without it the controller keeps its approximate bit model and warns once. The IIc's IWM is out of scope. |
 | Programmer's Aid #1 | `apple2_341-0016-00.d0` (optional on the original II) |
 
@@ -82,9 +122,13 @@ verified SHA-1s and requirements are declared in [firmware.h](../src/cores/apple
 
 | Setting | Choices |
 | --- | --- |
-| Model | II, II+, Pravetz 82, Pravetz 8M, IIe, Enhanced IIe, IIc |
+| Model | II, II+, Pravetz 82, Pravetz 8M, IIe, Enhanced IIe, IIc, Laser 128, Laser 128EX, Laser 128EX/2 |
 | Memory | Automatic, 16K/32K/48K/64K on the II and II+, or 64K/128K on the IIe. The 64K IIe has the standard 1K 80-column card. The IIc uses 128K. |
 | IIc ROM revision | 255 (default), 0, 3, 4 |
+| Laser 128 ROM | Automatic (the latest), or each version |
+| Character set, Keyboard layout | The Laser 128's: American or French; Standard or Alternate (Dvorak) |
+| Printer | The Laser 128's: Parallel or Serial |
+| Memory expansion | None, 256K to 1024K: IIc with ROM 3 or 4, Laser 128 from ROM 4.1 |
 | Disk II card | On by default. The IIc uses its internal controller. |
 | Programmer's Aid #1 | Off by default. Optional $D000 ROM on the original II. |
 | Colour | NTSC, Green, Amber, White. Cosmetic. |
@@ -124,6 +168,14 @@ as CSW. The shared formats and controller have their own tests.
 With the sequencer PROM, the controller reads and writes nibbles exactly as the card does, weak bits
 are deterministic across a savestate, the WOZ originals still boot and DOS 3.3 and ProDOS still write.
 
+`laser128_tests.cpp` (tag `[laser128]`) covers the mouse's lines, the memory expansion, the serial printer's eighth bit, the
+slots' shared ROM, the EX's speeds, the EX/2's clock and control panel, every family's start-up title, BASIC typed through the
+real keyboard processor and printed on both ports, and state replay.
+
+`tests/roms/apple2/` is our own test ROM for all ten models, with letters and a keyboard program of ours, so these run without
+Apple's or VTech's ROMs: 14 cases of RAM, language card, auxiliary RAM, soft switches, speeds, slots, interrupts, serial chip,
+memory expansion, clock, pictures and every key.
+
 `pravetz_tests.cpp` (tag `[pravetz]`) covers the key codes, the on-screen keyboards, the Cyrillic banner, a typed line and a
 Cyrillic string, state replay, and DOS 3.3 booting and `CATALOG` on both machines.
 
@@ -142,11 +194,13 @@ completed 300 frames with local firmware.
 Hardware references are Jim Sather's *Understanding the Apple II* and *Understanding
 the Apple IIe*, Apple's *Apple IIe Technical Reference Manual* and *Apple IIc Technical
 Reference Manual*, and Worth and Lechner's *Beneath Apple DOS*. The books remain
-copyright their respective holders. The implementation is original Vitrine code.
+copyright their respective holders. The implementation is original Vitrine code, but for `ports.h` and `laser128.h`, which
+are derived from MAME's `apple2e.cpp` and `bus/a2bus/laser128.cpp` (BSD-3-Clause). The Laser 128 follows VTech's *Laser
+128/128EX/128EX2 User's Guide* (1989) and its ROMs.
 The [WOZ specification](https://applesaucefdc.com/woz/reference2/) defines the image
 container. The local firmware dumps use MAME's set layout and remain separate.
 The Pravetz 82's letter positions follow AppleWin's `source/Pravets.cpp` and character bitmap (GPL-2.0-or-later). No other
-MAME or AppleWin source was incorporated. The Pravetz keyboards are from photographs on Wikimedia Commons.
+AppleWin source was incorporated. The Pravetz keyboards are from photographs on Wikimedia Commons.
 
 ## Decisions
 
@@ -181,12 +235,14 @@ MAME or AppleWin source was incorporated. The Pravetz keyboards are from photogr
   writing back to WOZ tracks (their recorded cell time is not the sequencer's bit
   time), and WOZ FLUX chunks, which are rejected. Extend filesystem reporting and
   IIc disk-boot coverage.
-- Complete the IIc ports beyond the boot requirements. Compare the hardware
+- The IIc and Laser 128: nothing is connected to the modem port. Not built: 3.5-inch drives (SmartPort, the EX/2's own),
+  the Laser's expansion slot, the first Laser hardware's keyboard. Choplifter's original on the Laser 128.
+- Compare the hardware
   keyboard encoder's punctuation and repeat behaviour. Verify WAV and CSW
   playback with commercial tapes. The shared cassette deck allocates a block
   description when a tape starts or changes block.
 - The Pravetz character generators (`pravetz82_chr.bin`, `pravetz8m_chr.bin`), the 8M's Z80 board and the Pravetz 8C.
-- Mockingboard, mouse card, serial and Super Serial Card, printers, ProDOS clocks,
+- For the II to the IIe: Mockingboard, mouse card, serial and Super Serial Card, printers, ProDOS clocks,
   CP/M cards, Videx 80-column card and clones.
 
 ## Review notes (main session, 2026-12-12)

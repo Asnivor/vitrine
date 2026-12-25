@@ -5,7 +5,6 @@ adam
 agat
 amiga
 amstradcpc
-apple2
 apple2gs
 applix
 aquarius

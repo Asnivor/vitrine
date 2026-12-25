@@ -387,6 +387,19 @@ file can also be chosen by hand for any id.
 | `apple2.iie_keyboard` | apple2e_342-0132-c.e12 | optional | no | `apple2e_342-0132-c.e12`, 2048, `12a2e718f5f4acd69b6c33a45a4a940b1440a481`, ideal |
 | `apple2.enhanced_keyboard` | apple2e_apple2ee_341-0132-d.e12 | optional | no | `apple2e_apple2ee_341-0132-d.e12`, 2048, `8e14e85c645187504ec9d162b3ea614a0c421d32`, ideal |
 | `apple2.programmers_aid` | apple2_341-0016-00.d0 | optional | no | `apple2_341-0016-00.d0`, 2048, `c9a81d704dc2f0c3416c20f9c4ab71fedda937ed`, ideal |
+| `apple2.laser128_860801` | laser 128 860801.bin | optional | no | `laser 128 860801.bin`, 32768, `ec163bb6e7e07cb256e0ed0f8d148cf85313e9f9`, ideal |
+| `apple2.laser128_860915` | laser 128 860915.bin | optional | no | `laser 128 860915.bin`, 32768, `8fae95776c3d8a581c621cd258e118b8dfdb0cfd`, ideal |
+| `apple2.laser128_29` | laser 128 v2.9 870203.bin | optional | no | `laser 128 v2.9 870203.bin`, 32768, `d7be7ba05725111354e4bdbaaef620a2a8ea65f7`, ideal |
+| `apple2.laser128_30` | laser 128 v3.0 870320.bin | optional | no | `laser 128 v3.0 870320.bin`, 32768, `087e992548c2e9849d4262a0eb505548f846c7f5`, ideal |
+| `apple2.laser128_33` | laser 128 v3.3 871212.bin | optional | no | `laser 128 v3.3 871212.bin`, 32768, `4e7195b941c51ba83d5ef16e1f78e3f62bccd8cd`, ideal |
+| `apple2.laser128_41` | laser 128 v4.1 870724.bin | optional | no | `laser 128 v4.1 870724.bin`, 32768, `f6dba711f0d727f1d13b0256f10ba62bde6d7f5b`, ideal |
+| `apple2.laser128_42` | laser 128 v4.2 870917.bin | optional | no | `laser 128 v4.2 870917.bin`, 32768, `cbd2f45c923725bfd57f8548e65cc80b13bc18da`, ideal |
+| `apple2.laser128_43` | laser 128 v4.3 871222.bin | optional | no | `laser 128 v4.3 871222.bin`, 32768, `3232f7036a68b996fd4126d5e19e855c4d5c64df`, ideal |
+| `apple2.laser128ex_45` | laser 128ex v4.5 880301.bin | optional | no | `laser 128ex v4.5 880301.bin`, 32768, `8bd5f82a501b1cf9d988c7207da81e514ca254b0`, ideal |
+| `apple2.laser128ex_60` | laser 128ex v6.0 890214.bin | optional | no | `laser 128ex v6.0 890214.bin`, 32768, `64063485fc7bb8c169a84536aad10b5e3cb775a8`, ideal |
+| `apple2.laser128ex2_61` | laser 128ex2 rom version 6.1.bin | optional | no | `laser 128ex2 rom version 6.1.bin`, 32768, `125754c1bd777d4c510f5239b96178c6f2e3236b`, ideal |
+| `apple2.laser128_character` | laser 128 video rom vt27-0706-0.bin | optional | no | `laser 128 video rom vt27-0706-0.bin`, 8192, `693a0a66191465825b8f7b5e746b463f3000e9cc`, ideal |
+| `apple2.laser128_keyboard` | p8048ah-1114_27-0703-00-00.bin | optional | no | `p8048ah-1114_27-0703-00-00.bin`, 1024, `db6e59e3414b535f32d1a719273f6cc9859c05fd`, ideal |
 | `apple2.disk2` | a2diskii_341-0027-a.p5 | optional | no | `a2diskii_341-0027-a.p5`, 256, `d4181c9f046aafc3fb326b381baac809d9e38d16`, ideal |
 | `apple2.disk2_sequencer` | a2diskii_341-0028-a.rom | optional | no | `a2diskii_341-0028-a.rom`, 256, `e5c38009b679757b410809bc09a85008ab83212b`, ideal |
 

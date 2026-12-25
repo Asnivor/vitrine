@@ -1761,6 +1761,15 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
 .osk.apple2 .osk-key.modifier, .osk.apple2e .osk-key.modifier { background-color: #75624c; }
 .osk.apple2 .osk-key.down, .osk.apple2e .osk-key.down { background-color: #355e9a; border-color: #8aa6de; }
 
+/* The Laser 128's: cream keys with small dark legends, the working ones grey-brown. */
+.osk.laser128 { background-color: #cdc6adf5; border-color: #97907a; }
+.osk.laser128 .osk-row { height: 46dp; }
+.osk.laser128 .osk-key { background-color: #ece8d8; border: 1dp #a9a28c; border-radius: 3dp; color: #26262a; }
+.osk.laser128 .osk-label { color: #26262a; }
+.osk.laser128 .osk-key.modifier { background-color: #aaa28a; border-color: #7d765f; }
+.osk.laser128 .osk-key:hover { background-color: #fbf8ec; }
+.osk.laser128 .osk-key.down { background-color: #355e9a; border-color: #8aa6de; }
+
 /* The Apple IIGS's ADB keyboard (cores/apple2gs/keyboard.cpp): platinum, every key the same colour with small dark
    legends, the words lower case. */
 .osk.apple2gs { background-color: #c9c5b8f2; border-color: #a5a194; }
