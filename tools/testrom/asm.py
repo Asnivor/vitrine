@@ -6,7 +6,7 @@
 
 One instruction a line; `;` starts a comment; `name:` is a label, `.name` one local to the last full label.
 Directives: cpu, org, equ (name equ value), db, dw, dwbe, ds (count[, byte]), align, include, font.
-`font stride[, inverse][, mirror][, tall]` puts our 64 letters (tests/roms/common/font.asm) there, `stride` bytes each.
+`font stride[, inverse][, mirror][, tall][, narrow]` puts our 64 letters (tests/roms/common/font.asm) there, `stride` bytes each.
 inverse: ones for the paper; mirror: bit 0 for the leftmost dot; tall: every line twice.
 Numbers: 10, $1F, 0x1F, %1010, 'A'. Expressions: Python's operators, `$` alone for the current address, lo(x), hi(x).
 The output runs from the first org to the last byte. Each processor's instructions are in cpu_<name>.py.
@@ -152,13 +152,15 @@ class Assembler:
 
     def font(self, args):
         stride, marks = self.value(args[0]), {a.lower() for a in args[1:]}
-        if marks - {"inverse", "mirror", "tall"}:
-            raise AsmError("font takes a stride, inverse, mirror and tall")
+        if marks - {"inverse", "mirror", "tall", "narrow"}:
+            raise AsmError("font takes a stride, inverse, mirror, tall and narrow")
         letters, out = our_letters(), []
         for at in range(0, len(letters), 8):
             rows = letters[at:at + 8]
             if "tall" in marks:
                 rows = [row for row in rows for _ in range(2)]
+            if "narrow" in marks:  # five dots in the bits 0 to 4
+                rows = [row >> 2 for row in rows]
             if len(rows) > stride:
                 raise AsmError(f"a letter of {len(rows)} bytes doesn't fit in {stride}")
             rows += [0] * (stride - len(rows))

@@ -40,16 +40,6 @@ that starts with $CB or $ED. The machines with a serial terminal have a ROM for 
 `--lanes` puts the even bytes first and then the odd ones, for a 68000's two ROMs (`lisa/lisa.asm`) or an 80186's
 (`nimbus/nimbus.asm`).
 
-`tools/testrom/asm.py` has a file for each processor (`cpu_z80.py`, `cpu_6502.py`, `cpu_65c02.py`, `cpu_6800.py`, `cpu_6809.py`,
-`cpu_8086.py`, which has the 80186's instructions too, `cpu_68000.py`, `cpu_mcs48.py` with the UPI-41's, `cpu_cop400.py`, `cpu_z8000.py`); add one for a new processor. A source without a `cpu` line is a table, such as a PROM's (`lisa/proms.asm`).
-`tools/testrom/asm.py` has a file for each processor (`cpu_z80.py`, `cpu_6502.py`, `cpu_6809.py`,
-`cpu_68000.py`, `cpu_mcs48.py`, `cpu_cop400.py`, `cpu_z8000.py`,
-`cpu_6800.py`, `cpu_f8.py`); add one for a new processor. A source without a `cpu` line is a table, such as a PROM's (`lisa/proms.asm`).
-The `font` directive puts our letters into a character ROM, whichever way round its dots are (`laser500/laser500.asm`).
-
-`tools/testrom/asm.py` has a file for each processor (`cpu_z80.py`, `cpu_6502.py`, `cpu_6800.py`, `cpu_6809.py`,
-`cpu_68000.py`, `cpu_mcs48.py`, `cpu_cop400.py`, `cpu_z8000.py`, `cpu_arm.py`); add one for a new processor. A source without a `cpu` line is a table, such as a PROM's (`lisa/proms.asm`).
-`cpu_68000.py`, `cpu_mcs48.py`, `cpu_cop400.py`, `cpu_z8000.py`, `cpu_8080.py`,
-`cpu_scmp.py`, `cpu_2650.py`); add one for a new processor. A source without a `cpu` line is a table, such as a PROM's (`lisa/proms.asm`).
-`tools/testrom/asm.py` has a file for each processor (`cpu_z80.py`, `cpu_6502.py`, `cpu_65ce02.py`, `cpu_6800.py`, `cpu_6809.py`,
-`cpu_68000.py`, `cpu_mcs48.py`, `cpu_cop400.py`, `cpu_z8000.py`); add one for a new processor. A source without a `cpu` line is a table, such as a PROM's (`lisa/proms.asm`).
+`tools/testrom/asm.py` has a file for each processor (`tools/testrom/cpu_*.py`: the 8086's has the 80186's instructions too, the
+MCS-48's the UPI-41's); add one for a new processor. A source without a `cpu` line is a table, such as a PROM's
+(`lisa/proms.asm`). The `font` directive puts our letters into a character ROM, whichever way round its dots are (`laser500/laser500.asm`).
