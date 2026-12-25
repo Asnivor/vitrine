@@ -2555,6 +2555,15 @@ The Mk 1 needs ROS 1.2B and the three BASIC chips. Their dumps hold the same 8K 
 | `xerox820.bigboard` | Big Board monitor (U67) | optional | no | `bigboard.u67`, 2048, `d51a2cbd0aae80315bda9530275aabfe8305364e`, ideal |
 | `xerox820.bigboard_font` | Big Board character ROM (U73) | optional | no | `bigboard.u73`, 2048, `7ec73670a4d9d6421a5d6a4c4edc8b7c87923f6c`, ideal |
 
+## Iskra Delta Partner (`idpartner`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `idpartner.wfg` | Partner WF/G start-up ROM | **required** | no | `partnerwfg.e51`, 2048, `22b23969d38cf2b400be0042dbdd6f8cff2536be`, ideal |
+| `idpartner.fg` | Partner 1F/G and 2F/G start-up ROM | for the 2F/G | no | `partner1fg.e51`, 2048, `05379c75d6ceb338e49958576f3a1c844f202a00`, ideal |
+| `idpartner.font` | Partner graphics card character ROM | **required** | no | `gdp_chgi.ic46`, 4096, `7c7c2d855fdfb90c86ed47c1b33c354c922ed4d0`, ideal |
+| `idpartner.gdpfont` | Thomson EF9365/EF9367 character ROM | **required** | no | `charset_ef9365.rom`, 480, `0f9a64d217a0f7f04ee0720d49c5b680ad0ae359`, ideal |
+
 ## RC702 Piccolo (`rc702`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

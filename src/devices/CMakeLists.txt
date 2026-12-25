@@ -302,6 +302,8 @@ add_library(vitrine_devices STATIC
   storage/ide/ide_channel.h
   storage/scsi/bus_disk/scsi_bus_disk.cpp
   storage/scsi/bus_disk/scsi_bus_disk.h
+  storage/scsi/xebec_s1410/xebec_s1410.cpp
+  storage/scsi/xebec_s1410/xebec_s1410.h
   storage/scsi/ncr5380/ncr5380.cpp
   storage/scsi/ncr5380/ncr5380.h
   storage/floppy/media/hard_sector_disk.cpp
@@ -820,6 +822,10 @@ target_sources(vitrine_devices PRIVATE
   storage/tape/recording/tape_recording.h
   video/upd7227/upd7227.cpp
   video/upd7227/upd7227.h
+  video/ef9367/ef9367.cpp
+  video/ef9367/ef9367.h
+  video/scn2674/scn2674.cpp
+  video/scn2674/scn2674.h
   video/i8275/i8275.cpp
   video/i8275/i8275.h
   io/i8257/i8257.cpp
@@ -1269,6 +1275,9 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/video/upd7227/tests/upd7227_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/upd7759/tests/upd7759_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/recording/tests/tape_recording_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/ef9367/tests/ef9367_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/scn2674/tests/scn2674_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/scsi/xebec_s1410/tests/xebec_s1410_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/i8275/tests/i8275_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8257/tests/i8257_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/rp5c15/tests/rp5c15_tests.cpp

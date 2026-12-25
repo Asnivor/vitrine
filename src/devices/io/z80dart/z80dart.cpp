@@ -24,12 +24,12 @@ std::uint8_t Z80Dart::rr0(const Channel& c) const {
   v |= c.rx_full ? 0x01 : 0;
   v |= !c.tx_full ? 0x04 : 0;
   if (c.ext_pending) {
-    v |= c.ext_latched & 0x38;  // the status as it was when it changed, until "reset ext/status interrupts"
+    v |= c.ext_latched & 0x38; // the status as it was when it changed, until "reset ext/status interrupts"
   } else {
     v |= (c.dcd ? 0x08 : 0) | (c.ri ? 0x10 : 0) | (c.cts ? 0x20 : 0);
   }
   if (&c == &ch_[0] && highest() >= 0) {
-    v |= 0x02;  // (channel A's RR0: an interrupt pending in the chip)
+    v |= 0x02; // (channel A's RR0: an interrupt pending in the chip)
   }
   return v;
 }
@@ -39,9 +39,9 @@ int Z80Dart::char_pulses(const Channel& c) const {
   const int data = kData[(c.wr[5] >> 5) & 3];
   const int parity = (c.wr[4] & 1) != 0 ? 1 : 0;
   if ((c.wr[4] & 0x0C) == 0) {
-    return data + parity;  // an SIO's synchronous modes: a clock a bit, and nothing round the character
+    return data + parity; // an SIO's synchronous modes: a clock a bit, and nothing round the character
   }
-  const int stop2 = ((c.wr[4] >> 2) & 3) == 3 ? 4 : ((c.wr[4] >> 2) & 3) == 2 ? 3 : 2;  // in half bits
+  const int stop2 = ((c.wr[4] >> 2) & 3) == 3 ? 4 : ((c.wr[4] >> 2) & 3) == 2 ? 3 : 2; // in half bits
   static constexpr int kDivisor[4] = {1, 16, 32, 64};
   const int divisor = kDivisor[(c.wr[4] >> 6) & 3];
   return ((2 * (1 + data + parity) + stop2) * divisor + 1) / 2;
@@ -59,7 +59,7 @@ void Z80Dart::start_tx(Channel& c) {
   c.tx_shifting = true;
   c.all_sent = false;
   c.tx_count = char_pulses(c);
-  c.tx_int = true;  // the buffer is empty again
+  c.tx_int = true; // the buffer is empty again
 }
 
 std::uint8_t Z80Dart::read(int channel, bool control) {
@@ -73,16 +73,19 @@ std::uint8_t Z80Dart::read(int channel, bool control) {
       c.rx_behind[0] = c.rx_behind[1];
       --c.rx_behind_count;
       c.rx_full = true;
-      c.rx_int = ((c.wr[1] >> 3) & 3) >= 2;  // it asks again for each
+      c.rx_int = ((c.wr[1] >> 3) & 3) >= 2; // it asks again for each
     }
     return v;
   }
   const auto pointer = c.pointer;
   c.pointer = 0;
   switch (pointer) {
-  case 1: return static_cast<std::uint8_t>((c.all_sent ? 0x01 : 0) | 0x06 | (c.rx_overrun ? 0x20 : 0));
-  case 2: return ch(channel) == 1 ? vector_now() : 0xFF;
-  default: return rr0(c);
+  case 1:
+    return static_cast<std::uint8_t>((c.all_sent ? 0x01 : 0) | 0x06 | (c.rx_overrun ? 0x20 : 0));
+  case 2:
+    return ch(channel) == 1 ? vector_now() : 0xFF;
+  default:
+    return rr0(c);
   }
 }
 
@@ -100,7 +103,7 @@ void Z80Dart::write(int channel, bool control, std::uint8_t value) {
   if (c.pointer != 0) {
     c.wr[c.pointer] = value;
     if (c.pointer == 5 && (value & 0x08) != 0 && c.tx_full && !c.tx_shifting) {
-      start_tx(c);  // transmit enabled with a character waiting
+      start_tx(c); // transmit enabled with a character waiting
     }
     c.pointer = 0;
     return;
@@ -108,26 +111,35 @@ void Z80Dart::write(int channel, bool control, std::uint8_t value) {
   c.wr[0] = value;
   c.pointer = static_cast<std::uint8_t>(value & 7);
   switch ((value >> 3) & 7) {
-  case 2:  // reset external/status interrupts: the latch follows the lines again
+  case 2: // reset external/status interrupts: the latch follows the lines again
     c.ext_pending = false;
     break;
-  case 3: {  // channel reset
+  case 3: { // channel reset. The vector stays: the Partner's system resets channel B after it has set it.
     const bool cts = c.cts, dcd = c.dcd, ri = c.ri;
+    const auto vector = c.wr[2];
     c = Channel{};
+    c.wr[2] = vector;
     c.cts = cts;
     c.dcd = dcd;
     c.ri = ri;
     break;
   }
-  case 4: c.rx_first = true; break;  // enable the interrupt on the next character received
-  case 5: c.tx_int = false; break;    // reset the transmit interrupt pending
-  case 6: c.rx_overrun = false; break;  // error reset
+  case 4:
+    c.rx_first = true;
+    break; // enable the interrupt on the next character received
+  case 5:
+    c.tx_int = false;
+    break; // reset the transmit interrupt pending
+  case 6:
+    c.rx_overrun = false;
+    break; // error reset
   case 7:
     if (ch(channel) == 0) {
-      reti();  // return from interrupt (channel A)
+      reti(); // return from interrupt (channel A)
     }
     break;
-  default: break;
+  default:
+    break;
   }
 }
 
@@ -150,16 +162,16 @@ void Z80Dart::clock(int channel) {
 void Z80Dart::receive(int channel, std::uint8_t byte) {
   auto& c = ch_[ch(channel)];
   if ((c.wr[3] & 0x01) == 0) {
-    return;  // the receiver is off
+    return; // the receiver is off
   }
   if (c.rx_full && receive_fifo_) {
     if (c.rx_behind_count == c.rx_behind.size()) {
-      c.rx_overrun = true;  // the last to come takes the place of the one before it
+      c.rx_overrun = true; // the last to come takes the place of the one before it
       --c.rx_behind_count;
     }
     c.rx_behind[c.rx_behind_count] = byte;
     ++c.rx_behind_count;
-    return;  // the interrupt for the first is still there, or it was read and this one asks then
+    return; // the interrupt for the first is still there, or it was read and this one asks then
   }
   if (c.rx_full) {
     c.rx_overrun = true;
@@ -208,10 +220,14 @@ void Z80Dart::set_ri(int channel, bool active) {
 bool Z80Dart::asking(int channel, Source s) const {
   const auto& c = ch_[ch(channel)];
   switch (s) {
-  case kRx: return c.rx_int && ((c.wr[1] >> 3) & 3) != 0;
-  case kTx: return c.tx_int && (c.wr[1] & 0x02) != 0;
-  case kExt: return c.ext_pending && (c.wr[1] & 0x01) != 0;
-  default: return false;
+  case kRx:
+    return c.rx_int && ((c.wr[1] >> 3) & 3) != 0;
+  case kTx:
+    return c.tx_int && (c.wr[1] & 0x02) != 0;
+  case kExt:
+    return c.ext_pending && (c.wr[1] & 0x01) != 0;
+  default:
+    return false;
   }
 }
 
@@ -231,7 +247,7 @@ bool Z80Dart::interrupt_request() const { return !in_service_ && highest() >= 0;
 std::uint8_t Z80Dart::vector_now() const {
   const auto base = ch_[1].wr[2];
   if ((ch_[1].wr[1] & 0x04) == 0) {
-    return base;  // (status doesn't affect the vector)
+    return base; // (status doesn't affect the vector)
   }
   // V3-V1: B's transmit 0, status 1, receive 2, special 3; A's 4-7; nothing pending reads 3
   static constexpr std::uint8_t kCode[4] = {2, 0, 1, 3};

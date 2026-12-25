@@ -119,6 +119,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/attache/tests/attache_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/v1050/tests/v1050_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/rc702/tests/rc702_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/idpartner/tests/idpartner_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/bondwell/tests/bondwell_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/m20/tests/m20_board_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/m20/tests/m20_tests.cpp

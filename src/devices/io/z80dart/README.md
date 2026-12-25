@@ -17,7 +17,7 @@ Vitrine's own, written from Zilog's *Z80 DART Product Specification* and the *Z8
   (receive enable), WR4 (clock mode, stop bits, parity), WR5 (transmit enable, bits per character). RR0 (receive
   character available, interrupt pending on channel A, transmit buffer empty, DCD, RI, CTS: latched while an
   external/status interrupt is pending), RR1 (all sent, overrun), RR2 (channel B: the vector, modified when the
-  status affects it).
+  status affects it). A channel reset clears the channel's registers but not the vector.
 - **Timing:** the machine calls `clock(channel)` for each pulse of the channel's clock; a character goes out after
   (start + data + parity + stop bits) x the clock mode's divisor pulses, to a listener. The transmit buffer and the
   shift register are separate: a second character waits in the buffer.

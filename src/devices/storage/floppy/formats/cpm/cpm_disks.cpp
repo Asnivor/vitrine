@@ -95,6 +95,8 @@ constexpr auto kFormats = std::to_array<CpmDiskFormat>({
      .block = 2048, .entries = 128},
     {.id = "v1050-ds", .name = "Visual 1050, two sides", .machines = "v1050", .cylinders = 80, .sides = 2,
      .order = kQx10Order, .reserved_tracks = 2, .block = 2048, .entries = 128},
+    {.id = "idpartner", .name = "Iskra Delta Partner", .machines = "idpartner", .cylinders = 73, .sides = 2,
+     .sectors = 18, .sector_size = 256, .reserved_tracks = 2, .block = 2048, .entries = 128},
     {.id = "bondwell-2", .name = "Bondwell 2", .machines = "bondwell2", .cylinders = 80, .sectors = 18,
      .sector_size = 256, .first_sector = 0, .order = kBondwell12Order, .reserved_tracks = 2, .block = 2048,
      .entries = 128},

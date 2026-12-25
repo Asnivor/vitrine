@@ -290,6 +290,7 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("Otrona Attache/x.imd", bytes("")) == "attache");
   CHECK(first("Visual 1050/x.imd", bytes("")) == "v1050");
   CHECK(first("RC702 Piccolo/x.imd", bytes("")) == "rc702");
+  CHECK(first("Iskra Delta Partner/x.imd", bytes("")) == "idpartner");
   CHECK(first("Bondwell 12/x.imd", bytes("")) == "bondwell");
   CHECK(first("g/x.com", bytes("")).empty());
   // a game's own folder names no machine

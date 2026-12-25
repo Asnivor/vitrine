@@ -584,6 +584,8 @@ constexpr FolderWord kFolders[] = {
     {"xerox 820", "xerox820"},
     {"zorba", "zorba"},
     {"otrona attache", "attache"}, {"visual 1050", "v1050"},
+    {"iskra delta", "idpartner"},
+    {"idpartner", "idpartner"},
     {"rc703", "rc702", "rc703"},
     {"rc702", "rc702"},
     {"bondwell 2", "bondwell", "bw2"},

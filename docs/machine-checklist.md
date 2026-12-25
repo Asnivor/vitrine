@@ -226,7 +226,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 
 | Done | Machine | Verdict | Firmware | Software | Documents | What we have for it |
 |---|---|---|---|---|---|---|
-| [ ] | Iskra Delta Partner | **ready** | yes, preliminary (`partner1fg`, `partnerw`, `partnerwfg`), and on archive.org | yes: CP/M hard disk with applications ([Horvat](https://matejhorvat.si/en/slocomp/delta/partner/index.htm)), new games ([GitHub](https://github.com/tstih/idp-sw)) | yes: [a thesis on emulating it](https://www.matejhorvat.si/en/mhthesis.pdf) | the Z80, SIO, EF9367 |
+| [x] | Iskra Delta Partner | **ready** | yes, preliminary (`partner1fg`, `partnerw`, `partnerwfg`), and on archive.org | yes: CP/M hard disk with applications ([Horvat](https://matejhorvat.si/en/slocomp/delta/partner/index.htm)), new games ([GitHub](https://github.com/tstih/idp-sw)) | yes: [a thesis on emulating it](https://www.matejhorvat.si/en/mhthesis.pdf) | the Z80, SIO, EF9367 |
 | [ ] | Pyldin 601 | **ready** | yes, works (`pyl601`) | yes: 15 disks (MAME) | yes: [technical text](https://jkfs.petrsu.ru/~yura/pyldin/document/pyl_tex.htm), [free emulator](https://github.com/pdaxrom/pyldin601) | the 6800, 6845, uPD765 |
 | [ ] | HC-85 to HC-91 | **ready** | yes, work (`hc85`...) | yes: the Spectrum's, and CP/M disks | yes: manuals and port lists ([Chirtoaca](https://sites.google.com/site/georgechirtoaca/documentation)) | the `zxspectrum` core: new models |
 | [ ] | TIM-011 | good, with a gap | yes, preliminary (`tim011`) | part: one system disk is said to survive, and newly built programs | yes: magazines, z88dk's page | the HD64180 (Z180) is new |

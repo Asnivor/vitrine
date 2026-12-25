@@ -22,11 +22,11 @@ struct Line {
 };
 
 void setup(Z80Dart& d, Line& line) {
-  d.set_transmit_listener([](void* c, int channel, std::uint8_t b) { static_cast<Line*>(c)->sent.push_back(channel * 256 + b); },
-                          &line);
-  d.write(0, true, 0x04);  // WR4: x16, 1 stop bit, no parity
+  d.set_transmit_listener(
+      [](void* c, int channel, std::uint8_t b) { static_cast<Line*>(c)->sent.push_back(channel * 256 + b); }, &line);
+  d.write(0, true, 0x04); // WR4: x16, 1 stop bit, no parity
   d.write(0, true, 0x44);
-  d.write(0, true, 0x05);  // WR5: 8 bits, transmit on
+  d.write(0, true, 0x05); // WR5: 8 bits, transmit on
   d.write(0, true, 0x68);
 }
 
@@ -36,17 +36,17 @@ TEST_CASE("Z80 DART: a character takes its bits times the clock mode's pulses", 
   Z80Dart d;
   Line line;
   setup(d, line);
-  CHECK((d.read(0, true) & 0x04) != 0);  // the transmit buffer is empty
+  CHECK((d.read(0, true) & 0x04) != 0); // the transmit buffer is empty
   d.write(0, false, 'A');
   CHECK(d.tx_busy(0));
-  CHECK((d.read(0, true) & 0x04) != 0);  // it went straight to the shift register
-  d.write(0, false, 'B');                 // the next waits in the buffer
+  CHECK((d.read(0, true) & 0x04) != 0); // it went straight to the shift register
+  d.write(0, false, 'B');               // the next waits in the buffer
   CHECK((d.read(0, true) & 0x04) == 0);
   for (int i = 0; i < 159; ++i) {
     d.clock(0);
   }
   CHECK(line.sent.empty());
-  d.clock(0);  // 10 bits x 16
+  d.clock(0); // 10 bits x 16
   REQUIRE(line.sent.size() == 1);
   CHECK(line.sent[0] == 'A');
   for (int i = 0; i < 160; ++i) {
@@ -55,27 +55,27 @@ TEST_CASE("Z80 DART: a character takes its bits times the clock mode's pulses", 
   REQUIRE(line.sent.size() == 2);
   CHECK(line.sent[1] == 'B');
   d.write(0, true, 0x01);
-  CHECK((d.read(0, true) & 0x01) != 0);  // RR1: all sent
+  CHECK((d.read(0, true) & 0x01) != 0); // RR1: all sent
 }
 
 TEST_CASE("Z80 DART: receiving, and the vector as the status affects it", "[z80dart]") {
   Z80Dart d;
   Line line;
   setup(d, line);
-  d.write(1, true, 0x02);  // WR2 (B): the vector
+  d.write(1, true, 0x02); // WR2 (B): the vector
   d.write(1, true, 0x40);
-  d.write(1, true, 0x01);  // WR1 (B): status affects vector
+  d.write(1, true, 0x01); // WR1 (B): status affects vector
   d.write(1, true, 0x04);
-  d.write(0, true, 0x03);  // WR3 (A): receive on
+  d.write(0, true, 0x03); // WR3 (A): receive on
   d.write(0, true, 0xC1);
-  d.write(0, true, 0x01);  // WR1 (A): receive interrupts on every character, transmit interrupts
+  d.write(0, true, 0x01); // WR1 (A): receive interrupts on every character, transmit interrupts
   d.write(0, true, 0x12);
   CHECK_FALSE(d.interrupt_request());
   d.receive(0, 0x55);
   REQUIRE(d.interrupt_request());
-  CHECK(d.vector_peek() == (0x40 | (6 << 1)));  // A's receive
+  CHECK(d.vector_peek() == (0x40 | (6 << 1))); // A's receive
   CHECK(d.acknowledge() == (0x40 | (6 << 1)));
-  CHECK_FALSE(d.interrupt_request());  // in service
+  CHECK_FALSE(d.interrupt_request()); // in service
   CHECK(d.read(0, false) == 0x55);
   d.reti();
   CHECK_FALSE(d.interrupt_request());
@@ -83,9 +83,11 @@ TEST_CASE("Z80 DART: receiving, and the vector as the status affects it", "[z80d
   d.write(0, false, 0x31);
   CHECK(d.interrupt_request());
   CHECK(d.vector_peek() == (0x40 | (4 << 1)));
-  d.write(0, true, 0x28);  // reset the transmit interrupt
+  d.write(0, true, 0x28); // reset the transmit interrupt
   CHECK_FALSE(d.interrupt_request());
-  CHECK(d.read(1, true) == 0x2C);  // (RR0 of B: its buffer empty; DCD and CTS active, nothing plugged in)
+  d.write(1, true, 0x18); // a channel reset leaves the vector as it was
+  CHECK(d.vector_peek() == 0x40);
+  CHECK(d.read(1, true) == 0x2C); // (RR0 of B: its buffer empty; DCD and CTS active, nothing plugged in)
 }
 
 TEST_CASE("Z80 DART: its state round-trips", "[z80dart]") {

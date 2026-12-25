@@ -13,4 +13,5 @@ To be removed when the group is done.
 - [x] `visual1050` (core id `v1050`)
 - [x] `bondwell`
 - [x] `rc702`
-- [ ] `partner`, `ampro`
+- [x] `partner` (`idpartner`)
+- [ ] `ampro`

@@ -65,6 +65,7 @@ and A/V dumps come with every system.
 | Bondwell | Bondwell 2, 12, 14 |
 | Otrona | Attache |
 | Visual Technology | Visual 1050 |
+| Iskra Delta | Partner WF/G and 2F/G |
 | Regnecentralen | RC702 Piccolo (5.25- and 8-inch), RC703 |
 | Texas Instruments | TI-99/4A (and the QI) |
 | Thomson | TO7, TO7/70, MO5 and MO5E |
