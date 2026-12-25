@@ -161,11 +161,14 @@ class Assembler:
                 rows = [row for row in rows for _ in range(2)]
             if "narrow" in marks:  # five dots in the bits 0 to 4
                 rows = [row >> 2 for row in rows]
+            if len(rows) == stride + 1 and not rows[-1]:
+                rows.pop()  # the letters have seven rows
             if len(rows) > stride:
                 raise AsmError(f"a letter of {len(rows)} bytes doesn't fit in {stride}")
             rows += [0] * (stride - len(rows))
             if "mirror" in marks:
-                rows = [int(f"{row:08b}"[::-1], 2) for row in rows]
+                width = 5 if "narrow" in marks else 8
+                rows = [int(f"{row:0{width}b}"[::-1], 2) for row in rows]
             out += [row ^ 0xFF for row in rows] if "inverse" in marks else rows
         return out
 
