@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "cores/apple2/clone_roms.h"
+#include "cores/apple2/firmware_types.h"
 #include "emu/core.h"
 
 #include <algorithm>
@@ -10,42 +12,6 @@
 #include <stdexcept>
 
 namespace vitrine::cores::apple2 {
-
-// In order: the Pravetz 82 and 8M are II+ machines, so everything before the IIe is one.
-// The Laser 128s, compatible with the IIc, come after it.
-enum class Model { II, Plus, Pravetz82, Pravetz8M, IIe, Enhanced, IIc, Laser128, Laser128Ex, Laser128Ex2 };
-inline bool is_laser(Model model) { return model >= Model::Laser128; }
-// Made as the IIc is, with its ports and a disk drive built in, and no cassette.
-inline bool is_compact(Model model) { return model >= Model::IIc; }
-inline bool is_pravetz(Model model) { return model == Model::Pravetz82 || model == Model::Pravetz8M; }
-inline Model model(std::string_view key) {
-  if (key == "II")
-    return Model::II;
-  if (key == "II+")
-    return Model::Plus;
-  if (key == "Pravetz82")
-    return Model::Pravetz82;
-  if (key == "Pravetz8M")
-    return Model::Pravetz8M;
-  if (key == "IIe")
-    return Model::IIe;
-  if (key == "IIc")
-    return Model::IIc;
-  if (key == "Laser128")
-    return Model::Laser128;
-  if (key == "Laser128EX")
-    return Model::Laser128Ex;
-  if (key == "Laser128EX2")
-    return Model::Laser128Ex2;
-  return Model::Enhanced;
-}
-
-struct Rom {
-  const char* id;
-  const char* file;
-  const char* sha1;
-  std::size_t size;
-};
 
 inline constexpr Rom kInteger[] = {
     {"integer_e0", "apple2_341-0001-00.e0", "bf32195efcb34b694c893c2d342321ec3a24b98f", 2048},
@@ -203,6 +169,7 @@ inline std::vector<std::uint8_t> pravetz_character_set(Model model, std::span<co
 
 struct Firmware {
   std::vector<std::uint8_t> system, character, disk, sequencer, keyboard;
+  std::vector<std::uint8_t> chinese; // the China Education Computers' characters
   bool first_laser = false;
 
   Firmware(const emu::CoreCreateParams& params, Model model) : system(0x4000, 0xff) {
@@ -250,6 +217,9 @@ struct Firmware {
     case Model::Laser128Ex2:
       load_laser(params, model);
       return;
+    default:
+      load_clone(params, model);
+      return;
     }
     character = load(params, kCharacter[model < Model::IIe ? 0 : model == Model::IIe ? 1 : 2]);
     if (model < Model::IIe) {
@@ -269,19 +239,95 @@ struct Firmware {
         character = std::move(own);
       }
     }
-    if (!is_compact(model)) {
+    load_disk(params, model);
+  }
+
+private:
+  void load_disk(const emu::CoreCreateParams& params, Model model) {
+    if (is_compact(model) || model == Model::Ace2200 || model == Model::CecM) {
+      return;
+    }
+    if (!is_cec(model)) { // which have its program in their own ROM
       disk = load(params, kDisk, false);
       if (disk.empty() && params.message) {
         params.message("Disk II boot PROM is missing. Slot 6 firmware is unavailable.");
       }
-      sequencer = load(params, kSequencer, false);
-      if (sequencer.empty() && params.message) {
-        params.message("Disk II sequencer PROM is missing. Disk timing is approximate.");
-      }
+    }
+    sequencer = load(params, kSequencer, false);
+    if (sequencer.empty() && params.message) {
+      params.message("Disk II sequencer PROM is missing. Disk timing is approximate.");
     }
   }
 
-private:
+  void load_clone(const emu::CoreCreateParams& params, Model model) {
+    const auto& choice = params.sync_settings.get_string(model == Model::Unitron ? "unitron_language" : "cec_rom");
+    system.assign(is_cec(model)             ? 0x10000
+                  : model == Model::Ace500  ? 0x8000
+                  : model == Model::Ace2200 ? 0x6000
+                                            : 0x4000,
+                  0xFF);
+    for (const auto& part : kCloneSystem) {
+      if (part.model == model && (part.choice == nullptr || choice == part.choice)) {
+        const auto bytes = load(params, part.rom);
+        std::ranges::copy(bytes, system.begin() + static_cast<std::ptrdiff_t>(part.offset));
+      }
+    }
+    if (model == Model::Ace500) {
+      std::ranges::rotate(system, system.begin() + 0x4000); // the system's own half is the second
+    }
+    if (is_cec(model)) {
+      const auto& chips = kCecCharacters[model == Model::Cec1 || model == Model::CecM ? 0 : 1];
+      const auto even = load(params, chips[0]), odd = load(params, chips[1]);
+      const auto turned = [](std::uint8_t row) {
+        std::uint8_t out = 0;
+        for (int bit = 0; bit < 8; ++bit) {
+          out = static_cast<std::uint8_t>(out << 1 | (row >> bit & 1));
+        }
+        return out;
+      };
+      chinese.resize(even.size() * 2);
+      for (std::size_t i = 0; i < even.size(); ++i) {
+        chinese[i * 2] = turned(even[i]);
+        chinese[i * 2 + 1] = turned(odd[i]);
+      }
+    }
+    load_clone_characters(params, model);
+    const auto* own = model == Model::Unitron  ? &kUnitronKeyboard
+                      : model == Model::Tk3000 ? &kTk3000KeyboardRom
+                                               : nullptr;
+    if (own != nullptr) {
+      keyboard = load(params, *own, false);
+      if (keyboard.empty() && params.message) {
+        params.message("The keyboard's own ROM is missing. Its keys work without what its processor adds.");
+      }
+    }
+    load_disk(params, model);
+  }
+
+  void load_clone_characters(const emu::CoreCreateParams& params, Model model) {
+    constexpr std::size_t kSetSize = 0x800;
+    character = load(params, is_early_ace(model)       ? kAceCharacter
+                             : model == Model::Unitron ? kUnitronCharacter
+                             : model == Model::Tk3000  ? kTk3000Character
+                             : is_cec(model)           ? kCecCharacter
+                                                       : kFranklinCharacter);
+    if (is_early_ace(model)) {
+      character.resize(kSetSize);
+    } else if (model == Model::Unitron) {
+      const bool english = params.sync_settings.get_string("unitron_language") == "English";
+      character = {character.begin() + (english ? kSetSize : 0), character.begin() + (english ? 2 : 1) * kSetSize};
+    } else if (is_late_ace(model)) {
+      const bool mouse_text = params.sync_settings.get_string("ace_characters") == "MouseText";
+      const auto first = character.begin() + (mouse_text ? 0 : 0x1000);
+      character = {first, first + kSetSize};
+      std::ranges::transform(character, character.begin(),
+                             [](std::uint8_t row) { return static_cast<std::uint8_t>(~row); });
+    }
+    if (model < Model::IIe || is_late_ace(model)) {
+      turn_rows(character);
+    }
+  }
+
   void load_laser(const emu::CoreCreateParams& params, Model model) {
     const auto& chosen = laser_rom(model, params.sync_settings.get_string("laser_rom"));
     system = load(params, chosen.rom);

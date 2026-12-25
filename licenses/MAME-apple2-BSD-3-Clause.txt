@@ -1,6 +1,12 @@
 SPDX-License-Identifier: BSD-3-Clause
 MAME src/mame/apple/apple2e.cpp
 copyright-holders: R. Belmont
+MAME src/mame/apple/apple2.cpp
+copyright-holders: R. Belmont
+MAME src/devices/bus/a2kbd/videnh2.cpp
+copyright-holders: AJR
+MAME src/devices/bus/a2bus/ace2x00.cpp
+copyright-holders: R. Belmont
 MAME src/devices/bus/a2bus/laser128.cpp
 copyright-holders: R. Belmont
 MAME src/devices/bus/a2bus/a2memexp.cpp

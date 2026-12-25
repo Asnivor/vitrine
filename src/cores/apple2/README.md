@@ -15,6 +15,10 @@ items.
 |---|---|
 | `apple2.cpp/.h` | Core factory, Apple II models and banks, controllers, media, frame loop and services. |
 | `cassette.h` | Tape interface declarations. |
+| `clones.h` | The memory map and registers of the China Education Computers and the later Franklins. |
+| `clone_keyboards.h` | The TK3000's and Unitron's keyboards, each with its processor and program. |
+| `clone_keys.h` | The keys of the machines whose keyboards aren't Apple's. |
+| `clone_roms.h`, `firmware_types.h` | Those machines' ROMs, and the list of models. |
 | `firmware.h` | Declared Apple II firmware and ROM identities. |
 | `keyboard.h` | Apple II keyboard matrix and control names. |
 | `laser128.h` | The Laser 128's keyboard processor, slot firmware, speeds and clock. |
@@ -22,5 +26,5 @@ items.
 | `video.h` | Video output state and TV-decoder integration. |
 | `tests/` | Catch2 Apple II boot, firmware, media and hardware tests. |
 
-The core uses the M6502, the MCS-48, the 6551, the MSM6242, the 6502 disassembler, the Disk II controller, tape deck and tape-format devices,
+The core uses the M6502, the Z80, the MCS-48, the 6551, the MSM6242, the 6502 disassembler, the Disk II controller, tape deck and tape-format devices,
 the band-limited synth and the TV decoder in `src/devices/`.

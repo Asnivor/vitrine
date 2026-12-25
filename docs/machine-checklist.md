@@ -115,7 +115,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 | [ ] | North Star Horizon | **ready** | yes: it starts from its disk card's PROM (`s100_nsmdsad`); only an optional one of its own is undumped (`nshrz`) | yes: 260 disks (MAME `horizon`), 87 TOSEC files | yes: 13 on Bitsavers | the Altair's S-100 parts; needs a terminal |
 | [ ] | Poly-88 and 8813 | **ready** | yes: both work (`poly88`, `poly8813`) | yes: tapes, disks and CP/M ([deramp.com](https://deramp.com/polymorphic-computers/)) | yes: 11 on Bitsavers | the 8080 and the Altair's S-100 parts |
 | [x] | Geneve 9640 | **done** ([geneve.md](geneve.md)) | yes (`geneve`, `genmod`) | yes: MDOS ([Ninerpedia](https://ninerpedia.org/wiki/GeneveOS)) and most TI-99 programs | yes: Ninerpedia and the MDOS manual | the TI-99's parts, the TMS9995 and the V9938 |
-| [ ] | Franklin Ace | **ready** | yes: four work (`ace100` to `ace2200`) | yes: the Apple II's | yes: [the 1000's technical manual](https://osiweb.org/other/franklin-ace1000.pdf) | the `apple2` core: new models |
+| [x] | Franklin Ace | **ready** | yes: four work (`ace100` to `ace2200`) | yes: the Apple II's | yes: [the 1000's technical manual](https://osiweb.org/other/franklin-ace1000.pdf) | done: the `apple2` core ([apple2.md](apple2.md)) |
 | [ ] | SuperPET | **ready** | yes (`superpet`) | yes: 21 disks (MAME `superpet`), OS-9 | yes: schematics, reference and [disassemblies](https://mikenaberezny.com/hardware/superpet/) | the `pet` core and the 6809 |
 | [ ] | MITS 680 | **ready** | yes (`mits680b`) | some: BASIC, assembler, monitor ([deramp.com](https://deramp.com/downloads/altair/software/altair_680/)) | yes: there | the 6800; needs a terminal |
 | [ ] | North Star Advantage | good, with a gap | not in MAME under that name; not found elsewhere yet | yes: 15 disks (MAME `advantage`), 15 TOSEC files | yes: technical manual | the Z80; its own picture |
@@ -270,14 +270,14 @@ By what was found, and by what one piece of work can share. Each line is about o
 |---|---|---|---|---|---|---|
 | [x] | Bondwell 2, 12 and 14 | **ready** | yes, work (`bw2`, `bw12`, `bw14`) | yes: 12 disks (MAME), 25 TOSEC files | yes: service manual of the 2; none of the 12 and 14 | the Z80, SIO, uPD765, 6845 |
 | [ ] | Bit 90 | **ready** | yes, works (`bit90`) | yes: the ColecoVision's 331 cartridges (MAME) | yes: [technical notes and programs](https://github.com/b3rendsh/bit90) | the `coleco` and `adam` cores |
-| [ ] | CEC-I | **ready** | yes, work (`cec2000`...) | yes: 17 disks (MAME), tapes and disks on archive.org | part: 29 texts on archive.org, few of them technical | the `apple2` core: new models |
+| [x] | CEC-I | **ready** | yes, work (`cec2000`...) | yes: 17 disks (MAME), tapes and disks on archive.org | part: 29 texts on archive.org, few of them technical | done: the `apple2` core ([apple2.md](apple2.md)) |
 | [ ] | DREAM 6800 | **ready** | yes, works (`d6800`); public domain by its author, may ship | yes: 5 TOSEC files and CHIP-8's 71 (MAME) | yes: its designer's archive | the 6800 |
-| [ ] | Microdigital TK range | **ready** | yes, work (`tk85`, `tk90x`, `tk95`...) | yes: the ZX81's 472 (MAME) and the Spectrum's. The TK2000 is done ([mpf2.md](mpf2.md)) | part | the `zx81`, `zxspectrum` and `apple2` cores: new models |
-| [ ] | Unitron | **ready** | yes, works (`unitron`...) | yes: the Apple II's | not found, and hardly needed | the `apple2` core: new models |
+| [ ] | Microdigital TK range | **ready** | yes, work (`tk85`, `tk90x`, `tk95`...) | yes: the ZX81's 472 (MAME) and the Spectrum's. The TK2000 ([mpf2.md](mpf2.md)) and TK3000 ([apple2.md](apple2.md)) are done | part | the `zx81`, `zxspectrum` and `apple2` cores: new models |
+| [x] | Unitron | **ready** | yes, works (`unitron`...) | yes: the Apple II's | not found, and hardly needed | done: the `apple2` core ([apple2.md](apple2.md)) |
 | [ ] | Dynacom and Microdigital Apple II clones | **ready** | yes, work | yes: the Apple II's | not found, and hardly needed | the `apple2` core: new models |
 | [ ] | VTech Socrates | good, with a gap | one ROM undumped (`socrates`) | yes: 8 cartridges (MAME) | part: MAME's driver only | the Z80 |
 | [ ] | Itautec I-7000 | good, with a gap | yes, preliminary (`i7000`) | yes: 11 cards (MAME); no start-up disk | part: magazines | the Z80 (NSC800), 6845 |
-| [ ] | MPF-III | good, with a gap | yes (`mprof3`) | yes: the Apple II's, in part | not found | the `apple2` core: a new model |
+| [ ] | MPF-III | **waits for a ROM** | in part (`mprof3`): two of its three system chips and the keyboard's weren't found anywhere (2026-12-25) | yes: the Apple II's, in part | not found | the `apple2` core: a new model |
 | [ ] | Dulmont Magnum | thin | yes, imperfect (`magnum`) | part: WordStar and others in its ROMs | not found | the 80186 of the Nimbus |
 | [ ] | Goldstar FC-100 | thin | one ROM undumped (`fc100`) | not found | not found | the Z80, 6847, AY |
 | [ ] | Goldstar FC-80 and FC-150 | thin | not found; the FC-150 is a Sord M5 by z88dk's page | yes for the FC-150: the M5's | not found | the `m5` core |

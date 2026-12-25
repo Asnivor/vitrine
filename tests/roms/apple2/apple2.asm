@@ -1,7 +1,7 @@
 ; SPDX-License-Identifier: GPL-3.0-or-later
 ; Copyright (C) 2026 Vitrine contributors
 ;
-; Vitrine's own test ROM for the Apple II, II Plus, IIe, IIc, Pravetz and Laser 128. The first 16K, $C000 to $FFFF, is what the
+; Vitrine's own test ROM for the Apple II, II Plus, IIe, IIc and the machines made after them. The first 16K, $C000 to $FFFF, is what the
 ; processor sees; each machine's chips are parts of it. The second is the later IIcs' second bank, or the Laser 128's ports.
 ; It shows lo-res, hi-res, 80 columns and double hi-res where they are, plays three tones, and writes:
 ;   the processor; where the RAM ends and whether it is good, the language card's, the auxiliary RAM's;
@@ -26,23 +26,30 @@ AUX     equ $10                 ; 0 none, 1 1K, 2 64K
 SLOT    equ $11
 KEYAT   equ $12
 KEYROW  equ $13
+CLONE   equ $14                 ; 0 none, 1 a China Education Computer, 2 a Franklin Ace 2200, 3 an Ace 500
 STUBS   equ $0200               ; what must run from RAM
 RESULT  equ $02F0
 
 MARK    equ $A5                 ; after the letter that names a part of the ROM
 
         org $C000
-        ds $100
+        db "J",0                ; which only the late Franklins can show
         org $C100
         db "I",MARK
+        sta $CFFF               ; an Ace 500 shows this port's own part at $C800
+        rts
         org $C200
         db "I",MARK
         org $C300
         db "I",MARK
+        sta $CFFF               ; an Ace 500 shows this port's own part at $C800
+        rts
         org $C400
         db "I",MARK
         org $C500
         db "I",MARK
+        sta $CFFF               ; an Ace 500 shows this port's own part at $C800
+        rts
         org $C600
         db "I",MARK
         org $C700
@@ -159,6 +166,7 @@ tested: ldx #$FF
         jsr auxiliary
         jsr switches
         jsr basic
+        jsr clone
         jsr pictures
         jsr speed
         jsr paddles
@@ -252,6 +260,7 @@ keys:   ldx #16
 
 ; ---- which machine ----
 model:  ldy #0
+        sty CLONE
         ldx #4
 .later: sta $C001               ; 80STORE reads back on a IIe and what followed it
         lda $C018
@@ -262,17 +271,48 @@ model:  ldy #0
         dex
         bne .later
         iny
-        sta $C006               ; the slots' pages, not the ROM's own
+        sta $C003               ; ROM where others have auxiliary RAM
+        ldx $8000
+        lda $8001
+        sta $C002
+        cpx #'H'
+        bne .ace
+        cmp #MARK
+        bne .ace
+        inc CLONE
+        bne .found
+.ace:   sta $C006               ; the slots' pages, not the ROM's own
         lda $C101
         cmp #MARK
+        beq .own
+        sta $C079               ; an Ace 2200's ROM at $A000
+        ldx $A000
+        lda $A001
+        sta $C078
+        cpx #'R'
         bne .found
-        iny
+        cmp #MARK
+        bne .found
+        lda #2
+        sta CLONE
+        bne .found
+.own:   iny
         lda $C100
         cmp #'I'                ; a IIc always shows its own
         beq .iic
         iny
         bne .found
-.iic:   sta $C07F               ; the vertical blanking's interrupt, which $C019 then shows
+.iic:   sta $C0BB               ; an Ace 500's window on its ROM
+        ldx $C800
+        lda $C801
+        sta $C0BA
+        cpx #'Z'
+        bne .vbl
+        cmp #MARK
+        bne .vbl
+        lda #3
+        sta CLONE
+.vbl:   sta $C07F               ; the vertical blanking's interrupt, which $C019 then shows
         sta $C05B
 .found: sty KIND
         rts
@@ -298,9 +338,12 @@ auxiliary:
         lda #lo(t_aux)
         ldy #hi(t_aux)
         jsr line
+        lda CLONE
+        cmp #1
+        beq .none
         lda KIND
         bne .there
-        jmp none
+.none:  jmp none
 .there: lda #0
         sta FAULT
         ldy #0
@@ -426,6 +469,107 @@ basic:  ldx #6
 .there: lda #0
         jmp verdict
 
+; ---- what the machines have that weren't Apple's ----
+clone:  lda CLONE
+        beq .none
+        ldx #13
+        lda #lo(t_clone)
+        ldy #hi(t_clone)
+        jsr line
+        ldx CLONE
+        dex
+        beq .cec
+        dex
+        beq ace2200
+        jmp ace500
+.none:  rts
+.cec:   ldx #0                  ; the characters, a quarter at a time
+.bank:  txa
+        ora #$10
+        jsr bank
+        sta $C003
+        lda $5FFF
+        ldy $5FFE
+        sta $C002
+        cmp #MARK
+        beq .good
+        ldy #'-'
+.good:  tya
+        jsr putc
+        inx
+        inx
+        inx
+        inx
+        cpx #16
+        bne .bank
+        lda #$30                ; the other ROM's first half
+        jsr bank
+        sta $C003
+        lda $8000
+        sta $C002
+        jsr putc
+        sta $C007               ; and its second
+        lda $C100
+        sta $C006
+        jsr putc
+        lda #$10                ; in colour
+bank:   sta $C0B0
+        sta $C600               ; the CEC-M's is here
+        rts
+ace2200:
+        sta $C079
+        lda $A000
+        sta $C003               ; RAM again: it gives way to what is there now
+        ldy $A000
+        sta $C002
+        sta $C078
+        jsr putc
+        cpy #'R'
+        bne .ram
+        lda #'?'
+        jsr putc
+.ram:   lda $C100               ; the ports' pages
+        jsr putc
+        lda $C600
+        jsr putc
+        lda $C800               ; which the disk's has claimed
+        jsr putc
+        bit $CFFF
+print1: ldx #0                  ; a word to the printer
+.byte:  lda t_title,x
+        sta $C090
+        inx
+        cpx #7
+        bne .byte
+        rts
+ace500: sta $C0BB
+        lda $C800
+        jsr putc
+        jsr $C102
+        lda $C800
+        jsr putc
+        jsr $C302
+        lda $C800
+        jsr putc
+        jsr $C502
+        lda $C800
+        jsr putc
+        sta $C0BA
+        lda $C800
+        jsr putc
+        sta $C0B8               ; the other ports' programs
+        lda $C100
+        ldy $C200
+        ldx $C400
+        sta $C0B9
+        sty SAVE
+        jsr putc
+        lda SAVE
+        jsr putc
+        txa
+        jsr putc
+        jmp print1
+
 ; ---- the pictures ----
 pictures:
         lda #$20
@@ -460,6 +604,9 @@ pictures:
         beq .done
         sta $C001               ; 80 columns: the even ones from the auxiliary RAM
         sta $C055
+        lda CLONE
+        cmp #1                  ; there is no auxiliary RAM for them
+        beq .written
         ldx #0
 .wide:  txa
         ora #$80
@@ -469,6 +616,7 @@ pictures:
         inx
         cpx #120
         bne .wide
+.written:
         sta $C054
         sta $C00D
         sta $C00F               ; and the other character set
@@ -661,6 +809,11 @@ ports:  lda KIND
         lda #1
 .right: jsr verdict
 
+        lda CLONE
+        cmp #3
+        bne .serial
+        rts
+.serial:
         ldx #12
         lda #lo(t_serial)
         ldy #hi(t_serial)
@@ -1091,6 +1244,8 @@ t_clock:
         db "CLOCK ",0
 t_drive:
         db " DRIVE BANK",0
+t_clone:
+        db "PARTS ",0
 t_buttons:
         db "BUTTONS ",0
 t_keys: db "KEYS",0

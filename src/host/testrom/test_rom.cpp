@@ -129,7 +129,7 @@ TestRom load_test_rom(const std::filesystem::path& folder) {
   rom.folder = folder;
   rom.core = j.at("core").get<std::string>();
   std::map<std::string, std::vector<std::uint8_t>, std::less<>> files;
-  for (const auto& [id, part] : j.at("firmware").items()) {
+  const auto piece = [&folder](const std::string& id, const nlohmann::json& part) {
     const auto all = read_bytes(folder / part.at("file").get<std::string>());
     const auto offset = part.value("offset", std::size_t{0});
     if (offset > all.size()) {
@@ -140,7 +140,22 @@ TestRom load_test_rom(const std::filesystem::path& folder) {
       throw std::runtime_error(id + " ends after the end of its file");
     }
     const auto from = all.begin() + static_cast<std::ptrdiff_t>(offset);
-    files.emplace(id, std::vector<std::uint8_t>(from, from + static_cast<std::ptrdiff_t>(size)));
+    std::vector<std::uint8_t> bytes;
+    for (auto times = part.value("times", std::size_t{1}); times != 0; --times) {
+      bytes.insert(bytes.end(), from, from + static_cast<std::ptrdiff_t>(size));
+    }
+    return bytes;
+  };
+  for (const auto& [id, parts] : j.at("firmware").items()) {
+    auto& bytes = files[id];
+    if (parts.is_object()) {
+      bytes = piece(id, parts);
+      continue;
+    }
+    for (const auto& part : parts) { // several, one after another
+      const auto more = piece(id, part);
+      bytes.insert(bytes.end(), more.begin(), more.end());
+    }
   }
   rom.firmware = [files = std::move(files)](std::string_view id) -> std::optional<std::vector<std::uint8_t>> {
     const auto it = files.find(id);

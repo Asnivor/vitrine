@@ -33,7 +33,13 @@ struct Cassette {
     return true;
   }
 
-  [[nodiscard]] std::vector<std::uint8_t> export_csw() const {
+  [[nodiscard]] std::vector<std::uint8_t> export_csw() const { return devices::write_csw({recording()}); }
+  // What the tape plays: the last recording made on it, or what it came with.
+  [[nodiscard]] std::vector<devices::TapeBlock> playable() const {
+    return periods.empty() ? blocks : std::vector{recording()};
+  }
+
+  [[nodiscard]] devices::TapeBlock recording() const {
     devices::TapeBlock block;
     block.type = devices::TapeBlockType::DirectRecording;
     block.initial_level = initial_level;
@@ -42,7 +48,7 @@ struct Cassette {
       block.add_period(period, level);
       level = !level;
     }
-    return devices::write_csw({std::move(block)});
+    return block;
   }
 
   void sync_state(emu::StateArchive& ar) {

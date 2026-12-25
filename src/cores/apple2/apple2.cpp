@@ -5,6 +5,9 @@
 
 #include "common/hash.h"
 #include "cores/apple2/cassette.h"
+#include "cores/apple2/clone_keyboards.h"
+#include "cores/apple2/clone_keys.h"
+#include "cores/apple2/clones.h"
 #include "cores/apple2/firmware.h"
 #include "cores/apple2/keyboard.h"
 #include "cores/apple2/laser128.h"
@@ -23,6 +26,8 @@
 #include <cctype>
 #include <cstdio>
 #include <iterator>
+#include <optional>
+#include <variant>
 
 namespace vitrine::cores {
 
@@ -39,11 +44,22 @@ const SettingsSchema& sync_schema_instance() {
     s.add_enum("model", "Model", "The Apple II family member.", "IIe",
                {{"II", "Apple II"},
                 {"II+", "Apple II+"},
+                {"Ace100", "Franklin Ace 100"},
+                {"Ace1000", "Franklin Ace 1000"},
+                {"Unitron", "Unitron AP II"},
                 {"Pravetz82", "Pravetz 82"},
                 {"Pravetz8M", "Pravetz 8M"},
                 {"IIe", "Apple IIe"},
+                {"CEC1", "China Education Computer I"},
+                {"CECE", "China Education Computer E"},
+                {"CECG", "China Education Computer G"},
+                {"CECM", "China Education Computer M"},
+                {"CEC2000", "China Education Computer 2000"},
                 {"Enhanced IIe", "Enhanced Apple IIe"},
+                {"TK3000", "Microdigital TK3000 //e"},
+                {"Ace2200", "Franklin Ace 2200"},
                 {"IIc", "Apple IIc"},
+                {"Ace500", "Franklin Ace 500"},
                 {"Laser128", "VTech Laser 128"},
                 {"Laser128EX", "VTech Laser 128EX"},
                 {"Laser128EX2", "VTech Laser 128EX/2"}});
@@ -81,6 +97,15 @@ const SettingsSchema& sync_schema_instance() {
     s.add_enum("printer", "Printer", "The Laser 128's switch: a printer on its parallel or its serial port.",
                "Parallel", {{"Parallel", "Parallel"}, {"Serial", "Serial"}})
         .for_models({"Laser128", "Laser128EX", "Laser128EX2"});
+    s.add_enum("unitron_language", "Language", "BASIC's messages and the characters, in the ROMs of each.",
+               "Portuguese", {{"Portuguese", "Portuguese"}, {"English", "English"}})
+        .for_models({"Unitron"});
+    s.add_enum("cec_rom", "CEC-I ROM", "The China Education Computer I's ROM.", "1.21",
+               {{"1.21", "1.21"}, {"1.1", "1.1"}, {"SelfTest", "Self test"}})
+        .for_models({"CEC1"});
+    s.add_enum("ace_characters", "Character set", "The switch for the Franklin's second character set.", "Standard",
+               {{"Standard", "Standard"}, {"MouseText", "MouseText"}})
+        .for_models({"Ace2200", "Ace500"});
     s.add_enum("expansion", "Memory expansion",
                "More memory, which ProDOS uses as a disk. The IIc needs ROM 3 or 4, and the Laser 128 ROM 4.1 or later.",
                "None",
@@ -111,10 +136,11 @@ const SettingsSchema& settings_schema_instance() {
 
 std::size_t ram_size(Model model, const SettingsValues& settings) {
   const auto& choice = settings.get_string("ram");
+  if (is_cec(model)) {
+    return 64 * 1024;
+  }
   if (choice == "Automatic" || is_compact(model)) {
-    return model >= Model::IIe                                  ? 128 * 1024
-           : model == Model::Plus || model == Model::Pravetz8M ? 64 * 1024
-                                                               : 48 * 1024;
+    return model >= Model::IIe ? 128 * 1024 : model != Model::II && model != Model::Pravetz82 ? 64 * 1024 : 48 * 1024;
   }
   const auto kb = static_cast<std::size_t>(std::stoi(choice));
   if ((model >= Model::IIe && kb < 64) || (model < Model::IIe && kb > 64)) {
@@ -199,11 +225,13 @@ public:
       : model_(model(params.sync_settings.get_string("model"))), later_(model_ >= Model::IIe),
         pravetz_(is_pravetz(model_)),
         variant_(model_ >= Model::Enhanced ? devices::M6502Variant::Cmos65C12 : devices::M6502Variant::Nmos6502),
-        firmware_(params, model_), ram_bytes_(ram_size(model_, params.sync_settings)), bus_{*this},
-        cpu_(bus_, variant_), compact_(is_compact(model_)),
-        ports_(expansion_size(firmware_, model_, params.sync_settings)), disk_installed_(compact_ ||
-                                              (params.sync_settings.get_bool("disk_card") && !firmware_.disk.empty())),
-        disk_(compact_), tape_clock_(*this), deck_(tape_clock_, kCpuHz / 3'500'000), bus_domain_(*this) {
+        iic_(model_ == Model::IIc || model_ == Model::Ace500), firmware_(params, model_),
+        ram_bytes_(ram_size(model_, params.sync_settings)), bus_{*this}, cpu_(bus_, variant_),
+        compact_(is_compact(model_)), ports_(expansion_size(firmware_, model_, params.sync_settings)),
+        disk_installed_(compact_ || (is_cec(model_) && model_ != Model::CecM) || model_ == Model::Ace2200 ||
+                        (params.sync_settings.get_bool("disk_card") && !firmware_.disk.empty())),
+        disk_(compact_ || model_ == Model::Ace2200), tape_clock_(*this), deck_(tape_clock_, kCpuHz / 3'500'000),
+        bus_domain_(*this) {
     if (is_laser(model_)) {
       column_switch_ = true; // at 40, the ROM hides its 80-column firmware
       laser_.emplace(laser_kind(firmware_, model_), firmware_.system,
@@ -212,9 +240,11 @@ public:
         laser_keyboard_.emplace(firmware_.keyboard, params.sync_settings.get_string("laser_keyboard") == "Alternate");
       }
     }
-    if (compact_) {
+    fit_clone();
+    if (compact_ || prints_in_parallel()) {
       printed_.reserve(devices::Mos6551::kSentRoom);
-    } else {
+    }
+    if (has_cassette(model_)) {
       tape_slot_ = media_slots_.size();
       media_slots_.push_back({"tape", "Cassette", {"wav", "csw"}});
       const auto names = controls();
@@ -229,19 +259,31 @@ public:
           keys_[i] = add_key(kPravetzKeys[i].name);
         }
       }
+    } else if (!clone_keys_.empty()) {
+      for (unsigned i = 0; i < clone_keys_.size(); ++i) {
+        keys_[i] = add_key(clone_keys_[i].name);
+      }
     } else {
       for (unsigned i = 0; i < std::size(kKeys); ++i) {
-        if (kKeys[i].laser ? laser_.has_value() : later_ || !kKeys[i].later)
+        const bool pad = std::string_view(kKeys[i].name).starts_with("Pad ");
+        if (kKeys[i].laser ? laser_ || (pad && is_late_ace(model_)) : later_ || !kKeys[i].later)
           keys_[i] = add_key(kKeys[i].name);
+      }
+      if (is_late_ace(model_)) {
+        for (unsigned i = 0; i < function_keys_.size(); ++i) {
+          function_keys_[i] = add_key("F" + std::to_string(i + 1));
+        }
       }
     }
     shift_ = add_key("Shift");
     ctrl_ = add_key("Ctrl");
-    if (later_) {
+    if (is_cec(model_) || is_early_ace(model_)) {
+      caps_ = add_key("Caps Lock");
+    } else if (later_) {
       caps_ = add_key("Caps Lock");
       open_ = add_key("Open Apple");
       closed_ = add_key("Closed Apple");
-      if (compact_)
+      if (compact_ && model_ != Model::Ace500)
         columns_ = add_key("80/40");
     } else if (pravetz_) {
       caps_ = add_key("Shift Lock");
@@ -277,7 +319,7 @@ public:
     rom_domain_.rebind(firmware_.system);
     char_domain_.rebind(firmware_.character);
     domain_list_ = {&main_domain_, &bus_domain_, &rom_domain_, &char_domain_};
-    if (later_) {
+    if (later_ && !(board_ && !board_->has_auxiliary())) {
       aux_domain_.rebind(ram_bytes_ > 0x10000 ? std::span<std::uint8_t>(aux_)
                                               : std::span<std::uint8_t>(aux_).subspan(0x400, 0x400));
       domain_list_.push_back(&aux_domain_);
@@ -285,6 +327,10 @@ public:
     if (!firmware_.disk.empty()) {
       disk_domain_.rebind(firmware_.disk);
       domain_list_.push_back(&disk_domain_);
+    }
+    if (!firmware_.chinese.empty()) {
+      chinese_domain_.rebind(firmware_.chinese);
+      domain_list_.push_back(&chinese_domain_);
     }
     if (ports_.expansion.fitted()) {
       expansion_domain_.rebind(ports_.expansion.ram());
@@ -322,6 +368,9 @@ public:
 
     for (line_ = 0; line_ < kLines; ++line_) {
       video_.start_line();
+      if (!clone_keys_.empty() || board_) {
+        start_clone_line();
+      }
       if (compact_) {
         start_compact_line();
       }
@@ -345,7 +394,7 @@ public:
       video_.render();
     if (compact_) {
       auto& sent = ports_.printer_port.sent;
-      if (!laser_ || !laser_->parallel()) {
+      if (!prints_in_parallel()) {
         std::ranges::transform(sent, std::back_inserter(printed_),
                                [this](std::uint8_t value) { return ports_.printer.receive(value); });
       }
@@ -370,7 +419,7 @@ public:
   void put_settings(const SettingsValues& settings) override { video_.settings(settings.get_string("colour")); }
 
   void sync_state(StateArchive& ar) override {
-    ar.section("Apple2", 2, [&] {
+    ar.section("Apple2", 3, [&] {
       const bool old = ar.is_reading() && ar.section_version() < 2; // before the IIc's ports and the Laser 128
       cpu_.sync_state(ar);
       ar.sync_array("MainRam", std::span(main_));
@@ -382,11 +431,14 @@ public:
       ar.sync("Scanner", floating_);
       ar.sync("Speaker", speaker_);
       ar.sync("CassetteOutput", cassette_out_);
-      ar.sync_array("KeyHeld", std::span(key_held_).first(laser_ ? key_held_.size() : kAppleKeys));
+      ar.sync_array("KeyHeld", std::span(key_held_).first(!clone_keys_.empty()            ? clone_keys_.size()
+                                                          : laser_ || is_late_ace(model_) ? std::size(kKeys)
+                                                                                          : kAppleKeys));
       ar.sync("Key", key_);
       ar.sync("KeyDown", key_down_);
       ar.sync("RepeatKey", repeat_key_);
-      if (old && repeat_key_ == kAppleKeys)
+      if (old ? repeat_key_ == kAppleKeys
+              : ar.is_reading() && ar.section_version() < 3 && repeat_key_ == std::size(kKeys))
         repeat_key_ = kNoKey;
       if (ar.is_reading() && repeat_key_ > kNoKey)
         throw StateError("Apple II keyboard repeat key out of range");
@@ -409,6 +461,22 @@ public:
       if (laser_keyboard_) {
         laser_keyboard_->sync_state(ar);
       }
+      if (board_) {
+        board_->sync_state(ar);
+      }
+      if (is_late_ace(model_)) {
+        ar.sync("FunctionKeys", function_held_);
+      }
+      if (has_clone_keyboard()) {
+        ar.sync("Annunciators", annunciators_);
+      }
+      std::visit(
+          [&ar](auto& keyboard) {
+            if constexpr (requires { keyboard.sync_state(ar); }) {
+              keyboard.sync_state(ar);
+            }
+          },
+          clone_keyboard_);
       ar.sync("PowerHeld", power_held_);
       ar.sync("ResetHeld", reset_held_);
       ar.sync("Frame", counters_.frame);
@@ -425,6 +493,8 @@ public:
       disk_.sync_state(ar);
       ar.sync_array("TapeHeld", std::span(tape_held_));
       ar.sync("TapeRecording", tape_recording_);
+      const auto recorded = [this] { return tapes_.current_entry() && !tapes_.current_entry()->value.periods.empty(); };
+      const bool had_recording = recorded();
       const auto old_tape = tapes_.current_entry() ? tapes_.current_entry()->hash : 0;
       tapes_.sync_state(ar, "Cassette");
       for (auto& entry : tapes_.entries())
@@ -432,7 +502,8 @@ public:
       if (ar.is_reading() && tape_recording_ && !tapes_.current_entry()) {
         throw StateError("Apple II cassette state is recording without a tape");
       }
-      if (ar.is_reading() && old_tape != (tapes_.current_entry() ? tapes_.current_entry()->hash : 0))
+      if (ar.is_reading() &&
+          (had_recording || recorded() || old_tape != (tapes_.current_entry() ? tapes_.current_entry()->hash : 0)))
         mount_tape();
       deck_.sync_state(ar);
       synth_.sync_state(ar);
@@ -463,7 +534,7 @@ protected:
     case ServiceId::DiskInfo:
       return static_cast<DiskInfo*>(this);
     case ServiceId::Printer:
-      return compact_ ? static_cast<Printer*>(this) : nullptr;
+      return compact_ || prints_in_parallel() ? static_cast<Printer*>(this) : nullptr;
     case ServiceId::TapeDeck:
       return tape_slot_ ? static_cast<TapeDeckStatus*>(this) : nullptr;
     default:
@@ -472,7 +543,8 @@ protected:
   }
 
 private:
-  static constexpr unsigned kNoKey = std::size(kKeys);
+  static constexpr unsigned kKeyRoom = std::max(std::size(kKeys), kCloneKeyRoom);
+  static constexpr unsigned kNoKey = kKeyRoom;
   static constexpr unsigned kNoButton = 0xffff;
 
   std::size_t add_key(std::string_view name) { return controller_.add_button(key_name(name), "Keyboard"); }
@@ -489,6 +561,15 @@ private:
     if (laser_keyboard_) {
       laser_keyboard_->reset();
     }
+    std::visit(
+        [](auto& keyboard) {
+          if constexpr (requires { keyboard.reset(); }) {
+            keyboard.reset();
+          }
+        },
+        clone_keyboard_);
+    function_held_ = 0;
+    annunciators_ = 0;
     synth_.clear();
     speaker_ = false;
     if (cassette_out_)
@@ -506,7 +587,87 @@ private:
     if (laser_) {
       laser_->reset();
     }
+    if (board_) {
+      board_->reset();
+    }
     cpu_.set_irq(false);
+  }
+
+  // ---- the machines that weren't Apple's ----
+  void fit_clone() {
+    clone_keys_ = clone_keys(model_);
+    if (CloneBoard::wanted(model_)) {
+      board_.emplace(model_, firmware_.system, firmware_.chinese);
+    }
+    if (!firmware_.keyboard.empty()) {
+      if (model_ == Model::Unitron) {
+        clone_keyboard_.emplace<UnitronKeyboard>(firmware_.keyboard);
+      } else if (model_ == Model::Tk3000) {
+        clone_keyboard_.emplace<Tk3000Keyboard>(firmware_.keyboard);
+      }
+    }
+  }
+  [[nodiscard]] bool prints_in_parallel() const {
+    return (laser_ && laser_->parallel()) || (board_ && board_->parallel_printer());
+  }
+  [[nodiscard]] CloneBoard::View view() const {
+    return {switches_.intcxrom, switches_.slotc3, switches_.intc8, switches_.ramrd, switches_.altzp, switches_.lc_read};
+  }
+  void start_clone_line() {
+    if (board_ && !board_->has_auxiliary()) {
+      video_.burst(board_->colour());
+    }
+    clone_matrix_.annunciator1 = (annunciators_ & 2) != 0;
+    clone_matrix_.annunciator3 = (annunciators_ & 8) != 0;
+    clone_matrix_.blanking = line_ >= kVisibleLines;
+    clone_matrix_.waiting = (key_ & 0x80) != 0;
+    std::visit(
+        [this](auto& keyboard) {
+          if constexpr (requires { keyboard.run_line(clone_matrix_, kClocksPerLine); }) {
+            if (keyboard.run_line(clone_matrix_, kClocksPerLine)) {
+              key_ = keyboard.code() | 0x80;
+            }
+            key_down_ = keyboard.any_key();
+          }
+        },
+        clone_keyboard_);
+  }
+  [[nodiscard]] bool has_clone_keyboard() const { return clone_keyboard_.index() != 0; }
+
+  void read_clone_keys(const InputFrame& input) {
+    clone_matrix_.clear();
+    clone_matrix_.shift = input.pressed(shift_);
+    clone_matrix_.control = input.pressed(ctrl_);
+    clone_matrix_.repeat = pressed(input, repeat_);
+    clone_matrix_.caps = pressed(input, caps_);
+    for (unsigned i = 0; i < clone_keys_.size(); ++i) {
+      if (pressed(input, keys_[i])) {
+        clone_matrix_.press(clone_keys_[i].line, clone_keys_[i].bit);
+      }
+    }
+  }
+  // What a clone's key sends when its keyboard is only a table, or its ROM is missing. 0 is nothing.
+  [[nodiscard]] std::uint8_t clone_code(const CloneKey& key, bool shifted, bool control) const {
+    const auto code = shifted ? key.shifted : key.plain;
+    if (key.plain >= 'A' && key.plain <= 'Z') {
+      const bool capital = shifted || caps_lock_ || caps_ == kNoButton;
+      return control ? key.plain & 0x1F : capital ? code : static_cast<std::uint8_t>(key.plain | 0x20);
+    }
+    return control && code >= '@' && code <= '_' ? code & 0x1F : code;
+  }
+  void read_function_keys(const InputFrame& input) {
+    constexpr std::uint8_t kFirstCode = 0x20;
+    std::uint16_t held = 0;
+    for (unsigned i = 0; i < function_keys_.size(); ++i) {
+      if (input.pressed(function_keys_[i])) {
+        held = static_cast<std::uint16_t>(held | 1u << i);
+        if ((function_held_ >> i & 1) == 0) {
+          key_ = static_cast<std::uint8_t>(kFirstCode + i) | 0x80;
+          board_->press_function_key();
+        }
+      }
+    }
+    function_held_ = held;
   }
 
   void start_compact_line() {
@@ -572,7 +733,7 @@ private:
     default:
       break;
     }
-    if (port >= 0x98 && port <= 0x9B) {
+    if (port >= 0x98 && port <= 0x9B && model_ != Model::Ace500) {
       return ports_.printer_port.peek(static_cast<int>(port & 3));
     }
     if (port >= 0xA8 && port <= 0xAB) {
@@ -654,7 +815,7 @@ private:
         static_cast<void>(chip.read(reg));
       }
     };
-    if (port >= 0x98 && port <= 0x9B) {
+    if (port >= 0x98 && port <= 0x9B && model_ != Model::Ace500) {
       serial(ports_.printer_port);
     } else if (port >= 0xA8 && port <= 0xAB) {
       serial(ports_.modem_port);
@@ -746,7 +907,7 @@ private:
     const bool control = input.pressed(ctrl_);
     unsigned newest = kNoKey;
     key_down_ = false;
-    for (unsigned i = 0; i < std::size(kKeys); ++i) {
+    for (unsigned i = 0; i < keys_.size(); ++i) {
       const bool down = pressed(input, keys_[i]);
       if (down && !key_held_[i])
         newest = i;
@@ -768,6 +929,12 @@ private:
 
     if (laser_keyboard_) {
       read_laser_keys(input);
+    } else if (has_clone_keyboard()) {
+      read_clone_keys(input);
+    } else if (newest != kNoKey && !clone_keys_.empty()) {
+      if (const auto code = clone_code(clone_keys_[newest], shifted, control); code != 0) {
+        key_ = code | 0x80;
+      }
     } else if (newest != kNoKey && pravetz_) {
       key_ = pravetz_code(kPravetzKeys[newest], model_ == Model::Pravetz82, shifted, caps_lock_, control) | 0x80;
     } else if (newest != kNoKey) {
@@ -784,6 +951,9 @@ private:
         code &= 31;
       }
       key_ = code | 0x80;
+    }
+    if (is_late_ace(model_)) {
+      read_function_keys(input);
     }
     for (unsigned p = 0; p < 4; ++p) {
       const unsigned direction = (p % 2) * 2;
@@ -807,12 +977,23 @@ private:
     floating_ = data;
     if (draw && line_ < kVisibleLines && cycle_ >= 25) {
       const bool wide = switches_.col80 && (text || switches_.double_res);
-      video_.cell(line_, cycle_ - 25, data, wide ? aux_[aux_address(address)] : 0, text, hires, wide, switches_.altchar,
-                  later_, (flash_count_ & 16) != 0, firmware_.character, pravetz_);
+      video_.cell(line_, cycle_ - 25, data, wide ? second_page(address) : 0, text, hires, wide, switches_.altchar,
+                  later_, (flash_count_ & 16) != 0, characters(), all_codes_);
     }
   }
 
+  std::uint8_t second_page(std::uint16_t address) const {
+    return board_ && !board_->has_auxiliary() ? main_[address] : aux_[aux_address(address)];
+  }
+  std::span<const std::uint8_t> characters() const {
+    constexpr std::size_t kSetSize = 0x800;
+    const auto* keyboard = std::get_if<Tk3000Keyboard>(&clone_keyboard_);
+    return std::span(firmware_.character).subspan(keyboard != nullptr && keyboard->english() ? kSetSize : 0);
+  }
+
   bool auxiliary(std::uint16_t a, bool writing) const {
+    if (board_ && !board_->has_auxiliary())
+      return false;
     if (a < 0x200)
       return switches_.altzp;
     if (switches_.store80 && ((a >= 0x400 && a < 0x800) || (switches_.hires && a >= 0x2000 && a < 0x4000))) {
@@ -829,7 +1010,7 @@ private:
     }
     if (a >= 0xd000 && ram_bytes_ >= 0x10000 && (writing ? switches_.lc_write : switches_.lc_read)) {
       const auto physical = static_cast<std::uint16_t>(a < 0xe000 && switches_.lc_bank2 ? a - 0x1000 : a);
-      return switches_.altzp ? &aux_[aux_address(physical)] : &main_[physical];
+      return switches_.altzp && !(board_ && !board_->has_auxiliary()) ? &aux_[aux_address(physical)] : &main_[physical];
     }
     return nullptr;
   }
@@ -838,6 +1019,10 @@ private:
   std::uint8_t io_peek(unsigned port) const {
     if (compact_) {
       if (const int value = peek_ports(port); value >= 0)
+        return static_cast<std::uint8_t>(value);
+    }
+    if (board_) {
+      if (const int value = board_->peek_port(port, switches_.altzp); value >= 0)
         return static_cast<std::uint8_t>(value);
     }
     if (port < 0x10)
@@ -896,13 +1081,37 @@ private:
     return floating_;
   }
 
+  void access_board(unsigned port, bool writing, std::uint8_t value) {
+    if (!writing) {
+      if (board_->read_port(port)) {
+        polled_ = true;
+        key_ &= 127;
+      }
+      return;
+    }
+    board_->write_port(port, value);
+    if (board_->prints(port) && printed_.size() < printed_.capacity()) {
+      printed_.push_back(value);
+    }
+  }
+
   void io(unsigned port, bool writing, std::uint8_t value = 0) {
     if (compact_)
       access_ports(port, writing, value);
+    if (board_)
+      access_board(port, writing, value);
+    if (port >= 0x58 && port <= 0x5f) {
+      const unsigned line = (port - 0x58) >> 1;
+      annunciators_ = static_cast<std::uint8_t>((annunciators_ & ~(1u << line)) | (port & 1u) << line);
+    }
     if (!writing && (port <= 0x10 || (port >= 0x61 && port <= 0x67)))
       polled_ = true;
-    if (port == 0x10 || (port >= 0x10 && port <= 0x1f && (!later_ || writing)))
+    if (port == 0x10 || (port >= 0x10 && port <= 0x1f && (!later_ || writing))) {
       key_ &= 127;
+      if (auto* keyboard = std::get_if<Tk3000Keyboard>(&clone_keyboard_)) {
+        keyboard->taken();
+      }
+    }
     if (port < 0x10 && writing && later_) {
       const bool on = (port & 1) != 0;
       switch (port >> 1) {
@@ -960,8 +1169,7 @@ private:
     } else if (port >= 0x70 && (port < 0x78 || (!later_ && port <= 0x7f))) {
       for (unsigned p = 0; p < 4; ++p)
         paddle_expiry_[p] = master_ + 120 + 157 * paddle_values_[p];
-    } else if ((port == 0x7e || port == 0x7f || (model_ == Model::IIc && port >= 0x78)) && port <= 0x7f && later_ &&
-               writing) {
+    } else if ((port == 0x7e || port == 0x7f || (iic_ && port >= 0x78)) && port <= 0x7f && later_ && writing) {
       switches_.ioudis = (port & 1) == 0; // the IIc's mouse firmware uses 78 and 79
     } else if (port >= 0x80 && port < 0x90 && ram_bytes_ >= 0x10000) {
       switches_.lc_bank2 = (port & 8) == 0;
@@ -980,6 +1188,10 @@ private:
     return firmware_.system[offset];
   }
   std::uint8_t peek(std::uint16_t a) {
+    if (board_ && a >= 0x4000) {
+      if (const int value = board_->peek(a, view()); value >= 0)
+        return static_cast<std::uint8_t>(value);
+    }
     if (auto* data = ram(a, false))
       return *data;
     if (a < 0xc000)
@@ -1042,6 +1254,8 @@ private:
     const auto value = peek(a);
     if (laser_)
       touch_laser(a);
+    if (board_)
+      board_->touch(a, view());
     if ((a >> 8) == 0xc0) {
       io(a & 255, false);
     } else if (later_ && (a >> 8) == 0xc3 && !switches_.slotc3) {
@@ -1074,6 +1288,10 @@ private:
         laser_->write(a, value);
       touch_laser(a);
     }
+    if (board_ && (a >> 12) == 0xc) {
+      board_->write(a, value, cpu_.PC, view());
+      board_->touch(a, view());
+    }
     if (a == 0xcfff) {
       switches_.intc8 = false;
     }
@@ -1086,7 +1304,7 @@ private:
 
   void mount_tape() {
     if (const auto* entry = tapes_.current_entry())
-      deck_.load(entry->value.blocks);
+      deck_.load(entry->value.playable());
     else
       deck_.eject();
   }
@@ -1223,6 +1441,7 @@ private:
       return;
     tapes_.current_entry()->value.edge(master_);
     tape_recording_ = false;
+    mount_tape();
   }
 
   void read_transport(const InputFrame& input) {
@@ -1295,6 +1514,12 @@ private:
     if (pravetz_) {
       return pravetz_keyboard_rows(model_ == Model::Pravetz82);
     }
+    if (!clone_keys_.empty()) {
+      return clone_keyboard_rows(model_);
+    }
+    if (is_late_ace(model_)) {
+      return franklin_keyboard_rows();
+    }
     if (laser_) {
       return keyboard_rows(later_, true);
     }
@@ -1308,11 +1533,11 @@ private:
     return rows;
   }
   KeyboardStyle keyboard_style() const override {
-    return {model_ == Model::Pravetz82   ? "pravetz82"
-            : model_ == Model::Pravetz8M ? "pravetz8m"
-            : laser_                     ? "laser128"
-            : later_                     ? "apple2e"
-                                         : "apple2"};
+    return {model_ == Model::Pravetz82      ? "pravetz82"
+            : model_ == Model::Pravetz8M    ? "pravetz8m"
+            : laser_                        ? "laser128"
+            : clone_keys_.empty() && later_ ? "apple2e"
+                                            : "apple2"};
   }
 
   std::vector<RegisterValue> registers() const override {
@@ -1384,6 +1609,7 @@ private:
   Model model_;
   bool later_, pravetz_;
   devices::M6502Variant variant_;
+  bool iic_; // or so near one that it has the IIc's switches
   Firmware firmware_;
   std::size_t ram_bytes_;
   std::array<std::uint8_t, 0x10000> main_{}, aux_{};
@@ -1396,6 +1622,14 @@ private:
   Ports ports_;
   std::optional<LaserBoard> laser_;
   std::optional<LaserKeyboard> laser_keyboard_;
+  std::optional<CloneBoard> board_;
+  std::span<const CloneKey> clone_keys_;
+  std::variant<std::monostate, UnitronKeyboard, Tk3000Keyboard> clone_keyboard_;
+  KeyMatrix clone_matrix_;
+  std::uint8_t annunciators_ = 0; // the game port's outputs, which two keyboards see
+  std::array<std::size_t, 12> function_keys_{};
+  std::uint16_t function_held_ = 0;
+  bool all_codes_ = pravetz_ || model_ == Model::Unitron || is_early_ace(model_);
   // the kKeys index of each key of the matrix
   std::array<std::array<unsigned, kLaserColumns>, kLaserMatrix.size()> laser_matrix_ = [] {
     std::array<std::array<unsigned, kLaserColumns>, kLaserMatrix.size()> matrix{};
@@ -1403,10 +1637,10 @@ private:
       for (std::size_t column = 0; column < kLaserColumns; ++column) {
         const auto* name = kLaserMatrix[row][column];
         unsigned key = 0;
-        while (key < kNoKey && (name == nullptr || std::string_view(kKeys[key].name) != name)) {
+        while (key < std::size(kKeys) && (name == nullptr || std::string_view(kKeys[key].name) != name)) {
           ++key;
         }
-        matrix[row][column] = key;
+        matrix[row][column] = key < std::size(kKeys) ? key : kNoKey;
       }
     }
     return matrix;
@@ -1439,11 +1673,11 @@ private:
   std::uint8_t floating_ = 0, key_ = 0;
   bool speaker_ = false, cassette_out_ = false, polled_ = false, power_held_ = false, reset_held_ = false;
   bool caps_lock_ = true, caps_held_ = false, key_down_ = false, column_switch_ = false, column_held_ = false;
-  std::array<bool, std::size(kKeys)> key_held_{};
+  std::array<bool, kKeyRoom> key_held_{};
   unsigned repeat_key_ = kNoKey, repeat_delay_ = 0;
   ControllerDefinition controller_{"Apple II Keyboard"};
-  std::array<std::size_t, std::size(kKeys)> keys_ = [] {
-    std::array<std::size_t, std::size(kKeys)> none{};
+  std::array<std::size_t, kKeyRoom> keys_ = [] {
+    std::array<std::size_t, kKeyRoom> none{};
     none.fill(kNoButton);
     return none;
   }();
@@ -1459,6 +1693,7 @@ private:
   ByteSpanDomain main_domain_{"Main RAM", {}}, aux_domain_{"Aux RAM", {}};
   ByteSpanDomain rom_domain_{"System ROM", {}, false}, char_domain_{"Character ROM", {}, false};
   ByteSpanDomain disk_domain_{"Disk II ROM", {}, false}, expansion_domain_{"Expansion RAM", {}};
+  ByteSpanDomain chinese_domain_{"Chinese characters", {}, false};
   std::vector<MemoryDomain*> domain_list_;
   std::function<void(std::uint64_t)> exec_hook_;
   std::function<void(const Step&)> step_hook_;
@@ -1485,9 +1720,10 @@ public:
         "Apple II",
         "Apple II",
         "Vitrine contributors",
-        "Apple II, II+, IIe, enhanced IIe and IIc home computers, the Bulgarian Pravetz 82 and 8M, and VTech's Laser "
-        "128.",
-        "Apple", 1977};
+        "Apple II, II+, IIe, enhanced IIe and IIc home computers, the Bulgarian Pravetz 82 and 8M, VTech's Laser "
+        "128, and compatibles from Franklin, Unitron, Microdigital and China.",
+        "Apple",
+        1977};
     return info;
   }
   [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
@@ -1495,7 +1731,13 @@ public:
         {"", "MOS 6502, 1.02 MHz", "discrete logic", "beeper", "64K", "5.25-inch disk (Disk II), cassette"},
         {"II", "", "", "", "48K", ""},
         {"II+|Pravetz82|Pravetz8M", "", "", "", "64K", ""},
+        {"Ace100|Ace1000", "", "", "", "", "5.25-inch disk (Disk II)"},
         {"IIe", "", "Apple IOU and MMU", "", "128K", ""},
+        {"CEC1|CECE|CECG|CECM|CEC2000", "", "gate arrays, Chinese character ROM", "", "64K", ""},
+        {"CECM", "", "", "", "", "cassette"},
+        {"TK3000", "65C02 (a CMOS 6502), 1.02 MHz; Zilog Z80 for the keyboard", "Microdigital's gate arrays", "",
+         "128K", ""},
+        {"Ace2200|Ace500", "65C02 (a CMOS 6502), 1.02 MHz", "Franklin's gate arrays", "", "128K", "5.25-inch disk"},
         {"Enhanced IIe|IIc", "65C02 (a CMOS 6502), 1.02 MHz", "Apple IOU and MMU", "", "128K", ""},
         {"IIc", "", "", "", "", "5.25-inch disk (IWM)"},
         {"Laser128|Laser128EX|Laser128EX2", "65C02 (a CMOS 6502), 1.02 MHz", "VTech gate arrays", "", "128K",
@@ -1527,6 +1769,20 @@ public:
       }
       add(std::span(&kLaserCharacter, 1));
       add(std::span(&kLaserKeyboard, 1));
+      for (const auto& part : kCloneSystem) {
+        const bool repeated =
+            std::ranges::any_of(entries, [&](const auto& entry) { return entry.id == firmware_id(part.rom); });
+        if (!repeated) {
+          add(std::span(&part.rom, 1));
+        }
+      }
+      for (const auto& chips : kCecCharacters) {
+        add(chips);
+      }
+      for (const auto* rom : {&kAceCharacter, &kUnitronCharacter, &kCecCharacter, &kTk3000Character,
+                              &kFranklinCharacter, &kUnitronKeyboard, &kTk3000KeyboardRom}) {
+        add(std::span(rom, 1));
+      }
       add(kCharacter);
       add(kKeyboard);
       add(std::span(&kAid, 1));
@@ -1537,7 +1793,8 @@ public:
     return requirements;
   }
   std::vector<std::string> per_model_sync_keys() const override {
-    return {"ram", "iic_rom", "programmers_aid", "disk_card", "laser_rom", "expansion"};
+    return {"ram",       "iic_rom",          "programmers_aid", "disk_card",     "laser_rom",
+            "expansion", "unitron_language", "cec_rom", "ace_characters"};
   }
   std::unique_ptr<Core> create(const CoreCreateParams& params) const override {
     return std::make_unique<Apple2>(params);
@@ -1549,6 +1806,15 @@ public:
     for (const auto& key : kPravetzKeys) {
       bindings.try_emplace(key_name(key.name), key.binding);
     }
+    for (const auto& known : kModelKeys) {
+      for (const auto& key : clone_keys(known.model)) {
+        if (*key.binding != '\0') {
+          bindings.try_emplace(key_name(key.name), key.binding);
+        }
+      }
+    }
+    bindings["Key F11"] = "F11";
+    bindings["Key F12"] = "F12";
     bindings["Key Shift Lock"] = "CapsLock";
     bindings["Key Shift"] = "Left Shift, Right Shift";
     bindings["Key Ctrl"] = "Left Ctrl, Right Ctrl";

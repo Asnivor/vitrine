@@ -41,7 +41,7 @@ Those built since are taken out of the lists below. Queued, with their groups in
   Series 3 to 7, Torch, Positron 9000, Wren.
 - **USA and Canada:** **SWTPC 6800 and 6809**, **MITS 680**, **Poly-88 and 8813**, Sphere 1, Cromemco, North Star Horizon and
   Advantage, Vector Graphic, **HP-85, 86 and 87**, HP 150, **IBM 5100**, Tektronix **4051**,
-  **DEC Rainbow** and **VT180**, Professional 350, **Tandy 2000**, **Laser 3000**, Franklin Ace, **SuperBrain**,
+  **DEC Rainbow** and **VT180**, Professional 350, **Tandy 2000**, **Laser 3000**, **SuperBrain**,
   **NCR Decision Mate V**, Morrow, Eagle, **Canon Cat**, **Dimension 68000**,
   **Sage II**, **Fortune 32:16**, Corvus Concept, **Unistar**, **Heathkit ET-3400**, H11, **MMD-1**, GRiD Compass, SuperPET, ICON, MCM/70.
 - **Japan:** Canon AS-100 and BX-1, **Casio FP-200**, **Sanyo MBC-200 and MBC-55x**, **Oki if800**,
@@ -55,9 +55,9 @@ Those built since are taken out of the lists below. Queued, with their groups in
   TIM-S, **TIM-011 and TIM-100**, Lola 8 (**its ROM**), Pyldin **601**, Microkey.
 - **USSR:** **Okean-240**, **Poisk**, **Elektronika MS 1502**, **ES-1840 to 1849**, **Iskra 1030**, Iskra-226, **Unior**, **SM-1800**,
   Elektronika 85, **MK-85** and MK-90, Krista, and the Soviet Spectrums: KAY, Profi, Leningrad, Byte, Dubna 48K.
-- **Asia, Australia, Brazil:** MPF-III, **Bit 90**, **Goldstar FC-100**, FC-80 and FC-150,
-  CEC-I, **VTech Socrates**, **DREAM 6800**, Dulmont Magnum, **Itautec I-7000**, **Prologica CP-500**, CP-200, Microdigital TK82 to TK3000 (but the TK2000),
-  Unitron, Dismac D8000.
+- **Asia, Australia, Brazil:** MPF-III (waits for its ROMs), **Bit 90**, **Goldstar FC-100**, FC-80 and FC-150,
+  **VTech Socrates**, **DREAM 6800**, Dulmont Magnum, **Itautec I-7000**, **Prologica CP-500**, CP-200, Microdigital TK82 to TK95,
+  Dismac D8000.
 - **More models of what is here:** Atari ST Book; Amiga 4000T; Mac SE/30, Portable, PowerBook 100 and the 68040s; CBM 8296; Amstrad
   CPC 472; Timex TC3256; PC-9821s; the makers' own MSX machines; QX-16.
 - **Pocket computers:** Sharp PC-1211 and PC-1500, Casio PB-100, PB-700 and FX-702P, HP-71B and HP-75, TI CC-40 and TI-74.

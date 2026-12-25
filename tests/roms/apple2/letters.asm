@@ -26,3 +26,25 @@
         font 8, mirror
         font 8, mirror
         font 8, mirror
+        org $3600
+; the late Franklins': the leftmost dot in bit 6, and a lit one clear. The set with MouseText comes first, with the line.
+        font 8, inverse, ruled
+        font 8, inverse, ruled
+        font 8, ruled
+        font 8, ruled
+        font 8, inverse
+        font 8, inverse
+        font 8
+        font 8
+        font 8
+; the early Franklins' and the Unitron's: the leftmost dot in bit 6. The Unitron's Portuguese set comes first, with the line.
+        org $4800
+        font 8, ruled
+        font 8, ruled
+        font 8, ruled
+        font 8, ruled
+        font 8
+        font 8
+        font 8
+        font 8
+        font 8

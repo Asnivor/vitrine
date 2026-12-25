@@ -28,6 +28,12 @@ BASIC program through the Disk II bitstream.
 | Laser 128EX | 65C02 at 1.02, 2.39 or 3.58 MHz | 128K | ROM 4.5 or 6.0 |
 | Laser 128EX/2 | as the EX | 128K | ROM 6.1, with a clock and a control panel |
 
+| Franklin Ace 100, Ace 1000 | NMOS 6502 | 64K | Franklin's own ROMs (ACE 100 v2.0, ACE 1000 v2.2) |
+| Unitron | NMOS 6502 | 64K | Unitron's, in Portuguese or English, with its own keyboard processor |
+| CEC-I, E, G, M and 2000 | NMOS 6502 | 64K | 64K of ROM with a Chinese screen and 256K of characters |
+| TK3000 //e | 65C02 | 128K | Microdigital's, in Portuguese, with its own keyboard processor |
+| Franklin Ace 2200, Ace 500 | 65C02 | 128K | Franklin's (ACE 2X00 V6.0, ACE 500 V1.0) |
+
 The NTSC clock is 157,500,000/11 Hz. Each line has 64 CPU cycles of 14 master
 ticks and one of 16. A frame is 262 lines, giving exactly 157,500,000/2,628,384 Hz
 (about 59.9 Hz). The scanner computes a RAM address each cycle, including during
@@ -97,6 +103,34 @@ The Bulgarian Pravetz 82 (1982) and 8M are II+ machines with Cyrillic ROMs, char
   enhanced IIe with PAL timing, a keyboard processor whose ROM is missing and a soft switch at $C060; this core is
   NTSC only.
 
+## The relatives
+
+Machines by other makers that run the Apple's software. `clones.h` has their memory maps, `clone_keys.h` and
+`clone_keyboards.h` their keyboards, after MAME's `apple2.cpp`, `apple2e.cpp`, `videnh2.cpp` and `ace2x00.cpp`.
+
+- **Franklin Ace 100 and 1000** (1982): II Plus compatibles with small letters on the screen, a number pad, BREAK and PAUSE.
+  The Ace 100's character ROM is undumped, so both have the 1000's. LOCK gives small letters when it is up. Their keyboard
+  has no dump: BREAK sends Ctrl+C and PAUSE Ctrl+S, as BASIC takes them.
+- **Unitron AP II** (Brazil): its "teclado inteligente" runs its real 6504 program. The Portuguese version shows C with a
+  cedilla in place of ], BASIC's prompt included.
+- **China Education Computers** (中华学习机, 1987 on): the CEC-I (ROM 1.21, 1.1 or the factory's self test), E, G, M and 2000. In
+  place of auxiliary RAM, the IIe's switches bring in ROM: more programs, and 256K of Chinese characters chosen by a register
+  at $C0B0. CN goes to the Chinese screen (as `PR#3` does) and EN back; F1 to F5 choose how to type, F2 by sound: type
+  `ZHONG` and a space and pick from 中盅忠钟衷终. The CEC-M has no disk controller: it is a cassette machine.
+- **Microdigital TK3000 //e** (Brazil): a IIe whose keyboard has a Z80. Mode chooses between Portuguese and English
+  characters, Prog records keys, and the accents are composed. It starts in small letters: press Caps Lock for BASIC. The dump
+  of the keyboard's ROM has its address lines out of order; `in_order()` puts them right. The computer interrupts the Z80
+  each time it takes a key: without that it only ever repeats the first.
+- **Franklin Ace 2200 and 500** (1986): a IIe and a IIc compatible, with twelve function keys and a printer port of their own
+  (`PR#1`). The Ace 2200 has more ROM at $A000. The characters setting has MouseText or the standard set.
+
+Tried by eye: DOS 3.3's `CATALOG` on eight of them, Apple II Desktop on the TK3000 and both later Aces, printing on those two,
+tapes on the Unitron, TK3000, CEC-I and CEC-M, and 16 Chinese disks of MAME's `cecflop` list on the CEC-I: CEC-DOS, a stock
+market adviser, a circuit designer, a card printer, two word processors, *Conan*, *Kung-Fu Master* and *Another Bow* among them.
+
+Not done: the Ace 2200's and 500's memory beyond 128K, slots and modem port, and the CECs' printer. The Multitech MPF-III was built too, but its ROM is known in three parts of which only one is to be found, so it is
+left out.
+
 ## Firmware
 
 Keep the local dumps in `tests/data/local/firmware/apple2/` or import them in the
@@ -115,6 +149,7 @@ verified SHA-1s and requirements are declared in [firmware.h](../src/cores/apple
 | IIc | `apple2c_a2c.128`, `apple2c_apple2c0_3420033a.256`, `apple2c_apple2c3_342-0445-a.256`, `apple2c_apple2c4_3410445b.256`, and the 0265 character image shared with the enhanced IIe |
 | Keyboard | `apple2e_342-0132-c.e12` (same dump on IIc) and `apple2e_apple2ee_341-0132-d.e12`. Declared for reference. Named keys supply the keyboard encoder's ASCII. |
 | Laser 128 | `laser 128 *.bin` (860801, 860915, 2.9, 3.0, 3.3, 4.1, 4.2, 4.3), `laser 128ex v4.5 880301.bin`, `laser 128ex v6.0 890214.bin`, `laser 128ex2 rom version 6.1.bin`, the character ROM `laser 128 video rom vt27-0706-0.bin` and the keyboard's 8048, `p8048ah-1114_27-0703-00-00.bin` |
+| Franklin Ace, Unitron, CEC, TK3000 | as listed in [firmware.md](firmware.md), from MAME's sets of the same names |
 | Disk II | `a2diskii_341-0027-a.p5` (optional slot 6 card), and `a2diskii_341-0028-a.rom`, the logic state sequencer PROM. The sequencer is optional: without it the controller keeps its approximate bit model and warns once. The IIc's IWM is out of scope. |
 | Programmer's Aid #1 | `apple2_341-0016-00.d0` (optional on the original II) |
 
@@ -122,7 +157,8 @@ verified SHA-1s and requirements are declared in [firmware.h](../src/cores/apple
 
 | Setting | Choices |
 | --- | --- |
-| Model | II, II+, Pravetz 82, Pravetz 8M, IIe, Enhanced IIe, IIc, Laser 128, Laser 128EX, Laser 128EX/2 |
+| Model | II, II+, Pravetz 82, Pravetz 8M, IIe, Enhanced IIe, IIc, Laser 128, Laser 128EX, Laser 128EX/2, Franklin Ace 100, 1000, 2200 and 500, Unitron, CEC-I, CEC-E, CEC-G, CEC-M, CEC-2000, TK3000 |
+| Language, CEC-I ROM, Character set | The Unitron's, the CEC-I's and the later Aces' |
 | Memory | Automatic, 16K/32K/48K/64K on the II and II+, or 64K/128K on the IIe. The 64K IIe has the standard 1K 80-column card. The IIc uses 128K. |
 | IIc ROM revision | 255 (default), 0, 3, 4 |
 | Laser 128 ROM | Automatic (the latest), or each version |
@@ -149,7 +185,7 @@ tab, format, drive activity and head cylinder.
 
 The II, II+ and IIe accept WAV and CSW through the cassette input. Start the ROM
 loader and press Play Tape. Record Tape captures the $C020 output as a new CSW
-recording to export through the media panel. Insert the exported CSW for playback.
+recording, which plays at once and can be exported through the media panel.
 The IIc has no cassette slot. Savestates record device timing and require the
 matching source media.
 
@@ -172,8 +208,11 @@ are deterministic across a savestate, the WOZ originals still boot and DOS 3.3 a
 slots' shared ROM, the EX's speeds, the EX/2's clock and control panel, every family's start-up title, BASIC typed through the
 real keyboard processor and printed on both ports, and state replay.
 
-`tests/roms/apple2/` is our own test ROM for all ten models, with letters and a keyboard program of ours, so these run without
-Apple's or VTech's ROMs: 14 cases of RAM, language card, auxiliary RAM, soft switches, speeds, slots, interrupts, serial chip,
+`clones_tests.cpp` (tag `[clones]`) covers the CECs' ROM map, the function keys, BASIC typed on nine relatives, tapes played
+back without being taken out, the TK3000's Mode key, Chinese typed by sound, printing on the later Aces, and state replay.
+
+`tests/roms/apple2/` is our own test ROM for every model, with letters and three keyboard programs of ours, so these run without
+the makers' ROMs: 28 cases of RAM, language card, auxiliary RAM, soft switches, speeds, slots, interrupts, serial chip,
 memory expansion, clock, pictures and every key.
 
 `pravetz_tests.cpp` (tag `[pravetz]`) covers the key codes, the on-screen keyboards, the Cyrillic banner, a typed line and a
@@ -243,7 +282,7 @@ AppleWin source was incorporated. The Pravetz keyboards are from photographs on 
   description when a tape starts or changes block.
 - The Pravetz character generators (`pravetz82_chr.bin`, `pravetz8m_chr.bin`), the 8M's Z80 board and the Pravetz 8C.
 - For the II to the IIe: Mockingboard, mouse card, serial and Super Serial Card, printers, ProDOS clocks,
-  CP/M cards, Videx 80-column card and clones.
+  CP/M cards and Videx 80-column card.
 
 ## Review notes (main session, 2026-12-12)
 
