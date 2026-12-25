@@ -64,7 +64,6 @@ newbrain
 oric
 orion128
 osborne
-idpartner
 osi
 p2000t
 pasopia
