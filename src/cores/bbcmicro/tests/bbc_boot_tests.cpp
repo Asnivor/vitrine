@@ -19,6 +19,7 @@
 #include <fstream>
 #include <iterator>
 #include <memory>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -224,9 +225,10 @@ TEST_CASE("BBC Micro: the PC 128 S finds its own settings in its EEPROM, and sta
   in.set_pressed(*reset, false);
   run(*s, 60, &in);
   run(*s, 800);
-  constexpr std::uint32_t kRed = 0xFFFF0000U; // a bar on its first page
-  const auto pixels = s->core().service<emu::VideoProvider>()->framebuffer().pixels;
-  CHECK(std::ranges::count(pixels, kRed) > 1000);
+  constexpr std::uint32_t kBlue = 0xFF0000FEU; // behind all its pages
+  const auto picture = s->core().video();
+  const std::span<const std::uint32_t> pixels(picture.pixels, static_cast<std::size_t>(picture.pitch * picture.height));
+  CHECK(std::ranges::count(pixels, kBlue) > 50'000);
 }
 
 TEST_CASE("BBC Micro: the 6502 Second Processor on the Tube boots, and replays deterministically", "[bbcmicro][tube]") {
