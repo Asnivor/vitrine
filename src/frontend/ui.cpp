@@ -187,6 +187,7 @@ constexpr KeySize kKeySizes[] = {
     {"pmd85", 42.0f, 4.0f},          {"didaktik-alfa", 42.0f, 4.0f},  {"pasopia", 40.0f, 4.0f},
     {"bk0010", 42.0f, 4.0f},         {"bk001001", 44.0f, 4.0f},
     {"newbrain", 44.0f, 4.0f},       {"tiki100", 38.0f, 4.0f},     {"specnext", 48.0f, 4.0f},
+    {"tsconf", 44.0f, 4.0f},
     {"alphatronic", 40.0f, 4.0f},    {"rm380z", 42.0f, 4.0f},
     {"rm480z", 40.0f, 4.0f},         {"nabu", 42.0f, 4.0f},
     {"pk8000", 40.0f, 4.0f},

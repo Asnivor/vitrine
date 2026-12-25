@@ -277,6 +277,8 @@ add_library(vitrine_devices STATIC
   storage/snapshot/ace/ace_snapshot.h
   storage/snapshot/nex/nex.cpp
   storage/snapshot/nex/nex.h
+  storage/snapshot/spg/spg.cpp
+  storage/snapshot/spg/spg.h
   storage/snapshot/cpc/cpc_snapshot.cpp
   storage/snapshot/cpc/cpc_snapshot.h
   storage/snapshot/galaksija/galaksija_snapshot.cpp

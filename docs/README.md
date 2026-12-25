@@ -282,6 +282,7 @@ into that repo and will drift.
 | [cortex.md](cortex.md) | The Powertran Cortex core (status first): the TMS9995, BASIC and Forth, the TMS9909's disks with CDOS and MDEX, tapes |
 | [poly1.md](poly1.md) | The Polycorp Poly core (status first): the Poly-1, Poly-2 and the development Poly, teletext and graphics pages, the network and its server, the Proteus, FLEX disks |
 | [primo.md](primo.md) | The Primo core (status first): the A, B and colour C series, the touch plate and the keys, the RAM shared with the picture, the colour adapter, joysticks, tapes the machine starts itself, a Commodore 1541 with CDOS, snapshots, firmware and compatibility |
+| [tsconf.md](tsconf.md) | The ZX Evolution with the TS-Configuration (status first): `.spg` programs, TR-DOS, the SD card, the clock, timings, settings, firmware and open items |
 | [octopus.md](octopus.md) | The LSI Octopus core (status first): the 8088 and the Z80 on one bus, the SCN2674 display, setting up a hard disk, settings, media, firmware and open items |
 | [nimbus.md](nimbus.md) | The RM Nimbus PC-186 core (status first): six BIOSes, the video gate array, the 8031, sound and speech, disks, SCSI, firmware and software tried |
 | [mindset.md](mindset.md) | The Mindset core (status first): the graphics coprocessor, the watched PC ports, the three microcontrollers, firmware and open items |

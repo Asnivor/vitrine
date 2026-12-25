@@ -1,0 +1,98 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#pragma once
+
+#include "cores/sprinter/input.h"
+
+namespace vitrine::cores::tsconf {
+
+inline constexpr std::uint8_t kCaps = sprinter::SpectrumKeys::kCaps;
+inline constexpr std::uint8_t kSymbol = sprinter::SpectrumKeys::kSymbol;
+
+// What the ZX Evolution's microcontroller makes of a PC's keys for the Spectrum's keyboard: Symbol Shift is the right
+// Shift, and the backslash is Extend Mode.
+inline constexpr sprinter::SpectrumKeys::Key kKeyMap[] = {
+    {"Left Shift", 0, 0},
+    {"Z", 0, 1},
+    {"X", 0, 2},
+    {"C", 0, 3},
+    {"V", 0, 4},
+    {"A", 1, 0},
+    {"S", 1, 1},
+    {"D", 1, 2},
+    {"F", 1, 3},
+    {"G", 1, 4},
+    {"Q", 2, 0},
+    {"W", 2, 1},
+    {"E", 2, 2},
+    {"R", 2, 3},
+    {"T", 2, 4},
+    {"1", 3, 0},
+    {"2", 3, 1},
+    {"3", 3, 2},
+    {"4", 3, 3},
+    {"5", 3, 4},
+    {"Pad 1", 3, 0},
+    {"Pad 2", 3, 1},
+    {"Pad 3", 3, 2},
+    {"Pad 4", 3, 3},
+    {"Pad 5", 3, 4},
+    {"0", 4, 0},
+    {"9", 4, 1},
+    {"8", 4, 2},
+    {"7", 4, 3},
+    {"6", 4, 4},
+    {"Pad 0", 4, 0},
+    {"Pad 9", 4, 1},
+    {"Pad 8", 4, 2},
+    {"Pad 7", 4, 3},
+    {"Pad 6", 4, 4},
+    {"P", 5, 0},
+    {"O", 5, 1},
+    {"I", 5, 2},
+    {"U", 5, 3},
+    {"Y", 5, 4},
+    {"Enter", 6, 0},
+    {"Pad Enter", 6, 0},
+    {"L", 6, 1},
+    {"K", 6, 2},
+    {"J", 6, 3},
+    {"H", 6, 4},
+    {"Space", 7, 0},
+    {"Right Shift", 7, 1},
+    {"M", 7, 2},
+    {"N", 7, 3},
+    {"B", 7, 4},
+    {"`", 3, 0, kCaps},
+    {"Caps Lock", 3, 1, kCaps},
+    {"Page Up", 3, 2, kCaps},
+    {"Page Down", 3, 3, kCaps},
+    {"Left", 3, 4, kCaps},
+    {"Down", 4, 4, kCaps},
+    {"Up", 4, 3, kCaps},
+    {"Right", 4, 2, kCaps},
+    {"Delete", 4, 1, kCaps},
+    {"Backspace", 4, 0, kCaps},
+    {"Tab", 7, 0, kCaps},
+    {"\\", 7, 1, kCaps},
+    {",", 7, 3, kSymbol},
+    {".", 7, 2, kSymbol},
+    {"Pad .", 7, 2, kSymbol},
+    {"/", 0, 3, kSymbol},
+    {"Pad /", 0, 4, kSymbol},
+    {";", 0, 1, kSymbol},
+    {"'", 5, 0, kSymbol},
+    {"-", 6, 3, kSymbol},
+    {"Pad -", 6, 3, kSymbol},
+    {"=", 6, 2, kSymbol},
+    {"Pad +", 6, 2, kSymbol},
+    {"[", 4, 2, kSymbol},
+    {"]", 4, 1, kSymbol},
+    {"Pad *", 7, 4, kSymbol},
+    {"Home", 2, 0, kSymbol},
+    {"Insert", 2, 1, kSymbol},
+    {"End", 2, 2, kSymbol},
+};
+
+} // namespace vitrine::cores::tsconf

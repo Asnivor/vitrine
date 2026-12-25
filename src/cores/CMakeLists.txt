@@ -2387,6 +2387,19 @@ target_link_libraries(vitrine_z100 PUBLIC vitrine::emu PRIVATE vitrine_cores_sha
 vitrine_target_defaults(vitrine_z100)
 target_link_libraries(vitrine_cores PRIVATE vitrine_z100)
 
+add_library(vitrine_tsconf STATIC
+  tsconf/dma.h
+  tsconf/gluk_clock.h
+  tsconf/key_map.h
+  tsconf/tsconf.cpp
+  tsconf/tsconf.h
+  tsconf/video.cpp
+  tsconf/video.h)
+target_link_libraries(vitrine_tsconf PUBLIC vitrine::emu
+  PRIVATE vitrine_cores_shared vitrine_ibmpc vitrine_sprinter vitrine::devices)
+vitrine_target_defaults(vitrine_tsconf)
+target_link_libraries(vitrine_cores PRIVATE vitrine_tsconf)
+
 add_library(vitrine_octopus STATIC
   octopus/keyboard.cpp
   octopus/keyboard.h

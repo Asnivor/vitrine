@@ -415,8 +415,8 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "homelab" || core == "orao") {
     return find_bezel("bwtv"); // black and white, through a television or a monitor
   }
-  if (core == "specnext") {
-    return find_bezel("off"); // a machine of 2020, for a flat screen by its HDMI or VGA socket
+  if (core == "specnext" || core == "tsconf") {
+    return find_bezel("off"); // machines of the flat screen's time, with an HDMI or a VGA socket
   }
   if (core == "jr100") {
     return find_bezel("bwtv"); // black and white, through its modulator

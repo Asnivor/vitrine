@@ -1,0 +1,127 @@
+{
+  "core": "tsconf",
+  "firmware": {
+    "tsconf.bios2024": {
+      "file": "tsconf.bin"
+    }
+  },
+  "cases": [
+    {
+      "name": "everything, some keys, and the three pictures",
+      "sync": {},
+      "frames": 900,
+      "keys": [
+        {
+          "from": 500,
+          "to": 503,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 508,
+          "to": 511,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 516,
+          "to": 519,
+          "press": [
+            "Key Tab"
+          ]
+        },
+        {
+          "from": 524,
+          "to": 527,
+          "press": [
+            "Key Left"
+          ]
+        },
+        {
+          "from": 532,
+          "to": 535,
+          "press": [
+            "Key /"
+          ]
+        },
+        {
+          "from": 540,
+          "to": 543,
+          "press": [
+            "Key \\"
+          ]
+        },
+        {
+          "from": 548,
+          "to": 551,
+          "press": [
+            "Key F5"
+          ]
+        },
+        {
+          "from": 556,
+          "to": 559,
+          "press": [
+            "Key Right Ctrl"
+          ]
+        },
+        {
+          "from": 564,
+          "to": 567,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 680,
+          "to": 683,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 820,
+          "to": 823,
+          "press": [
+            "Key B"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "REGISTERS 03 02 00 00",
+          "256 PAGES GOOD",
+          "ROM E0 E1 E2 E3 E2 E3",
+          "07FD 0FFD 15F4 1FFD",
+          "10200FF0 10201020 18203FF2 18103212 18F03FF2 18FF42FF 80",
+          "INTERRUPTS 0140 01",
+          "CLOCK 24 07 28 VITRINE",
+          "DISK CONTROLLER 2DFF",
+          "PAGING 1F 07 1F 07 3F 01 01",
+          "=0201",
+          "=1004",
+          "=8101",
+          "=0911",
+          "=810A",
+          "=8103",
+          "F003",
+          "E014",
+          "=8001"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "0bb7c49c85743ed3",
+        "audio": "bb0f0e3686e12ea5",
+        "memory": "dbdff145609ecd87",
+        "lag_frames": 267
+      }
+    }
+  ]
+}

@@ -18,6 +18,8 @@ sorcerer snapshot * : itself
 specnext program * : itself
 # NextZXOS, from a card with its files
 specnext sd * : itself
+tsconf program * : itself
+tsconf disk1 * : itself
 tiki100 disk1 dsk img td0 imd hfe scp : itself
 tiki100 disk1 com : never, KP/M runs it from drive B with a system disk in drive A
 rm380z disk1 com : never, CP/M runs it from drive B with a system disk in drive A

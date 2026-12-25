@@ -11,6 +11,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <vector>
 
 namespace vitrine::cores::sprinter {
@@ -18,8 +19,19 @@ namespace vitrine::cores::sprinter {
 // The Spectrum's 40 keys, as the logic makes them of the PC keyboard's.
 class SpectrumKeys {
 public:
-  // Once the PC's keys are among the controls.
+  static constexpr std::uint8_t kCaps = 1;
+  static constexpr std::uint8_t kSymbol = 2;
+  // A key of the PC's and the Spectrum's that it presses: a row, a column and the shifts that go down with it.
+  struct Key {
+    const char* name;
+    std::uint8_t row;
+    std::uint8_t column;
+    std::uint8_t shifts = 0;
+  };
+
+  // Once the PC's keys are among the controls. The keys are the Sprinter's if no others are given.
   explicit SpectrumKeys(const emu::ControllerDefinition& controller);
+  SpectrumKeys(const emu::ControllerDefinition& controller, std::span<const Key> keys);
   void sample(const emu::InputFrame& input);
   // The five keys of each half row whose address line is low, as port &FE has them.
   [[nodiscard]] std::uint8_t read(std::uint8_t lines) const;

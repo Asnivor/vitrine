@@ -95,6 +95,7 @@ std::string loading(const char* core, std::string_view name, const std::vector<s
 
 TEST_CASE("The Octopus's ROM is told where to load from when it has a hard disk", "[typing]") {
   CHECK(loading("octopus", "system.imd", bytes("IMD 1.18")).empty());
+  CHECK(loading("tsconf", "card.img", bytes("x")) == "{Left Shift*60}"); // Caps Shift: its boot.$c
   CHECK(loading("octopus", "system.imd", bytes("IMD 1.18"), {{"hard_disk", "10"}}) == "~578F");
   CHECK(loading("octopus", "disk.img", std::vector<std::uint8_t>(3 << 20), {{"hard_disk", "10"}, {"memory", "768"}}) == "~834W");
 }

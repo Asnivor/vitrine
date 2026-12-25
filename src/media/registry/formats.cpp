@@ -73,6 +73,7 @@
 #include "devices/storage/snapshot/microtan/microtan_snapshot.h"
 #include "devices/storage/snapshot/nascom/nas.h"
 #include "devices/storage/snapshot/nex/nex.h"
+#include "devices/storage/snapshot/spg/spg.h"
 #include "devices/storage/snapshot/sorcerer/sorcerer_snapshot.h"
 #include "devices/storage/snapshot/zx_spectrum/rzx.h"
 #include "devices/storage/snapshot/zx_spectrum/zx_snapshot.h"
@@ -885,6 +886,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"cpcsna", "SNA snapshot (Amstrad CPC)", Kind::Snapshot, "sna", "amstradcpc", probe<devices::is_cpc_snapshot>, kHeader},
     Format{"ace", "ACE snapshot (Jupiter Ace)", Kind::Snapshot, "ace", "jupace", whole<ace_snapshot, kContents>,
            "it unpacks to the Ace's memory"},
+    Format{"spg", "SPG program (ZX Evolution, TS-Configuration)", Kind::Snapshot, "spg", "tsconf", probe<devices::is_spg>, kHeader},
     Format{"nex", "NEX program (ZX Spectrum Next)", Kind::Snapshot, "nex", "specnext", probe<devices::is_nex>, kHeader},
     Format{"gal", "GAL snapshot (Galaksija)", Kind::Snapshot, "gal", "galaksija", whole<devices::is_galaksija_snapshot>, kBySize},
     Format{"snp", "SNP snapshot (Exidy Sorcerer)", Kind::Snapshot, "snp", "sorcerer", whole<devices::is_sorcerer_snapshot>, kBySize},

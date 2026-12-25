@@ -1400,6 +1400,10 @@ constexpr Loading kLoading[] = {
     {"microbee", "mbee mbeeic mbeepc85", "tap wav csw", "~150LOAD\n"}, // it starts what it has loaded
     {"kc85", "", "kcc kcb tap tp2 kcm sss 853 854 855 wav csw", "~400LOAD\n"},
     {"nascom", "Nascom 2", "cas wav csw", "~150R\n"},
+    // Caps Shift at the start is for the card's boot.$c. TR-DOS moves BASIC's programs up, where many a tape's own
+    // loader doesn't work: RETURN, then RANDOMIZE USR 0 takes it out.
+    {"tsconf", "", "img", "{Left Shift*60}"},
+    {"tsconf", "", kTapes, "~200Y\n~50T{Left Shift+Right Shift}L0\n~120J\"\"\n"},
     {"osi", "", "lod wav csw", "~180{Shift Lock}M~30L~5"}, // the monitor's load
     {"specialist", "", "rks rk", "~100R\n"},
     {"zx81", "", kTapes, "~200J\"\"\n"},

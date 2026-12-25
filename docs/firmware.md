@@ -3001,6 +3001,13 @@ The Mk 1 needs ROS 1.2B and the three BASIC chips. Their dumps hold the same 8K 
 |---|---|---|---|---|
 | `octopus.rom` | LSI Octopus: system PROM 18B | **required** | no | `LSI Octopus: system PROM 18B`, 16384, `41b8729c4c9074914fd4ea181c8b6d4805ee2b93`, ideal |
 
+## ZX Evolution, TS-Configuration (`tsconf`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `tsconf.bios2024` | TS-BIOS of 28 July 2024 | **required** | no | `ts-bios.240728.rom`, 65536, `9cee82d4a6212686358a50b0fd5a2981b3323ab6`, ideal |
+| `tsconf.bios` | TS-BIOS of 2021 | optional | no | `ts-bios.rom`, 65536, `820d3539de115141daff220a3cb733fc880d1bab`, ideal |
+
 ## RM Nimbus (`nimbus`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

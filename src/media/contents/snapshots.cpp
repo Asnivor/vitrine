@@ -9,6 +9,7 @@
 #include "devices/storage/snapshot/nex/nex.h"
 #include "devices/storage/snapshot/primo/primo_program.h"
 #include "devices/storage/snapshot/sorcerer/sorcerer_snapshot.h"
+#include "devices/storage/snapshot/spg/spg.h"
 #include "devices/storage/snapshot/zx_spectrum/rzx.h"
 #include "devices/storage/snapshot/zx_spectrum/zx_snapshot.h"
 #include "media/contents/contents.h"
@@ -296,6 +297,33 @@ Contents nex(View data) {
   return c;
 }
 
+// A ZX Evolution's program: pieces of its memory, unpacked.
+Contents spg(View data) {
+  const auto program = devices::read_spg(data);
+  Contents c;
+  c.facts.push_back({"version", program.version});
+  if (!program.author.empty()) {
+    c.facts.push_back({"by", program.author});
+  }
+  if (!program.made.empty()) {
+    c.facts.push_back({"made", program.made});
+  }
+  constexpr std::array<const char*, 3> kSpeeds{"3.5 MHz", "7 MHz", "14 MHz"};
+  c.facts.push_back({"runs at", kSpeeds[std::min<std::size_t>(program.speed, kSpeeds.size() - 1)]});
+  c.facts.push_back({"starts at", std::format("&{:04X}, page {} at &C000", program.start, program.page)});
+  c.facts.push_back({"stack", std::format("&{:04X}", program.stack)});
+  auto files = std::make_unique<TapeFiles>("program");
+  for (const auto& block : program.blocks) {
+    const bool packed = block.packed != block.data.size();
+    add_part(*files, std::format("page-{:02X}-{:04X}.bin", block.page, block.offset),
+             packed ? std::format("page {}, packed in {} bytes", block.page, block.packed)
+                    : std::format("page {}", block.page),
+             block.data);
+  }
+  c.files = std::move(files);
+  return c;
+}
+
 } // namespace
 
 Contents open_snapshot(const Format& format, View data) {
@@ -304,6 +332,7 @@ Contents open_snapshot(const Format& format, View data) {
          : id == "sna"    ? spectrum(zx::read_sna(data))
          : id == "szx"    ? spectrum(zx::read_szx(data))
          : id == "nex"    ? nex(data)
+         : id == "spg"    ? spg(data)
          : id == "scr"    ? screen(data)
          : id == "rzx"    ? recording(data)
          : id == "cpcsna" ? cpc(data)
