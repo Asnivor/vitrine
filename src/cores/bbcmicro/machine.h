@@ -40,9 +40,11 @@
 namespace vitrine::cores::bbc {
 
 // The models, in the settings' order.
-enum class Model : int { B, A, BPlus, Master128, MasterCompact };
+enum class Model : int { B, A, BPlus, Master128, MasterCompact, PC128S };
 
-[[nodiscard]] inline bool is_master(Model m) { return m == Model::Master128 || m == Model::MasterCompact; }
+/// The Master Compact, which Olivetti sold in Italy as the Prodest PC 128 S with its own name in the ROM.
+[[nodiscard]] inline bool is_compact(Model m) { return m == Model::MasterCompact || m == Model::PC128S; }
+[[nodiscard]] inline bool is_master(Model m) { return m == Model::Master128 || is_compact(m); }
 
 // The disc interface: where its WD1770 and control latch are, and what the latch's bits mean (b2's
 // DiscInterface.cpp).

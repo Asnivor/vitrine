@@ -47,10 +47,15 @@ const SettingsSchema& sync_schema_instance() {
     s.add_enum("machine", "Model",
                "The BBC to emulate. The Model B is the default: most software was written for it. The Model A "
                "has 16K. The B+ adds 32K of shadow and private RAM; the Master 128 has the 65C12, 128K and a "
-               "battery-backed clock; the Master Compact is the Master on a smaller board, with 3.5\" discs.",
+               "battery-backed clock; the Master Compact is the Master on a smaller board, with 3.5\" discs. "
+               "Olivetti's Prodest PC 128 S is the Master Compact as sold in Italy.",
                "B",
-               {{"B", "Model B"}, {"A", "Model A"}, {"BPlus", "Model B+ 64K"}, {"Master128", "Master 128"},
-                {"MasterCompact", "Master Compact"}});
+               {{"B", "Model B"},
+                {"A", "Model A"},
+                {"BPlus", "Model B+ 64K"},
+                {"Master128", "Master 128"},
+                {"MasterCompact", "Master Compact"},
+                {"PC128S", "Olivetti Prodest PC 128 S"}});
     s.add_enum("master_mos", "Master MOS",
                "The Master 128's operating system: MOS 3.20, as it shipped, or the later 3.50.", "MOS320",
                {{"MOS320", "MOS 3.20"}, {"MOS350", "MOS 3.50"}});
@@ -134,6 +139,8 @@ Model model_of(const std::string& v) {
   if (v == "BPlus") return Model::BPlus;
   if (v == "Master128") return Model::Master128;
   if (v == "MasterCompact") return Model::MasterCompact;
+  if (v == "PC128S")
+    return Model::PC128S;
   return Model::B;
 }
 
@@ -216,10 +223,24 @@ public:
       break;
     }
     case Model::MasterCompact:
-      config.mos = firmware("bbc.compact_mos", "Master Compact MOS 5.10 ROM");
-      config.roms[15] = firmware("bbc.compact_utils", "Master Compact utilities ROM");
-      config.roms[14] = firmware("bbc.compact_basic4", "Master Compact BASIC IV ROM");
-      config.roms[13] = firmware("bbc.compact_adfs", "Master Compact ADFS ROM");
+    case Model::PC128S:
+      if (config.model == Model::PC128S) {
+        // one chip: the MOS, then ADFS, BASIC and the utilities in the sockets 13 to 15
+        const auto rom = firmware("bbc.pc128s", "Olivetti PC 128 S ROM (MOS I5.10C)");
+        const auto part = [&](std::size_t n) {
+          const auto from = rom.begin() + static_cast<std::ptrdiff_t>(n * 0x4000);
+          return std::vector<std::uint8_t>(from, from + 0x4000);
+        };
+        config.mos = part(0);
+        config.roms[13] = part(1);
+        config.roms[14] = part(2);
+        config.roms[15] = part(3);
+      } else {
+        config.mos = firmware("bbc.compact_mos", "Master Compact MOS 5.10 ROM");
+        config.roms[15] = firmware("bbc.compact_utils", "Master Compact utilities ROM");
+        config.roms[14] = firmware("bbc.compact_basic4", "Master Compact BASIC IV ROM");
+        config.roms[13] = firmware("bbc.compact_adfs", "Master Compact ADFS ROM");
+      }
       for (int b = 4; b <= 7; ++b) {
         config.sideways_ram[static_cast<std::size_t>(b)] = true;
       }
@@ -235,6 +256,21 @@ public:
       config.cmos[15] = 0x01;   // TUBE
       config.cmos[16] = 0x02;   // LOUD
       config.cmos[127] = 0xB0;  // valid, for MOS 5.10
+      if (config.model == Model::PC128S) {
+        // as the PC 128 S's own reset writes it: mode 129, noise, and 32h to mark it valid
+        config.cmos[1] = 0xFE;
+        config.cmos[3] = 0xEB;
+        config.cmos[10] = 0xF9;
+        config.cmos[11] = 0xE3;
+        config.cmos[12] = 0x20;
+        config.cmos[13] = 0x08;
+        config.cmos[14] = 0x0A;
+        config.cmos[15] = 0x2C;
+        config.cmos[16] = 0x80;
+        config.cmos[18] = 0x03;
+        config.cmos[19] = 0x04;
+        config.cmos[127] = 0x32;
+      }
       break;
     }
     // the disc interface and its filing system, in socket 14
@@ -274,7 +310,7 @@ public:
       config.cmos[16] |= 0x10;  // *CONFIGURE BOOT
     }
     config.auto_tape = sync.get_bool("auto_tape");
-    config.amx_mouse = sync.get_bool("amx_mouse") && config.model != Model::MasterCompact;
+    config.amx_mouse = sync.get_bool("amx_mouse") && !bbc::is_compact(config.model);
     config.printer = sync.get_bool("printer");
     config.music5000 = sync.get_bool("music5000");
     if (sync.get_bool("speech") && (config.model == Model::B || config.model == Model::BPlus)) {
@@ -395,7 +431,11 @@ protected:
 
   // ---- SaveRam: the Master's CMOS, its *CONFIGURE settings ----
   [[nodiscard]] std::string save_ram_name() const override {
-    return std::string(machine_->model() == bbc::Model::MasterCompact ? "MasterCompact" : "Master128") + "-cmos";
+    const auto model = machine_->model();
+    return std::string(model == Model::PC128S          ? "PC128S"
+                       : model == Model::MasterCompact ? "MasterCompact"
+                                                       : "Master128") +
+           "-cmos";
   }
   [[nodiscard]] std::vector<std::uint8_t> save_ram() const override { return machine_->cmos(); }
   void load_save_ram(std::span<const std::uint8_t> data) override { machine_->set_cmos(data); }
@@ -474,7 +514,7 @@ private:
         key_buttons_.push_back({index, k.code});
       }
     }
-    if (model_ == Model::MasterCompact) {
+    if (bbc::is_compact(model_)) {
       for (const char* b : {"P1 Up", "P1 Down", "P1 Left", "P1 Right", "P1 Fire"}) {
         compact_joystick_.push_back(controller_def_.add_button(b, "Joystick"));
       }
@@ -549,7 +589,7 @@ private:
         m.set_key(code, true);
       }
     }
-    if (model_ == Model::MasterCompact) {
+    if (bbc::is_compact(model_)) {
       std::uint8_t bits = 0;
       for (std::size_t i = 0; i < compact_joystick_.size(); ++i) {
         if (input.pressed(compact_joystick_[i])) {
@@ -776,7 +816,7 @@ private:
     for (int d = 0; d < 2; ++d) {
       const auto& drive = machine_->drive(d);
       DriveActivity::Drive a;
-      a.kind = machine_->model() == bbc::Model::MasterCompact ? "3.5inch" : "5.25inch";
+      a.kind = bbc::is_compact(machine_->model()) ? "3.5inch" : "5.25inch";
       a.motor = drive.motor_on;
       a.disk = drive.disk != nullptr;
       a.steps = drive.steps_taken;
@@ -815,7 +855,7 @@ private:
     return bbc::keyboard_rows(keyboard_style().shape);
   }
   [[nodiscard]] KeyboardStyle keyboard_style() const override {
-    return {model_ == Model::Master128 ? "master" : model_ == Model::MasterCompact ? "compact" : "bbc"};
+    return {model_ == Model::Master128 ? "master" : bbc::is_compact(model_) ? "compact" : "bbc"};
   }
   [[nodiscard]] std::vector<std::string> lit_keys() const override {
     std::vector<std::string> keys;
@@ -1039,12 +1079,22 @@ public:
          "BBC Master Compact",
          "The Master Compact with its 3.5-inch drive.",
          {{"machine", s("MasterCompact")}}},
+        {"pc128s",
+         "Olivetti Prodest PC 128 S",
+         "The Master Compact as Olivetti sold it in Italy.",
+         {{"machine", s("PC128S")}}},
     };
   }
 
   [[nodiscard]] const CoreInfo& info() const override {
-    static const CoreInfo kInfo{"bbcmicro", "BBC", "BBC Micro", "BBC Micro", "Vitrine contributors",
-                                "The Model B, A and B+, the Master 128 and the Master Compact.", "Acorn", 1981};
+    static const CoreInfo kInfo{"bbcmicro",
+                                "BBC",
+                                "BBC Micro",
+                                "BBC Micro",
+                                "Vitrine contributors",
+                                "The Model B, A and B+, the Master 128, the Master Compact and Olivetti's PC 128 S.",
+                                "Acorn",
+                                1981};
     return kInfo;
   }
   [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
@@ -1055,6 +1105,7 @@ public:
         {"BPlus", "MOS 6512A (a 6502), 2 MHz", "", "", "64K", "cassette, disk (WD1770)"},
         {"Master128", "65SC12 (a CMOS 6502), 2 MHz", "", "", "128K", "cassette, disk (WD1770), cartridge"},
         {"MasterCompact", "65SC12 (a CMOS 6502), 2 MHz", "", "", "128K", "3.5-inch disk (WD1770)"},
+        {"PC128S", "65SC12 (a CMOS 6502), 2 MHz", "", "", "128K", "3.5-inch disk (WD1770)"},
     };
     return kParts;
   }
@@ -1064,39 +1115,139 @@ public:
     using S = KnownDump::Status;
     // required: the Model B's (the default); the other models' are checked as the model is built
     static const std::vector<FirmwareRequirement> kFirmware = {
-        {"bbc.os12", "OS 1.20 (Model A and B)", true, {{"0d9bcaf6a393c9ce2359ed700ddb53c232c2c45d", 16384, "OS 1.20", S::Ideal}}},
+        {"bbc.os12",
+         "OS 1.20 (Model A and B)",
+         true,
+         {{"0d9bcaf6a393c9ce2359ed700ddb53c232c2c45d", 16384, "OS 1.20", S::Ideal}}},
         {"bbc.basic2", "BASIC II", true, {{"4a7393f3a45ea309f744441c16723e2ef447a281", 16384, "BASIC II", S::Ideal}}},
-        {"bbc.bplusmos", "B+ MOS", false, {{"1a663b9d1022aeea65f07d3d1d6e0a4ad81c0330", 16384, "B+ MOS 2.00", S::Ideal}}},
-        {"bbc.dfs090", "Acorn DFS 0.90 (the 8271)", false, {{"5cc0f14b8f46855c70eaa653cca4ad079b458732", 8192, "DFS 0.90", S::Ideal}}},
-        {"bbc.phrom_a", "Acorn speech system PHROM A (TMS6100, CM62024)", false, {{"b369809275cb67dfd8a749265e91adb2d2558ae6", 16384, "PHROM A", S::Ideal}}},
-        {"bbc.tube110", "6502 Second Processor client ROM (Tube 1.10)", false, {{"5f461811edd22c08d5fb0e13a7bae99ee571c9f6", 2048, "Tube 1.10", S::Ideal}}},
-        {"bbc.torch_cccp102", "Torch Z80 Communicator ROM (CCCP 1.02)", false, {{"e6ee738e5f2f8556002b79d18caa8ef21f14e08d", 8192, "CCCP 1.02", S::Ideal}}},
-        {"bbc.torch_mcp120cbl", "Torch MCP 1.20 (Model B with the 8271)", false, {{"2e54ef15692ba7dd9fcfd1ef0d660464a772b156", 16384, "MCP 1.20 CBL", S::Ideal}}},
-        {"bbc.torch_mcp121abw", "Torch MCP 1.21 (Model B and B+ with the 1770)", false, {{"27172e29f1020147c7ae52111b4234ee4a22e627", 16384, "MCP 1.21 ABW", S::Ideal}}},
-        {"bbc.torch_mcp122abm", "Torch MCP 1.22 (Master 128)", false, {{"35843ace281494ab40463a69a263244d0cb0ecd6", 16384, "MCP 1.22 ABM", S::Ideal}}},
-        {"bbc.dfs226", "Acorn 1770 DFS 2.26", true, {{"cf2ebc422a8d24ec6f1a0320520c38a0e704109a", 16384, "DFS 2.26", S::Ideal}}},
-        {"bbc.opus_ddos345", "Opus DDOS 3.45", false, {{"1c5a68e08abbb7ffe663151c59088f750d2287a9", 16384, "DDOS 3.45", S::Ideal}}},
-        {"bbc.watford_ddfs153", "Watford DDFS 1.53", false, {{"6719dc958f2631e6dc8f045429797b289bfe649a", 16384, "DDFS 1.53", S::Ideal}}},
-        {"bbc.m128_320_mos", "Master 128 MOS 3.20", false, {{"04d5876999f93fc61a18f172b1fbb3b75db733ac", 16384, "MOS 3.20", S::Ideal}}},
-        {"bbc.m128_320_terminal", "Master 128 MOS 3.20 Terminal", false, {{"d990f41a3a0605127083a3cf7a3a676dd30423ef", 16384, "Terminal", S::Ideal}}},
-        {"bbc.m128_320_view", "Master 128 MOS 3.20 VIEW", false, {{"14820174e8ea802f1ae95186285a4592fd519699", 16384, "VIEW", S::Ideal}}},
-        {"bbc.m128_320_adfs", "Master 128 MOS 3.20 ADFS", false, {{"7557e99be10d81c0395df2dc6c2f8e2f95896c29", 16384, "ADFS", S::Ideal}}},
-        {"bbc.m128_320_basic4", "Master 128 MOS 3.20 BASIC IV", false, {{"c45fd3c0abdcd32b78d2288addd2a777b19e9a1d", 16384, "BASIC IV", S::Ideal}}},
-        {"bbc.m128_320_edit", "Master 128 MOS 3.20 EDIT", false, {{"96d209441f4cabacf3d4e8e9da68cce918ea923e", 16384, "EDIT", S::Ideal}}},
-        {"bbc.m128_320_viewsheet", "Master 128 MOS 3.20 ViewSheet", false, {{"b7e85a55f517959912422b02248a03a4d32f6998", 16384, "ViewSheet", S::Ideal}}},
-        {"bbc.m128_320_dfs", "Master 128 MOS 3.20 DFS", false, {{"cff80460954b3b9f75c83bd6a301c45d24d118a6", 16384, "DFS", S::Ideal}}},
-        {"bbc.m128_350_mos", "Master 128 MOS 3.50", false, {{"3b6f5a82a4581da9a0a4ccd203571141720ddbd2", 16384, "MOS 3.50", S::Ideal}}},
-        {"bbc.m128_350_terminal", "Master 128 MOS 3.50 Terminal", false, {{"4ca97b439e8bcecb56531dc3864c1e5778099762", 16384, "Terminal", S::Ideal}}},
-        {"bbc.m128_350_view", "Master 128 MOS 3.50 VIEW", false, {{"313a248dadcd9e0a3a25032c3d2cf388bee7432c", 16384, "VIEW", S::Ideal}}},
-        {"bbc.m128_350_adfs", "Master 128 MOS 3.50 ADFS", false, {{"c81cf13f11d9783efbebebc63f5525f4373f7cd7", 16384, "ADFS", S::Ideal}}},
-        {"bbc.m128_350_basic4", "Master 128 MOS 3.50 BASIC IV", false, {{"8e9d3eeba3797d966505a538252c73222cb5d202", 16384, "BASIC IV", S::Ideal}}},
-        {"bbc.m128_350_edit", "Master 128 MOS 3.50 EDIT", false, {{"85519afe983a5a4cee33d4c061bc4a0c77eef922", 16384, "EDIT", S::Ideal}}},
-        {"bbc.m128_350_viewsheet", "Master 128 MOS 3.50 ViewSheet", false, {{"7e97cd3539ab973f898bae17714285a6e85042ea", 16384, "ViewSheet", S::Ideal}}},
-        {"bbc.m128_350_dfs", "Master 128 MOS 3.50 DFS", false, {{"0a1cc8747e49390ae0d80458649ab1df0fbd8372", 16384, "DFS", S::Ideal}}},
-        {"bbc.compact_mos", "Master Compact MOS 5.10", false, {{"844b056bcfb4a585fc5fd0f0bdfd8a849e686ce2", 16384, "MOS 5.10", S::Ideal}}},
-        {"bbc.compact_utils", "Master Compact utilities", false, {{"8134476d88509b024fbc81cba1b4e89cb8e3d655", 16384, "Utilities", S::Ideal}}},
-        {"bbc.compact_basic4", "Master Compact BASIC IV", false, {{"2278018884c65ef7b4edd174505ac1138e4dc2db", 16384, "BASIC IV", S::Ideal}}},
-        {"bbc.compact_adfs", "Master Compact ADFS", false, {{"a080fff109e19d189c324eb8537e1764b6fb0a01", 16384, "ADFS", S::Ideal}}},
+        {"bbc.bplusmos",
+         "B+ MOS",
+         false,
+         {{"1a663b9d1022aeea65f07d3d1d6e0a4ad81c0330", 16384, "B+ MOS 2.00", S::Ideal}}},
+        {"bbc.dfs090",
+         "Acorn DFS 0.90 (the 8271)",
+         false,
+         {{"5cc0f14b8f46855c70eaa653cca4ad079b458732", 8192, "DFS 0.90", S::Ideal}}},
+        {"bbc.phrom_a",
+         "Acorn speech system PHROM A (TMS6100, CM62024)",
+         false,
+         {{"b369809275cb67dfd8a749265e91adb2d2558ae6", 16384, "PHROM A", S::Ideal}}},
+        {"bbc.tube110",
+         "6502 Second Processor client ROM (Tube 1.10)",
+         false,
+         {{"5f461811edd22c08d5fb0e13a7bae99ee571c9f6", 2048, "Tube 1.10", S::Ideal}}},
+        {"bbc.torch_cccp102",
+         "Torch Z80 Communicator ROM (CCCP 1.02)",
+         false,
+         {{"e6ee738e5f2f8556002b79d18caa8ef21f14e08d", 8192, "CCCP 1.02", S::Ideal}}},
+        {"bbc.torch_mcp120cbl",
+         "Torch MCP 1.20 (Model B with the 8271)",
+         false,
+         {{"2e54ef15692ba7dd9fcfd1ef0d660464a772b156", 16384, "MCP 1.20 CBL", S::Ideal}}},
+        {"bbc.torch_mcp121abw",
+         "Torch MCP 1.21 (Model B and B+ with the 1770)",
+         false,
+         {{"27172e29f1020147c7ae52111b4234ee4a22e627", 16384, "MCP 1.21 ABW", S::Ideal}}},
+        {"bbc.torch_mcp122abm",
+         "Torch MCP 1.22 (Master 128)",
+         false,
+         {{"35843ace281494ab40463a69a263244d0cb0ecd6", 16384, "MCP 1.22 ABM", S::Ideal}}},
+        {"bbc.dfs226",
+         "Acorn 1770 DFS 2.26",
+         true,
+         {{"cf2ebc422a8d24ec6f1a0320520c38a0e704109a", 16384, "DFS 2.26", S::Ideal}}},
+        {"bbc.opus_ddos345",
+         "Opus DDOS 3.45",
+         false,
+         {{"1c5a68e08abbb7ffe663151c59088f750d2287a9", 16384, "DDOS 3.45", S::Ideal}}},
+        {"bbc.watford_ddfs153",
+         "Watford DDFS 1.53",
+         false,
+         {{"6719dc958f2631e6dc8f045429797b289bfe649a", 16384, "DDFS 1.53", S::Ideal}}},
+        {"bbc.m128_320_mos",
+         "Master 128 MOS 3.20",
+         false,
+         {{"04d5876999f93fc61a18f172b1fbb3b75db733ac", 16384, "MOS 3.20", S::Ideal}}},
+        {"bbc.m128_320_terminal",
+         "Master 128 MOS 3.20 Terminal",
+         false,
+         {{"d990f41a3a0605127083a3cf7a3a676dd30423ef", 16384, "Terminal", S::Ideal}}},
+        {"bbc.m128_320_view",
+         "Master 128 MOS 3.20 VIEW",
+         false,
+         {{"14820174e8ea802f1ae95186285a4592fd519699", 16384, "VIEW", S::Ideal}}},
+        {"bbc.m128_320_adfs",
+         "Master 128 MOS 3.20 ADFS",
+         false,
+         {{"7557e99be10d81c0395df2dc6c2f8e2f95896c29", 16384, "ADFS", S::Ideal}}},
+        {"bbc.m128_320_basic4",
+         "Master 128 MOS 3.20 BASIC IV",
+         false,
+         {{"c45fd3c0abdcd32b78d2288addd2a777b19e9a1d", 16384, "BASIC IV", S::Ideal}}},
+        {"bbc.m128_320_edit",
+         "Master 128 MOS 3.20 EDIT",
+         false,
+         {{"96d209441f4cabacf3d4e8e9da68cce918ea923e", 16384, "EDIT", S::Ideal}}},
+        {"bbc.m128_320_viewsheet",
+         "Master 128 MOS 3.20 ViewSheet",
+         false,
+         {{"b7e85a55f517959912422b02248a03a4d32f6998", 16384, "ViewSheet", S::Ideal}}},
+        {"bbc.m128_320_dfs",
+         "Master 128 MOS 3.20 DFS",
+         false,
+         {{"cff80460954b3b9f75c83bd6a301c45d24d118a6", 16384, "DFS", S::Ideal}}},
+        {"bbc.m128_350_mos",
+         "Master 128 MOS 3.50",
+         false,
+         {{"3b6f5a82a4581da9a0a4ccd203571141720ddbd2", 16384, "MOS 3.50", S::Ideal}}},
+        {"bbc.m128_350_terminal",
+         "Master 128 MOS 3.50 Terminal",
+         false,
+         {{"4ca97b439e8bcecb56531dc3864c1e5778099762", 16384, "Terminal", S::Ideal}}},
+        {"bbc.m128_350_view",
+         "Master 128 MOS 3.50 VIEW",
+         false,
+         {{"313a248dadcd9e0a3a25032c3d2cf388bee7432c", 16384, "VIEW", S::Ideal}}},
+        {"bbc.m128_350_adfs",
+         "Master 128 MOS 3.50 ADFS",
+         false,
+         {{"c81cf13f11d9783efbebebc63f5525f4373f7cd7", 16384, "ADFS", S::Ideal}}},
+        {"bbc.m128_350_basic4",
+         "Master 128 MOS 3.50 BASIC IV",
+         false,
+         {{"8e9d3eeba3797d966505a538252c73222cb5d202", 16384, "BASIC IV", S::Ideal}}},
+        {"bbc.m128_350_edit",
+         "Master 128 MOS 3.50 EDIT",
+         false,
+         {{"85519afe983a5a4cee33d4c061bc4a0c77eef922", 16384, "EDIT", S::Ideal}}},
+        {"bbc.m128_350_viewsheet",
+         "Master 128 MOS 3.50 ViewSheet",
+         false,
+         {{"7e97cd3539ab973f898bae17714285a6e85042ea", 16384, "ViewSheet", S::Ideal}}},
+        {"bbc.m128_350_dfs",
+         "Master 128 MOS 3.50 DFS",
+         false,
+         {{"0a1cc8747e49390ae0d80458649ab1df0fbd8372", 16384, "DFS", S::Ideal}}},
+        {"bbc.compact_mos",
+         "Master Compact MOS 5.10",
+         false,
+         {{"844b056bcfb4a585fc5fd0f0bdfd8a849e686ce2", 16384, "MOS 5.10", S::Ideal}}},
+        {"bbc.compact_utils",
+         "Master Compact utilities",
+         false,
+         {{"8134476d88509b024fbc81cba1b4e89cb8e3d655", 16384, "Utilities", S::Ideal}}},
+        {"bbc.compact_basic4",
+         "Master Compact BASIC IV",
+         false,
+         {{"2278018884c65ef7b4edd174505ac1138e4dc2db", 16384, "BASIC IV", S::Ideal}}},
+        {"bbc.compact_adfs",
+         "Master Compact ADFS",
+         false,
+         {{"a080fff109e19d189c324eb8537e1764b6fb0a01", 16384, "ADFS", S::Ideal}}},
+        {"bbc.pc128s",
+         "Olivetti PC 128 S ROM (MOS I5.10C, ADFS, BASIC, utilities)",
+         false,
+         {{"ad231ed21a55e493b553703285530d1cacd3de7a", 65536, "MOS I5.10C", S::Ideal}}},
     };
     return kFirmware;
   }

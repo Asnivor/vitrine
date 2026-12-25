@@ -47,6 +47,7 @@ peripherals. §8 has the phases.
 | Model B+ (64/128) | 1985 | 6502A, 2 MHz | 64K (20K shadow screen + 12K), 128K version | As B, with shadow modes | WD1770 | Its own MOS (B+MOS) |
 | Master 128 | 1986 | 65C12, 2 MHz | 128K: main 32K, shadow 20K, ANDY 4K, HAZEL 8K, 4 × 16K sideways RAM | As B, shadow | WD1770 (ADFS and DFS) | MOS 3.20/3.50; CMOS RTC; two cartridge slots |
 | Master Compact | 1986 | 65C12 | 128K | As Master | 1772, 3.5" | Digital joystick; no 8271 or user ports. Optional |
+| Olivetti Prodest PC 128 S | 1987 | 65C12 | 128K | As Master | 1772, 3.5" | The Master Compact as sold in Italy, with its own MOS |
 | (Master ET, Turbo, 512) | | | | | | Variants of the Master: later, if at all |
 
 **Defaults:** the Model B with OS 1.20 and BASIC II (most software); the Master 128 with MOS 3.20.
@@ -458,6 +459,23 @@ Procedural, in `shaders/bezel.frag.hlsl` like the others.
   let go after an acknowledge, and sequential reads no longer a bit late) on port B's PB4/PB5. MOS 5.10
   reads its settings over the bus (a test boots it in the mode its EEPROM says), and they are kept as
   `bbcmicro-MasterCompact-cmos.sav`. b2's defaults, with &B0 at 127.
+
+### 2026-12-25: Olivetti's Prodest PC 128 S
+
+- The Master Compact in Olivetti's colours, sold in Italy from 1987 (setting `machine` PC128S). One 64K ROM (`bbc.pc128s`) holds
+  MOS I5.10C, ADFS I2.10C, BASIC and the utilities, in English with Olivetti's name in them.
+- Its MOS marks a good EEPROM with 32h at 127, where Acorn's 5.10 has B0h; with anything else it says "Options reset" and waits for
+  BREAK. Ours starts with what that reset writes: mode 129, the filing system 13 and the language 14. The settings are kept as
+  `bbcmicro-PC128S-cmos.sav`.
+- **Software.** MAME's list has 35 Italian disks (`tests/data/local/onemodels/pc128s` has three of them): 32 start by themselves with
+  SHIFT and BREAK. Super Arcade 1's dump has its start option off and wants `*DIR` and `*EXEC !BOOT`; Future Shock's has no `!BOOT`
+  and wants `*DIR` and `CHAIN "LOADER"`; the BASIC course's is a disk of lessons, `CHAIN "BASIC1"` and so on.
+
+### 2026-12-25: a test ROM of our own
+
+`tests/roms/bbcmicro` runs on every model without Acorn's ROMs: page 0 and the RAM, a B+'s 12K, a Master's shadow screen, its RAM at
+8000 and C000 and in the sockets 4 to 7, what the sockets hold, the loops in 10 ms, a frame's length, both VIAs, the 6850, the
+colours of modes 2 and 7, three tones and every key.
 
 ### 2026-10-18: b2's tests, the CPU's interrupts, the Tube
 

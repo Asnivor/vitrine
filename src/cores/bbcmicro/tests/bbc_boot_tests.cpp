@@ -6,9 +6,9 @@
 
 #include "cores/registry.h"
 #include "devices/storage/tape/formats/tape_formats.h"
+#include "emu/services.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/runner.h"
-#include "emu/services.h"
 #include "host/session.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -16,6 +16,8 @@
 #include <algorithm>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <memory>
 #include <string>
 #include <vector>
@@ -197,6 +199,34 @@ TEST_CASE("BBC Micro: the Master Compact reads its settings from its EEPROM, ove
   auto* ram = s->core().service<emu::MemoryDomains>()->main_memory();
   CHECK(ram->peek(0x355) == 3);
   CHECK(s->save_ram() == saved);  // reading changed nothing
+}
+
+TEST_CASE("BBC Micro: the PC 128 S finds its own settings in its EEPROM, and starts a disk (local)", "[bbcmicro]") {
+  const auto disk = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/onemodels/pc128s/tetris.adl";
+  if (!have_roms() || !std::filesystem::exists(disk)) {
+    SKIP("The PC 128 S's ROM or its Tetris isn't in tests/data/local");
+  }
+  auto s = boot("PC128S");
+  CHECK(s->save_ram_name() == "PC128S-cmos");
+  const auto defaults = s->save_ram();
+  run(*s, 100); // (else it would say "Options reset" and wait)
+  CHECK(s->save_ram() == defaults);
+  auto* ram = s->core().service<emu::MemoryDomains>()->main_memory();
+  CHECK((ram->peek(0x355) & 7) == 1); // it starts in mode 129
+  const auto shift = s->controller().find_button("Key SHIFT");
+  const auto reset = s->controller().find_button("Key BREAK");
+  auto in = s->make_input();
+  in.set_pressed(*shift, true);
+  in.set_pressed(*reset, true);
+  std::ifstream file(disk, std::ios::binary);
+  s->insert_media(0, {std::istreambuf_iterator<char>(file), {}}, "tetris.adl", disk.string());
+  run(*s, 5, &in);
+  in.set_pressed(*reset, false);
+  run(*s, 60, &in);
+  run(*s, 800);
+  constexpr std::uint32_t kRed = 0xFFFF0000U; // a bar on its first page
+  const auto pixels = s->core().service<emu::VideoProvider>()->framebuffer().pixels;
+  CHECK(std::ranges::count(pixels, kRed) > 1000);
 }
 
 TEST_CASE("BBC Micro: the 6502 Second Processor on the Tube boots, and replays deterministically", "[bbcmicro][tube]") {

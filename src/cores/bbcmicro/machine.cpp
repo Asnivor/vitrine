@@ -89,13 +89,13 @@ Machine::Machine(Config config)
               vsm.begin() + 0x3C000);
     speech.emplace(std::move(vsm), 640'000, 2'000'000);
   }
-  if (config_.model == Model::MasterCompact) {
+  if (is_compact(config_.model)) {
     for (auto& d : drives_) {
       d.set_profile(devices::FloppyDriveProfile::kFloppy35);  // the Compact's 3.5" drive
     }
   }
   fdc.drives = {&drives_[0], &drives_[1]};
-  fdc.set_1770(config_.model != Model::MasterCompact);  // the Compact's is a 1772
+  fdc.set_1770(!is_compact(config_.model)); // the Compact's is a 1772
   fdc.configure_timing(2'000'000);
   i8271.drives = {&drives_[0], &drives_[1]};
   i8271.configure_timing(2'000'000);
@@ -107,7 +107,7 @@ Machine::Machine(Config config)
   }
   // the battery's RAM (the Compact's EEPROM), from the defaults the first time only: a power cycle keeps
   // it (and the clock)
-  if (config_.model == Model::MasterCompact) {
+  if (is_compact(config_.model)) {
     eeprom.set_contents(config_.cmos);
   } else if (!config_.cmos.empty()) {
     rtc.set_ram(config_.cmos);
@@ -222,7 +222,7 @@ std::vector<std::uint8_t> Machine::cmos() const {
   if (config_.cmos.empty()) {
     return {};
   }
-  if (config_.model == Model::MasterCompact) {
+  if (is_compact(config_.model)) {
     const auto& e = eeprom.contents();
     return {e.begin(), e.end()};
   }
@@ -236,7 +236,7 @@ void Machine::set_cmos(std::span<const std::uint8_t> data) {
   }
   const bool fits = data.size() == config_.cmos.size();
   const std::span<const std::uint8_t> use = fits ? data : std::span<const std::uint8_t>(config_.cmos);
-  if (config_.model == Model::MasterCompact) {
+  if (is_compact(config_.model)) {
     eeprom.set_contents(use);
   } else {
     rtc.set_ram(use);
@@ -672,7 +672,7 @@ void Machine::after_via_trailing() {
     }
   }
   // the joystick fire buttons on PB4 and PB5 (active low); on the Compact those are the EEPROM's lines
-  const bool compact = config_.model == Model::MasterCompact;
+  const bool compact = is_compact(config_.model);
   if (!compact) {
     system_via.b.p = static_cast<std::uint8_t>((system_via.b.p & ~0x30) | (~(joystick_fire << 4) & 0x30));
   }
@@ -685,13 +685,13 @@ void Machine::after_via_trailing() {
     system_via.b.p = static_cast<std::uint8_t>((system_via.b.p & ~0x10) | (eeprom.data_output() ? 0x10 : 0));
   }
   // the Compact's joystick on the user VIA's PB0-PB4 (active low: fire, left, down, up, right)
-  if (config_.model == Model::MasterCompact) {
+  if (is_compact(config_.model)) {
     const int j = compact_joystick;
     const int bits = ((j >> 3) & 1) << 4 | (j & 1) << 3 | ((j >> 1) & 1) << 2 | ((j >> 2) & 1) << 1 | ((j >> 4) & 1);
     user_via.b.p = static_cast<std::uint8_t>((user_via.b.p & ~0x1F) | (0x1F ^ bits));
   }
   // the ADC's end of conversion on CB1 (none on the Compact)
-  if (config_.model != Model::MasterCompact) {
+  if (!is_compact(config_.model)) {
     system_via.b.c1 = adc.tick() ? 1 : 0;
   }
   if (config_.amx_mouse) {
@@ -798,7 +798,7 @@ void Machine::update_latch() {
       rtc.set_address(system_via.a.p);
     }
     // the Compact's EEPROM: PB5 its I2C clock, PB4 its data
-    if (config_.model == Model::MasterCompact) {
+    if (is_compact(config_.model)) {
       eeprom.update((pb & 0x20) != 0, (pb & 0x10) != 0);
     }
     old_pb_ = pb;
@@ -1226,7 +1226,7 @@ void Machine::sync_state(emu::StateArchive& ar) {
     }
     if (config_.model == Model::Master128) {
       rtc.sync_state(ar);
-    } else if (config_.model == Model::MasterCompact) {
+    } else if (is_compact(config_.model)) {
       eeprom.sync_state(ar);
     }
     monitor.sync_state(ar);
