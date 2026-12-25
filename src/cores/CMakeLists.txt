@@ -132,6 +132,8 @@ add_library(vitrine_bbcmicro STATIC
   bbcmicro/machine.cpp
   bbcmicro/second_processor.cpp
   bbcmicro/second_processor.h
+  bbcmicro/torch_card.cpp
+  bbcmicro/torch_card.h
   bbcmicro/machine.h
   bbcmicro/video_ula.cpp
   bbcmicro/video_ula.h)

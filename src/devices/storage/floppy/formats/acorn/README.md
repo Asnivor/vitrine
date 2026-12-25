@@ -10,7 +10,9 @@ are unimplemented. APD with several densities on one surface uses the last strea
 
 The BBC Micro's headerless sector images, known by their names (`acorn_formats.{h,cpp}`):
 - **DFS:** `.ssd` (one side) and `.dsd` (two, interleaved track by track), in FM with 10 sectors of 256 bytes
-  (sectors 0-9). Both sides are formatted with head 0, as DFS formats them.
+  (sectors 0-9). Both sides are formatted with head 0, as DFS formats them. An `.ssd` of more than 200K has a second
+  side after the whole of the first, as MAME's `acorn_ssd` has it (Torch's system disc); written back it is a `.dsd`.
+- **Torch's CPN:** `is_torch_cpn_disc` and `torch_cpn_programs` know its directory, in a DFS image's first sectors.
 - **ADFS:** `.ads`, `.adm`, `.adl` and `.adf`, in MFM with 16 sectors of 256 bytes (sectors 0-15).
 - **FSD:** sector dumps of protected discs (`.fsd`), with their IDs, sizes and errors.
 

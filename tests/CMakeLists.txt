@@ -409,6 +409,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/controllers/iwm/tests/iwm_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/amstradcpc/tests/cpc_boot_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/bbcmicro/tests/bbc_boot_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/bbcmicro/tests/torch_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/dragon/tests/dragon_boot_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/vtech/tests/vtech_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/dragon/tests/dragon_media_tests.cpp

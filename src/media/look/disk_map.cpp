@@ -443,7 +443,7 @@ std::optional<Shape> shape_of(std::string_view id, std::uint64_t size, const Sou
     return Shape{80, 2, 16, 256};
   }
   if (id == "ssd" || id == "dsd") {
-    const int sides = id == "dsd" ? 2 : 1;
+    const int sides = id == "dsd" || size > 204'800 ? 2 : 1;
     return Shape{size > static_cast<std::uint64_t>(sides) * 102'400 ? 80 : 40, sides, 10, 256, 0};
   }
   if (id == "atr" || id == "xfd" || id == "atx" || id == "dcm") {

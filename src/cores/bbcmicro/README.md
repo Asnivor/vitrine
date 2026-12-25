@@ -11,7 +11,8 @@ model is measured on the real machines:
 - `BBCMicro.cpp` and `type.cpp`: the memory map, paging, shadow RAM and the SHEILA map;
 - `VideoULA.cpp`: the Video ULA.
 
-Each file names what it took. The shared chips are in `src/devices/`:
+Each file names what it took. The 6502 Second Processor is `second_processor.*`; Torch's Z80
+Communicator is `torch_card.*`, ported from MAME's `tube_zep100.cpp` (BSD-3). The shared chips are in `src/devices/`:
 - the 6502 (`cpu/m6502`);
 - the 6522 VIAs (`io/via6522`);
 - the 6845, type 0 (`video/crtc6845`);

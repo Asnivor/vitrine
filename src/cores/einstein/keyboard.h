@@ -28,6 +28,6 @@ inline constexpr std::array<std::array<const char*, 8>, 8> kMatrix = {{
 
 // The keyboard as it looks, for the on-screen keyboard: the main block, the function keys F0-F7, the
 // graph/control/shift keys and the cursor keys.
-[[nodiscard]] std::vector<emu::KeyboardRow> keyboard_rows();
+[[nodiscard]] std::vector<emu::KeyboardRow> keyboard_rows(bool einstein256 = false);
 
 } // namespace vitrine::cores::einstein

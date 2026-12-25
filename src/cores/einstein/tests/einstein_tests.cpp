@@ -418,3 +418,64 @@ TEST_CASE("Einstein: BBC BASIC saves a program and the written disk reloads it (
   INFO("before RUN " << before << ", after " << non_backdrop(*t));
   CHECK(non_backdrop(*t) > before + 20); // the printed 123 and the next prompt
 }
+
+// ---- the Einstein 256 ----
+
+namespace {
+
+const std::filesystem::path k256Disks = kLocal / "einstein2/site/disks";
+
+bool insert_file(host::Session& s, const std::filesystem::path& path) {
+  if (!std::filesystem::exists(path)) {
+    return false;
+  }
+  s.core().service<emu::MediaBay>()->insert(0, read_file(path), path.filename().string());
+  return true;
+}
+
+} // namespace
+
+TEST_CASE("Einstein 256: its frame rate follows the line standard's switch (local)", "[einstein][local]") {
+  const double pal = boot({{"model", "TC-256"}})->core().refresh_rate().to_double();
+  CHECK(pal > 50.0);
+  CHECK(pal < 50.3);
+  const double ntsc = boot({{"model", "TC-256"}, {"line_standard", "525"}})->core().refresh_rate().to_double();
+  CHECK(ntsc > 59.8);
+  CHECK(ntsc < 60.1);
+}
+
+TEST_CASE("Einstein 256: MOS 2.1 starts, and a savestate halfway replays the run (local)", "[einstein][local]") {
+  auto a = boot({{"model", "TC-256"}});
+  run(*a, 250);
+  CHECK(non_backdrop(*a) > 300); // its banner and prompt
+  CHECK(domain(*a, "Expansion VRAM") != nullptr);
+  const auto state = a->save_state();
+  run(*a, 200);
+  const auto expected = a->digest();
+
+  auto b = boot({{"model", "TC-256"}});
+  run(*b, 450);
+  CHECK(b->digest() == expected);
+  auto c = boot({{"model", "TC-256"}});
+  c->load_state(state);
+  CHECK(c->save_state() == state);
+  run(*c, 200);
+  CHECK(c->digest() == expected);
+}
+
+TEST_CASE("Einstein 256: its master disk starts, and a program on it runs (local)", "[einstein][disk][local]") {
+  auto s = boot({{"model", "TC-256"}});
+  if (!insert_file(*s, k256Disks / "256master.dsk")) {
+    SKIP("the Einstein 256's master disk is not in tests/data/local/einstein2");
+  }
+  run(*s, 1500);
+  const int prompt = non_backdrop(*s);
+  CHECK(prompt > 300);
+  type(*s, "ICEM", 14);
+  type(*s, "\n", 14);
+  run(*s, 600);
+  type(*s, " ", 14); // "Press space to Begin"
+  run(*s, 400);
+  INFO("colours " << distinct_colours(*s));
+  CHECK(distinct_colours(*s) >= 4);
+}

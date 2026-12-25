@@ -34,14 +34,16 @@ struct Layout {
   bool mfm = false;
   bool double_sided = false;
   int max_tracks = 80;
+  bool sides_in_turn = false; // the whole of one side, then the other
 };
 
 FluxDisk build(std::span<const std::uint8_t> d, const Layout& l) {
   constexpr int kSectorSize = 256;
   const int track_bytes = l.sectors * kSectorSize;
   const int sides = l.double_sided ? 2 : 1;
-  const int tracks = std::min(l.max_tracks, static_cast<int>((d.size() + static_cast<std::size_t>(track_bytes * sides) - 1) /
+  const int filled = std::min(l.max_tracks, static_cast<int>((d.size() + static_cast<std::size_t>(track_bytes * sides) - 1) /
                                                               static_cast<std::size_t>(track_bytes * sides)));
+  const int tracks = l.sides_in_turn ? l.max_tracks : filled; // the first side is whole
   if (tracks <= 0) {
     throw DiskFormatError("the disc image is empty");
   }
@@ -56,7 +58,8 @@ FluxDisk build(std::span<const std::uint8_t> d, const Layout& l) {
         sec.h = static_cast<std::uint8_t>(l.mfm ? s : 0);
         sec.r = static_cast<std::uint8_t>(r);
         sec.n = 1;
-        const std::size_t at = (static_cast<std::size_t>(t * sides + s) * static_cast<std::size_t>(l.sectors) +
+        const int position = l.sides_in_turn ? s * l.max_tracks + t : t * sides + s;
+        const std::size_t at = (static_cast<std::size_t>(position) * static_cast<std::size_t>(l.sectors) +
                                 static_cast<std::size_t>(r)) * kSectorSize;
         sec.data.assign(kSectorSize, 0xE5);
         if (at < d.size()) {
@@ -295,6 +298,53 @@ bool is_acorn_disc_name(const std::string& name) {
          ext == ".bbc" || ext == ".fsd";
 }
 
+namespace {
+
+// CPN's directory: sixteen bytes a file, the first sector's number in two (FFFF: erased), its length in the next two,
+// the user's number, then the name and the extension with their attributes in the top bits.
+constexpr std::size_t kCpnEntry = 16, kCpnName = 5, kCpnExtension = 13, kCpnDirectory = 0x800;
+
+std::string cpn_text(std::span<const std::uint8_t> entry, std::size_t from, std::size_t to) {
+  std::string text;
+  for (std::size_t i = from; i < to; ++i) {
+    const auto c = static_cast<char>(entry[i] & 0x7F);
+    if (c < ' ' || c > '~') {
+      return {};
+    }
+    text += c;
+  }
+  text.erase(text.find_last_not_of(' ') + 1);
+  return text;
+}
+
+} // namespace
+
+bool is_torch_cpn_disc(std::span<const std::uint8_t> d) {
+  constexpr std::uint8_t kLastUser = 31;
+  if (d.size() < kCpnEntry || d[3] > 1 || d[4] > kLastUser || (d[0] | d[1]) == 0) {
+    return false;
+  }
+  const auto name = cpn_text(d, kCpnName, kCpnExtension);
+  // an extension of printable characters too, or of nothing but spaces
+  const bool extension = !cpn_text(d, kCpnExtension, kCpnEntry).empty() || (d[kCpnExtension] & 0x7F) == ' ';
+  return !name.empty() && name.front() != ' ' && extension;
+}
+
+std::vector<std::string> torch_cpn_programs(std::span<const std::uint8_t> d) {
+  std::vector<std::string> programs;
+  if (!is_torch_cpn_disc(d)) {
+    return programs;
+  }
+  for (std::size_t at = 0; at + kCpnEntry <= std::min(d.size(), kCpnDirectory); at += kCpnEntry) {
+    const auto entry = d.subspan(at, kCpnEntry);
+    const auto name = cpn_text(entry, kCpnName, kCpnExtension);
+    if ((entry[0] & entry[1]) != 0xFF && !name.empty() && cpn_text(entry, kCpnExtension, kCpnEntry) == "COM") {
+      programs.push_back(name);
+    }
+  }
+  return programs;
+}
+
 std::vector<std::uint8_t> acorn_disc_from_flux(const FluxDisk& disk, const std::string& name) {
   const auto ext = lower_extension(name);
   const bool two = disk.sides() > 1;
@@ -340,6 +390,10 @@ FluxDisk load_acorn_disc(const std::string& name, std::span<const std::uint8_t> 
     throw DiskFormatError(name + ": not a whole number of 256-byte sectors");
   }
   if (ext == ".ssd" || ext == ".bbc") {
+    constexpr std::size_t kOneSide = 80 * 10 * 256;
+    if (d.size() > kOneSide) {
+      return build(d, {10, false, true, 80, true});
+    }
     return build(d, {10, false, false, 80});
   }
   if (ext == ".dsd") {

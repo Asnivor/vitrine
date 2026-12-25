@@ -468,7 +468,7 @@ const auto kFormats = std::to_array<Format>({
              constexpr std::uint64_t kAbc838 = 1'025'024; // the other sizes are many machines'
              return devices::abc_sector_order(d) ? kContents : size == kAbc838 ? kSize : kNo; },
            "its directory, or only its size, is that of a Luxor ABC disk"},
-    Format{"ssd", "SSD (Acorn DFS)", Kind::Disk, "ssd", "bbcmicro electron atom acornsys", sized<102400, 204800>, kBySize},
+    Format{"ssd", "SSD (Acorn DFS)", Kind::Disk, "ssd", "bbcmicro electron atom acornsys", sized<102400, 204800, 409600>, kBySize},
     Format{"dsd", "DSD (Acorn DFS)", Kind::Disk, "dsd", "bbcmicro electron", sized<204800, 409600>, kBySize},
     Format{"adfs", "ADFS", Kind::Disk, "adf adl ads adm", "bbcmicro electron archimedes riscpc",
            sized<163840, 327680, 655360, 819200, 1638400>, kBySize},

@@ -2,7 +2,7 @@
 
 # Tatung Einstein
 
-The Tatung Einstein TC-01: core id `einstein`. Vitrine's own core, with one new shared device, the **Z80 PIO**
+The Tatung Einstein TC-01 and Einstein 256: core id `einstein`. Vitrine's own core, with one new shared device, the **Z80 PIO**
 (`src/devices/io/z80pio`, ported from MAME, BSD-3-Clause).
 
 ## 1. Status
@@ -37,9 +37,10 @@ Open: see §10.
 | Model | Notes |
 |---|---|
 | TC-01 (1984) | The only TC-01 model: a Z80A at 4 MHz, 64K of RAM, an 8K Xtal MOS ROM (i023), a TMS9929A with 16K of VRAM, an AY-3-8910, a Z80 CTC, a Z80 PIO, an 8251 USART, an ADC0844 for two analogue joysticks, and one built-in 3" single-sided 40-track drive (a second is an option). |
+| Einstein 256 (TC-256, 1986) | The Z80A at 4 MHz and 64K of RAM, a 16K MOS 2.1 ROM (i008), a V9938 with 192K of its own (128K and 64K of expansion RAM), the AY-3-8910, the CTC and the 8251. No PIO and no ADC: two ports for switched joysticks, which are the printer's port as well. One built-in 3" drive (a second is an option). |
 
 The MOS is a sync setting (`mos`) rather than a model: MOS 1.2 and 1.21 are the same machine with a different
-i023 ROM. The 80-column card and the Einstein 256 are not built (§10).
+i023 ROM. The 80-column card is not built (§10).
 
 ## 3. The hardware, as emulated
 
@@ -82,6 +83,19 @@ The I/O address map decodes the low byte's A3-A7 as MAME's `einstein_io` does, w
 unmapped. Treating the high A6-A7 bits as ignored made unmapped ports alias onto the VDP and corrupt its
 registers, leaving some disks on a blank screen.
 
+### The Einstein 256's ports (MAME's `einst256_io`), where they differ
+| Port | Write | Read |
+|---|---|---|
+| &08-&0B | the V9938's four ports | data, status |
+| &22 | toggles the ALPHA LOCK lamp | the same (&FF) |
+| &26 | | the ALPHA LOCK key (bit 0), the ROM switch (1), the switches at the back (2-5: 625 lines, a serial printer, the language in two bits), no mouse (6), the cassette's input (7) |
+| &30, &32 | the printer's data, half a byte in each; bit 4 of &30 its strobe | the two joysticks (bits 0-4: up, down, left, right, fire, low while pressed) |
+| &31 | port A's interrupt (kept only) | |
+| &38 | chooses a joystick (bit 1) and an axis (bit 0), and raises the ADC's request | what the TC-01's ADC would give: &00, &7F or &FF |
+| &80 | the V9938's interrupt mask (bit 0) | |
+
+The ROM is the whole 16K at &0000-&3FFF. The V9938 is in the daisy chain in the PIO's place, with vector &FE.
+
 ### Interrupts
 A Z80 IM 2 daisy chain, highest first: a plain device for the **keyboard** (vector &F7), the **CTC** (its own
 daisy logic), a plain device for the **ADC** (&FB), the **Z80 PIO** (its own), and a plain device for the
@@ -96,6 +110,9 @@ interrupt (from channel 2) is its timebase. The daisy chain is fully wired for s
 The TMS9929A (PAL, 50 Hz) with 16K of VRAM, all its modes, its sprites, borders and the VDP's real VRAM access
 slots; the palette is TI's data manual's (or MEMU's, or monochrome). The visible picture is 284 x 294 pixels and
 is shown with PAL's square-pixel aspect (780 x 588 virtual).
+
+The Einstein 256 has the V9938 (`devices/video/v9938`), with its own 64K of expansion RAM beside the 128K. The line
+standard's switch sets both the picture (625 lines at 50 Hz, or 525 at 60 Hz) and what the MOS reads.
 
 ### Sound
 The AY-3-8910 at 2 MHz, its three tone channels, noise and envelope through `StereoSynth` at 48 kHz.
@@ -139,7 +156,9 @@ the ROM's serial polling ends. It is not a working serial port (§10).
 | `einstein.mos12` | `einstein_mos12.i023` (MOS 1.2, i023) | `a02125d8ebcda48aa784adbb42a8b2d7ef3a4b77` | 8192 |
 | `einstein.mos121` | `einstein_mos121.i023` (MOS 1.21, i023) | `f75aaaa777d0fd92225acba291f6bf428b341d3e` | 8192 |
 
-Both are declared (not required individually); the `mos` setting picks one, and if only the other is present the
+| `einstein.mos21` | `einstein_mos21.i008` (the Einstein 256's MOS 2.1) | `9168df70af6746c88748049d1b9d119a29e605de` | 16384 |
+
+Both of the TC-01's are declared (not required individually); the `mos` setting picks one, and if only the other is present the
 core uses it and says so. Local path: `tests/data/local/firmware/einstein/`.
 
 ## 6. Controls
@@ -149,6 +168,8 @@ core uses it and says so. Local path: `tests/data/local/firmware/einstein/`.
   arrows, and the punctuation keys (`Key Minus`, `Key Equals`, `Key Backslash`, `Key Semicolon`, `Key Colon`,
   `Key Comma`, `Key Period`, `Key Slash`).
 - **Joysticks:** `P1 X`, `P1 Y`, `P1 Button 1`, `P2 X`, `P2 Y`, `P2 Button 1`.
+- **The Einstein 256's joysticks:** `P1 Up`, `P1 Down`, `P1 Left`, `P1 Right`, `P1 Button 1`, and `P2`'s. Its on-screen
+  keyboard is the TC-01's with ALPHA LOCK on the lock key; its own layout is not drawn, for want of a photograph.
 - **Power:** `Reset`, `Power`.
 - `default_bindings()` maps the PC keyboard; the function keys F0-F7 are left for the on-screen keyboard because
   the host's hotkeys are on the PC's F-keys.
@@ -156,8 +177,10 @@ core uses it and says so. Local path: `tests/data/local/firmware/einstein/`.
 ## 7. Settings
 
 Sync (per instance):
-- `model` = `TC-01`.
-- `mos` = `1.2` (default) or `1.21`.
+- `model` = `TC-01` (default) or `TC-256`.
+- `mos` = `1.2` (default) or `1.21` (the TC-01).
+- `line_standard` = `625` (default) or `525`, `language` = `English` (default), `ASCII`, `German` or `Spanish`: the
+  Einstein 256's switches.
 - `disk_drives` = `1` (default) or `2`.
 - `vdp_timing` = `Real` (default) or `Ideal`.
 
@@ -198,7 +221,9 @@ assertions, all pass; `[allcores]` (to be rerun on the final build).
 
 ## 10. Open items
 
-- The TC-01's 80-column card (its monitor and the V9938 of the Einstein 256) is not built.
+- The TC-01's 80-column card is not built.
+- The Einstein 256's cassette port is not built: its master disk has a TAPE.COM, but no tape of its software is known.
+  Its mouse and its printer aren't either.
 - The 8251 is not a working serial port (registers and status only); the Centronics printer port is not built
   (the PIO's port A is latched but nothing prints).
 - Tape: the TC-01's cassette interface is not built.
@@ -217,7 +242,7 @@ assertions, all pass; `[allcores]` (to be rerun on the final build).
 
 ## 11. Decisions
 
-- **Model vs MOS:** `model` is the machine (only the TC-01); `mos` chooses MOS 1.2 or 1.21, because they are the
+- **Model vs MOS:** `model` is the machine; `mos` chooses MOS 1.2 or 1.21, because they are the
   same hardware and the same disk software.
 - **Clocks:** the 10.738635 MHz crystal, the CPU at 4 MHz, the VDP dot at half the crystal, and no CPU wait
   states (as MAME). The VDP's access slots are its own wait.

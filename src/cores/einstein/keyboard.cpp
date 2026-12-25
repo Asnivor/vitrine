@@ -35,7 +35,7 @@ KeyCap shift(const char* control, const char* label, float width) {
 
 } // namespace
 
-std::vector<emu::KeyboardRow> keyboard_rows() {
+std::vector<emu::KeyboardRow> keyboard_rows(bool einstein256) {
   std::vector<emu::KeyboardRow> rows(6);
   rows[0].keys = {fkey("Key Esc", "ESC"),        key("Key 1", "1", "!"),
                   key("Key 2", "2", "\""),       key("Key 3", "3", "#"),
@@ -49,7 +49,8 @@ std::vector<emu::KeyboardRow> keyboard_rows() {
                   key("Key R", "R"),               key("Key T", "T"), key("Key Y", "Y"), key("Key U", "U"),
                   key("Key I", "I"),               key("Key O", "O"), key("Key P", "P"),
                   key("Key Left", "\xE2\x86\x90"), key("Key Right", "\xE2\x86\x92")};
-  rows[2].keys = {key("Key Caps Lock", "CAPS LOCK", "", 1.75f), key("Key A", "A"), key("Key S", "S"),
+  const char* lock = einstein256 ? "ALPHA LOCK" : "CAPS LOCK";
+  rows[2].keys = {key("Key Caps Lock", lock, "", 1.75f), key("Key A", "A"), key("Key S", "S"),
                   key("Key D", "D"),                           key("Key F", "F"), key("Key G", "G"),
                   key("Key H", "H"),                           key("Key J", "J"), key("Key K", "K"),
                   key("Key L", "L"),                           key("Key Semicolon", ";", "+"),

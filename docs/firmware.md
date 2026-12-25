@@ -103,6 +103,10 @@ file can also be chosen by hand for any id.
 | `bbc.bplusmos` | B+ MOS | optional | no | `B+ MOS 2.00`, 16384, `1a663b9d1022aeea65f07d3d1d6e0a4ad81c0330`, ideal |
 | `bbc.dfs090` | Acorn DFS 0.90 (the 8271) | optional | no | `DFS 0.90`, 8192, `5cc0f14b8f46855c70eaa653cca4ad079b458732`, ideal |
 | `bbc.phrom_a` | Acorn speech system PHROM A (TMS6100, CM62024) | optional | no | `PHROM A`, 16384, `b369809275cb67dfd8a749265e91adb2d2558ae6`, ideal |
+| `bbc.torch_cccp102` | Torch Z80 Communicator ROM (CCCP 1.02) | optional | no | `CCCP 1.02`, 8192, `e6ee738e5f2f8556002b79d18caa8ef21f14e08d`, ideal |
+| `bbc.torch_mcp120cbl` | Torch MCP 1.20 (Model B with the 8271) | optional | no | `MCP 1.20 CBL`, 16384, `2e54ef15692ba7dd9fcfd1ef0d660464a772b156`, ideal |
+| `bbc.torch_mcp121abw` | Torch MCP 1.21 (Model B and B+ with the 1770) | optional | no | `MCP 1.21 ABW`, 16384, `27172e29f1020147c7ae52111b4234ee4a22e627`, ideal |
+| `bbc.torch_mcp122abm` | Torch MCP 1.22 (Master 128) | optional | no | `MCP 1.22 ABM`, 16384, `35843ace281494ab40463a69a263244d0cb0ecd6`, ideal |
 | `bbc.tube110` | 6502 Second Processor client ROM (Tube 1.10) | optional | no | `Tube 1.10`, 2048, `5f461811edd22c08d5fb0e13a7bae99ee571c9f6`, ideal |
 | `bbc.dfs226` | Acorn 1770 DFS 2.26 | **required** | no | `DFS 2.26`, 16384, `cf2ebc422a8d24ec6f1a0320520c38a0e704109a`, ideal |
 | `bbc.opus_ddos345` | Opus DDOS 3.45 | optional | no | `DDOS 3.45`, 16384, `1c5a68e08abbb7ffe663151c59088f750d2287a9`, ideal |
@@ -186,6 +190,7 @@ file can also be chosen by hand for any id.
 |---|---|---|---|---|
 | `einstein.mos12` | MOS 1.2 (the i023 ROM, 8K) | optional | no | `MOS 1.2 (mos12.i023)`, 8192, `a02125d8ebcda48aa784adbb42a8b2d7ef3a4b77`, ideal |
 | `einstein.mos121` | MOS 1.21 (the i023 ROM, 8K) | optional | no | `MOS 1.21 (mos121.i023)`, 8192, `f75aaaa777d0fd92225acba291f6bf428b341d3e`, ideal |
+| `einstein.mos21` | Einstein 256 MOS 2.1 (the i008 ROM, 16K) | optional | no | `MOS 2.1 (mos21.i008)`, 16384, `9168df70af6746c88748049d1b9d119a29e605de`, ideal |
 
 ## Oric (`oric`)
 

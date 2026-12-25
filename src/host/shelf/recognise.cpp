@@ -3,6 +3,7 @@
 
 #include "host/shelf/recognise.h"
 
+#include "devices/storage/floppy/formats/acorn/acorn_formats.h"
 #include "devices/storage/tape/formats/bally_prg/bally_prg.h"
 #include "devices/storage/floppy/formats/mits_dsk/mits_dsk.h"
 #include "devices/storage/tape/formats/laser500_tape/laser500_tape.h"
@@ -212,6 +213,8 @@ constexpr FolderWord kFolders[] = {
     {"oric", "oric"},
     {"memotech", "mtx"},
     {"mtx", "mtx"},
+    {"einstein 256", "einstein", "einstein256"},
+    {"einst256", "einstein", "einstein256"},
     {"einstein", "einstein"},
     {"lynx", "lynx"},
     {"jupiter ace", "jupace"},
@@ -1399,6 +1402,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   }
   if (core == "nc100" && (ext == "img" || ext == "ima" || ext == "dsk")) {
     return "nc200"; // the one with a drive
+  }
+  if (core == "bbcmicro" && (ext == "ssd" || ext == "dsd") && devices::is_torch_cpn_disc(start)) {
+    return "b-torch";
   }
   if (core == "zxspectrum") {
     if (ext == "dsk") {

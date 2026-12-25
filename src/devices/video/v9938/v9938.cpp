@@ -27,10 +27,11 @@ int adjust(int nibble) { return 7 - ((nibble + 7) & 15); }
 
 } // namespace
 
-V9938::V9938(Model model, bool pal, int vram_kb)
+V9938::V9938(Model model, bool pal, int vram_kb, bool expansion)
     : model_(model), pal_(pal), vram_(vram_kb == 16   ? 0x4000
                                       : vram_kb == 64 ? 0x10000
                                                       : 0x20000),
+      expansion_(expansion ? 0x10000 : 0),
       frame_(static_cast<std::size_t>(kWidth) * kMaxLines * 2) {
   power_on();
 }
@@ -39,6 +40,7 @@ void V9938::power_on(Time frame_start) {
   pos_ = frame_start;
   line_ = 0;
   std::fill(vram_.begin(), vram_.end(), std::uint8_t{0});
+  std::fill(expansion_.begin(), expansion_.end(), std::uint8_t{0});
   std::fill(frame_.begin(), frame_.end(), 0xFF000000u);
   reset();
 }
@@ -75,18 +77,20 @@ int V9938::mode() const {
   return (regs_[0] & 0x0E) | ((regs_[1] & 0x10) != 0 ? kText1 : 0) | ((regs_[1] & 0x08) != 0 ? kMulticolour : 0);
 }
 
-std::uint8_t& V9938::bitmap_byte(int mode, int x, int y) {
+std::uint8_t& V9938::bitmap_byte(int mode, int x, int y, bool expansion) {
   const int width = line_width(mode);
-  return vram_at(physical(mode, ((y & 1023) * width + (x & (width - 1))) / pixels_per_byte(mode)));
+  const int address = ((y & 1023) * width + (x & (width - 1))) / pixels_per_byte(mode);
+  return expansion ? expansion_at(mode, address) : vram_at(physical(mode, address));
 }
 
-int V9938::read_pixel(int mode, int x, int y) {
-  return (bitmap_byte(mode, x, y) >> pixel_shift(mode, x)) & pixel_mask(mode);
+int V9938::read_pixel(int mode, int x, int y, bool expansion) {
+  return (bitmap_byte(mode, x, y, expansion) >> pixel_shift(mode, x)) & pixel_mask(mode);
 }
 
 void V9938::write_pixel(int x, int y, int value) {
   const int mask = pixel_mask(command_mode_);
-  const int old = read_pixel(command_mode_, x, y);
+  const bool expansion = uses_expansion(kDestExpansion);
+  const int old = read_pixel(command_mode_, x, y, expansion);
   value &= mask;
   // the T versions of the operations (bit 3) leave a pixel alone when the source is 0
   if ((logical_op_ & 0x08) != 0 && value == 0) {
@@ -110,7 +114,8 @@ void V9938::write_pixel(int x, int y, int value) {
   default: // (5-7: no operation)
     return;
   }
-  bitmap_byte(command_mode_, x, y) ^= static_cast<std::uint8_t>((old ^ value) << pixel_shift(command_mode_, x));
+  bitmap_byte(command_mode_, x, y, expansion) ^=
+      static_cast<std::uint8_t>((old ^ value) << pixel_shift(command_mode_, x));
 }
 
 // ---- the registers ----
@@ -185,7 +190,8 @@ void V9938::start_command() {
   credit_ = 0;
   line_error_ = (size_x_ - 1) / 2;
   if (command_ == kPoint) {
-    status_[7] = regs_[44] = static_cast<std::uint8_t>(read_pixel(command_mode_, source_x_, source_y_));
+    status_[7] = regs_[44] =
+        static_cast<std::uint8_t>(read_pixel(command_mode_, source_x_, source_y_, uses_expansion(kSourceExpansion)));
   }
   if (command_ == kPset) {
     write_pixel(dest_x_, dest_y_, regs_[44]);
@@ -235,11 +241,13 @@ void V9938::step_command() {
   auto outside = [width](int x) { return x < 0 || x >= width; };
   int source_x = source_x_ + step_x_ * count_;
   const int dest_x = dest_x_ + step_x_ * count_;
+  const bool from_expansion = uses_expansion(kSourceExpansion), to_expansion = uses_expansion(kDestExpansion);
 
   if (command_ == kSrch) {
-    // along the row for the colour in R44 (EQ, R45 bit 1: or for any other) until found or the edge
-    const bool found = (read_pixel(command_mode_, source_x, source_y_) == (regs_[44] & pixel_mask(command_mode_))) !=
-                       ((regs_[45] & 0x02) != 0);
+    // along the row for the colour in R44 (EQ, R45 bit 1: or for any other) until found or the edge; its memory is
+    // the one MXD names (as MAME has it)
+    const int colour = read_pixel(command_mode_, source_x, source_y_, to_expansion);
+    const bool found = (colour == (regs_[44] & pixel_mask(command_mode_))) != ((regs_[45] & 0x02) != 0);
     if (found || outside(source_x + step_x_)) {
       if (!found) {
         source_x += step_x_;
@@ -287,19 +295,23 @@ void V9938::step_command() {
     write_pixel(dest_x, dest_y_, regs_[44]);
     break;
   case kLmmm:
-    write_pixel(dest_x, dest_y_, read_pixel(command_mode_, source_x, source_y_));
+    write_pixel(dest_x, dest_y_, read_pixel(command_mode_, source_x, source_y_, from_expansion));
     break;
   case kLmcm:
-    status_[7] = regs_[44] = static_cast<std::uint8_t>(read_pixel(command_mode_, source_x, source_y_));
+    status_[7] = regs_[44] =
+        static_cast<std::uint8_t>(read_pixel(command_mode_, source_x, source_y_, from_expansion));
     break;
   case kHmmv:
   case kHmmc:
-    bitmap_byte(command_mode_, dest_x, dest_y_) = regs_[44];
+    bitmap_byte(command_mode_, dest_x, dest_y_, to_expansion) = regs_[44];
     break;
   case kHmmm:
-  case kYmmm: // (YMMM copies within the destination's column)
-    bitmap_byte(command_mode_, dest_x, dest_y_) =
-        bitmap_byte(command_mode_, command_ == kYmmm ? dest_x : source_x, source_y_);
+    bitmap_byte(command_mode_, dest_x, dest_y_, to_expansion) =
+        bitmap_byte(command_mode_, source_x, source_y_, from_expansion);
+    break;
+  case kYmmm: // copies within the destination's column, and its memory
+    bitmap_byte(command_mode_, dest_x, dest_y_, to_expansion) =
+        bitmap_byte(command_mode_, dest_x, source_y_, to_expansion);
     break;
   default:
     break;
@@ -637,13 +649,13 @@ std::uint8_t& V9938::port_access() {
   // the V9958's WTE: the next access waits until this one's VRAM slot (an estimate: 24 dots in the active
   // display, 8 in the blanking)
   ready_ = pos_ + ((regs_[1] & 0x40) != 0 && (status_[2] & 0x40) == 0 ? 24 : 8);
-  const int index = physical(mode(), address_ + ((regs_[14] & 7) << 14));
+  const int address = address_ + ((regs_[14] & 7) << 14);
   address_ = (address_ + 1) & 0x3FFF;
   // R14 counts on in the modes with more than 16K (any but Graphic 1, 2, multicolour and Text 1)
   if (address_ == 0 && (regs_[0] & 0x0C) != 0) {
     regs_[14] = static_cast<std::uint8_t>((regs_[14] + 1) & 7);
   }
-  return vram_at(index);
+  return uses_expansion(kPortExpansion) ? expansion_at(mode(), address) : vram_at(physical(mode(), address));
 }
 
 void V9938::write_control(std::uint8_t value, Time t) {
@@ -738,6 +750,9 @@ std::uint8_t V9938::read_status(Time t) {
 void V9938::sync_state(emu::StateArchive& ar) {
   ar.section("v9938", 1, [&] {
     ar.sync_array("vram", std::span(vram_));
+    if (!expansion_.empty()) {
+      ar.sync_array("expansion", std::span(expansion_));
+    }
     ar.sync_array("frame", std::span(frame_));
     ar.sync_array("regs", std::span(regs_));
     ar.sync_array("status", std::span(status_));
