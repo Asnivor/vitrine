@@ -584,6 +584,8 @@ constexpr FolderWord kFolders[] = {
     {"xerox 820", "xerox820"},
     {"zorba", "zorba"},
     {"otrona attache", "attache"}, {"visual 1050", "v1050"},
+    {"rc703", "rc702", "rc703"},
+    {"rc702", "rc702"},
     {"bondwell 2", "bondwell", "bw2"},
     {"bondwell 12", "bondwell", "bw12"},
     {"bondwell", "bondwell"},
@@ -1517,6 +1519,11 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     constexpr std::uint8_t kMoofHighDensity = 3;
     const bool moof = starts(start, "MOOF") && start.size() > 21 && start[21] == kMoofHighDensity;
     return size == kHighDensity || moof ? "iicx" : "";
+  }
+  if (core == "rc702" && ext == "imd") { // the first track: 26 sectors on an 8-inch disk, 10 on an RC703's
+    const auto end = std::find(start.begin(), start.end(), std::uint8_t{0x1A});
+    const int sectors = start.end() - end > 4 ? end[4] : 0;
+    return sectors == 26 ? "rc702maxi" : sectors == 10 ? "rc703" : "";
   }
   if (core == "dvk" && size == 77 * 26 * 128) { // the DVK-2's 8-inch disk
     return "dvk-2";

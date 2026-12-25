@@ -34,6 +34,7 @@ struct CpmDiskFormat {
   int boot_cylinders = 0;
   int boot_sectors = 0;
   int boot_sector_size = 0;
+  bool boot_fm = false; // single density on side 0 of them, and double with twice the bytes on side 1 (Regnecentralen)
   // the filing system
   int reserved_tracks = 1;  // before the directory, both sides counted
   int skew = 1;             // logical sectors to physical ones

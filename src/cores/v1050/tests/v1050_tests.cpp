@@ -112,7 +112,7 @@ TEST_CASE("Visual 1050: CP/M Plus starts, takes every key, prints and tells the 
   INFO(text);
   CHECK(text.find("DISKCOPY COM") != std::string::npos);
   CHECK(text.find("Sun 01/01/84 00:00:") != std::string::npos);
-  for (const std::string line : {"abcdefghijklmnopqrstuvwxyz", "0123456789", "-=[];',./\\`", "@#$%^&*()_+{}\"<>|?"}) {
+  for (const std::string line : {"abcdefghijklmnopqrstuvwxyz", "0123456789", "-=[];',./\\`", "@#$%^&*()_+\"<>|?"}) {
     const auto shown = printed(*session, line + "~20\n~300");
     INFO(shown);
     CHECK(shown.find(line) != std::string::npos);

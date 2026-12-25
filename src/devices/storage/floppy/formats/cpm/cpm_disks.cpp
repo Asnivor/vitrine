@@ -80,6 +80,17 @@ constexpr auto kFormats = std::to_array<CpmDiskFormat>({
      .entries = 128},
     {.id = "attache", .name = "Otrona Attache", .machines = "attache", .sides = 2, .order = kTikiOrder,
      .reserved_tracks = 3, .side_0_first = true, .block = 2048, .entries = 128},
+    {.id = "rc702-40", .name = "RC702 Piccolo, 40 tracks", .machines = "rc702", .cylinders = 40, .sides = 2,
+     .sectors = 9, .boot_cylinders = 1, .boot_sectors = 16, .boot_sector_size = 128, .boot_fm = true,
+     .reserved_tracks = 4, .skew = 2, .block = 2048, .entries = 128},
+    {.id = "rc702", .name = "RC702 Piccolo", .machines = "rc702", .cylinders = 36, .sides = 2, .sectors = 9,
+     .boot_cylinders = 1, .boot_sectors = 16, .boot_sector_size = 128, .boot_fm = true, .reserved_tracks = 4, .skew = 2,
+     .block = 2048, .entries = 128},
+    {.id = "rc703", .name = "RC703 Piccolo", .machines = "rc703", .cylinders = 80, .sides = 2, .reserved_tracks = 4,
+     .skew = 2, .block = 2048, .entries = 128},
+    {.id = "rc702maxi", .name = "RC702 Piccolo, 8-inch", .machines = "rc702maxi", .cylinders = 77, .sides = 2,
+     .sectors = 15, .eight_inch = true, .boot_cylinders = 1, .boot_sectors = 26, .boot_sector_size = 128,
+     .boot_fm = true, .reserved_tracks = 4, .skew = 4, .block = 2048, .entries = 128},
     {.id = "v1050", .name = "Visual 1050", .machines = "v1050", .cylinders = 80, .order = kQx10Order, .reserved_tracks = 2,
      .block = 2048, .entries = 128},
     {.id = "v1050-ds", .name = "Visual 1050, two sides", .machines = "v1050", .cylinders = 80, .sides = 2,
@@ -94,10 +105,11 @@ struct TrackShape {
   int sectors, sector_size, first_sector;
   std::uint8_t head;
   std::span<const std::uint8_t> order;
+  bool fm;
 };
 
 TrackShape shape_of(const CpmDiskFormat& f, int cylinder, int side) {
-  TrackShape shape{f.sectors, f.sector_size, f.first_sector, static_cast<std::uint8_t>(side), f.order};
+  TrackShape shape{f.sectors, f.sector_size, f.first_sector, static_cast<std::uint8_t>(side), f.order, f.fm};
   if (side == 1 && f.second_side_first >= 0) {
     shape.first_sector = f.second_side_first;
   }
@@ -108,6 +120,11 @@ TrackShape shape_of(const CpmDiskFormat& f, int cylinder, int side) {
     shape.sectors = f.boot_sectors;
     shape.sector_size = f.boot_sector_size;
     shape.order = kQx10BootOrder;
+    if (f.boot_fm) {
+      shape.fm = side == 0;
+      shape.sector_size <<= side;
+      shape.order = {};
+    }
   }
   return shape;
 }
@@ -163,7 +180,8 @@ bool is_name_byte(std::uint8_t value) {
 } // namespace
 
 std::size_t CpmDiskFormat::boot_bytes() const {
-  return static_cast<std::size_t>(boot_cylinders) * static_cast<std::size_t>(sides) *
+  const int sides_of_single = boot_fm ? sides * (sides + 1) / 2 : sides; // the second has twice as much
+  return static_cast<std::size_t>(boot_cylinders) * static_cast<std::size_t>(sides_of_single) *
          static_cast<std::size_t>(boot_sectors) * static_cast<std::size_t>(boot_sector_size);
 }
 
@@ -209,7 +227,7 @@ FluxDisk flux_from_cpm_sectors(std::span<const std::uint8_t> image, const CpmDis
         }
         sectors.push_back(std::move(sector));
       }
-      disk.set_track(cylinder, side, build_fitting_track(sectors, format.fm, format.eight_inch));
+      disk.set_track(cylinder, side, build_fitting_track(sectors, shape.fm, format.eight_inch));
       at += static_cast<std::size_t>(shape.sectors) * bytes;
     }
   }
@@ -237,7 +255,7 @@ std::optional<std::vector<std::uint8_t>> cpm_sectors_from_flux(const FluxDisk& d
         continue;
       }
       int found = 0;
-      for (const auto& sector : sectors_on(*track, format.fm)) {
+      for (const auto& sector : sectors_on(*track, shape.fm)) {
         const int number = sector.r - shape.first_sector;
         if (number < 0 || number >= shape.sectors || sector.size_bytes() != shape.sector_size || !sector.has_data ||
             !sector.id_crc_ok || !sector.data_crc_ok || sector.data.size() < bytes) {

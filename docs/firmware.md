@@ -2555,6 +2555,16 @@ The Mk 1 needs ROS 1.2B and the three BASIC chips. Their dumps hold the same 8K 
 | `xerox820.bigboard` | Big Board monitor (U67) | optional | no | `bigboard.u67`, 2048, `d51a2cbd0aae80315bda9530275aabfe8305364e`, ideal |
 | `xerox820.bigboard_font` | Big Board character ROM (U73) | optional | no | `bigboard.u73`, 2048, `7ec73670a4d9d6421a5d6a4c4edc8b7c87923f6c`, ideal |
 
+## RC702 Piccolo (`rc702`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `rc702.rom` | RC702 start-up ROM (ROA375) | **required** | no | `roa375.ic66`, 2048, `306af9fc779e3d4f51645ba04f8a99b11b5e6084`, ideal |
+| `rc702.font` | Piccolo character ROM (ROA296) | **required** | no | `roa296.rom`, 2048, `efb8b1ece5f9eeca948202a6396865f26134ff2f`, ideal |
+| `rc702.graphics` | Piccolo block graphics ROM (ROA327) | **required** | no | `roa327.rom`, 2048, `201ae9e4ac3812577244b9c9044fadd04fb2b82f`, ideal |
+| `rc702.rob357` | RC703 start-up ROM (ROB357) | for the RC703 | no | `rob357.rom`, 2048, `7190d3a898bcbfa212178a4d36afc32bbbc166ef`, ideal |
+| `rc702.rob358` | RC700 start-up ROM (ROB358) | optional | no | `rob358.rom`, 2048, `5fb1eb8df1b853b931e670a2ff8d062c1bd8d6bc`, ideal |
+
 ## Visual 1050 (`v1050`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

@@ -68,6 +68,7 @@ zorba
 bondwell
 attache
 v1050
+rc702
 osi
 p2000t
 pasopia

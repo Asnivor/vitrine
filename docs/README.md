@@ -107,6 +107,7 @@ into that repo and will drift.
 | [kaypro.md](kaypro.md) | The Kaypro II, 4, 10 and 2X (status first): the two boards, the disks moved with HALT and NMI, the WD1002 hard disk, the keyboard's own 8049, controls, settings, media, the models left out and decisions |
 | [cpm2-progress.md](cpm2-progress.md) | The second group of CP/M machines: what is done and what is left |
 | [xerox820.md](xerox820.md) | The Xerox 820 and 820-II and the Ferguson Big Board (status first): the monitor's bank, the disks of both sizes, the 820-II's marked characters, the keyboard's own 8748, controls, settings, media, open items |
+| [rc702.md](rc702.md) | The RC702 and RC703 Piccolo (status first): the 8275 fed by two DMA channels, the disks of two densities, the keyboard, controls, settings, media and open items |
 | [visual1050.md](visual1050.md) | The Visual 1050 (status first): the Z80 and its 8214, the 6502 that draws the display, the pair of 8255s between them, controls, settings, media and open items |
 | [attache.md](attache.md) | The Otrona Attache (status first): the attribute PROM, the memory map and the two clock chips as its ROM uses them, graphics, sound, controls, settings, media and open items |
 | [bondwell.md](bondwell.md) | The Bondwell 2, 12 and 14 (status first): the printer line and the disk chip's interrupts that their own software shows, speech, the laptop's LCD, controls, settings, media and open items |

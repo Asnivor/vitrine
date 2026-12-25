@@ -12,4 +12,5 @@ To be removed when the group is done.
 - [x] `attache`
 - [x] `visual1050` (core id `v1050`)
 - [x] `bondwell`
-- [ ] `rc702`, `partner`, `ampro`
+- [x] `rc702`
+- [ ] `partner`, `ampro`
