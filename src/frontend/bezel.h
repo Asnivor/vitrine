@@ -601,6 +601,36 @@ inline constexpr BezelLabel kPcw9512Labels[] = {
     {"POWER", 0.840f, 0.870f, 0.011f, 0xD8D8D8, BezelLabel::Small, true},
 };
 
+// The Atari STacy's lid (1989), measured from "Atari Stacy2.jpg" (Wikimedia Commons): the panel in its bevel, and beside
+// it the trackball's window, the knobs, the drives' and battery's lamps and the loudspeaker's louvres.
+inline constexpr BezelShape kStacyShapes[] = {
+    {0.8050f, 0.1340f, 0.9740f, 0.4350f, BezelShape::Panel, 0},
+    {0.8650f, 0.1850f, 0.9170f, 0.2850f, BezelShape::Socket, 0},
+    {0.7980f, 0.4780f, 0.9610f, 0.7220f, BezelShape::Plate, 0x303236},
+    {0.8100f, 0.5130f, 0.8470f, 0.5830f, BezelShape::Knob, 0},
+    {0.8620f, 0.5130f, 0.8990f, 0.5830f, BezelShape::Knob, 0},
+    {0.9130f, 0.5130f, 0.9500f, 0.5830f, BezelShape::Knob, 0},
+    {0.8290f, 0.6680f, 0.8430f, 0.6760f, BezelShape::Plate, 0x4A3A38},
+    {0.8610f, 0.6680f, 0.8750f, 0.6760f, BezelShape::Plate, 0x4A3A38},
+    {0.9080f, 0.6680f, 0.9220f, 0.6760f, BezelShape::Light, 0xD8A030},
+    {0.7930f, 0.7800f, 0.9640f, 0.7850f, BezelShape::Groove, 0},
+    {0.7930f, 0.8080f, 0.9640f, 0.8130f, BezelShape::Groove, 0},
+    {0.7930f, 0.8360f, 0.9640f, 0.8410f, BezelShape::Groove, 0},
+    {0.7930f, 0.8640f, 0.9640f, 0.8690f, BezelShape::Groove, 0},
+    {0.7930f, 0.8920f, 0.9640f, 0.8970f, BezelShape::Groove, 0},
+    {0.7930f, 0.9200f, 0.9640f, 0.9250f, BezelShape::Groove, 0},
+    {0.7930f, 0.9480f, 0.9640f, 0.9530f, BezelShape::Groove, 0},
+};
+inline constexpr BezelLabel kStacyLabels[] = {
+    {"Volume", 0.8285f, 0.6050f, 0.0140f, 0xC9C7C0, BezelLabel::Small, true},
+    {"Brightness", 0.8805f, 0.6050f, 0.0140f, 0xC9C7C0, BezelLabel::Small, true},
+    {"Contrast", 0.9315f, 0.6050f, 0.0140f, 0xC9C7C0, BezelLabel::Small, true},
+    {"1", 0.8360f, 0.6970f, 0.0140f, 0xC9C7C0, BezelLabel::Small, true},
+    {"2", 0.8680f, 0.6970f, 0.0140f, 0xC9C7C0, BezelLabel::Small, true},
+    {"Battery", 0.9150f, 0.6970f, 0.0140f, 0xC9C7C0, BezelLabel::Small, true},
+    {"VITRINE", 0.8895f, 0.3700f, 0.0300f, 0x8A8E96, BezelLabel::Plate, true},
+};
+
 // The compact Macintosh's own face (1984), from photographs of a 128K and a 512K (Wikimedia Commons, "Macintosh 128k
 // transparency.png" and "Mac-512k-snF6448HFM0001E.jpg"): a tall case with its 9" tube high in it, the 3.5" drive's
 // slot with its thumb cut-out at the right below, the small square badge at the lower left, and the narrower foot
@@ -1544,6 +1574,8 @@ inline constexpr BezelModel kBezelModels[] = {
     {"hx20", "Epson HX-20", 1.331f, 0.957f, 0.833f, 1.572f, 0.3724f, 0.1745f, 0.6043f, 0.03f, 0.0f,
      0xB9B5AD, 0x8C8886, bezel_detail::kHx20Shapes, bezel_detail::kHx20Labels, 0.02f, {BezelTube::Lcd},
      0.2497f},
+    {"stacy", "Atari STacy", 0.18f, 0.475f, 0.20f, 0.17f, 0.063f, 0.096f, 0.960f, 0.02f, 0.01f,
+     0x3C3E42, 0x565556, bezel_detail::kStacyShapes, bezel_detail::kStacyLabels, 0.02f, {BezelTube::Lcd}, 0.244f},
     {"tatung", "Tatung colour monitor", 0.12f, 0.12f, 0.12f, 0.30f, 0.045f, 0.045f, 0.84f, 0.015f, 0.05f,
      0x262322, 0x151312, bezel_detail::kTatungShapes, bezel_detail::kTatungLabels, -1.0f,
      {BezelTube::Slot, 400.0f, 0.3f}},  // a 14" colour monitor's tube (an estimate)

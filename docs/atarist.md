@@ -2,7 +2,7 @@
 
 # Atari ST
 
-**Status, 23 December 2026.** The `atarist` core boots six models to GEM.
+**Status, 23 December 2026.** The `atarist` core boots seven models to GEM.
 The 520 STFM is the default. Both STFM memory sizes, the Mega ST, both STEs and the Mega STE
 have local TOS boot and replay tests. A controller-driven mouse double-click opens
 drive A. Compatibility with protected discs and overscan demos is incomplete.
@@ -13,19 +13,37 @@ See the [progress log](atarist-progress.md) for the individual checks.
 | `520stfm` | 512 KB | 1.04, 1.02 or 1.00 | STFM |
 | `1040stfm` | 1 MB | same | STFM |
 | `megast` | 1, 2 or 4 MB | same | blitter and RP5C15 |
+| `stacy` | 1 MB as sold (2 and 4 MB too) | same | a portable: RP5C15, its own 640 by 400 panel, no blitter |
 | `520ste` | 512 KB | 1.62 or 1.06 | blitter, scrolling, extended palette, DMA sound |
 | `1040ste` | 1 MB | same | same |
 | `megaste` | 2 MB | 2.06 or 2.05 | the STE's without its joystick ports, RP5C15, 8 or 16 MHz with a 16K cache, Z8530, 1.44 MB floppies |
 
 A host folder as a drive is omitted. The TT030 and the
-Falcon030 are [cores](atari030.md) [of their own](falcon030.md). The ST Book and STacy are outside the scope.
+Falcon030 are [cores](atari030.md) [of their own](falcon030.md). The ST Book is outside the scope: the TOS 2.06 of its own wasn't found.
+
+### The STacy
+
+- Its parts, by Atari's parts list and schematic (C103419): a 68HC000, the ST's GLUE, MMU, DMA and Shifter, an RP5C15, a
+  32.04245 MHz crystal (so `ntsc` as standard) and no blitter. How the empty parts of its address space answer is taken
+  from the Mega ST; nobody has measured a STacy's.
+- **The panel** is a blue liquid crystal, 640 by 400, driven by a chip named Shadow that copies what the Shifter is given
+  into 32 KB of its own. Set `monitor` to an SM124 or SC1224 for one plugged in instead; Shadow's picture of the colour
+  modes isn't made.
+- **FF827E** is Shadow's register, four bits on the bus's low lines: bit 2 turns the display off, bit 3 its lamp. A byte
+  written to the even address reaches it, since the 68000 puts a byte on both halves of the bus. Atari's *Mouse
+  Accelerator III* 3.3 shows both, and that the register reads back, by which it knows a STacy. (Its code was read; run here on its
+  standard settings it had not blanked the panel after six minutes, and its settings were not tried.) Published lists that give
+  bits 0 and 1, or 9 and 10, are mistaken. Bits 0 and 1 (the chip and its clock, in the ST Book's specification) blank
+  the panel too.
+- **The trackball** is the mouse on port 0. The panel's colours are from a photograph; its slow response isn't modelled.
+- Its internal disk is on the ACSI port, as slots 2 and 3 are.
 
 ## Running the machine
 
 Select the model and monitor before boot. The SC1224 displays low and medium
 resolution. The SM124 selects 640 by 400 through GPIP7. The standard selects
 the motherboard clock. TOS or a program can change the sync register at runtime.
-Use `rom` on STFM and Mega ST, `ste_rom` on STE, `megaste_rom` on Mega STE and `language` for the region.
+Use `rom` on STFM, Mega ST and STacy, `ste_rom` on STE, `megaste_rom` on Mega STE and `language` for the region.
 Choose a combination present in the firmware table. Mega RAM is set with `ram`.
 
 Port 0 takes the relative mouse or a second joystick. Port 1 takes the first

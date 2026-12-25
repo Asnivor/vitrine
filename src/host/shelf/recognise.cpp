@@ -115,6 +115,7 @@ constexpr FolderWord kFolders[] = {
     {"falcon030", "falcon030"},
     {"atari tt", "atari030"},
     {"tt030", "atari030"},
+    {"atari stacy", "atarist", "stacy"},
     {"atari st", "atarist"},
     {"atarist", "atarist"},
     {"atari 8bit", "atari800"},

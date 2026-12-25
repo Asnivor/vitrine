@@ -20,7 +20,7 @@ left out. Who does what, and what is parked, is in [remaining-machines-plan.md](
 
 ## Models missing from the cores there are
 
-- **Atari:** TT030, Falcon030, STacy. **Archimedes:** Risc PC, A7000.
+- **Atari:** TT030, Falcon030 and STacy are done. **Archimedes:** Risc PC, A7000.
 - **Macintosh:** SE/30, Classic (done), II, LC and later. **Apple II:** done but for the MPF-III, whose ROMs weren't found.
 - **MSX:** more makers' MSX2 machines. **NEC:** more PC-98s.
 - **Commodore:** C65 (a prototype).

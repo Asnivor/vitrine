@@ -45,6 +45,8 @@ constexpr std::uint32_t kBaseLow = 0xff820d;       // STE: screen base low byte
 constexpr std::uint32_t kLineWidth = 0xff820f;     // STE: words added at each line's end
 constexpr std::uint32_t kPalette = 0xff8240;       // sixteen colour registers (STE: four bits a gun)
 constexpr std::uint32_t kResolution = 0xff8260;    // Shifter resolution: 0 low, 1 medium, 2 high
+constexpr std::uint32_t kPanel = 0xff827e;         // STacy: the panel's controller, four bits
+constexpr int kLampOff = 8; // of it; the others are the controller, its clock and the display's supply, all blank
 constexpr std::uint32_t kPixelOffset = 0xff8265;   // STE: horizontal fine scroll, 0-15 pixels
 constexpr std::uint32_t kDma = 0xff8604;           // DMA chip: the FDC/ACSI data and mode, the DMA address and count
 constexpr std::uint32_t kDensity = 0xff860e;  // Mega STE: the floppy controller's clock (bit 0) and density (bit 1)
@@ -67,6 +69,15 @@ constexpr std::uint32_t kIoEnd = 0xfffe00;   // the end of the decoded I/O space
 // The picture: the whole raster as the monitor shows it, borders included.
 constexpr int kWidth = 768;
 constexpr int kHeight = 480;
+// Where a monochrome monitor's 640 by 400 is in the picture: all that the STacy's panel has.
+constexpr int kPanelX = 64;
+constexpr int kPanelY = 40;
+constexpr int kPanelWidth = 640;
+constexpr int kPanelHeight = 400;
+// The panel's colours, from "Atari Stacy2.jpg" (Wikimedia Commons), with the contrast knob turned up a little.
+constexpr std::uint32_t kPanelLight = 0xff8ccad8;
+constexpr std::uint32_t kPanelDark = 0xff2244a8;
+constexpr std::uint32_t kPanelOff = 0xff10183a;
 
 devices::MonitorScan monitor_scan(bool mono) {
   auto scan = devices::MonitorScan::standard();
@@ -206,8 +217,11 @@ class Machine final : public emu::Core,
 public:
   explicit Machine(const CoreCreateParams& params)
       : frequency_(params.sync_settings.get_string("standard") == "pal" ? kPalClock : kNtscClock),
-        mono_(params.sync_settings.get_string("monitor") == "mono"),
-        mega_(params.sync_settings.get_string("model") == "megast"),
+        panel_(params.sync_settings.get_string("model") == "stacy" &&
+               params.sync_settings.get_string("monitor") == "panel"),
+        mono_(panel_ || params.sync_settings.get_string("monitor") == "mono"),
+        stacy_(params.sync_settings.get_string("model") == "stacy"),
+        mega_(stacy_ || params.sync_settings.get_string("model") == "megast"),
         ste_(params.sync_settings.get_string("model").ends_with("ste")),
         mega_ste_(params.sync_settings.get_string("model") == "megaste"), ram_(fitted_ram(params.sync_settings)),
         keyboard_(controller_, params), parallel_(controller_, params.sync_settings.get_string("parallel")) {
@@ -582,7 +596,7 @@ public:
       }
       return 0xff;
     }
-    if ((mega_ || ste_) && address >= kBlitter && address < kBlitter + 64) {
+    if (((mega_ && !stacy_) || ste_) && address >= kBlitter && address < kBlitter + 64) {
       const int reg = address - kBlitter;
       if (write) {
         blitter_.write(reg, value);
@@ -599,6 +613,14 @@ public:
         rtc_.write(reg, value);
       }
       return rtc_.read(reg);
+    }
+    if (address == kPanel || address == kPanel + 1) {
+      // The STacy's Shadow chip (Atari's schematic, C103419) is on the bus's low four lines. It isn't told which half
+      // of a word is written, and the processor puts a byte on both halves.
+      if (stacy_ && write && (!word || address == kPanel + 1)) {
+        io_[(kPanel + 1) & 0xffff] = value & 0x0f;
+      }
+      return stacy_ && address == kPanel + 1 ? 0xf0 | io_[address & 0xffff] : 0xff;
     }
     if (address == kConfiguration || (address >= kVideo && address < kVideo + (mega_ ? 14 : 16)) ||
         (address >= kPalette && address < kVideo + 128)) {
@@ -711,7 +733,14 @@ public:
     const int offset = (kPalette & 0xffff) + index * 2;
     const int word = io_[offset] * 256 + io_[offset + 1];
     if (mono_) {
-      return ((io_[(kPalette & 0xffff) + 1] ^ index) & 1) == 0 ? 0xff000000 : 0xffffffff;
+      const bool light = ((io_[(kPalette & 0xffff) + 1] ^ index) & 1) != 0;
+      if (panel_) {
+        const int control = io_[(kPanel + 1) & 0xffff];
+        const auto lit = light ? kPanelLight : kPanelDark;
+        // without its lamp the panel is hard to read, not blank
+        return (control & ~kLampOff) != 0 ? kPanelOff : control != 0 ? 0xff000000 | ((lit >> 2) & 0x3f3f3f) : lit;
+      }
+      return light ? 0xffffffff : 0xff000000;
     }
     const auto channel = [this](int value) {
       // The STE adds each component's low bit above the three STF bits.
@@ -986,7 +1015,13 @@ public:
   }
 
   const ControllerDefinition& controller() const override { return controller_; }
-  VideoView video() const override { return {screen_.data(), kWidth, kHeight, kWidth, kWidth, 576, mono_ ? 1 : 2}; }
+  VideoView video() const override {
+    if (panel_) {
+      return {
+          screen_.data() + kPanelY * kWidth + kPanelX, kPanelWidth, kPanelHeight, kWidth, kPanelWidth, kPanelHeight};
+    }
+    return {screen_.data(), kWidth, kHeight, kWidth, kWidth, 576, mono_ ? 1 : 2};
+  }
   AudioView audio() const override { return audio_; }
   Rational refresh_rate() const override {
     return {static_cast<unsigned>(frequency_), static_cast<unsigned>(lines() * line_length())};
@@ -1142,7 +1177,9 @@ private:
   };
 
   int frequency_;
+  bool panel_; // the STacy's own display
   bool mono_;
+  bool stacy_; // a Mega ST's board without its blitter
   bool mega_;
   bool ste_; // the Mega STE too
   bool mega_ste_;
@@ -1282,14 +1319,15 @@ IrqMode Moira::readIrqVector(std::uint8_t level, std::uint8_t* vector) const {
 class Factory final : public CoreFactory {
 public:
   const CoreInfo& info() const override {
-    static const CoreInfo kInfo{"atarist",
-                                "AtariST",
-                                "Atari ST",
-                                "Atari ST",
-                                "Vitrine contributors",
-                                "The 520 and 1040 STFM, Mega ST, 520 and 1040 STE and Mega STE with TOS and GEM.",
-                                "Atari",
-                                1985};
+    static const CoreInfo kInfo{
+        "atarist",
+        "AtariST",
+        "Atari ST",
+        "Atari ST",
+        "Vitrine contributors",
+        "The 520 and 1040 STFM, Mega ST, STacy, 520 and 1040 STE and Mega STE with TOS and GEM.",
+        "Atari",
+        1985};
     return kInfo;
   }
   [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
@@ -1297,6 +1335,7 @@ public:
         {"", "Motorola 68000, 8 MHz", "Atari Shifter", "Yamaha YM2149F", "1M", "3.5-inch disk (WD1772), hard disk"},
         {"520stfm|520ste", "", "", "", "512K", ""},
         {"megast|megaste", "", "", "", "2M", ""},
+        {"stacy", "", "Atari Shifter, 640 x 400 LCD", "", "", ""},
         {"megaste", "Motorola 68000, 8 or 16 MHz with 16K cache", "", "", "", ""},
         {"520ste|1040ste|megaste", "", "Atari STE Shifter", "Yamaha YM2149F, DMA sound", "", ""},
     };
@@ -1315,6 +1354,7 @@ public:
                       {{"520stfm", "520 STFM (512 KB)"},
                        {"1040stfm", "1040 STFM (1 MB)"},
                        {"megast", "Mega ST"},
+                       {"stacy", "STacy"},
                        {"520ste", "520 STE (512 KB)"},
                        {"1040ste", "1040 STE (1 MB)"},
                        {"megaste", "Mega STE"}});
@@ -1323,7 +1363,7 @@ public:
       schema
           .add_enum("rom", "TOS", "Choose the system ROM.", "104",
                     {{"104", "1.04"}, {"102", "1.02"}, {"100", "1.00"}, {"emutos", "EmuTOS 1.4 (free)"}})
-          .for_models({"520stfm", "1040stfm", "megast"});
+          .for_models({"520stfm", "1040stfm", "megast", "stacy"});
       schema
           .add_enum("ste_rom", "STE TOS", "Choose the system ROM.", "162",
                     {{"162", "1.62"}, {"106", "1.06"}, {"emutos", "EmuTOS 1.4 (free)"}})
@@ -1344,8 +1384,9 @@ public:
                        {"it", "Italian"}});
       schema.add_enum("standard", "Video standard", "Choose the motherboard clock.", "pal",
                       {{"pal", "PAL"}, {"ntsc", "NTSC"}});
-      schema.add_enum("monitor", "Monitor", "The SM124 selects high resolution.", "colour",
-                      {{"colour", "SC1224 colour"}, {"mono", "SM124 monochrome"}});
+      schema.add_enum("monitor", "Monitor", "The SM124 and the STacy's own display select high resolution.", "colour",
+                      {{"colour", "SC1224 colour"}, {"mono", "SM124 monochrome"}, {"panel", "The STacy's own"}});
+      schema.option_models("monitor", "panel", {"stacy"});
       schema.add_enum("keyboard", "Keyboard processor",
                       "Atari's ROM is exact. Vitrine's own needs no file, but can't run programs that a few games and "
                       "demos load into the keyboard.",
@@ -1356,6 +1397,13 @@ public:
     return kSchema;
   }
   std::vector<MachinePreset> presets() const override { return model_presets(sync_schema(), "model", "Atari "); }
+  std::vector<std::string> per_model_sync_keys() const override { return {"monitor", "standard"}; }
+  std::map<std::string, emu::SettingValue> model_sync_defaults(std::string_view model) const override {
+    if (model == "stacy") {
+      return {{"monitor", std::string("panel")}, {"standard", std::string("ntsc")}}; // its crystal: 32.04245 MHz
+    }
+    return {};
+  }
   std::map<std::string, std::string> default_bindings() const override { return Ikbd::bindings(); }
   const SettingsSchema& settings_schema() const override {
     static const SettingsSchema kSettings = [] {

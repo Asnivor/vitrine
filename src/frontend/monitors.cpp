@@ -75,6 +75,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     return find_bezel(display == "1701" ? "c1701" : display == "1702" ? "c1702" : "tv");
   }
   if (core == "atarist") {
+    if (sync.get_string("monitor") == "panel") {
+      return find_bezel("stacy"); // its own lid
+    }
     return find_bezel(sync.get_string("monitor") == "mono" ? "sm124" : "sc1224");
   }
   if (core == "atari030") {
