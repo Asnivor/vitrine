@@ -90,6 +90,11 @@ public:
   void configure_timing(std::int64_t cpu_clock_hz);
   [[nodiscard]] std::int64_t cpu_clock_hz() const { return cpu_hz_; }
   [[nodiscard]] bool int_pending() const { return int_active_; }
+  // The INT pin itself. Without DMA it also rises for each byte that the chip has or wants, which int_pending() leaves
+  // out: a machine whose program waits for the bytes by this line (the Bondwell 14) reads it here.
+  [[nodiscard]] bool int_line() const {
+    return int_active_ || (non_dma_ && phase_ == Phase::Execution && !searching_ && !post_ && exec_byte_ready_);
+  }
   [[nodiscard]] bool drq() const {
     return !non_dma_ && phase_ == Phase::Execution && !searching_ && !post_ && exec_byte_ready_;
   }

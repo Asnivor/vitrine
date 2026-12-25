@@ -3,6 +3,7 @@
 
 #include "devices/storage/floppy/formats/cpm/cpm_disks.h"
 
+#include "devices/storage/floppy/formats/copyqm/copyqm.h"
 #include "devices/storage/floppy/formats/imd/imd.h"
 #include "devices/storage/floppy/media/fm_format.h"
 #include "devices/storage/floppy/media/mfm_format.h"
@@ -31,6 +32,9 @@ constexpr std::array<std::uint8_t, 16> kQx10BootOrder = {0, 4, 8, 12, 1, 5, 9, 1
 // The Tiki 100's as MAME's tiki100_dsk.cpp has it, from a dump of each.
 constexpr std::array<std::uint8_t, 10> kTikiOrder = {0, 5, 1, 6, 2, 7, 3, 8, 4, 9};
 constexpr std::array<std::uint8_t, 18> kTikiSingleOrder = {0, 9, 5, 14, 10, 1, 15, 6, 2, 11, 7, 16, 12, 3, 17, 8, 4, 13};
+// The Bondwells' own system disks: the 2 has the 12's.
+constexpr std::array<std::uint8_t, 18> kBondwell12Order = {0, 9, 1, 10, 2, 11, 3, 12, 4, 13, 5, 14, 6, 15, 7, 16, 8, 17};
+constexpr std::array<std::uint8_t, 18> kBondwell14Order = {0, 6, 12, 1, 7, 13, 2, 8, 14, 3, 9, 15, 4, 10, 16, 5, 11, 17};
 
 constexpr auto kFormats = std::to_array<CpmDiskFormat>({
     {.id = "osborne-dd", .name = "Osborne, double density", .machines = "osborne", .sectors = 5, .sector_size = 1024,
@@ -69,6 +73,14 @@ constexpr auto kFormats = std::to_array<CpmDiskFormat>({
      .sector_size = 128, .fm = true, .eight_inch = true, .reserved_tracks = 2, .skew = 6},
     {.id = "juku", .name = "Juku", .machines = "juku", .cylinders = 80, .sides = 2, .reserved_tracks = 2, .skew = 2,
      .side_0_first = true, .block = 4096, .directory_blocks = 1, .entries = 128},
+    {.id = "bondwell-12", .name = "Bondwell 12, one side", .machines = "bondwell", .sectors = 18, .sector_size = 256,
+     .first_sector = 0, .order = kBondwell12Order, .reserved_tracks = 2, .block = 2048, .entries = 128},
+    {.id = "bondwell-14", .name = "Bondwell 14, two sides", .machines = "bondwell", .sides = 2, .sectors = 18,
+     .sector_size = 256, .first_sector = 0, .order = kBondwell14Order, .reserved_tracks = 4, .block = 2048,
+     .entries = 128},
+    {.id = "bondwell-2", .name = "Bondwell 2", .machines = "bondwell2", .cylinders = 80, .sectors = 18,
+     .sector_size = 256, .first_sector = 0, .order = kBondwell12Order, .reserved_tracks = 2, .block = 2048,
+     .entries = 128},
 });
 
 // One track's shape.
@@ -504,7 +516,7 @@ FluxDisk load_cpm_disk(std::span<const std::uint8_t> file, std::string_view name
   if (extension_of(name) == "com") {
     return cpm_disk_with_file(cpm_disk_format(program_format), name, file);
   }
-  const bool has_header = is_imd(file) || is_td0(file) || is_cpc_dsk(file);
+  const bool has_header = is_imd(file) || is_td0(file) || is_copyqm(file) || is_cpc_dsk(file);
   if (!has_header) {
     for (const auto& format : kFormats) {
       if (has_common_word(format.machines, machine) && file.size() == format.image_bytes()) {

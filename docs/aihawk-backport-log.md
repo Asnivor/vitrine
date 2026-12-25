@@ -5,7 +5,7 @@ A running log of what Vitrine has found and fixed in behaviour that AIHawk share
 handed to whoever maintains AIHawk. Each entry names the AIHawk file it concerns, what is wrong there,
 what Vitrine changed, and the evidence. Vitrine's commit is filled in once pushed.
 
-**Last updated: 2026-12-23 07:26 +0000**
+**Last updated: 2026-12-25 02:40 +0000**
 
 **For the reader:** entries are newest first, and each one is headed by when it was logged
 (`YYYY-MM-DD HH:MM`, UK time, offset shown). Note the newest timestamp you have dealt with. When
@@ -997,3 +997,13 @@ same.
 **Evidence:** the HX-20's ROM puts the mask back into an interrupted program with `PULA, TAP, SEI, TPA, PSHA, RTI`. Its power switch
 interrupts for as long as it is off, and with BASIC running the machine never got past that and never switched off. `[m6801]` "M6801: TAP
 and CLI let one more instruction pass before an interrupt" and `[hx20]` "HX-20: the switch, the reset button and the battery".
+
+## 2026-12-25 02:40 +0000: uPD765: a seek that doesn't move the head has nothing to settle
+
+A SEEK to the cylinder where the head already is, or a RECALIBRATE at track 0, waited for the drive's settling time (15 ms) before
+its interrupt, as if the head had moved. It ends at once now.
+
+**Vitrine:** `src/devices/storage/floppy/controllers/upd765/upd765.cpp`, `clock_seeks`.
+
+**Evidence:** the Bondwell 12's BIOS seeks before every sector and its disks' interleave leaves about 11 ms between two: with the
+wait each sector took a turn of the disk. `[upd765]` "uPD765: a seek that moves nothing ends without settling".

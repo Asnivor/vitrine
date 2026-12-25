@@ -10,4 +10,5 @@ To be removed when the group is done.
 - [x] The Osborne Vixen, as a model of `osborne`
 - [x] `zorba`
 - [ ] `attache`, `visual1050`
-- [ ] `bondwell`, `rc702`, `partner`, `ampro`
+- [x] `bondwell`
+- [ ] `rc702`, `partner`, `ampro`

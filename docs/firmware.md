@@ -2555,6 +2555,16 @@ The Mk 1 needs ROS 1.2B and the three BASIC chips. Their dumps hold the same 8K 
 | `xerox820.bigboard` | Big Board monitor (U67) | optional | no | `bigboard.u67`, 2048, `d51a2cbd0aae80315bda9530275aabfe8305364e`, ideal |
 | `xerox820.bigboard_font` | Big Board character ROM (U73) | optional | no | `bigboard.u73`, 2048, `7ec73670a4d9d6421a5d6a4c4edc8b7c87923f6c`, ideal |
 
+## Bondwell 2, 12 and 14 (`bondwell`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `bondwell.14.rom` | Bondwell 12 and 14 start-up ROM | **required** | no | `bw14boot.ic41`, 4096, `eefe5ad6b1ef77a1caf0af743b74de5fa1c4c19d`, ideal |
+| `bondwell.14.font` | Bondwell 12 and 14 character ROM | **required** | no | `bw14char.ic1`, 4096, `50132b759a6d84c22c387c39c0f57535cd380411`, ideal |
+| `bondwell.14.font.german` | Bondwell 14 character ROM, German | optional | no | `gcrd.bin`, 4096, `5a0b2f47c66fe8db6f58d348ac29074a4db51258`, ideal |
+| `bondwell.2.rom` | Bondwell 2 start-up ROM 2.0 | for the Bondwell 2 | no | `bw2-20.ic8`, 4096, `a3e2ba4edd50ff8424bb0675bdbb3b9f13c04c9d`, ideal |
+| `bondwell.2.rom12` | Bondwell 2 start-up ROM 1.2 | optional | no | `bw2-12.ic8`, 4096, `430b232631eee9b715151b8d191b7eb9449ac513`, ideal |
+
 ## Zorba (`zorba`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

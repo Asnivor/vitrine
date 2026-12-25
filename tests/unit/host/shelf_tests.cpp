@@ -287,6 +287,7 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("Xerox 820-II/x.imd", bytes("")) == "xerox820");
   CHECK(first("Ferguson Big Board/x.imd", bytes("")) == "xerox820");
   CHECK(first("Zorba/x.imd", bytes("")) == "zorba");
+  CHECK(first("Bondwell 12/x.imd", bytes("")) == "bondwell");
   CHECK(first("g/x.com", bytes("")).empty());
   // a game's own folder names no machine
   CHECK(first("Fujitsu/FM-7/Dragon Buster (1987)(Dempa)/x.d88", bytes("")) == "fm7");

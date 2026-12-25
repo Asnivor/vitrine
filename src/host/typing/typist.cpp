@@ -492,6 +492,10 @@ constexpr Shifted kShifted[] = {
     {"jis", '<', "Shift+,"},
     {"jis", '>', "Shift+."},
     {"jis", '?', "Shift+/"},
+    {"jis", '#', "Shift+3"},
+    {"jis", '$', "Shift+4"},
+    {"jis", '%', "Shift+5"},
+    {"jis", '\'', "Shift+7"},
     {"comx35", '#', "Shift+3"},
     {"comx35", '$', "Shift+4"},
     {"comx35", '%', "Shift+5"},
@@ -606,7 +610,7 @@ constexpr std::string_view kShifts[] = {"Shift", "Left Shift", "SHIFT (L)"};
 // Machines with the PC's American layout, and its names for the keys.
 constexpr std::string_view kPcLayouts[] = {"applix", "husky", "pegasus", "smc777", "trs80m2", "x16", "xerox820", "zorba"};
 // Those with the Japanese one, whose marks have those names too.
-constexpr std::string_view kJapaneseLayouts[] = {"phc25", "rx78", "fp1100", "multi8", "x07"};
+constexpr std::string_view kJapaneseLayouts[] = {"bondwell", "phc25", "rx78", "fp1100", "multi8", "x07"};
 
 std::string_view layout_of(std::string_view system) {
   if (std::ranges::find(kPcLayouts, system) != std::end(kPcLayouts)) {

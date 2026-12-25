@@ -518,6 +518,8 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/mits_dsk/mits_dsk.h
   storage/floppy/formats/anadisk/anadisk.cpp
   storage/floppy/formats/anadisk/anadisk.h
+  storage/floppy/formats/copyqm/copyqm.cpp
+  storage/floppy/formats/copyqm/copyqm.h
   storage/floppy/formats/td0/td0_format.cpp
   storage/floppy/media/flux_disk.cpp
   storage/floppy/media/flux_disk.h
@@ -808,6 +810,8 @@ target_sources(vitrine_devices PRIVATE
   video/hd44780/hd44780.h
   video/hd61830/hd61830.cpp
   video/hd61830/hd61830.h
+  video/msm6255/msm6255.cpp
+  video/msm6255/msm6255.h
   sound/upd7759/upd7759.cpp
   sound/upd7759/upd7759.h
   storage/tape/recording/flac.cpp
@@ -1261,6 +1265,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/video/tms3556/tests/tms3556_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/hd44102/tests/hd44102_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/hd61830/tests/hd61830_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/msm6255/tests/msm6255_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/upd7227/tests/upd7227_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/upd7759/tests/upd7759_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/recording/tests/tape_recording_tests.cpp
@@ -1275,6 +1280,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/vector_tape/tests/vector_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/a5105_tape/tests/a5105_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/anadisk_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/copyqm_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/iq151_tape/tests/iq151_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/ondra_tap/tests/ondra_tap_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/pmd85_tape/tests/pmd85_tape_tests.cpp

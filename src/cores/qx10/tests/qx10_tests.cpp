@@ -48,7 +48,7 @@ std::unique_ptr<host::Session> start(const std::filesystem::path& disk, Settings
 // reset the keyboard, which tests its lights and sends nothing for most of a second after the prompt.
 bool prompts(host::Session& session) {
   const bool prompted = run_until(session, 90, [&] { return shows(session, "A>        "); });
-  run(session, 60);
+  run(session, 300); // the later disk lists its drives first: "A> Left Diskette Drive"
   return prompted;
 }
 

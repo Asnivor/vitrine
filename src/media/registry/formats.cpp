@@ -24,6 +24,7 @@
 #include "devices/storage/harddisk/chd/chd_disk.h"
 #include "devices/storage/floppy/formats/d81/d81.h"
 #include "devices/storage/floppy/formats/anadisk/anadisk.h"
+#include "devices/storage/floppy/formats/copyqm/copyqm.h"
 #include "devices/storage/floppy/formats/d88/d88.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/dti/dti.h"
@@ -131,10 +132,11 @@ bool starts(Data d, std::string_view text, std::size_t at = 0) {
                                                     [](char a, std::uint8_t b) { return static_cast<std::uint8_t>(a) == b; });
 }
 // The machines whose .cpm files are images of sectors. The table of CP/M disks may have others' formats too.
-constexpr std::string_view kCpmDiskMachines = "osborne kaypro qx10 zorba";
+constexpr std::string_view kCpmDiskMachines = "osborne kaypro qx10 zorba bondwell";
 bool cpm_sectors(Data d) {
   const auto* format = devices::identify_cpm_sectors(d); // of all, or another machine's disk could pass for one of these
-  return format != nullptr && kCpmDiskMachines.find(format->machines) != std::string_view::npos;
+  return format != nullptr && (kCpmDiskMachines.find(format->machines) != std::string_view::npos ||
+                               format->machines == "bondwell2"); // the laptop, a model of the Bondwells' core
 }
 bool extended_dsk(Data d) { return starts(d, "EXTENDED"); }
 bool plain_dsk(Data d) { return devices::is_cpc_dsk(d) && !extended_dsk(d); }
@@ -374,6 +376,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"pcmflp", "FLP (RM Nimbus)", Kind::Disk, "flp", "nimbus", [](Data d, std::uint64_t size) {
              return devices::is_pcm_flp(d, size) ? kSignature : kNo; }, "its header and its length agree"},
     Format{"td0", "Teledisk", Kind::Disk, "td0", "", probe<devices::is_td0>, kHeader},
+    Format{"copyqm", "CopyQM", Kind::Disk, "cqm cp2", "", probe<devices::is_copyqm>, kHeader},
     Format{"anadisk", "AnaDisk dump", Kind::Disk, "dmp dump", "", whole<devices::is_anadisk, kContents>,
            "its sectors fill it"},
     Format{"d88", "D88", Kind::Disk, "d88 88d d77 d8u d98 98d 1dd", "", [](Data d, std::uint64_t) {
@@ -530,7 +533,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"microbeedisk", "sectors (Microbee)", Kind::Disk, "ss80 ds40 ds80", "microbee", nullptr, ""},
     Format{"hectordisk", "sectors (Hector)", Kind::Disk, "he2 he7 he8 hmd", "hector", nullptr, ""},
     Format{"mtxdisk", "sectors (Memotech MTX)", Kind::Disk, "mfloppy mfl", "mtx", nullptr, ""},
-    Format{"cpmdisk", "sectors (Osborne, Kaypro, Epson QX-10, Zorba)", Kind::Disk, "cpm", kCpmDiskMachines,
+    Format{"cpmdisk", "sectors (Osborne, Kaypro, Epson QX-10, Zorba, Bondwell)", Kind::Disk, "cpm", kCpmDiskMachines,
            whole<cpm_sectors, kContents>, "it has a CP/M directory where the machine's disks have theirs"},
     Format{"x12d", "2D (Sharp X1)", Kind::Disk, "2d", "x1", nullptr, ""},
     Format{"partner", "CPM (Partner 01.01)", Kind::Disk, "cpm", "radio86rk", nullptr, ""},

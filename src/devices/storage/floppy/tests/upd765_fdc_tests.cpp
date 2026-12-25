@@ -735,3 +735,37 @@ TEST_CASE("FloppyDrive: the PC's 360K drive has a stop, the others go on", "[flo
   CHECK(pc.current_cylinder() == 41);
   CHECK(other.current_cylinder() == 48);
 }
+
+TEST_CASE("uPD765: a seek that moves nothing ends without settling", "[floppy][upd765]") {
+  Rig rig({sector(1, 0x11)}, false, false, FloppyDriveProfile::kEme150);
+  rig.send({0x03, 0xDF, 0x03});
+  const auto cycles_to = [&](std::uint8_t cylinder) {
+    rig.send({0x0F, 0x00, cylinder});
+    int cycles = 0;
+    while (!rig.fdc.int_pending()) {
+      rig.fdc.clock(64);
+      cycles += 64;
+      REQUIRE(cycles < kHz);
+    }
+    rig.send({0x08});
+    CHECK(rig.fdc.read_data() == kSt0Se);
+    CHECK(rig.fdc.read_data() == cylinder);
+    return cycles;
+  };
+  constexpr int kStep = kHz / 1000 * 12;
+  const int there = cycles_to(1);
+  CHECK(there > kStep);
+  CHECK(cycles_to(1) <= kStep);
+}
+
+TEST_CASE("uPD765: without DMA the INT pin rises for each byte", "[floppy][upd765]") {
+  Rig rig;
+  rig.send({0x03, 0xDF, 0x03}); // ND
+  rig.send({0x46, 0x00, 0, 0, 1, 2, 1, 0x2A, 0xFF});
+  CHECK_FALSE(rig.fdc.int_line());
+  rig.wait_rqm();
+  CHECK(rig.fdc.int_line());
+  CHECK_FALSE(rig.fdc.int_pending()); // no interrupt to acknowledge
+  (void)rig.fdc.read_data();
+  CHECK_FALSE(rig.fdc.int_line());
+}

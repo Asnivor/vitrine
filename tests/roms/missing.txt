@@ -65,6 +65,7 @@ oric
 orion128
 osborne
 zorba
+bondwell
 osi
 p2000t
 pasopia

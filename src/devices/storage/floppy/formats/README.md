@@ -15,6 +15,7 @@ This folder groups the disk-image format implementations and dispatch code.
 - [`d81/`](d81/README.md): Commodore D81 disk images.
 - [`dsk/`](dsk/README.md): CPC DSK and extended DSK images.
 - [`dti/`](dti/README.md): the Jupiter Ace's Deep Thought disks.
+- [`copyqm/`](copyqm/README.md): CopyQM files.
 - [`cpm/`](cpm/README.md): the disks of CP/M machines: Osborne, Kaypro, Epson QX-10, Tiki 100, 380Z, Xerox 820 and Zorba.
 - [`fm11/`](fm11/README.md): the plain sectors of the FM-11's 2HD disks.
 - [`flux/`](flux/): KryoFlux/HXC flux stream helpers.

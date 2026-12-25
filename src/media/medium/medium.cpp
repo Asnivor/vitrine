@@ -680,7 +680,7 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
             return track.bytes(0, static_cast<std::size_t>(track.size()));
           }));
     } else if (is_one_of(f->id,
-                         {"edsk", "dsk", "hfe", "hxcmfm", "scp", "ipf", "ctraw", "udi", "fdi", "td0", "anadisk", "d88",    "pc98fdi", "nfd",
+                         {"edsk", "dsk", "hfe", "hxcmfm", "scp", "ipf", "ctraw", "udi", "fdi", "td0", "anadisk", "copyqm", "d88",    "pc98fdi", "nfd",
                           "scl",  "trd", "g64", "g71", "p64", "oric",  "msa", "stx", "imd",    "woz",     "nib",
                           "dim",  "apd", "jfd", "dmk", "jv3", "jv1",   "sad", "sdf", "sbt", "c64nib", "nbz"})) {
       if (data != nullptr) {

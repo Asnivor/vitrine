@@ -542,7 +542,10 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     // the machine's own front, its tube built in
     return find_bezel(sync.get_string("model") == "executive" ? "osborneexec" : "osborne1");
   }
-  if (core == "xerox820" || core == "zorba") {
+  if (core == "bondwell" && sync.get_string("model") == "bw2") {
+    return nullptr; // its own flat display, which hasn't been drawn yet
+  }
+  if (core == "xerox820" || core == "zorba" || core == "bondwell") {
     return find_bezel("bwtv"); // their own cases have the computer in them, and aren't drawn yet
   }
   if (core == "kaypro") {

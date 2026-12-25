@@ -143,3 +143,9 @@ DUMPREG, PERPENDICULAR MODE, CONFIGURE and LOCK, with 90h as VERSION's answer. R
 of all; refused, it left a result byte unread and RISC OS jumped through zero as it started. The settings are kept and
 given back by DUMPREG, and change nothing in this model: it has no FIFO, and implied seeks (CONFIGURE's EIS) aren't
 done. A state holds them only for a machine that sets the option.
+
+Without DMA the INT pin also rises for each byte of a transfer. `int_pending()` is only the interrupts that Sense Interrupt
+or a result ends; a machine whose program waits for bytes by the pin (the Bondwell 12 and 14) reads `int_line()`.
+
+A seek to the cylinder where the head already is, or a recalibrate at track 0, ends without the head's settling time
+(2026-12-25): there is no movement to settle from.

@@ -174,6 +174,7 @@
 #include "cores/x68000/x68000.h"
 #include "cores/xerox820/xerox820.h"
 #include "cores/zorba/zorba.h"
+#include "cores/bondwell/bondwell.h"
 #include "cores/z1013/z1013.h"
 #include "cores/kc87/kc87.h"
 #include "cores/z88/z88.h"
@@ -224,7 +225,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &tmc600_factory(), &phc25_factory(), &rx78_factory(), &smc777_factory(), &fp1100_factory(),
       &multi8_factory(), &iq151_factory(), &ondra_factory(), &juku_factory(), &a5105_factory(),
       &apple1_factory(), &apple3_factory(), &lisa_factory(), &m20_factory(), &sprinter_factory(),
-      &trs80m2_factory(), &x16_factory(), &xerox820_factory(), &zorba_factory(), &husky_factory(), &psion2_factory(), &apricot_factory(),
+      &trs80m2_factory(), &x16_factory(), &xerox820_factory(), &zorba_factory(), &bondwell_factory(), &husky_factory(), &psion2_factory(), &apricot_factory(),
       &victor9000_factory(), &z100_factory(),
       &c65_factory(), &atari030_factory(), &falcon030_factory(), &kim1_factory(), &sym1_factory(),
       &aim65_factory(), &mk14_factory(), &tec1_factory(), &pmi80_factory(), &lc80_factory(),

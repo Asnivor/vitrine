@@ -1424,6 +1424,10 @@ constexpr Loading kLoading[] = {
     {"xerox820", "bigboard", "imd td0 dsk img hfe scp", "~60\n~60B\n"}, // the monitor waits for Return first
     {"xerox820", "", "imd td0 dsk img hfe scp", "~120A\n"},
     {"zorba", "", "imd td0 dsk img hfe scp", "~60\n"}, // the ROM asks for Return before it reads drive A
+    // the ROM asks for a key before it reads drive A, after its tests
+    {"bondwell", "bw2", "imd cqm td0 dsk img hfe scp", "~200 "},
+    {"bondwell", "bw12", "imd cqm td0 dsk img hfe scp", "~450 "},
+    {"bondwell", "", "imd cqm td0 dsk img hfe scp", "~1500 "},
     {"cortex", "", "dsk", "~150BOOT\n"},
     {"poly1", "poly1-34 polydev", "dsk", "~600A\n~200\n"}, // any initials and no password
     {"poly1", "", "dsk", "~600A"},

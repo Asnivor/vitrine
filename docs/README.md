@@ -107,6 +107,7 @@ into that repo and will drift.
 | [kaypro.md](kaypro.md) | The Kaypro II, 4, 10 and 2X (status first): the two boards, the disks moved with HALT and NMI, the WD1002 hard disk, the keyboard's own 8049, controls, settings, media, the models left out and decisions |
 | [cpm2-progress.md](cpm2-progress.md) | The second group of CP/M machines: what is done and what is left |
 | [xerox820.md](xerox820.md) | The Xerox 820 and 820-II and the Ferguson Big Board (status first): the monitor's bank, the disks of both sizes, the 820-II's marked characters, the keyboard's own 8748, controls, settings, media, open items |
+| [bondwell.md](bondwell.md) | The Bondwell 2, 12 and 14 (status first): the printer line and the disk chip's interrupts that their own software shows, speech, the laptop's LCD, controls, settings, media and open items |
 | [zorba.md](zorba.md) | The Zorba (status first): the 8275 fed by the DMA controller, the interrupts whose vectors are guessed, the disks of other machines, controls, settings, media and open items |
 | [m20.md](m20.md) | The Olivetti M20 (status first): the Z8001, the memory's map, the picture, interrupts and disks, the 8086 card, controls, settings, media and which ROM they need |
 | [qx10.md](qx10.md) | The Epson QX-10 (status first): interrupts as the 8080's, the uPD7220 and its two video cards, the DMA and the disks, the HASCI keyboard, the battery's memory, controls, settings, media, open items and decisions |

@@ -543,6 +543,7 @@ void Upd765::clock_seeks(int cpu_cycles) {
       seek_step_timer_[u] -= step_cycles;
       auto* drive = drives[static_cast<std::size_t>(u)];
       bool done = false;
+      bool moved = true;
       if (!line_ready(drive)) {
         // The drive dropped ready while stepping: the command ends where the head is (and an
         // unfinished recalibrate reports EC too).
@@ -556,6 +557,7 @@ void Upd765::clock_seeks(int cpu_cycles) {
       if (seek_recal_[u]) {
         if (drive->track0()) {
           done = true;
+          moved = recal_pulses_[u] > 0;
         } else if (recal_pulses_[u] >= 77) {
           done = true;
           seek_ec_[u] = true;
@@ -566,6 +568,7 @@ void Upd765::clock_seeks(int cpu_cycles) {
         }
       } else if (pcn_[u] == seek_target_[u]) {
         done = true;
+        moved = false; // a seek ends with the step that reaches its cylinder, so it was there from the start
       } else {
         const bool outward = pcn_[u] < seek_target_[u];
         step_drive(u, *drive, outward);
@@ -573,7 +576,7 @@ void Upd765::clock_seeks(int cpu_cycles) {
         done = pcn_[u] == seek_target_[u];
       }
       if (done) {
-        if (settle_cycles(u) <= 0) {
+        if (settle_cycles(u) <= 0 || !moved) {
           complete_seek(u);
         } else {
           // settle, carrying the cycles left over past the final step
